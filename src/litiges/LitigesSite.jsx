@@ -5,7 +5,7 @@
 // qui ne montre QUE les champs de SON cas (src/litiges/litigesSite.js `CHAMPS_DU_CAS`) et SES gestes :
 //   vente : la réclamation, la date limite pour répondre, le retour à recevoir, les preuves rangées, « Dossier PDF », le lien du site
 //           (eBay : « Répondre dans VRM » quand VRM sait le faire) ;
-//   achat : où en est le retour, « Bordereau de retour » (son PDF : e-mail de Vinted ou page de Kops / V-Tools, le chemin des
+//   achat : où en est le retour, « Bordereau de retour » (son PDF : e-mail de Vinted ou page de Kops, le chemin des
 //           bordereaux de vente — tamponné RETOUR), la date limite pour renvoyer, où déposer, le suivi, le montant à récupérer ; un
 //           litige qu'IL a ouvert dit « tes photos de l'article reçu » (pas de dossier PDF : il est fait pour un vendeur).
 // AUCUNE RÈGLE ICI. « Nouveau » : le registre unique (src/vu/nouveaute.js), genre `litiges_{site}_{sens}` — la pastille de l'onglet
@@ -22,7 +22,7 @@ import { gesteDansVrm, clicGeste } from '../ebay/gesteLitige.js';
 import './litiges-site.css';
 
 const NOM_SITE = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
-const nomOutil = (via) => (via === 'vtools' ? 'V-Tools' : via === 'kops' ? 'Kops' : via === 'souk' ? 'Souk' : '');
+const nomOutil = (via) => (via === 'kops' ? 'Kops' : via === 'souk' ? 'Souk' : '');
 const euros = (v) => { try { return Number(v).toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR' }); } catch (_) { return String(v) + ' €'; } };
 
 // La phrase de la date limite (LUE) ou « — ».

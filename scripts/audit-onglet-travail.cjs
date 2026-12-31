@@ -126,15 +126,17 @@ const lancer = (F, extra) => F.envoyer(Object.assign({ from: 'vrm-badge', action
   {
     const F = monde();
     await lancer(F);
-    // 5.568 : l'onglet adopté (7) REMPLACÉ par VRM ⇒ l'onglet ouvert l'est sur /inbox, épinglé, sans focus, à droite du sien.
-    await F.ctx.remplacerOngletTravail({ vinted_user_id: UID, domain: 'www.vinted.fr' }, UID, {});
-    const cree = (F.j.ongletsCrees || [])[0] || {}, o1 = (F.j.ongletsOptions || [])[0] || {};
-    dit(/^https:\/\/www\.vinted\.fr\/inbox$/.test(String(cree.url)) && o1.active === false && o1.pinned === true && o1.index === 4 && o1.windowId === 1 && (F.store.vrmOngletTravail || {}).tabId === cree.id && F.onglets.some((t) => t.id === 7), 'O1b · l’onglet que VRM ouvre pour remplacer le sien : sur vinted.fr/inbox, épinglé, sans focus, à droite ; le sien jamais fermé', JSON.stringify({ o1, cree }));
+    // ⚠️ 29 déc. (<onglet-de-lui>, Julien : « ça m'a ouvert sur un onglet », « ça réouvre en boucle des pages Vinted ») — remplace
+    //   5.568 (« l'onglet ouvert sur /inbox, épinglé ») : VRM n'OUVRE plus d'onglet de travail ; remplacer le sien ⇒ refus `onglet`
+    //   (« Ouvre vinted.fr »), aucun onglet créé, le sien jamais fermé.
+    const ot = await F.ctx.remplacerOngletTravail({ vinted_user_id: UID, domain: 'www.vinted.fr' }, UID, {});
+    dit(ot && ot.refus === 'onglet' && !(F.j.ongletsCrees || []).length && F.onglets.some((t) => t.id === 7), 'O1b · remplacer son onglet : VRM n’en ouvre aucun (refus « onglet »), le sien jamais fermé', JSON.stringify({ ot, crees: F.j.ongletsCrees }));
+    const tr = (F.store.vrmOngletTravail || {}).tabId;
     const n0 = F.j.injections;
-    F.ongletMaj(cree.id, { status: 'complete' }, { id: cree.id });
+    F.ongletMaj(tr, { status: 'complete' }, { id: tr });
     await new Promise((r) => setTimeout(r, 80));
     const n1 = F.j.injections;
-    F.ongletMaj(7, { status: 'complete' }, { id: 7 });
+    F.ongletMaj(99, { status: 'complete' }, { id: 99 });
     await new Promise((r) => setTimeout(r, 80));
     dit(n1 === n0 + 1 && F.j.injections === n1, 'une page chargée dans l’onglet de travail ⇒ le voile reposé ; dans un autre onglet ⇒ rien', JSON.stringify({ n0, n1, n2: F.j.injections }));
   }

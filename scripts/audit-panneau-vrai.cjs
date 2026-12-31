@@ -2,7 +2,7 @@
 //  LE PANNEAU NE MENT PAS (27 déc., ext. 5.813 — audit critique du panneau) — dix défauts, chacun EXÉCUTÉ :
 //   P1 un compte jamais lu : « — », jamais 0 ni « Rien à faire »       P2 « Rien à faire » exige ventes, messages, offres ET retraits lus
 //   P3 les ventes lues jusqu'à 300 par parts ; un jour pas lu ≠ 0      P4 les non lus de TOUTE la boîte, le même nombre après « Voir plus »
-//   P5 au-delà de 10 prêts, « Imprimer » prend d'abord les pas imprimés P6 un bénéfice ancien dit sa date ; à 9,99 € : ni CA ni bénéfice
+//   P5 au-delà de 10 prêts, « Imprimer » prend d'abord les pas imprimés P6 (31 déc.) le bénéfice de CE compte seul, celui de tous les comptes ni lu ni montré ; à 9,99 € : ni CA ni bénéfice
 //   P7 le Stock a toutes les annonces en vente au-delà de 300           P8 une lecture ratée se dit, jamais « Lecture… » sans fin
 //   P9 une perte s'écrit « −15 € », jamais « — »                       P10 un mot tapé et un refus ne se perdent pas
 //  Le vrai background.js (scripts/_fond-vm.cjs), le vrai dessin de l'Accueil, et les vraies fonctions de vrm-badge.js (extraites, exécutées).
@@ -20,8 +20,9 @@ const M = {
   p4: ['background.js', 'messages.nonlus = ici + (reste || 0);', 'messages.nonlus = ici;'],
   p5: ['vrm-badge.js', '(neufs.length ? neufs : ', '(false ? neufs : '],
   p5b: ['background.js', 'o[k] = t;\n', 'void t;\n'],
-  p6: ['background.js', 'Date.parse(r[\'d\' + i] || \'\') > at) n++', 'false) n++'],
-  p6b: ['vrm-badge.js', 'age > 7 * 864e5,', 'false,'],
+  // 31 déc. <un-compte-regle> : relire/rendre le bénéfice de tous les comptes ⇒ rouge ; un âge (« Recalculer ») sur celui de CE compte ⇒ rouge.
+  p6: ['background.js', 'return { ok: true, ia: await iaOffertesReste(), benefice: null };', "return { ok: true, ia: await iaOffertesReste(), benefice: await lireMain(['vrm_benefice_jours']).catch(() => null) };"],
+  p6b: ['vrm-badge.js', 'auMoins: coupee || fen.some((x) => x.vf === null), compte: true };', "auMoins: coupee || fen.some((x) => x.vf === null), compte: true, dit: 'calculé il y a 9 j' };"],
   p7: ['background.js', 'if (toutes.length > CARTE_TOUTES_MAX) annonces.enVente', 'if (false) annonces.enVente'],
   p8: ['vrm-badge.js', "lu ? 'ir9_passu' : 'ir9_lecture'", "'ir9_lecture'"],
   p8b: ['vrm-badge.js', 'srvVue = { ko: true }', 'void 0'],
@@ -55,17 +56,20 @@ const listes = (f, nMsg) => f.envoyer({ from: 'vrm-badge', action: 'carteListes'
 function bloc(debut) {
   const i = VB.indexOf(debut); if (i < 0) return '';
   if (/^(?:const|let) /.test(debut)) { const l = VB.indexOf('\n', i); return VB.slice(i, l); }
-  const fin = VB.indexOf('\n  }\n', i), l1 = VB.indexOf('\n', i); return /\}\s*$/.test(VB.slice(i, l1)) ? VB.slice(i, l1) : VB.slice(i, fin + 4);
+  const fin = VB.indexOf('\n  }\n', i), l1 = VB.indexOf('\n', i); if (/\}\s*$/.test(VB.slice(i, l1))) return VB.slice(i, l1);
+  // Une fonction de deux ou trois lignes fermée sur sa dernière ligne (« …; } ») : elle s'arrête avant la déclaration suivante du même niveau.
+  const r = /\n  (?!\}\n)\S/g; r.lastIndex = l1; const m = r.exec(VB); if (m && m.index < fin && /\}\s*$/.test(VB.slice(i, m.index))) return VB.slice(i, m.index);
+  return VB.slice(i, fin + 4);
 }
 const TU = (k, v) => k + (v ? JSON.stringify(v) : ''), esc = (x) => String(x ?? '');
 globalThis.VRM_ACCUEIL = undefined; (0, eval)(lire('vrm-ui.js')); (0, eval)(lire('vrm-accueil.js'));
 const A = globalThis.VRM_ACCUEIL;
 // La VRAIE page d'Accueil du panneau (accueilHtml), ses lectures servies ; ce qu'elle demande à côté est vide.
 function accueil(L, { achats = null, chiffres = null, plan = 'extension', jours = 7, deja = {} } = {}) {
-  const src = [bloc('function vrmALire('), bloc('const imprimable = '), bloc('const lotImp9 = '), bloc('function lues9('), bloc('const lectureLue9 = '), bloc('function stockCalc9('), bloc('function benef9('), bloc('const AC9_ROUTE = '), bloc('function accueilHtml(')].join('\n');
-  const rien = "''", vides = ['restrictionsAccueilHtml', 'aussiIciHtml6', 'miniIciHtml6', 'progVerifHtml', 'moderationHtml', 'premiersPasHtml', 'lundiHtml6', 'refusAccueil9', 'barre9', 'offreAccueilHtml', 'noteAccueilHtml', 'etqDit9', 'accueilEtatHtml', 'retraitsTableHtml', 'boutonImp6', 'transpHtml6', 'vig9', 'vignette', 'deposeTxt7'];
+  const src = [bloc('function vrmALire('), bloc('const imprimable = '), bloc('const lotImp9 = '), bloc('function lues9('), bloc('const lectureLue9 = '), bloc('function stockCalc9('), bloc('const jourP9 = '), bloc('function ventesJour9('), bloc('function benef9('), bloc('function somme9('), bloc('const horsPro9 = '), bloc('function vendu9('), bloc('const eurV9 = '), bloc('const caV9 = '), bloc('const nV9 = '), bloc('function venduTete9('), bloc('const heroVendu9 = '), bloc('const AC9_ROUTE = '), bloc('function accueilHtml(')].join('\n');
+  const rien = "''", vides = ['restrictionsAccueilHtml', 'revenusHtml31', 'aussiIciHtml6', 'miniIciHtml6', 'progVerifHtml', 'moderationHtml', 'premiersPasHtml', 'lundiHtml6', 'refusAccueil9', 'barre9', 'offreAccueilHtml', 'noteAccueilHtml', 'etqDit9', 'accueilEtatHtml', 'retraitsTableHtml', 'boutonImp6', 'transpHtml6', 'vig9', 'vignette', 'deposeTxt7'];
   let d = null; const PG = { page: (x) => { d = x.d; return A.page(x); }, CSS_PAGE: '' };
-  const f = new Function('listes', 'achatsV', 'chiffres9', 'offre', 'accJours9', 'dejaImp9', 'TU', 'esc', 'PG0', `const LOC6 = () => 'fr-FR'; let calcKo9 = 0; ${vides.map((v) => `const ${v} = () => ${rien};`).join('')}
+  const f = new Function('listes', 'achatsV', 'chiffres9', 'offre', 'accJours9', 'dejaImp9', 'TU', 'esc', 'PG0', `const LOC6 = () => 'fr-FR', LISTES = false; let calcKo9 = 0; ${vides.map((v) => `const ${v} = () => ${rien};`).join('')}
     const globalThis = { VRM_ACCUEIL: PG0, VRM_OFFRES: {} }, offreE = () => offre, toutPlan = (p) => p === 'pro' || p === 'illimite', tel10 = () => false, chargerAchats = () => {}, lireChiffres9 = () => {}, achatsAt = Date.now(), autoItems6 = () => [], bmLu = () => null, compte8 = () => 0, acheteursAccueil9 = () => [], pageMontree6 = () => true, LANGUE_P = () => 'fr-FR',
       NOM_OFFRE = {}, PAGES6 = {}, ETAT_V6 = { pas_su: ['x'] }, eurosL = String, euroTxt = String, depuis = String, impEnVol = false, impEtat = null, calcVol9 = false; const etat = {};
     ${src}\n return accueilHtml({ plateforme: 'vinted', site: {} });`);
@@ -118,13 +122,15 @@ const base = (x) => Object.assign({ main: { vinted_annonce_numeros: {} }, vinted
   await essai('P6', async () => {
     const jours = {}; for (let i = 20; i < 50; i++) jours[clef(T - i * J)] = [2, 10000, 0, 2, 4000, 10000, 0, 0];
     const F = (plan, at, dates, main = {}) => { const f = monde(base({ main: { vrm_benefice_jours: { v: 4, at, jours, encours: {} }, ...main }, harvest_111_orders_sold: { type: 'orders_sold', capturedAt: iso(T), nItems: dates.length, payload: { my_orders: dates.map((d, i) => vente(i, { date: iso(d) })) } } })); f.ctx.offrePanneau = async () => ({ etat: 'lu', plan }); f.ctx.iaOffertesReste = async () => null; return f.ctx.accueilChiffres(); };
-    const a = await F('pro', T - 20 * J, [T - 2 * J, T - 3 * J, T - 30 * J]), b = await F('pro', T - 20 * J, [T - 30 * J]), c = await F('pro', T - 3600e3, [T]);
-    dit(a.benefice.neuves === 2 && b.benefice.neuves === 0 && c.benefice.neuves === 0, 'P6 · les ventes faites depuis le calcul sont comptées ; aucune ⇒ à jour', [a, b, c].map((x) => x.benefice.neuves));
-    const cache = await F('pro', T - 20 * J, [T - 2 * J], { vinted_accounts_hidden: ['111'] }); dit(cache.benefice.neuves === 0, 'P6 · un compte exclu ne fait pas vieillir le bénéfice', cache.benefice.neuves);
-    const L = await listes(monde(base({}))), v = (x) => accueil(L, { achats: LU, chiffres: x, plan: 'pro' });
-    const h9 = v(a).html, h3 = v({ benefice: Object.assign({}, a.benefice, { at: T - 3 * J }) }), h0 = v(b);
-    dit(/data-mz-age="perime"/.test(h9) && /mz_calcule_le/.test(h9) && /data-mz-calculer/.test(h9) && !/600/.test(h9.match(/data-mz-pro="benefice"[\s\S]*?<\/section>/)[0].replace(/mz_calcule_le[^<]*/, '')), 'P6 · plus de 7 jours : « — », la date, « Recalculer »');
-    dit(/data-mz-age="ancien"/.test(h3.html) && h3.d.chiffres.benefice.net === 600, 'P6 · 3 jours : le nombre ET sa date'); dit(!/data-mz-age/.test(h0.html), 'P6 · à jour : rien de plus');
+    // 31 déc. (Julien : « dans l'extension où le compte Vinted est connecté, il n'y ait vraiment que les gens du compte Vinted connecté. Pas
+    //   les autres. ») <un-compte-regle> : le bénéfice publié par l'app (`vrm_benefice_jours`, TOUS les comptes) n'est plus ni lu ni rendu ;
+    //   l'Accueil montre celui de CE compte (SES ventes lues, `benef9`), sans âge ni « Recalculer ». Remplace l'âge du bénéfice d'avant.
+    const lusB = [], fB = monde(base({ main: { vrm_benefice_jours: { v: 4, at: T - 20 * J, jours, encours: {} } } })); fB.ctx.offrePanneau = async () => ({ etat: 'lu', plan: 'pro' }); fB.ctx.iaOffertesReste = async () => null;
+    { const sb = fB.ctx.sbGet, lm = fB.ctx.lireMain; fB.ctx.sbGet = async (u, ...x) => { lusB.push(String(u)); return sb(u, ...x); }; fB.ctx.lireMain = async (k, ...x) => { lusB.push('main:' + [].concat(k).join()); return lm(k, ...x); }; }
+    const a = await fB.ctx.accueilChiffres();
+    dit(a && a.ok && !a.benefice && !lusB.some((u) => /benefice/.test(u)), 'P6 · le bénéfice de tous les comptes n’est ni lu ni rendu au panneau', { a, lusB });
+    const L = await listes(monde(base({}))), h9 = accueil(L, { achats: LU, chiffres: a, plan: 'pro' });
+    dit(/data-mz-pro="benefice"/.test(h9.html) && h9.d.chiffres.benefice && h9.d.chiffres.benefice.compte === true && !/data-mz-age|data-mz-calculer|portee_tous/.test(h9.html), 'P6 · l’Accueil : le bénéfice de CE compte, sans âge ni « Recalculer » ni « Tous tes comptes »', h9.d.chiffres.benefice);
     const bas = await F('extension', T, [T]); dit(bas.ok && !('benefice' in bas) && !/data-mz-pro|data-mz-age/.test(accueil(L, { achats: LU, chiffres: bas }).html), 'P6 · à 9,99 € : ni chiffre d’affaires ni bénéfice', bas);
   });
   await essai('P7', async () => {

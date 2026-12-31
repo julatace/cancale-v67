@@ -69,6 +69,10 @@ function faireCtx({ connecte = UID } = {}) {
   ctx.permisGeste = async () => ({ ok: true, plan: null, quota: null });
   ctx.getStoredAccounts = async () => [{ vinted_user_id: UID, login: 'vendeurx_k', domain: 'www.vinted.fr' }, { vinted_user_id: '999', login: 'autre', domain: 'www.vinted.fr' }];
   ctx.activeAccountId = async () => cookie;
+  // (30 déc., <compte-relu-regle>, 1084f8ccde) le bordereau passe par `compteRepub` : sans session VRM, « reconnecte-toi » et rien ne part
+  //   (une commande de l'app arrive toujours avec SA session). Le banc la sert, comme le panneau connecté.
+  ctx.loadSession = async () => ({ user_id: 'u-banc', access_token: 'jeton-banc' });
+  ctx.copieEnRetrait = async () => null;
   ctx.basculer = (u) => { cookie = u; };            // le compte du cookie Vinted
   ctx.vintedSend = async (acc, method, endpoint) => { envois.push(method + ' ' + endpoint); return { ok: true, status: 200, json: {} }; };
   ctx.vintedGet = async (acc, endpoint) => { envois.push('GET ' + endpoint); return { ok: true, status: 200, json: { conversation: { id: 1 } } }; };

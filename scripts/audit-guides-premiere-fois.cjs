@@ -112,8 +112,12 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   // ── V : les écrans vides ────────────────────────────────────────────────
   const an = sansCom(lire('src/natif/ecrans/Annonces.jsx')), ve = sansCom(lire('src/natif/ecrans/Ventes.jsx')), fc = sansCom(lire('src/favorisPilote/Centre.jsx'));
   dit(/filtre\.etat === 'enligne' \|\| filtre\.etat === 'toutes'[\s\S]{0,200}'data-vide-geste': 'publier'/.test(an), 'V1 Annonces vide ⇒ « Publier un article »');
-  dit((ve.match(/phrase=\{tr\('v2v\.vide\.envoyer'\)\} action=\{<Bouton[^]*?'data-vide-geste'/g) || []).length === 2, 'V2 Ventes « Rien à envoyer » ⇒ un bouton (téléphone et ordinateur)');
-  dit((ve.match(/phrase=\{tr\('v2v\.vide\.route'\)\} action=\{<Bouton[^]*?'data-vide-geste'/g) || []).length === 2, 'V3 Ventes « Aucun colis en route » ⇒ un bouton');
+  // (29 déc.) la phrase passe par `videPhrase(cle)` : la même clé hors eBay, « Aucune vente eBay » dans eBay → Commandes
+  // (sa décision, 8c0f995769). La règle reste : `videPhrase` rend tr(cle) hors eBay, et chaque écran vide porte SON bouton.
+  const vPh = "(?:tr|videPhrase)\\('";
+  const videOk = /const videPhrase = \(cle\) => \(dansEbay\(\) \? tr\('[^']+'\) : tr\(cle\)\)/.test(ve);
+  dit(videOk && (ve.match(new RegExp('phrase=\\{' + vPh + "v2v\\.vide\\.envoyer'\\)\\} action=\\{<Bouton[^]*?'data-vide-geste'", 'g')) || []).length === 2, 'V2 Ventes « Rien à envoyer » ⇒ un bouton (téléphone et ordinateur)');
+  dit(videOk && (ve.match(new RegExp('phrase=\\{' + vPh + "v2v\\.vide\\.route'\\)\\} action=\\{<Bouton[^]*?'data-vide-geste'", 'g')) || []).length === 2, 'V3 Ventes « Aucun colis en route » ⇒ un bouton');
   dit(/tr\('fc\.vide'\)[\s\S]{0,300}'data-vide-geste'/.test(fc), 'V4 Favoris vide ⇒ un bouton');
 
   // ── Quoi de neuf ────────────────────────────────────────────────────────

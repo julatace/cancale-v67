@@ -51,8 +51,12 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
         // (26 déc., refonte de l'ordinateur — le dessin validé par Julien) « En livraison » et « À retirer » se rangent PAR POINT, en cartes ; le
         // tableau des articles (20 déc. : « laisse en liste tout le temps ») reste celui des achats TERMINÉS : c'est là que ses colonnes se jugent.
         const parPoint = await (async () => { await o.pg.locator('[data-av3-tuile="route"]:visible').first().click({ timeout: 20000 }).catch(() => {}); await o.pg.waitForSelector('.av3 [data-av3-liste="route"]', { timeout: 15000 }).catch(() => {}); await o.pg.waitForTimeout(900);
-          return o.pg.evaluate(() => ({ cartes: [...document.querySelectorAll('.av3 [data-av-arrivee]')].filter((e) => e.getClientRects().length).length, tableau: document.querySelectorAll('[data-av-tt-tete]').length })); })();
-        dire(parPoint.cartes >= 1 && parPoint.tableau === 0, `${vue} · A1 « En livraison » : une carte par point d'arrivée, pas de tableau (${JSON.stringify(parPoint)})`);
+          // (29 déc., Julien : « fais le design pour ceux qui sont en livraison… tu peux faire beaucoup mieux ») « En chemin » : UNE
+          // rangée-frise PAR COLIS (`[data-av-ch-rangee]`, src/natif/ecrans/AchatsV3.jsx `RangeeChemin`) ; les cartes par point restent à
+          // « À retirer ». Toujours pas de tableau ici : chaque colis visible a SA rangée, aucune carte par point n'en cache.
+          return o.pg.evaluate(() => { const vis = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length); const R = vis('.av3 [data-av3-liste="route"] [data-av-ch-rangee][data-av-tuile]');
+            return { rangees: R.length, uniques: new Set(R.map((e) => e.getAttribute('data-av-tuile'))).size, cartes: vis('.av3 [data-av3-liste="route"] [data-av-arrivee]').length, tableau: document.querySelectorAll('[data-av-tt-tete]').length }; }); })();
+        dire(parPoint.rangees >= 1 && parPoint.uniques === parPoint.rangees && parPoint.cartes === 0 && parPoint.tableau === 0, `${vue} · A1 « En livraison » : une rangée-frise par colis, ni carte par point ni tableau (${JSON.stringify(parPoint)})`);
         for (let essai = 0; essai < 3 && !(await o.pg.$('[data-av-tt-tete]')); essai++) {
           await o.pg.locator('[data-av3-tuile="termines"]:visible').first().click({ timeout: 20000 }).catch(() => {});
           await o.pg.waitForSelector('[data-av-tt-tete]', { timeout: 10000 }).catch(() => {});
@@ -111,15 +115,19 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
         // ── B1 · Achats au téléphone (les achats EN ROUTE : leur onglet, l'écran posé — six onglets du 19 déc.)
         await aller(o, 'achats');
         await o.pg.waitForFunction(() => !document.querySelector('[data-av-attente]'), null, { timeout: 25000 }).catch(() => {});
-        for (let essai = 0; essai < 3 && !(await o.pg.$('.av3-ligne-transport[data-av-tuile]')); essai++) {
+        // (29 déc., Julien) « En chemin » en rangées-frises (`.av3-ch-rangee`) : le prix est sur la ligne du titre, à droite (`.av3-ch-tete`).
+        const RANG = '.av3-ligne-transport[data-av-tuile], .av3-ch-rangee[data-av-tuile]';
+        for (let essai = 0; essai < 3 && !(await o.pg.$(RANG)); essai++) {
           await o.pg.locator('[data-av3-tuile="route"]:visible').first().click({ timeout: 8000 }).catch(() => {});
-          await o.pg.waitForSelector('.av3-ligne-transport[data-av-tuile]', { timeout: 5000 }).catch(() => {});
+          await o.pg.waitForSelector(RANG, { timeout: 5000 }).catch(() => {});
         }
         await o.pg.waitForTimeout(800);
         await photo(o, `rangees-achats-${vue}`);
-        const T = await o.pg.evaluate(() => [...document.querySelectorAll('.av3-ligne-transport[data-av-tuile]')].filter((r) => r.getClientRects().length)
-          .map((r) => ({ prix: /\d\s?€|€\s?\d/.test((r.querySelector('.n-v3-ligne-sous') || {}).textContent || ''), meta: !!r.querySelector('[data-tt-meta] [data-tt-prix-article]') })));
-        dire(T.length > 0 && T.every((x) => !x.prix || x.meta) && T.some((x) => x.meta), `${vue} · B1 Achats : le prix dans la ligne sous le titre (${T.filter((x) => x.meta).length}/${T.length})`);
+        const T = await o.pg.evaluate(() => [...document.querySelectorAll('.av3-ligne-transport[data-av-tuile], .av3-ch-rangee[data-av-tuile]')].filter((r) => r.getClientRects().length)
+          .map((r) => { if (r.matches('.av3-ch-rangee')) { const p = r.querySelectorAll('[data-tt-prix-article]'), t = r.querySelector('.av3-ch-tete'); const e = /\d\s?€|€\s?\d/.test(r.innerText.replace(/[\u202f\u00a0]/g, ' '));
+            return { prix: e, meta: p.length === 1 && !!t && t.contains(p[0]) }; }
+            return { prix: /\d\s?€|€\s?\d/.test((r.querySelector('.n-v3-ligne-sous') || {}).textContent || ''), meta: !!r.querySelector('[data-tt-meta] [data-tt-prix-article]') }; }));
+        dire(T.length > 0 && T.every((x) => !x.prix || x.meta) && T.some((x) => x.meta), `${vue} · B1 Achats : le prix de CHAQUE article une fois, sur sa ligne de titre (${T.filter((x) => x.meta).length}/${T.length})`);
         const ct = await sansCompte(o);
         dire(ct === 0, `${vue} · C Achats (téléphone) : un seul compte ⇒ aucun compte écrit (${ct})`);
         await aller(o, 'ventes'); await photo(o, `rangees-ventes-${vue}`);

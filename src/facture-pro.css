@@ -41,7 +41,7 @@
 .vrm-fp-couleurs > button[aria-checked="true"] { box-shadow: 0 0 0 2px var(--vrm-ink); }
 
 .vrm-fp-case { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: var(--vrm-ink); cursor: pointer; }
-.vrm-fp-case input { width: 20px; height: 20px; accent-color: var(--vrm-accent); }
+.vrm-fp-case input { width: 20px; height: 20px; }
 .vrm-fp-boite-ok { margin: 0; display: grid; gap: 3px; }
 .vrm-fp-boite-ok b { font-size: 15px; font-weight: 600; color: var(--vrm-ink); overflow-wrap: anywhere; }
 .vrm-fp-boite-ok span { font-size: 13px; color: var(--vrm-muted); line-height: 1.45; }
@@ -99,7 +99,7 @@
 .vrm-fp-voir-apercu { justify-self: start; margin-top: 8px; }
 @media (min-width: 1000px) {
   .vrm-fp-ma-facture { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); }
-  .vrm-fp-apercu-col { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+  .vrm-fp-apercu-col { position: sticky; top: 84px; max-height: calc(100vh - 100px); max-height: calc(100dvh - 100px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
   .vrm-fp-ma-facture .vrm-fp-voir-apercu { display: none; }
 }
 /* Dans la feuille (« Compléter ma fiche » depuis une vente) : une colonne. */
@@ -191,7 +191,7 @@ button.vrm-fp-rangee:active { background: var(--w-remplir, rgba(120,120,128,.12)
 .vrm-fp-comptes { display: grid; gap: 0; border-radius: 12px; overflow: hidden; background: var(--w-carte-2, var(--vrm-bg, #F2F2F7)); }
 .vrm-fp-compte { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; cursor: pointer; }
 .vrm-fp-compte + .vrm-fp-compte { border-top: .5px solid var(--w-filet, var(--vrm-line, rgba(60,60,67,.18))); }
-.vrm-fp-compte input { width: 22px; height: 22px; margin: 0; accent-color: var(--w-accent, var(--vrm-accent, #16181D)); }
+.vrm-fp-compte input { width: 22px; height: 22px; margin: 0; }
 .vrm-fp-compte span { display: grid; gap: 1px; min-width: 0; }
 .vrm-fp-compte b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .vrm-fp-compte small { font-size: 12px; color: var(--vrm-muted); }

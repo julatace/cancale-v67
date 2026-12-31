@@ -35,7 +35,7 @@ import { suivreVisites } from '../accueil/visite.js';
 import { jetonSession } from '../aideInstallation.js';   // (23 déc., lancement) client connecté : « Gérer mon abonnement »
 export const LIEN_GERER = '/?tab=settings&reglage=abonnement';   // (5 déc.) le trafic, anonyme, listes fermées
 import './tarifs.css';
-import '../abonnement/choixForfait.css';   // (21 déc. soir) l'exception de palette de l'écran des offres, portée `data-offres-vtools`
+import '../abonnement/choixForfait.css';   // (21 déc. soir) l'exception de palette de l'écran des offres, portée `data-offres-vitrine`
 import '../design/studio-reste-public.css';   // (14 nov., Studio bleu clair) le bleu clair, le plein d'encre
 if (!iconePosee()) poserIcone(IconeOffres);   // /tarifs n'a pas l'app : un composant commun qui dessine un glyphe y trouve son tracé, jamais un rond vide
 
@@ -102,7 +102,7 @@ export default function Tarifs() {
     <div className="vt" data-tarifs="" data-editeur={editeur === undefined ? 'lecture' : editeur === null ? 'passu' : editeur ? 'complet' : 'incomplet'}>
       <div className="vt-lumiere" aria-hidden="true" />
       <header className="vt-nav">
-        <a className="vt-marque" href="/"><img src="/vrm-logo-v6-96.png" srcSet="/vrm-logo-v6-96.png 1x, /vrm-logo-v6-192.png 2x" alt="" width="28" height="28" /><b>VRM</b></a>
+        <a className="vt-marque" href="/"><img src="/vrm-logo-v7-96.png" srcSet="/vrm-logo-v7-96.png 1x, /vrm-logo-v7-192.png 2x" alt="" width="28" height="28" /><b>VRM</b></a>
         <nav className="vt-nav-droite" aria-label={tr('accueil.nav.sections')}>
           {connecte ? <a href={LIEN_GERER} className="vt-btn vt-btn-petit vt-btn-neutre" data-cta="gerer-abonnement">{tr('tarifs.gerer')}</a> : <>
           <a href="/?connexion" className="vt-lien" data-cta-nav="connexion">{tr('auth.titre.in')}</a>
@@ -112,7 +112,7 @@ export default function Tarifs() {
       <main className="vt-in">
         {/* (26 déc.) Les offres SONT le haut de la page : le titre en deux temps, la bascule, trois cartes, Gratuit dessous (src/abonnement/
             OffresV3.jsx ⇒ CartesOffres.jsx, le même composant que l'accueil et Paramètres). La réassurance, l'année et la TVA y sont dites, une fois. */}
-        <section className="vt-offres" data-offres-vtools="" data-offres-v3-page="" aria-label={tr('tarifs.offres.titre')}>
+        <section className="vt-offres" data-offres-vitrine="" data-offres-v3-page="" aria-label={tr('tarifs.offres.titre')}>
           {/* (24 déc., nouveau-client D3) Le lien d'une offre porte SON offre (`?offre=<cle>`) : captée à l'inscription
               (src/abonnement/ouvrirOffres.js `capterOffreDeLAdresse`), l'écran des offres s'ouvre ensuite sur la bonne. */}
           <OffresV3 niveau={1} parrain="/?inscription" lien={(offre) => (connecte ? LIEN_GERER : '/?inscription' + (offre && offre !== 'gratuit' ? '&offre=' + offre : ''))} bientot={() => false}

@@ -221,6 +221,7 @@ export default {
   "ebs.etatIncertainActualiseCommande": "Stato incerto: aggiorna l’ordine prima di riprovare.",
   "ebs.etatIncertainActualiseDonnees": "Stato incerto: aggiorna i dati prima di riprovare.",
   "ebs.etatIncertainRelisDonnees": "Stato incerto: rileggi i dati eBay prima di riprovare.",
+  "ebs.dureeIllisibleToujoursAujourd": "Durata illeggibile: «sempre» o «oggi».",
   "ebs.exclusionEnregistreeBaseInjoignable": "Esclusione non salvata (database irraggiungibile).",
   "ebs.exigeSignatureLireFrais": "eBay richiede una firma per leggere le tue commissioni.",
   "ebs.exigeSignatureNumeriqueLire": "eBay richiede una firma digitale per leggere le tue commissioni: non ancora impostata su VRM.",

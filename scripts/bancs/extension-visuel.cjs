@@ -31,7 +31,7 @@ const fs = require('fs');
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = path.join(RACINE, 'vinted-sync-extension');
 const lireExt = (f) => { try { return fs.readFileSync(path.join(EXT, f), 'utf8'); } catch (_) { return ''; } };
-const BADGE = lireExt('vrm-badge.js');
+const BADGE = require('./_badge-source.cjs')(EXT, lireExt('vrm-badge.js'));
 const POPUP_HTML = lireExt('popup.html');
 const POPUP_JS = lireExt('popup.js');
 const BRIDGE = lireExt('bridge.js');

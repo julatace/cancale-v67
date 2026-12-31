@@ -11,6 +11,7 @@
 //    5 nov.) ⇒ `null` et la phrase le dit ; `[]` seulement si on a lu « aucune ».
 import { lectureEmail, expediteurLisible, codeLisible, arriveeAchatVinted } from './journalEmail.js';
 import { tr, localeCourante, langueCourante } from './i18n/index.js';
+import FR_MAILS from './i18n/langues/fr/emailsMail.js';   // (29 déc.) « Achat via Kops · <état> » : le français de SA clé
 import { rubriqueEmail } from '../api/_lib/boite-email.js';
 
 export { expediteurLisible };
@@ -73,6 +74,8 @@ export function poidsLisible(o) {
 }
 
 const enc = encodeURIComponent;
+// L'adresse d'UN achat dans l'écran Achats, par SON n° de transaction (« Voir l’achat » et « Achat via Kops » l'ouvrent pareil).
+const urlAchat = (tx) => `?tab=achats&cible=achat&tx=${enc(tx)}`;
 // L'objet relié dans VRM, PAR IDENTITÉ — ou `null`. Rend `{ k, url, mot }` :
 // `url` est un chemin `?tab=…&cible=…` (src/cibleNotif.js), `k === 'num'` ouvre
 // « Tout sur le N° ».
@@ -84,7 +87,7 @@ export function objetRelie(e, delies = {}) {
   const c = l.cible;
   if (c && c.k === 'suivi' && r.t === 'suivi' && r.sens !== 'sortant') return { k: 'retrait', url: `?tab=cat_bord&cible=retrait&suivi=${enc(c.v)}`, mot: r.st === 'available' ? 'Voir le colis à retirer' : 'Voir le colis', ident: `colis n° ${c.v}` };
   if (c && c.k === 'tx' && r.t === 'bordereau') return { k: 'colis', url: `?tab=cat_bord&cible=colis&tx=${enc(c.v)}`, mot: 'Voir le colis à envoyer', ident: `vente n° ${c.v}` };
-  if (c && c.k === 'tx' && r.t === 'achat' && l.etat !== 'delie') return { k: 'achat', url: `?tab=achats&cible=achat&tx=${enc(c.v)}`, mot: 'Voir l’achat', ident: `achat n° ${c.v}` };
+  if (c && c.k === 'tx' && r.t === 'achat' && l.etat !== 'delie') return { k: 'achat', url: urlAchat(c.v), mot: 'Voir l’achat', ident: `achat n° ${c.v}` };
   if (l.num) return { k: 'num', num: l.num, mot: `Voir le N°${l.num}`, ident: `N°${l.num}` };
   return null;
 }
@@ -397,6 +400,11 @@ export function carteHeros(e, delies = {}, maintenant = Date.now()) {
 // Une offre n'a pas d'identité de conversation dans le résumé : le seul geste est
 // d'ouvrir le filtre « Offres » de Messages, dit comme tel (jamais « Voir l'offre »).
 const IDENT = /^[A-Za-z0-9_-]{1,40}$/;
+// (29 déc.) L'état de l'achat Kops, tel que l'écran Achats le dit (codes de api/_lib/kops-emails.js `ETATS_ACHAT_EMAIL`).
+// Le français vient de SA clé (src/i18n/langues/fr/emailsMail.js `bm.kops.*`, traduite en 5 langues) : une source, aucun texte recopié ici.
+// Les codes d'état sont ceux de api/_lib/kops-emails.js `ETATS_ACHAT_EMAIL` (paye, encours, route, retirer, arrive, valide, annule, rembourse, retour, litige, suspendue, averifier).
+export const MOT_ACHAT_KOPS = Object.freeze(Object.fromEntries(Object.entries(FR_MAILS).filter(([k, v]) => k.startsWith('bm.kops.') && typeof v === 'string' && v).map(([k, v]) => [k.slice(8), v])));
+const identAchatKops = (tx) => String(FR_MAILS['bm.identAchatKops'] || '').replace('{x}', tx);
 export function gestesEmail(e, delies = {}) {
   const r = e && e.resume && typeof e.resume === 'object' ? e.resume : null;
   const o = objetRelie(e, delies);
@@ -405,6 +413,15 @@ export function gestesEmail(e, delies = {}) {
   if (r && r.t === 'bordereau' && r.av !== 'analyse' && IDENT.test(String(r.tx || ''))) l.push({ k: 'vente', url: `?tab=cat_ventes&cible=vente&tx=${encodeURIComponent(r.tx)}`, mot: 'Voir la vente', ident: `vente n° ${r.tx}` });
   if (r && r.t === 'vente-vestiaire' && r.av !== 'analyse' && IDENT.test(String(r.p || ''))) l.push({ k: 'vcvente', url: `?tab=cat_ventes&cible=vcvente&vc=${encodeURIComponent(r.p)}`, mot: 'Voir la vente Vestiaire', ident: `annonce Vestiaire n° ${r.p}` });
   if (r && r.t === 'offre') l.push({ k: 'offres', url: '?tab=cat_msg&cible=offres', mot: 'Ouvrir les offres dans Messages', ident: '' });
+  // (29 déc., lot kops-achats) L'achat lu sur Kops que CET e-mail désigne par SON n° (transaction, suivi, code de retrait), posé par le
+  // serveur (api/_lib/kops-emails.js `annoterAchatsKops`, SA ligne `kops_index`) : « Achat via Kops · <son état> » ouvre CET achat. Il
+  // remplace « Voir l’achat » du même e-mail (un geste, une fois) ; un colis garde « Voir le colis ». Jamais par le titre.
+  const ak = e && e.achatOutil && e.achatOutil.via === 'kops' && /^\d{5,20}$/.test(String(e.achatOutil.tx || '')) && MOT_ACHAT_KOPS[e.achatOutil.etat] ? e.achatOutil : null;
+  if (ak) {
+    const g = { k: 'achatkops', tx: String(ak.tx), etat: ak.etat, url: urlAchat(ak.tx), mot: MOT_ACHAT_KOPS[ak.etat], ident: identAchatKops(String(ak.tx)) };
+    const i = l.findIndex((x) => x.k === 'achat');
+    if (i >= 0) l[i] = { ...g, principal: l[i].principal }; else l.push(g);
+  }
   if (l.length && !l.some((x) => x.principal)) l[0] = { ...l[0], principal: true };
   return l;
 }
@@ -549,6 +566,7 @@ const MOTS_FIXES = {
   'à faire sur Vinted': 'bm.aFaireVinted', 'à lire': 'bm.aLire', 'code pas encore lu': 'bm.codePasLu', 'à retirer': 'bm.aRetirer',
   'à vérifier': 'bm.aVerifier', 'en attente': 'bm.enAttente', 'rien à faire': 'bm.rienAFaire', 'Aujourd’hui': 'bm.aujourdhui', 'Hier': 'bm.hier',
   'Date non lue': 'bm.dateNonLue', 'Voir le colis à retirer': 'bm.voirColisRetirer', 'Voir le colis': 'bm.voirColis', 'Voir le colis à envoyer': 'bm.voirColisEnvoyer',
+  ...Object.fromEntries(Object.entries(MOT_ACHAT_KOPS).map(([k, v]) => [v, 'bm.kops.' + k])),
   'Voir l’achat': 'bm.voirAchat', 'Voir la vente': 'bm.voirVente', 'Voir la vente Vestiaire': 'bm.voirVenteVestiaire', 'Ouvrir les offres dans Messages': 'bm.ouvrirOffres',
 };
 const FORMES = [
@@ -556,7 +574,7 @@ const FORMES = [
   [/^à envoyer avant le (.+)$/, 'bm.envoyerAvant'], [/^avant le (.+?) \(aujourd’hui\)$/, 'bm.avantAuj'], [/^avant le (.+?) \(demain\)$/, 'bm.avantDemain'],
   [/^avant le (.+)$/, 'bm.avant'], [/^délai passé \((.+)\)$/, 'bm.delaiPasse'], [/^tu reçois (.+)$/, 'bm.tuRecois'], [/^sur (.+)$/, 'bm.sur'],
   [/^de (.+)$/, 'bm.de'], [/^par (.+)$/, 'bm.par'], [/^Voir le N°(.+)$/, 'bm.voirNum'], [/^colis n° (.+)$/, 'bm.identColis'], [/^vente n° (.+)$/, 'bm.identVente'],
-  [/^achat n° (.+)$/, 'bm.identAchat'], [/^annonce Vestiaire n° (.+)$/, 'bm.identVestiaire'],
+  [/^achat Kops n° (.+)$/, 'bm.identAchatKops'], [/^achat n° (.+)$/, 'bm.identAchat'], [/^annonce Vestiaire n° (.+)$/, 'bm.identVestiaire'],
 ];
 export function enClair(mot) {
   const s = String(mot == null ? '' : mot);

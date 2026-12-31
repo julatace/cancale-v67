@@ -56,7 +56,7 @@ async function statut(nav, W, theme) {
   dit(v.n === '3' && v.inc[0].e === 'en-cours' && v.inc[1].e === 'en-cours' && v.inc[2].e === 'resolu', `S ${tag} : 3 incidents, en cours d’abord`, v.inc);
   dit(v.inc.length && v.inc[0].mot === (theme === 'sombre' ? 'rgb(255, 179, 64)' : 'rgb(178, 80, 0)'), `S ${tag} : « En cours » en ambre (jamais rouge)`, v.inc[0] && v.inc[0].mot);
   dit(!/banc\.vendeur@exemple\.test|12345678901/.test(v.texte) && /Texte retiré/.test(v.texte), `S ${tag} : l’adresse et le n° de commande d’un incident mal écrit ne s’affichent pas`);
-  const autres = requetes.map((u) => new URL(u)).filter((u) => !(u.host === `localhost:${PORT_STATUT}` && ['/statut', '/etat.js', '/statut.js', '/api/sante', '/etat-version.json', '/statut-incidents.json', '/logo-vrm-96.png', '/vrm-icon-v4-192.png', '/favicon.ico'].includes(u.pathname)));
+  const autres = requetes.map((u) => new URL(u)).filter((u) => !(u.host === `localhost:${PORT_STATUT}` && ['/statut', '/etat.js', '/statut.js', '/api/sante', '/etat-version.json', '/statut-incidents.json', '/vrm-logo-v7-96.png', '/vrm-icon-v7-192.png', '/favicon.ico'].includes(u.pathname)));
   dit(!autres.length, `S ${tag} : aucune autre requête (ni base, ni session, ni autre site)`, autres.map(String));
   dit(!v.deborde && !errs.length && v.theme === (theme === 'sombre' ? 'dark' : 'light'), `S ${tag} : rien ne déborde, aucune erreur, thème ${theme}`, { deborde: v.deborde, errs });
   await pg.screenshot({ path: path.join(SHOTS, `statut-${tag}.png`), fullPage: true });
@@ -69,7 +69,7 @@ async function statut(nav, W, theme) {
   try {
     if (PARTIES.includes('S')) {
       const pub = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-statut-'));
-      for (const f of ['statut.html', 'statut.js', 'etat.js', 'logo-vrm-96.png', 'vrm-icon-v4-192.png']) fs.copyFileSync(path.join(RACINE, 'public', f), path.join(pub, f));
+      for (const f of ['statut.html', 'statut.js', 'etat.js', 'vrm-logo-v7-96.png', 'vrm-icon-v7-192.png']) fs.copyFileSync(path.join(RACINE, 'public', f), path.join(pub, f));
       fs.writeFileSync(path.join(pub, 'etat-version.json'), JSON.stringify({ extension: '5.323.0' }));
       const h = (x) => new Date(Date.now() - x * 3600e3).toISOString();
       // Un fichier d'incidents de BANC (le vrai, public/statut-incidents.json, est vide).

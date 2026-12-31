@@ -17,7 +17,7 @@ let pw; try { require('./_porte-banc.cjs'); pw = require('playwright'); } catch 
 const { fondAchats } = require('./_onglet-achats-donnees.cjs');
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT);
 const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'ext-onglet-achats') : path.join(__dirname, 'captures', 'ext-onglet-achats');
@@ -31,7 +31,9 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
 const TIERS = { ok: true, sait: true, permis: false, mode: 'ouverture', vuOutil: true };
 
 async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom, repApres, geste }) {
-  const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, L: LISTES });
+  // (30 déc.) L'Accueil lit les achats dès le chargement (tuile « Colis à retirer ») : la réponse du fond est servie DÈS LE DÉBUT,
+  //  sinon le panneau garde 60 s la réponse vide du faux fond et la page Achats ne montre rien.
+  const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, L: LISTES, reponses: { carteAchats: rep, tiers: TIERS } });
   await t.pg.evaluate(({ rep, tiers, repApres }) => {
     const avant = window.chrome.runtime.sendMessage;
     window.__lier = [];

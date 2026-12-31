@@ -1,22 +1,22 @@
 require('./_porte-banc.cjs');
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-//  KOPS ET V-TOOLS DANS L'APP : ACHATS ET MESSAGES, COMPTE PAR COMPTE (18 déc. 2026, lot kops-capte)
+//  KOPS ET SOUK DANS L'APP (30 déc. : le 2e outil retiré, remplacé par Souk) : ACHATS ET MESSAGES, COMPTE PAR COMPTE (18 déc. 2026, lot kops-capte)
 //  Julien : « dans les achats, je veux un endroit avec les comptes COPS, comme pour les comptes Vinted. Et quand tu
 //  sélectionnes COPS, tu peux sélectionner tous les comptes qu'il y a connectés dessus. » L'extension ne fait que capter.
-//  Base INVENTÉE (dépôt public) : 3 achats Vinted du vendeur, 3 achats lus sur Kops (2 comptes d'achat), 1 sur V-Tools ;
-//  conversations Kops et V-Tools. Mesures RENDUES (data-*), 390 sombre et 1512 sombre :
+//  Base INVENTÉE (dépôt public) : 3 achats Vinted du vendeur, 3 achats lus sur Kops (2 comptes d'achat), 1 sur Souk ;
+//  conversations Kops et Souk. Mesures RENDUES (data-*), 390 sombre et 1512 sombre :
 //    ⚠️ (21 déc., Julien : « Kops… ça vient exactement du même endroit », puis « il faut quand même voir ceux qui viennent de
 //    Kops ») K1–K3 RÉÉCRITS : Kops n'est plus une plateforme, c'est une ORIGINE d'achat Vinted.
 //    ⚠️ (22 déc., Julien : « c'est marqué seulement Kops… ça me fait chier… mets ça dans le filtre, mieux ») K1–K2 RÉÉCRITS : plus
 //    de touche « Seulement Kops » ; Kops est UNE tuile de la rangée des sources, au rang des sites, avec son nombre (hors « Toutes »).
 //    K1 aucune touche « Seulement Kops » ; la rangée des sources offre « Kops » (3) ; « Toutes » ne recompte pas Kops ;
 //    K2 la tuile « Kops » touchée ⇒ la liste ne montre QUE les 3 achats lus sur Kops, chacun marqué (`data-av-outil`) ;
-//    K3 « Comptes » ⇒ Vinted d'abord, puis Kops, puis V-Tools, chacun avec sa photo ou son initiale ; un compte Kops choisi ⇒
+//    K3 « Comptes » ⇒ Vinted d'abord, puis Kops, puis Souk, chacun avec sa photo ou son initiale ; un compte Kops choisi ⇒
 //       seulement SES achats ;
 //    K5 nouveaux achats en surbrillance (registre partagé `vrm_captes_vus` amorcé avant) ; C1 aucune calculette (liste et « ⋯ ») ;
 //    R1 « Relier achats et ventes » a le fond de l'app (`--n-fond`), jamais le gris de repli.
 //  `VUES=1470,390` `THEMES=sombre,clair`.
-//    K4 Messages : un groupe Kops, un groupe V-Tools, chacun avec ses comptes à choisir (plusieurs à la fois).
+//    K4 Messages : un groupe Kops, un groupe Souk, chacun avec ses comptes à choisir (plusieurs à la fois).
 //  `SHOTS=` les captures.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -50,7 +50,7 @@ function baseApp() {
   const tiers = (code, achats, comptes, n) => b.rows.push({ id: `harvest_${UID}_achats_tiers_${code}`, data: { type: 'achats_tiers', outil: code, v: 1, capturedAt: iso(-H), n,
     nComptes: comptes.length, achats: Object.fromEntries(achats.map((a) => ['tx:' + a.tx, { ...a, commandee: iso(-a.j * J), photo: photo(a.tx), devise: 'EUR' }])),
     comptes: Object.fromEntries(comptes.map((c) => ['id:' + c.id, { pseudo: c.pseudo, id: c.id, etat: '' }])), ecartes: {} } });
-  tiers('t3', AK, KC, AK.length); tiers('t2', AV, VC, AV.length);
+  tiers('t3', AK, KC, AK.length); tiers('t4', AV, VC, AV.length);
   // (21 déc.) deux achats VINTED du vendeur (forme de `_base-demo-v4`) : la liste unique les montre avec ceux de Kops.
   // La base de design-passe porte déjà la ligne des achats du vendeur : ils y sont AJOUTÉS (une seconde ligne au même id n'est pas lue).
   const mes = AVI.map((a) => ({ transaction_id: Number(a.tx), conversation_id: Number(a.tx) + 1, title: a.titre, price: { amount: a.prix, currency_code: 'EUR' }, status: a.statut, date: iso(-a.j * J), photo: { url: photo(a.tx) } }));
@@ -62,7 +62,7 @@ function baseApp() {
     conv('81000001', 'achat_lea', 'vendeuse_exemple', 'Je l’envoie demain matin.', 2, true),
     conv('81000002', 'achat_lea', 'boutique_exemple', 'Merci, bien reçu !', 30, false),
     conv('81000003', 'achat_tom', 'atelier_exemple', 'Le colis est parti.', 5, false)]) } });
-  b.rows.push({ id: `harvest_${UID}_messages_tiers_t2`, data: { capturedAt: iso(-H), conversations: Object.fromEntries([
+  b.rows.push({ id: `harvest_${UID}_messages_tiers_t4`, data: { capturedAt: iso(-H), conversations: Object.fromEntries([
     conv('82000001', 'vt_sam', 'grenier_exemple', 'Toujours dispo ?', 4, true)]) } });
   return b;
 }
@@ -124,9 +124,9 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       // retour à l'onglet ouvert d'abord (la suite du banc lit la liste telle qu'elle s'ouvre)
       if (choisi0) { await pg.locator(`[data-av3-tuile="${choisi0}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(600); }
       const t0 = [...vus0];
-      dit(AVI.every((a) => t0.includes(a.titre)) && AK.every((a) => t0.includes(a.titre)) && t0.includes(AV[0].titre), `K1 UNE liste : Vinted, Kops et V-Tools ensemble (${t0.length})`, t0);
+      dit(AVI.every((a) => t0.includes(a.titre)) && AK.every((a) => t0.includes(a.titre)) && t0.includes(AV[0].titre), `K1 UNE liste : Vinted, Kops et Souk ensemble (${t0.length})`, t0);
       const marques = await pg.evaluate(() => [...document.querySelectorAll('[data-av-outil-marque]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-av-outil-marque')));
-      dit(marques.filter((x) => x === 'kops').length === 3 && marques.includes('vtools'), `K2 chaque achat Kops est marqué « via Kops » (${marques.join(',')})`, marques);
+      dit(marques.filter((x) => x === 'kops').length === 3 && marques.includes('souk'), `K2 chaque achat Kops est marqué « via Kops » (${marques.join(',')})`, marques);
       const nNeuf = await pg.evaluate(() => [...document.querySelectorAll('[data-av-nouveau="1"]')].filter((e) => e.getClientRects().length).length);
       dit(nNeuf >= 1, `K5 les nouveaux achats en surbrillance (${nNeuf})`);
       dit(!(await pg.$('[data-achats-calculette]')), 'C1 aucune calculette dans Achats');
@@ -148,8 +148,8 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       const fe = await attendre(pg, () => !!document.querySelector('[data-fsc-feuille="comptes"] [data-fsc-compte]'), 10000);
       const comptes = await pg.evaluate(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-compte]')].map((e) => ({ c: e.getAttribute('data-fsc-compte'), av: !!e.querySelector('.n-v4-av') })));
       const ordre = comptes.map((x) => x.c.split(':')[0]);
-      const range = ordre.join(',') === [...ordre].sort((a, b) => ['vinted', 'kops', 'vtools'].indexOf(a) - ['vinted', 'kops', 'vtools'].indexOf(b)).join(',');
-      dit(fe && comptes.some((x) => x.c === 'kops:900000101') && comptes.some((x) => x.c === 'kops:900000102') && range && comptes.every((x) => x.av), `K3 comptes rangés Vinted · Kops · V-Tools, chacun sa photo (${comptes.map((x) => x.c).join(', ')})`, comptes);
+      const range = ordre.join(',') === [...ordre].sort((a, b) => ['vinted', 'kops', 'souk'].indexOf(a) - ['vinted', 'kops', 'souk'].indexOf(b)).join(',');
+      dit(fe && comptes.some((x) => x.c === 'kops:900000101') && comptes.some((x) => x.c === 'kops:900000102') && range && comptes.every((x) => x.av), `K3 comptes rangés Vinted · Kops · Souk, chacun sa photo (${comptes.map((x) => x.c).join(', ')})`, comptes);
       await pg.waitForTimeout(500);
       await pg.screenshot({ path: path.join(SHOTS, `achats-comptes-${W}-${th}.png`) });
       await pg.locator('[data-fsc-compte="kops:900000102"]:visible').first().click().catch(() => {}); await pg.waitForTimeout(500);
@@ -181,7 +181,7 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       const m = await monter(nav, W, baseApp(), '/?tab=messages');
       const vm = await attendre(m.pg, () => !!document.querySelector('[data-messages-outil="kops"][data-messages-kops="lu"]'), 45000);
       const G = await m.pg.evaluate(() => [...document.querySelectorAll('[data-messages-outil]')].map((g) => ({ via: g.getAttribute('data-messages-outil'), n: g.getAttribute('data-kops-conversations'), c: g.getAttribute('data-kops-comptes') })));
-      dit(vm && G.some((g) => g.via === 'kops' && g.n === '3' && g.c === '2') && G.some((g) => g.via === 'vtools' && g.n === '1' && g.c === '1'), `K4 un groupe Kops (3 conv., 2 comptes) et un groupe V-Tools (1, 1)`, G);
+      dit(vm && G.some((g) => g.via === 'kops' && g.n === '3' && g.c === '2') && G.some((g) => g.via === 'souk' && g.n === '1' && g.c === '1'), `K4 un groupe Kops (3 conv., 2 comptes) et un groupe Souk (1, 1)`, G);
       const el = await m.pg.$('[data-messages-outil="kops"]');
       if (el) { await el.scrollIntoViewIfNeeded().catch(() => {}); await m.pg.waitForTimeout(600); }
       await m.pg.screenshot({ path: path.join(SHOTS, `messages-kops-${W}.png`) });

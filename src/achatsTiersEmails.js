@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// LES ACHATS LUS SUR KOPS / VTOOLS, RELIÉS À LEURS E-MAILS PAR IDENTITÉ (7 déc., ext. 5.578) — module PUR
+// LES ACHATS LUS SUR KOPS, RELIÉS À LEURS E-MAILS PAR IDENTITÉ (7 déc., ext. 5.578) — module PUR
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (7 déc.) : « relier, si tu y arrives, avec les mails qu'on reçoit … avec le numéro de transaction ». Les e-mails
 // Vinted reçus par VRM (api/email-inbound.js) sont rangés en lignes `email_*`. FORME MESURÉE en lecture seule sur la base
@@ -50,7 +50,7 @@ const iso = (t) => (t ? new Date(t).toISOString() : '');
 // Pose une étape si elle AVANCE l'achat (jamais en arrière).
 function avancer(r, rang, phrase) { if (rangStatut(statutTexte(r)) < rang) { r.formulation = phrase; return true; } return false; }
 
-// recs : { [cle]: rec } (achats Kops / VTools, déjà revérifiés) · emails : `emailsPropres(...)` ou null.
+// recs : { [cle]: rec } (achats Kops, déjà revérifiés) · emails : `emailsPropres(...)` ou null.
 // Rend { recs, relies, liens, ambigus: [{ id, raison }], passu }. Seuls les achats `via` (lus sur un outil) sont complétés.
 export function relierEmailsTiers(recs, emails, { seulementVia = true } = {}) {
   if (!recs || typeof recs !== 'object') return { recs, relies: 0, liens: 0, ambigus: [], passu: true };

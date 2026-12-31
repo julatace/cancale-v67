@@ -6,7 +6,7 @@
 //
 // Ce module NE RE-DÉCIDE RIEN (§5, une règle par notion). Il prend ce que les règles d'avant ont DÉJÀ établi :
 //   · `litigesEtRetours` (src/litigesTousSites.js) : les litiges de VENTE (src/litigesEcran.js ← src/litiges.js, Vinted et eBay)
-//     et les retours d'ACHAT (src/retoursAchat.js — bordereaux de retour reçus par e-mail ET lus sur Kops / V-Tools,
+//     et les retours d'ACHAT (src/retoursAchat.js — bordereaux de retour reçus par e-mail ET lus sur Kops,
 //     src/kopsRetours.js, reliés par le n° de transaction) ;
 //   · les litiges d'ACHAT que la commande dit elle-même (`litigesEnCours(...).lignes`, sens « achat » : retour, suspendue,
 //     litige ou annulation lus dans un e-mail relié par SON n°) — `litigesDesVentes` les écartait : ils n'étaient visibles nulle part.
@@ -157,7 +157,7 @@ export function ficheRetourAchat(l, litigeOutil = null, montantDe = null) {
     point: str(c.point).trim(), transporteur: str(c.transporteur).trim(),
     suivi: suiviAchat(c),
     montant: montantAchat(c, montantDe),
-    // Le litige que l'outil (Kops, V-Tools) dit pour CE n° — dit en tête, sans changer le cas (le retour reste le geste).
+    // Le litige que l'outil (Kops) dit pour CE n° — dit en tête, sans changer le cas (le retour reste le geste).
     litigeOutil: litigeOutil && (litigeOutil.litige || litigeOutil.statut) ? { statut: str(litigeOutil.statut), litige: !!litigeOutil.litige, via: str(litigeOutil.via) } : (c.litige ? { statut: str(c.statutOutil), litige: true, via: str(c.via) } : null),
     via: str(c.via),
     geste: l.geste && l.geste.url ? { url: str(l.geste.url), cle: str(l.geste.cle) } : null,

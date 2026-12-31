@@ -1,8 +1,8 @@
-// ── src/kopsRetours.js — LITIGES, RETOURS ET BORDEREAUX DE RETOUR LUS SUR KOPS / V-TOOLS (21 déc., ext. `kopsretours`) ─────
+// ── src/kopsRetours.js — LITIGES, RETOURS ET BORDEREAUX DE RETOUR LUS SUR KOPS (21 déc., ext. `kopsretours`) ─────
 // Julien (captures de la messagerie de Kops) : la conversation d'un achat dit « Problème après la livraison », « Retourne la
 // commande avant le 28 déc. », le transporteur du retour et « Télécharger » le bordereau ; « ça télécharge les bordereaux de
 // retour pour le compte » — VRM fait pareil. L'extension range (vinted-sync-extension/background.js `tiersRangerDetails`) :
-//   · `harvest_{compte VRM}_retours_tiers_{t3|t2}` = { retours: { [tx]: { tx, conv, compte, statut, litige, limite, lien,
+//   · `harvest_{compte VRM}_retours_tiers_{t3|t4}` = { retours: { [tx]: { tx, conv, compte, statut, litige, limite, lien,
 //     transporteur, point, page, maj } }, convs: { [conv]: { tx, statut, litige, compte, maj } } } ;
 //   · `harvest_{compte VRM}_bordretour_tiers_{tx}` : le PDF que la page a téléchargé (scalaires lus par `meta`, PDF par son id).
 // Pur (aucune lecture ici). Identité : le n° de transaction (un retour), le n° de conversation (un litige) — jamais un titre.
@@ -17,7 +17,7 @@ export const SELECT_BORDRETOUR_TIERS = 'id,transaction:meta->>transaction,pdf:me
 const str = (v) => String(v == null ? '' : v);
 // (24 déc., litiges-sites) t4 = Souk (souk.to, ext. 5.753 `VIA_OUTIL`) : ses retours rangés par la même règle de l'extension étaient
 // écartés ici sans un mot (`via` vide) — un bordereau de retour jamais montré. Inconnu ⇒ toujours écarté (jamais deviné).
-const viaDe = (id) => (/_tiers_t2$/.test(str(id)) ? 'vtools' : /_tiers_t[13]$/.test(str(id)) ? 'kops' : /_tiers_t4$/.test(str(id)) ? 'souk' : '');
+const viaDe = (id) => (/_tiers_t[13]$/.test(str(id)) ? 'kops' : /_tiers_t4$/.test(str(id)) ? 'souk' : '');
 const RE_HTTPS = /^https:\/\/[^\s"'<>]{4,600}$/i;
 const RE_JOUR = /^\d{4}-\d{2}-\d{2}$/;
 // La fin du jour limite à Paris (23 h 59, heure d'hiver comme d'été au plus tard) — le jour LU, jamais une heure inventée plus tôt.

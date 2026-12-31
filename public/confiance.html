@@ -7,7 +7,7 @@
 <meta name="description" content="Ce que VRM lit, ce qui ne part que sur ton clic, ses limites, ce qu’il ne fera jamais, et où sont tes données.">
 <meta name="robots" content="index,follow">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/vrm-icon-v4-192.png">
+<link rel="icon" href="/vrm-icon-v7-192.png">
 <!-- vrm.center/confiance (13 nov., lot 50). PAS l'app, pas React : une page
      statique, un seul script servi par VRM (le thème ; la CSP n'autorise aucun
      script en ligne). Rien n'est lu, rien n'est envoyé.
@@ -69,7 +69,7 @@ li a{color:var(--lien);text-decoration:none}
 </head>
 <body>
 <main data-confiance="">
-  <div class="tete"><a href="/"><img src="/logo-vrm-96.png" alt="" width="36" height="36"><span>VRM</span></a></div>
+  <div class="tete"><a href="/"><img src="/vrm-logo-v7-96.png" alt="" width="36" height="36"><span>VRM</span></a></div>
 
   <h1>Ce que VRM fait — <em>et ne fait jamais.</em></h1>
   <p class="chapo">VRM lit tes comptes de revente et agit parfois en ton nom. Voici exactement quand, et dans quelles limites.</p>
@@ -114,7 +114,7 @@ li a{color:var(--lien);text-decoration:none}
     <h2 id="t-limites">Les limites</h2>
     <p class="sous">Ce que VRM s’interdit de dépasser, sur chacun de tes comptes.</p>
     <ul>
-      <li data-affirmation="limite-heure"><b><span class="chiffre" data-chiffre="actions-heure">50</span> actions par heure et par compte, au plus.</b><span>Tous tes ordinateurs confondus. Un compte Vinted neuf monte en douceur : <span class="chiffre" data-chiffre="montee">10, 20 puis 35</span> par heure les premières semaines.</span></li>
+      <li data-affirmation="limite-heure"><b><span class="chiffre" data-chiffre="actions-heure">50</span> actions par heure et par compte, au plus.</b><span>Tous tes ordinateurs confondus. C’est ta cadence, la même pour un compte neuf dès le premier jour.</span></li>
       <li data-affirmation="limite-jour"><b><span class="chiffre" data-chiffre="actions-jour">200</span> actions par jour et par compte Vinted.</b><span>C’est le réglage de départ. Tu peux le baisser.</span></li>
       <li data-affirmation="limite-une"><b>Une seule demande à Vinted à la fois.</b><span>Jamais deux en même temps.</span></li>
       <li data-affirmation="limite-pause"><b>Une pause dès que Vinted refuse.</b><span>Trop de demandes ou accès refusé : tout s’arrête <span class="chiffre" data-chiffre="pause-min">15</span> minutes, plus longtemps si ça recommence, jusqu’à <span class="chiffre" data-chiffre="pause-max">4</span> heures. Pendant la pause, rien ne part, même sur ton clic. Puis, pendant 24 heures, ce compte est ralenti à <span class="chiffre" data-chiffre="prudence-heure">20</span> actions par heure.</span></li>
@@ -137,7 +137,7 @@ li a{color:var(--lien);text-decoration:none}
   <!-- autorisations:debut — écrit par le script des pages de confiance, depuis le manifeste ; ne pas modifier à la main -->
   <section data-section="autorisations" aria-labelledby="t-autorisations">
     <h2 id="t-autorisations">Ce que l’extension demande à Chrome</h2>
-    <p class="sous">Chaque autorisation de l’extension, et pourquoi. Lue dans l’extension elle-même (version <span data-autorisations-version="">5.818.0</span>).</p>
+    <p class="sous">Chaque autorisation de l’extension, et pourquoi. Lue dans l’extension elle-même (version <span data-autorisations-version="">5.823.2</span>).</p>
     <ul>
       <li data-autorisation="cookies"><b>Lire la session de tes sites</b><span><span class="perm">cookies</span> · Pour savoir quel compte est ouvert dans ton onglet et agir seulement en son nom. Rien n’est envoyé à un autre site.</span></li>
       <li data-autorisation="storage"><b>Garder ses réglages</b><span><span class="perm">storage</span> · Tes réglages, ses plafonds d’actions et ce qui attend d’être envoyé à VRM, dans ton navigateur.</span></li>

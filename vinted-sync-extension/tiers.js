@@ -1,12 +1,12 @@
 // tiers.js — la carte « Lire Kops dans VRM ? » (5.486, refaite le 18 déc. en 5.700 ; 5.753 : + Souk, et l'offre).
 // Julien (18 déc.) : « il faut accepter dans Vinted et pas dans Kops […] c'est vraiment pas ouf ». Cette carte s'ouvre LÀ
-// OÙ IL EST : le fond pose, sur l'onglet kops.gg / v-tools.com / souk.to qui n'a pas le droit, un badge sur l'icône VRM et
-// CETTE page comme fenêtre de l'icône (`?outil=kops|vtools|souk`). Chrome ne laisse demander un droit d'hôte FACULTATIF que
+// OÙ IL EST : le fond pose, sur l'onglet kops.gg / souk.to qui n'a pas le droit, un badge sur l'icône VRM et
+// CETTE page comme fenêtre de l'icône (`?outil=kops|souk`). Chrome ne laisse demander un droit d'hôte FACULTATIF que
 // depuis une page de l'extension, dans un vrai geste : le bouton le demande (les domaines de CET outil seulement — 5.753 :
 // le droit est par outil), puis le fond allume la lecture (`tiersAllumer` revérifie le droit) et pose aussitôt le robot sur
 // les onglets déjà ouverts — sans recharger. Refusé ⇒ rien n'est lu, rien n'est enregistré.
-// 5.753 (21 déc., `vtoolssouk` — Julien : « ça demande l'autorisation pour lire (abonnement à 20 €) ») : `&offre=non` ⇒ la
-// carte dit que lire V-Tools / Souk est dans l'offre Toutes les plateformes (20 €) ; AUCUN droit n'est demandé, rien n'est lu,
+// 5.753 (21 déc. — Julien : « ça demande l'autorisation pour lire (abonnement à 20 €) ») : `&offre=non` ⇒ la
+// carte dit que lire Souk est dans l'offre Toutes les plateformes (20 €) ; AUCUN droit n'est demandé, rien n'est lu,
 // le seul geste ouvre les offres dans VRM.
 (() => {
   'use strict';
@@ -15,7 +15,6 @@
   try { document.documentElement.lang = U ? U.langue() : 'fr'; } catch (_) {}
   const OUTILS = {
     kops: { nom: 'Kops', initiale: 'K', origines: ['https://getkops.com/*', 'https://*.getkops.com/*', 'https://kops.gg/*', 'https://*.kops.gg/*'] },
-    vtools: { nom: 'V-Tools', initiale: 'V', origines: ['https://v-tools.com/*', 'https://*.v-tools.com/*'] },
     souk: { nom: 'Souk', initiale: 'S', origines: ['https://souk.to/*', 'https://*.souk.to/*'] },
   };
   const $ = (id) => document.getElementById(id);

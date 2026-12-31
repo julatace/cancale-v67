@@ -47,7 +47,10 @@ const MUTS = {
   'app-auto-relie': ['src/App.jsx', '  const vueLiaison = ', "  useEffect(() => { if (liaison) for (const v of aValider(liaison.parArticle)) { const x = articlesLiaison.get(v.key); if (x && x.item) relierAchatAnnonce(x.item, v.achat, { silencieux: true }); } }, [liaison]);\n  const vueLiaison = "],
   'app-valider-sans-feuille': ['src/App.jsx', 'onClick={() => setValider({ coches: new Set(tp.map((v) => v.key)) })}', 'onClick={() => { setValider({ coches: new Set(tp.map((v) => v.key)) }); setTimeout(validerCoches, 0); }}'],
   'app-refus-local': ['src/App.jsx', "  'vrm_liaison_refus',\n", ''],
-  'app-vendus-oublies': ['src/App.jsx', '.concat((fileVendus || []).map((x) => x.cible));', ';'],
+  // (31 déc.) S5 : « Relier » une vente passe par le tableau ; un lot est DEMANDÉ, jamais divisé.
+  'vente-hors-tableau': ['src/App.jsx', 'const relierAchatVente = async (l, a) => (l && l.o ? proposerSurTableau(', 'const relierAchatVente = async (l, a) => (l && l.o ? choisirAchatVente('],
+  'lot-pas-demande': ['src/App.jsx', '      const saisi = await askText({', '      const saisi = String(prixPayeAchat(a) / (lotDe(a).n || 1)); void ({'],
+  'app-vendus-oublies': ['src/App.jsx', '.concat((fileVendus || []).map((x) => x.cible)).concat(lotsLiaison', '.concat(lotsLiaison'],
 };
 if (process.argv.includes('--prouve')) {
   let n = 0;
@@ -64,7 +67,8 @@ if (MUT) {
   process.on('exit', () => { try { fs.rmSync(d, { recursive: true, force: true }); } catch (_) {} });   // (le disque est partagé : rien ne reste)
   fs.cpSync(path.join(R, 'src'), path.join(d, 'src'), { recursive: true, filter: (s) => !/node_modules/.test(s) });
   const [f, ...paires] = MUTS[MUT];
-  const p = path.join(d, f); let s = fs.readFileSync(p, 'utf8');
+  // (31 déc.) App.jsx a été découpé (src/ecrans/*.jsx) : la mutation s'écrit dans le fichier qui PORTE le motif.
+  const p = f === 'src/App.jsx' ? (require('./_source-app.cjs').fichierQuiPorte(paires[0], d) || path.join(d, f)) : path.join(d, f); let s = fs.readFileSync(p, 'utf8');
   for (let i = 0; i < paires.length; i += 2) { if (!s.includes(paires[i])) { console.log('motif introuvable : ' + MUT); process.exit(2); } s = s.replace(paires[i], paires[i + 1]); }
   fs.writeFileSync(p, s); SRC = path.join(d, 'src');
   console.log('⚠️  MUTATION « ' + MUT + ' » — doit rougir');
@@ -224,7 +228,7 @@ function jeu() {
   let geleOk = true; try { L.affecterPropositions({ cibles: gel(JSON.parse(JSON.stringify(cibles))), achats: gel(JSON.parse(JSON.stringify(achats))), liens: new Map(), ...regles }); } catch (e) { geleOk = false; }
   dit(geleOk, 'R2 les entrées gelées : la règle ne modifie ni un article ni un achat');
   const { sourceApp } = require('./_source-app.cjs');
-  const APPS = (MUT ? APP : sourceApp()).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+  const APPS = (MUT ? sourceApp(path.dirname(SRC)) : sourceApp()).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
   const effets = APPS.match(/useEffect\(\(\) => \{[^\n]*/g) || [];
   dit(!effets.some((l) => /relierAchatAnnonce|relierAchatVente|validerCoches|refuserLiaison/.test(l)), 'R3 aucun effet ne relie, ne valide ni ne refuse (seul SON toucher)');
   dit(/onClick=\{\(\) => setValider\(\{ coches: new Set\(tp\.map\(\(v\) => v\.key\)\) \}\)\}/.test(APPS) && /data-ar-valider-ok=\{valider\.coches\.size\}[^\n]*onClick=\{validerCoches\}/.test(APPS), 'R4 « Valider les N très probables » OUVRE la liste ; seul « Relier ces N » (dans la feuille) relie');
@@ -235,7 +239,14 @@ function jeu() {
   dit(/const fileVendus = useMemo\(/.test(APPS) && /classifyOrderStatus\(o\.status\) === 'cancelled'/.test(APPS) && /365 \* 86400e3/.test(APPS) && /\.concat\(\(fileVendus \|\| \[\]\)\.map\(\(x\) => x\.cible\)\)/.test(APPS), 'S2 les VENDUS des 12 derniers mois, sans achat ni prix, entrent dans l’affectation');
   dit(/affecterPropositions\(\{ cibles, achats: achatsLiaison, liens: liensAchats, refus: liaisonRefus/.test(APPS) && /receptionDe: \(a\) => dateReception\(a,/.test(APPS), 'S3 l’affectation lit les liens posés, ses refus et la date de retrait LUE');
   dit(/<PropositionAchat p=\{lp\} art=\{art\}/.test(APPS) && /\(numA == null \|\| numA === ''\) && liaison/.test(APPS), 'S4 Achats : sous un achat sans article relié, l’article proposé');
-  dit(/vendus=\{fileVendus\} liaison=\{liaison\} onRelierVente=\{relierAchatVente\}/.test(APPS) && /const w = await ecritureRelierAchat\(a\); if \(!w\) return;\s*const o = l\.o;/.test(APPS), 'S5 « Relier » une vente : l’écriture de « Relier un achat » (prix du reçu, lot demandé)');
+  // (31 déc., v18-relier-unique) Chaque « Relier » ouvre LE tableau (src/relier/demandeTableau.js, audit-relier-unique) ;
+  // le lien posé depuis le tableau est l'écriture de « Relier un achat » : le prix du REÇU (propositionPrixAchat, par
+  // identité), un LOT demandé (askText), jamais divisé, rien d'écrit si la saisie est illisible.
+  dit(/const relierAchatVente = async \(l, a\) => \(l && l\.o \? proposerSurTableau\(cleArticleVente\(l\.o\.transaction_id\), a, /.test(APPS)
+    && /const relierGlisse = async \(a, cible\) => \{[\s\S]{0,1600}?const w = await ecritureRelierAchat\(a, ent\); if \(!w\) return false;[\s\S]{0,400}?return confirmerLiaison\(a, /.test(APPS)
+    && /const ecritureRelierAchat = async \(a, entree = null\) => ecritureLienKops\(await ecritureRelierAchatBrute\(a\), a, entree\);/.test(APPS)
+    && /const ecritureRelierAchatBrute = async \(a\) => \{[\s\S]{0,600}?if \(lotDe\(a\)\.lot \|\| estLotApp\(a\)\) \{[\s\S]{0,900}?const saisi = await askText\(/.test(APPS)
+    && /const p = propositionPrixAchat\(\{ identite: \{ achat: a, par: 'choix' \}/.test(APPS), 'S5 « Relier » une vente : le tableau, puis l’écriture de « Relier un achat » (prix du reçu, lot demandé)');
   dit(/import \{ propositionsArticle \} from '\.\/liaisonAchat\.js';/.test(fs.readFileSync(path.join(SRC, 'achatsARelier.js'), 'utf8')), 'S6 la meilleure suggestion d’une annonce passe par la MÊME règle (une notion, une règle)');
   const achatsJsx = fs.readFileSync(path.join(SRC, 'ecrans', 'Achats.jsx'), 'utf8');
   dit(/const sugg = useMemo\(\(\) => \(Array\.isArray\(achats\) \? propositionsArticle\(\{ cible, achats, liens,/.test(achatsJsx), 'S7 la feuille « Relier un achat » propose par la MÊME règle');

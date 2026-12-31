@@ -24,15 +24,16 @@ const fs = require('fs'), path = require('path'), os = require('os');
 const args = process.argv.slice(2);
 const iR = args.indexOf('--racine');
 let EXT = path.join(iR >= 0 ? path.resolve(args[iR + 1]) : path.join(__dirname, '..'), 'vinted-sync-extension');
-const FICHIERS = ['vrm-badge.js', 'vrm-ui.js', 'vrm-dressing.js', 'vrm-action.js', 'popup.html', 'vrm-formulaire.js', 'vrm-depot-aussi.js'];   // 5.424 : la frise de l'onglet de travail « Publier aussi »
+const FICHIERS = ['vrm-badge.js', 'vrm-badge-css.js', 'vrm-ui.js', 'vrm-dressing.js', 'vrm-action.js', 'popup.html', 'vrm-formulaire.js', 'vrm-depot-aussi.js'];   // 5.424 : la frise de l'onglet de travail « Publier aussi »
 if (args.includes('--prouve')) {
   // Une mutation = une copie de l'extension avec UNE règle réaffaiblie ; chacune doit rendre l'audit rouge.
   const CSS_FIN = (css) => (t) => { const i = t.indexOf('\n</style>'); return t.slice(0, i) + '\n  ' + css + t.slice(i); };
   const MUT = [
-    ['#0068D6 remis', (t) => t.replace('--n-accent:#0F6B4C;', '--n-accent:#0068D6;')],
+    ['#0068D6 remis', (t) => t.replace('--n-accent:#0D6A6B;', '--n-accent:#0068D6;')],
     ['titre à 28 px', CSS_FIN('.carte[data-grand] .tete6 h1 { font-size: 28px !important; }')],
     ['rangées à 17 px', CSS_FIN('.carte[data-grand] .tr6 .art6 .ti { font-size: 17px !important; }')],
-    ['libellés d’étapes coupés', CSS_FIN('.carte[data-grand] .et10 li { flex: 1 1 0 !important; font-size: 13px !important; height: auto !important; padding: 8px 6px !important; } .carte[data-grand] .et10 li i { display: inline-flex !important; width: 22px !important; } .carte[data-grand] .et10 li span { display: inline !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }')],
+    // 30 déc. : un <span> en ligne ne déborde jamais (scrollWidth 0) — la mutation ne coupait plus rien ; coupée pour de vrai (bloc en ligne, 48 px).
+    ['libellés d’étapes coupés', CSS_FIN('.carte[data-grand] .et10 li { flex: 1 1 0 !important; font-size: 13px !important; height: auto !important; padding: 8px 6px !important; } .carte[data-grand] .et10 li i { display: inline-flex !important; width: 22px !important; } .carte[data-grand] .et10-n { display: block !important; max-width: 60px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; } .carte[data-grand] .et10 li span { display: inline-block !important; max-width: 48px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }')],
     ['plaque N° de 40 px', CSS_FIN('.carte[data-grand] .vu-n, .carte[data-grand] .plaque { height: 40px !important; }')],
   ];
   let bon = 0;
@@ -63,11 +64,11 @@ function hsl(r, g, b) {
 const bleus = [], violets = [];
 for (const f of FICHIERS) {
   const p = path.join(EXT, f); if (!fs.existsSync(p)) continue;
-  let selVt = false;   // (21 déc. soir) la règle en cours est-elle sous [data-offres-vtools] ? (l'exception des offres, audit-ext-offres-vtools)
+  let selVt = false;   // (21 déc. soir) la règle en cours est-elle sous [data-offres-vitrine] ? (l'exception des offres, audit-ext-offres-vitrine)
   fs.readFileSync(p, 'utf8').split('\n').forEach((ligne, i) => {
-    if (ligne.includes('{')) selVt = ligne.slice(0, ligne.lastIndexOf('{')).includes('[data-offres-vtools]');
+    if (ligne.includes('{')) selVt = ligne.slice(0, ligne.lastIndexOf('{')).includes('[data-offres-vitrine]');
     const dansVt = selVt; if (ligne.lastIndexOf('}') > ligne.lastIndexOf('{')) selVt = false;
-    if (dansVt) return;   // l'écran des offres à la VTools (décision de Julien du 21 déc.) : portée vérifiée par audit-ext-offres-vtools X1
+    if (dansVt) return;   // l'écran des offres, la vitrine (décision de Julien du 21 déc.) : portée vérifiée par audit-ext-offres-vitrine X1
     if (/LOGOS_TRANSP|^\s*(google|discord): '<svg/.test(ligne)) return;   // logos de marque (transporteurs, Google, Discord)
     // 23 déc. (ext-design) : le GLACIER de l'app (src/natif/touches-couleur.css, décision de Julien du 23 déc. : « des petites touches de
     //    couleur ») — un bleu-gris pâle, faible chroma, pour « ce qui bouge seul », en point ou diode seulement. Admis à SA définition
@@ -95,9 +96,9 @@ console.log('\nC3. L’accent du grand panneau : l’ENCRE de l’app (5.473, «
 //    `couleursApp` (vrm-ui.js) ; le détail est jugé par scripts/audit-couleurs-app.cjs.
 const UIsrc = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
 const lire = (nom, cle) => { const m = new RegExp(`const ${nom} = \\{[^}]*'${cle}': '([^']+)'`).exec(UIsrc); return m ? m[1] : null; };
-dit(!!lire('APP_CLAIR', 'n-accent') && lire('APP_CLAIR', 'n-accent') === lire('APP_CLAIR', 'n-encre'), 'clair : --n-accent = l’encre de l’app', lire('APP_CLAIR', 'n-accent'));
-dit(!!lire('APP_SOMBRE', 'n-accent') && lire('APP_SOMBRE', 'n-accent') === lire('APP_SOMBRE', 'n-encre'), 'nuit : --n-accent = l’encre de l’app', lire('APP_SOMBRE', 'n-accent'));
-dit(lire('APP_CLAIR', 'n-plein') === lire('APP_CLAIR', 'n-encre') && lire('APP_SOMBRE', 'n-plein') === lire('APP_SOMBRE', 'n-encre'), 'bouton plein : l’encre (clair et nuit)');
+dit(lire('APP_CLAIR', 'n-accent') === '#0D6A6B', 'clair : --n-accent = le teal de l’app (planche, 30 déc.)', lire('APP_CLAIR', 'n-accent'));
+dit(lire('APP_SOMBRE', 'n-accent') === '#7CC9CE', 'nuit : --n-accent = le teal de l’app (planche, 30 déc.)', lire('APP_SOMBRE', 'n-accent'));
+dit(lire('APP_CLAIR', 'n-plein') === lire('APP_CLAIR', 'n-accent') && lire('APP_SOMBRE', 'n-plein') === lire('APP_SOMBRE', 'n-accent'), 'bouton plein : le teal de l’accent (clair et nuit, planche du 30 déc.)');
 const BG = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8');
 dit(!/#0068D6|#409CFF/i.test(BG), 'background.js : plus de #0068D6 / #409CFF (voile de l’onglet de travail)');
 
@@ -112,19 +113,21 @@ const mesurer = (pg) => pg.evaluate(() => {
     const t = Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
     if (!t || t === '×' || t === '✕' || t === '⋯' || t === '…' || t === '›' || t === '‹') continue;
     const f = parseFloat(getComputedStyle(el).fontSize);
-    if (f > 22.01) gros.push(nom(el) + ' ' + f + 'px « ' + t.slice(0, 24) + ' »');
+    // 30 déc. (refonte « carré », maquettes approuvées par Julien) : un CHIFFRE seul (nombre, montant, « — ») peut aller jusqu'à 44 px ; tout mot reste à 22 px au plus.
+    if (f > (/^[—\d\s.,€%+−-]+$/.test(t) ? 44.01 : 22.01)) gros.push(nom(el) + ' ' + f + 'px « ' + t.slice(0, 24) + ' »');
   }
   for (const el of r.querySelectorAll('.tr6 .art6 .ti, .carte[data-grand] .rang .ti, .fl-ti, .au6-i .ti, .trn5 .ti')) if (vis(el)) { const f = parseFloat(getComputedStyle(el).fontSize); if (f > 15.01) titres.push(nom(el) + ' ' + f + 'px'); }
   for (const el of r.querySelectorAll('.vu-n, .plaque')) if (vis(el)) { const h = el.getBoundingClientRect().height; if (h > 22.01) plaques.push(nom(el) + ' ' + Math.round(h) + 'px « ' + el.textContent.trim() + ' »'); }
-  for (const li of r.querySelectorAll('.et10 li')) {
+  // 30 déc. : au grand panneau, les libellés des pastilles sont cachés ; le nom de l'étape s'écrit dans `.et10-n` — il ne doit pas être coupé non plus.
+  for (const li of r.querySelectorAll('.et10 li, .et10-n')) {
     if (!vis(li)) continue;
     for (const el of [li, ...li.querySelectorAll('*')]) {
       if (!vis(el)) continue;
       const cs = getComputedStyle(el), txt = el.textContent.trim();
-      if (/…$/.test(txt) || (txt && el.scrollWidth > el.clientWidth + 1 && cs.overflow !== 'visible')) etapes.push(li.getAttribute('data-fav-etape-pas') + ' « ' + txt.slice(0, 20) + ' » ' + el.scrollWidth + '>' + el.clientWidth);
+      if (/…$/.test(txt) || (txt && el.scrollWidth > el.clientWidth + 1 && cs.overflow !== 'visible')) etapes.push((li.getAttribute('data-fav-etape-pas') || 'nom') + ' « ' + txt.slice(0, 20) + ' » ' + el.scrollWidth + '>' + el.clientWidth);
     }
   }
-  return { gros, titres, plaques, etapes, n: r.querySelectorAll('.et10 li').length };
+  return { gros, titres, plaques, etapes, n: [...r.querySelectorAll('.et10 li')].filter(vis).length };   // 30 déc. : les étapes VUES (cachées, il n'y a rien à juger)
 });
 (async () => {
   let pw = null;
@@ -156,7 +159,10 @@ const mesurer = (pg) => pg.evaluate(() => {
         for (const id of ['n0', 'n1', 'n2']) await F.clic(t.pg, `[data-fav-coche="${id}"]`);
         await F.clic(t.pg, '[data-fav-envoyer]');
         await t.pg.waitForTimeout(600);
-        const e = await mesurer(t.pg);
+        // 30 déc. : depuis le 29 nov. (9b3a2589cc) « Envoyer » ouvre le récapitulatif (étape 4) SANS la barre d'étapes :
+        // « Retour » remonte jusqu'à une étape qui la montre (sinon C5 ne jugeait rien et passait toujours).
+        let e = await mesurer(t.pg);
+        for (let k = 0; k < 3 && e.n < 4; k++) { await F.clic(t.pg, '[data-fav-etape-retour]'); await t.pg.waitForTimeout(400); e = await mesurer(t.pg); }
         PL.push(...e.plaques.map((x) => 'feuille : ' + x));
         dit(!G.length, `${T} · C4 : aucun texte au-dessus de 22 px (titres 18–22, texte 14, méta 12)`, G.slice(0, 6).join(' | '));
         dit(!TI.length, `${T} · C4 : titres de rangée à 15 px au plus`, TI.slice(0, 6).join(' | '));

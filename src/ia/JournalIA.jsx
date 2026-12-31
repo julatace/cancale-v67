@@ -115,7 +115,8 @@ export function texteLisibleIa(x, t) {
 }
 // (29 déc.) UNE génération du lot des favoris : une ligne, qui l'a écrite, « Voir » ouvre les messages un par ligne, les variables en pastilles.
 export function MessageLisibleIa({ t }) {
-  return <p>{morceauxMessageIa(t).map((m, i) => (m.v ? <span key={i} className="ij-var" data-ij-var={m.v}>{tr('fpm.lot.var.' + m.v)}</span> : <React.Fragment key={i}>{m.t}</React.Fragment>))}</p>;
+  // (29 déc.) clés : le CONTENU (un morceau, un message ; sa position seulement pour deux identiques), jamais l'index seul (audit-stockage-sur D).
+  return <p>{morceauxMessageIa(t).map((m, i) => (m.v ? <span key={`v${i}:${m.v}`} className="ij-var" data-ij-var={m.v}>{tr('fpm.lot.var.' + m.v)}</span> : <React.Fragment key={`t${i}:${m.t}`}>{m.t}</React.Fragment>))}</p>;
 }
 function LotAction({ x, ouverte, basculer }) {
   const n = x.messages.length, qui = tr(x.m === 'chrome' ? 'iaJ.chrome' : 'iaJ.vrm');
@@ -126,7 +127,7 @@ function LotAction({ x, ouverte, basculer }) {
         <span className="ij-h"><b>{n ? tr(n === 1 ? 'iaJ.lot.un' : 'iaJ.lot.n', { n }) : tr('iaJ.lot.vide')}</b><span className="ij-q">{tr('iaJ.lot.par', { qui })}</span></span>
         {n ? <button type="button" className="ij-b" aria-expanded={ouverte} data-ij-lot-voir="" onClick={basculer}>{tr(ouverte ? 'iaJ.lot.masquer' : 'iaJ.lot.voir')}</button> : null}
       </div>
-      {ouverte && n ? <ol className="ij-lot" data-ij-lot-liste={n}>{x.messages.map((t, i) => <li key={i}><i aria-hidden="true">{i + 1}</i><MessageLisibleIa t={t}/></li>)}</ol> : null}
+      {ouverte && n ? <ol className="ij-lot" data-ij-lot-liste={n}>{x.messages.map((t, i) => <li key={`${i}:${t}`}><i aria-hidden="true">{i + 1}</i><MessageLisibleIa t={t}/></li>)}</ol> : null}
     </li>
   );
 }

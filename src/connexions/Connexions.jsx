@@ -24,6 +24,8 @@ import { etatSuiviOutil, OUTILS } from '../outilSuivi.js';
 import { reglePlanCourante, suivrePlan } from '../abonnement/planVentes.js';
 import { CONNEXIONS, GROUPES_CONNEXIONS, BRILLE, ESTOMPE, verrouDe, etatEmail, etatOrion, etatExtensionIci, etatOutil, etatSiteConnexion, gesteConnexion, bilanConnexions } from './toutesConnexions.js';
 import './connexions-tout.css';
+import { plateformeCachee } from '../plateformesVisibles.js';
+import BientotLigne from '../natif/BientotLigne.jsx';
 import { estBientotIci, usePlateformesOuvertes } from '../plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
@@ -83,15 +85,15 @@ export function useConnexions({ comptesVinted, ecarte } = {}) {
     vestiaire: etatSiteConnexion(s.etats.vestiaire), ebay: etatSiteConnexion(s.etats.ebay),
     extension: etatExtensionIci({ ext: s.ext, telephone: s.telephone, appareils, maintenant: s.maintenant }),
     orion: etatOrion(appareils, s.maintenant),
-    kops: etatOutil('kops', outil('t3')), vtools: etatOutil('vtools', outil('t2')), souk: etatOutil('souk'),
+    kops: etatOutil('kops', outil('t3')), souk: etatOutil('souk'),
   };
   const verrous = Object.fromEntries(CONNEXIONS.map((id) => [id, verrouDe(id, { plan, proprietaire })]));
   return { etats, verrous, s, bilan: bilanConnexions(etats) };
 }
 
 // L'icône d'une connexion : la marque du site, sinon un glyphe au trait, dans une tuile de 36.
-const GLYPHE = { email: 'mail', extension: 'spark', orion: 'device', kops: 'cart', vtools: 'shop', souk: 'bag' };
-const NOMS = { kops: 'Kops', vtools: 'V-Tools', souk: 'Souk', orion: 'Orion' };
+const GLYPHE = { email: 'mail', extension: 'spark', orion: 'device', kops: 'cart', souk: 'bag' };
+const NOMS = { kops: 'Kops', souk: 'Souk', orion: 'Orion' };
 const nomDe = (id) => nomMarqueSite(id) || NOMS[id] || tr(`cxt.nom.${id}`);
 function Tuile({ id, taille = 20 }) {
   return <span className="cxt-tuile" data-cxt-tuile={id} aria-hidden="true">{nomMarqueSite(id) ? <MarqueSite site={id} taille={taille} forme="serree" ton="encre"/> : <Glyphe nom={GLYPHE[id]} taille={taille - 2}/>}</span>;
@@ -132,7 +134,7 @@ function jouer(id, geste, s) {
   }
   if (id === 'email') return aller('?tab=emails');
   if (id === 'extension' || id === 'orion') return aller('?tab=extension');
-  if (id === 'kops' || id === 'vtools') {
+  if (id === 'kops') {
     if (geste === 'connecter') { try { window.open(URL_OUTIL[id], '_blank', 'noopener'); } catch (_) {} return undefined; }
     return aller('?tab=vintedaccounts');
   }
@@ -180,7 +182,7 @@ export function Connexions({ comptesVinted, ecarte, compact = false, onOuvrir = 
       <Groupe className="cxt-compact" attrs={{ 'data-connexions': 'compact', 'data-cxt-relies': String(bilan.relies), 'data-cxt-sur': String(bilan.sur), ...(attrs || {}) }}>
         <Rangee titre={tr('cxt.titre')}
           sousTitre={bilan.sur ? tr('cxt.bilan', { n: bilan.relies, sur: bilan.sur }) : tr('cxt.s.lecture')}
-          pied={<span className="cxt-marques" aria-hidden="true">{CONNEXIONS.map((id) => <span key={id} className={'cxt-marque' + (BRILLE.includes(etats[id].etat) ? ' is-brille' : ' is-estompe')} data-cxt-marque={id} data-cxt-etat={etats[id].etat}><Tuile id={id} taille={16}/></span>)}</span>}
+          pied={<span className="cxt-marques" aria-hidden="true">{CONNEXIONS.filter((id) => !plateformeCachee(id)).map((id) => <span key={id} className={'cxt-marque' + (BRILLE.includes(etats[id].etat) ? ' is-brille' : ' is-estompe')} data-cxt-marque={id} data-cxt-etat={etats[id].etat}><Tuile id={id} taille={16}/></span>)}</span>}
           fin="chevron" onClick={onOuvrir || ouvrirConnexions} className="cxt-compact-rangee" attrs={{ 'data-cxt-ouvrir': '' }}/>
       </Groupe>
     );
@@ -191,11 +193,12 @@ export function Connexions({ comptesVinted, ecarte, compact = false, onOuvrir = 
     <div className="cxt" data-connexions="complet" data-cxt-relies={String(bilan.relies)} data-cxt-sur={String(bilan.sur)} {...(attrs || {})}>
       {emailInvite ? <InvitationEmail x={etats.email} s={s}/> : null}
       {GROUPES_CONNEXIONS.map(([g, ids]) => {
-        const liste = ids.filter((id) => !(id === 'email' && emailInvite));
+        const liste = ids.filter((id) => !(id === 'email' && emailInvite) && !plateformeCachee(id));   // (30 déc., lancement) une plateforme cachée : la ligne « Bientôt » seule
         if (!liste.length) return null;
         return (
           <Groupe key={g} titre={g === 'email' ? '' : tr(`cxt.g.${g}`)} attrs={{ 'data-cxt-groupe': g }}>
             {liste.map((id) => <RangeeConnexion key={id} id={id} x={etats[id]} verrou={verrous[id]} s={s} renduVerrou={renduVerrou}/>)}
+            {g === 'sites' && ids.some((id) => plateformeCachee(id)) ? <BientotLigne/> : null}
           </Groupe>
         );
       })}

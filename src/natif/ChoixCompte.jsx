@@ -62,7 +62,7 @@ export function ListeChoixCompte({ comptes = [], nonRelies = [], valeur = '', on
             const ke = c.site === 'vinted' ? etiquetteKopsSeulDe({ id: c.id, nom: c.titre }) : null, ks = ke ? ke.via : null;   // l'étiquette dit ce qui a été CAPTÉ
             const cv = { uid: String(c.id == null ? '' : c.id).split(':').pop(), login: titreCompte(c), site: c.site };
             const co = !!c.connecte || connectes.has(cleAvatar(cv));
-            return <Rangee key={c.cle} icone={ordinateur && c.site !== 'autre' ? <AvatarCompte compte={cv} taille={32} site={false}/> : null} titre={titreCompte(c)} sousTitre={[ordinateur ? (co ? tr('aj.co.connecte') : '') : c.connecte ? tr('cc.onglet') : '', ks ? tr(ks === 'vtools' ? 'kseul.etiqVtools' : ks === 'souk' ? 'kseul.etiqSouk' : 'kseul.etiq') : '', c.sousTitre].filter(Boolean).join(' · ')}
+            return <Rangee key={c.cle} icone={ordinateur && c.site !== 'autre' ? <AvatarCompte compte={cv} taille={32} site={false}/> : null} titre={titreCompte(c)} sousTitre={[ordinateur ? (co ? tr('aj.co.connecte') : '') : c.connecte ? tr('cc.onglet') : '', ks ? tr(ks === 'souk' ? 'kseul.etiqSouk' : 'kseul.etiq') : '', c.sousTitre].filter(Boolean).join(' · ')}
               valeur={c.n != null ? String(c.n) : null} fin={oui ? 'coche' : null} onClick={() => onChoisir && onChoisir(c.valeur)}
               attrs={{ 'aria-pressed': oui ? 'true' : 'false', 'data-cc-choix': c.cle, 'data-cc-site': c.site, 'data-cc-actif': c.actif ? '1' : '0', 'data-cc-connecte': c.connecte ? '1' : undefined, 'data-compte-connecte': ordinateur && co ? '1' : undefined, 'data-cc-titre': c.titre || '', 'data-kops-seul': ks || undefined, translate: 'no', ...((attrsChoix && attrsChoix(c)) || {}) }}/>;
           })}

@@ -96,13 +96,16 @@ const deJour = (s) => { if (!s) return undefined; const t = Date.parse(s + 'T00:
 // elle ouvre la feuille de CE côté, où vivent « Libres · Déjà reliés » / les types, Compte, Statut et le reste. Plus aucune
 // rangée de pastilles coupées. La zone de toucher fait 44 px (la rangée), la pilule en dessine 32.
 const nombreLocal = (n) => { try { return Number(n).toLocaleString(localeCourante()); } catch (_) { return String(n); } };
-function PiluleColonne({ cote, libelle, n, actif, badge, onOuvrir, attrs = null }) {
+function PiluleColonne({ cote, libelle, n, actif, badge, onOuvrir, attrs = null, retirer = null }) {
   return (
     <div className="vrm-rg-pilule-rangee">
       <button type="button" className={'vrm-rg-pilule' + (actif ? ' is-on' : '')} data-n-pastille="" data-rg-pilule={cote} data-rf-filtres={cote} data-rf-badge={badge || 0}
         aria-pressed={actif ? 'true' : 'false'} aria-haspopup="dialog" aria-label={`${libelle}${n != null ? ' ' + nombreLocal(n) : ''} · ${tr('rlf.titre.' + cote)}`} onClick={onOuvrir} {...(attrs || {})}>
         <span className="vrm-rg-pilule-in"><span className="vrm-rg-pilule-txt" data-n-pastille-texte="">{libelle}</span>{n != null ? <em>{nombreLocal(n)}</em> : null}<Chevron/></span>
       </button>
+      {/* (30 déc.) Au téléphone aussi, un type SEUL posé (ouvert depuis une fiche préparée : « Préparées ») se retire d'un toucher. */}
+      {retirer ? <button type="button" className="vrm-rg-pilule-x" data-rf-retirer={retirer.type} aria-label={retirer.aria} onClick={retirer.onClick}>
+        <svg className="vrm-rf-x" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg></button> : null}
     </div>
   );
 }
@@ -161,7 +164,7 @@ const jourCourt = (d) => { const t = Date.parse(d || ''); if (!Number.isFinite(t
 export default function RelierGlisser({ achats, liens, tresProbables = null, cibles = [], prixDe, compteDe = () => '', photoDe = () => '', tailleDe = () => '',
   onRelier, onListe = null, onFermer, Photo, Icon, Retour = null, zIndex = 1400, C = {}, achatInitial = '', cibleInitiale = '', filtreInitial = '',
   details = undefined, marqueDe = null, couleursDe = null, recuDe = null, siteDe = () => 'vinted', ciblesPretes = true,
-  compteCleDe = null, statutAchatDe = null, gestes = null }) {
+  compteCleDe = null, statutAchatDe = null, gestes = null, onDelier = null }) {
   // (20 déc.) La palette d'avant (`C`, ardoise #22262B la nuit) cède aux jetons v4 de la coque : plus de fond gris sur l'app noire.
   C = paletteV4(C);
   // (20 nov., Julien) Seuls les achats REÇUS ou RETIRÉS (`recuDe`, l'étape « Arrivé » de l'app) ; les deux listes du plus
@@ -390,6 +393,14 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   const comptesC = useMemo(() => compterRelier(baseC, choixC, lireC, { ordreStatuts: STATUTS_CIBLE }), [baseC, choixC, lireC]);
   const ciblesVues = useMemo(() => filtrerRelier(baseC, choixC, lireC), [baseC, choixC, lireC]);
   const typesC = typesChoisis(choixC);
+  // (30 déc., v18-relier-unique) Trois sections à droite — Ventes · En ligne · Préparées —, l'article touché en tête de la sienne.
+  const groupesC = useMemo(() => { const k0 = String(cibleInitiale || '');
+    return ['vente', 'annonce', 'attente'].map((g) => { const l = ciblesVues.filter((c) => (c.genre || 'annonce') === g); const i = k0 ? l.findIndex((c) => String(c.key) === k0) : -1;
+      return { genre: g, liste: i > 0 ? [l[i], ...l.slice(0, i), ...l.slice(i + 1)] : l }; }).filter((g) => g.liste.length); }, [ciblesVues, cibleInitiale]);
+  // Ouvert sur un article : la liste d'en face défile jusqu'à lui (une fois, quand il est là).
+  const focusVu = useRef(false);
+  useEffect(() => { if (focusVu.current || !cibleInitiale) return; const el = typeof document !== 'undefined' ? document.querySelector(`[data-glisser-focus="1"]`) : null;
+    if (el && el.scrollIntoView) { focusVu.current = true; try { el.scrollIntoView({ block: 'nearest' }); } catch (_) {} } });
   // Un choix fait (achat ou article) : la liste d'en face revient à « Libres » / garde son filtre.
   useEffect(() => { if (cibleChoisie && filtreA !== 'libres') setFiltreA('libres'); }, [cibleChoisie, filtreA]);
   // (8 déc., lot relier-colonnes) « Libres · Déjà reliés » et les types (Annonces · Ventes · Pas encore en ligne) : à l'ordinateur
@@ -403,17 +414,17 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   );
   const filtresCibles = (
     <div className="vrm-rg-filtres" role="group" aria-label={tr('rlf.type')} data-glisser-filtre-cibles={typesC.join(',')} data-rf-types={typesC.join(',')}>
-              {TYPES_CIBLE.map((t) => { const f = (comptesC.type || []).find((x) => x.cle === t); const on = typesC.includes(t) && typesC.length < TYPES_CIBLE.length;
+              {['vente', 'annonce', 'attente'].filter((t) => TYPES_CIBLE.includes(t)).map((t) => { const f = (comptesC.type || []).find((x) => x.cle === t); const on = typesC.includes(t) && typesC.length < TYPES_CIBLE.length;
                 if (!on && !L.cibles.some((c) => c && c.genre === t)) return null;   // un type absent de la liste n'est pas proposé
                 // (2 déc., lot relier-attente) Un type SEUL choisi est un filtre posé : sa pastille porte « ✕ » et le retire d'un toucher.
                 const seul = on && typesC.length === 1;
                 return <button key={t} type="button" className="vrm-rg-filtre" aria-pressed={on ? 'true' : 'false'} data-glisser-filtre={t} data-rf-type={t} data-rf-n={f ? f.n : 0} data-rf-retirer={seul ? t : undefined}
                   aria-label={seul ? tr('rlf.retirer', { nom: tr('rlf.type.' + t), n: String(f ? f.n : 0) }) : undefined}
-                  onClick={() => poserChoix('cibles', (c) => basculerType(c, t))}>{tr('rlf.type.' + t)}<span className="vrm-rg-n">{f ? f.n : 0}</span>
+                  onClick={() => poserChoix('cibles', (c) => basculerType(c, t))}>{tr('ru.groupe.' + t)}<span className="vrm-rg-n">{f ? f.n : 0}</span>
                   {seul ? <svg className="vrm-rf-x" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg> : null}</button>; })}
             </div>
   );
-  const libelleType = (t) => (t === 'attente' ? tr('rlf.pilule.attente') : tr('rlf.type.' + t));
+  const libelleType = (t) => tr('ru.groupe.' + t);   // (30 déc., v18-relier-unique) Ventes · En ligne · Préparées
   const piluleCibles = typesC.length >= TYPES_CIBLE.length || !typesC.length ? tr('rlf.pilule.tout') : typesC.length === 1 ? libelleType(typesC[0]) : `${libelleType(typesC[0])} +${typesC.length - 1}`;
   const nFiltresA = nombreActifs(choixA), nFiltresC = nombreActifs({ ...choixC, type: undefined });
   const hautFeuille = (k) => (
@@ -446,7 +457,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   };
 
   return createPortal(
-    <div className="vrm-rg" data-relier-glisser="" data-glisser-mode={mode || undefined} data-glisser-large={large ? '1' : '0'} data-glisser-cote={cote ? '1' : undefined} data-glisser-leve={leve ? leve.tx : undefined} data-glisser-clavier={clavier ? '1' : undefined} role="dialog" aria-modal="true" aria-label={tr('glisser.titre')}
+    <div className="vrm-rg" data-relier-glisser="" data-relier-depuis={achatInitial || undefined} data-glisser-ouvert-sur={cibleInitiale || undefined} data-glisser-mode={mode || undefined} data-glisser-large={large ? '1' : '0'} data-glisser-cote={cote ? '1' : undefined} data-glisser-leve={leve ? leve.tx : undefined} data-glisser-clavier={clavier ? '1' : undefined} role="dialog" aria-modal="true" aria-label={tr('glisser.titre')}
       style={{ zIndex, ...(clavier ? { top: clavier.t, height: clavier.h, bottom: 'auto' } : null), '--rg-fond': C.bg, '--rg-carte': C.card, '--rg-encre': C.text, '--rg-gris': C.muted, '--rg-filet': C.border, '--rg-accent': C.accent, '--rg-sur-accent': C.onAccent }}>
       {Retour ? <Retour fermer={onFermer}/> : null}
       <div className="vrm-rg-poignee" data-glisser-poignee="" aria-hidden="true" onPointerDown={tirerDebut} onPointerUp={tirerFin} onPointerCancel={() => { tirer.current = null; }}><span/></div>
@@ -474,7 +485,9 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             {/* (8 déc., Julien : « c'est marqué relié alors que non ») Ici, le SEUL lien dit est celui de l'ACHAT. « Annonce · Reliée ✓ »
                 (le lien vente ↔ annonce, `idf`) se lisait « achat relié » : retiré. Toute cible de ce panneau vient d'une liste
                 « sans achat relié » (ciblesGlisser) : « Pas d'achat relié », neutre — jamais vert, jamais « relié » seul. */}
-            {mode === 'cible' && cChoisie ? <span className="vrm-vl-etat vrm-rg-achat-etat" data-glisser-achat-etat="aucun">{tr('glisser.pasAchatRelie')}</span> : null}
+            {mode === 'cible' && cChoisie ? (cChoisie.lienActuel
+              ? <span className="vrm-vl-etat vrm-rg-achat-etat is-relie" data-glisser-achat-etat="relie">{tr('ru.relieA', { titre: String(cChoisie.lienActuel.titre || '').slice(0, 40) || '—' })}</span>
+              : <span className="vrm-vl-etat vrm-rg-achat-etat" data-glisser-achat-etat="aucun">{tr('glisser.pasAchatRelie')}</span>) : null}
           </span>
           {mode === 'achat' && xChoisi ? <span className="vrm-rg-prix">{lotDe(xChoisi.a).lot ? tr('glisser.lot') : prixDe(xChoisi.a) != null ? montant(prixDe(xChoisi.a)) : '—'}</span> : null}
           <button type="button" className="vrm-rg-changer" data-glisser-changer="" onClick={changer}>{tr('glisser.changer')}</button>
@@ -523,7 +536,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
         </section>
         <section className="vrm-rg-col vrm-rg-cibles" aria-label={tr('glisser.cibles')}>
           <div className="vrm-rg-entete">
-          <h3 className="vrm-rg-h3">{tr('glisser.cibles')}</h3>
+          <h3 className="vrm-rg-h3">{tr('ru.cibles')}</h3>
           {!cote && L.cibles.length ? filtresCibles : null}
           </div>
           <label className="vrm-rg-cherche" data-glisser-cherche="cibles">
@@ -533,32 +546,46 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             {qC ? <button type="button" className="vrm-rg-cherche-x" aria-label={tr('glisser.effacer')} data-glisser-cherche-effacer="cibles" onClick={() => { setQC(''); setNVusC(60); }}><Icon name="close" size={16}/></button> : null}
           </label>
           {cote ? <PiluleColonne cote="cibles" libelle={piluleCibles} n={ciblesVues.length} actif={(typesC.length > 0 && typesC.length < TYPES_CIBLE.length) || nFiltresC > 0} badge={nombreActifs(choixC, DANS_FILTRES)}
-            onOuvrir={() => setFeuille('cibles')} attrs={{ 'data-glisser-filtre-cibles': typesC.join(','), 'data-rf-types': typesC.join(',') }}/>
+            onOuvrir={() => setFeuille('cibles')} attrs={{ 'data-glisser-filtre-cibles': typesC.join(','), 'data-rf-types': typesC.join(',') }}
+            retirer={typesC.length === 1 && TYPES_CIBLE.length > 1 ? (() => { const t = typesC[0]; const f = (comptesC.type || []).find((x) => x.cle === t);
+              return { type: t, aria: tr('rlf.retirer', { nom: libelleType(t), n: String(f ? f.n : 0) }), onClick: () => poserChoix('cibles', (c) => basculerType(c, t)) }; })() : null}/>
             : <RangeeFiltres cote="cibles" comptes={comptesC} choix={choixC} Icon={Icon} onChoix={(k, v) => choisirFacette('cibles', k, v)} onFiltres={() => setFeuille('cibles')}
             onEffacer={() => poserChoix('cibles', (c) => (c.type ? { type: c.type } : {}))}/>}
           <ul className="vrm-rg-liste" ref={listeCibles} data-glisser-cibles={String(L.cibles.length)} data-glisser-cibles-vues={String(ciblesVues.length)}>
             {!L.cibles.length ? <li className="vrm-rg-vide" data-glisser-vide="cibles">{tr('glisser.aucuneCible')}</li>
               : !ciblesVues.length ? <li className="vrm-rg-vide" data-glisser-vide="cibles-filtre">{tr('glisser.aucuneFiltre')}</li>
-              : ciblesVues.slice(0, nVusC).map((c) => {
+              : groupesC.map((g, gi) => (
+                <React.Fragment key={'g:' + g.genre}>
+                  {/* (30 déc., v18-relier-unique — Julien : « des achats à gauche et des ventes, annonces à droite, ou des annonces pas encore
+                      postées, genre des préparées ») trois sections : Ventes · En ligne · Préparées ; chaque article (d'un lot aussi) est sa ligne. */}
+                  <li className="vrm-rg-groupe" data-glisser-groupe={g.genre} role="presentation"><span>{tr('ru.groupe.' + g.genre)}</span><span className="vrm-rg-n">{g.liste.length}</span></li>
+                  {g.liste.slice(0, nVusC).map((c) => {
               const actif = survol === String(c.key);
-              const propose = achatLeve && achatLeve.propose === String(c.key);
-              return (
-                <li key={c.key}>
-                  <button type="button" className="vrm-rg-carte vrm-rg-cible" data-glisser-cible={c.key} data-glisser-ici={choisi ? c.key : undefined} aria-pressed={cibleChoisie === String(c.key)} data-glisser-genre={c.genre} data-rf-statut={c.statut || undefined} data-rf-compte={c.compte && c.compte.cle ? c.compte.cle : undefined} data-glisser-site={c.site || 'vinted'} data-glisser-ts={c.ts || undefined} data-glisser-survol={actif ? '1' : undefined} data-glisser-attendue={propose ? '1' : undefined}
-                    onClick={() => toucherCible(c)}>
-                    <span className="vrm-rg-photo" aria-hidden="true">{c.photo ? <Photo src={c.photo} alt="" loading="lazy" decoding="async" draggable={false}/> : <Icon name="image" size={20}/>}</span>
-                    <span className="vrm-rg-texte">
-                      <span className="vrm-rg-titre">{c.num ? <b className="vrm-rg-num">N°{c.num}</b> : null}{c.titre || '—'}</span>
-                      <span className="vrm-rg-sous">{/* (8 déc.) au téléphone, une ligne : le compte en dernier (ce qui distingue — taille, prix — se lit avant le « … ») */}{[c.site && c.site !== 'vinted' ? NOM_SITE_RG[c.site] || c.site : '', c.statut ? tr('rlf.statut.' + c.statut) : c.genre === 'vente' ? tr('glisser.vendue') : tr('glisser.enVente'), cote ? '' : c.compte && c.compte.libelle ? c.compte.libelle : '', c.taille ? tr('faits.taille', { taille: String(c.taille).replace('.', ',') }) : '', c.sous,
-                        cote && c.compte && c.compte.libelle ? c.compte.libelle : ''].filter(Boolean).join(' · ')}</span>
-                      {accordCible(c)}
-                    </span>
-                    {choisi ? <span className="vrm-rg-ici" aria-hidden="true">{tr('glisser.relierIci')}</span> : null}
-                  </button>
-                </li>
-              );
-            })}
-            {ciblesVues.length > nVusC ? <li ref={finC} className="vrm-rg-plus-li"><button type="button" className="vrm-rg-plus" data-glisser-plus="cibles" onClick={() => setNVusC((n) => n + 60)}>{tr('relierTout.plus', { n: String(ciblesVues.length - nVusC) })}</button></li> : null}
+                  const propose = achatLeve && achatLeve.propose === String(c.key);
+                  return (
+                    <li key={c.key} data-glisser-focus={String(c.key) === String(cibleInitiale || '') ? '1' : undefined}>
+                      <button type="button" className="vrm-rg-carte vrm-rg-cible" data-glisser-cible={c.key} data-glisser-ici={choisi ? c.key : undefined} aria-pressed={cibleChoisie === String(c.key)} data-glisser-genre={c.genre} data-rf-statut={c.statut || undefined} data-rf-compte={c.compte && c.compte.cle ? c.compte.cle : undefined} data-glisser-site={c.site || 'vinted'} data-glisser-ts={c.ts || undefined} data-glisser-survol={actif ? '1' : undefined} data-glisser-attendue={propose ? '1' : undefined}
+                        onClick={() => toucherCible(c)}>
+                        <span className="vrm-rg-photo" aria-hidden="true">{c.photo ? <Photo src={c.photo} alt="" loading="lazy" decoding="async" draggable={false}/> : <Icon name="image" size={20}/>}</span>
+                        <span className="vrm-rg-texte">
+                          <span className="vrm-rg-titre">{c.num ? <b className="vrm-rg-num">N°{c.num}</b> : null}{c.titre || '—'}</span>
+                          <span className="vrm-rg-sous">{/* (8 déc.) au téléphone, une ligne : le compte en dernier (ce qui distingue — taille, prix — se lit avant le « … ») */}{[c.site && c.site !== 'vinted' ? NOM_SITE_RG[c.site] || c.site : '', c.statut ? tr('rlf.statut.' + c.statut) : c.genre === 'vente' ? tr('glisser.vendue') : tr('glisser.enVente'), cote ? '' : c.compte && c.compte.libelle ? c.compte.libelle : '', c.taille ? tr('faits.taille', { taille: String(c.taille).replace('.', ',') }) : '', c.sous,
+                            cote && c.compte && c.compte.libelle ? c.compte.libelle : ''].filter(Boolean).join(' · ')}</span>
+                          {accordCible(c)}
+                        </span>
+                        {choisi ? <span className="vrm-rg-ici" aria-hidden="true">{tr(c.lienActuel ? 'ru.changerIci' : 'glisser.relierIci')}</span> : null}
+                      </button>
+                      {/* (30 déc., v18-relier-unique) L'article touché, déjà relié : SON achat (lu sur sa fiche ou sa vente), et « Délier » ici même. */}
+                      {c.lienActuel ? <div className="vrm-rg-lien-actuel" data-glisser-lien-actuel={c.lienActuel.tx}>
+                        <span className="vrm-rg-lien-texte"><Icon name="link" size={14}/><span>{tr('ru.relieA', { titre: String(c.lienActuel.titre || '').slice(0, 60) || '—' })}</span>
+                          {c.lienActuel.prix != null && Number.isFinite(c.lienActuel.prix) ? <b>{montant(c.lienActuel.prix)}</b> : null}</span>
+                        {onDelier && c.lienActuel.delier ? <button type="button" className="vrm-rg-delier" data-glisser-delier={c.key} onClick={() => onDelier(c)}>{tr('ru.delier')}</button> : null}
+                      </div> : null}
+                    </li>
+                  );
+                  })}
+                  {g.liste.length > nVusC ? <li ref={gi === groupesC.findIndex((y) => y.liste.length > nVusC) ? finC : null} className="vrm-rg-plus-li"><button type="button" className="vrm-rg-plus" data-glisser-plus="cibles" data-glisser-plus-groupe={g.genre} onClick={() => setNVusC((n) => n + 60)}>{tr('relierTout.plus', { n: String(g.liste.length - nVusC) })}</button></li> : null}
+                </React.Fragment>))}
           </ul>
         </section>
       </div>

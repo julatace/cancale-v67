@@ -7,7 +7,7 @@
 //   · `GroupeVusParMails`    dans « Mes comptes » : une rangée par compte (rond, nom, « Achats · 3 e-mails », « Pas encore
 //                            connecté ») ; un compte qui vient d'être reconnu : la diode s'allume, la coche se dessine, la rangée
 //                            se replie (1,6 s) ; « Rangés pour plus tard » replié dessous ;
-//   · `FeuilleCompteMail`    ses choix : l'extension, Kops, VTools (compte d'achat ou rôle pas su), « Ajouter à Mes comptes »,
+//   · `FeuilleCompteMail`    ses choix : l'extension, Kops (compte d'achat ou rôle pas su), « Ajouter à Mes comptes »,
 //                            « C'est déjà un de mes comptes » (SON toucher relie l'adresse — le registre existant), « Plus tard »,
 //                            « Ce n'est pas à moi » ;
 //   · `SuggestionComptesMails` sur Aujourd'hui, EN BAS (son arrivée ne pousse rien) : UNE suggestion, une fois par compte (`vu`
@@ -146,7 +146,7 @@ export function GroupeVusParMails({ liste, lignes, onOuvrir }) {
 
 // ── LA FEUILLE D'UN COMPTE VU DANS TES MAILS ──────────────────────────────────────────────────────────────────────────
 // comptesVinted : `vinted_accounts` (pour « C'est déjà un de mes comptes ») · emails : `vinted_account_emails`.
-// onChoix(c, quoi, extra) : 'extension' · 'kops' · 'vtools' · 'ajouter' · 'relier' (extra = uid) · 'plustard' · 'pasmoi'.
+// onChoix(c, quoi, extra) : 'extension' · 'kops' · 'souk' · 'ajouter' · 'relier' (extra = uid) · 'plustard' · 'pasmoi'.
 export function FeuilleCompteMail({ compte: c, comptesVinted = [], emails = {}, onFermer, onChoix }) {
   const [lequel, setLequel] = React.useState(false);
   React.useEffect(() => { setLequel(false); }, [c && c.adresse]);
@@ -167,7 +167,7 @@ export function FeuilleCompteMail({ compte: c, comptesVinted = [], emails = {}, 
           </div>
           {achatPossible ? (
             <Groupe attrs={{ 'data-cpm-outils': '' }}>
-              {OUTILS.map((o) => (o.via === 'kops' && fonctionFermeeIci('kops')) ? <RangeeVerrou key={o.code} raison="kops" titre={tr('cpm.kops')} attrs={{ 'data-cpm-choix': 'kops', 'data-cpm-ferme': '' }}/> : <Rangee key={o.code} icone={<Icon name="bag" size={22}/>} titre={tr(o.via === 'kops' ? 'cpm.kops' : o.via === 'souk' ? 'cpm.souk' : 'cpm.vtools')} fin="chevron"
+              {OUTILS.map((o) => (o.via === 'kops' && fonctionFermeeIci('kops')) ? <RangeeVerrou key={o.code} raison="kops" titre={tr('cpm.kops')} attrs={{ 'data-cpm-choix': 'kops', 'data-cpm-ferme': '' }}/> : <Rangee key={o.code} icone={<Icon name="bag" size={22}/>} titre={tr(o.via === 'kops' ? 'cpm.kops' : o.via === 'souk' ? 'cpm.souk' : 'cpm.kops')} fin="chevron"
                 onClick={() => choix(o.via, o.url)} attrs={{ 'data-cpm-choix': o.via }}/>)}
             </Groupe>
           ) : null}

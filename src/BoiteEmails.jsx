@@ -64,7 +64,9 @@ const reduitMvt = () => { try { return window.matchMedia('(prefers-reduced-motio
 // Une liste qui a plus d'une minute : « Actualiser » devient utile.
 const VIEILLE = 60e3;
 // (1er déc., coque-logo-nom) Les natures, dans l'ordre où on les cherche.
-const NATURES_MAIL = ['tout', 'atraiter', 'nonlus', 'ventes', 'colis', 'codes', 'offres', 'achats'];
+// (31 déc., Julien : « les mails peuvent être dans l'app pour tout le monde et pas dans l'extension ») + « Litiges » : le rang
+// « Remboursements et litiges » de l'ancien onglet de l'extension (le `tri` du serveur, api/_lib/boite-email.js `rangEmail`).
+const NATURES_MAIL = ['tout', 'atraiter', 'nonlus', 'ventes', 'colis', 'codes', 'offres', 'achats', 'litiges'];
 function raisonPanne(err, statut) {
   try { if (typeof navigator !== 'undefined' && navigator.onLine === false) return tr('mail.panne.horsLigne'); } catch (_) { /* rien */ }
   if (err && err.name === 'AbortError') return tr('mail.panne.delai');
@@ -541,6 +543,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   const [adresse, setAdresse] = useState('');
   const [aVerif, setAVerif] = useState(false);
   const [nonLus, setNonLus] = useState(false);
+  const [tri, setTri] = useState('');   // (31 déc.) '' · 'litiges' (le tri fin du serveur)
   const [saisie, setSaisie] = useState('');
   const [cherche, setCherche] = useState('');
   useEffect(() => { const t = setTimeout(() => setCherche(saisie.trim().length >= 2 ? saisie.trim() : ''), 150); return () => clearTimeout(t); }, [saisie]);
@@ -577,7 +580,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
     try {
       const q = new URLSearchParams({ mode: 'journal', page: String(page), parPage: String(PAR_PAGE) });
       if (rubrique) q.set('boite', rubrique); if (adresse) q.set('adresse', adresse);
-      if (aVerif) q.set('etat', 'a-verifier'); if (cherche) q.set('cherche', cherche); if (nonLus) q.set('nonlus', '1');
+      if (aVerif) q.set('etat', 'a-verifier'); if (cherche) q.set('cherche', cherche); if (nonLus) q.set('nonlus', '1'); if (tri) q.set('tri', tri);
       const r = await requeteJsonBornee(`/api/email-rattacher?${q}`, { headers: entetes(), cache: 'no-store' });
       statut = r.status;
       if (g !== gen.current) return;
@@ -587,7 +590,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
       if (page === 0) { setLuA(Date.now()); setVieille(false); }
     } catch (err) { if (g === gen.current) { if (page === 0) { setPages(null); setPanne(raisonPanne(err, statut)); } else setPages((p) => (p ? { ...p, suiteKO: true } : p)); } }
     finally { if (g === gen.current) setLecture(false); }
-  }, [rubrique, adresse, aVerif, cherche, nonLus, entetes]);
+  }, [rubrique, adresse, aVerif, cherche, nonLus, tri, entetes]);
   useEffect(() => { charger(0); }, [charger]);
   useEffect(() => {
     if (!luA) return undefined;
@@ -624,7 +627,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   }, []);
   const onLu = useCallback((e, valeur) => poserLu([e], valeur, [{ k: valeur ? 'lu' : 'nonlu', id: e.id, at: e.at }]), [poserLu]);
   const ouvrir = useCallback((e) => { setOuvert(e.id); if (luDe(e) === false) onLu(e, true); }, [luDe, onLu]);
-  const filtreActif = !!(rubrique || adresse || aVerif || cherche || nonLus);
+  const filtreActif = !!(rubrique || adresse || aVerif || cherche || nonLus || tri);
   const toutMarquerLu = () => {
     const charges = ((pages && pages.emails) || []).filter((e) => luDe(e) === false);
     if (!filtreActif && pages && pages.dernierAt) poserLu(charges, true, [{ k: 'tout', jusqua: pages.dernierAt }]);
@@ -640,9 +643,9 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
     const l = motLocal ? pages.emails.filter((e) => [e.subject, e.from, e.compte && e.compte.nom, JSON.stringify(e.resume || {})].join(' ').toLowerCase().includes(motLocal)) : pages.emails;
     // (20 déc., emails-utiles) La vue « Tout » (aucun filtre, aucune recherche) se range par ce que VRM a compris ; un filtre
     // ou une recherche garde l'ordre par jour (une seule nature : le jour est ce qui sert).
-    if (!rubrique && !aVerif && !nonLus && !cherche && !motLocal) return groupesParFamille(l, delies).map((g) => ({ ...g, mot: tr('mail.famille.' + g.famille), items: empiler(g.emails, delies, maintenant) }));
+    if (!rubrique && !aVerif && !nonLus && !tri && !cherche && !motLocal) return groupesParFamille(l, delies).map((g) => ({ ...g, mot: tr('mail.famille.' + g.famille), items: empiler(g.emails, delies, maintenant) }));
     return groupesParJour(l).map((g) => ({ ...g, items: empiler(g.emails, delies, maintenant) }));
-  }, [pages, delies, maintenant, motLocal, rubrique, aVerif, nonLus, cherche]);
+  }, [pages, delies, maintenant, motLocal, rubrique, aVerif, nonLus, tri, cherche]);
   // Rangés à part (mêmes e-mails, même ordre), repliés en bas de LEUR vue.
   const { groupesV, rangesV } = useMemo(() => {
     const tous = [];
@@ -656,7 +659,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   const nomCompte = (adr) => { const r = rangerComptes(choixAdr.comptes, []); const c = r.groupes.flatMap((g) => g.comptes).find((x) => x.valeur === adr); return c ? titreCompte(c) : adr; };
   const libelleCompte = (a) => nomCompte(a.adresse);
   const choixCompte = Array.isArray(adresses) && (adresses.length > 1 || (adresse && adresses.length > 0));
-  const filtre = !!(cherche || aVerif || nonLus);
+  const filtre = !!(cherche || aVerif || nonLus || tri);
   // (6 nov.) Les rubriques ne portent leur nombre que s'il est COMPLET (la route compte les 200 derniers).
   const complet = !!(c && parR && !c.plus);
   // Les nombres des segments : relevés sur la vue « Tout » (sans filtre), gardés quand un segment filtre.
@@ -721,26 +724,30 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   // Le geste d'une ligne : le N° ouvre sa fiche, le reste son écran (la même règle que la lecture, `aller`).
   const actionLigne = useCallback((g) => (g.k === 'num' ? onNum && onNum(g.num) : onAller && onAller(g.url)), [onNum, onAller]);
   // (26 déc.) Au téléphone, sans recherche ni filtre étranger aux colis : les codes à retirer, avant la liste.
-  const enTete = !large && pages && !cherche && !motLocal && !nonLus && !aVerif && (!rubrique || rubrique === 'colis' || rubrique === 'codes') ? codesEnTete(pages.emails, delies, maintenant) : [];
+  const enTete = !large && pages && !cherche && !motLocal && !nonLus && !aVerif && !tri && (!rubrique || rubrique === 'colis' || rubrique === 'codes') ? codesEnTete(pages.emails, delies, maintenant) : [];
   // Un e-mail montré en tête n'est pas redit dans la liste (sauf pendant une sélection : tout s'y coche).
   const dejaEnTete = (it) => !serie.actif && it.k !== 'pile' && enTete.some((x) => x.e.id === it.e.id);
   const rendreEmail = (e) => <Ligne key={e.id} e={e} delies={delies} ouvert={ouvert === e.id} lu={luDe(e)} photo={photoLigne(e)} onOuvrir={ouvrir} onLu={onLu} maintenant={maintenant}
     attrsSerie={serie.ligne(String(e.id))} caseSerie={serie.actif ? <CaseSerie serie={serie} cle={String(e.id)} etiquette={e.subject || tr('emails.eMailSans')}/> : null}
     range={estRange(ranges, e.id)} onRanger={onRanger} onAction={actionLigne} codeEnTete={enTete.some((x) => x.e.id === e.id)}/>;
   const N = nombres.current || {};
-  const segActif = nonLus ? '' : segmentDesFiltres({ rubrique, aVerif });
+  const segActif = nonLus || tri ? '' : segmentDesFiltres({ rubrique, aVerif });
   const MOT_SEG = { atraiter: tr('v2.mail.atraiter'), colis: tr('v2.mail.colis'), ventes: tr('v2.mail.ventes'), achats: tr('v2.mail.achats'), tout: tr('v2.mail.tout') };
-  const choisirSeg = (v) => { const f = filtresDuSegment(v); setNonLus(false); setAVerif(f.aVerif); setRubrique(f.rubrique); setOuvert(''); };
-  const MOT_NATURE = { ...MOT_SEG, nonlus: tr('emails.nonLus'), codes: (RUBRIQUES_BOITE.find((x) => x.id === 'codes') || {}).mot, offres: (RUBRIQUES_BOITE.find((x) => x.id === 'offres') || {}).mot };
-  const natureActive = nonLus ? 'nonlus' : aVerif && !rubrique ? 'atraiter' : aVerif ? '' : rubrique || 'tout';
+  const choisirSeg = (v) => { const f = filtresDuSegment(v); setNonLus(false); setTri(''); setAVerif(f.aVerif); setRubrique(f.rubrique); setOuvert(''); };
+  const MOT_NATURE = { ...MOT_SEG, nonlus: tr('emails.nonLus'), codes: (RUBRIQUES_BOITE.find((x) => x.id === 'codes') || {}).mot, offres: (RUBRIQUES_BOITE.find((x) => x.id === 'offres') || {}).mot, litiges: tr('v2.mail.litiges') };
+  const natureActive = tri || (nonLus ? 'nonlus' : aVerif && !rubrique ? 'atraiter' : aVerif ? '' : rubrique || 'tout');
   const choisirNature = (k) => {
-    if (k === 'nonlus') { setNonLus(true); setAVerif(false); setRubrique(''); }
+    setTri(k === 'litiges' ? 'litiges' : '');
+    if (k === 'litiges') { setNonLus(false); setAVerif(false); setRubrique(''); }
+    else if (k === 'nonlus') { setNonLus(true); setAVerif(false); setRubrique(''); }
     else { const f = filtresDuSegment(k); setNonLus(false); setAVerif(k === 'atraiter' ? true : f.aVerif); setRubrique(k === 'tout' || k === 'atraiter' ? '' : k); }
     setOuvert('');
   };
   const filtreHorsSeg = aVerif && rubrique;
-  const NATURES_V4 = ['tout', 'colis', 'atraiter'];
-  const MOT_V4 = { tout: tr('v4.em.tous'), colis: tr('v4.em.colis'), atraiter: tr('v4.em.verifier') };
+  // (30 déc., lancement — « bien ranger les e-mails ») au téléphone, les MÊMES mots qu'à l'ordinateur (« À traiter », plus
+  // « À vérifier » d'un côté et « À traiter » de l'autre) et « Non lus » visible (il n'était que dans « ⋯ ») ; le reste dans « ⋯ ».
+  const NATURES_V4 = ['tout', 'nonlus', 'colis', 'atraiter'];
+  const MOT_V4 = { tout: tr('v4.em.tous'), nonlus: MOT_NATURE.nonlus, colis: tr('v4.em.colis'), atraiter: MOT_NATURE.atraiter };
   const relieeV4 = Array.isArray(adresses) ? adresses.length > 0 : null;
   const emailOuvert = ouvert && pages ? pages.emails.find((x) => x.id === ouvert) : null;
   // ⚠️ Deux volets SEULEMENT quand un e-mail est ouvert (Julien, 19 nov. : « quand je ne clique sur rien tout est regroupé à
@@ -803,7 +810,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
         {saisie.trim().length === 1 ? <p className="n-mail-aide" data-boite-aide-recherche="">{tr('emails.saisisMoins2')}</p> : null}
         {filtreHorsSeg ? <div className="n-mail-filtre" data-v2-mail-filtre="">
           <span>{tr('journee.verifier')}</span>
-          <Bouton variante="texte" onClick={() => { setRubrique(''); setNonLus(false); setAVerif(false); setOuvert(''); }}>{tr('v2.mail.tout')}</Bouton>
+          <Bouton variante="texte" onClick={() => { setRubrique(''); setNonLus(false); setAVerif(false); setTri(''); setOuvert(''); }}>{tr('v2.mail.tout')}</Bouton>
         </div> : null}
         {tete}
       </div>
@@ -832,19 +839,19 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
         <div className="n-mail-liste-col" data-boite-liste-col="">
           {pages === undefined ? <div className="n-mail-attente" data-boite-chargement="" role="status" aria-busy="true"><span className="n-mail-sr">{tr('emails.lectureBoite')}</span><Attente forme="rangees" n={7} vignette={44} titre/></div> : null}
           {pages === null ? <div className="n-mail-etat" role="alert" data-boite-etat="panne" data-boite="pas-su"><Vide icone={<Glyphe nom="mail" taille={40}/>} phrase={tr('mail.passu.boite')} detail={`${panne || tr('mail.panne.lecture')} ${tr('mail.rienPerdu')}`} action={<Bouton onClick={() => charger(0)} chargement={lecture} attrs={{ 'data-boite-reessayer': '' }}>{tr('commun.reessayer')}</Bouton>}/></div> : null}
-          {vide ? <div className="n-mail-etat" data-boite-etat={cherche ? 'recherche-vide' : nonLus ? 'nonlus-vide' : aVerif ? 'rien-a-verifier' : adresse ? 'compte-vide' : rubrique ? 'rubrique-vide' : 'vide'} data-boite={cherche ? undefined : 'vide'}>
+          {vide ? <div className="n-mail-etat" data-boite-etat={cherche ? 'recherche-vide' : nonLus ? 'nonlus-vide' : aVerif ? 'rien-a-verifier' : adresse ? 'compte-vide' : rubrique || tri ? 'rubrique-vide' : 'vide'} data-boite={cherche ? undefined : 'vide'}>
             {cherche ? <Vide icone={<Glyphe nom="search" taille={40}/>} phrase={tr('emails.aucunEMail', { cherche: String(cherche) })} detail={tr('mail.vide.rechercheDetail')} action={<Bouton onClick={() => { setSaisie(''); setCherche(''); }} attrs={{ 'data-boite-etat-geste': 'effacer' }}>{tr('mail.vide.effacer')}</Bouton>}/>
               : nonLus ? <Vide icone={Ic.lu} phrase={tr('emails.toutLu')} action={<Bouton onClick={() => setNonLus(false)} attrs={{ 'data-boite-etat-geste': 'tout' }}>{tr('mail.vide.voirTout')}</Bouton>}/>
               : aVerif && !rubrique ? <Vide icone={Ic.lu} phrase={tr('mail.vide.rienATraiter')} detail={tr('mail.vide.rienATraiterDetail')} action={<Bouton onClick={() => choisirSeg('tout')} attrs={{ 'data-boite-etat-geste': 'tout' }}>{tr('mail.vide.voirTout')}</Bouton>}/>
               : adresse ? <Vide icone={Ic.lu} phrase={tr('mail.vide.compte', { compte: nomCompte(adresse) })} action={<Bouton onClick={() => setAdresse('')} attrs={{ 'data-boite-etat-geste': 'comptes' }}>{tr('achats.tousComptes')}</Bouton>}/>
-              : rubrique ? <Vide icone={Ic.lu} phrase={tr('emails.aucunEMail2', { motRubrique: String(motRubrique) })} action={<Bouton onClick={() => choisirSeg('tout')} attrs={{ 'data-boite-etat-geste': 'tout' }}>{tr('mail.vide.voirTout')}</Bouton>}/>
+              : rubrique || tri ? <Vide icone={Ic.lu} phrase={tr('emails.aucunEMail2', { motRubrique: String(tri ? MOT_NATURE[tri] : motRubrique) })} action={<Bouton onClick={() => choisirSeg('tout')} attrs={{ 'data-boite-etat-geste': 'tout' }}>{tr('mail.vide.voirTout')}</Bouton>}/>
               : <Vide icone={<Glyphe nom="mail" taille={40}/>} phrase={tr('emails.boiteVrmVide')} detail={tr('mail.vide.relierDetail')} action={<Bouton variante="plein" onClick={onRelier} attrs={{ 'data-boite-etat-geste': 'relier' }}>{tr('v2.mail.relier')}</Bouton>}/>}
           </div> : null}
           {enTete.length ? <section className="ro-mcs" data-ro-codes={String(enTete.length)} aria-label={tr('ro.mail.codes')}>
             <h2 className="ro-titre">{tr('ro.mail.codes')} <small>{nombre(enTete.length)}</small></h2>
             <div className="ro-rail">{enTete.map((x) => <CarteCode key={x.code} x={x} photo={photoLigne(x.e)} onOuvrir={ouvrir}/>)}</div>
           </section> : null}
-          {groupes.length > 0 ? <div key={segActif || rubrique || (nonLus ? 'nonlus' : 'tout')} className="n-mail-liste" data-boite-liste="" data-n-fondu="">
+          {groupes.length > 0 ? <div key={tri || segActif || rubrique || (nonLus ? 'nonlus' : 'tout')} className="n-mail-liste" data-boite-liste="" data-n-fondu="">
             {groupesV.map((g0) => { const items = enTete.length ? g0.items.filter((it) => !dejaEnTete(it)) : g0.items; return items === g0.items ? g0 : { ...g0, items, ...(g0.famille === 'codes' ? { mot: tr('ro.mail.autres') } : {}), emails: items.flatMap((it) => (it.k === 'pile' ? it.emails : [it.e])) }; }).map((g) => (g.items.length ? <section key={g.cle} className={'n-mail-jour' + (g.famille ? ' n-mail-famille' : '')} data-boite-jour={g.famille ? undefined : g.mot} data-mail-famille={g.famille || undefined}
               data-mail-famille-n={g.famille ? String(g.emails.length) : undefined} aria-label={enClair(g.mot)}>
               {g.famille ? <h2 className="n-mail-jour-titre n-mail-famille-titre" data-ambre={g.famille === 'averifier' ? '1' : undefined}>

@@ -36,7 +36,7 @@ export const RJ_CODES = ['pause', 'prudence', 'verification', 'moderation', 'dec
   'envoi_ko', 'saute', 'rien', 'commandes', 'forme', 'auto', 'change', 'nouveau',
   // 23 déc. (ext. 5.774, src/extSolide.js) : une fonction arrêtée (forme de Vinted changée, ou coupée par VRM) ; le bilan de santé.
   'coupee', 'sante', 'sante_ok'];
-export const RJ_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'vtools', 'souk'];   // (21 déc., ext. 5.753) + Souk
+export const RJ_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'souk'];   // (21 déc., ext. 5.753) + Souk
 export const RJ_SORTES = ['republier', 'baisse', 'masquer', 'supprimer', 'publier', 'favori', 'lot', 'message', 'offre', 'reponse', 'agent', 'relance',
   'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait', 'prix', 'autre'];
 export const RJ_LUS = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes',
@@ -48,7 +48,16 @@ export const RJ_SAUTS = ['budget', 'pause', 'captcha', 'compte', 'prudence', 'st
 export const RJ_ISSUES = ['faite', 'refusee', 'pas-partie', 'incertaine', 'retiree', 'erreur'];
 // Les raisons d'un refus que la règle sait dire (le `code` posé par la porte) ; une autre ⇒ « raison pas sue ».
 export const RJ_RAISONS = ['plafond', 'plafond-jour', 'plafond-bordereaux', 'prudence', 'tour', 'file-pause', 'retiree', 'verification', 'tout-arrete',
-  'pause', 'stockage', 'hors-file', 'occupee', 'secu-robot', 'compte', 'onglet', 'restreint', 'refus-vinted', 'forme', 'coupee'];
+  'pause', 'stockage', 'hors-file', 'occupee', 'secu-robot', 'compte', 'onglet', 'restreint', 'refus-vinted', 'forme', 'coupee',
+  // 31 déc. (<raison-vraie-regle>, journal de Julien : « Raté : Republier · raison pas sue · Peut-être parti » sur un 401) : la session
+  //   de la page, une réponse pas lue, le frein de VRM après un refus, un 403, l'annonce plus en ligne — chacune nommée.
+  'session-vinted', 'reseau', 'frein', 'bloque', 'annonce-absente',
+  // 31 déc. (<limite-dite-regle>, Julien : « limite d'action atteinte… il y a une erreur ») : la limite de l'heure nommée par SA cause.
+  'plafond-montee', 'plafond-prudence', 'plafond-autres', 'plafond-sante', 'plafond-precieux'];
+// <limite-dite-regle> pourquoi le plafond appliqué est sous SON réglage (une seule cause, celle qui fixe le chiffre) ; 'reglage' : SON réglage.
+export const RJ_PLAFOND_CAUSES = ['montee', 'prudence', 'autres', 'sante', 'precieux', 'reglage'];
+// Ce qui a pris les places de l'heure : les sortes du journal, plus 'ailleurs' (les autres navigateurs du compte).
+export const RJ_PLAFOND_SORTES = [...RJ_SORTES, 'ailleurs'];
 // 20 déc. (Julien : « je veux que le petit robot dise : je viens d'accepter une offre pour l'article là, parce que tu avais mis un
 //   prix plancher ») — UN FAIT `auto` : ce que l'extension a fait SEULE, et POURQUOI, avec les valeurs de L'ÉVÉNEMENT (jamais
 //   inventées ; une valeur pas sue se dit « — ») :
@@ -89,6 +98,12 @@ function rjVars(k, v) {
     if (x.r != null && x.r !== '') o.r = RJ_RAISONS.includes(x.r) ? x.r : '?';
     // 23 déc. (« Que s'est-il passé ? ») : ce que l'action a PROUVÉ — rien n'est parti ('non') ou quelque chose est parti ('oui').
     if (x.rp === 'non' || x.rp === 'oui') o.rp = x.rp;
+  }
+  if (k === 'plafond') {
+    for (const c of ['mx', 'cap', 'kk', 'mt']) if (x[c] != null) { const n = rjEnt(x[c]); if (n != null && n <= 1000) o[c] = n; }
+    if (RJ_PLAFOND_CAUSES.includes(x.pq)) o.pq = x.pq;
+    if (x.pj != null && rjMs(x.pj)) o.pj = rjMs(x.pj);
+    if (x.so && typeof x.so === 'object') { const so = {}; for (const s of RJ_PLAFOND_SORTES) { const n = rjEnt(x.so[s]); if (n != null && n > 0) so[s] = Math.min(n, 999); } if (Object.keys(so).length) o.so = so; }
   }
   if (k === 'coupee') {
     if (x.f === 'tout' || COUPABLES.includes(x.f)) o.f = x.f; else return null;
@@ -174,9 +189,19 @@ export const rjParle = (e) => {
 // rien ne peut partir : un refus y est dit « pause Vinted », jamais « limite de l'heure » (le compteur de l'heure peut être à 0).
 // Les raisons qui ne dépendent pas de la pause (son geste, un arrêt, une vérification, le compte de l'onglet) restent les siennes.
 const RJ_RAISONS_PROPRES = ['retiree', 'file-pause', 'tout-arrete', 'verification', 'secu-robot', 'restreint', 'compte', 'onglet', 'stockage'];
+// 31 déc. (<raison-vraie-regle>) : le code d'un geste ramené à SA raison (jamais « pas sue » quand la cause est connue) ; un code
+//   inconnu reste tel quel (la règle le dit « pas sue »). Le captcha n'est dit « vérification » que pour SON code.
+const RJ_SYNONYMES = {
+  'session-vinted': 'session-vinted', deconnecte: 'session-vinted',
+  reseau: 'reseau', 'sans-reponse': 'reseau', timeout: 'reseau', incertain: 'reseau', incertaine: 'reseau', 'photo-sans-reponse': 'reseau', delai: 'reseau', interrompue: 'reseau', perdu: 'reseau',
+  'frein-refus': 'frein', 'vinted-pause': 'pause', captcha: 'verification', robot: 'verification',
+  refus: 'refus-vinted', 'annonce-absente': 'annonce-absente', 'plafond-trop-bas': 'plafond', 'trop-d-actions': 'plafond',
+};
 export function rjRaisonRefus(code, pauseVintedActive) {
-  const c = typeof code === 'string' ? code : '';
-  if (pauseVintedActive === true && !RJ_RAISONS_PROPRES.includes(c)) return 'pause';
+  const c0 = typeof code === 'string' ? code : '';
+  const m = /-(\d{3})$/.exec(c0);
+  const c = RJ_SYNONYMES[c0] || (m ? (m[1] === '401' ? 'session-vinted' : m[1] === '403' ? 'bloque' : m[1] === '429' ? 'pause' : /^4/.test(m[1]) ? 'refus-vinted' : 'reseau') : c0);
+  if (pauseVintedActive === true && !RJ_RAISONS_PROPRES.includes(c) && c !== 'session-vinted' && c !== 'annonce-absente') return 'pause';
   return c;
 }
 // La phrase d'un fait du journal : { cle, v } (des codes `s` / `r` que chacun traduit : `rj.s.*`, `rj.l.*`, `rj.r.*`).
@@ -188,7 +213,9 @@ export function rjPhrase(e) {
     case 'pause': return { cle: 'e_pause' + (v.st ? '_' + v.st : '') + (v.h ? '' : '_0'), v: v.h ? { h: v.h } : {} };
     case 'prudence': return { cle: v.h ? 'e_prudence' : 'e_prudence_0', v: v.h ? { h: v.h } : {} };
     case 'plafond_jour': return v.n && v.h ? { cle: 'e_plafond_jour_n', v: { n: v.n, h: v.h } } : { cle: 'e_plafond_jour', v: {} };
-    case 'plafond': return v.n && v.h ? { cle: 'e_plafond_n', v: { n: v.n, h: v.h } } : { cle: v.h ? 'e_plafond' : 'e_plafond_0', v: v.h ? { h: v.h } : {} };
+    // <limite-dite-regle> « Limite de l'heure : 3/5 (compte neuf pour VRM : 10/h cette semaine) · 3 republication · reprise à 14:12 »
+    case 'plafond': if (v.n && v.h && v.mx) return { cle: v.so ? 'e_plafond_lim_s' : 'e_plafond_lim', v: { n: v.n, mx: v.mx, h: v.h, lc: v.pq || 'reglage', ...(v.mt ? { mt: v.mt } : {}), ...(v.cap ? { cap: v.cap } : {}), ...(v.pj ? { pj: v.pj } : {}), ...(v.so ? { so: v.so } : {}) } };
+      return v.n && v.h ? { cle: 'e_plafond_n', v: { n: v.n, h: v.h } } : { cle: v.h ? 'e_plafond' : 'e_plafond_0', v: v.h ? { h: v.h } : {} };
     // 5.671 : la fin d'une restriction est une DATE (« jusqu'au 09/12/2026 ») ; une ancienne entrée (`h`) se dit pareil.
     case 'restreint': { const d = v.d || v.h; return { cle: d ? 'e_restreint' : 'e_restreint_0', v: d ? { d } : {} }; }
     case 'action': {
@@ -371,6 +398,17 @@ export function rjTexte(p, traduire, locale, maintenant) {
   if (v.f != null) { v.f = tx('f.' + v.f); if (!v.f) return ''; }
   if (v.kr != null) { v.kr = tx('cad.' + v.kr); if (!v.kr) return ''; }   // 28 déc. : ce qui a ralenti la cadence (« refus de Vinted (403) »)   // 23 déc. : le nom d'une fonction (Republier, Messages aux favoris…)
   const r = v.r; delete v.r;
+  // <limite-dite-regle> la cause du plafond et ce qui a pris les places, dits dans la langue (`rj.lc.*`, `rj.ls.*`).
+  if (v.lc != null) {
+    const pj = v.pj != null ? rjHeure(v.pj, locale, maintenant) : '';
+    v.lc = tx('lc.' + v.lc, { mt: v.mt != null ? String(v.mt) : '—', cap: v.cap != null ? String(v.cap) : '—', pj: pj || '—' }); delete v.mt; delete v.cap; delete v.pj;
+    if (!v.lc) return '';
+  }
+  if (v.so != null) {
+    const so = v.so && typeof v.so === 'object' ? v.so : {};
+    v.so = Object.keys(so).sort((a, b) => so[b] - so[a]).map((s) => { const nm = tx('ls.' + s); return nm ? so[s] + ' ' + nm : ''; }).filter(Boolean).join(', ');
+    if (!v.so) return '';
+  }
   // 20 déc. (fait `auto`) : les montants en euros dans la langue de la page, l'article (titre, N°), le site, le message ;
   //   une valeur pas sue ⇒ « — », jamais un chiffre inventé.
   const mg = v.mg; delete v.mg;

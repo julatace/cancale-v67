@@ -5,11 +5,9 @@
 //  voir une animation qui prend toutes les infos de Kops et qui vont dans l'extension ». Le VRAI vrm-bilan.js dans une FAUSSE
 //  page de l'outil (kops.gg/purchases, tout est inventé), piloté par le message que le fond envoie (forme de
 //  background.js <bilan-lecture>) ; le VRAI popup.js pour le panneau. L'ombre est fermée : on lit les data-* de l'hôte.
-//   B1  rien ne bloque la page : pendant l'animation, un clic sur une rangée arrive à la page
-//   B2  chaque rangée lue (identité exacte : lien, texte, photo) reçoit son contour ; les écartées la marque neutre
-//   B3  le compteur monte jusqu'au nombre lu ; la pastille devient la carte (anomalies comptées, « Voir dans VRM » → Achats)
-//   B4  « prefers-reduced-motion » ⇒ aucun jeton ne bouge, les contours et le compteur restent
-//   B5  une passe identique (`montrer: false`) ⇒ aucune carte
+//   B1  (29 déc., v18-bilanrobot) sur une page Vinted, RIEN de vrm-bilan.js (ni pastille, ni contour, ni jeton, ni carte) : le
+//       robot dit le bilan (banc robot-bilan.cjs). Les anciens B1–B5 (animation et carte sur Vinted) sont retirés avec elles.
+//   B7  la carte de l'outil (Kops, Souk), ouverte par le petit logo : noire, la marque du panneau (logo-vrm-96.png), un grand chiffre
 //   B6  le panneau (popup.js) montre le dernier bilan par source
 //  Captures 390 et 1512 px dans `captures/bilan-lecture` ; `BILAN_VIDEO=1` ⇒ la vidéo de 10 s (1512 px, échelle 2) et son GIF.
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` ⇒ rouge attendu (5.583 : vrm-bilan.js n'existe pas).
@@ -55,21 +53,25 @@ const BIL = (o) => Object.assign({ source: 't3', compte: '', vue: 'achats', lus:
   anomalies: [{ code: 'ecartes', n: 2 }, { code: 'prix-non-pose', n: 1 }], pasSu: '', at: Date.now(), premier: true, montrer: true }, o || {});
 const FAUX_CHROME = `(() => {
   const ec = []; window.__ouvert = [];
-  window.chrome = { runtime: { id: 'banc', lastError: null, onMessage: { addListener: (f) => ec.push(f) }, sendMessage: (m, cb) => { if (cb) cb(undefined); } }, i18n: { getUILanguage: () => 'fr' } };
+  window.chrome = { runtime: { id: 'banc', lastError: null, onMessage: { addListener: (f) => ec.push(f) }, sendMessage: (m, cb) => { if (cb) cb(undefined); }, getURL: (x) => 'https://ext.banc/' + x }, i18n: { getUILanguage: () => 'fr' } };
   window.__envoyer = (m) => { for (const f of ec) f(m, { id: 'banc' }); };
   window.open = (u) => { window.__ouvert.push(String(u)); if (window.__allerVrm) setTimeout(() => { location.href = String(u); }, 250); return null; };
 })();`;
 
-async function ouvrir(nav, { largeur = 1512, hauteur = 900, theme = 'light', mouvement = 'no-preference', echelle = 1, video = null } = {}) {
+async function ouvrir(nav, { largeur = 1512, hauteur = 900, theme = 'light', mouvement = 'no-preference', echelle = 1, video = null, page = 'vinted' } = {}) {
   const ctx = await nav.newContext(Object.assign({ viewport: { width: largeur, height: hauteur }, colorScheme: theme, reducedMotion: mouvement, deviceScaleFactor: echelle }, video ? { recordVideo: { dir: video, size: { width: largeur * echelle, height: hauteur * echelle } } } : {}));
   const pg = await ctx.newPage();
   await pg.route('https://kops.gg/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: PAGE }));
   await pg.route('https://img.banc.invalid/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG(r.request().url().replace(/\D+/g, '')) }));
   await pg.route('https://vrm.center/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: VRM_PAGE }));
+  await pg.route('https://ext.banc/**', (r) => { const f = path.join(EXT, new URL(r.request().url()).pathname.slice(1)); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: 'image/png', body: fs.readFileSync(f) }); });
   await pg.addInitScript(FAUX_CHROME);
   // (8 déc.) Le banc garde une main sur l'ombre FERMÉE de la carte, pour lire ses textes (§7 : un nombre une fois) — la page, elle, n'y a pas accès.
   await pg.addInitScript(() => { const a = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { const r = a.call(this, o); window.__ombreBilan = r; return r; }; });
-  await pg.goto('https://kops.gg/purchases');
+  // (29 déc., lot kops-achats) Sur la page d'un OUTIL d'achat (kops.gg…), plus d'animation ni de carte d'office : le petit logo
+  //  (banc kops-logo.cjs). L'animation et la carte se jugent ici sur une page Vinted, où elles restent.
+  await pg.route('https://www.vinted.fr/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: PAGE }));
+  await pg.goto(page === 'kops' ? 'https://kops.gg/purchases' : 'https://www.vinted.fr/member/purchases');
   if (BILAN) await pg.addScriptTag({ content: BILAN });
   return { ctx, pg };
 }
@@ -81,80 +83,36 @@ const attendreEtat = async (pg, e, ms = 15000) => { const t = Date.now(); while 
   const nav = await pw.chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined), args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
     dit(!!BILAN, 'vrm-bilan.js est livré', EXT);
-    // ── B1–B3 : 1512 px, clair ──
-    {
-      const { ctx, pg } = await ouvrir(nav);
-      await envoyer(pg, BIL(), LIGNES);
+    // ── B1 (29 déc., v18-bilanrobot — Julien : « vraiment trop moche, c'est horrible avec l'ancien logo… Ça devrait être le robot
+    //   qui le dit quand tu captes ») SUR UNE PAGE VINTED, PLUS RIEN de vrm-bilan.js : ni pastille, ni contour, ni jeton, ni carte.
+    //   Le robot dit le bilan (banc robot-bilan.cjs). Juger à 1512 et 390, passe qui apporte du neuf ET passe identique.
+    for (const [largeur, hauteur] of [[1512, 900], [390, 844]]) {
+      const { ctx, pg } = await ouvrir(nav, { largeur, hauteur, echelle: largeur < 500 ? 2 : 1 });
+      await envoyer(pg, BIL({ source: 'vinted', compte: 'vendeuse_banc', vue: 'annonces', nouveaux: { ventes: 0, achats: 0, annonces: 1 } }), LIGNES);
+      await pg.waitForTimeout(3000);
+      await envoyer(pg, BIL({ source: 'vinted', compte: 'vendeuse_banc', nouveaux: { achats: 0 }, maj: 0, anomalies: [], ecartes: {}, premier: false, montrer: false }), LIGNES.slice(0, 10).map((l) => Object.assign({}, l, { v: 'inchange' })));
       await pg.waitForTimeout(1500);
-      const pendant = await hote(pg);
-      await pg.click('a[data-rangee="9100000105"]');
-      const clics = await pg.evaluate(() => window.__clics);
-      const auCentre = await pg.evaluate(() => { const r = document.querySelector('a[data-rangee="9100000102"]').getBoundingClientRect(); const x = document.elementFromPoint(r.left + 5, r.top + r.height / 2); return x && x.tagName; });
-      await pg.screenshot({ path: path.join(SORTIE, '1-lecture-1512.png') });
-      dit(pendant && pendant.etat === 'lecture' && pendant.pe === 'none' && clics === 1 && auCentre === 'A', 'B1 pendant la lecture, la page reste cliquable (hôte sans pointeur, le clic arrive à la rangée)', JSON.stringify({ pendant, clics, auCentre }));
-      const h = await attendreEtat(pg, 'carte');
-      dit(h && Number(h.contours) === 10 && Number(h.ecartes) === 2, 'B2 chaque rangée lue a son contour (10), les écartées leur marque neutre (2)', JSON.stringify(h));
-      dit(h && Number(h.n) === 10 && Number(h.jetons) === 10, 'B3 le compteur monte jusqu’à 10, un jeton par rangée vers la pastille', JSON.stringify(h));
-      dit(h && h.etat === 'carte' && h.anomalies === '2' && h.vue === 'achats', 'B3 la pastille devient la carte « Ajouté à VRM » (2 anomalies), « Voir dans VRM » → Achats', JSON.stringify(h));
-      const TX = await pg.evaluate(() => { const o = window.__ombreBilan; if (!o) return null; const l = o.querySelector('[data-bilan-ligne="ecartes"]'); const a = o.querySelector('[data-bilan-anomalie="ecartes"]'); return { ligne: l ? l.textContent : null, puce: a ? a.textContent : null }; });
-      dit(TX && /2/.test(TX.ligne || '') && TX.puce && !/\d/.test(TX.puce) && /vente/i.test(TX.puce), 'B3 « Écartés 2 » une fois : la puce ne redit pas le nombre, seulement les raisons (§7)', JSON.stringify(TX));
-      await pg.waitForTimeout(400);
-      await pg.screenshot({ path: path.join(SORTIE, '2-carte-1512.png') });
-      const h2 = await hote(pg);
-      const [x, y, w, hh] = String(h2 && h2.voir || '0,0,0,0').split(',').map(Number);
-      await pg.mouse.click(x + w / 2, y + hh / 2);
-      const ouvert = await pg.evaluate(() => window.__ouvert);
-      const apres = await hote(pg);
-      dit(ouvert.length === 1 && ouvert[0] === 'https://vrm.center/?tab=achats' && apres.etat === 'ferme', '« Voir dans VRM » ouvre Achats et ferme la carte', JSON.stringify({ ouvert, e: apres && apres.etat }));
+      const vu = await pg.evaluate(() => { const o = window.__ombreBilan, h = document.querySelector('vrm-bilan'); const vis = o ? [...o.querySelectorAll('.boite,.contour,.jeton,.lo')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height; }).map((e) => e.className) : []; return { hote: !!h, vis, clics: window.__clics }; });
+      await pg.screenshot({ path: path.join(SORTIE, `1-vinted-rien-${largeur}.png`) });
+      dit(!vu.vis.length && !vu.hote, `B1 ${largeur} px : sur Vinted, aucune carte « Ajouté à VRM » ni pastille, contour ou jeton (rien n'est monté)`, JSON.stringify(vu));
       await ctx.close();
     }
-    // ── 390 px, sombre : la carte au doigt ──
-    {
-      const { ctx, pg } = await ouvrir(nav, { largeur: 390, hauteur: 844, theme: 'dark', echelle: 2 });
-      await envoyer(pg, BIL(), LIGNES);
-      await pg.waitForTimeout(1600);
-      await pg.screenshot({ path: path.join(SORTIE, '3-lecture-390-sombre.png') });
-      const h = await attendreEtat(pg, 'carte');
-      await pg.waitForTimeout(400);
-      await pg.screenshot({ path: path.join(SORTIE, '4-carte-390-sombre.png') });
-      const h2 = await hote(pg);
-      const [x, y, w, hh] = String(h2 && h2.fermer || '0,0,0,0').split(',').map(Number);
-      dit(w >= 44 && hh >= 44, 'la croix de la carte se touche au doigt (≥ 44 px)', h2 && h2.fermer);
-      await pg.mouse.click(x + w / 2, y + hh / 2);
-      const apres = await hote(pg);
-      dit(apres && apres.etat === 'ferme', 'la carte se ferme sur son toucher', JSON.stringify(apres));
-      await ctx.close();
-    }
-    // ── B4 : mouvement réduit ──
-    {
-      const { ctx, pg } = await ouvrir(nav, { mouvement: 'reduce' });
-      await envoyer(pg, BIL(), LIGNES);
-      const h = await attendreEtat(pg, 'carte', 8000);
-      dit(h && Number(h.jetons || 0) === 0 && Number(h.contours) === 10 && Number(h.n) === 10 && h.etat === 'carte', 'B4 mouvement réduit : aucun jeton, les contours et le compteur restent', JSON.stringify(h));
-      await ctx.close();
-    }
-    // ── B7 (27 déc. soir, Julien : « elle n'a pas l'identité VRM », « un gros chiffre », « aucun « 1 listes » ») la carte, pour Kops ET V-Tools ──
-    for (const [source, nom] of [['t3', 'Kops'], ['t2', 'V-Tools']]) for (const [cas, plus] of [['huit', { nouveaux: { achats: 8 }, maj: 1, comptes: 1, ecartes: {}, anomalies: [{ code: 'lecture-partielle', n: 1 }] }], ['un', { nouveaux: { achats: 1 }, maj: 0, comptes: 3, ecartes: {}, anomalies: [], complet: true }], ['muette', { nouveaux: { achats: null }, maj: null, pasSu: 'lecture-ratee', ecartes: {}, anomalies: [{ code: 'lecture-ratee' }] }]]) {
-      const { ctx, pg } = await ouvrir(nav, { largeur: 390, hauteur: 844, theme: 'light', echelle: 2, mouvement: 'reduce' });
+    // ── B7 (27 déc. soir, Julien : « elle n'a pas l'identité VRM », « un gros chiffre », « aucun « 1 listes » ») la carte, pour Kops ET Souk ──
+    for (const [source, nom] of [['t3', 'Kops'], ['t4', 'Souk']]) for (const [cas, plus] of [['huit', { nouveaux: { achats: 8 }, maj: 1, comptes: 1, ecartes: {}, anomalies: [{ code: 'lecture-partielle', n: 1 }] }], ['un', { nouveaux: { achats: 1 }, maj: 0, comptes: 3, ecartes: {}, anomalies: [], complet: true }], ['muette', { nouveaux: { achats: null }, maj: null, pasSu: 'lecture-ratee', ecartes: {}, anomalies: [{ code: 'lecture-ratee' }] }]]) {
+      // (29 déc.) La carte n'existe plus que sur la page de l'OUTIL, ouverte par le toucher du petit logo.
+      const { ctx, pg } = await ouvrir(nav, { largeur: 390, hauteur: 844, theme: 'light', echelle: 2, mouvement: 'reduce', page: 'kops' });
       await envoyer(pg, BIL({ source, premier: false, comptesZero: 0, ...plus }), []);
+      await attendreEtat(pg, 'logo');
+      await pg.evaluate(() => { const l = window.__ombreBilan && window.__ombreBilan.querySelector('.lo'); if (l) l.click(); });
       await attendreEtat(pg, 'carte');
       const c = await pg.evaluate(() => { const o = window.__ombreBilan, k = o.querySelector('.boite.carte'), g = o.querySelector('[data-bilan-gros]'), cs = getComputedStyle(k), D = o.querySelector('[data-bilan-details]'), q = (e) => (e && e.getClientRects().length ? e.innerText : '');
         const vu = k.innerText.replace(/\s+/g, ' '); const avant = { cache: D ? D.hidden : null }; const b = o.querySelector('[data-bilan-details-ouvrir]'); if (b) b.click();
-        return { gros: g && g.getAttribute('data-bilan-gros'), taille: g ? parseFloat(getComputedStyle(g.querySelector('b')).fontSize) : 0, h2: q(g && g.querySelector('h2')), phrases: [...o.querySelectorAll('[data-bilan-phrase]')].map((e) => e.textContent), logo: !!k.querySelector('.logo svg'), fond: cs.backgroundColor, rayon: parseFloat(cs.borderRadius), bord: cs.borderTopColor, vu, cache: avant.cache, ouvert: D ? !D.hidden : null, tout: k.innerText.replace(/\s+/g, ' ') }; });
+        return { gros: g && g.getAttribute('data-bilan-gros'), taille: g ? parseFloat(getComputedStyle(g.querySelector('b')).fontSize) : 0, h2: q(g && g.querySelector('h2')), phrases: [...o.querySelectorAll('[data-bilan-phrase]')].map((e) => e.textContent), logo: !!k.querySelector('.logo img[src$="logo-vrm-96.png"]') && !k.querySelector('.logo svg'), fond: cs.backgroundColor, rayon: parseFloat(cs.borderRadius), bord: cs.borderTopColor, vu, cache: avant.cache, ouvert: D ? !D.hidden : null, tout: k.innerText.replace(/\s+/g, ' ') }; });
       await pg.screenshot({ path: path.join(SORTIE, `6-carte-${source}-${cas}.png`) });
       dit(c.logo && c.fond === 'rgb(11, 11, 13)' && c.rayon <= 8 && c.bord === 'rgb(110, 214, 214)' && c.vu.includes(nom), `B7 ${nom} ${cas} : noir, carré, encadré de teal, la marque VRM`, JSON.stringify([c.fond, c.rayon, c.bord, c.logo]));
       dit(cas === 'muette' ? c.gros === 'g_pas_su' && !/\b0\b/.test(c.vu) : c.gros === (cas === 'un' ? '1' : '8') && c.taille >= 44 && c.h2 === (cas === 'un' ? 'nouvel achat dans VRM' : 'nouveaux achats dans VRM'), `B7 ${nom} ${cas} : un seul grand chiffre et son mot (pas su ⇒ dit, jamais 0)`, JSON.stringify([c.gros, c.taille, c.h2]));
       dit(c.phrases.length <= 2 && c.cache === true && c.ouvert === true, `B7 ${nom} ${cas} : le reste en deux lignes au plus, le détail sur son toucher`, JSON.stringify([c.phrases, c.cache, c.ouvert]));
       dit(!/(^|\D)1 (nouveaux|listes|comptes|achats|états|points|prix pas lus)\b/.test(c.tout), `B7 ${nom} ${cas} : jamais « 1 listes »`, c.tout.slice(0, 200));
-      await ctx.close();
-    }
-    // ── B5 : rien de neuf ⇒ aucune carte ──
-    {
-      const { ctx, pg } = await ouvrir(nav, { mouvement: 'reduce' });
-      await envoyer(pg, BIL({ nouveaux: { achats: 0 }, maj: 0, anomalies: [], ecartes: {}, premier: false, montrer: false }), LIGNES.slice(0, 10).map((l) => Object.assign({}, l, { v: 'inchange' })));
-      await pg.waitForTimeout(2500);
-      const h = await hote(pg);
-      dit(h && h.etat !== 'carte' && Number(h.n) === 10, 'B5 passe identique : les rangées lues se voient, aucune carte', JSON.stringify(h));
       await ctx.close();
     }
     // ── B6 : le panneau (popup.js) ──

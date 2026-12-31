@@ -197,9 +197,11 @@ function controles() {
       const tel = /resiliationDirecteVisible\(aboMenu\) \? <Natif\.Rangee [^\n]*onClick=\{\(\) => \{ revenirSurOnglet\(\); ouvrirResiliation\(setTab\); \}\} attrs=\{\{ 'data-resilier-direct': 'telephone' \}\}/.test(app);
       const ordi = /resiliationDirecteVisible\(abo\) \? <LigneMenuLat [^\n]*onClick=\{\(\) => \{ revenirSurOnglet\(\); ouvrirResiliation\(setTab\); \}\}\s*attrs=\{\{ 'data-resilier-direct': 'ordi' \}\}/.test(app);
       const ouvre = /\nfunction ouvrirResiliation\(setTab\) \{ demanderResiliation\(\); voirAbonnement\(setTab\); \}/.test(lire('src/App.jsx'));
-      const seule = /if \(prendreDemandeResiliation\(\)\) resilierOuReprendre\(false\);/.test(reg) && /export function prendreDemandeResiliation\(/.test(rd);
-      const touchers = (tel && ordi && ouvre) ? 1 + 1 + (seule ? 0 : 1) + 1 : Infinity;
-      dit(touchers <= 3, `P5j « Résilier » depuis n’importe quel écran en ${touchers} touchers (3 au plus, L215-1-1)`, JSON.stringify({ tel, ordi, ouvre, seule }));
+      const seule = /if \(prendreDemandeResiliation\(\)\) resilierOuReprendre\(false, \{ direct: true \}\);/.test(reg) && /export function prendreDemandeResiliation\(/.test(rd);
+      // (30 déc., v18-pret) « Plutôt une pause ? » était un toucher de plus, jamais compté : sur le chemin direct, il est sauté.
+      const sansDetour = /if \(!reprendre && !enEssai && !direct\) \{\s*const p = await proposerPause\(\);/.test(reg);
+      const touchers = (tel && ordi && ouvre) ? 1 + 1 + (seule ? 0 : 1) + (sansDetour ? 0 : 1) + 1 : Infinity;
+      dit(touchers <= 3, `P5j « Résilier » depuis n’importe quel écran en ${touchers} touchers (3 au plus, L215-1-1)`, JSON.stringify({ tel, ordi, ouvre, seule, sansDetour }));
       dit(/et\.etat === 'actif' \|\| et\.etat === 'essai'/.test(rd) && LANGUES.every((l) => /"abo\.resilierDirect": "[^"]+"/.test(lire(`src/i18n/langues/${l}.js`))), 'P5k l’entrée directe : à un abonnement vivant seul, en 5 langues');
     }
     dit(/14 jours/.test(lire('public/legal/cgv.html')) && existe('public/legal/retractation.html'), 'P5i CGV : la rétractation de 14 jours et son formulaire');

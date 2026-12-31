@@ -53,9 +53,9 @@ async function juger(src) {
     const P = page(src, { chemin: '/home' }); await P.lire('/api/buying/inbox/stats'); await P.calme();
     ok(P.achats().size === 7, 'D · sur Kops hors de la page Achats, ' + P.achats().size + ' achats lus sur 7');
     const Q = page(src, { chemin: '/shop' }); await Q.lire('/api/shop/accounts'); await Q.calme();
-    // (27 déc. soir, Julien : « que la capture parte quelle que soit la page où il est ») toute lecture à l'API de Kops donne la session ; VRM ne demande QUE la liste mesurée.
+    // (27 déc. soir, Julien : « que la capture parte quelle que soit la page où il est ») toute lecture à l'API de Kops donne la session ; VRM ne demande QUE les listes mesurées (30 déc. : + comptes et conversations, `kopstout2`).
     ok(Q.achats().size === 7, 'D · sur une autre page de Kops, ' + Q.achats().size + ' achats lus sur 7');
-    ok(Q.demandes.slice(1).every((d) => /^\/api\/buying\/orders\/scroll\?/.test(d.u) && d.m === 'GET' && d.auth) && new Set(Q.demandes.map((d) => d.u)).size === Q.demandes.length, 'D · autre chose que la liste mesurée : ' + Q.demandes.map((d) => d.u).join(' '));
+    ok(Q.demandes.slice(1).every((d) => /^\/api\/buying\/(?:orders\/scroll\?|accounts$|inbox\/scroll\?)/.test(d.u) && d.m === 'GET' && d.auth) && new Set(Q.demandes.map((d) => d.u)).size === Q.demandes.length, 'D · autre chose que la liste mesurée : ' + Q.demandes.map((d) => d.u).join(' '));
     const Z = page(src, { chemin: '/shop' }); await Z.win.fetch('https://cdn.autre-banc.net/api/x.json'); await Z.calme();
     ok(Z.demandes.length === 1, 'D · une lecture d’un autre domaine a déclenché une demande : ' + Z.demandes.map((d) => d.u).join(' '));
     const Y = page(src, { chemin: '/shop', refus: { tous: 404 } }); await Y.lire('/api/shop/accounts'); await Y.calme();

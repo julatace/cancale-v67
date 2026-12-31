@@ -168,6 +168,20 @@ async function lireTout(chemin) {
 }
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
+// (29 déc., lot kops-achats) La ligne `kops_asuivre` ⇒ [{ suivi, transporteur, tx, cap, kops: true }] (forme d'un suivi Vinted) ; rien de
+// lisible ⇒ []. Chaque n° est revérifié (forme), 400 au plus.
+export function kopsDeLigne(lignes) {
+  const l = Array.isArray(lignes) && lignes[0] ? lignes[0] : null;
+  const L = l && Array.isArray(l.s) ? l.s.slice(0, 400) : [];
+  const cap = l && typeof l.at === 'string' && Number.isFinite(Date.parse(l.at)) ? l.at : null;
+  const out = [];
+  for (const x of L) {
+    const suivi = normaliserSuivi(x && x.s);
+    if (!suivi || !/^[A-Z0-9]{8,24}$/.test(suivi)) continue;
+    out.push({ suivi, transporteur: typeof x.c === 'string' ? x.c.slice(0, 40) : '', tx: /^\d{5,20}$/.test(String(x.tx || '')) ? String(x.tx) : null, cap, kops: true });
+  }
+  return out;
+}
 // Ce que la sélection lit, en scalaires (§4.4). `null` si UNE lecture échoue.
 export async function lireBaseTransp({ avecRelais = true } = {}) {
   const [lignes, transp, manuels, vinted, bords, pause, mainRow, relaisRow] = await Promise.all([
@@ -181,6 +195,11 @@ export async function lireBaseTransp({ avecRelais = true } = {}) {
     avecRelais ? lireTout('app_data?id=eq.panel_colis_relais&select=data') : Promise.resolve([]),
   ]);
   if (![lignes, transp, manuels, vinted, bords, pause, mainRow, relaisRow].every(Array.isArray)) return null;
+  // (29 déc., lot kops-achats) + les n° de suivi des achats lus sur Kops encore en chemin (la ligne `kops_asuivre` que l'app publie,
+  // src/kopsCapte.js `suivisKopsASuivre`), suivis comme un suivi Vinted : un achat Kops lu « en route » est relu chez son transporteur.
+  // Une scalaire (`data->suivis`, ≤ 400 n°). Lecture ratée ⇒ ces n° ne sont simplement pas ajoutés (rien n'est écrit sur leur dos).
+  const kops = await lireTout('app_data?id=eq.kops_asuivre&select=s:data->suivis,at:data->>at').catch(() => null);
+  const kopsSuivis = kopsDeLigne(kops);
   const tMap = new Map();
   const attente = [];
   // (8 nov., retraits) Deux lignes pour un n° : la préférée (`ligneTranspPreferee`), jamais la dernière renvoyée.
@@ -197,7 +216,7 @@ export async function lireBaseTransp({ avecRelais = true } = {}) {
     lignes: lignes.map(relireLigneMeta).filter(Boolean),
     transp: tMap,
     manuels: manuels.map((m) => ({ ...m, suivi: normaliserSuivi(m.suivi), cp: /^\d{5}$/.test(String(m.cp || '')) ? String(m.cp) : '' })),
-    vinted: vinted.map((v) => ({ ...v, suivi: normaliserSuivi(v.suivi) })),
+    vinted: [...vinted.map((v) => ({ ...v, suivi: normaliserSuivi(v.suivi) })), ...kopsSuivis],
     envoyes: bords.map((b) => b && b.suivi).filter(Boolean),
     pause: pauseConnue(objet(pause[0] && pause[0].data)),
     relais, liens, prouves: [...new Set(prouves)], attente,

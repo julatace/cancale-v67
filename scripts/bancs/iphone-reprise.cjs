@@ -69,6 +69,8 @@ const { metaVersData } = require('./_meta.cjs');
 const { getPath } = require('./_minipgrest.cjs');
 const TIENT = require('./_journee-tient.cjs');
 const fs = require('fs'), http = require('http');
+const ESPACE_R1 = (() => { const t = fs.readFileSync(path.join(process.env.BANC_SRC || path.join(process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist'), '..', 'src'), 'plateformesVisibles.js'), 'utf8');
+  const m = /const PLATEFORMES_BIENTOT = Object\.freeze\(\[([^\]]*)\]\)/.exec(t); if (!m) throw new Error('PLATEFORMES_BIENTOT introuvable'); return /'leboncoin'/.test(m[1]) ? 'ebay' : 'leboncoin'; })();
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 7951;
 const CAPTURES = process.env.CAPTURES || '';
@@ -482,19 +484,25 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
         // R5 · rien de rangé
         let { pg } = await ouvrirPage(ctx);
         dit((await ecran(pg)).ecran === 'journee', `R5 ${qui} : rien de rangé ⇒ Ma journée`);
-        // R1 · Ventes dans l'espace Leboncoin, rechargement
+        // R1 · Ventes dans l'espace d'un site, rechargement
         // ⚠️⚠️ (23 déc., navigation « comme Boursorama ») Le filtre PAR SITE d'un écran commun a laissé la place aux ESPACES de site :
-        // les ventes Leboncoin se voient dans l'ESPACE Leboncoin (son onglet Ventes), plus dans un filtre de la liste Vinted. La reprise
-        // garde donc l'espace ET l'écran (src/repriseEcran.js) : on entre dans l'espace Leboncoin · Ventes, on recharge, on doit y revenir.
-        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_leboncoin' })));
-        await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); const b = document.querySelector('[data-esp-bandeau]'); return !!m && m.getAttribute('data-ecran') === 'ventes' && !!b && b.getAttribute('data-esp-bandeau') === 'leboncoin'; }, null, { timeout: 15000 }).catch(() => {});
+        // les ventes d'un site se voient dans SON ESPACE (son onglet Ventes). La reprise garde donc l'espace ET l'écran
+        // (src/repriseEcran.js) : on entre dans l'espace · Ventes, on recharge, on doit y revenir.
+        // (31 déc., lancement) Leboncoin CACHÉ (src/plateformesVisibles.js) n'a plus d'espace : la même reprise se juge sur l'espace
+        // eBay (prouvé par sa commande). L'interrupteur ouvert, le banc revient à l'espace Leboncoin.
+        const ESP = ESPACE_R1, NOM_ESP = ESP === 'leboncoin' ? 'Leboncoin' : 'eBay';
+        await pg.evaluate((e) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_' + e })), ESP);
+        // Leboncoin a un ESPACE (bandeau) ; eBay est un site de la barre : sa reprise garde le SITE et l'écran (même règle, src/repriseEcran.js).
+        const surEsp = (e) => { const m = document.querySelector('.vrm-main'); const b = document.querySelector('[data-esp-bandeau]'); return !!m && m.getAttribute('data-ecran') === 'ventes' && (e === 'ebay' ? !b : !!b && b.getAttribute('data-esp-bandeau') === e); };
+        const memeLieu = (r) => (ESP === 'ebay' ? r.site === 'ebay' : r.espace === ESP);
+        await pg.waitForFunction(surEsp, ESP, { timeout: 15000 }).catch(() => {});
         const r1avant = await ecran(pg);
         await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(3000);
-        // La reprise rouvre l'espace et l'écran une fois les sites LUS (l'espace Leboncoin ne s'ouvre qu'une fois Leboncoin prouvé) : on
-        // attend l'espace Leboncoin ET Ventes montrés (15 s au plus, §6.5) — une reprise perdue retomberait sur Ma journée (rouge).
-        await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); const b = document.querySelector('[data-esp-bandeau]'); return !!m && m.getAttribute('data-ecran') === 'ventes' && !!b && b.getAttribute('data-esp-bandeau') === 'leboncoin'; }, null, { timeout: 15000 }).catch(() => {});
+        // La reprise rouvre l'espace et l'écran une fois les sites LUS (l'espace ne s'ouvre qu'une fois le site prouvé) : on
+        // attend l'espace ET Ventes montrés (15 s au plus, §6.5) — une reprise perdue retomberait sur Ma journée (rouge).
+        await pg.waitForFunction(surEsp, ESP, { timeout: 15000 }).catch(() => {});
         const r1 = await ecran(pg);
-        dit(r1avant.espace === 'leboncoin' && r1avant.ecran === 'ventes' && r1.ecran === 'ventes' && r1.espace === 'leboncoin', `R1 ${qui} : rechargé, même espace (Leboncoin) et même écran (Ventes)`, JSON.stringify({ avant: r1avant, apres: r1 }));
+        dit(memeLieu(r1avant) && r1avant.ecran === 'ventes' && r1.ecran === 'ventes' && memeLieu(r1), `R1 ${qui} : rechargé, même ${ESP === 'ebay' ? 'site' : 'espace'} (${NOM_ESP}) et même écran (Ventes)`, JSON.stringify({ avant: r1avant, apres: r1 }));
         // R1 · compte choisi (Achats, compte 222)
         // (26 nov., bancs natifs) Ventes natif n'a plus de puces de compte (le compte est une colonne / un filtre du tableau) ;
         // la rangée des comptes `[data-compte-puce]` vit dans Achats : la reprise du compte choisi y est jugée.
@@ -611,7 +619,12 @@ const mesurePanneau = (pg) => pg.evaluate(() => {
             const libs = [...side.querySelectorAll('.n-laterale-libelle, .n-laterale-titre, .n-laterale-compte-nom')].filter((e) => e.getClientRects().length);
             const coupes = libs.filter((e) => { const q = e.getBoundingClientRect(); if (q.width <= 1 && q.height <= 1) return false; /* rangé pour les lecteurs d'écran (colonne réduite), pas coupé */ const cs = getComputedStyle(e); if (cs.position === 'absolute' && /^rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)$/.test(cs.clip) && q.width <= 2 && q.height <= 2) return false; /* (20 déc., train 4) idem au zoom 1,25 : la boîte de 1 px y mesure 1,25 px ; le nom du site (rangée de logos) est découpé à zéro, pour le lecteur d'écran — pas coupé à l'œil */ return e.scrollWidth > e.clientWidth + 1 || q.right > sr.right + 1 || q.left < sr.left - 1; }).map((e) => e.innerText);
             // Rien PAR-DESSUS la colonne : au milieu de chaque libellé visible, c'est la colonne qu'on touche.
-            const recouverts = libs.filter((e) => { const q = e.getBoundingClientRect(); if (q.width <= 1 || q.bottom < 0 || q.top > innerHeight) return false; const h = document.elementFromPoint(q.left + Math.min(q.width - 1, 30), q.top + q.height / 2); return !h || !side.contains(h); }).map((e) => e.innerText);
+            // (30 déc., CI) Le point touché doit être un point MONTRÉ : un libellé défilé hors de la liste (la liste de la colonne défile, ses
+            // bords la coupent) ou dont le milieu sort de la fenêtre n'est recouvert par rien — il est simplement plus bas (mesuré à 1008×633 :
+            // « L’IA » à 628–648 px, liste coupée à 514 px, milieu à 638 > 633 ⇒ `elementFromPoint` = null, compté « recouvert » à tort).
+            // Tout libellé dont le milieu est montré reste jugé comme avant : ce qu'on y touche doit être la colonne.
+            const pointMontre = (e, x, y) => { if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false; for (let a = e.parentElement; a && a !== document.documentElement; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue; const r = a.getBoundingClientRect(); if (x < r.left || x >= r.right || y < r.top || y >= r.bottom) return false; } return true; };
+            const recouverts = libs.filter((e) => { const q = e.getBoundingClientRect(); if (q.width <= 1 || q.bottom < 0 || q.top > innerHeight) return false; const x = q.left + Math.min(q.width - 1, 30), y = q.top + q.height / 2; if (!pointMontre(e, x, y)) return false; const h = document.elementFromPoint(x, y); return !h || !side.contains(h); }).map((e) => e.innerText);
             const logo = side.querySelector('[data-n-marque] img[alt="VRM"], [data-n-marque] svg');
             const lq = logo ? logo.getBoundingClientRect() : null;
             const hitLogo = lq ? document.elementFromPoint(lq.left + lq.width / 2, lq.top + lq.height / 2) : null;

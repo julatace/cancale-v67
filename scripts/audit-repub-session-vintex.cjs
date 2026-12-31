@@ -7,14 +7,16 @@
 //  « Enregistrer » une fois » ; « normalement on est censé être comme Vintex ». Vintex relit l'annonce chez Vinted
 //  (`GET /api/v2/item_upload/items/{id}`) et republie avec ce que Vinted rend. On EXÉCUTE le vrai `background.js`
 //  (scripts/_fond-vm.cjs) face à un faux Vinted dont la session de la page expire (401) :
-//   S1  copie rangée SANS description, la relecture répond 401, la page renouvelle sa session ⇒ relue UNE fois ⇒ le brouillon
-//       porte la description de Vinted ⇒ la republication va au bout (L A P P B S, mise en ligne planifiée)
+//   ⚠️ 29 déc. (Julien : « ça réouvre en boucle des pages Vinted ») : VRM n'ouvre ni ne recharge PLUS JAMAIS un onglet Vinted pour
+//       renouveler la session. Une session expirée ⇒ rien de plus n'est écrit, RIEN n'est supprimé, le geste est dit (recharger).
+//   S1  copie rangée SANS description, la relecture répond 200 ⇒ le brouillon porte la description de Vinted ⇒ au bout
+//       (L A P P B S) ; la relecture répond 401 ⇒ AUCUN onglet ouvert, aucune écriture, `session-vinted`, le geste dit
 //   S2  même chose, la session PAS renouvelée ⇒ rien n'est parti (aucune écriture), code `session-vinted`, la phrase dit la
 //       session et le geste ; jamais « Ouvre-la sur Vinted → Modifier », jamais « la description »
 //   S3  la relecture rend l'annonce sous une forme incomplète MAIS avec sa description ⇒ la description est gardée
-//   S4  le brouillon répond 401, session renouvelée ⇒ la MÊME écriture refaite une fois ⇒ au bout ; jamais deux fois de plus
+//   S4  le brouillon répond 401 ⇒ aucun onglet ouvert, le brouillon envoyé UNE fois, aucune suppression, `session-vinted`
 //   S5  le brouillon répond 401, session pas renouvelée ⇒ aucune suppression, `session-vinted`, pas retenu comme « refus de Vinted »
-//   S6  la mise en ligne répond 401 puis 200 après renouvellement ⇒ « fait » ; restée 401 ⇒ « à reprendre », pas un refus
+//   S6  la mise en ligne répond 401 ⇒ aucun onglet ouvert, « à reprendre » (sans en créer un autre), pas un refus
 //   S7  un 400 nommant un champ au brouillon ⇒ l'étape et le champ dits, aucune suppression
 //   S8  les mots du retour : `session-vinted` ⇒ « Session Vinted expirée… », `description-absente` ⇒ la description ; jamais
 //       « Le site a refusé » pour un arrêt de VRM ; la limite de l'heure ⇒ « Limite de l'heure atteinte » + l'heure de reprise
@@ -26,9 +28,11 @@ const fs = require('fs'), path = require('path'), os = require('os'), cp = requi
 const { faireFond } = require('./_fond-vm.cjs');
 let BG = process.env.AUDIT_BG || path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
 const MUTATIONS = {
-  'sans-rejeu-ecriture': ["if (r0 && Number(r0.status) === 401 && r0.viaPage && !r0.incertain && r0.sessionRenouvelee && options.rejeu !== true) {", 'if (false) {'],
+  // 29 déc. : l'onglet de renouvellement d'avant remis (ouvert en arrière-plan) ⇒ rouge. (Le rejeu après renouvellement ne peut plus
+  //    se produire : sa mutation « sans-rejeu-ecriture » est retirée ; S4 exige le brouillon envoyé UNE fois.)
+  'onglet-renouvellement': ["    let t = null;\n    if (!t || t.id == null) { noterDiag('session_renouv_sans_onglet'); return false; }", "    let t = null; try { t = await chrome.tabs.create({ url: `https://${domaine}/inbox`, active: false }); } catch (_) { t = null; }\n    if (!t || t.id == null) { noterDiag('session_renouv_sans_onglet'); return false; }"],
   'raison-perdue': ['      if (ar) { noterDiag(', '      if (false) { noterDiag('],
-  'description-perdue': ["...(dLue ? { description: dLue } : {}) };", '};'],
+  'description-perdue': ["...(dLue ? { description: dLue } : {}), ...(fOk && fOk.codes", "...(fOk && fOk.codes"],
   'brouillon-401-refus': ["  if (sessionVintedMorte(rb)) { noterDiag('repub_req_brouillon_401');", "  if (false) { noterDiag('repub_req_brouillon_401');"],
   'mise-en-ligne-401-refus': ['    if (sessionVintedMorte(rcV)) {', '    if (false) {'],
   'cause-refus': ["  if (c === 'session-vinted') return 'session_vinted';", ''],
@@ -105,11 +109,12 @@ async function publierMaintenant(f) {
 const sansGesteMain = (t) => !/Modifier\s*»\s*→|Enregistrer\s*»\s*une fois|l'extension l'apprend/i.test(String(t || ''));
 
 (async () => {
-  console.log('S1 · copie rangée sans description, session expirée puis renouvelée par la page');
-  { const f = monter({ expire: ['lecture'], renouvelle: true }); const r = await republier(f); const d = (corpsDe(f, /item_upload\/drafts$/) || {}).draft || {};
-    dit(r && r.accepte === true && r.etape === 'attente' && seq(f) === 'LLAPPBS', 'S1 la relecture refaite UNE fois après le renouvellement, puis la séquence de Vintex (L L A P P B S), mise en ligne planifiée', `${seq(f)} ${JSON.stringify(r).slice(0, 300)}`);
-    dit(d.description === DESC_VINTED, 'S1 le brouillon porte la description LUE chez Vinted', JSON.stringify(d.description));
-    dit((f.j.ongletsCrees || []).length === 1, 'S1 un seul onglet de renouvellement ouvert (jamais une boucle)', JSON.stringify(f.j.ongletsCrees)); }
+  console.log('S1 · copie rangée sans description : relue chez Vinted ; session expirée ⇒ aucun onglet ouvert par VRM');
+  { const f = monter(); const r = await republier(f); const d = (corpsDe(f, /item_upload\/drafts$/) || {}).draft || {};
+    dit(r && r.accepte === true && r.etape === 'attente' && seq(f) === 'LAPPBS', 'S1 la relecture chez Vinted, puis la séquence de Vintex (L A P P B S), mise en ligne planifiée', `${seq(f)} ${JSON.stringify(r).slice(0, 300)}`);
+    dit(d.description === DESC_VINTED, 'S1 le brouillon porte la description LUE chez Vinted', JSON.stringify(d.description)); }
+  { const f = monter({ expire: ['lecture'], renouvelle: true }); const r = await republier(f);
+    dit((f.j.ongletsCrees || []).length === 0 && ecr(f).length === 0 && r && r.accepte === false && r.code === 'session-vinted' && /recharge/i.test(String(r.raison || '')), 'S1 relecture 401 ⇒ AUCUN onglet Vinted ouvert par VRM, aucune écriture, `session-vinted` et le geste (recharger) dit', `${seq(f)} ${JSON.stringify(f.j.ongletsCrees)} ${JSON.stringify(r).slice(0, 200)}`); }
 
   console.log('S2 · session pas renouvelée : rien ne part, la vraie raison est dite');
   { const f = monter({ expire: ['lecture'], renouvelle: false }); const r = await republier(f); const t = String((r && r.raison) || '');
@@ -122,9 +127,9 @@ const sansGesteMain = (t) => !/Modifier\s*»\s*→|Enregistrer\s*»\s*une fois|l
   { const f = monter({ forme: true }); const r = await republier(f); const t = String((r && r.raison) || '');
     dit(r && r.code !== 'description-absente' && !/n'a pas de description|ne connaît pas la description/i.test(t), 'S3 une description rendue par Vinted n’est jamais dite « inconnue »', JSON.stringify(r).slice(0, 300)); }
 
-  console.log('S4 · brouillon en 401, session renouvelée : la même écriture refaite une fois');
+  console.log('S4 · brouillon en 401 (la page renouvellerait si VRM ouvrait un onglet) : aucun onglet, rien supprimé');
   { const f = monter({ descRangee: 'Nickel, boîte', expire: ['brouillon'], renouvelle: true }); const r = await republier(f);
-    dit(r && r.accepte === true && r.etape === 'attente' && /BBS$/.test(seq(f)) && f.vus.brouillon === 2, 'S4 brouillon 401 ⇒ renouvelé ⇒ refait UNE fois (B B), puis la suppression', `${seq(f)} ${f.vus.brouillon} ${JSON.stringify(r).slice(0, 200)}`); }
+    dit(r && r.accepte === false && r.code === 'session-vinted' && !/S/.test(seq(f)) && f.vus.brouillon === 1 && (f.j.ongletsCrees || []).length === 0, 'S4 brouillon 401 ⇒ aucun onglet ouvert, le brouillon envoyé UNE fois, AUCUNE suppression, `session-vinted`', `${seq(f)} ${f.vus.brouillon} ${JSON.stringify(f.j.ongletsCrees)} ${JSON.stringify(r).slice(0, 200)}`); }
 
   console.log('S5 · brouillon en 401, session pas renouvelée : rien supprimé, pas un « refus »');
   { const f = monter({ descRangee: 'Nickel, boîte', expire: ['brouillon'], renouvelle: false }); const r = await republier(f); const t = String((r && r.raison) || '');
@@ -133,10 +138,14 @@ const sansGesteMain = (t) => !/Modifier\s*»\s*→|Enregistrer\s*»\s*une fois|l
     dit(!Object.keys(f.store).some((k) => /refus/i.test(k) && JSON.stringify(f.store[k] || '').includes('r9101')), 'S5 pas retenu comme « Vinted a déjà refusé ce brouillon »', Object.keys(f.store).filter((k) => /refus/i.test(k)).join(',')); }
 
   console.log('S6 · mise en ligne en 401');
-  { const f = monter({ descRangee: 'Nickel, boîte', expire: ['completion'], renouvelle: true }); const r = await republier(f); const fin = await publierMaintenant(f);
-    dit(r && r.etape === 'attente' && f.vus.completion === 2 && fin && fin.accepte === true && fin.etape === 'fait', 'S6 completion 401 ⇒ renouvelée ⇒ refaite une fois ⇒ « fait » (vue dans le dressing)', `${seq(f)} ${JSON.stringify(fin).slice(0, 300)}`); }
-  { const f = monter({ descRangee: 'Nickel, boîte', expire: ['completion'], renouvelle: false }); await republier(f); const fin = await publierMaintenant(f); const t = String((fin && fin.raison) || '');
-    dit(fin && fin.code === 'session-vinted' && fin.etape === 'brouillon-a-refaire' && /Session Vinted expirée/.test(t) && !/a refusé/.test(t) && f.vus.completion === 1, 'S6 completion restée 401 ⇒ « à reprendre », la session dite, jamais « Vinted a refusé »', JSON.stringify(fin).slice(0, 300)); }
+  // 30 déc. (<session-attente-regle>, Julien : l'article ne reste jamais hors ligne à attendre un humain) : la mise en ligne en 401 n'est
+  //    plus « finie à reprendre » — CE brouillon reste rangé et attend la session neuve de SA page (audit-repub-session-attente le rejoue).
+  { const f = monter({ descRangee: 'Nickel, boîte', expire: ['completion'], renouvelle: true }); const r = await republier(f); const fin = await publierMaintenant(f); const j = (f.store.vrmRepubAttente || {})['9101'];
+    dit(r && r.etape === 'attente' && f.vus.completion === 1 && !fin && j && j.draftId === '88001' && j.attendSession === true && (f.j.ongletsCrees || []).length === 0, 'S6 completion 401 ⇒ aucun onglet ouvert, envoyée UNE fois, CE brouillon gardé et la mise en ligne qui attend la session (jamais un humain)', `${seq(f)} ${JSON.stringify(f.j.ongletsCrees)} ${JSON.stringify(fin).slice(0, 200)} ${JSON.stringify(j && { d: j.draftId, s: j.attendSession })}`); }
+  { const f = monter({ descRangee: 'Nickel, boîte', expire: ['completion'], renouvelle: false }); await republier(f); await publierMaintenant(f); await new Promise((o) => setTimeout(o, 150));
+    const ret = (f.store.vrmRetours || []).filter((x) => x.cible === '9101' && x.issue === 'echec' && !x.resolu); const t = ret.map((x) => x.cause + ':' + x.phrase).join(',');
+    await publierMaintenant(f);
+    dit(ret.length === 1 && ret[0].cause === 'session_attend' && ret[0].phrase === 'change_supprimee_seul' && f.vus.completion === 1, 'S6 completion restée 401 ⇒ la session dite (« Recharge l’onglet Vinted : VRM reprend seul »), jamais « Vinted a refusé », rien de renvoyé tant qu’elle n’est pas neuve', `${t} completions=${f.vus.completion}`); }
 
   console.log('S7 · un 400 nommant un champ');
   { const f = monter({ descRangee: 'Nickel, boîte', brouillon: { status: 400, body: { code: 99, message: 'Validation error', errors: [{ field: 'size_id', value: 'La taille est obligatoire' }] } } }); const r = await republier(f); const t = String((r && r.raison) || '');
@@ -151,7 +160,7 @@ const sansGesteMain = (t) => !/Modifier\s*»\s*→|Enregistrer\s*»\s*une fois|l
     dit(s3.cause === 'plafond' && s3.phrase === 'intact_reprise' && Number(s3.vars.heure) > Date.now(), 'S8 la limite de VRM ⇒ « Limite de l’heure atteinte » + l’heure de reprise, jamais « le site a refusé »', JSON.stringify(s3));
     const ui = fs.readFileSync(path.join(__dirname, '..', 'vinted-sync-extension', 'vrm-ui.js'), 'utf8');
     const m = /rt_c_session_vinted: \{ fr: "([^"]+)"/.exec(ui), m2 = /rt_c_description: \{ fr: "([^"]+)"/.exec(ui);
-    dit(!!m && /Session Vinted expirée/.test(m[1]) && /recharge vinted\.fr/.test(m[1]) && !!m2 && /description/.test(m2[1]), 'S8 vrm-ui.js : « Session Vinted expirée : recharge vinted.fr, puis relance. » et la phrase de la description', m && m[1]);
+    dit(!!m && /Session Vinted expirée/.test(m[1]) && /recharge l’onglet Vinted/.test(m[1]) && !!m2 && /description/.test(m2[1]), 'S8 vrm-ui.js : « Session Vinted expirée : recharge l’onglet Vinted, puis relance. » (tout pays de Vinted) et la phrase de la description', m && m[1]);
     void mots; }
 
   console.log(`\n${ko ? '❌' : '✅'} republication et session de la page : ${ok} vérifications, ${ko} en échec`);

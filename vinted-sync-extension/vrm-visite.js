@@ -25,6 +25,7 @@
   const MOTS = {
     t1: { fr: 'Bonjour, je suis le robot de VRM', en: 'Hi, I’m the VRM robot', es: 'Hola, soy el robot de VRM', it: 'Ciao, sono il robot di VRM', de: 'Hallo, ich bin der VRM-Roboter' },
     p1: { fr: 'Je lis Vinted, Leboncoin et Vestiaire pour VRM.', en: 'I read Vinted, Leboncoin and Vestiaire for VRM.', es: 'Leo Vinted, Leboncoin y Vestiaire para VRM.', it: 'Leggo Vinted, Leboncoin e Vestiaire per VRM.', de: 'Ich lese Vinted, Leboncoin und Vestiaire für VRM.' },   // (21 déc.) ≤ 8 mots (banc extension-sobre S4)
+    p1_vinted: { fr: 'Je lis Vinted pour VRM.', en: 'I read Vinted for VRM.', es: 'Leo Vinted para VRM.', it: 'Leggo Vinted per VRM.', de: 'Ich lese Vinted für VRM.' },   // (30 déc., lancement) Leboncoin et Vestiaire cachés
     t2: { fr: 'Seulement pour le compte ouvert', en: 'Only for the open account', es: 'Solo para la cuenta abierta', it: 'Solo per l’account aperto', de: 'Nur für das offene Konto' },
     p2: { fr: 'J’agis au nom du compte connecté dans l’onglet. Un compte à la fois.', en: 'I act for the account signed in on the tab. One account at a time.', es: 'Actúo en nombre de la cuenta conectada en la pestaña. Una cuenta a la vez.', it: 'Agisco per l’account connesso nella scheda. Un account alla volta.', de: 'Ich handle für das im Tab angemeldete Konto. Ein Konto nach dem anderen.' },
     t3: { fr: 'Je vais doucement', en: 'I go gently', es: 'Voy con calma', it: 'Vado piano', de: 'Ich mache langsam' },
@@ -81,9 +82,11 @@
   </svg>`;
   const COCHE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
 
+  // (30 déc., lancement) une plateforme cachée (VRM_UI.plateformeCachee, copie de src/plateformesVisibles.js) n'est ni nommée ni dessinée.
+  const visibleIci = (x) => !(globalThis.VRM_UI && typeof globalThis.VRM_UI.plateformeCachee === 'function' && globalThis.VRM_UI.plateformeCachee(x));
   function scene(p) {
     if (p === 'capte') {
-      const sites = ['vinted', 'leboncoin', 'vestiaire'];
+      const sites = ['vinted', 'leboncoin', 'vestiaire'].filter(visibleIci);
       return `<div class="vv-capte">
         <div class="vv-col">${sites.map((s, i) => `<i class="vv-logo vv-in" style="--i:${i}" data-site="${s}" title="${esc(nomSite(s))}">${logo(s)}</i>`).join('')}</div>
         <div class="vv-voies" aria-hidden="true">${sites.map((s, i) => `<span class="vv-voie"><b class="vv-grain" style="--i:${i}"></b></span>`).join('')}</div>
@@ -110,7 +113,7 @@
     }
     // Une coche = un compte VU par l'extension sur ce site (`accueilEtat`, l'état réel du fond) ; pas relié ou pas su ⇒ aucune
     // coche, le geste à faire. eBay se relie dans VRM : l'extension n'en sait rien, jamais de coche ici.
-    return `<div class="vv-relier">${['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((s, i) => {
+    return `<div class="vv-relier">${['vinted', 'leboncoin', 'vestiaire', 'ebay'].filter(visibleIci).map((s, i) => {
       const e = relieDe(s);
       return `<div class="vv-site vv-in" style="--i:${i}" data-vv-site="${s}" data-vv-relie="${e === true ? 'oui' : e === false ? 'non' : 'pas-su'}">
         <i class="vv-logo petit">${logo(s)}</i><span class="vv-nom">${esc(nomSite(s))}</span>
@@ -236,7 +239,7 @@
     racine.setAttribute('data-vv-rang', (pas + 1) + '/' + n);
     racine.innerHTML = `<div class="vv-haut">
         <span class="vv-robot${premier ? '' : ' is-saut'}" data-vv-robot>${ROBOT}</span>
-        <div class="vv-bulle" aria-live="polite"><div class="vv-texte"><h2>${esc(T('t' + (pas + 1)))}</h2><p>${esc(T('p' + (pas + 1)))}</p></div></div>
+        <div class="vv-bulle" aria-live="polite"><div class="vv-texte"><h2>${esc(T('t' + (pas + 1)))}</h2><p>${esc(T('p' + (pas + 1) + (pas === 0 && !visibleIci('leboncoin') && !visibleIci('vestiaire') ? '_vinted' : '')))}</p></div></div>
       </div>
       <div class="vv-scene" data-vv-scene="${p}">${scene(p)}</div>
       <div class="vv-bas">

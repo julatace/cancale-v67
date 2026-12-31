@@ -1,13 +1,16 @@
 // ════════════════════════════════════════════════════════════════════════════
 // AUDIT DES DOCUMENTS LÉGAUX TRADUITS (24 déc., prop. 79 — décision de Julien : « une traduction fidèle, sans rien
 // ajouter ; la version française fait foi, et chaque page le dit »). Lecture seule.
-//   L1 chaque document (CGV, CGU, confidentialité) existe en en, es, it, de, et sa source est signée ;
+//   L1 chaque document (CGV, CGU, confidentialité ; depuis le 30 déc. mentions légales, cookies, rétractation) existe en
+//      en, es, it, de, et sa source est signée ;
 //   L2 FIDÈLE : même forme que le français (titres, articles, lignes de tableau, gras, champs de l'éditeur, ancres, liens) ;
 //   L3 À JOUR : la source traduit le français ACTUEL (empreinte) — sinon la page le dit, et ce contrôle rougit ;
 //   L4 la page publiée est exactement ce que le générateur donne (rien écrit à la main) ;
 //   L5 chaque page dit « seule la version française fait foi », renvoie au français, porte lang, canonique et hreflang ;
 //   L6 les mots d'attente d'editeur.js dans chaque langue sont ceux du dictionnaire (une seule source) ;
-//   L7 le plan du site nomme chaque page traduite.
+//   L7 le plan du site nomme chaque page traduite ;
+//   L8 (30 déc.) TOUT le dossier légal français est traduit (seule la page de l'extension reste en français), et le plan
+//      du site comme la barre des pages le savent (LEGAUX_TRADUITS = DOCS_TRADUITS).
 //   `--prouve` : chaque mutation doit rendre l'audit ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -31,6 +34,12 @@ async function juger(mut = {}) {
   const rouges = [];
   const plan = mut.plan != null ? mut.plan : lire('public/sitemap.xml');
   const editeur = mut.editeur != null ? mut.editeur : lire('public/legal/editeur.js');
+  const S = await import(pathToFileURL(path.join(R, 'src/seo/pagesPubliques.js')).href);
+  const docs = mut.docs || L.DOCS_TRADUITS, legaux = mut.legaux || S.LEGAUX_TRADUITS;
+  for (const d of S.PAGES_LEGALES.filter((x) => x !== 'extension')) {
+    if (!docs.includes(d)) rouges.push(`L8 ${d} : document légal français sans traduction (DOCS_TRADUITS)`);
+    if (!legaux.includes(d)) rouges.push(`L8 ${d} : absent de LEGAUX_TRADUITS (plan du site)`);
+  }
   for (const l of L.LANGUES_LEGAL) {
     const D = (await import(pathToFileURL(path.join(R, `src/i18n/langues/${l}/vitrine.js`)).href)).default;
     const mots = new RegExp(`${l}: \\['([^']+)', '([^']+)'\\]`).exec(editeur);
@@ -60,8 +69,9 @@ async function juger(mut = {}) {
 
 (async () => {
   const rouges = await juger();
+  const L0 = await import(pathToFileURL(path.join(R, 'scripts/legal-traductions.mjs')).href);
   for (const r of rouges) console.log('✗ ' + r);
-  console.log(rouges.length ? `audit-legal-traductions : ${rouges.length} rouge(s)` : 'audit-legal-traductions : vert (12 pages, fidèles, à jour, « le français fait foi »)');
+  console.log(rouges.length ? `audit-legal-traductions : ${rouges.length} rouge(s)` : `audit-legal-traductions : vert (${L0.LANGUES_LEGAL.length * L0.DOCS_TRADUITS.length} pages, fidèles, à jour, « le français fait foi »)`);
   if (process.argv.includes('--prouve')) {
     const L = await import(pathToFileURL(path.join(R, 'scripts/legal-traductions.mjs')).href);
     const src = L.lireSource('en', 'cgv').corps, page = lire('public/legal/de/cgu.html'), fr = L.mainFr(lire('public/legal/confidentialite.html'));
@@ -74,6 +84,8 @@ async function juger(mut = {}) {
       ['un hreflang retiré', { page: { 'de/cgu': page.replace(/<link rel="alternate" hreflang="it"[^>]*>/, '') } }, 'L5'],
       ['une page modifiée à la main', { page: { 'de/cgu': page.replace('Datenschutz', 'Daten') } }, 'L4'],
       ['un mot d’editeur.js différent', { editeur: lire('public/legal/editeur.js').replace("'wird benannt'", "'wird ernannt'") }, 'L6'],
+      ['un document légal retiré des traductions', { docs: ['cgv', 'cgu', 'confidentialite'] }, 'L8'],
+      ['le plan du site qui ignore les cookies traduits', { legaux: ['cgv', 'cgu', 'confidentialite', 'mentions-legales', 'retractation'] }, 'L8'],
       ['une page absente du plan du site', { plan: lire('public/sitemap.xml').replace('<loc>https://vrm.center/legal/it/cgu.html</loc>', '<loc>x</loc>') }, 'L7'],
     ];
     let ok = 0;

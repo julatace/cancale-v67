@@ -111,25 +111,20 @@ async function scene(nav, cfg, theme, photos) {
 // Tout ce qu'il dit pendant `ms`.
 async function ecouterDits(pg, ms) { const vus = new Set(), fin = Date.now() + ms; while (Date.now() < fin) { const e = await pg.evaluate(LIRE).catch(() => null); if (e && e.parle && e.dit) vus.add(e.dit); await pg.waitForTimeout(80); } return [...vus]; }
 async function sceneOutil(nav) {
-  // R8 (Julien : « tout ce qu'il capte sur Kops et VToolz ») : bonjour sur Kops, puis le bilan d'une lecture RANGÉE.
+  // R8 (Julien : « tout ce qu'il capte sur Kops ») : bonjour sur Kops, puis le bilan d'une lecture RANGÉE.
   const m = await P.monde({ url: 'https://kops.gg/purchases', store: { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } });
   const t = await P.ouvrir(nav, m, { largeur: 390, hauteur: 844, mobile: true, robot: true, url: 'https://kops.gg/purchases' });
   try {
-    const e1 = await attendre(t.pg, (e) => /Allumé sur Kops\.$/.test(e.dit));
-    dit(!!e1 && e1.dit === 'Allumé sur Kops.', '390 · R8 Kops : « Allumé sur Kops. »', e1 && e1.dit);
-    await photo390(t.pg, 'kops-1-bonjour');
-    await attendre(t.pg, (e) => !e.parle, 9000);
+    // (29 déc., lot kops-achats — Julien : « le chatbot fait que parler », « juste le petit logo de VRM ») sur la page de l'OUTIL le
+    //  robot ne se monte plus et ne dit rien (ni bonjour, ni « 12 achats ajoutés ») : le petit logo de vrm-bilan.js dit « +12 achats »
+    //  une fois (banc kops-logo). Ici : rien de dit, même après un bilan ou une écriture ratée.
+    const avant = await ecouterDits(t.pg, 3000);
     await t.pg.evaluate(() => { for (const f of window.__ecoutesMsg || []) { try { f({ from: 'vrm-bilan-fond', action: 'bilan', bilan: { source: 't3', compte: 'k1', nouveaux: { achats: 12 }, maj: 0, anomalies: [] } }, { id: 'ext-banc' }, () => {}); } catch (_) {} } });
-    // 5.619 (`kopsbilan`) : le robot dit ce qui a été ÉCRIT, en mots précis (« 12 achats ajoutés »).
-    const e2 = await attendre(t.pg, (e) => e.dit === '12 achats ajoutés');
-    dit(!!e2 && e2.dit === '12 achats ajoutés', '390 · R8 Kops : « 12 achats ajoutés »', e2 && e2.dit);
-    await photo390(t.pg, 'kops-2-achats');
-    const ck = await attendre(t.pg, (e) => e.dit === '12 achats ajoutés' && e.coche, 2500);
-    dit(!!ck, '390 · R8 Kops : la coche, une seule phrase', ck && JSON.stringify(ck));
-    await attendre(t.pg, (e) => !e.parle, 9000);
+    const apres = await ecouterDits(t.pg, 2500);
     await t.pg.evaluate(() => { for (const f of window.__ecoutesMsg || []) { try { f({ from: 'vrm-bilan-fond', action: 'bilan', bilan: { source: 't3', compte: 'k1', nouveaux: { achats: 3 }, maj: 0, anomalies: [{ code: 'ecriture-ratee' }] } }, { id: 'ext-banc' }, () => {}); } catch (_) {} } });
-    const e4 = await attendre(t.pg, (e) => /Je relirai\.$/.test(e.dit), 5000);
-    dit(!!e4 && !/C’est dans VRM/.test(e4.dit), '390 · R8 Kops : écriture ratée ⇒ « rien n’est encore ajouté », jamais « C’est dans VRM »', e4 && e4.dit);
+    const rate = await ecouterDits(t.pg, 2500);
+    await photo390(t.pg, 'kops-1-silence');
+    dit(!avant.length && !apres.length && !rate.length, '390 · R8 Kops : sur la page de l’outil, le robot ne dit rien (ni bonjour, ni bilan, ni écriture ratée)', JSON.stringify([avant, apres, rate]));
   } finally { await t.fermer(); }
 }
 async function sceneVestiaire(nav, cfg, theme) {

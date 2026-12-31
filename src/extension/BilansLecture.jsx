@@ -2,7 +2,7 @@
 // « AJOUTÉ À VRM » (8 déc., ext. 5.584 `bilanlecture`) — Réglages → Extension, LECTURE SEULE
 // ═════════════════════════════════════════════════════════════════
 // Julien : « on doit voir les informations ajoutées à VRM afin de voir s'il y a des anomalies ». L'extension écrit, après
-// chaque passe de lecture (Kops, V-tools, un compte vinted.fr), la ligne `bilan_lecture_{owner}_{source}_{compte}` : ce
+// chaque passe de lecture (Kops, un compte vinted.fr), la ligne `bilan_lecture_{owner}_{source}_{compte}` : ce
 // que SON écriture a réellement ajouté (background.js <bilan-lecture>). Ici : la dernière de chaque source, rien d'écrit.
 // « Pas su » (null) s'écrit « — » avec la raison ; une lecture ratée de la base ⇒ le groupe se tait (jamais « rien »).
 import React from 'react';
@@ -10,7 +10,7 @@ import { tr, heure as heureLoc } from '../i18n/index.js';
 import { Groupe, Rangee } from '../natif/index.js';
 import { SUPABASE_URL, sbAuth } from '../App.jsx';
 
-const NOMS = { vinted: 'Vinted', t1: 'Kops', t2: 'V-tools', t3: 'Kops' };
+const NOMS = { vinted: 'Vinted', t1: 'Kops', t3: 'Kops', t4: 'Souk' };
 
 // La règle d'affichage, pure (exécutée par scripts/audit-bilan-lecture.cjs) : une ligne de la base ⇒ ce que dit la rangée.
 export function rangeeBilan(x) {

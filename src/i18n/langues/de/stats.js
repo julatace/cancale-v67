@@ -38,6 +38,7 @@ export default {
   "stats.cours2": "Laufend ·",
   "stats.finalisePlateforme": "Abgeschlossen nach Plattform",
   "stats.totalFinalise": "Summe abgeschlossen",
+  "stats.autresSites": "Andere Seiten",
   "stats.caVintedCompte": "Vinted-Umsatz pro Konto",
   "stats.detailCompteApparait": "Die Aufteilung pro Konto erscheint, sobald deine Verkäufe geladen sind.",
   "stats.moyennes": "Durchschnitte",

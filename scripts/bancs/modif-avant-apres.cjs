@@ -28,7 +28,7 @@ const S = require(path.join(RACINE, 'scripts', '_modif-scenarios.cjs'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'modif-avant-apres') : path.join(__dirname, 'captures', 'modif-avant-apres');
 const PROUVE = process.argv.includes('--prouve');
 let UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
-const MOTS = fs.readFileSync(path.join(EXT, 'vrm-mots.js'), 'utf8'), ACTION = fs.readFileSync(path.join(EXT, 'vrm-action.js'), 'utf8'), BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const MOTS = fs.readFileSync(path.join(EXT, 'vrm-mots.js'), 'utf8'), ACTION = fs.readFileSync(path.join(EXT, 'vrm-action.js'), 'utf8'), BADGE = require('./_badge-source.cjs')(EXT);
 if (PROUVE) {
   const de = "const etat = premier ? (err ? 'erreur' : fini ? 'attente' : 'encours') : 'attente';";
   if (!UI.includes(de)) { console.log('❌ --prouve : motif absent'); process.exit(1); }
@@ -184,7 +184,8 @@ async function panneau(nav, vp, T, N, cap, sc) {
   await pg.waitForTimeout(500);
   await clic('[data-onglet-b="annonces"]');
   const coche = (l) => R((l) => { const r = document.getElementById('vrm-badge').shadowRoot; for (const c of r.querySelectorAll('[data-ann-sel]')) { const v = l.includes(c.getAttribute('data-ann-sel')); if (c.checked !== v) { c.checked = v; c.dispatchEvent(new Event('change')); } } }, l);
-  const action = async (k) => { await R((k) => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-action]'); s.value = k; s.dispatchEvent(new Event('change')); }, k); await pg.waitForTimeout(260); };
+  // (31 déc.) le menu « Action » est devenu une rangée de gestes (`data-ann-geste`, « Plus » compris) : même geste, même chemin (gesteAnn6).
+  const action = async (k) => { await R((k) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(`[data-ann-geste="${k}"]`); if (!b) throw new Error('geste absent : ' + k); b.click(); }, k); await pg.waitForTimeout(260); };
   const env = (k) => R((k) => window.__envoyes.filter((m) => m.action === k), k);
   // P1 — le lot de prix : −10 %, la feuille AVANT de lancer.
   await coche(['91010001', '91010002', '91010003']); await pg.waitForTimeout(150);

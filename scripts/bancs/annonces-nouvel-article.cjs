@@ -120,8 +120,14 @@ const fermerFeuilles = async (pg) => { for (let i = 0; i < 3; i++) { await pg.ke
           dit(Array.isArray(cles) && cles.length > 0, `${vue} N4 : le « ⋯ » d'une ligne s'ouvre`, JSON.stringify(cles));
           let versFiche = 0; const vues = [];
           for (const cle of cles || []) {
-            await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-tt-plus]')].find((e) => e.getClientRects().length); if (b) b.click(); });
-            await pg.locator(`[data-tt-plus-choix="${cle}"]`).filter({ visible: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
+            // (30 déc., CI : « 0 », mesuré ici 2 entrées sur 8 avec le menu FERMÉ 10 s après le toucher) Un toucher pris pendant que la liste se
+            // redessine referme le menu, comme au premier bloc : on retouche tant que l'entrée n'est pas MONTRÉE (3 fois au plus, 5 s chacune).
+            // Jamais un toucher sur un menu déjà ouvert (il le fermerait). L'assertion (une seule entrée ouvre la fiche) est inchangée.
+            for (let k = 0; k < 3; k++) {
+              if (await pg.locator(`[data-tt-plus-choix="${cle}"]`).filter({ visible: true }).count()) break;
+              await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-tt-plus]')].find((e) => e.getClientRects().length && !e.closest('[inert], [aria-hidden="true"]')); if (b) b.click(); });
+              await pg.locator(`[data-tt-plus-choix="${cle}"]`).filter({ visible: true }).first().waitFor({ timeout: 5000 }).catch(() => {});
+            }
             await pg.waitForTimeout(400);
             const avant = await pg.evaluate(() => location.href + '|' + document.querySelectorAll('[data-fd-actions-ouvrir], [data-fiche-ecran], [data-fd-v4-plus]').length);
             await pg.locator(`[data-tt-plus-choix="${cle}"]`).filter({ visible: true }).first().click({ timeout: 15000 }).catch(() => {});

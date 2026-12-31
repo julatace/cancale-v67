@@ -1,4 +1,5 @@
 import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
+import { plateformeCachee, filtrerVisibles } from '../plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 import { useBaseKO } from '../baseJoignable.js';   // (25 déc., etats-erreur) sous la panne globale, le bloc « N réglages n'ont pas pu être lus » se tait (la carte le dit déjà, §7 une fois)
 import { revoirAideRecto } from '../impression/aideRecto.js';   // (22 déc.) « Revoir l'aide » recto verso
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
@@ -164,7 +165,8 @@ import { prendreDemandeResiliation, EVT_RESILIER_DEMANDE } from '../abonnement/r
 import { lignePermise } from '../abonnement/retractationVue.js';
 import { OffreDessus, AnnuelPropose, ProlongerEssai } from '../abonnement/MonteeOffre.jsx';   // (24 déc.) l'offre du dessus, son essai, l'annuel, la prolongation
 import { offreDessous, ouvertesDe, mentionTva } from '../abonnement/montee.js';   // (24 déc.) l'offre du dessous à la résiliation, la mention TVA
-import { MentionTva } from '../abonnement/MentionTva.jsx';   // (24 déc.) la mention TVA à côté de chaque prix   // (22 déc., audit légal) « Résilier » en 3 touchers
+import { MentionTva, prechargerEditeur } from '../abonnement/MentionTva.jsx';   // (24 déc.) la mention TVA à côté de chaque prix   // (22 déc., audit légal) « Résilier » en 3 touchers
+prechargerEditeur();   // (30 déc.) l'éditeur chargé avec Paramètres, avant ses prix (src/abonnement/MentionTva.jsx)
 
 // (8 nov.) « Vérifier mon installation » : le même contrôle que le guide de démarrage (src/guideDemarrage.js).
 import { VerifierInstallationApp } from '../App.jsx';
@@ -344,6 +346,7 @@ import { STYLES as STYLES_CHOIX, styleLu, choisirStyle } from '../natif/styleCho
 import { prefixeLike } from '../motifLike.js';
 import CoherencePanneau from '../coherence/CoherencePanneau.jsx';   // (11 déc., lot coherence-donnees) la liste des invariants
 import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
+import ParcoursVintedPro from '../vintedProParcours/ParcoursVintedPro.jsx';   // (30 déc., lancement) le parcours Vinted Pro
 import { IDS_DEMOS as IDS_DEMOS_R } from '../demos/regle.js';   // (20 déc., demos-anim) Réglages → Aide : les démos
 // (21 nov., ux-reglages) « Comme l'iPhone » sur un iPhone, « Comme l'appareil » ailleurs (le même mode `auto`).
 const surIphone = () => { try { return /iP(hone|od)/.test(navigator.userAgent); } catch (_) { return false; } };
@@ -1128,7 +1131,7 @@ function ComptesAutresSites({ lu: luTout, relire, seul = null }) {
   };
   // (19 nov., banc parcours-erreurs, base en panne) `liste === null` (« pas su » : la lecture a raté) : `GroupeComptes`
   // dit « — Réessayer », mais `enfants` était calculé quand même — `null.length` faisait tomber tout l'écran Comptes.
-  const groupe = (plateforme, liste, carte) => (liste === undefined ? null
+  const groupe = (plateforme, liste, carte) => (liste === undefined || plateformeCachee(plateforme) ? null   // (30 déc., lancement) une plateforme cachée : aucun groupe
     : <GroupeComptes key={plateforme} plateforme={plateforme} n={Array.isArray(liste) && liste.length ? liste.length : null} pasSu={liste === null} onRelire={relire}
         enfants={Array.isArray(liste) && liste.length ? liste.map(carte) : <div className="vrm-cl-vide" data-comptes-vide={plateforme}>{ouvrir(plateforme)}</div>}/>);
   return (<>
@@ -2864,7 +2867,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const ouvrirCategorie = (c) => { aNavigue.current = true; setPousse({ cat: true, sous: false }); setSous(null); setCat(c); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
   // (23 déc.) Les réglages d'un site : au téléphone, la page de sa catégorie ; à l'ordinateur, sa catégorie dans le volet de droite.
   // Les deux à la fois (comme `vrm:parametres-categorie`) : au premier rendu, la largeur n'est pas encore lue (`etroit` peut changer).
-  const ouvrirReglagesSite = (site) => { if (!SITES_REGLAGES.includes(site)) return; setPousse({ cat: true, sous: false }); setSous(null); setCat('site-' + site); setCatActive('site-' + site); };
+  const ouvrirReglagesSite = (site) => { if (!SITES_REGLAGES.includes(site) || plateformeCachee(site)) return; setPousse({ cat: true, sous: false }); setSous(null); setCat('site-' + site); setCatActive('site-' + site); };
   const ouvrirSiteRef = React.useRef(ouvrirReglagesSite); ouvrirSiteRef.current = ouvrirReglagesSite;
   React.useEffect(() => {
     const f = () => { const s = demandeReglagesSite(true); if (s) ouvrirSiteRef.current(s); };
@@ -3047,6 +3050,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const profilV = useProfilVendeur();
   const ordreSitesR = useOrdreSites();   // (17 déc.) « Ordre des sites » : automatique ou à la main
   const paysR = usePaysFiscal();   // (22 déc., international-22dec) le pays où il déclare
+  const [parcoursPro, setParcoursPro] = useState(false);   // (30 déc., lancement) la feuille « Vinted Pro » (Argent et factures)
   // (9 nov.) L'objectif du mois, dit à droite de sa ligne (Réglages → Affichage).
   const [objectifR] = useObjectifMois();
   const valObjectif = objectifR ? (objectifR.type !== 'ventes' ? tr(objectifR.type === 'benefice' ? 'reglages.objectif.benefice' : 'reglages.objectif.vendu', { montant: monnaie(objectifR.valeur, 'EUR', { maximumFractionDigits: 0 }) }) : tr('reglages.objectif.ventes', { n: objectifR.valeur })) : tr('commun.aucun');
@@ -3095,7 +3099,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       ...['vinted', 'ebay'].map((site) => { const on = suggestionsAllumees(suggReglage, site); return { id:'suggestions-' + site, type:'switch', ic:'messages', lib:tr('esp.r.sugg.lib'), desc:tr(on ? 'esp.r.sugg.on' : 'esp.r.sugg.off'), on,
         onClick:() => { const r = poserSuggestions(suggReglage, { site, allume: !on }); setSuggReglage(r); save(SUGG_CLE, r); }, data:{ 'data-reglage-suggestions': site, 'data-reglage-on': on ? 'on' : 'off' } }; }),
       // Le lien du général vers les réglages de chaque site PROUVÉ (« Réglages Vinted ›, Réglages eBay › »).
-      ...sitesNiveau1(sitesReglages).map((site) => ({ id:'reglages-' + site, type:'nav', ic:'reglagesSite', lib:tr('esp.p.reglages.' + site), desc:tr('esp.r.lien.desc'), onClick:() => ouvrirReglagesSite(site), data:{ 'data-reglages-site-lien': site } })),
+      ...sitesNiveau1(sitesReglages).filter((site) => !plateformeCachee(site)).map((site) => ({ id:'reglages-' + site, type:'nav', ic:'reglagesSite', lib:tr('esp.p.reglages.' + site), desc:tr('esp.r.lien.desc'), onClick:() => ouvrirReglagesSite(site), data:{ 'data-reglages-site-lien': site } })),
       // (20 nov. soir) Les rangées par plateforme ont quitté la barre de gauche : les recherches et alertes eBay s'ouvrent d'ici.
       // (28 nov., lot ebay-automatismes) eBay › Automatismes : chacun éteint par défaut, réglé par compte eBay.
       // (4 déc., A4) Les automatismes de l'extension (Vinted, Leboncoin, Vestiaire) : UNE rangée de la catégorie « Automatismes et
@@ -3500,7 +3504,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const groupes = groupesTous.map((g) => ({ ...g, items: g.items.filter((it) => !estReglageDeSite(it.id)) }));
   const catsSite = (() => {
     const par = new Map(); for (const g of groupesTous) for (const it of g.items) if (it && estReglageDeSite(it.id) && !par.has(it.id)) par.set(it.id, it);
-    return SITES_REGLAGES.map((site) => { const items = idsDuSite(site).map((id) => par.get(id)).filter(Boolean);
+    return SITES_REGLAGES.filter((site) => !plateformeCachee(site)).map((site) => { const items = idsDuSite(site).map((id) => par.get(id)).filter(Boolean);
       return { id: 'site-' + site, ic: 'gear', expert: false, site, groupes: [{ id: 'site-' + site + '-g', titreCle: null, items }], ids: items.map((it) => it.id) }; });
   })();
   const categories = rangerParCategorie(groupes);
@@ -3510,7 +3514,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // langue · Notifications · Sécurité et données · Aide. « Sécurité des comptes » et « Sécurité des données » (le panneau
   // technique, tel quel) deviennent UNE section ; les mêmes rangées, les mêmes panneaux — rien n'est retiré.
   // (6 déc., Julien : « réorganise ») Huit catégories par geste (+ Mon compte) : src/parametres/categories.js.
-  const ORDRE_V2 = ['compte', 'plateformes', 'extension', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
+  const ORDRE_V2 = ['compte', 'plateformes', 'emails', 'extension', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
   const catsV2 = (() => {
     const par = new Map(categories.map((c) => [c.id, c]));
     const sc = par.get('securite-comptes'), dn = par.get('donnees');
@@ -3542,6 +3546,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     if (MULTI_USER && AUTH.user) m.set('parrainage-v4', { id: 'parrainage-v4', type: 'nav', ic: 'cadeau', lib: tr('v4.pm.l.parrainage-v4'), onClick: () => setTab('parrainage'), data: { 'data-reglage-parrainage': '' } });
     if (MULTI_USER) m.set('etat-actions-v4', { id: 'etat-actions-v4', type: 'nav', ic: 'shield', lib: tr('menu.etat'), onClick: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, data: { 'data-reglage-etat-actions': '' } });
     m.set('organisation-v4', { id: 'organisation-v4', type: 'nav', ic: 'archive', lib: tr('v4.pm.l.organisation-v4'), onClick: () => setTab('organisation'), data: { 'data-reglage-organisation': '' } });
+    // (30 déc., lancement) « Argent et factures » mène AUX factures (Argent → Factures : « Ma facture », la facture Pro) — avant, aucune
+    // rangée de Paramètres n'y menait. Et le parcours « Vinted Pro » (src/vintedProParcours/) : les étapes d'un vendeur pro, chacune
+    // vérifiée seule, un bouton vers l'écran exact.
+    m.set('factures-v4', { id: 'factures-v4', type: 'nav', ic: 'facture', lib: tr('v4.pm.l.factures-v4'), desc: tr('lanc.d.factures-v4'), descCourte: true, onClick: () => setTab('invoices'), data: { 'data-reglage-factures': '' } });
+    if (AUTH.user) m.set('vinted-pro-v4', { id: 'vinted-pro-v4', type: 'nav', ic: 'mallette', lib: tr('v4.pm.l.vinted-pro-v4'), desc: tr('lanc.d.vinted-pro-v4'), descCourte: true, onClick: () => setParcoursPro(true), data: { 'data-reglage-vinted-pro': '' } });
     return m;
   })();
   // Les sous-pages v4 (« Connexion et sécurité », « Prudence », « Quand tu filmes », « Raccourcis », « Revoir les guides »,
@@ -3859,6 +3868,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       style={{'--vrm-set-filet': C.border, '--vrm-set-appui': `${C.text}0a`}}>
       {/* (17 nov., accessibilité WCAG 1.3.1) L'écran avait des h2/h3 mais aucun h1 : le titre de l'écran, lu seulement. */}
       <h1 className="vrm-sr-seul" data-reglages-h1="">{tr('ecran.settings')}</h1>
+      {parcoursPro ? <ParcoursVintedPro ouverte={parcoursPro} onFermer={() => setParcoursPro(false)} paysPose={paysLu(load(CLE_PAYS, null))} paysNom={nomPays(paysR, localeCourante())}
+        regime={regimeFiscal()} regimeNom={valRegime}
+        ouvrir={(id) => { setParcoursPro(false); if (id === 'factures') { setTab('invoices'); return; } if (id === 'compte') { setTab('vintedaccounts'); return; } DEMANDE_REGLAGE_SOUS.id = id === 'pays' ? 'pays' : 'regime'; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} }}/> : null}
       {/* (23 nov., robot chaque-bouton) Une catégorie ou un panneau ouvert est une page POUSSÉE : le geste retour du téléphone
           (bord gauche, Android) la referme — avant, il quittait Paramètres entier (vers l'écran d'avant). Une entrée par niveau,
           posées dans l'ordre (catégorie puis panneau) : le retour referme d'abord le panneau, puis la catégorie. */}
@@ -5047,8 +5059,11 @@ function MonAbonnement() {
     if (x) { setE(x); publierAbonnement(x); }
     toast(tr(r.enCours ? 'abopause.reprise' : 'abopause.annulee'));
   };
-  const resilierOuReprendre = async (reprendre) => {
-    if (!reprendre && !enEssai) {
+  // (30 déc., v18-pret — L215-1-1) `direct` : arrivé par « Résilier mon abonnement » (Menu, carte du compte). Pas de détour par
+  // « Plutôt une pause ? » sur ce chemin : Menu → « Résilier mon abonnement » → « Résilier » (la date de fin dite), trois touchers.
+  // Depuis Paramètres → Abonnement → Résilier, la pause et l'offre du dessous restent proposées.
+  const resilierOuReprendre = async (reprendre, { direct = false } = {}) => {
+    if (!reprendre && !enEssai && !direct) {
       const p = await proposerPause();
       if (p !== false) return;
     }
@@ -5081,12 +5096,12 @@ function MonAbonnement() {
   const etatLu = et.etat;
   React.useEffect(() => {
     if (etatLu !== 'actif' && etatLu !== 'essai') return;
-    if (prendreDemandeResiliation()) resilierOuReprendre(false);
+    if (prendreDemandeResiliation()) resilierOuReprendre(false, { direct: true });
   }, [etatLu]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (29 déc., revue compte) Déjà ouvert et lu : la demande arrive par le signal (sinon elle expirait sans confirmation).
   const resilierRef = React.useRef(null); resilierRef.current = { etatLu, resilierOuReprendre };
   React.useEffect(() => {
-    const f = () => { const c = resilierRef.current; if (c && (c.etatLu === 'actif' || c.etatLu === 'essai') && prendreDemandeResiliation()) c.resilierOuReprendre(false); };
+    const f = () => { const c = resilierRef.current; if (c && (c.etatLu === 'actif' || c.etatLu === 'essai') && prendreDemandeResiliation()) c.resilierOuReprendre(false, { direct: true }); };
     window.addEventListener(EVT_RESILIER_DEMANDE, f); return () => window.removeEventListener(EVT_RESILIER_DEMANDE, f);
   }, []);
   // (9 nov.) SOLO ⇄ PRO : le prix change chez Stripe (prorata), CGV cochées avant.
@@ -5415,7 +5430,7 @@ function MonAbonnement() {
                   <OffresSoloPro x={{ ...e, plan: null }} choix={offreDe(e, offreChoisie)} onChoix={setOffreChoisie} formule={formule} site={plateforme} onSite={setPlateforme}/>
                   <CaseCgv cases={cases} onChange={setCases} avecCode paiement/>
                   <RecapPaiement x={e} offre={offreDe(e, offreChoisie)} annuel={formule === 'annuel' && !!annuelDe(e, offreDe(e, offreChoisie))}/>
-                  <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgvPaiement} data-sabonner="" onClick={() => agir('checkout')}  title={cgvPaiement ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : (et.ancien ? "Reprendre l'abonnement" : "S'abonner")}</Bouton></div>
+                  <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgvPaiement} data-sabonner="" onClick={() => agir('checkout')}  title={cgvPaiement ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : (et.ancien ? tr('offres20.reprendrePayer') : tr('offres20.sabonner'))}</Bouton></div>
                 </>}
         </Tete>
         {erreur}
@@ -5435,7 +5450,7 @@ function MonAbonnement() {
   // (20 déc., vitrine — Julien : « c'est immense », « ça ne donne pas envie d'acheter ») LA VALEUR D'ABORD : une phrase et
   // trois atouts, la phrase de l'essai (une seule source, `phraseEssai`), Mensuel | Annuel, la liste compacte, puis près du
   // geste les places du lancement, les conditions et UN bouton plein (l'essai s'il est ouvert, sinon « S'abonner »).
-  // (21 déc. soir, Julien : la structure de l'écran qu'il aime, aux couleurs à la VTools — écran des offres SEUL) « Choisis ton
+  // (21 déc. soir, Julien : la structure de l'écran qu'il aime, aux couleurs de la vitrine — écran des offres SEUL) « Choisis ton
   // offre » : trois tuiles, une grande carte par offre (glissées au téléphone, côte à côte à l'ordinateur), le geste EN BAS de
   // la carte. UN bouton plein : celui de l'offre choisie. Paiement pas ouvert : le bouton le dit, une fois. L'essai : Tout VRM
   // seul, sa durée d'UNE source (`joursEssai` : celle du serveur, sinon src/accueil-reglages.js).

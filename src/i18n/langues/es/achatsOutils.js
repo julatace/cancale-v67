@@ -98,7 +98,6 @@ export default {
   "aox.voirPlus": "Ver {n} más",
   "aox.repartir": "Repartir",
   "aox.lot": "Lote",
-  "aox.nSurReliés": "{n}/{sur} vinculados",
   "aox.nRelies": {"one": "{n} vinculado", "other": "{n} vinculados"},
   "aox.montant": "Importe",
   "aox.article": "Artículo {prix}",

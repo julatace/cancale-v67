@@ -39,6 +39,9 @@ if (MUT) {
   if (MUT === 'clic') remplace("if (msg.action === 'lbcFil') {", "if (msg.action === 'lbcRepondre') { sendResponse(await repondreLeboncoin(msg)); return; }\n          if (msg.action === 'lbcFil') {");
   bgPath = path.join(tmp, 'background.js'); fs.writeFileSync(bgPath, bg);
 }
+// (31 déc., lancement) Leboncoin / Vestiaire cachés (PLATEFORMES_BIENTOT) : le mécanisme qui reviendra se joue INTERRUPTEUR COUPÉ
+// (scripts/_sans-interrupteur.cjs, comme audit-lbcvc-optionnel) ; ce qui est caché aujourd'hui : audit-plateformes-bientot V.
+bgPath = require('./_sans-interrupteur.cjs').copieSansInterrupteur(bgPath);
 let ko = 0, ok = 0;
 const dit = (bon, quoi, det) => { if (bon) { ok++; console.log(`✅ ${quoi}`); } else { ko++; console.log(`❌ ${quoi}${det ? ' — ' + det : ''}`); } };
 const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++; console.log(`❌ ${quoi} — a levé : ${e && e.message}`); return null; } };

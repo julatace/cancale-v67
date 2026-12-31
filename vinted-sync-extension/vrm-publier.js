@@ -327,7 +327,7 @@
     function chargerFile(force) {
       if (fileEnVol || (!force && file !== undefined)) return;
       fileEnVol = true;
-      demander({ from: 'vrm-badge', action: 'pubListe' }, (r) => { fileEnVol = false; if (r && r.ok) file = r; else if (file === undefined) file = null; rendre(); });
+      demander({ from: 'vrm-badge', action: 'pubListe' }, (r) => { fileEnVol = false; if (r && r.ok && Array.isArray(r.liste)) file = r; else if (file === undefined) file = null; rendre(); });   // 30 déc. : sans liste (fond d'une autre version) ⇒ « pas su », jamais une erreur
     }
     const nomSite = (s) => NOM_SITE[s] || s;
     const heureDe = (ms) => { const d = new Date(ms), n = new Date(); const h = d.toLocaleTimeString(LANGUE, { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === n.toDateString() ? h : d.toLocaleDateString(LANGUE, { weekday: 'short', day: 'numeric' }) + ' · ' + h; };
@@ -565,7 +565,8 @@
       const n = reste.length;
       const sous = articles === undefined ? T('lecture') : articles === null ? T('pasSu') : n === 0 ? T('sous0') : T(n === 1 ? 'sous1' : 'sousN', { n });
       const tete = `<button type="button" class="pb-tete" data-pret-tete aria-expanded="${ouvert ? 'true' : 'false'}"><b>${esc(T('titre'))}</b><span class="pb-sous">${esc(sous)}</span><span class="pb-chev" aria-hidden="true">${ouvert ? '⌃' : '›'}</span></button>`;
-      if (!ouvert && !n && dansFile.size && Array.isArray(articles)) return st;
+      // (29 déc., revue #19) rien à publier, bande fermée : pas de bande « À publier · Rien en attente » avant la liste (« Créer une annonce » reste).
+      if (!ouvert && !n && Array.isArray(articles)) return st;
       if (!ouvert) return `${st}<section class="pb vu-plaque" data-pret="ferme" data-pret-n="${n}">${tete}</section>`;
       if (articles === undefined) return `${st}<section class="pb vu-plaque" data-pret="lecture" role="status">${tete}</section>`;
       if (articles === null || erreur && !n) return `${st}<section class="pb vu-plaque" data-pret="pas-su">${tete}<p class="pb-err">${esc(T('pasSu'))} <button type="button" class="vu-btn vu-sec" data-pret-reessayer>${esc(T('reessayer'))}</button></p></section>`;

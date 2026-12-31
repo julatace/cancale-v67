@@ -98,7 +98,11 @@ async function ouvrir(b, nom, ctxOpts, sombre) {
   await servir(pg, sombre);
   await pg.goto(`http://localhost:${PORT}/?tab=achats&site=vinted`, { waitUntil: 'domcontentloaded' });
   const bouton = pg.locator('[data-glisser-ouvrir="achats"]').first();
-  await bouton.waitFor({ timeout: 25000 }).catch(() => {});
+  // (23 nov., revue UX #7) Au téléphone, « Relier achats et ventes » est rangé sous « ⋯ » d'Achats : on l'ouvre d'abord (même geste, même chemin).
+  const plus = pg.locator('[data-achats-plus="ferme"]').first();
+  await Promise.race([bouton.waitFor({ timeout: 25000 }), plus.waitFor({ timeout: 25000 })]).catch(() => {});
+  if (!(await bouton.count()) && await plus.count()) { await plus.click().catch(() => {}); }
+  await bouton.waitFor({ timeout: 10000 }).catch(() => {});
   dit(await bouton.count() > 0, `${nom} · Achats : « Relier en glissant » est là`);
   if (!(await bouton.count())) { await pg.screenshot({ path: path.join(SHOTS, `relier-glisser-${nom}-ko.png`), fullPage: true }); return { ctx, pg, errs, ko: true }; }
   await bouton.click();
@@ -125,16 +129,19 @@ async function toucher(b) {
   await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
   await servir(pg, false);
   await pg.goto(`http://localhost:${PORT}/?tab=achats&site=vinted`, { waitUntil: 'domcontentloaded' });
+  // (30 déc., v18-relier-unique) Au téléphone, la carte de l'achat ouvre SA fiche ; « Relier à une vente ou une annonce » ouvre LE
+  // tableau, CET achat choisi (il n'y a plus de « ⋯ » sur la carte : le menu de ligne est celui du tableau d'ordinateur).
   const ligne = pg.locator(`[data-achat-tx="${T1}"]`).first();
   await ligne.waitFor({ timeout: 25000 }).catch(() => {});
-  const plus = ligne.locator('.vrm-buy-more').first();
-  dit(await plus.count() === 1, `${nom} · la ligne de l'achat a son « ⋯ »`);
-  if (await plus.count()) { await plus.scrollIntoViewIfNeeded(); await plus.tap(); }
-  const it = pg.locator(`[data-achat-relier="${T1}"]`).first();
-  await it.waitFor({ timeout: 5000 }).catch(() => {});
-  dit(await it.count() > 0, `${nom} · « ⋯ » propose « Relier à une vente / annonce »`);
+  const ouvrir = ligne.locator('.ak-ct-ouvrir, .vrm-buy-more').first();
+  dit(await ouvrir.count() === 1, `${nom} · la carte de l'achat s'ouvre (sa fiche)`);
+  if (await ouvrir.count()) { await ouvrir.scrollIntoViewIfNeeded(); await ouvrir.tap(); }
+  const it = pg.locator(`[data-fiche-relier-achat="${T1}"], [data-achat-relier="${T1}"]`).first();
+  await it.waitFor({ timeout: 8000 }).catch(() => {});
+  dit(await it.count() > 0, `${nom} · sa fiche propose « Relier à une vente ou une annonce » (CET achat, par son n°)`);
   await pg.screenshot({ path: path.join(SHOTS, `relier-${nom}-menu.png`) });
   if (await it.count()) await it.tap();
+  dit(await pg.locator('[data-relier-glisser]').count() <= 1 && !(await pg.locator('[data-relier-cible-titre], [data-relier-depuis]:not([data-relier-glisser])').count()), `${nom} · LE tableau, aucune autre feuille de liaison`);
   await pg.locator(`[data-glisser-choisi="${T1}"]`).waitFor({ timeout: 20000 }).catch(() => {});
   const vis = (sel) => pg.evaluate((q) => { const e = document.querySelector(q); if (!e) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.height > 1 && r.right > 0 && r.bottom > 0 && r.top < innerHeight && cs.display !== 'none' && cs.visibility !== 'hidden'; }, sel);
   dit(await vis(`[data-glisser-choisi="${T1}"]`), `${nom} · le mode s'ouvre, l'achat CHOISI dans un bandeau fixe en haut`);
@@ -151,7 +158,8 @@ async function toucher(b) {
   if (await pg.locator('[data-glisser-oui]').count()) await pg.locator('[data-glisser-oui]').tap(); await pg.waitForTimeout(900);
   dit(await lien(pg, 'pa1') === T1, `${nom} · « Oui » : N°2 relié à ${T1} (menu, choix, cible, Oui — aucun appui long)`, String(await lien(pg, 'pa1')));
   const pt = await piluleLue(pg);
-  dit(pt.titre === 'Achat relié' && pt.sous === 'Bénéfice au plus +31 € au prix affiché' && await pg.locator(`[data-pilule-autre="${T1}"]`).count() === 1, `${nom} · le bénéfice (la règle) et « Reçu » s'affichent`, JSON.stringify(pt));
+  // (29 déc., 1cde92bf8d, décision : une annonce pas vendue n'a pas de bénéfice) la pilule dit « viendra avec la vente », jamais un montant.
+  dit(pt.titre === 'Achat relié' && pt.sous === 'Le bénéfice viendra avec la vente' && !/€/.test(pt.sous || '') && await pg.locator(`[data-pilule-autre="${T1}"]`).count() === 1, `${nom} · relié à une ANNONCE : « le bénéfice viendra avec la vente » (aucun montant) et « Reçu » s'affichent`, JSON.stringify(pt));
   await pg.screenshot({ path: path.join(SHOTS, `relier-${nom}-relie.png`) });
   const an = pg.locator('[data-pilule-annuler]').first(); if (await an.count()) { await an.tap(); await pg.waitForTimeout(900); }
   dit(!(await lien(pg, 'pa1')), `${nom} · « Annuler » retire le lien`);
@@ -253,7 +261,7 @@ async function tactile(b) {
   if (await pg.locator('[data-glisser-oui]').count()) await pg.locator('[data-glisser-oui]').tap(); await pause(900);
   dit(await lien(pg, 'pa1') === T1, `${nom} · « Oui » : la fiche N°2 porte le lien vers ${T1}`, String(await lien(pg, 'pa1')));
   const pt = await piluleLue(pg);
-  dit(pt.titre === 'Achat relié' && pt.sous === 'Bénéfice au plus +31 € au prix affiché', `${nom} · la pilule dit le résultat : 71 € − 40 € (frais pas confirmés ⇒ « au plus », la règle)`, JSON.stringify(pt));
+  dit(pt.titre === 'Achat relié' && pt.sous === 'Le bénéfice viendra avec la vente' && !/€/.test(pt.sous || ''), `${nom} · la pilule dit le résultat : relié à une ANNONCE pas vendue ⇒ « le bénéfice viendra avec la vente », aucun montant (29 déc.)`, JSON.stringify(pt));
   dit(pt.pilule && !pt.coupe, `${nom} · …et le bénéfice se lit EN ENTIER (rien de coupé par « … »)`, JSON.stringify(pt));
   dit(await pg.locator(`[data-pilule-autre="${T1}"]`).count() === 1, `${nom} · …et offre « Reçu » (CET achat)`);
   const rc = await recouvre(pg);
@@ -342,14 +350,14 @@ async function souris(b) {
   dit(fr != null && fr.includes(T1_TX), `${nom} · « Reçu » ouvre le reçu de CET achat (n° ${T1_TX})`, fr == null ? 'aucune feuille' : JSON.stringify(fr.slice(0, 120)));
   await pg.screenshot({ path: path.join(SHOTS, `relier-glisser-${nom}-recu.png`) });
   await pg.keyboard.press('Escape'); await pg.evaluate(() => { const b = document.querySelector('[data-recu-retour]'); if (b) b.click(); }); await pg.waitForTimeout(300);
-  // La LIGNE de la vente reliée : son bénéfice (la règle), dans Ventes
+  // La LIGNE de la vente reliée : son bénéfice (la règle), dans Ventes (au tableau de l'ordinateur : la colonne Net, `data-vt-net` en centimes)
   if (await pg.locator('[data-glisser-fermer]').count()) await pg.locator('[data-glisser-fermer]').click().catch(() => {});
   const nv = pg.locator('[data-nav-entree="ventes"]').first();
   if (await nv.count()) await nv.click().catch(() => {});
   for (let i = 0; i < 30 && !(await pg.locator('[data-benef-ligne]').count()); i++) await pg.waitForTimeout(300);
   const vt = pg.locator('[data-tache-site="vinted"], [data-site="vinted"]').first(); if (await vt.count()) { await vt.click().catch(() => {}); await pg.waitForTimeout(800); }
   const toutes = pg.locator('button', { hasText: /^Toutes$/ }).first(); if (await toutes.count()) { await toutes.click().catch(() => {}); await pg.waitForTimeout(800); }
-  const bl = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fiche-ligne]')].find((x) => /Salomon Speedcross/.test(x.innerText)); if (!r) return null; const b = r.querySelector('[data-benef-ligne]'); const su = r.querySelector('[data-fu-benef-su]'); return { b: b ? b.getAttribute('data-benef-ligne') : null, su: su ? su.innerText : null }; });
+  const bl = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fiche-ligne], tr')].find((x) => /Salomon Speedcross/.test(x.innerText) && x.querySelector('[data-benef-ligne], [data-vt-net]')); if (!r) return null; const b0 = r.querySelector('[data-benef-ligne]'); const b = b0 || { getAttribute: () => { const n = r.querySelector('[data-vt-net]'); return n ? n.getAttribute('data-vt-net') : null; } }; const su = r.querySelector('[data-fu-benef-su]'); return { b: b ? b.getAttribute('data-benef-ligne') : null, su: su ? su.innerText : null }; });
   dit(bl && bl.b === '5000', `${nom} · Ventes : la ligne de la vente reliée porte son bénéfice (50 €, la règle)`, JSON.stringify(bl));
   await pg.screenshot({ path: path.join(SHOTS, `relier-glisser-${nom}-ventes.png`) });
   dit(!errs.length, `${nom} · aucune erreur de page`, errs.slice(0, 2).join(' | '));

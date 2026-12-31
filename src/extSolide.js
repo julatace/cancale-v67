@@ -97,6 +97,8 @@ const CR_GESTES = {
   'file-pause': 'reprendre', 'tout-arrete': 'reprendre', verification: 'verifier', 'secu-robot': 'verifier', compte: 'compte',
   onglet: 'onglet', restreint: 'restreint', stockage: 'chrome', retiree: 'rien', occupee: 'seul', 'hors-file': 'seul',
   forme: 'maj', coupee: 'vrm', 'refus-vinted': 'site',
+  // 31 déc. (<raison-vraie-regle>) : la session de la page ⇒ la recharger ; le frein, un 403 ⇒ ça reprend seul ; plus en ligne ⇒ rien.
+  'session-vinted': 'recharger', frein: 'seul', bloque: 'seul', 'annonce-absente': 'rien',
 };
 export const CR_MAX = 10;
 // Un fait du journal (déjà propre : rjFait) ⇒ son compte rendu, ou null (ce n'est pas un échec d'action).

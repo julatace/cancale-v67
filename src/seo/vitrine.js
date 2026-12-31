@@ -93,18 +93,18 @@ ${alternates(chemin, langues)}
 <meta property="og:image" content="${SITE}/og-vrm.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="index,follow">
-<link rel="icon" type="image/png" href="/vrm-icon-v2-192.png">
+<link rel="icon" type="image/png" href="/vrm-icon-v7-192.png">
 <link rel="stylesheet" href="/legal/legal.css">
 <link rel="stylesheet" href="/vitrine/vitrine.css">
 </head>
 <body>
 <div class="page">
-<header><img src="/logo-vrm-192.png" alt=""><a href="${l === 'fr' ? '/' : `/${l}/`}">VRM</a></header>
+<header><img src="/vrm-logo-v7-192.png" alt=""><a href="${l === 'fr' ? '/' : `/${l}/`}">VRM</a></header>
 <nav aria-label="${esc(t('vtr.vt.langues'))}">${nav}</nav>
 <main data-vitrine="${esc(chemin)}" data-langue="${l}">
 ${corps}
 </main>
-<footer>${esc(t('vtr.vt.pied'))}<br>${leg('cgv', 'vtr.vt.lien.cgv')} · ${leg('cgu', 'vtr.vt.lien.cgu')} · ${leg('confidentialite', 'vtr.vt.lien.conf')}</footer>
+<footer>${esc(t('vtr.vt.pied'))}<br>${leg('mentions-legales', 'vtr.vt.lien.mentions')} · ${leg('cgv', 'vtr.vt.lien.cgv')} · ${leg('cgu', 'vtr.vt.lien.cgu')} · ${leg('confidentialite', 'vtr.vt.lien.conf')}</footer>
 </div>
 ${scripts.map((s) => `<script src="${s}" defer></script>`).join('\n')}
 </body>
@@ -198,7 +198,7 @@ ${liens(l, t, '/vrm-ou-autre-outil')}`;
 }
 
 // ── Le kit créateur public ──────────────────────────────────────────────────
-export const FICHIERS_KIT = Object.freeze([['/logo-vrm.png', 'vtr.kc.logo'], ['/vrm-icon-v6-512.png', 'vtr.kc.icone'], ['/og-vrm.jpg', 'vtr.kc.partage']]);
+export const FICHIERS_KIT = Object.freeze([['/vrm-logo-v7-192.png', 'vtr.kc.logo'], ['/vrm-icon-v7-512.png', 'vtr.kc.icone'], ['/og-vrm.jpg', 'vtr.kc.partage']]);
 export function pageKit(l) {
   const t = tDe(l);
   const code = t('vtr.kc.code');
@@ -251,6 +251,77 @@ ${c.citation ? `<h2>${esc(t('vtr.cc.citation'))}</h2><blockquote class="vt-texte
 }
 
 // Toutes les pages de la vitrine : { fichier: html }.
+// ── (30 déc., v18-pret) LA PAGE 404 : public/404.html, servie par Vercel pour toute adresse sans page (sinon sa page anglaise).
+// Une seule page pour toutes les langues : le français d'abord, puis une ligne par langue vers son accueil. Les textes viennent des
+// dictionnaires (`vtr.nf.*`, `vtr.lg.titre.*`), comme le reste de la vitrine. Aucun script en ligne (CSP) : /confiance.js pose
+// seulement le thème (le choix de l'app sur cet appareil, sinon le système). Couleurs : la page v4 (#F2F2F4 / la nuit #0B0B0D,
+// carte #FFFFFF / #17171A), un seul accent, le teal des jetons (src/natif/jetons.css `--n-teal`), sur le bouton principal.
+// Toutes les adresses sont absolues : la page est servie à n'importe quelle profondeur (/legal/xyz, /a/b/c).
+export const DOCS_404 = Object.freeze(['mentions-legales', 'cgv', 'cgu', 'confidentialite', 'cookies', 'retractation']);
+export function page404() {
+  const t = tDe('fr');
+  const docs = DOCS_404.map((d) => `<li><a href="/legal/${d}.html">${esc(t('vtr.lg.titre.' + d))}</a></li>`).join('');
+  const langues = LANGUES_ETRANGERES.map((l) => { const u = tDe(l); return `<li lang="${l}"><a href="/${l}/" hreflang="${l}"><b>${esc(l.toUpperCase())}</b> ${esc(u('vtr.nf.titre'))} · ${esc(u('vtr.nf.accueil'))}</a></li>`; }).join('');
+  return `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(t('vtr.nf.titre'))} — VRM</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" href="/vrm-icon-v7-192.png">
+<script src="/confiance.js"></script>
+<style>
+:root{--page:#F2F2F4;--carte:#FFFFFF;--encre:#0B0B0D;--gris:#55555C;--filet:#E2E2E6;--puce:#F7F7F9;--accent:#0D6A6B;--sur-accent:#FFFFFF;color-scheme:light}
+:root[data-theme="dark"]{--page:#0B0B0D;--carte:#17171A;--encre:#F4F4F5;--gris:#A1A1A9;--filet:#2A2A2F;--puce:#1E1E22;--accent:#6ED6D6;--sur-accent:#0B0B0D;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme]){--page:#0B0B0D;--carte:#17171A;--encre:#F4F4F5;--gris:#A1A1A9;--filet:#2A2A2F;--puce:#1E1E22;--accent:#6ED6D6;--sur-accent:#0B0B0D;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page)}
+body{color:var(--encre);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.nf{width:100%;max-width:560px}
+.nf-carte{background:var(--carte);border:1px solid var(--filet);border-radius:12px;padding:32px 28px 28px}
+.nf-marque{display:flex;align-items:center;gap:10px;margin:0 0 28px;color:var(--encre);text-decoration:none;font-weight:700;letter-spacing:-.01em;min-height:44px}
+.nf-marque img{width:36px;height:36px;border-radius:9px}
+.nf-code{display:inline-block;margin:0 0 12px;padding:3px 10px;border-radius:999px;background:var(--puce);color:var(--gris);border:1px solid var(--filet);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+h1{font-size:30px;line-height:1.12;letter-spacing:-.03em;margin:0 0 10px}
+.nf-texte{margin:0;color:var(--encre)}
+.nf-suite{margin:2px 0 24px;color:var(--gris)}
+.nf-gestes{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 30px}
+.nf-gestes a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;font-size:15px;text-decoration:none}
+.nf-plein{background:var(--accent);color:var(--sur-accent)}
+.nf-touche{background:var(--puce);color:var(--encre);border:1px solid var(--filet)}
+.nf-gestes a:focus-visible,.nf-liste a:focus-visible,.nf-marque:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h2{font-size:14px;font-weight:600;color:var(--gris);margin:0 0 4px}
+.nf-liste{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 16px}
+.nf-liste li{border-bottom:1px solid var(--filet)}
+.nf-liste a{display:flex;align-items:center;min-height:44px;color:var(--encre);text-decoration:none;font-size:15px}
+.nf-liste a:hover{text-decoration:underline;text-underline-offset:3px}
+.nf-langues{grid-template-columns:1fr;margin:0}
+.nf-langues b{display:inline-block;min-width:30px;color:var(--gris);font-weight:600;font-size:13px}
+@media (max-width:480px){.nf-carte{padding:24px 18px 20px}h1{font-size:26px}.nf-gestes a{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<div class="nf">
+<main class="nf-carte" data-page-404="">
+<a class="nf-marque" href="/"><img src="/vrm-icon-v7-192.png" alt="" width="36" height="36">VRM</a>
+<p class="nf-code">${esc(t('vtr.nf.code'))}</p>
+<h1>${esc(t('vtr.nf.titre'))}</h1>
+<p class="nf-texte">${esc(t('vtr.nf.texte'))}</p>
+<p class="nf-suite">${esc(t('vtr.nf.suite'))}</p>
+<div class="nf-gestes"><a class="nf-plein" href="/">${esc(t('vtr.nf.accueil'))}</a><a class="nf-touche" href="/aide">${esc(t('vtr.nf.aide'))}</a></div>
+<h2>${esc(t('vtr.nf.legal'))}</h2>
+<ul class="nf-liste">${docs}</ul>
+<h2>${esc(t('vtr.nf.langues'))}</h2>
+<ul class="nf-liste nf-langues">${langues}</ul>
+</main>
+</div>
+</body>
+</html>
+`;
+}
+
 export function pagesVitrine() {
   const out = {};
   for (const l of LANGUES_ETRANGERES) out[fichierDe(l, '/')] = pageAccueil(l);

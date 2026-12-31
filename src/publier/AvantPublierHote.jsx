@@ -6,16 +6,15 @@
 // `app` : { load, gesteVrm, askConfirm, emettreClesRelues, bleamDe }.
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { BlocAvantPublier, RelierAchatFeuille, useOutilsAchat, reglagesOffres } from './AvantPublier.jsx';
+import { BlocAvantPublier, reglagesOffres } from './AvantPublier.jsx';
 import { champsLien, ecritureMini } from './avantPublier.js';
-import { patchDelier, avantDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié » ⇒ délier (confirmé)
+import { patchDelier, avantDelier } from '../relierAutreAchat.js';
+import { demanderTableauRelier } from '../relier/demandeTableau.js';   // (30 déc., v18-relier-unique) LE tableau, plus une feuille à part   // (1er déc.) « Relié » ⇒ délier (confirmé)
 
 const eurC = (c) => (Number.isSafeInteger(c) ? `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', ',')} €` : '—');
 
 export default function AvantPublierAnnonce({ itemId, prixC = null, app, cible = null, titre = '', attrs = null }) {
-  const outils = useOutilsAchat();
   const [, maj] = React.useReducer((x) => x + 1, 0);
-  const [relier, setRelier] = React.useState(false);
   React.useEffect(() => { const f = (e) => { const k = e && e.detail && e.detail.k; if (!k || k === 'vinted_annonce_numeros') maj(); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
   if (!app || !itemId) return null;
   const fiches = app.load('vinted_annonce_numeros', {}) || {};
@@ -44,8 +43,7 @@ export default function AvantPublierAnnonce({ itemId, prixC = null, app, cible =
   return (
     <>
       <BlocAvantPublier fiche={f} prixC={prixC} titre={titre} attrs={{ 'data-ap-annonce': String(itemId), ...(attrs || {}) }} reglages={reglagesOffres(app.load, app.bleamDe)}
-        confirmer={({ titre: t, desc, ok }) => app.askConfirm({ title: t, desc, ok })} onMini={onMini} onRelier={outils ? () => setRelier(true) : null} onDelier={onDelier}/>
-      {relier && outils ? <RelierAchatFeuille outils={outils} cible={cible || { titre: f.title || '', taille: f.size || '', dateRef: f.numberedAt || new Date().toISOString() }} onFermer={() => setRelier(false)} onRelier={onLien}/> : null}
+        confirmer={({ titre: t, desc, ok }) => app.askConfirm({ title: t, desc, ok })} onMini={onMini} onRelier={() => demanderTableauRelier({ cible: 'a:' + String(itemId) })} onDelier={onDelier}/>
     </>
   );
 }

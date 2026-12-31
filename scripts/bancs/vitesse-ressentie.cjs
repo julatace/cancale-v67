@@ -1,0 +1,204 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  LA VITESSE RESSENTIE SUR UN VRAI COMPTE (31 déc., lot v18-vite — Julien : « l'application est encore beaucoup trop lente »,
+//  « beaucoup plus vite »). Récit : docs/passation/2026-12-31-vitesse-ressentie.md.
+//
+//    node scripts/bancs/vitesse-ressentie.cjs <distA>[,<distB>]
+//      LARGEURS=390,1512 · ECRANS=journee,ventes,annonces,achats,messages · PASSES=2 · LISTES=ventes,annonces,achats
+//      SEUL=demarrage|listes · JSON=<fichier>
+//
+//  Base INVENTÉE (`_base-volume`, rien de réel) à l'échelle de Julien : 7 comptes, 3 000 ventes, 1 500 annonces, 1 200 achats,
+//  ~1 300 conversations, ~200 e-mails de bordereaux avec PDF. Aucune écriture ne sort.
+//  390 : tactile, CPU ×4, réseau « Slow 4G / Fast 3G » (1,6 Mb/s, 150 ms) pour les fichiers ET la base.
+//  1512 : CPU ×1, réseau de bureau (20 Mb/s, 40 ms).
+//  Mesuré dans la page (`performance.now()`, depuis la navigation) :
+//    vu    : l'écran de démarrage parti (quelque chose de l'écran est montré : copie, squelette ou contenu) ;
+//    copie : la dernière copie connue montrée (`[data-copie-ecran]` ou instantané) — « — » s'il n'y en a pas ;
+//    pret  : l'écran VRAI prêt et visible (`[data-attente-ecran=<écran>][data-attente=pret|plafond]`, hors copie) ;
+//  à FROID (navigateur neuf) puis au RETOUR (même navigateur rouvert, 9 s après : cache HTTP, IndexedDB, copies).
+//  Listes (écran retour, prêt et calme) : défilement à la molette 3 s (images > 50 ms, p95 de l'intervalle entre images, tâches
+//  longues) et frappe « samba 42 » dans la recherche (la plus longue interaction Event Timing, tâches longues, temps jusqu'au calme).
+//  Il RAPPORTE (médianes) ; il ne juge que l'absence d'erreur de page et un écran atteint.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+require('./_porte-banc.cjs');
+const path = require('path'), fs = require('fs'), http = require('http'), zlib = require('zlib');
+const RACINE = path.join(__dirname, '..', '..');
+const { chromium } = require(path.join(RACINE, 'node_modules', 'playwright'));
+const { fabriquer, repondre } = require(path.join(__dirname, '_base-volume.cjs'));
+const base = fabriquer({ volumeReel: true, qr: true, ventes: 3000, achats: 1200, annonces: 1500 });
+const DISTS = String(process.argv[2] || path.join(RACINE, 'dist')).split(',').map((d) => path.resolve(d));
+const PORT = +(process.env.BANC_PORT || 21000 + Math.floor(Math.random() * 8000));
+const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Number).filter(Boolean);
+const ECRANS = String(process.env.ECRANS || 'journee,ventes,annonces,achats,messages').split(',').filter(Boolean);
+const LISTES = String(process.env.LISTES || 'ventes,annonces,achats').split(',').filter(Boolean);
+const PASSES = +(process.env.PASSES || 2), SEUL = process.env.SEUL || '';
+const RESEAU = { 390: { rtt: 150, debit: 1.6e6 / 8, cpu: +(process.env.CPU || 4) }, 1512: { rtt: 40, debit: 20e6 / 8, cpu: +(process.env.CPU_ORDI || 1) } };
+const reseau = (W) => RESEAU[W] || (W < 700 ? RESEAU[390] : RESEAU[1512]);
+const PHOTO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGOs6FnAQApgIkn1qIZRDUNKAwA3KwHEWgvY/wAAAABJRU5ErkJggg==', 'base64');
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp' };
+function serveur(dist, port) {
+  const gz = new Map();
+  return http.createServer((q, r) => {
+    let f = q.url.split('?')[0];
+    if (/^\/api\//.test(f)) { const u = q.url;
+      const corps = /mode=equipe/.test(u) ? { ok: true, equipe: [], invitations: [], membreDe: [], aBoutique: true } : /mode=abonnement/.test(u) ? { ok: true, acces: true, statut: 'active', configure: true, plan: null } : { pret: true, devices: 1 };
+      r.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return r.end(JSON.stringify(corps)); }
+    if (f === '/' || !path.extname(f)) f = '/index.html';
+    const p = path.join(dist, f); if (!p.startsWith(dist) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); }
+    const t = types[path.extname(p)] || 'application/octet-stream'; const cache = /^\/assets\//.test(f) ? 'public, max-age=31536000, immutable' : 'no-cache';
+    if (/javascript|css|html|json|svg/.test(t)) { if (!gz.has(p)) gz.set(p, zlib.gzipSync(fs.readFileSync(p), { level: 6 })); r.writeHead(200, { 'content-type': t, 'content-encoding': 'gzip', 'cache-control': cache }); return r.end(gz.get(p)); }
+    r.writeHead(200, { 'content-type': t, 'cache-control': cache }); r.end(fs.readFileSync(p));
+  }).listen(port);
+}
+const SRVS = DISTS.map((d, i) => serveur(d, PORT + i));
+// ⚠️ LA BASE EST UN VRAI SERVEUR (https, certificat jetable), PAS `page.route` : dès qu'une route est posée, Playwright coupe le
+// cache HTTP du navigateur (`Network.setCacheDisabled`, playwright-core) — un « retour » y retéléchargeait tout le JS (mesuré :
+// 2,5 Mo retransférés). Le navigateur envoie la base (*.supabase.co) et les photos (*.vinted.net) à ce serveur
+// (`--host-resolver-rules`) et tout autre hôte nulle part ; le réseau (latence, débit) est celui du profil, pour tout.
+const PORT_BASE = PORT + 50;
+const CERT = (() => { const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'vrm-vite-cert-'));
+  require('child_process').execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', path.join(d, 'k.pem'), '-out', path.join(d, 'c.pem'), '-days', '1', '-subj', '/CN=banc'], { stdio: 'ignore' });
+  const c = { key: fs.readFileSync(path.join(d, 'k.pem')), cert: fs.readFileSync(path.join(d, 'c.pem')) }; fs.rmSync(d, { recursive: true, force: true }); return c; })();
+const SRV_BASE = require('https').createServer(CERT, (q, r) => {
+  const cors = { 'access-control-allow-origin': q.headers.origin || '*', 'access-control-allow-headers': q.headers['access-control-request-headers'] || '*', 'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-expose-headers': 'content-range', 'access-control-max-age': '86400' };
+  if (q.method === 'OPTIONS') { r.writeHead(204, cors); return r.end(); }
+  if (/vinted\.net$/.test(String(q.headers.host || '').split(':')[0])) { r.writeHead(200, { ...cors, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' }); return r.end(PHOTO); }
+  if (!/\/rest\/v1\//.test(q.url)) { r.writeHead(404, cors); return r.end(); }
+  if (q.method !== 'GET') { q.resume(); r.writeHead(201, { ...cors, 'content-type': 'application/json' }); return r.end('[]'); }
+  const rep = repondre('https://' + q.headers.host + q.url, q.headers.range, base);
+  r.writeHead(rep.status, { ...cors, 'content-type': 'application/json', ...(rep.headers || {}) }); r.end(JSON.stringify(rep.body));
+}).listen(PORT_BASE);
+const ARGS_NAV = ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=MAP *.supabase.co 127.0.0.1:${PORT_BASE}, MAP *.vinted.net 127.0.0.1:${PORT_BASE}, MAP * ~NOTFOUND, EXCLUDE localhost`];
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+const borne = (p, ms, v = null) => Promise.race([p, new Promise((r) => setTimeout(() => r(v), ms))]);
+const med = (L) => { const a = L.filter((x) => x != null).sort((x, y) => x - y); return a.length ? a[Math.floor((a.length - 1) / 2)] : null; };
+
+// Un PROFIL sur disque par mesure (comme un vrai navigateur : cache HTTP sur disque). Un contexte « incognito » garde son cache
+// en mémoire, petit : les grosses réponses de la base y chassaient le JS, et le « retour » retéléchargeait l'app.
+async function contexte(W) {
+  const tel = W < 700;
+  const dossier = fs.mkdtempSync(path.join(require('os').tmpdir(), 'vrm-vite-profil-'));
+  const ctx = await chromium.launchPersistentContext(dossier, { executablePath: '/opt/pw-browsers/chromium', args: ARGS_NAV, ignoreHTTPSErrors: true,
+    viewport: { width: W, height: tel ? 844 : 950 }, deviceScaleFactor: 1, isMobile: tel, hasTouch: tel, locale: 'fr-FR', serviceWorkers: process.env.SANS_SW ? 'block' : 'allow' });
+  ctx.__dossier = dossier;
+  // DRAPEAUX_VERIF=1 : chaque passe ciblée des drapeaux de racine est suivie de la passe complète (src/drapeauxRacine.js) ; ses écarts
+  // sont rapportés (`drapeaux` : doit rester 0). Mesure de JUSTESSE seulement (le temps mesuré n'est plus celui de l'app).
+  if (process.env.DRAPEAUX_VERIF) await ctx.addInitScript(() => { window.__VRM_DRAPEAUX_VERIF = true; });
+  await ctx.addInitScript(() => {
+    try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); } catch (_) {}
+    window.__lt = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
+    window.__ev = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__ev.push([e.startTime, e.duration, e.name]); }).observe({ type: 'event', buffered: true, durationThreshold: 16 }); } catch (_) {}
+    const id = new URLSearchParams(location.search).get('tab') || 'journee';
+    window.__m = { vu: null, copie: null, pret: null };
+    const v = () => { const t = performance.now(); const M = window.__m;
+      const dem = document.getElementById('vrm-demarrage');
+      if (M.vu == null && !dem && document.querySelector('#root .vrm-main')) M.vu = t;
+      if (M.copie == null && !dem && document.querySelector('[data-copie-ecran], [data-attente="instantane"]')) M.copie = t;
+      const ok = !dem && [...document.querySelectorAll(`[data-attente-ecran="${id}"][data-attente="pret"],[data-attente-ecran="${id}"][data-attente="plafond"]`)]
+        .some((x) => x.getClientRects().length && x.getBoundingClientRect().height > 40 && !x.closest('[data-copie-ecran],.vrm-attente-cache,[hidden]'));
+      if (ok) { M.pret = t; if (M.vu == null) M.vu = t; return; }
+      if (t < 120000) requestAnimationFrame(v); };
+    requestAnimationFrame(v);
+  });
+  return ctx;
+}
+const calme = (pg, sans = 1200, max = 20000) => borne(pg.evaluate(([sans, max]) => new Promise((ok) => { const t0 = performance.now();
+  const iv = setInterval(() => { const L = window.__lt; const der = L.length ? Math.max(t0, ...L.slice(-5).map((x) => x[0] + x[1])) : t0; if (performance.now() - der > sans || performance.now() - t0 > max) { clearInterval(iv); ok(); } }, 100); }), [sans, max]).catch(() => {}), max + 5000);
+
+async function ouvrir(pg, port, id) {
+  await pg.goto(`http://localhost:${port}/?tab=${id}`, { waitUntil: 'commit', timeout: 120000 }).catch(() => {});
+  const f = Date.now() + 120000; let m = null;
+  while (Date.now() < f) { m = await borne(pg.evaluate(() => window.__m).catch(() => null), 5000); if (m && m.pret != null) break; await attendre(100); }
+  if ((!m || m.pret == null) && process.env.CAPTURES) await borne(pg.screenshot({ path: path.join(process.env.CAPTURES, `vite-pas-atteint-${id}-${Date.now()}.png`) }).catch(() => {}), 15000);
+  const r = m || {}; const rd = (x) => (x == null ? null : Math.round(x));
+  const ko = await borne(pg.evaluate(() => Math.round(performance.getEntriesByType('resource').filter((x) => /\.(js|css)(\?|$)/.test(x.name)).reduce((a, x) => a + (x.transferSize || 0), 0) / 1024)).catch(() => null), 5000);
+  return { vu: rd(r.vu), copie: rd(r.copie), pret: rd(r.pret), jsKo: ko };
+}
+
+// Le défilement : 3 s de molette (60 crans de 120 px) au milieu de l'écran ; on compte les images.
+async function defiler(pg, W) {
+  await pg.evaluate(() => { window.__fr = []; window.__n0 = window.__lt.length; window.__t0 = performance.now(); let p = performance.now(); window.__frOn = true;
+    const f = (t) => { window.__fr.push(t - p); p = t; if (window.__frOn) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await pg.mouse.move(W / 2, 500);
+  for (let i = 0; i < 60; i++) { await pg.mouse.wheel(0, 120); await attendre(50); }
+  await attendre(400);
+  return pg.evaluate(() => { window.__frOn = false; const F = window.__fr.slice(1).sort((a, b) => a - b); const L = window.__lt.slice(window.__n0).filter((x) => x[0] >= window.__t0);
+    const y = (document.scrollingElement || document.documentElement).scrollTop; const sc = [...document.querySelectorAll('.vrm-main, .vrm-main *')].filter((e) => e.scrollTop > 0).reduce((a, e) => Math.max(a, e.scrollTop), 0);
+    return { images: F.length, p95: Math.round(F[Math.floor(F.length * 0.95)] || 0), lentes: F.filter((x) => x > 50).length, longues: Math.round(L.reduce((a, x) => a + x[1], 0)), defile: Math.round(Math.max(y, sc)) }; });
+}
+// La frappe : « samba 42 » dans le champ de recherche visible de l'écran (ouvert par sa loupe s'il le faut).
+async function taper(pg) {
+  const champ = async () => pg.evaluateHandle(() => [...document.querySelectorAll('#root .vrm-main input[type="search"], #root .vrm-main input[name="recherche"]')].find((e) => e.getClientRects().length && !e.closest('[data-copie-ecran],.vrm-attente-cache')) || null);
+  let h = await champ(); let el = h.asElement();
+  if (!el) { const b = await pg.$('#root .vrm-main [aria-label*="echerch" i]:not(input), #root .vrm-main [aria-label*="hercher" i]:not(input)'); if (b) { await b.click().catch(() => {}); await attendre(500); h = await champ(); el = h.asElement(); } }
+  if (!el) return null;
+  await pg.evaluate(() => window.scrollTo(0, 0)); await el.click().catch(() => {}); await attendre(300); await calme(pg, 800, 8000);
+  await pg.evaluate(() => { window.__e0 = window.__ev.length; window.__n0 = window.__lt.length; window.__t0 = performance.now(); });
+  await pg.keyboard.type('samba 42', { delay: 110 });
+  const tFin = await pg.evaluate(() => performance.now());
+  await calme(pg, 600, 10000);
+  const r = await pg.evaluate((tFin) => { const E = window.__ev.slice(window.__e0).filter((e) => /key|input|beforeinput/.test(e[2]));
+    const L = window.__lt.slice(window.__n0).filter((x) => x[0] >= window.__t0); const der = L.length ? Math.max(...L.map((x) => x[0] + x[1])) : tFin;
+    const D = E.map((e) => e[1]).sort((a, b) => a - b);
+    return { pire: Math.round(D[D.length - 1] || 0), mediane: Math.round(D[Math.floor((D.length - 1) / 2)] || 0), longues: Math.round(L.reduce((a, x) => a + x[1], 0)), calme: Math.round(Math.max(0, der - tFin)) }; }, tFin);
+  await el.fill('').catch(() => {});
+  return r;
+}
+
+// La machine est partagée : une page tuée faute de mémoire (« crash ») n'est pas une mesure — rejouée, rien d'elle n'est gardé.
+// MEMOIRE_CG=<dossier du cgroup mémoire> : la marge du cgroup (limite − usage) ; sinon MemAvailable de la machine.
+const libreCg = () => { try { const d = process.env.MEMOIRE_CG; if (d) return (+fs.readFileSync(path.join(d, 'memory.limit_in_bytes'), 'utf8') - +fs.readFileSync(path.join(d, 'memory.usage_in_bytes'), 'utf8')) / 1e9;
+  return +(/MemAvailable:\s+(\d+)/.exec(fs.readFileSync('/proc/meminfo', 'utf8'))[1]) / 1048576; } catch (_) { return 99; } };
+async function attendreMemoire() { for (let i = 0; i < 120 && libreCg() < +(process.env.MEMOIRE_GO || 2.5); i++) await attendre(5000); }
+async function passe(dist, port, W, R, erreurs) {
+  try {
+    for (const id of ECRANS) for (let essai = 1; essai <= 4; essai++) {
+      if (SEUL === 'listes' && !LISTES.includes(id)) break;
+      await attendreMemoire();
+      const R0 = R; R = {}; let tuee = false;
+      const ctx = await contexte(W); const pg = ctx.pages()[0] || await ctx.newPage(); pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 160))); pg.on('crash', () => { tuee = true; console.log('    (page tuée faute de mémoire : ' + id + ' ' + W + ', rejouée)'); });
+      const N = reseau(W); const cdp = await ctx.newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: N.cpu }); await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: N.rtt, downloadThroughput: N.debit, uploadThroughput: N.debit / 2 });
+      const k = `${W}:${id}`; const nom = path.basename(dist);
+      if (SEUL !== 'listes') {
+        const froid = await ouvrir(pg, port, id); (R[k + ':froid'] = R[k + ':froid'] || []).push(froid);
+        await calme(pg, 2500, 30000); await attendre(9000);
+        const retour = await ouvrir(pg, port, id); (R[k + ':retour'] = R[k + ':retour'] || []).push(retour);
+        console.log(`  ${nom} ${W} ${id.padEnd(9)} froid vu ${froid.vu} · copie ${froid.copie ?? '—'} · prêt ${froid.pret ?? 'PAS ATTEINT'} (${froid.jsKo} Ko)   |  retour vu ${retour.vu} · copie ${retour.copie ?? '—'} · prêt ${retour.pret ?? 'PAS ATTEINT'} (${retour.jsKo} Ko)`);
+      } else { await ouvrir(pg, port, id); await calme(pg, 2500, 30000); await attendre(6000); await ouvrir(pg, port, id); }
+      if (SEUL !== 'demarrage' && LISTES.includes(id)) {
+        await calme(pg, 2000, 30000);
+        const d = await borne(defiler(pg, W).catch(() => null), 60000); (R[k + ':defile'] = R[k + ':defile'] || []).push(d);
+        await pg.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await calme(pg, 1200, 15000);
+        const t = await borne(taper(pg).catch(() => null), 60000); (R[k + ':frappe'] = R[k + ':frappe'] || []).push(t);
+        if (process.env.DRAPEAUX_VERIF) console.log(`  ${nom} ${W} ${id} drapeaux : ${JSON.stringify(await borne(pg.evaluate(() => (window.__vrmDrapeaux ? window.__vrmDrapeaux() : null)).catch(() => null), 5000))}`);
+        console.log(`  ${nom} ${W} ${id.padEnd(9)} défilement ${d ? `${d.images} images · p95 ${d.p95} ms · ${d.lentes} > 50 ms · longues ${d.longues} ms · ${d.defile} px` : '—'}  |  frappe ${t ? `pire ${t.pire} · médiane ${t.mediane} ms · longues ${t.longues} · calme +${t.calme} ms` : 'pas de champ'}`);
+      }
+      await ctx.close().catch(() => {}); try { fs.rmSync(ctx.__dossier, { recursive: true, force: true }); } catch (_) {}
+      if (!tuee) { for (const [k, v] of Object.entries(R)) R0[k] = (R0[k] || []).concat(v); R = R0; break; }
+      R = R0;
+    }
+  } finally { /* chaque mesure ferme son navigateur */ }
+}
+
+(async () => {
+  const RES = DISTS.map(() => ({})); const erreurs = [];
+  for (let p = 0; p < PASSES; p++) for (const W of LARGEURS) for (let i = 0; i < DISTS.length; i++) await passe(DISTS[i], PORT + i, W, RES[i], erreurs);
+  const resume = (L, ch) => med((L || []).map((x) => x && x[ch]));
+  console.log('\nMÉDIANES (ms)');
+  const sortie = {};
+  for (let i = 0; i < DISTS.length; i++) {
+    const nom = path.basename(DISTS[i]); const R = RES[i]; sortie[nom] = {};
+    for (const W of LARGEURS) for (const id of ECRANS) {
+      const k = `${W}:${id}`; const o = {};
+      for (const s of ['froid', 'retour']) if (R[k + ':' + s]) o[s] = { vu: resume(R[k + ':' + s], 'vu'), copie: resume(R[k + ':' + s], 'copie'), pret: resume(R[k + ':' + s], 'pret') };
+      if (R[k + ':defile']) o.defile = { p95: resume(R[k + ':defile'], 'p95'), lentes: resume(R[k + ':defile'], 'lentes'), longues: resume(R[k + ':defile'], 'longues') };
+      if (R[k + ':frappe']) o.frappe = { pire: resume(R[k + ':frappe'], 'pire'), mediane: resume(R[k + ':frappe'], 'mediane'), longues: resume(R[k + ':frappe'], 'longues'), calme: resume(R[k + ':frappe'], 'calme') };
+      sortie[nom][k] = o; console.log(`  ${nom} ${k.padEnd(14)} ${JSON.stringify(o)}`);
+    }
+  }
+  if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify({ sortie, RES }, null, 1));
+  console.log(erreurs.length ? `❌ erreurs de page : ${[...new Set(erreurs)].slice(0, 4).join(' | ')}` : '✅ aucune erreur de page');
+  SRVS.forEach((s) => s.close()); SRV_BASE.close();
+  process.exitCode = erreurs.length ? 1 : 0;
+})().catch((e) => { console.error(e); process.exit(1); });

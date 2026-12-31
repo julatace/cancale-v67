@@ -126,8 +126,9 @@ const du = (f) => { for (const e of (f.lignes['vrm_ra_' + UID] || { j: [] }).j) 
 
   console.log('\nP — LE PANNEAU');
   { const ui = fs.readFileSync(process.env.AUDIT_UI || path.join(R, 'vinted-sync-extension', 'vrm-badge.js'), 'utf8'), bloc = (/ {2}const miens17 = \{\};[\s\S]*?\n {2}function chargerFil17/.exec(ui) || [''])[0].replace(/\n {2}function chargerFil17$/, '');
+    // (29 déc.) le bloc peut finir sur un commentaire (`// …`) : le `return` part sur sa propre ligne.
     // (28 déc.) le bloc porte maintenant l'écoute des clics de la carte (`carte.addEventListener`) : une carte muette lui est donnée.
-    let r = null; try { r = new Function('listes', 'chargerFil17', 'carte', 'let msg17Bas=false;' + bloc + ';return { bulleEnvoyee17, avecMiens17 };')({ messages: { liste: [] } }, () => {}, { addEventListener() {}, querySelector() { return null; } }); } catch (_) {}
+    let r = null; try { r = new Function('listes', 'chargerFil17', 'carte', 'let msg17Bas=false;' + bloc + '\n;return { bulleEnvoyee17, avecMiens17 };')({ messages: { liste: [] } }, () => {}, { addEventListener() {}, querySelector() { return null; } }); } catch (_) {}
     if (r) { r.bulleEnvoyee17('5', 'Oui, dispo', false); const a = r.avecMiens17('5', [{ deMoi: false, texte: 'Dispo ?', at: Date.now() - 60000 }]), b = r.avecMiens17('5', [{ deMoi: true, texte: 'Oui,  dispo', at: Date.now() }]); dit(a.length === 2 && a[1].deMoi === true && b.length === 1 && /bulleEnvoyee17\(conv, texte, !!r\.code\)/.test(ui), 'P1 le message envoyé se voit tout de suite, une seule fois quand Vinted le rend', [a, b]); } else dit(false, 'P1 le message envoyé se voit tout de suite');
     dit(/plusDeMessages\(1000\)/.test(ui) && /TU\('m_recherche'/.test(ui), 'P2 la recherche regarde toutes les conversations rangées, et le dit pendant qu’elle lit');
     const mot = (/ {2}function motIa9\([\s\S]*?\n {2}const pucesIa9/.exec(ui) || [''])[0].replace(/\n {2}const pucesIa9$/, ''); let m = null; try { m = new Function('TU', 'h17', mot + ';return motIa9;')((k) => k, () => 'h'); } catch (_) {}

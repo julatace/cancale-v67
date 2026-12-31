@@ -50,7 +50,7 @@
 .vrm-pp { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; max-width: 760px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 16px 48px;
   color: var(--sb-encre); font-family: var(--sb-police-texte, system-ui, sans-serif); }
 html[data-vrm-d24] { min-height: 100%; background: var(--sb-bas); }
-html[data-vrm-d24] body { min-height: 100vh; margin: 0; background: linear-gradient(180deg, var(--sb-haut), var(--sb-aplat) 40%, var(--sb-bas)); }
+html[data-vrm-d24] body { min-height: 100vh; min-height: 100dvh; margin: 0; background: linear-gradient(180deg, var(--sb-haut), var(--sb-aplat) 40%, var(--sb-bas)); }
 .vrm-pp .sb-ecran-titre { overflow-wrap: anywhere; }
 .vrm-pp-note { margin: 10px 0 0; font: 500 14px/1.5 var(--sb-police-texte, inherit); color: var(--sb-encre-2); }
 .vrm-pp-loi { color: var(--sb-encre); }
@@ -126,7 +126,7 @@ html[data-vrm-d24] body::before { content: ""; position: fixed; inset: 0; z-inde
 .vrm-pp-acces { display: flex; flex-direction: column; gap: 12px; }
 .vrm-pp-acces .vrm-pp-note { margin: 0; }
 .vrm-pp-case { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; font: 500 15px/1.4 var(--sb-police-texte, inherit); color: var(--sb-encre); cursor: pointer; }
-.vrm-pp-case input { flex: 0 0 auto; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--sb-encre); }
+.vrm-pp-case input { flex: 0 0 auto; width: 22px; height: 22px; margin: 1px 0 0; }
 .vrm-pp-case a, .vrm-pp-note a { color: inherit; text-decoration: underline; }
 .vrm-pp-acces-bouton { align-self: flex-start; min-height: 44px; }
 .vrm-pp-code { margin-top: 10px; }

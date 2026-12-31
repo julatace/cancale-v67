@@ -46,16 +46,19 @@ async function parametres(nav, W, theme) {
   await pg.waitForTimeout(800);
   await capt(pg, `parametres-${nom}`);
   const cats = await pg.evaluate(() => [...new Set([...document.querySelectorAll('[data-categorie-ouvrir], [data-categorie-ecran]')].map((e) => e.getAttribute('data-categorie-ouvrir') || e.getAttribute('data-categorie-ecran')))]);
-  dit(cats.includes('prix'), `${nom} P1 « Prix et offres » est une catégorie de Paramètres`, cats.join(','));
+  // (30 déc., lancement) « Prix et offres » est un GROUPE titré des Automatisations (catégorie `extension`), plus une catégorie.
+  dit(cats.includes('extension') && !cats.includes('prix'), `${nom} P1 « Automatisations » est une catégorie, « Prix et offres » n'en est plus une`, cats.join(','));
   const m0 = await mesurerRangees(pg);
   dit(!m0.petites.length, `${nom} P2 premier écran : chaque rangée ≥ 44 px (${m0.n} rangées)`, m0.petites.join(','));
   dit(m0.pleins <= 1, `${nom} P3 premier écran : au plus un bouton plein`, m0.pleins);
-  // La catégorie « Prix et offres » ouverte.
-  await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-categorie-ouvrir="prix"]')].find((x) => x.getBoundingClientRect().width > 0); if (e) e.click(); });
+  // La catégorie « Automatisations » ouverte (le groupe « Prix et offres » y est).
+  await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-categorie-ouvrir="extension"]')].find((x) => x.getBoundingClientRect().width > 0); if (e) e.click(); });
   await pg.waitForTimeout(900);
   await capt(pg, `parametres-prix-${nom}`);
   const oas = await pg.evaluate(() => [...document.querySelectorAll('[data-reglage-id="offres-auto-sites"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => { const s = e.closest('[data-categorie-ecran]'); return s ? s.getAttribute('data-categorie-ecran') : 'page'; }));
-  dit(oas.length >= 1 && oas.every((c) => c === 'prix' || c === 'page'), `${nom} P1 « Offres acceptées seules » est rangée dans « Prix et offres »`, oas.join(','));
+  dit(oas.length >= 1 && oas.every((c) => c === 'extension' || c === 'page'), `${nom} P1 « Offres acceptées seules » est rangée dans Automatisations › Prix et offres`, oas.join(','));
+  const grp = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-reglage-id="offres-auto-sites"]')].find((x) => x.getBoundingClientRect().width > 0); const g = e && e.closest('[data-groupe-reglages]'); const h = g && g.querySelector('.vrm-set-titre'); return h ? h.textContent.trim() : ''; });
+  dit(grp === 'Prix et offres', `${nom} P1b son groupe s'appelle « Prix et offres »`, grp);
   const m1 = await mesurerRangees(pg);
   dit(!m1.petites.length, `${nom} P2 « Prix et offres » : chaque rangée ≥ 44 px`, m1.petites.join(','));
   dit(m1.pleins <= 1 && !m1.deborde, `${nom} P3/A3 « Prix et offres » : au plus un bouton plein, rien ne déborde`, JSON.stringify(m1));

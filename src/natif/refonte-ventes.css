@@ -62,8 +62,9 @@
   /* La date limite : « vers le 29 déc. · ≈3 j » sur une ligne ; l'anneau devient son texte (le même nombre, le même nom lu). */
   .vrm-main .n-tt-table .n-vt-limite { display: inline-flex !important; flex-direction: row !important; align-items: center !important; gap: 6px !important; white-space: nowrap; }
   .vrm-main .n-tt-table .n-vt-limite-l { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; display: inline-flex !important; align-items: center !important; }
-  .vrm-main .n-tt-table .n-vt-limite .n-delai { width: 26px !important; height: 26px !important; min-width: 26px !important; }
-  .vrm-main .n-tt-table .n-vt-limite .n-delai svg { width: 26px !important; height: 26px !important; }
+  /* (30 déc.) 32 px : le plus petit anneau « comme Kops » (32–40 px, décision du 21 déc., banc anneau-delai K) ; 26 px le rendait illisible. */
+  .vrm-main .n-tt-table .n-vt-limite .n-delai { width: 32px !important; height: 32px !important; min-width: 32px !important; margin-block: -4px !important; }
+  .vrm-main .n-tt-table .n-vt-limite .n-delai svg { width: 32px !important; height: 32px !important; }
   .vrm-main .n-tt-table .n-vt-limite .n-delai-n { font: 600 10px/12px var(--n-police) !important; }
   .vrm-main .n-tt-table .n-vt-limite :is(.n-delai-u, .n-delai-env) { font: 500 8px/12px var(--n-police) !important; }
 
@@ -194,7 +195,7 @@
   .vrm-main .n-vt-volet .n-fait-detail { font: 400 12px/16px var(--n-police) !important; color: var(--ro-t3) !important; }
   .n-poussee.n-fiche .n-bouton { border-radius: 8px !important; font: 500 13.5px/20px var(--n-police) !important; box-shadow: none !important; }
   .n-poussee.n-fiche .n-bouton .n-bouton-libelle { font: inherit !important; }
-  .n-poussee.n-fiche .n-bouton[data-n-variante="plein"] { background: var(--ro-t) !important; border: 1px solid var(--ro-t) !important; color: var(--ro-sur) !important; font-weight: 600 !important; }
+  .n-poussee.n-fiche .n-bouton[data-n-variante="plein"] { border: 1px solid var(--ro-t) !important; font-weight: 600 !important; }
   .n-poussee.n-fiche .n-bouton[data-n-variante="teinte"] { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; color: var(--ro-t) !important; }
   .n-poussee.n-fiche .n-bouton[data-n-variante="teinte"]:hover { background: var(--ro-2) !important; }
 
@@ -222,7 +223,7 @@
   .n-feuille-couche .n-feuille :is(.n-groupe-titre, .n-groupe-titre-texte) { font: 600 14px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
   .n-feuille-couche .n-feuille .n-bouton, .vrm-feuille .n-bouton, .vrm-fs .n-bouton { border-radius: 8px !important; box-shadow: none !important; font: 500 13.5px/20px var(--n-police) !important; }
   :is(.n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs) .n-bouton .n-bouton-libelle { font: inherit !important; }
-  :is(.n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs) .n-bouton[data-n-variante="plein"] { background: var(--ro-t) !important; border: 1px solid var(--ro-t) !important; color: var(--ro-sur) !important; font-weight: 600 !important; }
+  :is(.n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs) .n-bouton[data-n-variante="plein"] { border: 1px solid var(--ro-t) !important; font-weight: 600 !important; }
   :is(.n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs) .n-bouton[data-n-variante="plein"] :is(.n-bouton-libelle, .n-bouton-icone) { color: inherit !important; }
   :is(.n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs) .n-bouton[data-n-variante="teinte"] { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; color: var(--ro-t) !important; }
   :is(.n-feuille-couche .n-feuille, .vrm-feuille, .vrm-fs) .n-bouton[data-n-variante="teinte"]:hover { background: var(--ro-2) !important; }
@@ -305,7 +306,9 @@
   [data-fillbuy-feuille] .vrm-avancement { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; box-shadow: none !important; margin-right: 8px !important; font-size: 13px !important; }
   [data-fillbuy-feuille] > .vrm-feuille > div:last-child { padding: 14px 20px 20px !important; }
   [data-fillbuy-feuille] > .vrm-feuille > div:last-child > div:has([data-fillbuy]) { background: transparent !important; border: 0 !important; border-inline: 1px solid var(--ro-filet) !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; margin: 0 !important; padding: 8px 14px !important; }
-  [data-fillbuy-feuille] > .vrm-feuille > div:last-child > div:has([data-fillbuy]):nth-child(1 of :has([data-fillbuy])) { border-top: 1px solid var(--ro-filet) !important; border-radius: 12px 12px 0 0 !important; }
+  /* (31 déc., vitesse ressentie) `div:has([data-fillbuy]):nth-child(1 of :has([data-fillbuy]))` en drapeau (src/drapeauxRacine.js `d140`, même
+     spécificité) : le `:nth-child(… of :has())` restylait la page à CHAQUE insertion, sur tous les écrans (~150 ms à 1512, CPU ×1). */
+  [data-fillbuy-feuille] > .vrm-feuille > div:last-child > div[data-vrm-d140]:nth-child(1 of [data-vrm-d140]) { border-top: 1px solid var(--ro-filet) !important; border-radius: 12px 12px 0 0 !important; }
   [data-fillbuy-feuille] > .vrm-feuille > div:last-child > div:has([data-fillbuy]):last-child { border-radius: 0 0 12px 12px !important; }
   [data-fillbuy-feuille] div:has(> input[data-fillbuy]) { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; box-shadow: none !important; padding: 3px 10px !important; }
   [data-fillbuy-feuille] input[data-fillbuy] { background: transparent !important; border: 0 !important; box-shadow: none !important; font-size: 13.5px !important; }

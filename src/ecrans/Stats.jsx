@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { regrouperCachees } from '../plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés : fondus en « Autres sites »
 import { comptesHorsTotauxLus, CLES_HORS_TOTAUX } from '../rolesComptes.js';   // (12 déc., lot chiffres-alignes) la population des totaux
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov., phase 2)
 import { MQ_TELEPHONE } from '../coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
@@ -26,6 +27,7 @@ import { retourParTransaction } from '../retoursStock.js';   // (29 déc., revue
 import { versionMemoire } from '../versionDonnees.js';
 import { caAutresParJour, sommePlage, resumeFinaliseVestiaire } from '../caAutresParJour.js';   // (11 nov., parité) le finalisé des autres plateformes par jour
 import { phrasePlage } from '../periodeCalendrier.js';
+import { CoupDoeil } from '../natif/CoupDoeil.jsx';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
 import { lireSupprimes, CLE_SUPPRIMES } from '../comptesSupprimes.js';
 import { recuPublieEntre, valeurObjectif, valeurObjectifMois } from '../design/carteChiffres.js';
 import { TYPES_OBJECTIF, estEuros, lireSaisieObjectif, objectifAEnregistrer, progressionObjectif, phraseResteObjectif, resteObjectif, rythmeObjectif, phraseRythme, moisPleinsAvant, objectifDuMoisYm } from '../objectifMois.js';
@@ -667,7 +669,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   //    dataviz), et l'identité portée par les libellés — pas par la couleur seule.
   // Anneau par plateforme — CONSOMME caParPlateforme (§11), ne recalcule rien.
   const platParts=useMemo(()=>{
-    const arr=caParPlateforme(liveStats,lbcVentes,ebayCa,ebayCommandes,ventesVc,excluAutreDash).filter(p=>p.ca!=null && p.ca>0)
+    const arr=regrouperCachees(caParPlateforme(liveStats,lbcVentes,ebayCa,ebayCommandes,ventesVc,excluAutreDash), tr('stats.autresSites')).filter(p=>p.ca!=null && p.ca>0)   // (30 déc.) plateformes cachées : une part « Autres sites »
       .map(p=>({nom:p.nom, court:nomAffichePlat(p.nom), ca:p.ca}));
     const total=arr.reduce((s,p)=>s+p.ca,0);
     return {arr,total};
@@ -810,12 +812,19 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
     {mcDirect ? <MesChiffresDirect onFermer={() => setMcDirect(false)} liveStats={liveStats} onGo={onGo} panelOff={panelOff}/> : null}
   </div> : null;
 
+  // (31 déc., stats-simples — Julien : « des statistiques simples… c'est bien global ») « Tous tes comptes — en un coup d'œil », EN TÊTE :
+  // la période de la barre de l'écran (`periodeVue`, `bornesPeriode`), les comptes choisis (`ecarteG`), l'argent à venir de la coque.
+  const bCg = React.useMemo(() => bornesPeriode(periodeVue, Date.now()), [periodeVue]);
+  const cgEl = <CoupDoeil b={bCg} ecarte={ecarteG} aVenir={liveStats ? liveStats.aVenir : undefined} onGo={onGo} nomPeriode={titrePeriodeStats(bCg)}/>;
   const pageAvant = (
     <div className="vrm-finance-page vrm-statistiques-premium" data-espace="argent" style={{padding:16,display:'flex',flexDirection:'column',gap:18}}>
-      <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav || pilotage ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}{murG}{/* (intégration 21 nov.) PILOTAGE · FINANCES · TRANSPORTEURS DANS la tête (sous la barre d'Argent) : posé plus bas, comme enfant de la
+      <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav || pilotage ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}{cgEl}{murG}{/* (intégration 21 nov.) PILOTAGE · FINANCES · TRANSPORTEURS DANS la tête (sous la barre d'Argent) : posé plus bas, comme enfant de la
           grille de l'écran, il tombait sous toutes les anciennes cartes (390 : `order` 7 ; 1512 : la vitrine rangée en 2ᵉ rangée) —
           ~4 900 px plus bas. Banc stats-pilotage-place. */}
-        {pilotage && !telSt && detailVu ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}{designV2 && detailVu ? <div className="v2-stats-ligne" data-v2-stats-ligne="">
+        {/* ⚠️ (30 déc., banc vrai-benefice) Plus de `!telSt` : il datait de la page v4 du téléphone (17 déc.), qui montait le pilotage
+            ELLE-MÊME ; retirée le 21 déc. (« au téléphone aussi, la page s'ouvre sur l'Aperçu… rien n'est perdu », plus bas), le reste
+            cachait au téléphone l'Aperçu, Gains (« Ce que tu gagnes vraiment », Par mois = l'export du comptable, Par compte)… */}
+        {pilotage && detailVu ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}{designV2 && detailVu ? <div className="v2-stats-ligne" data-v2-stats-ligne="">
         {/* (5 déc., Argent lisible) Plus de sélecteur de mois dans Statistiques natif : la période est « 7 · 30 · 90 j » de l'Aperçu. */}
         {designV2 ? null : <label className="v2-stats-periode"><span className="vg-sr">{tr('stats.periode')}</span>
           <select value={periodeStats} onChange={(e) => setPeriodeStats(e.target.value)} data-v2-stats-periode={periodeStats}>{Object.entries(PERIODES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -828,6 +837,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
       {/* 🎯 OBJECTIF DU MOIS (4 nov.) — le MÊME réglage et la MÊME règle que la barre de la carte sombre.
           (11 nov., lot objectifs-mois) Sorti du volet replié : c'est LE détail de l'objectif dans Argent.
           (14 nov., lot argent-choix) Remonté sous les tuiles de la vitrine (trouvable sans défiler). */}
+      {sousNav || pilotage ? null : cgEl}
       <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={periodeVue} onSaisirPrix={versSaisiePrix} onGo={onGo} autresAnnul={autresAnnul} sansPanorama={!!pilotage}
         apresTuiles={designV2 ? null : <div className="vrm-objectif-argent" data-objectif-argent=""><Card><ObjectifDuMois liveStats={liveStats}/></Card></div>}/>
       <RepartitionsArgentBranche liveStats={liveStats} ebayCommandes={ebayCommandes} periode={periodeVue}/>
@@ -1045,7 +1055,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
           <div className="vrm-stats-comptes" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(320px,100%), 1fr))',gap:12,marginTop:4}}>
             <div data-stats-carte="plateformes" data-stats-plateformes data-notion="finalise" style={{...sCarte,paddingBottom:12}}>
               <div style={{...sTitre,marginBottom:8}}>{tr('stats.finalisePlateforme')}</div>
-              {plateformes.map(p => <div key={p.nom} data-stats-plat={p.nom} data-stats-plat-cents={p.ca==null?'':String(Math.round(p.ca*100))} data-stats-plat-au-moins={p.auMoins?'1':'0'}><Ligne label={nomAffichePlat(p.nom)} val={p.ca} note={p.note} part={p.ca!=null && totPlat>0 && plateformes.filter(x=>x.ca!=null).length>1 ? p.ca/totPlat : null}/></div>)}
+              {regrouperCachees(plateformes, tr('stats.autresSites')).map(p => <div key={p.nom} data-stats-plat={p.groupe ? 'autres' : p.nom} data-stats-plat-cents={p.ca==null?'':String(Math.round(p.ca*100))} data-stats-plat-au-moins={p.auMoins?'1':'0'}><Ligne label={nomAffichePlat(p.nom)} val={p.ca} note={p.note} part={p.ca!=null && totPlat>0 && plateformes.filter(x=>x.ca!=null).length>1 ? p.ca/totPlat : null}/></div>)}
               {/* Total = somme des plateformes captées = le CA global de l'onglet
                   Collectif (§11 : les deux écrans ne peuvent pas se contredire).
                   Affiché seulement quand ≥ 2 plateformes ont des ventes, sinon il

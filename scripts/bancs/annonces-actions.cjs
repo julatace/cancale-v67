@@ -83,7 +83,10 @@ const lignes = (etat) => {
   // Présente dès le premier écran, elle recevait un N° neuf (51) avant que sa marque soit lue — le cas « marque lue APRÈS un N°
   // neuf » que filigrane-reconnu (22 déc., src/republierMain.js `reprisesSansToucher` / `marqueTardive`) confie à SON toucher
   // (jugé par audit-numeros-filigrane B4b), plus à la reprise automatique que M juge ici.
-  const i111 = ITEMS_111.filter((x) => x.id !== 9120 || etat.repub).map((x) => ((x.id === 9102 && etat.sans9102) || (x.id === 9110 && etat.sans9110) ? { ...x, is_closed: true } : x)).map((x) => (frais[x.id] ? { ...x, created_at_ts: mnt - frais[x.id] } : x));
+  // (30 déc.) …et seulement une fois le suivi CONNU de l'app ouverte (`etat.nouvelle`, posé quand le banc range `vrm_repub_main` comme
+  // l'app le range à SON « À la main ») : la ligne `main` du nuage n'est relue qu'au chargement, et la nouvelle lue avant que l'app sache
+  // qu'une republication est en cours recevait un N° neuf (52) — l'ordre inverse de chez lui (le suivi d'abord, puis il publie).
+  const i111 = ITEMS_111.filter((x) => x.id !== 9120 || etat.nouvelle).map((x) => ((x.id === 9102 && etat.sans9102) || (x.id === 9110 && etat.sans9110) ? { ...x, is_closed: true } : x)).map((x) => (frais[x.id] ? { ...x, created_at_ts: mnt - frais[x.id] } : x));
   return [
     { id: 'main', data: etat.repub ? { ...MAIN, vrm_repub_main: etat.repub, vrm_cle_marque: { v: 1, cle: 'cd'.repeat(32), at: auj.toISOString() } } : MAIN },
     // (18 déc.) la nouvelle 9120 porte la marque invisible des photos de 9102 : l'identité qui la retrouve seule.
@@ -233,6 +236,19 @@ const modeAction = async (pg, k) => {
   if (!(await pg.locator(`[data-eg-action="${k}"]:visible`).count())) await geste(pg, true, '[data-eg-avance]');
   await geste(pg, true, `[data-eg-action="${k}"]`);
   return pg.waitForFunction((k) => !!document.querySelector(`[data-eg-ecran][data-eg-selection="${k}"]`), k, { timeout: 5000 }).then(() => true).catch(() => false); };
+// (30 déc.) Les masquées montrées (règle du 27 déc. : hors d'« En ligne ») : téléphone, la pilule « Toutes » ; ordinateur, « Filtres » →
+// statut « Masquée » coché, lu, puis décoché (le tableau revient à SES statuts par défaut). Rend les articles vus pendant ce temps.
+const voirMasquees = async (pg, tel) => {
+  if (tel) { await segment(pg, tel, 'toutes'); await pg.waitForFunction(() => [...document.querySelectorAll('[data-eg-article="vinted#9110"]')].some((x) => x.getClientRects().length), null, { timeout: 8000 }).catch(() => {});
+    const a = await articles(pg); await segment(pg, tel, 'enligne'); return a; }
+  const basculer = async () => { await geste(pg, false, '[data-tt-ouvre="filtres"]'); await pg.locator('[data-tt-statut="masquee"]:visible').first().waitFor({ timeout: 5000 }).catch(() => {});
+    await geste(pg, false, '[data-tt-statut="masquee"]'); await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500); };
+  await basculer();
+  await pg.waitForFunction(() => [...document.querySelectorAll('[data-eg-article="vinted#9110"]')].some((x) => x.getClientRects().length), null, { timeout: 8000 }).catch(() => {});
+  const a = await articles(pg);
+  await basculer();
+  await pg.waitForFunction(() => ![...document.querySelectorAll('[data-eg-article="vinted#9110"]')].some((x) => x.getClientRects().length), null, { timeout: 8000 }).catch(() => {});
+  return a; };
 const cocher = async (pg, tel, id) => (tel ? geste(pg, true, `[data-eg-article="vinted#${id}"]`) : pg.evaluate((id) => { const l = [...document.querySelectorAll('[data-tt-ligne]')].find((x) => x.getAttribute('data-eg-article') === 'vinted#' + id && x.getClientRects().length); const c = l && l.querySelector('[data-tt-coche], input[type="checkbox"]'); if (c) c.click(); return !!c; }, id));
 const lancer = (pg, tel, k) => pg.evaluate(([tel, k]) => { const b = [...document.querySelectorAll(tel ? `[data-eg-lancer="${k}"]` : `[data-tt-action-directe="${k}"]`)].find((x) => x.getClientRects().length);
   // La raison d'un bouton éteint : le texte posé À CÔTÉ de lui (src/natif/Bouton.jsx `raison`), pas son libellé.
@@ -283,7 +299,7 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
         const T = `${vp.width}${sombre ? ' sombre' : ' clair'}`, tel = vp.width < 600;
         const nomF = (x) => path.join(SHOTS, `annonces-actions-${vp.width}-${sombre ? 'sombre' : 'clair'}-${x}.png`);
         console.log(`── ${T}`);
-        const etat = { sans9102: false, sans9110: false, repub: null, marque: false };
+        const etat = { sans9102: false, sans9110: false, repub: null, marque: false, nouvelle: false };
         const { ctx, pg, errs } = await contexte(b, vp, sombre, etat);
         const ecrits = []; pg.on('request', (r) => { if (r.method() !== 'GET' && /\/rest\/v1\//.test(r.url())) ecrits.push(r.url() + ' ' + (r.postData() || '').slice(0, 300)); });
         try {
@@ -292,8 +308,12 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
           await pg.waitForTimeout(1200);
           dit((await pg.evaluate(() => document.documentElement.getAttribute('data-theme'))) === (sombre ? 'dark' : 'light'), `F ${T} thème ${sombre ? 'sombre' : 'clair'} posé`);
           // S — en ligne et MASQUÉES (« En ligne »), BROUILLONS (« À publier »), chacun sous SON compte, avec son état.
-          const L = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
-          dit(L['9102'] && L['9102'].etat === 'enligne' && L['9110'] && L['9110'].etat === 'masquee' && L['9102'].compte === 'vinted:111' && L['9301'] && L['9301'].compte === 'vinted:222', `S ${T} en ligne et masquée, chacune avec son état et SON compte`, JSON.stringify(Object.values(L).map((a) => a.id + ':' + a.etat + ':' + a.compte)));
+          // (27 déc., a6e7bc63c4 « filtre Masquées ») « En ligne » ne compte plus les masquées (src/articles/modele.js ETATS_FILTRE) : elles ont
+          // LEUR choix. La masquée se lit donc là où elle est montrée — au téléphone « Toutes », à l'ordinateur le statut « Masquée » coché
+          // dans « Filtres » — et jamais sous « En ligne ».
+          const L0 = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
+          const L = { ...L0, ...Object.fromEntries((await voirMasquees(pg, tel)).map((a) => [a.id, a])) };
+          dit(L['9102'] && L['9102'].etat === 'enligne' && !L0['9110'] && L['9110'] && L['9110'].etat === 'masquee' && L['9102'].compte === 'vinted:111' && L['9301'] && L['9301'].compte === 'vinted:222' && L['9110'].compte === 'vinted:111', `S ${T} en ligne et masquée, chacune avec son état et SON compte (la masquée hors d’« En ligne »)`, JSON.stringify({ enLigne: Object.keys(L0), toutes: Object.values(L).map((a) => a.id + ':' + a.etat + ':' + a.compte) }));
           // (23 déc., en vérification — Julien : « pas la même chose que masqué ») 9104 (`is_processing` lu) porte SON état
           // `verification`, jamais `masquee` ni `enligne` ; sa puce dit « Pourquoi ? » (title) ; masquée, en ligne : les leurs.
           { const V = await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-eg-article="vinted#9104"]')].find((e) => e.getClientRects().length);
@@ -326,6 +346,8 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
             await segment(pg, tel, 'enligne');
           }
           if (tel) {
+            // (30 déc.) la masquée 9110 n'est plus sous « En ligne » (27 déc.) : les actions qui la jugent se font sous « Toutes ».
+            await segment(pg, tel, 'toutes');
             // A — « Republier » (une action au nom d'un compte) : deux comptes ⇒ rien ne se lance, la raison dite.
             await modeAction(pg, 'recreer');
             await cocher(pg, tel, '9110');
@@ -386,7 +408,7 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
             // pas : c'est Vinted qui la vérifie) — Julien : « quand c'est en vérification, on peut pas démasquer ».
             await reouvrirAnnonces(pg);
             await ecranMontre(pg);
-            await segment(pg, tel, 'enligne');
+            await segment(pg, tel, 'toutes');   // (30 déc.) la masquée y est, l'annonce en vérification aussi
             if (await modeAction(pg, 'masquer')) {
               await cocher(pg, tel, '9104'); await cocher(pg, tel, '9110');
               M = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
@@ -409,6 +431,7 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
             // Le suivi (photos chez lui, l'ancienne supprimée par lui) posé comme l'app le range : la clé `vrm_repub_main` et SON
             // évènement de sauvegarde (la page est déjà ouverte : la ligne `main` relue plus tard ne suffit pas).
             await pg.evaluate((r) => { try { localStorage.setItem('vrm_repub_main', JSON.stringify(r)); window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_repub_main' } })); } catch (_) {} }, etat.repub);
+            etat.nouvelle = true;
             await pg.waitForTimeout(300);
             await choisir(pg, tel, 'main');
             // (18 déc., écran simple) La feuille « à la main » : trois pas prouvés (photos · supprime l'ancienne · publie la

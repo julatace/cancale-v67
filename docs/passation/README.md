@@ -1,3 +1,12 @@
+# ⭐ À LIRE EN PREMIER (31 décembre 2026)
+
+**`docs/passation/2026-12-31-passation-generale.md`** : toutes les demandes de Julien du 29 au 31 décembre (176 lignes,
+chacune avec son état), chantier par chantier (cause, correction, preuve), les décisions qui l'attendent, le reste à
+faire pas à pas (branches, version 5.823.0, CI), et l'index des 53 captures de bancs (`captures-2026-12-31/`, données
+inventées seulement). Le document ci-dessous (11-12 octobre) est l'historique d'origine ; `CLAUDE.md` reste la référence.
+
+---
+
 # Passation du 11 octobre 2026 (soir) — aux deux autres abonnements Claude
 
 Julien a demandé ce compte rendu avant que cette session atteigne sa limite de

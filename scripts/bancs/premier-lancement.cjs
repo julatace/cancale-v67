@@ -218,7 +218,7 @@ async function partieOffre(nav, W, sombre) {
   base.abo = { status: 200, corps: { ok: true, proprietaire: false, plan: 'gratuit', actif: false } };
   dit(await attendre(pg, async () => (await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat')) === 'afaire', 15000), `${etq} lu Gratuit, rien choisi ⇒ « À faire », l'offre d'aujourd'hui dite`, await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat'));
   // (21 déc., décision de Julien) UN dessin : l'étape rend le composant des offres de l'Abonnement (tuiles, une carte par offre).
-  dit((await pg.locator('[data-pn-etape="offre"] [data-offres-vtools]').count()) === 1 && (await pg.locator('[data-pn-etape="offre"] [data-tuile]').count()) === 3
+  dit((await pg.locator('[data-pn-etape="offre"] [data-offres-vitrine]').count()) === 1 && (await pg.locator('[data-pn-etape="offre"] [data-tuile]').count()) === 3
     && (await pg.locator('[data-pn-etape="offre"] [data-offre="pro"][data-recommandee]').count()) === 1, `${etq} le composant des offres de l'Abonnement, « Recommandé » sur Tout VRM`);
   dit((await pg.locator('[data-pn-etape="offre"] .dm-corps [data-n-famille="rangee"], [data-pn-etape="offre"] .dm-corps .n-groupe').count()) === 0, `${etq} aucune liste ni capsule à elle (« Ce que VRM voit » replié dans le composant)`);
   dit(await attendre(pg, async () => (await pg.locator('[data-offre-actuelle]').count()) === 1 && (await pg.locator('[data-offre="gratuit"] [data-offre-actuelle]').count()) === 1, 8000), `${etq} « Ton offre actuelle » marquée UNE fois, sur Gratuit`);

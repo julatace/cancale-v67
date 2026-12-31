@@ -218,7 +218,7 @@ const SORTE_colisMatin = (d, T, ctx) => redigerColisMatin(d, ctx.langue);
 // (23 déc., ext. 5.791) La fin d'un LOT d'automatisation : les favoris (nombres du bilan serveur), une série de republications.
 const SORTE_finFavoris = (d, T, ctx) => redigerFinFavoris(d, ctx.langue);
 const SORTE_favoriEnvoye = (d, T, ctx) => redigerFavoriEnvoye(d, ctx.langue);   // (27 déc.) chaque message aux favoris parti
-const SORTE_achatsOutil = (d, T, ctx) => redigerAchatsOutil(d, ctx.langue);   // (27 déc. soir) des achats nouveaux lus sur Kops ou V-Tools
+const SORTE_achatsOutil = (d, T, ctx) => redigerAchatsOutil(d, ctx.langue);   // (27 déc. soir) des achats nouveaux lus sur Kops
 const SORTE_finLot = (d, T, ctx) => redigerFinLot(d, ctx.langue);
 const SORTE_gestesAuto = (d, T, ctx) => redigerGestesAuto(d, ctx.langue);   // (23 déc.) ce que VRM a fait seul
 const SORTE_resumeSoir = (d, T, ctx) => redigerResumeSoir(d, ctx.langue);

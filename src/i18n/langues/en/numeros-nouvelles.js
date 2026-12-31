@@ -1,5 +1,6 @@
 // en · New listings without a number (15 Nov) — source: fr/numeros-nouvelles.js.
 export default {
+  "nn.toast.un": "No. {numero} given to {titre}",
   "nn.notif.autre": {"one": "{n} new item numbered", "other": "{n} new items numbered"},
   "nn.notif.geste": "write them on their boxes",
   "nn.job.detail": "Write them on their boxes, then “Written”",

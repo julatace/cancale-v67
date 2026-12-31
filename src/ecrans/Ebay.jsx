@@ -2944,7 +2944,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
                 <span className="ebv-c-num">{num ? 'N° ' + num : '—'}</span>
                 <span className="ebv-c-acheteur">{(o.buyer && o.buyer.username) || '—'}</span>
                 <span className="ebv-c-date">{quand || '—'}</span>
-                <span className="ebv-c-etat"><span className={'ebv-etiquette is-' + (etat.peutExpedier ? 'geste' : 'calme')}>{libEtat}</span></span>
+                <span className="ebv-c-etat"><span className={'ebv-etiquette is-' + (etat.peutExpedier ? 'geste' : 'calme')} data-ton={!etat.peutExpedier && etatVenteEbay(o) === 'encours' && sousE === 'enroute' ? 'teal' : undefined}>{libEtat}</span></span>
                 <span className="ebv-c-montant">{r.eur == null ? '—' : formaterMontantEbay(r.eur.toFixed(2), 'EUR')}</span>
                 <span className="ebv-c-plus" aria-hidden="true"><Natif.IconeV3 nom="points" taille={16}/></span>
               </button>
@@ -5799,11 +5799,13 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     aAnnulerEbay: dv.aAnnulerEbay.filter((d) => dansVue(d.annonce)),
     aRetirerEbay: dv.aRetirerEbay.filter((d) => dansVue(d.annonce)),
     aRetirerEbayAilleurs: (dv.aRetirerEbayAilleurs || []).filter((d) => dansVue(d.annonce)),
-    aRetirerVinted: dv.aRetirerVinted.filter((d) => dansVue(d.commande)),
+    // ⚠️ (29 déc., Julien : « Arrête de faire du lien entre eBay et Vinted ») « À retirer de Vinted » (avec « Ouvrir sur Vinted ») est un geste
+    // VINTED : il ne se montre plus sur un écran eBay (la règle « vendue ailleurs ⇒ retirée partout » garde sa feuille côté Vinted).
+    aRetirerVinted: [],
     nonReliees: dv.nonReliees.filter((a) => dansVue(a)),
   };
   const deuxComptesVue = surDeuxComptes.filter((d) => d.annonces.some((a) => dansVue(a)));
-  const alertesAilleurs = (dv.aAnnulerEbay.length - dvVue.aAnnulerEbay.length) + (dv.aRetirerEbay.length - dvVue.aRetirerEbay.length) + ((dv.aRetirerEbayAilleurs || []).length - dvVue.aRetirerEbayAilleurs.length) + (dv.aRetirerVinted.length - dvVue.aRetirerVinted.length) + (surDeuxComptes.length - deuxComptesVue.length);
+  const alertesAilleurs = (dv.aAnnulerEbay.length - dvVue.aAnnulerEbay.length) + (dv.aRetirerEbay.length - dvVue.aRetirerEbay.length) + ((dv.aRetirerEbayAilleurs || []).length - dvVue.aRetirerEbayAilleurs.length) + (surDeuxComptes.length - deuxComptesVue.length);
   // Le compte d'une ligne, dit seulement quand la vue en MÉLANGE plusieurs (§7).
   const surCompte = (x) => (plusieursComptes && !vueSeule && x && x._compte) ? ` · ${nomCompteEbay(comptesEbay.find((c) => c.ref === x._compte) || { pseudo: x._pseudo })}` : '';
   // ── 1. ANTI DOUBLE VENTE — EN PREMIER, c'est le seul geste urgent ─────────
@@ -6030,7 +6032,9 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   // fois (§7), chaque compte NOMMÉ (le geste se fait compte par compte), et le
   // geste suit l'extension de CE navigateur (`extSait`, trois états) — jamais
   // la promesse qu'elle le fera si elle ne sait pas le faire.
-  const nSansPreuve = (relieesEbay || progReliees) && Array.isArray(sansPreuve) ? sansPreuve.length : 0;
+  // ⚠️ (29 déc., Julien : « je ne veux pas voir les annonces de Vinted sur eBay ») Ces ventes sont des ventes VINTED (titre, compte Vinted,
+  // lien vinted.fr) : plus jamais listées sur eBay · Annonces. La règle reste lue (le calcul est intact) ; rien ne s'en montre ici.
+  const nSansPreuve = 0;   // avant : (relieesEbay || progReliees) && Array.isArray(sansPreuve) ? sansPreuve.length : 0
   const ligneSansPreuve = nSansPreuve > 0 && (() => {
     const parCompte = new Map();
     for (const v of sansPreuve) parCompte.set(v.uid, (parCompte.get(v.uid) || 0) + 1);

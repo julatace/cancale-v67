@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Page introuvable — VRM</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" href="/vrm-icon-v7-192.png">
+<script src="/confiance.js"></script>
+<style>
+:root{--page:#F2F2F4;--carte:#FFFFFF;--encre:#0B0B0D;--gris:#55555C;--filet:#E2E2E6;--puce:#F7F7F9;--accent:#0D6A6B;--sur-accent:#FFFFFF;color-scheme:light}
+:root[data-theme="dark"]{--page:#0B0B0D;--carte:#17171A;--encre:#F4F4F5;--gris:#A1A1A9;--filet:#2A2A2F;--puce:#1E1E22;--accent:#6ED6D6;--sur-accent:#0B0B0D;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme]){--page:#0B0B0D;--carte:#17171A;--encre:#F4F4F5;--gris:#A1A1A9;--filet:#2A2A2F;--puce:#1E1E22;--accent:#6ED6D6;--sur-accent:#0B0B0D;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page)}
+body{color:var(--encre);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:calc(24px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.nf{width:100%;max-width:560px}
+.nf-carte{background:var(--carte);border:1px solid var(--filet);border-radius:12px;padding:32px 28px 28px}
+.nf-marque{display:flex;align-items:center;gap:10px;margin:0 0 28px;color:var(--encre);text-decoration:none;font-weight:700;letter-spacing:-.01em;min-height:44px}
+.nf-marque img{width:36px;height:36px;border-radius:9px}
+.nf-code{display:inline-block;margin:0 0 12px;padding:3px 10px;border-radius:999px;background:var(--puce);color:var(--gris);border:1px solid var(--filet);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+h1{font-size:30px;line-height:1.12;letter-spacing:-.03em;margin:0 0 10px}
+.nf-texte{margin:0;color:var(--encre)}
+.nf-suite{margin:2px 0 24px;color:var(--gris)}
+.nf-gestes{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 30px}
+.nf-gestes a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;font-size:15px;text-decoration:none}
+.nf-plein{background:var(--accent);color:var(--sur-accent)}
+.nf-touche{background:var(--puce);color:var(--encre);border:1px solid var(--filet)}
+.nf-gestes a:focus-visible,.nf-liste a:focus-visible,.nf-marque:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h2{font-size:14px;font-weight:600;color:var(--gris);margin:0 0 4px}
+.nf-liste{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 16px}
+.nf-liste li{border-bottom:1px solid var(--filet)}
+.nf-liste a{display:flex;align-items:center;min-height:44px;color:var(--encre);text-decoration:none;font-size:15px}
+.nf-liste a:hover{text-decoration:underline;text-underline-offset:3px}
+.nf-langues{grid-template-columns:1fr;margin:0}
+.nf-langues b{display:inline-block;min-width:30px;color:var(--gris);font-weight:600;font-size:13px}
+@media (max-width:480px){.nf-carte{padding:24px 18px 20px}h1{font-size:26px}.nf-gestes a{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<div class="nf">
+<main class="nf-carte" data-page-404="">
+<a class="nf-marque" href="/"><img src="/vrm-icon-v7-192.png" alt="" width="36" height="36">VRM</a>
+<p class="nf-code">Erreur 404</p>
+<h1>Page introuvable</h1>
+<p class="nf-texte">Cette adresse ne mène à aucune page de VRM.</p>
+<p class="nf-suite">Vérifie l’adresse, ou repars d’ici.</p>
+<div class="nf-gestes"><a class="nf-plein" href="/">Revenir à l’accueil</a><a class="nf-touche" href="/aide">Ouvrir l’aide</a></div>
+<h2>Documents légaux</h2>
+<ul class="nf-liste"><li><a href="/legal/mentions-legales.html">Mentions légales</a></li><li><a href="/legal/cgv.html">Conditions générales de vente</a></li><li><a href="/legal/cgu.html">Conditions générales d’utilisation</a></li><li><a href="/legal/confidentialite.html">Politique de confidentialité</a></li><li><a href="/legal/cookies.html">Cookies et traceurs</a></li><li><a href="/legal/retractation.html">Formulaire de rétractation</a></li></ul>
+<h2>Dans ta langue</h2>
+<ul class="nf-liste nf-langues"><li lang="en"><a href="/en/" hreflang="en"><b>EN</b> Page not found · Back to the home page</a></li><li lang="es"><a href="/es/" hreflang="es"><b>ES</b> Página no encontrada · Volver al inicio</a></li><li lang="it"><a href="/it/" hreflang="it"><b>IT</b> Pagina non trovata · Torna alla home</a></li><li lang="de"><a href="/de/" hreflang="de"><b>DE</b> Seite nicht gefunden · Zurück zur Startseite</a></li></ul>
+</main>
+</div>
+</body>
+</html>

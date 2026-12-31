@@ -85,7 +85,7 @@ export default {
   "ebi.q.titre.long": "{n} Zeichen: eBay erlaubt 80",
   "ebi.q.requis": {"one": "Fehlt: {noms}", "other": "Fehlen: {noms}"},
   "ebi.q.recommandes": {"one": "Empfohlen, leer: {noms}", "other": "Empfohlen, leer: {noms}"},
-  "ebi.q.photos": "{n} Foto(s): füge {manque} hinzu",
+  "ebi.q.photos": { one: "{n} Foto: füge {manque} hinzu", other: "{n} Fotos: füge {manque} hinzu" },
   "ebi.q.description": "Schreib ein paar Sätze",
   "ebi.q.propose": "Vorschlag ({n}/80): {titre}",
   "ebi.q.geste.utiliser": "Übernehmen",

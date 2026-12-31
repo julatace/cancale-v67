@@ -76,10 +76,11 @@ function ligneStyleFavori(x) {
   return 'Style demandé : ' + l.join(' ; ');
 }
 // Le tutoiement / vouvoiement demandé est-il tenu ? (le français seulement ; rien de demandé ⇒ oui)
+// (29 déc.) sans lookbehind (Safari < 16.4, audit-safari) : « t' » collé à une lettre s'écrit dans l'alternative, même réponse.
 function adresseTenueFavori(t, style) {
   const s = styleFavoriPropre(style); if (!s || !s.adresse || s.adresse === 'libre') return true;
   const v = ' ' + String(t || '').toLowerCase().replace(/\{[a-z_]+\}/g, ' ').replace(/[’]/g, "'") + ' ', B = '[^a-zà-ÿ0-9]';
-  return s.adresse === 'vous' ? !new RegExp(B + "(?:tu|te|toi|ton|ta|tes|t')" + '(?:' + B + "|(?<=t')[a-zà-ÿ])").test(v) : !new RegExp(B + '(?:vous|votre|vos)' + B).test(v);
+  return s.adresse === 'vous' ? !new RegExp(B + "(?:(?:tu|te|toi|ton|ta|tes|t')" + B + "|t'[a-zà-ÿ])").test(v) : !new RegExp(B + '(?:vous|votre|vos)' + B).test(v);
 }
 
 const fiaPropre = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f{}<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -420,7 +421,9 @@ function variantesFavoriParRegles(exemples, offre, style, n = 30) {
   // Ses phrases ; une phrase faite de deux propositions (« merci pour le favori, je peux l'expédier rapidement ») compte pour deux, chacune
   //   d'au moins trois mots ; une fin écrite en proposition (« …, bonne journée ») devient SA fin.
   const point = (x) => (/[.!?…]$/.test(x) ? x : x + '.'), maj = (x) => x.charAt(0).toUpperCase() + x.slice(1), mots = (x) => x.split(/\s+/).filter(Boolean).length;
-  const coupe = (t) => t.split(/(?<=[.!?…])\s+/).map((x) => x.trim()).filter(Boolean).flatMap((x) => {
+  // (29 déc.) sans lookbehind (Safari < 16.4, audit-safari) : la même coupe que `t.split(/(?<=[.!?…])\s+/)`.
+  const phrasesDe = (t) => { const o = []; let de = 0; for (const m of t.matchAll(/[.!?…](\s+)/g)) { const a = m.index + 1; o.push(t.slice(de, a)); de = a + m[1].length; } o.push(t.slice(de)); return o; };
+  const coupe = (t) => phrasesDe(t).map((x) => x.trim()).filter(Boolean).flatMap((x) => {
     const c = x.replace(/[.!?…]+$/, '').split(/,\s+/);
     return c.length >= 2 && c.length <= 3 && c.every((y) => mots(y) >= 2) && c.slice(0, -1).every((y) => mots(y) >= 3) ? c.map((y) => point(maj(y.trim()))) : [point(x)];
   });
@@ -455,8 +458,120 @@ function variantesFavoriParRegles(exemples, offre, style, n = 30) {
   }
   return out;
 }
-function lotEcritParVrm(offre, style) {
+// (30 déc., Julien : « les messages favoris doivent être mieux ») LA LANGUE DU SITE : un compte vinted.it, .de, .es (ou un autre pays, en anglais)
+//   reçoit les messages écrits par VRM dans SA langue — jamais du français à un acheteur italien. Mêmes règles que les trente du français : courts,
+//   aucun prix sans offre, aucune pression, aucun « vendre », {pseudo} {article} {prix_offre} posés par l'extension. Le tutoiement de Vinted
+//   dans ces pays ; le tu / vous de SON style ne vaut que pour le français.
+const FAVORI_ECRITS_LANGUES = Object.freeze({
+  en: Object.freeze({
+    base: Object.freeze([
+      'Hi {pseudo}, thanks for adding {article} to your favourites. It is still available.',
+      'Hi {pseudo}, thanks for the like on {article}. Happy to answer any question.',
+      'Hello {pseudo}, thanks for your interest in {article}. I ship it carefully after purchase.',
+      'Hi {pseudo}, glad you like {article}. Ask me if you want more photos.',
+      'Thanks for the favourite, {pseudo}. {article} is ready to ship.',
+      'Hi {pseudo}, thanks for liking {article}. Let me know if you need a measurement.',
+      'Hello {pseudo}, {article} is still available. Have a nice day.',
+      'Hi {pseudo}, thanks for the favourite. I am here if you have a question about {article}.',
+      'Thanks {pseudo} for liking {article}. It ships quickly and well packed.',
+      'Hi {pseudo}, thanks for noticing {article}. Feel free to message me.',
+    ]),
+    offre: Object.freeze([
+      'Hi {pseudo}, thanks for the favourite. I can let you have {article} for {prix_offre}.',
+      'Hi {pseudo}, thanks for liking {article}. I sent you an offer at {prix_offre}.',
+      'Hello {pseudo}, {article} is yours for {prix_offre} if you like. The offer is in the chat.',
+      'Thanks for the favourite, {pseudo}. Here is an offer at {prix_offre} for {article}.',
+      'Hi {pseudo}, I can do {prix_offre} for {article}. Have a nice day.',
+      'Hi {pseudo}, thanks for your interest. {article} at {prix_offre} for you.',
+      'Hello {pseudo}, thanks for the like. I made you an offer at {prix_offre}.',
+      'Hi {pseudo}, an offer at {prix_offre} is waiting for you on {article}.',
+      'Thanks {pseudo} for liking {article}. I can let it go for {prix_offre}.',
+      'Hi {pseudo}, thanks for the favourite. {prix_offre} for {article}, shipped with care.',
+    ]),
+  }),
+  es: Object.freeze({
+    base: Object.freeze([
+      'Hola {pseudo}, gracias por añadir {article} a favoritos. Sigue disponible.',
+      'Hola {pseudo}, gracias por el favorito en {article}. Te respondo encantado si tienes dudas.',
+      'Hola {pseudo}, gracias por tu interés en {article}. Lo envío con cuidado tras la compra.',
+      'Hola {pseudo}, me alegra que te guste {article}. Si quieres más fotos, dímelo.',
+      'Gracias por el favorito, {pseudo}. {article} está listo para enviar.',
+      'Hola {pseudo}, gracias por fijarte en {article}. Si necesitas una medida, pregúntame.',
+      'Hola {pseudo}, {article} sigue disponible. Que tengas buen día.',
+      'Hola {pseudo}, gracias por el favorito. Aquí estoy si tienes una pregunta sobre {article}.',
+      'Gracias {pseudo} por tu favorito en {article}. Lo envío rápido y bien embalado.',
+      'Hola {pseudo}, gracias por tu favorito. Escríbeme cuando quieras.',
+    ]),
+    offre: Object.freeze([
+      'Hola {pseudo}, gracias por el favorito. Te dejo {article} a {prix_offre}.',
+      'Hola {pseudo}, gracias por fijarte en {article}. Te he enviado una oferta a {prix_offre}.',
+      'Hola {pseudo}, {article} puede ser tuyo por {prix_offre}. La oferta está en el chat.',
+      'Gracias por el favorito, {pseudo}. Tienes una oferta a {prix_offre} por {article}.',
+      'Hola {pseudo}, te propongo {article} a {prix_offre}. Que tengas buen día.',
+      'Hola {pseudo}, gracias por tu interés. {article} a {prix_offre} para ti.',
+      'Hola {pseudo}, gracias por el favorito. Te hice una oferta a {prix_offre}.',
+      'Hola {pseudo}, tienes una oferta a {prix_offre} en {article}.',
+      'Gracias {pseudo} por tu favorito en {article}. Te lo dejo a {prix_offre}.',
+      'Hola {pseudo}, gracias por el favorito. {article} a {prix_offre}, enviado con cuidado.',
+    ]),
+  }),
+  it: Object.freeze({
+    base: Object.freeze([
+      'Ciao {pseudo}, grazie per aver aggiunto {article} ai preferiti. È ancora disponibile.',
+      'Ciao {pseudo}, grazie per il preferito su {article}. Rispondo volentieri alle tue domande.',
+      'Ciao {pseudo}, grazie per l’interesse per {article}. Lo spedisco con cura dopo l’acquisto.',
+      'Ciao {pseudo}, mi fa piacere che {article} ti piaccia. Se vuoi altre foto, chiedimi.',
+      'Grazie per il preferito, {pseudo}. Ti spedisco {article} con cura dopo l’acquisto.',
+      'Ciao {pseudo}, grazie per aver notato {article}. Se ti serve una misura, chiedimi.',
+      'Ciao {pseudo}, {article} è ancora disponibile. Buona giornata.',
+      'Ciao {pseudo}, grazie per il preferito. Sono qui se hai una domanda su {article}.',
+      'Grazie {pseudo} per il preferito su {article}. Lo spedisco in fretta e ben imballato.',
+      'Ciao {pseudo}, grazie per il preferito. Scrivimi quando vuoi.',
+    ]),
+    offre: Object.freeze([
+      'Ciao {pseudo}, grazie per il preferito. Ti lascio {article} a {prix_offre}.',
+      'Ciao {pseudo}, grazie per aver notato {article}. Ti ho inviato un’offerta a {prix_offre}.',
+      'Ciao {pseudo}, {article} può essere tuo per {prix_offre}. L’offerta è nella chat.',
+      'Grazie per il preferito, {pseudo}. C’è un’offerta a {prix_offre} per {article}.',
+      'Ciao {pseudo}, ti propongo {article} a {prix_offre}. Buona giornata.',
+      'Ciao {pseudo}, grazie per l’interesse. {article} a {prix_offre} per te.',
+      'Ciao {pseudo}, grazie per il preferito. Ti ho fatto un’offerta a {prix_offre}.',
+      'Ciao {pseudo}, ti aspetta un’offerta a {prix_offre} su {article}.',
+      'Grazie {pseudo} per il preferito su {article}. Te lo lascio a {prix_offre}.',
+      'Ciao {pseudo}, grazie per il preferito. {article} a {prix_offre}, spedito con cura.',
+    ]),
+  }),
+  de: Object.freeze({
+    base: Object.freeze([
+      'Hallo {pseudo}, danke, dass du {article} gemerkt hast. Der Artikel ist noch verfügbar.',
+      'Hallo {pseudo}, danke für dein Like bei {article}. Ich beantworte gern deine Fragen.',
+      'Hallo {pseudo}, danke für dein Interesse an {article}. Ich verschicke sorgfältig nach dem Kauf.',
+      'Hallo {pseudo}, schön, dass dir {article} gefällt. Wenn du mehr Fotos möchtest, sag Bescheid.',
+      'Danke für dein Like, {pseudo}. {article} ist versandbereit.',
+      'Hallo {pseudo}, danke fürs Merken von {article}. Brauchst du ein Maß, frag mich einfach.',
+      'Hallo {pseudo}, {article} ist noch zu haben. Einen schönen Tag.',
+      'Hallo {pseudo}, danke für dein Like. Ich bin da, wenn du eine Frage zu {article} hast.',
+      'Danke {pseudo} fürs Merken von {article}. Ich verschicke schnell und gut verpackt.',
+      'Hallo {pseudo}, danke für dein Like. Schreib mir gern.',
+    ]),
+    offre: Object.freeze([
+      'Hallo {pseudo}, danke für dein Like. Ich lasse dir {article} für {prix_offre}.',
+      'Hallo {pseudo}, danke fürs Merken von {article}. Ich habe dir ein Angebot über {prix_offre} geschickt.',
+      'Hallo {pseudo}, für {prix_offre} gehört {article} dir. Das Angebot ist im Chat.',
+      'Danke für dein Like, {pseudo}. Es gibt ein Angebot über {prix_offre} für {article}.',
+      'Hallo {pseudo}, ich biete dir {article} für {prix_offre} an. Einen schönen Tag.',
+      'Hallo {pseudo}, danke für dein Interesse. {article} für {prix_offre} für dich.',
+      'Hallo {pseudo}, danke für dein Like. Ich habe dir ein Angebot über {prix_offre} gemacht.',
+      'Hallo {pseudo}, ein Angebot über {prix_offre} wartet auf dich bei {article}.',
+      'Danke {pseudo} fürs Merken von {article}. Ich lasse dir den Artikel für {prix_offre}.',
+      'Hallo {pseudo}, danke für dein Like. {article} für {prix_offre}, sorgfältig verschickt.',
+    ]),
+  }),
+});
+function lotEcritParVrm(offre, style, langue) {
   const s = styleFavoriPropre(style), tu = !!(s && s.adresse === 'tu'), o = offre === true, st = { adresse: tu ? 'tu' : 'vous' };
+  const L = FAVORI_ECRITS_LANGUES[langue];
+  if (L) { const stL = { adresse: 'libre' }, textes = validerLotFavoris({ messages: L[o ? 'offre' : 'base'] }, o, stL); return textes.length ? { at: 0, offre: o, style: stL, textes, ia: 'ecrit', defaut: true, langue } : null; }
   const textes = validerLotFavoris({ messages: FAVORI_ECRITS[st.adresse + (o ? 'Offre' : '')] }, o, st);
   return textes.length ? { at: 0, offre: o, style: st, textes, ia: 'ecrit', defaut: true } : null;
 }
@@ -464,11 +579,12 @@ function lotEcritParVrm(offre, style) {
 const sourceLotFavori = (choix) => (choix === 'chrome' || choix === 'vrm' ? choix : 'ecrit');
 // LE LOT QUI SERT : écrit par VRM ⇒ SA copie modifiée s'il en a une (même offre), sinon les trente de VRM ; une IA choisie ⇒ le lot que cette IA
 //   a écrit (comme avant), sinon rien (l'IA écrit pour chaque article, comme avant). `stocke` : la ligne relue (`lotFavorisPropre`).
-function lotFavoriQuiSert(stocke, choix, offre, style) {
+// `langue` (facultatif) : la langue du SITE du compte (vinted.it ⇒ 'it') ; absente ou 'fr' ⇒ comme avant.
+function lotFavoriQuiSert(stocke, choix, offre, style, langue) {
   const src = sourceLotFavori(choix), o = offre === true;
-  if (src === 'ecrit') return stocke && stocke.ia === 'ecrit' && stocke.offre === o ? stocke : lotEcritParVrm(o, style);
+  if (src === 'ecrit') return stocke && stocke.ia === 'ecrit' && stocke.offre === o ? stocke : lotEcritParVrm(o, style, langue);
   return stocke && stocke.ia !== 'ecrit' ? stocke : null;
 }
 // </favoris-ia-regle>
 
-export { FAVORI_ECRITS, lotEcritParVrm, variantesFavoriParRegles, sourceLotFavori, lotFavoriQuiSert, PRESSION_FAVORI, sensFavori, schemaFavoriLot, unDuLotFavori, raisonLotFavori, FAVORI_LOT, CONSIGNE_FAVORI_LOT, SCHEMA_FAVORI_LOT, donneesFavoriLot, validerLotFavoris, lotFavorisPropre, choisirDuLot, STYLE_FAVORI, STYLE_FAVORI_DEFAUT, styleFavoriPropre, erreurPlusFavori, ligneStyleFavori, adresseTenueFavori, FAVORI_IA, CONSIGNE_FAVORI, SCHEMA_FAVORI, modeMessageFavori, faitsFavori, donneesFavoriIa, nombresPermisFavori, validerMessageFavoriIa, cleCacheFavoriIa, messageFavoriFinal };
+export { FAVORI_ECRITS, FAVORI_ECRITS_LANGUES, lotEcritParVrm, variantesFavoriParRegles, sourceLotFavori, lotFavoriQuiSert, PRESSION_FAVORI, sensFavori, schemaFavoriLot, unDuLotFavori, raisonLotFavori, FAVORI_LOT, CONSIGNE_FAVORI_LOT, SCHEMA_FAVORI_LOT, donneesFavoriLot, validerLotFavoris, lotFavorisPropre, choisirDuLot, STYLE_FAVORI, STYLE_FAVORI_DEFAUT, styleFavoriPropre, erreurPlusFavori, ligneStyleFavori, adresseTenueFavori, FAVORI_IA, CONSIGNE_FAVORI, SCHEMA_FAVORI, modeMessageFavori, faitsFavori, donneesFavoriIa, nombresPermisFavori, validerMessageFavoriIa, cleCacheFavoriIa, messageFavoriFinal };

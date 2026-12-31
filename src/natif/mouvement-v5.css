@@ -13,9 +13,10 @@
    dialogue d'ordinateur 260/180 (depuis le point touché). */
 @layer vrm-v3 {
   :root {
-    --m-sortie: cubic-bezier(.23, 1, .32, 1);
-    --m-tiroir: cubic-bezier(.32, .72, 0, 1);
-    --m-appui: 160ms; --m-entree: 220ms; --m-sortie-d: 160ms; --m-feuille: 300ms; --m-feuille-s: 210ms;
+    /* (30 déc., v18-fluide) alias du jeu unique (src/natif/jetons.css, --mvt-*) : feuille 280 / sortie 160 (≈ 70 %). */
+    --m-sortie: var(--mvt-sortie, cubic-bezier(.23, 1, .32, 1));
+    --m-tiroir: var(--mvt-tiroir, cubic-bezier(.32, .72, 0, 1));
+    --m-appui: var(--mvt-court, 160ms); --m-entree: var(--mvt, 220ms); --m-sortie-d: var(--mvt-court, 160ms); --m-feuille: var(--mvt-long, 280ms); --m-feuille-s: 200ms;
       }
 
   @media (prefers-reduced-motion: no-preference) {

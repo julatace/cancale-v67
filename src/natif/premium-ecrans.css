@@ -45,11 +45,6 @@ html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran
   --n-ombre-carte: none;
   --n-ombre-xs: none;
   --n-barre: rgb(34 38 43 / .94);
-  /* le plein et l'accent : l'encre claire (perle), plus jamais le vert */
-  --n-accent: var(--n-encre);
-  --n-plein: var(--n-encre);
-  --n-sur-plein: #22262B;
-  --n-teinte: rgb(255 255 255 / .12);
   /* « fait / en route » : neutres (le vert ne dit que l'argent gagné) */
   --n-vert: var(--n-encre); --n-vert-fond: rgb(255 255 255 / .08); --n-vert-bord: rgb(255 255 255 / .14);
   --n-teal: var(--n-encre-2); --n-teal-fond: rgb(255 255 255 / .08); --n-teal-bord: rgb(255 255 255 / .14);
@@ -76,12 +71,10 @@ html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran
 
 /* la barre d'onglets et le volet de détail de ces écrans : le même noir (la barre est la sœur suivante de l'écran) */
 html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-main[data-ecran="compta"], .vrm-main[data-ecran="argent"], .vrm-main[data-ecran="messages"]) ~ .n-onglets {
-  --n-accent: var(--n-encre); --n-teinte: rgb(255 255 255 / .10);   /* l'onglet actif : neutre (le vert ne dit que l'argent gagné) */
   background-color: rgb(34 38 43 / .94); box-shadow: inset 0 1px 0 rgb(255 255 255 / .07);
 }
 html[data-theme="dark"] :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-main[data-ecran="compta"], .vrm-main[data-ecran="argent"], .vrm-main[data-ecran="messages"]) ~ .n-coque-detail {
   --n-fond: #22262B; --n-carte: #2E3339; --n-carte-2: #383E45; --n-trait: rgb(255 255 255 / .07);
-  --n-accent: var(--n-encre); --n-plein: var(--n-encre); --n-sur-plein: #22262B;
   background-color: #22262B;
 }
 

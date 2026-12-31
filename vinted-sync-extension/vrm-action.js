@@ -64,6 +64,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   .ti { font: 500 14px/1.35 var(--vu-police); color: var(--vu-sur-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .suite { font: 500 15px/1.4 var(--vu-police); color: var(--vu-sur-2); font-feature-settings: "tnum" 1; font-variant-numeric: tabular-nums; }
   .suite b { color: var(--vu-sur); font-size: 17px; }
+  .suite .garde { display: block; margin-top: 6px; color: var(--vu-sur); font-weight: 600; }
   .suiv { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid rgb(255 255 255/.16); }
   .suiv-t { font: 600 13px/1.3 var(--vu-police); color: var(--vu-sur-2); }
   .suiv-l { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -203,6 +204,10 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   .fav-fin-t { font: 700 20px/1.25 var(--vu-police); letter-spacing: -.01em; color: var(--vu-sur); }
   @media (max-width: 560px) { .fav .boite, .boite.fav { width: 100%; min-height: 100%; border-radius: 0; align-content: start; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); } .fav .gestes { grid-template-columns: 1fr; } .fav-liste { max-height: none; } }
   @media (prefers-reduced-motion: reduce) { .fav-etape .pu { animation: none; } }
+  .fav-l[data-pop] .fav-e { animation: fav-pop 520ms cubic-bezier(.34, 1.4, .64, 1) both; }
+  @keyframes fav-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+  @keyframes fav-fondu { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .fav-l[data-pop] .fav-e { animation: fav-fondu 200ms ease both; } }
   /* ══ 5.473 (Julien, 1er déc. : « c'est quoi la pause […] améliore encore le design ») — les couleurs de l'app (neutres, aucun
      vert ni orange), la pause dite en clair (une phrase, l'heure, le compte à rebours, « Pourquoi ? »), des pastilles d'état
      lisibles sans couleur (✓ Envoyé · En cours à l'encre · En attente au contour · En pause en pointillé · Pas envoyé en gras),
@@ -292,6 +297,27 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   .fav-l[data-ouvert] .lr { display: block; }
   .fc-fin { display: inline-flex; align-items: center; gap: 4px; color: var(--n-encre-2, #8E8E95); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { .segs i[data-s="cours"], .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before { animation: none; } }
+  /* ══ 29 déc. (<serie-visuel>) — L'ONGLET DE TRAVAIL d'une REPUBLICATION, comme la carte de la série du panneau : segments
+     teal (le fait se remplit, l'en cours se remplit en boucle), le point « en direct » qui bat doucement, la photo dans un
+     anneau teal, « Pause après celle-ci » devant, « Tout arrêter » en lien discret (même geste, même garde délibérée).
+     Présentation seule ; les favoris (.fav) gardent leur dessin. */
+  .boite:not(.fav):has([data-action-quoi="republier"]) { --sr-t: var(--vrm-vif, #5EC8CF); }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .h .vu-point { background: var(--sr-t); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sr-t) 22%, transparent); animation: sr18-pouls 2s ease-in-out infinite; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs { height: 6px; gap: 4px; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i { position: relative; overflow: hidden; border-radius: 3px; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="fait"] { background: var(--sr-t); }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="cours"] { background: var(--n-carte-2, #202024); animation: none; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="cours"]::after { content: ''; position: absolute; inset: 0; background: var(--sr-t); transform-origin: left center; animation: sr18-remplit 2.4s cubic-bezier(.65, 0, .35, 1) infinite; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .photo::after { content: ''; position: absolute; inset: -5px; border-radius: 16px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--sr-t) 55%, transparent); pointer-events: none; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes [data-pause-apres] { order: -1; flex: 1 1 200px; background: var(--n-encre, #F5F5F7) !important; color: var(--n-carte, #0B0B0D) !important; box-shadow: none !important; font-weight: 600; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes [data-reduire] { flex: 0 0 auto; }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-arret { order: 2; flex: 0 0 auto; min-width: 44px; padding: 0 8px; background: transparent !important; box-shadow: none !important; color: var(--n-encre-2, #A0A0A8) !important; font-weight: 500; }
+  @media (hover: hover) { .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-arret:hover { color: var(--vu-encre, #F5F5F7); text-decoration: underline; text-underline-offset: 3px; } }
+  .boite:not(.fav):has([data-action-quoi="republier"]) .gestes .vu-btn:active { transform: scale(.97); }
+  @keyframes sr18-pouls { 0%, 100% { opacity: 1; transform: scale(1); } 15% { transform: scale(1.35); } 30% { transform: scale(1); } 45% { opacity: .55; transform: scale(1.2); } 60% { transform: scale(1); } }
+  @keyframes sr18-remplit { 0% { transform: scaleX(.08); opacity: 1; } 80% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .boite:not(.fav):has([data-action-quoi="republier"]) .h .vu-point, .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="cours"]::after { animation: none; } .boite:not(.fav):has([data-action-quoi="republier"]) .vu-segs i[data-s="cours"]::after { transform: scaleX(.5); } }
 </style><div class="vu-racine" data-racine data-theme="sombre"></div>`;
   U.monter(ombre);
   const racine = ombre.querySelector('[data-racine]');
@@ -417,8 +443,10 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     const prochain = Number(a.prochain) > Date.now() ? Number(a.prochain) : 0;
     // 5.642 (Julien : « informer que VRM publiera ensuite le brouillon », « pas laisser aller sur Vinted en attendant ») :
     //    le brouillon attend SA mise en ligne — l'heure dite, le compte à rebours, l'écran reste.
+    // 30 déc. (Julien : « il faut bien que VRM dise attention à ne rien toucher, VRM s'en occupe ») : dit sous l'heure, calme.
     if (a.attente === 'publication' && Number(a.prochain) > 0) return `<b data-action-pub="${Number(a.prochain)}">${esc(T('a_pub_attente', { h: hm(Number(a.prochain)) }))}</b>`
-      + (prochain ? ` · <span data-action-dans="${prochain}" data-dans-cle="a_pub_dans">${esc(T('a_pub_dans', { dans: U.duree(prochain - Date.now()) }))}</span>` : ` · ${esc(T('a_pub_maintenant'))}`);
+      + (prochain ? ` · <span data-action-dans="${prochain}" data-dans-cle="a_pub_dans">${esc(T('a_pub_dans', { dans: U.duree(prochain - Date.now()) }))}</span>` : ` · ${esc(T('a_pub_maintenant'))}`)
+      + `<span class="garde" data-action-garde>${esc(T('a_touche_rien'))}</span>`;
     return a.enCours ? esc(T('a_en_cours')) : prochain ? `<b data-action-dans="${prochain}">${esc(T('a_ensuite', { dans: U.duree(prochain - Date.now()) }))}</b>${QUOI[a.quoi] ? ' · ' + esc(T(QUOI[a.quoi], { n: Number(a.limite) > 0 ? Number(a.limite) : 15 })) : ''}` : esc(T('a_en_cours'));
   };
   const suivantsHtml = (a) => {
@@ -448,7 +476,14 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   let atelier7 = null;
   const lireAtelier7 = () => { try { chrome.storage.local.get('vrmAtelierRepub', (g) => { void chrome.runtime.lastError; atelier7 = (g && g.vrmAtelierRepub) || null; }); } catch (_) {} };
   lireAtelier7();
-  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmAtelierRepub) atelier7 = ch.vrmAtelierRepub.newValue || null; }); } catch (_) {}
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmAtelierRepub) { atelier7 = ch.vrmAtelierRepub.newValue || null; try { rendre(); } catch (_) {} } }); } catch (_) {}
+  // <repub-une-voix> 30 déc. : carte vue (`data-serie-visible`) ⇒ la page se tait ; sinon, série vivante ⇒ UNE pastille (`U.serieVoix`).
+  const carteSerieVue = () => { const b = document.getElementById('vrm-badge'); return !!(b && b.hasAttribute('data-serie-visible')); };
+  const serieDeA = (a) => !!(atelier7 && Array.isArray(atelier7.ids) && a && a.sorte === 'republier' && !a.formulaire && a.item && atelier7.ids.map(String).includes(String(a.item.id || '')));
+  const voixSerie = () => (U.serieVoix && atelier7 ? U.serieVoix(atelier7) : null);
+  const serieTexte = (v) => T('sv_pastille', { f: v.f, n: v.n, p: v.phrase });
+  try { const ob = new MutationObserver(() => { try { rendre(); } catch (_) {} }); const brancherOb = () => { const b = document.getElementById('vrm-badge'); if (b) { ob.observe(b, { attributes: true, attributeFilter: ['data-serie-visible'] }); return true; } return false; };
+    if (!brancherOb()) { const t = setInterval(() => { if (brancherOb()) clearInterval(t); }, 1000); setTimeout(() => clearInterval(t), 60000); } } catch (_) {}
   const pauseBoutonHtml = () => (filePause ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol ? ' disabled' : ''}>${esc(T('q7_pause_apres'))}</button>`);
   const pauseDitHtml = () => (filePause === 'apres' ? `<div class="dit" role="status" data-pause-dit="apres">${esc(T('q7_pause_attente'))}</div>` : filePause === 'oui' ? `<div class="dit" role="status" data-pause-dit="oui">${esc(T('q7_pause_oui'))}</div>` : '');
   // (une modification d'annonce dit la phrase dans SA frise : jamais deux fois)
@@ -478,24 +513,34 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
       : d.valider === 'refus' ? `<div class="dv" data-depot-valider="refus"><span class="pu" aria-hidden="true">!</span><span><b>${esc(T('d_valider_refus'))}</b>${d.raison ? `<small>${esc(d.raison)}</small>` : ''}<small>${esc(T('d_valider_geste'))}</small></span></div>` : '';
     return `<div class="depot" data-depot="${esc(String(d.id))}" data-depot-n="${vus.length}" data-depot-reste-n="${(d.reste || []).length}"><div class="dt">${esc(T('d_titre'))}</div><ol class="dl" aria-label="${esc(T('d_titre'))}">${lignes}</ol>${reste ? `<ul class="dr">${reste}</ul>` : ''}${v}</div>`;
   };
+  // <etape-repub-une> : l'étape en cours par la règle commune (vrm-ui.js `etapeRepub`) — les preuves de la paire de l'atelier et
+  //    de la frise d'abord, sinon l'étape annoncée ; la carte du panneau et la boîte Tâches lisent la même.
+  const etapeUne = (a, rp) => { const it = (a && a.item) || {}, id = String(it.id || '');
+    const pa = atelier7 && atelier7.paires && atelier7.paires[id] && atelier7.paires[id].preuves ? atelier7.paires[id].preuves : {};
+    const mo = a && a.modif && String(a.modif.id || '') === id ? a.modif : null;
+    const pr = Object.assign({}, pa, (mo && mo.preuves) || {});
+    return U.etapeRepub ? U.etapeRepub({ preuves: pr, modif: !!mo, repub: rp, id }).i : Math.max(0, Math.min(4, Number(rp && rp.fait) || 0)); };
   // 29 déc. (<repub-dans-panneau>) : la ligne de la pastille — N°, place dans la série, étape PROUVÉE suivante, compte à rebours.
   let agrandiRepub = false;
   function pastilleRepubTexte(a) {
     const it = a.item || {}, n = String(it.num || (numPour === String(it.id || '') ? num : '') || '');
     const rp = a.repub && String(a.repub.id || it.id || '') === String(it.id || '') ? a.repub : null;
-    const fait = rp ? Math.max(0, Math.min(4, Number(rp.fait) || 0)) : 0, du = rp && Number(rp.du) > Date.now() ? Number(rp.du) : 0;
+    const fait = etapeUne(a, rp), du = rp && Number(rp.du) > Date.now() ? Number(rp.du) : 0;
     const k = ['coffre', 'brouillon', 'supprimee', 'enligne'][Math.min(3, fait)];
     const etape = k === 'enligne' && du ? T('r_enligne_dans', { dans: U.duree(du - Date.now()) }) : T('m3_e_' + k);
+    // 30 déc. (Julien : « quand c'est en brouillon et que ça va bientôt être mis en ligne, il faut bien que VRM dise attention à ne
+    //    rien toucher ») : l'article nommé, le compte à rebours, et « ne touche à rien, VRM s'en occupe ».
+    if (k === 'enligne' && du) { const ti = String(it.titre || '').replace(/\s+/g, ' ').trim(); return [n ? 'N° ' + n : '', ti.length > 28 ? ti.slice(0, 27) + '…' : ti, etape, T('a_touche_rien_court')].filter(Boolean).join(' · '); }
     return [n ? 'N° ' + n : '', T(NOMS[a.sorte] || 'a_republier') + ' ' + compte(a), etape].filter(Boolean).join(' · ');
   }
-  setInterval(() => { if (vue !== 'pastille-repub' || !action) return; const el = racine.querySelector('[data-action-repub-pastille] .t'); if (el) { const t = pastilleRepubTexte(action); if (el.textContent !== t) el.textContent = t; } }, 1000);
+  setInterval(() => { if (vue === 'pastille-serie') { const v = voixSerie(), el = racine.querySelector('[data-action-serie] .t'); if (v && el) { const t = serieTexte(v); if (el.textContent !== t) el.textContent = t; } return; } if (vue !== 'pastille-repub' || !action) return; const el = racine.querySelector('[data-action-repub-pastille] .t'); if (el) { const t = pastilleRepubTexte(action); if (el.textContent !== t) el.textContent = t; } }, 1000);
   const chaineHtml = (a) => {
     if (depotDe(a)) return depotHtml(a);
     if (modifDe(a)) return modifHtml(a);
     const it = a.item || {};
     const rp = a.sorte === 'republier' && a.repub && String(a.repub.id || '') === String(it.id || '') ? a.repub : null;
     if (!rp) return '';
-    const fait = Math.max(0, Math.min(4, Number(rp.fait) || 0)); const du = Number(rp.du) > Date.now() ? Number(rp.du) : 0;
+    const fait = etapeUne(a, rp); const du = Number(rp.du) > Date.now() ? Number(rp.du) : 0;
     return `<ol class="chaine" aria-label="${esc(T('r_etapes'))}" data-action-chaine="${fait}">${['coffre', 'brouillon', 'supprimee', 'enligne'].map((k, i) => {
       const etat = i < fait ? 'faite' : i === fait ? 'encours' : 'attente';
       const nom = k === 'enligne' && du ? T('r_enligne_dans', { dans: U.duree(du - Date.now()) }) : k === 'coffre' && i === fait && rp.photos && rp.photos.total > 0 ? `${T('r_coffre')} · ${T('r_photos', { fait: Math.min(rp.photos.fait + 1, rp.photos.total), total: rp.photos.total })}` : T('r_' + k);
@@ -639,12 +684,17 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     return out;
   }
   const favOuverts = new Set();   // 5.583 : les lignes touchées (la raison montrée), gardées d'un rendu à l'autre
+  // 29 déc. (<fv29>) : la ligne qui devient « envoyé » fait sauter sa pastille UNE fois (mouvement réduit : un fondu de 200 ms).
+  const favEtatsVus = new Map(), favPop = new Map();
   function favLigneHtml(g) {
-    const x = g.x, e = g.e;
+    const x = g.x, e = g.e, idL = String(x.id || ''), avant = favEtatsVus.get(idL);
+    if (avant && avant !== 'envoye' && e === 'envoye') favPop.set(idL, Date.now() + 900);
+    favEtatsVus.set(idL, e);
+    const pop = Number(favPop.get(idL)) > Date.now();
     const raison = e === 'deja' ? T('fa_l_deja') : x.r && RAISONS_FAV.includes(x.r) && !['envoye', 'cours', 'attente', 'pause'].includes(e) ? T('fa_r_' + x.r) : '';
     const sous = [g.n > 1 ? T('fp_personnes', { n: g.n }) : '', g.offre ? T(g.offre === g.n ? 'fp_avec_offre' : 'fp_avec_offre_n', { n: g.offre }) : '', raison].filter(Boolean).join(' · ');
     const lab = T(e === 'pause' ? 'fp_l_pause' : 'fa_l_' + e);
-    return `<li class="fav-l" data-e="${e}" data-fav-ligne="${esc(x.id || '')}" data-fav-n="${g.n}"${favOuverts.has(String(x.id || '')) ? ' data-ouvert' : ''}>${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async" loading="lazy">` : '<span class="ph" aria-hidden="true"></span>'}`
+    return `<li class="fav-l" data-e="${e}" data-fav-ligne="${esc(x.id || '')}" data-fav-n="${g.n}"${favOuverts.has(String(x.id || '')) ? ' data-ouvert' : ''}${pop ? ' data-pop' : ''}>${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async" loading="lazy">` : '<span class="ph" aria-hidden="true"></span>'}`
       + `<span class="lw"><span class="lt"><span class="ltt">${esc(x.titre || T('fa_article'))}</span>${g.n > 1 ? ` <span class="fx" data-fav-fois="${g.n}">×${g.n}</span>` : ''}</span>${sous ? `<span class="lr"${raison ? ` data-fav-raison="${esc(x.r)}"` : ''}>${esc(sous)}</span>` : ''}</span>`
       + `<span class="fav-e" data-e="${e}" title="${esc(lab)}" aria-label="${esc(lab)}" role="img">${e === 'envoye' && Number(x.at) > 0 ? `<span class="h" aria-hidden="true">${esc(hm(Number(x.at)))}</span>` : ''}<span class="lab">${esc(lab)}</span></span></li>`;
   }
@@ -729,6 +779,19 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   function rendre() {
     accrocher();
     const a = action;
+    if ((!a || serieDeA(a)) && !(a && (vintedParle || a.verification || a.robot)) && !agrandiRepub) {
+      const v = voixSerie();
+      if (v && (a ? serieDeA(a) : v.vivante)) {
+        clearInterval(minuteur); minuteur = null; deverrouiller(); gel(false); hote.removeAttribute('data-cote-bas');
+        if (carteSerieVue() || !v.vivante) { vue = 'serie-tue'; hote.style.display = 'none'; poser(''); return; }
+        hote.style.display = 'block';
+        const t = serieTexte(v);
+        if (vue === 'pastille-serie') { const el = racine.querySelector('[data-action-serie] .t'); if (el && el.textContent !== t) el.textContent = t; if (el) { racine.querySelector('[data-action-serie]').setAttribute('data-k', v.k); return; } }
+        vue = 'pastille-serie';
+        poser(`<div class="pastille vu-coque" role="status" data-action-pastille data-action-repub-pastille data-action-serie data-k="${esc(v.k)}"><span class="vu-point"${v.mot === 'pause' || v.mot === 'arret' ? ' data-k="geste"' : ''}></span><span class="t">${esc(t)}</span></div>`);
+        return;
+      }
+    }
     // 5.410.5 : une vérification VUE sur la page pendant cet arrêt (sinon c'est un refus d'une requête, rien à faire ici).
     if (vintedParle === 'verification') iframeVue = true; else if (!a || !a.robot) iframeVue = false;
     if (!a) { hote.removeAttribute('data-cote-bas'); clearInterval(minuteur); minuteur = null; vue = ''; hote.style.display = 'none'; poser(''); deverrouiller(); gel(false); return; }

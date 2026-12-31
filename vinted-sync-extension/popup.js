@@ -297,7 +297,7 @@ function nomVinted(v) {
 // Les trois sites que l'extension lit (les logos de l'app, vrm-accueil.js) ; eBay n'y est pas : il se relie dans VRM.
 function logosSites() {
   const A = globalThis.VRM_ACCUEIL; if (!A || !A.LOGOS) return '';
-  return `<div class="cx-sites" aria-hidden="true">${['vinted', 'leboncoin', 'vestiaire'].map((s) => `<span class="cx-site"><i class="ac-logo" data-site="${s}">${A.LOGOS[s]}</i><small>${esc(A.SITES[s] === 'Vestiaire Collective' ? 'Vestiaire' : A.SITES[s])}</small></span>`).join('')}</div>`;
+  return `<div class="cx-sites" aria-hidden="true">${['vinted', 'leboncoin', 'vestiaire'].filter((s) => !(globalThis.VRM_UI && typeof globalThis.VRM_UI.plateformeCachee === 'function' && globalThis.VRM_UI.plateformeCachee(s))).map((s) => `<span class="cx-site"><i class="ac-logo" data-site="${s}">${A.LOGOS[s]}</i><small>${esc(A.SITES[s] === 'Vestiaire Collective' ? 'Vestiaire' : A.SITES[s])}</small></span>`).join('')}</div>`;
 }
 let etatAvant = '';
 function rendre(e) {
@@ -552,7 +552,7 @@ async function lireAccueilFenetre() {
 // (relu par l'écouteur UNIQUE du stockage, plus bas : une capture, un envoi, un compte de site ⇒ l'Accueil se relit)
 function relireAccueilBientot() { clearTimeout(accueilFMinut); accueilFMinut = setTimeout(() => quandRelache(relireAccueilF), 400); }
 function relireAccueilF() { if (document.getElementById('accueilBox')) lireAccueilFenetre(); }
-const NOMS_BILAN = { vinted: 'Vinted', t1: 'Kops', t2: 'V-tools', t3: 'Kops' };
+const NOMS_BILAN = { vinted: 'Vinted', t1: 'Kops', t3: 'Kops', t4: 'Souk' };
 async function rendreBilans() {
   const b = document.getElementById('bilanBox'); if (!b) return;
   const r = await demander('bilanListe', null, 5000);
@@ -892,9 +892,13 @@ async function versLePanneauOuCharger() {
 function lancerCadre() {
   try { document.body.replaceChildren(); } catch (_) {}
   globalThis.__vrmCadre = true;
-  const s = document.createElement('script');
-  s.src = 'vrm-badge.js';
-  (document.head || document.documentElement).appendChild(s);
+  chargerBadge();
+}
+// 31 déc. (`badgecss`) Les feuilles du panneau ouvert (vrm-badge-css.js) d'abord, puis vrm-badge.js — dans cet ordre (`async = false`).
+function chargerBadge() {
+  const poser = (s) => { s.async = false; (document.head || document.documentElement).appendChild(s); };
+  const css = document.createElement('script'); css.src = 'vrm-badge-css.js'; poser(css);
+  const badge = document.createElement('script'); badge.src = 'vrm-badge.js'; poser(badge);
 }
 // 5.377 : « État de l'extension » (clic droit sur l'icône) montre aussi Favoris · Annonces ·
 // Ventes du compte Vinted de ce navigateur (vrm-badge.js en mode « listes », lecture seule).
@@ -902,9 +906,7 @@ function lancerCadre() {
 function lancerListes() {
   try {
     globalThis.__vrmListes = true;
-    const s = document.createElement('script');
-    s.src = 'vrm-badge.js';
-    (document.head || document.documentElement).appendChild(s);
+    chargerBadge();
   } catch (_) {}
 }
 // ⚠️ 5.362 (revue, moyenne 68) — QUI PEUT M'ENCADRER. `popup.html` est accessible aux

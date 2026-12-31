@@ -74,7 +74,12 @@ async function controler(src, IA) {
   dit(bc.filter((x) => String(x.uuid || x.id) === U1).length === 1 && bc[0] && bc[0].id === 601 && bc[0].uuid === U1, 'N1 un fil rangé qui porte les deux noms ⇒ le n° d’avant, une seule ligne', bc.map((x) => x.id));
   dit(bc.some((x) => x.id === U2), 'N2 n° pas encore su ⇒ l’uuid reste (rien n’est jeté)', bc.map((x) => x.id));
   // C
-  const c = clair(await f.ctx.accueilChiffres()); dit(c && c.benefice && c.benefice.ca === 2924.3 && c.benefice.n === 49, 'C1 30 jours = finalisées + en cours (2 924,30 €, 49 ventes)', c && c.benefice);
+  // 31 déc. (Julien : « dans l'extension où le compte Vinted est connecté, il n'y ait vraiment que les gens du compte Vinted connecté. Pas les
+  //   autres. ») <un-compte-regle> : le bénéfice de l'app (`vrm_benefice_jours`, TOUS les comptes) n'est plus ni lu ni rendu au panneau ;
+  //   le panneau calcule celui de CE compte sur SES ventes. Remplace l'attente « 2 924,30 €, 49 ventes ».
+  const lus0 = []; const sb0 = f.ctx.sbGet, lm0 = f.ctx.lireMain; f.ctx.sbGet = async (u) => { lus0.push(String(u)); return sb0(u); }; f.ctx.lireMain = async (k) => { lus0.push('main:' + k.join()); return lm0(k); };
+  const c = clair(await f.ctx.accueilChiffres()); f.ctx.sbGet = sb0; f.ctx.lireMain = lm0;
+  dit(c && c.ok && !c.benefice && !lus0.some((u) => /benefice/.test(u)), 'C1 le bénéfice de tous les comptes n’est ni lu ni rendu au panneau', { c, lus0 });
   // R
   const a = clair(await f.ctx.carteAchats({ from: 'vrm-badge' }, ONG)), r = (a.retraits && a.retraits.liste) || [];
   const de = (id) => r.find((x) => x.id === id);

@@ -9,26 +9,27 @@
 //   · sites       : la règle de « Mes sites » (src/mesSites/regle.js `etatSite`) telle quelle ;
 //   · extension   : ce navigateur (`etatExtension` : ok · retard · absente) ; au téléphone, ses navigateurs (`ext_appareil_*`) ;
 //   · Orion       : une ligne `ext_appareil_*` d'Orion sur iPhone / iPad ;
-//   · Kops, V-Tools : le suivi de l'extension (src/outilSuivi.js `etatSuiviOutil`) ; Souk : pas encore lu par VRM ⇒ « bientôt ».
+//   · Kops : le suivi de l'extension (src/outilSuivi.js `etatSuiviOutil`) ; Souk : pas encore lu par VRM ⇒ « bientôt ».
 // États communs : 'lecture' · 'passu' · 'relie' · 'arouvrir' · 'pasrelie' · 'arelier' · 'bientot'.
 // « Pas su » n'est JAMAIS « connecté » ; « on lit » n'est jamais « pas connecté ».
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const CONNEXIONS = Object.freeze(['email', 'vinted', 'leboncoin', 'vestiaire', 'ebay', 'extension', 'orion', 'kops', 'vtools', 'souk']);
+import { plateformeCachee } from '../plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
+export const CONNEXIONS = Object.freeze(['email', 'vinted', 'leboncoin', 'vestiaire', 'ebay', 'extension', 'orion', 'kops', 'souk']);
 export const GROUPES_CONNEXIONS = Object.freeze([
   ['email', ['email']],
   ['sites', ['vinted', 'leboncoin', 'vestiaire', 'ebay']],
   ['extension', ['extension', 'orion']],
-  ['outils', ['kops', 'vtools', 'souk']],
+  ['outils', ['kops', 'souk']],
 ]);
 export const BRILLE = Object.freeze(['relie', 'arouvrir']);
 export const ESTOMPE = Object.freeze(['pasrelie', 'arelier', 'bientot']);
 const RECENT_MS = 3 * 24 * 3600e3;   // un navigateur vu depuis moins de 3 jours (src/connexions/connexions.js ANCIEN_MS)
 
 // Ce que l'offre ouvre : sur Gratuit et Extension, VRM est Vinted seul (api/_lib/plan-offres.js) ⇒ Leboncoin, Vestiaire,
-// eBay et les outils d'achat (Kops, V-Tools, Souk) montrent l'offre au lieu de « Connecter ». Offre pas sue ⇒ aucun verrou
+// eBay et les outils d'achat (Kops, Souk) montrent l'offre au lieu de « Connecter ». Offre pas sue ⇒ aucun verrou
 // (le serveur garde la règle) ; le propriétaire n'a jamais de verrou.
-export const VERROUS = Object.freeze({ leboncoin: 'sites', vestiaire: 'sites', ebay: 'sites', kops: 'kops', vtools: 'kops', souk: 'kops' });
+export const VERROUS = Object.freeze({ leboncoin: 'sites', vestiaire: 'sites', ebay: 'sites', kops: 'kops', souk: 'kops' });
 export const PLANS_VINTED_SEUL = Object.freeze(['gratuit', 'extension']);
 export function verrouDe(id, { plan = null, proprietaire = false } = {}) {
   if (proprietaire || !PLANS_VINTED_SEUL.includes(plan)) return null;
@@ -99,7 +100,7 @@ export function gesteConnexion(x, verrou) {
 
 // Le bilan compact : combien sont connectées, sur combien qu'on SAIT dire (« pas su » et « on lit » ne comptent ni pour ni contre).
 export function bilanConnexions(etats) {
-  const liste = CONNEXIONS.map((id) => etats && etats[id]).filter(Boolean);
+  const liste = CONNEXIONS.filter((id) => !plateformeCachee(id)).map((id) => etats && etats[id]).filter(Boolean);   // (30 déc.) une plateforme cachée ne compte pas
   const sus = liste.filter((x) => x.etat !== 'lecture' && x.etat !== 'passu' && x.etat !== 'bientot');
   return { relies: sus.filter((x) => BRILLE.includes(x.etat)).length, sur: sus.length, passu: liste.filter((x) => x.etat === 'passu').length, lecture: liste.some((x) => x.etat === 'lecture') };
 }

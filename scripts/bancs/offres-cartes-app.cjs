@@ -23,7 +23,7 @@ const q = new URLSearchParams(location.search), lg = q.get('lg') || 'fr', vue = 
 const o = (t) => ({ ouvert: true, texte: t, annuel: { ouvert: true, texte: t } }), X = { ok: true, mentionTva: 'franchise', essaiDispo: true, offres: { extension: o(''), pro: o(''), illimite: o('') } };
 const ABO = { ...X, plan: 'pro', essaiDispo: false, prixAbonnement: { montant: 19.99, devise: 'eur', intervalle: 'month' } };
 function Page() { const [c, setC] = React.useState(vue === 'stock' ? 'pro' : ''), [s, setS] = React.useState('vinted');
-  if (vue === 'tarifs') return <div className="vt"><main className="vt-in"><section className="vt-offres" data-offres-vtools="" data-offres-v3-page=""><OffresV3 niveau={1} parrain="/r" lien={(k) => '#' + k} bientot={() => false}/></section></main></div>;
+  if (vue === 'tarifs') return <div className="vt"><main className="vt-in"><section className="vt-offres" data-offres-vitrine="" data-offres-v3-page=""><OffresV3 niveau={1} parrain="/r" lien={(k) => '#' + k} bientot={() => false}/></section></main></div>;
   if (vue === 'abonne') return <div className="vrm-main" style={{ maxWidth: 904, margin: '0 auto', padding: 16 }}><OffresSoloPro x={ABO} voulue="pro" onChanger={() => {}}/></div>;
   return <div className="vrm-main" style={{ maxWidth: 904, margin: '0 auto', padding: 16 }}><SujetOffre sujet={vue === 'stock' ? 'stock' : ''}><ChoixForfait x={X} choix={c} onChoix={setC} site={s} onSite={setS} actuelle="gratuit" geste={(k, choisie) => <button type="button" className="co-btn" disabled={k === 'gratuit'}>{choisie ? tr('co.continuer', { nom: tr('offres.nom.' + k) }) : tr('plans20.choisirOffre', { nom: tr('offres.nom.' + k) })}</button>}/></SujetOffre></div>; }
 createRoot(document.getElementById('r')).render(<Page/>);`;

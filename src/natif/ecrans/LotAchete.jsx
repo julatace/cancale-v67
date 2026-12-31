@@ -68,6 +68,8 @@ function Tuile({ t, Photo, Icon, onFiche, onVide }) {
   const l = t.ligne, k = t.cases[0];
   const corps = <>
     <Image src={l.photo} Photo={Photo}/>
+    {/* (30 déc., « je veux le détail de mes articles ») le titre et la taille de CET article du lot (lus sur sa fiche, jamais devinés) */}
+    {l.titre ? <span className="n-lot-tuile-art" data-lot-article-titre="">{l.titre}{tailleEnPlus(l) ? ' · ' + tailleEnPlus(l) : ''}</span> : null}
     <span className="n-lot-tuile-bas">
       {l.numero ? <Plaque numero={l.numero}/> : null}
       <span className="n-lot-tuile-etat">{etatArticle(l)}</span>

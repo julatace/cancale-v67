@@ -1901,3 +1901,56 @@ chez Vinted (une requête, sur son clic, budget de lecture et onglet du compte) 
 - Laissé au lot `repub` (même classe, son terrain) : `recreerVinted` / `apprendreRecetteVinted` — la description lue est JETÉE
   quand la recette est « incomplète » (pas de `package_size_id`…), et la raison d'une lecture bloquée par la garde de VRM est
   ignorée ; le message dit alors « VRM ne connaît pas… Vinted refuse… ouvre-la sur Vinted ».
+
+## 29 déc. · Republier : « photo 12 (0) », une seule vérité par arrêt (`<photo-repub-regle>`, branche claude/v18-repubphoto-29dec)
+- Photo de Julien (20:04, extension 5.818.2) : série de 6, pause « Vinted vérifie » sur N°284 (republiée 19:56, en ligne), reprise, puis N°269 arrêté sur « Vinted n'a pas accepté la photo 12 (0) », « Arrêtée avant de commencer » et le pop-up « Le site n'a pas répondu ».
+- Mesuré (lecture seule) : le coffre de N°269 (20:02:04) porte 12 photos, 12 clés distinctes, aucune vide ; l'ancienne relue à 20:04 intacte (12 photos, 200). Le « (0) » est le statut 0 de `vintedPageRepub` : AUCUNE réponse lue de la page (délai de 60 s, page qui change, réseau) — pas un refus. L'arrêt n'avait pas de code : la série l'a rangé `sans-reponse` (pop-up « le site n'a pas répondu ») et le panneau écrivait « avant de commencer » pour une sauvegarde faite.
+- Corrigé : une photo sans réponse est renvoyée UNE fois (une photo sans brouillon ne crée rien) ; la photo lue a un second essai et n'est jamais vide ; codes `photo-sans-reponse` / `photo-refusee` / `photo-illisible` (pop-up, phrase et étiquette « Arrêtée à l'envoi des photos » viennent du même arrêt) ; les liens de photos relus chez Vinted (GET) gagnent sur ceux rangés avant une pause (même clé). L'en-tête de la série dit « Republication · 5/6 articles terminés » (la pastille « Tâches » compte les gestes de la file).
+- « Dernier envoi refusé : voir ci-dessous » sur N°284 = l'envoi des LECTURES vers la base VRM, jamais la republication : devenu « Lecture pas rangée dans VRM ». La republication de N°284 était réussie (journal `republiee` 10953786883 → 11363188487).
+- N°284 reporté sur la nouvelle annonce à 20:22 (`relie.par: reprise`, `poseParServeur`) : la règle de reprise (`repriseNumerosRecreation`) passe AVANT toute attente ; elle attend seulement une lecture complète du dressing qui voit la nouvelle et plus l'ancienne. Le panneau, lui, montre désormais le N° de l'ancienne tout de suite (un nom rangé vide n'efface plus le titre lu, `fusionNom6`).
+- Preuves : `scripts/audit-repub-photo-reprise.cjs` (P1-P5, rouge sur main 2/10, `--prouve` 4 mutations), `scripts/bancs/republier-photo-serie.cjs` (S1-S3, 390/1512, rouge sur main 15).
+
+<!-- déplacé tel quel de CLAUDE.md §9 le 30 déc. (lancement), pour tenir sous 60 Ko -->
+- **28 déc. · L'extension lit l'annonce (`lireannonce`, 5.818)** : couleur, photos, description relues par la page, jamais « ouvre-la sur Vinted » ; Vinted sans le champ ⇒ « Modifier les articles » · `audit-lire-annonce` · geste : aucun.
+
+### 31 déc. · Republier : relu, durée, intervalle, pastille, en ligne seul, bloqués dits (branche `claude/v18-repub-relu-31dec`)
+- **Brouillons relus** (`<repub-relu-regle>`, `relireRepubsAttente`) : à l'ouverture du panneau ou au retour sur l'onglet, chaque brouillon en attente de mise en ligne est relu par SON id (une lecture à la fois, budget de lecture, pause 403/429, compte de l'onglet) : publié à la main ⇒ « Publiée sur Vinted, à la main », rien n'est envoyé ; supprimé ⇒ « Brouillon supprimé sur Vinted » + « Relancer » ; lecture ratée ⇒ inchangé, « pas su ». Audit `audit-repub-relu.cjs`, banc `ext-repub-relu.cjs`.
+- **Durée estimée** (`<repub-eta-regle>`, `etaRepub`, `atelierEstimer`) : « ≈ 1 h 20 · fini vers 14:05 · 8 aujourd'hui, 2 demain » (reste × écart + étapes mesurées + délai du dernier seulement, plafond 50/h ⇒ 15 republications/h, plafond du jour ; arrondi 5 min sous 1 h, 10 au-delà). Audit `audit-repub-eta.cjs`.
+- **Intervalle en direct** (`<repub-intervalle-regle>`, `atelierIntervalle`) : pour les suivants ; prochain = dernier fini + nouvel écart (passé ⇒ 20–60 s au hasard) ; sous 2 min ⇒ confirmation ; garde-fous inchangés.
+- **Délai de mise en ligne par défaut 2 min** (Julien : « 13 minutes c'est énorme ») au lieu de 15, tiré 80–120 % ; un 15 enregistré n'est migré que s'il n'a pas été posé à la main (`m`). Changement de décision : audits du délai mis à jour (ecart-garde E1, requetes-vintex Q4, panneau R5, lancement L2).
+- **Pastille d'activité** (`vrm-pilule.js`, à la demande) à côté de la puce du compte : rien au repos ; « Republie 2/6 · ≈ 50 min », « Pause · reprend 12:48 », « Arrêté · 1/6 », favoris et gestes (`vrmActionEnCours`) ; son toucher ouvre un pop-up (l'action et ses étapes, les suivants, Intervalle + durée, Arrêter/Reprendre, « Voir le détail ») ; Échap / toucher dehors ferme. La grande carte de série sort de la liste (les puces par ligne restent). Banc `ext-pilule.cjs`.
+- **En ligne seul** (`<repub-en-ligne-regle>`, audit #3) : le panneau n'envoie que les annonces en ligne (réservée, vendue, brouillon, masquée écartées et dites ; « revenue » permise) ; le fond refuse au dernier moment réservée et brouillon (écartée, la série continue) ; vendue/fermée suit `<ancienne-a-retirer-regle>` (aucune suppression). Audit `audit-repub-en-ligne.cjs`.
+- **Bloqués dits en haut** (`<atelier-bloque-regle>`, audit #4) : « 2 articles à corriger : N° 43 — la taille » en tête, « Corriger » donne la main à SA question ; le bouton « Republier 1 · 2 à corriger » part sans eux ; plus de menu vide ; à 390 la liste avant les réglages ; pluriels sans « (s) ». Banc `repub-verifier.cjs` B1–B5.
+
+## 31 déc. 2026 — « Limite d'actions de l'heure atteinte » après deux republications (`<limite-dite-regle>`, `<prudence-suppression-regle>`)
+
+Julien (5.822.3, photo de la carte Republier : « Republication 1 sur 7 · Limite d'actions de l'heure atteinte sur ce compte. Reprend tout seul à 14:12 ») : « pas normal, j'ai deux articles qui ont été republiés dans cette heure ».
+
+**Mesuré en base (lecture seule)** :
+- le compte de la série a été **relié à VRM le 30 déc. à 19:27 UTC** (`vinted_accounts.created_at`), compte Vinted ancien (725 avis) dont la date de création n'est pas lue ⇒ **montée en douceur** (discrétion, point 7, validée le 12 nov.) : **10 actions/heure la 1re semaine**, réserve de ses clics 5 ⇒ **5 places pour l'automatique** ; une republication réserve 3 places (brouillon, suppression, mise en ligne) ⇒ **une seule republication automatique par heure** ; la 2ᵉ (3 + 3 > 5) attend la sortie de la 1re place de l'heure. La ligne `actions_compte_…` le publiait (`montee: 10`), la carte ne disait que « Limite de l'heure atteinte ». Ce n'est PAS la prudence ni les favoris (aucun favori, `so.favori` vide).
+- sur un AUTRE compte, la prudence posée à 10:42 UTC par la 5.821.3 sur un **403 JSON « Accès refusé » (code 106) de `POST /api/v2/items/:n/delete`** (annonce déjà partie), sans défi : 20 actions/heure jusqu'au lendemain 10:42.
+- Compté par republication (chemin `vintedPageRepub`) : **3 places** réservées d'un coup avant le 1er geste (attributs, photos, relectures non comptés ; la mise en ligne planifiée reprend sa place si elle a été rendue, jamais une 4ᵉ). Un message à un favori : 2 places (demande + message), 3 avec offre, les places non écrites rendues. Ces comptes sont des écritures réelles : rien changé.
+
+**Fait (aucun plafond, défaut ni garde changé)** :
+- `compterActionUn` rend `limite` sur un refus de l'heure : compte / plafond appliqué, places demandées, SON réglage, la réserve, LA cause qui fixe le chiffre (`montee`, `prudence`, `autres`, `sante`, `precieux`, sinon son réglage) et ce qui a pris les places (registre `vrmActionsSortes`, à côté du compteur, qui ne compte rien ; autres navigateurs = « autre navigateur »). Texte, carte (`limite.t`, rendue par le fond dans les 5 langues : rien de plus injecté dans les pages, budget A4) et journal du robot (`rj.e_plafond_lim*`, `rj.lc.*`, `rj.ls.*`, `RJ_RAISONS` `plafond-montee`…) : « Limite de l’heure : 3/5, ce geste en prend 3 (compte neuf pour VRM : 10/h cette semaine, 5 gardées pour tes clics) · 3 republication ».
+- Un refus en prudence rend SON heure (`attendreMs`) : la série attend et repart (avant : sans heure, elle ne pouvait pas attendre).
+- `prudenceSuppressionAncienne` : une prudence dont la SEULE cause est un 403 sans défi sur la suppression, noté par une version d'avant la relecture (< 5.822.3), jamais prolongée, aucun autre refus depuis, est levée (la jauge republiée). Tout autre cas : elle tient.
+- Preuve : `scripts/audit-plafond-dit.cjs` (34 verts ; 18 rouges sur 159c299341 ; `--prouve` 7 mutations rouges).
+
+**À décider par Julien** : la montée en douceur s'applique à un compte ANCIEN qu'il vient de relier à VRM (règle « relié à VRM depuis moins de 4 semaines »). La garder, ou ne l'appliquer qu'aux comptes Vinted récents / avec peu d'avis ? Rien n'est changé sans sa décision.
+
+## 31 déc. 2026 — Les e-mails dans l'app seule (v18-mails-app)
+
+Julien : « Je pense que les mails peuvent être dans l'app pour tout le monde et pas dans l'extension, ça sera plus simple. »
+- **Retiré du panneau** : l'onglet « E-mails » (`vrm-mails.js`, `vrm-mails-regles.js`, `scripts/recopier-mails-extension.cjs`,
+  banc `ext-mails`) ; `FICHIERS_PANNEAU` et `PRESENTS` (vrm-panneau-charge.js) ne les attendent plus ; un onglet rangé `emails`
+  retombe sur l'Accueil (`MIGRE_ONGLET6`). Le fond ne garde que `mailsAdresse` (l'adresse VRM et le dernier e-mail de « Mon compte »).
+- **Ce qui mène à l'app** (`https://vrm.center/?tab=emails`, un onglet) : la rangée « E-mails » de la colonne (ordinateur) et de
+  « Plus » (téléphone), `data-mails-app="colonne"` ; la rangée E-mails de « Mon compte » ; « Recevoir mes codes de retrait » de
+  l'état vide des Achats ; le résultat « E-mails » de Ctrl K.
+- **Ajouté dans l'app** : le filtre « Litiges » (le rang « Remboursements et litiges » de l'ancien onglet, `tri=litiges` du serveur) ;
+  tout le reste de l'onglet existait déjà dans l'écran E-mails (natures, non lus, compte, recherche, lu/non lu, mise en page, suite,
+  relier sa boîte). Corrigé au passage : le chemin « Paramètres → E-mails → Ma boîte e-mail » de `src/relierBoite.js` (l'exception
+  d'`audit-liens-ecrans` tombait avec la copie).
+- **Offres, inchangées** (décisions de Julien) : E-mails dès 9,99 € (26 déc.) ; Gratuit = l'extrait flouté (§3 « Sans abonnement »,
+  8 nov.) ; le N° VRM et le chemin vers l'achat relié dès 19,99 € (`numerosVrm`, `achatsRelies`, 23 déc.).

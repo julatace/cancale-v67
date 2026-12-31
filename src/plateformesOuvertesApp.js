@@ -12,11 +12,17 @@
 //   · rendre la liste ouverte / « Bientôt » à qui l'affiche (Mes sites, les sélecteurs, l'onglet d'un site fermé).
 // « Pas su » n'ouvre JAMAIS une plateforme à un client : sans réponse lue ni mémoire « propriétaire », Vinted seul.
 import React from 'react';
-import { PLATEFORMES_TOUTES_PO, plateformePO, plateformesOuvertes, plateformesBientot, sitesProposes, estPropose, parmiProposes, seulAutreSite } from '../api/_lib/plateformes-ouvertes.js';
+import { PLATEFORMES_TOUTES_PO, plateformePO, plateformesOuvertes, plateformesBientot, sitesProposes, estPropose as estProposeRegle, parmiProposes as parmiProposesRegle, seulAutreSite } from '../api/_lib/plateformes-ouvertes.js';
+// (30 déc., lancement — Julien : « rien de visuellement présent […] hormis le fait que ça arrive ») L'interrupteur VISUEL : une plateforme
+// de PLATEFORMES_BIENTOT n'est ouverte à l'ÉCRAN de personne, propriétaire compris (ses données et ses totaux restent : src/plateformesVisibles.js).
+import { plateformeCachee } from './plateformesVisibles.js';
 
 export { PLATEFORMES_TOUTES_PO, plateformePO };
 // (27 déc.) OUVERTE (il voit et gère) n'est pas PROPOSÉE (VRM offre d'y publier) : la seconde vaut pour tous, propriétaire compris.
-export { sitesProposes, estPropose, parmiProposes, seulAutreSite };
+export { sitesProposes, seulAutreSite };
+// (30 déc., lancement) … et une plateforme CACHÉE (src/plateformesVisibles.js) n'est jamais montrée, même quand il y a déjà quelque chose.
+export const estPropose = (site) => estProposeRegle(site) && !plateformeCachee(site);
+export const parmiProposes = (sites, garde) => parmiProposesRegle(sites, garde).filter((s) => !plateformeCachee(s));
 
 const ETAT = { proprio: undefined, serveur: undefined, cleServeur: '', cleIci: () => '' };
 const ecoutes = new Set();
@@ -46,10 +52,10 @@ export function poserOuvertesServeur(liste, cle = '') {
 
 // Les plateformes ouvertes / « Bientôt » pour un état « propriétaire » donné (true · false · pas su) — la réponse du serveur
 // d'abord, quand elle a été lue.
-export const ouvertesPour = (proprio) => (serveurIci() ? serveurIci().slice() : plateformesOuvertes({ proprietaire: proprio === true ? true : undefined }));
+export const ouvertesPour = (proprio) => (serveurIci() ? serveurIci().slice() : plateformesOuvertes({ proprietaire: proprio === true ? true : undefined })).filter((p) => !plateformeCachee(p));
 export const bientotPour = (proprio) => { const o = ouvertesPour(proprio); return PLATEFORMES_TOUTES_PO.filter((p) => !o.includes(p)); };
 // Ce que VOIT un visiteur des pages publiques (jamais connecté comme propriétaire) : la vue d'un client.
-export const PLATEFORMES_BIENTOT_PUBLIC = Object.freeze(plateformesBientot({ proprietaire: false }));
+export const PLATEFORMES_BIENTOT_PUBLIC = Object.freeze([...new Set([...plateformesBientot({ proprietaire: false }), ...PLATEFORMES_TOUTES_PO.filter((p) => plateformeCachee(p))])]);
 
 export const plateformesOuvertesIci = () => ouvertesPour(ETAT.proprio);
 export const estBientotIci = (site) => { const p = plateformePO(site); return !!p && !plateformesOuvertesIci().includes(p); };

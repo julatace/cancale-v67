@@ -8,5 +8,8 @@ export default {
   "r23.vers": "Around {date}",
   "r23.pq.estimee": "Estimated date: {t} keeps a parcel about {n} days after it arrives. No date is written.",
   "r23.leTransporteur": "the carrier",
-  "r23.relier": "Link"
+  "r23.relier": "Link",
+  // (31 déc.) carte sans transporteur prouvé ni QR fourni : dit pas su, et le chemin vers le QR de Vinted
+  "r31.transpPasSu": "Carrier unknown",
+  "r31.ouvrirVinted": "Open in Vinted"
 };

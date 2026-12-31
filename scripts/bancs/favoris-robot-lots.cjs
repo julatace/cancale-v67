@@ -118,7 +118,7 @@ const LIRE_P = () => {
     premier: q('[data-au7-premier]') ? q('[data-au7-premier]').textContent.replace(/\u00a0/g, ' ').trim() : null,
     autoRythme: q('[data-au7-auto-rythme]') ? [...q('[data-au7-auto-rythme]').querySelectorAll('b,.v6')].map((x) => x.textContent.replace(/\u00a0/g, ' ').trim()).join(' · ') : null,
     rythmeToi: q('[data-au7-rythme] b') ? q('[data-au7-rythme] b').textContent.trim() : null,
-    retours: [...r.querySelectorAll('[data-par-retour],[data-auto-retour]')].filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim()),
+    retours: [...r.querySelectorAll('[data-par-retour],[data-auto-retour],button[data-tu17-fermer]')].filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim()),
     titres: [...r.querySelectorAll('h1,h2')].filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim()), debord: document.documentElement.scrollWidth > window.innerWidth || (panneau && panneau.scrollWidth > panneau.clientWidth + 1), couleurs: [...couleurs] };
 };
 async function scenePanneau(nav, cfg, theme, S) {
@@ -134,9 +134,9 @@ async function scenePanneau(nav, cfg, theme, S) {
   try {
     let e = null; const fin = Date.now() + 15000;
     while (Date.now() < fin) { e = await t.pg.evaluate(LIRE_P).catch(() => null); if (e && e.sec && e.sw && e.sw.h > 0 && e.bouton && e.bouton.h > 0) break; await t.pg.waitForTimeout(150); }
-    // Au téléphone, la liste d'abord : toucher « Messages aux favoris » ouvre son détail.
+    // La liste d'abord (30 déc. : les tuiles, à l'ordinateur aussi) : toucher « Messages aux favoris » ouvre sa feuille.
     if (!(e && e.sec && e.sw && e.sw.h > 0)) {
-      await t.pg.evaluate(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-auto-choix="favoris"]'); if (b) b.click(); });
+      await t.pg.evaluate(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-tu17-ouvrir="favoris"], [data-auto-choix="favoris"]'); if (b) b.click(); });   // (30 déc.) Automatisations en tuiles : la tuile ouvre la feuille
       const fin2 = Date.now() + 8000;
       while (Date.now() < fin2) { e = await t.pg.evaluate(LIRE_P).catch(() => null); if (e && e.sw && e.sw.h > 0 && e.bouton && e.bouton.h > 0) break; await t.pg.waitForTimeout(150); }
     }

@@ -53,8 +53,10 @@ const pilules = (pg, sel = '.n-cases4.vq-une-ligne') => pg.evaluate((s) => { con
       await o.pg.goto(`${base}/?tab=ventes`, { waitUntil: 'domcontentloaded' }).catch(() => {});
       await P.pret(o.pg); await o.pg.waitForTimeout(2500);
       const pv = await pilules(o.pg);
-      dire(!!pv && pv.length === 4 && new Set(pv.map((x) => x.y)).size === 1 && pv.every((x, i) => i === 0 || x.x > pv[i - 1].x) && pv.every((x) => x.h >= 44),
-        `${vue} · T3 Ventes : quatre statuts sur une ligne (${pv ? pv.map((x) => x.y + '/' + x.h).join(' ') : 'absente'})`);
+      // (29 déc.) Depuis le 27 déc. (« litiges, retirés, annulés dans l'app, mêmes noms que l'extension ») la ligne porte aussi Annulées,
+      // Retours… : au moins les quatre statuts, TOUS sur UNE ligne qui défile (même haut, de gauche à droite, 44 px au doigt).
+      dire(!!pv && pv.length >= 4 && new Set(pv.map((x) => x.y)).size === 1 && pv.every((x, i) => i === 0 || x.x > pv[i - 1].x) && pv.every((x) => x.h >= 44),
+        `${vue} · T3 Ventes : les statuts (au moins quatre) sur une ligne (${pv ? pv.map((x) => x.y + '/' + x.h).join(' ') : 'absente'})`);
       if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `transport-ventes-${vue}.png`) }).catch(() => {}); }
       await deroulerTout(o.pg); await o.pg.waitForTimeout(600);
       const V = await o.pg.evaluate(() => [...document.querySelectorAll('[data-vn-rang], [data-vn-route]')].map((el) => { const t = el.querySelector('[data-vr-transport]');
@@ -78,7 +80,10 @@ const pilules = (pg, sel = '.n-cases4.vq-une-ligne') => pg.evaluate((s) => { con
       await o.pg.evaluate(() => { const b = [...document.querySelectorAll('.av3-onglets [role="radio"]')].find((x) => /^En livraison/.test((x.innerText || '').trim())); if (b && b.getAttribute('aria-checked') !== 'true') b.click(); });
       await o.pg.waitForTimeout(1500);
       await deroulerTout(o.pg); await o.pg.waitForTimeout(600);
-      const A = await o.pg.evaluate(() => [...document.querySelectorAll('[data-av-tuile][data-av-cat="route"]')].map((el) => { const t = el.querySelector('[data-av-transport]'); const p = el.querySelector('[data-av-relais]:not([data-av-relais="inconnu"]) .n-v4-relais-nom');
+      const A = await o.pg.evaluate(() => [...document.querySelectorAll('[data-av-tuile][data-av-cat="route"]')].map((el) => { const t = el.querySelector('[data-av-transport]'); const p0 = el.querySelector('[data-av-relais]:not([data-av-relais="inconnu"]) .n-v4-relais-nom');
+        // (29 déc., Julien : « fais le design pour ceux qui sont en livraison ») la rangée-frise « En chemin » dit « Vers <point> » : le nom
+        // du point est lu sur sa marque (`data-av-relais-nom`, le point de CE colis), jamais sur le libellé.
+        const pc = el.querySelector('[data-av-relais="colis"][data-av-relais-nom]'); const p = p0 ? p0 : pc ? { textContent: pc.getAttribute('data-av-relais-nom') } : null;
         // (16 déc., relais-photo-achat) « Point pas encore connu » (`data-av-relais="inconnu"`) n'est pas un point : il compte « sans ».
         return { cle: el.getAttribute('data-av-tuile'), ligne: !!t, point: p ? p.textContent.trim() : null, inconnu: !!el.querySelector('[data-av-relais="inconnu"]') }; }));
       const fauxP = A.filter((x) => { const a = arrivee.get(txDe(x.cle)) || ''; return (x.point || '') !== a; });

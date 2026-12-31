@@ -11,6 +11,7 @@ import { tr } from './i18n/index.js';
 import { FermeAuRetourUi } from './ui/retour.jsx';
 import { ouEstLaPaire } from './ouEstLaPaire.js';
 import './natif/ou-est.css';
+import { verrouillerDefilement } from './verrouDefilement.js';
 
 function Plan({ plan }) {
   if (!plan) return null;
@@ -25,7 +26,7 @@ function Plan({ plan }) {
 export function FeuilleOuEst({ r, titre = '', photo = '', Photo = null, Icon = null, onFermer, onStock = null }) {
   const fermer = React.useRef(onFermer); fermer.current = onFermer;
   const fermerMaintenant = React.useCallback(() => { if (fermer.current) fermer.current(); }, []);
-  React.useEffect(() => { const h = document.documentElement; const avant = h.style.overflow; h.style.overflow = 'hidden'; return () => { h.style.overflow = avant; }; }, []);
+  React.useEffect(() => verrouillerDefilement(document.documentElement), []);   // (30 déc.) le verrou COMPTÉ (src/verrouDefilement.js)
   const boutonFermer = React.useRef(null);
   React.useEffect(() => { try { boutonFermer.current && boutonFermer.current.focus({ preventScroll: true }); } catch (_) { /* rien */ } }, []);
   const L = r.lieu;

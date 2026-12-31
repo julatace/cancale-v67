@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_nom__",
   "default_locale": "fr",
-  "version": "5.818.4",
+  "version": "5.823.2",
   "description": "__MSG_description__",
   "homepage_url": "https://vrm.center",
   "minimum_chrome_version": "111",
@@ -56,8 +56,6 @@
     "https://i.ebayimg.com/*",
     "https://getkops.com/*",
     "https://*.getkops.com/*",
-    "https://v-tools.com/*",
-    "https://*.v-tools.com/*",
     "https://kops.gg/*",
     "https://*.kops.gg/*",
     "https://souk.to/*",
@@ -316,7 +314,10 @@
         "https://*.ebay.de/*",
         "https://*.ebay.it/*",
         "https://*.ebay.es/*",
-        "https://*.vestiairecollective.com/*"
+        "https://*.vestiairecollective.com/*",
+        "https://*.kops.gg/*",
+        "https://*.getkops.com/*",
+        "https://*.souk.to/*"
       ]
     }
   ],

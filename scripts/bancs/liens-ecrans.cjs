@@ -91,9 +91,9 @@ const CAS = [
   { n: 9, nom: 'cohérence « N° en double » → Voir', url: lienInv('numero-double'), juge: ecran('garage') },
   ...liensNuit.map((u) => ({ n: 10, nom: 'contrôle de nuit → Voir (' + u.replace(/^.*section=/, 'section=') + ')', url: u, juge: panneau(/section=pilotage/.test(u) ? 'pilotage' : 'securite'), proprio: true })),
   { n: 11, nom: 'aide « Traiter mes ventes eBay » → M’y emmener', url: lienAide('ventes-ebay-traiter'), juge: placeTache('ventes', 'ebay') },
-  { n: 11, nom: 'aide « Publier sur Leboncoin » → M’y emmener', url: lienAide('annonces-leboncoin'), juge: placeTache('annonces', 'leboncoin') },
+  { n: 11, nom: 'aide « Publier sur Leboncoin » → M’y emmener', url: lienAide('annonces-leboncoin'), juge: placeTache('annonces', 'leboncoin'), site: 'leboncoin', fiche: 'annonces-leboncoin' },
   { n: 11, nom: 'aide « Préparer une annonce sur eBay » → M’y emmener', url: lienAide('annonces-ebay'), juge: placeTache('annonces', 'ebay') },
-  { n: 11, nom: 'aide « Préparer une annonce sur Vestiaire » → M’y emmener', url: lienAide('annonces-vestiaire'), juge: placeTache('annonces', 'vestiaire') },
+  { n: 11, nom: 'aide « Préparer une annonce sur Vestiaire » → M’y emmener', url: lienAide('annonces-vestiaire'), juge: placeTache('annonces', 'vestiaire'), site: 'vestiaire', fiche: 'annonces-vestiaire' },
   { n: 11, nom: 'un lien d’ailleurs `?tab=ventes&site=ebay` (Ventes · eBay)', url: '/?tab=ventes&site=ebay', juge: placeTache('ventes', 'ebay') },
   { n: 34, nom: '« Relier eBay » (pastille de geste)', url: lienGesteEbay, juge: reglageSite('ebay') },
   { n: 34, nom: '« Relier eBay » (Extension, tête et étapes)', url: lienExtEbay, juge: reglageSite('ebay') },
@@ -104,8 +104,22 @@ const LARGEURS = (process.env.LARGEURS || '390,1512').split(',').map(Number);
 const THEMES = (process.env.THEMES || 'clair,sombre').split(',');
 const baseQuatre = () => { const b = base(); b.main[0].data.vrm_plateformes_affichees = { sites: ['vinted', 'leboncoin', 'ebay', 'vestiaire'], at: '2026-11-01T10:00:00.000Z' }; return b; };
 
+// (31 déc., lancement) Un site PAS PROPOSÉ (Leboncoin, Vestiaire : src/sitesProposes.js) : sa fiche d'aide se tait
+// (`fichesPour({ fermes: sitesPasProposes() })`) — aucun « M’y emmener » n'est offert ; son ancien lien ramène à Aujourd'hui, sans
+// écran blanc ni erreur (audit-plateformes-bientot V). Le jour où le site est proposé, le cas redevient « la tâche du site ».
+const casSiteFerme = async (c, fermes, fichesPour) => {
+  if (!c.site || !fermes.includes(c.site)) return c;
+  const offerte = fichesPour({ vend: null, mode: 'complet', fermes }).some((f) => f.id === c.fiche);
+  ok(!offerte, `n° ${c.n} · ${c.nom} : ${c.site} n’est pas proposé ⇒ la fiche n’est pas offerte (aucun « M’y emmener »)`);
+  return { ...c, nom: c.nom + ' (site pas proposé : ancien lien)', juge: ecran('journee') };
+};
+
 (async () => {
   for (const c of CAS) if (!c.url) ok(false, `n° ${c.n} · ${c.nom} : lien introuvable dans les sources (${SRC})`);
+  { const { pathToFileURL } = require('url');
+    const sp = await import(pathToFileURL(path.join(SRC, 'sitesProposes.js')).href), af = await import(pathToFileURL(path.join(SRC, 'aideFiches.js')).href);
+    const fermes = sp.sitesPasProposes();
+    for (const [i, c] of CAS.entries()) CAS[i] = await casSiteFerme(c, fermes, af.fichesPour); }
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader'] });
   try {

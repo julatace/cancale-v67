@@ -18,7 +18,7 @@
 //   S6  un 429 de Vinted ⇒ la pause est posée, la lecture suivante ne part pas ; captcha, prudence ⇒ rien ne part
 //   S7  le budget de lecture plein (14 des 20/h) ⇒ la veille ne lit pas
 //   S8  déconnecté (le cookie ne donne plus de compte) ⇒ UN appel « deconnecte » avec le compte, pas deux
-//   S9  l'onglet épinglé : aucun onglet vinted.fr ⇒ un onglet épinglé rouvert, en arrière-plan
+//   S9  aucun onglet vinted.fr ⇒ VRM n'en ouvre AUCUN (29 déc., « ça réouvre en boucle des pages Vinted ») : la veille attend, ne lit rien
 //   S10 DEUX PROFILS : deux commandes « À distance » (une par compte) ⇒ jamais deux écritures au même moment (le tour),
 //       chacune faite UNE fois, par LE profil de SON compte
 //   S11 une commande pour le compte A n'est JAMAIS exécutée par le profil du compte B
@@ -59,13 +59,14 @@ const MUTATIONS = {
   prudence: ["  if (await prudenceDe(u)) { await serveurNoterEtat({ code: 'prudence' }); await publierPresence(moi, false).catch(() => {}); return { saute: 'prudence' }; }", ''],
   pause: ["  if (p) { await serveurNoterEtat({ code: 'pause', jusqua: Number(p.jusqua) || 0 }); await publierPresence(moi, false).catch(() => {}); return { saute: 'pause' }; }", ''],
   captcha: ["  if (ar && ar.quoi === 'captcha') { await serveurNoterEtat({ code: 'captcha' }); await publierPresence(moi, false).catch(() => {}); return { saute: 'captcha' }; }", ''],
-  budget: ['  const L = await compterLecture(u, plafondVeille);\n  if (!L || !L.ok)', '  const L = { ok: true };\n  if (!L || !L.ok)'],
+  budget: ['  const L = await compterLecture(u, plafondVeille, { veille: true });\n  if (!L || !L.ok)', '  const L = { ok: true };\n  if (!L || !L.ok)'],
   range: ["    if (!range) { delete bases[u].convs[conv]; noterDiag('serveur_fil_pas_range'); continue; }", ''],
   deco: ['        if (r && (r.etat === \'envoye\' || r.etat === \'refuse\')) d.signale = true;', ''],
   tourdist: ["  if (tourPris && tourPris.refus) {", "  if (false) {"],
   tourcompter: ["  return tourAvantEcriture(String(uid), 'action').then((tr) => (tr && tr.refus", "  return Promise.resolve(null).then((tr) => (tr && tr.refus"],
   tourpassu: ["  noterDiag('serveur_tour_passu_' + (w === null ? 'base' : 'forme'));\n  return { refus: 'passu', resteMs: 60000 };", "  return null;"],
-  onglet: ["    try { t = await chrome.tabs.create({ url: 'https://www.vinted.fr/inbox', pinned: true, active: false });", "    try { t = null; if (t) await chrome.tabs.create({ url: 'https://www.vinted.fr/inbox', pinned: true, active: false });"],
+  // 29 déc. (Julien : « ça réouvre en boucle des pages Vinted ») : l'onglet épinglé rouvert d'avant, remis ⇒ rouge.
+  onglet: ["    noterDiag('serveur_sans_onglet'); return { ok: false, code: 'onglet' };", "    try { await chrome.tabs.create({ url: 'https://www.vinted.fr/inbox', pinned: true, active: false }); } catch (_) {} noterDiag('serveur_sans_onglet'); return { ok: false, code: 'onglet' };"],
   capte: ["    if (s === 'message' && plateforme === 'vinted' && await serveurAllume()) return { etat: 'serveur' };", ''],
   identites: ["  const rep = await serveurPoster({ action: 'serveur', evenements: lot.map((x) => x.e) });", "  const rep = await serveurPoster({ action: 'serveur', evenements: lot.map((x) => Object.assign({ texte: 'x' }, x.e)) });"],
   decale: ["    if (autre) { await serveurNoterEtat({ prochain: t + 20000", "    if (false) { await serveurNoterEtat({ prochain: t + 20000"],
@@ -288,10 +289,9 @@ const H = 3600000;
     dit(serveur.annonces.slice(n0).flatMap((x) => x.evenements).filter((e) => e.s === 'deconnecte').length === 1, 'S8b toujours déconnecté ⇒ pas un second appel');
     dit(lectures(f) === 1, 'S8c déconnecté : la veille ne lit plus', lectures(f)); }
 
-  console.log('\nS9. L’onglet épinglé');
-  { const f = profil({ uid: A, lignes: {}, onglets: [] }); await tick(f);
-    const o = (f.j.ongletsOptions || [])[0] || {};
-    dit(o.pinned === true && o.active === false && /vinted\.fr/.test(String(o.url || '')), 'S9 aucun onglet vinted.fr ⇒ un onglet ÉPINGLÉ rouvert en arrière-plan', JSON.stringify(f.j.ongletsOptions)); }
+  console.log('\nS9. Sans onglet vinted.fr, VRM n’en ouvre aucun');
+  { const f = profil({ uid: A, lignes: {}, onglets: [] }); await tick(f); await tick(f);
+    dit((f.j.ongletsCrees || []).length === 0, 'S9 aucun onglet vinted.fr ⇒ AUCUN onglet ouvert ni épinglé par VRM (deux tours de veille)', JSON.stringify(f.j.ongletsOptions)); }
 
   console.log('\nS9b. Les lectures décalées entre profils');
   { const lp = {}; const f = profil({ uid: A, lignes: lp }); lp.presence_aaaaaaaaaaaaaaaa = { serveur: { on: true, uid: B, lu: Date.now() - 3000 } };

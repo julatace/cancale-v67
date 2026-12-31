@@ -157,8 +157,8 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
     for (const l of lignes || []) {
       const tx = String(l.cle);
       const cat = l.statut === 'route' ? 'route' : l.statut === 'retirer' ? 'confirmer' : aRelier && aRelier.has(tx) ? 'relier' : 'autre';
-      out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? l.champs.taille : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre, estimee: l.estimee || null,
-        site: l.site || 'vinted', compte: l.compte || '', compteCle: l.compteCle || '', outil: l.outil || '' });   // (21 déc.) Kops : un achat Vinted, l'outil en marque   // (18 déc.) « kops » / « vtools » pour un achat lu sur l'outil
+      out.push({ cle: tx, cat, titre: l.titre, taille: l.champs ? (l.champs.tailleChamp || '') : '', photo: l.photo, prix: l.prix, code: '', etat: etatLigne(l, cat), num: l.num || '', ligne: l, t: l.t || 0, prixN: l.prixNombre, estimee: l.estimee || null,
+        site: l.site || 'vinted', compte: l.compte || '', compteCle: l.compteCle || '', outil: l.outil || '' });   // (21 déc.) Kops : un achat Vinted, l'outil en marque   // (18 déc.) « kops » / « souk » pour un achat lu sur l'outil
     }
     for (const t of autresSites || []) out.push({ ...t, ligne: null, taille: '' });
     return out;
@@ -169,7 +169,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // L'identité est SON n° de transaction ; le temps est le moment où l'achat entre chez Vinted (sa date LUE, jamais `updated_at`) :
   // un achat fait après l'amorce s'allume ; un vieil achat relu tard ne s'allume pas ; un achat sans date fiable ne s'allume pas.
   // (27 déc. soir, « dans En livraison je n'en vois aucune ») le temps = son ENTRÉE dans VRM (src/vu/captureAchats.js), pas sa date d'achat : un achat
-  // du 20 lu le 27 est nouveau le 27. Vinted, Kops, V-Tools : la même règle, par compte ; une liste pas finie de lire n'apprend rien.
+  // du 20 lu le 27 est nouveau le 27. Vinted, Kops : la même règle, par compte ; une liste pas finie de lire n'apprend rien.
   const itemsCaptes = React.useMemo(() => tuiles.filter((t) => t.ligne).map((t) => ({ id: String(t.cle), compte: t.compteCle || t.outil || t.site, date: Number(t.t) > 0 ? Number(t.t) : null })), [tuiles]);
   const tempsAchats = useTempsAchats(itemsCaptes, !!(lecture && !lecture.enCours && lecture.nLus > 0) /* un compte en panne n'a simplement aucun achat ici : il n'empêche pas les autres */);
   const itemsNeufs = React.useMemo(() => itemsCaptes.map((x) => ({ id: x.id, t: tempsAchats.get(x.id) || null })), [itemsCaptes, tempsAchats]);

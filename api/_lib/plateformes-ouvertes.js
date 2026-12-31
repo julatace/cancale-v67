@@ -20,10 +20,10 @@
 // <plateformes-ouvertes-regle>
 const PLATEFORMES_TOUTES_PO = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
 const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay']);
-// Le nom d'une plateforme, quelle que soit l'écriture (« lbc », « vc », Kops et V-Tools lisent des comptes Vinted).
+// Le nom d'une plateforme, quelle que soit l'écriture (« lbc », « vc », Kops lit des comptes Vinted).
 function plateformePO(site) {
   const s = String(site == null ? '' : site).trim().toLowerCase();
-  if (['vinted', 'kops', 'vtools', 'v-tools', 'outil'].includes(s)) return 'vinted';
+  if (['vinted', 'kops', 'outil'].includes(s)) return 'vinted';
   if (s === 'leboncoin' || s === 'lbc') return 'leboncoin';
   if (s === 'vestiaire' || s === 'vc' || s === 'vestiairecollective') return 'vestiaire';
   if (s === 'ebay') return 'ebay';

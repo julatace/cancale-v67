@@ -215,10 +215,10 @@
   .atvp-site b { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .atvp-site small { font-size: 14px; color: var(--n-encre-2); }
   .atvp-site .atvp-raison { margin-top: 6px; }
-  .atvp-inter { flex: none; width: 52px; height: 32px; border-radius: 16px; background: var(--n-carte-2); position: relative; transition: background .18s ease; }
-  .atvp-inter i { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--n-encre-2); transition: transform .18s ease, background .18s ease; }
-  .atvp-inter.is-on { background: var(--n-encre); }
-  .atvp-inter.is-on i { transform: translateX(20px); background: var(--n-fond); }
+  .atvp-inter { flex: none; width: 51px; height: 31px; border-radius: 999px; background: color-mix(in srgb, var(--n-encre) 18%, transparent); position: relative; transition: background .18s ease; }
+  .atvp-inter i { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: transform .18s ease, background .18s ease; }
+  .atvp-inter.is-on { background: var(--n-accent); }
+  .atvp-inter.is-on i { transform: translateX(20px); }
   .atvp-val { flex: 0 1 auto; min-width: 0; font-size: 15px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .atvp-val.is-fort { color: var(--n-encre); font-weight: 600; }
   .atvp-rond { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box; }

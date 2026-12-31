@@ -89,7 +89,7 @@
   };
   F.compta = function () {
     var s = '', P = [[16, 56], [76, 66], [146, 125], [275, 79]], i;
-    for (i = 0; i < P.length; i++) s += os(i ? '' : 'segment', P[i][0], 12, P[i][1], 44, 8);
+    for (i = 0; i < P.length; i++) s += os(i ? '' : 'segment', P[i][0], 16, P[i][1], 36, 8);
     s += os('', 20, 86, 130, 20, 6);
     var y = 128;
     if (lire('vrm_argent_cote_vu') === '1') { s += '<div class="fe-l" style="top:' + (y - 2) + 'px"><span class="fe-p" style="flex:1 1 0"></span><span class="fe-p" style="flex:1 1 0"></span><span class="fe-p" style="flex:1 1 0"></span></div>'; y += 56; }

@@ -2,18 +2,18 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // audit-bots-tout-lire — TOUS LES BOTS, TOUS LES COMPTES, JUSQU'AU BOUT (23 déc., ext. 5.785 `botstout` `botsreperes`)
 // ═══════════════════════════════════════════════════════════════════════════
-// Julien (23 déc.) : « Kops, V-Tools, et le dernier, et Souk, tous les bots en fait. Il faudrait que VRM, l'extension, puisse
+// Julien (23 déc.) : « Kops, et le dernier, et Souk, tous les bots en fait. Il faudrait que VRM, l'extension, puisse
 // reconnaître absolument tout, et après être capable intelligemment de scraper toutes les données… Et tous les comptes. »
 // Puis : « tous les bots doivent être tracés et détectés ». Récit : docs/passation/2026-12-23-ext-bots.md
 //
 // Le VRAI background.js (scripts/_fond-vm.cjs), le VRAI tiers-forme.js (monde de la page) et le VRAI tiers-relais.js.
 // ⚠️ Les réponses des bots sont INVENTÉES (dépôt public) : la forme de Kops suit celle MESURÉE dans sa ligne (18 et 21 déc. :
-// `/api/buying/orders/scroll`, `has_more` + `next_cursor`, `accounts[]` avec `order_count`) ; celles de V-Tools et Souk sont
+// `/api/buying/orders/scroll`, `has_more` + `next_cursor`, `accounts[]` avec `order_count`) ; celles de Souk sont
 // SUPPOSÉES (aucune n'a jamais été vue) — elles éprouvent la RÈGLE, jamais ce qu'est le bot.
 //   A  Kops : 70 pages (curseur) lues JUSQU'AU BOUT (le budget de 60 ne compte que les premières pages), 2 comptes jamais
 //      mélangés, « Lecture : jusqu'à la dernière page » (complet = true), aucun compte « lu en partie »
 //   B  Souk : la PAGE n° (`?page=1` + `meta.current_page/last_page`) suivie sous le paramètre que la page a écrit ; un compte
-//      annonce 5 commandes, 2 lues ⇒ « compte lu en partie » (son nom, 2 sur 5) ; V-Tools : le LIEN `links.next` suivi
+//      annonce 5 commandes, 2 lues ⇒ « compte lu en partie » (son nom, 2 sur 5) ; d'autres routes : le LIEN `links.next` suivi
 //   C  forme changée : « il en reste » sans moyen sûr de demander la suite ⇒ PARTIELLE (`nom-inconnu`), jamais complète ;
 //      prix en nombre sans devise ⇒ montré, pas posé ; prix absent ⇒ « prix pas lu », jamais 0
 //   D  un refus (403) au milieu ⇒ tout s'arrête, la liste est PARTIELLE (`refus-403`)
@@ -60,12 +60,12 @@ function souk(u) {
   if (SOUK_EN_PLUS && p === 1) l.push(SOUK_EN_PLUS);
   return { orders: l, meta: { current_page: p, last_page: 3 } };
 }
-// V-Tools (SUPPOSÉ) : lien `links.next` ; une 2e route sans moyen sûr de demander la suite ; une 3e refusée en route.
-function vtools(u) {
+// (30 déc. : l'outil t2 retiré) D'autres routes SUPPOSÉES du même bot : lien `links.next` ; une 2e route sans moyen sûr de demander la suite ; une 3e refusée en route.
+function autresRoutes(u) {
   if (/\/api\/commandes$/.test(u.pathname)) {
     const p = u.searchParams.get('apres') || '';
-    if (!p) return { commandes: [{ transaction_id: 9800000001, item_id: 8800000001, prix: eur('20.00'), statut: 'livré', account_username: 'vt_compte' }], links: { next: 'https://api.v-tools.com/api/commandes?apres=zz1' } };
-    if (p === 'zz1') return { commandes: [{ transaction_id: 9800000002, item_id: 8800000002, prix: eur('21.00'), statut: 'livré', account_username: 'vt_compte' }], links: { next: 'https://api.v-tools.com/api/commandes?apres=zz2' } };
+    if (!p) return { commandes: [{ transaction_id: 9800000001, item_id: 8800000001, prix: eur('20.00'), statut: 'livré', account_username: 'vt_compte' }], links: { next: 'https://souk.to/api/commandes?apres=zz1' } };
+    if (p === 'zz1') return { commandes: [{ transaction_id: 9800000002, item_id: 8800000002, prix: eur('21.00'), statut: 'livré', account_username: 'vt_compte' }], links: { next: 'https://souk.to/api/commandes?apres=zz2' } };
     if (p === 'zz2') return { commandes: [{ transaction_id: 9800000003, item_id: 8800000003, prix: eur('22.00'), statut: 'livré', account_username: 'vt_compte' }], links: { next: null } };
   }
   if (/\/api\/achats\/list$/.test(u.pathname)) return { achats: [{ transaction_id: 9800000011, item_id: 8800000011, price: 45, statut: 'payé', account_username: 'vt_compte' }, { transaction_id: 9800000012, item_id: 8800000012, statut: 'payé', account_username: 'vt_compte' }], has_more: true, next_cursor: 'opaque-zz' };
@@ -76,7 +76,7 @@ function vtools(u) {
   }
   return null;
 }
-const BOTS = { 'kops.gg': kops, 'souk.to': souk, 'v-tools.com': vtools };
+const BOTS = { 'kops.gg': kops, 'souk.to': (u) => souk(u) || autresRoutes(u) };
 
 function pageOutil(dir, hote, chemin) {
   const posts = [], ecoutes = [], envoisRelais = [];
@@ -150,7 +150,7 @@ async function juger(ext, src) {
   ok(bA && !(bA.anomalies || []).some((x) => x.code === 'compte-partiel' || x.code === 'lecture-partielle'), 'A · une anomalie de couverture sur une lecture complète : ' + JSON.stringify(bA && bA.anomalies));
   ok(F.j.vinted.length === 0, 'A · une requête partie vers Vinted');
 
-  // ── B : Souk (page n°) et V-Tools (lien) ───────────────────────────────────────────────────────
+  // ── B : Souk (page n°, puis lien) ───────────────────────────────────────────────────────
   const B = await lireBot(F, ext, 'souk.to', '/app/transactions', ['https://souk.to/api/accounts', 'https://souk.to/api/transactions/orders?page=1']);
   const ls = F.lignes[L('t4')] || {};
   ok(Object.keys(ls.achats || {}).length === 6, 'B · Souk : les 3 pages (page n°) pas toutes lues : ' + JSON.stringify(Object.keys(ls.achats || {})));
@@ -159,28 +159,28 @@ async function juger(ext, src) {
   ok(cp.length === 1 && cp[0].nom === 'souk_b' && cp[0].lus === 2 && cp[0].attendus === 5, 'B · le compte lu en partie n’est pas dit (souk_b, 2 sur 5) : ' + JSON.stringify(cp));
   ok(bB && (bB.anomalies || []).some((x) => x.code === 'compte-partiel' && x.n === 1), 'B · pas d’anomalie « compte lu en partie » : ' + JSON.stringify(bB && bB.anomalies));
   ok(bB && bB.complet === true, 'B · la liste paginée par numéro n’est pas dite complète : ' + JSON.stringify(bB && bB.complet));
-  const V = await lireBot(F, ext, 'v-tools.com', '/mes-commandes', ['https://api.v-tools.com/api/commandes']);
-  const lv = F.lignes[L('t2')] || {};
-  ok(['tx:9800000001', 'tx:9800000002', 'tx:9800000003'].every((k) => (lv.achats || {})[k]), 'B · V-Tools : le lien `links.next` pas suivi jusqu’au bout : ' + JSON.stringify(Object.keys(lv.achats || {})));
-  ok((V.P.win.__vrmTiersLecture().listes || []).some((x) => x.etat === 'complete' && x.pages === 3), 'B · V-Tools : `next: null` ne dit pas « complète » : ' + JSON.stringify(V.P.win.__vrmTiersLecture().listes));
+  const V = await lireBot(F, ext, 'souk.to', '/mes-commandes', ['https://souk.to/api/commandes']);
+  const lv = F.lignes[L('t4')] || {};
+  ok(['tx:9800000001', 'tx:9800000002', 'tx:9800000003'].every((k) => (lv.achats || {})[k]), 'B · le lien `links.next` pas suivi jusqu’au bout : ' + JSON.stringify(Object.keys(lv.achats || {})));
+  ok((V.P.win.__vrmTiersLecture().listes || []).some((x) => x.etat === 'complete' && x.pages === 3), 'B · `next: null` ne dit pas « complète » : ' + JSON.stringify(V.P.win.__vrmTiersLecture().listes));
 
   // ── C : forme changée ───────────────────────────────────────────────────────────────────────────
-  const C = await lireBot(F, ext, 'v-tools.com', '/mes-achats', ['https://api.v-tools.com/api/achats/list']);
+  const C = await lireBot(F, ext, 'souk.to', '/mes-achats', ['https://souk.to/api/achats/list']);
   const lc = C.P.win.__vrmTiersLecture().listes || [];
   ok(lc.some((x) => x.etat === 'partielle' && x.raison === 'nom-inconnu') && !lc.some((x) => /achats/.test(x.chemin) && x.etat === 'complete'), 'C · « il en reste » sans moyen sûr ⇒ pas dite PARTIELLE (nom-inconnu) : ' + JSON.stringify(lc));
-  const bC = dernierBilan(F, 't2');
+  const bC = dernierBilan(F, 't4');
   ok(bC && bC.complet === false && (bC.anomalies || []).some((x) => x.code === 'lecture-partielle'), 'C · « Ajouté à VRM » ne dit pas la lecture partielle : ' + JSON.stringify(bC && { complet: bC.complet, anomalies: bC.anomalies }));
-  const a11 = (F.lignes[L('t2')].achats || {})['tx:9800000011'] || {}, a12 = (F.lignes[L('t2')].achats || {})['tx:9800000012'] || {};
+  const a11 = (F.lignes[L('t4')].achats || {})['tx:9800000011'] || {}, a12 = (F.lignes[L('t4')].achats || {})['tx:9800000012'] || {};
   ok(a11.montantIncertain === true, 'C · un prix en nombre sans devise n’est pas marqué incertain (l’app le poserait) : ' + JSON.stringify(a11));
   ok(bC && (bC.anomalies || []).some((x) => x.code === 'prix-non-pose'), 'C · le prix incertain n’est pas dit « vu, pas posé » : ' + JSON.stringify(bC && bC.anomalies));
   ok(a12.tx && a12.prixC == null && a12.totalC == null && a12.prixC !== 0, 'C · un prix absent est devenu un nombre : ' + JSON.stringify(a12));
   ok(bC && (bC.anomalies || []).some((x) => x.code === 'prix-pas-lu' && x.n === 1), 'C · « prix pas lu » pas dit : ' + JSON.stringify(bC && bC.anomalies));
 
   // ── D : refus au milieu ─────────────────────────────────────────────────────────────────────────
-  const D = await lireBot(F, ext, 'v-tools.com', '/achats', ['https://api.v-tools.com/api/purchases/list?offset=0&limit=2']);
+  const D = await lireBot(F, ext, 'souk.to', '/achats', ['https://souk.to/api/purchases/list?offset=0&limit=2']);
   const ld = D.P.win.__vrmTiersLecture();
   ok(ld.arret === 'refus-403' && (ld.listes || []).some((x) => /purchases/.test(x.chemin) && x.etat === 'partielle' && x.raison === 'refus-403'), 'D · un refus 403 ne rend pas la liste PARTIELLE : ' + JSON.stringify(ld));
-  ok(Object.keys((F.lignes[L('t2')] || {}).achats || {}).some((k) => k === 'tx:9800000021') && Object.keys((F.lignes[L('t2')] || {}).achats || {}).some((k) => k === 'tx:9800000023'), 'D · le décalage (offset) n’a pas été suivi avant le refus');
+  ok(Object.keys((F.lignes[L('t4')] || {}).achats || {}).some((k) => k === 'tx:9800000021') && Object.keys((F.lignes[L('t4')] || {}).achats || {}).some((k) => k === 'tx:9800000023'), 'D · le décalage (offset) n’a pas été suivi avant le refus');
 
   // ── E : le même achat dans deux bots ──────────────────────────────────────────────────────────
   const avantRendu = await F.ctx.tiersCompteRendu();
@@ -195,7 +195,7 @@ async function juger(ext, src) {
   ok(apresRendu.achats === avantRendu.achats, `E · le panneau compte deux fois un achat lu dans deux bots : ${avantRendu.achats} ⇒ ${apresRendu.achats}`);
   const kc = await imp('kopsCapte.js');
   const unis = kc.achatsDeLignesTiers([{ id: L('t3'), ...F.lignes[L('t3')] }, { id: L('t4'), ...F.lignes[L('t4')] }]) || {};
-  ok(Object.keys(unis).filter((k) => k === 'tx:9600000005').length === 1 && Object.keys(unis).length === KOPS_N + 6, 'E · côté app, l’achat présent dans deux bots n’est pas UN achat : ' + Object.keys(unis).length);
+  ok(Object.keys(unis).filter((k) => k === 'tx:9600000005').length === 1 && Object.keys(unis).length === KOPS_N + Object.keys((F.lignes[L('t4')] || {}).achats || {}).length - 1, 'E · côté app, l’achat présent dans deux bots n’est pas UN achat : ' + Object.keys(unis).length);
 
   // ── F : un bot inconnu repéré ─────────────────────────────────────────────────────────────────
   const G = await fond(ext);
@@ -301,7 +301,7 @@ async function main() {
   let ko;
   try { ko = await juger(ext, src); } catch (e) { ko = ['exception : ' + (e && e.stack)]; }
   if (ko.length) { console.log('✗ audit-bots-tout-lire'); for (const k of ko) console.log('  · ' + k); process.exit(1); }
-  console.log('✓ audit-bots-tout-lire : Kops 70 pages lues jusqu’au bout (curseur), Souk (page n°), V-Tools (lien, décalage) ; comptes jamais mélangés, compte lu en partie dit ; forme changée ou refus ⇒ PARTIELLE, jamais complète ; prix pas lu ⇒ —, jamais 0 ; un achat dans deux bots compté une fois ; bot inconnu repéré une fois, noté sans rien de personnel ; liste unique des bots = l’extension');
+  console.log('✓ audit-bots-tout-lire : Kops 70 pages lues jusqu’au bout (curseur), Souk (page n°, lien, décalage) ; comptes jamais mélangés, compte lu en partie dit ; forme changée ou refus ⇒ PARTIELLE, jamais complète ; prix pas lu ⇒ —, jamais 0 ; un achat dans deux bots compté une fois ; bot inconnu repéré une fois, noté sans rien de personnel ; liste unique des bots = l’extension');
   process.exit(0);
 }
 main();

@@ -51,7 +51,7 @@
 export const MINERAL = Object.freeze({
  bg:'#FFFFFF',haut:'#FFFFFF',surface:'#F3F3F3',card:'#F3F3F3',card2:'#E9E9E9',
  border:'#D6D6D6',text:'#000000',muted:'#555555',faint:'#555555',
- accent:'#000000',accentTexte:'#000000',accentSoft:'#2C3846',onAccent:'#FFFFFF',
+ accent:'#0D6A6B',accentTexte:'#0D6A6B',accentSoft:'#2C3846',onAccent:'#FFFFFF',
  danger:'#19222C',doublon:'#BF2A21',warn:'#19222C',onWarn:'#FFFFFF',warnSoft:'#D9DBDE',gold:'#19222C',blue:'#1F2226',purple:'#1F2226',
  shadow:'none',
  shadowMd:'0 1px 2px rgba(26,26,30,.04), 0 2px 6px rgba(26,26,30,.04)',
@@ -70,7 +70,7 @@ export const MINERAL = Object.freeze({
 export const MINERAL_DARK = Object.freeze({
  bg:'#22262B',haut:'#22262B',surface:'#2E3339',card:'#2E3339',card2:'#202024',
  border:'#474E56',text:'#FFFFFF',muted:'#A8B1AC',faint:'#A8B1AC',
- accent:'#C9D6E3',accentTexte:'#C9D6E3',accentSoft:'#E1E8EF',onAccent:'#16181D', // (5 déc., « passe en ardoise ») l'accent de la nuit = l'ardoise, plus le vert
+ accent:'#7CC9CE',accentTexte:'#7CC9CE',accentSoft:'#E1E8EF',onAccent:'#0E0F11', // (5 déc., « passe en ardoise ») l'accent de la nuit = l'ardoise, plus le vert
  
  danger:'#F1F4F2',doublon:'#FF7A6E',warn:'#F1F4F2',onWarn:'#18181B',warnSoft:'#383E45',gold:'#F1F4F2',blue:'#A8B1AC',purple:'#A8B1AC',
  shadow:'none',shadowMd:'0 0 0 1px rgba(255,255,255,.02)',shadowLg:'0 8px 30px rgba(0,0,0,.45)',

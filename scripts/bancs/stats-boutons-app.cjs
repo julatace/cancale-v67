@@ -127,6 +127,8 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
         const c2 = await pg.evaluate(() => { const e = document.querySelector('.gx-scene [data-gx-colonnes]'); return e ? e.getAttribute('data-gx-colonnes').split(',').map(Number) : null; });
         dit(Array.isArray(c2) && c2.length === 15 && c2.join() === cols.slice(0, 15).join(), `E ${W} : la plage a 15 colonnes, un jour chacune, les mêmes`, [c2 && c2.length]);
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `app-${W}-plage.png`) });
+        const nan = (await texte()).match(/.{0,30}(NaN|undefined|Invalid Date).{0,20}/g);
+        dit(!nan, `E ${W} : la plage ne laisse aucun « NaN » ni « undefined » (comparaison d'années, nom des colonnes)`, nan);
         await appui('[data-gx-p="tout"]'); await pg.waitForTimeout(400);
         dit((await mur()).p === 'tout', `E ${W} : « Depuis le début » quitte la plage`);
         dit(!erreurs.length, `${W} : aucune erreur d’app`, erreurs); if (process.env.TRACE) console.log(RES.join('\n')); if (process.env.TRACE) console.log(await pg.evaluate(() => { const e = document.querySelector('[data-gx-mur]'); const k = Object.keys(e).find((x) => x.startsWith('__reactFiber')); let f = e[k]; const out = []; while (f) { const p = f.memoizedProps; if (p && 'extras' in p && 'V' in p) { const V = p.V || [], X = p.extras || {}; out.push(JSON.stringify({ nV: V.length, v0: V[0], nA: (p.A || []).length, a0: (p.A || [])[0], txn: X.txn ? Object.keys(X.txn).length : X.txn, t0: X.txn ? Object.entries(X.txn)[0] : null, items: X.items ? Object.keys(X.items).length : X.items, dates: X.dates ? 'ok' : X.dates }).slice(0, 1500)); break; } f = f.return; } return out.join('\n'); }));

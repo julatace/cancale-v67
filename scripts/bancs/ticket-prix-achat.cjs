@@ -142,10 +142,10 @@ const ouvrirSaisie = async (pg, vp) => {
   if (sel) await touche(pg, sel, vp);
   else {
     // (22 déc., reprise) Ventes natif : « Coût d'achat · N/M » (claude/saisie-serie-prix-22dec) ; sinon
-    // Paramètres → « Argent et compta » → « Prix d'achat » (src/ecrans/Reglages.jsx, `prixachat` : DEMANDE_SAISIE_PRIX puis Annonces).
+    // Paramètres → « Argent et factures » → « Prix d'achat » (src/ecrans/Reglages.jsx, `prixachat` : DEMANDE_SAISIE_PRIX puis Annonces).
     await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
     await pg.waitForTimeout(3000);
-    { const t = pg.getByText('Argent et compta', { exact: true }).first(); await t.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {}); if (vp.width < 600) await t.tap({ timeout: 8000 }).catch(() => {}); else await t.click({ timeout: 8000 }).catch(() => {}); }
+    { const t = pg.getByText('Argent et factures', { exact: true }).first(); await t.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {}); if (vp.width < 600) await t.tap({ timeout: 8000 }).catch(() => {}); else await t.click({ timeout: 8000 }).catch(() => {}); }
     await pg.waitForSelector('[data-reglage-id="prixachat"]', { timeout: 30000 }).catch(() => {});
     if (!(await pg.$('[data-reglage-id="prixachat"]'))) return false;
     await touche(pg, '[data-reglage-id="prixachat"]', vp);

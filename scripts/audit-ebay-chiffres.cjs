@@ -180,7 +180,13 @@ function cablage(R) {
   const compta = sans(lire('src/ecrans/Comptabilite.jsx', R));
   dit(/par: Object\.fromEntries\(Object\.entries\(m\.par\)\.map\(\(\[k, v\]\) => \[k, \{ n: v\.n, ca: r2\(v\.ca\) \}\]\)\)/.test(compta) && /Object\.values\(caDeclarableParMois\(lignes\)\)/.test(compta), 'Argent publie la part par plateforme comme ce contrôle la refait (`caDeclarableParMois`, `r2`)');
   dit(/<OuVendreCoque annonces=\{\[\]\}[^>]*sansTitre\/>/.test(app), '« Où cette paire te rapporte le plus » = la calculette existante (src/ouVendre.js), aucune règle recopiée');
-  dit(/lignesDuReleve\(releve, extras, autres, \{ clesVenteStats, dateMiseEnLigneMs \}\)/.test(sans(lire('src/ecrans/Stats.jsx', R) + '\n' + lire('src/argent/releveStats.js', R))) && /lignesDuReleve\(/.test(ecran), 'Vinted : les MÊMES lignes que Statistiques (`lignesDuReleve`, une règle)');
+  // (29 déc.) Statistiques compte le délai depuis la PREMIÈRE mise en ligne (b2189f340d, chaîne repriseDe) : la règle
+  // n'est plus « dateMiseEnLigneMs » écrit en dur, mais les MÊMES outils des deux côtés — l'objet passé à
+  // `lignesDuReleve` par Statistiques doit être celui de « Ce qui part vite » (sinon deux délais pour une vente).
+  const outilsDe = (src, re) => { const m = src.match(re); return m ? m[1].replace(/\s+/g, ' ').trim() : null; };
+  const oStats = outilsDe(sans(lire('src/ecrans/Stats.jsx', R) + '\n' + lire('src/argent/releveStats.js', R)), /lignesDuReleve\(releve, extras, autres, (\{ clesVenteStats, dateMiseEnLigneMs(?:: \w+)? \})\)/);
+  const oEbay = outilsDe(ecran, /lignesDuReleve\(r, extras, null, (\{ clesVenteStats, dateMiseEnLigneMs(?:: \w+)? \})\)/);
+  dit(oStats && oEbay && oStats === oEbay, 'Vinted : les MÊMES lignes que Statistiques (`lignesDuReleve`, une règle)', `Statistiques ${oStats} · eBay ${oEbay}`);
   const apis = fs.readdirSync(path.join(R, 'api')).filter((f) => f.endsWith('.js'));
   dit(apis.length <= 12, `aucune nouvelle fonction api/ (${apis.length} ≤ 12)`);
   const fr = lire('src/i18n/langues/fr/chiffresEbay.js', R);

@@ -21,7 +21,7 @@ export const PREFIXE_LITIGE = 'vrm_vinted_litige_';
 const ID_LITIGE = /^vrm_vinted_litige_(\d{1,20})$/;
 const ID_VINTED = /^\d{1,20}$/;
 // Projeté (§4.4) : l'identifiant, le compte Vinted et la date — rien d'autre.
-// (24 déc., compte-unique-tiers) + `ps` : le pseudo que l'outil tiers (Kops, V-Tools, Souk) a donné quand le serveur a refusé
+// (24 déc., compte-unique-tiers) + `ps` : le pseudo que l'outil tiers (Kops, Souk) a donné quand le serveur a refusé
 // ce compte dans SES captures (api/_lib/tiers-comptes.js) — sa ligne, jamais l'autre propriétaire.
 export const REQUETE_LITIGES = 'id=like.vrm_vinted_litige_*&select=id,vid:data->>vinted_user_id,at:data->>at,ps:data->>pseudo';
 export const requetePseudos = (vids) => {

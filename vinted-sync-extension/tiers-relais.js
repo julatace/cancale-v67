@@ -102,7 +102,7 @@
         return;
       }
       // 5.817 : l'ADRESSE d'une liste d'achats que LA PAGE a demandée (https, le domaine de l'outil, sans « @ »), et la sorte de session — jamais un jeton.
-      if (d.adresse && typeof d.adresse === 'object') { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'adresse', adresse: { u: String(d.adresse.u || '').slice(0, 501), s: String(d.adresse.s || ''), c: String(d.adresse.c || ''), refus: d.adresse.refus === true } }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); return; }
+      if (d.adresse && typeof d.adresse === 'object') { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'adresse', adresse: { u: String(d.adresse.u || '').slice(0, 501), s: String(d.adresse.s || ''), c: String(d.adresse.c || ''), refus: d.adresse.refus === true, ...(d.adresse.d === 'tx' || d.adresse.d === 'ido' ? { d: d.adresse.d } : {}) } }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); return; }
       if (Array.isArray(d.details)) {
         const ds = d.details.slice(0, 20).map(detail).filter(Boolean);
         if (ds.length) { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'details', details: ds }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); }

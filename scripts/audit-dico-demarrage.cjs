@@ -12,6 +12,7 @@
 //   3. la part de SA section / de SON écran est posée (`ajouterSourceSection`), comme le morceau au build :
 //      t(clé) rend la phrase française, jamais la clé brute ;
 //   4. en anglais (en.js, chargé entier) t(clé) rend la phrase anglaise ;
+//   (30 déc., v18-allege) une clé de la part de Comptabilite (src : scripts/_francais-differe.cjs `baseCompta`) aussi ;
 //   5. les phrases « refusé » de la frise Vestiaire (`….refuse`) ne sont plus gardées au démarrage par une table
 //      locale (src/parcoursVestiaire.js) et arrivent avec leur écran.
 // `--prouve` : la clé retirée de sa part ⇒ rouge ; la clé laissée au démarrage (elle ne prouverait rien) ⇒ rouge.
@@ -25,6 +26,8 @@ const imp = (rel) => import(pathToFileURL(path.join(R, rel)).href + '?t=' + Math
 
 // La part (section ou écran) qui porte la clé — telle que le build la poserait.
 function partDe(r, k) {
+  // (30 déc., v18-allege) la part de Comptabilite (posée en tête de son morceau, `ajouterSourceSection`)
+  if (r.a.baseCompta && r.a.baseCompta[k] != null) return { ou: 'la part de Comptabilite', d: r.a.baseCompta };
   for (const [f, d] of r.francaisSections) if (d[k] != null) return { ou: path.basename(f), d };
   for (const [f, d] of r.a.parEntree) if (d[k] != null) return { ou: path.relative(R, f), d };
   return null;
@@ -43,8 +46,9 @@ async function juger(dire, mut = {}) {
     ...horsBase(/^annonces\./).slice(0, 1),   // une section (Annonces) de Comptabilite
     ...horsBase(/^achats\./).slice(0, 1),     // une section (Achats)
     ...horsBase(/\.refuse$/).slice(0, 1),     // la frise Vestiaire (l'ancien faux suffixe)
+    ...Object.keys(r.a.baseCompta || {}).filter((k) => typeof fr[k] === 'string' && en[k]).slice(0, 1),   // (30 déc.) la part de Comptabilite
   ];
-  dit(temoins.length === 3, `des clés témoins hors du démarrage, chacune dans une part (${temoins.join(', ')})`);
+  dit(temoins.length === 4, `des clés témoins hors du démarrage, chacune dans une part (${temoins.join(', ')})`);
   for (const k of temoins) {
     const p = partDe(r, k);
     if (mut.retirer) delete p.d[k];

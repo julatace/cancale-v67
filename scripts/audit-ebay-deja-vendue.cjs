@@ -85,7 +85,9 @@ function lancer(APP, dit) {
   const ctx = {};
   vm.createContext(ctx);
   const src = NOMS.map((n) => extraire(APP, n, dit)).join('\n');
-  try { vm.runInContext('const load = (k, d) => d;\n' + '/* (9 déc.) les LOTS eBay (src/ebay/lotDetails.js) sont jugés par audit-ebay-lot-boite-defauts : ici, aucun SKU ne vaut un lot */ const numerosDeSkuLot = () => null;\n' + '/* (7 nov.) « Je numérote moi-même » ÉTEINT : src/numeroEcrit.js, jugé par audit-numero-ecrit */ const numeroEcritLbc = () => ""; const numeroEcritActif = () => false;\n' + src + '\n;this.R = { numerosDejaVendus, doublesVenteEbay, brouillonEncoreAttendu, programmeesConnues, ouVenduesTexte };', ctx); }
+  // (31 déc., lancement) `ouVenduesTexte` ne nomme pas un site caché : LA règle de src/plateformesVisibles.js, telle quelle.
+  const PV = fs.readFileSync(path.join(__dirname, '..', 'src', 'plateformesVisibles.js'), 'utf8'), bientot = (/\/\/ <plateformes-bientot-regle>\n([\s\S]*?)\/\/ <\/plateformes-bientot-regle>/.exec(PV) || [])[1] || '';
+  try { vm.runInContext(bientot + 'const load = (k, d) => d;\n' + '/* (9 déc.) les LOTS eBay (src/ebay/lotDetails.js) sont jugés par audit-ebay-lot-boite-defauts : ici, aucun SKU ne vaut un lot */ const numerosDeSkuLot = () => null;\n' + '/* (7 nov.) « Je numérote moi-même » ÉTEINT : src/numeroEcrit.js, jugé par audit-numero-ecrit */ const numeroEcritLbc = () => ""; const numeroEcritActif = () => false;\n' + src + '\n;this.R = { numerosDejaVendus, doublesVenteEbay, brouillonEncoreAttendu, programmeesConnues, ouVenduesTexte };', ctx); }
   catch (e) { dit(false, 'les règles se chargent', String(e && e.message)); return null; }
   return ctx.R;
 }

@@ -13,6 +13,7 @@ import React from 'react';
 import { fraisAnnee, anneesFrais } from './fraisPlateformes.js';
 import { SegmenteBase } from './composants/Bouton.jsx';
 import { tr, monnaie } from './i18n/index.js';
+import { fondreCachees } from './plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés : fondus en « Autres sites »
 import { useLangue } from './i18n/react.js';
 import './frais-carte.css';
 
@@ -92,16 +93,16 @@ export default function FraisPlateformes({ releve, releveAt, ebay, packs, excluA
 function ListeSites({ F }) {
   return (
     <div className="vrm-fc-carte" role="list">
-      {F.sites.map((s) => {
+      {fondreCachees(F.sites, { cle: 'plateforme', montant: 'frais', ligne: (l, frais) => ({ plateforme: 'autres', frais, etat: l.etat, n: 0, groupe: true }) }).map((s) => {
         const sous = ligneSite(s);
         const det = [s.boosts > 0 ? tr('fc.dontBoosts', { montant: eur(s.boosts) }) : '', s.options > 0 ? tr('fc.dontOptions', { montant: eur(s.options) }) : ''].filter(Boolean).join(' · ');
         return (
           <div key={s.plateforme} role="listitem" className="vrm-fc-rangee" data-fa-site={s.plateforme} data-fa-etat={s.etat} data-fa-raison={s.raison || undefined}
             data-fa-eur={s.frais == null ? '' : String(Math.round(s.frais * 100))} data-fa-lus={s.couverture ? `${s.couverture.lus}/${s.couverture.n}` : ''}
             data-fa-devise={s.autreDevise ? String(s.autreDevise) : undefined} data-fa-boosts={s.boosts > 0 ? String(Math.round(s.boosts * 100)) : undefined}>
-            <span className="vrm-fc-pastille" aria-hidden="true">{(NOMS[s.plateforme] || '·').slice(0, 1)}</span>
+            <span className="vrm-fc-pastille" aria-hidden="true">{(s.groupe ? '·' : NOMS[s.plateforme] || '·').slice(0, 1)}</span>
             <span className="vrm-fc-nom">
-              <span className="vrm-fc-nom-t">{NOMS[s.plateforme] || s.plateforme}</span>
+              <span className="vrm-fc-nom-t">{s.groupe ? tr('stats.autresSites') : (NOMS[s.plateforme] || s.plateforme)}</span>
               {sous || det ? <span className="vrm-fc-nom-s">{[sous, det].filter(Boolean).join(" · ")}</span> : null}
             </span>
             <span className={'vrm-fc-val' + (s.frais == null ? ' is-vide' : '')}>

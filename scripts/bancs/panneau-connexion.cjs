@@ -36,7 +36,7 @@ const RACINE = path.join(__dirname, '..', '..');
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? path.resolve(process.argv[i + 1]) : null; };
 const EXT = arg('--ext') || path.join(RACINE, 'vinted-sync-extension');
 const lireExt = (nom) => { try { return fs.readFileSync(path.join(EXT, nom), 'utf8'); } catch (_) { return ''; } };
-const BADGE = arg('--badge') ? fs.readFileSync(arg('--badge'), 'utf8') : lireExt('vrm-badge.js');
+const BADGE = arg('--badge') ? fs.readFileSync(arg('--badge'), 'utf8') : require('./_badge-source.cjs')(EXT, lireExt('vrm-badge.js'));
 const UI = lireExt('vrm-ui.js'), MOTS = lireExt('vrm-mots.js');
 const SRC = arg('--src') || path.join(EXT, 'background.js');
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
@@ -68,7 +68,7 @@ function fond({ orion = false, lienSeul = false } = {}) {
 }
 
 const PAGE_VINTED = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#fff;font-family:sans-serif"><header style="height:64px;border-bottom:1px solid #ddd;display:flex;align-items:center;padding:0 20px"><b style="color:#007782;font-size:22px">Vinted</b></header><main style="padding:20px"><h1>Baskets — vinted.fr (banc)</h1><p>Une page du site, pour le fond.</p></main></body></html>';
-const EXT_FICHIERS = { 'popup.html': 'text/html', 'popup.js': 'text/javascript', 'vrm-badge.js': 'text/javascript', 'vrm-ui.js': 'text/javascript', 'parcours-popup.js': 'text/javascript', 'logo-vrm-96.png': 'image/png', 'inter-vrm.woff2': 'font/woff2' };
+const EXT_FICHIERS = { 'popup.html': 'text/html', 'popup.js': 'text/javascript', 'vrm-badge.js': 'text/javascript', 'vrm-badge-css.js': 'text/javascript', 'vrm-ui.js': 'text/javascript', 'parcours-popup.js': 'text/javascript', 'logo-vrm-96.png': 'image/png', 'inter-vrm.woff2': 'font/woff2' };
 async function onglet(nav, f, { scheme = 'light', mobile = true, orionPage = false } = {}) {
   const ctx = await nav.newContext(mobile
     ? { colorScheme: scheme, viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
@@ -273,6 +273,9 @@ const jetonsVus = (f, route) => f.gt.j.corps.filter((c) => c.includes(route)).ma
     await pg.screenshot({ path: path.join(SORTIE, 'panneau-connexion-chrome-1512-light-code-expire.png') });
     // nouveau code ⇒ le bon
     await attendreVerif(fr);
+    // (31 déc.) « Me connecter avec un code » se touche AUSSITÔT après « expiré » (le peintre du champ code d'avant le grisait).
+    { const d = await fr.evaluate(() => { const b = window.__racine.querySelector('[data-code-demander]'); return b ? { dis: b.disabled, t: b.textContent.trim() } : null; });
+      dit(!!d && d.dis === false, 'après « expiré » : « Me connecter avec un code » se touche tout de suite (jamais grisé en silence)', JSON.stringify(d)); }
     f.store.vrmCodeEnvoi = undefined; delete f.store.vrmCodeEnvoi; f.gt.codes.delete('google@exemple.fr');
     await toucherCadre(fr, '[data-code-demander]');
     await fr.waitForFunction(() => !!window.__racine.querySelector('#vrm-cx-code'), null, { timeout: 6000 }).catch(() => {});

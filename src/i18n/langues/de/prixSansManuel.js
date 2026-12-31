@@ -46,7 +46,6 @@ export default {
   "lbcPhotos.enCours": "Fotos werden auf Vinted gelesen…",
   "lbcPhotos.vide": "Vinted hat die Fotos noch nicht geliefert: VRM versucht es selbst erneut.",
   "lbcPhotos.attente": "Die Fotos werden gelesen, sobald Vinted mit {compte} offen ist.",
-  "lbcPhotos.attenteSans": "Die Fotos werden gelesen, sobald Vinted mit diesem Konto offen ist.",
   "lbcPhotos.installer": "Erweiterung installieren",
   "modeles.inserer": "Einfügen:",
   "photosFond.aucuneOuAjoute": "Noch kein Foto: VRM liest sie, sobald Vinted mit diesem Konto offen ist. Du kannst sie auch unten hinzufügen.",

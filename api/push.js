@@ -61,7 +61,7 @@ import { notifierComptesBloques } from './_lib/compte-bloque-notif.js';
 import { notifierAvisBas } from './_lib/avis-negatif.js';
 import { notifierVerificationVinted } from './_lib/verification-vinted.js';
 import { notifierArretExtension } from './_lib/arret-extension-notif.js';   // (23 déc., ext. 5.779 `arretpush`)
-import { notifierAchatsOutil } from './_lib/achats-outil-notif.js';   // (27 déc.) des achats nouveaux lus sur Kops ou V-Tools
+import { notifierAchatsOutil } from './_lib/achats-outil-notif.js';   // (27 déc.) des achats nouveaux lus sur Kops
 import { notifierGestesAuto } from './_lib/gestes-auto-notif.js';   // (23 déc., ext. 5.791) ce que VRM a fait seul
 import { notifierAlertesDuVendeur } from './_lib/veille-chiffres.js';
 import { notifierEssouffleesDuVendeur } from './_lib/essoufflement-notif.js';   // (28 nov.) « N annonces s'essoufflent »
@@ -227,7 +227,7 @@ async function traiter(req, res) {
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n || 0, ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
       return;
     }
-    // (27 déc., demandé par écrit par Julien) DES ACHATS NOUVEAUX LUS SUR KOPS OU V-TOOLS : le corps ne donne que l'outil et les identités ; la ligne
+    // (27 déc., demandé par écrit par Julien) DES ACHATS NOUVEAUX LUS SUR KOPS : le corps ne donne que l'outil et les identités ; la ligne
     // rangée est relue ici, chaque achat dit une seule fois, une notification par série (api/_lib/achats-outil-notif.js).
     if (body.action === 'achats-outil') {
       const r = await notifierAchatsOutil(body);

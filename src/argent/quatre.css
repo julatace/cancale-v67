@@ -53,7 +53,7 @@
 .n-v4a-cote { margin: 0 0 12px; } .n-v4a-cote .n-segmente { width: 100%; }
 .n-v4a-b-cote { display: grid; gap: 12px; margin: 12px 0 0; }
 /* (28 déc.) l'écart avec la période d'avant (vert = hausse seule, gris sinon) et la petite courbe du carré */
-.q4 .q4-mot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.q4 .q4-mot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }   /* (30 déc., onglets-v3 V1) la ligne a la hauteur de sa petite courbe (22) avant qu'elle n'arrive : les cases passaient de 138 à 140 px */
 .q4 .q4-mini { flex: none; color: var(--n-encre-2); opacity: .8; }
 .q4 .q4-ev { min-height: 16px; font-size: 12px; line-height: 16px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .q4 .q4-ev[data-signe="+"] { color: var(--n-vert, #17744A); font-weight: 600; }
@@ -61,6 +61,22 @@
 /* (28 déc., v18-visuel2) Pendant la lecture : la place des points « Vendu et reçu » (titre, dessin, légende) et celle du côté, tenues — les
    blocs d'en dessous ne descendent plus quand ils arrivent (banc boutons-stables-partout S1 : CLS d'Argent 0,028). Mesurées sur l'écran
    rendu (390 et 1512) : la boîte de `BarresVenduRecu`. */
-.q4-g-attente { height: 248px; margin-top: 0; border-radius: 6px; background: color-mix(in srgb, var(--n-encre, #888) 5%, transparent); }
+/* (30 déc., onglets-v3 V1 à 1512) Remesurée : le dessin (220) + sa légende (18) + l'écart (12) = 250 — à 248, tout ce qui suit descendait de 2 px. */
+.q4-g-attente { height: 250px; margin-top: 0; border-radius: 6px; background: color-mix(in srgb, var(--n-encre, #888) 5%, transparent); }
 .n-v4a-cote-attente { display: flex; gap: 6px; height: 44px; }
 .n-v4a-cote-attente > i { flex: 1 1 0; border-radius: 8px; border: 1px solid rgb(127 127 127 / .3); }
+/* (29 déc., v18-statsdesign) Les quatre carrés dans la langue des graphiques : même carte, même rayon, chiffre en affiche ; l'écart ne se
+   montre que s'il compare vraiment (« pas de comparaison » garde sa place, invisible : rien ne saute). */
+.q4 .q4-c { border-radius: 12px; border-color: var(--gx-bord, rgb(127 127 127 / .3)); background: var(--gx-carte, transparent); animation: gx-entree .34s cubic-bezier(.2, .7, .2, 1) both; }
+.q4 .q4-c:nth-child(2) { animation-delay: .03s; } .q4 .q4-c:nth-child(3) { animation-delay: .06s; } .q4 .q4-c:nth-child(4) { animation-delay: .09s; }
+.q4 .q4-n { font-weight: 650; letter-spacing: -.03em; font-feature-settings: "tnum" 1; }
+.q4 .q4-ev[data-q4-ecart=""] { visibility: hidden; }
+.q4 .q4-ev[data-signe="+"] { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--n-vert, #17744A) 14%, transparent); }
+.q4-g { border-radius: 12px; border-color: var(--gx-bord, rgb(127 127 127 / .3)); background: var(--gx-carte, transparent); }
+@media (prefers-reduced-motion: reduce) { .q4 .q4-c { animation: gx-fondu .2s ease-out both; } }
+@keyframes gx-entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes gx-fondu { from { opacity: 0; } to { opacity: 1; } }
+/* (2e regard) les chiffres des quatre carrés sur une même ligne, le bas du carré en bas ; l'écart ne sort jamais de son carré */
+.q4 .q4-c { justify-content: flex-start; }
+.q4 .q4-c > .q4-s { margin-top: auto; }
+.q4 .q4-ev[data-signe="+"] { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; }

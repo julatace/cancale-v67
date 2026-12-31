@@ -37,15 +37,16 @@
     --n-texte: #111111;               /* le corps d'une rangée (un cran sous l'encre) */
     --n-encre-2: #555555;             /* secondaire (25 nov.) : posé aussi sur la page grise ⇒ presque l'encre (4,67:1 sur le fond, 14:1 sur la carte) */
     --n-encre-3: #8A8A8A;             /* jamais du texte : chevrons, icônes muettes */
-    --n-accent: #000000;   /* l'ardoise (le gris bleuté du bouton de vrm.center) : actif, lien, sélection, LE plein */              /* (22 nov.) l'ENCRE : onglet actif, lien, sélection — la couleur vient des données */
-    --n-plein: #000000;               /* LE bouton plein : à l'encre, un par écran */
+    --n-accent: #0D6A6B;   /* (30 déc., planche approuvée par Julien) L'ACCENT EST LE TEAL : allumé, choisi, lien, focus, LE plein — rare ; avant, l'encre */
+    --n-accent-fond: #E3F1F1; --n-accent-bord: #BCE3E3; --n-sur-accent: #FFFFFF;   /* 6,4:1 sur blanc */
+    --n-plein: #0D6A6B;               /* LE bouton plein : au teal (30 déc., planche), un par écran */
     --n-sur-plein: #FFFFFF;
     /* (8 déc., Julien : « Contour actif ») LA PILULE CHOISIE (src/natif/Puce.jsx, contour.css) : pleine à l'encre ; inversée en sombre. */
     --n-pilule-actif: #16181D;
     --n-sur-pilule-actif: #F2F2F5;
     --n-h-pilule: 34px;               /* la hauteur DESSINÉE d'une pilule « Contour actif » (sa zone tactile : --n-cible) */
-    --n-teinte: rgb(0 0 0 / .08);
-    --n-ambre: #000000;   /* (23 nov.) plus d'orange : « à faire » = l'ardoise + le gras */
+    --n-teinte: rgb(13 106 107 / .10);
+    --n-ambre: #0D6A6B;   /* (30 déc.) « à faire » = le gras + l'accent teal ; (23 nov.) plus d'orange : « à faire » = l'ardoise + le gras */
     --n-ambre-fond: #EDEDED;
     --n-ambre-bord: #D6D6D6;
     --n-doublon: #BF2A21;             /* SEULEMENT deux paires sous un N° */
@@ -55,7 +56,7 @@
     --n-gris: #4A4A4A; --n-gris-fond: #F0F0F0; --n-gris-bord: #E2E2E2;      /* en attente */
 
     /* ── dérivés (mesurés) ── */
-    --n-sur-teinte: #000000;          /* texte SUR --n-teinte (16:1) */
+    --n-sur-teinte: #16181D;          /* texte SUR --n-teinte (16:1) */
     --n-sur-ambre: #FFFFFF;           /* texte sur --n-ambre plein (pastille d'onglet) */
     --n-sur-doublon: #FFFFFF;         /* texte sur --n-doublon plein */
     --n-inactif: #EDEDED;             /* fond d'un bouton indisponible */
@@ -126,9 +127,18 @@
     --n-bas-sur: env(safe-area-inset-bottom, 0px);
 
     /* ── mouvement ── */
-    --n-courbe: cubic-bezier(.32, .72, 0, 1);
-    --n-duree: 250ms;
-    --n-duree-lente: 300ms;
+    /* ⚠️ (30 déc., v18-fluide) LE JEU UNIQUE DE MOUVEMENT de l'app : trois durées (160 · 220 · 280 ms), deux courbes de sortie
+       (ease-out franche, tiroir iOS). Feuilles, passages d'onglet, entrées de liste, toast et île les lisent ; les anciens noms
+       (--n-duree, --m-feuille, --n-feuille-duree…) en sont des ALIAS. Seuls transform et opacity bougent ; une transition
+       (interruptible) plutôt qu'une @keyframes pour ce qui va et vient ; « réduire les animations » ⇒ 1 ms partout (plus bas). */
+    --mvt-court: 160ms;     /* une sortie, un segment, une pastille */
+    --mvt: 220ms;           /* une entrée : liste, toast, île, passage d'onglet */
+    --mvt-long: 280ms;      /* une feuille, un dialogue */
+    --mvt-sortie: cubic-bezier(.23, 1, .32, 1);
+    --mvt-tiroir: cubic-bezier(.32, .72, 0, 1);
+    --n-courbe: var(--mvt-tiroir);
+    --n-duree: var(--mvt);
+    --n-duree-lente: var(--mvt-long);
     --n-duree-appui: 80ms;
     /* (23 déc., nouvel-article-anime) le robot qui remplit : balayage de la photo, entrée d'une ligne, décalage (partagés avec Photos en vrac). */
     --n-anim-balayage: 900ms;
@@ -167,18 +177,19 @@
        lien, sélection, LE plein (« Oui, proposer 82 € ») ; SA bulle en ardoise foncée. Le vert ne reste qu'aux jetons
        --n-vert* (fait / prêt / en ligne) et à l'écart positif (--n-heros-hausse, --n-graphe-ligne).
        Mesuré : plein #C9D6E3 / #16181D 12,0:1 ; accent sur le fond 10,3:1, sur la carte 8,6:1 ; bulle #474E56 / blanc 8,4:1. */
-    --n-accent: #C9D6E3;
-    --n-plein: #C9D6E3;
-    --n-sur-plein: #16181D;
+    --n-accent: #7CC9CE;   /* (30 déc., planche) le teal de la nuit : 10:1 sur le fond, 7,9:1 sur la carte */
+    --n-accent-fond: rgb(124 201 206 / .14); --n-accent-bord: rgb(124 201 206 / .30); --n-sur-accent: #0E0F11;
+    --n-plein: #7CC9CE;
+    --n-sur-plein: #0E0F11;
     --n-pilule-actif: #F2F2F5;        /* (8 déc., « Contour actif ») la pilule choisie, inversée en sombre */
     --n-sur-pilule-actif: #16181D;
-    --n-teinte: rgb(201 214 227 / .14);   /* SA bulle (#474E56) : src/messages/messages-parfaits.css, --mb-moi */
-    --n-ambre: #F1F4F2;   /* (24 nov., #1320, Julien : « pas d'orange ») la nuit aussi : « à faire » = l'accent clair + le gras */
+    --n-teinte: rgb(124 201 206 / .14);   /* SA bulle (#474E56) : src/messages/messages-parfaits.css, --mb-moi */
+    --n-ambre: #7CC9CE;   /* (30 déc.) l'accent teal + le gras ; (24 nov., #1320, Julien : « pas d'orange ») la nuit aussi : « à faire » = l'accent clair + le gras */
     --n-ambre-fond: rgb(244 244 245 / .10);
     --n-ambre-bord: rgb(244 244 245 / .24);
     --n-doublon: #FF7A6E;
     --n-vert: #7BE8BE; --n-vert-fond: rgb(63 212 154 / .14); --n-vert-bord: rgb(63 212 154 / .26);
-    --n-teal: #6ED6D6; --n-teal-fond: rgb(45 190 190 / .14); --n-teal-bord: rgb(45 190 190 / .26);
+    --n-teal: #7CC9CE; --n-teal-fond: rgb(124 201 206 / .14); --n-teal-bord: rgb(124 201 206 / .30);
     --n-gris: #D0D0D7; --n-gris-fond: #383E45; --n-gris-bord: #474E56;
     /* (1er déc., icônes) la tuile d'icône la nuit : le graphite des cartes un cran plus clair, l'icône claire (9,6:1). */
     --n-ic-tuile: #3B4148;
@@ -213,7 +224,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :root { --n-duree: 1ms; --n-duree-lente: 1ms; }
+    :root { --mvt-court: 1ms; --mvt: 1ms; --mvt-long: 1ms; --n-duree: 1ms; --n-duree-lente: 1ms; --n-anim-entree: 1ms; --n-anim-decalage: 0ms; }
   }
 
 }

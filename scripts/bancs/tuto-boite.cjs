@@ -56,7 +56,7 @@ async function ouvrir(nav, { viewport, tactile, sombre, avecVoix = true, reduit 
   const ctx = await nav.newContext({ viewport, hasTouch: tactile, isMobile: tactile, colorScheme: sombre ? 'dark' : 'light', reducedMotion: reduit ? 'reduce' : 'no-preference', timezoneId: 'Europe/Paris', locale: 'fr-FR', permissions: ['clipboard-read', 'clipboard-write'] });
   const pg = await ctx.newPage(); pg.setDefaultTimeout(10000);
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
-  await pg.addInitScript(([s, sombre]) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id); /* le navigateur est déjà à ce compte (sinon `ensureLocalOwner` efface tout, Bienvenue comprise) */ localStorage.setItem('vrm_bienvenue_vue', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_design_v2', '1'); } catch (_) {} }, [SESSION, sombre]);
+  await pg.addInitScript(([s, sombre]) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id); /* le navigateur est déjà à ce compte (sinon `ensureLocalOwner` efface tout, Bienvenue comprise) */ localStorage.setItem('vrm_bienvenue_vue', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_design_v2', '1'); /* (30 déc., lancement) le tuto DESSINÉ ne paraît plus sans vrai film : rouvert ici pour être vérifié */ localStorage.setItem('vrm_tuto_dessine', '1'); } catch (_) {} }, [SESSION, sombre]);
   await pg.addInitScript(VOIX, [avecVoix]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
@@ -135,6 +135,11 @@ const chapitre = (pg) => pg.locator('[data-tuto-boite]').getAttribute('data-tuto
       await pg.waitForTimeout(2600);
       await pg.screenshot({ path: path.join(CAPT, `2-adresse-${nom}.png`) });
       // T3 : vers l'étape 1 de Gmail, la souris glisse et la ligne se surligne.
+      // (30 déc.) Le chapitre « adresse » passe SEUL au suivant ≈ 4,1 s après son entrée (voix finie + animation 3,4 s + 0,7 s) :
+      // 2,6 s d'attente + une capture lente sur la CI, et « Suivant » partait déjà de gmail.1 (⇒ gmail.2, rouge en CI seulement).
+      // On revient d'un toucher sur le segment « adresse » (le chapitre repart de zéro), puis « Suivant » aussitôt : plus de course.
+      await f.locator('.n-tuto-seg').nth(1).click();
+      dit(await chapitre(pg) === 'adresse', `${nom} : T4 — un segment ramène à son chapitre`, await chapitre(pg));
       await f.locator('[data-tuto-suivant]').click();
       dit(await chapitre(pg) === 'gmail.1', `${nom} : T4 — « Suivant » va au chapitre d'après`, await chapitre(pg));
       const pos = async () => pg.evaluate(() => { const s = document.querySelector('.n-tuto-souris'); return s ? s.style.transform : ''; });

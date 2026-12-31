@@ -215,7 +215,11 @@ const lireSt = (f) => f.store.vrmFavorisCarte || {};
     const a = f.store.vrmActionEnCours || {};
     dit(a.actif === true && a.sorte === 'favoris' && a.uid === UID && Number(a.total) === 3, 'pendant la file : actif, favoris, ce compte, sur 3', JSON.stringify(a).slice(0, 200));
     dit(Number(a.prochain) > Date.now() && a.quoi === 'autre-compte', 'le prochain pas et sa raison sont dans l’état', `${a.prochain} ${a.quoi}`);
-    const r = await f.envoyer({ from: 'vrm-action', action: 'arreter' }, { tab: { id: 7, url: 'https://www.vinted.fr/' } });
+    // 28-29 déc. : « Tout arrêter » n'est reçu que DÉLIBÉRÉ (`delibere: true`, posé par le bouton de l'écran après
+    //   `U.gesteDelibere`, vrm-action.js) ; un message sans lui ne coupe rien (`arret_sans_geste`). Les deux sont joués.
+    const r0 = await f.envoyer({ from: 'vrm-action', action: 'arreter' }, { tab: { id: 7, url: 'https://www.vinted.fr/' } });
+    dit(r0 && r0.ok === false && r0.code === 'geste' && (f.store.vrmActionEnCours || {}).actif === true, '« Tout arrêter » sans geste délibéré : rien n’est arrêté', JSON.stringify(r0));
+    const r = await f.envoyer({ from: 'vrm-action', action: 'arreter', delibere: true }, { tab: { id: 7, url: 'https://www.vinted.fr/' } });
     const b = f.store.vrmActionEnCours || {};
     dit(b.actif === false && b.fin && b.fin.raison === 'arret', '« Tout arrêter » : l’état s’éteint aussitôt, fin « arrêté » dite', JSON.stringify(b.fin));
     dit(r && r.ok === true && lireSt(f).actif === false, '« Tout arrêter » de l’écran : la file des favoris est arrêtée', JSON.stringify(r));

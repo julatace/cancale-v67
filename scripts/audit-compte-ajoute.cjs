@@ -8,7 +8,7 @@
 //   C2  compte Vinted capté, DÉJÀ dans VRM (une autre machine l'avait relié) ⇒ rien ;
 //   C3  « pas su » (lecture de vinted_accounts en panne) ⇒ rien (pas su ne vaut pas oui) ;
 //   C4  la photo : la PLUS GRANDE connue (full_size_url, sinon la plus grande vignette), jamais une petite ;
-//   C5  Kops / V-Tools : source « outil », via kops|vtools ; la même clé redite ⇒ rien ;
+//   C5  Kops / Souk : source « outil », via kops|souk ; la même clé redite ⇒ rien ;
 //   C6  le panneau : `comptesAjoutes` liste ce qui n'est pas vu ; `vus` le marque ; la liste suivante est vide ;
 //   C7  un évènement de plus de 24 h n'est plus montré ;
 //   C8  Leboncoin / Vestiaire : la photo vient de `vrmAvatarsSites` (lue au passage), aucune requête au site.
@@ -92,16 +92,16 @@ function monter({ store = {}, lignes = {}, dansVrm = [], lectureComptesKO = fals
 
   await essaie('C5', async () => {
     const f = monter();
-    await f.ctx.noterComptesAjoutes([{ site: 'vinted', id: '7001', nom: 'kicks_paris', source: 'outil', via: 'vtools' }, { site: 'vinted', id: '7002', nom: 'drop_marseille', source: 'outil', via: 'kops' }]); await attendre();
+    await f.ctx.noterComptesAjoutes([{ site: 'vinted', id: '7001', nom: 'kicks_paris', source: 'outil', via: 'souk' }, { site: 'vinted', id: '7002', nom: 'drop_marseille', source: 'outil', via: 'kops' }]); await attendre();
     const e = f.evts();
-    dit(e.length === 2 && e[0].source === 'outil' && e[0].via === 'vtools' && e[1].via === 'kops', 'C5 · Kops / V-Tools : deux comptes, source « outil », via vtools et kops', JSON.stringify(e.map((x) => [x.id, x.source, x.via])));
-    await f.ctx.noterComptesAjoutes([{ site: 'vinted', id: '7001', nom: 'kicks_paris', source: 'outil', via: 'vtools' }]); await attendre();
+    dit(e.length === 2 && e[0].source === 'outil' && e[0].via === 'souk' && e[1].via === 'kops', 'C5 · Kops / Souk : deux comptes, source « outil », via souk et kops', JSON.stringify(e.map((x) => [x.id, x.source, x.via])));
+    await f.ctx.noterComptesAjoutes([{ site: 'vinted', id: '7001', nom: 'kicks_paris', source: 'outil', via: 'souk' }]); await attendre();
     dit(f.evts().length === 2, 'C5 · le même compte relu par l’outil : rien de plus', f.evts().length + ' évènement(s)');
   });
 
   await essaie('C6', async () => {
     const f = monter();
-    await f.ctx.noterComptesAjoutes([{ site: 'vinted', id: '7001', nom: 'kicks_paris', source: 'outil', via: 'vtools' }]); await attendre();
+    await f.ctx.noterComptesAjoutes([{ site: 'vinted', id: '7001', nom: 'kicks_paris', source: 'outil', via: 'souk' }]); await attendre();
     const r1 = await f.envoyer(Object.assign({ action: 'comptesAjoutes' }, BADGE), {});
     dit(r1 && r1.ok && Array.isArray(r1.evts) && r1.evts.length === 1 && r1.evts[0].cle === 'vinted:id:7001', 'C6 · le panneau demande : un compte à montrer', JSON.stringify(r1));
     const r2 = await f.envoyer(Object.assign({ action: 'comptesAjoutes', vus: ['vinted:id:7001'] }, BADGE), {});

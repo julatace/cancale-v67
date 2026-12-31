@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// LE SUIVI DE CONNEXION D'UN OUTIL D'ACHAT (Kops, VTools) — module PUR (7 déc., ext. 5.578 `outilsuivi`)
+// LE SUIVI DE CONNEXION D'UN OUTIL D'ACHAT (Kops) — module PUR (7 déc., ext. 5.578 `outilsuivi`)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (7 déc.) : « je veux une animation quand on connecte Kops à VRM, un vrai suivi comme avec les extensions
 // Vinted ». Les étapes sont tirées des VRAIS événements que l'extension a rangés dans `harvest_{compte VRM}_tiers_suivi`
@@ -11,7 +11,7 @@
 
 export const SELECT_SUIVI_TIERS = 'id,autorise:data->>autorise,eteint:data->>eteint,outils:data->outils,maj:data->>maj';
 export const MOTIF_SUIVI_TIERS = 'harvest_*_tiers_suivi_*';   // une ligne par appareil (navigateur)
-export const OUTILS = [{ code: 't3', via: 'kops', nom: 'Kops', url: 'https://kops.gg/purchases' }, { code: 't2', via: 'vtools', nom: 'VTools', url: 'https://v-tools.com/' },
+export const OUTILS = [{ code: 't3', via: 'kops', nom: 'Kops', url: 'https://kops.gg/purchases' },
   // (21 déc., ext. 5.753 `soukcapte`) Souk (souk.to, ex-Vintalert) : son tableau « Transactions » est sous /app.
   { code: 't4', via: 'souk', nom: 'Souk', url: 'https://souk.to/app' }];
 export const ETAPES = ['autorise', 'page', 'comptes', 'achats', 'emails', 'fini'];

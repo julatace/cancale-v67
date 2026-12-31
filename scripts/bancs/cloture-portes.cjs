@@ -33,6 +33,9 @@ async function main() {
       const m = b.main.find((r) => r.id === 'main');
       if (c.regime) m.data.vinted_regime = c.regime; else delete m.data.vinted_regime;
       const { ctx, pg, J } = await B.ouvrir(nav, vue, b);
+      // (30 déc.) Argent attend l'offre LUE (sinon « VRM n'a pas pu lire ton offre », aucune étape) : ce banc joue Julien, le
+      // PROPRIÉTAIRE abonné — la réponse d'abonnement que son serveur rend (avec `plan`), après la route générique.
+      await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);
       try {
         await B.demarrer(pg, ICI, 'argent_declarer');
         // (9 déc., v4 au téléphone, maquette 14) La clôture vit dans le détail de Déclarer, une feuille ouverte par le « ⋯ » : comme Julien.

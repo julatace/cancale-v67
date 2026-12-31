@@ -133,12 +133,16 @@ export function cleExclusion(site, id) {
 // membre (une pour tous, une pour un compte) coexistent ; « réintégrer » retire celle qu'il touche.
 // <exclusion-membre-regle>
 function exclusionCompte(site, c) { const v = String(c == null ? '' : c).trim(); return site === 'vinted' && /^\d{1,20}$/.test(v) ? v : ''; }
+// (30 déc. — Julien : « on peut mettre indéfiniment ou juste aujourd'hui ») Une entrée peut porter `jusqua` (ms) : l'exclusion
+// « aujourd'hui seulement » finit à minuit, heure de Paris (posée par le serveur, `finJourParis`). Passée, elle ne compte plus
+// NULLE PART (moteurs, files, aperçu) : le membre est recontacté le lendemain. Sans `jusqua` (ou illisible) : pour toujours.
+function exclusionActive(e, t) { const j = Number(e && e.jusqua); return !(j > 0) || j > (Number.isFinite(t) ? t : Date.now()); }
 // La liste d'un site, PRÊTE pour UN compte (les entrées « tous » et celles de CE compte) ; `liste` illisible ⇒ null (pas su).
-function exclusPourCompte(liste, site, compte) {
+function exclusPourCompte(liste, site, compte, t = Date.now()) {
   if (!Array.isArray(liste)) return null;
   const c = exclusionCompte(site, compte), out = new Set();
   for (const e of liste) {
-    if (!e || e.site !== site) continue;
+    if (!e || e.site !== site || !exclusionActive(e, t)) continue;
     const id = String(e.id == null ? '' : e.id).trim();
     if (!id) continue;
     const ec = exclusionCompte(site, e.compte);
@@ -153,11 +157,11 @@ function exclusPourCompte(liste, site, compte) {
 // numéro jamais. Les deux désignent : un pseudo exclu n'est jamais « réintégré » parce qu'il a changé de numéro.
 function pseudoVinted(v) { const s = String(v == null ? '' : v).trim().replace(/^@+/, ''); return /^[A-Za-z0-9._-]{1,64}$/.test(s) ? s.toLowerCase() : ''; }
 // Les pseudos exclus pour UN compte ; `liste` illisible ⇒ null.
-function pseudosExclusPourCompte(liste, compte) {
+function pseudosExclusPourCompte(liste, compte, t = Date.now()) {
   if (!Array.isArray(liste)) return null;
   const c = exclusionCompte('vinted', compte), out = new Set();
   for (const e of liste) {
-    if (!e || e.site !== 'vinted') continue;
+    if (!e || e.site !== 'vinted' || !exclusionActive(e, t)) continue;
     const p = pseudoVinted(e.pseudo);
     if (!p) continue;
     const ec = exclusionCompte('vinted', e.compte);
@@ -166,21 +170,21 @@ function pseudosExclusPourCompte(liste, compte) {
   return out;
 }
 // Les pseudos dont le numéro n'est PAS encore connu (aucune entrée de ce pseudo n'a d'`id`) : ceux qu'un favori doit résoudre.
-function pseudosSansNumero(liste) {
+function pseudosSansNumero(liste, t = Date.now()) {
   if (!Array.isArray(liste)) return new Set();
   const out = new Set();
-  for (const e of liste) { if (!e || e.site !== 'vinted') continue; const p = pseudoVinted(e.pseudo); if (p && !/^\d{1,20}$/.test(String(e.id == null ? '' : e.id).trim())) out.add(p); }
+  for (const e of liste) { if (!e || e.site !== 'vinted' || !exclusionActive(e, t)) continue; const p = pseudoVinted(e.pseudo); if (p && !/^\d{1,20}$/.test(String(e.id == null ? '' : e.id).trim())) out.add(p); }
   return out;
 }
 // Ce membre Vinted est-il exclu pour CE compte ? true · false · null (liste pas lue, ou membre illisible : l'appelant S'ABSTIENT).
 // `pseudo` (facultatif) : le pseudo LU avec ce membre (le favori, la conversation) — un pseudo exclu le désigne aussi.
-function membreVintedExclu(liste, compte, membre, pseudo = '') {
+function membreVintedExclu(liste, compte, membre, pseudo = '', t = Date.now()) {
   const m = String(membre == null ? '' : membre).trim(), p = pseudoVinted(pseudo);
-  const s = exclusPourCompte(liste, 'vinted', compte);
+  const s = exclusPourCompte(liste, 'vinted', compte, t);
   if (s === null) return null;
   const idLu = /^\d{1,20}$/.test(m);
   if (idLu && s.has(m)) return true;
-  if (p && pseudosExclusPourCompte(liste, compte).has(p)) return true;
+  if (p && pseudosExclusPourCompte(liste, compte, t).has(p)) return true;
   return idLu ? false : null;
 }
 // Le numéro de membre vu AVEC un pseudo exclu (un favori qui porte les deux) : posé sur chaque entrée de ce pseudo qui n'en a
@@ -193,9 +197,10 @@ function resoudrePseudoExclu(liste, pseudo, membre) {
   return change ? l : null;
 }
 // </exclusion-membre-regle>
-export function normaliserExclus(d) {
+export function normaliserExclus(d, t = Date.now()) {
   const vus = new Set(), liste = [];
   for (const e of (Array.isArray(d && d.liste) ? d.liste : [])) {
+    if (!exclusionActive(e, t)) continue;   // (30 déc.) une exclusion « aujourd'hui » passée : retirée de la liste
     const id = cleExclusion(e && e.site, e && e.id);
     const compte = exclusionCompte(e && e.site, e && e.compte);
     // (28 déc., lot exclus) Vinted : un PSEUDO tapé, avec ou sans numéro connu. Le numéro, s'il est là, reste la clé.
@@ -203,9 +208,18 @@ export function normaliserExclus(d) {
     const k = e && e.site + ':' + (id || '@' + pseudo) + ':' + compte;
     if ((!id && !pseudo) || vus.has(k)) continue;
     vus.add(k);
-    liste.push({ site: e.site, id, ...(pseudo ? { pseudo } : {}), ...(compte ? { compte } : {}), note: String((e && e.note) || '').slice(0, 120), le: Number.isSafeInteger(e && e.le) ? e.le : null });
+    const jusqua = Number.isSafeInteger(e && e.jusqua) && e.jusqua > 0 ? e.jusqua : 0;
+    liste.push({ site: e.site, id, ...(pseudo ? { pseudo } : {}), ...(compte ? { compte } : {}), ...(jusqua ? { jusqua } : {}), note: String((e && e.note) || '').slice(0, 120), le: Number.isSafeInteger(e && e.le) ? e.le : null });
   }
   return { version: 1, liste: liste.slice(0, 5000) };
+}
+// (30 déc.) La fin d'une exclusion « aujourd'hui seulement » : le prochain minuit à Paris (heure d'été comprise), en ms.
+const _heureParis = (t) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(t)).map((x) => [x.type, x.value])); return { y: +p.year, m: +p.month, d: +p.day, ecart: Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(t / 1000) * 1000 }; };
+export function finJourParis(t = Date.now()) {
+  const a = _heureParis(t), mur = Date.UTC(a.y, a.m - 1, a.d + 1, 0, 0, 0);
+  let fin = mur - a.ecart;
+  const b = _heureParis(fin); fin = mur - b.ecart;   // l'écart de l'instant visé (un passage à l'heure d'été la nuit même)
+  return fin;
 }
 // `exclus` : la ligne lue. `undefined` (pas su) ⇒ `null` : l'appelant ne fait RIEN ; `null` (ligne absente) = liste vide.
 // `compte` (Vinted) : l'exclusion « sur ce compte » ne vaut que pour lui ; sans compte, seules les entrées « tous » comptent.
@@ -216,7 +230,7 @@ export function estExclu(exclus, site, id, compte = '') {
   return exclusPourCompte(normaliserExclus(exclus).liste, site, compte).has(c);
 }
 export const exclusDuSite = (exclus, site, compte = '') => exclusPourCompte(normaliserExclus(exclus).liste, site, compte);
-export { exclusionCompte, exclusPourCompte, membreVintedExclu, pseudoVinted, pseudosExclusPourCompte, pseudosSansNumero, resoudrePseudoExclu };
+export { exclusionCompte, exclusionActive, exclusPourCompte, membreVintedExclu, pseudoVinted, pseudosExclusPourCompte, pseudosSansNumero, resoudrePseudoExclu };
 
 // ── Ce qui interdit tout automatisme sur une commande ────────────────────────
 // `blocages` : { commandes:Set(orderId), annonces:Set(itemId) } — retours,

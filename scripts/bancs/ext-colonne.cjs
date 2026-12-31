@@ -25,12 +25,17 @@ if (process.argv.includes('--prouve')) {
   process.exit(ko ? 1 : 0);
 }
 const { chromium } = require('playwright');
-let BADGE = lire('vrm-badge.js'); if (process.env.MUTATION) { const [a, b] = MUTATIONS[process.env.MUTATION]; if (BADGE.split(a).length !== 2) { console.log('mutation introuvable'); process.exit(2); } BADGE = BADGE.replace(a, () => b); }
+let BADGE = require('./_badge-source.cjs')(EXT, lire('vrm-badge.js')); if (process.env.MUTATION) { const [a, b] = MUTATIONS[process.env.MUTATION]; if (BADGE.split(a).length !== 2) { console.log('mutation introuvable'); process.exit(2); } BADGE = BADGE.replace(a, () => b); }
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
+// 31 déc. (Julien : « dans l'extension où le compte Vinted est connecté, il n'y ait vraiment que les gens du compte Vinted connecté. Pas les
+//   autres. ») <un-compte-regle> : la bande de Ventes dit le vendu de CE compte (SES ventes, la règle `vf` que le fond pose), plus le
+//   1 684,50 € que l'app publie pour tous les comptes. Le fond pose `vf` sur chaque vente Vinted : on le pose ici comme lui.
+const avecVf = (L0) => { const L = JSON.parse(JSON.stringify(L0)); ((L.ventes && L.ventes.liste) || []).forEach((x) => { x.vf = x.vendue !== false && x.etat !== 'annulee'; x.vfEur = x.vf ? x.prix : null; }); return L; };
 const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), BADGE, `try { Object.defineProperty(navigator, 'language', { get: () => 'fr-FR' }); Object.defineProperty(navigator, 'languages', { get: () => ['fr'] }); } catch (_) {}\n` + ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-offres.js', 'vrm-tuto.js', 'vrm-accueil.js'].filter(existe).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
 let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '✅' : '❌'} ${m}${c || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 300)}`); };
-const GESTION = ['statistiques', 'comptabilite', 'stock'], RACCOURCIS = new Set(['bordereaux', 'retirer', 'aide']);
-const ORDRE = ['accueil', 'activite', 'emails', 'annonces', 'ventes', 'bordereaux', 'achats', 'retirer', 'messages', 'automatisations', ...GESTION, 'moncompte', 'abonnement', 'parrainage', 'parametres', 'aide'];
+const GESTION = ['statistiques', 'comptabilite', 'stock'], RACCOURCIS = new Set(['retirer', 'aide']);
+// (31 déc.) « E-mails » n'est plus un onglet : une rangée de la colonne qui ouvre l'écran E-mails de l'app (jugée à part, `mailsApp`).
+const ORDRE = ['accueil', 'activite', 'annonces', 'ventes', 'achats', 'retirer', 'messages', 'automatisations', ...GESTION, 'moncompte', 'abonnement', 'parrainage', 'parametres', 'aide'];
 const REGLAGES = ['pausetout', 'vacances', 'cadence', 'exclus', 'precieux', 'aide', 'methode', 'appris', 'sauvegarde', 'affichage', 'details', 'premierspas'];
 function fauxFond(plan) {
   const a = window.chrome.runtime.sendMessage, T = Date.now(), pro = plan === 'pro'; window.__env = [];
@@ -57,7 +62,7 @@ function fauxFond(plan) {
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-dev-shm-usage'] });
   for (const quoi of (process.env.PLANS || 'extension,pro,passu,tel').split(',')) {
-    const tel = quoi === 'tel', plan = tel ? 'extension' : quoi, t = await ouvrir(nav, { scheme: 'dark', largeur: tel ? 390 : 1440, hauteur: tel ? 844 : 900, mobile: tel, L: JSON.parse(JSON.stringify(LISTES)) });
+    const tel = quoi === 'tel', plan = tel ? 'extension' : quoi, t = await ouvrir(nav, { scheme: 'dark', largeur: tel ? 390 : 1440, hauteur: tel ? 844 : 900, mobile: tel, L: avecVf(LISTES) });
     const R = (f, x) => t.pg.evaluate(f, x), err = []; t.pg.on('pageerror', (e) => err.push(e.message)); await R(fauxFond, plan);
     await t.pg.route(/vinted\.net\//, (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' }));
     const w = (n) => t.pg.waitForTimeout(n), clic = (s) => R((s) => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector(s); if (e) e.click(); return !!e; }, s);
@@ -69,8 +74,14 @@ function fauxFond(plan) {
       return { badge: (q('.plan9') || {}).textContent || '', titre: (q('[data-vx-titre]') || {}).textContent, page: q('[data-vx]') && q('[data-vx]').getAttribute('data-page'), actif: [...r.querySelectorAll('.side6 .nav6[aria-current="page"]:not(.tel7, .plusb6)')].map((x) => x.getAttribute('data-nav9') || x.getAttribute('data-onglet-b')), texte: p ? p.innerText.replace(/\s+/g, ' ').trim() : '',
         feuille: f ? { sujet: s && s.getAttribute('data-of8-sujet'), dit: s && s.textContent, choisie: [...f.querySelectorAll('.of8-choisie')].map((x) => x.getAttribute('data-of8-offre')).join(), premiere: f.querySelector('[data-of8-offre]') && f.querySelector('[data-of8-offre]').getAttribute('data-of8-offre') } : null };
     });
-    const N = await R((tel) => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('.side6 .nav6:not(.plusb6)')].filter((x) => !x.classList.contains(tel ? 'ordi7' : 'tel7')).map((x) => ({ k: x.getAttribute('data-nav9') || x.getAttribute('data-onglet-b'), t: x.querySelector('span').textContent, cadenas: !!x.querySelector('.cad9') })), tel);
+    const N = await R((tel) => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('.side6 .nav6:not(.plusb6):not([data-mails-app])')].filter((x) => !x.classList.contains(tel ? 'ordi7' : 'tel7')).map((x) => ({ k: x.getAttribute('data-nav9') || x.getAttribute('data-onglet-b'), t: x.querySelector('span').textContent, cadenas: !!x.querySelector('.cad9') })), tel);
     console.log('── ' + quoi);
+    // (31 déc.) LES E-MAILS SONT DANS L'APP : la rangée « E-mails » (après Activité) est un lien vers vrm.center/?tab=emails, dans un onglet ;
+    //    aucune page « E-mails » dans le panneau, aucun bouton qui l'ouvrirait.
+    { const m = await R((tel) => { const r = document.getElementById('vrm-badge').shadowRoot, l = [...r.querySelectorAll('.side6 [data-mails-app="colonne"]')].filter((x) => x.classList.contains(tel ? 'tel7' : 'ordi7')), a = l[0], avant = a && a.previousElementSibling;
+        return { n: l.length, tag: a && a.tagName, href: a && a.getAttribute('href'), cible: a && a.getAttribute('target'), rel: a && a.getAttribute('rel'), mot: a && a.querySelector('span') && a.querySelector('span').textContent, avant: avant && (avant.getAttribute('data-onglet-b') || avant.getAttribute('data-nav9')), page: !!r.querySelector('[data-onglet-b="emails"], [data-nav9="emails"], [data-exm-de], [data-emails9]') }; }, tel);
+      ok(m.n === 1 && m.tag === 'A' && m.href === 'https://vrm.center/?tab=emails' && m.cible === '_blank' && /noopener/.test(m.rel || '') && m.mot === 'E-mails' && (tel || m.avant === 'activite') && !m.page, `${tel ? 'téléphone' : 'la colonne'} : « E-mails » ouvre l’écran E-mails de l’app dans un onglet, aucune page dans le panneau`, m); }
+    if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); if (tel) { await clic('[data-vx-plus]'); await w(300); } await t.pg.screenshot({ path: path.join(process.env.SHOTS, `colonne-${quoi}.png`) }); if (tel) { await clic('[data-vx-plus]'); await w(300); } }
     if (tel) {
       const k = N.map((x) => x.k), manque = ORDRE.filter((x) => x !== 'automatisations' && !k.includes(x));   // Automatisations : dans Paramètres, au téléphone
       ok(!manque.length, 'téléphone : tous les onglets sont dans la barre ou dans « Plus »', manque);
@@ -88,6 +99,7 @@ function fauxFond(plan) {
       const sansBadge = [];
       for (const o of N.filter((x) => !x.cadenas)) {
         await onglet(o.k); await w(260); const v = await vue(); if (plan !== 'passu' && !v.badge) sansBadge.push(o.k);
+        if (process.env.SHOTS && o.k === 'moncompte') await t.pg.screenshot({ path: path.join(process.env.SHOTS, `moncompte-${quoi}.png`) });
         ok(v.actif.join() === o.k && (v.titre === o.t || ['automatisations', 'aide'].includes(o.k)) && v.texte.length > 12 && !v.feuille, `« ${o.t} » ouvre son écran, à son titre`, { titre: v.titre, actif: v.actif, n: v.texte.length });
         if (plan === 'passu' && GESTION.includes(o.k)) ok(!/\d+,\d\d\s*€/.test(v.texte), `  offre pas lue : aucun montant`, v.texte);
         if (plan === 'pro' && GESTION.includes(o.k)) ok(/—|\d/.test(v.texte), '  sa page (les chiffres : ext-gestion.cjs)', v.texte);
@@ -115,10 +127,16 @@ function fauxFond(plan) {
       // LES CADENAS (Starter) ET LE BADGE DE L'OFFRE
       const badge = await R(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('.plan9'); return b ? b.textContent : ''; });
       ok(badge === { extension: 'STARTER', pro: 'PRO', passu: '' }[plan], plan === 'passu' ? 'offre pas lue : pas de badge' : 'le badge de l’offre lue au serveur, à côté du logo', badge);
-      for (const [k, n] of [['ventes', 2], ['bordereaux', 1], ['achats', 2], ['messages', 1]]) {
-        await onglet(k); await w(300); const v = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return [...r.querySelectorAll('.corps6 [data-bande9]')].map((x) => ({ s: x.getAttribute('data-bande9'), t: x.textContent, n: x.querySelectorAll('[data-verrou-case]').length })); });
-        if (plan === 'extension') ok(v.length === 1 && v[0].s === 'verrou' && v[0].n === n && !/€|\d{3}/.test(v[0].t), `« ${k} », Starter : une bande de ${n} cadenas, aucun chiffre`, v);
-        else ok(!v.some((x) => x.s === 'verrou') && (plan !== 'pro' || k !== 'ventes' || /1\s?684,50/.test(v.map((x) => x.t).join())), `« ${k} », ${plan} : aucun cadenas${k === 'ventes' && plan === 'pro' ? ', le chiffre à la même place' : ''}`, v);
+      // 31 déc. (Julien : « Bordereau, enlève ça, tu mets ça dans Ventes ») : plus d'onglet Bordereaux ; son nombre est sur Ventes, son ancien lien
+      //    (Ctrl K, aller9) ouvre Ventes filtré « À expédier », où la bande garde la case « N° VRM automatique » de l'ancien écran.
+      ok(await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return !r.querySelector('.side6 [data-nav9="bordereaux"], .side6 [data-onglet-b="bordereaux"]') && (r.querySelector('.side6 .nav6:not(.tel7)[data-onglet-b="ventes"] [data-n9]') || {}).textContent === '1'; }), 'Bordereaux n’est plus un onglet ; son nombre (1 prêt) est sur Ventes');
+      await onglet('accueil'); await w(200); await clic('[data-ch12-ouvrir]'); await w(200); await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, i = r.querySelector('[data-ch12-q]'); i.value = 'bordereaux'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await w(250); await clic('[data-ch12-va="page:bordereaux"]'); await w(350);
+      { const v = await vue(), f = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return [(r.querySelector('[data-ven-filtre][aria-pressed="true"]') || {}).getAttribute && r.querySelector('[data-ven-filtre][aria-pressed="true"]').getAttribute('data-ven-filtre'), !!r.querySelector('.bv31 [data-ven-sous="sans_bord"]'), !r.querySelector('[data-bt31]'), !!r.querySelector('.impn6-pt [data-etq-ouvrir]')]; });
+        ok(v.page === 'ventes' && v.actif.join() === 'ventes' && v.titre === 'Ventes' && f.join() === 'a_expedier,true,true,true', '« Bordereaux » (Ctrl K) ouvre Ventes, « À expédier » : les puces (l’état des bordereaux n’est plus répété à côté, audit #7), le réglage du bordereau', { v: [v.page, v.actif, v.titre], f }); }
+      for (const [k, n, filtre] of [['ventes', 2], ['ventes', 3, 'a_expedier'], ['achats', 2], ['messages', 1]]) {
+        await onglet(k); await w(300); if (filtre) { await clic(`[data-ven-filtre="${filtre}"]`); await w(300); } const v = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return [...r.querySelectorAll('.corps6 [data-bande9]')].map((x) => ({ s: x.getAttribute('data-bande9'), t: x.textContent, n: x.querySelectorAll('[data-verrou-case]').length })); });
+        if (plan === 'extension') ok(v.length === 1 && v[0].s === 'verrou' && v[0].n === n && !/€|\d{3}/.test(v[0].t), `« ${k}${filtre ? ' · ' + filtre : ''} », Starter : une bande de ${n} cadenas, aucun chiffre`, v);
+        else ok(!v.some((x) => x.s === 'verrou') && (plan !== 'pro' || k !== 'ventes' || (!/1\s?684,50/.test(v.map((x) => x.t).join()) && /Vendu\d/.test(v.map((x) => x.t).join()))), `« ${k} », ${plan} : aucun cadenas${k === 'ventes' && plan === 'pro' ? ', le chiffre à la même place' : ''}`, v);
       }
       if (plan !== 'passu') { await onglet('messages'); await w(250); await clic('[data-conv-b]'); await w(350); const h = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('.volet5 [data-acheteur9]'); return e ? e.textContent : null; }); ok(plan === 'pro' ? /3/.test(h || '') && /142,00/.test(h || '') : h === null, plan === 'pro' ? 'la conversation dit ce que l’acheteur a déjà pris' : 'Starter : aucun nombre d’acheteur dans la conversation', h); }
       if (plan !== 'passu') {
@@ -142,7 +160,12 @@ function fauxFond(plan) {
       }
       if (plan === 'extension') {
         await onglet('parametres'); await w(250); const P = await R(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-par-sous-b], [data-auto-groupe]')].map((x) => x.getAttribute('data-par-sous-b') || 'auto:' + x.getAttribute('data-auto-groupe')));
-        ok(REGLAGES.every((k) => P.includes(k)) && P.filter((x) => x.startsWith('auto:')).length >= 5, 'tous les réglages d’avant sont encore dans Paramètres', P);
+        // 30 déc. (maquette approuvée) : les cinq groupes d'automatisations deviennent UNE tuile qui mène aux tuiles par but ; chaque
+        //    automatisation d'avant doit y être (le compte des groupes est remplacé par le compte des automatisations, plus exigeant).
+        ok(REGLAGES.every((k) => P.includes(k)) && P.includes('auto:tout'), 'tous les réglages d’avant sont encore dans Paramètres', P);
+        await clic('[data-auto-groupe="tout"]'); await w(300);
+        const A = await R(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-tu17]')].map((x) => x.getAttribute('data-tu17')));
+        ok(['favoris', 'lot', 'favfiltres', 'offres', 'paliers', 'relance', 'agent', 'reponses', 'baisse', 'cycle', 'brouillons', 'sauvegarde', 'dressing', 'retirer', 'stockauto'].every((k) => A.includes(k)) && A.filter((x) => x.startsWith('av-')).length >= 5, '  la tuile Automatisations mène à chacune', A);
         await onglet('moncompte'); await w(250); await R(() => { window.__env = []; }); await clic('[data-pg9-sortir]'); await w(150);
         ok(!(await R(() => window.__env)).some((x) => x.action === 'seDeconnecter') && await R(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-pg9-sortir-q]')), 'se déconnecter demande d’abord');
         await clic('[data-pg9-sortir-oui]'); await w(150); ok((await R(() => window.__env)).some((x) => x.action === 'seDeconnecter' && x.confirme === true), '  puis part sur SA confirmation');

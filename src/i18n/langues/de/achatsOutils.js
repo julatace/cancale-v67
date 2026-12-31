@@ -98,7 +98,6 @@ export default {
   "aox.voirPlus": "{n} weitere ansehen",
   "aox.repartir": "Aufteilen",
   "aox.lot": "Paket",
-  "aox.nSurReliés": "{n}/{sur} verknüpft",
   "aox.nRelies": {"one": "{n} verknüpft", "other": "{n} verknüpft"},
   "aox.montant": "Betrag",
   "aox.article": "Artikel {prix}",

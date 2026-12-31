@@ -52,7 +52,7 @@ export function rfLue(s) {
   return { v: 1, id: String(s.id || '').replace(/[^\w-]/g, '').slice(0, 24), debut: rfEnt(s.debut), total: Math.max(total, faits), faits, messages: rfEnt(s.messages), lots: rfEnt(s.lots),
     lotPour: String(s.lotPour == null ? '' : s.lotPour).replace(/[\u0000-\u001f<>]/g, '').slice(0, 40), sautes: rfEnt(s.sautes), etat: s.etat,
     code: s.etat === 'arret' && RF_CODES_ARRET.includes(s.code) ? s.code : '', jusqua: rfEnt(s.jusqua), ...(s.etat === 'arret' && rfEnt(s.max) ? { max: rfEnt(s.max) } : {}),
-    ...(s.etat === 'arret' && s.code === 'attente' ? { w: Object.values(RF_ATTENTES).includes(s.w) ? s.w : 'pause' } : {}), premier: rfEnt(s.premier), ...(rfEnt(s.ph) ? { ph: rfEnt(s.ph) } : {}), n: rfEnt(s.n), at: rfEnt(s.at) };
+    ...(s.etat === 'arret' && s.code === 'attente' ? { w: Object.values(RF_ATTENTES).includes(s.w) ? s.w : 'pause' } : {}), premier: rfEnt(s.premier), ...(rfEnt(s.ph) ? { ph: rfEnt(s.ph) } : {}), ...(rfEnt(s.av) ? { av: rfEnt(s.av) } : {}), n: rfEnt(s.n), at: rfEnt(s.at) };
 }
 // L'état d'après. Rend la MÊME référence quand rien ne change (l'appelant n'écrit rien), `null` quand la série s'efface.
 export function rfSuivante(avant, ev, maintenant) {
@@ -74,15 +74,15 @@ export function rfSuivante(avant, ev, maintenant) {
     // L'heure du premier message : posée une fois (tant que rien n'est parti) — le robot ne la redit pas à chaque tour.
     const p0 = rfEnt(ev.premierA), ph = rfEnt(ev.parHeure);
     if (a > 0) {
-      if (!rfActive(s)) return pose(Object.assign(neuve(a, p0), ph ? { ph } : {}));
+      if (!rfActive(s)) return pose(Object.assign(neuve(a, p0), ph ? { ph } : {}, { av: a }));
       const total = Math.max(s.total, s.faits + s.sautes + a);
       const etat = s.etat === 'arret' ? (s.faits ? 'cours' : 'annonce') : s.etat;
       // 29 déc. : l'heure prévue suit CHAQUE tour tant que rien n'est parti (avant : posée une fois, puis « maintenant » pour toujours).
       const premier = !s.faits && p0 ? p0 : s.premier;
-      if (total === s.total && etat === s.etat && premier === s.premier && (!ph || ph === s.ph)) return avant;
-      const x = Object.assign({}, s, { total, etat, premier, ...(ph ? { ph } : {}), code: etat === 'arret' ? s.code : '', jusqua: etat === 'arret' ? s.jusqua : 0 });
+      if (total === s.total && etat === s.etat && premier === s.premier && (!ph || ph === s.ph) && a === s.av) return avant;
+      const x = Object.assign({}, s, { total, etat, premier, av: a, ...(ph ? { ph } : {}), code: etat === 'arret' ? s.code : '', jusqua: etat === 'arret' ? s.jusqua : 0 });
       // Plus de favoris qu'annoncé : un vrai événement (dit) ; sinon (retour d'une attente, heure rafraîchie) : rien de redit.
-      return total > s.total && !s.faits ? pose(x) : tais(x);
+      return a > (s.av || 0) && total > s.total && !s.faits ? pose(x) : tais(x);   // de NOUVEAUX favoris (à venir en hausse), pas un favori laissé recompté
     }
     if (!rfActive(s)) return s === null && avant ? null : avant;
     return pose(Object.assign({}, s, { etat: 'fini', code: '', jusqua: 0, sautes: Math.max(s.sautes, s.total - s.faits) }));

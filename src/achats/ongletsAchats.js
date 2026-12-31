@@ -14,7 +14,11 @@
 // ════════════════════════════════════════════════════════════════════════════
 // (27 déc. soir, Julien : « les colis retirés, mets-les dans les achats ; une catégorie litige et annulé ») LES HUIT ONGLETS, les mêmes noms et le même ordre
 // dans l'extension (vinted-sync-extension/vrm-badge.js `achatsHtml`), au téléphone et à l'ordinateur ; toujours là, même à 0 (rien ne bouge).
-export const ONGLETS_ACHATS = Object.freeze(['tous', 'route', 'retirer', 'confirmer', 'retires', 'retours', 'annules', 'termines']);   // (27 déc., Julien) « tous » : une VUE de tout, hors du partage
+// ⚠️⚠️ (30 déc., Julien : « enlève Tout », « il y a pas de retiré juste… c'est soit à valider, soit à retirer, soit en livraison, soit vente finalisée »,
+// « ok applique tout » sur la maquette) SIX onglets, dans l'ordre de la vie d'un achat : En livraison → À retirer → À valider → Vente finalisée,
+// ou Retour / litige → Annulé (remboursé). Plus de « Tous » ni de « Retirés » : un achat retiré ET finalisé est dans « Vente finalisée », retiré
+// sans finalisation lue dans « À valider » (ou, vieux de 21 j, « Sûrement finalisés · à relire » de Vente finalisée). Ne pas les remettre.
+export const ONGLETS_ACHATS = Object.freeze(['route', 'retirer', 'confirmer', 'termines', 'retours', 'annules']);
 // « Retirés » (26 déc.) est une CASE depuis le 27 déc. au soir : retiré PROUVÉ (src/achats/achatsRetires.js) et plus rien à valider. Retiré mais pas
 // validé ⇒ « À confirmer », avec sa date de retrait. Chaque achat une seule fois.
 // (27 déc. nuit, Julien : « les litiges et à retourner, c'est la même chose ») UN onglet, « Retours et litiges ». Un ancien lien vers « litiges » y mène.
@@ -56,13 +60,15 @@ export function partagerOnglets(P, maintenant = Date.now()) {
   const prets = attendAuPoint.filter((t) => t.ligne && t.ligne.pretVinted);
   const auPoint = [...attendAuPoint.filter((t) => !(t.ligne && t.ligne.pretVinted)), ...cours.filter(douteux)];
   const route = cours.filter((t) => !auPointSansColis(t) && !douteux(t) && !retireAuPoint.includes(t));
-  const retire = (t) => !!(t && t.ligne && t.ligne.retrait);
-  const probables = fin.filter((t) => finaliseProbable(t, maintenant) && !retire(t));
-  // (27 déc., audit) Retiré depuis plus de 21 jours sur un compte plus relu : Vinted a validé seul depuis longtemps ⇒ « Retirés », plus « À valider ».
+  // (30 déc.) Plus d'onglet « Retirés » : un retiré finalisé est dans Terminés (« Vente finalisée »), un retiré sûrement finalisé avec eux.
+  const probablesFin = fin.filter((t) => finaliseProbable(t, maintenant));
+  // (27 déc., audit) Retiré depuis plus de 21 jours sur un compte plus relu : Vinted a validé seul depuis longtemps ⇒ plus « À valider » (30 déc. : « Sûrement finalisés »).
   const vieuxRetrait = (t) => { const r = Number(t.ligne.retrait.ms) || Number(t.t) || 0; return r > 0 && Number(maintenant) - r > JOURS_FINALISE_PROBABLE * JOUR_MS; };
   const retiresAnciens = retireAuPoint.filter(vieuxRetrait);
   const confirmer = [...retireAuPoint.filter((t) => !vieuxRetrait(t)), ...fin.filter((t) => attendValidation(t) && !finaliseProbable(t, maintenant))];
-  const termines = fin.filter((t) => !attendValidation(t) && !retire(t));
+  const termines = fin.filter((t) => !attendValidation(t));
+  // Retiré il y a plus de 21 jours, finalisation pas relue : « Sûrement finalisés · à relire » (jamais compté comme finalisé prouvé).
+  const probables = [...probablesFin, ...retiresAnciens];
   const retours = p.retours || [];
   const colis = p.retirer || [], verif = p.verif || [];
   // (19 déc. nuit) La puce « À retirer » = les VRAIS colis à retirer (`compte`), le même nombre que le héros « Colis à retirer » ;
@@ -72,12 +78,20 @@ export function partagerOnglets(P, maintenant = Date.now()) {
   const pretsComptes = prets.filter((t) => t.ligne.pretVinted.compte).length;
   const n = { retirer: comptes.length + pretsComptes, doubles: prets.length - pretsComptes, aVerifier: (colis.length - comptes.length) + verif.length + auPoint.length, route: route.length,
     confirmer: confirmer.length, termines: termines.length, probables: probables.length, annules: (p.annules || []).length, retours: retours.length };
-  const retires = achatsRetires({ finalises: [...retiresAnciens, ...fin.filter((t) => !confirmer.includes(t))] }); n.retires = retires.length;
-  return { colis, comptes, verif, prets, auPoint, route, confirmer, termines, probables, retires, annules: p.annules || [], retours, n,
+  return { colis, comptes, verif, prets, auPoint, route, confirmer, termines, probables, annules: p.annules || [], retours, n,
     // (27 déc., audit : « Tous 2 543 » pour 2 539 achats) un `n.doubles` par carte sans achat relié est déjà là par ELLE : une fois.
-    total: n.retirer + n.doubles - Math.min(n.doubles, comptes.filter((c) => !c.tx).length) + n.aVerifier + n.route + n.confirmer + n.termines + n.probables + n.annules + n.retours + n.retires };
+    total: n.retirer + n.doubles - Math.min(n.doubles, comptes.filter((c) => !c.tx).length) + n.aVerifier + n.route + n.confirmer + n.termines + n.probables + n.annules + n.retours };
 }
 // Toujours les mêmes, à la même place (27 déc. : un onglet qui apparaît pousse les autres).
 export const ongletsMontres = (n, choisi = '', cles = ONGLETS_ACHATS) => cles.slice();
 // « À retirer » s'ouvre d'abord dès que quelque chose attend (sa demande) ; sinon le choix de la visite ; sinon « En route ».
 export const ongletOuvert = (choixVisite, n) => choixVisite || (n && (n.retirer > 0 || n.aVerifier > 0 || n.doubles > 0) ? 'retirer' : 'route');
+
+// (30 déc., Julien : « des litiges où j'ai reçu l'argent… ils vont dans annulé ») Les « Retours et litiges » (src/achats/retoursUnis.js) dont le
+// remboursement est PROUVÉ (`etapeRetour` ⇒ 'rembourse' : la carte de retour lue « remboursé », ou le colis reparti remboursé) passent dans
+// « Annulé ». Un litige encore ouvert reste un litige ; jamais déduit d'une absence.
+export function partagerRetours(liste) {
+  const ouverts = [], rembourses = [];
+  for (const e of liste || []) { if (!e) continue; (e.etape === 'rembourse' ? rembourses : ouverts).push(e); }
+  return { ouverts, rembourses };
+}

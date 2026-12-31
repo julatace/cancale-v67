@@ -20,7 +20,6 @@ export default {
   "cqm.meuble.couleur": "Colore",
   "cqm.meuble.cases": "Caselle",
   "cqm.meuble.colonnes": "Colonne",
-  "cqm.meuble.rangees": "Righe",
   "cqm.meuble.moins": "Meno {quoi}",
   "cqm.meuble.plus": "Più {quoi}",
   "cqm.meuble.total": {"one": "{n} casella", "other": "{n} caselle"},

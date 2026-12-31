@@ -221,6 +221,7 @@ export default {
   "ebs.etatIncertainActualiseCommande": "Uncertain state: refresh the order before trying again.",
   "ebs.etatIncertainActualiseDonnees": "Uncertain state: refresh the data before trying again.",
   "ebs.etatIncertainRelisDonnees": "Uncertain state: re-read the eBay data before trying again.",
+  "ebs.dureeIllisibleToujoursAujourd": "Unreadable duration: “forever” or “today”.",
   "ebs.exclusionEnregistreeBaseInjoignable": "Exclusion not saved (database unreachable).",
   "ebs.exigeSignatureLireFrais": "eBay requires a signature to read your fees.",
   "ebs.exigeSignatureNumeriqueLire": "eBay requires a digital signature to read your fees — not set up on VRM yet.",

@@ -17,10 +17,10 @@ colors:
   texte: "#111111"
   encre-2: "#555555"
   encre-3: "#8A8A8A"
-  accent: "#000000"
-  plein: "#000000"
+  accent: "#0D6A6B"
+  plein: "#0D6A6B"
   sur-plein: "#FFFFFF"
-  ambre: "#000000"
+  ambre: "#0D6A6B"
   ambre-fond: "#EDEDED"
   inactif: "#EDEDED"
   sur-inactif: "#555555"
@@ -42,15 +42,15 @@ colors:
   sombre-texte: "#E9EDEA"
   sombre-encre-2: "#A8B1AC"
   sombre-encre-3: "#8C958F"
-  sombre-accent: "#C9D6E3"
-  sombre-plein: "#C9D6E3"
-  sombre-sur-plein: "#16181D"
-  sombre-ambre: "#F1F4F2"
+  sombre-accent: "#7CC9CE"
+  sombre-plein: "#7CC9CE"
+  sombre-sur-plein: "#0E0F11"
+  sombre-ambre: "#7CC9CE"
   sombre-inactif: "#383E45"
   sombre-sur-inactif: "#B8B8C0"
   sombre-doublon: "#FF7A6E"
   sombre-vert: "#7BE8BE"
-  sombre-teal: "#6ED6D6"
+  sombre-teal: "#7CC9CE"
   sombre-gris: "#D0D0D7"
   sombre-gris-fond: "#383E45"
 typography:
@@ -120,9 +120,9 @@ Deux apparences. **Sans choix posé, VRM s'ouvre en SOMBRE** (`APPARENCE_PAR_DEF
 | corps d'une rangée | `--n-texte` | `#111111` | `#E9EDEA` |
 | texte secondaire | `--n-encre-2` | `#555555` (7,5:1 sur fond) | `#A8B1AC` (5,8:1 sur carte) |
 | chevrons, icônes muettes — jamais du texte | `--n-encre-3` | `#8A8A8A` | `#8C958F` |
-| **accent** : onglet actif, lien, sélection, focus | `--n-accent` | `#000000` | `#C9D6E3` ardoise (10,3:1 sur fond ; 5 déc., vert avant) |
-| **LE bouton plein** (un par écran) | `--n-plein` / `--n-sur-plein` | `#000000` / `#FFFFFF` | `#C9D6E3` / `#16181D` (12,0:1) |
-| « à faire » (gras, jamais orange) | `--n-ambre` / `--n-ambre-fond` | `#000000` / `#EDEDED` | `#F1F4F2` / blanc 10 % |
+| **accent** : onglet actif, lien, sélection, focus | `--n-accent` | `#0D6A6B` teal (30 déc., planche ; 6,4:1 sur blanc) | `#7CC9CE` teal (10:1 sur fond) |
+| **LE bouton plein** (un par écran) | `--n-plein` / `--n-sur-plein` | `#0D6A6B` / `#FFFFFF` | `#7CC9CE` / `#0E0F11` (10:1) |
+| « à faire » (gras, jamais orange) | `--n-ambre` / `--n-ambre-fond` | `#0D6A6B` / `#EDEDED` | `#7CC9CE` / blanc 10 % |
 | bouton indisponible | `--n-inactif` / `--n-sur-inactif` | `#EDEDED` / `#555555` | `#383E45` / `#B8B8C0` |
 | **doublon de N°** — et rien d'autre | `--n-doublon` | `#BF2A21` | `#FF7A6E` |
 

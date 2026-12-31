@@ -93,7 +93,7 @@ const MUTATIONS = [
   ['filigrane pour toutes les offres', 'src/abonnement/filigraneOffre.js', 'droitsDuPlan(plan).filigrane === true ?', 'true ?'],
   ['essai : 7 jours en dur', 'src/abonnement/OffresVitrine.jsx', ': Number(ESSAI_JOURS_PUBLIC); };', ': 7; };'],
   ['dégradé des offres sur un autre écran', 'src/tarifs/tarifs.css', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }\n.vt-h1 { color: #22D3EE; }'],
-  ['dégradé hors portée dans son fichier', 'src/abonnement/choixForfait.css', '[data-offres-vtools] .vf-mot {', '.vf-mot {'],
+  ['dégradé hors portée dans son fichier', 'src/abonnement/choixForfait.css', '[data-offres-vitrine] .vf-mot {', '.vf-mot {'],
   ['tarifs : plus de ligne Leboncoin, Vestiaire, eBay', 'src/abonnement/catalogueOffres.js', "L('plateformes', 'comptes', 'plateformes', { plateformes: true }),", "L('plateformesX', 'comptes', 'plateformes', { plateformes: true }),"],
   ['filigrane : revient au lien nu', 'src/abonnement/LigneFiligraneOffre.jsx', "<ProposerOffre raison=\"filigrane\"", "<a className=\"sb-lien\" href=\"?tab=settings\">{tr('offres.passer')}</a><X raison=\"filigrane\""],
   ['deux cartes par écran', 'src/abonnement/ProposerOffre.jsx', "return !inscrite || montees.length === 0 || montees[0] === id.current;", "return true;"],
@@ -103,7 +103,7 @@ const MUTATIONS = [
   ['pas su ferme les sites', 'src/abonnement/plateformeOffre.js', "  if (plan == null) return false;\n  // (22 déc., grille 10 / 20 / 25 €)", "  if (plan == null) return true;\n  // (22 déc., grille 10 / 20 / 25 €)"],
   ['bascule 3D malgré le mouvement réduit', 'src/abonnement/ChoixForfait.jsx', "    if (mouvementReduit()) return;\n    const c = piste.current", "    const c = piste.current"],
   ['carte de proposition avec une couleur en dur', 'src/abonnement/ProposerOffre.jsx', '<section ref={seule ? undefined : setEl} className={', '<section ref={seule ? undefined : setEl} style={{ color: \'#22D3EE\' }} className={'],
-  ['keyframe teal hors portée déguisé', 'src/abonnement/choixForfait.css', '[data-offres-vtools] .vf-rassure svg { color: #5EEAD4; }', '.vf-rassure svg { color: #5EEAD4; }'],
+  ['keyframe teal hors portée déguisé', 'src/abonnement/choixForfait.css', '[data-offres-vitrine] .vf-rassure svg { color: #5EEAD4; }', '.vf-rassure svg { color: #5EEAD4; }'],
   // (23 déc., coordinateur) « tout VRM » est le NOM de l'offre à 19,99 € : un texte de l'offre 9,99 qui le dit est faux (§C4).
   ['9,99 dit « tout VRM » (accueil fr)', 'src/i18n/langues/fr-accueil.js', '"accueil.offre.extension.court": "Une plateforme au choix, illimitée.', '"accueil.offre.extension.court": "Une plateforme au choix, tout VRM.'],
   ['9,99 dit « all of VRM » (vitrine en)', 'src/i18n/langues/en/offres2025.js', '"vitrine.extension.ligne": "One platform, unlimited', '"vitrine.extension.ligne": "One platform, all of VRM'],
@@ -387,10 +387,12 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     'PF3 api/ebay.js : hors de SON offre rien de neuf ne part (connexion, publication, prix) ; ses ventes déjà faites et leur envoi restent ; offre pas lue ⇒ 503', hors);
   const bg2 = sansCommentaires(lire('vinted-sync-extension/background.js'));
   const iAR = bg2.indexOf('function avecRetours(ecouteur) {');
+  // (31 déc.) Et, depuis 6e4fc2f98e, la porte des plateformes CACHÉES (<plateformes-bientot-regle>, jugée par audit-plateformes-bientot) :
+  // plus stricte encore — elle répond calme AVANT l'offre ; l'offre reste exigée derrière elle.
   // (22 déc., train ext 11) Seule exception admise entre les deux : l'état du PANNEAU (`vrm-badge` / `etat`, lecture de
   // l'extension, rien de la page — 5.746 `offresplan`), que le train ext 9 a posée avant ce contrôle ; et (23 déc.) SES
   // offres et SON paiement (`offresCompte`) : c'est hors offre qu'on paie.
-  dit(/async function plateformeDansOffre\(site\) \{[\s\S]{0,400}permisGeste\('plateforme', s, \{ verifier: true \}\)/.test(bg2) && iAR > 0 && /if \(!site\) return brut\(msg, sender, sendResponse\);\s*(?:if \(msg && msg\.from === 'vrm-badge' && msg\.action === 'etat'\) return brut\(msg, sender, sendResponse\);\s*)?(?:if \(msg && msg\.from === 'vrm-badge' && msg\.action === 'offresCompte'\) return brut\(msg, sender, sendResponse\);\s*)?plateformeDansOffre\(site\)\.then\(\(d\) => \{\s*if \(d && d\.ok\)/.test(bg2.slice(iAR, iAR + 1400)) && /code: 'offre-plateforme'/.test(bg2.slice(iAR, iAR + 1400)),
+  dit(/async function plateformeDansOffre\(site\) \{[\s\S]{0,400}permisGeste\('plateforme', s, \{ verifier: true \}\)/.test(bg2) && iAR > 0 && /if \(!site\) return brut\(msg, sender, sendResponse\);\s*(?:if \(msg && msg\.from === 'vrm-badge' && msg\.action === 'etat'\) return brut\(msg, sender, sendResponse\);\s*)?(?:if \(msg && msg\.from === 'vrm-badge' && msg\.action === 'offresCompte'\) return brut\(msg, sender, sendResponse\);\s*)?(?:const sp = SITE_DE_PAGE_CACHEE\([^\n]*\);\s*\(sp && plateformeCachee\(sp\) \? eteinteIci\(sp\) : Promise\.resolve\(false\)\)\.then\(\(eteinte\) => \{\s*if \(eteinte !== false\) \{ try \{ sendResponse\(\{ ok: false, code: 'offre-plateforme', raison: 'bientot'[^\n]*\} return; \}\s*)?plateformeDansOffre\(site\)\.then\(\(d\) => \{\s*if \(d && d\.ok\)/.test(bg2.slice(iAR, iAR + 1400)) && /code: 'offre-plateforme'/.test(bg2.slice(iAR, iAR + 1400)),
     'PF4 extension : tout message d’un onglet Leboncoin, Vestiaire ou eBay passe par plateformeDansOffre (hors offre ou pas lue ⇒ réponse calme, rien capté ni fait)');
   let man = {}; try { man = require(path.join(__dirname, '_sites-facultatifs.cjs')).manifesteComplet(path.join(RACINE, 'vinted-sync-extension')); } catch (_) {}   // 5.793 : déclaré + `SCRIPTS_SITES`
   const avecLigne = (motif, script) => (man.content_scripts || []).some((c) => (c.matches || []).some((m) => m.includes(motif)) && (c.js || []).includes(script) && (c.js || []).includes('vrm-offre-site.js'));
@@ -429,15 +431,15 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   marcher('src');
   const ailleurs = tous.filter((f) => f !== path.join('src', 'abonnement', 'choixForfait.css') && VT.test(lire(f).replace(/\/\*[\s\S]*?\*\//g, '')));
   const cf = lire('src/abonnement/choixForfait.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  const horsPortee = [...cf.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => VT.test(m[2]) || /var\(--vf-|--vf-[a-z-]+\s*:/.test(m[2])).map((m) => m[1].trim()).filter((sel) => !/^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$/.test(sel)).filter((sel) => { const parts = []; let p = 0, cur = ''; for (const ch of sel) { if (ch === '(') p++; if (ch === ')') p--; if (ch === ',' && p === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur); return parts.some((x) => !x.includes('[data-offres-vtools]')); });
-  dit(ailleurs.length === 0 && horsPortee.length === 0, 'V2 le dégradé cyan→vert vit dans src/abonnement/choixForfait.css SEUL, chaque règle sous [data-offres-vtools]', JSON.stringify({ ailleurs, horsPortee }).slice(0, 300));
-  dit(/data-offres-vtools=""/.test(sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'))) && /className="vt-offres" data-offres-vtools=""/.test(tf2) && /className="av-offres"[^>]*data-offres-vtools=""/.test(sansCommentaires(lire('src/Accueil.jsx'))),
+  const horsPortee = [...cf.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => VT.test(m[2]) || /var\(--vf-|--vf-[a-z-]+\s*:/.test(m[2])).map((m) => m[1].trim()).filter((sel) => !/^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$/.test(sel)).filter((sel) => { const parts = []; let p = 0, cur = ''; for (const ch of sel) { if (ch === '(') p++; if (ch === ')') p--; if (ch === ',' && p === 0) { parts.push(cur); cur = ''; } else cur += ch; } parts.push(cur); return parts.some((x) => !x.includes('[data-offres-vitrine]')); });
+  dit(ailleurs.length === 0 && horsPortee.length === 0, 'V2 le dégradé cyan→vert vit dans src/abonnement/choixForfait.css SEUL, chaque règle sous [data-offres-vitrine]', JSON.stringify({ ailleurs, horsPortee }).slice(0, 300));
+  dit(/data-offres-vitrine=""/.test(sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'))) && /className="vt-offres" data-offres-vitrine=""/.test(tf2) && /className="av-offres"[^>]*data-offres-vitrine=""/.test(sansCommentaires(lire('src/Accueil.jsx'))),
     'V3 la portée : l’écran des offres (Paramètres → Abonnement), les cartes de /tarifs et de la page d’accueil — rien d’autre');
 
   // ── P : LA proposition d'offre de l'app (21 déc. nuit, Julien : « c'est moche ») — un composant, une par écran ──────
   const po = sansCommentaires(lire('src/abonnement/ProposerOffre.jsx'));
-  dit(/data-offres-vtools=""/.test(po) && /data-proposer-offre=\{raison\}/.test(po) && /ouvrirOffres\(cible, \{ tuto:/.test(po) && !/#[0-9a-f]{6}/i.test(po),
-    'P1 ProposerOffre : la carte sous [data-offres-vtools], son bouton ouvre l’écran des offres sur SON offre, aucune couleur en dur');
+  dit(/data-offres-vitrine=""/.test(po) && /data-proposer-offre=\{raison\}/.test(po) && /ouvrirOffres\(cible, \{ tuto:/.test(po) && !/#[0-9a-f]{6}/i.test(po),
+    'P1 ProposerOffre : la carte sous [data-offres-vitrine], son bouton ouvre l’écran des offres sur SON offre, aucune couleur en dur');
   dit(/return !inscrite \|\| montees\.length === 0 \|\| montees\[0\] === id\.current;/.test(po) && /if \(!seule && !principale\)[\s\S]{0,80}<RangeeVerrou/.test(po),
     'P2 jamais deux cartes par écran : la première montée est la carte, les suivantes une rangée au cadenas (feuille)');
   const lfo = sansCommentaires(lire('src/abonnement/LigneFiligraneOffre.jsx'));
@@ -460,7 +462,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   dit(/<CartesOffres /.test(cfx) && /<Dessous\b/.test(cfx) && /<ComparatifOffres /.test(cfx) && /forfait\.faq\./.test(cfx) && /<Lignes plan=\{cle\} etat=\{etat\}\/>/.test(cox) && /data-rassure=/.test(cox) && /role="radio"/.test(cox)
     && /Math\.round\(PRIX_ANNUEL_CENTIMES\[cle\] \/ 12\)/.test(cox),
     'M1 les cartes : mêmes lignes partout, choix annoncé (radio), l’annuel en prix par mois, comparer, rassurer, FAQ');
-  dit(/prefers-reduced-motion: reduce\) \{ \.co \*/.test(cocss) && !/@keyframes|transform:\s*(scale|rotate3d|perspective)/.test(cocss) && /prefers-reduced-motion: reduce\) \{ \[data-offres-vtools\] \* \{ transition: none !important; animation: none !important/.test(cf),
+  dit(/prefers-reduced-motion: reduce\) \{ \.co \*/.test(cocss) && !/@keyframes|transform:\s*(scale|rotate3d|perspective)/.test(cocss) && /prefers-reduced-motion: reduce\) \{ \[data-offres-vitrine\] \* \{ transition: none !important; animation: none !important/.test(cf),
     'M2 mouvement réduit : rien ne bouge dans la zone des offres');
   // ── C : LES COMPTES (23 déc., décision de Julien : « oui pour la limite de 5 comptes ») ──────────────────────────
   // L'offre à 9,99 € (`extension`) ne dit NULLE PART « comptes illimités » : « jusqu'à 5 comptes Vinted », dans l'app, /tarifs,

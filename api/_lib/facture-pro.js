@@ -39,6 +39,7 @@ import { coffrePret, chiffrerCoffre, dechiffrerCoffre } from './coffre.js';
 import { envoyerSmtp, FOURNISSEURS, fournisseurDe, hoteValide, emailSur } from './smtp.js';
 import { gabaritMail } from './mail-gabarit.js';
 import { tm, langueMail } from './mail-textes.js';
+import { PHOTO_MAIL_OK } from '../../src/facturePro/emailCarte.js';
 import { refusMarge, manquantsVendeur, manquantsVente, contenuFacture, numeroFacture, anneeParis, jourParis, nomFichier, MESSAGE_DEFAUT, emailFacture, adresseVintedLisible, emailValide } from '../../src/facturePro/regle.js';
 import { preuveAcheteur, transactionsLues, SELECT_TXN_PREUVE, SELECT_CONV_PREUVE } from '../../src/facturePro/rattachement.js';
 import { ventesAvecPrixPro } from './prix-pro.js';   // (16 nov. au soir) la règle Pro de l'app (deux prix)
@@ -152,6 +153,14 @@ export async function lignesLotFacture(owner, uid, tx, centimes) {
 //     dans une liste) ;
 //   · le brouillon de facture déjà lu.
 // undefined = pas su (une lecture a échoué) ⇒ l'appelant répond 503, rien.
+// (30 déc., e-mail B2) La photo de la vente n° `tx` (jamais une ressemblante) : une seule commande porte ce n°, une facture
+// d'un seul article, une adresse des serveurs d'images de Vinted (PHOTO_MAIL_OK). Sinon ''.
+export function photoDeLaVente(commandes, tx, contenu) {
+  if (!contenu || !Array.isArray(contenu.lignes) || contenu.lignes.length !== 1) return '';
+  const siennes = (Array.isArray(commandes) ? commandes : []).filter((o) => o && String(o.transaction_id) === String(tx));
+  const urls = [...new Set(siennes.map((o) => (o.photo && typeof o.photo === 'object' ? o.photo.url : o.photo)).filter((u) => typeof u === 'string' && PHOTO_MAIL_OK.test(u)))];
+  return urls.length === 1 ? urls[0] : '';
+}
 export async function lirePreuve(owner, tx, brouillon) {
   const r = await lirePreuveEtCommandes(owner, tx, brouillon);
   return r === undefined ? undefined : r.preuve;
@@ -497,7 +506,9 @@ export async function envoyer(owner, corps, res, env = process.env, opts = {}) {
   // La preuve : celle de l'émission, puis RELUE maintenant (une vente peut avoir changé).
   const preuveEmise = avoir ? (facture && facture.preuve) : ligne.preuve;
   if (!preuveEmise) return repondre(res, 409, { erreur: 'pas-prouve', code: 'emission', message: "Cette facture a été émise sans preuve de l'acheteur : VRM ne l'envoie pas. Partage le PDF toi-même si tu es sûr du destinataire." });
-  const preuve = await lirePreuve(owner, tx, avoir ? facture : ligne);
+  // (30 déc., e-mail B2) La même lecture rend aussi les ventes de CE n° : la photo de l'article en vient (par identité).
+  const lu = await lirePreuveEtCommandes(owner, tx, avoir ? facture : ligne);
+  const preuve = lu === undefined ? undefined : lu.preuve;
   if (preuve === undefined) return repondre(res, 503, { erreur: 'pas-su', message: "La base n'a pas répondu : rien n'est parti. Réessaie." });
   if (!preuve.prouve) return repondre(res, 409, { erreur: 'pas-prouve', code: preuve.code, raison: preuve.raison, message: `Rien n'est parti : acheteur pas prouvé — ${preuve.raison}.` });
   if (String(preuve.acheteur.email).toLowerCase() !== String(c.acheteur.email || '').toLowerCase()) return repondre(res, 409, { erreur: 'pas-prouve', code: 'destinataire', message: "Rien n'est parti : l'adresse de la facture n'est plus celle de l'acheteur prouvé." });
@@ -545,7 +556,9 @@ export async function envoyer(owner, corps, res, env = process.env, opts = {}) {
   if (c.type !== 'avoir' && ligne.retourB64) pieces.push({ nom: ligne.retourNom || 'Formulaire-retour.pdf', octets: Buffer.from(ligne.retourB64, 'base64') });
   // (1er déc., lot mails-cycle) Le lien signé de CETTE pièce, s'il existe déjà et vit encore 1 jour ⇒ « Voir ma facture ».
   const lienVivant = ligne.lien && /^[A-Za-z0-9_.-]{40,80}$/.test(String(ligne.lien.jeton || '')) && Number(ligne.lien.exp) - Date.now() > 86400000 ? `https://vrm.center/f/${ligne.lien.jeton}` : '';
-  const mail = emailFacture(cfg || {}, c, { via, lien: lienVivant });
+  // (30 déc., e-mail B2) La photo de l'article : celle de la vente portant CE n° de transaction (identité), pour une
+  // facture d'UN article seulement ; une adresse hors des serveurs d'images de Vinted ⇒ aucune (la tuile de la taille).
+  const mail = emailFacture(cfg || {}, c, { via, lien: lienVivant, photo: photoDeLaVente(lu.commandes, tx, c) });
   const v = await envoyerSmtp({ hote: transport.hote, port: transport.port, utilisateur: transport.utilisateur, motDePasse: transport.motDePasse,
     de: transport.de, nomDe: mail.nomExpediteur, a: c.acheteur.email, cc: transport.cc, replyTo: transport.replyTo, bcc: transport.bcc,
     sujet: mail.sujet, texte: mail.texte, html: mail.html, pieces });

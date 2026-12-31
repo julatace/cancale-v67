@@ -127,6 +127,9 @@ export function rangeeEnvoyer(f = {}) {
     // (8 déc., cases-fixes-2) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, non peinte (src/natif/ecrans/
     // rangeeVente.jsx `enAttente`) — le N° qui arrivait poussait la taille et la date limite sous le doigt.
     numPasSu: !str(f.num) && f.numPasSu === true,
+    // (29 déc., vente-lot) une vente en LOT lue (src/venteLot.js `resumeVenteLot`, ≥ 2 articles) : la rangée empile ses photos et se
+    //    déplie en ses articles (src/natif/ArticlesLot.jsx) ; `relierLot(item, N°)` = SON clic « Relier ». null sinon.
+    lot: f.lot && f.lot.lu && Array.isArray(f.lot.articles) && f.lot.articles.length > 1 ? f.lot : null, relierLot: typeof f.relierLot === 'function' ? f.relierLot : null,
     titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
     // (17 déc., places-fixes) LE MONTANT de la rangée en euros (le même que `prix`, lu par l'écran avec src/ventes/montantAExpedier.js),
     //    null = inconnu ; `horsTotaux` : la vente d'un compte écarté ou personnel (hors de « À envoyer · N · 612 € »).
@@ -178,6 +181,8 @@ export function rangeeRoute(f = {}) {
     cle: str(f.cle), site: str(f.site) || 'vinted', tx: str(f.tx), compte: str(f.compte), acheteur: str(f.acheteur), acheteurPhoto: photoAcheteur(f.acheteurPhoto), compteCle: str(f.compteCle),   // (5 déc.) ; (11 déc.) la photo de l'acheteur
     conv: convDe(f.conv),   // (17 déc.) la conversation de la vente (identité de l'acheteur)
     num: str(f.num), titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
+    // (30 déc., v18-lotapp) une vente en LOT lue partie : la rangée « En route » et sa fiche montrent SES articles (comme « À envoyer »).
+    lot: f.lot && f.lot.lu && Array.isArray(f.lot.articles) && f.lot.articles.length > 1 ? f.lot : null, relierLot: typeof f.relierLot === 'function' ? f.relierLot : null,
     prix: str(f.prix), pourToi: !!f.pourToi && !!str(f.prix),
     vendueLe: tempsVente(f.vendueLe),
     etapes: etapesRoute(f.lues || {}),
@@ -204,7 +209,10 @@ export function ecartNomme(rangs, coches) {
 export function filtrerRangs(rangs, q) {
   const cle = cleRecherche(q);
   if (!cle) return rangs || [];
-  return (rangs || []).filter((r) => contientRecherche(cle, { num: r.num, textes: [r.titre, r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, r.etat && r.etat.texte] }));
+  // (30 déc., v18-lotapp) une vente en lot se trouve aussi par le N°, le titre ou la taille de CHACUN de ses articles.
+  const arts = (r) => (r && r.lot && Array.isArray(r.lot.articles) ? r.lot.articles : []);
+  return (rangs || []).filter((r) => contientRecherche(cle, { num: r.num, textes: [r.titre, r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, r.etat && r.etat.texte, ...arts(r).flatMap((a) => [a.titre, a.taille])] })
+    || arts(r).some((a) => a.num && contientRecherche(cle, { num: a.num, textes: [] })));
 }
 
 // LE DÉTAIL À L'ORDINATEUR : la rangée choisie si elle est encore dans la liste, sinon AUCUNE (l'état vide dessiné de la

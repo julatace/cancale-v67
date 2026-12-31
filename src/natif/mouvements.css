@@ -7,7 +7,7 @@
    Même couche que les composants (`@layer vrm-natif`), que des jetons ou des valeurs du point 32.
    ══════════════════════════════════════════════════════════════════════════ */
 @layer vrm-natif {
-  :root { --n-appui-duree: 100ms; --n-feuille-duree: 250ms; --n-ressort: cubic-bezier(.22, 1, .36, 1); --n-fondu-duree: 150ms; }
+  :root { --n-appui-duree: 100ms; --n-feuille-duree: var(--mvt-long, 280ms); --n-ressort: var(--mvt-sortie, cubic-bezier(.22, 1, .36, 1)); --n-fondu-duree: var(--mvt-court, 160ms); }   /* (30 déc.) alias du jeu unique --mvt-* */
 
   @media (prefers-reduced-motion: no-preference) {
     /* Toucher : le bouton s'enfonce (0,97) — transform seulement, la cible ne change pas de taille au doigt. */

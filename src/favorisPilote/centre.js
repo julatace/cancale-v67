@@ -208,16 +208,13 @@ export function personnesChoisies(personnes, choix) {
 
 // ── L'OFFRE : la règle de l'extension (background.js `offreFavoriDetail`), sans lecture — le plancher est passé. ─────────────
 // <favoris-offre-plancher> (comparée à la vraie fonction par scripts/audit-favoris-centre.cjs)
+// 29 déc. (Julien, 20 h 44 : « 5 % par rapport au prix auquel ça s'affichait… pas de question de prix minimum ») : aucun plancher.
 export function offreDetail(prixAnnonce, offre, plancher) {
   const p0 = prixOffreFavori(prixAnnonce, offre);
   if (!p0) return { raison: 'offre_prix_inconnu' };
-  const pl = plancher && Number.isInteger(plancher.c) ? plancher : null;
   const base = Math.round(Number(p0) * 100);
-  if (!pl) return { raison: 'offre_sans_plancher', base: base / 100, de: null };
-  let c = base;
-  if (c < pl.c) c = pl.c;
-  if (c >= Math.round(Number(prixAnnonce) * 100)) return { raison: 'offre_sous_plancher', base: base / 100, de: pl ? pl.de : null };
-  return { prix: (c / 100).toFixed(2), base: base / 100, remontee: c !== base, de: pl ? pl.de : null };
+  if (!(base > 0) || base >= Math.round(Number(prixAnnonce) * 100)) return { raison: 'offre_prix_inconnu', base: base / 100, de: null };
+  return { prix: (base / 100).toFixed(2), base: base / 100, remontee: false, de: null };
 }
 // </favoris-offre-plancher>
 // Le plancher d'une annonce Vinted, par SA fiche (identité : l'annonce → `vinted_annonce_numeros[itemId]`) — la règle de la

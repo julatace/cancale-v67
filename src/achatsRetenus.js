@@ -3,7 +3,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 // Avant : l'écran Achats (« Dépensé du mois ») écartait les TRANSFERTS entre ses propres comptes (la transaction est AUSSI
 // une de ses ventes — une identité, §5) et les achats qu'il a masqués, et ajoutait les achats IMPORTÉS d'un autre outil
-// (fichier, Kops, VTools : `fusionAchatsImportes`) ; le registre des achats et « Exporter pour mon comptable » lisaient
+// (fichier, Kops : `fusionAchatsImportes`) ; le registre des achats et « Exporter pour mon comptable » lisaient
 // les achats captés seuls — un transfert y était un achat, un achat Kops n'y était pas. Deux totaux pour une notion.
 //
 // LA POPULATION (par n° de transaction, jamais par titre) : les achats captés

@@ -111,7 +111,7 @@ async function lancerNouveau(f, ids) {
     dit(avant >= 1, 'l’envoi d’avant a écrit (au moins un message)', avant);
     f.store.vrmFile = { v: 1, entrees: [], faites: [], pause: 'oui', pauseAt: Date.now() };   // SA « Pause » de la file
     const s1 = await f.envoyer({ from: 'vrm-badge', action: 'secuArret', arret: true }, sender);   // « Tout arrêter » de la carte du logo
-    const s2 = await f.envoyer({ from: 'vrm-action', action: 'arreter' }, sender);                // « Tout arrêter » de la fenêtre
+    const s2 = await f.envoyer({ from: 'vrm-action', action: 'arreter', delibere: true }, sender);   // (5.79x) le geste délibéré, comme vrm-action.js l’envoie                // « Tout arrêter » de la fenêtre
     dit(!!(s1 && s1.accepte) && !!(s2 && s2.ok), 'les deux « Tout arrêter » sont posés', JSON.stringify({ s1, s2 }));
     const st0 = lireSt(f);
     dit(st0.actif === false && st0.fin && st0.fin.raison === 'arret', 'l’envoi est FINI (« arrêté »), ce qui est parti reste montré', JSON.stringify(st0.fin));

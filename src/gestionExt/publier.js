@@ -12,6 +12,8 @@ import { statsPointsRelais } from '../statsPointsRelais.js';
 import { reunirPubTransp } from '../statsTransporteurs.js';
 import { statsTransporteurs, delai } from '../statsTransporteurs.js';
 import { beneficeReleve } from '../vraiBenefice.js';
+import { publicationCoupDoeil } from '../coupDoeil.js';
+import { CLE_STATS_ACHATS } from '../achats/statsAchatsLigne.js';
 
 const CLE_ENVOI = 'vrm_gestion_envoi';
 const PAUSE_MS = 10 * 60000, ATTENTE_MS = 4000;
@@ -46,13 +48,24 @@ export function planifierGestion(entree) {
   minuteur = setTimeout(() => { minuteur = null; envoyer(entree).catch(() => {}); }, Math.max(ATTENTE_MS, derniere + PAUSE_MS - Date.now()));
   return () => { if (minuteur) { clearTimeout(minuteur); minuteur = null; } };
 }
-async function envoyer({ ctx, lireExtras, ...e }) {
+// (31 déc., stats-simples) « TOUS TES COMPTES » POUR LE PANNEAU : les publications des propriétaires (achats, colis à retirer, stock en
+// vente) et l'argent à venir de la coque, resserrés par `publicationCoupDoeil` — les comptes hors des totaux déjà retirés. Rien de recalculé.
+function coupDoeilDe(owner, cg) {
+  try {
+    const x = typeof cg === 'function' ? cg() : null; if (!x) return null;
+    const a = lireLocal(CLE_STATS_ACHATS), uidDe = new Map((x.comptes || []).map((k) => [k.login, k.uid]));
+    const garde = (site, compte) => !(site === 'vinted' && x.ecarte && x.ecarte(uidDe.get(compte) || compte));
+    return { ...publicationCoupDoeil({ achats: a && (!a.owner || a.owner === owner) ? a : null, retirer: lireLocal('vrm_colis_retirer'), aVenir: x.aVenir, stock: lireLocal('vrm_stats_stock'), garde, comptes: x.comptes || [] }), at: Date.now() };
+  } catch (_) { return null; }
+}
+async function envoyer({ ctx, lireExtras, cg: cgDe, ...e }) {
   if (enVol) return; enVol = true;
   try {
     const c = ctx(); if (!c.owner) return;
+    const cg = coupDoeilDe(c.owner, cgDe), cgH = cg ? hacher(JSON.stringify({ ...cg, at: 0 })) : '';
     const rel = lireLocal('vrm_stats_ventes'); if (!rel || !Array.isArray(rel.l)) return;
     // Rien de neuf depuis le dernier envoi (cet appareil, moins d'un jour) : on ne relit ni les annonces ni les transactions.
-    const vite = hacher(JSON.stringify([publicationMois({ lignes: e.lignes, releve: rel.l, compteDe: e.compteDe, depuis: `${new Date().getFullYear() - 1}-01` }), e.vendus.length, lireLocal('vrm_ebay_frais_hv'), e.pc])), dejaV = lireLocal(CLE_ENVOI);
+    const vite = hacher(JSON.stringify([publicationMois({ lignes: e.lignes, releve: rel.l, compteDe: e.compteDe, depuis: `${new Date().getFullYear() - 1}-01` }), e.vendus.length, lireLocal('vrm_ebay_frais_hv'), e.pc, cgH])), dejaV = lireLocal(CLE_ENVOI);
     if (dejaV && dejaV.owner === c.owner && dejaV.h === vite && Date.now() - Number(dejaV.at) < 864e5) return;
     const [extras, table] = await Promise.all([lireExtras().catch(() => null), lireTableFamilles().catch(() => null)]);
     const { L: colis } = reunirPubTransp('achats', (k) => { const v = lireLocal(k); return v && v.owner === c.owner && Array.isArray(v.L) ? v.L : null; });
@@ -66,7 +79,8 @@ async function envoyer({ ctx, lireExtras, ...e }) {
     const of = lireLocal(CLE_OFFRES), offres = of && of.owner === c.owner ? of.m : null;
     const st = lireLocal('vrm_stats_stock'), d = construire({ ...e, releve: rel.l, extras, table, transp, envoi, offres, choixCat: lireLocal(CLE_CATEGORIES_MAIN) || {}, fe: lireLocal('vrm_ebay_frais_hv'), points, stock: st && st.dort ? { dort: st.dort, at: st.at } : null, annee: new Date().getFullYear() });
     if (!d) return;
-    const h = c.owner + hacher(JSON.stringify(d)); if (h === empreinte) return;
+    if (cg) d.cg = cg;
+    const h = c.owner + hacher(JSON.stringify({ ...d, cg: cgH })); if (h === empreinte) return;
     const c2 = ctx(); if (c2.owner !== c.owner) return;
     const r = await fetch(`${c.url}/rest/v1/app_data?on_conflict=${c.conflit}`, { method: 'POST', headers: c.entetes({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify([c.avecOwner({ id: LIGNE_GESTION, data: { ...d, at: Date.now() } })]) });
     if (r && r.ok) { empreinte = h; derniere = Date.now(); try { localStorage.setItem(CLE_ENVOI, JSON.stringify({ owner: c.owner, h: vite, at: derniere })); } catch (_) { /* plein : rien */ } }

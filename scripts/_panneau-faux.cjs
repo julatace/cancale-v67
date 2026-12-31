@@ -7,7 +7,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 function charger(EXT) {
-  const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+  const BADGE = require('./bancs/_badge-source.cjs')(EXT);
   const UI = fs.existsSync(path.join(EXT, 'vrm-ui.js')) ? fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8') : '';
   const LOGO = fs.readFileSync(path.join(__dirname, '..', 'vinted-sync-extension', 'logo-vrm-96.png'));
   const MIN = 60000, H = 3600000, J = 86400000, T0 = Date.now();

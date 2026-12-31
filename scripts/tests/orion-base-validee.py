@@ -122,6 +122,20 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     # l'extension absente du manifeste, aucun droit) et `vrm-panneau-charge.js` (le panneau à la demande : ce petit fichier
     # remplace dans SON bloc les pages du panneau, injectées au premier besoin) — base commune, rien d'autre.
     membres_attendus |= {'ia-chrome.html', 'ia-chrome.js', 'vrm-panneau-charge.js'}
+    # 5.821.4 (30 déc., v18-tampon) : le tampon de l'extension EST celui de l'app — `vrm-tampon-app.js` (le moteur de l'app,
+    # recopié par scripts/recopier-moteur-tampon-extension.cjs), `pdf.min.js` + `pdf.worker.min.js` (pdf.js 3.11.174, celui de
+    # l'app, retouché sans eval/Function/<script> par scripts/recopier-pdfjs-extension.cjs) et `pdfjs-LICENSE.txt` (sa licence),
+    # injectés À LA DEMANDE avec vrm-pdf.js (`FICHIERS_PDF`, aucun bloc du manifeste) — base commune, rien d'autre.
+    membres_attendus |= {'vrm-tampon-app.js', 'pdf.min.js', 'pdf.worker.min.js', 'pdfjs-LICENSE.txt'}
+    # 5.823 (31 déc.) : morceaux du panneau sortis de vrm-badge.js — `vrm-badge-css.js` (ses feuilles de style), `vrm-fav-auto.js` (favoris
+    # automatiques), `vrm-pilule.js` (la pastille d'activité), `vrm-relier.js` (Relier) : base commune, aucun droit. Les e-mails sont dans l'app
+    # seule (Julien, 31 déc. : « pas dans l'extension ») : `vrm-mails.js` et `vrm-mails-regles.js` ne doivent plus être là.
+    membres_attendus |= {'vrm-badge-css.js', 'vrm-fav-auto.js', 'vrm-pilule.js', 'vrm-relier.js'}
+    membres_attendus -= {'vrm-mails.js', 'vrm-mails-regles.js'}
+    BLOC_5823 = ['vrm-depot.js', 'vrm-publier.js', 'vrm-badge-css.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js',
+                 'vrm-pages.js', 'vrm-relier.js', 'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-fav-auto.js',
+                 'vrm-pilule.js', 'vrm-offres.js']   # l'ordre EXACT du bloc du panneau (5.823)
+    assert set(BLOC_5823) == (set(PAGES_5806) - {'vrm-mails.js', 'vrm-mails-regles.js'}) | {'vrm-depot.js', 'vrm-publier.js', 'vrm-badge-css.js', 'vrm-relier.js', 'vrm-fav-auto.js', 'vrm-pilule.js'}
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']
@@ -212,7 +226,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     # 5.412–5.429, 5.459 (vc-favoris-panneau.js) : fichiers insérés dans un bloc EXISTANT de la base commune — le même bloc, à la même place, dans
     # la base commune et dans le paquet Orion (une fois chacun), retirés ici avant la comparaison à la référence.
     for avant, ajout, apres, fin in ((['vc-depot.js'], ['vc-ecrire.js', 'vrm-appris.js', 'vc-offre-ui.js', 'vc-suppr-ui.js', 'vrm-depot-aussi.js', 'vc-favoris-panneau.js', 'vc-infos.js'], [], []),
-                                ([], ['vrm-depot.js', 'vrm-publier.js', *PAGES_5806, 'vrm-accueil.js', 'vrm-capte.js', 'vrm-tuto.js', 'vrm-panneau-charge.js'], ['vrm-badge.js'], ['vrm-taches.js'])):   # 5.818 : + vrm-panneau-charge.js (panneau à la demande ; sur Orion les pages restent déclarées, pret() vrai d'emblée)   # 5.594 : + vrm-accueil.js, vrm-capte.js ; 5.656 : + vrm-publier.js
+                                ([], [*BLOC_5823, 'vrm-accueil.js', 'vrm-capte.js', 'vrm-tuto.js', 'vrm-panneau-charge.js'], ['vrm-badge.js'], ['vrm-taches.js'])):   # 5.818 : + vrm-panneau-charge.js (panneau à la demande ; sur Orion les pages restent déclarées, pret() vrai d'emblée)   # 5.594 : + vrm-accueil.js, vrm-capte.js ; 5.656 : + vrm-publier.js
         for blocs, pre in ((commun['content_scripts'], []), (m_nouveau['content_scripts'], ['compat-orion.js'])):
             avec = [c for c in blocs if c['js'] == [*pre, *avant, *ajout, *apres, *fin]]
             assert len(avec) == 1, f'{ajout} : attendu une fois, exactement {[*pre, *avant, *ajout, *apres, *fin]} ({[c["js"] for c in blocs if ajout[0] in c["js"]]})'

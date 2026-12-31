@@ -3569,3 +3569,87 @@ transporteur que le colis a été retiré", ou "J'ai vu sur Vinted que tu as ret
 - **Preuves** : `scripts/audit-notif-retraits.cjs` (R1–R7, 37 contrôles, 20 mutations ; rouge sur `origin/main`), banc
   `scripts/bancs/retraits-par-jour.cjs` (390 et 1512, clair et sombre). `audit-transp-notif` N3/N11 et `audit-notifications` D4/F5
   attendent désormais UN « retiré » (au lieu de zéro). Extension : aucun fichier touché.
+
+## 31 déc. 2026 — Le N° de VRM sur le bordereau, offre par offre (branche `claude/v18-tampon-31dec`)
+
+**Retour de Julien (Elite, propriétaire)** : « pour le tamponnage des bordereaux, ce n'est plus pareil qu'avant […] il n'y a même
+plus les numéros d'étiquetage […] j'ai l'abonnement premium : pour les abonnements premium il y a les numéros normalement » ;
+« pour les abonnements à 9,99, c'est juste le titre de la personne. Si elle a un numéro, ça rentre dans le titre, ou alors le dernier
+mot de sa description. Mais ce n'est pas le numéro de VRM. »
+
+**Cause (mesurée, données inventées, vrai `background.js`)** : sa ligne `main` porte `vrm_tampons` tel que la question de l'extension
+« Qu'écrire sur le bordereau ? » (26 déc.) le range quand on touche « Le titre » : `a4.num = th.num = false`, `etiquetage.regle =
+'titre'`. Dans l'extension **5.818.4 (celle de `main`, servie)** : `texteEtiquette` (src/etiquetage/etiquetteBordereau.js, recopié
+dans background.js) lit ce choix tel quel ⇒ `{ choix: 'titre', grand: <titre> }` **même pour le propriétaire / Elite / Pro**, et
+`vrm-pdf.js` (son dessin d'alors) écrit le titre seul en bande ; l'app (`poserBordereau`) n'écrivait plus le N° non plus (case
+éteinte). Le plan n'était pas en cause : `numerosVrmPermis`, `planTout`, `offreDeReponse`, `etiquetteContexte` et le serveur
+(propriétaire ⇒ `illimite`) donnent bien les N° à Pro / Elite / propriétaire / accès offert.
+La branche de version (`claude/v18-ext-5819b-29dec`, 5.822.x) le corrige déjà (2ab1669c65 : « Le titre » ou « Rien » ⇒ `vrm` quand
+l'offre donne les N° ; le moteur pose `num: true`) — **pas encore servi**. Mesure : `audit-tampon-offres --src <background.js de
+main>` = 64 rouges ; sur la branche : 0.
+
+**Ce que ce lot ajoute** :
+- « Les derniers mots » (du titre, de la description) avec une offre à N° : l'aperçu du fond (`texteEtiquette`) dit maintenant ce que
+  le moteur imprime — « N° 564 » et SES mots à côté (avant : « K7 » seul, alors que le moteur écrivait « N° 41 K7 ») ; la question
+  « N° à vérifier » voit donc ce N°. Sans N° sûr : « titre · N° ? ». « Mon numéro » reste à part (l'app peut imprimer SON numéro,
+  `vrm_numero_vendeur.imprimer`). À 9,99 € rien ne change.
+- `scripts/audit-tampon-offres.cjs` (NOUVEAU, vrai fond) : propriétaire, accès offert, Elite, Pro ⇒ « N° 564 », le N° au moteur, une
+  offre qui ouvre les N° ; sans N° ⇒ « titre · N° ? » ; Starter, Gratuit, offre pas lue ⇒ jamais le N° de VRM ni « N° ? », SON choix
+  (titre ou « K7 », dernier mot de la description) ; × réglages « Le titre », d'origine, « dernier mot de la description ».
+  146 verts ; `--mutations` 6/6 rouges ; 8 rouges sur la branche avant ce lot, 64 sur `main`.
+- `scripts/bancs/tampon-lot-numeros.cjs` : + propriétaire et accès offert, + réglage « dernier mot de la description » (Starter :
+  « K7 · titre », aucun N° de VRM ; jamais « N° ? »), + la TAILLE du N° (≥ 40 pt : le N° lisible de l'app, 50 pt ≈ 12 mm) et
+  extension = app au point près. 146 verts. Mutation (le moteur ne pose plus `num: true`, app et copie) ⇒ rouge.
+
+**Non fait (dit)** : un vrai bordereau de Julien n'a pas été rendu ici (contenu personnel : pas copié hors de la base). Ses places
+posées à la main (`formes`, place libre de novembre, cartouche réduit à la largeur posée) gardent leur taille : c'est SON réglage.
+**Geste** : installer l'extension de la branche de version quand elle est servie (5.822.x ou suivante) — la 5.818.4 garde le défaut.
+
+## 31 déc. 2026 · La carte « Colis » sans transporteur ni QR (branche `claude/v18-retrait-31dec`)
+
+**Le signalement (Julien, iPhone, Achats → À retirer)** : « j'ai simplement eu le code de retrait mais je n'ai pas eu le détail ;
+le transporteur, je ne sais pas si c'était Vinted Go, donc je ne savais pas où aller, et en plus j'ai pas eu le QR code ». La carte :
+icône de boutique générique, « Arrivé aujourd'hui », titre « Colis », un prix, le code, le nom du point seul, « 6 j · Dernier jour ».
+
+**Mesuré sur sa base (lecture seule, projections ; aucune donnée recopiée ici)** — UN colis Vinted Go, quatre sources :
+1. `email_track_autre_conv-<conv>` (13 h 16 UTC) : l'e-mail Vinted « Commande mise à jour pour <titre> », forme `ici` — code, adresse
+   complète (enseigne, rue, CP ville), consigne, `conv` ; **ni n° de suivi, ni transporteur (`autre`), ni QR, ni date limite**.
+2. `harvest_<uid>_suivi_<tx>` (capture de l'extension, avant midi) : le n° Vinted Go de CET achat (`VINTEDGO-SHOP-FR`).
+3. `transp_vinted_<n°>` : le serveur suit ce n° — « disponible », `limiteAt` sûre (le « Dernier jour » de la carte), ville seule.
+4. `email_track_vinted_<n°>` (13 h 30, **14 min après**) : l'e-mail Vinted Go « Libère de la place dans la consigne… #<n°> » —
+   le MÊME code, le QR hébergé (`p.vintedgo.com/public/v1/qr_codes/{n°}:{code}:{signature 64 hex}?…`), la date limite.
+La chaîne d'identités est entière : conv → achat (`conversation_id`) → n° (extension) → e-mail Vinted Go (n°, code, QR).
+
+**La cause** : entre 13 h 16 et 13 h 30 (et pour tout colis dont l'e-mail du transporteur n'arrive pas), le colis est la réunion
+de (1) et de la ligne du transporteur (3), réunies par SA commande (`regrouperArrivees` → `fusionLignesMemeSuivi`). La moitié la plus
+« complète » (`scoreLigneRetrait` : code + adresse) est l'e-mail Vinted, qui n'a ni n° ni transporteur : `{ ...m }` les perdait (le n°
+partait dans `suivisAutres`, le transporteur restait `autre`). Donc : aucun logo (`transporteurColis('autre', '')`), aucun article (le
+titre ne s'écrit que par le MÊME n°, règle du 21 déc.), alors que la date limite du transporteur, elle, passait. Le prix s'affichait
+quand même : `aidesRetraitV2.prixDe` prend la commande reliée par la conversation SANS la règle du même n° (incohérence, décision
+de Julien ci-dessous). Une fois l'e-mail Vinted Go arrivé, la carte se complète (QR, Vinted Go, article) — banc `complet`.
+
+**La correction** :
+- `fusionLignesMemeSuivi` (src/ecrans/Comptabilite.jsx) : le colis réuni garde le n° et le transporteur de la moitié qui les PORTE
+  quand la moitié de base n'en a pas ; une moitié qui a les siens les garde. Rien n'est deviné : le n° est celui que Vinted donne à
+  CET achat (identité), lu par l'extension, suivi chez le transporteur.
+- Carte (src/natif/ecrans/AchatsV3.jsx, `RangeeCode`, téléphone et ordinateur) : transporteur pas prouvé ⇒ « Transporteur pas su »
+  (`data-av-transp-pas-su`) ; aucun QR FOURNI ⇒ « Ouvrir dans Vinted » (`data-av-ouvrir-vinted`, 44 px) vers LA conversation de
+  CETTE commande (`conv` de l'e-mail Vinted, sinon `conversation_id` de l'achat relié), où Vinted montre son propre QR. Sans
+  conversation connue : aucun lien (jamais un lien générique).
+- **Jamais un QR fabriqué** : le QR Vinted Go porte une signature de 64 hex que VRM ne sait pas calculer (api/_lib/qr-retrait.js) ;
+  le code seul n'est pas prouvé être le contenu du QR.
+- « à relier » : le tableau de liaison existant (`demanderRelierColis`, `ecritureRelierColis`) exige un n° de suivi ; une ligne sans
+  n° ne peut pas y être reliée. Le bouton « Relier » existant reste (il paraît quand la ligne a un n° et des candidats) ; rien de
+  nouveau n'est proposé sans n°.
+
+**Preuve** : banc `scripts/bancs/retrait-vinted-go-ici.cjs` (base inventée minimale, forme réelle : lignes `email_track_*`, `harvest_*`,
+`transp_vinted_*`, QR à `&amp;`), trois scénarios `SCENARIOS=complet,avant-vg,seul`, 390 sombre : 22 verts. Sur `origin/main` (arbre
+archivé) : `avant-vg` et `seul` rouges (5 rouges : pas de logo, pas d'article, pas de « Ouvrir dans Vinted », pas de « Transporteur pas
+su »). Mutations : fusion remise à l'ancienne ⇒ 2 rouges (`avant-vg`) ; carte sans les deux ajouts ⇒ 2 rouges (`seul`). Audits verts :
+audit-identite, audit-traduction, les ~60 audits retrait/colis, audit-mail-preuve, audit-retraits-irreprochables, audit-quoi-de-neuf,
+audit-vocabulaire-article, audit-article-pas-paire.
+
+**À décider par Julien** : (a) le PRIX d'un colis relié par la conversation seule s'affiche (`prixDe`) alors que le titre ne l'est pas
+(règle du 21 déc.) — aligner (cacher le prix) ou permettre la conversation pour le titre de l'e-mail Vinted « ici » (sa conversation
+EST celle de l'achat, une identité de Vinted) ; (b) proposition : l'extension lit le QR de la page de commande vinted.fr (lecture pure,
+budget de lecture, garde du compte de l'onglet) — non faite.

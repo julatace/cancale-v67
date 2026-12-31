@@ -58,7 +58,7 @@ export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 
   const etatOffres = useEtatOffres();
   const dessus = plan === 'extension' ? 'pro' : plan === 'pro' ? 'illimite' : null;
   return (
-    <div className="vrm-plan-zone" data-offres-vtools="" data-offres-n={OFFRES_VENDUES.length} data-plan={plan || (x && x.plan === 'gratuit' ? 'gratuit' : 'pas-su')} data-pro-ouvert={ouverte('pro') ? '' : undefined} data-extension-ouverte={ouverte('extension') ? '' : undefined}>
+    <div className="vrm-plan-zone" data-offres-vitrine="" data-offres-n={OFFRES_VENDUES.length} data-plan={plan || (x && x.plan === 'gratuit' ? 'gratuit' : 'pas-su')} data-pro-ouvert={ouverte('pro') ? '' : undefined} data-extension-ouverte={ouverte('extension') ? '' : undefined}>
       <CartesOffres x={x} choix={plan ? vue : choix} onChoix={plan ? setVue : onChoix} actuelle={plan} geste={geste} titre={false} bas={false} periodeEl={null} essai={!!(x && x.essaiDispo)}
         annuel={formule === 'annuel'} annuelPossible={(c) => !!annuelDe(x, c)} prixSien={plan && sienCentimes != null ? { cle: plan, centimes: sienCentimes } : null}
         cacher={['gratuit']} fermee={(c) => !ouverte(c)}

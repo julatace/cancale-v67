@@ -70,7 +70,7 @@ const FilmVente = lazySur(() => import('./accueil/FilmVente.jsx'));
 // (3 déc.) Pas d'Inter sur la page publique : la police du système (src/accueil/accueil.css, `--police`).
 import { PLATEFORMES_BIENTOT_PUBLIC } from './plateformesOuvertesApp.js';   // (22 déc.) Leboncoin, eBay, Vestiaire « Bientôt »
 import './accueil/accueil.css';               // le style de la page (1er déc. : l'identité en service)
-import './abonnement/choixForfait.css';   // (21 déc. soir) les cartes d'offres à la VTools, portée `data-offres-vtools`
+import './abonnement/choixForfait.css';   // (21 déc. soir) les cartes d'offres, portée `data-offres-vitrine`
 const SERVIS = navigateursServis();
 
 // ── Les captures (public/accueil/, scripts/accueil-captures.cjs) ────────────
@@ -314,7 +314,7 @@ export default function Accueil({ onEntrer }) {
       <header className={`av-nav${defile ? ' defile' : ''}`}>
         <div className="av-in">
           <a className="av-marque" href="/" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: moins ? 'auto' : 'smooth' }); }} aria-label={tr('accueil.hautDePage')}>
-            <img className="vrm-brand-asset" src="/vrm-icon-v6-96.png" alt="" width="28" height="28" />
+            <img className="vrm-brand-asset" src="/vrm-icon-v7-96.png" alt="" width="28" height="28" />
             <b>VRM</b>
           </a>
           <nav className="av-liens" aria-label={tr('accueil.nav.sections')}>
@@ -510,7 +510,7 @@ export default function Accueil({ onEntrer }) {
           <div className="av-in">
             {/* (26 déc., Julien : « c'est ça que je veux… en noir avec le bleu ») Le composant commun des offres (src/abonnement/CartesOffres.jsx) :
                 le même que /tarifs et Paramètres. Prix, droits et noms : api/_lib/plan-offres.js ; l'année par la bascule ; TVA et réassurances une fois. */}
-            <div className="av-offres" data-reveil="" data-offres-vtools="" data-co-theme="sombre">
+            <div className="av-offres" data-reveil="" data-offres-vitrine="" data-co-theme="sombre">
               <CartesOffres lien={(cle) => (cle === 'gratuit' ? hrefInscription : hrefInscription + (hrefInscription.includes('?') ? '&' : '?') + 'offre=' + cle)} parrain={PARRAINAGE_PUBLIC ? hrefInscription : null} bientot={(c) => c === 'illimite' && PLATEFORMES_BIENTOT_PUBLIC.includes('ebay')}/>
             </div>
             <details className="av-comparer" data-comparer="" onToggle={(e) => { if (e.currentTarget.open) setComparer(true); }}>

@@ -144,6 +144,10 @@
   .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; padding: 0 !important; margin: 0 0 -1px !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t2) !important; min-height: 44px !important; height: 44px !important; transform: none !important; }
   .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] > * { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; color: inherit !important; font: 500 13.5px/20px var(--n-police) !important; height: auto !important; min-height: 0 !important; }
   .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section]::before, .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section]::after, .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] > *::before, .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] > *::after { display: none !important; }
+  /* (30 déc., banc onglets-v3 V5) La cible au doigt d'un mot court (« Mois », 31 px) : une zone transparente de 7 px de chaque côté et
+     de 3 px dessus et dessous (≥ 44 × 44), sans rien changer au dessin ni à l'espacement. */
+  .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section] { position: relative !important; }
+  .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section]::after { content: '' !important; display: block !important; position: absolute !important; inset: -3px -7px !important; background: none !important; border: 0 !important; }
   .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section]:hover { color: var(--ro-t) !important; background: transparent !important; }
   .vrm-main:not(#ro) .n-v3-pilules[data-arg-pilules] [data-section]:is([aria-checked="true"], [aria-pressed="true"]) { color: var(--ro-t) !important; border-bottom-color: var(--vrm-vif, var(--ro-t)) !important; }
   .vrm-main .n-arg-comptes { margin: 0 !important; padding: 0 12px !important; min-height: 32px !important; height: 32px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; font: 500 13px/18px var(--n-police) !important; color: var(--ro-t) !important; background: transparent !important; white-space: nowrap !important; }
@@ -193,6 +197,13 @@
   .vrm-main .n-v4a-tete2 { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) !important; gap: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; }
   /* (28 déc., bancs v18) Le bénéfice dans son tiers (« 8 147,46 € » coupé à 1024 px : 106 px dans 81) : son montant suit la largeur du tiers. */
   .vrm-main .n-v4a-tete2 > .n-v4-heros { container-type: inline-size; }
+  /* (30 déc., banc onglets-v3 V1 à 1512) Le bénéfice passe par trois états (« — Pas encore calculé ›», le squelette, « — 36 prix manquants ›
+     Saisis-les… ») : la ligne du dessous faisait 20, 14 puis 18 px et tout le bloc remontait puis redescendait. Ses lignes ont UNE hauteur. */
+  .vrm-main .n-v4a-tete2 > .n-v4-heros > .n-v4-lab { min-height: 18px !important; }
+  /* (30 déc.) Les cases du haut portent déjà Vendu et Reçu (la liste à côté du bénéfice est vide) : le bénéfice prend toute la carte —
+     dans son tiers, « — 36 prix manquants › » était coupé à « 36 prix manc ». */
+  .vrm-main .n-v4a-tete2:not(:has(> [data-arg-recu-liste])) > .n-v4-heros { grid-column: 1 / -1 !important; }
+  .vrm-main .n-v4a-tete2 > .n-v4-heros > .n-v4-sous { height: 18px !important; min-height: 18px !important; overflow: visible !important; }
   .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros, .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros * { font-size: clamp(15px, 18cqi, 22px) !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-heros { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 14px 18px !important; margin: 0 !important; min-height: 0 !important; height: auto !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-rep { border: 0 !important; border-radius: 0 !important; display: grid !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
@@ -699,6 +710,13 @@
   .vrm-main .n-v4-plein .n-v4-plein-centre { translate: none !important; left: auto !important; top: auto !important; }
   .vrm-main .vrm-argent-partie[data-argent-vue="resume"] .n-v4a-choix { top: 12px !important; }
   .vrm-main .n-v4-journee > .n-v4-ind-tout ~ :is(.n-v4-rep, .n-v4-pp, .rbia-zone) { align-self: stretch !important; }
+  /* (30 déc., banc onglets-v3 V1 à 1512) La liste « À envoyer · À retirer · En ligne » ne s'étire plus : la carte « Relie tes sites » et le robot
+     arrivent après elle, et tant qu'ils manquaient, la hauteur des indicateurs allait à SES rangées (52 → 64 px, puis 52 : tout glissait). Elle
+     garde ses rangées de 52 ; ce sont les cartes du bas qui remplissent la colonne. */
+  .vrm-main .n-v4-journee > .n-v4-ind-tout ~ .n-v4-rep { align-self: start !important; }
+  /* La carte « Relie tes sites » se lit encore (`data-ms-lecture`) : ce qui est posé SOUS elle (le robot) et après la colonne (la section
+     Achats, la suggestion) attend sa place — la carte arrivait après eux, le robot glissait de 44 px et Achats de 9. Tout paraît ensemble. */
+  .vrm-main .n-v4-journee[data-vrm-d139]:not(._) > :is(.rbia-zone, .n-sa-journee, .n-sa-journee ~ :not(.n-v4-pp)) { visibility: hidden !important; }   /* (31 déc., vitesse ressentie) `:has(> .n-v4-pp [data-ms-lecture])` en drapeau (src/drapeauxRacine.js, même spécificité) : ce :has() non-sujet restylait la page à CHAQUE insertion, sur tous les écrans (~150 ms à 1512, CPU ×1) */
   .vrm-main .n-v4-journee > .n-v4-pp > .n-groupe, .vrm-main .n-v4-journee > .n-v4-pp > .n-groupe > .n-groupe-carte, .vrm-main .n-v4-journee > .rbia-zone > .rbia-demander { height: 100% !important; box-sizing: border-box !important; }
   .vrm-main .v2-fac { gap: 0 !important; display: block !important; }
   .vrm-main .v2-stats-ligne { margin-bottom: 0 !important; }
@@ -985,6 +1003,11 @@
     .vrm-main:not(#ro-an) .argan-vide > .argan-geste.sb-touche { margin-block: -4px !important; }
     .vrm-main:not(#ro-an) .argan-geste.sb-touche::before { content: "" !important; position: absolute !important; inset: 3px -1px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent; z-index: -1 !important; pointer-events: none !important; }
     .vrm-main:not(#ro-an) .argan-geste.sb-touche:hover::before { background: var(--ro-2) !important; }
+    /* (30 déc., banc vrai-benefice) Statistiques › les vues d'un bloc (« Par article · … · Par mois ») à la souris : même geste que
+       « Ce mois · Cette année · Tout » ci-dessus — la cible fait 44 px, le dessin reste à 30 px (marges de −7, fond par un ::before). */
+    .vrm-main:not(#ro-ps) [data-espace="argent"] [data-ps-bloc] .n-segmente > .n-segmente-choix { height: 44px !important; min-height: 44px !important; margin-block: -7px !important; position: relative !important; z-index: 0 !important; background: transparent !important; }
+    .vrm-main:not(#ro-ps) [data-espace="argent"] [data-ps-bloc] .n-segmente > .n-segmente-choix::before { content: "" !important; display: block !important; position: absolute !important; inset: 7px 0 !important; border-radius: 6px !important; background: transparent; z-index: -1 !important; pointer-events: none !important; }
+    .vrm-main:not(#ro-ps) [data-espace="argent"] [data-ps-bloc] .n-segmente > .n-segmente-choix[aria-checked="true"]::before { background: var(--ro-3) !important; }
     .vrm-main [data-espace="argent"] :is(.n-segmente-choix, .argan-periode, .argan-puce, .vrm-stats-sous-nav > .vrm-seg-cadre .vrm-seg-btn, [data-fac-zones] .vrm-seg-btn) { height: 30px !important; min-height: 30px !important; }
     /* « Exporter pour le comptable » : 32 px à la souris (banc achats-export). */
     .vrm-main [data-espace="argent"] [data-export-comptable] :is(.n-segmente-choix, .vrm-seg-btn) { height: 32px !important; min-height: 32px !important; }
@@ -997,3 +1020,6 @@
 }
 /* (27 déc.) Les gestes de l'export URSSAF gardent 44 px à la souris aussi (banc compta-export). */
 @layer vrm-ordi { html:root:root:root:root:root body .vrm-main [data-export-urssaf] :is(button, select) { min-height: 44px !important; height: 44px !important; } }
+/* (30 déc., banc facture-numero) Le mois de « Facturation électronique » se vise sur 44 px à la souris aussi (§7 ; la refonte du
+   26 déc. l'avait mis à 36, comme les champs des registres) : le même choix que l'export URSSAF ci-dessus. */
+@layer vrm-ordi { html:root:root:root:root:root body .n-feuille[data-fe-feuille] select[data-fe-mois] { min-height: 44px !important; height: 44px !important; } }

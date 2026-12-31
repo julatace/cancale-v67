@@ -137,7 +137,8 @@ export default function VisiteBulles({ onTerminer, z = 20000, etapes: etapesDonn
           ) : <div className="vrm-visite-points" data-visite-rang="1" data-visite-total="1"/>}
           {enGuide
             ? (etape.pourquoi ? <button type="button" className="vrm-visite-passer" data-guide-pourquoi="" aria-expanded={pourquoi ? 'true' : 'false'} onClick={() => setPourquoi((v) => !v)}>{tr('gpf.pourquoi')}</button> : null)
-            : <button type="button" className="vrm-visite-passer" data-visite-passer="" onClick={() => fermer('passer')}>{tr('visite.passer')}</button>}
+            : montrables.length > 1 ? <button type="button" className="vrm-visite-passer" data-visite-passer="" onClick={() => fermer('passer')}>{tr('visite.passer')}</button> : null}
+          {/* (31 déc., capture iPhone de Julien) Une visite d'UNE étape : « Passer » et « Terminer » faisaient la même chose — un seul bouton. */}
           <button type="button" className="vrm-visite-suivant" data-visite-suivant="" data-guide-compris={enGuide && derniere ? '' : undefined} onClick={suivant}>{derniere ? libelleFin : tr('visite.suivant')}</button>
         </div>
       </div>

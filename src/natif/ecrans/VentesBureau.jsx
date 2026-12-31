@@ -12,9 +12,12 @@ import { TableauTravail, quandOuRien } from '../TableauTravail.jsx';
 import { gestePhotoPreuve } from '../../PhotosPreuve.jsx';
 import { FermeAuRetourUi } from '../../ui/retour.jsx';
 import { LogoSite } from '../LogoSite.jsx';
+import { lireEspacePage } from '../../navigation/espaces.js';   // (29 déc.) eBay · Commandes vide dit SON vide
+const ebayIci = (m) => m.site === 'ebay' || !!(lireEspacePage().espace && lireEspacePage().espace.site === 'ebay');
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'envoi en anneau, comme au téléphone
 import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { celluleAchat } from './celluleAchat.jsx';
+import { PileLot, ArticlesLotLigne } from '../ArticlesLot.jsx';   // (29 déc., vente-lot)
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { NoteAnnuleesParToi } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule) « 1 vente annulée par toi »
@@ -96,7 +99,11 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
       // (17 déc., lot-annule) un e-mail d'annulation non relié pourrait être le sien : la suggestion, discrète (le geste est dans le volet).
       // (18 déc., rangees-articles) `compteArticle` : le compte sous le titre, comme Kops (plusieurs comptes seulement).
       sous: joint(marqueTaille(r), sous, surEnvoyer && r.annulEmail ? tr('lan.indice') : '', surEnvoyer ? texteAlerteEnvoi(r, true) || '' : ''), compteArticle: r.compte || '', statut: st, statutLibelle: r.parEmail && surEnvoyer ? tr('vem.recue') : motStatut(r), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
-      texte: [r.titre, r.num ? 'n' + r.num + ' n°' + r.num + ' ' + r.num : '', r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, sousR].filter(Boolean).join(' '),
+      texte: [r.titre, r.num ? 'n' + r.num + ' n°' + r.num + ' ' + r.num : '', r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, sousR,
+        // (30 déc., v18-lotapp) une vente en lot se trouve par le N°, le titre ou la taille de CHACUN de ses articles
+        ...((r.lot && r.lot.articles) || []).flatMap((a) => [a.titre, a.taille, a.num ? 'n' + a.num + ' n°' + a.num + ' ' + a.num : ''])].filter(Boolean).join(' '),
+      // (29 déc., vente-lot) une vente en LOT : ses photos empilées, ses N° (par identité), dépliée en ses articles sous le titre.
+      ...(r.lot ? { vignetteNoeud: <PileLot lot={r.lot} PhotoVinted={Photo} taille={48}/>, dessous: <ArticlesLotLigne lot={r.lot} tx={r.tx} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} titre={r.titre} Numero={({ n }) => <Plaque numero={n}/>}/> } : {}),
       avantTitre: marqueVente(r, !surEnvoyer),   // (21 déc.) « Nouveau » : le bordereau arrivé (« expedier »), sinon la vente
       attrs: surEnvoyer
         ? { ...attrsArrivee(r), 'data-vn-rang': r.cle, 'data-lan-indice': r.annulEmail ? r.cle : undefined, 'data-envoi-jumelles': surEnvoyer && Array.isArray(r.jumelles) && r.jumelles.length ? r.jumelles.join(',') : undefined, 'data-envoi-meme-acheteur': surEnvoyer && r.memeAcheteur > 1 ? String(r.memeAcheteur) : undefined, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
@@ -112,7 +119,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     // (20 nov., Julien : « il y a la place pour mettre le bouton relier ») L'ACHAT : le bouton-icône « Relier » (les deux maillons) ouvre
     // l'atelier sur CETTE vente ; reliée : les maillons en gris et le prix d'achat. Hors Vinted : « — ». Jamais relié tout seul (§5).
     { cle: 'achat', libelle: tr('vt.col.achat'), tri: (l) => (l.r.achat ? (l.r.achat.relie ? 1 : 0) : null), rendu: (l) => celluleAchat(l.r.achat ? { ...l.r.achat, titre: l.r.achat.titre || l.r.titre } : null, Icon) },
-    { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.num || null, rendu: (l) => (l.num ? <Plaque numero={l.num} doublon={l.r.numDouble}/> : l.r && l.r.numAttendu ? attenteNum(l.r) : null) },   // (2 déc.) sans identité : « Attente Vinted »
+    { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.num || null, rendu: (l) => (l.r && l.r.lot ? <span className="n-tt-nums-lot n-lu-seul" data-vn-lot-nums={(l.r.lot.nums || []).join(',')}>{(l.r.lot.nums || []).join(' · ')}</span> : l.num ? <Plaque numero={l.num} doublon={l.r.numDouble}/> : l.r && l.r.numAttendu ? attenteNum(l.r) : null) },   // (2 déc.) sans identité : « Attente Vinted »
     // (20 déc., Julien : « remets où dans le stock ») « À envoyer » : la colonne « Où dans le stock », lue du Stock par le N° (la MÊME
     // source que le volet, `textePlace(r.place)`) ; vide sur toutes les lignes montrées ⇒ repliée.
     ...(surEnvoyer ? [{ cle: 'ou', libelle: tr('vv.col.ou'), titreCourt: tr('vv.col.ouCourt'), replieVide: true, tri: (l) => textePlace(l.r.place) || null,
@@ -188,16 +195,19 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
           ...(l.r.lienSuivi ? [{ cle: 'suivre', libelle: tr('vv.volet.suivre'), onClick: () => { try { window.open(l.r.lienSuivi, '_blank', 'noopener'); } catch (_) {} } }] : [])]}
         unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<>{m.site && m.site !== 'vinted' ? null : <DonneesDu flux={['ventes', 'commandes']}/>}<NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/>{m.site && m.site !== 'vinted' ? null : <NoteAnnuleesParToi lieu="ventes"/>}{avant}{surEnvoyer && emailSites ? emailSites.noeud : null}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
         pied={surEnvoyer && E.bordsPasSu ? tr('vt.bordsPasSu') : ''} grille={false}
-        vide={tr(surEnvoyer ? 'v2v.vide.envoyer' : 'v2v.vide.route')} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
+        /* ⚠️ (29 déc., Julien : « quand j'appuie sur les ventes eBay ça me ramène sur Vinted ») eBay · Commandes vide : SON vide et SON geste. */
+        vide={ebayIci(m) ? tr('ebm.ventes.aucunePourLInstant') : tr(surEnvoyer ? 'v2v.vide.envoyer' : 'v2v.vide.route')}
+        actionVide={ebayIci(m) ? <Bouton variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' })); } catch (_) {} }} attrs={{ 'data-vide-geste': 'annonces-ebay' }}>{tr('ebm.ventes.voirAnnoncesEbay')}</Bouton> : null} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
         actionPasSu={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}
         enfants={<>{surEnvoyer ? fp.caches : null}{retours}{surEnvoyer ? apresListe : null}</>} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-liste': surEnvoyer ? 'envoyer' : 'route', 'data-vn-n': String(rangs.length), 'data-vn-affiche': surEnvoyer && m.nEnv != null ? String(m.nEnv) : '' }}/>
       {/* (22 nov., bugs-totale) Le volet du détail se ferme au geste « retour » (← du navigateur, glisser du trackpad) comme une
           feuille : avant, le retour quittait Ventes pour l'écran d'avant, volet ouvert. Une entrée pour tout le temps où un détail
           est montré (passer d'une vente à l'autre n'en ajoute pas). */}
       {ouverte ? <FermeAuRetourUi fermer={() => setChoisie(null)}/> : null}
-      {ouverte ? <aside ref={refVolet} className="n-vt-volet" data-vn-detail={ouverte.cle} aria-label={ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : tr('vn.detail')}>
+      {ouverte ? <aside ref={refVolet} className="n-vt-volet" data-vn-detail={ouverte.cle} aria-label={ouverte.lot ? ouverte.titre : ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : tr('vn.detail')}>
         <div className="n-vt-volet-tete">
-          <span className="n-vt-volet-titre" tabIndex={-1}>{ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : tr('vn.detail')}</span>
+          {/* (30 déc., v18-lotapp — « je vois que le premier article ») un lot : « Lot · 2 articles », jamais le N° du premier seul */}
+          <span className="n-vt-volet-titre" tabIndex={-1}>{ouverte.lot ? ouverte.titre : ouverte.num ? tr('natif.plaque.prefixe') + ' ' + ouverte.num : tr('vn.detail')}</span>
           <BoutonIcone libelle={tr('vt.fermer')} icone={<Icon name="close" size={20}/>} onClick={fermerVolet} attrs={{ 'data-vt-fermer': '' }}/>
         </div>
         <div className="n-vt-volet-corps"><DetailVente r={ouverte} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer}/></div>

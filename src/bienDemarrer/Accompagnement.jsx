@@ -70,7 +70,7 @@ export function Scene({ scene, tour = 0, figee = false }) {
 
 // (23 nov., Julien : « trop de texte, pas assez de beaux boutons ») une phrase de ≤ 8 mots, le détail sous « Pourquoi ? » ;
 // les actions en vrais boutons (icône + verbe court). `Icon` : l'icône de l'app (celles de « Bien démarrer »).
-const ICONES_GESTE = { extension: 'device', compte: 'link', lecture: 'sync', numeros: 'tag', fiscal: 'receipt' };
+const ICONES_GESTE = { extension: 'device', compte: 'link', emails: 'mail', lecture: 'sync', numeros: 'tag', fiscal: 'receipt' };
 export default function Accompagnement({ ouverte, etapes, cle, setCle, nav = '', mobile = null, onGeste, onFermer, Icon = null }) {
   const [tour, setTour] = React.useState(0);
   const [figee, setFigee] = React.useState(false);

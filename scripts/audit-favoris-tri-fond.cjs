@@ -132,6 +132,7 @@ function appelant(handler) {
     const gens = [201, 202, 203, 204, 205, 206, 207, 208];
     const favoris = gens.map((p, i) => ['c' + i, p, 101 + i, 10 * MIN + i * MIN]).concat([['ok', 209, 109, 2 * H]]);
     monde(b, { maintenant: horloge, favoris, boite: gens.map((p, i) => ({ id: 50 + i, opposite_user: { id: p } })) });
+    gens.forEach((p, i) => b.poser(`harvest_${UIDR}_conv_${50 + i}`, { payload: { conversation: { id: 50 + i, opposite_user: { id: p }, transaction: { item_id: 101 + i } } } }));   // 29 déc. (« Sauter si déjà contacté pour CET article ») : la conversation est sur CET article
     const t1 = await call('auto', { extension: { disponible: true } });
     const j1 = Number(t1.body && t1.body.jusqua) - horloge;
     dit(t1.code === 200 && t1.body.etat === 'tri' && t1.body.ajoute === false, 'T1 la borne de 5 lectures a coupé le tri : l’état dit « tri », jamais « veille »', [t1.code, t1.body && t1.body.etat]);

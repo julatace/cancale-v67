@@ -10,8 +10,8 @@
 // titre 80 caractères, prix −50 à +50 %, délai 1 à 240 min. Module PUR : la feuille et scripts/audit-repub-panneau.cjs l'exécutent.
 
 const str = (v) => String(v == null ? '' : v);
-export const DELAI_DEFAUT_MIN = 15;                   // = DELAI_PUBLICATION_DEFAUT de l'extension
-export const DELAIS_MIN = Object.freeze([5, 15, 30, 60, 120]);
+export const DELAI_DEFAUT_MIN = 2;                    // = DELAI_PUBLICATION_DEFAUT de l'extension
+export const DELAIS_MIN = Object.freeze([2, 5, 15, 30, 60, 120]);   // 31 déc. : 2 min par défaut (Julien : « 13 minutes c’est énorme »)
 export const PCTS = Object.freeze([-20, -15, -10, -5, 0, 5, 10]);
 export const MODES_TITRE = Object.freeze(['', 'prefixe', 'suffixe', 'remplacer']);
 export const REGLAGES_DEF = Object.freeze({ titre: Object.freeze({ mode: '', valeur: '', chercher: '' }), pct: 0, delai: DELAI_DEFAUT_MIN });

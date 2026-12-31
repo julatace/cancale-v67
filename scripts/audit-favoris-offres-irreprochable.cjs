@@ -181,7 +181,10 @@ const corpsReponse = (j) => { const r = j.vinted.find((v) => /replies$/.test(v.c
 
   // ── E1/E2 : l'arrêt anti-robot à la source ─────────────────────────────────
   for (const [code, poser] of [['E1', async (f) => f.ctx.poserCaptcha(UID, 403)],
-    ['E2', async (f) => f.ctx.secuObserver('vinted', UID, { status: 403, json: null, texte: '', entetes: { 'x-datadome': 'protected' } })]]) {
+    // ⚠️ (31 déc., release) E2 RÉ-ANCRÉ sur <verif-prouvee-regle> — Julien : « ça met que le site demande une vérification alors que
+    //    c'est totalement faux » : `x-datadome: protected` seul accompagne toute réponse de Vinted et ne prouve aucun défi (E2b). Le VRAI
+    //    défi de DataDome (un 403 qui porte `x-dd-b` et la page du défi) arrête toujours tout.
+    ['E2', async (f) => f.ctx.secuObserver('vinted', UID, { status: 403, json: { url: 'https://geo.captcha-delivery.com/captcha/?initialCid=banc' }, texte: '', entetes: { 'x-datadome': 'protected', 'x-dd-b': '1' } })]]) {
     const f = faireFond({ src: SRC, connecte: UID, vinted: () => ({ status: 200, body: { code: 0 } }) });
     await poser(f);
     const n0 = f.j.vinted.length;
@@ -189,6 +192,14 @@ const corpsReponse = (j) => { const r = j.vinted.find((v) => /replies$/.test(v.c
     const b = await f.ctx.vintedSend(ACC, 'PUT', '/api/v2/transactions/1/offer_requests/2/reject', null, {});
     const c = await f.ctx.vintedGet(ACC, '/api/v2/conversations/301');
     dit(f.j.vinted.length === n0 && !a.ok && !b.ok && !c.ok, `${code} — vérification anti-robot ${code === 'E1' ? '(captcha)' : '(DataDome, couche de sécurité)'} : aucune requête Vinted ne part, ni de la page, ni du service worker, ni en lecture`, `requêtes parties : ${f.j.vinted.length - n0}`);
+  }
+
+  // ── E2b : `x-datadome: protected` seul (un 403 ordinaire) n'est PAS une vérification ─────────────────────
+  {
+    const f = faireFond({ src: SRC, connecte: UID, vinted: () => ({ status: 200, body: { code: 0 } }) });
+    await f.ctx.secuObserver('vinted', UID, { status: 403, json: null, texte: '', entetes: { 'x-datadome': 'protected' } });
+    const cs = (f.store.vrmSecu && f.store.vrmSecu.comptes) || {};
+    dit(!Object.values(cs).some((c) => c && c.robot) && !f.store.vrmCaptcha, 'E2b — un 403 avec `x-datadome: protected` seul : aucune « vérification » posée (le faux arrêt de Julien)', JSON.stringify({ cs, cap: f.store.vrmCaptcha }));
   }
 
   // ── E3 : pendant le temps d'écriture ───────────────────────────────────────

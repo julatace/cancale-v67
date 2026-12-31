@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC — LE SUIVI DE CONNEXION D'UN OUTIL D'ACHAT (VTools, Kops) ET LE REÇU « VIA L'OUTIL » (7 déc., ext. 5.578)
+//  BANC — LE SUIVI DE CONNEXION D'UN OUTIL D'ACHAT (Kops, Souk ; 30 déc. : l'ancien 2e outil remplacé par Souk) ET LE REÇU « VIA L'OUTIL » (7 déc., ext. 5.578)
 //  Julien (7 déc.) : « je veux une animation quand on connecte Kops à VRM, un vrai suivi comme avec les extensions Vinted ».
 //  Le VRAI composant (src/kops/SuiviOutil.jsx + suivi-outil.css + jetons VRM natif) et la VRAIE règle (src/outilSuivi.js),
 //  nourris PAS À PAS par des lignes `harvest_{compte}_tiers_suivi_{appareil}` INVENTÉES (dépôt public), de la forme que le
@@ -12,7 +12,7 @@
 //    S6 une erreur dit SON geste ; S7 « pas su » ⇒ toutes les étapes « Pas su », jamais « Fait » ;
 //    V  1512 : six étapes sur UNE ligne ; 390 : une frise verticale ; aucune page plus large que l'écran ; rangées ≥ 44 px ;
 //       aucun orange ni violet ; mouvement réduit ⇒ aucune animation ;
-//    R  le reçu PDF d'un achat VTools (la vraie `generateAchatJustificatif`, passé par capte → e-mails → commande) dit
+//    R  le reçu PDF d'un achat Souk (la vraie `generateAchatJustificatif`, passé par capte → e-mails → commande) dit
 //       « ce n'est pas la facture de Vinted », le n° de transaction, les e-mails reliés ; un montant incertain ⇒ « — ».
 //  Captures : SHOTS=dossier (défaut : tmp/banc-suivi-outil). `--mutations` : la règle réaffaiblie ⇒ ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
@@ -78,7 +78,7 @@ const servir = (dossier) => new Promise((ok) => { const s = http.createServer((r
 
 // ── Les lignes de suivi, pas à pas (INVENTÉES, forme de `tiersSuiviRanger`) ─────────────────────────────────────────────
 const T = Date.now();
-const ligne = (outils, autorise = T - 120000, eteint = 0) => [{ autorise, eteint, outils: { t2: { nom: 'vtools', ...outils } }, maj: new Date().toISOString() }];
+const ligne = (outils, autorise = T - 120000, eteint = 0) => [{ autorise, eteint, outils: { t4: { nom: 'souk', ...outils } }, maj: new Date().toISOString() }];
 const PAS = [
   { nom: 's1-autorise', lignes: ligne({}), attendu: { etat: 'autorise', vues: 'fait,ici,attente,attente,attente,attente' } },
   { nom: 's2-page', lignes: ligne({ pageLue: T - 60000, parcours: { etat: 'marche', etape: 0, nEtapes: 1, id: 'decouvrir', lus: 0, vus: 0, debut: T - 70000 } }), attendu: { etat: 'marche', vues: 'fait,fait,ici,attente,attente,attente' } },
@@ -161,7 +161,7 @@ async function scenario(nav, port, larg, theme, { captures }) {
 const RECU = {
   cle: 'tx:9200000001',
   achats: {
-    'tx:9200000001': { cle: 'tx:9200000001', tx: '9200000001', items: ['8200000001'], titre: 'Paire banc VTools 42', prixC: 2563, devise: 'EUR', statut: 'Colis en route', compte: 'acheteur_banc_vt', compteId: '42000001', suivi: 'MR00000091', vuLe: '2026-12-05T10:00:00Z' },
+    'tx:9200000001': { cle: 'tx:9200000001', tx: '9200000001', items: ['8200000001'], titre: 'Paire banc Souk 42', prixC: 2563, devise: 'EUR', statut: 'Colis en route', compte: 'acheteur_banc_vt', compteId: '42000001', suivi: 'MR00000091', vuLe: '2026-12-05T10:00:00Z' },
     'tx:9200000002': { cle: 'tx:9200000002', tx: '9200000002', items: ['8200000002'], titre: 'Paire banc incertaine', prixC: 2600, montantIncertain: true, devise: 'EUR', statut: 'Paiement validé', compte: 'acheteur_banc_vt', compteId: '42000001' },
   },
   emails: { achats: [{ id: 'email_achat_banc1', tx: '9200000001', at: '2026-12-01T09:00:00Z' }], rembs: [],
@@ -182,11 +182,11 @@ async function recu(nav, port, { captures }) {
     if (captures) cp.spawnSync('pdftoppm', ['-png', '-r', '110', '-singlefile', pdf, path.join(SHOTS, `recu-${nom}`)]);
     return { txt: txt.replace(/\s+/g, ' '), o: r.o, relies: r.relies };
   };
-  const a = await texteDe('tx:9200000001', 'vtools');
-  dit(/ce n.est pas la facture de Vinted/.test(a.txt) && /lues sur VTools/.test(a.txt), 'R · le reçu dit « établi par VRM d’après tes données lues sur VTools — ce n’est pas la facture de Vinted »', a.txt.slice(-400));
+  const a = await texteDe('tx:9200000001', 'souk');
+  dit(/ce n.est pas la facture de Vinted/.test(a.txt) && /lues sur Souk/.test(a.txt), 'R · le reçu dit « établi par VRM d’après tes données lues sur Souk — ce n’est pas la facture de Vinted »', a.txt.slice(-400));
   dit(/N° de transaction Vinted 9200000001/.test(a.txt) && /Article Vinted 8200000001/.test(a.txt) && /25,63 €/.test(a.txt), 'R · n° de transaction, article, montant sûr', a.txt.slice(0, 600));
   dit(/E-mails Vinted reliés : 2/.test(a.txt) && a.relies === 1, 'R · « E-mails Vinted reliés : 2 » (reçu + colis du MÊME achat, par n° de transaction et de suivi)', [a.relies, a.txt.slice(-300)]);
-  dit(/Compte acheteur acheteur_banc_vt/.test(a.txt), 'R · le compte d’achat VTools', a.txt.slice(0, 600));
+  dit(/Compte acheteur acheteur_banc_vt/.test(a.txt), 'R · le compte d’achat Souk', a.txt.slice(0, 600));
   const b = await texteDe('tx:9200000002', 'incertain');
   dit(/Montant payé \(TTC\) —/.test(b.txt) && !/26,00/.test(b.txt), 'R · montant incertain ⇒ « — », jamais un montant deviné', b.txt.slice(0, 600));
   dit(!erreurs.length, 'R · aucune erreur de page', erreurs);
@@ -207,8 +207,8 @@ async function panneau(nav, larg, { captures }) {
   const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.578.0', code: '5.578.0', vrm: { ok: true, connecte: true, email: 'banc@exemple.test', cloisonne: true },
     site: { id: '111', nom: 'shop_banc', choix: 'oui', jauge: { h: 4, maxH: 50, j: 20, maxJ: 200, complet: true }, favoris: null }, secu: { niveau: 'ok', texte: '' }, toutArrete: false, flux: { okAt: T0 - 60000 }, liens: [], capteCoupe: false };
   const LISTES = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_banc' }, offres: [], annonces: { lu: T0, aConfirmer: false, total: 0, liste: [], toutes: [], nTous: 0, statuts: {} }, automatisations: null, notifications: { vu: T0, liste: [] }, ventes: { lu: T0, total: 0, liste: [] }, messages: { lu: T0, liste: [] }, autres: null };
-  const TIERS = { ok: true, sait: true, on: true, pages: 3, vu: T0 - 60000, import: 'oui', achats: 3, comptes: 2, parcours: { etat: 'marche', etape: 2, nEtapes: 3, lus: 3, vus: 7, code: 't2' },
-    suivi: { autorise: T0 - 600000, outils: { t3: { pageLue: T0 - 86400000, comptes: 4, achats: 12, parcours: { etat: 'fini', fin: T0 - 86000000 } }, t2: { pageLue: T0 - 20000, comptes: 2, achats: 3, parcours: { etat: 'marche', etape: 2, nEtapes: 3, id: 'achats', lus: 3, vus: 7, debut: T0 - 70000 } } } } };
+  const TIERS = { ok: true, sait: true, on: true, pages: 3, vu: T0 - 60000, import: 'oui', achats: 3, comptes: 2, parcours: { etat: 'marche', etape: 2, nEtapes: 3, lus: 3, vus: 7, code: 't4' },
+    suivi: { autorise: T0 - 600000, outils: { t3: { pageLue: T0 - 86400000, comptes: 4, achats: 12, parcours: { etat: 'fini', fin: T0 - 86000000 } }, t4: { pageLue: T0 - 20000, comptes: 2, achats: 3, parcours: { etat: 'marche', etape: 2, nEtapes: 3, id: 'achats', lus: 3, vus: 7, debut: T0 - 70000 } } } } };
   await pg.evaluate(({ e, js, ui, L, TI }) => {
     const copie = (x) => JSON.parse(JSON.stringify(x));
     const orig = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { return orig.call(this, Object.assign({}, o, { mode: 'open' })); };
@@ -220,7 +220,7 @@ async function panneau(nav, larg, { captures }) {
       storage: { local: { get: (k, cb) => { if (cb) setTimeout(() => cb({}), 0); return Promise.resolve({}); }, set: (o, cb) => { if (cb) setTimeout(cb, 0); return Promise.resolve(); } }, onChanged: { addListener() {} } } };
     const u = document.createElement('script'); u.textContent = ui; document.documentElement.appendChild(u);
     const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s);
-  }, { e: ETAT, js: fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8'), ui: fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8'), L: LISTES, TI: TIERS });
+  }, { e: ETAT, js: require('./_badge-source.cjs')(EXT), ui: fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8'), L: LISTES, TI: TIERS });
   await pg.waitForTimeout(300);
   const clic = async (sel) => { await pg.evaluate((x) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(x); if (b) b.click(); }, sel); await pg.waitForTimeout(350); };
   const b = await pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });
@@ -233,7 +233,7 @@ async function panneau(nav, larg, { captures }) {
     const s = [...z.querySelectorAll('[data-tt-suivi]')];
     return { suivis: s.map((x) => x.getAttribute('data-tt-suivi')), etats: s[0] ? [...s[0].querySelectorAll('[data-tt-su]')].map((x) => x.getAttribute('data-tt-su-etat')).join(',') : '', texte: z.innerText.replace(/\s+/g, ' '),
       lancer: z.querySelectorAll('[data-tt-pc="lancer"]').length, deborde: z.scrollWidth > z.clientWidth + 1 }; });
-  dit(!!v && v.suivis.join() === 't2' && v.etats === 'fait,fait,fait,ici,attente' && /3\/7/.test(v.texte), `${nom} · panneau : UN suivi (l’outil qui lit), étapes sur les vrais événements, « 3/7 »`, v);
+  dit(!!v && v.suivis.join() === 't4' && v.etats === 'fait,fait,fait,ici,attente' && /3\/7/.test(v.texte), `${nom} · panneau : UN suivi (l’outil qui lit), étapes sur les vrais événements, « 3/7 »`, v);
   dit(!!v && !/kops|v-?tools/i.test(v.texte) && !v.deborde && !erreurs.length, `${nom} · panneau : aucun nom d’outil, rien ne déborde, aucune erreur`, [v && v.texte, erreurs]);
   if (captures) { await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `${nom}.png`) }); }
   await ctx.close();

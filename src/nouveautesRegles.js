@@ -6,6 +6,7 @@
 // liste (67 Ko compressés sur CHAQUE écran, mesuré par budget-vitesse en mode honnête). src/nouveautes.js les ré-exporte avec
 // la liste complète et ses traductions par défaut (Paramètres → Quoi de neuf, les audits). Règles PURES : aucune lecture.
 import { jourParis } from './dateParis.js';
+import { nommeCachee, plateformeCachee } from './plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 export const POUR = Object.freeze(['tous', 'sneakers', 'autre', 'pro', 'proprietaire']);
 export const MODES = Object.freeze(['tous', 'complet']);
 export const TITRE_MOTS_MAX = 8;
@@ -86,10 +87,14 @@ export function nouveautesCarte(aVoir, maintenant = Date.now()) {
 
 // Ce qui le concerne, inscription comprise : un compte ne voit QUE ce qui est arrivé
 // APRÈS le jour de son inscription (jamais l'historique) ; date d'inscription pas sue ⇒ rien.
+// (30 déc., lancement — src/plateformesVisibles.js) Une ligne qui parle d'une plateforme CACHÉE (son nom, son site, son écran) ne se
+// montre à personne, ni dans la liste complète ni dans la liste récente des îles ; elle reste écrite et revient quand l'interrupteur la rouvre.
+const parleDUneCachee = (n) => !!n && (nommeCachee(n.titre) || nommeCachee(n.phrase) || plateformeCachee(n.tab) || /^(lbc|vc|vestiaire|leboncoin)(_|$)/.test(String(n.tab || '')) || (Array.isArray(n.sites) && n.sites.length > 0 && n.sites.every((x) => plateformeCachee(x))));
+export const visibleALancement = (liste) => (Array.isArray(liste) ? liste : []).filter((n) => !parleDUneCachee(n));
 export function nouveautesDuCompte(ctx = {}, liste = [], traductions = null) {
   const depuis = jourDe(ctx.inscritLe);
   if (!depuis) return [];
-  return liste.filter((n) => n && n.date > depuis && pourLui(n, ctx)).map((n) => dansSaLangue(pourSonMot(n, ctx.vend), ctx.langue, traductions)).filter(Boolean);
+  return visibleALancement(liste).filter((n) => n && n.date > depuis && pourLui(n, ctx)).map((n) => dansSaLangue(pourSonMot(n, ctx.vend), ctx.langue, traductions)).filter(Boolean);
 }
 // (26 nov., lot vocabulaire-article) Hors Sneakers, une nouveauté qui dit « paire » se montre dans sa
 // version « article » (`titreArt`, `phraseArt`, écrites en entier) ; Sneakers (ou pas su) : mot pour mot.

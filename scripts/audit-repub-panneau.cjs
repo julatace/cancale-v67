@@ -36,8 +36,8 @@ const imp = async (f) => { try { return await import('file://' + path.join(RACIN
   dit(JSON.stringify(R.optionsDe({ titre: { mode: 'remplacer', chercher: 'TL', valeur: '' } }, '')) === JSON.stringify({ titre: { mode: 'remplacer', valeur: '', chercher: 'TL' } }) && R.optionsDe({ titre: { mode: 'remplacer', chercher: '', valeur: 'x' } }, '') === null,
     'R3 · « Remplacer » : le mot cherché est obligatoire (remplacer par rien = l’enlever)');
   dit(JSON.stringify(R.optionsDe({ pct: -10 }, 'vite')) === JSON.stringify({ prix: { pct: -10 } }) && R.optionsDe({ pct: 0 }, '') === null && R.reglagesPropres({ pct: 80 }).pct === 0, 'R4 · le prix : − / + %, 0 = inchangé, hors bornes ⇒ inchangé');
-  dit(JSON.stringify(R.optionsDe({ delai: 60 }, '')) === JSON.stringify({ delai: 60 }) && R.optionsDe({ delai: 60 }, 'vite') === null && R.optionsDe({ delai: 60 }, 'horsligne') === null && R.optionsDe({ delai: 15 }, '') === null,
-    'R5 · le délai ne voyage que pour « brouillon puis en ligne », et seulement s’il change (15 min par défaut)');
+  dit(JSON.stringify(R.optionsDe({ delai: 60 }, '')) === JSON.stringify({ delai: 60 }) && R.optionsDe({ delai: 60 }, 'vite') === null && R.optionsDe({ delai: 60 }, 'horsligne') === null && R.optionsDe({ delai: 2 }, '') === null && JSON.stringify(R.optionsDe({ delai: 15 }, '')) === JSON.stringify({ delai: 15 }),
+    'R5 · le délai ne voyage que pour « brouillon puis en ligne », et seulement s’il change (2 min par défaut depuis le 31 déc.)');
   dit(R.reglagesPropres({ titre: { mode: 'prefixe', valeur: 'x'.repeat(200) } }).titre.valeur.length === 80, 'R6 · un texte de titre coupé à 80 (la borne de l’extension)');
 
   // ── E · LE VRAI background.js ─────────────────────────────────────────────

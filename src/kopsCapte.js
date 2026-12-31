@@ -4,7 +4,7 @@
 // Julien (7 déc.) : « j'ai acheté des comptes Kops… ça doit intégrer les comptes qui sont connectés à Kops et qui ne le
 // sont pas avec l'extension, leurs achats, absolument tout » ; « sans être sur Vinted avec l'extension ».
 // L'extension range, quand il navigue sur kops.gg (ou par « Tout lire »), la ligne
-//   `harvest_{compte VRM}_achats_tiers_{t1|t2|t3}` = { achats: { 'tx:N'|'item:N': rec }, comptes: { 'id:N'|'p:pseudo':
+//   `harvest_{compte VRM}_achats_tiers_{t1|t3|t4}` = { achats: { 'tx:N'|'item:N': rec }, comptes: { 'id:N'|'p:pseudo':
 //   { pseudo, id, etat } }, ecartes: { 'sans-identite': n, … } }
 // (t3 = kops.gg). Un `rec` a la forme d'un enregistrement de l'import CSV (src/importAchatsCsv.js) : ce module le
 // REVÉRIFIE (liste blanche, identité exigée), le marque « via Kops » et le rend à `fusionAchatsImportes`, qui le réunit
@@ -19,13 +19,16 @@
 import { fusionnerRec, identitesRec, indexAchats } from './importAchatsCsv.js';
 import { estAdresseCollectrice } from '../api/_lib/proprietaire-email.js';
 import { conflitAdresseCompte } from './receptionEmail.js';
+import { etatKops } from './kopsEtats.js';
 
 export const PREFIXE_TIERS = 'harvest_';
 export const MOTIF_LIGNES_TIERS = 'harvest_*_achats_tiers_*';
 // Le code de l'outil d'après l'identifiant de la ligne : t3 = kops.gg (le seul nommé à l'écran, « via Kops »).
-// (7 déc., ext. 5.578 `vtoolscapte`) t2 = v-tools.com ⇒ « via VTools » ; t1 (getkops.com, jamais vu) reste « outil ».
-// (21 déc., ext. 5.753 `vtoolssouk`) t4 = souk.to ⇒ « via Souk ».
-export const viaDeLigne = (id) => (/_achats_tiers_t3$/.test(String(id || '')) ? 'kops' : /_achats_tiers_t2$/.test(String(id || '')) ? 'vtools' : /_achats_tiers_t4$/.test(String(id || '')) ? 'souk' : /_achats_tiers_t1$/.test(String(id || '')) ? 'outil' : '');
+// t1 (getkops.com, jamais vu) reste « outil » ; (21 déc., ext. 5.753) t4 = souk.to ⇒ « via Souk ».
+// (30 déc., Julien : « on enlève [l'autre outil], on laisse Kops ») t2 n'est plus lu : une ligne t2 restée en base n'est ni supprimée
+// ni relue (`ligneTiersLue`), elle ne s'affiche nulle part.
+export const ligneTiersLue = (id) => !/_tiers_t2$/.test(String(id || ''));
+export const viaDeLigne = (id) => (/_achats_tiers_t3$/.test(String(id || '')) ? 'kops' : /_achats_tiers_t4$/.test(String(id || '')) ? 'souk' : /_achats_tiers_t1$/.test(String(id || '')) ? 'outil' : '');
 
 const RE_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
 const texte = (v, max) => (typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -94,6 +97,7 @@ export function achatsDeLignesTiers(lignes) {
   if (!Array.isArray(lignes)) return null;
   const out = {}; const idx = indexAchats();
   for (const l of lignes) {
+    if (!ligneTiersLue(l && l.id)) continue;
     const via = viaDeLigne(l && l.id);
     const a = l && l.achats && typeof l.achats === 'object' && !Array.isArray(l.achats) ? l.achats : {};
     // (18 déc., Julien : « les 7 comptes doivent apparaître ») L'achat lu porte le PSEUDO de son compte d'achat, rarement son
@@ -153,6 +157,7 @@ export function comptesDeLignesTiers(lignes) {
     vus.set(k, { site: 'vinted', id: i, pseudo: p || (avant && avant.pseudo) || null, lien: null, at: 0, via, etat: texte(etat, 30) || (avant && avant.etat) || '', ...(ph ? { photo: ph } : {}) });
   };
   for (const l of lignes) {
+    if (!ligneTiersLue(l && l.id)) continue;
     const via = viaDeLigne(l && l.id) || 'outil';
     const c = l && l.comptes && typeof l.comptes === 'object' ? l.comptes : {};
     for (const e of Object.values(c)) if (e && typeof e === 'object') poser(e.pseudo, e.id, e.etat, via, e.photo);
@@ -216,6 +221,7 @@ export function liensAdressesKops(lignes) {
   const comptes = new Map();   // cle ⇒ { id, pseudo, via, adresses: Set }
   const pseudoVersId = new Map();
   for (const l of lignes) {
+    if (!ligneTiersLue(l && l.id)) continue;
     const via = viaDeLigne(l && l.id) || 'outil';
     const c = l && l.comptes && typeof l.comptes === 'object' ? l.comptes : {};
     for (const e of Object.values(c)) {
@@ -296,4 +302,34 @@ export function comptesAdressesKops(lignes, via = 'kops') {
   const achats = Object.values(achatsDeLignesTiers(L) || {});
   const nAchats = (id, pseudo) => achats.filter((a) => (id && a.compteId === id) || (!a.compteId && pseudo && a.compte && a.compte.toLowerCase() === pseudo.toLowerCase())).length;
   return { rangs: r.liens.map((l) => ({ ...l, nAchats: nAchats(l.id, l.pseudo) })), doubles: r.doubles, comptesDoubles: r.comptesDoubles };
+}
+
+// ⚠️ (29 déc., lot kops-achats — Julien : « il faut bien que tu suives le statut avec le numéro de suivi ») LES N° DE SUIVI DES ACHATS
+// KOPS À SUIVRE CHEZ LE TRANSPORTEUR. MESURÉ (base, lecture seule) : 492 achats lus sur Kops portaient un n° de suivi, 6 seulement
+// étaient lus chez le transporteur — la sélection du serveur (api/_lib/transporteurs-lecture.js `lireBaseTransp`) ne connaissait
+// que les e-mails, les suivis Vinted et les n° saisis. Un achat Kops lu « en route » le restait donc tant que sa page n'était pas
+// relue. L'app publie ici, dans SA ligne `kops_asuivre` (au nom du vendeur), la liste compacte { s: n°, c: transporteur lu, tx } des
+// achats Kops encore en chemin (ni annulés, ni remboursés, ni finalisés), par IDENTITÉ (le n° écrit sur CET achat par l'outil) ; le
+// serveur la lit en scalaires (`data->suivis`, jamais `select=data`) et les suit comme un suivi Vinted. `null` (achats pas lus) ⇒ rien.
+export const ID_KOPS_ASUIVRE = 'kops_asuivre';
+export const KOPS_ASUIVRE_MAX = 400;
+const ETATS_FINIS = new Set(['annule', 'rembourse', 'termine']);
+export function suivisKopsASuivre(achats, etatDe = (r) => etatKops(r).etat) {
+  if (!achats || typeof achats !== 'object') return null;
+  const out = [], vus = new Set();
+  const recs = Object.values(achats).filter((r) => r && r.via === 'kops' && r.suivi)
+    .sort((a, b) => (Date.parse(b.commandee || '') || 0) - (Date.parse(a.commandee || '') || 0) || String(a.cle).localeCompare(String(b.cle)));
+  for (const r of recs) {
+    const s = String(r.suivi).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (!/^[A-Z0-9]{8,24}$/.test(s) || vus.has(s)) continue;
+    const e = typeof etatDe === 'function' ? etatDe(r) : '';
+    if (ETATS_FINIS.has(e)) continue;
+    vus.add(s);
+    const o = { s };
+    const c = String(r.transporteur || '').trim().slice(0, 40); if (c) o.c = c;
+    if (/^\d{5,20}$/.test(String(r.tx || ''))) o.tx = String(r.tx);
+    out.push(o);
+    if (out.length >= KOPS_ASUIVRE_MAX) break;
+  }
+  return out;
 }

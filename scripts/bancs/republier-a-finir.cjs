@@ -16,7 +16,7 @@ const path = require('path');
 const fs = require('fs');
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT);
 const UI = fs.existsSync(path.join(EXT, 'vrm-ui.js')) ? fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8') : '';
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'republier-a-finir') : path.join(require('os').tmpdir(), 'banc-republier-a-finir');
@@ -114,6 +114,7 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes.map((m) => ({ action:
         await montrer(t.pg, o.mobile);
         await clic(t.pg, '[data-onglet-b="annonces"]');
         await t.pg.waitForTimeout(400);
+        await t.pg.evaluate(() => { const d = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-etat] details'); if (d) d.open = true; });   // 30 déc. (<serie-une-place>) : les rangées vivent dans le détail
         const f = await ligne(t.pg, '[data-atelier-etape="7000000:fait"]');
         const a = await ligne(t.pg, '[data-atelier-etape="7000001:arret"]');
         const c = await ligne(t.pg, '[data-atelier-etape="7000002:cours"]');

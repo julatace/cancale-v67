@@ -356,7 +356,10 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         // (VRM-80 / VRM-81), jamais par le titre ; une question : un champ, Envoyer ⇒ SA confirmation ⇒ `repondre` avec
         // `confirme:true` sur CETTE question ; un message qui n'en est pas une : aucun champ, « Voir sur eBay » ; 44 px,
         // contraste d'Envoyer, aucun débordement.
-        await aller(pg, 'tab=ebay_messages', '[data-fil^="ebay:"]');
+        // ⚠️ (29 déc., b2c8e305ab — Julien : « je ne veux pas voir les annonces de Vinted sur eBay ») `?tab=ebay_messages` ouvre
+        // désormais l'espace eBay, où Messages est IMPOSÉ sur eBay (son écran propre, sans les autres sites : audit-ebay-sans-vinted).
+        // Les échanges eBay dans « Tous » se jugent donc depuis Messages (`tab=messages`), comme la partie q4 plus bas. Rien d'autre ne change.
+        await aller(pg, 'tab=messages', '[data-fil^="ebay:"]');
         const L = await pg.evaluate(() => [...document.querySelectorAll('[data-fil^="ebay:"]')].filter((x) => x.getBoundingClientRect().height > 0).map((x) => { const m = x.querySelector('[data-fil-a-repondre]'); const cs = m ? getComputedStyle(m) : null; return { fil: x.getAttribute('data-fil'), num: x.getAttribute('data-fil-num'), nonlu: x.getAttribute('data-nonlu'), aRep: !!(m && m.getClientRects().length), attente: x.getAttribute('data-fil-attente'), fw: cs ? Number(cs.fontWeight) : null, fond: cs ? cs.backgroundColor : null, coul: cs ? cs.color : null, cls: m ? m.className : '' }; }));
         const ids = L.map((x) => x.fil).join(',');
         // (27 nov., Julien) Les QUESTIONS sans réponse d'abord, la plus ANCIENNE en tête (q1 il y a 20 h, puis q2 il y a 3 h) ; le reste

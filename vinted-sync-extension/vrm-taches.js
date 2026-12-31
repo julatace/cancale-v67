@@ -110,6 +110,8 @@
   const demander = (m) => new Promise((ok) => { if (!vivant()) return ok(null); try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-taches' }, m), (r) => { void chrome.runtime.lastError; ok(r || null); }); } catch (_) { ok(null); } });
   const petit = () => window.innerWidth < 761;
   // L'écran « action en cours » (vrm-action.js) tient le milieu de la page : sans place à côté, le bloc reste replié.
+  //    30 déc. (Julien : « l'onglet en bas à regarder marche pas quand on l'ouvre ») : replié D'OFFICE seulement ; SON toucher sur le
+  //    chevron (`ui.tenu`) l'ouvre quand même — avant, le chevron ne faisait rien tant que l'écran plein était là.
   const pleinEcran = () => { const a = document.getElementById('vrm-action'); return !!a && a.style.display !== 'none' && document.documentElement.style.overflow === 'hidden' && window.innerWidth < 1500; };
   // Le grand panneau VRM ouvert dessous : le bloc y est replié d'abord (déplié, il couvrirait ses boutons) ; SON choix y est gardé à part.
   const surPanneau = () => { const b = document.getElementById('vrm-badge'); return !!b && document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2) === b; };
@@ -161,7 +163,7 @@
     // 29 déc. (photo de Julien : le bloc posé sur l'en-tête et les cases de la table, « je peux pas appuyer pour sélectionner ») : le
     //    grand panneau ouvert dit lui-même les tâches (son pied, dans le flux) ; le bloc de la page ne se pose JAMAIS par-dessus lui.
     const grandOuvert = !!bv && bv.hasAttribute('data-carte');
-    const h = petit() || petiteCarte || sur || grandOuvert ? '' : html(v, Object.assign({}, ui, { mince: true, plie: pleinEcran() || (sur ? ui.pliePanneau : ui.plie || range || (tasse && !ui.tenu)) }));
+    const h = petit() || petiteCarte || sur || grandOuvert ? '' : html(v, Object.assign({}, ui, { mince: true, plie: (pleinEcran() && !ui.tenu) || (sur ? ui.pliePanneau : ui.plie || range || (tasse && !ui.tenu)) }));
     const change = h !== dernier;
     if (change) {
       const li = c.querySelector('.liste'), y = li ? li.scrollTop : 0, foc = ombre.activeElement, sel = foc && ['data-geste', 'data-menu', 'data-filtre', 'data-plier', 'data-reprendre'].map((k) => (foc.hasAttribute(k) ? `[${k}="${CSS_ID(foc.getAttribute(k))}"]` : '')).find(Boolean);

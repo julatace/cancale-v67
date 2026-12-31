@@ -232,7 +232,7 @@ async function principal() {
     const n1 = a.liste.find((x) => x.id === 'n1');
     dit(n1 && n1.pseudo === 'camille_b' && n1.titre === 'Nike Air Max 90 blanches 42', 'qui (le pseudo écrit par Vinted) et quelle annonce (titre du dressing)', JSON.stringify(n1));
     dit(n1 && n1.prix === 50 && n1.offre === 45, 'l’offre calculée par la règle de l’app : 50 € −10 % = 45 €', JSON.stringify(n1));
-    dit(n1 && n1.texte === 'Bonjour camille_b, Nike Air Max 90 blanches 42 est à 45 € pour toi !', 'le message rendu, variables remplacées ({pseudo}, {article}, {prix} = l’offre)', n1 && n1.texte);
+    dit(n1 && n1.texte === 'Bonjour camille_b, Nike Air Max 90 blanches est à 45 € pour toi !', 'le message rendu, variables remplacées ({pseudo}, {article} = le nom court sans la taille, {prix} = l’offre)', n1 && n1.texte);
     dit(Array.isArray(a.selection) && a.selection.join(',') === 'n1,n2,n5' && a.reglages && a.reglages.message, 'la sélection et les réglages montrés reviennent tels quels au lancement', JSON.stringify({ s: a.selection, r: !!a.reglages }));
     dit(ecritures(f).length === 0 && f.j.vinted.length === 0, 'l’aperçu ne fait AUCUNE requête à Vinted', JSON.stringify(f.j.vinted.map((v) => v.chemin)));
     dit(appelsVrm(f, 'lancer').length === 0 && !f.b.file()?.groupes?.[U]?.active, 'rien n’est lancé par un aperçu', JSON.stringify(appelsVrm(f, 'lancer')));
@@ -246,13 +246,13 @@ async function principal() {
     f.b.poser('vrm_reglages_auto', { v: 1, rev: 3, cles: { vinted_bleam: { comptes: { [UID]: { favMessages: { un: [{ id: 'a1', texte: 'Salut {prénom}, {article} pour {prix} ?' }, { id: 'm2', texte: 'Toujours là, {prénom} ?' }] } } } } } });
     const r = await carte(f, 'apercu');
     const a = r && r.apercu, n1 = a && a.liste && a.liste.find((x) => x.id === 'n1');
-    dit(n1 && n1.texte === 'Salut camille_b, Nike Air Max 90 blanches 42 pour 45 € ?', 'B1m le texte de la carte vient de SES modèles (vrm_reglages_auto), pas de la ligne d’avant', n1 && n1.texte);
+    dit(n1 && n1.texte === 'Salut camille_b, Nike Air Max 90 blanches pour 45 € ?', 'B1m le texte de la carte vient de SES modèles (vrm_reglages_auto), pas de la ligne d’avant', n1 && n1.texte);
     dit(n1 && n1.offre === 45, 'B1m l’offre reste celle de ses réglages (−10 %)', JSON.stringify(n1));
     const g = monter();
     g.b.poser('vrm_reglages_auto', { v: 1, rev: 1, cles: { vinted_bleam: { comptes: { [AUTRE]: { favMessages: { un: [{ id: 'a1', texte: 'Autre compte {prénom}' }] } } } } } });
     const r2 = await carte(g, 'apercu');
     const m1 = r2 && r2.apercu && r2.apercu.liste && r2.apercu.liste.find((x) => x.id === 'n1');
-    dit(m1 && m1.texte === 'Bonjour camille_b, Nike Air Max 90 blanches 42 est à 45 € pour toi !', 'B1m sans modèle pour CE compte : la ligne d’avant (jamais les modèles d’un autre compte)', m1 && m1.texte);
+    dit(m1 && m1.texte === 'Bonjour camille_b, Nike Air Max 90 blanches est à 45 € pour toi !', 'B1m sans modèle pour CE compte : la ligne d’avant (jamais les modèles d’un autre compte)', m1 && m1.texte);
   });
   await essai('B2', async () => {
     const f = monter();

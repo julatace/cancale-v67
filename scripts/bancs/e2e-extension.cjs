@@ -299,7 +299,8 @@ const lirePanneau = (pp, id) => panneau(pp, (R, id) => {
   const sel = R.querySelector('[data-ann-action]');
   const ligne = R.querySelector(`[data-prix-ligne="${id}"]`);
   const etat = R.querySelector('[data-geste-etat]');
-  return { pret: !!sel, action: sel ? sel.value : '', coches: [...R.querySelectorAll('[data-ann-sel]')].filter((c) => c.checked).map((c) => c.getAttribute('data-ann-sel')),
+  const carte = R.querySelector('.carte');
+  return { ouvert: !!carte && carte.classList.contains('on'), pret: !!sel, action: sel ? sel.value : '', coches: [...R.querySelectorAll('[data-ann-sel]')].filter((c) => c.checked).map((c) => c.getAttribute('data-ann-sel')),
     lignes: [...R.querySelectorAll('[data-ann-sel]')].map((c) => c.getAttribute('data-ann-sel')), question: !!R.querySelector('.question.on [data-choix="oui"]'),
     prix: !!R.querySelector(`[data-prix-nouveau="${id}"]`), ligne: ligne ? ligne.innerText.replace(/\s+/g, ' ') : '', aa: !!R.querySelector('[data-aa-vue]'), garde: !!R.querySelector('[data-garde-oui]'),
     etat: etat ? { ok: etat.getAttribute('data-geste-etat'), texte: etat.textContent } : null };
@@ -311,11 +312,15 @@ async function lancerDansPanneau(ctx, pp, id, prix) {
   await pp.bringToFront();
   await repondreQuestionCompte(pp, 3000);
   await repondreAccordSession(pp, 3000);
-  const avant = await attendreQue(async () => { const l = await lirePanneau(pp, id); return l && l.prix ? l : null; }, 30000, 400) || await lirePanneau(pp, id);
-  if (!avant || !avant.prix) return { avant, lance: false };
+  // (30 déc.) Il tape dans le panneau qu'il VOIT : la feuille du prix, panneau ouvert (classe `on`). La question du compte peut
+  //    arriver APRÈS les 3 s ci-dessus (l'état du fond la pose quand il le relit) : elle ferme le panneau le temps qu'il réponde ;
+  //    il y répond comme lui, puis attend que le panneau revienne. Avant, le banc tapait dans le panneau FERMÉ (DOM resté là,
+  //    plus redessiné) : « Revoir » ne montrait jamais l'avant / après (rouge intermittent du plafond).
+  const avant = await attendreQue(async () => { const l = await lirePanneau(pp, id); if (l && l.question) await repondreQuestionCompte(pp, 400); return l && l.prix && l.ouvert && !l.question ? l : null; }, 30000, 400) || await lirePanneau(pp, id);
+  if (!avant || !avant.prix || !avant.ouvert) return { avant, lance: false };
   await panneau(pp, (R, a) => { const c = R.querySelector(`[data-prix-nouveau="${a.id}"]`); c.value = a.prix; c.dispatchEvent(new Event('input')); c.dispatchEvent(new Event('change')); }, { id: String(id), prix: String(prix).replace('.', ',') });
   await panneau(pp, (R) => { const b = R.querySelector('[data-prix-confirmer]'); if (b) b.click(); });
-  const aa = await attendreQue(async () => { const l = await lirePanneau(pp, id); return l && l.aa ? l : null; }, 10000, 300);
+  const aa = await attendreQue(async () => { const l = await lirePanneau(pp, id); if (l && l.question) await repondreQuestionCompte(pp, 400); return l && l.aa && l.ouvert ? l : null; }, 10000, 300);
   // (le temps passé) le vendeur a Vinted ouvert depuis longtemps : la discrétion après une OUVERTURE ne le retient pas ici
   // (elle est jugée par l'audit de la discrétion) ; l'espace entre deux baisses en attente non plus (le temps a passé).
   await tempsPasse(ctx);
@@ -365,11 +370,11 @@ const fermerPanneauPg = async (pp) => { if (pp) await pp.close().catch(() => {})
     {
       // (24 déc., <installation-regle>, docs/passation/2026-12-24-ext-installation.md) Installée pour la première fois,
       //   l'extension ouvre UN onglet vinted.fr sur son panneau de connexion ; une fois reliée, c'est LÀ que le panneau se défloute (5.460).
+      // ⚠️ 29 déc. (Julien : « il faut pas que VRM quand je l'installe, ça ouvre une page Vinted ») : remplace la règle du 24 déc. —
+      //   l'installation N'OUVRE AUCUN onglet Vinted (ni neuf, ni rechargé). On laisse au fond le temps qu'il prenait pour l'ouvrir.
       const surVinted = () => ctx.pages().filter((x) => /^https:\/\/www\.vinted\.fr\//.test(x.url()));
-      const pBienvenue = await attendreQue(async () => surVinted()[0] || null, 15000, 200);
-      if (pBienvenue) await pBienvenue.waitForLoadState('load').catch(() => {});
-      await attendre(1000);
-      dit(surVinted().length === 1, '1 : à l’installation, UN onglet Vinted s’ouvre sur le panneau de connexion', String(surVinted().length));
+      const pBienvenue = await attendreQue(async () => surVinted()[0] || null, 6000, 200);
+      dit(!pBienvenue && surVinted().length === 0, '1 : à l’installation, AUCUN onglet Vinted ne s’ouvre (29 déc.)', String(surVinted().length));
       const pop = await ctx.newPage();
       await pop.goto(`chrome-extension://${ID}/popup.html`); await attendre(1000);
       const b = await pop.$('#lierBtn');
@@ -391,9 +396,8 @@ const fermerPanneauPg = async (pp) => { if (pp) await pp.close().catch(() => {})
       // (`panneau_apres_connexion_*`, écrit après tabs.update/create), et son onglet a fini de charger.
       const ouvert = await attendreQue(async () => { const l = await dansSW(ctx, ID, async () => (await chrome.storage.local.get('vrmDiagRecents')).vrmDiagRecents || []); const d = (Array.isArray(l) ? l : []).find((x) => /^panneau_apres_connexion_/.test(String(x && x.k))); return d ? d.k : null; }, 15000, 200);
       dit(!!ouvert, '1 : la liaison demandée ouvre le panneau de l’extension sur son accueil (5.453), avant toute visite de Vinted', String(ouvert));
-      dit(ouvert === 'panneau_apres_connexion_ici' && surVinted().length === 1, '1 : dans l’onglet Vinted de l’installation, sur place — aucun second onglet Vinted', JSON.stringify({ ouvert, onglets: surVinted().length }));
-      const pPan = await attendreQue(async () => ctx.pages().find((x) => /^https:\/\/www\.vinted\.fr\//.test(x.url())), 10000, 200);
-      if (pPan) await pPan.waitForLoadState('load').catch(() => {});
+      // 29 déc. : aucun onglet Vinted ouvert ⇒ la liaison n'en ouvre ni n'en recharge aucun ; le panneau l'attendra sur vinted.fr.
+      dit(ouvert === 'panneau_apres_connexion_attend' && surVinted().length === 0, '1 : connecté sans onglet Vinted ouvert — aucun onglet Vinted ouvert par VRM, le panneau attend', JSON.stringify({ ouvert, onglets: surVinted().length }));
       await pop.close().catch(() => {});
     }
 
@@ -546,10 +550,11 @@ const fermerPanneauPg = async (pp) => { if (pp) await pp.close().catch(() => {})
       const r2 = { panneauPg: await ouvrirLienPanneau(ctx, 91010001) };
       const lp2 = r2.panneauPg ? await lancerDansPanneau(ctx, r2.panneauPg, 91010001, Math.round((M.st.prix[91010001] - 5) * 100) / 100) : {};
       await capture(r2.panneauPg || pg, '4-panneau-plafond');
+      const texte2 = r2.panneauPg ? await panneau(r2.panneauPg, (R) => (R.querySelector('[data-aa-vue], [data-geste-etat], .feuille, [data-prix-ligne]') || R).innerText.replace(/\s+/g, ' ').slice(0, 400)).catch(() => '') : '';
       const cmd2 = await attendreQue(async () => { const c = commandePrix(M, 91010001, t1); return c && (c.data.attend || !['attente', 'pris'].includes(c.data.etat)) ? c : null; }, 30000, 500) || commandePrix(M, 91010001, t1);
       const rien = vinted().slice(d1).filter((e) => /item_upload/.test(e.p));
       dit(n45 === 45 && !!lp2.lance && rien.filter((e) => e.m === 'PUT').length === 0, '4 : plafond plein ⇒ RIEN ne part chez Vinted', `${rien.length} requête(s) · ${rien.map((e) => e.m + ' ' + e.p).join(' | ')} · panneau ${JSON.stringify({ pg: !!r2.panneauPg, avant: lp2.avant, apres: lp2.apres })}`);
-      dit(!!cmd2 && /plafond/.test(String(cmd2.data.attend || '') + String(cmd2.data.code || '')), '4 : VRM dit le plafond (la commande attend, motif « plafond »)', JSON.stringify(cmd2 && cmd2.data));
+      dit(!!cmd2 && /plafond/.test(String(cmd2.data.attend || '') + String(cmd2.data.code || '')), '4 : VRM dit le plafond (la commande attend, motif « plafond »)', JSON.stringify(cmd2 ? cmd2.data : { t1, aa: !!lp2.aa, apres: lp2.apres, texte: texte2, cmds: M.lignes().filter((r) => /^cmd_prix_/.test(r.id)).map((r) => r.data && { d: r.data.demandeLe, e: r.data.etat, a: r.data.attend, c: r.data.code, p: r.data.prix }) }));
       await fermerPanneauPg(r2.panneauPg);
       await dansSW(ctx, ID, async () => { await chrome.storage.local.set({ vrmActions: {} }); });
 

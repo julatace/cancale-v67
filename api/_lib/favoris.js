@@ -26,7 +26,7 @@ import {contexteVendeur} from './owner.js';
 import {DESTINATIONS} from './lien-notif.js';
 import {preparerMessageFavori} from '../../src/favorisVinted.js';
 import {messageAutoPermis} from '../../src/messageSur.js';
-import {AUTO_FAVORI_MAX_MS} from '../../src/favorisAuto.js';
+import {AUTO_FAVORI_MAX_MS,fenetreFavoriMs} from '../../src/favorisAuto.js';
 import {DEMANDES_AUTO} from '../../src/favorisAuto.js';
 import {arretSerieAuto,ARRETS_SERIE_AUTO,rendreAutoAncien,demanderAuto,etatAuto,reglerAuto,stopAuto,pauseAgentAuto,trierFavorisAuto,ajouterAuto,captureAncienneAuto,notificationsCompletes,favorisDepuisNotifications,etatDressingAuto,etatAnnonceAuto,gardeRefuse} from './favoris-auto.js';
 import {apercuCarte,resumeFileCarte} from './favoris-carte.js';
@@ -214,9 +214,10 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
     // Les cibles d'abord (synchrone sur ce qui est déjà lu), puis les lectures d'appoint.
     // Seuls les favoris arrivés APRÈS l'allumage, de moins de 3 jours, sont résolus
     // (jamais l'arriéré : un favori d'avant l'allumage n'est jamais repris).
-    const allumeLe=Number(avant.valeur.vue?.auto?.allumeLe)||Infinity;
+    // 29 déc. (Julien : « pas plus de 3 semaines, sauf si la personne veut bien dans les paramètres ») : la fenêtre de SON réglage, plus d'« après l'allumage ».
+    const fen=fenetreFavoriMs(avant.valeur.vue?.auto?.reglages);
     const cibles=new Map();
-    for(const l of lignes){const t=Date.parse(l.date||'');if(!Number.isFinite(t)||t<allumeLe||maintenant-t>AUTO_FAVORI_MAX_MS)continue;try{cibles.set(l.id,await resoudre(l.id));}catch{}}
+    for(const l of lignes){const t=Date.parse(l.date||'');if(!Number.isFinite(t)||maintenant-t>fen)continue;try{cibles.set(l.id,await resoudre(l.id));}catch{}}
     const lu=await modifierNeutre(cle,d=>({valeur:initialiserFile(d)}));if(!lu)return await stop('lecture');
     const tri=trierFavorisAuto({lignes,d:lu.valeur,owner,maintenant,resoudre:id=>{const c=cibles.get(id);if(!c)throw Error('non prouvé');return c;}});
     const sauts=[...tri.sauts];let choisi=null,encoreATrier=false;

@@ -3,7 +3,7 @@ require('./_porte-banc.cjs');
 //  ACHATS SANS KOPS — le détail net, aucune somme, les bots vers l'offre (23 déc. 2026, lot achats-sans-kops)
 //  Julien, gratuit ET 9,99 € : « tu peux voir tes achats et tes ventes, mais pas la somme de tout ça […] tu peux voir le
 //  détail, mais pas la somme et les calculs qui vont avec » ; « ni les analyses » ; « tu peux voir retours et litiges » ;
-//  « si on appuie sur Kops, ça renvoie vers le forfait » (Kops, V-Tools, Souk).
+//  « si on appuie sur Kops, ça renvoie vers le forfait » (Kops, Souk).
 //  Base INVENTÉE (design-passe, 1 compte, forme réelle : `my_orders[]`, prix en objet `{amount}`) ; trois achats du mois aux
 //  montants distincts. Mesures data-* et texte (390 tactile sombre, 1512 clair) :
 //    P  PROPRIÉTAIRE (référence) : la carte d'Achats dit le vrai « Dépensé » (T_achats) et celle de Ventes le vrai « Vendu »
@@ -11,7 +11,7 @@ require('./_porte-banc.cjs');
 //    S  GRATUIT puis 9,99 € — Achats : la case « Dépensé » est un faux gabarit (`data-calcul-ferme`) ; T_achats n'est NULLE PART
 //       (texte, attributs, réponses réseau) ; chaque montant unitaire des trois achats est visible ; l'écran n'est pas flouté ;
 //    V  Ventes : T_vendu nulle part, la case « Vendu » au gabarit ;
-//    B  Kops, V-Tools, Souk : une rangée chacun, « Inclus dans … » ; toucher Kops ouvre l'écran des offres, l'offre cible
+//    B  Kops, Souk : une rangée chacun, « Inclus dans … » ; toucher Kops ouvre l'écran des offres, l'offre cible
 //       choisie et son bouton pour s'abonner actif ;
 //    C  Argent (compta) : l'écran de calculs n'est pas monté (`data-calculs-ferme`), aucune carte de compta ;
 //    L  Litiges et retours : nets (aucune partie floutée) ;
@@ -96,7 +96,7 @@ async function ecran(nav, { W, sombre, plan, tab, reseau = null }) {
         dit(caseA && caseA.ferme && caseA.v === '' && fuites.length === 0 && fuitesNet.length === 0, `S ${nom} · Achats : « Dépensé » au faux gabarit, la vraie somme nulle part (DOM, réseau)`, { caseA, fuites, fuitesNet, interditsA });
         dit(unitaires.length === PRIX.length && flou === 0, `S ${nom} · Achats : chaque montant unitaire visible, écran net`, { unitaires, flou });
         const bots = await o.pg.evaluate(() => [...document.querySelectorAll('[data-bot-verrou]')].filter((e) => e.getClientRects().length).map((e) => ({ b: e.getAttribute('data-bot-verrou'), cible: e.getAttribute('data-proposer-cible'), t: e.textContent.trim() })));
-        dit(['kops', 'vtools', 'souk'].every((k) => bots.some((x) => x.b === k && x.cible === OFFRE_CIBLE)), `B ${nom} : Kops, V-Tools, Souk visibles, chacun étiqueté vers l'offre`, bots);
+        dit(['kops', 'souk'].every((k) => bots.some((x) => x.b === k && x.cible === OFFRE_CIBLE)), `B ${nom} : Kops, Souk visibles, chacun étiqueté vers l'offre`, bots);
         await o.pg.screenshot({ path: path.join(SHOTS, `achats-${plan}-${vue}.png`), fullPage: false });
         const k = o.pg.locator('[data-bot-verrou="kops"]').first();
         await k.scrollIntoViewIfNeeded().catch(() => {});
@@ -104,7 +104,7 @@ async function ecran(nav, { W, sombre, plan, tab, reseau = null }) {
         const offres = await attendre(o.pg, (c) => !!document.querySelector(`[data-offre="${c}"][data-offre-choisie], [data-tuile="${c}"][data-choisie]`), 15000, OFFRE_CIBLE);
         await o.pg.screenshot({ path: path.join(SHOTS, `offres-apres-kops-${plan}-${vue}.png`) });
         const abo = await o.pg.evaluate(() => { const w = document.querySelector('[data-abonnement]'); return w ? w.getAttribute('data-abonnement') : null; });
-        const bouton = await o.pg.evaluate(() => { const b = [...document.querySelectorAll('[data-offres-vtools] button, .vf-carte button')].filter((x) => x.getClientRects().length && !x.disabled && /\S/.test(x.textContent)); return b.length; });
+        const bouton = await o.pg.evaluate(() => { const b = [...document.querySelectorAll('[data-offres-vitrine] button, .vf-carte button')].filter((x) => x.getClientRects().length && !x.disabled && /\S/.test(x.textContent)); return b.length; });
         // L'écran Abonnement s'ouvre (le paiement fermé dans ce banc comme en production : « non-branche » ou l'offre
         // cible listée sous la sienne). Un bouton actif n'est exigé que si le paiement est ouvert.
         const cibleVue = await o.pg.evaluate((c) => !!document.querySelector(`[data-offre="${c}"], [data-tuile="${c}"]`), OFFRE_CIBLE);

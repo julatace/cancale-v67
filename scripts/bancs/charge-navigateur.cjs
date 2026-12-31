@@ -32,8 +32,12 @@ let chromium;
 try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
 catch (_) { ({ chromium } = require('playwright')); }
 
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST ? path.resolve(process.env.BANC_DIST) : path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 9851;
+// (31 déc., données) `BANC_URL` : l'app servie par un serveur de dév. (vite) au lieu de dist/ ; les octets reçus de la base sont
+// comptés (`octets*`, la taille du corps servi) pour le bilan « app + extension » (scripts/audit-donnees-ensemble.cjs).
+const BANC_URL = String(process.env.BANC_URL || '').replace(/\/$/, '');
+const BASE_APP = BANC_URL || `http://localhost:${PORT}`;
 const MESURE = process.env.BANC_MESURE === '1';
 const SORTIE = process.env.BANC_SORTIE || '';
 const ECRANS = (process.env.BANC_ECRANS || 'journee,ventes,cat_bord,messages').split(',');
@@ -63,14 +67,17 @@ const meta = (data) => { const m = {}; for (const [k, v] of Object.entries(data 
 const ligne = (id, data) => ({ id, owner: UID, data, meta: meta(data), updated_at: iso(Date.now()) });
 const vente = (n, cpt, statut) => ({ transaction_id: 70000 + n, item_id: 80000 + n, title: `Paire inventée ${n}`, status: statut, transaction_user_status: n % 3 ? 'completed' : 'needs_action',
   price: { amount: String(40 + n), currency_code: 'EUR' }, date: iso(Date.now() - n * 864e5), photo: null, user: { login: 'acheteur' + n } });
+// (31 déc., données) `BANC_VOLUME=reel` : le volume d'un vendeur actif (inventé) — 150 annonces et 120 ventes par compte, 20 conversations.
+const REEL = process.env.BANC_VOLUME === 'reel';
+const N_VENTES = REEL ? 120 : 12, N_ANNONCES = REEL ? 150 : 15, N_CONV = REEL ? 20 : 6;
 function lignes() {
   const out = [ligne('main', { vinted_room: [], vinted_entries: [] }), ligne('panel_colis_relais', {})];
   for (const c of COMPTES) {
     const u = c.vinted_user_id;
-    out.push(ligne(`harvest_${u}_orders_sold`, { capturedAt: iso(Date.now() - 60e3), payload: { my_orders: Array.from({ length: 12 }, (_, i) => vente(i + (u.endsWith('2') ? 20 : 0), u, i % 4 ? 'Commande finalisée' : 'Le paiement a été validé')) } }));
+    out.push(ligne(`harvest_${u}_orders_sold`, { capturedAt: iso(Date.now() - 60e3), payload: { my_orders: Array.from({ length: N_VENTES }, (_, i) => vente(i + (u.endsWith('2') ? 1000 : 0), u, i % 4 ? 'Commande finalisée' : 'Le paiement a été validé')) } }));
     out.push(ligne(`harvest_${u}_orders_purchased`, { capturedAt: iso(Date.now() - 60e3), payload: { my_orders: [] } }));
-    out.push(ligne(`harvest_${u}_wardrobe`, { capturedAt: iso(Date.now() - 60e3), complete: true, payload: { items: Array.from({ length: 15 }, (_, i) => ({ id: 90000 + i + (u.endsWith('2') ? 100 : 0), title: `Annonce inventée ${i}`, price: { amount: '50', currency_code: 'EUR' }, photos: [] })) } }));
-    out.push(ligne(`harvest_${u}_inbox`, { capturedAt: iso(Date.now() - 60e3), payload: { conversations: Array.from({ length: 6 }, (_, i) => ({ id: 60000 + i, description: 'Bonjour, toujours dispo ?', unread: i < 2, updated_at: iso(Date.now() - i * 3600e3), opposite_user: { login: 'acheteur' + i }, item_count: 1 })) } }));
+    out.push(ligne(`harvest_${u}_wardrobe`, { capturedAt: iso(Date.now() - 60e3), complete: true, payload: { items: Array.from({ length: N_ANNONCES }, (_, i) => ({ id: 90000 + i + (u.endsWith('2') ? 1000 : 0), title: `Annonce inventée ${i}`, price: { amount: '50', currency_code: 'EUR' }, photos: [] })) } }));
+    out.push(ligne(`harvest_${u}_inbox`, { capturedAt: iso(Date.now() - 60e3), payload: { conversations: Array.from({ length: N_CONV }, (_, i) => ({ id: 60000 + i, description: 'Bonjour, toujours dispo ?', unread: i < 2, updated_at: iso(Date.now() - i * 3600e3), opposite_user: { login: 'acheteur' + i }, item_count: 1 })) } }));
   }
   out.push(ligne('email_track_mondial_relay_MR999000111', { status: 'available', statusLabel: 'Arrivé au point de retrait', code: '4321', lieu: 'Tabac du Port', carrier: 'mondial_relay', suivi: 'MR999000111', receivedAt: iso(Date.now() - 3600e3) }));
   return out;
@@ -115,15 +122,16 @@ async function brancher(ctx, journal, scenario = 'coupe') {
       });
     });
   }
-  const json = (route, d, extra) => route.fulfill({ status: 200, contentType: 'application/json', headers: Object.assign({ 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, extra || {}), body: JSON.stringify(d) });
+  const json = (route, d, extra) => { const corps = JSON.stringify(d); if (journal.dernier) journal.dernier.octets = Buffer.byteLength(corps); return route.fulfill({ status: 200, contentType: 'application/json', headers: Object.assign({ 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, extra || {}), body: corps }); };
   await ctx.route(/supabase\.co\//, async (route) => {
     const req = route.request(); const u = req.url(); const h = req.headers(); const m = req.method();
     if (m === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
-    const e = { cle: cleDe(m, u), t: Date.now(), fin: 0, phase: journal.phase };
+    const e = { cle: cleDe(m, u), t: Date.now(), fin: 0, phase: journal.phase, octets: 0, envoyes: Buffer.byteLength(req.postData() || '') };
     journal.req.push(e);
     // Une latence réaliste (60 ms) : sans elle, deux lectures identiques ne
     // seraient jamais « en vol en même temps ».
     await new Promise((ok) => setTimeout(ok, 60));
+    journal.dernier = e;   // `json` (synchrone jusqu'au fulfill) compte les octets de CETTE réponse
     const fini = (p) => { e.fin = Date.now(); return p; };
     if (/\/auth\/v1\//.test(u)) return fini(route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ access_token: JETON, refresh_token: 'r', expires_in: 86400, user: SESSION.user }) }));
     if (/select=owner/.test(u) && !/rpc/.test(u)) return fini(json(route, []));
@@ -133,12 +141,14 @@ async function brancher(ctx, journal, scenario = 'coupe') {
       const x = new URL(u); x.searchParams.set('select', 'id');
       const vises = new Set(servir(ROWS, x.toString(), {}).body.map((r) => r.id));
       let corps = {}; try { corps = JSON.parse(req.postData() || '{}'); } catch (_) {}
-      for (const r of ROWS) if (vises.has(r.id) && corps.data !== undefined) { r.data = corps.data; r.meta = meta(corps.data); }
-      return fini(json(route, [...vises].map((id) => ({ id }))));
+      for (const r of ROWS) if (vises.has(r.id) && corps.data !== undefined) { if (process.env.DEBUG_ECRITS) { try { const av = r.data || {}; const ks = [...new Set([...Object.keys(av), ...Object.keys(corps.data)])].filter((k) => JSON.stringify(av[k]) !== JSON.stringify(corps.data[k])); console.log('     ÉCRIT ' + r.id + ' (' + journal.phase + ') clés changées : ' + ks.join(', ').slice(0, 300)); } catch (_) {} } r.data = corps.data; r.meta = meta(corps.data); if (typeof corps.updated_at === 'string') r.updated_at = corps.updated_at; }
+      // (31 déc., données) Comme PostgREST : `updated_at` envoyé est posé, et rendu (`select=id,updated_at`) — sinon la sonde
+      // de `main` prenait l'écriture de CET onglet pour celle d'un autre appareil et relisait la ligne entière (une fiction).
+      return fini(json(route, [...vises].map((id) => ({ id, updated_at: (ROWS.find((r) => r.id === id) || {}).updated_at }))));
     }
     if (m === 'POST' && /\/rest\/v1\/app_data/.test(u)) {
       let corps = []; try { corps = JSON.parse(req.postData() || '[]'); } catch (_) {}
-      for (const nv of [].concat(corps)) { if (!nv || !nv.id) continue; const ex = ROWS.find((r) => r.id === nv.id); if (ex) { ex.data = nv.data; ex.meta = meta(nv.data); } else ROWS.push(ligne(nv.id, nv.data)); }
+      for (const nv of [].concat(corps)) { if (!nv || !nv.id) continue; const ex = ROWS.find((r) => r.id === nv.id); if (ex) { ex.data = nv.data; ex.meta = meta(nv.data); if (typeof nv.updated_at === 'string') ex.updated_at = nv.updated_at; } else { const l = ligne(nv.id, nv.data); if (typeof nv.updated_at === 'string') l.updated_at = nv.updated_at; ROWS.push(l); } }
       return fini(json(route, []));
     }
     if (m !== 'GET') return fini(json(route, []));
@@ -181,8 +191,8 @@ async function jouer(pg, ms) {
 }
 
 async function main() {
-  if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('❌ dist/ absent : npm run build d\'abord'); process.exit(1); }
-  await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); });
+  if (!BANC_URL && !fs.existsSync(path.join(DIST, 'index.html'))) { console.log('❌ dist/ absent : npm run build d\'abord (ou BANC_URL)'); process.exit(1); }
+  if (!BANC_URL) await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); });
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const bilan = { ecrans: {} };
   try {
@@ -195,8 +205,9 @@ async function main() {
       const pg = await ctx.newPage();
       const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
       await pg.clock.install({ time: Date.now() });
-      await pg.goto(`http://localhost:${PORT}/?tab=${ecran}`, { waitUntil: 'domcontentloaded' });
-      // Ouverture : 20 s jouées (en temps réel ET à l'horloge).
+      await pg.goto(`${BASE_APP}/?tab=${ecran}`, { waitUntil: 'domcontentloaded' });
+      // Ouverture : 20 s jouées (en temps réel ET à l'horloge). Un serveur de dév. compile à la demande : on attend l'écran d'abord.
+      if (BANC_URL) for (let i = 0; i < 90 && !(await pg.evaluate(() => !!document.querySelector('main')).catch(() => false)); i++) { await pg.clock.runFor(200); await pg.waitForTimeout(800); }
       for (let i = 0; i < 20; i++) { await pg.clock.runFor(1000); await pg.waitForTimeout(150); }
       const ouverture = journal.req.filter((e) => e.phase === 'ouverture');
       const enVol = doublonsEnVol(ouverture);
@@ -232,10 +243,14 @@ async function main() {
         detailApi: parCle(journal.api.filter((e) => e.phase !== 'ouverture')),
         api: { ouverture: journal.api.filter((e) => e.phase === 'ouverture').length, visible: journal.api.filter((e) => e.phase === 'visible').length, cache: journal.api.filter((e) => e.phase === 'cache').length },
         erreurs,
+        octets: Object.fromEntries(['ouverture', 'visible', 'inactif', 'cache', 'retour'].map((ph) => [ph, journal.req.filter((e) => e.phase === ph).reduce((n, e) => n + (e.octets || 0), 0)])),
+        envoyes: Object.fromEntries(['ouverture', 'visible', 'inactif', 'cache', 'retour'].map((ph) => [ph, journal.req.filter((e) => e.phase === ph).reduce((n, e) => n + (e.envoyes || 0), 0)])),
+        octetsParCle: (() => { const o = {}; for (const e of journal.req) if (e.phase !== 'ouverture') o[e.cle] = (o[e.cle] || 0) + (e.octets || 0); return Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 15)); })(),
       };
       b.veilleVisible = parMin(visibles.filter((e) => estVeille(e.cle))); b.veilleInactif = parMin(inactifs.filter((e) => estVeille(e.cle)));
       b.autresVisible = Math.round((b.visibleParMinute - b.veilleVisible) * 10) / 10; b.autresInactif = Math.round((b.inactifParMinute - b.veilleInactif) * 10) / 10;
       bilan.ecrans[`${ecran}:${scenario}`] = b;
+      console.log(`     octets reçus : ouverture ${(b.octets.ouverture / 1024).toFixed(1)} Ko · visible ${(b.octets.visible / 1024).toFixed(1)} Ko/10 min · inactif ${(b.octets.inactif / 1024).toFixed(1)} Ko/10 min · caché ${(b.octets.cache / 1024).toFixed(1)} Ko/10 min`);
       console.log(`     repos visible : ${b.visibleParMinute}/min · visible sans geste depuis 10 min : ${b.inactifParMinute}/min · repos caché : ${b.cacheParMinute}/min · retour : ${b.retour} · /api : ${JSON.stringify(b.api)}`);
       const top = (o) => Object.entries(o).slice(0, 6).map(([k, n]) => `${n}× ${k.slice(0, 150)}`).join('\n        ');
       if (visibles.length) console.log('     visible, les plus fréquentes :\n        ' + top(b.detailVisible));
@@ -251,7 +266,7 @@ async function main() {
       dit(erreurs.length === 0, `${ecran} : aucune erreur d'app`, erreurs.join(' | '));
       await ctx.close();
     }
-  } finally { await nav.close(); srv.close(); }
+  } finally { await nav.close(); if (!BANC_URL) srv.close(); }
   if (SORTIE) fs.writeFileSync(SORTIE, JSON.stringify(bilan, null, 2));
   const somme = (k) => Object.values(bilan.ecrans).reduce((s, b) => s + b[k], 0);
   console.log(`\nTotal : ouverture ${somme('ouverture')} · visible ${Math.round(somme('visibleParMinute') * 10) / 10}/min · inactif ${Math.round(somme('inactifParMinute') * 10) / 10}/min · caché ${Math.round(somme('cacheParMinute') * 10) / 10}/min (somme des ${ECRANS.length} écrans)`);

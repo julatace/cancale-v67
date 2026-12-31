@@ -15,7 +15,7 @@
 .vrm-cps-tuile[aria-checked="true"] { border-color: var(--n-accent); box-shadow: inset 0 0 0 1px var(--n-accent); font-weight: 600; }
 .vrm-cps-tuile:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
 .vrm-cps-suggestion { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 15px; color: var(--n-encre); }
-.vrm-cps-suggestion input { width: 22px; height: 22px; accent-color: var(--n-accent); flex: none; }
+.vrm-cps-suggestion input { width: 22px; height: 22px; flex: none; }
 .vrm-cps-tout { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px; }
 .vrm-cps-tout + .vrm-cps-tout { border-top: 1px solid var(--n-bord); }
 .vrm-cps-coche { width: 22px; flex: none; text-align: center; font-weight: 700; color: var(--n-encre-2); }

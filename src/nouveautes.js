@@ -41,11 +41,63 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (31 déc., v18-retrait — Julien : « juste le code… je ne savais pas où aller, pas de QR ») La carte à retirer : transporteur et article du colis réuni ; sinon « Transporteur pas su » et « Ouvrir dans Vinted ».
+  { id: 'retrait-ouvrir-vinted', date: '2026-12-31', titre: 'Colis à retirer : où aller, le QR', phrase: 'Sans QR reçu, « Ouvrir dans Vinted » mène au tien.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-ouvrir-vinted]' },
+  // (31 déc., v18-mails-app — Julien : « les mails peuvent être dans l'app pour tout le monde et pas dans l'extension ») L'onglet E-mails
+  // du panneau est parti : la colonne ouvre cet écran ; « Litiges » reprend son rang « Remboursements et litiges ».
+  { id: 'emails-dans-app', date: '2026-12-31', titre: 'Tes e-mails, tous dans l’app', phrase: 'L’extension t’y mène ; les litiges ont leur filtre.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-mail-filtre-nature="litiges"]' },
+  // (31 déc., v18-relier-ext) Relier un achat à un article, aussi dans le panneau de l'extension (le compte de l'onglet).
+  { id: 'relier-panneau-extension', date: '2026-12-31', titre: 'Relier aussi dans l’extension', phrase: 'Achats à gauche, articles à droite, puis « Oui ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (30 déc., lancement) Paramètres rangés : E-mails a sa catégorie, Argent et factures, le parcours Vinted Pro, la boîte e-mail
+  // dans Bien démarrer, le tuto aux libellés exacts (docs/passation/2026-12-30-lancement-structure.md).
+  // (31 déc., stats-simples — Julien : « des statistiques simples… tous les comptes, c'est bien global ») La tête de Statistiques.
+  { id: 'stats-coup-doeil', date: '2026-12-31', titre: 'Tous tes comptes, en un coup d’œil', phrase: 'Récupéré, à retirer, en route, argent qui arrive, stock.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-cg]' },
+  // (30 déc., lot studiofix — Julien : « quand je fais créer une nouvelle annonce, ça me ramène encore sur la dernière fois ») La feuille
+  // part toujours vide ; l'annonce commencée est proposée en une ligne (« Reprendre » · « Nouvelle »).
+  { id: 'creer-annonce-vide', date: '2026-12-30', titre: 'Nouvelle annonce : toujours une page vide', phrase: 'L’annonce commencée se reprend d’un toucher, si tu veux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'parametres-emails-lancement', date: '2026-12-30', titre: 'Paramètres : les e-mails ont leur place', phrase: 'Ta boîte, ton adresse VRM, au même endroit.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-categorie-ouvrir="emails"]' },
+  { id: 'vinted-pro-parcours', date: '2026-12-30', titre: 'Vinted Pro : quatre étapes guidées', phrase: 'Pays, statut, compte, factures : un toucher chacune.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-reglage-vinted-pro]' },
+  // (30 déc., v18-facture — Julien : « pour la facture, c'est top ») Le PDF de la facture au logo VRM : bandeau noir, vendeur
+  // émetteur en haut, toutes les mentions, « Facture générée avec VRM ».
+  { id: 'facture-logo-vrm', date: '2026-12-30', titre: 'Tes factures, au logo VRM', phrase: 'Plus belles, toutes les mentions gardées, ton nom en émetteur.', tab: 'invoices', pour: 'pro', mode: 'tous', sites: ['tous'] },
+  // (30 déc., lot v18-lotapp — Julien : « je veux le détail de mes deux articles dans l'application ») Une vente en lot dit
+  // « Lot · 2 articles » et montre CHAQUE article (photo, N°, titre, taille) dans la liste, la fiche, En route et Aujourd'hui.
+  { id: 'relier-unique', date: '2026-12-30', titre: 'Relier : un seul tableau', phrase: 'Achats à gauche, ventes et annonces à droite.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-glisser-ouvrir]' },
+  { id: 'vente-lot-achats', date: '2026-12-30', titre: 'Un achat pour chaque article du lot', phrase: 'Touche un article pour relier son achat.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fl-colis]' },
+  { id: 'vente-lot-partout', date: '2026-12-30', titre: 'Chaque article du lot, partout', phrase: 'Son N°, son titre, sa taille, sans rien ouvrir.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lot-liste]' },
+  // (30 déc., lot v18-pret) Tout le dossier légal en anglais, espagnol, italien, allemand (le français fait foi) ; une page 404 en
+  // français ; le bouton du paiement dit qu'on paie (« S’abonner et payer », art. L221-14).
+  { id: 'achats-une-rangee', date: '2026-12-30', titre: 'Achats : un achat par ligne', phrase: 'Six onglets ; la photo en couleur, le point et le transporteur.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'planche-teal', date: '2026-12-30', titre: 'Boutons et interrupteurs, un seul dessin', phrase: 'Le teal dit ce qui est allumé ou choisi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'legal-quatre-langues', date: '2026-12-30', titre: 'Tous les documents légaux, dans ta langue', phrase: 'Mentions légales, cookies et rétractation traduits ; le français fait foi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (29 déc., lot vente-lot — Julien : « une vente avec 2 articles … relier à 2 numéros pour bien faire la compta ») La ligne d'un
+  // lot montre les photos empilées et se déplie en ses articles : N° par identité, prix affiché, part du lot au prorata.
+  { id: 'vente-lot-articles', date: '2026-12-29', titre: 'Un lot se déplie en ses articles', phrase: 'Chaque article : son N°, son prix, sa part du lot.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lot-voir]' },
+  // (29 déc., lot v18-repubvisuel — Julien : « la série a l'air buguée », « le design de la pause pue ») La série Republier du
+  // panneau en une carte : la photo, la frise qui se remplit, « 3/6 », la prochaine dans m min s, les Faites avec leur prix.
+  { id: 'serie-republier-carte', date: '2026-12-29', titre: 'Republier : la série en une carte', phrase: 'La photo, chaque étape, la prochaine et son compte à rebours.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (29 déc., lot ebay-achats — Julien : « eBay, ça doit être plus beau, en raccord avec VRM » ; « Retours, améliorer un peu le design »)
+  { id: 'ebay-plus-beau', date: '2026-12-29', titre: 'L’espace eBay, redessiné', phrase: 'Vignettes, états en couleur douce, tout aligné.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'achats-retours-frise', date: '2026-12-29', titre: 'Retours : où en est chacun', phrase: 'Demandé, renvoyé, reçu, remboursé : en un coup d’œil.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ru-pas]' },
+  // (29 déc., lot kops-achats — Julien : « tout doit être parfait avec Kops ») L'état d'un achat Kops suit SON colis (n° de suivi lu
+  // chez le transporteur, retrait prouvé ⇒ « À confirmer ») ; « Achat via Kops · <état> » sur ses e-mails ; sur Kops, le petit logo seul.
+  // (29 déc., lot v18-statsdesign — Julien : « tu peux faire mieux en design, améliore tout ») Statistiques et Argent : cartes alignées,
+  // grille discrète, bulle de valeur au survol ou au toucher, chargement en squelette ; aucun chiffre ni aucune règle changés.
+  { id: 'stats-design-net', date: '2026-12-29', titre: 'Statistiques : des graphiques plus nets', phrase: 'Touche une courbe : la valeur exacte s’affiche au point.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'kops-achats-suivis', date: '2026-12-29', titre: 'Achats Kops : l’état suit le colis', phrase: 'Suivi par son numéro, et « via Kops » sur tes e-mails.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (29 déc., lot numero-auto — Julien : « la veste en jean n'a pas eu de numéro », « une vraie animation ») Chaque nouvel article
+  // reçoit son N° (une vieille fiche en attente ne retient plus les annonces), et le N° donné tout seul se grave une fois.
+  { id: 'numero-auto-frappe', date: '2026-12-29', titre: 'Chaque nouvel article reçoit son N°', phrase: 'Le N° donné par VRM se grave sous tes yeux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-frappe]' },
+  // (29 déc., v18-favauto — Julien : « tu envoies et tu appliques une réduction de 5 », « je veux qu'on puisse exclure des personnes ») Favoris automatiques.
+  { id: 'favoris-auto-moins5', date: '2026-12-29', titre: 'Favoris : −5 % sans prix mini', phrase: 'Exclus un membre en tapant son pseudo.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (29 déc., lot notif-retraits — Julien : « c'est pareil pour les retraits », « des statistiques des retraits par jour ») Une notification
   // « Colis retiré — vu sur … » par achat retiré, et les retraits par jour en tête de Achats → Retirés.
   { id: 'notif-retraits', date: '2026-12-29', titre: 'Colis retiré : VRM dit où il l’a vu', phrase: 'Une notification par retrait, et les retraits par jour.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rj]' },
   // (29 déc., v18-stats — Julien : « dans les marques, j'aimerais bien pouvoir choisir ») Statistiques : choisir une marque, chaque carte dit sa période.
+  { id: 'stats-dates', date: '2026-12-29', titre: 'Statistiques : choisis tes dates', phrase: 'Raccourcis ou du … au …, chaque carte suit.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'stats-marque-choisie', date: '2026-12-29', titre: 'Statistiques : les chiffres d’une marque', phrase: 'Touche une marque : ventes, prix moyen, bénéfice.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  // (29 déc., v18-ebay-seul — Julien : « Arrête de faire du lien entre eBay et Vinted ») Les écrans eBay ne montrent plus qu'eBay.
+  { id: 'ebay-que-ebay', date: '2026-12-29', titre: 'eBay ne montre plus que eBay', phrase: 'Messages, annonces et ventes : eBay seul.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (29 déc., v18-ebay-ui — Julien : « Moche et pas pratique ») Vendre sur eBay : la catégorie en un toucher ; Annonces eBay sans débordement.
   { id: 'favoris-ecrits-vrm', date: '2026-12-29', titre: 'Favoris : trente messages écrits par VRM', phrase: 'Courts, relus, sans IA. Modifiables un par un.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'ebay-categorie-un-toucher', date: '2026-12-29', titre: 'eBay : la catégorie en un toucher', phrase: 'Vendre sur eBay ouvre directement la liste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
@@ -85,7 +137,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'achats-retours-litiges', date: '2026-12-27', titre: 'Retours et litiges : un seul onglet', phrase: 'Une carte par commande, son étape et sa date limite.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'admin-animations', date: '2026-12-27', titre: 'Administration : toutes les animations', phrase: 'Celles du début, dans l’ordre, à rejouer sans rien changer.', tab: 'administration', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   { id: 'favoris-barre', date: '2026-12-27', titre: 'Favoris automatiques : où ça en est', phrase: 'Envoyés, à venir, écartés ; ou pourquoi c’est arrêté.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
-  { id: 'achats-outil-notif', date: '2026-12-27', titre: 'Kops et V-Tools : une notification par série d’achats', phrase: 'Et chaque achat capté s’allume jusqu’à ce que tu le voies.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'achats-outil-notif', date: '2026-12-27', titre: 'Kops : une notification par série d’achats', phrase: 'Et chaque achat capté s’allume jusqu’à ce que tu le voies.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'ext-panneau-leger', date: '2026-12-27', titre: 'Extension : Vinted ne se fige plus', phrase: 'Panneau plus léger, et la vraie raison quand ça s’arrête.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'etat-son-choix', date: '2026-12-27', titre: 'L’état de tes articles : c’est toi qui décides', phrase: 'Normal, critique, ou toujours le même. Avant de lancer l’IA.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'kops-prix-annulees', date: '2026-12-27', titre: 'Kops : les prix et les annulées, lus seuls', phrase: 'Ouvre Kops, n’importe quelle page : tes achats suivent.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
@@ -154,7 +206,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'lettre-nouveautes-mois', date: '2026-12-24', titre: 'La lettre des nouveautés, si tu veux', phrase: 'Une fois par mois, à allumer dans Réglages.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-lettre-mois]' },
   { id: 'vente-notif-photo', date: '2026-12-24', titre: 'La photo de l’article dans la notification', phrase: 'Tu vois d’un coup d’œil quel article est parti.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (24 déc., support-24dec) Propositions 55-59, 75, 100 : src/composants/SupportPlus.jsx, api/_lib/support-plus.js, api/_lib/boite-idees.js.
-  { id: 'support-mes-demandes', date: '2026-12-24', titre: 'La réponse du support, dans VRM', phrase: 'Paramètres → Aide → Mes demandes, avec le délai annoncé.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-mes-demandes]' },
+  { id: 'support-mes-demandes', date: '2026-12-24', titre: 'La réponse du support, dans VRM', phrase: 'Paramètres → Aide → Obtenir de l’aide → Mes demandes, avec le délai annoncé.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-mes-demandes]' },
   { id: 'support-acces-lecture', date: '2026-12-24', titre: 'Ouvre au support 30 min en lecture', phrase: 'Rien n’est modifié, chaque consultation est notée.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-acces-support]' },
   { id: 'boite-idees', date: '2026-12-24', titre: 'Boîte à idées : propose et vote', phrase: 'Les idées les plus votées passent en tête.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-boite-idees]' },
   // (24 déc., lot comptes-confiance) import reconnu par l'annonce, e-mail de connexion, pannes, économiseur de données.
@@ -336,7 +388,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'installer-trois-etapes', date: '2026-12-22', titre: 'VRM sur l’écran d’accueil en 3 étapes', phrase: 'Safari, Partager, Sur l’écran d’accueil.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., repris de plateformes-visuel-22dec, E1) eBay : les observateurs (WatchCount) ne sont plus montrés comme des vues.
   // (24 déc., compte-bloque-republier) Julien : « quand ton compte est bloqué, propose de republier toutes les annonces sur un autre compte ».
-  // (24 déc., compte-unique-tiers) Julien : « un compte Vinted par compte VRM » — aussi pour ce que Kops / V-Tools / Souk donnent à lire.
+  // (24 déc., compte-unique-tiers) Julien : « un compte Vinted par compte VRM » — aussi pour ce que Kops / Souk donnent à lire.
   // (24 déc., accueil-installation) Bien démarrer : VRM sur l'écran d'accueil, le geste de CET appareil (src/parcoursNouveau/ecranAccueil.js).
   // (24 déc., republier-stagnantes) Julien : « un bouton republier en un clic pour remonter les annonces qui stagnent ».
   // (24 déc., revue-design-3) Julien : « je voudrais une vraie surbrillance », « bien entouré ». src/vu/nouveaute.css : contour 2 px, pastille.
@@ -575,8 +627,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'places-liberer', date: '2026-12-21', titre: 'Libère la place d’un compte Vinted', phrase: 'Change de compte : la place resservira 7 jours plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-places]' },
   // (21 déc., automatismes-perso-21dec) Julien : « une règle que la personne peut mettre dans VRM… beaucoup plus personnalisable ».
   { id: 'offre-acceptee-relance', date: '2026-12-21', titre: 'Offre acceptée pas payée : un rappel', phrase: 'Délai, messages et conditions, réglés ici.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-auto-cle="offreAcceptee"]' },
-  // (21 déc., ext. 5.753 `soukcapte` `tiersoffre`) docs/passation/2026-12-21-vtools-souk.md — « VTools et Souk… ça demande l'autorisation pour lire (abonnement à 20 €) ».
-  { id: 'vtools-souk', date: '2026-12-21', titre: 'Souk et V-Tools lus comme Kops', phrase: 'Comptes, achats et messages, avec l’offre à 20 €.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (21 déc., ext. 5.753 `soukcapte` `tiersoffre`) docs/passation/2026-12-21-vtools-souk.md — « Souk… ça demande l'autorisation pour lire (abonnement à 20 €) ».
+  // (30 déc.) l'id reste (déjà vu par les vendeurs) ; le 2e outil retiré du titre.
+  { id: 'vtools-souk', date: '2026-12-21', titre: 'Souk lu comme Kops', phrase: 'Comptes, achats et messages, avec l’offre à 20 €.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (21 déc., publier-refonte) Julien : « créer une publication c'est de la merde », « pas guidé », « pas les catégories comme sur
   // Vinted », « pas fait par l'IA ». Publier en 4 étapes, la vraie catégorie Vinted, chaque site suivi en direct jusqu'à « en ligne » relue.
   // (21 déc., publier-serie) Julien, après la vidéo d'Optisell : « je vais pouvoir faire ça sur VRM ». Beaucoup de photos, un article
@@ -719,7 +772,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'relu-sans-naviguer', date: '2026-12-20', titre: 'Tes annonces relues sans naviguer', phrase: 'Un onglet ouvert suffit : Vinted, Vestiaire, Leboncoin.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (20 déc., logo-extension-sites) Julien, à l'ordinateur : le logo de l'application en tête de la barre, le voyant de l'extension à côté.
   { id: 'logo-voyant-extension', date: '2026-12-20', titre: 'Le vrai logo, et le voyant de l’extension', phrase: 'À côté du logo : allumée, sur combien de navigateurs.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-ie]' },
-  { id: 'compte-ajoute-anim', date: '2026-12-19', titre: 'Un compte ajouté, sa photo en grand', phrase: 'VRM, l’extension, Kops ou V-Tools : une animation l’annonce.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'compte-ajoute-anim', date: '2026-12-19', titre: 'Un compte ajouté, sa photo en grand', phrase: 'VRM, l’extension, Kops : une animation l’annonce.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., apprentie-publier, ext. 5.722 `gesteappris`) Julien : « que VRM apprenne à publier automatiquement une annonce ».
   { id: 'publier-lbc-appris', date: '2026-12-19', titre: 'Publier sur Leboncoin, appris de ta main', phrase: 'Un toucher, puis chaque étape cochée jusqu’à l’annonce vue.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin'], cible: '[data-ea-publier-lbc]' },
   // (19 déc., reauth-renvoyer) Réglages → Changer mon mot de passe : un nouveau code sur SON toucher, après 60 s.
@@ -792,7 +845,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'stats-comme-journee', date: '2026-12-18', titre: 'Statistiques claires, comme Ma journée', phrase: 'Une question par carte : vendu, gagné, ce qui part vite.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stq="vendu"]' },
   // (18 déc., sans-cle-detourage) docs/passation/2026-12-18-sans-cle-detourage.md : plus aucune clé de détourage ; tuto + choix + fond.
   { id: 'studio-tuto-fond', date: '2026-12-18', titre: 'Studio photo : tuto et fond au choix', phrase: 'Détourer ou non, sur ton fond, sans clé.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (18 déc., ext. 5.700, kops-requetes) Kops et V-Tools lus par requêtes, sans piloter ; leurs conversations par compte.
+  // (18 déc., ext. 5.700, kops-requetes) Kops lus par requêtes, sans piloter ; leurs conversations par compte.
   // (18 déc., kops-capte) Julien : « dans les achats, un endroit Kops comme pour les comptes Vinted ».
   { id: 'achats-kops-comptes', date: '2026-12-18', titre: 'Kops dans Achats, ses comptes au choix', phrase: 'Touche Kops, puis choisis un ou plusieurs comptes.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fsc-site="kops"]' },
   { id: 'kops-messages-comptes', date: '2026-12-18', titre: 'Kops dans Messages, compte par compte', phrase: 'Ses conversations lues, sans rien piloter sur Kops.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-messages-kops]' },
@@ -1029,8 +1082,8 @@ export const NOUVEAUTES = Object.freeze([
   // (14 déc., ext-automatismes) docs/passation/2026-12-14-ext-automatismes-*.md : sept lots de corrections des automatismes, extension 5.647.0.
   { id: 'chiffres-coherents', date: '2026-12-14', titre: 'Argent : chaque chiffre dit sa période', phrase: 'Prix manquants datés, seuils micro et DAC7 séparés, Factures stable.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'ext-automatismes-fiables', date: '2026-12-14', titre: 'Automatisations de l’extension plus fiables', phrase: 'Favoris, offres, baisses, republication : plus rien de bloqué.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
-  // (14 déc., comptes-par-mails) Mes comptes : les comptes Vinted vus seulement dans ses mails, à connecter (extension, Kops, VTools).
-  { id: 'comptes-par-mails', date: '2026-12-14', titre: 'Tes comptes vus dans tes mails', phrase: 'Connecte-les avec l’extension, Kops ou VTools, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-cpm-groupe]' },
+  // (14 déc., comptes-par-mails) Mes comptes : les comptes Vinted vus seulement dans ses mails, à connecter (extension, Kops).
+  { id: 'comptes-par-mails', date: '2026-12-14', titre: 'Tes comptes vus dans tes mails', phrase: 'Connecte-les avec l’extension ou Kops, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-cpm-groupe]' },
   // (14 déc., stock-sortie-auto — N° 213) Vendue ET expédiée prouvée par identité : la case se libère seule (src/sortieExpedition.js).
   { id: 'stock-sortie-auto', date: '2026-12-14', titre: 'Le Stock se vide quand le colis part', phrase: 'Expédiée et prouvée : la case se libère seule. Annuler possible.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stock-sortis-jour]' },
   // (14 déc., stats-baton) Ma journée : Jour · Semaine · Mois, CA, panier, bénéfice, et les bâtons CA + bénéfice.
@@ -1383,8 +1436,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'retraits-tri-point-transporteur', date: '2026-12-07', titre: 'Codes de retrait rangés par point relais', phrase: 'Puis par transporteur ; le point inconnu à la fin.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (7 déc., tableaux-de-bord) docs/passation/2026-12-07-tableaux-de-bord.md : les favoris en tableau à l'ordinateur, « Choisir une action ».
   { id: 'tableaux-de-bord', date: '2026-12-07', titre: 'Favoris en tableau, à l’ordinateur', phrase: 'Traitée ou non, coche puis « Répondre aux favoris ».', tab: 'favoris', pour: 'tous', mode: 'tous' },
-  // (7 déc., ext. 5.578 vtoolscapte / outilsuivi) docs/passation/2026-12-07-vtools-mails-recus.md : VTools comme Kops, achats reliés aux e-mails.
-  { id: 'vtools-mails-recus', date: '2026-12-07', titre: 'VTools relié, achats reliés aux e-mails', phrase: 'Suivi de connexion animé et reçu VRM pour chaque achat.', tab: 'adistance', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.577 — « ca doit etre automatique », « si email pour dire quoi est relier a quoi », « que tout soit parfait »)
   // (7 déc., « fait une intermediaire ») la petite « VRM Kops » : docs/passation/2026-12-07-kops-tout-capter.md
   { id: 'kops-petite', date: '2026-12-07', titre: 'La petite extension VRM Kops', phrase: 'Elle lit Kops ; si elle s’arrête, l’extension VRM prend le relais.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
@@ -2747,5 +2798,8 @@ export const NOUVEAUTES = Object.freeze([
 ]);
 
 export function dansSaLangue(n, langue, traductions = TRADUCTIONS_NOUVEAUTES) { return R.dansSaLangue(n, langue, traductions); }
+// (30 déc., lancement) le filtre des plateformes cachées vit dans src/nouveautesRegles.js (`visibleALancement`) : la liste complète
+// ET la liste récente des îles (src/nouveautesRecentes*.js) passent par lui.
+export const visibleALancement = R.visibleALancement;
 export function nouveautesDuCompte(ctx = {}, liste = NOUVEAUTES) { return R.nouveautesDuCompte(ctx, liste, TRADUCTIONS_NOUVEAUTES); }
 export function nouveautesAVoir(ctx = {}, vuesBrut = null, liste = NOUVEAUTES) { return R.nouveautesAVoir(ctx, vuesBrut, liste, TRADUCTIONS_NOUVEAUTES); }

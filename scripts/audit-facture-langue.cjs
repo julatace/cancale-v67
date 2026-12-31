@@ -120,16 +120,18 @@ async function textePdf(octets) {
   // ══ P : LE PDF DE CHAQUE LANGUE ═════════════════════════════════════════════
   console.log('\n— P · le PDF');
   const attendus = {
-    fr: ['FACTURE', 'VENDEUR', 'FACTURÉ À', "Date d'émission", 'Désignation', 'Net à payer', 'PAYÉE', 'Marque : Nike', 'État : Très bon état'],
-    en: ['FACTURE / INVOICE', 'VENDEUR / SELLER', 'FACTURÉ À / BILL TO', 'Description', 'Qty', 'Amount due', 'PAYÉE / PAID', 'VAT not applicable', 'Very good'],
-    es: ['FACTURE / FACTURA', 'VENDEUR / VENDEDOR', 'FACTURÉ À / FACTURADO A', "Date d'émission", 'Fecha de emisión', 'Descripción', 'Cant.', 'Total a pagar', 'PAYÉE / PAGADA', 'IVA no aplicable', 'Talla', 'Muy bueno', 'Factura pagada el 28/11/2026 vía Vinted.'],
-    it: ['FACTURE / FATTURA', 'VENDEUR / VENDITORE', 'FACTURÉ À / INTESTATA A', 'Descrizione', 'Q.tà', 'Netto a pagare', 'PAYÉE / PAGATA', 'IVA non applicabile', 'Taglia', 'Ottime condizioni', 'Fattura pagata il 28/11/2026 tramite Vinted.'],
-    de: ['FACTURE / RECHNUNG', 'VENDEUR / VERKÄUFER', 'FACTURÉ À / RECHNUNG AN', 'Beschreibung', 'Menge', 'Zu zahlen', 'PAYÉE / BEZAHLT', 'MwSt. nicht anwendbar', 'Größe', 'Sehr gut', 'Rechnung bezahlt am 28/11/2026 über Vinted.'],
+    // (30 déc., facture au logo VRM) Le vendeur est présenté « Émise par » (l'émetteur) ; les libellés sont en petites
+    // capitales : on compare sans la casse, les accents comptent toujours.
+    fr: ['FACTURE', 'ÉMISE PAR', 'FACTURÉ À', "Date d'émission", 'Désignation', 'Net à payer', 'PAYÉE', 'Marque : Nike', 'État : Très bon état'],
+    en: ['FACTURE / INVOICE', 'ÉMISE PAR / ISSUED BY', 'FACTURÉ À / BILL TO', 'Description', 'Qty', 'Amount due', 'PAYÉE / PAID', 'VAT not applicable', 'Very good'],
+    es: ['FACTURE / FACTURA', 'ÉMISE PAR / EMITIDA POR', 'FACTURÉ À / FACTURADO A', "Date d'émission", 'Fecha de emisión', 'Descripción', 'Cant.', 'Total a pagar', 'PAYÉE / PAGADA', 'IVA no aplicable', 'Talla', 'Muy bueno', 'Factura pagada el 28/11/2026 vía Vinted.'],
+    it: ['FACTURE / FATTURA', 'ÉMISE PAR / EMESSA DA', 'FACTURÉ À / INTESTATA A', 'Descrizione', 'Q.tà', 'Netto a pagare', 'PAYÉE / PAGATA', 'IVA non applicabile', 'Taglia', 'Ottime condizioni', 'Fattura pagata il 28/11/2026 tramite Vinted.'],
+    de: ['FACTURE / RECHNUNG', 'ÉMISE PAR / AUSGESTELLT VON', 'FACTURÉ À / RECHNUNG AN', 'Beschreibung', 'Menge', 'Zu zahlen', 'PAYÉE / BEZAHLT', 'MwSt. nicht anwendbar', 'Größe', 'Sehr gut', 'Rechnung bezahlt am 28/11/2026 über Vinted.'],
   };
-  const etrangers = /INVOICE|FACTURA\b|FATTURA|RECHNUNG|SELLER|VENDEDOR|VERKÄUFER|Größe|Descripción/;
+  const etrangers = /INVOICE|FACTURA\b|FATTURA|RECHNUNG|SELLER|ISSUED BY|EMITIDA|EMESSA|AUSGESTELLT|VENDEDOR|VERKÄUFER|Größe|Descripción|DESCRIPCIÓN/;
   for (const lg of L.LANGUES_FACTURE) {
     const t = await textePdf(Buffer.from(await pdfFacture(C[lg])));
-    const manque = attendus[lg].filter((x) => !t.includes(x));
+    const manque = attendus[lg].filter((x) => !t.toUpperCase().includes(x.toUpperCase()));
     dit(!manque.length, `P1 ${lg} : le texte lu du PDF porte ses libellés, accents compris`, manque.join(' | '));
     dit(/89,50\s€/.test(t) && !/\$|£|USD|GBP/.test(t), `P2 ${lg} : toujours en euros (89,50 €, ni $ ni £)`, (t.match(/\d+,\d{2}.?€/g) || []).join(' '));
     dit(t.includes('TVA non applicable, art. 293 B du CGI') && t.includes('Facture acquittée'), `P3 ${lg} : la mention légale et « acquittée » restent en français, mot pour mot`);

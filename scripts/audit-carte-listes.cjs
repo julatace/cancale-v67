@@ -107,10 +107,16 @@ function monde(capAnnonces = 20 * 60000) {
     dit(parTx['11100000'] && parTx['11100000'].etat === 'a_expedier' && parTx['11100000'].bordereau === true && parTx['11100003'].bordereau === false, 'à expédier : bordereau rangé (par n° de transaction) / pas encore', JSON.stringify(v.map((x) => [x.tx, x.etat, x.bordereau])));
     dit(v.every((x) => /^[1-9]\d*$/.test(x.conv) && x.conv === String(Number(x.tx) + 5000000000)), '5.379 : chaque vente porte SON n° de conversation (ouvre /inbox/{n°} sur Vinted)', JSON.stringify(v.map((x) => [x.tx, x.conv])));
     dit(parTx['11100002'] && parTx['11100002'].etat === 'annulee' && parTx['11100002'].vendue === false, 'l’annulée n’est jamais « vendue »', JSON.stringify(parTx['11100002']));
-    dit(r.autres === null && !f.j.vinted.length, 'sans « Tous les comptes » : les autres comptes ne sont pas lus ; aucune requête Vinted', JSON.stringify({ a: r.autres, v: f.j.vinted.length }));
+    // 29 déc. (<relu-a-l-ouverture>) : le panneau ouvert sur un dressing lu il y a plus de 15 min (ici 20) relance UNE relecture du
+    //   dressing du compte DE L'ONGLET (profil, puis ses pages) ; la seule lecture Vinted permise ici est celle-là — jamais un autre compte.
+    const propres = f.j.vinted.every((x) => x.methode === 'GET' && (/^\/api\/v2\/users\/current$/.test(x.chemin) || /^\/api\/v2\/wardrobe\/111\//.test(x.chemin)));
+    dit(r.autres === null && propres && !f.j.vinted.some((x) => /222/.test(x.chemin)), 'sans « Tous les comptes » : les autres comptes ne sont pas lus ; aucune requête Vinted sauf la relecture du compte de l’onglet', JSON.stringify({ a: r.autres, v: f.j.vinted.map((x) => x.methode + ' ' + x.chemin) }));
+    // 31 déc. (Julien : « dans l'extension où le compte Vinted est connecté, il n'y ait vraiment que les gens du compte Vinted connecté.
+    //   Pas les autres. ») <un-compte-regle> : « Tous les comptes » n'existe plus au panneau — un message `tous` ne rend RIEN d'un autre
+    //   compte, et ne le lit même pas (aucune ligne harvest_222_*). Remplace « 222 rendu en LECTURE SEULE ».
+    const lus2 = []; { const sb = f.ctx.sbGet; f.ctx.sbGet = async (u, ...a) => { lus2.push(String(u)); return sb(u, ...a); }; }
     const r2 = await f.envoyer({ from: 'vrm-badge', action: 'carteListes', tous: true }, ONGLET);
-    const a2 = (r2 && r2.autres) || [];
-    dit(a2.length === 1 && a2[0].id === '222' && a2[0].lectureSeule === true && a2[0].nom === 'julien_kicks', '« Tous les comptes » : 222 rendu en LECTURE SEULE', JSON.stringify(a2));
+    dit(r2 && r2.autres === null && !JSON.stringify(r2).includes('julien_kicks') && !lus2.some((u) => /harvest_222_/.test(u)), '« Tous les comptes » demandé : aucun autre compte rendu ni lu', JSON.stringify({ a: r2 && r2.autres, lus: lus2.filter((u) => /222/.test(u)) }));
     dit(r2.compte.id === '111' && (r2.ventes.liste || []).every((x) => /^111/.test(x.tx)), 'avec « Tous les comptes », les listes actives restent celles de l’onglet', JSON.stringify(r2.compte));
     // Un message forgé qui nomme un autre compte ne change rien : le cookie décide.
     const r3 = await f.envoyer({ from: 'vrm-badge', action: 'carteListes', uid: '222', compte: '222' }, ONGLET);

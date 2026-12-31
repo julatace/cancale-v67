@@ -212,7 +212,9 @@ async function tout() {
 
   console.log('E. Le panneau (carteListes) : « Ne plaisent pas » et « Publiée deux fois » du compte de l’onglet');
   await essai('E', async () => {
-    const f = monde();
+    // 29 déc. (<relu-a-l-ouverture>) : un dressing lu il y a plus de 15 min est relu à l'ouverture du panneau (gardes et budget de
+    //    lecture) — c'est la relecture, pas ces deux listes. Ici le dressing est lu il y a 5 min : les deux listes seules sont jugées.
+    const f = monde({ cap: 5 * 60000 });
     const r = await f.envoyer({ from: 'vrm-badge', action: 'carteListes' }, ONGLET);
     const a = r && r.annonces;
     dit(!!(a && a.froides && Array.isArray(a.froides.liste)), 'annonces.froides rendu au panneau', a && Object.keys(a));
@@ -222,6 +224,9 @@ async function tout() {
     const r2 = await f2.envoyer({ from: 'vrm-badge', action: 'carteListes' }, ONGLET);
     dit(!!(r2 && r2.annonces) && r2.annonces.aConfirmer === true && r2.annonces.froides === null && r2.annonces.deuxFois === null, 'dressing lu il y a plus de 24 h (« à confirmer ») ⇒ froides et deuxFois null : rien signalé', r2 && r2.annonces && { aC: r2.annonces.aConfirmer, fr: r2.annonces.froides, df: r2.annonces.deuxFois });
     dit(f.j.vinted.length === 0 && f.images.length === 0, 'aucune requête Vinted ni image pour ces deux listes (le dressing rangé)', f.j.vinted.length);
+    const f3 = monde();   // lu il y a 20 min (> 15) : UNE relecture du dressing, en lecture seule, dite au panneau ; aucune image
+    const r3 = await f3.envoyer({ from: 'vrm-badge', action: 'carteListes' }, ONGLET); await new Promise((ok) => setTimeout(ok, 300));
+    dit(!!(r3 && r3.annonces) && r3.annonces.relecture === true && f3.j.vinted.length >= 1 && f3.j.vinted.every((v) => v.methode === 'GET') && f3.images.length === 0, 'dressing lu il y a plus de 15 min ⇒ relu à l’ouverture (GET seulement, « relecture » dite), aucune image', { rel: r3 && r3.annonces && r3.annonces.relecture, v: f3.j.vinted.map((v) => v.methode + ' ' + v.chemin) });
   });
 
   console.log('F. Exporter mes annonces (fond) : zip, manques, file, 429, reprise, pause');

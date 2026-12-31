@@ -136,7 +136,7 @@ async function dictionnaire(R) {
 // L'analyse. `textes` : { cheminAbsolu: texte } pour remplacer un fichier (mutations de l'audit).
 // `sources` (11 déc., budget-stable) : des modules livrés hors du dépôt (les sections de Comptabilite découpées au build,
 // leur texte dans `textes`) : leurs imports à la demande sont aussi des entrées (RecusEmail, demandé par une section).
-function analyser(R, fr, textes, sources) {
+function analyser(R, fr, textes, sources, { partCompta = false } = {}) {
   const { lire } = creer(R);
   const L = (f) => lire(f, textes);
   const fermer = (racines) => {
@@ -176,7 +176,8 @@ function analyser(R, fr, textes, sources) {
   // « // src/i18n/langues/xx/… » jusqu'au module suivant) ne LIT aucune clé : il les définit pour l'extension. Ses mots ne
   // retiennent rien au démarrage de l'app (le 28 déc., robotFavoris15dec en 5 langues y retenait ~1,7 Ko gz de robotfav.*).
   const sansDicosRecopies = (t) => t.replace(/^[ \t]*\/\/ src\/i18n\/langues\/[^\n]*\n[\s\S]*?(?=^[ \t]*\/\/ (?:src|api|vinted-sync-extension|node_modules)\/|(?![\s\S]))/gm, '');
-  for (const f of ailleurs) { let s = ''; try { s = textes && textes[f] != null ? textes[f] : fs.readFileSync(f, 'utf8'); } catch (_) {} for (const w of sansDicosRecopies(s).match(/[A-Za-z0-9_.-]+/g) || []) exacts.add(w); }
+  const exactsAilleurs = new Set();
+  for (const f of ailleurs) { let s = ''; try { s = textes && textes[f] != null ? textes[f] : fs.readFileSync(f, 'utf8'); } catch (_) {} for (const w of sansDicosRecopies(s).match(/[A-Za-z0-9_.-]+/g) || []) { exacts.add(w); exactsAilleurs.add(w); } }
   const P = [...prefixes], S = [...suffixes], D = [...paires].map((w) => w.split('\u0000'));
   const lue = (k, ex, pr, su, pa = []) => ex.has(k) || pr.some((p) => k.startsWith(p)) || su.some((s) => k.endsWith(s))
     || pa.some(([a, z]) => k.length >= a.length + z.length && k.startsWith(a) && k.endsWith(z));
@@ -211,7 +212,62 @@ function analyser(R, fr, textes, sources) {
     for (const k of lues) { part[k] = reste[k]; for (const v of ['.art', '@unSite', '@ebayOuvert']) if (reste[k + v] != null) part[k + v] = reste[k + v]; }
     parEntree.set(e, part);
   }
-  return { base, reste, demarrage, entrees, injecter, parEntree };
+  // (30 déc., v18-allege) LA PART DE COMPTABILITE. Le français que SEUL le Comptabilite livré (et ce qu'il est seul à importer)
+  // peut lire quittait le démarrage d'App : il partait aussi à l'ouverture d'E-mails, de Stock, d'Argent, qui ne chargent pas
+  // Comptabilite (≈ 20 Ko compressés). Il part maintenant AVEC Comptabilite (`baseCompta`, importée EN PREMIER par le morceau,
+  // vite.config.js `sectionsDifferees`) : évaluée avant lui, aucune clé brute. Une clé n'y va que si TOUS ses lecteurs sont
+  // « à Comptabilite seul » : un module qu'App/main (et ce qu'ils ouvrent avant l'app), « À relancer », « Depuis ta dernière
+  // visite » ou une entrée à la demande (son graphe statique ENTIER) n'atteignent pas ; une clé qu'un fichier de api/, public/
+  // ou de l'extension nomme reste au démarrage. Le reste (le filet) les porte aussi : une clé demandée trop tôt s'y trouve.
+  const baseCompta = {};
+  const COMPTA = path.join(R, 'src', 'ecrans', 'Comptabilite.jsx');
+  if (partCompta && demarrage.has(COMPTA)) {
+    const gApp = new Set(grapheMain);
+    for (const g of fermer([APP])) gApp.add(g);
+    for (const f of grapheMain) for (const d of L(f).dyn) if (d !== APP) for (const g of fermer([d])) gApp.add(g);
+    for (const p of [path.join(R, 'src', 'natif', 'ecrans', 'RelancesVentes.jsx'), path.join(R, 'src', 'capteNotif', 'FeuilleArrivee.jsx')]) { try { if (fs.statSync(p).isFile()) for (const g of fermer([p])) gApp.add(g); } catch (_) {} }
+    // Une entrée à la demande qu'ouvrent SEULS des modules « à Comptabilite seul » (une section, un écran demandé par
+    // Comptabilite) ne s'ouvre qu'après lui : son graphe compte du côté de Comptabilite (point fixe).
+    const gCompta = fermer([COMPTA]);
+    const gSections = fermer(sources || []);
+    const clos = new Map();
+    for (const e of entrees) clos.set(e, fermer([e]));
+    const tous = new Set([...demarrage, ...gSections]);
+    for (const c of clos.values()) for (const g of c) tous.add(g);
+    const dynDe = new Map();
+    for (const f of tous) for (const d of L(f).dyn) { if (!dynDe.has(d)) dynDe.set(d, new Set()); dynDe.get(d).add(f); }
+    const cotéCompta = new Set();
+    const compte = new Map();   // module -> nombre d'entrées (hors côté Comptabilite) qui l'atteignent
+    const recompter = () => { compte.clear(); for (const [e, c] of clos) if (!cotéCompta.has(e)) for (const g of c) compte.set(g, (compte.get(g) || 0) + 1); };
+    for (let tour = 0; tour < 100; tour++) {
+      recompter();
+      const chez = new Set([...gCompta, ...gSections]);
+      for (const e of cotéCompta) for (const g of clos.get(e)) chez.add(g);
+      let neuf = false;
+      for (const e of entrees) {
+        if (cotéCompta.has(e)) continue;
+        const par = dynDe.get(e), ce = clos.get(e);
+        // chaque module qui l'ouvre ne se charge qu'avec Comptabilite : ni App, ni une AUTRE entrée qui n'est pas de son côté
+        if (par && par.size && [...par].every((f) => chez.has(f) && !gApp.has(f) && (compte.get(f) || 0) - (ce.has(f) ? 1 : 0) === 0)) { cotéCompta.add(e); neuf = true; }
+      }
+      if (!neuf) break;
+    }
+    recompter();
+    const seul = (f) => !gApp.has(f) && !compte.get(f);
+    // Les lecteurs : tout module qu'on peut charger SANS Comptabilite (App, main, une entrée qui n'est pas de son côté),
+    // et les mots de api/, public/, de l'extension. Une clé qu'un seul d'entre eux peut lire reste au démarrage.
+    const ex2 = new Set(exactsAilleurs), pr2 = new Set(), su2 = new Set(), pa2 = new Set();
+    for (const f of tous) {
+      if (estDico(f) || seul(f)) continue;
+      const o = L(f); o.exacts.forEach((w) => ex2.add(w)); o.prefixes.forEach((w) => pr2.add(w)); o.suffixes.forEach((w) => su2.add(w)); o.paires.forEach((w) => pa2.add(w));
+    }
+    const P2 = [...pr2], S2 = [...su2], D2 = [...pa2].map((w) => w.split('\u0000'));
+    const variante = (k) => /\.art$|@[A-Za-z]+$/.test(k) && (k.replace(/\.art$|@[A-Za-z]+$/, '') in fr);
+    for (const k of Object.keys(base)) if (!variante(k) && !lue(k, ex2, P2, S2, D2)) baseCompta[k] = base[k];
+    for (const k of Object.keys(base)) if (variante(k) && (k.replace(/\.art$|@[A-Za-z]+$/, '') in baseCompta)) baseCompta[k] = base[k];
+    for (const k of Object.keys(baseCompta)) delete base[k];
+  }
+  return { base, reste, demarrage, entrees, injecter, parEntree, baseCompta };
 }
 
 // (21 déc., dico-demarrage) L'ANALYSE DU BUILD, EN UN SEUL ENDROIT. vite.config.js (`francaisDiffere.buildStart`) et
@@ -229,9 +285,10 @@ function analyserCommeLeBuild(R, dico, { textes = {}, sansSections = false, sect
   if (rs && rs.faites.length) for (const [f, c] of Object.entries(rs.morceaux)) morceauxTextes[path.join(rs.dirMorceau, f)] = c;
   const decoupe = !!(rs && rs.faites.length);
   const tx = decoupe ? { ...textes, [COMPTA]: rs.code, ...morceauxTextes } : textes;
-  const a = analyser(R, dico, Object.keys(tx).length ? tx : undefined, decoupe ? Object.keys(morceauxTextes) : undefined);
+  const a = analyser(R, dico, Object.keys(tx).length ? tx : undefined, decoupe ? Object.keys(morceauxTextes) : undefined, { partCompta: decoupe });
   const francaisSections = new Map();
-  if (decoupe) for (const [f, d] of Object.entries(S.francaisDesMorceaux(R, rs, dico, a.base, a.demarrage))) francaisSections.set(f, d);
+  // (30 déc.) une section ne s'ouvre qu'avec Comptabilite : la part de Comptabilite est déjà là (elle ne la répète pas)
+  if (decoupe) for (const [f, d] of Object.entries(S.francaisDesMorceaux(R, rs, dico, { ...a.base, ...a.baseCompta }, a.demarrage))) francaisSections.set(f, d);
   return { a, rs: decoupe ? rs : null, francaisSections, COMPTA };
 }
 

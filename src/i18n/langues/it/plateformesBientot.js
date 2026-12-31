@@ -3,5 +3,7 @@ export default {
   "pf.bientot": "In arrivo",
   "pf.bientot.titre": "{site}",
   "pf.bientot.phrase": "Per ora VRM funziona con {ouverts}. {site} arriva presto: non devi fare nulla.",
+  "pf.bientot.ligne": "In arrivo: {sites}",   // (30 déc., lancement) la SEULE mention des plateformes cachées (src/natif/BientotLigne.jsx)
+  "pf.autreSite": "altro sito",   // (30 déc., lancement) un site caché, quand une liste doit le compter sans le nommer
   "pf.bientot.groupe": "In arrivo su VRM",
 };

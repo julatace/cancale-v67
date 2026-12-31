@@ -40,8 +40,13 @@ export function parHeureAuto(r) {
 export const AUTO_JOUR_MS = 24 * 3600 * 1000;
 export const AUTO_HEURE_MS = 3600 * 1000;
 export const AUTO_PAUSE_MS = 24 * 3600 * 1000;
-// Un favori plus vieux que ça n'est plus « nouveau » : jamais d'arriéré en rafale.
-export const AUTO_FAVORI_MAX_MS = 72 * 3600 * 1000;
+// ⚠️ 29 déc. (Julien, 28 déc. : « je veux pas que l'extension envoie lui-même des messages aux favoris si ces derniers ont plus de 3 semaines,
+//    sauf si la personne veut bien dans les paramètres ») : la fenêtre est de 3 SEMAINES (avant : 72 h et « après l'allumage », un choix
+//    d'architecture du 2 nov., jamais le sien). Plus vieux ⇒ jamais, sauf SON réglage « plus anciens aussi » (`anciens`, éteint par défaut).
+//    Le rythme ne change pas : 15/h, SA limite du jour, l'espacement au hasard, le plus récent d'abord.
+export const AUTO_FAVORI_MAX_MS = 21 * 24 * 3600 * 1000;
+// La fenêtre de CE réglage : 3 semaines, ou aucune borne d'âge quand il a coché « plus anciens aussi ».
+export const fenetreFavoriMs = (reglages) => (reglages && reglages.anciens === true ? Infinity : AUTO_FAVORI_MAX_MS);
 // 30 jours : une personne déjà contactée (tous articles) n'est pas recontactée.
 export const AUTO_RECONTACT_MS = 30 * 24 * 3600 * 1000;
 // Entre deux messages automatiques d'un même compte : tiré au hasard, à la seconde, jamais deux fois de suite le même
@@ -72,7 +77,9 @@ export const AUTO_ATTENTES = ['onglet_vinted', 'compte_vinted_absent', 'compte_v
   'historique_non_verifie', 'pause_vinted', 'vinted_frein', 'tout_arrete', 'exclusion_pas_sue', 'vrm_muet'];
 // Sautés sans rien écrire pour une cause qui peut changer (pas de prix mini posé, article réservé) : le favori revient, relu au plus
 // toutes les 45 min, tant que ses 72 h ne sont pas passées.
-export const AUTO_SAUTS_PASSAGERS = ['offre_sans_plancher', 'annonce_indisponible'];
+// (30 déc.) « exclu » au geste : une exclusion « aujourd'hui seulement » finit à minuit — le favori revient le lendemain (une
+//    exclusion « toujours » l'écarte encore au choix du tour suivant, rien ne part).
+export const AUTO_SAUTS_PASSAGERS = ['offre_sans_plancher', 'annonce_indisponible', 'exclu'];
 export const AUTO_SAUT_PASSAGER_MS = 45 * 60000;
 // (14 déc.) La cloche lue il y a plus de 2 h (archive ET capture) : « rien lu » n'est pas « rien » — l'agent ne dit plus
 // « en attente d'un nouveau favori » mais `capture_ancienne` (l'extension la relit elle-même toutes les 15 à 40 min).
@@ -103,7 +110,7 @@ export function validerAutoFavoris(a = {}) {
   const lu = entier(v.parHeure, 1, 15, 'Messages par heure : entre 1 et 15 (la limite de Vinted).');
   const parHeure = a.parHeure == null ? Math.min(lu, parJour) : parHeureAuto({ parHeure: lu, parJour, heureChoisie: v.heureChoisie });
   if (parHeure > parJour) throw Error('Le nombre par heure ne peut pas dépasser le nombre par 24 h.');
-  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, ...(v.heureChoisie === true ? { heureChoisie: true } : {}), lot: v.lot !== false, ...(v.ia === false ? { ia: false } : {}) };   // 27 déc. (Julien : « ça peut être avec ou sans IA ») : `ia: false` ⇒ SON message ; absent ⇒ l'IA écrit (19,99 € et plus)
+  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, ...(v.heureChoisie === true ? { heureChoisie: true } : {}), lot: v.lot !== false, ...(v.ia === false ? { ia: false } : {}), ...(v.anciens === true ? { anciens: true } : {}) };   // 27 déc. (Julien : « ça peut être avec ou sans IA ») : `ia: false` ⇒ SON message ; absent ⇒ l'IA écrit (19,99 € et plus)
 }
 
 // L'heure et le jour (1 = lundi … 7 = dimanche) à Paris, été comme hiver.

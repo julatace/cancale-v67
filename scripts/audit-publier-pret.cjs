@@ -22,6 +22,9 @@ const BG = path.join(R, 'vinted-sync-extension/background.js');
 const copie = (x) => JSON.parse(JSON.stringify(x));
 
 async function controles(src, bavard, racine = R, enChemin = '') {
+  // (31 déc., lancement) Leboncoin / Vestiaire cachés (PLATEFORMES_BIENTOT) : le mécanisme qui reviendra se joue INTERRUPTEUR COUPÉ
+  // (scripts/_sans-interrupteur.cjs, comme audit-lbcvc-optionnel) ; ce qui est caché aujourd'hui : audit-plateformes-bientot V.
+  src = require('./_sans-interrupteur.cjs').copieSansInterrupteur(src);
   let ok = 0, ko = 0; const rouges = [];
   const dit = (c, m, d) => { if (c) { ok++; if (bavard) console.log('✅ ' + m); } else { ko++; rouges.push(m); if (bavard) console.log('❌ ' + m + (d ? `\n   ${String(d).slice(0, 400)}` : '')); } };
   const PR = await import('file://' + path.join(racine, 'src/publier/pretRobot.js')).catch(() => null);

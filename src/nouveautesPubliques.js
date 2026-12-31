@@ -16,6 +16,7 @@
 // Module PUR : exécuté par scripts/audit-nouveautes-publiques.cjs.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { nommeCachee } from './plateformesVisibles.js';
 export const POUR_PUBLIC = Object.freeze(['tous', 'sneakers', 'autre', 'pro']);
 // Les mots de la cuisine : une ligne qui en porte un n'est pas publique.
 export const MOTS_INTERNES = /\b(banc|bancs|audit|audits|migration|branche|commit|supabase|vercel|julien|cron|webhook|fixture|mutation|serverless)\b|`|#\d|claude\//i;
@@ -62,6 +63,7 @@ export function lignePublique(n) {
   const phrase = sansVersion(n.phraseArt || n.phrase);
   if (!titre) return null;
   if (interne(titre) || interne(phrase)) return null;
+  if (nommeCachee(titre) || nommeCachee(phrase)) return null;   // (30 déc., lancement) une plateforme cachée n'est pas nommée (src/plateformesVisibles.js)
   return { id: String(n.id), date: n.date, titre, phrase };
 }
 
@@ -104,7 +106,7 @@ ${s.lignes.map((l) => `      <li data-nouveaute="${esc(l.id)}"><b>${esc(l.titre)
 <title>Nouveautés de VRM</title>
 <meta name="description" content="Ce qui change dans VRM, semaine après semaine.">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/vrm-icon-v6-192.png">
+<link rel="icon" href="/vrm-icon-v7-192.png">
 <link rel="canonical" href="/nouveautes">
 <link rel="stylesheet" href="/aide/aide.css">
 <link rel="stylesheet" href="/nouveautes.css">
@@ -112,7 +114,7 @@ ${s.lignes.map((l) => `      <li data-nouveaute="${esc(l.id)}"><b>${esc(l.titre)
 </head>
 <body data-nouveautes-publiques="${n}">
 <main>
-  <header class="tete"><a href="/" class="marque"><img src="/logo-vrm-96.png" alt="" width="32" height="32"><span>VRM <em>Nouveautés</em></span></a><a class="ouvrir" href="/">Ouvrir VRM</a></header>
+  <header class="tete"><a href="/" class="marque"><img src="/vrm-logo-v7-96.png" alt="" width="32" height="32"><span>VRM <em>Nouveautés</em></span></a><a class="ouvrir" href="/">Ouvrir VRM</a></header>
   <h1>Nouveautés</h1>
   <p class="chapo">Ce qui change dans VRM, semaine après semaine.</p>
 ${corps}

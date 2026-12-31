@@ -405,7 +405,9 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
     for (const k of parts.slice(0, -1)) o = o && o[k];
     if (o) delete o[parts[parts.length - 1]];
   }
-  if (!ctx.chrome.runtime.onMessageExternal && !(retirer || []).includes('runtime.onMessageExternal')) ctx.chrome.runtime.onMessageExternal = { addListener() {} };
+  // (31 déc., données) Les écouteurs de l'app (`onMessageExternal`) sont gardés : `j.externe(msg)` joue un message de vrm.center.
+  if (!ctx.chrome.runtime.onMessageExternal && !(retirer || []).includes('runtime.onMessageExternal')) { const ext = []; ctx.chrome.runtime.onMessageExternal = { addListener(fn) { ext.push(fn); } };
+    j.externe = (msg, sender) => new Promise((res) => { if (!ext.length) { res(undefined); return; } const r = ext[0](msg, sender || { origin: 'https://vrm.center', url: 'https://vrm.center/' }, res); if (r !== true) setTimeout(() => res(undefined), 5); }); }
   // 5.565 (revue des notifications) : `notifications: true` donne au fond les notifications de Chrome, COMPTÉES dans
   //  `j.notifs` ({ id, titre, message }) ; `j.clicNotif(id)` joue SON toucher (les écouteurs `onClicked` du fond).
   //  `langue: 'de'` : la langue du navigateur (`chrome.i18n.getUILanguage`). Absents : rien ne change pour les autres audits.

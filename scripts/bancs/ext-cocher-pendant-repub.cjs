@@ -25,7 +25,7 @@ const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
 const { faireFond } = require(path.join(RACINE, 'scripts', '_fond-vm.cjs'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'ext-cocher-pendant-repub') : path.join(__dirname, 'captures', 'ext-cocher-pendant-repub');
 const TACHES = fs.readFileSync(path.join(EXT, 'vrm-taches.js'), 'utf8');
-const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8'), MOTS = fs.readFileSync(path.join(EXT, 'vrm-mots.js'), 'utf8'), BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8'), MOTS = fs.readFileSync(path.join(EXT, 'vrm-mots.js'), 'utf8'), BADGE = require('./_badge-source.cjs')(EXT);
 let ok = 0, ko = 0;
 const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + String(detail).slice(0, 400) : ''}`); } };
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));

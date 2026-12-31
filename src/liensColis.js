@@ -68,3 +68,23 @@ export function achatDuColis(colis,achats,index={}){
  const c=tx?ix.parTx.get(tx):ix.parSuivi.get(suivi);
  return c&&c.size===1?[...c.values()][0]:null;
 }
+// (29 déc., kops3c) LE N° DE SUIVI D'UN ACHAT LU SUR UN OUTIL (Kops… : `_suiviImporte`, posé par
+// src/importAchatsCsv.js depuis l'enregistrement de CETTE transaction) EST UNE IDENTITÉ DE CET ACHAT, comme la ligne
+// de suivi Vinted : sans lui, la ligne du transporteur « Disponible au point relais » de SON n° naissait seule et
+// l'achat restait « En chemin ». Rend une COPIE de l'index où chaque achat porteur d'un tel n° l'a sous SA clé
+// « compte:transaction » (`suivis`, la forme des n° reliés à la main) ; jamais un titre, jamais un autre achat.
+// Deux achats au même n° ⇒ `achatDuColis` ne relie personne (sa règle, inchangée).
+export function avecSuivisTiers(index={},achats=[]){
+ const out={...(index||{})};
+ for(const a of (Array.isArray(achats)?achats:[])){
+  const t=a&&a._suiviImporte;if(!t||!t.importe)continue;
+  const k=normaliserSuivi(t.suivi);const tx=String(a.transaction_id||'');if(!k||!tx)continue;
+  const uid=String(a._acc?.vinted_user_id||a._acc||'');const cle=uid?uid+':'+tx:tx;
+  // Une entrée sans compte (la photo, sous la transaction seule) est recopiée : la clé « compte:transaction » la masquerait.
+  const e=out[cle]?{...out[cle]}:(uid?{...(out[tx]||{}),uid}:{});
+  if(e.uid&&uid&&String(e.uid)!==uid)continue;
+  e.suivis=[...new Set([...(Array.isArray(e.suivis)?e.suivis:[]),k])];
+  out[cle]=e;
+ }
+ return out;
+}

@@ -68,15 +68,19 @@ const PIED = 'data-vv="pied"';
         const n = `${m.id} [${l}]`;
         const h = m.html, t = m.texte;
         const sansOutlook = h.replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, '');
-        // B1
-        exige(h.includes(FEUILLE) && h.includes('data-vv="toile"') && h.includes('data-vv="carte"') && h.includes('data-vv="marque"') && h.includes('data-vv="titre"') && new RegExp(`data-vv="toile"[^>]*bgcolor="${V.toile}"`).test(h), `B1 ${n} : la forme commune (mail-verre.js) n’est pas utilisée`);
+        // B1 — (31 déc.) la facture et l'avoir d'un vendeur (`m.marque`) ont LEUR forme, approuvée par Julien le 30 déc. (« Le mail
+        // est parfait ») : la carte en cases de src/facturePro/emailCarte.js (le noir avec le mot VRM et le montant, la boutique,
+        // le pied). Elle seule, toujours la même ; tous les autres e-mails gardent le kit commun (mail-verre.js).
+        const carte = (x) => new RegExp(`data-carte="${x}"`).test(h);
+        if (m.marque) exige(['heros', 'logo', 'montant', 'boutique', 'pied'].every(carte) && /class="k-page"[^>]*bgcolor="#E4E4E7"/.test(h), `B1 ${n} : la forme de la facture (emailCarte.js) n’est pas utilisée`);
+        else exige(h.includes(FEUILLE) && h.includes('data-vv="toile"') && h.includes('data-vv="carte"') && h.includes('data-vv="marque"') && h.includes('data-vv="titre"') && new RegExp(`data-vv="toile"[^>]*bgcolor="${V.toile}"`).test(h), `B1 ${n} : la forme commune (mail-verre.js) n’est pas utilisée`);
         // B2
         // (18 déc., le kit) Le pied est UN paragraphe sous un filet (`data-vv="pied"` : VRM.center, gérer, ne plus recevoir) ;
         // le corps s'arrête avant.
-        const coupe = PIED;
+        const coupe = m.marque ? 'data-carte="pied"' : PIED;
         const corps = sansOutlook.split(coupe)[0];
         const liens = (corps.match(/<a\s/g) || []).length;
-        const pleins = (h.match(/<td[^>]*data-vv="plein"/g) || []).length;
+        const pleins = (h.match(m.marque ? /<td[^>]*data-carte="bouton"/g : /<td[^>]*data-vv="plein"/g) || []).length;
         const vml = [...h.matchAll(/<v:roundrect\b[^>]*href="([^"]*)"[^>]*>[\s\S]*?<center[^>]*>([\s\S]*?)<\/center>/g)];
         const aHref = [...corps.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)];
         exige(liens === m.bouton && pleins === m.bouton, `B2 ${n} : ${liens} lien(s) d’action et ${pleins} bouton(s) — ${m.bouton} attendu`);
@@ -95,7 +99,11 @@ const PIED = 'data-vv="pied"';
         const lus = montantsLus(t);
         // La facture : son texte brut est SON message, mot pour mot (audit-facture-en-tva F15) ;
         // le montant du PDF se lit dans le petit tableau du HTML.
-        for (const a of attendus) exige((m.marque || t.includes(a)) && dec(h).includes(a), `B5 ${n} : le montant « ${a} » ne se lit pas tel quel`);
+        // La carte de la facture écrit le montant en très grand, « € » à part (`data-carte="montant"`) : il se lit tel quel,
+        // espaces mis à part — le même nombre, au centime, sans rien autour.
+        const sansBlancs = (x) => dec(String(x).replace(/<[^>]+>/g, '')).replace(/[\s\u00a0\u202f]+|&nbsp;/g, '');
+        const montantCarte = m.marque ? (/data-carte="montant"[^>]*>([\s\S]*?)<\/div>/.exec(h) || [])[1] : null;
+        for (const a of attendus) exige((m.marque || t.includes(a)) && (m.marque ? montantCarte != null && sansBlancs(montantCarte) === sansBlancs(a) : dec(h).includes(a)), `B5 ${n} : le montant « ${a} » ne se lit pas tel quel`);
         const autres = lus.filter((x) => !attendus.includes(x));
         exige(!autres.length, `B5 ${n} : montant(s) qui ne viennent d’aucune donnée : ${autres.join(' · ')}`);
         // B6
@@ -127,7 +135,10 @@ const PIED = 'data-vv="pied"';
         }
         // B8
         const pied = sansOutlook.includes(coupe) ? sansOutlook.slice(sansOutlook.indexOf(coupe)) : '';
-        exige(m.marque ? !/VRM/.test(h.replace(/xmlns:[a-z]="[^"]*"/g, '').replace(/ · [^<·]*VRM\.center<\/p>/, '</p>')) : (/^[^>]*>VRM\.center(<br>|<\/p>)/.test(pied) && /^VRM\.center$/m.test(t.split('\n—\n')[1] || '')), `B8 ${n} : ${m.marque ? 'VRM nommé dans la facture d’un vendeur ailleurs qu’au pied' : 'qui envoie (VRM.center) absent du pied'}`);
+        // (31 déc.) La facture d'un vendeur : SON nom (la case « Vendu par ») ; VRM seulement dans le mot de la case noire
+        // (la carte approuvée) et au pied (« VRM · vrm.center »), nulle part ailleurs.
+        const horsMarqueVrm = (x) => x.replace(/xmlns:[a-z]="[^"]*"/g, '').replace(/<div data-carte="logo"[^>]*>VRM<\/div>/, '').replace(/(data-carte="pied"[^>]*>)VRM · (<a [^>]*>vrm\.center<\/a><\/p>)/, '$1$2');
+        exige(m.marque ? !/VRM/.test(horsMarqueVrm(h)) && /data-carte="boutique"[^>]*>[^<\s]/.test(h) : (/^[^>]*>VRM\.center(<br>|<\/p>)/.test(pied) && /^VRM\.center$/m.test(t.split('\n—\n')[1] || '')), `B8 ${n} : ${m.marque ? 'VRM nommé dans la facture d’un vendeur ailleurs qu’au pied' : 'qui envoie (VRM.center) absent du pied'}`);
         if (!m.marque) exige(/section=notifications/.test(pied) === (FACULTATIFS.has(m.id) || m.facultatif === true), `B8 ${n} : « Gérer mes e-mails » ${(FACULTATIFS.has(m.id) || m.facultatif === true) ? 'absent d’un e-mail facultatif' : 'sur un e-mail obligatoire'}`);
       }
     }
@@ -166,6 +177,11 @@ const PIED = 'data-vv="pied"';
       ['B7 sujet resté en français', () => regles(muter((m, l) => (m.id === 'essai-j3' && l === 'it' ? { ...m, sujet: parLangue.fr.find((x) => x.id === 'essai-j3').sujet } : m)))],
       ['B7 trou pas rempli', () => regles(muter((m) => (m.id === 'demande' ? { ...m, texte: m.texte + ' {quand}' } : m)))],
       ['B8 signature retirée', () => regles(muter((m) => (m.id === 'supprime' ? { ...m, html: m.html.replace(/(data-vv="pied"[^>]*>)VRM\.center/, '$1') } : m)))],
+      ['B1 forme de la facture retirée', () => regles(muter((m) => (m.id === 'facture' ? { ...m, html: m.html.split('data-carte="heros"').join('data-x="heros"') } : m)))],
+      ['B2 lien d’action dans la facture sans lien signé', () => regles(muter((m) => (m.id === 'avoir' ? { ...m, html: m.html.replace('<p class="k-gris" data-carte="pied"', '<a href="https://exemple.test/x">Voir</a><p class="k-gris" data-carte="pied"') } : m)))],
+      ['B4 logo de la facture remis en image', () => regles(muter((m) => (m.id === 'facture' ? { ...m, html: m.html.replace(/<div data-carte="logo"[^>]*>VRM<\/div>/, '<img data-carte="logo" src="https://vrm.center/logo-vrm-mail.png" width="74" height="20" alt="VRM">') } : m)))],
+      ['B5 montant de la facture changé', () => regles(muter((m) => (m.id === 'facture' ? { ...m, html: m.html.replace(/(data-carte="montant"[^>]*>)89,90/, '$189,00') } : m)))],
+      ['B8 VRM dans la case du vendeur', () => regles(muter((m) => (m.id === 'avoir' ? { ...m, html: m.html.replace(/(data-carte="boutique"[^>]*>)/, '$1VRM ') } : m)))],
       ['B8 VRM dans la facture', () => regles(muter((m) => (m.id === 'facture' ? { ...m, html: m.html.replace('</body>', '<p style="margin:0">Envoyé par VRM</p></body>') } : m)))],
     ];
     for (const [nom, fn] of mutations) {

@@ -26,6 +26,7 @@ export function fabriquer() {
     'public/sitemap.xml': S.planDuSite({ dates, aide, casClients: CC.CAS_CLIENTS.map((c) => c.slug) }),
     'public/llms.txt': S.llmsTxt(),
     ...V.pagesVitrine(),
+    'public/404.html': V.page404(),   // (30 déc., v18-pret) la page des adresses sans page (audit-vitrine V10)
   };
 }
 

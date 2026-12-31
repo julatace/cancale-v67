@@ -69,6 +69,8 @@ const VIVANTE = (() => { const src = fs.readFileSync(path.join(EXT, 'background.
       { const { ctx, pg } = await ouvrir(nav, 'https://www.vinted.fr/member/items', { vrmActionEnCours: Object.assign({}, attente, { actif: VIVANTE(attente, T0) }) }, true, 'vrmActionEnCours', theme);
         const c = await couvre(pg), r = await retenu(pg), t = await texte(pg);
         await pg.screenshot({ path: path.join(SORTIE, `1-attente-publication-${theme}.png`) });
+        if (process.env.BANC_CAPTURE_NOM) await pg.screenshot({ path: process.env.BANC_CAPTURE_NOM + (theme === 'light' ? '-clair' : '') + '.png' });
+        dit(/ne touche à rien,? :? ?VRM s’en occupe/i.test(t) && t.includes('Veste en jean brut taille M'), 'A1 (30 déc.) l’écran nomme l’article et dit « Attention, ne touche à rien : VRM s’en occupe »', t.slice(0, 300));
         dit(c && r && t.includes('Brouillon prêt') && t.includes(await pg.evaluate((x) => new Date(x).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), du)), 'A1 brouillon qui attend sa mise en ligne ⇒ la page reste couverte, « Brouillon prêt · VRM le met en ligne à HH:MM »', JSON.stringify({ c, r, t: t.slice(0, 300) }));
         await ctx.close(); }
       { const vieux = Object.assign({}, attente, { prochain: T0 - 6 * 60000, repub: { id: '7001', fait: 3, du: T0 - 6 * 60000 } });

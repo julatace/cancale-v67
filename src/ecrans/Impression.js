@@ -487,12 +487,16 @@ const ajouterFichePreparation = async (PL, pdf, bold, reg, { numero = '', titre 
 // comprise) ou une adresse repérée — une place posée à la main qui chevauche est REPOUSSÉE à la place libre la
 // plus proche (`repousse: true`, l'écran le dit). Rend aussi `mentionBoite`, `interdits`, `codes` (l'éditeur
 // de Paramètres les dessine, le banc les juge).
+const texteLot = (x) => (x && Array.isArray(x.lot) ? x.lot.map((segs) => (segs || []).map((m) => String((m && m.t) || '').trim()).filter(Boolean).join(' ')).filter(Boolean).join(' / ') : '');
 const tamponnerBordereau = async (PL, pdf, { numero, titre, grand = '', thermique = false, choix = null, bloques = [], fiche = null, th = null, tampon = null, retour = false } = {}) => {
-  const n0 = String(numero == null ? '' : numero).trim(), t = String(titre == null ? '' : titre).trim();
+  // (30 déc., v18-tampon) Une vente EN LOT : `numero` = { lot: [lignes] } (poserBordereau) — une ligne par article dans le cartouche ;
+  // sur une fiche colis, les mêmes lignes en texte (`texteLot`).
+  const lotT = !retour && numero && typeof numero === 'object' && Array.isArray(numero.lot) ? numero : null;
+  const n0 = lotT ? '' : String(numero == null ? '' : numero).trim(), t = lotT ? texteLot(lotT) : String(titre == null ? '' : titre).trim();
   // (20 déc., lot etiquetage) `grand` : SA référence sur la grande ligne quand la case N° est éteinte (texteDuCartouche). Jamais
   // avec un N° ni sur un retour ; portée jusqu'au dessin par `{ grand }` (ligneGrande : écrite telle quelle, sans « N° »).
   const g = !n0 && !retour ? String(grand == null ? '' : grand).trim() : '';
-  const n = g ? { grand: g } : n0;
+  const n = lotT || (g ? { grand: g } : n0);
   // (17 nov., lot tampon-qr) « Créé par vrm.center » ne s'enlève plus (Julien) : posé à CHAQUE impression, quel que soit
   // le réglage rangé, à sa place de toujours (au-dessus du code) — jamais à la main, jamais une autre place rapide.
   const T = tampon || {}, veutMention = true;
@@ -566,10 +570,10 @@ const tamponnerBordereau = async (PL, pdf, { numero, titre, grand = '', thermiqu
   }
   if (thermique && fiche) {
     if (!fiche.actif && !retour) return fin({ mode: 'aucun', raison }, mb);
-    await ajouterFichePreparation(PL, pdf, bold, reg, { numero: n, titre: fiche.titre != null ? fiche.titre : t, taille: fiche.taille, photo: fiche.photo, emplacement: fiche.emplacement, W: fiche.W, H: fiche.H, retour });
+    await ajouterFichePreparation(PL, pdf, bold, reg, { numero: lotT ? '' : n, titre: lotT ? t : fiche.titre != null ? fiche.titre : t, taille: fiche.taille, photo: fiche.photo, emplacement: fiche.emplacement, W: fiche.W, H: fiche.H, retour });
     return fin({ mode: 'fiche', raison }, mb);
   }
-  ajouterFicheColis(PL, pdf, bold, reg, n, t, retour);
+  ajouterFicheColis(PL, pdf, bold, reg, lotT ? '' : n, t, retour);
   return fin({ mode: 'fiche', raison }, mb);
 };
 // ⟦← App.jsx #7⟧
@@ -660,7 +664,7 @@ const poserEtiquettesThermiques = async (PL, out, page, z, numero, bold, titre =
   const ts = (imp && imp.ts) || resoudreTampon(reglageTamponsChoisi(), { famille: (imp && imp.famille) || 'autre', thermique: true });
   for (const e of etiquettes) {
     // (16 nov.) Un RETOUR : son N° et son titre tels quels (le réglage du tampon de VENTE ne s'y applique pas).
-    const contenu = imp && imp.retour ? { numero: n, titre } : texteDuCartouche(ts.contenu, { numero: n, titre, taille: imp && imp.taille, sansNum: sansNumTampon(imp && imp.site, titre), sku: imp && imp.etiq });
+    const contenu = imp && imp.retour ? { numero: n, titre } : imp && imp.lotTampon ? { numero: imp.lotTampon, titre: '', grand: '' } : texteDuCartouche(ts.contenu, { numero: n, titre, taille: imp && imp.taille, sansNum: sansNumTampon(imp && imp.site, titre), sku: imp && imp.etiq });
     const bande = papier.continu && (contenu.numero || contenu.titre || (imp && imp.retour)) ? BANDE_CONTINU_MM * MM_PT : 0;
     let { d, pl } = await composerEtiquette(PL, page, e, e.sens, papier, bande);
     let rendu = null, noir = false;
@@ -727,6 +731,13 @@ const poserEtiquetteSurA4 = async (PL, dest, page) => {
 };
 // ⟦← App.jsx #11⟧
 // « Je numérote moi-même » (Paramètres → Numéros) : le N° de l'article est celui qu'il a écrit.
+// Les lignes d'un lot pour le cartouche (`cartoucheLot`) : par article, les morceaux { t, g } (g : en gras).
+const lignesDuLot = (lot, { permis = false, titre = true } = {}) => lot.map((a) => {
+  const n = String((a && a.numero) || '').trim(), t = String((a && a.titre) || '').replace(/\s+/g, ' ').trim();
+  if (!permis) return [{ t: t || '—', g: false }];
+  if (n) return [{ t: `N° ${n}`, g: true }, ...(titre && t ? [{ t: `· ${t}`, g: false }] : [])];
+  return [...(t ? [{ t, g: false }] : []), { t: t ? `· ${tr('tampons.apx.numQ')}` : tr('tampons.apx.numQ'), g: true }];
+});
 const numeroEcritMoi = () => { try { return lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null)).actif === true; } catch (_) { return false; } };
 const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, thermique, choisir = null, impression = null }) => {
   const { StandardFonts } = PL;
@@ -754,6 +765,14 @@ const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, the
   { const c = imp.tampon ? contenuDuMode(imp.tampon) : null; if (c) imp.ts = { ...imp.ts, contenu: c }; }
   // Un RETOUR : le cartouche RETOUR (lot impression-retours), son N° et son titre écrits, quel que soit le réglage des ventes.
   if (imp.retour) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: true, titre: true } };
+  // ⚠️ (30 déc., v18-tampon — Julien, Elite, sur ses bordereaux imprimés : « je n'ai plus les numéros sur mes bordereaux, j'ai encore
+  //    les noms ») Cause : la question de l'extension « Qu'écrire sur le bordereau ? » (26 déc.) range SON choix dans `vrm_tampons`
+  //    (avecChoixEtiquette) ; « Le titre » y éteint la case N° (a4.num = th.num = false, mesuré sur sa ligne) et l'app n'écrivait
+  //    plus que le titre, sans même « N° ? ». Une offre qui donne les N° de VRM (19,99 € et plus) écrit TOUJOURS le N° de l'article
+  //    (sinon « titre · N° ? ») : la case N° ne l'enlève plus. Seul « Rien » choisi pour CE bordereau (aperçu) n'écrit rien.
+  //    Tout décoché dans SES réglages (ni N°, ni titre, ni référence, ni taille) reste « rien » : rien n'est forcé.
+  const c00 = imp.ts.contenu || {}, rienCoche = !imp.retour && !c00.num && !c00.titre && !c00.sku && !c00.taille;
+  if (!imp.retour && !nt.sansNumVrm && imp.tampon !== 'rien' && !rienCoche) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: true } };
   // Sans N° de VRM et sans numéro à lui : le titre de l'annonce, jamais « N° ? » (le « ? » dit un N° de VRM qui manque).
   if (nt.sansNumVrm && !numero && !imp.retour) imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, num: false, titre: true } };
   // (20 déc., lot etiquetage) SA référence, lue par SA règle sur le titre et la description de CETTE annonce (`imp.description` :
@@ -770,8 +789,14 @@ const poserBordereau = async (PL, out, src, { numero: numeroVrm, title, pos, the
     if (nv.quoi === 'vendeur') { if (!sesMots) { imp.etiq = { etat: 'lu', sku: nv.valeur, ou: 'vendeur' }; imp.ts = { ...imp.ts, contenu: { ...imp.ts.contenu, sku: true, num: false } }; imp.numeroImprime = nv; } }
   }
   const etiquetage = imp.etiq ? { sku: imp.etiq.etat, texte: imp.etiq.sku || '', raison: imp.etiq.raison || '' } : null;
-  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title), sku: imp.etiq });
-  const cartouche = imp.retour ? null : { numero: contenu.numero || '', titre: contenu.titre || '', grand: contenu.grand || '' };   // ce que l'aperçu montre = ce qui est imprimé
+  let contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title), sku: imp.etiq });
+  // (30 déc., v18-tampon) UNE VENTE EN LOT (`imp.lot` : ses articles, chacun son N° trouvé par SON identité — l'annonce, la photo
+  //   exacte, SON lien « Relier » —, jamais par le titre) : une ligne par article, « N° 237 · titre », sinon « titre · N° ? » ;
+  //   sans N° de VRM dans l'offre (ou offre pas lue) : le titre de chaque article. « Lot 2 articles » seul ne dit pas quoi emballer.
+  const lotLignes = !imp.retour && !rienCoche && Array.isArray(imp.lot) && imp.lot.length > 1 ? lignesDuLot(imp.lot, { permis: !nt.sansNumVrm && imp.ts.contenu.num, titre: imp.ts.contenu.titre !== false || !imp.ts.contenu.num }) : null;
+  if (lotLignes) { contenu = { numero: { lot: lotLignes }, titre: '', grand: '' }; imp.lotTampon = contenu.numero; }
+  const cartouche = imp.retour ? null : lotLignes ? { numero: '', titre: texteLot(contenu.numero), grand: '', lot: lotLignes.map((segs) => segs.map((m) => m.t).join(' ')) }
+    : { numero: contenu.numero || '', titre: contenu.titre || '', grand: contenu.grand || '' };   // ce que l'aperçu montre = ce qui est imprimé
   let z = thermique ? zoneEtiquette(PL, first) : { ok: false };
   // Pas su, ou une zone qui ne fait qu'un QUART de la feuille (le cadre d'UNE des étiquettes
   // d'une A4 à 2 ou 4) : la feuille entière est découpée d'après l'encre et les codes.
@@ -854,7 +879,7 @@ const annotateAndDownloadBordereauBrut = async (numero, title, pdfArrayBuffer, p
     places = rep && rep.places ? rep.places : null;
     if (rep && rep.imprimante) thermique = rep.imprimante === 'thermique';   // (2 déc.) le papier montré dans l'aperçu
   } else choisir = choisirTampon({ PL, src, numero, titre: title, apercu: apercuVoulu, thermique, site: opts.site || '' });
-  const r0 = await poserBordereau(PL, pdf, src, { numero, title, pos, thermique, choisir, impression: { ...extrasImpression(numero, title, opts.extra || {}), site: opts.site || '', ...(typeof (opts.extra || {}).description === 'string' ? { description: opts.extra.description } : {}), ...(places ? { places } : {}) } });
+  const r0 = await poserBordereau(PL, pdf, src, { numero, title, pos, thermique, choisir, impression: { ...extrasImpression(numero, title, opts.extra || {}), site: opts.site || '', ...(Array.isArray(opts.lot) && opts.lot.length > 1 ? { lot: opts.lot } : {}), ...(typeof (opts.extra || {}).description === 'string' ? { description: opts.extra.description } : {}), ...(places ? { places } : {}) } });
   const hasNum = numero != null && String(numero).trim() !== '';
   posePrefsImpression(PL, pdf);
   const bytes = await pdf.save();
@@ -913,6 +938,7 @@ const composerBordereaux = async (items, resolvePos, opts = {}) => {
       impIt.site = it.site || '';
       { const iid = it.itemId || it.item_id || (it.ligne && (it.ligne.itemId || it.ligne.item_id)); if (iid != null) impIt.itemId = String(iid); }   // (23 déc.) la lecture de SA description, par identité
       if (typeof it.description === 'string') impIt.description = it.description;   // (20 déc.) pour SA référence (`lireSku`)
+      if (!it.retour && Array.isArray(it.lot) && it.lot.length > 1) impIt.lot = it.lot.map((a) => ({ numero: String((a && a.numero) || ''), titre: String((a && a.titre) || '') }));   // (30 déc.) les articles d'une vente en lot
       if (typeof it.numeroVendeur === 'string' && it.numeroVendeur) impIt.numeroVendeur = it.numeroVendeur;   // (22 déc.) SON N° (`numeroImprime`)
       if (it.places) impIt.places = it.places;   // (16 nov.) les places posées dans l'aperçu avant impression
       const r1 = await poserBordereau(PL, out, src, { numero: it.numero, title: it.title, pos, thermique, impression: impIt, choisir: it.retour ? null : it.tampon === 'rien' ? null : choisirTampon({ PL, src, numero: it.numero, titre: it.title, apercu: opts.apercu === undefined ? false : opts.apercu, deja: dejaLot, thermique, site: it.site || '' }) });
@@ -1052,10 +1078,10 @@ const generateAchatJustificatif = async (o, opts = {}) => {
     page.drawText(String(val==null?'—':val), { x:32, y:y-15, size:o2.big?15:12, font:o2.big?bold:reg, color:N });
     y -= o2.gap || 38;
   };
-  // (7 déc., ext. 5.578) UN ACHAT LU SUR KOPS / VTOOLS (`o._via`) : le même reçu, établi d'après SES données captées et
+  // (7 déc., ext. 5.578) UN ACHAT LU SUR KOPS (`o._via`) : le même reçu, établi d'après SES données captées et
   // prouvées — un champ pas lu reste « — » (jamais deviné : un n° « item-… » n'est pas un n° de transaction, un montant
   // incertain n'est pas un montant payé), et le pied dit d'où il vient et qu'il n'est PAS la facture de Vinted.
-  const viaNom = !(o && o._via) ? '' : o._via === 'vtools' ? 'VTools' : o._via === 'souk' ? 'Souk' : 'Kops';   // t1 (getkops.com) est Kops aussi ; (5.753) + Souk
+  const viaNom = !(o && o._via) ? '' : o._via === 'souk' ? 'Souk' : 'Kops';   // t1 (getkops.com) est Kops aussi ; (5.753) + Souk
   const eur = (c) => (Number.isSafeInteger(c) ? `${(c / 100).toFixed(2).replace('.', ',')} €` : '—');
   line('Date d\'achat', o.date ? dateFr(o.date) : '—');
   line('N° de transaction Vinted', /^\d{5,20}$/.test(String(o.transaction_id || '')) ? o.transaction_id : (viaNom ? '—' : (o.transaction_id || '—')));

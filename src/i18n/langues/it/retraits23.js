@@ -8,5 +8,8 @@ export default {
   "r23.vers": "Verso il {date}",
   "r23.pq.estimee": "Data stimata: {t} tiene un pacco circa {n} giorni dopo l’arrivo. Nessuna data è scritta.",
   "r23.leTransporteur": "il corriere",
-  "r23.relier": "Collega"
+  "r23.relier": "Collega",
+  // (31 déc.) carte sans transporteur prouvé ni QR fourni : dit pas su, et le chemin vers le QR de Vinted
+  "r31.transpPasSu": "Corriere non noto",
+  "r31.ouvrirVinted": "Apri in Vinted"
 };

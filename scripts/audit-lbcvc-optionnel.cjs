@@ -25,7 +25,9 @@ const fs = require('fs'), path = require('path'), os = require('os'), cp = requi
 const R = path.join(__dirname, '..');
 const EXT0 = path.join(R, 'vinted-sync-extension');
 const EXT = (() => { const i = process.argv.indexOf('--ext'); return i > 0 ? path.resolve(process.argv[i + 1]) : EXT0; })();
-const SRC = (() => { const i = process.argv.indexOf('--src'); return i > 0 ? path.resolve(process.argv[i + 1]) : path.join(EXT, 'background.js'); })();
+// (30 déc., lancement) joué INTERRUPTEUR COUPÉ (scripts/_sans-interrupteur.cjs) : le mécanisme qui reviendra quand Leboncoin et
+// Vestiaire se rouvriront ; aujourd'hui ils sont cachés, et c'est audit-plateformes-bientot (V) qui le juge.
+const SRC = (() => { const i = process.argv.indexOf('--src'); return i > 0 ? path.resolve(process.argv[i + 1]) : require('./_sans-interrupteur.cjs').copieSansInterrupteur(path.join(EXT, 'background.js')); })();
 const lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 const SF = require('./_sites-facultatifs.cjs');
 const LBC = 'https://*.leboncoin.fr/*', VC = 'https://*.vestiairecollective.com/*';
@@ -34,9 +36,9 @@ const MUTATIONS = {
   'commande-sans-porte': ['background.js', "  { const site = siteDeCommande(msg); if (site && (await siteAutorise(site)) !== true) return refusSite(site); }\n", ''],
   'acces-toujours-vrai': ['background.js', "  try { const v = await avecDelai(chrome.permissions.contains({ origins: s.origines }), 3000, null); return v === true ? true : v === false ? false : null; } catch (_) { return null; }", '  return true;'],
   'tache-sans-porte': ['background.js', "  const site = SITE_DE_TACHE[nom];\n  if (!site) return fn;", '  return fn;'],
-  'scripts-sans-acces': ['background.js', "const voulus = SCRIPTS_SITES.filter((b) => acc[b.site] === true).map(enregistrementDe);", 'const voulus = SCRIPTS_SITES.map(enregistrementDe);'],
+  'scripts-sans-acces': ['background.js', "const voulus = SCRIPTS_SITES.filter((b) => acc[b.site] === true && eteinte[b.site] === false).map(enregistrementDe);", 'const voulus = SCRIPTS_SITES.map(enregistrementDe);'],
   'retrait-oublie': ['background.js', "  if (aRetirer.length) { try { await chrome.scripting.unregisterContentScripts({ ids: aRetirer }); } catch (_) { return null; } }\n", ''],
-  'pas-su-retire': ['background.js', "if (b && pasSu.includes(b.site)) return false; ", ''],
+  'pas-su-retire': ['background.js', "if (b && ((pasSu.includes(b.site) && eteinte[b.site] !== true) || eteinte[b.site] === null)) return false; ", ''],
   'releve-lbc-sans-porte': ['background.js', "  if ((await siteAutorise('leboncoin')) !== true) { noterDiag('sans_autorisation_leboncoin'); return { fait: false, raison: 'autorisation' }; }", ''],
   'lecture-lbc-sans-porte': ['background.js', "async function lbcLectureUn(compte, quoi, uuid, plafond) {\n  if ((await siteAutorise('leboncoin')) !== true) return { ok: false, code: SITES_FACULTATIFS.leboncoin.code };", 'async function lbcLectureUn(compte, quoi, uuid, plafond) {'],
   'compte-vc-sans-porte': ['background.js', "async function compteVcOuvert() {\n  if ((await siteAutorise('vestiaire')) !== true) return '';", 'async function compteVcOuvert() {'],
@@ -120,15 +122,21 @@ const sansSites = (o) => !/leboncoin|vestiairecollective/.test(o);
     try { avant = JSON.parse(cp.execFileSync('git', ['-C', R, 'show', 'e8b039ad41:vinted-sync-extension/manifest.json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch (_) { avant = null; }
     if (avant && defs) {
       const complet = SF.manifesteAvecSites(man, defs); avant.version = complet.version;
+      // (30 déc., Julien : « on enlève tout ce qui parle de vtools ») les hôtes v-tools.com retirés EXPRÈS du manifeste d'avant, et eux seuls.
+      const sansVt = (o) => (Array.isArray(o) ? o.filter((x) => !(typeof x === 'string' && /v-tools\.com/.test(x))).map(sansVt) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, sansVt(v)])) : o);
+      avant = sansVt(avant);
       // Ce que la 5.793 a ajouté ailleurs que Leboncoin / Vestiaire ne fait pas partie de la comparaison : seul l'ordre des blocs et des hôtes compte.
       // (24 déc., 5.802 — ext-pays) Les hôtes ajoutés DEPUIS hors Leboncoin / Vestiaire (eBay.de/.it/.es) sont retirés de la
       //   comparaison, et seulement eux : un hôte Leboncoin ou Vestiaire en plus, ou n'importe quel bloc déplacé, reste rouge.
       const hotesAvant = new Set(JSON.stringify(avant).match(/https:\/\/[^"]+/g) || []);
       // (26 déc.) De même les FICHIERS du panneau ajoutés depuis (vrm-pages.js, vrm-offres.js…) : un fichier retiré ou déplacé reste rouge.
       const jsAvant = new Set(JSON.stringify(avant).match(/[\w./-]+\.js(?=")/g) || []);
-      const ajout = (x) => typeof x === 'string' && (/^https:\/\//.test(x) ? !hotesAvant.has(x) && !/leboncoin|vestiairecollective/.test(x) : /^vrm-[\w-]+\.js$/.test(x) && !jsAvant.has(x));
-      const sansAjouts = (o) => (Array.isArray(o) ? o.filter((x) => !ajout(x)).map(sansAjouts) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, sansAjouts(v)])) : o);
-      dit(JSON.stringify(sansAjouts(complet)) === JSON.stringify(avant), 'A5 `SCRIPTS_SITES` + accès = le manifeste d’avant, bloc pour bloc, à la même place (Orion, Firefox, Safari)', 'diffère');
+      // (29 déc., 5.821 — logo du robot sur les pages des outils tiers) un hôte DÉJÀ connu ailleurs (Kops, Souk en accès
+      //   facultatif) ajouté à un AUTRE bloc (`web_accessible_resources`) est un ajout de CE bloc : l'hôte est jugé dans le bloc d'avant
+      //   au même endroit, plus dans tout le manifeste. Un hôte Leboncoin / Vestiaire, un hôte retiré ou un bloc déplacé reste rouge.
+      const ajout = (x, la) => typeof x === 'string' && (/^https:\/\//.test(x) ? !(hotesAvant.has(x) && (!Array.isArray(la) || la.includes(x))) && !/leboncoin|vestiairecollective/.test(x) : /^vrm-[\w-]+\.js$/.test(x) && !jsAvant.has(x));
+      const sansAjouts = (o, a) => (Array.isArray(o) ? o.filter((x) => !ajout(x, a)).map((x, i) => sansAjouts(x, Array.isArray(a) ? a[i] : undefined)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, sansAjouts(v, a && typeof a === 'object' ? a[k] : undefined)])) : o);
+      dit(JSON.stringify(sansAjouts(complet, avant)) === JSON.stringify(avant), 'A5 `SCRIPTS_SITES` + accès = le manifeste d’avant, bloc pour bloc, à la même place (Orion, Firefox, Safari)', 'diffère');
     } else console.log('ℹ️  A5 pas su : manifeste d’avant illisible (pas de dépôt git ici)');
   }
   // ── B. SANS L'ACCÈS ─────────────────────────────────────────────────────────────────────────────────────────────

@@ -4923,3 +4923,146 @@ Une ligne par chantier.
 - **28 déc. · Favoris au téléphone** : un seul nombre sur les barres (le jour touché), cadres qui tiennent, comptes qui glissent montrés, envoi en file dit (« En attente de l'ordinateur ») · `historique-favoris-messages.md` · geste : aucun.
 
 - **28 déc. · Exclus par pseudo** : Messages → Favoris, un pseudo tapé n'a plus rien (main, auto, lot, file) ; « Exclu », hors « à envoyer » ; numéro posé dès vu · `historique-favoris-messages.md` · geste : aucun.
+- **28 déc. · Panneau qui s'ouvre sans bouger** : blocs de l'Accueil à leur place dès l'ouverture (« — ») ; croix du robot fermée 24 h · `extension-stable` · geste : aucun.
+
+- **28 déc. · Comptabilité juste** : carte « à dater » et « prix connus » retirées ; Achats {an} = achats payés ; mois maigres = détails 450 pas lus (lecteur affamé) · `historique-compta-urssaf-abonnement.md` · geste : aucun.
+
+- **28 déc. · IA qui répond** : SES acheteurs seuls (`<ra-role-regle>`, pas su ⇒ dit) ; fils commencés relus ; nôtre en dernier ≠ non lu ; Activité · `historique-favoris-messages.md` · geste : aucun.
+
+- **28 déc. · Retirée partout = sites ouverts** : Vinted + eBay (pause qté 0 / fin), LBC et VC cachés, de retour seuls (`sitesGuideMontres`) · `audit-retirer-sites-ouverts` · geste : aucun.
+
+- 29 déc. · Baisse de prix par règle : 20 par jour (Julien : « c'est quoi la limite de 12 par jour ? On peut faire plus, genre je pense 20 »), `REGLE_PAR_JOUR`.
+
+- **28 déc. · Dates : 40 lectures/h à part** (Julien : « je te laisse gérer ») : en plus du commun, onglet ouvert, gardes gardées · `audit-dates-budget-a-part`.
+- **28 déc. · Lu avant d'agir** : brouillon, catégories, sauvegarde d'une baisse lus chez Vinted, plus d'« ouvre-le et enregistre une fois » · `historique-vinted-extension.md` · geste : aucun.
+- **28 déc. · Chaque clic porte** (« les boutons ne marchent pas forcément ») : un rendu attend le relâché du bouton enfoncé, double clic = un geste ; la croix du robot « n’a pas abouti » ferme pour de bon, « Réessayer » relance une fois · `2026-12-28-chaque-clic.md` · banc `extension-chaque-clic` · geste : aucun.
+- **28 déc. · Favoris « Préparés 20, envoyés 0 »** : 46 partis en fait ; pseudo `data.login_name` lu, IA neutre sans pseudo, journal = texte parti, aucune variable envoyée · `audit-favoris-prepares` · geste : patch vrm-badge.
+- **28 déc. · Republier, session Vinted expirée** : relecture ratée ⇒ SA raison (jamais « la description », « le site a refusé ») ; 401 refait une fois après renouvellement · `historique-vinted-extension.md` · geste : aucun.
+
+## 30 déc. · Vente en lot, la même partout (v18-lotapp)
+Julien, sur une vente en lot de 2 articles en production : « c'est marqué deux lots, deux articles », « je vois que le premier article »,
+« l'application, c'est un compte rendu global de toutes les extensions connectées ».
+- Mesuré (lecture seule, scalaires) : la liste des ventes titre la commande « Lot 2 articles » ; la transaction (`harvest_{uid}_txn_{tx}`)
+  porte `order.items` (id, title, price objet, photos, size_title) et `items_count` — 2, 2, 2, 4, 2, 3 sur les six derniers lots.
+- Cause : seule la rangée « À envoyer » (29 déc.) savait déplier un lot ; le titre restait le brut « Lot 2 articles » partout, la fiche
+  (téléphone et volet de l'ordinateur) ne montrait que la photo et le N° du PREMIER article (titre du volet « N° 237 »), « En route »
+  et Aujourd'hui ne connaissaient pas le lot.
+- Règle unique `src/venteLotVue.js` : titre « Lot · N articles » (tr() au pluriel, 5 langues), N = articles lus, sinon le nombre du titre
+  Vinted complet (« Lot 3 articles » ; « Lot 2 paires de … » n'en est pas un) ; chaque article : SON N° par identité (`resumeVenteLot`),
+  titre, taille, « — » inconnu. Le prix reste celui du lot.
+- Branché : rangée (liste visible sans toucher, « Prix et parts du lot » déplie les prix), fiche téléphone + volet (détail ouvert, Relier),
+  titre du volet et des pages, « En route » (`rangeeRoute` porte le lot), Aujourd'hui « À envoyer », scanner, ancienne ligne, recherche
+  par N°/titre/taille d'un article. Un N° s'écrit une fois (sur la ligne de SON article ; la colonne N° de l'ordinateur ne le redit pas).
+- Preuves : `scripts/audit-vente-lot-partout.cjs` (27 verts ; 17 rouges sur origin/main et sur a8260fbb1c ; mutation 4 rouges) ;
+  banc `scripts/bancs/vente-lot-partout.cjs` (390/1512, clair/sombre ; rouge sur a8260fbb1c : 6–7 par config).
+- Reste (extension, nouvelle version) : la ligne de vente du panneau écrit encore « Lot 2 articles » brut (`vrm-badge.js`, ~9046).
+
+### 30 déc. (suite) · Vente en lot : la fiche validée et un achat par article (v18-lotapp2)
+Julien a refusé la première fiche d'un lot (« J'aime pas ce design ») ; deux maquettes statiques lui ont été montrées, il a validé la 1
+(« Ok pour le lot ») et ajouté : « on doit pouvoir relier chaque article à un achat ».
+- **La fiche** (`src/natif/FicheLot.jsx`, `ficheLot.css`, téléphone `DetailVenteV4` et volet `DetailVente`) : héros (photos en éventail,
+  « Lot · N articles », total du LOT, « Vendue le … · compte », état « À envoyer avant/vers le … »), puis « Dans le colis » : une rangée
+  par article (photo 56 px, titre sur une ligne, SON N° une fois, taille, part du lot à droite), « Pourquoi ces prix ? », tuiles
+  Envoyer avant / Transporteur. Accent sarcelle #0D6A6B / #7CC9CE. Les faits redits (Vendu, Pour toi égal, Date limite) sont retirés pour un lot.
+- **L'achat d'un article** : la rangée se touche et ouvre LA feuille « Relier un achat » sur la fiche de SON annonce
+  (`ficheCleArticle` : identifiant d'annonce, sinon photo exacte ; `relierAchatArticleLot`, cible `_lot` : pas d'enchaînement). Le stockage
+  existait déjà : la fiche `vinted_annonce_numeros[item]` (`buyFromId`, `buyPrice`), écrite par `updatePair` comme pour une vente simple.
+  `achatArticleLot` compte désormais une fiche SANS N° (achat relié depuis la ligne d'un article non numéroté). Relié ⇒ « Acheté 30 € » ;
+  relié sans prix (achat en lot) ⇒ « prix à saisir », jamais divisé. Plus de « Relier un achat » global sur un lot (`achatNatifDe`,
+  `LiensVente`). Coût du lot = posé sur la vente, sinon la somme si TOUS connus (`achatLot`) ; sinon « 1/2 achats reliés » dans le héros.
+  Un lien posé avant sur la vente elle-même (`vinted_sale_overrides`) reste dit : « Achat relié au lot · 60 € », attribué à aucun article.
+- **Preuves** : `scripts/audit-vente-lot-achats.cjs` (21 verts ; rouge sur la tête d'avant ; `--mutation` par titre : 7 rouges) ;
+  banc `scripts/bancs/vente-lot-achats.cjs` (390/1512, clair/sombre, 9 verts chacun, photos dessinées servies au banc, service worker
+  bloqué sinon les routes ne s'appliquent pas) ; `vente-lot-partout` (48), `vente-lot-deplie` (28), `tampon-lot-numeros` (42) verts sur build.
+- Corrigé en passant : `RangeeRoute` repasse par `piedAchat(r, achat, Icon, true)` (le lot dans `achat.pied`) — `audit-ventes-relier-achat` R4
+  avait viré au rouge avec le premier lot du 30 déc.
+
+## 30 déc. 2026 · Relier : UNE seule manière, le tableau à deux colonnes (v18-relier-unique)
+
+Julien : « quand on relie, je veux que ça ouvre le tableau avec les deux colonnes […] pas qu'il y ait 50 000 manières de relier. Il y en
+a une seule avec les deux colonnes, la colonne des achats, des ventes » ; puis « des achats à gauche et des ventes, annonces à droite. Ou
+des annonces qui sont pas encore postées, genre des préparées ». ⚠️ Remplace le 26 déc. (lot ro-relier : « depuis une annonce, LA
+feuille Relier, plus Relier en glissant ») : c'est désormais l'inverse — LE tableau (src/RelierGlisser.jsx), plus la feuille.
+
+**Inventaire des entrées (avant → après)** — toutes ouvrent LE tableau, posé sur l'article touché (`cibleRelierDe` : `v:{tx}`,
+`l:{tx}:{annonce}`, `a:{id}`, `ea:{fiche}` — des identités) :
+- `openPicker` (la feuille FeuilleRelier « Relier à un achat ») : annonce (⋯, fiche, grille, tableau d'Annonces), vente (Ventes :
+  `achatNatifDe.ouvrir` → `choisirAchatVente`, l'icône de la ligne `BoutonRelierAchat`, `AchatRangee`, `LiensVente`, `celluleAchat`,
+  récap « Changer l'achat relié », `onRelier` de la carte), article d'un lot (`relierAchatArticleLot`), « Autre achat » d'une
+  suggestion, la saisie « Compléter » (`autreAchatCompleter`) → `ouvrirGlisser({ cible, focus })`. `pickerFor` ne reçoit plus que null.
+- Le sens inverse (FeuilleRelier `sens="article"`, LierArticleGrille) : la tuile « À relier » d'Achats (`vrm:relier-achat`),
+  « Relier à… » du tableau d'Achats, FichePaire → `setRelierDepuis` redirigé : LE tableau, l'achat choisi à gauche.
+- « Relier en série » : depuis Ventes (`ouvrirSerieA` → openPicker → le tableau sur l'article) ; depuis Achats (`lancerSerieAchats`
+  → le tableau, achat après achat par `fileRelierA`).
+- Une PROPOSITION touchée n'écrit plus d'un toucher : `relierAchatAnnonce`, `relierAchatVente` (cartes de suggestion de Ventes,
+  PropositionAchat d'Achats, numérotation neuve), `relierAchatCle` (pistes de la saisie en série des prix), « Relier · 52 € » de la
+  fiche « Tout sur le N° » (App.jsx `relierAchatFiche`) → LE tableau, l'achat proposé choisi, l'article en face ; « Relier ici » + « Oui ».
+- Écrans de liaison retirés : `AchatsARelier` (Annonces → « Sans achat », remplacé par le bouton du tableau) ; `RelierAchatFeuille`
+  (« Avant de publier » d'une annonce et « Préparer » d'une fiche) → `src/relier/demandeTableau.js`.
+- Gardés (ce n'est pas relier un achat à une vente) : relier un COLIS à un achat (`relierColis`), relier un N° à un article de lot
+  vendu (`vrm_lot_liens`), les achats en gros des fournisseurs (AchatsOutils, `buyGros`), l'atelier « Compléter » (sa question « c'est
+  cet achat ? » écrit par `relierGlisse`, la même écriture que le tableau). L'extension ne relie rien (aucun changement).
+
+**Le tableau** : à droite trois sections Ventes · En ligne · Préparées (fiches « En attente » / « Rangé à l'arrivée »,
+`fichesPasEnLigne`) ; un lot = une ligne PAR ARTICLE (`ligneArticleLot`, écrite sur la fiche de SON annonce, `ficheCleArticle`) ;
+l'article touché toujours présent, même déjà relié : « Relié à … » LU sur sa fiche / sa vente, « Délier » annulable (`delierGlisse`) ;
+relier un autre achat dessus = changer. Noir la nuit (#0B0B0D / #17171A), accent sarcelle (#0D6A6B / #7CC9CE), 44 px.
+
+**Le lien suit l'article par identité** : une annonce reliée (`vinted_annonce_numeros[item_id].buyFromId`) qui se vend garde son achat
+— la vente lit la fiche de SON annonce (`identiteAnnonce` : `transaction_id` → `item_id`). Une fiche PRÉPARÉE n'a pas encore
+d'item_id : le lien est posé sur SA fiche (`vrm_fiches_neuves[id].buyFromId`) ; à la publication, l'annonce reconnue PAR IDENTITÉ
+(`enAttente.fiche`, posé par la numérotation) en hérite (`heritageAvant`, Comptabilite ~17620 ; la vente pareil ~15988) — jamais par titre.
+
+**Preuves** : `scripts/audit-relier-unique.cjs` (21 ✅ ; 0/21 sur le code d'avant ; `--mutation` ⇒ 4 ❌) ; banc
+`scripts/bancs/relier-unique.cjs` (dist, sombre, 390 et 1512 : depuis un article de lot, un article déjà relié, une vente, un achat) ;
+`audit-relier-glisser` suit la règle (R8b) ; `vente-lot-achats` C4 vise le tableau.
+- **29 déc. · eBay ne montre que eBay** (Julien : « arrête de faire du lien entre eBay et Vinted ») : Messages/Annonces imposés eBay dans l'espace, Commandes vide ⇒ « Aucune vente eBay » + eBay · Annonces, ni ventes/gestes Vinted ni « eBay contre Vinted » ; ponts : relier (SKU/lien) et cross-lister · `audit-ebay-sans-vinted` · `2026-12-29-ebay-seul.md` · geste : aucun.
+- **29 déc. · budget-vitesse (lot)** : −2 à −47 Ko par écran, captures identiques ; reste rouge de 2–5 %, aucun plafond monté ; passer au vert = découper App.jsx/App.css · `2026-12-28-vitesse-ouverture.md` · geste : aucun.
+- **29 déc. · N° pour tout article, N° frappé** : fiche en attente = 3 j (`dansFenetreFiche`) · `historique-numeros.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée le 31 déc. (v18-fluide)
+- **28 déc. · L'extension lit l'annonce (`lireannonce`, 5.818)** : couleur, photos, description relues par la page, jamais « ouvre-la sur Vinted » ; Vinted sans le champ ⇒ « Modifier les articles » · `audit-lire-annonce` · geste : aucun.
+- **29 déc. · Statistiques, chaque bouton au premier appui** : ‹ Statistiques réparé, marque choisie, délai depuis la 1ʳᵉ mise en ligne (`src/premiereMiseEnLigne.js`), couvertures · bancs `stats-boutons`, `stats-boutons-app` · geste : aucun.
+- **28 déc. · Chaque clic, une fois** : double clic arrêté, clic perdu au redessin refait par signature (`src/clicsSurs.js`) ; rien ne couvre un bouton · `app-chaque-clic`, `audit-clics-surs` · `2026-12-28-app-chaque-clic.md` · geste : aucun.
+
+
+
+## Déplacé de CLAUDE.md §9 le 30 déc. (v18-iphone), tel quel
+- **30 déc. · iPhone stable** : la carte des notifications ne couvre plus les feuilles ; feuilles au-dessus du clavier (`--vrm-clavier`) ; verrou de défilement compté (`src/verrouDefilement.js`) ; `storage.persist()` ; 100vh → dvh ; WebKit BLOQUANT (4 instables à part) · banc `iphone-stabilite` · `2026-12-30-iphone-stabilite.md` · geste : aucun.
+
+
+## 31 déc. 2026 · Relier aussi dans le panneau de l'extension (v18-relier-ext, `relierpanneau`)
+
+Julien : « relier les achats aux ventes aussi dans l'extension » ; puis « il n'y a que les articles du compte » (celui de l'onglet).
+**Chemin d'écriture** : la ligne dédiée `vrm_liens_ext` (le même modèle que `vrm_gestion_ext`) — l'extension n'écrit jamais `main`.
+Sur SON « Oui », le fond relit le tableau du compte de l'onglet (`relierTableau` : achats du groupe `ici` de `carteAchats`, ventes
+`harvest_{uid}_orders_sold`, annonces `harvest_{uid}_listings`, fiches préparées `vrm_fiches_neuves` dont `compte` = l'onglet), vérifie que
+l'achat ET l'article y sont, puis écrit par `modifierLigneCas` (relue, comparer-et-échanger sur `data.rev` ; lecture ratée ⇒ rien).
+Une entrée = `{ cible: a:{item} | v:{tx} | ea:{fiche}, op: relier|delier, achat: n° de transaction, compte, at }` — des identités.
+L'app la reprend (`src/relierExt/app.js`, appelé avec `reprendreGestion` dans Comptabilite) par `ecrireOps` sur `_ecrivainVrm` : buyFromId
++ instantané `buyFrom` SANS prix (le reçu se pose ensuite par `prixAchatRecu`, un lot reste « à saisir » : `buyFrom.lot/aSaisir`), un
+article d'un autre compte jamais touché ; puis `vrm_liens_ext_lu` (SYNC_KEYS). Règle pure : `src/relierExt/deltas.js`, recopiée dans le fond
+(<relier-deltas>, `node scripts/relier-extension.cjs --recopie`). « Annuler » = le lien d'avant reposé (geste plus récent) ; « Délier » = CE lien.
+**Panneau** : `vinted-sync-extension/vrm-relier.js` (fichier du panneau, FICHIERS_PANNEAU ; textes `rl31_*` 5 langues versés dans VRM_UI.MOTS),
+styles `.rl31*` dans VRM_PAGES.css31. « Relier » dans la ligne du titre de Ventes, Achats, Annonces ; la fiche ouverte d'une vente / annonce dit
+« Relié · <achat> » + « Délier » ou « Relier ». Le tableau : Achats | Ventes · En ligne · Préparées ; un bouton plein (« Oui ») ; « Les autres
+comptes : dans l'app VRM » ouvre vrm.center/?relier=<article> (`src/relierExt/lienProfond.js` → `demanderTableauRelier`).
+Compte de l'onglet inconnu ⇒ dit, rien relié. **Preuves** : `scripts/audit-relier-panneau.cjs` (22 ✅, `--mutation` 7/7 rouges) ;
+banc `scripts/bancs/ext-relier.cjs` (1440/390, sombre/clair). À livrer dans l'extension 5.823.0 (pas d'entrée EXT_CAPACITES : l'app n'en dépend pas).
+
+### Ligne de CLAUDE.md §9 déplacée le 31 déc. (v18-relier-ext)
+- **29 déc. · Extension 5.818.4 (boutons morts, onglets)** : couche « action en cours » SOUS le panneau (z 2147483646) ; jamais « terminée » entre deux articles ; aucun onglet de site créé ni rechargé seul ; page de désinstallation : Web Store seul ; atelier Republier ouvert = 0 requête ; Messages et L'IA refaits · bancs `ext-boutons-panneau` (BANC_ORDRE=reaccroche), `ext-cocher-pendant-repub`, `ext-messages-fil` · geste : installer la 5.818.4.
+- **29 déc. · Extension 5.821.3 (favoris, republication)** : favori auto = prix affiché −5 %, aucun plancher, 3 semaines, 15/h sans limite du jour, sauté si déjà contacté pour CET article, recherche « Exclure un membre » ; photo sans réponse ≠ refus (`<photo-repub-regle>`) ; carte de série ; contresens #11–#16 ; baisse par règle 20/j · `historique-favoris-messages.md` · geste : installer 5.821.
+- **30 déc. · Achats : six onglets, une rangée** : ni Tous ni Retirés ; remboursé ⇒ Annulé ; À retirer inchangé ; photos en couleur · `docs/passation/2026-12-30-achats-une-rangee.md` · geste : aucun.
+- **30 déc. · Lot + relier unique** : « Lot · N articles », un achat par article (fiche de SON annonce) ; TOUT « Relier » ouvre LE tableau (achats | Ventes · En ligne · Préparées, délier dessus) · `historique-divers.md` (fin) · geste : aucun.
+- **30 déc. · Facture PDF au logo VRM (remplace 11 nov. et 14 déc., décision de Julien)** : bandeau noir, logo vectoriel (`src/marque/traceVrm.js` = `vrm-marque-icone.svg`), vendeur émetteur en haut, mentions mot pour mot, « Facture générée avec VRM · vrm.center » ; e-mail EN CASES (`src/facturePro/emailCarte.js` : montant, payée, vendu par, photo de CETTE vente, n° · date, mention, « Voir ma facture » ; AUCUNE taille ; images : logo + photo Vinted seules) · `audit-factures-simples` P/L/M, `audit-emails-verre` G · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée le 31 déc. (passation), telle quelle
+
+- **30 déc. · V-Tools retiré, Kops lu en entier à l'ouverture (Julien : « on enlève tout ce qui parle de vtools »)** : plus d'outil t2 nulle part (lignes t2 gardées, plus lues) ; toute page Kops ⇒ commandes, comptes, conversations jusqu'au bout + détail APPRIS de la page · `docs/passation/2026-12-30-kops-tout-ouvrir.md` · geste : aucun.
+- **30 déc. · Ouverture plus légère (v18-allege)** : modules éclatés AU BUILD (`scripts/_pieces-eclatees.cjs`, 237 fichiers, dépôt inchangé), français de Comptabilite avec son morceau ; budget-vitesse : Ventes, Stock, E-mails verts, Journée +12, Annonces +40, Achats +50, Messages +35 Ko (reste = corps d'App et de Comptabilite) · `docs/passation/2026-12-30-modules-eclates.md` · geste : aucun.
+- **30 déc. · Fluidité (v18-fluide)** : l'écran touché montre sa forme dans l'image du toucher (`src/apercuInstant.js`, hors de #root) ; un jeu de mouvement `--mvt-*` (160/220/280) ; banc `app-fluidite` · `docs/passation/2026-12-30-fluide.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée le 31 déc. (montée retirée), telle quelle
+
+- **30 déc. · Lancement : Paramètres rangés (lancement-30dec)** : E-mails a sa catégorie, « Prix et offres » groupe des Automatisations, Argent et factures (+ Mes factures, Vinted Pro guidé), tuto de la boîte aux libellés exacts (fenêtres dessinées retirées, emplacements de vraies captures), la boîte dans Bien démarrer prouvée par le serveur · `docs/passation/2026-12-30-lancement-structure.md` · geste : poser les vraies captures (`src/tutoCaptures.js`).

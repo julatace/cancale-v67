@@ -47,7 +47,11 @@ const MUTATIONS = {
   rafale: ['src/securiteComptes.js', 'if (reste > 0) {', 'if (false) {'],
   rond: ['src/securiteComptes.js', 'if (reste < 1500 || reste > 58500) v += 2300 + r() * 4100;', ''],
   decalage: ['src/securiteComptes.js', 'if (!v) return 0;', 'return 0;'],
-  defi: ['src/securiteComptes.js', "if (st >= 400 && (/protected|blocked/i.test(String(e['x-datadome'] || ''))", "if ((/protected|blocked/i.test(String(e['x-datadome'] || ''))"],
+  // (31 déc., release) <verif-prouvee-regle> : un vrai défi DataDome (blocked, x-dd-b) ignoré ⇒ rouge ; « protected » seul pris pour
+  //    un défi (le faux « vérification » de Julien) ⇒ rouge ; la page du défi ignorée ⇒ rouge.
+  defi: ['src/securiteComptes.js', "if (refusDD && (/blocked/i.test(String(e['x-datadome'] || '')) || /^\\d+$/.test(String(e['x-dd-b'] || '').trim()))) return 'robot';", ''],
+  protege: ['src/securiteComptes.js', "if (refusDD && (/blocked/i.test(String(e['x-datadome'] || ''))", "if (st >= 400 && (/protected|blocked/i.test(String(e['x-datadome'] || ''))"],
+  pagedefi: ['src/securiteComptes.js', "if (refusDD && /captcha-delivery\\.com|", "if (false && /captcha-delivery\\.com|"],
   retry: ['vinted-sync-extension/background.js', 'const minutes = Math.max(PAUSE_PALIERS_MIN[niveau - 1], Math.ceil((Number(retryMs) || 0) / 60000));', 'const minutes = PAUSE_PALIERS_MIN[niveau - 1];'],
   moteur: ['vinted-sync-extension/background.js', "if (await secuGeste('vinted', uid, 'offre', 'auto')) break;", ''],
   observer: ['vinted-sync-extension/background.js', "        c.robot = { depuis: t };", ''],
@@ -149,14 +153,30 @@ const paris = (s) => Date.parse(s + ':00+01:00');
   const c1 = S.secuDecision({ mode: 'auto', reg: regC, maintenant: midi, compte: '1', presenceAt: midi });
   const c2 = S.secuDecision({ mode: 'auto', reg: S.secuNet({ calmeDates: [S.secuParis(midi).jour] }), maintenant: midi, compte: '1', presenceAt: midi });
   dit(!c1.ok && c1.code === 'calme' && !c2.ok && c2.code === 'calme', 'R19 journée calme (jour de la semaine, ou une date posée) : rien d’automatique');
-  // Rodage.
-  const ro = S.secuRodage({ ventes: 2, ageJours: null }, reg), ro2 = S.secuRodage({ ventes: 50, ageJours: 400 }, reg), ro3 = S.secuRodage({}, reg);
-  const rod = S.secuDecision({ mode: 'serie', reg, maintenant: midi, compte: '1', profil: { ventes: 1 }, gestes: g(10, 'baisse', 'serie', 200000), etat: { dernier: midi - 200000 } });
-  dit(ro && ro.heure === 10 && ro2 === null && ro3 === null && !rod.ok && rod.code === 'rodage', 'R20 compte récent (LU) : 10/h au plus ; ancien : rien ; pas lu : rien d’inventé', { ro, rod });
+  // Rodage. (31 déc., Julien : « 38 minutes pour une publication… même pour les nouveaux, même pour les nouveaux ») : ÉTEINT par
+  //   défaut ; la règle ne joue plus que si LUI l'allume (case « Compte récent : démarrer doucement »).
+  const regDef = S.secuNet({});
+  const roDef = S.secuRodage({ ventes: 2, ageJours: 3 }, regDef);
+  const rodDef = S.secuDecision({ mode: 'serie', reg: regDef, maintenant: midi, compte: '1', profil: { ventes: 1 }, gestes: g(10, 'baisse', 'serie', 200000), etat: { dernier: midi - 200000 } });
+  dit(regDef.rodage === false && roDef === null && !(rodDef && rodDef.code === 'rodage'), 'R20a par défaut, un compte neuf (3 j, 2 ventes) n’est PAS bridé : aucun démarrage en douceur', { rodage: regDef.rodage, roDef, rodDef });
+  const regRo = S.secuNet({ rodage: true });
+  const ro = S.secuRodage({ ventes: 2, ageJours: null }, regRo), ro2 = S.secuRodage({ ventes: 50, ageJours: 400 }, regRo), ro3 = S.secuRodage({}, regRo);
+  const rod = S.secuDecision({ mode: 'serie', reg: regRo, maintenant: midi, compte: '1', profil: { ventes: 1 }, gestes: g(10, 'baisse', 'serie', 200000), etat: { dernier: midi - 200000 } });
+  dit(ro && ro.heure === 10 && ro2 === null && ro3 === null && !rod.ok && rod.code === 'rodage', 'R20 s’il l’allume : compte récent (LU) : 10/h au plus ; ancien : rien ; pas lu : rien d’inventé', { ro, rod });
   // Retry-After et détection.
   dit(S.secuRetryAfterMs('120', 0) === 120000 && S.secuRetryAfterMs('n’importe quoi', 0) === 0 && S.secuRetryAfterMs('999999', 0) === 24 * 3600000, 'R21 Retry-After lu en secondes (ou date), borné à 24 h');
   dit(S.secuDefi({ status: 403, json: { url: 'https://geo.captcha-delivery.com/captcha/?initialCid=x' } }) === 'robot'
-    && S.secuDefi({ status: 403, entetes: { 'x-datadome': 'protected' } }) === 'robot'
+    // ⚠️ (31 déc., release) RÉ-ANCRÉ sur <verif-prouvee-regle> — Julien : « ça met que le site demande une vérification alors que c'est
+    //    totalement faux ». `x-datadome: protected` accompagne TOUTE réponse de Vinted (un 403 ordinaire compris) : seul, il ne prouve
+    //    aucun défi. Un VRAI défi reste reconnu : `x-datadome: blocked`, `x-dd-b`, la page du défi (adresse captcha-delivery,
+    //    « Just a moment », Cloudflare), sur un refus 403/429.
+    && S.secuDefi({ status: 403, entetes: { 'x-datadome': 'protected' } }) === ''
+    && S.secuDefi({ status: 403, entetes: { 'x-datadome': 'blocked' } }) === 'robot'
+    && S.secuDefi({ status: 403, entetes: { 'x-datadome': 'protected', 'x-dd-b': '1' } }) === 'robot'
+    && S.secuDefi({ status: 403, texte: '<html><head><title>Just a moment...</title></head><body>cf-chl</body></html>' }) === 'robot'
+    && S.secuDefi({ status: 429, texte: '<html><body><iframe src="https://geo.captcha-delivery.com/captcha/?initialCid=x"></iframe></body></html>' }) === 'robot'
+    && S.secuDefi({ status: 200, entetes: { 'cf-mitigated': 'challenge' } }) === 'robot'
+    && S.secuDefi({ status: 400, entetes: { 'x-datadome': 'protected' }, json: { code: 99, message: 'captcha' } }) === ''
     && S.secuDefi({ status: 200, entetes: { 'x-datadome': 'protected', 'content-type': 'application/json' }, json: { ok: 1 } }) === ''
     && S.secuDefi({ status: 403, json: { message: 'Ton compte est restreint pour activité automatisée' } }) === 'restreint'
     && S.secuDefi({ status: 200, json: { item: { description: 'pas de captcha ici' } } }) === ''

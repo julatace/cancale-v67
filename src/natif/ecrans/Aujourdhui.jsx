@@ -27,6 +27,7 @@ import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site 
 const NOM_SITE_VUES = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
 import { texteGesteRienLu } from '../../rienLu.js';   // (24 déc., nouveau-client) les mots/l'icône du geste « rien lu » (eBay compris)
+import { PileLot, ListeArticlesLot } from '../ArticlesLot.jsx';   // (30 déc., v18-lotapp) une vente en lot, ses articles
 import { Pourquoi, Actions, Glyphe, Page, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Vide, Segmente, Colonnes, Colonne, Carte, Tuiles, Tuile, TuileUne, Pastille, Faits, Fait, Feuille, Courbe, Progression, Champ, ListeOrdonnee, Editable, Toast, useOrdinateur, GrapheJours, Etincelle, Repartition, Heros, ActionsRondes, CasesChiffres, LienEntete } from '../index.js';
 import { CARTES_AUJOURDHUI, CARTES_DEFAUT, cartesChoisies } from '../../aujourdhui/modele.js';
 import { lignesCeMatin } from '../../aujourdhui/ceMatin.js';
@@ -41,6 +42,7 @@ import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la f
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';
 import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, VideV4, SilhouetteV4, VignetteVenteV4 } from '../v4.jsx';   // (17 déc.) la vignette d'une vente : partagée avec l'onglet d'un site
+import { LigneAlerte } from '../v3.jsx';
 import { AvertAnnulation } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule)
 // (17 déc., lot-annule) « Vendu cette semaine » part du lundi 0 h (la règle `debutPeriode` d'App.jsx) : l'avertissement aussi.
 const debutSemaineLocale = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
@@ -524,6 +526,7 @@ export function LigneAEnvoyer({ pub }) {
     </div>
   );
 }
+const PlaqueLotJ = ({ n }) => <Plaque numero={n}/>;   // (30 déc., v18-lotapp) le N° d'un article du lot
 export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = null, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
@@ -683,7 +686,9 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
         attrs={{ 'data-v2-bloc': 'envoyer', 'data-v2-groupe': 'envoyer', 'data-v2-envoyer': String(n), 'data-v2-ecart': affiche.sous || '', 'data-v2-alerte': alerteEnv ? 'poster' : undefined, 'data-v2-bande': String(montres.length) }}>
         {montres.map((c) => (
           // (19 nov.) Le titre a SA ligne (2 au plus) et le prix à droite ; dessous « N° · échéance · transporteur ».
-          <Rangee key={c.cle} vignette={image(c.photo, 44)} titre={c.titre || (c.num ? 'N° ' + c.num : tr('v2.dv.vente', { site: c.site || '' }))} lignes={2} plaque={<>{c.site ? <LogoSite site={c.site} taille={16}/> : null}{c.num ? <Plaque numero={c.num}/> : null}</>}
+          // (30 déc., v18-lotapp) une vente en LOT : les photos de SES articles empilées, SES N° et une ligne par article (titre, taille).
+          <Rangee key={c.cle} vignette={c.lot ? <PileLot lot={c.lot} PhotoVinted={Photo} taille={44}/> : image(c.photo, 44)} titre={c.titre || (c.num ? 'N° ' + c.num : tr('v2.dv.vente', { site: c.site || '' }))} lignes={2} plaque={<>{c.site ? <LogoSite site={c.site} taille={16}/> : null}{c.lot ? null : c.num ? <Plaque numero={c.num}/> : null}</>}
+            pied={c.lot ? <ListeArticlesLot lot={c.lot} titre={c.titre} Numero={PlaqueLotJ}/> : null}
             sousTitre={[c.tr, c.compte].filter(Boolean).join(' · ')} pastilleSous={c.e && c.e.txt ? <>{c.e.anneau ? <AnneauDelai sorte="envoi" jours={c.e.anneau.jours} fenetre={DELAI_EXPEDITION_J} estimee={!!c.e.anneau.estimee} finMs={c.e.anneau.finMs} debutMs={c.e.anneau.debutMs} date={c.e.date ? c.e.txt : ''} attrs={{ 'data-v2-anneau': '' }}/> : null}{(commun && ech(c) === commun ? <PointDit texte={c.e.txt} ambre={!!c.e.ambre} attrs={{ 'data-v2-ech-commune': '' }}/> : <Pastille ton={c.e.ambre ? 'ambre' : 'neutre'}>{c.e.txt}</Pastille>)}</> : null}
             valeur={c.prix || ''} valeurForte onClick={() => onColis && onColis(c)} attrs={{ 'data-v2-colis': c.cle, 'data-v2-colis-presse': c.e && c.e.ambre ? '1' : undefined }}/>
         ))}
@@ -1051,6 +1056,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     // (17 déc., finitions — Julien : « fais pas le inférieur ou égal ») Un vendu partiel : la somme CONNUE en grand, le libellé
     // inchangé, et ce qui manque NOMMÉ dessous (« 3 ventes sans montant », « second_compte pas lu ») — plus « pas tout lu » (§5).
     const manqueV = V && V.partiel ? texteManque(V.manque) : '';
+    const enLectureV = !!(V && V.partiel && V.manque && (V.manque.attente || (Array.isArray(V.manque.pasLus) && V.manque.pasLus.includes('lecture en cours'))));
     const signe = (x) => (x > 0 ? '+' : x < 0 ? '\u2212' : '\u00b1') + nombre(Math.abs(x)) + ' %';
     // (24 déc., aujourdhui-finitions — capture de Julien : « 6 ventes · −59 % », −59 % par rapport à quoi ?) L'écart DIT à quoi il
     // se compare : la semaine passée coupée au MÊME MOMENT (`statsPeriodes`, `precedente`) — « vs sem. passée » à l'œil, la phrase
@@ -1131,7 +1137,10 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
               poussait la courbe, le geste et les cases de 42 px. */}
           <PlaceGardee cle="journee-manque" pret={nbV != null} rayon={8}>{manqueV && nomsManque(V.manque).length ? <Pourquoi attrs={{ 'data-v4-manque-pourquoi': nomsManque(V.manque).length }}><span className="vrm-sensible">{tr('v4.manque.pourquoi', { noms: nomsManque(V.manque).join(', ') })}</span></Pourquoi> : null}</PlaceGardee>
           {/* (17 déc., etats-erreur #2176) Base injoignable et rien de lu : pas de graphique vide (un grand trou noir sous « — »). */}
-          {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe.semaine')} valeurDefaut semaine/>}
+          {/* ⚠️ (30 déc., banc onglets-v3 V1) « Vendu cette semaine » se dit lu PENDANT que la lecture continue (partiel, « lecture en cours ») :
+              les jours de la courbe arrivent après (lundi lu, mardi et mercredi « pas su »). La valeur au repos attend la fin de la lecture —
+              elle disait « 75 € lundi » puis « 0 € aujourd'hui », et la ligne glissait. */}
+          {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe.semaine')} valeurDefaut={!enLectureV} semaine/>}
           <LigneAEnvoyer pub={pubEnvoyer}/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
@@ -1172,8 +1181,10 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
               la carte des colis, que la maquette v4 (9 déc.) ne pose plus : la rangée avait disparu d'Aujourd'hui sans décision. Elle
               revient ICI, sous les ventes comme les lignes eBay (rien ne pousse le haut), seulement s'il y a des articles à republier ;
               le nombre est celui de la publication d'Annonces (`src/republierPriorite.js`), rien n'est recompté. */}
-          {aRepublier && aRepublier.n > 0 ? <Rangee icone={<Icon name="sync" size={22}/>} titre={tr('prio.journee.art', { n: aRepublier.n })}
-            fin="chevron" onClick={aRepublier.ouvrir} attrs={{ 'data-prio-journee': String(aRepublier.n) }}/> : null}
+          {/* (31 déc., photo de Julien) Une rangée nue, hors de tout cadre : carrée, collée sous « N comptes pas à jour », texte au bord. La même
+              ligne que sa voisine (`LigneAlerte`), avec un vrai espace entre les deux. */}
+          {aRepublier && aRepublier.n > 0 ? <LigneAlerte className="n-j-republier" icone={<Icon name="sync" size={15}/>} texte={tr('prio.journee.art', { n: aRepublier.n })}
+            lien="chevron" onClick={aRepublier.ouvrir} attrs={{ 'data-prio-journee': String(aRepublier.n), 'data-v3-alerte-feuille': '' }}/> : null}
           {/* (9 déc.) Ce mois · Bénéfice · Par site · l'essentiel en liste : chargés à part, en bas (rien au démarrage, rien ne bouge). */}
           <React.Suspense fallback={null}><AujourdhuiV4Plus chiffres={chiffres} lu={lu} objectif={objectif} comptes={comptes} stats2={stats2} offresSR={offresSR} pret={pret} n={n} nRet={nRet} nGeste={ebayExp ? nEbayExp : null}
             montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits} courbe={courbe}/></React.Suspense>

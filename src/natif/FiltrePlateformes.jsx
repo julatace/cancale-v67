@@ -19,8 +19,10 @@ import { Feuille } from './Feuille.jsx';
 import { montrerChoix, suivreBords } from './defileChoisi.js';   // (15 déc., ventes-iphone)
 import { Groupe } from './Groupe.jsx';
 import { Rangee } from './Rangee.jsx';
+import BientotLigne from './BientotLigne.jsx';   // (31 déc.) la feuille « Plateformes » annonce une fois les sites cachés
 import './visuel/inventaire.css';
 import { useRelusVinted } from '../etatExtension/relus.js';   // (21 déc., niveau Revolut) « Relu il y a … » sous chaque compte Vinted
+import { observerTaille } from '../tailleObservee.js';
 
 const EVT = 'vrm:filtre-plateforme';
 
@@ -239,7 +241,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   // (12 déc., onglets-justes P11) Un total de 0 alors qu'AUCUN site n'est lu n'est pas un 0 : « pas su » (le nombre se tait).
   const toutPasLu = Array.isArray(sites) && sites.length > 0 && sites.every((o) => o && o.pasLu);
   const nT = Number.isFinite(total) && !(toutPasLu && total === 0) ? total : null;
-  // (22 déc.) Un OUTIL (Kops, V-Tools) lit des achats déjà comptés sous Vinted : il n'entre ni dans la somme ni dans « un article sur deux sites ».
+  // (22 déc.) Un OUTIL (Kops) lit des achats déjà comptés sous Vinted : il n'entre ni dans la somme ni dans « un article sur deux sites ».
   const sommeSites = sites.reduce((n, o) => n + (!o.pasLu && !OUTILS_ACHAT.includes(o.cle) && Number.isFinite(Number(o.n)) ? Number(o.n) : 0), 0);
   // (17 déc., annonces-filtres) `plusieursFixe` : l'écran décide sur ses nombres SANS filtre, pour que la ligne ne vienne ni ne parte
   // quand une marque est cochée (la liste ne bouge pas).
@@ -259,7 +261,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   // (8 déc. soir, CI « rien ne bouge ») Achats : 20 s au plus (4 avant ; les autres écrans gardent 4 s) : sur une machine lente la lecture arrive vers 15 s, la rangée se
   // montrait à 4 s (« Toutes 0 », le total vaut 0 avant la lecture) puis « Vinted 240 » prenait sa place et « Comptes » glissait
   // de 20 px. Un vendeur sans achat voit sa rangée au bout des 20 s (aucun site ne se lit chez lui).
-  React.useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), ecran === 'achats' ? 20000 : 4000); return () => clearTimeout(t); }, [ecran]);
+  // (30 déc., banc onglets-v3 V1 à 1512) Ventes aussi : sur une machine chargée « Vinted 30 » arrivait 4,5 s après la rangée (le total des
+  // ventes se lit avec les ventes) et la rangée s'élargissait sous le doigt.
+  React.useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), ecran === 'achats' || ecran === 'ventes' ? 20000 : 4000); return () => clearTimeout(t); }, [ecran]);
   const attente = !attenteFinie && (!Number.isFinite(total) || !sites.length) && !sites.some((o) => !o.pasLu);
   // (11 déc., vestiaire-finitions — coordinateur : « la pilule “Vestiai” coupée ») Quand la rangée des sites déborde, chaque site
   // se dit par son LOGO et son nombre (le nom reste dans `aria-label`), « Tous les sites » se dit court ; si elle déborde encore,
@@ -307,10 +311,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     mesurer();
     // La pilule choisie s'épaissit (600) une image plus tard : le fondu se relit à l'image suivante.
     const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(mesurer) : 0;
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(mesurer) : null;
-    if (ro) { ro.observe(d); for (const c of d.children) ro.observe(c); }
+    const finTaille = observerTaille([d, ...d.children], mesurer);
     d.addEventListener('scroll', mesurer, { passive: true });
-    return () => { if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); d.removeEventListener('scroll', mesurer); };
+    return () => { if (raf) cancelAnimationFrame(raf); finTaille(); d.removeEventListener('scroll', mesurer); };
   }, [sigRangee]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (15 déc., ventes-iphone — capture iPhone de Julien : sous « Terminées », la pilule Vestiaire COCHÉE était sous le fondu, hors de
   // l'écran : « Terminées 2 173 » (Vinted + Vestiaire) semblait ne pas valoir « Vinted 2 172 ») Une pilule cochée est à l'écran : la
@@ -362,6 +365,19 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
           </span>
         </Puce>
         <Feuille ouverte={ouverte === 'sites'} onFermer={() => setOuverte(null)} titre={tr('fsc.plateformes')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'sites' }}>
+          {/* (31 déc., capture iPhone de Julien : la feuille « Plateformes » de Ventes VIDE — un titre, la croix, rien dessous) La puce
+              garde sa place une fois posée (« rien ne doit bouger », 27 déc.) ; Leboncoin et Vestiaire sont cachés (« Bientôt »,
+              src/plateformesVisibles.js) : un vendeur Vinted d'UN compte n'avait plus aucune rangée. La feuille n'est JAMAIS vide : le
+              site seul avec son nombre (déjà choisi : il n'y a rien d'autre), sinon « Tous » ou « Chargement… », puis la ligne « Bientôt ». */}
+          {vusSites.length === 1 ? <Groupe attrs={{ 'data-fsc-seul-site': vusSites[0].cle }}>
+            <Rangee icone={<LogoSite site={vusSites[0].cle} taille={18}/>} titre={nomSiteOuOutil(vusSites[0].cle)} valeur={vusSites[0].pasLu ? '—' : nFr(vusSites[0].n)} sousTitre={vusSites[0].pasLu ? tr('fp.pasLu') : ''}
+              fin={vusSites[0].pasLu ? null : 'coche'} attrs={{ 'data-fsc-site': vusSites[0].cle, 'data-fp-site': vusSites[0].cle, 'data-fsc-n': vusSites[0].pasLu ? undefined : String(vusSites[0].n), 'aria-pressed': 'true' }}/>
+          </Groupe> : null}
+          {!vusSites.length ? <Groupe attrs={{ 'data-fsc-seul-site': '' }}>
+            {nT == null && !ensemble
+              ? <Rangee titre={tr('panne.enCours')} indisponible attrs={{ 'data-fsc-lecture': '' }}/>
+              : <Rangee titre={tr('fsc.toutes')} valeur={nT == null ? '' : nFr(nT)} fin="coche" attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'aria-pressed': 'true' }}/>}
+          </Groupe> : null}
           {vusSites.length > 1 ? <Groupe>
             <Rangee titre={tr('fsc.toutes')} valeur={nT == null ? '' : nFr(nT)} fin={!choixSites.length ? 'coche' : null} onClick={() => { if (choixSites.length) onSites([]); }}
               attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'aria-pressed': !choixSites.length ? 'true' : 'false' }}/>
@@ -371,6 +387,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
                 attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-pressed': choixSites.includes(o.cle) ? 'true' : 'false' }}/>)}
           </Groupe> : null}
           {aComptes ? <Groupe><Rangee titre={tr('fsc.comptes')} valeur={valComptes} fin="chevron" onClick={() => setOuverte('comptes')} attrs={{ 'data-fsc-ouvrir': 'comptes', 'aria-haspopup': 'dialog' }}/></Groupe> : null}
+          <BientotLigne/>
         </Feuille>
         {aComptes ? <FeuilleComptes ouverte={ouverte === 'comptes'} onFermer={() => setOuverte(null)} comptes={comptes} choixComptes={choixComptes} onComptes={onComptes} attente={attente}/> : null}
       </>

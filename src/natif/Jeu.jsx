@@ -11,6 +11,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { cx } from './outils.js';
+import { useFrappe } from './frappeNumero.js';
 import './jeu.css';
 
 // Le N° tel qu'il est écrit sur le carton (« 124 », « B230 ») — sinon '' (rien n'est inventé ni reformaté).
@@ -18,9 +19,10 @@ export const numeroPropre = (n) => { const s = n == null ? '' : String(n).trim()
 
 export function EtiquetteN({ numero, className = '', attrs = null }) {
   const n = numeroPropre(numero);
+  const frappe = useFrappe(n, 'r');   // (29 déc.) le N° donné tout seul se grave une fois (src/natif/frappeNumero.js)
   if (!n) return null;
   return (
-    <span className={cx('n-etiq', className)} data-n-etiq={n} role="img" aria-label={tr('natif.plaque.numero', { numero: n })} {...(attrs || {})}>
+    <span className={cx('n-etiq', frappe && 'n-frappe', className)} data-n-etiq={n} data-n-frappe={frappe ? '1' : undefined} role="img" aria-label={tr('natif.plaque.numero', { numero: n })} {...(attrs || {})}>
       <span className="n-etiq-trou" aria-hidden="true"/>
       {/* « N° » et le numéro dans UN élément en ligne : le texte se lit « N°132 », d'un seul tenant (lecteur, copie, bancs) */}
       <span className="n-etiq-n" aria-hidden="true"><span className="n-etiq-pre">{tr('natif.plaque.prefixe')}</span>{n}</span>

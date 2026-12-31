@@ -88,7 +88,10 @@ const vivante = () => ({ access_token: 'x.' + Buffer.from(JSON.stringify({ sub: 
   //    peut pas ouvrir le panneau sans session.
   {
     const panneau = (g) => (g.j.navigations || []).concat(g.j.ongletsCrees || []).filter((n) => /\/\?vrm=panneau$/.test(String(n.url || '')));
+    // Les onglets du site répondent au message du fond (le panneau y vit) ; `repond: false` = une page ouverte avant l'installation.
+    const ecoute = (f, repond = true) => { f.msgs = []; f.ctx.chrome.tabs.sendMessage = (id, m, cb) => { f.msgs.push({ id, m }); if (typeof cb === 'function') cb(repond ? { ok: true } : undefined); }; };
     const g = faireFond({ src: SRC, store: { __sansSession: true }, onglets: [{ id: 7, url: 'https://www.vinted.fr/items/1-paire', status: 'complete', windowId: 1 }] });
+    ecoute(g);
     const refus = await g.envoyer({ from: 'cancale-popup', action: 'ouvrirPanneauAccueil', tab: 7 });
     dit(refus && refus.ok === false && !panneau(g).length, 'S7 sans session : « ouvrir le panneau » refusé, rien ne s’ouvre', JSON.stringify(refus));
     await g.envoyer({ from: 'cancale-popup', action: 'lierAvecVRM', urlActive: '', retourTab: 7 });
@@ -96,36 +99,45 @@ const vivante = () => ({ access_token: 'x.' + Buffer.from(JSON.stringify({ sub: 
     const r = d && d.nonce ? await g.ctx.recevoirSessionAdressee({ nonce: d.nonce, session: vivante() }) : null;
     await new Promise((ok2) => setTimeout(ok2, 700));
     const p = panneau(g);
-    dit(r && r.ok && p.length === 1 && p[0].id === 7 && p[0].url === 'https://www.vinted.fr/?vrm=panneau', 'S7 « Relier par vrm.center » réussi ⇒ le panneau s’ouvre sur son accueil, dans l’onglet Vinted de départ', JSON.stringify({ r, p }));
+    // ⚠️ 29 déc. (Julien : « quand je mets l'extension, ça ouvre directement une nouvelle page Vinted… enlève ça ») — remplace
+    //   5.453/5.455.2 : l'extension ne CRÉE ni ne RECHARGE jamais un onglet du site. La liaison demandée ouvre le panneau SUR PLACE
+    //   (message `panneauConnexion`) dans un onglet du site qui répond et ne charge pas ; aucun ⇒ rien ne s'ouvre, c'est dit.
+    const ici = (g2) => (g2.msgs || []).filter((m) => m.m && m.m.action === 'panneauConnexion').map((m) => m.id);
+    dit(r && r.ok && !p.length && JSON.stringify(ici(g)) === '[7]', 'S7 « Relier par vrm.center » réussi ⇒ le panneau s’ouvre sur place dans l’onglet Vinted de départ (aucun onglet créé ni rechargé)', JSON.stringify({ r, p, ici: ici(g) }));
     const ok7 = await g.envoyer({ from: 'cancale-popup', action: 'ouvrirPanneauAccueil', tab: 7 });
-    dit(ok7 && ok7.ok === true && panneau(g).length === 2, 'S7 connectée : « Me connecter » réussi / « Ouvrir le panneau » ⇒ le panneau (même lien)', JSON.stringify(ok7));
+    dit(ok7 && ok7.ok === true && ok7.ici === true && !panneau(g).length && ici(g).length === 2, 'S7 connectée : « Ouvrir le panneau » ⇒ le panneau sur place (même onglet)', JSON.stringify(ok7));
     const h = faireFond({ src: SRC, store: { __sansSession: true }, onglets: [{ id: 7, url: 'https://www.vinted.fr/items/1-paire', status: 'complete', windowId: 1 }] });
+    ecoute(h);
     const d2 = await h.ctx.demanderLiaison({ pour: UID, force: true });
     const r2 = d2 && d2.nonce ? await h.ctx.recevoirSessionAdressee({ nonce: d2.nonce, session: vivante() }) : null;
     await new Promise((ok2) => setTimeout(ok2, 700));
-    dit(r2 && r2.ok && !panneau(h).length, 'S7 une liaison que l’app fait sans sa demande : aucun panneau ouvert', JSON.stringify({ r2, p: panneau(h) }));
+    dit(r2 && r2.ok && !panneau(h).length && !ici(h).length, 'S7 une liaison que l’app fait sans sa demande : aucun panneau ouvert', JSON.stringify({ r2, p: panneau(h) }));
 
     // S8 — 5.455.2 (banc e2e, 27 nov. : « page.goto: net::ERR_ABORTED ») : le panneau ne prend JAMAIS un onglet qu'il est en
-    //    train de charger (`status: 'loading'`, `pendingUrl`) ni celui qu'il regarde ; l'onglet de départ d'abord, sinon un
-    //    onglet vinted.fr au repos (chargé), sinon un onglet NEUF. La liaison DEMANDÉE ouvre toujours le panneau (5.453).
-    const lier = async (onglets, retourTab) => {
+    //    train de charger (`status: 'loading'`, `pendingUrl`). 29 déc. : et l'extension n'ouvre plus d'onglet NEUF ni ne recharge
+    //    un onglet : un onglet au repos qui répond reçoit le panneau sur place ; aucun ⇒ rien (« le panneau t'y attend »).
+    const lier = async (onglets, retourTab, repond = true) => {
       const f = faireFond({ src: SRC, store: { __sansSession: true }, onglets });
+      ecoute(f, repond);
       await f.envoyer({ from: 'cancale-popup', action: 'lierAvecVRM', urlActive: '', retourTab });
       const dd = await f.ctx.demanderLiaison({ pour: UID });
       const rr = dd && dd.nonce ? await f.ctx.recevoirSessionAdressee({ nonce: dd.nonce, session: vivante() }) : null;
       await new Promise((ok2) => setTimeout(ok2, 700));
-      return { ok: !!(rr && rr.ok), nav: (f.j.navigations || []).map((n) => n.id), crees: (f.j.ongletsCrees || []).map((n) => n.url), p: panneau(f) };
+      return { ok: !!(rr && rr.ok), nav: (f.j.navigations || []).map((n) => n.id), crees: (f.j.ongletsCrees || []).map((n) => n.url), p: panneau(f), ici: ici(f) };
     };
+    const rien = (x) => x.ok && !x.nav.length && !x.crees.length;
     const charge = await lier([{ id: 7, url: 'https://www.vinted.fr/catalog', pendingUrl: 'https://www.vinted.fr/member/111', status: 'loading', active: false, windowId: 1 }], null);
-    dit(charge.ok && !charge.nav.includes(7) && charge.crees.length === 1 && charge.crees[0] === 'https://www.vinted.fr/?vrm=panneau', 'S8 un onglet vinted.fr EN TRAIN DE CHARGER n’est pas touché : le panneau s’ouvre dans un onglet NEUF', JSON.stringify(charge));
+    dit(rien(charge) && !charge.ici.includes(7), 'S8 un onglet vinted.fr EN TRAIN DE CHARGER n’est pas touché, aucun onglet neuf', JSON.stringify(charge));
     const pend = await lier([{ id: 7, url: 'https://www.vinted.fr/catalog', pendingUrl: 'https://www.vinted.fr/member/111', status: 'complete', active: false, windowId: 1 }], null);
-    dit(pend.ok && !pend.nav.includes(7) && pend.crees.length === 1, 'S8 une navigation en cours (`pendingUrl`) n’est pas coupée : onglet NEUF', JSON.stringify(pend));
+    dit(rien(pend) && !pend.ici.includes(7), 'S8 une navigation en cours (`pendingUrl`) n’est pas coupée, aucun onglet neuf', JSON.stringify(pend));
     const actif = await lier([{ id: 7, url: 'https://www.vinted.fr/catalog', status: 'complete', active: true, windowId: 1 }], null);
-    dit(actif.ok && !actif.nav.includes(7) && actif.crees.length === 1, 'S8 l’onglet vinted.fr qu’il regarde (actif) n’est pas détourné : onglet NEUF', JSON.stringify(actif));
+    dit(rien(actif) && JSON.stringify(actif.ici) === '[7]', 'S8 l’onglet vinted.fr qu’il regarde n’est ni rechargé ni détourné : le panneau s’y ouvre sur place', JSON.stringify(actif));
     const repos = await lier([{ id: 9, url: 'https://www.vinted.fr/catalog', status: 'loading', active: false, windowId: 1 }, { id: 7, url: 'https://www.vinted.fr/catalog', status: 'complete', active: false, windowId: 1 }], null);
-    dit(repos.ok && repos.nav.length === 1 && repos.nav[0] === 7 && !repos.crees.length, 'S8 un onglet vinted.fr AU REPOS (chargé) est repris, celui qui charge laissé', JSON.stringify(repos));
+    dit(rien(repos) && JSON.stringify(repos.ici) === '[7]', 'S8 un onglet vinted.fr AU REPOS reçoit le panneau sur place, celui qui charge laissé', JSON.stringify(repos));
     const depart = await lier([{ id: 7, url: 'https://www.vinted.fr/items/1-paire', status: 'loading', windowId: 1 }], 7);
-    dit(depart.ok && !depart.nav.includes(7) && depart.crees.length === 1, 'S8 même l’onglet de départ, s’il charge, n’est pas coupé : onglet NEUF', JSON.stringify(depart));
+    dit(rien(depart) && !depart.ici.includes(7), 'S8 même l’onglet de départ, s’il charge, n’est pas coupé, aucun onglet neuf', JSON.stringify(depart));
+    const muet = await lier([{ id: 7, url: 'https://www.vinted.fr/catalog', status: 'complete', active: false, windowId: 1 }], 7, false);
+    dit(rien(muet), 'S8 un onglet qui ne répond pas : rien n’est créé ni rechargé (le panneau l’attend)', JSON.stringify(muet));
   }
 
   console.log(`\n${ko ? '❌' : '✅'} connexion simple : ${ok} vert(s), ${ko} rouge(s)`);

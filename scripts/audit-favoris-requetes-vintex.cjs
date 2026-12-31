@@ -313,7 +313,8 @@ const court = (f, r) => JSON.stringify({ r: r && (r.json || r.erreur), v: f.j.vi
   { const f = monter(Object.assign({}, MESUREE, { auto: true, dressing: [{ id: 101, title: 'B', price: { amount: '38.0', currency_code: 'EUR' } }], dressingAncien: true, article: { status: 200, body: { item: { id: 101, price: { amount: '60.0', currency_code: 'EUR' } } } } })); const r = await jouer(f);
     dit(res(r).resultat === 'envoye' && parti(f), 'V44 auto : dressing ANCIEN à 38 € (sous le mini 40) mais l’article lu à 60 € ⇒ pas sauté à tort, envoyé', court(f, r)); }
   { const f = monter(Object.assign({}, MESUREE, { auto: true, article: { status: 200, body: { item: { id: 101, price: { amount: '39.0', currency_code: 'EUR' } } } } })); const r = await jouer(f);
-    dit(res(r).resultat === 'ignore' && res(r).raison === 'sous_prix_mini' && !ecr(f).length, 'V44b auto : l’article lu à 39 € (sous le mini 40) ⇒ sauté AVANT toute écriture', court(f, r)); }
+    // ⚠️ 29 déc. (Julien, 20 h 44 : « pas de question de prix minimum… c’est 5 par rapport au prix auquel s’affichait ») : le prix mini ne joue plus.
+    dit(res(r).resultat === 'envoye' && parti(f), 'V44b auto : l’article lu à 39 € (prix mini 40) ⇒ le message part quand même, avec −X % du prix affiché (29 déc.)', court(f, r)); }
   // 5.455.5 (C7/C8) : le bail renouvelé tant que la tentative est menée, plus rien après ; la carte ET le mode auto le tiennent.
   { const f = monter(MESUREE); f.ctx.__vrmBailFavoriMs = 40; f.ctx.globalThis && (f.ctx.globalThis.__vrmBailFavoriMs = 40);
     await f.ctx.avecBailFavori(UID, JETON, () => new Promise((ok) => setTimeout(ok, 230)));

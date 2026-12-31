@@ -120,7 +120,13 @@ async function scenario(nav, ICI, vue, piege) {
         const attendreRangee = (txt) => pg.waitForFunction((txt) => [...document.querySelectorAll('button, a, [role="button"], [role="link"], [tabindex]')].some((e) => e.getClientRects().length && !e.closest('[hidden],[inert]') && (e.innerText || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] === txt), txt, { timeout: 15000, polling: 300 }).catch(() => {});
         // (21 déc., parametres-clairs) La catégorie s'appelle « Sécurité des données » (avant : « Données ») ; sa rangée du même nom
         // se touche par SON attribut (à l'ordinateur, la catégorie reste visible dans la colonne : un texte seul la retoucherait).
-        await attendreRangee('Sécurité des données'); await toucher('Sécurité des données');
+        // (30 déc.) Depuis le train du 26 déc. la catégorie s'AFFICHE « Données et sécurité » (chemins « Paramètres → … » au nom
+        // affiché) ; sa rangée intérieure garde « Sécurité des données ». La catégorie se touche donc par SON attribut
+        // (`data-pm-cat="securite-donnees"`, le dessin de sa rangée), comme Julien touche la rangée qu'il voit — plus par un nom.
+        const cat = pg.locator('button:has([data-pm-cat="securite-donnees"]), [role="button"]:has([data-pm-cat="securite-donnees"])').filter({ visible: true }).first();
+        await cat.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
+        if (await cat.count()) { await cat.click().catch(() => {}); await pg.waitForTimeout(800); }
+        else { await attendreRangee('Sécurité des données'); await toucher('Sécurité des données'); }
         const rangee = pg.locator('[data-reglage-securite-donnees]').filter({ visible: true }).first();
         await rangee.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
         await rangee.click().catch(() => {}); await pg.waitForTimeout(1500);

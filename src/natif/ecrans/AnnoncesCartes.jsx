@@ -12,6 +12,7 @@ import React from 'react';
 import { VignetteV4, titreSansTaille } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
 import { tr, localeCourante } from '../../i18n/index.js';
 import { Plaque } from '../Plaque.jsx';
+import { useFrappe } from '../frappeNumero.js';   // (29 déc.) le N° donné tout seul se grave une fois
 import { LogoSite } from '../LogoSite.jsx';
 import { Glyphe } from '../icones.jsx';
 import { cx, mouvementReduit } from '../outils.js';
@@ -108,9 +109,10 @@ export const idCarteAnnonce = (a) => { const v = a && Array.isArray(a.annonces) 
 // En sélection (Actions) ou sans action : affiché seulement. Aucune invitation à « écrire » le N° (11 déc.) : un emplacement, pas un rappel.
 export function EmplacementN({ a, selection = null, onNumero = null, enSaisie, onSaisie }) {
   const vide = !a.numero;
+  const frappe = useFrappe(a.numero && !a.doublon ? a.numero : '', 'r');   // (29 déc.) avant tout retour : un crochet
   // (27 déc.) Pas de N° et rien en attente : rien d'écrit (« N° — » n'apprenait rien et serrait le titre). Le poser reste dans la fiche.
   if (vide && !a.filigrane && !enSaisie) return null;
-  const corps = a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>)
+  const corps = a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className={'n-v3-n n-ar-etiq' + (frappe ? ' n-frappe' : '')} data-inv-n={a.numero} data-n-frappe={frappe ? '1' : undefined}>{a.numero}</span>)
     : <span className="n-v3-n n-ar-etiq n-ar-etiq-vide" data-ar-num-vide="" {...(a.filigrane ? { 'data-ar-num-attend': a.filigrane.etat, title: tr('natif.plaque.compare') } : {})} aria-hidden={a.filigrane ? undefined : 'true'}>{a.filigrane ? tr('natif.plaque.bientot') : <>{tr('natif.plaque.prefixe')} —</>}</span>;
   if (!onNumero || typeof onNumero !== 'object' || selection) return vide && selection ? null : corps;
   return <NumeroEnPlace a={a} action={onNumero} repos={corps} variante="rangee" enSaisie={enSaisie} onSaisie={onSaisie}/>;
@@ -205,7 +207,10 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
   // (24 déc., etiquetage-design) Le N° en saisie : la rangée cesse d'être un <button> (un champ n'entre pas dans un bouton) —
   // même classe, même place ; elle redevient un bouton à la fin de la saisie.
   const [saisieN, setSaisieN] = React.useState(false);
-  const Corps = saisieN ? 'div' : 'button';
+  // (30 déc., banc accessibilité 390 : nested-interactive) La plaque N° qui se touche (NumeroEnPlace, role=button) n'entre plus
+  // DANS un <button> : le corps est une boîte, et le bouton qui ouvre la fiche (`n-ar-ouvrir`) la couvre en entier, posé à côté
+  // de la plaque (frère, jamais parent). Même toucher partout sur la rangée, même clavier (Tab, Entrée), le nom lu = titre + prix.
+  const idRangee = React.useId();
   // (24 déc., train ext 19 `numtuile` × etiquetage-design) Le lien de la tuile du panneau (`?annonce=<id>&numero=modifier`) : la
   // rangée de CETTE annonce (son identifiant Vinted, jamais un titre) passe EN SAISIE, sans feuille ; l'offre relue au moment.
   React.useEffect(() => {
@@ -254,8 +259,10 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
           onClick={(e) => { e.stopPropagation(); if (x.porte) return; setOuvert(false); x.onClick(); }}>{Icon && x.icone ? <Icon name={x.icone} size={20}/> : null}<span>{x.libelle}</span>{x.porte ? <small className="vrm-agir-pc" data-agir-pc="">{x.porte.raison}</small> : null}</button>)}
       </span> : null}
       <span className="n-ar-glisse" data-nouveau-hote="" ref={corpsRef} style={rap ? { touchAction: 'pan-y' } : undefined} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
-        <Corps {...(saisieN ? { role: 'group', 'data-ar-saisie': '' } : { type: 'button', onClick: clic })} className="n-ar-corps" data-n-famille="rangee"
-          onContextMenu={plusG ? (e) => { e.preventDefault(); setOuvert(false); onGestes(a); } : undefined} aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}>
+        <div {...(saisieN ? { role: 'group', 'data-ar-saisie': '' } : { onClick: clic })} className="n-ar-corps" data-n-famille="rangee" data-ar-cochee={selection ? (selection.cochee ? '1' : '0') : undefined}
+          onContextMenu={plusG ? (e) => { e.preventDefault(); setOuvert(false); onGestes(a); } : undefined}>
+          {saisieN ? null : <button type="button" className="n-ar-ouvrir" aria-labelledby={idRangee + 't ' + idRangee + 'p'}
+            aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}/>}
           {selection ? <span className="n-ar-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={16}/> : null}</span> : null}
           <span className="n-ar-photo">{v4 ? <VignetteV4 src={a.photo || ''} taille={50} rayon={14}/> : <PhotoCadre a={a} Photo={Photo} taille={20}/>}</span>
           {/* (9 déc., maquette v4 02) « Modèle · taille » ; dessous la plaque N° puis « Site · 3 j » ; à droite le prix et « ♡ 4 ». Aucune
@@ -266,7 +273,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                   nouveau-vendeur), par une boîte insécable ; le TEXTE reste le même, espaces ordinaires (banc studio-photo) */}
               {/* (17 déc., revue des actions groupées) En sélection, le titre prend toute la largeur ; la taille descend en ligne 2, après la plaque
                   (« Adidas Samba blanche ·… » coupait la taille). */}
-              <span className="n-ar-titre"><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre ? titreSansTaille(a.titre, a.taille) : tr('egalite.sansTitre')}</span>
+              <span className="n-ar-titre" id={idRangee + 't'}><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre ? titreSansTaille(a.titre, a.taille) : tr('egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
                 <EmplacementN a={a} selection={selection} onNumero={onNumero} enSaisie={saisieN} onSaisie={setSaisieN}/>
                 {/* (23 déc., offres-v3 — Julien : « le 37 jours, j'aime pas », « le 47 favoris, mets-le en filtre ») La petite carte dit
@@ -281,11 +288,11 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                     {a.filigrane ? <MotFiligrane f={a.filigrane}/> : null}</>}
               </span>
             </span>
-            <span className="n-ar-v4-droite">{prix}</span>
+            <span className="n-ar-v4-droite" id={idRangee + 'p'}>{prix}</span>
           </> : <span className="n-ar-texte">
             <span className="n-ar-haut">
-              <span className="n-ar-titre">{a.titre || tr('egalite.sansTitre')}</span>
-              <span className="n-ar-droite">{prix}</span>
+              <span className="n-ar-titre" id={idRangee + 't'}>{a.titre || tr('egalite.sansTitre')}</span>
+              <span className="n-ar-droite" id={idRangee + 'p'}>{prix}</span>
             </span>
             {/* (8 déc., cases-fixes-2) N° pas encore posé par la numérotation (`numPasSu`) : la ligne d'infos tient sa place, invisible — le N° qui arrive ne pousse rien. */}
             <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
@@ -300,7 +307,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               <span className="n-ar-stats">{bouts}</span>
             </span>
           </span>}
-        </Corps>
+        </div>
         {onGestes && !selection && !plusG ? <BoutonPlus a={a} onGestes={onGestes} className="n-ar-plus"/> : null}
       </span>
     </div>

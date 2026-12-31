@@ -130,6 +130,7 @@ const COUPLES = {
   'src/fiscalitePays.js|www.vmi.lt': ['lien', LIEN + ' — la SOURCE officielle d’un seuil fiscal du pays, ouverte sur SON toucher (23 déc., international-ebay)'],
   'src/fiscalitePays.js|www.porezna-uprava.gov.hr': ['lien', LIEN + ' — la SOURCE officielle d’un seuil fiscal du pays, ouverte sur SON toucher (23 déc., international-ebay)'],
   'src/pays.js|www.irs.gov': ['lien', LIEN + ' — la SOURCE officielle d’une règle du pays (1099-K), ouverte sur SON toucher (23 déc., international-ebay)'],
+  'src/natif/ecrans/AchatsV3.jsx|www.vinted.fr': ['lien', LIEN + ' — colis à retirer sans QR reçu : « Ouvrir dans Vinted », SA conversation (n° lu), sur SON toucher (31 déc., v18-retrait)'],
   'src/natif/ecrans/RetoursUnis.jsx|www.vinted.fr': ['lien', LIEN + ' — « Retours et litiges » : ouvrir SA conversation (obtenir le bordereau, voir le litige), sur SON toucher (27 déc.)'],
   'src/taches/Taches.jsx|www.vinted.fr': ['lien', LIEN + ' — tâche en échec : ouvrir la conversation ou l’annonce, sur SON toucher (27 déc.)'],
   'src/secours/BandeauSecours.jsx|www.vinted.fr': ['lien', LIEN + ' — mode secours : « Ouvrir Vinted » sur SON toucher (22 déc., lancement-secours)'],
@@ -452,9 +453,7 @@ const COUPLES = {
   'src/premiersPas/regle.js|www.leboncoin.fr': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Leboncoin » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
   'src/premiersPas/regle.js|www.vestiairecollective.com': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Vestiaire » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
   'src/premiersPas/regle.js|kops.gg': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Kops » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
-  'src/outilSuivi.js|v-tools.com': ['lien', LIEN + ' — « Ouvrir VTools » du suivi de connexion (5.578, un onglet à lui, jamais appelé par VRM)'],
   'src/bots.js|kops.gg': ['lien', LIEN + ' — la liste unique des outils d’achat (`origine` : où OUVRIR l’outil, sur SON toucher ; jamais appelé par VRM — 23 déc., ext. 5.785 `botstout`)'],
-  'src/bots.js|v-tools.com': ['lien', LIEN + ' — la liste unique des outils d’achat (`origine` : où OUVRIR l’outil, sur SON toucher ; jamais appelé par VRM — 23 déc., ext. 5.785 `botstout`)'],
   'src/bots.js|souk.to': ['lien', LIEN + ' — la liste unique des outils d’achat (`origine` : où OUVRIR l’outil, sur SON toucher ; jamais appelé par VRM — 23 déc., ext. 5.785 `botstout`)'],
   'src/ecrans/AnnoncesEgalite.jsx|www.vinted.fr': ['lien', LIEN + ' — une annonce SANS N° touchée dans Annonces : sa page Vinted ouverte dans un onglet, sur SON toucher (23 déc., annonces froides)'],
   'src/outilSuivi.js|souk.to': ['lien', LIEN + ' — « Ouvrir Souk » du suivi de connexion (21 déc., ext. 5.753 `soukcapte`, un onglet à lui, jamais appelé par VRM)'],
@@ -465,6 +464,8 @@ const COUPLES = {
   // (13 nov., lot 89) Colissimo / La Poste (« Suivi v2 ») et UPS (« Tracking »), lus par le serveur avec la clé de l'installation.
   'api/_lib/transporteurs-lecture.js|lgonxzrzjcqthjtbdpzo.supabase.co': ['politique', 'base'],
   'api/_lib/transporteurs-lecture.js|vrm.center': ['vrm', 'le User-Agent honnête de VRM'],
+  'src/facturePro/emailCarte.js|vrm.center': ['vrm', 'VRM lui-même (le lien « vrm.center » du pied et la forme du lien signé « Voir ma facture », jamais appelés ; aucune image hébergée — 31 déc.)'],
+  'src/facturePro/pdf.js|vrm.center': ['vrm', 'VRM lui-même (le lien « vrm.center » imprimé dans le PDF de la facture, une annotation, jamais appelé — 30 déc.)'],
   'src/facturePro/messageConversation.js|vrm.center': ['vrm', 'VRM lui-même (le lien d’exemple de l’aperçu du message de facture, jamais appelé — 29 nov., factures-acheteur-2)'],
 };
 // (24 oct.) Ce que la politique doit dire même si l'hôte n'est pas écrit dans

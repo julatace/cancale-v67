@@ -1,4 +1,6 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
+import ecran_ebayInnov from './es/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
+import ecran_coupDoeil from './es/coupDoeil.js';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
 import ecran_propositions101 from './es/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './es/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './es/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -225,7 +227,7 @@ import ecran_kops_capte from './es/kops.js';   // (7 déc.) Kops : comptes et ac
 import ecran_venteArrivee from './es/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_vestiaireTout from './es/vestiaireTout.js';   // (11 déc.) le compte Vestiaire en entier
 import ecran_ventesEmailSites from './es/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
-import ecran_outils_suivi from './es/outils.js';   // (7 déc.) Kops / VTools : suivi de connexion, e-mails reliés
+import ecran_outils_suivi from './es/outils.js';   // (7 déc.) Kops : suivi de connexion, e-mails reliés
 import ecran_mails_cycle from './es/mailsCycle.js';   // (7 déc.) conseils par e-mail, adresses de réception neutres
 import ecran_verre2 from './es/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './es/fiched.js';
@@ -466,7 +468,9 @@ import ecran_stats_sites from './es/statsSites.js';   // (17 déc.) statistiques
 import ecran_arret_visible from './es/arretVisible.js';   // (23 déc., ext. 5.794) « Tout arrêter » se voit partout
 import ecran_train_app7 from './es/trainApp7.js';   // (24 déc.) textes des modules partagés (trOu)
 import ecran_brancher_claude from './es/brancherClaude.js';   // (28 déc., lot v18-mcp) brancher Claude (lecture seule)
-import ecran_revue_achats29 from './es/revueAchats29.js';   // (29 déc.) revue des achats : textes passés par tr()
+import ecran_revue_achats29 from './es/revueAchats29.js';
+import ecran_lancement30 from './es/lancement30.js';   // (30 déc., lancement) Paramètres rangés, e-mails, Vinted Pro, démarrage
+import ecran_vente_lot29 from './es/venteLot29.js';   // (29 déc.) vente en lot dépliée   // (29 déc.) revue des achats : textes passés par tr()
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -2575,44 +2579,17 @@ export default {
   "lbcplus.remise.erreur.passe": "Esta hora ya pasó.",
   "lbcplus.remise.erreur.loin": "Como máximo dentro de 4 meses.",
   "lbcplus.remise.erreur.forme": "Cita ilegible: nada guardado.",
-  "lbcplus.repub.intro": "Borrado y vuelto a publicar como nuevo. {max} como máximo por pasada, una vez cada {j} días por anuncio.",
-  "lbcplus.repub.limiteLabel": "Un anuncio como máximo una vez cada",
   "lbcplus.repub.jours": "{j} d",
-  "lbcplus.repub.tropTot": "Republicado el {le} · de nuevo el {prochaine}",
-  "lbcplus.repub.parQui": "¿Quién republica?",
-  "lbcplus.repub.parExtension": "La extensión",
-  "lbcplus.repub.parMain": "Yo, a mano",
-  "lbcplus.repub.extExplique": "Caja fuerte, borrado, nuevo anuncio, relectura: un anuncio a la vez.",
-  "lbcplus.repub.mainExplique": "VRM prepara cada ficha (texto, precio, fotos); tú republicas en Leboncoin y marcas.",
   "lbcplus.repub.ordre": "Orden",
   "lbcplus.repub.monter": "Subir",
-  "lbcplus.repub.descendre": "Bajar",
-  "lbcplus.repub.espacement": "Tiempo entre dos anuncios",
   "lbcplus.repub.fixe": "Fijo",
-  "lbcplus.repub.alea": "Al azar",
-  "lbcplus.repub.toutesLes": "Un anuncio cada",
   "lbcplus.repub.entre": "Entre",
   "lbcplus.repub.et": "y",
-  "lbcplus.repub.attenteTotale": "Unos {min} min de espera en total para {n} anuncios.",
-  "lbcplus.repub.pauseEntre": "Tiempo elegido entre dos anuncios",
-  "lbcplus.repub.coffreEnCours": "Guardando en la caja fuerte…",
-  "lbcplus.repub.coffreKo": "sin tocar — VRM no pudo guardar su ficha en la caja fuerte. Parada.",
   "lbcplus.repub.relue": "republicado ✓ — releído en «Mis anuncios», N.º{num} conservado",
-  "lbcplus.repub.pasRelue": "republicado ✓ — aún no releído: lo será en la próxima lectura",
-  "lbcplus.repub.mainIntro": "En este orden: borra el anuncio antiguo, publica el nuevo con este texto y estas fotos, y marca.",
-  "lbcplus.repub.copierTitre": "Copiar el título",
-  "lbcplus.repub.copierDescription": "Copiar la descripción",
-  "lbcplus.repub.copierPrix": "Copiar el precio",
   "lbcplus.repub.copie": "Copiado",
   "lbcplus.repub.copieKo": "Nada copiado: el navegador se negó. Selecciona el texto a mano.",
   "lbcplus.repub.photo": "Foto {n}",
-  "lbcplus.repub.ouvrirAncienne": "Abrir el antiguo ↗",
   "lbcplus.repub.deposer": "Publicar en Leboncoin ↗",
-  "lbcplus.repub.cestFait": "Hecho",
-  "lbcplus.repub.mainFaitTitre": "¿N.º{num} republicado en Leboncoin?",
-  "lbcplus.repub.mainFaitDesc": "VRM anota la fecha (el límite por anuncio cuenta desde hoy). El nuevo anuncio se releerá en la próxima lectura.",
-  "lbcplus.repub.mainFaitOk": "Sí, hecho",
-  "lbcplus.repub.mainFaite": "Hecho ✓",
   // ── vestiaire-plus (11 nov.) : parcours, photos, baisse de prix, offres dans Ma journée
   "vcBaisse.suivi.titre": "Bajar el precio en Vestiaire ({baisse})",
   // ── creerVinted (lot annonce-vinted, 11 nov.)
@@ -3075,6 +3052,8 @@ export default {
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
   ...ecran_parametresRefaits,
+  ...ecran_ebayInnov,
+  ...ecran_coupDoeil,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,
@@ -3122,4 +3101,6 @@ export default {
   ...ecran_finitions28,
   "base.lente": "VRM tarda en responder",
   ...ecran_revue_achats29,
+  ...ecran_vente_lot29,
+  ...ecran_lancement30,
 };

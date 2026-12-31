@@ -28,6 +28,8 @@ import { lazySur } from './chargementSur.js';
 // (la sortie se joue).
 const TutoBoite = lazySur(() => import('./TutoBoite.jsx'));   // lazySur : un morceau qui rate est relancé, puis « Mettre à jour VRM » (audit-ouverture)
 import { FILTRE_VENTE } from './relierBoite.js';   // (26 déc.) la chaîne du filtre Gmail : une liste d'expéditeurs, celle-là
+import { videoTuto } from './tutoVideo.js';
+import { captureEtape, cleCapture } from './tutoCaptures.js';
 import { REGLES_A_POSER, CLE_REGLES, reglesLues, basculerRegle, chapitresTuto } from './tutoBoite.js';
 import './adresse-reception.css';   // ChoixCompte et Verification gardent leur dessin
 import './relier-ma-boite.css';
@@ -152,40 +154,29 @@ function LanceurTuto({ onOuvrir }) {
   </button>;
 }
 
-// ── LA CAPTURE DESSINÉE ─────────────────────────────────────────────────────
-// Une fenêtre neutre « exemple » : aucune vraie capture, aucun logo, aucune vraie adresse. La ligne à
-// toucher est cerclée d'accent, une flèche de souris posée dessus (figée en mouvement réduit).
-function Scene({ scene, nom }) {
-  if (!scene) return null;
-  const items = scene.items || [];
-  const s = scene.surligne;
-  const fleche = <svg className="n-relier-fleche" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 3l13 9-6 1.4L15.5 20l-2.7 1.2-3.4-6.6L5 18.5z" fill="var(--n-carte)" stroke="var(--n-encre)" strokeWidth="1.5" strokeLinejoin="round"/></svg>;
-  let corps = null;
-  if (scene.k === 'menu') {
-    corps = <ul className="n-relier-sc-menu">{items.map((k, i) => <li key={k} data-surligne={i === s ? '1' : undefined}><span className="n-relier-sc-puce"/>{tr(k)}{i === s ? fleche : null}</li>)}</ul>;
-  } else if (scene.k === 'champ') {
-    corps = <div className="n-relier-sc-champ"><p className="n-relier-sc-lib">{tr(items[0])}</p>
-      <div className="n-relier-sc-saisie" data-surligne="1"><span>{scene.mot || tr('relier.sc.tonAdresse')}</span><i className="n-relier-sc-curseur"/></div>
-      <span className="n-relier-sc-btn">{tr(items[1])}{fleche}</span></div>;
-  } else if (scene.k === 'code') {
-    corps = <div className="n-relier-sc-champ"><p className="n-relier-sc-lib">{tr(items[0])}</p>
-      <div className="n-relier-sc-cases" data-surligne="1">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i}/>)}</div>
-      <span className="n-relier-sc-btn">{tr(items[1])}{fleche}</span></div>;
-  } else if (scene.k === 'coche') {
-    const choix = scene.sansBouton ? items : items.slice(0, -1);
-    corps = <div className="n-relier-sc-champ"><ul className="n-relier-sc-coches">{choix.map((k, i) => <li key={k} data-coche={i === s ? '1' : '0'} data-surligne={i === s ? '1' : undefined}><span className="n-relier-sc-rond"/>{tr(k)}</li>)}</ul>
-      {scene.sansBouton ? null : <span className="n-relier-sc-btn">{tr(items[items.length - 1])}{fleche}</span>}</div>;
-  } else if (scene.k === 'regle') {
-    corps = <div className="n-relier-sc-champ"><div className="n-relier-sc-regle"><span>{tr(items[0])}</span><span className="n-relier-sc-menu-d">{tr(items[1])}</span><span className="n-relier-sc-saisie" data-surligne="1">{scene.mot || MOT_VINTED}{fleche}</span></div></div>;
-  }
-  return (
-    <figure className="n-relier-scene" data-scene={scene.k} aria-hidden="true">
-      <div className="n-relier-fen">
-        <div className="n-relier-fen-barre"><i/><i/><i/><span>{tr('relier.sc.exemple', { nom })}</span></div>
-        <div className="n-relier-fen-corps">{corps}</div>
-      </div>
-    </figure>
-  );
+// ── LE REPÈRE, ET LA VRAIE CAPTURE QUAND ELLE EXISTE (30 déc., lancement) ──────────
+// Plus de fenêtre dessinée (Julien : « nul ») : le libellé EXACT de la messagerie à toucher, en pastilles (« Transfert et
+// POP/IMAP »), et la VRAIE capture de l'étape si Julien l'a posée (src/tutoCaptures.js). Sans capture, l'emplacement reste
+// marqué dans la page, caché.
+function reperes(scene) {
+  const items = scene.items || [], s = scene.surligne;
+  if (scene.k === 'menu') return [items[s]].filter(Boolean).map((k) => tr(k));
+  if (scene.k === 'champ' || scene.k === 'code') return items.map((k) => tr(k));
+  if (scene.k === 'coche') return [items[s == null ? 0 : s]].filter(Boolean).map((k) => tr(k)).concat(scene.sansBouton ? [] : [tr(items[items.length - 1])]);
+  if (scene.k === 'regle') return [tr(items[0]), tr(items[1]), scene.mot || MOT_VINTED];
+  return [];
+}
+function Repere({ scene, cle, nom }) {
+  const cap = captureEtape(cle);
+  const mots = scene ? reperes(scene) : [];
+  return <>
+    {cap ? <figure className="n-relier-capture" data-capture={cap.cle}><img src={cap.src} alt={tr('lanc.relier.captureAlt', { nom })} loading="lazy" decoding="async"/></figure>
+      : <figure hidden data-capture-emplacement={cleCapture(cle)}/>}
+    {mots.length ? <div className="n-relier-repere" data-repere={scene.k} aria-label={tr('lanc.relier.aToucher')}>
+      <span className="n-relier-repere-lib">{tr('lanc.relier.aToucher')}</span>
+      <span className="n-relier-repere-mots">{mots.map((m, k) => <React.Fragment key={m + '#' + k}>{k ? <Glyphe nom="chevron" taille={12}/> : null}<b className="n-relier-repere-mot" translate="no">{m}</b></React.Fragment>)}</span>
+    </div> : null}
+  </>;
 }
 
 // ── LE CODE QUE SA MESSAGERIE ENVOIE À L'ADRESSE VRM (affiché tout seul) ────
@@ -235,6 +226,10 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
   const [tuto, setTuto] = useState(null);   // null fermé · n° du chapitre de départ
   const tutoVu = useRef(false); if (tuto != null) tutoVu.current = true;   // monté à sa 1re ouverture, gardé ensuite (la sortie se joue)
   const tutoMonte = tutoVu.current;
+  // (30 déc., lancement — Julien : les tutos dessinés sont « nuls », il veut les vraies images) le tuto animé dessine des
+  // fenêtres : son bouton ne paraît que quand le VRAI film de cette messagerie est posé (src/tutoVideo.js). L'animation reste
+  // dans le code (banc tuto-boite : `vrm_tuto_dessine` = '1' la rouvre, pour la vérifier seulement).
+  const tutoVisible = !!videoTuto(messagerie) || (() => { try { return localStorage.getItem('vrm_tuto_dessine') === '1'; } catch (_) { return false; } })();
   const [essai, setEssai] = useState(null);
   const [prepare, setPrepare] = useState(() => nouveauCodeEssai());
   useEffect(() => {
@@ -324,7 +319,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
   } else if (pret && ecran.k === 'adresse') {
     const [local, domaine] = [adresse.slice(0, adresse.indexOf('@')), adresse.slice(adresse.indexOf('@'))];
     contenu = <>
-      <LanceurTuto onOuvrir={() => setTuto(0)}/>
+      {tutoVisible ? <LanceurTuto onOuvrir={() => setTuto(0)}/> : null}
       <h2 className="n-relier-titre">{tr('relier.adresse.titre')}</h2>
       <p className="n-relier-phrase">{(() => { const t = tr('relier.adresse.phrase', { nom: nomM }); return t.charAt(0).toLocaleUpperCase() + t.slice(1); })()}</p>
       <div className="n-relier-adresse-carte">
@@ -342,10 +337,10 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
   } else if (pret && ecran.k === 'messagerie-etape') {
     const dernier = fil[i + 1] && fil[i + 1].k === 'essai';
     contenu = <>
-      <LanceurTuto onOuvrir={() => setTuto(Math.max(0, chapitresTuto(messagerie).findIndex((x) => x.id === ecran.id)))}/>
+      {tutoVisible ? <LanceurTuto onOuvrir={() => setTuto(Math.max(0, chapitresTuto(messagerie).findIndex((x) => x.id === ecran.id)))}/> : null}
       <h2 className="n-relier-titre">{tr(ecran.cle + '.titre')}</h2>
       <p className="n-relier-phrase">{tr(ecran.cle + '.phrase')}</p>
-      <Scene scene={ecran.scene} nom={nomM}/>
+      <Repere scene={ecran.scene} cle={ecran.cle} nom={nomM}/>
       <div className="n-relier-geste" data-geste={ecran.geste || 'aucun'}>
         {ecran.geste === 'ouvrir' && ecran.lien ? <a className="n-relier-ouvrir" href={ecran.lien} target="_blank" rel="noopener noreferrer" data-ouvrir-messagerie={messagerie}>
           <span>{tr('relier.ouvrir', { nom: nomM })}</span><Glyphe nom="link" taille={18}/></a> : null}

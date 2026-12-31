@@ -138,6 +138,9 @@ async function page(b, T, opts={}){
     return j([]);
   });
   await pg.route('**/api/**',r2=>r2.fulfill({status:200,contentType:'application/json',body:'{"pret":true,"devices":1}'}));
+  // (30 déc.) Argent attend l'offre LUE (`calculsCoque` : sans elle, « VRM n'a pas pu lire ton offre », src/App.jsx OffrePasLue) :
+  // ce banc joue Julien, le PROPRIÉTAIRE abonné — la réponse d'abonnement que son serveur rend, après la route générique.
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);
   return { ctx, pg, errs, lourdes };
 }
 const aller=async(pg,tab,repere,ms=1500)=>{
@@ -205,8 +208,11 @@ const MAIN0={ vinted_regime:'micro', vinted_accounts_hidden:['333'] };
         // (27 nov.) 44 px AU DOIGT (§7) ; à la souris, la taille « petit » des boutons est 32 px (5 nov., chantier B, src/composants/Bouton.jsx).
         const minCible=T.hasTouch?44:32;
         dit(cibles.length&&cibles.every(h=>h>=minCible),`cibles ≥ ${minCible} px (${T.hasTouch?'au doigt':'à la souris'})`,cibles.join(','));
-        const sombreVu=await pg.evaluate(()=>{ const c=getComputedStyle(document.querySelector('.vrm-d7-carte')).backgroundColor; const m=/(\d+), (\d+), (\d+)/.exec(c); return m?(+m[1]+ +m[2]+ +m[3])/3:null; });
-        dit(T.sombre?sombreVu<90:sombreVu>200,`thème ${T.sombre?'sombre':'clair'} appliqué aux cartes`,sombreVu);
+        // (30 déc.) La refonte de l'ordinateur (26 déc., maquette validée par Julien, src/natif/refonte-argent.css) dessine les cartes
+        // d'Argent en FILET FIN sur fond transparent : le fond vu est celui du premier parent peint. On juge ce fond VU (avant, une
+        // carte transparente se lisait « 0 », sombre sans rien prouver).
+        const sombreVu=await pg.evaluate(()=>{ for(let e=document.querySelector('.vrm-d7-carte'); e; e=e.parentElement){ const m=/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(e).backgroundColor); if(m&&(m[4]===undefined||Number(m[4])>0.5)) return (+m[1]+ +m[2]+ +m[3])/3; } return null; });
+        dit(sombreVu!=null&&(T.sombre?sombreVu<90:sombreVu>200),`thème ${T.sombre?'sombre':'clair'} appliqué aux cartes`,sombreVu);
         if(process.env.BANC_CAPTURE){ const f=path.join(process.env.BANC_CAPTURE,`dac7-${T.nom.replace(' ','-')}.png`);
           if(T.isMobile){ await pg.evaluate(()=>{ const e=document.getElementById('compta-dac7'); window.scrollTo(0,e.getBoundingClientRect().top+window.scrollY-60); }); await pg.waitForTimeout(300); await pg.screenshot({path:f,fullPage:true}).catch((e)=>console.log('capture',e.message)); }
           else { await pg.locator('#compta-dac7').scrollIntoViewIfNeeded(); await pg.locator('#compta-dac7').screenshot({path:f}).catch((e)=>console.log('capture',e.message)); } }

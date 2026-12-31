@@ -527,4 +527,4 @@ function francaisDesMorceaux(R, r, fr, base, demarrage) {
   return out;
 }
 
-module.exports = { decouper, decouperUneFois, francaisDesMorceaux, SECTIONS, DOSSIER, FONCTION, examinerModule, SANS_EFFET };
+module.exports = { decouper, decouperUneFois, francaisDesMorceaux, SECTIONS, DOSSIER, FONCTION, examinerModule, SANS_EFFET, grapheDemarrage, instrPure };   // (30 déc.) grapheDemarrage, instrPure : aussi pour scripts/_pieces-eclatees.cjs

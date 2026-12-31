@@ -31,6 +31,7 @@ import { transporteurDuColis } from '../transporteursVisuels.js';
 import { ordreRecent, nbSansDate, debutSansDate } from '../ordreRecent.js';
 import { ouvrirLigne, fermerLigne, lireLigne, attrsFicheLigne } from '../ficheLigne.js';
 import DansFiche from '../DansFiche.jsx';
+import { LiensVente } from '../natif/ecrans/liensVente.jsx';   // (31 déc.) « Annonce » et « Achat » dans la fiche d'une vente de « Toutes »
 import { LogoSite } from '../SelecteurSites.jsx';
 import { LogoSite as LogoSiteN } from '../natif/LogoSite.jsx';   // (10 déc. après-midi) le logo de la colonne Site du tableau (le même que À envoyer)
 import { nomCompteVente, identiteCompteVente } from '../plateformes.js';
@@ -100,6 +101,19 @@ function useEbayPariteVentes() {
     (_epv.p || (_epv.p = import('../ebayPariteVentes.js'))).then((x) => { _epv.m = x; if (vivant) setM(x); }, () => { _epv.p = null; });
     return () => { vivant = false; }; }, [m]);
   return m;
+}
+// (31 déc., v18-lotapp3) La fiche d'une vente ouverte depuis « Toutes » au téléphone portait « Achat — » sans aucun geste, et
+// « Ses gestes dans Ventes · Vinted » ne menait qu'à la liste : une vente VUE PAR E-MAIL ne pouvait pas être reliée. Elle porte
+// maintenant LES MÊMES rangées que la fiche de Ventes (`LiensVente` : « Annonce · Reliée / En attente », « Achat · Relier un achat /
+// Relié ») — la règle de Ventes (`RELIER_VENTES`, par SON n° de transaction). « Relier un achat » ouvre LE tableau sur elle ; « Relié »
+// le montre (délier, changer). Rendu seulement quand SA fiche est ouverte (`DansFiche`), jamais calculé pour les 60 rangées.
+function LiensDansFiche({ l }) {
+  const a0 = RELIER_VENTES.de ? RELIER_VENTES.de(l) : null;
+  const an = l && l.site === 'vinted' && RELIER_VENTES.annonceDe ? RELIER_VENTES.annonceDe(l) : '';
+  if (!a0 && !an) return null;
+  const sortir = (f) => (typeof f === 'function' ? () => { fermerLigne(); f(); } : null);
+  const a = a0 ? { ...a0, ouvrir: sortir(a0.ouvrir), voir: sortir(a0.voir) } : null;
+  return <LiensVente r={{ cle: l.cle, titre: l.titre || '', annonce: an, achat: a }} Icon={Icon}/>;
 }
 function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null, compteSeul = false }) {
   // (10 déc. après-midi — Julien : « ventes annulées, en cours, litige, retour ; retour va avec litige ») `caseListe` : la liste
@@ -616,6 +630,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
                 attrs={{ ...ficheToutes(l), 'data-annul-motif': l.annul ? l.annul.motif : undefined }}/>)}
             </ListeGroupee>
             {lignesTel.slice(0, n).map((l) => (ficheToutes(l)['data-fiche-ligne'] ? <DansFiche key={'df:' + l.cle} cle={ficheToutes(l)['data-fiche-ligne']} place="actions" seulementFiche>
+                <LiensDansFiche l={l}/>
                 <Bouton variante="secondaire" data-toutes-gestes={l.id} onClick={() => { fermerLigne(); onOuvrir(l); }}>{tr('ventes.gestesVinted')}</Bouton>
               </DansFiche> : null))}
             {lignesTel.length > n && <Bouton variante="secondaire" plein data-toutes-plus="" onClick={() => React.startTransition(()=>setN((x) => x + 60))} style={{ marginTop: 12 }}>Afficher {Math.min(60,lignesTel.length-n) > 1 ? `les ${Math.min(60,lignesTel.length-n)} suivantes` : 'la suivante'}</Bouton>}

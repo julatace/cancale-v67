@@ -44,7 +44,7 @@ const LIRE = () => {
   const rb = bt ? bt.getBoundingClientRect() : null;
   return { la: !!r, etat: r ? r.getAttribute('data-pt-app') : '', n: r ? r.getAttribute('data-pt-app-n') : null, titre: r ? ((r.querySelector('.n-rangee-titre') || r).innerText || '').trim() : '',
     texte: r ? r.innerText.replace(/\s+/g, ' ').trim() : '', geste: bt ? bt.getAttribute('data-pt-app-geste') : '', agir: bt ? bt.getAttribute('data-agir') : '', raison: bt ? bt.getAttribute('data-agir-raison') : '',
-    haut: rb ? Math.round(rb.height) : 0, debord: document.documentElement.scrollWidth > window.innerWidth + 1 };
+    haut: rb ? Math.round(rb.height) : 0, larTitre: r && r.querySelector('.n-rangee-titre') ? Math.round(r.querySelector('.n-rangee-titre').getBoundingClientRect().width) : 0, debord: document.documentElement.scrollWidth > window.innerWidth + 1 };
 };
 async function ouvrir(nav, { W, sombre, b, journal }) {
   const o = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=adistance' });
@@ -108,6 +108,14 @@ const commandes = (j) => j.ecritures.flatMap((e) => (Array.isArray(e.corps) ? e.
       await pg.waitForTimeout(1500);
       dit(e.la && e.agir === 'lecture' && !commandes(journal).length, 'B4 une extension 5.700 : bouton éteint, rien déposé', { e, n: commandes(journal).length });
       await pg.screenshot({ path: path.join(SHOTS, 'b4-1512-ancienne.png') });
+      await ctx.close(); }
+    // (29 déc., capture iPhone de Julien : « Tout mettre en pause » écrit lettre par lettre) Bouton éteint + SA raison à 390 :
+    // le titre garde sa largeur (jamais écrasé à une colonne par le bouton et sa raison).
+    for (const W of [390, 1512]) { const journal = { lectures: [], ecritures: [] };
+      const { ctx, pg } = await ouvrir(nav, { W, sombre: true, b: baseAvec({ on: false }, '5.700.0'), journal });
+      const e = await pg.evaluate(LIRE);
+      dit(e.la && e.larTitre >= 150 && !e.debord, `B7 ${W} : bouton éteint + raison, le titre garde sa largeur (≥ 150 px)`, { lar: e.larTitre, raison: e.raison });
+      await pg.screenshot({ path: path.join(SHOTS, `b7-${W}-eteint.png`) });
       await ctx.close(); }
     { const journal = { lectures: [], ecritures: [] };
       const { ctx, pg } = await ouvrir(nav, { W: 1512, sombre: false, b: baseAvec(null), journal });

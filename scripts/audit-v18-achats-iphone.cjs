@@ -69,7 +69,7 @@ const J = 864e5, MIN = 60000, T0 = Date.now(), iso = (ms) => new Date(ms).toISOS
     const b = [{ transaction: '555', sens: 'achat', receivedAt: r }], s = (x) => M.S.txAchatsEnRetour(b, { achats: [{ ...o, status: 'Colis déposé', transaction_user_status: 'waiting' }], ...x });
     dit(s({}).has('555') && !s({ regles: { 'r:555': r } }).has('555'), 'C9 « Réglé » le sort aussi des retours comptés'); });
   essai('C10', () => { const t = tuile('8', 'Colis déposé en point relais', 'needs_action'); t.cat = 'confirmer'; t.ligne.statut = 'retirer'; const de = (j) => M.O.partagerOnglets({ cours: [{ ...t, ligne: { ...t.ligne, retrait: { ms: T0 - j * J, source: 'clic' } } }] }).n;
-    dit(de(2).confirmer === 1 && de(40).confirmer === 0 && de(40).retires === 1, 'C10 retiré il y a 40 jours, compte plus relu ⇒ « Retirés », plus « À valider »', [de(2), de(40)]); });
+    dit(de(2).confirmer === 1 && de(40).confirmer === 0 && de(40).probables === 1, 'C10 retiré il y a 40 jours, compte plus relu ⇒ plus « À valider » : « Sûrement finalisés · à relire » (30 déc. : plus d’onglet « Retirés »)', [de(2), de(40)]); });
 
   console.log('— D. L’écran');
   const V3 = lire('src/natif/ecrans/AchatsV3.jsx'), CO = lire('src/ecrans/Comptabilite.jsx'), sans = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
@@ -89,7 +89,7 @@ const J = 864e5, MIN = 60000, T0 = Date.now(), iso = (ms) => new Date(ms).toISOS
     dit(n(TX[1]) === 'BANC' + TX[1] && n(TX[2]) === 'BANC' + TX[2], 'E1 un achat dont Vinted ne montre aucun suivi n’arrête plus la lecture des autres (avant : 24 h de silence)', Object.keys(lignes));
     dit(f.j.vinted.every((v) => v.methode === 'GET') && ((f.store.vrmSuiviLus || {})['111'] || []).length <= 40, 'E2 lecture seule, dans le plafond inchangé');
     const C = f.ctx; dit(C.caseDAchat('litige') === 'retours' && C.caseDAchat('retour') === 'retours' && C.etatAchatCarte({ status: 'Transaction suspendue - en attente de vérification.', transaction_user_status: 'waiting' }) === 'litige', 'E3 le panneau range retour, litige et suspendue dans la même case');
-    const b = lire('vinted-sync-extension/vrm-badge.js'); dit(/'retires', 'retours', 'annules', 'termines'\]\.map\(tab\)/.test(b) && !/'retours', 'litiges', 'annules', 'termines'/.test(b), 'E4 le panneau n’a plus qu’un onglet « Retours et litiges »'); }
+    const b = lire('vinted-sync-extension/vrm-badge.js'); dit(/'termines', 'retours', 'annules'\]\.map\(tab\)/.test(b) && !/'retours', 'litiges', 'annules', 'termines'/.test(b), 'E4 le panneau n’a plus qu’un onglet « Retours et litiges »'); }
   { const lignes = { harvest_111_orders_purchased: { payload: { my_orders: ['32000000001', '32000000002'].map((t) => ({ transaction_id: Number(t), title: 'Achat banc', status: 'Colis en transit', transaction_user_status: 'waiting', date: iso(T0 - 5 * J) })) } } };
     const f = faireFond({ src: bg, lignes, connecte: '111', vinted: (q) => (/journey_summary$/.test(q.chemin) ? { status: 200, body: { tout_neuf: [{ zz: 1 }] } } : { status: 200, body: { user: { id: 111 } } }) });
     await f.ctx.capterSuivisAchats('111').catch(() => {}); dit(f.j.vinted.filter((v) => /journey_summary/.test(v.chemin)).length === 1, 'E5 une forme vraiment inconnue s’arrête toujours à une lecture (garde-fou gardé)', f.j.vinted.map((v) => v.chemin)); }

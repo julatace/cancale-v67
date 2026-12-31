@@ -16,6 +16,8 @@ import { pageExtensionsIci } from '../navigateurExtension.js';   // (23 déc.) l
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Bouton, Pastille, Progression, Tuiles, Tuile } from '../natif/index.js';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
+import { plateformeCachee } from '../plateformesVisibles.js';
+import BientotLigne from '../natif/BientotLigne.jsx';
 import { parmiProposes } from '../sitesProposes.js';   // (27 déc.) un site qui « arrive bientôt » ne se coche pas
 import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree, avantOffre, pasInstallation, pasReplies, sommaireVisible, premiersGestes, ecranAPousser } from './regle.js';
 import { lancerInvite } from './ecranAccueil.js';   // (24 déc.) VRM sur l'écran d'accueil : l'invite native, dans SON toucher
@@ -81,8 +83,8 @@ function Sommaire({ etats, aFaire, ebaySeul = false, onAller, onExemple }) {
 // ── 1. Tu vends où ? ───────────────────────────────────────────────────────────────────────
 function PagePlateformes({ choix, setChoix, erreur, email = '' }) {
   const basculer = (s) => setChoix((c) => (c.includes(s) ? c.filter((x) => x !== s) : SITES_PARCOURS.filter((x) => x === s || c.includes(x))));
-  const offerts = parmiProposes(SITES_PARCOURS, (s) => choix.includes(s));
-  const fermes = SITES_PARCOURS.filter((s) => !offerts.includes(s));
+  const offerts = parmiProposes(SITES_PARCOURS, (s) => choix.includes(s)).filter((s) => !plateformeCachee(s));
+  const fermes = SITES_PARCOURS.filter((s) => !offerts.includes(s) && !plateformeCachee(s));   // (30 déc., lancement) une plateforme cachée : la seule ligne « Bientôt »
   return (
     <>
       {/* (20 déc., premiers-pas-sites) Le robot dit le geste ; un site coché dit comment le brancher (sous son nom). */}
@@ -105,6 +107,7 @@ function PagePlateformes({ choix, setChoix, erreur, email = '' }) {
           {fermes.map((s) => <Rangee key={s} titre={NOM_SITE[s]} icone={<MarqueSite site={s} taille={24} forme="tuile"/>} valeur={tr('pf.bientot')}/>)}
         </Groupe>
       ) : null}
+      <BientotLigne/>
       {erreur ? <p className="dm-erreur" role="alert">{erreur}</p> : null}
     </>
   );

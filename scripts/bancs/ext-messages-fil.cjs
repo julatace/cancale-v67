@@ -18,8 +18,9 @@ const pw = require('playwright');
 const fs = require('fs'), path = require('path');
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
-const UI = fs.existsSync(path.join(EXT, 'vrm-ui.js')) ? fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8') : '';
+const BADGE = require('./_badge-source.cjs')(EXT);
+// 31 déc. : le panneau ouvert charge aussi ses fichiers à la demande — vrm-pages.js porte le dessin des écrans refaits (css31) ; le banc mesure ce que l'on voit.
+const UI = ['vrm-ui.js', 'vrm-pages.js'].filter((f) => fs.existsSync(path.join(EXT, f))).map((f) => fs.readFileSync(path.join(EXT, f), 'utf8')).join('\n');
 const FOND = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8');
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'ext-messages-fil') : path.join(__dirname, 'captures', 'ext-messages-fil');

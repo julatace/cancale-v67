@@ -1054,3 +1054,9 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
     html body .n-v4a-gr-barres > span:is(.on, .touche) > i { background: var(--vrm-vif) !important; }
   }
 }
+/* (30 déc., banc onglets-v3 V1 à 1512) La publication du mois se lit encore (`data-arg-bas-attente`, ArgentV4) : ce qui est posé APRÈS le bloc
+   du haut (« Plus d'analyses », les graphiques, les questions d'Argent) attend à sa place, invisible — le bloc du haut grandit en arrivant,
+   et rien de visible ne glisse. 12 s au plus. */
+.n-v4a-vue[data-arg-bas-attente] > .n-v4a-haut ~ *,
+.n-v4a-vue[data-arg-bas-attente] ~ *,
+.vrm-argent-partie > :has(.n-v4a-vue[data-arg-bas-attente]) ~ * { visibility: hidden !important; }

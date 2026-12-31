@@ -27,7 +27,7 @@
 //     (le sien) l'est.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { etatKops, PHRASE_ETAT, plusFrais, porteEtat } from './kopsEtats.js';
+import { etatKops, PHRASE_ETAT, plusFrais, porteEtat, phraseVintedDe } from './kopsEtats.js';
 export { porteEtat };
 
 export const LIGNE_IMPORT = 'vrm_achats_importes';
@@ -499,10 +499,14 @@ export function commandeDeRec(rec) {
   const amount = euros(rec.prixC != null ? rec.prixC : rec.totalC);
   // (7 déc.) Un achat de l'outil de ses comptes d'achat : son ÉTAT lu sur un champ machine (src/kopsEtats.js), dit dans
   // le vocabulaire des achats Vinted ; « inconnu » reste inconnu (onglet « À vérifier », la valeur brute montrée).
-  const ek = rec.via ? etatKops(rec) : null;
+  const ek0 = rec.via ? etatKops(rec) : null;
+  // (29 déc., lot kops-achats) Un état VAGUE de l'outil (« en cours ») avec la phrase de Vinted de CETTE commande : la phrase,
+  // lue par les règles des achats Vinted — jamais « En cours » figé (src/kopsEtats.js `phraseVintedDe`).
+  const phraseV = ek0 ? phraseVintedDe(rec, ek0) : '';
+  const ek = phraseV ? null : ek0;
   const o = {
     transaction_id: tx, title: rec.titre || '', price: amount != null ? { amount, currency_code: 'EUR' } : null,
-    status: ek && ek.etat ? (PHRASE_ETAT[ek.etat] || '') : statutTexte(rec), date: rec.commandee || rec.importeA || '',
+    status: phraseV || (ek && ek.etat ? (PHRASE_ETAT[ek.etat] || '') : statutTexte(rec)), date: rec.commandee || rec.importeA || '',
     _importe: true, _cleImport: rec.cle,
     _acc: { vinted_user_id: rec.compteId || 'import', login: rec.compte || '', importe: true },
   };

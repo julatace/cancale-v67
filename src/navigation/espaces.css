@@ -71,6 +71,8 @@
 @layer vrm-natif {
   /* (23 déc.) La colonne du niveau 1 en attente des sites prouvés : les entrées (tête et groupes) se montrent une fois, à leur place. */
   [data-lat-attente] .n-laterale-entree, [data-lat-attente] .n-laterale-groupe { visibility: hidden !important; }
+  /* (30 déc.) Dans l'espace d'un site : seuls les groupes posés après les sites attendent (Général et les sites restent montrés). */
+  [data-lat-attente-suite] .n-laterale-groupe:not([data-lat-cle="general"]):not([data-lat-cle^="site-"]) { visibility: hidden !important; }
 }
 @layer vrm-v3 {
   /* (23 déc.) La zone sûre du haut est dans la tête de l'espace (au-dessus) : la barre du titre ne la reprend pas (onglets-v3 V8).

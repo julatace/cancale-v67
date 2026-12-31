@@ -60,6 +60,11 @@ const MEMO = (id) => 'vrm_tableau_' + id;
 const lireMemo = (id) => { try { const v = JSON.parse(localStorage.getItem(MEMO(id)) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
 const ecrireMemo = (id, v) => { try { localStorage.setItem(MEMO(id), JSON.stringify(v)); } catch (_) { /* navigation privée : rien gardé */ } };
 const sansAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// (31 déc., vitesse ressentie) Le texte d'une ligne, sans accents, se calcule une fois par texte (pas à chaque lettre tapée) :
+// mesuré 123 ms de recherche pour « samba 42 » sur 3 000 ventes à 1512, CPU ×1 — chaque lettre renormalisait chaque ligne.
+// Même texte ⇒ même réponse ; la mémoire est bornée (vidée au-delà de 30 000 textes).
+const TEXTES_NUS = new Map();
+const texteNu = (t) => { if (typeof t !== 'string') return sansAccent(t); let v = TEXTES_NUS.get(t); if (v === undefined) { if (TEXTES_NUS.size > 30000) TEXTES_NUS.clear(); v = sansAccent(t); TEXTES_NUS.set(t, v); } return v; };
 // (28 déc., vitesse-listes) LE MÊME ORDRE que `a.localeCompare(b, 'fr', { numeric: true })`, sans refaire un comparateur à chaque
 // comparaison : trier 1 500 ventes par titre en appelait ~16 000 (chacun reconstruit les règles du français). Un seul, gardé.
 let _collateur = null;
@@ -204,7 +209,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   lignes, statuts = [], statutsDefaut = null, filtres = [], colonnes = [], triDefaut = null,
   actions = [], onAction = null, menuLigne = null, onOuvrir = null, ligneTel = null,
   unite = (n) => tr('tableau.articles', { n }), uniteSur = null, placeholder = '', plein = null, haut = null, pied = '',
-  vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
+  vide = '', actionVide = null, videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
   menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
   recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null,
   actionsSurCoches = false, statutsPilules = false, actionsPlus = null, gestesLigne = null, grouperActions = null, filtresUnis = null }) {
@@ -283,7 +288,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (28 déc., vitesse-listes) Recherche et filtre ne se refont que si la liste, le texte cherché ou les statuts changent (un menu
   // ouvert, une case cochée ne relisent plus les 1 500 lignes). Mêmes règles, mêmes lignes.
   const cherchees = React.useMemo(() => { const mots = sansAccent(q).split(/\s+/).filter(Boolean);
-    return mots.length ? liste.filter((l) => { const t = sansAccent(l.texte != null ? l.texte : [l.titre, l.sous].join(' ')); return mots.every((m) => t.includes(m)); }) : liste; }, [liste, q]);
+    return mots.length ? liste.filter((l) => { const t = texteNu(l.texte != null ? l.texte : [l.titre, l.sous].join(' ')); return mots.every((m) => t.includes(m)); }) : liste; }, [liste, q]);
   const comptes = React.useMemo(() => { const c = {}; for (const s of statuts) c[s.cle] = 0; for (const l of cherchees) if (l.statut in c) c[l.statut] += 1; return c; }, [cherchees, statuts]);
   const filtrees = React.useMemo(() => (statutsSel.size ? cherchees.filter((l) => statutsSel.has(l.statut)) : cherchees), [cherchees, statutsSel]);
   const colTri = tri ? colonnes.find((c) => c.cle === tri.cle) : null;
@@ -654,10 +659,12 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
                 {cases ? <td className="n-tt-td n-tt-td-case" onClick={(e) => e.stopPropagation()}>{l.sansCase ? null : <label className="n-tt-cible-case"><input type="checkbox" className="n-tt-coche" checked={coche} disabled={!cochable(l)} aria-label={tr('tableau.cocher', { titre: l.titre || '' })} onChange={() => {}} onClick={(e) => basculer(l, e)}/></label>}</td> : null}
                 <td className="n-tt-td n-tt-td-article" data-tt-col="article">
                   <span className="n-tt-article">
-                    {l.icone ? <span className="n-tt-avatar" aria-hidden="true">{l.icone}</span> : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/>}
+                    {l.icone ? <span className="n-tt-avatar" aria-hidden="true">{l.icone}</span> : l.vignetteNoeud ? l.vignetteNoeud : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/>}
                     <span className="n-tt-article-texte">
                       <span className="n-tt-article-titre" title={l.titre || ''}>{l.avantTitre || null}{l.titre || tr('tableau.sansTitre')}</span>
                       {metaArticle(l)}
+                      {/* (29 déc., vente-lot) facultatif : ce qui se déplie SOUS l'article (les articles d'un lot, src/natif/ArticlesLot.jsx) */}
+                      {l.dessous || null}
                     </span>
                   </span>
                 </td>
@@ -769,7 +776,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
     // faisaient dire « Rien ne correspond à ta recherche ou à ton filtre » à un compte neuf). La phrase du tableau vide.
     //   Aucun site relié (prouvé, src/aucunCompte.js) : LE geste « Relier un compte », comme au téléphone.
     : !lignes.length ? <div data-tt-vide={aucunSite ? 'relier' : 'aucune'}><Vide icone={ic(aucunSite ? 'link' : iconeVide, 40)} phrase={vide || tr('tableau.vide')}
-        action={aucunSite ? <Bouton variante={ordinateur ? "plein" : "teinte"} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=messites' })); } catch (_) {} }} attrs={{ 'data-tt-relier': '' }}>{tr('commun.relierCompte')}</Bouton> : null}/></div>
+        action={aucunSite ? <Bouton variante={ordinateur ? "plein" : "teinte"} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=messites' })); } catch (_) {} }} attrs={{ 'data-tt-relier': '' }}>{tr('commun.relierCompte')}</Bouton> : actionVide}/></div>
     // (12 déc., onglets-justes P11 — « Rien ne correspond à ta recherche » alors que personne n'a rien tapé) Les statuts cochés AU
     // DÉPART ne sont pas un filtre de l'utilisateur, et une liste VIDE n'est jamais la faute d'un filtre : la phrase du vide.
     : !affichees.length ? (() => { const filtreLui = lignes.length > 0 && (!!q || (nStatuts > 0 && !memeStatuts(statutsSel, statutsDefaut)));

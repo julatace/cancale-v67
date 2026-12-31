@@ -11,7 +11,7 @@ require('./_porte-banc.cjs');
 //  (`/api/compte?mode=lignes-geste`) est INTERCEPTÉE : le geste qui part y est lu.
 //    A1 l'accueil 9,99 € : la carte porte l'entrée « Piloter l'extension à distance » ;
 //    A2 son toucher ouvre « À distance » RÉDUIT : Tout mettre en pause, l'ordinateur, la file, les comptes Vinted ; ni « Mes comptes »
-//       (écran fermé), ni Mode ordinateur allumé, ni Kops / VTools, ni réglages des comptes ;
+//       (écran fermé), ni Mode ordinateur allumé, ni Kops, ni réglages des comptes ;
 //    A3 un compte : Messages et Annonces seulement (jamais Ventes), aucun réglage ;
 //    A4 une conversation, une réponse tapée, UN toucher : la commande `repondre` part par la route des lignes de geste ;
 //    A5 un autre écran (Ventes, Mes comptes) demandé : il ne s'ouvre pas, UNE île « Passer à 19,99 € » ;
@@ -96,7 +96,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
           kops: !!document.querySelector('[data-kops-comptes],[data-kops-achats],[data-outil-etat]'), reglages: !!document.querySelector('[data-adist-reglages]'),
         }));
         dit(ecran && !a2.carte && a2.comptes >= 1 && a2.file && a2.ordis && a2.pause && a2.niveau === 'allume', `A2 ${suf} « À distance » s'ouvre : l'ordinateur allumé, Tout mettre en pause, la file, ${a2.comptes} compte(s) Vinted`, JSON.stringify(a2));
-        dit(!a2.versComptes && !a2.serveur && !a2.kops && !a2.reglages, `A2b ${suf} ni « Mes comptes », ni Mode ordinateur allumé, ni Kops / VTools, ni réglages des comptes`, JSON.stringify(a2));
+        dit(!a2.versComptes && !a2.serveur && !a2.kops && !a2.reglages, `A2b ${suf} ni « Mes comptes », ni Mode ordinateur allumé, ni Kops, ni réglages des comptes`, JSON.stringify(a2));
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `adistance-${suf}.png`), fullPage: true });
         await pg.click(`[data-adist-compte-agir="${uid}"]`).catch(() => pg.click('[data-adist-compte-agir]').catch(() => {}));
         await pg.waitForSelector('[data-adist-page-compte] [data-adist-vue]', { timeout: 15000 }).catch(() => {});
