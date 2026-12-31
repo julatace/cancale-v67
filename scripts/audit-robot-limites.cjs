@@ -41,6 +41,8 @@ const MUTATIONS = {
   pourquoi: ['fond', 'if (cd && rjEnt(cd.nf) != null', 'if (false && cd && rjEnt(cd.nf) != null'],
   // l'heure de retour normal mal calculée (la première borne venue, pas celle où la note repasse à 100 %)
   retour: ['fond', 'if (n2.pct >= 100) { h = c + 1000; break; }', '{ h = c + 1000; break; }'],
+  // (31 déc.) la montée en douceur remise : un compte récent de 2 j s'arrête à 5/h (« même pour les nouveaux » défait)
+  montee: ['fond', 'const MONTEE_RETIREE = true;', 'const MONTEE_RETIREE = false;'],
   // un mot qui fait peur revient dans une phrase du robot
   peur: ['src/i18n/langues/fr/robotFavoris15dec.js', '"robotfav.arret_vinted": "Pause de prudence', '"robotfav.arret_vinted": "Attention : Vinted bloque · Pause de prudence'],
   // la table du panneau diverge de celle de l'app (copie à la main)
@@ -116,7 +118,10 @@ const hm = (ms, l = 'fr') => net(new Intl.DateTimeFormat(LOC[l], { hour: '2-digi
     { nom: 'cadence ralentie par la note (6 refus 403 en 24 h ⇒ note 40 ⇒ 3/h)', cle: 'arret_reduite_n', n: 3, poser: (s) => { s.vrmCarnet = { [U]: Array.from({ length: 6 }, (_, i) => ({ t: T0 - (i + 1) * H, s: '403' })) }; s.vrmSortes = { [U]: { favori: [T0 - 40 * M, T0 - 39 * M, T0 - 38 * M], at: T0 } }; }, h: T0 + 20 * M },
     { nom: '45 actions de l’heure (pas des messages)', cle: 'arret_actions_n', n: 45, poser: (s) => { s.vrmActions = { [U]: Array.from({ length: 45 }, () => T0 - 55 * M) }; }, h: T0 + 5 * M },
     { nom: 'prudence 24 h après un refus (20 actions/h)', cle: 'arret_prudence_n', n: 20, poser: (s) => { s.vrmPrudence = { [U]: { jusqua: T0 + 20 * H, depuis: T0 - 4 * H } }; s.vrmActions = { [U]: Array.from({ length: 20 }, () => T0 - 30 * M) }; }, h: T0 + 30 * M },
-    { nom: 'compte récent qui monte en douceur (1re semaine : 10/h, 5 pour l’automatique)', cle: 'arret_rodage_n', n: 5, poser: (s) => { s.vrmMontee = { [U]: { at: T0, debut: T0 - 2 * 864e5 } }; s.vrmActions = { [U]: Array.from({ length: 5 }, () => T0 - 20 * M) }; }, h: T0 + 40 * M },
+    // (31 déc.) la montée en douceur est RETIRÉE (Julien : « 38 minutes pour une publication… même pour les nouveaux ») : un compte
+    //   récent ne s'arrête plus qu'aux gardes de tous — ici la prudence (20/h), dite « prudence », jamais « compte récent ».
+    { nom: 'compte récent (2 j) en prudence après un refus (20 actions/h, pas de rodage)', cle: 'arret_prudence_n', n: 20, poser: (s) => { s.vrmMontee = { [U]: { at: T0, debut: T0 - 2 * 864e5 } }; s.vrmPrudence = { [U]: { jusqua: T0 + 20 * H, depuis: T0 - 4 * H } }; s.vrmActions = { [U]: Array.from({ length: 20 }, () => T0 - 20 * M) }; }, h: T0 + 40 * M },
+    { nom: 'compte récent (2 j), 5 actions de l’heure : PAS arrêté (« même pour les nouveaux »)', pas: 'arret_rodage_n', poser: (s) => { s.vrmMontee = { [U]: { at: T0, debut: T0 - 2 * 864e5 } }; s.vrmActions = { [U]: Array.from({ length: 5 }, () => T0 - 20 * M) }; } },
     { nom: 'limite du jour (150 actions aujourd’hui)', cle: 'arret_jour_n', n: 150, poser: (s, f) => { s.vrmJourTire = { [U]: { d: f.ctx.jourParis(T0), f: 0.75 } }; s.vrmActionsJour = { [U]: Array.from({ length: 145 }, () => T0 - 2 * H) }; }, hf: (f) => f.ctx.finJourParis(T0) },
     { nom: 'Vinted vient d’être ouvert', cle: 'arret_attente_ouverture', poser: (s) => { s.vrmOuverture = { [U]: { depuis: T0 - M, attente: 4 * M } }; }, h: T0 + 3 * M },
     { nom: 'un autre compte vient d’agir', cle: 'arret_attente_autre', poser: (s) => { s.vrmVerrouCompte = { uid: '222', jusqua: T0 + 7 * M, at: T0 - 3 * M }; }, h: T0 + 7 * M },
@@ -137,6 +142,11 @@ const hm = (ms, l = 'fr') => net(new Intl.DateTimeFormat(LOC[l], { hour: '2-digi
     await f.ctx._rfFil;
     const serie = G.rfLue(store.vrmRobotFavoris && store.vrmRobotFavoris[U]);
     const ph = serie ? (G.rfPhrases(serie, T0) || [])[0] : null;
+    if (c.pas) {
+      const arrete = !!(serie && serie.etat === 'arret') || !!(ph && /^arret_/.test(ph.cle));
+      dit(!arrete && !(ph && ph.cle === c.pas), `L ${c.nom} ⇒ la série continue, jamais « ${c.pas} »`, { tour: r, phrase: ph, serie: serie && { etat: serie.etat, code: serie.code } });
+      continue;
+    }
     dit(ph && ph.cle === c.cle, `L ${c.nom} ⇒ la phrase « ${c.cle} »`, { tour: r, phrase: ph, serie: serie && { etat: serie.etat, code: serie.code, max: serie.max, w: serie.w } });
     if (!ph) continue;
     const fr = texteApp(ph, 'fr', T0);

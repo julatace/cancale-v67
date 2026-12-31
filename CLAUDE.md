@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **31 déc. · Montée en douceur des comptes neufs retirée (Julien : « 38 minutes pour une publication… c'est pas la durée que j'ai choisie… même pour les nouveaux »)** : plus de 10/20/35 par heure, SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`, `<montee-retiree-regle>`) ; restent réserve 5, prudence 20/h, moitié 25, captcha, 403/429 ; /confiance ne promet plus de palier ; ⚠️ le « rodage » de Sécurité des comptes (`secuRodage`, 10/25 par h, allumé) reste · audits `plafond-dit`, `discretion`, `robot-limites` · geste : installer 5.823.1.
 - **31 déc. · Dossier de passation générale (29-31 déc.)** : chacune des 176 demandes avec son état, chantier par chantier, décisions, reste à faire, 53 captures inventées · `docs/passation/2026-12-31-passation-generale.md` · geste : les décisions de sa §4.
 - **31 déc. · Le panneau ne montre QUE le compte Vinted de l'onglet (Julien : « il n'y ait vraiment que les gens du compte Vinted connecté. Pas les autres. »)** : remplace §3 « Messages, comptes » pour l'EXTENSION seule (l'app garde tous les comptes) ; filtré AVANT de lire (`<un-compte-regle>`) ; N° toujours globaux (pool, `prochainLibre`, doublons) ; à confirmer : tuile « Tous tes comptes » de Gestion, compta, Mes comptes · `audit-un-compte` · geste : aucun.
 - **31 déc. · E-mails dans l'app seule (Julien : « pas dans l'extension »)** : onglet du panneau retiré, ses rangées ouvrent `?tab=emails` ; « Litiges » dans l'app · `historique-vinted-extension.md` (fin) · geste : aucun
@@ -472,7 +473,6 @@ sans la fonction.
 
 - **31 déc. · délai de mise en ligne par défaut 2 min (Julien : « 13 minutes c'est énorme »)** : tiré 80–120 %, un 15 posé à la main reste ; + brouillons relus, durée estimée, intervalle en direct, pastille à côté du compte, atelier « en ligne » seul et bloqués dits en haut · `historique-vinted-extension.md` (fin) · geste : aucun
 - **31 déc. · Relier aussi dans le panneau (compte de l'onglet seul)** : ligne `vrm_liens_ext` reprise par l'app, jamais `main`, aucun prix · `historique-divers.md` (fin) · geste : installer 5.823.0.
-- **30 déc. · Lancement : Paramètres rangés (lancement-30dec)** : E-mails a sa catégorie, « Prix et offres » groupe des Automatisations, Argent et factures (+ Mes factures, Vinted Pro guidé), tuto de la boîte aux libellés exacts (fenêtres dessinées retirées, emplacements de vraies captures), la boîte dans Bien démarrer prouvée par le serveur · `docs/passation/2026-12-30-lancement-structure.md` · geste : poser les vraies captures (`src/tutoCaptures.js`).
 
 
 
@@ -481,7 +481,7 @@ sans la fonction.
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.822.0** (31 déc. : panneau refait en carrés, relier unique, Leboncoin/Vestiaire « Bientôt » sauf pour le propriétaire, connexion par code réparée ; 5.818.4 boutons ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-31-passation-generale.md`, puis `docs/passation/2026-12-27-dossier-nuit-5818.md`** (la 5.818 en cours : demandes, branches, reste à faire) puis `2026-12-23-nuit-en-cours.md` et `2026-12-23-demandes-julien.md` ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
+**Extension servie : 5.823.1** (31 déc. : 5.823.1 = 5.823.0 + montée des comptes neufs retirée (5.823.0 jamais servie) ; 5.823.0 un compte, e-mails dans l'app ; 5.822.0 panneau refait en carrés, relier unique, Leboncoin/Vestiaire « Bientôt » sauf pour le propriétaire, connexion par code réparée ; 5.818.4 boutons ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-31-passation-generale.md`, puis `docs/passation/2026-12-27-dossier-nuit-5818.md`** (la 5.818 en cours : demandes, branches, reste à faire) puis `2026-12-23-nuit-en-cours.md` et `2026-12-23-demandes-julien.md` ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
