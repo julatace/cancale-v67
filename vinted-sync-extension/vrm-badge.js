@@ -13368,7 +13368,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (horsIa9()) return { k: 'pro', t: TU('ir9_pro') }; if (iaR9 === undefined) return { k: 'lecture', t: TU('ir9_lecture') }; if (!iaR9) return { k: 'pas-su', t: TU('ir9_passu') };
     const on = !!(iaR9.reglage && iaR9.reglage.actif === true);
     if (on && iaR9.arrete) return { k: 'arret', t: TU({ robot: 'ir9_arret_robot', 'compte-bloque': 'ir9_arret_bloque', restreint: 'ir9_arret_limite' }[String(iaR9.arrete.raison || '')] || 'ir9_arret'), on }; if (on && iaR9.precieux) return { k: 'precieux', t: TU('ir9_precieux'), on };   // v18 : « compte précieux » ⇒ rien ne part seul, c'est dit
-    if (on && !iaR9.enLigne && iaR9.ia !== 'disponible') return { k: 'absente', t: TU('ir9_absente'), on };
+    if (on && !iaR9.enLigne && iaR9.ia !== 'disponible') return { k: 'absente', t: TU(['telechargeable', 'telechargement'].includes(iaR9.ia) ? 'ir9_telecharger' : 'ir9_absente'), on };   // 30 déc. : le GESTE, en une ligne
     return { k: on ? 'on' : 'off', t: TU(on ? 'ir9_on' : 'ir9_off'), on };
   }
   // 29 déc. (Julien : « l'IA… pas ouf, pas visuel ») — sous l'état : la PROCHAINE réponse (qui, quand) et les 3 dernières (qui, l'extrait,

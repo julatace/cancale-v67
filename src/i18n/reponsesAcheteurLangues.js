@@ -28,9 +28,57 @@ const RAC_MOTS_MESURES_L = {
 const RAC_HORS_VINTED_L = {
   fr: ['virement', 'rib', 'especes', 'liquide', 'telephone', 'appelle', 'appelez', 'main propre', 'hors vinted'],
   en: ['cash', 'phone', 'call me', 'bank transfer', 'in person', 'outside vinted'],
-  es: ['transferencia', 'en mano'],
-  it: ['bonifico', 'di persona'],
-  de: ['uberweisung', 'barzahlung', 'personlich'],
+  es: ['transferencia', 'en mano', 'bizum', 'efectivo', 'fuera de vinted'],
+  it: ['bonifico', 'di persona', 'contanti', 'fuori da vinted', 'fuori vinted'],
+  de: ['uberweisung', 'barzahlung', 'personlich', 'bar bei', 'abholung', 'ausserhalb von vinted', 'ausserhalb vinted'],
+};
+// (30 déc., Julien : « l'IA doit vraiment répondre ») Les mots de la question que les réponses rapides ne voient pas :
+//   · l'ENVOI (« vous l'envoyez quand ? ») et le MOMENT demandé (« quand », « demain »…) — un délai n'est JAMAIS promis : « je vérifie » ;
+//   · RÉSERVER (« tu me la gardes ? ») — rien n'est promis : « je vérifie », le vendeur décide ;
+//   · la COUPE demandée (« elle taille comment ? ») ; la BOÎTE (« la boîte d'origine ? » n'est pas une question d'authenticité).
+// (30 déc.) LES PETITS MOTS de chaque langue : quand ni le détecteur de Chrome ni les mots des catégories ne reconnaissent la langue
+//   (« Do they come with the original box? »), la réponse suit quand même la langue de l'acheteur.
+const RAC_LANGUE_MOTS_L = {
+  fr: ['je', 'tu', 'vous', 'elle', 'elles', 'est', 'sont', 'les', 'des', 'avec', 'pour', 'pas', 'c est', 'bonjour', 'salut', 'merci', 'oui', 'non', 'avez', 'pouvez'],
+  en: ['the', 'they', 'it', 'is', 'are', 'do', 'does', 'you', 'with', 'for', 'can', 'have', 'this', 'what', 'hi', 'hello', 'thanks', 'yes', 'come', 'any'],
+  es: ['el', 'la', 'los', 'las', 'es', 'son', 'tienes', 'puedes', 'con', 'para', 'que', 'hola', 'gracias', 'si', 'esta', 'estan', 'vienen', 'tiene'],
+  it: ['il', 'lo', 'gli', 'sono', 'hai', 'puoi', 'con', 'per', 'che', 'ciao', 'grazie', 'si', 'questo', 'questa', 'vengono', 'della', 'anche'],
+  de: ['der', 'die', 'das', 'ist', 'sind', 'du', 'hast', 'kannst', 'mit', 'fur', 'und', 'hallo', 'danke', 'ja', 'nicht', 'noch', 'kommen'],
+};
+const RAC_MOTS_ENVOI_L = {
+  fr: ['envoi*', 'envoy*', 'expedi*', 'livraison', 'livr*', 'colis', 'mondial relay', 'relais', 'poste'],
+  en: ['ship*', 'send it', 'delivery', 'deliver', 'postage', 'post it', 'mail it'],
+  es: ['envio', 'envias', 'envia', 'enviar', 'mandas', 'entrega'],
+  it: ['spedi*', 'spedizione', 'consegna', 'mandi'],
+  de: ['versand', 'versend*', 'verschick*', 'schickst', 'lieferung', 'liefer*'],
+};
+const RAC_MOTS_QUAND_L = {
+  fr: ['quand', 'demain', 'aujourd hui', 'ce soir', 'rapidement', 'vite', 'combien de temps', 'delai'],
+  en: ['when', 'tomorrow', 'today', 'how long', 'how soon', 'quickly', 'asap'],
+  es: ['cuando', 'manana', 'hoy', 'cuanto tarda', 'rapido'],
+  it: ['quando', 'domani', 'oggi', 'quanto tempo', 'presto'],
+  de: ['wann', 'morgen', 'heute', 'wie lange', 'schnell'],
+};
+const RAC_MOTS_RESERVE_L = {
+  fr: ['reserver', 'reserve', 'reservee', 'mettre de cote', 'la garder', 'me la garder', 'me le garder', 'les garder'],
+  en: ['reserve', 'hold it', 'hold them', 'keep it for me', 'put it aside', 'save it for me'],
+  es: ['reservar', 'reservas', 'reservarla', 'reservarlo', 'apartar', 'guardar'],
+  it: ['riservare', 'riservarla', 'riservarlo', 'prenotare', 'tenere da parte', 'tenermela', 'tenermelo'],
+  de: ['reservieren', 'reservierst', 'zurucklegen', 'aufheben'],
+};
+const RAC_MOTS_COUPE_Q_L = {
+  fr: ['taille comment', 'taillent comment', 'chausse comment', 'chaussent comment', 'taille normal*'],
+  en: ['how does it fit', 'how do they fit', 'how is the fit', 'fit true', 'fits true'],
+  es: ['como talla', 'como tallan', 'como calza', 'como calzan'],
+  it: ['come veste', 'come vestono', 'come calza', 'come calzano'],
+  de: ['wie fallt', 'wie fallen', 'wie sitzt', 'wie sitzen'],
+};
+const RAC_MOTS_BOITE_L = {
+  fr: ['boite', 'boite d origine', 'carton'],
+  en: ['box', 'original box'],
+  es: ['caja', 'caja original'],
+  it: ['scatola', 'scatola originale'],
+  de: ['karton', 'originalkarton', 'schachtel'],
 };
 const RAC_DELAIS_L = {
   fr: ['demain', 'aujourd hui', 'ce soir', 'cette semaine', 'ce week end', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'des demain', 'heures', 'jours'],
@@ -110,4 +158,4 @@ const RAC_RESUME = {
   de: { mesures: 'Maße für {t} gefragt: gib sie einmal an, ich merke sie mir', sujet: 'Thema: {s}', offres: 'gemachte Angebote: {l}', dernier: 'zuletzt genannter Preis: {m}', manque: 'es fehlt: {m}', raisons: { lot: 'ein Paket', litige: 'ein Streitfall', retour: 'eine Rückgabe', info_absente: 'eine Frage ohne Antwort in der Anzeige', garde: 'die Preisgarde hat abgelehnt', dernier_refuse: 'dein letzter Preis abgelehnt', agressif: 'eine aggressive Nachricht', eviter_litige: 'vorsichtiger Käufer: früherer Streitfall', eviter_note: 'vorsichtiger Käufer: Bewertung {n}/5', proposition: 'der vorgeschlagene Preis, zu bestätigen', ia: 'die KI hat nicht geantwortet', quota: 'die KI hat ihr Monatslimit erreicht', refus: 'Vinted hat den Versand abgelehnt', securite: 'das Aktionslimit ist erreicht' } },
 };
 // </reponse-acheteur-langues>
-export { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS, RAC_RESUME, RAC_ACCUSE_L };
+export { RAC_LANGUE_MOTS_L, RAC_MOTS_ENVOI_L, RAC_MOTS_QUAND_L, RAC_MOTS_RESERVE_L, RAC_MOTS_COUPE_Q_L, RAC_MOTS_BOITE_L, RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS, RAC_RESUME, RAC_ACCUSE_L };

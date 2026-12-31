@@ -30,11 +30,29 @@ function prixTexteFavori(v) {
   const c = Math.round(n * 100);
   return (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + ' €';
 }
+// (30 déc., Julien : « les messages favoris doivent être mieux ») LE NOM COURT de l'article pour {article} : le titre de l'annonce sans sa taille,
+//   son état ni ses mots-clés (« Nike Dunk Low Panda taille 42 TBE #sneakers » ⇒ « Nike Dunk Low Panda ») — un message humain ne recopie pas
+//   un titre de 80 caractères. Rien n'est inventé : seuls des mots du titre restent, dans leur ordre ; trop peu ⇒ le titre tel quel (coupé).
+const ARTICLE_COURT_MAX = 42;
+function articleCourtFavori(titre) {
+  const t0 = String(titre == null ? '' : titre).replace(/[{}]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t0) return '';
+  let t = t0.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ').replace(/#[\p{L}\p{N}_-]+/gu, ' ')
+    .split(/\s+[-–—|\/•·]\s+|\s*[|•]\s*|\s*\(/)[0]
+    .replace(/\b(?:taille|pointure|size|talla|taglia|gr(?:ö|oe)(?:ß|ss)e|gr\.|t\.?)\s*:?\s*\d{2}(?:[.,]5|\s?½|\s1\/2|\s2\/3|\s1\/3)?\b/giu, ' ')
+    .replace(/\b(?:taille|size|talla|taglia)\s*:?\s*(?:xxs|xs|s|m|l|xl|xxl|xxxl)\b/giu, ' ')
+    .replace(/\b(?:eu|eur|fr|us|uk)\s*\d{1,2}(?:[.,]5)?\b|\b\d{1,2}(?:[.,]5)?\s*(?:eu|eur|fr|us|uk)\b/giu, ' ')
+    .replace(/\b(?:(?:tr[èe]s\s+)?bon\s+[ée]tat|excellent\s+[ée]tat|parfait\s+[ée]tat|[ée]tat\s+neuf|comme\s+neu(?:f|ve|fs|ves)|neu(?:f|ve|fs|ves)|jamais\s+port[ée]e?s?|avec\s+[ée]tiquettes?|sans\s+[ée]tiquettes?|tbe|be|nwt|vnds|ds|brand\s+new|like\s+new|ottim[eoi]\s+(?:condizioni|stato)|buon[eo]\s+(?:condizioni|stato)|perfett[eoi]\s+condizioni|come\s+nuov[aoie]|buen\s+estado|perfecto\s+estado|como\s+nuev[ao]s?|sehr\s+gut(?:er\s+zustand)?|guter\s+zustand|wie\s+neu|nuov[aoie]|nuev[aoe]s?|neuwertig|ungetragen)\b/giu, ' ')
+    .replace(/\s+/g, ' ').replace(/^[\s,.;:!-]+|[\s,.;:!-]+$/g, '').replace(/\s(?:3[4-9]|4[0-9])(?:[.,]5)?$/, '').trim();
+  if (t.replace(/[^\p{L}]/gu, '').length < 3) t = t0;
+  if (t.length > ARTICLE_COURT_MAX) { const m = t.slice(0, ARTICLE_COURT_MAX + 1).split(' '); if (m.length > 1) m.pop(); t = m.join(' ').replace(/[\s,.;:!-]+$/g, ''); }
+  return t.slice(0, ARTICLE_COURT_MAX) || t0.slice(0, ARTICLE_COURT_MAX);
+}
 function personnaliserMessageFavori(modele, pseudo, hasard, infos) {
   const tirer = typeof hasard === 'function' ? hasard : Math.random;
   const nom = typeof pseudo === 'string' ? pseudo.replace(/[{}\s]+/g, ' ').trim().slice(0, 80) : '';
   const x = infos && typeof infos === 'object' ? infos : {};
-  const article = typeof x.article === 'string' && x.article.replace(/[{}\s]+/g, ' ').trim() ? x.article.replace(/[{}\s]+/g, ' ').trim().slice(0, 80) : 'cet article';
+  const article = typeof x.article === 'string' && x.article.replace(/[{}\s]+/g, ' ').trim() ? articleCourtFavori(x.article) || 'cet article' : 'cet article';
   const prix = prixTexteFavori(x.prix);
   return String(modele || '')
     .replace(/\{([^{}]*)\}/g, (tout, dedans) => {
@@ -64,5 +82,5 @@ function prixOffreFavori(montant, offre) {
   return (c / 100).toFixed(2);
 }
 // </favoris-message-regle>
-export { erreurVariablesFavori, personnaliserMessageFavori, prixOffreFavori, prixRequisFavori, prixTexteFavori, VARIABLES_FAVORI };
+export { articleCourtFavori, erreurVariablesFavori, personnaliserMessageFavori, prixOffreFavori, prixRequisFavori, prixTexteFavori, VARIABLES_FAVORI };
 export const aDesVariablesFavori = (m) => /[{}]/.test(String(m || ''));
