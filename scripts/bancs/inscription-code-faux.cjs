@@ -281,6 +281,7 @@ async function courts(nav, { largeur }) {
   await brancher(pg, etat);
   await inscrire(pg, null);
   const v = `${largeur}-court`;
+  if (process.env.BANC_DEBUG_COURT) await pg.screenshot({ path: path.join(SORTIE, v + '-debut.png') });
   const vider = async () => { await pg.locator('[data-code-champ]').focus(); for (let i = 0; i < 12; i++) await pg.keyboard.press('Backspace'); await pause(200); };
   // K1
   await pg.locator('[data-code-champ]').focus();

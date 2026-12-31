@@ -103,7 +103,9 @@ const sourceGlobale = source.replace(/\/\/ <filigrane-cle-regle>[\s\S]*?\/\/ <\/
   // (24 déc., train 7) Et la lecture du N° écrit, ENFERMÉE dans `VRM_NUMERO_ECRIT` (copie de src/numeroEcrit.js, audit-numero-etiquette --recopie).
   .replace(/\/\/ <numero-ecrit-lecture>[\s\S]*?\/\/ <\/numero-ecrit-lecture>/, '')
   // (26 déc.) Et la règle du Cloud, ENFERMÉE dans son bloc (copie de src/cloud/cloud.js, audit-ext-cloud --recopie).
-  .replace(/\/\/ <cloud-ext-regle>[\s\S]*?\/\/ <\/cloud-ext-regle>/, '');
+  .replace(/\/\/ <cloud-ext-regle>[\s\S]*?\/\/ <\/cloud-ext-regle>/, '')
+  // (31 déc.) Et la règle des liens du panneau, ENFERMÉE dans `RELIER_DELTAS` (copie de src/relierExt/deltas.js, relier-extension --recopie).
+  .replace(/\/\/ <relier-deltas>[\s\S]*?\/\/ <\/relier-deltas>/, '');
 const noms = [...new Set([...sourceGlobale.matchAll(/^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/gm)].map((m) => m[1]))];
 const corps = new Map();
 for (const n of noms) { const f = C[n]; if (typeof f === 'function') corps.set(n, String(f)); }
