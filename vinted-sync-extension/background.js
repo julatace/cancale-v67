@@ -29675,19 +29675,37 @@ async function marquerOngletTravail(tabId, raison) {
         h.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483645;display:block;';   // 5.579 (`panneaulibre`) : SOUS le panneau VRM (2147483646) et l'écran d'action (2147483647), au-dessus de Vinted
         const o = h.attachShadow({ mode: 'open' });
         o.innerHTML = '<style>:host{all:initial}.v{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgb(12 16 22/.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:400 15px/1.4 -apple-system,system-ui,sans-serif;color:#fff;cursor:default;user-select:none}'
-          + '.b{max-width:440px;width:100%;background:#16181d;border-radius:18px;padding:22px 20px;box-shadow:0 20px 60px rgb(0 0 0/.45);text-align:center}.b h1{margin:0 0 8px;font:700 19px/1.3 -apple-system,system-ui,sans-serif}.b p{margin:0 0 8px;color:#c9ced6}.b p[data-raison]{color:#fff;font-weight:600}.b p[data-raison=""]{display:none}'
+          + '.b{max-width:440px;width:100%;background:#16181d;border-radius:18px;padding:22px 20px;box-shadow:0 20px 60px rgb(0 0 0/.45);text-align:center}.b h1{margin:0 0 8px;font:700 19px/1.3 -apple-system,system-ui,sans-serif}.b p{margin:0 0 8px;color:#c9ced6}.b p[data-raison]{color:#fff;font-weight:600}.b p[data-raison=""]{display:none}.s{margin:4px 0 12px;padding:12px 14px;border-radius:12px;background:rgb(255 255 255/.06);text-align:left}.s[hidden]{display:none}.b .s p{margin:0}.b .s p[data-s-nom]{color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.b .s p[data-s-reste]{margin-top:2px;font-variant-numeric:tabular-nums}.e{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 8px}.e i{height:4px;border-radius:2px;background:rgb(255 255 255/.16)}.e i[data-k="fait"]{background:#7CCBD0}.e i[data-k="cours"]{background:#fff}'
           + 'button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;padding:0 20px;border-radius:12px;background:#fff;color:#111;font:600 15px/1 -apple-system,system-ui,sans-serif;cursor:pointer}button:focus-visible{outline:2px solid #0D6A6B;outline-offset:2px}</style>'
-          + '<div class="v" data-voile-travail><div class="b" role="dialog" aria-modal="true"><h1 data-titre></h1><p data-note></p><p data-raison=""></p><button type="button" data-arreter></button></div></div>';
+          + '<div class="v" data-voile-travail><div class="b" role="dialog" aria-modal="true"><h1 data-titre></h1><div class="s" data-serie hidden role="status"><p data-s-nom></p><div class="e" data-s-etapes><i></i><i></i><i></i><i></i></div><p data-s-etape></p><p data-s-reste></p></div><p data-note></p><p data-raison=""></p><button type="button" data-arreter></button></div></div>';
         (document.documentElement || document.body).appendChild(h);
         // ══ 30 déc. (Julien : « quand j'appuie sur tout arrêter ça n'arrête pas ») — <arret-total> ══════════════════════════
         //  Avant : `arreter` partait SANS `delibere` ⇒ le fond le refusait (<geste-delibere>, 29 déc.) et le bouton disait « Arrêté »
         //  quand même. Désormais : SON appui voulu (la même règle que l'écran plein et le panneau), `delibere: true`, et « Arrêté »
         //  seulement quand le fond a RANGÉ l'arrêt ; sinon le refus est dit et le bouton revient. Arrêté ⇒ le voile dit ce qui
         //  s'est arrêté, ne retient plus rien, et s'en va (l'onglet est à lui).
+        // 31 déc. (<serie-visible-regle>) : la série se suit SUR le voile — l'article, l'étape, combien restent, l'heure de fin estimée. Seuls les
+        //    textes changés sont réécrits (jamais un bloc redessiné) ; la même voix que la carte et la pastille (`serieVoix`).
+        const poserT = (sel, t) => { const n = o.querySelector(sel); if (n && n.textContent !== t) n.textContent = t; };
+        const majSerie = (a) => {
+          const U2 = globalThis.VRM_UI, bloc = o.querySelector('[data-serie]'); if (!bloc) return;
+          let v = null; try { v = a && ['cours', 'finie'].includes(a.etat) && U2 && U2.serieVoix ? U2.serieVoix(a) : null; } catch (_) { v = null; }
+          const la = !!(v && v.vivante && h.getAttribute('data-libre') !== '1'); if (bloc.hidden === la) bloc.hidden = !la; if (!la) return;
+          const id = v.id || v.idSuivant || '', n = (a.noms || {})[id] || {}, p = (a.paires || {})[id] || {}, i = v.k === 'cours' && U2.etapeRepub ? U2.etapeRepub({ preuves: p.preuves, id }).i : -1;
+          poserT('[data-s-nom]', [n.num ? 'N° ' + n.num : '', n.titre || T('ar_article', 'Article')].filter(Boolean).join(' · '));
+          const ks = ['coffre', 'brouillon', 'supprimee', 'enligne'];
+          o.querySelectorAll('[data-s-etapes] i').forEach((x, k) => { const e = i < 0 ? '' : k < i ? 'fait' : k === i ? 'cours' : ''; if ((x.getAttribute('data-k') || '') !== e) x.setAttribute('data-k', e); });
+          poserT('[data-s-etape]', v.k === 'cours' && !v.session && !v.du && i >= 0 ? T('m3_e_' + ks[Math.min(3, i)], '') + '…' : v.phrase || '');
+          const reste = a.ids.filter((x) => !['fait', 'arret'].includes(((a.paires || {})[x] || {}).etape)).length, fin = Number(a.finVers) || 0;
+          let hf = ''; try { hf = fin > Date.now() ? new Date(fin).toLocaleTimeString(U2.langue ? U2.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }) : ''; } catch (_) {}
+          poserT('[data-s-reste]', T('f6_serie_reste', v.f + ' sur ' + v.n + ' en ligne · ' + reste + ' à finir', { f: v.f, n: v.n, r: reste }) + (hf ? ' · ' + T('f6_serie_fin', 'fini vers ' + hf, { h: hf }) : ''));
+        };
+        h.__vrmSerie = majSerie;
+        try { chrome.storage.local.get('vrmAtelierRepub', (g) => { void chrome.runtime.lastError; majSerie(g && g.vrmAtelierRepub); }); chrome.storage.onChanged.addListener((ch, z) => { if (z === 'local' && ch.vrmAtelierRepub && h.isConnected) majSerie(ch.vrmAtelierRepub.newValue); }); } catch (_) {}
         const btn = o.querySelector('[data-arreter]'), UI = globalThis.VRM_UI;
         const libere = (arretes, hors) => {
           if (h.getAttribute('data-libre') === '1') return;
-          h.setAttribute('data-libre', '1');
+          h.setAttribute('data-libre', '1'); { const bs = o.querySelector('[data-serie]'); if (bs) bs.hidden = true; }
           const noms = (Array.isArray(arretes) ? arretes : []).map((k) => T('f6_arret_' + k, '')).filter(Boolean);
           o.querySelector('[data-titre]').textContent = T('f6_tout_arrete', 'Tout est arrêté');
           o.querySelector('[data-note]').textContent = (noms.length ? T('f6_arretes', 'Arrêté : ' + noms.join(', ') + '.', { liste: noms.join(', ') }) + ' ' : '') + T('f6_rien_repart', 'Plus rien ne part avant « Reprendre ».');
@@ -29728,10 +29746,9 @@ async function marquerOngletTravail(tabId, raison) {
         setInterval(() => { if (!h.isConnected || h.getAttribute('data-libre') === '1') return; let v = false; try { v = typeof vrmVerifVisible === 'function' && !!vrmVerifVisible(SEL); } catch (_) { v = false; } if (h.getAttribute('data-apprendre') === '1') v = true;   /* 5.433 : VRM apprend un bouton de SON clic */ if (h.hidden !== v) { h.hidden = v; h.style.display = v ? 'none' : 'block'; try { document.documentElement.style.setProperty('overflow', v ? '' : 'hidden', v ? '' : 'important'); } catch (_) {} } }, 800);
       }
       const o = h.shadowRoot;
-      o.querySelector('[data-titre]').textContent = T('f6_travail_voile', 'Cet onglet exécute tes tâches');
-      o.querySelector('[data-note]').textContent = T('f6_travail_note', 'Ne ferme pas cet onglet.');
+      { const ti = o.querySelector('[data-titre]'), no = o.querySelector('[data-note]'), t1 = T('f6_travail_voile', 'Cet onglet exécute tes tâches'), t2 = T('f6_travail_note', 'Ne ferme pas cet onglet.'); if (ti.textContent !== t1) ti.textContent = t1; if (no.textContent !== t2) no.textContent = t2; }   // reposé à chaque requête : rien n'est réécrit s'il ne change pas
       if (h.getAttribute('data-arret') !== '1') { const b = o.querySelector('[data-arreter]'), t = T('c_tout_arreter', 'Tout arrêter'); if (b.disabled) b.disabled = false; if (b.hidden) b.hidden = false; if (b.style.display) b.style.display = ''; if (b.textContent !== t) b.textContent = t; }   // reposé par un nouvel envoi : le bouton revient
-      const r = o.querySelector('[data-raison]'); r.textContent = pourquoi || ''; r.setAttribute('data-raison', pourquoi ? '1' : '');
+      { const r = o.querySelector('[data-raison]'), t = pourquoi || ''; if (r.textContent !== t) { r.textContent = t; r.setAttribute('data-raison', t ? '1' : ''); } }
       try { const pre = 'VRM · ' + T('f6_travail_titre', 'onglet de travail'); const vieux = h.getAttribute('data-titre-pose') || pre; let base = String(document.title || ''); if (base.startsWith(vieux)) base = base.slice(vieux.length).replace(/^ · /, ''); document.title = pre + (base ? ' · ' + base : ''); h.setAttribute('data-titre-pose', pre); } catch (_) {}
     } });
   } catch (_) {}
@@ -32825,7 +32842,11 @@ async function atelierApresMiseEnLigne(job, r) {
   for (let k = 0; _atelierEnVol && k < 600; k++) await wait(500);
   if (_atelierEnVol) { noterDiag('atelier_suivi_mise_en_ligne_occupe'); return; }
   _atelierEnVol = true;
-  try {
+  try { await poserIssueMiseEnLigne(job, r); } catch (_) {} finally { _atelierEnVol = false; }
+}
+// L'issue d'une mise en ligne posée sur SA paire (l'appelant tient le tour de l'atelier).
+async function poserIssueMiseEnLigne(job, r) {
+  {
     const a = await atelierEtat();
     const id = String(job.id);
     if (!a || String(a.uid) !== String(job.uid) || !a.paires || !a.paires[id] || a.paires[id].etape !== 'planifiee') return;
@@ -32848,7 +32869,7 @@ async function atelierApresMiseEnLigne(job, r) {
     await rangerAtelierResultat(a);
     await atelierDireFin(a);
     if (a.etat === 'finie' && a.ids.every((x) => a.paires[x] && a.paires[x].etape === 'fait')) sansRejet(publierRetour(reussiteRetour('republier', { n: a.ids.length, heure: t }), { origine: 'clic', uid: a.uid, cible: id }), 'retour');
-  } catch (_) {} finally { _atelierEnVol = false; }
+  }
 }
 let _miseEnLigneTimer = null, _miseEnLigneEnCours = null;
 // 30 déc. (<reprise-brouillons-regle>) : À LA RÉOUVERTURE (service worker neuf : navigateur rouvert, extension relancée, Chrome
@@ -41096,11 +41117,14 @@ async function nomsSerie(uid, ids) {
   }
   return out;
 }
+// L'heure de fin estimée (<repub-eta-regle>), rangée avec la série : le voile, la carte et la pastille disent la même.
+async function poserFinVers(a) { try { const e = await avecDelai(etaAtelier(a), 1500, null); if (e && Number(e.finLe) > 0) a.finVers = Number(e.finLe); else delete a.finVers; } catch (_) {} return a; }
 async function atelierDemarrer(uid, prep, extra = null) {
   const now = Date.now();
   let noms = {}; try { noms = await avecDelai(nomsSerie(String(uid), prep.ids), 4000, {}) || {}; } catch (_) { noms = {}; }
   const a = Object.assign({ v: 1, uid: String(uid), ids: prep.ids.slice(), i: 0, espacement: Object.assign({}, prep.espacement), photo: prep.photo, options: optionsAtelier(prep.options), reponses: Object.assign({}, prep.reponses || {}), ...(prep.textes ? { textes: prep.textes } : {}), etat: 'cours', prochain: now, lanceLe: now, paires: {} }, extra || {});
   if (Object.keys(noms).length) a.noms = noms;
+  await poserFinVers(a);
   try { await chrome.storage.local.set({ [ATELIER_CLE]: a }); } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   try { Promise.resolve(atelierRepubTick()).catch(() => {}); } catch (_) {}
   return { ok: true, atelier: a };
@@ -41298,6 +41322,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
     // La session de SA page périmée (≈ 2 h) : renouvelée AVANT de commencer (<session-recharge-regle>), jamais découverte au milieu d'un article.
     await sessionPourSerie(a.uid, '').catch(() => false);
     a.paires[id] = { etape: 'cours', at: maintenant, ...(parReprise ? { reprise: true } : {}), ...(relance ? { relance: true } : {}), ...(essaisReseau ? { essaisReseau } : {}), ...(empecheDepuis ? { empecheDepuis } : {}), ...(interruptions ? { interruptions } : {}), ...(avantTour && avantTour.preuves ? { preuves: avantTour.preuves } : {}) };
+    await poserFinVers(a);
     if (!(await rangerAtelierEnCours(a))) { noterDiag('atelier_arret_respecte'); return { etat: 'rien' }; }   // arrêtée pendant ce tour : rien ne part
     let r = null;
     try { r = await executerCommande({ cmd: parReprise ? 'reprendreRepub' : 'recreerVinted', ...(parReprise ? { relancer: relance } : {}), uid: a.uid, id, confirme: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), pq: { pq: 'atelier' }, ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...atelierVersCommande(a.options), ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}), ...(a.textes && a.textes[id] ? { texteIA: a.textes[id] } : {}) }); } catch (_) { r = null; }
@@ -41440,6 +41465,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
       //   dernière paire était rejouée en boucle — audit-repub-programmee P4/P5).
       if (a2.etat === 'finie' && a2.ids.every((x) => a2.paires[x] && a2.paires[x].etape === 'fait')) sansRejet(publierRetour(reussiteRetour('republier', { n: a2.ids.length, heure: Date.now() }), { origine: 'clic', uid: a.uid, cible: id }), 'retour');
     }
+    await poserFinVers(a2);
     await rangerAtelierResultat(a2);
     await atelierDireFin(a2);
     return { etat: a2.etat, id, fait };
@@ -41475,6 +41501,21 @@ async function atelierInterrompue(a, id, maintenant) {
 //    seule dès que c'est fini — jamais avant, et jamais après SON « Tout arrêter » ou SON « Arrêter ».
 async function atelierReveils(a, maintenant) {
   const courant = a.etat === 'cours' ? String((a.ids || [])[a.i] || '') : '';
+  // 31 déc. (trouvé en vrai Chromium, ext-repub-tient-vrai S) : une mise en ligne FINIE pendant l'article suivant attend son tour pour être
+  //    notée ; le fond arrêté à ce moment ⇒ « Mise en ligne prévue » pour toujours, et la série ne se disait jamais finie. Une paire
+  //    « planifiee » qui n'est plus dans la file est relue : l'issue rangée (`vrmRepubFins`), sinon le coffre de SA republication.
+  const prevues = Object.keys(a.paires || {}).filter((k) => a.paires[k] && a.paires[k].etape === 'planifiee' && !(Number(a.paires[k].du) > maintenant - 20000));
+  if (prevues.length) {
+    let g = null; try { g = await chrome.storage.local.get([REPUB_ATTENTE, 'vrmRepubFins']); } catch (_) { g = null; }
+    for (const k of g ? prevues : []) {
+      if ((g[REPUB_ATTENTE] || {})[k]) continue;
+      const fx = (g.vrmRepubFins || {})[k]; let r = fx && Number(fx.at) >= Number(a.paires[k].at || 0) ? fx : null;
+      if (!r) { const ev = await etatRepubDeBase(a.uid, k).catch(() => null); if (!ev) continue; r = ev.etat === 'en-ligne' ? { accepte: true, etape: 'fait' } : { accepte: false, code: 'interrompue', raison: 'Interrompue avant la mise en ligne : « Reprendre » la finit depuis là.' }; }
+      noterDiag('atelier_prevue_rattrapee');
+      await poserIssueMiseEnLigne({ id: k, uid: a.uid }, r).catch(() => {});
+      Object.assign(a, (await atelierEtat()) || a);
+    }
+  }
   const perdu = Object.keys(a.paires || {}).find((k) => a.paires[k] && a.paires[k].etape === 'cours' && k !== courant && !_reprisesAtelier.has(k));
   if (perdu) {
     const ev = await etatRepubDeBase(a.uid, perdu).catch(() => null), cur = String((a.ids || [])[a.i] || '') === perdu;

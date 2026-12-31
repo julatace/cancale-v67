@@ -7,7 +7,7 @@
 //      fois, UN brouillon et UNE suppression chacun, l'onglet rechargé par VRM une seule fois, aucun onglet ouvert.
 //   C  « Tout arrêter » du voile : 50 clics de vraie souris, dans 5 moments (tranquille, worker mort, page occupée 1,3 s, bouton
 //      redessiné sans cesse, juste après un rechargement) ⇒ 50 arrêts rangés, « Arrêt en cours » en moins de 100 ms.
-//  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` ⇒ rouge. `--seul S|C`. Captures : $BANC_CAPTURES.
+//  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` ⇒ rouge. `--seul S|C|F` (F : les flashs). Captures : $BANC_CAPTURES.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');
@@ -86,8 +86,8 @@ async function vintedPlus({ m, p, corps, c }) {
       const t0 = Date.now(), phrases = new Set(); let captureFaite = 0, a = null;
       while (Date.now() - t0 < 14 * 60000) {
         await attendre(3000);
-        const x = await dansSW(async () => { const g = await chrome.storage.local.get(['vrmAtelierRepub', 'vrmRepubAttente']); return { a: g.vrmAtelierRepub, n: Object.keys(g.vrmRepubAttente || {}).length }; });
-        if (x && x.a) { a = x.a; const st = a.etat + ' ' + a.i + ' ' + JSON.stringify(Object.fromEntries(Object.entries(a.paires || {}).map(([k, p]) => [k.slice(-1), p.etape + (p.cause ? ':' + p.cause : '') + (p.code ? '/' + p.code : '')]))); if (!phrases.has(st)) { phrases.add(st); if (process.env.VOIR) console.log('   ', Math.round((Date.now() - t0) / 1000) + 's', st); } }
+        const x = await dansSW(async () => { const g = await chrome.storage.local.get(['vrmAtelierRepub', 'vrmRepubAttente']); const J = await chrome.storage.local.get(['vrmLastDiag']); return { a: g.vrmAtelierRepub, n: Object.keys(g.vrmRepubAttente || {}).length, q: Object.values(g.vrmRepubAttente || {}).map((j) => [String(j.id).slice(-1), Math.round((j.du - Date.now()) / 1000), j.phase || '', j.enCoursLe ? Math.round((Date.now() - j.enCoursLe) / 1000) : '', j.renvois || 0, j.relectures || 0, j.essais || 0, j.attendSession ? 'S' : '', j.tenuGarde || '']) }; });
+        if (x && x.a) { a = x.a; const st = a.etat + ' ' + a.i + ' ' + JSON.stringify(Object.fromEntries(Object.entries(a.paires || {}).map(([k, p]) => [k.slice(-1), p.etape + (p.cause ? ':' + p.cause : '') + (p.code ? '/' + p.code : '')]))); if (!phrases.has(st)) { phrases.add(st); }  if (process.env.VOIR) console.log('   ', Math.round((Date.now() - t0) / 1000) + 's', st, JSON.stringify(x.q), V.pas.slice(-6).map((p) => p.t + p.p.replace(/\D/g, '').slice(-2)).join(' ')); }
         if (SORTIE && !captureFaite && Date.now() - t0 > 15000) { captureFaite = 1; await pg.screenshot({ path: path.join(SORTIE, 'serie-en-cours.png') }).catch(() => {}); }
         if (x && x.a && x.a.etat !== 'cours' && !x.n) break;
       }
@@ -128,6 +128,41 @@ async function vintedPlus({ m, p, corps, c }) {
       temps.sort((x, y) => x - y);
       dit(n === 50, `C1 50 clics, ${n} arrêts (5 moments)`, rates.join(' '));
       dit(temps.length > 30 && temps[Math.floor(temps.length * 0.95)] < 100, `C2 « Arrêt en cours » vu en ${Math.round(temps[Math.floor(temps.length / 2)] || 0)} ms (médiane), ${Math.round(temps[Math.floor(temps.length * 0.95)] || 0)} ms (95 %)`, temps.slice(-6).map(Math.round));
+    }
+    if (!SEUL || SEUL === 'F') {
+      // ── LES FLASHS : le panneau ouvert pendant une série de 2 ; l'image filmée (CDP) et l'arbre observé.
+      //   FLASH = une zone de l'écran qui change puis REVIENT à l'identique en moins de 700 ms (éteint, rallumé) ;
+      //   RECRÉÉ = un nœud retiré et remplacé par le même HTML dans le même lot (animation d'entrée rejouée, image rechargée).
+      const { jpegjs } = require(path.join(path.dirname(require.resolve('playwright-core/package.json')), 'lib', 'utilsBundle.js'));
+      await presence(); await pg.reload({ waitUntil: 'load' }); await attendre(5000);
+      const oui = await pg.evaluate(() => { for (const h of document.querySelectorAll('*')) if (h.shadowRoot) for (const b of h.shadowRoot.querySelectorAll('button')) if (/^Oui, capter/.test(b.textContent)) { const r = b.getBoundingClientRect(); return { x: r.left + 20, y: r.top + 10 }; } return null; });
+      if (oui) { await pg.mouse.click(oui.x, oui.y); await attendre(2500); }
+      const logo = await pg.evaluate(() => { const b = document.getElementById('vrm-badge').getBoundingClientRect(); return { x: b.right - 22, y: b.bottom - 22 }; });
+      await pg.mouse.move(logo.x, logo.y); await attendre(1500); await pg.mouse.click(logo.x, logo.y); await attendre(6000);
+      await pg.evaluate(() => {
+        const J = window.__flash = { recrees: {}, total: 0, retires: {} }, vus = new WeakSet();
+        const sig = (n) => n.nodeType === 1 ? (n.outerHTML || '').replace(/\s(?:style|data-n|data-hb)="[^"]*"/g, '').slice(0, 4000) : '';
+        const nom = (n) => n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (n.className && typeof n.className === 'string' ? '.' + n.className.split(' ').slice(0, 2).join('.') : '');
+        const obs = (racine, h) => { if (vus.has(racine)) return; vus.add(racine); new MutationObserver((ms) => {
+          const ret = new Map(); for (const m of ms) for (const n of m.removedNodes) if (n.nodeType === 1 && !n.isConnected) { const s = sig(n); if (s.length > 40) ret.set(s, n); }
+          for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1) continue; const s = sig(n); if (n.isConnected && ret.has(s) && ret.get(s) !== n) { const k = h + ' ' + nom(n); J.recrees[k] = (J.recrees[k] || 0) + 1; J.total++; } if (n.shadowRoot) obs(n.shadowRoot, h + '>' + nom(n)); } }).observe(racine, { childList: true, subtree: true }); };
+        const tout = () => { for (const h of document.querySelectorAll('*')) if (h.shadowRoot) obs(h.shadowRoot, h.id || h.tagName); }; tout(); setInterval(tout, 500);
+      });
+      const images = []; cdp.on('Page.screencastFrame', (f) => { images.push({ t: f.metadata.timestamp * 1000, d: f.data }); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
+      await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 60, maxWidth: 720, maxHeight: 450, everyNthFrame: 1 });
+      if (SORTIE) await pg.screenshot({ path: path.join(SORTIE, 'panneau-avant.png') });
+      const ids = [String(BASE + 4), String(BASE + 5)];
+      await dansSW((a) => atelierDemarrer(a.uid, { ids: a.ids, espacement: { mode: 'fixe', min: 1, max: 1 }, photo: null, options: { photos: false, publier: true, delai: 0, cloud: true } }), { uid: UID, ids });
+      const t0 = Date.now(); let cap = 0;
+      while (Date.now() - t0 < (Number(process.env.FLASH_S) || 150) * 1000) { await attendre(3000); if (SORTIE && !cap && Date.now() - t0 > 9000) { cap = 1; await pg.screenshot({ path: path.join(SORTIE, 'panneau-serie.png') }).catch(() => {}); } }
+      await cdp.send('Page.stopScreencast').catch(() => {});
+      const G = 30, H = 45, moy = images.map((im) => { const j = jpegjs.decode(Buffer.from(im.d, 'base64'), { useTArray: true }), nx = Math.ceil(j.width / G), ny = Math.ceil(j.height / H), s = new Float32Array(nx * ny), c = new Float32Array(nx * ny); for (let y = 0; y < j.height; y += 2) for (let x = 0; x < j.width; x += 2) { const i = (y * j.width + x) * 4, k = Math.floor(y / H) * nx + Math.floor(x / G); s[k] += (j.data[i] + j.data[i + 1] + j.data[i + 2]) / 3; c[k]++; } return { t: im.t, v: s.map((x, k) => x / (c[k] || 1)), nx }; });
+      const flashs = []; let dernier = 0;
+      for (let i = 0; i + 2 < moy.length; i++) { if (moy[i].t < dernier) continue; for (let k = i + 2; k < moy.length && moy[k].t - moy[i].t <= 700; k++) { const zones = []; for (let z = 0; z < moy[i].v.length; z++) if (Math.abs(moy[i].v[z] - moy[k].v[z]) < 1.2) for (let j = i + 1; j < k; j++) if (Math.abs(moy[i].v[z] - moy[j].v[z]) > 8) { zones.push(z); break; } if (zones.length >= 2) { flashs.push({ s: Math.round((moy[i].t - moy[0].t) / 100) / 10, zones: zones.length, ou: [zones[0] % moy[i].nx * G * 2, Math.floor(zones[0] / moy[i].nx) * H * 2] }); dernier = moy[k].t; if (SORTIE && flashs.length <= 6) for (const q of [i, i + 1, k]) fs.writeFileSync(path.join(SORTIE, `flash-${flashs.length}-${q - i}.jpg`), Buffer.from(images[q].d, 'base64')); break; } } }
+      const J = await pg.evaluate(() => window.__flash).catch(() => ({ total: -1 }));
+      console.log(`   ${images.length} images · ${flashs.length} flash(s) · ${J.total} nœud(s) recréé(s) à l'identique`, JSON.stringify(flashs.slice(0, 12)), JSON.stringify(Object.entries(J.recrees || {}).sort((a, b) => b[1] - a[1]).slice(0, 14)));
+      dit(images.length > 5 && flashs.length === 0, 'F1 aucun flash (éteint puis rallumé) pendant une série, panneau ouvert', flashs.length);
+      dit(J.total === 0, 'F2 aucun élément recréé à l’identique', J.total);
     }
   } catch (e) { dit(false, 'le banc va au bout', e && e.stack); }
   finally { await Promise.race([ctx.close().catch(() => {}), attendre(8000)]); await M.fermer(); try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} console.log(`\n${ko ? '❌' : '✅'} ext-repub-tient-vrai : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0); }

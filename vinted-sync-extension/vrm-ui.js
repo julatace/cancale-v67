@@ -4374,6 +4374,8 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     f6_hors_ligne: { fr: 'L’ancienne annonce est retirée, la nouvelle n’est pas encore en ligne : {x}', en: 'The old listing is removed, the new one is not online yet: {x}', es: 'El anuncio antiguo está retirado, el nuevo aún no está en línea: {x}', it: 'Il vecchio annuncio è rimosso, il nuovo non è ancora online: {x}', de: 'Die alte Anzeige ist entfernt, die neue ist noch nicht online: {x}' },
     f6_remettre: { fr: 'Remettre en ligne', en: 'Put back online', es: 'Volver a publicar', it: 'Rimetti online', de: 'Wieder online stellen' },
     f6_ouvrir_vinted: { fr: 'Ouvrir Vinted', en: 'Open Vinted', es: 'Abrir Vinted', it: 'Apri Vinted', de: 'Vinted öffnen' },
+    f6_serie_reste: { fr: '{f} sur {n} en ligne · {r} à finir', en: '{f} of {n} online · {r} to go', es: '{f} de {n} publicados · quedan {r}', it: '{f} di {n} online · {r} da finire', de: '{f} von {n} online · noch {r}' },
+    f6_serie_fin: { fr: 'fini vers {h}', en: 'done around {h}', es: 'listo hacia las {h}', it: 'finito verso le {h}', de: 'fertig gegen {h}' },
     f6_plus_tard: { fr: 'Plus tard', en: 'Later', es: 'Más tarde', it: 'Più tardi', de: 'Später' },
     f6_maj_page: { fr: 'VRM vient d’être mis à jour : recharge cette page.', en: 'VRM was just updated: reload this page.', es: 'VRM se acaba de actualizar: recarga esta página.', it: 'VRM è appena stato aggiornato: ricarica questa pagina.', de: 'VRM wurde gerade aktualisiert: Lade diese Seite neu.' },
     f6_tout_arrete: { fr: 'Tout est arrêté', en: 'Everything is stopped', es: 'Todo está detenido', it: 'Tutto è fermo', de: 'Alles ist gestoppt' },

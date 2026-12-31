@@ -23,6 +23,7 @@ const MUTATIONS = {
   'brouillon-aveugle': ["if (rt.draftId) {", "if (false) {"],
   'verrou-reste': ["try { await leverVerrouRecreer('b' + job.draftId); } catch (_) {}   // 31 déc.", "// 31 déc."],
   'de-cote-arrete': ["!ARRETS_DE_SERIE.has(String((r && r.code) || '')) && (Number(a2.deCote)", "false && (Number(a2.deCote)"],
+  'prevue-pour-toujours': ["if ((g[REPUB_ATTENTE] || {})[k]) continue;", 'continue;'],
   'refus-en-ligne-sans-fin': ["&& a.refusEnLigne < 2)", ')'],
   'arret-pas-net': ["return debut <= at;", "return false;"],
   'arret-perd-le-job': ["if (n) plancher = 30000;\n          if (!seul) break;", "for (const k of Object.keys(await chrome.storage.local.get('x'))) void k; await modifierAttente((cur) => { for (const k of Object.keys(cur)) delete cur[k]; }); break;"],
@@ -166,6 +167,11 @@ const COUPS = {
   await cas('A1 autre compte 30 min', async (nom) => { const m = monde(); let horsCompte = 0; m.encore = () => m.compte === AUTRE;
     await derouler(m, { minutes: 420, geste: (f, mm, t) => { if (t === 10) { mm.compte = AUTRE; mm.neuf(); mm.n0 = mm.pas.length; } if (t === 70) { horsCompte = mm.pas.length - mm.n0; mm.compte = UID; mm.neuf(); } } });
     const r = verdict(m); dit(r.ok && horsCompte === 0, `${nom} : AUCUNE requête sur l’autre compte, repart seule au retour du compte`, horsCompte + ' ' + r.pb); });
+  await cas('Q1 mise en ligne finie pendant l’article suivant, fond arrêté avant de la noter', async (nom) => {
+    const m = monde(); let fige = false;
+    // La note de l'atelier (`atelierApresMiseEnLigne`) n'arrive jamais pour le 1ᵉʳ article : c'est exactement ce que laisse un fond arrêté à ce moment.
+    await derouler(m, { minutes: 420, geste: (f) => { if (!fige) { const vrai = f.ctx.atelierApresMiseEnLigne; f.ctx.atelierApresMiseEnLigne = async (j, r) => { if (String(j.id) === '9101') { fige = true; return; } return vrai(j, r); }; } } });
+    const r = verdict(m); dit(fige && r.ok && m.store.vrmAtelierRepub.paires['9101'].etape === 'fait', `${nom} : rattrapée, la série se dit finie`, r.pb + JSON.stringify(m.store.vrmAtelierRepub.paires['9101'])); });
   await cas('P1 un article refusé', async (nom) => { const m = monde(); m.coup = (t, e) => (t === 'brouillon' && /Article test 9103/.test(String(e.corps)) ? { status: 400, body: { errors: [{ field: 'title', value: 'non' }] } } : undefined);
     await derouler(m, { minutes: 420 }); const r = verdict(m, { deCote: ['9103'] }), p = m.store.vrmAtelierRepub.paires['9103'] || {}; dit(r.ok && p.etape === 'arret' && p.deCote === true && m.v.anciennes['9103'] === 'en-ligne', `${nom} : mis de côté, resté en ligne, les 9 autres finis`, r.pb + JSON.stringify(p)); });
   await cas('P2 trois refus de suite', async (nom) => { const m = monde(); m.coup = (t) => (t === 'brouillon' ? { status: 400, body: { errors: [{ field: 'title', value: 'non' }] } } : undefined); await derouler(m, { minutes: 420 }); const a = m.store.vrmAtelierRepub; dit(a.etat === 'arretee' && m.pas.filter((p) => p.t === 'brouillon').length === 3 && IDS.every((i) => m.v.anciennes[i] === 'en-ligne'), `${nom} : la série s’arrête, rien de supprimé`, a.etat + m.pas.filter((p) => p.t === 'brouillon').length); });
