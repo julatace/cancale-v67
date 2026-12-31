@@ -228,7 +228,7 @@ import { raisonCourte, recuPublieEntre, valeurObjectif, reglageDePage, valeurChi
 import Frise from '../design/Frise.jsx';
 import { friseVenteFusion, friseColisFusion } from '../design/friseFusion.js';
 import { joursAttente, texteAttente as texteAttenteVente, titreEnGrand, groupesTournee } from '../colisEnvoi.js';
-import { ouvrirLigne, lireLigne, toucheLeCorps, attrsFicheLigne } from '../ficheLigne.js';
+import { ouvrirLigne, fermerLigne, lireLigne, toucheLeCorps, attrsFicheLigne } from '../ficheLigne.js';
 import DansFiche, { useLigneIci } from '../DansFiche.jsx';
 import { CLE_PRIX_LUS, noterPrixLus } from '../historiquePrix.js';
 import { croiserOffres, publierCroisees, publierRetenues } from '../offresCroisees.js';   // (24 déc., proposition 108) la même offre sur deux sites
@@ -340,7 +340,8 @@ import { destinationAchat, gesteDestination } from '../destinationAchat.js';
 import { pretsVinted } from '../colis/pretsVinted.js';   // (26 déc.) « Prêts, d'après Vinted »
 import { preuveDuRetrait, etapeAvecRetrait } from '../achats/achatsRetires.js';   // (26 déc.) les achats retirés, prouvés
 import { preuveVinted as preuveRetraitVinted, avecPreuveVinted } from '../achats/retraitsParJour.js';   // (29 déc.) + le suivi Vinted, et les retraits par jour
-import { ArriveAFiche } from '../natif/ArriveAFiche.jsx';   // (19 déc.) « Arrive à » dans la fiche d'un achat
+import { ArriveAFiche } from '../natif/ArriveAFiche.jsx';
+import { RelierAchatFiche } from '../natif/RelierAchatFiche.jsx';   // (31 déc.) « Relier à une vente ou une annonce » dans la fiche d'un achat libre ⇒ LE tableau   // (19 déc.) « Arrive à » dans la fiche d'un achat
 import { litigesParTx } from '../kopsRetours.js';   // (21 déc., ext. `kopsretours`)
 import { ongletAchat } from '../achatsKops.js';   // (2 déc.) Achats comme Kops : onglets de statut   // (1er déc.) Achats : point exact, transporteur, ordre
 import { filtrerArticles, optionsFiltre, nombreChoisis, lireChoixFiltres, ecrireChoixFiltres, FILTRES_ARTICLES, TRANCHES_PRIX, VIDE as VIDE_FILTRE } from '../filtresArticles.js';   // (19 nov., retraits parfaits) consigne ou comptoir
@@ -31753,7 +31754,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // (21 déc., Julien : « j'ai vu 5 achats, puis mes 1 800 ») La lecture se DIT : complète (lue, aucun compte coché en panne) ou
               // pas (en cours / un compte pas lu) — la vitrine pose « en cours · N lus » au lieu d'une liste qui a l'air finie.
               const lectureV = { complet: luV && !buys.loading && koV === 0, enCours: !!buys.loading, nLus: luV ? buysBase.length : 0, comptesKo: koV };
-              return <><MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><AchatsVitrine owner={String((AUTH.user && AUTH.user.id) || '')} lecture={lectureV} retoursLitiges={baseKO ? null : retoursLitigesAchats} mois={{ libelle: libMois, montant: montantV, auMoins: partielV, n: nPaires }} lignes={lignesP} aRelier={aRelierV} liens={liensAchats} onRelierAchat={(id) => setRelierDepuis({ tx: String(id) })} aucunAchat={!!(buys && buys.items && !buys.error && buysBase.length === 0 && !buys.items.length)}
+              return <><MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><RelierAchatFiche lignes={lignesP} peutRelier={peutRelierA} onRelier={(l) => { try { fermerLigne(); } catch (_) {} ouvrirGlisser({ achat: String(l.o.transaction_id) }); }}/><AchatsVitrine owner={String((AUTH.user && AUTH.user.id) || '')} lecture={lectureV} retoursLitiges={baseKO ? null : retoursLitigesAchats} mois={{ libelle: libMois, montant: montantV, auMoins: partielV, n: nPaires }} lignes={lignesP} aRelier={aRelierV} liens={liensAchats} onRelierAchat={(id) => setRelierDepuis({ tx: String(id) })} aucunAchat={!!(buys && buys.items && !buys.error && buysBase.length === 0 && !buys.items.length)}
                 onOuvrir={ouvrirA} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} Icon={Icon} ordi={!!ordiAchats}
                 onRelier={() => ouvrirGlisser()} onRetirePret={(l) => { if (!l || !l.o) return; poserDureeProchainGeste(6000); sansAtelier.current = true; try { markPickupDone(l.o); } finally { sansAtelier.current = false; } }}
                 onAjouter={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }}
@@ -31766,7 +31767,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 numerosALire={suivisVinted ? [...new Set(vintedToPickup.filter((o) => o._acc && !suivisAchat(o, indexSuivisAchats).length && !(suivisVinted[`${o._acc.vinted_user_id}:${o.transaction_id}`] || {}).ligne).map((o) => accNameOf(o._acc)))].filter(Boolean) : []}
                 limites={aVerifierRes ? new Map(aVerifierRes.liste.map((x) => [String(x.tx), x.limite])) : null} PhotoFiche={PhotoVinted}/></>;
             }
-            return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={null} majLe={statutsLusLe} haut={hautA}
+            return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><RelierAchatFiche lignes={lignesP} peutRelier={peutRelierA} onRelier={(l) => { try { fermerLigne(); } catch (_) {} ouvrirGlisser({ achat: String(l.o.transaction_id) }); }}/><AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={null} majLe={statutsLusLe} haut={hautA}
               onRafraichir={() => { try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} onOuvrir={ouvrirA} onCode={(l) => { if (l.tk) openQrView(l.tk); }} Icon={Icon}
               peutRelier={peutRelierA} lireFrise={lireFriseA} onExporter={exporterA}
               onRelier={(l) => setRelierDepuis({ tx: String(l.o.transaction_id) })}

@@ -154,7 +154,8 @@ async function toucher(b) {
   if (await pg.locator('[data-glisser-oui]').count()) await pg.locator('[data-glisser-oui]').tap(); await pg.waitForTimeout(900);
   dit(await lien(pg, 'pa1') === T1, `${nom} · « Oui » : N°2 relié à ${T1} (menu, choix, cible, Oui — aucun appui long)`, String(await lien(pg, 'pa1')));
   const pt = await piluleLue(pg);
-  dit(pt.titre === 'Achat relié' && pt.sous === 'Bénéfice au plus +31 € au prix affiché' && await pg.locator(`[data-pilule-autre="${T1}"]`).count() === 1, `${nom} · le bénéfice (la règle) et « Reçu » s'affichent`, JSON.stringify(pt));
+  // (29 déc., 1cde92bf8d, décision : une annonce pas vendue n'a pas de bénéfice) la pilule dit « viendra avec la vente », jamais un montant.
+  dit(pt.titre === 'Achat relié' && pt.sous === 'Le bénéfice viendra avec la vente' && !/€/.test(pt.sous || '') && await pg.locator(`[data-pilule-autre="${T1}"]`).count() === 1, `${nom} · relié à une ANNONCE : « le bénéfice viendra avec la vente » (aucun montant) et « Reçu » s'affichent`, JSON.stringify(pt));
   await pg.screenshot({ path: path.join(SHOTS, `relier-${nom}-relie.png`) });
   const an = pg.locator('[data-pilule-annuler]').first(); if (await an.count()) { await an.tap(); await pg.waitForTimeout(900); }
   dit(!(await lien(pg, 'pa1')), `${nom} · « Annuler » retire le lien`);
@@ -256,7 +257,7 @@ async function tactile(b) {
   if (await pg.locator('[data-glisser-oui]').count()) await pg.locator('[data-glisser-oui]').tap(); await pause(900);
   dit(await lien(pg, 'pa1') === T1, `${nom} · « Oui » : la fiche N°2 porte le lien vers ${T1}`, String(await lien(pg, 'pa1')));
   const pt = await piluleLue(pg);
-  dit(pt.titre === 'Achat relié' && pt.sous === 'Bénéfice au plus +31 € au prix affiché', `${nom} · la pilule dit le résultat : 71 € − 40 € (frais pas confirmés ⇒ « au plus », la règle)`, JSON.stringify(pt));
+  dit(pt.titre === 'Achat relié' && pt.sous === 'Le bénéfice viendra avec la vente' && !/€/.test(pt.sous || ''), `${nom} · la pilule dit le résultat : relié à une ANNONCE pas vendue ⇒ « le bénéfice viendra avec la vente », aucun montant (29 déc.)`, JSON.stringify(pt));
   dit(pt.pilule && !pt.coupe, `${nom} · …et le bénéfice se lit EN ENTIER (rien de coupé par « … »)`, JSON.stringify(pt));
   dit(await pg.locator(`[data-pilule-autre="${T1}"]`).count() === 1, `${nom} · …et offre « Reçu » (CET achat)`);
   const rc = await recouvre(pg);

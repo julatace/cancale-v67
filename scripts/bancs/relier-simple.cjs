@@ -228,7 +228,7 @@ const toucherEl = async (pg, sel) => { const l = pg.locator(sel).first(); await 
           const v = await pg.evaluate(() => !!document.querySelector('[data-glisser-vide="achats"]') && !document.querySelector('[data-relier-glisser] [data-glisser-achat]'));
           await inp.fill((gk || m.titre).split(' ')[0] || ''); await pg.waitForTimeout(400);
           const t2 = await pg.evaluate(() => [...document.querySelectorAll('[data-relier-glisser] [data-glisser-achat]')].filter((e) => e.getClientRects().length).length);
-          const tot = Number((document && 0) || await pg.evaluate(() => Number((document.querySelector('[data-glisser-achats]') || { getAttribute: () => -1 }).getAttribute('data-glisser-achats'))));
+          const tot = Number(await pg.evaluate(() => Number((document.querySelector('[data-glisser-achats]') || { getAttribute: () => -1 }).getAttribute('data-glisser-achats'))));
           await pg.screenshot({ path: path.join(SHOTS, `recherche-${W}-${th}.png`) });
           dit(v && t2 >= 1 && (tot < 0 || t2 <= tot), `R la recherche filtre les achats (rien pour « zzzz », ${t2} pour « ${(gk || m.titre).split(' ')[0]} »)`);
           await inp.fill(''); await pg.waitForTimeout(200);

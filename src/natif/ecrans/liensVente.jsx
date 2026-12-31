@@ -58,13 +58,15 @@ export function LiensVente({ r, Icon = null }) {
   // n'est pas redit dans « Relié »), « — » + la raison quand le montant n'est pas lu.
   const kops = a && a.relie === true && a.kops ? a.kops : null;
   if (a && a.relie === true) finAchat = <BoutonRelie titre={a.titre || r.titre || ''} detail={kops ? '' : (a.prix || '')} onClick={a.voir || a.ouvrir || null} attrs={{ 'data-vt-relier': 'relie' }}/>;
-  else if (a && a.ouvrir) finAchat = <BoutonRelierAchat titre={a.titre || r.titre} onClick={a.ouvrir} Icon={Icon}/>;
+  // (31 déc., v18-lotapp3) La rangée ENTIÈRE ouvre LE tableau (règle de `Rangee` : jamais un bouton dans une rangée qui se touche) —
+  // à l'ordinateur, toucher « Achat » ne faisait rien : seul le petit lien de droite répondait.
+  else if (a && a.ouvrir) finAchat = <span className="vrm-relier-achat" data-vl-relier-achat="">{Icon ? <Icon name="relier" size={15}/> : null}<span>{tr('vl.relierAchat')}</span></span>;
   else if (a) finAchat = <span className="vrm-vl-etat" data-vl-achat-etat="arelier">{tr('vl.aRelier')}</span>;
   return (
     <>
       <Groupe attrs={{ 'data-vl-liens': r.cle }}>
         {an ? <Rangee icone={Icon ? <Icon name="tag" size={22}/> : null} titre={tr('vl.annonce')} fin={etatAnnonce} attrs={{ 'data-vl-ligne': 'annonce' }}/> : null}
-        {a ? <Rangee icone={Icon ? <Icon name="relier" size={22}/> : null} titre={kops ? kops.texte : tr('vl.achat')} lignes={kops ? 2 : 1} sousTitre={kops && kops.raisonTexte ? kops.raisonTexte : ''} fin={finAchat} attrs={{ 'data-vl-ligne': 'achat', 'data-vl-achat': a.relie === true ? 'relie' : 'arelier', 'data-vak-achat': kops ? (kops.raison || 'lu') : undefined }}/> : null}
+        {a ? <Rangee icone={Icon ? <Icon name="relier" size={22}/> : null} titre={kops ? kops.texte : tr('vl.achat')} lignes={kops ? 2 : 1} sousTitre={kops && kops.raisonTexte ? kops.raisonTexte : ''} fin={finAchat} onClick={a.relie !== true && a.ouvrir ? a.ouvrir : null} attrs={{ 'data-vl-ligne': 'achat', 'data-vl-achat': a.relie === true ? 'relie' : 'arelier', 'data-vak-achat': kops ? (kops.raison || 'lu') : undefined }}/> : null}
       </Groupe>
       {an && !reliee ? <Groupe nu attrs={{ 'data-vl-pourquoi': 'attente' }}><Pourquoi>{tr('vl.pourquoi.attente')}</Pourquoi></Groupe> : null}
     </>

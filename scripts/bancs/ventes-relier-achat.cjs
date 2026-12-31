@@ -83,7 +83,19 @@ async function ligne(pg, T) {
       delier, attenteVinted: !!box.querySelector('[data-vl-attente-vinted]'), cible: rb ? { w: rb.width, h: rb.height } : null };
   }, T).catch(() => null);
 }
-const voir = (pg, T) => pg.evaluate((T) => { const e = [...document.querySelectorAll('[data-vn-rang], [data-vn-route], tr, [role="row"]')].find((x) => (x.innerText || '').includes(T)); if (e) e.scrollIntoView({ block: 'center' }); }, T).catch(() => {});
+// (31 déc.) La liste du téléphone se dessine au fil du défilement (423 ventes dans la base du banc) : on DÉFILE jusqu'à la rangée
+// (jamais une recherche par titre qui changerait ce qu'on regarde), puis on la centre.
+const voir = async (pg, T) => {
+  for (let i = 0; i < 60; i++) {
+    const vu = await pg.evaluate((T) => { const e = [...document.querySelectorAll('[data-vn-rang], [data-vn-route], tr, [role="row"]')].find((x) => (x.innerText || '').includes(T));
+      if (e) { e.scrollIntoView({ block: 'center' }); return true; }
+      const pas = Math.round(window.innerHeight * 0.85); window.scrollBy(0, pas);
+      for (const x of document.querySelectorAll('.vrm-main, .n-page, [data-n-defile]')) if (x.scrollHeight > x.clientHeight + 4) x.scrollTop += pas;
+      return false; }, T).catch(() => true);
+    if (vu) return;
+    await pg.waitForTimeout(200);
+  }
+};
 const toucherDans = (pg, T, sel) => pg.evaluate(([T, sel]) => {
   const cands = [...document.querySelectorAll('[data-vn-rang], [data-vn-route], tr, [role="row"]')].filter((e) => (e.innerText || '').includes(T));
   const r = cands.sort((a, b) => (a.innerText || '').length - (b.innerText || '').length)[0]; if (!r) return false;
@@ -101,7 +113,7 @@ async function lire(nav, ICI, vue) {
   await B.aller(pg, 'ventes', 9000);
   await voir(pg, T_A); await pg.waitForTimeout(500);
   const out = { err: [] };
-  out.A = await ligne(pg, T_A); out.B = await ligne(pg, T_B); out.C = await ligne(pg, T_C);
+  out.A = await ligne(pg, T_A); await voir(pg, T_B); out.B = await ligne(pg, T_B); await voir(pg, T_C); out.C = await ligne(pg, T_C); await voir(pg, T_A);
   out.texteRelierAnnonce = await pg.evaluate(() => /Relier à l.annonce/.test((document.querySelector('.vrm-main') || document.body).innerText) || !!document.querySelector('[data-vm-relier], [data-vm-delier]')).catch(() => null);
   await cap('1-ventes');
   // A : « Relier un achat » ⇒ le panneau, CETTE vente choisie.
