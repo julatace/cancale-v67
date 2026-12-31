@@ -210,7 +210,7 @@ export function Viseur({ ouvert, etiquette, depart = null, reste = Infinity, onP
             <Glyphe nom="image" taille={26}/>
             <input type="file" accept="image/*" multiple={reste > 1} className="atv-fichier" onChange={galerie} data-stu-galerie-input=""/>
           </label>
-          <button ref={refDecl} type="button" className="stu-declencheur" onClick={prendre} disabled={etat !== 'pret' || !image || finie} aria-label={tr('ea.raf.declencher')} data-stu-declencheur=""><i aria-hidden="true"/></button>
+          <button ref={refDecl} type="button" className="stu-declencheur" onClick={prendre} disabled={etat !== 'pret' || !image || finie || occupe >= 3} aria-label={tr('ea.raf.declencher')} data-stu-declencheur=""><i aria-hidden="true"/></button>
           <span aria-hidden="true"/>
         </div>
       </div>

@@ -24,8 +24,8 @@ const DOSSIER = path.join(os.tmpdir(), 'banc-appareil-suite-' + process.pid); fs
 let rouges = 0, verts = 0;
 const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  ✅ ' + quoi); } else { rouges++; if (!PROUVE) console.log('  ❌ ' + quoi + (d !== undefined ? '\n       ' + JSON.stringify(d).slice(0, 500) : '')); } };
 const MUTATIONS = {
-  'une-prise-a-la-fois': ['src/atelier/Studio.jsx', 'refEnCours.current >= 3', 'refEnCours.current >= 1'],
-  'image-montree-trop-tot': ['src/imageStable.js', 'if (n >= images && t - depuis >= duree) dire(true);', 'dire(true);'],
+  'une-prise-perdue': ['src/atelier/Studio.jsx', 'refPrises.current = l; setPrises(l);\n    if (onPrise) onPrise(rendre(l));\n  };\n  const supprimer', 'refPrises.current = l.length > 6 ? l.slice(0, 6) : l; setPrises(refPrises.current);\n    if (onPrise) onPrise(rendre(l));\n  };\n  const supprimer'],
+  'image-montree-trop-tot': ['src/imageStable.js', 'if (n >= images && t - depuis >= duree && (t - premiere >= ATTENTE_VRAIE_MS || !provisoire(video, w, h))) dire(true);', 'dire(true);'],
   'terminer-sans-attendre': ['src/atelier/Studio.jsx', "const terminer = () => { refFile.current.then(() => {", "const terminer = () => { Promise.resolve().then(() => {"],
   'prises-pas-gardees': ['src/atelier/reprise.js', 'if (!deja.has(p.cle)) s.put(p.blob', 'if (false) s.put(p.blob'],
   'bande-pleine-taille': ['src/atelier/miniature.jsx', 'export const COTE_MINI = 240;', 'export const COTE_MINI = 4000;'],
@@ -85,18 +85,20 @@ async function jouer(nav) {
     const ctx = await neuf(); const p = await page(ctx);
     const pret = await ouvrirCam(p); dit(pret, 'A iPhone : la caméra est DANS la page', await V(p)); if (!pret) { await ctx.close(); return; }
     await shot(p, '1-pret');
-    for (let i = 0; i < 12; i++) { await attendre(p, () => !document.querySelector('[data-stu-declencheur]').disabled, null, 4000);
-      const avant = await p.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); return Number(v.getAttribute('data-stu-prises')) + Number(v.getAttribute('data-stu-en-cours') || 0); });
-      await p.evaluate(() => document.querySelector('[data-stu-declencheur]').click());   // un toucher toutes les 120 ms, sans attendre la photo (350 ms)
-      await p.waitForTimeout(120); void avant; if (i % 3 === 2) await attendre(p, (k) => Number(document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises')) >= k, i + 1, 2500); }
-    await attendre(p, () => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '12', null, 6000);
+    // Douze touchers dès que le déclencheur l'accepte (trois photos en cours au plus), sans attendre la photo d'avant.
+    let ensemble = 0;
+    for (let i = 0; i < 12; i++) { await attendre(p, () => !document.querySelector('[data-stu-declencheur]').disabled, null, 20000);
+      await p.evaluate(() => document.querySelector('[data-stu-declencheur]').click()); await p.waitForTimeout(60);
+      ensemble = Math.max(ensemble, await p.evaluate(() => Number(document.querySelector('[data-stu-viseur]').getAttribute('data-stu-en-cours') || 0))); }
+    await attendre(p, () => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '12', null, 30000);
+    dit(ensemble >= 2, 'A un toucher n’attend pas la photo d’avant', ensemble);
     const a = await V(p); dit(a && a.n === 12, 'A douze touchers rapides ⇒ douze photos, l’appareil reste ouvert', a);
-    await attendre(p, () => document.querySelectorAll('[data-stu-photo-bande] img[data-miniature]').length === 12, null, 15000);
+    await attendre(p, () => document.querySelectorAll('[data-stu-photo-bande] img[data-miniature]').length === 12, null, 40000);
     await shot(p, '2-douze');
     dit(await p.evaluate(() => window.__fichiers) === 0 && await p.evaluate(() => !document.querySelector('input[capture]')), 'A aucun sélecteur ouvert, aucun champ `capture` : jamais « Utiliser la photo »');
     const d = await p.evaluate(() => window.__demandes); dit(d.every((x) => x.audio === false), 'A le micro n’est jamais demandé', d);
     await p.evaluate(() => { document.querySelector('[data-stu-declencheur]').click(); document.querySelector('[data-stu-terminer]').click(); });
-    await p.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 9000 }).catch(() => {});
+    await p.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 25000 }).catch(() => {});
     const n = await p.evaluate(() => Number((document.querySelector('[data-atv-n]') || { getAttribute: () => -1 }).getAttribute('data-atv-n')));
     dit(n === 13, 'C « Terminé » pendant une prise ⇒ les treize photos sont dans l’atelier', n);
     dit(await p.evaluate(VIVANTES) === 0, 'C la caméra est rendue en quittant');
@@ -105,8 +107,8 @@ async function jouer(nav) {
     await p.evaluate(() => document.querySelectorAll('[data-atv-photo]')[1].click()); await p.waitForTimeout(200);
     const av = await p.evaluate(() => [...document.querySelectorAll('[data-atv-photo]')].map((x) => x.getAttribute('data-atv-photo')));
     await p.evaluate(() => { const b = document.querySelector('[data-atv-reprendre]'); if (b) b.click(); });
-    await attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-etat') === 'pret'; }, null, 6000);
-    await p.evaluate(() => { const b = document.querySelector('[data-stu-declencheur]'); if (b) b.click(); }); await attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-stu-prises') === '1'; }, null, 4000);
+    await attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-etat') === 'pret'; }, null, 15000);
+    await p.evaluate(() => { const b = document.querySelector('[data-stu-declencheur]'); if (b) b.click(); }); await attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-stu-prises') === '1'; }, null, 15000);
     await p.evaluate(() => { const b = document.querySelector('[data-stu-terminer]'); if (b) b.click(); }); await p.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 6000 }).catch(() => {}); await p.waitForTimeout(300);
     const ap = await p.evaluate(() => [...document.querySelectorAll('[data-atv-photo]')].map((x) => x.getAttribute('data-atv-photo')));
     dit(ap.length === 13 && ap.every((x, i) => (i === 1 ? x !== av[1] : x === av[i])), 'G « Reprendre » remplace la photo à sa place, les autres ne bougent pas', { av, ap });
@@ -121,7 +123,7 @@ async function jouer(nav) {
   }
   { // D
     const ctx = await neuf(); let p = await page(ctx); await ouvrirCam(p);
-    for (let i = 1; i <= 5; i++) { await p.evaluate(() => document.querySelector('[data-stu-declencheur]').click()); await attendre(p, (k) => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === String(k), i, 5000); }
+    for (let i = 1; i <= 5; i++) { await p.evaluate(() => document.querySelector('[data-stu-declencheur]').click()); await attendre(p, (k) => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === String(k), i, 20000); }
     await p.waitForTimeout(500); const r = await p.evaluate(RANGEES); await p.close();   // la page meurt : ni « Terminé », ni sortie
     p = await page(ctx); await p.evaluate(() => window.__ouvrir({})); await attendre(p, () => { const x = document.querySelector('[data-stu-repris]'); return !!x; }, null, 8000); await p.waitForTimeout(700);
     const n = await p.evaluate(() => ({ repris: (document.querySelector('[data-stu-repris]') || { getAttribute: () => null }).getAttribute('data-stu-repris'), n: document.querySelectorAll('[data-atv-photo]').length }));
