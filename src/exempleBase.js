@@ -53,7 +53,9 @@ export function lireChemin(row, chemin) {
   return v;
 }
 
-const motif = (p, ci) => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$', ci ? 'i' : '');
+// (1er janv.) Comme la base, `\\_` est un souligné ÉCRIT (src/motifLike.js échappe ses préfixes) : sans ça, aucun bordereau reçu par
+// e-mail n'était retrouvé dans l'exemple — « Aucun bordereau à imprimer ». Un `_` seul reste lui-même (aucun identifiant ne s'y trompe).
+const motif = (p, ci) => new RegExp('^' + p.replace(/\\([_%\\])/g, (m, c) => (c === '%' ? '\u0001' : c)).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*').replace(/\u0001/g, '%') + '$', ci ? 'i' : '');
 function contient(a, b) {
   if (b === null || typeof b !== 'object') return a === b || (a != null && typeof b !== 'object' && String(a) === String(b));
   if (Array.isArray(b)) return Array.isArray(a) && b.every((x) => a.some((y) => contient(y, x)));

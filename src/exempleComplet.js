@@ -16,6 +16,7 @@ import { UID_EXEMPLE } from './exempleIdentite.js';
 const U1 = '111', U2 = '222';
 const LOGIN = { [U1]: 'vendeuse_a', [U2]: 'vendeuse_b' };
 const JOURS_HISTORIQUE = 76;
+const NB_EBAY = 5;                                    // les cinq premiers N° sont ceux des articles vendus sur eBay
 const TX_VENTE = 62999, TX_ACHAT = 73999;           // hors de la plage de Vinted ; le plus récent porte le plus grand
 const FINAL = 'Commande finalisée';
 const RELAIS_ST = "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais";
@@ -27,6 +28,10 @@ const SANS_PHOTO = [
 ];
 const PRIX = [64, 52, 78, 58, 89, 46, 69, 55, 95, 49, 72, 60, 84];
 const cout = (prix) => Math.round(prix * 0.45);
+// Un achat = le montant du REÇU (article + port + frais) : le prix d'achat de la fiche est ce total, au centime.
+const PORT = 288, frais = (c) => 70 + Math.round(c * 0.05), eur = (c) => (c / 100).toFixed(2).replace('.', ',') + ' €';
+const paye = (prix) => { const c = Math.round(prix * 100); return c + PORT + frais(c); };
+const virgule = (c) => (c / 100).toFixed(2).replace('.', ',');
 
 // Le bordereau d'exemple : un VRAI petit PDF (il s'ouvre, s'imprime et se tamponne), barré du mot EXEMPLE, sans nom ni adresse.
 function pdfExemple(n) {
@@ -59,11 +64,14 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
     return { titre: `${marque} ${modele} taille ${taille}`, marque };
   };
 
-  const fiches = {}, ventes = { [U1]: [], [U2]: [] }, achats = { [U1]: [], [U2]: [] }, details = [], bordereaux = [], suivis = [];
+  const fiches = {}, ventes = { [U1]: [], [U2]: [] }, achats = { [U1]: [], [U2]: [] }, details = [], bordereaux = [], suivis = [], recus = [], declare = {};
   let nAchat = 0;
   const acheter = (uid, { titre, marque, taille, prix, t, statut = FINAL, tus = 'completed', ph = null }) => {
     const n = nAchat++, tx = TX_ACHAT - n;
     achats[uid].push({ transaction_id: tx, conversation_id: 84999 - n, title: titre, brand_title: marque, size_title: String(taille), price: { amount: prix.toFixed(2), currency_code: 'EUR' }, status: statut, transaction_user_status: tus, date: iso(t), photo: ph });
+    const c = Math.round(prix * 100), p = paye(prix);
+    recus.push({ id: `email_achat_${tx}`, data: { transaction: String(tx), type: 'vinted', subject: `Ton reçu pour la commande « ${titre} »`, article: titre, prix: virgule(p), account: LOGIN[uid], uid, receivedAt: iso(Math.min(now, t + 120000)), expediteur: 'authentifie',
+      texte: `Montant payé ${eur(p)}\nArticle ${eur(c)}\nFrais de port ${eur(PORT)}\nFrais Vinted ${eur(frais(c))}\nMode de paiement : Porte-monnaie\nN° de transaction ${tx}` } });
     return tx;
   };
 
@@ -74,27 +82,28 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
   const PHOTO_VENTE = [12, 13, 14, 15, 19, 20];
   const parJour = (j) => (j === 0 || j === 1 || j === 3 || j === 5 ? 2 : j < 21 ? 1 : j < 46 ? (j % 4 ? 1 : 0) : (j % 3 ? 1 : 0));
   const attente = { [U1]: 0, [U2]: 0 }, dispo = { [U1]: 0, [U2]: 0 };
-  const vendues = [];
+  const vendues = [], parMois = {};
   for (let j = 0; j < JOURS_HISTORIQUE; j++) for (let r = 0; r < parJour(j); r++) vendues.push([j, r]);
   const total = vendues.length;
   vendues.forEach(([j, r], i) => {
     const uid = i % 3 === 1 ? U2 : U1, tx = TX_VENTE - i, item = 51999 - i, k = i < PHOTO_VENTE.length ? PHOTO_VENTE[i] : null;
     const taille = 38 + ((i * 5) % 7), prix = PRIX[i % PRIX.length], a = article(k, i, taille), ph = photo(k), t = jour(j, r ? 9.5 : 11 + (i % 8));
-    const aEnvoyer = i < 3, enRoute = !aEnvoyer && j < 5, verse = jour(Math.max(0, j - 3), 10);
+    const aEnvoyer = i < 3, enRoute = !aEnvoyer && j < 3, verse = jour(Math.max(0, j - 3), 10);
     const statut = aEnvoyer ? 'Bordereau envoyé au vendeur' : enRoute ? "Colis en cours d'acheminement" : FINAL;
     ventes[uid].push({ transaction_id: tx, conversation_id: 86999 - i, item_id: item, title: a.titre, brand_title: a.marque, size_title: String(taille), price: { amount: prix.toFixed(2), currency_code: 'EUR' }, status: statut, transaction_user_status: aEnvoyer ? 'needs_action' : enRoute ? 'waiting' : 'completed', date: iso(t), photo: ph });
     details.push({ id: `harvest_${uid}_txn_${tx}`, data: { capturedAt: lu, payload: { transaction: { id: tx, item_id: item, status: aEnvoyer ? 230 : enRoute ? 320 : 450, status_title: statut, status_updated_at: iso(aEnvoyer || enRoute ? t : verse) } } } });
     const cree = minuit(j + 6);
-    fiches[item] = { numero: String(total - i), title: a.titre, price: prix, buyPrice: String(cout(prix)), photo: ph ? ph.url : null, accountId: uid, numberedAt: iso(cree) };
-    acheter(uid, { ...a, taille, prix: cout(prix), t: jour(j + 11, 13 + (i % 6)), ph });
+    fiches[item] = { numero: String(NB_EBAY + total - i), title: a.titre, price: prix, buyPrice: virgule(paye(cout(prix))), photo: ph ? ph.url : null, accountId: uid, numberedAt: iso(cree) };
+    fiches[item].buyFromId = String(acheter(uid, { ...a, taille, prix: cout(prix), t: jour(j + 11, 13 + (i % 6)), ph }));
+    if (statut === FINAL) { const m = new Date(verse), ym = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`; (parMois[ym] = parMois[ym] || []).push(['vinted:' + tx, prix]); }
     if (aEnvoyer || enRoute) attente[uid] += prix; else if (j < 9) dispo[uid] += prix;
     if (aEnvoyer) bordereaux.push({ id: `email_bord_${tx}`, data: { transaction: String(tx), filename: `bordereau-${tx}.pdf`, pdfB64: pdfExemple(i + 1), suivi: String(61840001 + i), modele: a.titre, account: LOGIN[uid], receivedAt: iso(Math.min(now, t + 600000)), dateLimite: new Date(minuit(-4 - i)).toLocaleDateString('fr-FR') + ' 23 h 59', type: 'vinted', transporteur: 'mondialrelay' } });
   });
   // Les N° des annonces suivent ceux des articles vendus (jamais un N° redonné, §5).
   listes.forEach((l) => { const uid = l.id.split('_')[1]; l.data.payload.items.forEach((x) => {
-    const n = Object.keys(fiches).length + 1, prix = Number(x.price.amount), taille = x.size_title, cree = Number(x.created_at_ts) * 1000, j = Math.round((minuit(0) - cree) / 86400000);
-    fiches[x.id] = { numero: String(n), title: x.title, price: prix, buyPrice: String(cout(prix)), min: String(prix - 5), photo: x.photo ? x.photo.url : null, accountId: uid, numberedAt: iso(cree) };
-    acheter(uid, { titre: x.title, marque: x.brand_title, taille, prix: cout(prix), t: jour(Math.max(6, j + 5), 17), ph: x.photo });
+    const n = NB_EBAY + Object.keys(fiches).length + 1, prix = Number(x.price.amount), taille = x.size_title, cree = Number(x.created_at_ts) * 1000, j = Math.round((minuit(0) - cree) / 86400000);
+    fiches[x.id] = { numero: String(n), title: x.title, price: prix, buyPrice: virgule(paye(cout(prix))), min: String(prix - 5), photo: x.photo ? x.photo.url : null, accountId: uid, numberedAt: iso(cree) };
+    fiches[x.id].buyFromId = String(acheter(uid, { titre: x.title, marque: x.brand_title, taille, prix: cout(prix), t: jour(Math.max(6, j + 5), 17), ph: x.photo }));
   }); });
 
   // 3. LES ACHATS EN COURS : un colis Vinted au point relais (son code), trois en route avec leur suivi.
@@ -105,26 +114,32 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
 
   // 4. eBay : la boutique de la même vendeuse (les deux sites ouverts à tous).
   const argent = (v) => ({ value: v.toFixed(2), currency: 'EUR' });
-  const EBAY = [[2, 74, '71', true], [6, 88, '70', true], [12, 59, '69', true], [19, 92, '68', true], [34, 66, '67', true]];
-  const [mE, dE] = [SANS_PHOTO[10], SANS_PHOTO[11]];
+  const EBAY = [[2, 74], [6, 88], [12, 59], [19, 92], [34, 66]].slice(0, NB_EBAY);
+  const fraisEbay = (prix) => Math.round(prix * 0.08), noEbay = (i) => `01-0000${i}-0000${i}`;
+  const surEbay = listes[0].data.payload.items.slice(0, 3);   // trois articles de Vinted aussi sur eBay, reliés par leur N° (SKU)
   const ebay = [
     { id: 'ebay_comptes', data: { rev: 1, comptes: [{ cle: 'e0e0e0e0e0e0e0e1', pseudo: 'vendeuse_a', principal: true, deconnecteLe: null, ajouteLe: jour(90, 10) }] } },
-    { id: 'ebay_listings', data: { complet: true, capturedAt: lu, items: [mE, dE].map((a, i) => ({ itemId: String(910000001 + i), title: `${a[0]} ${a[1]} taille ${42 + i}`, price: (79 + i * 16).toFixed(2), currency: 'EUR', sku: '', depuis: iso(jour(5 + i * 4, 10)), observateurs: 3 + i })) } },
-    { id: 'ebay_orders', data: { rev: 1, complet: true, total: EBAY.length, capturedAt: lu, orders: EBAY.map(([j, prix, n], i) => ({ orderId: `01-0000${i}-0000${i}`, creationDate: iso(jour(j, 15)), orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'FULFILLED', cancelStatus: { cancelState: 'NONE_REQUESTED' }, buyer: { username: 'acheteur_' + (i + 4) },
-      lineItems: [{ title: `${SANS_PHOTO[i][0]} ${SANS_PHOTO[i][1]} taille ${40 + i}`, sku: '', legacyItemId: String(910000100 + Number(n)) }], pricingSummary: { priceSubtotal: argent(prix), deliveryCost: argent(4.9), total: argent(prix + 4.9) }, paymentSummary: { totalDueSeller: argent(prix), payments: [{ paymentStatus: 'PAID' }] }, totalMarketplaceFee: argent(Math.round(prix * 8) / 100) })) } },
+    { id: 'ebay_listings', data: { complet: true, capturedAt: lu, items: surEbay.map((x, i) => ({ itemId: String(910000001 + i), title: x.title, price: x.price.amount, currency: 'EUR', sku: 'VRM-' + fiches[x.id].numero, depuis: iso(jour(2 + i, 10)), observateurs: 3 + i, photo: x.photo ? x.photo.url : null })) } },
+    { id: 'ebay_orders', data: { rev: 1, complet: true, total: EBAY.length, capturedAt: lu, orders: EBAY.map(([j, prix], i) => ({ orderId: noEbay(i), creationDate: iso(jour(j, 15)), orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'FULFILLED', cancelStatus: { cancelState: 'NONE_REQUESTED' }, buyer: { username: 'acheteur_' + (i + 4) },
+      lineItems: [{ title: `${SANS_PHOTO[i][0]} ${SANS_PHOTO[i][1]} taille ${40 + i}`, sku: 'VRM-' + (NB_EBAY - i), legacyItemId: String(910000100 + i) }], pricingSummary: { priceSubtotal: argent(prix), deliveryCost: argent(4.9), total: argent(prix + 4.9) }, paymentSummary: { totalDueSeller: argent(prix), payments: [{ paymentStatus: 'PAID' }] }, totalMarketplaceFee: argent(fraisEbay(prix)) })) } },
   ];
 
   // 5. LE RESTE : les deux porte-monnaie (ce qui attend = les ventes pas encore versées), messages, extension vue à l'instant.
   const conv = (id, login, desc, unread, h) => ({ id, unread, updated_at: iso(now - h * 3600000), description: desc, opposite_user: { id: 5000 + id, login }, item_count: 1 });
   const boite = (uid, conversations) => ({ id: `harvest_${uid}_inbox`, data: { capturedAt: lu, payload: { conversations, pagination: { current_page: 1, total_pages: 1 } } } });
   const billet = (uid) => ({ id: `harvest_${uid}_billing`, data: { capturedAt: lu, payload: { main: { amount: dispo[uid].toFixed(2), currency_code: 'EUR' }, escrow: { amount: attente[uid].toFixed(2), currency_code: 'EUR' } } } });
+  EBAY.forEach(([j, prix], i) => { const m = new Date(jour(j, 15)), ym = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`; (parMois[ym] = parMois[ym] || []).push(['ebay:' + noEbay(i), prix - fraisEbay(prix)]);
+    fiches[51899 - i] = { numero: String(NB_EBAY - i), title: `${SANS_PHOTO[i][0]} ${SANS_PHOTO[i][1]} taille ${40 + i}`, price: prix, buyPrice: virgule(paye(cout(prix))), photo: null, accountId: U1, numberedAt: iso(minuit(j + 9)) }; });
+  // Les mois d'avant le mois dernier sont déclarés (le mois dernier, lui, reste à faire : c'est ce que montre Argent).
+  const d0 = new Date(now), ymDe = (n) => { const d = new Date(d0.getFullYear(), d0.getMonth() - n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  for (const [ym, l] of Object.entries(parMois)) if (ym < ymDe(1)) { const ca = l.reduce((t, x) => t + x[1], 0); declare[ym] = { ids: l.map((x) => x[0]), n: l.length, ca, montant: null, paye: null, regle: 'versement', at: now - 86400000 }; }
   const cases = Object.fromEntries(listes.flatMap((l) => l.data.payload.items).map((x, i) => [fiches[x.id].numero, { m: i < 8 ? 'm1' : 'm2', i: i < 8 ? i : i - 8 }]));
   const base0 = (id) => base.lignes.find((l) => l.id === id);
   const vue = { at: iso(jour(90, 10)) };
   const colis = base0('email_track_mondialrelay_40817263');
   const neuves = [
     { id: 'main', data: { ...base0('main').data, vinted_annonce_numeros: fiches, vinted_used_numeros: Object.values(fiches).map((f) => Number(f.numero)), vinted_accounts_hidden: [],
-      vrm_meubles: [{ id: 'm1', name: 'Étagère', cols: 4, rows: 2 }, { id: 'm2', name: 'Entrée', cols: 2, rows: 2 }], vrm_slots: cases,
+      vrm_meubles: [{ id: 'm1', name: 'Étagère', cols: 4, rows: 2 }, { id: 'm2', name: 'Entrée', cols: 2, rows: 2 }], vrm_slots: cases, vrm_urssaf_declare: declare,
       vrm_configuration: { etat: 'fait', at: vue.at, statut: null, version: 1 }, vrm_plateformes_affichees: { sites: ['vinted', 'ebay'], at: vue.at }, vrm_parcours: { etat: 'fini', at: vue.at }, vrm_bilan_minute: { vu: vue.at, fin: 'vu' } } },
     ...listes,
     ...[U1, U2].flatMap((uid) => [
@@ -138,7 +153,9 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
     { ...colis, data: { ...colis.data, receivedAt: iso(jour(1, 9)), arriveLe: iso(jour(1, 9)), dateLimite: iso(minuit(-5)) } },
     { id: 'ext_appareil_e0e0e0e0e0e0e0e0', data: { get atMs() { return Date.now() - 20000; }, ver: '', code: '', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, flux: {}, vus: { vinted: { get [U1]() { return Date.now() - 60000; }, get [U2]() { return Date.now() - 60000; } } } } },
     { id: 'panel_comptes_etat', data: { comptes: { [U1]: { etat: 'actif', at: lu }, [U2]: { etat: 'actif', at: lu } } } },
-    ...details, ...bordereaux, ...suivis, ...ebay,
+    // Le conseil « déclaration URSSAF » est déjà dit ce jour : il ne tombe pas sur le premier écran du visiteur (Argent le montre).
+    { id: 'vrm_robot_conseils', data: { v: 1, rev: 1, ecartes: { urssaf: { f: '', at: now } } } },
+    ...details, ...bordereaux, ...suivis, ...recus, ...ebay,
   ].filter((l) => !ligneDUnSiteFerme(l.id)).map((l) => ({ ...l, owner: UID_EXEMPLE, updated_at: lu, created_at: iso(jour(90, 10)) }));
   const refaites = new Set([...neuves.map((l) => l.id), 'email_bord_62000', 'harvest_111_txn_62002', 'harvest_222_txn_62005']);
   return { lignes: [...neuves, ...base.lignes.filter((l) => !refaites.has(l.id))], comptes: base.comptes };
