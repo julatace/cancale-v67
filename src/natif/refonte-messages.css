@@ -28,6 +28,7 @@
   .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(b, span, small) { font: inherit !important; }
   .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(.n-msg-statut-compte, .n-msg-statut-quand) { color: var(--ro-t3) !important; margin-left: 5px !important; }
   @media (max-width: 1759px) { .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(.n-msg-statut-compte, .n-msg-statut-quand) { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; } }
+  @media (max-width: 1599px) { .vrm-main .n-msg-statut-pastille:not([data-msg-statut="ok"]) .n-msg-statut-t > b { max-width: 132px !important; } }   /* (31 déc.) la phrase longue passait sous « Comptes » ; entière au toucher */
   /* (28 déc., visuel3) Les écrans gardés vivent dans `.vrm-ecrans-gardes` : la règle visait `~ .vrm-attente` seul, « Comptes » restait sous l'état. */
   /* (27 déc.) « Comptes » laisse sa place à l'état le plus long (« Extension pas joignable · Installer ») ; fenêtre étroite : le point et le geste seuls.
      (28 déc., v18-clics-app — banc app-chaque-clic, 1512) L'écran n'est plus frère de la barre (`.vrm-ecrans-gardes > .vrm-ecran-vivant >
