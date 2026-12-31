@@ -71,3 +71,10 @@
   @media (prefers-reduced-motion: reduce) { html:root:root:root body .flt-chevron, html:root:root:root body .flt-case { transition: none !important; } }
 }
 @layer vrm-ordi { html:root:root:root body .flt-dans-feuille { padding: 0 16px 8px !important; } }
+/* Achats à l'ordinateur : le titre à gauche, ses cases sur la ligne (le dessin de la barre d'outils, 26 déc.). */
+@layer vrm-ordi { @media (min-width: 1024px) {
+  html:root:root:root:root body .afa .flt-bloc { display: grid !important; grid-template-columns: 110px minmax(0, 1fr) !important; margin: 0 0 10px !important; }
+  html:root:root:root:root body .afa .flt-titre { margin: 0 !important; font: 500 13px/36px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  html:root:root:root:root body .afa .flt-grille { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) !important; gap: 6px !important; }
+  html:root:root:root:root body .afa .flt-case { height: 36px !important; min-height: 36px !important; }
+} }
