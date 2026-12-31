@@ -82,6 +82,11 @@ dit(/if \(lotsVus\.has\(x\.key\)\) continue;/.test(appC) && /if \(lv\.lotRelie\)
 dit(/const lotsLiaison = useMemo\(/.test(appC) && /const key = 'l:' \+ String\(o\.transaction_id\) \+ ':' \+ String\(la\.item\);/.test(appC)
   && /\.concat\(lotsLiaison\.map\(\(x\) => x\.cible\)\);\s*const r = affecterPropositions\(/.test(appC)
   && /art\.genre === 'lot' \? proposerSurTableau\(art\.key, o,/.test(appC), 'U10 un article de lot est proposé « très probable » sous SA clé (identité), relié seulement sur le tableau');
+// U11 : « Relié » touché (Ventes, Annonces) ouvre LE tableau posé sur l'article (délier, changer : sur le tableau) ; hors offre seulement,
+// la feuille d'avant (voir, délier).
+dit(/const voirRelie = async \(l, cible = '', focus = null\) => \{[^\n]*\n[^\n]*\n\s*if \(cible && relierOuvert\) \{ ouvrirGlisser\(\{ cible, focus \}\); return; \}/.test(appC)
+  && /voir: relie \? \(\) => voirRelie\(lienDeVente\(o\), cleArticleVente\(o\.transaction_id\),/.test(appC) && /keys: \[cleArticleAnnonce\(it\.id\)\] \}, cleArticleAnnonce\(it\.id\), it\)/.test(appC),
+  'U11 « Relié » touché ouvre LE tableau sur l’article (délier et changer y sont)');
 // U9
 dit(/:root\[data-theme="dark"\] \.vrm-rg[^{]*\{\s*--rg-fond: #0B0B0D !important; --rg-carte: #17171A !important;/.test(css) && /--rg-accent: #7CC9CE !important/.test(css) && /\.vrm-rg \{ --rg-accent: #0D6A6B !important;/.test(css)
   && /\.vrm-rg-delier \{[^}]*min-height: 44px;/.test(css) && /\.vrm-rg-lien-actuel \{[^}]*min-height: 44px;/.test(css), 'U9 noir la nuit (#0B0B0D / #17171A), accent sarcelle, « Délier » de 44 px');

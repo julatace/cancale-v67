@@ -20160,8 +20160,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // phrase puis annulable (`gesteVrm`) : le lien part (le prix posé PAR le lien aussi, `patchDelier` — un prix tapé reste) et le
   // couple est rangé dans « Ce n'est pas lui » (la même proposition ne revient pas). La même écriture que « Délier » de la fiche.
   // l = { k: clé de la carte, id, e: l'entrée LUE, num, keys: [clés d'article pour le refus] }.
-  const voirRelie = async (l) => {
+  // (30 déc., v18-relier-unique) « Relié » touché : LE tableau, posé sur CET article — « Relié à … » lu sur sa fiche, « Délier » et
+  // « Changer » y sont (une seule manière de relier, délier comprise). Hors offre (le tableau ne s'ouvre pas), la feuille d'avant
+  // garde « voir, délier » (26 déc.).
+  const voirRelie = async (l, cible = '', focus = null) => {
     if (!l || !l.e || l.e.buyFromId == null || String(l.e.buyFromId) === '') return;
+    if (cible && relierOuvert) { ouvrirGlisser({ cible, focus }); return; }
     const bf = l.e.buyFrom && typeof l.e.buyFrom === 'object' ? l.e.buyFrom : {};
     const titre = String(bf.title || '').slice(0, 80) || '—';
     const px = Number(bf.price); const d = Date.parse(bf.date || '');
@@ -24996,7 +25000,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (21 déc., lot vente-achat-kops) « Acheté via Kops · 80 € · le 12/12 » — l'achat relié est un achat Kops (offre à 20 € seulement).
     let kops = null; try { kops = relie && offreKops.etat === 'oui' ? acheteViaKops(e) : null; } catch (_) { kops = null; }
     return { relie, kops: kops ? { ...kops, texte: tr(kops.date ? 'vak.acheteLe' : 'vak.achete', { prix: kops.prix, date: kops.date }), raisonTexte: kops.raison ? tr('vak.prix.' + kops.raison) : '' } : null, prix: pn != null ? montant(pn) : '', marge: pv != null && pv > 0 ? Math.round((pv - pn) * 100) / 100 : null, titre: (o && o.title) || '', saisir, remb: rembGeste,
-      voir: relie ? () => voirRelie(lienDeVente(o)) : null,
+      voir: relie ? () => voirRelie(lienDeVente(o), cleArticleVente(o.transaction_id), { _tx: String(o.transaction_id), title: o.title, photo: orderPhoto(o), price: o.price && o.price.amount, _acc: o._acc }) : null,
       // (2 déc., lot ventes-relier-achat) « Relier un achat » ouvrait « Relier achats et ventes » (deux colonnes, puis « Oui »).
       // (12 déc., lot relier-simple) Il ouvre LA feuille unique sur CETTE vente (`choisirAchatVente` : la fiche de SON annonce par
       // identité, sinon la vente elle-même) : suggestions, recherche, « Relier » en un toucher, « Annuler ». Rien n'est relié tout seul.
@@ -32897,7 +32901,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             lignesV2.push(<LigneAnnonceV2 key={'v2:' + cleCarte} cle={'v2:' + cleCarte} variante={ligneV2} attrs={flAnn} photo={it.photo || null} Photo={PhotoVinted} Icon={Icon} Plaque={PlaqueJ}
               titre={it.title || it.brand || ''} num={num} taille={tfV2 ? tfV2.taille : (it.size || '')} jours={age} prix={prix(it.price, it.currency) || ''}
               favoris={Number.isFinite(it.favourites) ? it.favourites : null} vues={Number.isFinite(it.views) ? it.views : null} aRelier={aRelierV2}
-              relie={e.buyFromId != null && String(e.buyFromId) !== ''} onVoirRelie={() => voirRelie({ k: 'vinted_annonce_numeros', id: String(it.id), e: (load('vinted_annonce_numeros', {}) || {})[String(it.id)] || e, num: String(num || ''), keys: [cleArticleAnnonce(it.id)] })}
+              relie={e.buyFromId != null && String(e.buyFromId) !== ''} onVoirRelie={() => voirRelie({ k: 'vinted_annonce_numeros', id: String(it.id), e: (load('vinted_annonce_numeros', {}) || {})[String(it.id)] || e, num: String(num || ''), keys: [cleArticleAnnonce(it.id)] }, cleArticleAnnonce(it.id), it)}
               etat={it.condition ? String(it.condition) : ''} achat={achatConnu ? prixCourt(achat) : ''} marge={achatConnu && marge != null ? (marge > 0 ? '+' : marge < 0 ? '−' : '') + prixCourt(Math.abs(marge)) : ''} relierMot={annSort === 'sansachat'}
               onRelier={() => openPicker(item)} LigneGlissable={LigneGlissable}
               onPlus={() => { try { const el = document.querySelector(`[data-v2l][data-fiche-ligne="${CSS.escape(flAnn['data-fiche-ligne'])}"]`); const l = el ? lireLigne(el) : null; if (l) ouvrirLigne(l); } catch (_) {} }}/>);
