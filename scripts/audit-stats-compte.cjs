@@ -105,7 +105,7 @@ function accueil(L, { plan = 'pro', chiffres = null } = {}) {
   const src = [bloc('function vrmALire('), bloc('const imprimable = '), bloc('const lotImp9 = '), bloc('function lues9('), bloc('const lectureLue9 = '), bloc('function stockCalc9('), bloc('function benef9('), bloc('const AC9_ROUTE = '), bloc('function accueilHtml(')].join('\n');
   const vides = ['restrictionsAccueilHtml', 'aussiIciHtml6', 'miniIciHtml6', 'progVerifHtml', 'moderationHtml', 'premiersPasHtml', 'lundiHtml6', 'refusAccueil9', 'barre9', 'offreAccueilHtml', 'noteAccueilHtml', 'etqDit9', 'accueilEtatHtml', 'retraitsTableHtml', 'boutonImp6', 'transpHtml6', 'vig9', 'vignette', 'deposeTxt7'];
   let d = null; const PG = { page: (x) => { d = x.d; return A.page(x); }, CSS_PAGE: '' };
-  const f = new Function('listes', 'achatsV', 'chiffres9', 'offre', 'TU', 'esc', 'PG0', `const LOC6 = () => 'fr-FR', venduTete9 = () => undefined, heroVendu9 = () => ''; let calcKo9 = 0; const accJours9 = 7, dejaImp9 = {}; ${vides.map((x) => `const ${x} = () => '';`).join('')}
+  const f = new Function('listes', 'achatsV', 'chiffres9', 'offre', 'TU', 'esc', 'PG0', `const LOC6 = () => 'fr-FR', venduTete9 = () => undefined, heroVendu9 = () => '', somme9 = () => null; let calcKo9 = 0; const accJours9 = 7, dejaImp9 = {}; ${vides.map((x) => `const ${x} = () => '';`).join('')}
     const globalThis = { VRM_ACCUEIL: PG0, VRM_OFFRES: {} }, offreE = () => offre, toutPlan = (p) => p === 'pro' || p === 'illimite', tel10 = () => false, chargerAchats = () => {}, lireChiffres9 = () => {}, achatsAt = Date.now(), autoItems6 = () => [], bmLu = () => null, compte8 = () => 0, acheteursAccueil9 = () => [], pageMontree6 = () => true, LANGUE_P = () => 'fr-FR',
       NOM_OFFRE = {}, PAGES6 = {}, ETAT_V6 = { pas_su: ['x'] }, eurosL = String, euroTxt = String, depuis = String, impEnVol = false, impEtat = null, calcVol9 = false;
     ${src}\n return accueilHtml({ plateforme: 'vinted', site: {} });`);
@@ -151,7 +151,9 @@ function accueil(L, { plan = 'pro', chiffres = null } = {}) {
       dit(!!tuile && tuile[1] === `${K.ventesJour}${K.ventesJourAuMoins ? '+' : ''}`, `${c.login} · la tuile du jour : « ${tuile && tuile[1]} »`, tuile && tuile[1]);
       // LA PORTÉE, DITE : « Ce compte : shop_x » ; ce qui vient de l'app (colis à retirer, bénéfice, achats) : « Tous tes comptes ».
       dit(new RegExp(`data-mz-portee="compte">mz_portee_compte\\{"c":"${c.login}"\\}<`).test(p.html), `${c.login} · « Ce compte : ${c.login} » au-dessus des nombres`);
-      dit(/data-accueil="retirer"[^]*?data-mz-portee="tous">mz_portee_tous</.test(p.html) && /data-mz-pro="benefice"[^]*?mz_portee_tous ·/.test(p.html) && /data-mz-pro="achats"[^]*?mz_portee_tous ·/.test(p.html), `${c.login} · « Tous tes comptes » sur Colis à retirer, Bénéfice, Achats`);
+      // 30 déc. (refonte « carré ») : les colis à retirer sont une carte d'« À faire », les achats ont quitté l'Accueil (ils sont dans Achats) —
+      //   tout chiffre de TOUS les comptes affiché dans le panneau d'UN compte le dit encore.
+      dit((!/data-mz-faire="retirer"/.test(p.html) || /data-mz-faire="retirer"[^]*?data-mz-portee="tous">mz_portee_tous</.test(p.html)) && /data-mz-pro="benefice"[^]*?mz_portee_tous ·/.test(p.html) && !/data-mz-pro="achats"/.test(p.html), `${c.login} · « Tous tes comptes » sur Colis à retirer, Bénéfice ; les achats hors de l'Accueil`);
       // L'annonce en pause (masquée par Vinted) n'est pas « en vente », dans le panneau comme dans la règle <enligne-regle>.
       dit(K && K.enVente === 1, `${c.login} · en vente : 1 (l’annonce en pause n’y est pas)`, K && K.enVente);
     }
