@@ -18,6 +18,9 @@ import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (25 nov., logo-vin
 import { PropositionLiaison } from './PropositionLiaison.jsx';   // (20 nov.) relier depuis la liste
 import { STATUTS_TABLEAU, STATUTS_EN_LIGNE, statutTableau } from '../../articles/modele.js';
 import { MarqueNouveau } from '../../vu/Nouveaute.jsx';   // (22 déc.) « Nouveau » à l'ordinateur aussi : une annonce lue pas encore vue (le registre partagé, une marque par rangée)
+import HerosListe from '../panneau/HerosListe.jsx';   // (31 déc., v19-onglets) LE chiffre de l'écran, un geste
+import { rangementsAnnonces } from '../panneau/ranger.jsx';
+import { Bouton } from '../Bouton.jsx';
 import { groupesParCompte } from './annoncesComptes.js';   // (20 nov.) un intertitre par compte
 import { CarteAnnonce, seulementBloque, ebayTermineeSeule, traceDe, texteTrace, idCarteAnnonce } from './AnnoncesCartes.jsx';   // (21 nov.) la grille « Dressing », le compte bloqué
 
@@ -51,10 +54,10 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
       const titre = (n, total) => <span className="n-eg-compte" data-eg-compte-cle={g.cle}>{Logo && g.site ? <span className="n-eg-compte-logo" aria-hidden="true">{Logo(g.site)}</span> : null}{g.cle !== 'sans' ? <AvatarCompte pseudo={g.pseudo || ('#' + g.compte)} cle={g.cle} petit/> : null}{g.cle === 'sans' ? tr('egalite.groupe.sansCompte') : (g.pseudo || ('#' + g.compte))}<span className="n-tt-intertitre-n" data-eg-groupe-n={String(n)} data-eg-groupe-total={String(total)}>{n < total ? tr('egalite.groupe.nSur', { k: n, n: total }) : tr('egalite.groupe.n', { n })}</span>{['vinted', 'leboncoin', 'vestiaire'].includes(g.site) && g.compte ? <> <BadgeLectureSeule forme="icone" site={g.site} compte={g.compte}/></> : null}</span>;
       // (22 nov., Julien : « les filtres ne sont pas précis ») La rangée d'un COMPTE porte l'état de SON annonce (vendue sur Vinted,
       // en ligne sur Leboncoin : deux rangées, « Vendue » et « En ligne ») — le compteur de chaque statut = ses rangées.
-      for (const a of g.articles) out.push({ a, statut: (g.cle !== 'sans' && statutTableau(a, { site: g.site, compte: g.compte })) || statutDe.get(a.cle), groupe: { cle: g.cle, titre } });
+      for (const a of g.articles) out.push({ a, statut: (g.cle !== 'sans' && statutTableau(a, { site: g.site, compte: g.compte })) || statutDe.get(a.cle), groupe: { cle: g.cle, titre }, qui: g.cle === 'sans' ? '' : (g.pseudo || (g.compte ? '#' + g.compte : '')) });
     }
-    return out.map(({ a, statut, groupe }) => ({
-    cle: a.cle + '|' + groupe.cle, groupe, a, statut, titre: a.titre || tr('egalite.sansTitre'), photo: a.photo || '',
+    return out.map(({ a, statut, groupe, qui }) => ({
+    cle: a.cle + '|' + groupe.cle, groupe, a, statut, compteArticle: qui, titre: a.titre || tr('egalite.sansTitre'), photo: a.photo || '',
     avantTitre: <MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>,   // (22 déc.) la même marque que la vignette du téléphone (AnnoncesCartes)
     // (21 nov.) Une annonce d'un compte bloqué dit sa dernière trace (« Lu le 21 nov. ») à la place de son état.
     sous: [a.taille ? tr('egalite.taille', { t: a.taille }) : '', a.condition, statut === 'bloque' ? texteTrace(traceDe(a)) : ''].filter(Boolean).join(' · '),
@@ -130,8 +133,8 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     // complète quand l'article a son N° — deux entrées pour le même geste, deux mots pour une chose.
   ]);
   // (21 nov.) La GRILLE de l'ordinateur : les mêmes cartes que le téléphone (photo, N°, logos, prix, vues · favoris · jours).
-  const carteGrille = (l, { coche, cochable, basculer, ouvrir: ouvrirL, selection, revele = null }) => (
-    <CarteAnnonce revele={revele} a={l.a} onOuvrir={() => ouvrirL(l)} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} Photo={Photo} dort={dortDe && !selection ? dortDe(l.a) : null} plusVue={plusVueDe && !selection ? plusVueDe(l.a) : null}
+  const carteGrille = (l, { coche, cochable, basculer, ouvrir: ouvrirL, selection, revele = null, plus = null, compte: qui = '' }) => (
+    <CarteAnnonce revele={revele} plus={plus} compte={qui} groupe={!!qui} a={l.a} onOuvrir={() => ouvrirL(l)} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} Photo={Photo} dort={dortDe && !selection ? dortDe(l.a) : null} plusVue={plusVueDe && !selection ? plusVueDe(l.a) : null}
       selection={selection ? { cochee: coche, cochable, onBascule: () => basculer(l) } : null} attrs={{ ...l.attrs, 'data-tt-ligne': l.cle, 'data-tt-coche': coche ? '1' : undefined }}/>
   );
   // (29 nov., finitions-29) À l'ordinateur aussi, l'écran d'un SITE (ses brouillons, sa programmation, « Vendre sur eBay »…)
@@ -148,15 +151,31 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   const ecranSite = onEcranSite && ['ebay', 'leboncoin', 'vestiaire'].includes(siteE) && !(espPage && espPage.site !== siteE)
     ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-ecran-site={siteE} aria-label={tr('egalite.ecranSite', { site: nomSite(siteE) })} title={tr('egalite.ecranSite', { site: nomSite(siteE) })} onClick={() => onEcranSite(siteE)}>{Icon ? <Icon name="tag" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.ecranSite', { site: nomSite(siteE) })}</span></button>
     : null;
+  // (31 déc., v19-onglets) LE CHIFFRE : les annonces en ligne (le compteur de l'onglet, la même règle), et ce qu'elles attirent. Vues et
+  // favoris ne s'additionnent que si CHAQUE annonce en ligne les donne (un total partiel ne se présente pas comme complet, §5).
+  const EN_LIGNE = [...STATUTS_EN_LIGNE];
+  const ongletsStatut = [
+    { cle: 'enligne', libelle: tr('px.an.enligne'), statuts: [...EN_LIGNE, 'bloque'] }, { cle: 'apublier', libelle: tr('px.an.apublier'), statuts: ['brouillon', 'corriger', 'attente', 'refusee'] },
+    { cle: 'aconfirmer', libelle: tr('px.an.aconfirmer'), statuts: ['aconfirmer'] }, { cle: 'masquees', libelle: tr('px.an.masquees'), statuts: ['masquee', 'pause'] },
+    { cle: 'vendues', libelle: tr('px.an.vendues'), statuts: ['vendue'] }, { cle: 'retirees', libelle: tr('px.an.retirees'), statuts: ['retiree'] }, { cle: 'toutes', libelle: tr('px.an.toutes'), statuts: [] },
+  ];
+  const tetiere = ({ lignes: ls, lu }) => { const el = ls.filter((l) => EN_LIGNE.includes(l.statut)), comptesN = new Set(el.map((l) => l.compteArticle).filter(Boolean)).size;
+    const somme = (k) => (el.length && el.every((l) => l.a[k] != null) ? el.reduce((x, l) => x + Number(l.a[k]), 0) : null), v = somme('vues'), f = somme('favoris');
+    const reste = ls.filter((l) => l.statut === 'aconfirmer').length;
+    return <HerosListe surtitre={comptesN > 1 ? tr('px.an.surN', { n: comptesN }) : tr('px.an.sur')} valeur={lu === true ? el.length : lu} unite={tr('px.an.unite')} attrs={{ 'data-px-heros-de': 'annonces' }}
+      sous={lu === true ? [v != null ? tr('egalite.vues', { n: v }) : '', f != null ? tr('egalite.favoris', { n: f }) : '', reste ? tr('px.an.reste', { n: reste }) : ''].filter(Boolean).join(' · ') : ''}
+      geste={onPublier ? <Bouton variante="plein" ajuste icone={Icon ? <Icon name="plus" size={20}/> : null} onClick={onPublier} attrs={{ 'data-eg-publier': '', 'data-af-publier-tete': '' }}>{tr('egalite.publier')}</Bouton> : null}/>; };
+  const rangements = React.useMemo(() => rangementsAnnonces(), [articles]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const TRIS = new Set(['prix', 'date', 'vues', 'favoris', 'numero']); for (const c of colonnes) if (TRIS.has(c.cle)) c.trierMenu = true;
   return (
-    <TableauTravail id="annonces" apresOutils={filtrer && filtrer.actifs ? filtrer.actifs : null} titre={tr('egalite.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} rafraichit={rafraichit}
+    <TableauTravail id="annonces" tetiere={tetiere} ongletsStatut={ongletsStatut} rangements={rangements} menuTri vueDefaut="grille" apresOutils={filtrer && filtrer.actifs ? filtrer.actifs : null} titre={tr('egalite.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} rafraichit={rafraichit}
       lignes={lignes} statuts={statuts} statutsDefaut={[...STATUTS_EN_LIGNE, 'bloque']} carteGrille={carteGrille} carteCorps={96} filtres={filtresL} colonnes={colonnes}
       actions={acts} actionsPlus={actionsPlus} grouperActions={grouperActions} onAction={(cle, ls) => onAction(cle, unParArticle(ls))} menuLigne={menuLigne} gestesLigne={GESTES_LIGNE} onOuvrir={(l) => onOuvrir(l.a)} groupe={(l) => l.groupe}
       unite={(n) => tr('egalite.groupe.n', { n })} placeholder={tr('tableau.chercherArticle')} plein={plein} haut={haut} pied={pied}
       // (17 déc., annonces-filtres) « Filtrer » (Plateforme · Compte · Marque · Taille · Couleur) et, à côté, les filtres posés en puces.
       filtresUnis={filtrer ? { n: filtrer.n || 0, onPlus: filtrer.onOuvrir, attrs: { 'data-af-filtrer': String(filtrer.n || 0) } } : null}
       // (21 déc., niveau Revolut) « Filtrer » entre dans le menu « Filtres » de l'ordinateur (`filtresUnis`) ; le bouton à part ne reste que sans lui.
-      outilsPlus={onPublier || onAutomatisations || ecranSite ? <>{ecranSite}{onPublier ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-publier="" onClick={onPublier}>{Icon ? <Icon name="plus" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.publier')}</span></button> : null}{onAutomatisations ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-tt-automatisations="" onClick={onAutomatisations}>{Icon ? <Icon name="spark" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('auto.titre')}</span></button> : null}</> : null}
+      outilsPlus={onAutomatisations || ecranSite ? <>{ecranSite}{onAutomatisations ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-tt-automatisations="" onClick={onAutomatisations}>{Icon ? <Icon name="spark" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('auto.titre')}</span></button> : null}</> : null}
       vide={nARelire ? tr('egalite.vide.aRelire', { n: nARelire }) + ' · ' + tr('egalite.vide.aRelireGeste') : tr('tableau.videAnnonces')} pasSu={pasSu || tr('egalite.pasSu')} actionPasSu={actionPasSu} Icon={Icon} attrs={{ 'data-eg-ecran': '', 'data-eg-vue': 'tableau' }}
       // (4 déc., lot reprise-ecrans-natif) La recherche et le tri sont ceux de l'écran (`annonces-recherche`, `annonces-tri`, retenus pour le compte).
       recherche={recherche} onRecherche={onRecherche} triVue={triVue} onTriVue={onTriVue}

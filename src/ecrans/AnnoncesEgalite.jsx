@@ -629,7 +629,6 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // `groupesParCompte`, Ancienneté appliquée — la règle du 22 nov.) ; au téléphone, le nombre du segment montré.
   const ordiAE = useOrdiAE();
   // (17 déc., annonces-filtres, revue) l'île du titre de la coque (à côté de la cloche) reçoit « Nouvel article ».
-  const slotTeteAE = React.useContext(BarreHautSlot);
   const montreAE = useEcranGardeMontre();
   // (11 déc., décision de Julien) Plus de rangée « Nouveaux N° à écrire » dans le « ⋯ » : le N° s'affiche sur l'article, c'est tout.
   // (15 déc., annonces-vc-parfait) Le nombre d'un site = les rangées que le tableau MONTRE quand on le choisit : les STATUTS cochés
@@ -1204,7 +1203,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         try { window.__vrmRelierCible = { cible, retour: 'annonces', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} }}
       // (1er déc., lot debutant-1) « Publier un article » ouvre une NOUVELLE annonce (« Préparer mes photos », le « + » de la coque,
       // src/enAttente/preparer.js) ; publier un article EXISTANT ailleurs reste « Publier sur un autre site » (action `partout`).
-      onPublier={ouvrirPreparerPhotos} slotTete={ordiAE && montreAE ? slotTeteAE : null}
+      onPublier={ouvrirPreparerPhotos}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={ouvrirFicheArticle}
       // (24 déc., etiquetage-design — « directement cliquer dessus et modifier ») Le N° se tape EN PLACE (src/etiquetage/NumeroEnPlace.jsx) :

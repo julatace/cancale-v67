@@ -8,6 +8,7 @@
 // Aucun geste de plateforme ici : le « ⋯ » ouvre la feuille des gestes EXISTANTS de l'écran (les mêmes que « Actions »).
 import NumeroEnPlace from '../../etiquetage/NumeroEnPlace.jsx';
 import { annonceVintedDe } from '../../etiquetage/numeroManuelApp.js';   // (24 déc.) l'identité du lien de la tuile   // (24 déc., etiquetage-design) le N° se tape en place
+import { IconeCompte } from '../RangeeArticle.jsx';   // (31 déc.) la silhouette du compte, la même que dans les tableaux
 import React from 'react';
 import { VignetteV4, titreSansTaille } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
 import { tr, localeCourante } from '../../i18n/index.js';
@@ -117,7 +118,7 @@ export function EmplacementN({ a, selection = null, onNumero = null, enSaisie, o
   if (!onNumero || typeof onNumero !== 'object' || selection) return vide && selection ? null : corps;
   return <NumeroEnPlace a={a} action={onNumero} repos={corps} variante="rangee" enSaisie={enSaisie} onSaisie={onSaisie}/>;
 }
-export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, euros, nomSite, dort = null, plusVue = null, Photo = null, attrs = null, Icon = null, revele = null, taillePhoto = 360, groupe = false, etatDit = null }) {   // (22 nov., choix 27) plusVue : jours mesurés (src/plusVue.js) ou null
+export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, euros, nomSite, dort = null, plusVue = null, Photo = null, attrs = null, Icon = null, revele = null, taillePhoto = 360, groupe = false, etatDit = null, plus = null, compte = '' }) {   // (31 déc.) plus : le « ⋯ » du tableau de l'ordinateur ; compte : son nom, quand plusieurs sont mêlés   // (22 nov., choix 27) plusVue : jours mesurés (src/plusVue.js) ou null
   // (25 nov.) `etatDit` : l'état déjà dit par l'en-tête du groupe — la carte ne le répète pas (src/natif/ecrans/Annonces.jsx `etatGroupe`).
   const bandeau = etatDit && bandeauDe(a) === etatDit.cle ? '' : bandeauDe(a);
   const trace = a.etat === 'bloque' ? traceDe(a) : null;
@@ -158,7 +159,9 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
           <span className="n-ad-prix" data-ad-prix={a.prix != null ? '1' : '0'} data-ad-prix-v={a.prix != null ? String(a.prix) : ''}>{a.prix != null ? euros(a.prix) : '—'}</span>
           <span className="n-ad-espace"/>
           {onGestes && !selection ? <BoutonPlus a={a} onGestes={onGestes} className="n-ad-plus"/> : null}
+          {plus && !selection ? plus : null}
         </span>
+        {compte ? <span className="px-carte-compte" data-px-compte={compte} title={compte}><IconeCompte/><span>{compte}</span></span> : null}
       </span>
     </div>
   );
