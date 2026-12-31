@@ -68,8 +68,6 @@ export default {
   "sg.rythme.avantJour": "{mois} : {v}",
   "sg.rythme.aria": "Vendu ce mois-ci : {v}, {ecart} par rapport au mois d’avant au même jour",
   "arq.venduEnCourt": "En {mois}",
-  "arq.vsMoisCourt": "{pct} vs {mois}",
-  "arq.vsMoisMoinsCourt": "au moins {pct} vs {mois}",
   "arq.v3.aRevenir": {"one": "À revenir · {n} colis", "other": "À revenir · {n} colis"},
   // (20 déc., lot argent-stats) Statistiques · Aperçu, Ventes | Achats côte à côte
   "st2.semaineDu": "semaine du {date}",
@@ -102,5 +100,11 @@ export default {
   "st2.bref": "En bref",
   "st2.periode.mois": {"one": "{v} mois", "other": "{v} derniers mois"},
   "st2.periode.semaine": {"one": "{v} semaine", "other": "{v} dernières semaines"},
-  "st2.periode.jour": {"one": "{v} jour", "other": "{v} derniers jours"}
+  "st2.periode.jour": {"one": "{v} jour", "other": "{v} derniers jours"},
+  "arg31.detail": "Le détail de {mois}",
+  "arg31.pages": "Aussi dans Argent",
+  "arg31.q.vendu": "Objectif du mois, 6 derniers mois",
+  "arg31.q.gagne": "Vendu, prix d’achat, dépenses",
+  "arg31.q.declare": "Reçu mois par mois, date limite",
+  "arg31.q.attends": "Argent en attente, étape par étape",
 };

@@ -94,7 +94,7 @@ export default {
   "v4.r.frais": "Frais",
   "v4.r.benefice": "Bénéfice",
   "v4.nouveau": "Nouveau",
-  "v4.ar.vsMois": "vs {mois} au {j}",
+  "v4.ar.vsMois": "vs 1–{j} {mois}",
   "v4.ar.vsAnnee": "vs {annee} au {date}",
   "v4.glisse.imprimer": "Imprimer",
   "v4.glisse.retire": "Retiré",

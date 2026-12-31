@@ -21,7 +21,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente, Pourquoi, BoutonIcone } from '../index.js';
+import { Carte, Plaque, Attente, useOrdinateur, TIRET, Segmente, BoutonIcone } from '../index.js';
 import { attenteDe, attrsAttente, estLecture } from '../outils.js';
 import { AideArgent } from './AideArgent.jsx';
 import { AnneauObjectif, BarreChiffre, CouvertureBarre, AVenirCartes } from './ArgentVisuel.jsx';
@@ -35,7 +35,6 @@ import { QUESTIONS_ARGENT, useQuestionArgent, useArgentLarge } from './argentQue
 import { GrandChiffre, BarresMois, ListeChiffres } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
 import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice, couvrir, LigneCouverture, VueArgentV4, VueArgentTout, chiffreHeros } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
 import { Feuille, Groupe, Rangee } from '../index.js';
-import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
 import { useFeuilleEtat } from '../../reprise/useReprise.js';   // (15 déc., reprise-partout)
 import { lazySur } from '../../chargementSur.js';
 // (17 déc., recap-pdf-17dec) « Récap comptable » : la feuille (période · Télécharger le PDF) et pdf-lib se chargent au toucher.
@@ -154,8 +153,8 @@ function Grand({ valeur, partiel, montant, raison, texte = null, attrs = null, o
 const ICONES_QUESTION = { vendu: 'bag', gagne: 'euro', declare: 'receipt', attends: 'clock' };
 
 export default function ArgentMois({ couvertureRecu = '', poster, phrase, note = '', moisLong, barres, faits, geste, versements, montant, vendu = null, comptes = null, sansBarres = false, objectif = null, avenir = null, seuils = null, nombre = undefined, onPasSu = null,
-  vendu6 = null, venduAvant = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null,
-  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, annee = null, vues = null, aRegler = null, sansCompte = null, recap = null }) {
+  vendu6 = null, reglageObjectif = null, declarer = null, depenses = null, allerDeclarer = null, allerStats = null, allerFactures = null, question: questionImposee = null,
+  aVenirA = undefined, aRevenirP = undefined, ouvrirAVenir = null, ouvrirARevenir = null, allerGains = null, Icon = null, repartition = null, vsMois = null, vsVendu = null, echeanceJour = null, annee = null, vues = null, aRegler = null, sansCompte = null, recap = null }) {
   const ordi = useOrdinateur();
   const [qChoisie, choisir] = useQuestionArgent();
   const q = QUESTIONS_ARGENT.includes(questionImposee) ? questionImposee : qChoisie;
@@ -200,9 +199,10 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
   // déclaration), la rangée « Comptes » est déjà dans le groupe des pages : le panneau ne la redit pas.
   const comptesDansFeuille = (!!vues || (!ordi && !large)) && comptes && comptes.onClick;
   const comptesRangee = comptes && !comptesDansFeuille ? <Ligne libelle={tr('arn.comptes')} valeur={comptes.texte} onClick={comptes.onClick} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null;
-  const tete = (id) => (
+  const tete = (id, aide = null) => (
     <div className="n-arg-recu-haut">
       <h2 className="n-arg-recu-lib n-arg-question" data-arg-question-titre={id}>{tr('arq.t.' + id)}</h2>
+      {aide}
     </div>
   );
 
@@ -212,24 +212,15 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
     return (<>
       <Carte className="n-arg-affiche" attrs={{ 'data-arg-panneau': 'vendu', 'data-arg-vendu': cents(vv) }}>
         <div className="n-arg-recu">
-          {tete('vendu')}
+          {tete('vendu', <AideArgent titre={tr('arn.comment')} detente="auto" attrs={{ 'data-arg-vendu-pourquoi': '' }}><p>{tr('arq.venduEn', { mois: moisLong })}</p></AideArgent>)}
           <div className="n-arg-recu-ligne">
             <Grand compte="vendu" valeur={vv} partiel={!!(vendu && vendu.partiel)} montant={montant} raison={vendu ? vendu.note : ''}/>
             {anneau('vendu', vv != null)}
           </div>
-          {/* (8 déc., moins-de-phrases — « le moins de phrases possible ») « En décembre » à l'écran ; la règle (« au jour de la vente ») sous « Pourquoi ? ». */}
-          <p className="n-arg-recu-note" data-arg-grand-note="">{vv == null ? (vendu && vendu.note) || tr('v2.ar.pasSu') : tr('arq.venduEnCourt', { mois: moisLong }) + (vendu && vendu.note && !vendu.partiel ? ' · ' + vendu.note : '')}</p>
-          {/* (8 déc., CI « rien ne bouge ») toujours là : la règle ne dépend pas du chiffre (il arrivait après et poussait l'écran) */}
-          <Pourquoi attrs={{ 'data-arg-vendu-pourquoi': '', style: { padding: 0 } }}>{tr('arq.venduEn', { mois: moisLong })}</Pourquoi>
+          {/* (31 déc., captures de Julien) La période et SA comparaison sur UNE ligne (elles flottaient l'une sous l'autre, « Pourquoi ? » entre les deux) ; l'écart
+              est celui du carré « Vendu », le même texte (`vsVendu`, src/comparaisonMemePoint.js) ; pas comparable ⇒ rien. La règle : le « ? » du titre. */}
+          <p className="n-arg-recu-note" data-arg-grand-note="" data-arg-comparaison={vsVendu && vsVendu.texte ? String(vsVendu.pct) : undefined} data-arg-comparaison-vide={vsVendu && vsVendu.texte ? undefined : ''}>{vv == null ? (vendu && vendu.note) || tr('v2.ar.pasSu') : [tr('arq.venduEnCourt', { mois: moisLong }), vendu && vendu.note && !vendu.partiel ? vendu.note : '', vsVendu && vsVendu.texte ? vsVendu.texte + ' ' + vsVendu.suite : ''].filter(Boolean).join(' · ')}</p>
         </div>
-        {(() => {
-          // (5 déc., Argent lisible) L'écart au MÊME MOMENT du mois d'avant (src/argentComparaison.js) ; pas comparable ⇒ rien.
-          const cmp = venduAvant ? comparerMois({ v: vv, partiel: !!(vendu && vendu.partiel) }, venduAvant) : null;
-          if (!cmp) return <p className="n-arg-compare-mois" aria-hidden="true" data-arg-comparaison-vide="">{'\u00a0'}</p>;   // (8 déc.) sa ligne gardée : rien ne bouge quand l'écart arrive
-          const moisAvant = venduAvant.long || '';
-          return <p className="n-arg-compare-mois" data-arg-comparaison={String(cmp.pct)} data-arg-comparaison-mois={cmp.cle} data-arg-comparaison-avant={String(Math.round(Number(venduAvant.v) * 100))} data-arg-comparaison-moins={cmp.auMoins ? '1' : undefined} data-sens={cmp.hausse ? 'hausse' : cmp.baisse ? 'baisse' : 'egal'}>
-            {tr(cmp.auMoins ? 'arq.vsMoisMoinsCourt' : 'arq.vsMoisCourt', { pct: textePct(cmp.pct), mois: moisAvant })}</p>;
-        })()}
         <SixMois barres={vendu6} quoi="vendu" valeurAffichee={vv} montant={montant} neuf={neuf6}/>
       </Carte>
       <Carte className="n-arg-lignes">
@@ -444,7 +435,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
   // la MÊME valeur que l'affiche d'hier, « ≥ » si partiel) ; « bénéfice … » (la case Bénéfice) ; six barres (le reçu par mois, le mois
   // en cours en blanc) ; Ventes · Achats · Frais · Bénéfice (le cumul du bénéfice du mois, `resumeBenefice` : aucune règle neuve).
   // Les quatre questions d'hier (Vendu · Gagné · À déclarer · À venir), Factures, Statistiques et le Menu : dans le « ⋯ » du haut.
-  const [feuilleV4, setFeuilleV4] = React.useState(false);
+  const [feuilleV4, setFeuilleV4] = React.useState(false), [detailV4, setDetailV4] = React.useState(false);
   const [recapOuvert, setRecapOuvert] = React.useState(false);   // (17 déc., recap-pdf-17dec)
   // (10 déc. après-midi) La vue v4 d'Argent (bénéfice en tête, graphique, par site…) est la MÊME au téléphone et à l'ordinateur ;
   // à l'ordinateur elle se pose sur deux colonnes (le graphique large, « Par site » à côté — v4-argent.css).
@@ -498,6 +489,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
         {/* (10 déc., bugs iPhone) Aucun compte relié sur aucun site (src/aucunCompte.js, PROUVÉ) : l'état vide v4 à la place des
             chiffres qui attendaient pour toujours (« — », « ouvre Ventes une fois », le paragraphe de l'ancien design). */}
         {sansCompte ? <div className="n-v4-col" data-arg-v4-sans-compte="">{sansCompte}</div> : <>
+        {echeanceJour}
         <div className="n-v4a-barre" data-arg-v4-barre="">
           <PilulesArgentV4 avecPages={v4Large} valeur={vueV4} onChange={(k) => { if (k === 'declarer') { if (allerDeclarer) allerDeclarer(); } else if (k === 'stats') { if (allerStats) allerStats(); } else if (k === 'factures') { if (allerFactures) allerFactures(); } else poserVueV4(k); }}/>
           {/* (10 déc. après-midi) À l'ordinateur, la tête d'Argent n'a pas le « ⋯ » du téléphone : le même rond, à droite des pilules. */}
@@ -516,18 +508,21 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
         </>}
         {/* (17 déc., sans-bordures-feuilles) le « ⋯ » d'Argent dans la feuille de Ventes et d'Annonces : grand titre à gauche, une
             icône par rangée (chacune la sienne), aucun contour (src/natif/v4-annonces.css, `.n-v4a-feuille`). */}
+        {/* (31 déc., captures de Julien : « le même chiffre derrière la feuille et dedans », un menu, une échéance et un écran entier empilés) DEUX TEMPS. Le « ⋯ » est un
+            menu et rien d'autre : ce qui est à faire, les quatre questions (chacune dit ce qu'on y trouve), les autres pages. Une question s'ouvre dans SA
+            feuille, à toute hauteur : son chiffre n'est plus écrit deux fois à l'écran. Rien n'est retiré. */}
         <Feuille ouverte={feuilleV4} onFermer={() => setFeuilleV4(false)} titre={tr('v4.argent')} detente="moitie" className="n-v4a-feuille" attrs={{ 'data-arg-v4-feuille': '', 'data-feuille-plus': 'argent' }}>
-          {/* (9 déc.) Choisir une question GARDE la feuille ouverte : son panneau (« En attente », l'objectif du mois…) vit dessous,
-              dans la feuille ; la refermer le rendait introuvable. */}
           {aRegler}
-          <Groupe>
-            {QUESTIONS_ARGENT.map((id) => <Rangee key={id} icone={icoFeuille(ICONES_QUESTION[id])} titre={tr('arq.q.' + id)} fin={id === q ? 'coche' : 'chevron'} onClick={() => choisir(id)} attrs={{ 'data-arg-q': id, 'aria-current': id === q ? 'true' : undefined }}/>)}
+          <Groupe titre={tr('arg31.detail', { mois: moisLong })}>
+            {QUESTIONS_ARGENT.map((id) => <Rangee key={id} icone={icoFeuille(ICONES_QUESTION[id])} titre={tr('arq.q.' + id)} sousTitre={tr('arg31.q.' + id)} fin="chevron" onClick={() => { choisir(id); setFeuilleV4(false); setDetailV4(true); }} attrs={{ 'data-arg-q': id, 'aria-current': id === q ? 'true' : undefined }}/>)}
           </Groupe>
-          <Groupe>
+          <Groupe titre={tr('arg31.pages')}>
             {pages.map(([id, f, ico, titre]) => <Rangee key={id} icone={icoFeuille(ico)} titre={titre} fin="chevron" onClick={() => { setFeuilleV4(false); f(); }} attrs={{ 'data-arg-page-v3': id, 'data-section': id }}/>)}
             {comptes && comptes.onClick ? <Rangee icone={icoFeuille('users')} titre={tr('arn.comptes')} valeur={comptes.texte || ''} fin="chevron" onClick={() => { setFeuilleV4(false); comptes.onClick(); }} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null}
             {recap ? <Rangee icone={icoFeuille('doc')} titre={tr('rcp.entree')} fin="chevron" onClick={() => { setFeuilleV4(false); setRecapOuvert(true); }} attrs={{ 'data-rcp-entree': '' }}/> : null}
           </Groupe>
+        </Feuille>
+        <Feuille ouverte={detailV4} onFermer={() => setDetailV4(false)} titre={tr('arq.q.' + q)} detente="pleine" className="n-v4a-feuille" attrs={{ 'data-arg-v4-detail': q }}>
           <div className="n-arg-col n-arg-panneau" data-arg-panneau-actif={q}>{panneau}</div>
         </Feuille>
         {recap && recapOuvert ? <React.Suspense fallback={null}><RecapPdfFeuille recap={recap} onFermer={() => setRecapOuvert(false)}/></React.Suspense> : null}
