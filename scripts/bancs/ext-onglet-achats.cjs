@@ -31,7 +31,9 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
 const TIERS = { ok: true, sait: true, permis: false, mode: 'ouverture', vuOutil: true };
 
 async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom, repApres, geste }) {
-  const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, L: LISTES });
+  // (30 déc.) L'Accueil lit les achats dès le chargement (tuile « Colis à retirer ») : la réponse du fond est servie DÈS LE DÉBUT,
+  //  sinon le panneau garde 60 s la réponse vide du faux fond et la page Achats ne montre rien.
+  const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, L: LISTES, reponses: { carteAchats: rep, tiers: TIERS } });
   await t.pg.evaluate(({ rep, tiers, repApres }) => {
     const avant = window.chrome.runtime.sendMessage;
     window.__lier = [];

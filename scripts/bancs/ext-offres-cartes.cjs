@@ -76,7 +76,7 @@ let ok = 0, ko = 0; const dit = (c, m, d) => { c ? ok++ : ko++; console.log(`${c
       await t.clic('[data-of8-changer-oui]'); chg = await t.pg.evaluate(() => window.__chg); dit(chg.length === 3 && chg[2].montantVu === 700 && (await t.R("() => (q('[data-of8-etat]') || { getAttribute: () => '' }).getAttribute('data-of8-etat')")) === 'ok', 'C2 puis accepté : fait', chg);
       dit(!t.err.length, 'aucune erreur', t.err); await t.ctx.close(); }
     { const t = await page('pro', true); await t.ouvre({ 'data-offre-passer': 'pro' }); const g = await t.R(GEO); await t.cap('depuis-pro');
-      dit(g.choisies.join() === 'illimite', 'P1 un abonné Pro arrive sur Elite, déjà choisi', g.choisies); dit(g.lignes.some((l) => /25/.test(l) && /500/.test(l)) && g.lignes.some((l) => /IA/.test(l) && /Négociation/.test(l)), 'P2 l’IA en ligne répond : les nombres et « par l’IA »', g.lignes); await t.ctx.close(); }
+      dit(g.choisies.join() === 'illimite', 'P1 un abonné Pro arrive sur Elite, déjà choisi', g.choisies); dit(g.lignes.some((l) => new RegExp('(?<!\\d)' + P.IA_EN_LIGNE.pro.annonces + '(?!\\d)').test(l) && new RegExp('(?<!\\d)' + P.IA_EN_LIGNE.pro.reponses + '(?!\\d)').test(l.replace(/[\s\u202f\u00a0]/g, '')))   /* 30 déc. : les quantités du plan (27 déc., Julien : 1000 réponses), plus un 500 écrit en dur */ && g.lignes.some((l) => /IA/.test(l) && /Négociation/.test(l)), 'P2 l’IA en ligne répond : les nombres et « par l’IA »', g.lignes); await t.ctx.close(); }
   }
   await nav.close(); console.log(`\n${ko ? '❌' : '✅'} ext-offres-cartes : ${ok} verts, ${ko} rouge(s) · ${DOS}`); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log(e.stack); process.exit(1); });

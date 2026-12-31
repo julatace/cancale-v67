@@ -126,10 +126,16 @@ function juger(nom, sc, p, tag, reduit) {
   // La carte du lundi.
   const c = p.carte;
   dit(c && c.la && c.nombres.republications === '23' && c.nombres.messages === '41' && c.nombres.offres === '6' && c.nombres.ventes === '18', `${tag} carte : les nombres du fond (23 · 41 · 6 · 18)`, c && c.nombres);
-  dit(c && /2\s?h|2,5|~/.test(c.temps) && c.caData === String(CA_C), `${tag} carte : « ${c && c.temps} » ; CA « ${c && c.ca} »`, c);
-  dit(c && c.montants.length === 1 && /1[\s\u202f\u00a0.,]?284/.test(c.montants[0]), `${tag} carte : UN seul montant en clair, le CA`, c && c.montants);
-  if (sc.plan === 'pro') dit(c && !c.benef && !c.plus.length && !c.flous.length, `${tag} carte (19,99 €) : ni bénéfice flouté ni phrase d’offre`, c);
-  else dit(c && c.benef && c.flous.length === 1 && /blur/.test(c.flous[0].f) && !c.chiffresFlous && c.plus.length === 1 && /bénéfice, détail, compta/.test(c.plus[0]), `${tag} carte (${sc.plan}) : bénéfice flouté SANS chiffre + « Pour en savoir plus (bénéfice, détail, compta)… »`, c);
+  // (30 déc.) Décision de Julien du 26 déc. (« à 9,99 €, tu mets pas le bénéfice, tu mets pas le chiffre d'affaires non plus ») :
+  //   sous 19,99 € la carte dit des NOMBRES seulement — aucun montant, ni CA ni bénéfice flouté (e528cd2702).
+  if (sc.plan === 'pro') {
+    dit(c && /2\s?h|2,5|~/.test(c.temps) && c.caData === String(CA_C), `${tag} carte : « ${c && c.temps} » ; CA « ${c && c.ca} »`, c);
+    dit(c && c.montants.length === 1 && /1[\s\u202f\u00a0.,]?284/.test(c.montants[0]), `${tag} carte : UN seul montant en clair, le CA`, c && c.montants);
+    dit(c && !c.benef && !c.plus.length && !c.flous.length, `${tag} carte (19,99 €) : ni bénéfice flouté ni phrase d’offre`, c);
+  } else {
+    dit(c && /2\s?h|2,5|~/.test(c.temps) && c.caData === null && !c.montants.length, `${tag} carte (${sc.plan}) : « ${c && c.temps} », des nombres seulement — aucun montant, pas de CA`, c);
+    dit(c && !c.benef && !c.flous.length && !c.chiffresFlous, `${tag} carte (${sc.plan}) : aucun bénéfice, même flouté`, c);
+  }
   dit(c && c.upsells <= 1, `${tag} carte : au plus une proposition d’offre sur l’écran`, c && c.upsells);
   dit(c && c.debord === 0 && c.dans && !c.coupes.length, `${tag} carte : rien ne déborde, rien de coupé`, c && { d: c.debord, coupes: c.coupes });
   dit(p.apresOk && !p.apresOk.la && p.apresOk.envoye.length === 1 && p.apresOk.envoye[0][1] === LUN, `${tag} carte : « OK » range la semaine (lundiLu) et la carte part`, p.apresOk);
