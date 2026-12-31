@@ -201,20 +201,26 @@ async function toucher(pg, cdp, W, etape, nom, i, muet = false) {
   const rd = (x) => (x == null ? null : Math.round(x));
   return { nom: `${i}:${vise}`, allume: rd(r.allume), donnees: rd(r.donnees), image: rd(r.image), pret: rd(r.pret), pire: rd(r.pire), longues: rd(r.longues), script: rd((b.script - a.script) * 1000), style: rd((b.style - a.style) * 1000), page: rd((b.page - a.page) * 1000), lectures: NB_LECTURES.n - l0 };
 }
-async function faireTour(dist, port, W, R, erreurs) {
+async function faireTour(dist, port, W, R, erreurs) {   // une page tuée faute de mémoire n'est pas une mesure : rejouée, rien d'elle n'est gardé
+  for (let e = 1; e <= +(process.env.ESSAIS || 4); e++) { const r = {}; if (await unTour(dist, port, W, r, erreurs)) { for (const [k, v] of Object.entries(r)) R[k] = (R[k] || []).concat(v); return; } console.log(`    (tour rejoué, essai ${e})`); await attendre(15000); }
+}
+async function unTour(dist, port, W, R, erreurs) {
+  let tuee = false; const casse = async (ctx) => { await borne(ctx.close().catch(() => {}), 10000); try { fs.rmSync(ctx.__dossier, { recursive: true, force: true }); } catch (_) {} return false; };
   const nom = path.basename(dist); await attendreMemoire(); const ctx = await contexte(W); const pg = ctx.pages()[0] || await ctx.newPage();
-  pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 160))); pg.on('crash', () => console.log('    (page tuée faute de mémoire)'));
+  pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 160))); pg.on('crash', () => { tuee = true; console.log('    (page tuée faute de mémoire)'); });
   const N = reseau(W); const cdp = await ctx.newCDPSession(pg); await cdp.send('Network.enable'); await cdp.send('Performance.enable', { timeDomain: 'threadTicks' });   // le temps du PROCESSEUR : une machine partagée ne le gonfle pas
   await ouvrir(pg, port, 'journee'); await calme(pg, 3000, 40000); await attendre(18000);   // le service worker range l'app (15 s)
-  if (!process.env.TOUR) for (const e of TOUR_AVANT) { const r = await borne(toucher(pg, cdp, W, e, 'avant', 0, true).catch((x) => ({ err: String(x.message || x) })), 90000, { err: 'trop long' }); if (r.err || r.absent) console.log(`    (séance d'avant : ${e} ${r.absent ? 'absent' : r.err})`); await attendre(2500); }
+  if (!process.env.TOUR) for (const e of TOUR_AVANT) { const r = await borne(toucher(pg, cdp, W, e, 'avant', 0, true).catch((x) => ({ err: String(x.message || x) })), 90000, { err: 'trop long' }); if (tuee) return casse(ctx); if (r.err || r.absent) console.log(`    (séance d'avant : ${e} ${r.absent ? 'absent' : r.err})`); await attendre(2500); }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: N.cpu }); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: N.rtt, downloadThroughput: N.debit, uploadThroughput: N.debit / 2 });
   const prof = async (quoi) => { if (!process.env.PROFIL) return; if (quoi) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); } else { const { profile } = await cdp.send('Profiler.stop'); fs.mkdirSync(process.env.PROFIL, { recursive: true }); fs.writeFileSync(path.join(process.env.PROFIL, `${nom}-${W}-ouverture.cpuprofile`), JSON.stringify(profile)); } };
   await prof(1); const r0 = await ouvrir(pg, port, 'journee'); if (process.env.PROFIL) await calme(pg, 2000, 20000); await prof(0); if (process.env.SONDE) console.log((await pg.evaluate(() => window.__memosLire(25)).catch(() => [])).map((x) => '        ' + x).join('\n')); console.log(`  ${nom} ${W} retour journee vu ${r0.vu} · copie ${r0.copie ?? '—'} · prêt ${r0.pret}`); await calme(pg, 3000, 40000); await attendre(4000);
   for (let i = 0; i < TOUR.length; i++) { const r = await borne(toucher(pg, cdp, W, TOUR[i], nom, i).catch((e) => ({ nom: TOUR[i], err: String(e.message || e).slice(0, 120) })), 90000, { nom: TOUR[i], err: 'trop long' });
+    if (tuee) return casse(ctx);
     (R[`${W}:tour:${i}:${TOUR[i]}`] = R[`${W}:tour:${i}:${TOUR[i]}`] || []).push(r);
     console.log(`  ${nom} ${W} ${String(r.nom).padEnd(12)} ${r.absent ? 'ABSENT' : r.err ? 'ÉCHEC ' + r.err : `allumé ${r.allume} · données ${r.donnees} · image ${r.image} · prêt ${r.pret} · pire tâche ${r.pire} · longues ${r.longues} · script ${r.script} · style ${r.style} · page ${r.page} · lectures ${r.lectures}`}`); if (process.env.SONDE) console.log((await pg.evaluate(() => window.__memosLire()).catch(() => [])).map((x) => '        ' + x).join('\n')); }
   if (process.env.EVAL) console.log('  EVAL', await pg.evaluate(process.env.EVAL).catch((e) => String(e)));
   await ctx.close().catch(() => {}); try { fs.rmSync(ctx.__dossier, { recursive: true, force: true }); } catch (_) {}
+  return true;
 }
 
 // La machine est partagée : une page tuée faute de mémoire (« crash ») n'est pas une mesure — rejouée, rien d'elle n'est gardé.
