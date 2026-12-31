@@ -484,7 +484,7 @@ export function RangeeChemin({ t, Photo, onToucher, plusieursComptes = false, pl
 
 function RangeeTableau({ t, Photo, onToucher, plusieursComptes = false, plusieursSites = false }) {
   const l = t.ligne || null;
-  const mention = l ? mentionRecu(l.recuEtat) : null;
+  const mention = l ? mentionRecu(l.recuEtat, t.t) : null;
   const trOk = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
   const ou = ouVaAchat(t);   // (20 déc. soir) le point d'arrivée, sinon la destination de SA commande ; rien de lu ⇒ « — » et la raison
   // (16 déc., Julien : « on doit avoir toutes les bonnes informations ») Le transporteur « pas encore dit » et le point « pas encore

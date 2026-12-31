@@ -55,6 +55,8 @@ const lire = (p) => fs.readFileSync(path.join(R, p), 'utf8'), imp = (p) => impor
   dit(CM.etatChezMoi(st('Order shipped and on its way!', 'waiting')).etat === 'en-route' && !CM.etatChezMoi(st('Auto-refund completed.')).chez, 'N2 les mots anglais de Vinted : « shipped » = en route');
   const d = SG.tousAchatsLibresDetail({ achats: [...L, a(6, 'x', 1, { status: 'Remboursement validé', transaction_user_status: 'failed' }), a(7, 'y', 1, { status: 'Commande expédiée', transaction_user_status: 'waiting' }), a(8, 'z')], liens: new Map([['8', 1]]) });
   dit(d.liste.length + d.pris.length + d.exclus.total + d.pasChez + d.auPoint.length === 7 && d.exclus.total === 1 && d.pasChez === 1 && d.pris.length === 1, 'N3 libres + reliés + hors relier + pas reçus + au point = tous les achats', [d.liste.length, d.pris.length, d.exclus.total, d.pasChez, d.auPoint.length]);
+  const mn = lire('src/mentor/mention.js'), J2 = (x) => (/ATTENDU_JOURS = (\d+)/.exec(x) || [])[1];
+  dit(J2(mn) && J2(mn) === J2(lire('src/mentor/regle.js')) && /if \(recuEnRetard\(etat, quand\)\) return tr\('mentor\.recu\.mention'\);/.test(mn) && /mentionRecu\(l\.recuEtat, l\.t\)/.test(lire('src/natif/ecrans/AchatsTableau.jsx')), 'N4 « Reçu attendu » n’est dit que les premiers jours ; ensuite « Pas de reçu »');
   // L'écran
   const rg = lire('src/RelierGlisser.jsx'), cpt = lire('src/ecrans/Comptabilite.jsx'), v3 = lire('src/natif/ecrans/AchatsV3.jsx'), ra = lire('src/natif/ecrans/RangeeAchat.jsx');
   const appels = [...rg.matchAll(/onRelier\(([^)]*)\)/g)].map((m) => m[1]).filter((x) => !/^el|achat/.test(x));

@@ -13,7 +13,7 @@ import DansFiche, { useFicheOuverte } from '../DansFiche.jsx';
 import { cleLigne } from '../ficheLigne.js';
 import { gesteRecu, resumeRecus, etatRecuAchat } from './regle.js';
 import { useBoiteRecus } from './useBoite.js';
-import { mentionRecu } from './mention.js';
+import { mentionRecu, recuEnRetard } from './mention.js';
 export { mentionRecu };
 import { ouvrirEmailsRelier, relierBoiteDe, generateAchatJustificatif, fetchEmailAchats, recusAchatDe, load } from '../App.jsx';
 import { indexRecusParTransaction } from '../../api/_lib/recu-achat.js';
@@ -35,7 +35,7 @@ export function MentionRecu({ etat }) {
 export function ConseillerRecu({ etat, achat }) {
   if (!mentionRecu(etat)) return null;
   const geste = gesteRecu(etat, { achat });
-  return <Conseiller cas="recu" phrase={tr('mentor.recu.' + etat)} pourquoi={tr('mentor.recu.p.' + etat)}
+  return <Conseiller cas="recu" phrase={recuEnRetard(etat, achat && achat.date) ? tr('mentor.recu.mention') : tr('mentor.recu.' + etat)} pourquoi={tr('mentor.recu.p.' + etat)}
     touche={geste ? { geste, libelle: tr(LIBELLE_GESTE[geste]), onClick: () => faireGesteRecu(geste, { achat }) } : null}
     attrs={{ 'data-mentor-etat': etat, 'data-mentor-tx': String((achat && achat.transaction_id) || '') }}/>;
 }

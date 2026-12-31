@@ -159,7 +159,7 @@ export function CarteEnRoute({ t, Photo, onToucher, attrs = {}, titre, plusieurs
   const l = t.ligne || null, frise = friseAchat(l), arrivee = texteArrivee(l), lieu = lieuDArrivee(l);
   const tp = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
   const suivi = l && l.suivi && l.suivi.n ? String(l.suivi.n) : '';
-  const mention = l ? mentionRecu(l.recuEtat) : null, quand = quandRelatif(t.t);
+  const mention = l ? mentionRecu(l.recuEtat, t.t) : null, quand = quandRelatif(t.t);
   const etat = arrivee || (frise ? tr('atel.f.' + frise.courant) : t.etat || '');
   return <CarteColis classe="apt-en-route av3-ligne-transport" onToucher={onToucher} titre={titre} vendeur={l && l.vendeur}
     attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-av-etat': t.etat || undefined, 'data-av-dest': lieu ? lieu.brut || lieu.sorte : undefined, 'data-mentor-mention': mention ? l.recuEtat : undefined, ...attrs }}
@@ -190,7 +190,7 @@ export function CarteColisRetire({ c, nomTransp }) {
 export function CarteAchat({ t, Photo, onRemettre = null, onToucher, attrs = {}, titre, mode = '', groupe = false, plusieursComptes = false, avatar = null, marques = null }) {
   const l = t.ligne || null;
   const quand = quandRelatif(t.t);
-  const mention = l && !l.lot ? mentionRecu(l.recuEtat) : null;
+  const mention = l && !l.lot ? mentionRecu(l.recuEtat, t.t) : null;
   const lieu = l && !l.lot ? lieuDArrivee(l) : null;
   const frise = mode === 'route' && l && !l.lot ? friseAchat(l) : null;
   const arrivee = mode === 'route' && l ? texteArrivee(l) : '';
