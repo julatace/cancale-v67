@@ -367,5 +367,12 @@ export default {
   "ra.aRelier": "+ {n} to link",
   "ra.lotARelier": "{n} items to link",
   "ra.domicile": "Home delivery",
+  "ra.d.commande": "bought {date}",
+  "ra.d.retire": "picked up {date}",
+  "ra.d.arrive": "arrived {date}",
+  "ra.limite": "Report by {date}",
+  "ra.recu": "Purchase receipt",
+  "ra.recuPasLu": "Receipt not read: open the statement",
+  "ra.retiresJour": "{n} picked up today",
   "ra.autresRembourses": "Refunded · {n}",
 };

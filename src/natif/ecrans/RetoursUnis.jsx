@@ -88,7 +88,8 @@ function CarteRetour({ e, Photo, plusieursComptes, avatar, ouvrir, onImprimer, o
   return (<>
     <RangeeAchat photos={[e.photo || '']} Photo={Photo} titre={titre} taille={(t && t.taille) || ''} transp={transpCle ? { cle: transpCle, nom: nomDuTransporteur(transpCle) || transp } : null} point={point}
       num={t && t.num ? String(t.num) : ''} etat={{ cle: e.etape, texte: court, ton }} date={date} dateTitre={phrase} onToucher={ouvrir || null} geste={geste}
-      libelle={[titre, phrase, prix].filter(Boolean).join(' · ')}
+      prix={prix} compte={plusieursComptes ? compte : ''} avatar={plusieursComptes && t && t.compte && avatar ? avatar(t) : null}
+      libelle={[titre, phrase, prix, plusieursComptes ? compte : ''].filter(Boolean).join(' · ')}
       attrs={{ 'data-ru': e.cle, 'data-ru-tx': e.tx, 'data-ru-etape': vendeur ? 'attente-vendeur' : e.etape, 'data-ru-limite': e.limiteIso ? e.limiteIso.slice(0, 10) : '', 'data-ra-mode': 'retours' }}/>
     {etat === 'passu' ? <p className="apt-retour-etape" role="status">{tr('lsi.bord.passu')}</p> : null}
   </>);

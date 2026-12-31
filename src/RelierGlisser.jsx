@@ -358,7 +358,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   const toucherAchat = (x) => { if (leve || vientDeGlisser.current || !x) return; const c = cibleChoisie ? parCle.get(cibleChoisie) : null; if (c) { setConfirme({ a: x.a, cible: c }); return; } setChoisi((v) => (v === x.tx ? '' : x.tx)); };
   const prendreRelie = async (x) => {
     const c = cibleChoisie ? parCle.get(cibleChoisie) : null; if (!x || !c || enCours) return;
-    setEnCours(true); let ok = false; try { ok = await onRelier(x.a, c, { deplacer: true }); } catch (_) { ok = false; }
+    const { a } = x; setEnCours(true); let ok = false; try { ok = await onRelier(a, c, { deplacer: true }); } catch (_) { ok = false; }
     setEnCours(false); if (ok) { setChoisi(''); setCibleChoisie(''); }
   };
   const changer = () => { setChoisi(''); setCibleChoisie(''); setConfirme(null); };
@@ -474,7 +474,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
         <span className="vrm-rg-texte">
           <span className="vrm-rg-titre">{a.title || '—'}</span>
           <span className="vrm-rg-sous">{sous}</span>
-          {(x.pour || x.sur) && !flottante ? <span className="vrm-rg-propose" data-glisser-propose={cibleChoisie}>{tr('liaison.niveau.tresProbable')}</span> : null}
+          {x.pour && !flottante ? <span className="vrm-rg-propose" data-glisser-propose={cibleChoisie}>{tr('liaison.niveau.tresProbable')}</span> : null}
           {!flottante && Array.isArray(x.morceaux) && x.morceaux.length ? <span className="vrm-rg-raison" data-glisser-raison="">{phraseRaisons(x.morceaux, couleurDite)}</span> : null}
           {x.relie && dejaRelie && dejaRelie(a) ? <span className="vrm-rg-raison" data-glisser-relie-a="">{dejaRelie(a)}</span> : null}
           {x.relie ? <BoutonRelie titre={a.title || ''} attrs={{ 'data-glisser-deja-relie': '' }}/> : null}

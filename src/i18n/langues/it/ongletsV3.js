@@ -367,5 +367,12 @@ export default {
   "ra.aRelier": "+ {n} da collegare",
   "ra.lotARelier": "{n} articoli da collegare",
   "ra.domicile": "A domicilio",
+  "ra.d.commande": "comprato il {date}",
+  "ra.d.retire": "ritirato il {date}",
+  "ra.d.arrive": "arrivato il {date}",
+  "ra.limite": "Segnala entro il {date}",
+  "ra.recu": "Ricevuta d’acquisto",
+  "ra.recuPasLu": "Ricevuta non letta: apri l’attestazione",
+  "ra.retiresJour": {"one": "{n} ritirato oggi", "other": "{n} ritirati oggi"},
   "ra.autresRembourses": "Rimborsati · {n}",
 };

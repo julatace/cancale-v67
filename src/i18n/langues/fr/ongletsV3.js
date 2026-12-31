@@ -367,5 +367,12 @@ export default {
   "ra.aRelier": "+ {n} à relier",
   "ra.lotARelier": "{n} articles à relier",
   "ra.domicile": "À domicile",
+  "ra.d.commande": "acheté le {date}",
+  "ra.d.retire": "retiré le {date}",
+  "ra.d.arrive": "arrivé le {date}",
+  "ra.limite": "Signaler avant le {date}",
+  "ra.recu": "Reçu d’achat",
+  "ra.recuPasLu": "Reçu pas lu : ouvrir l’attestation",
+  "ra.retiresJour": {"one": "{n} retiré aujourd’hui", "other": "{n} retirés aujourd’hui"},
   "ra.autresRembourses": "Remboursés · {n}",
 };

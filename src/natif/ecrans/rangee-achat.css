@@ -13,7 +13,7 @@ button.ra:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2
 .ra-vide { display: block; width: 100%; height: 100%; }
 .ra-corps { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .ra-l1 { display: flex; align-items: baseline; min-width: 0; white-space: nowrap; }
-.ra-titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .ra-taille { flex: none; } .ra-l1 > .ra-date { flex: none; margin-left: auto; padding-left: 10px; }
+.ra-titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .ra-taille { flex: none; } 
 .ra-l1 + .ra-l1 { margin-top: -2px; } .ra-a-relier .ra-titre { font-weight: 500; color: var(--n-v3-gris, var(--n-encre-2)); } .ra-plus { font-size: 12.5px; line-height: 16px; color: var(--n-v3-gris, var(--n-encre-2)); }
 .ra-titre { font: 600 15px/20px var(--n-police); } .ra-taille { font-size: 14px; color: var(--n-v3-gris, var(--n-encre-2)); }
 .ra-l2 { display: flex; align-items: center; gap: 5px; min-width: 0; min-height: 16px; font-size: 12.5px; line-height: 16px; color: var(--n-v3-gris, var(--n-encre-2)); white-space: nowrap; }
@@ -49,3 +49,18 @@ button.ra-zone { cursor: pointer; } .ra-geste-place { flex: none; display: flex;
 :root[data-theme="dark"] .ra-taille, :root[data-theme="dark"] .ra-l2, :root[data-theme="dark"] .ra-date, :root[data-theme="dark"] .ra-plus { color: #A6A6AF; }
 :root[data-theme="dark"] .ra-titre { color: #F4F4F5; }
 :root[data-theme="dark"] .ra-a-relier .ra-titre { color: #A6A6AF; }
+/* (31 déc., v19-relier) le prix payé et le compte acheteur, en petit sous les deux lignes : la rangée garde ses ~68 px (marges 10 → 5). */
+.ra-3l { padding-block: 5px; } .ra-3l .ra-corps { gap: 1px; }
+.ra-l3 { display: flex; align-items: center; gap: 8px; min-width: 0; height: 16px; font-size: 12.5px; line-height: 16px; color: var(--n-v3-gris, var(--n-encre-2)); white-space: nowrap; }
+.ra-prix { flex: none; font-weight: 600; color: var(--n-v3-encre, var(--n-encre)); font-variant-numeric: tabular-nums; }
+.ra-compte { display: inline-flex; align-items: center; gap: 5px; min-width: 0; } .ra-compte > :first-child:not(.ra-compte-nom) { flex: none; }
+.ra-compte-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:root[data-theme="dark"] .ra-l3 { color: #A6A6AF; } :root[data-theme="dark"] .ra-prix { color: #F4F4F5; }
+/* (31 déc., sa décision) la puce du transporteur à côté du titre ; le reçu en haut à droite (44 px au doigt, 17 dessinés) ; la date dite à droite de la 3e ligne. */
+.ra-l1 > .ra-logo { align-self: center; margin-left: 7px; } .ra-logo-vide { width: 16px; height: 16px; box-sizing: border-box; align-items: center; justify-content: center; border: 1px dashed currentColor; border-radius: 4px; font: 600 10px/1 var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); }
+.ra-l3 > .ra-date { flex: none; margin-left: auto; font-size: 12px; } .ra-outil { flex: none; display: inline-flex; }
+.ra-avec-recu { padding: 0; } .ra-avec-recu > .ra-zone { min-height: 68px; padding: 5px 12px; box-sizing: border-box; } .ra-avec-recu .ra-l1:first-child { padding-right: 26px; }
+.ra-avec-recu > button.ra-zone:active { background: var(--n-appui); } .ra-avec-recu > button:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; }
+.ra-recu { position: absolute; top: 0; right: 0; width: 44px; height: 34px; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; border: 0; background: transparent; color: var(--n-v3-encre, var(--n-encre)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ra-recu::after { content: ''; position: absolute; inset: 0 0 -10px 0; } .ra-recu[data-ra-recu="pas-lu"] { color: var(--n-v3-gris, var(--n-encre-2)); opacity: .55; }
+:root[data-theme="dark"] .ra-avec-recu > button.ra-zone:active { background: #17171A; }

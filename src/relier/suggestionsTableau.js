@@ -43,7 +43,7 @@ export function suggestionsTableau({ cible, achats, liens = null, refus = null, 
 export function rangerGauche(liste, suggestions = []) {
   if (!Array.isArray(liste)) return { sugg: [], reste: liste };
   const par = new Map(liste.map((x) => [String(x.tx), x])), vus = new Set(), sugg = [];
-  const poser = (x, s) => { if (!x || vus.has(x.tx)) return; vus.add(x.tx); sugg.push({ ...x, sur: !!(x.pour || (s && s.sur)), morceaux: (s && s.morceaux) || [] }); };
+  const poser = (x, s) => { if (!x || vus.has(x.tx)) return; vus.add(x.tx); sugg.push({ ...x, pour: !!(x.pour || (s && s.sur)), morceaux: (s && s.morceaux) || [] }); };
   const parS = new Map((suggestions || []).map((s) => [String(s.tx), s]));
   for (const x of liste) if (x.pour) poser(x, parS.get(String(x.tx)));
   for (const s of suggestions || []) poser(par.get(String(s.tx)), s);

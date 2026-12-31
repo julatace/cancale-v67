@@ -367,5 +367,12 @@ export default {
   "ra.aRelier": "+ {n} zu verknüpfen",
   "ra.lotARelier": "{n} Artikel zu verknüpfen",
   "ra.domicile": "Hauszustellung",
+  "ra.d.commande": "gekauft {date}",
+  "ra.d.retire": "abgeholt {date}",
+  "ra.d.arrive": "angekommen {date}",
+  "ra.limite": "Melden bis {date}",
+  "ra.recu": "Kaufbeleg",
+  "ra.recuPasLu": "Beleg nicht gelesen: Bescheinigung öffnen",
+  "ra.retiresJour": "{n} heute abgeholt",
   "ra.autresRembourses": "Erstattet · {n}",
 };
