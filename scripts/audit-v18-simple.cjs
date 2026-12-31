@@ -81,7 +81,13 @@ try {
   dit(e.venFiltre === 'a_expedier' && e.venCherche === '' && e.poses.annonces.join() === 'en_vente' && e.annCherche === '' && e.tcGroupe === 'nonlu' && e.ac9Onglet === 'retirer', 'D1 chaque raccourci pose SON filtre et efface la recherche', JSON.stringify(e));
   const page = (n) => c.VRM_ACCUEIL.page({ TU: (q, v) => U.T(q, v), esc: U.esc, d: { maintenant: Date.now(), langue: 'fr-FR', jours: 7, pro: false, nombres: { ventesJour: n, aExpedier: n, nonLus: n, enVente: n, offres: n, aRetirer: n }, ventes: n == null ? null : { liste: [], total: 0 }, afaire: { su: n != null, prets: [], sansBordereau: n || 0, offres: 0, nonLus: n || 0, aRetirer: n || 0 }, lus: [], automatisations: null }, H: { publier: true, depuis: () => '', vignette: () => '', etat: () => '' } });
   const p3 = page(3), pn = page(null), p0 = page(0);
-  dit(/data-accueil="v6_a_expedier"[^>]*/.test(p3) && (p3.match(/data-vers12="ventes:a_expedier"/g) || []).length === 1 && /data-vers12="ventes:sans_bord"/.test(p3) && (p3.match(/data-vers12="messages:nonlu"/g) || []).length === 2 && (p3.match(/data-vers12="achats:retirer"/g) || []).length === 2, 'D2 l’Accueil : nombres et « Voir » mènent à la liste filtrée');
+  // (31 déc.) L'Accueil refait (a38246598b, « Aujourd'hui sans répétition ») : « à expédier », « non lus », « à retirer » ne sont plus
+  //   des nombres, ce sont les cartes d'« À faire » — toute la carte ouvre SA liste filtrée (une fois chacune) ; les nombres restants
+  //   (ventes du jour, en vente) ouvrent la leur. Aucune autre destination.
+  const vers3 = p3.match(/data-vers12="[^"]*"/g) || [], fois = (v) => vers3.filter((x) => x === `data-vers12="${v}"`).length;
+  dit(['ventes:sans_bord', 'messages:nonlu', 'achats:retirer', 'annonces:en_vente', 'ventes:tous'].every((v) => fois(v) === 1) && vers3.length === 5
+    && /<button type="button" class="mz-fc" data-onglet-b="messages" data-vers12="messages:nonlu"/.test(p3) && /<button type="button" class="mz-fc" data-onglet-b="achats" data-vers12="achats:retirer"/.test(p3)
+    && /data-vers12="annonces:en_vente" data-accueil="v6_en_vente"/.test(p3), 'D2 l’Accueil : nombres et cartes d’« À faire » mènent à la liste filtrée', vers3.join(' '));
   dit(!/data-vers12/.test(pn), 'D3 un nombre pas lu (« — ») ne filtre rien');
   dit(/data-mz-lance/.test(p0) && !/data-mz-lance/.test(p3) && !/data-mz-lance/.test(pn), 'D4 aucune vente LUE : « Créer une annonce » ; jamais sur un « pas su »');
   // E
