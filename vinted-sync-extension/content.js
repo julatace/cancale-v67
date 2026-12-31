@@ -35,18 +35,18 @@
       const h = document.createElement('div'); h.id = 'vrm-travail-gel'; h.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483645;display:block;';
       const o = h.attachShadow({ mode: 'open' }), el = (n, css, t) => { const e = document.createElement(n); e.style.cssText = css; if (t) e.textContent = t; return e; };
       const F = '-apple-system,system-ui,sans-serif', fond = el('div', 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgb(12 16 22/.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:400 15px/1.4 ' + F + ';color:#fff;user-select:none');
-      const haut = Number(g.h) > 60 && Number(g.h) < 900 ? 'min-height:' + Math.round(g.h) + 'px;' : '';
-      const b = el('div', haut + 'box-sizing:border-box;max-width:440px;width:100%;background:#16181d;border-radius:18px;padding:22px 20px;box-shadow:0 20px 60px rgb(0 0 0/.45);text-align:center;display:flex;flex-direction:column;align-items:center');
+      const haut = Number(g.h) > 60 && Number(g.h) < 900 ? 'min-height:' + Number(g.h) + 'px;' : '';
+      const b = el('div', haut + 'box-sizing:border-box;max-width:480px;width:100%;background:#16181d;border-radius:18px;padding:22px 20px;box-shadow:0 20px 60px rgb(0 0 0/.45);text-align:center;display:flex;flex-direction:column;align-items:center');
       const bt = el('button', 'all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;padding:0 20px;border-radius:12px;background:#fff;color:#111;font:600 15px/1 ' + F + ';cursor:pointer', mot(g.arreter, 'Tout arrêter'));
       bt.type = 'button'; bt.setAttribute('data-arreter', '');
       const serie = [];
       if (Array.isArray(g.s) && g.s.length === 3) {   // la série, telle qu'elle était à l'instant (les mêmes mesures que le vrai voile, background.js)
-        const bs = el('div', 'box-sizing:border-box;width:100%;margin:4px 0 12px;padding:12px 14px;border-radius:12px;background:rgb(255 255 255/.06);text-align:left'), et = el('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 8px');
+        const bs = el('div', 'box-sizing:border-box;width:100%;padding:12px 14px;margin:0 0 12px;border-radius:12px;background:rgb(255 255 255/.06);text-align:left'), et = el('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 8px');
         for (let i = 0; i < 4; i++) { const k = Array.isArray(g.e) ? g.e[i] : ''; et.append(el('i', 'height:4px;border-radius:2px;background:' + (k === 'fait' ? '#7CCBD0' : k === 'cours' ? '#fff' : 'rgb(255 255 255/.16)'))); }
         bs.append(el('p', 'margin:0;color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', mot(g.s[0], '')), et, el('p', 'margin:0;color:#c9ced6', mot(g.s[1], '')), el('p', 'margin:2px 0 0;color:#c9ced6;font-variant-numeric:tabular-nums', mot(g.s[2], '')));
         serie.push(bs);
       }
-      b.append(el('h1', 'margin:0 0 8px;font:700 19px/1.3 ' + F, mot(g.titre, '')), ...serie, el('p', 'margin:0 0 8px;color:#c9ced6', mot(g.note, '')), bt); fond.append(b); o.append(fond);
+      b.append(el('h1', 'width:100%;margin:0 0 8px;font:700 19px/1.3 ' + F, mot(g.titre, '')), ...serie, el('p', 'width:100%;margin:0 0 8px;color:#c9ced6', mot(g.note, '')), bt); fond.append(b); o.append(fond);
       const partir = () => { try { h.remove(); } catch (_) {} clearInterval(tour); }, ne = performance.now(); let bas = 0, fini = false, la = 0;
       bt.addEventListener('pointerdown', (e) => { bas = e.isTrusted && e.timeStamp - ne >= 250 ? e.timeStamp : 0; });
       bt.addEventListener('click', (e) => {
