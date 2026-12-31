@@ -1,14 +1,14 @@
 // ═══════════════════════════════════════════════════════════
 //  BANC — L'ATELIER DE MISE EN VENTE (9 déc., lot atelier-vente)
-//  Julien : photos « comme Vinted » avec la bande dessous ; PAS de voyant de caméra (l'appareil natif du téléphone, une photo
-//  à la fois, ou la galerie) ; « Marquage · n sur N » puis « Enregistrer dans la galerie » ; cent photos en vrac triées en
+//  Julien : photos « comme Vinted » avec la bande dessous ; la caméra DANS VRM ou la galerie (31 déc., écran blanc : plus jamais
+//  l'appareil du téléphone) ; « Marquage · n sur N » puis « Enregistrer dans la galerie » ; cent photos en vrac triées en
 //  articles, rien créé avant SON « Valider » ; l'IA de Chrome proposée SEULEMENT sur ordinateur.
 //  Construit outils/atelier-vente/banc.jsx (esbuild, hors paquet de prod) : le VRAI atelier (src/atelier/Atelier.jsx), la VRAIE
 //  marque à clé, sur une base INVENTÉE ; les photos sont DESSINÉES dans la page (scripts/_images-synthetiques.cjs : aucune vraie
 //  photo). Mesures (data-* et nombres, jamais un libellé) :
-//   A. l'appareil = <input capture="environment"> SANS multiple, la galerie = multiple sans capture, getUserMedia JAMAIS appelé au
-//      téléphone. (20 déc.) Depuis le studio photo (11-12 déc., docs/passation/2026-12-11-studio-photo.md, 2026-12-12-studio-qualite.md)
-//      « Photo » ouvre le VISEUR de VRM : au téléphone en mode « natif » (son déclencheur EST cet <input capture>, sa vignette la
+//   A. (31 déc.) l'appareil = la caméra de la page, demandée UNE fois (refusée dans ce banc ⇒ la photothèque, dite) ; la galerie = multiple ;
+//      aucun champ `capture`. (20 déc.) Depuis le studio photo (11-12 déc., docs/passation/2026-12-11-studio-photo.md, 2026-12-12-studio-qualite.md)
+//      « Photo » ouvre le VISEUR de VRM : sans caméra, « Choisir dans mes photos » (et sa vignette, la
 //      galerie), « Terminé » rend les photos à l'atelier ; à l'ordinateur le viseur (caméra refusée ici) se referme, le dépôt reste ;
 //      1 photo puis 5 de la galerie ⇒ bande de 6, la 1re « Couverture » ; ← → range, × retire ;
 //   M. « Continuer » ⇒ marquage TENU (le banc retient chaque marque) : « 0/N », puis 1/N … N/N exactement avec les fins ; aucune
@@ -234,7 +234,7 @@ async function passeArticle(nav, { largeur, hauteur, tactile, theme }) {
   const avant = await page.evaluate(() => window.__creations.length);
   dit(avant === 0, `${nom} A. aucune fiche créée avant « Continuer »`, avant);
   // Au téléphone : JAMAIS de flux (aucun voyant). À l'ordinateur, seul le viseur du studio le demande (11 déc.), vidéo SEULE.
-  if (largeur < 1024) dit(!(await page.evaluate(() => window.__getUserMedia)), `${nom} A. getUserMedia jamais appelé (aucun voyant de caméra)`);
+  if (largeur < 1024) dit((await page.evaluate(() => window.__getUserMedia)) === 1 && (await page.evaluate(() => window.__contraintes.every((c) => c && c.audio === false) && window.__flux.length === 0)), `${nom} A. la caméra demandée UNE fois, par le viseur seul, jamais le micro ; refusée ⇒ aucun flux`);
   else { const c = await page.evaluate(() => window.__contraintes || []); dit(c.length <= 1 && c.every((x) => x && !x.audio), `${nom} A. ordinateur : la caméra demandée par le seul viseur, une fois, sans micro`, c); }
   // M · marquage TENU
   await page.evaluate(() => { window.__portesM = []; window.__tenirMarque = () => new Promise((ok) => window.__portesM.push(ok)); });

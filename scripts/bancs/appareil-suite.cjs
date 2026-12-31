@@ -83,9 +83,9 @@ const shot = (p, n) => (SHOTS && !PROUVE ? p.screenshot({ path: path.join(SHOTS,
 
 async function jouer(nav) {
   const neuf = () => nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, colorScheme: 'dark', userAgent: UA });
-  { // A, C
+  A: { // A, C
     const ctx = await neuf(); const p = await page(ctx);
-    const pret = await ouvrirCam(p); dit(pret, 'A iPhone : la caméra est DANS la page', await V(p)); if (!pret) { await ctx.close(); return; }
+    const pret = await ouvrirCam(p); dit(pret, 'A iPhone : la caméra est DANS la page', await V(p)); if (!pret) { await ctx.close(); break A; }
     await shot(p, '1-pret');
     // Douze touchers dès que le déclencheur l'accepte (trois photos en cours au plus), sans attendre la photo d'avant.
     let ensemble = 0;
