@@ -6936,14 +6936,16 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
   // 31 déc. (<garde-dite-regle>, Julien : « j'avais mis huit minutes … ça m'a mis 40 minutes ») : l'article suivant attend une GARDE
   //    (fond, `atelierRepubTick` : un empêchement daté, l'attente rangée SANS article, `prochain` = sa fin) ⇒ { cle, du } ; sinon null.
   //    La garde n'est ni raccourcie ni levée ici : elle est DITE (une ligne, sa raison, son heure), jamais « Prochaine · dans 40 min » muet.
-  const GARDES_SERIE = { 'frein-refus': 'frein', plafond: 'heure', 'plafond-jour': 'jour', 'trop-de-lectures': 'lecture', 'lectures-reservees': 'lecture', budget: 'lecture', tour: 'compte', prudence: 'prudence' };
+  const GARDES_SERIE = { 'frein-refus': 'frein', plafond: 'heure', 'plafond-bordereaux': 'heure', 'plafond-trop-bas': 'heure', 'plafond-jour': 'jour', 'trop-de-lectures': 'lecture', 'lectures-reservees': 'lecture', budget: 'lecture', tour: 'compte', prudence: 'prudence' };
   const GARDES_DISCRETION = { serie: 'serie', 'autre-compte': 'compte', ouverture: 'ouverture', calme: 'calme' };
   function gardeSerie(a, maintenant) {
     const now = Number(maintenant) || Date.now(), at = a && a.attente;
     if (!a || a.etat !== 'cours' || !at || typeof at !== 'object' || at.id || !(Number(at.jusqua) > now) || Number(at.jusqua) !== Number(a.prochain)) return null;
     const c = String(at.code || ''), cle = c === 'discretion' ? GARDES_DISCRETION[String(at.quoi || '')] || 'autre' : GARDES_SERIE[c] || 'autre';
-    return { cle, du: Number(at.jusqua) };
+    return { cle, du: Number(at.jusqua), ...(at.limite && typeof at.limite === 'object' ? { limite: at.limite } : {}) };
   }
+  // <limite-dite-regle> la limite de l'heure dite avec SES chiffres : la phrase rendue par le fond dans les 5 langues (`limite.t`).
+  function limiteDite(l) { const t = l && l.t && typeof l.t === 'object' ? l.t : null; return t ? String(t[LANGUE] || t.fr || '') : ''; }
   // <repub-une-voix> 30 déc. : l'état d'une série de l'atelier, UNE règle pour la carte (vrm-badge.js) et la pastille (vrm-action.js).
   function serieVoix(a, o) {
     if (!a || !Array.isArray(a.ids) || !a.ids.length) return null;
@@ -6964,14 +6966,14 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     else if (k === 'entre') { const x = f1((y) => etatDe(y) === 'pause'), q = x ? P(x) : null, t = Number(a.prochain) || 0; mot = 'pause'; id = x || '';
       if (q && q.session === true) { ph = SES; session = true; } else if (q && Number(q.du) > now) { ph = T('sr_cause_' + (['pause', 'bloque', 'reseau', 'compte', 'onglet', 'occupe', 'vrm'].includes(q.cause) ? q.cause : 'pause')); du = Number(q.du); }
       else { const g = pv ? null : gardeSerie(a, now); id = idSuivant || ''; mot = 'prochaine';
-        if (g) { ph = T('sr_garde_' + g.cle) + ' ' + T('sr_reprend_seul', { h: hm(g.du), d: dans(g.du) }); du = g.du; garde = g.cle; }
+        if (g) { ph = ((g.limite && limiteDite(g.limite)) || T('sr_garde_' + g.cle)) + ' ' + T('sr_reprend_seul', { h: hm(g.du), d: dans(g.du) }); du = g.du; garde = g.cle; }
         else { ph = pv || (t > now ? T('sr_prochaine_dans', { d: dans(t) }) : T('sr_entre')); du = !pv && t > now ? t : 0; } } }
     else if (k === 'arret') { const p = P(idArret) || {}; id = idArret; ph = String((p.cause && MOTS['rt_c_' + p.cause] ? T('rt_c_' + p.cause) : '') || (o && o.raison && o.raison(p)) || p.raison || T('rz_autre')).split(/\s+—\s+/)[0]; }
     else if (k === 'stop') ph = T('sr_arretee_toi');
     else { mot = 'fait'; ph = n === 1 ? T('sr_fin_un') : T('rq9_n_en_ligne', { n }); }
     return { k, f: k === 'fin' ? n : ids.filter((x) => ['fait', 'verif'].includes(etatDe(x))).length, n, id: id || '', mot, phrase: ph, du, session, garde, vivante: ['cours', 'verif', 'verif24', 'entre'].includes(k), idCours, idArret, idVerif, idSuivant, etatDe };
   }
-  globalThis.VRM_UI = Object.freeze({ plateformeCachee, PLATEFORMES_BIENTOT, etapeRepub: etapeRepubUne, resteSerie, serieVoix, gardeSerie, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  globalThis.VRM_UI = Object.freeze({ plateformeCachee, PLATEFORMES_BIENTOT, etapeRepub: etapeRepubUne, resteSerie, serieVoix, gardeSerie, limiteDite, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
 // ══ 29 déc. (v18-extnum) — LA FRAPPE DU N° (comme l'app : src/natif/frappeNumero.js, src/natif/frappe.css) ══════════════════
 //  Un N° que VRM vient de donner SEUL est « frappé » UNE fois par N° et par endroit (`vrmNumFrappes` dans chrome.storage.local :

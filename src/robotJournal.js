@@ -51,7 +51,13 @@ export const RJ_RAISONS = ['plafond', 'plafond-jour', 'plafond-bordereaux', 'pru
   'pause', 'stockage', 'hors-file', 'occupee', 'secu-robot', 'compte', 'onglet', 'restreint', 'refus-vinted', 'forme', 'coupee',
   // 31 déc. (<raison-vraie-regle>, journal de Julien : « Raté : Republier · raison pas sue · Peut-être parti » sur un 401) : la session
   //   de la page, une réponse pas lue, le frein de VRM après un refus, un 403, l'annonce plus en ligne — chacune nommée.
-  'session-vinted', 'reseau', 'frein', 'bloque', 'annonce-absente'];
+  'session-vinted', 'reseau', 'frein', 'bloque', 'annonce-absente',
+  // 31 déc. (<limite-dite-regle>, Julien : « limite d'action atteinte… il y a une erreur ») : la limite de l'heure nommée par SA cause.
+  'plafond-montee', 'plafond-prudence', 'plafond-autres', 'plafond-sante', 'plafond-precieux'];
+// <limite-dite-regle> pourquoi le plafond appliqué est sous SON réglage (une seule cause, celle qui fixe le chiffre) ; 'reglage' : SON réglage.
+export const RJ_PLAFOND_CAUSES = ['montee', 'prudence', 'autres', 'sante', 'precieux', 'reglage'];
+// Ce qui a pris les places de l'heure : les sortes du journal, plus 'ailleurs' (les autres navigateurs du compte).
+export const RJ_PLAFOND_SORTES = [...RJ_SORTES, 'ailleurs'];
 // 20 déc. (Julien : « je veux que le petit robot dise : je viens d'accepter une offre pour l'article là, parce que tu avais mis un
 //   prix plancher ») — UN FAIT `auto` : ce que l'extension a fait SEULE, et POURQUOI, avec les valeurs de L'ÉVÉNEMENT (jamais
 //   inventées ; une valeur pas sue se dit « — ») :
@@ -92,6 +98,12 @@ function rjVars(k, v) {
     if (x.r != null && x.r !== '') o.r = RJ_RAISONS.includes(x.r) ? x.r : '?';
     // 23 déc. (« Que s'est-il passé ? ») : ce que l'action a PROUVÉ — rien n'est parti ('non') ou quelque chose est parti ('oui').
     if (x.rp === 'non' || x.rp === 'oui') o.rp = x.rp;
+  }
+  if (k === 'plafond') {
+    for (const c of ['mx', 'cap', 'kk', 'mt']) if (x[c] != null) { const n = rjEnt(x[c]); if (n != null && n <= 1000) o[c] = n; }
+    if (RJ_PLAFOND_CAUSES.includes(x.pq)) o.pq = x.pq;
+    if (x.pj != null && rjMs(x.pj)) o.pj = rjMs(x.pj);
+    if (x.so && typeof x.so === 'object') { const so = {}; for (const s of RJ_PLAFOND_SORTES) { const n = rjEnt(x.so[s]); if (n != null && n > 0) so[s] = Math.min(n, 999); } if (Object.keys(so).length) o.so = so; }
   }
   if (k === 'coupee') {
     if (x.f === 'tout' || COUPABLES.includes(x.f)) o.f = x.f; else return null;
@@ -201,7 +213,9 @@ export function rjPhrase(e) {
     case 'pause': return { cle: 'e_pause' + (v.st ? '_' + v.st : '') + (v.h ? '' : '_0'), v: v.h ? { h: v.h } : {} };
     case 'prudence': return { cle: v.h ? 'e_prudence' : 'e_prudence_0', v: v.h ? { h: v.h } : {} };
     case 'plafond_jour': return v.n && v.h ? { cle: 'e_plafond_jour_n', v: { n: v.n, h: v.h } } : { cle: 'e_plafond_jour', v: {} };
-    case 'plafond': return v.n && v.h ? { cle: 'e_plafond_n', v: { n: v.n, h: v.h } } : { cle: v.h ? 'e_plafond' : 'e_plafond_0', v: v.h ? { h: v.h } : {} };
+    // <limite-dite-regle> « Limite de l'heure : 3/5 (compte neuf pour VRM : 10/h cette semaine) · 3 republication · reprise à 14:12 »
+    case 'plafond': if (v.n && v.h && v.mx) return { cle: v.so ? 'e_plafond_lim_s' : 'e_plafond_lim', v: { n: v.n, mx: v.mx, h: v.h, lc: v.pq || 'reglage', ...(v.mt ? { mt: v.mt } : {}), ...(v.cap ? { cap: v.cap } : {}), ...(v.pj ? { pj: v.pj } : {}), ...(v.so ? { so: v.so } : {}) } };
+      return v.n && v.h ? { cle: 'e_plafond_n', v: { n: v.n, h: v.h } } : { cle: v.h ? 'e_plafond' : 'e_plafond_0', v: v.h ? { h: v.h } : {} };
     // 5.671 : la fin d'une restriction est une DATE (« jusqu'au 09/12/2026 ») ; une ancienne entrée (`h`) se dit pareil.
     case 'restreint': { const d = v.d || v.h; return { cle: d ? 'e_restreint' : 'e_restreint_0', v: d ? { d } : {} }; }
     case 'action': {
@@ -384,6 +398,17 @@ export function rjTexte(p, traduire, locale, maintenant) {
   if (v.f != null) { v.f = tx('f.' + v.f); if (!v.f) return ''; }
   if (v.kr != null) { v.kr = tx('cad.' + v.kr); if (!v.kr) return ''; }   // 28 déc. : ce qui a ralenti la cadence (« refus de Vinted (403) »)   // 23 déc. : le nom d'une fonction (Republier, Messages aux favoris…)
   const r = v.r; delete v.r;
+  // <limite-dite-regle> la cause du plafond et ce qui a pris les places, dits dans la langue (`rj.lc.*`, `rj.ls.*`).
+  if (v.lc != null) {
+    const pj = v.pj != null ? rjHeure(v.pj, locale, maintenant) : '';
+    v.lc = tx('lc.' + v.lc, { mt: v.mt != null ? String(v.mt) : '—', cap: v.cap != null ? String(v.cap) : '—', pj: pj || '—' }); delete v.mt; delete v.cap; delete v.pj;
+    if (!v.lc) return '';
+  }
+  if (v.so != null) {
+    const so = v.so && typeof v.so === 'object' ? v.so : {};
+    v.so = Object.keys(so).sort((a, b) => so[b] - so[a]).map((s) => { const nm = tx('ls.' + s); return nm ? so[s] + ' ' + nm : ''; }).filter(Boolean).join(', ');
+    if (!v.so) return '';
+  }
   // 20 déc. (fait `auto`) : les montants en euros dans la langue de la page, l'article (titre, N°), le site, le message ;
   //   une valeur pas sue ⇒ « — », jamais un chiffre inventé.
   const mg = v.mg; delete v.mg;
