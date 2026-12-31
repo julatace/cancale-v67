@@ -20,7 +20,7 @@ import { tr, localeCourante } from '../../i18n/index.js';
 import { colisDuPoint as colisDesCartes, colisCompte, trierPoints, grouperParPointTransporteur } from '../../retraitsVue.js';
 import { rangeeRetrait } from '../../contenuColis.js';
 import { Guichet } from '../Guichet.jsx';
-import { lireRetraitsVitrine, abonnerRetraitsVitrine, poserVitrineMontee, noterVitrineRendue } from '../../achats/vitrineRetraits.js';
+import { lireRetraitsVitrine, abonnerRetraitsVitrine, poserVitrineMontee } from '../../achats/vitrineRetraits.js';
 import { useTuilesSites } from '../../achats/tuilesAchatsSites.js';
 import { useChoixAchats, voitSite, voitSource, voitCompte } from '../../achats/FiltreAchats.jsx';
 import { publierAchatsSite } from '../../achats/nombresAchatsSites.js';   // (22 déc.) le nombre de la tuile Kops
@@ -148,7 +148,6 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // qu'ils ne sont pas lus (`txHors` nul), « En cours » attend aussi — sinon ses colis s'effaçaient sous les yeux (0,21 de décalage).
   const attendTout = retAttend || (vintedVu && txHors == null);
   React.useEffect(() => { if (!attendTout) { setPosee(true); return undefined; } const t = setTimeout(() => setPosee(true), 15000); return () => clearTimeout(t); }, [attendTout]);
-  React.useLayoutEffect(() => { noterVitrineRendue(); }, []);
   React.useLayoutEffect(() => { if (!posee) return undefined; poserVitrineMontee(true); return () => poserVitrineMontee(false); }, [posee]);
 
   // Les tuiles : chaque achat une fois. (10 déc., trois états) TOUS les achats entrent (un achat annulé dont le colis est au point

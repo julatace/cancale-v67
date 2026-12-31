@@ -34413,12 +34413,16 @@ async function compterActionUn(uid, plafond, n = 1, essai = false, opts = null) 
       if (nJour + k > capEff) return { ok: false, code: 'plafond-jour', uid: String(uid), n: tous.length, nJour, maxJour: capJour, resteMs: Math.max(60000, finJourParis(t) - t) };
     }
     if (essai) return { ok: true, n: tous.length, max: maxP, essai: true };
-    for (let i = 0; i < k; i++) list.push(t); cur[uid] = list;
+    // 31 déc. (audit-plafond-dit L2e) : `at` est l'IDENTITÉ de la réservation (`rendreActions` rend SES places, le registre des sortes les nomme).
+    //    Deux gestes réservés dans la même milliseconde partageaient la leur : la place rendue par un favori s'ôtait du compte, mais la limite la
+    //    disait prise par lui et retirait une place à la republication (« 15 favoris, 26 republication » pour 14 et 27). Un instant n'est jamais repris.
+    const dernier = list.length ? list[list.length - 1] : 0, at = dernier >= t ? dernier + 1 : t;
+    for (let i = 0; i < k; i++) list.push(at); cur[uid] = list;
     await chrome.storage.local.set({ [cle]: bornerRegistre(cur, 3600000, 200) });
-    await noterSorteActions(uid, t, k, opts && opts.sorte);   // <limite-dite-regle> : à quoi ont servi les places (dit, jamais compté)
-    if (vinted) await noterActionsJour(String(uid), t, k);
+    await noterSorteActions(uid, at, k, opts && opts.sorte);   // <limite-dite-regle> : à quoi ont servi les places (dit, jamais compté)
+    if (vinted) await noterActionsJour(String(uid), at, k);
     if (!/^vc:/.test(String(uid))) await publierActions(uid, list);
-    return { ok: true, n: tous.length + k, at: t };
+    return { ok: true, n: tous.length + k, at };
   } catch (_) {
     // ⚠️ 2 nov. (audit « plateformes » P10) : le stockage de l'extension ne répond pas
     // (quota plein, profil abîmé) ⇒ le plafond SE FERME. Avant : `{ ok: true }`, et

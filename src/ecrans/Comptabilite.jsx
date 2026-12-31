@@ -286,7 +286,7 @@ import { enregistrerGaleries } from '../visionneuse.js';
 import { useVivant, estCache, useEcranGardeMontre, ecouteRattrapee } from '../ecransGardes.jsx';
 import { tr, tr as trTexte, trOu, localeCourante, langueCourante, monnaie } from '../i18n/index.js';   // trTexte : là où `tr` est le transporteur (suivi ajouté)
 import { verifierTitrePoint } from '../achats/pointVerifie.js';   // (19 déc.) un point vérifié avant d'être montré
-import { poserRetraitsVitrine, vueAchatsVitrine, useVitrineMontee, useVitrineRendue, lireRetraitsVitrine, abonnerRetraitsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
+import { poserRetraitsVitrine, vueAchatsVitrine, useVitrineMontee, lireRetraitsVitrine, abonnerRetraitsVitrine } from '../achats/vitrineRetraits.js';   // (4 déc., chantier A2) la vitrine d'Achats
 import { useBaseKO, baseKOActuel, sessionRefuseeActuelle, EVT_BASE_REVENUE } from '../baseJoignable.js';   // (17 déc., etats-erreur #2176) Ma journée : base injoignable ⇒ « — », jamais « lecture… »
 const ModeRelais = aLaDemandeFeuille(() => import('../ModeRelais.jsx'));   // (11 déc., demarrage-30ko) chargé au toucher « Au comptoir »
 const AchatsVitrine = aLaDemande(() => import('../natif/ecrans/AchatsVitrine.jsx'));   // chargée quand Achats l'affiche
@@ -9131,7 +9131,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   // (8 déc.) En vitrine, les blocs d'APRÈS la liste attendent la liste posée (achats lus ET colis à retirer publiés) : rien ne bouge.
   const vitrineMontee = useVitrineMontee();
-  const vitrineRendue = useVitrineRendue();   // (31 déc.) son morceau est arrivé : la forme d'attente de l'ordinateur peut partir
   useEffect(() => { const f = () => setVitrineAchats(vueAchatsVitrine()); window.addEventListener('vrm:achats-vue', f); return () => window.removeEventListener('vrm:achats-vue', f); }, []);
   // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Ce qui vit SOUS la liste d'Achats (hors plateforme, sources, « pour
   // acheter ») attend que la liste soit lue et sa vitrine arrivée : avant, ces blocs se montraient en haut de l'écran vide puis
@@ -30295,7 +30294,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
 
 
       {curSub==='achats' && rondsDansTete && !achatsVidePur ? createPortal(<>{!tableauAchats && achatsAffiches.length>1 && !serieAchats.actif && serieAchats.total ? <Natif.BoutonIcone libelle={tr('achats.selectionner')} icone={<Icon name="check" size={20}/>} className="vrm-achats-selection" onClick={()=>serieAchats.ouvrir()} attrs={{'data-serie-ouvrir':serieAchats.nom}}/> : null}{!baseKO && <Natif.BoutonIcone libelle={tr('achats.plusFournisseursDelai')} icone={<Icon name="more" size={20}/>} actif={achatsOutilsOuverts} className="vrm-achats-plus" onClick={()=>setAchatsOutilsOuverts(v=>!v)} attrs={{'data-achats-plus':achatsOutilsOuverts?'ouvert':'ferme','aria-expanded':achatsOutilsOuverts,'aria-controls':'vrm-achats-outils','aria-pressed':undefined}}/>}</>, slotTeteA) : null}
-      {curSub==='achats' && (() => { const attenteOrdiAchats = !attenteOrdiFinie && vitrineAchats && ordiAchats && !modeRetraits && !baseKO && !(buys && buys.error) && (!Array.isArray(lignesAchats()) || (!vitrineRendue && !achatsVidePur)); return (<div className="vrm-achats" data-achats-v3={vitrineAchats && !modeRetraits ? '' : undefined} data-ecran-achats={modeRetraits?(retraitsOutils?'retraits-outils':'retraits'):'achats'} data-achats-attente-ordi={attenteOrdiAchats ? '' : undefined}>
+      {curSub==='achats' && (() => { const attenteOrdiAchats = !attenteOrdiFinie && vitrineAchats && ordiAchats && !modeRetraits && !baseKO && !(buys && buys.error) && !Array.isArray(lignesAchats()); return (<div className="vrm-achats" data-achats-v3={vitrineAchats && !modeRetraits ? '' : undefined} data-ecran-achats={modeRetraits?(retraitsOutils?'retraits-outils':'retraits'):'achats'} data-achats-attente-ordi={attenteOrdiAchats ? '' : undefined}>
         {attenteOrdiAchats ? <Squelette ecran="achats" ordi/> : null}
         {/* (26 oct.) Dans l'espace Vinted, l'onglet « Achats » sélectionné dit déjà le titre : pas deux fois (§7). */}
         {/* (9 nov., lot V) « Scanner » au point relais : la caméra lit le colis ⇒ l'achat qui porte CE n°

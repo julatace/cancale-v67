@@ -123,17 +123,6 @@ export function useRetraitsVitrineLus() {
 const ecouteursMontee = new Set();
 let montee = false;
 export function poserVitrineMontee(v) { if (montee === !!v) return; montee = !!v; setTimeout(() => { for (const f of [...ecouteursMontee]) { try { f(); } catch (_) {} } }, 0); }
-// (31 déc., banc onglets-v3 V1 à 1512) La vitrine RENDUE une première fois : son morceau est arrivé, ses étapes et sa barre sont là. Avant, les
-// achats lus mais ce morceau encore en route, la carte du mois et le tableau se peignaient seuls, puis descendaient de 63 px. Vrai pour toute
-// la visite : au retour sur Achats, le morceau est déjà là, rien n'attend.
-const ecouteursRendue = new Set();
-let rendue = false;
-export function noterVitrineRendue() { if (rendue) return; rendue = true; setTimeout(() => { for (const f of [...ecouteursRendue]) { try { f(); } catch (_) {} } }, 0); }
-export function useVitrineRendue() {
-  const [r, setR] = useState(rendue);
-  useEffect(() => { const f = () => setR(rendue); f(); ecouteursRendue.add(f); return () => { ecouteursRendue.delete(f); }; }, []);
-  return r;
-}
 export function useVitrineMontee() {
   const [m, setM] = useState(montee);
   useEffect(() => { const f = () => setM(montee); f(); ecouteursMontee.add(f); return () => { ecouteursMontee.delete(f); }; }, []);

@@ -263,8 +263,9 @@ async function scenario(b, vue) {
   }
   // G5 — case N° éteinte (référence + titre). (30 déc., 2ab1669c65 — Julien : « il n'y a même plus les numéros d'étiquetage ») une offre
   // AVEC les N° de VRM écrit toujours le N° : la case éteinte ne vaut plus que pour l'offre sans N° (Starter, 9,99 €), où SA référence
-  // prend la GRANDE ligne, jamais « N° … », le titre dessous. Les deux offres se jugent sur le même lot et le même réglage.
-  if (SC.includes('G5')) for (const [offre, abo] of [['avec N°', {}], ['Starter', { plan: 'extension', proprietaire: false, ouvertes: ['vinted', 'ebay'] }]]) {
+  // prend la GRANDE ligne, jamais « N° … » — cette offre n'imprime pas de lot dans l'app : jugé par audit-tampon-offres (vrai fond de l'extension)
+  // et par audit-colis-plus C1 (la grande ligne du cartouche).
+  if (SC.includes('G5')) for (const [offre, abo] of [['avec N°', {}]]) {
   const T5 = { ...T3, a4: { ...T3.a4, num: false }, th: { ...T3.th, num: false } }, q = `${nom} : G5 (${offre})`;
   o = await ouvrir(b, { tactile, sombre, LIGNES, tampons: T5, imprimes: 3, abo });
   try {
@@ -272,14 +273,9 @@ async function scenario(b, vue) {
     const vu = await attendre(o.pg, toutPret, null, 60000);
     const L = await o.pg.evaluate(() => [...document.querySelectorAll('[data-impr-apercu-item]')].map((e) => ({ num: e.getAttribute('data-cartouche-num'), grand: e.getAttribute('data-cartouche-grand'), titre: e.getAttribute('data-cartouche-titre'), sku: e.getAttribute('data-sku') })));
     const a = L.find((d) => d.titre && d.titre.includes('Veste')) || null, c = L.find((d) => d.titre && d.titre.includes('Baskets')) || null;
-    if (offre === 'Starter') {
-      dit(vu && a && !a.num && a.grand === '1047' && a.titre === 'Veste en jean bleue 1047', `${q} N° éteint ⇒ « 1047 » sur la GRANDE ligne, le titre dessous (jamais « N° 1047 »)`, JSON.stringify(a));
-      dit(c && !c.num && !c.grand && c.titre === 'Baskets blanches AF1' && c.sku === 'rien', `${q} référence pas trouvée ⇒ rien en grand, rien deviné (le titre seul, « pas trouvée » dit)`, JSON.stringify(c));
-    } else {
-      dit(vu && a && a.num === '12' && !a.grand && a.titre === '1047 · Veste en jean bleue 1047', `${q} N° éteint ⇒ le N° 12 s'écrit quand même, SA référence avec le titre`, JSON.stringify(a));
-      dit(c && c.num === '14' && !c.grand && c.titre === 'Baskets blanches AF1' && c.sku === 'rien', `${q} référence pas trouvée ⇒ le N° et le titre, rien deviné (« pas trouvée » dit)`, JSON.stringify(c));
-    }
-    await shot(o.pg, `${vue}-g5-${offre === 'Starter' ? 'reference-en-grand' : 'numero-garde'}`);
+    dit(vu && a && a.num === '12' && !a.grand && a.titre === '1047 · Veste en jean bleue 1047', `${q} N° éteint ⇒ le N° 12 s'écrit quand même, SA référence avec le titre`, JSON.stringify(a));
+    dit(c && c.num === '14' && !c.grand && c.titre === 'Baskets blanches AF1' && c.sku === 'rien', `${q} référence pas trouvée ⇒ le N° et le titre, rien deviné (« pas trouvée » dit)`, JSON.stringify(c));
+    await shot(o.pg, `${vue}-g5-numero-garde`);
     dit(o.errs.length === 0, `${q} aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
   } catch (e) { dit(false, `${q} s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g5-erreur`); }
   await o.ctx.close();

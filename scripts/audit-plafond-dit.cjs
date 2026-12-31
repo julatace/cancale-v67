@@ -27,8 +27,9 @@ const F_UI = process.env.AUDIT_UI || path.join(R, 'vinted-sync-extension', 'vrm-
 const argSrc = (() => { const i = process.argv.indexOf('--src'); return i > 0 ? path.resolve(process.argv[i + 1]) : F_BG; })();
 
 const MUTATIONS = [
+  ['bg', 'at = dernier >= t ? dernier + 1 : t;', 'at = t;'],   // deux réservations dans la même milliseconde ⇒ la place rendue mal nommée ⇒ rouge
   ['bg', 'const MONTEE_RETIREE = true;', 'const MONTEE_RETIREE = false;'],   // la montée remise ⇒ le compte neuf bridé ⇒ rouge
-  ['bg', "    await noterSorteActions(uid, t, k, opts && opts.sorte);", ''],
+  ['bg', "    await noterSorteActions(uid, at, k, opts && opts.sorte);", ''],
   ['bg', "if (Number(p.statut) === 403 && await prudenceSuppressionAncienne(String(uid), p)) return null;", ''],
   ['bg', "if (!cause.ver || !versionPlusRecente(VERSION_SUPPRESSION_RELUE, cause.ver)) return false;", ''],
   ['bg', "if (Number(cause.st) !== 403 || rp.dd || rp.cf || !(cause.req && cause.req.c === '/api/v2/items/:n/delete')) return false;", ''],
@@ -122,6 +123,16 @@ function ui(lang = 'fr') {
     dit(so && so.favori === 14 && so.republier === 27 && so.ailleurs === 4, 'L2a les places nommées : 14 favoris (une rendue), 27 republication, 4 autre navigateur', so);
     dit(r && r.limite && r.limite.n === 45 && r.limite.max === 45 && /Limite de l’heure : 45\/45 \(ton réglage : 50\/h, 5 gardées pour tes clics\) · 27 republication, 14 favoris, 4 autre navigateur/.test(r.error || ''), 'L2b … dit « 45/45 (ton réglage : 50/h, 5 gardées pour tes clics) · 27 republication, 14 favoris, 4 autre navigateur »', r && r.error);
     dit(places(F) === 41, 'L2c les places de CE navigateur : 41 (rien de plus compté)', places(F));
+  }
+  {
+    // L2e : l'horloge ARRÊTÉE — toutes les réservations tombent dans la même milliseconde (31 déc., CI : 15 favoris / 26 republication, un passage sur deux).
+    const T = Date.now(), { F, c } = monde();
+    c.Date = class extends Date { constructor(...a) { if (a.length) super(...a); else super(T); } static now() { return T; } };
+    const recu = {}; await c.gardeStricte(UID, { vinted_user_id: UID, domain: 'www.vinted.fr' }, { reserve: 5, actions: 3, recu, sorte: 'favori', secu: { sorte: 'favori', mode: 'serie' } });
+    const recu2 = {}; await c.gardeStricte(UID, { vinted_user_id: UID, domain: 'www.vinted.fr' }, { reserve: 5, actions: 3, recu: recu2, sorte: 'republier', secu: { sorte: 'republication', mode: 'serie' } });
+    await c.rendreActions(UID, recu.at, 1);
+    const l = F.store.vrmActions[UID], so = await c.sortesDesPlaces(UID, l, null);
+    dit(recu.at !== recu2.at && l.length === 5 && so.favori === 2 && so.republier === 3, 'L2e deux gestes dans la même milliseconde : chacun son instant, la place rendue est celle du favori (2 et 3)', { a: recu.at, b: recu2.at, l: l.length, so });
   }
   // ── L3 : prudence datée ─────────────────────────────────────────────────────────────────────────────────────────
   {
