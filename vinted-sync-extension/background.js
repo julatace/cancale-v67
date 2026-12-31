@@ -90893,12 +90893,14 @@ async function tiersRecevoirAchats(msg, sender) {
 // ══ 5.817 (27 déc., Julien : « que la capture parte quelle que soit la page ») — L'ADRESSE DE SES ACHATS, APPRISE DE LA PAGE ═════════════════
 // Rien n'est inventé : l'adresse vient de tiers-forme.js, qui l'a vue demandée PAR LA PAGE et a tiré des achats sûrs de sa réponse. Ici : https, le domaine de
 // l'outil de CET onglet, sans « @ » ni jeton ; 5 par outil, 60 jours, sur cet appareil seulement (jamais dans la base). `xhr` refusée ⇒ plus rendue.
-const TIERS_ADRESSES = 'vrmTiersAdresses', TIERS_ADRESSES_MS = 60 * 864e5;   // { [domaine]: [{ u, s, c, at, refus }] }
+const TIERS_ADRESSES = 'vrmTiersAdresses', TIERS_ADRESSES_MS = 60 * 864e5;   // { [domaine]: [{ u, s, c, at, refus, d? }] }
 function tiersAdresseNette(a, dom) {
   try {
     const u = new URL(String(a && a.u)), h = u.hostname.toLowerCase();
     if (u.protocol !== 'https:' || u.username || u.password || !(h === dom || h.endsWith('.' + dom)) || u.href.length > 500 || /@|token|secret|password|apikey|api_key|signature/i.test(u.href)) return null;
-    return ['simple', 'jeton', 'xhr'].includes(a.s) && ['include', 'same-origin', 'omit'].includes(a.c) ? { u: u.href, s: a.s, c: a.c } : null;
+    // 30 déc. (`kopstout2`) : un MODÈLE de détail (« VRMID » à la place d'un identifiant, une fois) garde sa sorte `d` (tx | ido) — rien d'autre.
+    const d = (a.d === 'tx' || a.d === 'ido') && (u.pathname.match(/VRMID/g) || []).length === 1 && !/VRMID/.test(u.search) ? { d: a.d } : {};
+    return ['simple', 'jeton', 'xhr'].includes(a.s) && ['include', 'same-origin', 'omit'].includes(a.c) ? { u: u.href, s: a.s, c: a.c, ...d } : null;
   } catch (_) { return null; }
 }
 let _tiersAdrFil = Promise.resolve();

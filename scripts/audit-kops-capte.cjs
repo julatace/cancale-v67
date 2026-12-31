@@ -384,8 +384,13 @@ async function jugerRequetes(ext) {
   await P.win.fetch('https://api.kops.gg/api/user/abc/feed', { method: 'POST', headers: { Authorization: 'Bearer jeton.banc.kops' }, body: '{}' });
   const t0 = Date.now();
   while (Date.now() - t0 < 25000 && P.appels.filter((a) => /cursor=/.test(a.url)).length < 3) await attendre(200);
+  // 30 déc. (`kopstout2`) : 6 à 12 s après la première lecture, VRM demande aussi les autres listes mesurées que la page n'a pas lues
+  // (ici ses comptes `/api/buying/accounts`) — une PREMIÈRE page, comptée dans le budget. On attend qu'elles soient passées.
+  while (Date.now() - t0 < 30000 && !(Date.now() - t0 > 17000 && P.ctx.__vrmTiersLecture && P.ctx.__vrmTiersLecture().file === 0)) await attendre(200);
   await attendre(300);
-  const rej = P.appels.slice(4);
+  const premieres = P.appels.slice(4).filter((a) => !/cursor=/.test(a.url));
+  ok(premieres.every((a) => a.methode === 'GET' && a.auth === 'Bearer jeton.banc.kops' && /^\/api\/buying\/accounts$/.test(a.url)), 'R · une première page demandée par VRM hors des listes mesurées non lues : ' + JSON.stringify(premieres));
+  const rej = P.appels.slice(4).filter((a) => /cursor=/.test(a.url));
   ok(rej.length === 3 && rej.every((a) => a.methode === 'GET' && a.auth === 'Bearer jeton.banc.kops' && /^\/api\/buying\/(?:orders|inbox)\/scroll\?/.test(a.url)), 'R · les pages suivantes ne sont pas demandées par la MÊME requête (GET, mêmes en-têtes, liste blanche) : ' + JSON.stringify(rej));
   ok(rej.some((a) => /orders\/scroll\?limit=50&cursor=curseur-a$/.test(a.url)) && rej.some((a) => /cursor=curseur-b/.test(a.url)) && rej.some((a) => /inbox\/scroll\?limit=50&cursor=m-1/.test(a.url)), 'R · le curseur (mesuré : `cursor`) n’est pas suivi jusqu’au bout : ' + JSON.stringify(rej.map((a) => a.url)));
   ok(!P.appels.some((a) => a.methode !== 'GET' && P.appels.indexOf(a) >= 4), 'R · un POST rejoué');
@@ -393,7 +398,7 @@ async function jugerRequetes(ext) {
   const st = P.ctx.__vrmTiersLecture && P.ctx.__vrmTiersLecture();
   // 5.785 (`botstout`, règle du 19 déc. « lire jusqu'au bout ») : le budget ne compte que les PREMIÈRES pages ; les pages
   // suivantes d'une liste commencée sont hors budget (audit-bots-tout-lire A : 70 pages).
-  ok(st && st.rejouees === 3 && st.budget === 60 && st.file === 0, 'R · les pages suivantes entament le budget des premières pages : ' + JSON.stringify(st));
+  ok(st && st.rejouees === 3 + premieres.length && st.budget === 60 - premieres.length && st.file === 0, 'R · les pages suivantes entament le budget des premières pages : ' + JSON.stringify(st));
   // Rien de l'écran : la page ne bouge pas (l'adresse reste la même, aucun clic possible : tiers-forme.js n'a pas de document).
   ok(String(P.win.location.href) === 'https://kops.gg/purchases', 'R · la page de l’outil a changé d’adresse');
   // Le fond range : achats (7, statut jamais « Très bon état »), comptes (2), conversations (4, par compte).

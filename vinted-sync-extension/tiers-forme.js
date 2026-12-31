@@ -629,6 +629,9 @@
       conv: g(K_CONV, (v) => chiffres(v, 5, 20), 2),
     };
     if (!tx) delete rec.tx;
+    // 30 déc. (`kopstout2`) : l'identifiant de la commande CHEZ L'OUTIL (uuid de Kops, jamais envoyé) ⇒ SON n° de transaction, en mémoire
+    // de la page seulement : il sert à reconnaître l'adresse de détail que la page demande, et à la redemander pour CETTE commande.
+    if (LM && tx && typeof o.id === 'string' && /^[0-9a-f][0-9a-f-]{7,39}$/i.test(o.id)) { idOutilDeTx.set(tx, o.id.toLowerCase()); txDeIdOutil.set(o.id.toLowerCase(), tx); }
     for (const k of Object.keys(rec)) if (rec[k] === '' || rec[k] == null || (Array.isArray(rec[k]) && !rec[k].length)) delete rec[k];
     return { rec, compteEmail: cpt.email || '' };
   }
@@ -850,6 +853,7 @@
       window.postMessage({ [ETIQ_A]: 1, achats: recs.slice(i, i + 100), listes: i === 0 ? listesEtat() : [], comptes: i === 0 ? comptes.slice(0, 500) : [], complements: i === 0 ? complements.slice(0, 200) : [], ecartes: i === 0 ? ecartes : {}, ecartesIds: i === 0 ? ecartesIds : [], inconnue: i === 0 ? inconnue : '' }, location.origin);
     }
     if (recs.length) planifierEcran();
+    if (LM && recs.length) demanderDetails(recs);
   }
   // ── (2) LA PAGE AFFICHÉE (secours, lecture seule, aucun clic) ────────────────────────────────────────────────────────
   // Julien (7 déc.) : « ça doit tout lire, même visuellement : les photos des achats, les numéros de suivi, le prix ».
@@ -1108,10 +1112,24 @@
   // `/api/buying/orders/scroll?limit`, rangée par onglets (`tab` = une clé de `counts` : in_delivery, done, cancelled…). Sans onglet, les ANNULÉES
   // n'y sont pas : « 14 lus sur 19 ». Dès que la page a fait une lecture de ce même espace (`/api/buying/…`), VRM demande cette liste avec la
   // MÊME session, puis chaque onglet non vide pas encore lu — GET, une à la fois, dans le budget. Aucun clic, aucun onglet ouvert.
-  const LISTE_MESURE = { 'kops.gg': { espace: /^\/api\/buying\//, chemin: '/api/buying/orders/scroll', depart: '?limit=50', onglet: 'tab' } };
+  // 30 déc. (`kopstout2`, Julien : « tout sur tout de Kops, sans avoir besoin de naviguer, juste en ouvrant la page ») : avec la liste des
+  // achats, ses deux autres listes MESURÉES chez lui (forme_tiers_t3 : `/api/buying/accounts`, `/api/buying/inbox/scroll`) — ses comptes
+  // d'achat et ses conversations — demandées de la même façon, une fois par page, chacune jusqu'à sa dernière page. Un 400 / 404 se tait.
+  const LISTE_MESURE = { 'kops.gg': { espace: /^\/api\/buying\//, chemin: '/api/buying/orders/scroll', depart: '?limit=50', onglet: 'tab',
+    aussi: ['/api/buying/accounts', '/api/buying/inbox/scroll?limit=50'] } };
   const LM = LISTE_MESURE[DOMAINE] || null;
   let dernierEspace = null, departFait = false;   // la dernière lecture de la page dans cet espace (hôte + même façon de demander)
   const ongletsLus = new Set();
+  const aussiLus = new Set();   // les autres listes mesurées déjà demandées sur cette page (par elle ou par nous)
+  // 30 déc. (`kopstout2`) LE DÉTAIL D'UNE COMMANDE : aucune adresse de détail n'a jamais été vue chez lui — rien n'est écrit ici. Quand LA PAGE
+  // demande elle-même une adresse de son espace d'achats dont UN morceau est le n° de transaction ou l'identifiant (chez l'outil) d'une
+  // commande déjà lue, ce morceau devient « VRMID » : le MODÈLE, gardé par l'extension (tiers-relais.js ⇒ le fond, `d`), jamais un jeton.
+  // Ensuite, sur toute page de l'outil, une commande lue SANS n° de suivi ou sans point (ni livrée, ni annulée) est redemandée par ce
+  // modèle — une fois par page, GET, dans le budget, un refus arrête tout. Ce qui en sort complète la commande champ par champ (par SON n°).
+  const idOutilDeTx = new Map(), txDeIdOutil = new Map();
+  let modeleDetail = null;           // { u: adresse avec « VRMID », d: 'tx' | 'ido' }
+  const detailsDemandes = new Set(), aCompleter = new Map();
+  const CLE_DETAIL = 'detail:', routesDetail = new Map();   // à part des listes : jamais rafraîchies, jamais suivies comme une liste
   // 5.785 (23 déc., `botstout` — Julien : « tous les bots […] reconnaître absolument tout […] Et tous les comptes ») :
   // UNE LISTE SE LIT JUSQU'AU BOUT, comme le dressing du 19 déc. Le budget (60 par page chargée, +20 au rafraîchissement) ne
   // compte plus que les PREMIÈRES pages (celles que nous redemandons) ; les pages SUIVANTES d'une liste que le bot dit
@@ -1155,6 +1173,39 @@
     demandesVues.set(u.href, sorte); if (demandesVues.size > 60) demandesVues.delete(demandesVues.keys().next().value);
     if (faire) { parHote.set(u.hostname.toLowerCase(), faire); for (const a of enAttente.splice(0)) redemander(a); }
   }
+  function apprendreDetail(u) {
+    try {
+      if (!LM || modeleDetail || !LM.espace.test(u.pathname) || u.pathname === LM.chemin || u.href.length > 500 || /@/.test(u.href)) return;
+      const v = demandesVues.get(u.href); if (!v) return;
+      const morceaux = u.pathname.split('/');
+      let i = -1, d = '';
+      morceaux.forEach((m, j) => { const x = decodeURIComponent(m).toLowerCase(); const sorte = /^\d{5,20}$/.test(x) && connus.get(x) === 'tx:' + x ? 'tx' : txDeIdOutil.has(x) ? 'ido' : ''; if (sorte) { if (i < 0) { i = j; d = sorte; } else i = -2; } });
+      if (i < 0) return;   // aucun ou plusieurs identifiants : rien n'est deviné
+      morceaux[i] = 'VRMID';
+      const m = new URL(u.origin + morceaux.join('/') + u.search);
+      if (!routeLisible(m)) return;
+      modeleDetail = { u: m.href, d };
+      demanderDetails([...aCompleter.values()]);
+      window.postMessage({ [ETIQ_A]: 1, adresse: { u: m.href, s: v.s, c: v.c, d } }, location.origin);
+    } catch (_) {}
+  }
+  function demanderDetails(recs) {
+    try {
+      for (const r of recs) {
+        if (!r || !r.tx || (r.suivi && r.point) || r.livree || r.annuleeLe) { if (r && r.tx) aCompleter.delete(r.tx); continue; }
+        // Le modèle pas encore là (il arrive du fond pendant la lecture) : la commande attend, la page la redemandera dès qu'il arrive.
+        if (!modeleDetail || !dernierEspace) { if (aCompleter.size < 500) aCompleter.set(r.tx, r); continue; }
+        aCompleter.delete(r.tx);
+        const id = modeleDetail.d === 'tx' ? r.tx : idOutilDeTx.get(r.tx);
+        if (!id || detailsDemandes.has(id) || detailsDemandes.size >= 500) continue;
+        detailsDemandes.add(id);
+        const adr = modeleDetail.u.replace('VRMID', encodeURIComponent(id)), cle = CLE_DETAIL + adr;
+        if (new URL(adr).origin !== new URL(dernierEspace.hote).origin) continue;
+        routesDetail.set(cle, { faire: (a) => dernierEspace.faire(a) });
+        if (!enfiler(cle, adr, false, true)) routesDetail.delete(cle);
+      }
+    } catch (_) {}
+  }
   function apprendreAdresse(url) {
     try {
       const u = new URL(String(url), location.href), v = demandesVues.get(u.href);
@@ -1177,8 +1228,10 @@
   try { window.addEventListener('message', (ev) => {
     if (adressesRecues || ev.source !== window || !ev.data || ev.data.__vrmTiersAdresses1 !== 1 || !Array.isArray(ev.data.adresses)) return;
     adressesRecues = true;
-    const l = ev.data.adresses.slice(0, 5).filter((a) => { try { return a && ['simple', 'jeton', 'xhr'].includes(a.s) && ['include', 'same-origin', 'omit'].includes(a.c) && routeLisible(new URL(a.u)); } catch (_) { return false; } }).map((a) => ({ u: String(a.u), s: a.s, c: a.c }));
-    if (!l.length || LM) return;
+    const l = ev.data.adresses.slice(0, 5).filter((a) => { try { return a && ['simple', 'jeton', 'xhr'].includes(a.s) && ['include', 'same-origin', 'omit'].includes(a.c) && routeLisible(new URL(a.u)); } catch (_) { return false; } }).map((a) => ({ u: String(a.u), s: a.s, c: a.c, ...(a.d === 'tx' || a.d === 'ido' ? { d: a.d } : {}) }));
+    // 30 déc. (`kopstout2`) Kops : seul le MODÈLE de détail (appris d'une visite) est repris ; sa liste reste mesurée.
+    if (LM) { const m = l.find((a) => a.d && /VRMID/.test(a.u) && LM.espace.test(new URL(a.u).pathname)); if (m && !modeleDetail) { modeleDetail = { u: m.u, d: m.d }; demanderDetails([...aCompleter.values()]); } return; }
+    if (!l.length) return;
     const t = setTimeout(() => { for (const a of l) redemander(a); }, 6000 + Math.floor(Math.random() * 6000)); if (t && typeof t.unref === 'function') t.unref();
   }); } catch (_) {}
   function noterRoute(f0, entree, init, url) {
@@ -1189,6 +1242,7 @@
         noterDemande(u, sorteDemande(entree, init), f);
         // Kops : n'importe quelle lecture à son API donne la session ; celle de l'espace d'achats, plus sûre, la remplace.
         if (LM && memeOutil(u.hostname) && u.protocol === 'https:' && /^\/api\//.test(u.pathname) && !LM.espace.test(u.pathname) && !dernierEspace) { dernierEspace = { hote: u.origin, faire: f, doux: true }; preparerDepart(); } }
+      if (LM) apprendreDetail(u);
       if (!routeLisible(u)) return;
       const cle = cleRoute(u);
       for (const [k, v] of u.searchParams) if (curseursVus.get(v) === cle && /^[A-Za-z_][\w.-]{0,29}$/.test(k)) curseurAppris.set(cle, k);
@@ -1198,6 +1252,7 @@
       const faire = (adr) => (req ? f0.call(window, new Request(adr, req)) : pageInit ? f0.call(window, adr, pageInit) : f0.call(window, adr));
       routes.set(cle, { base: base.href, faire });
       if (LM && LM.espace.test(u.pathname)) { if (dernierEspace && dernierEspace.doux) departFait = false; dernierEspace = { hote: u.origin, faire }; preparerDepart(); }
+      if (LM && (LM.aussi || []).some((a) => a.split('?')[0] === u.pathname) && !u.searchParams.has('cursor')) aussiLus.add(cle);
       if (routes.size > 20) routes.delete(routes.keys().next().value);
     } catch (_) {}
   }
@@ -1209,9 +1264,18 @@
   function demanderDepart(force = false) {
     if (!LM || !dernierEspace) return;
     const adr = dernierEspace.hote + LM.chemin + LM.depart, cle = cleRoute(new URL(adr));
-    if (!force && ongletsLus.has('')) return;
-    if (!routes.has(cle)) routes.set(cle, { base: adr, faire: (a) => dernierEspace.faire(a) });
-    enfiler(cle, adr, false, !!dernierEspace.doux);
+    if (force || !ongletsLus.has('')) {
+      if (!routes.has(cle)) routes.set(cle, { base: adr, faire: (a) => dernierEspace.faire(a) });
+      enfiler(cle, adr, false, !!dernierEspace.doux);
+    }
+    // 30 déc. (`kopstout2`) ses comptes d'achat et ses conversations, si la page ne les a pas déjà demandés.
+    for (const p of LM.aussi || []) {
+      const a2 = dernierEspace.hote + p, c2 = cleRoute(new URL(a2));
+      if (!force && aussiLus.has(c2)) continue;
+      aussiLus.add(c2);
+      if (!routes.has(c2)) routes.set(c2, { base: a2, faire: (a) => dernierEspace.faire(a) });
+      enfiler(c2, a2, false, true);
+    }
   }
   // L'onglet d'une adresse de cette liste ('' = sans onglet) ; null = une autre liste, ou une liste filtrée (recherche, compte) : elle ne compte pas.
   function ongletDe(u) {
@@ -1363,7 +1427,7 @@
     try {
       while (lecture.file.length && !lecture.arret) {
         const t = lecture.file.shift();
-        const r = routes.get(t.cle); if (!r) continue;
+        const r = routes.get(t.cle) || routesDetail.get(t.cle); if (!r) continue;
         // Le budget : les PREMIÈRES pages seulement (une liste commencée se lit jusqu'au bout).
         if (!t.suite) { if (lecture.budget <= 0) { const s = series.get(cleSerie(t.cle, t.adr)); if (s && finir(s, 'partielle', 'budget')) direListes(); continue; } lecture.budget--; }
         await attendreMs(1500 + Math.floor(Math.random() * 2500));
