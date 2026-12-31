@@ -43,7 +43,6 @@ export default {
   "upc.changer": "Change",
   "upc.avantLe": "before {date}",
   "upc.estimeA": "estimated at {t}%",
-  "upc.resteMoins": "To declare yourself, at least",
   // (31 déc.) l'écran « Cotisations » (src/declare/EcranCotisations.jsx)
   "cot.titre": "Contributions",
   "cot.retour": "Back",
