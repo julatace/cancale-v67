@@ -28658,7 +28658,8 @@ async function apprendreRecetteVinted(acc, uid, id) {
   const rf = recetteFidele(it);
   if (rf && rf.ecartes.length) noterDiag('recette_champs_inconnus');
   const ph = photosLues.length ? { photos: photosLues } : {};
-  return rf ? { ...f, ...ph, recette: rf, status: 200 } : { ...f, ...ph, status: 200 };
+  const fe = it && (it.is_closed === true || it.item_closing_action === 'sold') ? { fermee: true } : {};   // <ancienne-a-retirer-regle>
+  return rf ? { ...f, ...ph, ...fe, recette: rf, status: 200 } : { ...f, ...ph, ...fe, status: 200 };
 }
 // Ce que Vinted lui-même n'a pas pour CETTE annonce (la relecture a abouti) : dit tel quel, avec SON geste dans VRM.
 function raisonVintedSansChamp(manque) {
@@ -28887,6 +28888,38 @@ async function compteRepub(uid) {
 const phraseCompteRepub = (c) => (c === 'absente' ? "Ce compte Vinted n'est pas relié à VRM — rien n'est parti"
   : c === 'session' ? "L'extension n'est pas connectée à VRM : ouvre le panneau et reconnecte-toi — rien n'est parti"
   : c === 'retrait' ? PHRASE_RETRAIT : "VRM n'a pas pu relire tes comptes : rien n'est parti");
+// <ancienne-a-retirer-regle> 31 déc. (Julien : « VRM essaye de supprimer l'annonce alors qu'elle existe pas, elle est juste dans le
+//    cloud… elle doit bien savoir que l'annonce n'existe pas » ; sa photo : « Manteau Steinbock », vendue puis en retour, « Vinted a
+//    refusé de retirer l'annonce (403) » puis « Vinted freine »). AVANT l'étape de suppression, VRM SAIT s'il y a une annonce
+//    vivante à retirer — par IDENTITÉ (l'identifiant de l'annonce), avec ce qu'il a déjà :
+//      · le dressing RANGÉ la montre fermée (vendue, `is_closed`) ⇒ rien à retirer (Vinted refuse de supprimer une vendue) ;
+//      · le dressing rangé la montre ouverte (en vente, masquée, réservée…) ⇒ elle est là : retirée comme avant ;
+//      · absente du dressing rangé, et la dernière lecture COMPLÈTE du compte (< 24 h) ne l'a pas ⇒ rien à retirer (cloud,
+//        fiche jamais publiée, supprimée) ;
+//      · sinon (pas su) : la relecture de l'annonce par son identifiant (la même GET que la republication fait déjà, aucune
+//        requête de plus) — 404/410 ⇒ rien à retirer ; fermée ou vendue ⇒ rien à retirer ; rendue ⇒ elle est là ;
+//      · rien de tout ça ⇒ « pas su » : la séquence d'avant (la relecture refusée arrête déjà tout, rien n'est supprimé à l'aveugle).
+//    « Rien à retirer » ⇒ AUCUNE requête de suppression : coffre → brouillon → mise en ligne. Jamais une AUTRE annonce supprimée.
+function ancienneARetirer({ id, dressing = null, lecture = null, appris = null } = {}) {
+  const k = String(id == null ? '' : id);
+  const it = dressing && typeof dressing === 'object' && Object.prototype.hasOwnProperty.call(dressing, k) ? dressing[k] : null;
+  if (it && typeof it === 'object') {
+    if (it.is_closed === true || it.item_closing_action === 'sold' || it.is_sold === true) return { retirer: false, pourquoi: 'fermee' };
+    return { retirer: true, pourquoi: 'dressing' };
+  }
+  if (lecture && Number(lecture.lu) > 0 && Date.now() - Number(lecture.lu) <= ENLIGNE_FRAIS_MS && lecture.ids && typeof lecture.ids.has === 'function' && !lecture.ids.has(k)) return { retirer: false, pourquoi: 'absente' };
+  const a = appris && typeof appris === 'object' ? appris : null;
+  if (a && (Number(a.status) === 404 || Number(a.status) === 410)) return { retirer: false, pourquoi: 'introuvable' };
+  if (a && a.fermee === true) return { retirer: false, pourquoi: 'fermee' };
+  if (a && (Number(a.status) === 200 || a.vu || a.codes)) return { retirer: true, pourquoi: 'relue' };
+  return { retirer: null, pourquoi: 'pas-su' };
+}
+async function ancienneARetirerDe(uid, id, appris) {
+  let d = null; try { d = await donneesInfosPage(String(uid)); } catch (_) { d = null; }
+  let lecture = null; try { lecture = await lectureCompleteDuCompte(String(uid)); } catch (_) { lecture = null; }
+  return ancienneARetirer({ id, dressing: d && d.parId ? d.parId : null, lecture, appris });
+}
+// </ancienne-a-retirer-regle>
 async function recreerVinted(msg) {
   const uid = String(msg.uid || ''), id = String(msg.id || '');
   if (!/^\d+$/.test(uid) || !/^\d{4,15}$/.test(id)) return { accepte: false, code: 'invalide', raison: 'annonce incomplète' };
@@ -29001,7 +29034,15 @@ async function recreerVinted(msg) {
   // aujourd'hui (catégorie, taille, état, couleur, colis, marque) fait foi.
   if (!appris) appris = await apprendreRecetteVinted(acc, uid, id);
   if (appris && appris.sansPage) return { accepte: false, code: 'onglet-vinted', raison: appris.raison };
-  if (appris && (appris.status === 404 || appris.status === 410)) { noterDiag('recreer_annonce_absente'); return { accepte: true, etape: 'echec', raison: "Vinted dit que cette annonce n'existe plus (elle a peut-être été supprimée ou vendue) — VRM ne recrée rien. Regarde ton dressing." }; }
+  // <ancienne-a-retirer-regle> : y a-t-il une annonce vivante à retirer ? Non ⇒ aucune suppression (et une annonce introuvable se refait
+  //    depuis ce que VRM a rangé d'ELLE : coffre, fiche, modèle — par son identifiant ; ce qui manque est dit plus bas).
+  const ancienne = msg.dupliquer === true ? { retirer: false, pourquoi: 'dupliquer' } : await ancienneARetirerDe(uid, id, appris);
+  const sansAncienne = ancienne.retirer === false;
+  if (sansAncienne) { noterDiag('repub_sans_ancienne_' + ancienne.pourquoi); etapeRepub(id, 'lecture', { sansAncienne: ancienne.pourquoi }); }
+  // Introuvable chez Vinted et rien à retirer : la copie se fait depuis ce que VRM a rangé d'ELLE (la relecture n'a rien rendu, elle
+  //    n'arrête plus la suite) ; ce qui manque est nommé par les arrêts d'après (photos, catégorie).
+  if (sansAncienne && appris && (Number(appris.status) === 404 || Number(appris.status) === 410)) appris = { introuvable: true };
+  if (appris && (appris.status === 404 || appris.status === 410) && !sansAncienne) { noterDiag('recreer_annonce_absente'); return { accepte: true, etape: 'echec', raison: "Vinted dit que cette annonce n'existe plus (elle a peut-être été supprimée ou vendue) — VRM ne recrée rien. Regarde ton dressing." }; }
   const vivant = appris && appris.codes ? appris.codes : null;
   if (vivant) details.codes = { ...(details.codes || {}), ...vivant }; else noterDiag('recreer_sans_lecture_vivante');
   // <photo-repub-regle> 29 déc. (Julien : la série reprise après « Vinted vérifie… », puis « photo 12 refusée ») : les liens des
@@ -29175,7 +29216,7 @@ async function recreerVinted(msg) {
     // (2 nov., revue) Sautée seulement si la lecture vivante a VRAIMENT vu l'annonce
     // (`codes`, ou `vu` : réponse 200 de forme inconnue) : une lecture refusée (budget,
     // 5xx) rend un objet sans l'un ni l'autre — la vérification 404/410 doit partir.
-    const rl = (appris && (appris.codes || appris.vu)) ? null : await vintedPage(acc, 'GET', `/api/v2/item_upload/items/${id}`, null, { timeoutMs: 30000 });
+    const rl = (appris && (appris.codes || appris.vu)) || sansAncienne ? null : await vintedPage(acc, 'GET', `/api/v2/item_upload/items/${id}`, null, { timeoutMs: 30000 });
     if (rl && rl.sansPage) return { accepte: false, code: 'onglet-vinted', raison: raisonSansPage(rl) };
     if (rl && (rl.status === 404 || rl.status === 410)) { noterDiag('recreer_annonce_absente'); return { accepte: true, etape: 'echec', raison: "Vinted dit que cette annonce n'existe plus (elle a peut-être été supprimée ou vendue) — VRM ne recrée rien. Regarde ton dressing." }; }
     // (2 nov., revue) Ni la lecture vivante ni celle-ci n'ont vu l'annonce (Vinted 5xx,
@@ -29189,7 +29230,7 @@ async function recreerVinted(msg) {
     // ⚠️ 5.571 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») : par les REQUÊTES DE LA PAGE, par défaut ;
     //    le formulaire seulement s'il l'a choisi (Paramètres du panneau, `vrmRepubChemin`) ou si l'appel le demande.
     if (msg.methode !== 'formulaire' && (await cheminRepub()) === 'requetes') {
-      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second, reglages, retouches, planPhotos: msg.photos || null, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, tRes, modeleCorps: modele && modele.corps, codes: details.codes, vivant, partiel: !!manqueRecette, corrige, ...(msg.dupliquer === true ? { dupliquee: true } : {}), ...(attente ? { sansSuppression: true, attente: true } : {}) });
+      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second, reglages, retouches, planPhotos: msg.photos || null, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, tRes, modeleCorps: modele && modele.corps, codes: details.codes, vivant, partiel: !!manqueRecette, corrige, ...(msg.dupliquer === true ? { dupliquee: true } : {}), ...(sansAncienne ? { sansSuppression: true } : {}), ...(attente ? { sansSuppression: true, attente: true } : {}) });
       envoyes += Number(rq.envoyes) || 0;
       if (rq.confie) confie = true;
       return rq.r;
@@ -29198,7 +29239,7 @@ async function recreerVinted(msg) {
       const essaiF = itemPourRecreer({ modeleCorps: modele && modele.corps, codes: details.codes, vivant, recette, titre, prix, description, brand: sauve && sauve.brand, photoIds: [1], temp: 'x', partiel: !!manqueRecette });
       if (essaiF.item && corrige) for (const k of Object.keys(corrige)) if (corrige[k] != null) essaiF.item[k] = corrige[k];
       const dupliquer = msg.dupliquer === true;   // 5.410.4 « Stock auto » : l'annonce VENDUE reste, rien n'est supprimé
-      const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second, reglages, retouches, item: essaiF.item, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, ...(dupliquer ? { sansSuppression: true, dupliquee: true } : {}), ...(attente ? { sansSuppression: true, attente: true } : {}) });
+      const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second, reglages, retouches, item: essaiF.item, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, ...(dupliquer ? { sansSuppression: true, dupliquee: true } : {}), ...(sansAncienne && !dupliquer ? { sansSuppression: true } : {}), ...(attente ? { sansSuppression: true, attente: true } : {}) });
       envoyes += Number(rf.envoyes) || 0;
       return rf.r;
     }
@@ -49183,6 +49224,7 @@ function appliquerCycleCommandes(ventes, maintenant) {
   for (const x of ventes.liste) {
     const lect = Array.isArray(x._lect) ? x._lect : [];
     const f = cmdFusion(lect, { bordereau: x._pdf === true ? true : x._pdf === false ? false : null });
+    if (retourRevenuChezToi(lect)) x.retourRevenu = true; else delete x.retourRevenu;   // 31 déc. (<revenu-chez-toi-regle>)
     x.cmd = f.etat; if (f.inconnu) x.forme = 'inconnue';
     x.filtre = cmdFiltre(f.etat); x.actions = cmdActions(f.etat);
     x.etat = cmdAncien(f.etat);
@@ -50773,6 +50815,80 @@ function articlesLotCarte(items, fiches, u, prix) {
   return { articles: arts, prorata, n: arts.length };
 }
 // </lot-carte-regle>
+// <revenues-annonces-regle> 31 déc. (Julien : « sur les retours, je vais pouvoir republier les articles : dans les annonces, dans
+//    les statuts, mettre aussi les en retour et les ventes annulées ; comme ça je peux moi-même les publier ») — Annonces → Statut
+//    gagne « En retour » et « Vente annulée ». LA règle est celle des onglets Retours et Annulées des Ventes : le filtre de la vente
+//    (`cmdFiltre`, <commande-etat-regle>, posé par `appliquerCycleCommandes`) — `retours` ⇒ « En retour », `annulees` ⇒ « Vente
+//    annulée ». L'article est celui de la vente PAR IDENTITÉ (l'identifiant d'annonce de SA transaction ; les articles d'un lot,
+//    chacun le sien), du compte de l'onglet seulement (les ventes lues sont celles de CE compte). Une annonce vendue à nouveau
+//    APRÈS (une vente plus récente du même identifiant qui n'est ni un retour ni une annulation) n'est plus « revenue ».
+//    Une annonce déjà au dressing garde SON statut et porte `revenue` en plus ; absente du dressing (fermée, supprimée), elle est
+//    ajoutée avec ce que la vente sait d'elle (titre, photo, prix, N° par identité). Rien n'est lu chez Vinted pour ça.
+const REVENUE_DE_FILTRE = { retours: 'en_retour', annulees: 'vente_annulee' };
+// <revenu-chez-toi-regle> 31 déc. (Julien : « quand VRM voit que le colis retourné par l'acheteur a été retiré par le vendeur, que
+//    VRM propose au vendeur de republier l'article »). « Revenu chez toi » se PROUVE sur les lectures de CETTE vente (sa transaction,
+//    jamais un titre) : un RETOUR lu (transaction 440, ou Vinted écrit « retour » / « non réclamée ») ET le REMBOURSEMENT lu ensuite
+//    (« Remboursement effectué », `transaction_user_status: failed`) — Vinted ne rembourse un retour qu'une fois le colis reçu par le
+//    vendeur : la MÊME preuve que l'app (src/retoursStock.js `retourRevenuSeul`). Un retour seulement demandé, en route ou « livré »
+//    selon Vinted (ambigu : ce peut être l'aller) n'est PAS revenu ; une annulation sans retour non plus. Jamais par une absence.
+function retourRevenuChezToi(lect) {
+  let retour = false, rembourse = false;
+  for (const l of Array.isArray(lect) ? lect : []) {
+    if (!l || typeof l !== 'object') continue;
+    const t = cmdTexte(l.titre), tus = cmdTexte(l.tus);
+    if (Number(l.code) === 440 || /\bretour\b|\breturn|non reclam/.test(t)) retour = true;
+    if (tus === 'failed' || /rembours|refund/.test(t)) rembourse = true;
+  }
+  return retour && rembourse;
+}
+// La proposition « <titre> est revenu chez toi · Republier » : l'article (par identité) dont la vente la PLUS RÉCENTE est un retour
+//    revenu, du compte de l'onglet, jamais écarté (`vrm_revenus_vus`, « Plus tard » ou « Republier » touché, posé par le panneau sous
+//    `{compte}:{article}`). Une proposition, une fois : rien ne part sans SON toucher (l'atelier, sa feuille).
+const REVENUS_VUS_CLE = 'vrm_revenus_vus';
+function revenusAProposer(liste, vus, uid) {
+  const V = vus && typeof vus === 'object' ? vus : {};
+  const out = [];
+  for (const [item, v] of revenuesDesVentes(liste)) {
+    if (!v.revenu || V[`${uid}:${item}`]) continue;
+    out.push({ item, tx: v.tx, titre: String(v.a.titre || '').slice(0, 120), photo: String(v.a.photo || ''), num: String(v.a.num || ''), date: v.date });
+  }
+  return out.sort((a, b) => b.date - a.date).slice(0, 5);
+}
+// </revenu-chez-toi-regle>
+function revenuesDesVentes(liste) {
+  const der = new Map();
+  for (const x of Array.isArray(liste) ? liste : []) {
+    if (!x || typeof x !== 'object') continue;
+    const arts = x.lot && Array.isArray(x.lot.articles) ? x.lot.articles.map((y) => ({ item: String((y && y.item) || ''), titre: y.titre, photo: y.photo, prix: y.prix != null ? Number(y.prix) / 100 : null, num: y.num }))
+      : /^\s*lot\b/i.test(String(x.titre || '')) ? [] : [{ item: String(x.item || ''), titre: x.titre, photo: x.photo, prix: x.prix, num: x.num }];   // un lot sans ses articles lus : rien (jamais un identifiant au hasard)
+    for (const a of arts) {
+      if (!/^\d{4,15}$/.test(a.item)) continue;
+      const d = Number(x.date) || 0, p = der.get(a.item);
+      if (!p || d > p.date) der.set(a.item, { date: d, revenue: REVENUE_DE_FILTRE[x.filtre] || '', revenu: x.retourRevenu === true, tx: String(x.tx || ''), a });
+    }
+  }
+  const out = new Map();
+  for (const [item, v] of der) if (v.revenue) out.set(item, v);
+  return out;
+}
+function annoncesRevenues(annonces, liste) {
+  if (!annonces || !Array.isArray(annonces.toutes)) return annonces;
+  const rev = revenuesDesVentes(liste);
+  const st = annonces.statuts && typeof annonces.statuts === 'object' ? annonces.statuts : (annonces.statuts = {});
+  st.en_retour = 0; st.vente_annulee = 0;
+  const parId = new Map(annonces.toutes.map((x) => [String(x.id), x]));
+  for (const [item, v] of rev) {
+    let x = parId.get(item);
+    if (!x) {
+      x = { id: item, titre: String(v.a.titre || '').slice(0, 120), prix: Number(v.a.prix) > 0 ? Number(v.a.prix) : null, photo: String(v.a.photo || ''), num: String(v.a.num || ''), statut: v.revenue, horsDressing: true };
+      annonces.toutes.push(x); parId.set(item, x);
+    }
+    x.revenue = v.revenue; x.venteTx = v.tx;
+    st[v.revenue]++;
+  }
+  return annonces;
+}
+// </revenues-annonces-regle>
 async function carteListes(msg, sender) {
   const o = ongletCarte(sender);
   if (!o) return { ok: false, code: 'origine' };
@@ -50926,7 +51042,7 @@ async function carteListes(msg, sender) {
       const etat = etatVenteCarte(x), it = x.item_id != null ? String(x.item_id) : '';
       const f = it && fiches[it] && typeof fiches[it] === 'object' && String(fiches[it].accountId || '') === u ? fiches[it] : null;
       return { tx: String(x.transaction_id), conv: estIdConv(x.conversation_id) ? String(x.conversation_id) : '', titre: String(x.title || '').slice(0, 120), prix: prixCarte(x.price), photo: photoCarte(x), date: Date.parse(x.date || '') || null, etat,
-        vendue: etat === 'a_expedier' || etat === 'en_route' || etat === 'livree' || etat === 'finalisee', num: f && f.numero != null ? String(f.numero) : '', bordereau: etat === 'a_expedier' ? avecPdf.has(String(x.transaction_id)) : null , statutVinted: String(x.status || '').slice(0, 90), _pdf: avecPdf.has(String(x.transaction_id)), _lect: lectDe.get(String(x.transaction_id)) || [] };
+        vendue: etat === 'a_expedier' || etat === 'en_route' || etat === 'livree' || etat === 'finalisee', num: f && f.numero != null ? String(f.numero) : '', bordereau: etat === 'a_expedier' ? avecPdf.has(String(x.transaction_id)) : null , statutVinted: String(x.status || '').slice(0, 90), _pdf: avecPdf.has(String(x.transaction_id)), _lect: lectDe.get(String(x.transaction_id)) || [], ...(/^\d{4,15}$/.test(it) ? { item: it } : {}) };
     }).sort((a, b) => (Number(b.date) || 0) - (Number(a.date) || 0));
     ventes = { lu: r0 ? (Date.parse(r0.cap || '') || null) : null, total: r0 ? Number(r0.n) || lignes.length : 0, liste: lignes };
     // 29 déc. (<lot-carte-regle>, Julien : « une vente avec 2 articles … relier à 2 numéros ») UNE VENTE EN LOT, DÉPLIÉE : les articles de
@@ -50956,6 +51072,9 @@ async function carteListes(msg, sender) {
         const f = it && fiches[it] && typeof fiches[it] === 'object' && String(fiches[it].accountId || '') === u ? fiches[it] : null;
         if (f && f.numero != null && String(f.numero).trim()) x.num = String(f.numero).trim();
       }
+      // 31 déc. (<revenues-annonces-regle>) : l'identifiant de l'annonce de CHAQUE vente d'un article, lu dans SA transaction (identité) ;
+      //    jamais un lot (ses articles portent le leur), jamais par titre.
+      for (const x of lignes) { const t0 = parTx.get(x.tx); if (!x.lot && !/^\s*lot\b/i.test(x.titre) && t0 && t0.lot !== 'true' && /^\d{1,20}$/.test(String(t0.item || ''))) x.item = String(t0.item); }
       // 5.818 (28 déc.) : les LITIGES lus dans les conversations (<litige-fil-regle>), par n° de transaction ; pas lus ⇒ aucun ajouté (dit par `litigesPasSus`).
       const litL = await sbGet(`app_data?id=like.harvest_${u}_litige_*&select=${SELECT_LITIGES_EXT}`).catch(() => null);
       const litiges = Array.isArray(litL) ? litigesParTransaction(litL) : new Map();
@@ -51056,6 +51175,8 @@ async function carteListes(msg, sender) {
     } catch (_) {}
     appliquerCycleCommandes(ventes, Date.now());
     await poserGardeVentes(u, ventes.liste);   // 26 déc. : ce qui a arrêté la génération seule
+    if (annonces) { try { annoncesRevenues(annonces, ventes.liste); } catch (_) {} }   // 31 déc. (<revenues-annonces-regle>)
+    try { const vus = (await chrome.storage.local.get(REVENUS_VUS_CLE))[REVENUS_VUS_CLE]; ventes.revenus = revenusAProposer(ventes.liste, vus, u); } catch (_) { ventes.revenus = null; }   // 31 déc. (<revenu-chez-toi-regle>)
   }
   // ── 5.409 : les messages du compte de l'onglet (la boîte RANGÉE `harvest_{uid}_inbox`, ses 40 plus récentes
   //    conversations ; jamais un autre compte). Pas su ⇒ `null` (« — », dit) ; aucune requête Vinted pour ça.
