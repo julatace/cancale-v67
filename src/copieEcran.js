@@ -237,7 +237,7 @@ export function nettoyer(el) {
       if (tag === 'style' && /url\s*\(|@import|expression\s*\(/i.test(c.textContent || '')) { c.remove(); retires++; continue; }
       for (const a of [...c.attributes]) {
         const nom = a.name.toLowerCase();
-        let garde = ATTRS.has(nom) || ARIA_OK.test(nom) || (nom.startsWith('data-') && !DATA_INTERDITS.test(nom));
+        let garde = ATTRS.has(nom) || ARIA_OK.test(nom) || (nom.startsWith('data-') && !DATA_INTERDITS.test(nom) && !/^data-cible-(notif|eclaire)/.test(nom));   // (31 déc.) la mise en évidence d'une notification n'est pas copiée : elle désignait encore l'élément d'hier
         if (garde && nom === 'id' && !/^[A-Za-z][\w-]{0,80}$/.test(a.value)) garde = false;
         if (garde && (nom === 'src')) { const s = srcSur(a.value); if (s == null) garde = false; }
         if (garde && nom === 'srcset' && !String(a.value).split(',').every((p) => srcSur(p.trim().split(/\s+/)[0]) != null)) garde = false;

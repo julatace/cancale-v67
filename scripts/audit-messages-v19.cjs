@@ -13,7 +13,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), vm = requi
 const { faireFond, cheminSource } = require('./_fond-vm.cjs');
 const R = path.join(__dirname, '..'), SRC = path.join(R, 'src');
 const lire = (f) => fs.readFileSync(path.join(R, f), 'utf8');
-const MODULES = ['messagesLisibles.js', 'filUnique.js', 'messages/apercuFil.js', 'messages/aRepondre.js', 'messages/montresParCompte.js', 'messagesSiteLien.js', 'notifEnAttente.js'];
+const MODULES = ['messagesLisibles.js', 'filUnique.js', 'messages/apercuFil.js', 'messages/aRepondre.js', 'messages/montresParCompte.js', 'messagesSiteLien.js', 'notifEnAttente.js', 'cibleNotif.js'];
 const UID = '515151', OPP = 9001, U = (n) => `0b7c1f9e-0000-7a2b-9c3d-00000000000${n}`;
 const T0 = Date.now(), iso = (min) => new Date(T0 - min * 60000).toISOString();
 
@@ -113,6 +113,14 @@ async function juger(remplace = {}) {
       dit((await N.prendreNotif(Date.now() + 3 * 60000, c, O)) === '', 'E6 plus de deux minutes : oubliée'); }
     { const c = cache(); await toucher(c, [], 'https://ailleurs.test/?tab=messages'); dit((await N.prendreNotif(Date.now(), c, O)) === '', 'E7 une adresse d’un autre site n’est jamais suivie'); }
   } catch (e) { dit(false, 'E le service worker a levé', String(e && e.stack).slice(0, 300)); }
+  // F · la rangée d'une vente, partout où Ventes la dessine
+  const { cibleRangVente, selecteursCible } = M['cibleNotif.js'];
+  dit(cibleRangVente({ site: 'vinted', cle: 'v:7001' }) === 'vente:7001 colis:7001' && cibleRangVente({ site: 'vinted', id: '7001' }) === 'vente:7001 colis:7001', 'F1 une rangée de vente porte SON n° de transaction (vente et colis)');
+  dit(cibleRangVente({ site: 'vinted', cle: 'v:mail_abc' }) === undefined && cibleRangVente({ site: 'ebay', id: '12' }) === undefined && cibleRangVente({ site: 'leboncoin', id: 'L1' }) === 'lbcvente:L1', 'F2 sans n° : aucun repère (jamais deviné) ; Leboncoin : le sien');
+  const pose = { 'src/natif/ecrans/Ventes.jsx': 4, 'src/natif/ecrans/VentesBureau.jsx': 2, 'src/natif/ecrans/VentesTableau.jsx': 2, 'src/ecrans/VentesToutes.jsx': 1 };
+  dit(Object.entries(pose).every(([f, n]) => ((remplace[f] || lire(f)).match(/'data-cible': cibleRangVente\(/g) || []).length === n), 'F3 posé sur chaque rangée : téléphone (à expédier, en route), ordinateur, « Toutes »');
+  const v = selecteursCible({ type: 'vente', tx: '7001' }), p = selecteursCible({ type: 'colonne', colonne: 'prets' });
+  dit(v.deplierApres >= 3000 && v.deplier.some((x) => /data-vq-toutes/.test(x)) && /n-v3-ligne-corps/.test(v.ouvrir) && p.essais.includes('[data-vn-liste="envoyer"]'), 'F4 vente hors de la case montrée ⇒ « Toutes » ; le rappel du matin éclaire « À envoyer »');
   fs.rmSync(tmp, { recursive: true, force: true });
   return r;
 }
@@ -132,6 +140,8 @@ const MUT = [
   ['E l’adresse n’est plus rangée', 'sw', 'const range = rangerNotif(url, jeton);', 'const range = null;'],
   ['E rejouée', 'src/notifEnAttente.js', 'if (jeton && jeton === derniere) return false;', ''],
   ['E sans limite d’âge', 'src/notifEnAttente.js', 'if (!(age >= 0 && age < NOTIF_FRAIS_MS)) return', 'if (false) return'],
+  ['F la rangée du téléphone sans repère', 'src/natif/ecrans/Ventes.jsx', "'data-cible': cibleRangVente(r), 'data-vn-route'", "'data-vn-route'"],
+  ['F un n° deviné', 'src/cibleNotif.js', "return /^\\d{1,20}$/.test(id) ? attrCible", 'return id || r.cle ? attrCible'],
   ['E un autre site suivi', 'src/notifEnAttente.js', 'u.origin !== origine || ', ''],
 ];
 (async () => {

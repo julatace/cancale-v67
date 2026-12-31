@@ -18809,7 +18809,7 @@ function CibleNotif({ tab, sub }) {
     // (17 nov., lot scan-instantane) La fiche de CETTE ligne déjà ouverte : rien à toucher (le toucher rejoué à 0,7,
     // 1,6 et 3 s la rouvrait — « ça bug »).
     const ficheDeja = (el) => { try { const l = ligneOuverte(); return !!(l && el && l.cle && l.cle === el.getAttribute('data-fiche-ligne')); } catch (_) { return false; } };
-    const ouvrirEl = (el) => { if (sel.ouvrir == null || (c && c.depuisFiche) || ficheDeja(el)) return; const b = sel.ouvrir ? el.querySelector(sel.ouvrir) : el; if (b && typeof b.click === 'function') minuteurs.push(setTimeout(() => { try { if (b.isConnected && b.getAttribute('aria-expanded') !== 'true') b.click(); } catch (_) {} }, 120)); };
+    const ouvrirEl = (el) => { if (sel.ouvrir == null || (c && c.depuisFiche) || ficheDeja(el)) return; const b = sel.ouvrir ? (el.querySelector(sel.ouvrir) || (el.matches('[data-tt-ligne]') ? el : null)) : el; /* une rangée de tableau s'ouvre elle-même */ if (b && typeof b.click === 'function') minuteurs.push(setTimeout(() => { try { if (b.isConnected && b.getAttribute('aria-expanded') !== 'true') b.click(); } catch (_) {} }, 120)); };
     const marquer = (el) => {
       const reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const tMarque = Date.now();
@@ -18853,14 +18853,14 @@ function CibleNotif({ tab, sub }) {
       if (!b || deplies.has(b)) return;
       deplies.add(b);
       if (b.tagName === 'DETAILS') { b.open = true; return; }
-      if (b.getAttribute('aria-expanded') === 'true' || b.getAttribute('aria-pressed') === 'true') return;
+      if (b.getAttribute('aria-expanded') === 'true' || b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-checked') === 'true') return;
       if (typeof b.click === 'function') b.click();
     };
     let listeDepuis = 0, dite = false;
     const essayer = () => {
       const el = trouver();
       if (el) { regle = true; if (dite) setAbsente(null); marquer(el); return; }
-      if (Date.now() - t0 > 1200) { for (const q of sel.deplier) { try { document.querySelectorAll(q).forEach(deplierUn); } catch (_) {} } }
+      if (Date.now() - t0 > (sel.deplierApres || 1200)) { for (const q of sel.deplier) { try { document.querySelectorAll(q).forEach(deplierUn); } catch (_) {} } }
       // (31 déc., v19) La liste des conversations est là et celle-ci n'y est pas : le dire au bout de 5 s, avec le geste — pas 12. Dit, on
       // regarde encore une minute (les comptes arrivent l'un après l'autre) : trouvée, la phrase s'en va et elle s'ouvre — sauf s'il a
       // déjà fait un geste (l'écran est à lui).
