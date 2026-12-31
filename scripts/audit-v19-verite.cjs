@@ -100,8 +100,32 @@ async function widget(mut) {
   dit(v({ suivi: 'XW1', transporteur: 'Chronopost', etapes: [au(1)] }, { fini: (k) => k === 'XW1' }) === 'non', 'le transporteur dit CE n° retiré : pas compté');
 }
 
-const PARTIES = [nuit, statistiques, nombre, arrivee, widget];
+// ── 6. LE PORTE-MONNAIE (« 3 102 € · Solde lu il y a 43 j », « — Disponible ») : les comptes lus depuis moins de 7 jours, la couverture dite ──
+async function porteMonnaie(mut) {
+  const P = await charger('src/porteMonnaie.js', mut), T0 = AUJ;
+  const c = (uid, attente, dispo, j) => ({ uid, attente, dispo, at: T0 - j * J, jours: j });
+  const r = (l, sur = null, garde = null) => P.resumePorteMonnaie(l, garde, sur, T0);
+  const a = r([c('1', 2213.8, 12.4, 1), c('2', 32, 0, 3), c('3', 40, 0, 43)], 4);   // trois lus, un jamais lu
+  dit(a.attente === 2245.8 && a.dispo === 12.4, 'le compte de 43 jours n’entre pas dans le total', a);
+  dit(a.n === 2 && a.m === 4 && a.partiel === true && a.jours === 3, 'couverture 2 sur 4, l’âge est celui des comptes comptés', [a.n, a.m, a.jours]);
+  dit((a.anciens || []).join() === '3' && a.parCompte.length === 3, 'l’ancien reste dans le détail, nommé');
+  const b = r([c('1', 0, 0, 1), c('2', 5, 0, 43)], 2);
+  dit(b.dispo === null && b.attente === null, 'zéro lu sur un compte sur deux : « — », jamais LE solde', b);
+  const z = r([c('1', 7, 0, 1), c('2', 5, 0, 2)], 2);
+  dit(z.dispo === 0 && z.attente === 12 && !z.partiel && z.jours === 2, 'tout est récent : 0 € disponible est un fait', z);
+  const v = r([c('1', 50, 9, 30), c('2', 5, 1, 12)], 2);
+  dit(v && v.attente === null && v.dispo === null && v.n === 0 && v.jours === 12, 'rien de récent : « — », la dernière lecture datée', v);
+  const billing = [['1', '2213.80', '0.0', 1], ['3', '40.0', '3.0', 43]].map(([u, e, d, j]) => ({ id: `harvest_${u}_billing`, cap: new Date(T0 - j * J).toISOString(), balance: { amount: d, currency_code: 'EUR' }, pending: { amount: e, currency_code: 'EUR' } }));
+  const D = P.porteMonnaieParCompte({ billing, releves: [], comptes: [{ uid: '1', nom: 'a' }, { uid: '3', nom: 'b' }], maintenant: T0 });
+  dit(D.total.attente === 2213.8 && D.total.lus === 1 && D.total.sur === 2 && (D.total.anciens || []).join() === 'b', 'l’écran Porte-monnaie dit la même somme', D.total);
+  dit(D.lignes.find((l) => l.uid === '3').attente === 40 && D.lignes.find((l) => l.uid === '3').ancien === true, 'et montre l’ancien solde avec sa date, hors total');
+}
+
+const PARTIES = [nuit, statistiques, nombre, arrivee, widget, porteMonnaie];
 const MUTATIONS = [
+  { nom: 'un solde de 43 jours compté', partie: porteMonnaie, f: 'src/porteMonnaie.js', de: /PM_ANCIEN_J = 7/, par: 'PM_ANCIEN_J = 400' },
+  { nom: 'la couverture oubliée', partie: porteMonnaie, f: 'src/porteMonnaie.js', de: /partiel = m != null && R\.length < m/, par: 'partiel = false' },
+  { nom: 'un 0 partiel dit comme LE solde', partie: porteMonnaie, f: 'src/porteMonnaie.js', de: /v === 0 && partiel \? null : v/, par: 'v' },
   { nom: '« cette nuit » écrit sans regarder l’heure du fait', partie: nuit, f: 'api/_lib/reveil-calme.js', de: /avantNuit\.size \? 'À ton réveil' : /, par: '' },
   { nom: 'l’heure du fait ignorée', partie: nuit, f: 'api/_lib/reveil-calme.js', de: /Number\.isSafeInteger\(e\.fait\) \? e\.fait : at/, par: 'at' },
   { nom: '« hier » pour tout ce qui précède la nuit', partie: nuit, f: 'api/_lib/reveil-calme.js', de: /v\.hier && jourParis\(fait\) === veille/, par: 'true' },

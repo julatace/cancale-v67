@@ -239,8 +239,10 @@ export default {
   "v4.vide.rienLu.ligneEbay": "VRM lit tes ventes eBay.",
   "v4.vide.rienLu.ebay": "Ouvrir eBay",
   // (24 déc., aujourdhui-finitions)
-  "v4.ecart.vsSem": "vs sem. passée",
+  "v4.ecart.vsSem": "vs sem. passée, même heure",
   "v4.ecart.memeMoment": "au même moment",
+  "v4.pm.autres": "Ouvre les autres comptes",
+  "pm.pasCompte": "pas compté · {quand}",
   "v4.pm.zeroLu": "Solde lu chez Vinted",
   "v4.pm.zeroIlYa": {"one": "Solde lu il y a {n} j", "other": "Solde lu il y a {n} j"},
   "v4.courbe.auj": "aujourd’hui",

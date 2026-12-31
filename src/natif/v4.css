@@ -938,6 +938,12 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
 :root:root body .n-v4-a-envoyer { display: flex !important; align-items: flex-end !important; height: 28px !important; min-width: 0; overflow: hidden; }
 :root:root body .n-v4-a-envoyer-l { margin: 0 0 8px; min-width: 0; font-size: 13px; line-height: 16px; font-weight: 500; color: var(--n-v3-gris, var(--n-encre-2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 :root:root body .n-v4-a-envoyer-m { font-weight: 600; color: var(--n-v3-encre, var(--n-encre)); }
+/* (31 déc., v19-vrai — capture de Julien : « 152 € aujourd’hui » collé au sous-titre, « Montant des articles… » collé aux jours) Les deux
+   textes respirent DANS la place qu'ils ont déjà : 5 px et 8 px plus bas, aucune hauteur ne change, rien d'autre ne bouge. */
+@media (max-width: 767px) {
+  :root:root body .n-v4-j-gauche .n-v4-graphe .n-v4-touche-val { top: -13px !important; }
+  :root:root body .n-v4-j-gauche .n-v4-a-envoyer-l { margin-bottom: 0; }
+}
 
 /* (24 déc., aujourdhui-finitions) « Créer une nouvelle annonce » sous LE bouton : la même largeur que lui (au téléphone elle était
    rentrée de 22 px de chaque côté ; à l'ordinateur elle débordait le bouton, borné à 380 px).
