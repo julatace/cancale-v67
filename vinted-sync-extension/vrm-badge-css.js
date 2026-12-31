@@ -119,12 +119,13 @@
   .carte[data-grand] .table6[data-groupes9] .rangs { border: 1px solid var(--n-trait); border-radius: 14px; background: var(--n-carte); overflow: hidden; }
   .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] { border-color: color-mix(in srgb, var(--n-accent) 38%, var(--n-trait)); }
   .carte[data-grand] .table6[data-groupes9] .rangs:not([data-gv9="a_expedier"]) .cel6:is([data-col="limite"], [data-col="bordereau"]) { visibility: hidden; }
+  .carte[data-grand] .table6[data-groupes9] .rangs { min-height: 0; } @media (max-width: 760px) { .carte[data-grand] .table6[data-groupes9] .rangs:not([data-gv9="a_expedier"]) .cel6:is([data-col="limite"], [data-col="bordereau"]) { display: none !important; } }
   /* 30 déc. (refonte « carré ») L'EN-TÊTE D'ÉTAT d'une liste : son nombre en titre, l'âge de la lecture dessous (Annonces, Favoris). */
   .carte[data-grand] .vx6 :is([data-ann-n], [data-fav6-n]) { display: block; font: 700 22px/28px var(--n-police); letter-spacing: -.015em; color: var(--n-encre); } .carte[data-grand] .vx6 :is([data-ann-n], [data-fav6-n]) .n6-lu { display: block; margin-top: 2px; font: 400 13px/18px var(--n-police); letter-spacing: 0; color: var(--n-encre-2); }`,
 /* <c9-21> */ `
   @media (max-width: 760px) { .carte[data-grand] .vx6 .tete6 > .pc9 { flex: none !important; max-width: none !important; margin-right: 0 !important; overflow: hidden; }}`,
 /* <c9-22> */ `
-  .vx6[data-tel10] .vj6.vj6-t { display: inline-grid; grid-template-columns: auto; margin: 0 0 0 6px; padding: 4px 10px; gap: 0; } .vx6[data-tel10] .vj6-t small, .vx6[data-tel10] .side6 .vj6 { display: none; } .vx6[data-tel10] .vj6-t span { font-size: 10px; line-height: 12px; }`,
+  .vx6[data-tel10] .vj6.vj6-t { display: inline-grid; grid-template-columns: auto; margin: 0 0 0 6px; padding: 4px 10px; gap: 0; } .vx6[data-tel10] .vj6-t small, .vx6[data-tel10] .side6 .vj6 { display: none; } .vx6[data-tel10] .vj6-t span { font-size: 12px; line-height: 14px; }`,
 /* <c9-23> */ `
   .vx6[data-reduit] .nav6 span, .vx6[data-reduit] .grp6, .vx6[data-reduit] .marque6 b { display: none; }
   .vx6[data-reduit] .nav6 { justify-content: center; padding: 0; }`,
@@ -272,7 +273,7 @@
   .carte[data-grand] .cel6[data-col="prix"] b, .carte[data-grand] .cel6 b { font-weight: 600; }
   .carte[data-grand] .plus6 { color: var(--n-encre-2); font-size: 18px; border-radius: 8px; }
   /* Les étiquettes : pastel franches, 20 px, un liseré de la même teinte. */
-  .carte[data-grand] .et6 { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font: 600 11.5px/1 var(--n-police); background: var(--n-gris-fond); color: var(--n-gris); box-shadow: inset 0 0 0 1px var(--n-gris-bord); }
+  .carte[data-grand] .et6 { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font: 600 12px/1 var(--n-police); background: var(--n-gris-fond); color: var(--n-gris); box-shadow: inset 0 0 0 1px var(--n-gris-bord); }
   .carte[data-grand] .et6[data-ton="ambre"] { background: var(--n-ambre-fond); color: var(--n-ambre); box-shadow: inset 0 0 0 1px var(--n-ambre-bord); }
   .carte[data-grand] .et6[data-statut="en_vente"], .carte[data-grand] .et6[data-statut="finalisee"], .carte[data-grand] .et6[data-statut="envoye"], .carte[data-grand] .et6[data-statut="offre"] { background: var(--n-vert-fond); color: var(--n-vert); box-shadow: inset 0 0 0 1px var(--n-vert-bord); }
   .carte[data-grand] .et6[data-statut="en_route"], .carte[data-grand] .et6[data-ton="accent"] { background: var(--n-teal-fond); color: var(--n-teal); box-shadow: inset 0 0 0 1px var(--n-teal-bord); }
@@ -283,7 +284,7 @@
   .carte[data-grand] .vu-n small, .carte[data-grand] .plaque i { font-size: 11px; font-weight: 500; color: var(--vu-kraft-doux); }
   .carte[data-grand] .vu-n.vu-grand { height: 24px; padding: 0 8px; font-size: 14px; line-height: 24px; clip-path: none; }
   .carte[data-grand] .vu-n.vu-grand small { font-size: 12px; }
-  .carte[data-grand] .et5, .carte[data-grand] .st5 { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font: 600 11.5px/1 var(--n-police); background: var(--n-gris-fond); color: var(--n-gris); box-shadow: inset 0 0 0 1px var(--n-gris-bord); white-space: nowrap; }
+  .carte[data-grand] .et5, .carte[data-grand] .st5 { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font: 600 12px/1 var(--n-police); background: var(--n-gris-fond); color: var(--n-gris); box-shadow: inset 0 0 0 1px var(--n-gris-bord); white-space: nowrap; }
   .carte[data-grand] .et5[data-etat="on"] { background: var(--n-vert-fond); color: var(--n-vert); box-shadow: inset 0 0 0 1px var(--n-vert-bord); }
   .carte[data-grand] .st5[data-statut="nouveau"] { background: var(--n-ambre-fond); color: var(--n-ambre); box-shadow: inset 0 0 0 1px var(--n-ambre-bord); }
   .carte[data-grand] .vx6 select { box-sizing: border-box; min-height: 44px; padding: 0 10px; border: 4px solid transparent !important; border-left-width: 0 !important; border-right-width: 0 !important; background-clip: padding-box !important;
@@ -444,7 +445,7 @@
     .carte[data-grand] .tr6 .cels6, .carte[data-grand] .fav6-table .tr6 .cels6 { padding: 2px 8px 10px 60px; }
     .carte[data-grand] .tr6 .cels6 .cel6, .carte[data-grand] .fav6-table .cel6 { font: 400 12px/18px var(--n-police); color: var(--n-encre-2); }
     .carte[data-grand] .tr6 .cels6 .cel6 b { font: 600 14px/18px var(--n-police); color: var(--n-encre); }
-    .carte[data-grand] .tr6 .cels6 .cel6[data-col="statut"] .et6, .carte[data-grand] .fav6-table .cel6 .et6 { height: 20px; padding: 0 8px; font-size: 11.5px; line-height: 1; }
+    .carte[data-grand] .tr6 .cels6 .cel6[data-col="statut"] .et6, .carte[data-grand] .fav6-table .cel6 .et6 { height: 20px; padding: 0 8px; font-size: 12px; line-height: 1; }
     .carte[data-grand] .tr6 .cels6 .cel6[data-col="vues"] .lc5, .carte[data-grand] .tr6 .cels6 .cel6[data-col="favoris"] .lc5, .carte[data-grand] .tr6 .cels6 .cel6[data-col="mini"] .lc5,
     .carte[data-grand] .tr6 .cels6 .cel6[data-col="achat"] .lc5, .carte[data-grand] .tr6 .cels6 .cel6[data-col="place"] .lc5 { font-size: 12px; }
     .carte[data-grand] .side6 { border-top: 1px solid var(--n-trait); border-right: 0; background: var(--n-carte); }
@@ -923,7 +924,7 @@
 /* <c9-75> */ `   /* (27 déc.) au téléphone, le nombre sur l'icône : rien ne se décale */
   @media (max-width: 760px) { .vx6[data-plus] .plus6g { max-height: calc(100dvh - 130px); overflow-y: auto; } .vx6[data-plus] .plus6g > :not(.bas6) { flex: none; } .vx6[data-plus] .plus6g .grp6 { display: block !important; padding: 14px 12px 4px; } }`,
 /* <c9-76> */ `
-  .carte[data-grand].carte[data-grand] .num5 { position: static; display: inline-flex; align-items: center; justify-content: center; gap: 3px; box-sizing: border-box; width: auto; min-width: 72px; min-height: 36px; margin: 0; padding: 0 8px; border: 1px solid var(--ro-f2, color-mix(in srgb, var(--n-encre) 17%, transparent)); border-radius: 6px; background: transparent; box-shadow: none; color: var(--n-encre); font: 600 13.5px/18px var(--n-police); font-variant-numeric: tabular-nums; text-decoration: none; }
+  .carte[data-grand].carte[data-grand] .num5 { position: relative; inset: auto; display: inline-flex; align-items: center; justify-content: center; gap: 3px; box-sizing: border-box; width: auto; min-width: 72px; min-height: 36px; margin: 0; padding: 0 8px; border: 1px solid var(--ro-f2, color-mix(in srgb, var(--n-encre) 17%, transparent)); border-radius: 6px; background: transparent; box-shadow: none; color: var(--n-encre); font: 600 13.5px/18px var(--n-police); font-variant-numeric: tabular-nums; text-decoration: none; }
   .carte[data-grand].carte[data-grand] .num5 i { font-style: normal; font-weight: 400; font-size: 12px; color: var(--n-encre-2); opacity: 1; } .carte[data-grand] :is(a, button).num5 { cursor: pointer; } .carte[data-grand].carte[data-grand] :is(a, button).num5:hover { border-color: var(--vif, #5EC8CF); }
   .carte[data-grand] .grille5 li:has(.num5) { grid-template-rows: 48px auto; } .carte[data-grand] .grille5 .num5 { align-self: center; }`,
 /* <c9-77> */ `

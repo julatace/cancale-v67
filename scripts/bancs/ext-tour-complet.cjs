@@ -58,6 +58,7 @@ const MESURE = () => {
   const vus = [], out = { deborde: [], bord: [], brut: [], petit: [], coupe: [] };
   const w = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode, t = n.nodeValue.trim(); if (!t) continue; const e = n.parentElement; if (!e || /STYLE|SCRIPT|OPTION/.test(e.tagName)) continue;
+    const df = e.closest('details:not([open])'); if (df && !e.closest('summary')) continue;   // un menu fermé n'est pas à l'écran
     const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
     const rg = document.createRange(); rg.selectNodeContents(n); const b = rg.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue;
     // un défilement horizontal voulu (puces, tableau) n'est pas un débordement ; un parent qui coupe (ellipsis) non plus
@@ -69,7 +70,8 @@ const MESURE = () => {
     if (coupe && !tronque) out.coupe.push(m);
     if (b.left < bm.left + 8 && b.left >= bm.left - 1) out.bord.push(m + ' ' + Math.round(b.left - bm.left));
     if (/^(EM|CITE|ADDRESS)$/.test(e.tagName) && cs.fontStyle === 'italic' || /^"?Times/.test(cs.fontFamily)) out.brut.push(m);
-    if (parseFloat(cs.fontSize) < 12) out.petit.push(m + ' ' + cs.fontSize);
+    const m0 = e.ownerSVGElement && e.getScreenCTM ? e.getScreenCTM() : null;   // un texte de dessin : sa taille À L'ÉCRAN
+    if (parseFloat(cs.fontSize) * (m0 ? Math.hypot(m0.a, m0.b) : 1) < 11.9) out.petit.push(m + ' ' + cs.fontSize);
   }
   void vus; for (const k of Object.keys(out)) out[k] = Array.from(new Set(out[k])).slice(0, 6);
   return out;
@@ -84,7 +86,7 @@ const MESURE = () => {
     const etatStore = monde === 'captcha' ? { vrmCaptcha: { [P.UID]: { depuis: T0 - 6e4, quoi: 'captcha' } } } : monde === 'pause' ? { vrmPauseVinted: { jusqua: T0 + 9e5, statut: 429, depuis: T0, niveau: 1 } } : {};
     m = await P.monde({ vrm: async (q) => (q.mode === 'abonnement' ? (monde === 'panne' ? { reseau: true } : abo) : m ? m.sv.vrm(q) : null), lignes: dresse, lectureKO: monde === 'panne' ? () => true : undefined, store: { ...etatStore, vrmApparence: th, vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: T0 - P.J } } } });
     if (monde === 'paslu') for (const c of Object.keys(m.base.lignes)) if (m.base.lignes[c] === null) delete m.base.lignes[c];
-    const t = await P.ouvrir(nav, m, { largeur: w, hauteur: HAUT ? (tel ? 1900 : 1700) : tel ? 844 : 900, mobile: tel, orion: tel, telephone: tel, scheme: th === 'sombre' ? 'dark' : 'light', robot: true, complet: true, images: (u) => basketSvg(u) });
+    const t = await P.ouvrir(nav, m, { largeur: w, hauteur: HAUT ? (tel ? 1900 : 1700) : tel ? 844 : 900, mobile: tel, orion: false, scheme: th === 'sombre' ? 'dark' : 'light', robot: true, complet: true, images: (u) => basketSvg(u) });
     const nom = `${monde}-${w}-${th}`;
     try {
       await t.montrer(); await calme(t.pg); if (process.env.DEBUG) await t.pg.screenshot({ path: path.join(SORTIE, nom + '-debut.png') });
