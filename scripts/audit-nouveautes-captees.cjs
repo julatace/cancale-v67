@@ -103,7 +103,7 @@ async function verifier(cheminModule, { silencieux = false, lire = LIRE, modules
     'src/ecrans/Comptabilite.jsx': "genre:'messages'", 'src/favorisPilote/Centre.jsx': 'genre="favoris"', 'src/natif/RetraitsPoints.jsx': 'genre="retraits"',
     'src/ecrans/Leboncoin.jsx': 'genre="leboncoin"', 'src/ecrans/Vestiaire.jsx': 'genre="vestiaire"', 'src/ecrans/Ebay.jsx': 'genre="ebay"',
     'src/ecrans/FilsTous.jsx': 'genre="messages"', 'src/natif/ecrans/AchatsV3.jsx': 'genre="retraits"',
-    'src/natif/ecrans/OffresSansReponse.jsx': 'genre="offres"', 'src/messages/FavorisMessages.jsx': 'genre="favenvois"',
+    'src/natif/ecrans/OffresSansReponse.jsx': 'genre="offres"', 'src/messages/FilFavoris.jsx': 'genre="favenvois"', 'src/messages/FavorisTableau.jsx': 'genre="favenvois"',   // (31 déc.) le téléphone et l'ordinateur, chacun sa rangée
   };
   for (const [f2, m] of Object.entries(marques)) ok(lire(f2).includes(m), `G3 ${f2} porte la marque ${m}`);
   ok(M.GENRES_FORTS.includes('emails') && M.GENRES_FORTS.includes('retraits'), 'G4 e-mails et retraits ont la variante forte (Julien : « mets l’accent sur ça »)');
