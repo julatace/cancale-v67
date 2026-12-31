@@ -7,6 +7,6 @@ export default {
   "ebv19.jours90": "Gelesen für die letzten 90 Tage",
   "ebv19.depuis": "Gelesen seit {d}",
   "ebv19.t.enligne": "Online",
-  "ebv19.t.valeur": "Wert online",
+  "ebv19.t.valeur": "Wert",
   "ebv19.t.observes": "Beobachtet",
 };

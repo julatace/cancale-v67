@@ -7,6 +7,6 @@ export default {
   "ebv19.jours90": "Leído en los últimos 90 días",
   "ebv19.depuis": "Leído desde el {d}",
   "ebv19.t.enligne": "En venta",
-  "ebv19.t.valeur": "Valor en venta",
+  "ebv19.t.valeur": "Valor",
   "ebv19.t.observes": "Observados",
 };

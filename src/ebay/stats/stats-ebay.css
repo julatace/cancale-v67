@@ -81,5 +81,5 @@
 .ebst-periode { margin: 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2, #52525B); }
 .ebst-sansvente .ebst-tuiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ebst-sansvente .ebst-tuile { padding: 10px 12px; }
-.ebst-sansvente .ebst-tuile-v { font-size: 19px; }
+.ebst-sansvente .ebst-tuile-v { font-size: 17px; white-space: nowrap; overflow-wrap: normal; }
 .ebst-sansvente-g { display: flex; flex-wrap: wrap; gap: 8px; }

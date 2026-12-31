@@ -32,7 +32,7 @@ function donnees({ ebayKO = false } = {}) {
     { id: 'ebay_messages', data: { nonLus: 0, ids: [], complet: true, capturedAt: T0 } }, { id: 'ebay_offres', data: { items: { 330000000001: { lu: true, lueA: T0 - 8 * J, etat: 'aucune' }, 330000000002: { lu: true, lueA: T0 - 8 * J, etat: 'aucune' } }, capturedAt: T0 - 8 * J } },
     // Sa boutique le 31 déc. (agrégats lus par le coordinateur, objets inventés) : 0 commande, 2 annonces pour 142 €, 3 inactives, rien de
     // programmé, la connexion bonne, AUCUNE ligne de versements ; les deux lignes `ebay_offres` sont des RÈGLES d'offre, pas des offres reçues.
-    { id: 'ebay_inactives', data: { capturedAt: at, complet: true, items: [1, 2, 3].map((n) => ({ itemId: '33000000009' + n, title: 'Ancienne annonce ' + n, price: '0', fin: iso(T0 - (20 + n) * J) })) } },
+    { id: 'ebay_inactives', data: { capturedAt: T0, complet: true, items: [1, 2, 3].map((n) => ({ itemId: '33000000009' + n, title: 'Ancienne annonce ' + n, price: '0', fin: iso(T0 - (20 + n) * J) })) } },
     { id: 'ebay_programmees', data: { capturedAt: T0, complet: true, items: [], enLigne: [] } }, { id: 'ebay_connexion', data: { okA: T0, essaiA: T0, raison: null, echecs: 0 } });
   if (!ebayKO) b.rows.push({ id: 'ebay_orders', data: { capturedAt: at, complet: true, orders: [] } });
   // Un article réservé par un acheteur sur Vinted, en ligne.
@@ -108,13 +108,13 @@ async function largeur(nav, W, erreurs) {
   dit(ch.length > 0 && !ch.includes(RESERVE) && !(await pg.$('[data-paire-vendue]')), `E ${t} « Vendre sur eBay » : ni vendu ni réservé (N°${RESERVE})`, { n: ch.length, reserve: ch.includes(RESERVE) }); await cap(pg, `${t}-vendre`);
   erreurs.push(...o.erreurs.map((e) => `${t} ${e}`)); await o.ctx.close();
   // C bis — eBay relié, ses ventes PAS lues : « — », jamais 0 ni Vinted.
-  const o2 = await ouvrir(nav, { W, sombre: true, b: donnees({ ebayKO: true }), url: '/?tab=plat_ebay&section=ventes', api }); await pret(o2.pg); await juger(o2.pg, t, 'commandes-pas-lues'); erreurs.push(...o2.erreurs.map((e) => `${t} ${e}`)); await o2.ctx.close();
+  const o2 = await ouvrir(nav, { W, sombre: true, b: donnees({ ebayKO: true }), url: '/?tab=plat_ebay&section=ventes', api }); await pret(o2.pg); await juger(o2.pg, t, 'commandes-pas-lues'); erreurs.push(...o2.erreurs.map((e) => `${t} ${e}`)); dit(await o2.pg.evaluate(() => { const m = (document.querySelector('.vrm-main') || { innerText: '' }).innerText; return /pas lu|pas pu être lu/i.test(m) && !/Aucune vente eBay/i.test(m) && ![...document.querySelectorAll('[data-vq-case]')].some((x) => x.getAttribute('data-colis-onglet-n') === '0'); }), `G ${t} compte relié, commandes jamais lues : « pas lu », ni « 0 » ni « Aucune vente »`, (await montants(o2.pg)).t); await o2.ctx.close();
 }
 // F — la boutique sans vente : 0 €, la PÉRIODE lue (90 jours, jamais « depuis le début »), 2 en ligne pour 142 €, 1 observée, un geste.
 async function sansVente(pg, t, nom) {
   await pg.waitForSelector('[data-ebsv-etat="lu"]', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(600);
   const v = await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-ebsv]')].find((y) => y.getClientRects().length), q = (k) => { const y = x && x.querySelector(`[data-ebsv-tuile="${k}"]`); return y ? y.getAttribute('data-n') : null; }, m = (document.querySelector('.vrm-main') || { innerText: '' }).innerText;
-    return { la: !!x, n: q('enligne'), v: q('valeur'), o: q('observes'), p: x && (x.querySelector('[data-ebst-periode-lue]') || { getAttribute: () => '' }).getAttribute('data-ebst-periode-lue'), g: !!(x && x.querySelector('[data-ebsv-geste]')), debut: /depuis le début/i.test(m), coupe: /ne se lit plus/i.test(m), plat: [...document.querySelectorAll('.vrm-main [data-q4-jours], .vrm-main [data-gx-mur]')].some((y) => y.getClientRects().length) }; });
+    return { la: !!x, n: q('enligne'), v: q('valeur'), o: q('observes'), p: x && (x.querySelector('[data-ebst-periode-lue]') || { getAttribute: () => '' }).getAttribute('data-ebst-periode-lue'), g: !!(x && x.querySelector('[data-ebsv-geste]')), debut: x ? /depuis le début/i.test((x.closest('.vrm-main') || x).innerText.replace(/Mois\s+Année\s+Depuis le début\s+Déclarer/i, '')) : false, coupe: /ne se lit plus/i.test(m), plat: [...document.querySelectorAll('.vrm-main [data-q4-jours], .vrm-main [data-gx-mur]')].some((y) => y.getClientRects().length) }; });
   dit(v.la && v.n === '2' && v.v === '142' && v.o === '1' && v.p === '90j' && v.g && !v.debut && !v.coupe && !v.plat, `F ${t} ${nom} : 0 vente ⇒ période lue, 2 en ligne, 142 €, 1 observée, un geste ; ni courbe plate ni « Depuis le début »`, v);
 }
 const vuSite = (pg) => pg.evaluate(() => { const vis = (x) => x && x.getClientRects().length > 0, m = document.querySelector('.vrm-main'), tx = m ? m.innerText : ''; const h = [...document.querySelectorAll('[data-colis-hote="ventes"]')].find(vis) || document.querySelector('[data-tache]');

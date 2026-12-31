@@ -5,7 +5,7 @@ export default {
   "cote.ebay": "eBay",
   "cote.deux": "Entrambe",
   "cote.tous": "Tutti i siti",
-  "cote.pasEbay": "Non su eBay",
+  "cote.pasEbay": "Non letto da eBay",
   "cote.benef": "Utile prima delle spese",
   "cote.prixConnus": "{k} prezzi noti su {n}",
   "cote.pasSu": "Non ancora calcolato",
