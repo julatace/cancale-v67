@@ -26,7 +26,6 @@ html body .upc .upc-taux input { width: 84px; text-align: right; font-variant-nu
 .upc-ligne b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--gx-encre); white-space: nowrap; }
 .upc-fin { display: inline-flex; align-items: center; gap: 8px; } .upc-fin .sb-lien { min-height: 44px; min-width: 44px; font-size: 13px; }
 .upc-chev { margin-left: auto; color: var(--n-v3-gris); } .upc-annee[open] .upc-chev { transform: rotate(90deg); }
-:root:root:root body .n-dg .upc > .n-pourquoi { margin-left: 0 !important; }
 .upc-annee > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font: 500 14px/20px var(--n-police); color: var(--gx-encre); }
 .upc-form { display: flex; flex-direction: column; gap: 8px; } .upc-form label { display: flex; flex-direction: column; gap: 4px; font: 400 13px/18px var(--n-police); color: var(--n-v3-gris); }
 .upc-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
