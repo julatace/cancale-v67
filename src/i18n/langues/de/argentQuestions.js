@@ -107,4 +107,8 @@ export default {
   "arg31.q.gagne": "Verkauft, Einkaufspreise, Ausgaben",
   "arg31.q.declare": "Erhalten Monat für Monat, Frist",
   "arg31.q.attends": "Ausstehendes Geld, Schritt für Schritt",
+  "arg31.ech.titre": "URSSAF melden · {periode}",
+  "arg31.ech.jour": "Heute letzter Tag",
+  "arg31.ech.montant": "{m} zu melden",
+  "arg31.ech.moins": "mindestens {m} zu melden",
 };

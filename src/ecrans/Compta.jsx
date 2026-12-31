@@ -121,8 +121,6 @@ import { useOrdinateur, Carte as NCarte, Rangee as NRangee, Bouton as NBouton, F
 import * as Natif from '../natif/index.js';   // (14 déc., finition-vieux-ecrans) le Catalogue aux composants natifs
 import { Reforme } from '../facturx/FacturesRecuesCarte.jsx';   // (2 déc., lot argent-v2) « En savoir plus » de la feuille Facturation électronique
 import '../natif/ecrans/argent.css';   // (20 nov., lot argent-natif) Mois au style natif §2 bis
-import { groupesDe, racineId } from '../designV2/aRegler.js';
-import { useARegler } from '../designV2/useARegler.js';
 import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » : déclarer, ventes sans prix d'achat   // (17 nov., phase 2) Argent · Mois
 import { BoutonV2, BoutonIconeV2, SegmentV2 } from '../designV2/BoutonV2.jsx';
 import { ChampRecherche } from '../composants/ChampRecherche.jsx';
@@ -4419,16 +4417,14 @@ const manqueCourt = (m) => {
   const l = manquants(m), sites = l.filter((k) => SITES_MANQUE.includes(k)).length;
   return sites ? tr('v4.manque.sitesPasLus', { n: sites }) : tr('v4ns.partiel');
 };
-// (31 déc., capture de Julien) LE JOUR J (et tant qu'elle est passée sans être notée « déclarée ») : l'échéance URSSAF en tête d'Argent, plus seulement dans la
-// feuille « ⋯ ». La rangée est CELLE d'« À régler » (`rappelUrssaf` : son titre, son montant, son geste) ; la date est celle de `declarerDe`.
-function EcheanceJour({ declarer, Icon }) {
-  const pub = useARegler();
-  const due = declarer && declarer.echeance ? Number(new Date(declarer.echeance)) : NaN;
-  if (!Number.isFinite(due) || !pub) return null;
-  const fin = new Date(); fin.setHours(23, 59, 59, 999); if (due > fin.getTime()) return null;
-  const g = groupesDe('argent', pub.groupes || []).find((x) => racineId(x.id) === 'urssaf'); if (!g) return null;
-  const faire = g.geste && typeof g.geste.faire === 'function' ? g.geste.faire : null;
-  return <div className="n-v4-col n-arg-echeance" data-arg-echeance-jour=""><Natif.Groupe><Natif.Rangee icone={Icon ? <Icon name="receipt" size={22}/> : null} titre={g.titre} sousTitre={g.detail || ''} ton="ambre" fin={faire ? 'chevron' : null} onClick={faire}/></Natif.Groupe></div>;
+// (31 déc., capture de Julien) LE JOUR J : l'échéance URSSAF en tête d'Argent, plus seulement dans la feuille « ⋯ ». Période, montant et date : la réponse
+// « À déclarer » (`declarerDe` sur `previsionUrssaf`, qui saute une période déjà notée « déclarée ») ; elle n'attend pas qu'Aujourd'hui ait été ouvert.
+function EcheanceJour({ declarer, montant, Icon, onNav }) {
+  const due = declarer && declarer.echeance ? new Date(declarer.echeance) : null;
+  if (!due || !Number.isFinite(due.getTime()) || due.toDateString() !== new Date().toDateString()) return null;
+  const periode = declarer.periode || (declarer.mois || []).map((ym) => { const [a, m] = String(ym).split('-').map(Number); return new Date(a, m - 1, 15).toLocaleDateString(localeCourante(), { month: 'long' }); }).join(', ');
+  const sous = [tr('arg31.ech.jour'), declarer.valeur != null ? tr(declarer.partiel ? 'arg31.ech.moins' : 'arg31.ech.montant', { m: montant(declarer.valeur) }) : ''].filter(Boolean).join(' · ');
+  return <div className="n-v4-col n-arg-echeance" data-arg-echeance-jour=""><Natif.Groupe><Natif.Rangee icone={Icon ? <Icon name="receipt" size={22}/> : null} titre={tr('arg31.ech.titre', { periode })} sousTitre={sous} ton="ambre" fin="chevron" onClick={() => { if (onNav) onNav('argent_declarer'); }}/></Natif.Groupe></div>;
 }
 function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = true, depenses = null, aRegler = null, sansCompte = null }) {
   const liveCoque = React.useContext(LiveStatsCarte);
@@ -4878,7 +4874,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     mois.gx = gx; an.gx = gx;
     return { mois, annee: an };
   })();
-  return <ArgentMoisV2Vue vsMois={vsMois} vsVendu={qV ? vsVendu('mois', vVendu) : null} echeanceJour={<EcheanceJour declarer={declarer} Icon={Icon}/>} aRegler={aRegler} sansCompte={sansCompte} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6}
+  return <ArgentMoisV2Vue vsMois={vsMois} vsVendu={qV ? vsVendu('mois', vVendu) : null} echeanceJour={<EcheanceJour declarer={declarer} montant={somme} Icon={Icon} onNav={onNav}/>} aRegler={aRegler} sansCompte={sansCompte} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6}
     reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}
