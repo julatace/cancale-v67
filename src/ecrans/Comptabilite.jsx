@@ -997,10 +997,11 @@ import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinte
 import { suggestionsAllumees, SUGG_CLE } from '../messages/suggestionsSites.js';   // (23 déc.) les suggestions, par site
 import { plancherDe } from '../reponseAcheteurApp.js';   // (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 import { argentVenteEbayLigne } from '../ebayPariteVentes.js';   // (22 déc., ebay-niveau) le montant d'une vente eBay à envoyer / en route = celui de « Toutes »   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
-import { attributionPermise } from '../abonnement/numerosOffre.js';
+import { attributionPermise, offreLuePourTampon } from '../abonnement/numerosOffre.js';
 import { lireModele, numeroNeuf, retenuDepart, CLE_MODELE, CLE_DEPART } from '../etiquetage/modeles.js';
 import { annoncerFrappe } from '../natif/frappeNumero.js';   // (29 déc.) le N° neuf se grave une fois
 import { prochainSelonModele } from '../App.jsx';   // (24 déc., etiquetage-design) le N° neuf selon SON modèle, tous sites   // (24 déc.) modèles de N° et départ de l'étiquetage
+import { manqueAuTampon, empreinteOffre, attendreLectures, attendreOffre, noterSansNumero } from '../impression/lecturesTampon.js';   // (31 déc.) le tampon attend l'offre et les N°
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (22 déc. soir, regard revendeur) N° attendu seulement si VRM en donne
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
@@ -22490,7 +22491,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!ok) libererOngletPdf();
     return !!ok;
   };
-  const imprimerBordereauVente = async (o) => {
+  // (31 déc.) L'offre et le N° de CETTE vente d'abord (src/impression/lecturesTampon.js) ; toujours pas lus ⇒ demandé, jamais une étiquette muette.
+  const demanderSansNumero = async (m) => { if (!m) return true;
+    const ok = await askConfirm({ title: tr(m === 'offre' ? 'impr.nums.offreTitre' : 'impr.nums.titre'), desc: tr('impr.nums.desc'), ok: tr('impr.nums.sans'), cancel: tr('impr.nums.attendre') });
+    if (ok) noterSansNumero(); return ok; };
+  const manqueVenteRef = React.useRef(() => '');
+  manqueVenteRef.current = (o) => manqueAuTampon({ plan: (reglePlanCourante() || {}).plan, reponse: abonnementPublie(), identitesLues: !identitesPasLues(), lignes: [{ site: 'vinted', num: numeroVente(o) }] });
+  const imprimerBordereauVente = async (o, relance = false) => {
+    if (relance !== true && manqueVenteRef.current(o)) {
+      toast(tr('impr.nums.lecture'));
+      if (!(await demanderSansNumero(await attendreLectures(() => manqueVenteRef.current(o))))) { libererOngletPdf(); return; }
+      return actionsVentes.current.imprimerBordereauVente(o, true);
+    }
     const tx = o && o.transaction_id != null ? String(o.transaction_id) : '';
     if (!(await confirmerSiDejaParti(tx))) return;
     const capte = tx ? labelsCaptes[tx] : null;
@@ -22881,6 +22893,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const lu = await lirePdfLigne(b._row);
       const buf = lu && lu.octets ? lu.octets : null;
       if (!buf) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
+      await attendreOffre(() => offreLuePourTampon((reglePlanCourante() || {}).plan, abonnementPublie()));   // (31 déc.) le N° dépend de l'offre lue
       const numero = numForBord(b), title = b.modele || b.article || '';
       if (numero && !(await assurerVersionNumerotation())) { libererOngletPdf(); toast(NUMEROS_PERIMES_IMPRESSION); return; }
       if (numero && !(await confirmerNumerosAVerifier([numero]))) { libererOngletPdf(); toast(String(NUM_A_VERIFIER_ANNULE)); return; }
@@ -24207,7 +24220,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   // La signature compte AUSSI ce qui change le PDF hors des lignes : les places de tampon gardées (« Toujours ici ») et le
   // réglage d'impression (papier thermique, contenu du tampon) — un PDF préparé avant un de ces changements n'est plus le bon.
-  const empreinteReglagesImpr = () => { let h = 5381; const t = (() => { try { return JSON.stringify([aEcrire(reglageTamponsChoisi()), reglageImpressionChoisi()]); } catch (_) { return ''; } })(); for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+  const empreinteReglagesImpr = () => { let h = 5381; const t = (() => { try { return JSON.stringify([aEcrire(reglageTamponsChoisi()), reglageImpressionChoisi(), empreinteOffre((reglePlanCourante() || {}).plan, abonnementPublie())]); } catch (_) { return ''; } })(); for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+  // (31 déc.) Ce que le tampon attend encore (l'offre, les N° des ventes choisies) — la règle : src/impression/lecturesTampon.js. Lu par une ref :
+  // l'attente traverse plusieurs rendus. `cles` null ⇒ ce qui part d'office.
+  const manqueTamponRef = React.useRef(() => '');
+  manqueTamponRef.current = (cles) => { const L = lignesLotTous(), v = cles ? new Set([...cles].map(String)) : null;
+    return manqueAuTampon({ plan: (reglePlanCourante() || {}).plan, reponse: abonnementPublie(), identitesLues: !identitesPasLues(), lignes: v ? L.filter((l) => v.has(String(l.cle))) : selectionImprimable(L, cochesParDefaut(L)) }); };
+  // Attendre (8 s au plus, dit), puis DEMANDER si ce n'est toujours pas lu : jamais une étiquette muette. Rend vrai s'il faut imprimer.
+  const attendreTampon = async (cles, total) => {
+    setImprBusy({ fait: 0, total, relecture: true }); toast(tr('impr.nums.lecture'));
+    const m = await attendreLectures(() => manqueTamponRef.current(cles));
+    setImprBusy(null);
+    return demanderSansNumero(m);
+  };
   const sigImpr = (lignes, format, tampons) => `${AUTH.user?.id || ''}#${empreinteReglagesImpr()}#` + signatureLot({ lignes, sig: sigLigneLot, format, tampons });
   const preparer = (sig, fabrique) => {
     const m = prepsRef.current;
@@ -24229,6 +24254,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // `resLot`) : ici, dans le corps, la liste n'est pas encore calculable (ses sources sont déclarées plus bas — §4.6).
   const lotDefautRef = React.useRef({ lignes: [], sig: '' });
   const prepPlanRef = React.useRef({ sig: '', t: null });
+  const prepAttendRef = React.useRef({ n: 0, t: null });   // (31 déc.) l'offre ou les N° pas lus : rien n'est préparé, on regarde encore (1 min au plus)
   // LA PRÉPARATION D'AVANCE (au téléphone) : l'écran montré, la liste lue en entier, rien en cours. Les PDF ne sont lus
   // que pour les bordereaux qui PARTENT (pas toute la liste, §4.4) et une fois par séance (`_octetsLot`). Après chaque rendu
   // (sans dépendances : la signature est lue dans le ref), un seul minuteur par signature.
@@ -24241,6 +24267,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       return;
     }
     if (plan.t && plan.sig === sig) return;
+    if (manqueTamponRef.current(lignes.map((l) => l.cle))) {
+      const a = prepAttendRef.current; if (!a.t && a.n < 60) a.t = setTimeout(() => { a.t = null; a.n++; setPrepVu((x) => x + 1); }, 1000);
+      return;
+    }
     if (plan.t) clearTimeout(plan.t);
     plan.sig = sig;
     const format = formatLot, tampons = tamponsPerso;
@@ -24252,7 +24282,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (lignes.some((l) => l.num) && !(_verNum.etat === 'ok' && Date.now() - _verNum.at < 50000)) verifierVersionNumerotation();
     }, 600);
   });
-  React.useEffect(() => () => { const plan = prepPlanRef.current; if (plan.t) clearTimeout(plan.t); }, []);
+  React.useEffect(() => () => { const plan = prepPlanRef.current, a = prepAttendRef.current; if (plan.t) clearTimeout(plan.t); if (a.t) clearTimeout(a.t); }, []);
   // La version des numéros relue (moins d'une minute, la règle d'`assurerVersionNumerotation`) tant que l'écran
   // montre un lot : c'est elle qui permet d'ouvrir le PDF dans le geste.
   React.useEffect(() => {
@@ -24340,7 +24370,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const noterRelues = (L, v) => { const at = Date.now(), non = new Set((v.annulees || []).map((a) => String(a.cle))); const su = v.relues > 0 && !(v.pasSu || []).includes('transactions'); for (const l of L) { const k = String(l.cle); if (non.has(k)) reluesRef.current.set(k, { at, annulee: true }); else if (su) reluesRef.current.set(k, { at, vivante: true }); } };
   const reluDe = (cle) => { const r = reluesRef.current.get(String(cle)); return r && Date.now() - r.at < 120000 ? r : null; };
   const texteAnnulee = (l) => tr('impr.relu.annuleeLigne', { nums: l.num ? tr('natif.plaque.prefixe') + l.num : (l.titre || '—') });
+  const lancerImpressionRef = React.useRef(null);
   const lancerImpression = (cles, format, tampons = tamponsPerso, opts = {}) => {
+    if (!opts.lu && manqueTamponRef.current(cles)) {
+      attendreTampon(cles, cles ? [...cles].length : 1).then((ok) => { if (ok && lancerImpressionRef.current) lancerImpressionRef.current(cles, format, tampons, { ...opts, lu: true }); });
+      return;
+    }
     const L = lignesLotTous();
     const voulues0 = cles ? (cles instanceof Set ? cles : new Set(cles)) : null;
     const voulues = voulues0 ? new Set([...voulues0].filter((c) => !String(c).startsWith('r:'))) : null;
@@ -24357,6 +24392,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       lancerImpressionLu(garder, format, tampons, opts);
     });
   };
+  lancerImpressionRef.current = lancerImpression;
   const lancerImpressionLu = (cles, format, tampons = tamponsPerso, { retours = null } = {}) => {
     const L = lignesLotTous();
     const voulues0 = cles ? (cles instanceof Set ? cles : new Set(cles)) : null;
@@ -24533,20 +24569,27 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     return composerLot([l], formatLot, tamponsPerso);
   };
-  const imprimerLigne = (cle, ev) => {
+  const imprimerLigneRef = React.useRef(null);
+  const imprimerLigne = (cle, ev, lu = false) => {
     // (28 déc., v18) Un autre bordereau se prépare : CE bouton est rendu et c'est dit (avant : il tournait 30 s, puis rien).
     if (imprBusy) { try { const el = ev && ev.currentTarget; if (el) libererBouton(el.closest ? (el.closest('[data-imprime]') || el) : el); } catch (_) {} toast(tr('impr.occupe')); return 'occupe'; }
     const l = lignesLotTous().find((x) => String(x.cle) === String(cle));
     if (!l || l.pdf === false) { libererOngletPdf(); libererBoutonsImprime(); toast(tr('impr.rien')); return 'rien'; }
     // La question du papier, UNE fois (jamais choisi) : la même que le lot ; ensuite chaque toucher imprime aussitôt.
     if (isCloudReady() && !imprTouchee.current && formatRetenu(load('vrm_imprimante', null)) == null) { libererOngletPdf(); libererBoutonsImprime(); setChoixPapier({ puis: [String(l.cle)], retours: [] }); return 'papier'; }
+    if (lu !== true && manqueTamponRef.current([l.cle])) {
+      attendreTampon([l.cle], 1).then((ok) => { if (ok && imprimerLigneRef.current) imprimerLigneRef.current(cle, null, true); else { libererOngletPdf(); libererBoutonsImprime(); } });
+      return 'attente';
+    }
     const connu = l.site === 'vinted' ? reluDe(l.cle) : { vivante: true };
     const refuser = () => { libererOngletPdf(); libererBoutonsImprime(); toast(texteAnnulee(l)); return 'annulee'; };
     if (connu && connu.annulee) return refuser();
     try { window.dispatchEvent(new CustomEvent('vrm:vn-imprime', { detail: { cle: String(l.cle) } })); } catch (_) {}
     const sig = sigLigne(l), numeros = numerosDeLigne(l), pret = pretPour(sig);
     const dejaParti = l.site === 'vinted' && l.e && l.e.txn ? partisVinted.get(String(l.e.txn)) : null;
-    if (pret && !dejaParti && !numerosDemandent(numeros) && (!numeros.some(Boolean) || versionFraiche())) {
+    // (31 déc.) Après une attente (`lu`), le toucher n'ouvre plus rien sur iPhone (Safari refuse un partage hors du geste) : le chemin d'attente
+    // montre « Ouvrir le PDF », qui l'ouvre dans SON toucher.
+    if (pret && lu !== true && !dejaParti && !numerosDemandent(numeros) && (!numeros.some(Boolean) || versionFraiche())) {
       if (ev && ev.preventDefault) ev.preventDefault();
       const voie = ouvrirPuisNoter(pret, {}, sig, { seule: true });
       // Ouvert dans le geste (iPhone) : l'état de CETTE vente est relu à côté, annulée ⇒ dit tout de suite (« n'envoie pas ce colis »).
@@ -24566,6 +24609,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     suite();
     return 'attente';
   };
+  imprimerLigneRef.current = imprimerLigne;
   // LA PRÉPARATION D'AVANCE D'UNE RANGÉE (téléphone seulement : c'est là qu'iOS n'ouvre rien après une attente) : une fois le lot
   // prêt, les pages de ses premiers bordereaux en sont extraites (aucune lecture de plus, §4.4) ; au plus 6 (le cache en garde 8).
   React.useEffect(() => {
