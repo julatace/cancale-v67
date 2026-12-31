@@ -86,7 +86,8 @@ async function ouvrir(nav, nom, base, { erreursIgnorees = null } = {}) {
     const rep = repondre(url, h.range, base);
     return route.fulfill({ status: rep.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...(rep.headers || {}) }, body: JSON.stringify(rep.body) }).catch(() => {});
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? '{"ok":true,"acces":true,"statut":"active","configure":true}' : /mode=equipe/.test(r.request().url()) ? '{"ok":true,"equipe":[],"invitations":[],"membreDe":[],"aBoutique":true}' : '{"pret":true,"devices":1}' }));
+  // (31 déc.) `BANC_URL` (serveur de développement) : ses MODULES sous /api/ (`/api/_lib/*.js`, /src/…) passent, comme design-passe.
+  await pg.route('**/api/**', (r) => (process.env.BANC_URL && (!/^https?:\/\/[^/]+\/api\//.test(r.request().url()) || /\.m?js(\?|$)/.test(r.request().url()))) ? r.fallback() : r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? '{"ok":true,"acces":true,"statut":"active","configure":true}' : /mode=equipe/.test(r.request().url()) ? '{"ok":true,"equipe":[],"invitations":[],"membreDe":[],"aBoutique":true}' : '{"pret":true,"devices":1}' }));
   return { ctx, pg, J, V };
 }
 
