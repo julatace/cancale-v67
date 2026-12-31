@@ -24572,7 +24572,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const imprimerLigneRef = React.useRef(null);
   const imprimerLigne = (cle, ev, lu = false) => {
     // (28 déc., v18) Un autre bordereau se prépare : CE bouton est rendu et c'est dit (avant : il tournait 30 s, puis rien).
-    if (imprBusy) { try { const el = ev && ev.currentTarget; if (el) libererBouton(el.closest ? (el.closest('[data-imprime]') || el) : el); } catch (_) {} toast(tr('impr.occupe')); return 'occupe'; }
+    // (31 déc.) `lu` : l'occupation était l'attente de CE toucher ; l'état d'avant rendu ne le refuse pas (il ne s'imprimait rien, sans un mot).
+    if (imprBusy && lu !== true) { try { const el = ev && ev.currentTarget; if (el) libererBouton(el.closest ? (el.closest('[data-imprime]') || el) : el); } catch (_) {} toast(tr('impr.occupe')); return 'occupe'; }
     const l = lignesLotTous().find((x) => String(x.cle) === String(cle));
     if (!l || l.pdf === false) { libererOngletPdf(); libererBoutonsImprime(); toast(tr('impr.rien')); return 'rien'; }
     // La question du papier, UNE fois (jamais choisi) : la même que le lot ; ensuite chaque toucher imprime aussitôt.

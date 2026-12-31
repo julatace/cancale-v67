@@ -6,6 +6,7 @@
 //   avance   rien n'est préparé avant l'offre ; après, le PDF préparé porte les cinq N° ;
 //   lot      « Imprimer » touché avant l'offre ⇒ attente dite, puis l'aperçu, puis SON toucher : le PDF porte les cinq N° ;
 //   ligne    « Imprimer » d'UNE rangée ⇒ après l'attente, « Ouvrir le PDF » (Safari refuse un partage hors du geste) : SON N° ;
+//   directe  l'écran Ventes, « Imprimer » d'une vente (`imprimerBordereauVente`) ⇒ même attente, SON N° ;
 //   jamais   l'offre ne répond pas ⇒ 8 s, puis la question ; « Attendre » n'imprime rien, « Imprimer sans numéro » donne le titre ;
 //   inconnu  un N° vraiment absent (aucune fiche) ⇒ aucune attente sans fin : l'étiquette dit « N° ? » avec le titre.
 // ════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -76,10 +77,10 @@ const projette = (row, sel) => {
 };
 
 
-async function ouvrir(b, LIGNES, { offre = 'tenue' } = {}) {
+async function ouvrir(b, LIGNES, { offre = 'tenue', tab = 'cat_bord' } = {}) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, userAgent: PW_NAV.devices['iPhone 13'].userAgent, colorScheme: 'dark' });
   const pg = await ctx.newPage();
-  const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  const errs = []; pg.on('pageerror', (e) => errs.push(e.message)); pg.on('crash', () => console.log('   !! la page du navigateur est tombée (crash)'));
   // Les fiches N° sont DÉJÀ sur l'appareil (comme chez lui) : sans elles, une vente lue avant la ligne
   // `main` reçoit un numéro neuf (règle « une annonce sans numéro en reçoit un ») et le banc mesurerait la course.
   const mainData = LIGNES.find((r) => r.id === 'main').data;
@@ -89,7 +90,7 @@ async function ouvrir(b, LIGNES, { offre = 'tenue' } = {}) {
       localStorage.setItem('vrm_room_plan', JSON.stringify({ rooms: [{ id: 'r1', name: 'Garage', room: { w: 8, h: 6, wallH: 3 }, items: [{ id: 'm1', type: 'metal', name: 'Étagère du fond', x: 1, y: 0, w: 1.2, h: 0.5, rows: 5, cols: 2, h3d: 1.25, slots: { '4_0': ['21'] } }] }], active: 'r1' }));
       if (!sessionStorage.getItem('banc_init')) { sessionStorage.setItem('banc_init', '1'); localStorage.setItem('vinted_annonce_numeros', JSON.stringify(m.vinted_annonce_numeros)); localStorage.setItem('vinted_used_numeros', JSON.stringify(m.vinted_used_numeros)); } } catch (_) {}
     localStorage.setItem('vrm_imprimante', JSON.stringify('normale'));
-    window.__partages = []; try { navigator.canShare = () => true; navigator.share = async (d) => { window.__partages.push({ n: d && d.files ? d.files.length : 0, geste: navigator.userActivation ? navigator.userActivation.isActive : null }); }; } catch (_) {}
+    window.__partages = []; window.__ouverts = []; try { navigator.canShare = () => true; navigator.share = async (d) => { if (d && d.files && d.files[0]) window.__ouverts.push(d.files[0]); window.__partages.push({ n: d && d.files ? d.files.length : 0, geste: navigator.userActivation ? navigator.userActivation.isActive : null }); }; } catch (_) {}
     window.__pdfs = [];
     const o = URL.createObjectURL.bind(URL);
     URL.createObjectURL = (blob) => { try { if (blob && blob.type === 'application/pdf') window.__pdfs.push(blob); } catch (_) {} return o(blob); };
@@ -129,16 +130,22 @@ async function ouvrir(b, LIGNES, { offre = 'tenue' } = {}) {
   await pg.route(/\/api\/compte\?[^#]*mode=abonnement/, async (r) => { if (offre === 'tenue') await feu; return r.fallback().catch(() => {}); });
   ctx.on('page', (p) => { if (p !== pg) p.close().catch(() => {}); });
   await srvPret;
-  await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForFunction(() => document.querySelectorAll('[data-vn-rang]').length >= 5 && [...document.querySelectorAll('[data-vn-plein]')].some((e) => e.getClientRects().length), null, { timeout: 60000 }).catch(() => {});
+  await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
+  if (tab === 'cat_ventes') await pg.waitForSelector('[data-fu-imprimer="9201"]', { timeout: 60000 }).catch(() => {});
+  else await pg.waitForFunction(() => document.querySelectorAll('[data-vn-rang]').length >= 5 && [...document.querySelectorAll('[data-vn-plein]')].some((e) => e.getClientRects().length), null, { timeout: 60000 }).catch(() => {});
   return { ctx, pg, errs, repondre };
 }
 const nPdf = (pg) => pg.evaluate(() => window.__pdfs.length);
-async function dernierPdf(pg, nom) {
-  const b64 = await pg.evaluate(async () => { const bl = window.__pdfs[window.__pdfs.length - 1]; if (!bl) return null; const u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); });
-  if (b64 && SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `etiquettes-${nom}.pdf`), Buffer.from(b64, 'base64')); }
-  return b64 ? (await pagesDuPdf(b64)) : [];
+// Les pages des PDF composés (`__pdfs`) ou OUVERTS par lui (`__ouverts`, le fichier remis à iOS) : le lot, ses transporteurs et ses rangées
+// préparées d'avance sont autant de PDF ; `tx` ⇒ seulement les pages de CE bordereau.
+async function pagesDe(pg, nom, quoi = '__pdfs', tx = '') {
+  const L = await pg.evaluate(async (quoi) => { const out = []; for (const bl of window[quoi]) { const u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); out.push(btoa(s)); } return out; }, quoi);
+  const out = []; let garde = null, g = 0;
+  for (const b64 of L) { const P = (await pagesDuPdf(b64)).filter((t) => !tx || t.includes('ETIQUETTE ' + tx)); if (P.length > g) { g = P.length; garde = b64; } out.push(...P); }
+  if (garde && SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `etiquettes-${nom}.pdf`), Buffer.from(garde, 'base64')); }
+  return out;
 }
+const muettes = (pages) => pages.filter((t) => /ETIQUETTE/.test(t) && !/N° ?\d/.test(t)).map((t) => t.slice(0, 80));
 const nums = (pages) => V.filter((v) => new RegExp(`N° ?${v.num}(\\D|$)`).test(pages.join(' ').replace(/ETIQUETTE \S+/g, ''))).map((v) => v.num);
 const photo = async (pg, nom) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `etiquettes-${nom}.png`) }).catch(() => {}); } };
 const texte = (pg) => pg.evaluate(() => document.body.innerText);
@@ -153,8 +160,8 @@ const CAS = {
     await pg.waitForTimeout(6000); const n = await nPdf(pg);
     dit(n === 0, 'avance : l’offre pas lue ⇒ aucun PDF préparé', String(n));
     repondre(); await attendreQue(pg, async () => (await nPdf(pg)) > n); await pg.waitForTimeout(1500);
-    const p = await dernierPdf(pg, 'avance'), v = nums(p);
-    dit(v.length === 5, 'avance : l’offre lue ⇒ le PDF préparé porte les cinq N°', JSON.stringify({ v, p: p.map((x) => x.slice(0, 80)) }));
+    const p = await pagesDe(pg, 'avance'), v = nums(p);
+    dit(v.length === 5 && !muettes(p).length, 'avance : l’offre lue ⇒ le PDF préparé porte les cinq N°', JSON.stringify({ v, muettes: muettes(p) }));
     dit(!errs.length, 'avance : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close();
   },
   async lot(b, L) {
@@ -167,11 +174,11 @@ const CAS = {
     await photo(pg, 'lot-2-apercu'); dit(pret, 'lot : l’aperçu s’ouvre une fois l’offre lue');
     if (pret) await taper(pg, '[data-impr-apercu-imprimer]');
     await attendreQue(pg, async () => { await verifier(pg); return pg.evaluate(() => window.__partages.length > 0 || /Ouvrir le PDF/.test(document.body.innerText)); }, 30000);
-    const p = await dernierPdf(pg, 'lot'), v = nums(p);
-    dit(v.length === 5, 'lot : le PDF porte les cinq N°', JSON.stringify({ v, p: p.map((x) => x.slice(0, 80)) }));
     await photo(pg, 'lot-3-pdf');
     if (!(await pg.evaluate(() => window.__partages.length))) await pg.locator('button:has-text("Ouvrir le PDF"), a:has-text("Ouvrir le PDF")').filter({ visible: true }).first().tap({ timeout: 10000 }).catch(() => {});
     await pg.waitForTimeout(800); const q = await pg.evaluate(() => window.__partages);
+    const p = await pagesDe(pg, 'lot', '__ouverts'), v = nums(p);
+    dit(v.length === 5 && !muettes(p).length, 'lot : le PDF OUVERT porte les cinq N°', JSON.stringify({ v, muettes: muettes(p), pages: p.length }));
     dit(q.length >= 1 && q.every((x) => x.geste !== false), 'lot : le PDF s’ouvre dans SON toucher (le partage d’iPhone a son geste)', JSON.stringify(q));
     dit(!errs.length, 'lot : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close();
   },
@@ -183,11 +190,25 @@ const CAS = {
     const bouton = await attendreQue(pg, async () => pg.evaluate(() => window.__partages.length > 0 || [...document.querySelectorAll('button, a')].some((x) => x.getClientRects().length && /Ouvrir le PDF/.test(x.innerText))));
     await photo(pg, 'ligne-1-ouvrir'); const av = await pg.evaluate(() => window.__partages);
     dit(bouton && av.length === 0, 'ligne : après l’attente, « Ouvrir le PDF » est montré (aucun partage hors du geste)', JSON.stringify({ bouton, av }));
-    const p = await dernierPdf(pg, 'ligne');
-    dit(/N° ?21(\D|$)/.test(p.join(' ').replace(/ETIQUETTE \S+/g, '')), 'ligne : l’étiquette porte SON N° (21)', JSON.stringify(p.map((x) => x.slice(0, 100))));
     await pg.locator('button:has-text("Ouvrir le PDF"), a:has-text("Ouvrir le PDF")').filter({ visible: true }).first().tap({ timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(800);
     const q = await pg.evaluate(() => window.__partages); dit(q.length === 1 && q[0].geste !== false, 'ligne : SON toucher ouvre le PDF', JSON.stringify(q));
+    const p = await pagesDe(pg, 'ligne', '__ouverts');
+    dit(p.length === 1 && /ETIQUETTE 9201/.test(p[0]) && /N° ?21(\D|$)/.test(p[0]), 'ligne : l’étiquette OUVERTE est la sienne et porte SON N° (21)', JSON.stringify(p.map((x) => x.slice(0, 100))));
     dit(!errs.length, 'ligne : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close();
+  },
+  async directe(b, L) {
+    const { ctx, pg, errs, repondre } = await ouvrir(b, L, { tab: 'cat_ventes' });
+    await pg.waitForTimeout(3000); await photo(pg, 'directe-0'); await taper(pg, '[data-fu-imprimer="9201"]'); await pg.waitForTimeout(2500);
+    dit((await nPdf(pg)) === 0, 'directe : rien n’est composé avant l’offre', String(await nPdf(pg)));
+    await pg.waitForTimeout(3500); repondre();
+    const pret = await attendreQue(pg, async () => (await verifier(pg), pg.evaluate(() => window.__partages.length > 0 || [...document.querySelectorAll('button, a')].some((x) => x.getClientRects().length && /Ouvrir le PDF/.test(x.innerText)))));
+    await photo(pg, 'directe-1-ouvrir'); const av = await pg.evaluate(() => window.__partages);
+    if (!av.length) await pg.locator('button:has-text("Ouvrir le PDF"), a:has-text("Ouvrir le PDF")').filter({ visible: true }).first().tap({ timeout: 10000 }).catch(() => {});
+    await pg.waitForTimeout(800); const q = await pg.evaluate(() => window.__partages);
+    const p = await pagesDe(pg, 'directe', '__ouverts');
+    dit(p.length === 1 && /ETIQUETTE 9201/.test(p[0]) && /N° ?21(\D|$)/.test(p[0]), 'directe : l’étiquette OUVERTE porte SON N° (21)', JSON.stringify({ p: p.map((x) => x.slice(0, 100)), composees: (await pagesDe(pg, 'directe-composee', '__pdfs', '9201')).map((x) => x.slice(0, 100)) }));
+    dit(pret && q.length === 1 && q[0].geste !== false, 'directe : le PDF s’ouvre dans SON toucher', JSON.stringify({ pret, av, q }));
+    dit(!errs.length, 'directe : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close();
   },
   async jamais(b, L) {
     const { ctx, pg, errs } = await ouvrir(b, L);
@@ -198,15 +219,16 @@ const CAS = {
     dit((await nPdf(pg)) === 0, 'jamais : « Attendre » n’imprime rien', String(await nPdf(pg)));
     await taper(pg, '[data-vn-imprimer-ligne*="9202"], [data-vn-rang*="9202"] [data-vn-imprimer-ligne]'); await attendreQue(pg, async () => /Offre pas encore lue/.test(await texte(pg)), 25000);
     await pg.evaluate(() => { const x = [...document.querySelectorAll('button')].filter((e) => e.innerText.trim() === 'Imprimer sans numéro').pop(); if (x) x.click(); });
-    await attendreQue(pg, async () => (await nPdf(pg)) > 0, 30000); const p = await dernierPdf(pg, 'jamais');
+    await attendreQue(pg, async () => (await nPdf(pg)) > 0, 30000); const p = await pagesDe(pg, 'jamais', '__pdfs', '9202');
     dit(p.length && /Bravo/.test(p.join(' ')) && !/N°/.test(p.join(' ')), 'jamais : « Imprimer sans numéro » ⇒ le titre seul, demandé par lui', JSON.stringify(p.map((x) => x.slice(0, 100))));
     dit(!errs.length, 'jamais : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close();
   },
   async inconnu(b, L) {
-    const L2 = L.map((r) => (r.id !== 'harvest_111_txn_9204' ? r : { ...r, data: { ...r.data, payload: { transaction: { id: 9204, item_id: 'i999999' } } } }));
+    const L2 = L.filter((r) => r.id !== 'harvest_111_txn_9204');   // la transaction n'a pas été lue : aucune identité, aucun N° (une annonce CONNUE sans N° en reçoit un)
     const { ctx, pg, errs } = await ouvrir(b, L2, { offre: 'lue' });
     await pg.waitForTimeout(6000); const n0 = await nPdf(pg); await taper(pg, '[data-vn-imprimer-ligne*="9204"], [data-vn-rang*="9204"] [data-vn-imprimer-ligne]');
-    await attendreQue(pg, async () => pg.evaluate((n) => window.__pdfs.length > n || window.__partages.length > 0, n0), 40000); await pg.waitForTimeout(1200); const p = await dernierPdf(pg, 'inconnu');
+    // Sa transaction jamais lue : au bout de 8 s VRM le DEMANDE ; il imprime quand même.
+    await attendreQue(pg, async () => pg.evaluate((n) => { const x = [...document.querySelectorAll('button')].filter((e) => e.innerText.trim() === 'Imprimer sans numéro').pop(); if (x && !window.__sans) { window.__sans = 1; x.click(); } return window.__pdfs.length > n || window.__partages.length > 0; }, n0), 40000); await pg.waitForTimeout(1200); const p = await pagesDe(pg, 'inconnu', '__pdfs', '9204');
     dit(/Delta/.test(p.join(' ')) && /N° ?\?/.test(p.join(' ')), 'inconnu : un N° absent se DIT sur l’étiquette (« titre · N° ? »), sans attente sans fin', JSON.stringify(p.map((x) => x.slice(0, 120))));
     dit(!errs.length, 'inconnu : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close();
   },
