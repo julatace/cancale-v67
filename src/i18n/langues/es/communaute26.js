@@ -1,7 +1,7 @@
 // (26 déc.) Communauté : catégories du classement, position au hasard, étape d'arrivée, lien de groupe, porte-monnaie.
 export default {
   "cr.toi": "Tú",
-  "cr.taPlace": "Estás en el puesto {rang} de {n}",
+  "cr.taPlace": "Estás {rang} de {n}",
   "cr.pasEncore": "Aún sin clasificar",
   "cr.premier": "Nadie por delante de ti.",
   "cr.encore.ventes": {"one": "{n} venta más para alcanzar a {pseudo}.", "other": "{n} ventas más para alcanzar a {pseudo}."},

@@ -49,7 +49,7 @@ export default function TableauClassement({ critere, titre, periode, n, lignes, 
       </ol> : null}
       {moi ? <div className="cr-moi" data-cr-moi={moi.rang === null ? 'sans-rang' : moi.rang} {...{ ['data-' + (famille === 'pm' ? 'pm-moi' : 'cm-rang-moi')]: moi.rang === null ? 'sans-rang' : moi.rang }}>
         <span className="cr-photo">{Avatar && ligneMoi ? <Avatar profil={ligneMoi}/> : null}</span>
-        <span className="cr-moi-t"><b>{moi.rang === null ? tr('cr.pasEncore') : tr('cr.taPlace', { rang: moi.rang, n })}</b>
+        <span className="cr-moi-t"><b>{moi.rang === null ? tr('cr.pasEncore') : tr('cr.taPlace', { rang: tr(moi.rang === 1 ? 'l13.cm.rang1' : 'l13.cm.rang', { n: moi.rang }), n })}</b>
           <small>{moi.rang === 1 ? tr('cr.premier') : dessus ? tr(CRITERES_EUROS.has(critere) ? 'cr.encoreEuros' : 'cr.encore.' + critere, { n: dessus.ecart, m: valeurTexte(critere, dessus.ecart), pseudo: dessus.pseudo }) : tr('cr.continue')}</small></span>
         <b className="cr-val">{auMoins(moi)}{val(moi)}</b>
       </div> : inscrit === false ? <p className="cr-note" data-pm-moi="absent">{tr('cr.absent')}</p> : null}
