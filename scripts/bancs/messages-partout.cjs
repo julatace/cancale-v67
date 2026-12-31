@@ -225,7 +225,7 @@ const ouverte = (conv) => { const b = [...document.querySelectorAll('[data-fils-
       dit(!!(await attendreQue(pg, ouverte, LOIN, 15000)), `P6 ${nom} : app ouverte sur « Non lues » ⇒ la 72e conversation du compte est montrée et ouverte`);
       // (d) les offres au-dessus du prix mini : « À répondre ».
       await pg.goto('https://vrm.center/?tab=messages&site=vinted&cible=offres', { waitUntil: 'domcontentloaded' });
-      dit(!!(await attendreQue(pg, () => { const b = [...document.querySelectorAll('[data-msg-vue="arepondre"]')].find((x) => x.getClientRects().length); return b && b.getAttribute('aria-pressed') === 'true' ? true : null; }, null, 20000)), `P6 ${nom} : la notification des offres ouvre « À répondre »`);
+      dit(!!(await attendreQue(pg, () => { const b = [...document.querySelectorAll('[data-msg-vue="arepondre"]')].find((x) => x.getClientRects().length); return b && b.getAttribute('aria-checked') === 'true' ? true : null; }, null, 20000)), `P6 ${nom} : la notification des offres ouvre « À répondre »`);
       // (e) une conversation que VRM n'a pas lue.
       await pg.goto('https://vrm.center' + lien('7999999', A), { waitUntil: 'domcontentloaded' });
       const abs = await attendreQue(pg, () => { const p = document.querySelector('[data-cible-absente="conv"]'), a = p && p.querySelector('[data-cible-ouvrir-vinted]'); return a ? { h: a.getAttribute('href'), haut: Math.round(a.getBoundingClientRect().height) } : null; }, null, 30000);

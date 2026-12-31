@@ -82,6 +82,7 @@ html body [data-cible-eclaire][data-cible-eclaire]:not(#_):not(#_) {
 }
 .vrm-cible-absente > span { flex: 1; min-width: 0; }
 .vrm-cible-absente > :is(button, a) { flex: none; min-height: 44px; min-width: 44px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.vrm-cible-absente > a { display: inline-flex; align-items: center; text-decoration: none; color: var(--vrm-vif, inherit); }
 
 /* Sur ordinateur, la barre du haut RESTE en haut quand la page défile : la
    recherche (et « / ») est joignable de partout, et son panneau tombe toujours

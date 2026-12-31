@@ -44,7 +44,7 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 //       titre et sa colonne (largeur max c, centrée dans la coque ; p retrait, d/e décalage de la page — Aujourd'hui) ;
 //       mesuré à 1100, 1280 et 1512. E-mails : son titre porte sa phrase d'aide (une donnée de mise en page à part), non posé.
 const ECRANS = {
-  journee: { k: 'nav.journee.court', a: 1, b: ['scan', 'grille'], o: 1 },
+  journee: { k: 'nav.journee.court', a: 1, s: 1, b: ['scan', 'grille'], o: 1 },   // s : le titre garde sa taille (28) même avec un rond de moins (31 déc.)
   // (28 déc., v18-visuel2) Ventes au niveau 1 : loupe, « ⋯ », Menu ; (31 déc., v19) plus de rond Messages nulle part ;
   // dans l'espace Vinted, Ventes et Achats portent aussi le « ⋯ » de leur feuille (App.jsx `rondMenu`, posé dès l'attente de l'espace).
   ventes: { k: 'nav.ventes', a: 1, b: ['loupe', 'plus', 'grille'], e: ['loupe', 'plus'], o: 1 },
@@ -288,7 +288,7 @@ function corps() {
     // (src/natif/Page.jsx `ajuster`) : « Aujourd’hui » s'écrivait en 34 puis rapetissait à l'arrivée de l'écran.
     if (!E.d) {
       var place = (window.innerWidth || 390) - 19 - 48 * ronds.length + 4 - 22 - (E.a ? 44 : 0);
-      if (titre.offsetWidth > place) { titre.style.fontSize = '28px'; titre.style.letterSpacing = '-.6px'; if (titre.offsetWidth > place) { titre.style.fontSize = '21px'; titre.style.letterSpacing = '-.4px'; } }
+      if (E.s || titre.offsetWidth > place) { titre.style.fontSize = '28px'; titre.style.letterSpacing = '-.6px'; if (titre.offsetWidth > place) { titre.style.fontSize = '21px'; titre.style.letterSpacing = '-.4px'; } }
     }
     titre.innerHTML = '<span data-sq-repere="titre">' + titre.innerHTML + '</span>';
     if (E.a) { titre.innerHTML += '<svg class="bs-aide" data-sq-repere="aide" width="20" height="20" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.4 8.6a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.1-2.6 3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="11" cy="15.7" r="1.05" fill="currentColor"/></svg>'; }
