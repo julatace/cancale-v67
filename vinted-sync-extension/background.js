@@ -11454,7 +11454,10 @@ function refusDeVinted(r) {
   if (r.ok || st < 400) return false;
   let t = '';
   try { t = typeof r.text === 'string' && r.text ? r.text.slice(0, 4000) : (r.json == null ? '' : JSON.stringify(r.json).slice(0, 4000)); } catch (_) {}
-  return /captcha|datadome|too many requests|trop de (?:demandes|requ[eê]tes)/i.test(t);
+  // 31 déc. (<verif-prouvee-regle>) : toute page HTML de Vinted (404, 410…) porte la balise DataDome et un cadre reCAPTCHA — les mots
+  //    « datadome » / « captcha » ne prouvent aucun refus. L'adresse ou la phrase d'un DÉFI (la même que `estCaptchaVinted`), ou
+  //    « trop de demandes », seulement.
+  return RE_DEFI_VINTED.test(t) || /too many requests|trop de (?:demandes|requ[eê]tes)/i.test(t);
 }
 async function uidDeQui(qui) {
   if (qui == null) return compteConnecte('www.vinted.fr');
@@ -11723,6 +11726,7 @@ try { if (chrome.cookies && chrome.cookies.onChanged) chrome.cookies.onChanged.a
 // Les freins d'une réponse de Vinted (pause 429/403, prudence, carnet, captcha, session expirée) — la même règle pour une
 // réponse à l'heure et pour une réponse tardive (17 déc., constat 6).
 async function freinsReponseVinted(r, quoi, qui, req) {
+  if (r && r.freinDiffere === true && Number(r.status) === 403) { noterDiag('frein_differe_suppression'); return; }   // <suppression-absente-regle> : `suppression403` décide
   // 5.803 (<frein-de-regle>) : une série dans la page dit LA requête refusée (`r.req`) ; sinon la demande annoncée.
   const reqFrein = (r && r.req && typeof r.req === 'object' && r.req.c) ? r.req : (req || null);
   if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()), reqFrein);
@@ -11742,6 +11746,13 @@ async function freinsReponseVinted(r, quoi, qui, req) {
   //    5.817 (<session-page-regle>) : la session renouvelée par la page de Vinted d'abord ; l'arrêt seulement si elle ne l'est pas.
   if (r && r.viaPage && Number(r.status) === 401) { if (await renouvelerSessionPage(qui)) r.sessionRenouvelee = true; else await poserArret(qui, 'deconnecte', 401); }
   else if (r && r.viaPage && r.ok) await leverDeconnecte(qui);
+  // 31 déc. (<verif-prouvee-regle>) : une réponse NORMALE de SA page (2xx, JSON lu) prouve que Vinted ne la bloque pas — un arrêt de
+  //    vérification resté posé (d'une version d'avant, d'un faux signe) tombe par la MÊME preuve qu'une capture de la page
+  //    (`noterLuNormal` : seulement une réponse venue plus de 15 s après l'arrêt), la couche de sécurité aussi (`secuLectureNormale`).
+  if (r && r.viaPage && r.ok && r.json != null && Number(r.status) >= 200 && Number(r.status) < 300) {
+    const u = await uidDeQui(qui).catch(() => null);
+    if (u && /^\d{1,20}$/.test(String(u))) { await noterLuNormal(String(u)).catch(() => {}); await secuLectureNormale('vinted', String(u)).catch(() => false); }
+  }
 }
 
 // Un GET Vinted authentifie pour un compte donne (depuis le navigateur).
@@ -28192,6 +28203,19 @@ async function lireAnnonceRepub(acc, cible) {
   if (it && typeof it === 'object') return { etat: 'la', brouillon: it.is_draft === true, enLigne: it.is_draft === false, fermee: it.is_closed === true };
   return { etat: null, status: (r && r.status) || 0 };
 }
+// <suppression-absente-regle> 31 déc. : la suppression a reçu un 403 SANS défi (`freinDiffere`). L'annonce est RELUE une fois :
+//   partie (404/410) ou fermée (vendue, retirée) ⇒ { absente: true } — aucun frein, « l'annonce n'est plus en ligne » ;
+//   toujours là, ou pas su ⇒ { absente: false } et les freins d'un vrai 403 posés MAINTENANT (pause, prudence, carnet, sécurité).
+const RAISON_SUPP_ABSENTE = "L'annonce n'est plus en ligne sur Vinted (vendue, fermée ou déjà retirée) : rien n'a été supprimé et Vinted ne freine pas. Le brouillon est gardé sur Vinted : publie-le ou supprime-le toi-même.";
+async function suppression403(acc, uid, id, rd) {
+  if (!(rd && Number(rd.status) === 403 && rd.freinDiffere === true)) return null;
+  let l = null; try { l = await lireAnnonceRepub(acc, id); } catch (_) { l = null; }
+  if (l && (l.etat === 'partie' || (l.etat === 'la' && l.fermee === true))) { noterDiag('repub_suppression_403_absente'); return { absente: true }; }
+  noterDiag('repub_suppression_403_vrai');
+  try { await secuObserver('vinted', uid, rd.vu || { status: 403 }); } catch (_) {}
+  await freinsReponseVinted(Object.assign({}, rd, { freinDiffere: false }), 'repub', acc, null);
+  return { absente: false };
+}
 // Un code d'arrêt qui n'a RIEN touché et qui passe (la paire se relance d'elle-même sur SON « Reprendre »).
 const ARRETS_RELANCABLES = new Set(['tout-arrete', 'verification', 'secu-robot', 'vinted-pause', 'onglet-vinted', 'frein-refus', 'interrompue', 'quota', 'quota-jour', 'plafond', 'en-cours', 'file', 'hors-file', 'offre', 'discretion']);
 // Un passage resté « enregistre » plus de 10 min a été INTERROMPU (service
@@ -28475,7 +28499,10 @@ async function reprendreRepub(msg) {
       if (rd && rd.incertain) { if (recu.at) await rendreActions(uid, recu.at, 1); await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine', ...valP }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
       if (pasParti(rd)) { if (recu.at) await rendreActions(uid, recu.at, 2); return { accepte: false, code: rd.sansPage ? 'onglet-vinted' : 'vinted-pause', raison: `${rd.sansPage ? raisonSansPage(rd) : (rd.raison || 'Vinted demande de ralentir')} — rien n'a été supprimé.` }; }
       if (!rd || rd.status === 0 || rd.status >= 500) { if (recu.at) await rendreActions(uid, recu.at, 1); await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine', ...valP }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
-      if (!rd.ok) { if (recu.at) await rendreActions(uid, recu.at, 1); await poserFreinRepub(uid, rd, 'suppression'); await majVersBrouillon(uid, id, { cause: `suppression-refusee-${rd.status}`, envoi: null }); return { accepte: true, etape: 'echec', draftId, raison: `Vinted a refusé de retirer l'ancienne annonce (${rd.status}) — elle est toujours en ligne, le brouillon attend.` }; }
+      { const s4 = parPage ? await suppression403(acc, uid, id, rd) : null;
+        if (s4 && s4.absente) { if (recu.at) await rendreActions(uid, recu.at, 2); await majVersBrouillon(uid, id, { cause: 'suppression-absente', envoi: null }); return { accepte: true, etape: 'echec', draftId, code: 'annonce-absente', statut: 403, raison: RAISON_SUPP_ABSENTE }; }
+        if (parPage && Number(rd.status) === 403) { if (recu.at) await rendreActions(uid, recu.at, 1); await majVersBrouillon(uid, id, { cause: 'suppression-pause-403', envoi: null }); return { accepte: true, etape: 'echec', draftId, code: 'vinted-pause', statut: 403, raison: "Vinted a bloqué la suppression (403) : l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend." }; } }
+      if (!rd.ok) { if (recu.at) await rendreActions(uid, recu.at, 1); await poserFreinRepub(uid, rd, 'suppression'); await majVersBrouillon(uid, id, { cause: `suppression-refusee-${rd.status}`, envoi: null }); return { accepte: true, etape: 'echec', draftId, code: 'refus', statut: Number(rd.status) || 0, raison: `Vinted a refusé de retirer l'ancienne annonce (${rd.status}) — elle est toujours en ligne, le brouillon attend.` }; }
       // (29 déc., revue) la 2ᵉ place RESTE prise et passe à `refaireBrouillon` (un jeton que seul ce fond connaît) : entre la
       //    suppression et la mise en ligne, aucun autre geste ne peut la prendre.
       await noterRepubJour(uid); if (recu.at) placeGardee = placeReservee(uid, recu.at, 1);
@@ -30362,9 +30389,15 @@ async function vintedPageRepub(acc, adresse, corps, options = {}) {
       noterDiag('repub_csrf_' + (o.source || 'inconnu'));
       if (o.differe) noterDiag('repub_csrf_fond_perime');
       const ent = o.entetes && typeof o.entetes === 'object' ? o.entetes : {};
-      await secuObserver('vinted', uid, { status: o.status, json: o.json, texte: o.texte, entetes: ent });
+      // 31 déc. (<suppression-absente-regle>, photo de Julien : un article VENDU, puis un du Cloud ⇒ « Vinted a refusé de retirer
+      //    l'annonce (403) » puis TOUT le panneau « Pause : Vinted freine ») : un 403 SANS défi sur la suppression d'une annonce peut
+      //    dire « cette annonce n'est plus en ligne » (vendue, fermée, retirée). Ses freins (pause 403, prudence, carnet) attendent
+      //    UNE relecture de l'annonce (`suppression403`) : absente ⇒ aucun frein ; toujours là ou pas su ⇒ les MÊMES freins qu'avant.
+      const vu = { status: o.status, json: o.json, texte: o.texte, entetes: ent };
+      const supp403 = Number(o.status) === 403 && /^\/api\/v2\/items\/\d{1,15}\/delete$/.test(String(adresse)) && !secuDefi(vu) && !estCaptchaVinted(vu);
+      if (!supp403) await secuObserver('vinted', uid, vu);
       try { sansRejet(tracerRepub(acc, 'POST', adresse, photo ? null : corps, o), 'trace_repub'); } catch (_) {}
-      return { status: o.status, ok: o.ok, json: o.json, viaPage: true, incertain: !!o.reseau, retryAfter: ent['retry-after'] || null };
+      return { status: o.status, ok: o.ok, json: o.json, viaPage: true, incertain: !!o.reseau, retryAfter: ent['retry-after'] || null, ...(supp403 ? { freinDiffere: true, vu } : {}) };
     } catch (_) { return { status: 0, ok: false, json: null, incertain: true }; }
   } }).finally(finObs);
   // Une pause (403/429 d'avant), un captcha, le sas des favoris : RIEN n'est parti.
@@ -30589,6 +30622,11 @@ async function recreerParRequetes(c) {
     //    republication), « Vinted a refusé de retirer l'annonce (429) », « supprime le brouillon en trop, puis relance ». Désormais :
     //    rien n'est supprimé, le brouillon est GARDÉ (« a-publier », son identifiant), la pause de Vinted tient (aucune requête avant
     //    son heure), et « Reprendre » (ou la série, seule, à la fin de la pause) repart de CE brouillon : jamais un second.
+    { const s4 = await suppression403(acc, uid, id, rd);
+      if (s4 && s4.absente) {
+        await majVersBrouillon(uid, id, { etat: 'fait', draftId, supprime: false, cause: 'suppression-absente', envoi: null });
+        return fin({ accepte: true, etape: 'echec', draftId, code: 'annonce-absente', statut: 403, raison: RAISON_SUPP_ABSENTE });
+      } }
     if (!rd.ok && freinVinted(Number(rd.status))) {
       noterDiag(`repub_req_suppression_pause_${rd.status}`);
       const pz = await pauseVinted().catch(() => null);
@@ -30602,7 +30640,7 @@ async function recreerParRequetes(c) {
       noterDiag(`repub_req_suppression_refusee_${rd.status}`);
       await poserFreinRepub(uid, rd);
       await majVersBrouillon(uid, id, { etat: 'fait', draftId, supprime: false, cause: `suppression-refusee-${rd.status}`, envoi: null });
-      return fin({ accepte: true, etape: 'echec', draftId, raison: `Vinted a refusé de retirer l'annonce (${rd.status}) — elle est toujours en ligne. Le brouillon rangé sur Vinted est en trop : VRM le supprime pour toi (panneau VRM, sur le brouillon : « Supprimer », confirmé), puis relance Republier.` });
+      return fin({ accepte: true, etape: 'echec', draftId, code: 'refus', statut: Number(rd.status) || 0, raison: `Vinted a refusé de retirer l'annonce (${rd.status}) — elle est toujours en ligne. Le brouillon rangé sur Vinted est en trop : VRM le supprime pour toi (panneau VRM, sur le brouillon : « Supprimer », confirmé), puis relance Republier.` });
     }
     await noterRepubJour(uid);
     await preuveModif(id, 'supprimee');
@@ -30821,7 +30859,7 @@ async function supprimerParFormulaire(acc, uid, id, tab, draftId, versB) {
   if (!rd.ok) {
     await poserFreinRepub(uid, { status: rd.status, json: rd.json });
     await majVersBrouillon(uid, id, { etat: 'fait', draftId, supprime: false, cause: `suppression-refusee-${rd.status}`, envoi: null });
-    return { ok: false, parti: true, r: { accepte: true, etape: 'echec', draftId, raison: `Vinted a refusé de retirer l'annonce (${rd.status}) — elle est toujours en ligne. Le brouillon rangé sur Vinted est en trop : VRM le supprime pour toi (panneau VRM, sur le brouillon : « Supprimer », confirmé), puis relance Republier.` } };
+    return { ok: false, parti: true, r: { accepte: true, etape: 'echec', draftId, code: 'refus', statut: Number(rd.status) || 0, raison: `Vinted a refusé de retirer l'annonce (${rd.status}) — elle est toujours en ligne. Le brouillon rangé sur Vinted est en trop : VRM le supprime pour toi (panneau VRM, sur le brouillon : « Supprimer », confirmé), puis relance Republier.` } };
   }
   await noterRepubJour(uid);
   await preuveModif(id, 'supprimee');   // 5.423 : Vinted a accepté la suppression (réponse de la page)
@@ -33641,7 +33679,12 @@ function secuDefi(rep) {
   const e = r.entetes && typeof r.entetes === 'object' ? r.entetes : {};
   // ⚠️ `x-datadome: protected` accompagne AUSSI les réponses normales d'un site protégé :
   //    l'en-tête ne vaut « contrôle » que sur un REFUS (≥ 400) ; `cf-mitigated: challenge` est un défi.
-  if (st >= 400 && (/protected|blocked/i.test(String(e['x-datadome'] || '')) || /^\d+$/.test(String(e['x-dd-b'] || '').trim()))) return 'robot';
+  // ⚠️ 31 déc. (<verif-prouvee-regle>, Julien : « ça met que le site demande une vérification alors que c'est totalement faux ») :
+  //    `x-datadome: protected` accompagne TOUTE réponse d'un site protégé, refus ordinaires compris (400 d'un champ, 404 d'une annonce
+  //    déjà retirée, 422…) — il ne prouve aucun défi. Seul un REFUS de DataDome (403/429) qui porte `x-dd-b` ou `x-datadome: blocked`
+  //    en est un ; sinon le corps du refus (l'adresse du défi), la page qui l'a VU (`defi`), ou `cf-mitigated: challenge`.
+  const refusDD = st === 403 || st === 429;
+  if (refusDD && (/blocked/i.test(String(e['x-datadome'] || '')) || /^\d+$/.test(String(e['x-dd-b'] || '').trim()))) return 'robot';
   if (/challenge/i.test(String(e['cf-mitigated'] || ''))) return 'robot';
   // ⚠️ 5.583 : une réponse NORMALE (< 400) n'est jamais un défi par son texte — toute page HTML d'un site protégé porte la
   //    balise DataDome et un cadre reCAPTCHA (`\bdatadome\b`, `recaptcha` y sont partout). Seuls un défi VU par la page
@@ -33650,7 +33693,7 @@ function secuDefi(rep) {
   if (st < 400) return '';
   let txt = String(r.texte || '').slice(0, 6000);
   try { if (r.json != null) txt += ' ' + JSON.stringify(r.json).slice(0, 6000); } catch (_) {}
-  if (/captcha-delivery\.com|geo\.captcha|cf-chl|challenge-platform|hcaptcha\.com\/|turnstile|just a moment|verify you are (?:a )?human|v[ée]rifi(?:e|er) que vous [êe]tes (?:un )?humain|"captcha"\s*:/i.test(txt)) return 'robot';
+  if (refusDD && /captcha-delivery\.com|geo\.captcha|cf-chl|challenge-platform|hcaptcha\.com\/|turnstile|just a moment|verify you are (?:a )?human|v[ée]rifi(?:e|er) que vous [êe]tes (?:un )?humain|"captcha"\s*:/i.test(txt)) return 'robot';
   if (st >= 400 && /automat|activit[ée] inhabituelle|unusual activity|suspicious|restreint|restricted|suspendu|suspended|banned|bloqu[ée]/i.test(txt)) return 'restreint';
   return '';
 }
@@ -34643,6 +34686,27 @@ async function arretToutPourCarte(uid) {
   if (/^\d{1,20}$/.test(String(uid || ''))) autres = await avecDelai(actionsAutresNavigateurs(String(uid)), 1500, null).catch(() => null);
   return etatToutArrete(autres).catch(() => null);
 }
+// 31 déc. (<reprise-relance-serie-regle>, photo de Julien : « Arrêtée avant de commencer · Ton annonce est intacte » et « Tout est arrêté :
+//   touche « Reprendre » dans VRM pour que les gestes automatiques repartent ») : SON « Reprendre » levait l'arrêt, mais la série de
+//   l'atelier arrêtée PAR CET ARRÊT (porte `tout-arrete`, rien de parti pour l'article : aucune étape prouvée) restait arrêtée. Elle
+//   reprend désormais, de CET article, dans 20 à 60 s, dans toutes ses gardes. Une série qu'il a arrêtée lui-même (`atelierArreter`, sans
+//   `arret`) ou un article déjà entamé (brouillon, suppression) ne repart pas seul : son « Reprendre » à lui.
+async function relancerAtelierApresReprise() {
+  const a = await atelierEtat();
+  if (!a || a.etat !== 'arretee' || !a.arret || String(a.arret.code || '') !== 'tout-arrete') return false;
+  const id = String(a.ids && a.ids[a.i] || ''), p = id && a.paires ? a.paires[id] : null;
+  if (!id || String(a.arret.id || '') !== id || !p || p.etape !== 'arret' || (p.derniere && p.derniere !== 'coffre') || p.cachee) return false;
+  if ((await toutArreteDepuis(null).catch(() => 1)) > 0) return false;
+  const du = Date.now() + tirerEntre(20000, 60000);
+  const ok = await modifierAtelier((cur) => {
+    if (!cur || cur.etat !== 'arretee' || !cur.arret || cur.arret.code !== 'tout-arrete' || String(cur.ids[cur.i]) !== id) return null;
+    delete cur.paires[id]; delete cur.arret; delete cur.finLe; cur.etat = 'cours'; cur.prochain = du; return cur;
+  }).catch(() => null);
+  if (!ok) return false;
+  noterDiag('atelier_reprend_apres_tout');
+  try { setTimeout(() => { sansRejet(atelierRepubTick(), 'atelier_reprise_tout'); }, Math.max(0, du - Date.now()) + 50); } catch (_) {}
+  return true;
+}
 async function poserToutArrete(on, apres = 0, dire = true) {
   // 5.520 : une levée (SON « Envoyer ») est datée APRÈS tout drapeau vu, même d'une horloge en avance (autre ordinateur, +60 s) :
   //    la plus récente gagne, la sienne doit gagner.
@@ -34652,6 +34716,7 @@ async function poserToutArrete(on, apres = 0, dire = true) {
   try { await chrome.storage.local.set({ vrmToutArrete: { on: on === true, at: t, ...(apIci() ? { ap: apIci() } : {}) } }); } catch (_) { return { ok: false }; }
   try { await chrome.storage.local.remove('vrmDiscretionReglages'); } catch (_) {}
   if (on !== true) { try { const l = (await secuArretsConnus())[0]; if (l && l.on) await secuPoserArret(false, 'carte', t - 1, true); } catch (_) {} }   // v18 : et l'arrêt de Sécurité des comptes, dit relancé là aussi
+  if (on !== true) sansRejet(relancerAtelierApresReprise(), 'atelier_reprise_tout');   // 31 déc. (<reprise-relance-serie-regle>)
   if (dire) {
     noterDiag(on ? 'tout_arrete' : 'tout_repris');
     sansRejet(noterRobot(on ? 'arret' : 'reprise', {}, '', ''), 'robot_journal');   // 5.670
@@ -34882,7 +34947,7 @@ let _partageLu = null;                  // { at, d } : la dernière lecture de l
 let _tourPartage = {};                  // site → { uid, jusqua } : le tour que CE navigateur sait tenir
 const PHRASE_PARTAGE_PAS_SU = 'VRM n’a pas pu vérifier si un autre compte agit sur un autre navigateur : il attend 1 min avant d’agir seul.';
 // Ce qui retient `u` dans la ligne partagée `d` : null (rien) ou { quoi, ms }.
-function blocagePartage(d, u, sorte, t) {
+function blocagePartage(d, u, sorte, t, sansSerie = false) {
   const site = siteDiscretion(u);
   const v = d && d.verrous && typeof d.verrous === 'object' ? d.verrous[site] : null;
   // Un tour vaut s'il est d'un AUTRE compte, pas fini, et pris il y a moins de VERROU_COMPTE_MS (+1 min) :
@@ -34890,7 +34955,7 @@ function blocagePartage(d, u, sorte, t) {
   if (v && typeof v === 'object' && v.uid && String(v.uid) !== u && Number(v.jusqua) > t && Number(v.at) > t - VERROU_COMPTE_MS - 60000) {
     return { quoi: 'autre-compte', ms: Math.min(Number(v.jusqua) - t, VERROU_COMPTE_MS) };
   }
-  if (SORTES_SERIE.includes(sorte)) {
+  if (SORTES_SERIE.includes(sorte) && !sansSerie) {
     const s = d && d.series && typeof d.series === 'object' ? d.series[cleSerie(u, sorte)] : null;
     const ec = Math.min(Number(s && s.ecart) || 0, SERIE_ECART_MAX_MS);
     if (s && typeof s === 'object' && s.uid && String(s.uid) !== u && Number(s.dernier) + ec > t && Number(s.dernier) <= t + 60000) {
@@ -34911,7 +34976,7 @@ async function lirePartage() {
 // Prendre le tour (geste automatique qui veut partir). Rend null (le tour est à `u`) ·
 // { quoi, ms } (un autre compte l'a, ou la même série vient de passer ailleurs) ·
 // { quoi: 'partage-pas-su' } (lecture ou écriture ratée : attendre).
-async function prendreTourPartage(u, sorte) {
+async function prendreTourPartage(u, sorte, sansSerie = false) {
   const site = siteDiscretion(u);
   const t0 = Date.now();
   const connu = _tourPartage[site];
@@ -34923,7 +34988,7 @@ async function prendreTourPartage(u, sorte) {
   const r = await modifierLigneCas(DISCRETION_PARTAGEE, (d0) => {
     const d = d0 && typeof d0 === 'object' ? d0 : {};
     const t = Date.now();
-    bloque = blocagePartage(d, u, sorte, t);
+    bloque = blocagePartage(d, u, sorte, t, sansSerie);
     if (bloque) { _partageLu = { at: t, d }; return undefined; }
     const v = d.verrous && typeof d.verrous === 'object' ? d.verrous[site] : null;
     if (v && String(v.uid) === u && Number(v.jusqua) > t + 60000 && Number(v.at) > t - VERROU_COMPTE_MS - 60000) { _tourPartage[site] = { uid: u, jusqua: Number(v.jusqua) }; _partageLu = { at: t, d }; return undefined; }
@@ -34960,6 +35025,14 @@ async function noterPartage(u, sorte) {
   _partageLu = null;
   if (r === null) noterDiag('discretion_partagee_pas_ecrite');
   return r;
+}
+// <ecart-a-lui-regle> L'article d'une republication (`cle` « repub:<id> ») est-il dans la série de l'atelier de CE compte ?
+//   Le coffre de l'atelier (`vrmAtelierRepub`) seulement : en cours, ou arrêtée et reprise par lui. Pas su ⇒ false (l'écart tient).
+async function serieAtelierDe(uid, cle) {
+  const m = /^repub:(\d{1,15})$/.exec(String(cle || ''));
+  if (!m) return false;
+  const a = await atelierEtat().catch(() => null);
+  return !!(a && String(a.uid) === String(uid) && ['cours', 'arretee'].includes(a.etat) && Array.isArray(a.ids) && a.ids.map(String).includes(m[1]));
 }
 // LA PORTE DES GESTES AUTOMATIQUES (points 3, 4, 5, 6, 13). `sorte` : 'offre' ·
 // 'republier' · 'baisse_prix' · 'favori' · 'bordereau' · 'auto'. Rend `null` (passe)
@@ -35023,7 +35096,13 @@ async function porteDiscretion(uid, sorte, opts = {}) {
   if (ouv && Number(ouv.depuis) + Number(ouv.attente || 0) > t) { const ms = Number(ouv.depuis) + Number(ouv.attente) - t; return att(ms, 'ouverture', `${siteDiscretion(u) === 'vc' ? 'Vestiaire' : siteDiscretion(u) === 'lbc' ? 'Leboncoin' : 'Vinted'} vient d’être ouvert : VRM attend ${minutes(ms)} min avant d’agir seul.`); }
   const v = await lireLocal(cleVerrouCompte(u));
   if (v.uid && String(v.uid) !== u && Number(v.jusqua) > t) { const ms = Number(v.jusqua) - t; return att(ms, 'autre-compte', `Un autre compte vient d’agir dans ce navigateur : VRM attend ${minutes(ms)} min.`); }
-  if (SORTES_SERIE.includes(sorte)) {
+  // ⚠️ 31 déc. (<ecart-a-lui-regle>, Julien : « j'avais mis huit minutes de délai entre chaque et ça m'a mis 40 minutes […] le délai
+  //    est beaucoup trop long, corrige ça ») : une série QU'IL A LANCÉE dans l'atelier Republier (SES articles, SON ordre, SON écart)
+  //    n'attend plus l'écart de discrétion « la même série vient de passer sur un autre compte » (20 à 60 min tirées) : SON écart est
+  //    le délai. Reste : un compte à la fois (le TOUR d'un autre compte qui agit en ce moment, `autre-compte`, tenu ci-dessous), les
+  //    plafonds, la pause 403/429, le frein après un vrai refus, l'arrêt au captcha. Les séries automatiques (baisses, favoris) gardent l'écart.
+  const serieLui = sorte === 'republier' && await serieAtelierDe(u, opts.cle).catch(() => false);
+  if (SORTES_SERIE.includes(sorte) && !serieLui) {
     const s = (await lireLocal('vrmSeries'))[cleSerie(u, sorte)];
     if (s && String(s.uid) !== u && Number(s.dernier) + Number(s.ecart) > t) { const ms = Number(s.dernier) + Number(s.ecart) - t; return att(ms, 'serie', `La même série vient de passer sur un autre compte : VRM attend ${minutes(ms)} min.`); }
   }
@@ -35036,8 +35115,8 @@ async function porteDiscretion(uid, sorte, opts = {}) {
   //    voir » (rien n'est pris) — elle lit seulement (cache 15 s).
   if (!opts.manuel) {
     let b;
-    if (opts.sansPrendre) { const d = await lirePartage(); b = d === null ? { quoi: 'partage-pas-su' } : blocagePartage(d, u, sorte, Date.now()); }
-    else b = await prendreTourPartage(u, sorte);
+    if (opts.sansPrendre) { const d = await lirePartage(); b = d === null ? { quoi: 'partage-pas-su' } : blocagePartage(d, u, sorte, Date.now(), serieLui); }
+    else b = await prendreTourPartage(u, sorte, serieLui);
     if (b && b.quoi === 'partage-pas-su') return Object.assign(att(PARTAGE_PAS_SU_MS, 'autre-compte', PHRASE_PARTAGE_PAS_SU), { partage: 'pas-su' });
     if (b && b.quoi === 'autre-compte') return Object.assign(att(b.ms, 'autre-compte', `Un autre compte vient d’agir sur un autre navigateur de ton compte VRM : VRM attend ${minutes(b.ms)} min.`), { partage: 'autre-compte' });
     if (b && b.quoi === 'serie') return Object.assign(att(b.ms, 'serie', `La même série vient de passer sur un autre compte (autre navigateur) : VRM attend ${minutes(b.ms)} min.`), { partage: 'serie' });
@@ -35374,6 +35453,16 @@ function execPermis(methode, endpoint) {
   const e = String(endpoint || '');
   return EXEC_PERMIS.find((p) => p.methode === methode && p.chemin.test(e)) || null;
 }
+// ⚠️ 31 déc. (<verif-prouvee-regle>, MESURÉ chez Julien, 5.822.1 : `actions_compte_…` `ev: deconnecte` à 09:46, `repub_trace` 401
+//    « Authorization failed. » à 09:51, journal `repub_serie r: code:verification` — la carte : « Le site demande une vérification »,
+//    rien de tel sur la page) : l'arrêt « deconnecte » (un 401 de SA page, session pas renouvelée) sortait de la porte sous le code
+//    `verification` — celui du captcha — et la série s'arrêtait en disant « vérification ». Pour une republication, cet arrêt est ce qu'il
+//    est : la SESSION de la page (`session-vinted`) ; la série attend la session neuve et repart seule (<session-attente-regle>). L'arrêt
+//    au VRAI captcha (`arret: 'captcha'`) ne change pas.
+function sessionPasVerif(p, sorte) {
+  if (p && sorte === 'republier' && p.code === 'verification' && p.arret === 'deconnecte') return { ...p, code: 'session-vinted', rienParti: true, attendreMs: undefined, error: RAISON_SESSION_ATTEND };
+  return p;
+}
 async function gardeStricte(uid, acc, opts = {}) {
   // (12 déc., lot abonnement) abonnement fini ⇒ aucune action, même un clic (§3 « Sans abonnement ») ; une LECTURE passe
   // (ce sont SES données, la base les lui laisse lire, migration 027).
@@ -35415,7 +35504,7 @@ async function gardeStricte(uid, acc, opts = {}) {
   // 5.370 (discrétion) : un geste AUTOMATIQUE d'une série (`sorte`) passe d'abord la porte
   //    (vérification, ouverture, autre compte, même série ailleurs, rythme).
   // 14 déc. (constat 3) : tout refus d'après `secuGeste` RETIRE son entrée (`secuRendre`) — jamais un geste fantôme.
-  if (opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, manuel: !!opts.manuel, cle: opts.cle }); if (p) { await secuRendre(secuR.secu); return p.quoi === 'offre' && p.code === 'tout-arrete' && opts.sorte === 'republier' ? { ...p, code: p.raison === 'quota' ? 'quota' : 'offre' } : p; } }   // (27 déc.) la vraie raison, jamais « Tu as tout arrêté »
+  if (opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, manuel: !!opts.manuel, cle: opts.cle }); if (p) { await secuRendre(secuR.secu); return p.quoi === 'offre' && p.code === 'tout-arrete' && opts.sorte === 'republier' ? { ...p, code: p.raison === 'quota' ? 'quota' : 'offre' } : sessionPasVerif(p, opts.sorte); } }   // (27 déc.) la vraie raison, jamais « Tu as tout arrêté »
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - reserve, nA);
   if (!c.ok) await secuRendre(secuR.secu);
   else if (opts.recu && typeof opts.recu === 'object') opts.recu.secu = secuR.secu || null;
@@ -35427,7 +35516,7 @@ async function gardeStricte(uid, acc, opts = {}) {
   if (!c.ok) {
     const min = Math.max(1, Math.ceil(Number(c.resteMs || 0) / 60000));
     const refusDiscretion = phraseRefusDiscretion(c);
-    if (refusDiscretion) return refusDiscretion;
+    if (refusDiscretion) return sessionPasVerif(refusDiscretion, opts.sorte);
     if (c.prudence) return { ok: false, code: 'prudence', prudence: c.prudence, error: phrasePrudence({ jusqua: c.prudence }) };   // 5.357
     if (c.code === 'plafond-trop-bas') return { ok: false, code: 'plafond-trop-bas', attendreMs: 3600000, n: c.n, max: c.max,
       error: `ce geste prend ${nA} actions d'un coup et la cadence appliquée à ce compte n'en permet que ${c.max} dans l'heure — rien n'est parti. Monte sa cadence (Paramètres du panneau), ou attends que sa note de santé remonte.` };   // (29 déc., revue)
@@ -52476,6 +52565,8 @@ function causeRetour(code) {
   if (c === 'session-vinted') return 'session_vinted';
   if (['lecture-annonce', 'trop-de-lectures', 'lectures-reservees', 'prudence'].includes(c)) return c === 'lecture-annonce' ? 'reseau' : 'plafond';
   if (c === 'description-absente') return 'description';
+  // 31 déc. (<suppression-absente-regle>) : la suppression refusée parce que l'annonce n'est plus en ligne (vendue, fermée, retirée).
+  if (c === 'annonce-absente') return 'absente_ligne';
   // <cause-arret-vrm-regle> 29 déc. (Julien : « est-ce que l'extension republie parfaitement ? » ; six « le site a refusé » le 28) :
   //    chaque arrêt de VRM AVANT tout envoi chez Vinted dit SA cause, jamais « le site a refusé ». La base VRM pas lue ou pas
   //    écrite (coffre, fiche, format) ⇒ « VRM n'a pas répondu » ; l'annonce lue chez Vinted à qui il manque une information
@@ -52487,7 +52578,7 @@ function causeRetour(code) {
   // </cause-arret-vrm-regle>
   return 'refus';
 }
-const GESTE_DE_CAUSE = { compte_absent: 'connecter', retrait: 'aucun', photo: 'reprendre', fiche: 'aucun', attend: 'reprendre', session_vinted: 'ouvrir', description: 'ouvrir', session: 'connecter', onglet: 'ouvrir', compte: 'ouvrir', captcha: 'ouvrir', version: 'aucun', arret: 'aucun', appris: 'ouvrir', offre: 'aucun', quota: 'aucun' };
+const GESTE_DE_CAUSE = { absente_ligne: 'aucun', compte_absent: 'connecter', retrait: 'aucun', photo: 'reprendre', fiche: 'aucun', attend: 'reprendre', session_vinted: 'ouvrir', description: 'ouvrir', session: 'connecter', onglet: 'ouvrir', compte: 'ouvrir', captcha: 'ouvrir', version: 'aucun', arret: 'aucun', appris: 'ouvrir', offre: 'aucun', quota: 'aucun' };
 // LA RÈGLE (pure : aucune lecture ici). `ctx` :
 //   code       le code du refus ou de l'arrêt ;   envoye   false = aucune écriture partie (preuve par le chemin) ;
 //   etape      republication : 'coffre' · 'brouillon' · 'supprimee' · 'enligne' (l'étape DATÉE) ; enVol : un geste parti sans réponse ;
@@ -67816,6 +67907,11 @@ ${desc}`);
         "r.onglet": "no tab for the account",
         "r.restreint": "account limited by Vinted",
         "r.refus_vinted": "rejected by Vinted",
+        "r.session_vinted": "Vinted session expired",
+        "r.reseau": "Vinted didn’t answer",
+        "r.frein": "VRM waits after a Vinted refusal",
+        "r.bloque": "Vinted refused (403), it resumes by itself",
+        "r.annonce_absente": "listing no longer live",
         "r.passu": "reason unknown",
         "ui.titre": "The VRM robot",
         "ui.maintenant": "Now",
@@ -67970,6 +68066,7 @@ ${desc}`);
         "cr.g.restreint": "Wait for the Vinted limit to end",
         "cr.g.chrome": "Restart Chrome",
         "cr.g.rien": "Nothing to do",
+        "cr.g.recharger": "Reload the vinted.fr tab, it resumes by itself",
         "cr.g.maj": "Update the extension",
         "cr.g.vrm": "Nothing to do, VRM turns it back on",
         "cr.g.site": "Check on the site before redoing it",
@@ -68143,6 +68240,11 @@ ${desc}`);
         "r.onglet": "ninguna pestaña de la cuenta",
         "r.restreint": "cuenta limitada por Vinted",
         "r.refus_vinted": "rechazado por Vinted",
+        "r.session_vinted": "sesión de Vinted caducada",
+        "r.reseau": "Vinted no respondió",
+        "r.frein": "VRM espera tras un rechazo de Vinted",
+        "r.bloque": "Vinted lo rechazó (403), se reanuda solo",
+        "r.annonce_absente": "anuncio ya no publicado",
         "r.passu": "motivo desconocido",
         "ui.titre": "El robot de VRM",
         "ui.maintenant": "Ahora",
@@ -68297,6 +68399,7 @@ ${desc}`);
         "cr.g.restreint": "Espera al fin del límite de Vinted",
         "cr.g.chrome": "Reinicia Chrome",
         "cr.g.rien": "Nada que hacer",
+        "cr.g.recharger": "Recarga la pestaña de vinted.fr, se reanuda solo",
         "cr.g.maj": "Actualiza la extensión",
         "cr.g.vrm": "Nada que hacer, VRM la reactiva",
         "cr.g.site": "Mira en el sitio antes de repetir",
@@ -68470,6 +68573,11 @@ ${desc}`);
         "r.onglet": "nessuna scheda dell’account",
         "r.restreint": "account limitato da Vinted",
         "r.refus_vinted": "rifiutato da Vinted",
+        "r.session_vinted": "sessione Vinted scaduta",
+        "r.reseau": "Vinted non ha risposto",
+        "r.frein": "VRM aspetta dopo un rifiuto di Vinted",
+        "r.bloque": "Vinted ha rifiutato (403), riprende da solo",
+        "r.annonce_absente": "annuncio non più online",
         "r.passu": "motivo sconosciuto",
         "ui.titre": "Il robot VRM",
         "ui.maintenant": "Adesso",
@@ -68624,6 +68732,7 @@ ${desc}`);
         "cr.g.restreint": "Aspetta la fine del limite di Vinted",
         "cr.g.chrome": "Riavvia Chrome",
         "cr.g.rien": "Niente da fare",
+        "cr.g.recharger": "Ricarica la scheda vinted.fr, riprende da solo",
         "cr.g.maj": "Aggiorna l’estensione",
         "cr.g.vrm": "Niente da fare, VRM la riaccende",
         "cr.g.site": "Controlla sul sito prima di rifare",
@@ -68797,6 +68906,11 @@ ${desc}`);
         "r.onglet": "kein Tab des Kontos",
         "r.restreint": "Konto von Vinted eingeschränkt",
         "r.refus_vinted": "von Vinted abgelehnt",
+        "r.session_vinted": "Vinted-Sitzung abgelaufen",
+        "r.reseau": "Vinted hat nicht geantwortet",
+        "r.frein": "VRM wartet nach einer Ablehnung durch Vinted",
+        "r.bloque": "Vinted hat abgelehnt (403), es geht von selbst weiter",
+        "r.annonce_absente": "Anzeige nicht mehr online",
         "r.passu": "Grund unbekannt",
         "ui.titre": "Der VRM-Roboter",
         "ui.maintenant": "Jetzt",
@@ -68951,6 +69065,7 @@ ${desc}`);
         "cr.g.restreint": "Warte das Ende der Vinted-Einschränkung ab",
         "cr.g.chrome": "Chrome neu starten",
         "cr.g.rien": "Nichts zu tun",
+        "cr.g.recharger": "Lade den vinted.fr-Tab neu, es geht von selbst weiter",
         "cr.g.maj": "Erweiterung aktualisieren",
         "cr.g.vrm": "Nichts zu tun, VRM schaltet sie wieder ein",
         "cr.g.site": "Auf der Seite nachsehen, bevor du es wiederholst",
@@ -71076,13 +71191,13 @@ ${lettre[1]}`;
       offre: Object.freeze([
         "Hallo {pseudo}, danke für dein Like. Ich lasse dir {article} für {prix_offre}.",
         "Hallo {pseudo}, danke fürs Merken von {article}. Ich habe dir ein Angebot über {prix_offre} geschickt.",
-        "Hallo {pseudo}, {article} kann für {prix_offre} dir gehören. Das Angebot ist im Chat.",
+        "Hallo {pseudo}, für {prix_offre} gehört {article} dir. Das Angebot ist im Chat.",
         "Danke für dein Like, {pseudo}. Es gibt ein Angebot über {prix_offre} für {article}.",
         "Hallo {pseudo}, ich biete dir {article} für {prix_offre} an. Einen schönen Tag.",
         "Hallo {pseudo}, danke für dein Interesse. {article} für {prix_offre} für dich.",
         "Hallo {pseudo}, danke für dein Like. Ich habe dir ein Angebot über {prix_offre} gemacht.",
         "Hallo {pseudo}, ein Angebot über {prix_offre} wartet auf dich bei {article}.",
-        "Danke {pseudo} fürs Merken von {article}. Ich lasse ihn dir für {prix_offre}.",
+        "Danke {pseudo} fürs Merken von {article}. Ich lasse dir den Artikel für {prix_offre}.",
         "Hallo {pseudo}, danke für dein Like. {article} für {prix_offre}, sorgfältig verschickt."
       ])
     })
@@ -73240,7 +73355,12 @@ ${[...new Set(reste)].join("\n")}`;
     "hors-file": "seul",
     forme: "maj",
     coupee: "vrm",
-    "refus-vinted": "site"
+    "refus-vinted": "site",
+    // 31 déc. (<raison-vraie-regle>) : la session de la page ⇒ la recharger ; le frein, un 403 ⇒ ça reprend seul ; plus en ligne ⇒ rien.
+    "session-vinted": "recharger",
+    frein: "seul",
+    bloque: "seul",
+    "annonce-absente": "rien"
   };
   var CR_MAX = 10;
   function crDeFait(e) {
@@ -73429,7 +73549,14 @@ ${[...new Set(reste)].join("\n")}`;
     "restreint",
     "refus-vinted",
     "forme",
-    "coupee"
+    "coupee",
+    // 31 déc. (<raison-vraie-regle>, journal de Julien : « Raté : Republier · raison pas sue · Peut-être parti » sur un 401) : la session
+    //   de la page, une réponse pas lue, le frein de VRM après un refus, un 403, l'annonce plus en ligne — chacune nommée.
+    "session-vinted",
+    "reseau",
+    "frein",
+    "bloque",
+    "annonce-absente"
   ];
   var RJ_AUTO_SORTES = ["offre", "baisse", "masquer", "favori", "republier", "lot"];
   var RJ_AUTO_ISSUES = ["acceptee", "refusee", "faite"];
@@ -73587,9 +73714,32 @@ ${[...new Set(reste)].join("\n")}`;
     return true;
   };
   var RJ_RAISONS_PROPRES = ["retiree", "file-pause", "tout-arrete", "verification", "secu-robot", "restreint", "compte", "onglet", "stockage"];
+  var RJ_SYNONYMES = {
+    "session-vinted": "session-vinted",
+    deconnecte: "session-vinted",
+    reseau: "reseau",
+    "sans-reponse": "reseau",
+    timeout: "reseau",
+    incertain: "reseau",
+    incertaine: "reseau",
+    "photo-sans-reponse": "reseau",
+    delai: "reseau",
+    interrompue: "reseau",
+    perdu: "reseau",
+    "frein-refus": "frein",
+    "vinted-pause": "pause",
+    captcha: "verification",
+    robot: "verification",
+    refus: "refus-vinted",
+    "annonce-absente": "annonce-absente",
+    "plafond-trop-bas": "plafond",
+    "trop-d-actions": "plafond"
+  };
   function rjRaisonRefus(code, pauseVintedActive) {
-    const c = typeof code === "string" ? code : "";
-    if (pauseVintedActive === true && !RJ_RAISONS_PROPRES.includes(c)) return "pause";
+    const c0 = typeof code === "string" ? code : "";
+    const m = /-(\d{3})$/.exec(c0);
+    const c = RJ_SYNONYMES[c0] || (m ? m[1] === "401" ? "session-vinted" : m[1] === "403" ? "bloque" : m[1] === "429" ? "pause" : /^4/.test(m[1]) ? "refus-vinted" : "reseau" : c0);
+    if (pauseVintedActive === true && !RJ_RAISONS_PROPRES.includes(c) && c !== "session-vinted" && c !== "annonce-absente") return "pause";
     return c;
   }
   function rjPhrase(e) {
@@ -74056,6 +74206,11 @@ ${[...new Set(reste)].join("\n")}`;
     "r.onglet": "aucun onglet du compte",
     "r.restreint": "compte limité par Vinted",
     "r.refus_vinted": "refusé par Vinted",
+    "r.session_vinted": "session Vinted expirée",
+    "r.reseau": "Vinted n’a pas répondu",
+    "r.frein": "VRM attend après un refus de Vinted",
+    "r.bloque": "Vinted a refusé (403), ça reprend seul",
+    "r.annonce_absente": "annonce plus en ligne",
     "r.passu": "raison pas sue",
     "ui.titre": "Le robot VRM",
     "ui.maintenant": "Maintenant",
@@ -74210,6 +74365,7 @@ ${[...new Set(reste)].join("\n")}`;
     "cr.g.restreint": "Attends la fin de la limite Vinted",
     "cr.g.chrome": "Redémarre Chrome",
     "cr.g.rien": "Rien à faire",
+    "cr.g.recharger": "Recharge l’onglet vinted.fr, ça reprend seul",
     "cr.g.maj": "Mets l’extension à jour",
     "cr.g.vrm": "Rien à faire, VRM la rallume",
     "cr.g.site": "Regarde sur le site avant de refaire",
