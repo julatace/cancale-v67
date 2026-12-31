@@ -36,7 +36,7 @@ bouton passent seuls à la boutique le jour où `EXTENSION_STORE_URL` est posée
 non choisie sera retirée. Aucune donnée de plus que ce que la base rend déjà aux inscrits.
 
 ## 6. E-mails (téléphone)
-La photo de l'article quand elle est connue, l'heure en face du titre, dessous ce que c'est et sur quel compte.
+La photo de l'article quand elle est connue, l'heure en face du titre, dessous l'expéditeur et le compte ; la carte du code en pleine largeur.
 
 ## 7. Confirmations de la communauté (revue du 31 déc.)
 Quitter, fermer un groupe, retirer un membre, changer le code, se retirer de la carte, entrer au classement, partager ses montants, noter un
