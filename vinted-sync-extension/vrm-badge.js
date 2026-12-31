@@ -15453,9 +15453,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // chiffres. Coller ou remplir d'un coup un code complet le valide tout seul.
   function brancherCases() {
     const c = champ('vrm-cx-code'), boite = formulaireEl.querySelector('[data-cases]');
-    const valider = formulaireEl.querySelector('[data-code-valider]');
     if (!c || !boite) return;
     const peindre = () => {
+      // 31 déc. : le rendu garde les nœuds ; après « expiré », CE champ devient le champ e-mail et « Valider » devient
+      //  « Me connecter avec un code » — ce peintre d'avant ne touche plus à rien (il grisait le bouton de la demande).
+      if (!formulaireEl || champ('vrm-cx-code') !== c || !boite.isConnected) return;
+      const valider = formulaireEl.querySelector('[data-code-valider]');
       const v = String(c.value || '');
       const n = Math.max(LONG_CODE, Math.min(10, v.length));
       let cases = boite.querySelectorAll('.case');
