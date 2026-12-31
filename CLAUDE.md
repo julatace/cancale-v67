@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **31 déc. · Relier aussi dans le panneau (compte de l'onglet seul)** : ligne `vrm_liens_ext` reprise par l'app, jamais `main`, aucun prix · `historique-divers.md` (fin) · geste : installer 5.823.0.
 - **30 déc. · Lancement : Paramètres rangés (lancement-30dec)** : E-mails a sa catégorie, « Prix et offres » groupe des Automatisations, Argent et factures (+ Mes factures, Vinted Pro guidé), tuto de la boîte aux libellés exacts (fenêtres dessinées retirées, emplacements de vraies captures), la boîte dans Bien démarrer prouvée par le serveur · `docs/passation/2026-12-30-lancement-structure.md` · geste : poser les vraies captures (`src/tutoCaptures.js`).
 - **30 déc. · Ouverture plus légère (v18-allege)** : modules éclatés AU BUILD (`scripts/_pieces-eclatees.cjs`, 237 fichiers, dépôt inchangé), français de Comptabilite avec son morceau ; budget-vitesse : Ventes, Stock, E-mails verts, Journée +12, Annonces +40, Achats +50, Messages +35 Ko (reste = corps d'App et de Comptabilite) · `docs/passation/2026-12-30-modules-eclates.md` · geste : aucun.
 
@@ -471,7 +472,6 @@ sans la fonction.
 - **30 déc. · Achats : six onglets, une rangée** : ni Tous ni Retirés ; remboursé ⇒ Annulé ; À retirer inchangé ; photos en couleur · `docs/passation/2026-12-30-achats-une-rangee.md` · geste : aucun.
 - **30 déc. · Lot + relier unique** : « Lot · N articles », un achat par article (fiche de SON annonce) ; TOUT « Relier » ouvre LE tableau (achats | Ventes · En ligne · Préparées, délier dessus) · `historique-divers.md` (fin) · geste : aucun.
 - **29 déc. · Extension 5.821.3 (favoris, republication)** : favori auto = prix affiché −5 %, aucun plancher, 3 semaines, 15/h sans limite du jour, sauté si déjà contacté pour CET article, recherche « Exclure un membre » ; photo sans réponse ≠ refus (`<photo-repub-regle>`) ; carte de série ; contresens #11–#16 ; baisse par règle 20/j · `historique-favoris-messages.md` · geste : installer 5.821.
-- **29 déc. · Extension 5.818.4 (boutons morts, onglets)** : couche « action en cours » SOUS le panneau (z 2147483646) ; jamais « terminée » entre deux articles ; aucun onglet de site créé ni rechargé seul ; page de désinstallation : Web Store seul ; atelier Republier ouvert = 0 requête ; Messages et L'IA refaits · bancs `ext-boutons-panneau` (BANC_ORDRE=reaccroche), `ext-cocher-pendant-repub`, `ext-messages-fil` · geste : installer la 5.818.4.
 
 
 

@@ -45,6 +45,7 @@ const TABLEAU = { ok: true, connecte: true, compte: { id: '111', nom: 'shop_soph
       await clic(`.side6 .nav6:not(.tel7)[data-onglet-b="${k}"]`); await w(500);
       ok(await R((o) => !!eval(o).querySelector('.tete6 [data-rl31-ouvrir]'), ombre), `${vue} · ${k} : « Relier » dans la ligne du titre`);
     }
+    await shot('0-ventes');
     await clic('.tete6 [data-rl31-ouvrir]'); await w(500);
     const forme = () => R((o) => { const r = eval(o), s = r.querySelector('[data-rl31]'); if (!s) return null; const c = s.getBoundingClientRect(), vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
       const cibles = [...s.querySelectorAll('button, a')].filter(vis).map((e) => [e.textContent.trim().slice(0, 20), Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 44);
