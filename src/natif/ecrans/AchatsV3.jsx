@@ -66,6 +66,7 @@ import { carteAchatsAttendue, noterFormeVue } from '../../attente/formesVues.js'
 // (30 déc., Julien : « le retrait par jour… je vais l'enlever ») « Retraits par jour » n'est plus rendu dans Achats (src/natif/ecrans/RetraitsJours.jsx reste).
 import RangeeAchat, { ListeRangees } from './RangeeAchat.jsx';   // (30 déc.) LA rangée de toutes les listes d'Achats sauf « À retirer »
 import { partagerRetours } from '../../achats/ongletsAchats.js';
+import { ColisStatsEntree } from './ColisStatsEntree.jsx';   // (30 déc., colisstats) « Arrivés et retirés »
 
 const PAR_PAGE = 30;
 // « ven. 26 » (le jour et son nom) ; au-delà d'une semaine, le mois aussi (« lun. 5 janv. ») — jamais une date à deviner.
@@ -543,7 +544,7 @@ const texteLimiteSignaler = (ms) => { try { return tr('ap.verif.avant', { date: 
 export const relierAchatIci = (tx) => { try { window.dispatchEvent(new CustomEvent('vrm:relier-achat', { detail: { tx: String(tx) } })); } catch (_) { /* rien */ } };
 export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, vintedVu, groupesPoints, lignes, aucunAchat = false, nomTransp, nomPoint, Logo,
   Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, retirerTous = null, entetesEmail = null, pointsVinted = null, rembourses = null, txBloc = null, retirer = null, attente = false,
-  lecture = null, nNouveaux = 0, sourceVide = '', retoursLitiges: retoursLitigesBrut = null, limites = null, PhotoFiche = null, Icon = null, cochesSeuls = [], numerosALire = [] }) {
+  lecture = null, nNouveaux = 0, sourceVide = '', retoursLitiges: retoursLitigesBrut = null, limites = null, PhotoFiche = null, Icon = null, cochesSeuls = [], numerosALire = [], colisStats = null }) {
   // (29 déc., Julien : « le bouton relié à une vente, ça appuie sur rien ») Un achat « à relier à une vente » touché ouvre LA feuille
   // « Relier » (src/relier/FeuilleRelier.jsx) avec CET achat choisi (son n° de transaction) — c'est SON clic dans la feuille qui relie.
   const toucherFiche = toucher;
@@ -778,6 +779,9 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     {ligneVerif}
     {liste(auPoint, 'au-point')}{plus(auPoint.length)}
     {!points.some((p) => p.l.length) && !verif.length && !auPoint.length && !pretsVus.length ? vide('a3.o.rienRetirer') : null}
+    {/* (30 déc., colisstats — Julien : « combien de colis sont arrivés aujourd'hui, combien ont été retirés ») La feuille des arrivées et des
+        retraits, SOUS les cartes : l'onglet « Retirés » qui la portait n'existe plus (six onglets, 30 déc.), « À retirer » garde ses cartes en tête. */}
+    <ColisStatsEntree lignes={lignes} colisStats={colisStats}/>
   </>);
   // (20 déc., revue : « En route 16 » sur l'onglet, « En route · 12 » sur la liste) UNE règle, UN nombre : l'onglet compte O.route ;
   // la liste le partage en groupes nommés autrement (« En chemin », « Payés », « Arrivent demain », « Plus tard ») dont la SOMME est

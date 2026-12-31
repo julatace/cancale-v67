@@ -78,6 +78,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['La tua vendita migliore, anche non conclusa', 'Il prezzo più alto venduto, esclusi annullamenti e resi.'],
     de: ['Dein bester Verkauf, auch nicht abgeschlossen', 'Der höchste Verkaufspreis, ohne Stornos und Rücksendungen.'],
   },
+  'colis-arrives-retires': {
+    en: ['Parcels arrived and picked up, day by day', 'By week, by month, by pickup point and carrier.'],
+    es: ['Paquetes llegados y recogidos, día a día', 'Por semana, por mes, por punto de recogida y transportista.'],
+    it: ['Pacchi arrivati e ritirati, giorno per giorno', 'Per settimana, per mese, per punto di ritiro e corriere.'],
+    de: ['Pakete angekommen und abgeholt, Tag für Tag', 'Nach Woche, Monat, Abholpunkt und Versanddienst.'],
+  },
   'legal-quatre-langues': {
     en: ['All legal documents, in your language', 'Legal notice, cookies and withdrawal translated; the French prevails.'],
     es: ['Todos los documentos legales, en tu idioma', 'Aviso legal, cookies y desistimiento traducidos; prevalece el francés.'],
