@@ -41,7 +41,22 @@ export function avecChoixEtiquette(brut, choix, mots) {
 //   · offre sans N° de VRM (9,99 €) ⇒ SON numéro écrit dans SON annonce (`numeroEcrit` : SA règle `vrm_numero_ecrit`,
 //     `lireNumeroEcrit`), sinon le TITRE seul — jamais « N° ? », jamais un N° du pool ;
 //   · offre PAS LUE (`offreLue: false`) ⇒ le titre seul et c'est dit (`repli: 'offre-pas-lue'`) : rien d'inventé.
-export function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = '', ranges = null, reglageNumero = null, site = 'vinted', support = 'a4', vrmPermis = false, offreLue = true, numeroEcrit = '', sansNum = null } = {}) {
+// (31 déc., v18-tampon — Julien, Elite : « pour les abonnements premium il y a les numéros normalement ») « Les derniers mots »
+// (du titre, de la description) avec une offre qui donne les N° de VRM : le N° est écrit QUAND MÊME, comme le moteur de l'app
+// (`poserBordereau` pose num:true), SES mots à côté — l'aperçu et la question « N° à vérifier » voient le N° qui sera imprimé.
+// Sans N° sûr : « <titre> · N° ? », jamais deviné. (« Mon numéro » reste à part : l'app peut imprimer SON numéro à la place,
+// `vrm_numero_vendeur.imprimer`.) À 9,99 € rien ne change : SES mots, jamais le N° de VRM.
+export function texteEtiquette(brut, o = {}) {
+  const choix0 = choixEtiquette(brut, o.support || 'a4').choix;
+  if (!o.vrmPermis || !/^mots_/.test(choix0)) return texteEtiquetteSeul(brut, o);
+  const sien = texteEtiquetteSeul(brut, { ...o, vrmPermis: false });
+  const n = String(o.numeroVrm == null ? '' : o.numeroVrm).replace(/\s+/g, ' ').trim();
+  if (n) return { choix: 'vrm', grand: `N° ${n}`, petit: sien.repli ? '' : sien.grand, repli: '' };
+  const tv = String((o.vente && o.vente.titre) || (o.annonce && o.annonce.titre) || '').replace(/\s+/g, ' ').trim();
+  const q = etiquetteSansNum(tv, { avec: typeof o.sansNum === 'function' ? o.sansNum : null, seul: typeof o.sansNum === 'function' ? o.sansNum('') : '' });
+  return q ? { choix: 'vrm', grand: q, petit: '', repli: 'numero-vrm-absent' } : { choix: 'vrm', grand: titreCourt(tv, MAX_LIGNE), petit: '', repli: 'numero-vrm-absent' };
+}
+function texteEtiquetteSeul(brut, { vente = {}, annonce = null, numeroVrm = '', ranges = null, reglageNumero = null, site = 'vinted', support = 'a4', vrmPermis = false, offreLue = true, numeroEcrit = '', sansNum = null } = {}) {
   // (30 déc., v18-tampon) Une offre qui donne les N° de VRM écrit TOUJOURS le N° (src/ecrans/Impression.js `poserBordereau`) :
   // « Le titre » ou « Rien » rangés dans `vrm_tampons` n'enlèvent plus le N° de l'article (Julien, Elite : « je n'ai plus les numéros »).
   const choix0 = choixEtiquette(brut, support).choix, choix = vrmPermis && (choix0 === 'titre' || choix0 === 'rien') ? 'vrm' : choix0;

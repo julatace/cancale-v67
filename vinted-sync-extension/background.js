@@ -78213,7 +78213,17 @@ ${[...new Set(reste)].join("\n")}`;
     r = avecCasesEtiquetage(r, { num: choix === "vrm", sku: choix === "numero" || /^mots_/.test(choix), titre: choix === "titre" || choix === "vrm" });
     return aEcrire(r);
   }
-  function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = "", ranges = null, reglageNumero = null, site = "vinted", support = "a4", vrmPermis = false, offreLue = true, numeroEcrit = "", sansNum = null } = {}) {
+  function texteEtiquette(brut, o = {}) {
+    const choix0 = choixEtiquette(brut, o.support || "a4").choix;
+    if (!o.vrmPermis || !/^mots_/.test(choix0)) return texteEtiquetteSeul(brut, o);
+    const sien = texteEtiquetteSeul(brut, { ...o, vrmPermis: false });
+    const n = String(o.numeroVrm == null ? "" : o.numeroVrm).replace(/\s+/g, " ").trim();
+    if (n) return { choix: "vrm", grand: `N° ${n}`, petit: sien.repli ? "" : sien.grand, repli: "" };
+    const tv = String(o.vente && o.vente.titre || o.annonce && o.annonce.titre || "").replace(/\s+/g, " ").trim();
+    const q = etiquetteSansNum(tv, { avec: typeof o.sansNum === "function" ? o.sansNum : null, seul: typeof o.sansNum === "function" ? o.sansNum("") : "" });
+    return q ? { choix: "vrm", grand: q, petit: "", repli: "numero-vrm-absent" } : { choix: "vrm", grand: titreCourt(tv, MAX_LIGNE), petit: "", repli: "numero-vrm-absent" };
+  }
+  function texteEtiquetteSeul(brut, { vente = {}, annonce = null, numeroVrm = "", ranges = null, reglageNumero = null, site = "vinted", support = "a4", vrmPermis = false, offreLue = true, numeroEcrit = "", sansNum = null } = {}) {
     const choix0 = choixEtiquette(brut, support).choix, choix = vrmPermis && (choix0 === "titre" || choix0 === "rien") ? "vrm" : choix0;
     const net = (t) => String(t == null ? "" : t).replace(/\s+/g, " ").trim();
     const titreVente = net(vente && vente.titre), titre = net(annonce && annonce.titre) || titreVente;
