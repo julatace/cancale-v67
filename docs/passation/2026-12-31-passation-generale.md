@@ -1,0 +1,647 @@
+# Passation générale du 31 décembre 2026 — tout depuis le 29 décembre
+
+Demande de Julien (31 déc., 17 h 03, heure de Paris) : « Fais un énorme dossier de passation, tu as bientôt atteint ta
+limite. Je veux tout ce que j'ai demandé, toutes les captures d'écran, tout depuis 3 jours. »
+
+**À lire en premier par la session qui reprend**, puis `CLAUDE.md` (qui reste la référence des règles).
+
+- Heures : **heure de Paris** (UTC + 1). Sources : la conversation complète des 29, 30 et 31 déc., l'historique git de la
+  branche de version et de `main`, les passations datées des 29-31 déc. et les historiques par thème.
+- ⚠️ **Le dépôt est PUBLIC.** Aucune capture de Julien n'est copiée ici : elles montrent des pseudos d'acheteurs, des
+  codes de retrait, des adresses et son e-mail. Chacune est **décrite en mots**, sans valeur personnelle. Les pseudos,
+  noms de comptes, lieux et numéros de suivi réels sont retirés de ce document. Les captures du dossier
+  `captures-2026-12-31/` ont été faites par les bancs, avec des **données inventées** (« shop_sophie », « boutique_banc »,
+  « Vendeur Exemple », « Jeanne Exemple »…), et chacune a été regardée avant d'être copiée. Les captures de bancs où
+  apparaissaient des pseudos ou des lieux qui ressemblaient à de vraies données ont été laissées de côté.
+- « Dicté » : message passé par la dictée vocale (marqué « non tapé » dans la conversation). Ce sont bien ses mots, mais
+  la transcription est parfois approximative ; certains contiennent des bouts d'appel ou de pensée à voix haute
+  (Firebase, « attends… ») qui ne sont pas des demandes.
+
+---
+
+## 1. Le résumé pour Julien
+
+**Ce qui est en ligne aujourd'hui (vrm.center, extension 5.818.4)** : la page Vinted ne gèle plus, VRM n'ouvre plus
+jamais d'onglet Vinted tout seul, les boutons du panneau répondent, la page Messages et L'IA du panneau ont été refaites,
+les messages aux favoris sont écrits par VRM (plus par l'IA de Chrome), un favori de plus de 3 semaines ne reçoit plus de
+message, « Republier » ne touche plus Vinted avant que tu lances, et tu reçois la notification « Colis retiré — vu sur… ».
+Ce matin (31 déc.), la limite de 30 messages par 24 h côté serveur a été retirée (ta décision du 29 déc. : « pas de limite
+du jour »).
+
+**Ce qui est fait mais PAS encore en ligne** : tout le reste des trois jours est dans la **version qui se prépare**
+(branche `claude/v18-ext-5819b-29dec`, PR #2435). Tu as reçu des zips d'essai : 5.822.1, 5.822.2, 5.822.3, puis **5.822.4**.
+Dedans : la republication refaite (carte claire, copie exacte de toute catégorie — livres et BD compris —, durée
+estimée, intervalle qu'on change en direct, mise en ligne 2 min après le brouillon, pastille à côté du nom du compte,
+brouillons relus sur Vinted, plus de fausse « vérification », plus de suppression d'une annonce qui n'existe pas), le
+N° VRM revenu sur les bordereaux pour Pro et Elite, la vente en lot détaillée article par article, « Relier » en un seul
+tableau à deux colonnes, l'extension qui ne montre que le compte Vinted de l'onglet, la facture et son e-mail au logo
+VRM, le nouveau logo noir, les Automatisations et les Paramètres refaits, Leboncoin et Vestiaire cachés (« Bientôt »),
+l'app plus rapide et beaucoup moins gourmande en données.
+
+**Ce qui tourne encore** : l'app encore plus rapide à l'ouverture, les e-mails dans l'app pour tout le monde (retirés de
+l'extension, ta décision du 31 déc.), et la carte de retrait qui n'avait que le code (sans transporteur, sans QR, sans
+article).
+
+**Ce qui t'attend** (section 4) : surtout la **prudence des comptes neufs** (ton 2e compte, ancien sur Vinted mais
+relié à VRM le 30 déc., est limité à 10 actions par heure, d'où les « 31 min ») ; garder ou non la tuile « Tous tes
+comptes » dans l'extension ; et quelques choix de rangement.
+
+**Ce qui reste avant de lancer** : fusionner les trois branches en cours, monter la version officielle **5.823.0**,
+rendre les contrôles verts sur la PR #2435, fusionner sur `main`, vérifier le site, t'envoyer le zip. Le paiement reste
+**fermé** tant que tu n'as pas écrit « ouvre les paiements ».
+
+---
+
+## 2. Toutes tes demandes depuis le 29 décembre, dans l'ordre
+
+États :
+- **EN LIGNE** : sur vrm.center et/ou dans l'extension servie 5.818.4 (fusionné sur `main`).
+- **VERSION** : fait et prouvé dans la branche de version `claude/v18-ext-5819b-29dec` (zips d'essai 5.822.x), **pas
+  encore sur `main`**.
+- **EN COURS** : un agent y travaille sur sa branche, pas encore fusionné.
+- **DÉCISION** : attend ton choix (section 4).
+- **PAS FAIT** / **À VÉRIFIER** : pas fait, ou je n'ai pas trouvé la preuve que c'est fait.
+- **RÉPONDU** : c'était une question, la réponse a été donnée.
+
+Les « [capture : …] » décrivent tes photos d'écran en mots.
+
+### Lundi 29 décembre
+
+| # | heure | ta demande (résumée, tes mots entre guillemets) | état | où est le détail |
+|---|---|---|---|---|
+| 1 | 08:11 | « Tout doit être plus fluide parce que là je suis tout seul à utiliser » | VERSION + EN COURS | §3-T ; `2026-12-30-fluide.md`, `2026-12-31-vitesse-ressentie.md` |
+| 2 | 08:22 | [2 captures : la fiche eBay sans marges, un « × » seul, « Il manque : la catégorie » écrit deux fois, une case de brouillon noire pleine, une carte qui dépasse à droite] | VERSION | `2026-12-29-ebay-achats-design.md` |
+| 3 | 09:38 | « trop vibe code, j'aime pas eBay, ça doit être plus beau » | VERSION | idem |
+| 4 | 09:39 | [2 captures : « Ventes de la semaine par site » compte 1 vente eBay ; le toucher sur eBay ouvre les ventes Vinted] « j'ai même pas vendu sur eBay » | VERSION | `2026-12-29-ebay-seul.md` |
+| 5 | 09:40 | [capture : la liste des Favoris avec des favoris de novembre, le même article répété plusieurs fois, la même personne deux fois sur un article, photos collées au bord] | VERSION | §3-D |
+| 6 | 09:40 | « je veux pas que l'extension envoie elle-même des messages aux favoris de plus de 3 semaines » | EN LIGNE (5.818.4) | `historique-favoris-messages.md` (29 déc.) |
+| 7 | 09:42 | [vidéo : dans « Réglages Vinted », Automatisations, Rythme des comptes, Discrétion, Santé des comptes grisent au toucher mais rien ne s'ouvre] | VERSION | `2026-12-29-clics-partout.md` |
+| 8 | 10:43 | « Lance des centaines d'agents » | fait (agents lancés) | — |
+| 9 | 10:49 | (dicté) tout doit être parfait : boutons morts, boutons qui mènent au mauvais endroit ; plus rapide ; « charger les anciennes données et s'actualiser au fur et à mesure » ; « fais-moi des propositions » | VERSION + EN COURS | §3-T ; `2026-12-29-revue-*.md` (14 revues de zone) |
+| 10 | 10:50 | (dicté) « ce qui s'est passé pendant ta nuit » n'est pas vrai : 4 codes de retrait arrivés la veille en journée, pas la nuit | À VÉRIFIER | pas de commit trouvé qui le nomme |
+| 11 | 10:52–10:53 | (dicté) « lance absolument tout, tout doit être parfait et irréprochable » | fait | — |
+| 12 | 10:54 | (dicté) repérer les chantiers commencés et pas finis, te demander s'il faut les arrêter, et supprimer le code qui ne sert à rien | EN PARTIE | V-Tools retiré, Leboncoin/Vestiaire cachés ; le tri complet ne t'a pas encore été présenté (§4.6, §5) |
+| 13 | 10:55 | (dicté) tout regarder sur internet et les forums pour l'appliquer à VRM | EN PARTIE | études de design du 30 déc. ; concurrents : `2026-12-22-concurrents-vinted.md` |
+| 14 | 11:01 | (dicté) « tout ce que tu m'as proposé, mets tout en place » (alertes de consommation de la base, restauration des sauvegardes, suppression des comptes) ; « les photos de mes articles sont toutes floues » | À VÉRIFIER | revues du 29 déc. ; les photos floues : pas de commit trouvé qui les nomme |
+| 15 | 11:49 | [capture d'Aujourd'hui : un solde « en attente / disponible » vieux de 40 jours affiché en gros ; « −61 % vs sem. passée » qui compare 2 jours à une semaine entière ; le même montant écrit deux fois] « Corrige les bugs comme ça » | VERSION | `2026-12-29-revue-aujourdhui.md`, `2026-12-29-revue-argent.md` |
+| 16 | 12:11 | [capture du bandeau des dernières ventes] « je veux que ce soit les vraies dernières ventes, là c'est celles d'il y a 3 semaines » | VERSION | idem |
+| 17 | 13:54 | « le tamponnage et l'impression des bordereaux exactement pareils dans l'extension que dans l'application, en respectant les abonnements » | VERSION | §3-G |
+| 18 | 14:04 | « Pourquoi il y a que 13 tâches en cours, je t'ai demandé beaucoup de choses » | RÉPONDU | — |
+| 19 | 14:09 | « Est-ce que tu as l'extension qui republie parfaitement ? » | RÉPONDU | — |
+| 20 | 14:10 | [capture : le logo VRM carré bleu marine tassé ; une fiche qui dit « Tout est à jour » puis « 2 points à regarder »] « logo de merde, fiche de merde » | VERSION | §3-P (logo) |
+| 21 | 14:15 | « l'extension ne marche pas du tout : sans elle Vinted marche, avec elle la page plante » | EN LIGNE (5.818.1) | §3-A |
+| 22 | 14:53 | « celle d'hier oui, mais pas la nouvelle » (la version d'hier marchait) | contexte | — |
+| 23 | 16:31 | (dicté) beaucoup plus de notifications : « j'ai vu sur le site du transporteur que le colis a été retiré », « j'ai vu sur Vinted… », et des statistiques des retraits par jour | EN LIGNE (PR #2433) | `historique-colis-retraits.md` (29 déc., notif-retraits) |
+| 24 | 17:15 | [photo d'écran : Chrome affiche « Page ne répondant pas » sur vinted.fr] | EN LIGNE (5.818.1) | §3-A |
+| 25 | 17:15 | [vidéo] l'extension ouvre Vinted pour se connecter puis rouvre d'autres pages ; les annonces ne se remettent pas à jour (celles d'il y a 3 h) ; « l'extension bouge dans tous les sens » | EN LIGNE (5.818.2, 5.818.4) | §3-A |
+| 26 | 17:17 | [photo : la carte « Tu as tout arrêté à 14 h 09 » et une republication arrêtée « Coffre · arrêtée ici »] « J'ai rien arrêté » | EN LIGNE (5.818.4) puis VERSION | « Tout arrêter » exige un geste délibéré ; le 30 déc. « Tout arrêter » arrête vraiment tout |
+| 27 | 17:18 | « Le bouton Reprendre marche pas » | EN LIGNE (5.818.4) | §3-B |
+| 28 | 17:23–17:26 | (dicté) « renvoie-la ici » ; « page blanche Vinted » ; « il faut pas que VRM, quand je l'installe, ouvre une page Vinted… ça réouvre en boucle des pages Vinted et de mauvaises adresses » | EN LIGNE (5.818.2) | §3-A |
+| 29 | 17:34 | [photo : un onglet vinted.com « publier un article » ouvert dès l'appui sur « Republier », avant tout réglage] | EN LIGNE (5.818.4) | §3-B |
+| 30 | 17:43 | [vidéo de la republication : la carte reste sur « Brouillon relu · en cours… » ; dans l'app le bloc « 1 action dans la file » fait sauter l'écran ; les réglages des favoris en haut de la liste] | EN LIGNE (5.818.4) | §3-B |
+| 31 | 17:44–17:49 | [8 photos : messages préparés de l'IA avec « vous aimeriez le vendre bientôt ? » et des guillemets cassés ; un compte rendu « Mise en ligne prévue » sans heure avec un numéro brut d'annonce au lieu du titre ; l'écran Statistiques (bouton retour qui ne répond pas, « 1 jours », marques « < 1 j » partout) ; le journal de L'IA en gros blocs avec des `{pseudo}` bruts ; trois captures d'Argent avec des chiffres incohérents entre iPhone et Mac] | EN LIGNE (favoris écrits par VRM, 5.818.4) + VERSION (Statistiques, Argent) | §3-D, §3-M |
+| 32 | 17:49 | (dicté, long) la republication démarre avant que tu valides et t'enlève de VRM ; tout doit être recopié (achat relié, prix plancher, N°) ; « vérification chez Vinted » qui bloque ; **un journal toujours affiché de ce que fait VRM, sur tous les onglets** ; réglages des favoris à ranger dans les Automatisations ; un petit bouton « recycler » par question ; le N° perdu sur un brouillon ; Statistiques : « 16 000 € par marques alors que j'ai fait 59 000 € », un vrai calendrier « du… au… » ; des statistiques sur les messages aux favoris et l'IA avec taux de conversion ; mettre ses exemples de messages pour que l'IA en prépare une trentaine ; une IA moins expressive (« Bonjour, merci d'avoir ajouté mon article en favori, je peux l'expédier rapidement, bonne journée » te plaît) ; **une notification quand l'article est fini de republier** ; un petit pop-up en haut qu'on balaie ; « fais comme Vintex, arrête de spammer l'ouverture d'onglets » | EN LIGNE (rien avant Republier, aucun onglet ouvert seul) + VERSION (pastille, N° repris, calendrier, exemples, messages VRM) + À VÉRIFIER (notification de fin de republication, statistiques avec taux de conversion, bouton « recycler ») | §3-B, §3-D, §3-E, §3-M |
+| 33 | 17:52 | (dicté) « corrige quand même, faut pas que ça arrive à d'autres » ; à la désinstallation, ne proposer de réinstaller que si l'extension vient du Chrome Web Store | EN LIGNE (5.818.4) | §3-B |
+| 34 | 17:52–17:53 | [3 photos : page Messages du panneau (conversation vide, « Note pas encore lue » faux, onglets coupés) ; Annonces avec des tâches au numéro brut et « Arrêter » qui flotte ; le logo du panneau à comparer avec celui de l'app] | EN LIGNE (5.818.4) + VERSION (logo) | §3-B, §3-P |
+| 35 | 17:54 | [fichier : rapport de l'Observateur de l'extension] | analysé | la republication avait vraiment marché ; les favoris n'étaient jamais partis |
+| 36 | 17:56 | [photo + vidéo : « Republication terminée » affiché avec 3 faites sur 6] | EN LIGNE (5.818.4) | §3-B |
+| 37 | 18:20 | [photo : la liste des tâches dessinée par-dessus le tableau] « Je peux pas appuyer pour sélectionner » | EN LIGNE (5.818.4) | §3-B |
+| 38 | 18:21–18:26 | « Presque aucun bouton ne marche » ; « l'extension ne marche pas quand j'appuie sur n'importe quel bouton » ; [photo : clic sur « Messages », le panneau reste sur E-mails] | EN LIGNE (5.818.4) | §3-B (5.817 envoyée en secours le temps de corriger) |
+| 39 | 18:30–18:31 | (dicté) erreurs relevées par un ami qui utilise Kops ; [sa vidéo : la carte « 1 nouvel achat dans VRM » posée sur le bouton vert « Valider » de Kops] | VERSION | `2026-12-30-kops-tout-ouvrir.md`, `2026-12-21-kops-tout.md` |
+| 40 | 18:34 | (dicté) le robot qui ne fait que parler ; « VRM avec le logo dégueulasse… ça doit juste être le petit logo » | VERSION | §3-R |
+| 41 | 18:35 | (dicté) les e-mails de Kops doivent pouvoir se relier et l'extension doit dire si l'achat vient de Kops | VERSION | `2026-12-30-kops-tout-ouvrir.md` |
+| 42 | 19:06 | (dicté) « enlève ça » : l'extension qui ouvre une page Vinted à l'installation | EN LIGNE (5.818.2) | §3-A |
+| 43 | 19:07 | [photo : la page d'au revoir ouverte deux fois en retirant l'extension] | EN LIGNE (5.818.4) | §3-B |
+| 44 | 19:08 | (dicté) dans les favoris automatiques, choisir « mon message » ne marche pas ; quel message part ? ça devrait dire **quand** ça part | EN LIGNE (5.818.4) + VERSION (carte d'état) | §3-D |
+| 45 | 19:09 | (dicté) la baisse de prix choisie dans la republication n'a pas marché | EN LIGNE (5.818.4) | banc « −10 % » sur chacun des 5 articles (C9) |
+| 46 | 19:10 | (dicté) « Republier » ouvre l'onglet de publication avant que tu lances : « ça fait des requêtes en moins » | EN LIGNE (5.818.4) | §3-B |
+| 47 | 19:11 | (dicté) « Tâches » ne marche pas ; un journal partout ; si les favoris sont en pause, dire pourquoi et quand ça reprend, avec une vraie animation | EN LIGNE (5.818.4) + VERSION | §3-D, §3-R |
+| 48 | 19:12 | (dicté) une veste en jean n'a pas eu son N° automatique ; « une vraie animation quand le numéro est attribué » ; plus d'animations dans l'extension et l'app | VERSION | `historique-numeros.md` (29 déc.), `2026-12-29-ext-frappe-ia-prepares.md` |
+| 49 | 19:24 | « si j'en sélectionne cinq et que je mets 10 %, c'est sur les cinq qu'on baisse le prix » | EN LIGNE (5.818.4) | idem n° 45 |
+| 50 | 19:25 | [photo : une conversation vide dans le panneau] « je ne vois pas la conversation… ni les messages envoyés » | EN LIGNE (5.818.4) | banc `ext-messages-fil` |
+| 51 | 19:44 | (dicté) tout plus clair, net, précis ; l'idée de mettre en pause en attendant qu'un article soit démasqué est bonne, le design non | VERSION | §3-E |
+| 52 | 19:44 | [2 photos : des messages préparés avec « cet article » à la place du nom, plusieurs messages collés en un bloc] | EN LIGNE (5.818.4) | §3-D |
+| 53 | 19:45 | (dicté) « pas visuel, pas beau » ; on ne sait pas comment envoyer les messages proposés | EN LIGNE (5.818.4) + VERSION | §3-N |
+| 54 | 19:46 | (dicté) « arrête de faire du lien entre eBay et Vinted… je ne veux pas voir les annonces de Vinted sur eBay » (seuls liens : relier les annonces, cross-lister) | VERSION | `2026-12-29-ebay-seul.md` |
+| 55 | 21:04 | [photo de l'écran Annonces de l'app : des numéros d'annonce bruts ; pour le même article « photo 12 refusée », « arrêtée avant de commencer » et « le site n'a pas répondu » ; deux compteurs différents] | VERSION | `historique-vinted-extension.md` (29 déc., `<photo-repub-regle>`) |
+| 56 | 21:04 | (dicté) après une pause « article masqué en vérification », la republication a repris puis a échoué sur une photo | VERSION | idem |
+| 57 | 21:09 | « Donne l'extension » | fait (zip envoyé) | — |
+| 58 | 21:15 | (dicté) « dernier envoi refusé » affiché alors que l'article a bien été republié ; le N° VRM pas posé tout de suite ; « préviens-moi quand c'est corrigé » | VERSION | idem (c'était l'envoi des lectures vers VRM, pas la republication) |
+| 59 | 21:27 | [photo : le journal des favoris dit « Pas de prix mini : rien n'est parti »] | VERSION | `historique-favoris-messages.md` (29 déc.) |
+| 60 | 21:28 | (dicté) plus de visuels ; les favoris automatiques ne doivent pas prendre toute la place ; pouvoir **exclure** un membre (un ami qui met tout en favori) | VERSION | §3-D |
+| 61 | 21:30–21:31 | (dicté) remplacer la file qui défile en bas par un petit bandeau en haut ; « la file de discussion qui ne fait que s'afficher, c'est une horreur » ; offre à −5 % | VERSION | §3-R (pastille) |
+| 62 | 21:32 | (dicté) les messages sont en anglais | VERSION | messages écrits par VRM dans la langue du site du compte |
+| 63 | 21:32 | (dicté) « pourquoi il y a un prix minimum dans favoris ? c'est débile » | VERSION | `historique-favoris-messages.md` (plus jamais de prix mini exigé) |
+| 64 | 21:33 | (dicté) s'adapter à la langue ; favoris automatiques **avec mes messages** | VERSION | §3-D |
+| 65 | 21:33–21:36 | (dicté) « les favoris, c'est hyper important », mieux en design, « même les boutons, tout peut être amélioré » | VERSION | §3-Q, §3-R |
+| 66 | 21:41–21:42 | (dicté) le robot répète « 173 favoris, j'envoie le premier maintenant » et rien ne part | VERSION + EN LIGNE (31 déc., PR #2438) | §3-D |
+| 67 | 21:42 | (dicté) « réfléchis : envoyer automatiquement un message aux favoris avec 5 % de réduction, pas leur répondre ensuite » | VERSION | −5 % du prix affiché, sans plancher |
+| 68 | 21:44 | (dicté) une barre de recherche des membres qui ont mis tes articles en favori, pour les exclure | VERSION | §3-D |
+| 69 | 21:45 | (dicté) « chasse toutes les conneries comme ça, les contresens » | VERSION | `historique-favoris-messages.md` (revue des contresens) |
+| 70 | 21:47 | [capture iPhone : « Tout mettre en pause » écrit lettre par lettre en colonne] | VERSION | — |
+| 71 | 22:01 | « Tu as fini de diviser l'app ? » | RÉPONDU | `2026-12-30-modules-eclates.md` |
+| 72 | 22:27 | « c'est quoi la limite de 12 par jour ? On peut faire 20 » (baisse de prix par règle) | VERSION | passée à 20 par jour |
+| 73 | 23:06 | « Améliore toute l'extension » | VERSION | §3-R |
+| 74 | 23:14 | « Fais tout, pas besoin de passation » | — | — |
+| 75 | 23:23 | [capture : une vente de 2 articles affichée « Lot 2 articles · N° — » ; la page Détails de Vinted montre les deux articles] « décomposer le lot pour relier 2 numéros et bien faire la compta » | VERSION | §3-J |
+| 76 | 23:30 | « les deux photos superposées » | VERSION | §3-J |
+| 77 | 23:52 | [photo : le petit panneau noir « VRM » en bas à droite de Vinted, avec l'ancien logo] « ça devrait être le robot qui le dit » | VERSION | §3-R |
+
+### Mardi 30 décembre
+
+| # | heure | ta demande | état | où est le détail |
+|---|---|---|---|---|
+| 78 | 10:32, 12:10 | « Corrige tout et continue à tout améliorer » ; « bouge-toi » | — | — |
+| 79 | 12:58, 13:02 | regarder tout ce qui manque pour que le site soit prêt, les concurrents, « les applications qui font des prélèvements » | EN PARTIE | `2026-12-30-lancement-structure.md` ; le paiement reste fermé (règle) |
+| 80 | 13:04–13:05 | « l'extension est prête ? donne-la alors » | fait (zip) | — |
+| 81 | 14:13 | le tampon de l'extension n'est pas celui de l'app ; l'onglet Bordereaux n'a pas les N° avec 19,99 et 24,99 ; Ventes n'a pas les N° des articles vendus seuls ; une animation quand l'article obtient son N° ; **un N° automatique même si l'extension est branchée après la mise en ligne**, avec « accepter toujours » ; **le filigrane dans l'extension** | VERSION (tampon, N°) ; filigrane À VÉRIFIER | §3-G, §3-I |
+| 82 | 14:19 | [photo : le bloc « L'IA répond à tes messages » chargé] « je voudrais à côté du logo de la boutique un pop-up qui montre toutes les actions en cours » | VERSION | §3-R (pastille), §3-N |
+| 83 | 14:21 | [photo : l'écran Messages de l'extension trop chargé] | VERSION | §3-N |
+| 84 | 14:22 | [photo : la carte de republication avec deux fois les mêmes articles et un article « En ligne ✓ » et « En pause » à la fois] « montre-moi les écrans avant de les appliquer » | VERSION | §3-E |
+| 85 | 14:23 | montrer les animations des favoris ; les messages doivent partir quand les gens ont des questions | VERSION | §3-D, §3-N |
+| 86 | 14:35 | « Tout doit être parfait » ; « là ça ne l'est pas » | — | — |
+| 87 | 14:43 | **un bouton pour générer le bordereau** à côté des ventes qui n'en ont pas encore, depuis l'extension ou depuis VRM si l'extension est connectée | VERSION | §3-H |
+| 88 | 14:47 | [2 photos de bordereaux imprimés : le lot n'a que « Lot 2 articles », l'article seul a son titre mais plus son N°] « pour les bordereaux, il faut que tu corriges ça » | VERSION | §3-G |
+| 89 | 15:32–15:33 | [photo : « La republication n'a pas abouti… Rien n'est parti » alors que les autres sont passées] ; « est-ce que c'est vraiment Vinted qui a demandé de ralentir ? » ; « réessayer a marché, mais ça dit encore que ça n'a pas abouti alors que c'est en brouillon » | VERSION | §3-E |
+| 90 | 15:33 | [capture : un message aux favoris envoyé à une acheteuse à l'étranger : offre −5 % juste, message en français] « regarde comme ces messages font IA, c'est pas naturel » | VERSION | §3-D |
+| 91 | 15:34 | brouillon qui va bientôt être mis en ligne : VRM doit dire « attention, ne touche à rien, VRM s'en occupe » ; si on ferme l'extension, la remettre en ligne à la réouverture | VERSION | capture `01-…-mise-en-ligne-prevue` |
+| 92 | 15:47 | [photo : la carte dit « mise en ligne prévue » pour un article et « mises en ligne terminées » au-dessus] | VERSION | §3-E |
+| 93 | 15:50–15:52 | « montre-moi les rendus » ; « applique tout » ; pour les réponses de l'IA, une phase d'essai puis on valide et elle répond à tout le monde | VERSION | §3-N (Essai / Automatique) |
+| 94 | 15:53 | [2 photos : Ventes affiche logo + transporteur + n° de suivi, Achats seulement un texte] « je veux le transporteur sur les achats comme sur les ventes » | VERSION | §3-O |
+| 95 | 15:57 | « la republication n'a pas abouti » sans qu'on ait demandé de ralentir, Reprendre marche ; « rends l'extension plus intelligente » ; des articles sans N° alors que tu as l'abonnement ; Achats/transporteur ; **la croix du robot ne ferme pas son message** ; ta meilleure vente (150 €) n'apparaît pas | VERSION | §3-E, §3-I, §3-R, §3-M |
+| 96 | 16:01, 16:16 | « on est sur du peaufinage » ; « dépêche-toi » | — | — |
+| 97 | 16:52–16:54 | [photo : pour la même annonce « compte introuvable », « ton annonce est intacte » et « le site a refusé »] « c'est quoi ce bordel » ; « ce n'est pas Claude le problème » | VERSION | §3-E (relecture du compte de l'onglet) |
+| 98 | 16:55 | ça repart après 15 appuis sur le bouton ; **statistiques des colis** : arrivés et retirés aujourd'hui, sur la semaine, graphique en barres jour/semaine/mois, tri par point relais et transporteur, comptes Vinted et Kops, anciens comptes repris | VERSION | §3-O |
+| 99 | 17:22 | « c'est pas beau ce que tu me proposes sur les stats » | VERSION (refait) | §3-O |
+| 100 | 17:27 | « C'est quoi Accueil ? » ; « là il est pas du tout comme ça » | RÉPONDU | — |
+| 101 | 17:51 | [photo : un article disparu de Vinted pendant une republication] | VERSION | §3-E (session expirée : brouillon gardé, « Reprendre ») |
+| 102 | 18:47 | « pas encore parfait en design pour la republication » | VERSION | §3-E |
+| 103 | 19:19 | (dicté) publier une annonce depuis l'app : ça revient sur l'annonce d'avant, impossible d'enlever les photos, aucun bouton ne marche | VERSION | §3-S |
+| 104 | 19:22 | (dicté) « les messages aux favoris sont nuls » | VERSION | §3-D |
+| 105 | 19:23 | (dicté) pouvoir donner des exemples pour que l'IA apprenne tes titres et descriptions | VERSION | §3-S (« Mon style ») |
+| 106 | 19:24–19:25 | (dicté) « l'application bug énormément sur iPhone » ; « tu fais pas de test » | VERSION | `2026-12-30-iphone-stabilite.md` |
+| 107 | 19:48 | (dicté) à la configuration, l'IA apprend comment tu réponds aux acheteurs | EN PARTIE | « Écrire comme moi » (annonces) ; pour les réponses : à vérifier |
+| 108 | 19:49–19:51 | (dicté) les coûts (base, IA) : est-ce qu'on rentre dans nos frais, par utilisateur, avec un usage comme le tien ? | RÉPONDU | environ 42 € par mois fixes (serveurs + base), IA 0 € ; 3 abonnés payants couvrent les frais |
+| 109 | 19:54–19:57 | (dicté) « vraiment que tout soit nickel » ; « les données peuvent être relues avec VRM » ; « OK, je valide » | — | — |
+| 110 | 19:59 | (dicté) des agents qui testent tout et regardent les SaaS ; design et animations ; **les adresses e-mail de transfert** : comment ça marche, les limites par jour, des amis n'arrivent pas à relier leur adresse | EN PARTIE + EN COURS | `2026-12-30-lancement-structure.md` (tuto de la boîte, bouton « Tester ») ; e-mails dans l'app : EN COURS |
+| 111 | 20:01 | (dicté) « fidèle à l'argent que j'ai dépensé » ; le tampon doit être le même système que l'app ; « 2 articles », pas « deux lots » ; un N° pour chaque article même publié avant l'extension | VERSION | §3-G, §3-I, §3-J |
+| 112 | 20:01–20:08 | (dicté) « on ne comprend rien au tuto » ; de vrais tutos avec de vraies captures ou des tutos YouTube ; **une voix off** ; pour Yahoo, iCloud, Gmail, toutes les boîtes ; « j'ai une clé ElevenLabs » ; « OK, on fait les voix » | EN PARTIE ; voix off PAS FAIT | tuto aux libellés exacts (fenêtres dessinées retirées) ; voix off : attend ta clé par le formulaire sécurisé et l'autorisation du site d'ElevenLabs (§4.9) |
+| 113 | 20:05 | (dicté) encore une vente en lot marquée « deux lots, deux articles » ; « je veux le détail de mes deux articles dans l'application aussi… l'application est le compte rendu global de toutes les extensions » | VERSION | §3-J |
+| 114 | 20:12–20:16 | (dicté) Achats sur iPhone : enlever « Tout » ; pourquoi les photos sont grisées ; « en livraison » en lignes ; les terminés : le point relais en petit à côté, avec le logo du transporteur ; pas d'état « retiré » seul ; « un design pour tout, arrête de le changer 50 000 fois » ; « un colis par ligne » ; « montre-moi les designs avant d'appliquer » ; « OK pour le design de la republication » ; « une seule carte qui annonce les republications » | VERSION | `2026-12-30-achats-une-rangee.md`, §3-E |
+| 115 | 20:31–20:33 | [3 photos : une BD refusée à la republication « la couleur ne correspond pas » ; les champs Vinted d'une BD (ISBN, auteur, titre, langue, état) ; un tag de ta description pris pour un N°] « elle doit pouvoir tout republier… recopier, rien inventer » | VERSION (copie pure) ; le tag lu comme N° : corrigé puis annulé, À REVOIR | §3-E ; revert du 30 déc. 21:07 |
+| 116 | 20:39 | « je t'ai pas demandé de modifier pour les ventes, mais pour les achats » | VERSION | §3-O |
+| 117 | 20:46 | nouveau compte de test : « E-mail » ouvre un guide « comment vendre sur eBay » alors que tu n'as pas choisi eBay | VERSION (à revérifier) | captures de bancs `avant-demarrage-sites` ; §3-Q |
+| 118 | 21:00–21:01 | [2 photos : Automatisations et Paramètres du panneau en mur de texte] « pas visuel, pas pratique, c'est atroce » | VERSION | §3-Q |
+| 119 | 21:05 | [photo : la pastille « À regarder » ne s'ouvre pas ; « Tout arrêter » n'arrête pas] | VERSION | « Tout arrêter » arrête tout (30 déc.) |
+| 120 | 21:13 | « ok applique tout » | — | — |
+| 121 | 21:14 | [capture : une facture] « les factures sont moches… mets "générée par vrm.center", plus beau, raccord avec l'app » | VERSION | §3-P |
+| 122 | 21:16 | **tous les boutons et cases comme la maquette**, peu de texte, partout ; publier et republier n'importe quelle catégorie ; une IA « hors norme » qui reconnaît n'importe quel article (titre, description, catégorie, couleur) | VERSION (boutons, catégories) ; IA : EN PARTIE | §3-Q, §3-S |
+| 123 | 21:18 | « montre-moi tout avant de publier » | fait (maquettes montrées) | — |
+| 124 | 21:24 | les catégories doivent suivre tous les changements de Vinted ; toute republication possible | VERSION | §3-E (copie de chaque champ lu chez Vinted) |
+| 125 | 21:27 | « montre-moi les nouveaux mails » ; « montre-moi le logo de VRM, sur l'extension c'est pas le bon » | VERSION | §3-P |
+| 126 | 21:30 | « je préférais le logo noir, sans effet miroir, lettres blanches » ; tutos : « les vraies images de Gmail » | VERSION (logo) ; tutos aux vraies images : PAS FAIT | les vraies captures montreraient une adresse : remplacées par les libellés exacts |
+| 127 | 21:48 | « Le noir avec le logo blanc, c'est magnifique… en carré » | VERSION | §3-P |
+| 128 | 21:50–22:01 | « montre-moi la facture » ; « le VRM doit être plus gros » ; « pour la facture c'est top, le mail j'aime toujours pas, change totalement » ; « refonds bien tout » | VERSION | §3-P |
+| 129 | 22:08–22:11 | [capture : le style « carte noire » de l'e-mail] « ça j'aime bien » ; [capture : la fiche de vente en lot] « j'aime pas ce design » ; « trop de texte, moche » ; « refais, montre » | VERSION | §3-P, §3-J |
+| 130 | 22:14 | « OK pour le lot, et on doit pouvoir **relier chaque article à un achat** » | VERSION | §3-J |
+| 131 | 22:20–22:21 | « applique ce que tu me montres et montre les autres » | — | — |
+| 132 | 22:22 | [2 captures : la liste « Toutes » et la liste « À envoyer »] « fais un mélange des deux » | VERSION | rangée de Ventes (titre + taille, logo du site, N°, transporteur) |
+| 133 | 22:30, 22:56 | « pas ouf, le mail, fais mieux » ; puis « le mail est parfait… juste mets pas la taille (des livres peuvent être vendus) » | VERSION | §3-P |
+| 134 | 22:57 | **Relier : une seule manière** — le tableau à deux colonnes : achats à gauche, ventes / annonces / préparées à droite | VERSION | §3-K |
+| 135 | 23:00 | montrer les nouvelles animations et designs de l'extension, « tout doit être fondu » | VERSION | §3-R |
+| 136 | 23:13–23:15 | « le mail est parfait » ; « applique les nouveaux paramètres, j'aime beaucoup » ; « les automatismes, essaie d'encore améliorer » | VERSION | §3-Q |
+| 137 | 23:19 | améliorer l'Accueil et **tous les onglets** de l'extension dans ce style | VERSION | §3-R |
+| 138 | 23:27 | [photo du champ « membres exclus »] une liste déroulante des personnes qui ont mis en favori récemment, exclure « toujours » ou « juste aujourd'hui » ; monter le plafond des favoris par jour | VERSION (exclus) ; plafond : EN LIGNE (plus de limite du jour, PR #2438) | §3-D |
+| 139 | 23:31 | le chiffre d'affaires du jour visible partout, dans l'extension aussi | VERSION | « Vendu aujourd'hui » en tête d'Accueil et de Ventes |
+| 140 | 23:50 | « c'est parfait, tout doit être carré » | — | — |
+
+### Mercredi 31 décembre
+
+| # | heure | ta demande | état | où est le détail |
+|---|---|---|---|---|
+| 141 | 00:31 | « Applique » | — | — |
+| 142 | 00:38 | « corriger tous les bugs, j'ai envie de lancer l'extension dans Google Chrome demain » | EN COURS | §5 |
+| 143 | 00:40 | enlever de l'écran tout ce qui parle de Leboncoin et Vestiaire (code gardé) ; Paramètres parfaits et bien rangés ; revoir la structure ; tuto pour l'e-mail ; ranger les e-mails ; accompagnement Vinted Pro | VERSION | `2026-12-30-lancement-structure.md` ; §3-Q |
+| 144 | 00:44 | « il n'y a pas de prix à 16,99, j'ai l'impression que tu comprends rien » | RÉPONDU / corrigé | prix : Extension 9,99 / 99,99 · Pro 19,99 / 199,99 · Illimité 24,99 / 249,99 |
+| 145 | 00:45 | « tout doit être irréprochable, beau visuellement » | — | — |
+| 146 | 09:25 | (dicté) « vas-y, fais ça alors » | — | — |
+| 147 | 09:28 | (dicté) « beaucoup plus vite, l'application est encore beaucoup trop lente » | VERSION + EN COURS | §3-T |
+| 148 | 09:31 | (dicté) montrer visuellement ce qui a été fait la nuit ; « je vais te donner accès à mon ordi » | — | aucun ordinateur n'a été relié à la session |
+| 149 | 09:32 | (dicté) « pourquoi il y en a deux sur la même ligne ? » | contexte | question sur un écran, sans capture |
+| 150 | 09:38 | (dicté) peut-on tout republier, livres et BD ? « ça m'a dit que la couleur ne correspondait pas » | VERSION | §3-E (copie pure, dès la 5.822) |
+| 151 | 09:41 | (dicté) « donne-moi le zip » | fait (5.822.1) | — |
+| 152 | 09:45 | [2 photos : l'e-mail donne un code à 6 chiffres, l'écran de VRM a 8 cases] | VERSION | §3-X |
+| 153 | 09:50 | (dicté) un proche a créé un compte : les cases ne correspondaient pas au code reçu | VERSION | idem |
+| 154 | 10:11 | [photo : une série avec 8 min de délai qui annonce « dans 39 min »] « c'est n'importe quoi » | VERSION | §3-E (son écart tenu ; la garde qui allonge est dite) |
+| 155 | 11:32 | « les republications se sont arrêtées : "le site demande une vérification", c'est faux, et le délai est trop long » | VERSION | §3-E, §3-Z |
+| 156 | 11:37 | « Continue à tout faire » | — | — |
+| 157 | 11:38 | [3 captures iPhone : « problèmes à corriger qui viennent des utilisateurs » — la feuille « Plateformes » vide dans Ventes ; l'écran Achats presque noir derrière le guide « Une question ? » ; « raison pas sue » quand une republication rate ; des retours qui n'en sont pas] | VERSION | §3-X |
+| 158 | 11:58 | (dicté) quand un colis retourné est retiré par le vendeur, **proposer de republier l'article** | VERSION | §3-E (« revenu chez toi · Republier ») |
+| 159 | 12:42 | la publication depuis le Cloud demande à Vinted de supprimer une annonce qui n'existe pas, et tout s'arrête | VERSION | §3-E (`<absente-publie-regle>`) |
+| 160 | 12:42 | « j'ai pas testé la nouvelle… fais bien tout » | — | — |
+| 161 | 12:51–12:52 | (dicté) un manteau encore « en brouillon » alors que tu l'as publié à la main : **relire Vinted à la réouverture de l'extension** | VERSION | §3-E (`<repub-relu-regle>`) |
+| 162 | 12:54–12:55 | (dicté) « l'extension a l'air vraiment pas mal » ; favoris : on ne sait toujours pas quand ça part, « ça devrait être automatique dès que l'extension est connectée » ; « dernier tour 54, prochain vers 12:57, 0 envoyé… repris seul à 13:48 » | EN LIGNE (PR #2438) + VERSION (carte d'état) | §3-D |
+| 163 | 12:57 | (dicté) le tamponnage est moins bien qu'avant : plus de N° d'étiquetage, alors que tu as le premium | VERSION | §3-G |
+| 164 | 13:08 | montrer **le temps que tout va prendre** (par exemple 10 republications) | VERSION | §3-E (durée estimée) |
+| 165 | 13:08 | pouvoir **baisser l'intervalle en temps réel** après avoir lancé | VERSION | §3-E (intervalle en direct) |
+| 166 | 13:09 | [photo du panneau] « un pop-up à côté du nom du compte plutôt qu'une file en bas » | VERSION | §3-R (pastille) |
+| 167 | 13:13 | [photo : « En ligne · dans 13 min 50 »] « beaucoup trop long, je crois pas avoir mis ça » | VERSION | délai de mise en ligne par défaut 2 min (ta décision) |
+| 168 | 13:48 | [photo : « Limite d'actions de l'heure atteinte » après 2 republications] « pas normal, il y a une erreur » | VERSION + DÉCISION | §3-F, §4.1 |
+| 169 | 14:51 | « Fais tout bien » | — | — |
+| 170 | 15:24 | « Tout est prêt ? » | RÉPONDU | non : fusion, version 5.823.0 et contrôles restent (§5) |
+| 171 | 15:25 | « les mails peuvent être dans l'app pour tout le monde et pas dans l'extension, ça sera plus simple » | EN COURS | `claude/v18-mails-app-31dec` |
+| 172 | 15:48 | [2 photos : une carte de retrait avec seulement le code ; pas de transporteur, pas de QR, pas d'article] « je ne savais pas où aller » | EN COURS | `claude/v18-retrait-31dec`, §3-O |
+| 173 | 16:03 | (dicté) « dans l'extension où le compte Vinted est connecté, il n'y ait vraiment que les gens du compte Vinted connecté, pas les autres » | VERSION + DÉCISION | §3-V, §4.2, §4.3 |
+| 174 | 16:04 | (dicté) avec plusieurs comptes, **les numéros ne doivent pas se chevaucher** ; ne pas gaspiller de données avec l'app et l'extension ouvertes ensemble | VERSION | §3-V, §3-U |
+| 175 | 16:46 | [photo : la pastille annonce une attente de 31 min] « Pourquoi c'est 31 min, c'est abusé » | DÉCISION | §3-F, §4.1 |
+| 176 | 17:03 | le dossier de passation | ce document | — |
+
+**176 lignes**, qui reprennent chacune de tes demandes des trois jours (les messages d'encouragement qui se suivent sont
+regroupés sur une ligne).
+
+---
+
+## 3. Chantier par chantier : la cause, la correction, la preuve, les captures
+
+### A. La page Vinted qui gèle, les onglets qui s'ouvrent seuls — EN LIGNE (5.818.1, 5.818.2)
+- **Cause** : 5.818.0 avait une boucle sans fin dans l'observateur de la carte du panneau (la page figeait, « Page ne
+  répondant pas »). Ensuite, le mode « ordinateur allumé » rechargeait ton onglet Vinted, l'épinglait et rouvrait
+  `vinted.fr/inbox` chaque fois qu'il ne lisait pas la messagerie : d'où les pages rouvertes en boucle, à une mauvaise
+  adresse.
+- **Correction** : 5.818.1 (PR #2430) casse la boucle ; 5.818.2 (PR #2432) : l'extension n'ouvre, ne recharge et
+  n'épingle **plus jamais** un onglet Vinted toute seule (ni à l'installation, ni pour la veille, ni pour les messages
+  envoyés depuis l'app, ni pour la connexion). Sans onglet Vinted, VRM attend que tu l'ouvres.
+- **Preuve** : banc `ext-page-vinted-tient` (V7, aussi connecté à VRM) ; la boucle reproduite sur 5.818.1, plus sur 5.818.2
+  (6/6, page tenue 34/34). `audit-onglet-travail` O1b/O7, `audit-onglet-travail-tenu` T4/T5/R2.
+
+### B. Le chantier du 29 au soir : boutons, Messages, L'IA, « Republier » sans requête — EN LIGNE (5.818.4, PR #2434)
+- **Cause** : un voile d'action posé par-dessus le panneau captait les clics ; la liste des tâches recouvrait les cases ;
+  le fil d'une conversation était écrasé à 75 px ; « Republier » ouvrait un onglet `vinted.com/items/new` dès l'atelier.
+- **Correction** : clics jamais couverts par le voile ; aucun onglet de site ouvert seul ; page de désinstallation
+  seulement pour une extension du Web Store ; Messages et L'IA refaits (fil entier, « À répondre » vrai, auteur) ; carte
+  d'état des favoris ; « Republication terminée » seulement quand la série n'a plus rien (« 3 faites sur 6 · 2 à venir
+  · 1 arrêtée ») ; une baisse « −10 % » appliquée à chacun des articles choisis ; l'atelier ouvert ne demande rien à
+  Vinted ; « Tout arrêter » exige un geste délibéré.
+- **Preuve** : bancs `ext-boutons-panneau` (S1 rouge sur « Republication terminée »), `ext-messages-fil` (F1 rouge sur
+  `main` : 1 message au lieu de 3), banc de l'atelier C9 (−10 % sur les 5), `audit-action-plein`.
+
+### C. « Colis retiré — vu sur… » et les retraits par jour — EN LIGNE (PR #2433)
+- Notification une fois par colis : « vu sur le site du transporteur / sur Vinted / dans l'e-mail » ; en transit, muet.
+  Achats → Retirés : retraits par jour (aujourd'hui, semaine, 30 jours, par source). Détail :
+  `historique-colis-retraits.md`, « 29 déc. 2026 · Colis retiré ». Preuve : `audit-suivi-colis`, audit des notifications
+  de retrait (exécute le serveur, 5 langues, rien sans preuve).
+
+### D. Les messages aux favoris automatiques — EN LIGNE en partie, le reste VERSION
+- **Causes trouvées** : (1) le moteur exigeait un **prix mini** pour faire l'offre, donc rien ne partait sur les articles
+  sans prix mini (« Pas de prix mini : rien n'est parti ») ; (2) l'IA de Chrome écrivait des phrases à contresens (« vous
+  aimeriez le vendre ? », guillemets cassés, « cet article ») ; (3) côté serveur, une **limite de 30 messages par 24 h**
+  arrêtait la file (« repris seul à 13:48 »).
+- **Corrections** : plus aucun prix mini exigé ; l'offre = prix affiché − ta réduction (−5 % par défaut), sans plancher ;
+  rien après 3 semaines ; 30 messages écrits par VRM (courts, sans pression), dans la langue du site du compte ; tes
+  propres messages ou « préparer depuis mes exemples » ; membres exclus avec liste déroulante des favoris récents,
+  « Toujours » ou « Aujourd'hui seulement » ; carte d'état (dernier tour et sa raison, prochain tour, envoyés du jour) dans
+  le bloc « Favoris automatiques », texte saisi gardé, interrupteurs instantanés ; **le 31 déc., PR #2438 : plus de limite
+  par 24 h côté serveur** (ta décision du 29 déc.), en production, `/api/sante` vérifié.
+- **Preuve** : `historique-favoris-messages.md` (29 déc., cinq lignes) ; audits `fin-push` et `famine` suivent la décision ;
+  revue des contresens (le robot n'annonce un lot qu'une fois).
+- **Captures** : `08-favoris-auto-carte-etat-390.png`, `08-favoris-auto-en-marche-1440.png`,
+  `08-favoris-exclure-toujours-ou-aujourdhui-390.png`, `08-favoris-exclus-liste-390.png`.
+
+### E. La republication — VERSION
+- **Ce qui n'allait pas** (tes photos) : une carte qui se contredit (deux états pour un article, « terminée » trop tôt,
+  coche avant la mise en ligne) ; « photo 12 refusée » alors qu'aucune réponse n'avait été lue ; une BD refusée « la
+  couleur ne correspond pas » ; « le site demande une vérification » sans défi réel ; « dans 39 min » pour 8 min de délai ;
+  la publication depuis le Cloud qui demandait la suppression d'une annonce inexistante (403 de Vinted, puis pause) ;
+  un brouillon publié à la main encore affiché « en brouillon » ; 13 à 15 min d'attente avant la mise en ligne.
+- **Corrections** :
+  - carte refaite (rangée héros, file de vignettes en couleur, « Détail » en bas ; « Attention, ne touche à rien : VRM
+    s'en occupe ») et une seule voix avec la pastille ;
+  - **copie pure, toute catégorie** : plus aucun champ exigé par VRM ; chaque champ lu chez Vinted recopié tel quel
+    (ISBN, langue, auteur…) ;
+  - photo sans réponse renvoyée une fois, codes `photo-sans-reponse` / `photo-refusee` / `photo-illisible`
+    (`<photo-repub-regle>`) ;
+  - session expirée : brouillon gardé, « Reprendre » le met en ligne sans en créer un autre (`<session-attente-regle>`) ;
+  - **brouillons relus** par leur identifiant à l'ouverture du panneau et au retour sur l'onglet (`<repub-relu-regle>`) ;
+  - **durée estimée** (« ≈ 1 h 20 · fini vers 14:05 », `<repub-eta-regle>`) et **intervalle changé en direct**
+    (`<repub-intervalle-regle>`, confirmation sous 2 min, garde-fous inchangés) ;
+  - **délai de mise en ligne par défaut 2 min** au lieu de 15 (ta décision du 31 déc.), tiré entre 80 et 120 % ; un 15
+    posé à la main reste ;
+  - **en ligne seul** : réservée, vendue, brouillon, masquée écartées et dites (`<repub-en-ligne-regle>`) ; **bloqués dits
+    en haut** avec « Corriger » (`<atelier-bloque-regle>`) ;
+  - **une annonce absente n'est jamais supprimée** : Cloud, préparée, vendue, retour ou annulée ⇒ brouillon puis
+    publication, aucune demande de suppression (`<absente-publie-regle>`) ;
+  - **vendue entre-temps, jamais remise en ligne ; double lancement refusé** (`<fermee-revenue-regle>`) ;
+  - « vérification » seulement sur un **défi prouvé**, qui attend « Reprendre » (§Z) ; 401 = session ;
+  - « En retour » et « Vente annulée » dans le filtre d'Annonces ; un retour prouvé revenu chez toi propose
+    « Republier » ;
+  - ordre de la série à la poignée ⋮⋮ et au menu (Mettre en premier, Monter, Descendre, Mettre en dernier).
+- **Preuve** : `historique-vinted-extension.md` (29 et 31 déc.) ; `audit-repub-photo-reprise` (rouge sur `main` 2/10, 4
+  mutations), `republier-photo-serie` (390/1512) ; audits du délai mis à jour (`ecart-garde` E1, `requetes-vintex` Q4).
+- **Captures** : `01-republier-carte-avant-390.png` → `01-republier-carte-apres-en-cours-390.png`,
+  `01-republier-carte-apres-mise-en-ligne-prevue-390.png` ; `02-republier-session-expiree-avant-390.png` →
+  `02-republier-session-expiree-apres-390.png` ; `03-republier-brouillon-relu-publie-a-la-main-390.png`,
+  `03-republier-relu-duree-intervalle-1512.png` ; `05-republier-bloques-dits-en-haut-390.png`,
+  `05-republier-ordre-poignee-menu-1440.png`, `05-republier-retours-et-annulees-1440.png`.
+- ⚠️ **Le tag de ta description lu comme un N°** (photo du 30 déc. 20:32) : corrigé à 20:52, **annulé à 21:07** (revert
+  « N° écrit : … n'est plus lu comme N° ») après ta précision « ce n'était pas surtout pour le tag ». Le cas n'est donc
+  pas corrigé : à reprendre avec toi.
+
+### F. « Limite d'actions de l'heure atteinte » et les 31 minutes — VERSION + DÉCISION
+- **Mesuré en base (lecture seule)** : ton 2e compte a été **relié à VRM le 30 déc. au soir** ; c'est un compte Vinted
+  ancien (des centaines d'avis), mais VRM ne lit pas la date de création du compte ⇒ **montée en douceur** (discrétion,
+  validée le 12 nov.) : 10 actions/heure la 1re semaine, dont 5 gardées pour tes clics ; une republication en réserve 3 ⇒
+  une seule par heure ⇒ 31 min d'attente. Sur un autre compte, une prudence posée sur un faux 403 (suppression d'une
+  annonce déjà partie) tenait 24 h.
+- **Correction** (aucun plafond, défaut ni garde changé) : la limite est **dite** (`<limite-dite-regle>` : compte, plafond,
+  places, la cause qui fixe le chiffre, ce qui a pris les places, l'heure de reprise, 5 langues) ; la prudence née du faux
+  403 est levée (`<prudence-suppression-regle>`).
+- **Preuve** : `audit-plafond-dit` (34 verts ; 18 rouges sur l'avant ; 7 mutations rouges).
+- **À décider** : §4.1.
+
+### G. Le N° VRM sur les bordereaux — VERSION
+- **Cause** : la fenêtre « Qu'écrire sur le bordereau ? » (ajoutée le 26 déc.) avait ton choix « Le titre » enregistré ;
+  ce choix retirait le N° même pour Pro et Elite (app en ligne et extension 5.818). Les lots n'écrivaient que « Lot 2
+  articles ».
+- **Correction** : Pro, Illimité, Elite ⇒ **N° VRM toujours tamponné en grand**, titre à côté si choisi ; un lot = une
+  ligne par article (« N° 237 · titre ») ; pas de N° sûr ⇒ « titre · N° ? », jamais un faux ; 9,99 € ⇒ le titre ou les
+  derniers mots, jamais le N°. Même règle dans l'app et l'extension.
+- **Preuve** : `historique-colis-retraits.md` (31 déc., `claude/v18-tampon-31dec`) ; tests par abonnement ; bordereaux de
+  test regardés avant/après.
+- **Captures** : `06-tampon-avant-5818-titre-seul.png` → `06-tampon-apres-elite-lot-numeros.png`,
+  `06-tampon-apres-starter-titre.png`, `06-tampon-lot-une-ligne-par-article.png`.
+
+### H. Générer le bordereau depuis la ligne de vente — VERSION
+- Un bouton « Générer » à côté des ventes sans bordereau, dans l'extension et dans l'app quand l'extension est connectée
+  (états : générer · en cours chez Vinted · prêt ; éteint avec sa raison sinon). Bordereaux dans Ventes « À expédier ».
+- **Captures** : `07-generer-bordereau-ext-avant-1440.png` → `07-generer-bordereau-ext-apres-en-cours-1440.png`,
+  `07-generer-bordereau-app-apres-390.png`.
+
+### I. Les numéros — VERSION
+- Tout article présent sans N° en reçoit un, même mis en ligne avant le branchement de l'extension ; la « frappe » du N°
+  (animation une fois par N° et par endroit) dans le panneau et sur la page Vinted ; un article republié garde son N°.
+- **Plusieurs comptes** : les N° restent **communs** (`prochainLibre` part du plus haut, tous comptes ; un doublon entre
+  deux comptes reste vu même quand l'extension n'en montre qu'un). Détail : `historique-numeros.md` (29 déc.),
+  `2026-12-29-ext-frappe-ia-prepares.md`.
+
+### J. La vente en lot — VERSION
+- « Lot · 2 articles » partout : la pile de photos superposées, chaque article (N° par identité, titre, taille) dans la
+  rangée, la fiche (le prix en grand, une rangée par article), et **un achat par article**, relié par SON identité.
+  Le chiffre d'affaires reste compté une fois. Détail : `historique-divers.md` (30 déc., v18-lotapp et v18-lotapp2).
+- **Captures** : `11-vente-en-lot-rangee-390.png`, `11-vente-en-lot-fiche-apres-390.png`.
+
+### K. Relier : une seule manière — VERSION
+- Le tableau à deux colonnes (achats à gauche ; ventes, en ligne, préparées à droite), depuis un article de lot, une
+  vente ou un achat ; rien sans ton « Oui » ; aussi dans le panneau (compte de l'onglet seul, « les autres comptes : dans
+  l'app »). Détail : `historique-divers.md` (30 et 31 déc.). Correctifs du tableau (« relier-* ») fusionnés le 31 déc.
+- **Captures** : `12-relier-tableau-deux-colonnes-1512.png`, `12-relier-dans-le-panneau-390.png`.
+
+### L. eBay ne montre que eBay — VERSION
+- Plus aucune annonce Vinted dans l'espace eBay ; « Ventes par site » ne compte eBay que sur une vente eBay prouvée ;
+  le toucher ouvre les ventes eBay ; espace redessiné. `2026-12-29-ebay-seul.md`, `2026-12-29-ebay-achats-design.md`.
+
+### M. Statistiques et Argent — VERSION
+- Chaque ligne dit vraiment son chiffre (« Meilleur mois · déc. 2026 · … » au lieu du total, « Délai de vente médian »,
+  « Taille la plus vendue » avec « — » en cas d'égalité, plus de « NaN » sur des dates choisies), choix « du… au… », un
+  solde vieux passé en gris avec sa date. 54 vérifications vertes, 40 rouges sur la version d'avant.
+  `2026-12-29-stats-design.md`, `2026-12-29-revue-argent.md`. « Mes records » : `24-records-meilleure-vente-390.png`.
+
+### N. Messages et L'IA qui répond — VERSION
+- L'IA répond **en essai** d'abord (tu valides), puis **automatiquement** (3 à 20 min après une vraie question) ;
+  « Toujours dire / Ne jamais dire » ; jamais sous ton prix mini sans ta case ; IA du navigateur, aucune clé.
+- **Capture** : `09-messages-ia-essai-automatique-390.png`.
+
+### O. Achats, colis, retraits — VERSION ; carte de retrait : EN COURS
+- Achats en six onglets, **une rangée pour tout** sauf « À retirer » (`2026-12-30-achats-une-rangee.md`) ; transporteur
+  dans Achats comme dans Ventes ; statistiques « Colis arrivés et retirés » (aujourd'hui, semaine, jours/semaines/mois,
+  par transporteur et par compte).
+- **En cours** (`claude/v18-retrait-31dec`) : la carte de retrait qui n'avait que le code. Piste : un e-mail Vinted
+  « … a été livré · Ou utilise ce code » lu sans lien avec l'achat. Attendu : transporteur dès qu'il est prouvé (sinon
+  « transporteur pas su » + ouvrir dans Vinted), le QR seulement s'il est prouvé identique, l'article seulement par une
+  identité sûre (sinon « à relier »).
+- **Capture** : `10-colis-arrives-retires-stats-390.png`.
+
+### P. Facture, e-mail, logo — VERSION
+- Facture PDF au logo VRM (« Facture générée avec VRM · vrm.center »), ton nom et tes mentions obligatoires restent ;
+  e-mail « carte noire » (style B que tu as choisi), sans la taille ; logo **noir aux lettres blanches**, en carré, dans
+  l'app, l'extension et le bouton sur Vinted.
+- **Captures** : `13-facture-email-avant-390.png` → `13-facture-email-apres-390.png`, `13-facture-pdf-apres.png`,
+  `14-logo-extension-avant-apres.png`, `14-logo-app-avant-apres.png`.
+
+### Q. Automatisations, Paramètres, lancement — VERSION
+- Automatisations en tuiles rangées par but (ce qui tourne en tête, un interrupteur par tuile) ; Paramètres rangés
+  (E-mails a sa catégorie, « Prix et offres » dans les Automatisations, Argent et factures, Vinted Pro guidé) ; tuto de la
+  boîte aux libellés exacts ; **Leboncoin et Vestiaire « Bientôt »** (code gardé, visibles pour le propriétaire seulement).
+  `2026-12-30-lancement-structure.md`.
+- **Captures** : `15-automatisations-avant-1440.png` → `15-automatisations-apres-1440.png`, `16-parametres-ranges-390.png`,
+  `16-parametres-emails-390.png`, `16-demarrage-choix-messagerie-390.png`, `18-leboncoin-vestiaire-bientot-390.png`.
+
+### R. L'extension refaite « en carrés », le robot, la pastille — VERSION
+- Tous les onglets du panneau refaits (Accueil, Ventes, Achats, Bordereaux, Republier, Modifier, Statistiques, Stock,
+  Comptabilité, E-mails, L'IA, Mon compte, Abonnement, Aide, Parrainage, Paramètres, Annonces, Messages, Favoris) ;
+  « Vendu aujourd'hui » en tête ; le petit panneau noir en bas à droite retiré, c'est le robot qui annonce ; sa croix
+  ferme son message ; **la pastille d'activité à côté du nom du compte** (rien au repos ; « Republie 2/6 · ≈ 50 min »,
+  « Pause · reprend 12:48 », « Arrêté · 1/6 » ; son toucher ouvre le détail) remplace la file qui défilait en bas.
+- **Captures** : `17-extension-accueil-avant-1440.png` → `17-extension-accueil-apres-1440.png`,
+  `17-extension-ventes-apres-1440.png`, `04-pastille-activite-ouverte-1440.png`, `04-pastille-activite-pause-390.png`,
+  `19-robot-croix-qui-ferme.png`.
+
+### S. Créer une annonce depuis l'app, « Mon style » — VERSION
+- La création reprenait la dernière annonce sans moyen d'en sortir : maintenant « Reprendre » ou « Nouvelle », photos
+  retirables, boutons qui répondent. « Mon style » apprend tes titres et descriptions à partir de tes exemples.
+- **Captures** : `20-creer-annonce-avant-1512.png` → `20-creer-annonce-reprendre-ou-nouvelle-390.png`,
+  `20-creer-annonce-mon-style-390.png`.
+
+### T. La vitesse — VERSION + EN COURS
+- Lot 1 (fusionné) : les règles `:has()` remplacées par des drapeaux sur la racine ; insertion d'une rangée de Ventes
+  **192 → 7 ms** ; défilement **3,8 s → 0,2 à 0,6 s** ; modules éclatés au build ; aperçu instantané au toucher ; un seul jeu
+  de mouvement. `2026-12-30-modules-eclates.md`, `2026-12-30-fluide.md`, `2026-12-31-vitesse-ressentie.md`.
+- **En cours** : `claude/v18-vite-31dec` (première image, changement d'écran).
+- **Captures** : `21-vitesse-ventes-avant-1512.png`, `21-vitesse-ventes-apres-1512.png` (même écran, avant/après).
+
+### U. Les données consommées — VERSION
+- App et extension ouvertes ensemble : **environ 1 Mo/h → 36 à 76 Ko/h** (même donnée plus lue deux fois, écritures
+  identiques sautées, lectures allégées). `2026-12-31-donnees-app-extension.md`.
+
+### V. L'extension ne montre QUE le compte de l'onglet — VERSION + DÉCISION
+- `<un-compte-regle>` : annonces, ventes, achats, colis, messages, membres exclus, journal de l'IA, pastille : ce compte
+  seul, filtré **avant** de lire (économise aussi des données) ; compte inconnu ⇒ rien de personnel. L'app garde tous les
+  comptes. N° toujours globaux (test : 3 comptes, aucun chevauchement). Remplace, pour l'extension seule, §3
+  « Messages, comptes » de `CLAUDE.md`. Ce qui a été gardé et attend ton avis : §4.2 et §4.3.
+
+### W. Kops, V-Tools — VERSION
+- V-Tools retiré partout ; Kops lu en entier à l'ouverture de n'importe quelle page (commandes, comptes, conversations) ;
+  la carte VRM ne gêne plus « Valider » ; achats Kops reliés par leur identité. `2026-12-30-kops-tout-ouvrir.md`.
+
+### X. iPhone, inscription — VERSION
+- Balayage de stabilité iPhone (`2026-12-30-iphone-stabilite.md`) ; la feuille « Plateformes » vide réparée ; le guide de
+  la visite déplacé sur Achats ; **le code d'inscription à 6 ou 8 chiffres accepté** (l'e-mail envoyait 6 chiffres,
+  l'écran avait 8 cases ; un code complet part seul).
+
+### Y. L'audit de l'extension, la découpe A4, la connexion — VERSION
+- Corrections #1 à #8 de l'audit de l'extension (dont #3 « en ligne seul » et #4 « bloqués dits ») ; feuilles de style du
+  panneau ouvert sorties dans `vrm-badge-css.js` (budget A4) ; fenêtre de connexion du panneau (session expirée, mauvais
+  mot de passe, VRM ne répond pas).
+- **Captures** : `22-audit-extension-ventes-avant-1440.png` → `22-audit-extension-ventes-apres-1440.png`,
+  `23-connexion-panneau-session-expiree.png`.
+
+### Z. Vérification anti-robot — VERSION
+- Seul un défi **prouvé** arrête la série et attend « Reprendre » ; un faux signe sur une réponse normale ne l'arrête
+  plus. (Commit du 31 déc. 15:29, « Vérification anti-robot : seul un défi PROUVÉ arrête et attend SA preuve ».)
+
+---
+
+## 4. Les décisions qui t'attendent
+
+1. **La prudence des comptes neufs** : elle s'applique à un compte Vinted **ancien** que tu viens de relier à VRM (règle
+   « relié à VRM depuis moins de 4 semaines » ; sinon elle dure jusqu'au 27 janvier). Proposition : la réserver aux
+   comptes Vinted vraiment récents ou avec peu d'avis ; ton 2e compte passerait tout de suite à 50 actions/heure (environ
+   15 republications/heure), les autres protections restent. **Rien n'est changé sans ton accord.**
+2. **La tuile « Tous tes comptes »** dans l'extension (statistiques de tous tes comptes, clairement nommée) : la garder ou
+   l'enlever ?
+3. **Les autres exceptions gardées du chantier « un seul compte »** : la compta (URSSAF, chiffre déclaré) reste sur tous tes
+   comptes ; le menu du compte en haut liste tes autres comptes (il ouvre leur site, sans leurs données) ; un colis reçu
+   par e-mail sans lien sûr avec un compte reste visible. D'accord ?
+4. **Ranger les 17 écrans du panneau** : L'IA dans Automatisations ; un seul écran Compte ; un seul écran Gestion ;
+   « Retirer partout » avec un interrupteur ; les statistiques calculées automatiquement.
+5. **L'offre gratuite** : le bandeau « Avec Pro » promet 4 cartes alors que seul le bénéfice s'affiche. Corriger la
+   promesse ou ajouter les cartes ?
+6. **Les tests Leboncoin / Vestiaire** cachés avec ces sites : on les garde en sommeil ou on les retire ?
+7. **Les fichiers de facture** : accepter une exception au contrôle `traduction-restes` pour eux ?
+8. Facultatif : Supabase → Authentication → « Email OTP Length » = 8 (le code à 8 chiffres, plus dur à deviner ; l'écran
+   accepte déjà 6 ou 8).
+9. Facultatif : **la voix off des tutos** avec ta clé ElevenLabs (générée une fois, rangée en fichiers ; il faudra la
+   saisir dans le formulaire sécurisé, jamais dans la conversation, et autoriser le site d'ElevenLabs).
+10. Le tag de description lu comme un N° (§3-E, fin) : le corriger quand même ?
+
+**Rappels permanents** : le paiement **reste fermé** tant que tu n'as pas écrit « ouvre les paiements » ; aucune migration
+n'est appliquée par une session ; prix : Extension 9,99 € / 99,99 € · Pro 19,99 € / 199,99 € · Illimité 24,99 € /
+249,99 €.
+
+---
+
+## 5. Ce qui reste, étape par étape, pour la session qui reprend
+
+### Où en est le code
+- **Branche de version** : `claude/v18-ext-5819b-29dec` (PR **#2435**, **pas** fusionnée sur `main`). Arbre de travail de
+  la session d'origine : `/home/user/v18-pack3` (il peut ne plus exister).
+- **`main`** : sert l'extension **5.818.4** ; dernier déploiement : PR **#2438** (favoris sans limite du jour), Vercel
+  READY, `/api/sante` ok.
+- **Zips d'essai envoyés à Julien** : 5.822.1, 5.822.2, 5.822.3, puis **5.822.4** (commit `226f1d230d`).
+- **Version officielle prévue** : **5.823.0**.
+- Branches encore ouvertes : `claude/v18-vite-31dec` (vitesse), `claude/v18-mails-app-31dec` (e-mails dans l'app),
+  `claude/v18-retrait-31dec` (carte de retrait). PR **#2436** (« Records ») : **ni fusionnée ni approuvée**, n'y touche
+  pas sans Julien.
+- Cette passation : branche `claude/v18-passation-31dec` (depuis la branche de version), à fusionner avec le reste.
+
+### Les étapes
+1. **Commiter et pousser avant toute manipulation de branche** (`CLAUDE.md` §2.1 et §6).
+2. **Fusionner les branches en cours** dans la branche de version, par un vrai merge :
+   ```bash
+   git fetch origin
+   git checkout claude/v18-ext-5819b-29dec && git pull
+   git merge origin/claude/v18-vite-31dec
+   git merge origin/claude/v18-mails-app-31dec
+   git merge origin/claude/v18-retrait-31dec
+   git merge origin/claude/v18-passation-31dec
+   ```
+   Vérifier qu'une branche a fini avant de la prendre (dernier commit, son récit dans `docs/passation/`).
+   ⚠️ `claude/v18-mails-app-31dec` retire les e-mails de l'extension : vérifier que l'app les montre bien à **tous** les
+   vendeurs avant de fusionner.
+3. **Monter la version en 5.823.0** : retirer **5.822.4** de `public/versions` (une version jamais servie à tous change de
+   numéro, jamais de contenu) ; monter `CODE_VERSION`, le manifeste et `EXT_ATTENDUE` ; relancer les scripts de paquets
+   (Chrome, Web Store, Orion, Kops) pour régénérer `public/VRM-extension.zip` (un seul dossier) ; lancer
+   `node scripts/audit-extension-zip.cjs`, `node scripts/audit-coherence.cjs` et les audits du panneau ; mettre à jour la
+   ligne « Extension servie » de `CLAUDE.md` §9 (et `EXT_CAPACITES` si une capacité arrive).
+4. **CI verte sur la PR #2435**. Rouges restants d'après l'agent de la CI : `budget-vitesse`, `recherche-reglages`
+   (1851 ms > 1500), `onglets-v3`, les bancs Leboncoin/Vestiaire cachés, `achats-a-relier` S4, `prix-numerotage` S14,
+   `ligne-transport`, `rangees-articles`, `etiquetage-ecrans`, `messages-etat-frais`, `publier-geste-appris` G2, plus les
+   instables. Méthode : regarder d'abord la capture du banc (écran de connexion ? disque plein ? `df -h /`), puis juger la
+   règle, jamais l'orthographe (`CLAUDE.md` §6).
+5. **Alléger la CI pour un dépôt privé** si Julien le passe en privé, sans rien retirer :
+   `python3 -I scripts/ci-controles.py --diff origin/main` doit dire **« identiques »**.
+6. **Fusionner sur `main`** (vrai merge de `origin/main` d'abord ; `git diff origin/main --stat` ne doit montrer que les
+   fichiers de la version), puis vérifier la production : `curl https://vrm.center/api/sante`. Envoyer le zip 5.823.0 à
+   Julien avec la marche à suivre (remplacer le dossier, ⟳ dans chaque Chrome).
+7. **Avant le Chrome Web Store**, regarder les risques de refus : messages automatiques ; l'hôte large
+   `*.amazonaws.com` ; la permission `tabs` ; la page de confidentialité qui mentionne encore Gemini côté serveur (alors
+   que VRM n'a plus aucune clé IA, `CLAUDE.md` §2.9).
+8. Revenir vers Julien avec les décisions de la section 4 (une question à la fois, en carte si possible).
+9. Points sans preuve trouvée (lignes 10, 14, 32, 81, 107 de la section 2) : vérifier dans le code ; corriger ou dire
+   « pas fait » à Julien.
+
+### Règles à garder (extrait de `CLAUDE.md` §2)
+Pousser à chaque modification ; déployer soi-même par PR ; **jamais de donnée inventée en base** ; jamais de
+rapprochement par ressemblance ; prix d'achat jamais devinés ; extension livrée en zip qui se dézippe en un dossier ;
+une alerte dit quoi faire ; sur eBay l'acheteur paie le bordereau ; **aucune fonction payante sur sa clé pour les autres,
+aucune clé IA** ; « pratique, pas chiant » ; l'article est l'objet central. En plus : **ne jamais ouvrir le paiement**
+sans « ouvre les paiements » ; **ne jamais appliquer de migration**.
+
+---
+
+## 6. Index des captures (`docs/passation/captures-2026-12-31/`)
+
+Toutes faites par les bancs, avec des données inventées. 390 = téléphone, 1440/1512 = ordinateur.
+
+| fichier | ce qu'on voit |
+|---|---|
+| `01-republier-carte-avant-390.png` | l'ancienne carte de republication : étapes en ligne, vignettes, « Détail » |
+| `01-republier-carte-apres-en-cours-390.png` | la nouvelle carte : l'article en cours en héros, ses étapes, la file de vignettes |
+| `01-republier-carte-apres-mise-en-ligne-prevue-390.png` | « En ligne à 19:15 · dans 12 min » et « Attention, ne touche à rien : VRM s'en occupe » |
+| `02-republier-session-expiree-avant-390.png` | avant : session expirée, un long texte et « Reprendre » |
+| `02-republier-session-expiree-apres-390.png` | après : « Recharge l'onglet Vinted : VRM reprend seul. Son brouillon est gardé » |
+| `03-republier-brouillon-relu-publie-a-la-main-390.png` | un brouillon relu sur Vinted : « Publiée sur Vinted, à la main · vérifié à 12:06 » |
+| `03-republier-relu-duree-intervalle-1512.png` | l'atelier : « ≈ 50 min · fini vers 13:30 », intervalle fixe/au hasard changeable |
+| `04-pastille-activite-ouverte-1440.png` | la pastille à côté du compte, ouverte sur l'action en cours |
+| `04-pastille-activite-pause-390.png` | la pastille « Pause · reprend… » à côté du nom du compte |
+| `05-republier-bloques-dits-en-haut-390.png` | « 2 articles à corriger : N° 43 — la taille… » et « Corriger » en tête |
+| `05-republier-ordre-poignee-menu-1440.png` | l'ordre de la série : poignée et menu (Mettre en premier, Monter…) |
+| `05-republier-retours-et-annulees-1440.png` | Republier avec les réglages photo, pour des articles revenus |
+| `06-tampon-avant-5818-titre-seul.png` | bordereau tamponné en 5.818 : le titre seul, pas de N° |
+| `06-tampon-apres-elite-lot-numeros.png` | Elite, un lot : une ligne par article avec son N° |
+| `06-tampon-apres-starter-titre.png` | offre à 9,99 € : le titre, jamais le N° |
+| `06-tampon-lot-une-ligne-par-article.png` | bordereau de lot (A4) : N° 237 · …, N° 273 · … |
+| `07-generer-bordereau-ext-avant-1440.png` | Ventes du panneau avant : « Pas encore de bordereau », sans bouton |
+| `07-generer-bordereau-ext-apres-en-cours-1440.png` | après : le bouton, puis « Chez Vinted… » en cours |
+| `07-generer-bordereau-app-apres-390.png` | l'app au téléphone : « Imprimer 3 bordereaux », lignes à envoyer |
+| `08-favoris-auto-carte-etat-390.png` | Favoris automatiques allumés : « 10 par heure · pas de limite par jour », envoyés du jour |
+| `08-favoris-auto-en-marche-1440.png` | la carte d'état : prochain message, envoyés, en file, derniers envoyés |
+| `08-favoris-exclure-toujours-ou-aujourdhui-390.png` | exclure un membre choisi dans « Ont aimé récemment » : « Toujours » ou « Aujourd'hui seulement » |
+| `08-favoris-exclus-liste-390.png` | la liste des personnes qui ont aimé récemment, et un exclu à réintégrer |
+| `09-messages-ia-essai-automatique-390.png` | « L'IA répond à tes messages » : Essai / Automatique, Toujours dire / Ne jamais dire |
+| `10-colis-arrives-retires-stats-390.png` | « Colis arrivés et retirés » : aujourd'hui, semaine, répartition par jours |
+| `11-vente-en-lot-rangee-390.png` | Ventes : « Lot 2 articles » avec ses deux N° |
+| `11-vente-en-lot-fiche-apres-390.png` | la fiche du lot : photos superposées, prix en grand, « 1/2 achats reliés » |
+| `12-relier-tableau-deux-colonnes-1512.png` | Relier : achats à gauche, ventes / en ligne / préparées à droite |
+| `12-relier-dans-le-panneau-390.png` | Relier dans le panneau : achats et ventes du compte de l'onglet |
+| `13-facture-pdf-apres.png` | la facture PDF au logo VRM, « Facture générée avec VRM · vrm.center » |
+| `13-facture-email-apres-390.png` | l'e-mail de facture « carte noire » (montant en grand, payée, vendu par) |
+| `13-facture-email-avant-390.png` | l'ancien e-mail de facture |
+| `14-logo-extension-avant-apres.png` | le bouton sur Vinted et l'en-tête du panneau : ancien logo « verre » / nouveau logo noir |
+| `14-logo-app-avant-apres.png` | l'en-tête de l'app et « Installer VRM » : avant / après |
+| `15-automatisations-avant-1440.png` | Automatisations avant : listes d'interrupteurs |
+| `15-automatisations-apres-1440.png` | après : « 3 automatismes tournent » en tuiles, le reste rangé par but |
+| `16-parametres-ranges-390.png` | Paramètres rangés au téléphone (recherche, comptes, catégories) |
+| `16-parametres-emails-390.png` | E-mails : Ma boîte e-mail, Mon adresse VRM, ce qui arrive par e-mail |
+| `16-demarrage-choix-messagerie-390.png` | le tuto de la boîte : « Quelle messagerie utilises-tu ? » |
+| `17-extension-accueil-avant-1440.png` | l'Accueil du panneau avant la refonte |
+| `17-extension-accueil-apres-1440.png` | après : « Vendu aujourd'hui » en tête, « À faire maintenant » en cartes |
+| `17-extension-ventes-apres-1440.png` | Ventes du panneau après la refonte, bordereaux à expédier en tête |
+| `18-leboncoin-vestiaire-bientot-390.png` | « Comptes et sites » : Vinted, eBay, « Bientôt : Leboncoin, Vestiaire Collective » |
+| `19-robot-croix-qui-ferme.png` | le robot sur une page de banc, avec sa croix qui ferme le message |
+| `20-creer-annonce-avant-1512.png` | la création d'annonce avant : reprise forcée du brouillon d'avant |
+| `20-creer-annonce-reprendre-ou-nouvelle-390.png` | après : « Annonce commencée · Reprendre / Nouvelle » |
+| `20-creer-annonce-mon-style-390.png` | « Mon style » : ce que VRM a appris de tes titres et descriptions |
+| `21-vitesse-ventes-avant-1512.png` | l'écran Ventes chargé, mesuré avant le lot vitesse |
+| `21-vitesse-ventes-apres-1512.png` | le même écran après (rendu identique, plus rapide) |
+| `22-audit-extension-ventes-avant-1440.png` | Ventes du panneau avant les corrections de l'audit |
+| `22-audit-extension-ventes-apres-1440.png` | après les corrections (« au moins 60 € · 1 vente » pour ce compte) |
+| `23-connexion-panneau-session-expiree.png` | la fenêtre « Connecte VRM · ta session a expiré » |
+| `24-records-meilleure-vente-390.png` | « Mes records » : meilleur mois, meilleure semaine, meilleure vente |
+
+**53 captures**, 6,7 Mo. Les centaines d'autres captures de bancs restent dans le bloc-notes de la session d'origine
+(hors dépôt) ; les bancs les refabriquent.
+
+### Tes captures d'écran (décrites, non copiées)
+Elles sont décrites dans la section 2, à leur ligne : n° 2, 4, 5, 7, 15, 16, 20, 24-26, 29-31, 34, 36-38, 39, 43, 50, 52,
+55, 59, 70, 75, 77, 82-84, 88-90, 92, 94, 97, 101, 115, 118-119, 121, 129, 132, 138, 152, 154, 157, 166-168, 172, 175
+(environ 80 images et 6 vidéos en trois jours).

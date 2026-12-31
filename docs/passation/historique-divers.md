@@ -5056,3 +5056,7 @@ banc `scripts/bancs/ext-relier.cjs` (1440/390, sombre/clair). À livrer dans l'e
 - **30 déc. · Achats : six onglets, une rangée** : ni Tous ni Retirés ; remboursé ⇒ Annulé ; À retirer inchangé ; photos en couleur · `docs/passation/2026-12-30-achats-une-rangee.md` · geste : aucun.
 - **30 déc. · Lot + relier unique** : « Lot · N articles », un achat par article (fiche de SON annonce) ; TOUT « Relier » ouvre LE tableau (achats | Ventes · En ligne · Préparées, délier dessus) · `historique-divers.md` (fin) · geste : aucun.
 - **30 déc. · Facture PDF au logo VRM (remplace 11 nov. et 14 déc., décision de Julien)** : bandeau noir, logo vectoriel (`src/marque/traceVrm.js` = `vrm-marque-icone.svg`), vendeur émetteur en haut, mentions mot pour mot, « Facture générée avec VRM · vrm.center » ; e-mail EN CASES (`src/facturePro/emailCarte.js` : montant, payée, vendu par, photo de CETTE vente, n° · date, mention, « Voir ma facture » ; AUCUNE taille ; images : logo + photo Vinted seules) · `audit-factures-simples` P/L/M, `audit-emails-verre` G · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée le 31 déc. (passation), telle quelle
+
+- **30 déc. · V-Tools retiré, Kops lu en entier à l'ouverture (Julien : « on enlève tout ce qui parle de vtools »)** : plus d'outil t2 nulle part (lignes t2 gardées, plus lues) ; toute page Kops ⇒ commandes, comptes, conversations jusqu'au bout + détail APPRIS de la page · `docs/passation/2026-12-30-kops-tout-ouvrir.md` · geste : aucun.

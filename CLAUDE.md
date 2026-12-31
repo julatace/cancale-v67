@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **31 déc. · Dossier de passation générale (29-31 déc.)** : chacune des 176 demandes avec son état, chantier par chantier, décisions, reste à faire, 53 captures inventées · `docs/passation/2026-12-31-passation-generale.md` · geste : les décisions de sa §4.
 - **31 déc. · Le panneau ne montre QUE le compte Vinted de l'onglet (Julien : « il n'y ait vraiment que les gens du compte Vinted connecté. Pas les autres. »)** : remplace §3 « Messages, comptes » pour l'EXTENSION seule (l'app garde tous les comptes) ; filtré AVANT de lire (`<un-compte-regle>`) ; N° toujours globaux (pool, `prochainLibre`, doublons) ; à confirmer : tuile « Tous tes comptes » de Gestion, compta, Mes comptes · `audit-un-compte` · geste : aucun.
 - **31 déc. · N° de VRM au tampon par offre (v18-tampon)** : 5.818.4 écrivait le titre seul (« Le titre » rangé) même Elite ; corrigé en 5.822.x, + « derniers mots » ⇒ N° + ses mots · `historique-colis-retraits.md` (fin) · geste : installer 5.822+
 
@@ -473,14 +474,13 @@ sans la fonction.
 
 - **30 déc. · Fluidité (v18-fluide)** : l'écran touché montre sa forme dans l'image du toucher (`src/apercuInstant.js`, hors de #root) ; un jeu de mouvement `--mvt-*` (160/220/280) ; banc `app-fluidite` · `docs/passation/2026-12-30-fluide.md` · geste : aucun.
 
-- **30 déc. · V-Tools retiré, Kops lu en entier à l'ouverture (Julien : « on enlève tout ce qui parle de vtools »)** : plus d'outil t2 nulle part (lignes t2 gardées, plus lues) ; toute page Kops ⇒ commandes, comptes, conversations jusqu'au bout + détail APPRIS de la page · `docs/passation/2026-12-30-kops-tout-ouvrir.md` · geste : aucun.
 
 
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.822.0** (31 déc. : panneau refait en carrés, relier unique, Leboncoin/Vestiaire « Bientôt » sauf pour le propriétaire, connexion par code réparée ; 5.818.4 boutons ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-27-dossier-nuit-5818.md`** (la 5.818 en cours : demandes, branches, reste à faire) puis `2026-12-23-nuit-en-cours.md` et `2026-12-23-demandes-julien.md` ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
+**Extension servie : 5.822.0** (31 déc. : panneau refait en carrés, relier unique, Leboncoin/Vestiaire « Bientôt » sauf pour le propriétaire, connexion par code réparée ; 5.818.4 boutons ; avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-31-passation-generale.md`, puis `docs/passation/2026-12-27-dossier-nuit-5818.md`** (la 5.818 en cours : demandes, branches, reste à faire) puis `2026-12-23-nuit-en-cours.md` et `2026-12-23-demandes-julien.md` ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
