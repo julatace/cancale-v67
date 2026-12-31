@@ -38,7 +38,16 @@ déposée avant l'arrêt ne part plus. « Reprendre » est dans la fenêtre qui 
 une action réussie au second essai ; chaque ligne a « Réessayer » et « Ignorer ».
 
 ## Les flashs (<voile-continu-regle>)
-FLASHS_ICI
+Filmé (une image à chaque changement, zones comparées) sur une série de 2, extension d'avant : panneau ouvert, aucun éclair mais 2 éléments
+refaits à l'identique ; panneau fermé et page rechargée 2 fois (le renouvellement de session), 2 éclairs sur TOUTE la page : le voile
+n'était reposé qu'à la fin du chargement. Corrigé à la cause :
+- `content.js` repose le même voile avant le premier dessin (textes seuls, au demi-pixel près, « Tout arrêter » actif), relevé par le vrai
+  dans la même image ; jamais avec celui de l'écran d'action par-dessus ;
+- le voile naît avec la série et ses outils (`vrm-ui.js` d'abord) : avant ce réglage le bouton se déplaçait, 6 clics perdus sur 50 ;
+- sous le voile, ni pastille (elle redisait la série) ni robot (une tache floue) ;
+- le panneau garde l'élément de la même classe quand un bloc s'ajoute au-dessus (`enfantsRendu`) ; la fenêtre du robot n'est redessinée que
+  si elle change.
+Pas mesuré : favoris, relecture, réponse IA.
 
 ## Bancs
 `scripts/audit-serie-tient.cjs` (10 articles, chaque coupure × chaque étape ; `--prouve` = mutations) ·
