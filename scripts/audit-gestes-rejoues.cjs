@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+// Audit « UN GESTE REDEMANDÉ EST VRAIMENT FAIT, UN GESTE DOUBLÉ NE COMPTE QU'UNE FOIS » (31 déc. 2026).
+// Exécute le VRAI api/compte.js et les vraies règles sur un Stripe simulé qui se comporte comme le vrai pour les clés
+// d'idempotence : une clé déjà vue rend la PREMIÈRE réponse SANS rien exécuter ; la même clé avec d'autres paramètres est une
+// erreur. Aucun appel réel, tout est inventé ici.
+//   A résilier → reprendre → résilier dans la même minute : l'abonnement est bien résilié chez Stripe ;
+// AUDIT_RACINE=<arbre> : le même audit sur un autre arbre (le code d'avant ⇒ rouge).
+'use strict';
+const path = require('path');
+const RACINE = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE) : path.join(__dirname, '..');
+const { creerMonde, appeler, brancherEnv, remplirMentions, SERVICE } = require('./_monde-paiement.cjs');
+const importer = (f) => import('file://' + path.join(RACINE, f));
+let ko = 0, ok = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (!c && d !== undefined ? ' — ' + String(d).slice(0, 260) : '')); };
+const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.stack || e).split('\n').slice(0, 3).join(' ')); } };
+const rep = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
+const VraiDate = Date;
+const figer = (ms) => { global.Date = class extends VraiDate { constructor(...a) { super(...(a.length ? a : [ms])); } static now() { return ms; } }; };
+
+(async () => {
+  const M = creerMonde({ parrainageOuvert: false });
+  brancherEnv(M);
+  // Les clés d'idempotence, comme chez Stripe, devant le monde simulé ; et ce qu'il ne sait pas servir : la pause, le client.
+  const cles = new Map(), enCours = new Set(), clients = {}; let nCli = 0, factures = 0, attente = null;
+  const monde = M.fetch;
+  const servir = async (u, o, m, ch) => {
+    const f = Object.fromEntries(new URLSearchParams(o.body || ''));
+    if (ch === 'customers' && m === 'GET') return rep({ data: Object.values(clients).filter((c) => u.includes(encodeURIComponent(c.email))) });
+    if (ch === 'customers' && m === 'POST') { const c = { id: 'cus_c' + (++nCli), email: f.email, metadata: { owner: f['metadata[owner]'] } }; clients[c.id] = c; return rep(c); }
+    const s = /^subscriptions\/([^/]+)$/.exec(ch);
+    if (s && m === 'POST') {
+      const x = M.stripe.subs[s[1]];
+      if (f['pause_collection[behavior]']) x.pause_collection = { behavior: f['pause_collection[behavior]'], resumes_at: Number(f['pause_collection[resumes_at]']) };
+      if (f.pause_collection === '') x.pause_collection = null;
+      if (f.billing_cycle_anchor === 'now') factures++;
+    }
+    return monde(u, o);
+  };
+  global.fetch = async (url, o = {}) => {
+    const u = String(url), m = o.method || 'GET';
+    if (!u.startsWith('https://api.stripe.com/v1/')) return monde(u, o);
+    const ch = u.slice('https://api.stripe.com/v1/'.length).split('?')[0], cle = m === 'POST' && (o.headers || {})['Idempotency-Key'];
+    // Deux touchers simultanés : les deux requêtes ont fini leurs lectures avant que l'une n'ouvre la page.
+    if (attente && ch === 'checkout/sessions' && m === 'POST') await attente();
+    if (!cle) return servir(u, o, m, ch);
+    const vu = cles.get(cle), sig = ch + '|' + (o.body || '');
+    if (vu) return vu.sig === sig ? rep(JSON.parse(vu.corps), vu.status) : rep({ error: { type: 'idempotency_error', message: 'Keys for idempotent requests can only be used with the same parameters' } }, 400);
+    // La même clé pendant que la première requête est encore traitée : 409, comme chez Stripe.
+    if (enCours.has(cle)) return rep({ error: { type: 'invalid_request_error', code: 'idempotency_key_in_use', message: 'There is currently another in-progress request using this Idempotent Key' } }, 409);
+    enCours.add(cle);
+    const r = await servir(u, o, m, ch), corps = await r.text();
+    if (attente) await new Promise((x) => setTimeout(x, 150));
+    enCours.delete(cle); cles.set(cle, { sig, corps, status: r.status });
+    return rep(JSON.parse(corps), r.status);
+  };
+  const compte = (await importer('api/compte.js')).default;
+  const DEB = await importer('api/_lib/debit-vendeur.js');
+  await remplirMentions(RACINE);
+  const poster = (U, mode, corps) => { DEB._viderDebits(); return appeler(compte, { method: 'POST', mode, headers: { authorization: 'Bearer ' + U.jeton }, corps: corps || {} }); };
+  // Un abonné au mois, sa période finit dans 20 jours.
+  const abonne = (n) => {
+    const U = M.ajouterUtilisateur(n, `client${n}@exemple.test`), id = 'sub_t' + n, cus = 'cus_t' + n, fin = Math.floor(Date.now() / 1000) + 20 * 86400;
+    M.stripe.subs[id] = { id, object: 'subscription', status: 'active', customer: cus, metadata: { owner: U.id, vrm_plan: 'pro' }, cancel_at_period_end: false, pause_collection: null, livemode: false,
+      items: { data: [{ id: 'si_' + n, quantity: 1, price: M.stripe.prix[1], current_period_start: fin - 30 * 86400, current_period_end: fin }] } };
+    M.base.abonnements[U.id] = { owner: U.id, statut: 'active', client_stripe: cus, abonnement_stripe: id, plan: 'pro', fin_periode: new Date(fin * 1000).toISOString() };
+    return { U, sub: M.stripe.subs[id] };
+  };
+  // Au milieu d'une minute : les gestes d'un cas tombent tous dans la même.
+  figer(Math.floor(VraiDate.now() / 60000) * 60000 + 20000);
+
+  await essaie('A', async () => {
+    const { U, sub } = abonne(1);
+    const r1 = await poster(U, 'resilier'), a1 = sub.cancel_at_period_end;
+    const r2 = await poster(U, 'reprendre'), a2 = sub.cancel_at_period_end;
+    const r3 = await poster(U, 'resilier');
+    dit(r1.code === 200 && a1 === true && r2.code === 200 && a2 === false, 'A1 résilier puis reprendre : fait chez Stripe', JSON.stringify([r1.corps, r2.corps]));
+    dit(r3.code === 200 && sub.cancel_at_period_end === true, 'A2 résilier de nouveau dans la même minute : l’abonnement est vraiment résilié chez Stripe', `HTTP ${r3.code} ${JSON.stringify(r3.corps)} · Stripe cancel_at_period_end=${sub.cancel_at_period_end}`);
+    await poster(U, 'reprendre');
+    dit(sub.cancel_at_period_end === false, 'A3 et reprendre de nouveau : vraiment repris');
+  });
+
+  global.Date = VraiDate;
+  console.log(`\n${ok} vert(s), ${ko} rouge(s).`);
+  process.exit(ko ? 1 : 0);
+})();

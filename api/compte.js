@@ -2217,15 +2217,16 @@ async function resilier(req, res, reprendre) {
   // (23 déc., lancement) Une descente d'offre prévue (calendrier Stripe) : libérée d'abord — Stripe refuse de résilier un
   // abonnement tenu par un calendrier. Il garde son offre jusqu'à la fin de la période, puis plus rien.
   if (!reprendre && idSchedule(lu.data)) {
-    const rel = await stripeApi('POST', `subscription_schedules/${encodeURIComponent(idSchedule(lu.data))}/release`, {}, `vrm-res-rel-${u.id}-${Math.floor(Date.now() / 60000)}`);
+    const rel = await stripeApi('POST', `subscription_schedules/${encodeURIComponent(idSchedule(lu.data))}/release`, {}, `vrm-res-rel-${idSchedule(lu.data)}-${Math.floor(Date.now() / 60000)}`);
     if (!rel.ok) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu enregistrer ton choix. Réessaie dans un instant." });
   }
   const effet = { cancel_at_period_end: reprendre ? 'false' : 'true' };   // jamais d'arrêt immédiat ni d'argent rendu : la période payée va à son terme
+  // (31 déc.) SANS clé d'idempotence : poser « résilié » ou « repris » deux fois ne change rien de plus, alors qu'une clé à la
+  // minute faisait REJOUER à Stripe sa première réponse (résilier → reprendre → résilier) sans rien exécuter.
   const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(ligne.abonnement_stripe)}`,
     // (26 déc.) Résilié depuis la page de Stripe : en facturation « flexible », elle pose une DATE d'arrêt (`cancel_at`), pas
     // `cancel_at_period_end` — « Reprendre » doit effacer celle-là, sinon l'abonnement s'arrêterait quand même.
-    reprendre && lu.data.cancel_at && !lu.data.cancel_at_period_end ? { cancel_at: '' } : effet,
-    `vrm-${reprendre ? 'rep' : 'res'}-${u.id}-${Math.floor(Date.now() / 60000)}`);
+    reprendre && lu.data.cancel_at && !lu.data.cancel_at_period_end ? { cancel_at: '' } : effet);
   if (!r.ok || !r.data || !r.data.id) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu enregistrer ton choix. Réessaie dans un instant." });
   // Le webhook mettra la ligne à jour ; on l'écrit aussi tout de suite, depuis
   // la réponse de Stripe elle-même, pour que l'écran rouvert dise juste. Une
