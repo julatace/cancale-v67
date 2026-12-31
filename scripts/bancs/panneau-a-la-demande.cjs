@@ -156,7 +156,7 @@ const PRET_JS = `new Promise((ok) => { const t0 = performance.now(); const h = d
         const fois = PANNEAU.map((f) => apres1.filter((x) => x === f).length);
         if (AVEC_CHARGEUR) dit(PANNEAU.every((f, i) => fois[i] === 1), 'D3 1re ouverture : chaque fichier du panneau évalué une fois', PANNEAU.filter((f, i) => fois[i] !== 1).join(', '));
         dit(t1 != null, 'D3 1re ouverture : le panneau est ouvert et complet', String(t1));
-        const complet = await m.ev("!!(globalThis.VRM_GESTION && globalThis.VRM_MAILS && globalThis.VRM_VRAC && globalThis.VRM_DEPOT && globalThis.vrmTuto)");
+        const complet = await m.ev("!!(globalThis.VRM_GESTION && globalThis.VRM_PAGES && globalThis.VRM_VRAC && globalThis.VRM_DEPOT && globalThis.vrmTuto)");
         dit(complet === true, 'D3 les vues du panneau sont là (Gestion, E-mails, vrac, dépôt, tuto)');
         // D6 (31 déc., `badgecss`) les feuilles du panneau OUVERT (vrm-badge-css.js) : chaque feuille vide de vrm-badge.js est remplie
         //    de SON morceau, à sa place ; le panneau composé est dessiné. Rouge si le fichier n'est pas injecté ou pas versé.

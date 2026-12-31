@@ -29,14 +29,14 @@ const CHARGEUR_MAX = 4096;
 const M = {
   a1: ['manifest.json', '        "vrm-panneau-charge.js",\n', '        "vrm-panneau-charge.js",\n        "vrm-gestion.js",\n'],
   a1b: ['manifest.json', '        "vrm-panneau-charge.js",\n', ''],
-  a2: ['background.js', '"site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-publier.js",', '"site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-mails.js", "vrm-publier.js",'],
+  a2: ['background.js', '"site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-publier.js",', '"site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-pages.js", "vrm-publier.js",'],
   a4: ['vrm-panneau-charge.js', '  globalThis.VRM_PANNEAU_CHARGE = Object.freeze({ pret, charger });\n', '  globalThis.VRM_PANNEAU_CHARGE = Object.freeze({ pret, charger });\n' + '//'.padEnd(5000, '-') + '\n'],
-  a5: ['vrm-panneau-charge.js', '\n    && globalThis.VRM_BADGE_CSS);', ');'],
+  a5: ['vrm-panneau-charge.js', '\n    && globalThis.VRM_BADGE_CSS && globalThis.VRM_PILULE);', '\n    && globalThis.VRM_BADGE_CSS);'],   // (31 déc.) le texte d'avant ne se trouvait plus (VRM_PILULE ajouté)
   a6: ['vrm-capte.js', "const nomChamp = (k) => {", "const nomChamp = (k) => { void globalThis.VRM_GESTION;"],
   a6b: ['vrm-gestion.js', "  if (globalThis.VRM_GESTION) return;\n", "  if (globalThis.VRM_GESTION) return;\n  setTimeout(() => {}, 0);\n"],
   a7: ['vrm-badge.js', "    if (!panneauPret()) { carteARefaire = true;", "    if (false) { carteARefaire = true;"],
   a7b: ['vrm-badge.js', "  if (lienPanneau) quandPanneau9(() => {", "  if (lienPanneau) (() => {"],
-  a7c: ['vrm-badge.js', "if (_mailsV === null) _mailsV = undefined;", ''],
+  a7c: ['vrm-badge.js', "if (_cloudV === null) _cloudV = undefined;", ''],   // (31 déc.) l'onglet E-mails parti dans l'app : la vue Cloud porte la règle
   a7d: ['vrm-badge.js', "  const quandPanneau9 = (fn) =>", "  try { chargerPanneau9(); } catch (_) {}\n  const quandPanneau9 = (fn) =>"],
   a8: ['background.js', "files: FICHIERS_PANNEAU });", "files: FICHIERS_PANNEAU.slice(1) });"],
   a8b: ['background.js', "frameIds: [cadre] }", "allFrames: true }"],
@@ -94,7 +94,7 @@ juge('A2 <scripts-sites> (Leboncoin, Vestiaire)', blocPanneau(sites), sites);
   dit(chargeur.length > 0 && Buffer.byteLength(chargeur) <= CHARGEUR_MAX, `A4 le chargeur pèse ${Buffer.byteLength(chargeur)} octets (≤ ${CHARGEUR_MAX})`);
 }
 // A5 : les globaux posés par les fichiers du panneau = ceux qu'attend le chargeur
-// Un `var` à la racine est un global du monde isolé — compté seulement si le fichier ne pose rien sur `globalThis` (vrm-mails-regles.js).
+// Un `var` à la racine est un global du monde isolé — compté seulement si le fichier ne pose rien sur `globalThis` (ex. vrm-gestion-regles.js).
 const globauxDe = (src) => { const s = new Set(); for (const m of sansCommentaires(src).matchAll(/(?:globalThis|G)\.([A-Za-z_$][\w$]*)\s*=(?!=)/g)) s.add(m[1]); if (!s.size) for (const m of src.matchAll(/^var ([A-Za-z_$][\w$]*) = /gm)) s.add(m[1]); return s; };
 {
   const poses = new Set(); for (const f of PANNEAU) for (const g of globauxDe(lire(f))) poses.add(g);
@@ -123,7 +123,7 @@ const globauxDe = (src) => { const s = new Set(); for (const m of sansCommentair
   dit(iGarde >= 0 && iCompose > iGarde && /if \(!panneauPret\(\)\) \{[^\n]*\} else\s*\n\s*if \(carteFaite/.test(corps), 'A7 `rendre` : sans ses fichiers, le panneau n’est pas composé (garde avant `rendreCarte`)');
   dit(/carte\.style\.visibility = 'hidden'/.test(corps) && /chargerPanneau9\(\)/.test(corps), 'A7 ouvert sans ses fichiers : caché le temps qu’ils arrivent, demandés');
   dit(/if \(lienPanneau\) quandPanneau9\(\(\) => \{/.test(s), 'A7 le lien de l’app (Déposer…) attend les fichiers du panneau');
-  const vues = ['_depotV', '_vracV', '_parrainV', '_mailsV', '_cloudV', '_formMo6'];
+  const vues = ['_depotV', '_vracV', '_parrainV', '_cloudV', '_formMo6'];
   dit(vues.every((v) => s.includes(`if (${v} === null) ${v} = undefined;`)), 'A7 les vues faites sans leur fichier sont refaites à son arrivée', vues.filter((v) => !s.includes(`if (${v} === null) ${v} = undefined;`)).join(', '));
   dit(/const panneauPret = \(\) => !PC9 \|\| panneauRate9 \|\| PC9\.pret\(\);/.test(s) && /if \(!ok \|\| !PC9\.pret\(\)\) panneauRate9 = true;/.test(s), 'A7 un refus du fond ne laisse jamais le panneau caché (composé avec ce qu’il a)');
   // La demande ne part que de `chargerPanneau9` ; lui n'est appelé qu'à l'ouverture (rendre), au geste (écouteurs du logo) ou par le lien.

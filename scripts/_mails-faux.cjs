@@ -98,7 +98,7 @@ function fondMails(racine, appeler, m) {
   const s = fs.readFileSync(path.join(racine, 'vinted-sync-extension/background.js'), 'utf8'), a = s.indexOf('<mails-ext-regle>'), z = s.indexOf('// </mails-ext-regle>'); if (a < 0) throw Error('bloc <mails-ext-regle> absent');
   const ctx = { URLSearchParams, JSON, String, Number, Math, Array, Object, console, loadSession: async () => (m.deconnecte ? null : { user_id: MOI, access_token: JETON }), signalDelai: () => undefined,
     fetch: async (url, o = {}) => { m.vers = (m.vers || []).concat(String(url)); if (m.reseau) throw Error('reseau'); const u = new URL(url); const r = await appeler(m, { query: Object.fromEntries(u.searchParams), method: o.method, body: o.body ? JSON.parse(o.body) : undefined, jeton: String(o.headers.Authorization).slice(7) }); return { ok: r.code < 400, status: r.code, json: async () => JSON.parse(JSON.stringify(r.corps)) }; } };
-  vm.createContext(ctx); vm.runInContext(s.slice(s.indexOf('\n', a), z) + '\nthis.F = { mailsLire, mailsOuvrir, mailsLus, mailsAdresse };', ctx);
+  vm.createContext(ctx); vm.runInContext(s.slice(s.indexOf('\n', a), z) + '\nthis.F = { mailsAdresse };', ctx);
   return ctx.F;
 }
 module.exports = { monde, chargerRoute, fondMails, requete, EMAILS, id, MOI, A1, A2, HOSTILE };

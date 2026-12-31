@@ -1938,3 +1938,19 @@ Julien (5.822.3, photo de la carte Republier : « Republication 1 sur 7 · Limit
 - Preuve : `scripts/audit-plafond-dit.cjs` (34 verts ; 18 rouges sur 159c299341 ; `--prouve` 7 mutations rouges).
 
 **À décider par Julien** : la montée en douceur s'applique à un compte ANCIEN qu'il vient de relier à VRM (règle « relié à VRM depuis moins de 4 semaines »). La garder, ou ne l'appliquer qu'aux comptes Vinted récents / avec peu d'avis ? Rien n'est changé sans sa décision.
+
+## 31 déc. 2026 — Les e-mails dans l'app seule (v18-mails-app)
+
+Julien : « Je pense que les mails peuvent être dans l'app pour tout le monde et pas dans l'extension, ça sera plus simple. »
+- **Retiré du panneau** : l'onglet « E-mails » (`vrm-mails.js`, `vrm-mails-regles.js`, `scripts/recopier-mails-extension.cjs`,
+  banc `ext-mails`) ; `FICHIERS_PANNEAU` et `PRESENTS` (vrm-panneau-charge.js) ne les attendent plus ; un onglet rangé `emails`
+  retombe sur l'Accueil (`MIGRE_ONGLET6`). Le fond ne garde que `mailsAdresse` (l'adresse VRM et le dernier e-mail de « Mon compte »).
+- **Ce qui mène à l'app** (`https://vrm.center/?tab=emails`, un onglet) : la rangée « E-mails » de la colonne (ordinateur) et de
+  « Plus » (téléphone), `data-mails-app="colonne"` ; la rangée E-mails de « Mon compte » ; « Recevoir mes codes de retrait » de
+  l'état vide des Achats ; le résultat « E-mails » de Ctrl K.
+- **Ajouté dans l'app** : le filtre « Litiges » (le rang « Remboursements et litiges » de l'ancien onglet, `tri=litiges` du serveur) ;
+  tout le reste de l'onglet existait déjà dans l'écran E-mails (natures, non lus, compte, recherche, lu/non lu, mise en page, suite,
+  relier sa boîte). Corrigé au passage : le chemin « Paramètres → E-mails → Ma boîte e-mail » de `src/relierBoite.js` (l'exception
+  d'`audit-liens-ecrans` tombait avec la copie).
+- **Offres, inchangées** (décisions de Julien) : E-mails dès 9,99 € (26 déc.) ; Gratuit = l'extrait flouté (§3 « Sans abonnement »,
+  8 nov.) ; le N° VRM et le chemin vers l'achat relié dès 19,99 € (`numerosVrm`, `achatsRelies`, 23 déc.).

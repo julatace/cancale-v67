@@ -221,10 +221,9 @@ const sansCommentaires = (rel) => {
   // EXACTE dans l'extension (vinted-sync-extension/background.js, audit-connexions-oauth R0) ; la corriger demande une
   // version d'extension (manifeste, zip, EXT_ATTENDUE), hors de ce lot. Le chemin reste DIT ici (⚠️), et l'exception se
   // retire d'elle-même : le jour où le texte change, elle ne correspond plus à rien et la ligne rougit.
-  // (30 déc., lancement) « Ma boîte e-mail » est passée de Comptes et sites à la catégorie E-mails ; src/relierBoite.js est
-  // recopié dans l'extension (vinted-sync-extension/vrm-mails-regles.js, scripts/recopier-mails-extension.cjs) : son texte
-  // change avec la prochaine version de l'extension (hors de ce lot), dit ici jusque-là.
-  const ATTENDU_EXTENSION = [{ f: 'src/auth/erreursOAuth.js', texte: 'Paramètres → Supprimer mon compte' }, { f: 'src/relierBoite.js', texte: 'Paramètres → Comptes et sites → Ma boîte e-mail' }];
+  // (31 déc.) src/relierBoite.js n'est plus recopié dans l'extension (l'onglet E-mails est parti dans l'app) : son chemin est corrigé
+  // (« Paramètres → E-mails → Ma boîte e-mail ») et jugé comme les autres — l'exception du 30 déc. est retirée.
+  const ATTENDU_EXTENSION = [{ f: 'src/auth/erreursOAuth.js', texte: 'Paramètres → Supprimer mon compte' }];
   const exceptionVue = new Set();
   for (const ch of chemins) {
     const e = juger(ch.segs); if (!e) continue;

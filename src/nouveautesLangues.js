@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'emails-dans-app': {
+    en: ['All your emails, in the app', 'The extension takes you there; disputes have their filter.'],
+    es: ['Todos tus correos, en la app', 'La extensión te lleva; las disputas tienen su filtro.'],
+    it: ['Tutte le tue e-mail, nell’app', 'L’estensione ti ci porta; le contestazioni hanno il loro filtro.'],
+    de: ['Alle deine E-Mails in der App', 'Die Erweiterung führt dich hin; Streitfälle haben ihren Filter.'],
+  },
   'relier-panneau-extension': {
     en: ['Link in the extension too', 'Purchases on the left, items on the right, then “Yes”.'],
     es: ['Vincula también en la extensión', 'Compras a la izquierda, artículos a la derecha y luego «Sí».'],

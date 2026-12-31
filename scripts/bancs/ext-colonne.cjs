@@ -34,7 +34,8 @@ const avecVf = (L0) => { const L = JSON.parse(JSON.stringify(L0)); ((L.ventes &&
 const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), BADGE, `try { Object.defineProperty(navigator, 'language', { get: () => 'fr-FR' }); Object.defineProperty(navigator, 'languages', { get: () => ['fr'] }); } catch (_) {}\n` + ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-offres.js', 'vrm-tuto.js', 'vrm-accueil.js'].filter(existe).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
 let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '✅' : '❌'} ${m}${c || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 300)}`); };
 const GESTION = ['statistiques', 'comptabilite', 'stock'], RACCOURCIS = new Set(['retirer', 'aide']);
-const ORDRE = ['accueil', 'activite', 'emails', 'annonces', 'ventes', 'achats', 'retirer', 'messages', 'automatisations', ...GESTION, 'moncompte', 'abonnement', 'parrainage', 'parametres', 'aide'];
+// (31 déc.) « E-mails » n'est plus un onglet : une rangée de la colonne qui ouvre l'écran E-mails de l'app (jugée à part, `mailsApp`).
+const ORDRE = ['accueil', 'activite', 'annonces', 'ventes', 'achats', 'retirer', 'messages', 'automatisations', ...GESTION, 'moncompte', 'abonnement', 'parrainage', 'parametres', 'aide'];
 const REGLAGES = ['pausetout', 'vacances', 'cadence', 'exclus', 'precieux', 'aide', 'methode', 'appris', 'sauvegarde', 'affichage', 'details', 'premierspas'];
 function fauxFond(plan) {
   const a = window.chrome.runtime.sendMessage, T = Date.now(), pro = plan === 'pro'; window.__env = [];
@@ -73,8 +74,14 @@ function fauxFond(plan) {
       return { badge: (q('.plan9') || {}).textContent || '', titre: (q('[data-vx-titre]') || {}).textContent, page: q('[data-vx]') && q('[data-vx]').getAttribute('data-page'), actif: [...r.querySelectorAll('.side6 .nav6[aria-current="page"]:not(.tel7, .plusb6)')].map((x) => x.getAttribute('data-nav9') || x.getAttribute('data-onglet-b')), texte: p ? p.innerText.replace(/\s+/g, ' ').trim() : '',
         feuille: f ? { sujet: s && s.getAttribute('data-of8-sujet'), dit: s && s.textContent, choisie: [...f.querySelectorAll('.of8-choisie')].map((x) => x.getAttribute('data-of8-offre')).join(), premiere: f.querySelector('[data-of8-offre]') && f.querySelector('[data-of8-offre]').getAttribute('data-of8-offre') } : null };
     });
-    const N = await R((tel) => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('.side6 .nav6:not(.plusb6)')].filter((x) => !x.classList.contains(tel ? 'ordi7' : 'tel7')).map((x) => ({ k: x.getAttribute('data-nav9') || x.getAttribute('data-onglet-b'), t: x.querySelector('span').textContent, cadenas: !!x.querySelector('.cad9') })), tel);
+    const N = await R((tel) => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('.side6 .nav6:not(.plusb6):not([data-mails-app])')].filter((x) => !x.classList.contains(tel ? 'ordi7' : 'tel7')).map((x) => ({ k: x.getAttribute('data-nav9') || x.getAttribute('data-onglet-b'), t: x.querySelector('span').textContent, cadenas: !!x.querySelector('.cad9') })), tel);
     console.log('── ' + quoi);
+    // (31 déc.) LES E-MAILS SONT DANS L'APP : la rangée « E-mails » (après Activité) est un lien vers vrm.center/?tab=emails, dans un onglet ;
+    //    aucune page « E-mails » dans le panneau, aucun bouton qui l'ouvrirait.
+    { const m = await R((tel) => { const r = document.getElementById('vrm-badge').shadowRoot, l = [...r.querySelectorAll('.side6 [data-mails-app="colonne"]')].filter((x) => x.classList.contains(tel ? 'tel7' : 'ordi7')), a = l[0], avant = a && a.previousElementSibling;
+        return { n: l.length, tag: a && a.tagName, href: a && a.getAttribute('href'), cible: a && a.getAttribute('target'), rel: a && a.getAttribute('rel'), mot: a && a.querySelector('span') && a.querySelector('span').textContent, avant: avant && (avant.getAttribute('data-onglet-b') || avant.getAttribute('data-nav9')), page: !!r.querySelector('[data-onglet-b="emails"], [data-nav9="emails"], [data-exm-de], [data-emails9]') }; }, tel);
+      ok(m.n === 1 && m.tag === 'A' && m.href === 'https://vrm.center/?tab=emails' && m.cible === '_blank' && /noopener/.test(m.rel || '') && m.mot === 'E-mails' && (tel || m.avant === 'activite') && !m.page, `${tel ? 'téléphone' : 'la colonne'} : « E-mails » ouvre l’écran E-mails de l’app dans un onglet, aucune page dans le panneau`, m); }
+    if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); if (tel) { await clic('[data-vx-plus]'); await w(300); } await t.pg.screenshot({ path: path.join(process.env.SHOTS, `colonne-${quoi}.png`) }); if (tel) { await clic('[data-vx-plus]'); await w(300); } }
     if (tel) {
       const k = N.map((x) => x.k), manque = ORDRE.filter((x) => x !== 'automatisations' && !k.includes(x));   // Automatisations : dans Paramètres, au téléphone
       ok(!manque.length, 'téléphone : tous les onglets sont dans la barre ou dans « Plus »', manque);
@@ -92,6 +99,7 @@ function fauxFond(plan) {
       const sansBadge = [];
       for (const o of N.filter((x) => !x.cadenas)) {
         await onglet(o.k); await w(260); const v = await vue(); if (plan !== 'passu' && !v.badge) sansBadge.push(o.k);
+        if (process.env.SHOTS && o.k === 'moncompte') await t.pg.screenshot({ path: path.join(process.env.SHOTS, `moncompte-${quoi}.png`) });
         ok(v.actif.join() === o.k && (v.titre === o.t || ['automatisations', 'aide'].includes(o.k)) && v.texte.length > 12 && !v.feuille, `« ${o.t} » ouvre son écran, à son titre`, { titre: v.titre, actif: v.actif, n: v.texte.length });
         if (plan === 'passu' && GESTION.includes(o.k)) ok(!/\d+,\d\d\s*€/.test(v.texte), `  offre pas lue : aucun montant`, v.texte);
         if (plan === 'pro' && GESTION.includes(o.k)) ok(/—|\d/.test(v.texte), '  sa page (les chiffres : ext-gestion.cjs)', v.texte);
