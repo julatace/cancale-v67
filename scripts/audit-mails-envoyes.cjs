@@ -196,11 +196,11 @@ async function banc(R, { silencieux = false } = {}) {
       const m = dernier();
       // (30 déc., e-mail B2) La facture n'a plus la forme du kit : la carte noire (src/facturePro/emailCarte.js, règles G
       // d'audit-emails-verre). Ici, ce qui ARRIVE : échappé, n° dit, SON message, aucun bouton sans lien signé, seules images
-      // le logo hébergé, « VRM · vrm.center » au pied ; le PDF part joint (ci-dessous).
+      // aucune (31 déc. : le logo est le mot « VRM » en texte, plus d'image hébergée), « VRM · vrm.center » au pied ; le PDF part joint.
       const imgs = [...m.html.matchAll(/<img\b[^>]*\bsrc="([^"]*)"/g)].map((x) => x[1]);
       dit(/&lt;script&gt;/.test(m.html) && !/<script/i.test(m.html) && /FA-2026-0007/.test(m.html) && /data-carte="message"[^>]*>Bonjour Acheteur/.test(m.html) && !/data-carte="bouton"/.test(m.html)
-        && imgs.length === 1 && imgs[0] === 'https://vrm.center/logo-vrm-mail.png' && /data-carte="pied"[^>]*>VRM · <a href="https:\/\/vrm\.center"/.test(m.html),
-        'facture Pro : message et nom échappés, n° dit, SON message, aucun bouton sans lien, le seul logo hébergé, « VRM · vrm.center » au pied', imgs.join(' '));
+        && imgs.length === 0 && /<div data-carte="logo"[^>]*>VRM<\/div>/.test(m.html) && /data-carte="pied"[^>]*>VRM · <a href="https:\/\/vrm\.center"/.test(m.html),
+        'facture Pro : message et nom échappés, n° dit, SON message, aucun bouton sans lien, aucune image (le logo en texte), « VRM · vrm.center » au pied', imgs.join(' '));
       dit(/^From: =\?UTF-8\?B\?/m.test(m.tete) && !/^From:.*<script/m.test(m.tete), 'facture Pro : un nom de vendeur à caractères spéciaux part encodé (l’adresse ne casse pas)', (/^From:.*$/m.exec(m.tete) || [])[0]);
       dit(/Content-Disposition: attachment; filename="Facture-FA-2026-0007.pdf"/.test(f.recus[f.recus.length - 1]), 'facture Pro : le PDF part en pièce jointe');
       const b = FP.mailBoiteEssai();
