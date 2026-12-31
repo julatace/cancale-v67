@@ -59,7 +59,7 @@ try {
   const jam = vide({ lu: 0, liste: [] }), rien = vide({ lu: 5, liste: [] }), bor = vide({ lu: 5, liste: [] }, { actif: 'bordereaux' });
   dit(/data-relire12/.test(jam) && !/data-lue/.test(jam) && /pas encore lues/.test(jam), 'A1 jamais lu : dit, avec « Lire maintenant »', jam);
   dit(/data-lue/.test(rien) && !/data-relire12/.test(rien) && /Aucune vente/.test(rien) && /data-onglet-b="annonces"/.test(rien), 'A2 lu et vide : « Aucune vente », le bouton utile', rien);
-  dit(/Aucun bordereau/.test(bor), 'A3 Bordereaux a SES mots, pas « aucune vente »', bor);
+  dit(bor === rien, 'A3 (31 déc. : Bordereaux est rangé dans Ventes) l’ancien lien Bordereaux montre le même état vide que Ventes', bor);
   const z = neuf({ listes: L }), k = z.ko12('ventes', 'sx_ven_ko');
   dit(/data-relister12/.test(k) && /n’ont pas pu/.test(k) && new Set([jam, rien, k]).size === 3, 'A4 « pas pu lire » : Réessayer, distinct des deux autres', k);
   const incomplets = [jam, rien, bor, k].filter((h) => !/<b>[^<]+<\/b><p>[^<]+<\/p><div class="vi12-b"><button/.test(h)); dit(!incomplets.length, 'A5 un état vide = titre, phrase, bouton', incomplets.join(' '));
@@ -91,8 +91,8 @@ try {
   dit(!/data-vers12/.test(pn), 'D3 un nombre pas lu (« — ») ne filtre rien');
   dit(/data-mz-lance/.test(p0) && !/data-mz-lance/.test(p3) && !/data-mz-lance/.test(pn), 'D4 aucune vente LUE : « Créer une annonce » ; jamais sur un « pas su »');
   // E
-  const at = (l, a) => { const w = neuf({ listes: l, achatsV: a }); return ['bordereaux', 'messages', 'achats'].map((q) => w.attend12(q)).join(); };
-  dit(at(L, { ok: true, groupes: [{ lecture: { etat: 'lu' }, achats: [{ etat: 'relais' }, { etat: 'route' }] }] }) === '1,4,1', 'E1 bordereaux prêts, non lus, colis à retirer', at(L, null));
+  const at = (l, a) => { const w = neuf({ listes: l, achatsV: a }); return ['ventes', 'messages', 'achats'].map((q) => w.attend12(q)).join(); };
+  dit(at(L, { ok: true, groupes: [{ lecture: { etat: 'lu' }, achats: [{ etat: 'relais' }, { etat: 'route' }] }] }) === '1,4,1', 'E1 bordereaux prêts (sur Ventes), non lus, colis à retirer', at(L, null));
   dit(at({ plateforme: 'vinted', messages: { lu: 0, nonlus: 4, liste: [] } }, { ok: true, groupes: [{ lecture: { etat: 'jamais' }, achats: [{ etat: 'relais' }] }] }) === '0,0,0', 'E2 pas lu ⇒ aucun nombre');
   // F
   dit(/annLues = !!\(listes && listes\.annonces && Number\(listes\.annonces\.lu\) > 0\);/.test(B) && /const BASE = \['vrm', 'vinted', 'lu'\]/.test(B), 'F1 trois étapes ; « annonces lues » = l’heure de lecture');

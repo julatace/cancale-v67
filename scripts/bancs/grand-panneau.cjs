@@ -324,7 +324,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         const vv = await env('atelierVerifier');
         const av2 = await t.pg.evaluate(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-lancer]'); return b && b.disabled; });
         dit(vv.length === 2 && vv[1].ids.join(',') === '7001' && vv[1].reponses['7001'].size_id === '206' && av2 === false, `${T} : atelier : SA taille choisie revérifiée pour SA paire ⇒ « Lancer » s’ouvre`, JSON.stringify({ vv, av2 }));
-        await clic(t.pg, '[data-atelier-bas="0"]');
+        await clic(t.pg, '[data-atelier-poignee="0"]'); await clic(t.pg, '.rq9-menu [data-atelier-bas="0"]');   // 31 déc. : la poignée ⋮⋮ ouvre « Descendre » (plus de flèches)
         await clic(t.pg, '[data-atelier-mode="fixe"]');
         await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-photo="bright"]'); c.value = '1.2'; c.dispatchEvent(new Event('input')); });
         await cap(t.pg, N('geste-atelier'));
