@@ -23,6 +23,7 @@ import {
 } from './affiliation.js';
 import { ligneIban, beneficiaireDe, cleIban, dechiffrer } from './affiliation-iban.js';
 import { RE_MOIS } from './partenaires-regle.js';
+import { jourParis } from './limite-envoi.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const moisParisDe = (ms) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(ms)).slice(0, 7);
@@ -184,13 +185,18 @@ export async function routeAffiliation(req, res, deps) {
     const l = v.aPayer.find((x) => x.sorte === corps.sorte && x.id === String(corps.id || ''));
     if (!l) return repondre(res, 409, { ok: false, raison: 'rien-a-payer' });
     if (Number(corps.centimes) !== l.centimes) return repondre(res, 409, { ok: false, raison: 'montant-change', centimes: l.centimes });
-    const le = new Date().toISOString().slice(0, 10);
+    const le = jourParis(Date.now());   // (31 déc.) le jour de PARIS : noté le 1er janvier à 0 h 30, c'est janvier, pas l'année d'avant
     let ok = true, compte = null;
     if (l.sorte === 'createur') {
       const p = (v._createurs || []).find((x) => String(x.id) === l.id);
-      const parts = repartirPaye((p && p.chiffres && p.chiffres.mois) || [], l.centimes);
+      const moisP = (p && p.chiffres && p.chiffres.mois) || [];
+      const parts = repartirPaye(moisP, l.centimes);
       if (!parts) return repondre(res, 409, { ok: false, raison: 'montant-change' });
-      for (const x of parts) { const r = await deps.actionAdmin({ action: 'verse', id: l.id, mois: x.mois, centimes: x.centimes, le }); if (r.http !== 200) { ok = false; break; } }
+      // (31 déc.) `dejaVerse` : ce qui était versé pour ce mois dans la liste QU'ON VIENT DE LIRE — deux « Payé » simultanés visent la
+      // même ligne, la base garde la première (comme le versement d'un parrain).
+      for (const x of parts) { const r = await deps.actionAdmin({ action: 'verse', id: l.id, mois: x.mois, centimes: x.centimes, le, dejaVerse: (moisP.find((m) => m.mois === x.mois) || {}).verseCentimes || 0 });
+        if (r.http === 409 && r.corps && r.corps.raison === 'deja-verse') return repondre(res, 409, { ok: false, raison: 'deja-verse' });
+        if (r.http !== 200) { ok = false; break; } }
       compte = p && p.acces_compte;
     } else {
       const r = await deps.noterVerseParrain({ parrain: l.id, centimes: l.centimes, le });

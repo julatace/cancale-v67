@@ -8,6 +8,7 @@
 //     facture qu'une fois ;
 //   D deux touchers simultanés sur « Payer » : UNE seule page de paiement ouverte ; un nouvel essai dans la même minute rend une page
 //     encore ouverte, jamais une page expirée ;
+//   F « Payé » d'un créateur : daté au jour de PARIS ; deux fois au même instant ⇒ un seul versement ; un vrai 2e versement passe ;
 // AUDIT_RACINE=<arbre> : le même audit sur un autre arbre (le code d'avant ⇒ rouge).
 'use strict';
 const path = require('path');
@@ -119,6 +120,55 @@ const figer = (ms) => { global.Date = class extends VraiDate { constructor(...a)
     const c = await poster(U, 'checkout', PAYER), d = await poster(U, 'checkout', PAYER);
     const viv = ouvertes();
     dit(c.code === 200 && d.code === 200 && viv.length === 1 && viv[0].url === d.corps.url, 'D2 de nouveaux essais dans la même minute : la page rendue est ouverte, et c’est la seule', `${d.code} ${JSON.stringify(d.corps)} · ouvertes ${viv.map((x) => x.id)}`);
+  });
+
+  const { routeAffiliation } = await importer('api/_lib/affiliation-route.js');
+  const P = await importer('api/_lib/partenaires.js'), PR = await importer('api/_lib/partenaires-regle.js');
+  const { virementsDuMois } = await importer('api/_lib/affiliation.js');
+  void virementsDuMois; void PR;
+  const CREA = 'cccccccc-1111-4111-8111-000000000001';
+  // Une base à la forme PostgREST : le créateur, ses versements (clé primaire `id`, comme la 043), le journal.
+  let versements, dues, seuil, lectures;
+  const poserBase = () => {
+    versements = []; dues = { '2026-11': 6000 }; seuil = 5000; lectures = null;
+    global.fetch = async (url, o = {}) => {
+      const u = decodeURIComponent(String(url)), m = o.method || 'GET', t = (/\/rest\/v1\/([a-z_]+)/.exec(u) || [])[1];
+      if (t === 'partenaires') return rep([{ id: CREA, code: 'NINA', nom: 'Nina', compte: null, contact: null, pause_le: null, coupon: null, type: 'createur' }]);
+      if (t === 'partenaire_versements' && m === 'GET') return rep(versements.filter((v) => { const x = /mois=eq\.([\d-]+)/.exec(u); return !x || v.mois === x[1]; }));
+      if (t === 'partenaire_versements' && m === 'POST') {
+        for (const l of JSON.parse(o.body)) { const id = l.id || crypto.randomUUID(); if (versements.some((v) => v.id === id)) return rep({ code: '23505', message: 'duplicate key value' }, 409); versements.push({ ...l, id }); }
+        return new Response(null, { status: 201 });
+      }
+      return m === 'GET' ? rep([]) : new Response(null, { status: 201 });
+    };
+  };
+  const liste = () => ({ http: 200, corps: { ok: true, installe: true, seuilCentimes: seuil, partenaires: [{ id: CREA, code: 'NINA', nom: 'Nina', type: 'createur', acces_compte: null, chiffres: { mois: Object.entries(dues).map(([mois, d]) => {
+    const v = versements.filter((x) => x.mois === mois).reduce((s, x) => s + x.montant_centimes, 0); return { mois, dueCentimes: d, verseCentimes: v, resteCentimes: d - v }; }) } }] } });
+  const deps = {
+    repondre: (res, c, x) => res.status(c).json(x), utilisateurDe: async () => ({ id: M.proprio }), proprio: async () => M.proprio, lireCorpsJson: async (r) => r.corps,
+    listeAdmin: async () => { const l = liste(); if (lectures) await lectures(); return l; }, listeAVerser: async () => ({ http: 200, corps: { installe: true, parrains: [] } }),
+    actionAdmin: P.actionAdmin, envoyerMailCompte: async () => false,
+  };
+  const aff = async (method, corps, query = {}) => { const r = { setHeader() {}, status(n) { r.code = n; return r; }, json(x) { r.corps = x; return r; } }; await routeAffiliation({ method, corps, query, headers: {} }, r, deps); return r; };
+  const paye = (centimes) => aff('POST', { action: 'virement-paye', sorte: 'createur', id: CREA, centimes });
+
+  await essaie('F', async () => {
+    process.env.SUPABASE_SERVICE_KEY = SERVICE;
+    poserBase();
+    figer(VraiDate.parse('2026-12-31T23:30:00Z'));   // 1er janvier, 0 h 30 à Paris
+    const r = await paye(6000);
+    dit(r.code === 200 && versements.length === 1 && versements[0].verse_le === '2027-01-01', 'F1 « Payé » le 1er janvier à 0 h 30 (Paris) : daté du 1er janvier', `${r.code} ${JSON.stringify(r.corps)} ${JSON.stringify(versements)}`);
+    poserBase(); figer(VraiDate.parse('2026-12-15T10:00:00Z'));
+    let n = 0, lacher; const porte = new Promise((x) => { lacher = x; });
+    lectures = async () => { if (++n >= 2) lacher(); await porte; };
+    const [a, b] = await Promise.all([paye(6000), paye(6000)]);
+    lectures = null;
+    dit(versements.length === 1 && [a.code, b.code].sort().join() === '200,409', 'F2 « Payé » touché deux fois au même instant : UN seul versement noté, l’autre refusé', `${a.code} ${b.code} · ${versements.length} versement(s)`);
+    dues['2026-11'] = 12000;
+    const c = await paye(6000);
+    dit(c.code === 200 && versements.length === 2, 'F3 un vrai second versement du même mois (même montant) passe', `${c.code} ${JSON.stringify(c.corps)}`);
+    const d = await P.actionAdmin({ action: 'verse', id: CREA, mois: '2026-10', centimes: 1000, le: '2026-12-15' }), e = await P.actionAdmin({ action: 'verse', id: CREA, mois: '2026-10', centimes: 1000, le: '2026-12-15' });
+    dit(d.http === 200 && e.http === 200 && versements.length === 4, 'F4 « Versé » noté à la main deux fois de suite, exprès : les deux restent', `${d.http} ${e.http}`);
   });
 
   global.Date = VraiDate;
