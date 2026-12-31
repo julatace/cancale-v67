@@ -112,7 +112,27 @@ const coupe = (n) => {
   return false;
 };
 
+// (31 déc., 5.823.2) LA FACTURE a SA table de traduction (src/facturePro/langues.js, `TABLES` : en, es, it, de), hors de src/i18n
+// parce que sa langue est celle de l'ACHETEUR. Une phrase de src/facturePro/ traduite dans les QUATRE langues par cette table n'est
+// pas du français resté : lue dans la source jugée (une langue manquante ⇒ elle recompte ; mutations plus bas).
+const DOSSIER_FACTURE = 'src/facturePro/';
+function traduitesFacture(src) {
+  const parLangue = {};
+  let ast; try { ast = parser.parse(src || '', { sourceType: 'module', errorRecovery: true }); } catch (_) { return new Set(); }
+  marcher(ast.program, (n) => {
+    if (n.type !== 'ObjectProperty' || n.value.type !== 'ObjectExpression') return;
+    const l = n.key.name || n.key.value; if (!['en', 'es', 'it', 'de'].includes(l)) return;
+    const S = (parLangue[l] = parLangue[l] || new Set());
+    for (const p of n.value.properties) if (p.type === 'ObjectProperty' && p.value.type === 'StringLiteral' && p.value.value.trim()) S.add(norm(p.key.name || p.key.value));
+  });
+  const L = ['en', 'es', 'it', 'de'].map((l) => parLangue[l] || new Set());
+  return new Set([...L[0]].filter((k) => L.every((S) => S.has(k))));
+}
+// Une pile de polices (« -apple-system,… ») ou un sélecteur CSS (« >.n-v4-pp … ») n'est pas une phrase.
+const texteCss = (t) => /^-apple-system,/.test(String(t)) || /^>\s*[.#\[][\w-]/.test(String(t));
+
 function compter(sources, LEX) {
+  const FACTURE = traduitesFacture(sources['src/facturePro/langues.js']);
   const props = {}, modules = {}, exemples = {};
   for (const [rel, src] of Object.entries(sources)) {
     if (rel.startsWith('src/i18n/')) continue;
@@ -148,7 +168,7 @@ function compter(sources, LEX) {
         if (parent && parent.type === 'JSXAttribute') return;   // compté en P
         const t = n.type === 'StringLiteral' ? n.value : n.type === 'TemplateLiteral' ? n.quasis.map((q) => q.value.cooked).join(' ') : null;
         if (t == null) return;
-        if (francais(t, LEX)) { nM++; if (ex.length < 4) ex.push(`« ${norm(t).slice(0, 60)} »`); }
+        if (francais(t, LEX) && !texteCss(t) && !(rel.startsWith(DOSSIER_FACTURE) && FACTURE.has(norm(t)))) { nM++; if (ex.length < 4) ex.push(`« ${norm(t).slice(0, 60)} »`); }
         if (n.type === 'TemplateLiteral') return false;
       });
     }
@@ -204,6 +224,9 @@ function juger(C, PL, bavard) {
     ['un desc= en français', avec('src/MaSemaine.jsx', (s) => s + '\nexport const _M = () => <Ecran desc="Tout ce que tu as vendu cette semaine"/>;\n')],
     ['une phrase dans un module .js', avec('src/libelles.js', (s) => s + "\nexport const _M = (n) => `Tes annonces ne sont pas encore lues (${n})`;\n")],
     ['un fichier neuf qui fabrique une phrase', { ...sources, 'src/_mutationNeuve.js': "export const phrase = () => 'Aucun compte eBay relié pour l’instant.';\n" }],
+    // (31 déc.) la table de la facture n'excuse que ce qu'elle traduit vraiment, dans les quatre langues.
+    ['une phrase de la facture absente de sa table', avec('src/facturePro/pdf.js', (s) => s + "\nexport const _M = ['Tous les prix sont dans votre devise', 'Merci pour votre achat chez nous', 'Vendu par votre boutique'];\n")],
+    ['la facture sans allemand', avec('src/facturePro/langues.js', (s) => s.replace(/'Votre facture': '[^']*Rechnung[^']*',?/g, '').replace(/'Votre avoir': '[^']*Storno[^']*',?/g, '').replace(/'Facture générée avec': '[^']*(erstellt|Rechnung)[^']*',?/g, ''))],
   ];
   let manque = 0;
   for (const [nom, src] of MUT) {

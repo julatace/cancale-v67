@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'creer-annonce-vide': {
+    en: ['New listing: always a blank page', 'Resume the listing in progress in one tap, if you want.'],
+    es: ['Nuevo anuncio: siempre una página vacía', 'Retoma el anuncio empezado con un toque, si quieres.'],
+    it: ['Nuovo annuncio: sempre una pagina vuota', 'Riprendi l’annuncio iniziato con un tocco, se vuoi.'],
+    de: ['Neue Anzeige: immer eine leere Seite', 'Setze die begonnene Anzeige mit einem Tipp fort, wenn du willst.'],
+  },
   'retrait-ouvrir-vinted': {
     en: ['Parcels to pick up: where, the QR', 'No QR received? “Open in Vinted” leads to yours.'],
     es: ['Paquetes por recoger: dónde, el QR', '¿Sin QR? «Abrir en Vinted» lleva al tuyo.'],

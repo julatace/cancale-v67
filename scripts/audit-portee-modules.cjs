@@ -81,6 +81,17 @@ function horsPortee(rel, texte) {
           }
           q = par;
         } }
+      // (31 déc., 5.823.2) `globalThis.X && X.f(…)` ou `globalThis.X && X.f ? X.f(…) : …` : gardé par la lecture de l'objet global (jamais
+      // de ReferenceError) — un autre script du même monde l'y pose (vrm-cloud.js ⇒ vrm-badge.js). Sans cette garde EXACTE : rouge.
+      { const lu = (e) => !!e && ((e.type === 'MemberExpression' && !e.computed && e.object.type === 'Identifier' && e.object.name === 'globalThis' && e.property.name === n)
+          || (e.type === 'LogicalExpression' && e.operator === '&&' && (lu(e.left) || lu(e.right))));
+        let q = p, ok = false;
+        while (!ok && q.parentPath && !q.parentPath.isStatement() && !q.parentPath.isFunction()) {
+          const par = q.parentPath;
+          ok = (par.isLogicalExpression({ operator: '&&' }) && par.node.right === q.node && lu(par.node.left)) || (par.isConditionalExpression() && par.node.consequent === q.node && lu(par.node.test));
+          q = par;
+        }
+        if (ok) return; }
       manque.push(`${n} (l.${p.node.loc ? p.node.loc.start.line : '?'})`);
     },
   });
@@ -105,7 +116,14 @@ if (process.argv.includes('--prouve')) {
   const r = verifier(mute);
   const ok = r.some((x) => /accueil-mouvement\.js : useMoinsDeMouvement/.test(x));
   console.log(`${ok ? '✅' : '❌'} mutation « ré-export sans import » ⇒ ${ok ? 'ROUGE' : 'encore vert'}`);
-  process.exit(ok ? 0 : 1);
+  // (31 déc.) la garde `globalThis.X` : exacte, du bon côté, du bon nom.
+  let mal = 0;
+  for (const [nom, code, veut] of [['gardé par &&', 'globalThis.X_A && X_A.f(1);', 0], ['gardé par ?', 'globalThis.X_A && X_A.g ? X_A.g(1) : 0;', 0], ['aucune garde', 'X_A.f(1);', 1],
+    ['garde d’un autre nom', 'globalThis.X_B && X_A.f(1);', 1], ['lu dans la branche « sinon »', 'globalThis.X_A ? 0 : X_A.f(1);', 1], ['garde par ||', 'globalThis.X_A || X_A.f(1);', 1]]) {
+    const n = horsPortee(path.join('vinted-sync-extension', '_essai.js'), code).length, bon = (n > 0) === (veut > 0); if (!bon) mal++;
+    console.log(`${bon ? '✅' : '❌'} ${nom} ⇒ ${n ? 'ROUGE' : 'vert'}`);
+  }
+  process.exit(ok && !mal ? 0 : 1);
 }
 const r = verifier(lireVrai);
 for (const x of r) console.log('❌ ' + x);

@@ -8,7 +8,8 @@
 //   4. démarrage : 2 à 6 min sans geste automatique après l'ouverture de vinted.fr ;
 //   5. un seul compte agit à la fois dans ce navigateur ;
 //   6. même série sur un 2e compte : 20 à 60 min après le 1er ;
-//   7. compte neuf : 10 → 20 → 35 → 50 /h ;
+//   7. compte neuf : PLUS de montée en douceur (31 déc., Julien : « 38 minutes pour une publication… c'est pas la durée
+//      que j'ai choisie… même pour les nouveaux ») — SA cadence pleine dès le 1er jour (`<montee-retiree-regle>`) ;
 //   8. {pseudo}, {article}, {prix} (copie identique app ⇄ extension) ;
 //   9. délai des offres allongé la nuit (30-120 min), jamais fixe ;
 //  11. Republier par petits groupes (règle de l'app) ;
@@ -35,7 +36,7 @@ const MUTATIONS = {
   verrou: ['if (v.uid && String(v.uid) !== u', 'if (false && v.uid && String(v.uid) !== u'],
   serie: ['if (s && String(s.uid) !== u', 'if (false && s && String(s.uid) !== u'],
   rythme: ["if (p && p.phase === 'calme'", "if (false && p && p.phase === 'calme'"],
-  montee: ['if (montee && montee < maxP', 'if (false && montee && montee < maxP'],
+  montee: ['const MONTEE_RETIREE = true;', 'const MONTEE_RETIREE = false;'],
   nuit: ['const nuit = false && heureParis(t) < 7;', 'const nuit = heureParis(t) < 7;'],
   facteur: ['f = Math.round((JOUR_FACTEUR_MIN + Math.random()', 'f = 1 || Math.round((JOUR_FACTEUR_MIN + Math.random()'],
   incremental: ['if (assezLuCommandes(r.json.my_orders, inc, vus))', 'if (false)'],
@@ -154,7 +155,7 @@ const sansMain = (f) => { if (f.lignes.main === undefined) f.lignes.main = {}; }
     dit(b === null, 'un bordereau (obligation d’envoi) n’attend ni l’ouverture ni le rythme');
   });
 
-  // ── 7. COMPTE NEUF ───────────────────────────────────────────────────────
+  // ── 7. COMPTE NEUF : la montée en douceur est RETIRÉE (31 déc., Julien : « même pour les nouveaux ») ──
   await essai('montee', async () => {
     const nb = async (jours, plafond, profil) => {
       const lignes = { main: {} };
@@ -164,10 +165,10 @@ const sansMain = (f) => { if (f.lignes.main === undefined) f.lignes.main = {}; }
       return n;
     };
     const s1 = await nb(3, 45), s1c = await nb(3, 50), s2 = await nb(10, 45), s3 = await nb(17, 45), s4 = await nb(40, 45), vin = await nb(400, 45, 5);
-    dit(s1 === 5 && s1c === 10, 'compte neuf (3 j) : 10/h (5 automatiques, ses clics jusqu’à 10)', `${s1} ${s1c}`);
-    dit(s2 === 15 && s3 === 30, 'compte neuf : 20/h la 2e semaine, 35/h la 3e', `${s2} ${s3}`);
+    dit(s1 === 45 && s1c === 50, 'compte neuf (3 j) : SA cadence pleine (45 automatiques, ses clics jusqu’à 50) — « même pour les nouveaux »', `${s1} ${s1c}`);
+    dit(s2 === 45 && s3 === 45, 'compte neuf : 2e et 3e semaine, SA cadence pleine (plus de 20/h ni de 35/h)', `${s2} ${s3}`);
     dit(s4 === 45, 'compte de plus de 4 semaines : le plafond normal (45 automatiques)', s4);
-    dit(vin === 5, 'compte Vinted de 5 j (profil lu) relié depuis longtemps : la montée s’applique', vin);
+    dit(vin === 45, 'compte Vinted de 5 j (profil lu) : aucune montée, SA cadence pleine', vin);
   });
 
   // ── 13 + 14. CAPTCHA, CARNET, NOTIFICATION, REPRISE ──────────────────────

@@ -63,6 +63,7 @@ import AnnoncesTableau from './AnnoncesTableau.jsx';   // (19 nov. soir) l'ordin
 import { Glyphe } from '../icones.jsx';
 import { groupesParCompte, articlesAffiches, lireReplis, ecrireReplis } from './annoncesComptes.js';
 import { ETATS_FILTRE } from '../../articles/modele.js';   // (7 déc.) un article sous les seuls comptes où il est dans l'état du segment
+import { observerTaille } from '../../tailleObservee.js';
 import { BadgeLectureSeule } from '../../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte)   // (20 nov.) la liste divisée par compte
 import { CarteAnnonce, RangeeArticle, lireVueTel, ecrireVueTel, traceDe, texteTrace, seulementBloque, ebayTermineeSeule, bandeauDe, tailleDansTitre } from './AnnoncesCartes.jsx';   // (21 nov.) la grille « Dressing »
 import { depuisMaj } from '../TableauTravail.jsx';
@@ -343,10 +344,9 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     const d = refPilules.current; if (!d) return undefined;
     const mesurer = () => { const trop = d.scrollWidth > d.clientWidth + 1; const v = !trop ? '' : (d.scrollLeft + d.clientWidth >= d.scrollWidth - 2 ? 'fin' : 'milieu'); setPilulesDeborde((x) => (x === v ? x : v)); };
     mesurer();
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(mesurer) : null;
-    if (ro) { ro.observe(d); for (const c of d.querySelectorAll('[data-eg-segment]')) ro.observe(c); }
+    const finTaille = observerTaille([d, ...d.querySelectorAll('[data-eg-segment]')], mesurer);
     d.addEventListener('scroll', mesurer, { passive: true });
-    return () => { if (ro) ro.disconnect(); d.removeEventListener('scroll', mesurer); };
+    return () => { finTaille(); d.removeEventListener('scroll', mesurer); };
   });
   const listeVue = React.useMemo(() => {
     let l = liste;

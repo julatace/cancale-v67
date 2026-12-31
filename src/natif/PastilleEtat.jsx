@@ -8,6 +8,7 @@
 // Props : icone (nœud), texte, sous (gris, après le texte), action, attrs (posés sur la pastille), role ('status' par défaut).
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { observerTaille } from '../tailleObservee.js';
 
 // (17 déc.) `detail` : le détail dit AU TOUCHER (la ligne reste courte, jamais coupée à 390) ; le texte devient un bouton de 44 px
 // qui déplie une seconde ligne (qui, elle, passe à la ligne). `onToucher` : appelé à chaque toucher (« relancer l'envoi »).
@@ -28,10 +29,10 @@ export function PastilleEtat({ icone = null, texte = '', sous = '', sousLigne = 
     const root = document.documentElement; _pastilles++;
     const mesurer = () => { const h = ref.current ? ref.current.getBoundingClientRect().height : 0; if (h > 0) { root.setAttribute('data-pastille-flotte', ''); root.style.setProperty('--vrm-pastille-h', Math.ceil(h) + 'px'); } };
     mesurer();
-    const ro = typeof ResizeObserver === 'function' && ref.current ? new ResizeObserver(mesurer) : null; if (ro) ro.observe(ref.current);
+    const finTaille = observerTaille([ref.current], mesurer);
     let vivant = true; const suivre = () => { if (vivant) setSaisie(enSaisie()); }, sortir = () => setTimeout(suivre, 0);
     document.addEventListener('focusin', suivre); document.addEventListener('focusout', sortir);
-    return () => { vivant = false; _pastilles = Math.max(0, _pastilles - 1); if (ro) ro.disconnect(); document.removeEventListener('focusin', suivre); document.removeEventListener('focusout', sortir);
+    return () => { vivant = false; _pastilles = Math.max(0, _pastilles - 1); finTaille(); document.removeEventListener('focusin', suivre); document.removeEventListener('focusout', sortir);
       if (!_pastilles) { root.removeAttribute('data-pastille-flotte'); root.style.removeProperty('--vrm-pastille-h'); } };
   }, []);
   if (typeof document === 'undefined' || !document.body) return null;
