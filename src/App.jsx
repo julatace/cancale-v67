@@ -101,6 +101,7 @@ import { listeARetirer, fusionPlan, veutOnglet, aReprendre, alerteCouverte } fro
 import { automatismesAllumes, AUTOMATISATIONS_COMPTEES } from './automatisationsEtat.js';
 import { appareilSansExtension } from './appareilExtension.js';   // (29 déc.) la tuile « Automatisations » du Menu sur un téléphone   // (21 nov., lot journee-stats) « N sur 3 » dans Statistiques ; (onglets-menu) « N actives » sur la tuile du Menu
 import { REGLAGES_AUTO_ID, REGLAGES_AUTO_CLES, ligneAvecReglage, bleamDe } from './reglagesAutoLigne.js';
+import { PropositionsNumerosHost } from './numeros/PropositionsNumeros.jsx';   // (30 déc.) « VRM propose un N° » : Accepter · Toujours accepter
 import { lireAttente, noterAttente, leverAttente, decisionLigne } from './reglagesAutoAttente.js';   // (7 déc.) réglage pas encore recopié dans sa ligne
 import { PM_CLE, pmAbsorber, pmNormalise } from './prixMiniPose.js';
 // ⟦→ ecrans/Comptabilite.jsx #5⟧
@@ -5271,6 +5272,8 @@ const SYNC_KEYS = [
   'vrm_seuils_vus',
   // (3 nov.) La place du tampon choisie à la main, par FORME de bordereau (« Toujours ici »).
   'vrm_tampon_positions','vrm_tampons','vinted_bords_printed',
+  // (30 déc.) « Toujours accepter les numéros de VRM » et SES acceptations (src/numerosAccord.js) : par compte VRM, sur tous ses appareils.
+  'vrm_numeros_accord',
   // (8 nov.) Les bordereaux imprimés SANS N° (src/bordereauVenteEmail.js) : la carte le redit.
   'vrm_bords_sans_num',
   // (5 nov.) Le PROGRAMME du mode stream (ce qu'il cache quand il filme) : le même sur
@@ -38901,6 +38904,7 @@ function AppCoeur() {
           retomberait silencieusement sur la boîte grise du navigateur. */}
       <ConfirmHost/>
       <RepublieeHost/>
+      <PropositionsNumerosHost load={load} save={save}/>
       {/* (11 nov., lot suivi-travail) VRM figé pendant un travail long : détail, barre, pause / arrêt. */}
       <SuiviTravailCoque/>
       {ordi ? <Suspense fallback={null}><TachesDiff/></Suspense> : null}

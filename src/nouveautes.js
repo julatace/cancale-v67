@@ -79,6 +79,10 @@ export const NOUVEAUTES = Object.freeze([
   // (30 déc., meilleure-vente — Julien : « j'ai vendu un article 150 € ») La meilleure vente = la vente faite au plus haut prix,
   // finalisée ou non (le VENDU) ; le classement au bénéfice s'appelle « les plus rentables ».
   { id: 'meilleure-vente-vendu', date: '2026-12-30', titre: 'Ta meilleure vente, même pas finalisée', phrase: 'Le plus haut prix vendu, annulées et retours hors.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (30 déc., Julien : « l'extension doit proposer le numéro … on choisit si on accepte tout le temps ») src/numerosAccord.js.
+  { id: 'numeros-proposes', date: '2026-12-30', titre: 'Chaque nouvel article reçoit son N° seul', phrase: 'Même posté avant l’extension. « Me demander à chaque fois » dans Réglages.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (30 déc.) Le panneau de l'extension : le N° de chaque vente d'un article (comme les lots).
+  { id: 'ventes-panneau-numeros', date: '2026-12-30', titre: 'Le N° de chaque vente dans l’extension', phrase: 'Les ventes d’un seul article portent aussi leur N°.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'legal-quatre-langues', date: '2026-12-30', titre: 'Tous les documents légaux, dans ta langue', phrase: 'Mentions légales, cookies et rétractation traduits ; le français fait foi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., revue eBay · Annonces) un brouillon vendu ailleurs, ou aux ventes pas lues, ne part plus vers eBay.
   { id: 'ebay-brouillons-gardes', date: '2026-12-29', titre: 'eBay : un article vendu ne repart plus', phrase: 'Brouillons et programmation vérifient tes ventes avant d’envoyer.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },

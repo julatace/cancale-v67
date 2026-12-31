@@ -150,6 +150,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Oggi: ogni sito apre il suo elenco', 'Una vendita o «Online» apre l’elenco del suo sito.'],
     de: ['Heute: jede Seite öffnet ihre Liste', 'Ein Verkauf oder „Online“ öffnet die Liste seiner Seite.'],
   },
+  'numeros-proposes': {
+    en: ['Each new item gets its No. on its own', 'Even if posted before the extension. “Ask me each time” in Settings.'],
+    es: ['Cada artículo nuevo recibe su N.º solo', 'Aunque se publicara antes de la extensión. «Preguntarme cada vez» en Ajustes.'],
+    it: ['Ogni nuovo articolo riceve il suo N° da solo', 'Anche se pubblicato prima dell’estensione. «Chiedimi ogni volta» nelle Impostazioni.'],
+    de: ['Jeder neue Artikel bekommt seine Nr. von selbst', 'Auch wenn vor der Erweiterung eingestellt. „Jedes Mal fragen“ in den Einstellungen.'],
+  },
+  'ventes-panneau-numeros': {
+    en: ['Every sale’s number in the extension', 'Single-item sales show their number too.'],
+    es: ['El número de cada venta en la extensión', 'Las ventas de un solo artículo también muestran su número.'],
+    it: ['Il numero di ogni vendita nell’estensione', 'Anche le vendite di un solo articolo mostrano il numero.'],
+    de: ['Die Nummer jedes Verkaufs in der Erweiterung', 'Auch Verkäufe eines einzelnen Artikels zeigen ihre Nummer.'],
+  },
   'vente-lot-articles': {
     en: ['A bundle unfolds into its items', 'Each item: its number, its price, its share of the bundle.'],
     es: ['Un lote se despliega en sus artículos', 'Cada artículo: su número, su precio, su parte del lote.'],

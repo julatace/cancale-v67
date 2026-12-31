@@ -160,6 +160,9 @@ import { L, Lbas, VERBES, PAS_SU } from '../libelles.js';
 import { CLE_SANS_FILIGRANE, decisionSansFiligrane } from '../sansFiligrane.js';
 import { ajouterAuRegistre, decisionRepublie, disparuesDuCompte, empreintesDe, majEmpreintesFiches, majAttente as majAttenteRepub, CLE_PHOTOS_VRM, CLE_EMPREINTES_FICHES, CLE_REPUB_REPONSES, CLE_REPUB_ATTENTE } from '../republieTelephone.js';
 import { numeroNeufPermis, lectureCompleteAnnonce, annoncesANumeroter, reserveEnDesaccord, marquerNouveau, listeNumeros, demandesNumero } from '../numerosNouvelles.js';
+import { decisionNeufAccord, CLE_ACCORD_NUM } from '../numerosAccord.js';   // (30 déc.) VRM propose le N° neuf ; SON « Accepter » ou « Toujours »
+import { publierPropositionsNum, usePropositionsNum } from '../numeros/propositionsPub.js';
+import { ouvrirPropositionsNum } from '../numeros/PropositionsNumeros.jsx';
 import { questionEchue, annonceNumerotablePartout, venteNumerotable } from '../numeroPartout.js';   // (14 déc., numeros-partout) aucun article sans N°
 import { ChiffreConseil } from '../Conseils.jsx';
 import { accompagner, publierChiffre, retirerChiffre } from '../accompagnement.js';
@@ -7810,9 +7813,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // relance les deux effets qui numérotent.
   const [verNumTick, setVerNumTick] = useState(0);
   useEffect(() => onVersionNumerotation(() => setVerNumTick(t => t + 1)), []);
+  // (30 déc., src/numerosAccord.js) SON « Accepter » / « Toujours accepter », rangé par le panneau (ligne relue) : la numérotation repasse.
+  useEffect(() => onCleRelue(CLE_ACCORD_NUM, () => setVerNumTick(t => t + 1)), []);
   // (14 nov., 134) SA réponse à « J'ai déjà mes N° sur mes cartons » : la numérotation repasse.
   // `save` range après 500 ms : la numérotation repasse quand le réglage est RANGÉ (`vrm:save`), pas avant.
-  useEffect(() => { const f = (e) => { const d = e && e.detail; if (!d || d.k === CLE_NUMERO_ECRIT) setVerNumTick(t => t + 1); }; window.addEventListener('vrm-cartons', f); window.addEventListener('vrm:save', f); return () => { window.removeEventListener('vrm-cartons', f); window.removeEventListener('vrm:save', f); }; }, []);
+  useEffect(() => { const f = (e) => { const d = e && e.detail; if (!d || d.k === CLE_NUMERO_ECRIT || d.k === CLE_ACCORD_NUM) setVerNumTick(t => t + 1); }; window.addEventListener('vrm-cartons', f); window.addEventListener('vrm:save', f); return () => { window.removeEventListener('vrm-cartons', f); window.removeEventListener('vrm:save', f); }; }, []);
   // ⚠️⚠️ CET EFFET RELIT CE QUE LE CLOUD VIENT D'ÉCRIRE DANS LE LOCALSTORAGE.
   // Tout état initialisé par `load(...)` et RÉÉCRIT ENSUITE PAR UN EFFET
   // AUTOMATIQUE doit être ici — sinon, sur un appareil neuf (localStorage vide
@@ -17269,6 +17274,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (27 déc.) LA COUVERTURE DES NOUVELLES ANNONCES, lue par l'app elle-même (src/enAttente/lectureCouverture.js) : une annonce sans N° n'attend plus
   // l'extension quand sa photo dit déjà que ce n'est aucun des articles filigranés « En attente ». { [id]: { etat, code? } }, cette visite.
   const [propositionsRepub, setPropositionsRepub] = useState([]);
+  // (30 déc.) Les N° que VRM PROPOSE (publiés par la numérotation, src/numeros/propositionsPub.js).
+  const propositionsN = usePropositionsNum();
+  // (30 déc.) Un N° donné par le SERVEUR (l'extension l'a demandé à la capture, ou après SON « Accepter » dans le panneau) se grave
+  // aussi une fois ici (src/natif/frappeNumero.js : une fois par N°, rien ne rejoue) — seulement un N° NEUF posé il y a moins d'une heure.
+  useEffect(() => {
+    const t = Date.now(), l = [];
+    for (const f of Object.values(numeros || {})) if (f && f.poseParServeur && f.nouveau && String(f.numero || '').trim() && t - Date.parse(f.poseParServeur) < 3600e3) l.push({ numero: String(f.numero) });
+    if (l.length) annoncerFrappe(l);
+  }, [numeros]);
   const [eaCouv, setEaCouv] = useState({});
   const eaCouvVues = useRef(new Map());
   useEffect(() => {
@@ -17445,6 +17459,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (15 nov., src/numerosNouvelles.js) <numerotation-passage> — `scripts/audit-numeros-nouvelles.cjs`
     // EXÉCUTE ce bloc tel quel (de cette balise à la balise fermante) : ne pas renommer ses variables.
     const nouveauxNum = [];
+    // (30 déc., src/numerosAccord.js) Les N° NEUFS que VRM PROPOSE (rien d'écrit) : SON « Accepter » les donne.
+    const propositionsNum = [];
     // (14 déc., src/numeroPartout.js) UNE QUESTION D'IDENTITÉ GARDE 24 h, PAS PLUS : passé 24 h depuis la mise en ligne (ou
     // sans date), l'annonce qui attendait SA réponse ou une lecture reçoit son N° neuf — aucune annonce n'attend sans N°.
     const echuQ = (it) => typeof questionEchue === 'function' && questionEchue(dateMiseEnLigneMs(it, listingDates));
@@ -17737,6 +17753,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (dsf.action === 'poser') { num = dsf.numero; choisiSF = true; }
       }
       // </sans-filigrane>
+      // <numeros-accord> (30 déc., décision de Julien — src/numerosAccord.js) UN N° NEUF n'est donné que s'il a choisi « Toujours accepter
+      // les numéros de VRM », ou s'il a accepté CE N° pour CETTE annonce ; sinon VRM le PROPOSE (rien n'est écrit ; le N° est tenu pour
+      // ce passage seulement : deux propositions, deux N°). Les N° d'IDENTITÉ (ci-dessus) et SA saisie ne passent pas ici.
+      if (!num && !choisiSF && !(eaDec && eaDec.action === 'relier') && typeof decisionNeufAccord === 'function') {
+        const nP = neufModele(it);
+        // SON « Oui » au départ (« Numéroter mes N articles », src/etiquetage/modeles.js) EST son accord pour les articles déjà là ce jour-là.
+        const ouiDepart = (() => { const d = departNum && typeof departNum === 'object' ? departNum : null; if (!d || d.choix !== 'oui') return false; const arr = Date.parse(d.arrivee || d.at || ''), t = Number(dateMiseEnLigneMs(it, listingDates)); return Number.isFinite(arr) && Number.isFinite(t) && t > 0 && t <= arr; })();
+        if (!ouiDepart && decisionNeufAccord({ accord: load(CLE_ACCORD_NUM, null), id: it.id, numero: nP, cle: cleNum }) !== 'donner') { propositionsNum.push({ id: String(it.id), numero: String(nP), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? '') }); continue; }
+        num = nP;
+      }
+      // </numeros-accord>
       if (!num) num = neufModele(it);
       nextNum[it.id] = { ...(cur || {}), numero: String(num), title: it.title, photo: it.photo || null, photoK: pk || (cur && cur.photoK) || null, price: it.price ?? null, size: it.size ?? (cur && cur.size) ?? null, accountId: it._acc?.vinted_user_id, numberedAt: (cur && cur.numberedAt) || new Date().toISOString(), auto: true };
       if (eaDec && eaDec.action === 'relier' && cleNum(num) === cleNum(eaDec.numero)) { const at = new Date().toISOString(); nextNum[it.id] = { ...nextNum[it.id], auto: false, enAttente: { fiche: String(eaDec.fiche.id), par: eaDec.par, at },
@@ -17754,6 +17781,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       changed = true;
     }
     // </numerotation-passage>
+    publierPropositionsNum(propositionsNum);   // (30 déc.) « VRM propose N° … » : Annonces et Ma journée la lisent
     poserAConfirmerEA('annonces', eaAttente); poserReconnuesEA(eaReconnues);
     if (typeof poserEtatsFiligrane === 'function') poserEtatsFiligrane(filigraneEtats);
     // (9 déc., atelier-vente) « Annonce reconnue · N° 12 sur Vinted » : une annonce reliée PAR LA MARQUE à sa fiche de l'atelier, dite une fois.
@@ -27673,6 +27701,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (15 nov., src/republieTelephone.js) « N°42 republiée ? » : une nouvelle annonce a la même photo qu'une
         // annonce numérotée qui vient de disparaître (republiée dans l'app Vinted ?). Rien n'est relié sans SON clic.
         // (17 déc.) « Publiée sans filigrane : un N° ? » n'est plus demandé : le N° est posé tout seul (src/sansFiligrane.js).
+        // (30 déc., décision de Julien — src/numerosAccord.js) « VRM propose N° 104 » : un article en ligne sans N°, VRM attend SON accord
+        // (« Accepter », ou « Toujours accepter les numéros de VRM »). Une ligne, la feuille (src/numeros/PropositionsNumeros.jsx).
+        if (modeNum === 'vrm' && Array.isArray(propositionsN) && propositionsN.length) {
+          const p0 = propositionsN[0];
+          const court = propositionsN.length === 1 ? tr('na.job.un', { numero: String(p0.numero) }) : tr('na.job.plusieurs', { n: propositionsN.length });
+          jobs.push({ id: 'numeros-proposes', n: propositionsN.length, icon: 'tag', color: C.text, court, detail: propositionsN.length === 1 ? enArticles(String(p0.titre || '').slice(0, 80)) : tr('na.job.detail'), title: court, photos: propositionsN.map((p) => p.photo || null), tab: null, prio: 0.3, action: tr('na.job.action'), avant: ouvrirPropositionsNum });
+        }
         if (modeNum === 'vrm' && propositionsRepub.length) {
           const c0 = (propositionsRepub[0].candidats || [])[0] || {};
           const court = propositionsRepub.length === 1 ? tr('rt.job.un', { numero: String(c0.numero || '') }) : tr('rt.job.plusieurs', { n: propositionsRepub.length });
