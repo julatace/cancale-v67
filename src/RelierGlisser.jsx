@@ -564,7 +564,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             actif={filtreA === 'relies' || nFiltresA > 0} badge={nombreActifs(choixA, DANS_FILTRES)} onOuvrir={() => setFeuille('achats')} attrs={{ 'data-glisser-filtre-achats': filtreA }}/>
             : <RangeeFiltres cote="achats" comptes={comptesA} choix={choixA} Icon={Icon} onChoix={(k, v) => choisirFacette('achats', k, v)} onFiltres={() => setFeuille('achats')}
             onEffacer={() => poserChoix('achats', () => ({}))}/>}
-          <ul className="vrm-rg-liste" data-glisser-achats={nA == null ? '' : String(nA)} data-glisser-achats-vus={Array.isArray(achatsVus) ? String(achatsVus.length) : ''}>
+          <ul key={filtreA} className="vrm-rg-liste" data-glisser-achats={nA == null ? '' : String(nA)} data-glisser-achats-vus={Array.isArray(achatsVus) ? String(achatsVus.length) : ''}>
             {achatsVus === undefined ? <li className="vrm-rg-attente" data-glisser-attente="achats" aria-busy="true"><span className="vrm-rg-sr">{tr('glisser.lecture')}</span>{[0, 1, 2, 3].map((i) => <span key={i} className="vrm-rg-attente-rangee" aria-hidden="true"><span className="vrm-rg-attente-photo"/><span className="vrm-rg-attente-traits"><span/><span/></span></span>)}</li>
               : achatsVus === null ? <li className="vrm-rg-vide">{tr('glisser.pasSu')}</li>
               : !achatsVus.length ? <li className="vrm-rg-vide" data-glisser-vide="achats">{qA || nombreActifs(choixA) ? tr('glisser.aucuneFiltre') : filtreA === 'relies' ? tr('glisser.aucunRelie') : tr('glisser.aucunAchat')}

@@ -378,6 +378,7 @@ button.vrm-rg-achat.is-relie { cursor: pointer; }
   .vrm-rg[data-glisser-pose="achats"] .vrm-rg-achats .vrm-rg-carte > .vrm-rg-texte { grid-column: 2; grid-row: 1 / 3; }
   .vrm-rg[data-glisser-pose="achats"] .vrm-rg-achats .vrm-rg-titre { -webkit-line-clamp: 2; line-clamp: 2; font-size: 14px; }
   .vrm-rg[data-glisser-pose="achats"] .vrm-rg-achats .vrm-rg-carte > .vrm-rg-prix { grid-column: 1; grid-row: 2; font-size: 12.5px; letter-spacing: -.2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .vrm-rg[data-glisser-cote] li[data-glisser-sugg] > .vrm-rg-carte { padding-inline-end: 8px !important; } .vrm-rg[data-glisser-cote] li[data-glisser-sugg] .vrm-rg-titre { padding-inline-end: 24px; }
   .vrm-rg[data-glisser-cote] .vrm-rg-point-carte > .vrm-rg-delier { grid-column: 1 / -1; grid-row: 3; justify-self: end; }
   .vrm-rg[data-glisser-cote] .vrm-rg-liste > li.is-premier > .vrm-rg-carte { border-top-left-radius: 12px; border-top-right-radius: 12px; }
   .vrm-rg[data-glisser-cote] .vrm-rg-liste > li.is-dernier > .vrm-rg-carte { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
