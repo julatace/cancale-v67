@@ -1,6 +1,7 @@
 // ── src/aujourdhui/TeteDroite.jsx — la droite de l'en-tête d'Aujourd'hui à l'ordinateur (22 nov. soir, maquettes de Julien) ──
 // « ● Mis à jour il y a 1 min » · relire · chercher · la cloche (avec son nombre). Rien de neuf n'est calculé :
-//   · l'heure = la dernière lecture RÉUSSIE de la veille (src/tempsReel.js `ecouterLue`) ; pas encore de réponse ⇒ rien d'écrit ;
+//   · l'heure = celle des DONNÉES : la dernière lecture de Vinted (src/heureDonnees.js) ; sans compte Vinted, la dernière réponse de la
+//     base (src/tempsReel.js `ecouterLue`) ; pas encore de réponse ⇒ rien d'écrit ;
 //   · relire = la même relecture que « Rafraîchir » des tableaux (`vrm:relire-coque`) + un sondage de la veille ;
 //   · chercher = LA recherche de la coque (`vrm:recherche-ouvrir`, ⌘K et « / » marchent toujours) ;
 //   · la cloche = le centre de notifications (`vrm:centre-notifs`), son nombre publié par la cloche de la coque (src/notifsCompte.js).
@@ -10,6 +11,11 @@ import { BoutonIcone } from '../natif/index.js';
 import { ecouterLue, derniereLue } from '../tempsReel.js';
 import { suivreNotifsNonLues, notifsNonLues } from '../notifsCompte.js';
 import { useRienLu } from '../rienLu.js';
+import { useHeureDonnees, quandLu } from '../heureDonnees.js';
+
+// (31 déc., v19-vrai) Un compte Vinted relié : l'heure écrite est celle de la LECTURE DE VINTED (les chiffres de l'écran en viennent), jamais
+// celle où l'app a interrogé la base (« Mis à jour à l'instant » à côté de ventes lues trois jours plus tôt).
+const vendSurVinted = () => { try { const a = JSON.parse(localStorage.getItem('vinted_accounts') || 'null'); return Array.isArray(a) && a.length > 0; } catch (_) { return false; } };
 
 const envoyer = (nom) => { try { window.dispatchEvent(new Event(nom)); } catch (_) { /* rien */ } };
 
@@ -29,6 +35,7 @@ export default function TeteDroite({ Icon, sansCompte: sansCompte0 = false }) {
   const rienLu = useRienLu();
   const sansCompte = sansCompte0 || rienLu === true;
   const [lue, setLue] = React.useState(() => derniereLue());
+  const vintedLu = useHeureDonnees('ventes'), surVinted = vendSurVinted();
   const [n, setN] = React.useState(() => notifsNonLues());
   const [, tic] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => {
@@ -50,7 +57,8 @@ export default function TeteDroite({ Icon, sansCompte: sansCompte0 = false }) {
     <div className="n-tb-droite" data-tete-droite="">
       {/* (8 déc., onglets v3 — « rien ne bouge ») Pas encore de réponse : la MÊME ligne, invisible, tient sa place (elle arrivait et
           poussait « Extension… » de 149 px vers la gauche). Rien n'est écrit tant que rien n'est lu (invisible, hors lecteurs d'écran). */}
-      {sansCompte ? null : lue ? <span className="n-tb-lu" data-copie-vide="" data-tete-lu={String(lue)}><span className="n-tb-lu-point" aria-hidden="true"/>{tr('tete.lu', { quand: ilYaLu(lue) })}</span>
+      {sansCompte ? null : surVinted && vintedLu ? <span className="n-tb-lu" data-copie-vide="" data-tete-lu={String(vintedLu)} data-tete-lu-source="vinted"><span className="n-tb-lu-point" aria-hidden="true"/>{tr('hd.vinted', { quand: quandLu(vintedLu) })}</span>
+        : !surVinted && lue ? <span className="n-tb-lu" data-copie-vide="" data-tete-lu={String(lue)}><span className="n-tb-lu-point" aria-hidden="true"/>{tr('tete.lu', { quand: ilYaLu(lue) })}</span>
         : <span className="n-tb-lu" aria-hidden="true" data-tete-lu-place="" style={{ visibility: 'hidden' }}><span className="n-tb-lu-point"/>{tr('tete.lu', { quand: tr('tete.lu.instant') })}</span>}
       {sansCompte ? null : <BoutonIcone libelle={tr('tete.relire')} icone={<Icon name="sync" size={18}/>} onClick={relire} className="n-tb-rond" attrs={{ 'data-tete-relire': relit ? '1' : '0' }}/>}
       <BoutonIcone libelle={tr('tete.chercher')} icone={<Icon name="search" size={18}/>} onClick={() => envoyer('vrm:recherche-ouvrir')} className="n-tb-rond" attrs={{ 'data-tete-chercher': '' }}/>

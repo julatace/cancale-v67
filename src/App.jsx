@@ -1715,6 +1715,7 @@ import { ECRANS_STOCK } from "./abonnement/stockOffre.js";   // (23 déc., achat
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
 import { brancherLectureOuverture } from "./abonnement/lecturePonctuelle.js";
+import { brancherCaptures, captureNotee } from './heureDonnees.js';
 import { attributionPermise, noterLectureNumero } from "./abonnement/numerosOffre.js";   // (21 déc. soir) numéros VRM : Tout VRM seul
 // (21 déc. nuit) LA proposition d'offre de l'app. (22 déc., train ext 11) chargée À LA DEMANDE : elle ne sert qu'à l'aperçu flouté
 // (sans abonnement) et tirait sa feuille (choixForfait.css) dans l'ouverture de CHAQUE écran (banc budget-vitesse : Achats + 16 Ko).
@@ -8424,7 +8425,8 @@ const _harvestSeen = {};
 // (8 déc., fix-ventes-glisser) Table remplie en place, lue par `txnPartiPlusFrais` dans « commandes à vérifier » (Ma journée) :
 // TOUTE écriture passe par `poserHarvestSeen`, qui fait monter `versionMemoire()` (dans la clé, src/versionDonnees.js) — sinon
 // une liste relue plus tard laisserait la vente « à envoyer » figée (audit-cle-verifier).
-const poserHarvestSeen = (k, t) => { if (_harvestSeen[k] !== t) { _harvestSeen[k] = t; toucherMemoire(); } };
+const poserHarvestSeen = (k, t) => { if (_harvestSeen[k] !== t) { _harvestSeen[k] = t; toucherMemoire(); captureNotee(); } };
+brancherCaptures(() => _harvestSeen);   // (31 déc., v19-vrai) l'heure écrite à côté d'une donnée est celle de SA capture (src/heureDonnees.js)
 const harvestAgeMs = (uid, type) => { const t = _harvestSeen[`${uid}_${type}`]; return t ? (Date.now() - t) : null; };
 // ══════════════════════════════════════════════════════════════════════════════
 // UNE ANNONCE SUPPRIMÉE SUR VINTED SORT DE VRM TOUT DE SUITE (10 octobre, 5.165)
