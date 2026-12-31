@@ -11473,7 +11473,41 @@ async function lirePrudences() {
 async function prudenceDe(uid) {
   if (!uid || /^vc:/.test(String(uid))) return null;
   const p = (await lirePrudences())[String(uid)];
-  return p && Number(p.jusqua) > Date.now() ? p : null;
+  if (!(p && Number(p.jusqua) > Date.now())) return null;
+  if (Number(p.statut) === 403 && await prudenceSuppressionAncienne(String(uid), p)) return null;
+  return p;
+}
+// <prudence-suppression-regle> 31 déc. (MESURÉ chez Julien : `refus_vinted_…` 10:42 UTC, ext. 5.821.3, POST /api/v2/items/:n/delete
+//    ⇒ 403 JSON « Accès refusé » code 106, sans défi ; la prudence posée À LA MILLISECONDE près, 24 h, 20 actions/heure) : une version
+//    d'AVANT `suppression403` (5.822.3) prenait le 403 de la suppression d'une annonce déjà partie pour un frein de Vinted. Depuis, ce
+//    403 n'est un frein que si l'annonce, RELUE, est toujours là (les freins sont alors posés par la version d'aujourd'hui). Une
+//    prudence dont la SEULE cause est un tel 403 d'avant la relecture est levée : son refus noté (même compte, ±10 s de son début,
+//    403 sans DataDome ni Cloudflare, adresse de la suppression, version < 5.822.3), jamais prolongée, aucun autre refus depuis.
+//    Tout autre cas (429, captcha, autre adresse, refus d'aujourd'hui, prolongée, carnet illisible) : la prudence TIENT.
+const VERSION_SUPPRESSION_RELUE = '5.822.3';
+async function prudenceSuppressionAncienne(uid, p) {
+  try {
+    const d = Number(p.depuis) || 0, j = Number(p.jusqua) || 0;
+    if (!(d > 0) || j - d > PRUDENCE_MS + 10000) return false;
+    const l = (await chrome.storage.local.get(REFUS_VINTED))[REFUS_VINTED];
+    if (!Array.isArray(l)) return false;
+    const du = l.filter((e) => e && String(e.uid || '') === String(uid) && Number(e.at) >= d - 10000);
+    const cause = du.find((e) => Math.abs(Number(e.at) - d) <= 10000);
+    if (!cause || du.length !== 1) return false;
+    const rp = cause.rep && typeof cause.rep === 'object' ? cause.rep : {};
+    if (Number(cause.st) !== 403 || rp.dd || rp.cf || !(cause.req && cause.req.c === '/api/v2/items/:n/delete')) return false;
+    if (!cause.ver || !versionPlusRecente(VERSION_SUPPRESSION_RELUE, cause.ver)) return false;
+    await (_chainePrudence = _chainePrudence.then(async () => {
+      const m = await lirePrudences();
+      if (!(m[uid] && Number(m[uid].depuis) === d && Number(m[uid].jusqua) === j)) return;
+      delete m[uid];
+      await chrome.storage.local.set({ [PRUDENCE]: m });
+      noterDiag('prudence_suppression_ancienne_levee');
+      logActivity('🐢 Prudence levée : elle venait d’un 403 sur la suppression d’une annonce déjà partie (version d’avant la relecture) — Vinted ne freinait pas.');
+      Promise.resolve().then(() => publierJaugeMaintenant(String(uid))).catch(() => {});
+    }).catch(() => {}));
+    return true;
+  } catch (_) { return false; }
 }
 async function facteurPrudence(uid) { try { return (await prudenceDe(uid)) ? PRUDENCE_FACTEUR_DELAI : 1; } catch (_) { return 1; } }
 let _chainePrudence = Promise.resolve();
@@ -34305,8 +34339,8 @@ const ACTIONS_SANS_AUTRES = 25;
 //    heure… il y a une erreur » ; MESURÉ en base : compte relié à VRM la veille ⇒ montée en douceur, 10/h la 1re semaine, 5 pour
 //    l'automatique, une republication en prend 3 ⇒ une seule par heure — et la carte ne disait que « Limite de l'heure atteinte ») :
 //    la limite se DIT avec SES chiffres. `vrmActionsSortes` { uid: [[t, sorte, k]] } : la sorte des places prises (une heure) — un
-//    registre À CÔTÉ du compteur (`vrmActions`, inchangé) : il ne compte rien, il nomme. Une place sans sorte connue ⇒ « autre ».
-const ACTIONS_SORTES = 'vrmActionsSortes';
+//    registre À CÔTÉ du compteur (`vrmActions`, inchangé), { uid: { at, l } } : il ne compte rien, il nomme. Une place sans sorte connue ⇒ « autre ».
+const ACTIONS_SORTES = 'vrmActionsSortes';   // { uid: { at, l: [[t, sorte, k]] } }
 const LIMITE_SORTES = { republier: 'republier', republication: 'republier', baisse_prix: 'baisse', baisse: 'baisse', favori: 'favori', masquer: 'masquer',
   message: 'message', evaluation: 'evaluation', bordereau: 'bordereau', modif_annonce: 'prix', publication: 'publier', reponse: 'reponse', vacances: 'vacances', offre: 'offre' };
 // Les causes d'un plafond appliqué SOUS son réglage, de la plus forte à la plus faible (une seule est dite : celle qui fixe le chiffre).
@@ -34314,9 +34348,9 @@ const LIMITE_CAUSES = ['montee', 'prudence', 'autres', 'sante', 'precieux'];
 async function noterSorteActions(uid, t, k, sorte) {
   try {
     const m = await lireLocal(ACTIONS_SORTES);
-    const l = (Array.isArray(m[uid]) ? m[uid] : []).filter((e) => Array.isArray(e) && t - Number(e[0]) < 3600000);
+    const l = (m[uid] && Array.isArray(m[uid].l) ? m[uid].l : []).filter((e) => Array.isArray(e) && t - Number(e[0]) < 3600000);
     l.push([t, LIMITE_SORTES[sorte] || 'autre', Math.max(1, Math.floor(Number(k) || 1))]);
-    m[uid] = l.slice(-200);
+    m[uid] = { at: t, l: l.slice(-200) };   // (un objet daté : `bornerRegistre` ne garde d'un tableau que des nombres)
     await chrome.storage.local.set({ [ACTIONS_SORTES]: bornerRegistre(m, 3600000, 200) });
   } catch (_) {}
 }
@@ -34324,7 +34358,7 @@ async function noterSorteActions(uid, t, k, sorte) {
 //   les places des autres navigateurs du compte : `ailleurs`.
 async function sortesDesPlaces(uid, list, autres) {
   const so = {};
-  let reg = []; try { const m = await lireLocal(ACTIONS_SORTES); reg = Array.isArray(m[uid]) ? m[uid] : []; } catch (_) { reg = []; }
+  let reg = []; try { const m = await lireLocal(ACTIONS_SORTES); reg = m[uid] && Array.isArray(m[uid].l) ? m[uid].l : []; } catch (_) { reg = []; }
   const reste = new Map(); for (const x of list) reste.set(x, (reste.get(x) || 0) + 1);
   let vus = 0;
   for (const e of reg) {
@@ -34372,7 +34406,7 @@ function limiteRangee(l) {
 function phraseLimite(l) {
   if (!l || typeof l !== 'object') return '';
   const h = (x) => GARDES_APP.rjHeure(Number(x), 'fr-FR', Date.now());
-  const pq = l.cause === 'montee' ? `compte neuf pour VRM : ${l.montee}/h cette semaine` : l.cause === 'prudence' ? `prudence jusqu'à ${h(l.prudence)} après un refus de Vinted`
+  const pq = l.cause === 'montee' ? `compte neuf pour VRM : ${l.montee}/h cette semaine` : l.cause === 'prudence' ? `prudence jusqu’à ${h(l.prudence)} après un refus de Vinted`
     : l.cause === 'autres' ? 'l’autre navigateur du compte pas lu : la moitié' : l.cause === 'sante' ? 'note de santé du compte' : l.cause === 'precieux' ? 'compte précieux' : `ton réglage : ${l.cap}/h`;
   const res = Number(l.reserve) > 0 ? `, ${l.reserve} gardées pour tes clics` : '';
   const so = Object.entries(l.so || {}).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1]).map(([s, q]) => `${q} ${LIMITE_NOMS_FR[s] || s}`).join(', ');
@@ -74541,7 +74575,7 @@ ${[...new Set(reste)].join("\n")}`;
     "r.plafond_autres": "limite de l’heure, l’autre navigateur pas lu",
     "r.plafond_sante": "limite de l’heure baissée par la note de santé",
     "r.plafond_precieux": "limite de l’heure d’un compte précieux",
-    "ls.republier": "republier",
+    "ls.republier": "republication",
     "ls.baisse": "baisse de prix",
     "ls.masquer": "masquer",
     "ls.supprimer": "supprimer",
