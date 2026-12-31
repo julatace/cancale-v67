@@ -22,7 +22,7 @@ export default {
   "vco.enAttente": "en attente",
   "vco.inconnus": "{n} inconnus",
   "vco.sur": "sur {n} des {t}",
-  "vco.surAuPlus": "au plus, {n} sur {t}",
+  "vco.surAuPlus": "au plus · {n}/{t}",
   "vco.auPlus": "au plus",
   "vco.aucun": "prix à saisir",
   "vco.long.tout": "Toutes dates",

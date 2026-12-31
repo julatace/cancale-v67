@@ -9,8 +9,8 @@ import './ventes-coherentes.css';
 export default function ChoixPeriode() {
   const p = usePeriodeVue();
   return <label className="vco-choix-periode" data-vco-choisie={p}>
-    <span className="n-lu-seul">{tr('vco.periode')}</span>
-    <select value={p} onChange={(e) => choisirPeriode(e.target.value)} data-vco-select="">
+    <span aria-hidden="true">{tr('vco.long.' + p)}</span>
+    <select aria-label={tr('vco.periode')} value={p} onChange={(e) => choisirPeriode(e.target.value)} data-vco-select="">
       {PERIODES_TERMINEES.map((k) => <option key={k} value={k}>{tr('vco.long.' + k)}</option>)}
     </select>
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>

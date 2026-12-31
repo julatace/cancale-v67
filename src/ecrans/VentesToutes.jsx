@@ -61,7 +61,7 @@ import { etatCommandeEbay } from "../../api/_lib/ebay-etat-commande.js";
 import BandeTerminees from "../ventes/BandeTerminees.jsx";   // (31 déc., v19-ventes) les chiffres de « Terminées »
 import { calculerBande, debutPeriode, dansPeriode } from "../ventes/bandeTerminees.js";
 import { usePeriodeVue, choisirPeriode } from "../ventes/periodeVue.js";
-import SousVente from "../ventes/SousVente.jsx";
+import SousVente, { TitreVente } from "../ventes/SousVente.jsx";
 import { publierNombresListeVentes } from "../ventes/nombresListeVentes.js";
 import { quatreCases, caseVente } from "../ventes/quatreCases.js";   // (10 déc. après-midi) les quatre cases de Ventes : UNE règle
 
@@ -711,7 +711,7 @@ function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs, plusieurs 
   const plaque = l.num ? <span className="n-v3-n" data-vn-plaque="" data-vt-num={l.num}>{l.num}</span> : !l.numPasSu ? <span className="n-v3-n n-vt-num-inconnu" data-vn-plaque="" data-vt-num="?" role="img" aria-label={tr('vq.numInconnuAria')}>{tr('vq.numInconnu')}</span> : <span className="n-v3-n" data-vn-plaque-attente="" aria-hidden="true" style={{ visibility: 'hidden' }}>00</span>;
   return (
     <LigneListe image={<Natif.Vignette src={photo} alt="" taille={50} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
-      titre={titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className={'n-vt-rang' + (uneLigne ? ' vco-rang' : '')}
+      titre={uneLigne ? <TitreVente titre={l.titre} taille={l.taille}/> : titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className={'n-vt-rang' + (uneLigne ? ' vco-rang' : '')}
       // (11 déc., banc vestiaire-messages-comptes B) « Toutes » mélange les sites : chaque rangée porte le logo de SON site (§2.11,
       // src/natif/LogoSite.jsx), Vinted compris, comme la rangée d'avant 709d815c9d (`MetaVente`) — nommé pour le lecteur d'écran.
       // (15 déc., ventes-iphone — captures iPhone de Julien : « Vendue · arthuror2 · 26 n… », la date coupée) LA DATE D'ABORD, puis l'état,

@@ -8,14 +8,18 @@ statistiques », « voir les transporteurs » ; Litiges : « afficher le compte,
 FINALISÉES comprises : une vente payée est sous « Terminées », pas en route. Ses tuiles ne tombaient pas non plus sur le nombre de l'onglet.
 
 ## Ce qui a changé
-- **En route** (`src/ventes/enRoute.js`, `TeteRoute.jsx`) : « En route · 30 · 1 860 € en attente », puis les étapes de CES colis en puces
-  (En chemin · Au point · Retiré · Revient · Autres). Somme des puces = nombre de l'onglet ; une puce filtre la liste. L'argent = le montant de
-  chaque rangée (`montantAExpedier`), sans les retours ni les ventes déjà payées. Suit le filtre site / compte. La date de l'argent reçu
-  reste dans la fiche de chaque vente (sa piste) ; les ventes payées sont sous « Terminées ».
-- **Terminées** (`bandeTerminees.js`, `BandeTerminees.jsx`) : Vendu · Ventes · Prix moyen · Bénéfice, sur Tout / 7 j / 30 j / Mois / Année. La
-  période filtre AUSSI la liste : chaque nombre se vérifie dessous. Bénéfice = la colonne « Net » (`NET_VENTES.de`), sa couverture à côté,
-  un toucher ouvre la saisie en série des prix d'achat. « Vendu » est daté à la vente : ni l'argent reçu, ni le chiffre à déclarer.
-- **Transporteur** sur chaque vente terminée : la règle de Colis (`transporteurVente`), par SON n° de transaction. Pas lu ⇒ carton gris « — ».
+- **En route** (`src/ventes/enRoute.js`, `TeteRoute.jsx`) : UNE ligne — les étapes de CES colis en puces (En chemin · Au point · Livré · Revient) et
+  l'argent attendu d'eux. Somme des puces = nombre de l'onglet. **La rangée écrit l'étape de SA puce** (`etapeRoute` : la piste du
+  transporteur, sinon l'état prouvé, sinon le mot de Vinted) : « Livré » n'est plus compté « En chemin ». Une vente payée n'y est plus ; sa piste
+  (transporteur, dates, argent reçu) s'ouvre dans sa fiche depuis « Terminées ».
+- **Terminées** (`bandeTerminees.js`, `BandeTerminees.jsx`, `periodeVue.js`) : Vendu · Ventes · Prix moyen · Bénéfice sur Tout / 7 j / 30 j / Mois / Année. La
+  période filtre AUSSI la liste : chaque nombre se vérifie dessous. Bénéfice = la colonne « Net », sa couverture sous le chiffre ; toucher la
+  case ouvre la saisie des prix d'achat. Téléphone : la période est dans la ligne « Toutes · N … Tous les comptes ». Ordinateur : période et
+  chiffres sur une ligne ; « Période » du menu du tableau (Tout, 7 et 30 jours) y est passée, avec le mois et l'année en plus — il n'y a
+  jamais eu de dates libres ici ; Litiges, Retours, Annulées et Toutes gardent la leur.
+- **Rangée du téléphone** (`SousVente.jsx`) : deux lignes, 84 px (130 après le premier jet) : titre · taille + prix, puis site · N° · date ou étape ·
+  logo du transporteur seul (nommé pour le lecteur d'écran) · compte. Transporteur pas lu ⇒ rien. Six ventes entières à 390 × 844.
+- Ce que les chiffres comptent : le « ? » du titre (`src/aideEcrans.js`), au survol à l'ordinateur.
 - **Comptes** : bouton « Tous les comptes ⌄ » à droite de « Toutes · N », dans chaque onglet (téléphone). Les cartes de litiges et de
   retours portent le compte et suivent le filtre (`SelonFiltreVentes.jsx`) ; avant, « Litiges 1 » au-dessus de deux litiges.
   Défaut trouvé par le banc : `ouvrirFiltreSitesComptes` n'ouvrait rien quand la barre est réduite à la puce « Tous » (repère manquant).

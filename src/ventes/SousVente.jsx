@@ -6,8 +6,14 @@ import React from 'react';
 import { LogoSite } from '../natif/LogoSite.jsx';
 import { IconeCompte } from '../natif/RangeeArticle.jsx';
 import { LogoTransporteur } from '../PastilleTransporteur.jsx';
+import { titreTaille } from '../natif/v4.jsx';
 import './ventes-coherentes.css';
 
+// Le titre sur une ligne : c'est le nom qui se coupe (« … »), jamais la taille (« · 41 »), qui suit le nom sans trou.
+export function TitreVente({ titre = '', taille = '' }) {
+  const t = titreTaille(titre, taille), i = t.lastIndexOf(' · ');
+  return i > 0 ? <><span className="n-titre-debut">{t.slice(0, i)}</span><span className="n-titre-fin">{t.slice(i + 1)}</span></> : <span className="n-titre-debut">{t}</span>;
+}
 export default function SousVente({ site = '', nomSite = '', num = null, texte = null, tr = null, compte = '', attrsTexte = null, attente = false }) {
   return <span className="vco-une" style={attente ? { visibility: 'hidden' } : undefined}>
     {site ? <span className="n-vt-site-tel" data-vt-logo-site={site}><LogoSite site={site} taille={16} nom={nomSite || site}/></span> : null}

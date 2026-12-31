@@ -56,7 +56,7 @@ import '../ventes-lisibles.css';
 import '../refonte-tel.css';   // (26 déc.) la refonte du téléphone : arrive avec l'écran
 import '../refonte-tel-fiches.css';
 import TeteRoute from '../../ventes/TeteRoute.jsx';   // (31 déc., v19-ventes) la tête d'« En route » : ces colis-là, l'argent attendu de ces ventes-là
-import SousVente from '../../ventes/SousVente.jsx';
+import SousVente, { TitreVente } from '../../ventes/SousVente.jsx';
 import ChoixPeriode from '../../ventes/ChoixPeriode.jsx';
 import { lireEnRoute, etapeEffective, etapeRoute, raisonRoute } from '../../ventes/enRoute.js';
 import { ChoixComptesVentes } from '../../ventes/ChoixComptes.jsx';
@@ -415,7 +415,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   const ditParTransport = !!sel && !sel.rond && sel.raison === 'attente' && !r.bordExiste && !trNom;
   const etatChoix = cleMot && !sel.rond && !ditParTransport ? <span className="n-v4-choix-mot" data-vn-choix-mot={sel.raison}>{(ech || r.parEmail || (r.delai && r.delai.lu) ? ' · ' : '') + tr(cleMot)}</span> : null;
   return (
-    <LigneListe image={vignette(r, Photo, 50)} titre={<>{marqueVente(r, route)}{titreV4(r)}</>} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
+    <LigneListe image={vignette(r, Photo, 50)} titre={<>{marqueVente(r, route)}{route ? <TitreVente titre={r.titre} taille={r.taille}/> : titreV4(r)}</>} valeur={r.prix || null} onClick={() => onOuvrir(r.cle)}
       debut={!route && g ? <RondChoix r={r} g={g}/> : null}
       fin={toucheImpr ? <BoutonImprimerLigne r={r}/> : null}
       // (8 déc., cases-fixes-2 repris pour la v3) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, invisible, à sa
@@ -1076,7 +1076,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // Le compte choisi est dit par ce bouton : la phrase du filtre ne garde que le site (jamais deux fois le même mot sur la ligne, §7).
   const comptesDits = !!choixComptesV && (surListe ? comptesL : comptesP).length > 0, sitesDits = texteFiltre(surListe ? sitesL : sitesP, [], []);
   // « Toutes les ventes » (la somme des quatre cases) : un lien discret sous les cases, la liste entière.
-  const toutesLigneV = <div className="vq-toutes-ligne"><Bouton variante="texte" className="vq-toutes" onClick={() => g.onglet && g.onglet('toutes')}
+  const toutesLigneV = <div className={'vq-toutes-ligne' + (m.onglet === 'terminees' ? ' vco-avec-periode' : '')}><Bouton variante="texte" className="vq-toutes" onClick={() => g.onglet && g.onglet('toutes')}
       attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}><span>{tr('vq.toutes')}</span>{nToutesV != null && plancherV(nToutesV) != null ? <span className="vq-toutes-n">{' · ' + (auMoinsV ? tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : nToutesV.toLocaleString(localeCourante()))}</span> : null}</Bouton>{nToutesV != null ? pourquoiManque : null}{m.onglet === 'terminees' ? <ChoixPeriode/> : null}{texteCasesV && (!comptesDits || sitesDits) ? <span className="vq-toutes-filtre" data-vq-filtre={texteCasesV}>{tr('fp.seulement', { site: comptesDits ? sitesDits : texteCasesV })}</span> : null}{choixComptesV}</div>;
   const tuilesCases = <>
     <Tuiles colonnes={4} className="vq-tuiles n-cases4 vq-une-ligne" attrs={{ ref: refCases, 'data-vq-defile': '', 'data-attente-tot': '' }}>
@@ -1129,7 +1129,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       : !comptesPrets && !E.rangs.length && E.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
           action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
       : !comptesPrets ? attenteBureau
-      : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={notePrixAchat || blocQr || avantA ? <>{notePrixAchat}{blocQr}{avantA}</> : null} avantRoute={teteRoute} etapeRoute={etapeE ? () => rRangsE : null} apresListe={apresListe} emailSites={emailSites}
+      : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={notePrixAchat || blocQr || avantA ? <>{notePrixAchat}{blocQr}{avantA}</> : null} avantRoute={teteRoute} filtreEtape={etapeE ? () => rRangsE : null} apresListe={apresListe} emailSites={emailSites}
         filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>
         {/* (11 déc.) « Autres en cours » DANS le même chargement que le tableau : posé avant lui (forme d'attente plus courte), le groupe
             était repoussé hors de l'écran à l'arrivée du tableau (banc onglets-v3, 1512 : « Autres en cours · 12 » 897 → hors vue). */}

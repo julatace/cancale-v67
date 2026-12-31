@@ -22,7 +22,7 @@ export default {
   "vco.enAttente": "ausstehend",
   "vco.inconnus": "{n} unbekannt",
   "vco.sur": "bei {n} von {t}",
-  "vco.surAuPlus": "höchstens, {n} von {t}",
+  "vco.surAuPlus": "höchst. · {n}/{t}",
   "vco.auPlus": "höchstens",
   "vco.aucun": "Preis fehlt",
   "vco.long.tout": "Alle Daten",

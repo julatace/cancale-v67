@@ -59,6 +59,8 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
       J.dit(vue, 'E1 la somme des puces = le nombre de l’onglet', r0.n === nR && somme === nR, JSON.stringify({ onglet: nR, puces: r0.puces }));
       const tot = [...r0.prix, ...r0.prixAutres].reduce((a, p) => a + (cents(p) || 0), 0);
       J.dit(vue, 'E3 l’argent en attente = la somme des prix écrits', Number(r0.attente) > 0 && Number(r0.attente) === tot, JSON.stringify({ attente: r0.attente, somme: tot, n: r0.prix.length + r0.prixAutres.length }));
+      const coupes = (sel) => pg.evaluate((sel) => [...document.querySelectorAll(sel)].slice(0, 12).filter((r) => { const e = r.querySelector('.vco-une-texte'), f = r.querySelector('.n-titre-fin'), l = r.getBoundingClientRect(); return (e && e.scrollWidth > e.clientWidth + 1) || (f && f.getBoundingClientRect().right > l.right) || [...r.querySelectorAll('.vco-une > *')].some((x) => x.getBoundingClientRect().right > l.right + 1); }).length, sel);
+      if (tel) J.dit(vue, 'P4 ni l’étape, ni la date, ni la taille ne sont coupées', (await coupes('[data-vn-route]')) === 0);
       const LIB = { enroute: 'En chemin', aupoint: 'Au point', livre: 'Livré', retour: 'Revient' };
       J.dit(vue, 'E4 chaque rangée écrit l’étape de SA puce (jamais « Livré » sous « En chemin »)', r0.mots.length > 5 && r0.mots.every((m) => { const [k, x] = m.split('|'); return x.includes(LIB[k]) && Object.entries(LIB).every(([k2, l]) => k2 === k || !x.includes(l)); }), JSON.stringify(r0.mots.slice(0, 3)));
       for (const k of ['aupoint', 'livre']) {
@@ -80,6 +82,8 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
       if (tel) { const p = await place('[data-ventes-liste="terminees"] [data-toutes-vente]'); J.dit(vue, 'P2 Terminées : 1re vente à 50 % au plus, 6 entières, rangée ≤ 92 px', p.haut <= p.ecran / 2 && p.entieres >= 6 && p.h <= 92, JSON.stringify(p)); }
       else { const y = await pg.evaluate(() => { const a = document.querySelector('.vco-periode').getBoundingClientRect(), c = document.querySelector('.vco-cellules').getBoundingClientRect(); return { chev: Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top), a: a.right, c: c.left }; }); J.dit(vue, 'P3 à l’ordinateur, la période et ses chiffres sur une seule ligne', y.chev > 20 && y.a <= y.c, JSON.stringify(y)); }
       J.dit(vue, 'T1 la bande compte les ventes de l’onglet', t0.n === await nCase('terminees'), JSON.stringify({ bande: t0.n }));
+      if (tel) { J.dit(vue, 'P4 Terminées : date et taille entières', (await coupes('[data-ventes-liste="terminees"] [data-toutes-vente]')) === 0); }
+      { const c = await pg.evaluate(() => [...document.querySelectorAll('.vco-cell > *')].filter((e) => e.getBoundingClientRect().right > e.parentElement.getBoundingClientRect().right + 0.5).map((e) => e.textContent)); J.dit(vue, 'P5 aucun chiffre ne sort de sa case', !c.length, JSON.stringify(c)); }
       const [nk, nt] = String(t0.couv).split('/').map(Number);
       J.dit(vue, 'T3 le bénéfice dit sur combien de ventes il est connu', nt === t0.n && nk > 0 && nk < nt && t0.pied.includes(String(nk)) && t0.pied.includes(String(nt)), JSON.stringify({ couv: t0.couv, pied: t0.pied }));
       J.dit(vue, 'T4 chaque rangée dit son compte', t0.rangs.length > 5 && t0.rangs.every((r) => r.ecrit), JSON.stringify(t0.rangs.slice(0, 2)));

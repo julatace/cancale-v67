@@ -22,7 +22,7 @@ export default {
   "vco.enAttente": "in attesa",
   "vco.inconnus": "{n} non letti",
   "vco.sur": "su {n} di {t}",
-  "vco.surAuPlus": "al massimo, {n} su {t}",
+  "vco.surAuPlus": "al mass. · {n}/{t}",
   "vco.auPlus": "al massimo",
   "vco.aucun": "prezzi mancanti",
   "vco.long.tout": "Tutte le date",
