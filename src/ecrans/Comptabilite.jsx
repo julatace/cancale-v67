@@ -751,8 +751,7 @@ import LigneAnnonceV2 from "../designV2/LigneAnnonce.jsx";
 import { SqueletteRangees as SqueletteRangeesV2, QuandLu as QuandLuV2 } from "../designV2/Signature.jsx";   // (16 nov.) le même `tr`, pour les fonctions dont un paramètre s'appelle déjà `tr` (le transporteur)
 import { offresVestiaire, offresJourneeVc, euros as eurosOffre, resteAvant as resteAvantOffre } from '../offresVestiaire.js';
 // ⟦← App.jsx #114⟧
-import { achatsAutresPourRelier, siteDeAchat, EBAY_ANNULE } from "../achatsAutresRelier.js";
-import { plateformeCachee } from "../plateformesVisibles.js";
+import { achatsAutresPourRelier, achatsAutresVisiblesPourRelier, siteDeAchat, EBAY_ANNULE } from "../achatsAutresRelier.js";
 import { CLE_STATS_ACHATS, EVT_STATS_ACHATS, ligneStatsAchat, depuisPublication } from '../achats/statsAchatsLigne.js';   // (17 déc., budget-ventes) la ligne seule, pas les calculs   // (13 déc., lot stats-achats) la publication des Statistiques d'achats
 import { numerosVendusSites, stockVendusPublie } from "../stockVendus.js";
 const NOM_SITE_ACHAT = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };   // (1er déc., tout-compter-2) le site d'un achat dans « Relier un achat »   // (1er déc., tout-compter-2) halo « vendue » sur chaque site
@@ -20404,11 +20403,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, autreSiteDepuis ? [relierDepuis, true, lbcVentes, vcEtat, vcBrut, ebayAchats] : [relierDepuis, false, null, null, null, null]);
   // (31 déc., CI du lancement) Le TABLEAU (chaque « Relier ») reçoit, comme la feuille « Relier un achat » qu'il remplace, les
   // achats des AUTRES sites lus (`achatsAutresPourRelier`, SON identité `ebay:…`), sauf ceux d'une plateforme cachée (« bientôt »,
-  // src/plateformesVisibles.js). Seulement quand le tableau est ouvert (sinon chaque lecture relançait ce calcul).
+  // le filtre vit dans src/achatsAutresRelier.js). Seulement quand le tableau est ouvert (sinon chaque lecture relançait ce calcul).
   const achatsAutresTableau = useMemo(() => {
     if (!glisserOuvert) return [];
-    let l = []; try { l = achatsAutresPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, ebayAchats: Array.isArray(ebayAchats) ? ebayAchats : null, annulee: lbcAnnulee }); } catch (_) { l = []; }
-    return l.filter((o) => !plateformeCachee(siteDeAchat(o)));
+    let l = []; try { l = achatsAutresVisiblesPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, ebayAchats: Array.isArray(ebayAchats) ? ebayAchats : null, annulee: lbcAnnulee }); } catch (_) { l = []; }
+    return l;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, glisserOuvert ? [true, lbcVentes, vcEtat, vcBrut, ebayAchats] : [false, null, null, null, null]);
   const achatDepuis = useMemo(() => (relierDepuis ? (buys.items || []).find((o) => String(o.transaction_id) === String(relierDepuis.tx)) || autreAchatDepuis || null : null), [relierDepuis, buys.items, autreAchatDepuis]);
