@@ -158,10 +158,11 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
         const der = fig.querySelector('[data-v4-dernier]'), bout = der ? cx(der) : null;   // (31 déc.) des colonnes : le bout du tracé = la dernière colonne
         let dernierLu = -1; etats.forEach((e, i) => { if (e === 'lu') dernierLu = i; });
         const ca = document.querySelector('[data-v4-journee] [data-v4-ind-cle="ca"]');
-        return { jours, px, etats, bout, xDernierLu: dernierLu >= 0 ? px[dernierLu] : null, valeurs: fig.getAttribute('data-v4-courbe'),
+        // un jour à venir n'a pas de point (aujourdhui-finitions F7c) : 7 points le dimanche, 4 le jeudi
+        return { avenir: (fig.getAttribute('data-v4-courbe-avenir') || '').split(',').filter((x) => x === '1').length, jours, px, etats, bout, xDernierLu: dernierLu >= 0 ? px[dernierLu] : null, valeurs: fig.getAttribute('data-v4-courbe'),
           ca: ca ? { etat: ca.getAttribute('data-v4-ind-etat'), v: ca.getAttribute('data-v4-ind-v'), txt: (ca.querySelector('.n-v4-ind-v') || {}).textContent, sous: ((ca.querySelector('.n-v4-ind-s') || {}).textContent || '').replace(/\u00a0/g, ' ').trim() } : null };
       });
-      dire(!!c7 && c7.jours.length === 7 && c7.px.length === 7 && c7.jours.every((xj, i) => Math.abs(xj - c7.px[i]) <= 4) && c7.bout != null && c7.xDernierLu != null && Math.abs(c7.bout - c7.xDernierLu) <= 4,
+      dire(!!c7 && c7.jours.length === 7 && c7.px.length > 0 && c7.px.length === 7 - c7.avenir && c7.px.every((x, i) => Math.abs(x - c7.jours[i]) <= 4) && c7.bout != null && c7.xDernierLu != null && Math.abs(c7.bout - c7.xDernierLu) <= 4,
         `${v} · J7 chaque lettre de la courbe sous SON point (±4 px), 7 jours, le dernier point lu au bout du tracé`, c7 && { jours: c7.jours, points: c7.px, etats: c7.etats, bout: c7.bout, valeurs: c7.valeurs });
       const ca = c7 && c7.ca;
       dire(!!ca && (ca.etat !== 'passu' || ca.sous.length > 0) && !(ca.v === '0' && ca.txt === '—'), `${v} · J8 CA « — » dit pourquoi dessous ; un 0 lu s'écrit 0`, ca);

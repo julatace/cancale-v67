@@ -47,6 +47,13 @@ ouverture, jamais en mouvement réduit. Variante à comparer (la semaine passée
 - `scripts/bancs/achats-defiler-carte.cjs` (colis + carte) · `scripts/bancs/argent-rond-detail.cjs` (320, 375, 390, 430 px, 4 et 6 chiffres, texte agrandi).
 - Alignés sur les décisions du 31 déc., aussi stricts : `achats-gestes-retrait` G14, `_argent-question`, `_compta`, `compta-*`, `offres-objectif`, `aujourdhui-finitions` F4/F7, `vinted-menu-journee` J7 (la dernière colonne au lieu du bout du trait), `audit-stats-achats`, `audit-demarrage-titres` (la bande dans la forme d'attente).
 
+## Mesuré (même paquet rapide, machine chargée)
+- Cartes construites à l'ouverture d'Achats : 16 avant, 1 après. Le défilement de la page n'a PAS gagné : 34 à 44 images/s avant, 39 à 40 après (bruit de la machine) ; la carte glissée 17 → 22 images/s, pincée 31 → 57.
+
+## Rouges hérités, pareils sur `v19-pub` avant ce travail (laissés tels quels)
+- `achats-gestes-retrait` : G10 (`apt-geo-loin` 36 px, sa zone fait 44), G7 « pas prouvé » (la photo vient d'« Aussi à ce point, d'après Vinted »), G1 dernier retiré, G4 position refusée.
+- `v18-achats-iphone` P2 ; `vinted-menu-journee` V1, V2, V4, J5 ; `aujourdhui-finitions` F6 à 1512.
+
 ## Pas prouvé
 - Safari / WebKit : il ne s'installe pas ici. Tout est jugé sous Chromium tactile ; à regarder sur l'iPhone de Julien.
 - Les bancs réalignés ci-dessus se jugent à la CI.
