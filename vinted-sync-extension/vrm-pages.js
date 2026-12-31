@@ -251,17 +251,6 @@
     & > :is(.fv29-pli[open], .ag6-conf, .ia9-ex, .fa11-lt, .fa11-l, .fa11-v) { order: 6; } & .fv29-res { display: flex !important; flex-wrap: wrap; gap: 6px !important; } }
   :is(#z9, .vx6) .fv29 .fv29-gh, :is(#z9, .vx6) [data-fav6-n][hidden] { display: none !important; }
   @media (max-width: 760px) { :is(#z9, .vx6) .fv29 > .fa11 > .fv29-res { order: 4 !important; flex: 1 1 100% !important; } }
-  /* BORDEREAUX : des rangées serrées — la photo, le titre et sa date limite, le transporteur, l'état, « Imprimer » ; ni prix ni date (la fiche les garde). */
-  .table6:is(#z9, [data-bord31]) { border-radius: 14px !important;
-    & > .th6r.th6r { display: flex !important; align-items: center; gap: 12px; min-height: 44px !important; padding: 0 12px !important; & > .cels6 { display: flex !important; margin-left: auto; gap: 16px; width: auto !important; & > * { width: auto !important; min-width: 0 !important; } } }
-    & .tr6:not(.th6r) { display: grid !important; grid-template-columns: 32px minmax(0, 1fr) auto 40px !important; align-items: center; gap: 0 12px !important; min-height: 68px !important; padding: 8px 12px !important; }
-    & .tr6:not(.th6r) > .cels6 { display: flex !important; align-items: center; gap: 16px !important; width: auto !important; }
-    & .cel6 { width: auto !important; min-width: 0 !important; padding: 0 !important; & .lc5 { display: none !important; } }
-    & .cel6:is([data-col="prix"], [data-col="date"]) { display: none !important; }
-    & .art6 { display: flex !important; align-items: center; gap: 12px; min-width: 0; & > .vig { width: 52px !important; height: 52px !important; border-radius: 10px !important; } }
-    & .tv9 .ti { font: 600 14px/19px var(--n-police) !important; }
-    & .tv9 small { font: 400 12.5px/17px var(--n-police) !important; color: var(--n-encre-2) !important; } }
-  @media (max-width: 760px) { .table6:is(#z9, [data-bord31]) { & .tr6:not(.th6r) { grid-template-columns: 28px minmax(0, 1fr) auto !important; } & .plus6 { display: none !important; } & .cel6:is([data-col="transporteur"], [data-col="statut"]) { display: none !important; } } }
   /* REPUBLIER (l'atelier) : à l'ordinateur, la file à gauche (« dans cet ordre »), les réglages à droite ; l'aperçu photo tenu court. */
   @media (min-width: 1100px) { .geste6.rq9[data-rq8] .rq9-carte:is(#z9, *) { max-width: 1180px !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-rows: auto auto auto auto 1fr auto; gap: 16px 24px !important; align-items: start;
     & > :is(.rq9-tete, .rq9-etat, .rq9-pied) { grid-column: 1 / -1; }
@@ -308,6 +297,9 @@
   :is(#z9, .vx6) .ir9-3 [data-ir9-page].vu-btn { min-height: 44px !important; padding: 0 6px 0 12px !important; border: 0 !important; background: none !important; box-shadow: none !important; }
     :is(#z9, .vx6) [data-par-sous] .grp5.aide6 { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
     :is(#z9, .vx6) [data-par-sous] .grp5.aide6 > .rg5 { width: auto !important; margin: 24px 0 0 !important; padding: 10px 16px !important; min-height: 64px !important; border: 1px solid color-mix(in srgb, var(--vif, #5BC6CC) 40%, transparent) !important; border-radius: 14px !important; }
+  /* VENTES « À EXPÉDIER » (31 déc., l'ancien écran Bordereaux) : les deux puces et l'état des bordereaux sur UNE ligne. */
+  :is(#z9, .vx6) .bv31 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 16px 12px; & > .ven6-sous { margin: 0 !important; }
+    & > .bt31 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); & > b { font-weight: 600; color: var(--n-encre); } & > span::before { content: "·"; margin-right: 8px; } } }
   :is(#z9, .vx6) .n6:not([data-n6-filtre]) > [data-ann-n] { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 `;
   globalThis.VRM_PAGES = Object.freeze({ moncompte, abonnement, css31 });
