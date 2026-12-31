@@ -18694,6 +18694,7 @@ function RondsBarreHaut({ onChercher, sansLoupe = false }) {
 // dans n'importe quel <a href=…>point relais</a> ») : on n'affiche que le texte, jamais une balise.
 const texteSansBalises = (t) => String(t == null ? '' : t).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 const CIBLE_NOTIF = { c: null, tab: null, at: 0 };
+const COPIES_ECRAN = '[data-copie-ecran], [data-journee-instantane], #vrm-apercu';   // les images d'attente d'un écran (src/toucherCopie.js) : jamais une cible
 // (11 nov., lot DJ3) L'onglet de colis demandé juste avant un `setTab` (« À trancher », recherche…).
 const DEMANDE_COLIS = { o: null, at: 0 };
 // ⟦→ ecrans/Comptabilite.jsx #206⟧
@@ -18783,8 +18784,11 @@ function CibleNotif({ tab, sub }) {
     // « En route ») est OUVERT : la notification mène à lui, pas au titre du groupe.
     const ouvrirReplis = (el) => { let d = el && el.parentElement ? el.parentElement.closest('details') : null; let n = 0; while (d && n < 6) { if (!d.open) d.open = true; d = d.parentElement ? d.parentElement.closest('details') : null; n++; } };
     const trouver = () => {
-      for (const q of sel.essais) { try { const el = document.querySelector(q); if (vu(el)) return el; } catch (_) {} }
-      for (const q of sel.essais) { try { const el = document.querySelector(q); if (el && el.closest('details:not([open])')) { ouvrirReplis(el); if (vu(el)) return el; } } catch (_) {} }
+      // (31 déc., v19) Jamais dans la COPIE de l'écran (l'image d'attente posée au démarrage) : elle porte les mêmes repères, la toucher
+      // n'ouvre rien — la conversation restait fermée quand la vraie liste arrivait plus de 3 s après (app fermée, réseau lent).
+      const vrai = (q) => [...document.querySelectorAll(q)].find((el) => !el.closest(COPIES_ECRAN)) || null;
+      for (const q of sel.essais) { try { const el = vrai(q); if (vu(el)) return el; } catch (_) {} }
+      for (const q of sel.essais) { try { const el = vrai(q); if (el && el.closest('details:not([open])')) { ouvrirReplis(el); if (vu(el)) return el; } } catch (_) {} }
       return null;
     };
     // LA MISE EN ÉVIDENCE, une seule pour toute l'app : défiler dessus, un contour
@@ -18821,9 +18825,12 @@ function CibleNotif({ tab, sub }) {
       // nœud garde le temps qui RESTE, et se rouvre (la ligne d'un colis remontée
       // par l'arrivée des données se refermait : le code disparaissait).
       let courant = el;
-      [700, 1600, 3000].forEach((ms) => minuteurs.push(setTimeout(() => {
+      const filFerme = () => (c.type === 'conv' || c.type === 'offre') && !!document.querySelector('[data-fils-espace]:not([data-fil-ouvert])');
+      [700, 1600, 3000, 5000, 8000].forEach((ms) => minuteurs.push(setTimeout(() => {
+        if (ms > 3000 && (fini || !filFerme())) return;   // passé 3 s : seulement une conversation encore fermée, sans geste de sa part
         const x = trouver() || courant;
         if (x !== courant) { courant = x; x.setAttribute('data-cible-notif', c.type); const reste = DUREE - (Date.now() - tMarque); if (reste > 300) eclairer(x, reste); ouvrirEl(x); }
+        else if (!fini && ms >= 1600 && filFerme()) ouvrirEl(x);   // la liste s'est redessinée sous le toucher : on le rejoue
         else if (sel.ouvrir && (x.querySelector(sel.ouvrir) || {}).getAttribute && x.querySelector(sel.ouvrir).getAttribute('aria-expanded') === 'false') ouvrirEl(x);
         if (fini) return; try { const r = x.getBoundingClientRect(); const H = window.innerHeight || 800; if (r.top < 0 || (r.bottom > H - 90 && r.height < H - 160)) defiler(x, 'auto'); } catch (_) {}
       }, ms)));

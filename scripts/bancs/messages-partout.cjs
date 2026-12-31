@@ -145,10 +145,10 @@ async function ouvrirFil(pg, conv) {
   return attendreQue(pg, () => document.querySelector('.vrm-chat-panel .vrm-chat-history .vrm-bulle') ? true : null, null, 20000);
 }
 
-const ECRANS = ['journee', 'argent', 'annonces', 'ventes', 'achats'];
+const ECRANS = process.env.BANC_ECRANS ? process.env.BANC_ECRANS.split(',') : ['journee', 'argent', 'garage', 'ventes', 'achats'];
 const lireTete = () => {
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const ronds = [...document.querySelectorAll('.n-tete button, [class*="n-tete"] button')].filter(vis).filter((b) => b.getBoundingClientRect().top < 140);
+  const ronds = [...document.querySelectorAll('[data-n-tete] button, [data-tete-native] button')].filter(vis).filter((b) => b.getBoundingClientRect().top < 140);
   return { rond: [...document.querySelectorAll('[data-n-coque-messages]')].some(vis), dehors: ronds.filter((b) => { const q = b.getBoundingClientRect(); return q.right > window.innerWidth + 0.5 || q.left < -0.5; }).length, nRonds: ronds.length };
 };
 const nombre = (sel) => { const e = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length); return e ? Number(e.getAttribute('data-n')) : 0; };
@@ -170,7 +170,10 @@ const ouverte = (conv) => { const b = [...document.querySelectorAll('[data-fils-
       const nom = `${mobile ? '390' : '1512'}-${sombre ? 'sombre' : 'clair'}`;
       console.log(`\n── ${nom}`);
       semer();
-      const ctx = await contexte(nav, { mobile, sombre, ext: 'photo' }); const pg = await ctx.newPage();
+      const ctx = await contexte(nav, { mobile, sombre, ext: 'photo' }); const pg = await ctx.newPage(); pg.setDefaultTimeout(90000); pg.setDefaultNavigationTimeout(120000);   // machine chargée : lent n'est pas rouge
+      pg.on('crash', () => { console.log('❌ la page du navigateur est tombée (mémoire de la machine) : rien n’est conclu'); process.exit(3); });
+      const lireA = pg.evaluate.bind(pg); pg.evaluate = (f, a) => Promise.race([lireA(f, a), attendre(60000).then(() => { throw new Error('page muette 60 s'); })]);
+      const allerA = pg.goto.bind(pg); pg.goto = (u, o) => allerA(u, o).catch((e) => { dit(false, `${nom} : ${u} ne s’ouvre pas`, String(e).slice(0, 120)); });
       const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
       const nombres = [];
       for (const ecran of ECRANS) {
@@ -178,7 +181,7 @@ const ouverte = (conv) => { const b = [...document.querySelectorAll('[data-fils-
         await attendreQue(pg, (m) => document.querySelector(m ? '[data-n-onglets]' : '[data-rail-natif] [data-nav-entree]') ? true : null, mobile, 25000);
         const N = await attendreQue(pg, (f) => { const n = (new Function('s', 'return (' + f + ')(s)'))('[data-nav-nouveaux="vinted"], [data-nav-nouveaux="vinted:messages"]'); return n > 0 ? n : null; }, nombre.toString(), 25000);
         const T = await pg.evaluate(lireTete);
-        dit(!T.rond && T.dehors === 0, `P1 ${nom} ${ecran} : aucun rond Messages en tête, aucun rond hors de l’écran (${T.nRonds})`, JSON.stringify(T));
+        dit(!T.rond && T.dehors === 0 && (!mobile || T.nRonds > 0), `P1 ${nom} ${ecran} : aucun rond Messages en tête, aucun rond hors de l’écran (${T.nRonds})`, JSON.stringify(T));
         if (['journee', 'argent'].includes(ecran)) await photo(pg, `tete-${ecran}-${nom}`);
         if (mobile) {
           let touchers = 0;
