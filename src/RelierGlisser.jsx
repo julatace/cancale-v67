@@ -481,7 +481,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
           <span className="vrm-rg-titre">{a.title || '—'}</span>
           <span className="vrm-rg-sous">{sous}</span>
           {x.pour && !flottante ? <span className="vrm-rg-propose" data-glisser-propose={cibleChoisie}>{tr('liaison.niveau.tresProbable')}</span> : null}
-          {!flottante && Array.isArray(x.morceaux) ? <span className="vrm-rg-raison" data-glisser-raison="">{raisonCourte(x.morceaux)}</span> : null}
+          {!flottante && !x.pour && Array.isArray(x.morceaux) ? <span className="vrm-rg-raison" data-glisser-raison="">{raisonCourte(x.morceaux)}</span> : null}
           {x.relie && dejaRelie && dejaRelie(a) ? <span className="vrm-rg-raison" data-glisser-relie-a="">{dejaRelie(a)}</span> : null}
           {x.relie && !(seule && dejaRelie) ? <BoutonRelie titre={a.title || ''} attrs={{ 'data-glisser-deja-relie': '' }}/> : null}
         </span>
@@ -549,8 +549,8 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             {mode === 'cible' && sousCible ? <span className="vrm-rg-choisi-meta" data-glisser-choisi-meta="">{sousCible}</span> : null}
           </span>
           {mode === 'achat' && xChoisi ? <span className="vrm-rg-prix">{lotDe(xChoisi.a).lot ? tr('glisser.lot') : prixDe(xChoisi.a) != null ? montant(prixDe(xChoisi.a)) : '—'}</span> : null}
-          {seule && cChoisie && cChoisie.lienActuel && onDelier && cChoisie.lienActuel.delier ? <button type="button" className="vrm-rg-changer" data-glisser-delier={cChoisie.key} onClick={() => onDelier(cChoisie)}>{tr('ru.delier')}</button> : null}
-          <button type="button" className="vrm-rg-changer" data-glisser-changer="" onClick={changer}>{tr('glisser.changer')}</button>
+          <span className="vrm-rg-choisi-gestes">{seule && cChoisie && cChoisie.lienActuel && onDelier && cChoisie.lienActuel.delier ? <button type="button" className="vrm-rg-changer" data-glisser-delier={cChoisie.key} onClick={() => onDelier(cChoisie)}>{tr('ru.delier')}</button> : null}
+            <button type="button" className="vrm-rg-changer" data-glisser-changer="" onClick={changer}>{tr('glisser.changer')}</button></span>
         </div>
       ) : null}
       <div className="vrm-rg-corps" ref={corpsRef} data-glisser-defile="">

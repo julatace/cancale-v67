@@ -353,6 +353,8 @@ li[data-glisser-focus="1"] > .vrm-rg-cible { box-shadow: inset 0 0 0 2px var(--r
 .vrm-rg-choisi-meta { font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--rg-encre, #1d1d1f); font-variant-numeric: tabular-nums; }
 .vrm-rg:not([data-glisser-pose]) .vrm-rg-choisi-meta { display: none; }
 .vrm-rg[data-glisser-pose] .vrm-rg-choisi .vrm-rg-texte > .vrm-rg-sous:first-child, .vrm-rg[data-glisser-pose] .vrm-rg-choisi [data-glisser-achat-etat="aucun"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.vrm-rg-choisi-gestes { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
+.vrm-rg[data-glisser-pose] .vrm-rg-choisi .vrm-rg-achat-etat { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vrm-rg-raison { display: block; font-size: 12px; line-height: 1.35; color: var(--rg-gris, #6e6e73); }
 .vrm-rg-achats .vrm-rg-groupe { padding-inline: 4px 8px; }
 li[data-glisser-sugg] { position: relative; } li[data-glisser-sugg] > .vrm-rg-carte { padding-inline-end: 44px; }
@@ -362,7 +364,7 @@ button.vrm-rg-achat.is-relie { cursor: pointer; }
 .vrm-rg-point { list-style: none; } .vrm-rg-point-carte > .vrm-rg-delier { min-height: 44px; }
 @media (min-width: 900px) { .vrm-rg-entete { min-height: 32px; } }
 @media (max-width: 899px) {
-  .vrm-rg[data-glisser-seule] .vrm-rg-tete { padding: 0 8px 0 16px; align-items: flex-start; }
+  .vrm-rg[data-glisser-seule] .vrm-rg-tete { padding: 0 8px 0 16px; align-items: center; } .vrm-rg[data-glisser-seule] .vrm-rg-tete:has(.n-pourquoi[open]) { align-items: flex-start; }
   .vrm-rg[data-glisser-seule] .vrm-rg-choisi { margin: 0 16px 12px; padding: 10px 4px 10px 10px; border-width: 1px; box-shadow: none; }
   .vrm-rg[data-glisser-seule] .vrm-rg-choisi .vrm-rg-titre { font-size: 15px; line-height: 20px; -webkit-line-clamp: 2; line-clamp: 2; hyphens: manual; }
   .vrm-rg[data-glisser-seule] .vrm-rg-changer { padding: 0 10px; }
