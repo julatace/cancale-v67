@@ -5,13 +5,15 @@ import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { reprendreTout } from '../Discretion.jsx';
 
-const h = (t) => { try { const x = new Intl.DateTimeFormat(localeCourante(), { hour: '2-digit', minute: '2-digit' }).format(new Date(t)); return String(localeCourante()).startsWith('fr') ? x.replace(':', '\u00a0h\u00a0') : x; } catch (_) { return ''; } };
-const aH = (t, m) => { if (!(Number(t) > 0)) return ''; const d = new Date(Number(t)); if (d.toDateString() === new Date(m).toDateString()) return tr('favav.a_h', { h: h(t) });
+const h1 = (t) => { try { const x = new Intl.DateTimeFormat(localeCourante(), { hour: '2-digit', minute: '2-digit' }).format(new Date(t)); return String(localeCourante()).startsWith('fr') ? x.replace(':', '\u00a0h\u00a0') : x; } catch (_) { return ''; } };
+const h2 = (t) => { try { return new Intl.DateTimeFormat(localeCourante(), { hour: '2-digit', minute: '2-digit' }).format(new Date(t)); } catch (_) { return ''; } };   // « 21:37 » : la ligne d'état et les rangées disent l'heure pareil
+const aH = (t, m, h = h1) => { if (!(Number(t) > 0)) return ''; const d = new Date(Number(t)); if (d.toDateString() === new Date(m).toDateString()) return tr('favav.a_h', { h: h(t) });
   return tr('favav.a_hj', { j: new Intl.DateTimeFormat(localeCourante(), Math.abs(m - d) < 6 * 864e5 ? { weekday: 'long' } : { day: 'numeric', month: 'short' }).format(d), h: h(t) }); };
 const dans = (ms) => { const s = Math.max(1, Math.round(ms / 1000)); if (s < 60) return s + ' s'; const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
 const mot = (k, v) => tr('favav.' + k, v);   // une clé choisie par un code fermé (raison, arrêt)
 const VERDICTS = { oui_h: 'favav.v_oui_h', oui_0: 'favav.v_oui_0', tri: 'favav.tri', occupe: 'favav.occupe', veille: 'favav.v_veille', non: 'favav.v_non' };
 const SEULS = ['vinted', 'heure', 'jour', 'horaires', 'reseau', 'serveur', 'attente'];
+const h = h1;
 function motsArret(a, m) {
   const c = a.code, quand = c === 'endormi' ? (a.depuis ? h(a.depuis) : '') : aH(a.depuis, m);
   if ((c === 'heure' || c === 'jour') && a.max > 0) return { t: mot(`a_${c}_${a.sur === 'actions' ? 'actions' : 'favoris'}`, { n: a.max }), g: a.jusqua ? tr('favav.g_h', { h: aH(a.jusqua, m) }) : tr('favav.g_seul') };
@@ -23,7 +25,7 @@ export function resumeAvance(a, maintenant) {
   const m = Math.max(Number(maintenant) || 0, Date.now());
   if (a.etat === 'arret' || a.etat === 'passu') return { texte: motsArret(a, m).t, geste: a.geste === 'reprendre' ? (f) => f : a.geste === 'reprendre_tout' ? () => () => reprendreTout(a.depuis) : null };
   const at = a.prochain && a.prochain.at > m ? a.prochain.at : 0;
-  return { texte: a.prochain ? (at ? tr('vfi.auto.part', { quand: aH(at, m) }) : tr('vfi.auto.maintenant')) : tr(a.code === 'tri' ? 'vfi.auto.tri' : a.code === 'occupe' ? 'vfi.auto.occupe' : 'vfi.auto.veille'), geste: null };
+  return { texte: a.prochain ? (at ? tr('vfi.auto.part', { quand: aH(at, m, h2) }) : tr('vfi.auto.maintenant')) : tr(a.code === 'tri' ? 'vfi.auto.tri' : a.code === 'occupe' ? 'vfi.auto.occupe' : 'vfi.auto.veille'), geste: null };
 }
 export default function AvanceFavoris({ avance: a, maintenant, onReprendre }) {
   const [vol, setVol] = React.useState(false);

@@ -55,12 +55,12 @@ function LigneEtat({ avance, auto, maintenant, onOuvrir, onReprendre }) {
 const Chevron = () => <svg className="vfi-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 
 // ── 2. Une offre reçue. `gestes(l)` : le nœud `GestesOffreVinted` de Comptabilite (la même porte, le même plancher, la même question).
-function Offre({ o, gestes, autreCompte }) {
+function Offre({ o, photo, gestes, autreCompte }) {
   const ecart = Number(o.prix) > 0 && o.offre < o.prix ? Math.round((1 - o.offre / o.prix) * 100) : null;
   return (
     <article className="vfi-offre" data-vfi-offre={o.cle} data-vfi-offre-prix={String(o.offre)}>
       <div className="vfi-offre-tete">
-        <Vignette src={o.photo || ''} taille={56} alt=""/>
+        <Vignette src={photo} taille={56} alt=""/>
         <span className="vfi-offre-qui"><b className="vrm-sensible" data-stream-type="acheteur">{o.qui || tr('mf.quelquun')}</b><span>{o.titre || '—'}</span>
           <small>{o.ts ? <QuandRelatif at={o.ts}/> : '—'}{autreCompte ? ' · ' + autreCompte : ''}</small></span>
         <span className="vfi-offre-prix"><b>{euros(o.offre) || '—'}</b>{o.prix && o.prix !== o.offre ? <small><s>{euros(o.prix)}</s>{ecart ? ` −${ecart}\u00a0%` : ''}</small> : null}</span>
@@ -118,6 +118,14 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
   const quitterMode = () => { setMode(false); poserChoix(new Set()); if (onPlein) onPlein(false); };
   const nomDe = (u) => ((comptes.find((c) => String(c.uid) === String(u)) || {}).nom) || '';
   const vide = !S.groupes.length;
+  // La photo d'une offre dont l'annonce n'est pas encore lue : celle du favori sur CETTE annonce (même identifiant).
+  const photoDe = (item) => ((item && personnes.find((x) => String(x.itemId) === String(item) && x.photo)) || {}).photo || '';
+  const nLues = offres ? offres.lignes.length : null;
+  const [nOffres] = React.useState(() => { try { return Number(localStorage.getItem('vrm_favoris_offres_n')) || 0; } catch (_) { return 0; } });
+  React.useEffect(() => { if (nLues != null) try { localStorage.setItem('vrm_favoris_offres_n', String(nLues)); } catch (_) { /* rien */ } }, [nLues]);
+  // La ligne « À vérifier » de Messages, quand elle ne compte RIEN, se tait ici (elle reste dans Messages et Aujourd'hui).
+  const racine = React.useRef(null);
+  React.useLayoutEffect(() => { const e = racine.current && racine.current.closest('.vrm-main'); if (!e) return undefined; e.setAttribute('data-vfi-ecran', ''); return () => e.removeAttribute('data-vfi-ecran'); }, []);
 
   const rangee = (g) => {
     const x = g.tete, plus = g.articles.length - 1, prise = choisie(g, choix), nom = g.pseudo || tr('mf.quelquun');
@@ -133,22 +141,24 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
   };
 
   return (
-    <div className="vfi" data-vfi={uid} data-vfi-mode={mode ? 'choisir' : 'voir'}>
+    <div className="vfi" ref={racine} data-vfi={uid} data-vfi-mode={mode ? 'choisir' : 'voir'}>
       <LigneEtat avance={avance} auto={auto} maintenant={maintenant} onReprendre={onReprendre} onOuvrir={() => setEtatOuvert(true)}/>
       {/* L'extension publie une série sans réglage automatique lu : la phrase du robot, telle quelle (RobotAgent.jsx). */}
       {avance ? null : robot}
       {porte ? <p className="vfi-porte" role="status" data-vmf-raison={porte}>{Icon ? <Icon name="lock" size={14}/> : null}<span>{tr('fp.raison.' + porte)} · {tr('mf.lectureSeule')}</span></p> : null}
+      {/* Les offres pas encore lues : la place de la dernière fois est gardée (rien ne descend quand elles arrivent). */}
+      {!offres && nOffres > 0 ? <section className="vfi-offres" aria-hidden="true" data-vfi-offres-place=""><h3 className="vfi-h"><span>{tr('vfi.offres')}</span></h3><div className="vfi-offre is-place"/></section> : null}
       {offres && offres.lignes.length ? (
         <section className="vfi-offres" data-vfi-offres={String(offres.lignes.length)} aria-label={tr('vfi.offres')}>
           <h3 className="vfi-h"><span>{tr('vfi.offres')}</span><b>{nombre(offres.lignes.length)}</b></h3>
-          <div className="vfi-offres-rail">{offres.lignes.map((o) => <Offre key={o.cle} o={o} gestes={offres.gestes(o)} autreCompte={String(o.uid) !== String(uid) ? nomDe(o.uid) : ''}/>)}</div>
+          <div className="vfi-offres-rail">{offres.lignes.map((o) => <Offre key={o.cle} o={o} photo={o.photo || photoDe(o.item)} gestes={offres.gestes(o)} autreCompte={String(o.uid) !== String(uid) ? nomDe(o.uid) : ''}/>)}</div>
         </section>) : null}
       <div className="vfi-outils" data-vfi-outils="">
         <div className="vfi-cherche"><ChampRecherche valeur={q} onChange={setQ} placeholder={tr('vfi.chercher')} micro={false} attrs={{ 'data-vfi-chercher': '' }}/>
           {comptes.length > 1 ? <ChoixCompte comptes={comptes.map((c) => ({ id: String(c.uid), nom: c.nom || String(c.uid), site: 'vinted' }))} valeur={String(uid)} onChange={(v) => { if (v) setUid(String(v)); }} tous={false} className="vfi-compte" attrsChoix={(c) => ({ 'data-vmf-compte': c.valeur || c.id })}/> : null}</div>
-        <div className="vfi-filtres" role="radiogroup" aria-label={tr('fc.filtres')}>
+        {!lecture && !personnes.length ? null : <div className="vfi-filtres" role="radiogroup" aria-label={tr('fc.filtres')}>
           {CLES_FILTRES.map((k) => <button key={k} type="button" role="radio" aria-checked={filtre === k} className="vfi-filtre" data-vfi-filtre={k} data-vfi-n={lecture || pasSu ? '' : String(S.comptes[k])} onClick={() => setFiltre(k)}><span>{tr('vfi.f.' + k)}</span>{lecture || (pasSu && !personnes.length) ? null : <b>{nombre(S.comptes[k])}</b>}</button>)}
-        </div>
+        </div>}
       </div>
       {dessus ? <button type="button" className="vfi-dessus" data-vfi-dessus="" onClick={() => { setDessus(false); if (ancre.current) ancre.current.haut(); }}>{tr('vfi.dessus')}</button> : null}
       <Ancre ref={ancre} cle={S.groupes.length ? S.groupes[0].cle + '|' + S.groupes.length : ''} sous={150} onDessus={() => setDessus(true)}>

@@ -16,10 +16,10 @@ const U = { id: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'vendeur@exemple.
 const A = '41000001', APP = 'aaaaaaaaaaaaaaaa';
 const COMPTES = [[A, 'boutique_alpha'], ['41000002', 'boutique_beta']];
 const MIN = 60000, H = 3600e3, J = 864e5;
-// Douze articles, dix-neuf personnes : la même personne aime plusieurs articles, le même article plaît à plusieurs personnes.
+// Douze articles, cent cinquante personnes : la même personne aime plusieurs articles, le même article plaît à plusieurs personnes.
 const ARTICLES = [['Nike Air Max 1 noir et blanc', 62], ['Asics Gel-Kayano 14 argent', 84], ['New Balance 550 blanc et vert', 71], ['Adidas Handball Spezial bleu', 55], ['Nike P-6000 gris argent', 68], ['Salomon XT-6 noir', 95],
   ['Veste en jean Levi’s brut', 38], ['Adidas Samba OG blanc', 59], ['Puma Speedcat rouge', 64], ['Nike Dunk Low gris', 74], ['Sac Longchamp Le Pliage', 45], ['New Balance 2002R beige', 88]];
-const GENS = ['lea.vintage', 'tom_sneaks', 'camille_r', 'nadia.b', 'hugo2204', 'sarah_dressing', 'enzo.kicks', 'mila_paris', 'yanis_shop', 'clara.mode', 'leo_run', 'ines.closet', 'max_fripe', 'jade.style', 'noah_75', 'lina.k', 'paul_archive', 'emma.wears', 'adam.outfit'];
+const GENS = ['lea.vintage', 'tom_sneaks', 'camille_r', 'nadia.b', 'hugo2204', 'sarah_dressing', 'enzo.kicks', 'mila_paris', 'yanis_shop', 'clara.mode', 'leo_run', 'ines.closet', 'max_fripe', 'jade.style', 'noah_75', 'lina.k', 'paul_archive', 'emma.wears', 'adam.outfit'].concat(Array.from({ length: 131 }, (_, i) => ['zoe', 'malo', 'anna', 'theo', 'lou', 'ethan', 'manon', 'axel'][i % 8] + ['.dressing', '_kicks', '.vtg', '_style', '.shop'][i % 5] + (10 + i)));
 const ITEM = (m) => String(91010001 + m), QUI = (g) => String(5001 + g);
 const PHOTO = (m) => `https://images1.vinted.net/t/fc${m}.jpg`;
 const TEINTES = ['#c8553d', '#5b8e7d', '#3d5a80', '#9c6644', '#7f8c8d', '#bc4749', '#4a6fa5', '#e0a458', '#d1495b', '#6c757d', '#386641', '#c9ada7'];
@@ -31,7 +31,7 @@ const SVG = (n) => { const c = TEINTES[n % TEINTES.length], f = ['#e9e4dc', '#df
 function favoris(n, t) {
   const L = []; let age = 3 * MIN;
   for (let k = 0; k < n; k++) {
-    const m = [0, 1, 0, 2, 3, 1, 4, 5, 6, 0, 7, 8, 2, 9, 10, 11][k % 16], g = (k * 5 + Math.floor(k / 19)) % 19;
+    const m = [0, 1, 0, 2, 3, 1, 4, 5, 6, 0, 7, 8, 2, 9, 10, 11][k % 16], g = k < 40 ? (k * 7) % 31 : 31 + ((k * 13 + 5) % 119);
     L.push({ id: 'f' + k, itemId: ITEM(m), pseudo: GENS[g], titre: ARTICLES[m][0], prix: ARTICLES[m][1], offre: Math.round(ARTICLES[m][1] * 95) / 100, envoi: 'a_envoyer', cochable: true, photo: PHOTO(m), acheteurId: QUI(g), date: new Date(t - age).toISOString() });
     age += k < 8 ? 11 * MIN : k < 40 ? 47 * MIN : 3.1 * H;
   }
