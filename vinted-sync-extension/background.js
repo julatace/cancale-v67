@@ -28700,23 +28700,12 @@ function indispoRepub(it) {
   if (!it || typeof it !== 'object') return '';
   if (it.is_reserved === true) return 'reservee';
   if (it.is_draft === true) return 'brouillon';
-  if (it.is_closed === true && it.item_closing_action === 'sold') return 'vendue';
-  return '';
+  return '';   // vendue / fermée : <ancienne-a-retirer-regle> (rien à retirer, la copie se fait — un retour revenu se republie ainsi)
 }
 const RAISON_INDISPO_REPUB = {
   reservee: "Cette annonce est réservée sur Vinted : VRM ne la republie pas (l'acheteur perdrait sa réservation). Rien n'a été touché.",
-  vendue: "Cette annonce est vendue sur Vinted : VRM ne la republie pas. Rien n'a été touché.",
   brouillon: "C'est un brouillon sur Vinted, pas une annonce en ligne : VRM ne le republie pas. Rien n'a été touché.",
 };
-const REVENUES_CLE = 'vrmRevenues';   // { [uid]: { at, ids } } — les annonces revenues (retour, vente annulée), lues par le fond
-async function noterRevenues(uid, annonces) {
-  if (!/^\d{1,20}$/.test(String(uid || '')) || !annonces || !Array.isArray(annonces.toutes)) return;
-  const ids = annonces.toutes.filter((x) => x && x.revenue).map((x) => String(x.id)).filter((x) => /^\d{4,15}$/.test(x)).slice(0, 500);
-  try { const m = (await chrome.storage.local.get(REVENUES_CLE))[REVENUES_CLE] || {}; m[String(uid)] = { at: Date.now(), ids }; await chrome.storage.local.set({ [REVENUES_CLE]: m }); } catch (_) {}
-}
-async function estRevenue(uid, id) {
-  try { const r = ((await chrome.storage.local.get(REVENUES_CLE))[REVENUES_CLE] || {})[String(uid)]; return !!(r && Date.now() - Number(r.at) < 86400000 && Array.isArray(r.ids) && r.ids.includes(String(id))); } catch (_) { return false; }
-}
 // Ce que Vinted lui-même n'a pas pour CETTE annonce (la relecture a abouti) : dit tel quel, avec SON geste dans VRM.
 function raisonVintedSansChamp(manque) {
   const l = (Array.isArray(manque) ? manque : [manque]).map((x) => String(x || '').trim()).filter(Boolean);
@@ -28824,7 +28813,7 @@ async function verifierRepub(msg) {
     const appris = await avecVinted(() => apprendreRecetteVinted(acc, uid, id));
     if (appris && appris.sansPage) return { accepte: false, code: 'onglet-vinted', raison: appris.raison };
     if (appris && (appris.status === 404 || appris.status === 410)) { paires.push({ id, etat: 'absente', raison: "Vinted dit que cette annonce n'existe plus (vendue ou supprimée) : elle ne sera pas republiée" }); continue; }
-    if (appris && appris.indispo && !(appris.indispo === 'vendue' && await estRevenue(uid, id))) { noterDiag('repub_verif_indispo_' + appris.indispo); paires.push({ id, etat: 'absente', indispo: appris.indispo, raison: RAISON_INDISPO_REPUB[appris.indispo] }); continue; }   // <repub-en-ligne-regle>
+    if (appris && appris.indispo) { noterDiag('repub_verif_indispo_' + appris.indispo); paires.push({ id, etat: 'absente', indispo: appris.indispo, raison: RAISON_INDISPO_REPUB[appris.indispo] }); continue; }   // <repub-en-ligne-regle>
     if (!appris || !appris.recette) {
       const r0 = (appris && appris.raison) || "Vinted n'a pas répondu";
       paires.push({ id, etat: 'pas-verifie', raison: `pas vérifiée : ${r0}` });
@@ -29092,10 +29081,10 @@ async function recreerVinted(msg) {
   if (!appris) appris = await apprendreRecetteVinted(acc, uid, id);
   if (appris && appris.sansPage) return { accepte: false, code: 'onglet-vinted', raison: appris.raison };
   // <repub-en-ligne-regle> 31 déc. (audit #3) : relue JUSTE AVANT tout geste — réservée (l'acheteur perdrait sa réservation), vendue,
-  //    ou un brouillon ⇒ rien ne part, rien n'est supprimé. Vendue mais REVENUE (retour, vente annulée : <revenues-annonces-regle>,
-  //    rangé par le fond à la lecture des ventes, `vrmRevenues`) ⇒ permise (la copie se fait, rien à retirer).
+  //    ou un brouillon ⇒ rien ne part, rien n'est supprimé. Vendue ou fermée : <ancienne-a-retirer-regle> (aucune suppression, la copie
+  //    se fait — c'est ainsi qu'un article revenu, <revenues-annonces-regle>, se republie ; le panneau n'envoie une vendue que revenue).
   { const x = appris && appris.indispo;
-    if (x && msg.dupliquer !== true && !(x === 'vendue' && await estRevenue(uid, id))) { noterDiag('repub_indispo_' + x); return { accepte: false, code: 'indispo-' + x, indispo: x, raison: RAISON_INDISPO_REPUB[x] }; } }
+    if (x && msg.dupliquer !== true) { noterDiag('repub_indispo_' + x); return { accepte: false, code: 'indispo-' + x, indispo: x, raison: RAISON_INDISPO_REPUB[x] }; } }
   // <ancienne-a-retirer-regle> : y a-t-il une annonce vivante à retirer ? Non ⇒ aucune suppression (et une annonce introuvable se refait
   //    depuis ce que VRM a rangé d'ELLE : coffre, fiche, modèle — par son identifiant ; ce qui manque est dit plus bas).
   const ancienne = msg.dupliquer === true ? { retirer: false, pourquoi: 'dupliquer' } : await ancienneARetirerDe(uid, id, appris);
@@ -51585,7 +51574,6 @@ async function carteListes(msg, sender) {
     appliquerCycleCommandes(ventes, Date.now());
     await poserGardeVentes(u, ventes.liste);   // 26 déc. : ce qui a arrêté la génération seule
     if (annonces) { try { annoncesRevenues(annonces, ventes.liste); } catch (_) {} }   // 31 déc. (<revenues-annonces-regle>)
-    if (annonces) sansRejet(noterRevenues(u, annonces), 'revenues');   // <repub-en-ligne-regle>
     try { const vus = (await chrome.storage.local.get(REVENUS_VUS_CLE))[REVENUS_VUS_CLE]; ventes.revenus = revenusAProposer(ventes.liste, vus, u); } catch (_) { ventes.revenus = null; }   // 31 déc. (<revenu-chez-toi-regle>)
   }
   // ── 5.409 : les messages du compte de l'onglet (la boîte RANGÉE `harvest_{uid}_inbox`, ses 40 plus récentes

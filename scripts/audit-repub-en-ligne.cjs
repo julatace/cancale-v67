@@ -5,10 +5,9 @@
 //  Constat : « Statut · Tout », tout coché, « Republier » ⇒ l'atelier prenait aussi le vendu, le réservé, le masqué et les brouillons ;
 //  le fond n'écartait que les 404/410 — une annonce RÉSERVÉE pouvait être supprimée puis recréée (l'acheteur perdait sa réservation).
 //  Jugé sur le VRAI background.js (scripts/_fond-vm.cjs, faux Vinted, données inventées — le dépôt est public) :
-//   E1  relue réservée / vendue / brouillon juste avant : AUCUNE écriture pour elle (ni brouillon, ni suppression), écartée avec SA
-//       raison, la série continue (les autres faites)
+//   E1  relue réservée / brouillon juste avant : AUCUNE écriture pour elle (ni brouillon, ni suppression), écartée avec SA raison, la
+//       série continue ; relue VENDUE : jamais supprimée (<ancienne-a-retirer-regle>, la copie se fait — un retour revenu se republie)
 //   E2  la vérification avant « Lancer » (`verifierRepub`) la marque « absente » ⇒ elle ne part pas
-//   E3  vendue mais REVENUE (retour, vente annulée, rangée par le fond) ⇒ permise : copiée, rien supprimé
 //   E4  le panneau (vrm-pilule.js `trier`) : réservée, vendue, brouillon, masquée écartées et DITES ; « revenue » gardée
 //  `AUDIT_BG=<background.js>` : le code d'avant (rouge). `--prouve` : chaque mutation rouge.
 // ════════════════════════════════════════════════════════════════════════════
@@ -20,11 +19,10 @@ const EXT = path.join(__dirname, '..', 'vinted-sync-extension');
 const BG0 = process.env.AUDIT_BG || path.join(EXT, 'background.js');
 const PIL0 = process.env.AUDIT_PIL || path.join(EXT, 'vrm-pilule.js');
 const MUTATIONS = {
-  'sans-garde': ["if (x && msg.dupliquer !== true && !(x === 'vendue' && await estRevenue(uid, id))) {", 'if (false) {'],
+  'sans-garde': ["if (x && msg.dupliquer !== true) {", 'if (false) {'],
   'sans-reserve': ["  if (it.is_reserved === true) return 'reservee';\n", ''],
-  'sans-revenue': ["return !!(r && Date.now() - Number(r.at) < 86400000 && Array.isArray(r.ids) && r.ids.includes(String(id)));", 'return false;'],
   'serie-arretee': ["if (!fait && r && /^indispo-/.test(String(r.code || '')) && a2.etat === 'cours') {", 'if (false) {'],
-  'verif-muette': ["if (appris && appris.indispo && !(appris.indispo === 'vendue' && await estRevenue(uid, id))) { noterDiag('repub_verif_indispo_'", "if (false) { noterDiag('repub_verif_indispo_'"],
+  'verif-muette': ["if (appris && appris.indispo) { noterDiag('repub_verif_indispo_'", "if (false) { noterDiag('repub_verif_indispo_'"],
 };
 const args = process.argv.slice(2);
 if (args.includes('--prouve')) {
@@ -92,25 +90,21 @@ const ecritsPour = (f, id) => f.j.vinted.filter((v) => v.methode !== 'GET' && (v
 const supprs = (f) => f.j.vinted.filter((v) => v.methode !== 'GET' && /\/delete$/.test(v.chemin)).map((v) => v.chemin.replace(/.*items\/(\d+).*/, '$1'));
 async function finir(f) { for (let k = 0; k < IDS.length + 2; k++) { const a = lireA(f); if (!a || a.etat !== 'cours') break; await avancer(f); for (let q = 0; q < 200 && f.ctx._atelierEnVol; q++) await new Promise((o) => setTimeout(o, 20)); } }
 const FLAGS = { 9102: { is_reserved: true }, 9103: { is_closed: true, item_closing_action: 'sold' }, 9104: { is_draft: true } };
+const ECARTEES = ['9102', '9104'];
 (async () => {
   console.log('E · le fond relit juste avant');
   { const f = monter({ flags: FLAGS }); await lancer(f, { mode: 'fixe', min: 3, max: 3 }); await finir(f);
     const a = lireA(f), P = (id) => (a.paires || {})[id] || {};
     const sup = supprs(f);
     dit(!sup.includes('9102') && !sup.includes('9103') && !sup.includes('9104'), 'E1 réservée, vendue, brouillon : aucune suppression', JSON.stringify(sup));
-    dit(brouillons(f) === 3, 'E1 trois brouillons seulement (les 3 en ligne), aucun pour les écartées', brouillons(f));
-    dit(['9102', '9103', '9104'].every((id) => P(id).ecartee === true && /^indispo-/.test(P(id).code || '') && /Rien n'a été touché/.test(P(id).raison || '')), 'E1 chacune écartée, avec SA raison', JSON.stringify(['9102', '9103', '9104'].map(P)));
-    dit(/réservée/.test(P('9102').raison || '') && /vendue/.test(P('9103').raison || '') && /brouillon/.test(P('9104').raison || ''), 'E1 la raison dit pourquoi (réservée · vendue · brouillon)', JSON.stringify([P('9102').raison, P('9103').raison]));
-    dit(['9101', '9105', '9106'].every((id) => ['fait', 'planifiee'].includes(P(id).etape)) && a.etat !== 'arretee', 'E1 la série continue : les trois en ligne sont faites, la série n’est pas arrêtée', JSON.stringify({ etat: a.etat, p: IDS.map((id) => P(id).etape) })); }
+    dit(brouillons(f) === 4, 'E1 quatre brouillons (les 3 en ligne + la copie de la vendue), aucun pour la réservée ni le brouillon', brouillons(f));
+    dit(ECARTEES.every((id) => P(id).ecartee === true && /^indispo-/.test(P(id).code || '') && /Rien n'a été touché/.test(P(id).raison || '')), 'E1 la réservée et le brouillon écartés, avec SA raison', JSON.stringify(ECARTEES.map(P)));
+    dit(/réservée/.test(P('9102').raison || '') && /brouillon/.test(P('9104').raison || ''), 'E1 la raison dit pourquoi (réservée · brouillon)', JSON.stringify([P('9102').raison, P('9104').raison]));
+    dit(['9101', '9103', '9105', '9106'].every((id) => ['fait', 'planifiee'].includes(P(id).etape)) && a.etat !== 'arretee', 'E1 la série continue : les en ligne et la copie de la vendue faites, la série n’est pas arrêtée', JSON.stringify({ etat: a.etat, p: IDS.map((id) => P(id).etape) })); }
   { const f = monter({ flags: FLAGS });
     const r = await f.ctx.verifierRepub({ uid: UID, ids: IDS.slice() });
     const m = new Map(((r && r.paires) || []).map((p) => [p.id, p]));
-    dit(['9102', '9103', '9104'].every((id) => m.get(id) && m.get(id).etat === 'absente') && m.get('9101') && m.get('9101').etat !== 'absente', 'E2 vérification avant « Lancer » : les trois marquées « absente » (elles ne partiront pas)', JSON.stringify(r && r.paires)); }
-  { const f = monter({ flags: { 9103: { is_closed: true, item_closing_action: 'sold' } }, store: { vrmRevenues: { [UID]: { at: Date.now(), ids: ['9103'] } } } });
-    await f.ctx.atelierDemarrer(UID, { ids: ['9103'], espacement: { mode: 'fixe', min: 3, max: 3 }, photo: null, options: {}, reponses: {} });
-    for (let k = 0; k < 400; k++) { const t = await f.ctx.atelierRepubTick(Date.now()); if (t && t.etat !== 'en-vol') break; await new Promise((o) => setTimeout(o, 20)); }
-    const p = (lireA(f).paires || {})['9103'] || {};
-    dit(brouillons(f) === 1 && !supprs(f).length && p.ecartee !== true, 'E3 vendue mais revenue (retour) : copiée, rien supprimé', JSON.stringify({ p, b: brouillons(f), s: supprs(f) })); }
+    dit(ECARTEES.every((id) => m.get(id) && m.get(id).etat === 'absente') && m.get('9101') && m.get('9101').etat !== 'absente', 'E2 vérification avant « Lancer » : réservée et brouillon marqués « absente » (ils ne partiront pas)', JSON.stringify(r && r.paires)); }
   console.log('E4 · le panneau trie avant l’atelier');
   { const ctx = { console, setTimeout, clearTimeout, Intl, Date, Math, navigator: { language: 'fr-FR' }, chrome: { runtime: { sendMessage() {}, lastError: null }, storage: { local: { get() {} }, onChanged: { addListener() {} } } }, document: { getElementById: () => null } };
     ctx.globalThis = ctx;
