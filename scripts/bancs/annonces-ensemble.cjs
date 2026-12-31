@@ -21,6 +21,8 @@ const P = require('./design-passe.cjs'), J = require('./_comme-julien.cjs'), N =
 const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'banc-annonces-ensemble'); fs.mkdirSync(SORTIE, { recursive: true });
 const PARTIES = String(process.env.PARTIES || 'filtres,bande,comptes,brouillons,groupes,grille,volume').split(',');
 const O = process.env.BANC_URL || `http://localhost:${P.PORT}`;
+// Combien de fois la machine est plus lente qu'au repos : une boucle connue (≈ 25 ms sur une machine libre), jamais moins de 1.
+const MACHINE = (() => { let m = Infinity; for (let k = 0; k < 3; k++) { const t = process.hrtime.bigint(); let x = 0; for (let i = 0; i < 2e7; i++) x = (x + i * 7) % 1000003; m = Math.min(m, Number(process.hrtime.bigint() - t) / 1e6 + (x < 0 ? 1 : 0)); } return Math.max(1, Math.round((m / 40) * 10) / 10); })();
 let verts = 0, rouges = 0;
 const dit = (ok, q, d) => { ok ? verts++ : rouges++; console.log((ok ? '  ✅ ' : '  ❌ ') + q + (ok || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 500))); return ok; };
 const nettoie = (t) => Number(String(t || '').replace(/[^\d]/g, ''));
@@ -32,7 +34,10 @@ async function ouvrir(nav, b, ls = {}) {
   return o;
 }
 const toucher = async (pg, sel, ms = 450) => { const l = pg.locator(sel).filter({ visible: true }).first(); if (!(await l.count())) return false; await l.tap({ timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(ms); return true; };
-const nListe = (pg) => pg.evaluate(() => { const g = [...document.querySelectorAll('[data-ad-v4] [data-inv-grille]')].find((e) => e.getClientRects().length); return g ? Number(g.getAttribute('data-inv-n')) : 0; });
+// (machine chargée) le nombre ATTENDU a jusqu'à 10 s pour venir : jamais un délai fixe ; au-delà, on rend ce qui est vraiment là.
+const nListe = async (pg, voulu) => { let n = -1; for (let t = Date.now(); Date.now() - t < 10000;) { n = await nLu(pg); if (voulu == null || n === voulu) break; await pg.waitForTimeout(150); } return n; };
+const triLu = async (pg, voulu) => { let t = ''; for (let t0 = Date.now(); Date.now() - t0 < 10000;) { t = await pg.evaluate(() => (document.querySelector('[data-ad-v4-tri]') || { getAttribute: () => '' }).getAttribute('data-ad-v4-tri')); if (t === voulu) break; await pg.waitForTimeout(150); } return t; };
+const nLu = (pg) => pg.evaluate(() => { const g = [...document.querySelectorAll('[data-ad-v4] [data-inv-grille]')].find((e) => e.getClientRects().length); return g ? Number(g.getAttribute('data-inv-n')) : 0; });
 // la base, comptée ICI (sans les règles de l'app)
 function attendu(b) {
   const T = []; for (const r of b.rows) { const m = /^harvest_(\d+)_listings$/.exec(r.id); if (!m) continue; const age = Date.now() - Date.parse(r.data.capturedAt); for (const x of r.data.payload.items) T.push({ ...x, uid: m[1], age }); }
@@ -55,8 +60,8 @@ function attendu(b) {
       for (const k of ['valeur', 'vues', 'favoris', 'dorment', 'masquees']) dit(nettoie(e.v[k]) === Math.round(A[k]) && !!e.v[k], `E1 ${k} : ${e.v[k]} = la base (${Math.round(A[k])})`, e.v);
       dit(Number(e.pil) === A.n, `E1 « En ligne ${e.pil} » = la base (${A.n})`);
       dit(e.y < e.nav, `E3 le premier article est entier sur le premier écran (bas ${Math.round(e.y)}, barre ${Math.round(e.nav)})`, e);
-      for (const k of ['dorment', 'masquees']) { await toucher(pg, `[data-ens="${k}"]`, 900); const n = await nListe(pg); dit(n === A[k], `E2 toucher « ${k} » ouvre sa liste : ${n} = ${A[k]}`); if (k === 'dorment') await cap(pg, '1b-dorment'); await toucher(pg, `[data-ens="${k}"]`, 700); }
-      for (const k of ['valeur', 'vues', 'favoris']) { await toucher(pg, `[data-ens="${k}"]`, 700); const n = await nListe(pg); const t = await pg.evaluate(() => (document.querySelector('[data-ad-v4-tri]') || { getAttribute: () => '' }).getAttribute('data-ad-v4-tri')); dit(n === A.n && t === { valeur: 'prixHaut', vues: 'vues', favoris: 'favoris' }[k], `E2 toucher « ${k} » : les ${n} en ligne, triées (${t})`); await toucher(pg, `[data-ens="${k}"]`, 500); }
+      for (const k of ['dorment', 'masquees']) { await toucher(pg, `[data-ens="${k}"]`, 900); const n = await nListe(pg, A[k]); dit(n === A[k], `E2 toucher « ${k} » ouvre sa liste : ${n} = ${A[k]}`); if (k === 'dorment') await cap(pg, '1b-dorment'); await toucher(pg, `[data-ens="${k}"]`, 300); await nListe(pg, A.n); }
+      for (const k of ['valeur', 'vues', 'favoris']) { await toucher(pg, `[data-ens="${k}"]`, 700); const t = await triLu(pg, { valeur: 'prixHaut', vues: 'vues', favoris: 'favoris' }[k]), n = await nListe(pg, A.n); dit(n === A.n && t === { valeur: 'prixHaut', vues: 'vues', favoris: 'favoris' }[k], `E2 toucher « ${k} » : les ${n} en ligne, triées (${t})`); await toucher(pg, `[data-ens="${k}"]`, 300); await triLu(pg, 'recent'); }
     }
     if (PARTIES.includes('filtres')) {
       const badge = await pg.evaluate(() => (document.querySelector('[data-af-filtrer]') || { getAttribute: () => null }).getAttribute('data-af-filtrer'));
@@ -74,7 +79,7 @@ function attendu(b) {
       dit(c.l.length && c.l.every((x, i) => !i || c.l[i - 1] >= x) && c.l[0] === 85, 'F2 comptes du plus au moins fourni', c.l); dit(Number(c.z) >= 2 && !c.l.includes(0), `F2 les comptes à 0 repliés (${c.z})`, c);
       for (const sel of ['[data-af-section="marque"] [data-af-valeur]', '[data-af-section="taille"] [data-af-valeur]']) {
         const r = await pg.evaluate((s) => new Promise((ok) => { const e = [...document.querySelectorAll(s)].find((x) => Number(x.getAttribute('data-af-n')) > 1); const n = e.getAttribute('data-af-n'), v = document.querySelector('[data-ad-v4-voir]'), t = performance.now(); e.click(); const f = () => { if (v.getAttribute('data-ad-v4-voir') === n || performance.now() - t > 3000) ok({ n, vu: v.getAttribute('data-ad-v4-voir'), ms: Math.round(performance.now() - t) }); else requestAnimationFrame(f); }; f(); }), sel);
-        dit(r.vu === r.n && r.ms < 400, `F3 « Voir ${r.vu} » suit le toucher (${r.ms} ms)`, r);
+        dit(r.vu === r.n && r.ms < 400 * MACHINE, `F3 « Voir ${r.vu} » suit le toucher (${r.ms} ms, machine ×${MACHINE})`, r);
       }
       await pg.waitForTimeout(300); await pg.evaluate(() => { const k = document.querySelector('[data-ad-v4-filtres] .n-feuille-corps'); if (k) k.scrollTop = 0; }); await pg.waitForTimeout(200); await cap(pg, '3-filtres-poses');
       const na = await pg.evaluate(() => document.querySelectorAll('[data-flt-actif]').length); dit(na === 2, 'F4 les deux choix sont rappelés en haut', na);
@@ -103,9 +108,9 @@ function attendu(b) {
       const g = await pg.evaluate(() => [...document.querySelectorAll('[data-ens-groupe]')].map((x) => [x.getAttribute('data-ens-groupe'), Number(x.getAttribute('data-ens-groupe-n')), Number(x.getAttribute('data-ens-groupe-v'))]));
       const at = {}; for (const x of A.enl) { const k = x.brand_title.toLowerCase().replace(/’/g, "'"); at[k] = at[k] || [0, 0]; at[k][0]++; at[k][1] += Math.round(A.prix(x) * 100); }
       dit(g.length === Object.keys(at).length && g.every(([k, n, v]) => at[k] && at[k][0] === n && at[k][1] === v), `R1 ${g.length} marques, nombre et valeur = la base`, g.slice(0, 4));
-      await toucher(pg, '[data-ens-groupe] .ens-groupe-t', 700); await cap(pg, '7b-marque-ouverte'); const n1 = await nListe(pg); dit(g[0] && n1 === g[0][1], `R2 la première s'ouvre sur ses ${n1} articles`); await toucher(pg, '[data-af-effacer]', 700);
+      await toucher(pg, '[data-ens-groupe] .ens-groupe-t', 700); await cap(pg, '7b-marque-ouverte'); const n1 = await nListe(pg, g[0] && g[0][1]); dit(g[0] && n1 === g[0][1], `R2 la première s'ouvre sur ses ${n1} articles`); await toucher(pg, '[data-af-effacer]', 700);
       await toucher(pg, '[data-ens-detail]', 1000); await cap(pg, '8-detail'); await pg.evaluate(() => { const k = document.querySelector('[data-ens-feuille] .n-feuille-corps'); if (k) k.scrollTop = 560; }); await pg.waitForTimeout(250); await cap(pg, '8b-detail-suite');
-      await toucher(pg, '[data-ens-rep="marque"] [data-ens-rep-cle]', 900); const n2 = await nListe(pg); dit(g[0] && n2 === g[0][1], `R3 toucher la marque dans la répartition filtre (${n2})`); await toucher(pg, '[data-af-effacer]', 600);
+      await toucher(pg, '[data-ens-rep="marque"] [data-ens-rep-cle]', 900); const n2 = await nListe(pg, g[0] && g[0][1]); dit(g[0] && n2 === g[0][1], `R3 toucher la marque dans la répartition filtre (${n2})`); await toucher(pg, '[data-af-effacer]', 600);
     }
     if (PARTIES.includes('grille')) {
       await toucher(pg, '[data-ad-vue-bascule]', 900); await cap(pg, '9-grille');
@@ -119,7 +124,7 @@ function attendu(b) {
       const o2 = await ouvrir(nav, N.base({ n: 1000 }), { vrm_annonces_vue_tel: 'grille' }); await cap(o2.pg, '10-grille-1000');
       const r = await o2.pg.evaluate(async () => { const l = []; let trous = 0, monte = 0; const s = document.scrollingElement; let t0 = performance.now(); for (let i = 0; i < 60; i++) { window.scrollBy(0, 900); await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))); const t = performance.now(); l.push(t - t0); t0 = t; const c = [...document.querySelectorAll('[data-ad-carte]')].map((x) => x.getBoundingClientRect()); monte = Math.max(monte, c.length); if (s.scrollTop + 900 < s.scrollHeight - 900 && !c.some((q) => q.top < 420 && q.bottom > 380)) trous++; } l.sort((a, b) => a - b); return { trous, monte, med: Math.round(l[30]), p95: Math.round(l[57]), y: Math.round(s.scrollTop) }; });
       dit(r.monte > 0 && r.monte <= 60 && r.trous === 0, `G2 1 000 annonces : au plus ${r.monte} cases montées, aucun trou (${r.y} px ; image médiane ${r.med} ms, 95 % ${r.p95} ms)`, r);
-      if (await toucher(o2.pg, '[data-af-filtrer]', 1800)) { const f = await o2.pg.evaluate(() => new Promise((ok) => { const e = [...document.querySelectorAll('[data-af-section="marque"] [data-af-valeur]')][0]; if (!e) return ok(null); const n = e.getAttribute('data-af-n'), v = document.querySelector('[data-ad-v4-voir]'), t = performance.now(); e.click(); const g = () => { if (v.getAttribute('data-ad-v4-voir') === n || performance.now() - t > 4000) ok({ n, vu: v.getAttribute('data-ad-v4-voir'), ms: Math.round(performance.now() - t) }); else requestAnimationFrame(g); }; g(); })); dit(f && f.vu === f.n && f.ms < 700, `F3 à 1 000 annonces, « Voir ${f && f.vu} » en ${f && f.ms} ms`, f); }
+      if (await toucher(o2.pg, '[data-af-filtrer]', 1800)) { const f = await o2.pg.evaluate(() => new Promise((ok) => { const e = [...document.querySelectorAll('[data-af-section="marque"] [data-af-valeur]')][0]; if (!e) return ok(null); const n = e.getAttribute('data-af-n'), v = document.querySelector('[data-ad-v4-voir]'), t = performance.now(); e.click(); const g = () => { if (v.getAttribute('data-ad-v4-voir') === n || performance.now() - t > 4000) ok({ n, vu: v.getAttribute('data-ad-v4-voir'), ms: Math.round(performance.now() - t) }); else requestAnimationFrame(g); }; g(); })); dit(f && f.vu === f.n && f.ms < 700 * MACHINE, `F3 à 1 000 annonces, « Voir ${f && f.vu} » en ${f && f.ms} ms`, f); }
       await o2.ctx.close();
     }
   } catch (e) { rouges++; console.log('  ❌ le banc a cassé — ' + String(e && e.message).slice(0, 300)); }

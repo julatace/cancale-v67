@@ -131,6 +131,10 @@ function BarreActifs({ facettes, tri = null, onTri = null, attrs = null, gauche 
 }   // (24 nov., visuel-annonces) les puces de filtre, natives
 import { AvatarCompte } from '../visuel/Inventaire.jsx';   // (24 nov.) le rond du compte, le même que sur ses tuiles   // (24 nov., lot visuel-annonces) la grille d'inventaire virtualisée
 
+// (31 déc.) La page sous la feuille « Filtres » (elle la couvre) ne se redessine pas à chaque toucher : le nombre de « Voir N annonces »
+// suit tout de suite ; la liste se met à jour en une fois, à la fermeture.
+class Fige extends React.Component { shouldComponentUpdate(n) { return !n.fige; } render() { return this.props.children; } }
+
 const PAR_PAGE = 60;
 // (17 déc., plus-vivant) Le pas d'une rangée de la liste du téléphone : 76 (la photo de 56, `--n-v3-photo-liste`, + 10 px dessus et
 // dessous ; 7 rangées à 390). La MÊME hauteur est posée en CSS (src/natif/v3.css, bloc plus-vivant) : les deux changent ensemble.
@@ -1099,7 +1103,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   </>;
   return (
     <>
-      {!ordinateur ? (selV4 || pageV4) : <Page titre={tr('egalite.titre')} plein={plein} avantRecherche={barreSites && !A ? <div className="n-fsc-colle" data-fsc-haut="">{barreSites}</div> : null} attrs={{ 'data-eg-ecran': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': ordinateur ? 'tableau' : 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste' }}
+      {!ordinateur ? <Fige fige={v4Filtres && !selV4}>{selV4 || pageV4}</Fige> : <Page titre={tr('egalite.titre')} plein={plein} avantRecherche={barreSites && !A ? <div className="n-fsc-colle" data-fsc-haut="">{barreSites}</div> : null} attrs={{ 'data-eg-ecran': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': ordinateur ? 'tableau' : 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste' }}
         recherche={ordinateur || cherche || recherche ? barreHaut : null}>
         {tete}
         {/* (23 déc.) Dans l'ESPACE d'un site, la plateforme EST l'espace : pas de rangée des sites (navigation-sites E11). */}
