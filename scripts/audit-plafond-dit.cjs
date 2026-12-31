@@ -175,7 +175,9 @@ function ui(lang = 'fr') {
     const ve = Ue.limiteDite ? Ue.limiteDite(lim) : '';
     dit(/^Hourly limit: 44\/45, this action needs 3 \(your setting: 50\/h, 5 kept for your taps\) · 42 relist, 2 favourites$/.test(ve), 'L5c en anglais', ve);
     const vp = U.limiteDite ? U.limiteDite(cb.limiteRangee({ n: 18, max: 20, k: 3, cap: 50, reserve: 5, cause: 'prudence', prudence: t + 5 * H, so: { republier: 12, favori: 6, ailleurs: 2, bidon: 4 } })) : '';
-    dit(/^Limite de l’heure : 18\/20, ce geste en prend 3 \(prudence jusqu’à \d\d:\d\d après un refus de Vinted, 5 gardées pour tes clics\) · 12 republication, 6 favoris, 2 autre navigateur$/.test(vp), 'L5d prudence + sortes (une sorte inconnue écartée)', vp);
+    // Fin à t + 5 h : après minuit (Paris), l'heure porte son jour (« ven. 03:02 ») — sinon elle ne le porte jamais.
+    const jourDe = (x) => new Date(x).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }), autreJour = jourDe(t) !== jourDe(t + 5 * H);
+    dit((autreJour ? /prudence jusqu’à [a-zé]{3}\. \d\d:\d\d après/ : /prudence jusqu’à \d\d:\d\d après/).test(vp) && /^Limite de l’heure : 18\/20, ce geste en prend 3 \(prudence jusqu’à (?:[a-zé]{3}\. )?\d\d:\d\d après un refus de Vinted, 5 gardées pour tes clics\) · 12 republication, 6 favoris, 2 autre navigateur$/.test(vp), 'L5d prudence + sortes (une sorte inconnue écartée)', vp);
     const ld = cb.limiteRangee({ n: 44, max: 45, k: 3, cap: 50, reserve: 5, cause: null, so: { republier: 42, favori: 2 } });
     dit(ld && ld.t && ['fr', 'en', 'es', 'it', 'de'].every((g) => typeof ld.t[g] === 'string' && /44\/45/.test(ld.t[g]) && !/rj\.|\{/.test(ld.t[g])), 'L5e la phrase rangée dans les 5 langues, sans clé ni trou', ld && ld.t);
   }

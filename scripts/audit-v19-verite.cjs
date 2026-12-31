@@ -12,9 +12,10 @@ const esbuild = require(require.resolve('esbuild', { paths: [RACINE, path.join(_
 let ko = 0, muet = false;
 const dit = (ok, t, d) => { if (!ok) ko++; if (!muet) console.log(`  ${ok ? '✅' : '❌'} ${t}${ok || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 300)}`); };
 // Un module du dépôt, exécuté tel quel (ses imports compris) ; `mut` remplace un morceau du fichier nommé.
-async function charger(fichier, mut) {
+async function charger(fichier, mut, aussi) {
   let pris = !mut || mut.f !== fichier;
-  const r = await esbuild.build({ entryPoints: [path.join(RACINE, fichier)], bundle: true, write: false, format: 'cjs', platform: 'node', logLevel: 'silent', loader: { '.js': 'jsx', '.css': 'empty' },
+  const entree = aussi ? { stdin: { contents: `export * from './${path.basename(fichier)}';\n${aussi}`, resolveDir: path.join(RACINE, path.dirname(fichier)), loader: 'js' } } : { entryPoints: [path.join(RACINE, fichier)] };
+  const r = await esbuild.build({ ...entree, bundle: true, write: false, format: 'cjs', platform: 'node', logLevel: 'silent', loader: { '.js': 'jsx', '.css': 'empty' },
     plugins: mut ? [{ name: 'm', setup(b) { b.onLoad({ filter: new RegExp(mut.f.split('/').pop().replace('.', '\\.') + '$') }, (a) => { if (path.relative(RACINE, a.path) !== mut.f) return undefined; const t = fs.readFileSync(a.path, 'utf8'); if (!mut.de.test(t)) throw new Error('mutation sans prise : ' + mut.f); pris = true; return { contents: t.replace(mut.de, mut.par), loader: 'jsx' }; }); } }] : [] });
   if (!pris) throw new Error('mutation sans prise');
   const m = { exports: {} }; new Function('module', 'exports', 'require', r.outputFiles[0].text)(m, m.exports, require); return m.exports;
@@ -47,7 +48,8 @@ async function nuit(mut) {
 // ── 2. STATISTIQUES : la période se dit telle qu'elle est ; « À retirer » coûte SES colis ; « En livraison » = l'onglet d'Achats ──
 const AUJ = Date.parse('2026-12-27T20:00:00Z'), J = 864e5;
 async function statistiques(mut) {
-  const S = await charger('src/statsVentes.js'), P = await charger('src/titrePeriodeStats.js', mut);
+  const S = await charger('src/statsVentes.js'), P = await charger('src/titrePeriodeStats.js', mut, `export { ajouterTextes } from './i18n/index.js'; export { default as TEXTES } from './i18n/langues/fr/journeeStats.js';`);
+  P.ajouterTextes({ fr: P.TEXTES });   // la table française de l'écran, chargée avec lui dans l'app
   const t30 = P.titrePeriodeStats(S.bornesPeriode('j30', AUJ)), tM = P.titrePeriodeStats(S.bornesPeriode('mois', AUJ));
   dit(/30/.test(t30) && !/novembre|octobre/i.test(t30), 'une fenêtre de 30 jours ne s’appelle pas « Novembre »', t30);
   dit(/^Décembre · comparé à novembre$/.test(tM), 'un mois se dit par son nom', tM);
