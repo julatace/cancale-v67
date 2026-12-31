@@ -19,6 +19,8 @@ require('./_garde-reseau.cjs');   // rien ne joint la vraie base ni Internet
 //      case 1 et la phrase part ;
 //   E. un collage « 482 917 » remplit les six cases et envoie ; l'effacement recule ;
 //   F. le code juste ouvre l'app ; aucune erreur JavaScript.
+//   K. (31 déc.) un code de 6 chiffres (Supabase en envoie encore 6) part seul : tapé, après 1,2 s ; rempli d'un coup, aussitôt ;
+//      un code à 8 tapé ne part jamais avant son 8e chiffre.
 //  Mutations : BANC_MUTATION=pas-auto (le 6e chiffre n'envoie plus), =rouge (l'erreur en
 //  rouge), =lien (l'ancien message), =tnum (le trait d'union élargi) doivent faire rougir le banc.
 //  Usage : npm run build ; BANC_PORT=6411 node scripts/bancs/inscription-code-faux.cjs
@@ -266,6 +268,50 @@ async function verrou(nav, { largeur, sombre }) {
   await ctx.close();
 }
 
+// K (31 déc., Julien : l'e-mail d'inscription portait 6 chiffres, l'écran 8 cases, rien ne partait — Supabase envoie encore 6) :
+//   K1 six chiffres TAPÉS puis rien : après la pause (1,2 s), UNE vérification part, avec ces six chiffres ;
+//   K2 six chiffres arrivés D'UN COUP (le remplissage de l'iPhone, « one-time-code ») : la vérification part aussitôt ;
+//   K3 un code à 8 tapé à vitesse normale : rien ne part avant le 8e chiffre, puis UNE fois les 8.
+async function courts(nav, { largeur }) {
+  const tel = largeur < 600;
+  const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: largeur, height: 950 } }), colorScheme: 'dark' });
+  const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
+  await pg.addInitScript(() => { try { localStorage.setItem('vrm_langue', 'fr'); } catch (_) {} });
+  const etat = { verify: [], resend: 0, verdict: 'faux', tenir: null };
+  await brancher(pg, etat);
+  await inscrire(pg, null);
+  const v = `${largeur}-court`;
+  const vider = async () => { await pg.locator('[data-code-champ]').focus(); for (let i = 0; i < 12; i++) await pg.keyboard.press('Backspace'); await pause(200); };
+  // K1
+  await pg.locator('[data-code-champ]').focus();
+  await pg.keyboard.type('135792', { delay: 90 });
+  await pause(500);
+  const avantPause = etat.verify.length;
+  await pause(1300);
+  dit(avantPause === 0 && etat.verify.length === 1 && etat.verify[0] === '135792', `${v} K1 : six chiffres tapés, la pause passée ⇒ UNE vérification, ces six chiffres`, JSON.stringify({ avantPause, verify: etat.verify }));
+  await pause(800);
+  // K2 (le champ, après un refus, repart de la case 1 à la frappe suivante : on le vide d'abord)
+  await vider(); const n2 = etat.verify.length;
+  await pg.evaluate(() => {
+    const c = document.querySelector('[data-code-champ]');
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(c, '482917');
+    c.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText', data: '482917' }));
+  });
+  await pause(400);
+  dit(etat.verify.length === n2 + 1 && etat.verify[n2] === '482917', `${v} K2 : six chiffres d'un coup (remplissage) ⇒ la vérification part aussitôt`, JSON.stringify(etat.verify.slice(n2)));
+  await pause(1500);
+  dit(etat.verify.length === n2 + 1, `${v} K2 : une seule fois (la pause ne la renvoie pas)`, JSON.stringify(etat.verify.slice(n2)));
+  // K3
+  await vider(); const n3 = etat.verify.length;
+  await pg.keyboard.type('2468013', { delay: 180 });
+  await pause(150);
+  const avant8 = etat.verify.length - n3;
+  await pg.keyboard.type('5');
+  await pause(600);
+  dit(avant8 === 0 && etat.verify.length === n3 + 1 && etat.verify[n3] === '24680135', `${v} K3 : un code à 8 tapé : rien avant le 8e chiffre, puis UNE fois les 8`, JSON.stringify({ avant8, verify: etat.verify.slice(n3) }));
+  await ctx.close();
+}
+
 // B (suite) : le décompte suit le temps, se termine, « Renvoyer le code » part (horloge de la page avancée).
 async function decompte(nav, { langue }) {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark' });
@@ -300,6 +346,8 @@ async function decompte(nav, { langue }) {
     }
     const verrous = process.env.VERROU == null ? ['390-sombre', '1512-clair'] : process.env.VERROU.split(',').filter(Boolean);
     for (const vue of verrous) { const [l, t] = vue.split('-'); try { await verrou(nav, { largeur: Number(l), sombre: t === 'sombre' }); } catch (e) { dit(false, `verrou ${vue}`, e.message.slice(0, 200)); } }
+    const crt = process.env.COURTS == null ? ['390', '1512'] : process.env.COURTS.split(',').filter(Boolean);
+    for (const l of crt) { try { await courts(nav, { largeur: Number(l) }); } catch (e) { dit(false, `courts ${l}`, e.message.slice(0, 200)); } }
     const dec = process.env.DECOMPTE == null ? ['fr', 'en'] : process.env.DECOMPTE.split(',').filter(Boolean);
     for (const lg of dec) { try { await decompte(nav, { langue: lg }); } catch (e) { dit(false, `décompte ${lg}`, e.message.slice(0, 200)); } }
   } finally { await nav.close(); srv.close(); }

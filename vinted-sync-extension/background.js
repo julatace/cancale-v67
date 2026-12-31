@@ -70803,13 +70803,13 @@ ${lettre[1]}`;
       offre: Object.freeze([
         "Hallo {pseudo}, danke für dein Like. Ich lasse dir {article} für {prix_offre}.",
         "Hallo {pseudo}, danke fürs Merken von {article}. Ich habe dir ein Angebot über {prix_offre} geschickt.",
-        "Hallo {pseudo}, {article} kann für {prix_offre} dir gehören. Das Angebot ist im Chat.",
+        "Hallo {pseudo}, für {prix_offre} gehört {article} dir. Das Angebot ist im Chat.",
         "Danke für dein Like, {pseudo}. Es gibt ein Angebot über {prix_offre} für {article}.",
         "Hallo {pseudo}, ich biete dir {article} für {prix_offre} an. Einen schönen Tag.",
         "Hallo {pseudo}, danke für dein Interesse. {article} für {prix_offre} für dich.",
         "Hallo {pseudo}, danke für dein Like. Ich habe dir ein Angebot über {prix_offre} gemacht.",
         "Hallo {pseudo}, ein Angebot über {prix_offre} wartet auf dich bei {article}.",
-        "Danke {pseudo} fürs Merken von {article}. Ich lasse ihn dir für {prix_offre}.",
+        "Danke {pseudo} fürs Merken von {article}. Ich lasse dir den Artikel für {prix_offre}.",
         "Hallo {pseudo}, danke für dein Like. {article} für {prix_offre}, sorgfältig verschickt."
       ])
     })
