@@ -13,12 +13,15 @@
 //   I7 rouvrir l'app : la liste gardée est là AVANT toute réponse du serveur ; lecture en panne ⇒ elle reste, avec l'heure de la lecture ;
 //   I9 les nombres des filtres se somment ; I10 eBay : le compte au choix, le NOMBRE d'observateurs lu, jamais un nom ;
 //   I8 filtres et recherche ; vide ⇒ une phrase ; aucune erreur de page.
-//    BANC_DIST=… BANC_CAPTURE=/tmp/x node scripts/bancs/favoris-iphone.cjs [--mutation]
+//    BANC_DIST=… BANC_CAPTURE=/tmp/x [FORMES=sombre,clair,mutation] node scripts/bancs/favoris-iphone.cjs [--mutation]
 //  --mutation : la même page, une règle cassée dans la page servie (CSS ou DOM) ⇒ SON contrôle rougit.
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path');
 const { creer, attendre, DIST0, DEV } = require('./_favoris-iphone-monde.cjs');
-const CAPT = process.env.BANC_CAPTURE || '';
+const CAPT0 = process.env.BANC_CAPTURE || '';
+const liste = (v, d) => String(process.env[v] || d).split(',').filter(Boolean);
+const FORMES = liste('FORMES', 'sombre,clair,mutation');
+let CLAIR = false, CAPT = '';
 let ok = 0, ko = 0; const rouges = new Set();
 const dit = (bon, cle, quoi, det) => { if (bon) { ok++; console.log(`  ✅ ${cle} ${quoi}`); } else { ko++; rouges.add(cle); console.log(`  ❌ ${cle} ${quoi}${det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 700) : ''}`); } };
 const photo = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, nom + '.png') }).catch(() => {}); };
@@ -39,7 +42,7 @@ const defiler = (pg, y) => pg.evaluate((y) => { let x = document.querySelector('
 
 const MUTATIONS = {
   I1: { css: '.vfi-etat { height: 96px !important; }' },
-  I2: { css: '.vfi-offre button { height: 30px !important; min-height: 0 !important; }' },
+  I2: { css: '.vfi-offre { zoom: .6; }' },
   I3: { css: '.vfi-carte { margin-left: 9px !important; }' },
   I9: { js: () => { new MutationObserver(() => { const b = document.querySelector('[data-vfi-filtre="aecrire"]'), t = document.querySelector('[data-vfi-filtre="tous"]'); if (b && t && b.getAttribute('data-vfi-n') !== t.getAttribute('data-vfi-n')) b.setAttribute('data-vfi-n', t.getAttribute('data-vfi-n')); }).observe(document, { childList: true, subtree: true, attributes: true }); } },
   I6: { js: () => { const d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'); Object.defineProperty(Element.prototype, 'scrollTop', { ...d, set(v) { if (!window.__fige) d.set.call(this, v); } }); } },
@@ -47,7 +50,7 @@ const MUTATIONS = {
 };
 async function jouer(W, mut) {
   const seul = mut || '', veut = (...c) => !seul || c.includes(seul);
-  const contexte = async (o) => { const c = await W.contexte({ sombre: process.env.BANC_CLAIR !== '1', ...o }); if (mut) { const m = MUTATIONS[mut]; if (m.js) await c.addInitScript(m.js); if (m.css) await c.addInitScript((css) => { const f = () => { const s = document.createElement('style'); s.textContent = css; document.documentElement.appendChild(s); }; if (document.documentElement) f(); else document.addEventListener('readystatechange', f, { once: true }); }, m.css); } return c; };
+  const contexte = async (o) => { const c = await W.contexte({ sombre: !CLAIR, ...o }); if (mut) { const m = MUTATIONS[mut]; if (m.js) await c.addInitScript(m.js); if (m.css) await c.addInitScript((css) => { const f = () => { const s = document.createElement('style'); s.textContent = css; document.documentElement.appendChild(s); }; if (document.documentElement) f(); else document.addEventListener('readystatechange', f, { once: true }); }, m.css); } return c; };
   const pret = (pg) => W.attendreQue(pg, () => { const r = document.querySelector('[data-vmf]'); return r && r.getAttribute('data-vmf-lecture') === 'non' && document.querySelector('[data-vfi-rangee], .vfi-vide') ? true : null; }, null, DEV ? 170000 : 60000);
   const lire = (pg) => pg.evaluate(LIRE).catch(() => null);
   if (veut('I1', 'I2', 'I3', 'I4', 'I5', 'I8', 'I9')) {
@@ -136,8 +139,11 @@ async function jouer(W, mut) {
 (async () => {
   const W = await creer(); console.log(`app ${DEV || DIST0}`);
   try {
-    if (process.argv.includes('--mutation') || process.env.BANC_MUTATION === '1') { let faux = 0; for (const m of Object.keys(MUTATIONS)) { rouges.clear(); console.log(`\n── mutation ${m}`); await jouer(W, m); if (!rouges.has(m)) { faux++; console.log(`  ❌ la mutation ${m} passe inaperçue`); } } console.log(faux ? `\n${faux} mutation(s) inaperçue(s).` : '\nToutes les mutations rougissent.'); await W.fermer(); process.exit(faux ? 1 : 0); }
-    await jouer(W, '');
+    if (process.argv.includes('--mutation')) FORMES.splice(0, FORMES.length, 'mutation');
+    for (const f of ['sombre', 'clair']) if (FORMES.includes(f)) { CLAIR = f === 'clair'; CAPT = CAPT0 ? path.join(CAPT0, f) : ''; console.log(`\n── 390 ${f}`); await jouer(W, ''); }
+    if (FORMES.includes('mutation')) { CLAIR = false; CAPT = ''; const g = [ok, ko]; let faux = 0;
+      for (const m of Object.keys(MUTATIONS).filter((x) => !process.env.MUT || x === process.env.MUT)) { rouges.clear(); console.log(`\n── mutation ${m}`); await jouer(W, m); if (!rouges.has(m)) { faux++; console.log(`  ❌ la mutation ${m} passe inaperçue`); } }
+      ok = g[0] + Object.keys(MUTATIONS).length - faux; ko = g[1] + faux; console.log(faux ? `\n${faux} mutation(s) inaperçue(s).` : '\nToutes les mutations rougissent.'); }
   } finally { await W.fermer(); }
   console.log(`\n${ok} verts, ${ko} rouges.`); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });

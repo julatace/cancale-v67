@@ -241,7 +241,7 @@ jobs:
           - part: 4
             # (31 déc., favoris-iphone) L'onglet Favoris et offres, jamais jugé sur un build en CI avant : le téléphone (sombre, clair, mutations),
             # ses bancs voisins mis au nouvel écran, et l'ordinateur inchangé (docs/passation/2026-12-31-favoris-iphone.md).
-            lot: favoris-iphone favoris-iphone@BANC_CLAIR=1 favoris-iphone@BANC_MUTATION=1 favoris-telephone-28dec messages-favoris-21dec favoris-exclus favoris-depuis-vrm favoris-centre
+            lot: favoris-iphone@FORMES=sombre,clair favoris-iphone@FORMES=mutation favoris-telephone-28dec messages-favoris-21dec favoris-exclus favoris-depuis-vrm favoris-centre
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
