@@ -28265,7 +28265,14 @@ const RAISON_SUPP_ABSENTE = "L'annonce n'est plus en ligne sur Vinted (vendue, f
 async function suppression403(acc, uid, id, rd) {
   if (!(rd && Number(rd.status) === 403 && rd.freinDiffere === true)) return null;
   let l = null; try { l = await lireAnnonceRepub(acc, id); } catch (_) { l = null; }
-  if (l && (l.etat === 'partie' || (l.etat === 'la' && l.fermee === true))) { noterDiag('repub_suppression_403_absente'); return { absente: true }; }
+  if (l && l.etat === 'partie') { noterDiag('repub_suppression_403_absente'); return { absente: true }; }
+  // <fermee-revenue-regle> : fermée ENTRE la lecture et la suppression = vendue à l'instant, sauf retour PROUVÉ ⇒ le brouillon n'est
+  //    jamais mis en ligne (`vendue`) ; pas su ⇒ comme une annonce encore là (la pause tient, rien n'est publié).
+  if (l && l.etat === 'la' && l.fermee === true) {
+    const fr = await fermeeRevenueDe(uid, id);
+    if (fr === 'revenue') { noterDiag('repub_suppression_403_absente'); return { absente: true }; }
+    if (fr === 'vendue') { noterDiag('repub_suppression_403_vendue'); return { absente: false, vendue: true }; }
+  }
   noterDiag('repub_suppression_403_vrai');
   try { await secuObserver('vinted', uid, rd.vu || { status: 403 }); } catch (_) {}
   await freinsReponseVinted(Object.assign({}, rd, { freinDiffere: false }), 'repub', acc, null);
@@ -28558,6 +28565,7 @@ async function reprendreRepub(msg) {
       { const s4 = parPage ? await suppression403(acc, uid, id, rd) : null;
         // <absente-publie-regle> : relue absente ou fermée ⇒ rien à retirer, la mise en ligne du brouillon suit (étape 3).
         if (s4 && s4.absente) { absenteR = true; noterDiag('repub_reprise_suppression_absente_continue'); }
+        if (s4 && s4.vendue) { if (recu.at) await rendreActions(uid, recu.at, 1); await majVersBrouillon(uid, id, { cause: 'vendue-entre-temps', envoi: null }); return { accepte: false, code: 'ancienne-vendue', draftId, raison: PHRASE_ANCIENNE_VENDUE }; }
         if (!absenteR && parPage && Number(rd.status) === 403) { if (recu.at) await rendreActions(uid, recu.at, 1); await majVersBrouillon(uid, id, { cause: 'suppression-pause-403', envoi: null }); return { accepte: true, etape: 'echec', draftId, code: 'vinted-pause', statut: 403, raison: "Vinted a bloqué la suppression (403) : l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend." }; } }
       if (!absenteR && !rd.ok) { if (recu.at) await rendreActions(uid, recu.at, 1); await poserFreinRepub(uid, rd, 'suppression'); await majVersBrouillon(uid, id, { cause: `suppression-refusee-${rd.status}`, envoi: null }); return { accepte: true, etape: 'echec', draftId, code: 'refus', statut: Number(rd.status) || 0, raison: `Vinted a refusé de retirer l'ancienne annonce (${rd.status}) — elle est toujours en ligne, le brouillon attend.` }; }
       // (29 déc., revue) la 2ᵉ place RESTE prise et passe à `refaireBrouillon` (un jeton que seul ce fond connaît) : entre la
@@ -29007,7 +29015,11 @@ function ancienneARetirer({ id, dressing = null, lecture = null, appris = null }
   }
   if (lecture && Number(lecture.lu) > 0 && Date.now() - Number(lecture.lu) <= ENLIGNE_FRAIS_MS && lecture.ids && typeof lecture.ids.has === 'function' && !lecture.ids.has(k)) return { retirer: false, pourquoi: 'absente' };
   const a = appris && typeof appris === 'object' ? appris : null;
-  if (a && (Number(a.status) === 404 || Number(a.status) === 410)) return { retirer: false, pourquoi: 'introuvable' };
+  // (31 déc., release — audit-pannes-extension V1) Un 404 SEUL ne prouve pas une copie du cloud : c'est aussi l'annonce supprimée
+  //    ou vendue ENTRE la lecture et le geste. « Rien à retirer » seulement si la dernière vue de VRM (le dressing rangé, ou une
+  //    lecture complète, à n'importe quel âge) ne la montrait déjà PAS — par son identifiant ; VRM ne l'a jamais vue ⇒ « pas su ».
+  const vueSans = (dressing && typeof dressing === 'object' && Object.keys(dressing).length > 0) || (lecture && Number(lecture.lu) > 0 && lecture.ids && typeof lecture.ids.has === 'function' && !lecture.ids.has(k));
+  if (a && (Number(a.status) === 404 || Number(a.status) === 410)) return vueSans ? { retirer: false, pourquoi: 'introuvable' } : { retirer: null, pourquoi: 'introuvable-pas-su' };
   if (a && a.fermee === true) return { retirer: false, pourquoi: 'fermee' };
   if (a && (Number(a.status) === 200 || a.vu || a.codes)) return { retirer: true, pourquoi: 'relue' };
   return { retirer: null, pourquoi: 'pas-su' };
@@ -29017,6 +29029,29 @@ async function ancienneARetirerDe(uid, id, appris) {
   let lecture = null; try { lecture = await lectureCompleteDuCompte(String(uid)); } catch (_) { lecture = null; }
   return ancienneARetirer({ id, dressing: d && d.parId ? d.parId : null, lecture, appris });
 }
+// <fermee-revenue-regle> (31 déc., release — « vendue entre-temps ») Une annonce FERMÉE/VENDUE chez Vinted n'a rien à retirer, mais
+//    elle ne se republie (copie sans suppression) que si VRM PROUVE qu'elle est revenue : une transaction de CETTE annonce (son
+//    identifiant) qui la fait revenir (`PAS_UNE_VENTE` : retour, annulation, remboursement — <revenues-annonces-regle>) ET aucune
+//    vente prouvée d'elle (`lireVentesProuvees`, l'état le plus frais). Vendue pour de vrai, ou fermée sans retour lu (vendue à
+//    l'instant, sa vente pas encore lue) ⇒ 'vendue' : ni brouillon, ni mise en ligne. Lecture ratée ⇒ null (« pas su » ≠ « oui »).
+//    Jamais par un titre.
+function fermeeRevenue({ id, txs, vendus }) {
+  const k = String(id == null ? '' : id);
+  if (!Array.isArray(txs) || !vendus || typeof vendus.has !== 'function') return null;
+  if (vendus.has(k)) return 'vendue';
+  const revenue = txs.some((r) => r && String(r.it == null ? '' : r.it) === k && /_txn_\d{1,20}$/.test(String(r.id || '')) && PAS_UNE_VENTE.test(String(r.ti || '').trim()));
+  return revenue ? 'revenue' : 'vendue';
+}
+async function fermeeRevenueDe(uid, id) {
+  if (!/^\d{1,20}$/.test(String(uid)) || !/^\d{4,15}$/.test(String(id))) return null;
+  let txs = null; try { txs = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&meta->>item_id=eq.${id}&select=id,it:meta->>item_id,ti:meta->>status_title`); } catch (_) { txs = null; }
+  let vp = null; try { vp = await lireVentesProuvees({ uid: String(uid), items: [String(id)] }); } catch (_) { vp = null; }
+  if (!vp || vp.echec) return null;
+  return fermeeRevenue({ id, txs, vendus: vp.vendus });
+}
+const RAISON_VENDUE_ENTRE_TEMPS = "Vendue entre-temps : Vinted la montre vendue et VRM n'a lu ni retour ni annulation de sa vente. Rien n'est parti (ni brouillon, ni mise en ligne) : elle est mise de côté.";
+const RAISON_VENTES_PAS_SUES = "VRM n'a pas pu relire les ventes de cette annonce : il ne sait pas si elle est vendue. Rien n'est parti, réessaie dans un moment.";
+// </fermee-revenue-regle>
 // </ancienne-a-retirer-regle>
 async function recreerVinted(msg) {
   const uid = String(msg.uid || ''), id = String(msg.id || '');
@@ -29140,6 +29175,17 @@ async function recreerVinted(msg) {
   // <ancienne-a-retirer-regle> : y a-t-il une annonce vivante à retirer ? Non ⇒ aucune suppression (et une annonce introuvable se refait
   //    depuis ce que VRM a rangé d'ELLE : coffre, fiche, modèle — par son identifiant ; ce qui manque est dit plus bas).
   const ancienne = msg.dupliquer === true ? { retirer: false, pourquoi: 'dupliquer' } : await ancienneARetirerDe(uid, id, appris);
+  // (31 déc., release — audit-republication-parfaite C3) DÉJÀ REPUBLIÉE : le coffre de CETTE annonce prouve sa republication (la
+  //    nouvelle, `nouvelId`, en ligne) et l'ancienne n'est plus là ⇒ rien ne part (sinon une seconde copie de la même paire).
+  if (msg.dupliquer !== true && ancienne.retirer !== true) {
+    const ev1 = etatRepub(vbAvecJournal(vb, await lireJournalRepub(uid, id)));
+    if (ev1.etat === 'en-ligne') { noterDiag('repub_deja_republiee'); return { accepte: false, code: 'indispo-republiee', indispo: 'republiee', deja: true, nouvelId: String(vb.nouvelId || ''), raison: `Déjà republiée : sa nouvelle annonce (n° ${String(vb.nouvelId || '')}) est en ligne. Rien n'est parti.` }; }
+  }
+  // <fermee-revenue-regle> : fermée/vendue ⇒ republiée seulement revenue (prouvé par SA transaction) ; sinon rien ne part.
+  if (msg.dupliquer !== true && ancienne.retirer === false && ancienne.pourquoi === 'fermee') {
+    const fr = await fermeeRevenueDe(uid, id);
+    if (fr !== 'revenue') { noterDiag(fr === 'vendue' ? 'repub_vendue_entre_temps' : 'repub_ventes_pas_sues'); return fr === 'vendue' ? { accepte: false, code: 'indispo-vendue', indispo: 'vendue', raison: RAISON_VENDUE_ENTRE_TEMPS } : { accepte: false, code: 'ventes-pas-sues', raison: RAISON_VENTES_PAS_SUES }; }
+  }
   const sansAncienne = ancienne.retirer === false;
   if (sansAncienne) { noterDiag('repub_sans_ancienne_' + ancienne.pourquoi); etapeRepub(id, 'lecture', { sansAncienne: ancienne.pourquoi }); }
   // Introuvable chez Vinted et rien à retirer : la copie se fait depuis ce que VRM a rangé d'ELLE (la relecture n'a rien rendu, elle
@@ -30706,7 +30752,9 @@ async function recreerParRequetes(c) {
     //    retirer, donc aucun risque de doublon — la série CONTINUE (mise en ligne du brouillon), comme sans suppression. Encore en
     //    ligne ⇒ la pause de Vinted tient (plus bas), rien n'est publié.
     { const s4 = await suppression403(acc, uid, id, rd);
-      if (s4 && s4.absente) { absenteVue = true; noterDiag('repub_req_suppression_absente_continue'); } }
+      if (s4 && s4.absente) { absenteVue = true; noterDiag('repub_req_suppression_absente_continue'); }
+      // <fermee-revenue-regle> vendue entre la lecture et la suppression : le brouillon n'est JAMAIS mis en ligne, aucune pause posée.
+      if (s4 && s4.vendue) { await majVersBrouillon(uid, id, { etat: 'fait', draftId, supprime: false, cause: 'vendue-entre-temps', envoi: null }); return fin({ accepte: true, etape: 'echec', draftId, code: 'indispo-vendue', indispo: 'vendue', raison: PHRASE_ANCIENNE_VENDUE }); } }
     if (!absenteVue && !rd.ok && freinVinted(Number(rd.status))) {
       noterDiag(`repub_req_suppression_pause_${rd.status}`);
       const pz = await pauseVinted().catch(() => null);
