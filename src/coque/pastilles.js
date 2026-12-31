@@ -4,7 +4,7 @@
 //     (comme `lireColisBadge` pour Ventes). Publication de plus de 12 h ou contradictoire ⇒ rien (pas su).
 //   · Messages : un compte dont les conversations n'ont pas pu être lues ⇒ le nombre est « au moins » : un point s'il y a déjà
 //     quelque chose à lire, rien sinon (jamais « 1 » quand un autre compte n'a pas été lu).
-import { colisEnCours } from '../bilanMinute.js';
+import { colisEnCours } from '../colisEnCours.js';
 import { invariantsColisRetirer } from '../design/carteChiffres.js';
 
 export const FRAICHEUR_RETIRER_MS = 12 * 3600000;

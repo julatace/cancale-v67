@@ -21,11 +21,18 @@ const argSrc = (() => { const i = process.argv.indexOf('--src'); return i > 0 ? 
 const DEB = '// <favoris-naturels-regle>', FIN = '// </favoris-naturels-regle>';
 const corps = (t) => { const i = t.indexOf(DEB), j = t.indexOf(FIN); if (i < 0 || j < 0) return null; return t.slice(t.indexOf('\n', i) + 1, j); };
 
+// (31 déc.) les messages par langue : bloc <favoris-naturels-langues> (src/i18n/), recopié lui aussi.
+const F_LANGUES = path.join(R, 'src/i18n/favorisNaturelsLangues.js');
+const langues = (t) => { const a = t.indexOf('// <favoris-naturels-langues>'), f = '// </favoris-naturels-langues>', b = t.indexOf(f); return a < 0 || b < a ? null : t.slice(a, b + f.length); };
+
 if (process.argv.includes('--recopie')) {
   const src = fs.readFileSync(F_SRC, 'utf8'), bg = fs.readFileSync(F_BG, 'utf8'), b = corps(src);
   const i = bg.indexOf(DEB), j = bg.indexOf(FIN);
   if (!b || i < 0 || j < 0) { console.log('❌ balises introuvables'); process.exit(1); }
-  fs.writeFileSync(F_BG, bg.slice(0, bg.indexOf('\n', i) + 1) + b + bg.slice(j));
+  let neuf = bg.slice(0, bg.indexOf('\n', i) + 1) + b + bg.slice(j);
+  const L = langues(fs.readFileSync(F_LANGUES, 'utf8')), vieux = langues(neuf); if (!L || !vieux) { console.log('❌ bloc <favoris-naturels-langues> introuvable'); process.exit(1); }
+  neuf = neuf.replace(vieux, () => L);
+  fs.writeFileSync(F_BG, neuf);
   console.log('✅ bloc <favoris-naturels-regle> recopié dans background.js'); process.exit(0);
 }
 
@@ -35,6 +42,12 @@ const BG = fs.readFileSync(argSrc, 'utf8');
 
 // N2
 { const a = corps(fs.readFileSync(F_SRC, 'utf8')), b = corps(BG); dit(!!b && a === b, 'N2 le bloc <favoris-naturels-regle> de background.js est celui de src/favorisNaturels.js'); }
+
+{ const a = langues(fs.readFileSync(F_LANGUES, 'utf8')), b = langues(BG); dit(!!a && a === b, 'N2b le bloc <favoris-naturels-langues> de background.js est celui de src/i18n/favorisNaturelsLangues.js');
+  const T = a ? new Function(a + '\nreturn FN_MODELES;')() : {}, vides = [];
+  const feuilles = (x) => (Array.isArray(x) ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(feuilles) : []);
+  for (const l of ['fr', 'en', 'es', 'it', 'de', 'nl', 'pt', 'pl']) { const f = feuilles(T[l]); if (f.length < 4 || f.some((g) => g.length < 3 || g.some((t) => !String(t).trim()))) vides.push(l); }
+  dit(!vides.length, 'N2c chaque langue a ses messages, complets (offre et sans offre, avec et sans nom)', vides.join(' ')); }
 
 (async () => {
   const { faireFond } = require('./_fond-vm.cjs');

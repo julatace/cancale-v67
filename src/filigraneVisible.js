@@ -34,7 +34,7 @@ export const FV_LOGO_MAX = 60000;
 export const FV_LOGO_COTE = 256;
 export const FV_DEFAUT = Object.freeze({ actif: false, texte: '', logo: '', position: 'bas-droite', opacite: 70, taille: 10, couleur: 'blanc' });
 // La police : celle du système, en gras (la même dans le panneau et dans le fond : ils tournent dans le même Chrome).
-export const FV_POLICE = '700 {px}px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+export const FV_POLICE = ['700 {px}px system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'].join(', ');
 // Au-dessus de ce seuil de corrélation (passe-haut), le filigrane est déjà sur la photo. Mesuré le 30 déc. (scripts/bancs/
 // filigrane-visible.cjs) : 100 photos sans lui ≤ 0,07 ; avec lui, relues puis réduites et réencodées comme Vinted ≥ 0,68.
 export const FV_SEUIL_DEJA = 0.4;

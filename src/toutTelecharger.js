@@ -77,7 +77,7 @@ export function assemblerTout({ fichiers, maintenant = Date.now() }) {
   if (!compte) return { ok: false, raison: 'incomplet' };   // la page « compte » est la DERNIÈRE : sans elle, l'export n'est pas fini
   return { ok: true, fichier: { format: FORMAT_TOUT, version: VERSION_TOUT, exporte_le: new Date(maintenant).toISOString(), a_lire: aLire(), sans_pdf: sansPdf(), lisezmoi, compte, lignes, resumes } };
 }
-export const nomTout = (maintenant = Date.now()) => `VRM-tout-${jourParis(maintenant)}.json`;
+export const nomTout = (maintenant = Date.now()) => 'VRM-tout-' + jourParis(maintenant) + '.json';
 
 // Le geste du bouton : lit les pages (sans PDF), assemble, télécharge. `telecharger(blob, nom, type)` : l'outil de l'app.
 export async function telechargerTout({ entetes, fetcher, telecharger, maintenant = Date.now(), surPage = null }) {

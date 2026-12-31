@@ -9,19 +9,12 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Plaque, Actions, Bouton } from '../natif/index.js';
 import { accordAvec, lireAccordNum, CLE_ACCORD_NUM } from '../numerosAccord.js';
-import { usePropositionsNum } from './propositionsPub.js';
 
-let _ouvrir = null;
-export const ouvrirPropositionsNum = () => { if (_ouvrir) _ouvrir(); };
 
-// `load(cle, defaut)` et `save(cle, valeur)` : ceux de l'app (la clé est synchronisée et recopiée dans la ligne de l'extension).
-export function PropositionsNumerosHost({ load, save }) {
-  const [ouverte, setOuverte] = React.useState(false);
+// La feuille elle-même, chargée au premier toucher (l'hôte léger : src/numeros/propositionsHote.jsx). `load(cle, defaut)` et
+// `save(cle, valeur)` : ceux de l'app (la clé est synchronisée et recopiée dans la ligne de l'extension).
+export default function PropositionsNumeros({ load, save, liste: l, onFermer }) {
   const [, setTic] = React.useState(0);
-  const l = usePropositionsNum();
-  React.useEffect(() => { _ouvrir = () => setOuverte(true); return () => { _ouvrir = null; }; }, []);
-  React.useEffect(() => { if (ouverte && Array.isArray(l) && !l.length) setOuverte(false); }, [ouverte, l]);
-  if (!ouverte || !Array.isArray(l) || !l.length) return null;
   const accord = lireAccordNum(load(CLE_ACCORD_NUM, null));
   const poser = (demande) => {
     const r = accordAvec(load(CLE_ACCORD_NUM, null), demande, Date.now());
@@ -31,7 +24,7 @@ export function PropositionsNumerosHost({ load, save }) {
   };
   const accepter = (liste) => poser({ accepter: Object.fromEntries(liste.map((x) => [x.id, x.numero])) });
   return (
-    <Feuille ouverte onFermer={() => setOuverte(false)} titre={tr('na.feuille.titre')} attrs={{ 'data-numeros-proposes': String(l.length) }}>
+    <Feuille ouverte onFermer={onFermer} titre={tr('na.feuille.titre')} attrs={{ 'data-numeros-proposes': String(l.length) }}>
       <Groupe titre={tr('na.feuille.groupe', { n: l.length })}>
         {l.slice(0, 50).map((x) => (
           <Rangee key={x.id} titre={x.titre || tr('na.sansTitre')} plaque={<Plaque numero={x.numero}/>}

@@ -105,7 +105,7 @@ import { listeARetirer, fusionPlan, veutOnglet, aReprendre, alerteCouverte } fro
 import { automatismesAllumes, AUTOMATISATIONS_COMPTEES } from './automatisationsEtat.js';
 import { appareilSansExtension } from './appareilExtension.js';   // (29 déc.) la tuile « Automatisations » du Menu sur un téléphone   // (21 nov., lot journee-stats) « N sur 3 » dans Statistiques ; (onglets-menu) « N actives » sur la tuile du Menu
 import { REGLAGES_AUTO_ID, REGLAGES_AUTO_CLES, ligneAvecReglage, bleamDe } from './reglagesAutoLigne.js';
-import { PropositionsNumerosHost } from './numeros/PropositionsNumeros.jsx';   // (30 déc.) « VRM propose un N° » : Accepter · Toujours accepter
+import { PropositionsNumerosHost } from './numeros/propositionsHote.jsx';   // (30 déc.) « VRM propose un N° » : Accepter · Toujours accepter
 import { lireAttente, noterAttente, leverAttente, decisionLigne } from './reglagesAutoAttente.js';   // (7 déc.) réglage pas encore recopié dans sa ligne
 import { PM_CLE, pmAbsorber, pmNormalise } from './prixMiniPose.js';
 // ⟦→ ecrans/Comptabilite.jsx #5⟧
@@ -561,7 +561,7 @@ const FeuilleCentreNotifs = aLaDemandeFeuille(() => import('./CentreNotifs.jsx')
 const BoutonCentreNotifs = aLaDemandeDiscret(() => import('./CentreNotifs.jsx').then((m) => ({ default: m.BoutonCentreNotifs })));
 import { nombreNonLues, nombreNonLuesCloche, marquerLues, fusionnerLus } from "./journalNotifs.js";
 import { masqueesParCompte } from "./annoncesMasquees.js";
-import { titresVendu, photosVendu } from './statsPlus.js';   // (30 déc., meilleure-vente) le titre d'une vente faite, par SON identité
+import { titresVendu, photosVendu } from './titresVendu.js';   // (30 déc., meilleure-vente) le titre d'une vente faite, par SON identité
 import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, stockQuiDort, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, barresPeriode, ventesPar, plusRapides } from "./statsVentes.js";
 import "./stats-vitrine.css";
 import {appelerFavorisDirect} from './favorisTransport.js';
@@ -1779,8 +1779,7 @@ import { messageServeur } from './abonnement/messageServeur.js';   // (29 déc.,
 import { venteHorsPlan, venteAutreHorsPlan, avecPlanPaye } from "../api/_lib/plan-regle.js";
 import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./abonnement/PlansSoloPro.jsx";
 import { lectureSeuleActive, EXPORT_FERME } from "./abonnement/etatAbonnement.js";
-import { EffacementPrevu } from "./abonnement/EffacementPrevu.jsx";   // (30 déc.) « Tes données seront effacées le … » + « Tout télécharger »
-import { telechargerTout } from "./toutTelecharger.js";
+const EffacementPrevu = lazySur(() => import("./abonnement/EffacementPrevu.jsx"));   // (30 déc.) « Tes données seront effacées le … » + « Tout télécharger »
 // ⟦→ ecrans/Comptabilite.jsx #68⟧   // (10 nov., lot H)
 import { verifierAppareilUneFois, DEMANDE_APPAREIL, sessionValide } from './appareilNouveau.js';   // (10 nov., lot H)
 import { stockageCoffre, lireCoffre, effacerCoffre, CLE_CODES, EVT_COFFRE } from "./coffreHorsLigne.js";   // (1er déc., lot retraits-hors-ligne) la copie chiffrée par compte
@@ -21281,7 +21280,7 @@ function ApercuSansAbonnement({ tab, setTab }) {
       action={{ libelle: tr(occupe ? 'ab29.ouverture' : e.nouveau ? 'ab29.apercu.voirOffre' : e.impaye ? 'ab29.majCarte' : 'ab29.reprendre'), onClick: reprendre, disabled: occupe, attrs: { 'data-apercu-reprendre': '' } }}
       pied={ap.raison === 'ancien' || e.effacement ? <>
         {/* (30 déc.) la date d'effacement, rendue par le serveur seulement quand elle tiendra */}
-        <EffacementPrevu effacement={e.effacement} telecharger={toutTelechargerIci}/>
+        <React.Suspense fallback={null}><EffacementPrevu effacement={e.effacement} telecharger={toutTelechargerIci}/></React.Suspense>
         {ap.raison === 'ancien' ? <button type="button" className="po-lien" data-apercu-garde="" data-apercu-pourquoi="" aria-expanded={pourquoi} onClick={() => setPourquoi((v) => !v)}>{tr('offres20.pourquoi')}</button>
         : null}
         {ap.raison === 'ancien' && pourquoi ? <p className="po-pied" data-apercu-pourquoi-texte="">{tr('offres20.apercu.ancien.pourquoi')}</p> : null}
@@ -32200,7 +32199,7 @@ function preposerRacine(dark) {
 // ⟦→ ecrans/Reglages.jsx #38⟧
 const enTeteSession = () => (AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {});
 // (30 déc.) « Tout télécharger » : UN fichier JSON (sans les PDF), relu par « Restaurer » (src/toutTelecharger.js).
-const toutTelechargerIci = () => telechargerTout({ entetes: enTeteSession, telecharger: telechargerFichier });
+const toutTelechargerIci = async () => (await import('./toutTelecharger.js')).telechargerTout({ entetes: enTeteSession, telecharger: telechargerFichier });
 // (22 déc., annonce-complete) L'IA en ligne de la publication lit SA session par ce seul en-tête (src/publier/moteurIA.js) — chargé à la demande.
 import('./publier/moteurIA.js').then((m) => m.poserEntetesIA(enTeteSession)).catch(() => {});
 // (31 déc., v18-relier-ext) Le lien du panneau de l'extension (« ?relier=<article> ») : LE tableau Relier, posé sur cet article.

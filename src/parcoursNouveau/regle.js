@@ -399,7 +399,7 @@ export function sommaireVisible(aFaire, etats) {
 // ne sait pas faire (au téléphone sans extension : rien qui passe par elle). Chaque geste ouvre l'écran qui le fait.
 export const GESTES_PREMIERS = Object.freeze({
   expedier: { tab: 'journee', sites: null, ext: false },
-  republier: { tab: 'annonces&vue=republier', sites: ['vinted'], ext: true },   // (30 déc.) l'atelier Republier, pas la liste
+  republier: { tab: 'annonces&' + new URLSearchParams({ vue: 'republier' }), sites: ['vinted'], ext: true },   // (30 déc.) l'atelier Republier, pas la liste
   favoris: { tab: 'favoris', sites: ['vinted'], ext: true },
   ebay: { tab: 'plat_ebay', sites: ['ebay'], ext: false },
   annonces: { tab: 'annonces', sites: null, ext: false },

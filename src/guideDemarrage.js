@@ -165,7 +165,7 @@ export function verifierInstallation({ pont = {}, comptes, emails, relu, mainten
       const frais = relu && typeof relu === 'object' && comptes.some((a) => { const t = Number(relu[String((a && a.vinted_user_id) || '')]); return Number.isFinite(t) && t > 0 && maintenant - t < VINGT_QUATRE_H; });
       if (pont.ailleurs === false) lignes.push({ cle: 'extension', etat: 'action', titre: 'Extension', detailCle: 'verif.ext.ordiVieille' });
       else if (relu === undefined) lignes.push({ cle: 'extension', etat: 'encours', titre: 'Extension', detail: 'Je lui pose la question…' });
-      else if (!relu || typeof relu !== 'object') lignes.push({ cle: 'extension', etat: 'passu', titre: 'Extension', detail: 'Pas pu vérifier.', geste: { cle: 'reessayer', libelle: 'Réessayer' } });
+      else if (!relu || typeof relu !== 'object') lignes.push({ cle: 'extension', etat: 'passu', titre: 'Extension', detailCle: 'verif.ext.pasPu', geste: { cle: 'reessayer', libelle: 'Réessayer' } });
       else if (frais) lignes.push({ cle: 'extension', etat: 'ok', titre: 'Extension', detailCle: 'verif.ext.ordiOk' });
       else lignes.push({ cle: 'extension', etat: 'action', titre: 'Extension', detailCle: 'verif.ext.ordiMuette' });
     } else if (pont.telephone && !pont.ici) lignes.push({ cle: 'extension', etat: 'action', titre: 'Extension', detail: `Elle s’installe ${pont.ou || 'sur ton ordinateur'} : ouvre vrm.center dans ce navigateur-là.` });

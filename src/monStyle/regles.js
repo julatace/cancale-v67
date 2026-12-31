@@ -8,6 +8,7 @@
 //  saute et le manque est NOMMÉ (`manque`). Une ligne propre à UN exemple (« petite tache au talon ») n'est jamais recopiée ; un
 //  chiffre fixe hors case non plus (« 90 » d'un autre modèle). Aucune IA, aucun réseau : module PUR (le banc et l'audit l'exécutent).
 // ════════════════════════════════════════════════════════════════════════════
+import { MS_ETATS_L } from '../i18n/monStyleMots.js';
 export const CHAMPS_STYLE = Object.freeze(['marque', 'modele', 'taille', 'couleur', 'etat', 'matiere']);
 export const MIN_EXEMPLES = 1, MAX_EXEMPLES = 10, TITRE_MAX = 100;
 const s = (v) => String(v == null ? '' : v).trim();
@@ -17,7 +18,7 @@ const echap = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const COULEURS = { Blanc: ['blanches', 'blanche', 'blancs', 'blanc', 'white'], Noir: ['noires', 'noire', 'noirs', 'noir', 'black'], Gris: ['grises', 'grise', 'gris', 'grey', 'gray'],
   Beige: ['beiges', 'beige'], Bleu: ['bleues', 'bleue', 'bleus', 'bleu', 'blue', 'navy'], Rouge: ['rouges', 'rouge', 'red'], Vert: ['vertes', 'verte', 'verts', 'vert', 'green'],
   Rose: ['roses', 'rose', 'pink'], Marron: ['marrons', 'marron', 'brown'], Multicolore: ['multicolores', 'multicolore'] };
-const ETATS = ['neuf avec étiquette', 'neuf sans étiquette', 'neuves avec étiquette', 'neuves sans étiquette', 'très bon état', 'tres bon etat', 'bon état', 'bon etat', 'satisfaisant', 'neuves', 'neuve', 'neufs', 'neuf'];
+const ETATS = Object.values(MS_ETATS_L).flat();
 // Une phrase générale (jamais un fait de l'article) : gardée même vue dans un seul exemple.
 const GENERALE = /(^|[^\p{L}])(envoi|exp[ée]di|rapide|soign|colis|emball|question|h[ée]sit|dispo|lot\b|remise|r[ée]duc|achat|fumeur|animaux|authenti|100\s?%|original|merci|n[ée]goci|offre|livr|mondial|relais|suivi|bundle|ship|fast|smoke|pets?\b|thank)/iu;
 const CASE = /\{(marque|modele|taille|couleur|etat|matiere|#marque|#modele)\}/g;

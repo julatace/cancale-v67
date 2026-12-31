@@ -88,4 +88,5 @@ export default {
   "verif.ext.ordiOk": "Elle vit dans un autre navigateur : tes comptes arrivent bien.",
   "verif.ext.ordiVieille": "Sur ton ordinateur, elle est éteinte ou trop ancienne : mets-la à jour.",
   "verif.ext.ordiMuette": "Rien lu depuis 24 h : ouvre vinted.fr sur ton ordinateur.",
+  "verif.ext.pasPu": "Pas pu vérifier. Réessaie.",
 };

@@ -22,6 +22,7 @@
 // Module PUR, sans React : l'écran et l'audit (`audit-recherche-numero.cjs`)
 // appellent la même fonction.
 
+import { trOu } from './i18n/index.js';
 const arr = (a) => (Array.isArray(a) ? a : []);
 const str = (v) => String(v == null ? '' : v).trim();
 
@@ -192,7 +193,7 @@ export const toutSurLeNumero = (q, d, o, series = []) => {
   for (const a of annonces) if (a.etat === 'en-ligne' || a.etat === 'a-confirmer' || a.etat === 'masquee') porteurs.push({ type: 'annonce', titre: a.title, id: a.id, aConfirmer: a.etat === 'a-confirmer', masquee: a.etat === 'masquee' });
   const presentsHors = horsSelection.filter((a) => a.etat === 'en-ligne' || a.etat === 'a-confirmer' || a.etat === 'masquee');
   for (const a of presentsHors) porteurs.push({ type: 'annonce', titre: a.title, id: a.id, aConfirmer: a.etat === 'a-confirmer', masquee: a.etat === 'masquee', horsSelection: true });
-  if (presentsHors.length) manques.push('un compte masqué');
+  if (presentsHors.length) manques.push(trOu('rnum.compteMasque', 'un compte masqué'));
   for (const v of ventesVinted) {
     // `item` : l'identité de l'annonce vendue (transaction → item_id) — seule
     // preuve qu'une vente et son annonce encore ouverte sont UNE paire (1er nov.,

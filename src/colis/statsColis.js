@@ -27,7 +27,6 @@
 import { jourParis, jourDecale, moisDecale } from '../dateParis.js';
 import { grouperParIdentite } from '../retraitPreuves.js';
 import { lieuDArrivee } from '../achats/arriveeAchat.js';
-import { CP_CODES, VG_GROUPES, classeMr } from '../../api/_lib/transporteurs.js';
 
 export const GRAINS = Object.freeze(['jour', 'semaine', 'mois']);
 export const NB_CASES = Object.freeze({ jour: 14, semaine: 8, mois: 12 });
@@ -61,20 +60,7 @@ export function preuveArrivee({ friseT = null, friseV = null, email = null, conv
   return null;
 }
 
-// Les évènements LUS chez le transporteur (`transp_{t}_{n°}.evenements` : { at, code, libelle }) ⇒ [{ ms, dispo }] : « disponible »
-// d'après les codes mesurés (Chronopost `CP_CODES`, Vinted Go `VG_GROUPES`) ou le libellé (Mondial Relay, `classeMr`) — les règles du
-// lecteur du serveur (api/_lib/transporteurs.js), jamais une ressemblance.
-export function friseTransporteur(evs, carrier = '') {
-  const out = [];
-  for (const e of Array.isArray(evs) ? evs.slice(0, 80) : []) {
-    if (!e || typeof e !== 'object') continue;
-    const ms = msDe(e.at); if (!ms) continue;
-    const code = String(e.code || '');
-    const c = carrier === 'chronopost' ? CP_CODES[code] : carrier === 'vinted' ? VG_GROUPES[code] : carrier === 'mondialrelay' ? (classeMr(e.libelle) || {}).c : (CP_CODES[code] || VG_GROUPES[code] || (classeMr(e.libelle) || {}).c);
-    out.push({ ms, dispo: c === 'disponible' });
-  }
-  return out;
-}
+export { friseTransporteur } from './friseLue.js';   // (31 déc.) lue au démarrage par Achats : à part
 
 // Un point : sa clé (nom + code postal, sinon nom + ville), son nom et sa ville tels que lus. Rien de lu ⇒ null.
 export function pointDuColis({ nom = '', cp = '', ville = '' } = {}) {

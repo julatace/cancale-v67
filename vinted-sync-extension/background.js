@@ -26890,7 +26890,7 @@ var __fvRegle = (() => {
   var FV_LOGO_MAX = 6e4;
   var FV_LOGO_COTE = 256;
   var FV_DEFAUT = Object.freeze({ actif: false, texte: "", logo: "", position: "bas-droite", opacite: 70, taille: 10, couleur: "blanc" });
-  var FV_POLICE = '700 {px}px system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  var FV_POLICE = ["700 {px}px system-ui", "-apple-system", '"Segoe UI"', "Roboto", "Helvetica", "Arial", "sans-serif"].join(", ");
   var FV_SEUIL_DEJA = 0.4;
   var str = (v) => String(v == null ? "" : v);
   var RE_LOGO = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
@@ -37376,15 +37376,7 @@ function lotFavoriQuiSert(stocke, choix, offre, style, langue) {
   return stocke && stocke.ia !== 'ecrit' ? stocke : null;
 }
 // </favoris-ia-regle>
-// <favoris-naturels-regle> — RECOPIÉ par scripts/audit-favoris-naturels.cjs --recopie depuis src/favorisNaturels.js (jamais à la main).
-const FN_LANGUES = ['fr', 'es', 'it', 'de', 'en', 'nl', 'pt', 'pl'];
-const FN_PAYS = { FR: 'fr', BE: 'fr', LU: 'fr', MC: 'fr', CH: 'fr', ES: 'es', AD: 'es', IT: 'it', SM: 'it', VA: 'it', DE: 'de', AT: 'de', LI: 'de', NL: 'nl', PT: 'pt', PL: 'pl', IE: 'en', GB: 'en', UK: 'en', US: 'en', MT: 'en' };
-// Le pays de l'acheteur ⇒ la langue : pas de pays lu ⇒ le français ; un pays connu sans modèles ⇒ l'anglais.
-function fnLangue(pays) {
-  const c = String(pays == null ? '' : pays).trim().toUpperCase();
-  if (!/^[A-Z]{2}$/.test(c)) return 'fr';
-  return FN_PAYS[c] || 'en';
-}
+// <favoris-naturels-langues>
 // Les modèles : par langue, `offre` (avec {prix_offre}) et `sans`, chacun `g` (génériques) et `n` (avec {nom}, article chaussant).
 //   Français : `tu` (Décontracté, défaut) et `vous` (Poli). Les autres langues : le registre familier de Vinted (au « Poli », dit).
 const FN_MODELES = {
@@ -37839,14 +37831,25 @@ const FN_MODELES = {
     ] },
   } },
 };
+// Les mots qui arrêtent le nom court (taille, état, genre, couleur…), 8 langues mêlées : comparés au titre, jamais écrits.
+const FN_STOP = new Set(['x', 'taille', 'size', 'talla', 'taglia', 'grosse', 'groesse', 'größe', 'maat', 'tamanho', 'rozmiar', 'pointure', 't', 'eu', 'us', 'uk', 'fr', 'neuf', 'neuve', 'neufs', 'neuves', 'new', 'nouveau', 'comme', 'tres', 'très', 'bon', 'etat', 'état', 'homme', 'femme', 'enfant', 'mixte', 'men', 'women', 'unisex', 'pour', 'de', 'du', 'des', 'la', 'le', 'les', 'en', 'et', 'avec', 'sans', '-', '/', '|',
+  'blanc', 'blanche', 'blancs', 'blanches', 'noir', 'noire', 'noirs', 'noires', 'gris', 'grise', 'grises', 'bleu', 'bleue', 'bleus', 'bleues', 'rouge', 'rouges', 'vert', 'verte', 'verts', 'vertes', 'rose', 'roses', 'beige', 'beiges', 'creme', 'crème', 'marron', 'argent', 'argentées', 'or', 'doré', 'dorées', 'jaune', 'jaunes', 'violet', 'violette', 'orange', 'kaki', 'bordeaux', 'marine', 'white', 'black', 'grey', 'gray', 'blue', 'red', 'green', 'pink', 'cream', 'silver', 'gold', 'brown', 'yellow', 'purple', 'navy', 'sail', 'bone', 'triple']);
+// </favoris-naturels-langues>
+// <favoris-naturels-regle> — RECOPIÉ par scripts/audit-favoris-naturels.cjs --recopie depuis src/favorisNaturels.js (jamais à la main).
+const FN_LANGUES = ['fr', 'es', 'it', 'de', 'en', 'nl', 'pt', 'pl'];
+const FN_PAYS = { FR: 'fr', BE: 'fr', LU: 'fr', MC: 'fr', CH: 'fr', ES: 'es', AD: 'es', IT: 'it', SM: 'it', VA: 'it', DE: 'de', AT: 'de', LI: 'de', NL: 'nl', PT: 'pt', PL: 'pl', IE: 'en', GB: 'en', UK: 'en', US: 'en', MT: 'en' };
+// Le pays de l'acheteur ⇒ la langue : pas de pays lu ⇒ le français ; un pays connu sans modèles ⇒ l'anglais.
+function fnLangue(pays) {
+  const c = String(pays == null ? '' : pays).trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(c)) return 'fr';
+  return FN_PAYS[c] || 'en';
+}
 // ── LE NOM COURT (jamais le titre entier) : un article CHAUSSANT d'une marque connue (ou nommé « baskets », « sneakers »…), sans
 //    mot de vêtement ⇒ les mots du modèle après la marque, deux au plus (trois si le dernier est un numéro de modèle, pas une
 //    pointure), arrêtés à la taille, la couleur, la collaboration (« x »), l'état. Rien de sûr ⇒ null (les modèles génériques).
 const FN_MARQUES = ['new balance', 'air jordan', 'jordan', 'nike', 'adidas', 'asics', 'puma', 'converse', 'vans', 'reebok', 'salomon', 'yeezy', 'hoka', 'veja', 'saucony', 'mizuno', 'onitsuka tiger', 'autry', 'golden goose', 'on running', 'timberland', 'dr martens', 'birkenstock', 'ugg', 'fila', 'diadora', 'karhu', 'le coq sportif', 'kangaroos', 'clarks'];
 const FN_CHAUSSURE = /\b(baskets?|sneakers?|chaussures?|bottes?|bottines?|boots|mocassins?|sandales?|zapatillas?|scarpe|sneaker|schuhe|trainers?|shoes|sapatilhas?|t[eé]nis|buty|sportschuhe)\b/i;
 const FN_VETEMENT = /\b(pull|sweat|sweatshirt|hoodie|veste|jacket|jacke|chaqueta|giacca|t-?shirt|tee|polo|polaire|fleece|jogging|pantalon|pants|hose|short|shorts|robe|jupe|chemise|shirt|manteau|coat|doudoune|parka|casquette|cap|bonnet|beanie|sac|bag|tasche|chaussettes|socks|maillot|jersey|survêtement|survetement|tracksuit|legging|brassi[eè]re|top|gilet|blouson|bermuda|ensemble|montre|lunettes|ceinture)\b/i;
-const FN_STOP = new Set(['x', 'taille', 'size', 'talla', 'taglia', 'grosse', 'groesse', 'größe', 'maat', 'tamanho', 'rozmiar', 'pointure', 't', 'eu', 'us', 'uk', 'fr', 'neuf', 'neuve', 'neufs', 'neuves', 'new', 'nouveau', 'comme', 'tres', 'très', 'bon', 'etat', 'état', 'homme', 'femme', 'enfant', 'mixte', 'men', 'women', 'unisex', 'pour', 'de', 'du', 'des', 'la', 'le', 'les', 'en', 'et', 'avec', 'sans', '-', '/', '|',
-  'blanc', 'blanche', 'blancs', 'blanches', 'noir', 'noire', 'noirs', 'noires', 'gris', 'grise', 'grises', 'bleu', 'bleue', 'bleus', 'bleues', 'rouge', 'rouges', 'vert', 'verte', 'verts', 'vertes', 'rose', 'roses', 'beige', 'beiges', 'creme', 'crème', 'marron', 'argent', 'argentées', 'or', 'doré', 'dorées', 'jaune', 'jaunes', 'violet', 'violette', 'orange', 'kaki', 'bordeaux', 'marine', 'white', 'black', 'grey', 'gray', 'blue', 'red', 'green', 'pink', 'cream', 'silver', 'gold', 'brown', 'yellow', 'purple', 'navy', 'sail', 'bone', 'triple']);
 function fnNomCourt(titre) {
   const t = String(titre == null ? '' : titre).replace(/\s+/g, ' ').trim();
   if (!t || t.length > 200) return null;
@@ -68242,6 +68245,7 @@ function cadenceDe(regle, uid) {
 const RA_BAISSE_PCT = [5, 10, 15];
 const RA_BAISSE_JOURS = [7, 14, 30];
 const RA_TEXTE_MAX = 1000;
+const RAISON_COMPTE = 'Compte inconnu.';   // (31 déc.) une phrase, dite à plusieurs endroits
 const RAISON_TEXTE_LONG = `Un texte de ${RA_TEXTE_MAX} caractères au plus.`;   // (train 7) une phrase, dite à deux endroits
 const RA_VARIANTES_MAX = 4;
 // La valeur lue : `main` superposé de la ligne (clé présente dans la ligne ⇒ elle gagne).
@@ -68539,7 +68543,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     //    (<filigrane-visible-regle>). De la présentation seulement (rien n'agit chez un site) : aucune confirmation.
     const d = demande && typeof demande === 'object' && !Array.isArray(demande) ? demande : {};
     const uid = String(d.uid == null ? '' : d.uid);
-    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: 'Compte inconnu.' };
+    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: RAISON_COMPTE };
     const brut = d.reglage && typeof d.reglage === 'object' ? d.reglage : {};
     if (typeof brut.logo === 'string' && brut.logo && FV.fvNormalise(brut).logo !== brut.logo) return { ok: false, code: 'forme', raison: 'Logo illisible ou trop lourd.' };
     const v = FV.fvPoser(actuelle, uid, brut, maintenant);
@@ -68581,7 +68585,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     // { uid, favorisHeure, actionsHeure, parJour, pauseMin, pauseMax } pour UN compte ; plus vite que le défaut ⇒ `confirme`.
     const d = demande && typeof demande === 'object' ? demande : {};
     const uid = String(d.uid == null ? '' : d.uid);
-    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: 'Compte inconnu.' };
+    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: RAISON_COMPTE };
     const c = {};
     for (const k of Object.keys(RA_CADENCE_BORNES)) {
       if (d[k] == null || d[k] === '') continue;
@@ -68609,7 +68613,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     // { uid, section, valeur } : UNE section d'UN compte ; allumer (éteint → allumé) exige `confirme`.
     const d = demande && typeof demande === 'object' ? demande : {};
     const uid = String(d.uid == null ? '' : d.uid);
-    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: 'Compte inconnu.' };
+    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: RAISON_COMPTE };
     if (!BLEAM_SECTIONS.includes(d.section)) return { ok: false, code: 'forme', raison: 'Réglage inconnu.' };
     const v = bleamSection(d.section, d.valeur);
     const avant = bleamDe(actuelle, uid)[d.section];
@@ -68649,7 +68653,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
   // vinted_baisse_regle : { uid, actif, pct, jours } pour UN compte ; les autres comptes ne bougent pas.
   const d = demande && typeof demande === 'object' ? demande : {};
   const uid = String(d.uid == null ? '' : d.uid);
-  if (!/^(\d{1,20}|lbc:[\w-]{1,40}|vc:[\w-]{1,40})$/.test(uid)) return { ok: false, code: 'forme', raison: 'Compte inconnu.' };
+  if (!/^(\d{1,20}|lbc:[\w-]{1,40}|vc:[\w-]{1,40})$/.test(uid)) return { ok: false, code: 'forme', raison: RAISON_COMPTE };
   const pct = Number(d.pct), jours = Number(d.jours);
   if (!RA_BAISSE_PCT.includes(pct) || !RA_BAISSE_JOURS.includes(jours)) return { ok: false, code: 'forme', raison: 'Choisis 5, 10 ou 15 % après 7, 14 ou 30 jours.' };
   const comptes = actuelle && typeof actuelle === 'object' && actuelle.comptes && typeof actuelle.comptes === 'object' ? Object.assign({}, actuelle.comptes) : {};
@@ -91113,6 +91117,16 @@ async function dressingAction(msg, sender) {
 //  · Le message part par l'INTERFACE de la page (`interfaceVinted('message')`, champ de CETTE conversation, « Envoyer »,
 //    vu dans le fil), compte de l'onglet, plafonds (50/h, réserve 5, jour, prudence), pause au hasard de SA cadence.
 //  · « Automatique » (section `relances` de vinted_bleam) : ÉTEINT par défaut, allumer = SA confirmation.
+// <relances-langues>
+// Les tournures FERMÉES de Vinted (aperçu de la boîte), normalisées (minuscules, sans accent ni ponctuation).
+const RL_SYSTEME_L = {
+  fr: ['colis envoye a l acheteur', 'colis envoye', 'verifie ta commande', 'verifiez votre commande', 'ta commande a ete', 'votre commande a ete', 'ton colis a ete', 'votre colis a ete', 'commande finalisee', 'paiement recu', 'paiement effectue', 'laisse une evaluation', 'laisse un avis', 'bordereau d envoi', 'l equipe vinted', 'confirme que tout va bien', 'a ete expedie', 'a ete livre', 'a ete depose', 'offre acceptee', 'offre refusee', 'transaction annulee', 'commande annulee'],
+  en: ['parcel sent to the buyer', 'parcel sent', 'check your order', 'your order has been', 'your parcel has been', 'order completed', 'payment received', 'leave a review', 'leave feedback', 'shipping label', 'the vinted team', 'has been shipped', 'has been delivered', 'offer accepted', 'offer declined', 'order cancelled', 'order canceled'],
+  es: ['paquete enviado al comprador', 'paquete enviado', 'revisa tu pedido', 'comprueba tu pedido', 'tu pedido ha sido', 'tu paquete ha sido', 'pedido completado', 'pago recibido', 'deja una valoracion', 'etiqueta de envio', 'el equipo de vinted', 'ha sido enviado', 'ha sido entregado', 'oferta aceptada', 'pedido cancelado'],
+  it: ['pacco spedito all acquirente', 'pacco spedito', 'controlla il tuo ordine', 'il tuo ordine e stato', 'il tuo pacco e stato', 'ordine completato', 'pagamento ricevuto', 'lascia una recensione', 'etichetta di spedizione', 'il team di vinted', 'e stato spedito', 'e stato consegnato', 'offerta accettata', 'ordine annullato'],
+  de: ['paket an den kaufer gesendet', 'paket versendet', 'prufe deine bestellung', 'uberprufe deine bestellung', 'deine bestellung wurde', 'dein paket wurde', 'bestellung abgeschlossen', 'zahlung erhalten', 'hinterlasse eine bewertung', 'versandetikett', 'das vinted team', 'wurde versendet', 'wurde zugestellt', 'angebot angenommen', 'bestellung storniert'],
+};
+// </relances-langues>
 // <relances-regle>
 const RL_MOTIFS = ['livre', 'relais', 'offre', 'merci', 'avis', 'dispo'];
 // (19 déc., Julien : « la relance pour une personne à qui on a fait une offre, ou dont l'offre a été acceptée, et qui n'a
@@ -91240,13 +91254,7 @@ function rlEcrits(msgs) {
 // LE DERNIER MESSAGE EST DE VINTED ⇒ rien à répondre. D'abord les CHAMPS MACHINE du message : un type qui n'est ni un message
 // écrit ni une offre (status_message, action_message, portal_message de l'équipe…), ou un message sans auteur (`user_id`
 // absent) ; seulement quand rien de tout ça n'est lu (aperçu de la boîte), les tournures FERMÉES de Vinted, 5 langues.
-const RL_SYSTEME_TXT = [
-  'colis envoye a l acheteur', 'colis envoye', 'verifie ta commande', 'verifiez votre commande', 'ta commande a ete', 'votre commande a ete', 'ton colis a ete', 'votre colis a ete', 'commande finalisee', 'paiement recu', 'paiement effectue', 'laisse une evaluation', 'laisse un avis', 'bordereau d envoi', 'l equipe vinted', 'confirme que tout va bien', 'a ete expedie', 'a ete livre', 'a ete depose', 'offre acceptee', 'offre refusee', 'transaction annulee', 'commande annulee',
-  'parcel sent to the buyer', 'parcel sent', 'check your order', 'your order has been', 'your parcel has been', 'order completed', 'payment received', 'leave a review', 'leave feedback', 'shipping label', 'the vinted team', 'has been shipped', 'has been delivered', 'offer accepted', 'offer declined', 'order cancelled', 'order canceled',
-  'paquete enviado al comprador', 'paquete enviado', 'revisa tu pedido', 'comprueba tu pedido', 'tu pedido ha sido', 'tu paquete ha sido', 'pedido completado', 'pago recibido', 'deja una valoracion', 'etiqueta de envio', 'el equipo de vinted', 'ha sido enviado', 'ha sido entregado', 'oferta aceptada', 'pedido cancelado',
-  'pacco spedito all acquirente', 'pacco spedito', 'controlla il tuo ordine', 'il tuo ordine e stato', 'il tuo pacco e stato', 'ordine completato', 'pagamento ricevuto', 'lascia una recensione', 'etichetta di spedizione', 'il team di vinted', 'e stato spedito', 'e stato consegnato', 'offerta accettata', 'ordine annullato',
-  'paket an den kaufer gesendet', 'paket versendet', 'prufe deine bestellung', 'uberprufe deine bestellung', 'deine bestellung wurde', 'dein paket wurde', 'bestellung abgeschlossen', 'zahlung erhalten', 'hinterlasse eine bewertung', 'versandetikett', 'das vinted team', 'wurde versendet', 'wurde zugestellt', 'angebot angenommen', 'bestellung storniert',
-];
+const RL_SYSTEME_TXT = Object.values(RL_SYSTEME_L).flat();
 const RL_TYPES_ECRITS = ['message', 'offer_message', 'offer_request_message'];
 // Un message de Vinted, par ses champs : true · false · null (pas su : rien de lisible).
 function rlEstSysteme(m) {

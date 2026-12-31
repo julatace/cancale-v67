@@ -18,12 +18,7 @@ import { rrQuestionEnAttente } from './reponsesRapides.js';
 
 const c100 = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 
-// Le plancher d'un article (centimes) : prix mini de SA fiche, sinon SA règle générale (`regle`, sur le prix affiché `prix` en
-// euros), sinon null. (23 déc., Julien) L'achat + 10 % est RETIRÉ.
-export function plancherDe(fiche, regle, prix) {
-  const f = fiche && typeof fiche === 'object' ? fiche : {};
-  return raPlancher(c100(f.min) != null ? c100(f.min) / 100 : null, regle && typeof regle === 'object' && !Array.isArray(regle) ? regle : null, prix);
-}
+export { plancherDe } from './plancherReponse.js';   // (31 déc.) lu au démarrage par le fil : à part
 
 // Une session de l'IA, seulement si elle est DÉJÀ prête (jamais un téléchargement sans SON toucher). `ia` remplaçable (bancs).
 export const objetIA = (r) => (r && typeof r === 'object' && typeof r.ok === 'boolean' && ('objet' in r || 'raison' in r) ? (r.ok && r.objet && typeof r.objet === 'object' ? r.objet : null) : (r && typeof r === 'object' && !Array.isArray(r) ? r : null));

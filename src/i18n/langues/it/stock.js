@@ -323,4 +323,6 @@ export default {
   "stock.photoTitre": "Fotografa l’articolo: VRM mostra gli annunci che gli somigliano",
   "stock.articlesTitre": "Articoli",
   "stock.lectureImpossible": "Lettura non riuscita: apri vinted.fr su questo account, poi riprova.",
+  "rnum.compteMasque": "un account nascosto",
+  "rnum.aussiSur": "anche su {sites}",
 };

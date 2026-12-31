@@ -68,6 +68,7 @@ function cadenceDe(regle, uid) {
 const RA_BAISSE_PCT = [5, 10, 15];
 const RA_BAISSE_JOURS = [7, 14, 30];
 const RA_TEXTE_MAX = 1000;
+const RAISON_COMPTE = 'Compte inconnu.';   // (31 déc.) une phrase, dite à plusieurs endroits
 const RAISON_TEXTE_LONG = `Un texte de ${RA_TEXTE_MAX} caractères au plus.`;   // (train 7) une phrase, dite à deux endroits
 const RA_VARIANTES_MAX = 4;
 // La valeur lue : `main` superposé de la ligne (clé présente dans la ligne ⇒ elle gagne).
@@ -365,7 +366,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     //    (<filigrane-visible-regle>). De la présentation seulement (rien n'agit chez un site) : aucune confirmation.
     const d = demande && typeof demande === 'object' && !Array.isArray(demande) ? demande : {};
     const uid = String(d.uid == null ? '' : d.uid);
-    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: 'Compte inconnu.' };
+    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: RAISON_COMPTE };
     const brut = d.reglage && typeof d.reglage === 'object' ? d.reglage : {};
     if (typeof brut.logo === 'string' && brut.logo && FV.fvNormalise(brut).logo !== brut.logo) return { ok: false, code: 'forme', raison: 'Logo illisible ou trop lourd.' };
     const v = FV.fvPoser(actuelle, uid, brut, maintenant);
@@ -407,7 +408,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     // { uid, favorisHeure, actionsHeure, parJour, pauseMin, pauseMax } pour UN compte ; plus vite que le défaut ⇒ `confirme`.
     const d = demande && typeof demande === 'object' ? demande : {};
     const uid = String(d.uid == null ? '' : d.uid);
-    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: 'Compte inconnu.' };
+    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: RAISON_COMPTE };
     const c = {};
     for (const k of Object.keys(RA_CADENCE_BORNES)) {
       if (d[k] == null || d[k] === '') continue;
@@ -435,7 +436,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     // { uid, section, valeur } : UNE section d'UN compte ; allumer (éteint → allumé) exige `confirme`.
     const d = demande && typeof demande === 'object' ? demande : {};
     const uid = String(d.uid == null ? '' : d.uid);
-    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: 'Compte inconnu.' };
+    if (!/^\d{1,20}$/.test(uid)) return { ok: false, code: 'forme', raison: RAISON_COMPTE };
     if (!BLEAM_SECTIONS.includes(d.section)) return { ok: false, code: 'forme', raison: 'Réglage inconnu.' };
     const v = bleamSection(d.section, d.valeur);
     const avant = bleamDe(actuelle, uid)[d.section];
@@ -475,7 +476,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
   // vinted_baisse_regle : { uid, actif, pct, jours } pour UN compte ; les autres comptes ne bougent pas.
   const d = demande && typeof demande === 'object' ? demande : {};
   const uid = String(d.uid == null ? '' : d.uid);
-  if (!/^(\d{1,20}|lbc:[\w-]{1,40}|vc:[\w-]{1,40})$/.test(uid)) return { ok: false, code: 'forme', raison: 'Compte inconnu.' };
+  if (!/^(\d{1,20}|lbc:[\w-]{1,40}|vc:[\w-]{1,40})$/.test(uid)) return { ok: false, code: 'forme', raison: RAISON_COMPTE };
   const pct = Number(d.pct), jours = Number(d.jours);
   if (!RA_BAISSE_PCT.includes(pct) || !RA_BAISSE_JOURS.includes(jours)) return { ok: false, code: 'forme', raison: 'Choisis 5, 10 ou 15 % après 7, 14 ou 30 jours.' };
   const comptes = actuelle && typeof actuelle === 'object' && actuelle.comptes && typeof actuelle.comptes === 'object' ? Object.assign({}, actuelle.comptes) : {};

@@ -6,7 +6,8 @@
 //  défaut inventé (filtre + carte « Garder »), marque (double lecture), prix (SES ventes). L'IA de Chrome garde son
 //  fonctionnement (gratuit, plusieurs questions). Rend { ia, descriptionIA, motsIA } au format de src/atelier/iaFiche.js, ou null.
 // ════════════════════════════════════════════════════════════════════════════
-import { genererAnnonce, identiteArticle } from '../iaEnLigne.js';
+import { identiteArticle } from '../iaEnLigne.js';
+import { genererAnnonce } from '../iaEnLigneAnnonce.js';
 import { ETATS_VINTED, COULEURS_VINTED } from './annonceVinted.js';
 import { MARQUES_CONNUES } from './listes.js';
 

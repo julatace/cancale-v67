@@ -162,7 +162,7 @@ import { ajouterAuRegistre, decisionRepublie, disparuesDuCompte, empreintesDe, m
 import { numeroNeufPermis, lectureCompleteAnnonce, annoncesANumeroter, reserveEnDesaccord, marquerNouveau, listeNumeros, demandesNumero } from '../numerosNouvelles.js';
 import { decisionNeufAccord, CLE_ACCORD_NUM } from '../numerosAccord.js';   // (30 déc.) VRM propose le N° neuf ; SON « Accepter » ou « Toujours »
 import { publierPropositionsNum, usePropositionsNum } from '../numeros/propositionsPub.js';
-import { ouvrirPropositionsNum } from '../numeros/PropositionsNumeros.jsx';
+import { ouvrirPropositionsNum } from '../numeros/propositionsHote.jsx';
 import { questionEchue, annonceNumerotablePartout, venteNumerotable } from '../numeroPartout.js';   // (14 déc., numeros-partout) aucun article sans N°
 import { ChiffreConseil } from '../Conseils.jsx';
 import { accompagner, publierChiffre, retirerChiffre } from '../accompagnement.js';
@@ -268,7 +268,7 @@ import { CLE_FUSIONS, pairesFusionnees } from '../fusionFiches.js';
 import { lireRappels, rappelsDuJour } from '../../api/_lib/rappels-perso.js';
 import { CarteRappelsJour } from '../Rappels.jsx';
 import { estPropose, parmiProposes, PLATEFORMES_TOUTES_PO, estBientotIci, plateformesOuvertesIci, usePlateformesOuvertes } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
-import { aussiSur, texteAussiSur } from '../publierPartout.js';
+import { aussiSur, texteAussiSur } from '../publierPartoutLeger.js';
 import { optionsSelecteur, nomPlateforme, identiteCompteVente } from '../plateformes.js';
 import { noterLigne } from '../gestesHorsLigne.js';
 import { ecrireOps } from '../gesteAnnulable.js';
@@ -346,7 +346,7 @@ import { destinationAchat, gesteDestination } from '../destinationAchat.js';
 import { pretsVinted } from '../colis/pretsVinted.js';   // (26 déc.) « Prêts, d'après Vinted »
 import { preuveDuRetrait, etapeAvecRetrait } from '../achats/achatsRetires.js';   // (26 déc.) les achats retirés, prouvés
 import { preuveVinted as preuveRetraitVinted, avecPreuveVinted } from '../achats/retraitsParJour.js';   // (29 déc.) + le suivi Vinted, et les retraits par jour
-import { friseTransporteur } from '../colis/statsColis.js';   // (30 déc., colisstats) l'arrivée au point lue dans la frise du transporteur
+import { friseTransporteur } from '../colis/friseLue.js';   // (30 déc., colisstats) l'arrivée au point lue dans la frise du transporteur
 import { ArriveAFiche } from '../natif/ArriveAFiche.jsx';
 import { RelierAchatFiche } from '../natif/RelierAchatFiche.jsx';   // (31 déc.) « Relier à une vente ou une annonce » dans la fiche d'un achat libre ⇒ LE tableau   // (19 déc.) « Arrive à » dans la fiche d'un achat
 import { litigesParTx } from '../kopsRetours.js';   // (21 déc., ext. `kopsretours`)
@@ -1006,8 +1006,8 @@ import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinte
 // (22 déc., train ext 12 — budget de vitesse) « Réponse proposée » chargée quand une conversation s'ouvre (pas au démarrage d'Annonces).
 import { suggestionsAllumees, SUGG_CLE } from '../messages/suggestionsSites.js';   // (23 déc.) les suggestions, par site
 import { lienEstBordereau, domaineDe } from '../messages/lienBordereau.js';   // (29 déc., revue messages n° 25)
-import { plancherDe } from '../reponseAcheteurApp.js';
-import { raRoleConv } from '../reponseAcheteur.js';   // (29 déc., revue messages n° 0) <ra-role-regle>, la même que l'extension
+import { plancherDe } from '../plancherReponse.js';
+import { raRoleConv } from '../roleConv.js';   // (29 déc., revue messages n° 0) <ra-role-regle>, la même que l'extension
 // (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 import { argentVenteEbayLigne } from '../ebayPariteVentes.js';   // (22 déc., ebay-niveau) le montant d'une vente eBay à envoyer / en route = celui de « Toutes »   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 import { attributionPermise } from '../abonnement/numerosOffre.js';

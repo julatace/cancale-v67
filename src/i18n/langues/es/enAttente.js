@@ -656,4 +656,7 @@ export default {
   "na.cp.jours": "vendidas en {j} días de media",
   "na.cp.sansComparable": "No hay suficientes ventas comparables.",
   "na.cp.pourquoi": "VRM propone este precio según la ficha, tus ventas parecidas y el mercado de segunda mano. Nada sale sin tu visto bueno.",
+  "mst.ia.consigne": "Escribes un anuncio de segunda mano EXACTAMENTE con el estilo de los ejemplos del vendedor (orden, separadores, emojis, frases, hashtags, longitud), en el idioma de los ejemplos.",
+  "mst.ia.faits": "Usa SOLO los datos dados. Un dato que falta nunca se escribe ni se adivina. Responde en JSON {\"titre\": \"...\", \"description\": \"...\"}.",
+  "mst.ia.demande": "DATOS (solo estos): {faits}\nEscribe el título y la descripción.",
 };

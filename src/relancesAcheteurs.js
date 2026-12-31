@@ -33,6 +33,7 @@
 // (`node scripts/audit-relances.cjs --recopie`), jamais réécrit à la main là-bas.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { RL_SYSTEME_L } from './i18n/relancesLangues.js';   // (31 déc.) par langue : bloc <relances-langues>, recopié lui aussi
 // <relances-regle>
 const RL_MOTIFS = ['livre', 'relais', 'offre', 'merci', 'avis', 'dispo'];
 // (19 déc., Julien : « la relance pour une personne à qui on a fait une offre, ou dont l'offre a été acceptée, et qui n'a
@@ -160,13 +161,7 @@ function rlEcrits(msgs) {
 // LE DERNIER MESSAGE EST DE VINTED ⇒ rien à répondre. D'abord les CHAMPS MACHINE du message : un type qui n'est ni un message
 // écrit ni une offre (status_message, action_message, portal_message de l'équipe…), ou un message sans auteur (`user_id`
 // absent) ; seulement quand rien de tout ça n'est lu (aperçu de la boîte), les tournures FERMÉES de Vinted, 5 langues.
-const RL_SYSTEME_TXT = [
-  'colis envoye a l acheteur', 'colis envoye', 'verifie ta commande', 'verifiez votre commande', 'ta commande a ete', 'votre commande a ete', 'ton colis a ete', 'votre colis a ete', 'commande finalisee', 'paiement recu', 'paiement effectue', 'laisse une evaluation', 'laisse un avis', 'bordereau d envoi', 'l equipe vinted', 'confirme que tout va bien', 'a ete expedie', 'a ete livre', 'a ete depose', 'offre acceptee', 'offre refusee', 'transaction annulee', 'commande annulee',
-  'parcel sent to the buyer', 'parcel sent', 'check your order', 'your order has been', 'your parcel has been', 'order completed', 'payment received', 'leave a review', 'leave feedback', 'shipping label', 'the vinted team', 'has been shipped', 'has been delivered', 'offer accepted', 'offer declined', 'order cancelled', 'order canceled',
-  'paquete enviado al comprador', 'paquete enviado', 'revisa tu pedido', 'comprueba tu pedido', 'tu pedido ha sido', 'tu paquete ha sido', 'pedido completado', 'pago recibido', 'deja una valoracion', 'etiqueta de envio', 'el equipo de vinted', 'ha sido enviado', 'ha sido entregado', 'oferta aceptada', 'pedido cancelado',
-  'pacco spedito all acquirente', 'pacco spedito', 'controlla il tuo ordine', 'il tuo ordine e stato', 'il tuo pacco e stato', 'ordine completato', 'pagamento ricevuto', 'lascia una recensione', 'etichetta di spedizione', 'il team di vinted', 'e stato spedito', 'e stato consegnato', 'offerta accettata', 'ordine annullato',
-  'paket an den kaufer gesendet', 'paket versendet', 'prufe deine bestellung', 'uberprufe deine bestellung', 'deine bestellung wurde', 'dein paket wurde', 'bestellung abgeschlossen', 'zahlung erhalten', 'hinterlasse eine bewertung', 'versandetikett', 'das vinted team', 'wurde versendet', 'wurde zugestellt', 'angebot angenommen', 'bestellung storniert',
-];
+const RL_SYSTEME_TXT = Object.values(RL_SYSTEME_L).flat();
 const RL_TYPES_ECRITS = ['message', 'offer_message', 'offer_request_message'];
 // Un message de Vinted, par ses champs : true · false · null (pas su : rien de lisible).
 function rlEstSysteme(m) {

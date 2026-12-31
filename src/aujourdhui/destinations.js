@@ -5,7 +5,7 @@
 const SITES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
 
 // « Tout » et la vignette d'une vente d'un site inconnu : Ventes de TOUS les sites (`site=toutes`, gardé par `siteDeTache`).
-export const LIEN_TOUTES_VENTES = '?tab=ventes&site=toutes';
+export const LIEN_TOUTES_VENTES = '?' + new URLSearchParams({ tab: 'ventes', site: 'toutes' });
 
 // « N offres sans réponse » : la vue « Offres » de Messages est celle de Vinted (Comptabilite.jsx `prendreVue('offressansreponse')`,
 // hors fil « Tous »). Toutes les offres sont Vinted ⇒ `null` (le chemin d'avant : Messages · Vinted, vue Offres — le même nombre).
