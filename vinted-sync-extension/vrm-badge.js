@@ -7076,11 +7076,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const vues = A.chercher(A.entrees, aide6Q).map((x) => x.id);
     const q = A.entrees.map((x) => { const k = vues.indexOf(x.id); return `<details class="aide6-q" data-aide6-q="${esc(x.id)}"${k < 0 ? ' hidden' : ''} style="order:${k < 0 ? 999 : k}"><summary>${esc(x.q)}</summary><p>${esc(x.r)}</p></details>`; }).join('');
     const discord = /^https:\/\/(?:discord\.gg|(?:www\.)?discord\.com)\//.test(A.discord || '') ? `<a class="rg5" href="${esc(A.discord)}" target="_blank" rel="noopener" data-aide6-discord><span>${esc(A.t.discord || '')}</span><i aria-hidden="true">›</i></a>` : '';
-    return `<section class="grp5 aide6" data-aide6><h3>${esc(A.t.lib || '')}</h3>
+    // 31 déc. (refonte « carré ») : « Une question ? » en en-tête d'état, la recherche, trois sujets en carrés (ouvrent LEUR réponse),
+    //    les questions dans une carte, « Écrire au support » (et le délai) en rangée entière.
+    const ic = (d) => `<i class="aide31-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg></i>`;
+    const sujets = [['favoris', 'cb_favoris', '<path d="M12 19.5s-7-4.3-7-9.6A4 4 0 0 1 12 7.6a4 4 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z"/>'], ['offres', 'of9_page', '<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.3"/>'], ['republier', 'pg9_republier', '<path d="M19 8a7.5 7.5 0 0 0-13.5-1.5M5 16a7.5 7.5 0 0 0 13.5 1.5M19 3.5V8h-4.5M5 20.5V16h4.5"/>']].filter(([k]) => A.entrees.some((x) => x.id === k));
+    return `<section class="grp5 aide6" data-aide6><h3>${esc(A.t.lib || '')}</h3><header class="ux-tete aide31-t"><div><strong>${esc(TU('aide31_titre'))}</strong><span class="ux-s">${esc(A.t.desc || '')}</span></div></header>
       <label class="aide6-ch"><span>${esc(A.t.chercher || '')}</span><input type="search" data-aide6-chercher value="${esc(aide6Q)}" placeholder="${esc(A.t.exemple || '')}" enterkeyhint="search" autocomplete="off"></label>
-      <div class="aide6-l" data-aide6-liste data-aide6-n="${vues.length}">${q}</div>
-      <p class="note5" data-aide6-vide${vues.length ? ' hidden' : ''}>${esc(A.t.vide || '')}</p>
-      <p class="aide6-delai" data-aide6-delai="${Number(A.delai) || ''}"><b>${esc(String(A.t.delai || '').replace('{h}', String(A.delai)))}</b></p>${discord}<a class="rg5" href="https://vrm.center/?tab=settings&reglage=support" target="_blank" rel="noopener" data-aide6-support><span>${esc(TU('aide6_support'))}</span><i aria-hidden="true">›</i></a></section>`;
+      ${sujets.length ? `<div class="aide31-g">${sujets.map(([k, m, d]) => `<button type="button" class="aide31-s" data-aide31="${k}">${ic(d)}<b>${esc(TU(m))}</b><em aria-hidden="true">›</em></button>`).join('')}</div>` : ''}
+      <p class="aide31-h">${esc(TU('aide31_toutes'))}</p><div class="aide6-l" data-aide6-liste data-aide6-n="${vues.length}">${q}</div>
+      <p class="note5" data-aide6-vide${vues.length ? ' hidden' : ''}>${esc(A.t.vide || '')}</p>${discord}<a class="rg5" href="https://vrm.center/?tab=settings&reglage=support" target="_blank" rel="noopener" data-aide6-support>${ic('<path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/>')}<span>${esc(TU('aide6_support'))}<small class="aide6-delai" data-aide6-delai="${Number(A.delai) || ''}">${esc(String(A.t.delai || '').replace('{h}', String(A.delai)))}</small></span><i aria-hidden="true">›</i></a></section>`;
   }
   const PROG_AVANCE_MIN = 2 * 60000, PROG_AVANCE_MAX = 30 * 86400000;   // 23 déc. (`repub30j`) : 30 jours (le fond garde la même borne)
   // 5.423 : les lignes de la feuille Avant | Après — ce que le panneau a LU (dressing rangé, contrôle avant départ) et ce que
@@ -10470,8 +10474,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const mini = exL.filter((x) => !PLUS17.includes(x.k)).map((x) => `<button type="button" class="pm17-m par6-r" data-par-sous-b="${esc(x.k)}">${ico17(ICO17[x.k])}<b>${nom17(x)}</b><small>${esc(ETX17.hasOwnProperty(x.k) ? (ETX17[x.k] == null ? '—' : TU(ETX17[x.k] ? 'acx_on' : 'acx_off')) : dit12(x.k))}</small></button>`).join('');
     const plus = exL.filter((x) => PLUS17.includes(x.k)).map((x) => `<button type="button" class="vu-btn par6-r" data-par-sous-b="${esc(x.k)}"><b>${titreDe(x)}</b></button>`).join('');
     const nom = listes && listes.compte && listes.compte.nom;
-    return `<div class="par5 pm17" data-parametres data-par-menu>${gros ? `<div class="pm17-d" data-par-groupe="tete">${gros}</div>` : ''}${autoT ? `<div data-par-groupe="automatisations">${autoT}</div>` : ''}`
-      + (compte ? `<section class="tu17-s" data-par-groupe="compte"><h3>${esc(TU('par6_compte'))}</h3><p>${esc(nom ? TU('tu17_compte_d', { nom }) : '')}</p><div class="pm17-c">${compte}</div></section>` : '')
+    // 31 déc. (refonte « carré ») l'en-tête d'état : pour qui c'est réglé, puis l'état LU (pause, vacances, sinon « tout tourne » ; pas su ⇒ —).
+    const ep = ETAT17.pausetout, ev = ETAT17.vacances, tete = `<header class="ux-tete pm31-t" data-pm31-etat="${ep ? 'pause' : ev ? 'vacances' : ep === false && ev === false ? 'tourne' : 'pas-su'}"><div><strong>${esc(nom ? TU('pm31_pour', { nom }) : TU('c_parametres'))}</strong><span class="ux-s">${esc(ep ? TU('pt_court') : ev ? TU('va_on') : ep === false && ev === false ? TU('pm31_tourne') : '—')}</span></div></header>`;
+    return `<div class="par5 pm17" data-parametres data-par-menu>${tete}${gros ? `<div class="pm17-d" data-par-groupe="tete">${gros}</div>` : ''}${autoT ? `<div data-par-groupe="automatisations">${autoT}</div>` : ''}`
+      + (compte ? `<section class="tu17-s" data-par-groupe="compte"><h3>${esc(TU('par6_compte'))}</h3><div class="pm17-c">${compte}</div></section>` : '')
       + (mini || plus ? `<section class="tu17-s" data-par-groupe="extension"><h3>${esc(TU('par6_extension'))}</h3>${mini ? `<div class="pm17-x">${mini}</div>` : ''}${plus ? `<div class="pm17-p"><span>${esc(TU('tu17_plus'))}</span>${plus}</div>` : ''}</section>` : '')
       + `${apres || ''}</div>`;
   }
@@ -13799,6 +13805,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     racine.querySelectorAll('[data-auto-sw]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-auto-sw'); if (autoChoisie !== id) { autoChoisie = id; bmBrouillon = {}; bmEtat = null; } autoDetail = true; }));
     racine.querySelectorAll('[data-par-retour]').forEach((b) => b.addEventListener('click', () => { ongletListe = 'parametres'; parSous = ''; ranger({ vrmCarteOnglet: ongletListe }); rendre(); }));
     racine.querySelectorAll('[data-par-sous-b]').forEach((b) => b.addEventListener('click', () => { parSous = b.getAttribute('data-par-sous-b'); if (ongletListe !== 'parametres') { ongletListe = 'parametres'; nav9 = ''; ranger({ vrmCarteOnglet: ongletListe }); } rendre(); }));
+    racine.querySelectorAll('[data-aide31]').forEach((b) => b.addEventListener('click', () => { const d = racine.querySelector(`[data-aide6-q="${b.getAttribute('data-aide31')}"]`); if (d) { d.hidden = false; d.open = true; d.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }));
     racine.querySelectorAll('[data-aide6-chercher]').forEach((ch) => ch.addEventListener('input', () => { aide6Q = String(ch.value || '').slice(0, 80); aide6Filtrer(ch.closest('[data-aide6]')); }));   // 5.777 (`aidepanneau`) : sur place, sans rendu
     racine.querySelectorAll('[data-auto-groupe]').forEach((b) => b.addEventListener('click', () => { autoGroupe = b.getAttribute('data-auto-groupe'); autoChoisie = ''; autoDetail = false; bmBrouillon = {}; bmConfirme = null; bmEtat = null; raConfirme = null; raEtat = null; ongletListe = 'automatisations'; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); }));
     // 5.410.3 : la méthode de republication (un toucher l'écrit), la séquence des favoris, le message « lot », le délai de l'offre.
