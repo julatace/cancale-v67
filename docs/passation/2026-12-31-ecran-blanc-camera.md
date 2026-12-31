@@ -36,6 +36,17 @@ amené sur un écran blanc ». Puis, le scanner : « ça fait un petit carré, a
    de la coque) ; **une page tuée se compte** au démarrage suivant (`src/pageMorte.js`, journal des plantages, origine `page-morte` : écran,
    durée, nombre d'éléments et de photos, appareil ouvert ou non ; aucun contenu personnel ; app installée seulement ; pas de notification).
 
+## Mesures
+
+- **Bande de quinze photos de 12 Mpx** : 731,6 Mo décodés avant, 2,6 Mo après (banc `appareil-suite`, F ; Chromium et WebKit).
+- **Le « petit carré »** reproduit : la caméra change de taille en s'allumant ⇒ trois boîtes vues avant (844 × 844, puis l'image étirée, puis la bonne),
+  une seule après (banc `scanner-plein-ecran` D, vert sous WebKit, le moteur de l'iPhone).
+- **Pas de fuite** sur quatre tours de huit écrans (base de volume inventée, CI, `memoire-parcours`, build de cette branche) : tas 98 → 102 → 102 → 102 Mo,
+  nœuds 27 155 aux quatre tours, écouteurs 7 294. L'app garde environ 26 000 nœuds d'écrans déjà vus : un plafond, pas une fuite. Le tas passe
+  de 39 à 98 Mo au premier tour. Essai sur la copie réelle : coupé par la machine au premier tour (57 → 137 Mo sur cinq écrans), pas conclu.
+- Les images décodées ne sont pas mesurées de façon fiable (le banc sert des photos de 800 × 1060 partout, le vrai site des tailles variées).
+- **Démarrage** : 211 lectures sur la copie réelle, 21 identiques ; 232 sur la base inventée, 49 identiques. Liste donnée au lot vitesse.
+
 ## Reste
 
 - À essayer sur l'iPhone de Julien : c'est la seule preuve qui manque.
