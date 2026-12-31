@@ -2,7 +2,7 @@
    La bande : une carte de deux rangées de trois chiffres (48 chacune), hauteur fixe dès la première image. Neutre ; le chiffre dont la
    liste est ouverte prend LA couleur active. La grille : trois colonnes. Même couche que src/filtres/pieces.css. */
 @layer vrm-ordi {
-  html:root:root:root body .ens-bande { display: grid !important; grid-template-columns: minmax(0, 1fr) 56px !important; margin: 0 16px 10px !important; border-radius: 12px !important; overflow: hidden !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
+  html:root:root:root body .ens-bande { display: grid !important; grid-template-columns: minmax(0, 1fr) 56px !important; margin: 8px 16px 10px !important; border-radius: 12px !important; overflow: hidden !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
   html:root:root:root body .ens-cases { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; grid-auto-rows: 48px !important; }
   html:root:root:root body :is(.ens-case, .ens-detail, .ens-barre, .ens-col, .ens-groupe-t) { appearance: none !important; -webkit-appearance: none !important; box-sizing: border-box !important; margin: 0 !important; min-width: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--n-v3-encre) !important; text-align: left !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; touch-action: manipulation !important; }
   html:root:root:root body :is(.ens-case, .ens-detail)::before, html:root:root:root body :is(.ens-case, .ens-detail)::after { content: none !important; }
@@ -85,7 +85,18 @@
 }
 @layer vrm-ordi {
   html:root:root:root body .ens-regrouper { margin: 0 0 22px !important; }
-  html:root:root:root body .ens-vieux { margin: 0 16px 10px !important; padding: 10px 12px 2px !important; border-radius: 12px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
-  html:root:root:root body .ens-vieux > p { margin: 0 !important; color: var(--n-v3-encre) !important; font: 500 14px/19px var(--n-police) !important; }
-  html:root:root:root body .ens-vieux > .n-bouton { margin: 0 !important; }
+  html:root:root:root body .ens-vieux { display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 16px 8px !important; padding: 8px 6px 8px 14px !important; border-radius: 12px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
+  html:root:root:root body .ens-vieux-x { flex: 1 1 auto !important; min-width: 0 !important; display: block !important; color: var(--n-v3-gris) !important; font: 400 13px/18px var(--n-police) !important; }
+  html:root:root:root body .ens-vieux-x > b { display: block !important; color: var(--n-v3-encre) !important; font: 600 14px/19px var(--n-police) !important; }
+  html:root:root:root body .ens-vieux > .n-bouton { flex: none !important; width: auto !important; margin: 0 !important; padding: 0 10px !important; color: var(--vrm-vif) !important; font-weight: 600 !important; }
+
+  html:root:root:root body .n-ar-meta { min-width: 0 !important; max-width: 100% !important; overflow: hidden !important; }
+  html:root:root:root body .n-ar-corps[data-ar-brouillon] .n-ar-titre { -webkit-line-clamp: 1 !important; max-height: 20px !important; }
+  html:root:root:root body .n-ar-corps[data-ar-brouillon] .n-ar-meta { flex-wrap: wrap !important; height: 38px !important; row-gap: 0 !important; }
+  html:root:root:root body .n-ar-corps[data-ar-brouillon] .ens-br { flex: 1 0 100% !important; }
+  html:root:root:root body .ens-ranger { flex: none !important; box-sizing: border-box !important; height: 36px !important; min-height: 36px !important; margin: 4px 0 !important; padding: 0 12px !important; border-radius: 10px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; color: var(--n-v3-encre) !important; font: 500 14px/20px var(--n-police) !important; }
+  html:root:root:root body .ens-ranger[aria-pressed="true"] { background: var(--vrm-vif-fond) !important; box-shadow: inset 0 0 0 1px var(--vrm-vif-trait) !important; font-weight: 600 !important; }
+  html:root:root:root body .ens-ranger::after { content: "" !important; position: absolute !important; inset: -4px 0 !important; background: none !important; box-shadow: none !important; }
+  html:root:root:root body .ens-ranger { position: relative !important; }
+  html:root:root:root body .n-af-barre.a-ranger { padding-left: 16px !important; margin-top: -10px !important; }
 }

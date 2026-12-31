@@ -62,8 +62,8 @@ export function ListeComptesFiltre({ comptes = [], choisis = [], onToucher, lus 
       <span className="flt-compte-av" aria-hidden="true">{c.avant || <AvatarCompte compte={{ uid: uidDe(c), login: c.libelle, site: c.site }} taille={26} site={avecSite}/>}</span>
       <span className="flt-compte-t n-af-puce-t">{c.libelle}</span>
       {dit ? <span className="flt-compte-lu" data-flt-lu="">{dit}</span> : null}
+      {on ? <span className="flt-compte-fin" aria-hidden="true"><Coche/></span> : null}
       <span className="flt-compte-n n-af-puce-n">{c.n != null ? nombre(c.n) : '—'}</span>
-      <span className="flt-compte-fin" aria-hidden="true">{on ? <Coche/> : null}</span>
     </button>; };
   return (
     <div className="flt-comptes" role="group" aria-label={tr('v4a.compte')}>

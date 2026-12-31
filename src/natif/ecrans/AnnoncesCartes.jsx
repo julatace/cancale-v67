@@ -260,7 +260,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
           onClick={(e) => { e.stopPropagation(); if (x.porte) return; setOuvert(false); x.onClick(); }}>{Icon && x.icone ? <Icon name={x.icone} size={20}/> : null}<span>{x.libelle}</span>{x.porte ? <small className="vrm-agir-pc" data-agir-pc="">{x.porte.raison}</small> : null}</button>)}
       </span> : null}
       <span className="n-ar-glisse" data-nouveau-hote="" ref={corpsRef} style={rap ? { touchAction: 'pan-y' } : undefined} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
-        <div {...(saisieN ? { role: 'group', 'data-ar-saisie': '' } : { onClick: clic })} className="n-ar-corps" data-n-famille="rangee" data-ar-cochee={selection ? (selection.cochee ? '1' : '0') : undefined}
+        <div {...(saisieN ? { role: 'group', 'data-ar-saisie': '' } : { onClick: clic })} className="n-ar-corps" data-n-famille="rangee" data-ar-brouillon={brouillon ? '1' : undefined} data-ar-cochee={selection ? (selection.cochee ? '1' : '0') : undefined}
           onContextMenu={plusG ? (e) => { e.preventDefault(); setOuvert(false); onGestes(a); } : undefined}>
           {saisieN ? null : <button type="button" className="n-ar-ouvrir" aria-labelledby={idRangee + 't ' + idRangee + 'p'}
             aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}/>}
@@ -290,8 +290,9 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                     {/* (23 déc.) pastille CREUSE : un site du vendeur où cet article n'est pas (encore) — la pleine dit « en ligne là-bas » */}
                     {Array.isArray(sitesVendeur) ? sitesVendeur.filter((x) => !a.sites.includes(x)).map((x) => <span key={'creux-' + x} className="n-ar-site-creux" data-ar-site-creux={x} data-site-pastille={x + (Array.isArray(a.sitesEnCours) && a.sitesEnCours.includes(x) ? ':encours' : ':creux')} role="img" aria-label={tr('carteTel.pasSur', { site: nomSite(x) })}><LogoSite site={x} taille={16} nom=""/></span>) : null}
                     {a.filigrane ? <MotFiligrane f={a.filigrane}/> : null}</>}
+                {/* (31 déc.) d'où vient ce brouillon et quand il a été vu : sa 2e ligne */}
+                {brouillon ? <LignesBrouillon b={brouillon}/> : null}
               </span>
-              {brouillon ? <LignesBrouillon b={brouillon}/> : null}
             </span>
             <span className="n-ar-v4-droite" id={idRangee + 'p'}>{prix}</span>
           </> : <span className="n-ar-texte">

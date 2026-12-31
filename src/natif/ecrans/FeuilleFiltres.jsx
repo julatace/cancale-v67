@@ -9,7 +9,7 @@ import { FeuilleV4, GroupeV4, RangV4 } from './AnnoncesV4.jsx';
 // Chaque choix s'applique TOUT DE SUITE (la liste derrière bouge sous la feuille) ; le bouton ferme. « Effacer » remet tout au défaut.
 // `sous` : la feuille de choix d'une rangée (État, Trier par, Ancienneté) — une liste à coche, le choix ferme et revient ici.
 export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', onSite, etat, etats = [], onEtat, compte = '', onCompte, tri, tris = [], onTri,
-  anciennete, anciennetes = [], onAnciennete, photo = null, onPhoto, n, onEffacer, facettes = null, actifs = [], regroupe = '', onRegroupe = null }) {
+  anciennete, anciennetes = [], onAnciennete, photo = null, onPhoto, n, onEffacer, facettes = null, actifs = [], favoris = null, regroupe = '', onRegroupe = null }) {
   // (17 déc., annonces-filtres) `facettes` : les sections Plateforme · Compte · Marque · Taille · Couleur (src/natif/ecrans/AnnoncesFacettes.jsx,
   // chargées à l'ouverture), à choix multiples — elles remplacent les pilules « Site » et la rangée « Compte › ». « Voir N annonces »
   // reste collé en bas de la feuille (la liste des marques peut être longue).
@@ -28,12 +28,17 @@ export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', o
           puis les sections aux cases ÉGALES, l'ancienneté, enfin le tri et le regroupement. Les choix courts se touchent en place. */}
       <RappelActifs items={actifs}/>
       <BlocFiltre titre={tr('v4a.etat')} attrs={{ 'data-af-section': 'etat', 'data-ad-v4-r': 'etat' }}>
-        <GrilleFiltre simple colonnes={3} choisis={[etat]} onToucher={onEtat} libelle={tr('v4a.etat')} options={etats.map((o) => ({ cle: o.cle, libelle: o.libelle, n: o.n != null ? o.n : null, attrs: { 'data-ad-v4-choix-cle': o.cle } }))}/>
+        <GrilleFiltre simple colonnes={etats.length === 4 ? 2 : 3} choisis={[etat]} onToucher={onEtat} libelle={tr('v4a.etat')} options={etats.map((o) => ({ cle: o.cle, libelle: o.libelle, n: o.n != null ? o.n : null, attrs: { 'data-ad-v4-choix-cle': o.cle } }))}/>
       </BlocFiltre>
       {facettes}
       <BlocFiltre titre={tr('v4a.anciennete')} attrs={{ 'data-af-section': 'anciennete', 'data-ad-v4-r': 'anciennete' }}>
         <GrilleFiltre simple colonnes={3} choisis={[anciennete]} onToucher={onAnciennete} libelle={tr('v4a.anciennete')} options={anciennetes.map((o) => ({ cle: o.cle, libelle: o.libelle, n: o.n != null ? o.n : null, attrs: { 'data-ad-v4-choix-cle': o.cle } }))}/>
       </BlocFiltre>
+      {/* (31 déc.) « Avec favoris », « Sans favoris » : la rangée au-dessus de la liste porte le rangement et le tri, ils sont ici. */}
+      {favoris && favoris.length ? <BlocFiltre titre={tr('va.favoris')} attrs={{ 'data-af-section': 'favoris' }}>
+        <GrilleFiltre colonnes={2} choisis={favoris.filter((p) => p.presse).map((p) => p.cle)} onToucher={(k) => { const p = favoris.find((x) => x.cle === k); if (p) p.onClick(); }} libelle={tr('va.favoris')}
+          options={favoris.map((p) => ({ cle: p.cle, libelle: p.lib, n: p.n, attrs: { 'data-ad-puce': p.cle, 'data-ad-puce-n': String(p.n) } }))}/>
+      </BlocFiltre> : null}
       {onRegroupe ? <BlocFiltre titre={tr('va.regrouper')} attrs={{ 'data-af-section': 'regrouper' }}><ChoixRegroupe valeur={regroupe} onChoix={onRegroupe}/></BlocFiltre> : null}
       {!facettes && sites.length > 1 ? <>
         <p className="n-v4a-lab">{tr('v4a.site')}</p>

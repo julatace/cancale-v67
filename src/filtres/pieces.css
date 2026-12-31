@@ -65,6 +65,8 @@
   @media (max-width: 1023px) {
     html:root:root:root body .n-feuille.n-v4a-feuille.flt-feuille .n-feuille-corps { padding-left: 16px !important; padding-right: 16px !important; padding-top: 4px !important; }
     html:root:root:root body .n-feuille.n-v4a-feuille.flt-feuille .n-feuille-tete { padding-left: 16px !important; padding-right: 16px !important; }
+    html:root:root:root body .n-feuille.n-v4a-feuille.flt-feuille .n-feuille-barre { padding-inline: 0 !important; margin-bottom: 8px !important; }
+    html:root:root:root body .n-feuille.flt-feuille .n-v4a-g { margin: 0 !important; border-radius: 12px !important; }
     html:root:root:root body .n-feuille.n-v4a-feuille.flt-feuille .n-feuille-pied { padding-left: 16px !important; padding-right: 16px !important; }
     html:root:root:root body .flt-feuille .n-af { padding: 0 !important; }
   }
