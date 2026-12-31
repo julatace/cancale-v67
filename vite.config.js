@@ -312,7 +312,8 @@ const piecesEclatees = () => {
       const abs = resoudreChemin(importer.split('?')[0], '..', source);
       return modules.has(abs) ? abs : null;
     },
-    load(id) { return modules.has(id) ? modules.get(id) : null; },
+    // `?copie-page` (vrm-copie-page) : la copie d'une page publique lit la même pièce, sous sa marque
+    load(id) { const b = id.split('?')[0]; return modules.has(b) ? modules.get(b) : null; },
   };
 };
 // (17 nov., lot vitesse-poids) LES NOMS COURTS, DONNÉS PAR FRÉQUENCE. esbuild minifie bien

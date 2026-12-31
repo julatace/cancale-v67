@@ -168,7 +168,7 @@ function juger(src, dire, opts = {}) {
     `let : ${letOk ? 'avec A' : JSON.stringify(tLet.groupes) + tLet.refus} ; A↔B : ${ensemble ? 'ensemble' : JSON.stringify(tRond.groupes)} ; creer() : ${evalue ? 'par le relais' : 'PLUS TARD'} ; import réécrit : ${tImport.refus.length ? 'refusé' : 'ACCEPTÉ'}`);
   // 8. le branchement
   const vite = opts.vite != null ? opts.vite : fs.readFileSync(path.join(R, 'vite.config.js'), 'utf8');
-  dit(/sectionsDifferees\(\), piecesEclatees\(\), react\(\)/.test(vite) && /exiger\('\.\/scripts\/_pieces-eclatees\.cjs'\)\.eclater\(RACINE, f, code, \{ memo: etat\.memo \}\)/.test(vite) && /load\(id\) \{ return modules\.has\(id\) \? modules\.get\(id\) : null; \}/.test(vite),
+  dit(/sectionsDifferees\(\), piecesEclatees\(\), react\(\)/.test(vite) && /exiger\('\.\/scripts\/_pieces-eclatees\.cjs'\)\.eclater\(RACINE, f, code, \{ memo: etat\.memo \}\)/.test(vite) && /load\(id\) \{ const b = id\.split\('\?'\)\[0\]; return modules\.has\(b\) \? modules\.get\(b\) : null; \}/.test(vite),
     'vite.config.js pose le greffon (après les sections, avant React) et sert les modules');
   return ko;
 }
