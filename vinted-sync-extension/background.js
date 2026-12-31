@@ -52919,6 +52919,14 @@ async function robotFaits(site, compte, relie, journal) {
   const t = Date.now();
   let ta = null; try { ta = await toutArreteDepuis(null); } catch (_) { ta = null; }
   const file = await robotFile();
+  // 31 déc. : une série de republication entre deux articles (ou une mise en ligne prévue) n'est pas « Rien en cours » : la suite est nommée.
+  if (file && !file.cours && !file.prochain && site === 'vinted' && compte) try {
+    const g = await chrome.storage.local.get([ATELIER_CLE, REPUB_ATTENTE]), a = g[ATELIER_CLE], c = String(compte);
+    const j = Object.values(g[REPUB_ATTENTE] || {}).filter((x) => x && String(x.uid) === c && Number(x.du) > 0).sort((x, y) => Number(x.du) - Number(y.du))[0];
+    const sa = a && String(a.uid) === c && a.etat === 'cours' ? (a.ids || []).slice(Number(a.i) || 0).find((x) => !['fait', 'arret', 'planifiee'].includes(((a.paires || {})[x] || {}).etape)) : '';
+    if (j) file.prochain = { s: 'republier', n: String(j.num || ''), h: Number(j.du) };
+    else if (sa) file.prochain = { s: 'republier', n: String(((a.noms || {})[sa] || {}).num || ''), h: Number(a.prochain) || 0 };
+  } catch (_) {}
   let mj = null; try { mj = await avecDelai(etatMiseAJour(), 2500, null); } catch (_) { mj = null; }
   const dep = mj && Array.isArray(mj.depassees) && mj.depassees.length > 0;
   const depassee = !mj ? null : mj.origine === 'boutique' ? (dep ? true : mj.nouvelle == null ? null : false) : (mj.nouvelle === true || dep) ? true : mj.nouvelle === false ? false : null;

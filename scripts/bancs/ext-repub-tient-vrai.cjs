@@ -117,7 +117,8 @@ async function vintedPlus({ m, p, corps, c }) {
         if (!(e.y > 0)) { rates.push(mo + '#' + k + ' sans voile'); continue; }
         await attendre(mo === 'après rechargement' ? 320 : 500);
         // La page mesure elle-même quand le bouton change (la première image après l'appui).
-        await pg.evaluate(() => { window.__t = null; addEventListener('click', () => { const t0 = performance.now();   /* le clic LIVRÉ à la page : le retard d'une machine chargée n'est pas celui de VRM */ const f = () => { const h = document.getElementById('vrm-travail'), b = h && h.shadowRoot && h.shadowRoot.querySelector('[data-arreter]'); if (!h || (b && b.textContent !== 'Tout arrêter') || h.getAttribute('data-libre') === '1') { window.__t = performance.now() - t0; return; } if (performance.now() - t0 < 6000) requestAnimationFrame(f); }; f(); }, { once: true, capture: true }); }).catch(() => {});
+        await pg.evaluate(() => { window.__t = null; addEventListener('click', () => { const t0 = performance.now(), h = document.getElementById('vrm-travail'), b = h && h.shadowRoot && h.shadowRoot.querySelector('[data-arreter]');   /* du clic LIVRÉ à la page au changement du bouton : la cadence d'image d'une machine chargée n'est pas celle de VRM */
+          const vu = () => { if (window.__t == null && (!h || (b && b.textContent !== 'Tout arrêter') || h.getAttribute('data-libre') === '1')) { window.__t = performance.now() - t0; } }; if (!h) return; new MutationObserver(vu).observe(h.shadowRoot, { childList: true, subtree: true, characterData: true, attributes: true }); }, { once: true, capture: true }); }).catch(() => {});
         if (mo === 'worker mort') await tuer();
         if (mo === 'page occupée') pg.evaluate(() => { const f = performance.now() + 2500; while (performance.now() < f); }).catch(() => {}), await attendre(60);
         // Redessiné sans cesse, depuis le fond (une seule boucle là-bas : jamais une pile d'appels du banc).
@@ -161,7 +162,9 @@ async function vintedPlus({ m, p, corps, c }) {
       if (e.reprendre) await pg.mouse.click(e.reprendre.x, e.reprendre.y); await attendre(3000);
       const g = await dansSW(async () => chrome.storage.local.get(['vrmToutArrete', 'vrmAtelierRepub']));
       dit(g && !(g.vrmToutArrete && g.vrmToutArrete.on) && g.vrmAtelierRepub.etat === 'cours', 'W5 « Reprendre » reprend vraiment la série', g && [g.vrmToutArrete, g.vrmAtelierRepub && g.vrmAtelierRepub.etat]);
-      if (SORTIE) { await attendre(4000); await pg.screenshot({ path: path.join(SORTIE, 'reprise.png') }); }
+      const mots = async () => pg.evaluate(() => { for (const h of document.querySelectorAll('*')) { const f = h.shadowRoot && h.shadowRoot.querySelector('.fiche-rj'); if (f && f.getBoundingClientRect().width) return f.innerText; } return ''; }).catch(() => ''); let tx = ''; for (let i = 0; i < 40; i++) { tx = await mots(); if (/N° 42/.test(tx) && !/arrêté/.test(tx)) break; await attendre(500); }
+      dit(/N° 42/.test(tx) && !/Rien en cours/.test(tx), 'W6 la fenêtre nomme la suite de la série, jamais « Rien en cours »', tx.slice(0, 160));
+      if (SORTIE) await pg.screenshot({ path: path.join(SORTIE, 'reprise.png') });
       await dansSW(async () => chrome.storage.local.remove(['vrmRepubAttente', 'vrmAtelierRepub', 'vrmRobotJournal']));
     }
     // F : panneau ouvert ; G : panneau fermé, la page rechargée deux fois pendant la série (comme pour renouveler la session).
