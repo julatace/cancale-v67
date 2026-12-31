@@ -11,6 +11,10 @@
 //  qui portent un nombre ou une identité (N°, transaction, compte, site, total, options), dans l'ordre du document. Les deux
 //  constructions doivent rendre la MÊME empreinte, écran par écran ; le banc d'abord compare la construction d'avant à
 //  ELLE-MÊME (deux passages : le bruit propre de la mesure, qui doit être nul).
+//  `SUITE=1` (31 déc., v19-vitesse : les calculs partagés entre les écrans montés, src/moteurPartage.js) : UNE page, on passe d'un onglet à
+//  l'autre dans un sens, puis dans l'autre, puis un compte est choisi (et retiré), puis une donnée NEUVE arrive (la liste des ventes du premier
+//  compte relue par l'extension : un prix changé, une vente partie) et on refait les écrans. Chaque empreinte = celle de l'ancien code au même
+//  moment ; et l'étape doit avoir un effet (sinon elle ne prouve rien : rouge).
 //  `MUTATION=1` : la construction d'après reçoit une base où UNE vente a un autre prix et une autre disparaît — le banc doit
 //  être ROUGE (il voit un chiffre qui change).
 // ════════════════════════════════════════════════════════════════════════════
@@ -32,6 +36,9 @@ const baseMutee = (() => {
   const L = r.data.payload.my_orders; L[0].price = { ...L[0].price, amount: String(Number(L[0].price.amount) + 7) + '.0' }; L.splice(1, 1); r.data.nItems = L.length;
   return b;
 })();
+// (SUITE) la donnée neuve : la même liste, relue plus tard, avec les deux changements.
+const baseNeuve = (() => { const r = baseMutee.rows.find((x) => /_orders_sold$/.test(x.id) && x.data && x.data.payload); r.data.capturedAt = new Date(HEURE + 100000).toISOString(); r.updated_at = r.data.capturedAt; return { base: baseMutee, uid: /^harvest_(\d+)_/.exec(r.id)[1] }; })();
+const SUITE = process.env.SUITE === '1';
 const DISTS = String(process.argv[2] || '').split(',').filter(Boolean).map((d) => path.resolve(d));
 if (DISTS.length !== 2) { console.error('usage : vitesse-egalite.cjs <distAvant>,<distApres>'); process.exit(2); }
 const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Number);
@@ -75,10 +82,10 @@ async function passage(nav, port, W, mutee) {
   const ctx = await nav.newContext({ viewport: { width: W, height: tel ? 844 : 950 }, isMobile: tel, hasTouch: tel, locale: 'fr-FR', timezoneId: 'Europe/Paris', serviceWorkers: 'block', reducedMotion: 'reduce' });
   await ctx.addInitScript((heure) => {
     try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); } catch (_) {}
-    const V = Date; class F extends V { constructor(...a) { if (a.length === 0) super(heure); else super(...a); } static now() { return heure; } } window.Date = F;
+    const V = Date; const ici = () => heure + (window.__avance || 0); class F extends V { constructor(...a) { if (a.length === 0) super(ici()); else super(...a); } static now() { return ici(); } } window.Date = F;
     window.__lt = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
   }, HEURE);
-  const B = mutee ? baseMutee : base;
+  let B = mutee && !SUITE ? baseMutee : base;
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   await ctx.route(/^https:\/\/images\d*\.vinted\.net\//i, (r) => r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PHOTO }).catch(() => {}));
   await ctx.route('**/rest/v1/**', async (route) => { const rq = route.request();
@@ -92,6 +99,22 @@ async function passage(nav, port, W, mutee) {
   const out = {};
   const calme = async (sans = 2500, max = 40000) => { const t0 = Date.now(); for (;;) { const d = await pg.evaluate(() => { const L = window.__lt; return performance.now() - (L.length ? Math.max(...L.slice(-5).map((x) => x[0] + x[1])) : 0); }).catch(() => 1e9); if (d > sans || Date.now() - t0 > max) return; await attendre(300); } };
   const pret = (id) => pg.waitForFunction((id) => [...document.querySelectorAll(`[data-attente-ecran="${id}"][data-attente="pret"],[data-attente-ecran="${id}"][data-attente="plafond"]`)].some((x) => x.getClientRects().length && x.getBoundingClientRect().height > 40 && !x.closest('[data-copie-ecran],.vrm-attente-cache,[hidden]')), id, { timeout: 90000, polling: 250 }).then(() => true, () => false);
+  const prendre = async () => { await calme(); let e = null, avant = null; for (let i = 0; i < 8; i++) { e = await pg.evaluate(empreinte).catch(() => null); if (avant && e && JSON.stringify(e) === JSON.stringify(avant)) break; avant = e; await attendre(1500); await calme(1500, 15000); } return e || { texte: '', attrs: [], nombres: 0 }; };
+  if (SUITE) {
+    const aller = async (id) => { await pg.evaluate((id) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + id })), id); await attendre(1200); return pret(id); };
+    const vue = async (cle, id) => { const ok = await aller(id); out[cle] = { ok, ...(await prendre()) }; };
+    await pg.goto(`http://localhost:${port}/?tab=journee`, { waitUntil: 'commit', timeout: 90000 }).catch(() => {}); await pret('journee'); await calme();
+    for (const id of ECRANS) await vue('1 aller · ' + id, id);
+    for (const id of [...ECRANS].reverse()) await vue('2 retour · ' + id, id);
+    if (ECRANS.includes('ventes')) { const F = require('./_fsc.cjs'); await aller('ventes'); await calme();
+      const cle = await F.choisirCompte(pg, tel, 'ventes', 'vinted:' + base.accounts[1].vinted_user_id).catch(() => false);
+      out['3 compte choisi · ventes'] = { ok: !!cle, ...(await prendre()) }; await vue('3 compte choisi · compta', 'compta'); await vue('3 compte choisi · ventes encore', 'ventes');
+      await F.choisirCompte(pg, tel, 'ventes', 'tous').catch(() => {}); out['3 tous les comptes · ventes'] = { ok: true, ...(await prendre()) }; }
+    if (!(mutee && SUITE)) B = baseNeuve.base;   // MUTATION : la donnée neuve n'arrive pas à la construction d'après ⇒ rouge
+    await pg.evaluate((uid) => { window.__avance = 130000; for (const quoi of ['ventes', 'versements']) window.dispatchEvent(new CustomEvent('vrm:ext', { detail: { type: 'maj', quoi, uid } })); }, baseNeuve.uid); await attendre(4000);
+    for (const id of [...ECRANS, ...[...ECRANS].reverse()]) await vue((out['4 donnée neuve · ' + id] ? '5 donnée neuve, retour · ' : '4 donnée neuve · ') + id, id);
+    await ctx.close().catch(() => {}); return { out, erreurs };
+  }
   for (const id of ECRANS) {
     // Une page tuée par la machine (mémoire, charge) ne prouve rien dans un sens ni dans l'autre : un écran pas prêt est rechargé UNE fois.
     let ok = false;
@@ -113,7 +136,7 @@ async function passage(nav, port, W, mutee) {
 
 function comparer(A, B) {
   const ecarts = [];
-  for (const id of ECRANS) {
+  for (const id of SUITE ? [...new Set([...Object.keys(A), ...Object.keys(B)])] : ECRANS) {
     const a = A[id], b = B[id];
     if (!a || !b || !a.ok || !b.ok) { ecarts.push({ id, quoi: 'écran pas prêt', a: a && a.ok, b: b && b.ok }); continue; }
     if (a.texte !== b.texte) { const la = a.texte.split('\n'), lb = b.texte.split('\n'); let i = 0; while (i < la.length && la[i] === lb[i]) i++; ecarts.push({ id, quoi: 'texte', ligne: i, a: la.slice(i, i + 3).join(' ⏎ '), b: lb.slice(i, i + 3).join(' ⏎ ') }); }
@@ -133,12 +156,13 @@ function comparer(A, B) {
     await nav.close().catch(() => {});
     const bruit = comparer(a1.out, a2.out);
     const ecarts = comparer(a1.out, b.out);
-    const resume = (o) => ECRANS.map((id) => `${id} ${o[id] && o[id].ok ? o[id].nombres + ' nombres, ' + o[id].attrs.length + ' data-*' : 'PAS PRÊT'}`).join(' · ');
+    if (SUITE) { const meme = (x, y) => a1.out[x] && a1.out[y] && a1.out[x].texte === a1.out[y].texte; for (const [x, y, q] of [['2 retour · ventes', '3 compte choisi · ventes', 'le compte choisi'], ['3 tous les comptes · ventes', '4 donnée neuve · ventes', 'la donnée neuve']]) { const sans = !a1.out[y] || !a1.out[y].ok || meme(x, y); console.log(`  ${sans ? '❌' : '✅'} ${q} change bien l'écran (sinon l'étape ne prouve rien)`); if (sans) ko++; } }
+    const resume = (o) => (SUITE ? Object.keys(o) : ECRANS).map((id) => `${id} ${o[id] && o[id].ok ? o[id].nombres + ' nombres, ' + o[id].attrs.length + ' data-*' : 'PAS PRÊT'}`).join(' · ');
     console.log(`\n${W} px — avant : ${resume(a1.out)}`);
     console.log(`${W} px — après : ${resume(b.out)}`);
     if (bruit.length) { console.log(`  ⚠️ la construction d'avant diffère d'ELLE-MÊME (${bruit.length}) — mesure bruitée, pas une preuve :`); for (const x of bruit.slice(0, 6)) console.log('   ', JSON.stringify(x).slice(0, 400)); ko++; }
     if (ecarts.length) { console.log(`  ❌ avant ≠ après (${ecarts.length}) :`); for (const x of ecarts.slice(0, 8)) console.log('   ', JSON.stringify(x).slice(0, 500)); ko++; }
-    else if (!bruit.length) console.log(`  ✅ ${ECRANS.length} écrans : le même texte et les mêmes data-* (chaque nombre, chaque total, l'ordre des rangées)`);
+    else if (!bruit.length) console.log(`  ✅ ${Object.keys(a1.out).length} écrans : le même texte et les mêmes data-* (chaque nombre, chaque total, l'ordre des rangées)`);
     for (const [n, r] of [['avant', a1], ['après', b]]) if (r.erreurs.length) { console.log(`  ❌ erreurs de page (${n}) : ${[...new Set(r.erreurs)].slice(0, 3).join(' | ').slice(0, 300)}`); ko++; }
   }
   SRVS.forEach((s) => s.close());

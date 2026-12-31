@@ -62,7 +62,7 @@ const NOM_BASE = 'vrm-copies-ecrans';
 const MAGASIN = 'copies';
 export const PREFIXE_INDEX = 'vrm_copie_index:';
 // Les écrans qui ont une copie. `fiche:<id>` pour une fiche (même règle).
-export const ECRANS_COPIE = Object.freeze(['journee', 'annonces', 'ventes', 'achats', 'compta', 'messages']);
+export const ECRANS_COPIE = Object.freeze(['journee', 'annonces', 'ventes', 'achats', 'compta', 'messages', 'garage']);
 export const ecranCopiable = (e) => ECRANS_COPIE.includes(e) || /^fiche:[\w.:-]{1,80}$/.test(String(e || ''));
 
 const propreOwner = (o) => String(o || '').replace(/[^\w-]/g, '').slice(0, 64);

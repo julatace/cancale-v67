@@ -462,11 +462,15 @@ jobs:
       matrix:
         include:
           - { nom: égalité 390, cmd: 'LARGEURS=390 node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
+          - { nom: égalité d'un onglet à l'autre 390, cmd: 'SUITE=1 LARGEURS=390 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
+          - { nom: égalité d'un onglet à l'autre 1512, cmd: 'SUITE=1 LARGEURS=1512 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
+          - { nom: égalité d'un onglet à l'autre mutée (rouge attendu), cmd: 'MUTATION=1 SUITE=1 LARGEURS=390 ECRANS=journee,ventes,achats,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
           - { nom: égalité 1512, cmd: 'LARGEURS=1512 node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
           - { nom: égalité mutée (rouge attendu), cmd: 'MUTATION=1 LARGEURS=390 node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
           - { nom: copies 390, cmd: 'LARGEURS=390 CAPTURES=captures BANC_DIST=$PWD/dist node scripts/bancs/copie-aller-retour.cjs' }
           - { nom: copies 1512, cmd: 'LARGEURS=1512 CAPTURES=captures BANC_DIST=$PWD/dist node scripts/bancs/copie-aller-retour.cjs' }
           - { nom: copie-par-site, cmd: 'SHOTS=captures BANC_DIST=$PWD/dist node scripts/bancs/copie-par-site.cjs' }
+          - { nom: copie-par-site EN LIGNE (883e3e95e5), cmd: 'SHOTS=captures BANC_DIST=$PWD/dist-avant node scripts/bancs/copie-par-site.cjs' }
           - { nom: copies sur le code du bug (rouge attendu), cmd: 'LARGEURS=390 CAPTURES=captures BANC_DIST=$PWD/dist-bug node scripts/bancs/copie-aller-retour.cjs || true; BANC_DIST=$PWD/dist-bug node scripts/bancs/copie-par-site.cjs' }
           - { nom: onglets 390, cmd: 'SEUL=tour LARGEURS=390 PASSES=3 VISITES=5 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
           - { nom: onglets 1512, cmd: 'SEUL=tour LARGEURS=1512 PASSES=3 VISITES=5 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
