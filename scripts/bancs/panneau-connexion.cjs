@@ -273,6 +273,9 @@ const jetonsVus = (f, route) => f.gt.j.corps.filter((c) => c.includes(route)).ma
     await pg.screenshot({ path: path.join(SORTIE, 'panneau-connexion-chrome-1512-light-code-expire.png') });
     // nouveau code ⇒ le bon
     await attendreVerif(fr);
+    // (31 déc.) « Me connecter avec un code » se touche AUSSITÔT après « expiré » (le peintre du champ code d'avant le grisait).
+    { const d = await fr.evaluate(() => { const b = window.__racine.querySelector('[data-code-demander]'); return b ? { dis: b.disabled, t: b.textContent.trim() } : null; });
+      dit(!!d && d.dis === false, 'après « expiré » : « Me connecter avec un code » se touche tout de suite (jamais grisé en silence)', JSON.stringify(d)); }
     f.store.vrmCodeEnvoi = undefined; delete f.store.vrmCodeEnvoi; f.gt.codes.delete('google@exemple.fr');
     await toucherCadre(fr, '[data-code-demander]');
     await fr.waitForFunction(() => !!window.__racine.querySelector('#vrm-cx-code'), null, { timeout: 6000 }).catch(() => {});

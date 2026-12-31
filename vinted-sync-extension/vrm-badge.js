@@ -6631,11 +6631,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // (27 déc.) Une lecture ratée se retente 8 s plus tard, jamais en boucle : chaque échec redessinait le panneau, qui redemandait aussitôt.
     if (!force && listesRateAt && Date.now() - listesRateAt < 8000) return;
     listesEnVol = true; listesParti = Date.now(); listesErreur = '';
-    const attenteL = setTimeout(() => { if (listesEnVol && !listesMuettes && Date.now() - listesAt > 60000) { listesMuettes = true; if (carte.classList.contains('on')) rendre(); } }, MUET_APRES_MS + 1000);
+    const attenteL = setTimeout(() => { if (listesEnVol && !listesMuettes && !listesLentes && Date.now() - listesAt > 60000) { listesLentes = true; if (carte.classList.contains('on')) rendre(); } }, MUET_APRES_MS + 1000),
+      finL = setTimeout(() => { if (listesEnVol && !listesMuettes && Date.now() - listesAt > 60000) { listesLentes = false; listesMuettes = true; if (carte.classList.contains('on')) rendre(); } }, LISTES_FINAL_MS);
     try {
       chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'carteListes', tous: porteeTous, nMsg: msgN }, (r) => {
         void chrome.runtime.lastError;
-        listesEnVol = false; clearTimeout(attenteL);
+        listesEnVol = false; listesLentes = false; clearTimeout(attenteL); clearTimeout(finL);
         const vides = !!(r && r.ok && r.plateforme === 'vinted' && r.compte && r.annonces === null && r.ventes === null);
         listesMuettes = !(r && r.ok) || (vides && !!listes);
         if (r && r.ok) garderListes(r);
@@ -14020,7 +14021,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function etatPanneauHtml6(e, r) {
     if (!e || e.plateforme !== 'vinted' || !(e.vrm && e.vrm.connecte) || perime || e.bascule) return '';
     if (muet || listesMuettes) return muetHtml();
-    if (lent) return lentHtml();
+    if (lent || attente || listesLentes) return lentHtml();
     const bande = (k, t, d) => `<div class="ta6" role="status" data-etat-panneau="${k}"><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</div>`;
     const et = etatQuatre(e, r), arret = e.site && e.site.arret;
     // <repub-une-voix> une série qui attend la session : sa carte le dit, la bande ne le redit pas.
@@ -14564,7 +14565,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!e) {
       carte.classList.toggle('doigt', doigt);
       poserHtml(contenu, `${doigt ? `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>` : ''}<div class="tete"><b>VRM</b></div>
-        ${muet ? muetHtml() : pasSu || lignePerime ? resumeHtml(resumeEtat(null)) : `<p class="val gris" role="status" data-panneau-ouvre>${esc(TU('pm_ouvre'))}</p>`}
+        ${muet ? muetHtml() : attente ? lentHtml() : pasSu || lignePerime ? resumeHtml(resumeEtat(null)) : `<p class="val gris" role="status" data-panneau-ouvre>${esc(TU('pm_ouvre'))}</p>`}
         ${lignePerime || (pasSu && !muet ? `<div class="ligne"><div class="val gris">${esc(SI_MUETTE)}</div></div>` : '')}
         ${pasSu && !perime ? `<button class="b sec" data-reparer>${esc(TU('lg_reparer'))}</button>` : ''}${repHtml()}`);
       brancherReparer(); brancherBandeauTiers(carte);
@@ -15013,6 +15014,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // ══ 27 déc. — LE PANNEAU S'OUVRE TOUT DE SUITE, avec ce que l'appareil a déjà (fond : `panneauGarde`, vérifié pour CE compte) ══
   const MUET_APRES_MS = 3000;
+  // 31 déc. De 3 s jusqu'au VRAI délai : « VRM met du temps à répondre » (`attente`). Le fond répond toujours avant 8 s
+  //    (sa copie gardée, `deGarde`) : 10 s sans aucune réponse ⇒ il n'a vraiment pas répondu ⇒ « VRM ne répond pas » (`muet`).
+  //    Les listes n'ont pas de copie au fond : leur vrai délai est celui où le panneau les redemande (25 s), ou un refus.
+  const MUET_FINAL_MS = 10000, LISTES_FINAL_MS = 25000;
+  let attente = false, listesLentes = false;
   let muet = false, tourEtat = 0, tourVu = 0, sansReponse = 0, reponduAt = 0, relirePasSu = null;
   // 30 déc. Réponse gardée (`deGarde`) : le fond vit ⇒ « lent » et l'âge (`gardeAt`), jamais « ne répond pas ».
   let lent = false, lentAt = 0;   // une réponse de moins d'une minute : lente, pas muette — la bande ne clignote pas
@@ -15037,7 +15043,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const g = (w, h) => `<i class="fl6" style="width:${w};height:${h}px" aria-hidden="true"></i>`, n = (k) => `<span class="nav6" data-squelette-nav="${k}" aria-disabled="true">${ico6(k)}<span>${esc(nomPage6(k))}</span></span>`;
     return `<div class="vx6" data-vx data-squelette data-page="accueil"><nav class="side6" aria-label="VRM"><div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b></div><div class="grp6">${esc(TU('v6_general'))}</div>${n('accueil')}<div class="grp6">Vinted</div>${['annonces', 'ventes', 'achats', 'messages', 'favoris', 'parametres'].map(n).join('')}</nav>
       <div class="main6"><header class="tete6"><h1 data-vx-titre>${esc(nomPage6('accueil'))}</h1><span class="esp6"></span><button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
-      <div class="corps6"><div class="sq-in">${raison || muet || pasSu ? muetHtml(raison) : `<p class="note5" role="status" data-panneau-ouvre>${esc(TU('pm_ouvre'))}</p>`}<div class="sq6">${[1, 2, 3].map(() => `<div>${g('40%', 12)}${g('62%', 26)}${g('80%', 12)}</div>`).join('')}</div><div class="sq6 sq6-l">${[1, 2, 3, 4].map((i) => `<div>${g(38 + i * 9 + '%', 14)}${g('24%', 12)}</div>`).join('')}</div></div></div></div></div>`;
+      <div class="corps6"><div class="sq-in">${raison || muet || pasSu ? muetHtml(raison) : attente ? lentHtml() : `<p class="note5" role="status" data-panneau-ouvre>${esc(TU('pm_ouvre'))}</p>`}<div class="sq6">${[1, 2, 3].map(() => `<div>${g('40%', 12)}${g('62%', 26)}${g('80%', 12)}</div>`).join('')}</div><div class="sq6 sq6-l">${[1, 2, 3, 4].map((i) => `<div>${g(38 + i * 9 + '%', 14)}${g('24%', 12)}</div>`).join('')}</div></div></div></div></div>`;
   }
   async function ouvrirGarde() {
     if (CADRE || LISTES || etat) return;
@@ -15053,22 +15059,23 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // La bande du haut : VRM ne répond pas, et le geste.
   const muetHtml = (raison = '') => `<div class="ta6" role="status" data-panneau-muet><div class="ta6-t"><b>${esc(raison || TU('pmu_titre'))}</b><small>${esc(TU(etat && etat.vrm && !raison ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
-  const lentHtml = () => `<div class="ta6" role="status" data-panneau-lent${lentAt ? ` data-garde-at="${esc(String(lentAt))}"` : ''}><div class="ta6-t"><b>${esc(TU('pml_titre'))}</b><small>${esc(lentAt && depuis(lentAt) ? TU('pml_age', { r: depuis(lentAt) }) : TU('pm_garde'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
-  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; sansReponse = 0; reponduAt = 0; listesMuettes = false; listesRateAt = 0; listesEnVol = false; rendre(); rafraichir(); chargerListes(true); }, true);
+  const lentHtml = () => `<div class="ta6" role="status" data-panneau-lent${lentAt ? ` data-garde-at="${esc(String(lentAt))}"` : ''}><div class="ta6-t"><b>${esc(TU('pml_titre'))}</b><small>${esc(lentAt && depuis(lentAt) ? TU('pml_age', { r: depuis(lentAt) }) : TU(etat && etat.vrm ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
+  carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; attente = false; sansReponse = 0; reponduAt = 0; listesMuettes = false; listesLentes = false; listesRateAt = 0; listesEnVol = false; rendre(); rafraichir(); chargerListes(true); }, true);
   async function rafraichir() {
     if (!vivant()) { hote.remove(); return; }          // extension rechargée : cette carte est orpheline
     if (LISTES) { chargerListes(true); rendreListesSeules(); return; }
     // (27 déc.) 3 s sans réponse ⇒ c'est DIT (« VRM ne répond pas », « Réessayer »), jamais « Vérification… » sans fin ; ce qui est affiché reste.
     if (!sansReponse) sansReponse = Date.now();   // depuis la PREMIÈRE demande restée sans réponse : une relecture de plus ne repousse pas la phrase
-    const tour = ++tourEtat, dire = setTimeout(() => { if (sansReponse && Date.now() - sansReponse >= MUET_APRES_MS - 50 && !muet && Date.now() - reponduAt > 60000) { muet = true; rendre(); } }, MUET_APRES_MS);
+    const tour = ++tourEtat, dire = setTimeout(() => { if (sansReponse && Date.now() - sansReponse >= MUET_APRES_MS - 50 && !muet && !attente && Date.now() - reponduAt > 60000) { attente = true; rendre(); } }, Math.max(0, sansReponse + MUET_APRES_MS - Date.now())),
+      finir = setTimeout(() => { if (sansReponse && Date.now() - sansReponse >= MUET_FINAL_MS - 50 && !muet && Date.now() - reponduAt > 60000) { attente = false; muet = true; rendre(); } }, Math.max(0, sansReponse + MUET_FINAL_MS - Date.now()));
     const r = await demander();
-    clearTimeout(dire);
+    clearTimeout(dire); clearTimeout(finir);
     if (r === undefined) { hote.remove(); return; }
     if (tour < tourVu) return;   // une réponse partie avant une autre déjà affichée
     tourVu = tour;
     if (r) reponduAt = Date.now();
     lent = !!(r && r.deGarde); lentAt = lent ? Math.max(0, Number(r.gardeAt) || 0) : 0;
-    if (r || tour === tourEtat) { muet = false; sansReponse = 0; }
+    if (r || tour === tourEtat) { muet = false; attente = false; sansReponse = 0; }
     pasSu = r === null;
     if (r) garderConnu(r);
     if (r && listes && listes.compte && r.site && r.site.id && String(listes.compte.id) !== String(r.site.id) && listes.plateforme === r.plateforme) { listes = null; listesAt = 0; }   // un autre compte est ouvert : jamais les listes du précédent
@@ -15441,9 +15448,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // chiffres. Coller ou remplir d'un coup un code complet le valide tout seul.
   function brancherCases() {
     const c = champ('vrm-cx-code'), boite = formulaireEl.querySelector('[data-cases]');
-    const valider = formulaireEl.querySelector('[data-code-valider]');
     if (!c || !boite) return;
     const peindre = () => {
+      // 31 déc. : le rendu garde les nœuds ; après « expiré », CE champ devient le champ e-mail et « Valider » devient
+      //  « Me connecter avec un code » — ce peintre d'avant ne touche plus à rien (il grisait le bouton de la demande).
+      if (!formulaireEl || champ('vrm-cx-code') !== c || !boite.isConnected) return;
+      const valider = formulaireEl.querySelector('[data-code-valider]');
       const v = String(c.value || '');
       const n = Math.max(LONG_CODE, Math.min(10, v.length));
       let cases = boite.querySelectorAll('.case');
