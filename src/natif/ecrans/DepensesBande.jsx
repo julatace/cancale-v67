@@ -18,9 +18,9 @@ import './depenses-bande.css';
 const eur = (x) => { if (x == null) return '—'; const n = Math.round(Number(x) * 100) / 100, d = Number.isInteger(n) ? 0 : 2; return monnaie(n, 'EUR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
 // Dans une case étroite : sans centimes dès 1 000 € (la règle des montants d'Aujourd'hui) ; la feuille porte le montant exact.
 const eurCase = (x) => (x != null && Math.abs(x) >= 1000 ? monnaie(Math.round(x), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : eur(x));
-// Dès 100 €, l'écart d'une case s'arrondit à l'euro (la feuille le dit au centime) : à 390 px la troisième case coupait « vs avant » en plein mot. Trop long encore (320 px,
+// Dès 10 €, l'écart d'une case s'arrondit à l'euro (la feuille le dit au centime) : à 390 px la troisième case coupait « vs avant » en plein mot. Trop long encore (320 px,
 // texte agrandi) : « vs avant » descend ENTIER hors de la ligne, jamais une moitié de mot.
-const texteEcart = (x) => { const a = Math.abs(x); return Math.round(x * 100) === 0 ? tr('dpb.pareil') : tr('dpb.vsAvant', { m: ((x > 0 ? '+' : '\u2212') + eurCase(a >= 100 ? Math.round(a) : a)).replace(/ /g, '\u00a0') }).replace(/(vs\.?) /, '$1\u00a0'); };
+const texteEcart = (x) => { const a = Math.abs(x); return Math.round(x * 100) === 0 ? tr('dpb.pareil') : tr('dpb.vsAvant', { m: ((x > 0 ? '+' : '\u2212') + eurCase(a >= 10 ? Math.round(a) : a)).replace(/ /g, '\u00a0') }).replace(/(vs\.?) /, '$1\u00a0'); };
 const maj = (t) => t.charAt(0).toLocaleUpperCase(localeCourante()) + t.slice(1);
 const jourLong = (ms) => { try { return new Date(ms).toLocaleDateString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 const heure = (ms) => { try { return new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
