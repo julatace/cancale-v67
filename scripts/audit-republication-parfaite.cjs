@@ -164,10 +164,12 @@ async function auditer() {
   // B7 : tué il y a 30 s seulement : la requête peut encore aboutir ⇒ on attend, rien n'est lu ni renvoyé.
   { const f = monter({ ancienne: 'partie', vb: VB({ etat: 'brouillon-range', draftId: '88001', supprime: true }), brouillonLigne: true, store: jobInterrompu('envoi', 30000) }); await tick(f);
     dit(gestes(f.j).length === 0 && f.store.vrmRepubAttente && f.store.vrmRepubAttente['9101'], "B7 — tué il y a 30 s : on attend que la requête ait fini (rien lu, rien renvoyé, le job reste)", `seq=${seq(f.j)}`); }
-  // B8 : tué après l'envoi ; la relecture ne dit rien de clair ⇒ « incertain », rien renvoyé (comme avant).
+  // B8 : tué après l'envoi ; la relecture ne dit rien de clair ⇒ relue encore (6 fois au plus, 31 déc. <serie-tient-regle>), puis « incertain » ; rien n'est jamais renvoyé.
   { const f = monter({ ancienne: 'partie', lectureBrouillon: { status: 200, body: { item: { id: 88001 } } }, vb: VB({ etat: 'brouillon-range', draftId: '88001', supprime: true }), brouillonLigne: true, store: jobInterrompu('envoi', 3 * 60000) }); await tick(f);
+    const attend = !finDe(f) && !!(f.store.vrmRepubAttente || {})['9101'];
+    for (let k = 0; k < 8 && !finDe(f); k++) { const j = (f.store.vrmRepubAttente || {})['9101']; if (j) j.enCoursLe = Date.now() - 3 * 60000; await tick(f); }
     const fin = finDe(f);
-    dit(n(f.j, 'M') === 0 && fin && fin.etape === 'incertain', "B8 — relecture sans réponse claire : « incertain », jamais une seconde mise en ligne", JSON.stringify({ seq: seq(f.j), fin: fin && fin.etape })); }
+    dit(attend && n(f.j, 'M') === 0 && fin && fin.etape === 'incertain', "B8 — relecture sans réponse claire : « incertain », jamais une seconde mise en ligne", JSON.stringify({ seq: seq(f.j), fin: fin && fin.etape })); }
   // B9 : « mise en ligne incertaine » puis « Reprendre » : le brouillon relu est en ligne ⇒ fait, 0 envoi.
   { const f = monter({ ancienne: 'partie', brouillonVu: 'en-ligne', vb: VB({ etat: 'mise-en-ligne-incertaine', draftId: '88001', supprime: true }), brouillonLigne: true }); const r = await reprendre(f);
     dit(r && r.etape === 'fait' && n(f.j, 'M') === 0 && vb(f).etat === 'fait', "B9 — mise en ligne restée sans réponse : « Reprendre » relit le brouillon, il est en ligne ⇒ fait, rien renvoyé", JSON.stringify({ r: r && (r.etape || r.code || r.absent), seq: seq(f.j) })); }

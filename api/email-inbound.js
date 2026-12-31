@@ -864,9 +864,7 @@ async function pushOnce(payload, categorie, alias = [], aussi = []) {
     if (!(await pushCategorieActive(cat))) return;
     // `_cat` est un marqueur interne : il ne part pas dans la notification.
     const { _cat, ...notif } = payload || {};
-    // (29 déc.) `quand` : l'heure de l'E-MAIL (sa date d'origine) — le réveil ne dit plus « cette nuit » d'un code arrivé l'après-midi.
-    const emailAt = (contexteVendeur.getStore() || {}).emailAt;
-    if (await shouldNotify(notif.tag ? [notif.tag, ...alias] : null, aussi)) { await sendPushToAll({ ...notif, cat, ...(emailAt && notif.quand == null ? { quand: emailAt } : {}) }); return true; }
+    if (await shouldNotify(notif.tag ? [notif.tag, ...alias] : null, aussi)) { await sendPushToAll({ faitAt: (contexteVendeur.getStore() || {}).emailAt || null, ...notif, cat }); return true; }
     return false;
   } catch (_) { return false; }
 }
@@ -2602,7 +2600,7 @@ export async function notifierRetraitConversation(tx) {
   if (!n) return { status: 200, envoye: false, raison: 'sans-code' };
   const at = Date.parse(e.at || '');
   if (!(at > Date.now() - RETRAIT_NOTIF_AGE_MAX_MS)) return { status: 200, envoye: false, raison: 'ancien' };
-  const envoye = await pushOnce({ ...n.payload, evt: 'retirer', site: 'vinted' }, 'colis', [], n.aussi);
+  const envoye = await pushOnce({ ...n.payload, faitAt: e.at || null, evt: 'retirer', site: 'vinted' }, 'colis', [], n.aussi);
   return { status: 200, envoye: !!envoye };
 }
 
@@ -3062,7 +3060,7 @@ export async function traiterEmail(req, res) {
     corpsBrut = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     if(!req.__ownerForce && ['gmail-shared','gmail-v2'].includes(corpsBrut?.source) && cleValide(req)===null){res.status(503).json({ok:false,error:'cle-non-configuree',message:'Configure la même clé de réception dans VRM et le script Gmail collectif.'});return;}
     mail = normalizeInbound(corpsBrut);
-    const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);contexte.emailAt=dateDeLEmail(corpsBrut);}   // (29 déc.) `emailAt` : l'heure de l'e-mail, portée par sa notification (`quand`)
+    const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);contexte.emailAt=dateDeLEmail(corpsBrut);}   // (29 déc.) `emailAt` : l'heure de l'e-mail, portée par sa notification (`faitAt`)
   }
   catch (_) {
     // Pas de rangement chez le propriétaire de l'installation si l'identité

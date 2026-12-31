@@ -938,6 +938,17 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
 :root:root body .n-v4-a-envoyer { display: flex !important; align-items: flex-end !important; height: 28px !important; min-width: 0; overflow: hidden; }
 :root:root body .n-v4-a-envoyer-l { margin: 0 0 8px; min-width: 0; font-size: 13px; line-height: 16px; font-weight: 500; color: var(--n-v3-gris, var(--n-encre-2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 :root:root body .n-v4-a-envoyer-m { font-weight: 600; color: var(--n-v3-encre, var(--n-encre)); }
+/* (31 déc., v19-vrai — capture de Julien : « 152 € aujourd’hui » collé au sous-titre, « Montant des articles… » collé aux jours) Les deux
+   textes respirent DANS la place qu'ils ont déjà : 5 px et 8 px plus bas, aucune hauteur ne change, rien d'autre ne bouge. */
+/* Dans la couche vrm-v3 : un « !important » de couche l'emporte sur un « !important » hors couche. */
+@layer vrm-v3 {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
+  :root:root body .n-v4-j-gauche .n-v4-graphe .n-v4-touche-val { top: -13px !important; }
+  :root:root body .n-v4-j-gauche .n-v4-a-envoyer-l { margin-bottom: 0 !important; }
+  /* « 118 ventes · +181 % vs sem. passée, même heure » tient en entier (à 15 px, « +181 % » la coupait) ; la hauteur ne change pas. */
+  :root:root body [data-v4-ecart]:not([data-v4-ecart=""]) .n-v4-sous { font-size: 14px !important; }
+}
+}
 
 /* (24 déc., aujourdhui-finitions) « Créer une nouvelle annonce » sous LE bouton : la même largeur que lui (au téléphone elle était
    rentrée de 22 px de chaque côté ; à l'ordinateur elle débordait le bouton, borné à 380 px).
@@ -954,9 +965,6 @@ html[data-pastille-flotte][data-etat-flotte] .vrm-main::after { height: calc(var
 :root:root[data-pastille-flotte], :root:root:root[data-pastille-flotte] body .vrm-app-shell .vrm-main { scroll-padding-bottom: calc(var(--vrm-pastille-h, 52px) + 116px + env(safe-area-inset-bottom, 0px)); }
 :root:root body .n-v4-pastille[data-pastille-saisie] { opacity: 0 !important; visibility: hidden !important; transition: opacity .16s ease, visibility 0s linear .16s; }
 
-/* (29 déc., capture de Julien) Un solde lu il y a plus de 24 h n'est pas celui d'aujourd'hui : le montant est ESTOMPÉ (gris, plus léger) et
-   sa ligne dit « À relire · 19 nov. » (src/natif/ecrans/Aujourdhui.jsx `pmAncien`). La case garde sa hauteur : rien ne bouge. */
-html:root:root body [data-pm-vieux="1"] .n-v4-case-v, html:root:root body [data-pm-vieux="1"] .n-v4-case-v * { color: var(--n-v3-gris) !important; font-weight: 500 !important; }
 /* (29 déc.) « Montant des articles à envoyer » collait aux lettres des jours (4 px) : la ligne part 12 px sous elles, dans la même place
    de 28 px (rien ne bouge en dessous). */
 :root:root body .n-v4-a-envoyer:not(:empty) { align-items: flex-start !important; padding-top: 12px !important; box-sizing: border-box !important; }

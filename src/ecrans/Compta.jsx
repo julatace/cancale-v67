@@ -53,7 +53,7 @@ import { serieJours, serieMois, herosBenefice, annuleesPeriode } from '../argent
 import { jourVente } from '../ventesJours.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
 import { cascadeDe } from '../argent/reste.js';
-import { listeVendu, listeRecu, parJour, parMois, sommeC } from '../argent/quatre.js';
+import { listeVendu, listeRecu, parJour, parMois, sommeC, nombreSousMontant } from '../argent/quatre.js';
 import { CLE_COTE, coteValide, duCote, sitesDe, choixCotes, beneficeDuCote } from '../argent/cote.js';   // (28 déc.) un côté Vinted, un côté eBay, les deux
 import { lireLocal, ecrireLocal } from '../stockageSur.js';
 import { heureLue, Plus } from '../argent/QuatreCarres.jsx';
@@ -4832,8 +4832,8 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     // (27 déc., Julien : « pas de phrase, dans des carrés ») LES QUATRE CARRÉS et leurs barres : les valeurs ci-dessus, et la liste
     // exacte de chacune (src/argent/quatre.js). Le porte-monnaie est un état d'aujourd'hui : le même au Mois et à l'Année.
     { const LP = S.live || null, pcP = LP && Array.isArray(LP.walletParCompte) ? LP.walletParCompte : null, titres = new Map([...achatDe].map(([k, r]) => [k, String(r[7] || '')])), titreDe = (id) => titres.get(String(id)) || '';
-      const sousP = LP && LP.walletAt ? [LP.walletSur > LP.walletComptes ? tr('q4.comptesSur', { n: LP.walletComptes, m: LP.walletSur }) + ' · ' + tr('q4.ouvreVinted') : heureLue(LP.walletAt)].join('') : LP && LP.walletDispo === null ? tr('q4.ouvreVinted') : '';
-      const porte = (cle, champ) => ({ cle, valeur: !LP ? undefined : LP[champ] == null ? null : LP[champ], auMoins: !!(LP && LP.walletSur > LP.walletComptes), sous: sousP,
+      const sousP = LP && LP.walletComptes === 0 && LP.walletSur ? tr('q4.ouvreVinted') : LP && LP.walletAt ? [LP.walletSur > LP.walletComptes ? tr('q4.comptesSur', { n: LP.walletComptes, m: LP.walletSur }) : heureLue(LP.walletAt)].join('') : LP && LP.walletDispo === null ? tr('q4.ouvreVinted') : '';
+      const porte = (cle, champ) => ({ cle, valeur: !LP ? undefined : LP[champ] == null ? null : LP[champ], auMoins: !!(LP && LP.walletSur > LP.walletComptes && LP[champ] != null), couverture: !!(LP && LP.walletSur > LP.walletComptes && LP.walletComptes > 0) /* « 2 comptes sur 3 » dit déjà la part lue : « au moins » devant la coupait à 390 px */, sous: LP && LP[champ] === null && LP.walletComptes > 0 && LP.walletSur > LP.walletComptes ? tr('v4.pm.autres') : sousP,   // (31 déc., v19-vrai) « — » dit le geste, le même que sur Aujourd'hui
         // (29 déc., banc argent-mois) Le carré dit le PORTE-MONNAIE lu chez Vinted : son identité est `data-v2-argent-porte`, jamais
         // `data-v2-argent-fait="attente"`, qui nomme l'argent à venir des VENTES (`valeurChiffre('attente')`, l'écran « Argent à venir »).
         // Deux notions sous un même nom : le premier venu était lu pour l'autre (« 0,00 € » au lieu des 318,73 € à venir).
@@ -4885,9 +4885,11 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         // (29 déc., revue argent n° 19) Un MOIS PASSÉ n'a pas `V.vendu` : la couverture de SA période (`venduEntre`, la règle de la carte),
         // jamais « complet » faute de l'avoir lue (un compte pas lu ⇒ « au moins », comme le mois en cours et l'année).
         const partielV = V.vendu ? !!V.vendu.partiel : (() => { const x = venduEntre(de, a); return !!(x && x.partiel); })();
+        const pubR = !unCote && V.mode === 'mois' && S.ligneUrssaf && Array.isArray(S.ligneUrssaf.mois) ? S.ligneUrssaf.mois.find((m) => m && m.ym === V.cle) : null;
+        const nR = nombreSousMontant(recu, vR, pubR && Math.round(Number(pubR.ca) * 100) === Math.round(Number(vR) * 100) ? pubR.n : null), nV = nombreSousMontant(vendu, vV);
         V.quatre = [
-          { cle: 'vendu', valeur: vV, auMoins: partielV, sous: vendu && vV != null ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
-          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: recu && vR != null ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
+          { cle: 'vendu', valeur: vV, auMoins: partielV, sous: nV != null ? tr('q4.nVentes', { n: nV }) : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
+          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: nR != null ? tr('q4.nVentes', { n: nR }) : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
           ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
         V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, attente: coteAttend, benefice: coteAttend ? undefined : unCote ? beneficeDuCote(V.R, cote) : null } : null;
         V.joursAttente = !V.jours && (S.vendu === undefined || coteAttend);   // (28 déc., v18-visuel2) en lecture : la place des points est tenue (ArgentV4 `BarresAttente`)

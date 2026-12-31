@@ -1770,6 +1770,7 @@ import { ECRANS_STOCK } from "./abonnement/stockOffre.js";   // (23 déc., achat
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
 import { venteHorsPlanUid, demarrerPlan, signaturePlan, suivrePlan, reglePlanCourante } from "./abonnement/planVentes.js";
 import { brancherLectureOuverture } from "./abonnement/lecturePonctuelle.js";
+import { brancherCaptures, captureNotee } from './heureDonnees.js';
 import { attributionPermise, noterLectureNumero } from "./abonnement/numerosOffre.js";   // (21 déc. soir) numéros VRM : Tout VRM seul
 // (21 déc. nuit) LA proposition d'offre de l'app. (22 déc., train ext 11) chargée À LA DEMANDE : elle ne sert qu'à l'aperçu flouté
 // (sans abonnement) et tirait sa feuille (choixForfait.css) dans l'ouverture de CHAQUE écran (banc budget-vitesse : Achats + 16 Ko).
@@ -2728,7 +2729,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.823.2';
+const EXT_ATTENDUE = '5.823.3';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -8493,7 +8494,8 @@ const _harvestSeen = {};
 // (8 déc., fix-ventes-glisser) Table remplie en place, lue par `txnPartiPlusFrais` dans « commandes à vérifier » (Ma journée) :
 // TOUTE écriture passe par `poserHarvestSeen`, qui fait monter `versionMemoire()` (dans la clé, src/versionDonnees.js) — sinon
 // une liste relue plus tard laisserait la vente « à envoyer » figée (audit-cle-verifier).
-const poserHarvestSeen = (k, t) => { if (_harvestSeen[k] !== t) { _harvestSeen[k] = t; toucherMemoire(); } };
+const poserHarvestSeen = (k, t) => { if (_harvestSeen[k] !== t) { _harvestSeen[k] = t; toucherMemoire(); captureNotee(); } };
+brancherCaptures(() => _harvestSeen);   // (31 déc., v19-vrai) l'heure écrite à côté d'une donnée est celle de SA capture (src/heureDonnees.js)
 const harvestAgeMs = (uid, type) => { const t = _harvestSeen[`${uid}_${type}`]; return t ? (Date.now() - t) : null; };
 // ══════════════════════════════════════════════════════════════════════════════
 // UNE ANNONCE SUPPRIMÉE SUR VINTED SORT DE VRM TOUT DE SUITE (10 octobre, 5.165)
@@ -12550,7 +12552,13 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
   const s = o.status || ''; const tus = tusDe(o);
   // (6 nov.) Vue par e-mail, pas encore dans la liste lue chez Vinted (src/venteEmailFraiche.js) :
   // aucun état deviné — elle le dit.
-  if (o._venteEmail) return { label: 'Vue par e-mail', color: C.warn, step: 1, aide: STATUT_VENTE_EMAIL + '.' };
+  // (31 déc., v19-vrai) …sauf ce qui est PROUVÉ : son colis pris en charge (le n° de SON bordereau chez le transporteur, la règle de Colis).
+  // Mesuré : « À expédier 5 » dans Ventes pour 2 colis à envoyer, les trois autres déposés la veille et l'avant-veille.
+  if (o._venteEmail) {
+    const rdE = raisonDepartPubliee(o.transaction_id);
+    if (rdE) return { label: rdE.type === 'colis-fait' ? 'Posté' : 'Envoyée', color: C.blue || C.accent, step: 2, depart: rdE.type, aide: `${rdE.phrase}. ${STATUT_VENTE_EMAIL}.` };
+    return { label: 'Vue par e-mail', color: C.warn, step: 1, aide: STATUT_VENTE_EMAIL + '.' };
+  }
   // « Commande non réclamée - Retournée à l'expéditeur » n'est PAS un
   // remboursement établi (le mot « expéditeur » faisait conclure « expédiée
   // puis remboursée ») : la paire revient, Vinted rembourse souvent tout seul.
@@ -35524,6 +35532,9 @@ function AppCoeur() {
   // sont plus forcés (règle du 1er nov., faite pour un vendeur Vinted). Pas su (`null`) ⇒ la règle d'avant.
   const sansVintedProfil = Array.isArray(profilSites.plateformes) && !profilSites.plateformes.includes('vinted');
   const lbcUtiliseCoque = lbcCoqueLu === true && Array.isArray(lbcVentes && lbcVentes.ventes) && lbcVentes.ventes.length > 0;
+  // (31 déc., banc navigation-tache E) Ses ventes Leboncoin PAS LUES (panne) alors que VRM en a une trace rangée : le site reste dans « Toutes »,
+  // qui le dit « pas lu » (VentesToutes) — sinon ses ventes manquaient sans un mot, un total partiel qui se dit complet (§5).
+  const lbcPasLuCoque = lbcCoqueLu === null && !!(sitesLus && sitesLus.leboncoin);
   const sitesPresents=useMemo(()=>{
     const s=new Set();
     // (1er nov., vendeur neuf) VINTED EST TOUJOURS LÀ — c'est le site principal :
@@ -35548,10 +35559,10 @@ function AppCoeur() {
     const o=filtrerOuvertes(s, proprioPf);
     // (29 déc.) … SAUF Leboncoin quand il l'UTILISE (au moins une vente Leboncoin LUE par l'extension) : « Bientôt » ferme les gestes,
     // jamais ses vraies ventes (§5) — « Toutes » les montre, comme « À expédier » (Comptabilite `voitCapte`).
-    if(lbcUtiliseCoque) o.add('leboncoin');
+    if(lbcUtiliseCoque || lbcPasLuCoque) o.add('leboncoin');
     if(!o.size) o.add('vinted');
     return o;
-  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|'),proprioPf,clePf,lbcUtiliseCoque]);
+  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|'),proprioPf,clePf,lbcUtiliseCoque,lbcPasLuCoque]);
   SITES_COQUE.v = sitesPresents ? [...sitesPresents] : ['vinted'];
   // Les sites RELIÉS (un compte Vinted, une lecture Leboncoin / eBay / Vestiaire) — pas « présents » : Vinted et Vestiaire
   // sont toujours dans `sitesPresents`. Servent à « Plus » (une rangée par plateforme) et aux achats des autres sites.

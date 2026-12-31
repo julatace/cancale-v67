@@ -56,6 +56,15 @@ export function enVenteDe(annonces) {
   return out;
 }
 
+// Les colis « à retirer » reliés à LEUR achat, en lignes d'`agreger` ; null = la publication ne les détaille pas (ou pas tous).
+function colisRetirer(retirer, nRet, comptes) {
+  const L = retirer && Array.isArray(retirer.colis) ? retirer.colis : null;
+  if (!L || L.length !== nRet) return null;
+  const login = new Map((Array.isArray(comptes) ? comptes : []).filter((x) => x && x.uid != null).map((x) => [str(x.uid), str(x.login || x.uid)]));
+  return L.map((x) => (Array.isArray(x) && Array.isArray(x[9]) ? x[9] : null)).filter(Boolean)
+    .map((x) => { const p = Number(x[2]); return { site: 'vinted', compte: login.get(str(x[0])) || str(x[0]), articles: 1, cent: Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null }; });
+}
+
 // achats : la publication `vrm_achats_stats` ({ L, depuis }) · null pas lue · undefined en cours.
 // retirer : `vrm_colis_retirer` ({ total }) · aVenir : `argentAVenir(...)` · stock : `vrm_stats_stock` ({ enVente }).
 // de, a : la période choisie (ms, `a` exclu). garde(site, compte) : le compte entre-t-il dans les totaux ? (les comptes choisis).
@@ -75,8 +84,9 @@ export function coupDoeil({ achats, retirer, aVenir, stock, de, a, garde = () =>
     else {
       // Récupéré : les achats DE LA PÉRIODE (date d'achat, la règle de « Dépensé ») dont l'étape dit « arrivé ». Leurs articles, leur coût.
       T.recupere = { cle: 'recupere', etat: 'lu', ...agreger(dansP.filter((l) => l.etat === 'a'), { articles: true }), sansEtape: dansP.filter((l) => !l.etat).length };
-      // En route : l'étape d'aujourd'hui (pas une période) — expédiés, pas encore au point.
-      T.route = { cle: 'route', etat: 'lu', ...agreger(vivants.filter((l) => l.etat === 'r'), { articles: true }), sansEtape: vivants.filter((l) => !l.etat).length };
+      // En livraison : l'étape d'aujourd'hui (pas une période) — payés ou expédiés, pas encore au point : le même ensemble, le même mot et le
+      // même nombre que l'onglet « En livraison » d'Achats (31 déc., v19-vrai ; les expédiés seuls donnaient 30 à côté de 35).
+      T.route = { cle: 'route', etat: 'lu', ...agreger(vivants.filter((l) => l.etat === 'r' || l.etat === 'y'), { articles: true }), sansEtape: vivants.filter((l) => !l.etat).length };
     }
     T._retirerAchats = etatsLus || !vivants.length ? vivants.filter((l) => l.etat === 'p') : null;
   }
@@ -85,11 +95,16 @@ export function coupDoeil({ achats, retirer, aVenir, stock, de, a, garde = () =>
   if (retirer === undefined) T.retirer = passu('retirer', 'enCours');
   else if (nRet == null) T.retirer = passu('retirer', 'retirerPasLu');
   else {
-    const R = T._retirerAchats ? agreger(T._retirerAchats) : null;
+    // (31 déc., v19-vrai) LE COÛT DE CES COLIS-LÀ : chaque colis publié porte SON achat relié par identité ([9] : compte, transaction, prix).
+    // Additionner les achats « à retirer » de l'étape Vinted donnait un autre ensemble (mesuré : « 4 colis » avec le prix de 6 ; « 3/6 avec
+    // prix » quand les six prix sont lus). Sans le détail (publication d'avant), un ensemble plus grand que le nombre ne dit pas de coût.
+    const colis = colisRetirer(retirer, nRet, comptes);
+    const R0 = colis ? agreger(colis) : T._retirerAchats ? agreger(T._retirerAchats) : null;
+    const R = R0 && R0.m > nRet ? null : R0;
     const sans = R ? Math.max(0, nRet - R.m) : nRet;
     const parts = R && R.m <= nRet ? [...R.parts, ...(sans ? [{ cle: '_sans', site: '', compte: '', n: sans, m: sans, k: 0, c: null, auMoins: false }] : [])] : null;
     const k = R ? Math.min(R.k, nRet) : 0;
-    T.retirer = { cle: 'retirer', etat: 'lu', n: nRet, m: nRet, k, c: R && R.c != null && nRet > 0 ? R.c : null, auMoins: k > 0 && k < nRet, sansAchat: sans, parts, raisonCout: R ? '' : 'achatsPasLus' };
+    T.retirer = { cle: 'retirer', etat: 'lu', n: nRet, m: nRet, k, c: R && R.c != null && nRet > 0 ? R.c : null, auMoins: k > 0 && k < nRet, sansAchat: sans, parts, raisonCout: R0 ? '' : 'achatsPasLus' };
   }
   delete T._retirerAchats;
   // ── L'ARGENT QUI ARRIVE : vendu, pas encore versé (la règle `argentAVenir`) ──
@@ -137,7 +152,7 @@ export function publicationCoupDoeil({ achats, retirer, aVenir, stock, garde = (
     ? { lignes: [], parCompte: (aVenir.parCompte || []).filter((g) => garde(SITE_DE_PLATEFORME[g.plateforme] || str(g.plateforme).toLowerCase(), str(g.compte))).map((g) => ({ plateforme: g.plateforme, compte: g.compte, n: g.n, eur: g.eur })),
       manque: aVenir.manque || [], nonComptees: (aVenir.nonComptees || []).map((x) => ({ plateforme: x.plateforme, compte: x.compte })), bloquees: { n: aVenir.bloquees ? aVenir.bloquees.n || 0 : 0 } }
     : null;
-  return { v: 1, achats: L ? { L, depuis: achats.depuis } : null, retirer: retirer && Number.isFinite(Number(retirer.total)) ? { total: Number(retirer.total) } : null,
+  return { v: 1, achats: L ? { L, depuis: achats.depuis } : null, retirer: retirer && Number.isFinite(Number(retirer.total)) ? { total: Number(retirer.total), ...(Array.isArray(retirer.colis) ? { colis: retirer.colis.map((x) => (Array.isArray(x) && Array.isArray(x[9]) ? [0, 0, 0, 0, 0, 0, 0, 0, 0, [str(x[9][0]), 0, Number(x[9][2]) || 0]] : 0)) } : {}) } : null,
     aVenir: av, stock: stock && stock.enVente ? { enVente: { ...stock.enVente, parCompte: Object.fromEntries(Object.entries(stock.enVente.parCompte || {}).filter(([c]) => garde('vinted', c))) } } : null,
     comptes: (Array.isArray(comptes) ? comptes : []).filter((x) => x && garde(x.site || 'vinted', str(x.login || x.uid))).map((x) => ({ uid: str(x.uid), login: str(x.login), site: x.site || 'vinted' })) };
 }

@@ -52,7 +52,7 @@ export function QuatreCarres({ cases, montant, periode = '', jours = null }) {
           <Tag key={x.cle} type={x.liste ? 'button' : undefined} className="q4-c" data-q4-cle={x.cle} data-q4-c={cents(x.valeur)} onClick={x.liste ? () => setOuvert(x.cle) : undefined} {...(x.attrs || {})}>
             <span className="q4-mot">{tr('q4.' + x.cle)}{x.mini && jours ? <MiniCarre J={jours} k={x.mini}/> : null}</span>
             <b className="q4-n">{x.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : texte}</b>
-            <span className="q4-s">{[x.auMoins && !passu ? tr('q4.auMoins') : '', x.sous].filter(Boolean).join(' · ') || '\u00a0'}</span>
+            <span className="q4-s">{[x.auMoins && !passu && !x.couverture ? tr('q4.auMoins') : '', x.sous].filter(Boolean).join(' · ') || '\u00a0'}</span>
             {x.ecart !== undefined ? <Ecart e={x.ecart}/> : null}
           </Tag>
         );

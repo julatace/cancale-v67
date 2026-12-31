@@ -241,7 +241,7 @@ const plus = (iso, min) => new Date(Date.parse(iso) + min * 60e3).toISOString();
     dit(pushes.length === 4, 'J4 dimanche matin, avec les gardées de samedi : le réveil ne part pas (jour calme)', JSON.stringify(rs.corps.bilans || rs.corps).slice(0, 160));
     const rl = await aHeure(parisA(8, 30, dSam + 2), () => appeler('reveil'));
     const w = pushes[4] || {};
-    dit(rl.code === 200 && pushes.length === 5 && /^Depuis sam\. 12 h 00 : 3 notifications$/.test(w.title || ''), 'J5 lundi matin : UNE notification groupée pour tout le week-end (3, samedi compris)', `${w.title} · ${w.body} · ${JSON.stringify(rl.corps.bilans || rl.corps).slice(0, 300)}`);
+    dit(rl.code === 200 && pushes.length === 5 && /^Pendant ta pause : 3 notifications$/.test(w.title || ''), 'J5 lundi matin : UNE notification groupée pour tout le week-end (3, samedi compris)', `${w.title} · ${w.body} · ${JSON.stringify(rl.corps.bilans || rl.corps).slice(0, 300)}`);
     await aHeure(parisA(9, 0, dSam + 2), () => appeler('reveil'));
     dit(pushes.length === 5, 'J6 rien n’est redit', String(pushes.length));
     await aHeure(lun, () => comme(() => P.sendPushToAll(OFFRE('32'))));

@@ -39,6 +39,7 @@ import { CLE_ANNULEES_LUI, indexDecisions, annuleeParDecision } from '../src/ven
 import { commandesStatutFr } from '../src/statutVinted.js';   // (11 déc., urgence ventes) statut Vinted dans n'importe quelle langue
 import { reglesColis, isAtRelayStatus } from './_lib/statuts-regle.js';   // (17 déc., D4) les règles de l'app, recopiées par script
 import { enLigneWidget } from './_lib/enligne-widget.js';
+import { colisVintedCompte } from './_lib/retrait-vinted-depuis.js';   // (31 déc.)
 import { requeteVentesEmailSites, ventesEmailSites, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail   // (1er déc.) « en ligne » : jamais un nombre de plus de 2 jours sans le dire
 // api/widget.js
 // ────────────────────────────────────────────────────────────────────────────
@@ -827,12 +828,14 @@ export async function relectureRetraits(main) {
   const nouveaux = nE === null || nV === null ? null : nouveauxDouteux ? Math.max(nE, nV) : (nE || 0) + (nV || 0);
   return { sorti: sortisDepuisPhoto(pub, retires, pickupDone, txBuy, lu), leve: leveDepuisTransp(lu), nouveaux, nouveauxDouteux };
 }
-function colisVintedDepuis(pub, txBuy, pickupDone, masques, today, enRetour = null) {
+// (31 déc., v19-vrai) Chaque achat ajouté se juge sur SA ligne de suivi (n°, étapes datées : api/_lib/retrait-vinted-depuis.js). Rend
+// { n, passu } : `passu` = ceux qu'aucune identité ne laisse compter (« au moins »).
+async function colisVintedDepuis(pub, txBuy, pickupDone, masques, today, enRetour = null, lu = null) {
   const pubAt = pub && Number.isFinite(pub.at) ? pub.at : null;
-  if (pubAt == null) return 0;
+  if (pubAt == null) return { n: 0, passu: 0 };
   if (!Array.isArray(txBuy)) return null;
   const vusTx = new Set(Array.isArray(pub.vusTx) ? pub.vusTx.map(String) : []);
-  let n = 0;
+  let n = 0, passu = 0; const aJuger = [];
   for (const t0 of txBuy) {
     const t = String(t0);
     if (pickupDone[t] || vusTx.has(t)) continue;
@@ -841,9 +844,18 @@ function colisVintedDepuis(pub, txBuy, pickupDone, masques, today, enRetour = nu
     if (u && masques.has(u)) continue;
     const cap = (txBuy.capDe || {})[t];
     if (!Number.isFinite(cap) || cap <= pubAt) continue;              // l'app a vu cette capture-là
-    if (etatRetrait({ arriveeMs: cap }, Date.now(), today).etat === 'a_retirer') n++;
+    aJuger.push({ t, u, cap });
   }
-  return n;
+  if (!aJuger.length) return { n, passu };
+  const ids = aJuger.filter((x) => x.u && /^\d{1,20}$/.test(x.t)).slice(0, 60).map((x) => `harvest_${x.u}_suivi_${x.t}`);
+  const L = ids.length ? await fetchPaginated(scoped(`app_data?id=in.(${ids.join(',')})&select=id,suivi:data->>suivi,transporteur:data->>transporteur,etapes:data->etapes`)) : [];
+  if (!Array.isArray(L)) return null;                                 // suivis pas lus : la photo, « au moins »
+  const de = new Map(L.map((x) => [String(x.id), x])), fins = finsDuWidget(lu);
+  for (const x of aJuger) {
+    const v = colisVintedCompte(de.get(`harvest_${x.u}_suivi_${x.t}`), { cap: x.cap, juger: (q) => etatRetrait(q, Date.now(), today), fini: (k) => !!(fins && sortiParSuivis([k], fins, null, { borne: x.cap })) });
+    if (v === 'compte') n++; else if (v === 'passu') passu++;
+  }
+  return { n, passu };
 }
 async function main() {
   try {
@@ -1066,7 +1078,8 @@ export default async function handler(req, res) {
     const pubRetirer = retirerPublie(pubBrute, Date.now(), today, sortisDepuisPhoto(pubBrute, retiresMain, pickupDone, txBuy, suivisLus), leveDepuisTransp(suivisLus));
     const nouveauxEmail = pubRetirer ? await colisEmailDepuis(pubBrute, retiresMain, today, suivisLus, Array.isArray(bords) ? new Set(bords.map((b) => normSuivi(b && b.suivi)).filter(Boolean)) : null) : 0;
     const masques = new Set(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden.map(String) : []);
-    const nouveauxVinted = pubRetirer ? colisVintedDepuis(m.vrm_colis_retirer, txBuy, pickupDone, masques, today, enRetour) : 0;
+    const vintedDepuis = pubRetirer ? await colisVintedDepuis(m.vrm_colis_retirer, txBuy, pickupDone, masques, today, enRetour, suivisLus) : { n: 0, passu: 0 };
+    const nouveauxVinted = vintedDepuis ? vintedDepuis.n : null, vintedPasSu = !!(vintedDepuis && vintedDepuis.passu);
     // (7 déc., lot serveur) LES DEUX MOITIÉS D'UN MÊME COLIS. Arrivé app fermée, un colis peut se voir DEUX fois :
     // l'e-mail du transporteur (par n° de suivi) ET l'achat Vinted capté « au point relais » (par n° de transaction).
     // Rien ici ne relie l'un à l'autre : additionner comptait « 2 à retirer » quand Ma journée en disait 1. Une moitié
@@ -1210,12 +1223,12 @@ export default async function handler(req, res) {
       // (29 oct.) + des achats « au point relais » en cours de vérification (ni
       // code ni n°, compte pas relu) : l'app ne les compte pas, le nombre est
       // donc un minimum — jamais présenté complet (§5).
-      pickupAuMoins: !pubRetirer || nouveauxEmail === null || nouveauxVinted === null || nouveauxDouteux || pubRetirer.enVerification > 0 || pubRetirer.partiel === true,   // (30 déc.) + les achats d'un compte pas lus : un plancher
+      pickupAuMoins: !pubRetirer || nouveauxEmail === null || nouveauxVinted === null || vintedPasSu || nouveauxDouteux || pubRetirer.enVerification > 0 || pubRetirer.partiel === true,   // (30 déc.) + les achats d'un compte pas lus : un plancher
       pickupEnVerification: pubRetirer ? pubRetirer.enVerification : null,
       // (29 oct.) Les colis de la photo que le transporteur dit, depuis, en
       // incident ou dans un statut inconnu : comptés dans `pickupAVerifier`.
       pickupDevenusAVerifier: pubRetirer ? pubRetirer.devenusAVerifier : null,
-      pickupNouveaux: pubRetirer ? (nouveauxEmail === null || nouveauxVinted === null || nouveauxDouteux ? null : nouveauxEmail + nouveauxVinted) : null,
+      pickupNouveaux: pubRetirer ? (nouveauxEmail === null || nouveauxVinted === null || vintedPasSu || nouveauxDouteux ? null : nouveauxEmail + nouveauxVinted) : null,
       pickupAVerifier: pubRetirer ? pubRetirer.aVerifier : null,
       pickupUrgents: pubRetirer ? pubRetirer.urgents : null,
       pickupAt: pubRetirer && pubRetirer.at ? new Date(pubRetirer.at).toISOString() : null,

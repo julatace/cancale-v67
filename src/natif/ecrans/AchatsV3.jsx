@@ -706,8 +706,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const optionsTri = ['recent', 'finalise', 'arrive', 'ancien', 'prix-haut', 'prix-bas'].map((cle) => ({ cle, libelle: libTri[cle] }));
   // Les nombres des onglets : ceux du partage (la somme = le total) ; « À retirer » et « En route » attendent la lecture des colis.
   const casesN = { retirer: nCours == null ? null : O.n.retirer, route: nCours == null ? null : O.n.route, confirmer: O.n.confirmer + (cochesSeuls || []).length, termines: O.n.termines + (O.n.probables || 0), annules: O.n.annules + retoursR.rembourses.length, retours: retoursR.ouverts.length };
-  const nRouteP = casesN.route, nArrivesP = nCours == null ? null : casesN.confirmer + casesN.termines;
-  React.useEffect(() => { publierPartageAchats({ route: nRouteP, arrives: nArrivesP }); return () => publierPartageAchats(null); }, [nRouteP, nArrivesP]);
+  const nRouteP = casesN.route, nArrivesP = nCours == null ? null : casesN.confirmer + casesN.termines, nRetirerP = casesN.retirer;
+  React.useEffect(() => { publierPartageAchats({ route: nRouteP, arrives: nArrivesP, retirer: nRetirerP }); return () => publierPartageAchats(null); }, [nRouteP, nArrivesP, nRetirerP]);
   const LIB = { retirer: tr('a3.o.retirer'), route: tr('a3.o.route'), confirmer: tr('a3.o.confirmer'), termines: tr('a3.o.finalisee'), annules: tr('a3.o.annule'), retours: tr('a3.o.retoursCourt') };
   const ONGLETS = ongletsMontres(O.n, vue, ordi ? undefined : ONGLETS_TELEPHONE);
   const attrsCase = (cle) => ({ 'data-av-pastille': cle, 'data-v3-achats': cle, 'data-av-n': casesN[cle] == null ? '' : String(casesN[cle]) });

@@ -5073,3 +5073,9 @@ banc `scripts/bancs/ext-relier.cjs` (1440/390, sombre/clair). À livrer dans l'e
 - **28 déc. · Comptabilité juste** : carte « à dater » et « prix connus » retirées ; Achats {an} = achats payés ; mois maigres = détails 450 pas lus (lecteur affamé) · `historique-compta-urssaf-abonnement.md` · geste : aucun.
 - **28 déc. · Lu avant d'agir** : brouillon, catégories, sauvegarde d'une baisse lus chez Vinted, plus d'« ouvre-le et enregistre une fois » · `historique-vinted-extension.md` · geste : aucun.
 - **28 déc. · Favoris « Préparés 20, envoyés 0 »** : 46 partis en fait ; pseudo `data.login_name` lu, IA neutre sans pseudo, journal = texte parti, aucune variable envoyée · `audit-favoris-prepares` · geste : patch vrm-badge.
+
+### Extension servie : 5.818.4 → 5.823.2 (déplacé tel quel de CLAUDE.md le 31 déc. 2026)
+(31 déc. : 5.823.2 = 5.823.0 + montée des comptes neufs retirée (5.823.0 jamais servie) ; 5.823.0 un compte, e-mails dans l'app ; 5.822.0 panneau refait en carrés, relier unique, Leboncoin/Vestiaire « Bientôt » sauf pour le propriétaire, connexion par code réparée ; 5.818.4 boutons ; avant : `historique-divers.md`)
+
+### Montée en douceur retirée (déplacé tel quel de CLAUDE.md le 31 déc. 2026)
+- **31 déc. · Montée en douceur des comptes neufs retirée (Julien : « 38 minutes pour une publication… c'est pas la durée que j'ai choisie… même pour les nouveaux »)** : plus de 10/20/35 par heure, SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`, `<montee-retiree-regle>`) ; restent réserve 5, prudence 20/h, moitié 25, captcha, 403/429 ; /confiance ne promet plus de palier ; ⚠️ « démarrer doucement » de Sécurité des comptes (`secuRodage`) ÉTEINT par défaut, son choix posé reste · audits `plafond-dit`, `discretion`, `robot-limites` · geste : installer 5.823.3.

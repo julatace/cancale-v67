@@ -159,7 +159,8 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     dit(fv2 && fv2.r.texte === 'Ma boutique' && f.j.diags.includes('filigrane_visible_pas_lu'), 'E réglage pas relu : le dernier réglage lu ici sert (et c\'est compté)', fv2 && fv2.r);
   }
   // Chaque chemin d'envoi passe le filigrane.
-  dit(/const fv = await filigranePour\(uid\);[\s\S]{0,4000}photoPourEnvoi\(blob, reglages, c\.retouches, i, fv\)/.test(srcSc), 'E republication par la page : filigranePour(uid) puis chaque photo avec fv');
+  dit(/const fv = await filigranePour\(uid\);[\s\S]{0,12000}photoPourEnvoi\(blob, reglages, c\.retouches, i, fv\)/.test(srcSc), 'E republication par la page : filigranePour(uid) puis chaque photo avec fv');
+  dit(/signePhotos\(JSON\.stringify\(\[urls\.slice\(0, 20\), reglages \|\| null, c\.retouches \|\| null, fv \|\| null\]\)\)/.test(srcSc) && /for \(let i = longues\.length; i < n; i\+\+\)/.test(srcSc) && /\{ signe: signePh, temp, longues, produites, at/.test(srcSc), 'E2 photos reprises après une coupure : même filigrane dans la signature, jamais repassées, leur empreinte gardée');
   dit(/photosPourFormulaire\(urls, second, reglages, \{ uid, src: id, n: num \}, c\.retouches \|\| null, await filigranePour\(uid\)\)/.test(srcSc) && /photoPourEnvoi\(blob, reglages, retouches, i, fv\)/.test(srcSc), 'E republication par le formulaire : idem');
   dit(/photosFicheFormulaire\(photos, [^\n]*, await filigranePour\(uid\)\)/.test(srcSc) && /photoReglee\(blob, reglagesPhotoSurs\(null\), fv\)/.test(srcSc), 'E publication d\'une fiche : idem');
   dit(/atelierApercuPhoto\(msg, sender\)/.test(srcSc) && /photoReglee\(blob, reglages, fv\)/.test(srcSc), 'E l\'aperçu de l\'atelier montre le filigrane (ce qui part)');

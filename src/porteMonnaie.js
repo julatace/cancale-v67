@@ -13,6 +13,14 @@
 // Un compte écarté (comptes sélectionnés) n'entre pas dans le total : il est
 // NOMMÉ à part. Fonctions PURES (scripts/audit-porte-monnaie.cjs).
 export const PM_FRAIS_MS = 24 * 60 * 60 * 1000;
+// (31 déc., v19-vrai — capture de Julien : « 3 102 € En attente · Solde lu il y a 43 j », « — Disponible · Solde lu il y a 43 j ») UN SOLDE LU
+// IL Y A SEPT JOURS OU PLUS N'ENTRE PLUS DANS UN TOTAL : l'argent a bougé (une vente se règle en une semaine). Un seul petit compte pas
+// rouvert depuis 43 jours vieillissait toute la tuile et effaçait le disponible des comptes lus la veille. Le total = les comptes lus
+// récemment, la couverture dite (« 3 comptes sur 9 ») ; les anciens restent dans le détail, nommés, avec leur date.
+export const PM_ANCIEN_J = 7;
+const estRecent = (x, maintenant) => (Number.isFinite(x.jours) ? x.jours < PM_ANCIEN_J : !!(Number(x.at) > 0 && maintenant - Number(x.at) < PM_ANCIEN_J * 86400000));
+// La somme d'un total : incomplète et nulle ⇒ « pas su » (« au moins 0 € » ne se dit pas, un 0 lu sur deux comptes n'est pas LE solde).
+const total0 = (v, partiel) => (v === 0 && partiel ? null : v);
 const montant = (x) => {
   const v = x && typeof x === 'object' ? x.amount : x;
   if (v == null || v === '') return null;
@@ -52,10 +60,11 @@ export function porteMonnaieParCompte({ billing, releves, comptes = [], ecarte =
     return { uid, nom: c.nom || uid, dispo: p.dispo, attente: p.attente, at: p.at, vieux: !(p.at && maintenant - p.at <= PM_FRAIS_MS), jamais: false, exclu, ...(p.devise ? { devise: p.devise } : {}) };
   });
   const dedans = lignes.filter((l) => !l.exclu && !l.devise);
-  const lus = dedans.filter((l) => !l.jamais);
+  const lusTous = dedans.filter((l) => !l.jamais), lus = lusTous.filter((l) => estRecent(l, maintenant)), incomplet = lus.length < dedans.length;
+  for (const l of lusTous) if (!lus.includes(l)) l.ancien = true;   // montré avec sa date, hors du total
   const somme = (k) => (lus.some((l) => l[k] != null) ? Math.round(lus.reduce((s, l) => s + (l[k] || 0), 0) * 100) / 100 : null);
-  const total = { dispo: somme('dispo'), attente: somme('attente'), lus: lus.length, sur: dedans.length,
-    manque: dedans.filter((l) => l.jamais).map((l) => l.nom), vieux: lus.filter((l) => l.vieux).map((l) => l.nom),
+  const total = { dispo: total0(somme('dispo'), incomplet), attente: total0(somme('attente'), incomplet), anciens: lusTous.filter((l) => l.ancien).map((l) => l.nom), lus: lus.length, sur: dedans.length,
+    manque: dedans.filter((l) => l.jamais).map((l) => l.nom), vieux: lusTous.filter((l) => l.vieux).map((l) => l.nom),
     exclus: lignes.filter((l) => l.exclu).map((l) => l.nom),
     autreDevise: lignes.filter((l) => !l.exclu && l.devise).map((l) => `${l.nom} (${l.devise})`) };
   // Les virements : par compte, dédoublonnés par identifiant de ligne.
@@ -83,12 +92,15 @@ export function porteMonnaieParCompte({ billing, releves, comptes = [], ecarte =
 
 // LE PORTE-MONNAIE DE TOUTE L'APP (27 déc., Julien : « à côté, on a le porte-monnaie : en attente et disponible ») : UNE somme, celle des
 // comptes que `garde(uid)` accepte (un compte écarté n'entre dans aucun total). `parCompte` : les soldes LUS (`fetchWalletEscrow`) ;
-// `sur` : combien de comptes on attend. Rien de lu ⇒ null, jamais 0. `at` : la lecture la plus ancienne (l'argent bouge, on la dit).
-export function resumePorteMonnaie(parCompte, garde = null, sur = null) {
+// `sur` : combien de comptes on attend. Rien de lu ⇒ null, jamais 0. Un solde de sept jours ou plus n'y entre pas (`anciens`, `PM_ANCIEN_J`) ;
+// `at`, `jours` : la plus ancienne des lectures COMPTÉES ; aucune récente ⇒ montants `null` et `jours` = la dernière lecture connue.
+export function resumePorteMonnaie(parCompte, garde = null, sur = null, maintenant = Date.now()) {
   const L = (Array.isArray(parCompte) ? parCompte : []).filter((x) => x && (x.attente != null || x.dispo != null) && (!garde || garde(String(x.uid))));
   if (!L.length) return null;
-  const somme = (k) => { const v = L.filter((x) => x[k] != null); return v.length ? v.reduce((t, x) => t + Math.round(Number(x[k]) * 100), 0) / 100 : null; };
-  const ats = L.map((x) => Number(x.at)).filter((t) => t > 0), jours = L.map((x) => x.jours).filter((j) => Number.isFinite(j)), m = Number.isInteger(sur) && sur >= L.length ? sur : null;
-  return { attente: somme('attente'), dispo: somme('dispo'), n: L.length, m, partiel: m != null && L.length < m, at: ats.length ? Math.min(...ats) : null, jours: jours.length ? Math.max(...jours) : null, parCompte: L };
+  const R = L.filter((x) => estRecent(x, maintenant)), m = Number.isInteger(sur) && sur >= L.length ? sur : L.length > R.length ? L.length : null, partiel = m != null && R.length < m;
+  const somme = (k) => { const v = R.filter((x) => x[k] != null); return v.length ? total0(v.reduce((t, x) => t + Math.round(Number(x[k]) * 100), 0) / 100, partiel) : null; };
+  const D = R.length ? R : L, ats = D.map((x) => Number(x.at)).filter((t) => t > 0), jours = D.map((x) => x.jours).filter((j) => Number.isFinite(j)), pire = R.length ? 1 : -1;   // la plus ancienne des comptées ; sinon la plus fraîche connue
+  return { attente: somme('attente'), dispo: somme('dispo'), n: R.length, m, partiel, at: ats.length ? pire * Math.min(...ats.map((t) => pire * t)) : null, jours: jours.length ? pire * Math.max(...jours.map((j) => pire * j)) : null,
+    anciens: L.filter((x) => !R.includes(x)).map((x) => String(x.uid)), parCompte: L };
 }
 // (29 déc.) `PM_FRAIS_MS` (24 h, en tête du fichier) : un solde n'est celui d'AUJOURD'HUI que lu depuis moins de 24 h.

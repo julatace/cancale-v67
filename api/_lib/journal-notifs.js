@@ -71,8 +71,8 @@ export function ajouterEntree(journal, e, maintenant = Date.now()) {
     ...(e.genre && /^[a-z]{1,20}$/.test(e.genre) ? { genre: e.genre } : {}),
     ...(typeof e.cle === 'string' && e.cle ? { cle: e.cle.slice(0, 160) } : {}),
     ...(Number.isSafeInteger(e.ech) && e.ech > 0 ? { ech: e.ech } : {}),   // (7 déc.) l'échéance de l'objet (ms)
-    // (29 déc.) l'heure PROUVÉE de l'objet (ms, la date de l'e-mail) : jamais après le rangement (une horloge fausse ne rajeunit rien).
-    ...(Number.isSafeInteger(e.quand) && e.quand > 0 && e.quand <= maintenant + 60e3 ? { quand: e.quand } : {}),
+    // (31 déc., v19-vrai) QUAND C'EST ARRIVÉ, quand la source le dit (`at` = quand VRM l'a su) : le réveil dit « cette nuit » sur ce fait-là.
+    ...(Number.isSafeInteger(e.fait) && e.fait > 0 && e.fait <= maintenant + 60e3 ? { fait: e.fait } : {}),
     etat: ETATS.includes(e.etat) ? e.etat : 'envoyee',
   };
   const garde = [entree, ...avant].filter((x) => !(Date.parse(x.at) < maintenant - DUREE_MS)).slice(0, MAX_ENTREES);

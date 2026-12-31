@@ -158,7 +158,10 @@ async function jusquaRevue(o) {
         await capture(o.pg, `${W}-${theme}-4b-email`);
         // K8 (retour de main) : « Répondre » ouvre les questions sur leur titre, visible en haut sans défiler.
         await o.pg.click('[data-cps-geste="regime"]', { timeout: 1500 }).catch(() => {});
-        await o.pg.waitForTimeout(900).catch(() => {});
+        // (31 déc., CI chargée : jugé à 0,9 s au milieu du défilement doux, titre encore 70 px au-dessus) La question POSÉE se juge : son
+        // titre immobile 400 ms, 8 s au plus. Un défilement qui s'arrête ailleurs reste rouge (§6.5).
+        await o.pg.evaluate(async () => { const y = () => { const l = document.querySelector('[data-cps-question] legend'); return l ? Math.round(l.getBoundingClientRect().top) : null; };
+          await new Promise((r) => setTimeout(r, 900)); let v = y(), t = Date.now(); const t0 = t; while (Date.now() - t0 < 8000 && Date.now() - t < 400) { await new Promise((r) => requestAnimationFrame(r)); const w = y(); if (w !== v) { v = w; t = Date.now(); } } }).catch(() => {});
         const leg = await o.pg.evaluate(() => {
           const l = document.querySelector('[data-cps-question] legend'); if (!l) return { ok: false, raison: 'pas de question' };
           let sc = l.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
