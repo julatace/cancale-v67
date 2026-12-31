@@ -11,6 +11,7 @@ import { tr, nombre } from '../../i18n/index.js';
 import { Feuille } from '../Feuille.jsx';
 import { cx } from '../outils.js';
 import { MarqueSite } from '../../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) la marque unique
+import { BlocFiltre, GrilleFiltre, RappelActifs } from '../../filtres/pieces.jsx';
 import { AvatarCompte } from '../CompteV4.jsx';   // (9 déc.) la photo du compte (maquette 24 + demande de Julien)
 // (10 déc., budget de vitesse) La feuille v4 (src/natif/v4-annonces.css) n'est plus importée ici : la fiche d'un article
 // (Fiche.jsx) importe ce module, et la fiche est préchargée au repos sur CHAQUE écran — elle pesait 6 Ko sur l'ouverture de
@@ -98,9 +99,9 @@ export function RangV4({ ic = null, site = null, av = null, t, val = null, fin, 
 
 // LA FEUILLE de la maquette : la feuille native (poignée, voile, retour, Échap), son en-tête redessiné ; `droite` remplace le ✕
 // (« Effacer » des Filtres).
-export function FeuilleV4({ ouverte, onFermer, titre, droite = null, pied = null, attrs = null, children }) {
+export function FeuilleV4({ ouverte, onFermer, titre, droite = null, pied = null, attrs = null, className = '', children }) {
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={titre} className="n-v4a-feuille" droite={droite} pied={pied} attrs={attrs}>
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={titre} className={cx('n-v4a-feuille', className)} droite={droite} pied={pied} attrs={attrs}>
       {children}
     </Feuille>
   );
@@ -110,7 +111,7 @@ export function FeuilleV4({ ouverte, onFermer, titre, droite = null, pied = null
 // Chaque choix s'applique TOUT DE SUITE (la liste derrière bouge sous la feuille) ; le bouton ferme. « Effacer » remet tout au défaut.
 // `sous` : la feuille de choix d'une rangée (État, Trier par, Ancienneté) — une liste à coche, le choix ferme et revient ici.
 export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', onSite, etat, etats = [], onEtat, compte = '', onCompte, tri, tris = [], onTri,
-  anciennete, anciennetes = [], onAnciennete, photo = null, onPhoto, n, onEffacer, facettes = null }) {
+  anciennete, anciennetes = [], onAnciennete, photo = null, onPhoto, n, onEffacer, facettes = null, actifs = [], regroupe = '', onRegroupe = null }) {
   // (17 déc., annonces-filtres) `facettes` : les sections Plateforme · Compte · Marque · Taille · Couleur (src/natif/ecrans/AnnoncesFacettes.jsx,
   // chargées à l'ouverture), à choix multiples — elles remplacent les pilules « Site » et la rangée « Compte › ». « Voir N annonces »
   // reste collé en bas de la feuille (la liste des marques peut être longue).
@@ -120,13 +121,22 @@ export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', o
   const voir = <button type="button" className="n-v4a-plein" onClick={onFermer} data-ad-v4-voir={n == null ? '' : String(n)}>
     <span className="n-v4a-plein-txt">{n == null ? tr('v4a.voirAttente') : tr('v4a.voir', { n })}</span>
   </button>;
-  const choix = sous === 'etat' ? { titre: tr('v4a.etat'), l: etats, v: etat, f: onEtat } : sous === 'tri' ? { titre: tr('v4a.trierPar'), l: tris, v: tri, f: onTri }
-    : sous === 'anciennete' ? { titre: tr('v4a.anciennete'), l: anciennetes, v: anciennete, f: onAnciennete } : null;
+  const choix = sous === 'tri' ? { titre: tr('v4a.trierPar'), l: tris, v: tri, f: onTri } : null;
   return <>
-    <FeuilleV4 ouverte={ouverte && !sous} onFermer={onFermer} titre={tr('v4a.filtres')} attrs={{ 'data-ad-v4-filtres': '' }}
+    <FeuilleV4 ouverte={ouverte && !sous} onFermer={onFermer} titre={tr('v4a.filtres')} className="flt-feuille" attrs={{ 'data-ad-v4-filtres': '' }}
       droite={<button type="button" className="n-v4a-lien" onClick={onEffacer} data-ad-v4-effacer="">{tr('v4a.effacer')}</button>}
       pied={facettes ? voir : null}>
+      {/* (31 déc., Julien : « ces filtres ne sont vraiment pas beaux du tout ») De haut en bas : ce qui est posé (chacun sa croix), l'état,
+          puis les sections aux cases ÉGALES, l'ancienneté, enfin le tri et le regroupement. Les choix courts se touchent en place. */}
+      <RappelActifs items={actifs}/>
+      <BlocFiltre titre={tr('v4a.etat')} attrs={{ 'data-af-section': 'etat', 'data-ad-v4-r': 'etat' }}>
+        <GrilleFiltre simple colonnes={3} choisis={[etat]} onToucher={onEtat} libelle={tr('v4a.etat')} options={etats.map((o) => ({ cle: o.cle, libelle: o.libelle, n: o.n != null ? o.n : null, attrs: { 'data-ad-v4-choix-cle': o.cle } }))}/>
+      </BlocFiltre>
       {facettes}
+      <BlocFiltre titre={tr('v4a.anciennete')} attrs={{ 'data-af-section': 'anciennete', 'data-ad-v4-r': 'anciennete' }}>
+        <GrilleFiltre simple colonnes={3} choisis={[anciennete]} onToucher={onAnciennete} libelle={tr('v4a.anciennete')} options={anciennetes.map((o) => ({ cle: o.cle, libelle: o.libelle, n: o.n != null ? o.n : null, attrs: { 'data-ad-v4-choix-cle': o.cle } }))}/>
+      </BlocFiltre>
+      {onRegroupe ? <BlocFiltre titre={tr('va.regrouper')} attrs={{ 'data-af-section': 'regrouper' }}><ChoixRegroupe valeur={regroupe} onChoix={onRegroupe}/></BlocFiltre> : null}
       {!facettes && sites.length > 1 ? <>
         <p className="n-v4a-lab">{tr('v4a.site')}</p>
         {/* (10 déc.) Les repères de la barre Plateformes (`data-fsc`, lus par les bancs : scripts/bancs/_fsc.cjs) : le même choix retenu. */}
@@ -138,10 +148,8 @@ export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', o
         </div>
       </> : null}
       <GroupeV4 attrs={{ 'data-ad-v4-rangees': '' }}>
-        <RangV4 t={tr('v4a.etat')} val={lib(etats, etat)} onClick={() => setSous('etat')} attrs={{ 'data-ad-v4-r': 'etat' }}/>
         {onCompte && !facettes ? <RangV4 t={tr('v4a.compte')} val={compte || tr('v4a.tous')} onClick={onCompte} attrs={{ 'data-ad-v4-r': 'compte', 'data-fsc-ouvrir': 'comptes' }}/> : null}
         <RangV4 t={tr('v4a.trierPar')} val={lib(tris, tri)} onClick={() => setSous('tri')} attrs={{ 'data-ad-v4-r': 'tri' }}/>
-        <RangV4 t={tr('v4a.anciennete')} val={lib(anciennetes, anciennete)} onClick={() => setSous('anciennete')} attrs={{ 'data-ad-v4-r': 'anciennete' }}/>
         <RangV4 t={tr('v4a.photoDouble')} sw={!!photo} desactive={!onPhoto} onClick={onPhoto ? () => onPhoto(!photo) : () => {}} attrs={{ 'data-ad-v4-r': 'photo' }}/>
       </GroupeV4>
       {!facettes ? voir : null}
@@ -152,6 +160,10 @@ export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', o
     </FeuilleV4>
   </>;
 }
+
+// « Regrouper par » (31 déc.) : rien, marque, taille, compte, prix, ancienneté — la même grille dans Filtres et dans la feuille du tri.
+export const ChoixRegroupe = ({ valeur = '', onChoix }) => <GrilleFiltre simple colonnes={3} choisis={[valeur]} onToucher={onChoix} libelle={tr('va.regrouper')}
+  options={['', 'marque', 'taille', 'compte', 'prix', 'anciennete'].map((k) => ({ cle: k, libelle: tr('va.par.' + (k || 'rien')), attrs: { 'data-ens-regrouper': k || 'rien' } }))}/>;
 
 // ── 24 COMPTE ── « Tous les comptes » ✓, puis chaque compte : lettre du site, pseudo, son nombre (gris).
 export function FeuilleCompte({ ouverte, onFermer, comptes = [], valeur = '', onChoisir }) {

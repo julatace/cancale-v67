@@ -420,6 +420,7 @@ import ecran_objectif_reste from './de/objectifReste.js';   // (23 nov.) Objecti
 import ecran_ebayHeureDelai from './de/ebayHeureDelai.js';   // (9 déc., lot ebay-heure-delai) eBay : bonne heure et délai d'envoi
 import ecran_ebay_lot_details from './de/ebayLotDetails.js';   // (9 déc.) eBay : lot, boîte et accessoires, défauts
 import ecran_ongletsV3 from './de/ongletsV3.js';
+import ecran_annoncesEnsemble from './de/annoncesEnsemble.js';   // (31 déc.) la vue d'ensemble d'Annonces
 import ecran_annoncesV4 from './de/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
 import ecran_galerie from './de/galerie.js';   // (23 déc.) toutes les photos d’une annonce
 import ecran_stockV4 from './de/stockV4.js';
@@ -2960,6 +2961,7 @@ export default {
   ...ecran_assistant_litige,
   ...ecran_ongletsV3,
   ...ecran_annoncesV4,
+  ...ecran_annoncesEnsemble,
   ...ecran_galerie,
   ...ecran_stockV4,
   ...ecran_stockSansVendus,

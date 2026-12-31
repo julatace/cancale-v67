@@ -45,7 +45,9 @@ export function annoncesVinted(comptes) {
       // (28 nov., s'essouffle) réservée par Vinted pour un acheteur (`is_reserved`, LU) : jamais proposée à republier.
       reservee: it.reserved === true || it.is_reserved === true,
       // (20 nov.) `lu` : l'heure du dressing qui fait foi pour CE compte (`fetchVintedListings().lu`) — le point daté des vues.
-      lu: Number.isFinite(c.lu) ? c.lu : null }); };
+      lu: Number.isFinite(c.lu) ? c.lu : null,
+      // (31 déc.) l'heure de la lecture qui a MONTRÉ ce brouillon (son dressing, la seule qui les voit) : « pas revu depuis 12 j ».
+      ...(etat === 'brouillon' ? { vuLe: Number.isFinite(it._vrmBrLu) ? it._vrmBrLu : null } : {}) }); };
     const lus = c.ok ? c : {};
     arr(lus.enLigne).forEach((it) => pousse(it, 'enligne'));
     arr(lus.aConfirmer).forEach((it) => pousse(it, 'aconfirmer'));

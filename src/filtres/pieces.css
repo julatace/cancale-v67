@@ -1,0 +1,73 @@
+/* ── src/filtres/pieces.css — LES PIÈCES D'UNE FEUILLE « FILTRES » (31 déc. 2026) ─────────────────────────────────────────────────
+   Des cases ÉGALES sur une grille, une marge de 16 partout, un compte par ligne. Neutre ; ce qui est choisi prend LA couleur de
+   src/natif/couleur-active.css (`--vrm-vif`), comme les pilules « En ligne · Brouillons ». Cibles de 44. Couche `vrm-ordi` : la première
+   nommée, donc la plus forte pour un `!important` (les règles d'écran posaient fond, rayon et contour sur tout bouton). */
+@layer vrm-ordi {
+  html:root:root:root body .flt-bloc { display: block !important; margin: 0 0 22px !important; padding: 0 !important; }
+  html:root:root:root body .flt-titre { display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 0 10px !important; padding: 0 !important; font: 600 15px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-encre) !important; }
+  html:root:root:root body .flt-titre-n { display: inline-grid !important; place-items: center !important; min-width: 20px !important; height: 20px !important; box-sizing: border-box !important; padding: 0 6px !important; border-radius: 6px !important; background: var(--vrm-vif-fond) !important; color: var(--vrm-vif) !important; font: 700 12px/1 var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
+
+  html:root:root:root body .flt-grille { display: grid !important; grid-template-columns: repeat(var(--flt-col, 2), minmax(0, 1fr)) !important; gap: 8px !important; margin: 0 !important; padding: 0 !important; }
+  html:root:root:root body .flt-grille + .flt-grille { margin-top: 8px !important; }
+  html:root:root:root body :is(.flt-case, .flt-compte, .flt-actif, .flt-lien) { appearance: none !important; -webkit-appearance: none !important; box-sizing: border-box !important; margin: 0 !important; min-width: 0 !important; text-align: left !important; text-shadow: none !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; touch-action: manipulation !important; }
+  html:root:root:root body .flt-case { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important; width: 100% !important; height: 44px !important; min-height: 44px !important; padding: 0 12px !important; border: 0 !important; border-radius: 10px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; color: var(--n-v3-encre) !important; font: 500 14px/18px var(--n-police) !important; transition: background-color .12s ease, box-shadow .12s ease !important; }
+  html:root:root:root body .flt-case::before, html:root:root:root body .flt-case::after, html:root:root:root body .flt-compte::before, html:root:root:root body .flt-compte::after { content: none !important; }
+  html:root:root:root body .flt-case-t { flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  html:root:root:root body .flt-case-n { flex: none !important; color: var(--n-v3-gris) !important; font: 400 13px/18px var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
+  html:root:root:root body .flt-case.est-non .flt-case-t { color: var(--n-v3-gris) !important; }
+  html:root:root:root body .flt-case.est-on { background: var(--vrm-vif-fond) !important; box-shadow: inset 0 0 0 1.5px var(--vrm-vif) !important; font-weight: 600 !important; }
+  html:root:root:root body .flt-case.est-on .flt-case-n { color: var(--n-v3-encre) !important; }
+  html:root:root:root body .flt-case:active { background: var(--vrm-vif-fond) !important; }
+  html:root:root:root body .flt-case:disabled { opacity: .45 !important; cursor: default !important; }
+  /* cinq par rangée (les pointures) : la case se resserre, le nombre reste entier */
+  html:root:root:root body .flt-grille[data-flt-colonnes="5"] .flt-case { padding: 0 8px !important; gap: 4px !important; }
+  html:root:root:root body .flt-grille[data-flt-colonnes="3"] .flt-case { padding: 0 10px !important; gap: 6px !important; }
+  html:root:root:root body .flt-site { display: grid !important; place-items: center !important; flex: none !important; width: 18px !important; height: 18px !important; }
+  html:root:root:root body .flt-pastille { flex: none !important; display: block !important; width: 16px !important; min-width: 16px !important; height: 16px !important; border-radius: 50% !important; background: var(--af-teinte, transparent) !important; box-shadow: inset 0 0 0 1px rgb(128 128 136 / .55) !important; }
+  html:root:root:root body .flt-pastille[data-af-teinte="multi"] { background: conic-gradient(#A5524E, #CDB978, #3D7A4E, #4A6B94, #A5524E) !important; }
+
+  html:root:root:root body .flt-comptes { display: block !important; margin: 0 !important; padding: 0 !important; border-radius: 12px !important; overflow: hidden !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
+  html:root:root:root body .flt-compte { display: flex !important; align-items: center !important; gap: 10px !important; width: 100% !important; height: 46px !important; min-height: 46px !important; padding: 0 12px !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--n-v3-encre) !important; font: 500 15px/20px var(--n-police) !important; }
+  html:root:root:root body .flt-compte + .flt-compte { box-shadow: inset 0 1px 0 0 var(--n-v3-trait) !important; }
+  html:root:root:root body .flt-compte.est-on { background: var(--vrm-vif-fond) !important; }
+  html:root:root:root body .flt-compte:active { background: var(--vrm-vif-fond) !important; }
+  html:root:root:root body .flt-compte-av { flex: none !important; display: grid !important; place-items: center !important; width: 26px !important; height: 26px !important; }
+  html:root:root:root body .flt-compte-t { flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  html:root:root:root body .flt-compte-lu { flex: none !important; color: var(--n-v3-gris) !important; font: 400 12px/16px var(--n-police) !important; }
+  html:root:root:root body .flt-compte-n { flex: none !important; min-width: 24px !important; text-align: right !important; color: var(--n-v3-encre) !important; font: 600 15px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
+  html:root:root:root body .flt-compte.est-vide .flt-compte-n { color: var(--n-v3-gris) !important; font-weight: 400 !important; }
+  html:root:root:root body .flt-compte-fin { flex: none !important; display: grid !important; place-items: center !important; width: 20px !important; height: 20px !important; color: var(--vrm-vif) !important; }
+  html:root:root:root body .flt-plis { color: var(--n-v3-gris) !important; font-weight: 400 !important; font-size: 14px !important; }
+  html:root:root:root body .flt-plis .flt-compte-fin { color: var(--n-v3-gris) !important; }
+  html:root:root:root body :is(.flt-coche, .flt-croix, .flt-chevron) { display: block !important; width: 18px !important; height: 18px !important; flex: none !important; fill: none !important; stroke: currentColor !important; stroke-width: 2 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+  html:root:root:root body .flt-chevron { transition: transform .18s ease !important; }
+  html:root:root:root body .flt-chevron[data-ouvert] { transform: rotate(180deg) !important; }
+
+  html:root:root:root body .flt-actifs { display: flex !important; flex-wrap: wrap !important; gap: 0 8px !important; margin: -6px 0 12px !important; padding: 0 !important; }
+  html:root:root:root body .flt-actif { position: relative !important; isolation: isolate !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; max-width: 100% !important; height: 44px !important; min-height: 44px !important; padding: 0 10px !important; border: 0 !important; background: none !important; box-shadow: none !important; color: var(--n-v3-encre) !important; font: 600 13px/18px var(--n-police) !important; }
+  html:root:root:root body .flt-actif::before { content: "" !important; position: absolute !important; z-index: -1 !important; inset: 6px 0 !important; border-radius: 8px !important; background: var(--vrm-vif-fond) !important; box-shadow: inset 0 0 0 1px var(--vrm-vif-trait) !important; }
+  html:root:root:root body .flt-actif-t { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  html:root:root:root body .flt-actif .flt-croix { width: 14px !important; height: 14px !important; opacity: .8 !important; }
+
+  html:root:root:root body .flt-lien { display: flex !important; align-items: center !important; gap: 4px !important; min-height: 44px !important; margin: 0 0 -8px !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: var(--vrm-vif) !important; font: 600 14px/20px var(--n-police) !important; }
+  html:root:root:root body .flt-cherche { box-sizing: border-box !important; display: flex !important; align-items: center !important; gap: 10px !important; height: 44px !important; margin: 0 0 8px !important; padding: 0 12px !important; border: 0 !important; border-radius: 10px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
+  html:root:root:root body .flt-cherche:focus-within { box-shadow: inset 0 0 0 1.5px var(--vrm-vif) !important; }
+  html:root:root:root body .flt-cherche svg { flex: none !important; width: 18px !important; height: 18px !important; fill: none !important; stroke: var(--n-v3-gris) !important; stroke-width: 1.8 !important; stroke-linecap: round !important; }
+  html:root:root:root body .flt-cherche input { appearance: none !important; -webkit-appearance: none !important; flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important; height: 42px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; outline: 0 !important; background: none !important; box-shadow: none !important; color: var(--n-v3-encre) !important; font: 400 16px/20px var(--n-police) !important; }
+  html:root:root:root body .flt-cherche input::placeholder { color: var(--n-v3-gris) !important; opacity: 1 !important; }
+  html:root:root:root body .flt-cherche input::-webkit-search-cancel-button { -webkit-appearance: none !important; display: none !important; }
+  html:root:root:root body .flt-note { margin: 0 !important; color: var(--n-v3-gris) !important; font: 400 13px/18px var(--n-police) !important; }
+  html:root:root:root body .flt-sous-titre { margin: 12px 0 8px !important; color: var(--n-v3-gris) !important; font: 500 13px/18px var(--n-police) !important; }
+  html:root:root:root body .flt-sous-titre:first-child { margin-top: 0 !important; }
+  html:root:root:root body :is(.flt-case, .flt-compte, .flt-actif, .flt-lien):focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; }
+
+  /* La feuille elle-même : 16 de marge (elle en avait 44), le titre et le bouton sur la même ligne. */
+  @media (max-width: 1023px) {
+    html:root:root:root body .n-feuille.n-v4a-feuille.flt-feuille .n-feuille-corps { padding-left: 16px !important; padding-right: 16px !important; padding-top: 4px !important; }
+    html:root:root:root body .n-feuille.n-v4a-feuille.flt-feuille .n-feuille-tete { padding-left: 16px !important; padding-right: 16px !important; }
+    html:root:root:root body .n-feuille.n-v4a-feuille.flt-feuille .n-feuille-pied { padding-left: 16px !important; padding-right: 16px !important; }
+    html:root:root:root body .flt-feuille .n-af { padding: 0 !important; }
+  }
+  @media (prefers-reduced-motion: reduce) { html:root:root:root body .flt-chevron, html:root:root:root body .flt-case { transition: none !important; } }
+}
+@layer vrm-ordi { html:root:root:root body .flt-dans-feuille { padding: 0 16px 8px !important; } }
