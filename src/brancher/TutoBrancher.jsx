@@ -28,17 +28,19 @@ const Fenetre = ({ children }) => <>
   {children}
 </>;
 const Coche = ({ x, y }) => <><circle cx={x} cy={y} r="13" className="tb-vif"/><path d={`M${x - 5.5} ${y + 0.5}l4 4 7.5-8.5`} className="tb-coche"/></>;
+const TITRES = { 1: 'tb.t1', 2: 'tb.t2', 3: 'tb.t3' }, DETAILS = { 1: 'tb.d1', 2: 'tb.d2', 3: 'tb.d3' };
+const MOT_VRM = 'VRM', ADRESSE = 'vinted.fr';   // deux noms propres dans les dessins
 const IMAGES = {
   1: <Fenetre>
     <rect x="72" y="22" width="92" height="14" rx="7" className="tb-doux"/>
-    <rect x="184" y="19" width="30" height="20" rx="6" className="tb-plein"/><text x="199" y="33" textAnchor="middle" className="tb-mot">VRM</text>
+    <rect x="184" y="19" width="30" height="20" rx="6" className="tb-plein"/><text x="199" y="33" textAnchor="middle" className="tb-mot">{MOT_VRM}</text>
     <rect x="124" y="54" width="90" height="62" rx="10" className="tb-carte2"/><path d="M196 54l5-7 5 7" className="tb-carte2"/>
     <rect x="136" y="66" width="44" height="7" rx="3.5" className="tb-fort"/><rect x="136" y="79" width="62" height="5" rx="2.5" className="tb-doux"/>
     <rect x="136" y="92" width="66" height="16" rx="8" className="tb-vif"/><path d="M169 96v8M165 100h8" className="tb-coche"/>
     <rect x="30" y="60" width="74" height="9" rx="4.5" className="tb-doux"/><rect x="30" y="77" width="52" height="6" rx="3" className="tb-doux"/><rect x="30" y="91" width="62" height="6" rx="3" className="tb-doux"/>
   </Fenetre>,
   2: <Fenetre>
-    <rect x="72" y="22" width="106" height="14" rx="7" className="tb-doux"/><text x="125" y="32.5" textAnchor="middle" className="tb-adresse">vinted.fr</text>
+    <rect x="72" y="22" width="106" height="14" rx="7" className="tb-doux"/><text x="125" y="32.5" textAnchor="middle" className="tb-adresse">{ADRESSE}</text>
     {[30, 78, 126].map((x) => <g key={x}><rect x={x} y="56" width="40" height="50" rx="6" className="tb-doux"/><path d={`M${x + 12} 72l5-5h6l5 5-4 4v14h-8v-14z`} className="tb-dessin"/><rect x={x} y="113" width="30" height="5" rx="2.5" className="tb-doux"/><rect x={x} y="123" width="18" height="6" rx="3" className="tb-fort"/></g>)}
     <circle cx="198" cy="76" r="15" className="tb-doux"/><circle cx="198" cy="71" r="5" className="tb-dessin"/><path d="M188 84c2-6 18-6 20 0" className="tb-dessin"/>
     <Coche x={209} y={94}/>
@@ -65,8 +67,8 @@ export default function TutoBrancher({ etat, onGeste, boutique = false, attrsBou
           <li key={n} className="tb-item" data-tuto-pas={n} data-tuto-etat={etatPas} aria-current={n === ici ? 'step' : undefined}>
             <svg className="tb-image" viewBox="0 0 240 160" aria-hidden="true" focusable="false">{IMAGES[n]}</svg>
             <div className="tb-texte">
-              <h2>{n}. {tr('tb.t' + n)}{etatPas === 'fait' ? <span className="tb-fait">{tr('br.e.fait')}</span> : null}</h2>
-              <p>{tr(n === 1 ? (boutique ? 'tb.d1.boutique' : 'tb.d1') : 'tb.d' + n)}</p>
+              <h2>{n}. {tr(TITRES[n])}{etatPas === 'fait' ? <span className="tb-fait">{tr('br.e.fait')}</span> : null}</h2>
+              <p>{tr(n === 1 && boutique ? 'tb.d1.boutique' : DETAILS[n])}</p>
               {n === ici && bouton ? <Bouton variante="plein" large onClick={() => onGeste && onGeste(g.geste, g)} attrs={{ 'data-br-bouton': g.geste || '', ...(attrsBouton || {}) }}>{tr(bouton)}</Bouton> : null}
             </div>
           </li>); })}
