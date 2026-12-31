@@ -1724,7 +1724,7 @@ export default {
   "sante.ps.etat": "État du compte pas encore lu.",
   "sante.ps.encours": "Chargement…",
   "reglages.santecomptes.lib": "Santé des comptes",
-  "reglages.santecomptes.desc": "Pour chaque compte Vinted : note, envois, annulations, modération.",
+  "reglages.santecomptes.desc": "Pour chaque compte Vinted : note, envois, annulations.",
   // ── photosComptes (11 nov., lot photos-comptes)
   "photosComptes.titre": "Photos en double entre comptes",
   "photosComptes.outil": "Photos en double",

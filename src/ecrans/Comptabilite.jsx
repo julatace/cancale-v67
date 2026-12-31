@@ -756,6 +756,7 @@ import { SqueletteRangees as SqueletteRangeesV2, QuandLu as QuandLuV2 } from "..
 import { offresVestiaire, offresJourneeVc, euros as eurosOffre, resteAvant as resteAvantOffre } from '../offresVestiaire.js';
 // ⟦← App.jsx #114⟧
 import { achatsAutresPourRelier, achatsAutresVisiblesPourRelier, siteDeAchat, EBAY_ANNULE } from "../achatsAutresRelier.js";
+import { VideAccompagne, EtapesVide } from '../premiersPas/VideAccompagne.jsx';   // (31 déc., revue) l'écran vide d'un compte neuf
 import { CLE_STATS_ACHATS, EVT_STATS_ACHATS, ligneStatsAchat, depuisPublication } from '../achats/statsAchatsLigne.js';   // (17 déc., budget-ventes) la ligne seule, pas les calculs   // (13 déc., lot stats-achats) la publication des Statistiques d'achats
 import { numerosVendusSites, stockVendusPublie } from "../stockVendus.js";
 const NOM_SITE_ACHAT = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };   // (1er déc., tout-compter-2) le site d'un achat dans « Relier un achat »   // (1er déc., tout-compter-2) halo « vendue » sur chaque site
@@ -25807,8 +25808,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     // lié · installe l'extension, puis ouvre vinted.fr connecté » (des mots qu'un nouveau ne connaît pas) — UNE ligne et LE plein
     // blanc « Relier un site », comme Ventes.
     : aucunCompteNeuf() === true
-    ? <div className="vrm-noacc" data-ux-vide-ecran={curSub || 'compte'} data-vide-premier-site="" style={{marginBottom:12}}><EmptyState icon="link" title={tr('v4.vide.compte.titre')} desc={tr(curSub === 'messages' ? (zoneMessages === 'favoris' ? 'pc.vide.favoris' : 'pc.vide.messages') : curSub === 'achats' ? 'pc.vide.achats' : 'pc.vide.tout')}
-        action={onNav ? <div className="vrm-vide-plein" data-vide-geste="relier"><Natif.BoutonBlanc attrs={{ 'data-colis-relier': '' }} onClick={() => onNav('messites')}>{tr('commun.relierCompte')}</Natif.BoutonBlanc></div> : null}/></div>
+    ? <div className="vrm-noacc" style={{marginBottom:12}}><VideAccompagne ecran={curSub || 'compte'} ligne={tr(curSub === 'messages' ? (zoneMessages === 'favoris' ? 'pc.vide.favoris' : 'pc.vide.messages') : curSub === 'achats' ? 'pc.vide.achats' : 'pc.vide.tout')} arrive={curSub === 'messages' && zoneMessages !== 'favoris' ? tr('va.a.messages') : curSub === 'achats' ? tr('va.a.achats') : ''} onRelier={onNav ? () => onNav('messites') : null} attrsGeste={{ 'data-colis-relier': '' }}/></div>
     : <div className="vrm-noacc" style={{marginBottom:12}}>{/* (2 nov.) la carte touchait le sélecteur posé dessous (Messages, Achats) */}<EmptyState icon="link" title={tr('commun.aucunCompteVinted')} vide="comptes"
         action={onNav && <Bouton variante="secondaire" icone="link" onClick={()=>onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton>}/></div>
   );
@@ -33987,6 +33987,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                       onClick={publier ? () => { try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} } : (onNav ? () => onNav('messites') : null)}>
                       {/* (12 déc., premier-contact — revue) Le MÊME mot sur les cinq écrans vides : « Relier un compte ». */}
                       {tr(publier ? 'vide.ventesSites.publierPremiere' : 'commun.relierCompte')}</Natif.BoutonBlanc></div>}/>
+                {aucunCompteNeuf() === true && !publier && !ecranEnApercu('ventes') ? <EtapesVide/> : null}
               </div>);
           }
           if (colisSansCompte) return colisDans ? null : (<>

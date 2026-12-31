@@ -1719,7 +1719,7 @@ export default {
   "sante.ps.etat": "Account status not read yet.",
   "sante.ps.encours": "Loading…",
   "reglages.santecomptes.lib": "Account health",
-  "reglages.santecomptes.desc": "For each Vinted account: rating, shipping, cancellations, moderation.",
+  "reglages.santecomptes.desc": "For each Vinted account: rating, shipments, cancellations.",
   // ── photosComptes (11 nov., lot photos-comptes)
   "photosComptes.titre": "Duplicate photos across accounts",
   "photosComptes.outil": "Duplicate photos",

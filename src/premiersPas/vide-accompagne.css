@@ -1,0 +1,23 @@
+/* (31 déc., revue critique) l'écran vide d'un compte neuf : src/premiersPas/VideAccompagne.jsx */
+.va { max-width: 560px; }
+.va-suite { margin-top: 28px; }
+.va-etapes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--n-bord); border-radius: 14px; background: var(--n-carte); overflow: hidden; }
+.va-etapes > li + li { border-top: 1px solid var(--n-trait, var(--n-bord)); }
+.va-etapes > li > :is(button, div) { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 16px; border: 0; background: transparent; color: var(--n-encre); font: inherit; text-align: left; }
+.va-etapes button { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--mvt-court, 160ms) ease-out; }
+.va-etapes button:active { background: var(--n-carte-2, var(--n-fond)); }
+.va-n { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--n-bord); color: var(--n-encre-2); font: 600 14px/1 var(--n-police, system-ui); }
+.va-etapes > li:first-child .va-n { background: var(--n-encre); border-color: var(--n-encre); color: var(--n-carte); }
+.va-mots { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.va-mots b { font: 600 15px/20px var(--n-police, system-ui); }
+.va-mots small { font: 400 13px/17px var(--n-police, system-ui); color: var(--n-encre-2); }
+.va-etapes i { flex: none; font-style: normal; color: var(--n-encre-2); }
+.va-exemple { display: block; min-height: 44px; margin: 14px auto 0; padding: 0 16px; border: 0; background: transparent; color: var(--n-encre); font: 600 15px/20px var(--n-police, system-ui); cursor: pointer; }
+/* L'arrivée : les étapes montent une fois, l'une après l'autre (écran vu une seule fois par un compte neuf). */
+@media (prefers-reduced-motion: no-preference) {
+  .va-etapes > li { animation: va-monte 280ms cubic-bezier(.22, 1, .36, 1) both; }
+  .va-etapes > li:nth-child(2) { animation-delay: 60ms; } .va-etapes > li:nth-child(3) { animation-delay: 120ms; }
+}
+@keyframes va-monte { from { opacity: 0; transform: translateY(8px); } }
+/* Aujourd'hui : quand « Bien démarrer » est affiché au-dessus, il dit déjà les étapes. */
+body :is(.n-v4-journee, .n-colonnes-tb):has([data-ux-bien-demarrer]) .va-suite { display: none; }

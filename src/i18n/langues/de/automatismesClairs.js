@@ -18,7 +18,7 @@ export default {
   "ac.refus.autre": "Nichts geändert: versuche es erneut.",
   "ac.journal": "Was sie getan haben",
   "ac.journal.passu": "Protokoll noch nicht gelesen",
-  "ac.journal.passuSous": "Die Erweiterung ab 5.670 veröffentlicht es.",
+  "ac.journal.passuSous": "Aktualisiere die Erweiterung und öffne diese Seite erneut.",
   "ac.journal.vide": "Nichts in den letzten 48 h",
   "ac.pq.1": "Jede Automatisierung ist standardmäßig aus. Einschalten braucht deine Bestätigung; Ausschalten wirkt sofort.",
   "ac.pq.2": "Die Erweiterung handelt im Namen des im Tab geöffneten Kontos, in ihren Grenzen (Pause bei einer Ablehnung durch Vinted, eine Anfrage nach der anderen). Der Preis fällt nie unter deine Untergrenze: Mindestpreis, sonst deine allgemeine Regel.",

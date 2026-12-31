@@ -25,7 +25,7 @@ import { bleamDe } from '../reglagesAutoLigne.js';
 import { groupesAutomatismes, automatismesAllumes } from '../automatisationsEtat.js';
 import { rjTexte, rjPhrase, rjHeure } from '../robotJournal.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
-import { AUTOMATISMES, GROUPES, PANNEAU, TRACE, automatisme, automatismesMontres, etatAutomatisme, effetAutomatisme, ecrireBascule, journalAutomatismes } from './regle.js';
+import { AUTOMATISMES, GROUPES, PANNEAU, TRACE, automatisme, automatismesMontres, etatAutomatisme, comptesAllumes, effetAutomatisme, ecrireBascule, journalAutomatismes } from './regle.js';
 import { tableauAutomatismes, depuis, resumeDuJour } from './tableau.js';
 import FeuilleGuide from './FeuilleGuide.jsx';
 import { fermeParOffre } from './offreAuto.js';
@@ -165,7 +165,11 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
     if (a.sorte === 'lien') return tr('ac.e.lien');
     if (a.sorte === 'suit') return tr('ac.e.suit');
     if (a.sorte === 'serveur' && e.actif === null) return tr('ac.a.' + a.cle + '.court');   // l'état pas lu : « — » à droite, la raison dans la feuille
-    if ((a.sorte === 'compte' || a.sorte === 'motif' || a.sorte === 'serveur') && e.sur > 1) return tr('ac.e.comptes', { on: nombre(e.on), sur: nombre(e.sur) });
+    if ((a.sorte === 'compte' || a.sorte === 'motif' || a.sorte === 'serveur') && e.sur > 1) {
+      // (31 déc., revue, constat 13) LEQUEL : les noms des comptes allumés (deux au plus, puis « +N »), sinon le compte « 0 sur 3 ».
+      const L = e.on > 0 && e.on < e.sur ? comptesAllumes(a, { load, comptes, serveur }) : [];
+      return L.length ? tr('ac.e.sur', { comptes: L.slice(0, 2).map(nomDe).join(', ') + (L.length > 2 ? ' +' + (L.length - 2) : '') }) : tr('ac.e.comptes', { on: nombre(e.on), sur: nombre(e.sur) });
+    }
     if (ef && ef.k === 'mini') return tr('ac.e.mini', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
     if (ef && ef.k === 'plancher') return tr('ac.e.plancher', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
     if (ef && ef.k === 'refus') return tr('ac.e.refus', { n: Number(ef.n) || 0, nb: nombre(ef.n) });
@@ -192,12 +196,8 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
     <Page titre={tr('auto.titre')} attrs={{ 'data-ecran-automatismes': '', 'data-auto-actives': n === null ? 'passu' : String(n), 'data-auto-trace-lue': trace === undefined ? 'lecture' : trace ? 'lu' : 'passu' }}>
       <div className="n-auto-colonne">
         {n === 0 ? <Vide phrase={tr('ac.chapeau.zero')}/> : null}
+        {n > 0 ? <div className="n-auto-tete" role="status" data-auto-tete={String(n)}><b>{tr('ac.tete', { n })}</b><small>{tr(uids.length > 1 ? 'ac.teteComptes' : 'ac.teteSous', { n: uids.length })}</small></div> : null}
         <ResumeJour jour={jour} ouvrir={setOuvert}/>
-        {ProtegerPrix && typeof save === 'function' ? (
-          <div className="n-auto-protection" data-auto-protection="">
-            <React.Suspense fallback={null}><ProtegerPrix load={load} save={save}/></React.Suspense>
-          </div>
-        ) : <div hidden data-auto-protection="absent"/>}
         {/* (23 déc., parametres-coherence — Julien : « visuellement on doit tout comprendre ») UNE CARTE PAR AUTOMATISME, au gabarit de
             Ma journée : son nom, ce qu'il fait en une phrase, SON interrupteur ; dessous, ce qu'il a fait (la trace lue, « Fait
             aujourd'hui », sinon son effet en chiffres) et « Régler » (la feuille guidée). Les mêmes états, les mêmes écritures. */}
@@ -226,20 +226,27 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
                     fin={reglable || fo.ferme ? null : 'chevron'}
                     interrupteur={reglable ? { actif: e.actif === true, onChange: (v) => basculer(a, v), libelle: tr('ac.a.' + a.cle + '.t'), attrs: { 'data-auto-switch': a.cle } } : null}
                     onClick={fo.ferme ? () => ouvrirOffres(fo.cible || 'pro') : ouvrir}
-                    attrs={{ 'data-auto-cle': a.cle, 'data-auto-etat-a': fo.ferme ? 'off' : e.actif === true ? 'on' : e.actif === false ? 'off' : 'passu', 'data-auto-sorte': a.sorte, 'data-auto-choisie': ordi && aGuide && aGuide.cle === a.cle ? '' : undefined,
+                    attrs={{ 'data-auto-cle': a.cle, 'data-auto-regler-cle': vivantRepete ? a.cle : undefined, 'data-auto-etat-a': fo.ferme ? 'off' : e.actif === true ? 'on' : e.actif === false ? 'off' : 'passu', 'data-auto-sorte': a.sorte, 'data-auto-choisie': ordi && aGuide && aGuide.cle === a.cle ? '' : undefined,
                       'data-auto-trace': t ? t.cle : undefined,
                       'data-auto-dernier': !t ? undefined : t.r.dernier === undefined ? 'lecture' : t.r.dernier === null ? 'passu' : t.r.dernier === false ? 'rien' : String(t.r.dernier.at || ''),
                       'data-auto-arret': t && t.r.arret ? (t.r.arret.raison || 'autre') : undefined }}/>
-                  {/* Rien de vivant à dire (l'effet = la phrase de la carte) : la rangée dit seulement son geste, sans répéter la phrase. */}
-                  <Rangee titre={vivantRepete ? geste : vivant} lignes={2} valeur={vivantRepete ? null : geste} fin="chevron"
+                  {/* (31 déc., revue, constat 12) Rien de vivant à dire ⇒ pas de seconde rangée : la carte entière ouvre déjà son réglage. Avant, « Régler »
+                      se répétait trente fois et la liste faisait le double de sa hauteur. */}
+                  {vivantRepete ? null : <Rangee titre={vivant} lignes={2} valeur={geste} fin="chevron"
                     icone={Icon ? <Icon name={fo.ferme ? 'lock' : t && t.r.arret ? 'sleep' : 'curseurs'} size={18}/> : null}
                     onClick={fo.ferme ? () => ouvrirOffres(fo.cible || 'pro') : ouvrir}
-                    className="n-auto-vivant" attrs={{ 'data-auto-regler-cle': a.cle, 'data-auto-repete': vivantRepete ? '' : undefined, 'data-auto-jour-n': nJour != null ? String(nJour) : undefined }}/>
+                    className="n-auto-vivant" attrs={{ 'data-auto-regler-cle': a.cle, 'data-auto-jour-n': nJour != null ? String(nJour) : undefined }}/>}
                 </Groupe>
               );
             })}
           </section>
         ))}
+        {/* (31 déc., revue) Le plancher des prix après ce qu'il protège : l'écran s'ouvre sur ce qui TOURNE. */}
+        {ProtegerPrix && typeof save === 'function' ? (
+          <div className="n-auto-protection" data-auto-protection="">
+            <React.Suspense fallback={null}><ProtegerPrix load={load} save={save}/></React.Suspense>
+          </div>
+        ) : <div hidden data-auto-protection="absent"/>}
         {refus ? <p className="n-auto-refus" role="status" data-auto-refus={refus}>{tr('ac.refus.' + (['confirmation', 'forme', 'bornes', 'lecture', 'conflitCycle'].includes(refus === 'conflit-cycle' ? 'conflitCycle' : refus) ? (refus === 'conflit-cycle' ? 'conflitCycle' : refus) : 'autre'))}</p> : null}
         <Groupe titre={tr('ac.journal')} attrs={{ 'data-auto-journal': journal === undefined ? 'lecture' : journal === null ? 'passu' : String(journal.length) }}>
           {journal === undefined ? <Rangee titre={'\u00a0'} sousTitre={'\u00a0'} attrs={{ 'aria-hidden': 'true' }}/> : null}

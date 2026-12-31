@@ -18,7 +18,7 @@ export default {
   "ac.refus.autre": "Rien n’a changé : réessaie.",
   "ac.journal": "Ce qu’ils ont fait",
   "ac.journal.passu": "Journal pas encore lu",
-  "ac.journal.passuSous": "L’extension 5.670 ou plus le publie.",
+  "ac.journal.passuSous": "Mets l’extension à jour, puis rouvre cette page.",
   "ac.journal.vide": "Rien ces dernières 48 h",
   "ac.pq.1": "Chaque automatisation est éteinte par défaut. Allumer demande ta confirmation ; éteindre est immédiat.",
   "ac.pq.2": "C’est l’extension qui agit, au nom du compte ouvert dans l’onglet, dans ses plafonds (pause sur un refus de Vinted, une requête à la fois). Le prix ne descend jamais sous ton plancher : prix mini, sinon ta règle générale.",

@@ -244,14 +244,14 @@ export function BoutonBlanc({ icone = null, onClick = null, attrs = null, etat =
 
 // (10 déc., bugs iPhone) L'ÉTAT VIDE v4 : un titre, UNE ligne grise (≤ 8 mots), LE bouton blanc. Pour un écran qui n'a rien à
 // montrer et le SAIT (jamais pendant une lecture : c'est le squelette) — ex. aucun compte relié sur aucun site.
-export function VideV4({ titre, ligne = '', bouton = '', icone = null, onClick = null, attrs = null }) {
+export function VideV4({ titre, ligne = '', bouton = '', icone = null, onClick = null, attrs = null, attrsGeste = null }) {
   return (
     <div className="n-v4-vide" {...(attrs || {})}>
       {/* (22 déc., accessibilite-22dec) Un <div>, pas un <p> grossi (axe « p-as-heading », Stock au téléphone) : l'état vide n'ouvre
           aucune section, il ne prend pas de niveau de titre (le plan des titres de l'écran reste celui de son h1). */}
       {titre ? <div className="n-v4-vide-titre">{titre}</div> : null}
       {ligne ? <p className="n-v4-vide-ligne">{ligne}</p> : null}
-      {bouton ? <BoutonBlanc icone={icone} onClick={onClick} attrs={{ 'data-v4-vide-geste': '' }}>{bouton}</BoutonBlanc> : null}
+      {bouton ? <BoutonBlanc icone={icone} onClick={onClick} attrs={{ 'data-v4-vide-geste': '', ...(attrsGeste || {}) }}>{bouton}</BoutonBlanc> : null}
     </div>
   );
 }

@@ -32,6 +32,8 @@ import { ReglesMeuble } from './ReglesMeuble.jsx';
 import { EtagerePhotos, nomMeuble, CartonMeuble } from './EtagerePhotos.jsx';   // (26 déc.) l'étagère en photos, 4 par ligne
 import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock, CarteRail } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)
 import { compterStatuts } from '../etagereStatut.js';
+import { useAucunCompte } from '../aucunCompte.js';
+import { VideAccompagne } from '../premiersPas/VideAccompagne.jsx';   // (31 déc., revue) le Stock d'un compte neuf
 
 const RES_PAR_PAGE = 30;
 // La teinte d'une paire : stable pour SON N° (une distinction entre les articles, jamais une information).
@@ -309,6 +311,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   const [vue, setVue] = React.useState(null);            // null = vue d'ensemble · { m: id } = un meuble ouvert · { ranger: [...] }
   const [choisie, setChoisie] = React.useState(null);    // la case touchée du meuble ouvert
   const [siteFiltre, setSiteFiltre] = React.useState('');   // (24 déc.) le filtre par site (« Tous » par défaut)
+  const sansCompte = useAucunCompte();   // true = prouvé, aucun compte relié sur aucun site
   const lettres = React.useMemo(() => lettresMeubles(s.meubles), [s.meubles]);
   React.useEffect(() => { if (vueDemandee) setVue(vueDemandee); }, [vueDemandee]);
   // Le titre, le retour et le « ⋯ » de la tête du téléphone (src/App.jsx `TeteNative`, onglet garage).
@@ -439,6 +442,13 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   const nTotal = nAffiche == null ? null : Math.max(nAffiche, s.lignes.length);
   const nEnLigne = nAffiche == null ? null : compterStatuts(s.lignes).enligne;   // (27 déc., chiffres) le nombre de l'ordinateur : un article vendu, à envoyer, n'est plus « en ligne »
   const memeNombre = !lit && !litVentes && !arPasSu && !(ar && ar.auMoins) && nTotal != null && nTotal > 0 && nTotal === aRangerCles.length;
+  // (31 déc., revue, constat 15) « À ranger 103 » à côté de « 15 places libres » : VRM fait la soustraction et propose le geste. Seulement quand
+  // les deux nombres sont SUS (jamais sur un « au moins » ni pendant une lecture).
+  const libresTotal = lit ? null : s.meubles.reduce((t, m) => { const p = placesMeuble(s, m); return t + Math.max(0, p.t - p.n); }, 0);
+  const manquePlaces = !lit && !litVentes && !arPasSu && !(ar && (ar.auMoins || ar.attente)) && s.meubles.length ? Math.max(0, aRangerCles.length - libresTotal) : 0;
+  // Rien de lu, aucun compte relié (prouvé) : « Articles 0 · À ranger 0 » et une demi-carte vide ne disaient rien de vrai.
+  const compteNeuf = sansCompte === true && !s.meubles.length && !(nTotal > 0);
+  if (compteNeuf) return <section className="v4st" data-v4st-vue="neuf"><VideAccompagne ecran="stock" ligne={tr('va.l.stock')} arrive={tr('va.a.stock')}/>{typeof s.creerMeuble === 'function' ? <button type="button" className="va-exemple" onClick={s.creerMeuble} data-creer-meuble="">{tr('v4st.vide.creer')}</button> : null}</section>;
   const rangerDepuis = (k) => setVue({ ranger: [k, ...aRangerCles.filter((x) => x !== k)] });
   const sitesFiltre = sitesFiltreStock();
   return (
@@ -462,6 +472,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
       {/* (19 déc., stock-sans-vendus) Depuis la dernière visite : UNE ligne. */}
       <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/>
       <ArriveesStock cles={s.arrivants}/>
+      {manquePlaces > 0 && typeof s.creerMeuble === 'function' ? <button type="button" className="v4st-manque" onClick={s.creerMeuble} data-v4st-manque={String(manquePlaces)} data-creer-meuble=""><span><b>{tr('v4st.manque', { n: manquePlaces })}</b><small>{tr('v4st.manqueSous')}</small></span><i aria-hidden="true">+</i></button> : null}
       {s.meubles.length ? <EtagerePhotos s={s} lettres={lettres} ouvrirMeuble={(m, i) => setVue(i == null ? { m } : { m, choisie: i })} ouvrirFiche={ouvrirFiche} Forme={Silhouette} regler={regler}/> : null}
       {/* (10 déc., bugs iPhone) Aucun meuble : rien sous les cadres (ni phrase ni geste). L'état vide v4 et SON geste. */}
       {!s.meubles.length && typeof s.creerMeuble === 'function' ? <VideV4 titre={tr('v4st.vide.titre')} ligne={tr('v4st.vide.ligne')} bouton={tr('v4st.vide.creer')}

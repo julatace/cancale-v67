@@ -491,7 +491,12 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const enCouverture = (ip) => changerArt(ici, (o) => ({ ...o, photos: [ip, ...o.photos.filter((x) => x !== ip)] }));
   const vu = (k) => changerArt(ici, (o) => (o.marques[k] === 'verifier' ? { ...o, marques: { ...o.marques, [k]: 'sur' } } : o));
   const accepterTitre = () => changerArt(ici, (o) => ({ ...o, marques: { ...o.marques, titre: 'sur' } }));
-  const valider = () => { setDit(''); changerArt(ici, (o) => ({ ...o, question: null, maj: Date.now(), marques: Object.fromEntries(Object.keys(o.marques).map((k) => [k, 'sur'])) })); setIci(-1); setVue('grille'); };
+  const [sens, setSens] = React.useState(0);   // l'article validé sort, le suivant entre (animation, une fois)
+  const suivantIci = (() => { if (ici < 0) return -1; const n = articles.length; for (let k = 1; k < n; k++) { const j = (ici + k) % n; if (etatSerie(articles[j]) === 'verifier') return j; } return -1; })();
+  const valider = () => { setDit(''); changerArt(ici, (o) => ({ ...o, question: null, maj: Date.now(), marques: Object.fromEntries(Object.keys(o.marques).map((k) => [k, 'sur'])) }));
+    // (31 déc., revue, constat 16) Valider mène au PROCHAIN article à vérifier (dans l'ordre, puis depuis le début) ; plus aucun ⇒ la grille.
+    if (suivantIci >= 0) { setSens((x) => x + 1); setIci(suivantIci); if (refHaut.current) { try { refHaut.current.scrollIntoView({ block: 'start' }); } catch (_) { /* rien */ } } return; }
+    setIci(-1); setVue('grille'); };
 
   // ── 4. « TOUT PUBLIER » : les prêts, dans la place de la file ; un N° chacun ; maintenant ou plus tard ──
   const c = compter(articles);
@@ -639,7 +644,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     {dit ? <p className="se-dit" role="status" data-se-dit="">{dit}</p> : null}
     <VoirPublications avant={onFermer}/>
     {articles.length ? <Bouton variante="teinte" large icone={<Glyphe nom="grid" taille={18}/>} onClick={() => { setDit(''); setVue('grille'); }} attrs={{ 'data-se-file-retour': '' }}>{tr('se.retour')}</Bouton> : null}</>;
-  else if (vue === 'article' && a) pied = <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={valider} attrs={{ 'data-se-valider': '' }}>{tr('se.valider')}</Bouton>;
+  else if (vue === 'article' && a) pied = <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={valider} attrs={{ 'data-se-valider': '', 'data-se-suivant': suivantIci >= 0 ? String(suivantIci) : undefined }}>{tr(suivantIci >= 0 ? 'se.validerSuivant' : 'se.valider')}</Bouton>;
 
   return (
     <>
@@ -705,6 +710,10 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         </div> : null}
         <div className="se-colonnes"><div className="se-cote">
         {articles.length ? <Garde ou={garde.ou} bilan={bilan} ecriture={garde.ecriture}/> : null}
+        {/* (31 déc., revue, constat 29) Le COMPTE d'abord : vingt articles préparés pour le mauvais compte se voyaient trop tard. */}
+        {comptes && comptes.length > 1 ? <div className="se-comptes" role="radiogroup" aria-label={tr('se.compteVinted')}>
+          {comptes.map((x) => <button key={x.uid} type="button" role="radio" aria-checked={compte === x.uid} className={'se-compte-choix' + (compte === x.uid ? ' is-choisi' : '')} onClick={() => setCompte(x.uid)} data-se-compte-choix={x.uid}>{x.login || x.uid}</button>)}
+        </div> : null}
         <div className="ms-pourtous" data-ms-pourtous={tous}>
           <div className="ms-pourtous-tete"><span><b>{tr('pmasse.pourTous')}</b><small>{tr('pmasse.pourTousSous')}</small></span>
             <button type="button" className="ms-lien" onClick={() => setModeles(true)} data-ms-ouvrir-modeles=""><Glyphe nom="gabarit" taille={16}/><span>{tr('pmasse.mod.ouvrir')}</span><Glyphe nom="chevron" taille={12}/></button></div>
@@ -719,9 +728,6 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
             <Glyphe nom={fondOuvert ? 'chevronHaut' : 'chevronBas'} taille={14}/></button>
           {fondOuvert ? <GalerieFonds fonds={fondsGalerie} valeur={reglage.fondPropre ? reglage.fond : 'origine'} onChange={(k) => { if (!retraite && !enCours) changerFond('tous', k); }} attrs={{ 'data-ms-fonds': 'tous' }}/> : null}
         </section>
-        {comptes && comptes.length > 1 ? <div className="se-comptes" role="radiogroup" aria-label={tr('se.compteVinted')}>
-          {comptes.map((x) => <button key={x.uid} type="button" role="radio" aria-checked={compte === x.uid} className={'se-compte-choix' + (compte === x.uid ? ' is-choisi' : '')} onClick={() => setCompte(x.uid)} data-se-compte-choix={x.uid}>{x.login || x.uid}</button>)}
-        </div> : null}
         </div><div className="se-liste">
         {ditIA ? <p className="se-note" role="status" data-se-sans-ia="">{ditIA}</p> : null}
         {prog && prog.fini ? <SuggestionChrome M={M} attrs={{ 'data-se-sc': '' }}/> : null}
@@ -757,12 +763,11 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       {vue === 'programmer' ? <ProgrammerVue n={nProgrammables} titres={listeProg.map((x) => x.champs && x.champs.titre)} compte={nomCompte} maintenant={horloge} onPlan={setPlan}/> : null}
       {vue === 'file' ? <FileProgrammee taches={fileT} id={progId} maintenant={horloge} titreDe={titreTache} occupe={occupe}
         onAnnuler={(cles) => geste('annuler', cles)} onMaintenant={(cles) => geste('maintenant', cles)} onContinuer={(cles) => geste('continuer', cles)}/> : null}
-      {vue === 'article' && a ? (<div className="se-corps" data-se-relu={ici}>
-        <button type="button" className="se-retour" onClick={() => { setIci(-1); setVue('grille'); }} data-se-retour=""><Glyphe nom="chevron" taille={14}/><span>{tr('se.retour')}</span></button>
+      {vue === 'article' && a ? (<div key={'relu-' + sens} className={'se-corps' + (sens ? ' se-entre' : '')} data-se-relu={ici}>
+        <div className="se-relu-tete"><button type="button" className="se-retour" onClick={() => { setIci(-1); setVue('grille'); }} data-se-retour=""><Glyphe nom="chevron" taille={14}/><span>{tr('se.retour')}</span></button><span className="se-relu-rang" data-se-rang="">{tr('se.rang', { n: ici + 1, total: articles.length })}</span></div>
         {a.photos.map((ip) => { const p = photos[ip]; return p && p.img ? <AvantApres key={p.cle} avant={p.src} apres={p.img} fond={p.fond}/> : null; }).slice(0, 1)}
         {/* (22 déc., annonce-complete) La couverture se CHOISIT : un toucher sur une autre photo la met en premier (Vinted montre la 1re). */}
         {a.photos.length > 1 ? <div className="se-mini" data-se-couvertures="">{a.photos.slice(1).map((ip) => { const p = photos[ip]; return p ? <button key={p.cle} type="button" className="se-couv" onClick={() => enCouverture(ip)} aria-label={tr('se.couverture')} data-se-couv={ip}><img src={p.vigImg || p.vig} alt="" loading="lazy"/></button> : null; })}</div> : null}
-        {photos[a.photos[0]] && photos[a.photos[0]].avert === 'detourage' ? <p className="se-note" data-se-avert="detourage">{tr('se.avertDetourage')}</p> : null}
         <p className="se-par" data-se-par={a.mode}><Glyphe nom="spark" taille={14}/><span>{tr(a.mode === 'ia' ? 'se.parIa' : 'se.parRegles')}</span></p>
         {a.mode !== 'ia' && iaHorsOffre() ? <BoutonIaHorsOffre ecran="serie"/>
           : a.mode === 'ia' ? <IaClair lieu="annonce"/> : <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>}
@@ -792,9 +797,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         </div>
         <section className="ms-studio" data-ms-studio="article" aria-label={tr('pmasse.studio.titre')}>
           <div className="ms-studio-tete"><span><b>{tr('pmasse.studio.titre')}</b><small>{retraite ? tr('pmasse.studio.encours', { fait: retraite.fait, total: retraite.total }) : tr('pmasse.studio.sous')}</small></span></div>
-          {(() => { const p = photos[a.photos[0]] || {}; return p.src || p.img ? <div className="ms-studio-avap">
-            <figure><img src={p.src || p.vig} alt="" loading="lazy"/><figcaption>{tr('pmasse.studio.avant')}</figcaption></figure>
-            <figure><img src={p.vigImg || p.img || p.vig} alt="" loading="lazy"/><figcaption>{tr('pmasse.studio.apres')}</figcaption></figure></div> : null; })()}
+          {/* (31 déc., revue, constat 17) Le comparateur « avant / après » est en tête de l'article : plus de seconde paire de vignettes ici. */}
           {photos[a.photos[0]] && photos[a.photos[0]].avert === 'detourage' ? <p className="ms-studio-avert" data-ms-studio-rate=""><Glyphe nom="info" taille={14}/>{tr('pmasse.studio.rate')}</p> : null}
           <GalerieFonds fonds={fondsGalerie} valeur={a.fond || (reglage.fondPropre ? reglage.fond : 'origine')} onChange={(k) => { if (!retraite) changerFond(ici, k); }} attrs={{ 'data-ms-fonds': 'article' }}/>
         </section>

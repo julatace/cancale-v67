@@ -78,6 +78,8 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
   const nFaites = etat.faites + gFaits, nTotal = etat.total + pe.gestes.length;
   const essaiFin = pe.serveur && pe.serveur.essai && !pe.serveur.essai.fini ? pe.serveur.essai.fin : null;
   const req = etat.etapes.filter(requise);
+  const [voirFaites, setVoirFaites] = React.useState(false);
+  const faitesR = req.filter((x) => x.etat === 'fait' && !neuves.has(x.cle)), aFaireR = req.filter((x) => !faitesR.includes(x));   // une coche qui vient d'arriver reste sous ses yeux
   // Un site qu'il n'a pas choisi (« inutile ») n'est PAS une rangée éteinte sans geste : il n'est pas dans la liste.
   const autres = etat.etapes.filter((x) => !requise(x) && x.etat !== 'inutile');
   const cour = etat.etapes.find((x) => x.cle === etat.courante) || null;
@@ -118,7 +120,13 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
           ) : <div className="pp-geste-place" aria-hidden="true"/>}
         </div>
       </Groupe>
-      <Groupe titre={tr('pp.g.etapes')} attrs={{ 'data-pp-liste': '' }}>{req.map(ligne)}</Groupe>
+      {/* (31 déc., revue, constat 22) Ce qui RESTE d'abord ; les étapes faites tiennent sur une rangée (« 3 faites »), un toucher les montre.
+          L'étape en cours est déjà dite, en grand, par le robot : elle n'est plus réécrite dans la liste quand elle est seule. */}
+      {aFaireR.length ? <Groupe titre={tr('pp.g.etapes')} attrs={{ 'data-pp-liste': '' }}>{aFaireR.map(ligne)}</Groupe> : null}
+      {faitesR.length ? <Groupe attrs={{ 'data-pp-faites': String(faitesR.length), ...(aFaireR.length ? {} : { 'data-pp-liste': '' }) }}>
+        <Rangee icone={<Icon name="check" size={22}/>} titre={tr('pp.faitesN', { n: faitesR.length })} sousTitre={voirFaites ? '' : faitesR.slice(0, 3).map((x) => tr('pp.t.' + x.cle)).join(' · ')} fin="chevron" onClick={() => setVoirFaites((v) => !v)} attrs={{ 'data-pp-voir-faites': voirFaites ? '1' : '0', 'aria-expanded': voirFaites ? 'true' : 'false' }}/>
+        {voirFaites ? faitesR.map(ligne) : null}
+      </Groupe> : null}
       <GroupeGestes gestes={pe.gestes} neuves={neuves}/>
       <GroupeDejaFait nombres={pe.nombres}/>
       {autres.length ? <Groupe titre={tr('pp.g.autres')} attrs={{ 'data-pp-autres': '' }}>{autres.map(ligne)}</Groupe> : null}

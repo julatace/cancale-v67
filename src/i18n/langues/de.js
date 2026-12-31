@@ -1719,7 +1719,7 @@ export default {
   "sante.ps.etat": "Kontostatus noch nicht gelesen.",
   "sante.ps.encours": "Wird geladen…",
   "reglages.santecomptes.lib": "Konto-Gesundheit",
-  "reglages.santecomptes.desc": "Für jedes Vinted-Konto: Bewertung, Versand, Stornierungen, Moderation.",
+  "reglages.santecomptes.desc": "Für jedes Vinted-Konto: Bewertung, Versand, Stornierungen.",
   // ── photosComptes (11 nov., lot photos-comptes)
   "photosComptes.titre": "Doppelte Fotos zwischen Konten",
   "photosComptes.outil": "Doppelte Fotos",

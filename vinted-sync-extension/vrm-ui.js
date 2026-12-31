@@ -1228,9 +1228,9 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     // 5.817 (`etatchoisi`) L'état de l'article, c'est lui qui décide
     et9_lot: { fr: "L’état, pour ce lot", en: "Condition, for this batch", es: "Estado, para este lote", it: "Condizioni, per questo lotto", de: "Zustand, für diese Serie" },
     et9_article: { fr: "L’état, pour cet article", en: "Condition, for this item", es: "Estado, para este artículo", it: "Condizioni, per questo articolo", de: "Zustand, für diesen Artikel" },
-    et9_normal: { fr: "Normal", en: "Normal", es: "Normal", it: "Normale", de: "Normal" },
-    et9_critique: { fr: "Critique", en: "Strict", es: "Crítico", it: "Severo", de: "Streng" },
-    et9_toujours: { fr: "Toujours", en: "Always", es: "Siempre", it: "Sempre", de: "Immer" },
+    et9_normal: { fr: "Selon la photo", en: "From photo", es: "Según la foto", it: "Dalla foto", de: "Nach Foto" },
+    et9_critique: { fr: "Sévère", en: "Strict", es: "Severo", it: "Severo", de: "Streng" },
+    et9_toujours: { fr: "Je choisis", en: "I choose", es: "Yo elijo", it: "Scelgo io", de: "Ich wähle" },
     et9_d_normal: { fr: "Très bon état, sauf défaut net.", en: "Very good, unless a clear flaw.", es: "Muy bueno, salvo defecto claro.", it: "Ottime, salvo difetto evidente.", de: "Sehr gut, außer bei klarem Mangel." },
     et9_d_critique: { fr: "Chaque défaut visible, à vérifier.", en: "Every visible flaw, for you to check.", es: "Cada defecto visible, para comprobar.", it: "Ogni difetto visibile, da verificare.", de: "Jeder sichtbare Mangel, zum Prüfen." },
     et9_d_toujours: { fr: "Ton état, sans parler de défaut.", en: "Your condition, no flaw mentioned.", es: "Tu estado, sin hablar de defectos.", it: "Le tue condizioni, senza citare difetti.", de: "Dein Zustand, ohne Mängel zu nennen." },
