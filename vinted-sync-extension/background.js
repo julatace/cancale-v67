@@ -23314,6 +23314,12 @@ function phraseGardeOffre(raison, garde) {
 }
 async function autoAccepterOffresUnPassage(uid, verrou) {
   try {
+    // (31 déc., données — Julien : « que ça ne gaspille pas trop de données ») L'interrupteur D'ABORD, seul : `offreAutoReglages`
+    //   projette aussi toutes les fiches (`vinted_annonce_numeros`, ~130 Ko pour un vendeur actif) — mesuré
+    //   (scripts/mesure-charge-extension.cjs) : 95 % des octets reçus par une extension au repos servaient à apprendre que le
+    //   moteur, éteint par défaut, n'avait rien à faire. Même lecture (`lireMain`, réglages superposés), même « pas su » ⇒ rien.
+    const inter = await lireMain(['vinted_offres_auto', 'vinted_offres_paliers']);
+    if (!inter || !(inter.vinted_offres_auto === true || reglagesPaliersExt(inter.vinted_offres_paliers).actif)) return 0;
     const reg = await offreAutoReglages();
     if (!reg || !(reg.actif || (reg.paliers && reg.paliers.actif))) return 0;   // éteint (ou « pas su ») ; 5.409 : ou les paliers seuls
     const accts = await getStoredAccounts({ ouNull: true });

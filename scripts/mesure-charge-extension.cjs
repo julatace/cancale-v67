@@ -35,7 +35,13 @@ function lignesDe() {
   if (argv.includes('--nouveau')) { delete l.vrm_reglages_auto; delete l.vrm_repub_programme; }
   return l;
 }
-async function mesurer(src) {
+// `--app` (31 déc., données — Julien : « que ça ne gaspille pas trop de données, le fait d'avoir à la fois l'extension et
+// l'application ») : l'app vrm.center est OUVERTE à côté — son battement (`battementExt`, App.jsx, toutes les 20 s, onglet
+// visible) demande l'état à l'extension par `onMessageExternal` (`favorisEtat`), comme en vrai.
+const APP_BAT_MS = 20000;
+async function mesurer(src, opts = {}) {
+  const app = opts.app != null ? !!opts.app : argv.includes('--app');
+  const heures = opts.heures != null ? Number(opts.heures) : HEURES;
   const F = faireFond({ src, connecte: UID, comptes: [{ vinted_user_id: UID, login: 'compte_banc', domain: 'www.vinted.fr', access_token: 'jeton' }],
     onglets: [{ id: 7, url: 'https://www.vinted.fr/member/' + PID, status: 'complete' }],
     lignes: Object.assign({ [`harvest_${UID}_profile`]: { type: 'profile', capturedAt: new Date().toISOString(), payload: { user: { id: PID, login: 'compte_banc' } } } }, lignesDe()),
@@ -45,7 +51,7 @@ async function mesurer(src) {
     } });
   vm.runInContext('(function(){ var r = Date.now; Date.now = function(){ return r() + (globalThis.__decalage || 0); }; var D = Date; })();', F.ctx);
   F.ctx.__decalage = 0;
-  const compte = { supabase: 0, supabaseOctetsEnvoyes: 0, supabaseOctetsRecus: 0, octetsParCle: {}, parCle: {}, vrmApi: 0, vrmApiParMode: {}, vinted: 0, autres: 0 };
+  const compte = { app, battements: 0, supabase: 0, supabaseOctetsEnvoyes: 0, supabaseOctetsRecus: 0, octetsParCle: {}, parCle: {}, vrmApi: 0, vrmApiParMode: {}, vinted: 0, autres: 0 };
   const avant = F.ctx.fetch;
   F.ctx.fetch = async (u, o) => {
     const url = String(u); const m = String((o && o.method) || 'GET').toUpperCase();
@@ -70,26 +76,29 @@ async function mesurer(src) {
   const PERIODES = vm.runInContext('typeof PERIODES === "object" ? PERIODES : {}', F.ctx);
   const surAlarme = F.ctx.surAlarme;
   if (typeof surAlarme !== 'function') throw new Error('surAlarme absente');
-  // L'heure jouée par pas de 30 s (la plus petite période) : chaque alarme part quand son tour vient.
-  const PAS = 30000, fin = HEURES * 3600000;
+  // L'heure jouée par pas de 10 s (la plus petite période est 30 s ; le battement de l'app, 20 s) : chaque alarme part quand son tour vient.
+  const PAS = 10000, fin = heures * 3600000;
   const prochain = {}; for (const [n, min] of Object.entries(PERIODES)) prochain[n] = min * 60000;
   const attendre = () => new Promise((r) => setTimeout(r, 25));
   // Le démarrage (premier passage) n'est pas compté : on mesure le régime de croisière.
   for (let t = PAS; t <= fin; t += PAS) {
     F.ctx.__decalage = t;
     for (const n of Object.keys(PERIODES)) if (t >= prochain[n]) { prochain[n] += PERIODES[n] * 60000; try { surAlarme({ name: n }); } catch (_) {} }
+    if (app && t % APP_BAT_MS === 0 && typeof F.j.externe === 'function') { compte.battements++; try { await F.j.externe({ type: 'favorisEtat' }); } catch (_) {} }
     await attendre();
   }
   await new Promise((r) => setTimeout(r, 200));
-  return { heures: HEURES, periodes: PERIODES, ...compte };
+  return { heures, periodes: PERIODES, ...compte };
 }
+module.exports = { mesurer };
+if (require.main === module)
 
 (async () => {
   const srcI = argv.indexOf('--src');
   const src = srcI > 0 ? path.resolve(argv[srcI + 1]) : path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
   const r = await mesurer(src);
   const parH = (n) => Math.round(n / r.heures);
-  console.log(`Extension au repos, ${r.heures} h jouée(s) — ${path.relative(process.cwd(), src)}`);
+  console.log(`Extension au repos${r.app ? ', app vrm.center ouverte (' + r.battements + ' battements)' : ''}, ${r.heures} h jouée(s) — ${path.relative(process.cwd(), src)}`);
   console.log(`  Supabase REST : ${parH(r.supabase)} requêtes/h · reçu ${(parH(r.supabaseOctetsRecus) / 1024).toFixed(1)} Ko/h · envoyé ${(parH(r.supabaseOctetsEnvoyes) / 1024).toFixed(1)} Ko/h`);
   for (const [k, n] of Object.entries(r.parCle).sort((a, b) => (r.octetsParCle[b[0]] || 0) - (r.octetsParCle[a[0]] || 0) || b[1] - a[1]).slice(0, 25)) console.log(`     ${String(parH(n)).padStart(5)}/h  ${(parH(r.octetsParCle[k] || 0) / 1024).toFixed(1).padStart(8)} Ko/h  ${k}`);
   console.log(`  vrm.center/api : ${parH(r.vrmApi)} requêtes/h`);
