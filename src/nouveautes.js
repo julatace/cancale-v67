@@ -66,6 +66,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'relier-unique', date: '2026-12-30', titre: 'Relier : un seul tableau', phrase: 'Achats à gauche, ventes et annonces à droite.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-glisser-ouvrir]' },
   { id: 'vente-lot-achats', date: '2026-12-30', titre: 'Un achat pour chaque article du lot', phrase: 'Touche un article pour relier son achat.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fl-colis]' },
   { id: 'vente-lot-partout', date: '2026-12-30', titre: 'Chaque article du lot, partout', phrase: 'Son N°, son titre, sa taille, sans rien ouvrir.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lot-liste]' },
+  // (30 déc., lot v18-filigrane) Le filigrane VISIBLE dans l'extension : SON texte et/ou SON logo sur les photos qui partent
+  // (publier, republier), par compte, éteint par défaut ; l'original rangé ne change pas (src/filigraneVisible.js).
+  { id: 'filigrane-visible-photos', date: '2026-12-30', titre: 'Ton nom ou ton logo sur tes photos', phrase: 'Dans l’extension : Paramètres, puis Filigrane des photos.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (30 déc., lot v18-pret) Tout le dossier légal en anglais, espagnol, italien, allemand (le français fait foi) ; une page 404 en
   // français ; le bouton du paiement dit qu'on paie (« S’abonner et payer », art. L221-14).
   { id: 'achats-une-rangee', date: '2026-12-30', titre: 'Achats : un achat par ligne', phrase: 'Six onglets ; la photo en couleur, le point et le transporteur.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },

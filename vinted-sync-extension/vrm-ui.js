@@ -700,6 +700,8 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     pg9_version: { fr: "Version de l’extension", en: "Extension version", es: "Versión de la extensión", it: "Versione dell’estensione", de: "Version der Erweiterung" },
     pg9_mail_dernier: { fr: "Reliés, dernier reçu le {d}", en: "Linked, last received on {d}", es: "Vinculados, último recibido el {d}", it: "Collegate, ultima ricevuta il {d}", de: "Verbunden, zuletzt empfangen am {d}" },
     pg9_mail_aucun: { fr: "Aucun e-mail reçu pour l’instant", en: "No email received yet", es: "Ningún correo recibido por ahora", it: "Nessuna e-mail ricevuta per ora", de: "Noch keine E-Mail empfangen" },
+    fg9_titre: { fr: "Filigrane des photos", en: "Photo watermark", es: "Marca de agua de las fotos", it: "Filigrana delle foto", de: "Foto-Wasserzeichen" },   // (30 déc., v18-filigrane)
+    sx_p_filigrane: { fr: "Ton nom ou ton logo sur tes photos", en: "Your name or logo on your photos", es: "Tu nombre o tu logo en tus fotos", it: "Il tuo nome o logo sulle tue foto", de: "Dein Name oder Logo auf deinen Fotos" },
     cl9_nom: { fr: "Cloud", en: "Cloud", es: "Nube", it: "Cloud", de: "Cloud" },
     cl9_chercher: { fr: "Rechercher une annonce gardée", en: "Search a saved listing", es: "Buscar un anuncio guardado", it: "Cerca un annuncio salvato", de: "Gespeicherte Anzeige suchen" },
     cl9_f_tout: { fr: "Tout", en: "All", es: "Todo", it: "Tutto", de: "Alle" },
