@@ -896,12 +896,9 @@ function lancerCadre() {
 }
 // 31 déc. (`badgecss`) Les feuilles du panneau ouvert (vrm-badge-css.js) d'abord, puis vrm-badge.js — dans cet ordre (`async = false`).
 function chargerBadge() {
-  for (const f of ['vrm-badge-css.js', 'vrm-badge.js']) {
-    const s = document.createElement('script');
-    s.async = false;
-    s.src = f;
-    (document.head || document.documentElement).appendChild(s);
-  }
+  const poser = (s) => { s.async = false; (document.head || document.documentElement).appendChild(s); };
+  const css = document.createElement('script'); css.src = 'vrm-badge-css.js'; poser(css);
+  const badge = document.createElement('script'); badge.src = 'vrm-badge.js'; poser(badge);
 }
 // 5.377 : « État de l'extension » (clic droit sur l'icône) montre aussi Favoris · Annonces ·
 // Ventes du compte Vinted de ce navigateur (vrm-badge.js en mode « listes », lecture seule).
