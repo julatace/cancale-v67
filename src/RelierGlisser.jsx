@@ -161,6 +161,8 @@ function FeuilleFiltres({ cote, comptes, choix, onChoix, onBornes, onEffacer, on
       </div>
     </div>, document.body);
 }
+// POURQUOI cette suggestion, en une ligne : la taille et le prix sont déjà écrits sur la rangée, ils ne se redisent pas (sauf s'il n'y a que ça).
+const raisonCourte = (morceaux, couleurDite) => { const l = Array.isArray(morceaux) ? morceaux : []; const neuf = l.filter((m) => m && !['taille', 'prix'].includes(m.cle)).slice(0, 2); return phraseRaisons(neuf.length ? neuf : l.slice(0, 1), couleurDite); };
 const jourCourt = (d) => { const t = Date.parse(d || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 
 export default function RelierGlisser({ achats, liens, tresProbables = null, cibles = [], prixDe, compteDe = () => '', photoDe = () => '', tailleDe = () => '',
@@ -473,7 +475,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
           <span className="vrm-rg-titre">{a.title || '—'}</span>
           <span className="vrm-rg-sous">{sous}</span>
           {x.pour && !flottante ? <span className="vrm-rg-propose" data-glisser-propose={cibleChoisie}>{tr('liaison.niveau.tresProbable')}</span> : null}
-          {!flottante && Array.isArray(x.morceaux) && x.morceaux.length ? <span className="vrm-rg-raison" data-glisser-raison="">{phraseRaisons(x.morceaux, couleurDite)}</span> : null}
+          {!flottante && raisonCourte(x.morceaux, couleurDite) ? <span className="vrm-rg-raison" data-glisser-raison="">{raisonCourte(x.morceaux, couleurDite)}</span> : null}
           {x.relie && dejaRelie && dejaRelie(a) ? <span className="vrm-rg-raison" data-glisser-relie-a="">{dejaRelie(a)}</span> : null}
           {x.relie ? <BoutonRelie titre={a.title || ''} attrs={{ 'data-glisser-deja-relie': '' }}/> : null}
         </span>

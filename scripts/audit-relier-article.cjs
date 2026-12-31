@@ -14,6 +14,7 @@ if (process.argv.includes('--mutation')) {
     ['« Pas celui-ci » oublié', 'src/relier/suggestionsTableau.js', '  const key = String(cible.key),', '  refus = null; const key = String(cible.key),'],
     ['une suggestion montrée deux fois', 'src/relier/suggestionsTableau.js', 'liste.filter((x) => !vus.has(x.tx))', 'liste'],
     ['« Auto-refund » de nouveau dépensé', 'src/achatsHorsRelier.js', "/rembours|auto-?refund/i.test(st)", '/rembours/i.test(st)', "/annul|cancel|refus|", '/annul|cancel|refus |', 'src/prixAchatPropose.js', '|failed|refund/i', '|failed/i'],
+    ['arrivée pas lue = 1970', 'src/relier/prochesRelier.js', "v == null || v === '' ? NaN : Number(v); return Number.isFinite(n) && n > 0 ? n : null", 'Number(v); return Number.isFinite(n) ? n : null'],
     ['déplacer sans demander', 'src/ecrans/Comptabilite.jsx', 'autres = await detacherAvantRelier(a, ici, { deplacer: true }); if (autres == null) return false;', 'autres = [];'],
     ['relié au toucher', 'src/RelierGlisser.jsx', "if (c) { setConfirme({ a: x.a, cible: c }); return; }", 'if (c) { onRelier(x.a, c); return; }'],
     ['la livraison de nouveau rangée par groupe', 'src/natif/ecrans/AchatsV3.jsx', "liste(trier([...enRoute, ...payes]), 'route')", "liste([...enRoute, ...payes], 'route')"],
@@ -49,6 +50,8 @@ const lire = (p) => fs.readFileSync(path.join(R, p), 'utf8'), imp = (p) => impor
   dit(suggestionsTableau({ cible: { ...cible, titre: 'Robe longue', marque: '' }, achats: L, regles }).length === 0 && suggestionsTableau({ cible: null, achats: L, regles }).length === 0 && suggestionsTableau({ cible, achats: null, regles }).length === 0, 'T6 rien de proche, pas de cible ou achats pas lus ⇒ aucune suggestion');
   const g = rangerGauche(L.map((x) => ({ a: x, tx: String(x.transaction_id), pour: String(x.transaction_id) === '4' })), s);
   dit(g.sugg[0].tx === '4' && g.sugg.length + g.reste.length === L.length && new Set([...g.sugg, ...g.reste].map((x) => x.tx)).size === L.length, 'T7 la « très probable » d’abord, puis les autres ; chaque achat une seule fois, aucun perdu', [g.sugg.map((x) => x.tx), g.reste.map((x) => x.tx)]);
+  const PR = await imp('src/relier/prochesRelier.js'), pr = (recuMs) => PR.prochesRelier({ cible: { titre: cible.titre, marque: 'Nike', taille: '42', enLigneMs: NOW - J }, elements: [{ cle: '1', titre: 'Nike Air Max 90 blanc 42', t: NOW - 9 * J, recuMs }], marqueDe, couleursDe, modeleDe: null, maintenant: NOW, max: 5 })[0].morceaux.find((m) => m.cle === 'chrono');
+  dit(!pr(null) && !pr(undefined) && pr(NOW - 3 * J) && pr(NOW - 3 * J).vars.recuMs === NOW - 3 * J, 'T8 « arrivé le… » seulement quand l’arrivée est lue (pas lue ≠ 1ᵉʳ janvier 1970)', [pr(null), pr(NOW - 3 * J)]);
   // Les nombres
   const st = (status, tus = 'failed') => ({ transaction_id: '5', status, transaction_user_status: tus });
   dit(H.raisonStatut(st('Auto-refund completed.')) === 'rembourse' && H.raisonStatut(st('Remboursement validé')) === 'rembourse' && H.raisonStatut(st('Canceled. Refund processed.')) === 'annule' && H.raisonStatut(st('Transaction finalisée', 'completed')) === '' && P.ACHAT_SANS_COUT.test('Auto-refund completed.'), 'N1 « Auto-refund completed. » est un remboursement (ni « pas encore reçu », ni une dépense)');

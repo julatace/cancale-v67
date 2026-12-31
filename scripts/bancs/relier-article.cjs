@@ -32,7 +32,9 @@ import RelierGlisser from ${JSON.stringify(path.join(R, 'src/RelierGlisser.jsx')
 import ${JSON.stringify(path.join(R, 'src/natif/jetons.css'))};
 const q = new URLSearchParams(location.search), sombre = q.get('theme') !== 'clair';
 if (sombre) document.documentElement.setAttribute('data-theme', 'dark');
-document.body.style.margin = '0';
+document.body.style.margin = '0'; document.body.style.fontFamily = 'var(--n-police, system-ui)';
+// La nuit de l'app (src/natif/v4) : page #0B0B0D, cartes #17171A.
+if (sombre) for (const [k, v] of [['--n-fond', '#0B0B0D'], ['--n-carte', '#17171A'], ['--n-carte-2', '#17171A']]) document.documentElement.style.setProperty(k, v);
 const TR = { close: 'M4 4l8 8M12 4l-8 8', search: 'M7 3a4 4 0 100 8 4 4 0 000-8zM10 10l3.5 3.5', filter: 'M2 4h12M4 8h8M6 12h4', image: 'M2 3h12v10H2zM5 7l3 3 2-2 4 4', bag: 'M3 6h10l-1 8H4zM6 6a2 2 0 014 0', link: 'M6 10l4-4M5 8l-2 2 3 3 2-2M8 5l2-2 3 3-2 2' };
 const Icon = ({ name, size = 16 }) => <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true"><path d={TR[name] || TR.image} fill="none" stroke="currentColor" strokeWidth="1.5"/></svg>;
 const Photo = ({ src }) => <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }}/>;
@@ -40,7 +42,7 @@ const PH = ${JSON.stringify(PH)}, J = 86400e3, NOW = Date.now(), N = ${N};
 const M = [['Nike', 'Air Max 90 blanche'], ['Adidas', 'Samba OG noire'], ['Asics', 'Gel 1130 argent'], ['New Balance', '550 blanc vert'], ['Puma', 'Suede bleue'], ['Salomon', 'XT-6 grise'], ['Sézane', 'Pantalon à carreaux gris taille haute coupe large']];
 const C = [['101', 'boutique_banc'], ['102', 'shop_exemple'], ['103', 'compte_banc']];
 const achats = [], details = {}, liens = new Map();
-for (let i = 0; i < N; i++) { const m = M[(i * 5 + 1) % 6], tx = String(7000000 + i), t = 38 + (i % 8), c = C[i % 3];
+for (let i = 0; i < N; i++) { const m = M[(i * 5 + 1) % 6], tx = String(7000000 + i), t = 38 + (Math.floor(i / 6) % 8), c = C[i % 3];
   const statut = i % 40 === 7 ? 'Commande expédiée et en cours d’acheminement' : i % 200 === 9 ? 'La livraison n’a pas encore eu lieu - colis déposé en bureau de Poste ou point relais' : i % 5 === 3 ? 'Remboursement validé' : 'Transaction finalisée';
   achats.push({ transaction_id: tx, title: m[0] + ' ' + m[1] + (i % 3 ? ' taille ' + t : ''), price: { amount: String(12 + (i % 60)) + '.50', currency_code: 'EUR' }, date: new Date(NOW - i * J / 4).toISOString(), status: statut, transaction_user_status: /finalis/.test(statut) ? 'completed' : /rembours/i.test(statut) ? 'failed' : 'waiting', _acc: { vinted_user_id: c[0] }, _ph: PH[i % 16] });
   if (i % 50 === 0) details[tx] = { tailles: [String(t)], etats: ['Très bon état'], vendeur: 'vendeur_banc_' + (i % 9), nb: 1, articles: [] };

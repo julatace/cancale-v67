@@ -373,6 +373,6 @@ export default {
   "ra.limite": "Report by {date}",
   "ra.recu": "Purchase receipt",
   "ra.recuPasLu": "Receipt not read: open the statement",
-  "ra.retiresJour": "{n} picked up today",
+  "ra.retiresJour": {"one":"{n} picked up today","other":"{n} picked up today"},
   "ra.autresRembourses": "Refunded · {n}",
 };

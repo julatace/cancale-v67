@@ -373,6 +373,6 @@ export default {
   "ra.limite": "Melden bis {date}",
   "ra.recu": "Kaufbeleg",
   "ra.recuPasLu": "Beleg nicht gelesen: Bescheinigung öffnen",
-  "ra.retiresJour": "{n} heute abgeholt",
+  "ra.retiresJour": {"one":"{n} heute abgeholt","other":"{n} heute abgeholt"},
   "ra.autresRembourses": "Erstattet · {n}",
 };
