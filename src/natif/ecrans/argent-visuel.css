@@ -96,6 +96,7 @@
 /* (31 déc.) L'échéance URSSAF du jour, en tête d'Argent : dans la colonne des cartes, son texte entier (jamais « … » sur un montant à déclarer). */
 @layer vrm-ordi {
   html:root:root:root:root:root:root:root:root body .vrm-main .n-arg-echeance { order: -4 !important; margin: 4px 0 12px !important; padding: 0 !important; }
+  @media (max-width: 767px) { html:root:root:root:root:root:root:root:root body .vrm-main .n-arg-echeance { margin: 4px 16px 12px !important; } }
   html:root:root:root:root:root:root:root:root body .vrm-main .n-arg-echeance :is(.n-groupe, .n-groupe-corps, .n-groupe-carte) { margin: 0 !important; }
-  html:root:root:root:root:root:root:root:root body .vrm-main .n-arg-echeance :is(.n-rangee-titre, .n-rangee-sous) { display: block !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; -webkit-line-clamp: none !important; }
+  html:root:root:root:root:root:root:root:root body .vrm-main .n-arg-echeance :is(.n-rangee-titre, .n-rangee-sous, .n-rangee-sous-texte) { display: block !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; -webkit-line-clamp: none !important; }
 }
