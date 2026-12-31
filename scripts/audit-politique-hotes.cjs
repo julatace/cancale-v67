@@ -130,6 +130,7 @@ const COUPLES = {
   'src/fiscalitePays.js|www.vmi.lt': ['lien', LIEN + ' — la SOURCE officielle d’un seuil fiscal du pays, ouverte sur SON toucher (23 déc., international-ebay)'],
   'src/fiscalitePays.js|www.porezna-uprava.gov.hr': ['lien', LIEN + ' — la SOURCE officielle d’un seuil fiscal du pays, ouverte sur SON toucher (23 déc., international-ebay)'],
   'src/pays.js|www.irs.gov': ['lien', LIEN + ' — la SOURCE officielle d’une règle du pays (1099-K), ouverte sur SON toucher (23 déc., international-ebay)'],
+  'src/natif/ecrans/AchatsV3.jsx|www.vinted.fr': ['lien', LIEN + ' — colis à retirer sans QR reçu : « Ouvrir dans Vinted », SA conversation (n° lu), sur SON toucher (31 déc., v18-retrait)'],
   'src/natif/ecrans/RetoursUnis.jsx|www.vinted.fr': ['lien', LIEN + ' — « Retours et litiges » : ouvrir SA conversation (obtenir le bordereau, voir le litige), sur SON toucher (27 déc.)'],
   'src/taches/Taches.jsx|www.vinted.fr': ['lien', LIEN + ' — tâche en échec : ouvrir la conversation ou l’annonce, sur SON toucher (27 déc.)'],
   'src/secours/BandeauSecours.jsx|www.vinted.fr': ['lien', LIEN + ' — mode secours : « Ouvrir Vinted » sur SON toucher (22 déc., lancement-secours)'],
