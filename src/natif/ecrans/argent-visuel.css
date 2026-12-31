@@ -101,4 +101,4 @@
   html:root:root:root:root:root:root:root:root body .vrm-main .n-arg-echeance :is(.n-rangee-titre, .n-rangee-sous, .n-rangee-sous-texte) { display: block !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; -webkit-line-clamp: none !important; }
 }
 /* À l'ordinateur : sous les onglets (le choix du mois est posé en absolu sur leur ligne, il tombait sur la carte), au-dessus des chiffres. */
-@layer vrm-ordi { @media (min-width: 768px) { html:root:root:root:root:root:root:root:root:root body .vrm-main .n-arg-echeance { order: -2 !important; margin: 14px 0 0 !important; } } }
+@layer vrm-ordi { @media (min-width: 768px) { html:root:root:root:root:root:root:root:root:root body .vrm-main .n-arg-echeance { order: -2 !important; margin: 0 0 14px !important; } } }
