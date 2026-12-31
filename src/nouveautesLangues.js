@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stats-conclusions': {
+    en: ['What your numbers say', 'What to buy again, what is stuck, what you keep.'],
+    es: ['Lo que dicen tus cifras', 'Qué volver a comprar, qué no se vende, qué te queda.'],
+    it: ['Cosa dicono i tuoi numeri', 'Cosa ricomprare, cosa è fermo, cosa ti resta.'],
+    de: ['Was deine Zahlen sagen', 'Was nachkaufen, was liegen bleibt, was dir bleibt.'],
+  },
   'creer-annonce-vide': {
     en: ['New listing: always a blank page', 'Resume the listing in progress in one tap, if you want.'],
     es: ['Nuevo anuncio: siempre una página vacía', 'Retoma el anuncio empezado con un toque, si quieres.'],

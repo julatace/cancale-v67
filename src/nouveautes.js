@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (31 déc., v19-accompagne, revue n° 18 à 20) Statistiques : trois conclusions en tête, une seule période, deux groupes nommés.
+  { id: 'stats-conclusions', date: '2026-12-31', titre: 'Ce que tes chiffres disent', phrase: 'Quoi racheter, ce qui dort, ce qu’il te reste.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-gx-dit]' },
   // (31 déc., v18-retrait — Julien : « juste le code… je ne savais pas où aller, pas de QR ») La carte à retirer : transporteur et article du colis réuni ; sinon « Transporteur pas su » et « Ouvrir dans Vinted ».
   { id: 'retrait-ouvrir-vinted', date: '2026-12-31', titre: 'Colis à retirer : où aller, le QR', phrase: 'Sans QR reçu, « Ouvrir dans Vinted » mène au tien.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-ouvrir-vinted]' },
   // (31 déc., v18-mails-app — Julien : « les mails peuvent être dans l'app pour tout le monde et pas dans l'extension ») L'onglet E-mails
