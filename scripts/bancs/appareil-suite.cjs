@@ -126,8 +126,9 @@ async function jouer(nav, quoi = 'AUBDE') {
     const ctx = await neuf(); const p = await page(ctx); let selecteurs = 0; p.on('filechooser', () => { selecteurs++; });
     await p.evaluate(() => { window.__recues = []; const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.id = 'ticket'; i.hidden = true; i.addEventListener('change', () => { for (const f of i.files) window.__recues.push({ type: f.type, taille: f.size }); }); document.body.appendChild(i); i.click(); });
     const la = await attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-etat') === 'pret'; }, null, 15000);
+    await attendre(p, () => { const b = document.querySelector('[data-stu-declencheur]'); return b && !b.disabled; }, null, 15000);
     await p.evaluate(() => { const b = document.querySelector('[data-stu-declencheur]'); if (b) b.click(); }); await attendre(p, () => window.__recues.length > 0, null, 20000); await p.waitForTimeout(300);
-    const u = await p.evaluate(() => ({ r: window.__recues, reste: !!document.querySelector('[data-stu-viseur],[data-appareil-partout]') })); const viv = await p.evaluate(VIVANTES);
+    const u = await p.evaluate(() => ({ r: window.__recues, viseur: (() => { const v = document.querySelector('[data-stu-viseur]'); return v ? v.getAttributeNames().filter((x) => /^data-/.test(x)).map((x) => x + '=' + v.getAttribute(x)).join(' ') : null; })(), reste: !!document.querySelector('[data-stu-viseur],[data-appareil-partout]') })); const viv = await p.evaluate(VIVANTES);
     dit(la && selecteurs === 0 && u.r.length === 1 && /image/.test(u.r[0].type) && u.r[0].taille > 10000 && !u.reste && viv === 0, 'U une photo unique : le viseur de VRM, une prise, remise au champ, caméra rendue', { la, selecteurs, ...u, viv }); await ctx.close();
   }
   if (quoi.includes('B')) { // B

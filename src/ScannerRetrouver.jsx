@@ -816,7 +816,7 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
             {onChercher ? <button type="button" className="vrm-rtv-indice-chercher" data-scan-u-chercher={normaliserN(inconnu)} onClick={() => chercherTexte(inconnu)}><Icone d={I_LOUPE} taille={18}/>{tr('scan.u.chercher')}</button> : null}
           </>
           : indice ? <p className="vrm-rtv-aide-txt is-indice" data-acc-echec="colis.retrouver" data-acc-raison="pasReconnu" data-scan-r-indice={indice}>{tr('scan.r.indice')}</p>
-          : !res ? <p className="vrm-rtv-aide-txt" data-acc-avant="colis.retrouver">{camera === 'demarrage' ? tr('scan.r.demarrage') : arrivee ? tr('arv.scan.aide') : tr('acc.colis.retrouver.avant')}</p> : null}
+          : !res ? <p className="vrm-rtv-aide-txt" data-acc-avant="colis.retrouver">{camera === 'demarrage' || !image ? tr('scan.r.demarrage') : arrivee ? tr('arv.scan.aide') : tr('acc.colis.retrouver.avant')}</p> : null}
       </div>
       <div className="vrm-rtv-bas">
         {res && res.etat !== 'attente' ? (
