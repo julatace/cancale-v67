@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **30 déc. · Fluidité (v18-fluide)** : l'écran touché montre sa forme dans l'image du toucher (`src/apercuInstant.js`, hors de #root) ; morceau au survol ; un jeu de mouvement `--mvt-*` (160/220/280) ; banc `app-fluidite` · `docs/passation/2026-12-30-fluide.md` · geste : aucun.
 - **30 déc. · Facture PDF au logo VRM (remplace 11 nov. et 14 déc., décision de Julien)** : bandeau noir, logo vectoriel (`src/marque/traceVrm.js` = `vrm-marque-icone.svg`), vendeur émetteur en haut, mentions mot pour mot, « Facture générée avec VRM · vrm.center » ; e-mail EN CASES (`src/facturePro/emailCarte.js` : montant, payée, vendu par, photo de CETTE vente, n° · date, mention, « Voir ma facture » ; AUCUNE taille ; images : logo + photo Vinted seules) · `audit-factures-simples` P/L/M, `audit-emails-verre` G · geste : aucun.
 - **30 déc. · Achats : six onglets, une rangée** : ni Tous ni Retirés ; remboursé ⇒ Annulé ; À retirer inchangé ; photos en couleur · `docs/passation/2026-12-30-achats-une-rangee.md` · geste : aucun.
 - **29 déc. · Extension 5.821.3 (favoris, republication)** : favori auto = prix affiché −5 %, aucun plancher, 3 semaines, 15/h sans limite du jour, sauté si déjà contacté pour CET article, recherche « Exclure un membre » ; photo sans réponse ≠ refus (`<photo-repub-regle>`) ; carte de série ; contresens #11–#16 ; baisse par règle 20/j · `historique-favoris-messages.md` · geste : installer 5.821.
@@ -471,7 +472,6 @@ sans la fonction.
 - **29 déc. · N° pour tout article, N° frappé** : fiche en attente = 3 j (`dansFenetreFiche`) · `historique-numeros.md` · geste : aucun.
 - **29 déc. · eBay ne montre que eBay** (Julien : « arrête de faire du lien entre eBay et Vinted ») : Messages/Annonces imposés eBay dans l'espace, Commandes vide ⇒ « Aucune vente eBay » + eBay · Annonces, ni ventes/gestes Vinted ni « eBay contre Vinted » ; ponts : relier (SKU/lien) et cross-lister · `audit-ebay-sans-vinted` · `2026-12-29-ebay-seul.md` · geste : aucun.
 - **28 déc. · Chaque clic, une fois** : double clic arrêté, clic perdu au redessin refait par signature (`src/clicsSurs.js`) ; rien ne couvre un bouton · `app-chaque-clic`, `audit-clics-surs` · `2026-12-28-app-chaque-clic.md` · geste : aucun.
-- **28 déc. · L'extension lit l'annonce (`lireannonce`, 5.818)** : couleur, photos, description relues par la page, jamais « ouvre-la sur Vinted » ; Vinted sans le champ ⇒ « Modifier les articles » · `audit-lire-annonce` · geste : aucun.
 - **29 déc. · budget-vitesse (lot)** : −2 à −47 Ko par écran, captures identiques ; reste rouge de 2–5 %, aucun plafond monté ; passer au vert = découper App.jsx/App.css · `2026-12-28-vitesse-ouverture.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

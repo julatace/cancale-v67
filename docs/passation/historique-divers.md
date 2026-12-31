@@ -4938,3 +4938,6 @@ Une ligne par chantier.
 - **28 déc. · Chaque clic porte** (« les boutons ne marchent pas forcément ») : un rendu attend le relâché du bouton enfoncé, double clic = un geste ; la croix du robot « n’a pas abouti » ferme pour de bon, « Réessayer » relance une fois · `2026-12-28-chaque-clic.md` · banc `extension-chaque-clic` · geste : aucun.
 - **28 déc. · Favoris « Préparés 20, envoyés 0 »** : 46 partis en fait ; pseudo `data.login_name` lu, IA neutre sans pseudo, journal = texte parti, aucune variable envoyée · `audit-favoris-prepares` · geste : patch vrm-badge.
 - **28 déc. · Republier, session Vinted expirée** : relecture ratée ⇒ SA raison (jamais « la description », « le site a refusé ») ; 401 refait une fois après renouvellement · `historique-vinted-extension.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée le 31 déc. (v18-fluide)
+- **28 déc. · L'extension lit l'annonce (`lireannonce`, 5.818)** : couleur, photos, description relues par la page, jamais « ouvre-la sur Vinted » ; Vinted sans le champ ⇒ « Modifier les articles » · `audit-lire-annonce` · geste : aucun.
