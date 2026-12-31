@@ -13421,6 +13421,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
 
   // ── (29 déc., photo de Julien : « 17 h 34 · Message à un favori · Préparé » quatre fois, les trente messages collés « ., », {pseudo} brut)
+  //    UNE GÉNÉRATION DU LOT DES FAVORIS = UNE ligne : « 30 messages préparés pour tes favoris », QUI les a écrits, et « Voir » ouvre la liste,
   //    un message par ligne. Une génération = une demande « brouillon:favoris-… » (l'IA de VRM) ou une sortie `messages` (l'IA de Chrome, par
   //    paquets) ; les demandes d'une même génération (moins de 15 min d'écart) sont réunies. Un vrai message parti à un favori reste sa ligne.
   const LOT_ECART_MS = 15 * 60000;
