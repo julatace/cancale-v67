@@ -541,7 +541,9 @@ const passageMois = (M, o = {}) => {
       vus.push(i);
       return { ok: true, data: { id: 'sub_' + i, customer: 'cus_' + i, status: 'canceled', ended_at: Math.floor((jourMs - 40 * J) / 1000) } };
     };
-    const r = await CP.passageClientsPartis({ maintenant: jourMs, env: { SUPABASE_SERVICE_KEY: 'banc' }, stripe, envoyer: async () => ({ issue: 'envoye' }), adresse: async () => ({ etat: 'ok', email: 'x@exemple.invalid', langue: 'fr' }), jusqua: 10000, horloge: () => t });
+    // (30 déc.) Le passage s'arrête désormais sans SMTP et tant que l'accès est offert (audit-purge-inactifs) : ici, le TEMPS
+    // d'un passage qui travaille — SMTP inventé, accès payant, accès du vendeur coupé.
+    const r = await CP.passageClientsPartis({ maintenant: jourMs, accesOffert: false, acces: async () => false, env: { SUPABASE_SERVICE_KEY: 'banc', VRM_OWNER_UID: 'ffffffff-ffff-4fff-8fff-ffffffffffff', RELANCES_SMTP_HOTE: 'smtp.exemple.test', RELANCES_SMTP_PORT: '465', RELANCES_SMTP_UTILISATEUR: 'u', RELANCES_SMTP_MOT_DE_PASSE: 'p', RELANCES_EXPEDITEUR: 'vrm@exemple.test' }, stripe, envoyer: async () => ({ issue: 'envoye' }), adresse: async () => ({ etat: 'ok', email: 'x@exemple.invalid', langue: 'fr' }), jusqua: 10000, horloge: () => t });
     return { r, vus, t };
   };
   await essaie('P1 temps compté', async () => {

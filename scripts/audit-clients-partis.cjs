@@ -2,8 +2,10 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 // ═══════════════════════════════════════════════════════════════════════════
 // LES CLIENTS PARTIS (9 nov., validé par Julien) — LE PASSAGE DU CRON, EXÉCUTÉ
 // ═══════════════════════════════════════════════════════════════════════════
-// Un abonnement terminé : données gardées 12 mois ; à 11 mois un e-mail, UNE
-// fois ; à 12 mois la suppression par la fonction de « Supprimer mon compte ».
+// (30 déc. 2026, décision de Julien — remplace « 12 mois ») Un abonnement terminé : données gardées 6 MOIS (183 j) ;
+// 30 j avant (à 5 mois) un e-mail, UNE fois ; puis la suppression par la fonction de « Supprimer mon compte ».
+// Les « mois » ci-dessous sont les ÉTAPES de l'ancien calendrier, posées sur le nouveau : 10 = 140 j (rien), 11 = 153 j
+// (l'avis), 12 = 184 j (30 j après l'avis), 13 = 214 j. Les gardes neuves (a–e) : scripts/audit-purge-inactifs.cjs.
 // Exécute le VRAI api/_lib/clients-partis.js (celui qu'appelle le cron du matin,
 // api/ship-reminders.js) sur la fausse base à deux vendeurs, horloge simulée :
 //   · 10 mois : rien ; 11 mois : un e-mail à A, une fois (rejoué : aucun autre) ;
@@ -23,7 +25,9 @@ if (process.argv.includes('--prouve')) {
   const avant = path.join(tmp, 'avant'), mut = path.join(tmp, 'mutation');
   fs.mkdirSync(avant); fs.mkdirSync(mut);
   cp.execSync(`git -C "${ici}" archive origin/main api src public | tar -x -C "${avant}"`);
-  cp.execSync(`git -C "${ici}" ls-files -z api src public | (cd "${ici}" && xargs -0 tar -cf -) | tar -x -C "${mut}"`, { shell: '/bin/bash' });
+  // (30 déc.) `tar -T` (une seule archive) : `xargs tar` en faisait plusieurs, et `tar -x` s'arrêtait à la première — la copie
+  // perdait des fichiers (src/satisfaction.js…) et la mutation était « rouge » pour une mauvaise raison.
+  cp.execSync(`cd "${ici}" && git ls-files -z api src public | tar --null -T - -cf - | tar -x -C "${mut}"`, { shell: '/bin/bash' });
   let nm = ici; while (!fs.existsSync(path.join(nm, 'node_modules')) && path.dirname(nm) !== nm) nm = path.dirname(nm);
   for (const d of [avant, mut]) fs.symlinkSync(path.join(nm, 'node_modules'), path.join(d, 'node_modules'));
   const f = path.join(mut, 'api', '_lib', 'clients-partis.js');
@@ -49,7 +53,8 @@ global.fetch = F.faux;
 
 const JOUR = 864e5;
 const T0 = Date.parse('2025-09-15T10:00:00Z');                 // la fin de l'abonnement de A, chez Stripe
-const mois = (n, j = 1) => { const d = new Date(T0); d.setUTCMonth(d.getUTCMonth() + n); return d.getTime() + j * JOUR; };
+const ETAPE = { 10: 140, 11: 153, 12: 184, 13: 214 };
+const mois = (n, j = 1) => T0 + (ETAPE[n] + j) * JOUR;
 // A : abonnement terminé (la ligne ET Stripe le disent). B : actif. P : le propriétaire, terminé aussi.
 const prepare = () => {
   reset();
@@ -69,7 +74,9 @@ const envoyer = async (m) => { mails.push(m); return { issue: 'envoye' }; };
   let mod;
   try { mod = await import('file://' + path.join(RACINE, 'api', '_lib', 'clients-partis.js')); }
   catch (e) { dit(false, 'api/_lib/clients-partis.js se charge', e.message.split('\n')[0]); console.log(`\n${ko} en échec`); process.exit(1); }
-  const passe = (maintenant, o = {}) => mod.passageClientsPartis({ maintenant, envoyer, ...o });
+  // (30 déc.) L'accès est OFFERT aujourd'hui (rien n'est effacé — audit-purge-inactifs) : ici, le calendrier d'un accès PAYANT.
+  let oublier = () => {}; try { oublier = (await import('file://' + path.join(RACINE, 'api', '_lib', 'abonnement.js'))).oublierAcces || oublier; } catch (_) {}
+  const passe = (maintenant, o = {}) => { oublier(); return mod.passageClientsPartis({ maintenant, envoyer, accesOffert: false, ...o }); };
 
   await essaie('le cron l’appelle', async () => {
     const sr = fs.readFileSync(path.join(RACINE, 'api', 'ship-reminders.js'), 'utf8').replace(/\/\/[^\n]*/g, '');
@@ -79,14 +86,15 @@ const envoyer = async (m) => { mails.push(m); return { issue: 'envoye' }; };
   console.log('── L’horloge avance');
   await essaie('10 mois', async () => {
     prepare(); mails = [];
-    const r = await passe(mois(10, 20));
+    const r = await passe(mois(10, 12));   // 152 j : la veille de l'avis
     dit(r.fait && !mails.length && etat.base.utilisateurs.has(A) && !etat.deletes.length, '10 mois après la fin : rien (ni e-mail, ni suppression)', JSON.stringify(r.ignores));
   });
   await essaie('11 mois', async () => {
     prepare(); mails = [];
     const r = await passe(mois(11, 1));
     dit(mails.length === 1 && mails[0].a === F.EMAIL[A], '11 mois : UN e-mail, à A', mails.map((m) => m.a).join(','));
-    dit(mails[0] && /seront supprimées le 15\/09\/2026/.test(mails[0].sujet) && /vue=compte/.test(mails[0].texte) && /export/i.test(mails[0].texte), '… qui dit la date (fin + 12 mois, lue chez Stripe) et comment exporter', mails[0] && mails[0].sujet);
+    const le = new Date(mois(12, 0)).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric' });
+    dit(mails[0] && mails[0].sujet.includes('seront supprimées le ' + le) && /vue=compte/.test(mails[0].texte) && /Tout télécharger/.test(mails[0].texte), '… qui dit la date (30 j après l’avis, fin lue chez Stripe + 183 j au moins) et comment garder', mails[0] && mails[0].sujet);
     dit(etat.base.utilisateurs.has(A) && !etat.deletes.length, '… et rien n’est supprimé');
     await passe(mois(11, 2)); await passe(mois(11, 9));
     dit(mails.length === 1, 'les passages suivants (J+1, J+8) : aucun autre e-mail (une fois)', String(mails.length));
@@ -97,7 +105,7 @@ const envoyer = async (m) => { mails.push(m); return { issue: 'envoye' }; };
     const h = process.env.RELANCES_SMTP_HOTE; delete process.env.RELANCES_SMTP_HOTE;
     const r = await passe(mois(11, 1));
     process.env.RELANCES_SMTP_HOTE = h;
-    dit(!mails.length && r.ignores['smtp non configure'] === 1, 'SMTP pas configuré : aucun e-mail, et le passage le dit', JSON.stringify(r.ignores));
+    dit(!mails.length && r.fait === false && /smtp non configure/.test(r.arret || ''), 'SMTP pas configuré : aucun e-mail, et le passage le dit', JSON.stringify(r));
   });
   await essaie('12 mois', async () => {
     prepare(); await passe(mois(11, 1));          // (11 nov.) l'avis est PARTI d'abord
@@ -123,8 +131,8 @@ const envoyer = async (m) => { mails.push(m); return { issue: 'envoye' }; };
     const h = process.env.RELANCES_SMTP_HOTE; delete process.env.RELANCES_SMTP_HOTE;
     const r = await passe(mois(12, 1)); const r2 = await passe(mois(13, 1));
     process.env.RELANCES_SMTP_HOTE = h;
-    dit(etat.base.utilisateurs.has(A) && !etat.deletes.length && r.supprimes === 0 && r2.supprimes === 0 && r2.ignores['smtp non configure'] >= 1,
-      '12 et 13 mois, SMTP jamais configuré (aucun avis parti) : RIEN n’est effacé, et le passage dit pourquoi', JSON.stringify(r2.ignores));
+    dit(etat.base.utilisateurs.has(A) && !etat.deletes.length && !r.supprimes && !r2.supprimes && /smtp non configure/.test(r2.arret || ''),
+      '12 et 13 mois, SMTP jamais configuré (aucun avis parti) : RIEN n’est effacé, et le passage dit pourquoi', JSON.stringify(r2));
   });
   await essaie('avis incertain', async () => {
     prepare(); mails = [];
@@ -137,7 +145,8 @@ const envoyer = async (m) => { mails.push(m); return { issue: 'envoye' }; };
     prepare(); mails = [];
     const r = await passe(mois(12, 5));
     dit(r.avis === 1 && r.supprimes === 0 && etat.base.utilisateurs.has(A), 'à 12 mois sans avis : l’avis part maintenant, rien n’est effacé', JSON.stringify(r));
-    dit(mails[0] && /seront supprimées le/.test(mails[0].sujet) && !/15\/09\/2026/.test(mails[0].sujet), '… et la date annoncée est décalée (au moins 30 j après l’avis)', mails[0] && mails[0].sujet);
+    const le = new Date(mois(12, 5) + 30 * JOUR).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric' });
+    dit(mails[0] && mails[0].sujet.includes('seront supprimées le ' + le), '… et la date annoncée est décalée (au moins 30 j après l’avis)', mails[0] && mails[0].sujet);
     const r2 = await passe(mois(12, 20));
     dit(r2.supprimes === 0 && etat.base.utilisateurs.has(A), '15 jours après l’avis : toujours rien', JSON.stringify(r2.ignores));
     await passe(mois(13, 9));                     // (16 nov., H30) le 1er constat, la veille

@@ -134,6 +134,7 @@ import { CLE_AFFICHAGE, CLE_JE_VENDS, motsVendeur, lireReglageAffichage, lireReg
 import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, FORMES as FORMES_ETIQUETTE, QUESTIONS as QUESTIONS_ETIQUETTE, ANNONCE_EXEMPLE, lireReglageEtiquette, etiquetteDe, poserEtiquette, proposition as propositionEtiquette } from '../etiquetteNumero.js';
 import { bilanThermique } from '../App.jsx';   // (11 nov., lot thermique) ce que l'aperçu a fait
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, mesureCoupee as mesureCoupeeLue } from '../mesureDemarrage.js';   // (16 nov., satisfaction-clients)
+import { SYNC_KEYS } from '../App.jsx';
 import { erreurAuthLisible, useCleSynchro, lireMasquesVinted, objetCleLue, ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, SCHEMA_MESURE, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, casesPaiementCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, fetchVintedListings, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse, askChoix } from '../App.jsx';
 import { BlocComptesMuets, CaseCgv } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
@@ -261,6 +262,9 @@ import EspaceEmails from '../EspaceEmails.jsx';
 // ⟦← App.jsx #9⟧
 import { feuillesExport, fichiersExport, zipStocke, nomExport, fichierSheets, FEUILLES_SHEETS } from "../exportDonnees.js";
 import { toutesMesDonnees } from "../exportRgpd.js";
+import { EffacementPrevu } from "../abonnement/EffacementPrevu.jsx";   // (30 déc.) données effacées après 6 mois sans abonnement
+import { telechargerTout, lireSauvegarde as lireToutTelecharger, planRestauration } from "../toutTelecharger.js";
+import { ACCES_OFFERT as ACCES_OFFERT_PURGE } from "../accueil-reglages.js";
 import { SauvegardeDonnees } from '../SauvegardeDonnees.jsx';
 import { lecteurPdfBordereau, lireSauvegarde, zipSauvegarde } from '../sauvegardeDonnees.js';   // (15 nov., lot argent-plus) « Télécharger toutes mes données »   // (12 nov.) RGPD : toutes ses données
 // ⟦← App.jsx #11⟧
@@ -1776,6 +1780,38 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
     </div>
   );
 }
+// ── (30 déc.) « TOUT TÉLÉCHARGER » ET SA RESTAURATION ───────────────────────
+// Le fichier : UN JSON de tout ce qui est à lui (sans les PDF, le fichier le dit) — src/toutTelecharger.js. La restauration
+// n'AJOUTE que ce qui manque ici (jamais un remplacement, jamais un N° redonné à un autre article : `planRestauration`),
+// après le chargement du nuage, avec un abonnement (sans lui, la base refuse d'écrire : on le dit avant).
+async function telechargerToutReglages() {
+  const r = await telechargerTout({ entetes: enTeteSession, telecharger: telechargerFichier });
+  toast(r && r.ok ? tr('purge.fait', { nom: r.nom }) : tr('purge.rate'));
+}
+const choisirFichierJson = () => new Promise((resolve) => {
+  try {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
+    inp.onchange = () => resolve((inp.files && inp.files[0]) || null);
+    inp.click();
+  } catch (_) { resolve(null); }
+});
+async function restaurerToutTelecharger() {
+  if (lectureSeuleActive()) { toast(tr('purge.restaurer.ferme')); return; }
+  if (!isCloudReady()) { toast(tr('purge.restaurer.pasPret')); return; }
+  const f = await choisirFichierJson(); if (!f) return;
+  let texte = ''; try { texte = await f.text(); } catch (_) { texte = ''; }
+  const sv = lireToutTelecharger(texte);
+  if (!sv.ok) { toast(tr('purge.restaurer.illisible')); return; }
+  if (!isCloudReady()) { toast(tr('purge.restaurer.pasPret')); return; }
+  const plan = planRestauration({ cles: sv.cles, actuel: (k) => load(k, undefined), synchro: SYNC_KEYS });
+  const c = plan.compte, n = c.numeros + c.pool + c.prix + c.urssaf + c.notes + c.reglages;
+  const conflits = plan.conflits.length ? tr('purge.restaurer.conflits', { n: plan.conflits.length }) : '';
+  if (!plan.ecrire.length) { toast([tr('purge.restaurer.rien'), conflits].filter(Boolean).join(' ')); return; }
+  const ok = await askConfirm({ title: tr('purge.restaurer.lib'), desc: [tr('purge.restaurer.confirmer', { n }), conflits].filter(Boolean).join('\n\n'), ok: tr('purge.restaurer.ok'), cancel: tr('purge.restaurer.annuler') });
+  if (!ok) return;
+  for (const [k, v] of plan.ecrire) save(k, v);
+  toast([tr('purge.restaurer.fait', { numeros: c.numeros, prix: c.prix, urssaf: c.urssaf }), conflits].filter(Boolean).join(' '));
+}
 // ⟦← App.jsx #34⟧
 // ── (3 nov.) « EXPORTER MES DONNÉES » (Paramètres, src/exportDonnees.js) ─────
 // Les sources des écrans, telles quelles ; lectures en base PAGINÉES (`lireTout`)
@@ -3265,6 +3301,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (23 déc., Julien : « un mode gratuit, 9,99, 19,99 et 24,99 … on est que sur mon compte administrateur ») « Voir comme » : propriétaire seul (le serveur refuse tout autre compte).
       proprioInst && { id:'voir-comme', type:'panneau', nu:true, ic:'scanEye', lib:tr('vc.titre'), desc:tr('vc.desc'), data:{ 'data-reglage-voir-comme':'' }, el:<ChoixVoirComme ecran="reglages"/> },
       { id:'securite', type:'panneau', paresseux:true, ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
+      // (30 déc.) « Tout télécharger » (un JSON qui se réimporte) et sa restauration, sans jamais remplacer ce qui est ici.
+      { id:'tout-telecharger', type:'action', ic:'doc', lib:tr('purge.telecharger'), desc:tr('purge.pourquoi'), onClick:telechargerToutReglages, data:{ 'data-tout-telecharger-reglage':'' } },
+      { id:'restaurer-tout', type:'action', ic:'doc', lib:tr('purge.restaurer.lib'), desc:tr('purge.restaurer.desc'), onClick:restaurerToutTelecharger, data:{ 'data-restaurer-tout':'' } },
       { id:'donnees', type:'action', ic:'doc', lib:tr('reglages.donnees.lib'), desc:tr('reglages.donnees.desc'), onClick:exporterMesDonnees, data:{ 'data-exporter-donnees':'' } },
       // (22 déc., concurrents-vinted) « Ouvrir dans Google Sheets » : un CSV par feuille, prêt à importer, à côté de l'export.
       { id:'sheets', type:'panneau', ic:'tableur', lib:tr('sheets.lib'), desc:tr('sheets.desc'), data:{ 'data-reglage-sheets':'' }, el:<ExportSheets/> },
@@ -5325,7 +5364,9 @@ function MonAbonnement() {
   const listeFactures = e.peutGerer ? <FacturesAbonnement fx={fx}/> : null;
   const erreur = msg ? <div role="alert" style={{ fontSize: 13, color: C.warn, margin: '8px 16px 0' }}>{msg}</div> : null;
   // Julien, 8 nov. : sans abonnement, un extrait net, le reste flouté — rien supprimé.
-  const apresFin = tr(e.lecture === true ? 'ab29.apresFin.apercu' : 'ab29.apresFin.intact');
+  // (30 déc., décision de Julien) Tant que l'accès est offert (src/accueil-reglages.js), rien n'est jamais effacé : la phrase
+  // d'avant reste vraie. Accès payant : 6 mois d'aperçu, puis l'effacement, prévenu 30 j avant (api/_lib/clients-partis.js).
+  const apresFin = ACCES_OFFERT_PURGE === false ? tr('purge.apresFin') : tr(e.lecture === true ? 'ab29.apresFin.apercu' : 'ab29.apresFin.intact');
   // Les rangées « paiement » : la carte (portail) et la page de gestion Stripe.
   // (1er déc., lot formule-annuelle) LA FORMULE d'un abonné : au mois avec l'annuel ouvert pour SON plan ⇒ « Passer à
   // l'année · 169,90 € / an · 2 mois offerts » ; à l'année ⇒ « Formule annuelle · Changer de formule ». (26 déc.) Les deux montrent
@@ -5456,7 +5497,7 @@ function MonAbonnement() {
       <div data-abonnement="expire" data-abonnement-etat="expire" data-lecture-seule={et.lectureSeule ? '' : undefined}>
         {noteRetour}
         <Tete etat={tr('ab29.expire.etat')} titre={tr(et.impaye ? 'ab29.expire.impaye' : 'ab29.expire.fin')}
-          phrase={tr('ab29.expire.' + (e.lecture === true ? 'apercu' : 'intact') + (et.impaye ? 'Carte' : portePaiementFerme ? 'Reprendre' : 'ReprendreSans'))}>
+          phrase={et.effacement ? tr('purge.phrase') : tr('ab29.expire.' + (e.lecture === true ? 'apercu' : 'intact') + (et.impaye ? 'Carte' : portePaiementFerme ? 'Reprendre' : 'ReprendreSans'))}>
           {et.impaye
             ? <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={() => agir('portail')}>{occupe ? tr('ab29.ouverture') : tr('ab29.majCarte')}</Bouton></div>
             : portePaiementFerme
@@ -5469,6 +5510,7 @@ function MonAbonnement() {
                   <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgvPaiement} data-sabonner="" onClick={() => agir('checkout')}  title={cgvPaiement ? undefined : tr('ab29.cocheCgv')}>{occupe ? tr('ab29.ouverture') : (et.ancien ? tr('offres20.reprendrePayer') : tr('offres20.sabonner'))}</Bouton></div>
                 </>}
         </Tete>
+        {et.effacement ? <div style={{ margin: '10px 16px 0' }}><EffacementPrevu effacement={et.effacement} telecharger={() => telechargerTout({ entetes: enTeteSession, telecharger: telechargerFichier })}/></div> : null}
         {erreur}
         {test}
         {pied}

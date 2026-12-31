@@ -5066,3 +5066,10 @@ banc `scripts/bancs/ext-relier.cjs` (1440/390, sombre/clair). À livrer dans l'e
 ### Ligne de CLAUDE.md §9 déplacée le 31 déc. (montée retirée), telle quelle
 
 - **30 déc. · Lancement : Paramètres rangés (lancement-30dec)** : E-mails a sa catégorie, « Prix et offres » groupe des Automatisations, Argent et factures (+ Mes factures, Vinted Pro guidé), tuto de la boîte aux libellés exacts (fenêtres dessinées retirées, emplacements de vraies captures), la boîte dans Bien démarrer prouvée par le serveur · `docs/passation/2026-12-30-lancement-structure.md` · geste : poser les vraies captures (`src/tutoCaptures.js`).
+
+## Déplacé de CLAUDE.md §9 le 30 déc. (v18-purge), tel quel
+- **28 déc. · Retirée partout = sites ouverts** : Vinted + eBay (pause qté 0 / fin), LBC et VC cachés, de retour seuls (`sitesGuideMontres`) · `audit-retirer-sites-ouverts` · geste : aucun.
+- **28 déc. · IA qui répond** : SES acheteurs seuls (`<ra-role-regle>`, pas su ⇒ dit) ; fils commencés relus ; nôtre en dernier ≠ non lu ; Activité · `historique-favoris-messages.md` · geste : aucun.
+- **28 déc. · Comptabilité juste** : carte « à dater » et « prix connus » retirées ; Achats {an} = achats payés ; mois maigres = détails 450 pas lus (lecteur affamé) · `historique-compta-urssaf-abonnement.md` · geste : aucun.
+- **28 déc. · Lu avant d'agir** : brouillon, catégories, sauvegarde d'une baisse lus chez Vinted, plus d'« ouvre-le et enregistre une fois » · `historique-vinted-extension.md` · geste : aucun.
+- **28 déc. · Favoris « Préparés 20, envoyés 0 »** : 46 partis en fait ; pseudo `data.login_name` lu, IA neutre sans pseudo, journal = texte parti, aucune variable envoyée · `audit-favoris-prepares` · geste : patch vrm-badge.

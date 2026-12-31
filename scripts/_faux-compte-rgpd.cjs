@@ -63,6 +63,9 @@ function reset() {
   };
   etat.deletes = []; etat.ecritures = []; etat.stripe = []; etat.pannes = new Set(); etat.pannesMotif = []; etat.proprioRpc = null; etat.proprioReglage = P;
   etat.jetons = {};
+  // (30 déc., purge des inactifs) la règle d'accès PAR vendeur (`vrm_acces_pour`, clé de service), la dernière connexion,
+  // l'adresse confirmée — `undefined` = la valeur par défaut (accès coupé si la ligne d'abonnement dit `canceled`, sauf P).
+  etat.acces = {}; etat.connexion = {}; etat.confirme = {}; etat.panneAbo = false;
   delete process.env.VRM_OWNER_UID;
 }
 // Un jeton de session pour `qui`, connecté il y a `ms`.
@@ -118,13 +121,22 @@ async function faux(url, opts = {}) {
   if (u.includes('/auth/v1/admin/users/')) {
     const id = u.split('/admin/users/')[1];
     if (!service) return rep({ msg: 'no' }, 401);
-    if (m === 'GET') return base.utilisateurs.has(id) ? rep({ id, email: EMAIL[id], email_confirmed_at: '2026-10-01T00:00:00Z' }) : rep({}, 404);
+    if (m === 'GET' && etat.pannes.has('admin')) return rep('<html>522</html>', 522);
+    if (m === 'GET') return base.utilisateurs.has(id) ? rep({ id, email: EMAIL[id], email_confirmed_at: etat.confirme[id] === false ? null : '2026-10-01T00:00:00Z', created_at: '2025-12-01T00:00:00Z',
+      last_sign_in_at: etat.connexion[id] === undefined ? '2025-02-20T10:00:00Z' : etat.connexion[id], user_metadata: { langue: 'fr' } }) : rep({}, 404);
     if (m !== 'DELETE') return rep({}, 405);
     etat.deletes.push('auth:' + id);
     if (etat.pannes.has('auth')) return rep('<html>522</html>', 522);
     if (!base.utilisateurs.has(id)) return rep({ msg: 'User not found' }, 404);
     base.utilisateurs.delete(id); delete base.abonnements[id];   // la clé étrangère ON DELETE CASCADE (005)
     return rep({}, 200);
+  }
+  if (u.includes('/rest/v1/rpc/vrm_acces_pour')) {
+    if (!service) return rep({ message: 'permission denied' }, 401);
+    if (etat.pannes.has('rpc')) return rep('<html>522</html>', 522);
+    const qui = JSON.parse(opts.body || '{}').u;
+    if (Object.prototype.hasOwnProperty.call(etat.acces, qui)) return rep(etat.acces[qui]);
+    return rep(!(qui !== P && base.abonnements[qui] && base.abonnements[qui].statut === 'canceled'));
   }
   if (u.includes('/rest/v1/rpc/vrm_acces')) {
     if (etat.pannes.has('rpc')) return rep('<html>522</html>', 522);
@@ -138,6 +150,8 @@ async function faux(url, opts = {}) {
   }
   if (u.includes('/rest/v1/abonnements')) {
     if (etat.pannes.has('abonnements')) return rep('<html>522</html>', 522);
+    const un = /abonnements\?owner=eq\.([0-9a-f-]{36})&select=statut&limit=1$/.exec(u);   // (30 déc.) SA ligne, relue avant d'effacer
+    if (un && service) { if (etat.panneAbo) return rep('<html>522</html>', 522); const l = base.abonnements[un[1]]; return rep(l ? [{ statut: l.statut }] : []); }
     if (service) {
       const qs = u.split('?')[1] || '';
       const j = juge(qs.split('&').filter((x) => !/^owner=/.test(x)).join('&'));
