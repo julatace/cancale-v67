@@ -34,6 +34,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { nom: allumage 1512, cmd: 'SEUL=tour LARGEURS=1512 PASSES=3 VISITES=2 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
           - { nom: copies, cmd: 'SHOTS=captures BANC_DIST=$PWD/dist node scripts/bancs/copie-par-site.cjs; A=$?; BANC_DIST=$PWD/dist node scripts/bancs/copie-aller-retour.cjs && exit $A' }
           - { nom: allumage 390, cmd: 'SEUL=tour LARGEURS=390 PASSES=3 VISITES=2 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
           - { nom: égalité 390 et 1512, cmd: 'SUITE=1 LARGEURS=390 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist; A=$?; SUITE=1 LARGEURS=1512 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist && exit $A' }
