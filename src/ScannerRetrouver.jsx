@@ -35,6 +35,7 @@ import { cleLigne, ouvrirLigne } from './ficheLigne.js';
 import { reconnaitre } from './scanUniversel.js';
 import { roleScan, verdictBonColis } from './bonColis.js';   // (24 déc., proposition 101) le bon colis en deux scans
 import { codeAPrendre } from './lecteurCodesOptions.js';
+import { suivreImageStable } from './imageStable.js';
 import './design/scanner-retrouver.css';
 
 const ATTENTE_SOURCES_MS = 10000;
@@ -596,16 +597,17 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
       const vw = r && r.clientWidth ? r.clientWidth : window.innerWidth, vh = r && r.clientHeight ? r.clientHeight : window.innerHeight;
       const W = v ? v.videoWidth : 0, H = v ? v.videoHeight : 0;
       setGeo((g) => (g.vw === vw && g.vh === vh && g.W === W && g.H === H ? g : { vw, vh, W, H }));
-      // (18 déc.) L'image se montre quand elle ARRIVE (taille connue, une image décodée) : plus d'écran noir ni de
-      // petite boîte avant la vraie image (vidéo de Julien, iPhone).
-      if (v && v.videoWidth > 0 && v.readyState >= 2) setImage(true);
     };
+    // (31 déc., Julien : « un petit carré, après ça zoome, un gros carré dégueulasse ») Montrée à la première image (18 déc.), la caméra
+    // de l'iPhone changeait ENCORE de taille sous ses yeux. Elle ne se montre que STABLE (src/imageStable.js), déjà à sa taille
+    // définitive ; une taille qui change la cache aussitôt, sans fondu.
+    const lacher = suivreImageStable(v, setImage);
     lire();
     const evs = ['loadedmetadata', 'loadeddata', 'resize', 'playing', 'timeupdate'];
     if (v) evs.forEach((e) => v.addEventListener(e, lire));
     window.addEventListener('resize', lire);
     const vv = window.visualViewport; if (vv) vv.addEventListener('resize', lire);
-    return () => { if (v) evs.forEach((e) => v.removeEventListener(e, lire)); window.removeEventListener('resize', lire); if (vv) vv.removeEventListener('resize', lire); };
+    return () => { lacher(); if (v) evs.forEach((e) => v.removeEventListener(e, lire)); window.removeEventListener('resize', lire); if (vv) vv.removeEventListener('resize', lire); };
   }, []);
   const haut = !!(res && res.etat !== 'attente');
   const fen = fenetreDe(geo.vw, geo.vh, haut);

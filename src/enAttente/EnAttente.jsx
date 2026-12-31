@@ -81,7 +81,7 @@ import { titreVinted as titreRegle, descriptionVinted as descriptionRegle } from
 import { parcoursArticle } from './parcours.js';
 import { Frise, Pastilles, Apercu } from './Parcours.jsx';
 // (1er déc., rafale-plus) l'appareil photo de VRM en rafale et la grille des photos (ordre, couverture, état de chaque photo).
-import { Appareil, GrillePhotos, Preparation, cameraPossible } from './Rafale.jsx';
+import { GrillePhotos, Preparation } from './Rafale.jsx';
 // (9 déc., photos-guidees ; RETIRÉ le 12 déc., studio-qualite) l'appareil n'impose plus de vues (face, semelle, étiquette…) :
 // VRM vend N'IMPORTE QUEL article (racine §2.11) ; les photos reviennent dans l'ordre de prise, la 1re = la couverture.
 import { mouvementReduit } from '../natif/outils.js';
@@ -478,7 +478,7 @@ export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', 
 export const marquerActif = (M) => { if (!filigranePermis()) return false; const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; };
 // (23 déc., créer-une-annonce) La prise de vue de l'onglet Photos (le Studio, src/atelier/Studio.jsx `Viseur`) — la MÊME, jamais une
 // seconde caméra : chargée au geste seulement.
-const ViseurStudio = lazySur(() => import('../atelier/Studio.jsx').then((m) => ({ default: m.Viseur })));
+const ViseurStudio = lazySur(() => import('../atelier/Studio.jsx').then((m) => ({ default: m.ViseurGarde })));
 const SEUIL_VRAC = 12;   // (23 déc.) au-delà : « Photos en vrac » (plusieurs articles)
 const ETAPES_NA_ORDRE = ['photos', 'details', 'prix', 'ou'];
 // Ce qui est à ranger : une photo ajoutée, retirée, déplacée, ou PRÊTE (sa version préparée se range aussi).
@@ -582,7 +582,6 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const [fondUn, setFondUn] = React.useState(lireReglageSerie);   // (21 déc., publier-serie) éteint par défaut, SON choix gardé
   const marquer = marquerIci != null ? marquerIci : marquerActif(M);
   const refFichier = React.useRef(null);
-  const refPrise = React.useRef(null);
   const refCarte = React.useRef(null);
   const refFile = React.useRef([]);                 // la file d'analyse (cle:essai), lue par `traiter`
   const refTourne = React.useRef(false);
@@ -600,7 +599,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const vider = () => { reinit(); if (global) effacerBrouillon(); };
   React.useEffect(() => { if (!ouverte) { reinit(); setCam(false); } }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
   // « Photos » du « + » : l'appareil s'ouvre tout de suite (sinon, sans appareil, la feuille reste sur ses deux gestes).
-  React.useEffect(() => { if (ouverte && appareil && cameraPossible()) setCam(true); }, [ouverte, appareil]);
+  React.useEffect(() => { if (ouverte && appareil) setCam(true); }, [ouverte, appareil]);
   React.useEffect(() => () => libererApercus(), []); // eslint-disable-line react-hooks/exhaustive-deps
   // « Depuis mes photos » du « + » : les photos choisies arrivent avec l'ouverture (une fois par choix) et la préparation part.
   const refFichiersVus = React.useRef(null);
@@ -776,7 +775,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (blobs && blobs.length) ajouter(blobs, { sansVrac: true }); else setRaison(tr('na.src.sansPhotos'));
     return '';
   };
-  const prendre = () => { if (cameraPossible()) { setCam(true); return ''; } if (refPrise.current) refPrise.current.click(); return ''; };
+  const prendre = () => { setCam(true); return ''; };
   const reessayer = (cle) => {
     const p = refPhotos.current.find((x) => x.cle === cle); if (!p) return;
     if (p.etat === 'erreur') { const essai = (p.essai || 1) + 1; refPhotos.current = refPhotos.current.map((x) => (x.cle === cle ? { ...x, etat: 'file', essai } : x)); changer(cle, { etat: 'file', essai }); refFile.current.push({ cle, essai }); traiter(); return; }
@@ -1461,7 +1460,6 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           ]}/> : null}
           <p className="ea-compte" role="status" aria-live="polite" data-ea-compte-photos="" data-ea-prets={String(nPrets)}>
             {total ? tr('ea.trt.prets', { n: nPrets, total }) : null /* (23 déc.) les tuiles le disent déjà */}</p>
-          <input ref={refPrise} type="file" accept="image/*" capture="environment" multiple hidden onChange={choisir} data-ea-prise=""/>
           <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-ea-fichiers=""/>
         </Groupe>
         {detourRangee}
