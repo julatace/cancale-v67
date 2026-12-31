@@ -31,6 +31,7 @@ import { beneficiaireDe } from './affiliation-iban.js';
 import { idFile, idFreq } from './mails-file.js';
 import { effacerUsage } from './usage-pilotage.js';
 import { adressesDuVendeur, effacerQuarantainesDe } from './purge-quarantaine.js';   // (29 déc., RGPD) ses e-mails sans vendeur
+import { viderDossier } from './stockage-dossier.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -74,36 +75,7 @@ export async function viderCacheDetourage(url, service, owner) {
 // (24 déc., studio-storage) Les photos du studio rangées dans Storage (seau privé `studio`, `{owner}/{N°}/{fichier}`,
 // migration 078). Seau absent (migration pas appliquée) ⇒ 0, rien à effacer. Rend le nombre effacé · null (pas fini).
 export async function viderStudioStockage(url, service, owner) {
-  const lister = async (prefix) => {
-    const l = await fetchAvecDelai(`${url}/storage/v1/object/list/studio`, { method: 'POST', headers: { ...sbCle(service), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix, limit: 100, offset: 0 }) });
-    if (l.status === 404 || l.status === 400) return 'absent';
-    if (!l.ok) return null;
-    const j = await l.json();
-    return Array.isArray(j) ? j : null;
-  };
-  let n = 0;
-  try {
-    for (let tour = 0; tour < 200; tour++) {
-      const dossiers = await lister(`${owner}/`);
-      if (dossiers === 'absent') return n;
-      if (!dossiers) return null;
-      const noms = dossiers.map((x) => x && x.name).filter((x) => typeof x === 'string' && /^[A-Za-z0-9]{1,12}$/.test(x));
-      const fichiersRacine = dossiers.filter((x) => x && x.id && typeof x.name === 'string' && /\.(jpg|png|webp)$/.test(x.name)).map((x) => `${owner}/${x.name}`);
-      if (!noms.length && !fichiersRacine.length) return n;
-      const aEffacer = [...fichiersRacine];
-      for (const d of noms) {
-        const f = await lister(`${owner}/${d}/`);
-        if (f === 'absent') return n;
-        if (!f) return null;
-        for (const x of f) if (x && typeof x.name === 'string' && /\.(jpg|png|webp)$/.test(x.name)) aEffacer.push(`${owner}/${d}/${x.name}`);
-      }
-      if (!aEffacer.length) return n;
-      const del = await fetchAvecDelai(`${url}/storage/v1/object/studio`, { method: 'DELETE', headers: { ...sbCle(service), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: aEffacer }) });
-      if (!del.ok) return null;
-      n += aEffacer.length;
-    }
-    return null;
-  } catch (_) { return null; }
+  return UUID.test(String(owner || '')) ? viderDossier(url, service, 'studio', owner) : null;
 }
 
 async function poserFacturesGardees(url, service, owner, n, maintenant) {
