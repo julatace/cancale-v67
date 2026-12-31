@@ -1,14 +1,14 @@
-// LA MÉMOIRE SUR UN PARCOURS (31 déc. 2026, écran blanc de Julien) — un OUTIL de mesure (aucun verdict), app installée simulée, 390 tactile.
-//   REEL=<copie locale, jamais committée> (sinon base INVENTÉE) BANC_DIST=<dist> TOURS=3 node scripts/bancs/outils/memoire-parcours.cjs
+// LA MÉMOIRE SUR UN PARCOURS (31 déc. 2026, écran blanc de Julien) — une mesure et UN verdict (du 2e tour au dernier, tas et nœuds ≤ +6 % par tour : ce qui grandit à chaque tour est une fuite), app installée simulée, 390 tactile.
+//   REEL=<copie locale, jamais committée> (sinon base INVENTÉE) BANC_DIST=<dist> TOURS=3 node scripts/bancs/memoire-parcours.cjs
 // À chaque tour il passe par les mêmes écrans (sans recharger), défile, puis : ramasse-miettes forcé, tas JavaScript, nœuds DOM (tous, et ceux
 // de la page : l'écart = nœuds détachés), écouteurs, images décodées (largeur × hauteur × 4), canvas. LECTURES=1 : les lectures du démarrage et
 // leurs doublons (même adresse, propriétaires et dates remplacés). Rien ne sort : réseau fermé, identifiants masqués à l'impression.
 'use strict';
-require('../_garde-reseau.cjs'); require('../_porte-banc.cjs');
+require('./_garde-reseau.cjs'); require('./_porte-banc.cjs');
 const path = require('path'), http = require('http'), fs = require('fs');
-const { chromium } = require(path.join(__dirname, '..', '..', '..', 'node_modules', 'playwright'));
-const { servir } = require('../_minipgrest.cjs'), { metaVersData } = require('../_meta.cjs'), { fabriquer } = require('../_base-volume.cjs'), R = require('./_base-reelle.cjs');
-const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', '..', 'dist'), PORT = Number(process.env.BANC_PORT) || 10991, TOURS = Number(process.env.TOURS) || 3;
+const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
+const { servir } = require('./_minipgrest.cjs'), { metaVersData } = require('./_meta.cjs'), { fabriquer } = require('./_base-volume.cjs'), R = require('./outils/_base-reelle.cjs');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist'), PORT = Number(process.env.BANC_PORT) || 10991, TOURS = Number(process.env.TOURS) || 4;
 const ECRANS = (process.env.ECRANS || 'journee,annonces,ventes,achats,messages,favoris,garage,compta').split(',');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm' };
 const UID = '7a1e0c55-2b1d-4c3e-9f00-0000000000e7', SESSION = { access_token: 'jeton', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: UID, email: 'vendeur.exemple@exemple.test', user_metadata: { full_name: 'Camille Exemple' } } };
@@ -22,7 +22,7 @@ const PHOTO = (() => { const zlib = require('zlib'), W = 800, H = 1060; const cr
 (async () => {
   const b = R.baseReelle() || fabriquer({ comptes: 7 }); const lignes = [...b.main, ...b.rows].map((l) => ({ owner: UID, updated_at: new Date().toISOString(), ...l }));
   await new Promise((ok) => srv.listen(PORT, '127.0.0.1', ok));
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: 'dark', serviceWorkers: 'block', locale: 'fr-FR' });
   const pg = await ctx.newPage(); const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e.message).slice(0, 160)));
   const lectures = []; let octets = 0; const t0 = Date.now();
@@ -42,13 +42,16 @@ const PHOTO = (() => { const zlib = require('zlib'), W = 800, H = 1060; const cr
     console.log(`DÉMARRAGE : ${lectures.length} lectures, ${c.size} différentes, ${(octets / 1e6).toFixed(1)} Mo de JSON ; ${lectures.length - c.size} en double`);
     const fam = new Map(); for (const l of lectures) { const k = l.m + ' ' + ((/id=(?:eq|like|in)\.\(?([a-z_]*)/i.exec(l.u) || [])[1] || l.u.split('?')[0].slice(0, 60)) + (/<n>(_\w+)/.exec(l.u) || ['', ''])[1]; fam.set(k, (fam.get(k) || 0) + 1); }
     for (const [k, n] of [...fam].sort((a, z) => z[1] - a[1]).slice(0, 40)) console.log(String(n).padStart(4), k); console.log('— identiques :'); for (const [k, n] of D.slice(0, 40)) console.log(String(n).padStart(4), k.slice(0, 260)); }
-  const mesurer = async (nom) => { for (let i = 0; i < 3; i++) await cdp.send('HeapProfiler.collectGarbage'); await pg.waitForTimeout(300); const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value]));
+  const fins = [];
+  const mesurer = async (nom, fin) => { for (let i = 0; i < 3; i++) await cdp.send('HeapProfiler.collectGarbage'); await pg.waitForTimeout(300); const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value]));
     const d = await pg.evaluate(() => ({ dom: document.getElementsByTagName('*').length, img: [...document.images].length, dec: [...document.images].reduce((n, i) => n + i.naturalWidth * i.naturalHeight * 4, 0), cv: [...document.querySelectorAll('canvas')].reduce((n, c) => n + c.width * c.height * 4, 0), ls: Object.keys(localStorage).reduce((n, k) => n + k.length + (localStorage.getItem(k) || '').length, 0) }));
+    if (fin) fins.push({ tas: m.JSHeapUsedSize, noeuds: m.Nodes, ecouteurs: m.JSEventListeners });
     console.log([nom.padEnd(16), `tas ${(m.JSHeapUsedSize / 1e6).toFixed(0)} Mo`, `nœuds ${m.Nodes} (page ${d.dom})`, `écouteurs ${m.JSEventListeners}`, `documents ${m.Documents}`, `images ${d.img} = ${(d.dec / 1e6).toFixed(0)} Mo`, `canvas ${(d.cv / 1e6).toFixed(1)} Mo`, `stockage ${(d.ls / 1e6).toFixed(1)} Mo`].join(' · ')); };
   await mesurer('départ');
   for (let t = 1; t <= TOURS; t++) { for (const e of ECRANS) { await pg.evaluate((x) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + x })), e); await pg.waitForTimeout(2600);
       await pg.evaluate(async () => { const m = document.querySelector('.vrm-main'); if (!m) return; for (let i = 0; i < 10; i++) { m.scrollTop += 700; await new Promise((r) => setTimeout(r, 90)); } }); await pg.waitForTimeout(400);
       if (t === 1 || process.env.TOUT) await mesurer(`${t} ${await pg.evaluate(() => (document.querySelector('.vrm-main') || { getAttribute: () => '?' }).getAttribute('data-ecran'))}`); }
-    await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' }))); await pg.waitForTimeout(2500); await mesurer(`fin du tour ${t}`); }
-  if (erreurs.length) console.log('erreurs', [...new Set(erreurs)]); await nav.close(); srv.close(); process.exit(0);
+    await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' }))); await pg.waitForTimeout(2500); await mesurer(`fin du tour ${t}`, true); }
+  let ko = 0; if (fins.length >= 3) { const a = fins[1], z = fins[fins.length - 1], n = fins.length - 2; for (const [k, q] of [['tas', 'le tas JavaScript'], ['noeuds', 'les nœuds DOM'], ['ecouteurs', 'les écouteurs']]) { const p = (z[k] / a[k] - 1) / n * 100, ok = p <= 6; if (!ok) ko++; console.log(`  ${ok ? '✅' : '❌'} ${q} : ${p >= 0 ? '+' : ''}${p.toFixed(1)} % par tour (≤ 6)`); } }
+  if (erreurs.length) console.log('erreurs', [...new Set(erreurs)]); await nav.close(); srv.close(); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('tombé', e); process.exit(1); });

@@ -11,6 +11,7 @@
 //   F  mémoire : quinze photos de 4032 × 3024 ⇒ la bande décode ≤ 6 Mo (avant : 48,8 Mo par photo, 731 Mo) ;
 //   G  « Reprendre » remplace LA photo, à sa place.
 //   U  une photo UNIQUE (ticket, carton, message : un champ `capture`) ⇒ le viseur de VRM, une prise, remise au même champ ;
+//  Moteur : `NAVIGATEUR=webkit` (celui de l'iPhone ; job « Bancs sous WebKit » de la CI) ou Chromium.
 //  `--prouve` : mutations ⇒ le banc DOIT rougir. SHOTS : captures.
 // ═══════════════════════════════════════════════════════════
 'use strict';
@@ -18,7 +19,7 @@ require('./_garde-reseau.cjs');
 const path = require('path'), fs = require('fs'), os = require('os'), http = require('http');
 const RACINE = path.join(__dirname, '..', '..'), NM = path.join(RACINE, 'node_modules');
 try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
-const { chromium } = require(path.join(NM, 'playwright')); const esbuild = require(path.join(NM, 'esbuild'));
+const PW = require(path.join(NM, 'playwright')), { lancer } = require('./_navigateur.cjs'); const esbuild = require(path.join(NM, 'esbuild'));
 const PORT = Number(process.env.BANC_PORT) || 8987, PROUVE = process.argv.includes('--prouve');
 const SHOTS = process.env.SHOTS || ''; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const DOSSIER = path.join(os.tmpdir(), 'banc-appareil-suite-' + process.pid); fs.mkdirSync(DOSSIER, { recursive: true });
@@ -35,6 +36,8 @@ const MUTATIONS = {
   'photo-unique-native': ['src/atelier/appareilPartout.js', 'e.preventDefault(); ouvrir(e.target);', ''],
   'telephone-sans-camera': ['src/atelier/camera.js', 'export const cameraDirectPossible = () => { try', 'export const cameraDirectPossible = () => { if (cameraNative()) return false; try'],
 };
+// Le scénario qui doit voir chaque mutation.
+const OU = { 'une-prise-perdue': 'A', 'image-montree-trop-tot': 'B', 'terminer-sans-attendre': 'A', 'prises-pas-gardees': 'D', 'bande-pleine-taille': 'E', 'appareil-du-telephone': 'E', 'piste-vivante': 'U', 'photo-unique-native': 'U', 'telephone-sans-camera': 'B' };
 function construire(mutation) {
   const m = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8').match(/const ICON_PATHS = \{[\s\S]*?\n\};/);
   const gen = path.join(DOSSIER, 'icones.gen.jsx'); fs.writeFileSync(gen, "import React from 'react';\nexport " + m[0] + '\n');
@@ -67,8 +70,8 @@ const CAMERA = ({ refus, saute }) => {
     const f = cv.captureStream(30); (window.__vrais = window.__vrais || []).push(f); if (saute) setTimeout(() => { cv.width = W; cv.height = H; peindre(cv); }, 420); return f; };
   window.__photo = 0;
   window.ImageCapture = class { constructor(t) { this.t = t; } async getPhotoCapabilities() { return {}; }
-    async takePhoto() { await new Promise((r) => setTimeout(r, 350)); const k = ++window.__photo; const c = document.createElement('canvas'); c.width = 4032; c.height = 3024; const g = c.getContext('2d'); g.drawImage(cv, 0, 0, 4032, 3024);
-      g.fillStyle = '#111'; g.font = '700 520px sans-serif'; g.textAlign = 'center'; g.fillText(String(k), 2016, 1750); return new Promise((r) => c.toBlob(r, 'image/jpeg', .8)); }
+    async takePhoto() { await new Promise((r) => setTimeout(r, 350)); const k = ++window.__photo; const c = document.createElement('canvas'); c.width = 2560; c.height = 1920; const g = c.getContext('2d'); g.drawImage(cv, 0, 0, 2560, 1920);
+      g.fillStyle = '#111'; g.font = '700 330px sans-serif'; g.textAlign = 'center'; g.fillText(String(k), 1280, 1110); return new Promise((r) => c.toBlob(r, 'image/jpeg', .8)); }
     async grabFrame() { return createImageBitmap(cv); } };
 };
 const VIVANTES = () => (window.__vrais || []).reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0);
@@ -81,13 +84,13 @@ const RANGEES = () => new Promise((ok) => { const r = indexedDB.open('vrm-studio
 const DECODE = (sel) => [...document.querySelectorAll(sel)].reduce((n, i) => n + i.naturalWidth * i.naturalHeight * 4, 0) / 1e6;
 const shot = (p, n) => (SHOTS && !PROUVE ? p.screenshot({ path: path.join(SHOTS, n + '.png') }) : null);
 
-async function jouer(nav) {
+async function jouer(nav, quoi = 'AUBDE') {
   const neuf = () => nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, colorScheme: 'dark', userAgent: UA });
-  A: { // A, C
+  A: if (quoi.includes('A')) { // A, C
     const ctx = await neuf(); const p = await page(ctx);
     const pret = await ouvrirCam(p); dit(pret, 'A iPhone : la caméra est DANS la page', await V(p)); if (!pret) { await ctx.close(); break A; }
     await shot(p, '1-pret');
-    // Douze touchers dès que le déclencheur l'accepte (trois photos en cours au plus), sans attendre la photo d'avant.
+    // Douze touchers dès que le déclencheur l'accepte sans attendre la photo d'avant.
     let ensemble = 0;
     for (let i = 0; i < 12; i++) { await attendre(p, () => !document.querySelector('[data-stu-declencheur]').disabled, null, 20000);
       await p.evaluate(() => document.querySelector('[data-stu-declencheur]').click()); await p.waitForTimeout(60);
@@ -116,7 +119,7 @@ async function jouer(nav) {
     dit(ap.length === 13 && ap.every((x, i) => (i === 1 ? x !== av[1] : x === av[i])), 'G « Reprendre » remplace la photo à sa place, les autres ne bougent pas', { av, ap });
     dit(!p.erreurs.length, 'A aucune erreur de page', p.erreurs); await ctx.close();
   }
-  { // U
+  if (quoi.includes('U')) { // U
     const ctx = await neuf(); const p = await page(ctx); let selecteurs = 0; p.on('filechooser', () => { selecteurs++; });
     await p.evaluate(() => { window.__recues = []; const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.id = 'ticket'; i.hidden = true; i.addEventListener('change', () => { for (const f of i.files) window.__recues.push({ type: f.type, taille: f.size }); }); document.body.appendChild(i); i.click(); });
     const la = await attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-etat') === 'pret'; }, null, 15000);
@@ -124,14 +127,14 @@ async function jouer(nav) {
     const u = await p.evaluate(() => ({ r: window.__recues, reste: !!document.querySelector('[data-stu-viseur],[data-appareil-partout]') })); const viv = await p.evaluate(VIVANTES);
     dit(la && selecteurs === 0 && u.r.length === 1 && /image/.test(u.r[0].type) && u.r[0].taille > 10000 && !u.reste && viv === 0, 'U une photo unique : le viseur de VRM, une prise, remise au champ, caméra rendue', { la, selecteurs, ...u, viv }); await ctx.close();
   }
-  { // B
+  if (quoi.includes('B')) { // B
     const ctx = await neuf(); const p = await page(ctx, { saute: true });
     await p.evaluate(() => { window.__vu = []; const t = () => { const v = document.querySelector('[data-stu-video]'); if (v && Number(getComputedStyle(v).opacity) > 0.01 && v.videoWidth) window.__vu.push(v.videoWidth + 'x' + v.videoHeight); requestAnimationFrame(t); }; t(); });
     await ouvrirCam(p); await p.waitForTimeout(1500);
     const b = await p.evaluate(() => ({ tailles: [...new Set(window.__vu)], n: window.__vu.length, fond: getComputedStyle(document.querySelector('[data-stu-cadre]')).backgroundColor }));
     dit(b.n > 5 && b.tailles.length === 1 && b.tailles[0] === '1920x1440', 'B la caméra change de taille en s’allumant ⇒ une seule taille vue', b); dit(b.fond === 'rgb(0, 0, 0)', 'B noir pendant l’allumage', b.fond); await ctx.close();
   }
-  { // D
+  if (quoi.includes('D')) { // D
     const ctx = await neuf(); let p = await page(ctx); await ouvrirCam(p);
     for (let i = 1; i <= 5; i++) { await p.evaluate(() => document.querySelector('[data-stu-declencheur]').click()); await attendre(p, (k) => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === String(k), i, 20000); }
     await p.waitForTimeout(500); const r = await p.evaluate(RANGEES); await p.close();   // la page meurt : ni « Terminé », ni sortie
@@ -139,7 +142,7 @@ async function jouer(nav) {
     const n = await p.evaluate(() => ({ repris: (document.querySelector('[data-stu-repris]') || { getAttribute: () => null }).getAttribute('data-stu-repris'), n: document.querySelectorAll('[data-atv-photo]').length }));
     dit(r && r.ordre.length === 5 && r.photos === 5 && n.repris === '5' && n.n === 5, 'D la page meurt en pleine série ⇒ les cinq photos reviennent', { r, n }); await shot(p, '4-reprise'); await ctx.close();
   }
-  { // E, F
+  if (quoi.includes('E')) { // E, F
     const ctx = await neuf(); const p = await page(ctx, { refus: true }); await p.evaluate(() => window.__ouvrir({ appareil: true })); await p.waitForSelector('[data-stu-repli]', { timeout: 8000 }).catch(() => {});
     const e = await p.evaluate(() => { const i = document.querySelector('[data-stu-choisir-input]'); return { repli: (document.querySelector('[data-stu-repli]') || { getAttribute: () => null }).getAttribute('data-stu-repli'), multiple: !!(i && i.multiple), capture: !!document.querySelector('input[capture]') }; });
     dit(e.repli === 'refus' && e.multiple && !e.capture, 'E caméra refusée ⇒ dit, et la photothèque (plusieurs d’un coup)', e); await shot(p, '5-refus');
@@ -151,11 +154,11 @@ async function jouer(nav) {
   }
 }
 (async () => {
-  const s = await servir(); const nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--no-sandbox'], ...(fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {}) });
+  const s = await servir(); const nav = await lancer(PW, { args: ['--use-angle=swiftshader', '--no-sandbox'], ...(fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {}) });
   let ok = true;
   try {
-    if (!PROUVE) { console.log('Banc — toutes les photos à la suite, dans VRM'); await construire(); await jouer(nav); ok = !rouges; console.log(`\n${ok ? '✅' : '❌'} ${verts} vert(s), ${rouges} rouge(s)`); }
-    else for (const m of Object.keys(MUTATIONS)) { rouges = 0; verts = 0; await construire(m); await jouer(nav).catch(() => { rouges++; }); console.log(`${rouges ? '  ✅' : '  ❌'} mutation « ${m} » : ${rouges} rouge(s)`); if (!rouges) ok = false; }
+    if (!PROUVE) { console.log('Banc — toutes les photos à la suite, dans VRM'); await construire(); await jouer(nav, process.env.SCENES || undefined); ok = !rouges; console.log(`\n${ok ? '✅' : '❌'} ${verts} vert(s), ${rouges} rouge(s)`); }
+    else for (const m of Object.keys(MUTATIONS)) { rouges = 0; verts = 0; await construire(m); await jouer(nav, OU[m] || 'A').catch(() => { rouges++; }); console.log(`${rouges ? '  ✅' : '  ❌'} mutation « ${m} » : ${rouges} rouge(s)`); if (!rouges) ok = false; }
   } finally { await nav.close(); s.close(); fs.rmSync(DOSSIER, { recursive: true, force: true }); }
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.log('❌ banc tombé', e); process.exit(1); });

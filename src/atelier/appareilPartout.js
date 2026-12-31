@@ -11,7 +11,7 @@ let rate = false, ouvert = false;   // `rate` : le viseur n'a pas pu se charger 
 export const aIntercepter = (champ) => !!(champ && champ.matches && champ.matches('input[type="file"][capture]') && !champ.disabled && !rate && cameraNative() && cameraDirectPossible());
 
 export function remettre(champ, blobs) {
-  const dt = new DataTransfer();
+  const dt = new window.DataTransfer();
   blobs.forEach((b, i) => dt.items.add(b instanceof File ? b : new File([b], `photo-${i + 1}.jpg`, { type: b.type || 'image/jpeg', lastModified: Date.now() })));
   champ.files = dt.files;
   champ.dispatchEvent(new Event('change', { bubbles: true }));

@@ -181,7 +181,7 @@ jobs:
           # écran que le geste ouvre vraiment ; la grille du 21 déc. bloque, `--prouve` 13/13 (docs/qa/matrice.md).
           # (21 déc., train app 3) + vrai-benefice, nouveau-vendeur, onglets-v3 venus de la part 3 (~5 min) : la part 3 dépassait ses 45 min avec les bancs de main.
           # (21 déc., achats-design, train ext 11) + achats-design et anneau-delai (cartes « À retirer », rond comme Kops).
-            lot: etiquetage-sku scanner-lecture annonces-colonnes-fixes journee-indicateurs accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes pannes-balayage@MODES=p500,p503 lbc-interface traduction-rendue@LANGUES=en traduction-rendue@LANGUES=de coherence-donnees publier-article compte-pro-siret@SCENARIOS=recharge,dejaremplie,ratee entreprise-une-fois vendue-bandeau scanner-colis-identite apprentie-enregistre publier-geste-appris publier-lbc-progression vrai-benefice nouveau-vendeur onglets-v3 achats-design anneau-delai achats-retraits-23dec tarifs-prix accueil-nouveaux parcours-offres
+            lot: etiquetage-sku scanner-lecture scanner-plein-ecran@SCENES=D annonces-colonnes-fixes journee-indicateurs accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes pannes-balayage@MODES=p500,p503 lbc-interface traduction-rendue@LANGUES=en traduction-rendue@LANGUES=de coherence-donnees publier-article compte-pro-siret@SCENARIOS=recharge,dejaremplie,ratee entreprise-une-fois vendue-bandeau scanner-colis-identite apprentie-enregistre publier-geste-appris publier-lbc-progression vrai-benefice nouveau-vendeur onglets-v3 achats-design anneau-delai achats-retraits-23dec tarifs-prix accueil-nouveaux parcours-offres
           - part: 2
           # (21 déc., argent-pas-calcule) + argent-pas-calcule (part 2, ~2 min) : bénéfice pas encore publié et comptes LUS ⇒ « Pas encore
           # calculé » (porte vers Ma journée), jamais « 1 compte pas lu » ; un compte vraiment pas lu ⇒ le message reste (rouge sur main).
@@ -365,7 +365,7 @@ jobs:
           BANCS_PARALLELE: '3'
           # (18 déc., B5) + parcours-iphone : la journée au doigt sur le VRAI design du téléphone. Pas en part Chromium bloquante :
           # en CI, 3 bancs à la fois, son P10 (visible < 1 s, strict) mesure 1,5 à 2,2 s — rapporté ici, jamais assoupli.
-        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit scanner-plein-ecran relier-colonnes feuille-intacte iphone-stabilite
+        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit scanner-plein-ecran relier-colonnes feuille-intacte iphone-stabilite appareil-suite
 
   vitesse-ouverture:
     # (5 déc., vitesse) LA VITESSE D'OUVERTURE DE VENTES — scripts/bancs/ouverture.cjs scénario 11 : iPhone 390 tactile, CPU ×4,
@@ -475,6 +475,15 @@ jobs:
         env:
           BANC_PORT: '10062'
         run: node scripts/bancs/extension-gestes.cjs
+      - name: Lancer le banc memoire-parcours
+        # (31 déc., écran blanc de Julien) Quatre tours des écrans lourds sans recharger, base de volume : le tas, les nœuds DOM et les écouteurs
+        # ne grandissent plus après le 2e tour (docs/passation/2026-12-31-ecran-blanc-camera.md). À rendre bloquant après trois verts.
+        if: always()
+        env:
+          BANC_PORT: '10063'
+          LECTURES: '1'
+          TOUT: '1'
+        run: node scripts/bancs/memoire-parcours.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

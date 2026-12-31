@@ -124,17 +124,21 @@ export function Viseur({ ouvert, etiquette, depart = null, reste = Infinity, onP
     refPrises.current = l; setPrises(l); setRevoir(-1);
     if (onPrise) onPrise(rendre(l));
   };
-  // À LA SUITE : un toucher = une photo, sans attendre la précédente (trois en cours au plus) ; elles se rangent dans l'ordre des touchers.
+  // À LA SUITE : un toucher = une photo, sans attendre la précédente ; elles se rangent dans l'ordre des touchers. La photo du capteur met une
+  // demi-seconde : quand deux attendent déjà, la suivante prend l'image de l'aperçu (immédiate, déjà plus grande que la copie envoyée).
+  // Une prise qui échoue est refaite sur l'aperçu : aucun toucher n'est perdu.
   const refFile = React.useRef(Promise.resolve()), refEnCours = React.useRef(0);
   const finie = prises.length + occupe >= reste;
   const prendre = () => {
     const v = refVideo.current;
-    if (etat !== 'pret' || !image || !v || !v.videoWidth || refEnCours.current >= 3 || refPrises.current.length + refEnCours.current >= reste) return;
+    if (etat !== 'pret' || !image || !v || !v.videoWidth || refEnCours.current >= 12 || refPrises.current.length + refEnCours.current >= reste) return;
     vibrer(10); setEclair((x) => x + 1); setRevoir(-1);
     refEnCours.current += 1; setOccupe(refEnCours.current);
     // La zone montrée : le rapport de l'élément vidéo À L'ÉCRAN (3:4) — la photo coupe exactement la même.
     const ratio = v.clientWidth && v.clientHeight ? v.clientWidth / v.clientHeight : RATIO_STUDIO, flux = refFlux.current;
-    refFile.current = refFile.current.then(() => capturerZone(v, flux, ratio, { eclairage: eclairage && eclairage.type === 'flash' ? flash : 'off' })).catch(() => null).then((r) => {
+    const capteur = refEnCours.current <= 2;
+    refFile.current = refFile.current.then(() => capturerZone(v, flux, ratio, { photo: capteur, eclairage: eclairage && eclairage.type === 'flash' ? flash : 'off' })).catch(() => null)
+      .then((r) => (r && r.blob ? r : capturerZone(v, flux, ratio, { photo: false }))).catch(() => null).then((r) => {
       refEnCours.current -= 1; setOccupe(refEnCours.current);
       if (r && r.blob) { setSource(r.source || ''); poser([r.blob]); }
     });
@@ -212,7 +216,7 @@ export function Viseur({ ouvert, etiquette, depart = null, reste = Infinity, onP
             <Glyphe nom="image" taille={26}/>
             <input type="file" accept="image/*" multiple={reste > 1} className="atv-fichier" onChange={galerie} data-stu-galerie-input=""/>
           </label>
-          <button ref={refDecl} type="button" className="stu-declencheur" onClick={prendre} disabled={etat !== 'pret' || !image || finie || occupe >= 3} aria-label={tr('ea.raf.declencher')} data-stu-declencheur=""><i aria-hidden="true"/></button>
+          <button ref={refDecl} type="button" className="stu-declencheur" onClick={prendre} disabled={etat !== 'pret' || !image || finie || occupe >= 12} aria-label={tr('ea.raf.declencher')} data-stu-declencheur=""><i aria-hidden="true"/></button>
           <span aria-hidden="true"/>
         </div>
       </div>
