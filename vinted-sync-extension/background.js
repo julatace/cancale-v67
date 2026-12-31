@@ -44029,6 +44029,30 @@ async function agentFavorisPour(uid) {
     serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null, parHeure: Number(st.auto && st.auto[u] && st.auto[u].parHeure) || null,   // 31 déc. : SA limite de l'heure, lue chez VRM (la carte dit « cette heure n/limite »)
     ecart: GARDES_APP.RF_ECART_MIN.slice(), plage: await plageAutoFavoris(u).then((x) => (x.plageAuto ? [x.plageAuto.min / 1000, x.plageAuto.max / 1000] : null)), premier: GARDES_APP.RF_PREMIER_S.slice() };
 }
+// 31 déc. <favoris-direct> — L'ÉTAT EN DIRECT DES MESSAGES AUTOMATIQUES AUX FAVORIS, pour la pastille du haut du panneau (à côté du compte),
+//   rangé à CHAQUE tour de l'agent dans `chrome.storage.local.vrmFavorisDirect` : { [uid]: { at, etat, code, jusqua, qui, enFile, envoyesJour,
+//   heure: { n, max }, prochain } } — `etat` : 'marche' · 'pause' (reprend seule, `jusqua`) · 'arret' (un geste à faire) · 'eteint' ;
+//   `code` : le dernier état du tour (`dernier.etat`, ou la garde `quoi`) ; `qui` : { pseudo, titre, itemId } du prochain favori, ou null ;
+//   `enFile` : les favoris qui attendent (compté par le serveur ; null = pas su) ; `heure.max` : SA limite de l'heure (null = pas lue).
+//   Lu seulement : aucune requête, rien de deviné.
+const FAV_DIRECT = 'vrmFavorisDirect';
+const DIRECT_ARRETS = ['onglet', 'session_vinted', 'verification', 'tout-arrete', 'reglages', 'message_risque', 'capture', 'destinataire_non_prouve', 'a_verifier', 'extension', 'precieux', 'compte_vinted_different'];
+const DIRECT_PAUSES = ['garde', 'attente_garde', 'quota_heure', 'quota_jour', 'hors_horaires', 'pause', 'pause_agent', 'pause_vinted'];
+async function directFavoris(st, t) {
+  const d = st && st.dernier, u = String((d && d.uid) || '');
+  if (!/^\d{1,20}$/.test(u)) return {};
+  const r = st.relu && st.relu[u], a = (st.auto && st.auto[u]) || {}, b = st.bilan && st.bilan[u], j = Array.isArray(st.journal && st.journal[u]) ? st.journal[u] : [];
+  const code = String(d.etat || ''), jusqua = Number(d.jusqua) > t ? Number(d.jusqua) : 0, onglet = code === 'onglet' && /pause_vinted/.test(String(d.raison || ''));
+  const etat = !r || r.actif !== true ? 'eteint' : r.pause || (st.pause && st.pause[u]) ? 'pause' : DIRECT_ARRETS.includes(code) && !onglet ? 'arret' : DIRECT_PAUSES.includes(code) || onglet || (jusqua && !['espacement', 'attente_favori', 'tri', 'a_reserver'].includes(code)) ? 'pause' : 'marche';
+  const s = a.suivant && typeof a.suivant === 'object' ? a.suivant : null;
+  const v = { at: t, etat, code: code === 'garde' ? 'garde_' + String(d.quoi || '').replace(/[^a-z-]/g, '').slice(0, 20) : code.slice(0, 30), ...(d.raison ? { raison: String(d.raison).replace(/[^a-z_]/g, '').slice(0, 40) } : {}), jusqua,
+    qui: s ? { pseudo: String(s.nom || '').slice(0, 60), titre: String(s.titre || '').slice(0, 120), itemId: String(s.itemId || '') } : null,
+    enFile: Number.isInteger(a.aVenir) ? a.aVenir : null, envoyesJour: b && b.j === jourParis(t) ? Number(b.envoyes) || 0 : 0,
+    heure: { n: j.filter((x) => x && x.etat === 'envoye' && t - Number(x.at) < 3600000).length, max: Number(a.parHeure) || null }, prochain: Number(st.prochain) > t ? Number(st.prochain) : 0 };
+  let av = {}; try { av = (await chrome.storage.local.get(FAV_DIRECT))[FAV_DIRECT] || {}; } catch (_) { av = {}; }
+  const tout = Object.assign({}, av, { [u]: v });
+  return { [FAV_DIRECT]: tout };
+}
 // « Pause » / « Reprendre » de l'agent (SON toucher, compte de l'onglet seulement).
 async function agentFavorisGeste(msg, sender) {
   const o = await compteVintedDeLOnglet(sender);
@@ -44200,7 +44224,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     const dernierAt = Number(st.dernier && st.dernier.at) || 0;   // (14 déc.) le tour d'avant : un réveil se voit à l'écart
     if (Number(st.prochain) > maintenant) return { etat: 'attente' };
     st.prochain = maintenant + PILOTE_ECART_MS[0] + Math.floor(Math.random() * (PILOTE_ECART_MS[1] - PILOTE_ECART_MS[0]));
-    const fin = async (etat, extra) => { st.dernier = Object.assign({ etat, at: maintenant }, extra || {}); try { await chrome.storage.local.set({ [PILOTE_FAV]: st }); } catch (_) {} return st.dernier; };
+    const fin = async (etat, extra) => { st.dernier = Object.assign({ etat, at: maintenant }, extra || {}); try { await chrome.storage.local.set({ [PILOTE_FAV]: st, ...(await directFavoris(st, maintenant)) }); } catch (_) {} return st.dernier; };
     if (horsLigne()) return fin('reseau');
     const carte = await lireEtatFavorisCarte();
     if (carte && carte.actif && (await carteRetientAgent(carte, maintenant))) {

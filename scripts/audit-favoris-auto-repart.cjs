@@ -13,6 +13,7 @@
 //   R5 l'attente avant un nouveau favori : 20 à 60 s, au hasard ; la pause entre deux messages jamais deux fois la même
 //   R6 aucun onglet vinted.fr ⇒ le vrai `piloteFavorisTick` n'envoie rien et range la raison « onglet » ; le panneau dit « Ouvre vinted.fr »
 //   R7 CHAQUE état que le fond ou le serveur peut rendre a SA raison en mots (jamais « tour fini », jamais un code brut)
+//   R9 l'état en direct de l'agent (`vrmFavorisDirect`) pour la pastille du haut du panneau
 //   R8 ses mots : « En pause · Limite de 30 messages sur 24 h. · Reprend seul à 13:48 » quand la limite est là
 //  `--racine <arbre>` : le code d'un autre arbre (preuve sur l'avant, §6.1) ; `--mutation=nom` ; `--prouve`.
 // ════════════════════════════════════════════════════════════════════════════
@@ -127,6 +128,16 @@ function panneau() {
     dit(r && r.etat === 'onglet' && st.dernier && st.dernier.etat === 'onglet' && !envoi, 'R6 aucun onglet vinted.fr ⇒ rien n’est envoyé, le dernier tour range « onglet »', JSON.stringify({ r, d: st.dernier, envoi, appels: appels.slice(0, 5) }));
     const s = VF ? VF.etat({ actif: true, dernier: st.dernier }, Date.now()) : null;
     dit(s && s.genre === 'arret' && s.cle === 'fz_r_onglet', 'R6 … le panneau dit « Arrêté · Ouvre vinted.fr sur ce compte. »', JSON.stringify(s));
+    // R9 — l'état en direct pour la pastille du haut (`vrmFavorisDirect`, <favoris-direct>)
+    const t = Date.now(), dF = (() => { try { return V('directFavoris'); } catch (_) { return null; } })();
+    const st9 = { dernier: { uid: '111', etat: 'quota_heure', at: t, jusqua: t + 20 * MIN, limite: 15 }, relu: { 111: { actif: true } }, prochain: t + 20 * MIN,
+      auto: { 111: { aVenir: 54, parHeure: 15, suivant: { nom: 'camille_sneak', titre: 'Adidas Samba OG noires 40', itemId: '701' } } }, bilan: { 111: { j: V('jourParis')(t), envoyes: 15 } },
+      journal: { 111: Array.from({ length: 15 }, (_, i) => ({ at: t - (i + 1) * 3 * MIN, etat: 'envoye' })) } };
+    const o = dF ? await dF(st9, t) : null, x = o && o.vrmFavorisDirect && o.vrmFavorisDirect['111'];
+    dit(x && x.etat === 'pause' && x.code === 'quota_heure' && x.jusqua === t + 20 * MIN && x.enFile === 54 && x.envoyesJour === 15 && x.heure.n === 15 && x.heure.max === 15 && x.qui && x.qui.pseudo === 'camille_sneak' && x.prochain === t + 20 * MIN,
+      'R9 l’état en direct (vrmFavorisDirect) : pause · limite de l’heure · jusqu’à · 54 en file · 15 aujourd’hui · 15/15 · le prochain favori', JSON.stringify(x));
+    const o2 = dF ? await dF(Object.assign({}, st9, { dernier: { uid: '111', etat: 'onglet', at: t } }), t) : null;
+    dit(o2 && o2.vrmFavorisDirect['111'].etat === 'arret', 'R9 … sans onglet : « arret »', JSON.stringify(o2));
   }
   // R7 — chaque état a sa raison
   {

@@ -19,7 +19,7 @@
   if (globalThis.VRM_PANNEAU_CHARGE) return;
   // <panneau-modules> Ce que posent les fichiers de FICHIERS_PANNEAU : tous là ⇒ le panneau est complet.
   const PRESENTS = () => !!(globalThis.VRM_DEPOT && globalThis.VRM_VRAC_REGLES && globalThis.VRM_FORMULAIRE && globalThis.VRM_VRAC
-    && globalThis.VRM_PARRAINAGE && globalThis.__vrmMailsRegles && globalThis.VRM_MAILS && globalThis.VRM_PAGES
+    && globalThis.VRM_PARRAINAGE && globalThis.__vrmMailsRegles && globalThis.VRM_MAILS && globalThis.VRM_PAGES && globalThis.VRM_FAVAUTO
     && globalThis.__vrmGestionRegles && globalThis.VRM_GESTION && globalThis.VRM_CLOUD && globalThis.vrmTuto && globalThis.VRM_RELIER);
   // </panneau-modules>
   let fait = false, vol = null;
