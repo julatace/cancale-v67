@@ -606,25 +606,29 @@ function Classement({ api, moi, groupe }) {
   </div>;
 
   const inscrit = c && c.inscrit, visible = c ? c.visible : !!moi;
+  // (31 déc.) Le choix d'abord, toujours au même endroit. Pas encore inscrit : l'invitation passe avant le tableau ; inscrit : une ligne
+  // discrète en bas, avec « Me retirer » — elle prenait la place du podium.
+  const dedans = <p className="cr-reglage" data-cm-inscrit="oui"><span>{tr('l13.cm.dansClassement')} {tr('l13.cm.sousPseudo', { pseudo: (moi && moi.pseudo) || '—' })}.</span>
+    <button type="button" className="vrm-cm-lien" onClick={() => inscrire(false)} disabled={occupe} data-cm-classement-sortir>{tr('l13.cm.retirerClassement')}</button></p>;
+  const inviter = <div className="vrm-cm-carton vrm-cm-moi" data-cm-inscrit="non">
+    {!visible ? <div><b>{tr('l13.cm.pasDansClassement')}</b><span> {tr('l13.cm.dAbordCarte')}</span></div>
+      : <><div><b>{tr('l13.cm.pasDansClassement')}</b><span> {tr('l13.cm.sansAccord')}</span></div>
+        <button type="button" className="vrm-cm-primaire" onClick={() => inscrire(true)} disabled={occupe} data-cm-classement-entrer>{tr('l13.cm.entrerClassement')}</button></>}
+  </div>;
   return <div className="rc-classement" data-cm-classement={etat} data-cm-classement-n={c ? c.n : ''} data-cm-classement-groupe={groupe ? groupe.id : ''}>
     {groupe ? <div className="vrm-cm-carton" data-cm-classement-de-groupe><b>{tr('l13.cm.classementDe', { nom: groupe.nom })}</b><span> {tr('l13.cm.entreEux')}</span></div>
-    : <div className="vrm-cm-carton vrm-cm-moi" data-cm-inscrit={inscrit ? 'oui' : 'non'}>
-      {!c ? <span>{tr('l13.cm.lectureClassement')}</span>
-        : inscrit ? <><div><b>{tr('l13.cm.dansClassement')}</b><span> {tr('l13.cm.sousPseudo', { pseudo: (moi && moi.pseudo) || '—' })}.</span></div>
-          <button type="button" className="vrm-cm-lien" onClick={() => inscrire(false)} disabled={occupe} data-cm-classement-sortir>{tr('l13.cm.retirerClassement')}</button></>
-        : !visible ? <div><b>{tr('l13.cm.pasDansClassement')}</b><span> {tr('l13.cm.dAbordCarte')}</span></div>
-        : <><div><b>{tr('l13.cm.pasDansClassement')}</b><span> {tr('l13.cm.sansAccord')}</span></div>
-          <button type="button" className="vrm-cm-primaire" onClick={() => inscrire(true)} disabled={occupe} data-cm-classement-entrer>{tr('l13.cm.entrerClassement')}</button></>}
-      {msg && etat === 'lu' && <p className="vrm-cm-msg" role="alert">{msg}</p>}
-    </div>}
+    : null}
     <ChoixCritere critere={critere} onChoisir={setCritere} periodes={choix} />
+    {!groupe && msg && etat === 'lu' && <p className="vrm-cm-msg" role="alert">{msg}</p>}
+    {!groupe && c && !inscrit && inviter}
     {critere !== 'ventes' ? <Palmares api={api} periode={periode} critere={critere} groupe={groupe} Avatar={AvatarProfil} />
-      : etat === 'charge' ? <p role="status" className="vrm-cm-note">{tr('l13.cm.lectureClassement')}</p>
+      : etat === 'charge' ? <p role="status" className="vrm-cm-note cr-attente">{tr('l13.cm.lectureClassement')}</p>
       : c.n === 0 && !groupe ? <div className="vrm-cm-carton vrm-cm-vide" data-cm-classement-vide><b>{tr('l13.cm.personneClassement')}</b><p>{tr('l13.cm.premierEntrer')}</p></div>
       : <TableauClassement critere="ventes" titre={tr('pm.titre.ventes')} periode={tr('l13.cm.per.' + periode)} n={c.n} famille="cm" Avatar={AvatarProfil} inscrit={groupe ? null : !!c.inscrit}
           lignes={c.lignes.map((l) => ({ ...l, valeur: l.ventes, manque: 0 }))} moi={c.moi ? { ...c.moi, valeur: c.moi.ventes, manque: 0 } : null}
           pied={c.n < 2 && c.moi ? <p className="cr-note" data-cm-seul="">{tr('l13.cm.seulClassement')}</p> : null}/>}
     {critere === 'ventes' && note}
+    {!groupe && c && inscrit && dedans}
   </div>;
 }
 

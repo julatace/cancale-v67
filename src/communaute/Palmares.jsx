@@ -63,7 +63,7 @@ export default function Palmares({ api, periode, critere, groupe, Avatar }) {
     lire();
   };
 
-  if (etat === 'charge') return <div className="vrm-cm-carton vrm-pm" data-pm="charge"><p role="status" className="vrm-cm-note">{tr('pm.lecture')}</p></div>;
+  if (etat === 'charge') return <div className="vrm-pm" data-pm="charge"><p role="status" className="vrm-cm-note cr-attente">{tr('pm.lecture')}</p></div>;
   if (etat === 'non-installe') return <div className="vrm-cm-carton vrm-pm" data-pm="non-installe"><b>{tr('pm.bientot')}</b><Pourquoi>{tr('pm.bientotPourquoi')}</Pourquoi></div>;
   if (etat !== 'lu') return <div className="vrm-cm-carton vrm-pm" data-pm={etat}><b>{tr('pm.pasSu')}</b>{msg && <p className="vrm-cm-note">{msg}</p>}
     <button type="button" className="vrm-cm-lien" onClick={lire} data-pm-reessayer="">{tr('acc.reessayer')}</button></div>;
@@ -71,21 +71,20 @@ export default function Palmares({ api, periode, critere, groupe, Avatar }) {
   // Le critère LU (rendu par la base) — jamais celui du bouton tant que la lecture n'est pas revenue : un instant, l'écran
   // montrait les montants du critère d'avant sous le titre du nouveau.
   const cr = p.critere || critere;
-  if (cr !== critere) return <div className="vrm-cm-carton vrm-pm" data-pm="charge"><p role="status" className="vrm-cm-note">{tr('pm.lecture')}</p></div>;
+  if (cr !== critere) return <div className="vrm-pm" data-pm="charge"><p role="status" className="vrm-cm-note cr-attente">{tr('pm.lecture')}</p></div>;
   const montants = cr !== 'ventes';
   return <div className="vrm-pm" data-pm="lu" data-pm-de={cr} data-pm-n={p.n} data-pm-masques={p.masques}>
-    {montants && p.inscrit && !groupe && (!p.partage
-      ? <div className="vrm-cm-carton vrm-pm-partage" data-pm-partage="non">
-        <b>{tr('pm.partagerTitre')}</b>
-        <button type="button" className="vrm-cm-primaire" onClick={() => partager(true)} disabled={occupe} data-pm-partager="">{tr('pm.partager')}</button>
-        <Pourquoi>{tr('pm.partagerPourquoi')}</Pourquoi>
-      </div>
-      : <div className="vrm-pm-partage-oui" data-pm-partage="oui"><span>{tr('pm.partageOui')}</span>
-        <button type="button" className="vrm-cm-lien" onClick={() => partager(false)} disabled={occupe} data-pm-ne-plus="">{tr('pm.retirerPartage')}</button></div>)}
+    {montants && p.inscrit && !groupe && !p.partage && <div className="vrm-cm-carton vrm-pm-partage" data-pm-partage="non">
+      <b>{tr('pm.partagerTitre')}</b>
+      <button type="button" className="vrm-cm-primaire" onClick={() => partager(true)} disabled={occupe} data-pm-partager="">{tr('pm.partager')}</button>
+      <Pourquoi>{tr('pm.partagerPourquoi')}</Pourquoi>
+    </div>}
     {msg && <p className="vrm-cm-msg" role="alert">{msg}</p>}
     {p.n === 0 ? <div className="vrm-cm-carton"><p className="vrm-cm-note vrm-pm-vide" data-pm-vide="">{tr('pm.vide')}</p></div>
       : <TableauClassement critere={cr} titre={tr('pm.titre.' + cr)} periode={tr('l13.cm.per.' + periode)} n={p.n} lignes={p.lignes} moi={p.moi || null} inscrit={p.inscrit} Avatar={Avatar} famille="pm"/>}
     {montants && p.masques > 0 && <p className="vrm-cm-note" data-pm-masques-dit={p.masques}>{p.masques === 1 ? tr('pm.masques1') : tr('pm.masques', { n: p.masques })}</p>}
     <div className="vrm-cm-note" data-pm-regle="">{tr('pm.regle')}<Pourquoi>{tr('pm.reglePourquoi')}</Pourquoi></div>
+    {montants && p.inscrit && !groupe && p.partage && <p className="cr-reglage" data-pm-partage="oui"><span>{tr('pm.partageOui')}</span>
+      <button type="button" className="vrm-cm-lien" onClick={() => partager(false)} disabled={occupe} data-pm-ne-plus="">{tr('pm.retirerPartage')}</button></p>}
   </div>;
 }
