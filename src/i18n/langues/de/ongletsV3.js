@@ -241,7 +241,7 @@ export default {
   // (24 déc., aujourdhui-finitions)
   "v4.ecart.vsSem": "ggü. Vorwoche, gleiche Zeit",
   "v4.ecart.memeMoment": "zum gleichen Zeitpunkt",
-  "v4.pm.autres": "Andere Konten öffnen",
+  "v4.pm.autres": "Andere öffnen",
   "pm.pasCompte": "nicht gezählt · {quand}",
   "v4.pm.zeroLu": "Saldo bei Vinted gelesen",
   "v4.pm.zeroIlYa": {"one": "Saldo vor {n} Tag gelesen", "other": "Saldo vor {n} Tagen gelesen"},

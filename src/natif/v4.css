@@ -940,7 +940,7 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
 :root:root body .n-v4-a-envoyer-m { font-weight: 600; color: var(--n-v3-encre, var(--n-encre)); }
 /* (31 déc., v19-vrai — capture de Julien : « 152 € aujourd’hui » collé au sous-titre, « Montant des articles… » collé aux jours) Les deux
    textes respirent DANS la place qu'ils ont déjà : 5 px et 8 px plus bas, aucune hauteur ne change, rien d'autre ne bouge. */
-@media (max-width: 767px) {
+@media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   :root:root body .n-v4-j-gauche .n-v4-graphe .n-v4-touche-val { top: -13px !important; }
   :root:root body .n-v4-j-gauche .n-v4-a-envoyer-l { margin-bottom: 0; }
 }

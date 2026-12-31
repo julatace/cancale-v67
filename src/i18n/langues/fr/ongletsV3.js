@@ -241,7 +241,7 @@ export default {
   // (24 déc., aujourdhui-finitions)
   "v4.ecart.vsSem": "vs sem. passée, même heure",
   "v4.ecart.memeMoment": "au même moment",
-  "v4.pm.autres": "Ouvre les autres comptes",
+  "v4.pm.autres": "Ouvre les autres",
   "pm.pasCompte": "pas compté · {quand}",
   "v4.pm.zeroLu": "Solde lu chez Vinted",
   "v4.pm.zeroIlYa": {"one": "Solde lu il y a {n} j", "other": "Solde lu il y a {n} j"},
