@@ -14531,6 +14531,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const e = etat;
     pt.classList.toggle('on', aFaire(e) || perime);
     if (horsLigneVoulu(e)) { rendreHorsLigne(e); return; }
+    if (carte.hasAttribute('data-hors-ligne')) {
+      // Connecté (ou plus de raison de flouter) : le panneau se dé-floute ICI, sans recharger la page
+      //  (30 déc. : AVANT le petit panneau de l'iPhone — sinon le voile restait posé sur la carte après la connexion).
+      carte.removeAttribute('data-hors-ligne');
+      try { contenu.inert = false; } catch (_) {}
+      contenu.removeAttribute('inert'); contenu.removeAttribute('aria-hidden'); contenu.removeAttribute('data-floute');
+      if (formulaireEl || cadreEl) { poserFormulaire(false); }
+    }
     // 5.655 (`minitel`) : l'iPhone connecté ⇒ le tout petit panneau, jamais le grand.
     if (miniVoulu(e)) {
       if (!hote.hasAttribute('data-mini10')) lireMini10(true); else lireMini10(false);
@@ -14539,13 +14547,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       return;
     }
     poserMini10(false);
-    if (carte.hasAttribute('data-hors-ligne')) {
-      // Connecté (ou plus de raison de flouter) : le panneau se dé-floute ICI, sans recharger la page.
-      carte.removeAttribute('data-hors-ligne');
-      try { contenu.inert = false; } catch (_) {}
-      contenu.removeAttribute('inert'); contenu.removeAttribute('aria-hidden'); contenu.removeAttribute('data-floute');
-      if (formulaireEl || cadreEl) { poserFormulaire(false); }
-    }
     // Le code qui tourne n'est pas celui du manifeste : recharger la PAGE ne
     // change rien, c'est l'extension qu'il faut recharger (⟳) — et on le fait
     // nous-mêmes (page de réparation) ; le geste manuel n'est dit qu'en secours.
