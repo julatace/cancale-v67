@@ -24,6 +24,9 @@
 //  Il RAPPORTE (médianes) ; il ne juge que l'absence d'erreur de page et un écran atteint.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+// ⚠️ (31 déc.) L'APP COMME SERVIE : sans ceci, la porte des bancs rend le DOM d'avant le 17 nov. (`vrm_banc_dom_ancien`, _garde-reseau.cjs) — ce banc mesurait un autre
+// écran que celui du vendeur.
+process.env.BANC_DESIGN_V2 = 'defaut';
 require('./_porte-banc.cjs');
 // Rien ne sort : ni le navigateur (règles de noms plus bas), ni un outil lancé d'ici — un mandataire hérité de la machine est remplacé par un port mort.
 for (const k of ['HTTPS_PROXY', 'HTTP_PROXY', 'https_proxy', 'http_proxy', 'ALL_PROXY', 'all_proxy']) if (process.env[k]) process.env[k] = 'http://127.0.0.1:9';
@@ -210,7 +213,7 @@ async function unTour(dist, port, W, R, erreurs) {
   const nom = path.basename(dist); await attendreMemoire(); const ctx = await contexte(W); const pg = ctx.pages()[0] || await ctx.newPage();
   pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 160))); pg.on('crash', () => { tuee = true; console.log('    (page tuée faute de mémoire)'); });
   const N = reseau(W); const cdp = await ctx.newCDPSession(pg); await cdp.send('Network.enable'); await cdp.send('Performance.enable', { timeDomain: 'threadTicks' });   // le temps du PROCESSEUR : une machine partagée ne le gonfle pas
-  await ouvrir(pg, port, 'journee'); await calme(pg, 3000, 40000); await attendre(18000);   // le service worker range l'app (15 s)
+  await ouvrir(pg, port, 'journee'); console.log('    design : ' + (await pg.evaluate(() => document.documentElement.getAttribute('data-design')).catch(() => '?'))); await calme(pg, 3000, 40000); await attendre(18000);   // le service worker range l'app (15 s)
   if (!process.env.TOUR) for (const e of TOUR_AVANT) { const r = await borne(toucher(pg, cdp, W, e, 'avant', 0, true).catch((x) => ({ err: String(x.message || x) })), 90000, { err: 'trop long' }); if (tuee) return casse(ctx); if (r.err || r.absent) console.log(`    (séance d'avant : ${e} ${r.absent ? 'absent' : r.err})`); await attendre(2500); }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: N.cpu }); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: N.rtt, downloadThroughput: N.debit, uploadThroughput: N.debit / 2 });
   const prof = async (quoi) => { if (!process.env.PROFIL) return; if (quoi) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); } else { const { profile } = await cdp.send('Profiler.stop'); fs.mkdirSync(process.env.PROFIL, { recursive: true }); fs.writeFileSync(path.join(process.env.PROFIL, `${nom}-${W}-ouverture.cpuprofile`), JSON.stringify(profile)); } };
