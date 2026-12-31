@@ -26,6 +26,7 @@
 import { toutesMesDonnees } from './exportRgpd.js';
 import { cleNumNote } from './notePaire.js';
 import { jourParis } from './dateParis.js';
+import { lireJSON } from './stockageSur.js';
 import { trOu } from './i18n/index.js';
 
 export const FORMAT_TOUT = 'vrm-tout-telecharger';
@@ -66,9 +67,9 @@ export function assemblerTout({ fichiers, maintenant = Date.now() }) {
   try {
     for (const f of fichiers) {
       const nom = String((f && f.nom) || '').split('/').slice(1).join('/');
-      if (/^donnees\/.+\.json$/.test(nom)) { const o = JSON.parse(f.texte); lignes.push({ id: o.id, modifie: o.modifie || null, donnees: o.donnees }); }
-      else if (/^resumes\/.+\.json$/.test(nom)) { const l = JSON.parse(f.texte); if (!Array.isArray(l)) return { ok: false, raison: 'forme' }; resumes.push(...l); }
-      else if (nom === 'compte.json') compte = JSON.parse(f.texte);
+      if (/^donnees\/.+\.json$/.test(nom)) { const o = lireJSON(f.texte); if (!o) return { ok: false, raison: 'forme' }; lignes.push({ id: o.id, modifie: o.modifie || null, donnees: o.donnees }); }
+      else if (/^resumes\/.+\.json$/.test(nom)) { const l = lireJSON(f.texte); if (!Array.isArray(l)) return { ok: false, raison: 'forme' }; resumes.push(...l); }
+      else if (nom === 'compte.json') { compte = lireJSON(f.texte); if (!compte) return { ok: false, raison: 'forme' }; }
       else if (nom === 'LISEZMOI.txt') lisezmoi = String(f.texte || '');
       else if (/^pieces\//.test(nom)) return { ok: false, raison: 'pieces' };   // demandé sans pièces : un PDF ici est une erreur
     }

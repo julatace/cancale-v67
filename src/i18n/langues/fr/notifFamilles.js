@@ -35,7 +35,7 @@ export default {
   "notifFam.court.communaute": "Un coucou de ton groupe.",
   "notifFam.court.colisdanger": "Un colis Vinted Go pas retiré.",
   "notifFam.court.envois": "Ton colis arrivé, puis retiré.",
-  "notifFam.court.pannes": "Pause de discrétion, ou extension à mettre à jour.",
+  "notifFam.court.pannes": "Discrétion, ou extension à mettre à jour.",
   "notifFam.court.capteVentes": "Dès que l’extension voit la vente.",
   "notifFam.court.essouffle": "Une fois par jour au plus.",
   "notifFam.court.baisse": "Une par annonce et par période.",

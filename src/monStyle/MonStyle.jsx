@@ -64,7 +64,7 @@ export default function MonStyle({ M, ouverte, onFermer, marques = [] }) {
             </div> : <p className="ms-vide">{tr('mst.rienAppris')}</p>}
           </Groupe>
           {essais.length ? <Groupe titre={tr('mst.essais')} attrs={{ 'data-ms-essais': String(essais.length) }}>
-            {essais.map(({ e, r }, i) => <div key={i} className="ms-essai" data-ms-essai={String(i)}><b>{r.titre}</b><span>{r.description}</span></div>)}
+            {essais.map(({ e, r }, i) => <div key={'essai-' + (e && e.id != null ? e.id : r.titre)} className="ms-essai" data-ms-essai={String(i)}><b>{r.titre}</b><span>{r.description}</span></div>)}
           </Groupe> : null}
           <div className="ms-gestes">
             <button type="button" className="ms-lien" onClick={() => setVue('choisir')} data-ms-modifier=""><Glyphe nom="pencil" taille={16}/><span>{tr('mst.modifier')}</span></button>
@@ -86,7 +86,7 @@ export default function MonStyle({ M, ouverte, onFermer, marques = [] }) {
               <input className="ms-saisie" value={t} onChange={(e) => setT(e.target.value)} placeholder={tr('mst.phTitre')} aria-label={tr('mst.phTitre')} data-ms-saisie="titre"/>
               <textarea className="ms-saisie" rows={4} value={d} onChange={(e) => setD(e.target.value)} placeholder={tr('mst.phDesc')} aria-label={tr('mst.phDesc')} data-ms-saisie="description"/>
               <button type="button" className="ms-ajouter" onClick={ajouter} disabled={!s(t) && !s(d)} data-ms-ajouter=""><Glyphe nom="plus" taille={16}/><span>{tr('mst.ajouter')}</span></button>
-              {colles.map((c, i) => <p key={i} className="ms-colle" data-ms-colle={String(i)}><span>{c.titre || c.description.slice(0, 60)}</span>
+              {colles.map((c, i) => <p key={[c.titre, c.description, colles.slice(0, i).filter((x) => x.titre === c.titre && x.description === c.description).length].join('|')} className="ms-colle" data-ms-colle={String(i)}><span>{c.titre || c.description.slice(0, 60)}</span>
                 <button type="button" className="ms-retirer" onClick={() => setColles((o) => o.filter((_, k) => k !== i))} aria-label={tr('mst.retirer')} data-ms-colle-retirer={String(i)}><Glyphe nom="close" taille={14}/></button></p>)}
             </div>
           </Groupe>

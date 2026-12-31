@@ -67,7 +67,7 @@ export function FilTravail({ attrs = {} }) {
 export function Squelette({ lignes = 3, etiquette = '' }) {
   return (
     <div className="mv-squelette" role="status" aria-label={etiquette || tr('mv.lecture')} data-mv-squelette="">
-      {Array.from({ length: Math.max(1, Math.min(6, lignes)) }, (_, i) => <span key={i} className="mv-squelette-l" aria-hidden="true"/>)}
+      {[...'123456'].slice(0, Math.max(1, Math.min(6, lignes))).map((c) => <span key={c} className="mv-squelette-l" aria-hidden="true"/>)}
     </div>
   );
 }
