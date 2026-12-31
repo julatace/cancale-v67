@@ -4305,7 +4305,7 @@ function programmeesConnues(P, brouillons, avecLu) {
   }
   return out;
 }
-function EbayProgrammees({ programmees, brouillons, onRelire, onAnnule, vue = '*', comptesEbay }) {
+function EbayProgrammees({ enLecture = false, programmees, brouillons, onRelire, onAnnule, vue = '*', comptesEbay }) {
   const E = EBAY_SKIN;
   const [deplacer, setDeplacer] = React.useState(null);   // {itemId, date, heure}
   const [infos, setInfos] = React.useState({});           // itemId → {texte, refus, lien}
@@ -4380,8 +4380,8 @@ function EbayProgrammees({ programmees, brouillons, onRelire, onAnnule, vue = '*
         {onRelire && <button type="button" data-prog-relire="1" onClick={onRelire} style={{ ...btn, border: 'none', padding: '4px 0', color: E.accentSoft }}>{tr('epubl.liv.relire')}</button>}
       </div>
       {etat === 'charge' && <div style={{ fontSize: 13, color: E.muted }}>{tr('fpx.lectureEnCours')}</div>}
-      {etat === 'jamais' && <div style={{ fontSize: 13, color: E.muted }}>{tr('sp.lecture')}</div>}
-      {etat === 'pas-su' && <div style={{ fontSize: 13, color: E.warn, lineHeight: 1.5 }}>{tr('ebx.lireAnnoncesProgrammeesRelire')}</div>}
+      {etat === 'jamais' && enLecture && <div style={{ fontSize: 13, color: E.muted }}>{tr('sp.lecture')}</div>}
+      {(etat === 'pas-su' || (etat === 'jamais' && !enLecture)) && <div style={{ fontSize: 13, color: E.warn, lineHeight: 1.5 }}>{tr('ebx.lireAnnoncesProgrammeesRelire')}</div>}
       {groupes.map((g) => (
         <div key={g.date} data-prog-jour={g.date} style={{ marginTop: 6 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: E.muted, textTransform:'none', letterSpacing: 0.6, marginBottom: 2 }}>{g.date === 'inconnue' ? tr('ebx.heureInconnue') : jourParisTexte(g.date)}</div>
@@ -5224,11 +5224,18 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   // ── BROUILLONS ET PROGRAMMÉES (5 octobre) ──
   const [brouillons, setBrouillons] = React.useState(undefined);     // ebay_brouillons : undefined · null · {id: brouillon}
   const [programmees, setProgrammees] = React.useState(undefined);   // ebay_programmees : undefined · null · 'jamais' · {items, enLigne, capturedAt}
+  const [progEnLecture, setProgEnLecture] = React.useState(false);   // une lecture des programmées est en cours chez eBay (sinon « jamais » = pas su, jamais « Lecture… » sans fin)
   const [ouvrirBrouillon, setOuvrirBrouillon] = React.useState(null); // le brouillon à rouvrir dans le formulaire
   const [planif, setPlanif] = React.useState(null);                  // ids des brouillons à programmer
   const [annulations, setAnnulations] = React.useState({});          // itemId → réponse d'eBay à « annuler »
   const [nuage, setNuage] = React.useState(0);
   React.useEffect(() => onCloudReady(() => setNuage((n) => n + 1)), []);
+  // (31 déc., v19-ebay) Un N° ou un lien posé pendant que l'écran est ouvert (VRM numérote ses annonces eBay au chargement, « Relier »,
+  // une relecture du nuage) : la ligne montrait son N° pendant que « À relier 2 » et « 2 annonces pas reliées » la comptaient encore.
+  React.useEffect(() => {
+    const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vrm_ebay_liens' || k === 'vinted_annonce_numeros') setNuage((n) => n + 1); };
+    window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f);
+  }, []);
   // La ligne `ebay_programmees` (écrite par la route, au nom du vendeur) —
   // projetée (§4.4). Ligne ABSENTE = « jamais lue », pas « aucune » : on
   // demande alors à eBay, une fois.
@@ -5258,8 +5265,11 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   const comptesRelies = React.useMemo(() => (Array.isArray(comptesStatut) ? comptesStatut : []).filter((c) => c.relie === true).map((c) => ({ ...c, ref: c.principal ? 'principal' : c.cle })), [comptesStatut]);
   const relireProgrammees = React.useCallback(async (refs) => {
     const liste = comptesRelies.filter((c) => !Array.isArray(refs) || refs.includes(c.ref));
-    for (const c of (liste.length || Array.isArray(refs) ? liste : [{ ref: 'principal' }])) await appelEbay({ action: 'programmees', ...corpsCompteEbay(c.ref) });
-    await chargerProgrammees();
+    setProgEnLecture(true);
+    try {
+      for (const c of (liste.length || Array.isArray(refs) ? liste : [{ ref: 'principal' }])) await appelEbay({ action: 'programmees', ...corpsCompteEbay(c.ref) });
+      await chargerProgrammees();
+    } finally { setProgEnLecture(false); }
   }, [chargerProgrammees, comptesRelies]);
   // Chargement rechargeable (pour rafraîchir après une publication / modif).
   const charger = React.useCallback(async () => {
@@ -5756,7 +5766,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         onBrouillons={(b) => setBrouillons(b)}
         onFini={() => relireProgrammees()} />
     )}
-    <EbayProgrammees programmees={programmees} brouillons={brouillons} vue={vueSeule ? vue : '*'} comptesEbay={comptesEbay}
+    <EbayProgrammees enLecture={progEnLecture || connected === undefined} programmees={programmees} brouillons={brouillons} vue={vueSeule ? vue : '*'} comptesEbay={comptesEbay}
       onRelire={() => relireProgrammees()}
       onAnnule={(itemId) => {
         setProgrammees((p) => (p && typeof p === 'object' ? { ...p, items: (p.items || []).filter((x) => String(x.itemId) !== itemId) } : p));
