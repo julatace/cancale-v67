@@ -15134,8 +15134,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // ══ 27 déc. — LE PANNEAU S'OUVRE TOUT DE SUITE, avec ce que l'appareil a déjà (fond : `panneauGarde`, vérifié pour CE compte) ══
   const MUET_APRES_MS = 3000;
   let muet = false, tourEtat = 0, tourVu = 0, sansReponse = 0, reponduAt = 0, relirePasSu = null;
-  // 30 déc. Le fond a RÉPONDU, avec ce que l'appareil a gardé (`deGarde` : sa lecture a dépassé 8 s) : il est vivant, donc jamais « VRM ne répond pas » —
-  //    « VRM met du temps à répondre » et l'âge des données montrées (`gardeAt`, 0 = pas su). Une vraie réponse efface la bande.
+  // 30 déc. Réponse gardée (`deGarde`) : le fond vit ⇒ « lent » et l'âge (`gardeAt`), jamais « ne répond pas ».
   let lent = false, lentAt = 0;   // une réponse de moins d'une minute : lente, pas muette — la bande ne clignote pas
   // Une réponse incomplète (l'offre ou le lien « pas su » pendant une panne) n'efface pas la dernière réponse connue du MÊME compte. Un refus
   //    PROUVÉ (déconnecté, offre lue) passe toujours. Affichage seulement : les gestes sont jugés par le fond.
