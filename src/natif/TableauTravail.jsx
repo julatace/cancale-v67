@@ -77,10 +77,13 @@ const memeStatuts = (sel, defaut) => { const d = new Set(defaut || []); if (!sel
 // « Mis à jour il y a 3 min » — la phrase de la fraîcheur, recalculée toutes les 30 s.
 // (28 déc., vitesse-listes) L'horloge de 30 s vit DANS la phrase (`DepuisMaj`) : avant, elle re-rendait le tableau entier
 // (100 lignes, recherche, filtres, tri) toutes les 30 s pour changer trois mots.
-function DepuisMaj({ majLe }) {
+function DepuisMaj({ majLe, phrase = false }) {
   const [maintenant, setMaintenant] = React.useState(() => Date.now());
   React.useEffect(() => { const t = setInterval(() => setMaintenant(Date.now()), 30000); return () => clearInterval(t); }, []);
   React.useEffect(() => { setMaintenant(Date.now()); }, [majLe]);
+  // (31 déc., v19-onglets) dans la barre du haut de l'ordinateur, la même phrase que sur tous les écrans : « Mis à jour il y a 5 min ».
+  const s = phrase && majLe != null && Number.isFinite(Number(majLe)) ? Math.max(0, Math.round((maintenant - Number(majLe)) / 1000)) : null;
+  if (s != null && s < 86400) return tr('tete.lu', { quand: s < 60 ? tr('tete.lu.instant') : s < 3600 ? tr('tete.lu.min', { n: Math.floor(s / 60) }) : tr('tete.lu.h', { n: Math.floor(s / 3600) }) });
   return depuisMaj(majLe, maintenant);
 }
 export function depuisMaj(majLe, maintenant = Date.now()) {
@@ -488,7 +491,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
       {/* (14 déc., simplifier 2) Rien lu (`lignes === null`) : l'état vide le DIT déjà (« Favoris pas lus. ») — la fraîcheur se tait, une
           seule phrase ; « Colonnes » se tait aussi (aucun tableau à régler). Le ⟳ reste. */}
       {/* (17 déc., etats-erreur — audit F4) Base injoignable : rien n'est en lecture, « — » (le bloc de la coque dit pourquoi). */}
-      {lignes === null ? null : <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? (baseKOTT ? 'base' : 'lecture') : majLe == null ? 'passu' : 'lu'}>{majLe === undefined && baseKOTT ? '—' : <DepuisMaj majLe={majLe}/>}</span>}
+      {lignes === null ? null : <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? (baseKOTT ? 'base' : 'lecture') : majLe == null ? 'passu' : 'lu'}>{majLe === undefined && baseKOTT ? '—' : <DepuisMaj majLe={majLe} phrase={ordinateur && majDansNombre}/>}</span>}
       {onRafraichir ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-tt-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
         disabled={rafraichit} aria-busy={rafraichit ? 'true' : undefined} data-tt-ajour={aJour ? '' : undefined} onClick={() => onRafraichir()}>{aJour ? <svg className="n-tt-coche" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7"/></svg> : ic('sync', 18)}</button> : null}
       {aJour ? <span className="n-tt-ajour" role="status">{tr('tableau.aJour')}</span> : null}
@@ -570,7 +573,8 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (21 déc., niveau Revolut — coordinateur) les statuts cochés PAR DÉFAUT ne comptent pas : « Filtres » sans nombre tant que rien
   // n'a changé ; sinon, le nombre de statuts cochés (le choix du vendeur).
   const statutsAuDefaut = avecStatut && statutsDefaut && statutsSel.size === statutsDefaut.length && statutsDefaut.every((k) => statutsSel.has(k));
-  const nUnis = unis ? (avecStatut && !statutsAuDefaut ? nStatuts : 0) + filtres.filter((f) => f.options[0] && f.valeur !== f.options[0].cle).length + (Number(filtresUnis.n) || 0) : 0;
+  const surUnOnglet = ordinateur && !!ongletsStatut && ongletsStatut.some((o) => memeStatuts(statutsSel, o.statuts));   // (31 déc.) l’onglet dit déjà le statut : ce n’est pas un filtre de plus
+  const nUnis = unis ? (avecStatut && !statutsAuDefaut && !surUnOnglet ? nStatuts : 0) + filtres.filter((f) => f.options[0] && f.valeur !== f.options[0].cle).length + (Number(filtresUnis.n) || 0) : 0;
   const corpsUnis = unis ? (
     // (21 déc., accessibilité — banc accessibilite-contrat I) Le menu « Filtres » réunit des cases (statuts) et des menus (un par filtre) :
     // ↓ ↑ Début Fin parcourent TOUT le menu, d'une section à l'autre (sinon le clavier restait sur la première case).
@@ -620,12 +624,15 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
       {outilsPlus ? <><span className="n-tt-espace"/>{outilsPlus}</> : null}
     </div>
   );
+  const ongletVu = ordinateur && tetiere && ongletsStatut ? ongletsStatut.find((o) => memeStatuts(statutsSel, o.statuts)) : null;
+  const dejaDit = !!ongletVu && nDe(ongletVu) === affichees.length;
   const nombre = (
     <div className="n-tt-nombre" data-tt-nombre={Array.isArray(lignes) ? String(affichees.length) : undefined}>
       {/* (24 nov., lot visuel-annonces) pendant la lecture de la grille : la ligne est là (rien ne saute), le nombre pas encore su */}
       {/* (8 déc., onglets-v3 V1) Le nombre qui CHANGE (« 0 annonce » → « 36 annonces ») est un NOUVEAU texte, posé à sa place (clé = le
           texte) : le même nœud réécrit comptait comme un déplacement (l'encre des chiffres n'a pas la même boîte), rien d'autre ne bouge. */}
-      {Array.isArray(lignes) ? <span key={'n' + affichees.length + '/' + liste.length} className="n-tt-nombre-texte" data-tt-nombre-total={uniteSur ? String(liste.length) : undefined}>{uniteSur && affichees.length !== liste.length ? uniteSur(affichees.length, liste.length) : unite(affichees.length)}</span> : lignes === null ? null : <span className="n-os n-tt-nombre-os" aria-hidden="true"/>}
+      {/* (31 déc., v19-onglets) le grand chiffre et l’onglet disent déjà ce nombre : il ne s’écrit pas une troisième fois (il revient dès qu’on filtre). */}
+      {Array.isArray(lignes) && dejaDit ? null : Array.isArray(lignes) ? <span key={'n' + affichees.length + '/' + liste.length} className="n-tt-nombre-texte" data-tt-nombre-total={uniteSur ? String(liste.length) : undefined}>{uniteSur && affichees.length !== liste.length ? uniteSur(affichees.length, liste.length) : unite(affichees.length)}</span> : lignes === null ? null : <span className="n-os n-tt-nombre-os" aria-hidden="true"/>}
       <span className="n-tt-espace"/>
       {majDansNombre ? <span className="n-tt-maj-bloc" data-tt-maj-bloc="">{majBloc}</span> : null}
       {ordinateur && grille ? <span className="n-tt-vues" role="group" aria-label={tr('tableau.vue')}>
