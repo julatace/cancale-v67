@@ -1,29 +1,38 @@
-/* Le graphique d'Aujourd'hui (src/natif/GrapheSemaine.jsx). Bloc : 10 + 18 + 8 + 76 + 5 + 15 + 8 = 140 px. Couleurs : la couleur active, et l'encre pour la semaine passée. */
+/* Le graphique d'Aujourd'hui (src/natif/GrapheSemaine.jsx). Bloc : 8 + 18 + 6 + 88 + 5 + 15 + 6 = 146 px (133 avant). Une teinte, deux forces ; la semaine passée est neutre. */
 @layer vrm-ordi {
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe.gs { margin: 10px 0 0 !important; height: 130px !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-val { position: static !important; top: auto !important; height: 18px !important; display: inline-flex !important; align-items: center !important; gap: 7px !important; overflow: visible !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-val b { font: 650 14px/18px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-zone > svg { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours { margin-top: 0 !important; height: 15px !important; top: 5px !important; font: 500 12px/15px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe.gs { margin: 8px 0 0 !important; height: 138px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-val { position: static !important; display: block !important; height: 18px !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font: 600 13px/18px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important; font-variant-numeric: tabular-nums !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours { top: 5px !important; margin-top: 0 !important; height: 15px !important; font: 500 12px/15px var(--n-police) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span.is-choisi { color: var(--n-v3-encre, var(--n-encre)) !important; font-weight: 650 !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span.is-avenir { opacity: .62 !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-trait { height: 100% !important; width: 1px !important; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 34%, transparent) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span.is-avenir { opacity: .55 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .n-v4-point { background: none !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-trait { position: absolute !important; inset: 0 2px !important; width: auto !important; height: auto !important; margin: 0 !important; border-radius: 8px 8px 0 0 !important; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 6%, transparent) !important; }
 }
-.gs-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 18px; margin-bottom: 8px; white-space: nowrap; }
-.gs-legende { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); font-variant-numeric: tabular-nums; }
-.gs-marque { flex: none; width: 14px; height: 2px; border-radius: 1px; background: currentColor; }
-.gs-marque.is-courbe { height: 9px; border-radius: 2px; opacity: .38; }
-.gs-zone { position: relative; }
-.gs-base { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 11%, transparent); }
-.gs-barre { position: absolute; bottom: 0; width: 22px; margin-left: -11px; border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--vrm-vif) 46%, var(--n-v3-fond, #0B0B0D)); transition: height 260ms cubic-bezier(.2, 0, 0, 1), opacity 140ms; }
-.gs-barre.is-auj { background: var(--vrm-vif); }
-.gs-barre.is-zero { border-radius: 2px; }
-.gs-barre.is-pale { opacity: .5; }
-/* La semaine passée : un trait un peu plus large que la barre ; il se lit devant elle comme au-dessus. */
-.gs-avant { position: absolute; width: 30px; margin-left: -15px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 78%, transparent); }
-.gs-avant.is-avenir { background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 28%, transparent); }
-.gs-ombre { fill: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 13%, transparent); }
-.gs-ligne { fill: none; stroke: var(--vrm-vif); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.gs-pastille { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--vrm-vif); box-shadow: 0 0 0 3px var(--n-v3-fond, #0B0B0D); }
-.gs-pastille.is-auj { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; box-shadow: 0 0 0 3px var(--n-v3-fond, #0B0B0D), 0 0 0 7px var(--vrm-vif-fond); }
-@media (prefers-reduced-motion: reduce) { .gs-barre { transition: none; } }
+.gs { --gs-auj: var(--vrm-vif); --gs-autre: #A9CBCB; --gs-passe: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 12%, transparent); }
+:root[data-theme="dark"] .gs { --gs-auj: #8FE3E8; --gs-autre: #2F7F88; }
+.gs-tete { display: flex; align-items: center; height: 18px; margin-bottom: 6px; white-space: nowrap; }
+.gs-legende { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); }
+.gs-teinte { width: 9px; height: 9px; border-radius: 3px; background: var(--gs-autre); }
+.gs-teinte.is-avant { margin-left: 8px; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 22%, transparent); }
+.gs-zone { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.gs-jour { position: relative; min-width: 0; transition: opacity 140ms; }
+.gs-jour > :is(.gs-colonne, .gs-avant, .gs-base, .gs-passu) { position: absolute; bottom: 0; left: 50%; transform-origin: 50% 100%; }
+.gs-avant { width: 36px; margin-left: -18px; border-radius: 9px 9px 0 0; background: var(--gs-passe); }
+.gs-colonne { width: 26px; margin-left: -13px; border-radius: 7px 7px 0 0; background: var(--gs-autre); transition: height 260ms cubic-bezier(.2, 0, 0, 1); }
+.is-auj > .gs-colonne { background: var(--gs-auj); box-shadow: 0 0 18px color-mix(in srgb, var(--gs-auj) 38%, transparent); }
+.gs-colonne.is-zero { border-radius: 2px 2px 0 0; box-shadow: none; }
+.gs-base { width: 26px; margin-left: -13px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 14%, transparent); }
+.gs-passu { width: 10px; margin-left: -5px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 40%, transparent); }
+.gs-montant { position: absolute; left: -8px; right: -8px; text-align: center; font: 600 11px/14px var(--n-police); letter-spacing: -.01em; color: var(--n-v3-gris, var(--n-encre-2)); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.is-auj > .gs-montant { color: var(--n-v3-encre, var(--n-encre)); font-weight: 700; font-size: 12px; }
+.gs-jour.is-pale { opacity: .42; }
+/* La variante : la semaine passée à gauche, cette semaine à droite. */
+.is-duo .gs-avant { width: 13px; margin-left: -15px; border-radius: 5px 5px 0 0; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 24%, transparent); }
+.is-duo .gs-colonne { width: 18px; margin-left: 0; border-radius: 6px 6px 0 0; }
+.is-duo .gs-colonne.is-zero { border-radius: 2px 2px 0 0; }
+.is-duo .gs-montant { left: -4px; right: -14px; }
+.is-entree :is(.gs-colonne, .gs-avant) { animation: gs-monte 380ms cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--r) * 28ms); }
+.is-entree .gs-montant { animation: gs-parait 200ms ease-out both; animation-delay: calc(var(--r) * 28ms + 260ms); }
+@keyframes gs-monte { from { transform: scaleY(0); } }
+@keyframes gs-parait { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gs-colonne, .gs-jour { transition: none; } .is-entree * { animation: none !important; } }

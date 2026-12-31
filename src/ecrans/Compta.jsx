@@ -4875,7 +4875,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     return { mois, annee: an };
   })();
   return <ArgentMoisV2Vue vsMois={vsMois} vsVendu={qV ? vsVendu('mois', vVendu) : null} echeanceJour={<EcheanceJour declarer={declarer} montant={somme} Icon={Icon} onNav={onNav}/>} aRegler={aRegler} sansCompte={sansCompte} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6}
-    reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
+    reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats} dejaDit={objectif.etat === 'lu' && objectif.type === 'ca' && !!qV && qV.valeur != null}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}
     recap={{ donnees: (periode) => donneesRecapArgent(periode, S, comptesRecapNommes(accounts, panelOff)) }}

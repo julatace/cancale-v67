@@ -121,7 +121,7 @@ function SixMois({ barres, quoi, valeurAffichee, montant, neuf, moisAffiche = nu
             <span className="n-arg-m6-nom">{x.long.replace(/\s+\d{4}$/, '')}</span>
             <span className="n-arg-m6-piste" aria-hidden="true"><span className={'n-arg-m6-plein' + (neuf ? ' n-agv-pousse' : '')} style={{ width: h + '%', ...(neuf ? { animationDelay: retard(i) + 'ms' } : {}) }}/></span>
             {/* Le mois en cours EST le grand chiffre juste au-dessus : sa rangée ne le redit pas à l'œil (§7), le lecteur d'écran l'entend. */}
-            <span className="n-arg-m6-v" data-arg-montant="" data-arg-m6-affiche={affiche ? '1' : undefined}>{affiche
+            <span className="n-arg-m6-v" data-arg-montant="" data-arg-m6-affiche={affiche ? '1' : undefined}>{affiche && recu   /* (31 déc., revue) Vendu : la rangée du mois porte son montant, une ligne sans nombre semblait vide */
               ? <span className="n-lu-seul">{(x.partiel ? tr('journee.moins') + ' ' : '') + montant(x.v)}</span>
               : <>{x.v == null ? TIRET : (x.partiel ? tr('journee.moins') + ' ' : '') + montant(x.v)}</>}{x.aDater > 0 ? <span className="n-arg-m6-adater">{tr('arn.aDaterN', { n: x.aDater })}</span> : null}</span>
           </li>

@@ -118,17 +118,19 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDef
   // Le toucher s'arrête à aujourd'hui (rien n'est vendu demain).
   const ti = ti0 != null && semaine ? (iAuj >= 0 ? Math.min(ti0, iAuj) : null) : ti0;
   const tj = ti != null ? L[ti] : null;
+  // (31 déc.) La phrase du jour sous le doigt, à la place fixe de la légende. Trop longue pour le téléphone : « sem. passée ».
+  const passee = tj && avecAvant ? valeurTexte(valsA[ti]) : '', jourDit = tj ? dateLoc(tj.de, { weekday: 'long', day: 'numeric' }) : '';
+  const phraser = (c) => [jourDit, valeurTexte(vals[ti]), passee ? tr(c ? 'v4.courbe.jourPasseCourt' : 'v4.courbe.jourPasse', { v: passee }) : ''].filter(Boolean).join(' · ');
+  const lire = !tj ? '' : phraser(false).length > 46 ? phraser(true) : phraser(false);
+  const courtV = (v) => (v >= 1000 ? monnaie(Math.round(v), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : valeurTexte(v));
   const iDer = (() => { for (let k = vals.length - 1; k >= 0; k--) if (vals[k] != null) return k; return -1; })();
-  const dJ = valeurDefaut && !tj && iDer >= 0 ? L[iDer] : null;
-  const dDate = dJ ? (new Date(dJ.de).toDateString() === new Date().toDateString() ? tr('v4.courbe.auj') : dateLoc(dJ.de, { weekday: 'long' })) : '';
-  const lire = tj ? { valeur: valeurTexte(vals[ti]), date: dateLoc(tj.de, { weekday: 'long', day: 'numeric' }), avant: valeurTexte(valsA[ti]) } : dJ ? { valeur: valeurTexte(vals[iDer]), date: dDate, avant: '' } : { valeur: '', date: '', avant: '' };
-  const libAvant = avecAvant ? ' · ' + tr('v4.courbe.avant') : '';
+  const repos = valeurDefaut && iDer >= 0 ? ' · ' + valeurTexte(vals[iDer]) + ' · ' + (new Date(L[iDer].de).toDateString() === new Date().toDateString() ? tr('v4.courbe.auj') : dateLoc(L[iDer].de, { weekday: 'long' })) : '';
   const cases = (L.length ? L : Array.from({ length: 7 }, () => null)).map((j) => ({ cle: j ? j.cle || String(j.de) : '', lettre: j ? jourLettre(j) : ' ' }));
   return (
-    <figure className={cx('n-v4-graphe', 'gs', tj && 'is-touche')} role="img" aria-label={(lire.valeur ? libelle + ' · ' + lire.valeur + ' · ' + lire.date + (tj && avecAvant ? ' · ' + tr('v4.courbe.semPassee') + ' ' + lire.avant : '') : libelle) + libAvant} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')}
+    <figure className={cx('n-v4-graphe', 'gs', tj && 'is-touche')} role="img" aria-label={libelle + (tj ? ' · ' + lire : repos)} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')}
       data-v4-courbe-jours={semaine ? L.map((j) => (j ? j.cle : '')).join(',') : undefined} data-v4-courbe-avenir={semaine ? avenir.map((a) => (a ? '1' : '0')).join(',') : undefined}
       data-v4-courbe-auj={semaine ? String(iAuj) : undefined} data-v4-courbe-avant={avecAvant ? valsA.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',') : undefined} {...(attrs || {})}>
-      <DessinSemaine jours={cases} vals={L.length ? vals : cases.map(() => null)} avant={valsA} avecAvant={avecAvant} avenir={L.length ? avenir : cases.map(() => true)} auj={L.length ? iAuj : -1} choisi={ti != null ? ti : null} lire={lire} defaut={!tj}/>
+      <DessinSemaine jours={cases} vals={L.length ? vals : cases.map(() => null)} avant={valsA} avecAvant={avecAvant} avenir={L.length ? avenir : cases.map(() => true)} auj={L.length ? iAuj : -1} choisi={ti != null ? ti : null} lire={lire} ecrire={courtV}/>
     </figure>
   );
 }
