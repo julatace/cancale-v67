@@ -97,7 +97,8 @@
       if (V.k === 'arret' || V.k === 'stop') return { k: 'arret', sorte: 'repub', t: T('pl_arrete', { f: V.f, n: V.n }), pourquoi: court, photo: nom.photo, a, V };
       const du = Number(V.du) > now ? V.du : Number(a.pauseJusqua) > now ? a.pauseJusqua : 0;
       if (pause) return { k: 'pause', sorte: 'repub', t: T('pl_pause') + (du ? ' · ' + T('pl_reprend', { h: hm(du) }) : ''), pourquoi: court, photo: nom.photo, a, V, eta: a.eta };
-      return { k: 'cours', sorte: 'repub', t: T('pl_republie', { f: Math.max(1, f), n: V.n }) + (court ? ' · ' + court : ''), pourquoi: court, photo: nom.photo, a, V, eta: a.eta };
+      // « en cours » : déjà dit par « Republie » (la phrase n'est ajoutée que pour « en ligne à » / « prochaine dans »)
+      return { k: 'cours', sorte: 'repub', t: T('pl_republie', { f: V.k === 'cours' && a.ids.indexOf(id) >= 0 ? a.ids.indexOf(id) + 1 : Math.max(1, f), n: V.n }) + (court && V.mot !== 'cours' ? ' · ' + court : ''), pourquoi: court, photo: nom.photo, a, V, eta: a.eta };
     }
     const st = e && e.site && e.site.favoris && e.site.favoris.file;
     if (st && st.actif) {
@@ -135,21 +136,29 @@
     const eta = s.eta ? etaTexte(s.eta, true) : '';
     const ph = photoOk(s.photo) ? `<img class="pl-ph" src="${esc(s.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '';
     const anneau = s.k === 'cours' ? '<i class="pl-o" aria-hidden="true"></i>' : `<i class="pl-d" data-k="${s.k}" aria-hidden="true">${s.k === 'fin' ? '✓' : s.k === 'arret' ? '!' : ''}</i>`;
-    const pop = ouvert ? `<div class="pl-pop" role="dialog" aria-label="${esc(T('pl_ouvrir'))}" data-pl-pop>`
+    const pop = `<div class="pl-pop" role="dialog" aria-label="${esc(T('pl_ouvrir'))}" data-pl-pop${ouvert ? '' : ' hidden'}>`
       + (s.eta && etaTexte(s.eta) ? `<p class="pl-eta" data-pl-eta="${Math.round(Number(s.eta.resteMs) / 60000)}" title="${esc(T('pl_env'))}">${esc(etaTexte(s.eta))}</p>` : '')
       + (s.sorte === 'repub' ? intervalleHtml(s.a) : `<p class="pl-eta">${esc(s.t)}</p>`)
       + `<div class="pl-carte">${carte}</div>`
-      + (carte ? `<button type="button" class="pl-l pl-det" data-pl-detail>${esc(T('pl_detail'))}</button>` : '') + '</div>' : '';
+      + (carte ? `<button type="button" class="pl-l pl-det" data-pl-detail>${esc(T('pl_detail'))}</button>` : '') + '</div>';
     return `<span class="pl" data-pl="${s.k}" data-pl-sorte="${s.sorte}"><style>${CSS}</style><button type="button" class="pl-b" data-pl-b aria-haspopup="dialog" aria-expanded="${ouvert}" aria-label="${esc(T('pl_ouvrir') + ' · ' + s.t + (eta ? ' · ' + T('pl_env') + ' ' + eta.replace('≈ ', '') : ''))}" title="${esc(s.pourquoi || s.t)}">${anneau}${ph}<span class="pl-t" data-pl-t>${esc(s.t)}</span>${eta ? `<small class="pl-eta-c" data-pl-eta-c>${esc(eta)}</small>` : ''}</button>${pop}</span>`;
   }
   // ── Les touchers : délégués à la racine du panneau (le panneau se redessine, eux restent) ──
   const racine = () => { const h = document.getElementById('vrm-badge'); return h && h.shadowRoot; };
   let lie = null;
-  function redessiner() { if (rendreP) try { rendreP(); } catch (_) {} }
+  // Le panneau ne redessine pas toujours l'en-tête : la pastille se tient à jour ELLE-MÊME (ouvert / fermé par l'attribut, l'intervalle
+  //    refait sur place) — la carte du pop-up garde ses touchers.
+  function redessiner() {
+    const r = racine(); if (!r) return;
+    const iv = r.querySelector('.pl-iv');
+    if (iv && dernierA) { const t = document.createElement('template'); t.innerHTML = intervalleHtml(dernierA); if (t.content.firstElementChild) iv.replaceWith(t.content.firstElementChild); }
+    const e = r.querySelector('[data-pl-eta]'); if (e && dernierA && dernierA.eta) e.textContent = etaTexte(dernierA.eta);
+    const c = r.querySelector('[data-pl-eta-c]'); if (c && dernierA && dernierA.eta) c.textContent = etaTexte(dernierA.eta, true);
+  }
   function basculer(v) {
     ouvert = v; const r = racine(); if (!r) return;
     const b = r.querySelector('[data-pl-b]'); if (b) b.setAttribute('aria-expanded', String(v));
-    redessiner();
+    const p = r.querySelector('[data-pl-pop]'); if (p) p.hidden = !v;
   }
   function envoyerIv(esp, confirme) {
     ivVol = { espacement: esp }; ivKo = false; redessiner();
@@ -184,7 +193,8 @@
       if (t.closest('[data-pl-iv-non]')) { ivQ = null; redessiner(); return; }
       if (ouvert && !t.closest('.pl')) basculer(false);
     }, true);
-    r.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && ouvert) { ev.stopPropagation(); basculer(false); const b = r.querySelector('[data-pl-b]'); if (b) b.focus(); } }, true);
+    document.addEventListener('click', (ev) => { if (!ouvert) return; const ch = ev.composedPath ? ev.composedPath() : []; if (!ch.some((n) => n && n.classList && n.classList.contains('pl'))) basculer(false); }, true);   // un toucher hors du panneau
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && ouvert) { ev.stopPropagation(); basculer(false); const b = r.querySelector('[data-pl-b]'); if (b) b.focus(); } }, true);
   }
   // Avant « Lancer » : la même estimation, demandée au fond (SES articles, SON écart, SON délai, SON compte).
   function avant(g) {
@@ -223,7 +233,7 @@
     + '.pl-o{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,#5EC8CF 30%,transparent);border-top-color:#5EC8CF;animation:plTourne 1s linear infinite}'
     + '.pl-d{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;font:700 11px/1 system-ui;font-style:normal;background:var(--n-trait,#2A2A2F);color:var(--n-encre,#F4F4F5)}.pl-d[data-k=fin]{background:#5EC8CF;color:#0B0B0D}.pl-d[data-k=pause]::before{content:"";width:6px;height:8px;border-left:2px solid currentColor;border-right:2px solid currentColor}'
     + '@keyframes plTourne{to{transform:rotate(360deg)}}'
-    + '.pl-pop{position:absolute;top:calc(100% + 8px);left:0;z-index:60;width:min(440px,92vw);max-height:min(72vh,640px);overflow:auto;padding:12px;border-radius:16px;border:1px solid var(--n-trait,#2A2A2F);background:var(--n-fond,#0B0B0D);box-shadow:0 18px 48px rgba(0,0,0,.45);animation:plOuvre .16s ease-out both}'
+    + '.pl-pop{position:absolute;top:calc(100% + 8px);left:0;z-index:60;width:min(580px,92vw);max-height:min(72vh,640px);overflow:auto;padding:12px;border-radius:16px;border:1px solid var(--n-trait,#2A2A2F);background:var(--n-fond,#0B0B0D);box-shadow:0 18px 48px rgba(0,0,0,.45);animation:plOuvre .16s ease-out both}'
     + '@keyframes plOuvre{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}'
     + '.pl-eta{margin:2px 4px 10px;font:600 15px/20px -apple-system,Inter,system-ui,sans-serif;color:var(--n-encre,#F4F4F5)}'
     + '.pl-iv{margin:0 0 10px;padding:10px;border-radius:12px;background:var(--n-carte,#17171A)}.pl-iv[aria-busy=true]{opacity:.75}.pl-iv-h{display:flex;gap:8px;align-items:baseline;margin:0 2px 8px}.pl-iv-h small{color:var(--n-encre-2,#A1A1AA)}'
@@ -233,7 +243,7 @@
     + '.pl-r{appearance:none;width:44px;height:44px;border-radius:22px;border:1px solid var(--n-trait,#2A2A2F);background:none;color:inherit;font:600 18px/1 system-ui;cursor:pointer}.pl-r:disabled{opacity:.35;cursor:default}'
     + '.pl-q{margin-top:8px}.pl-q p{margin:0 0 6px}.pl-q span{display:flex;gap:8px}.pl-ko{margin:8px 2px 0;color:var(--n-encre-2,#A1A1AA)}'
     + '.pl-l{appearance:none;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--n-trait,#2A2A2F);background:none;color:inherit;font:600 13px system-ui;cursor:pointer}.pl-oui{border-color:#5EC8CF}.pl-det{width:100%;margin-top:8px}'
-    + '.pl-carte:empty{display:none}.pl-carte>section{margin:0}'
+    + '.pl-carte:empty{display:none}.pl-carte>section{margin:0;border:0!important;box-shadow:none!important;background:transparent!important;padding-left:2px;padding-right:2px}'
     + '.pl-avant{margin:8px 0 0;font:600 14px/20px -apple-system,Inter,system-ui,sans-serif;color:var(--n-encre-2,#A1A1AA);text-align:right}'
     + '@media (max-width:560px){.pl-b{max-width:44vw;padding-right:10px}.pl-eta-c{display:none}.pl-pop{position:fixed;left:8px;right:8px;top:64px;width:auto}}'
     + '@media (prefers-reduced-motion:reduce){.pl-o{animation:none;border-color:#5EC8CF}.pl-pop{animation:none}.pl-b,.pl-t{transition:none}}';
