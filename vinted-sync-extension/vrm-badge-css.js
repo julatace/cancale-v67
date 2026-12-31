@@ -1390,8 +1390,7 @@
 /* <c9-111> */ `@layer vrm-ordi {@media (min-width: 761px) {
     @media (prefers-reduced-motion: reduce) { .vx6 .mo6-t { animation: none; } }
   } }
-`,
-/* <c9-112> */ `
+  /* (31 déc.) les rangées qui ouvrent l'écran E-mails de l'app (data-mails-app) */
   .vx6 a.nav6, .carte a.vu-btn[data-mails-app] { text-decoration: none; } .vx6 .nav6 > .app9 { flex: none; margin-left: auto; opacity: .55; } .vx6[data-reduit] .nav6 > .app9 { display: none; }
   .carte a.vu-btn[data-mails-app] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }`
   ]);

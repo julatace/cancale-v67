@@ -77,6 +77,7 @@ function fauxFond(plan) {
     { const m = await R((tel) => { const r = document.getElementById('vrm-badge').shadowRoot, l = [...r.querySelectorAll('.side6 [data-mails-app="colonne"]')].filter((x) => x.classList.contains(tel ? 'tel7' : 'ordi7')), a = l[0], avant = a && a.previousElementSibling;
         return { n: l.length, tag: a && a.tagName, href: a && a.getAttribute('href'), cible: a && a.getAttribute('target'), rel: a && a.getAttribute('rel'), mot: a && a.querySelector('span') && a.querySelector('span').textContent, avant: avant && (avant.getAttribute('data-onglet-b') || avant.getAttribute('data-nav9')), page: !!r.querySelector('[data-onglet-b="emails"], [data-nav9="emails"], [data-exm-de], [data-emails9]') }; }, tel);
       ok(m.n === 1 && m.tag === 'A' && m.href === 'https://vrm.center/?tab=emails' && m.cible === '_blank' && /noopener/.test(m.rel || '') && m.mot === 'E-mails' && (tel || m.avant === 'activite') && !m.page, `${tel ? 'téléphone' : 'la colonne'} : « E-mails » ouvre l’écran E-mails de l’app dans un onglet, aucune page dans le panneau`, m); }
+    if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); if (tel) { await clic('[data-vx-plus]'); await w(300); } await t.pg.screenshot({ path: path.join(process.env.SHOTS, `colonne-${quoi}.png`) }); if (tel) { await clic('[data-vx-plus]'); await w(300); } }
     if (tel) {
       const k = N.map((x) => x.k), manque = ORDRE.filter((x) => x !== 'automatisations' && !k.includes(x));   // Automatisations : dans Paramètres, au téléphone
       ok(!manque.length, 'téléphone : tous les onglets sont dans la barre ou dans « Plus »', manque);
@@ -94,6 +95,7 @@ function fauxFond(plan) {
       const sansBadge = [];
       for (const o of N.filter((x) => !x.cadenas)) {
         await onglet(o.k); await w(260); const v = await vue(); if (plan !== 'passu' && !v.badge) sansBadge.push(o.k);
+        if (process.env.SHOTS && o.k === 'moncompte') await t.pg.screenshot({ path: path.join(process.env.SHOTS, `moncompte-${quoi}.png`) });
         ok(v.actif.join() === o.k && (v.titre === o.t || ['automatisations', 'aide'].includes(o.k)) && v.texte.length > 12 && !v.feuille, `« ${o.t} » ouvre son écran, à son titre`, { titre: v.titre, actif: v.actif, n: v.texte.length });
         if (plan === 'passu' && GESTION.includes(o.k)) ok(!/\d+,\d\d\s*€/.test(v.texte), `  offre pas lue : aucun montant`, v.texte);
         if (plan === 'pro' && GESTION.includes(o.k)) ok(/—|\d/.test(v.texte), '  sa page (les chiffres : ext-gestion.cjs)', v.texte);
