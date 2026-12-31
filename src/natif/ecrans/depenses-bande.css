@@ -2,16 +2,15 @@
 .dpb { margin: 0 16px 10px; }
 .dpb-cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--apt-filet, var(--n-bord)); border-radius: 10px; background: var(--apt-carte, var(--n-carte)); overflow: hidden; }
 @layer vrm-ordi {
-  html:root:root:root:root:root:root:root:root:root:root:root body .dpb .dpb-case { all: unset !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; gap: 1px !important; min-width: 0 !important; height: 70px !important; padding: 8px 6px 8px 12px !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; transition: background-color 120ms !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .dpb .dpb-case { all: unset !important; box-sizing: border-box !important; display: flex !important; flex-direction: column !important; gap: 1px !important; min-width: 0 !important; height: 60px !important; padding: 5px 4px 3px 12px !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; transition: background-color 120ms !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .dpb .dpb-case + .dpb-case { border-left: 1px solid var(--apt-filet, var(--n-bord)) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .dpb .dpb-case:active { background-color: color-mix(in srgb, var(--n-encre) 7%, transparent) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .dpb .dpb-case:focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: -2px !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .dpb-f .dpb-stats { width: 100% !important; min-height: 44px !important; margin-top: 20px !important; justify-content: center !important; }
 }
-.dpb-lib { font: 500 12px/16px var(--n-police); color: var(--n-encre-2); white-space: nowrap; }
-.dpb-v { font: 700 19px/24px var(--n-police); letter-spacing: -.01em; color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dpb-lib { font: 500 12px/15px var(--n-police); color: var(--n-encre-2); white-space: nowrap; }
+.dpb-v { font: 700 18px/21px var(--n-police); letter-spacing: -.01em; color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dpb-e { font: 500 12px/16px var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dpb-note { margin: 4px 0 0; font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
 .av3-ordi .dpb { margin: 0 0 12px; max-width: 560px; }
 .dpb-f { padding: 0 16px 24px; }
 .dpb-f-tete { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 10px; margin: 18px 0 0; }

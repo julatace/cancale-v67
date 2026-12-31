@@ -10,6 +10,9 @@ async function toucherQuestion(pg, q) {
     // toucher le « ⋯ » de la barre, puis la rangée ; la feuille reste ouverte et montre le panneau de la question.
     if (!(await pg.$('[data-arg-v4]'))) return false;
     const r = `[data-arg-v4-feuille] [data-arg-q="${q}"]`;
+    // (31 déc.) Le « ⋯ » est un menu ; la question s'ouvre dans SA feuille (`data-arg-v4-detail`) : une autre question = la refermer d'abord.
+    if (await pg.locator(`[data-arg-v4-detail="${q}"] [data-arg-panneau-actif="${q}"]`).first().isVisible().catch(() => false)) return true;
+    if (await pg.locator('[data-arg-v4-detail]:visible').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForSelector('[data-arg-v4-detail]', { state: 'hidden', timeout: 5000 }).catch(() => {}); }
     if (!(await pg.$(r).then((e) => e && e.isVisible()).catch(() => false))) {
       // (10 déc. après-midi) À l'ordinateur, le même « ⋯ » est posé à droite des pilules d'Argent (`data-arg-v4-plus`).
       // (banc robustesse) comme les deux autres clics : un ElementHandle (`rond.click()`) se détache quand l'écran Argent

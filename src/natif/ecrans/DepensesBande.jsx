@@ -1,6 +1,6 @@
 // ── src/natif/ecrans/DepensesBande.jsx — « COMBIEN J'AI DÉPENSÉ » EN TÊTE D'ACHATS (31 déc. 2026) ─────────────────────────────────────────
 // Julien : « on devrait pouvoir voir mieux combien est-ce qu'on a dépensé cette semaine, ce jour-là, le mois-là ». TROIS cases égales, toujours les
-// mêmes et au même endroit : Aujourd'hui · Cette semaine · Ce mois ; sous chaque montant, l'écart en EUROS avec la même durée passée. Toucher une case
+// mêmes et au même endroit : Aujourd'hui · Cette semaine · Ce mois ; sous chaque montant, l'écart en EUROS avec la même durée passée (« +12 € vs avant »). Toucher une case
 // ouvre sa feuille : la phrase entière de la comparaison, chaque jour, chaque compte. AUCUN calcul ici (src/achats/depensesPeriodes.js).
 // Trois états : pas encore lu ⇒ « — » ; un prix manque ⇒ ce qu'on connaît, « N sans prix » à la place de l'écart ; lu ⇒ l'écart.
 import React from 'react';
@@ -18,7 +18,7 @@ import './depenses-bande.css';
 const eur = (x) => { if (x == null) return '—'; const n = Math.round(Number(x) * 100) / 100, d = Number.isInteger(n) ? 0 : 2; return monnaie(n, 'EUR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
 // Dans une case étroite : sans centimes dès 1 000 € (la règle des montants d'Aujourd'hui) ; la feuille porte le montant exact.
 const eurCase = (x) => (x != null && Math.abs(x) >= 1000 ? monnaie(Math.round(x), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : eur(x));
-const signe = (x) => (Math.round(x * 100) === 0 ? '=' : (x > 0 ? '+' : '\u2212') + eurCase(Math.abs(x)));
+const texteEcart = (x) => (Math.round(x * 100) === 0 ? tr('dpb.pareil') : tr('dpb.vsAvant', { m: (x > 0 ? '+' : '\u2212') + eurCase(Math.abs(x)) }));
 const jourLong = (ms) => { try { return new Date(ms).toLocaleDateString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 const heure = (ms) => { try { return new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 const cents = (x) => (x == null ? '' : String(Math.round(x * 100)));
@@ -36,14 +36,13 @@ export function DepensesBande({ lecture = null }) {
   return (
     <section className="dpb" data-dpb={D ? 'lu' : 'passu'} aria-label={tr('dpb.titre')}>
       <div className="dpb-cases">
-        {PERIODES_JOURNEE.map((p) => { const x = D && D[p], sous = !x ? '' : x.sansPrix ? tr('sa.sansPrixCourt', { n: x.sansPrix }) : x.ecart != null ? signe(x.ecart) : '';
+        {PERIODES_JOURNEE.map((p) => { const x = D && D[p], sous = !x ? '' : partielle ? tr('dpb.pasTout') : x.sansPrix ? tr('sa.sansPrixCourt', { n: x.sansPrix }) : x.ecart != null ? texteEcart(x.ecart) : '';
           return (
             <button key={p} type="button" className="sb-touche dpb-case" disabled={!D} onClick={() => setOuverte(p)} data-dpb-case={p} data-dpb-total={x ? cents(x.total) : ''} data-dpb-ecart={x && x.ecart != null ? cents(x.ecart) : ''} data-dpb-sans-prix={x ? String(x.sansPrix) : ''}
-              aria-label={tr('dpb.p.' + p) + ' : ' + (x ? eur(x.total) : '—') + (sous ? ' · ' + (x.sansPrix ? sous : phraseEcart(p, x)) : '')}>
+              aria-label={tr('dpb.p.' + p) + ' : ' + (x ? eur(x.total) : '—') + (sous ? ' · ' + (partielle || x.sansPrix ? sous : phraseEcart(p, x)) : '')}>
               <span className="dpb-lib">{tr('dpb.p.' + p)}</span><b className="dpb-v">{x ? eurCase(x.total) : '—'}</b><span className="dpb-e">{sous || '\u00a0'}</span>
             </button>); })}
       </div>
-      <p className="dpb-note" data-dpb-note="">{partielle ? tr('dpb.enLecture') : tr('dpb.note')}</p>
       {ouverte && D ? <FeuilleDepenses D={D} depart={ouverte} partielle={partielle} onFermer={() => setOuverte('')}/> : null}
     </section>
   );
