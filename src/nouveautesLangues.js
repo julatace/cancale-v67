@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'annonces-ensemble': {
+    en: ['All your listings at a glance', 'Group them by brand, size or account, with their value.'],
+    es: ['Todos tus anuncios de un vistazo', 'Agrúpalos por marca, talla o cuenta, con su valor.'],
+    it: ['Tutti i tuoi annunci a colpo d’occhio', 'Raggruppali per marca, taglia o account, con il valore.'],
+    de: ['Alle deine Anzeigen auf einen Blick', 'Nach Marke, Größe oder Konto gruppiert, mit ihrem Wert.'],
+  },
   'creer-annonce-vide': {
     en: ['New listing: always a blank page', 'Resume the listing in progress in one tap, if you want.'],
     es: ['Nuevo anuncio: siempre una página vacía', 'Retoma el anuncio empezado con un toque, si quieres.'],
