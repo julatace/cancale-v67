@@ -61,7 +61,9 @@ const VU = async () => {
   const pg = await ctx.newPage(); pg.setDefaultTimeout(120000); pg.setDefaultNavigationTimeout(120000); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const vu = () => pg.evaluate(VU), att = (ms) => pg.waitForTimeout(ms);
   const ouvrir = async () => { await pg.goto(`http://127.0.0.1:${PORT}/?theme=dark&habitudes=1`); await pg.waitForSelector('[data-nav-plus]', { timeout: 20000 }); await pg.tap('[data-nav-plus]'); await pg.waitForSelector('[data-nv-action="preparer"]'); await att(400);
-    await pg.tap('[data-nv-action="preparer"]'); await pg.waitForSelector('[data-ea-creer]'); await att(1500); };
+    await pg.tap('[data-nv-action="preparer"]'); await pg.waitForSelector('[data-ea-creer]'); await att(1500);
+    // (30 déc., studiofix) L'annonce commencée n'est plus reprise d'office : elle est PROPOSÉE ; il touche « Reprendre ».
+    if (await pg.$('[data-na-offre-reprendre]')) { await pg.tap('[data-na-offre-reprendre]').catch(() => {}); await att(1200); } };
   const tap = async (s) => { const n = await pg.$(s); if (!n) return false; await n.tap({ timeout: 4000 }).catch(() => {}); await att(350); return true; };
   const etape = async (e) => pg.waitForFunction((x) => [...document.querySelectorAll('[data-na-etape]')].some((n) => n.getAttribute('data-na-etape') === x), e, { timeout: 15000 }).then(() => true, () => false);
   const fini = () => pg.waitForSelector('[data-na-robot-etat="fini"]', { timeout: 25000 }).catch(() => {});
