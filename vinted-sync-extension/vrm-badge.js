@@ -14377,7 +14377,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   } catch (_) {}
   function rendre() {
     // 31 déc. (refonte « carré ») : le dessin des écrans refaits vit dans un fichier du panneau (vrm-pages.js, chargé à l'ouverture) — posé une fois.
-    if (globalThis.VRM_PAGES && VRM_PAGES.css31 && !ombre.querySelector('style[data-rf31]')) { const st = document.createElement('style'); st.setAttribute('data-rf31', ''); st.textContent = VRM_PAGES.css31; ombre.appendChild(st); }
+    if (globalThis.VRM_PAGES && globalThis.VRM_PAGES.css31 && !ombre.querySelector('style[data-rf31]')) { const st = document.createElement('style'); st.setAttribute('data-rf31', ''); st.textContent = globalThis.VRM_PAGES.css31; ombre.appendChild(st); }
     if (appui16 && appui16.on) { appui16.differe = true; return; }
     if (appui16) appui16.differe = false;
     // 5.579 (`nouveauxpanneau`) : après le rendu, la liste regardée est marquée vue ; un compteur changé ⇒ un rendu de plus.

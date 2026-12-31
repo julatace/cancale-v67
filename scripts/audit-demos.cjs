@@ -98,7 +98,14 @@ async function verifier(src) {
   t(mem && mem[1].split(',').every((x) => /_demo'$/.test(x.trim())), 'P pseudos inventés (« _demo »)');
   t(/CODE_RETRAIT = 'DEMO /.test(donnees), 'P code de retrait inventé (« DEMO »)');
   // L
-  t(!/^import[^\n]*['"]\.\/demos\//m.test(app) && !/^import[^\n]*['"]\.\/demos\//m.test(main), 'L aucun import statique des démos au démarrage');
+  // (31 déc.) Une seule exception, depuis 43619477c8 : `src/demos/enCours.js`, le DRAPEAU « une page démo est ouverte » (les publications
+  // de l'app attendent sa fermeture) — lu au démarrage par nature. Il reste un drapeau : aucun import, moins de 2 Ko. Tout autre module
+  // des démos importé au démarrage est rouge, comme avant.
+  { const statiques = (t) => [...t.matchAll(/^import[^\n]*['"]\.\/demos\/([^'"]+)['"]/gm)].map((x) => x[1]);
+    const enCours = lire(D + 'enCours.js');
+    const drapeau = !/^\s*import\b|\bimport\(/m.test(enCours) && Buffer.byteLength(enCours) < 2048;
+    const hors = [...statiques(app), ...statiques(main)].filter((f) => !(f === 'enCours.js' && drapeau));
+    t(!hors.length, 'L aucun import statique des démos au démarrage (seul le drapeau enCours.js, sans import)', hors.join(', ') || undefined); }
   t(/aLaDemandeFeuille\(\(\) => import\("\.\/demos\/DemoFeuille\.jsx"\)\)/.test(app), 'L la feuille de démo est à la demande');
   // M
   const reduit = css.slice(css.indexOf('prefers-reduced-motion'));

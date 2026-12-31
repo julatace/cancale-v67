@@ -83,7 +83,7 @@
   const COCHE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
 
   // (30 déc., lancement) une plateforme cachée (VRM_UI.plateformeCachee, copie de src/plateformesVisibles.js) n'est ni nommée ni dessinée.
-  const visibleIci = (x) => !(globalThis.VRM_UI && typeof VRM_UI.plateformeCachee === 'function' && VRM_UI.plateformeCachee(x));
+  const visibleIci = (x) => !(globalThis.VRM_UI && typeof globalThis.VRM_UI.plateformeCachee === 'function' && globalThis.VRM_UI.plateformeCachee(x));
   function scene(p) {
     if (p === 'capte') {
       const sites = ['vinted', 'leboncoin', 'vestiaire'].filter(visibleIci);
