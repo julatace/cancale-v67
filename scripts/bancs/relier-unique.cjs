@@ -29,7 +29,7 @@ const VENTES = [
 ];
 // Des ACHATS inventés, reçus (« Commande finalisée ») ; deux au MÊME titre que les articles du lot (jamais une identité).
 const achatO = (tx, titre, prix, n) => ({ transaction_id: String(tx), title: titre, price: { amount: Number(prix).toFixed(2), currency_code: 'EUR' }, status: 'Commande finalisée', date: il(n, 9).toISOString(), photo: { url: `${URL0}/__banc-photo/b${tx % 4}/a${tx % 4}.svg` } });
-const ACHATS = [achatO(7100001, 'Nike Air Max 90 blanche', 31, 20), achatO(7100002, 'Nike Air Max 90 blanche', 29, 22), achatO(7100003, 'Adidas Samba OG noire', 38, 24),
+const ACHATS = [achatO(7100001, 'Nike Air Max 90 blanche', 31, 20), achatO(7100002, 'Nike Air Max 90 blanche 43', 29, 22), achatO(7100003, 'Adidas Samba OG noire', 38, 24),
   achatO(7100004, 'Asics Gel 1130 argent', 44, 26), achatO(7100005, 'New Balance 550 blanc vert', 52, 28)];
 const ANNONCES = [{ id: '7201', title: 'Asics Gel 1130 argent', brand_title: 'Asics', size_title: '42', price: { amount: '79.00', currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, photo: { url: `${URL0}/__banc-photo/b1/a1.svg` } },
   { id: '7202', title: 'New Balance 550 blanc vert', brand_title: 'New Balance', size_title: '41', price: { amount: '95.00', currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, photo: { url: `${URL0}/__banc-photo/b2/a2.svg` } }];
@@ -151,7 +151,7 @@ const fermer = async (pg) => { await pg.locator('[data-glisser-fermer]').first()
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] }).catch(() => chromium.launch());
   try {
-    for (const [vp, nom] of [[{ width: 390, height: 844 }, '390'], [{ width: 1512, height: 982 }, '1512']]) for (const sombre of [true]) {
+    for (const [vp, nom] of [[{ width: 390, height: 844 }, '390'], [{ width: 1512, height: 982 }, '1512']]) for (const sombre of [true, false]) {
       const ton = sombre ? 'sombre' : 'clair';
       if (process.env.BANC_SEULS && !process.env.BANC_SEULS.split(',').includes(`${nom}-${ton}`)) continue;
       console.log(`\n— ${nom} ${ton}`);
@@ -164,8 +164,11 @@ const fermer = async (pg) => { await pg.locator('[data-glisser-fermer]').first()
         await pg.waitForTimeout(700);
         const fondFiche = await pg.evaluate(() => { const h = [...document.querySelectorAll('[data-fl-heros]')].filter((e) => e.getBoundingClientRect().width > 0)[0];
           for (let e = h && h.parentElement; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') return c; } return ''; });
-        dit(fondFiche === 'rgb(11, 11, 13)', 'B0 la fiche du lot, la nuit : fond noir (#0B0B0D), pas gris', fondFiche);
-        await capture(pg, `lot-fiche-${nom}`);
+        // Au téléphone, la feuille : #0B0B0D. À l'ordinateur, le volet de détail de TOUTE vente (refonte-ventes `--ro-sur-panneau`, #0F0F11) :
+        // la fiche du lot a le même noir que les autres ventes, jamais le gris d'avant.
+        const noirAttendu = vp.width < 600 ? 'rgb(11, 11, 13)' : 'rgb(15, 15, 17)';
+        if (sombre) dit(fondFiche === noirAttendu, `B0 la fiche du lot, la nuit : fond noir (${vp.width < 600 ? '#0B0B0D, la feuille' : '#0F0F11, le volet de détail des ventes'}), pas gris`, fondFiche);
+        await capture(pg, `lot-fiche-${nom}-${ton}`);
         await pg.locator('[data-fl-relier="7002"]').first().click({ timeout: 10000 });
         await pg.locator('[data-relier-glisser]').first().waitFor({ timeout: 20000 });
         await pg.locator('[data-glisser-cible="l:8001:7002"]').first().waitFor({ timeout: 30000 }).catch(() => {});
@@ -179,16 +182,17 @@ const fermer = async (pg) => { await pg.locator('[data-glisser-fermer]').first()
         dit(['vente', 'annonce'].every((g) => (t.groupes || []).includes(g)) && t.groupes.indexOf('vente') < t.groupes.indexOf('annonce'), 'B2 à droite : les sections Ventes puis En ligne', (t.groupes || []).join());
         dit(t.cles && !t.cles.includes('v:8001') && !t.cles.includes('l:8001:7001') && t.cles.includes('a:7201') && t.cles.includes('v:8003'), 'B2b le lot n’a pas de ligne entière ; l’article déjà relié (237) n’est pas proposé ; ventes et annonces sont là', (t.cles || []).join());
         dit((t.groupes || []).includes('attente') && t.cles.includes('ea:ea1'), 'B2c la fiche PRÉPARÉE (N°410) est dans « Préparées »', (t.groupes || []).join() + ' | ' + (t.cles || []).join());
-        dit(t.fond === 'rgb(11, 11, 13)' && /7CC9CE/i.test(t.accent || ''), 'B3 noir la nuit (#0B0B0D), accent sarcelle (#7CC9CE)', t.fond + ' ' + t.accent);
+        if (sombre) dit(t.fond === 'rgb(11, 11, 13)' && /7CC9CE/i.test(t.accent || ''), 'B3 noir la nuit (#0B0B0D), accent sarcelle (#7CC9CE)', t.fond + ' ' + t.accent);
+        else dit(/0D6A6B/i.test(t.accent || '') && t.fond !== 'rgb(11, 11, 13)', 'B3 le jour : fond clair, accent sarcelle (#0D6A6B)', t.fond + ' ' + t.accent);
         dit(t.petites === 0 && t.hors === 0, 'B3b chaque ligne fait ≥ 44 px, rien ne déborde', JSON.stringify({ p: t.petites, h: t.hors }));
-        await capture(pg, `depuis-lot-${nom}`);
+        await capture(pg, `depuis-lot-${nom}-${ton}`);
         await fermer(pg);
         await pg.locator('[data-fl-relier="7001"]').first().click({ timeout: 10000 });
         await pg.locator('[data-glisser-lien-actuel]').first().waitFor({ timeout: 20000 });
         await pg.waitForTimeout(900);
         const t2 = await tableau(pg);
         dit(t2.focus === 'l:8001:7001' && /237/.test(t2.focusTxt) && /Relié à Nike Air Max 90 blanche/.test(t2.lien) && t2.delierH >= 44, 'B4 l’article DÉJÀ relié (N°237) : sur le tableau, « Relié à … » lu sur SA fiche, « Délier » (≥ 44 px)', JSON.stringify({ f: t2.focus, l: t2.lien, d: t2.delierH }));
-        await capture(pg, `depuis-lot-relie-${nom}`);
+        await capture(pg, `depuis-lot-relie-${nom}-${ton}`);
         await fermer(pg);
       });
       await essaie('B5. depuis une vente', async () => {
@@ -201,19 +205,24 @@ const fermer = async (pg) => { await pg.locator('[data-glisser-fermer]').first()
         const sel = '[data-vn-v4-achat="arelier"], [data-vl-ligne="achat"][data-vl-achat]';
         const vu = await pg.evaluate((q) => { const e = [...document.querySelectorAll(q)].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
           const b = e.map((x) => x.querySelector('button') || x).find(Boolean); if (b) { b.scrollIntoView({ block: 'center' }); return e.map((x) => x.outerHTML.slice(0, 160)).join(' | '); } return ''; }, sel);
-        if (!vu) await capture(pg, `vente-sans-bouton-${nom}`);
-        await pg.locator(sel).filter({ visible: true }).first().click({ timeout: 10000 });
-        await pg.locator('[data-relier-glisser]').first().waitFor({ timeout: 20000 }).catch(async (e) => { await capture(pg, `vente-apres-clic-${nom}`); throw new Error(e.message.split('\n')[0] + ' — touché : ' + vu.slice(0, 300)); });
+        if (!vu) await capture(pg, `vente-sans-bouton-${nom}-${ton}`);
+        // Un vrai clic d'abord ; s'il est retenu (élément pas « stable » pendant une animation, machine chargée), le même élément touché.
+        await pg.locator(sel).filter({ visible: true }).first().click({ timeout: 10000 }).catch(() => pg.evaluate((q) => { const e = [...document.querySelectorAll(q)].find((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+          if (e) (e.querySelector('button') || e).click(); }, sel));
+        await pg.locator('[data-relier-glisser]').first().waitFor({ timeout: 20000 }).catch(async (e) => { await capture(pg, `vente-apres-clic-${nom}-${ton}`); throw new Error(e.message.split('\n')[0] + ' — touché : ' + vu.slice(0, 300)); });
         await pg.waitForTimeout(1500);
         const t = await tableau(pg);
         dit(t.ouvert && t.sur === 'v:8003' && t.focus === 'v:8003' && t.ancienne === 0, 'B5 « Relier un achat » d’une vente ouvre LE tableau posé sur CETTE vente', JSON.stringify({ sur: t.sur, f: t.focus, anc: t.ancienne }));
-        await capture(pg, `depuis-vente-${nom}`);
+        await capture(pg, `depuis-vente-${nom}-${ton}`);
         await fermer(pg);
       });
       await essaie('B6. depuis un achat', async () => {
         await pg.goto(`${URL0}/?tab=achats`, { waitUntil: 'commit' });
-        await pg.waitForTimeout(7000);
-        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:relier-achat', { detail: { tx: '7100002' } })));
+        // L'écran Achats écoute « vrm:relier-achat » une fois monté : on redemande jusqu'à ce qu'il réponde (jamais un délai fixe).
+        for (let i = 0; i < 40 && !(await pg.locator('[data-relier-glisser]').count()); i++) {
+          await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:relier-achat', { detail: { tx: '7100002' } }))).catch(() => {});
+          await pg.waitForTimeout(1000);
+        }
         await pg.locator('[data-relier-glisser]').first().waitFor({ timeout: 30000 });
         await pg.locator('[data-glisser-achat="7100002"]').first().waitFor({ timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(2500);
@@ -224,7 +233,7 @@ const fermer = async (pg) => { await pg.locator('[data-glisser-fermer]').first()
         // Le lot dont un article (237) est déjà relié propose encore SON autre article (273) depuis un achat.
         const lot273 = await pg.evaluate(() => !!document.querySelector('[data-glisser-cible="l:8001:7002"]'));
         dit(lot273, 'B6c depuis un achat, l’article 273 du lot (à moitié relié) est proposé à droite', String(lot273));
-        await capture(pg, `depuis-achat-${nom}`);
+        await capture(pg, `depuis-achat-${nom}-${ton}`);
       });
       dit(lectureLourde.length === 0, 'D2 jamais select=data sur les lots', lectureLourde[0]);
       dit(errs.length === 0, 'D3 aucune erreur d’app', errs.join(' | ').slice(0, 300));

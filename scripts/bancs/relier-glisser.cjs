@@ -98,7 +98,11 @@ async function ouvrir(b, nom, ctxOpts, sombre) {
   await servir(pg, sombre);
   await pg.goto(`http://localhost:${PORT}/?tab=achats&site=vinted`, { waitUntil: 'domcontentloaded' });
   const bouton = pg.locator('[data-glisser-ouvrir="achats"]').first();
-  await bouton.waitFor({ timeout: 25000 }).catch(() => {});
+  // (23 nov., revue UX #7) Au téléphone, « Relier achats et ventes » est rangé sous « ⋯ » d'Achats : on l'ouvre d'abord (même geste, même chemin).
+  const plus = pg.locator('[data-achats-plus="ferme"]').first();
+  await Promise.race([bouton.waitFor({ timeout: 25000 }), plus.waitFor({ timeout: 25000 })]).catch(() => {});
+  if (!(await bouton.count()) && await plus.count()) { await plus.click().catch(() => {}); }
+  await bouton.waitFor({ timeout: 10000 }).catch(() => {});
   dit(await bouton.count() > 0, `${nom} · Achats : « Relier en glissant » est là`);
   if (!(await bouton.count())) { await pg.screenshot({ path: path.join(SHOTS, `relier-glisser-${nom}-ko.png`), fullPage: true }); return { ctx, pg, errs, ko: true }; }
   await bouton.click();
@@ -154,7 +158,8 @@ async function toucher(b) {
   if (await pg.locator('[data-glisser-oui]').count()) await pg.locator('[data-glisser-oui]').tap(); await pg.waitForTimeout(900);
   dit(await lien(pg, 'pa1') === T1, `${nom} · « Oui » : N°2 relié à ${T1} (menu, choix, cible, Oui — aucun appui long)`, String(await lien(pg, 'pa1')));
   const pt = await piluleLue(pg);
-  dit(pt.titre === 'Achat relié' && pt.sous === 'Bénéfice au plus +31 € au prix affiché' && await pg.locator(`[data-pilule-autre="${T1}"]`).count() === 1, `${nom} · le bénéfice (la règle) et « Reçu » s'affichent`, JSON.stringify(pt));
+  // (29 déc., 1cde92bf8d, décision : une annonce pas vendue n'a pas de bénéfice) la pilule dit « viendra avec la vente », jamais un montant.
+  dit(pt.titre === 'Achat relié' && pt.sous === 'Le bénéfice viendra avec la vente' && !/€/.test(pt.sous || '') && await pg.locator(`[data-pilule-autre="${T1}"]`).count() === 1, `${nom} · relié à une ANNONCE : « le bénéfice viendra avec la vente » (aucun montant) et « Reçu » s'affichent`, JSON.stringify(pt));
   await pg.screenshot({ path: path.join(SHOTS, `relier-${nom}-relie.png`) });
   const an = pg.locator('[data-pilule-annuler]').first(); if (await an.count()) { await an.tap(); await pg.waitForTimeout(900); }
   dit(!(await lien(pg, 'pa1')), `${nom} · « Annuler » retire le lien`);
@@ -256,7 +261,7 @@ async function tactile(b) {
   if (await pg.locator('[data-glisser-oui]').count()) await pg.locator('[data-glisser-oui]').tap(); await pause(900);
   dit(await lien(pg, 'pa1') === T1, `${nom} · « Oui » : la fiche N°2 porte le lien vers ${T1}`, String(await lien(pg, 'pa1')));
   const pt = await piluleLue(pg);
-  dit(pt.titre === 'Achat relié' && pt.sous === 'Bénéfice au plus +31 € au prix affiché', `${nom} · la pilule dit le résultat : 71 € − 40 € (frais pas confirmés ⇒ « au plus », la règle)`, JSON.stringify(pt));
+  dit(pt.titre === 'Achat relié' && pt.sous === 'Le bénéfice viendra avec la vente' && !/€/.test(pt.sous || ''), `${nom} · la pilule dit le résultat : relié à une ANNONCE pas vendue ⇒ « le bénéfice viendra avec la vente », aucun montant (29 déc.)`, JSON.stringify(pt));
   dit(pt.pilule && !pt.coupe, `${nom} · …et le bénéfice se lit EN ENTIER (rien de coupé par « … »)`, JSON.stringify(pt));
   dit(await pg.locator(`[data-pilule-autre="${T1}"]`).count() === 1, `${nom} · …et offre « Reçu » (CET achat)`);
   const rc = await recouvre(pg);
@@ -345,14 +350,14 @@ async function souris(b) {
   dit(fr != null && fr.includes(T1_TX), `${nom} · « Reçu » ouvre le reçu de CET achat (n° ${T1_TX})`, fr == null ? 'aucune feuille' : JSON.stringify(fr.slice(0, 120)));
   await pg.screenshot({ path: path.join(SHOTS, `relier-glisser-${nom}-recu.png`) });
   await pg.keyboard.press('Escape'); await pg.evaluate(() => { const b = document.querySelector('[data-recu-retour]'); if (b) b.click(); }); await pg.waitForTimeout(300);
-  // La LIGNE de la vente reliée : son bénéfice (la règle), dans Ventes
+  // La LIGNE de la vente reliée : son bénéfice (la règle), dans Ventes (au tableau de l'ordinateur : la colonne Net, `data-vt-net` en centimes)
   if (await pg.locator('[data-glisser-fermer]').count()) await pg.locator('[data-glisser-fermer]').click().catch(() => {});
   const nv = pg.locator('[data-nav-entree="ventes"]').first();
   if (await nv.count()) await nv.click().catch(() => {});
   for (let i = 0; i < 30 && !(await pg.locator('[data-benef-ligne]').count()); i++) await pg.waitForTimeout(300);
   const vt = pg.locator('[data-tache-site="vinted"], [data-site="vinted"]').first(); if (await vt.count()) { await vt.click().catch(() => {}); await pg.waitForTimeout(800); }
   const toutes = pg.locator('button', { hasText: /^Toutes$/ }).first(); if (await toutes.count()) { await toutes.click().catch(() => {}); await pg.waitForTimeout(800); }
-  const bl = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fiche-ligne]')].find((x) => /Salomon Speedcross/.test(x.innerText)); if (!r) return null; const b = r.querySelector('[data-benef-ligne]'); const su = r.querySelector('[data-fu-benef-su]'); return { b: b ? b.getAttribute('data-benef-ligne') : null, su: su ? su.innerText : null }; });
+  const bl = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fiche-ligne], tr')].find((x) => /Salomon Speedcross/.test(x.innerText) && x.querySelector('[data-benef-ligne], [data-vt-net]')); if (!r) return null; const b0 = r.querySelector('[data-benef-ligne]'); const b = b0 || { getAttribute: () => { const n = r.querySelector('[data-vt-net]'); return n ? n.getAttribute('data-vt-net') : null; } }; const su = r.querySelector('[data-fu-benef-su]'); return { b: b ? b.getAttribute('data-benef-ligne') : null, su: su ? su.innerText : null }; });
   dit(bl && bl.b === '5000', `${nom} · Ventes : la ligne de la vente reliée porte son bénéfice (50 €, la règle)`, JSON.stringify(bl));
   await pg.screenshot({ path: path.join(SHOTS, `relier-glisser-${nom}-ventes.png`) });
   dit(!errs.length, `${nom} · aucune erreur de page`, errs.slice(0, 2).join(' | '));
