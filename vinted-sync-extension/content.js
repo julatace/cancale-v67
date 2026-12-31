@@ -241,6 +241,18 @@
   // 5.366 (sécurité des comptes) : « n'agir que si tu es là ». Un VRAI geste de sa part
   // (isTrusted : souris, doigt, clavier, molette) dans cet onglet est signalé au fond, au
   // plus une fois par 30 s. Rien d'autre ne sort : ni la touche, ni l'endroit, ni la page.
+  // (31 déc., cotisations 2027) Sa page « Cotisations sociales (Urssaf) » : son texte part au fond, qui n'en garde que les blocs par mois (taux,
+  // chiffre d'affaires, cotisations). Seulement si un TITRE de la page le dit, page visible, une fois par texte ; aucun clic, aucune requête.
+  try {
+    let vuCot = '';
+    minuterieVivante(() => {
+      if (document.visibilityState !== 'visible' || /^\/(?:items|catalog|inbox|member)\b/.test(location.pathname)) return;
+      if (![...document.querySelectorAll('h1,h2,h3,[role="heading"]')].slice(0, 40).some((h) => /urssaf|cotisations sociales|social (?:security )?contributions|(?:contribuciones|cotizaciones) sociales|contributi (?:sociali|previdenziali)|sozial(?:versicherungs)?beitr/i.test(h.textContent || ''))) return;
+      const t = String((document.querySelector('main') || document.body).innerText || '').slice(0, 6000);
+      if (!/%|\btaux\b|\brate\b|tasa|tipo|aliquota|satz/i.test(t) || t === vuCot) return;
+      vuCot = t; chrome.runtime.sendMessage({ from: 'vrm-cotisations', texte: t }, () => { void (chrome.runtime && chrome.runtime.lastError); });
+    }, 4000);
+  } catch (_) {}
   try {
     let vuPresence = 0;
     const presence = (e) => {

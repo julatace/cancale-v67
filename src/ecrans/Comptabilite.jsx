@@ -28,8 +28,8 @@ import { contexteGestion, planifierGestion, reprendreGestion, REPRISE_RECENTE_MS
 import { argentPerime, useComptesEbay, useTypesVinted, paysFiscal, clesVenteStats, compteEcarte as compteEcarteCg } from '../App.jsx';
 import { comptesHorsTotauxLus } from '../rolesComptes.js';   // (31 déc., stats-simples) les comptes des totaux, la règle de Statistiques
 import { lireSupprimes } from '../comptesSupprimes.js';
-import { usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) précompte eBay (comptes pro)
-import { partageMois, entreeDeLignes, precompteDeDeclaration, montantAComparer , typesEbayDuRegistre } from '../urssafPrecompte.js';
+import { usePrecompte, RetenueVente } from '../UrssafPrecompte.jsx';   // (22 déc.) précompte eBay (comptes pro)
+import { partageMois, suivrePassagePro, apresCotisations, entreeDeLignes, precompteDeDeclaration, montantAComparer , typesEbayDuRegistre } from '../urssafPrecompte.js';
 import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
 import { ModaleAccessible } from '../natif/modaleAccessible.js';
 import { achatsAVerifier, livraisonsDeLignes, SELECT_SUIVIS_VINTED } from '../achatsAVerifier.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
@@ -6398,7 +6398,8 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, baseKO = false, ...reste }
     if (!pc || !pc.length) return null;
     const choisis = Array.isArray(live.comptesCa) ? new Set(live.comptesCa.map((c) => String(c.uid))) : null;   // les comptes non écartés (§5 : un compte exclu n'entre dans aucun total)
     const R = resumePorteMonnaie(pc, choisis ? (u) => choisis.has(u) : null, choisis ? choisis.size : null);   // la même somme que partout (src/porteMonnaie.js)
-    return R ? { attente: R.attente, dispo: R.dispo, n: R.n, m: R.m, jours: R.jours, anciens: R.anciens.length } : null;
+    const net = R ? apresCotisations(R.parCompte.filter((x) => !R.anciens.includes(String(x.uid))), load('vinted_urssaf_mois', null)) : null;   // (31 déc.) à côté du montant de Vinted, jamais à sa place
+    return R ? { attente: R.attente, dispo: R.dispo, n: R.n, m: R.m, jours: R.jours, anciens: R.anciens.length, ...(net ? { apres: net.c / 100 } : {}) } : null;
   })();
   return <AujourdhuiV2 {...reste} onNav={onNav} calculer={calculer} outils={OUTILS_AUJOURDHUI} porteMonnaie={porteMonnaie}
     onSaisirPrix={() => { DEMANDE_SAISIE_PRIX.ouvrir(); }}
@@ -12565,7 +12566,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             par: Object.fromEntries(Object.entries(m.par).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca) }])),
             // (22 déc., précompte eBay, src/urssafPrecompte.js) le CA eBay par compte ; absent quand le mois n'a aucune vente eBay.
             ...(m.ebay ? { ebay: Object.fromEntries(Object.entries(m.ebay).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca) }])) } : {}),
-            ...(m.vinted ? { vinted: Object.fromEntries(Object.entries(m.vinted).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca) }])) } : {}),   // (22 déc.) Vinted comme eBay
+            ...(m.vinted ? { vinted: Object.fromEntries(Object.entries(m.vinted).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca), ...(v.ret ? { ret: { n: v.ret.n, ca: r2(v.ret.ca), c: v.ret.c } } : {}), ...(v.nul ? { nul: { n: v.nul.n, ca: r2(v.nul.ca) } } : {}) }])) } : {}),   // (22 déc.) Vinted comme eBay
             // Le registre de ses déclarations (« J'ai déclaré ce mois ») : ce qui
             // a changé depuis, sur les MÊMES lignes que le total (§5).
             nApres: m.nApres, caApres: r2(m.caApres), nDouble: m.nDouble, caDouble: r2(m.caDouble),
@@ -12644,8 +12645,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // de 0 h 30 n'est plus la veille sur un appareil réglé ailleurs.
       for (const l of lignes) if (l && l.ts && l.ts >= t0) { const k = jourVente(l.ts); if (!k) continue; recuJours[k] = r2((recuJours[k] || 0) + l.eur); }
       const avant = chargerPublie('vinted_urssaf_mois', null);   // (13 nov.) une publication en attente compte
-      const charge = { mois: liste, aDater: ad, ecartees: ecartees.length, sources, declare: declarables.declare, recu, recuJours, nonComptees };
-      const memeChose = avant && JSON.stringify({ mois: avant.mois, aDater: avant.aDater, ecartees: avant.ecartees, sources: avant.sources, declare: avant.declare, recu: avant.recu, recuJours: avant.recuJours, nonComptees: avant.nonComptees }) === JSON.stringify(charge);
+      // (31 déc., cotisations 2027) Les cotisations prises SANS nommer de vente (sur un virement), par compte et par mois où elles sont prises :
+      // à part, telles quelles ; un compte exclu n'y est pas. Absent quand rien n'est lu.
+      const retVir = (() => { const g = Object.entries((versements && versements.__vrmRetGlobales) || {}).filter(([u]) => !acctOff(u)); return g.length ? Object.fromEntries(g) : null; })();
+      // La page « Cotisations sociales (Urssaf) » de Vinted, par compte et par mois (taux, CA, cotisations) : la source de vérité, telle quelle.
+      const cotMois = (() => { const g = Object.entries((versements && versements.__vrmCotisMois) || {}).filter(([u]) => !acctOff(u)); return g.length ? Object.fromEntries(g) : null; })();
+      // Le jour où VRM a VU un compte passer de particulier à Pro (le profil ne porte aucune date) : le mois du passage n'est jamais supposé couvert.
+      const proVu = suivrePassagePro(avant, typesVintedG);
+      const charge = { mois: liste, aDater: ad, ecartees: ecartees.length, sources, declare: declarables.declare, recu, recuJours, nonComptees, ...(retVir ? { retVir } : {}), ...(cotMois ? { cotMois } : {}), ...proVu };
+      const memeChose = avant && JSON.stringify({ mois: avant.mois, aDater: avant.aDater, ecartees: avant.ecartees, sources: avant.sources, declare: avant.declare, recu: avant.recu, recuJours: avant.recuJours, nonComptees: avant.nonComptees, ...(avant.retVir ? { retVir: avant.retVir } : {}), ...(avant.cotMois ? { cotMois: avant.cotMois } : {}), ...(avant.typesVus ? { typesVus: avant.typesVus } : {}), ...(avant.proDepuis ? { proDepuis: avant.proDepuis } : {}) }) === JSON.stringify(charge);
       // ⚠️ (1er nov., audit A8) `at` = l'heure d'une LECTURE complète, pas d'un
       // changement. Le widget refuse une ligne de plus de 3 jours ou d'un autre
       // mois (`recuDuMoisPublie`) : sans nouvel argent, l'app ne republiait rien
@@ -22234,10 +22242,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const PCdecl = usePrecompte();
   const precompteRapport = useMemo(() => {
     if (!report || !Array.isArray(report.saleLines)) return null;
-    const p = partageMois({ entree: entreeDeLignes(reportMonth, report.saleLines, Math.round(report.ca * 100) / 100), types: PCdecl.types, typesVinted: PCdecl.typesVinted, releve: PCdecl.releve });
+    const p = partageMois({ entree: entreeDeLignes(reportMonth, report.saleLines, Math.round(report.ca * 100) / 100), ...PCdecl.ctx });
     return p.concerne ? p : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [report, reportMonth, PCdecl.types, PCdecl.typesVinted, PCdecl.releve]);
+  }, [report, reportMonth, PCdecl.ctx]);
   const [declForm, setDeclForm] = useState(null);     // null | { regle, montant }
   useEffect(() => { setDeclForm(null); }, [reportMonth, showReport]);
   const moisAncienneRegle = reportMonth <= '2026-09';
@@ -30155,6 +30163,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   {st !== 'cancelled' ? <BarreCoutVente c={cv}/> : null}
                   <dl>
                     <div className="vrm-recap-ligne"><dt>{tr('ventes.prixVente')}</dt><dd data-prix-vente={sell!=null?Math.round(sell*100):undefined}>{sell==null ? '—' : autreDevise ? `${String(sell).replace('.',',')} ${cur(devise)}` : eurosRecap(sell)}</dd></div>
+                    {/* (31 déc., cotisations 2027) prélevé par Vinted, versé sur le solde : à côté du prix, jamais retiré du net de la vente. */}
+                    {st === 'completed' && !autreDevise ? <RetenueVente prix={sell} tx={o.transaction_id} uid={o._acc && o._acc.vinted_user_id} versements={versements}/> : null}
                     {fraisConnus != null ? <span hidden data-recap-frais={fraisConnus.toFixed(2)}/> : null}
                     {st !== 'cancelled' && !autreDevise ? ['commission', 'boost'].map((k) => <LigneCoutReel key={k} l={ligneCr(k)} site="Vinted"/>) : null}
                     {st !== 'cancelled' && !autreDevise ? <div className="vrm-recap-ligne" data-cr-ligne="emballage" data-cr-src={(ligneCr('emballage') || {}).src || ''} data-recap-emballage={cv.emballage != null ? String(cv.emballage) : cv.emballageSaisi ? 'illisible' : 'non-saisi'}><dt><PointCout cle="emballage"/><span className="vrm-cr-lib">{tr('ventes.emballage')}{cv.emballageForfait ? <small>{tr('cr.src.forfait')}</small> : null}</span></dt><dd>{cv.emballage != null ? eurosRecap(-cv.emballage / 100) : (hidden || cv.emballageSaisi) ? '—' : <SaisieEmballage onSaisir={v=>setSaleOverride(o.transaction_id,{emballage:v})}/>}</dd></div> : null}

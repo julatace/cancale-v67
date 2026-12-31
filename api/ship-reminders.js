@@ -446,8 +446,8 @@ async function lireDonneesBilan() {
     // (14 nov., lot dates-versement) Les autres sources de la date de versement, les mêmes
     // lectures légères que l'app (`fetchVersementsVinted`) : relevé, conversation, e-mail.
     fetchPaginated(scoped('app_data?id=like.harvest_%25_releve_%25&select=id,l:data->lignes')),
-    fetchPaginated(scoped('app_data?id=like.harvest_%25_versement_%25&select=tx:data->>tx,at:data->>at,src:data->>source')),
-    fetchPaginated(scoped('app_data?id=like.email_final_%25&data->>transaction=not.is.null&select=tx:data->>transaction,at:data->>receivedAt')),
+    fetchPaginated(scoped('app_data?id=like.harvest_%25_versement_%25&select=tx:data->>tx,at:data->>at,src:data->>source,r:data->ret')),
+    fetchPaginated(scoped('app_data?id=like.email_final_%25&data->>transaction=not.is.null&select=tx:data->>transaction,at:data->>receivedAt,r:data->ret')),
     // (10 déc.) Les ventes Leboncoin / eBay / Vestiaire lues dans leur e-mail (`vente_email_*`, scalaires projetés).
     fetchPaginated(scoped('app_data?' + requeteVentesEmailSites())),
   ]);
@@ -1328,7 +1328,7 @@ async function traiterVendeur() {
       reserver: (deja, nouveau) => reserverDedup(ID_BILAN_PUSH, deja, nouveau),
       lireDonnees: lireDonneesUneFois,
       lirePub: async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; },
-      lireMain: lireMainArgent, pousser: sendPushToAll,
+      lireMain: lireMainArgent, pousser: sendPushToAll, lireComptesEbay: lireRegistreComptesEbay, lireProfils: lireProfilsVinted,
     });
   } catch (e) { bilanMoisPush = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
   if (!sansCompta) try {

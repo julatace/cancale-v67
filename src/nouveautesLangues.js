@@ -1974,6 +1974,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Account pro collegati alla tua impresa', 'Un tocco collega ogni account pro.'],
     de: ['Pro-Konten mit deinem Unternehmen verknüpft', 'Ein Tippen verknüpft jedes Pro-Konto.'],
   },
+  'cotisations-prelevees-2027': {
+    en: ['Vinted Pro may withhold your contributions', 'VRM tells you what is withheld and what is left.'],
+    es: ['Vinted Pro puede retener tus cotizaciones', 'VRM te dice lo retenido y lo que queda.'],
+    it: ['Vinted Pro può trattenere i tuoi contributi', 'VRM ti dice cosa è trattenuto e cosa resta.'],
+    de: ['Vinted Pro kann deine Beiträge einbehalten', 'VRM zeigt, was einbehalten ist und was bleibt.'],
+  },
   'urssaf-precompte-ebay': {
     en: ['URSSAF: what eBay already paid', 'eBay business account: already paid, and left to declare.'],
     es: ['URSSAF: lo que eBay ya pagó', 'Cuenta eBay profesional: ya pagado, y por declarar.'],
