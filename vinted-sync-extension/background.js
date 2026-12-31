@@ -6942,11 +6942,11 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
 // /api/compte que l'app), la capture Leboncoin / Vestiaire (scripts de page, tâches de fond, commandes) continue comme avant —
 // ses ventes doivent arriver dans sa compta (§5 : jamais un total partiel qui se dit complet). Chez tous les autres : éteinte.
 // Rend false (elle tourne) · true (éteinte) · null (pas su : rien n'est retiré ni ajouté sur un doute).
-async function eteinteIci(site) {
+async function eteinteIci(site, opts) {
   if (!plateformeCachee(site)) return false;
   const owner = await proprietaireConnu();
   if (!owner) return true;
-  const p = await proprietaireExt(owner);
+  const p = await proprietaireExt(owner, opts);
   return p === true ? false : p === false ? true : null;
 }
 const SITE_DE_PAGE_CACHEE = (u) => { try { const h = new URL(String(u || '')).hostname; return /(^|\.)leboncoin\.fr$/.test(h) ? 'leboncoin' : /(^|\.)vestiairecollective\.com$/.test(h) ? 'vestiaire' : ''; } catch (_) { return ''; } };
@@ -9554,21 +9554,37 @@ function vendDeReglage(r, proprietaire) {
   return proprietaire === true ? 'sneakers' : 'autre';
 }
 const ABONNEMENT_API = 'https://vrm.center/api/compte?mode=abonnement';
-async function proprietaireExt(owner) {
+// (31 déc., CI du lancement) `reseau: false` : la réponse gardée seulement, AUCUNE requête (les tâches de fond d'un site
+// caché, qui tournent à chaque réveil : sans ça, chaque tâche relisait /api/compte, sans fin si la réponse manquait —
+// audit-extension-navigateurs, Orion sans API des permissions). La relecture part de la synchronisation (`vendExtAJour`).
+// Une lecture à la fois ; une lecture ratée n'est retentée qu'après 15 min.
+let _proprioVol = null, _proprioEchec = null;
+async function proprietaireExt(owner, { reseau = true } = {}) {
   try {
     const o = await chrome.storage.local.get('vrm_proprio_ext');
     const m = o && o.vrm_proprio_ext;
     const connu = m && m.owner === owner && typeof m.v === 'boolean';
     if (connu && Date.now() - Number(m.at || 0) < 24 * 3600000) return m.v;
+    if (!reseau || (_proprioEchec && _proprioEchec.owner === owner && Date.now() - _proprioEchec.at < 15 * 60000)) return connu ? m.v : null;
+    if (_proprioVol && _proprioVol.owner === owner) return await _proprioVol.p;
+    const p = proprietaireLu(owner, connu ? m.v : null);
+    _proprioVol = { owner, p };
+    try { return await p; } finally { if (_proprioVol && _proprioVol.p === p) _proprioVol = null; }
+  } catch (_) { return null; }
+}
+async function proprietaireLu(owner, avant) {
+  const rate = () => { _proprioEchec = { owner, at: Date.now() }; return avant; };
+  try {
     const s = await loadSession();
-    if (!s || !s.access_token || String(s.user_id || '') !== owner) return connu ? m.v : null;
+    if (!s || !s.access_token || String(s.user_id || '') !== owner) return avant;
     const r = await fetch(ABONNEMENT_API, { headers: { Authorization: `Bearer ${s.access_token}` }, cache: 'no-store' });
-    if (!r.ok) return connu ? m.v : null;
+    if (!r.ok) return rate();
     const j = await r.json().catch(() => null);
-    if (!j || typeof j.proprietaire !== 'boolean') return connu ? m.v : null;
+    if (!j || typeof j.proprietaire !== 'boolean') return rate();
+    _proprioEchec = null;
     await chrome.storage.local.set({ vrm_proprio_ext: { owner, v: j.proprietaire, at: Date.now() } });
     return j.proprietaire;
-  } catch (_) { return null; }
+  } catch (_) { return rate(); }
 }
 async function rafraichirVendExt(reglage, owner) {
   if (!owner) return _vendExt;
@@ -9583,6 +9599,8 @@ async function vendExtAJour() {
   try {
     const owner = String((await loadSession())?.user_id || '');
     if (!owner) return;
+    // (31 déc.) Le drapeau « propriétaire » (capture des sites cachés) se relit ICI, gardé 24 h : les tâches de fond ne le lisent pas.
+    if (PLATEFORMES_BIENTOT.length) await proprietaireExt(owner);
     const o = await chrome.storage.local.get('vrm_vend_ext');
     const v = o && o.vrm_vend_ext;
     if (v && v.owner === owner && Date.now() - Number(v.at || 0) < 6 * 3600000) { _vendExt = v.vend === 'autre' ? 'autre' : 'sneakers'; return; }
@@ -93907,7 +93925,7 @@ const SITE_DE_TACHE = { lbc: 'leboncoin', notelbc: 'leboncoin', vacanceslbc: 'le
 function tacheDeSite(nom, fn) {
   const site = SITE_DE_TACHE[nom];
   if (!site) return fn;
-  return async () => { if ((await eteinteIci(site)) !== false) return { saute: 'bientot', site }; if ((await siteAutorise(site)) !== true) { noterDiag('sans_autorisation_' + site); return { saute: 'autorisation', site }; } return fn(); };
+  return async () => { if ((await eteinteIci(site, { reseau: false })) !== false) return { saute: 'bientot', site }; if ((await siteAutorise(site)) !== true) { noterDiag('sans_autorisation_' + site); return { saute: 'autorisation', site }; } return fn(); };
 }
 // La forme attendue par `registerContentScripts` (et relue par `getRegisteredContentScripts`).
 function enregistrementDe(b) {
