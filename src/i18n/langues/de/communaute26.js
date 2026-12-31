@@ -1,5 +1,15 @@
 // (26 déc.) Communauté : catégories du classement, position au hasard, étape d'arrivée, lien de groupe, porte-monnaie.
 export default {
+  "cr.toi": "Du",
+  "cr.taPlace": "Platz {rang} von {n}",
+  "cr.pasEncore": "Noch nicht platziert",
+  "cr.premier": "Niemand vor dir.",
+  "cr.encore.ventes": {"one": "Noch {n} Verkauf, um {pseudo} einzuholen.", "other": "Noch {n} Verkäufe, um {pseudo} einzuholen."},
+  "cr.encore.achats": {"one": "Noch {n} Einkauf, um {pseudo} einzuholen.", "other": "Noch {n} Einkäufe, um {pseudo} einzuholen."},
+  "cr.encoreEuros": "Noch {m}, um {pseudo} einzuholen.",
+  "cr.continue": "Jeder von VRM gelesene Verkauf zählt.",
+  "cr.absent": "Nimm an der Rangliste teil, um deinen Platz zu sehen.",
+  "cr.crit.vendu": "Verkauft",
   "rc.activer": "Meinen Standort aktivieren",
   "rc.hasard": "Zufälliger Punkt in der Stadt, nie deine Adresse.",
   "rc.cat.vendeurs": "Verkäufer",

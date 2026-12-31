@@ -41,7 +41,8 @@ import { epingles } from './pointAuHasard.js';
 import { groupeEnAttente, oublierGroupe } from './lienGroupe.js';
 import { cellules, resume, grouperParPixels, quandCourt, distanceKm, RAYON_PRES_KM } from './regles.js';
 // (18 déc.) Le coucou de la carte (047, jamais appliquée) est remplacé par « Veux-tu m'ajouter sur Discord ? » (066).
-import Palmares, { ChoixCritere, Colonnes } from './Palmares.jsx';
+import Palmares, { ChoixCritere } from './Palmares.jsx';
+import TableauClassement from './TableauClassement.jsx';   // (31 déc.) UNE forme pour les six critères
 import { BoutonDemandeDiscord, CarteDemandesDiscord, FeuillePersonneDiscord, demandesDiscordLues } from './DemandeDiscord.jsx';
 import { tr } from '../i18n/index.js';
 import './communaute.css';
@@ -590,8 +591,8 @@ function Classement({ api, moi, groupe }) {
     if (!r.ok) { setMsg(r.message || CLASSEMENT_PAS_SU()); return; }
     lire(periode);
   };
-  const choix = <div className="vrm-cm-onglets vrm-cm-periodes" role="group" aria-label={tr('fc.periode')}>
-    {PERIODES.map(([k]) => <button key={k} type="button" className="vrm-cm-onglet" aria-pressed={periode === k} onClick={() => setPeriode(k)} data-cm-periode={k}>{tr('l13.cm.per.' + k)}</button>)}
+  const choix = <div className="cr-pers" role="group" aria-label={tr('fc.periode')}>
+    {PERIODES.map(([k]) => <button key={k} type="button" aria-pressed={periode === k} onClick={() => setPeriode(k)} data-cm-periode={k}>{tr('l13.cm.per.' + k)}</button>)}
   </div>;
   const note = <div className="vrm-cm-note" data-cm-classement-regle>{tr('cm.regleCourt')}{' '}
     <details className="vrm-pourquoi" data-pourquoi><summary aria-label={tr('ms.stock.commentCompte')} title={tr('ms.stock.commentCompte')}>ⓘ</summary><div>{tr('l13.cm.regle')} {tr('l13.cm.regleSous')}</div></details></div>;
@@ -603,9 +604,6 @@ function Classement({ api, moi, groupe }) {
       : <><b>{tr('l13.cm.abo')}</b><p>{tr('l13.cm.classAbo')}</p></>}
   </div>;
 
-  // (26 déc.) À l'ordinateur, le tableau commence après le podium : jamais la même personne écrite deux fois.
-  const surPodium = c && c.n >= 2 ? c.lignes.filter((l) => l.rang <= 3).slice(0, 3) : [];
-  const auPodium = (l) => surPodium.includes(l);
   const inscrit = c && c.inscrit, visible = c ? c.visible : !!moi;
   return <div className="rc-classement" data-cm-classement={etat} data-cm-classement-n={c ? c.n : ''} data-cm-classement-groupe={groupe ? groupe.id : ''}>
     {groupe ? <div className="vrm-cm-carton" data-cm-classement-de-groupe><b>{tr('l13.cm.classementDe', { nom: groupe.nom })}</b><span> {tr('l13.cm.entreEux')}</span></div>
@@ -618,26 +616,13 @@ function Classement({ api, moi, groupe }) {
           <button type="button" className="vrm-cm-primaire" onClick={() => inscrire(true)} disabled={occupe} data-cm-classement-entrer>{tr('l13.cm.entrerClassement')}</button></>}
       {msg && etat === 'lu' && <p className="vrm-cm-msg" role="alert">{msg}</p>}
     </div>}
-    {choix}
-    <ChoixCritere critere={critere} onChoisir={setCritere} />
+    <ChoixCritere critere={critere} onChoisir={setCritere} periodes={choix} />
     {critere !== 'ventes' ? <Palmares api={api} periode={periode} critere={critere} groupe={groupe} Avatar={AvatarProfil} />
       : etat === 'charge' ? <p role="status" className="vrm-cm-note">{tr('l13.cm.lectureClassement')}</p>
       : c.n === 0 && !groupe ? <div className="vrm-cm-carton vrm-cm-vide" data-cm-classement-vide><b>{tr('l13.cm.personneClassement')}</b><p>{tr('l13.cm.premierEntrer')}</p></div>
-      : <div className="vrm-cm-carton rc-tableau">
-        <div className="vrm-cm-palmares-tete"><div><h2>{tr('l13.cm.classementVendeurs')}</h2><p>{tr('l13.cm.per.' + periode)} · {tr('l13.cm.nMembres', { n: c.n })}</p></div><span className="vrm-cm-palmares-metrique">{tr('l13.cm.ventesVinted')}</span></div>
-        {c.moi ? <div className="vrm-cm-rang-moi" data-cm-rang-moi={c.moi.rang}><span>{tr('l13.cm.taPosition')} <b>{rangTexte(c.moi.rang)} <small>/ {c.n}</small></b></span><span><b>{c.moi.ventes}</b> {tr('l13.cm.ventesMot', { n: c.moi.ventes })}</span></div>
-          : <p className="vrm-cm-note">{tr('l13.cm.partageInscrits')}</p>}
-        {/* (26 nov., capture de Julien : « c'est de la merde ») Le podium seulement à 2 membres ou plus : seul, il répétait « Ta position » et la liste. */}
-        {c.n>=2&&c.lignes.some(l=>l.rang<=3)&&<div className="vrm-cm-podium" aria-label={tr('td.premieresPlaces')}>{c.lignes.filter(l=>l.rang<=3).slice(0,3).map(l=><div className={'vrm-cm-laureat place-'+l.rang} key={l.pid} data-cm-podium={l.rang}><span className="vrm-cm-place">{rangTexte(l.rang)}</span><AvatarProfil profil={l} grand/><b title={l.pseudo}>{l.pseudo}{l.moi?' · ' + tr('l13.cm.toi'):''}</b><small>{l.ville}</small><span className="vrm-cm-score">{l.ventes}<small> {tr('l13.cm.ventesMot', { n: l.ventes })}</small></span></div>)}</div>}
-        {!(c.n<2&&c.moi)&&<><div className="vrm-cm-entete-liste"><span>{tr('l13.cm.positionMembre')}</span><span>{tr('l13.cm.ventes')}</span></div>
-        <Colonnes critere="ventes" vide={c.n >= 2 && c.lignes.every(auPodium)} />
-        <ol className="vrm-cm-classement">{c.lignes.map((l) => <li key={l.pid} className={l.moi ? 'moi' : ''} data-au-podium={auPodium(l) ? '' : undefined} data-cm-ligne={l.pid} data-cm-ligne-ventes={l.ventes} data-cm-ligne-moi={l.moi ? 'oui' : 'non'}>
-          <span className="vrm-cm-rang">{rangTexte(l.rang)}</span>
-          <span className="vrm-cm-qui"><AvatarProfil profil={l}/><span><b>{l.pseudo}</b>{l.moi && <span className="vrm-cm-badge"> {tr('l13.cm.toi')}</span>}<small>{l.ville}</small></span></span>
-          <span className="vrm-cm-ventes"><b>{l.ventes}</b><small> {tr('l13.cm.ventesMot', { n: l.ventes })}</small></span>
-        </li>)}</ol></>}
-        {c.n<2&&c.moi&&<p className="vrm-cm-note" data-cm-seul="">{tr('l13.cm.seulClassement')}</p>}
-      </div>}
+      : <TableauClassement critere="ventes" titre={tr('pm.titre.ventes')} periode={tr('l13.cm.per.' + periode)} n={c.n} famille="cm" Avatar={AvatarProfil} inscrit={groupe ? null : !!c.inscrit}
+          lignes={c.lignes.map((l) => ({ ...l, valeur: l.ventes, manque: 0 }))} moi={c.moi ? { ...c.moi, valeur: c.moi.ventes, manque: 0 } : null}
+          pied={c.n < 2 && c.moi ? <p className="cr-note" data-cm-seul="">{tr('l13.cm.seulClassement')}</p> : null}/>}
     {critere === 'ventes' && note}
   </div>;
 }

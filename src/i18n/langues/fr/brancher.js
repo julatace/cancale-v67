@@ -1,6 +1,14 @@
 // fr · « Brancher VRM » : un seul parcours, un seul état (1er déc., lot brancher-vrm) — src/brancher/, docs/passation/2026-12-01-brancher-vrm.md
 export default {
-  "br.titre": "Brancher VRM",
+  "br.titre": "Extension VRM",
+  "tb.titre": "Trois étapes, une seule fois.",
+  "tb.t1": "Ajoute VRM à ton navigateur",
+  "tb.d1": "Dézippe le dossier, puis ajoute-le à la page des extensions.",
+  "tb.d1.boutique": "Un clic dans la boutique, et c’est ajouté.",
+  "tb.t2": "Ouvre Vinted",
+  "tb.d2": "Connecté à ton compte, comme d’habitude.",
+  "tb.t3": "Tes ventes arrivent ici",
+  "tb.d3": "VRM les lit tout seul, sur l’ordinateur et le téléphone.",
   "br.details": "Détails",
   "br.e.pret": "Prêt",
   "br.pas.installer": "Extension",

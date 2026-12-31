@@ -1,0 +1,29 @@
+/* (31 déc.) Le premier branchement en trois images. Neutre + teal ; l'étape en cours seule est pleine, les autres calmes. */
+.tb { margin: 4px var(--n-marge, 16px) 24px; }
+.tb-intro { margin: 0 0 16px; font: 500 15px/22px var(--n-police); color: var(--n-encre-2); }
+.tb-pas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tb-item { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px; border: 1px solid var(--n-bord); border-radius: 14px; background: var(--n-carte); }
+.tb-item[data-tuto-etat="ici"] { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px; border-color: var(--n-encre-2); }
+.tb-item[data-tuto-etat="ici"] .tb-image { width: 100%; max-width: 280px; justify-self: center; }
+.tb-image { display: block; width: 100%; height: auto; }
+.tb-texte h2 { margin: 0; font: 600 16px/22px var(--n-police); color: var(--n-encre); }
+.tb-texte p { margin: 4px 0 0; font: 400 14px/20px var(--n-police); color: var(--n-encre-2); }
+.tb-texte .n-bouton-bloc, .tb-texte > button { margin-top: 14px; }
+.tb-fait { margin-left: 8px; font-weight: 500; font-size: 13px; color: var(--n-encre-2); }
+.tb-image .tb-carte { fill: var(--n-fond); stroke: var(--n-bord); stroke-width: 1.5; }
+.tb-image .tb-carte2 { fill: var(--n-carte); stroke: var(--n-encre-2); stroke-width: 1.2; }
+.tb-image .tb-trait { stroke: var(--n-bord); stroke-width: 1.5; }
+.tb-image .tb-doux { fill: var(--n-encre); fill-opacity: .13; }
+.tb-image .tb-fort { fill: var(--n-encre); fill-opacity: .5; }
+.tb-image .tb-plein { fill: var(--n-encre); }
+.tb-image .tb-mot { fill: var(--n-carte); font: 700 9px var(--n-police); }
+.tb-image .tb-adresse { fill: var(--n-encre); fill-opacity: .75; font: 500 9px var(--n-police); }
+.tb-image .tb-dessin { fill: none; stroke: var(--n-encre); stroke-opacity: .5; stroke-width: 1.5; stroke-linejoin: round; }
+.tb-image .tb-vif { fill: var(--n-teal); }
+.tb-image .tb-coche { fill: none; stroke: var(--n-carte); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 900px) {
+  .tb { max-width: 1040px; }
+  .tb-pas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tb-item, .tb-item[data-tuto-etat="ici"] { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; padding: 20px; }
+  .tb-item .tb-image, .tb-item[data-tuto-etat="ici"] .tb-image { max-width: none; }
+}

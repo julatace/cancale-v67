@@ -1,6 +1,14 @@
 // es · « Brancher VRM » : un seul parcours, un seul état (1er déc., lot brancher-vrm) — src/brancher/
 export default {
-  "br.titre": "Conectar VRM",
+  "br.titre": "Extensión VRM",
+  "tb.titre": "Tres pasos, una sola vez.",
+  "tb.t1": "Añade VRM a tu navegador",
+  "tb.d1": "Descomprime la carpeta y añádela en la página de extensiones.",
+  "tb.d1.boutique": "Un clic en la tienda y ya está.",
+  "tb.t2": "Abre Vinted",
+  "tb.d2": "Con tu cuenta iniciada, como siempre.",
+  "tb.t3": "Tus ventas llegan aquí",
+  "tb.d3": "VRM las lee solo, en el ordenador y en el móvil.",
   "br.details": "Detalles",
   "br.e.pret": "Listo",
   "br.pas.installer": "Extensión",
