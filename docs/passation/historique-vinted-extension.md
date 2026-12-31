@@ -1909,3 +1909,6 @@ chez Vinted (une requête, sur son clic, budget de lecture et onglet du compte) 
 - « Dernier envoi refusé : voir ci-dessous » sur N°284 = l'envoi des LECTURES vers la base VRM, jamais la republication : devenu « Lecture pas rangée dans VRM ». La republication de N°284 était réussie (journal `republiee` 10953786883 → 11363188487).
 - N°284 reporté sur la nouvelle annonce à 20:22 (`relie.par: reprise`, `poseParServeur`) : la règle de reprise (`repriseNumerosRecreation`) passe AVANT toute attente ; elle attend seulement une lecture complète du dressing qui voit la nouvelle et plus l'ancienne. Le panneau, lui, montre désormais le N° de l'ancienne tout de suite (un nom rangé vide n'efface plus le titre lu, `fusionNom6`).
 - Preuves : `scripts/audit-repub-photo-reprise.cjs` (P1-P5, rouge sur main 2/10, `--prouve` 4 mutations), `scripts/bancs/republier-photo-serie.cjs` (S1-S3, 390/1512, rouge sur main 15).
+
+<!-- déplacé tel quel de CLAUDE.md §9 le 30 déc. (lancement), pour tenir sous 60 Ko -->
+- **28 déc. · L'extension lit l'annonce (`lireannonce`, 5.818)** : couleur, photos, description relues par la page, jamais « ouvre-la sur Vinted » ; Vinted sans le champ ⇒ « Modifier les articles » · `audit-lire-annonce` · geste : aucun.

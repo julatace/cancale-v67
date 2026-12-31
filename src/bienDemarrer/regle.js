@@ -18,7 +18,10 @@
 //   lecture    les premiers chiffres LUS.
 // Le N° et le statut fiscal ne sont plus des étapes de la carte (ils vivent dans « Configure VRM » et Paramètres).
 // ══════════════════════════════════════════════════════════════════════════════
-export const ETAPES_BIEN_DEMARRER = Object.freeze(['extension', 'compte', 'lecture']);
+// ⚠️ (30 déc., lancement — Julien : « tuto pour email, bien ranger les emails ») QUATRE étapes : + `emails`, la boîte reliée,
+//   PROUVÉE par le serveur (un e-mail reçu à son adresse VRM : `dernier` de /api/email-rattacher?mode=adresse-unique) —
+//   jamais un « c'est fait » à la main ; la route muette ⇒ pas su.
+export const ETAPES_BIEN_DEMARRER = Object.freeze(['extension', 'compte', 'emails', 'lecture']);
 export const CLE_BIEN_DEMARRER = 'vrm_bien_demarrer';
 export const DEBUT_BIEN_DEMARRER = '2026-11-21';
 

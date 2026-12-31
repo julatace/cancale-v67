@@ -31,7 +31,8 @@ const MUT_VRM = {
     ["  for (const e of euros) if (e !== montantC && e !== f.prixC) return { ok: false, raison: 'montant_invente' };", ''],
     ["  if (action && ['offre', 'contre', 'dernier'].includes(action.geste) && !euros.includes(montantC)) return { ok: false, raison: 'montant_absent' };", '']]],
   'filtre-mesure': ['src/reponseAcheteur.js', [["  for (const x of raNombres(tSans)) if (!permis.has(x)) return { ok: false, raison: 'chiffre_invente' };", '']]],
-  'risque-ignore': ['src/reponseAcheteur.js', [["  if (risque && RAC_RISQUES_JULIEN.includes(risque)) return { type: 'risque', risque };", '']]],
+  // (30 déc.) la détection a deux étages (agRisque, puis les mots hors Vinted de la question) : la mutation retire les deux.
+  'risque-ignore': ['src/reponseAcheteur.js', [["  if (risque && RAC_RISQUES_JULIEN.includes(risque)) return { type: 'risque', risque };", ''], ["  if (RAC_HORS_VINTED.some((w) => rrContient(n, w))) return { type: 'risque', risque: 'hors_plateforme' };", '']]],
   'email-absent': ['api/_lib/email-ia-secours.js', [
     ["    if (!t.includes(v)) { rejetes.push({ champ: k, raison: 'absent-du-texte' }); continue; }", ''],
     ["      if (!placeSure(placesMot(t, v), ANNONCE.code)) { rejetes.push({ champ: k, raison: 'contexte' }); continue; }", '']]],

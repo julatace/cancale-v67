@@ -290,7 +290,7 @@ async function partieB(nav, W, th) {
   await o.pg.waitForTimeout(7000);
   let s = await sondeBD(o.pg);
   // (1er déc., lot demarrage-visible) TROIS étapes : extension (installée ET connectée), compte, premiers chiffres.
-  dit(!!s && s.n === '0/3' && s.etats.compte === 'afaire' && s.etats.extension === 'afaire' && !('fiscal' in s.etats) && !('numeros' in s.etats), `${T} B1 compte neuf : « Bien démarrer 0/3 », rien coché sans preuve`, s);
+  dit(!!s && s.n === '0/4' && 'emails' in s.etats && s.etats.emails !== 'fait' && s.etats.compte === 'afaire' && s.etats.extension === 'afaire' && !('fiscal' in s.etats) && !('numeros' in s.etats), `${T} B1 compte neuf : « Bien démarrer 0/4 » (+ la boîte e-mail, 30 déc.), rien coché sans preuve`, s);
   await capture(o.pg, `b-neuf-${W}-${th}`);
   // (23 nov., lot demarrage-guide) L'ACCOMPAGNEMENT : « Me guider » ouvre la feuille sur la 1re étape pas faite, une scène
   // animée, « Passer » la fige, « Étape suivante » mène à la suivante pas faite, aucune coche posée par un toucher.
@@ -308,7 +308,7 @@ async function partieB(nav, W, th) {
   const apres = await o.pg.evaluate(() => { const f = document.querySelector('[data-acc-feuille]'); return f ? f.getAttribute('data-acc-feuille') : null; });
   dit(!!apres && apres !== avant, `${T} B8 « Étape suivante » mène à l'étape d'après`, [avant, apres]);
   s = await sondeBD(o.pg);
-  dit(!!s && s.n === '0/3', `${T} B9 aucune coche posée par un toucher`, s);
+  dit(!!s && s.n === '0/4', `${T} B9 aucune coche posée par un toucher`, s);
   await o.ctx.close();
   // 1 bis. (1er déc.) L'extension RÉPOND mais n'est pas connectée à VRM ⇒ « à faire », avec la raison ; connectée à CE
   // compte ⇒ cochée (1/3). Le faux pont répond à `ping` et `etat` comme la vraie (bridge.js).
@@ -329,7 +329,7 @@ async function partieB(nav, W, th) {
     s = await sondeBD(o.pg);
     const sous = await o.pg.evaluate(() => { const r = document.querySelector('[data-ux-bd-etape="extension"]'); return r ? r.textContent : ''; });
     if (connecte) dit(!!s && s.n === '1/3' && s.etats.extension === 'fait', `${T} B10b extension connectée à CE compte VRM ⇒ cochée, 1/3`, s);
-    else dit(!!s && s.n === '0/3' && s.etats.extension === 'afaire' && /VRM/.test(sous), `${T} B10a extension qui répond sans être connectée ⇒ « à faire » + « Connecte-la à ton compte VRM »`, { s, sous });
+    else dit(!!s && s.n === '0/4' && s.etats.extension === 'afaire' && /VRM/.test(sous), `${T} B10a extension qui répond sans être connectée ⇒ « à faire » + « Connecte-la à ton compte VRM »`, { s, sous });
     if (connecte) await capture(o.pg, `b-ext-connectee-${W}-${th}`);
     await o.ctx.close();
   }

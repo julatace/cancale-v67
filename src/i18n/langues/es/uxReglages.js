@@ -29,6 +29,7 @@ export default {
   "uxr.bd.masquer": "Ocultar « Primeros pasos »",
   "uxr.bd.extension": "Instalar la extensión",
   "uxr.bd.compte": "Vincula tu primera cuenta",
+  "uxr.bd.emails": "Conectar tu correo",   // (30 déc., lancement)
   "uxr.bd.lecture": "Ver tus primeras cifras",
   "uxr.bd.numeros": "Numerar tus artículos",
   "uxr.bd.fiscal": "Elegir tu régimen fiscal",

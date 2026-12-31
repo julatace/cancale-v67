@@ -138,10 +138,11 @@ const ombreTxt = () => {
     await t.pg.waitForTimeout(700); await t.montrer(); await t.pg.waitForTimeout(1200);
     await t.pg.evaluate(`window.__profond = ${profond.toString()}`);
     if (mob) {
-      const a0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, b = r.querySelector('.tete6 .pc9'), n = b && b.querySelector('b'), k = r.querySelector('[data-accueil="v6_non_lus"] span .mz-c') || r.querySelector('[data-accueil="v6_non_lus"] span');
-        return { nomL: n ? Math.round(n.getBoundingClientRect().width) : -1, aria: b ? b.getAttribute('aria-label') : '', kh: k ? Math.round(k.getBoundingClientRect().height) : 0, kt: k ? k.innerText.trim() : '' }; });
+      const a0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, b = r.querySelector('.tete6 .pc9'), n = b && b.querySelector('b'), ks = [...r.querySelectorAll('.mz-ks [data-accueil] > span')];
+        return { nomL: n ? Math.round(n.getBoundingClientRect().width) : -1, aria: b ? b.getAttribute('aria-label') : '', kh: ks.length ? Math.max(...ks.map((k) => Math.round(k.getBoundingClientRect().height))) : 0, kt: ks.map((k) => k.innerText.trim()).join(' | '), nonLus: r.querySelectorAll('[data-accueil="v6_non_lus"]').length, msgAFaire: r.querySelectorAll('[data-mz-faire="messages"]').length }; });
       dit(a0.nomL >= 0 && a0.nomL <= 1 && /shop_sophie/.test(a0.aria), 'P16 390 · la puce du compte : pas de nom tronqué, le nom reste lu', JSON.stringify(a0));
-      dit(a0.kh > 0 && a0.kh <= 24 && /Non lus/.test(a0.kt), 'P17 390 · Accueil : « Non lus » sur une ligne', JSON.stringify(a0));
+      // 30 déc. (refonte « carré », coordinateur : « le même nombre jamais deux fois ») : les non-lus sont dans « À faire », plus en case ; chaque case garde son libellé sur UNE ligne.
+      dit(a0.kh > 0 && a0.kh <= 24 && /En vente/.test(a0.kt) && !a0.nonLus && a0.msgAFaire === 1, 'P17 390 · Accueil : les libellés des cases sur une ligne, les non-lus une seule fois (dans « À faire »)', JSON.stringify(a0));
     }
     await aller(t, 'activite');
     const ia = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const li = Array.from(r.querySelectorAll('[data-ir9-trois] li[data-ir9-quoi]'));

@@ -358,8 +358,8 @@ async function preuveConfirmer(req, res) {
   const v = verifierJeton(cle, { id, nonce: d.nonce, expire: d.expire }, l.jeton);
   // (7 déc., fix-mails-cycle) La ligne est la SIENNE (même vendeur, même adresse) : un jeton qui ne colle pas à l'aléa
   // courant est l'ancien e-mail d'avant un « Renvoyer » — « remplacé », avec le geste, jamais « lien d'un autre compte ».
-  if (v === 'faux') { res.status(409).json({ ok: false, raison: 'change', adresse: normAdresse(d.adresse), message: 'Ce lien a été remplacé par un plus récent : ouvre le dernier e-mail reçu, ou renvoie-en un depuis Réglages → Mes adresses de réception.' }); return; }
-  if (v === 'perime') { res.status(410).json({ ok: false, raison: 'perime', adresse: normAdresse(d.adresse), message: 'Ce lien a expiré : demande-en un nouveau depuis Réglages → Mes adresses de réception.' }); return; }
+  if (v === 'faux') { res.status(409).json({ ok: false, raison: 'change', adresse: normAdresse(d.adresse), message: 'Ce lien a été remplacé par un plus récent : ouvre le dernier e-mail reçu, ou renvoie-en un depuis Paramètres → E-mails → Ma boîte e-mail.' }); return; }
+  if (v === 'perime') { res.status(410).json({ ok: false, raison: 'perime', adresse: normAdresse(d.adresse), message: 'Ce lien a expiré : demande-en un nouveau depuis Paramètres → E-mails → Ma boîte e-mail.' }); return; }
   // Écriture CONDITIONNELLE : la même demande (même aléa), encore en attente.
   let n = null;
   try {

@@ -33,5 +33,14 @@ const RO_SECOURS = {
   it: { tu: 'Grazie per la tua offerta, ma è un po’ bassa per me. Ti propongo {prix}.', vous: 'Grazie per la sua offerta, ma è un po’ bassa per me. Le propongo {prix}.' },
   de: { tu: 'Danke für dein Angebot, aber das ist mir etwas zu niedrig. Ich schlage dir {prix} vor.', vous: 'Danke für Ihr Angebot, aber das ist mir etwas zu niedrig. Ich schlage Ihnen {prix} vor.' },
 };
+// (30 déc.) Il a seulement DEMANDÉ une réduction (« Mi fai uno sconto? », « What’s your lowest price? ») : aucune offre n'existe, la phrase de
+//   secours ne le remercie JAMAIS « pour son offre » ni ne la trouve « basse » — elle propose le prix, c'est tout.
+const RO_SECOURS_QUESTION = {
+  fr: { tu: 'Je peux te le proposer à {prix}.', vous: 'Je peux vous le proposer à {prix}.' },
+  en: { tu: 'I can offer it to you at {prix}.' },
+  es: { tu: 'Te lo puedo dejar en {prix}.', vous: 'Se lo puedo dejar en {prix}.' },
+  it: { tu: 'Te lo posso lasciare a {prix}.', vous: 'Glielo posso lasciare a {prix}.' },
+  de: { tu: 'Ich kann es dir für {prix} anbieten.', vous: 'Ich kann es Ihnen für {prix} anbieten.' },
+};
 // </regle-offres-mots>
-export { RO_VOUS, RO_TU, RO_INTERDITS, RO_SECOURS, roConsigne, roPrompt };
+export { RO_VOUS, RO_TU, RO_INTERDITS, RO_SECOURS, RO_SECOURS_QUESTION, roConsigne, roPrompt };

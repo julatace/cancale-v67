@@ -63,7 +63,7 @@ export default {
   "v4.pm.cat.plateformes": "Comptes et sites",
   "v4.pm.cat.extension": "Automatisations",
   "v4.pm.cat.ventes": "Colis et bordereaux",
-  "v4.pm.cat.argent": "Argent et compta",
+  "v4.pm.cat.argent": "Argent et factures",
   "v4.pm.cat.notifications": "Notifications",
   "v4.pm.cat.apparence": "Apparence et langue",
   "v4.pm.cat.securite-donnees": "Données et sécurité",

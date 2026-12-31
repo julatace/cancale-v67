@@ -101,7 +101,10 @@ async function verifier(S) {
   dit(Rg.ETAPES_BIEN_DEMARRER.every((c) => d[`acc.${c}.pourquoi`]) && /<PourquoiReplie label=\{tr\('acc\.pourquoi'\)\}/.test(J), 'G9b le détail de chaque étape sous « Pourquoi ? »');
   dit(/variante="plein" icone=\{Icon \? <Icon name=\{ICONES_GESTE\[cle\]/.test(J) && /icone=\{<Glyphe nom="chevron"/.test(J), 'G9c le geste et « Étape suivante » : icône + verbe');
   // G10 (1er déc.) trois étapes, l'extension connectée à CE compte, la coche douce
-  dit(JSON.stringify(Rg.ETAPES_BIEN_DEMARRER) === '["extension","compte","lecture"]', `G10 trois étapes : extension, compte, premiers chiffres (${Rg.ETAPES_BIEN_DEMARRER})`);
+  // (30 déc., lancement) + `emails` : la boîte reliée, prouvée par le serveur (`dernier` de l'adresse VRM), jamais à la main.
+  dit(JSON.stringify(Rg.ETAPES_BIEN_DEMARRER) === '["extension","compte","emails","lecture"]', `G10 quatre étapes : extension, compte, boîte e-mail, premiers chiffres (${Rg.ETAPES_BIEN_DEMARRER})`);
+  dit(etat({ emails: true }, 'emails') === 'fait' && etat({ emails: false }, 'emails') === 'afaire' && etat({ emails: null }, 'emails') === 'passu' && etat({}, 'emails') === 'passu', 'G10g la boîte e-mail : reçue ⇒ fait, rien reçu ⇒ à faire, muette ⇒ pas su');
+  dit(/emails: emailsLu,/.test(App) && /j\.dernier \? true : j\.dernier === null \? false : null/.test(App) && /ROUTE_ADRESSE/.test(App), 'G10h Aujourd’hui passe la preuve du SERVEUR (un e-mail reçu à son adresse VRM), jamais un clic');
   const px = Rg.preuveExtensionConnectee;
   dit(typeof px === 'function'
     && px({ present: true, etat: { vrm: { connecte: true, user_id: 'u1' } }, uid: 'u1' }) === true
@@ -135,7 +138,8 @@ async function verifier(S) {
     ['animation trop longue', 'css', 'animation: acc-entre 420ms', 'animation: acc-entre 1200ms'],
     ['ambre ajouté', 'css', '.acc-coche { color: var(--n-vert, #0F6B4C); }', '.acc-coche { color: var(--n-ambre); }'],
     ['geste sur une étape faite', 'jsx', '{!p.fait ? <Bouton variante="plein"', '{true ? <Bouton variante="plein"'],
-    ['cinq étapes', 'regle', "Object.freeze(['extension', 'compte', 'lecture'])", "Object.freeze(['extension', 'compte', 'lecture', 'numeros', 'fiscal'])"],
+    ['cinq étapes', 'regle', "Object.freeze(['extension', 'compte', 'emails', 'lecture'])", "Object.freeze(['extension', 'compte', 'emails', 'lecture', 'numeros', 'fiscal'])"],
+    ['boîte cochée sur un silence', 'app', "j.dernier ? true : j.dernier === null ? false : null", "j.dernier ? true : true"],
     ['autre compte VRM accepté', 'regle', "String(v.user_id || '') === String(uid) ? true : false", 'true'],
     ['extension qui répond suffit', 'app', 'extension: extConnectee,', 'extension: ext.present ? true : null,'],
     ['coche animée en mouvement réduit', 'css', '[data-ux-bd-neuf] .n-rangee-coche, .bd-fini-coche { animation: none; }', '.bd-fini-coche { animation: none; }'],

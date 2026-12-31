@@ -15,7 +15,7 @@ export default {
   "sup.mes.attente": "En attente",
   "sup.mes.repondu": "Répondu",
   "sup.mes.reponseVrm": "Réponse de VRM",
-  "sup.mes.ouLire": "La réponse sera aussi dans Paramètres → Aide → Mes demandes.",
+  "sup.mes.ouLire": "La réponse sera aussi dans Paramètres → Aide → Obtenir de l’aide → Mes demandes.",
   "sup.acces.titre": "Accès du support",
   "sup.acces.explique": "Le support voit tes données 30 min, sans rien changer.",
   "sup.acces.pourquoi": "Le support lit tes données (annonces, ventes, réglages) pour comprendre ton problème. Il ne peut rien modifier, rien envoyer, rien supprimer. Chaque consultation s’écrit dans le journal ci-dessous. L’accès s’arrête seul après 30 minutes, ou dès que tu le fermes.",
