@@ -145,8 +145,16 @@
   :root:root body .v4st-ranger-bas { position: sticky !important; bottom: 0 !important; z-index: 5 !important; margin: 0 -6px !important; padding: 14px 6px 6px !important; background: linear-gradient(to top, var(--n-v3-fond) 90%, transparent) !important; }
   :root:root body .v4st-ranger-bas .v4st-autre-l { margin: 4px 0 0 !important; }
   :root:root body .v4st-aller { font: 600 14px/20px var(--n-police) !important; color: var(--n-teal) !important; }
-  :root:root body .v4st .v4st-pilules[data-stock-filtre-site] { padding: 0 !important; margin: 0 !important; }
   /* Un seul contour au champ de recherche (le sien), pas celui de l'<input> dedans. */
   :root:root body :is(.v4st-champ, .sr-cherche) input:is(:focus, :focus-visible) { outline: 0 !important; box-shadow: none !important; }
   :root:root body .n-v4f .n-v4f-tete + * { margin-top: 12px !important; }
+  /* (1er janv., v20-stock) L'étagère large aussi : dix colonnes sortaient de la feuille, coupées à droite et sans défilement. */
+  :root:root body .n-feuille.sm-feuille .sm-perso-apercu:not(.is-portant) { width: 100% !important; max-width: none !important; overflow-x: auto !important; }
+  :root:root body .n-feuille.sm-feuille .sm-perso-apercu:not(.is-portant) .sm-meuble { width: max-content !important; min-width: min(100%, 280px) !important; max-width: none !important; margin: 0 auto !important; }
+  :root:root body .v4st .v4st-pilules { padding: 0 0 4px !important; margin: 0 0 16px !important; }
+  :root:root body .v4st .v4st-pilules[data-stock-filtre-site] { padding: 0 !important; margin: 0 !important; }
+  /* Les pointures à l'ordinateur : toutes visibles (la rangée était rognée en haut, en bas et à droite). */
+  :root:root body .vrm-ms-stock .ro-deux .n-i29-puces { flex-wrap: wrap !important; overflow: visible !important; padding: 2px !important; margin: 0 0 16px !important; }
+  /* « Choisir » tenait à cheval sur la première rangée : la ligne de titre prend sa hauteur. */
+  :root:root body .vrm-ms-stock [data-sr-groupe="rangees"] > .n-groupe-tete { display: flex !important; align-items: center !important; justify-content: space-between !important; min-height: 44px !important; height: auto !important; }
 }

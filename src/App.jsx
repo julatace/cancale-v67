@@ -20272,7 +20272,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       if (pris) return; menu(); };
   // (29 déc., revue coque) Le « ⋯ » d'Annonces, de Ventes et d'Achats ouvre la feuille d'ACTIONS de l'écran (Sélectionner, Republier,
   // Choisir les bordereaux…) : il porte ce nom-là, plus « Menu et compte » (le Menu a son propre rond, la grille, ou le ☰ de l'espace).
-  const libelleRondMenu = ongletV4 === 'annonces' ? tr('cq.tete.actions.annonces') : ongletV4 === 'ventes' ? tr('cq.tete.actions.ventes') : ongletV4 === 'achats' ? tr('cq.tete.actions.achats') : tr('menu.ouvrirCompte');
+  const libelleRondMenu = ongletV4 === 'annonces' ? tr('cq.tete.actions.annonces') : ongletV4 === 'ventes' ? tr('cq.tete.actions.ventes') : ongletV4 === 'achats' ? tr('cq.tete.actions.achats') : ongletV4 === 'garage' ? tr('cq.tete.actions.garage') : tr('menu.ouvrirCompte');
   const rondMenu = <Natif.BoutonIcone libelle={libelleRondMenu + (horsLigneTete ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={ouvrirPlusV4}
     attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu', 'data-hors-ligne-point': horsLigneTete ? '' : undefined }} pastille={etat && etat.ton === 'ambre' ? <><span className="n-coin-point" aria-hidden="true"/>{pointHL}</> : pointHL}/>;
   // (23 déc., finitions) Au téléphone, aucun rond ne disait les notifications non lues : le rond grille porte leur nombre (pastille

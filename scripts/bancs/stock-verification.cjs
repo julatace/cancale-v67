@@ -31,7 +31,7 @@ function base(etat) {
     // Un compte neuf : ni ventes ni achats d'un autre.
     b.rows = b.rows.filter((r) => !/_txn_|_label_|^email_/.test(r.id));
     for (const r of b.rows) if (/_orders_/.test(r.id) && r.data && r.data.payload) { r.data.payload.my_orders = []; r.data.nItems = 0; }   // lues, VIDES (« rien lu » ne vaut pas « rien »)
-    for (const a of b.accounts.slice(1)) for (const s of ['listings', 'enligne']) { const r = b.rows.find((x) => x.id === `harvest_${a.vinted_user_id}_${s}`); if (r) { r.data.nItems = 0; r.data.n = 0; if (r.data.payload) r.data.payload.items = []; if (r.data.ids) r.data.ids = []; if (r.data.items) r.data.items = []; } }
+b.accounts = b.accounts.slice(0, 1);   // UN compte : un dressing lu vide n'est pas « lu » (loi n° 1)
   }
   const N = m.vinted_annonce_numeros;
   items.forEach((it, i) => { const f = N[it.id]; if (f) { f.title = it.title; if (i % 50 === 7) { f.numero = f.num = 'C' + (100 + i); } } });

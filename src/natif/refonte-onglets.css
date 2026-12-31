@@ -51,7 +51,7 @@
   /* (27 déc., audit) Beaucoup de tailles : des colonnes lisibles qui défilent DANS la carte (elles se chevauchaient et en sortaient). */
   /* (1er janv., v20-stock) L'ordinateur : le graphique des tailles remplit sa carte (la moitié en était vide avec dix meubles). */
   .ro-ts-tai { min-width: 0; display: flex; flex-direction: column; } .ro-ts-tai .ro-cols { flex: 1 1 auto; min-height: 148px; }
-  .ro-ts-suite { display: none !important; }
+  .ro-ts .ro-ts-meu .ro-ts-suite.ro-ts-suite { display: none !important; }
  .ro-ts-tai .ro-cols { grid-template-columns: repeat(var(--ro-n), minmax(30px, 1fr)); gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; } .ro-ts-tai .ro-cols::-webkit-scrollbar { display: none; } .ro-ts-tai .ro-col > span { max-width: 100%; overflow: hidden; text-overflow: clip; }
   /* (28 déc., v18-clics-app — banc app-chaque-clic, 390) Au doigt, chaque colonne de taille (elle filtre le stock) fait 44 px : 30 px
      ratait la voisine. La barre garde sa largeur de 30 px ; la rangée défile déjà. */
@@ -91,7 +91,7 @@
   .ro-ts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0 0 16px; }
   @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
     .ro-ts { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 16px 0 6px; }
-    .ro-ts-meu .ro-barres[data-ro-court] > :nth-child(n+6) { display: none !important; } .ro-ts-meu .ro-ts-suite { display: block !important; margin-top: 8px !important; }
+    .ro-ts-meu .ro-barres[data-ro-court] > :nth-child(n+6) { display: none !important; } .ro-ts .ro-ts-meu .ro-ts-suite.ro-ts-suite.ro-ts-suite { display: flex !important; } .ro-ts-meu .ro-barres:not(:last-child) { margin-bottom: 8px; }
     .ro-fav.ro-ts { margin: 0 0 16px; }
     .vrm-main .vfp-ordi .vfp-sous-tete { margin-bottom: 16px !important; }
     .ro-outils { display: flex; align-items: center; gap: 16px; margin: 0 0 16px; }

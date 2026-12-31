@@ -43,7 +43,7 @@ export function DoublonsPasVerifies({ s }) {
       {aller ? <button type="button" className="stx-doublons-geste" onClick={aller} data-stock-doublons-regler="">{tr('stock.dblRegler')}</button> : null}
     </div>
   );
-  if (s.doublonsVerifies !== false || s.nombres && s.nombres.attente) return null;
+  if (s.doublonsVerifies !== false || (s.nombres && (s.nombres.attente || s.nombres.enLigne == null))) return null;   // annonces pas lues : l'écran le dit déjà
   return (
     <p className="stx-depuis stx-dbl" role="status" data-stock-doublons-pas-verifies="">
       <span className="stx-depuis-txt">{tr('stock.dblPasVerifies')}</span>
