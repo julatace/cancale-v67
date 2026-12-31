@@ -85,6 +85,7 @@
   try {
     const s = document.createElement('script');
     s.src = chrome.runtime.getURL('inject.js');
+    s.charset = 'utf-8';   // 30 déc. : le fichier est en UTF-8 ; sans cela il est lu dans l'encodage de la PAGE (une page sans `charset` ⇒ windows-1252 : « Invalid regular expression », inject.js ne tourne pas)
     s.onload = function () { this.remove(); };
     (document.head || document.documentElement).appendChild(s);
   } catch (_) {}
