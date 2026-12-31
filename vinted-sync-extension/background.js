@@ -51120,13 +51120,17 @@ async function carteAchats(msg, sender) {
   poserCases(groupes, retraitsApp);
   if (retraitsApp) { delete retraitsApp.avec; delete retraitsApp.points; }
   // <un-compte-regle> les colis à retirer : ceux d'un achat de CE compte (par n° de transaction ou de suivi, `v:{compte}:{tx}`) ; un
-  //    colis sans identité qui le relie à ce compte n'est pas montré ici (il reste dans VRM).
-  if (retraitsApp && Array.isArray(retraitsApp.liste)) { const aTx = new Set(groupes.flatMap((g) => (g.achats || []).map((a) => String(a.tx)))); retraitsApp.liste = retraitsApp.liste.filter((c) => c && ((/^v:(\d+):/.exec(String(c.id || '')) || [])[1] === uidIci || (c.tx && aTx.has(String(c.tx))))); }
+  //    colis sans identité qui le relie à ce compte n'est pas montré ici (il reste dans VRM) — SAUF s'il n'a qu'UN compte Vinted, celui de
+  //    l'onglet (la liste de ses comptes, en cache) : alors rien ne peut être à un autre compte, et un colis caché est un colis perdu (§5).
+  //    Le colis relié à un achat d'un AUTRE compte, lui, n'est jamais montré.
+  const seulCompte = await getStoredAccounts({ ouNull: true }).then((l) => Array.isArray(l) && l.length === 1 && String(l[0].vinted_user_id) === uidIci).catch(() => false);
+  if (retraitsApp && Array.isArray(retraitsApp.liste)) { const aTx = new Set(groupes.flatMap((g) => (g.achats || []).map((a) => String(a.tx)))); retraitsApp.liste = retraitsApp.liste.filter((c) => { if (!c) return false; const v = (/^v:(\d+):/.exec(String(c.id || '')) || [])[1]; if (v) return v === uidIci; if (c.tx) return aTx.has(String(c.tx)); return seulCompte; }); }
   // Messages (12 nov.) : le compte de l'onglet d'abord, puis chaque autre compte (le plus récent achat d'abord, puis le nom).
   const dernier = (g) => Math.max(0, ...g.achats.map((a) => Number(a.date) || 0));
   groupes.sort((a, b) => (b.ici - a.ici) || (dernier(b) - dernier(a)) || String(a.nom).localeCompare(String(b.nom)));
-  // <un-compte-regle> un retour sans achat lu ne dit pas son compte par identifiant : pas montré ici (il reste dans VRM).
-  return { ok: true, connecte: true, ici: uidIci || null, comptesPasSu: false, codesPasSu, groupes, kops, retraits: retraitsApp, retoursSeuls: [], at: maintenant };
+  // <un-compte-regle> un retour sans achat lu ne dit pas son compte par identifiant : pas montré ici (il reste dans VRM), sauf s'il n'a
+  //    qu'UN compte Vinted (celui de l'onglet) : alors il est forcément le sien.
+  return { ok: true, connecte: true, ici: uidIci || null, comptesPasSu: false, codesPasSu, groupes, kops, retraits: retraitsApp, retoursSeuls: seulCompte ? (retoursSeuls || []) : [], at: maintenant };
 }
 // ══════════════════════════════════════════════════════════════════════════════
 // 5.782 (23 déc., `exportannonces`) — EXPORTER MES ANNONCES (idée 7, validée par Julien : « vas-y fais tout »)
@@ -63317,7 +63321,7 @@ async function membresExclusPanneau(msg, sender) {
   const ici = await compteVintedDeLOnglet(sender).catch(() => null);
   if (!ici) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu.' };
   const duCompte = (l) => l.filter((e) => !e || !e.compte || String(e.compte) === ici.uid);
-  if (msg && msg.reintegrer && msg.portee && String(msg.portee) !== ici.uid) return { ok: false, code: 'compte', raison: 'Cette exclusion est celle d’un autre compte.' };
+  if (msg && msg.reintegrer && exclusionCompte('vinted', msg.portee) && exclusionCompte('vinted', msg.portee) !== ici.uid) return { ok: false, code: 'compte', raison: 'Cette exclusion est celle d’un autre compte.' };
   if (msg && msg.reintegrer) {
     const id = String(msg.id || ''), portee = exclusionCompte('vinted', msg.portee);
     const ps = /^\d{1,20}$/.test(id) ? '' : pseudoVinted(id);
