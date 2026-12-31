@@ -203,7 +203,8 @@ function formes() {
   // un graphique et une liste d'un autre écran ; tout changeait à l'arrivée de l'écran.
   F.compta = function () {
     var s = '', P = [[16, 56], [76, 66], [146, 125], [275, 79]], i;
-    for (i = 0; i < P.length; i++) s += os(i ? '' : 'segment', P[i][0], 12, P[i][1], 44, 8);
+    // (31 déc., v18-fluide) La rangée des vues mesure 36 de haut, 4 plus bas (reperes-fixes R3 : « os 56×44 ∉ vrai 338×36 »).
+    for (i = 0; i < P.length; i++) s += os(i ? '' : 'segment', P[i][0], 16, P[i][1], 36, 8);
     s += os('', 20, 86, 130, 20, 6);
     var y = 128;
     if (lire('vrm_argent_cote_vu') === '1') { s += '<div class="fe-l" style="top:' + (y - 2) + 'px"><span class="fe-p" style="flex:1 1 0"></span><span class="fe-p" style="flex:1 1 0"></span><span class="fe-p" style="flex:1 1 0"></span></div>'; y += 56; }

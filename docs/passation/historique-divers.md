@@ -5019,3 +5019,8 @@ d'item_id : le lien est posé sur SA fiche (`vrm_fiches_neuves[id].buyFromId`) ;
 - **29 déc. · eBay ne montre que eBay** (Julien : « arrête de faire du lien entre eBay et Vinted ») : Messages/Annonces imposés eBay dans l'espace, Commandes vide ⇒ « Aucune vente eBay » + eBay · Annonces, ni ventes/gestes Vinted ni « eBay contre Vinted » ; ponts : relier (SKU/lien) et cross-lister · `audit-ebay-sans-vinted` · `2026-12-29-ebay-seul.md` · geste : aucun.
 - **29 déc. · budget-vitesse (lot)** : −2 à −47 Ko par écran, captures identiques ; reste rouge de 2–5 %, aucun plafond monté ; passer au vert = découper App.jsx/App.css · `2026-12-28-vitesse-ouverture.md` · geste : aucun.
 - **29 déc. · N° pour tout article, N° frappé** : fiche en attente = 3 j (`dansFenetreFiche`) · `historique-numeros.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée le 31 déc. (v18-fluide)
+- **28 déc. · L'extension lit l'annonce (`lireannonce`, 5.818)** : couleur, photos, description relues par la page, jamais « ouvre-la sur Vinted » ; Vinted sans le champ ⇒ « Modifier les articles » · `audit-lire-annonce` · geste : aucun.
+- **29 déc. · Statistiques, chaque bouton au premier appui** : ‹ Statistiques réparé, marque choisie, délai depuis la 1ʳᵉ mise en ligne (`src/premiereMiseEnLigne.js`), couvertures · bancs `stats-boutons`, `stats-boutons-app` · geste : aucun.
+- **28 déc. · Chaque clic, une fois** : double clic arrêté, clic perdu au redessin refait par signature (`src/clicsSurs.js`) ; rien ne couvre un bouton · `app-chaque-clic`, `audit-clics-surs` · `2026-12-28-app-chaque-clic.md` · geste : aucun.
