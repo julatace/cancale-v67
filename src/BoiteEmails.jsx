@@ -409,7 +409,8 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
       <span className="n-mail-txt">
         <span className="n-mail-de" data-boite-de-ligne=""><span className="n-mail-sujet" data-boite-sujet-ligne="" data-mail-sujet="" data-boite-titre-article={article ? '1' : undefined}><MarqueNouveau genre="emails" id={e.id} t={dateEmail(e)}/>{titreL}</span></span>
         <span className="n-mail-date">{e.pj > 0 ? <span className="n-mail-pj" data-boite-pj={e.pj} aria-label={tr('emails.piecesJointes')}>{Ic.trombone}</span> : null}<time dateTime={dateEmail(e) || ''}>{h}</time></span>
-        <span className="n-mail-v4-2" data-mail-v4-2="">{[de, h].filter(Boolean).join(' · ')}</span>
+        <span className="n-mail-v4-2" data-mail-v4-2="">{/* (31 déc.) Au téléphone : CE QUE c'est, et SUR QUEL COMPTE (plusieurs comptes mêlés) ; l'heure est à droite du titre. L'expéditeur ne se dit que s'il n'a pas de marque. */}
+          <span>{sansMarque ? de : enClair(l.titre)}</span>{e.compte ? <><span aria-hidden="true">{' · '}</span><span className="vrm-sensible" data-stream-type="compte" data-mail-compte="">{e.compte.nom}</span></> : null}</span>
         <span className="n-mail-milieu">
           <span className="n-mail-compris" data-boite-compris="">
             <span className="n-mail-quoi" data-boite-quoi={l.titre} data-boite-type="" data-mail-nature={r || 'autres'}>{enClair(l.titre)}</span>
