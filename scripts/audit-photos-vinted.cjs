@@ -140,6 +140,8 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
     // La liste FERMÉE des <img> qui ne peuvent PAS montrer une photo Vinted.
     // Clé : « fonction englobante :: source » ; une source inconnue est rouge.
     const PERMIS = {
+      // (31 déc., lancement) le tutoriel « Relier ma boîte » : capture d'écran d'une étape, servie par VRM lui-même.
+      'Repere :: cap.src': 'capture du tutoriel « Relier ma boîte » : chemin local /tuto/captures/<fichier> fabriqué par captureEtape (src/tutoCaptures.js, liste fermée de fichiers du dépôt) ; jamais une photo Vinted ni une URL distante',
       // (15 déc., repub-main-photos) le choix de la retouche : ses rendus sont DESSINÉS dans la page (toile, cv.toDataURL).
       'ChoixRetouche :: aa.apres': 'avant/après de la retouche : data:image/jpeg dessinée par la toile de la page (cv.toDataURL) depuis la photo lue par lirePhotoGuide (octets, pas l’URL) ; aucune URL distante dans l’<img>',
       'ChoixRetouche :: aa.avant': 'avant/après de la retouche : data:image/jpeg dessinée par la toile de la page (cv.toDataURL) ; aucune URL distante dans l’<img>',
