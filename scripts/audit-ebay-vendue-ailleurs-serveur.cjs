@@ -116,6 +116,7 @@ function trading(owner, appel, corps) {
     return rep(200, xmlOk(`<Item><ItemID>${a.id}</ItemID><SKU>${a.sku}</SKU><Title>${a.titre}</Title><Quantity>${a.qty}</Quantity><StartTime>2026-12-01T10:00:00.000Z</StartTime><SellingStatus><QuantitySold>0</QuantitySold><ListingStatus>${a.status}</ListingStatus></SellingStatus></Item>`), 'text/xml');
   }
   if (appel === 'GetUserPreferences') return rep(200, xmlOk(`<OutOfStockControlPreference>${e.rupture === false ? 'false' : 'true'}</OutOfStockControlPreference>`), 'text/xml');
+  if (e.refuse && /^(ReviseInventoryStatus|EndFixedPriceItem)$/.test(appel)) return rep(200, `<R><Ack>Failure</Ack><Errors><SeverityCode>Error</SeverityCode><ErrorClassification>RequestError</ErrorClassification><LongMessage>refus de banc</LongMessage></Errors></R>`, 'text/xml');
   if (appel === 'ReviseInventoryStatus') { const a = e.items[tag(corps, 'ItemID')]; if (a) a.qty = Number(tag(corps, 'Quantity')); return rep(200, xmlOk(), 'text/xml'); }
   if (appel === 'EndFixedPriceItem') { const a = e.items[tag(corps, 'ItemID')]; if (a) a.status = 'Completed'; return rep(200, xmlOk('<EndTime>2026-12-11T09:24:00.000Z</EndTime>'), 'text/xml'); }
   return rep(200, xmlOk(), 'text/xml');   // messages, offres… (la veille) : rien
@@ -353,6 +354,18 @@ const ecritsEbay = (o, appel) => journal.filter((x) => x.ou === 'ebay' && x.owne
     dit(pushes(W).length === 4 && !ecritsEbay(W, 'ReviseInventoryStatus').length && !journal.some((x) => x.ou === 'lecture' && x.owner === W && /vinted_annonce_numeros/.test(x.u) && /ebay_liens/.test(x.u) && !/harvest/.test(x.u) && /fiches:/.test(x.u)), 'V8 l’heure suivante : rien de redit, rien de refait, les fiches ne sont pas relues');
     await passer(T0 + H);
     dit(pushes(X).length === 1, 'V9 toujours pas reconnecté ⇒ pas redit');
+    // eBay REFUSE ⇒ dit avec le geste, réessayé au passage suivant, jamais noté « retiré ».
+    poser(); poserVV(); EBAY[W].refuse = true;
+    await passer(T0);
+    const p1 = pushes(W).filter((x) => /N°17 /.test(x.texte)), j1 = JSON.stringify(base.get(cle(W, 'ebay_retraits_auto')) || {});
+    dit(p1.length === 1 && /Encore en vente sur eBay/.test(p1[0].titre) && /retire-le d’eBay/.test(p1[0].texte) && !j1.includes(id('17')), 'V10 eBay refuse ⇒ « Encore en vente sur eBay · retire-le d’eBay », rien au journal', JSON.stringify(p1.map((x) => [x.titre, x.texte])));
+    EBAY[W].refuse = false;
+    await passer(T0 + H);
+    dit(q('17') === 0 && pushes(W).filter((x) => /N°17 /.test(x.texte)).length === 1, 'V11 le passage suivant réessaie et réussit, sans seconde notification');
+    // DÉJÀ RETIRÉ (à la main, ou fini) ⇒ aucun geste, aucune notification.
+    poser(); poserVV(); EBAY[W].items[id('17')].qty = 0; EBAY[W].items[id('19')].status = 'Completed'; journal.length = 0;
+    await passer(T0);
+    dit(!journal.some((x) => x.ou === 'ebay' && /^(Revise|End)/.test(x.appel) && (x.corps.includes(id('17')) || x.corps.includes(id('19')))) && !pushes(W).some((x) => /N°17 |N°19 /.test(x.texte)), 'V12 déjà retiré d’eBay ⇒ aucun geste, aucune notification', JSON.stringify(pushes(W).map((x) => x.texte)));
   });
 
   // ══ N : tout de suite (l'extension vient de capter la vente), puis toutes les 15 min ═══
