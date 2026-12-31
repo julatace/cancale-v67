@@ -51637,6 +51637,10 @@ async function carteAchats(msg, sender) {
       for (let i = 0; i < enVie.length; i += 100) lotsSv.push(enVie.slice(i, i + 100));
       const sv = (await Promise.all(lotsSv.map((l) => sbGet(`app_data?id=in.(${l.map((x) => `harvest_${c.id}_suivi_${x.transaction_id}`).join(',')})&select=id,tr:data->>transporteur,nu:data->>suivi,sv:data->>suivisVinted,rn:data->>relaisNom,rv:data->>relaisVille,lv:data->>livraison,n:data->>n,cap:data->>capturedAt`).catch(() => null)))).flatMap((x) => (Array.isArray(x) ? x : []));
       const parSv = new Map((Array.isArray(sv) ? sv : []).map((r) => [String(r.id || '').split('_suivi_')[1] || '', r]));
+      // (30 déc., Julien : « Achats, c'est pas ouf ») le VENDEUR, lu dans le détail de CETTE transaction (côté acheteur, par SON n°,
+      //    clé primaire, scalaires) — la projection de l'app (`SELECT_DETAILS_ACHATS`, src/faitsAchat.js). Pas lu ⇒ rien, jamais deviné.
+      const dt = (await Promise.all(lotsSv.map((l) => sbGet(`app_data?id=in.(${l.map((x) => `harvest_${c.id}_txn_${x.transaction_id}`).join(',')})&select=id,side:data->payload->transaction->>user_side,vendeur:data->payload->transaction->seller->>login`).catch(() => null)))).flatMap((x) => (Array.isArray(x) ? x : []));
+      const parVendeur = new Map(dt.filter((r) => r && r.side === 'buyer' && typeof r.vendeur === 'string' && r.vendeur.trim() && r.vendeur.trim().length <= 60).map((r) => [String(r.id || '').split('_txn_')[1] || '', r.vendeur.trim()]));
       g.achats = uniq.map((x) => {
         const tx = String(x.transaction_id), su = parSv.get(tx) || null, rt = parRetrait[tx] && typeof parRetrait[tx] === 'object' ? parRetrait[tx] : null;
         const etat = etatAchatCarte(x, su, rt);
@@ -51644,7 +51648,10 @@ async function carteAchats(msg, sender) {
         const relais = su && su.lv !== 'domicile' && su.rn ? achatTxt(su.rn, 80) + (su.rv ? ', ' + achatTxt(su.rv, 40) : '') : (rt && rt.lieu ? achatTxt(rt.lieu, 120) : '');
         return { tx, conv: estIdConv(x.conversation_id) ? String(x.conversation_id).toLowerCase() : '', item: x.item_id != null && /^\d{4,20}$/.test(String(x.item_id)) ? String(x.item_id) : '', titre: achatTxt(x.title, 120), prix: prixCarte(x.price), photo: photoCarte(x), date: Date.parse(x.date || '') || null,
           etat, statutVinted: achatTxt(x.status, 90), transporteur: achatTxt((su && su.tr) || (rt && rt.transporteur) || '', 40), suivi: suivis[0] || '', _suivis: suivis, relais, domicile: !!(su && su.lv === 'domicile'),
-          code: rt && ACHAT_CODE_RE.test(String(rt.code || '')) ? String(rt.code) : '', qr: qrRetrait(rt), luAt: Math.max(cap || 0, Date.parse((su && su.cap) || '') || 0, Date.parse((rt && rt.at) || '') || 0) || null };
+          code: rt && ACHAT_CODE_RE.test(String(rt.code || '')) ? String(rt.code) : '', qr: qrRetrait(rt), vendeur: parVendeur.get(tx) || '',
+          // (30 déc.) le transporteur comme les Ventes : rien d'écrit ⇒ la forme du n°, seulement celles PROPRES à un transporteur (`transpParForme`) ;
+          //    un nom écrit (« MONDIAL », « Chronopost ») se normalise dans le panneau par la règle de l'app (`cleTransp`, copie refabriquée).
+          transporteurCle: !((su && su.tr) || (rt && rt.transporteur)) && suivis[0] ? transpParForme(suivis[0]) : '', luAt: Math.max(cap || 0, Date.parse((su && su.cap) || '') || 0, Date.parse((rt && rt.at) || '') || 0) || null };
       }).sort((a, b) => (Number(b.date) || 0) - (Number(a.date) || 0));
     }
     // Le compte de l'onglet, jamais lu ou lu il y a plus d'une heure ⇒ relu dans le budget de LECTURE (comme Annonces).
@@ -51710,6 +51717,8 @@ async function carteAchats(msg, sender) {
   const doutes = new Set((retraitsApp && retraitsApp.doutes) || []);   // 5.813 : « à vérifier » dans l'app (un colis du même point, fini depuis) ⇒ pas « en livraison » ici non plus
   for (const g of groupes) for (const a of g.achats) { if (doutes.has(String(a.tx)) && ['paye', 'expedie', 'relais'].includes(a.etat)) a.etat = 'pas_su'; if (recus && recus.has(String(a.tx))) a.recu = 1; if (['paye', 'expedie'].includes(a.etat) && a.date && maintenant - a.date > 45 * 864e5) a.etat = 'pas_su'; else if (a.etat === 'livre' && a.date && maintenant - a.date > 21 * 864e5) a.etat = 'pas_su'; delete a._suivis; delete a._g; delete a.item; }
   poserCases(groupes, retraitsApp);
+  // (30 déc.) la date limite de retrait d'un achat à retirer : celle de SA carte (lue dans l'e-mail du transporteur), par SON n° de transaction.
+  if (retraitsApp && Array.isArray(retraitsApp.liste)) { const lim = new Map(retraitsApp.liste.filter((c) => c && c.tx && c.limite).map((c) => [String(c.tx), c.limite])); for (const g of groupes) for (const a of g.achats || []) if (a.case === 'retirer' && lim.has(String(a.tx))) a.limiteRetrait = lim.get(String(a.tx)); }
   if (retraitsApp) { delete retraitsApp.avec; delete retraitsApp.points; }
   // <un-compte-regle> les colis à retirer : ceux d'un achat de CE compte (par n° de transaction ou de suivi, `v:{compte}:{tx}`) ; un
   //    colis sans identité qui le relie à ce compte n'est pas montré ici (il reste dans VRM) — SAUF s'il n'a qu'UN compte Vinted, celui de
