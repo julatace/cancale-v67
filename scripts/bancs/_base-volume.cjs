@@ -300,6 +300,11 @@ function filtreData(cle, expr) {
     // rendait TOUTES les lignes à une lecture filtrée (une fiction de 72 Ko, §6.3).
     if ((m = /^in\.\((.*)\)$/.exec(expr))) return v != null && m[1].split(',').map((x) => x.replace(/^"(.*)"$/, '$1')).includes(String(v));
     if ((m = /^ilike\.(.*)$/.exec(expr))) { const re = new RegExp('^' + m[1].replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*').replace(/_/g, '.') + '$', 'is'); return v != null && re.test(String(v)); }
+    // (30 déc., v18-vitesse) `like.*motif*` comme chez PostgREST (sensible à la casse ; `->>` d'un objet = son TEXTE JSON) : sans
+    // lui, la lecture des litiges dans les conversations (src/litigeFil.js `FILTRE_LITIGES_CONV`, `->>messages=like.*/issue_details/*`)
+    // recevait TOUTES les conversations de la base inventée (≈ 267 Ko à chaque ouverture, une fiction, §6.3) ; la vraie base ne rend
+    // que celles qui portent le lien.
+    if ((m = /^like\.(.*)$/.exec(expr))) return v != null && reLike(m[1], 's').test(typeof v === 'object' ? JSON.stringify(v) : String(v));
     return true;
   };
 }

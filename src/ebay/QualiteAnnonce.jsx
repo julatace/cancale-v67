@@ -9,18 +9,13 @@ import React from 'react';
 import { Groupe, Rangee, Bouton, Pourquoi } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { BoutonIaHorsOffre } from '../abonnement/IaHorsOffre.jsx';
-import { ajouterTextes } from '../i18n/index.js';
-import fr from '../i18n/langues/fr/ebayInnov.js';
-import en from '../i18n/langues/en/ebayInnov.js';
-import es from '../i18n/langues/es/ebayInnov.js';
-import it from '../i18n/langues/it/ebayInnov.js';
-import de from '../i18n/langues/de/ebayInnov.js';
 import { noteQualite } from './qualiteAnnonce.js';
 import { titreRecherche, motsCategorie } from './titreRecherche.js';
 import './espace-ebay.css';
 import './innov.css';
 
-ajouterTextes({ fr, en, es, it, de });   // les textes du lot ebay-innov, chargés avec la page
+// (30 déc., v18-allege) les textes du lot ebay-innov vivent dans le dictionnaire de chaque langue (src/i18n/langues/<l>.js) :
+// le français arrive avec l'écran qui les lit (scripts/_francais-differe.cjs), une autre langue avec elle.
 
 const VERBE = { titre: 'ebi.q.geste.titre', requis: 'ebi.q.geste.aspects', recommandes: 'ebi.q.geste.aspects', photos: 'ebi.q.geste.photos', description: 'ebi.q.geste.description' };
 

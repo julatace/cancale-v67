@@ -5018,3 +5018,4 @@ d'item_id : le lien est posé sur SA fiche (`vrm_fiches_neuves[id].buyFromId`) ;
 `audit-relier-glisser` suit la règle (R8b) ; `vente-lot-achats` C4 vise le tableau.
 - **29 déc. · eBay ne montre que eBay** (Julien : « arrête de faire du lien entre eBay et Vinted ») : Messages/Annonces imposés eBay dans l'espace, Commandes vide ⇒ « Aucune vente eBay » + eBay · Annonces, ni ventes/gestes Vinted ni « eBay contre Vinted » ; ponts : relier (SKU/lien) et cross-lister · `audit-ebay-sans-vinted` · `2026-12-29-ebay-seul.md` · geste : aucun.
 - **29 déc. · budget-vitesse (lot)** : −2 à −47 Ko par écran, captures identiques ; reste rouge de 2–5 %, aucun plafond monté ; passer au vert = découper App.jsx/App.css · `2026-12-28-vitesse-ouverture.md` · geste : aucun.
+- **29 déc. · N° pour tout article, N° frappé** : fiche en attente = 3 j (`dansFenetreFiche`) · `historique-numeros.md` · geste : aucun.

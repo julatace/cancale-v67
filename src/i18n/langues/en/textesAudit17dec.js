@@ -21,7 +21,6 @@ export default {
   "ta17.stockDesc": "Every item in its slot.",
   "ta17.masquesDesc": "Purchases removed from the accounts. Show them again here.",
   "ta17.auMoins": "at least ",
-  "ta17.d.enLigne30": "listed for over 30 days",
   "ta17.d.ebaySansTexte": "eBay didn’t provide the text of this exchange.",
   "ta17.d.actionsJour": "Actions per day and per account",
   "ta17.d.reponsesHeure": "Automatic offer replies per hour",

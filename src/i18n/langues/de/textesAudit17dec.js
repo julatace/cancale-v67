@@ -21,7 +21,6 @@ export default {
   "ta17.stockDesc": "Jeder Artikel in seinem Fach.",
   "ta17.masquesDesc": "Aus der Buchhaltung entfernte Käufe. Zeig sie hier wieder an.",
   "ta17.auMoins": "mindestens ",
-  "ta17.d.enLigne30": "seit über 30 Tagen online",
   "ta17.d.ebaySansTexte": "eBay hat den Text dieses Austauschs nicht geliefert.",
   "ta17.d.actionsJour": "Aktionen pro Tag und Konto",
   "ta17.d.reponsesHeure": "Automatische Antworten auf Angebote pro Stunde",

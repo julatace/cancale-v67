@@ -4,6 +4,7 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
+import ecran_ebayInnov from './fr/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
 import ecran_propositions101 from './fr/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './fr/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './fr/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -2582,44 +2583,17 @@ export default {
   "lbcplus.remise.erreur.passe": "Cette heure est déjà passée.",
   "lbcplus.remise.erreur.loin": "Au plus dans 4 mois.",
   "lbcplus.remise.erreur.forme": "Rendez-vous illisible : rien n’est noté.",
-  "lbcplus.repub.intro": "Supprimée puis remise comme neuve. {max} au plus par passage, une fois tous les {j} jours par annonce.",
-  "lbcplus.repub.limiteLabel": "Une annonce au plus une fois tous les",
   "lbcplus.repub.jours": "{j} j",
-  "lbcplus.repub.tropTot": "Republiée le {le} · à nouveau le {prochaine}",
-  "lbcplus.repub.parQui": "Qui republie ?",
-  "lbcplus.repub.parExtension": "L’extension",
-  "lbcplus.repub.parMain": "Moi, à la main",
-  "lbcplus.repub.extExplique": "Coffre, suppression, nouvelle annonce, relecture : une annonce à la fois.",
-  "lbcplus.repub.mainExplique": "VRM prépare chaque fiche (texte, prix, photos) ; tu republies sur Leboncoin et tu coches.",
   "lbcplus.repub.ordre": "Ordre",
   "lbcplus.repub.monter": "Monter",
-  "lbcplus.repub.descendre": "Descendre",
-  "lbcplus.repub.espacement": "Temps entre deux annonces",
   "lbcplus.repub.fixe": "Fixe",
-  "lbcplus.repub.alea": "Au hasard",
-  "lbcplus.repub.toutesLes": "Une annonce toutes les",
   "lbcplus.repub.entre": "Entre",
   "lbcplus.repub.et": "et",
-  "lbcplus.repub.attenteTotale": "Environ {min} min d’attente en tout pour {n} annonces.",
-  "lbcplus.repub.pauseEntre": "Temps choisi entre deux annonces",
-  "lbcplus.repub.coffreEnCours": "Mise au coffre…",
-  "lbcplus.repub.coffreKo": "pas touchée — VRM n’a pas pu mettre sa fiche au coffre. Arrêt.",
   "lbcplus.repub.relue": "republiée ✓ — relue sur « Mes annonces », N°{num} gardé",
-  "lbcplus.repub.pasRelue": "republiée ✓ — pas encore relue : elle le sera à la prochaine lecture",
-  "lbcplus.repub.mainIntro": "Dans cet ordre : supprime l’ancienne annonce, dépose la nouvelle avec ce texte et ces photos, puis coche.",
-  "lbcplus.repub.copierTitre": "Copier le titre",
-  "lbcplus.repub.copierDescription": "Copier la description",
-  "lbcplus.repub.copierPrix": "Copier le prix",
   "lbcplus.repub.copie": "Copié",
   "lbcplus.repub.copieKo": "Rien copié : le navigateur a refusé. Sélectionne le texte à la main.",
   "lbcplus.repub.photo": "Photo {n}",
-  "lbcplus.repub.ouvrirAncienne": "Ouvrir l’ancienne ↗",
   "lbcplus.repub.deposer": "Déposer sur Leboncoin ↗",
-  "lbcplus.repub.cestFait": "C’est fait",
-  "lbcplus.repub.mainFaitTitre": "N°{num} republiée sur Leboncoin ?",
-  "lbcplus.repub.mainFaitDesc": "VRM note la date (la limite par annonce compte à partir d’aujourd’hui). La nouvelle annonce sera relue à la prochaine lecture.",
-  "lbcplus.repub.mainFaitOk": "Oui, c’est fait",
-  "lbcplus.repub.mainFaite": "Fait ✓",
   // ── vestiaire-plus (11 nov.) : parcours, photos, baisse de prix, offres dans Ma journée
   "vcBaisse.suivi.titre": "Baisser le prix sur Vestiaire ({baisse})",
   // ── creerVinted (lot annonce-vinted, 11 nov.)
@@ -3082,6 +3056,7 @@ export default {
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
   ...ecran_parametresRefaits,
+  ...ecran_ebayInnov,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,

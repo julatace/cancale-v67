@@ -85,7 +85,7 @@ export default {
   "ebi.q.titre.long": "{n} caracteres: eBay admite 80",
   "ebi.q.requis": {"one": "Falta: {noms}", "other": "Faltan: {noms}"},
   "ebi.q.recommandes": {"one": "Recomendada vacía: {noms}", "other": "Recomendadas vacías: {noms}"},
-  "ebi.q.photos": "{n} foto(s): añade {manque}",
+  "ebi.q.photos": { one: "{n} foto: añade {manque}", other: "{n} fotos: añade {manque}" },
   "ebi.q.description": "Escribe unas frases",
   "ebi.q.propose": "Propuesto ({n}/80): {titre}",
   "ebi.q.geste.utiliser": "Usar",

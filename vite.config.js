@@ -201,6 +201,7 @@ const francaisDiffere = () => {
   const INDEX = resoudreChemin(RACINE, 'src/i18n/index.js');
   const BASE = '\0vrm-fr-demarrage';
   const PART = '\0vrm-fr-part:';   // (11 déc., budget-stable) la part du reste d'une entrée à la demande
+  // (30 déc., v18-allege) le français que seul Comptabilite lit : posé par son morceau, EN PREMIER (`sectionsDifferees`)
   let a = null;
   return {
     name: 'vrm-francais-differe',
@@ -215,11 +216,12 @@ const francaisDiffere = () => {
       // par scripts/audit-francais-differe.cjs est celle posée ici dans le morceau App, jamais une autre.
       const r = F.analyserCommeLeBuild(RACINE, dico, { sansSections: process.env.VRM_SANS_SECTIONS === '1' });
       a = r.a;
+      francaisCompta.n = Object.keys(a.baseCompta || {}).length;
       francaisSections.clear();
       for (const [f, d] of r.francaisSections) francaisSections.set(f, d);
     },
     async resolveId(source, importer) {
-      if (a && source.startsWith(PART)) return source;
+      if (a && (source.startsWith(PART) || source === FR_COMPTA)) return source;
       if (!a || !importer || resoudreChemin(importer.split('?')[0]) !== APP) return null;
       const r = await this.resolve(source, importer, { skipSelf: true });
       return r && r.id === FR ? BASE : null;
@@ -227,7 +229,9 @@ const francaisDiffere = () => {
     load(id) {
       if (!a) return null;
       if (id === BASE) return 'export default ' + JSON.stringify(a.base) + ';\n';
-      if (id === RESTE) return 'import { ajouterSourceDifferee } from ' + JSON.stringify(INDEX) + ';\najouterSourceDifferee(' + JSON.stringify(a.reste) + ');\nexport default true;\n';
+      // le reste (le filet) porte aussi la part de Comptabilite : une clé demandée avant lui s'y trouve
+      if (id === RESTE) return 'import { ajouterSourceDifferee } from ' + JSON.stringify(INDEX) + ';\najouterSourceDifferee(' + JSON.stringify({ ...a.reste, ...(a.baseCompta || {}) }) + ');\nexport default true;\n';
+      if (id === FR_COMPTA) return 'import { ajouterSourceSection } from ' + JSON.stringify(INDEX) + ';\najouterSourceSection(' + JSON.stringify(a.baseCompta || {}) + ');\nexport default true;\n';
       // (11 déc., budget-stable) la part d'une entrée : posée comme celle d'une section (le filet reste armé)
       if (id.startsWith(PART)) { const d = a.parEntree && a.parEntree.get(id.slice(PART.length)); return 'import { ajouterSourceSection } from ' + JSON.stringify(INDEX) + ';\najouterSourceSection(' + JSON.stringify(d || {}) + ');\nexport default true;\n'; }
       return null;
@@ -245,6 +249,10 @@ const francaisDiffere = () => {
 // par des morceaux à la demande (le même JSX) : Aujourd'hui ne les télécharge plus. Le dépôt ne change pas.
 // Règle, refus et preuves : scripts/_sections-differees.cjs ; garde : scripts/audit-sections-differees.cjs.
 // `VRM_SANS_SECTIONS=1` livre Comptabilite d'un seul tenant (mesure avant/après).
+// (30 déc., v18-allege) la part du français que seul Comptabilite lit (scripts/_francais-differe.cjs `baseCompta`) : le morceau
+// de Comptabilite l'importe EN PREMIER (évaluée avant lui), posée par `francaisDiffere`.
+const FR_COMPTA = '\0vrm-fr-compta';
+const francaisCompta = { n: 0 };
 const sectionsOuverture = new Map();   // morceau d'une section -> l'écran qui la montre à l'ouverture (prechargerApp)
 const sectionsDifferees = () => {
   const COMPTA = resoudreChemin(RACINE, 'src/ecrans/Comptabilite.jsx');
@@ -260,7 +268,7 @@ const sectionsDifferees = () => {
       for (const [f, c] of Object.entries(r.morceaux)) morceaux.set(join(r.dirMorceau, f), c);
       // l'écran d'ouverture de chaque section (Aujourd'hui, Ventes) : index.html la précharge quand il s'ouvre sur lui
       for (const f of r.faites) if (f.ouverture) sectionsOuverture.set(join(r.dirMorceau, f.fichier), f.ouverture);
-      return { code: r.code, map: null };
+      return { code: (r.faites.length && francaisCompta.n ? 'import ' + JSON.stringify(FR_COMPTA) + ';\n' : '') + r.code, map: null };
     },
     resolveId(source, importer) {
       if (!importer || !source.startsWith('.')) return null;
@@ -273,6 +281,39 @@ const sectionsDifferees = () => {
       // son français d'abord (avant que le morceau ne s'évalue), comme fr-reste pour un écran à la demande
       return d ? `import { ajouterSourceSection as __vrmFr } from ${JSON.stringify(resoudreChemin(RACINE, 'src/i18n/index.js'))};\n__vrmFr(${JSON.stringify(d)});\n` + morceaux.get(id) : morceaux.get(id);
     },
+  };
+};
+// (30 déc., v18-allege) LES MODULES ÉCLATÉS AU BUILD. src/ecrans/PiecesEcrans.jsx (28 pièces) et les modules du morceau App
+// dont le démarrage ne lit qu'une partie partaient EN ENTIER à chaque ouverture : le fichier livré ré-exporte chaque groupe de
+// déclarations de son module (même texte), un écran ne télécharge que ce qu'il importe. Le dépôt ne change pas.
+// Règle, refus et preuves : scripts/_pieces-eclatees.cjs ; garde : scripts/audit-pieces-eclatees.cjs.
+// `VRM_SANS_ECLATER=1` livre le fichier d'un seul tenant (mesure avant/après).
+const piecesEclatees = () => {
+  const cibles = new Set();
+  const modules = new Map();
+  const etat = { memo: new Map() };
+  return {
+    name: 'vrm-pieces-eclatees',
+    apply: 'build',
+    enforce: 'pre',
+    // les effets des modules importés et les boucles d'imports : jugés une fois par build
+    buildStart() { for (const f of exiger('./scripts/_pieces-eclatees.cjs').FICHIERS) cibles.add(resoudreChemin(RACINE, f)); etat.memo = new Map(); },
+    transform(code, id) {
+      const f = resoudreChemin(id.split('?')[0]);
+      if (process.env.VRM_SANS_ECLATER === '1' || !cibles.has(f)) return null;
+      const r = exiger('./scripts/_pieces-eclatees.cjs').eclater(RACINE, f, code, { memo: etat.memo });
+      for (const x of r.refus) this.warn(`${f} gardé d'un seul tenant : ${x}`);
+      if (!r.modules.size) return null;
+      for (const [m, c] of r.modules) modules.set(m, c);
+      return { code: r.code, map: null };
+    },
+    resolveId(source, importer) {
+      if (!importer || !source.startsWith('.')) return null;
+      const abs = resoudreChemin(importer.split('?')[0], '..', source);
+      return modules.has(abs) ? abs : null;
+    },
+    // `?copie-page` (vrm-copie-page) : la copie d'une page publique lit la même pièce, sous sa marque
+    load(id) { const b = id.split('?')[0]; return modules.has(b) ? modules.get(b) : null; },
   };
 };
 // (17 nov., lot vitesse-poids) LES NOMS COURTS, DONNÉS PAR FRÉQUENCE. esbuild minifie bien
@@ -370,7 +411,7 @@ const prechargerApp = () => ({
   },
 });
 export default defineConfig({
-  plugins: [francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts(), pagesPubliques()],
+  plugins: [francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), piecesEclatees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts(), pagesPubliques()],
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },
