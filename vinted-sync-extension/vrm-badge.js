@@ -8952,7 +8952,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     //    seul », le même réglage `bordereau`) ; ici il ne reste que là où il sert, sur « Sans bordereau ».
     // 31 déc. (Julien : « Bordereau, enlève ça, tu mets ça dans Ventes ») : « À expédier » s'ouvre sur l'état des bordereaux — combien sont prêts
     //    à imprimer, combien attendent encore Vinted (l'en-tête de l'ancien écran Bordereaux).
-    const tb31 = aExp31() && carte.hasAttribute('data-grand') ? `<p class="bt31" role="status" data-bt31="${nF.bord_pret}"><b>${esc(nF.bord_pret ? TU(nF.bord_pret === 1 ? 'bt31_prets_1' : 'bt31_prets', { n: nF.bord_pret }) : TU('bt31_aucun'))}</b>${nF.sans_bord ? `<span>${esc(TU('bt31_prepa', { n: nF.sans_bord }))}</span>` : ''}</p>` : '';
+    const tb31 = aExp31() && listes.plateforme === 'vinted' && carte.hasAttribute('data-grand') ? `<p class="bt31" role="status" data-bt31="${nF.bord_pret}"><b>${esc(nF.bord_pret ? TU(nF.bord_pret === 1 ? 'bt31_prets_1' : 'bt31_prets', { n: nF.bord_pret }) : TU('bt31_aucun'))}</b>${nF.sans_bord ? `<span>${esc(TU('bt31_prepa', { n: nF.sans_bord }))}</span>` : ''}</p>` : '';
     const outils = segV + (sousV || tb31 ? `<div class="bv31">${sousV}${tb31}</div>` : '') + (venFiltre === 'sans_bord' ? autoVentes9() : ET9() ? `<style>${ET9().CSS}</style>` : '') + `<div class="barre5 barre6">${impN || aExp31() ? `<span class="etq-pt impn6-pt">${impN}${boutonEtq9()}</span>` : ''}<input type="search" class="cherche5" data-ven-cherche placeholder="${esc(TU('v_chercher'))}" aria-label="${esc(TU('v_chercher'))}" value="${esc(venCherche)}">${menu}</div>`;
     // 14 déc. (extension sobre) : « 5 commande(s) » répétait le nombre du filtre choisi (« Toutes 5 ») — il ne s'écrit que
     //    quand une recherche ou le menu Statut réduit la liste (un nombre qui n'est nulle part ailleurs).
@@ -15806,7 +15806,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    `vrm*` sont retirés de l'adresse (un rechargement ne rouvre rien) ; ids : chiffres et tirets seulement, 50 au plus.
   // Le vocabulaire de l'app (src/actionsExtension.js du chantier actions-extension) ET celui du panneau : une page
   // inconnue ⇒ Accueil ; une action inconnue ⇒ aucune. Une action n'est jamais FAITE : elle est pré-choisie.
-  const PAGES_LIEN = { articles: 'annonces', annonces: 'annonces', commandes: 'ventes', ventes: 'ventes', messagerie: 'messages', messages: 'messages', offres: 'messages', notifications: 'accueil', automatisations: 'automatisations', favoris: 'favoris', republier: 'annonces', prix: 'annonces', publier: 'annonces', vacances: 'parametres', accueil: 'accueil', parametres: 'parametres' };
+  const PAGES_LIEN = { articles: 'annonces', annonces: 'annonces', commandes: 'ventes', ventes: 'ventes', messagerie: 'messages', messages: 'messages', offres: 'messages', notifications: 'accueil', automatisations: 'automatisations', favoris: 'favoris', republier: 'annonces', prix: 'annonces', publier: 'annonces', bordereaux: 'ventes', vacances: 'parametres', accueil: 'accueil', parametres: 'parametres' };
   const ACTIONS_LIEN = ['baisser', 'changer', 'remettre', 'masquer', 'afficher', 'republier-direct', 'republier', 'mettre-en-ligne', 'brouillon', 'creer', 'deposer', 'publier', 'pause', 'supprimer', 'favoris', 'envoyer', 'ouvrir', 'offre', 'repondre', 'regler', 'vacances', 'relancer'];
   // L'action pré-choisie dans « Choisir une action » du tableau (seulement si ce geste y existe pour ce site).
   const ACTION_MENU = { baisser: 'baisser', changer: 'baisser', remettre: 'baisser', republier: 'republier', 'mettre-en-ligne': 'republier', brouillon: 'republier', masquer: 'masquer', afficher: 'afficher', favoris: 'favoris', envoyer: 'favoris' };
@@ -15820,9 +15820,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       let action = String(p.get('action') || '').toLowerCase();
       const publier = String(p.get('page') || '').toLowerCase() === 'publier' || action === 'publier';   // 5.656 : lu AVANT que l'adresse soit nettoyée
       const champ = /^[a-z]{2,20}$/.test(String(p.get('champ') || '')) ? String(p.get('champ')) : '';
+      const bord = String(p.get('page') || '').toLowerCase() === 'bordereaux';   // 31 déc. : l'ancien écran Bordereaux ⇒ Ventes, « À expédier »
       if (!ACTIONS_LIEN.includes(action)) action = p.get('page') === 'republier' ? 'republier' : p.get('page') === 'prix' ? 'baisser' : '';
       try { for (const k of ['vrm', 'page', 'ids', 'action', 'champ']) p.delete(k); const q = p.toString(); history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (_) {}
-      return { page, ids, action, publier, champ };
+      return { page, ids, action, publier, champ, bord };
     } catch (_) { return null; }
   }
   const lienPanneau = lireLienPanneau();
@@ -15909,6 +15910,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (lienPanneau.action === 'vacances') hote.setAttribute('data-lien-vacances', '');   // 5.420 : la section « Mode vacances » de Paramètres
     // 5.425 : « Relancer » depuis Ventes de l'app ⇒ Commandes, filtre « À relancer » (rien ne part sans son toucher ici).
     if (lienPanneau.page === 'ventes' && lienPanneau.action === 'relancer') venFiltre = 'relancer';
+    else if (lienPanneau.bord) venFiltre = 'a_expedier';
     // (21 nov., ci-offres-panneau) La carte d'offre de l'app (`BoutonExtension action="offres" ids={[conv]}`) ouvre
     // CETTE conversation : son offre et la conversation dans le volet (avant : la page Messages sans rien de choisi).
     if (lienPanneau.page === 'messages' && lienPanneau.ids.length === 1 && /^(?:\d{1,20}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(lienPanneau.ids[0])) convChoisie = lienPanneau.ids[0].toLowerCase();
