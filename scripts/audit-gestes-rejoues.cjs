@@ -6,6 +6,8 @@
 //   A résilier → reprendre → résilier dans la même minute : l'abonnement est bien résilié chez Stripe ;
 //   B pause demandée → annulée → redemandée : la collecte est bien en pause chez Stripe ; une reprise EN COURS de pause doublée ne
 //     facture qu'une fois ;
+//   D deux touchers simultanés sur « Payer » : UNE seule page de paiement ouverte ; un nouvel essai dans la même minute rend une page
+//     encore ouverte, jamais une page expirée ;
 // AUDIT_RACINE=<arbre> : le même audit sur un autre arbre (le code d'avant ⇒ rouge).
 'use strict';
 const path = require('path');
@@ -100,6 +102,23 @@ const figer = (ms) => { global.Date = class extends VraiDate { constructor(...a)
     const e2 = await poster(V, 'reprendre-pause');
     dit(e1.code === 200 && e2.code === 200 && factures === 1, 'B4 reprise en cours de pause touchée deux fois : UN seul mois facturé', `${e1.code} ${e2.code} · ${factures} facture(s)`);
     figer(avant);
+  });
+
+  await essaie('D', async () => {
+    const PAYER = { cgv: true, plateforme: 'vinted', accesImmediat: true, risques: true, plan: 'pro' };
+    const U = M.ajouterUtilisateur(4, 'client4@exemple.test');
+    const ouvertes = () => Object.values(M.stripe.sessions).filter((s) => s.f.client_reference_id === U.id && (s.status || 'open') === 'open');
+    let ici = 0, lacher; const porte = new Promise((r) => { lacher = r; });
+    attente = async () => { if (++ici >= 2) lacher(); await Promise.race([porte, new Promise((r) => setTimeout(r, 3000))]); };
+    const t0 = Date.now();
+    const un = poster(U, 'checkout', PAYER);
+    figer(t0 + 7);   // le 2e toucher, 7 ms plus tard
+    const [a, b] = await Promise.all([un, poster(U, 'checkout', PAYER)]);
+    attente = null;
+    dit(a.code === 200 && b.code === 200 && ouvertes().length === 1 && a.corps.url === b.corps.url, 'D1 deux touchers simultanés : UNE seule page de paiement', `${a.code} ${JSON.stringify(a.corps)} · ${b.code} ${JSON.stringify(b.corps)} · ${ouvertes().length} ouverte(s)`);
+    const c = await poster(U, 'checkout', PAYER), d = await poster(U, 'checkout', PAYER);
+    const viv = ouvertes();
+    dit(c.code === 200 && d.code === 200 && viv.length === 1 && viv[0].url === d.corps.url, 'D2 de nouveaux essais dans la même minute : la page rendue est ouverte, et c’est la seule', `${d.code} ${JSON.stringify(d.corps)} · ouvertes ${viv.map((x) => x.id)}`);
   });
 
   global.Date = VraiDate;

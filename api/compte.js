@@ -1518,7 +1518,9 @@ async function checkout(req, res) {
   if (corps.risques !== true) return repondre(res, 400, { erreur: 'risques', message: corps.risques === undefined
     ? (/^(chrome|moz)-extension:\/\//.test(String((req.headers && req.headers.origin) || '')) ? "Mets l'extension VRM à jour, ou abonne-toi sur vrm.center : rien n'a été prélevé." : "Recharge VRM pour voir la nouvelle case, puis paie : rien n'a été prélevé.")
     : "Coche la case sur le risque pour tes comptes de vente avant de payer." });
-  const accepteLe = new Date().toISOString();
+  // (31 déc.) À la MINUTE : cette date est dans les paramètres envoyés à Stripe, donc dans la clé d'idempotence plus bas ; à la
+  // milliseconde, deux touchers simultanés portaient deux clés et ouvraient deux paiements.
+  const accepteLe = new Date(Math.floor(Date.now() / 60000) * 60000).toISOString();
   // (9 nov.) S'abonner directement à Pro : seulement quand son prix est posé
   // (Stripe + `PRIX_PRO_CGV` + CGV) ; sinon rien ne part.
   // (22 déc., grille 10 / 20 / 25 €) `illimite` (25 €) ; `extension` (10 €) ; tout le reste ⇒ 20 € (`pro`, le prix de référence ;
@@ -1572,8 +1574,10 @@ async function checkout(req, res) {
   }
   // (16 nov., H19) Stripe RELU avant d'ouvrir : un abonnement vivant, ou un paiement qui vient
   // d'aboutir ⇒ refus ; une autre session encore ouverte (autre onglet) ⇒ expirée. Pas su ⇒ rien.
+  let sessionsVues = 0;
   { const v = await verrouCheckout({ stripe: stripeApi, owner: u.id, client: (ligne && ligne.client_stripe) || '', email: u.email ? normEmail(u.email) : '' });
-    if (!v.ok) { const m = MESSAGES_VERROU[v.raison] || MESSAGES_VERROU['pas-su']; return repondre(res, m.status, { erreur: m.erreur, message: m.message }); } }
+    if (!v.ok) { const m = MESSAGES_VERROU[v.raison] || MESSAGES_VERROU['pas-su']; return repondre(res, m.status, { erreur: m.erreur, message: m.message }); }
+    sessionsVues = v.vues; }
   // (22 déc., TVA) LE CLIENT STRIPE AVANT LA SESSION, avec le pied de ses factures : ainsi la PREMIÈRE facture (finalisée au
   // paiement, avant tout webhook) porte déjà « TVA non applicable, art. 293 B du CGI », sans réglage dans le tableau de bord.
   // Retrouvé (même e-mail ET métadonnée owner = lui) ou créé (clé d'idempotence par vendeur) ; pas su ⇒ l'ancienne voie
@@ -1582,6 +1586,7 @@ async function checkout(req, res) {
   if (clientPrepare) {
     const v2 = await verrouCheckout({ stripe: stripeApi, owner: u.id, client: clientPrepare, email: '' });
     if (!v2.ok) { const m = MESSAGES_VERROU[v2.raison] || MESSAGES_VERROU['pas-su']; return repondre(res, m.status, { erreur: m.erreur, message: m.message }); }
+    sessionsVues = v2.vues;
   } else if (ligne && ligne.client_stripe) await piedDuClient(ligne.client_stripe);
   // Essai gratuit de ESSAI_JOURS jours (3 depuis le 15 déc., api/_lib/essai-regle.js) — UNE seule fois par e-mail ET
   // par compte Vinted. Un essai déjà commencé garde SA fin : elle est posée par Stripe à sa souscription, jamais réécrite.
@@ -1670,7 +1675,9 @@ async function checkout(req, res) {
   // (11 nov., M55) Les PARAMÈTRES dans la clé (Solo ou Pro, essai) : deux clics
   // différents dans la même minute ne rejouent plus une clé avec d'autres
   // paramètres (Stripe répondait 400, affiché « panne » 502).
-  const cle = `vrm-co-${u.id}-${Math.floor(Date.now() / 60000)}-${empreinte(JSON.stringify(params)).slice(0, 12)}`;
+  // (31 déc.) Et le nombre de ses sessions déjà vues : un nouvel essai dans la même minute (la précédente vient d'être expirée)
+  // ouvre une session NEUVE, jamais la réponse rejouée d'une session expirée.
+  const cle = `vrm-co-${u.id}-${Math.floor(Date.now() / 60000)}-${sessionsVues}-${empreinte(JSON.stringify(params)).slice(0, 12)}`;
   let r = await stripeApi('POST', 'checkout/sessions', params, cle);
   // ⛔⛔ (24 déc., claude/retractation-24dec) PLUS DE PAIEMENT SANS LA CASE DE STRIPE. Ce repli existait depuis le 6 octobre :
   //    quand l'adresse des conditions manque dans le tableau de bord de Stripe (Paramètres → Détails publics), Stripe refuse

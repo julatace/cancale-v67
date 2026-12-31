@@ -21,7 +21,7 @@ export const STATUTS_VIVANTS_STRIPE = new Set(['active', 'trialing', 'past_due',
 export const vivantChezStripe = (sub) => !!(sub && STATUTS_VIVANTS_STRIPE.has(String(sub.status || '')));
 
 // `stripe(methode, chemin, params, idempotence)` ⇒ { ok, status, data } (api/_lib/stripe.js).
-// Rend { ok: true, expirees } · { ok: false, raison: 'abonnement-vivant' | 'paiement-abouti' | 'pas-su' }.
+// Rend { ok: true, expirees, vues } (`vues` : ses sessions des dernières 24 h, tous états — une part de la clé d'idempotence) · { ok: false, raison: 'abonnement-vivant' | 'paiement-abouti' | 'pas-su' }.
 export async function verrouCheckout({ stripe, owner, client = '', email = '', maintenant = Date.now() }) {
   if (!owner) return { ok: false, raison: 'pas-su' };
   // 1. Les abonnements du client chez Stripe, terminés compris.
@@ -30,15 +30,16 @@ export async function verrouCheckout({ stripe, owner, client = '', email = '', m
     if (!s || !s.ok || !s.data || !Array.isArray(s.data.data)) return { ok: false, raison: 'pas-su' };
     if (s.data.data.some(vivantChezStripe)) return { ok: false, raison: 'abonnement-vivant' };
   }
-  if (!client && !email) return { ok: true, expirees: 0 };
+  if (!client && !email) return { ok: true, expirees: 0, vues: 0 };
   // 2. Ses sessions de paiement récentes.
   const filtre = client ? { customer: client } : { customer_details: { email } };
   const l = await stripe('GET', 'checkout/sessions', { ...filtre, limit: 100, created: { gte: Math.floor((maintenant - 24 * 3600e3) / 1000) } });
   if (!l || !l.ok || !l.data || !Array.isArray(l.data.data)) return { ok: false, raison: 'pas-su' };
-  let expirees = 0;
+  let expirees = 0, vues = 0;
   for (const cs of l.data.data) {
     if (!cs || String(cs.client_reference_id || (cs.metadata && cs.metadata.owner) || '') !== String(owner)) continue;
     if (cs.mode && cs.mode !== 'subscription') continue;
+    vues++;
     if (cs.status === 'open') {
       const e = await stripe('POST', `checkout/sessions/${encodeURIComponent(cs.id)}/expire`, null, `vrm-exp-${cs.id}`);
       if (!e || !e.ok) {
@@ -53,7 +54,7 @@ export async function verrouCheckout({ stripe, owner, client = '', email = '', m
       if (vivantChezStripe(sub.data)) return { ok: false, raison: 'paiement-abouti' };
     }
   }
-  return { ok: true, expirees };
+  return { ok: true, expirees, vues };
 }
 
 export const MESSAGES_VERROU = {
