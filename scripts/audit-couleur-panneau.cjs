@@ -127,7 +127,7 @@ const mesurer = (pg) => pg.evaluate(() => {
       if (/…$/.test(txt) || (txt && el.scrollWidth > el.clientWidth + 1 && cs.overflow !== 'visible')) etapes.push((li.getAttribute('data-fav-etape-pas') || 'nom') + ' « ' + txt.slice(0, 20) + ' » ' + el.scrollWidth + '>' + el.clientWidth);
     }
   }
-  return { gros, titres, plaques, etapes, n: r.querySelectorAll('.et10 li').length };
+  return { gros, titres, plaques, etapes, n: [...r.querySelectorAll('.et10 li')].filter(vis).length };   // 30 déc. : les étapes VUES (cachées, il n'y a rien à juger)
 });
 (async () => {
   let pw = null;
@@ -159,7 +159,10 @@ const mesurer = (pg) => pg.evaluate(() => {
         for (const id of ['n0', 'n1', 'n2']) await F.clic(t.pg, `[data-fav-coche="${id}"]`);
         await F.clic(t.pg, '[data-fav-envoyer]');
         await t.pg.waitForTimeout(600);
-        const e = await mesurer(t.pg);
+        // 30 déc. : depuis le 29 nov. (9b3a2589cc) « Envoyer » ouvre le récapitulatif (étape 4) SANS la barre d'étapes :
+        // « Retour » remonte jusqu'à une étape qui la montre (sinon C5 ne jugeait rien et passait toujours).
+        let e = await mesurer(t.pg);
+        for (let k = 0; k < 3 && e.n < 4; k++) { await F.clic(t.pg, '[data-fav-etape-retour]'); await t.pg.waitForTimeout(400); e = await mesurer(t.pg); }
         PL.push(...e.plaques.map((x) => 'feuille : ' + x));
         dit(!G.length, `${T} · C4 : aucun texte au-dessus de 22 px (titres 18–22, texte 14, méta 12)`, G.slice(0, 6).join(' | '));
         dit(!TI.length, `${T} · C4 : titres de rangée à 15 px au plus`, TI.slice(0, 6).join(' | '));

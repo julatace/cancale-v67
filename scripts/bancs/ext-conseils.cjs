@@ -46,6 +46,7 @@ const servir = () => new Promise((ok) => { const s = http.createServer((req, res
   res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); res.end(fs.readFileSync(f)); }); s.listen(PORT, () => ok(s)); });
 
 
+const NQ = (/export const QUESTIONS = Object\.freeze\(\[([^\]]*)\]/.exec(fs.readFileSync(path.join(RACINE, 'src', 'aideExtension', 'aide.js'), 'utf8')) || ['', ''])[1].split(',').filter((x) => x.trim()).length;   // les questions de l'aide, lues à la source
 const MESURE = () => {
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
   const lire = (s) => { const m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] == null ? 1 : p[3] }; };
@@ -115,10 +116,11 @@ const CSV2 = 'titre;item_id;prix_minimum;message;favoris_par_heure;actions_par_h
       // ── Aide ──
       const b = await ouvrir(nav, V, `?vue=aide${sombre ? '&theme=dark' : ''}`);
       const a0 = await b.pg.evaluate(() => ({ n: document.querySelectorAll('[data-aidext-q]').length, delai: (document.querySelector('[data-aidext-delai]') || {}).textContent || '', discord: !!document.querySelector('[data-aidext-discord]') }));
-      dit(a0.n === 13 && a0.delai === 'Réponse sous 24 h' && !a0.discord, `A1 ${ou} : 13 questions, « Réponse sous 24 h », aucun Discord inventé`, a0);
+      // (30 déc.) 12 questions depuis le 24 déc. (« meilleure heure » retirée, décision de Julien du 23 déc.) : le nombre vient de la source.
+      dit(NQ >= 10 && a0.n === NQ && a0.delai === 'Réponse sous 24 h' && !a0.discord, `A1 ${ou} : ${NQ} questions, « Réponse sous 24 h », aucun Discord inventé`, a0);
       await b.pg.fill('[data-aidext-chercher]', 'captcha'); await b.pg.waitForTimeout(200);
       const a1 = await b.pg.evaluate(() => [...document.querySelectorAll('[data-aidext-q]')].map((e) => e.getAttribute('data-aidext-q')));
-      dit(a1[0] === 'captcha' && a1.length < 13, `A1 ${ou} : « captcha » ⇒ la question du captcha d’abord (${a1.length} réponses)`, a1);
+      dit(a1[0] === 'captcha' && a1.length < NQ, `A1 ${ou} : « captcha » ⇒ la question du captcha d’abord (${a1.length} réponses)`, a1);
       await b.pg.click('[data-aidext-q="captcha"] summary'); await b.pg.waitForTimeout(150);
       const m1 = await b.pg.evaluate(MESURE);
       dit(m1.contrastes.length === 0 && m1.cibles.length === 0 && m1.debord <= 0, `D ${ou} : aide — contrastes, cibles, aucun débordement`, { c: m1.contrastes.slice(0, 4), k: m1.cibles.slice(0, 4), d: m1.debord });

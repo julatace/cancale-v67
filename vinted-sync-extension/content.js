@@ -85,6 +85,7 @@
   try {
     const s = document.createElement('script');
     s.src = chrome.runtime.getURL('inject.js');
+    s.charset = 'utf-8';   // 30 déc. : sinon lu dans l'encodage de la page (inject.js cassé)
     s.onload = function () { this.remove(); };
     (document.head || document.documentElement).appendChild(s);
   } catch (_) {}

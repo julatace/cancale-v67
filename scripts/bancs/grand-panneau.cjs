@@ -69,7 +69,7 @@ const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.410.0', 
   flux: { okAt: T0 - 3 * MIN }, liens: [{ cle: 'messages', libelle: 'Messages', url: 'https://www.vinted.fr/inbox' }], capteCoupe: false };
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4eechAAUoApeWrujeAAAAAElFTkSuQmCC', 'base64');
 
-async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mobile = false, orion = false, L = LISTES, url = 'https://www.vinted.fr/catalog', apparence = null } = {}) {
+async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mobile = false, orion = false, L = LISTES, url = 'https://www.vinted.fr/catalog', apparence = null, reponses = null } = {}) {   // `reponses` : { action: réponse } servies dès le chargement (avant toute lecture du panneau)
   // Orion (iPhone) : le moteur WebKit n'est pas installé ici ; on joue Chromium avec l'agent et l'écran d'Orion sur iPhone.
   const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, viewport: { width: largeur, height: hauteur } }, process.env.BANC_ECHELLE ? { deviceScaleFactor: Number(process.env.BANC_ECHELLE) } : {},   // BANC_ECHELLE=2 : captures à 2x (à montrer)
     mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}, orion ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1 Orion/1.0' } : {}));
@@ -83,7 +83,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
     return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:#fff;font-family:sans-serif"><header style="height:64px;border-bottom:1px solid #ddd;padding:20px">Une page Vinted</header><main style="padding:20px;height:2000px">Annonces…</main></body></html>' });
   });
   await pg.goto(url);
-  await pg.evaluate(({ e, js, ui, ap, L, apx }) => {
+  await pg.evaluate(({ e, js, ui, ap, L, apx, reponses }) => {
     window.__envoyes = []; window.__ouverts = []; const ouvrirVrai = window.open; window.open = (u) => { window.__ouverts.push(String(u)); return null; };
     const copie = (x) => JSON.parse(JSON.stringify(x));
     const orig = Element.prototype.attachShadow;
@@ -93,7 +93,8 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
         sendMessage: (msg, cb) => {
           window.__envoyes.push(copie(msg));
           let rep = { ok: true };
-          if (msg.action === 'etat') rep = copie(e);
+          if (reponses && Object.prototype.hasOwnProperty.call(reponses, msg.action)) rep = copie(reponses[msg.action]);
+          else if (msg.action === 'etat') rep = copie(e);
           else if (msg.action === 'carteListes') rep = Object.assign(copie(L), msg.tous ? { autres: [{ id: '222', nom: 'atelier_paires', lectureSeule: true, annonces: { n: 2, liste: [{ titre: 'Nike Dunk Low Panda 44', prix: 78 }, { titre: 'Asics Gel-Kayano 14 argent 43', prix: 104 }] }, ventes: { n: 1, liste: [{ titre: 'Adidas Samba OG noires 40', prix: 76, etat: 'en_route' }] } }] } : {});
           // 5.478 : TOUS ses comptes (lecture), pour le choix du compte.
           else if (msg.action === 'comptesPanneau') rep = { ok: true, comptes: [{ site: 'vinted', id: '111', nom: 'shop_sophie' }, { site: 'vinted', id: '222', nom: 'atelier_paires' }, { site: 'vestiaire', id: 'vc:9001', nom: 'sophie.vc' }, { site: 'leboncoin', id: 'lbc-account:77', nom: 'Sophie Pro' }, { site: 'ebay', id: 'sophie_ebay', nom: 'sophie_ebay' }] };
@@ -122,7 +123,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
     };
     if (ui) { const u = document.createElement('script'); u.textContent = ui; document.documentElement.appendChild(u); }
     const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s);
-  }, { e: ETAT, js: BADGE, ui: UI, ap: APERCU, L, apx: apparence });
+  }, { e: ETAT, js: BADGE, ui: UI, ap: APERCU, L, apx: apparence, reponses });
   await pg.waitForTimeout(250);
   return { ctx, pg, erreurs };
 }

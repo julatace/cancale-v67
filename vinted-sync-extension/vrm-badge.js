@@ -12004,10 +12004,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     else if (a2('data-etq-mots-lien')) { etqF9 = null; poserEtq9(); autoOuvrir9('av-bordereau'); }
     else { if (a2('data-etq-fermer')) etqF9 = null; else if (a2('data-etq-choix')) F.choix = a('data-etq-choix'); else if (a2('data-etq-mots')) F.mots = Math.min(F.bornes.max, Math.max(F.bornes.min, F.mots + Number(a('data-etq-mots')))); else if (a2('data-etq-auto')) F.auto = !F.auto; poserEtq9(); }
   }, true);
-  carte.addEventListener('input', (ev) => { const c = ev.target && ev.target.closest ? ev.target.closest('[data-gb-champ]') : null; if (c && gb9) gb9.tape = String(c.value || '').slice(0, 60); }, true);   // 5.813 : ce qu'il tape reste là si la page se redessine
+  carte.addEventListener('input', (ev) => { const c = ev.target && ev.target.closest ? ev.target.closest('[data-gb-champ]') : null; if (c) try { c.setCustomValidity(''); } catch (_) {} if (c && gb9) gb9.tape = String(c.value || '').slice(0, 60); }, true);   // 5.813 : ce qu'il tape reste là si la page se redessine
   carte.addEventListener('submit', (ev) => {
     const f = ev.target && ev.target.closest ? ev.target.closest('[data-gb-form]') : null; if (!f) return; ev.preventDefault(); ev.stopPropagation();
-    const t = String(f.querySelector('[data-gb-champ]').value || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (t.length >= 3) gbPoser9((R) => { gb9.tape = ''; if (!R.plus.includes(t)) R.plus = [...R.plus, t]; });
+    const c = f.querySelector('[data-gb-champ]'), t = String(c.value || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (t.length >= 3) gbPoser9((R) => { gb9.tape = ''; if (!R.plus.includes(t)) R.plus = [...R.plus, t]; });
+    else { try { c.setCustomValidity(TU('gb_court')); c.reportValidity(); c.focus(); } catch (_) {} }   // 30 déc. : trop court ⇒ dit, jamais un « Ajouter » muet
   }, true);
   function refusAccueil9(capte) {
     const r = (capte || []).filter((x) => x.s === 'refus'); if (!r.length) return '';
@@ -12298,7 +12299,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       // (30 déc.) LA rangée (rangeeAc12) : l'étape en étiquette, SA date limite, le point de dépôt et le transporteur, le geste au bout.
       return rangeeAc12({ attrs: `data-achat-retour="${esc(a.tx || 'c:' + a.conv)}" data-retour-etape="${cle}" data-bordereau="${r.pdf ? 'pret' : r.pasLu ? 'pas-su' : 'a-obtenir'}"${r.depose ? ' data-depose' : ''} data-ra12-mode="retours"`,
         photo: a.photo, titre: a.titre || TU('rt11_article'), taille: a.taille || '', transp: r.transporteur || a.transporteur, point: r.point ? casse11(r.point) : a.relais ? casse11(a.relais) : '', num: a.num || '',
-        etat: etape, ton: ['a-deposer', 'litige', 'a-demander'].includes(cle) ? 'geste' : 'teal', date: avant && !r.depose ? TU('ac9_avant', { d: avant }) : '', geste }); }).join('')}</div>`;
+        etat: etape, ton: ['a-deposer', 'litige', 'a-demander'].includes(cle) ? 'geste' : 'teal', date: avant && !r.depose ? TU('v_avant', { d: avant }) : '', geste }); }).join('')}</div>`;
   }
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-retour-bord]') : null; if (!b || impEnVol) return; ev.preventDefault(); ev.stopPropagation();
@@ -14031,6 +14032,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function etatPanneauHtml6(e, r) {
     if (!e || e.plateforme !== 'vinted' || !(e.vrm && e.vrm.connecte) || perime || e.bascule) return '';
     if (muet || listesMuettes) return muetHtml();
+    if (lent) return lentHtml();
     const bande = (k, t, d) => `<div class="ta6" role="status" data-etat-panneau="${k}"><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</div>`;
     const et = etatQuatre(e, r), arret = e.site && e.site.arret;
     // <repub-une-voix> une série qui attend la session : sa carte le dit, la bande ne le redit pas.
@@ -14529,6 +14531,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const e = etat;
     pt.classList.toggle('on', aFaire(e) || perime);
     if (horsLigneVoulu(e)) { rendreHorsLigne(e); return; }
+    if (carte.hasAttribute('data-hors-ligne')) {
+      // Connecté (ou plus de raison de flouter) : le panneau se dé-floute ICI, sans recharger la page
+      //  (30 déc. : AVANT le petit panneau de l'iPhone — sinon le voile restait posé sur la carte après la connexion).
+      carte.removeAttribute('data-hors-ligne');
+      try { contenu.inert = false; } catch (_) {}
+      contenu.removeAttribute('inert'); contenu.removeAttribute('aria-hidden'); contenu.removeAttribute('data-floute');
+      if (formulaireEl || cadreEl) { poserFormulaire(false); }
+    }
     // 5.655 (`minitel`) : l'iPhone connecté ⇒ le tout petit panneau, jamais le grand.
     if (miniVoulu(e)) {
       if (!hote.hasAttribute('data-mini10')) lireMini10(true); else lireMini10(false);
@@ -14537,13 +14547,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       return;
     }
     poserMini10(false);
-    if (carte.hasAttribute('data-hors-ligne')) {
-      // Connecté (ou plus de raison de flouter) : le panneau se dé-floute ICI, sans recharger la page.
-      carte.removeAttribute('data-hors-ligne');
-      try { contenu.inert = false; } catch (_) {}
-      contenu.removeAttribute('inert'); contenu.removeAttribute('aria-hidden'); contenu.removeAttribute('data-floute');
-      if (formulaireEl || cadreEl) { poserFormulaire(false); }
-    }
     // Le code qui tourne n'est pas celui du manifeste : recharger la PAGE ne
     // change rien, c'est l'extension qu'il faut recharger (⟳) — et on le fait
     // nous-mêmes (page de réparation) ; le geste manuel n'est dit qu'en secours.
@@ -15022,7 +15025,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // ══ 27 déc. — LE PANNEAU S'OUVRE TOUT DE SUITE, avec ce que l'appareil a déjà (fond : `panneauGarde`, vérifié pour CE compte) ══
   const MUET_APRES_MS = 3000;
-  let muet = false, tourEtat = 0, tourVu = 0, sansReponse = 0, reponduAt = 0, relirePasSu = null;   // une réponse de moins d'une minute : lente, pas muette — la bande ne clignote pas
+  let muet = false, tourEtat = 0, tourVu = 0, sansReponse = 0, reponduAt = 0, relirePasSu = null;
+  // 30 déc. Réponse gardée (`deGarde`) : le fond vit ⇒ « lent » et l'âge (`gardeAt`), jamais « ne répond pas ».
+  let lent = false, lentAt = 0;   // une réponse de moins d'une minute : lente, pas muette — la bande ne clignote pas
   // Une réponse incomplète (l'offre ou le lien « pas su » pendant une panne) n'efface pas la dernière réponse connue du MÊME compte. Un refus
   //    PROUVÉ (déconnecté, offre lue) passe toujours. Affichage seulement : les gestes sont jugés par le fond.
   function garderConnu(r) {
@@ -15060,6 +15065,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // La bande du haut : VRM ne répond pas, et le geste.
   const muetHtml = (raison = '') => `<div class="ta6" role="status" data-panneau-muet><div class="ta6-t"><b>${esc(raison || TU('pmu_titre'))}</b><small>${esc(TU(etat && etat.vrm && !raison ? 'pm_garde' : 'pm_rien'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
+  const lentHtml = () => `<div class="ta6" role="status" data-panneau-lent${lentAt ? ` data-garde-at="${esc(String(lentAt))}"` : ''}><div class="ta6-t"><b>${esc(TU('pml_titre'))}</b><small>${esc(lentAt && depuis(lentAt) ? TU('pml_age', { r: depuis(lentAt) }) : TU('pm_garde'))}</small></div><button type="button" class="vu-btn" data-panneau-reessayer>${esc(TU('pm_reessayer'))}</button></div>`;
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-panneau-reessayer]') : null; if (!b) return; ev.stopPropagation(); muet = false; sansReponse = 0; reponduAt = 0; listesMuettes = false; listesRateAt = 0; listesEnVol = false; rendre(); rafraichir(); chargerListes(true); }, true);
   async function rafraichir() {
     if (!vivant()) { hote.remove(); return; }          // extension rechargée : cette carte est orpheline
@@ -15072,8 +15078,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (r === undefined) { hote.remove(); return; }
     if (tour < tourVu) return;   // une réponse partie avant une autre déjà affichée
     tourVu = tour;
-    if (r && !r.deGarde) reponduAt = Date.now();
-    if (r && r.deGarde) muet = true; else if (r || tour === tourEtat) { muet = false; sansReponse = 0; }
+    if (r) reponduAt = Date.now();
+    lent = !!(r && r.deGarde); lentAt = lent ? Math.max(0, Number(r.gardeAt) || 0) : 0;
+    if (r || tour === tourEtat) { muet = false; sansReponse = 0; }
     pasSu = r === null;
     if (r) garderConnu(r);
     if (r && listes && listes.compte && r.site && r.site.id && String(listes.compte.id) !== String(r.site.id) && listes.plateforme === r.plateforme) { listes = null; listesAt = 0; }   // un autre compte est ouvert : jamais les listes du précédent

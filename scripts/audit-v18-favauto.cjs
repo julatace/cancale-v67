@@ -236,8 +236,11 @@ const offres = (w) => ecrits(w, /offers$/).map((v) => { try { const b = JSON.par
     dit(r && r.ok && r.l.map((m) => m.pseudo).join(',') === 'marie75,Marco_sneak' && r.l[0].n === 2, 'X1 « mar » trouve marie75 (2 favoris) et Marco_sneak, pas jules', r);
     const faux = await C.exclureMembrePanneau({ portee: 'tous', confirme: true, source: 'membre', membre: '99' }, snd);
     dit(faux && faux.ok === false && appel === null, 'X2 un membre qui n’a mis aucun favori n’est pas exclu (identité prouvée seulement)', faux);
-    const ok = await C.exclureMembrePanneau({ portee: 'tous', confirme: true, source: 'membre', membre: '71' }, snd);
-    dit(ok && ok.ok === true && appel && appel.id === '71' && appel.action === 'crmexclure', 'X3 toucher marie75 l’exclut (sa liste, `crmexclure`)', { ok, appel });
+    // (30 déc.) Depuis la recherche, SON choix de durée est exigé (« toujours » ou « aujourd'hui seulement ») : sans lui, rien n'est enregistré.
+    const sansDuree = await C.exclureMembrePanneau({ portee: 'tous', confirme: true, source: 'membre', membre: '71' }, snd);
+    dit(sansDuree && sansDuree.ok === false && sansDuree.code === 'duree' && appel === null, 'X3 sans SON choix de durée, rien n’est enregistré', sansDuree);
+    const ok = await C.exclureMembrePanneau({ portee: 'tous', confirme: true, source: 'membre', membre: '71', duree: 'toujours' }, snd);
+    dit(ok && ok.ok === true && appel && appel.id === '71' && appel.action === 'crmexclure' && appel.duree === 'toujours', 'X3 toucher marie75 l’exclut (sa liste, `crmexclure`, toujours)', { ok, appel });
     dit(await C.membreExclu(UID, '71', 'favori') === true && await C.membreExclu(UID, '72', 'favori') === false, 'X4 au tour suivant, marie75 est exclue, Marco non');
     const avant = w.f.j.vinted.length;
     const rx = await C.executerMessageFavori(UID, { vinted_user_id: UID, domain: 'www.vinted.fr' }, { itemId: '1', recipientId: '71', notificationId: 'a', initiator: 'favourite', auto: true, jeton: '00000000-0000-4000-8000-0000000000a1', message: 'Bonjour {pseudo} !' }).catch((e) => ({ e: String(e) }));
