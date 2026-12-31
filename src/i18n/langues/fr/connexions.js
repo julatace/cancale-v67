@@ -50,6 +50,7 @@ export default {
   "cnx.relu.age": "relu {age}",
   "cnx.relu.jamais": "jamais relu",
   "cnx.relu.passu": "relu : —",
+  "cnx.comptes.vieux": "{n} comptes pas relus depuis 24 h",
   "cnx.compte.vieux": "Pas relu depuis 24 h",
   "cnx.compte.verification": "Vinted demande une vérification",
   "cnx.compte.session": "Session Vinted expirée : reconnecte-toi",

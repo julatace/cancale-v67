@@ -124,9 +124,13 @@ async function juger(racine, bavard) {
   dit(!cn._erreur && cn.nomFournisseur('apple') === 'Apple', '#29b Apple se nomme Apple (jamais « Discord »)', cn._erreur || cn.nomFournisseur('apple'));
 
   // ── 6. Le voyant ──
-  const voy = sansCom(L('src/etatExtension/VoyantExtension.jsx'));
-  dit(/data-voyant-issue/.test(voy) && /voy\.g\.brancherVrm/.test(voy), '#30 voyant « pas su » : une issue (Brancher VRM), jamais un cul-de-sac');
-  dit(/timeZone:\s*'Europe\/Paris'/.test(voy), '#31 l’heure du voyant à l’heure de Paris');
+  // 31 déc. : la feuille a son fichier (FeuilleVoyant.jsx) et la règle nomme le geste : chaque situation sans issue en a un, et la feuille le dessine.
+  const voy = sansCom(L('src/etatExtension/FeuilleVoyant.jsx'));
+  const RV = await imp(racine, 'src/etatExtension/regle.js');
+  const gestePassu = RV._erreur ? '' : (RV.situationVoyant({ presences: null, ext: {} }, { niveau: 'passu', comptes: [] }, Date.UTC(2026, 11, 31)) || {}).geste;
+  const gesteSansVrm = /sans-vrm', 'brancher'/.test(sansCom(L('src/etatExtension/regle.js')));
+  dit(!!gestePassu && new RegExp("g === '" + gestePassu + "' \\? plein\\(").test(voy) && gesteSansVrm && /g === 'brancher' \? plein\(/.test(voy), '#30 voyant « pas su » : une issue (un geste dessiné), et « Brancher » quand VRM n’est pas relié : jamais un cul-de-sac', RV._erreur || gestePassu);
+  dit(!/toLocale(Time|Date)String\((?![^;]*timeZone)/.test(voy) && /timeZone:\s*'Europe\/Paris'/.test(voy), '#31 l’heure du voyant à l’heure de Paris');
   return { ok, rouges };
 }
 

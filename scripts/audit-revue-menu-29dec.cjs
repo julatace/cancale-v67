@@ -134,23 +134,30 @@ async function cssMenu() {
 }
 
 async function voyant() {
-  console.log('Feuille de l\'extension (src/etatExtension/VoyantExtension.jsx)');
-  let src = lire('src/etatExtension/VoyantExtension.jsx');
-  if (MUTATION) src = src.replace("{!e.comptes.length || ['eteint', 'passu', 'retard'].includes(e.niveau) ? <div", '{false ? <div');
-  const st = (x) => x;
-  const M = await charger('src/etatExtension/VoyantExtension.jsx', { texte: src, stubs: {
-    'index.js': st("import React from 'react'; export const tr = (k) => k; export const localeCourante = () => 'fr'; export const Feuille = ({ children }) => React.createElement('div', null, children); export const Groupe = ({ children }) => React.createElement('div', null, children); export const Bouton = ({ children, attrs }) => React.createElement('button', attrs, children);"),
-    'CompteV4.jsx': 'export const AvatarCompte = () => null; export const poserComptesConnectes = () => {};', 'LogoSite.jsx': 'export const LogoSite = () => null;',
-    'porte.js': 'export const useFaitsAgir = () => null;', 'Agir.jsx': 'export const texteCourt = (x) => String(x);', 'fraicheurTextes.js': 'export const ageTraduit = () => "";', 'fraicheurComptes.js': 'export const quandRelu = () => "";',
-    'regle.js': 'export const etatVoyant = () => ({}); export const gesteDeblocage = () => ""; export const VOYANT_ALLUME_MS = 1;',
-    'captures.js': 'export const useCapturesVoyant = () => null; export const detailCapturesVoyant = () => null; export const relireCapturesVoyant = () => {};',
-    'relecture.js': 'export const relectureDuCompte = () => null;', 'RobotMaintenant.jsx': 'export default () => null; export const RobotMaintenant = () => null;', 'chargementSur.js': 'export const lazySur = () => () => null;',
+  console.log('Feuille de l\'extension (src/etatExtension/FeuilleVoyant.jsx, sa règle exécutée)');
+  let src = lire('src/etatExtension/FeuilleVoyant.jsx');
+  if (MUTATION) src = src.replace('{bouton || sit.code', '{false && sit.code');
+  const M = await charger('src/etatExtension/FeuilleVoyant.jsx', { texte: src, stubs: {
+    'index.js': "import React from 'react'; export const tr = (k) => k; export const localeCourante = () => 'fr'; const boite = ({ children, attrs }) => React.createElement('div', attrs, children); export const Feuille = boite, Groupe = boite, Rangee = () => null, Attente = () => null; export const Bouton = ({ children, attrs }) => React.createElement('button', attrs, children);",
+    'Actions.jsx': 'export const Pourquoi = () => null;', 'Agir.jsx': 'export const texteCourt = (x) => String(x);', 'fraicheurTextes.js': 'export const ageTraduit = () => "";', 'fraicheurComptes.js': 'export const quandRelu = () => "";',
+    'discretion.js': 'export const avecToutArrete = (x) => x, CLE_DISCRETION = "d";', 'demandeCompte.js': 'export const demanderCompte = () => {};',
+    'App.jsx': 'export const brancherExtensionApp = () => {}, changerCompteVrm = () => {}, relireEtatExtBientot = () => {}, vmrCmd = () => {}, load = () => null, save = () => {};',
+    'captures.js': 'export const detailCapturesVoyant = () => null;', 'relecture.js': 'export const relectureDuCompte = () => null;', 'comptes.js': 'export const rangerComptes = () => ({ visibles: [], replies: [] });',
+    'feuilleDonnees.js': 'export const useDonneesFeuille = () => ({ infos: null, gardes: null, fini: true });', 'RangeeCompte.jsx': 'export const RangeeCompte = () => null, ListeComptes = () => null;', 'chargementSur.js': 'export const lazySur = () => () => null;',
   } });
+  const { situationVoyant } = await charger('src/etatExtension/regle.js');
   const React = require(path.join(R, 'node_modules', 'react'));
   const RDS = require(path.join(R, 'node_modules', 'react-dom', 'server'));
-  for (const niveau of ['passu', 'eteint']) {
-    const h = RDS.renderToStaticMarkup(React.createElement(M.FeuilleVoyant, { e: { niveau, comptes: [] }, maintenant: Date.now(), Icon: () => null, onMaj() {}, onFermer() {} }));
-    ok('V1 ' + niveau + ', aucun compte ⇒ la phrase du geste et « Brancher VRM »', /data-voyant-quoi-faire/.test(h) && /data-voyant-geste="brancher"/.test(h) && /voy\.geste\.installer/.test(h));
+  const maintenant = Date.UTC(2026, 11, 31, 12);
+  // [niveau, faits, geste attendu] : aucune situation bloquée n'est un cul-de-sac, avec ou sans compte connu.
+  for (const [nom, niveau, F, geste] of [
+    ['pas su', 'passu', { presences: null, ext: {} }, 'recharger'],
+    ['jamais vue, à l\'ordinateur', 'eteint', { presences: [], ext: {} }, 'installer'],
+    ['jamais vue, au téléphone', 'eteint', { presences: [], ext: {}, telephone: true }, 'ordinateur'],
+  ]) {
+    const e = { niveau, comptes: [] }, sit = situationVoyant(F, e, maintenant);
+    const h = RDS.renderToStaticMarkup(React.createElement(M.default, { e, sit, F, caps: null, maintenant, Icon: () => null, onMaj() {}, onFermer() {} }));
+    ok('V1 ' + nom + ', aucun compte ⇒ la phrase de la situation et SON geste (' + geste + ')', h.includes('data-voyant-phrase') && h.includes('voy.s.' + sit.code) && h.includes(`data-voyant-geste="${geste}"`), sit.code + ' ' + h.slice(0, 200));
   }
 }
 

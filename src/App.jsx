@@ -8893,6 +8893,25 @@ const retirerAnnoncesRetirees = (out) => {
   return { ...out, lignes, aConfirmer, parCompte };
 };
 const lireLignesEnLigne = async (lignesL) => retirerAnnoncesRetirees(enLigneDesLignes(lignesL || [], await lireEnLigneTous(), await lireSupprimeesTous(), Date.now()));
+// (31 déc., v19-extfeuille) LES ANNONCES DE CHAQUE COMPTE, pour la feuille « L'extension » : la MÊME règle « en ligne » et « masquée » que
+// l'écran Annonces. Avant, la feuille écrivait le nombre de lignes du dressing (`nItems`, vendues comprises) : un compte avec une
+// annonce y affichait des dizaines d'« annonces ». Rend { [uid]: { enligne, aconfirmer, masquees } } · `null` (pas su).
+async function lireAnnoncesParCompte(uids) {
+  const lire = async (q) => { try { const r = await fetch(`${SUPABASE_URL}/rest/v1/${q}`, { headers: sbAuth() }); const j = r.ok ? await r.json() : null; return Array.isArray(j) ? j : null; } catch (_) { return null; } };
+  const lignes = await lireDressings(lire, { uids });
+  if (lignes === null) return null;
+  const lu = await lireLignesEnLigne(lignes), supp = await lireSupprimeesTous();
+  const fiches = load('vinted_annonce_numeros', {}) || {}, perdues = load('vinted_pairs_lost', {}) || {};
+  const out = {};
+  for (const r of lignes) {
+    const uid = (/^harvest_(\d+)_listings$/.exec(String((r && r.id) || '')) || [])[1];
+    const res = uid ? lu.parCompte.get(uid) : null;
+    if (!res || !isFinite(res.lu)) continue;   // dressing jamais lu : ce compte n'est pas dans la réponse (« pas su », jamais 0)
+    out[uid] = { enligne: res.enLigne.length, aconfirmer: res.aConfirmer.length,
+      masquees: masqueesPresentes(masqueesDuCompte(res.fermees, supp === null ? null : (supp.get(uid) || {}), dateLectureDressing(r)), fiches, perdues).length };
+  }
+  return out;
+}
 // ── MESSAGES RETIRÉS POUR DE BON (26 octobre, demande de Julien) ──────────────
 // « Le retrait définitif par catégorie : annonce + message, et la possibilité de
 // les réactiver dans les paramètres. » Même mécanisme que les annonces, et pour
@@ -39762,7 +39781,7 @@ function relireEtatExtBientot() {
 export { faitsExtensionApp, brancherExtensionApp, ouvrirPageExtension, relireEtatExtBientot };
 export { avecRafaleEtiquettes };   // (22 nov., défaut « Argent bloqué ») la composition d'un lot : un signal d'étiquette à la fin   // (19 nov., demande H) la page « Extension »
 // 
-export { lireLitigesVinted, changerCompteVrm };
+export { lireLitigesVinted, changerCompteVrm, lireAnnoncesParCompte };
 // // (11 nov., lot thermique) l'aperçu de Paramètres → Ventes et colis → Imprimante
 export { InfoPop };
 export { relireTransporteursSiVieux };

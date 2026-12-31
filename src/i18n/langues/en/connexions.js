@@ -50,6 +50,7 @@ export default {
   "cnx.relu.age": "read {age}",
   "cnx.relu.jamais": "never read",
   "cnx.relu.passu": "read: —",
+  "cnx.comptes.vieux": "{n} accounts not read for 24 h",
   "cnx.compte.vieux": "Not read for 24 h",
   "cnx.compte.verification": "Vinted asks for a check",
   "cnx.compte.session": "Vinted session expired: sign in again",

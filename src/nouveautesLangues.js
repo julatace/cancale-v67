@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Tutte le tue e-mail, nell’app', 'L’estensione ti ci porta; le contestazioni hanno il loro filtro.'],
     de: ['Alle deine E-Mails in der App', 'Die Erweiterung führt dich hin; Streitfälle haben ihren Filter.'],
   },
+  'feuille-extension': {
+    en: ['Your extension, clear at a glance', 'Tap its circle: status, what to do, your accounts.'],
+    es: ['Tu extensión, clara de un vistazo', 'Toca su círculo: estado, qué hacer, tus cuentas.'],
+    it: ['La tua estensione, chiara a colpo d’occhio', 'Tocca il suo cerchio: stato, cosa fare, i tuoi account.'],
+    de: ['Deine Erweiterung auf einen Blick', 'Tippe auf ihren Kreis: Status, Schritt, deine Konten.'],
+  },
   'relier-panneau-extension': {
     en: ['Link in the extension too', 'Purchases on the left, items on the right, then “Yes”.'],
     es: ['Vincula también en la extensión', 'Compras a la izquierda, artículos a la derecha y luego «Sí».'],
