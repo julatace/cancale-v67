@@ -153,10 +153,16 @@ const paris = (s) => Date.parse(s + ':00+01:00');
   const c1 = S.secuDecision({ mode: 'auto', reg: regC, maintenant: midi, compte: '1', presenceAt: midi });
   const c2 = S.secuDecision({ mode: 'auto', reg: S.secuNet({ calmeDates: [S.secuParis(midi).jour] }), maintenant: midi, compte: '1', presenceAt: midi });
   dit(!c1.ok && c1.code === 'calme' && !c2.ok && c2.code === 'calme', 'R19 journée calme (jour de la semaine, ou une date posée) : rien d’automatique');
-  // Rodage.
-  const ro = S.secuRodage({ ventes: 2, ageJours: null }, reg), ro2 = S.secuRodage({ ventes: 50, ageJours: 400 }, reg), ro3 = S.secuRodage({}, reg);
-  const rod = S.secuDecision({ mode: 'serie', reg, maintenant: midi, compte: '1', profil: { ventes: 1 }, gestes: g(10, 'baisse', 'serie', 200000), etat: { dernier: midi - 200000 } });
-  dit(ro && ro.heure === 10 && ro2 === null && ro3 === null && !rod.ok && rod.code === 'rodage', 'R20 compte récent (LU) : 10/h au plus ; ancien : rien ; pas lu : rien d’inventé', { ro, rod });
+  // Rodage. (31 déc., Julien : « 38 minutes pour une publication… même pour les nouveaux, même pour les nouveaux ») : ÉTEINT par
+  //   défaut ; la règle ne joue plus que si LUI l'allume (case « Compte récent : démarrer doucement »).
+  const regDef = S.secuNet({});
+  const roDef = S.secuRodage({ ventes: 2, ageJours: 3 }, regDef);
+  const rodDef = S.secuDecision({ mode: 'serie', reg: regDef, maintenant: midi, compte: '1', profil: { ventes: 1 }, gestes: g(10, 'baisse', 'serie', 200000), etat: { dernier: midi - 200000 } });
+  dit(regDef.rodage === false && roDef === null && !(rodDef && rodDef.code === 'rodage'), 'R20a par défaut, un compte neuf (3 j, 2 ventes) n’est PAS bridé : aucun démarrage en douceur', { rodage: regDef.rodage, roDef, rodDef });
+  const regRo = S.secuNet({ rodage: true });
+  const ro = S.secuRodage({ ventes: 2, ageJours: null }, regRo), ro2 = S.secuRodage({ ventes: 50, ageJours: 400 }, regRo), ro3 = S.secuRodage({}, regRo);
+  const rod = S.secuDecision({ mode: 'serie', reg: regRo, maintenant: midi, compte: '1', profil: { ventes: 1 }, gestes: g(10, 'baisse', 'serie', 200000), etat: { dernier: midi - 200000 } });
+  dit(ro && ro.heure === 10 && ro2 === null && ro3 === null && !rod.ok && rod.code === 'rodage', 'R20 s’il l’allume : compte récent (LU) : 10/h au plus ; ancien : rien ; pas lu : rien d’inventé', { ro, rod });
   // Retry-After et détection.
   dit(S.secuRetryAfterMs('120', 0) === 120000 && S.secuRetryAfterMs('n’importe quoi', 0) === 0 && S.secuRetryAfterMs('999999', 0) === 24 * 3600000, 'R21 Retry-After lu en secondes (ou date), borné à 24 h');
   dit(S.secuDefi({ status: 403, json: { url: 'https://geo.captcha-delivery.com/captcha/?initialCid=x' } }) === 'robot'

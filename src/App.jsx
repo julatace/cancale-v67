@@ -50,6 +50,8 @@ import './achats/achats-boutons.css'; // (21 déc.) la tuile d'Achats, aussi pou
 import './designV2/argent-v2.css'; // (8 nov.) style de ./composants/SelectionSerie.jsx, gardé à sa place (son écran est chargé à la demande)
 import { estCommandePlateforme, estEcriturePlateforme, refusPanneau, ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from './actionsExtension.js';   // (20 nov., décision de Julien) aucun geste de plateforme dans l'app
 import { poserExtensionIci, poserPanneauRetard, ouvrirPanneau } from './ouvrirPanneau.js';
+import { observerTaille } from './tailleObservee.js';
+import { siteDeCopie, copieDuSite } from './copieSite.js';   // (31 déc.) la copie d'eBay ne se montre jamais dans Vinted
 import { poserFaitsAgir, poserEnvoiAgir, poserReverifAgir, agirMaintenant } from './agir/porte.js';
 import { poserSourcesSneakers } from './sneakers/sources.js';   // (28 nov., lot sneakers-cote) les lectures de la feuille Sneakers, à la demande (main-vert : le registre seul au démarrage)
 import { texteRaison as texteRaisonAgir, texteCourt as texteCourtAgir, CreerVintedAgir, publierLbcDepuisVrm, EbayLectureSeule, supprimerLbcAgir, compteLbcDe } from './agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) LA porte de tous les gestes
@@ -2670,7 +2672,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.823.0';
+const EXT_ATTENDUE = '5.823.2';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -20422,9 +20424,9 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
     const el=navRef.current; if(!el) return undefined;
     const poser=()=>{ try{ const h=Math.round(el.getBoundingClientRect().height); if(h>0){ document.documentElement.style.setProperty('--vrm-barre-bas', h+'px'); try{ const v=h+'|'+(window.innerWidth||0); if(localStorage.getItem(CLE_BARRE_BAS)!==v) localStorage.setItem(CLE_BARRE_BAS, v); }catch(_){} } }catch(_){} };
     poser();
-    let ro=null; try{ ro=new ResizeObserver(poser); ro.observe(el); }catch(_){}
+    const fin=observerTaille([el],poser);
     window.addEventListener('resize',poser);
-    return ()=>{ window.removeEventListener('resize',poser); try{ ro&&ro.disconnect(); }catch(_){} };
+    return ()=>{ window.removeEventListener('resize',poser); fin(); };
   },[]);
   // (11 nov., lot DJ3) Colis n'est plus dans la barre : le nombre de colis à poster
   // (`vrm_colis_aposter`) est porté par Ventes, là où on les poste désormais.
@@ -33151,7 +33153,9 @@ try { if (typeof window !== 'undefined') window.addEventListener('vrm:copie-peri
 const GESTE_CALME_MS = 1200;
 let DERNIER_GESTE = 0;
 try { if (typeof window !== 'undefined') for (const ev of ['scroll', 'wheel', 'touchmove', 'pointerdown', 'keydown']) window.addEventListener(ev, () => { DERNIER_GESTE = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
-function CaptureCopie({ uid, ecran, ctx = '', lireCtx = null }) {   // (31 déc.) `ctx` : ce que l'écran montre (src/cleCopie.js) ; relu à la prise : changé entre-temps ⇒ rien n'est pris
+function CaptureCopie({ uid, ecran, ctx = '', lireCtx = null, site = '' }) {   // (31 déc.) `ctx` : ce que l'écran montre (src/cleCopie.js) ; relu à la prise : changé entre-temps ⇒ rien n'est pris
+  // (31 déc.) Le site MONTRÉ (posé avec le rendu, jamais pendant : une prise entre les deux garderait l'image de l'autre site sous ce nom).
+  const siteRef = React.useRef(site); React.useLayoutEffect(() => { siteRef.current = site; }, [site]);
   React.useEffect(() => () => { COPIES_PERIMEES.delete(ecran); }, [ecran]);
   const complet = useAttenteComplete();
   const montre = useEcranMontre();
@@ -33174,7 +33178,7 @@ function CaptureCopie({ uid, ecran, ctx = '', lireCtx = null }) {   // (31 déc.
       const theme = document.documentElement.getAttribute('data-theme') || '';
       const coque = document.visibilityState === 'visible' ? (r.closest('.vrm-app-shell') || r.closest('[data-n-coque]')) : null;
       const c = capturerCopie(r, { owner: uid, ecran, ctx, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque });
-      if (c && !copieDAutreCase(c, ecran)) { ecrireCopie(c); COPIES_FRAICHES.add(ecran + '|' + ctx); }   // (27 déc., vitesse) l'écran quitté sur un AUTRE onglet n'écrase pas la bonne copie : elle ne serait jamais montrée
+      if (c && !copieDAutreCase(c, ecran)) { ecrireCopie({ ...c, site: siteRef.current }); COPIES_FRAICHES.add(ecran + '|' + ctx); }   // (27 déc., vitesse) l'écran quitté sur un AUTRE onglet n'écrase pas la bonne copie : elle ne serait jamais montrée
     };
     // (8 déc., cases-fixes-2) Une ligne d'état gardée pour la prochaine ouverture (src/EtatLecture.jsx) : la copie part, et
     // rien n'est recopié pendant cette visite (l'écran montré n'a pas la ligne que la prochaine ouverture aura).
@@ -37121,10 +37125,10 @@ function AppCoeur() {
   // `subVise` : la section où mène le toucher (l'écran visé n'est pas encore l'écran montré).
   // La section de l'écran qui arrive se pose dans l'effet de mise en page (`subPose`) : tant qu'elle ne l'est pas, on ne sait pas QUEL site c'est.
   const ctxCopie = (t, subVise) => { if (subVise === undefined && t === tab && subPose !== tab) return 'inconnu:' + Date.now(); try { return contexteCopie(t, { sub: subVise !== undefined ? subVise : platSub, colis: ongletColis, zone: t === 'messages' ? zoneMsgEsp : '' }, window.localStorage, uidInstantane); } catch (_) { return 'inconnu:' + Date.now(); } };
-  const copieBrute = instantaneAuMoinsPermis && copiesPretes >= 0 && ECRANS_COPIE.includes(tab) ? copieEnMemoire(uidInstantane, tab, ctxCopie(tab)) : null;
+  const copieBrute = instantaneAuMoinsPermis && copiesPretes >= 0 && ECRANS_COPIE.includes(tab) ? copieDuSite(copieEnMemoire(uidInstantane, tab, ctxCopie(tab)), siteDeCopie(tab, platSub)) : null;
   // (10 déc., achats-trois-etats) Une copie d'Achats prise sur une AUTRE case que SON dernier choix (choisi puis page quittée
   // avant la reprise) : jamais montrée — la case aurait sauté de la copie à l'écran vrai. Le chargement ordinaire à la place.
-  NAV_TACHE.copieDe = (t, sub) => { if ((estTacheSite(t) && !sub) || !instantaneAuMoinsPermis || copiesPretes < 1 || !ECRANS_COPIE.includes(t) || (ECRANS_OUVERTS.has(t) && !COPIES_FRAICHES.has(t + '|' + ctxCopie(t, sub)))) return null; const ctx = ctxCopie(t, sub); const c = copieMontrable(copieEnMemoire(uidInstantane, t, ctx), { owner: uidInstantane, ecran: t, ctx, largeur: window.innerWidth || 0 }); return c && !copieDAutreCase(c, t) ? c : null; };
+  NAV_TACHE.copieDe = (t, sub) => { if ((estTacheSite(t) && !sub) || !instantaneAuMoinsPermis || copiesPretes < 1 || !ECRANS_COPIE.includes(t) || (ECRANS_OUVERTS.has(t) && !COPIES_FRAICHES.has(t + '|' + ctxCopie(t, sub)))) return null; const ctx = ctxCopie(t, sub); const c = copieMontrable(copieEnMemoire(uidInstantane, t, ctx), { owner: uidInstantane, ecran: t, ctx, largeur: window.innerWidth || 0 }); return copieDuSite(c, siteDeCopie(t, sub)) && !copieDAutreCase(c, t) ? c : null; };
   const copieAutreCase = copieDAutreCase(copieBrute, tab);
   const copieIci = copieAutreCase ? null : copieBrute;
   // Hors ligne, l'écran VRAI se lit depuis les lignes gardées sur l'appareil (lot K) et ses gestes hors ligne restent
@@ -38811,7 +38815,7 @@ function AppCoeur() {
         porteEcranApp(porteeCoque, tab)==='ferme' ? <GardeEcran nom="offre-app-ferme"><EcranOffreExtension ecran={tab} portee={porteeCoque}/></GardeEcran> :
         <EcransGardes ecran={tab} cle={(authState.user && authState.user.id) || ''} pret={subPose===tab}>
         <AttenteEcran key={tab} ecran={tab} memoire={((authState.user && authState.user.id) || '') + ':' + tab} ordi={ordi} attendus={ESSENTIELS_ECRAN[tab] || []} donnees={essentielsCoque} instantane={instantaneEcranIci} garderInstantane={copieEnPanne} plafondInstantaneMs={horsLigne ? PLAFOND_ATTENTE_MS : undefined}>
-        {ECRANS_COPIE.includes(tab)&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-copie"><CaptureCopie uid={uidInstantane} ecran={tab} ctx={ctxCopie(tab)} lireCtx={()=>ctxCopie(tab)}/></GardeEcran>}
+        {ECRANS_COPIE.includes(tab)&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-copie"><CaptureCopie uid={uidInstantane} ecran={tab} site={siteDeCopie(tab, platSub)} ctx={ctxCopie(tab)} lireCtx={()=>ctxCopie(tab)}/></GardeEcran>}
         {/* (14 nov., ouverture instantanée) Jamais de capture pendant une panne ou hors ligne : un écran lu à moitié
             (« — » partout) remplacerait le dernier instantané COMPLET (§4.2). */}
         {tab==='journee'&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-journee"><CaptureJournee uid={uidInstantane}/></GardeEcran>}

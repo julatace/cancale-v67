@@ -49,3 +49,6 @@
 .n-v2-vues-sites li { display: grid; grid-template-columns: 18px minmax(56px, auto) 1fr; align-items: center; gap: 8px; min-height: 24px; font-size: 13px; }
 .n-v2-vues-site-val { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--n-texte); text-align: right; }
 .n-v2-vues-site-dit { color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* (31 déc.) « N articles à republier » : un espace avec la ligne d'avant, jamais collées. */
+:root body .n-v3-alerte.n-j-republier { margin-top: 10px !important; }

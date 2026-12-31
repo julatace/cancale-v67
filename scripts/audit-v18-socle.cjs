@@ -194,7 +194,8 @@ async function limites() {
     Object.assign(m.ctx, { compteOngletPourAuto: async () => UID, apiFavorisCarte: async () => ({ ok: true, json: { vue: { auto: { reglages: { actif: true, ia: true } } } } }), precieuxBloque: async () => null, clocheAgentSiDue: async () => {}, attenteAvantFavori: async () => ({ ms: 600000, quoi: 'jour', limite: 200 }) });
     await m.ctx.piloteFavorisTick(); const p = await m.ctx.avanceFavorisPour(UID); dit(p && p.code === 'jour' && p.max === 200 && p.sur === 'actions' && p.jusqua > Date.now(), 'L5 la barre des favoris reçoit laquelle, sa valeur et l’heure', p); });
   await essaie('L6', async () => { const m = monde({ store: { vrmActions: { [UID]: heure(30) } } }); Object.assign(m.ctx, { cadenceEffective: async () => ({ actionsHeure: 30, favorisHeure: 15, poses: ['actionsHeure'], applique: {}, parJour: 200 }), plafondMontee: () => null, permisGeste: async () => ({ ok: true }), secuGeste: async () => null, porteSolide: async () => null });
-    const r = await m.ctx.gardeStricte(UID, m.acc, {}); dit(r && r.code === 'plafond' && /30\/30 actions/.test(r.error) && /Reprise .*\d\d:\d\d/.test(r.error), 'L6 la limite de l’heure dite est SA cadence, avec l’heure', r); });
+    const r = await m.ctx.gardeStricte(UID, m.acc, {}); // (31 déc., <limite-dite-regle>) la phrase dit désormais « 30/30 (ton réglage : 30/h) » : la même règle, mieux dite.
+    dit(r && r.code === 'plafond' && /30\/30 \(ton réglage : 30\/h/.test(r.error) && /Reprise .*\d\d:\d\d/.test(r.error), 'L6 la limite de l’heure dite est SA cadence, avec l’heure', r); });
 }
 
 async function arrets() {

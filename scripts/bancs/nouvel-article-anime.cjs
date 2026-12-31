@@ -193,6 +193,8 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   const ouvrir = async () => {
     await toucher('[data-nav-plus]'); await page.waitForSelector('[data-nv-action="preparer"]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(350);
     await toucher('[data-nv-action="preparer"]'); await page.waitForSelector('[data-ea-creer][data-ea-global="1"]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(600);
+    // (30 déc., studiofix) L'annonce commencée n'est plus reprise d'office : elle est PROPOSÉE ; il touche « Reprendre ».
+    if (await page.$('[data-na-offre-reprendre]')) { await toucher('[data-na-offre-reprendre]'); await page.waitForTimeout(600); }
   };
   const fermer = async () => { await page.click('.n-feuille-croix').catch(() => {}); await page.waitForFunction(() => ![...document.querySelectorAll('[data-ea-creer]')].some((e) => e.getBoundingClientRect().height > 0), null, { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(400); };
   const photo = async (n) => { if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `${n}-${nom}.png`), timeout: 90000 }).catch(() => console.log("  ℹ️  capture pas prise : " + n)); };

@@ -110,6 +110,11 @@ export function porteOuverture({ stock, maintenant = Date.now() } = {}) {
 export function repriseQuiOuvre(stock, search, uid, maintenant = Date.now()) {
   try { return ecranAOuvrir({ carte: lireCarte(lireJson(stock, CLE_REPRISE_ECRANS), uid), locale: repriseLocale(stock, uid), ongletsOk: TOUS_ONGLETS, search: String(search || ''), now: maintenant }); } catch (_) { return null; }
 }
+// (31 déc.) Le filtre de site de l'écran repris (« vinted », « ebay.offres »…), '' si rien n'est repris (un lien, Ma journée).
+export function filtreQuiOuvre(stock, search, uid, maintenant = Date.now()) {
+  if (/[?&]tab=/.test(String(search || ''))) return '';
+  try { const r = ecranAOuvrir({ carte: lireCarte(lireJson(stock, CLE_REPRISE_ECRANS), uid), locale: repriseLocale(stock, uid), ongletsOk: TOUS_ONGLETS, search: String(search || ''), now: maintenant }); return (r && typeof r.sub === 'string' && r.sub) || ''; } catch (_) { return ''; }
+}
 export function ecranQuiOuvre(stock, search, uid, maintenant = Date.now()) {
   const q = String(search || '');
   if (LIENS_AUTRES.test(q)) return null;
@@ -148,7 +153,7 @@ export function apercuCopie({ stock, search = '', maintenant = Date.now(), large
     // (17 déc.) Une autre version : seulement une copie qui sait sa table de drapeaux (`dt`) — ses feuilles sont jugées une fois
     // lue (src/copieEcran.js `feuillesIci`).
     if (build && String(e.build || '') !== build && !e.dt) return { raison: 'copie:build' };
-    return { uid: p.uid, ecran, ctx };
+    return { uid: p.uid, ecran, ctx, sub: filtreQuiOuvre(stock, search, p.uid, maintenant) };
   } catch (_) { return { raison: 'erreur' }; }
 }
 

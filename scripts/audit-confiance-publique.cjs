@@ -56,7 +56,8 @@ const PREUVES = {
   'auto-ebay': [['src/ecrans/Ebay.jsx', "load('vrm_ebay_retrait_auto', true) !== false"], ['api/ebay.js', "if (retraitEbayAllume(v) === false) return { status: 403"]],
   // (24 nov., main-vert) le lecteur de l'app a déménagé avec Comptabilite (découpe d'App.jsx).
   'auto-bordereaux': [[BG, 'async function bordereauxAutoActifs'], ['src/ecrans/Comptabilite.jsx', 'rows[0]?.data?.active === true']],
-  'limite-heure': [[BG, 'const ACTIONS_MAX_HEURE ='], [BG, 'const MONTEE_PALIERS =']],
+  // (31 déc., Julien : « même pour les nouveaux ») la montée d'un compte neuf est RETIRÉE : la preuve est `MONTEE_RETIREE`.
+  'limite-heure': [[BG, 'const ACTIONS_MAX_HEURE ='], [BG, 'const MONTEE_RETIREE = true;']],
   'limite-jour': [[BG, 'const DISCRETION_JOUR_DEFAUT ='], ['src/discretion.js', 'export const PAR_JOUR_DEFAUT']],
   'limite-une': [[BG, '_fileRequetes = suite.then']],
   'limite-pause': [[BG, 'const PAUSE_PALIERS_MIN ='], [BG, 'const PRUDENCE_ACTIONS_HEURE =']],
@@ -122,7 +123,6 @@ const PREUVES = {
   if (!silencieux) console.log('\n── N. les nombres de la page sont ceux du code');
   const chiffre = (id) => { const m = new RegExp(`data-chiffre="${id}">([^<]+)<`).exec(html); return m ? m[1].trim() : null; };
   const paliers = (() => { const m = /const PAUSE_PALIERS_MIN = \[([^\]]+)\]/.exec(bg); return m ? m[1].split(',').map(Number) : null; })();
-  const montee = (() => { const m = /const MONTEE_PALIERS = \[([^\]]+)\]/.exec(bg); return m ? m[1].split(',').map(Number) : null; })();
   const fa = lire('src/favorisAuto.js'), defaut = (/export const AUTO_DEFAUT = Object\.freeze\((\{[^)]*\})\)/.exec(fa) || [])[1];
   let auto = null; try { auto = defaut ? vm.runInNewContext('(' + defaut + ')') : null; } catch (_) { auto = null; }
   const relais = lire('src/freinRelaisVinted.js');
@@ -139,7 +139,10 @@ const PREUVES = {
   ];
   for (const [id, code, nom] of attendus) dit(Number.isFinite(code) && chiffre(id) === String(code), `N ${id} : la page dit ${chiffre(id)}, le code (${nom}) dit ${code}`);
   dit(Number(nombre(lire('src/discretion.js'), /export const PAR_JOUR_DEFAUT = (\d+)/)) === Number(chiffre('actions-jour')), 'N le plafond du jour de l’app (PAR_JOUR_DEFAUT) est le même');
-  dit(montee && chiffre('montee') === montee.slice(0, -1).join(', ') + ' puis ' + montee[montee.length - 1], `N montée d’un compte neuf : la page dit « ${chiffre('montee')} », le code ${montee}`);
+  // (31 déc.) la montée en douceur RETIRÉE (Julien : « 38 minutes pour une publication… même pour les nouveaux ») : la page ne promet
+  //   plus aucun palier de compte neuf, et le code n'en applique aucun.
+  const liH = (/<li data-affirmation="limite-heure">([\s\S]*?)<\/li>/.exec(html) || [])[1] || '';
+  dit(/const MONTEE_RETIREE = true;/.test(bg) && chiffre('montee') === null && liH && !/monte en douceur|premières semaines|10, 20/.test(liH) && /compte neuf/.test(liH), 'N compte neuf : aucun palier promis (« même pour les nouveaux »), la page dit SA cadence dès le premier jour', liH);
 
   // ── G. Les règles elles-mêmes ──────────────────────────────────────────────
   if (!silencieux) console.log('\n── G. les règles que la page promet');

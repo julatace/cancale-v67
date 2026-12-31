@@ -23,6 +23,7 @@ import { JourneeInstantanee } from './JourneeInstantanee.jsx';
 import { fmt } from './format.js';
 import { apercuOuverture, cadreUtilisable, apercuCopie } from './ouvertureInstantanee.js';
 import { copieDAutreCase } from './achats/caseAchats.js';
+import { siteDeCopie, copieDuSite } from './copieSite.js';
 // (20 nov., affichage instantané) La COPIE de l'écran qui s'ouvre (src/copieEcran.js) : sa coque copiée, peinte telle
 // quelle (inerte, datée) avant l'app. Lue d'IndexedDB (400 ms au plus) ; gardée en mémoire pour la coque de l'app,
 // qui la montre à la même place dès son premier rendu.
@@ -155,6 +156,7 @@ async function ouvrirAvecCopie({ stock, search }) {
   ]);
   clearTimeout(minuteur);
   if (!copie || !copie.coque) { try { window.__vrmApercuCopie = 'pas-lue'; } catch (_) {} return false; }
+  if (!copieDuSite(copie, siteDeCopie(d.ecran, d.sub))) { try { window.__vrmApercuCopie = 'autre-site'; } catch (_) {} return false; }   // (31 déc.) jamais la copie d'eBay à l'ouverture de Vinted
   if (copieDAutreCase(copie, d.ecran)) { try { window.__vrmApercuCopie = 'autre-case'; } catch (_) {} return false; }   // (10 déc.) Achats : jamais une autre case que SON choix
   const peint = await peindreCopie(copie);
   try { window.__vrmApercuCopie = peint ? 'oui:' + d.ecran : 'pas-peinte'; } catch (_) {}

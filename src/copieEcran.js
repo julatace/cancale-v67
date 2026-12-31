@@ -187,7 +187,7 @@ export function feuillesIci(c, doc = (typeof document !== 'undefined' ? document
 }
 // (31 déc. — Julien : « Je suis sur Vinted et ça me montre eBay ») + `ctx` : site, onglet, comptes, filtres, offre (src/cleCopie.js).
 export const cleCopie = (owner, ecran, ctx = '') => `vrm_copie_${MUT_COMPTE ? '' : propreOwner(owner)}_${ecran}${ctx ? '~' + ctx : ''}`;
-export const MAX_CONTEXTES = 4;   // copies gardées par écran (les plus récentes)
+export const MAX_CONTEXTES = 6;   // copies gardées par écran (les plus récentes)
 
 // ── Le jour local (une copie ne se montre que le jour de sa capture) ─────────
 const jourIso = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
