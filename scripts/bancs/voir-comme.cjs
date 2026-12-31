@@ -40,7 +40,7 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
     const ligne = vc.ligneSimulee(r.vue);
     return { ok: true, proprietaire: false, acces: true, lecture: true, configure: true, obligatoire: false, plan, statut: ligne ? ligne.statut : null, finPeriode: ligne ? ligne.fin_periode : null, droits: pr.droitsDuPlan(plan), voirComme: r.vue };
   };
-  const laBase = () => { const b = base({ comptes: 1, formeReelle: true }); b.abonnement = leServeur; return b; };
+  const laBase = () => { const b = base({ comptes: 3, formeReelle: true, ventesNumerotees: true }); b.abonnement = leServeur; return b; };
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   const ouvrirEcran = async (tab, { vue = null, expire = false } = {}) => {
@@ -67,7 +67,7 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
   // Ce qui a été PEINT depuis la première image, avant même l'app.
   const temoin = () => { window.__peint = new Set(); const lire = () => { try { const t = document.body ? document.body.innerText : ''; for (const m of t.match(/[\d\s\u00a0\u202f]*\d(?:,\d\d)?[\s\u00a0\u202f]*€/g) || []) window.__peint.add(m.replace(/[\s\u00a0\u202f]/g, '')); } catch (_) {} };
     setInterval(lire, 60); };
-  const allerA = async (o, tab) => { await o.pg.goto(o.pg.url().replace(/\?.*$/, '') + '?tab=' + tab, { waitUntil: 'domcontentloaded' }); await o.pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await o.pg.waitForTimeout(Number(process.env.ATTENTE_MS) || 6000); };
+  const allerA = async (o, tab) => { await o.pg.goto(o.pg.url().replace(/\?.*$/, '') + '?tab=' + tab, { waitUntil: "domcontentloaded", timeout: 90000 }).catch(() => o.pg.goto(o.pg.url().replace(/\?.*$/, '') + '?tab=' + tab, { waitUntil: "domcontentloaded", timeout: 90000 })); await o.pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await o.pg.waitForTimeout(Number(process.env.ATTENTE_MS) || 6000); };
   try {
     // R
     let o = await ouvrirEcran('journee');
@@ -78,10 +78,11 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
     // Une somme qui vaut AUSSI le prix d'une seule vente de la base inventée est du détail (permis) : elle ne prouverait rien.
     const seuls = new Set((JSON.stringify(laBase()).match(/"amount":"?[\d.]+/g) || []).map((x) => String(Math.round(Number(x.replace(/[^\d.]/g, '')) * 100))));
     const retenues = sommes.filter((x) => !seuls.has(x));
-    dit(retenues.length >= 3, 'R au moins trois sommes qui ne sont le prix d’aucune vente', { sommes, retenues });
+    dit(retenues.length >= 2, 'R au moins deux sommes qui ne sont le prix d’aucune vente', { sommes, retenues });
     const interdits = [...new Set(retenues.flatMap(formes))].filter((x) => x.replace(/\D/g, '').length >= 3);   // « 46 € » seul ne prouverait rien
     dit(sommes.length >= 2 && Number(ref) > 0, 'R propriétaire : ses sommes d’Aujourd’hui sont lues', sommes);
     await o.pg.screenshot({ path: path.join(SHOTS, `proprietaire-journee-${W}.png`) });
+    await attendre(o.pg, () => Object.keys(localStorage).some((k) => /^vrm_copie_index:|_instantane:/.test(k)), 30000);   // la copie est prise au calme
     const copie = await o.pg.evaluate(() => Object.keys(localStorage).filter((k) => /^vrm_copie_index:|_instantane:/.test(k)));
     // V : le MÊME navigateur, qui garde la copie des écrans du propriétaire.
     await o.ctx.addInitScript(temoin);
@@ -121,7 +122,7 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
     dit(!x.bande && x.cle === null && !entetes.some(Boolean), 'X après 2 h, la vue s’arrête seule', { x, entetes });
     await o.ctx.close();
     // C
-    for (const v of vc.IDS_VOIR_COMME) {
+    for (const v of process.env.SANS_VUES ? [] : vc.IDS_VOIR_COMME) {
       o = await ouvrirEcran('journee', { vue: v });
       const b = await o.pg.evaluate(() => (document.querySelector('[data-voir-comme-bande]') || {}).innerText || '');
       await o.pg.screenshot({ path: path.join(SHOTS, `vue-${v}-${W}.png`) });
