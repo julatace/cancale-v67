@@ -50,6 +50,7 @@ import './achats/achats-boutons.css'; // (21 déc.) la tuile d'Achats, aussi pou
 import './designV2/argent-v2.css'; // (8 nov.) style de ./composants/SelectionSerie.jsx, gardé à sa place (son écran est chargé à la demande)
 import { estCommandePlateforme, estEcriturePlateforme, refusPanneau, ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from './actionsExtension.js';   // (20 nov., décision de Julien) aucun geste de plateforme dans l'app
 import { poserExtensionIci, poserPanneauRetard, ouvrirPanneau } from './ouvrirPanneau.js';
+import { observerTaille } from './tailleObservee.js';
 import { poserFaitsAgir, poserEnvoiAgir, poserReverifAgir, agirMaintenant } from './agir/porte.js';
 import { poserSourcesSneakers } from './sneakers/sources.js';   // (28 nov., lot sneakers-cote) les lectures de la feuille Sneakers, à la demande (main-vert : le registre seul au démarrage)
 import { texteRaison as texteRaisonAgir, texteCourt as texteCourtAgir, CreerVintedAgir, publierLbcDepuisVrm, EbayLectureSeule, supprimerLbcAgir, compteLbcDe } from './agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) LA porte de tous les gestes
@@ -20416,9 +20417,9 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
     const el=navRef.current; if(!el) return undefined;
     const poser=()=>{ try{ const h=Math.round(el.getBoundingClientRect().height); if(h>0){ document.documentElement.style.setProperty('--vrm-barre-bas', h+'px'); try{ const v=h+'|'+(window.innerWidth||0); if(localStorage.getItem(CLE_BARRE_BAS)!==v) localStorage.setItem(CLE_BARRE_BAS, v); }catch(_){} } }catch(_){} };
     poser();
-    let ro=null; try{ ro=new ResizeObserver(poser); ro.observe(el); }catch(_){}
+    const fin=observerTaille([el],poser);
     window.addEventListener('resize',poser);
-    return ()=>{ window.removeEventListener('resize',poser); try{ ro&&ro.disconnect(); }catch(_){} };
+    return ()=>{ window.removeEventListener('resize',poser); fin(); };
   },[]);
   // (11 nov., lot DJ3) Colis n'est plus dans la barre : le nombre de colis à poster
   // (`vrm_colis_aposter`) est porté par Ventes, là où on les poste désormais.
