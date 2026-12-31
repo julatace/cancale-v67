@@ -55,15 +55,23 @@
     return page('moncompte', tete + `<div class="mc31-g"><div>${cps}</div><div>${compte}${ext}</div></div><section class="mc31-s"><h2 class="mc31-h">${esc(T('pg9_infos'))}</h2><div class="pg9-o">${lien('legal/cgv.html', 'pg9_cgv')}${lien('legal/confidentialite.html', 'pg9_confid')}${lien('legal/mentions-legales.html', 'pg9_mentions')}</div></section>`);
   }
   // ABONNEMENT : l'offre LUE au serveur, ce qui reste, puis la gestion (échéance, résilier, factures, carte : le dessin de la feuille).
-  function abonnement({ nom, prix, ia, comptes, gestion, passu, proprio }) {
+  function abonnement({ plan, prixDe, nom, prix, ia, comptes, gestion, passu, proprio }) {
     const jauge = (k, x, max) => `<li data-pg9-quota="${k}"><span><b>${esc(T(k))}</b>${x != null && max > 0 ? `<i class="pg9-j" aria-hidden="true"><i style="width:${Math.min(100, Math.round(x / max * 100))}%"></i></i>` : ''}</span><b>${x != null && max > 0 ? esc(T('pg9_n_sur', { n: nb(x), m: nb(max) })) : '—'}</b></li>`;
     // (28 déc., finitions) L'IA dite comme sur la page « L'IA » : CE QUI RESTE, « 22 sur 25 restantes », réponses ET annonces (même lecture,
     //    `IC.reste`) ; pas lu ⇒ « — » ; sans compteur (illimitée) ⇒ rien. Les comptes : les places RESTANTES, comme « Mon compte ».
     const resteIa = (x) => `<li data-pg9-quota="ia-${esc(x.quoi)}" data-pg9-reste="${x.reste}" data-pg9-total="${x.t}"><span><b>${esc(T('iac_v_q_' + x.quoi))}</b><i class="pg9-j" aria-hidden="true"><i style="width:${Math.min(100, Math.round(x.reste / x.t * 100))}%"></i></i></span><b>${esc(T(x.reste <= 1 ? 'iac_v_q_resteSur1' : 'iac_v_q_resteSur', { n: nb(x.reste), t: nb(x.t) }))}</b></li>`;
     const lignesIa = ia === null ? '' : Array.isArray(ia) ? ia.map(resteIa).join('') : ['reponses', 'annonces'].map((k) => `<li data-pg9-quota="ia-${k}"><span><b>${esc(T('iac_v_q_' + k))}</b></span><b>—</b></li>`).join('');
     const q = [lignesIa, comptes ? jauge('pg9_places', Number.isInteger(comptes.utilises) && Number.isInteger(comptes.plafond) ? Math.max(0, comptes.plafond - comptes.utilises) : null, comptes.plafond) : ''].filter(Boolean).join('');
-    return page('abonnement', `<div class="pg9-2"><section class="pg9-c" data-pg9-offre="${esc(nom || '')}"><h2>${esc(T('pg9_offre'))}</h2><ul class="pg9-l"><li><span><b>${esc(nom || '—')}</b><small>${esc(passu ? T('pg9_pas_lu') : proprio ? T('of8_proprio') : prixLangue(prix))}</small></span><button type="button" class="pg9-b" data-plein data-offres-ouvrir="">${esc(T('pg9_changer_offre'))}</button></li></ul>${gestion && gestion.abo ? gestion.abo : ''}</section>${q ? carte(T('pg9_utilise'), `<ul class="pg9-l">${q}</ul>`) : ''}</div>${(gestion && gestion.suite) || ''}`);
+    // 31 déc. (refonte « carré ») : l'offre et SON prix en en-tête d'état (le prix LU au serveur, jamais écrit ici) ; « Changer d'offre » à droite ;
+    //    les trois offres en carrés (le prix lu, sinon « — » ; la sienne dit « Ton offre », son prix n'est pas redit) ; dessous, ce qui reste et SON abonnement.
+    const sien = (id) => plan === id || (id === 'pro' && plan === 'solo');
+    const tuile = (id) => `<button type="button" class="ab31-o" data-offres-ouvrir="${id}"${sien(id) ? ' data-ab31-sienne' : ''}><b>${esc(T('of_' + id))}</b><span>${sien(id) ? `<em>${esc(T('of8_ton_offre'))}</em>` : esc(prixDe ? prixLangue(prixDe(id)) || '—' : '—')}</span><small>${esc(T('of8_pour_' + id))}</small></button>`;
+    const sous = passu ? T('pg9_pas_lu') : proprio ? T('of8_proprio') : '';
+    return page('abonnement', `<header class="ux-tete mc31-t" data-pg9-offre="${esc(nom || '')}"><div><strong>${esc([nom || '—', passu || proprio ? '' : prixLangue(prix)].filter(Boolean).join(' · '))}</strong>${sous ? `<span class="ux-s">${esc(sous)}</span>` : ''}</div><button type="button" class="pg9-b" data-offres-ouvrir="">${esc(T('pg9_changer_offre'))}</button></header>`
+      + `<section class="mc31-s"><h2 class="mc31-h">${esc(T('ab31_offres'))}</h2><div class="ab31-g">${['extension', 'pro', 'illimite'].map(tuile).join('')}</div></section>`
+      + `<div class="mc31-g">${q ? `<section class="mc31-s"><h2 class="mc31-h">${esc(T('pg9_utilise'))}</h2><div class="mc31-c ab31-c"><ul class="pg9-l">${q}</ul></div></section>` : ''}${gestion && gestion.abo ? `<section class="mc31-s"><h2 class="mc31-h">${esc(T('ab8_titre'))}</h2><div class="mc31-c ab31-c">${gestion.abo}</div></section>` : ''}</div>${(gestion && gestion.suite) || ''}`);
   }
+
   // 31 déc. (refonte « carré », maquette approuvée) : le dessin des écrans refaits — ici, dans un fichier du panneau, pas dans
   //    chaque page Vinted (scripts/audit-panneau-demande.cjs A4). vrm-badge.js le pose une fois dans l'ombre du panneau.
   const css31 = `
@@ -154,6 +162,16 @@
   .mc31-plus { display: flex; align-items: center; justify-content: center; min-height: 48px; color: var(--n-encre); font: 600 13.5px/20px var(--n-police, system-ui); text-decoration: none; }
   .mc31-q { margin-top: 10px; padding: 14px 16px; border: 1px solid var(--f2); border-radius: 14px; } .mc31-q .pg9-o { margin-top: 10px; }
   @media (max-width: 900px) { .mc31-g { grid-template-columns: minmax(0, 1fr); } }
+  /* ABONNEMENT (31 déc.) : l'offre en en-tête, les trois offres en carrés touchables (la sienne au contour teal), ce qui reste et SON abonnement en cartes. */
+  .pg9[data-pg9="abonnement"] { gap: 0; padding-top: 18px; }
+  .ab31-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .ab31-o { appearance: none; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 112px; margin: 0; padding: 16px 18px; border: 1px solid var(--f); border-radius: 14px; background: var(--n-carte); color: var(--n-encre); font: inherit; text-align: left; cursor: pointer; transition: transform 120ms ease-out, border-color 160ms ease-out; }
+  .ab31-o:hover { border-color: var(--f2); } .ab31-o:active { transform: scale(.985); } .ab31-o:focus-visible { outline: 2px solid var(--vif, #5BC6CC); outline-offset: 2px; }
+  .ab31-o > b { font: 700 17px/22px var(--n-police, system-ui); } .ab31-o > span { font: 600 14px/20px var(--n-police, system-ui); font-variant-numeric: tabular-nums; } .ab31-o > small { margin-top: auto; font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .ab31-o[data-ab31-sienne] { border-color: color-mix(in srgb, var(--vif, #5BC6CC) 55%, transparent); background: color-mix(in srgb, var(--vif, #5BC6CC) 7%, var(--n-carte)); } .ab31-o em { font-style: normal; color: var(--vif, #5BC6CC); }
+  .ab31-c { padding: 14px 16px; } .ab31-c > .pg9-l li { padding: 8px 0; } .ab31-c :is(.ab9, .of8-pl8) { box-shadow: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; background: none !important; } .ab31-c .ab9 { display: block; } .ab31-c .of8-pl8 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .ab31-c .of8-pl8 > p { flex: 1 1 100%; margin: 0 0 4px; }
+  .pg9[data-pg9="abonnement"] > .ab9 { margin-top: 0; }
+  @media (max-width: 760px) { .ab31-g { grid-template-columns: minmax(0, 1fr); } .ab31-o { min-height: 0; } }
   @layer vrm-ordi { :is(#z9, .vx6) .at9 { margin: 6px 0 18px !important; padding: 0 16px !important; & > .cre9 { width: auto !important; flex: none; } & .ux-s { display: none; } }
   :is(#z9, .vx6) .rg9 { margin: 18px 0 20px !important; padding: 0 16px !important; & > h4 { margin: 0 2px 10px; font: 600 13px/18px var(--n-police); color: var(--n-encre); } }
   .rg9-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px;

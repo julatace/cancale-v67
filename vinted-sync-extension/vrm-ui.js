@@ -951,6 +951,7 @@
     lg_secours_envoi: { fr: "vrm.center ne répond pas : envoyé par la voie directe {q} ({t}).", en: "vrm.center is not responding: sent by the direct route {q} ({t}).", es: "vrm.center no responde: enviado por la vía directa {q} ({t}).", it: "vrm.center non risponde: inviato per la via diretta {q} ({t}).", de: "vrm.center antwortet nicht: über den direkten Weg gesendet {q} ({t})." },
     pg9_offre: { fr: "Ton offre", en: "Your plan", es: "Tu plan", it: "Il tuo piano", de: "Dein Tarif" },
     pg9_changer_offre: { fr: "Changer d’offre", en: "Change plan", es: "Cambiar de plan", it: "Cambia piano", de: "Tarif wechseln" },
+    ab31_offres: { fr: "Les offres", en: "Plans", es: "Los planes", it: "I piani", de: "Die Tarife" },
     pg9_utilise: { fr: "Ce qui reste", en: "What’s left", es: "Lo que queda", it: "Cosa resta", de: "Was übrig ist" },   // (28 déc.) Abonnement dit ce qui RESTE, comme « L’IA »
     ann9_prix: { fr: "Changer le prix", en: "Change the price", es: "Cambiar el precio", it: "Cambia il prezzo", de: "Preis ändern" },
     // (26 déc.) LA PAGE « OFFRES » (vrm-offres.js) : la règle, les messages, les offres reçues, les prix planchers, ce qui a été fait.
