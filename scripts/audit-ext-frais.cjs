@@ -152,19 +152,28 @@ const SENDER = { tab: { id: 7, url: 'https://www.vinted.fr/member/111', status: 
     const m = /\/\/ ══ 29 déc\.[^\n]*<geste-delibere>[\s\S]*?\/\/ <\/geste-delibere>/.exec(ui);
     if (!m) dit(false, 'D0 · le bloc <geste-delibere> existe dans vrm-ui.js');
     else {
-      let maint = 1000; const ecoutes = { window: {} };
+      // 31 déc. au soir (Julien : « souvent, quand tu cliques, ça ne marche pas ») : l'appui est jugé à SON heure, pas à celle de sa livraison ;
+      //   un bouton redessiné garde son âge ; redessiné entre l'appui et le relâcher, le geste passe au nouveau. Le reste ne change pas.
+      let maint = 1000; const ecoutes = { window: {} }, minut = [];
       const win = { addEventListener: (t, fn) => { ecoutes.window[t] = fn; } };
-      const ctx = vm.createContext({ window: win, performance: { now: () => maint }, Date, WeakMap, Number });
+      const ctx = vm.createContext({ window: win, performance: { now: () => maint }, Date, WeakMap, Number, Math, setTimeout: (fn) => { minut.push(fn); }, chrome: { runtime: {}, storage: { local: { set() {} } } } });
       vm.runInContext(m[0] + '\nthis.armer = armerDelibere; this.geste = gesteDelibere;', ctx);
-      const bouton = () => { const l = {}; return { l, addEventListener: (t, fn) => { l[t] = fn; } }; };
-      const clic = (o = {}) => ({ isTrusted: true, timeStamp: maint, detail: 1, ...o });
-      { const b = bouton(); ctx.armer(b); maint += 900; b.l.pointerdown({ isTrusted: true }); maint += 80; dit(ctx.geste(b, clic()) === true, 'D1 · appui puis clic sur le bouton visible : oui'); }
-      { const b = bouton(); ctx.armer(b); maint += 100; b.l.pointerdown({ isTrusted: true }); maint += 80; dit(ctx.geste(b, clic()) === false, 'D2 · bouton apparu sous le doigt 100 ms avant : non'); }
-      { const b = bouton(); ctx.armer(b); maint += 900; b.l.pointerdown({ isTrusted: true }); const ts = maint; maint += 3000; dit(ctx.geste(b, clic({ timeStamp: ts })) === false, 'D3 · clic livré 3 s plus tard (page gelée) : non'); }
-      { const b = bouton(); ctx.armer(b); maint += 900; dit(ctx.geste(b, clic()) === false, 'D4 · clic sans appui sur CE bouton : non'); }
-      { const b = bouton(); ctx.armer(b); maint += 900; b.l.focus(); dit(ctx.geste(b, clic({ detail: 0 })) === false, 'D5 · Entrée sur un focus posé par VRM : non'); }
-      { const b = bouton(); ctx.armer(b); maint += 900; ecoutes.window.keydown({ isTrusted: true, key: 'Tab' }); maint += 50; b.l.focus(); maint += 300; dit(ctx.geste(b, clic({ detail: 0 })) === true, 'D6 · Entrée après SON Tab : oui'); }
-      { const b = bouton(); ctx.armer(b); maint += 900; b.l.pointerdown({ isTrusted: true }); maint += 80; dit(ctx.geste(b, clic({ isTrusted: false })) === false, 'D7 · événement fabriqué : non'); }
+      const bouton = () => { const l = {}; return { l, isConnected: true, getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 44 }), addEventListener: (t, fn) => { l[t] = fn; } }; };
+      const ev = (el, o = {}) => ({ isTrusted: true, timeStamp: maint, detail: 1, clientX: 50, clientY: 20, composedPath: () => (el ? [el] : []), ...o });
+      const bas = (el, o) => ecoutes.window.pointerdown(ev(el, o)), haut = (el, o) => ecoutes.window.pointerup(ev(el, o));
+      const seul = () => { maint += 60000; };   // le bouton d'avant est loin : aucun âge hérité
+      { seul(); const b = bouton(); ctx.armer(b); maint += 900; bas(b); maint += 80; dit(ctx.geste(b, ev(b)) === true, 'D1 · appui puis clic sur le bouton visible : oui'); }
+      { seul(); const b = bouton(); ctx.armer(b); maint += 100; bas(b); maint += 80; dit(ctx.geste(b, ev(b)) === false, 'D2 · bouton apparu sous le doigt 100 ms avant : non'); }
+      { seul(); const b = bouton(); ctx.armer(b); maint += 900; const t0 = maint; maint += 3000; bas(b, { timeStamp: t0 }); dit(ctx.geste(b, ev(b, { timeStamp: t0 + 60 })) === true, 'D3 · SON clic livré 3 s plus tard (page occupée), bouton visible quand il a appuyé : oui'); }
+      { seul(); const t0 = maint; maint += 2000; const b = bouton(); ctx.armer(b); maint += 900; bas(b, { timeStamp: t0 }); dit(ctx.geste(b, ev(b, { timeStamp: t0 + 60 })) === false, 'D3b · clic d’AVANT que le bouton n’existe, livré dessus par une page gelée : non'); }
+      { seul(); const b = bouton(); ctx.armer(b); maint += 900; dit(ctx.geste(b, ev(b)) === false, 'D4 · clic sans appui sur CE bouton : non'); }
+      { seul(); const b = bouton(); ctx.armer(b); maint += 900; b.l.focus(); dit(ctx.geste(b, ev(b, { detail: 0 })) === false, 'D5 · Entrée sur un focus posé par VRM : non'); }
+      { seul(); const b = bouton(); ctx.armer(b); maint += 900; ecoutes.window.keydown({ isTrusted: true, key: 'Tab' }); maint += 50; b.l.focus(); maint += 300; dit(ctx.geste(b, ev(b, { detail: 0 })) === true, 'D6 · Entrée après SON Tab : oui'); }
+      { seul(); const b = bouton(); ctx.armer(b); maint += 900; bas(b); maint += 80; dit(ctx.geste(b, ev(b, { isTrusted: false })) === false, 'D7 · événement fabriqué : non'); }
+      { seul(); const b = bouton(); ctx.armer(b); maint += 900; minut.splice(0).forEach((f) => f()); b.isConnected = false; const b2 = bouton(); ctx.armer(b2); maint += 40; bas(b2); maint += 60; dit(ctx.geste(b2, ev(b2)) === true, 'D8 · bouton redessiné 40 ms avant l’appui (le panneau l’est à chaque pouls) : oui'); }
+      { seul(); let agi = 0; const b = bouton(); ctx.armer(b, () => { agi++; }); maint += 900; minut.splice(0).forEach((f) => f()); bas(b); b.isConnected = false; const b2 = bouton(); ctx.armer(b2, () => { agi++; }); maint += 60; haut(b2); dit(agi === 1, 'D9 · redessiné ENTRE l’appui et le relâcher (aucun clic du navigateur) : l’arrêt part, une fois', agi);
+        haut(b2); dit(agi === 1, 'D9b · un relâcher sans appui ne fait rien', agi); }
+      { seul(); let agi = 0; const b = bouton(); ctx.armer(b, () => { agi++; }); maint += 100; bas(b); b.isConnected = false; const b2 = bouton(); ctx.armer(b2, () => { agi++; }); haut(b2); dit(agi === 0, 'D9c · redessiné, mais apparu 100 ms avant l’appui : non', agi); }
     }
   }
   console.log('« Republication terminée » seulement quand rien ne reste (série réelle)');
