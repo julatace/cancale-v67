@@ -36568,9 +36568,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 <div style={{flex:1,minWidth:0}}>
                   <div style={{fontSize:20,fontWeight:600,color:C.text,letterSpacing:'-0.02em'}}>Prix d'achat à compléter {fillBuyRows.length>0 && <Pourquoi label={tr('td.pourquoiCImportant')}>Tant qu'un coût manque, la vente compte comme 100&nbsp;% de marge : ton bénéfice et ton rapport comptable sont faussés.</Pourquoi>}</div>
                 </div>
+                <button className="vrm-icon-control" type="button" onClick={()=>setFillBuyOpen(false)} aria-label={tr('fd.fermer')} style={{flexShrink:0,border:'none',background:'transparent',color:C.muted,cursor:'pointer',padding:4}}><Icon name="close" size={18}/></button>
+              </div>
+              {/* (31 déc., v19-ventes) sur leur ligne : au téléphone ils passaient PAR-DESSUS le titre */}
+              <div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:8}}>
                 <Bouton variante="secondaire" className="vrm-b-petit" icone="camera" data-ticket-ouvrir="" onClick={()=>setTicketOuvert(true)}>{tr('tk.bouton')}</Bouton>
                 <Bouton variante="secondaire" className="vrm-b-petit" icone="copy" data-coller-ouvrir="" onClick={()=>setCollerOuvert(true)}>{tr('ac.coller.bouton')}</Bouton>
-                <button className="vrm-icon-control" type="button" onClick={()=>setFillBuyOpen(false)} aria-label={tr('fd.fermer')} style={{flexShrink:0,border:'none',background:'transparent',color:C.muted,cursor:'pointer',padding:4}}><Icon name="close" size={18}/></button>
               </div>
               {(()=>{ if (fillBuyN0.current < fillBuyRows.length) fillBuyN0.current = fillBuyRows.length;
                 const n0 = fillBuyN0.current, faits = Math.max(0, n0 - fillBuyRows.length), nPiste = Object.keys(fillBuySugg).length;
