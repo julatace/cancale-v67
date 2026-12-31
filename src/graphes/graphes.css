@@ -356,3 +356,5 @@ html body .gx .gx-tuile:focus-visible { outline: 2px solid var(--vrm-vif); outli
 .gx-tuile-couv { font-size: 12px; line-height: 16px; color: var(--gx-second); font-variant-numeric: tabular-nums; }
 .gx-ligne-vides { color: var(--gx-second) !important; } .gx-ligne-vides > b i { display: inline-block; width: 22px; margin-left: 4px; font-style: normal; color: var(--gx-second); }
 .gx-liste [data-gx-vides-liste][hidden] { display: none; } .gx-liste [data-gx-vides-liste] > .gx-ligne-choix { border-top: 1px solid var(--gx-trait) !important; }
+/* (1er janv. 2027) Le détail ouvert respire sous sa porte (« Vendu · ces 30 derniers jours » la touchait). */
+.vrm-stats-porte[aria-expanded="true"] { margin-bottom: 14px !important; }

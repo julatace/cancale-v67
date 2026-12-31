@@ -441,7 +441,7 @@ function Poste({ D, choisi, setChoisi, groupes, suite }) {
         <button key={q.id} type="button" role="tab" aria-selected={q.id === d.id ? 'true' : 'false'} className="gx-ligne-choix" onClick={() => prendre(q.id)} data-gx-choix={q.id} data-gx-choix-etat={q.etat} data-gx-choix-val={q.etat === 'lecture' ? '' : q.val || '—'}>
           {/* (29 déc., revue argent n° 8) Un nombre ne s'écrit qu'une fois : la ligne choisie le laisse à la grande carte, la grille des autres ne le répète pas. */}
           {/* (29 déc., chiffres) ce qui précise le nombre (« · déc. 2024 », « · marque connue ») se lit sur sa propre ligne, jamais coupé par « … ». */}
-          <span className="gx-ligne-nom">{String(q.nom || '').split(' · ')[0]}{String(q.nom || '').includes(' · ') ? <small className="gx-ligne-sous">{String(q.nom).split(' · ').slice(1).join(' · ')}</small> : null}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' || (q.id === d.id && q.etat === 'lu') || enTuile.has(q.id) ? '\u00a0' : q.val || '—'}</b></button>);
+          <span className="gx-ligne-nom">{String(q.nom || '').split(' · ')[0]}{String(q.nom || '').includes(' · ') ? <small className="gx-ligne-sous">{String(q.nom).split(' · ').slice(1).join(' · ')}</small> : null}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' || (q.id === d.id && (q.etat === 'lu' || rien)) || enTuile.has(q.id) ? '\u00a0' : q.val || '—'}</b></button>);
   // LA GRILLE : tous les autres sujets, dans le même dessin, visibles en défilant ; un cadre touché passe en grand, en haut. Un sujet sans rien
   // de lu reste dans la liste seulement (jamais un mur de tirets).
   const autres = D.filter((q) => q.id !== d.id && q.etat === 'lu'), monter = (id) => { setChoisi(id); if (haut.current) haut.current.scrollIntoView({ block: 'start', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
@@ -455,7 +455,7 @@ function Poste({ D, choisi, setChoisi, groupes, suite }) {
         {L.map(rangee)}
       </React.Fragment>)}
         {plier ? <><button type="button" className="gx-ligne-choix gx-ligne-vides" aria-expanded={vides ? 'true' : 'false'} onClick={() => setVides((v) => !v)} data-gx-vides={String(nPlies)}><span className="gx-ligne-nom">{tr('gx.vides')}</span><span/><b>{nPlies}<i aria-hidden="true">{vides ? '−' : '+'}</i></b></button>
-          <div hidden={!vides} data-gx-vides-liste="">{D.filter(plie).map(rangee)}</div></> : null}</div>
+          <div hidden={!vides} className="gx-vides-liste" data-gx-vides-liste="">{D.filter(plie).map(rangee)}</div></> : null}</div>
     </div>
     {suite === undefined ? grille : suite ? createPortal(grille, suite) : null}</>
   );

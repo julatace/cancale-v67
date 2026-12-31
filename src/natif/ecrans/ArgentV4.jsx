@@ -193,9 +193,11 @@ export function VueArgentV4({ V, montant, avant = null }) {
     : raison ? <span className="n-v4a-raison" data-arg-raison={pasLusH ? 'comptes' : H.raison || 'rien'} data-arg-pas-lus={pasLusH ? String(pasLusH) : undefined}>{raison.charAt(0).toUpperCase() + raison.slice(1)}
     {nomsH.length ? <Pourquoi attrs={{ 'data-arg-pas-lus-noms': nomsH.join(',') }}>{tr('v4g.pasLusNoms', { noms: nomsH.join(', ') })}</Pourquoi> : null}</span> : null;
   const pilEnHaut = lu && hv == null && !!pilManque;
+  // (1er janv. 2027) Aucune vente : la réponse prend la place du grand chiffre (« Aucune vente »), plus un trou au-dessus d'elle.
+  const rienEnHaut = !!raison && !versCalcul && !pasLusH && (H.raison || 'rien') === 'rien';
   // (16 déc., revue-parfaite-c) Pas su avec la pilule en haut : la ligne du dessous GARDE sa place (la géométrie de l'attente,
   // onglets-v3 V1 : rien ne bouge à la lecture) et dit, en une phrase, ce que la pilule ouvre — plus de ligne vide.
-  const sous = !lu ? '' : pilEnHaut ? (marge || <span data-arg-manque-sous="">{tr('v4g.manqueSous')}</span>) : <>{marge}{marge && (manque || raison) ? ' · ' : ''}
+  const sous = !lu || rienEnHaut ? '' : pilEnHaut ? (marge || <span data-arg-manque-sous="">{tr('v4g.manqueSous')}</span>) : <>{marge}{marge && (manque || raison) ? ' · ' : ''}
     {pilManque}
     {raisonEl}</>;
   const R = V ? V.recu : null;
@@ -280,16 +282,16 @@ export function VueArgentV4({ V, montant, avant = null }) {
       {V && !V.cote && coteAvant && Array.isArray(V.quatre) && V.joursAttente ? <div className="n-v4a-cote" data-arg-cote-attente="" aria-hidden="true"><div className="n-v4a-cote-attente"><i/><i/><i/></div></div> : null}
       {V && V.cote ? <div className="n-v4a-cote" data-arg-cote={V.cote.valeur}><Segmente forme="pilules" libelle={tr('cote.aria')} valeur={V.cote.valeur} onChange={V.cote.onChoisir}
         options={[{ cle: 'vinted', libelle: tr('cote.vinted'), attrs: { 'data-arg-cote-choix': 'vinted' } }, { cle: 'ebay', libelle: tr('cote.ebay'), attrs: { 'data-arg-cote-choix': 'ebay' } }, { cle: 'tous', libelle: tr(V.cote.autres ? 'cote.tous' : 'cote.deux'), attrs: { 'data-arg-cote-choix': 'tous' } }]}/></div> : null}
-      {Q4 ? <QuatreCarres montant={montant} periode={V.periode} jours={V.jours || null} cases={Q4.map((q) => ({ ...q, attrs: { ...(q.attrs || {}), ...((!unCote && ((q.cle === 'vendu' && recuLigneV) || (q.cle === 'recu' && recuLigneR))) || { attrs: {} }).attrs, 'data-arg-benef-lignes': undefined } }))}/> : null}
-      {Q4 && !V.jours && V.joursAttente ? <BarresAttente titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')}/> : null}
+      {Q4 ? <QuatreCarres montant={montant} periode={V.periode} jours={V.jours || null} cases={Q4.map((q) => ({ ...q, valeur: q.valeur === undefined && baseKO ? null : q.valeur, attrs: { ...(q.attrs || {}), ...((!unCote && ((q.cle === 'vendu' && recuLigneV) || (q.cle === 'recu' && recuLigneR))) || { attrs: {} }).attrs, 'data-arg-benef-lignes': undefined } }))}/> : null}
+      {Q4 && !V.jours && V.joursAttente && baseKO ? <p className="q4-g q4-lu" data-arg-jours-base="">{tr('ee.liste.pasLue')}</p> : Q4 && !V.jours && V.joursAttente ? <BarresAttente titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')}/> : null}
       {Q4 && V.jours ? <BarresVenduRecu titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')} J={V.jours} montant={montant} court={courtEur} libDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour) : String(Number(x.jour.slice(8))))} nomDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour, 'long') : jourLettre(x.jour))}/> : null}
       {unCote ? <BlocCote C={V.cote} A={V.cote.valeur === 'vinted' ? A : null} montant={montant}/> : <>
       <div className={cx('n-v4a-haut', Q4 && (V.jours || V.joursAttente) && 'is-q4')} data-arg-un-site={plusieursSites ? undefined : ''}>
         <div className="n-v4a-haut-g">
           <div className="n-v4a-tete2">
             <GrandChiffre libelle={!V ? '' : tr(H && H.notion === 'brut' ? 'v4g.brutEn' : 'v4g.beneficeEn', { p: V.periode })}
-              valeur={!lu ? undefined : hv == null ? (pilEnHaut ? <><span className="n-v4-inconnu" data-v4-inconnu="">—</span>{pilManque}{raisonEl}</> : null) : (hv < 0 && Math.round(Math.abs(hv) * 100) ? '−' : '') + chiffreHeros(Math.abs(hv))} unite={hv == null ? '' : '€'} sous={sous}
-              attrs={{ 'data-arg-heros': 'benefice', 'data-arg-heros-inconnu': lu && hv == null ? (raison && !pasLusH && (H.raison || 'rien') === 'rien' ? 'rien' : '') : undefined, 'data-benef-notion': lu && H ? H.notion : '', 'data-arg-heros-cents': hv == null ? '' : String(Math.round(hv * 100)), 'data-arg-marge': lu && H && H.marge != null ? String(Math.round(H.marge * 1000) / 10) : '' }}/>
+              valeur={!lu ? undefined : hv == null ? (pilEnHaut ? <><span className="n-v4-inconnu" data-v4-inconnu="">—</span>{pilManque}{raisonEl}</> : rienEnHaut ? raisonEl : null) : (hv < 0 && Math.round(Math.abs(hv) * 100) ? '−' : '') + chiffreHeros(Math.abs(hv))} unite={hv == null ? '' : '€'} sous={sous}
+              attrs={{ 'data-arg-heros': 'benefice', 'data-arg-heros-inconnu': lu && hv == null ? (rienEnHaut ? 'rien' : '') : undefined, 'data-benef-notion': lu && H ? H.notion : '', 'data-arg-heros-cents': hv == null ? '' : String(Math.round(hv * 100)), 'data-arg-marge': lu && H && H.marge != null ? String(Math.round(H.marge * 1000) / 10) : '' }}/>
             {recuVisible.length ? <ListeChiffres lignes={recuVisible} attrs={{ 'data-arg-recu-liste': '' }}/> : null}
             {/* (17 déc., lot-annule) « Peut-être faux : 1 vente annulée non reliée » : le chiffre ne change pas, la ligne le dit. */}
             {V && V.cle ? <AvertAnnulation mois={String(V.cle)} lieu="argent"/> : null}
@@ -469,9 +471,11 @@ export function FacturesV4({ F, montant }) {
       {L === undefined ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-lecture': '' }}>
         {[0, 1].map((k) => <LigneListe key={k} icone={<IconeV3 nom="doc" taille={18}/>} titre={<span className="n-v4-os n-v4a-os-titre" aria-hidden="true"/>} sous={<span className="n-v4-os n-v4a-os-sous" aria-hidden="true"/>}/>)}
       </ListeGroupee> : null}
-      {L === null ? <ListeGroupee className="n-v4a-liste"><LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4a.fac.pasLues')} valeur="—"/></ListeGroupee> : null}
+      {L === null ? <ListeGroupee className="n-v4a-liste"><LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4a.fac.pasLuesTitre')} valeur="—"/></ListeGroupee> : null}
       {/* (13 déc., chiffres incohérents n° 19) Lues, aucune émise : une ligne le DIT sous « Émises » (jamais un vide muet). */}
       {Array.isArray(L) && L.length === 0 ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-aucune': '' }}><LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4a.fac.aucune')}/></ListeGroupee> : null}
+      {/* (1er janv. 2027) Aucune facture : le geste est là, en toutes lettres (le « + » de la barre ne se voyait pas). */}
+      {Array.isArray(L0) && L0.length === 0 ? <button type="button" className="sb-btn-plein n-v4a-fac-nouvelle" data-fac-v4-creer="" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:fac-v4-nouvelle')); } catch (_) {} }}>{tr('v4a.fac.nouvelle')}</button> : null}
       {groupes.map((g) => (
         <React.Fragment key={g.cle}>
           <Lab>{nomMois(g.cle)}</Lab>

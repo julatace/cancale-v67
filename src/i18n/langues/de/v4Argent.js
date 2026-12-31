@@ -20,6 +20,7 @@ export default {
   "v4a.fac.autres": "Weitere Rechnungen",
   "v4a.fac.abonnement": "Abo",
   "v4a.fac.pasLues": "nicht gelesen",
+  "v4a.fac.pasLuesTitre": "Deine Rechnungen sind nicht gelesen",
   "v4a.fac.siret": "SIRET, USt.",
   "v4a.fac.nouvelle": "Neue Rechnung",
   "v4a.fac.recues": "Erhaltene Rechnungen",
