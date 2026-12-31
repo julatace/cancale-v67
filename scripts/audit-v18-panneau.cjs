@@ -183,6 +183,7 @@ async function juger(nav, EXT, seules = null) {
     const rep = (m) => { const T0 = Date.now(), S = window.__cas || {}; const E = { ok: true, plateforme: 'vinted', capte: true, version: '9.9.9', code: '9.9.9', vrm: { ok: true, connecte: true, email: 'banc@exemple.test', cloisonne: true }, offre: { etat: 'lu', plan: 'pro' }, site: { id: '111', nom: 'shop_banc', choix: 'oui' }, flux: { okAt: T0 - 9e5 }, liens: [] };
       const L = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_banc' }, annonces: ((l) => ({ lu: T0 - 3e6, total: l.length, liste: l, toutes: l, nTous: l.length, statuts: { en_vente: l.length } }))(['Baskets blanches 42', 'Veste en jean M', 'Sac bandoulière', 'Pull en laine S', 'Robe noire 38'].map((titre, i) => ({ id: String(7000 + i), titre, prix: 20 + i * 9, num: String(12 + i), statut: 'en_vente', jours: 3 + i * 6, vues: 40 + i, favoris: i }))), ventes: { lu: T0 - 3e6, total: 4, liste: ['Bottines 39', 'Manteau gris', 'Jean brut 40', 'Écharpe'].map((titre, i) => ({ tx: String(900 + i), titre, prix: 25 + i * 11, date: T0 - i * 864e5, etat: i ? 'en_route' : 'a_expedier', vendue: true })) }, messages: { lu: T0 - 3e6, liste: ['marie_35', 'lea_b', 'tom_44'].map((qui, i) => ({ conv: String(5001 + i), qui, texte: 'Bonjour, toujours disponible ?', at: T0 - i * 36e5, nonlu: !i, photo: '' })) }, offres: [], autres: null };
       if (m.action === 'panneauGarde') return S.gardeSansCompte ? { ok: true, minimal: true, etat: Object.assign({}, E, { site: { id: null, nom: '' }, offre: { etat: 'pas-su', plan: null } }), etatAt: 0, listes: null, listesAt: 0 } : S.garde ? { ok: true, etat: E, etatAt: T0 - 6e4, listes: L, listesAt: T0 - 6e4 } : { ok: false };
+      if (m.from === 'vrm-badge' && (m.action === 'etat' || !m.action) && S.deGarde) return { __v: Object.assign({}, E, { deGarde: true, gardeAt: S.gardeAt === 0 ? 0 : T0 - 5 * 60000 }) };   // le fond a répondu, au-delà de 8 s, avec la copie gardée
       if (m.from === 'vrm-badge' && (m.action === 'etat' || !m.action)) return S.muet ? { __muet: true } : { __delai: S.delai || 0, __v: Object.assign({}, E, S.sansOffre || S.vrmPasSu ? { offre: { etat: 'pas-su', plan: null }, vrm: null } : {}, { site: Object.assign({}, E.site, { nom: 'shop_frais' }) }) };
       if (m.action === 'carteListes') return S.muet ? { __muet: true } : { __delai: S.delai || 0, __v: Object.assign({}, L, { compte: { id: '111', nom: 'shop_frais' } }) };
       return S.muet ? { __muet: true } : null; };
@@ -209,6 +210,18 @@ async function juger(nav, EXT, seules = null) {
       const g = await dans(f.envoyer({ from: 'vrm-badge', action: 'panneauGarde' }, s)), e = await dans(f.envoyer({ from: 'vrm-badge', action: 'etat' }, s));
       dit(!!g && g.ok === true && g.etat.site.id === '111' && g.etat.vrm.connecte === true, `J9 base ${reseau} : le vrai fond rend le panneau depuis l’appareil`, g); dit(!!e && e !== 'RIEN' && e.ok === true && e.site && e.site.id === '111', `J9 base ${reseau} : la vraie réponse « etat » arrive quand même`, e === 'RIEN' ? e : e && { ok: e.ok, site: e.site });
     }
+    // 30 déc. Le fond RÉPOND, mais avec la copie gardée (`deGarde`, sa lecture a dépassé 8 s) : il est vivant ⇒ jamais « VRM ne répond pas » ; « met du temps », l'âge.
+    for (const [nom, cas, age] of [['âge su', { garde: true, deGarde: true }, true], ['âge pas su', { garde: true, deGarde: true, gardeAt: 0 }, false]]) {
+      q = await lancer(cas); a = await jusqua(q, (x) => x.etats >= 2, 9000); await att(3600); a = await q.lu(); const lent = await q.evaluate(() => { const b = window.__racines['vrm-badge'].querySelector('[data-panneau-lent]'); return b ? { t: b.textContent.replace(/\s+/g, ' '), at: b.getAttribute('data-garde-at'), re: !!b.querySelector('[data-panneau-reessayer]') } : null; });
+      dit(!a.muet && !/ne répond pas/.test(a.texte), `J10 ${nom} : le fond a répondu avec la copie gardée ⇒ jamais « VRM ne répond pas »`, a.texte.slice(0, 200));
+      dit(!!lent && /met du temps/.test(lent.t) && lent.re && (age ? /il y a 5 min/.test(lent.t) && Number(lent.at) > 0 : !lent.at && /dernières données/i.test(lent.t)), `J10 ${nom} : « VRM met du temps à répondre », ${age ? 'l’âge des données (il y a 5 min)' : 'les données gardées'} et « Relancer »`, lent);
+      await q.evaluate(() => { window.__cas.deGarde = false; window.__racines['vrm-badge'].querySelector('[data-panneau-reessayer]').click(); }); a = await jusqua(q, (x) => /shop_frais/.test(x.texte), 9000);
+      const reste = await q.evaluate(() => !!window.__racines['vrm-badge'].querySelector('[data-panneau-lent]')); dit(!reste && !a.muet && /shop_frais/.test(a.texte), `J10 ${nom} : la vraie réponse efface la bande`, { reste, muet: a.muet }); await q.close();
+    }
+    { const AT = Date.now() - 4 * 60000, f = faireFond({ src: path.join(EXT, 'background.js'), store: { vrmPanneauGarde: { v: 1, owner: 'owner-banc', c: { 'vinted:111': { etat: { at: AT, v: { ok: true, plateforme: 'vinted', capte: true, vrm: { ok: true, connecte: true, email: 'banc@vrm.test', user_id: 'owner-banc' }, site: { id: '111', nom: 'shop_banc' }, offre: { etat: 'lu', plan: 'pro' } } } } } } } }), vrai = f.ctx.fetch; f.ctx.fetch = (u, o) => (/supabase|vrm\.center/.test(String(u)) ? new Promise(() => {}) : vrai(u, o));
+      const s = { id: 'x', frameId: 0, tab: { id: 7, url: 'https://www.vinted.fr/inbox' }, url: 'https://www.vinted.fr/inbox' }; await f.envoyer({ from: 'vrm-badge', action: 'panneauGarde' }, s);
+      const e = await Promise.race([f.envoyer({ from: 'vrm-badge', action: 'etat' }, s), att(15000).then(() => 'RIEN')]);
+      dit(!!e && e.deGarde === true && Number(e.gardeAt) === AT, 'J11 le vrai fond, base muette : sa réponse gardée porte son âge (`gardeAt`)', e === 'RIEN' ? e : e && { deGarde: e.deGarde, gardeAt: e.gardeAt }); }
     q = await lancer({ garde: true, sansOffre: true }); await att(600); a = await q.lu(); const plan = await q.evaluate(() => !!window.__racines['vrm-badge'].querySelector('[data-plan9="pro"]')); dit(plan && a.menu >= 6, 'J6 l’offre et le lien pas relus : la dernière réponse connue reste affichée', { plan, menu: a.menu }); dit(!q.errs.length, 'J aucune erreur de page', q.errs); await q.close();
     }
     if (veut('L')) {
@@ -259,6 +272,9 @@ const MUTATIONS = {
   'relance-en-double': ['K', 'background.js', 'delete m[fid]; return y; });', 'return y; });'],
   'incertain-relance': ['K', 'background.js', "if (rejeu && issueFile(r, err) === 'pas-partie')", 'if (rejeu)'],
   'jamais-dit': ['J', 'vrm-badge.js', 'reponduAt > 60000) { muet = true; rendre(); }', 'reponduAt > 60000) { }'],
+  'garde-dit-muet': ['J', 'vrm-badge.js', 'if (r || tour === tourEtat) { muet = false; sansReponse = 0; }', 'if ((r && !r.deGarde) || tour === tourEtat) { muet = false; sansReponse = 0; } if (r && r.deGarde) muet = true;'],
+  'garde-sans-bande': ['J', 'vrm-badge.js', '    if (lent) return lentHtml();\n', ''],
+  'garde-sans-age': ['J', 'background.js', 'gardeAt: Number(g.etatAt) || 0, ', ''],
   'attend-le-serveur': ['J', 'vrm-badge.js', '\n  ouvrirGarde();\n  rafraichir();', '\n  rafraichir();'],
   'offre-perdue': ['J', 'vrm-badge.js', 'r.offre = a.offre;', 'void 0;'],
   'petite-carte': ['J', 'vrm-badge.js', 'if (!e && !lignePerime && grandVide())', 'if (false)'],

@@ -7252,7 +7252,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'panneauGarde') { panneauGarde(sender).then(sendResponse, () => sendResponse({ ok: false })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'etat') {
       // 5.746 (`offresplan`) : SON offre et ce qui lui reste, lus du serveur (`offrePanneau`), avec l'état du site.
-      // (27 déc.) Au-delà de 8 s, la carte reçoit ce que l'appareil a gardé (`deGarde` : elle continue de dire que VRM ne répond pas) — jamais le silence.
+      // (27 déc.) Au-delà de 8 s, la carte reçoit ce que l'appareil a gardé (`deGarde`, et son âge `gardeAt` ; 30 déc. : le fond a répondu ⇒ « lent », jamais « ne répond pas ») — jamais le silence.
       avecDelai(Promise.all([etatSite(sender && sender.tab && sender.tab.url,sender?.tab?.id), avecDelai(offrePanneau().catch(() => ({ etat: 'pas-su', plan: null })), 2500, { etat: 'pas-su', raison: 'lent', plan: null })]).then(async ([e, o]) => {
         // 5.791 (`bilanplus`, `bravovente`) : la carte du lundi et la vente à fêter du compte de l'onglet (Vinted, connecté).
         if (e && typeof e === 'object' && e.plateforme === 'vinted' && e.site && e.site.id && e.vrm && e.vrm.connecte === true && sender && sender.frameId === 0) {
@@ -7264,7 +7264,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
         const rendu = e && typeof e === 'object' ? Object.assign({}, e, { offre: o, voirComme: vc ? { vue: vc.vue, jusqua: vc.jusqua, applique: !!(o && o.etat === 'lu' && o.voirComme === vc.vue) } : null }) : e;
         if (!vc && rendu && rendu.ok && rendu.plateforme === 'vinted' && rendu.vrm && rendu.vrm.connecte === true && rendu.site && rendu.site.id && o && o.etat === 'lu') garderPanneau('vinted:' + rendu.site.id, 'etat', etatAGarder(rendu));
         return rendu;
-      }), 8000, null).then(async (x) => { if (x) return x; const g = await panneauGarde(sender).catch(() => null); return g && g.ok ? Object.assign({}, g.etat, { deGarde: true, appareil: appareilExt() }) : { ok: false }; }).then(sendResponse, () => sendResponse({ ok: false }));
+      }), 8000, null).then(async (x) => { if (x) return x; const g = await panneauGarde(sender).catch(() => null); return g && g.ok ? Object.assign({}, g.etat, { deGarde: true, gardeAt: Number(g.etatAt) || 0, appareil: appareilExt() }) : { ok: false }; }).then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'voirComme') { voirCommeMessage(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
