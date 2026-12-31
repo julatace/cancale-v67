@@ -670,3 +670,65 @@ Fusionné dans la version `claude/v18-ext-5819b-29dec` depuis :
 4. vérifier `https://vrm.center/api/sante` et la version servie de l'extension.
 
 Décision restant ouverte sur la carte de retrait : prix affiché sans le titre quand l'achat n'est relié que par la conversation (masquer le prix, ou laisser la conversation Vinted nommer l'article) ; proposition : l'extension lit le QR sur la page de commande Vinted (lecture seule).
+
+---
+
+## 8. Tout le détail technique des derniers chantiers (rapports complets, 31 déc. soir)
+
+### 8.1 Sécurité de Republier : article vendu entre-temps, double republication (branche `claude/v18-fix-release-31dec`, fusionnée)
+- **Cause 1** : `ancienneARetirer` (background.js) prenait un 404/410 de l'ancienne annonce pour « déjà partie » même sans vue complète du dressing ⇒ la série continuait et mettait une 2e annonce en ligne (audit-pannes-extension V1).
+- **Cause 2** : une annonce relue « fermée » passait pour « revenue » sans preuve (aussi dans `suppression403` et au 2e lancement — audit-republication-parfaite C3).
+- **Correction** : 404/410 = « partie » seulement si une lecture complète récente ne l'avait pas ; sinon `introuvable-pas-su`, rien n'est envoyé, la raison est dite. Nouvelle règle `<fermee-revenue-regle>` (`fermeeRevenue`, `fermeeRevenueDe`) : « revenue » exige une transaction annulée/retournée de CET identifiant (`PAS_UNE_VENTE`) et aucune vente prouvée. `recreerVinted` : déjà republiée en ligne ⇒ `indispo-republiee` ; vente prouvée entre-temps ⇒ `indispo-vendue` (mise de côté, la série continue) ; ventes illisibles ⇒ `ventes-pas-sues`. `suppression403` : fermée mais vendue ⇒ `vendue`, `recreerParRequetes`/`reprendreRepub` s'arrêtent avant la completion.
+- **Preuves** : pannes 110/0, parfaite 43/0, sans-ancienne 46, verif-prouvee 47, en-ligne 12, repub-relu 29, recreer 156. Mutations rouges : `404-seul-suffit`, `fermee-sans-preuve`, `revenue-par-absence`, `vente-prouvee-ignoree`, `deja-ignoree`, `autre-annonce`. Fixtures changées (à relire) : repub-en-ligne E1 et verif-prouvee V6 portent une vraie transaction de retour ; sans-ancienne S1 lecture de 30 h ; S3/S4 portent leur transaction.
+- **Captcha** : `poserCaptcha` marque l'arrêt `prouve` ; une réponse normale à une requête VRM ne lève qu'un arrêt NON prouvé (`LU_NORMAL_REQ`) ; un défi prouvé attend sa page ou « Reprendre ». Ré-ancrés : securite-comptes R22, vinted-forme P11, favoris-offres E2/E2b, favoris-marche M5/M5b/M5c.
+- **export-donnees** : course du banc (écritures d'ouverture de l'app), pas une écriture de l'export ; le banc attend 3 s sans écriture. **etiquetage-sku** : « N° 12 1047 » est voulu (N° forcé pour les offres avec N°, décision du 30 déc.) ; E8 vérifie l'offre sans N°.
+- **Rouges connus, d'avant** : vinted-forme mutations `le plafond n’est pas abaissé en prudence` et `la prudence ne se lève jamais` ; securite-comptes mutations `moteur`, `vc` (ancre introuvable) ; audit-v18-socle L6.
+
+### 8.2 Données app + extension (branche `claude/v18-donnees-31dec`, fusionnée)
+| scénario, par heure | avant | après |
+|---|---|---|
+| extension seule | 306 req · 1 029 Ko | 306 req · 36 Ko |
+| app + extension, app au repos | 574 req · 1 068 Ko | 400 req · 54 Ko |
+| app + extension, app utilisée | 574 req · 1 068 Ko | 574 req · 76 Ko |
+| lectures Vinted | 4 | 4 |
+- Causes : (1) `offreAutoReglages` relisait `vinted_annonce_numeros` toutes les 10 min même moteur éteint ⇒ `offreAutoReglages({ siAllume: true })` lit l'interrupteur d'abord ; (2) le battement de 20 s de l'app réveillait l'extension même onglet inutilisé ⇒ `battementExt` envoie `geste`, `battementSansGeste()` ne réveille plus si ≥ 2 min sans geste (une app ancienne réveille comme avant).
+- Audit `audit-donnees-ensemble` (budgets par 30 min : 161 req/20 Ko, 211/29, 302/40 ; `--mutations`). Outils : `mesure-charge-extension.cjs --app --geste N --app-ancienne`, `charge-navigateur.cjs BANC_VOLUME=reel`.
+- Laissé exprès : relecture des fiches toutes les 10 min quand le moteur d'offres est ALLUMÉ (attendre la migration 056) ; fenêtre de 10 min de la requête de veille sans realtime ; relecture au retour après 10 min caché (304 en prod).
+
+### 8.3 Extension = le compte de l'onglet seul (branche `claude/v18-un-compte-31dec`, fusionnée)
+- Fuites fermées (marqueurs `<un-compte-regle>`) : `carteListes` « Tous les comptes », retraits, Republier en cours, `carteAchats`, `santeCarte`, file des gestes et pauses (`fileLire`, `pauseToutVue`), notifications, journal et vue de l'IA, membres exclus, portefeuille Gestion, résumé du mois, `accueilChiffres` ; `vrm-badge.js` (bascule « Tous / Ce compte » retirée, « Vendu aujourd'hui » / 30 j / bénéfice = ce compte, prix d'achat par identifiant d'annonce), `vrm-accueil.js`, `vrm-pilule.js`. Filtré AVANT lecture (moins d'octets).
+- Numéros : `reserverNumeroPourOnglet`, `prochainNumeroDe` lisent le pool global ; doublons vérifiés sur tous les comptes.
+- `audit-un-compte` : 3 comptes inventés A, B, C, onglet sur B, 40 actions ; A et C ont 1–40 ⇒ B reçoit 41 (42 si C a réservé 41) ; doublon A/B repéré. 15 verts, 10 rouges sur l'ancien code, 9 mutations rouges. Audits ré-ancrés : onglet-achats, carte-listes, ext-5807, exclusion-jour, panneau-vrai, stats-compte, v18-ia-clair, resume-carte ; bancs ext-audit-31dec, ext-colonne.
+- **Gardé, à valider par Julien** : tuile « Tous tes comptes » de Gestion ; compta (URSSAF, CA déclaré) sur tous les comptes ; menu du compte en haut (liste ses autres comptes, ouvre leur site sans données) ; colis d'un e-mail sans lien de compte affiché seulement s'il n'a qu'un compte Vinted.
+- Mutations cassées d'avant : panneau-vrai p4, p11 ; stats-compte jour-au-moins-tu, jour-regle-main, portee-tue.
+
+### 8.4 E-mails dans l'app (branche `claude/v18-mails-app-31dec`, fusionnée)
+- Panneau : onglet E-mails retiré (colonne, feuille « Plus », routage ; un onglet `emails` enregistré retombe sur Accueil). 4 liens vers `https://vrm.center/?tab=emails` : rangée de la colonne, « Mon compte », Achats vide, recherche Ctrl K. `vrm-mails.js`, `vrm-mails-regles.js` et `scripts/recopier-mails-extension.cjs` SUPPRIMÉS (ne plus lancer `recopier-mails-extension` au paquetage). A4 : 4 146 462 / 4 310 292.
+- App : filtre « Litiges » (5 langues) ; chemin corrigé dans `src/relierBoite.js`.
+- Portes d'offre inchangées (décisions de Julien) : e-mails dès 9,99 € (26 déc.) ; gratuit = extrait flouté (8 nov.) ; N° VRM et lien d'achat dès 19,99 € (23 déc.).
+- Preuves : banc `emails-app-tous` (Starter et Pro, 390 et 1512), ext-colonne 131, audit-emails-starter 50 (17/17 mutations), 57 audits `*mail*` verts.
+
+### 8.5 Carte « à retirer » (branche `claude/v18-retrait-31dec`, fusionnée)
+- Un colis Vinted Go vu par 4 sources : e-mail Vinted « Commande mise à jour » (code, point, sans n° ni QR) ; capture `harvest_<uid>_suivi_<tx>` ; `transp_vinted_<n°>` (date limite sûre) ; e-mail Vinted Go 14 min plus tard (même code + QR hébergé signé). Avant le 4e, `fusionLignesMemeSuivi` prenait l'e-mail pour base et perdait n° et transporteur ⇒ ni logo ni article.
+- Correction : `src/ecrans/Comptabilite.jsx` garde n° et transporteur de la moitié qui les a ; `src/natif/ecrans/AchatsV3.jsx` `RangeeCode` : « Transporteur pas su » (`data-av-transp-pas-su`), « Ouvrir dans Vinted » (`data-av-ouvrir-vinted`, 44 px, `vinted.fr/inbox/<conv>`). Jamais de QR fabriqué (signé).
+- Banc `retrait-vinted-go-ici` (`SCENARIOS=complet,avant-vg,seul`) 22 verts, 5 rouges sur main. `_bt-commun.cjs` laisse passer les modules `/api/*.js` sous BANC_URL.
+- **À décider** : prix montré sans titre (achat relié par conversation seulement) ; proposition : l'extension lit le QR sur la page de commande Vinted (lecture, budget de lecture, compte de l'onglet) ; relier sans n° de suivi demanderait une nouvelle clé (règle à changer).
+
+### 8.6 Vitesse (branche `claude/v18-vite-31dec`, fusionnée)
+- 3 règles `:has()` recalculaient le style de ~8 000 éléments à chaque rangée ou photo : `refonte-argent.css` (`.n-v4-journee:has(...)`), `refonte-ventes.css` (`div:has([data-fillbuy]):nth-child(...)`), `styles-beaute.css` (`.n-rp-qr:has(> img:not([data-vu]))`) ⇒ drapeaux d138–d140 (`src/drapeauxRacine.js`, re-vérif ciblée, mode `window.__VRM_DRAPEAUX_VERIF`).
+- Mesures (3 000 ventes, 1 500 annonces, 1 200 achats) : rangée ajoutée Ventes 192 → 7 ms, Annonces 134 → 7, Achats 258 → 5 ; photo chargée 163–190 → 0–1 ms ; défilement 1512 Ventes 3,8 s → 0,24–0,62 s bloqués. Démarrage à froid inchangé (390 : 14,5–15 s CPU ×4 réseau lent ; 1512 : 4,3–5,2 s).
+- Aussi : recherche sans désaccentuer chaque rangée à chaque lettre (`TableauTravail.jsx`) ; `CaptureCopie` après 1,2 s sans geste. Banc `vitesse-ressentie`. Les bancs « démarrage à chaud » existants ont le cache coupé (route Playwright de `_garde-reseau.cjs`) : à corriger.
+- **Rouges d'avant** : budget-vitesse (Ma journée +26 Ko, Annonces +46, Achats +60, Messages +45 ; budget jamais relevé), app-fluidite (bascule d'onglet 1512 : 112 ms médiane > 100), reperes-fixes (4 défauts identiques). Prochaines cibles : 2,6 Mo de JS+CSS au téléphone ; première mise en page d'un écran (26 646 règles CSS).
+
+### 8.7 Prudence des comptes neufs retirée
+- Cause des « 31 / 38 min » : `plafondMontee` (10/20/35/h les 3 premières semaines depuis la liaison à VRM ; df35 relié le 30 déc.) − réserve 5 ⇒ 1 republication par heure.
+- Commit d94584286b : `MONTEE_RETIREE = true`, `<montee-retiree-regle>`, `debutMontee` ne lit plus rien. Rouges à ré-ancrer (agent en cours) : audit-discretion (3 cas « compte neuf »), audit-plafond-dit L1b–L1d, audit-robot-limites (cas « compte récent »). Puis 5.823.1.
+
+### 8.8 État de la version et de la mise en ligne
+- Version : `claude/v18-ext-5819b-29dec`, dossier `/home/user/v18-pack3`, PR julatace/cancale-v67#2435 (état « dirty » : 1 conflit avec main, `src/robotFavoris.js`).
+- main : c716eb20e3 (correctif favoris PR #2438), extension servie 5.818.4.
+- Zips envoyés à Julien aujourd'hui : 5.822.1 → 5.822.4, puis 5.823.0 ; 5.823.1 à venir. Une version publiée ne change jamais de contenu ; une version jamais servie se retire de `public/versions/` au paquetage suivant.
+- Paquetage : monter `CODE_VERSION` (background.js l.18), manifest.json, `EXT_ATTENDUE` (src/App.jsx), public/extension-version.json, `CAPTEUR_VERSION` (lbc-inject.js l.62), `relaisVersion` (lbc-relay.js l.126), arret-voile.cjs ; puis `zip-extension.cjs`, `archiver-extension.cjs`, `pages-confiance.cjs --ecrire` ; audits extension-zip, web-store, ext-versions-gardees, paquets-boutiques, coherence. La fenêtre (`popup.js` `chargerBadge`) charge ses deux fichiers par deux `src` écrits en dur (le Web Store refuse une source calculée).
+- Risques Chrome Web Store à traiter : messages automatiques, hôte large `*.amazonaws.com`, autorisation `tabs`, page de confidentialité qui cite Gemini côté serveur.
+- Machine : build seulement par `flock <scratchpad>/build.lock env NODE_OPTIONS=--max-old-space-size=4300 npx vite build` quand la mémoire ≤ 9,3e9, puis supprimer `dist/` ; `TMPDIR=/dev/shm/tmp-me` ; `gh api` REST seulement ; le merge sur main par `gh api -X PUT .../merge` demande l'accord de Julien dans l'app (le faire en dernier).
+- Règles : paiement FERMÉ (`ACCES_OFFERT` vrai) tant que Julien n'a pas tapé « ouvre les paiements » ; aucune migration ; prix Extension 9,99/99,99, Pro 19,99/199,99, Illimité 24,99/249,99.
