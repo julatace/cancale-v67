@@ -15253,7 +15253,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   function poserCadre() {
     if (formulaireEl) { viderSecrets(); formulaireEl = null; }
-    if (cadreEl && cadreChanger === changerCompte && cadreCreer === (modeCx === 'creer') && !!connexion.querySelector('[data-cx-tete]') === carte.hasAttribute('data-hors-ligne')) { connexion.hidden = false; return true; }
+    if (cadreEl && cadreChanger === changerCompte && cadreCreer === (modeCx === 'creer') && !!connexion.querySelector('[data-cx-tete]') === carte.hasAttribute('data-hors-ligne')) { connexion.hidden = false; majLigneFeuille(); return true; }
     retirerCadre();
     connexion.hidden = false;
     cadreChanger = changerCompte; cadreCreer = modeCx === 'creer';
@@ -15263,7 +15263,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     f.title = TU('cx_cadre_titre');
     f.setAttribute('data-cadre-connexion', '');
     f.style.cssText = 'display:block;width:100%;height:0;border:0;margin:0;background:transparent;color-scheme:normal;visibility:hidden;';
-    poserHtml(connexion, `${teteFeuille()}${erreurAuRetour ? `<div class="err" role="alert">${esc(erreurAuRetour)}</div>` : ''}<div class="etat" data-cadre-attente>${esc(TU('cx_connexion'))}</div>`);
+    poserHtml(connexion, `${teteFeuille(true)}${erreurAuRetour ? `<div class="err" role="alert">${esc(erreurAuRetour)}</div>` : ''}<div class="etat" data-cadre-attente>${esc(TU('cx_connexion'))}</div>`);
     erreurAuRetour = '';
     connexion.appendChild(f);
     cadreEl = f; cadreChargements = 0;
@@ -15395,7 +15395,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       <div class="cx-liens"><button type="button" class="lien" data-cx-creer>${esc(TU('cx_creer_b'))}</button>${relier}</div>`;
     }
     void 0;
-    poserHtml(connexion, `${teteFeuille()}<form class="cx" data-connexion-carte data-mode="${modeCx}" novalidate autocomplete="off">${corps}</form>`);
+    poserHtml(connexion, `${teteFeuille(false)}<form class="cx" data-connexion-carte data-mode="${modeCx}" novalidate autocomplete="off">${corps}</form>`);
     formulaireEl = connexion.querySelector('form');
     formulaireEl.addEventListener('submit', (ev) => {
       ev.preventDefault(); ev.stopPropagation();
@@ -15701,11 +15701,30 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   } catch (_) {}
   // ══ 5.460 — LA TÊTE DE LA FEUILLE DE CONNEXION, DANS LE PANNEAU FLOUTÉ ══════════════════════════════════════════════
   // Le logo, « Connecte VRM », une ligne (l'état s'il y en a un), et le × (le panneau derrière est `inert`).
-  function teteFeuille() {
+  // ⚠️ 31 déc. (banc connexion-extension, lancement) : la ligne d'état se taisait sur CHROME. Elle se cachait quand `cxVue6`
+  //    vaut « choix » (le choix porte sa propre ligne d'état) — mais sur Chrome le choix n'est JAMAIS dessiné : la feuille
+  //    montre le cadre de l'extension (e-mail + mot de passe). Une session EXPIRÉE n'était donc dite nulle part (le panneau
+  //    derrière est flouté). Elle se tait maintenant seulement quand le choix est vraiment dessiné dessous, et elle suit
+  //    l'état quand la feuille reste ouverte (`majLigneFeuille`, l'état arrive souvent après l'ouverture).
+  function choixDessine(avecCadre) {
+    if (avecCadre || changerCompte || cxVue6 !== 'choix') return false;
+    if (modeCx === 'mfa' || modeCx === 'creer' || (modeCx === 'saisie' && codeEnvoi) || (modeCx === 'mdp' && MDP_PERMIS)) return false;
+    return true;
+  }
+  const ligneFeuille = () => { const v = etat && etat.vrm; return TU(v && v.expiree ? 'cx_expiree' : 'cx_sous'); };
+  function majLigneFeuille() {
+    const lg = connexion.querySelector('[data-cx-ligne]');
+    if (!lg) return;
+    const t = ligneFeuille();
+    if (lg.textContent !== t) lg.textContent = t;
+    const v = etat && etat.vrm;
+    lg.setAttribute('data-cx-ligne', v && v.expiree ? 'expiree' : 'pas-connecte');
+  }
+  function teteFeuille(avecCadre) {
     if (CADRE || !carte.hasAttribute('data-hors-ligne')) return '';
     const v = etat && etat.vrm;
     let logo = ''; try { logo = chrome.runtime.getURL('logo-vrm-96.png'); } catch (_) {}
-    return `<div class="cx-tete" data-cx-tete><img src="${esc(logo)}" alt="" width="40" height="40"><div><b>${esc(TU('cx_titre'))}</b>${cxVue6 === 'choix' && !changerCompte ? '' : `<span data-cx-ligne>${esc(TU(v && v.expiree ? 'cx_expiree' : 'cx_sous'))}</span>`}</div>
+    return `<div class="cx-tete" data-cx-tete><img src="${esc(logo)}" alt="" width="40" height="40"><div><b>${esc(TU('cx_titre'))}</b>${choixDessine(avecCadre) ? '' : `<span data-cx-ligne="${v && v.expiree ? 'expiree' : 'pas-connecte'}">${esc(ligneFeuille())}</span>`}</div>
       <button type="button" class="cx-x" data-cx-fermer aria-label="${esc(TU('cx_fermer'))}" title="${esc(TU('cx_fermer'))}">×</button></div>`;
   }
   // Google / Discord : seulement pour un fournisseur que Supabase dit activé.
