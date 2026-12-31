@@ -180,10 +180,8 @@ export function situationVoyant(F, e, maintenant = Date.now()) {
 }
 
 // Les gestes, dits UNE fois pour tous les comptes (jamais une grille par compte) : un geste est possible si AU MOINS UN compte passe la porte.
-// `raison` : la raison du compte le plus proche (le premier) quand rien n'est possible. `differents` : les comptes n'ont pas tous le même verdict.
 export function gestesEnsemble(e) {
   const l = (e && e.comptes) || [], par = new Map();
   for (const c of l) for (const t of c.tuiles) { const x = par.get(t.id) || { id: t.id, icone: t.icone, n: 0, sur: 0 }; x.sur++; if (t.ok) x.n++; par.set(t.id, x); }
-  const gestes = [...par.values()].map((x) => ({ ...x, ok: x.n > 0 }));
-  return { gestes, aucun: gestes.every((x) => !x.ok) };
+  return { gestes: [...par.values()].map((x) => ({ ...x, ok: x.n > 0 })) };
 }

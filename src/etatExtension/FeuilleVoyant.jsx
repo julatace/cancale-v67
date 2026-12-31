@@ -61,7 +61,7 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
   const titre = sit.code === 'marche' ? [tr('voy.s.marche'), enCours ? tr('voy.s.cours', { n: enCours }) : ''].filter(Boolean).join(' · ') : tr('voy.s.' + sit.code);
   const version = sit.version ? (sit.code === 'retard' && sit.attendue ? tr('voy.versionAttendue', { v: sit.version, a: sit.attendue }) : tr('voy.version', { v: sit.version })) : '';
   const sous = sit.code === 'eteint' ? (ou ? tr('voy.s.vueSur', { quand: vu, nav: ou }) : tr('voy.s.vue', { quand: vu }))
-    : sit.code === 'marche' || sit.code === 'retard' ? [ou, version, sit.ouverts ? tr('voy.s.ouverts', { n: sit.ouverts }) : ''].filter(Boolean).join(' · ')
+    : sit.code === 'marche' || sit.code === 'retard' ? [ou, version, sit.ouverts && sit.code === 'marche' ? tr('voy.s.ouverts', { n: sit.ouverts }) : ''].filter(Boolean).join(' · ')
       : sit.code === 'lecture' ? '\u00a0' : tr('voy.s.' + sit.code + '.sous');
   const reprendre = async () => {
     const brut = load(CLE_DISCRETION, null);
@@ -101,11 +101,11 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
 // 2 · CE QUI L'ATTEND
 const NOMS_GESTES = new Set(['repondre', 'accepter', 'refuser', 'contreOffre', 'prix', 'modifier', 'photo', 'lot', 'remettre', 'masquer', 'afficher', 'republier', 'bordereau', 'relire', 'favoris', 'favorisPilote', 'pauseTout', 'vacances', 'creer', 'pause', 'supprimer', 'publier', 'offre', 'aimes']);
 function Gardes({ g, sit, maintenant }) {
-  const allumee = sit.code === 'marche';
-  if (g && !g.n && allumee) return null;   // en marche et rien en attente : rien à dire
+  const retour = sit.code === 'eteint';
+  if (!(g && g.n) && !retour) return null;   // rien en attente (ou pas su) : seule l'extension éteinte le dit
   const quoi = g && g.n ? g.gestes.map((x) => `${tr(NOMS_GESTES.has(x.geste) ? 'adist.g.' + x.geste : 'voy.r.autre')}${x.n > 1 ? ' × ' + x.n : ''}`).join(' · ') : '';
   return (
-    <Groupe titre={tr(allumee ? 'voy.r.attente' : 'voy.r.titre')} attrs={{ 'data-fv-gardes': g ? String(g.n) : 'passu' }}>
+    <Groupe titre={tr(retour ? 'voy.r.titre' : 'voy.r.attente')} attrs={{ 'data-fv-gardes': g ? String(g.n) : 'passu' }}>
       <Rangee titre={g === null ? '—' : g.n ? tr('voy.r.n', { n: g.n }) : tr('voy.r.zero')} sousTitre={g === null ? tr('voy.r.passu') : g.n ? quoi : tr('voy.r.relit')} sousLignes={2}
         valeur={g && g.n && g.fin ? tr('voy.r.jusqua', { quand: quandVu(g.fin, maintenant) }) : null}
         fin={g && g.n ? 'chevron' : null} onClick={g && g.n ? () => aller('?tab=adistance') : null}/>
@@ -176,7 +176,7 @@ export default function FeuilleVoyant({ e, sit, F, caps, maintenant, Icon, onMaj
   }, [e, infos, maintenant, pret]);
   const allumes = Array.isArray(presences) ? presences.filter((p) => p && Number(p.atMs) > 0 && maintenant - Number(p.atMs) < VOYANT_ALLUME_MS) : [];
   const enCours = new Set([...(gardes ? gardes.cours : []), ...allumes.map((p) => p.enCours).filter(Boolean), ...allumes.filter((p) => p.favoris && p.favoris.actif && !p.favoris.pause).map((p) => 'fav:' + p.favoris.uid)]).size;
-  const { gestes, aucun } = gestesEnsemble(e);
+  const { gestes } = gestesEnsemble(e), aucun = !e.nAgit;
   const plusieursSites = new Set(e.comptes.map((c) => c.site)).size > 1;
   const sous = (c) => {
     const lu = dernierLu(c, relectureDuCompte(presences, c, maintenant));

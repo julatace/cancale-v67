@@ -82,6 +82,6 @@ const charger = async (f) => {
   dit(g.n === 3 && g.fin === T + H && g.gestes[0].geste === 'republier' && g.gestes[0].n === 2 && g.cours.length === 1, 'G1 gardés : ceux qui attendent et ne sont pas périmés ; en cours : pris depuis moins de 15 min', g);
   dit(C.gestesGardes(null, T) === null, 'G2 lecture ratée : « pas su », jamais 0');
   const e = R.gestesEnsemble({ comptes: [{ tuiles: [{ id: 'prix', ok: false }, { id: 'lire', ok: false }] }, { tuiles: [{ id: 'prix', ok: true }, { id: 'lire', ok: false }] }] });
-  dit(e.gestes.length === 2 && e.gestes.find((x) => x.id === 'prix').ok && !e.gestes.find((x) => x.id === 'lire').ok && e.aucun === false, 'G3 un geste : dit une fois, possible si au moins un compte passe la porte', e);
+  dit(e.gestes.length === 2 && e.gestes.find((x) => x.id === 'prix').ok && !e.gestes.find((x) => x.id === 'lire').ok, 'G3 un geste : dit une fois, possible si au moins un compte passe la porte', e);
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });
