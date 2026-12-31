@@ -146,7 +146,7 @@ export async function capturerZone(video, flux, ratio, options = {}) {
         if (pc && pc.imageWidth && pc.imageWidth.max) { reglage.imageWidth = pc.imageWidth.max; }
       } catch (_) {}
       const blob = await avantDelai(ic.takePhoto(reglage), DELAI_PHOTO_MS);
-      const b = blob && typeof createImageBitmap === 'function' ? await createImageBitmap(blob, { imageOrientation: 'from-image' }) : null;
+      const b = blob && typeof createImageBitmap === 'function' ? await avantDelai(createImageBitmap(blob, { imageOrientation: 'from-image' }), DELAI_PHOTO_MS) : null;
       if (b && b.width && b.height && Math.abs(b.width / b.height - rVideo) <= 0.01 && b.width >= video.videoWidth) { src = b; sw = b.width; sh = b.height; source = 'takePhoto'; }
       else if (b) { try { b.close(); } catch (_) {} }
     } catch (_) { src = null; }
@@ -168,7 +168,8 @@ export async function capturerZone(video, flux, ratio, options = {}) {
   const W = Math.round(z.w * k), H = Math.round(z.h * k);
   const { cv, g } = canvasPhoto(W, H);
   try { g.drawImage(src, z.x, z.y, z.w, z.h, 0, 0, W, H); } catch (_) { return null; } finally { try { if (src !== video && src.close) src.close(); } catch (_) {} }
-  const blob = await enBlob(cv);
+  // Un décodage ou un encodage qui ne répond jamais (vu sur iPhone, src/enAttente/photos.js) ne bloque pas la file : la prise est refaite.
+  const blob = await avantDelai(enBlob(cv), 2 * DELAI_PHOTO_MS).catch(() => null);
   try { cv.width = 0; cv.height = 0; } catch (_) {}   // Safari garde la mémoire d'un canvas tant qu'il a une taille : 48 Mo par photo
   return blob ? { blob, largeur: W, hauteur: H, source, zone: z, flux: { largeur: sw, hauteur: sh } } : null;
 }

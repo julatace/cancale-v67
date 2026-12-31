@@ -4,12 +4,13 @@
 //  écran blanc ». L'appareil du téléphone mettait la page derrière une autre app à chaque photo. Le VRAI atelier (esbuild), agent
 //  Safari d'iPhone, 390 tactile, une caméra INVENTÉE (un canvas), aucune vraie photo. Mesures (data-* et nombres) :
 //   A  douze touchers rapides ⇒ douze photos dans l'ordre, l'appareil reste ouvert, aucun sélecteur de fichiers ouvert ;
-//   B  la caméra change de taille en s'allumant (320 × 240, puis 1920 × 1440) ⇒ une seule taille VUE ; noir avant ;
+//   B  la caméra change de taille en s'allumant (320 × 240, puis 960 × 720) ⇒ une seule taille VUE ; noir avant ;
 //   C  « Terminé » touché pendant une prise ⇒ la photo est là ; chaque piste arrêtée ;
 //   D  la page meurt en pleine série (fermée sans prévenir) ⇒ les photos reviennent à la réouverture, dans l'ordre ;
 //   E  caméra refusée ⇒ la photothèque, plusieurs d'un coup, dit ; aucun `capture` ;
 //   F  mémoire : quinze photos de 4032 × 3024 ⇒ la bande décode ≤ 6 Mo (avant : 48,8 Mo par photo, 731 Mo) ;
 //   G  « Reprendre » remplace LA photo, à sa place.
+//   H  un décodage qui ne répond jamais (vu sur iPhone) ⇒ la photo arrive quand même, la suivante aussi ;
 //   U  une photo UNIQUE (ticket, carton, message : un champ `capture`) ⇒ le viseur de VRM, une prise, remise au même champ ;
 //  Moteur : `NAVIGATEUR=webkit` (celui de l'iPhone ; job « Bancs sous WebKit » de la CI) ou Chromium.
 //  `--prouve` : mutations ⇒ le banc DOIT rougir. SHOTS : captures.
@@ -33,11 +34,12 @@ const MUTATIONS = {
   'bande-pleine-taille': ['src/atelier/miniature.jsx', 'export const COTE_MINI = 240;', 'export const COTE_MINI = 4000;'],
   'appareil-du-telephone': ['src/atelier/Studio.jsx', 'multiple={reste > 1} className="atv-fichier" onChange={galerie} data-stu-choisir-input=""', 'capture="environment" className="atv-fichier" onChange={galerie} data-stu-choisir-input=""'],
   'piste-vivante': ['src/atelier/camera.js', 'try { t.stop(); n++; } catch (_) {}', 'void t;'],
+  'decodage-sans-delai': ['src/atelier/camera.js', 'await avantDelai(createImageBitmap(blob, { imageOrientation: \'from-image\' }), DELAI_PHOTO_MS)', 'await createImageBitmap(blob, { imageOrientation: \'from-image\' })'],
   'photo-unique-native': ['src/atelier/appareilPartout.js', 'e.preventDefault(); ouvrir(e.target);', ''],
   'telephone-sans-camera': ['src/atelier/camera.js', 'export const cameraDirectPossible = () => { try', 'export const cameraDirectPossible = () => { if (cameraNative()) return false; try'],
 };
 // Le scénario qui doit voir chaque mutation.
-const OU = { 'une-prise-perdue': 'A', 'image-montree-trop-tot': 'B', 'terminer-sans-attendre': 'A', 'prises-pas-gardees': 'D', 'bande-pleine-taille': 'E', 'appareil-du-telephone': 'E', 'piste-vivante': 'U', 'photo-unique-native': 'U', 'telephone-sans-camera': 'B' };
+const OU = { 'decodage-sans-delai': 'H', 'une-prise-perdue': 'A', 'image-montree-trop-tot': 'B', 'terminer-sans-attendre': 'A', 'prises-pas-gardees': 'D', 'bande-pleine-taille': 'E', 'appareil-du-telephone': 'E', 'piste-vivante': 'U', 'photo-unique-native': 'U', 'telephone-sans-camera': 'B' };
 function construire(mutation) {
   const m = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8').match(/const ICON_PATHS = \{[\s\S]*?\n\};/);
   const gen = path.join(DOSSIER, 'icones.gen.jsx'); fs.writeFileSync(gen, "import React from 'react';\nexport " + m[0] + '\n');
@@ -59,36 +61,37 @@ const servir = () => new Promise((ok) => { const s = http.createServer((q, r) =>
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1';
 // LA CAMÉRA INVENTÉE : un canvas (une table, un objet, le numéro de l'image), rendu par getUserMedia. `?saute` : elle s'allume en
 // 320 × 240 puis passe à sa vraie taille (ce que fait l'iPhone). `takePhoto` du même capteur, une demi-seconde comme un téléphone.
-const CAMERA = ({ refus, saute }) => {
+const CAMERA = ({ refus, saute, fige }) => {
+  if (fige) window.createImageBitmap = () => new Promise(() => {});   // un décodage qui ne répond jamais (vu sur iPhone)
   // WebKit : `mediaDevices` peut manquer sur http, et son objet est RECRÉÉ s'il n'est tenu par personne (les fonctions posées dessus partent
   // avec lui) : posé s'il manque, et tenu.
   if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: {}, configurable: true });
   const md = window.__mediaDevicesTenu = navigator.mediaDevices; if (!md.enumerateDevices) md.enumerateDevices = async () => [];
   window.__fichiers = 0; const clic = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') window.__fichiers++; return clic.call(this); };
   document.addEventListener('click', (e) => { if (e.target && e.target.matches && e.target.matches('input[type=file]')) window.__fichiers++; }, true);
-  let n = 0; const W = 1920, H = 1440;
+  let n = 0; const W = 960, H = 720;   // légère : trois bancs à la fois en CI, sans carte graphique
   const peindre = (c) => { const g = c.getContext('2d'), w = c.width, h = c.height; n++; const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#8b7a66'); d.addColorStop(1, '#5e5245'); g.fillStyle = d; g.fillRect(0, 0, w, h);
     g.fillStyle = '#e9e4da'; g.fillRect(w * .3, h * .3, w * .4, h * .42); g.fillStyle = '#2f5d62'; g.fillRect(w * .3, h * .46, w * .4, h * .08); g.fillStyle = '#ffffff22'; g.fillRect((n * 9) % w, 0, w * .02, h); };
-  const cv = document.createElement('canvas'); cv.width = saute ? 320 : W; cv.height = saute ? 240 : H; peindre(cv); setInterval(() => peindre(cv), 33);
+  const cv = document.createElement('canvas'); cv.width = saute ? 320 : W; cv.height = saute ? 240 : H; peindre(cv); setInterval(() => peindre(cv), saute ? 50 : 100);
   md.getUserMedia = async (c) => { window.__demandes = (window.__demandes || []).concat([c]); window.__appelsBanc = (window.__appelsBanc || 0) + 1; if (refus) throw new DOMException('refus', 'NotAllowedError');
     const f = cv.captureStream(30); (window.__vrais = window.__vrais || []).push(f); if (saute) setTimeout(() => { cv.width = W; cv.height = H; peindre(cv); }, 420); return f; };
   window.__photo = 0;
   window.ImageCapture = class { constructor(t) { this.t = t; } async getPhotoCapabilities() { return {}; }
-    async takePhoto() { await new Promise((r) => setTimeout(r, 350)); const k = ++window.__photo; const c = document.createElement('canvas'); c.width = 2560; c.height = 1920; const g = c.getContext('2d'); g.drawImage(cv, 0, 0, 2560, 1920);
-      g.fillStyle = '#111'; g.font = '700 330px sans-serif'; g.textAlign = 'center'; g.fillText(String(k), 1280, 1110); return new Promise((r) => c.toBlob(r, 'image/jpeg', .8)); }
+    async takePhoto() { await new Promise((r) => setTimeout(r, 350)); const k = ++window.__photo; const c = document.createElement('canvas'); c.width = 1280; c.height = 960; const g = c.getContext('2d'); g.drawImage(cv, 0, 0, 1280, 960);
+      g.fillStyle = '#111'; g.font = '700 165px sans-serif'; g.textAlign = 'center'; g.fillText(String(k), 640, 555); return new Promise((r) => c.toBlob(r, 'image/jpeg', .8)); }
     async grabFrame() { return createImageBitmap(cv); } };
 };
 const VIVANTES = () => (window.__vrais || []).reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0);
 async function page(ctx, o = {}) { const p = await ctx.newPage(); p.erreurs = []; p.on('pageerror', (e) => p.erreurs.push(String(e.message || e))); await p.addInitScript(CAMERA, o); await p.goto(`http://127.0.0.1:${PORT}/?camera=1&theme=dark`); await p.waitForSelector('[data-banc-ouvrir]'); return p; }
 const V = (p) => p.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); return v ? { n: Number(v.getAttribute('data-stu-prises')), etat: v.getAttribute('data-etat'), mode: v.getAttribute('data-stu-mode'), image: v.hasAttribute('data-stu-image'), appels: window.__appelsBanc || 0, posee: !!navigator.mediaDevices, capture: typeof HTMLCanvasElement.prototype.captureStream } : null; });
-const attendre = (p, f, a, ms = 12000) => p.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
+const attendre = (p, f, a, ms = 30000) => p.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
 const ouvrirCam = async (p) => { await p.evaluate(() => window.__ouvrir({ appareil: true })); return attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-etat') === 'pret'; }); };
 // Le numéro de la prise : la vignette comparée à la photo rendue ? Non : l'ordre des clés rangées sur l'appareil.
 const RANGEES = () => new Promise((ok) => { const r = indexedDB.open('vrm-studio', 1); r.onupgradeneeded = () => r.result.createObjectStore('prises'); r.onsuccess = () => { const s = r.result.transaction('prises').objectStore('prises'); const q = s.get('courante'); q.onsuccess = () => { const x = q.result; const k = s.getAllKeys(); k.onsuccess = () => ok({ ordre: x && x.ordre ? x.ordre.map((y) => y.cle) : [], photos: k.result.filter((c) => String(c).startsWith('courante/')).length }); }; }; r.onerror = () => ok(null); });
 const DECODE = (sel) => [...document.querySelectorAll(sel)].reduce((n, i) => n + i.naturalWidth * i.naturalHeight * 4, 0) / 1e6;
 const shot = (p, n) => (SHOTS && !PROUVE ? p.screenshot({ path: path.join(SHOTS, n + '.png') }) : null);
 
-async function jouer(nav, quoi = 'AUBDE') {
+async function jouer(nav, quoi = 'AUHBDE') {
   const neuf = () => nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, colorScheme: 'dark', userAgent: UA });
   A: if (quoi.includes('A')) { // A, C
     const ctx = await neuf(); const p = await page(ctx);
@@ -99,7 +102,7 @@ async function jouer(nav, quoi = 'AUBDE') {
     for (let i = 0; i < 12; i++) { await attendre(p, () => !document.querySelector('[data-stu-declencheur]').disabled, null, 20000);
       await p.evaluate(() => document.querySelector('[data-stu-declencheur]').click()); await p.waitForTimeout(60);
       ensemble = Math.max(ensemble, await p.evaluate(() => Number(document.querySelector('[data-stu-viseur]').getAttribute('data-stu-en-cours') || 0))); }
-    await attendre(p, () => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '12', null, 30000);
+    await attendre(p, () => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '12', null, 60000);
     dit(ensemble >= 2, 'A un toucher n’attend pas la photo d’avant', ensemble);
     const a = await V(p); dit(a && a.n === 12, 'A douze touchers rapides ⇒ douze photos, l’appareil reste ouvert', a);
     await attendre(p, () => document.querySelectorAll('[data-stu-photo-bande] img[data-miniature]').length === 12, null, 40000);
@@ -128,16 +131,21 @@ async function jouer(nav, quoi = 'AUBDE') {
     await p.evaluate(() => { window.__recues = []; const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.id = 'ticket'; i.hidden = true; i.addEventListener('change', () => { for (const f of i.files) window.__recues.push({ type: f.type, taille: f.size }); }); document.body.appendChild(i); i.click(); });
     const la = await attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-etat') === 'pret'; }, null, 15000);
     await attendre(p, () => { const b = document.querySelector('[data-stu-declencheur]'); return b && !b.disabled; }, null, 15000);
-    await p.evaluate(() => { const b = document.querySelector('[data-stu-declencheur]'); if (b) b.click(); }); await attendre(p, () => window.__recues.length > 0, null, 20000); await p.waitForTimeout(300);
+    await p.evaluate(() => { const b = document.querySelector('[data-stu-declencheur]'); if (b) b.click(); }); await attendre(p, () => window.__recues.length > 0, null, 60000); await p.waitForTimeout(300);
     const u = await p.evaluate(() => ({ r: window.__recues, viseur: (() => { const v = document.querySelector('[data-stu-viseur]'); return v ? v.getAttributeNames().filter((x) => /^data-/.test(x)).map((x) => x + '=' + v.getAttribute(x)).join(' ') : null; })(), reste: !!document.querySelector('[data-stu-viseur],[data-appareil-partout]') })); const viv = await p.evaluate(VIVANTES);
     dit(la && selecteurs === 0 && u.r.length === 1 && /image/.test(u.r[0].type) && u.r[0].taille > 10000 && !u.reste && viv === 0, 'U une photo unique : le viseur de VRM, une prise, remise au champ, caméra rendue', { la, selecteurs, ...u, viv }); await ctx.close();
+  }
+  if (quoi.includes('H')) { // H
+    const ctx = await neuf(); const p = await page(ctx, { fige: true }); await ouvrirCam(p); await attendre(p, () => { const b = document.querySelector('[data-stu-declencheur]'); return b && !b.disabled; }, null, 30000);
+    await p.evaluate(() => { document.querySelector('[data-stu-declencheur]').click(); document.querySelector('[data-stu-declencheur]').click(); });
+    const la = await attendre(p, () => document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '2', null, 45000); dit(la, 'H un décodage qui ne répond jamais ⇒ les deux photos arrivent quand même', await V(p)); await ctx.close();
   }
   if (quoi.includes('B')) { // B
     const ctx = await neuf(); const p = await page(ctx, { saute: true });
     await p.evaluate(() => { window.__vu = []; const t = () => { const v = document.querySelector('[data-stu-video]'); if (v && Number(getComputedStyle(v).opacity) > 0.01 && v.videoWidth) window.__vu.push(v.videoWidth + 'x' + v.videoHeight); requestAnimationFrame(t); }; t(); });
-    await ouvrirCam(p); await p.waitForTimeout(1500);
+    await ouvrirCam(p); await attendre(p, () => window.__vu.length > 5, null, 30000); await p.waitForTimeout(700);
     const b = await p.evaluate(() => ({ tailles: [...new Set(window.__vu)], n: window.__vu.length, fond: getComputedStyle(document.querySelector('[data-stu-cadre]')).backgroundColor }));
-    dit(b.n > 5 && b.tailles.length === 1 && b.tailles[0] === '1920x1440', 'B la caméra change de taille en s’allumant ⇒ une seule taille vue', b); dit(b.fond === 'rgb(0, 0, 0)', 'B noir pendant l’allumage', b.fond); await ctx.close();
+    dit(b.n > 5 && b.tailles.length === 1 && b.tailles[0] === '960x720', 'B la caméra change de taille en s’allumant ⇒ une seule taille vue', b); dit(b.fond === 'rgb(0, 0, 0)', 'B noir pendant l’allumage', b.fond); await ctx.close();
   }
   if (quoi.includes('D')) { // D
     const ctx = await neuf(); let p = await page(ctx); await ouvrirCam(p);
@@ -163,7 +171,7 @@ async function jouer(nav, quoi = 'AUBDE') {
   let ok = true;
   try {
     if (!PROUVE) { console.log('Banc — toutes les photos à la suite, dans VRM'); await construire(); await jouer(nav, process.env.SCENES || undefined); ok = !rouges; console.log(`\n${ok ? '✅' : '❌'} ${verts} vert(s), ${rouges} rouge(s)`); }
-    else for (const m of Object.keys(MUTATIONS)) { rouges = 0; verts = 0; await construire(m); await jouer(nav, OU[m] || 'A').catch(() => { rouges++; }); console.log(`${rouges ? '  ✅' : '  ❌'} mutation « ${m} » : ${rouges} rouge(s)`); if (!rouges) ok = false; }
+    else for (const m of Object.keys(MUTATIONS).filter((x) => !process.env.MUTATION || x === process.env.MUTATION)) { rouges = 0; verts = 0; await construire(m); await jouer(nav, OU[m] || 'A').catch(() => { rouges++; }); console.log(`${rouges ? '  ✅' : '  ❌'} mutation « ${m} » : ${rouges} rouge(s)`); if (!rouges) ok = false; }
   } finally { await nav.close(); s.close(); fs.rmSync(DOSSIER, { recursive: true, force: true }); }
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.log('❌ banc tombé', e); process.exit(1); });
