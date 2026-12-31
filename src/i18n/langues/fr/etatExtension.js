@@ -135,5 +135,9 @@ export default {
   "voy.nav.sansNom": "Navigateur",
   "voy.disc.muets": "{n} comptes : l’extension n’en a encore rien dit",
   "voy.q.demain": "demain à {h}",
-  "voy.d.lu": "Dernière lecture : {date}"
+  "voy.d.lu": "Dernière lecture : {date}",
+  "voy.k.brancher": "Pas connectée. Garde cette page devant toi et réessaie.",
+  "voy.k.reprise": "Reprise notée, mais l’extension d’ici n’a pas répondu. Recharge la page.",
+  "voy.k.changer": "Changer de compte VRM ?",
+  "voy.k.changer.desc": "Tu quittes ce compte sur cet appareil. Connecte-toi ensuite avec celui où l’extension est ouverte."
 };

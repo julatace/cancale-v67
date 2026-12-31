@@ -135,5 +135,9 @@ export default {
   "voy.nav.sansNom": "Browser",
   "voy.disc.muets": "{n} account: l’estensione non ha ancora detto nulla",
   "voy.q.demain": "domani alle {h}",
-  "voy.d.lu": "Ultima lettura: {date}"
+  "voy.d.lu": "Ultima lettura: {date}",
+  "voy.k.brancher": "Non collegata. Tieni questa pagina in primo piano e riprova.",
+  "voy.k.reprise": "Ripresa salvata, ma l’estensione qui non ha risposto. Ricarica la pagina.",
+  "voy.k.changer": "Cambiare account VRM?",
+  "voy.k.changer.desc": "Esci da questo account su questo dispositivo. Poi accedi con quello in cui l’estensione è aperta."
 };
