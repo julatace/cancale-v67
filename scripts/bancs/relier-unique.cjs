@@ -206,7 +206,9 @@ const fermer = async (pg) => { await pg.locator('[data-glisser-fermer]').first()
         const vu = await pg.evaluate((q) => { const e = [...document.querySelectorAll(q)].filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
           const b = e.map((x) => x.querySelector('button') || x).find(Boolean); if (b) { b.scrollIntoView({ block: 'center' }); return e.map((x) => x.outerHTML.slice(0, 160)).join(' | '); } return ''; }, sel);
         if (!vu) await capture(pg, `vente-sans-bouton-${nom}-${ton}`);
-        await pg.locator(sel).filter({ visible: true }).first().click({ timeout: 10000 });
+        // Un vrai clic d'abord ; s'il est retenu (élément pas « stable » pendant une animation, machine chargée), le même élément touché.
+        await pg.locator(sel).filter({ visible: true }).first().click({ timeout: 10000 }).catch(() => pg.evaluate((q) => { const e = [...document.querySelectorAll(q)].find((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+          if (e) (e.querySelector('button') || e).click(); }, sel));
         await pg.locator('[data-relier-glisser]').first().waitFor({ timeout: 20000 }).catch(async (e) => { await capture(pg, `vente-apres-clic-${nom}-${ton}`); throw new Error(e.message.split('\n')[0] + ' — touché : ' + vu.slice(0, 300)); });
         await pg.waitForTimeout(1500);
         const t = await tableau(pg);

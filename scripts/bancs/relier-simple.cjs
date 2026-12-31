@@ -40,13 +40,17 @@ const svg = (h) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http:
 function baseRelier() {
   const b = base();
   const attendu = new Map();
-  let k = 0, tx = 99000000000;
+  let k = 0, tx = 99000000000, garde = 0;
   const achatsDe = new Map();
   for (const r of b.rows) if (/_orders_purchased$/.test(r.id)) achatsDe.set(r.id.replace(/_orders_purchased$/, ''), r);
   for (const r of b.rows) {
     if (!/_orders_sold$/.test(r.id)) continue;
     const pr = achatsDe.get(r.id.replace(/_orders_sold$/, '')); if (!pr) continue;
     const achats = pr.data.payload.my_orders;
+    // (31 déc.) La base fabriquée a grandi (423 ventes) : au-delà de MODELES × TAILLES (180), deux ventes portaient le MÊME modèle à la
+    // MÊME taille, et le moteur refuse — à raison — de dire « Très probable » quand un achat ressemble autant à deux ventes. Le banc ne
+    // garde que des ventes UNIQUES (le cas « meilleure » qu'il veut juger) ; le cas « égalité » reste fait exprès (trois achats identiques).
+    r.data.payload.my_orders = (r.data.payload.my_orders || []).filter(() => (garde++) < MODELES.length * TAILLES.length);
     for (const o of r.data.payload.my_orders || []) {
       const m = MODELES[k % MODELES.length], t = TAILLES[Math.floor(k / MODELES.length) % TAILLES.length];
       o.title = `${m} taille ${t}`; o.size_title = t;

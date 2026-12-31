@@ -25066,7 +25066,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return { relie: false, prix: '', titre, ouvrir, saisir };
   };
   if (colisDans === 'ventes') {
-    const parTx = new Map((sales.items || []).map((o) => [String(o.transaction_id), o]));
+    // (31 déc., v18-lotapp3) Les ventes VUES PAR E-MAIL comptent aussi (`ventesListe` = liste de Vinted + e-mails, par SON n° de
+    // transaction) : sans elles, la fiche d'une vente de « Toutes » au téléphone n'avait aucun moyen de relier son achat.
+    const parTx = new Map((ventesListe || sales.items || []).map((o) => [String(o.transaction_id), o]));
     // La fiche d'une vente sans N° relié : son bénéfice détaillé (`beneficeArticle` + `detail`), par SON n° de transaction.
     NET_VENTES.detail = (tx) => {
       const o = parTx.get(String(tx)); if (!o) return null;
@@ -25109,7 +25111,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
       const o = parTx.get(String(x)); return o ? achatNatifDe(o) : null;
     };
-    const sig = (sales.items || []).length + ':' + Object.keys(saleOv || {}).length + ':' + Object.keys(numeros || {}).length + ':' + Object.values(saleOv || {}).filter((v) => v && v.buyFromId).length
+    // (31 déc.) L'ANNONCE d'une vente Vinted (reliée par identité, sinon en attente), pour la fiche de « Toutes » — la règle des rangées.
+    RELIER_VENTES.annonceDe = (x) => { const o = x && typeof x === 'object' && x.site === 'vinted' ? parTx.get(String(x.id)) : null; return o ? annonceVenteDe(o) : ''; };
+    const sig = (ventesListe || sales.items || []).length + ':' + Object.keys(saleOv || {}).length + ':' + Object.keys(numeros || {}).length + ':' + Object.values(saleOv || {}).filter((v) => v && v.buyFromId).length
       + ':' + Object.values(saleOv || {}).filter((v) => v && v.buyPrice != null && String(v.buyPrice).trim() !== '').length;
     if (RELIER_VENTES.sig !== sig) { RELIER_VENTES.sig = sig; setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ventes')); } catch (_) {} }, 0); }
   }
