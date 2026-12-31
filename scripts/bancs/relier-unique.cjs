@@ -128,16 +128,18 @@ const tableau = (pg) => pg.evaluate(() => {
   if (!rg) return { ouvert: false, ancienne: [...document.querySelectorAll('[data-relier-cible-titre], [data-relier-feuille]')].filter(vis).length };
   const vw = window.innerWidth;
   const cibles = [...rg.querySelectorAll('[data-glisser-cible]')].filter(vis);
-  const foc = rg.querySelector('[data-glisser-focus="1"]');
-  const fc = foc ? foc.querySelector('[data-glisser-cible]') : null;
-  const la = foc ? foc.querySelector('[data-glisser-lien-actuel]') : null;
+  // (31 déc., v19-relier) Au téléphone, ouvert SUR un article : les achats sur toute la largeur, l'article dans le bandeau (« Changer » rend les deux colonnes).
+  const seule = rg.getAttribute('data-glisser-seule') === '1', band = rg.querySelector('[data-glisser-choisi]');
+  const foc = seule ? band : rg.querySelector('[data-glisser-focus="1"]');
+  const fc = seule ? band : foc ? foc.querySelector('[data-glisser-cible]') : null;
+  const la = foc ? foc.querySelector(seule ? '[data-glisser-achat-etat="relie"]' : '[data-glisser-lien-actuel]') : null;
   const del = foc ? foc.querySelector('[data-glisser-delier]') : null;
   const fr = fc ? fc.getBoundingClientRect() : null;
   return { ouvert: true, sur: rg.getAttribute('data-glisser-ouvert-sur') || '', depuis: rg.getAttribute('data-relier-depuis') || '',
     fond: getComputedStyle(rg).backgroundColor, accent: getComputedStyle(rg).getPropertyValue('--rg-accent').trim(),
     groupes: [...rg.querySelectorAll('[data-glisser-groupe]')].map((g) => g.getAttribute('data-glisser-groupe')),
     cles: [...rg.querySelectorAll('[data-glisser-cible]')].map((c) => c.getAttribute('data-glisser-cible')),
-    focus: fc ? fc.getAttribute('data-glisser-cible') : '', focusTxt: fc ? fc.innerText.replace(/\s+/g, ' ') : '',
+    seule, colonnes: rg.querySelectorAll('.vrm-rg-col').length, focus: fc ? fc.getAttribute(seule ? 'data-glisser-choisi' : 'data-glisser-cible') : '', focusTxt: fc ? fc.innerText.replace(/\s+/g, ' ') : '',
     focusVu: !!(fr && fr.top >= 0 && fr.bottom <= window.innerHeight + 2 && fr.height > 0),
     lien: la ? la.innerText.replace(/\s+/g, ' ') : '', delierH: del ? del.getBoundingClientRect().height : 0,
     choisi: (rg.querySelector('[data-glisser-choisi]') || { getAttribute: () => '' }).getAttribute('data-glisser-choisi') || '',
@@ -173,22 +175,24 @@ const fermer = async (pg) => { await pg.locator('[data-glisser-fermer]').first()
         await pg.locator('[data-relier-glisser]').first().waitFor({ timeout: 20000 });
         await pg.locator('[data-glisser-cible="l:8001:7002"]').first().waitFor({ timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(1500);
-        const t = await tableau(pg);
+        let t = await tableau(pg);
         dit(t.ouvert && t.sur === 'l:8001:7002' && t.focus === 'l:8001:7002' && /273/.test(t.focusTxt) && t.ancienne === 0, 'B1 « Relier » de l’article N°273 ouvre LE tableau, posé sur SA ligne (jamais l’ancienne feuille)', JSON.stringify({ o: t.ouvert, sur: t.sur, f: t.focus, txt: t.focusTxt, anc: t.ancienne }));
-        dit(t.choisi === 'l:8001:7002' && t.focusVu, 'B1b l’article est choisi (bandeau) et visible dans la colonne de droite', JSON.stringify({ c: t.choisi, vu: t.focusVu }));
+        dit(t.choisi === 'l:8001:7002' && t.focusVu, 'B1b l’article est choisi et visible (téléphone : le bandeau ; ordinateur : aussi dans la colonne de droite)', JSON.stringify({ c: t.choisi, vu: t.focusVu }));
         // « Très probable » : l'article de lot entre dans l'affectation sous SA clé ; s'il y a un achat très probable, il est marqué POUR cette ligne.
         const prop = await pg.evaluate(() => [...document.querySelectorAll('[data-glisser-propose]')].map((e) => e.getAttribute('data-glisser-propose')));
         dit(prop.length > 0 && prop.every((k) => k === 'l:8001:7002'), 'B1c « Très probable » marque un achat POUR l’article 273 du lot (sa clé, jamais la vente entière)', JSON.stringify(prop));
+        dit(vp.width < 600 ? t.seule && t.colonnes === 1 : !t.seule && t.colonnes === 2, 'B1d téléphone : les achats sur toute la largeur ; ordinateur : les deux colonnes', JSON.stringify([t.seule, t.colonnes]));
+        await capture(pg, `depuis-lot-${nom}-${ton}`);
+        if (vp.width < 600) { await pg.locator('[data-glisser-changer]').first().click({ timeout: 10000 }); await pg.waitForTimeout(600); t = await tableau(pg); dit(!t.seule && t.colonnes === 2, 'B1e « Changer » rend le tableau à deux colonnes', JSON.stringify([t.seule, t.colonnes])); }
         dit(['vente', 'annonce'].every((g) => (t.groupes || []).includes(g)) && t.groupes.indexOf('vente') < t.groupes.indexOf('annonce'), 'B2 à droite : les sections Ventes puis En ligne', (t.groupes || []).join());
         dit(t.cles && !t.cles.includes('v:8001') && !t.cles.includes('l:8001:7001') && t.cles.includes('a:7201') && t.cles.includes('v:8003'), 'B2b le lot n’a pas de ligne entière ; l’article déjà relié (237) n’est pas proposé ; ventes et annonces sont là', (t.cles || []).join());
         dit((t.groupes || []).includes('attente') && t.cles.includes('ea:ea1'), 'B2c la fiche PRÉPARÉE (N°410) est dans « Préparées »', (t.groupes || []).join() + ' | ' + (t.cles || []).join());
         if (sombre) dit(t.fond === 'rgb(11, 11, 13)' && /7CC9CE/i.test(t.accent || ''), 'B3 noir la nuit (#0B0B0D), accent sarcelle (#7CC9CE)', t.fond + ' ' + t.accent);
         else dit(/0D6A6B/i.test(t.accent || '') && t.fond !== 'rgb(11, 11, 13)', 'B3 le jour : fond clair, accent sarcelle (#0D6A6B)', t.fond + ' ' + t.accent);
         dit(t.petites === 0 && t.hors === 0, 'B3b chaque ligne fait ≥ 44 px, rien ne déborde', JSON.stringify({ p: t.petites, h: t.hors }));
-        await capture(pg, `depuis-lot-${nom}-${ton}`);
         await fermer(pg);
         await pg.locator('[data-fl-relier="7001"]').first().click({ timeout: 10000 });
-        await pg.locator('[data-glisser-lien-actuel]').first().waitFor({ timeout: 20000 });
+        await pg.locator('[data-glisser-lien-actuel], [data-glisser-achat-etat="relie"]').first().waitFor({ timeout: 20000 });
         await pg.waitForTimeout(900);
         const t2 = await tableau(pg);
         dit(t2.focus === 'l:8001:7001' && /237/.test(t2.focusTxt) && /Relié à Nike Air Max 90 blanche/.test(t2.lien) && t2.delierH >= 44, 'B4 l’article DÉJÀ relié (N°237) : sur le tableau, « Relié à … » lu sur SA fiche, « Délier » (≥ 44 px)', JSON.stringify({ f: t2.focus, l: t2.lien, d: t2.delierH }));
