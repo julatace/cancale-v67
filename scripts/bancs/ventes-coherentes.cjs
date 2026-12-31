@@ -21,7 +21,7 @@ B.VUES['ordi-sombre'].W = 1440; B.VUES.ordi.W = 1440;
 const VUES = (process.env.VUES || 'tel-sombre,ordi-sombre').split(',');
 const MUT = { // [module servi par le serveur de développement, texte, remplacement]
   'filtre-litiges': [/SelonFiltreVentes\.jsx/, 'comptes.includes(x.compteCle)', 'true'],
-  somme: [/enRoute\.js/, "etapeRoute(r) !== 'retour'", 'false'],
+  somme: [/enRoute\.js/, "groupe !== 'argent' && etapeRoute(r) !== 'retour'", "groupe === 'argent'"],
   periode: [/bandeTerminees\.js/, 'l.t >= depuis', 'l.t >= 0'],
   puces: [/enRoute\.js/, 'const tout = [...rangs, ...(autres || [])]', 'const tout = [...rangs]'],
 };

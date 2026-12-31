@@ -15,7 +15,7 @@ const SRC = process.env.VCO_SRC || R;
 const ER = 'src/ventes/enRoute.js', BT = 'src/ventes/bandeTerminees.js', CO = 'src/ecrans/Comptabilite.jsx', VT = 'src/ecrans/VentesToutes.jsx', TR = 'src/ventes/TeteRoute.jsx', SF = 'src/ventes/SelonFiltreVentes.jsx';
 const MUTS = {
   'argent-recu-en-route': [ER, "(pisteDe(r) || {}).groupe !== 'argent' && ", ''],
-  'retour-attendu': [ER, " && etapeRoute(r) !== 'retour'", ''],
+  'retour-attendu': [ER, "!== 'argent' && etapeRoute(r) !== 'retour'", "!== 'argent'"],
   'livre-sous-en-chemin': [ER, "|| (r && Array.isArray(r.etapes) && statutRangee(r) !== 'route')", ''],
   'mot-de-vinted-ignore': [ER, '/^(livr|terminée)/i.test(mot)', 'false'],
   'relais-ignore': [ER, "/^au (point )?relais|point relais/i.test(mot)", 'false'],
@@ -95,7 +95,9 @@ if (process.argv.includes('--mutation')) {
   // Une base déjà rouge rendrait toute mutation « vue » : elle doit d'abord être verte.
   try { execFileSync(process.execPath, [__filename], { stdio: 'pipe' }); } catch (_) { console.log('❌ la base est rouge : mutations non jugées'); process.exit(1); }
   try {
-    for (const x of ['src/ventes', 'src/i18n', 'src/format.js', 'src/dateParis.js', 'src/ventesEcran.js', 'api/_lib', CO, VT, 'src/natif/ecrans/Ventes.jsx', 'src/natif/ecrans/VentesBureau.jsx', 'package.json']) { const de = path.join(R, x); if (fs.existsSync(de)) fs.cpSync(de, path.join(d, x), { recursive: true }); }
+    for (const x of ['src', 'api/_lib', 'package.json']) { const de = path.join(R, x); if (fs.existsSync(de)) fs.cpSync(de, path.join(d, x), { recursive: true }); }
+    // … et sa COPIE aussi : un fichier oublié la rendrait rouge toute seule.
+    try { execFileSync(process.execPath, [__filename], { env: { ...process.env, VCO_SRC: d }, stdio: 'pipe' }); } catch (e) { console.log('❌ la copie non mutée est rouge : ' + String(e.stdout).split('\n').filter((x) => /❌/.test(x)).slice(0, 3).join(' | ').slice(0, 400)); process.exit(1); }
     for (const [nom, [f, de, a]] of Object.entries(MUTS)) {
       const p = path.join(d, f), t = fs.readFileSync(p, 'utf8');
       if (!t.includes(de)) { console.log(`❌ ${nom} : texte introuvable`); rate++; continue; }
