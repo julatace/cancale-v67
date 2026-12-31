@@ -14,6 +14,7 @@ const liste = (v, d) => (process.env[v] || d).split(',').filter(Boolean);
 const ETATS = liste('ETATS', 'plein,un,vide,sansmeuble,panne,horsligne,gratuit'), LARGEURS = liste('LARGEURS', '390,1512').map(Number), THEMES = liste('THEMES', 'sombre,clair');
 const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'stock-visite'); fs.mkdirSync(SHOTS, { recursive: true });
 
+let DROITS = null;   // la VRAIE règle des offres (chargée au lancement : module ES)
 const COUL = ['Panda', 'blanc cassé', 'noir', 'vert sapin', 'gris clair', 'crème', 'bleu marine'];
 function base(etat) {
   const b = B.base(); const m = b.main[0].data;
@@ -28,7 +29,8 @@ function base(etat) {
     const ids = new Set(items.map((x) => String(x.id)));
     for (const k of Object.keys(m.vinted_annonce_numeros)) if (!ids.has(k)) delete m.vinted_annonce_numeros[k];
     // Un compte neuf : ni ventes ni achats d'un autre.
-    b.rows = b.rows.filter((r) => !/_orders_|_txn_|_label_|^email_/.test(r.id));
+    b.rows = b.rows.filter((r) => !/_txn_|_label_|^email_/.test(r.id));
+    for (const r of b.rows) if (/_orders_/.test(r.id) && r.data && r.data.payload) { r.data.payload.my_orders = []; r.data.nItems = 0; }   // lues, VIDES (« rien lu » ne vaut pas « rien »)
     for (const a of b.accounts.slice(1)) for (const s of ['listings', 'enligne']) { const r = b.rows.find((x) => x.id === `harvest_${a.vinted_user_id}_${s}`); if (r) { r.data.nItems = 0; r.data.n = 0; if (r.data.payload) r.data.payload.items = []; if (r.data.ids) r.data.ids = []; if (r.data.items) r.data.items = []; } }
   }
   const N = m.vinted_annonce_numeros;
@@ -43,7 +45,7 @@ function base(etat) {
     if (nb > 1) items.slice(0, 880).forEach((it, i) => { const mi = Math.floor(i / 98); slots[N[it.id].numero] = { m: 'm' + mi, i: i % 98 }; });
   }
   m.vrm_meubles = meubles; m.vrm_slots = slots;
-  if (etat === 'gratuit') b.abonnement = { ok: true, actif: true, configure: true, obligatoire: true, acces: false, proprietaire: false, statut: 'aucun', plan: 'gratuit', offre: 'gratuit' };
+  if (DROITS && (etat === 'gratuit' || etat === 'extension')) b.abonnement = { ok: true, proprietaire: false, acces: true, actif: true, statut: etat === 'gratuit' ? '' : 'active', plan: etat, plateformeSolo: etat === 'gratuit' ? null : { id: 'vinted' }, droits: DROITS(etat, etat === 'gratuit' ? null : 'vinted') };
   return b;
 }
 
@@ -65,7 +67,7 @@ const taper = async (o, sel, v) => { const l = o.pg.locator(sel).first(); if (!(
 const PAS = [
   ['ouverture', null],
   ['ouverture-suite', async (o) => { await o.pg.evaluate(() => { const c = [document.querySelector('.vrm-main'), document.scrollingElement].find((x) => x && x.scrollHeight > x.clientHeight + 40); if (c) c.scrollTop = c.clientHeight * 0.85; }); await o.pg.waitForTimeout(700); return true; }],
-  ['menu', async (o) => (await toucher(o, '[data-v4st-menu]')) || toucher(o, '[data-sr-plus-ouvrir]')],
+  ['menu', async (o) => (await toucher(o, '[data-v4-rond="menu"]')) || toucher(o, '[data-sr-plus-ouvrir]')],
   ['bas', async (o) => { for (let i = 0; i < 6; i++) { await o.pg.evaluate(() => { const c = [document.querySelector('.vrm-main'), document.scrollingElement].find((x) => x && x.scrollHeight > x.clientHeight + 40); if (c) c.scrollTop = c.scrollHeight; }); await o.pg.waitForTimeout(400); } return true; }],
   ['articles', async (o) => (await toucher(o, '.n-segmente-choix:has-text("Articles")')) || toucher(o, '[data-v4-case="articles"]')],
   ['meubles', (o) => toucher(o, '.n-segmente-choix:has-text("Meubles"), .ro-ep-agrandir, [data-ro-ep-tous]')],
@@ -83,9 +85,19 @@ const PAS = [
   ['fiche', evt('vrm:fiche-paire', process.env.NUM || '1204')],
   ['fiche-suite', async (o) => { await evt('vrm:fiche-paire', process.env.NUM || '1204')(o); await o.pg.evaluate(() => { for (const c of document.querySelectorAll('.vrm-fp, .vrm-fs *, .n-page-poussee *, [data-fiche-paire], [data-fiche-paire] *')) if (c.scrollHeight > c.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(c).overflowY)) { c.scrollTop = c.clientHeight * 0.85; break; } }); await o.pg.waitForTimeout(600); return true; }],
 ];
+// LES PREUVES (rouges avant le 1er janv., vertes après) — jugées sur ce qui est RENDU, par `etat:vue`.
+const lum = `(c) => { const k = c.map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * k[0] + .7152 * k[1] + .0722 * k[2]; }`;
+const JUGES = {
+  'plein:ouverture': ['doublon', () => { const d = document.querySelector('[data-stock-doublons]'); return document.querySelector('[data-stock-doublons-pas-verifies]') ? 'dit « pas vérifiés »' : !d ? 'le N° en double n’est pas dit' : /1210/.test(d.innerText + [...d.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(' ')) ? '' : 'mauvais N°'; }],
+  'un:ouverture': ['doublon', () => (document.querySelector('[data-stock-doublons-pas-verifies], [data-stock-doublons]') ? 'une ligne de doublon pour UN article tout lu' : '')],
+  'plein:ranger': ['bouton', () => { const b = document.querySelector('[data-v4st-poser]'); if (!b) return innerWidth < 600 ? 'pas de bouton' : ''; const r = b.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.bottom <= innerHeight && t && (b === t || b.contains(t)) ? '' : 'le bouton « Poser en… » est hors de l’écran ou couvert'; }],
+  'plein:fiche-doublon': ['contraste', `(() => { const L = ${lum}; const rgb = (s) => (s.match(/[\\d.]+/g) || []).map(Number); const e = document.querySelector('.n-plaque[data-n-doublon] .n-plaque-numero'); if (!e) return 'pas de plaque'; let f = e.parentElement, b = null; while (f) { const c = rgb(getComputedStyle(f).backgroundColor); if (c.length && (c.length < 4 || c[3] > .9)) { b = c; break; } f = f.parentElement; } const a = L(rgb(getComputedStyle(e).color).slice(0, 3)), z = L((b || [0, 0, 0]).slice(0, 3)); const r = (Math.max(a, z) + .05) / (Math.min(a, z) + .05); return r >= 4.5 ? '' : 'contraste du N° ' + r.toFixed(2); })()`],
+  'panne:ouverture': ['panne', () => (document.querySelector('[data-creer-meuble], [data-stp-installer]') ? 'propose de créer un meuble alors que rien n’a été lu' : '')],
+};
 module.exports = { base, mesurer, PAS, toucher, taper, evt };
 
 if (require.main === module) (async () => {
+  DROITS = (await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'api/_lib/plan-regle.js')).href)).droitsDuPlan;
   const VUES = liste('VUES', PAS.map((x) => x[0]).join(','));
   await new Promise((ok) => P.srv.listen(P.PORT, ok));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
@@ -101,8 +113,9 @@ if (require.main === module) (async () => {
       const fait = geste ? await geste(o) : true;
       await o.pg.screenshot({ path: path.join(SHOTS, nom + '.png') });
       const m = await o.pg.evaluate(mesurer, { tactile: o.tel });
-      const mal = o.erreurs.length || m.deb || m.cibles.length; if (mal) ko++;
-      console.log(`${mal ? '✗' : '✓'} ${nom}${fait ? '' : ' (GESTE INTROUVABLE)'} : ${m.mots} mots${m.deb ? ' · DÉBORDE' : ''}${o.erreurs.length ? ' · ERREUR ' + o.erreurs[0].slice(0, 160) : ''}${m.cibles.length ? ' · cibles ' + m.cibles.slice(0, 6).join(' ; ') : ''}${m.petits.length ? '\n      petits ' + m.petits.join(' ; ') : ''}`);
+      const juge = JUGES[`${etat}:${vue}`]; const tort = juge ? await o.pg.evaluate(juge[1]) : '';
+      const mal = tort || o.erreurs.length || m.deb || m.cibles.length; if (mal) ko++;
+      console.log(`${mal ? '✗' : '✓'} ${nom}${fait ? '' : ' (GESTE INTROUVABLE)'} : ${m.mots} mots${m.deb ? ' · DÉBORDE' : ''}${o.erreurs.length ? ' · ERREUR ' + o.erreurs[0].slice(0, 160) : ''}${juge ? (tort ? ` · ✗ ${juge[0]} : ${tort}` : ` · ✓ ${juge[0]}`) : ''}${m.cibles.length ? ' · cibles ' + m.cibles.slice(0, 6).join(' ; ') : ''}${m.petits.length ? '\n      petits ' + m.petits.join(' ; ') : ''}`);
       if (process.env.TEXTE) console.log('      ' + m.texte);
     } catch (e) { ko++; console.log('ÉCHEC', nom, String(e.message).slice(0, 200)); } finally { await o.ctx.close().catch(() => {}); }
   }

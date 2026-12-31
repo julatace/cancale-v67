@@ -31,9 +31,12 @@ export function PlaceTableauStock() {
     </div>);
 }
 
+const MEUBLES_MONTRES = 5;
 const pc = (n, t) => (t > 0 ? Math.min(100, (n / t) * 100) : 0).toFixed(2) + '%';
 
 export function TableauStock({ statuts = [], n = {}, statut = 'tout', setStatut = null, meubles = [], ouvrirMeuble, tailles = [], taille = '', setTaille = null, tete = null }) {
+  const [tousMeubles, setTousMeubles] = React.useState(false);   // (v20-stock) à l'ordinateur : cinq meubles, puis « Voir les N autres »
+  const court = meubles.length > MEUBLES_MONTRES + 1 && !tousMeubles;
   const total = Number(n.tout) || 0;
   const parts = statuts.filter((k) => k !== 'tout' && Number(n[k]) > 0);
   const pleines = meubles.reduce((s, m) => s + m.n, 0), places = meubles.reduce((s, m) => s + m.t, 0);
@@ -57,10 +60,11 @@ export function TableauStock({ statuts = [], n = {}, statut = 'tout', setStatut 
           <h2 className="ro-c-nom">{tr('ro.stock.libres')}</h2>
           <p className="ro-val">{nombre(Math.max(0, places - pleines))}<small>/ {nombre(places)}</small></p>
           {/* (29 déc., revue Stock n° 13) UNE notion par carte : le titre dit les places LIBRES, chaque barre aussi (libres / places). */}
-          <div className="ro-barres">
+          <div className="ro-barres" data-ro-court={court ? '' : undefined}>
             {meubles.map((m) => <button key={m.id} type="button" className="ro-barre" onClick={() => ouvrirMeuble(m.id)} data-ro-meuble={m.id} data-v4st-titre={m.id} data-v4st-libres={String(Math.max(0, m.t - m.n))} aria-label={tr('v4st.ouvrir', { nom: m.nom }) + ' · ' + nombre(m.n) + ' / ' + nombre(m.t)}>
               <span className="ro-barre-nom">{m.nom}</span><span className="ro-barre-fond" aria-hidden="true"><i style={{ width: pc(Math.max(0, m.t - m.n), m.t) }}/></span><b data-ro-barre-libres={String(Math.max(0, m.t - m.n))}>{nombre(Math.max(0, m.t - m.n))}<small>/{nombre(m.t)}</small></b></button>)}
           </div>
+          {meubles.length > MEUBLES_MONTRES + 1 ? <button type="button" className="ro-suite ro-ts-suite" aria-expanded={tousMeubles} onClick={() => setTousMeubles((v) => !v)} data-ro-meubles-suite="">{tousMeubles ? tr('ro.replier') : tr('ro.voirAutres', { n: nombre(meubles.length - MEUBLES_MONTRES) })}</button> : null}
         </section>) : null}
       {connues.length > 1 ? (
         <section className="ro-c ro-ts-tai" aria-label={tr('ro.stock.tailles')}>

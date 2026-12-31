@@ -138,4 +138,15 @@
   :root:root body .v4st-ar > [data-ar-pourquoi] { padding-inline: 16px !important; }
   :root:root body .v4st-ar-apart { margin: 0 !important; padding: 12px 16px 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .v4st-ar-passu { margin: -8px 0 24px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  /* (1er janv., v20-stock) Ranger : la case proposée tient dans SA case quel que soit son nom (« A11 ») ; les deux gestes collés au
+     bas de l'écran, au-dessus de la barre d'onglets. */
+  :root:root body .v4st-meuble .v4st-case.is-vise { container-type: inline-size !important; }
+  :root:root body .v4st-meuble.is-grand .v4st-vise-txt { font-size: min(24px, calc(140cqi / var(--v4st-l, 2))) !important; }
+  :root:root body .v4st-ranger-bas { position: sticky !important; bottom: 0 !important; z-index: 5 !important; margin: 0 -6px !important; padding: 14px 6px 6px !important; background: linear-gradient(to top, var(--n-v3-fond) 90%, transparent) !important; }
+  :root:root body .v4st-ranger-bas .v4st-autre-l { margin: 4px 0 0 !important; }
+  :root:root body .v4st-aller { font: 600 14px/20px var(--n-police) !important; color: var(--n-teal) !important; }
+  :root:root body .v4st .v4st-pilules[data-stock-filtre-site] { padding: 0 !important; margin: 0 !important; }
+  /* Un seul contour au champ de recherche (le sien), pas celui de l'<input> dedans. */
+  :root:root body :is(.v4st-champ, .sr-cherche) input:is(:focus, :focus-visible) { outline: 0 !important; box-shadow: none !important; }
+  :root:root body .n-v4f .n-v4f-tete + * { margin-top: 12px !important; }
 }

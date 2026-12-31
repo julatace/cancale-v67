@@ -195,6 +195,9 @@
   .vrm-main.vrm-main.vrm-main .vrm-ebe-pas-relie > .n-v3-liste > .n-v3-ligne + .n-v3-ligne { border-top: 1px solid var(--ro-filet) !important; }
   /* Stock, « Personnaliser » un meuble : le portant dessiné en entier (coupé à droite), les formes sur deux lignes sans se chevaucher, la forme
      choisie visible, un seul cadre au nom. */
+  /* (1er janv., v20-stock) L'étagère large aussi : dix colonnes sortaient de la feuille, coupées à droite et sans défilement. */
+  .n-feuille.sm-feuille .sm-perso-apercu:not(.is-portant) { width: 100% !important; max-width: none !important; overflow-x: auto !important; }
+  .n-feuille.sm-feuille .sm-perso-apercu:not(.is-portant) .sm-meuble { width: max-content !important; min-width: min(100%, 280px) !important; max-width: none !important; margin: 0 auto !important; }
   .n-feuille.sm-feuille .sm-perso-apercu.is-portant { width: 100% !important; max-width: none !important; padding-inline: 0 !important; overflow-x: auto !important; }
   .n-feuille.sm-feuille .sm-perso-apercu.is-portant .sm-meuble { width: max-content !important; max-width: none !important; margin: 0 auto !important; }
   .n-feuille.sm-feuille .sm-perso-apercu.is-portant .sm-bati { zoom: .88; }

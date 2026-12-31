@@ -63,7 +63,20 @@ const fonctionApp = (texte, debut) => { const i = texte.indexOf(debut); if (i < 
     dit(doublonsPublicationFraiche(null, t) === false && doublonsPublicationFraiche({}, t) === false, 'publication absente ⇒ doublons PAS vérifiés (jamais « aucun »)');
     dit(doublonsPublicationFraiche({ nums: [], at: t - 30 * 86400000 }, t) === false, 'publication d\'il y a 30 jours ⇒ pas vérifiés');
     dit(doublonsPublicationFraiche({ nums: [], at: t - 30 * 86400000, lu: t - 3600000 }, t) === true, 'relue il y a 1 h (même inchangée) ⇒ vérifiés');
-    dit(/const doublonsVerifies = doublonsPublicationFraiche\(dblSigStock\)/.test(st) && /<DoublonsPasVerifies s=\{s\}\/>/.test(lire('src/stockV2/StockV2.jsx')) && /<DoublonsPasVerifies s=\{s\}\/>/.test(lire('src/stockV2/StockV4.jsx')), 'le Stock DIT « doublons pas vérifiés » au téléphone et à l\'ordinateur');
+    // (1er janv., v20-stock) Ou bien ce que le Stock a jugé LUI-MÊME, et seulement si tout était lu (`porteursComplets`, exécuté ici).
+    const { porteursDuStock, porteursComplets } = await importer('src/stockDeclarees.js');
+    const app = lire('src/App.jsx'); const conflits = new Function('triNum', (/function conflitsDeNumeros\(porteurs, memePaires = null\) \{[\s\S]*?\n\}/.exec(app) || [''])[0] + '; return conflitsDeNumeros;')(() => 0);
+    const cle = (n) => String(n == null ? '' : n).trim().toUpperCase(), fiches = {}; const enLigne = Array.from({ length: 50 }, (_, i) => { fiches['a' + i] = { numero: String(i + 1), title: 'Même titre 42' }; return { id: 'a' + i, title: 'Même titre 42' }; });
+    const regles = { cle, aExpedier: (o) => o.etat === 'poster', annulee: (o) => o.etat === 'annulee' };
+    const juge = (o) => conflits(porteursDuStock({ lectures: [{ ok: true, enLigne }], fiches, ...regles, ...o })).map((c) => c.numero).join(',');
+    dit(juge({}) === '', 'doublons du Stock : 50 annonces au même titre, 50 N° ⇒ aucun doublon (§5)');
+    dit(juge({ fiches: { ...fiches, a7: { numero: '3' } } }) === '3', 'doublons du Stock : deux annonces présentes sous le N° 3 ⇒ le N° 3, et lui seul');
+    dit(juge({ lectures: [{ ok: true, enLigne: enLigne.slice(0, 5), masquees: [{ id: 'm' }], aConfirmer: [{ id: 'a0' }] }], fiches: { ...fiches, m: { numero: '2' } } }) === '2', 'doublons du Stock : une masquée porte son N°, la même annonce lue deux fois ne compte qu’une fois');
+    const v = (etat, item = 'v') => ({ fiches: { ...fiches, v: { numero: '4' } }, preuves: { paires: [{ tx: 't', item }] }, ventes: [{ transaction_id: 't', etat }] });
+    dit(juge(v('poster')) === '4' && juge(v('parti')) === '' && juge(v('annulee')) === '' && juge(v('poster', 'a3')) === '', 'doublons du Stock : une vente à poster porte son N° ; partie, annulée ou SA propre annonce ⇒ rien');
+    const plein = { lectures: [{ ok: true }], nComptes: 1, preuves: {}, ventes: [], ko: [] };
+    dit(porteursComplets(plein) === true && [{ lectures: null }, { nComptes: 2 }, { lectures: [{ ok: false }] }, { preuves: null }, { ventes: null }, { ko: ['1'] }].every((x) => porteursComplets({ ...plein, ...x }) === false), 'doublons du Stock : un seul compte, une preuve ou une vente pas lue ⇒ « pas vérifiés », jamais « aucun »');
+    dit(/const doublonsVerifies = doublonsLus\.complet \|\| doublonsPublicationFraiche\(dblSigStock\)/.test(st) && /complet: !!comptesLus && porteursComplets\(/.test(st) && /<DoublonsPasVerifies s=\{s\}\/>/.test(lire('src/stockV2/StockV2.jsx')) && /<DoublonsPasVerifies s=\{s\}\/>/.test(lire('src/stockV2/StockV4.jsx')), 'le Stock DIT « doublons pas vérifiés » au téléphone et à l\'ordinateur');
     dit(/save\('vrm_num_doublons', \{ nums: liste, at: [^}]*lu: Date\.now\(\) \}\)/.test(lire('src/ecrans/Comptabilite.jsx')), 'Annonces date sa relecture (`lu`) même quand la liste n\'a pas changé');
   });
   // ── n° 4 et 5 : « à ranger » = `regleAR.n` partout (bande ET pop-up), « — » quand pas su, « + » quand une lecture manque ──
