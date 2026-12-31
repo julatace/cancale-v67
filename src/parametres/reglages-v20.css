@@ -39,7 +39,23 @@
   html:root:root:root body button.rv20-plein { display: block !important; align-self: stretch; width: 100% !important; min-height: 48px !important; height: 48px !important; padding: 0 20px !important; border: 0 !important; border-radius: 12px !important; background: var(--n-accent) !important; color: var(--n-sur-accent, #0B0B0D) !important; font: 600 16px/22px var(--n-police) !important; box-shadow: none !important; cursor: pointer; }
   html:root:root:root body .rv20-lien:focus-visible, html:root:root:root body .rv20-plein:focus-visible { outline: 2px solid var(--n-encre) !important; outline-offset: 2px !important; }
 
+  /* « Pourquoi ? » s'aligne sur le texte de sa carte, sans trou dessous. */
+  html:root:root:root body .vrm-set [data-sous-ecran] :is(.vrm-set-carte, .vrm-set-panneau) :is(.n-vdi, .ia5-reglage, .vrm-claude-reglage, .vrm-pays-reglage) > .n-pourquoi { margin: 0 !important; padding: 0 !important; }
+  html:root:root:root body .vrm-set [data-pvac-pourquoi] { padding-inline: 14px !important; box-sizing: border-box !important; }
+
+  /* Notifications : le titre d'un groupe a la marge des rangées ; le guide d'iPhone tient sur un écran. */
+  html:root:root:root body .vrm-set .vrm-np-sites > .vrm-notif-groupe-titre { padding-inline: 14px !important; font-size: 14px !important; line-height: 20px !important; }
+  html:root:root:root body .vrm-set .vrm-np-mails > :is(.vrm-np-titre, .vrm-np-mails-passu) { margin-inline: 14px !important; }
+
   /* Les explications d'un réglage se lisent sans plisser les yeux. */
   html:root:root:root body .vrm-set .vrm-regime-choix small, html:root:root:root body .vrm-set .vrm-pays-reglage small { font-size: 14px !important; line-height: 20px !important; }
 }
 @media (min-width: 768px) { @layer vrm-ordi { html:root:root:root body button.rv20-plein { width: auto !important; min-width: 200px; align-self: flex-start; } } }
+@media (max-width: 719px) { @layer vrm-ordi {
+  html:root:root:root body .vrm-set .vrm-gi-etapes { gap: 0 !important; margin-top: 8px !important; }
+  html:root:root:root body .vrm-set .vrm-gi-etape { grid-template-columns: 64px minmax(0, 1fr) !important; align-items: start !important; padding: 10px 0 !important; background: transparent !important; border-radius: 0 !important; }
+  html:root:root:root body .vrm-set .vrm-gi-etape + .vrm-gi-etape { border-top: 1px solid var(--n-trait) !important; }
+  html:root:root:root body .vrm-set .vrm-gi-dessin { width: 64px !important; }
+  html:root:root:root body .vrm-set .vrm-gi-texte { display: grid !important; grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px !important; align-items: center; }
+  html:root:root:root body .vrm-set .vrm-gi-etape-texte { grid-column: 1 / -1; }
+} }

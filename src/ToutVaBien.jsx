@@ -196,7 +196,7 @@ export function ToutVaBien({ onComptes }) {
   const resume = nTout ? tr('tvb.resume.points', { n: nTout }) : r.etat === 'passu' || bs.passu.length ? tr('tvb.resume.passu') : r.etat === 'savoir' ? tr('fraich.tvb.resume') : bs.lecture ? tr('tvb.verif') : !lignes.length ? tr('tvb.resume.aucun') : tr('tvb.resume.ok');
   return (
     <div className="vrm-tvb" data-tout-va-bien={ton} data-tvb-a-faire={nTout}>
-      <PublierARegler n={nTout}/>{/* (12 déc., une-verite) LE nombre « à régler » de l'app : la rangée d'Aide le lit */}
+      <PublierARegler n={nTout ? nTout : ton === 'passu' ? null : ton === 'lecture-sondes' ? undefined : 0}/>{/* (12 déc., une-verite) LE nombre « à régler » de l'app : la rangée d'Aide le lit */}
       <Groupe>
         <Rangee titre={resume} sousTitre={tr('tvb.verifie', { quand: quandRelu(maintenant) })} valeur={tr('tvb.g.relire')} onClick={relire} className="vrm-tvb-point"
           attrs={{ 'data-tvb-resume': '', 'data-tvb-relire': '' }}/>
