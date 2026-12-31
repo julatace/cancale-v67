@@ -100,8 +100,10 @@
       const pause = V.mot === 'pause' || Number(a.pauseJusqua) > now;
       if (V.k === 'fin') return { k: 'fin', sorte: 'repub', t: T('pl_fini', { n: V.n }), photo: nom.photo, a, V };
       if (V.k === 'arret' || V.k === 'stop') return { k: 'arret', sorte: 'repub', t: T('pl_arrete', { f: V.f, n: V.n }), pourquoi: court, photo: nom.photo, a, V };
-      const du = Number(V.du) > now ? V.du : Number(a.pauseJusqua) > now ? a.pauseJusqua : 0;
-      if (pause) return { k: 'pause', sorte: 'repub', t: T('pl_pause') + (du ? ' · ' + T('pl_reprend', { h: hm(du) }) : ''), pourquoi: court, photo: nom.photo, a, V, eta: a.eta };
+      // une pause au temps compté (429, plafond) dit SON heure ; sinon la phrase de la carte (« Recharge l'onglet… ») — jamais une heure
+      //    qui n'est pas celle d'une reprise (l'heure prévue de mise en ligne n'en est pas une).
+      const du = Number(a.pauseJusqua) > now ? a.pauseJusqua : 0;
+      if (pause) return { k: 'pause', sorte: 'repub', t: T('pl_pause') + (du ? ' · ' + T('pl_reprend', { h: hm(du) }) : court ? ' · ' + court : ''), pourquoi: court, photo: nom.photo, a, V, eta: a.eta };
       // « en cours » : déjà dit par « Republie » (la phrase n'est ajoutée que pour « en ligne à » / « prochaine dans »)
       return { k: 'cours', sorte: 'repub', t: T('pl_republie', { f: V.k === 'cours' && a.ids.indexOf(id) >= 0 ? a.ids.indexOf(id) + 1 : Math.max(1, f), n: V.n }) + (court && V.mot !== 'cours' ? ' · ' + court : ''), pourquoi: court, photo: nom.photo, a, V, eta: a.eta };
     }
