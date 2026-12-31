@@ -43,6 +43,12 @@ ouverture, jamais en mouvement réduit. ⚠️ Julien ne valide pas ce dessin (3
 - « Objectif du mois », sous Vendu : « Encore 913 € » en grand, une phrase de rythme, « Modifier » ; le détail sous « ? ».
 - Argent · Vendu : « Décembre » porte son montant ; le montant et l'objectif ne se disent qu'une fois (l'anneau, `dejaDit`) ; les mois d'avant l'historique tiennent en une phrase.
 
+## 6. Au comptoir, après « Retiré »
+- La suite (« Mettre en vente », « Tout est bon ») disparaissait pour un colis relié par sa conversation ou son code : une fois retiré, il sort de `pickupUnion` et le lien avec lui. L'achat déjà
+  porté par sa carte (`contenu.tx`) est repris par son n° de transaction (`apresRetrait`, `src/ecrans/Comptabilite.jsx`).
+- « Tout est bon » et « Un problème » restent liés à l'extension sur CE compte (décision du 27 déc.) ; sinon la raison est écrite, et ils apparaissent dès que l'ordinateur est vu.
+- Trajet, position refusée : l'app l'ouvrait déjà (28 déc.) ; le banc G4 lisait l'ancienne façon d'ouvrir la fenêtre.
+
 ## Preuves
 - `node scripts/audit-colis-defiler-carte.cjs --mutation` (21 contrôles, et ses mutations) · `node scripts/audit-depenses-periodes.cjs --mutation` (13, 7 mutations).
 - `scripts/bancs/achats-defiler-carte.cjs` (colis + carte) · `scripts/bancs/argent-rond-detail.cjs` (320, 375, 390, 430 px, 4 et 6 chiffres, texte agrandi).
@@ -52,7 +58,7 @@ ouverture, jamais en mouvement réduit. ⚠️ Julien ne valide pas ce dessin (3
 - Cartes construites à l'ouverture d'Achats : 16 avant, 1 après. Le défilement de la page n'a PAS gagné : 34 à 44 images/s avant, 39 à 40 après (même paquet rapide). Carte glissée 17 → 22 images/s, pincée 31 → 57 : une seule mesure, et deux paquets différents (complet avant, rapide après), donc indicatif.
 
 ## Rouges hérités, pareils sur `v19-pub` avant ce travail (laissés tels quels)
-- `achats-gestes-retrait` : G10 (`apt-geo-loin` 36 px, sa zone fait 44), G7 « pas prouvé » (la photo vient d'« Aussi à ce point, d'après Vinted »), G1 dernier retiré, G4 position refusée.
+- `achats-gestes-retrait` : G10 (`apt-geo-loin` 36 px, sa zone fait 44), G7 « pas prouvé » (la photo vient d'« Aussi à ce point, d'après Vinted »).
 - `v18-achats-iphone` P2 ; `vinted-menu-journee` V1, V2, V4, J5 ; `aujourdhui-finitions` F6 à 1512.
 
 ## Pas prouvé

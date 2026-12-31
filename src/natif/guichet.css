@@ -68,4 +68,4 @@
   .n-gc-compte { margin: 0; font-size: 14px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
 }
 
-.n-gc-pas-la { display: block; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); text-align: center; }
+.n-gc-pas-la { display: block; grid-column: 1 / -1; order: 9; width: 100%; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); text-align: center; }
