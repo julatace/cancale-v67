@@ -402,6 +402,7 @@ import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latenc
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
 import { copieDAutreCase } from './achats/caseAchats.js';
 import { ongletVentesDepart, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
+import { oublierMoteur } from './moteurPartage.js';
 import { capturerCopie, ecrireCopie, perimerCopie, copieEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
 // ⟦→ ecrans/PiecesEcrans.jsx #5⟧
@@ -4419,6 +4420,7 @@ const wipeLocalData = (avantCompte) => {
   try { effacerCoffre(); } catch (_) {}
   // (20 nov.) Et les copies des écrans (src/copieEcran.js) : jamais la copie d'un autre compte.
   try { effacerCopiesEcrans(); } catch (_) {}
+  try { oublierMoteur(); } catch (_) {}   // (31 déc.) les calculs partagés entre les écrans (src/moteurPartage.js)
   // (11 nov., revue de sécurité) Le cache des ventes/achats de l'onglet vit dans
   // `sessionStorage` (il survit au `reload` de la connexion) : sans ceci, le
   // vendeur suivant dans le même onglet voyait, 3 min durant, les ventes et
