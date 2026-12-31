@@ -35139,6 +35139,9 @@ function AppCoeur() {
   // sont plus forcés (règle du 1er nov., faite pour un vendeur Vinted). Pas su (`null`) ⇒ la règle d'avant.
   const sansVintedProfil = Array.isArray(profilSites.plateformes) && !profilSites.plateformes.includes('vinted');
   const lbcUtiliseCoque = lbcCoqueLu === true && Array.isArray(lbcVentes && lbcVentes.ventes) && lbcVentes.ventes.length > 0;
+  // (31 déc., banc navigation-tache E) Ses ventes Leboncoin PAS LUES (panne) alors que VRM en a une trace rangée : le site reste dans « Toutes »,
+  // qui le dit « pas lu » (VentesToutes) — sinon ses ventes manquaient sans un mot, un total partiel qui se dit complet (§5).
+  const lbcPasLuCoque = lbcCoqueLu === null && !!(sitesLus && sitesLus.leboncoin);
   const sitesPresents=useMemo(()=>{
     const s=new Set();
     // (1er nov., vendeur neuf) VINTED EST TOUJOURS LÀ — c'est le site principal :
@@ -35163,10 +35166,10 @@ function AppCoeur() {
     const o=filtrerOuvertes(s, proprioPf);
     // (29 déc.) … SAUF Leboncoin quand il l'UTILISE (au moins une vente Leboncoin LUE par l'extension) : « Bientôt » ferme les gestes,
     // jamais ses vraies ventes (§5) — « Toutes » les montre, comme « À expédier » (Comptabilite `voitCapte`).
-    if(lbcUtiliseCoque) o.add('leboncoin');
+    if(lbcUtiliseCoque || lbcPasLuCoque) o.add('leboncoin');
     if(!o.size) o.add('vinted');
     return o;
-  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|'),proprioPf,clePf,lbcUtiliseCoque]);
+  },[accountsLoaded,vintedAccounts,sitesLus,comptesEbay,sansVintedProfil,(profilSites.plateformes||[]).join('|'),proprioPf,clePf,lbcUtiliseCoque,lbcPasLuCoque]);
   SITES_COQUE.v = sitesPresents ? [...sitesPresents] : ['vinted'];
   // Les sites RELIÉS (un compte Vinted, une lecture Leboncoin / eBay / Vestiaire) — pas « présents » : Vinted et Vestiaire
   // sont toujours dans `sitesPresents`. Servent à « Plus » (une rangée par plateforme) et aux achats des autres sites.
