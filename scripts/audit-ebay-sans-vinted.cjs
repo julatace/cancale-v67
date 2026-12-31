@@ -112,7 +112,8 @@ async function largeur(nav, W, erreurs) {
     }
     await pg.waitForTimeout(5000);
   };
-  for (const onglet of ['annonces', 'commandes', 'messages', 'offres', 'retours']) {
+  // (31 déc., Julien) « Retours et litiges » n'est plus un onglet : ce sont des onglets de Commandes, jugés par le banc ebay-que-ebay.
+  for (const onglet of ['annonces', 'commandes', 'messages', 'offres']) {
     await allerEspace(onglet);
     const v = await juger(pg, t, 'eBay-' + onglet);
     if (onglet === 'annonces') {
