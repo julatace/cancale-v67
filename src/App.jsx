@@ -1275,10 +1275,11 @@ function prechargerOnglets(apresGeste) {
 // (`prechargerOnglets`), jamais à l'ouverture ; pas encore là au toucher ⇒ rien (l'écran arrive comme avant).
 // ⚠️ Pas de préchargement des écrans « à l'intention » ici : mesuré sans gain (1512, banc app-fluidite F2) et du poids au démarrage
 // (budget-vitesse) ; au doigt posé, l'évaluation d'un morceau retardait même le clic.
-let _apercu = null, _apercuDemande = false;
-function chargerApercu() { if (_apercuDemande || economiseDonnees()) return; _apercuDemande = true; import('./apercuInstant.js').then((m) => { _apercu = m; }, () => { _apercuDemande = false; }); }
-function poserApercuEcran(tab, site) { try { if (_apercu && tab && NAV_TACHE.montre && NAV_TACHE.montre !== tab) _apercu.poserApercu(tab, site); } catch (_) {} }
-function retirerApercuEcran() { try { if (_apercu) _apercu.retirerApercu(); } catch (_) {} }
+// Le tout premier toucher (le module part à ce toucher) : l'aperçu est posé dès que le module arrive, si l'écran n'est pas encore là.
+let _apercu = null, _apercuDemande = false, _apercuVoulu = null;
+function chargerApercu() { if (_apercuDemande || economiseDonnees()) return; _apercuDemande = true; import('./apercuInstant.js').then((m) => { _apercu = m; const v = _apercuVoulu; _apercuVoulu = null; if (v) poserApercuEcran(v[0], v[1]); }, () => { _apercuDemande = false; }); }
+function poserApercuEcran(tab, site) { try { if (!tab || !NAV_TACHE.montre || NAV_TACHE.montre === tab) return; if (_apercu) _apercu.poserApercu(tab, site); else _apercuVoulu = [tab, site]; } catch (_) {} }
+function retirerApercuEcran() { _apercuVoulu = null; try { if (_apercu) _apercu.retirerApercu(); } catch (_) {} }
 if (typeof document !== 'undefined') for (const g of ['touchstart', 'pointerover']) document.addEventListener(g, () => chargerApercu(), { capture: true, passive: true, once: true });
 const SettingsScreen = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.SettingsScreen })), false, 'settings');
 const EmailsSetting = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.EmailsSetting })));
