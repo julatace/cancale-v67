@@ -72,8 +72,8 @@ import { FiltrePlateformes } from '../FiltrePlateformes.jsx';   // (25 nov.) le 
 import { Pilule, IconeV3, LienEntete, BoutonTexteV3 } from '../v3.jsx';   // (8 déc., onglets v3) la rangée des pilules, le « ⋯ » rond, l'en-tête d'un compte
 import { Puce } from '../Puce.jsx';
 import { groupesFeuillePlus, groupesActionsTableau, LIB_GROUPE } from '../groupesActions.js';
-import { FeuilleFiltres, FeuilleCompte, FeuillePlus, FeuilleV4, GroupeV4, RangV4, IcoV4 } from './AnnoncesV4.jsx';
-import { ChoixRegroupe } from './AnnoncesV4.jsx';
+import { FeuilleFiltres, ChoixRegroupe } from './FeuilleFiltres.jsx';
+import { FeuilleCompte, FeuillePlus, FeuilleV4, GroupeV4, RangV4, IcoV4 } from './AnnoncesV4.jsx';
 import { BandeEnsemble, FeuilleRepartition, ListeGroupee as ListeRangee, valeurTexte } from './AnnoncesEnsemble.jsx';   // (31 déc.) la vue d'ensemble, la liste rangée
 import { CaseAnnonce } from './AnnoncesCase.jsx';
 import { comptesArticle, comptesAffiches, lireRegroupe, ecrireRegroupe } from '../../articles/groupesArticles.js';
