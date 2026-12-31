@@ -21,7 +21,7 @@
   html:root:root:root body .flt-case:disabled { opacity: .45 !important; cursor: default !important; }
   /* cinq par rangée (les pointures) : la case se resserre, le nombre reste entier */
   html:root:root:root body .flt-grille[data-flt-colonnes="5"] .flt-case { padding: 0 8px !important; gap: 4px !important; }
-  html:root:root:root body .flt-grille[data-flt-colonnes="3"] .flt-case { padding: 0 10px !important; gap: 6px !important; }
+  html:root:root:root body .flt-grille[data-flt-colonnes="3"] .flt-case { padding: 0 8px !important; gap: 4px !important; }
   html:root:root:root body .flt-site { display: grid !important; place-items: center !important; flex: none !important; width: 18px !important; height: 18px !important; }
   html:root:root:root body .flt-pastille { flex: none !important; display: block !important; width: 16px !important; min-width: 16px !important; height: 16px !important; border-radius: 50% !important; background: var(--af-teinte, transparent) !important; box-shadow: inset 0 0 0 1px rgb(128 128 136 / .55) !important; }
   html:root:root:root body .flt-pastille[data-af-teinte="multi"] { background: conic-gradient(#A5524E, #CDB978, #3D7A4E, #4A6B94, #A5524E) !important; }
@@ -66,6 +66,7 @@
     html:root:root:root body .n-feuille.n-v4a-feuille.flt-feuille .n-feuille-corps { padding-left: 16px !important; padding-right: 16px !important; padding-top: 4px !important; }
     html:root:root:root body .n-feuille.n-v4a-feuille.flt-feuille .n-feuille-tete { padding-left: 16px !important; padding-right: 16px !important; }
     html:root:root:root body .n-feuille.n-v4a-feuille.flt-feuille .n-feuille-barre { padding-inline: 0 !important; margin-bottom: 8px !important; }
+    html:root:root:root body .n-feuille.flt-feuille .n-feuille-corps .n-groupe-carte { border-radius: 12px !important; }
     html:root:root:root body .n-feuille.flt-feuille .n-v4a-g { margin: 0 !important; border-radius: 12px !important; }
     html:root:root:root body .n-feuille.n-v4a-feuille.flt-feuille .n-feuille-pied { padding-left: 16px !important; padding-right: 16px !important; }
     html:root:root:root body .flt-feuille .n-af { padding: 0 !important; }
