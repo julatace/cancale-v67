@@ -12,7 +12,6 @@ export default function ParcoursVintedPro({ ouverte, onFermer, paysPose = null, 
   const val = { pays: paysPose ? paysNom : '', statut: regime ? regimeNom : '' };
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('lanc.pro.titre')} attrs={{ 'data-parcours-vinted-pro': '', 'data-pro-faites': `${faites}/${sur}` }}>
-      <p className="vrm-pro-phrase" style={{ margin: '0 4px 12px', color: 'var(--n-encre-2)' }}>{tr('lanc.pro.phrase', { faites, sur })}</p>
       <Groupe pied={tr('lanc.pro.pied')}>
         {etapes.map((e, k) => (
           <Rangee key={e.id} titre={`${k + 1}. ${tr('lanc.pro.' + e.id)}`} sousTitre={tr('lanc.pro.' + e.id + '.d')}

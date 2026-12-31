@@ -10,7 +10,6 @@ export default {
   "lanc.relier.aToucher": "Nella tua posta, tocca",
   "lanc.relier.captureAlt": "Schermata di {nom}: dove toccare",
   "lanc.pro.titre": "Vinted Pro",
-  "lanc.pro.phrase": "{faites} su {sur} impostati. Un passo, un tocco.",
   "lanc.pro.pied": "VRM non indovina mai il tuo regime.",
   "lanc.pro.pays": "Il tuo paese",
   "lanc.pro.pays.d": "Dove dichiari",

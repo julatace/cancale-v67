@@ -10,7 +10,6 @@ export default {
   "lanc.relier.aToucher": "In your mail app, tap",
   "lanc.relier.captureAlt": "{nom} screenshot: where to tap",
   "lanc.pro.titre": "Vinted Pro",
-  "lanc.pro.phrase": "{faites} of {sur} set. One step, one tap.",
   "lanc.pro.pied": "VRM never guesses your status.",
   "lanc.pro.pays": "Your country",
   "lanc.pro.pays.d": "Where you declare",

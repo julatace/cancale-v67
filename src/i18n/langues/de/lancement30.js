@@ -10,7 +10,6 @@ export default {
   "lanc.relier.aToucher": "Tippe in deinem Postfach auf",
   "lanc.relier.captureAlt": "Bildschirmfoto von {nom}: wo tippen",
   "lanc.pro.titre": "Vinted Pro",
-  "lanc.pro.phrase": "{faites} von {sur} erledigt. Ein Schritt, ein Tippen.",
   "lanc.pro.pied": "VRM errät deinen Status nie.",
   "lanc.pro.pays": "Dein Land",
   "lanc.pro.pays.d": "Wo du meldest",

@@ -10,7 +10,6 @@ export default {
   "lanc.relier.aToucher": "Dans ta messagerie, touche",
   "lanc.relier.captureAlt": "Capture de {nom} : où toucher",
   "lanc.pro.titre": "Vinted Pro",
-  "lanc.pro.phrase": "{faites} sur {sur} posés. Une étape, un toucher.",
   "lanc.pro.pied": "VRM ne devine jamais ton statut.",
   "lanc.pro.pays": "Ton pays",
   "lanc.pro.pays.d": "Là où tu déclares",

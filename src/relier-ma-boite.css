@@ -231,7 +231,7 @@ button.n-tuto-rond:focus-visible { outline: 2px solid var(--n-accent); outline-o
 /* (30 déc., lancement) Le repère : le libellé EXACT à toucher dans sa messagerie, en pastilles ; la vraie capture au-dessus
    quand elle existe (src/tutoCaptures.js). Remplace la fenêtre dessinée. */
 .n-relier-repere { display: grid; gap: 8px; padding: 14px 16px; border-radius: 12px; background: var(--n-carte-2); }
-.n-relier-repere-lib { font: var(--n-t-legende); color: var(--n-encre-2); }
+.n-relier-repere-lib { font: var(--n-t-second); color: var(--n-encre-2); }
 .n-relier-repere-mots { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--n-encre-2); }
 .n-relier-repere-mot { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border-radius: 8px; border: 1px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: var(--n-t-second-fort); overflow-wrap: anywhere; }
 .n-relier-capture { margin: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--n-trait); }
