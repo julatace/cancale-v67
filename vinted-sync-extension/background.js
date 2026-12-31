@@ -25671,7 +25671,7 @@ async function baisserPrixVinted(msg) {
   // Le compte de l'onglet ET le plafond : UNE place réservée (le changement de prix).
   const recu = {};
   const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu, sorte: 'baisse_prix', rythme: msg.programme === true, secu: { sorte: 'baisse', mode: msg.auto === true ? 'auto' : 'serie' } });   // 5.409 : une baisse par RÈGLE part « sans lui »
-  if (stop) return { accepte: false, code: stop.code, actif: stop.actif, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}) };
+  if (stop) return { accepte: false, code: stop.code, actif: stop.actif, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}), ...(stop.limite ? { limite: stop.limite } : {}) };
   const rendre = async () => { if (recu.at) await rendreActions(uid, recu.at, 1); };
   // Filet : la sauvegarde coffre de l'annonce (la règle de `republierVinted`).
   let coffre; try { coffre = await sbGet(`app_data?id=eq.coffre_${uid}_${id}&select=n:data->photos`); } catch (_) { coffre = null; }
@@ -26107,7 +26107,7 @@ async function modifierAnnonceVinted(msg) {
   { const fr = await lireFreinRepub(uid); if (fr) { noterDiag('frein_repub_tenu_modif'); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
   const recu = {};
   const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu, sorte: 'modif_annonce', secu: { sorte: 'republication', mode: 'serie' } });
-  if (stop) return { accepte: false, code: stop.code, actif: stop.actif, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}) };
+  if (stop) return { accepte: false, code: stop.code, actif: stop.actif, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}), ...(stop.limite ? { limite: stop.limite } : {}) };
   const rendre = async () => { if (recu.at) await rendreActions(uid, recu.at, 1); };
   // ⚠️ 7 déc. (« tu fais tout comme Vintex ») : pas de sauvegarde coffre exigée — une modification EN PLACE ne supprime rien
   //    (Vintex n'en demande aucune) ; les arrêts muets restent (compte de l'onglet, pause, une requête à la fois, frein).
@@ -27842,7 +27842,7 @@ async function publierBrouillon(msg) {
   if (jour) return { accepte: false, code: jour.code, raison: jour.raison };
   const recuB = {};
   const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu: recuB, sorte: 'republier' , cle: 'repub:' + String((b && b.ancienId) || id || '') });
-  if (stop) return { accepte: false, code: stop.code, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}) };
+  if (stop) return { accepte: false, code: stop.code, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}), ...(stop.limite ? { limite: stop.limite } : {}) };
   return await avecVinted(async () => {
     { const fr = await lireFreinRepub(uid); if (fr) { if (recuB.at) await rendreActions(uid, recuB.at, 1); noterDiag('frein_repub_tenu_file'); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
     // Revérifié À SON TOUR dans la file : une mise en ligne planifiée a pu passer avant.
@@ -28326,7 +28326,7 @@ async function refaireBrouillon(msg) {
   const rendreR = async (n) => { let k = Math.max(0, Math.floor(Number(n) || 0)); const deGarde = Math.min(k, nGestesR - nTenue); if (deGarde > 0 && recuR.at) await rendreActions(uid, recuR.at, deGarde); k -= deGarde; if (k > 0 && tenue) await rendreActions(uid, tenue.at, Math.min(k, nTenue)); };
   if (tenue && tenue.n > nTenue) { try { await rendreActions(uid, tenue.at, tenue.n - nTenue); } catch (_) {} }
   const stop = nGestesR - nTenue > 0 ? await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, actions: nGestesR - nTenue, recu: recuR, sorte: 'republier' , cle: 'repub:' + String((msg && (msg.id || msg.itemId)) || '') }) : null;
-  if (stop) { if (tenue) await rendreActions(uid, tenue.at, nTenue); return { accepte: false, code: stop.code, raison: stop.error, ...(stop.quoi ? { quoi: String(stop.quoi).slice(0, 30) } : {}), ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}) }; }
+  if (stop) { if (tenue) await rendreActions(uid, tenue.at, nTenue); return { accepte: false, code: stop.code, raison: stop.error, ...(stop.quoi ? { quoi: String(stop.quoi).slice(0, 30) } : {}), ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}), ...(stop.limite ? { limite: stop.limite } : {}) }; }
   return await avecVinted(async () => {
     { const fr = await lireFreinRepub(uid); if (fr) { await rendreR(nGestesR); noterDiag('frein_repub_tenu_file'); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
     suiviRepub(id);
@@ -28482,7 +28482,7 @@ async function reprendreRepub(msg) {
       // (27 déc.) DEUX places d'un coup (retirer l'ancienne ET mettre en ligne) : jamais une ancienne supprimée sans place pour la suite.
       //    La 2ᵉ est rendue juste avant `refaireBrouillon`, qui la reprend.
       const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, actions: 2, recu, sorte: 'republier', cle: 'repub:' + String((msg && (msg.id || msg.itemId)) || ''), secu: { sorte: 'republication', mode: 'clic' } });
-      if (stop) return { accepte: false, code: stop.code, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}) };
+      if (stop) return { accepte: false, code: stop.code, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}), ...(stop.limite ? { limite: stop.limite } : {}) };
       // 5.414 (`toutinterface`) : « Supprimer » + la confirmation de Vinted, sur la page de CETTE annonce (son identifiant).
       // 5.657 (`repubmodes`) : SA validation d'un brouillon fait par les requêtes de la page (« comme Vintex ») retire l'ancienne
       //    par la MÊME requête de la page (liste blanche `ECRITURES_REPUB`, « parti » noté avant) ; sinon le clic de toujours.
@@ -29054,7 +29054,7 @@ async function recreerVinted(msg) {
     if (n0 + nA0 > capH0 - RESERVE_GESTES) {
       const recu0 = {};
       const stopP = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, actions: nA0, recu: recu0, sorte: 'republier', cle: 'repub:' + String((msg && (msg.id || msg.itemId)) || ''), secu: { sorte: 'republication', mode: msg.programme === true ? 'programme' : 'serie' } });
-      if (stopP) return { accepte: false, code: stopP.code, raison: stopP.error, ...(stopP.quoi ? { quoi: String(stopP.quoi).slice(0, 30) } : {}), ...(stopP.attendreMs != null ? { attendreMs: stopP.attendreMs, jusqua: stopP.jusqua } : {}) };
+      if (stopP) return { accepte: false, code: stopP.code, raison: stopP.error, ...(stopP.quoi ? { quoi: String(stopP.quoi).slice(0, 30) } : {}), ...(stopP.attendreMs != null ? { attendreMs: stopP.attendreMs, jusqua: stopP.jusqua } : {}), ...(stopP.limite ? { limite: stopP.limite } : {}) };
       if (recu0.at) await rendreActions(uid, Number(recu0.at), nA0);   // passé entre-temps : on rend, la vraie réservation est plus bas
       if (recu0.secu) { try { await secuRendre(recu0.secu); } catch (_) {} }   // (29 déc., revue) le geste de sécurité de ce coup d'essai rendu aussi : il n'est compté qu'une fois
     } }
@@ -29210,7 +29210,7 @@ async function recreerVinted(msg) {
   // (intégration 11nov-g2) La réservation de la paire passe par la sécurité des comptes comme republication
   // (`serie`, ou `programme` pour un départ qu'il a programmé) — elle passait en `clic` (sorte « autre »).
   const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, actions: nA, recu, sorte: 'republier', cle: 'repub:' + String((msg && (msg.id || msg.itemId)) || ''), secu: { sorte: 'republication', mode: msg.programme === true ? 'programme' : 'serie' } });
-  if (stop) return { accepte: false, code: stop.code, raison: stop.error, ...(stop.quoi ? { quoi: String(stop.quoi).slice(0, 30) } : {}), ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}) };
+  if (stop) return { accepte: false, code: stop.code, raison: stop.error, ...(stop.quoi ? { quoi: String(stop.quoi).slice(0, 30) } : {}), ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}), ...(stop.limite ? { limite: stop.limite } : {}) };
   const tRes = Number(recu.at) || tAvant;     // l'horodatage EXACT de SES places (X8)
   let envoyes = 0, confie = false;
   return await avecVinted(async () => { try {
@@ -30938,7 +30938,7 @@ async function reprendreParFormulaire(msg, acc, vb0) {
   const nA = Math.max(1, (doitSupprimer0 ? 1 : 0) + (vb0.publier === true ? 1 : 0));
   const recu = {};
   const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, actions: nA, recu, sorte: 'republier', cle: 'repub:' + String((msg && (msg.id || msg.itemId)) || ''), secu: { sorte: 'republication', mode: 'clic' } });
-  if (stop) return { accepte: false, code: stop.code, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}) };
+  if (stop) return { accepte: false, code: stop.code, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}), ...(stop.limite ? { limite: stop.limite } : {}) };
   let envoyes = 0;
   const dit = (r) => Object.assign({ reprise: true }, r);
   return await avecVinted(async () => { try {
@@ -34255,8 +34255,11 @@ async function compterActionUn(uid, plafond, n = 1, essai = false, opts = null) 
     const tous = list.concat(horlogeRamenee(autres ? autres.toutes : [], t)).sort((a, b) => a - b);   // 23 déc. : l'horloge d'un AUTRE ordinateur en avance, ramenée aussi
     // (29 déc., revue) `k` places qui ne tiendront JAMAIS sous la cadence appliquée (cadence basse, note de santé, compte
     //    précieux) : un code à part, une attente finie — jamais « la suite dans 1 min » répété ni un `NaN`.
-    if (k > maxP) return { ok: false, code: 'plafond-trop-bas', n: tous.length, max: maxP, k, resteMs: 3600000, ...(enPrudence ? { prudence: prJusqua } : {}) };
-    if (tous.length + k > maxP) return { ok: false, n: tous.length, max: maxP, resteMs: (() => { const v = tous[Math.max(0, tous.length + k - 1 - maxP)]; return Number.isFinite(v) ? Math.max(0, v + 3600000 - t) : 3600000; })(), ...(enPrudence ? { prudence: prJusqua } : {}), ...(montee && maxP < maxBase ? { montee } : {}) };
+    // 31 déc. (<limite-dite-regle>) : un refus de l'heure dit SES chiffres — le compte, le plafond appliqué, pourquoi il est sous SON
+    //    réglage, ce qui a pris les places (`limite`). Rien de la règle ne change : elle est seulement DITE.
+    const dire = () => limiteHeure({ uid, list, autres, t, n: tous.length, k, max: maxP, cad, decal, maxBase, max0: max, enPrudence, prJusqua, montee });
+    if (k > maxP) return { ok: false, code: 'plafond-trop-bas', n: tous.length, max: maxP, k, resteMs: 3600000, ...(enPrudence ? { prudence: prJusqua } : {}), limite: await dire() };
+    if (tous.length + k > maxP) return { ok: false, n: tous.length, max: maxP, resteMs: (() => { const v = tous[Math.max(0, tous.length + k - 1 - maxP)]; return Number.isFinite(v) ? Math.max(0, v + 3600000 - t) : 3600000; })(), ...(enPrudence ? { prudence: prJusqua } : {}), ...(montee && maxP < maxBase ? { montee } : {}), limite: await dire() };
     // 5.370 (discrétion, point 2) : LE PLAFOND DU JOUR, tous Chrome du compte confondus.
     //    L'automatique s'arrête `RESERVE_GESTES` avant (comme l'heure). Les autres Chrome
     //    pas lus ⇒ ce Chrome n'en prend que la moitié (la règle de l'heure).
@@ -34270,6 +34273,7 @@ async function compterActionUn(uid, plafond, n = 1, essai = false, opts = null) 
     if (essai) return { ok: true, n: tous.length, max: maxP, essai: true };
     for (let i = 0; i < k; i++) list.push(t); cur[uid] = list;
     await chrome.storage.local.set({ [cle]: bornerRegistre(cur, 3600000, 200) });
+    await noterSorteActions(uid, t, k, opts && opts.sorte);   // <limite-dite-regle> : à quoi ont servi les places (dit, jamais compté)
     if (vinted) await noterActionsJour(String(uid), t, k);
     if (!/^vc:/.test(String(uid))) await publierActions(uid, list);
     return { ok: true, n: tous.length + k, at: t };
@@ -34297,6 +34301,84 @@ const RESERVE_GESTES = 5;
 // 5.362 (revue, moyennes 33 et 40) : la base ne dit pas ce que font les AUTRES Chrome
 // du compte ⇒ CE Chrome n'en prend que la moitié (jamais plus que le plafond).
 const ACTIONS_SANS_AUTRES = 25;
+// <limite-dite-regle> 31 déc. (Julien, 5.822.3 : « limite d'action atteinte, j'ai deux articles qui ont été republiés dans cette
+//    heure… il y a une erreur » ; MESURÉ en base : compte relié à VRM la veille ⇒ montée en douceur, 10/h la 1re semaine, 5 pour
+//    l'automatique, une republication en prend 3 ⇒ une seule par heure — et la carte ne disait que « Limite de l'heure atteinte ») :
+//    la limite se DIT avec SES chiffres. `vrmActionsSortes` { uid: [[t, sorte, k]] } : la sorte des places prises (une heure) — un
+//    registre À CÔTÉ du compteur (`vrmActions`, inchangé) : il ne compte rien, il nomme. Une place sans sorte connue ⇒ « autre ».
+const ACTIONS_SORTES = 'vrmActionsSortes';
+const LIMITE_SORTES = { republier: 'republier', republication: 'republier', baisse_prix: 'baisse', baisse: 'baisse', favori: 'favori', masquer: 'masquer',
+  message: 'message', evaluation: 'evaluation', bordereau: 'bordereau', modif_annonce: 'prix', publication: 'publier', reponse: 'reponse', vacances: 'vacances', offre: 'offre' };
+// Les causes d'un plafond appliqué SOUS son réglage, de la plus forte à la plus faible (une seule est dite : celle qui fixe le chiffre).
+const LIMITE_CAUSES = ['montee', 'prudence', 'autres', 'sante', 'precieux'];
+async function noterSorteActions(uid, t, k, sorte) {
+  try {
+    const m = await lireLocal(ACTIONS_SORTES);
+    const l = (Array.isArray(m[uid]) ? m[uid] : []).filter((e) => Array.isArray(e) && t - Number(e[0]) < 3600000);
+    l.push([t, LIMITE_SORTES[sorte] || 'autre', Math.max(1, Math.floor(Number(k) || 1))]);
+    m[uid] = l.slice(-200);
+    await chrome.storage.local.set({ [ACTIONS_SORTES]: bornerRegistre(m, 3600000, 200) });
+  } catch (_) {}
+}
+// Ce qui a pris les places de l'heure : chaque place ENCORE comptée (`list`, après les places rendues) nommée par sa sorte ;
+//   les places des autres navigateurs du compte : `ailleurs`.
+async function sortesDesPlaces(uid, list, autres) {
+  const so = {};
+  let reg = []; try { const m = await lireLocal(ACTIONS_SORTES); reg = Array.isArray(m[uid]) ? m[uid] : []; } catch (_) { reg = []; }
+  const reste = new Map(); for (const x of list) reste.set(x, (reste.get(x) || 0) + 1);
+  let vus = 0;
+  for (const e of reg) {
+    if (!Array.isArray(e)) continue;
+    const at = Number(e[0]), q = Math.min(Number(e[2]) || 0, reste.get(at) || 0);
+    if (q > 0) { reste.set(at, reste.get(at) - q); so[e[1]] = (so[e[1]] || 0) + q; vus += q; }
+  }
+  if (list.length - vus > 0) so.autre = (so.autre || 0) + list.length - vus;
+  const ail = autres && Array.isArray(autres.toutes) ? autres.toutes.filter((x) => Date.now() - Number(x) < 3600000).length : 0;
+  if (ail > 0) so.ailleurs = ail;
+  return so;
+}
+// `limite` : { n, max, cap, reserve, cause, montee?, prudence?, so } — n/max l'heure appliquée (le chiffre de la porte), cap SON
+//   réglage, la cause qui le baisse (`LIMITE_CAUSES`, ou null : SON réglage, moins la réserve de ses clics), ce qui a pris les places.
+async function limiteHeure({ uid, list, autres, t, n, k, max, cad, decal, maxBase, max0, enPrudence, prJusqua, montee }) {
+  try {
+    const ap = cad && cad.applique;
+    const cap = ap && ap.reglage && Number(ap.reglage.actionsHeure) > 0 ? Number(ap.reglage.actionsHeure) : Number(cad && cad.actionsHeure) || ACTIONS_MAX_HEURE;
+    let cause = null;
+    if (montee && montee - decal <= max) cause = 'montee';
+    else if (enPrudence && PRUDENCE_ACTIONS_HEURE <= max) cause = 'prudence';
+    else if (autres === null && maxBase < max0) cause = 'autres';
+    else if (ap && ap.reduite) cause = (ap.par || []).includes('note') ? 'sante' : (ap.par || []).includes('precieux') ? 'precieux' : null;
+    return { n, k: Math.max(1, Number(k) || 1), max, cap, reserve: decal, cause, ...(cause === 'montee' ? { montee } : {}), ...(enPrudence ? { prudence: prJusqua } : {}), so: await sortesDesPlaces(String(uid), list, autres) };
+  } catch (_) { return null; }
+}
+// La phrase (français, journal et texte de la porte) : « Limite de l'heure : 6/5 (compte neuf pour VRM : 10/h cette semaine, 5 gardées
+//   pour tes clics) · 3 republier, 3 autre navigateur ». Les mots de la carte : vrm-ui.js `limiteDite` (5 langues).
+const LIMITE_NOMS_FR = { republier: 'republication', favori: 'favoris', baisse: 'baisse de prix', masquer: 'masquer', message: 'message', evaluation: 'évaluation', bordereau: 'bordereau',
+  prix: 'modification', publier: 'publication', reponse: 'réponse', vacances: 'vacances', offre: 'offre', autre: 'autre', ailleurs: 'autre navigateur' };
+// Les nombres et codes que garde le journal du robot (src/robotJournal.js, fait `plafond`) : m/cap des nombres, pq la cause, so les sortes.
+function limiteRobot(l) {
+  if (!l || typeof l !== 'object') return {};
+  return { mx: String(l.max), cap: String(l.cap), ...(Number(l.k) > 1 ? { kk: String(l.k) } : {}), pq: l.cause || 'reglage', ...(l.cause === 'montee' ? { mt: String(l.montee) } : {}), ...(l.cause === 'prudence' && Number(l.prudence) > 0 ? { pj: Number(l.prudence) } : {}), so: Object.assign({}, l.so || {}) };
+}
+// La limite rangée avec l'attente de la série (lue par la carte, vrm-ui.js `limiteDite`) : des nombres et des codes seulement.
+function limiteRangee(l) {
+  if (!l || typeof l !== 'object') return null;
+  const e = (x, max = 1000) => { const v = Math.floor(Number(x)); return Number.isFinite(v) && v >= 0 && v <= max ? v : null; };
+  if (e(l.n) == null || !(e(l.max) > 0)) return null;
+  const so = {}; for (const [k, q] of Object.entries(l.so || {})) if ((Object.values(LIMITE_SORTES).includes(k) || k === 'autre' || k === 'ailleurs') && e(q) > 0) so[k] = e(q);
+  return { n: e(l.n), max: e(l.max), k: e(l.k) || 1, cap: e(l.cap) || ACTIONS_MAX_HEURE, reserve: e(l.reserve, 100) || 0, cause: LIMITE_CAUSES.includes(l.cause) ? l.cause : null,
+    ...(l.cause === 'montee' && e(l.montee) ? { montee: e(l.montee) } : {}), ...(Number(l.prudence) > 1e12 ? { prudence: Number(l.prudence) } : {}), so };
+}
+function phraseLimite(l) {
+  if (!l || typeof l !== 'object') return '';
+  const h = (x) => GARDES_APP.rjHeure(Number(x), 'fr-FR', Date.now());
+  const pq = l.cause === 'montee' ? `compte neuf pour VRM : ${l.montee}/h cette semaine` : l.cause === 'prudence' ? `prudence jusqu'à ${h(l.prudence)} après un refus de Vinted`
+    : l.cause === 'autres' ? 'l’autre navigateur du compte pas lu : la moitié' : l.cause === 'sante' ? 'note de santé du compte' : l.cause === 'precieux' ? 'compte précieux' : `ton réglage : ${l.cap}/h`;
+  const res = Number(l.reserve) > 0 ? `, ${l.reserve} gardées pour tes clics` : '';
+  const so = Object.entries(l.so || {}).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1]).map(([s, q]) => `${q} ${LIMITE_NOMS_FR[s] || s}`).join(', ');
+  const il = Number(l.k) > 1 && Number(l.n) < Number(l.max) ? `, ce geste en prend ${l.k}` : '';
+  return `Limite de l’heure : ${l.n}/${l.max}${il} (${pq}${res})${so ? ' · ' + so : ''}`;
+}
 const LECTURES_SANS_AUTRES = 10;
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -35508,7 +35590,7 @@ async function gardeStricte(uid, acc, opts = {}) {
   //    (vérification, ouverture, autre compte, même série ailleurs, rythme).
   // 14 déc. (constat 3) : tout refus d'après `secuGeste` RETIRE son entrée (`secuRendre`) — jamais un geste fantôme.
   if (opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, manuel: !!opts.manuel, cle: opts.cle }); if (p) { await secuRendre(secuR.secu); return p.quoi === 'offre' && p.code === 'tout-arrete' && opts.sorte === 'republier' ? { ...p, code: p.raison === 'quota' ? 'quota' : 'offre' } : sessionPasVerif(p, opts.sorte); } }   // (27 déc.) la vraie raison, jamais « Tu as tout arrêté »
-  const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - reserve, nA);
+  const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - reserve, nA, false, { sorte: opts.sorte || (opts.secu && opts.secu.sorte) || null });
   if (!c.ok) await secuRendre(secuR.secu);
   else if (opts.recu && typeof opts.recu === 'object') opts.recu.secu = secuR.secu || null;
   // `recu` : l'horodatage EXACT des places prises, pour les rendre (X8).
@@ -35519,19 +35601,24 @@ async function gardeStricte(uid, acc, opts = {}) {
   if (!c.ok) {
     const min = Math.max(1, Math.ceil(Number(c.resteMs || 0) / 60000));
     const refusDiscretion = phraseRefusDiscretion(c);
+    // <limite-dite-regle> la limite de l'heure (compte neuf, prudence, plafond) : SES chiffres au journal et dans le texte, `limite` rendue.
+    const lim = c.limite || null, dite = phraseLimite(lim);
+    const robotLimite = () => { if (/^\d{1,20}$/.test(String(uid))) sansRejet(noterRobot('plafond', { n: String(c.n), h: Math.ceil((Date.now() + Math.max(1000, Number(c.resteMs) || 0)) / 60000) * 60000, ...limiteRobot(lim) }, 'vinted', String(uid)), 'robot_journal'); };
+    if (refusDiscretion && refusDiscretion.code === 'plafond' && refusDiscretion.montee) { robotLimite(); return { ...refusDiscretion, ...(lim ? { limite: lim } : {}), ...(dite ? { error: `${dite}. La suite ${heureRepriseDite(c.resteMs)}.` } : {}) }; }
     if (refusDiscretion) return sessionPasVerif(refusDiscretion, opts.sorte);
-    if (c.prudence) return { ok: false, code: 'prudence', prudence: c.prudence, error: phrasePrudence({ jusqua: c.prudence }) };   // 5.357
+    // 31 déc. : la prudence rend SON heure (la place qui se libère) : une série ATTEND et repart seule — avant, sans heure, elle s'arrêtait.
+    if (c.prudence) { robotLimite(); return { ok: false, code: 'prudence', prudence: c.prudence, attendreMs: Math.max(1000, Number(c.resteMs) || 0), ...(lim ? { limite: lim } : {}), error: dite ? `${dite}. La suite ${heureRepriseDite(c.resteMs)}.` : phrasePrudence({ jusqua: c.prudence }) }; }   // 5.357
     if (c.code === 'plafond-trop-bas') return { ok: false, code: 'plafond-trop-bas', attendreMs: 3600000, n: c.n, max: c.max,
       error: `ce geste prend ${nA} actions d'un coup et la cadence appliquée à ce compte n'en permet que ${c.max} dans l'heure — rien n'est parti. Monte sa cadence (Paramètres du panneau), ou attends que sa note de santé remonte.` };   // (29 déc., revue)
     // 5.670 (`robotjournal`) : la limite atteinte, avec l'heure de reprise que CETTE porte calcule (la même que sa phrase).
-    if (/^\d{1,20}$/.test(String(uid))) sansRejet(noterRobot('plafond', { n: String(c.n), h: Math.ceil((Date.now() + Math.max(1000, Number(c.resteMs) || 0)) / 60000) * 60000 }, 'vinted', String(uid)), 'robot_journal');
+    robotLimite();
     const maxH = Number(c.max) > 0 ? Number(c.max) : ACTIONS_MAX_HEURE - reserve;   // SA cadence, pas un 50 écrit d'avance
     if (reserve && c.n < maxH + reserve) {
-      return { ok: false, code: 'plafond-bordereaux', attendreMs: Math.max(1000, Number(c.resteMs) || 0),
-               error: `${nA > 1 ? `une republication prend ${nA} actions (brouillon, suppression, mise en ligne) et il en reste ${Math.max(0, maxH - c.n)} sur ` : ''}${maxH} actions sur ce compte dans l'heure — les ${reserve} dernières sont gardées pour répondre à tes acheteurs. La suite ${heureRepriseDite(c.resteMs)} (${min} min).`, n: c.n, max: maxH };
+      return { ok: false, code: 'plafond-bordereaux', attendreMs: Math.max(1000, Number(c.resteMs) || 0), ...(lim ? { limite: lim } : {}),
+               error: dite ? `${dite}. La suite ${heureRepriseDite(c.resteMs)} (${min} min).` : `${nA > 1 ? `une republication prend ${nA} actions (brouillon, suppression, mise en ligne) et il en reste ${Math.max(0, maxH - c.n)} sur ` : ''}${maxH} actions sur ce compte dans l'heure — les ${reserve} dernières sont gardées pour répondre à tes acheteurs. La suite ${heureRepriseDite(c.resteMs)} (${min} min).`, n: c.n, max: maxH };
     }
-    return { ok: false, code: 'plafond', attendreMs: Math.max(1000, Number(c.resteMs) || 0),
-             n: c.n, max: maxH, error: `${c.n}/${maxH} actions sur ce compte dans l'heure — on s'arrête là pour ne pas attirer l'attention. Reprise ${heureRepriseDite(c.resteMs)} (${min} min).` };
+    return { ok: false, code: 'plafond', attendreMs: Math.max(1000, Number(c.resteMs) || 0), ...(lim ? { limite: lim } : {}),
+             n: c.n, max: maxH, error: dite ? `${dite}. Reprise ${heureRepriseDite(c.resteMs)} (${min} min).` : `${c.n}/${maxH} actions sur ce compte dans l'heure — on s'arrête là pour ne pas attirer l'attention. Reprise ${heureRepriseDite(c.resteMs)} (${min} min).` };
   }
   return null;
 }
@@ -39381,7 +39468,9 @@ async function finirEntreeFile(id, e0, r, err) {
     if (e && (e.sorte === 'favori' || e.sorte === 'lot') && favoriRienEcrit(r)) { if (f.pause === 'apres') { f.pause = 'oui'; f.pauseAt = Date.now(); } return; }
     f.faites.push(Object.assign(resumeEntree(e), { fin: Date.now(), issue: issueFile(r, err), raison: String((r && (r.raison || r.error)) || '').slice(0, 200), ...(e.essai ? { essai: e.essai } : {}) }));
     // 5.670 (`robotjournal`) : l'issue de CETTE action, telle que la file l'a jugée, et le CODE de sa raison (jamais son texte).
-    const iss = issueFile(r, err), code = r && typeof r.rjCode === 'string' ? r.rjCode : r && typeof r.code === 'string' ? r.code : r && typeof r.file === 'string' ? r.file : '';
+    const iss0 = issueFile(r, err), code0 = r && typeof r.rjCode === 'string' ? r.rjCode : r && typeof r.code === 'string' ? r.code : r && typeof r.file === 'string' ? r.file : '';
+    // <limite-dite-regle> la limite de l'heure nommée par SA cause (compte neuf pour VRM, prudence, navigateur pas lu, santé, précieux).
+    const iss = iss0, code = ['plafond', 'plafond-bordereaux', 'prudence'].includes(code0) && r && r.limite && LIMITE_CAUSES.includes(r.limite.cause) ? 'plafond-' + r.limite.cause : code0;
     const rj = iss !== 'faite' ? (GARDES_APP.rjRaisonRefus(code, e.site === 'vinted' && pauseIci === true) || '?') : '';
     // 20 déc. : une action FAITE seule (ou d'une série qu'il a lancée) dit POURQUOI — sa règle, sa série, son envoi aux favoris —
     //    avec les valeurs posées au dépôt ; sans raison connue, la ligne de toujours (« Fait : … »).
@@ -40844,7 +40933,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
       //    tenu (8 min ⇒ 8 min) ; ce qui allongeait l'attente était une GARDE (ici : « la même série vient de passer sur un autre compte »,
       //    20 à 60 min), gardée telle quelle — mais la carte n'en disait rien (« Prochaine · dans 39 min »). Le motif (`quoi`) est rangé
       //    avec l'attente : la carte et la pastille disent LA garde en une ligne (vrm-ui.js `gardeSerie`). audit-repub-ecart-garde.
-      a2.reports = (Number(a2.reports) || 0) + 1; a2.prochain = Date.now() + msDate + tirerEntre(5000, 30000); a2.attente = { code: String(r.code || '').slice(0, 40), ...(r.quoi ? { quoi: String(r.quoi).slice(0, 30) } : {}), raison: String(r.raison || '').slice(0, 200), jusqua: a2.prochain };
+      a2.reports = (Number(a2.reports) || 0) + 1; a2.prochain = Date.now() + msDate + tirerEntre(5000, 30000); a2.attente = { code: String(r.code || '').slice(0, 40), ...(r.quoi ? { quoi: String(r.quoi).slice(0, 30) } : {}), raison: String(r.raison || '').slice(0, 200), jusqua: a2.prochain, ...(limiteRangee(r.limite) ? { limite: limiteRangee(r.limite) } : {}) };   // <limite-dite-regle>
       await chrome.storage.local.set({ [ATELIER_CLE]: a2 }); noterDiag('atelier_reporte');
       return { etat: 'reportee', id };
     }
@@ -67949,6 +68038,41 @@ ${desc}`);
         "r.annonce_absente": "listing no longer live",
         "r.forme": "Vinted page changed: feature stopped",
         "r.coupee": "feature switched off by VRM",
+        "e_plafond_lim": "Hourly limit: {n}/{mx} ({lc}) · resumes at {h}",
+        "e_plafond_lim_s": "Hourly limit: {n}/{mx} ({lc}) · {so} · resumes at {h}",
+        "lc.montee": "account new to VRM: {mt}/h this week",
+        "lc.prudence": "careful mode until {pj} after a Vinted refusal",
+        "lc.autres": "other browser not read: half",
+        "lc.sante": "account health score",
+        "lc.precieux": "precious account",
+        "lc.reglage": "your setting: {cap}/h",
+        "ls.ailleurs": "other browser",
+        "r.plafond_montee": "hourly limit of an account new to VRM",
+        "r.plafond_prudence": "hourly limit in careful mode",
+        "r.plafond_autres": "hourly limit, other browser not read",
+        "r.plafond_sante": "hourly limit lowered by the health score",
+        "r.plafond_precieux": "hourly limit of a precious account",
+        "ls.republier": "relist",
+        "ls.baisse": "price drop",
+        "ls.masquer": "hide",
+        "ls.supprimer": "delete",
+        "ls.publier": "publish",
+        "ls.favori": "message to a favourite",
+        "ls.lot": "bundle",
+        "ls.message": "message",
+        "ls.offre": "offer",
+        "ls.reponse": "reply",
+        "ls.agent": "agent",
+        "ls.relance": "follow-up",
+        "ls.bordereau": "label",
+        "ls.vacances": "holiday mode",
+        "ls.evaluation": "review",
+        "ls.apresvente": "after-sale",
+        "ls.pause": "pause",
+        "ls.retrait": "withdrawal",
+        "ls.prix": "price",
+        "ls.autre": "other",
+        "ls.action": "action",
         "r.passu": "reason unknown",
         "ui.titre": "The VRM robot",
         "ui.maintenant": "Now",
@@ -68284,6 +68408,41 @@ ${desc}`);
         "r.annonce_absente": "anuncio ya no publicado",
         "r.forme": "página de Vinted cambiada: función detenida",
         "r.coupee": "función desactivada por VRM",
+        "e_plafond_lim": "Límite por hora: {n}/{mx} ({lc}) · sigue a las {h}",
+        "e_plafond_lim_s": "Límite por hora: {n}/{mx} ({lc}) · {so} · sigue a las {h}",
+        "lc.montee": "cuenta nueva en VRM: {mt}/h esta semana",
+        "lc.prudence": "modo prudente hasta las {pj} tras un rechazo de Vinted",
+        "lc.autres": "otro navegador sin leer: la mitad",
+        "lc.sante": "nota de salud de la cuenta",
+        "lc.precieux": "cuenta valiosa",
+        "lc.reglage": "tu ajuste: {cap}/h",
+        "ls.ailleurs": "otro navegador",
+        "r.plafond_montee": "límite por hora de una cuenta nueva en VRM",
+        "r.plafond_prudence": "límite por hora en modo prudente",
+        "r.plafond_autres": "límite por hora, otro navegador sin leer",
+        "r.plafond_sante": "límite por hora bajado por la nota de salud",
+        "r.plafond_precieux": "límite por hora de una cuenta valiosa",
+        "ls.republier": "volver a publicar",
+        "ls.baisse": "bajada de precio",
+        "ls.masquer": "ocultar",
+        "ls.supprimer": "eliminar",
+        "ls.publier": "publicar",
+        "ls.favori": "mensaje a un favorito",
+        "ls.lot": "lote",
+        "ls.message": "mensaje",
+        "ls.offre": "oferta",
+        "ls.reponse": "respuesta",
+        "ls.agent": "agente",
+        "ls.relance": "recordatorio",
+        "ls.bordereau": "etiqueta",
+        "ls.vacances": "modo vacaciones",
+        "ls.evaluation": "valoración",
+        "ls.apresvente": "posventa",
+        "ls.pause": "pausa",
+        "ls.retrait": "retirada",
+        "ls.prix": "precio",
+        "ls.autre": "otra",
+        "ls.action": "acción",
         "r.passu": "motivo desconocido",
         "ui.titre": "El robot de VRM",
         "ui.maintenant": "Ahora",
@@ -68619,6 +68778,41 @@ ${desc}`);
         "r.annonce_absente": "annuncio non più online",
         "r.forme": "pagina di Vinted cambiata: funzione fermata",
         "r.coupee": "funzione disattivata da VRM",
+        "e_plafond_lim": "Limite orario: {n}/{mx} ({lc}) · riprende alle {h}",
+        "e_plafond_lim_s": "Limite orario: {n}/{mx} ({lc}) · {so} · riprende alle {h}",
+        "lc.montee": "account nuovo su VRM: {mt}/h questa settimana",
+        "lc.prudence": "modalità prudente fino alle {pj} dopo un rifiuto di Vinted",
+        "lc.autres": "altro browser non letto: la metà",
+        "lc.sante": "punteggio di salute dell’account",
+        "lc.precieux": "account prezioso",
+        "lc.reglage": "la tua impostazione: {cap}/h",
+        "ls.ailleurs": "altro browser",
+        "r.plafond_montee": "limite orario di un account nuovo su VRM",
+        "r.plafond_prudence": "limite orario in modalità prudente",
+        "r.plafond_autres": "limite orario, altro browser non letto",
+        "r.plafond_sante": "limite orario abbassato dal punteggio di salute",
+        "r.plafond_precieux": "limite orario di un account prezioso",
+        "ls.republier": "ripubblica",
+        "ls.baisse": "ribasso",
+        "ls.masquer": "nascondere",
+        "ls.supprimer": "elimina",
+        "ls.publier": "pubblicare",
+        "ls.favori": "messaggio a un preferito",
+        "ls.lot": "lotto",
+        "ls.message": "messaggio",
+        "ls.offre": "offerta",
+        "ls.reponse": "risposta",
+        "ls.agent": "agente",
+        "ls.relance": "sollecito",
+        "ls.bordereau": "etichetta",
+        "ls.vacances": "modalità vacanze",
+        "ls.evaluation": "recensione",
+        "ls.apresvente": "post-vendita",
+        "ls.pause": "pausa",
+        "ls.retrait": "ritiro",
+        "ls.prix": "prezzo",
+        "ls.autre": "altro",
+        "ls.action": "azione",
         "r.passu": "motivo sconosciuto",
         "ui.titre": "Il robot VRM",
         "ui.maintenant": "Adesso",
@@ -68954,6 +69148,41 @@ ${desc}`);
         "r.annonce_absente": "Anzeige nicht mehr online",
         "r.forme": "Vinted-Seite geändert: Funktion gestoppt",
         "r.coupee": "Funktion von VRM abgeschaltet",
+        "e_plafond_lim": "Stundenlimit: {n}/{mx} ({lc}) · weiter um {h}",
+        "e_plafond_lim_s": "Stundenlimit: {n}/{mx} ({lc}) · {so} · weiter um {h}",
+        "lc.montee": "Konto neu bei VRM: {mt}/h diese Woche",
+        "lc.prudence": "Vorsichtsmodus bis {pj} nach einer Ablehnung durch Vinted",
+        "lc.autres": "anderer Browser nicht gelesen: die Hälfte",
+        "lc.sante": "Gesundheitsnote des Kontos",
+        "lc.precieux": "wertvolles Konto",
+        "lc.reglage": "deine Einstellung: {cap}/h",
+        "ls.ailleurs": "anderer Browser",
+        "r.plafond_montee": "Stundenlimit eines bei VRM neuen Kontos",
+        "r.plafond_prudence": "Stundenlimit im Vorsichtsmodus",
+        "r.plafond_autres": "Stundenlimit, anderer Browser nicht gelesen",
+        "r.plafond_sante": "Stundenlimit durch die Gesundheitsnote gesenkt",
+        "r.plafond_precieux": "Stundenlimit eines wertvollen Kontos",
+        "ls.republier": "Neu einstellen",
+        "ls.baisse": "Preissenkung",
+        "ls.masquer": "Ausblenden",
+        "ls.supprimer": "Löschen",
+        "ls.publier": "Veröffentlichen",
+        "ls.favori": "Nachricht an einen Favoriten",
+        "ls.lot": "Bündel",
+        "ls.message": "Nachricht",
+        "ls.offre": "Angebot",
+        "ls.reponse": "Antwort",
+        "ls.agent": "Agent",
+        "ls.relance": "Erinnerung",
+        "ls.bordereau": "Etikett",
+        "ls.vacances": "Urlaubsmodus",
+        "ls.evaluation": "Bewertung",
+        "ls.apresvente": "Nach dem Verkauf",
+        "ls.pause": "Pause",
+        "ls.retrait": "Rücknahme",
+        "ls.prix": "Preis",
+        "ls.autre": "andere",
+        "ls.action": "Aktion",
         "r.passu": "Grund unbekannt",
         "ui.titre": "Der VRM-Roboter",
         "ui.maintenant": "Jetzt",
@@ -73599,8 +73828,16 @@ ${[...new Set(reste)].join("\n")}`;
     "reseau",
     "frein",
     "bloque",
-    "annonce-absente"
+    "annonce-absente",
+    // 31 déc. (<limite-dite-regle>, Julien : « limite d'action atteinte… il y a une erreur ») : la limite de l'heure nommée par SA cause.
+    "plafond-montee",
+    "plafond-prudence",
+    "plafond-autres",
+    "plafond-sante",
+    "plafond-precieux"
   ];
+  var RJ_PLAFOND_CAUSES = ["montee", "prudence", "autres", "sante", "precieux", "reglage"];
+  var RJ_PLAFOND_SORTES = [...RJ_SORTES, "ailleurs"];
   var RJ_AUTO_SORTES = ["offre", "baisse", "masquer", "favori", "republier", "lot"];
   var RJ_AUTO_ISSUES = ["acceptee", "refusee", "faite"];
   var RJ_POURQUOI = ["plancher", "paliers", "seuil", "regle", "ailleurs", "ailleurs_annulee", "atelier", "stock", "cycle", "favori_lance", "favori_auto"];
@@ -73641,6 +73878,22 @@ ${[...new Set(reste)].join("\n")}`;
       else return null;
       if (x.r != null && x.r !== "") o.r = RJ_RAISONS.includes(x.r) ? x.r : "?";
       if (x.rp === "non" || x.rp === "oui") o.rp = x.rp;
+    }
+    if (k === "plafond") {
+      for (const c of ["mx", "cap", "kk", "mt"]) if (x[c] != null) {
+        const n = rjEnt(x[c]);
+        if (n != null && n <= 1e3) o[c] = n;
+      }
+      if (RJ_PLAFOND_CAUSES.includes(x.pq)) o.pq = x.pq;
+      if (x.pj != null && rjMs(x.pj)) o.pj = rjMs(x.pj);
+      if (x.so && typeof x.so === "object") {
+        const so = {};
+        for (const s3 of RJ_PLAFOND_SORTES) {
+          const n = rjEnt(x.so[s3]);
+          if (n != null && n > 0) so[s3] = Math.min(n, 999);
+        }
+        if (Object.keys(so).length) o.so = so;
+      }
     }
     if (k === "coupee") {
       if (x.f === "tout" || COUPABLES.includes(x.f)) o.f = x.f;
@@ -73796,7 +74049,9 @@ ${[...new Set(reste)].join("\n")}`;
         return { cle: v2.h ? "e_prudence" : "e_prudence_0", v: v2.h ? { h: v2.h } : {} };
       case "plafond_jour":
         return v2.n && v2.h ? { cle: "e_plafond_jour_n", v: { n: v2.n, h: v2.h } } : { cle: "e_plafond_jour", v: {} };
+      // <limite-dite-regle> « Limite de l'heure : 3/5 (compte neuf pour VRM : 10/h cette semaine) · 3 republication · reprise à 14:12 »
       case "plafond":
+        if (v2.n && v2.h && v2.mx) return { cle: v2.so ? "e_plafond_lim_s" : "e_plafond_lim", v: { n: v2.n, mx: v2.mx, h: v2.h, lc: v2.pq || "reglage", ...v2.mt ? { mt: v2.mt } : {}, ...v2.cap ? { cap: v2.cap } : {}, ...v2.pj ? { pj: v2.pj } : {}, ...v2.so ? { so: v2.so } : {} } };
         return v2.n && v2.h ? { cle: "e_plafond_n", v: { n: v2.n, h: v2.h } } : { cle: v2.h ? "e_plafond" : "e_plafond_0", v: v2.h ? { h: v2.h } : {} };
       // 5.671 : la fin d'une restriction est une DATE (« jusqu'au 09/12/2026 ») ; une ancienne entrée (`h`) se dit pareil.
       case "restreint": {
@@ -74025,6 +74280,22 @@ ${[...new Set(reste)].join("\n")}`;
     }
     const r = v2.r;
     delete v2.r;
+    if (v2.lc != null) {
+      const pj = v2.pj != null ? rjHeure(v2.pj, locale, maintenant) : "";
+      v2.lc = tx("lc." + v2.lc, { mt: v2.mt != null ? String(v2.mt) : "—", cap: v2.cap != null ? String(v2.cap) : "—", pj: pj || "—" });
+      delete v2.mt;
+      delete v2.cap;
+      delete v2.pj;
+      if (!v2.lc) return "";
+    }
+    if (v2.so != null) {
+      const so = v2.so && typeof v2.so === "object" ? v2.so : {};
+      v2.so = Object.keys(so).sort((a, b) => so[b] - so[a]).map((s3) => {
+        const nm = tx("ls." + s3);
+        return nm ? so[s3] + " " + nm : "";
+      }).filter(Boolean).join(", ");
+      if (!v2.so) return "";
+    }
     const mg = v2.mg;
     delete v2.mg;
     if (v2.art && typeof v2.art === "object") {
@@ -74256,6 +74527,41 @@ ${[...new Set(reste)].join("\n")}`;
     "r.annonce_absente": "annonce plus en ligne",
     "r.forme": "page de Vinted changée : fonction arrêtée",
     "r.coupee": "fonction coupée par VRM",
+    "e_plafond_lim": "Limite de l’heure : {n}/{mx} ({lc}) · reprise à {h}",
+    "e_plafond_lim_s": "Limite de l’heure : {n}/{mx} ({lc}) · {so} · reprise à {h}",
+    "lc.montee": "compte neuf pour VRM : {mt}/h cette semaine",
+    "lc.prudence": "prudence jusqu’à {pj} après un refus de Vinted",
+    "lc.autres": "l’autre navigateur pas lu : la moitié",
+    "lc.sante": "note de santé du compte",
+    "lc.precieux": "compte précieux",
+    "lc.reglage": "ton réglage : {cap}/h",
+    "ls.ailleurs": "autre navigateur",
+    "r.plafond_montee": "limite de l’heure d’un compte neuf pour VRM",
+    "r.plafond_prudence": "limite de l’heure en prudence",
+    "r.plafond_autres": "limite de l’heure, l’autre navigateur pas lu",
+    "r.plafond_sante": "limite de l’heure baissée par la note de santé",
+    "r.plafond_precieux": "limite de l’heure d’un compte précieux",
+    "ls.republier": "republier",
+    "ls.baisse": "baisse de prix",
+    "ls.masquer": "masquer",
+    "ls.supprimer": "supprimer",
+    "ls.publier": "publier",
+    "ls.favori": "message à un favori",
+    "ls.lot": "lot",
+    "ls.message": "message",
+    "ls.offre": "offre",
+    "ls.reponse": "réponse",
+    "ls.agent": "agent",
+    "ls.relance": "relance",
+    "ls.bordereau": "bordereau",
+    "ls.vacances": "mode vacances",
+    "ls.evaluation": "évaluation",
+    "ls.apresvente": "après-vente",
+    "ls.pause": "pause",
+    "ls.retrait": "retrait",
+    "ls.prix": "prix",
+    "ls.autre": "autre",
+    "ls.action": "action",
     "r.passu": "raison pas sue",
     "ui.titre": "Le robot VRM",
     "ui.maintenant": "Maintenant",
