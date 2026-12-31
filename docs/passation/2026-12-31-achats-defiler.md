@@ -47,8 +47,8 @@ ouverture, jamais en mouvement réduit. Variante à comparer (la semaine passée
 - `scripts/bancs/achats-defiler-carte.cjs` (colis + carte) · `scripts/bancs/argent-rond-detail.cjs` (320, 375, 390, 430 px, 4 et 6 chiffres, texte agrandi).
 - Alignés sur les décisions du 31 déc., aussi stricts : `achats-gestes-retrait` G14, `_argent-question`, `_compta`, `compta-*`, `offres-objectif`, `aujourdhui-finitions` F4/F7, `vinted-menu-journee` J7 (la dernière colonne au lieu du bout du trait), `audit-stats-achats`, `audit-demarrage-titres` (la bande dans la forme d'attente).
 
-## Mesuré (même paquet rapide, machine chargée)
-- Cartes construites à l'ouverture d'Achats : 16 avant, 1 après. Le défilement de la page n'a PAS gagné : 34 à 44 images/s avant, 39 à 40 après (bruit de la machine) ; la carte glissée 17 → 22 images/s, pincée 31 → 57.
+## Mesuré (machine chargée)
+- Cartes construites à l'ouverture d'Achats : 16 avant, 1 après. Le défilement de la page n'a PAS gagné : 34 à 44 images/s avant, 39 à 40 après (même paquet rapide). Carte glissée 17 → 22 images/s, pincée 31 → 57 : une seule mesure, et deux paquets différents (complet avant, rapide après), donc indicatif.
 
 ## Rouges hérités, pareils sur `v19-pub` avant ce travail (laissés tels quels)
 - `achats-gestes-retrait` : G10 (`apt-geo-loin` 36 px, sa zone fait 44), G7 « pas prouvé » (la photo vient d'« Aussi à ce point, d'après Vinted »), G1 dernier retiré, G4 position refusée.
