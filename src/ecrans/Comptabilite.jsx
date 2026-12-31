@@ -26029,7 +26029,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const minF=itemF!=null?Number(String((numeros[String(itemF)]||{}).min ?? '').replace(',','.')):NaN, mini=Number.isFinite(minF)&&minF>0?minF:null;
     const contreMini=pc&&(pc.devise||'EUR')==='EUR'?contreOffreMini(off.prix,pc.prix,mini):null;
     const compare=prixAnnoncePourOffre(listings.items,itemF,uid), affiche=compare!=null?compare:(pc&&pc.prix!=null&&(pc.devise||'EUR')==='EUR'?pc.prix:null);
-    return { affiche, mini, gestes:<GestesOffreVinted compte={uid} tx={off.tx} oid={off.oid} conv={c.id} prix={off.prix} decrit={decrit} contre={contreMini!=null&&contreMini>=1?contreMini:null}
+    return { affiche, mini, gestes:<GestesOffreVinted compte={uid} tx={off.tx} oid={off.oid} conv={c.id} prix={off.prix} contre={contreMini!=null&&contreMini>=1?contreMini:null} decrit={decrit}
       plancher={itemF!=null&&(pc?.devise||'EUR')==='EUR'?plancherGardeApp(numeros[String(itemF)]||null,undefined,{prixC:pc&&Number(pc.prix)>0?Math.round(Number(pc.prix)*100):null,cle:'vinted:'+String(itemF)}):null}
       affiche={affiche} item={itemF!=null?String(itemF):null}/> };
   };
