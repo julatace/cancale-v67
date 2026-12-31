@@ -2,7 +2,7 @@
    Julien (21 déc., en voyant l'écran des offres) : « Ouais, voilà, c'est ça exactement… j'ai bien aimé comment tu as fait pour me
    montrer l'abonnement. C'est carré. » La même finition — profondeur, mouvement qui veut dire quelque chose, hiérarchie nette —
    portée sur Aujourd'hui, Ventes et Annonces, SANS changer la palette de VRM (les couleurs de l'écran des offres restent sous
-   [data-offres-vtools] et n'entrent pas ici). Fichier À PART, exprès : un seul endroit à régler (les jetons --rv-* en tête), chargé
+   [data-offres-vitrine] et n'entrent pas ici). Fichier À PART, exprès : un seul endroit à régler (les jetons --rv-* en tête), chargé
    en dernier (après boutons-parfaits.css) dans la couche `vrm-v3` avec NEUF :root (un cran au-dessus de ses huit).
    Ce qui est ici : rayons (cases 12, bouton plein 12, vignettes 10), relief (le clair : une ombre douce ; le sombre : un filet de
    lumière en haut de la surface, AUCUN contour — Julien les déteste), hiérarchie des sections, rangées plus nettes (survol à

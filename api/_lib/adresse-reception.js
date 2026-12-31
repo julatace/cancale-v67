@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // L'ADRESSE DE RÉCEPTION UNIQUE D'UN VENDEUR (8 nov. — Julien : « il faut
-// absolument qu'on mette ça en place », comme vtools)
+// absolument qu'on mette ça en place »)
 // ═══════════════════════════════════════════════════════════════════════════
 // Chaque vendeur reçoit SA propre adresse VRM, aléatoire, sur un domaine dédié
 // (`DOMAINE_RECEPTION`, variable du serveur, vide ⇒ la fonction se tait) :

@@ -57,7 +57,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     tt2_messages: { fr: "Tes messages", en: "Your messages", es: "Tus mensajes", it: "I tuoi messaggi", de: "Deine Nachrichten" },
     tt2_plus_tard: { fr: "Plus tard", en: "Later", es: "Más tarde", it: "Più tardi", de: "Später" },
     tt2_ok: { fr: "C’est fait. Le robot VRM lit {o}.", en: "Done. The VRM robot is reading {o}.", es: "Hecho. El robot de VRM lee {o}.", it: "Fatto. Il robot VRM legge {o}.", de: "Erledigt. Der VRM-Roboter liest {o}." },
-    // 5.753 (21 déc., `vtoolssouk`) : lire V-Tools ou Souk est dans l'offre « Toutes les plateformes » (20 €) seulement.
+    // 5.753 (21 déc.) : lire Souk est dans l'offre « Toutes les plateformes » (20 €) seulement.
     tt3_offre_titre: { fr: "Lire {o} avec VRM", en: "Read {o} with VRM", es: "Leer {o} con VRM", it: "Leggere {o} con VRM", de: "{o} mit VRM lesen" },
     tt3_offre_texte: { fr: "Inclus dans l’offre Pro. Rien n’est lu pour l’instant.", en: "Included in the Pro plan. Nothing is read for now.", es: "Incluido en el plan Pro. Por ahora no se lee nada.", it: "Incluso nel piano Pro. Per ora non viene letto nulla.", de: "Im Tarif Pro enthalten. Vorerst wird nichts gelesen." },
     tt3_offre_voir: { fr: "Voir les offres", en: "See plans", es: "Ver planes", it: "Vedi i piani", de: "Tarife ansehen" },
@@ -99,7 +99,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     tt_pc_fini: { fr: "Tout est lu", en: "Everything is read", es: "Todo leído", it: "Tutto letto", de: "Alles gelesen" },
     tt_pc_arrete: { fr: "Lecture arrêtée", en: "Reading stopped", es: "Lectura detenida", it: "Lettura fermata", de: "Lesen gestoppt" },
     tt_pc_note: { fr: "Lecture seule : rien acheté, rien envoyé, rien écrit.", en: "Read only: nothing bought, sent or written.", es: "Solo lectura: nada comprado, enviado ni escrito.", it: "Sola lettura: niente acquistato, inviato o scritto.", de: "Nur lesen: nichts gekauft, gesendet oder geschrieben." },
-    // 5.578 (`outilsuivi`) — le suivi de connexion d'un outil (Kops, VTools) : étapes vraies, jamais un minuteur.
+    // 5.578 (`outilsuivi`) — le suivi de connexion d'un outil (Kops) : étapes vraies, jamais un minuteur.
     tt_su_autorise: { fr: "Autorisation accordée", en: "Permission granted", es: "Permiso concedido", it: "Autorizzazione concessa", de: "Erlaubnis erteilt" },
     tt_su_page: { fr: "Page lue", en: "Page read", es: "Página leída", it: "Pagina letta", de: "Seite gelesen" },
     tt_su_comptes: { fr: "{n} compte(s) trouvé(s)", en: "{n} account(s) found", es: "{n} cuenta(s) encontrada(s)", it: "{n} account trovato/i", de: "{n} Konto/Konten gefunden" },

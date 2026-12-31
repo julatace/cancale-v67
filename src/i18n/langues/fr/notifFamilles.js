@@ -40,7 +40,7 @@ export default {
   "notifFam.court.essouffle": "Une fois par jour au plus.",
   "notifFam.court.baisse": "Une par annonce et par période.",
   "notifFam.titre.achatsoutil": "Achats captés",
-  "notifFam.court.achatsoutil": "Achats nouveaux lus sur Kops ou V-Tools.",
+  "notifFam.court.achatsoutil": "Achats nouveaux lus sur Kops.",
   "notifFam.titre.favoris": "Messages aux favoris",
   "notifFam.quoi.favoris": "Chaque message parti vers un favori : la personne, l’article, l’offre. Puis le bilan de la file.",
   "notifFam.court.favoris": "Chaque message parti, un par un.",

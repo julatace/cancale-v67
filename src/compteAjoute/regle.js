@@ -8,7 +8,7 @@
 //   · 'vinted'    la table `vinted_accounts` (l'extension l'écrit quand elle capte un compte sur vinted.fr) ;
 //   · 'leboncoin' · 'vestiaire'  les comptes lus des autres sites (l'extension, `lbc_accounts`, `vc_session`) ;
 //   · 'ebay'      le registre eBay (relié dans VRM) ;
-//   · 'tiers'     les comptes d'achat lus sur un outil (Kops, V-Tools ; demain Souk) : chaque entrée porte `via` ;
+//   · 'tiers'     les comptes d'achat lus sur un outil (Kops ; demain Souk) : chaque entrée porte `via` ;
 //   · 'main'      les comptes ajoutés à la main (« Mes comptes », ligne `vrm_comptes_ajoutes`).
 // Une source nouvelle (un outil de plus) n'a rien à changer ici : son `via` choisit seulement le libellé.
 //
@@ -31,7 +31,7 @@ export const MAX_CLES_ANIM = 3000;
 export const RECENT_MS = 48 * 3600e3;
 export const MAX_GROUPE = 6;
 // Les outils connus : leur nom affiché. Un `via` inconnu (un outil de demain) garde son nom tel qu'écrit, propre.
-export const NOMS_OUTILS = Object.freeze({ kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' });
+export const NOMS_OUTILS = Object.freeze({ kops: 'Kops', souk: 'Souk' });
 
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const RE_PSEUDO = /^[\p{L}\p{N}._ -]{1,40}$/u;

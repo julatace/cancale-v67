@@ -40,7 +40,7 @@ async function verifier(racine, { bavard = true } = {}) {
   const J = 86400e3;
   const site = (etat, n = 1) => ({ etat, n });
   const SITES_RIEN = { vinted: site('pasrelie', 0), leboncoin: site('pasrelie', 0), vestiaire: site('pasrelie', 0), ebay: site('pasrelie', 0) };
-  const base = (o = {}) => ({ vinted: [], sites: SITES_RIEN, outils: { kops: { etat: 'jamais' }, vtools: { etat: 'jamais' } }, ext: 'ok', telephone: false,
+  const base = (o = {}) => ({ vinted: [], sites: SITES_RIEN, outils: { kops: { etat: 'jamais' } }, ext: 'ok', telephone: false,
     inscritLe: MAINT - 90 * J, prixAchat: { connus: 5, total: 5 }, plateformes: [], langue: 'fr', usage: {}, ...o });
   const comptes = (n, pro = false) => Array.from({ length: n }, (_, i) => ({ uid: String(9000 + i), login: 'vendeur' + i, pro }));
   const vintedSeul = { ...SITES_RIEN, vinted: site('relie') };
@@ -49,7 +49,7 @@ async function verifier(racine, { bavard = true } = {}) {
     vinted1: base({ vinted: comptes(1), sites: vintedSeul, inscritLe: MAINT - 2 * J }),
     vinted4: base({ vinted: comptes(4), sites: vintedSeul }),
     pro: base({ vinted: [{ uid: '9100', login: 'boutique', pro: true }], sites: vintedSeul, plateformes: ['leboncoin', 'vestiaire', 'ebay'] }),
-    kops: base({ vinted: comptes(1), sites: vintedSeul, outils: { kops: { etat: 'relie', achats: 12 }, vtools: { etat: 'jamais' } }, plateformes: ['leboncoin', 'vestiaire', 'ebay'] }),
+    kops: base({ vinted: comptes(1), sites: vintedSeul, outils: { kops: { etat: 'relie', achats: 12 } }, plateformes: ['leboncoin', 'vestiaire', 'ebay'] }),
     lbcSeul: base({ vinted: [], sites: { ...SITES_RIEN, leboncoin: site('relie') } }),
     tous: base({ vinted: comptes(2), sites: { vinted: site('relie', 2), leboncoin: site('relie'), vestiaire: site('relie'), ebay: site('relie') } }),
     anglais: base({ vinted: comptes(4), sites: vintedSeul, langue: 'en' }),
@@ -76,7 +76,7 @@ async function verifier(racine, { bavard = true } = {}) {
   dit(!cpro.some((c) => /^relier-/.test(c.id)), 'les sites qu’il a choisis dans « Où vends-tu ? » : pas reproposés (Mes sites les dit déjà)');
   dit(choix(PROFILS.pro, { ecran: 'compta' }) === null && (choix(neuf(PROFILS.pro), { ecran: 'compta' }) || {}).id !== 'pro' && (choix(neuf(PROFILS.pro), { ecran: 'journee' }) || {}).id !== 'pro', 'pro : jamais dit de lui-même (27 déc., « c’est une fois » : la feuille le dit), seulement quand on demande au robot');
   const ck = cand(PROFILS.kops);
-  dit(ck.some((c) => c.id === 'kops' && c.geste && c.geste.tab === 'achats') && !ck.some((c) => c.id === 'vtools'), 'Kops lu : « tes achats Kops arrivent dans Achats », pas VTools');
+  dit(ck.some((c) => c.id === 'kops' && c.geste && c.geste.tab === 'achats'), 'Kops lu : « tes achats Kops arrivent dans Achats »');
   dit(choix(PROFILS.kops, { ecran: 'achats' }) === null && (choix(neuf(PROFILS.kops), { ecran: 'achats' }) || {}).id === 'kops', 'Kops : dit sur Achats la première semaine, plus ensuite');
   const cl = cand(PROFILS.lbcSeul);
   dit(!cl.some((c) => /vinted|republier|favoris|relier-/.test(c.id)), 'Leboncoin seul : rien sur Vinted (ni bravo, ni republier, ni favoris)', JSON.stringify(ids(cl)));
@@ -95,13 +95,13 @@ async function verifier(racine, { bavard = true } = {}) {
   const cps = cand(pasSu);
   dit(!cps.some((c) => ['pro', 'particulier'].includes(c.id)), 'profil Vinted pas lu (pro: null) : ni « pro » ni « particulier »');
   dit(!cps.some((c) => /^relier-|sites-n/.test(c.id)), 'sites pas sus : ni suggestion ni bravo de sites');
-  dit(!cps.some((c) => c.id === 'kops' || c.id === 'vtools'), 'outils pas lus : rien sur Kops/VTools');
+  dit(!cps.some((c) => c.id === 'kops'), 'outils pas lus : rien sur Kops');
   dit(!cps.some((c) => ['vinted-1', 'republier', 'favoris', 'particulier'].includes(c.id)), 'date d’inscription pas lue : ni première semaine ni astuce d’habitué');
   const mix = P.profilVendeur(base({ vinted: [{ uid: '1', pro: false }, { uid: '2', pro: null }] }), MAINT);
   dit(mix.pro === null, 'un compte particulier et un pas lu : « pro » pas su (jamais « particulier »)', String(mix.pro));
   dit(P.profilVendeur(base({ vinted: undefined }), MAINT).nVinted === undefined && P.profilVendeur(base({ vinted: null }), MAINT).nVinted === null, 'comptes en lecture ⇒ undefined, pas lus ⇒ null (jamais 0)');
   dit(cand(base({ vinted: undefined, sites: undefined })).length === 0, 'tout en lecture : silence');
-  dit(cand(base({ vinted: comptes(1), sites: vintedSeul, outils: { kops: { etat: 'marche', achats: 0 }, vtools: { etat: 'passu' } } })).every((c) => c.id !== 'kops'), 'Kops installé mais aucun achat lu : pas « relié »');
+  dit(cand(base({ vinted: comptes(1), sites: vintedSeul, outils: { kops: { etat: 'marche', achats: 0 } } })).every((c) => c.id !== 'kops'), 'Kops installé mais aucun achat lu : pas « relié »');
 
   titre('── 3. Le rythme : un seul, au calme, ni la nuit, un par jour, « Non merci », « Plus tard »');
   // Le rythme se juge sur des messages UTILES (la porte des autres est jugée par audit-robot-parle-vrai).

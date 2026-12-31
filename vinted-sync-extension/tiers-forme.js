@@ -235,7 +235,7 @@
   const K_PADR = N(['address', 'fulladdress', 'adresse', 'formattedaddress']);
   const RE_VEND = /^(?:seller|sell|sold|sale|sales|vendeur|vendeuse|vente|ventes)$/i;
   const RE_ACH = /^(?:buyer|buy|bought|purchase|purchases|purchased|acheteur|acheteuse|achat|achats)$/i;
-  // 5.578 (`vtoolscapte`) : un outil en français (VTools) dit « commandes » pour ses achats — ces scripts ne tournent QUE sur les
+  // 5.578 : un outil en français dit « commandes » pour ses achats — ces scripts ne tournent QUE sur les
   // outils de ses comptes d'ACHAT ; un rôle vendeur dit l'écarte toujours (RE_VEND).
   // 21 déc. (`kopstout`, mesuré : l'API d'achats de Kops vit sous `/api/buying/…` — `orders/scroll`, `inbox`, `accounts` —
   // et 100 commandes y étaient « pas un achat » faute du mot) : « buying » dit l'achat (un outil de vente dirait « selling »).
@@ -243,11 +243,11 @@
   const RE_CTX_CMD = /order|purchas|achat|commande/i;
   const RE_CTX_COMPTES = /accounts|comptes|vinted_?accounts|(?:^|\/)account\/list/i;
   const RE_CTX_CONV = /conversation|inbox|message|thread|chat/i;
-  // 5.753 (21 déc., `vtoolssouk`) : Souk (souk.to) range à côté de ses commandes ses TENTATIVES d'achat (« Attempts » :
+  // 5.753 (21 déc.) : Souk (souk.to) range à côté de ses commandes ses TENTATIVES d'achat (« Attempts » :
   // Autobuy / Autocop échoués, annulés, en attente de la banque, sans résultat), son FLUX d'annonces à acheter, ses alertes.
   // Rien de tout cela n'est un achat — même avec un n° de transaction (Vinted en ouvre un dès le paiement commencé). Le
   // contexte (chemin de l'API + noms des branches) ou un champ propre à une tentative ⇒ écarté « pas un achat ».
-  // 5.753 (`vtoolssouk`) : Souk n'est QU'UN outil d'achat (Autobuy / Autocop ; aucune vente) et appelle ses achats « Orders »
+  // 5.753 : Souk n'est QU'UN outil d'achat (Autobuy / Autocop ; aucune vente) et appelle ses achats « Orders »
   // sous « Transactions ». Sur souk.to seulement, une commande qui porte un n° de transaction Vinted est un achat ; ses
   // tentatives restent écartées (ci-dessous, avant), un rôle vendeur aussi.
   const SOUK = DOMAINE === 'souk.to';
@@ -539,7 +539,7 @@
       else if (nk === 'countrycode' && typeof v[k] === 'string' && /^[A-Za-z]{2}$/.test(v[k].trim())) x.pays = v[k].trim().toUpperCase();
       else if ((nk === 'isactive' || nk === 'active') && typeof v[k] === 'boolean') x.actif = v[k];
       else if ((nk === 'ordercount' || nk === 'orderscount' || nk === 'purchasecount') && Number.isSafeInteger(v[k]) && v[k] >= 0 && v[k] < 1e6) x.nbCommandes = v[k];
-      // 5.753 (`vtoolssouk`) : la PHOTO de profil du compte (adresse https seule), sous un nom de photo explicite.
+      // 5.753 : la PHOTO de profil du compte (adresse https seule), sous un nom de photo explicite.
       else if (!x.photo && /^(?:photo|photourl|avatar|avatarurl|profilephoto|profilephotourl|profilepicture|picture|image|imageurl|vintedphoto|vintedavatar)$/.test(nk)) { const u = urlPhoto(v[k]); if (u) x.photo = u; }
     }
     return pseudo || id ? { pseudo, id, etat, email, ...x } : null;
@@ -571,7 +571,7 @@
     for (const i of articlesDe(o, !!tx)) if (!items.includes(i)) items.push(i);   // 21 déc. (`kopstout`)
     for (const k of Object.keys(o)) if (K_ITEMS.has(NK(k)) && Array.isArray(o[k])) for (const x of o[k].slice(0, 20)) { const i = chiffres(x, 4, 20); if (i && !items.includes(i)) items.push(i); }
     if (!tx && !items.length) return null;
-    if (RE_CTX_PAS_ACHAT.test(ctxApi) || estTentative(o)) return { ecarte: 'pas-un-achat', tx, items };   // 5.753 (`vtoolssouk`)
+    if (RE_CTX_PAS_ACHAT.test(ctxApi) || estTentative(o)) return { ecarte: 'pas-un-achat', tx, items };   // 5.753
     let role = '';
     for (const k of Object.keys(o)) if (K_ROLE.has(NK(k)) && typeof o[k] === 'string') { role = o[k].trim(); break; }
     // 5.584 (`bilanlecture`) : l'écarté garde SES identités (chiffres seuls), pour que la page le marque « écarté » — jamais rangé.
@@ -629,6 +629,9 @@
       conv: g(K_CONV, (v) => chiffres(v, 5, 20), 2),
     };
     if (!tx) delete rec.tx;
+    // 30 déc. (`kopstout2`) : l'identifiant de la commande CHEZ L'OUTIL (uuid de Kops, jamais envoyé) ⇒ SON n° de transaction, en mémoire
+    // de la page seulement : il sert à reconnaître l'adresse de détail que la page demande, et à la redemander pour CETTE commande.
+    if (LM && tx && typeof o.id === 'string' && /^[0-9a-f][0-9a-f-]{7,39}$/i.test(o.id)) { idOutilDeTx.set(tx, o.id.toLowerCase()); txDeIdOutil.set(o.id.toLowerCase(), tx); }
     for (const k of Object.keys(rec)) if (rec[k] === '' || rec[k] == null || (Array.isArray(rec[k]) && !rec[k].length)) delete rec[k];
     return { rec, compteEmail: cpt.email || '' };
   }
@@ -850,6 +853,7 @@
       window.postMessage({ [ETIQ_A]: 1, achats: recs.slice(i, i + 100), listes: i === 0 ? listesEtat() : [], comptes: i === 0 ? comptes.slice(0, 500) : [], complements: i === 0 ? complements.slice(0, 200) : [], ecartes: i === 0 ? ecartes : {}, ecartesIds: i === 0 ? ecartesIds : [], inconnue: i === 0 ? inconnue : '' }, location.origin);
     }
     if (recs.length) planifierEcran();
+    if (LM && recs.length) demanderDetails(recs);
   }
   // ── (2) LA PAGE AFFICHÉE (secours, lecture seule, aucun clic) ────────────────────────────────────────────────────────
   // Julien (7 déc.) : « ça doit tout lire, même visuellement : les photos des achats, les numéros de suivi, le prix ».
@@ -1099,7 +1103,7 @@
   //     jugée au rafraîchissement : réseau ⇒ le suivant ; 429, 5xx ⇒ 15 min, doublées à chaque fois (4 h au plus), jamais avant le Retry-After ; 401, 403 ⇒
   //     pareil, ET seulement si la PAGE a elle-même obtenu une réponse depuis (sa session est revenue).
   //   · aucun clic, aucune navigation, aucun onglet, aucun voile : la page de l'outil ne bouge pas.
-  // 5.753 (`vtoolssouk`) : + `messaging` (Souk) ; jamais ses tentatives, Autobuy / Autocop ni ses alertes.
+  // 5.753 : + `messaging` (Souk) ; jamais ses tentatives, Autobuy / Autocop ni ses alertes.
   const LECTURE_OK = /(?:^|\/)(?:scroll|list|inbox|orders?|purchases?|accounts?|stats|commandes?|achats?|conversations?|messages?|messaging|comptes?|transactions?)(?:\/|$)/i;
   const LECTURE_NON = /(?:^|\/)(?:auth|login|logout|refresh|token|tokens|telemetry|challenge|health|ws|socket|subscription|checkout|pay|payment|buy|send|accept|decline|delete|remove|update|create|settings|feed|capabilities|attempts?|autobuy|autocop|alerts?)(?:\/|$)/i;
   const CURSEUR_MESURE = { 'kops.gg': 'cursor' };
@@ -1108,10 +1112,24 @@
   // `/api/buying/orders/scroll?limit`, rangée par onglets (`tab` = une clé de `counts` : in_delivery, done, cancelled…). Sans onglet, les ANNULÉES
   // n'y sont pas : « 14 lus sur 19 ». Dès que la page a fait une lecture de ce même espace (`/api/buying/…`), VRM demande cette liste avec la
   // MÊME session, puis chaque onglet non vide pas encore lu — GET, une à la fois, dans le budget. Aucun clic, aucun onglet ouvert.
-  const LISTE_MESURE = { 'kops.gg': { espace: /^\/api\/buying\//, chemin: '/api/buying/orders/scroll', depart: '?limit=50', onglet: 'tab' } };
+  // 30 déc. (`kopstout2`, Julien : « tout sur tout de Kops, sans avoir besoin de naviguer, juste en ouvrant la page ») : avec la liste des
+  // achats, ses deux autres listes MESURÉES chez lui (forme_tiers_t3 : `/api/buying/accounts`, `/api/buying/inbox/scroll`) — ses comptes
+  // d'achat et ses conversations — demandées de la même façon, une fois par page, chacune jusqu'à sa dernière page. Un 400 / 404 se tait.
+  const LISTE_MESURE = { 'kops.gg': { espace: /^\/api\/buying\//, chemin: '/api/buying/orders/scroll', depart: '?limit=50', onglet: 'tab',
+    aussi: ['/api/buying/accounts', '/api/buying/inbox/scroll?limit=50'] } };
   const LM = LISTE_MESURE[DOMAINE] || null;
   let dernierEspace = null, departFait = false;   // la dernière lecture de la page dans cet espace (hôte + même façon de demander)
   const ongletsLus = new Set();
+  const aussiLus = new Set();   // les autres listes mesurées déjà demandées sur cette page (par elle ou par nous)
+  // 30 déc. (`kopstout2`) LE DÉTAIL D'UNE COMMANDE : aucune adresse de détail n'a jamais été vue chez lui — rien n'est écrit ici. Quand LA PAGE
+  // demande elle-même une adresse de son espace d'achats dont UN morceau est le n° de transaction ou l'identifiant (chez l'outil) d'une
+  // commande déjà lue, ce morceau devient « VRMID » : le MODÈLE, gardé par l'extension (tiers-relais.js ⇒ le fond, `d`), jamais un jeton.
+  // Ensuite, sur toute page de l'outil, une commande lue SANS n° de suivi ou sans point (ni livrée, ni annulée) est redemandée par ce
+  // modèle — une fois par page, GET, dans le budget, un refus arrête tout. Ce qui en sort complète la commande champ par champ (par SON n°).
+  const idOutilDeTx = new Map(), txDeIdOutil = new Map();
+  let modeleDetail = null;           // { u: adresse avec « VRMID », d: 'tx' | 'ido' }
+  const detailsDemandes = new Set(), aCompleter = new Map();
+  const CLE_DETAIL = 'detail:', routesDetail = new Map();   // à part des listes : jamais rafraîchies, jamais suivies comme une liste
   // 5.785 (23 déc., `botstout` — Julien : « tous les bots […] reconnaître absolument tout […] Et tous les comptes ») :
   // UNE LISTE SE LIT JUSQU'AU BOUT, comme le dressing du 19 déc. Le budget (60 par page chargée, +20 au rafraîchissement) ne
   // compte plus que les PREMIÈRES pages (celles que nous redemandons) ; les pages SUIVANTES d'une liste que le bot dit
@@ -1134,7 +1152,7 @@
   const routeLisible = (u) => memeOutil(u.hostname) && u.protocol === 'https:' && LECTURE_OK.test(u.pathname) && !LECTURE_NON.test(u.pathname);
   // ══ 5.817 (27 déc. soir, Julien : « que la capture parte quelle que soit la page ») SES ACHATS, DEPUIS N'IMPORTE QUELLE PAGE DE L'OUTIL ══
   // Kops : la liste est MESURÉE ; la première lecture que la page fait à l'API de l'outil suffit (sa session, sa façon de demander), pas seulement dans
-  // « Achats ». V-Tools, Souk : AUCUNE adresse n'est écrite ici — seulement celles que LA PAGE a déjà demandées elle-même et dont des achats SÛRS sont
+  // « Achats ». Souk : AUCUNE adresse n'est écrite ici — seulement celles que LA PAGE a déjà demandées elle-même et dont des achats SÛRS sont
   // sortis (`apprendreAdresse`), gardées par l'extension (tiers-relais.js : l'adresse et la SORTE de session, jamais un jeton) et redemandées 6 à 12 s
   // après l'ouverture d'une autre page de l'outil. Demandée sans en-tête (« simple ») ⇒ par le navigateur ; avec un en-tête à elle (« jeton ») ⇒ on
   // attend une lecture de cette page au même hôte et on reprend SA façon de demander. Un GET, une fois par page, jamais si la page l'a déjà lue ;
@@ -1154,6 +1172,39 @@
     if (!memeOutil(u.hostname) || u.protocol !== 'https:') return;
     demandesVues.set(u.href, sorte); if (demandesVues.size > 60) demandesVues.delete(demandesVues.keys().next().value);
     if (faire) { parHote.set(u.hostname.toLowerCase(), faire); for (const a of enAttente.splice(0)) redemander(a); }
+  }
+  function apprendreDetail(u) {
+    try {
+      if (!LM || modeleDetail || !LM.espace.test(u.pathname) || u.pathname === LM.chemin || u.href.length > 500 || /@/.test(u.href)) return;
+      const v = demandesVues.get(u.href); if (!v) return;
+      const morceaux = u.pathname.split('/');
+      let i = -1, d = '';
+      morceaux.forEach((m, j) => { const x = decodeURIComponent(m).toLowerCase(); const sorte = /^\d{5,20}$/.test(x) && connus.get(x) === 'tx:' + x ? 'tx' : txDeIdOutil.has(x) ? 'ido' : ''; if (sorte) { if (i < 0) { i = j; d = sorte; } else i = -2; } });
+      if (i < 0) return;   // aucun ou plusieurs identifiants : rien n'est deviné
+      morceaux[i] = 'VRMID';
+      const m = new URL(u.origin + morceaux.join('/') + u.search);
+      if (!routeLisible(m)) return;
+      modeleDetail = { u: m.href, d };
+      demanderDetails([...aCompleter.values()]);
+      window.postMessage({ [ETIQ_A]: 1, adresse: { u: m.href, s: v.s, c: v.c, d } }, location.origin);
+    } catch (_) {}
+  }
+  function demanderDetails(recs) {
+    try {
+      for (const r of recs) {
+        if (!r || !r.tx || (r.suivi && r.point) || r.livree || r.annuleeLe) { if (r && r.tx) aCompleter.delete(r.tx); continue; }
+        // Le modèle pas encore là (il arrive du fond pendant la lecture) : la commande attend, la page la redemandera dès qu'il arrive.
+        if (!modeleDetail || !dernierEspace) { if (aCompleter.size < 500) aCompleter.set(r.tx, r); continue; }
+        aCompleter.delete(r.tx);
+        const id = modeleDetail.d === 'tx' ? r.tx : idOutilDeTx.get(r.tx);
+        if (!id || detailsDemandes.has(id) || detailsDemandes.size >= 500) continue;
+        detailsDemandes.add(id);
+        const adr = modeleDetail.u.replace('VRMID', encodeURIComponent(id)), cle = CLE_DETAIL + adr;
+        if (new URL(adr).origin !== new URL(dernierEspace.hote).origin) continue;
+        routesDetail.set(cle, { faire: (a) => dernierEspace.faire(a) });
+        if (!enfiler(cle, adr, false, true)) routesDetail.delete(cle);
+      }
+    } catch (_) {}
   }
   function apprendreAdresse(url) {
     try {
@@ -1177,8 +1228,10 @@
   try { window.addEventListener('message', (ev) => {
     if (adressesRecues || ev.source !== window || !ev.data || ev.data.__vrmTiersAdresses1 !== 1 || !Array.isArray(ev.data.adresses)) return;
     adressesRecues = true;
-    const l = ev.data.adresses.slice(0, 5).filter((a) => { try { return a && ['simple', 'jeton', 'xhr'].includes(a.s) && ['include', 'same-origin', 'omit'].includes(a.c) && routeLisible(new URL(a.u)); } catch (_) { return false; } }).map((a) => ({ u: String(a.u), s: a.s, c: a.c }));
-    if (!l.length || LM) return;
+    const l = ev.data.adresses.slice(0, 5).filter((a) => { try { return a && ['simple', 'jeton', 'xhr'].includes(a.s) && ['include', 'same-origin', 'omit'].includes(a.c) && routeLisible(new URL(a.u)); } catch (_) { return false; } }).map((a) => ({ u: String(a.u), s: a.s, c: a.c, ...(a.d === 'tx' || a.d === 'ido' ? { d: a.d } : {}) }));
+    // 30 déc. (`kopstout2`) Kops : seul le MODÈLE de détail (appris d'une visite) est repris ; sa liste reste mesurée.
+    if (LM) { const m = l.find((a) => a.d && /VRMID/.test(a.u) && LM.espace.test(new URL(a.u).pathname)); if (m && !modeleDetail) { modeleDetail = { u: m.u, d: m.d }; demanderDetails([...aCompleter.values()]); } return; }
+    if (!l.length) return;
     const t = setTimeout(() => { for (const a of l) redemander(a); }, 6000 + Math.floor(Math.random() * 6000)); if (t && typeof t.unref === 'function') t.unref();
   }); } catch (_) {}
   function noterRoute(f0, entree, init, url) {
@@ -1189,6 +1242,7 @@
         noterDemande(u, sorteDemande(entree, init), f);
         // Kops : n'importe quelle lecture à son API donne la session ; celle de l'espace d'achats, plus sûre, la remplace.
         if (LM && memeOutil(u.hostname) && u.protocol === 'https:' && /^\/api\//.test(u.pathname) && !LM.espace.test(u.pathname) && !dernierEspace) { dernierEspace = { hote: u.origin, faire: f, doux: true }; preparerDepart(); } }
+      if (LM) apprendreDetail(u);
       if (!routeLisible(u)) return;
       const cle = cleRoute(u);
       for (const [k, v] of u.searchParams) if (curseursVus.get(v) === cle && /^[A-Za-z_][\w.-]{0,29}$/.test(k)) curseurAppris.set(cle, k);
@@ -1198,6 +1252,7 @@
       const faire = (adr) => (req ? f0.call(window, new Request(adr, req)) : pageInit ? f0.call(window, adr, pageInit) : f0.call(window, adr));
       routes.set(cle, { base: base.href, faire });
       if (LM && LM.espace.test(u.pathname)) { if (dernierEspace && dernierEspace.doux) departFait = false; dernierEspace = { hote: u.origin, faire }; preparerDepart(); }
+      if (LM && (LM.aussi || []).some((a) => a.split('?')[0] === u.pathname) && !u.searchParams.has('cursor')) aussiLus.add(cle);
       if (routes.size > 20) routes.delete(routes.keys().next().value);
     } catch (_) {}
   }
@@ -1209,9 +1264,18 @@
   function demanderDepart(force = false) {
     if (!LM || !dernierEspace) return;
     const adr = dernierEspace.hote + LM.chemin + LM.depart, cle = cleRoute(new URL(adr));
-    if (!force && ongletsLus.has('')) return;
-    if (!routes.has(cle)) routes.set(cle, { base: adr, faire: (a) => dernierEspace.faire(a) });
-    enfiler(cle, adr, false, !!dernierEspace.doux);
+    if (force || !ongletsLus.has('')) {
+      if (!routes.has(cle)) routes.set(cle, { base: adr, faire: (a) => dernierEspace.faire(a) });
+      enfiler(cle, adr, false, !!dernierEspace.doux);
+    }
+    // 30 déc. (`kopstout2`) ses comptes d'achat et ses conversations, si la page ne les a pas déjà demandés.
+    for (const p of LM.aussi || []) {
+      const a2 = dernierEspace.hote + p, c2 = cleRoute(new URL(a2));
+      if (!force && aussiLus.has(c2)) continue;
+      aussiLus.add(c2);
+      if (!routes.has(c2)) routes.set(c2, { base: a2, faire: (a) => dernierEspace.faire(a) });
+      enfiler(c2, a2, false, true);
+    }
   }
   // L'onglet d'une adresse de cette liste ('' = sans onglet) ; null = une autre liste, ou une liste filtrée (recherche, compte) : elle ne compte pas.
   function ongletDe(u) {
@@ -1363,7 +1427,7 @@
     try {
       while (lecture.file.length && !lecture.arret) {
         const t = lecture.file.shift();
-        const r = routes.get(t.cle); if (!r) continue;
+        const r = routes.get(t.cle) || routesDetail.get(t.cle); if (!r) continue;
         // Le budget : les PREMIÈRES pages seulement (une liste commencée se lit jusqu'au bout).
         if (!t.suite) { if (lecture.budget <= 0) { const s = series.get(cleSerie(t.cle, t.adr)); if (s && finir(s, 'partielle', 'budget')) direListes(); continue; } lecture.budget--; }
         await attendreMs(1500 + Math.floor(Math.random() * 2500));

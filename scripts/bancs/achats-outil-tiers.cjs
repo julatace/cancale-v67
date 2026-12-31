@@ -99,7 +99,7 @@ async function page(nav, o, accorde) {
   await pg.click('#autoriser'); await attendre(300);
   v = await lire();
   const dem = await pg.evaluate(() => window.__demandes), env = await pg.evaluate(() => window.__envoyes);
-  dit(dem.length === 1 && dem[0].length === 4 && dem[0].every((x) => /getkops\.com|v-tools\.com/.test(x)), `${o.nom} · « Autoriser » demande les 4 motifs seulement`, JSON.stringify(dem));
+  dit(dem.length === 1 && dem[0].length === 4 && dem[0].every((x) => /getkops\.com|kops\.gg|souk\.to/.test(x)) && !dem[0].some((x) => /v-tools/.test(x)), `${o.nom} · « Autoriser » demande les 4 motifs seulement`, JSON.stringify(dem));
   if (accorde) dit(v.etat === 'ok' && env.length === 1 && env[0].action === 'activer' && /C’est allumé/.test(v.texte), `${o.nom} · accordé ⇒ « activer » au fond, « C’est allumé »`, JSON.stringify([v, env]));
   else dit(v.etat === 'refuse' && env.length === 0 && /Pas autorisé : rien n’est lu/.test(v.texte), `${o.nom} · refusé ⇒ rien envoyé au fond, « Pas autorisé »`, JSON.stringify([v, env]));
   dit(!erreurs.length, `${o.nom} · aucune erreur`, JSON.stringify(erreurs));

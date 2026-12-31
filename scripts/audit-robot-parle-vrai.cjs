@@ -144,7 +144,7 @@ const net = (t) => String(t).replace(/[\u00a0\u202f]/g, ' ');
   const uids = ['101', '102', '103', '104', '105', '106', '107', '108', '109'];
   const comptes = (dernier, autres) => uids.map((uid, i) => ({ uid, login: 'boutique' + i, lu: i ? T0 - autres * J : T0 - dernier * J, achats: i ? T0 - autres * J : T0 - dernier * J }));
   const profil = (o = {}) => P.profilVendeur({ vinted: uids.map((uid) => ({ uid, login: 'b' + uid, pro: true })), sites: { vinted: { etat: 'relie' }, leboncoin: { etat: 'relie' }, vestiaire: { etat: 'non' }, ebay: { etat: 'relie' } },
-    outils: { kops: { etat: 'relie', achats: 12 }, vtools: null }, ext: 'ok', inscritLe: T0 - 200 * J, plateformes: ['vinted'], usage: { journee: 90, annonces: 50 }, ...o }, T0);
+    outils: { kops: { etat: 'relie', achats: 12 } }, ext: 'ok', inscritLe: T0 - 200 * J, plateformes: ['vinted'], usage: { journee: 90, annonces: 50 }, ...o }, T0);
   // Tout ce que l'île dirait en `jours` jours, sur chaque écran, au rythme réel (un tour toutes les 4 h, sa mémoire gardée).
   const ecouter = (entree, { p = profil(), jours = 1, t0 = T0, m0 = null } = {}) => {
     let m = m0 || G.normaliserGuide(null); const out = [];

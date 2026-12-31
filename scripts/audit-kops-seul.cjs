@@ -2,7 +2,7 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 //  AUDIT « KOPS · ACHATS » (11 déc., ext. 5.619 `kopsbilan` — Julien : un compte connu SEULEMENT par Kops doit le dire,
 //  « capté via Kops seulement », un compte d'ACHAT). Juge la RÈGLE de src/comptesKopsSeul.js (exécutée) et ses branchements :
-//    S1 vu par Kops, aucun compte relié de cet identifiant ni de ce pseudo ⇒ 'kops' (VTools ⇒ 'vtools') ;
+//    S1 vu par Kops, aucun compte relié de cet identifiant ni de ce pseudo ⇒ 'kops' (Souk ⇒ 'souk') ;
 //    S2 même identifiant qu'un compte relié ⇒ false (pas « Kops seulement ») ;
 //    S3 pseudo seul égal au pseudo d'un compte relié ⇒ null (ambigu : aucune étiquette plutôt qu'une fausse) ;
 //    S4 une des deux listes pas lue ⇒ null ; un compte absent de l'outil ⇒ null ;
@@ -24,11 +24,11 @@ async function juger(fichier, muet = false, fichierAj = AJ) {
   dit(!!(M && M.sourcesComptes && M.kopsSeul), 'S0 la règle existe (src/comptesKopsSeul.js)');
   if (!M || !M.sourcesComptes) return ko + 1;
   const directs = [{ vinted_user_id: '4001', login: 'boutique_a' }, { vinted_user_id: '4002', login: 'atelier_b' }];
-  const tiers = [{ id: '7101', pseudo: 'achat_lea', via: 'kops' }, { id: '4001', pseudo: 'boutique_a', via: 'kops' }, { id: '', pseudo: 'atelier_b', via: 'kops' }, { id: '7202', pseudo: 'achat_vt', via: 'vtools' }, { id: '', pseudo: 'achat_seul', via: 'kops' }];
+  const tiers = [{ id: '7101', pseudo: 'achat_lea', via: 'kops' }, { id: '4001', pseudo: 'boutique_a', via: 'kops' }, { id: '', pseudo: 'atelier_b', via: 'kops' }, { id: '7202', pseudo: 'achat_vt', via: 'souk' }, { id: '', pseudo: 'achat_seul', via: 'kops' }];
   const s = M.sourcesComptes(directs, tiers);
   const k = (q) => M.kopsSeul(s, q);
   dit(k({ id: '7101', nom: 'achat_lea' }) === 'kops' && k({ id: '7101' }) === 'kops' && k({ nom: 'achat_lea' }) === 'kops', 'S1 vu par Kops seulement ⇒ « Kops · achats »');
-  dit(k({ id: '7202' }) === 'vtools', 'S1 vu par VTools seulement ⇒ « VTools · achats »');
+  dit(k({ id: '7202' }) === 'souk', 'S1 vu par Souk seulement ⇒ « Souk · achats »');
   dit(k({ nom: 'achat_seul' }) === 'kops', 'S1 un pseudo seul que AUCUN compte relié ne porte ⇒ « Kops · achats »');
   dit(k({ id: '4001', nom: 'boutique_a' }) === false && k({ nom: 'boutique_a' }) === false, 'S2 même identifiant qu’un compte relié ⇒ pas « Kops seulement »');
   dit(k({ nom: 'atelier_b' }) === null, 'S3 pseudo seul égal à un compte relié ⇒ pas su (aucune étiquette)');

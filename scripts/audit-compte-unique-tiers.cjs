@@ -6,7 +6,7 @@
 //   AUDIT_RACINE=<arbre> node scripts/audit-compte-unique-tiers.cjs   (juger un autre arbre, p. ex. le train d'avant)
 // ═════════════════════════════════════════════════════════════════════════════
 // Julien (23 déc., 17 h 00) : « un compte Vinted par compte VRM ». La porte des gestes le tenait (audit-compte-vinted-unique) ;
-// les lignes lues chez un outil tiers (Kops, V-Tools, Souk) n'étaient confrontées à rien. EXÉCUTE le VRAI handler
+// les lignes lues chez un outil tiers (Kops, Souk) n'étaient confrontées à rien. EXÉCUTE le VRAI handler
 // api/compte.js (`POST ?mode=lignes-tiers`, CLAUDE.md §4.10) — session, accès, offre, registre, écriture — sur une fausse
 // base à la forme PostgREST (aucune donnée réelle, dépôt PUBLIC) :
 //   K1 un compte Vinted relié à UN AUTRE compte VRM, nommé par son identifiant ou par son pseudo (carte de l'outil) : retiré
@@ -129,15 +129,15 @@ const achats = (owner) => ({
   },
 });
 const messages = (owner) => ({
-  id: `harvest_${owner}_messages_tiers_t2`,
-  data: { type: 'messages_tiers', outil: 'vtools', v: 1, n: 4, conversations: {
+  id: `harvest_${owner}_messages_tiers_t4`,
+  data: { type: 'messages_tiers', outil: 'souk', v: 1, n: 4, conversations: {
     '9000001': { id: '9000001', compte: 'loginA', autre: 'x1' },
     '9000002': { id: '9000002', compte: 'loginB', autre: 'x2' },
     '9000003': { id: '9000003', compte: 'LOGINA', autre: 'x3' },     // casse différente : PAS le login de A (égalité exacte)
     '9000004': { id: '9000004', compte: 'login_', autre: 'x4' },     // « _ » n'est pas un joker
   } },
 });
-const conv = (owner) => ({ id: `harvest_${owner}_convtiers_t2_9000001`, data: { conv: '9000001', compte: 'loginA', statut: 'Livrée' } });
+const conv = (owner) => ({ id: `harvest_${owner}_convtiers_t4_9000001`, data: { conv: '9000001', compte: 'loginA', statut: 'Livrée' } });
 
 (async () => {
   let compte;
@@ -177,7 +177,7 @@ const conv = (owner) => ({ id: `harvest_${owner}_convtiers_t2_9000001`, data: { 
     dit(d && d.n === 3, 'K2 le nombre de conversations recalculé', d && d.n);
     dit(!ecrite(B, lc.id) && r.corps.refusees.includes(lc.id) && r.corps.raisons[lc.id] === 'compte-autre', 'K2 une ligne qui n’est QUE ce compte (sa conversation) n’est pas écrite, et c’est dit', r.corps);
     dit((r.corps.comptesRefuses || []).some((c) => c.id === VA && c.pseudo === 'loginA') && !!ecrite(B, 'vrm_vinted_litige_' + VA), 'K2 refus dit et noté', r.corps.comptesRefuses);
-    dit(ecrite(B, 'vrm_vinted_litige_' + VA).source === 'vtools', 'K2 la source notée est l’outil lu (V-Tools)', ecrite(B, 'vrm_vinted_litige_' + VA));
+    dit(ecrite(B, 'vrm_vinted_litige_' + VA).source === 'souk', 'K2 la source notée est l’outil lu (Souk)', ecrite(B, 'vrm_vinted_litige_' + VA));
   });
 
   await essaie('K3', async () => {

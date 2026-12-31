@@ -36,7 +36,7 @@ export const RJ_CODES = ['pause', 'prudence', 'verification', 'moderation', 'dec
   'envoi_ko', 'saute', 'rien', 'commandes', 'forme', 'auto', 'change', 'nouveau',
   // 23 déc. (ext. 5.774, src/extSolide.js) : une fonction arrêtée (forme de Vinted changée, ou coupée par VRM) ; le bilan de santé.
   'coupee', 'sante', 'sante_ok'];
-export const RJ_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'vtools', 'souk'];   // (21 déc., ext. 5.753) + Souk
+export const RJ_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'souk'];   // (21 déc., ext. 5.753) + Souk
 export const RJ_SORTES = ['republier', 'baisse', 'masquer', 'supprimer', 'publier', 'favori', 'lot', 'message', 'offre', 'reponse', 'agent', 'relance',
   'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait', 'prix', 'autre'];
 export const RJ_LUS = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes',

@@ -16,7 +16,6 @@ export default {
   "cxt.g.connecter": "Connetti",
   "cxt.g.gerer": "Gestisci",
   "cxt.d.souk": "I tuoi acquisti Souk, presto",
-  "cxt.d.vtools": "I tuoi acquisti V-Tools collegati da soli",
   "cxt.d.kops": "I tuoi acquisti Kops collegati da soli",
   "cxt.d.orion": "Vinted letto dal tuo iPhone",
   "cxt.d.extension": "Legge i tuoi siti, agisce per te",

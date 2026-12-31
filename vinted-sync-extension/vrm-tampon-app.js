@@ -224,9 +224,9 @@
   var plateformeExtension = (choix) => PLATEFORMES_EXTENSION_CHOIX.includes(String(choix == null ? "" : choix)) ? String(choix) : PLATEFORMES_EXTENSION[0];
   var OFFRES_PAR_SITE = Object.freeze(PLANS_UNE_PLATEFORME.flatMap((plan) => PLATEFORMES_EXTENSION_CHOIX.map((site) => Object.freeze({ plan, site, cle: plan + ":" + site }))));
   var PLATEFORMES_GRATUIT = Object.freeze(["vinted"]);
-  var BOTS_ACHAT = Object.freeze(["kops", "vtools", "souk"]);
-  var NOMS_BOTS = Object.freeze({ kops: "Kops", vtools: "V-Tools", souk: "Souk" });
-  var SOURCES_VINTED = Object.freeze(["vinted", ...BOTS_ACHAT, "v-tools", "outil"]);
+  var BOTS_ACHAT = Object.freeze(["kops", "souk"]);
+  var NOMS_BOTS = Object.freeze({ kops: "Kops", souk: "Souk" });
+  var SOURCES_VINTED = Object.freeze(["vinted", ...BOTS_ACHAT, "outil"]);
   var PLANS_META = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);
   var LIBRE = Object.freeze({ plan: null, plateforme: null, bride: false });
   var PLANS = Object.freeze([PLAN_GRATUIT, PLAN_EXTENSION, PLAN_SOLO, PLAN_PRO, PLAN_ILLIMITE]);
@@ -274,7 +274,7 @@
     filigrane: PLAN_PRO,
     messagerieIaEbay: PLAN_PRO,
     // l'IA dans la messagerie eBay
-    // (23 déc., Julien : « Kops, c'est dans l'option payante » ; « Kops, V-Tools, Souk… tous les bots ») LES BOTS D'ACHAT
+    // (23 déc., Julien : « Kops, c'est dans l'option payante » ; « Kops, Souk… tous les bots ») LES BOTS D'ACHAT
     // (`BOTS_ACHAT`) : l'offre qui les ouvre. Paramétrable ICI seulement (app, serveur et extension lisent cette ligne).
     bots: PLAN_PRO,
     // (23 déc., Julien, gratuit et 9,99 € : « tu peux voir le détail, mais pas la somme et les calculs qui vont avec » ; « ni

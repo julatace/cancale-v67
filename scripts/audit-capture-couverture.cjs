@@ -43,7 +43,6 @@ const TABLEAU = [
   { donnee: 'Porte-monnaie et versements', etat: 'couverte', audits: ['lecture-evenement', 'versement-releve', 'versements-auto'] },
   { donnee: 'Comptes multiples', etat: 'couverte', audits: ['dressing-jusqu-au-bout', 'securite-comptes', 'compte-ajoute', 'capture-couverture'] },
   { donnee: 'Kops', etat: 'couverte', audits: ['kops-capte', 'kops-tout-capter', 'kops-etats'] },
-  { donnee: 'V-Tools', etat: 'partielle', audits: ['vtools-capte', 'vtools-souk'], note: 'capté par identité ; les états de V-Tools ne sont jugés que sur des formes vues, sans mutation de chaque champ' },
   { donnee: 'Leboncoin (propriétaire)', etat: 'couverte', audits: ['capture-vc-lbc', 'lbc-transactions-fond', 'lbc-relecture-fond'] },
   { donnee: 'Vestiaire (propriétaire)', etat: 'couverte', audits: ['capture-vc-lbc', 'vc-ventes-lecture', 'vestiaire-tout'] },
 ];

@@ -11,15 +11,13 @@ import { MarqueSite, tailleMarque } from '../plateformes/MarqueSite.jsx';
 
 const SITES = new Set(['vinted', 'leboncoin', 'ebay', 'vestiaire']);
 export function LogoSite({ site, taille = 16, nom = '', serree = false }) {
-  // (18 déc.) Kops et V-Tools (outils de comptes d'achat, choisis comme un site dans Achats) : leur initiale dans un carré arrondi,
+  // (18 déc.) Kops (outils de comptes d'achat, choisis comme un site dans Achats) : leur initiale dans un carré arrondi,
   // monochrome comme les marques des sites (aucune marque de l'outil copiée).
   // (20 déc., Julien : « essaye de mettre le logo Kops ») Kops a SA marque dessinée (src/plateformes/marques.js), comme les sites.
   if (site === 'kops') return <MarqueSite site="kops" taille={taille} nom={nom} forme={serree ? 'serree' : 'seule'} className="n-logo-site" attrs={{ 'data-site': site }}/>;
-  // (20 déc., logo-extension-sites) V-Tools : dans la MÊME boîte que les marques des sites (`.vrm-marque-site`, 1,5 × la taille, l'échelle) :
-  // un carré arrondi au trait (0,84 de la hauteur, la hauteur optique des marques) et l'initiale, au centre — une rangée
-  // « Vinted · Kops » reste alignée. Avant : un carré de la taille demandée, hors échelle, posé à côté.
-  // (21 déc., ext. 5.753) Souk : le même carré, son initiale.
-  if (site === 'vtools' || site === 'souk') {
+  // (21 déc., ext. 5.753) Souk : dans la MÊME boîte que les marques des sites (`.vrm-marque-site`, 1,5 × la taille, l'échelle) :
+  // un carré arrondi au trait (0,84 de la hauteur, la hauteur optique des marques) et l'initiale, au centre.
+  if (site === 'souk') {
     const t = tailleMarque(taille);
     const c = Math.round(t * 0.84 * 10) / 10;
     return <span className="vrm-marque-site n-logo-outil" data-site={site} data-marque-site={site} data-ms-taille={t} data-ms-forme={serree ? 'serree' : 'seule'} data-ms-ton="doux"

@@ -23,10 +23,10 @@ export const CLE_FILTRE_PLATEFORMES = 'vrm_filtre_plateformes';
 export const ECRANS_FILTRE = Object.freeze(['annonces', 'ventes', 'achats', 'messages', 'stock']);   // (28 nov.) Messages aussi (messages-parfaits) ; (5 déc.) Stock aussi (ligne-plateforme-partout)
 
 // (18 déc., Julien : « dans les achats, je veux un endroit avec les comptes Kops, comme pour les comptes Vinted ») Les OUTILS de
-// comptes d'achat (Kops, V-Tools) se choisissent comme un site dans Achats seulement (leurs achats sont des achats Vinted lus
+// comptes d'achat (Kops) se choisissent comme un site dans Achats seulement (leurs achats sont des achats Vinted lus
 // sur l'outil). Ils ne sont pas des plateformes : aucun autre écran ne les propose.
-export const OUTILS_ACHAT = Object.freeze(['kops', 'vtools', 'souk']);   // (21 déc., ext. 5.753) + Souk
-export const NOM_OUTIL_ACHAT = Object.freeze({ kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' });
+export const OUTILS_ACHAT = Object.freeze(['kops', 'souk']);   // (21 déc., ext. 5.753) + Souk
+export const NOM_OUTIL_ACHAT = Object.freeze({ kops: 'Kops', souk: 'Souk' });
 export const nomSiteOuOutil = (s) => NOM_OUTIL_ACHAT[s] || nomPlateforme(s) || s;
 const connu = (s) => IDS_PLATEFORMES.includes(s) || OUTILS_ACHAT.includes(s);
 

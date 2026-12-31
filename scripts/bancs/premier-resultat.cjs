@@ -350,7 +350,7 @@ async function partieResultat(nav, W, sombre, N) {
   if (a.favoris > 0) { const r = acts.find((x) => x.cle === 'favoris'); dit(!!r && Number(r.n) === a.favoris && (a.favoris > 10 ? /Gratuit : 10 messages par mois/.test(r.txt) && /sans limite/.test(r.txt) : /compris dans Gratuit/.test(r.txt)), `${etq} « ${a.favoris} articles ont des favoris » + Gratuit / Extension`, JSON.stringify(r)); }
   if (!a.dorment && !a.favoris) dit(acts.length === 1 && acts[0].cle === 'rien', `${etq} rien à faire ⇒ une ligne calme, aucune promesse chiffrée`, JSON.stringify(acts));
   const page = await pg.evaluate(() => document.querySelector('[data-parcours-nouveau] .dm-corps').innerText);
-  dit(!/\d+[,.]\d{2}\s?€\s?\/\s?mois|par mois\s*€|10,00 €|20,00 €|S’abonner|Abonne-toi|data-tuile/.test(page) && (await pg.$$('[data-pn-etape="resultat"] [data-tuile], [data-pn-etape="resultat"] [data-offres-vtools]')).length === 0, `${etq} aucune offre ni prix sur la page du résultat`);
+  dit(!/\d+[,.]\d{2}\s?€\s?\/\s?mois|par mois\s*€|10,00 €|20,00 €|S’abonner|Abonne-toi|data-tuile/.test(page) && (await pg.$$('[data-pn-etape="resultat"] [data-tuile], [data-pn-etape="resultat"] [data-offres-vitrine]')).length === 0, `${etq} aucune offre ni prix sur la page du résultat`);
   // Le titre est CELUI du premier résultat (une clé posée deux fois s'écrase : on a vu « Retours et litiges par compte »).
   const titreAttendu = (() => { const m = /"pres\.titre":\s*"([^"]+)"/.exec(fs.readFileSync(path.join(RAC, 'src/i18n/langues/fr/premierResultat.js'), 'utf8')); return m ? m[1] : '?'; })();
   const titreVu = await pg.evaluate(() => { const h = document.querySelector('[data-parcours-nouveau] h1, [data-parcours-nouveau] h2'); return h ? h.textContent.trim() : ''; });

@@ -222,12 +222,12 @@ export const APERCUS_NOTIF = {
       { ...(({ title, body }) => ({ title, body }))(redigerFinFavoris({ nombres: { envoyes: 12, non: 0, incertains: 0, echecs: 0 } }, 'fr')), mene: 'Messages · Favoris' },
     ],
   },
-  // (27 déc. soir) Des achats nouveaux lus sur Kops ou V-Tools : le vrai texte (api/_lib/fin-lot-textes.js).
+  // (27 déc. soir) Des achats nouveaux lus sur Kops : le vrai texte (api/_lib/fin-lot-textes.js).
   achatsoutil: {
-    quoi: 'Des achats nouveaux viennent d’être lus sur Kops ou V-Tools : combien, une fois par série.',
+    quoi: 'Des achats nouveaux viennent d’être lus sur Kops : combien, une fois par série.',
     exemples: [
       { ...(({ title, body }) => ({ title, body }))(redigerAchatsOutil({ outil: 't3', n: 8 }, 'fr')), mene: 'Achats' },
-      { ...(({ title, body }) => ({ title, body }))(redigerAchatsOutil({ outil: 't2', n: 1, article: EX.article }, 'fr')), mene: 'Achats (cet achat)' },
+      { ...(({ title, body }) => ({ title, body }))(redigerAchatsOutil({ outil: 't3', n: 1, article: EX.article }, 'fr')), mene: 'Achats (cet achat)' },
     ],
   },
   // (23 déc., ext. 5.791) Ce que VRM a fait SEUL : le vrai texte (api/_lib/gestes-auto-textes.js), sur des gestes d'exemple.

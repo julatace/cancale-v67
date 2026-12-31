@@ -255,7 +255,6 @@ export default {
   "rj.w.vestiaire": "Vestiaire Collective",
   "rj.w.ebay": "eBay",
   "rj.w.kops": "Kops",
-  "rj.w.vtools": "V-Tools",
   "rj.w.souk": "Souk",
   "rj.mg.envoye": "Message envoyé : conversation pas commencée.",
   "rj.mg.engagee": "Message pas envoyé : vous aviez déjà discuté.",

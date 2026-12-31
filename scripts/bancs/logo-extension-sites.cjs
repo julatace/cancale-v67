@@ -135,7 +135,7 @@ function releverMarques() {
     const r = e.getBoundingClientRect();
     return r.width >= 3 && r.height >= 3 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
   };
-  const SEL = '[data-marque-site], .n-logo-outil, [data-site="kops"], [data-site="vtools"]';
+  const SEL = '[data-marque-site], .n-logo-outil, [data-site="kops"]';
   const els = [...new Set(document.querySelectorAll(SEL))].filter(vis);
   const racines = els.filter((e) => !els.some((x) => x !== e && x.contains(e)));
   const r1 = (v) => Math.round(v * 10) / 10;

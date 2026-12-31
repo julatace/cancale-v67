@@ -183,7 +183,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const ouvertes = { ...base, essaiDispo: true, lancement: null, offres: { extension: { ouvert: true, annuel: an(PX.EXTENSION_AN) }, pro: { ouvert: true, annuel: an(PX.PRO_AN) }, illimite: { ouvert: true, annuel: an(PX.ILLIMITE_AN) } } };
       const fermees = { ...base, essaiDispo: true, offres: { extension: { ouvert: false }, pro: { ouvert: false }, illimite: { ouvert: false } } };
       const lire = (pg) => pg.evaluate(() => {
-        const z = document.querySelector('[data-offres-vtools]'); if (!z) return null;
+        const z = document.querySelector('[data-offres-vitrine]'); if (!z) return null;
         const cartes = [...z.querySelectorAll('[data-offre]')].map((c) => ({ k: c.getAttribute('data-offre'), r: c.getBoundingClientRect(), ch: c.hasAttribute('data-offre-choisie') }));
         const pleins = [...document.querySelectorAll('[data-vf-plein]')].filter((b) => b.getClientRects().length);
         const vus = (s) => [...z.querySelectorAll(s)].filter((b) => b.getClientRects().length).length;
@@ -200,27 +200,27 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       for (const sombre of [false, true]) {
         await essaie('forfait 1512 ' + sombre, async () => {
           const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ouvertes, largeur: 1512, sombre });
-          await pg.waitForSelector('[data-offres-vtools]', { timeout: 10000 }).catch(() => {});
+          await pg.waitForSelector('[data-offres-vitrine]', { timeout: 10000 }).catch(() => {});
           const o = await lire(pg);
           const nom = `1512${sombre ? ' sombre' : ' clair'}`;
-          if (process.env.DEBUG_ANC) console.log(await pg.evaluate(() => { const r = []; let e = document.querySelector('[data-offres-vtools]'); while (e && e !== document.body) { const cs = getComputedStyle(e); r.push(`${e.tagName}.${String(e.className).slice(0,40)} w=${Math.round(e.getBoundingClientRect().width)} d=${cs.display} mw=${cs.maxWidth} wd=${cs.width}`); e = e.parentElement; } return r.join('\n'); }));
+          if (process.env.DEBUG_ANC) console.log(await pg.evaluate(() => { const r = []; let e = document.querySelector('[data-offres-vitrine]'); while (e && e !== document.body) { const cs = getComputedStyle(e); r.push(`${e.tagName}.${String(e.className).slice(0,40)} w=${Math.round(e.getBoundingClientRect().width)} d=${cs.display} mw=${cs.maxWidth} wd=${cs.width}`); e = e.parentElement; } return r.join('\n'); }));
           dit(o && o.tuilesPrix === 0, `${nom} : les tuiles disent le nom seul (le prix une fois, sur la carte)`, JSON.stringify(o && o.tuilesPrix));
           dit(o && o.tuiles === 3 && o.cartes.length === 3 && erreurs.length === 0, `${nom} : trois tuiles, trois cartes`, JSON.stringify(o && { t: o.tuiles, c: o.cartes.length, e: erreurs.join('|') }));
           dit(o && new Set(o.cartes.map((c) => c.top)).size === 1 && o.cartes.every((c) => c.w >= 260) && o.cartes[0].x < o.cartes[1].x && o.cartes[1].x < o.cartes[2].x, `${nom} : les trois cartes côte à côte (≥ 260 px chacune)`, JSON.stringify(o && o.cartes));
           dit(o && o.pleins === 1 && o.plein === 'pro' && o.choisie === 'pro' && o.reco === 'pro', `${nom} : UN bouton plein, celui de Tout VRM choisi (recommandé)`, JSON.stringify(o && { p: o.pleins, pl: o.plein, c: o.choisie, r: o.reco }));
           dit(o && new RegExp(`${PX.ESSAI_JOURS} jours`).test(o.essai) && !/7 jours/.test(o.texte), `${nom} : l’essai de ${PX.ESSAI_JOURS} jours (la source), jamais 7`, o && o.essai);
           dit(o && /^rgb\(11, 13, 16\)$/.test(o.fond) && o.deborde <= 0, `${nom} : la zone sombre des offres, rien ne déborde`, JSON.stringify(o && { f: o.fond, d: o.deborde }));
-          await pg.locator('[data-offres-vtools]').scrollIntoViewIfNeeded().catch(() => {});
+          await pg.locator('[data-offres-vitrine]').scrollIntoViewIfNeeded().catch(() => {});
           await capture(pg, `forfait-1512-${sombre ? 'sombre' : 'clair'}`);
           await pg.setViewportSize({ width: 1512, height: 1700 }); await pg.waitForTimeout(400);
-          await pg.locator('[data-offres-vtools]').screenshot({ path: path.join(CAPTURES, `forfait-1512-${sombre ? 'sombre' : 'clair'}-entier.png`) }).catch(() => {});
+          await pg.locator('[data-offres-vitrine]').screenshot({ path: path.join(CAPTURES, `forfait-1512-${sombre ? 'sombre' : 'clair'}-entier.png`) }).catch(() => {});
           await ctx.close();
         });
       }
       for (const sombre of [false, true]) for (const cle of ['gratuit', 'extension', 'pro', 'illimite']) {   // (22 déc.) + Illimité
         await essaie(`forfait 390 ${cle} ${sombre}`, async () => {
           const { ctx, pg } = await ouvrir(nav, { abo: ouvertes, largeur: 390, sombre });
-          await pg.waitForSelector('[data-offres-vtools]', { timeout: 10000 }).catch(() => {});
+          await pg.waitForSelector('[data-offres-vitrine]', { timeout: 10000 }).catch(() => {});
           await pg.locator(`[data-tuile="${cle}"]`).click();
           await pg.waitForTimeout(900);
           const o = await lire(pg);
@@ -230,7 +230,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           dit(o && o.pleins === (cle === 'gratuit' ? 0 : 1) && (cle === 'gratuit' || o.plein === cle), `${nom} : au plus un bouton plein, sur la carte choisie`, JSON.stringify(o && { p: o.pleins, pl: o.plein }));
           // (24 déc., nouveau-client D5) Les offres payantes à UN site (9,99 € / 19,99 €) montrent le PRIX ENTIER de chaque version.
           if (cle === 'extension' || cle === 'pro') dit(o && (o.prixCoupe || []).length === 0, `${nom} : le prix des versions de site est entier (pas « 9,… »)`, JSON.stringify(o && o.prixCoupe));
-          await pg.locator('[data-offres-vtools]').scrollIntoViewIfNeeded().catch(() => {});
+          await pg.locator('[data-offres-vitrine]').scrollIntoViewIfNeeded().catch(() => {});
           await capture(pg, `forfait-390-${cle}-${sombre ? 'sombre' : 'clair'}`);
           await ctx.close();
         });
@@ -246,7 +246,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       });
       await essaie('forfait ferme', async () => {
         const { ctx, pg } = await ouvrir(nav, { abo: fermees, largeur: 1512 });
-        await pg.waitForSelector('[data-offres-vtools]', { timeout: 10000 }).catch(() => {});
+        await pg.waitForSelector('[data-offres-vitrine]', { timeout: 10000 }).catch(() => {});
         const o = await lire(pg);
         dit(o && o.ferme === 1 && (o.texte.match(/Paiement pas encore ouvert/g) || []).length === 1 && o.pleins === 0, 'paiement pas ouvert : dit UNE fois, sur le bouton de l’offre choisie ; aucun bouton plein', JSON.stringify(o && { f: o.ferme, p: o.pleins }));
         await capture(pg, 'forfait-1512-ferme');
@@ -257,10 +257,10 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       // la FAQ. Puis, si BANC_VIDEO est posé, une courte vidéo à 430 × 900 (changer d'offre, Mensuel ↔ Annuel).
       await essaie('forfait plus', async () => {
         const { ctx, pg, erreurs } = await ouvrir(nav, { abo: ouvertes, largeur: 1512, sombre: true });
-        await pg.waitForSelector('[data-offres-vtools]', { timeout: 10000 }).catch(() => {});
+        await pg.waitForSelector('[data-offres-vitrine]', { timeout: 10000 }).catch(() => {});
         await pg.waitForTimeout(900);
         const m = await pg.evaluate(() => {
-          const z = document.querySelector('[data-offres-vtools]');
+          const z = document.querySelector('[data-offres-vitrine]');
           const cartes = [...z.querySelectorAll('[data-offre]')];
           const bas = cartes.map((c) => { const bs = c.querySelectorAll('[data-forfait-pied] button'); const b = bs[bs.length - 1]; return b ? Math.round(b.getBoundingClientRect().bottom) : null; });
           return { heros: z.querySelectorAll('.vf-hero').length, minis: z.querySelectorAll('.vf-mini').length, gains: [...z.querySelectorAll('[data-forfait-gain]')].map((e) => e.innerText.trim()).filter(Boolean).length,
@@ -272,7 +272,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         dit(m.rassure === 3 && m.faq === 3, 'plus : la ligne qui rassure (3) et trois questions', JSON.stringify(m));
         await pg.locator('[data-formule="annuel"]').first().click().catch(() => {});
         await pg.waitForTimeout(800);
-        const a = await pg.evaluate(() => [...document.querySelectorAll('[data-offres-vtools] [data-offre]')].map((c) => ({ k: c.getAttribute('data-offre'), p: (c.querySelector('[data-prix-texte]') || {}).getAttribute?.('data-prix-texte'), an: (c.querySelector('[data-prix-an]') || {}).innerText || '' })));
+        const a = await pg.evaluate(() => [...document.querySelectorAll('[data-offres-vitrine] [data-offre]')].map((c) => ({ k: c.getAttribute('data-offre'), p: (c.querySelector('[data-prix-texte]') || {}).getAttribute?.('data-prix-texte'), an: (c.querySelector('[data-prix-an]') || {}).innerText || '' })));
         const ex = a.find((x) => x.k === 'extension'), pr = a.find((x) => x.k === 'pro');
         dit(ex && /8,33/.test(ex.p) && /100/.test(ex.an) && /\/\s*an|an\b/.test(ex.an) && pr && /16,67/.test(pr.p) && /200/.test(pr.an), 'plus : à l’année, le prix par mois en grand (8,33 / 16,67) et le total dessous (100 / 200 € par an)', JSON.stringify(a));
         await pg.locator('[data-forfait-comparer]').click();
@@ -281,7 +281,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
         dit(m.table <= 2 && t > 200, '« Comparer en détail » : fermé d’abord, le tableau s’ouvre au toucher', JSON.stringify({ avant: m.table, apres: t }));
         await pg.locator('[data-faq="1"]').click(); await pg.waitForTimeout(500);
         await pg.setViewportSize({ width: 1512, height: 2400 }); await pg.waitForTimeout(400);
-        await pg.locator('[data-offres-vtools]').screenshot({ path: path.join(CAPTURES, 'forfait-1512-sombre-plus.png') }).catch(() => {});
+        await pg.locator('[data-offres-vitrine]').screenshot({ path: path.join(CAPTURES, 'forfait-1512-sombre-plus.png') }).catch(() => {});
         await ctx.close();
       });
       // La proposition d'offre de l'app (`ProposerOffre`) : l'aperçu flouté de l'offre Extension sur Ventes — une carte, sombre
@@ -313,7 +313,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       });
       for (const [largeur, sombre] of [[390, true], [1512, false]]) await essaie(`proposer filigrane ${largeur}`, async () => {
         const { ctx, pg } = await ouvrir(nav, { abo: { ...ouvertes, plan: 'extension', actif: true, statut: 'active' }, largeur, sombre });
-        await pg.waitForSelector('[data-offres-vtools], [data-abonnement]', { timeout: 12000 }).catch(() => {});
+        await pg.waitForSelector('[data-offres-vitrine], [data-abonnement]', { timeout: 12000 }).catch(() => {});
         await pg.waitForTimeout(800);
         await pg.evaluate(() => { try { window.dispatchEvent(new Event('vrm:scanner-filigrane')); } catch (_) {} });
         await pg.waitForSelector('[data-proposer-offre="filigrane"]', { timeout: 12000 }).catch(() => {});
@@ -335,9 +335,9 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       if (process.env.BANC_VIDEO) await essaie('forfait vidéo', async () => {
         const dir = process.env.BANC_VIDEO;
         const { ctx: c2, pg } = await ouvrir(nav, { abo: ouvertes, largeur: 390, sombre: true, video: { dir, w: 430, h: 900 } });
-        await pg.waitForSelector('[data-offres-vtools]', { timeout: 10000 }).catch(() => {});
-        await pg.locator('[data-offres-vtools]').scrollIntoViewIfNeeded().catch(() => {});
-        await pg.evaluate(() => { const z = document.querySelector('[data-offres-vtools] .vf-tuiles'); if (z) z.scrollIntoView({ block: 'start' }); window.scrollBy(0, -20); });
+        await pg.waitForSelector('[data-offres-vitrine]', { timeout: 10000 }).catch(() => {});
+        await pg.locator('[data-offres-vitrine]').scrollIntoViewIfNeeded().catch(() => {});
+        await pg.evaluate(() => { const z = document.querySelector('[data-offres-vitrine] .vf-tuiles'); if (z) z.scrollIntoView({ block: 'start' }); window.scrollBy(0, -20); });
         await pg.waitForTimeout(900);
         for (const k of ['extension', 'gratuit', 'pro']) { await pg.locator(`[data-tuile="${k}"]`).click(); await pg.waitForTimeout(900); }
         await pg.locator('[data-formule="annuel"]').first().click().catch(() => {}); await pg.waitForTimeout(1100);

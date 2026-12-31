@@ -68,7 +68,7 @@ export function achatDuColis(colis,achats,index={}){
  const c=tx?ix.parTx.get(tx):ix.parSuivi.get(suivi);
  return c&&c.size===1?[...c.values()][0]:null;
 }
-// (29 déc., kops3c) LE N° DE SUIVI D'UN ACHAT LU SUR UN OUTIL (Kops, V-Tools… : `_suiviImporte`, posé par
+// (29 déc., kops3c) LE N° DE SUIVI D'UN ACHAT LU SUR UN OUTIL (Kops… : `_suiviImporte`, posé par
 // src/importAchatsCsv.js depuis l'enregistrement de CETTE transaction) EST UNE IDENTITÉ DE CET ACHAT, comme la ligne
 // de suivi Vinted : sans lui, la ligne du transporteur « Disponible au point relais » de SON n° naissait seule et
 // l'achat restait « En chemin ». Rend une COPIE de l'index où chaque achat porteur d'un tel n° l'a sous SA clé

@@ -21,7 +21,6 @@ export default {
   "kops.petite.installer": "Install VRM Kops",
   "kops.petite.pourquoi": "Copies what Kops shows",
   "kseul.etiq": "Kops · purchases",
-  "kseul.etiqVtools": "VTools · purchases",
   "kseul.etiqSouk": "Souk · purchases",
   "kseul.groupe": "Seen only through {outil}",
   "kseul.achats": {"one": "{n} purchase", "other": "{n} purchases"},

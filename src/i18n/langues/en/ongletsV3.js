@@ -26,7 +26,6 @@ export default {
   "av3.sourceVide.titre": "No {site} purchases here.",
   "av3.sourceVide.vinted": "Keep a vinted.fr tab open, with the extension.",
   "av3.sourceVide.kops": "Open Kops with the VRM extension: its purchases come in on their own.",
-  "av3.sourceVide.vtools": "Open V-Tools with the VRM extension.",
   "av3.viaVtools": "via another tool",   // (28 déc.) aucun nom d’outil montré
   "av3.nouveau": "New",
   "av3.nouveauxN": {"one": "{n} new purchase", "other": "{n} new purchases"},

@@ -9,7 +9,7 @@
 //   que si : (a) la lecture est complète et fraîche ; (b) le fait est prouvé par identité ; (c) c'est un vrai événement (vente,
 //   offre, bordereau, annulation, colis arrivé) ou UN geste à faire ; (d) ce n'est pas déjà dit ; (e) le chiffre est celui de
 //   l'écran. UN message court, un seul geste. Tout le reste se lit en touchant le robot (« Maintenant », « Pourquoi ? », « Ce qu'il
-//   a fait ») : allumé, dressing lu, pause qui reprend seule, compteurs, numéro relié, totaux Kops / VTools.
+//   a fait ») : allumé, dressing lu, pause qui reprend seule, compteurs, numéro relié, totaux Kops.
 // LA RÈGLE (qui parle, quand) :
 //   · LE ROBOT dit ce que l'extension a VU : bonjour à la première page d'un site (« Je suis allumé sur Vestiaire, compte X »),
 //     ce qu'elle a capté (« Bravo, 1 vente captée ! » + la fiche, qui vole jusqu'à lui ⇒ « C'est dans VRM. »), ce qu'elle
@@ -27,10 +27,10 @@
   'use strict';
   if (window.top !== window || window.__vrmRobot) return;
   // (29 déc., lot kops-achats — Julien : « le chatbot fait que parler », « juste le petit logo de VRM ») SUR LA PAGE D'UN OUTIL
-  //   D'ACHAT (Kops, V-Tools, Souk), LE ROBOT NE SE MONTRE PAS ET NE PARLE PAS : le seul signe de VRM y est le petit logo de
+  //   D'ACHAT (Kops, Souk), LE ROBOT NE SE MONTRE PAS ET NE PARLE PAS : le seul signe de VRM y est le petit logo de
   //   vrm-bilan.js (un coin libre, jamais sur un bouton de la page), qui dit au plus « +1 achat » une fois après une écriture
   //   acceptée. Le reste se lit dans le panneau et dans VRM.
-  if (/(^|\.)(kops\.gg|getkops\.com|v-tools\.com|souk\.to)$/i.test(String(location.hostname || ''))) { window.__vrmRobot = 'outil'; return; }
+  if (/(^|\.)(kops\.gg|getkops\.com|souk\.to)$/i.test(String(location.hostname || ''))) { window.__vrmRobot = 'outil'; return; }
   window.__vrmRobot = true;
   const vivant = () => { try { return !!(chrome && chrome.runtime && chrome.runtime.id); } catch (_) { return false; } };
   if (!vivant()) return;
@@ -192,8 +192,8 @@
     rc_encore: { fr: 'Relancé, encore refusé.', en: 'Restarted, refused again.', es: 'Relanzado, rechazado otra vez.', it: 'Rilanciato, rifiutato di nuovo.', de: 'Neu gestartet, erneut abgelehnt.' },
     b_pas_fait_l: { fr: 'Action de VRM pas partie.', en: 'VRM action not sent.', es: 'Acción de VRM no enviada.', it: 'Azione VRM non partita.', de: 'VRM-Aktion nicht gesendet.' },
   };
-  const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay', kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' };
-  // « Le robot parle » : tout · essentiel (ventes, achats, messages, et ce qu'il range sur Kops / V-tools — PAR DÉFAUT) · ventes · non.
+  const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay', kops: 'Kops', souk: 'Souk' };
+  // « Le robot parle » : tout · essentiel (ventes, achats, messages, et ce qu'il range sur Kops — PAR DÉFAUT) · ventes · non.
   const REGLAGES = ['tout', 'essentiel', 'ventes', 'non'];
   const ESSENTIEL = new Set(['ventes', 'bordereaux', 'achats', 'messages']);   // 5.619 : les bordereaux envoyés à VRM aussi (Julien, 11 déc.)
   const ORDRE = ['ventes', 'achats', 'messages', 'offres', 'codes', 'bordereaux', 'versements', 'annonces', 'numerotes'];
@@ -1266,7 +1266,7 @@
   //  ligne courte — « +1 annonce dans VRM » — et le lien « Voir dans VRM ». Règles : un nombre seulement s'il est su (null ⇒ rien),
   //  rien de neuf ⇒ rien ; une fois par bilan ; onglet visible, même compte ; une sorte déjà dite (lot, « Lu ») il y a moins de 20 s
   //  n'est pas redite ; une ligne « Lu » de la même lecture la PREND (une bulle) ; « Non » ⇒ silence, « Seulement les ventes » ⇒
-  //  les ventes seules. (Kops / V-Tools / Souk : le robot ne s'y monte pas — le petit logo de vrm-bilan.js seul.)
+  //  les ventes seules. (Kops / Souk : le robot ne s'y monte pas — le petit logo de vrm-bilan.js seul.)
   const BILAN_SORTES = ['ventes', 'achats', 'annonces'];
   const BILAN_VUES = { ventes: 'ventes', achats: 'achats', annonces: 'annonces' };
   const BILANS_VUS = new Set();
@@ -1310,7 +1310,7 @@
       } catch (_) {}
     });
   } catch (_) {}
-  // 5.594 : sur Kops / V-tools, le bilan d'une lecture (le fond l'envoie APRÈS l'écriture : « nouveaux » = ce que la base a pris).
+  // 5.594 : sur Kops, le bilan d'une lecture (le fond l'envoie APRÈS l'écriture : « nouveaux » = ce que la base a pris).
   try {
     chrome.runtime.onMessage.addListener((m, s) => {
       try {
@@ -1334,11 +1334,11 @@
         if (!['t1', 't2', 't3', 't4'].includes(m.source) || reglage === 'non' || reglage === 'ventes') return;
         const t = m.totaux || {};
         const nb = (v) => (Number.isSafeInteger(v) && v >= 0 ? String(v) : '—');
-        const nomO = NOM_SITE[m.source === 't2' ? 'vtools' : m.source === 't4' ? 'souk' : 'kops'];
+        const nomO = NOM_SITE[m.source === 't4' ? 'souk' : 'kops'];
         // 5.753 (suite, `soukforme`) : les réponses de l'outil pas reconnues ⇒ « Souk : forme pas reconnue », jamais « 0 achat ».
-        const texte = t.formeInconnue ? T('tot_forme', { o: nomO }) : T('tot_lu', { o: NOM_SITE[m.source === 't2' ? 'vtools' : m.source === 't4' ? 'souk' : 'kops'], c: nb(t.comptes), m: nb(t.conversations), a: nb(t.achats) });
+        const texte = t.formeInconnue ? T('tot_forme', { o: nomO }) : T('tot_lu', { o: NOM_SITE[m.source === 't4' ? 'souk' : 'kops'], c: nb(t.comptes), m: nb(t.conversations), a: nb(t.achats) });
         const maintenant = Date.now();
-        // 5.753 (`vtoolssouk` — « une fois, sans répétition ») : la MÊME phrase n'est jamais redite sur cette page (le fond ne
+        // 5.753 (« une fois, sans répétition ») : la MÊME phrase n'est jamais redite sur cette page (le fond ne
         // renvoie déjà plus les mêmes totaux) ; une phrase NOUVELLE est toujours dite (le fond ne l'enverra plus).
         if (texte === totDit) return;
         totDit = texte; totAt = maintenant;

@@ -1,4 +1,4 @@
-// de · Litiges, retours et bordereaux de retour lus sur Kops / V-Tools (21 déc., ext. `kopsretours`)
+// de · Litiges, retours et bordereaux de retour lus sur Kops (21 déc., ext. `kopsretours`)
 export default {
   "kmsg.categories": "Kategorien",
   "kmsg.toutesCat": "Alle · {n}",

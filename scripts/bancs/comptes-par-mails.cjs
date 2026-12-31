@@ -3,11 +3,11 @@
 //  BANC « VUS DANS TES MAILS · PAS ENCORE CONNECTÉ » (14 déc., lot comptes-par-mails)
 //  Julien : « je veux que ça incite à mettre des nouveaux comptes Vinted si on en a. Si on reçoit juste les mails de ces
 //  comptes mais qu'on n'a pas eu accès avec l'extension, ça propose de les connecter avec l'extension ou alors de connecter
-//  sur Kops si ce sont des comptes d'achat ou sur VTools. »
+//  sur Kops si ce sont des comptes d'achat. »
 //  La vraie app (dist/), une base INVENTÉE : un compte relié (boutique_a, son adresse au registre) et ses lignes de réception
 //  marquées `cv` (api/_lib/compte-mail-vu.js) :
 //    · vente.neuve@  salué « atelier_neuf », ventes + bordereau      ⇒ compte de VENTE vu seulement par mails ;
-//    · lea.achats@   salué « lea_achats », achats seuls               ⇒ compte d'ACHAT (Kops, VTools proposés) ;
+//    · lea.achats@   salué « lea_achats », achats seuls               ⇒ compte d'ACHAT (Kops proposé) ;
 //    · boutique@     reconnu (u = boutique_a)                         ⇒ jamais proposé ;
 //    · jumeau@       salué « boutique_a » (le MÊME pseudo que le compte relié), inconnu ⇒ une rangée À PART, « à vérifier »,
 //                    jamais reliée au compte relié, jamais suggérée sur Aujourd'hui.
@@ -120,12 +120,12 @@ const ecrituresDe = (id) => M.st.ecritures.filter((e) => e.id === id).length;
       const bA = e && e.v4.filter((x) => x.cle === `vinted:id:${A}`);
       dit(!!bA && bA.length === 1 && bA[0].statut === 'connecte' && e.v4.length === 1, `${passe} : boutique_a reste UNE rangée « Connecté » ; rien n’y est relié par le pseudo`, JSON.stringify(e && e.v4));
 
-      // ── 2. La feuille : achat ⇒ Kops et VTools ; vente ⇒ pas d'outil d'achat ─────────────────────────────────────────────
+      // ── 2. La feuille : achat ⇒ Kops ; vente ⇒ pas d'outil d'achat ─────────────────────────────────────────────
       await pg.locator(`[data-cpm-compte="${AD.achat}"]`).first().click({ timeout: 8000 }).catch(() => {});   // absent (code d’avant) : le banc rapporte, il ne meurt pas
       const fa = await attendreQue(pg, (p) => p.evaluate(() => { const f = document.querySelector('[data-cpm-feuille]'); return f && f.getAttribute('data-cpm-feuille') ? { a: f.getAttribute('data-cpm-feuille'), choix: [...document.querySelectorAll('[data-cpm-choix]')].map((x) => x.getAttribute('data-cpm-choix')) } : null; }).catch(() => null), (x) => !!x);
       await attendre(450);
       await photo(pg, `cpm-feuille-achat-${passe}`);
-      dit(!!fa && fa.a === AD.achat && ['extension', 'kops', 'vtools', 'ajouter', 'deja', 'plustard', 'pasmoi'].every((k) => fa.choix.includes(k)), `${passe} : compte d’achat ⇒ extension, Kops, VTools, Ajouter, « déjà un de mes comptes », Plus tard, Pas à moi`, JSON.stringify(fa));
+      dit(!!fa && fa.a === AD.achat && ['extension', 'kops', 'ajouter', 'deja', 'plustard', 'pasmoi'].every((k) => fa.choix.includes(k)), `${passe} : compte d’achat ⇒ extension, Kops, Ajouter, « déjà un de mes comptes », Plus tard, Pas à moi`, JSON.stringify(fa));
       // « Ajouter à Mes comptes » en un toucher : l'entrée est écrite (vrm_comptes_ajoutes), la rangée passe dans Mes comptes.
       const avantAj = ecrituresDe('vrm_comptes_ajoutes');
       await pg.locator('[data-cpm-choix="ajouter"]').first().click({ timeout: 8000 }).catch(() => {});   // absent (code d’avant) : le banc rapporte, il ne meurt pas
@@ -136,7 +136,7 @@ const ecrituresDe = (id) => M.st.ecritures.filter((e) => e.id === id).length;
       if (premiere) {
         await pg.locator(`[data-cpm-compte="${AD.vente}"]`).first().click({ timeout: 8000 }).catch(() => {});   // absent (code d’avant) : le banc rapporte, il ne meurt pas
         const fv = await attendreQue(pg, (p) => p.evaluate(() => { const f = document.querySelector('[data-cpm-feuille]'); return f && f.getAttribute('data-cpm-feuille') ? { a: f.getAttribute('data-cpm-feuille'), choix: [...document.querySelectorAll('[data-cpm-choix]')].map((x) => x.getAttribute('data-cpm-choix')) } : null; }).catch(() => null), (x) => x && x.a.startsWith('vente'));
-        dit(!!fv && fv.choix.includes('extension') && !fv.choix.includes('kops') && !fv.choix.includes('vtools'), `${passe} : compte de vente ⇒ « Connecter avec l’extension », ni Kops ni VTools`, JSON.stringify(fv));
+        dit(!!fv && fv.choix.includes('extension') && !fv.choix.includes('kops') , `${passe} : compte de vente ⇒ « Connecter avec l’extension », ni Kops ni VTools`, JSON.stringify(fv));
         await pg.keyboard.press('Escape').catch(() => {}); await attendre(500);
       }
 

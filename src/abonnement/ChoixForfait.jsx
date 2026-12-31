@@ -66,7 +66,7 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
       </div>);
   };
   return (
-    <section className="vf" data-offres-vtools="" data-offres-n={OFFRES_VENDUES.length} data-choix={choix || undefined} aria-label={tr('forfait.offres')}>
+    <section className="vf" data-offres-vitrine="" data-offres-n={OFFRES_VENDUES.length} data-choix={choix || undefined} aria-label={tr('forfait.offres')}>
       <CartesOffres x={x} choix={choix} onChoix={onChoix} actuelle={actuelle} marque={marque} geste={geste} bientot={bientot} fermee={(c) => !ouverte(c)} titre={titre} essai={essai}
         annuel={annuel} annuelPossible={(c) => !!annuelDe(x, c)} versions={(cle, nom) => <VersionsSite offre={cle} court nom={nom} valeur={site} onChange={typeof onSite === 'function' ? (s) => { onSite(s); if (choix !== cle && onChoix) onChoix(cle); } : null}/>}
         periodeEl={formuleEl ? <div className="vf-formule">{formuleEl}</div> : null} avant={avant}
