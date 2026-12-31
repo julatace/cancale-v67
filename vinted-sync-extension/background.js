@@ -46642,12 +46642,15 @@ function santeCompte(f, maintenant = Date.now()) {
   if (h >= Math.ceil(maxH * SANTE_SEUIL) || (maxJ != null && j != null && j >= Math.ceil(maxJ * SANTE_SEUIL))) return sortie('attention', 'presque_plafond', 'ralentir');
   return sortie('bon', 'bon', '');
 }
-let _santeMemo = null;
-async function santeComptes() {
-  const t = Date.now();
-  if (_santeMemo && t - _santeMemo.at < 30000) return _santeMemo.v;
-  const accts = await getStoredAccounts({ ouNull: true }).catch(() => null);
-  if (!Array.isArray(accts)) return null;
+let _santeMemo = null, _santeMemoUn = null;
+// <un-compte-regle> (31 déc.) `seul` : la santé d'UN compte (le panneau : celui de l'onglet) — les autres ne sont ni lus ni calculés.
+async function santeComptes(seul) {
+  const t = Date.now(), un = seul ? String(seul) : '';
+  if (!un && _santeMemo && t - _santeMemo.at < 30000) return _santeMemo.v;
+  if (un && _santeMemoUn && _santeMemoUn.uid === un && t - _santeMemoUn.at < 30000) return _santeMemoUn.v;
+  const accts0 = await getStoredAccounts({ ouNull: true }).catch(() => null);
+  if (!Array.isArray(accts0)) return null;
+  const accts = un ? accts0.filter((a) => a && String(a.vinted_user_id) === un) : accts0;
   let pause = null; try { pause = await pauseVinted(); } catch (_) { pause = null; }
   let cb = null; try { cb = await lirePauseComptes(); } catch (_) { cb = null; }
   let envois = null; try { envois = (await chrome.storage.local.get(FAV_ENVOIS))[FAV_ENVOIS] || {}; } catch (_) { envois = null; }
@@ -46679,7 +46682,7 @@ async function santeComptes() {
       { note: cad && cad.sn ? cad.sn : null, cadence: cad && cad.applique ? cad.applique : null, precieux: !!(cad && cad.precieux), phrase: cad ? snPhrase(cad.sn, cad.applique) : { cle: 'passu', v: {} } }));
   }
   const v = { v: 1, at: t, comptes };
-  _santeMemo = { at: t, v };
+  if (un) _santeMemoUn = { uid: un, at: t, v }; else _santeMemo = { at: t, v };
   return v;
 }
 async function santeCarte(msg, sender) {
@@ -46687,8 +46690,9 @@ async function santeCarte(msg, sender) {
   if (!o) return { ok: false, code: 'origine' };
   let ici = null;
   if (!o.fenetre && plateformeDe(o.url) === 'vinted') { let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {} ici = await compteConnecte(dom).catch(() => null); }
-  if (msg && msg.frais === true) _santeMemo = null;
-  const s = await santeComptes();
+  if (msg && msg.frais === true) { _santeMemo = null; _santeMemoUn = null; }
+  // <un-compte-regle> compte de l'onglet pas su ⇒ aucun compte calculé (rien de lu pour les autres).
+  const s = ici ? await santeComptes(String(ici)) : { comptes: [] };
   // 5.621 : le dernier refus des messages aux j'aime Vestiaire (diagnostic, sans aucune donnée personnelle) — dit même sans compte Vinted.
   let vcFavDiag = null; try { vcFavDiag = (await chrome.storage.local.get(VCF_DIAG))[VCF_DIAG] || null; } catch (_) {}
   if (!s) return vcFavDiag ? { ok: false, code: 'pas-su', vcFavDiag } : { ok: false, code: 'pas-su' };
