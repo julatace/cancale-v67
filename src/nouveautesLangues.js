@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ordinateur-en-photos': {
+    en: ['On your computer: listings as photos', 'Sort them by account, brand or size; the list stays.'],
+    es: ['En el ordenador: tus anuncios en fotos', 'Ordénalos por cuenta, marca o talla; la lista sigue ahí.'],
+    it: ['Al computer: i tuoi annunci in foto', 'Ordinali per account, marca o taglia; la lista resta lì.'],
+    de: ['Am Computer: deine Anzeigen als Fotos', 'Nach Konto, Marke oder Größe ordnen; die Liste bleibt.'],
+  },
   'creer-annonce-vide': {
     en: ['New listing: always a blank page', 'Resume the listing in progress in one tap, if you want.'],
     es: ['Nuevo anuncio: siempre una página vacía', 'Retoma el anuncio empezado con un toque, si quieres.'],

@@ -31,6 +31,12 @@ cloche reste. Le rond « Rafraîchir » des tableaux est le même bouton, posé 
 ## Gardé, décision de Julien
 Le mot-symbole VRM (1er et 20 déc.), le rangement de la colonne (26 déc.), « Créer une nouvelle annonce » en tête (23 déc.).
 
-## Suspendu à son choix
-Planche de deux propositions (A « comme l'iPhone », B « cartes et à faire ») pour Aujourd'hui, Annonces et Ventes. Rien au-delà du socle
-ci-dessus n'est appliqué tant qu'il n'a pas choisi.
+## Proposition A (« Fait tout mieux encore », 31 déc.) : l'iPhone en grand
+- **Aujourd'hui** : le chiffre, LE geste à droite, la courbe sur toute la largeur, cinq cases, six photos. Mêmes données que l'iPhone.
+- **Annonces** : le nombre en ligne et « Créer une annonce » (`src/natif/panneau/HerosListe.jsx`), les états en onglets, la grille de photos
+  par défaut ; la liste est à un toucher et le choix est gardé.
+- **Ventes** : le nombre à poster et « Imprimer », puis la liste nette.
+- **Le compte** est sur chaque carte et chaque rangée dès que plusieurs comptes sont mêlés ; « Ranger par » compte, marque ou taille
+  (`src/natif/panneau/ranger.jsx`, champs LUS seulement, jamais le titre ; pas lu ⇒ un paquet à part).
+- Un nombre pas lu s'écrit « — » ; un compte dont le dressing n'est pas lu en entier ⇒ « au moins ».
+- Rien en ligne avant que Julien ait vu les captures de la vraie app.
