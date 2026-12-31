@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (31 déc., v19-ebay — Julien : « vendu sur Vinted ⇒ retiré d'eBay… ou alors une notification urgente ») Le retrait croisé même VRM fermé ;
+  // retours et litiges sous Commandes ; statistiques communes, sur eBay seul.
+  { id: 'retrait-croise-ferme', date: '2026-12-31', titre: 'Vendu ailleurs : retiré même VRM fermé', phrase: 'Pas sûr ? Une notification te dit quoi retirer.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-commandes-comme-vinted', date: '2026-12-31', titre: 'eBay : commandes et retours comme Vinted', phrase: 'Litiges et retours sont dans Commandes.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (30 déc., lot studiofix — Julien : « quand je fais créer une nouvelle annonce, ça me ramène encore sur la dernière fois ») La feuille
   // part toujours vide ; l'annonce commencée est proposée en une ligne (« Reprendre » · « Nouvelle »).
   { id: 'creer-annonce-vide', date: '2026-12-30', titre: 'Nouvelle annonce : toujours une page vide', phrase: 'L’annonce commencée se reprend d’un toucher, si tu veux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },

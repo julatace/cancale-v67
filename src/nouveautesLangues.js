@@ -156,6 +156,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Statistiche: i numeri di un marchio', 'Tocca un marchio: vendite, prezzo medio, utile.'],
     de: ['Statistiken: die Zahlen einer Marke', 'Tippe auf eine Marke: Verkäufe, Durchschnittspreis, Gewinn.'],
   },
+  'retrait-croise-ferme': {
+    en: ['Sold elsewhere: removed even with VRM closed', 'Not sure? A notification tells you what to remove.'],
+    es: ['Vendido en otro sitio: retirado con VRM cerrado', '¿Duda? Una notificación te dice qué retirar.'],
+    it: ['Venduto altrove: ritirato anche a VRM chiuso', 'Un dubbio? Una notifica ti dice cosa ritirare.'],
+    de: ['Woanders verkauft: entfernt, auch wenn VRM zu ist', 'Unsicher? Eine Mitteilung sagt dir, was raus muss.'],
+  },
+  'ebay-commandes-comme-vinted': {
+    en: ['eBay: orders and returns, like Vinted', 'Disputes and returns are in Orders.'],
+    es: ['eBay: pedidos y devoluciones como Vinted', 'Los litigios y devoluciones están en Pedidos.'],
+    it: ['eBay: ordini e resi come Vinted', 'Controversie e resi sono in Ordini.'],
+    de: ['eBay: Bestellungen und Rückgaben wie Vinted', 'Streitfälle und Rückgaben sind in Bestellungen.'],
+  },
   'ebay-que-ebay': {
     en: ['eBay now shows only eBay', 'Messages, listings and sales: eBay only.'],
     es: ['eBay ya solo muestra eBay', 'Mensajes, anuncios y ventas: solo eBay.'],
