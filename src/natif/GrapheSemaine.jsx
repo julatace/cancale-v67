@@ -1,6 +1,6 @@
 // ── src/natif/GrapheSemaine.jsx — LE GRAPHIQUE D'AUJOURD'HUI (31 déc. 2026) ────────────────────────────────────────────────────────────
 // Julien : « je trouve qu'il est pas très très beau, tu pourrais faire 10 fois mieux ; c'est juste le graphique, le reste est bien ». Même place, même
-// hauteur (le bloc fait 131 px, 133 avant). DEUX DESSINS, un seul jeu de nombres (calculé par `CourbeSept`, src/natif/v4.jsx, qui ne change pas) :
+// hauteur (le bloc fait 140 px, 133 avant : la phrase du dessous ne touche plus les lettres). DEUX DESSINS, un seul jeu de nombres (calculé par `CourbeSept`, src/natif/v4.jsx, qui ne change pas) :
 //   · 'barres' : une barre par jour, aujourd'hui en plein, et sur chaque jour le TRAIT de la semaine passée : au-dessus ou au-dessous, d'un regard ;
 //   · 'courbe' : la ligne adoucie (elle passe PAR chaque point et ne dépasse jamais les valeurs), la semaine passée en ombre pleine derrière.
 // À venir = vide (le trait ou l'ombre de la semaine passée y reste, plus pâle : c'est un fait lu, pas une prévision). Pas su = un petit tiret à la base, jamais
@@ -11,7 +11,7 @@ import { tr } from '../i18n/index.js';
 import { cx } from './outils.js';
 import './graphe-semaine.css';
 
-export const W = 350, H = 80;
+export const W = 350, H = 76;
 const CLE_FORME = 'vrm_banc_graphe_semaine';   // pour comparer les deux dessins ; sans elle, FORME
 export const FORME = 'barres';
 const formeVoulue = () => { try { const v = localStorage.getItem(CLE_FORME); return v === 'courbe' || v === 'barres' ? v : FORME; } catch (_) { return FORME; } };

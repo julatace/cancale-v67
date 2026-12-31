@@ -19,6 +19,7 @@ const eur = (x) => { if (x == null) return '—'; const n = Math.round(Number(x)
 // Dans une case étroite : sans centimes dès 1 000 € (la règle des montants d'Aujourd'hui) ; la feuille porte le montant exact.
 const eurCase = (x) => (x != null && Math.abs(x) >= 1000 ? monnaie(Math.round(x), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : eur(x));
 const texteEcart = (x) => (Math.round(x * 100) === 0 ? tr('dpb.pareil') : tr('dpb.vsAvant', { m: (x > 0 ? '+' : '\u2212') + eurCase(Math.abs(x)) }));
+const maj = (t) => t.charAt(0).toLocaleUpperCase(localeCourante()) + t.slice(1);
 const jourLong = (ms) => { try { return new Date(ms).toLocaleDateString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 const heure = (ms) => { try { return new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
 const cents = (x) => (x == null ? '' : String(Math.round(x * 100)));
@@ -66,7 +67,7 @@ function FeuilleDepenses({ D, depart, partielle, onFermer }) {
         <div className="dpb-f-tete"><b className="dpb-f-v" data-dpb-f-total={cents(x.total)}>{eur(x.total)}</b><span className="dpb-f-n">{nA(x)}</span>
           <p className="dpb-f-e" data-dpb-phrase="">{phraseEcart(p, x)}{partielle ? ' · ' + tr('dpb.enLecture') : ''}</p></div>
         {p !== 'jour' ? <><h3 className="dpb-f-t">{tr('dpb.parJour')}</h3>
-          <ul className="dpb-l" data-dpb-jours={String(x.jours.length)}>{x.jours.map((j) => <li key={j.de} className={j.n ? '' : 'est-vide'} data-dpb-jour={cents(j.total)}><span className="dpb-l-nom">{jourLong(j.de)}</span>{barre(j.total, maxJ)}<b>{j.n ? eur(j.total) : eur(0)}</b><span className="dpb-l-n">{nA(j)}</span></li>)}</ul></> : null}
+          <ul className="dpb-l" data-dpb-jours={String(x.jours.length)}>{x.jours.map((j) => <li key={j.de} className={j.n ? '' : 'est-vide'} data-dpb-jour={cents(j.total)}><span className="dpb-l-nom">{maj(jourLong(j.de))}</span>{barre(j.total, maxJ)}<b>{j.n ? eur(j.total) : eur(0)}</b><span className="dpb-l-n">{nA(j)}</span></li>)}</ul></> : null}
         {x.comptes.length ? <><h3 className="dpb-f-t">{tr('sa.parCompte')}</h3>
           <ul className="dpb-l" data-dpb-comptes={String(x.comptes.length)}>{x.comptes.map((c) => <li key={c.site + c.compte} data-dpb-compte={cents(c.total)}><span className="dpb-l-nom">{c.site !== 'hors' ? <LogoSite site={c.site} taille={16}/> : null}<span>{c.compte || (c.site === 'hors' ? tr('sa.hors') : nomPlateforme(c.site) || tr('sa.sansCompte'))}</span></span>{barre(c.total, maxC)}<b>{eur(c.total)}</b><span className="dpb-l-n">{nA(c)}</span></li>)}</ul></> : null}
         <button type="button" className="sb-touche dpb-stats" onClick={stats} data-dpb-stats="">{tr('dpb.stats')}</button>
