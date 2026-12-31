@@ -742,7 +742,7 @@ Décision restant ouverte sur la carte de retrait : prix affiché sans le titre 
 - **Rouges d'avant** : budget-vitesse (Ma journée +26 Ko, Annonces +46, Achats +60, Messages +45 ; budget jamais relevé), app-fluidite (bascule d'onglet 1512 : 112 ms médiane > 100), reperes-fixes (4 défauts identiques). Prochaines cibles : 2,6 Mo de JS+CSS au téléphone ; première mise en page d'un écran (26 646 règles CSS).
 
 ### 8.7 Prudence des comptes neufs retirée
-- Cause des « 31 / 38 min » : `plafondMontee` (10/20/35/h les 3 premières semaines depuis la liaison à VRM ; df35 relié le 30 déc.) − réserve 5 ⇒ 1 republication par heure.
+- Cause des « 31 / 38 min » : `plafondMontee` (10/20/35/h les 3 premières semaines depuis la liaison à VRM ; son compte relié le 30 déc.) − réserve 5 ⇒ 1 republication par heure.
 - Commit d94584286b : `MONTEE_RETIREE = true`, `<montee-retiree-regle>`, `debutMontee` ne lit plus rien. Rouges à ré-ancrer (agent en cours) : audit-discretion (3 cas « compte neuf »), audit-plafond-dit L1b–L1d, audit-robot-limites (cas « compte récent »). Puis 5.823.1.
 
 ### 8.8 État de la version et de la mise en ligne
