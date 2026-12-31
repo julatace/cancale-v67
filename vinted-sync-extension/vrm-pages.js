@@ -75,6 +75,18 @@
   // 31 déc. (refonte « carré », maquette approuvée) : le dessin des écrans refaits — ici, dans un fichier du panneau, pas dans
   //    chaque page Vinted (scripts/audit-panneau-demande.cjs A4). vrm-badge.js le pose une fois dans l'ombre du panneau.
   const css31 = `
+  /* 31 déc. (audit #6) À 390, UNE ligne de tête : titre · compte · [la place d'UNE pastille compacte (l'activité en direct, autre chantier :
+     elle se pose entre le compte et la croix)] · croix poussée à droite. La pastille du jour et « Relier » passent sur la ligne « Mis à jour »
+     (après .esp6, qui casse la ligne), devant « ? » et la loupe ; « Mis à jour… » se coupe en points de suspension. Cibles de 44 px gardées. Hors de @layer (le reste de css31 y est) : ces règles doivent l'emporter sur la tête du panneau. */
+  @media (max-width: 760px) {
+    .carte[data-grand] .vx6 .tete6.tete6 > :is(.vj6-t, .rl31-e) { order: 6; margin: 0; }
+    .carte[data-grand] .vx6 .tete6.tete6 > :is(.pg12, .ch12-m) { order: 7; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .maj6 { flex: 1 1 0; min-width: 0; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .maj6 > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .fermer { margin-left: auto; }
+  }
+  /* 31 déc. (audit #6) la carte de l'Accueil ne sort plus du cadre : son texte se coupe (« Bonjour, elle est toujours dispo… »). */
+  .mz-fc { min-width: 0; } .mz-fc > span > small { display: block; overflow: hidden; text-overflow: ellipsis; }
   /* 31 déc. (budget A4, venu de vrm-badge.js tel quel) les tuiles et la feuille d'Automatisations — avant le reste de css31, qui garde la main. */
   .tu17-rb .vu-btn { display: inline-flex !important; align-items: center; gap: 8px; width: auto !important; min-height: 44px; margin: 0 !important; padding: 0 16px !important; white-space: nowrap; }
   .tu17-rb .tu17-i { width: auto; height: auto; background: none !important; color: inherit !important; }
