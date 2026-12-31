@@ -58,7 +58,7 @@ export default {
   "va.br.retire": "Tolta. Torna se Vinted la mostra ancora.",
   "va.aRepublier": "Da ripubblicare",
   "va.regrouperCourt": "Raggruppa",
-  "va.br.verifier": "Apri {noms} su Vinted: VRM vedrà se esistono ancora.",
+  "va.br.verifier": "Apri {noms} su Vinted: VRM le ricontrolla.",
   "va.br.sansTitre": "Bozza senza titolo",
   "va.br.vide": "Bozza vuota",
 };

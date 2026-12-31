@@ -58,7 +58,7 @@ export default {
   "va.br.retire": "Retiré. Il revient si Vinted le montre encore.",
   "va.aRepublier": "À republier",
   "va.regrouperCourt": "Regrouper",
-  "va.br.verifier": "Ouvre {noms} sur Vinted : VRM verra s’ils existent encore.",
+  "va.br.verifier": "Ouvre {noms} sur Vinted : VRM les revérifie.",
   "va.br.sansTitre": "Brouillon sans titre",
   "va.br.vide": "Brouillon vide",
 };
