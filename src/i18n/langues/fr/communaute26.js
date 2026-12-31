@@ -1,5 +1,7 @@
 // (26 déc.) Communauté : catégories du classement, position au hasard, étape d'arrivée, lien de groupe, porte-monnaie.
 export default {
+  "conf.retirer": "Me retirer",
+  "conf.oui": "Oui, continuer",
   "cr.toi": "Toi",
   "cr.taPlace": "Tu es {rang} sur {n}",
   "cr.pasEncore": "Pas encore classé",

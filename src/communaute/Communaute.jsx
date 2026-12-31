@@ -45,6 +45,7 @@ import Palmares, { ChoixCritere } from './Palmares.jsx';
 import TableauClassement from './TableauClassement.jsx';   // (31 déc.) UNE forme pour les six critères
 import { BoutonDemandeDiscord, CarteDemandesDiscord, FeuillePersonneDiscord, demandesDiscordLues } from './DemandeDiscord.jsx';
 import { tr } from '../i18n/index.js';
+import { confirmer } from '../confirmer.js';   // (31 déc.) la feuille de VRM, jamais la boîte du navigateur
 import './communaute.css';
 import './communaute-studio.css';   // (2 déc.) les règles du Studio pour cet écran, hors du démarrage
 // (5 nov., chantier G, revue 1.10) Les pannes de la carte, du classement et d'un fil : `EtatPanne`.
@@ -370,7 +371,7 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   // (1er nov.) Se retirer SUPPRIME sa ligne (et son rang de « premier de ta ville ») :
   // le geste demande d'abord, comme bloquer, entrer au classement ou quitter un groupe.
   const quitter = async () => {
-    if (!window.confirm(tr('td.teRetirerCartePlus'))) return;
+    if (!(await confirmer(tr('td.teRetirerCartePlus'), { ok: tr('conf.retirer'), danger: true }))) return;
     const x = await api({ action: 'quitter' });
     if (!x.ok) { setToast(x.message || pasSu()); return; }
     setToast(tr('l13.cm.plusSurCarte')); lire(true);
@@ -584,7 +585,7 @@ function Classement({ api, moi, groupe }) {
   }, [api, groupe]);
   useEffect(() => { lire(periode); }, [periode, lire]);
   const inscrire = async (oui) => {
-    if (oui && !window.confirm(tr('td.entrerClassementMembresVrm'))) return;
+    if (oui && !(await confirmer(tr('td.entrerClassementMembresVrm'), { ok: tr('l13.cm.entrerClassement') }))) return;
     setOccupe(true);
     const r = await api({ action: 'inscrire', oui });
     setOccupe(false);
@@ -670,19 +671,19 @@ function PageGroupeCode({ api, g, profils = [], moi, onRetour, onFait }) {
     await lireAttente(); onFait(oui ? tr('gc.accepteFait', { nom: d.pseudo, groupe: d.groupe_nom }) : tr('gc.refuseFait'));
   };
   const retirer = async (p) => {
-    if (!window.confirm(tr('gc.retirerQ', { nom: p.pseudo, groupe: g.nom }))) return;
+    if (!(await confirmer(tr('gc.retirerQ', { nom: p.pseudo, groupe: g.nom }), { ok: tr('gc.retirer'), danger: true }))) return;
     const r = await api({ action: 'groupe-retirer', groupe: g.id, pid: p.pid });
     if (!r.ok) { setMsg(r.message || pasSu()); return; }
     onFait(tr('gc.retireFait', { nom: p.pseudo }));
   };
   const quitter = async () => {
-    if (!window.confirm(tr('td.grp.quitterQ', { nom: g.nom }))) return;
+    if (!(await confirmer(tr('td.grp.quitterQ', { nom: g.nom }), { ok: tr('grp.quitter'), danger: true }))) return;
     const r = await api({ action: 'groupe-quitter', groupe: g.id });
     if (!r.ok) { setMsg(r.message || pasSu()); return; }
     onFait(tr('l13.cm.aQuitte', { nom: g.nom }), null);
   };
   const nouveauCode = async () => {
-    if (!window.confirm(tr('td.changerCodeAncienNe'))) return;
+    if (!(await confirmer(tr('td.changerCodeAncienNe'), { ok: tr('grp.nouveauCode') }))) return;
     const r = await api({ action: 'groupe-code', groupe: g.id });
     if (!r.ok) { setMsg(r.message || pasSu()); return; }
     onFait(tr('l13.cm.nouveauCodeFait', { code: codeLisible(r.code) }));

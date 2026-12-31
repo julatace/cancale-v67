@@ -1,5 +1,7 @@
 // (26 déc.) Communauté : catégories du classement, position au hasard, étape d'arrivée, lien de groupe, porte-monnaie.
 export default {
+  "conf.retirer": "Mich entfernen",
+  "conf.oui": "Ja, weiter",
   "cr.toi": "Du",
   "cr.taPlace": "Du bist {rang} von {n}",
   "cr.pasEncore": "Noch nicht platziert",

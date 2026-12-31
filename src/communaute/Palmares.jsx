@@ -9,6 +9,7 @@
 // 0 ; une somme où des prix manquent dit « au moins » et nomme le manque.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
+import { confirmer } from '../confirmer.js';   // (31 déc.) la feuille de VRM, jamais la boîte du navigateur
 import TableauClassement from './TableauClassement.jsx';
 import Pourquoi from '../composants/PourquoiReplie.jsx';
 
@@ -54,7 +55,7 @@ export default function Palmares({ api, periode, critere, groupe, Avatar }) {
   }, [api, periode, critere, groupe]);
   useEffect(() => { lire(); }, [lire]);
   const partager = async (oui) => {
-    if (oui && !window.confirm(tr('pm.partagerQ'))) return;
+    if (oui && !(await confirmer(tr('pm.partagerQ'), { ok: tr('pm.partager') }))) return;
     setOccupe(true);
     const r = await api({ action: 'partage', oui });
     setOccupe(false);

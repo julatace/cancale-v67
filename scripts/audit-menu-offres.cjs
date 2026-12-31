@@ -8,6 +8,7 @@
 //    E  le tuto : seulement avant le premier compte, à la bonne étape ;
 //    F  le classement : l'écart avec la place du dessus, seulement entre deux valeurs entières et lues ;
 //    G  « Brancher VRM » n'est dans aucun menu, et chaque écran du menu d'avant reste joint.
+//    H  communauté, parrainage, affiliation : la feuille de confirmation de VRM, jamais la boîte du navigateur.
 //  `--mutation` : chaque règle réaffaiblie doit rougir.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -18,7 +19,7 @@ const sansComm = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/
 const magasin = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); }, key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
 const UID = '11111111-2222-3333-4444-555555555555';
 
-async function juger({ V, C, I, H, F, T, L, P, branche, app }) {
+async function juger({ K, boites, V, C, I, H, F, T, L, P, branche, app }) {
   const ko = [], ok = []; const dit = (c, m, d) => (c ? ok : ko).push(m + (c || d === undefined ? '' : ' — ' + JSON.stringify(d)));
   // A
   const rep = (plan) => ({ ok: true, plan, droits: P.droitsDuPlan(plan) });
@@ -66,6 +67,13 @@ async function juger({ V, C, I, H, F, T, L, P, branche, app }) {
   const menu = app.slice(app.indexOf('function groupesMenu('), app.indexOf('function BarreCoqueMenu('));
   dit(menu.length > 5000 && !/[\[,]\s*ext\s*[,\]]/.test(menu) && !/ligneNav\('extension'\)/.test(app), 'G « Brancher VRM » n’est dans aucun menu');
   dit(['photosMenuV4', 'publications', 'favoris', "tuile('garage')", "tuile('emails')", 'scannerColis.onChoisir', 'scannerFiligrane.onChoisir', 'automatisations-ext', 'journalIa', 'dist', 'mesSites', "'question'", "tuile('communaute')"].every((x) => menu.slice(menu.indexOf('const v4 = [') - 1600).includes(x)), 'G chaque écran du menu d’avant est encore joint');
+  // H — la communauté, le parrainage et l'affiliation demandent avec la feuille de VRM, jamais la boîte du navigateur
+  dit(boites.length === 0, 'H aucune boîte du navigateur (confirm, alert, prompt)', boites);
+  const c1 = K.couperQuestion('Fermer « X » ? Plus personne ne pourra y entrer.'), c2 = K.couperQuestion('Les membres verront tes ventes. Continuer ?');
+  dit(c1.title === 'Fermer « X » ?' && c1.desc === 'Plus personne ne pourra y entrer.' && c2.title === 'Continuer ?' && c2.desc === 'Les membres verront tes ventes.', 'H la question en titre, ce que ça change dessous', { c1, c2 });
+  let vu = null; K.poserConfirmation((o) => { vu = o; return Promise.resolve(false); });
+  const non = await K.confirmer('Quitter ? Fini.', { ok: 'Quitter', danger: true }); K.poserConfirmation(() => Promise.resolve(true)); const oui = await K.confirmer('Quitter ?'); K.poserConfirmation(() => Promise.resolve(undefined)); const ferme = await K.confirmer('Quitter ?'); K.poserConfirmation(null);
+  dit(non === false && oui === true && ferme === false && vu.ok === 'Quitter' && vu.danger === true, 'H seul un « oui » agit ; fermer la feuille = non', { non, oui, ferme });
   return { ok, ko };
 }
 
@@ -78,8 +86,9 @@ async function monter(muter = null) {
   const im = (f) => import(path.join(D, f));
   try {
     global.localStorage = magasin();
-    const [V, C, I, H, F, T, L, P] = await Promise.all(['src/abonnement/calculsVite.js', 'src/copieEcran.js', 'src/instantaneEcran.js', 'src/porteHorsLigne.js', 'src/navigation/favorisSites.js', 'src/brancher/tutoRegle.js', 'src/communaute/ecartRang.js', 'api/_lib/plan-regle.js'].map(im));
-    return await juger({ V, C, I, H, F, T, L, P, branche: sansComm(fs.readFileSync(path.join(D, 'src/aujourdhui/Branche.jsx'), 'utf8')), app: sansComm(fs.readFileSync(path.join(D, 'src/App.jsx'), 'utf8')) });
+    const [K, V, C, I, H, F, T, L, P] = await Promise.all(['src/confirmer.js', 'src/abonnement/calculsVite.js', 'src/copieEcran.js', 'src/instantaneEcran.js', 'src/porteHorsLigne.js', 'src/navigation/favorisSites.js', 'src/brancher/tutoRegle.js', 'src/communaute/ecartRang.js', 'api/_lib/plan-regle.js'].map(im));
+    const boites = []; for (const d of ['communaute', 'affiliation', 'parrainage']) for (const f of fs.readdirSync(path.join(D, 'src', d))) if (/\.jsx?$/.test(f) && /(?:window\.|[^.\w])(?:confirm|alert|prompt)\(/.test(sansComm(fs.readFileSync(path.join(D, 'src', d, f), 'utf8')))) boites.push(d + '/' + f);
+    return await juger({ K, boites, V, C, I, H, F, T, L, P, branche: sansComm(fs.readFileSync(path.join(D, 'src/aujourdhui/Branche.jsx'), 'utf8')), app: sansComm(fs.readFileSync(path.join(D, 'src/App.jsx'), 'utf8')) });
   } finally { fs.rmSync(D, { recursive: true, force: true }); }
 }
 const MUTATIONS = [
@@ -92,6 +101,8 @@ const MUTATIONS = [
   ['pas lu devient 0', 'src/navigation/favorisSites.js', 'return null;', 'return { n: 0, partiel: false };'],
   ['le tuto reste après le premier compte', 'src/brancher/tutoRegle.js', 'etat.comptes.length === 0', 'true'],
   ['un écart entre deux valeurs partielles', 'src/communaute/ecartRang.js', 'devant.manque > 0', 'false'],
+  ['quitter un groupe rouvre la boîte du navigateur', 'src/communaute/Accompagnement.jsx', '(await confirmer(', '(window.confirm('],
+  ['fermer la feuille vaut oui', 'src/confirmer.js', ' === true;', ' !== false;'],
   ['« Brancher VRM » revient au menu', 'src/App.jsx', 'tuiles: [mesSites,', 'tuiles: [mesSites, ext,'],
 ];
 (async () => {

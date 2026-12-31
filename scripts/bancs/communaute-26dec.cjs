@@ -94,7 +94,7 @@ async function ouvrir(nav, f, { url = '/?tab=communaute', serv = {}, parrain = p
   const sess = { access_token: 'jeton-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user };
   const ctx = await nav.newContext({ viewport: { width: W, height: tel ? 844 : 900 }, isMobile: tel, hasTouch: tel, deviceScaleFactor: 1, colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris', serviceWorkers: 'block' });
   const pg = await ctx.newPage(); const erreurs = [], ecrits = []; PAGE = pg; ERREURS = erreurs;
-  pg.on('pageerror', (e) => erreurs.push(String(e.message).slice(0, 200))); pg.on('dialog', (d) => d.accept());
+  pg.on('pageerror', (e) => erreurs.push(String(e.message).slice(0, 200))); pg.on('dialog', (d) => d.accept()); await pg.addInitScript(() => setInterval(() => { const b = document.querySelector('[data-confirmation] [data-confirmer-ok]'); if (b) b.click(); }, 300));   // (31 déc.) la feuille de VRM remplace la boîte du navigateur
   const at = '2026-11-01T10:00:00.000Z';
   const DONNEES = { vrm_bienvenue_vue: { at }, vrm_visite_vue: { at }, vrm_je_vends: { choix: 'sneakers', at, vu: at }, vrm_configuration: { etat: 'fait', at, statut: null, version: 1 }, vrm_parcours: { etat: 'fini', at }, vrm_parcours_nouveau: { etape: 'fin', fini: true, at }, vrm_plateformes_affichees: { sites: ['vinted', 'ebay'], at }, vrm_bilan_annee_vu: { at }, vrm_prenom: 'Camille', vrm_nouveautes_vues: { vues: Object.fromEntries(NOUV.map((n) => [n, at])) }, ...main };
   await pg.addInitScript(([s, d, sombre, stock]) => { try {

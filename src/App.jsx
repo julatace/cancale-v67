@@ -1709,6 +1709,7 @@ import { useCalculsOuverts, useCalculsEtat, OffrePasLue, EcranCalculsFerme } fro
 const PassageCalculs = lazySur(() => import("./robot/PassageCalculs.jsx"));   // (24 déc., passage-1999) au passage à l'offre des calculs, le robot refait tout
 import { generationCalculs, suivreGeneration } from "./robot/passage/relance.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 import { useStockOuvert, EcranStockFerme } from "./abonnement/StockFerme.jsx";   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM (gratuit et 9,99 € : fermé, rien de monté)
+import { poserConfirmation } from "./confirmer.js";
 import { cleVue, vueSansCopie } from "./abonnement/voirComme.js";
 import { effacerCopiesSiFerme } from "./abonnement/calculsVite.js";   // (31 déc.) offre redescendue : les copies de ses sommes partent
 import { usePorteeApp } from "./abonnement/usePorteeApp.js";   // (24 déc.) 9,99 € Vinted = l'extension seule ; 9,99 € eBay = app restreinte (porteeApp, plan-regle.js)
@@ -5624,6 +5625,7 @@ const askConfirm = (opts) => new Promise((resolve)=>{
   if (!_askListener) { resolve(window.confirm(o.desc || o.title || tr('td.confirmerQ'))); return; }
   _askListener({ ...o, resolve });
 });
+poserConfirmation(askConfirm);   // (31 déc.) la même feuille pour la communauté, le parrainage, l'affiliation (src/confirmer.js)
 // (10 déc., lot « Pop-ups v4 ») Le banc popups-v4 ouvre une confirmation INVENTÉE par la vraie porte (jamais une donnée, jamais un geste).
 if (typeof window !== 'undefined') { try { window.__vrmDemanderConfirmation = askConfirm; } catch (_) {} }
 
