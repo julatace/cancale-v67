@@ -7416,6 +7416,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'pauseToutVu') { pauseToutVu().then(sendResponse, () => sendResponse({ ok: false })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'annulerGeste') { annulerGeste(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur', raison: 'Rien n’a changé.' })); return true; }   // 23 déc. (`annulergeste`)
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierProgRelancer') { atelierProgRelancer(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierEstimer') { atelierEstimer(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // <repub-eta-regle>
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierIntervalle') { atelierIntervalle(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // <repub-intervalle-regle>
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierArreter') { atelierArreter().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierReprendre') { atelierReprendre(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'filVintedCarte') { filVintedCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 21 déc.
@@ -30302,7 +30304,9 @@ async function poserCheminRepub(v) {
 }
 // Les délais MESURÉS chez Vintex (7 déc.), chacun tiré au hasard dans sa plage (ms) — aucune attente en plus.
 const PAUSES_REPUB_PAGE = { attributs: [150, 260], premierePhoto: [400, 650], photo: [900, 1400], brouillon: [650, 950], suppression: [200, 340], completion: [150, 260], verifier: [8500, 11500], entreBrouillons: [3000, 8000] };   // entreBrouillons : pas mesuré chez Vintex (une série de brouillons), au hasard
-const DELAI_PUBLICATION_DEFAUT = 15;   // minutes — le délai affiché par Vintex chez lui (« Publier automatiquement »)
+// ⚠️ 31 déc. (Julien : « en ligne dans 13 minutes c'est énorme ») : 2 min par défaut (15 avant, le délai de Vintex), tiré entre 80 et
+//    120 % (`delaiPublicationMs`) — l'article hors ligne le moins longtemps possible. SA valeur choisie à la main reste la sienne.
+const DELAI_PUBLICATION_DEFAUT = 2;   // minutes
 async function pauseRepubPage(quoi, uid) {
   const p = PAUSES_REPUB_PAGE[quoi] || [300, 600];
   const ms = Math.round(p[0] + Math.random() * (p[1] - p[0])) * (await facteurPrudence(uid));
@@ -40672,7 +40676,12 @@ function modifierAtelier(fn) {
 // Range `a` si la MÊME série est encore en cours ; sinon rend faux et rien ne change (la suite ne doit pas partir).
 const rangerAtelierEnCours = (a) => modifierAtelier((cur) => (cur && cur.etat === 'cours' && Number(cur.lanceLe) === Number(a.lanceLe) ? a : null)).then((r) => !!r);
 // Range le résultat d'une annonce FAITE : une série arrêtée entre-temps le reste ; une autre série n'est jamais écrasée.
-const rangerAtelierResultat = (a) => modifierAtelier((cur) => (!cur || Number(cur.lanceLe) !== Number(a.lanceLe) ? null : cur.etat === 'arretee' && a.etat === 'cours' ? Object.assign(a, { etat: 'arretee', finLe: cur.finLe }) : a));
+const rangerAtelierResultat = (a) => modifierAtelier((cur) => {
+  if (!cur || Number(cur.lanceLe) !== Number(a.lanceLe)) return null;
+  // <repub-intervalle-regle> SON écart changé PENDANT l'article : gardé, et l'heure du suivant refaite avec lui
+  if (Number(cur.espacementLe) > (Number(a.espacementLe) || 0)) { a.espacement = cur.espacement; a.espacementLe = cur.espacementLe; const p = prochainApresEcart(a, Date.now()); if (p) a.prochain = p; }
+  return cur.etat === 'arretee' && a.etat === 'cours' ? Object.assign(a, { etat: 'arretee', finLe: cur.finLe }) : a;
+});
 async function atelierArreter() {
   let a = null;
   try { a = await modifierAtelier((cur) => (cur ? Object.assign(cur, { etat: 'arretee', finLe: Date.now() }) : null)); } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
@@ -41214,6 +41223,112 @@ async function relireRepubsDepuisOnglet(sender) {
   return uid ? relireRepubsAttente(uid) : { ok: false, code: 'compte' };
 }
 // </repub-relu-regle>
+// ════ 31 déc. <repub-eta-regle> (Julien : « montrer le temps que tout va prendre … si j'ai mis 10 republications, le temps que ça va
+//    prendre environ ») ET <repub-intervalle-regle> (« dire je veux tel intervalle pour les prochaines, modifier en temps réel »).
+//  L'ESTIMATION d'une série, une seule règle (`etaRepub`, pure) : le panneau la demande avant « Lancer » (`atelierEstimer`) et la lit
+//  dans `carteListes.atelier.eta` pendant la série. Ce qui s'additionne, tel que la série le fait (atelierRepubTick) :
+//   · le départ du 1er article qui reste : maintenant, ou `a.prochain` (SON écart, une garde, une pause de Vinted : l'heure rangée) ;
+//   · chaque article : ses étapes (`ETAPES_REPUB_MS` : les pauses mesurées chez Vintex, milieu de chaque plage, + le réseau), puis
+//     SON écart (fixe, ou le milieu de SA plage + les 0–59 s tirées) — jamais moins que ce que permet le plafond de l'heure
+//     (SES actions/h moins `RESERVE_GESTES`, 3 gestes par republication) ;
+//   · la mise en ligne (SON délai, 2 min par défaut) court EN PARALLÈLE : elle ne s'ajoute qu'au DERNIER article ;
+//   · le plafond du jour (`plafondRepubJour`, moins celles des dernières 24 h) coupe la série : « 8 aujourd'hui, 2 demain » — la fin
+//     dite est celle d'aujourd'hui.
+//  Le panneau arrondit (5 min sous 1 h, 10 min au-delà) et écrit « environ » : jamais une fausse précision.
+const ETAPES_REPUB_MS = Math.round(['attributs', 'premierePhoto', 'photo', 'photo', 'photo', 'brouillon', 'suppression', 'verifier']
+  .reduce((s, k) => s + (PAUSES_REPUB_PAGE[k][0] + PAUSES_REPUB_PAGE[k][1]) / 2, 0)) + 30000;   // + 30 s de réseau (8 requêtes environ)
+const REPUB_GESTES_PAR = 3;   // une republication réserve ses 3 gestes (brouillon, suppression, mise en ligne)
+function ecartMoyenMs(e) {
+  const mn = Number(e && e.min) || 1, mx = Math.max(mn, Number(e && (e.max != null ? e.max : e.min)) || mn);
+  return e && e.mode === 'aleatoire' && mx > mn ? ((mn + mx) / 2) * 60000 + 29500 : mn * 60000;
+}
+function delaiMoyenMs(options) {
+  const o = options || {};
+  if (o.publier === false) return 0;
+  const m = Number(o.delai != null ? o.delai : DELAI_PUBLICATION_DEFAUT);
+  return Number.isFinite(m) && m > 0 ? m * 60000 : 60000;   // « tout de suite » : 45–75 s ⇒ 1 min
+}
+// x : { n, ecartMs, etapesMs, delaiMs, depart, maintenant, enCours (le 1er est déjà parti), parHeure, dispoJour }
+function etaRepub(x) {
+  const n = Math.max(0, Math.floor(Number(x && x.n) || 0)), t = Number(x && x.maintenant) || Date.now();
+  if (!n) return { n: 0, aujourdhui: 0, demain: 0, resteMs: 0, finLe: t };
+  const etapes = Math.max(0, Number(x.etapesMs) || ETAPES_REPUB_MS), ecart = Math.max(0, Number(x.ecartMs) || 0);
+  const parH = Math.max(1, Math.floor(Number(x.parHeure) || 1)), pas = Math.max(etapes + ecart, Math.ceil(3600000 / parH));
+  const dispo = x.dispoJour == null ? n : Math.max(0, Math.floor(Number(x.dispoJour) || 0));
+  const auj = Math.min(n, dispo), dem = n - auj;
+  if (!auj) return { n, aujourdhui: 0, demain: dem, resteMs: null, finLe: null, pasMs: pas };
+  const depart = x.enCours ? t - Math.min(etapes, Math.max(0, t - (Number(x.depart) || t))) : Math.max(t, Number(x.depart) || t);
+  const fin = depart + (auj - 1) * pas + etapes + Math.max(0, Number(x.delaiMs) || 0);
+  return { n, aujourdhui: auj, demain: dem, resteMs: Math.max(0, fin - t), finLe: Math.max(t, fin), pasMs: pas };
+}
+async function cadreRepub(uid) {
+  const u = String(uid || '');
+  let ah = ACTIONS_MAX_HEURE; try { const c = await cadenceCompte(u); if (Number(c && c.actionsHeure) >= 1) ah = Number(c.actionsHeure); } catch (_) {}
+  const plafond = await plafondRepubJour(u).catch(() => REPUB_PAR_JOUR);
+  const deja = (await repubAujourdhui(u).catch(() => [])).length;
+  return { parHeure: Math.max(1, Math.floor((ah - RESERVE_GESTES) / REPUB_GESTES_PAR)), plafond, deja, dispoJour: Math.max(0, plafond - deja) };
+}
+// La série EN COURS : ce qui reste, depuis le vrai avancement et l'heure du prochain départ rangée.
+async function etaAtelier(a, maintenant = Date.now()) {
+  if (!a || a.etat !== 'cours' || !Array.isArray(a.ids)) return null;
+  const P = (id) => (a.paires || {})[id] || null;
+  const reste = a.ids.slice(Math.max(0, Number(a.i) || 0)).filter((id) => !['fait', 'planifiee'].includes(P(id) && P(id).etape));
+  const c = await cadreRepub(a.uid);
+  const cours = reste.length && P(reste[0]) && P(reste[0]).etape === 'cours';
+  const r = etaRepub({ n: reste.length, ecartMs: ecartMoyenMs(a.espacement), delaiMs: delaiMoyenMs(a.options), depart: cours ? Number(P(reste[0]).at) : Number(a.prochain) || maintenant, enCours: !!cours, maintenant, parHeure: c.parHeure, dispoJour: c.dispoJour + (cours ? 1 : 0) });
+  // une mise en ligne déjà planifiée plus tard que la fin calculée (le dernier article est parti) : la fin, c'est elle
+  const plan = a.ids.map((id) => P(id)).filter((p) => p && p.etape === 'planifiee' && Number(p.du) > 0).map((p) => Number(p.du));
+  if (r.finLe != null && plan.length) { const m = Math.max(...plan); if (m > r.finLe) { r.finLe = m; r.resteMs = Math.max(0, m - maintenant); } }
+  if (!reste.length && !plan.length) return null;
+  if (!reste.length) { const m = Math.max(...plan); return { n: 0, aujourdhui: 0, demain: 0, resteMs: Math.max(0, m - maintenant), finLe: Math.max(maintenant, m), calculeLe: maintenant }; }
+  return Object.assign(r, { calculeLe: maintenant, plafond: c.plafond, deja: c.deja });
+}
+// Avant « Lancer » : SES articles, SON écart, SON délai, le cadre de SON compte.
+async function atelierEstimer(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o) return { ok: false, code: 'onglet' };
+  const uid = await compteConnecte(o.url).catch(() => '');
+  const n = Math.max(0, Math.min(REPUB_PAR_JOUR_MAX, Math.floor(Number(msg && msg.n) || 0)));
+  const e = msg && msg.espacement && typeof msg.espacement === 'object' ? msg.espacement : { mode: 'fixe', min: 1, max: 1 };
+  const c = await cadreRepub(uid);
+  const t = Date.now(), at = Number(msg && msg.at) > t ? Number(msg.at) : t;
+  const opt = { publier: !(msg && msg.publier === false), delai: msg && msg.delai != null ? Number(msg.delai) : DELAI_PUBLICATION_DEFAUT };
+  return { ok: true, eta: Object.assign(etaRepub({ n, ecartMs: ecartMoyenMs(e), delaiMs: delaiMoyenMs(opt), depart: at, maintenant: t, parHeure: c.parHeure, dispoJour: c.dispoJour }), { calculeLe: t, plafond: c.plafond, deja: c.deja }) };
+}
+// <repub-intervalle-regle> SON nouvel écart, PENDANT la série : il vaut pour les articles SUIVANTS (celui en cours n'est jamais
+//    interrompu). L'heure du suivant = la fin du dernier article fini + le nouvel écart ; déjà passée ⇒ 20 à 60 s au hasard (jamais
+//    une rafale). Une garde ou une pause de Vinted en cours garde SON heure (jamais avancée). Mêmes bornes que l'atelier (1–120 min) ;
+//    plus vite que l'écart le plus court proposé (2 min) ⇒ SA confirmation. Les gardes ne changent pas : 50/h, plafond du jour,
+//    captcha, 403/429, un compte à la fois — chaque départ passe toujours par elles (`executerCommande`).
+const INTERVALLE_SANS_CONFIRMER = 2;   // minutes : l'écart le plus court que l'atelier propose (2–6 min au hasard par défaut)
+function prochainApresEcart(a, maintenant, hasard = Math.random) {
+  const P = (id) => (a.paires || {})[id] || null;
+  if (a.etat !== 'cours' || a.attente || Number(a.pauseJusqua) > maintenant) return null;
+  if (a.ids.some((id) => P(id) && P(id).etape === 'cours')) return null;   // celui en cours n'est pas touché : l'écart part de SA fin
+  const finis = a.ids.map((id) => P(id)).filter((p) => p && ['fait', 'planifiee'].includes(p.etape)).map((p) => Number(p.at) || 0);
+  const der = Math.max(Number(a.dernier && a.dernier.at) || 0, ...finis, 0);
+  if (!der) return null;
+  const e = a.espacement, mn = e.mode === 'aleatoire' ? e.min + hasard() * (e.max - e.min) : e.min;
+  const p = der + Math.round(mn * 60000);
+  return p > maintenant ? p : maintenant + Math.round(20000 + hasard() * 40000);
+}
+async function atelierIntervalle(msg) {
+  const e = msg && msg.espacement && typeof msg.espacement === 'object' ? msg.espacement : {};
+  const mn = Math.round(Number(e.min)), mx = Math.round(Number(e.max != null ? e.max : e.min));
+  if (!(mn >= ATELIER_ESPACE_MIN[0] && mn <= ATELIER_ESPACE_MIN[1] && mx >= mn && mx <= ATELIER_ESPACE_MIN[1])) return { ok: false, code: 'espacement', raison: 'Espacement : de 1 à 120 min.' };
+  if (mn < INTERVALLE_SANS_CONFIRMER && msg.confirme !== true) return { ok: false, code: 'confirmer', min: mn };
+  const esp = e.mode === 'aleatoire' && mx > mn ? { mode: 'aleatoire', min: mn, max: mx } : { mode: 'fixe', min: mn, max: mn };
+  const t = Date.now();
+  const a = await modifierAtelier((cur) => {
+    if (!cur || cur.etat !== 'cours' || (msg.lanceLe != null && Number(cur.lanceLe) !== Number(msg.lanceLe))) return null;
+    cur.espacement = esp; cur.espacementLe = t;
+    const p = prochainApresEcart(cur, t); if (p) cur.prochain = p;
+    return cur;
+  });
+  if (!a) return { ok: false, code: 'pas-de-serie' };
+  noterDiag('atelier_intervalle');
+  return { ok: true, atelier: Object.assign({}, a, { eta: await etaAtelier(a).catch(() => null) }) };
+}
 // 5.464 (`repubsansrisque`) : « Reprendre » une republication PAS FINIE du panneau (« À finir »), hors de l'atelier : SON toucher,
 //    le compte de l'onglet, une annonce que la liste de CE compte nomme (jamais un identifiant quelconque).
 async function repubReprendrePanneau(msg, sender) {
@@ -51500,7 +51615,8 @@ async function carteListes(msg, sender) {
   // 5.464 : les republications PAS FINIES de CE compte (hors celle qui tourne en ce moment), chacune avec SON « Reprendre ».
   let repubAFinir = plateforme === 'vinted' ? await repubsAFinir(u, lireAfficheBase).catch(() => null) : null;
   if (Array.isArray(repubAFinir)) { const ac = await lireActionEnCours().catch(() => null); const enCours = ac && ac.actif && ac.sorte === 'republier' && ac.item ? String(ac.item.id || '') : ''; const laisses = await repubLaisses(u); let attend = {}; try { attend = (await chrome.storage.local.get(REPUB_ATTENTE))[REPUB_ATTENTE] || {}; } catch (_) { attend = {}; } repubAFinir = repubAFinir.filter((x) => repubAFinirProuve(x) && !laisses.has(String(x.id)) && x.id !== enCours && !attend[String(x.id)]); }   // <session-attente-regle> sa mise en ligne est rangée (elle part seule) : pas un « à finir » de plus
-  return { ok: true, plateforme, compte: { id: u, nom }, annonces, ventes, messages, automatisations, notifications, offres, offresParties, atelier, atelierProg, retraits, autres, progVerif, repubAFinir, fenetre: o.fenetre };
+  const atelierE = atelier && atelier.etat === 'cours' && String(atelier.uid) === String(u) ? Object.assign({}, atelier, { eta: await etaAtelier(atelier).catch(() => null) }) : atelier;   // <repub-eta-regle>
+  return { ok: true, plateforme, compte: { id: u, nom }, annonces, ventes, messages, automatisations, notifications, offres, offresParties, atelier: atelierE, atelierProg, retraits, autres, progVerif, repubAFinir, fenetre: o.fenetre };
 }
 // (28 déc., Julien : « pour tous les messages qu'on envoie en favori, ne mets pas de surbrillance… sur des messages que c'est nous qui avons
 // envoyés ») <dernier-de-moi-regle> LA RÈGLE DE L'APP — `dernierDeMoiProuve(extraitConversation(c, r))` (src/messagesNonLus.js,

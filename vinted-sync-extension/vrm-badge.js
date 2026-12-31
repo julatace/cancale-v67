@@ -7129,17 +7129,17 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    jamais deux en ligne). Espacement par défaut (au hasard 2 à 6 min) ; « Retour » montre les réglages de l'atelier.
   // 5.571 (`repubrequetes`, Julien, 7 déc. : « tout comme Vintex ») : les options de l'atelier, les défauts de Vintex —
   //    photos modifiées OUI (un réglage pour toutes), titre et prix NON, sauvegarde dans le cloud OUI, publier automatiquement
-  //    OUI après 15 min (tiré au hasard autour, jamais deux fois le même).
+  //    OUI après 2 min (31 déc., tiré au hasard autour).
   function photoDefaut6() { return { rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1, flipH: false, flipV: false, crop: 'aucun', cadre: false }; }
   // 5.705 (`repubchoix`, 18 déc. — Julien : « demander si elle veut que VRM publie tout de suite ou alors que passe de brouillon
   //    à en ligne ou simplement […] brouillon ») : AU LANCEMENT, UN toucher parmi trois — « Tout de suite » (mise en ligne après
   //    45–75 s au hasard, `delai` 0), « Brouillon, puis en ligne » (SON délai), « Laisser en brouillon » (coffre → brouillon →
   //    suppression, rien en ligne). Le dernier choix est RETENU (`vrm_repub_choix`, avec SON délai) ; l'ordre ne change jamais.
   const CHOIX_REPUB6 = ['vite', 'delai', 'brouillon'];
-  let choixRepub6 = { k: 'delai', d: 15 };
-  try { chrome.storage.local.get('vrm_repub_choix', (r) => { void chrome.runtime.lastError; const v = r && r.vrm_repub_choix; if (v && CHOIX_REPUB6.includes(v.k)) choixRepub6 = { k: v.k, d: Number.isFinite(Number(v.d)) && Number(v.d) >= 1 && Number(v.d) <= 240 ? Math.round(Number(v.d)) : 15 }; }); } catch (_) {}
+  let choixRepub6 = { k: 'delai', d: 2 };
+  try { chrome.storage.local.get('vrm_repub_choix', (r) => { void chrome.runtime.lastError; const v = r && r.vrm_repub_choix; if (v && CHOIX_REPUB6.includes(v.k)) choixRepub6 = { k: v.k, d: Number.isFinite(Number(v.d)) && Number(v.d) >= 1 && Number(v.d) <= 240 ? Math.round(Number(v.d)) : 2, m: v.m ? 1 : 0 }; if (choixRepub6.d === 15 && !v.m) choixRepub6.d = 2; }); } catch (_) {}
   const choixDe6 = (o) => (!o.publier ? 'brouillon' : Number(o.delai) === 0 ? 'vite' : 'delai');
-  function retenirChoix6(o) { const k = choixDe6(o); choixRepub6 = { k, d: k === 'delai' ? Math.round(Number(o.delai)) || 15 : choixRepub6.d }; try { chrome.storage.local.set({ vrm_repub_choix: choixRepub6 }); } catch (_) {} }
+  function retenirChoix6(o) { const k = choixDe6(o); choixRepub6 = { k, d: k === 'delai' ? Math.round(Number(o.delai)) || 2 : choixRepub6.d, m: choixRepub6.m }; try { chrome.storage.local.set({ vrm_repub_choix: choixRepub6 }); } catch (_) {} }
   function optDefaut6() { const c = choixRepub6; return { photos: true, texteOn: false, titreOn: false, titreMode: 'prefixe', titreVal: '', titreChe: '', prixOn: false, prixSens: 'moins', prixVal: 10, prixType: 'pct', prixArrondi: false, cloud: true, publier: c.k !== 'brouillon', delai: c.k === 'vite' ? 0 : c.d }; }
   // 5.805 : « Modifier le prix » comme Vintex — augmenter / diminuer (en % ou en euros), ou fixer ; ce que le fond sait lire (`prixOpSur`).
   function prixEnvoi6(o) {
@@ -8256,7 +8256,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     { const c = R.querySelector('[data-atelier-titre-val]'); if (c) c.addEventListener('input', () => { geste6.opt.titreVal = c.value; }); }
     { const c = R.querySelector('[data-atelier-titre-che]'); if (c) c.addEventListener('input', () => { geste6.opt.titreChe = c.value; }); }
     { const c = R.querySelector('[data-atelier-prix-val]'); if (c) { c.addEventListener('input', () => { geste6.opt.prixVal = c.value; }); c.addEventListener('change', () => { const n = Number(String(c.value).replace(',', '.')); const pct = geste6.opt.prixSens !== 'fixe' && geste6.opt.prixType !== 'eur'; geste6.opt.prixVal = n > 0 ? Math.round(Math.min(pct ? 50 : 9999, n) * 100) / 100 : ''; rendre(); }); } }
-    { const c = R.querySelector('[data-atelier-delai]'); if (c) c.addEventListener('change', () => { const n = Math.round(Number(c.value)); geste6.opt.delai = Number.isFinite(n) ? Math.max(0, Math.min(240, n)) : 15; retenirChoix6(Object.assign(optDefaut6(), geste6.opt)); rendre(); }); }
+    { const c = R.querySelector('[data-atelier-delai]'); if (c) c.addEventListener('change', () => { const n = Math.round(Number(c.value)); geste6.opt.delai = Number.isFinite(n) ? Math.max(0, Math.min(240, n)) : 2; choixRepub6.m = 1; retenirChoix6(Object.assign(optDefaut6(), geste6.opt)); rendre(); }); }
     R.querySelectorAll('[data-atelier-photo]').forEach((c) => c.addEventListener('input', () => { geste6.photo[c.getAttribute('data-atelier-photo')] = Number(c.value); const o = c.parentNode.querySelector('output'); if (o) o.textContent = c.value; const im = R.querySelector('[data-rqv-direct]'), cv = R.querySelector('.rqv-f canvas'); if (im) { im.hidden = false; im.style.cssText = stylePhoto6(photoEffective6(geste6)); if (cv) cv.hidden = true; } }));
     R.querySelectorAll('[data-atelier-photo]').forEach((c) => c.addEventListener('change', () => { if (geste6) rendre(); }));   // 5.621 : l'aperçu suit le curseur relâché
     R.querySelectorAll('[data-atelier-question]').forEach((c) => c.addEventListener('change', () => { if (!c.value) return; const id = c.getAttribute('data-atelier-question'); atelierVerifier6([id], { [id]: { [c.getAttribute('data-champ')]: c.value } }); }));

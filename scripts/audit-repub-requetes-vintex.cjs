@@ -5,14 +5,14 @@
 //  Julien, 7 déc. : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire, mais tu fais tout comme les
 //  fonctionnalités etc. » ; « tu fais absolument tout pareil ». La séquence capturée chez lui (une republication de Vintex,
 //  tout depuis la page d'UN onglet vinted.fr) : lecture de l'annonce → attributs → photos une par une (~1–1,4 s) → brouillon
-//  → suppression de l'ancienne (~0,26 s après) → après SON délai (15 min par défaut) relecture du brouillon → mise en ligne
+//  → suppression de l'ancienne (~0,26 s après) → après SON délai (2 min par défaut depuis le 31 déc.) relecture du brouillon → mise en ligne
 //  (completion) → relecture du dressing (~10 s). On EXÉCUTE le vrai `background.js` (scripts/_fond-vm.cjs) face à un faux Vinted :
 //   Q1  défaut = les requêtes : l'ordre exact L A P P B S, puis (planifié) L M W ; tout part de la PAGE (cookies, jeton de la
 //       page, jamais d'`Authorization`)
 //   Q2  les corps : brouillon {draft:{id:null,…, assigned_photos longues, temp_uuid}, parcel:null, upload_session_id} ;
 //       completion {draft:{id,…, assigned_photos [{id,orientation}]}, parcel:null, push_up:false, upload_session_id}
 //   Q3  les pauses mesurées, tirées au hasard dans leur plage, aucune en plus ; deux passages ⇒ des délais différents
-//   Q4  SON délai de mise en ligne (15 min par défaut, 80–120 %) ; « Publier automatiquement » éteint ⇒ le brouillon reste
+//   Q4  SON délai de mise en ligne (2 min par défaut depuis le 31 déc., 80–120 %) ; « Publier automatiquement » éteint ⇒ le brouillon reste
 //   Q5  « fait » seulement VU dans le dressing ; absente ou pas lue ⇒ « incertain », jamais « fait »
 //   Q6  brouillon refusé, brouillon sans identifiant, photo refusée ⇒ AUCUNE suppression
 //   Q7  le coffre pas écrit ⇒ RIEN ne part chez Vinted ; sans jeton de la page ⇒ rien ne part ; sans confirmation ⇒ rien
@@ -144,7 +144,7 @@ const pauses = (f) => (f.ctx.__vrmPausesVues || []).filter((p) => /^repubpage_/.
   dit(pauses(f).every(([q, ms]) => { const p = plage[q.slice(10)]; return p && ms >= p[0] && ms <= p[1]; }), 'Q3 chaque pause dans SA plage mesurée (photo 0,9–1,4 s ; suppression 0,2–0,34 s)', JSON.stringify(pauses(f)));
   const job = Object.values(f.store.vrmRepubAttente || {})[0] || {};
   const dms = Number(job.du) - t0;
-  dit(job.chemin === 'requetes' && dms >= 0.8 * 15 * 60000 - 5000 && dms <= 1.2 * 15 * 60000 + 5000, 'Q4 mise en ligne planifiée à SON délai : 15 min par défaut, tiré entre 80 et 120 %', `du-t0=${Math.round(dms / 1000)} s chemin=${job.chemin}`);
+  dit(job.chemin === 'requetes' && dms >= 0.8 * 2 * 60000 - 5000 && dms <= 1.2 * 2 * 60000 + 5000, 'Q4 mise en ligne planifiée à SON délai : 2 min par défaut (décision du 31 déc., 15 avant), tiré entre 80 et 120 %', `du-t0=${Math.round(dms / 1000)} s chemin=${job.chemin}`);
   f.ctx.__vrmPausesVues = []; f.j.vinted.length = 0;
   const fin = await publierMaintenant(f);
   dit(seq(f) === 'LMW', 'Q1 après le délai : relecture du brouillon → completion → relecture du dressing', seq(f));
