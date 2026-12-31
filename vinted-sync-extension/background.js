@@ -32836,7 +32836,7 @@ async function atelierApresMiseEnLigne(job, r) {
       { const { session: _s, cause: _c, ...avant } = a.paires[id]; a.paires[id] = { ...avant, etape: 'fait', at: t, nouvelId, raison: '', ...(r.etape === 'verification' ? { verif: true } : {}) }; }   // <session-attente-regle> l'attente est finie
       if (/^\d{4,15}$/.test(nouvelId)) a.dernier = { id, nouvelId, titre: String(r.nouveauTitre || job.titre || '').slice(0, 80), at: t };   // 5.437 : relue avant la suivante
     } else {
-      const code = String((r && r.code) || (r && r.etape) || 'sans-reponse').slice(0, 40);
+      const verifR = !!(await robotDeLaRequete(String(a.uid)).catch(() => '')), code = verifR ? 'verification' : String((r && r.code) || (r && r.etape) || 'sans-reponse').slice(0, 40);
       a.paires[id] = { ...a.paires[id], etape: 'arret', at: t, code, raison: String((r && (r.raison || r.error)) || 'sans réponse').slice(0, 200), derniere: 'supprimee', cachee: true, ...(r && r.nouvelId ? { nouvelId: String(r.nouvelId) } : {}) };
       // <serie-tient-regle> CET article attend SON geste ; les suivants continuent (la série ne s'arrête que sur un arrêt voulu).
       //    ⚠️ Une mise en ligne REFUSÉE laisse un article hors ligne : une seule est tolérée par série (le frein de 30 min tient), la 2ᵉ l'arrête.
@@ -41417,10 +41417,11 @@ async function atelierRepubTick(maintenant = Date.now()) {
     //    SON compte). Un article qui ne passe pas (refusé, photo, information manquante, vendu entre-temps) est mis DE CÔTÉ — dit, avec SON
     //    « Reprendre » — et la série continue ; trois de suite ⇒ elle s'arrête (ce n'est plus l'article). Le frein après un refus tient :
     //    l'article suivant attend sa fin.
-    if (!fait && a2.etat === 'cours' && a2.ids.length > 1 && !ARRETS_DE_SERIE.has(String((r && r.code) || '')) && (Number(a2.deCote) || 0) < SERIE_DE_COTE_MAX) {
+    const codeS = String((r && (r.code || r.rjCode)) || ''), verifS = !fait && !!(await robotDeLaRequete(String(a.uid)).catch(() => ''));   // un captcha rendu par le refus lui-même arrête, quel que soit le code
+    if (!fait && a2.etat === 'cours' && a2.ids.length > 1 && !verifS && !ARRETS_DE_SERIE.has(codeS) && (Number(a2.deCote) || 0) < SERIE_DE_COTE_MAX) {
       a2.deCote = (Number(a2.deCote) || 0) + 1; a2.paires[id].deCote = true; a2.i += 1; noterDiag('atelier_de_cote');
       if (a2.i >= a2.ids.length) { a2.etat = 'finie'; a2.finLe = Date.now(); } else a2.prochain = Date.now() + tirerEntre(20000, 60000);
-    } else if (!fait) { a2.etat = 'arretee'; a2.finLe = Date.now(); a2.arret = { id, code: String((r && r.code) || 'sans-reponse'), raison: a2.paires[id].raison }; }
+    } else if (!fait) { a2.etat = 'arretee'; a2.finLe = Date.now(); a2.arret = { id, code: verifS ? 'verification' : String((r && (r.code || r.rjCode)) || 'sans-reponse'), raison: a2.paires[id].raison }; }
     else delete a2.deCote;
     // 5.599 (`retourrassurant`) : la paire arrêtée ⇒ l'état PROUVÉ d'après (étape datée, ancienne relue) ; la série finie ⇒ UNE info.
     if (!fait) sansRejet((async () => { const c0 = await constatRepublication(a.uid, id); const pz = await pauseVinted().catch(() => null); const ret = echecRassurant('republier', Object.assign({ code: String((r && (r.code || (r.rjCode === 'pause' ? 'vinted-pause' : r.rjCode))) || 'sans-reponse'), statut: Number(r && r.statut) || Number(pz && pz.statut) || 0, ...(pz ? { jusqua: Number(pz.jusqua) } : {}) }, c0, serieCompte(a2))); await publierRetour(ret, { origine: 'clic', uid: a.uid, cible: id, titre: await titreRetourRepub(a.uid, id, fiche), photo: await photoRetourRepub(a.uid, id) }); })(), 'retour');
