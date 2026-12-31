@@ -14,8 +14,8 @@ const dit = (ok, t, d) => { if (!ok) ko++; if (!muet) console.log(`  ${ok ? '✅
 // Un module du dépôt, exécuté tel quel (ses imports compris) ; `mut` remplace un morceau du fichier nommé.
 async function charger(fichier, mut) {
   let pris = !mut || mut.f !== fichier;
-  const r = await esbuild.build({ entryPoints: [path.join(RACINE, fichier)], bundle: true, write: false, format: 'cjs', platform: 'node', logLevel: 'error', loader: { '.js': 'jsx', '.css': 'empty' },
-    plugins: mut ? [{ name: 'm', setup(b) { b.onLoad({ filter: new RegExp(mut.f.split('/').pop().replace('.', '\\.') + '$') }, (a) => { const t = fs.readFileSync(a.path, 'utf8'); if (!mut.de.test(t)) throw new Error('mutation sans prise : ' + mut.f); pris = true; return { contents: t.replace(mut.de, mut.par), loader: 'jsx' }; }); } }] : [] });
+  const r = await esbuild.build({ entryPoints: [path.join(RACINE, fichier)], bundle: true, write: false, format: 'cjs', platform: 'node', logLevel: 'silent', loader: { '.js': 'jsx', '.css': 'empty' },
+    plugins: mut ? [{ name: 'm', setup(b) { b.onLoad({ filter: new RegExp(mut.f.split('/').pop().replace('.', '\\.') + '$') }, (a) => { if (path.relative(RACINE, a.path) !== mut.f) return undefined; const t = fs.readFileSync(a.path, 'utf8'); if (!mut.de.test(t)) throw new Error('mutation sans prise : ' + mut.f); pris = true; return { contents: t.replace(mut.de, mut.par), loader: 'jsx' }; }); } }] : [] });
   if (!pris) throw new Error('mutation sans prise');
   const m = { exports: {} }; new Function('module', 'exports', 'require', r.outputFiles[0].text)(m, m.exports, require); return m.exports;
 }
@@ -43,11 +43,62 @@ async function nuit(mut) {
   dit(r.fait === T - 9 * 3600e3 && f.fait === undefined, 'le journal garde l’heure du fait (jamais une heure à venir)', [r.fait, f.fait]);
 }
 
-const PARTIES = [nuit];
+
+// ── 2. STATISTIQUES : la période se dit telle qu'elle est ; « À retirer » coûte SES colis ; « En livraison » = l'onglet d'Achats ──
+const AUJ = Date.parse('2026-12-27T20:00:00Z'), J = 864e5;
+async function statistiques(mut) {
+  const S = await charger('src/statsVentes.js'), P = await charger('src/titrePeriodeStats.js', mut);
+  const t30 = P.titrePeriodeStats(S.bornesPeriode('j30', AUJ)), tM = P.titrePeriodeStats(S.bornesPeriode('mois', AUJ));
+  dit(/30/.test(t30) && !/novembre|octobre/i.test(t30), 'une fenêtre de 30 jours ne s’appelle pas « Novembre »', t30);
+  dit(/^Décembre · comparé à novembre$/.test(tM), 'un mois se dit par son nom', tM);
+  const C = await charger('src/coupDoeil.js', mut);
+  const L = (jours, c, etat) => [AUJ - jours * J, 'vinted', 'alice', c, 'EUR', '', 0, 0, 0, etat, 1];
+  // Trois colis à retirer de 10, 20,50 et 30 € ; l'étape Vinted n'en connaît que deux (« livrée » pour le troisième), plus un achat à 99 € déjà retiré.
+  const colis = [10, 20.5, 30].map((p, i) => ['', 0, '', 'c' + i, 0, '', '', '', 0, ['1', 'tx' + i, p, '']]);
+  const base = { achats: { depuis: 0, L: [L(3, 1000, 'p'), L(3, 2050, 'p'), L(3, 3000, 'a'), L(4, 9900, 'p'), L(2, 1500, 'r'), L(1, 700, 'y'), L(9, 100, 'a')] }, aVenir: null, stock: null, de: AUJ - 30 * J, a: AUJ + 1, comptes: [{ uid: '1', login: 'alice', site: 'vinted' }] };
+  const de = (retirer) => Object.fromEntries(C.coupDoeil({ ...base, retirer }).tuiles.map((x) => [x.cle, x]));
+  const x = de({ total: 3, colis });
+  dit(x.retirer.n === 3 && x.retirer.c === 6050 && x.retirer.k === 3 && !x.retirer.auMoins, 'à retirer : 3 colis, 60,50 €, 3 prix sur 3 (les prix de CES colis)', x.retirer);
+  dit(x.retirer.parts && x.retirer.parts.reduce((t, p) => t + p.c, 0) === 6050 && x.retirer.parts[0].compte === 'alice', 'la part de chaque compte fait le total', x.retirer.parts);
+  const y = de({ total: 2 });
+  dit(y.retirer.n === 2 && y.retirer.c == null, 'sans le détail, trois achats « à retirer » ne donnent pas le coût de 2 colis', y.retirer);
+  const z = de({ total: 3, colis: [colis[0], colis[1], [...colis[2].slice(0, 9), 0]] });
+  dit(z.retirer.c === 3050 && z.retirer.auMoins && z.retirer.k === 2 && z.retirer.sansAchat === 1, 'un colis sans achat relié : « au moins », 2 prix sur 3', z.retirer);
+  dit(x.route.n === 2 && x.route.c === 2200, 'en livraison : payés et expédiés, comme l’onglet d’Achats', x.route);
+  const pub = C.publicationCoupDoeil({ ...base, retirer: { total: 3, colis } });
+  dit(Object.fromEntries(C.coupDoeil({ ...pub, de: base.de, a: base.a }).tuiles.map((q) => [q.cle, q])).retirer.c === 6050, 'le panneau de l’extension compte le même coût');
+  dit(!JSON.stringify(pub.retirer).includes('tx0'), 'et ne reçoit que le compte et le prix', pub.retirer);
+}
+
+// ── 3. LE NOMBRE SOUS UN MONTANT VIENT DE LA MÊME SOURCE (« 1 746,40 € · 18 ventes » : 33 ventes) ──
+async function nombre(mut) {
+  const Q = await charger('src/argent/quatre.js', mut), l = [{ c: 5000 }, { c: 2500 }];
+  dit(Q.nombreSousMontant && Q.nombreSousMontant(l, 75, 9) === 2, 'la liste fait le montant : son nombre', null);
+  dit(Q.nombreSousMontant && Q.nombreSousMontant(l, 100, 3) === 3, 'le montant publié est plus complet : SON nombre', null);
+  dit(Q.nombreSousMontant && Q.nombreSousMontant(l, 100, null) === null && Q.nombreSousMontant(l, null, 3) === null, 'rien de sûr : pas de nombre', null);
+}
+
+// ── 4. L'ARRIVÉE ÉCRITE D'UN COLIS : jamais la date d'un rappel ──
+async function arrivee(mut) {
+  const A = await charger('api/_lib/arrivee-colis.js', mut), f = A.arriveeLueColis || (() => 'absente');
+  const rappel = { status: 'available', subject: 'Rappel : récupère ton colis avant le 28/12/2026 #X', receivedAt: '2026-12-24T10:02:00Z' }, tr = { etat: 'disponible', etatAt: '2026-12-22T09:48:00Z' };
+  dit(f(rappel, tr) === Date.parse(tr.etatAt), 'un rappel du 24, arrivé le 22 d’après le transporteur : le 22', f(rappel, tr));
+  dit(f(rappel, null) === null, 'un rappel seul ne donne pas de date d’arrivée', f(rappel, null));
+  dit(f({ status: 'available', subject: 'Votre colis est arrivé en consigne Pickup', receivedAt: '2026-12-26T11:42:00Z' }, null) === Date.parse('2026-12-26T11:42:00Z'), 'l’e-mail d’arrivée la donne', null);
+  dit(f(rappel, { etat: 'disponible', etatAt: '2026-12-26T09:00:00Z' }) === null, 'une arrivée APRÈS le rappel (autre point) n’est pas crue', null);
+}
+
+const PARTIES = [nuit, statistiques, nombre, arrivee];
 const MUTATIONS = [
   { nom: '« cette nuit » écrit sans regarder l’heure du fait', partie: nuit, f: 'api/_lib/reveil-calme.js', de: /avantNuit\.size \? 'À ton réveil' : /, par: '' },
   { nom: 'l’heure du fait ignorée', partie: nuit, f: 'api/_lib/reveil-calme.js', de: /Number\.isSafeInteger\(e\.fait\) \? e\.fait : at/, par: 'at' },
   { nom: '« hier » pour tout ce qui précède la nuit', partie: nuit, f: 'api/_lib/reveil-calme.js', de: /v\.hier && jourParis\(fait\) === veille/, par: 'true' },
+  { nom: 'la fenêtre de 30 jours nommée par son premier mois', partie: statistiques, f: 'src/titrePeriodeStats.js', de: /if \(b\.jours\) return [^\n]+/, par: '' },
+  { nom: 'le coût « à retirer » pris sur les achats de l’étape Vinted', partie: statistiques, f: 'src/coupDoeil.js', de: /const R0 = colis \? agreger\(colis\) : /, par: 'const R0 = ' },
+  { nom: 'un ensemble plus grand que le nombre donne quand même un coût', partie: statistiques, f: 'src/coupDoeil.js', de: /R0 && R0\.m > nRet \? null : R0/, par: 'R0' },
+  { nom: '« en livraison » sans les achats payés', partie: statistiques, f: 'src/coupDoeil.js', de: / \|\| l\.etat === 'y'/, par: '' },
+  { nom: 'le nombre de la liste sous un montant publié', partie: nombre, f: 'src/argent/quatre.js', de: /if \(Math\.round\(Number\(valeur\) \* 100\) === sommeC\(L\)\) /, par: '' },
+  { nom: 'la date du rappel écrite comme l’arrivée', partie: arrivee, f: 'api/_lib/arrivee-colis.js', de: /if \(a && a\.sur === 'oui'\) return a\.ms;/, par: 'if (a) return a.ms;' },
 ];
 (async () => {
   if (!process.argv.includes('--mutation')) { for (const p of PARTIES) { console.log('\n' + p.name); try { await p(null); } catch (e) { dit(false, p.name + ' : ' + String(e.message).slice(0, 200)); } } console.log(ko ? `\n${ko} rouge(s)` : '\ntout est vert'); process.exit(ko ? 1 : 0); }

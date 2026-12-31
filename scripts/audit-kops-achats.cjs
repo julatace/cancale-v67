@@ -120,7 +120,8 @@ async function principal() {
     // L'écran : la ligne d'Achats calcule la preuve AVANT l'étape et la lui passe (Comptabilite `lignesAchatsCalc`).
     const ecr = fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8');
     const i = ecr.indexOf('const lignesAchatsCalc = () =>'), corps = i >= 0 ? ecr.slice(i, i + 30000) : '';
-    dit(/st = etapeAvecRetrait\(st, retraitA\)/.test(corps) && /retrait: retraitA,/.test(corps) && corps.indexOf('const retraitA') < corps.indexOf('st = etapeAvecRetrait'), 'R7 la ligne d’Achats passe SA preuve de retrait à l’étape (la même preuve que la case « Retirés »)');
+    const jE = ecr.indexOf('const etapeAchatListe = (o) =>'), regle = jE >= 0 ? ecr.slice(jE, jE + 3500) : '';   // (31 déc.) UNE fonction pour la liste et les Statistiques
+    dit(/st = etapeAvecRetrait\(st, retraitA\)/.test(regle) && regle.indexOf('const retraitA') < regle.indexOf('st = etapeAvecRetrait') && /retraitA \} = etapeAchatListe\(o\)/.test(corps) && /retrait: retraitA,/.test(corps), 'R7 la ligne d’Achats passe SA preuve de retrait à l’étape (la même preuve que la case « Retirés »)');
   }
 
   // ── S : les n° Kops suivis chez le transporteur ──

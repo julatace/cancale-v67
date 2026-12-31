@@ -12453,7 +12453,13 @@ function etapeVente(o, { poste = () => false, expediee = null } = {}) {
   const s = o.status || ''; const tus = tusDe(o);
   // (6 nov.) Vue par e-mail, pas encore dans la liste lue chez Vinted (src/venteEmailFraiche.js) :
   // aucun état deviné — elle le dit.
-  if (o._venteEmail) return { label: 'Vue par e-mail', color: C.warn, step: 1, aide: STATUT_VENTE_EMAIL + '.' };
+  // (31 déc., v19-vrai) …sauf ce qui est PROUVÉ : son colis pris en charge (le n° de SON bordereau chez le transporteur, la règle de Colis).
+  // Mesuré : « À expédier 5 » dans Ventes pour 2 colis à envoyer, les trois autres déposés la veille et l'avant-veille.
+  if (o._venteEmail) {
+    const rdE = raisonDepartPubliee(o.transaction_id);
+    if (rdE) return { label: rdE.type === 'colis-fait' ? 'Posté' : 'Envoyée', color: C.blue || C.accent, step: 2, depart: rdE.type, aide: `${rdE.phrase}. ${STATUT_VENTE_EMAIL}.` };
+    return { label: 'Vue par e-mail', color: C.warn, step: 1, aide: STATUT_VENTE_EMAIL + '.' };
+  }
   // « Commande non réclamée - Retournée à l'expéditeur » n'est PAS un
   // remboursement établi (le mot « expéditeur » faisait conclure « expédiée
   // puis remboursée ») : la paire revient, Vinted rembourse souvent tout seul.

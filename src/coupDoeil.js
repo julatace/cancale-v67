@@ -84,8 +84,9 @@ export function coupDoeil({ achats, retirer, aVenir, stock, de, a, garde = () =>
     else {
       // Récupéré : les achats DE LA PÉRIODE (date d'achat, la règle de « Dépensé ») dont l'étape dit « arrivé ». Leurs articles, leur coût.
       T.recupere = { cle: 'recupere', etat: 'lu', ...agreger(dansP.filter((l) => l.etat === 'a'), { articles: true }), sansEtape: dansP.filter((l) => !l.etat).length };
-      // En route : l'étape d'aujourd'hui (pas une période) — expédiés, pas encore au point.
-      T.route = { cle: 'route', etat: 'lu', ...agreger(vivants.filter((l) => l.etat === 'r'), { articles: true }), sansEtape: vivants.filter((l) => !l.etat).length };
+      // En livraison : l'étape d'aujourd'hui (pas une période) — payés ou expédiés, pas encore au point : le même ensemble, le même mot et le
+      // même nombre que l'onglet « En livraison » d'Achats (31 déc., v19-vrai ; les expédiés seuls donnaient 30 à côté de 35).
+      T.route = { cle: 'route', etat: 'lu', ...agreger(vivants.filter((l) => l.etat === 'r' || l.etat === 'y'), { articles: true }), sansEtape: vivants.filter((l) => !l.etat).length };
     }
     T._retirerAchats = etatsLus || !vivants.length ? vivants.filter((l) => l.etat === 'p') : null;
   }
