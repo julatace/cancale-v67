@@ -133,8 +133,8 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     // complète quand l'article a son N° — deux entrées pour le même geste, deux mots pour une chose.
   ]);
   // (21 nov.) La GRILLE de l'ordinateur : les mêmes cartes que le téléphone (photo, N°, logos, prix, vues · favoris · jours).
-  const carteGrille = (l, { coche, cochable, basculer, ouvrir: ouvrirL, selection, revele = null, plus = null, compte: qui = '' }) => (
-    <CarteAnnonce revele={revele} plus={plus} compte={qui} groupe={!!qui} a={l.a} onOuvrir={() => ouvrirL(l)} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} Photo={Photo} dort={dortDe && !selection ? dortDe(l.a) : null} plusVue={plusVueDe && !selection ? plusVueDe(l.a) : null}
+  const carteGrille = (l, { coche, cochable, basculer, ouvrir: ouvrirL, selection, revele = null, plus = null, compte: qui = '', case: caseCarte = null }) => (
+    <CarteAnnonce revele={revele} plus={plus} case={caseCarte} compte={qui} groupe={!!qui} a={l.a} onOuvrir={() => ouvrirL(l)} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} Photo={Photo} dort={dortDe && !selection ? dortDe(l.a) : null} plusVue={plusVueDe && !selection ? plusVueDe(l.a) : null}
       selection={selection ? { cochee: coche, cochable, onBascule: () => basculer(l) } : null} attrs={{ ...l.attrs, 'data-tt-ligne': l.cle, 'data-tt-coche': coche ? '1' : undefined }}/>
   );
   // (29 nov., finitions-29) À l'ordinateur aussi, l'écran d'un SITE (ses brouillons, sa programmation, « Vendre sur eBay »…)

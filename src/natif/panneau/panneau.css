@@ -82,13 +82,13 @@
   .vrm-main .n-vt-segment .n-segmente-n { font: inherit !important; color: inherit !important; margin-left: 6px !important; }
 
   /* ── 4 · LES BOUTONS : un contour ou un plein, 40 à la souris, rayon 8. Le plein est à la couleur de la barre, comme « Imprimer » du panneau. ── */
-  :is(.vrm-main, .n-feuille, [role="dialog"]) :is(.n-bouton[data-n-variante="plein"], .sb-btn-plein, .n-af-publier-tete, .vrm-pub-plein) { border: 0 !important; border-radius: var(--px-plein-r) !important; background: var(--vrm-vif) !important; background-image: none !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; box-shadow: none !important; padding-inline: 20px !important; }
+  :is(.vrm-main, .n-feuille, [role="dialog"]) :is(.n-bouton[data-n-variante="plein"], .sb-btn-plein, .n-af-publier-tete, .vrm-pub-plein) { border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; background-image: none !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; box-shadow: none !important; padding-inline: 20px !important; }
   :is(.vrm-main, .n-feuille, [role="dialog"]) :is(.n-bouton[data-n-variante="plein"], .sb-btn-plein, .n-af-publier-tete) :is(span, svg) { color: inherit !important; }
   :is(.vrm-main, .n-feuille, [role="dialog"]) :is(.n-bouton[data-n-variante="plein"], .sb-btn-plein, .n-af-publier-tete):hover:not(:disabled) { filter: brightness(1.08) !important; }
   .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="danger"]), .n-v3-pilule:not(.n-fsc-b), .n-cc-bouton, .vg-bouton) { border: 1px solid var(--ro-filet-2) !important; border-radius: var(--px-bouton-r) !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: var(--px-bouton-t) !important; }
   .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]), .n-v3-pilule, .n-cc-bouton):hover:not(:disabled) { background: var(--ro-2) !important; }
   /* le geste principal d'un écran, écrit autrement selon l'écran : le même plein. */
-  .vrm-main.vrm-main.vrm-main.vrm-main :is(.n-af-publier-tete, .n-v3-pilule[data-glisser-ouvrir]) { border: 0 !important; border-radius: var(--px-plein-r) !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; padding-inline: 20px !important; }
+  .vrm-main.vrm-main.vrm-main.vrm-main :is(.n-af-publier-tete, .n-v3-pilule[data-glisser-ouvrir]) { border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; padding-inline: 20px !important; }
   .vrm-main.vrm-main.vrm-main.vrm-main :is(.n-af-publier-tete, .n-v3-pilule[data-glisser-ouvrir]) :is(span, svg) { color: inherit !important; font: inherit !important; }
   .vrm-main.vrm-main.vrm-main.vrm-main .n-tt-table .n-tt-bouton-icone { border-color: transparent !important; }
   .vrm-main.vrm-main.vrm-main.vrm-main .n-tt-table .n-tt-bouton-icone:hover { border-color: var(--ro-filet-2) !important; }
@@ -184,6 +184,13 @@
   .px-carte-compte svg { flex: none; width: 14px; height: 14px; }
   .vrm-main .px-carte-plus { margin-right: -8px; }
   .vrm-main.vrm-main .px-carte-plus .n-tt-bouton-icone { width: 32px !important; min-width: 32px !important; height: 32px !important; min-height: 32px !important; border-color: transparent !important; color: var(--ro-t2) !important; }
+  /* la case de la carte : 44 de cible en haut à gauche ; discrète, elle se montre au survol, au clavier, et dès qu'une annonce est cochée. */
+  .px-carte-case { position: absolute; top: 0; left: 0; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; opacity: 0; transition: opacity 140ms ease-out; }
+  .vrm-main .px-carte-case > .n-tt-coche.n-tt-coche { width: 22px !important; height: 22px !important; border-radius: 6px !important; }
+  .vrm-main .px-carte-case > .n-tt-coche.n-tt-coche:not(:checked) { border: 2px solid #FFFFFF !important; background: rgb(11 11 13 / .55) !important; }
+  .n-ad-carte:hover .px-carte-case, .px-carte-case:focus-within, .n-ad-carte[aria-pressed] .px-carte-case { opacity: 1; }
+  @media (hover: none) { .px-carte-case { opacity: 1; } }
+  .vrm-main [data-px] .n-ad-carte.n-inv[aria-pressed="true"] .n-inv-photo { box-shadow: 0 0 0 3px var(--vrm-vif) !important; }
   .px-paquet { margin: 0 0 28px; }
   .vrm-main .px-paquet > .px-paquet-t { margin: 8px 0 12px !important; font: 600 16px/22px var(--n-police) !important; color: var(--ro-t) !important; }
   .px-paquet-t > span { color: var(--ro-t2); font-weight: 500; margin-left: 6px; }

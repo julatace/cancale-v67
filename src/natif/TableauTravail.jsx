@@ -725,6 +725,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (24 nov., lot visuel-annonces) Une grille d'inventaire VIRTUALISÉE (src/natif/visuel/GrilleInventaire.jsx) quand l'écran donne la
   // hauteur de sa carte (`carteCorps`) : des centaines de cartes, seules celles près de l'écran sont montées, rien ne saute.
   // (31 déc.) Le compte sur chaque carte dès que plusieurs comptes sont mêlés ; le « ⋯ » de la ligne aussi en grille (mêmes gestes).
+  const caseCarte = (l) => (ordinateur && tetiere ? <label className="px-carte-case" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><input type="checkbox" className="n-tt-coche" checked={sel.has(l.cle)} disabled={!cochable(l)} aria-label={tr('tableau.cocher', { titre: l.titre || '' })} onChange={(e) => basculer(l, e.nativeEvent)}/></label> : null);
   const menuCarte = (l) => { const m = ordinateur && menuLigne ? menuDe(l) : []; return m.length ? <span className="n-tt-ancre px-carte-plus" data-tt-ancre="" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
     <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone n-tt-plus" aria-label={tr('tableau.actionsDe', { titre: l.titre || '' })} aria-haspopup="true" aria-expanded={menu === 'ligne:' + l.cle ? 'true' : 'false'} data-tt-plus={l.cle} onClick={() => setMenu((x) => (x === 'ligne:' + l.cle ? '' : 'ligne:' + l.cle))}>{ic('more', 18)}</button>
     <Deroulant ouvert={menu === 'ligne:' + l.cle} onFermer={fermerMenu} libelle={tr('tableau.actionsDe', { titre: l.titre || '' })} droite haut>
@@ -734,10 +735,10 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const paquetsGrille = grouperVu ? (() => { const ps = []; for (const l of affichees) { const g = grouperVu(l); const d = ps[ps.length - 1]; if (d && d.g.cle === g.cle) d.ls.push(l); else ps.push({ g, ls: [l] }); } return ps; })() : null;
   const grilleVue = paquetsGrille && carteGrille && carteCorps ? <>{paquetsGrille.map((p) => <section key={p.g.cle} className="px-paquet" data-tt-groupe={p.g.cle}><h2 className="px-paquet-t">{titreGroupe(p.g)} <span>{p.ls.length}</span></h2>
     <GrilleInventaire items={p.ls} cle={(l) => l.cle} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}
-      rendu={(l, i, rv) => carteGrille(l, { coche: sel.has(l.cle), cochable: cochable(l), basculer, ouvrir, selection: !!A || sel.size > 0, revele: rv, plus: menuCarte(l), compte: compteCarte(l) })}/></section>)}</>
+      rendu={(l, i, rv) => carteGrille(l, { coche: sel.has(l.cle), cochable: cochable(l), basculer, ouvrir, selection: !!A || sel.size > 0, revele: rv, plus: menuCarte(l), compte: compteCarte(l), case: caseCarte(l) })}/></section>)}</>
   : carteGrille ? (carteCorps ? (
     <GrilleInventaire items={affichees} cle={(l) => l.cle} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}
-      rendu={(l, i, rv) => carteGrille(l, { coche: sel.has(l.cle), cochable: cochable(l), basculer, ouvrir, selection: !!A || sel.size > 0, revele: rv, plus: menuCarte(l), compte: compteCarte(l) })}/>
+      rendu={(l, i, rv) => carteGrille(l, { coche: sel.has(l.cle), cochable: cochable(l), basculer, ouvrir, selection: !!A || sel.size > 0, revele: rv, plus: menuCarte(l), compte: compteCarte(l), case: caseCarte(l) })}/>
   ) : (
     <div className="n-tt-grille n-tt-grille-ecran" data-tt-grille="">
       {visibles.map((l) => <React.Fragment key={l.cle}>{carteGrille(l, { coche: sel.has(l.cle), cochable: cochable(l), basculer, ouvrir, selection: !!A || sel.size > 0 })}</React.Fragment>)}

@@ -118,7 +118,7 @@ export function EmplacementN({ a, selection = null, onNumero = null, enSaisie, o
   if (!onNumero || typeof onNumero !== 'object' || selection) return vide && selection ? null : corps;
   return <NumeroEnPlace a={a} action={onNumero} repos={corps} variante="rangee" enSaisie={enSaisie} onSaisie={onSaisie}/>;
 }
-export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, euros, nomSite, dort = null, plusVue = null, Photo = null, attrs = null, Icon = null, revele = null, taillePhoto = 360, groupe = false, etatDit = null, plus = null, compte = '' }) {   // (31 déc.) plus : le « ⋯ » du tableau de l'ordinateur ; compte : son nom, quand plusieurs sont mêlés   // (22 nov., choix 27) plusVue : jours mesurés (src/plusVue.js) ou null
+export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, euros, nomSite, dort = null, plusVue = null, Photo = null, attrs = null, Icon = null, revele = null, taillePhoto = 360, groupe = false, etatDit = null, plus = null, compte = '', case: caseCarte = null }) {   // (31 déc.) plus : le « ⋯ » du tableau de l'ordinateur ; compte : son nom, quand plusieurs sont mêlés   // (22 nov., choix 27) plusVue : jours mesurés (src/plusVue.js) ou null
   // (25 nov.) `etatDit` : l'état déjà dit par l'en-tête du groupe — la carte ne le répète pas (src/natif/ecrans/Annonces.jsx `etatGroupe`).
   const bandeau = etatDit && bandeauDe(a) === etatDit.cle ? '' : bandeauDe(a);
   const trace = a.etat === 'bloque' ? traceDe(a) : null;
@@ -148,7 +148,9 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
         {bandeau ? <span className="n-ad-bandeau" data-ad-bandeau={bandeau} title={bandeau === 'verification' ? tr('egalite.verif.pourquoi') : undefined}>{tr('tableau.etat.' + bandeau)}</span> : null}
         {plusVue != null && !bandeau ? <span className="n-ad-conseil" data-ad-conseil="plusvue" data-ad-plusvue={String(plusVue)}><span className="n-ad-point" aria-hidden="true"/>{tr('af.pv.etiquette', { n: plusVue })}</span> : null}
         {dort != null && plusVue == null && !bandeau ? <span className="n-ad-conseil" data-ad-conseil="dort"><span className="n-ad-point" aria-hidden="true"/>{tr('egalite.d.conseil.dort', { n: dort })}</span> : null}
-        {selection ? <span className="n-ad-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={18}/> : null}</span> : (groupe ? null : <AvatarsComptes comptes={comptes}/>)}
+        {/* (31 déc., v19-onglets) à l'ordinateur, la case de la carte (la même que celle de la liste) : cocher plusieurs annonces sans quitter les photos. */}
+        {caseCarte}
+        {selection && !caseCarte ? <span className="n-ad-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={18}/> : null}</span> : (groupe || caseCarte ? null : <AvatarsComptes comptes={comptes}/>)}
       </span>
       <span className="n-ad-corps">
         <span className="n-ad-titre"><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre || tr('egalite.sansTitre')}</span>
