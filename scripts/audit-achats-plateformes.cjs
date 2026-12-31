@@ -137,7 +137,11 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').m
   const cpt = sansCommentaires(lire('src/ecrans/Comptabilite.jsx'));
   dit(/liens=\{liensAchats\} onRelierAchat=\{\(id\) => setRelierDepuis\(\{ tx: String\(id\) \}\)\}/.test(cpt), 'S3 Comptabilité passe les liens (par identité) et le geste « Relier depuis cet achat »');
   dit(/l\.find\(\(o\) => String\(o\.transaction_id\) === tx\)/.test(cpt) && /\|\| autreAchatDepuis \|\| null : null\)/.test(cpt), 'S4 la feuille « Relier » depuis un achat Leboncoin / Vestiaire / eBay retrouve l’achat par SON identité');
-  dit(/const relierAchatAnnonce = async \(it, a\) => \{\s*const w = await ecritureRelierAchat\(a\)/.test(cpt) && /lotDe\(a\)\.lot \|\| estLotApp\(a\)/.test(cpt), 'S5 relier passe par l’écriture commune (un lot : prix de l’article demandé, jamais divisé)');
+  // (31 déc.) Depuis df2253c62f, « Relier » ouvre LE tableau unique (proposerSurTableau → RelierGlisser) ; le tableau écrit par la même
+  // écriture commune (relierGlisse → ecritureRelierAchat → ecritureRelierAchatBrute), dont la branche « lot » DEMANDE le prix de l'article.
+  dit(/const relierAchatAnnonce = async \(it, a\) => \(it \? proposerSurTableau\(cleArticleAnnonce\(it\.id\), a, it\) : false\);/.test(cpt)
+    && /const relierGlisse = async \(a, cible\) => \{[\s\S]{0,2500}?const w = await ecritureRelierAchat\(a, ent\); if \(!w\) return false;/.test(cpt)
+    && /const ecritureRelierAchatBrute = async \(a\) => \{[\s\S]{0,800}?if \(lotDe\(a\)\.lot \|\| estLotApp\(a\)\) \{[\s\S]{0,900}?await askText\(/.test(cpt), 'S5 relier passe par l’écriture commune (un lot : prix de l’article demandé, jamais divisé)');
   const site = sansCommentaires(lire('src/achats/AchatsSite.jsx'));
   dit(/o\.isSeller === false && ID_RELIER\.test/.test(site) && /'lbc:' \+/.test(site) && /'vc:' \+ String\(id\)/.test(site), 'S6 Leboncoin (côté acheteur seulement) et Vestiaire publient leur identité « Relier »');
   const v3 = sansCommentaires(lire('src/natif/ecrans/AchatsV3.jsx'));
