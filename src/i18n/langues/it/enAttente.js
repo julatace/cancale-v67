@@ -657,6 +657,6 @@ export default {
   "na.cp.sansComparable": "Non ci sono abbastanza vendite simili.",
   "na.cp.pourquoi": "VRM propone questo prezzo in base alla scheda, alle tue vendite simili e al mercato dell’usato. Niente parte senza il tuo ok.",
   "mst.ia.consigne": "Scrivi un annuncio di seconda mano ESATTAMENTE nello stile degli esempi del venditore (ordine, separatori, emoji, frasi, hashtag, lunghezza), nella lingua degli esempi.",
-  "mst.ia.faits": "Usa SOLO i dati forniti. Un dato mancante non si scrive e non si indovina mai. Rispondi in JSON {\"titre\": \"...\", \"description\": \"...\"}.",
+  "mst.ia.faits": "Usa SOLO i dati forniti. Un dato mancante non si scrive e non si indovina mai. Rispondi in JSON.",
   "mst.ia.demande": "DATI (solo questi): {faits}\nScrivi il titolo e la descrizione.",
 };

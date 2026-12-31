@@ -657,6 +657,6 @@ export default {
   "na.cp.sansComparable": "Nicht genug vergleichbare Verkäufe.",
   "na.cp.pourquoi": "VRM schlägt diesen Preis nach dem Artikel, deinen ähnlichen Verkäufen und dem Gebrauchtmarkt vor. Nichts geht ohne dein OK raus.",
   "mst.ia.consigne": "Du schreibst eine Second-Hand-Anzeige GENAU im Stil der Beispiele des Verkäufers (Reihenfolge, Trennzeichen, Emojis, Sätze, Hashtags, Länge), in der Sprache der Beispiele.",
-  "mst.ia.faits": "Verwende NUR die gegebenen Fakten. Eine fehlende Angabe wird nie geschrieben oder geraten. Antworte in JSON {\"titre\": \"...\", \"description\": \"...\"}.",
+  "mst.ia.faits": "Verwende NUR die gegebenen Fakten. Eine fehlende Angabe wird nie geschrieben oder geraten. Antworte in JSON.",
   "mst.ia.demande": "FAKTEN (nur diese): {faits}\nSchreibe Titel und Beschreibung.",
 };

@@ -21,7 +21,7 @@ export async function ecrireCommeLui({ v, rangement, marques = [], variante = 0,
   if (porte.ia && ia && typeof ia.ouvrirSession === 'function' && variante % 2 === 0) {
     let session = null;
     try {
-      session = await ia.ouvrirSession({ langue, systeme: tr('mst.ia.consigne') + ' ' + tr('mst.ia.faits') });
+      session = await ia.ouvrirSession({ langue, systeme: tr('mst.ia.consigne') + ' ' + tr('mst.ia.faits') + ' {"titre": "", "description": ""}' });
       if (session) {
         const exemples = tourne.slice(0, 6).map((e, i) => `Exemple ${i + 1}\nTITRE: ${s(e.titre)}\nDESCRIPTION:\n${s(e.description)}`).join('\n\n');
         const r = await ia.demanderJSON(session, `${exemples}\n\n${tr('mst.ia.demande', { faits: JSON.stringify(faits) })}`,

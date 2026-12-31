@@ -657,6 +657,6 @@ export default {
   "na.cp.sansComparable": "Pas assez de ventes comparables.",
   "na.cp.pourquoi": "VRM propose ce prix d’après la fiche, tes ventes proches et le marché de l’occasion. Rien ne part sans ton accord.",
   "mst.ia.consigne": "Tu écris une annonce de vente d’occasion EXACTEMENT dans le style des exemples du vendeur (ordre, séparateurs, emoji, phrases, hashtags, longueur).",
-  "mst.ia.faits": "Tu n’utilises QUE les faits donnés. Un fait absent n’est jamais écrit ni deviné. Réponds en JSON {\"titre\": \"...\", \"description\": \"...\"}.",
+  "mst.ia.faits": "Tu n’utilises QUE les faits donnés. Un fait absent n’est jamais écrit ni deviné. Réponds en JSON.",
   "mst.ia.demande": "FAITS (seulement ceux-ci) : {faits}\nÉcris le titre et la description.",
 };
