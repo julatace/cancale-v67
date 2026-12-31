@@ -136,7 +136,9 @@ const sansCommentaires = (t) => t.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/
   // (19 nov., décision de Julien : « pratique, pas chiant » — l'app ne harcèle plus) Plus AUCUNE carte « prix d'achat » sur Ma journée : l'entrée unique « à compléter » (src/completer/).
   void phrasePrix;
   dit(jobsPrix.length === 0 && /jobs\.push\(\{ id: 'completer', n: nC,/.test(APP), 'S13 Ma journée : aucune carte « prix d’achat » à part — UNE entrée « à compléter » (19 nov.)', JSON.stringify(jobsPrix.map((x) => x.slice(0, 80))));
-  dit(/onSerie=\{\(\)=>setFillBuyOpen\(true\)\}/.test(APP) && /data-ar-serie=""/.test(APP), 'S14 la file porte « Saisie en série » (la porte du chiffre faux)');
+  // (30 déc., décision de Julien : « Relier » = UN tableau) La file « sans achat » n'est plus un écran : la saisie en série s'ouvre depuis
+  // Annonces par le bouton « Compléter » du chiffre faux ET par le geste « prix » de l'entrée « à compléter » — les deux, sinon rouge.
+  dit(/data-ann-achats-completer=""[^>]*onClick=\{\(\)=>setFillBuyOpen\(true\)\}/.test(APP) && /if \(geste\.cle === 'prix'\) \{ setFillBuyOpen\(true\); return; \}/.test(APP), 'S14 Annonces ouvre la saisie en série : « Compléter » et le geste « prix » (la porte du chiffre faux)');
 
   console.log(`\n${ok} contrôle(s) OK, ${ko} en échec`);
   process.exit(ko ? 1 : 0);

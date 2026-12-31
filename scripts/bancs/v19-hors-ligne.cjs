@@ -132,7 +132,7 @@ function lire(f, { depuis = 0 } = {}) {
     e.mentions.forEach((m) => out.mentions.add(m.join('|')));
     if (a) {
       const bouge = Object.keys(e.lignes).filter((k) => a.lignes[k] && !/#/.test(k) && !a.lignes[k + '#2'] && !e.lignes[k + '#2'] && (Math.abs(a.lignes[k][1] - e.lignes[k][1]) > 2 || Math.abs(a.lignes[k][0] - e.lignes[k][0]) > 2));
-      if (bouge.length) out.sauts.push({ t: e.t, n: bouge.length, max: Math.max(...bouge.map((k) => Math.abs(a.lignes[k][1] - e.lignes[k][1]))), ex: bouge.slice(0, 2).join(' / ') });
+      if (bouge.length) out.sauts.push({ t: e.t, n: bouge.length, max: Math.max(...bouge.map((k) => Math.abs(a.lignes[k][1] - e.lignes[k][1]))) + '/' + Math.max(...bouge.map((k) => Math.abs(a.lignes[k][0] - e.lignes[k][0]))), ex: bouge.slice(0, 2).join(' / ') });
       if (e.os > a.os) out.gris.push({ t: e.t, n: e.os });
     }
     for (const k of Object.keys(e.lignes)) { const v = vu.get(k); if (v && v.parti) { out.trous.push({ k, de: v.parti, a: e.t }); v.parti = 0; } else if (!v) vu.set(k, { parti: 0 }); }
@@ -140,7 +140,7 @@ function lire(f, { depuis = 0 } = {}) {
   }
   return out;
 }
-const resume = (r) => `1er écran ${r.premier} ms · CLS ${r.cls} · sauts ${r.sauts.length}${r.sauts.length ? ' (' + r.sauts.slice(0, 4).map((s) => `${s.t}ms ${s.n}l ${s.max}px « ${s.ex.slice(0, 50)} »`).join(' ; ') + ')' : ''} · gris ${r.gris.length}${r.gris.length ? ' (' + r.gris.map((g) => g.t + 'ms×' + g.n).slice(0, 3).join(',') + ')' : ''} · trous ${r.trous.length}${r.trous.length ? ' (« ' + r.trous[0].k.slice(0, 40) + ' »)' : ''} · mentions ${JSON.stringify([...r.mentions].slice(0, 6))}`;
+const resume = (r) => `1er écran ${r.premier} ms · CLS ${r.cls} · sauts ${r.sauts.length}${r.sauts.length ? ' (' + r.sauts.slice(0, 8).map((s) => `${s.t}ms ${s.n}l ${s.max}px « ${s.ex.slice(0, 80)} »`).join(' ; ') + ')' : ''} · gris ${r.gris.length}${r.gris.length ? ' (' + r.gris.map((g) => g.t + 'ms×' + g.n).slice(0, 3).join(',') + ')' : ''} · trous ${r.trous.length}${r.trous.length ? ' (« ' + r.trous[0].k.slice(0, 40) + ' »)' : ''} · mentions ${JSON.stringify([...r.mentions].slice(0, 6))}`;
 const aller = (pg, c) => pg.evaluate((x) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: x })), c);
 const film = async (pg, nom, ms) => {
   if (!FILM) { await pg.waitForTimeout(ms); } else {
@@ -177,7 +177,7 @@ async function main() {
         await ctx.addInitScript(FILMEUR);
         const pg = await ctx.newPage(); const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
         const etape = (t) => { if (process.env.BANC_TRACE) console.log('    ·', Math.round(process.uptime()) + ' s', t); };
-        if (process.env.BANC_TRACE) { pg.on('console', (m) => { if (m.type() === 'error') console.log('    console', m.text().slice(0, 200)); }); pg.on('crash', () => console.log('    PLANTÉ')); }
+        if (process.env.BANC_TRACE) { pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load/.test(m.text())) console.log('    console', m.text().slice(0, 200)); }); pg.on('crash', () => console.log('    PLANTÉ')); }
         await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }); etape('ouvert');
         await pg.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready).catch(() => {});
         for (let i = 0; i < 40 && !(await lireCoffrePage(pg, UID, 'vrm_hl_photo_' + UID)); i++) await pg.waitForTimeout(500);

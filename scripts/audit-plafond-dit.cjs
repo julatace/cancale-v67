@@ -2,10 +2,11 @@
 // audit-plafond-dit (31 déc., Julien, ext. 5.822.3 : « Republication 1 sur 7 · Limite d'actions de l'heure atteinte sur ce compte ·
 // reprend tout seul à 14:12 » — « pas normal… j'ai deux articles qui ont été republiés dans cette heure, il y a une erreur »).
 // EXÉCUTÉ dans le VRAI background.js (`_fond-vm.cjs` : faux stockage à état) et le vrai vrm-ui.js. Aucune donnée réelle.
-//  L1. Le cas mesuré : compte relié à VRM la veille ⇒ montée en douceur 10/h (5 pour l'automatique, 5 gardées pour ses clics) ;
-//      une republication prend 3 places ; la 2ᵉ est refusée — et le refus DIT « 3/5, ce geste en prend 3, compte neuf pour VRM :
-//      10/h cette semaine, 5 gardées pour tes clics · 3 republication » (`limite`, texte, journal du robot). Rien de la règle ne change :
-//      la 1re passe, la 2ᵉ est refusée, l'heure de reprise est celle de la 1re place + 1 h.
+//  L1. Le cas mesuré : compte relié à VRM la veille (et compte Vinted de 3 j). La montée en douceur (10/20/35 par heure) est
+//      RETIRÉE le 31 déc. (Julien : « 38 minutes pour une publication… c'est pas la durée que j'ai choisie… même pour les nouveaux,
+//      même pour les nouveaux » ; `<montee-retiree-regle>`) : ce compte prend SA cadence pleine, 15 republications (45 places = 50 − 5),
+//      comme un ancien. La 16ᵉ est refusée par SA cadence — et le refus DIT « 45/45 (ton réglage : 50/h, 5 gardées pour tes clics) ·
+//      45 republication » (`limite`, texte, journal du robot), jamais « compte neuf » ; l'heure de reprise est celle de la 1re place + 1 h.
 //  L2. Ce qui a pris les places : favoris (2 ou 3 écritures), republication, autre navigateur — nommés, places rendues ôtées.
 //  L3. La prudence datée : un refus en prudence rend SON heure (la série attend et repart) et dit « prudence jusqu'à … ».
 //  L4. La prudence posée par une version d'AVANT la relecture (5.821.3) sur le 403 de la suppression d'une annonce déjà partie
@@ -13,7 +14,8 @@
 //      adresse, refus de la version d'aujourd'hui, prolongée, un autre refus depuis, carnet illisible).
 //  L5. La carte de l'atelier (vrm-ui.js `gardeSerie` + `limiteDite`) et le journal du robot (rjPhrase/rjTexte) disent les chiffres,
 //      en français et en anglais ; une attente sans `limite` garde l'ancienne phrase.
-//  L6. Garde-fous intacts : 50/h, réserve 5, prudence 20/h, montée 10/20/35, 3 places par republication.
+//  L6. Garde-fous intacts : 50/h, réserve 5, prudence 20/h, moitié 25 (autres navigateurs pas lus), 3 places par republication ;
+//      la montée RETIRÉE (`MONTEE_RETIREE`, 31 déc.).
 // `--src chemin` : une autre copie de background.js (le code d'avant : rouge) ; `AUDIT_UI` : une autre copie de vrm-ui.js.
 // `--prouve` : chaque correctif défait dans une copie ⇒ au moins un rouge.
 'use strict';
@@ -25,7 +27,7 @@ const F_UI = process.env.AUDIT_UI || path.join(R, 'vinted-sync-extension', 'vrm-
 const argSrc = (() => { const i = process.argv.indexOf('--src'); return i > 0 ? path.resolve(process.argv[i + 1]) : F_BG; })();
 
 const MUTATIONS = [
-  ['bg', "    if (montee && montee - decal <= max) cause = 'montee';\n", "    if (false) cause = 'montee';\n"],
+  ['bg', 'const MONTEE_RETIREE = true;', 'const MONTEE_RETIREE = false;'],   // la montée remise ⇒ le compte neuf bridé ⇒ rouge
   ['bg', "    await noterSorteActions(uid, t, k, opts && opts.sorte);", ''],
   ['bg', "if (Number(p.statut) === 403 && await prudenceSuppressionAncienne(String(uid), p)) return null;", ''],
   ['bg', "if (!cause.ver || !versionPlusRecente(VERSION_SUPPRESSION_RELUE, cause.ver)) return false;", ''],
@@ -54,8 +56,9 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++
 const UID = '424242', H = 3600000;
 const ACC = (relie) => ({ vinted_user_id: UID, domain: 'www.vinted.fr', access_token: 'jeton', login: 'compte_banc', created_at: new Date(relie).toISOString() });
 
-function monde({ relie = Date.now() - 400 * 864e5, store = {}, autres = { n: 0, toutes: [], nJour: 0, so: {} } } = {}) {
-  const F = faireFond({ src: argSrc, lignes: {}, connecte: UID, comptes: [ACC(relie)], store });
+function monde({ relie = Date.now() - 400 * 864e5, vintedJours = null, store = {}, autres = { n: 0, toutes: [], nJour: 0, so: {} } } = {}) {
+  const lignes = vintedJours == null ? {} : { [`harvest_${UID}_profile`]: { payload: { user: { created_at: new Date(Date.now() - vintedJours * 864e5).toISOString() } } } };
+  const F = faireFond({ src: argSrc, lignes, connecte: UID, comptes: [ACC(relie)], store });
   const c = F.ctx;
   c.copieEnRetrait = async () => null; c.tourAvantEcriture = async () => null; c.permisGeste = async () => ({ ok: true });
   c.porteSolide = async () => null; c.secuRobotDit = async () => null; c.pauseCompteBloqueDit = async () => null; c.pauseVinted = async () => null;
@@ -79,27 +82,28 @@ function ui(lang = 'fr') {
 }
 
 (async () => {
-  // ── L1 : le cas de Julien ──────────────────────────────────────────────────────────────────────────────────────
+  // ── L1 : le cas de Julien — « même pour les nouveaux » (31 déc.) ─────────────────────────────────────────────────
   {
-    const { F, c, robot } = monde({ relie: Date.now() - 18 * H });
+    const { F, c, robot } = monde({ relie: Date.now() - 18 * H, vintedJours: 3 });
     const r1 = await garde(c, 'republier', 3);
-    dit(r1 === null && places(F) === 3, 'L1a compte relié à VRM hier : la 1re republication passe (3 places)', { r1, n: places(F) });
+    dit(r1 === null && places(F) === 3, 'L1a compte relié à VRM hier (Vinted : 3 j) : la 1re republication passe (3 places)', { r1, n: places(F) });
+    let n1 = 1; for (let i = 0; i < 20; i++) { if ((await garde(c, 'republier', 3)) === null) n1++; else break; }
+    dit(n1 === 15 && places(F) === 45, 'L1b … et ce compte de 3 j n’est PAS bridé : 15 republications (45 places = 50 − 5), comme un ancien — « même pour les nouveaux »', { n: n1, p: places(F) });
     const r2 = await garde(c, 'republier', 3);
-    dit(r2 && r2.code === 'plafond' && places(F) === 3, 'L1b … la 2ᵉ est refusée (montée en douceur : la règle ne change pas)', r2 && { code: r2.code, n: places(F) });
     const l = r2 && r2.limite;
-    dit(l && l.n === 3 && l.max === 5 && l.k === 3 && l.cap === 50 && l.reserve === 5, 'L1c … le refus porte SES chiffres : 3/5, ce geste en prend 3, réglage 50/h, réserve 5', l);
-    dit(l && l.cause === 'montee' && l.montee === 10, 'L1d … et SA cause : compte neuf pour VRM, 10/h cette semaine', l);
-    dit(l && l.so && l.so.republier === 3 && Object.keys(l.so).length === 1, 'L1e … et ce qui a pris les places : 3 republication', l && l.so);
-    dit(r2 && /Limite de l’heure : 3\/5, ce geste en prend 3 \(compte neuf pour VRM : 10\/h cette semaine, 5 gardées pour tes clics\) · 3 republication/.test(String(r2.error || '')), 'L1f … le texte le dit en mots', r2 && r2.error);
+    dit(r2 && /^plafond/.test(r2.code) && l && l.n === 45 && l.max === 45 && l.k === 3 && l.cap === 50 && l.reserve === 5, 'L1c … la 16ᵉ est refusée par SA cadence : 45/45, ce geste en prend 3, réglage 50/h, réserve 5', r2 && { code: r2.code, l });
+    dit(l && l.cause === null && !('montee' in l), 'L1d … et SA cause : son réglage (aucune cause « compte neuf », aucun palier de la semaine)', l);
+    dit(l && l.so && l.so.republier === 45 && Object.keys(l.so).length === 1, 'L1e … et ce qui a pris les places : 45 republication', l && l.so);
+    dit(r2 && /Limite de l’heure : 45\/45 \(ton réglage : 50\/h, 5 gardées pour tes clics\) · 45 republication/.test(String(r2.error || '')) && !/compte neuf|cette semaine/i.test(String(r2.error || '')), 'L1f … le texte le dit en mots (jamais « compte neuf »)', r2 && r2.error);
     dit(r2 && Number(r2.attendreMs) > 59 * 60000 && Number(r2.attendreMs) <= H, 'L1g … reprise quand la 1re place sort de l’heure (≈ 60 min)', r2 && r2.attendreMs);
     const f = robot.find((x) => x.k === 'plafond');
-    dit(f && f.v.mx === '5' && f.v.pq === 'montee' && f.v.mt === '10' && f.v.so && f.v.so.republier === 3, 'L1h … le journal du robot garde chiffres, cause, sortes', f);
+    dit(f && f.v.mx === '45' && f.v.cap === '50' && f.v.pq === 'reglage' && !('mt' in f.v) && f.v.so && f.v.so.republier === 45, 'L1h … le journal du robot garde chiffres, cause (son réglage), sortes', f);
     const G = vm.runInContext('GARDES_APP', c);
     const ph = f && G.rjPhrase({ id: 'x1', at: Date.now(), k: 'plafond', p: 'vinted', c: UID, v: f.v });
     const t = ph && c.rjEnTexte(ph, 'fr', Date.now());
-    dit(/^Limite de l’heure : 3\/5 \(compte neuf pour VRM : 10\/h cette semaine\) · 3 republication · reprise à \d\d:\d\d$/.test(t || ''), 'L1j … journal (fr) : « Limite de l’heure : 3/5 (compte neuf pour VRM : 10/h cette semaine) · 3 republication · reprise à … »', t);
+    dit(/^Limite de l’heure : 45\/45 \(ton réglage : 50\/h\) · 45 republication · reprise à \d\d:\d\d$/.test(t || ''), 'L1j … journal (fr) : « Limite de l’heure : 45/45 (ton réglage : 50/h) · 45 republication · reprise à … »', t);
     const te = ph && c.rjEnTexte(ph, 'en', Date.now());
-    dit(/^Hourly limit: 3\/5 \(account new to VRM: 10\/h this week\) · 3 relist/i.test(te || ''), 'L1k … journal (en)', te);
+    dit(/^Hourly limit: 45\/45 \(your setting: 50\/h\) · 45 relist/i.test(te || '') && !/new to VRM|this week/i.test(te || ''), 'L1k … journal (en)', te);
     // Témoin : un compte relié il y a longtemps prend 45 places automatiques, la règle d'avant.
     const { F: F2, c: c2 } = monde();
     let n = 0; for (let i = 0; i < 20; i++) { if ((await garde(c2, 'republier', 3)) === null) n++; else break; }
@@ -159,26 +163,28 @@ function ui(lang = 'fr') {
     const { c: cb0 } = monde();
     const cb = { limiteRangee: (x) => (typeof cb0.limiteRangee === 'function' ? cb0.limiteRangee(x) : x) };   // (le code d'avant : absente, le banc rapporte)
     // la limite telle que le fond la range avec l'attente de la série (`limiteRangee` : nombres, codes, la phrase dans les 5 langues)
-    const lim = cb.limiteRangee({ n: 3, max: 5, k: 3, cap: 50, reserve: 5, cause: 'montee', montee: 10, so: { republier: 3 } });
+    // (31 déc.) la cause « montee » n'est plus jamais produite (montée retirée) : la carte se juge sur SA cadence.
+    const lim = cb.limiteRangee({ n: 44, max: 45, k: 3, cap: 50, reserve: 5, cause: null, so: { republier: 42, favori: 2 } });
     const a = (l) => ({ etat: 'cours', ids: ['11', '12'], paires: { 11: { etape: 'fait' } }, prochain: t + 24 * 60000, attente: { code: 'plafond', jusqua: t + 24 * 60000, ...(l ? { limite: l } : {}) } });
     const U = ui('fr');
     const v = U.serieVoix(a(lim));
-    dit(/^Limite de l’heure : 3\/5, ce geste en prend 3 \(compte neuf pour VRM : 10\/h cette semaine, 5 gardées pour tes clics\) · 3 republication Reprend tout seul/.test(v.phrase), 'L5a la carte dit les chiffres, la cause, ce qui a pris les places', v.phrase);
+    dit(/^Limite de l’heure : 44\/45, ce geste en prend 3 \(ton réglage : 50\/h, 5 gardées pour tes clics\) · 42 republication, 2 favoris Reprend tout seul/.test(v.phrase), 'L5a la carte dit les chiffres, la cause (SON réglage), ce qui a pris les places', v.phrase);
     const v0 = U.serieVoix(a(null));
     dit(/^Limite d’actions de l’heure atteinte sur ce compte\./.test(v0.phrase), 'L5b sans `limite` (une attente d’avant) : la phrase d’avant', v0.phrase);
     const Ue = ui('en');
     const ve = Ue.limiteDite ? Ue.limiteDite(lim) : '';
-    dit(/^Hourly limit: 3\/5, this action needs 3 \(account new to VRM: 10\/h this week, 5 kept for your taps\) · 3 relist$/.test(ve), 'L5c en anglais', ve);
+    dit(/^Hourly limit: 44\/45, this action needs 3 \(your setting: 50\/h, 5 kept for your taps\) · 42 relist, 2 favourites$/.test(ve), 'L5c en anglais', ve);
     const vp = U.limiteDite ? U.limiteDite(cb.limiteRangee({ n: 18, max: 20, k: 3, cap: 50, reserve: 5, cause: 'prudence', prudence: t + 5 * H, so: { republier: 12, favori: 6, ailleurs: 2, bidon: 4 } })) : '';
     dit(/^Limite de l’heure : 18\/20, ce geste en prend 3 \(prudence jusqu’à \d\d:\d\d après un refus de Vinted, 5 gardées pour tes clics\) · 12 republication, 6 favoris, 2 autre navigateur$/.test(vp), 'L5d prudence + sortes (une sorte inconnue écartée)', vp);
-    const ld = cb.limiteRangee({ n: 3, max: 5, k: 3, cap: 50, reserve: 5, cause: 'montee', montee: 10, so: { republier: 3 } });
-    dit(ld && ld.t && ['fr', 'en', 'es', 'it', 'de'].every((g) => typeof ld.t[g] === 'string' && /3\/5/.test(ld.t[g]) && !/rj\.|\{/.test(ld.t[g])), 'L5e la phrase rangée dans les 5 langues, sans clé ni trou', ld && ld.t);
+    const ld = cb.limiteRangee({ n: 44, max: 45, k: 3, cap: 50, reserve: 5, cause: null, so: { republier: 42, favori: 2 } });
+    dit(ld && ld.t && ['fr', 'en', 'es', 'it', 'de'].every((g) => typeof ld.t[g] === 'string' && /44\/45/.test(ld.t[g]) && !/rj\.|\{/.test(ld.t[g])), 'L5e la phrase rangée dans les 5 langues, sans clé ni trou', ld && ld.t);
   }
   // ── L6 : garde-fous ─────────────────────────────────────────────────────────────────────────────────────────────
   {
     const { c } = monde();
-    const g = vm.runInContext('({ a: ACTIONS_MAX_HEURE, r: RESERVE_GESTES, p: PRUDENCE_ACTIONS_HEURE, m: MONTEE_PALIERS, s: ACTIONS_SANS_AUTRES })', c);
-    dit(g.a === 50 && g.r === 5 && g.p === 20 && JSON.stringify(g.m) === '[10,20,35]' && g.s === 25, 'L6 50/h, réserve 5, prudence 20/h, montée 10/20/35, moitié 25 : inchangés', null);
+    const g = vm.runInContext('({ a: ACTIONS_MAX_HEURE, r: RESERVE_GESTES, p: PRUDENCE_ACTIONS_HEURE, s: ACTIONS_SANS_AUTRES, mr: typeof MONTEE_RETIREE === "undefined" ? null : MONTEE_RETIREE, pm: plafondMontee(Date.now() - 3 * 864e5, Date.now()) })', c);
+    dit(g.a === 50 && g.r === 5 && g.p === 20 && g.s === 25, 'L6 50/h, réserve 5, prudence 20/h, moitié 25 : inchangés', g);
+    dit(g.mr === true && g.pm === null, 'L6b la montée en douceur RETIRÉE (31 déc., « même pour les nouveaux ») : un compte de 3 j n’a aucun palier', g);
   }
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
