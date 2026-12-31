@@ -550,7 +550,7 @@ export async function ecrireCopie(c, stock = stockageCopies()) {
   // d'aujourd'hui remis dedans.
   if (!c.coque) { try { const old = await stock.lire(c.owner, c.ecran); if (old && old.coque && old.jour === c.jour && old.owner === c.owner) { const h = coqueAvecEcran(old.coque.html, c.html); c = { ...c, coque: h ? { ...old.coque, html: h } : old.coque }; } } catch (_) {} }
   const ok = await stock.ecrire(c).catch(() => false);
-  if (ok) { _derniere.set(cle, empreinte + c.jour); noterIndex(c); }
+  if (ok) { _derniere.set(cle, empreinte + c.jour); noterIndex(c); _memoire.set(cle, c); }   // (31 déc., v19-vitesse) la page garde la plus récente : l'aperçu du prochain toucher
   return !!ok;
 }
 // Lire la copie montrable (null si aucune, d'un autre owner, d'un autre jour, d'une autre largeur).

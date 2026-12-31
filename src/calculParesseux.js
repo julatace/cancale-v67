@@ -61,7 +61,7 @@ export function useMemoParesseux(fn, deps, nom, ecran) {
   // dépendances qui ont CHANGÉ depuis le calcul précédent (leur rang dans la liste) — pour savoir quelle donnée le relance.
   const avant = useRef(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => paresseux(() => { noterDeps(nom, ecran, avant, deps); return fn(); }, nom, ecran), deps);
+  return useMemo(() => paresseux(() => { noterDeps(nom, ecran, avant, deps); const sonde = globalThis.__vrmSondeMemos; const t0 = sonde ? performance.now() : 0; const r = fn(); if (sonde) sonde(fn, deps, performance.now() - t0, false, nom); return r; }, nom, ecran), deps);
 }
 function noterDeps(nom, ecran, avant, deps) {
   try {
