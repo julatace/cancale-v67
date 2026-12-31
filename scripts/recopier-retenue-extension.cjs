@@ -6,7 +6,7 @@ const RACINE = path.join(__dirname, '..'), SRC = path.join(RACINE, 'src', 'reten
 const D = '// <retenue-regle>', F = '// </retenue-regle>';
 function fabriquer(src) {
   const a = src.lastIndexOf(D), b = src.indexOf(F, a); if (a < 0 || b < a) throw new Error('src/retenueLue.js : bornes introuvables');
-  return `${D} — COPIE FABRIQUÉE de src/retenueLue.js par scripts/recopier-retenue-extension.cjs (ne pas modifier à la main)\nconst RETENUE = (() => {\n${src.slice(a + D.length, b).trim()}\nreturn { RET_DEBUT, retenueDansJson, retenueDansTexte };\n})();\n${F}`;
+  return `${D} — COPIE FABRIQUÉE de src/retenueLue.js par scripts/recopier-retenue-extension.cjs (ne pas modifier à la main)\nconst RETENUE = (() => {\n${src.slice(a + D.length, b).trim()}\nreturn { RET_DEBUT, retenueDansJson, retenueDansTexte, cotisationsDansJson, cotisationsDansTexte, RET_PAGE };\n})();\n${F}`;
 }
 function bloc(bg) { const a = bg.indexOf(D + ' — COPIE'), b = bg.indexOf(F, a); return a < 0 || b < a ? null : { a, b: b + F.length, texte: bg.slice(a, b + F.length) }; }
 module.exports = { fabriquer, bloc };

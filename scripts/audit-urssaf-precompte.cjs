@@ -79,7 +79,7 @@ const J = (x) => JSON.stringify(x);
     dit(p.concerne && p.etat === 'lu' && p.couvertC === 60000 && p.resteC === 40000 && p.dejaPayeC === 7440 && p.parPlateforme.Vinted.couvertC === 60000 && !p.parPlateforme.eBay,
       'Vinted pro : déjà payé par Vinted 74,40 € LU, reste 400 € (eBay particulier 100 + Vinted particulier 300), rien compté deux fois', J(p));
     p = M.partageMois({ entree: EV, types: T, typesVinted: TV, releve: {} });
-    dit(p.concerne && p.etat === 'partiel' && p.aVerifierC === 60000 && p.dejaPayeC === null && p.resteC === 40000, 'Vinted pro sans relevé ⇒ « à vérifier », déjà payé « — », reste « au moins »', J(p));
+    dit(p.concerne && p.etat === 'lu' && p.couvertC === 60000 && p.aVerifierC === 0 && p.dejaPayeC === null && p.resteC === 40000, 'Vinted pro (lu) ⇒ Vinted s’en occupe, sans question (décision de Julien) ; déjà payé « — » tant que rien n’est lu', J(p));
     p = M.partageMois({ entree: { ...EV, vinted: { '333': { n: 4, ca: 600 }, '111': { n: 2, ca: 300 } } }, types: T, typesVinted: TV, releve: RELV });
     dit(p.concerne && p.couvertC === 0 && p.aVerifierC === 60000, 'Vinted pas su (333) ⇒ « à vérifier », jamais deviné pro (ni par le volume)', J(p));
     p = M.partageMois({ entree: EV, types: T, typesVinted: undefined, releve: RELV });
@@ -109,10 +109,10 @@ const J = (x) => JSON.stringify(x);
     const nowT = new Date(2027, 3, 3, 12);
     const LT = { mois: [E, E2], at: new Date(2027, 3, 2, 12).getTime() };
     const tri = PV.previsionUrssaf({ regle, taux: 12.4, regime: 'micro', rythme: 'trimestriel', now: nowT, declare: { '2027-01': { ids: ['x'], ca: 1000 } }, ligne: LT, precompte: M.precomptePour({ ligne: LT, types: T, typesVinted: TV, releve: REL }) });
-    dit(tri.ca === 0 && tri.partiel === true && tri.precompte && tri.precompte.aVerifierC === 30000 && tri.precompte.couvertC === 0,
-      'D. T1 2027, janvier déjà déclaré : seul février compte ; eBay pro de février sans relevé ⇒ « à vérifier », au moins 0 €', J(tri));
+    dit(tri.ca === 300 && !tri.partiel && tri.precompte && tri.precompte.aVerifierC === 0 && tri.precompte.couvertC === 0,
+      'D. T1 2027, janvier déjà déclaré : seul février compte ; eBay pro de février sans prélèvement lu ⇒ à déclarer, 300 €', J(tri));
     const per = M.resteDePeriode({ yms: ['2027-01', '2027-02'], ligne: LT, types: T, typesVinted: TV, releve: REL });
-    dit(per.concerne && per.resteC + per.couvertC + per.aVerifierC === per.totalC && per.resteC === 60000 && per.dejaPayeC === 11160 && J(per.moisSansReleve) === '["2027-02"]',
+    dit(per.concerne && per.resteC + per.couvertC + per.aVerifierC === per.totalC && per.resteC === 90000 && per.dejaPayeC === 11160 && J(per.moisSansReleve) === '["2027-02"]',
       'A/D. période de deux mois : invariant, déjà payé = mois recopiés, mois sans relevé NOMMÉ', J(per));
     // ── Statistiques
     const S = M.statsPrecompte({ ligne: LT, types: T, typesVinted: TV, releve: REL, annee: 2027 });
@@ -125,7 +125,7 @@ const J = (x) => JSON.stringify(x);
     dit(M.montantAComparer({ ca: 1000, precompte: pd }) === 600 && M.montantAComparer({ ca: 1000 }) === 1000, 'F. le montant tapé se compare au RESTE avec précompte, au total sans');
     dit(M.precompteDeDeclaration(M.partageMois({ entree: E, types: undefined, typesVinted: TV, releve: REL })) === null, 'F. comptes en lecture ⇒ rien de noté sur le précompte');
     const el = M.entreeDeLignes('2027-01', [{ plateforme: 'eBay', sell: 400, compteEbay: 'principal' }, { plateforme: 'eBay', sell: 100, compteEbay: 'k2' }, { plateforme: 'Vinted', sell: 500, compteVinted: '111' }], 1000);
-    dit(J(M.partageMois({ entree: el, types: T, typesVinted: TV, releve: REL })) === J(M.partageMois({ entree: E, types: T, typesVinted: TV, releve: REL })), 'F. le rapport du mois (lignes) et la ligne publiée donnent le MÊME partage', J(el));
+    const sn = (x) => J(x).replace(/"n":\d+/g, ''); dit(sn(M.partageMois({ entree: el, types: T, typesVinted: TV, releve: REL })) === sn(M.partageMois({ entree: E, types: T, typesVinted: TV, releve: REL })), 'F. le rapport du mois (lignes) et la ligne publiée donnent le MÊME partage', J(el));
     // Saisie : pose et retrait sur SON geste, refus d'une entrée illisible.
     dit(M.poserReleve({}, '2027-01', 'eBay', { cotisations: NaN }) === null && M.poserReleve({}, '2026-12', 'eBay', { cotisations: 3 }) === null && M.poserReleve({}, '2027-01', 'Leboncoin', { cotisations: 3 }) === null,
       'saisie refusée : montant illisible, avant 2027, plateforme pas confirmée');

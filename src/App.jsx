@@ -2443,7 +2443,7 @@ import { NotePaireVue } from './NotePaire.jsx';
 // ⟦→ ecrans/FeuillesRares.jsx #4⟧
 // ⟦→ ecrans/Feuilles.jsx #5⟧
 import { precomptePour, typesEbayDuRegistre, lireReleve, CLE_RELEVE_PRECOMPTE, CLE_RETENUES, PREMIER_MOIS_PRECOMPTE, montantHorsPrecompte, moisAParis, tauxEffectif } from "./urssafPrecompte.js";
-import { retenuesParTx, retenuesDuReleve, retenuesGlobales } from "./retenueLue.js";   // (31 déc.) la cotisation retenue par Vinted, lue
+import { retenuesParTx, retenuesDuReleve, retenuesGlobales, creditsDuReleve, cotisationsDesReleves } from "./retenueLue.js";   // (31 déc.) la cotisation retenue par Vinted, lue
 import { typesVintedDesProfils } from "./comptePro.js";
 import { CLE_COMPTES_PRO, lireRegistre as lireRegistreComptesPro, paysDuDomaineVinted } from "./comptesEntreprise.js";
 import { CLE_QUESTIONS, estPosee as estQuestionPosee, noterPosee as noterQuestionPosee } from "./questionsPosees.js";   // (23 déc.) une question répondue ne revient jamais   // (22 déc.) Vinted comme eBay : le type LU de chaque compte
@@ -11164,7 +11164,7 @@ const fetchVersementsVinted = async () => {
       // Petites lignes projetées (§4.4) ; une source illisible se tait, les autres datent.
       // (27 déc., v18-releves) + la première vue « finalisée » de chaque vente, figée par l'extension : elle prouve l'ANNÉE (src/versementPeriode.js).
       const [releveL, convL, emailsL, vuesL] = await Promise.all([
-        lireTout('id=like.harvest_%25_releve_%25&select=id,l:data->lignes,rt:data->retMois', { memo: true }).catch(() => null),   // (8 nov.) mémorisée comme les transactions
+        lireTout('id=like.harvest_%25_releve_%25&select=id,l:data->lignes,rt:data->retMois,cm:data->cotisMois', { memo: true }).catch(() => null),   // (8 nov.) mémorisée comme les transactions
         lireTout(VERSEMENT_CONV_SELECT, { memo: true }).catch(() => null),
         lireTout(VERSEMENT_EMAIL_SELECT, { memo: true }).catch(() => null),
         lireTout(VERSEMENT_VUES_SELECT, { memo: true }).catch(() => null),
@@ -11175,7 +11175,7 @@ const fetchVersementsVinted = async () => {
       try { releve = versementsDuReleveVerifies(releveL, rows); } catch (_) { releve = null; }
       const carteV = porterVerifReleve(datesDeVersement(rows, releve, convL, emailsL), releve);
       // (31 déc., cotisations 2027) Les cotisations retenues LUES, par n° de transaction (src/retenueLue.js) : posées à côté des dates, lues par `ventesDeclarables`.
-      try { if (carteV) Object.defineProperty(carteV, '__vrmRetenues', { value: retenuesParTx([...(convL || []), ...(emailsL || []).map((x) => ({ ...x, src: 'email' })), ...retenuesDuReleve(releveL)]), enumerable: false }); if (carteV) Object.defineProperty(carteV, '__vrmRetGlobales', { value: retenuesGlobales(releveL), enumerable: false }); } catch (_) { /* figée : rien de lu */ }
+      try { if (carteV) Object.defineProperty(carteV, '__vrmRetenues', { value: retenuesParTx([...(convL || []), ...(emailsL || []).map((x) => ({ ...x, src: 'email' })), ...retenuesDuReleve(releveL)]), enumerable: false }); if (carteV) Object.defineProperty(carteV, '__vrmRetGlobales', { value: retenuesGlobales(releveL), enumerable: false }); if (carteV) Object.defineProperty(carteV, '__vrmCotisMois', { value: cotisationsDesReleves(releveL), enumerable: false }); if (carteV) Object.defineProperty(carteV, '__vrmCredits', { value: creditsDuReleve(releveL), enumerable: false }); } catch (_) { /* figée : rien de lu */ }
       try { if (carteV) Object.defineProperty(carteV, '__vrmVues', { value: vuesFinalisees(vuesL), enumerable: false }); } catch (_) { /* figée : sans les vues */ }
       return carteV;
     } catch (_) { return null; }
@@ -11871,6 +11871,7 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
   // (31 déc., cotisations 2027) Les retenues LUES (`__vrmRetenues`, tx → { c }). Une vente remboursée APRÈS sa retenue sort du CA : elle est
   // rendue à part (`retenuesRendues`), l'URSSAF régularise. Avant le 1er janvier 2027, la carte est vide : rien ne change.
   const retenues = versements && versements.__vrmRetenues instanceof Map ? versements.__vrmRetenues : null, retenuesRendues = [];
+  const credits = versements && versements.__vrmCredits instanceof Map ? versements.__vrmCredits : null;
   const retDe = (tx) => (retenues && tx != null ? retenues.get(String(tx)) || null : null);
   let exclues = 0;
   const garde = (l) => { if (vus.has(l.id)) return false; vus.add(l.id); return true; };
@@ -11926,7 +11927,8 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
     const compteVinted = (o._acc && o._acc.vinted_user_id != null && String(o._acc.vinted_user_id)) || null;
     if (!t) { if (!vus.has(id)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vinted', eur, titre: o.title || '', masquee: masq, o, dateVente: o.date, compteVinted, ...ecartPro }); } continue; }
     const l = { id, plateforme: 'Vinted', ts: t, ym: ymDeTs(t), eur, titre: o.title || '', masquee: masq, o, dateVente: o.date, compteVinted, ...ecartPro };
-    { const x = retDe(tx); if (x && ymDeTs(t) >= '2027-01' && x.c <= Math.round(eur * 100)) { l.retC = x.c; if (x.taux != null) l.retTaux = x.taux; } }
+    { const x = retDe(tx); if (x && ymDeTs(t) >= '2027-01' && x.c <= Math.round(eur * 100)) { l.retC = x.c; if (x.taux != null) l.retTaux = x.taux; }
+      else if (!x && credits && ymDeTs(t) >= '2027-01' && tx != null && credits.get(String(tx)) === Math.round(eur * 100)) l.retNul = true; }   // créditée de son prix entier : LUE sans retenue
     if (garde(l)) lignes.push(place(l));
   }
   for (const v of (lbc || [])) {
@@ -12347,7 +12349,8 @@ const caDeclarableParMois = (lignes) => {
     // (22 déc., précompte eBay) le CA eBay du mois PAR COMPTE (réf.), pour séparer pro et particulier.
     if (l.plateforme === 'eBay' && l.compteEbay) { const q = (m.ebay || (m.ebay = {}))[l.compteEbay] || (m.ebay[l.compteEbay] = { n: 0, ca: 0 }); q.n += 1; q.ca += ca; }
     if (l.plateforme === 'Vinted' && l.compteVinted) { const q = (m.vinted || (m.vinted = {}))[l.compteVinted] || (m.vinted[l.compteVinted] = { n: 0, ca: 0 }); q.n += 1; q.ca += ca;
-      if (l.retC != null) { const x = q.ret || (q.ret = { n: 0, ca: 0, c: 0 }); x.n += 1; x.ca += ca; x.c += l.retC; } }   // (22 déc.) Vinted comme eBay ; (31 déc.) `ret` : les cotisations LUES retenues par Vinted
+      if (l.retC != null) { const x = q.ret || (q.ret = { n: 0, ca: 0, c: 0 }); x.n += 1; x.ca += ca; x.c += l.retC; }
+      else if (l.retNul) { const x = q.nul || (q.nul = { n: 0, ca: 0 }); x.n += 1; x.ca += ca; } }   // (22 déc.) Vinted comme eBay ; (31 déc.) `ret` : les cotisations LUES retenues par Vinted
     if (l.masquee) { m.nMasq += 1; m.caMasq += ca; }
     if (l.apres) { m.nApres += 1; m.caApres += ca; }
     if (l.moisVenteAvant) { m.nVenteAvant += 1; m.caVenteAvant += ca; m.venteAvant[l.moisVenteAvant] = (m.venteAvant[l.moisVenteAvant] || 0) + 1; }

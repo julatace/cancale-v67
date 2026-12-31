@@ -380,7 +380,7 @@ function PorteMonnaie({ pm, montant, Icon, enLecture = false, v3 = false }) {
   return (
     <Carte titre={tr('pm.titre')} attrs={enLecture ? { 'data-v2-bloc-attente': 'portemonnaie', 'aria-busy': 'true' } : { 'data-v2-bloc': 'portemonnaie', 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '', 'data-pm-lus': pm ? String(pm.n) : '0' } }>
       <CasesChiffres className="n-ccs-pm" cases={[
-        { cle: 'attente', icone: <Icon name="clock" size={18}/>, libelle: tr('pm.attente'), valeur: pm ? val(pm.attente) : null, sous: enLecture ? tr('v2.jour.lecture') : pm ? (lu || (v3 ? '\u00a0' : '')) : (v3 ? '\u00a0' : ''), enCours: enLecture || null },
+        { cle: 'attente', icone: <Icon name="clock" size={18}/>, libelle: tr('pm.attente'), valeur: pm ? val(pm.attente) : null, sous: enLecture ? tr('v2.jour.lecture') : pm ? ([pm.apres != null && !partiel ? tr('cot.apres', { x: montant(pm.apres) }) : '', lu].filter(Boolean).join(' · ') || (v3 ? '\u00a0' : '')) : (v3 ? '\u00a0' : ''), enCours: enLecture || null },
         { cle: 'dispo', icone: <Icon name="euro" size={18}/>, libelle: tr('pm.dispo'), valeur: pm ? val(pm.dispo) : null, sous: v3 ? '\u00a0' : '', enCours: enLecture || null },
       ]}/>
       {/* (8 déc., moins-de-phrases — « que des boutons sinon ») rien lu ⇒ « — » et le geste en BOUTON (avant : « Ouvre ton porte-monnaie Vinted »). */}
@@ -1087,8 +1087,8 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     // un fait : un « 0 € » vieux de 38 jours s'écrit « — », et l'âge de la lecture se dit sous LES DEUX montants (même mise en page).
     const pmVieux = !!pm && Number.isFinite(pm.jours) && pm.jours >= 7;
     const sousZero = pmVieux ? tr('v4.pm.zeroIlYa', { n: pm.jours }) : dispoZero ? (Number.isFinite(pm.jours) && pm.jours >= 1 ? tr('v4.pm.zeroIlYa', { n: pm.jours }) : tr('v4.pm.zeroLu')) : undefined;
-    const sousAttente = sousPm !== undefined ? sousPm : pmVieux ? sousZero : sousZero !== undefined ? '' : undefined;
-    const sousDispo = sousPm !== undefined ? sousPm : sousZero;
+    const sousAttente = sousPm !== undefined ? sousPm : pmVieux ? sousZero : pm && pm.apres != null ? tr('cot.apres', { x: montant(pm.apres) }) : sousZero !== undefined ? '' : undefined;
+    const sousDispo = sousPm !== undefined ? sousPm : sousZero === undefined && !pmVieux && pm && pm.apres != null ? '' : sousZero;
     // (13 déc., chiffres incohérents n° 15) Ces deux cases sont le PORTE-MONNAIE lu chez Vinted : « En attente » et « Disponible », les
     // noms du porte-monnaie d'Argent (sur Argent, « En attente » nommait AUSSI l'argent à venir des ventes en cours : renommé là-bas
     // « Argent à venir »). Toucher ouvre ce porte-monnaie, où les deux montants se retrouvent compte par compte (src/argentRepli.js).

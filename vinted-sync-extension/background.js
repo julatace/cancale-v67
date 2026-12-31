@@ -6738,6 +6738,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   // peut porter les mouvements sans porter de solde, et il n'y a qu'une ligne
   // `billing` par compte — c'est elle qui écrasait le relevé (§5.91).
   if (type === 'billing') { try { await storeReleve(uid, parsed, domain, sourceUrl); } catch (_) {} }
+  if (type === 'billing') { try { await rangerCotisationsVinted(uid, RETENUE.cotisationsDansJson(parsed), domain, { source: sourceUrl, brut: parsed }); } catch (_) {} }
   if (type === 'billing' && !estPorteMonnaie(parsed)) {
     noterDiag('ignore_billing_hors_sujet');
     // ⚠️ LES BOOSTS (3 octobre) : « les boosts, c'est à toi de les capter ».
@@ -7044,6 +7045,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
   }
   // 5.366 : il est LÀ — un vrai geste (isTrusted) dans un onglet du site (content.js, vc.js).
   // La plateforme vient de l'ADRESSE de l'onglet, jamais du message.
+  if (msg && msg.from === 'vrm-cotisations' && typeof msg.texte === 'string') { cotisationsDePage(msg, sender).then(sendResponse, () => sendResponse({ ok: false })); return true; }
   if (msg && msg.from === 'vrm-presence' && msg.action === 'la') {
     let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
     const pf = /(^|\.)vinted\.[a-z.]+$/i.test(hote) ? 'vinted' : /(^|\.)vestiairecollective\.com$/i.test(hote) ? 'vestiaire' : /(^|\.)leboncoin\.fr$/i.test(hote) ? 'leboncoin' : '';
@@ -12650,6 +12652,27 @@ async function noterEtatReleve(uid, e) {
     cur[String(uid)] = { ...e, at: Date.now() };
     await chrome.storage.local.set({ [RELEVE_ETAT]: cur });
   } catch (_) {}
+}
+
+// (31 déc., cotisations 2027) LA PAGE « COTISATIONS SOCIALES (URSSAF) » DU PORTE-MONNAIE, par compte : un bloc par mois (src/retenueLue.js).
+// Lecture PASSIVE seule (la réponse que la page charge, sinon son texte) : aucune requête, aucune adresse devinée. Les mois lus s'ajoutent
+// aux mois connus ; une relecture ratée n'écrit rien. Forme inconnue ⇒ les noms de clés seulement, une fois par jour, jamais une valeur.
+async function rangerCotisationsVinted(uid, mois, domain, { source = '', brut = null } = {}) {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return false;
+  if (!mois) { if (brut && /social|urssaf|cotis|withh/i.test(String(source || ''))) { noterDiag('cotisations_forme_inconnue'); await noterFormeReleve(`${uid}`, brut, source); } return false; }
+  const id = `harvest_${uid}_releve_cotisations`; let avant = null;
+  try { const r = await sbGet(`app_data?id=eq.${encodeURIComponent(id)}&select=cm:data->cotisMois`); if (!Array.isArray(r)) return false; avant = (r[0] && r[0].cm) || {}; } catch (_) { return false; }
+  const apres = { ...avant, ...mois }; if (JSON.stringify(apres) === JSON.stringify(avant)) { noterDiag('cotisations_inchangees'); return true; }
+  const ok = await supabaseUpsert('app_data', [{ id, data: { type: 'cotisations_vinted', uid: String(uid), domain: domain || 'www.vinted.fr', capturedAt: new Date().toISOString(), cotisMois: apres } }], 'id');
+  noterDiag(ok === false ? 'cotisations_ecriture_ratee' : 'cotisations_ecrites'); return ok !== false;
+}
+// Le repli : le texte de la page ouverte (content.js), compte de l'onglet, une fois par jour et par texte.
+async function cotisationsDePage(msg, sender) {
+  let h = ''; try { h = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
+  if (!/(^|\.)vinted\.[a-z.]+$/i.test(h)) return { ok: false };
+  const mois = RETENUE.cotisationsDansTexte(msg.texte); if (!mois) { noterDiag('cotisations_page_illisible'); return { ok: false }; }
+  const uid = await compteConnecte(h); if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false };
+  return { ok: await rangerCotisationsVinted(String(uid), mois, h) };
 }
 
 // Range le relevé dans SA ligne, une par compte et par mois. Appelé depuis les
@@ -19265,6 +19288,7 @@ async function storeHarvestRowBrut(uid, type, payload, domain, opts) {
   // Idem côté moisson active — depuis le payload BRUT : l'allègement ne touche
   // pas `billing` aujourd'hui, mais un relevé ne doit pas dépendre de ça.
   if (type === 'billing') { try { await storeReleve(uid, brut, domain, opts && opts.source); } catch (_) {} }
+  if (type === 'billing') { try { await rangerCotisationsVinted(uid, RETENUE.cotisationsDansJson(brut), domain, { source: opts && opts.source, brut }); } catch (_) {} }
   if (type === 'billing' && !estPorteMonnaie(payload)) return 'hors-sujet';
   let capturePrevue = false, fenetreCmd = null;
   const maintenant = new Date().toISOString();
@@ -59822,7 +59846,57 @@ function retenueDansTexte(texte, prixC = null) {
   }
   return retJuger(montants, taux, prixC);
 }
-return { RET_DEBUT, retenueDansJson, retenueDansTexte };
+// ── LA PAGE « COTISATIONS SOCIALES (URSSAF) » DU PORTE-MONNAIE (31 déc. 2026, montrée par Julien) : LA SOURCE DE VÉRITÉ ───────────────
+// Un bloc par mois : le taux de prélèvement (trois décimales, propre au vendeur), le chiffre d'affaires, les cotisations ; ou « Aucun taux
+// de prélèvement ». L'adresse et les noms des champs ne sont pas connus : on reconnaît la FORME. Rend { 'AAAA-MM': { t, ca, c } | { sans: true } }
+// (t en %, ca et c en centimes), ou null. Un bloc qui se contredit (cotisations ≠ CA × taux) n'est pas gardé.
+const RET_PAGE = /urssaf|cotisations? sociales?|social (?:security )?contributions?|(?:contribuciones|cotizaciones) sociales|contributi (?:sociali|previdenziali)|sozial(?:versicherungs)?beitr/i;
+const RET_MOIS = [['janvier', 'january', 'enero', 'gennaio', 'januar'], ['fevrier', 'february', 'febrero', 'febbraio', 'februar'], ['mars', 'march', 'marzo', 'maerz', 'marz'], ['avril', 'april', 'abril', 'aprile'], ['mai', 'may', 'mayo', 'maggio'], ['juin', 'june', 'junio', 'giugno', 'juni'],
+  ['juillet', 'july', 'julio', 'luglio', 'juli'], ['aout', 'august', 'agosto'], ['septembre', 'september', 'septiembre', 'settembre'], ['octobre', 'october', 'octubre', 'ottobre', 'oktober'], ['novembre', 'november', 'noviembre'], ['decembre', 'december', 'diciembre', 'dicembre', 'dezember']];
+const RET_SANS = /aucun taux|no (?:withholding |deduction |contribution )?rate|sin (?:tipo|tasa|porcentaje)|ning[uú]n (?:tipo|porcentaje)|ningun[ao] tasa|nessun[ao]? (?:aliquota|tasso)|nessun['’]aliquota|kein(?:en?)? (?:\S+ )?(?:satz|\S*satz)/i;
+function retBloc(t, ca, c) {
+  if (!Number.isSafeInteger(ca) || !Number.isSafeInteger(c) || ca < 0 || c < 0 || !(t >= 0 && t <= 35)) return null;
+  // Vinted arrondit vente par vente : un écart d'un centime par vente se voit, jamais un autre taux.
+  return Math.abs(c - (ca * t) / 100) <= Math.max(3, ca * 0.002) ? { t, ca, c } : null;
+}
+function cotisationsDansJson(racine) {
+  const out = {}; let vus = 0, doute = false;
+  const feuilles = (o, pre, prof, L) => { for (const k of Object.keys(o).slice(0, 60)) { const v = o[k], ch = pre ? `${pre}.${k}` : k; if (v && typeof v === 'object' && !Array.isArray(v)) { if (v.amount != null && typeof v.amount !== 'object') L.push([ch, v.amount, v.currency_code || v.currency || 'EUR']); else if (prof < 3) feuilles(v, ch, prof + 1, L); } else if (!Array.isArray(v)) L.push([ch, v, null]); } return L; };
+  const moisDe = (L) => { const y = L.find(([k, v]) => /(?:^|[._])year$|annee/i.test(k) && /^20\d\d$/.test(String(v))), m = L.find(([k, v]) => /(?:^|[._])month$|mois/i.test(k) && /^(?:0?[1-9]|1[0-2])$/.test(String(v))); if (y && m) return `${y[1]}-${String(m[1]).padStart(2, '0')}`;
+    const s = L.find(([k, v]) => /month|period|date|mois|start/i.test(k) && /^20\d\d-(?:0[1-9]|1[0-2])(?:-|$)/.test(String(v))); return s ? String(s[1]).slice(0, 7) : ''; };
+  const marche = (v, contexte, prof) => {
+    if (prof > 8 || v == null || typeof v !== 'object' || vus > 4000) return; vus += 1;
+    if (Array.isArray(v)) { for (const x of v.slice(0, 60)) marche(x, contexte, prof + 1); return; }
+    const L = feuilles(v, '', 0, []), ym = moisDe(L), ici = contexte || L.some(([k]) => /social|cotis|urssaf|contribution/i.test(k));
+    if (ym && ici) {
+      const de = (re, non) => L.filter(([k]) => re.test(k) && !(non && non.test(k))), T = de(/rate|taux|percent/i), CA = de(/turnover|revenue|sales|chiffre|earning|income|base/i, /rate|taux|percent|count|number/i), C = de(/social|contribution|cotis|urssaf|withh|deduct/i, /rate|taux|percent|turnover|revenue|sales|chiffre|base|count|number|title|text|label|url|(?:^|_)id$/i);
+      if (T.length === 1 && [...CA, ...C].every((x) => !x[2] || String(x[2]).toUpperCase() === 'EUR')) {
+        const vide = (X) => X.every((x) => x[1] == null || x[1] === '' || retNombre(x[1]) === 0), t0 = T[0][1] == null || T[0][1] === '' ? null : retNombre(T[0][1]);
+        const b = t0 == null && (T[0][1] == null || T[0][1] === '') && vide(CA) && vide(C) ? { sans: true } : t0 != null && CA.length === 1 && C.length === 1 && retNombre(CA[0][1]) != null && retNombre(C[0][1]) != null ? retBloc(t0 > 0 && t0 < 1 ? Math.round(t0 * 1e5) / 1e3 : t0, Math.round(retNombre(CA[0][1]) * 100), Math.round(retNombre(C[0][1]) * 100)) : null;
+        if (b) { if (out[ym] && JSON.stringify(out[ym]) !== JSON.stringify(b)) doute = true; out[ym] = b; }
+        return;
+      }
+    }
+    for (const k of Object.keys(v).slice(0, 120)) marche(v[k], contexte || RET_CLE.test(k), prof + 1);
+  };
+  marche(racine, false, 0);
+  return doute || !Object.keys(out).length ? null : out;
+}
+// La page elle-même (repli) : son texte, dans les cinq langues. Le titre doit parler de cotisations sociales.
+function cotisationsDansTexte(texte) {
+  const t = String(texte == null ? '' : texte).slice(0, 12000).replace(/[\u00a0\u202f\u2009]/g, ' '); if (!RET_PAGE.test(t)) return null;
+  const plat = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const noms = RET_MOIS.map((l, i) => l.map((n) => [n, i + 1])).flat().sort((a, b) => b[0].length - a[0].length), re = new RegExp(`(?:^|[^a-z])(${noms.map((x) => x[0]).join('|')})(?: de| del)? (20\\d\\d)(?!\\d)`, 'g'), T = []; let m;
+  while ((m = re.exec(plat))) T.push({ ym: `${m[2]}-${String(noms.find((x) => x[0] === m[1])[1]).padStart(2, '0')}`, a: m.index + m[0].length, d: m.index });
+  const out = {};
+  for (let i = 0; i < T.length; i++) {
+    const b = plat.slice(T[i].a, i + 1 < T.length ? T[i + 1].d : T[i].a + 260), tx = [...b.matchAll(/(\d{1,2}(?:[.,]\d{1,3})?) ?%/g)].map((x) => Number(x[1].replace(',', '.'))), eu = [...b.matchAll(/(?:€ ?)?(\d{1,3}(?:[ .,]\d{3})*|\d+)[.,](\d{2})(?!\d)(?! ?%)/g)].map((x) => Number(x[1].replace(/\D/g, '')) * 100 + Number(x[2]));
+    const x = tx.length === 1 && eu.length === 2 ? retBloc(tx[0], eu[0], eu[1]) : !tx.length && !eu.length && RET_SANS.test(b.slice(0, 90)) ? { sans: true } : null;
+    if (!x) continue; if (out[T[i].ym]) return null; out[T[i].ym] = x;
+  }
+  return Object.keys(out).length ? out : null;
+}
+return { RET_DEBUT, retenueDansJson, retenueDansTexte, cotisationsDansJson, cotisationsDansTexte, RET_PAGE };
 })();
 // </retenue-regle>
 const prixVenteC = (t) => { const o = t && t.offer && t.offer.price, n = o && (!o.currency_code || o.currency_code === 'EUR') ? Number(String(o.amount == null ? '' : o.amount).replace(',', '.')) : NaN; return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
