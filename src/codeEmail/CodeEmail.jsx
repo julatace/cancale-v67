@@ -44,7 +44,8 @@ export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoy
   const envoye = React.useRef('');
   const vivant = React.useRef(true);
   const verrou = useVerrouCode('email:' + String(email || ''));
-  React.useEffect(() => () => { vivant.current = false; }, []);
+  const pause = React.useRef(null);
+  React.useEffect(() => () => { vivant.current = false; if (pause.current) clearTimeout(pause.current); }, []);
   React.useEffect(() => { const t = setTimeout(() => { try { champ.current && champ.current.focus({ preventScroll: true }); } catch (_) {} }, 250); return () => clearTimeout(t); }, []);
 
   // Le champ garde la main après un refus (la frappe suivante repart de la case 1) — la secousse remonte le bloc des cases.
@@ -68,8 +69,17 @@ export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoy
     const v = saisie(code, brut, etat === 'refuse');
     if (etat === 'refuse' && v !== code) { setEtat('saisie'); setMessage(''); }
     setCode(v);
-    // Le 6e chiffre (ou un code collé entier) envoie seul, une fois par valeur.
-    if (complet(v) && (v.length === LONGUEUR_CODE || v.length - chiffresDe(code).length > 1)) valider(v);
+    // Le dernier chiffre (ou un code collé entier) envoie seul, une fois par valeur.
+    if (pause.current) { clearTimeout(pause.current); pause.current = null; }
+    const saut = v.length - chiffresDe(code).length > 1;
+    if (complet(v) && (v.length === LONGUEUR_CODE || saut)) { valider(v); return; }
+    // (31 déc., Julien : l'e-mail portait 6 chiffres, l'écran 8 cases, rien ne partait) Un code de 6 ou 7 chiffres arrivé
+    //   d'un coup (remplissage de l'iPhone, « one-time-code ») part aussitôt ; tapé à la main, il part après une pause d'1,2 s
+    //   sans nouveau chiffre — jamais pendant qu'on tape un code à 8.
+    if (validable(v) && !complet(v)) {
+      if (saut) { valider(v); return; }
+      pause.current = setTimeout(() => { pause.current = null; if (vivant.current) valider(v); }, 1200);
+    }
   };
 
   // Une demande à la fois (un double toucher n'envoie qu'un e-mail) ; un refus se dit comme une erreur (role="alert").
