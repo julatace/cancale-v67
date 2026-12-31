@@ -154,7 +154,10 @@
   :root:root body .v4st .v4st-pilules { padding: 0 0 4px !important; margin: 0 0 16px !important; }
   :root:root body .v4st .v4st-pilules[data-stock-filtre-site] { padding: 0 !important; margin: 0 !important; }
   /* Les pointures à l'ordinateur : toutes visibles (la rangée était rognée en haut, en bas et à droite). */
-  :root:root body .vrm-ms-stock .ro-deux .n-i29-puces { flex-wrap: wrap !important; overflow: visible !important; padding: 2px !important; margin: 0 0 16px !important; }
+  :root:root body .vrm-ms-stock .ro-deux .n-i29-puces { flex-wrap: wrap !important; gap: 8px !important; height: auto !important; max-height: none !important; overflow: visible !important; padding: 2px !important; margin: 0 0 16px !important; }
   /* « Choisir » tenait à cheval sur la première rangée : la ligne de titre prend sa hauteur. */
   :root:root body .vrm-ms-stock [data-sr-groupe="rangees"] > .n-groupe-tete { display: flex !important; align-items: center !important; justify-content: space-between !important; min-height: 44px !important; height: auto !important; }
+  :root:root body .vrm-ms-stock .ro-deux .n-i29-puces > .n-i29-puce { height: 32px !important; min-height: 32px !important; }
+  /* L'aperçu de « Personnaliser » à l'ordinateur : dix colonnes tiennent en entier. */
+  @media (min-width: 900px) { :root:root body .n-feuille.sm-feuille .sm-perso-apercu:not(.is-portant) .sm-bati { zoom: .78; } }
 }
