@@ -11256,7 +11256,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // Le code de retrait ne se montre que tant qu'il sert (payé, expédié, au point) : pas sur un achat reçu, annulé ou en litige.
   const codeAc9 = (a) => (a.code && ['relais', 'expedie', 'paye'].includes(a.etat) ? a.code : (a.kops && a.kops.code && a.etat === 'relais' ? a.kops.code : ''));
   const luAc9 = (at) => (at ? TU('ac9_lu', { quand: depuis(at) || TU('d_instant') }) : '—');
-  const suiviAc9 = (a) => (a.suivi || a.transporteur ? `${a.transporteur ? esc(a.transporteur) : ''}${a.transporteur && a.suivi ? ' · ' : ''}${a.suivi ? `<span data-achat-suivi="${esc(a.suivi)}">${esc(a.suivi)}</span>` : ''}` : `<span data-achat-suivi="">${esc(TU('ac9_sans_suivi'))}</span>`);
+  const suiviAc9 = (a) => (a.suivi || a.transporteur ? `${a.transporteur ? esc(nomTransp9(a.transporteur) || a.transporteur) : ''}${a.transporteur && a.suivi ? ' · ' : ''}${a.suivi ? `<span data-achat-suivi="${esc(a.suivi)}">${esc(a.suivi)}</span>` : ''}` : `<span data-achat-suivi="">${esc(TU('ac9_sans_suivi'))}</span>`);
   const lienAc9 = (a) => (a.tx ? `${VINTED_ICI}/transactions/${encodeURIComponent(a.tx)}` : '');
   // Le reçu, tel que l'e-mail de Vinted l'écrit : le montant payé et ses lignes, l'article, la date, le n° de transaction. Rien n'est calculé.
   function ecrireRecu9(w, r) {
@@ -11364,13 +11364,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (kopsOk && kops) for (const g of kops.seuls || []) for (const k of g.achats || []) if (relaisKopsAc9(k)) colis.push(colisKopsAc9(k, g.nom));
     return colis;
   }
-  const nomTransp9 = (k) => ({ mondialrelay: 'Mondial Relay', chronopost: 'Chronopost', vinted: 'Vinted Go', colissimo: 'Colissimo', relaiscolis: 'Relais Colis', ups: 'UPS', dpd: 'DPD', dhl: 'DHL', gls: 'GLS', autre: '' }[String(k || '').toLowerCase()] ?? String(k || ''));
+  const nomTransp9 = (k) => ({ mondialrelay: 'Mondial Relay', chronopost: 'Chronopost', vinted: 'Vinted Go', colissimo: 'Colissimo', relaiscolis: 'Relais Colis', ups: 'UPS', dpd: 'DPD', dhl: 'DHL', gls: 'GLS', autre: '' }[String(k || '').toLowerCase()] ?? ((U.cleTransp && U.nomTransp && U.nomTransp(U.cleTransp(k))) || String(k || '')));   // « MONDIAL » s'écrit « Mondial Relay » (la règle de l'app)
   const relaisKopsAc9 = (k) => !!(k && k.code && /relais|disponible|point|retirer/i.test(String(k.statut || '')));
   const colisKopsAc9 = (k, nom) => ({ titre: k.titre, transporteur: k.transporteur, photo: k.photo, prix: k.prix, code: k.code, point: k.point ? k.point + (k.ville ? ', ' + k.ville : '') : '', compte: k.compte || nom || '', suivi: suiviAc9(k), lien: '', id: k.cle, lu: k.luAt, kops: true });
   // Pas de photo lue ⇒ une silhouette neutre (jamais un carré vide, jamais une autre photo).
   const vigAc9 = (u) => { const h = vignette(u); return h.startsWith('<img') ? h : '<span class="vig aa9-sil" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg></span>'; };
   // 5.811 (27 déc., Julien, photo de cette page : « regarde ça comment c'est moche ») — « À RETIRER » EN CARTES, comme dans l'app : le relais, la photo
-  const cleTr11 = (v) => { const k = String(v || '').toLowerCase().replace(/[^a-z]/g, ''); return ({ vintedgo: 'vinted', mondialrelay: 'mondialrelay', inpost: 'mondialrelay', pickup: 'chronopost', relaispickup: 'chronopost' })[k] || k; };
+  const cleTr11 = (v) => { const u = U.cleTransp ? U.cleTransp(v) : null; if (u) return u; const k = String(v || '').toLowerCase().replace(/[^a-z]/g, ''); return ({ vintedgo: 'vinted', mondialrelay: 'mondialrelay', inpost: 'mondialrelay', pickup: 'chronopost', relaispickup: 'chronopost' })[k] || k; };
   const casse11 = (s) => String(s || '').replace(/([^\s,’']+)/g, (m, x, i) => (/^(?:du|de|des|la|le|les|et|au|aux|sur|rue|avenue|place|quai|boulevard|chemin|route)$/i.test(m) && i > 0 && !/,\s*$/.test(String(s).slice(0, i)) ? m.toLowerCase() : /^[A-ZÀ-ÖØ-Þ-]{3,}$/.test(m) ? m.toLowerCase().replace(/(^|-)(\S)/g, (y, a, b) => a + b.toUpperCase()) : m));
   const jours11 = (d) => { const t = Date.parse(d + 'T12:00:00'); return Number.isFinite(t) ? Math.round((t - new Date().setHours(12, 0, 0, 0)) / 864e5) : null; };
   function anneau11(d) {

@@ -6,6 +6,7 @@
 //   V5 un groupe d'une vente n'a pas de vide sous elle ;   V6 Paramètres : pas de « — » là où il n'y a rien à lire ;
 //   V7 Gestion sans offre lue : la raison ET « Réessayer », qui relit ;   V8 au téléphone, pas de volet « Choisis une conversation » sous la liste ;
 //   V9 au téléphone, le prix d'une annonce est aligné à droite et son état ne sort pas de la ligne.
+//   V10 le transporteur d'un colis à retirer est nommé et dessiné par la règle de l'app (`cleTransp`), jamais son code brut.
 //  Preuve : BANC_EXT=<arbre d'avant>/vinted-sync-extension ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -18,7 +19,7 @@ const R = 'document.getElementById("vrm-badge").shadowRoot';
 
 async function jouer(nav, w, sansOffre) {
   const T0 = Date.now(), abo = await vrmDe('plein'), tel = w < 600; let m = null, coupe = !!sansOffre;
-  m = await P.monde({ vrm: async (q) => (q.mode === 'abonnement' ? (coupe ? { reseau: true } : abo) : m ? m.sv.vrm(q) : null), lignes: lignesDe('plein', T0), store: { vrmApparence: 'sombre', vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: T0 - P.J } } } });
+  m = await P.monde({ vrm: async (q) => (q.mode === 'abonnement' ? (coupe ? { reseau: true } : abo) : m ? m.sv.vrm(q) : null), lignes: JSON.parse(JSON.stringify(lignesDe('plein', T0)).replace(/"Mondial Relay"/g, '"MONDIAL"')), store: { vrmApparence: 'sombre', vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: T0 - P.J } } } });
   const t = await P.ouvrir(nav, m, { largeur: w, hauteur: tel ? 1500 : 1000, mobile: tel, orion: false, scheme: 'dark', robot: true, complet: true, images: (u) => basketSvg(u) });
   const lire = (f, a) => t.pg.evaluate(`(${f})(${R}, ${JSON.stringify(a === undefined ? null : a)})`);
   const page = async (k) => { await lire(async (r, k) => { const b = () => [...r.querySelectorAll(`[data-onglet-b="${k}"]`)].find((x) => x.getClientRects().length); if (!b()) { const q = r.querySelector('[data-vx-plus]'); if (q) { q.click(); await new Promise((f) => setTimeout(f, 250)); } } const x = b(); if (x) x.click(); }, k); await calme(t.pg); };
@@ -48,6 +49,9 @@ async function jouer(nav, w, sansOffre) {
     const diff = Object.entries(g.groupes).filter(([k, v]) => g.onglets[k] !== v);
     dit(Object.keys(g.groupes).length >= 3 && !diff.length, `V2 ${w} : chaque groupe de Ventes a le nombre de son onglet`, { diff, onglets: g.onglets });
     dit(g.vides.every((v) => v <= 2), `V5 ${w} : aucun vide sous la dernière vente d'un groupe`, g.vides);
+    await page('achats');
+    const tr = await lire((r) => { const c = r.querySelector('.cc11'); return c ? { texte: (c.querySelector('.cc11-s') || {}).textContent, logo: !c.querySelector('header .cc11-pin') } : null; });
+    dit(tr && /^Mondial Relay/.test(tr.texte) && tr.logo, `V10 ${w} : « MONDIAL » s'écrit « Mondial Relay », avec son logo`, tr);
     if (tel) { await page('messages'); const v = await lire((r) => { const x = r.querySelector('.volet5 > .vide5'); return !!(x && x.getClientRects().length); }); dit(!v, 'V8 390 : pas de volet vide sous la liste des messages', v); }
     await page('parametres');
     const s = await lire((r) => ({ auto: (r.querySelector('.pm17-a small') || {}).textContent, tirets: [...r.querySelectorAll('.pm17-t .pm17-v')].filter((x) => x.getClientRects().length && x.textContent.trim() === '—').length }));

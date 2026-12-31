@@ -48,7 +48,7 @@ function lignesDe(monde, T0) {
 const PLAN = { starter: 'extension', gratuit: 'gratuit' };
 async function vrmDe(monde) {   // la vraie règle des offres (api/_lib/plan-regle.js), la réponse à la forme de `mode=abonnement`
   const R = await import(require('url').pathToFileURL(path.join(P.RACINE, 'api', '_lib', 'plan-regle.js')).href), plan = PLAN[monde] || 'pro';
-  return { status: 200, body: { ok: true, connecte: true, actif: plan !== 'gratuit', statut: plan === 'gratuit' ? null : 'active', plan, obligatoire: true, droits: R.droitsDuPlan(plan), ouvertes: ['vinted', 'ebay'], comptesVinted: { plafond: plan === 'gratuit' ? 1 : 5, utilises: 1 },
+  return { status: 200, body: { ok: true, connecte: true, actif: plan !== 'gratuit', statut: plan === 'gratuit' ? null : 'active', plan, obligatoire: true, droits: R.droitsDuPlan(plan), ouvertes: ['vinted', 'ebay'], comptesVinted: { plafond: plan === 'gratuit' ? 1 : 5, utilises: plan === 'gratuit' ? 1 : 2 },
     quotas: plan === 'gratuit' ? Object.fromEntries(['republication', 'favori', 'offre'].map((k) => [k, { plafond: 5, utilise: 2, periode: 'mois', cle: new Date().toISOString().slice(0, 7) }])) : null } };
 }
 async function calme(pg, max = 5000) { let a = ''; const f = Date.now() + max; let n = 0; while (Date.now() < f) { await pg.waitForTimeout(200); const e = await pg.evaluate(() => { const h = document.getElementById('vrm-badge'); return h && h.shadowRoot ? h.shadowRoot.innerHTML.length : 0; }); if (e === a) { if (++n >= 2) return; } else n = 0; a = e; } }
