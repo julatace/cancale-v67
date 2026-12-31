@@ -7621,6 +7621,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       carteAchats(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
+    // (31 déc., `relierpanneau`) LE tableau « Relier » du panneau : le compte de l'onglet seul ; SON « Oui », « Annuler », « Délier ».
+    if (msg && msg.from === 'vrm-badge' && (msg.action === 'relierTableau' || msg.action === 'relierPoser')) { (msg.action === 'relierTableau' ? relierTableau : relierPoser)(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 5.744 : SON toucher « Relier » / « Non » sur une suggestion Kops (rangé dans l'extension, rien n'est envoyé à Vinted).
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'achatsLier') {
       achatsLier(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
@@ -49393,7 +49395,7 @@ const FICHIERS_PDF = ['pdf-lib.min.js', 'pdf.min.js', 'pdf.worker.min.js', 'vrm-
 //  qui s'ouvre) ; ils sont injectés dans CET onglet, CE cadre, dans l'ordre du manifeste d'avant, une fois par page. Fichiers du
 //  paquet seulement (aucun code distant). Orion, Firefox, Safari les gardent déclarés (scripts/zip-extension.cjs).
 //  JSON strict, relu tel quel par scripts/zip-extension.cjs et scripts/audit-panneau-demande.cjs.
-const FICHIERS_PANNEAU = ["vrm-depot.js", "vrm-vrac-regles.js", "vrm-annonce-form.js", "vrm-vrac.js", "vrm-parrainage.js", "vrm-mails-regles.js", "vrm-mails.js", "vrm-pages.js", "vrm-gestion-regles.js", "vrm-gestion-mots.js", "vrm-gestion.js", "vrm-cloud.js", "vrm-tuto.js"];   // <fichiers-panneau>
+const FICHIERS_PANNEAU = ["vrm-depot.js", "vrm-vrac-regles.js", "vrm-annonce-form.js", "vrm-vrac.js", "vrm-parrainage.js", "vrm-mails-regles.js", "vrm-mails.js", "vrm-pages.js", "vrm-relier.js", "vrm-gestion-regles.js", "vrm-gestion-mots.js", "vrm-gestion.js", "vrm-cloud.js", "vrm-tuto.js"];   // <fichiers-panneau>
 async function chargerPanneauOnglet(sender) {
   const tabId = sender && sender.tab && sender.tab.id;
   if (!Number.isInteger(tabId)) return { ok: false, code: 'sans-onglet' };
@@ -49884,6 +49886,167 @@ async function achatsLiensMiroir(owner, v) {
   const r = await supabaseUpsert('app_data', [{ id, data: { type: 'achats_liens', v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, n: Object.keys(garde).length, liens: garde } }], 'id');
   noterDiag(r === false ? 'achats_liens_rates' : 'achats_liens_ranges');
   return r !== false;
+}
+// ══ 31 déc. (v18-relier-ext, `relierpanneau`) — RELIER UN ACHAT À UN ARTICLE, DANS LE PANNEAU ══════════════════════════════
+// Julien : « relier les achats aux ventes aussi dans l'extension » ; « il n'y a que les articles du compte » (celui de l'onglet).
+// LE tableau de l'app, en deux colonnes : à gauche les achats du compte de l'onglet ; à droite ses ventes, ses annonces en ligne et
+// ses fiches préparées (un article de lot = une ligne). Aucun autre compte, aucun autre site. Rien n'est relié sans SON « Oui ».
+// L'écriture : SA ligne `vrm_liens_ext` (src/relierExt/deltas.js, recopié ci-dessous), relue avant, comparer-et-échanger sur
+// `data.rev` (`modifierLigneCas`) — JAMAIS `main` ; l'app la reprend par SES écritures (identité seule, jamais un prix).
+// <relier-deltas> copie de src/relierExt/deltas.js — `node scripts/relier-extension.cjs --recopie`, jamais à la main
+const RELIER_DELTAS = (() => {
+// ════════════════════════════════════════════════════════════════════════════
+//  RELIER DEPUIS LE PANNEAU DE L'EXTENSION (31 déc., v18-relier-ext) — module PUR, recopié tel quel dans background.js
+//  (<relier-deltas>, `node scripts/relier-extension.cjs --recopie`).
+//  Julien : « relier les achats aux ventes aussi dans le panneau » ; « il n'y a que les articles du compte » (celui de l'onglet).
+//  L'extension n'écrit JAMAIS la ligne `main` (§5). Sur SON « Oui », elle range le lien dans SA ligne `vrm_liens_ext`
+//  (comparer-et-échanger sur `data.rev`, relue avant : une lecture ratée n'écrit rien) :
+//    { v:1, l: { '<cible>': { at, op:'relier'|'delier', achat:'<n° de transaction>', compte:'<compte Vinted>', item?, lot?, achatVu? } }, at }
+//  cible = 'a:<item_id>' (annonce) · 'v:<n° de vente>' (vente) · 'ea:<id de fiche préparée>'. Des IDENTITÉS, jamais un titre.
+//  L'app REPREND ce qui est plus récent que `vrm_liens_ext_lu` (dans `main`) et l'écrit par SES écritures : buyFromId + l'instantané
+//  `buyFrom` ; JAMAIS un prix (le reçu de CET achat se pose seul ensuite, src/prixAchatRecu.js ; un lot reste « à saisir », jamais
+//  divisé). Un article d'un autre compte n'est jamais touché. Une annulation dans le panneau = le lien d'avant, reposé (plus récent).
+// ════════════════════════════════════════════════════════════════════════════
+const LIGNE_LIENS_EXT = 'vrm_liens_ext', CLE_LIENS_LU = 'vrm_liens_ext_lu', LIENS_EXT_MAX = 300;
+const objetL = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+const RE_CIBLE = /^(?:a:\d{4,20}|v:\d{4,20}|ea:[\w-]{1,80})$/, RE_TX = /^\d{4,20}$/, RE_CPT = /^\d{1,20}$/;
+const cibleLienValide = (c) => RE_CIBLE.test(String(c || ''));
+const txtL = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+const lotTitre = (t) => /^lot\b/i.test(String(t || '').trim());
+// Une entrée de la ligne, revérifiée (rien d'autre ne voyage).
+function entreeLienValide(c, x) {
+  if (!cibleLienValide(c) || !x || !(x.op === 'relier' || x.op === 'delier') || !RE_TX.test(String(x.achat || '')) || !RE_CPT.test(String(x.compte || '')) || !(Number(x.at) > 0)) return null;
+  const vu = objetL(x.achatVu);
+  return { at: Number(x.at), op: x.op, achat: String(x.achat), compte: String(x.compte), ...(RE_TX.test(String(x.item || '')) ? { item: String(x.item) } : {}),
+    lot: x.lot === true || lotTitre(vu.titre), achatVu: { titre: txtL(vu.titre, 200), date: txtL(vu.date, 40), photo: /^https:\/\/[\w.-]+\//.test(String(vu.photo || '')) ? String(vu.photo).slice(0, 600) : '', compte: txtL(vu.compte, 60) },
+    ...(x.art ? { art: { titre: txtL(objetL(x.art).titre, 200), photo: /^https:\/\/[\w.-]+\//.test(String(objetL(x.art).photo || '')) ? String(objetL(x.art).photo).slice(0, 600) : '' } } : {}) };
+}
+// La ligne d'après SON « Oui ». `lu` et les dates déjà rangées bornent l'heure (une horloge en retard n'efface jamais un geste).
+function ligneAvecLien(ext, { cible, op, achat, compte, item = '', lot = false, achatVu = null, art = null, lu = 0, maintenant = Date.now() } = {}) {
+  const e = objetL(ext), l = {};
+  for (const [c, x] of Object.entries(objetL(e.l))) { const v = entreeLienValide(c, x); if (v && v.at > (Number(lu) || 0)) l[c] = v; }
+  const at = Math.max(maintenant, (Number(lu) || 0) + 1, ...Object.values(l).map((x) => x.at + 1));
+  const n = entreeLienValide(cible, { at, op, achat, compte, item, lot, achatVu, art });
+  if (!n) return null;
+  l[cible] = n;
+  const garde = Object.entries(l).sort((a, b) => b[1].at - a[1].at).slice(0, LIENS_EXT_MAX);
+  return { v: 1, l: Object.fromEntries(garde), at };
+}
+// L'instantané posé sur l'article : ce que Vinted a dit de l'achat, SANS PRIX (le reçu le pose ensuite ; un lot : à saisir).
+const instantaneAchat = (x) => ({ title: x.achatVu.titre, date: x.achatVu.date, photo: x.achatVu.photo, price: null, devise: 'EUR', account: x.achatVu.compte, via: 'panneau', ...(x.lot ? { lot: true, aSaisir: true } : {}) });
+const videL = (v) => v == null || String(v).trim() === '';
+const nombreL = (v) => { if (videL(v)) return null; const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
+// Délier : la règle de l'app (src/relierAutreAchat.js `patchDelier`) — le prix part seulement s'il venait de CE lien.
+function patchDelierLien(e) {
+  if (!e || videL(e.buyFromId)) return null;
+  const pose = nombreL(e.buyFrom && e.buyFrom.price), prix = nombreL(e.buyPrice);
+  const duLien = prix == null || (pose != null && Math.abs(prix - pose) < 0.005) || (e.buyPriceSource === 'recu' && String(e.buyPriceRecuTx || '') === String(e.buyFromId));
+  return { buyFromId: null, buyFrom: null, ...(duLien ? { buyPrice: '', ...(e.buyPriceSource != null || e.buyPriceRecuTx != null ? { buyPriceSource: null, buyPriceRecuTx: null } : {}) } : {}) };
+}
+// Où vit le lien de CETTE cible : { k, id, entree } — la fiche de l'annonce (celle d'une vente si son annonce a une fiche),
+// la vente, la fiche préparée. `compte` : l'article d'un autre compte ⇒ null (jamais touché).
+function porteurLien(cible, x, { fiches = {}, ventes = {}, neuves = {} } = {}) {
+  const [g, id] = [String(cible).split(':')[0], String(cible).slice(String(cible).indexOf(':') + 1)];
+  const autre = (acc) => !videL(acc) && String(acc) !== String(x.compte);
+  if (g === 'a') { const f = objetL(fiches)[id]; if (f && autre(f.accountId)) return null; return { k: 'vinted_annonce_numeros', id, entree: f || null }; }
+  if (g === 'ea') { const f = objetL(neuves)[id]; if (!f || f.retireeAt || (f.site && f.site !== 'vinted') || autre(f.compte)) return null; return { k: 'vrm_fiches_neuves', id, entree: f }; }
+  if (g === 'v') { const f = x.item ? objetL(fiches)[x.item] : null; if (f && autre(f.accountId)) return null; if (f) return { k: 'vinted_annonce_numeros', id: x.item, entree: f }; return { k: 'vinted_sale_overrides', id, entree: objetL(ventes)[id] || null }; }
+  return null;
+}
+// Ce que l'app reprend : { ops, at, n } — des opérations du moteur des gestes (src/gesteAnnulable.js), par identité.
+function liensARependre({ lu = 0, fiches = {}, ventes = {}, neuves = {} } = {}, ext) {
+  const e = objetL(ext), L = Number(lu) || 0, ops = [], vus = new Set();
+  const entrees = Object.entries(objetL(e.l)).map(([c, x]) => [c, entreeLienValide(c, x)]).filter(([, x]) => x && x.at > L).sort((a, b) => a[1].at - b[1].at);
+  let at = L;
+  for (const [c, x] of entrees) {
+    at = Math.max(at, x.at);
+    const p = porteurLien(c, x, { fiches, ventes, neuves }); if (!p) continue;
+    const cle = p.k + '|' + p.id; if (vus.has(cle)) continue; vus.add(cle);   // un article, un geste par reprise (le plus ancien d'abord ; le suivant attend)
+    const f = p.entree;
+    if (x.op === 'relier') {
+      if (f && String(f.buyFromId || '') === x.achat) continue;
+      const bf = instantaneAchat(x);
+      // Un autre achat déjà dessus : CHANGER — son prix part seulement s'il venait de son lien (`patchDelierLien`).
+      const avantLien = f && !videL(f.buyFromId) ? patchDelierLien(f) || {} : {};
+      const champs = { ...avantLien, buyFromId: x.achat, buyFrom: bf };
+      if (f) ops.push({ k: p.k, type: 'champs', id: p.id, apres: champs, avant: Object.fromEntries(Object.keys(champs).map((k) => [k, f[k]])) });
+      else if (p.k === 'vinted_annonce_numeros') ops.push({ k: p.k, type: 'cle', id: p.id, apres: { title: (x.art && x.art.titre) || '', photo: (x.art && x.art.photo) || null, accountId: x.compte, buyFromId: x.achat, buyFrom: bf }, avant: undefined });
+      else if (p.k === 'vinted_sale_overrides') ops.push({ k: p.k, type: 'cle', id: p.id, apres: { buyFromId: x.achat, buyFrom: bf }, avant: undefined });
+    } else {
+      if (!f || String(f.buyFromId || '') !== x.achat) continue;   // délier seulement CE lien
+      const patch = patchDelierLien(f); if (!patch) continue;
+      ops.push({ k: p.k, type: 'champs', id: p.id, apres: patch, avant: Object.fromEntries(Object.keys(patch).map((k) => [k, f[k]])) });
+    }
+  }
+  return { ops, at, n: entrees.length };
+}
+// Le lien que le panneau MONTRE : ce qu'il a posé et que l'app n'a pas encore repris, sinon ce que l'app a écrit.
+function lienMontre(cible, { lu = 0, fiches = {}, ventes = {}, neuves = {}, item = '', compte = '' } = {}, ext) {
+  const x = entreeLienValide(cible, objetL(objetL(ext).l)[cible]);
+  if (x && x.at > (Number(lu) || 0)) return x.op === 'relier' ? { achat: x.achat, titre: x.achatVu.titre, attente: true } : null;
+  const p = porteurLien(cible, { compte, item }, { fiches, ventes, neuves }), f = p && p.entree;
+  return f && !videL(f.buyFromId) ? { achat: String(f.buyFromId), titre: txtL(f.buyFrom && f.buyFrom.title, 200), attente: false } : null;
+}
+return Object.freeze({ LIGNE_LIENS_EXT, cibleLienValide, entreeLienValide, ligneAvecLien, instantaneAchat, patchDelierLien, porteurLien, liensARependre, lienMontre, CLE_LIENS_LU, LIENS_EXT_MAX });
+})();
+// </relier-deltas>
+const RELIER_SANS_VENTE = /annul|rembours|cancel|refund|retour|return|suspend|échou|echou|failed/i;
+const relierPhoto = (x) => { const p = x && (x.photo || (Array.isArray(x.photos) ? x.photos[0] : null)); const u = String((p && (p.url || p.thumb || (Array.isArray(p.thumbnails) && p.thumbnails[0] && p.thumbnails[0].url))) || (typeof p === 'string' ? p : '')); return /^https:\/\/[\w.-]+\//.test(u) ? u.slice(0, 600) : ''; };
+// Le compte Vinted de L'ONGLET (jamais un autre) : '' si pas su.
+async function relierCompteIci(sender) {
+  const o = ongletCarte(sender);
+  if (!o || o.fenetre || plateformeDe(o.url) !== 'vinted') return '';
+  let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {}
+  const id = String((await compteConnecte(dom).catch(() => '')) || '');
+  return RE_RELIER_CPT.test(id) ? id : '';
+}
+const RE_RELIER_CPT = /^\d{1,20}$/;
+// Le tableau : { ok, connecte, compte:{id,nom}|null, achats, ventes, enligne, preparees, lu }. Lecture ratée ⇒ ok:false (rien montré comme sûr).
+async function relierTableau(msg, sender, deps = {}) {
+  const s = await loadSession().catch(() => null);
+  if (!(s && s.user_id && !s.mort)) return { ok: true, connecte: false };
+  const uid = await (deps.compteIci || relierCompteIci)(sender);
+  if (!uid) return { ok: true, connecte: true, compte: null };
+  const [m, ext, lst, ven, carte] = await Promise.all([
+    lireMain(['vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_fiches_neuves', RELIER_DELTAS.CLE_LIENS_LU]),
+    sbGet(`app_data?id=eq.${RELIER_DELTAS.LIGNE_LIENS_EXT}&select=data`),
+    sbGet(`app_data?id=eq.harvest_${uid}_listings&select=items:data->payload->items`),
+    sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=o:data->payload->my_orders`),
+    (deps.carteAchats || carteAchats)(msg, sender).catch(() => null)]);
+  if (m === null || !Array.isArray(ext) || !Array.isArray(lst) || !Array.isArray(ven) || !(carte && carte.ok)) return { ok: false, code: 'lecture' };
+  const g = (carte.groupes || []).find((x) => x && x.ici && String(x.id) === uid) || null;
+  const extD = (ext[0] && ext[0].data) || {}, lu = Number(m[RELIER_DELTAS.CLE_LIENS_LU]) || 0;
+  const cartes = { lu, fiches: m.vinted_annonce_numeros || {}, ventes: m.vinted_sale_overrides || {}, neuves: m.vrm_fiches_neuves || {}, compte: uid };
+  const lien = (cible, item = '') => RELIER_DELTAS.lienMontre(cible, { ...cartes, item }, extD);
+  const achats = (g && Array.isArray(g.achats) ? g.achats : []).filter((a) => a && /^\d{4,20}$/.test(String(a.tx || '')) && !['annule', 'rembourse'].includes(a.etat))
+    .map((a) => ({ tx: String(a.tx), titre: a.titre || '', photo: a.photo || '', prix: a.prix, date: a.date, lot: /^lot\b/i.test(String(a.titre || '').trim()), compte: uid }));
+  const ventesL = (Array.isArray(ven[0] && ven[0].o) ? ven[0].o : []).filter((x) => x && /^\d{4,20}$/.test(String(x.transaction_id || '')) && !RELIER_SANS_VENTE.test(String(x.status || x.status_title || '')))
+    .slice(0, 200).map((x) => { const tx = String(x.transaction_id), item = /^\d{4,20}$/.test(String(x.item_id || '')) ? String(x.item_id) : ''; return { cle: 'v:' + tx, item, titre: achatTxt(x.title, 120), photo: relierPhoto(x), date: Date.parse(x.date || '') || null, compte: uid, lien: lien('v:' + tx, item) }; });
+  const vendus = new Set(ventesL.map((v) => v.item).filter(Boolean));
+  const enligne = (Array.isArray(lst[0] && lst[0].items) ? lst[0].items : []).filter((x) => x && /^\d{4,20}$/.test(String(x.id || '')) && !vendus.has(String(x.id)) && !x.is_closed)
+    .slice(0, 300).map((x) => ({ cle: 'a:' + String(x.id), titre: achatTxt(x.title, 120), photo: relierPhoto(x), compte: uid, lien: lien('a:' + String(x.id)) }));
+  const nums = new Set(Object.values(cartes.fiches).map((f) => cleNum(f && f.numero)).filter(Boolean));
+  const preparees = Object.values(cartes.neuves).filter((f) => f && f.id != null && ['en-attente', 'arrivee'].includes(f.origine) && !f.retireeAt && (!f.site || f.site === 'vinted') && String(f.compte || '') === uid && cleNum(f.numero) && !nums.has(cleNum(f.numero)))
+    .slice(0, 200).map((f) => ({ cle: 'ea:' + String(f.id), titre: achatTxt(f.title || f.titre, 120), photo: /^https:\/\/[\w.-]+\//.test(String(f.photo || '')) ? String(f.photo).slice(0, 600) : '', num: String(f.numero), compte: uid, lien: lien('ea:' + String(f.id)) }));
+  return { ok: true, connecte: true, compte: { id: uid, nom: (g && g.nom) || '' }, achats, ventes: ventesL, enligne, preparees, lu };
+}
+// SON geste sur le tableau : `geste` = 'oui' (relier, après SA confirmation) · 'annuler' (reposer le lien d'avant) · 'delier'.
+// Tout est RELU ici (le tableau du compte de l'onglet) : l'achat et l'article doivent y être ; sinon rien n'est écrit.
+async function relierPoser(msg, sender, deps = {}) {
+  const geste = msg && msg.geste, cible = String((msg && msg.cible) || ''), achat = String((msg && msg.achat) || '');
+  if (!['oui', 'annuler', 'delier'].includes(geste) || !RELIER_DELTAS.cibleLienValide(cible) || !/^\d{4,20}$/.test(achat)) return { ok: false, code: 'entree' };
+  const op = geste === 'delier' || (geste === 'annuler' && msg.op === 'delier') ? 'delier' : 'relier';
+  const t = await relierTableau(msg, sender, deps);
+  if (!t.ok) return { ok: false, code: 'lecture' };
+  if (!t.compte) return { ok: false, code: 'compte' };
+  const a = t.achats.find((x) => x.tx === achat), art = [...t.ventes, ...t.enligne, ...t.preparees].find((x) => x.cle === cible);
+  if (!a || !art || a.compte !== t.compte.id || art.compte !== t.compte.id) return { ok: false, code: 'pas-du-compte' };
+  let at = 0;
+  const r = await (deps.modifierLigneCas || modifierLigneCas)(RELIER_DELTAS.LIGNE_LIENS_EXT, (d) => {
+    const n = RELIER_DELTAS.ligneAvecLien(d, { cible, op, achat, compte: t.compte.id, item: art.item || '', lot: a.lot, achatVu: { titre: a.titre, date: a.date ? new Date(a.date).toISOString() : '', photo: a.photo, compte: t.compte.nom }, art: { titre: art.titre, photo: art.photo }, lu: t.lu });
+    if (!n) return undefined; at = n.at; return n;
+  });
+  return r === true ? { ok: true, at, op } : { ok: false, code: r === false ? 'rien' : 'ecrit' };
 }
 // Un achat Kops, pour la carte (rien que des champs revérifiés par `tiersAchatNet`).
 function kopsCarte(r, luRepli = null) {

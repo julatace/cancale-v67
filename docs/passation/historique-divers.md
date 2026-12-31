@@ -5029,4 +5029,27 @@ d'item_id : le lien est posé sur SA fiche (`vrm_fiches_neuves[id].buyFromId`) ;
 
 ## Déplacé de CLAUDE.md §9 le 30 déc. (v18-iphone), tel quel
 - **30 déc. · iPhone stable** : la carte des notifications ne couvre plus les feuilles ; feuilles au-dessus du clavier (`--vrm-clavier`) ; verrou de défilement compté (`src/verrouDefilement.js`) ; `storage.persist()` ; 100vh → dvh ; WebKit BLOQUANT (4 instables à part) · banc `iphone-stabilite` · `2026-12-30-iphone-stabilite.md` · geste : aucun.
+
+
+## 31 déc. 2026 · Relier aussi dans le panneau de l'extension (v18-relier-ext, `relierpanneau`)
+
+Julien : « relier les achats aux ventes aussi dans l'extension » ; puis « il n'y a que les articles du compte » (celui de l'onglet).
+**Chemin d'écriture** : la ligne dédiée `vrm_liens_ext` (le même modèle que `vrm_gestion_ext`) — l'extension n'écrit jamais `main`.
+Sur SON « Oui », le fond relit le tableau du compte de l'onglet (`relierTableau` : achats du groupe `ici` de `carteAchats`, ventes
+`harvest_{uid}_orders_sold`, annonces `harvest_{uid}_listings`, fiches préparées `vrm_fiches_neuves` dont `compte` = l'onglet), vérifie que
+l'achat ET l'article y sont, puis écrit par `modifierLigneCas` (relue, comparer-et-échanger sur `data.rev` ; lecture ratée ⇒ rien).
+Une entrée = `{ cible: a:{item} | v:{tx} | ea:{fiche}, op: relier|delier, achat: n° de transaction, compte, at }` — des identités.
+L'app la reprend (`src/relierExt/app.js`, appelé avec `reprendreGestion` dans Comptabilite) par `ecrireOps` sur `_ecrivainVrm` : buyFromId
++ instantané `buyFrom` SANS prix (le reçu se pose ensuite par `prixAchatRecu`, un lot reste « à saisir » : `buyFrom.lot/aSaisir`), un
+article d'un autre compte jamais touché ; puis `vrm_liens_ext_lu` (SYNC_KEYS). Règle pure : `src/relierExt/deltas.js`, recopiée dans le fond
+(<relier-deltas>, `node scripts/relier-extension.cjs --recopie`). « Annuler » = le lien d'avant reposé (geste plus récent) ; « Délier » = CE lien.
+**Panneau** : `vinted-sync-extension/vrm-relier.js` (fichier du panneau, FICHIERS_PANNEAU ; textes `rl31_*` 5 langues versés dans VRM_UI.MOTS),
+styles `.rl31*` dans VRM_PAGES.css31. « Relier » dans la ligne du titre de Ventes, Achats, Annonces ; la fiche ouverte d'une vente / annonce dit
+« Relié · <achat> » + « Délier » ou « Relier ». Le tableau : Achats | Ventes · En ligne · Préparées ; un bouton plein (« Oui ») ; « Les autres
+comptes : dans l'app VRM » ouvre vrm.center/?relier=<article> (`src/relierExt/lienProfond.js` → `demanderTableauRelier`).
+Compte de l'onglet inconnu ⇒ dit, rien relié. **Preuves** : `scripts/audit-relier-panneau.cjs` (22 ✅, `--mutation` 7/7 rouges) ;
+banc `scripts/bancs/ext-relier.cjs` (1440/390, sombre/clair). À livrer dans l'extension 5.823.0 (pas d'entrée EXT_CAPACITES : l'app n'en dépend pas).
+
+### Ligne de CLAUDE.md §9 déplacée le 31 déc. (v18-relier-ext)
 - **29 déc. · Extension 5.818.4 (boutons morts, onglets)** : couche « action en cours » SOUS le panneau (z 2147483646) ; jamais « terminée » entre deux articles ; aucun onglet de site créé ni rechargé seul ; page de désinstallation : Web Store seul ; atelier Republier ouvert = 0 requête ; Messages et L'IA refaits · bancs `ext-boutons-panneau` (BANC_ORDRE=reaccroche), `ext-cocher-pendant-repub`, `ext-messages-fil` · geste : installer la 5.818.4.
+- **29 déc. · Extension 5.821.3 (favoris, republication)** : favori auto = prix affiché −5 %, aucun plancher, 3 semaines, 15/h sans limite du jour, sauté si déjà contacté pour CET article, recherche « Exclure un membre » ; photo sans réponse ≠ refus (`<photo-repub-regle>`) ; carte de série ; contresens #11–#16 ; baisse par règle 20/j · `historique-favoris-messages.md` · geste : installer 5.821.
