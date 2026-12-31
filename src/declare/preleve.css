@@ -1,6 +1,5 @@
 /* « Prélevé par tes sites » (31 déc. 2026, cotisations 2027) — src/UrssafPrecompte.jsx. Neutres et l'accent teal, jamais d'orange ni de rouge. */
 .upc { display: flex; flex-direction: column; gap: 10px; }
-.upc-mois, .upc-cap { text-transform: none; } .upc-mois::first-letter, .upc-cap::first-letter { text-transform: uppercase; } .upc-mois, .upc-cap { display: inline-block; }
 .upc p { margin: 0; }
 .upc-site { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; }
 .upc-dit { font: 500 15px/20px var(--n-police); color: var(--gx-encre); }

@@ -18,7 +18,8 @@ import ClotureVue from './ClotureVue.jsx';
 import './styles-mois-boucle.css';
 import './styles-cloture-annee.css';
 
-export const REGLES_CLOTURE = { caAnnee, declarationRevenus, jaugeSeuils, dac7ParPlateforme, montantPeriodeUrssaf: montantAPayerUrssaf /* (31 déc.) sans ce que les plateformes ont prélevé */, moisDeclare, beneficeDesJours, moisCouvert: moisCouvertParPublication };
+// (31 déc., cotisations 2027) `montantAPayerUrssaf` : `montantPeriodeUrssaf` sans ce que Vinted ou eBay a déjà prélevé.
+export const REGLES_CLOTURE = { caAnnee, declarationRevenus, jaugeSeuils, dac7ParPlateforme, montantPeriodeUrssaf: montantAPayerUrssaf, moisDeclare, beneficeDesJours, moisCouvert: moisCouvertParPublication };
 
 const lireCloture = () => { const v = load(CLE_CLOTURE, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
 const lireFreq = () => (load('vinted_urssaf_freq', 'trimestriel') === 'mensuel' ? 'mensuel' : 'trimestriel');

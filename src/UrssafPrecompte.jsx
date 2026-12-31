@@ -48,7 +48,7 @@ export function usePrecompte() {
 }
 
 const eur = (c) => (c == null ? '—' : fmt(c / 100));
-const nomMois = (ym, seul = false) => { const [y, m] = String(ym).split('-'); return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(localeCourante(), seul ? { month: 'long' } : { month: 'long', year: 'numeric' }); };
+const nomMois = (ym, seul = false) => { const [y, m] = String(ym).split('-'); const t = new Date(Number(y), Number(m) - 1, 1).toLocaleDateString(localeCourante(), seul ? { month: 'long' } : { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); };
 const pct = (x) => (x == null ? '—' : `${Math.round(x * 100)} %`);
 const tauxTxt = (t) => (t == null ? '' : String(Math.round(t * 1000) / 1000).replace('.', ','));
 // Un taux tapé (« 12,3 ») : vide ⇒ null ; illisible ⇒ undefined (rien n'est écrit).
@@ -117,7 +117,7 @@ export function CartePrecompte({ ligne, yms = null, maintenant = new Date() }) {
   const passes = S.parMois.filter((m) => m.ym !== ym);
   return (
     <section className="gx-carte n-dg-cadre upc" data-precompte="" data-precompte-etat={P.concerne ? P.etat : 'releve'} data-precompte-ym={ym}>
-      <header className="n-dg-cadre-tete"><h3>{tr('upc.titre')}</h3><span className="gx-couv upc-mois">{nomMois(ym)}</span></header>
+      <header className="n-dg-cadre-tete"><h3>{tr('upc.titre')}</h3><span className="gx-couv">{nomMois(ym)}</span></header>
       {mois.length > 1 ? <div className="gx-seg" role="group" aria-label={tr('upc.champ.mois')}>{mois.map((x) => <button key={x} type="button" className="gx-choix" data-precompte-choix-mois={x} aria-pressed={x === ym ? 'true' : 'false'} onClick={() => setChoisi(x)}>{nomMois(x, true)}</button>)}</div> : null}
       {P.concerne ? <span hidden data-precompte-deja={P.dejaPayeC == null ? '' : P.dejaPayeC} data-precompte-estime={P.estimeC == null ? '' : P.estimeC} data-precompte-deja-partiel={P.dejaPayePartiel ? '1' : undefined} data-precompte-reste={P.resteC == null ? '' : P.resteC} data-precompte-partiel={P.aVerifierC > 0 ? '1' : undefined}/> : null}
       {sites.map(([pl, x]) => {
@@ -136,7 +136,7 @@ export function CartePrecompte({ ligne, yms = null, maintenant = new Date() }) {
         {S.cumulEstimeC > 0 ? <div className="upc-ligne"><span>{tr('upc.cumulEstime')}</span><b data-precompte-cumul-estime={S.cumulEstimeC}>{`≈ ${eur(S.cumulEstimeC)}`}</b></div> : null}
         <div className="upc-ligne"><span>{tr('upc.part')}</span><b data-precompte-part={S.partCouverte == null ? '' : S.partCouverte.toFixed(4)}>{pct(S.partCouverte)}</b></div>
         {S.parMois.map((m) => { const rec = releve[m.ym] ? Object.keys(releve[m.ym]) : []; return <div key={m.ym} className="upc-ligne" data-precompte-mois={m.ym} data-precompte-mois-cot={m.cotC == null ? '' : m.cotC}>
-          <span className="upc-cap">{nomMois(m.ym)}</span>
+          <span>{nomMois(m.ym)}</span>
           <span className="upc-fin"><b>{m.cotC != null ? eur(m.cotC) : m.estimeC > 0 ? `≈ ${eur(m.estimeC)}` : '—'}</b>{rec.length ? <button type="button" className="sb-lien" data-precompte-retirer={m.ym} onClick={() => save(CLE_RELEVE_PRECOMPTE, rec.reduce((b, pl) => retirerReleve(b, m.ym, pl), brut))}>{tr('upc.retirer')}</button> : null}</span>
         </div>; })}
       </details> : null}
