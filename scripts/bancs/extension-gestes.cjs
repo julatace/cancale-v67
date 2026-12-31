@@ -254,7 +254,7 @@ const republier = (ctx, uid, id, mode, extra = {}) => dansSW(ctx, async (a) => {
   const cmd = Object.assign(commandeRepubMode(a.uid, { id: a.id, mode: a.mode || undefined }, { num: a.num }), a.extra || {});
   try { return await executerCommande(cmd); } catch (e) { return { erreur: String(e && e.message || e) }; }
 }, { uid, id: String(id), mode, num: extra.num, extra: extra.cmd });
-// La mise en ligne planifiée (SON délai, 15 min par défaut) : l'heure avancée, puis le minuteur de l'extension lui-même.
+// La mise en ligne planifiée (SON délai, 2 min par défaut depuis le 31 déc.) : l'heure avancée, puis le minuteur de l'extension lui-même.
 const publierMaintenant = (ctx) => dansSW(ctx, async () => {
   const a = (await chrome.storage.local.get('vrmRepubAttente')).vrmRepubAttente || {};
   const delais = Object.values(a).map((x) => Number(x.du) - Number(x.at || x.lance || 0)).filter((x) => x > 0);
@@ -335,7 +335,7 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
       dit(brR1.titre === titre0 && Number(brR1.prix) === Number(prix0), `R1 : le brouillon porte SON titre et SON prix (${brR1.titre} · ${brR1.prix})`);
       const d = r && r.jusqua ? r.jusqua - tR : 0;
       const pub = await publierMaintenant(ctx);
-      dit(d > 0 && d >= 0.8 * 15 * 60000 - 5000 && d <= 1.2 * 15 * 60000 + 5000, `R1 : la mise en ligne planifiée à SON délai (15 min ± 20 %) : ${Math.round((d || 0) / 1000)} s`, JSON.stringify(pub).slice(0, 300));
+      dit(d > 0 && d >= 0.8 * 2 * 60000 - 5000 && d <= 1.2 * 2 * 60000 + 5000, `R1 : la mise en ligne planifiée à SON délai (2 min ± 20 %, décision du 31 déc.) : ${Math.round((d || 0) / 1000)} s`, JSON.stringify(pub).slice(0, 300));
       const enLigne = await attendreQue(async () => { const x = Object.keys(V.brouillons).find((k) => V.brouillons[k].publie && V.brouillons[k].uid === '401'); return x || null; }, 60000, 500);
       const seq2 = seqDepuis(t0);
       dit(!!enLigne && /^LAP+BS.*M/.test(seq2) && !/M.*M/.test(seq2), `R1 : puis la mise en ligne (completion), une fois (${seq2})`, seq2);

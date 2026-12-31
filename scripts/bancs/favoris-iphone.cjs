@@ -136,7 +136,7 @@ async function jouer(W, mut) {
 (async () => {
   const W = await creer(); console.log(`app ${DEV || DIST0}`);
   try {
-    if (process.argv.includes('--mutation')) { let faux = 0; for (const m of Object.keys(MUTATIONS)) { rouges.clear(); console.log(`\n── mutation ${m}`); await jouer(W, m); if (!rouges.has(m)) { faux++; console.log(`  ❌ la mutation ${m} passe inaperçue`); } } console.log(faux ? `\n${faux} mutation(s) inaperçue(s).` : '\nToutes les mutations rougissent.'); await W.fermer(); process.exit(faux ? 1 : 0); }
+    if (process.argv.includes('--mutation') || process.env.BANC_MUTATION === '1') { let faux = 0; for (const m of Object.keys(MUTATIONS)) { rouges.clear(); console.log(`\n── mutation ${m}`); await jouer(W, m); if (!rouges.has(m)) { faux++; console.log(`  ❌ la mutation ${m} passe inaperçue`); } } console.log(faux ? `\n${faux} mutation(s) inaperçue(s).` : '\nToutes les mutations rougissent.'); await W.fermer(); process.exit(faux ? 1 : 0); }
     await jouer(W, '');
   } finally { await W.fermer(); }
   console.log(`\n${ok} verts, ${ko} rouges.`); process.exit(ko ? 1 : 0);

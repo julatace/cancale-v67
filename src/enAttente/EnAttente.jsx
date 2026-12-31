@@ -594,7 +594,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // (23 déc.) Le robot s'arrête (fermeture, nouvel article) : sa file se vide, l'analyse qui l'attendait est libérée.
   const arreterRobot = () => { const R = refRb.current; R.id += 1; R.file = []; R.faits = new Set(); R.touches = new Set(); R.refaire = new Set(); R.ecrits = []; R.pause = false; R.pauseSur = '';
     const f = R.fin; R.fin = null; if (f) f('annule'); refProps.current = {}; setRb(RB0); };
-  const reinit = () => { refBid.current = ''; refPrixOui.current = null; refPrixIA.current = null; setConfPrix(false); setPrixOuvert(false); refPrixSeul.current = false; setNePlus(false); setDetour({ on: false, encours: false, rates: 0 }); libererApercus(); arreterRobot(); setReprise(false); refExistant.current = null; setExistant(null); refConnues.current = []; refEtiqAttend.current = false; refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setLoin('photos'); setPerdues(0); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
+  const reinit = () => { refBid.current = ''; refPrixOui.current = null; refPrixIA.current = null; setConfPrix(false); setPrixOuvert(false); refPrixSeul.current = false; setNePlus(false); setDetour({ on: false, encours: false, rates: 0 }); libererApercus(); arreterRobot(); setReprise(false); setOffre(null); refExistant.current = null; setExistant(null); refConnues.current = []; refEtiqAttend.current = false; refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setLoin('photos'); setPerdues(0); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
     setPerdues(0); setPhase('photos'); setEtapes(null); setAttendMarque(false); refCree.current = null; const r = refReponse.current; refReponse.current = null; if (r) r('ferme'); };
   // `vider` : un NOUVEL article — le brouillon rangé est effacé ; `reinit` (la feuille se ferme) le garde.
   const vider = () => { reinit(); if (global) effacerBrouillon(); };
@@ -643,12 +643,35 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   React.useEffect(() => {
     if (!ouverte) { refOuvert.current = false; return; }
     if (refOuvert.current) return; refOuvert.current = true;
-    if (global && !(Array.isArray(fichiers) && fichiers.length)) restaurer();
+    // ⚠️ (30 déc., studiofix — Julien : « quand je fais créer une nouvelle annonce, ça me ramène encore sur la dernière fois », « je ne
+    // peux pas enlever les photos », « aucun bouton ne marche ») « Créer une nouvelle annonce » part TOUJOURS d'une annonce VIDE. Le
+    // brouillon d'avant n'est plus repris d'office (il rouvrait l'étape 2, défilée au milieu, sans les photos à retirer) : il est
+    // PROPOSÉ, une ligne en tête (« Reprendre » · « Nouvelle »), et rien ne l'efface tant qu'il n'a pas choisi ou commencé autre chose.
+    if (global && !(Array.isArray(fichiers) && fichiers.length)) proposerBrouillon();
   }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
+  // L'annonce commencée, PROPOSÉE : { n, titre, apercu } (null = rien à proposer). Lue sur CET appareil seulement.
+  const [offre, setOffre] = React.useState(null);
+  const refOffre = React.useRef(null); refOffre.current = offre;
+  const proposerBrouillon = async () => {
+    const b = lireBrouillon(); if (!brouillonUtile(b)) { setOffre(null); return; }
+    const ordre = Array.isArray(b.ordre) ? b.ordre : [];
+    const o = { n: ordre.length, titre: String((b.v && b.v.titre) || '').trim().slice(0, 80), apercu: '' };
+    setOffre(o);
+    if (ordre.length) { try { const r = await trierPhotosBrouillon([ordre[0]], await lirePhotos([ordre[0]])); const x = r && r.photos && r.photos[0];
+      const u = x ? (x.img || (x.blob ? URL.createObjectURL(x.blob) : '')) : ''; if (u && !x.img) urls.current.add(u);
+      if (u) setOffre((y) => (y === o || (y && y.n === o.n && y.titre === o.titre) ? { ...y, apercu: u } : y)); } catch (_) {} }
+  };
+  const versLeHaut = () => { try { const d = refDefile.current && refDefile.current.closest('.n-feuille-corps'); if (d) d.scrollTop = 0; } catch (_) {} };
+  const reprendreBrouillon = async () => { setOffre(null); await restaurer(); versLeHaut(); return ''; };
+  // « Nouvelle » : SON choix — le brouillon d'avant est effacé (ses photos aussi, sur cet appareil), la feuille reste vide.
+  const nouvelleAnnonce = () => { setOffre(null); effacerBrouillon(); versLeHaut(); return ''; };
   React.useEffect(() => {
     if (!global || !ouverte || fait || phase !== 'photos') return undefined;
     const t = setTimeout(() => {
       if (refRestaure.current) return;
+      // (30 déc.) Une annonce commencée est PROPOSÉE et la feuille est encore vide : rien n'est écrit ni effacé (il n'a pas choisi).
+      if (refOffre.current && !refPhotos.current.length && !Object.values(refV.current || {}).some((x) => typeof x === 'string' && x.trim())) return;
+      if (refOffre.current) setOffre(null);   // il a commencé une NOUVELLE annonce : elle remplace l'ancienne
       const R = refRb.current; const E = refEtat.current;
       const b = { etape: E.etape, loin: E.loin, v: refV.current, marques: E.marques, touches: [...R.touches], faits: [...R.faits], file: R.file, ecrits: R.ecrits, pause: R.pause, pauseSur: R.pauseSur, props: refProps.current,
         an: { etat: E.an.etat, mode: E.an.mode, bilan: E.an.bilan, dit: E.an.dit }, ou: E.ou, ...(E.etatArt ? { etatIA: E.etatArt } : {}), auto: { defauts: E.auto.defauts, vue: E.auto.vue, question: E.auto.question }, ordre: refPhotos.current.map((p) => p.cle), idsStudio: Object.fromEntries(refPhotos.current.filter((p) => p.idStudio).map((p) => [p.cle, p.idStudio])), connues: refConnues.current, existant: refExistant.current ? String(refExistant.current.id) : '', bid: refBid.current };
@@ -1417,6 +1440,13 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       {/* (27 déc., vers-ebay) Le geste « retour » du téléphone recule d'UNE étape (la feuille ne se ferme qu'à l'étape 1). */}
       {ouverte && retour ? <FermeAuRetourUi fermer={retour}/> : null}
       {reprise ? <p className="na-reprise" data-na-reprise="" data-na-perdues={etape !== 'details' && perdues ? perdues : undefined}><span>{etape !== 'details' && perdues ? tr('na.rb.perdues', { n: perdues }) : tr('na.rb.repris')}</span><button type="button" className="na-refaire-tout" onClick={recommencer} data-na-recommencer=""><Glyphe nom="restore" taille={16}/>{tr('na.rb.recommencer')}</button></p> : null}
+      {offre && etape === 'photos' && !total && !reprise ? (
+        <div className="na-offre" role="group" aria-label={tr('na.offre.nom')} data-na-offre={String(offre.n)}>
+          <span className="na-offre-vignette" aria-hidden="true">{offre.apercu ? <img src={offre.apercu} alt="" draggable="false"/> : <Glyphe nom="image" taille={18}/>}</span>
+          <span className="na-offre-textes"><b>{tr('na.offre.titre')}</b><small>{offre.titre || (offre.n ? tr(offre.n === 1 ? 'na.offre.sous1' : 'na.offre.sousN', { n: offre.n }) : '')}</small></span>
+          <button type="button" className="na-offre-b is-reprendre" onClick={reprendreBrouillon} data-na-offre-reprendre="">{tr('na.offre.reprendre')}</button>
+          <button type="button" className="na-offre-b" onClick={nouvelleAnnonce} data-na-offre-nouvelle="">{tr('na.offre.nouvelle')}</button>
+        </div>) : null}
       {etape === 'photos' ? (<>
         <Groupe titre={tr('ea.photos')} pied={total > 1 ? tr('ea.grille.pied') : ''} attrs={{ 'data-ea-photos': String(nPrets), 'data-ea-photos-total': String(total) }}>
           {total ? <GrillePhotos photos={detour.on ? photos.map((p) => (p.detoure ? { ...p, img: p.detoure, apercu: p.detoure } : p)) : photos} onDeplacer={deplacer} onRetirer={retirer} onCouverture={couverture} onReessayer={reessayer}/> : null}
@@ -1455,6 +1485,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {total > illisibles.length ? <Galerie photos={photos.filter((p) => (p.img || p.apercu) && !illisibles.includes(p)).map((p) => ({ cle: p.cle, src: srcPhoto(p) }))} lecture={rbEtat === 'regarde'} filigrane={!!marquer && filigraneIci().ok}
           nom={an.etat === 'encours' ? '' : [v.marque, v.modele].map((x) => String(x || '').trim()).filter(Boolean).join(' ')} mode={motIA} onPrincipale={couverture}/>
           : nPerdues ? null : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>}
+        {total ? <button type="button" className="na-photos-modifier" onClick={() => allerA('photos')} data-na-photos-modifier=""><Glyphe nom="image" taille={16}/><span>{tr('na.photos.modifier')}</span></button> : null}
         {an.etat !== 'avant' ? <BarreRobot etat={rbEtat} mode={motIA} champ={rb.cle || rb.pauseSur} fait={rb.fait} total={rb.total} verifier={an.bilan ? an.bilan.verifier : 0} bilan={an.bilan}/> : null}
         {an.etat !== 'avant' && motIA === 'ia' ? <IaClair lieu="annonce"/> : null}
         {rbEtat === 'regarde' && an.progres && an.progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={an.progres.k}>{tr('na.ia.prog.' + an.progres.k, { c: an.progres.c || '…' })}</p> : null}

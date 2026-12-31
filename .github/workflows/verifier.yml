@@ -238,6 +238,10 @@ jobs:
           # (23 déc., train app 6) + paiement-bout-en-bout (part 3, ~1 min) : du choix d'une offre au retour de Stripe, le prix dit avant
           # « S'abonner » est celui payé (remise du 1er paiement, règle serveur `remisePremierPaiement`) — bloquant, décision du coordinateur.
             lot: recherche-reglages iphone-stabilite paiement-bout-en-bout extension-sobre iphone-natif annonces-gestes-ligne tuto-boite sans-filigrane scanner-filigrane annulation-email vente-mail-annonce-direct lbc-boite liens-ecrans lbc-vendeur-seul lbc-demarrage lbc-identite-privee accessibilite-contrat@BANC_SEUL=G accessibilite-contrat@BANC_SEUL=H accessibilite-contrat@BANC_SEUL=I charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code registres tout-va-bien-sondes compta-finitions feuille-intacte@LARGEURS=390 feuille-intacte@LARGEURS=1512 mode-clair@ECRANS=annonces.vinted,messages.vinted,stock annonces-nouvel-article notifs-iphone panneau-simple panneau-reglages-conserves pannes-balayage@MODES=quota,lent compte-pro-siret@LARGEURS=390 feuille-mot-de-passe traduction-rendue@LANGUES=it chiffres-croises carte-orion-sans-onglet robot-guide robot-differences-page robot-differences-app espace-tuiles-uniques relier-unique
+          - part: 4
+            # (31 déc., favoris-iphone) L'onglet Favoris et offres, jamais jugé sur un build en CI avant : le téléphone (sombre, clair, mutations),
+            # ses bancs voisins mis au nouvel écran, et l'ordinateur inchangé (docs/passation/2026-12-31-favoris-iphone.md).
+            lot: favoris-iphone favoris-iphone@BANC_CLAIR=1 favoris-iphone@BANC_MUTATION=1 favoris-telephone-28dec messages-favoris-21dec favoris-exclus favoris-depuis-vrm favoris-centre
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

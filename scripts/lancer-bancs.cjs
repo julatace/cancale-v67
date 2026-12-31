@@ -69,7 +69,8 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'barre-onglets',   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
   'vendeur-neuf',   // (17 déc.) un compte NEUF, sans aucun compte relié : aucune consigne d'administrateur, chaque écran dit quoi faire, « Relier un compte » le même partout (390 et 1512, le design de l'app)
   'codes-hors-ligne',   // (21 déc.) codes de retrait gardés : panne courte ET longue, réseau coupé, démarrage à froid hors ligne ; liste du hors-ligne sous la borne ; aucune requête vers l'extérieur
-  'chiffres-une-source'];   // (13 déc., chiffres incohérents n° 15–22) un nom = un montant, une tuile ouvre l'écran de son chiffre, Stock = aExpedier, aucun nombre redit
+  'chiffres-une-source',   // (13 déc., chiffres incohérents n° 15–22) un nom = un montant, une tuile ouvre l'écran de son chiffre, Stock = aExpedier, aucun nombre redit
+  'v18-creer-nouvelle-vide'];   // (30 déc., studiofix) « Créer une nouvelle annonce » part vide, l'annonce commencée proposée, chaque photo se retire (390 et 1512)
 const noms = process.argv.slice(2).length ? process.argv.slice(2) : LOT;
 const BASE = Number(process.env.BANCS_PORT_BASE) || 10000;
 const TIMEOUT_MS = (Number(process.env.BANCS_TIMEOUT_S) || 1200) * 1000;
@@ -122,6 +123,7 @@ const DUREES_CI = {
 // ses morceaux). Sans elles, sans-feuille-seule (486 s), onglets-v3, navigation-tache… comptaient 120 s, partaient en dernier et
 // allongeaient leur part. Toujours l'ORDRE de départ seulement. ventes-ligne-propre et ventes-ligne-etat : après ci-sante (36 et 49 s ici).
 Object.assign(DUREES_CI, {
+  'v18-creer-nouvelle-vide': 150,   // (30 déc., studiofix) 390 tactile + 1512, ~60 s chacun
   'ebay-write': 30, 'ebay-relecture-cron': 30, 'ebay-gestion': 15,   // (24 déc., bancs-ebay) routes eBay exécutées, aucun navigateur
   'parcours-offres': 30,   // (22 déc., qa-matrice) serveur exécuté + règle d'écran, aucun navigateur, ~20 s ici
   'fiche-mini-auto': 30,   // (21 déc., offres-auto-message) la fiche au téléphone, ~11 s ici

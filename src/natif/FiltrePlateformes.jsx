@@ -22,6 +22,7 @@ import { Rangee } from './Rangee.jsx';
 import BientotLigne from './BientotLigne.jsx';   // (31 déc.) la feuille « Plateformes » annonce une fois les sites cachés
 import './visuel/inventaire.css';
 import { useRelusVinted } from '../etatExtension/relus.js';   // (21 déc., niveau Revolut) « Relu il y a … » sous chaque compte Vinted
+import { observerTaille } from '../tailleObservee.js';
 
 const EVT = 'vrm:filtre-plateforme';
 
@@ -310,10 +311,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     mesurer();
     // La pilule choisie s'épaissit (600) une image plus tard : le fondu se relit à l'image suivante.
     const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(mesurer) : 0;
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(mesurer) : null;
-    if (ro) { ro.observe(d); for (const c of d.children) ro.observe(c); }
+    const finTaille = observerTaille([d, ...d.children], mesurer);
     d.addEventListener('scroll', mesurer, { passive: true });
-    return () => { if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); d.removeEventListener('scroll', mesurer); };
+    return () => { if (raf) cancelAnimationFrame(raf); finTaille(); d.removeEventListener('scroll', mesurer); };
   }, [sigRangee]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (15 déc., ventes-iphone — capture iPhone de Julien : sous « Terminées », la pilule Vestiaire COCHÉE était sous le fondu, hors de
   // l'écran : « Terminées 2 173 » (Vinted + Vestiaire) semblait ne pas valoir « Vinted 2 172 ») Une pilule cochée est à l'écran : la
