@@ -99,9 +99,9 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   // S8 — (30 déc., revue de la capture) le titre garde sa ligne (l'état descend sur la 2ᵉ ligne, la date seule à droite) ; un lot dit CHAQUE article
   // (titre · taille), jamais « Lot de 2 · Nike » ; la taille écrite dans le titre est lue (`titreTaille`).
   const RA = sansCommentaires(lire('src/natif/ecrans/RangeeAchat.jsx')), V3 = sansCommentaires(lire('src/natif/ecrans/AchatsV3.jsx'));
-  // (31 déc., sa décision du soir : « le transporteur à chaque fois… juste à côté du titre », « la facture d'achat à côté ») la puce du transporteur suit le
-  // titre ; la date DITE (acheté / retiré / arrivé le…), le prix et le compte sont sur la 3ᵉ ligne ; l'état reste sur la 2ᵉ.
-  dit(!/ra-droite/.test(RA) && /<span className="ra-l2">[\s\S]*className="ra-etat"[\s\S]*className="ra-l3"/.test(RA) && /\{avecDate \? puce : null\}/.test(RA) && /className="ra-l3"[\s\S]*ra-prix[\s\S]*ra-compte[\s\S]*dateDite \|\| date \? <span className="ra-date"/.test(RA) && !/ra-etat/.test(RA.slice(RA.indexOf('const ligneTitre'), RA.indexOf('const contenu'))), 'S8 à côté du titre, la seule puce du transporteur ; l’état sur la 2ᵉ ligne ; prix, compte et date dite sur la 3ᵉ');
+  // (31 déc., « le transporteur à chaque fois », « Fait tout mieux encore ») trois lignes, chacune à sa place.
+  const rend = (a, b) => RA.slice(RA.indexOf(a), RA.indexOf(b)), l1 = rend('const ligneTitre', 'const contenu'), l2 = rend('className="ra-l2"', 'className="ra-l3"'), l3 = RA.slice(RA.indexOf('className="ra-l3"'));
+  dit(/ra-titre[\s\S]*ra-taille[\s\S]*premiere && prix != null \? <b className="ra-prix"/.test(l1) && !/ra-etat|ra-date|puce/.test(l1) && /\{puce\}[\s\S]*ra-point[\s\S]*ra-etat/.test(l2) && /ra-compte[\s\S]*ra-outil[\s\S]*dateDite \|\| date \? <span className="ra-date"/.test(l3), 'S8 trois lignes toujours au même endroit : titre · taille et prix / transporteur, point et état / compte, Kops et date dite');
   const ch = V3.slice(V3.indexOf('export function champsRangee'), V3.indexOf('const marquesDe'));
   dit(/articles: lot \? arts : null/.test(ch) && /lot\.articles\.map\(\(a\) => tt\(a\.titre, a\.taille\)\)/.test(ch) && !/lot\.nom/.test(ch) && !/'ra\.lot'/.test(ch) && /titreTaille\(ti, ta\)/.test(ch), 'S8b un lot : une ligne par article (titre · taille), plus « Lot de N · marque » ; la taille du titre lue');
   console.log(ko ? `\n❌ ${ko} rouge(s).` : `\n✅ audit-achats-six-onglets : ${ok} verts.`);

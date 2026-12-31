@@ -144,7 +144,7 @@ export function champsRangee(t, mode) {
   const poserRecu = () => { const r = ms(l && l.retrait && l.retrait.ms), a = ms(l && l.arriveLeMs); if (r) { quand = r; sorteDate = 'retire'; } else if (a) { quand = a; sorteDate = 'arrive'; } };
   if (mode === 'route') {
     const ar = arriveePrevue({ estimee: t && t.estimee }), i = etapeChemin(t);
-    etat = ar.cle === 'lue' && ar.dans === 0 ? { cle: 'eta0', texte: tr('a3.ch.eta0'), ton: 'teal' } : ar.cle === 'lue' && ar.dans === 1 ? { cle: 'eta1', texte: tr('a3.ch.eta1'), ton: 'teal' }
+    etat = ar.cle === 'lue' && ar.dans === 0 ? { cle: 'eta0', texte: tr('a3.ch.eta0'), ton: 'arrive' } : ar.cle === 'lue' && ar.dans === 1 ? { cle: 'eta1', texte: tr('a3.ch.eta1'), ton: 'arrive' }
       : { cle: ETAPES_CHEMIN[i], texte: tr('a3.ch.etape.' + ETAPES_CHEMIN[i]), ton: i ? 'teal' : 'gris' };
   } else if (mode === 'confirmer') { etat = { cle: 'valider', texte: tr('a3.o.confirmer'), ton: 'geste' }; poserRecu(); }
   else if (mode === 'termines') { etat = { cle: 'finalisee', texte: tr('ra.etat.finalisee'), ton: 'vert' }; poserRecu(); }
@@ -161,7 +161,7 @@ export function champsRangee(t, mode) {
   if (lot && nLot > arts.length) arts.push({ titre: arts.length ? tr('ra.aRelier', { n: nLot - arts.length }) : tr('ra.lotARelier', { n: nLot }), taille: '', aRelier: true });
   const seul = lot ? null : tt(t.titre || tr('av.sansTitre'), t.taille || '');
   return { photos: lot ? (lot.photos.length ? lot.photos : ['']) : [t.photo || ''], titre: lot ? arts.map((a) => [a.titre, a.taille].filter(Boolean).join(' · ')).join(' + ') : seul.titre,
-    taille: lot ? '' : seul.taille, articles: lot ? arts : null, transp: trOk, point, num: t.num ? String(t.num) : '', etat, date, prix: t.prix || '', quand, transpPasLu: !trOk && mode !== 'route' && mode !== 'annules' && !!l, outil: t.outil || '',
+    taille: lot ? '' : seul.taille, articles: lot ? arts : null, transp: trOk, point, num: t.num ? String(t.num) : '', etat, date, prix: t.prix || '', quand, transpPasLu: !trOk && mode === 'confirmer' && !!l, outil: t.outil || '',
     // (31 déc., v19-relier) la date DIT ce qu'elle est : acheté, retiré ou arrivé le… (jamais un « il y a 8 h » dont on ne sait pas de quoi).
     dateDite: date ? tr('ra.d.' + sorteDate, { date }) : '' };
 }
@@ -795,13 +795,14 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // le nombre de l'onglet. Une recherche qui en cache le dit : « 3 sur 16 · recherche ».
   const surTotal = (montres, total, cle) => (mots.length && total != null && montres < total ? lab(tr('a3.trouves', { n: nb(montres), t: nb(total) }), { 'data-av-trouves': cle, 'data-av-trouves-n': String(montres), 'data-av-trouves-t': String(total) }) : null);
   const contenuCours = attente ? attenteBloc : (<>
-    <Couverture c={couverturePoints([...enRoute, ...payes])}/>
     {surTotal(enRoute.length + payes.length, O.n.route, 'route')}
     {enRoute.length + payes.length ? <p className="apt-resume">{[bientot.length ? ['demain', 'v4h.demain', bientot.length] : null, bientot.length ? (tard.length ? ['tard', 'v4h.plusTard', tard.length] : null) : enRoute.length ? ['route', 'a3.enChemin', enRoute.length] : null, payes.length ? ['payes', 'a3.payes', payes.length] : null]
       .filter(Boolean).map(([cle, texte, n]) => <span key={cle} data-av4-groupe={cle} data-av-groupe-n={String(n)}>{tr(texte, { n: nb(n) })}</span>)}</p> : null}
     {/* (30 déc., maquette approuvée) « En livraison » : UNE rangée par colis (RangeeAchat), l'arrivée lue sur son étiquette — plus de groupes. */}
     {liste(trier([...enRoute, ...payes]), 'route')}
     {plus(enRoute.length + payes.length)}
+    {/* (31 déc.) la couverture (« Point relais connu pour 27 sur 51 ») sous la liste : les colis d'abord */}
+    <Couverture c={couverturePoints([...enRoute, ...payes])}/>
     {!enRoute.length && !payes.length ? vide('a3.o.rienRoute') : null}
     {ligneRelier}
   </>);

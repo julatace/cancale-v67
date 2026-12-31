@@ -26,7 +26,6 @@ import { mesurer, relierAchatCible } from './natif/relier-anim.js';   // (3 déc
 import BoutonRelie from './natif/BoutonRelie.jsx';   // (1er déc.) « Déjà reliés » : « ✓ Relié » en vert
 import { lotDe, tousAchatsLibresDetail } from './suggestionsAchat.js';
 import { suggestionsTableau, rangerGauche } from './relier/suggestionsTableau.js';   // (31 déc., v19-relier) les suggestions de l'article choisi, en tête
-import { phraseRaisons } from './natif/ecrans/LierAchatGrille.jsx';
 import { FaitsAchat, NoteTailleAchats } from './FaitsAchat.jsx';   // (17 nov., lot relier-taille)
 import { faitsAchat, sansTailleLue } from './faitsAchat.js';
 import { choixOuverture } from './relierAttente.js';   // (2 déc., lot relier-attente) le filtre « Pas encore en ligne » posé à l'ouverture
@@ -161,8 +160,9 @@ function FeuilleFiltres({ cote, comptes, choix, onChoix, onBornes, onEffacer, on
       </div>
     </div>, document.body);
 }
-// POURQUOI cette suggestion, en une ligne : la taille et le prix sont déjà écrits sur la rangée, ils ne se redisent pas (sauf s'il n'y a que ça).
-const raisonCourte = (morceaux, couleurDite) => { const l = Array.isArray(morceaux) ? morceaux : []; const neuf = l.filter((m) => m && !['taille', 'prix'].includes(m.cle)).slice(0, 2); return phraseRaisons(neuf.length ? neuf : l.slice(0, 1), couleurDite); };
+// POURQUOI cette suggestion, en DEUX mots (« Même modèle ») : le modèle, la taille, la couleur et le prix sont déjà écrits sur la rangée.
+const RAISONS_COURTES = { photo: 'rel.r.photo', photoProche: 'rel.r.photo', photoIa: 'rel.r.photo', defaut: 'rel.r.defaut', modele: 'rel.r.modele', marque: 'rel.r.marque' };
+const raisonCourte = (morceaux) => { const cles = (Array.isArray(morceaux) ? morceaux : []).map((m) => m && m.cle); const k = Object.keys(RAISONS_COURTES).find((c) => cles.includes(c)); return k ? tr(RAISONS_COURTES[k]) : tr('rel.r.proche'); };
 const jourCourt = (d) => { const t = Date.parse(d || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 
 export default function RelierGlisser({ achats, liens, tresProbables = null, cibles = [], prixDe, compteDe = () => '', photoDe = () => '', tailleDe = () => '',
@@ -171,7 +171,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   compteCleDe = null, statutAchatDe = null, gestes = null, onDelier = null,
   // (31 déc., v19-relier) les suggestions pour l'article choisi (`regles` : les lectures de l'app ; `refus` : « Pas celui-ci ») et les gestes de
   // l'ancienne feuille que le tableau avait perdus : prendre un achat déjà relié ailleurs (détaché APRÈS sa confirmation), « Je l'ai retiré ».
-  refus = null, regles = null, couleurDite = (c) => c, onEcarter = null, dejaRelie = null, onRetire = null, horsTotaux = null }) {
+  refus = null, regles = null, onEcarter = null, dejaRelie = null, onRetire = null, horsTotaux = null }) {
   // (20 déc.) La palette d'avant (`C`, ardoise #22262B la nuit) cède aux jetons v4 de la coque : plus de fond gris sur l'app noire.
   C = paletteV4(C);
   // (20 nov., Julien) Seuls les achats REÇUS ou RETIRÉS (`recuDe`, l'étape « Arrivé » de l'app) ; les deux listes du plus
@@ -352,6 +352,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
     relierAchatCible({ a: { ...mA, photo: mA.photo || photoDe(confirme.a) || '', titre: confirme.a.title || '' }, b: { ...mB, photo: mB.photo || confirme.cible.photo || '', numero: confirme.cible.num || '', titre: confirme.cible.titre || '' },
       numero: confirme.cible.num || '', gestes, avant, ok: !!ok });
     setEnCours(false); setConfirme(null);
+    if (ok && seule) { onFermer(); return; }   // l'article demandé a son achat : retour à l'écran d'où il venait (« Annuler » reste dans la pilule)
     if (ok) { setChoisi(''); setCibleChoisie(''); }
   };
   const relierIci = (c) => { const x = parTx.get(choisi); if (x && c) setConfirme({ a: x.a, cible: c }); };
@@ -365,6 +366,11 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   // (2 déc., Julien sur iPhone : « je veux les deux colonnes côte à côte comme sur ordi ») Au téléphone aussi, les DEUX listes
   // côte à côte (achats à gauche, ventes / annonces à droite), en lignes compactes ; plus d'onglets ni de liste cachée.
   const cote = !large;
+  // (31 déc., v19-relier — Julien, sa capture « Relier un achat ») Ouvert SUR un article, et lui toujours choisi : on choisit SON achat. L'en-tête se
+  // resserre ; au téléphone, les achats prennent TOUTE la largeur (l'article est déjà dans le bandeau, « Changer » rend le tableau à deux colonnes).
+  // Ouvert sans article, depuis un achat, ou à l'ordinateur : le tableau à deux colonnes, tel quel (sa décision des 2 et 30 déc.).
+  const pose = cibleInitiale && cibleChoisie && cibleChoisie === String(cibleInitiale) ? 'achats' : '';
+  const seule = cote && pose === 'achats';
   // La tranche suivante arrive quand la fin de la liste approche (défilement de la feuille, ou de la liste à l'ordinateur).
   useEffect(() => {
     if (typeof IntersectionObserver !== 'function') return undefined;
@@ -475,11 +481,12 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
           <span className="vrm-rg-titre">{a.title || '—'}</span>
           <span className="vrm-rg-sous">{sous}</span>
           {x.pour && !flottante ? <span className="vrm-rg-propose" data-glisser-propose={cibleChoisie}>{tr('liaison.niveau.tresProbable')}</span> : null}
-          {!flottante && raisonCourte(x.morceaux, couleurDite) ? <span className="vrm-rg-raison" data-glisser-raison="">{raisonCourte(x.morceaux, couleurDite)}</span> : null}
+          {!flottante && Array.isArray(x.morceaux) ? <span className="vrm-rg-raison" data-glisser-raison="">{raisonCourte(x.morceaux)}</span> : null}
           {x.relie && dejaRelie && dejaRelie(a) ? <span className="vrm-rg-raison" data-glisser-relie-a="">{dejaRelie(a)}</span> : null}
-          {x.relie ? <BoutonRelie titre={a.title || ''} attrs={{ 'data-glisser-deja-relie': '' }}/> : null}
+          {x.relie && !(seule && dejaRelie) ? <BoutonRelie titre={a.title || ''} attrs={{ 'data-glisser-deja-relie': '' }}/> : null}
         </span>
         <span className="vrm-rg-prix">{lot ? tr('glisser.lot') : px != null ? montant(px) : '—'}</span>
+        {seule && !flottante && (!x.relie || peutDeplacer) ? <span className="vrm-rg-relier" aria-hidden="true" data-glisser-relier-mot="">{tr(x.relie ? 'relierTout.choisir' : 'rsf.relier')}</span> : null}
       </>
     );
   };
@@ -500,13 +507,10 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
       </button>
       {sugg && onEcarter && cibleS && /^[av]:/.test(String(cibleS.key)) ? <button type="button" className="vrm-rg-ecarter" data-glisser-ecarter={x.tx} aria-label={tr('rsf.pasCelui')} onClick={() => onEcarter(cibleS, x.tx)}><Icon name="close" size={14}/></button> : null}
     </li>); };
-  // (31 déc., v19-relier) Ouvert SUR un article (ou un achat) et lui toujours choisi : l'en-tête se resserre et, au téléphone, la colonne où il
-  // choisit prend la place — les DEUX colonnes restent côte à côte (sa décision des 2 et 30 déc.).
-  const pose = cibleInitiale && cibleChoisie && cibleChoisie === String(cibleInitiale) ? 'achats' : achatInitial && choisi && choisi === String(achatInitial) ? 'cibles' : '';
   const sousCible = cChoisie ? [cChoisie.taille ? tr('faits.taille', { taille: String(cChoisie.taille).replace('.', ',') }) : '', cChoisie.prix != null && Number.isFinite(Number(cChoisie.prix)) ? montant(Number(cChoisie.prix)) : ''].filter(Boolean).join(' · ') : '';
 
   return createPortal(
-    <div className="vrm-rg" data-relier-glisser="" data-glisser-pose={pose || undefined} data-relier-depuis={achatInitial || undefined} data-glisser-ouvert-sur={cibleInitiale || undefined} data-glisser-mode={mode || undefined} data-glisser-large={large ? '1' : '0'} data-glisser-cote={cote ? '1' : undefined} data-glisser-leve={leve ? leve.tx : undefined} data-glisser-clavier={clavier ? '1' : undefined} role="dialog" aria-modal="true" aria-label={tr('glisser.titre')}
+    <div className="vrm-rg" data-relier-glisser="" data-glisser-pose={pose || undefined} data-glisser-seule={seule ? '1' : undefined} data-relier-depuis={achatInitial || undefined} data-glisser-ouvert-sur={cibleInitiale || undefined} data-glisser-mode={mode || undefined} data-glisser-large={large ? '1' : '0'} data-glisser-cote={cote ? '1' : undefined} data-glisser-leve={leve ? leve.tx : undefined} data-glisser-clavier={clavier ? '1' : undefined} role="dialog" aria-modal="true" aria-label={tr('glisser.titre')}
       style={{ zIndex, ...(clavier ? { top: clavier.t, height: clavier.h, bottom: 'auto' } : null), '--rg-fond': C.bg, '--rg-carte': C.card, '--rg-encre': C.text, '--rg-gris': C.muted, '--rg-filet': C.border, '--rg-accent': C.accent, '--rg-sur-accent': C.onAccent }}>
       {Retour ? <Retour fermer={onFermer}/> : null}
       <div className="vrm-rg-poignee" data-glisser-poignee="" aria-hidden="true" onPointerDown={tirerDebut} onPointerUp={tirerFin} onPointerCancel={() => { tirer.current = null; }}><span/></div>
@@ -545,6 +549,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             {mode === 'cible' && sousCible ? <span className="vrm-rg-choisi-meta" data-glisser-choisi-meta="">{sousCible}</span> : null}
           </span>
           {mode === 'achat' && xChoisi ? <span className="vrm-rg-prix">{lotDe(xChoisi.a).lot ? tr('glisser.lot') : prixDe(xChoisi.a) != null ? montant(prixDe(xChoisi.a)) : '—'}</span> : null}
+          {seule && cChoisie && cChoisie.lienActuel && onDelier && cChoisie.lienActuel.delier ? <button type="button" className="vrm-rg-changer" data-glisser-delier={cChoisie.key} onClick={() => onDelier(cChoisie)}>{tr('ru.delier')}</button> : null}
           <button type="button" className="vrm-rg-changer" data-glisser-changer="" onClick={changer}>{tr('glisser.changer')}</button>
         </div>
       ) : null}
@@ -587,7 +592,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             </li> : null}
           </ul>
         </section>
-        <section className="vrm-rg-col vrm-rg-cibles" aria-label={tr('glisser.cibles')}>
+        {seule ? null : <section className="vrm-rg-col vrm-rg-cibles" aria-label={tr('glisser.cibles')}>
           <div className="vrm-rg-entete">
           <h3 className="vrm-rg-h3">{tr('ru.cibles')}</h3>
           {!cote && L.cibles.length ? filtresCibles : null}
@@ -640,7 +645,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
                   {g.liste.length > nVusC ? <li ref={gi === groupesC.findIndex((y) => y.liste.length > nVusC) ? finC : null} className="vrm-rg-plus-li"><button type="button" className="vrm-rg-plus" data-glisser-plus="cibles" data-glisser-plus-groupe={g.genre} onClick={() => setNVusC((n) => n + 60)}>{tr('relierTout.plus', { n: String(g.liste.length - nVusC) })}</button></li> : null}
                 </React.Fragment>))}
           </ul>
-        </section>
+        </section>}
       </div>
       {leve && achatLeve ? (
         <div className="vrm-rg-flotte" data-glisser-flotte={leve.tx} aria-hidden="true"

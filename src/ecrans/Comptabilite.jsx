@@ -36098,7 +36098,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           photoDe={(a)=>orderPhoto(a)||''} tailleDe={(a)=>{ const t=tailleDuTitre(String((a&&a.title)||'')); return t ? t.replace('.', ',') : ''; }}
           Photo={PhotoVinted} Icon={Icon} Retour={FermeAuRetour} details={detailsAchats} marqueDe={extractBrand} couleursDe={extractColors}
           onRelier={relierGlisseFile} onDelier={delierGlisse} gestes={_gestes} onFermer={fermerGlisser}
-          refus={liaisonRefus} regles={reglesGlisser} couleurDite={motCouleur} onEcarter={(c, tx)=>refuserLiaison(c.key, tx)} onRetire={markPickupDone} horsTotaux={(a)=>!!acctOffOf(a)}
+          refus={liaisonRefus} regles={reglesGlisser} onEcarter={(c, tx)=>refuserLiaison(c.key, tx)} onRetire={markPickupDone} horsTotaux={(a)=>!!acctOffOf(a)}
           dejaRelie={(a)=>texteDejaRelieTr(detenteursAchat(a && a.transaction_id, { numeros, saleOv, registre: registreLiens }), tr)} zIndex={18500} achatInitial={glisserOuvert.achat || ''} cibleInitiale={glisserOuvert.cible || ''} filtreInitial={glisserOuvert.filtre || ''}
           ciblesPretes={(Array.isArray(listings.items) || !!listings.error) && articlesSitesGlisser !== undefined && regleEA !== undefined}/> : null}
       {/* (19 nov., lot completer-infos) L'atelier « Compléter » : plein écran, sous la feuille « Autre achat ». */}
