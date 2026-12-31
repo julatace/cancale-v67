@@ -18856,14 +18856,18 @@ function CibleNotif({ tab, sub }) {
       if (b.getAttribute('aria-expanded') === 'true' || b.getAttribute('aria-pressed') === 'true') return;
       if (typeof b.click === 'function') b.click();
     };
+    let listeDepuis = 0, dite = false;
     const essayer = () => {
       const el = trouver();
-      if (el) { regle = true; marquer(el); return; }
+      if (el) { regle = true; if (dite) setAbsente(null); marquer(el); return; }
       if (Date.now() - t0 > 1200) { for (const q of sel.deplier) { try { document.querySelectorAll(q).forEach(deplierUn); } catch (_) {} } }
-      // (31 déc., v19) La liste des conversations est là et celle-ci n'y est pas : le dire au bout de 5 s, avec le geste — pas 12.
-      const listeLa = (c.type === 'conv' || c.type === 'offre') && !!document.querySelector('[data-fils-tous]:not([data-fils-tous="charge"])');
-      if (Date.now() - t0 > (listeLa ? 5000 : 12000)) { regle = true; setAbsente(c); return; }
-      minuteurs.push(setTimeout(essayer, 250));
+      // (31 déc., v19) La liste des conversations est là et celle-ci n'y est pas : le dire au bout de 5 s, avec le geste — pas 12. Dit, on
+      // regarde encore une minute (les comptes arrivent l'un après l'autre) : trouvée, la phrase s'en va et elle s'ouvre — sauf s'il a
+      // déjà fait un geste (l'écran est à lui).
+      if (!listeDepuis && (c.type === 'conv' || c.type === 'offre') && document.querySelector('[data-fils-tous]:not([data-fils-tous="charge"])')) listeDepuis = Date.now();
+      if (!dite && (listeDepuis ? Date.now() - listeDepuis > 5000 : Date.now() - t0 > 12000)) { regle = true; dite = true; setAbsente(c); evts.forEach((e) => window.addEventListener(e, geste, { passive: true, once: true })); }
+      if (dite && (fini || Date.now() - t0 > 60000)) return;
+      minuteurs.push(setTimeout(essayer, dite ? 600 : 250));
     };
     minuteurs.push(setTimeout(essayer, 60));
     return () => { minuteurs.forEach(clearTimeout); evts.forEach((e) => window.removeEventListener(e, geste)); if (!regle && !CIBLE_NOTIF.c) { CIBLE_NOTIF.c = c; } };

@@ -118,7 +118,7 @@ const TEMPS = () => {
 };
 
 async function contexte(nav, { mobile, sombre, ext }) {
-  const ctx = await nav.newContext(Object.assign({ viewport: mobile ? { width: 390, height: 844 } : { width: 1512, height: 950 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block', colorScheme: sombre ? 'dark' : 'light' },
+  const ctx = await nav.newContext(Object.assign({ viewport: mobile ? { width: 390, height: 844 } : { width: Number(process.env.BANC_LARGEUR) || 1512, height: 950 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block', colorScheme: sombre ? 'dark' : 'light' },
     mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));
   // Les photos de profil : deux images de couleur (la photo de Léa, celle d'Hugo) ; le reste, le gris du monde.
   await ctx.route(/images1\.vinted\.net\/t\/av-/, (r) => { const lea = /av-lea/.test(r.request().url());
@@ -155,6 +155,8 @@ const nombre = (sel) => { const e = [...document.querySelectorAll(sel)].find((x)
 const lireListe = () => ({ vues: [...document.querySelectorAll('[data-msg-vue]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-msg-vue')),
   lignes: Object.fromEntries([...document.querySelectorAll('[data-fils-tous] button[data-fil]')].map((b) => { const a = b.querySelector('[data-fil-apercu]'); return [b.getAttribute('data-fil').split(':').pop(), { t: a ? a.textContent.trim() : '', e: a ? a.getAttribute('data-fil-apercu') : '', nl: b.getAttribute('data-nonlu') === '1' }]; })) });
 const ouverte = (conv) => { const b = [...document.querySelectorAll('[data-fils-tous] button[data-fil]')].find((x) => x.getAttribute('data-fil').endsWith(':' + conv)); return !!(b && b.classList.contains('is-current') && b.hasAttribute('data-cible-notif')) || null; };
+const pourquoi = (conv) => { const L = [...document.querySelectorAll('button[data-fil]')].filter((x) => x.getAttribute('data-fil').endsWith(':' + conv)).map((b) => ({ copie: !!b.closest('[data-copie-ecran]'), vu: b.getClientRects().length > 0, courant: b.classList.contains('is-current'), marque: b.hasAttribute('data-cible-notif'), cible: b.getAttribute('data-cible') }));
+  return JSON.stringify({ L, ouvert: !!document.querySelector('[data-fils-espace][data-fil-ouvert]'), absente: (document.querySelector('[data-cible-absente]') || { textContent: '' }).textContent, url: location.search, fils: (document.querySelector('[data-fils-tous]') || { getAttribute: () => '' }).getAttribute('data-fils-tous'), panneau: (document.querySelector('.vrm-chat-column') || { innerText: '' }).innerText.slice(0, 80) }); };
 (async () => {
   if (!pw) { console.log('❌ Playwright introuvable'); process.exit(1); }
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log(`❌ pas de build dans ${DIST}`); process.exit(1); }
@@ -211,25 +213,25 @@ const ouverte = (conv) => { const b = [...document.querySelectorAll('[data-fils-
       // P6 · les notifications. (a) app fermée : l'adresse elle-même.
       const lien = (conv, compte) => `/?tab=messages&site=vinted&cible=conv&conv=${conv}${compte ? '&compte=' + compte : ''}`;
       await pg.goto('https://vrm.center' + lien(C2, A), { waitUntil: 'domcontentloaded' });
-      dit(!!(await attendreQue(pg, ouverte, C2, 30000)), `P6 ${nom} : app fermée ⇒ la conversation est ouverte`);
-      if (mobile) await photo(pg, `notif-${nom}`);
+      dit(!!(await attendreQue(pg, ouverte, C2, 70000)), `P6 ${nom} : app fermée ⇒ la conversation est ouverte`, await pg.evaluate(pourquoi, C2));
+      await photo(pg, `notif-${nom}`);
       // (b) l'app se recharge au retour de l'arrière-plan : le service worker a rangé l'adresse, la page repart de l'écran d'avant.
       const ranger = (u) => pg.evaluate(async (url) => { const c = await caches.open('vrm-hl-notif'); await c.put('/__vrm_notif_attente__', new Response(JSON.stringify({ url, jeton: 'j' + Math.random(), at: Date.now() }))); }, u);
       await ranger(lien(CB, B)); await pg.goto('https://vrm.center/?tab=journee', { waitUntil: 'domcontentloaded' });
-      dit(!!(await attendreQue(pg, ouverte, CB, 30000)), `P6 ${nom} : app rechargée au retour ⇒ la conversation est ouverte (l’adresse rangée)`);
+      dit(!!(await attendreQue(pg, ouverte, CB, 70000)), `P6 ${nom} : app rechargée au retour ⇒ la conversation est ouverte (l’adresse rangée)`, await pg.evaluate(pourquoi, CB));
       // (c) app déjà ouverte, sur une autre vue, la conversation au-delà des 60 premières de son compte.
       await pg.goto('https://vrm.center/?tab=messages&site=vinted', { waitUntil: 'domcontentloaded' });
       await attendreQue(pg, () => document.querySelector('[data-fils-tous] button[data-fil]') ? true : null, null, 25000);
       await pg.evaluate(() => { const b = document.querySelector('[data-msg-vue="nonlues"]'); if (b) b.click(); }); await attendre(600);
       await ranger(lien(LOIN, B)); await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-      dit(!!(await attendreQue(pg, ouverte, LOIN, 15000)), `P6 ${nom} : app ouverte sur « Non lues » ⇒ la 72e conversation du compte est montrée et ouverte`);
+      dit(!!(await attendreQue(pg, ouverte, LOIN, 45000)), `P6 ${nom} : app ouverte sur « Non lues » ⇒ la 72e conversation du compte est montrée et ouverte`, await pg.evaluate(pourquoi, LOIN));
       // (d) les offres au-dessus du prix mini : « À répondre ».
       await pg.goto('https://vrm.center/?tab=messages&site=vinted&cible=offres', { waitUntil: 'domcontentloaded' });
       dit(!!(await attendreQue(pg, () => { const b = [...document.querySelectorAll('[data-msg-vue="arepondre"]')].find((x) => x.getClientRects().length); return b && b.getAttribute('aria-checked') === 'true' ? true : null; }, null, 20000)), `P6 ${nom} : la notification des offres ouvre « À répondre »`);
       // (e) une conversation que VRM n'a pas lue.
       await pg.goto('https://vrm.center' + lien('7999999', A), { waitUntil: 'domcontentloaded' });
-      const abs = await attendreQue(pg, () => { const p = document.querySelector('[data-cible-absente="conv"]'), a = p && p.querySelector('[data-cible-ouvrir-vinted]'); return a ? { h: a.getAttribute('href'), haut: Math.round(a.getBoundingClientRect().height) } : null; }, null, 30000);
-      dit(!!abs && abs.h === 'https://www.vinted.fr/inbox/7999999' && abs.haut >= 44, `P6 ${nom} : conversation pas lue ⇒ on le dit, avec « Ouvrir Vinted »`, JSON.stringify(abs));
+      const abs = await attendreQue(pg, () => { const p = document.querySelector('[data-cible-absente="conv"]'), a = p && p.querySelector('[data-cible-ouvrir-vinted]'); return a ? { h: a.getAttribute('href'), haut: Math.round(a.getBoundingClientRect().height) } : null; }, null, 70000);
+      dit(!!abs && abs.h === 'https://www.vinted.fr/inbox/7999999' && abs.haut >= 44, `P6 ${nom} : conversation pas lue ⇒ on le dit, avec « Ouvrir Vinted »`, abs ? JSON.stringify(abs) : await pg.evaluate(pourquoi, '7999999'));
       await photo(pg, `notif-absente-${nom}`);
       dit(erreurs.length === 0, `${nom} : aucune erreur de page`, erreurs.join(' | '));
       await ctx.close();
