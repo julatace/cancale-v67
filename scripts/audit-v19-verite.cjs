@@ -88,7 +88,19 @@ async function arrivee(mut) {
   dit(f(rappel, { etat: 'disponible', etatAt: '2026-12-26T09:00:00Z' }) === null, 'une arrivée APRÈS le rappel (autre point) n’est pas crue', null);
 }
 
-const PARTIES = [nuit, statistiques, nombre, arrivee];
+// ── 5. LE WIDGET N'AJOUTE QU'UN COLIS PROUVÉ (« au moins 8 » pour 6 dans l'app) ; toute la route : audit-serveur-7dec S7 ──
+async function widget(mut) {
+  const W = await charger('api/_lib/retrait-vinted-depuis.js', mut), R = await charger('api/_lib/retrait-colis.js');
+  const juger = (q) => R.etatRetrait(q, AUJ, '2026-12-27'), v = (l, o = {}) => W.colisVintedCompte(l, { cap: AUJ - 36e5, juger, ...o });
+  const au = (j, code = 'available_for_pickup') => ({ code, at: new Date(AUJ - j * J).toISOString() });
+  dit(v({ suivi: 'XW1', transporteur: 'Chronopost', etapes: [au(1)] }) === 'compte', 'arrivé hier : compté');
+  dit(v({ suivi: 'XW1', transporteur: 'Chronopost', etapes: [au(9)] }) === 'non', 'au point depuis 9 jours, garde de 4 : pas compté');
+  dit(v({ suivi: '', etapes: [] }) === 'passu' && v(undefined) === 'passu', 'sans n° de suivi, ou ligne pas lue : pas su');
+  dit(v({ suivi: 'XW1', transporteur: 'Chronopost', etapes: [au(1), au(0.1, 'delivered')] }) === 'non', 'remis d’après SA dernière étape : pas compté');
+  dit(v({ suivi: 'XW1', transporteur: 'Chronopost', etapes: [au(1)] }, { fini: (k) => k === 'XW1' }) === 'non', 'le transporteur dit CE n° retiré : pas compté');
+}
+
+const PARTIES = [nuit, statistiques, nombre, arrivee, widget];
 const MUTATIONS = [
   { nom: '« cette nuit » écrit sans regarder l’heure du fait', partie: nuit, f: 'api/_lib/reveil-calme.js', de: /avantNuit\.size \? 'À ton réveil' : /, par: '' },
   { nom: 'l’heure du fait ignorée', partie: nuit, f: 'api/_lib/reveil-calme.js', de: /Number\.isSafeInteger\(e\.fait\) \? e\.fait : at/, par: 'at' },
@@ -99,6 +111,9 @@ const MUTATIONS = [
   { nom: '« en livraison » sans les achats payés', partie: statistiques, f: 'src/coupDoeil.js', de: / \|\| l\.etat === 'y'/, par: '' },
   { nom: 'le nombre de la liste sous un montant publié', partie: nombre, f: 'src/argent/quatre.js', de: /if \(Math\.round\(Number\(valeur\) \* 100\) === sommeC\(L\)\) /, par: '' },
   { nom: 'la date du rappel écrite comme l’arrivée', partie: arrivee, f: 'api/_lib/arrivee-colis.js', de: /if \(a && a\.sur === 'oui'\) return a\.ms;/, par: 'if (a) return a.ms;' },
+  { nom: 'l’arrivée datée au moment de la capture', partie: widget, f: 'api/_lib/retrait-vinted-depuis.js', de: /a \? a\.ms : cap/, par: 'cap' },
+  { nom: 'un achat sans n° compté', partie: widget, f: 'api/_lib/retrait-vinted-depuis.js', de: /if \(!k\) return 'passu';/, par: '' },
+  { nom: 'une remise ignorée', partie: widget, f: 'api/_lib/retrait-vinted-depuis.js', de: /if \(E\.length && FINI[^\n]+/, par: '' },
 ];
 (async () => {
   if (!process.argv.includes('--mutation')) { for (const p of PARTIES) { console.log('\n' + p.name); try { await p(null); } catch (e) { dit(false, p.name + ' : ' + String(e.message).slice(0, 200)); } } console.log(ko ? `\n${ko} rouge(s)` : '\ntout est vert'); process.exit(ko ? 1 : 0); }
