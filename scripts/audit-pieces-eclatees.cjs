@@ -11,7 +11,8 @@
 //   3. chaque instruction de tête (déclaration OU instruction) est dans UN module, avec le MÊME texte, et dans un module
 //      les instructions gardent l'ordre du fichier ;
 //   4. chaque module se lit, et tout nom de tête qu'il lit y est déclaré ou importé (aucun import oublié) ;
-//      un `let`/`var` n'est écrit que dans son module (une liaison importée ne s'écrit pas) ;
+//      un `let`/`var` n'est écrit que dans son module (une liaison importée ne s'écrit pas) ; une instruction de tête est
+//      dans le module de tout ce qu'elle lit ;
 //   5. les modules ne se lisent pas en rond et n'importent jamais le relais ;
 //   6. ce qui a un effet à l'évaluation, et les feuilles de style, restent importés par le relais — jugé par
 //      scripts/_sections-differees.cjs `examinerModule` sur TOUT le sous-graphe (rien tenu pour déjà évalué) ; chaque
@@ -97,7 +98,14 @@ function jugerFichier(E, fichier, dit, memo) {
     if (!m.ast) { illisibles++; continue; }
     traverse(m.ast, {
       ReferencedIdentifier(p) { const n = p.node.name; if (!tete.has(n)) return; if (!p.scope.getBinding(n)) oublis.push(f + ':' + n); },
-      Program(p) { for (const [n, b] of Object.entries(p.scope.bindings)) if (b.kind === 'module' && b.constantViolations.length) ecrits.push(f + ':' + n); },
+      Program(p) {
+        for (const [n, b] of Object.entries(p.scope.bindings)) if (b.kind === 'module' && b.constantViolations.length) ecrits.push(f + ':' + n);
+        // une instruction de tête (sans nom) est dans le module de tout ce qu'elle touche : rien de ce qu'elle lit n'est importé d'une autre pièce
+        for (const st of p.get('body')) {
+          if (st.isImportDeclaration() || st.isExportNamedDeclaration() || st.isExportDefaultDeclaration() || st.isExportAllDeclaration() || /Declaration$/.test(st.node.type)) continue;
+          st.traverse({ ReferencedIdentifier(q) { const b = q.scope.getBinding(q.node.name); if (b && b.kind === 'module' && b.path.parentPath.node.source && /\.piece\d+\./.test(b.path.parentPath.node.source.value)) ecrits.push(f + ':instruction lit ' + q.node.name + ' d’une autre pièce'); } });
+        }
+      },
     });
   }
   dit(!illisibles && !oublis.length && !ecrits.length, 'chaque module se lit, tout nom de tête lu y est déclaré ou importé, aucune liaison importée écrite', (illisibles ? illisibles + ' illisible(s) ; ' : '') + oublis.slice(0, 5).join(', ') + ecrits.slice(0, 3).join(', '));
