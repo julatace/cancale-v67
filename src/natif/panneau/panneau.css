@@ -40,10 +40,13 @@
   nav.n-laterale[data-n-reduite] .px-chercher > :is(span, kbd) { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
 
   /* ── 2 · LA BARRE DU HAUT : 60 px et son filet, fixe quand la page défile ; le titre, « ? », la pastille du compte ; à droite l'heure et ⟳. ── */
+  .vrm-main .vrm-ms-stock .sm-tete { position: sticky !important; top: 0 !important; z-index: 7 !important; background: var(--ro-page) !important; }
+  .vrm-main .vrm-ms-stock .sr-ecran > .n-fsc-colle:not(._):not(._) { right: auto !important; }
   .vrm-main h1.n-grand-titre { font: var(--px-titre-t) !important; border-bottom: 1px solid var(--ro-filet) !important; }
   .vrm-main :is(h1.n-grand-titre, .vrm-tache-tete, .vrm-screen-head, .vrm-ebe-titre-ordi) { position: sticky !important; top: 0 !important; z-index: 7 !important; background: var(--ro-page) !important; }
   .vrm-main > .vrm-barre-haut { position: fixed !important; top: 0 !important; right: 24px !important; left: auto !important; z-index: 9 !important; width: auto !important; display: flex !important; gap: 8px !important; }
-  .vrm-main .vrm-tache-tete { padding-right: 330px !important; }
+  .vrm-main :is(.vrm-tache-tete, .v2-tete-tache[data-tache-tete], .vrm-ms-stock .sm-tete, .v2-tete-argent > .v2-titre-ligne) { padding-right: calc(var(--px-droite, 290px) + 12px) !important; }
+  .vrm-main.vrm-main .vrm-ms > .vrm-ms-nav { right: calc(var(--px-droite, 290px) + 12px) !important; }
   .vrm-main .n-fsc-colle { position: fixed !important; top: 0 !important; right: auto !important; left: calc(var(--n-l-laterale, 240px) + var(--px-titre-fin, 120px) + 12px) !important; z-index: 8 !important; }
   .vrm-main .vrm-barre-haut-ronds { display: flex !important; align-items: center !important; gap: 4px !important; }
   .vrm-main :is(.vrm-barre-haut, .n-tb-droite) [data-tete-chercher] { display: none !important; }   /* « Chercher » est en tête de la colonne, dépliée ou réduite */
@@ -51,13 +54,14 @@
   .vrm-main[data-px-maj-tableau] .px-maj { visibility: hidden; }   /* un tableau dit SON heure, à la même place : une seule phrase */
   .vrm-main .n-tt-maj-bloc { position: fixed !important; top: 0 !important; right: 72px !important; z-index: 10 !important; height: 60px !important; width: auto !important; background: transparent !important; }
   :is(.px-maj .px-maj-t, .vrm-main .n-tt-maj-bloc .n-tt-maj), .vrm-main .n-tb-lu { font: var(--px-maj-t) !important; color: var(--ro-t2) !important; white-space: nowrap !important; }
+  :is(.px-maj .px-maj-t, .vrm-main .n-tt-maj-bloc .n-tt-maj) { min-width: 162px; text-align: right !important; }
   :is(.px-maj .px-rond, .vrm-main .n-tt-maj-bloc .n-tt-bouton[data-tt-rafraichir]), .vrm-main .n-tb-rond[data-tete-relire] { appearance: none; box-sizing: border-box !important; flex: none !important; display: grid !important; place-items: center !important; width: 40px !important; min-width: 40px !important; height: 40px !important; min-height: 40px !important; padding: 0 !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 50% !important; background: var(--px-carte-fond) !important; color: var(--ro-t) !important; cursor: pointer; }
   :is(.px-maj .px-rond, .vrm-main .n-tt-maj-bloc .n-tt-bouton[data-tt-rafraichir]):hover { background: var(--ro-2) !important; }
   .px-maj .px-rond:focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: 2px !important; }
   .px-maj .px-rond[data-px-relire="1"] svg { animation: px-tour .9s linear infinite; }
   .vrm-main .n-tt-maj-bloc .n-tt-bouton[data-tt-rafraichir] svg { width: 16px !important; height: 16px !important; }
   .vrm-main .n-tt-maj-bloc { display: flex !important; align-items: center !important; gap: 10px !important; margin: 0 !important; }
-  @media (max-width: 1279px) { :is(.px-maj .px-maj-t, .vrm-main .n-tt-maj-bloc .n-tt-maj) { display: none !important; } .vrm-main .vrm-tache-tete { padding-right: 130px !important; } }
+  @media (max-width: 1279px) { :is(.px-maj .px-maj-t, .vrm-main .n-tt-maj-bloc .n-tt-maj) { display: none !important; } }
   /* la pastille du compte : 44, rayon 9, un filet, le nom en 600. */
   .vrm-main .n-fsc-b { height: 44px !important; min-height: 44px !important; padding: 0 12px !important; gap: 8px !important; border: 1px solid var(--ro-filet) !important; border-radius: 9px !important; background: transparent !important; box-shadow: none !important; font: 600 13.5px/18px var(--n-police) !important; color: var(--ro-t) !important; }
   .vrm-main .n-fsc-b :is(.n-ad-puce-pilule, span) { color: inherit !important; }
@@ -101,6 +105,10 @@
   html:root:root:root:root body .vrm-main .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles):not(.n-tt-vues) > .n-segmente-choix { height: 30px !important; min-height: 30px !important; max-height: 30px !important; margin: 0 !important; padding: 0 14px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font: 500 12.5px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
   html:root:root:root:root body .vrm-main .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles):not(.n-tt-vues) > .n-segmente-choix + .n-segmente-choix { border-left: 1px solid var(--ro-filet-2) !important; }
   html:root:root:root:root body .vrm-main .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles):not(.n-tt-vues) > .n-segmente-choix:is([aria-checked="true"], [aria-pressed="true"], [aria-selected="true"]) { background: var(--vrm-vif-fond) !important; color: var(--vrm-vif) !important; }
+  .vrm-main .n-v4-ind-seg.n-v4-ind-seg { height: 32px !important; padding: 0 !important; gap: 0 !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; overflow: hidden !important; }
+  .vrm-main .n-v4-ind-seg.n-v4-ind-seg > .n-v4-ind-seg-c { height: 30px !important; min-height: 30px !important; max-height: 30px !important; padding: 0 14px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font: 500 12.5px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  .vrm-main .n-v4-ind-seg.n-v4-ind-seg > .n-v4-ind-seg-c + .n-v4-ind-seg-c { border-left: 1px solid var(--ro-filet-2) !important; }
+  .vrm-main .n-v4-ind-seg.n-v4-ind-seg > .n-v4-ind-seg-c[aria-checked="true"] { background: var(--vrm-vif-fond) !important; box-shadow: none !important; color: var(--vrm-vif) !important; }
   @media (hover: none), (pointer: coarse), (pointer: none) { html:root:root:root:root body .vrm-main .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles):not(.n-tt-vues) { height: 46px !important; } html:root:root:root:root body .vrm-main .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles):not(.n-tt-vues) > .n-segmente-choix { height: 44px !important; min-height: 44px !important; max-height: 44px !important; } }
 
   /* ── 5 · LES CADRES : un filet, rayon 12 ; un tableau est dans son cadre, comme les listes du panneau. ── */

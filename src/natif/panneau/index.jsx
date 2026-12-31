@@ -80,9 +80,13 @@ export function suivreTitre(barre) {
     for (const a of main.querySelectorAll(SUITE)) { const q = a.getBoundingClientRect(); if (q.width && Math.abs(q.top + q.height / 2 - cy) < 20 && q.left - fin < 64 && q.right > fin) fin = q.right; }
     const v = Math.round((fin - m.left) / z) + 'px'; if (main.style.getPropertyValue('--px-titre-fin') !== v) main.style.setProperty('--px-titre-fin', v);
   };
-  const force = () => poser(true);
+  // La place que prend la barre à droite : les lignes de titre s'arrêtent avant elle (`--px-droite`), rien ne passe dessous.
+  const droite = () => { const m = main.getBoundingClientRect(), b = barre.getBoundingClientRect(); if (!b.width) return; const z = (typeof main.currentCSSZoom === 'number' && main.currentCSSZoom > 0) ? main.currentCSSZoom : 1;
+    const v = Math.ceil((m.right - b.left) / z) + 'px'; if (main.style.getPropertyValue('--px-droite') !== v) main.style.setProperty('--px-droite', v); };
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(droite) : null; if (ro) ro.observe(barre); droite();
+  const force = () => { poser(true); droite(); };
   let im = 0; const mo = new MutationObserver(() => { if (!im) im = requestAnimationFrame(() => { im = 0; poser(); }); });
   mo.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ecran'] }); poser(true);
   window.addEventListener('resize', force); if (document.fonts && document.fonts.ready) document.fonts.ready.then(force).catch(() => {});
-  return () => { mo.disconnect(); window.removeEventListener('resize', force); if (im) cancelAnimationFrame(im); };
+  return () => { mo.disconnect(); if (ro) ro.disconnect(); window.removeEventListener('resize', force); if (im) cancelAnimationFrame(im); };
 }
