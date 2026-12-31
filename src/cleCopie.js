@@ -55,3 +55,10 @@ export function etatOuverture(ecran, { reprise = null, search = '', caseVentes =
   const q = String(search || '').replace(/^\?/, '').split('&').filter(Boolean);
   return q.length === 1 && q[0] === 'tab=' + ecran ? { sub: 'ventes', colis: caseVentes, zone: '' } : null;
 }
+
+// La clé sous laquelle ranger la copie qu'on va prendre : `attendue` (celle du dernier rendu de la coque), `lue` (maintenant), `vue` (la dernière lue
+// différente). La même qu'au rendu, ou la même deux fois de suite ⇒ elle ; sinon rien n'est pris (`prendre: null`), on la retient. Jamais une clé pas sûre.
+export function ctxAPrendre(attendue, lue, vue = null) {
+  if (!lue || String(lue).startsWith('inconnu:')) return { prendre: null, vu: null };
+  return lue === attendue || lue === vue ? { prendre: lue, vu: lue === attendue ? null : lue } : { prendre: null, vu: lue };
+}
