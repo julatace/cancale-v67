@@ -49,11 +49,24 @@ export function etatArticle(a) {
   if (a.envoye) return 'envoye';
   if (a.erreur) return 'erreur';
   if (a.phase === 'traitement' || a.phase === 'analyse' || a.phase === 'attente') return a.phase;
-  const v = a.champs || {};
-  const manque = REQUIS.filter((k) => !(k === 'prix' ? Number(String(v.prix || '').replace(',', '.')) > 0 : String(v[k] || '').trim()));
-  const tailleManque = !v.sansTaille && !String(v.taille || '').trim();
   const aVerifier = Object.values(a.marques || {}).some((m) => m === 'verifier');
-  return manque.length || tailleManque || aVerifier ? 'verifier' : 'pret';
+  return manqueArticle(a).length || aVerifier ? 'verifier' : 'pret';
+}
+// Ce qui MANQUE encore à un article (dans l'ordre de la fiche) : la carte et le bouton le nomment. La taille ne manque pas dans une
+// catégorie que Vinted sert SANS taille (un livre, un sac : `sansTaille`, posé par Serie.jsx depuis la grille lue).
+export function manqueArticle(a) {
+  const v = (a && a.champs) || {};
+  const plein = (k) => (k === 'prix' ? Number(String(v.prix || '').replace(',', '.')) > 0 : !!String(v[k] || '').trim());
+  return ['titre', 'categorie', 'taille', 'etat', 'prix'].filter((k) => (k === 'taille' ? !v.sansTaille && !plein(k) : REQUIS.includes(k) && !plein(k)));
+}
+// La grille de tailles LUE de sa catégorie (`g` : { options, sansTaille } ; null/undefined = pas lue ⇒ rien ne change) ⇒ les champs
+// corrigés, ou null si rien ne bouge. Sans taille ⇒ une taille proposée par erreur est retirée.
+export function suivreGrille(a, g) {
+  if (!a || !a.champs || !g) return null;
+  const sans = g.sansTaille === true, c = a.champs;
+  if (!!c.sansTaille === sans && !(sans && String(c.taille || '').trim())) return null;
+  const marques = { ...(a.marques || {}) }; if (sans) delete marques.taille;
+  return { champs: { ...c, sansTaille: sans, ...(sans ? { taille: '' } : {}) }, marques };
 }
 export const compter = (articles) => {
   const c = { attente: 0, traitement: 0, analyse: 0, erreur: 0, verifier: 0, pret: 0, envoye: 0 };

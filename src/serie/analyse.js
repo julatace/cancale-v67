@@ -57,7 +57,7 @@ export async function analyserArticle({ couverture, photos = null, mode, fiches 
     props = { ...garde, ...ann }; } catch (_) {}
   // (22 déc.) LA DOUBLE LECTURE (src/publier/autonomie.js) : l'IA d'un côté, les règles de l'autre (texte de l'étiquette lu SUR
   // l'appareil, ses habitudes) ; un doute n'est JAMAIS posé, il devient la question de cet article (la série n'en fait remonter que lui).
-  let plan = null, defautsVus = [];
+  let plan = null, defautsVus = [], catProposees = [];
   try {
     const AU = await import('../publier/autonomie.js'); const LR = await import('../publier/lecturesRegles.js'); const LI = await import('../publier/listes.js');
     let texteEt = ''; if (couverture) { try { texteEt = await LR.lireTexteLocal([await (await fetch(couverture)).blob()]); } catch (_) { texteEt = ''; } }
@@ -66,7 +66,12 @@ export async function analyserArticle({ couverture, photos = null, mode, fiches 
     const val = (x) => (x && typeof x === 'object' ? String(x.valeur || '') : String(x || ''));
     const iaDe = (k) => (k === 'categorie' && tout && tout.categorie && Array.isArray(tout.categorie.noms) ? tout.categorie.noms.join(' > ') : k === 'marque' && tout && tout.marque ? val(tout.marque) : ia ? val(ia[k]) : '');
     defautsVus = ia && Array.isArray(ia.defautsVus) ? ia.defautsVus : [];
-    plan = AU.planAnnonce({ lectures: { categorie: { ia: iaDe('categorie'), regles: [val(pr.categorie), ...rr.categorie].filter(Boolean).slice(0, 1) }, marque: { ia: iaDe('marque'), regles: rr.marque }, taille: { ia: iaDe('taille'), regles: rr.taille } }, defauts: etatMode === 'toujours' ? [] : defautsVus });   // « Toujours » : un repère, jamais une question
+    // (1er janv.) SA catégorie habituelle n'est PAS une lecture de cette photo : elle confirme l'IA, elle ne la contredit pas (un
+    // vendeur de baskets qui pose une robe se voyait demander « robe ou baskets ? »). L'étiquette lue passe d'abord.
+    const catIa = iaDe('categorie'), hab = val(pr.categorie);
+    const catRegles = rr.categorie.length ? [rr.categorie[0]] : hab && (!catIa || AU.concordent('categorie', catIa, hab)) ? [hab] : [];
+    const dc = AU.doubleLecture('categorie', { ia: catIa, regles: catRegles }); catProposees = dc.doute ? dc.propositions : [];
+    plan = AU.planAnnonce({ lectures: { categorie: { ia: catIa, regles: catRegles }, marque: { ia: iaDe('marque'), regles: rr.marque }, taille: { ia: iaDe('taille'), regles: rr.taille } }, defauts: etatMode === 'toujours' ? [] : defautsVus });   // « Toujours » : un repère, jamais une question
   } catch (_) { plan = null; }
   const champs = {}, marques = {};
   for (const k of ORDRE_ANALYSE) {
@@ -86,5 +91,5 @@ export async function analyserArticle({ couverture, photos = null, mode, fiches 
   if (props.details) champs.details = props.details.valeur;
   const marqueAConfirmer = props.marqueAConfirmer ? props.marqueAConfirmer.valeur : '';
   if (choixVinted) champs.choixVinted = choixVinted;
-  return { mode: ia ? 'ia' : 'regles', champs, marques, dit, descPar: props.description ? props.description.par : '', marqueAConfirmer, plan, defautsVus, etatLu, prix };
+  return { mode: ia ? 'ia' : 'regles', champs, marques, dit, descPar: props.description ? props.description.par : '', marqueAConfirmer, plan, catProposees, defautsVus, etatLu, prix };
 }
