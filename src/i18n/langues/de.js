@@ -920,6 +920,7 @@ export default {
   "auth.err.mdpDoubleVerif": "Dein Konto hat die Zwei-Schritt-Verifizierung: Fordere die E-Mail „Passwort vergessen“ erneut an und öffne sie, sie fragt nach deinem Code.",
   "auth.err.demande": "Die Anfrage wurde nicht bestätigt. Versuch es gleich nochmal.",
   "auth.err.email": "Gib deine E-Mail ein.",
+  "auth.err.emailForme": "Diese E-Mail-Adresse ist unvollständig.",
   "auth.err.envoiLien": "Der Link-Versand ist nicht bestätigt. Versuch es in ein paar Minuten; hast du schon eine E-Mail, nimm den neuesten Link.",
   "auth.err.melange": "Mische Buchstaben und Zahlen — dieses Passwort schützt deine Buchhaltung.",
   "auth.err.long": "Passwort zu lang: höchstens 72 Zeichen.",

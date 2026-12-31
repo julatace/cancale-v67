@@ -920,6 +920,7 @@ export default {
   "auth.err.mdpDoubleVerif": "Your account has two-step verification: request the “Forgot password” email again and open it, it will ask for your code.",
   "auth.err.demande": "The request couldn’t be confirmed. Try again in a moment.",
   "auth.err.email": "Enter your email.",
+  "auth.err.emailForme": "This email address is incomplete.",
   "auth.err.envoiLien": "Sending the link isn’t confirmed. Try again in a few minutes; if you already got an email, use the most recent link.",
   "auth.err.melange": "Mix letters and numbers — this password protects your accounting.",
   "auth.err.long": "Password too long: 72 characters at most.",

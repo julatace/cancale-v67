@@ -21,6 +21,7 @@ import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTING
 // ⟦← App.jsx #1⟧
 // (11 nov., lot traduction) Les textes visibles passent par `tr()` (src/i18n/index.js) :
 // `t` est pris partout dans ce fichier comme nom de variable, d'où l'alias `tr`.
+import { estIphone } from '../aideInstallation.js';
 import ChoixLangue from "../i18n/ChoixLangue.jsx";
 import { Pourquoi } from '../natif/Actions.jsx';
 import './connexion-encre.css';
@@ -649,6 +650,7 @@ function AuthScreen() {
     if (enAttenteEmail && (mode === 'up' || mode === 'reset')) return;
     setErr(''); setInfo('');
     if (mode !== 'newpw' && !email.trim()) { setErr(tr('auth.err.email')); return; }
+    if (mode !== 'newpw' && !/^\S+@\S+\.\S{2,}$/.test(email.trim())) { setErr(tr('auth.err.emailForme')); return; }   // (1er janv. 2027) dit par VRM, dans SA langue (plus la bulle du navigateur)
     if (mode !== 'reset' && !pw) {setErr(tr('auth.err.motDePasse'));return;}
     // Un mot de passe qui protège une comptabilité mérite mieux que « 12345678 » (16 déc. : 10 signes, src/auth/regleMotDePasse.js).
     if (mode === 'up' && !majeur) { setErr(tr('auth.majeur.requis')); return; }
@@ -847,7 +849,7 @@ function AuthScreen() {
       </aside>
       <main className="vrm-cx-main">
       <div className="vrm-cx-boite">
-        <form onSubmit={submit} className="vrm-cx-form" aria-busy={busy} aria-labelledby="vrm-cx-titre-formulaire">
+        <form onSubmit={submit} noValidate className="vrm-cx-form" aria-busy={busy} aria-labelledby="vrm-cx-titre-formulaire">
           <h2 id="vrm-cx-titre-formulaire" style={{fontSize:20,fontWeight:700,color:C.text,letterSpacing:-0.4,margin:'0 0 4px'}}>
             {mode==='up' ? tr('auth.titre.up') : mode==='reset' ? tr('auth.titre.reset') : mode==='newpw' ? tr('auth.titre.newpw') : tr('auth.titre.in')}
           </h2>
@@ -1065,7 +1067,8 @@ function AuthScreen() {
         {/* (13 nov., lot 48) VRM rempli de données INVENTÉES, sans compte (src/modeExemple.js) :
             un vrai lien, rien n'est enregistré ni envoyé ; le bandeau propose « Créer mon compte ». */}
         {/* (14 nov., lot 119) Se connecter avec l'iPhone déjà connecté : un QR, son clic, une session neuve (api/_lib/qr-connexion.js). */}
-        {mode==='in' && !__lier && <details className="vrm-cx-qr" data-cx-qr="" style={{maxWidth:420,margin:'0 auto 16px',width:'100%'}}>
+        {/* (1er janv. 2027) Jamais SUR l'iPhone : on ne scanne pas son propre écran. */}
+        {mode==='in' && !__lier && !estIphone() && <details className="vrm-cx-qr" data-cx-qr="" style={{maxWidth:420,margin:'0 auto 16px',width:'100%'}}>
           <summary style={{cursor:'pointer',fontSize:15,fontWeight:600,color:C.accentTexte||C.accent,minHeight:44,display:'flex',alignItems:'center',justifyContent:'center'}}>{tr('confort.qr.ouvrir')}</summary>
           <QrOrdinateur onSession={(j)=>{ writeSession(sessionFrom(j)); }}/>
         </details>}
