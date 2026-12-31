@@ -31,9 +31,9 @@ export function BandeVoirComme() {
   const vue = vueVoirComme();
   React.useEffect(() => {
     if (!vue) return undefined;
-    // La bande pousse la page vers le bas : rien n'est caché dessous.
+    // La bande pousse la page vers le bas : rien n'est caché dessous, et la barre d'onglets reste entière (`border-box`).
     let st = null;
-    try { document.documentElement.setAttribute('data-vrm-voir-comme', vue); st = document.createElement('style'); st.textContent = 'html[data-vrm-voir-comme] body{padding-top:calc(env(safe-area-inset-top,0px) + 44px)!important}'; document.head.appendChild(st); } catch (_) {}
+    try { document.documentElement.setAttribute('data-vrm-voir-comme', vue); st = document.createElement('style'); st.textContent = 'html[data-vrm-voir-comme] body{box-sizing:border-box!important;padding-top:calc(env(safe-area-inset-top,0px) + 44px)!important}'; document.head.appendChild(st); } catch (_) {}
     return () => { try { document.documentElement.removeAttribute('data-vrm-voir-comme'); if (st) st.remove(); } catch (_) {} };
   }, [vue]);
   if (!vue) return null;

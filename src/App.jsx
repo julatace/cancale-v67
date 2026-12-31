@@ -20214,7 +20214,8 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   };
   // (31 déc., Julien : « ça ouvre Vinted seul alors qu'on a Vinted et eBay ») Deux sites qui ont des favoris ⇒ le choix, avec le nombre LU de
   // chacun ; un seul ⇒ droit chez lui, comme avant. eBay : ses annonces, où chaque fiche fait l'offre aux observateurs (eBay choisit à qui, §3).
-  const sitesFavoris = ['vinted', 'ebay'].filter((x) => (Array.isArray(contexteOnglets().sites) ? contexteOnglets().sites : []).includes(x) && !sitesAutres({ offre: sitesDeLOffreIci(), ouverts: plateformesOuvertesIci() }).some((y) => y.site === x));
+  // Ses sites : PROUVÉS, ou déjà dans SA barre (la même preuve) ; jamais un site hors de son offre.
+  const sitesFavoris = ['vinted', 'ebay'].filter((x) => (idsN1.includes(x) || (Array.isArray(contexteOnglets().sites) && contexteOnglets().sites.includes(x))) && !sitesAutres({ offre: sitesDeLOffreIci(), ouverts: plateformesOuvertesIci() }).some((y) => y.site === x && (y.etat === 'offre' || !idsN1.includes(x))));
   const ouvrirFavoris = () => {
     if (sitesFavoris.length < 2) { ouvrirFavorisMenu(); return; }
     const uid = (AUTH.user && AUTH.user.id) || '';

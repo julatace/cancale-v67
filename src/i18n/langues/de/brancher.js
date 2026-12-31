@@ -5,6 +5,7 @@ export default {
   "tb.t1": "Füge VRM deinem Browser hinzu",
   "tb.d1": "Entpacke den Ordner und füge ihn auf der Erweiterungsseite hinzu.",
   "tb.d1.boutique": "Ein Klick im Store, fertig.",
+  "tb.d1.ailleurs": "An deinem Computer: Dort wird die Erweiterung hinzugefügt.",
   "tb.t2": "Öffne Vinted",
   "tb.d2": "Angemeldet in deinem Konto, wie immer.",
   "tb.t3": "Deine Verkäufe erscheinen hier",

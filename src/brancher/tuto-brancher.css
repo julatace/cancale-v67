@@ -1,5 +1,5 @@
 /* (31 déc.) Le premier branchement en trois images. Neutre + teal ; l'étape en cours seule est pleine, les autres calmes. */
-.tb { margin: 4px var(--n-marge, 16px) 24px; }
+.tb { margin: 4px 0 24px; }
 .tb-intro { margin: 0 0 16px; font: 500 15px/22px var(--n-police); color: var(--n-encre-2); }
 .tb-pas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .tb-item { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px; border: 1px solid var(--n-bord); border-radius: 14px; background: var(--n-carte); }

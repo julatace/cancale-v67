@@ -1,3 +1,4 @@
+if (!process.env.BANC_DESIGN_V2) process.env.BANC_DESIGN_V2 = 'defaut';   // l'écran que voient les vendeurs, jamais l'ancien rendu
 require('./_porte-banc.cjs');
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 //  VOIR COMME — le propriétaire regarde VRM comme un client (23 déc. 2026). Julien : « mettre un mode gratuit, 9,99,
@@ -74,7 +75,11 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
     await o.pg.waitForTimeout(3000);
     const sommes = [...new Set(await o.pg.evaluate(SOMMES_J))];
     const ref = await o.pg.evaluate(() => { const e = document.querySelector('[data-v4-vendu]'); return e ? e.getAttribute('data-v4-vendu') : null; });
-    const interdits = [...new Set(sommes.flatMap(formes))].filter((x) => x.replace(/\D/g, '').length >= 3);   // « 46 € » seul ne prouverait rien
+    // Une somme qui vaut AUSSI le prix d'une seule vente de la base inventée est du détail (permis) : elle ne prouverait rien.
+    const seuls = new Set((JSON.stringify(laBase()).match(/"amount":"?[\d.]+/g) || []).map((x) => String(Math.round(Number(x.replace(/[^\d.]/g, '')) * 100))));
+    const retenues = sommes.filter((x) => !seuls.has(x));
+    dit(retenues.length >= 3, 'R au moins trois sommes qui ne sont le prix d’aucune vente', { sommes, retenues });
+    const interdits = [...new Set(retenues.flatMap(formes))].filter((x) => x.replace(/\D/g, '').length >= 3);   // « 46 € » seul ne prouverait rien
     dit(sommes.length >= 2 && Number(ref) > 0, 'R propriétaire : ses sommes d’Aujourd’hui sont lues', sommes);
     await o.pg.screenshot({ path: path.join(SHOTS, `proprietaire-journee-${W}.png`) });
     const copie = await o.pg.evaluate(() => Object.keys(localStorage).filter((k) => /^vrm_copie_index:|_instantane:/.test(k)));

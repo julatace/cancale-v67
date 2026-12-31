@@ -50,6 +50,7 @@ export default function TutoBrancher({ etat, onGeste, boutique = false, attrsBou
   const ici = pasDuTuto(etat);
   const g = etat.global || {};
   const t = texteVerdict(g);
+  const ailleurs = g.geste === 'ordinateur' || g.geste === 'maj-ordinateur';   // au téléphone, l'extension s'ajoute sur l'ordinateur
   const bouton = t.bouton && g.geste !== 'extensions' ? t.bouton : null;
   return (
     <section className="tb" data-tuto-brancher={String(ici)} aria-label={tr('tb.titre')}>
@@ -60,7 +61,7 @@ export default function TutoBrancher({ etat, onGeste, boutique = false, attrsBou
             <svg className="tb-image" viewBox="0 0 240 160" aria-hidden="true" focusable="false">{IMAGES[n]}</svg>
             <div className="tb-texte">
               <h2>{n}. {tr(TITRES[n])}{etatPas === 'fait' ? <span className="tb-fait">{tr('br.e.fait')}</span> : null}</h2>
-              <p>{tr(n === 1 && boutique ? 'tb.d1.boutique' : DETAILS[n])}</p>
+              <p>{tr(n !== 1 ? DETAILS[n] : ailleurs ? 'tb.d1.ailleurs' : boutique ? 'tb.d1.boutique' : DETAILS[1])}</p>
               {n === ici && bouton ? <Bouton variante="plein" large onClick={() => onGeste && onGeste(g.geste, g)} attrs={{ 'data-br-bouton': g.geste || '', ...(attrsBouton || {}) }}>{tr(bouton)}</Bouton> : null}
             </div>
           </li>); })}
