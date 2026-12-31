@@ -345,6 +345,7 @@ import { STYLES as STYLES_CHOIX, styleLu, choisirStyle } from '../natif/styleCho
 import { prefixeLike } from '../motifLike.js';
 import CoherencePanneau from '../coherence/CoherencePanneau.jsx';   // (11 déc., lot coherence-donnees) la liste des invariants
 import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
+import ParcoursVintedPro from '../vintedProParcours/ParcoursVintedPro.jsx';   // (30 déc., lancement) le parcours Vinted Pro
 import { IDS_DEMOS as IDS_DEMOS_R } from '../demos/regle.js';   // (20 déc., demos-anim) Réglages → Aide : les démos
 // (21 nov., ux-reglages) « Comme l'iPhone » sur un iPhone, « Comme l'appareil » ailleurs (le même mode `auto`).
 const surIphone = () => { try { return /iP(hone|od)/.test(navigator.userAgent); } catch (_) { return false; } };
@@ -3048,6 +3049,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const profilV = useProfilVendeur();
   const ordreSitesR = useOrdreSites();   // (17 déc.) « Ordre des sites » : automatique ou à la main
   const paysR = usePaysFiscal();   // (22 déc., international-22dec) le pays où il déclare
+  const [parcoursPro, setParcoursPro] = useState(false);   // (30 déc., lancement) la feuille « Vinted Pro » (Argent et factures)
   // (9 nov.) L'objectif du mois, dit à droite de sa ligne (Réglages → Affichage).
   const [objectifR] = useObjectifMois();
   const valObjectif = objectifR ? (objectifR.type !== 'ventes' ? tr(objectifR.type === 'benefice' ? 'reglages.objectif.benefice' : 'reglages.objectif.vendu', { montant: monnaie(objectifR.valeur, 'EUR', { maximumFractionDigits: 0 }) }) : tr('reglages.objectif.ventes', { n: objectifR.valeur })) : tr('commun.aucun');
@@ -3547,7 +3549,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // rangée de Paramètres n'y menait. Et le parcours « Vinted Pro » (src/vintedProParcours/) : les étapes d'un vendeur pro, chacune
     // vérifiée seule, un bouton vers l'écran exact.
     m.set('factures-v4', { id: 'factures-v4', type: 'nav', ic: 'facture', lib: tr('v4.pm.l.factures-v4'), desc: tr('lanc.d.factures-v4'), descCourte: true, onClick: () => setTab('invoices'), data: { 'data-reglage-factures': '' } });
-    if (AUTH.user) m.set('vinted-pro-v4', { id: 'vinted-pro-v4', type: 'nav', ic: 'mallette', lib: tr('v4.pm.l.vinted-pro-v4'), desc: tr('lanc.d.vinted-pro-v4'), descCourte: true, onClick: () => { try { window.dispatchEvent(new Event('vrm:vinted-pro-parcours')); } catch (_) {} }, data: { 'data-reglage-vinted-pro': '' } });
+    if (AUTH.user) m.set('vinted-pro-v4', { id: 'vinted-pro-v4', type: 'nav', ic: 'mallette', lib: tr('v4.pm.l.vinted-pro-v4'), desc: tr('lanc.d.vinted-pro-v4'), descCourte: true, onClick: () => setParcoursPro(true), data: { 'data-reglage-vinted-pro': '' } });
     return m;
   })();
   // Les sous-pages v4 (« Connexion et sécurité », « Prudence », « Quand tu filmes », « Raccourcis », « Revoir les guides »,
@@ -3865,6 +3867,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       style={{'--vrm-set-filet': C.border, '--vrm-set-appui': `${C.text}0a`}}>
       {/* (17 nov., accessibilité WCAG 1.3.1) L'écran avait des h2/h3 mais aucun h1 : le titre de l'écran, lu seulement. */}
       <h1 className="vrm-sr-seul" data-reglages-h1="">{tr('ecran.settings')}</h1>
+      {parcoursPro ? <ParcoursVintedPro ouverte={parcoursPro} onFermer={() => setParcoursPro(false)} paysPose={paysLu(load(CLE_PAYS, null))} paysNom={nomPays(paysR, localeCourante())}
+        regime={regimeFiscal()} regimeNom={valRegime}
+        ouvrir={(id) => { setParcoursPro(false); if (id === 'factures') { setTab('invoices'); return; } if (id === 'compte') { setTab('vintedaccounts'); return; } DEMANDE_REGLAGE_SOUS.id = id === 'pays' ? 'pays' : 'regime'; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} }}/> : null}
       {/* (23 nov., robot chaque-bouton) Une catégorie ou un panneau ouvert est une page POUSSÉE : le geste retour du téléphone
           (bord gauche, Android) la referme — avant, il quittait Paramètres entier (vers l'écran d'avant). Une entrée par niveau,
           posées dans l'ordre (catégorie puis panneau) : le retour referme d'abord le panneau, puis la catégorie. */}

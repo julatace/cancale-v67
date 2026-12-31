@@ -275,7 +275,7 @@ const MESURE_QUALITE = (racineSel) => {
           const vers = await suiv.getAttribute('data-suivant');
           await suiv.click();
           await r.locator(`[data-relier-ecran="${vers}"]`).waitFor();
-          const ec = await pg.evaluate(() => { const s = document.querySelector('[data-relier-ecran]'); return { id: s.dataset.relierEcran, scene: !!s.querySelector('figure[data-scene][aria-hidden="true"]'), geste: (s.querySelector('[data-geste]') || {}).dataset ? s.querySelector('[data-geste]').dataset.geste : '', lien: (s.querySelector('[data-ouvrir-messagerie]') || {}).href || '', pleins: document.querySelectorAll('[data-relier-ma-boite] [data-n-variante="plein"]').length }; });
+          const ec = await pg.evaluate(() => { const s = document.querySelector('[data-relier-ecran]'); return { id: s.dataset.relierEcran, scene: !!s.querySelector('[data-repere] .n-relier-repere-mot') && !!s.querySelector('figure[data-capture-emplacement], figure[data-capture]') && !s.querySelector('figure[data-scene], .n-relier-fen'), geste: (s.querySelector('[data-geste]') || {}).dataset ? s.querySelector('[data-geste]').dataset.geste : '', lien: (s.querySelector('[data-ouvrir-messagerie]') || {}).href || '', pleins: document.querySelectorAll('[data-relier-ma-boite] [data-n-variante="plein"]').length }; });
           vus.push(ec);
           if (!tactile) await pg.mouse.move(2, 2);   // l'état au repos (le survol d'un bouton n'est pas son contraste de repos)
           await pg.waitForTimeout(450);
@@ -285,7 +285,7 @@ const MESURE_QUALITE = (racineSel) => {
           if (ec.id === 'essai') break;
         }
         const g = vus.filter((x) => /^gmail\./.test(x.id));
-        dit(g.length === 7 && g.every((x) => x.scene && x.pleins === 1) && /mail\.google\.com/.test(g[0].lien) && g[1].geste === 'copier' && g[2].geste === 'code' && vus[vus.length - 1].id === 'essai', `${nom} : F — Gmail en 7 écrans (le filtre par défaut), chacun sa capture DESSINÉE et UN plein ; « Ouvrir Gmail » vers le transfert, « Copier », le code en direct, puis l'essai`, JSON.stringify(vus));
+        dit(g.length === 7 && g.every((x) => x.scene && x.pleins === 1) && /mail\.google\.com/.test(g[0].lien) && g[1].geste === 'copier' && g[2].geste === 'code' && vus[vus.length - 1].id === 'essai', `${nom} : F — Gmail en 7 écrans (le filtre par défaut), chacun son libellé EXACT à toucher et son emplacement de VRAIE capture (plus aucune fenêtre dessinée, 30 déc.) et UN plein ; « Ouvrir Gmail » vers le transfert, « Copier », le code en direct, puis l'essai`, JSON.stringify(vus));
         // L'essai : le code de l'objet, puis la route le range ⇒ « Reçu ✓ ».
         const code = await r.locator('[data-essai-code]').getAttribute('data-essai-code');
         await r.locator('[data-copier-objet]').click();

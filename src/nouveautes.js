@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 déc., lancement) Paramètres rangés : E-mails a sa catégorie, Argent et factures, le parcours Vinted Pro, la boîte e-mail
+  // dans Bien démarrer, le tuto aux libellés exacts (docs/passation/2026-12-30-lancement-structure.md).
+  { id: 'parametres-emails-lancement', date: '2026-12-30', titre: 'Paramètres : les e-mails ont leur place', phrase: 'Ta boîte, ton adresse VRM, au même endroit.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-categorie-ouvrir="emails"]' },
+  { id: 'vinted-pro-parcours', date: '2026-12-30', titre: 'Vinted Pro : quatre étapes guidées', phrase: 'Pays, statut, compte, factures : un toucher chacune.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-reglage-vinted-pro]' },
   // (30 déc., v18-facture — Julien : « pour la facture, c'est top ») Le PDF de la facture au logo VRM : bandeau noir, vendeur
   // émetteur en haut, toutes les mentions, « Facture générée avec VRM ».
   { id: 'facture-logo-vrm', date: '2026-12-30', titre: 'Tes factures, au logo VRM', phrase: 'Plus belles, toutes les mentions gardées, ton nom en émetteur.', tab: 'invoices', pour: 'pro', mode: 'tous', sites: ['tous'] },

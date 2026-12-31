@@ -31,7 +31,7 @@ export default function BienDemarrer({ etapes, onEtape, onMasquer, onGuider = nu
   const neuves = useNouvellesFaites(etapes);
   const courante = (etapes.find((e) => e.etat !== 'fait') || {}).cle || null;
   const ouvrir = onGuider || onEtape;
-  const ICONES = { extension: 'device', compte: 'link', lecture: 'sync', numeros: 'tag', fiscal: 'receipt' };
+  const ICONES = { extension: 'device', compte: 'link', emails: 'mail', lecture: 'sync', numeros: 'tag', fiscal: 'receipt' };
   // (1er déc.) Tout vient d'être prouvé sous ses yeux : « Tout est prêt » un instant, puis la carte part (l'appelant).
   if (fini) {
     return (

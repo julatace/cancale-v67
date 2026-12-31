@@ -29,6 +29,7 @@ export default {
   "uxr.bd.masquer": "Nascondi « Per iniziare »",
   "uxr.bd.extension": "Installa l’estensione",
   "uxr.bd.compte": "Collega il tuo primo account",
+  "uxr.bd.emails": "Collega la tua casella",   // (30 déc., lancement)
   "uxr.bd.lecture": "Vedi le tue prime cifre",
   "uxr.bd.numeros": "Numera i tuoi articoli",
   "uxr.bd.fiscal": "Scegli il tuo regime fiscale",

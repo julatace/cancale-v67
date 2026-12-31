@@ -29,6 +29,7 @@ export default {
   "uxr.bd.masquer": "Hide « Get started »",
   "uxr.bd.extension": "Install the extension",
   "uxr.bd.compte": "Link your first account",
+  "uxr.bd.emails": "Link your mailbox",   // (30 déc., lancement)
   "uxr.bd.lecture": "See your first figures",
   "uxr.bd.numeros": "Number your items",
   "uxr.bd.fiscal": "Choose your tax status",

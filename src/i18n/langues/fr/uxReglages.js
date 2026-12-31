@@ -29,6 +29,7 @@ export default {
   "uxr.bd.masquer": "Masquer « Bien démarrer »",
   "uxr.bd.extension": "Installer l’extension",
   "uxr.bd.compte": "Relier ton premier compte",
+  "uxr.bd.emails": "Relier ta boîte e-mail",   // (30 déc., lancement)
   "uxr.bd.lecture": "Voir tes premiers chiffres",
   "uxr.bd.numeros": "Numéroter tes articles",
   "uxr.bd.fiscal": "Choisir ton statut fiscal",

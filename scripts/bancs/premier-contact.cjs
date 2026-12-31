@@ -16,7 +16,7 @@
 //      V3 il mène quelque part de réel (l'écran change : Mes comptes) ;
 //      V4 aucun mot de la liste du jargon (hors la carte « Bien démarrer », qui NOMME ses étapes) ;
 //      V5 Aujourd'hui ne dit pas « Tout va bien » quand rien n'est relié.
-//   C  la liste « Bien démarrer » : là pour un compte neuf (3 étapes), partie d'elle-même une fois tout prouvé (jamais un reproche).
+//   C  la liste « Bien démarrer » : là pour un compte neuf (4 étapes depuis le 30 déc. : + la boîte e-mail), partie d'elle-même une fois tout prouvé (jamais un reproche).
 //  `SHOTS=<dossier>` ; `LARGEURS=390,1512` ; `PARTIES=X,V,C` ; `BANC_DIST=<dist>` pour juger un autre arbre.
 //  Rouge sur origin/main 073bcac172 (docs/passation/2026-12-12-premier-contact.md).
 // ════════════════════════════════════════════════════════════════════════════
@@ -160,13 +160,16 @@ async function partieC(nav, W) {
   let o = await H.ouvrir(nav, { PORT, W, sombre: true, base: { lignes: [MAIN({ ...SITES, ...FINI })], comptes: [], panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
   await H.attendre(o.pg, async () => !!(await sondeBD(o.pg)), 15000);
   const s = await sondeBD(o.pg);
-  dit(!!s && s.n === '0/3' && s.etapes.join() === 'extension,compte,lecture', `${T} C1 compte neuf : la liste, 3 étapes (extension, compte, premiers chiffres)`, s);
+  // (30 déc., lancement) + la boîte e-mail, prouvée par le SERVEUR (`dernier` de l'adresse VRM) ; la route muette ({}) ⇒ pas su.
+  dit(!!s && s.n === '0/4' && s.etapes.join() === 'extension,compte,emails,lecture', `${T} C1 compte neuf : la liste, 4 étapes (extension, compte, boîte e-mail, premiers chiffres)`, s);
   await capture(o.pg, `c-${W}-liste`);
   await o.ctx.close();
   const cap = new Date(Date.now() - 600e3).toISOString();
   const RELIES = { id: 'vrm_comptes_relies', data: { v: 1, bases: { vinted: Date.now() - 864e5 }, connus: { 'vinted:9001': { at: Date.now() - 864e5, accueilli: Date.now() - 864e5, notifie: Date.now() - 864e5 } } } };
   const DRESSING = { id: 'harvest_9001_listings', data: { type: 'listings', uid: '9001', capturedAt: cap, nItems: 1, complete: true, payload: { items: [{ id: 70001, title: 'Article essai A', price: { amount: '45.00', currency_code: 'EUR' }, photos: [], is_hidden: false }] } }, meta: { capturedAt: cap } };
-  o = await H.ouvrir(nav, { PORT, W, sombre: true, base: { lignes: [MAIN({ ...SITES, ...FINI, vrm_annonce_numeros: {} }), RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
+  // La route de l'adresse VRM dit qu'un e-mail y est arrivé (`dernier`) : la boîte est prouvée.
+  const ADRESSE_RECUE = (u) => (/email-rattacher\?mode=adresse-unique/.test(u) ? { body: { ok: true, pret: true, adresse: 'vendeuse-k7p2@recu-vrm.exemple', actif: true, dernier: { at: new Date(Date.now() - 3600e3).toISOString(), sujet: 'Bordereau', de: 'no-reply@vinted.fr' }, essai: null } } : null);
+  o = await H.ouvrir(nav, { PORT, W, sombre: true, base: { lignes: [MAIN({ ...SITES, ...FINI, vrm_annonce_numeros: {} }), RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString(), api: ADRESSE_RECUE });
   // La liste peut se montrer « 3/3 » un instant avant de partir : on attend son départ (20 s au plus), jamais un délai fixe.
   await H.attendre(o.pg, async () => !(await sondeBD(o.pg)), 20000);
   dit(!(await sondeBD(o.pg)), `${T} C2 tout prouvé ⇒ la liste part d'elle-même (jamais un rappel)`, await sondeBD(o.pg));
