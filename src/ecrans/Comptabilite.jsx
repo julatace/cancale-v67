@@ -7584,7 +7584,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Leboncoin et Vestiaire LUI-MÊME ; un site fermé à ce compte (« Bientôt ») n'entre dans aucune de ses listes ni aucun de ses totaux
   // (Argent, Ventes, Colis) — lu, rien à montrer, jamais nommé « pas lu ». Le propriétaire (les quatre ouverts) garde tout.
   const poC = usePlateformesOuvertes();
-  const lbcOuvertC = !poC.estBientot('leboncoin'), vcOuvertC = !poC.estBientot('vestiaire');
+  const lbcOuvertC = !poC.horsTotaux('leboncoin'), vcOuvertC = !poC.horsTotaux('vestiaire');   // (31 déc.) une plateforme CACHÉE reste dans les totaux, sans être nommée
   const lbcVentes = lbcOuvertC ? lbcVentesLu : LBC_FERME_C;
   const lbcLu = lbcOuvertC ? lbcLuBrut : true;
   // (29 déc., revue « vitesse ») La dernière lecture des commandes eBay de CE vendeur, gardée en mémoire de la page 5 min

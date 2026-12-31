@@ -21,4 +21,6 @@ export default {
   "purge.restaurer.conflits": {"one": "{n} artículo se queda igual: su número ya está ocupado aquí.", "other": "{n} artículos se quedan igual: su número ya está ocupado aquí."},
   "purge.restaurer.ok": "Añadir",
   "purge.restaurer.annuler": "Cancelar",
+  "purge.fichier.sansPdf": "Los PDF (etiquetas, facturas, adjuntos de los correos) NO están en este archivo: solo está su resumen («resumes»: identificador, fecha, resumen). Se vuelven a descargar desde la plataforma o tu correo.",
+  "purge.fichier.aLire": "Guarda este archivo. En una cuenta VRM nueva: Ajustes → Datos y seguridad → restaurar este archivo. Devuelve tus números de almacenaje, precios de compra, registro URSSAF, notas y ajustes, sin reemplazar nunca lo que ya está. Ventas, compras y anuncios se vuelven a leer desde las plataformas.",
 };

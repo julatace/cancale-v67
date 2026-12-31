@@ -2,7 +2,7 @@
 export default {
   "genbord.generer": "Create",
   "genbord.pret": "Ready",
-  "genbord.reessayer": "Retry",
+  "genbord.reessayer": "Try again",
   "genbord.pas.file": "Queued",
   "genbord.pas.vinted": "On Vinted…",
   "genbord.pas.pdf": "PDF…",

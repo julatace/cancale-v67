@@ -21,4 +21,6 @@ export default {
   "purge.restaurer.conflits": {"one": "{n} Artikel bleibt, wie er ist: Seine Nummer ist hier schon vergeben.", "other": "{n} Artikel bleiben, wie sie sind: Ihre Nummer ist hier schon vergeben."},
   "purge.restaurer.ok": "Hinzufügen",
   "purge.restaurer.annuler": "Abbrechen",
+  "purge.fichier.sansPdf": "PDFs (Versandetiketten, Rechnungen, E-Mail-Anhänge) sind NICHT in dieser Datei: nur ihre Zusammenfassung („resumes“: Kennung, Datum, Zusammenfassung). Du lädst sie erneut von der Plattform oder aus deiner E-Mail herunter.",
+  "purge.fichier.aLire": "Bewahre diese Datei auf. In einem neuen VRM-Konto: Einstellungen → Daten und Sicherheit → diese Datei wiederherstellen. Sie bringt deine Lagernummern, Einkaufspreise, das URSSAF-Register, Notizen und Einstellungen zurück, ohne je etwas Vorhandenes zu ersetzen. Verkäufe, Einkäufe und Anzeigen werden neu von den Plattformen gelesen.",
 };

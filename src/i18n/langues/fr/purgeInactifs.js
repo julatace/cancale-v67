@@ -21,4 +21,6 @@ export default {
   "purge.restaurer.conflits": {"one": "{n} article gardé tel quel : son numéro est déjà pris ici.", "other": "{n} articles gardés tels quels : leur numéro est déjà pris ici."},
   "purge.restaurer.ok": "Ajouter",
   "purge.restaurer.annuler": "Annuler",
+  "purge.fichier.sansPdf": "Les PDF (bordereaux, factures, pièces jointes des e-mails) ne sont PAS dans ce fichier : seul leur résumé y est (« resumes » : identifiant, date, résumé). Ils se retéléchargent depuis la plateforme ou ton e-mail.",
+  "purge.fichier.aLire": "Garde ce fichier. Dans un compte VRM neuf : Paramètres → Données et sécurité → « Restaurer « Tout télécharger » ». Il rend tes numéros de rangement, tes prix d’achat, ton registre URSSAF, tes notes et tes réglages, sans jamais remplacer ce qui est déjà là. Ventes, achats et annonces se relisent depuis les plateformes.",
 };

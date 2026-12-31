@@ -116,7 +116,7 @@ export default {
   "rac.prop.refusPerimee": "offer expired, redo it if needed",
   "rac.prop.refusAnnulee": "offer cancelled, redo it if needed",
   "rac.prop.jaiVerifie": "I checked",
-  "rac.prop.reessayer": "Retry",
+  "rac.prop.reessayer": "Try again",
   "rac.prop.reverifier": "Check again",
   "rac.prop.ouvrirVinted": "Open Vinted ↗",
   "rac.langueAcheteur": "Match the buyer’s language",

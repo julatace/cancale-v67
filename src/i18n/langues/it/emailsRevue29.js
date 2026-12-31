@@ -31,7 +31,7 @@ export default {
   "eap29.g.verifier": {"one": "{n} e-mail da verificare: VRM non è sicuro di cosa ha fatto", "other": "{n} e-mail da verificare: VRM non è sicuro di cosa ha fatto"},
   "eap29.g.verifierPlus": {"one": "Almeno {n} e-mail da verificare, tra gli ultimi seguiti", "other": "Almeno {n} e-mail da verificare, tra gli ultimi seguiti"},
   "eap29.b.ajouter": "Aggiungi",
-  "eap29.b.associer": "Associa un account",
+  "eap29.b.associer": "Collega un account",
   "eap29.b.confirmer": "Conferma",
   "eap29.b.voir": "Vedi",
   "eap29.f.bordereau": {"one": "{n} etichetta di spedizione aggiunta a Pacchi", "other": "{n} etichette di spedizione aggiunte a Pacchi"},

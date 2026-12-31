@@ -31,7 +31,7 @@ export default {
   "eap29.g.verifier": {"one": "{n} E-Mail zu prüfen: VRM ist nicht sicher, was es getan hat", "other": "{n} E-Mails zu prüfen: VRM ist nicht sicher, was es getan hat"},
   "eap29.g.verifierPlus": {"one": "Mindestens {n} E-Mail zu prüfen, unter den zuletzt verfolgten", "other": "Mindestens {n} E-Mails zu prüfen, unter den zuletzt verfolgten"},
   "eap29.b.ajouter": "Hinzufügen",
-  "eap29.b.associer": "Konto zuordnen",
+  "eap29.b.associer": "Konto verknüpfen",
   "eap29.b.confirmer": "Bestätigen",
   "eap29.b.voir": "Ansehen",
   "eap29.f.bordereau": {"one": "{n} Versandetikett zu Pakete hinzugefügt", "other": "{n} Versandetiketten zu Pakete hinzugefügt"},

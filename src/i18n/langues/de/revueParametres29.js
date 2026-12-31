@@ -26,7 +26,7 @@ export default {
   "rp29.eb.delierTitre": "„{nom}“ trennen?",
   "rp29.eb.delierDesc": "VRM liest seine Anzeigen und Verkäufe nicht mehr und veröffentlicht dort nichts mehr. Seine Anzeigen bleiben auf eBay online.",
   "rp29.eb.delier": "Trennen",
-  "rp29.eb.relier": "Verbinden",
+  "rp29.eb.relier": "Verknüpfen",
   "rp29.eb.relire": "Neu lesen",
   "rp29.type.pro": "Gewerblich",
   "rp29.type.particulier": "Privat",

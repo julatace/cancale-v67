@@ -21,4 +21,6 @@ export default {
   "purge.restaurer.conflits": {"one": "{n} item kept as is: its number is already taken here.", "other": "{n} items kept as is: their number is already taken here."},
   "purge.restaurer.ok": "Add",
   "purge.restaurer.annuler": "Cancel",
+  "purge.fichier.sansPdf": "PDFs (labels, invoices, email attachments) are NOT in this file: only their summary is (“resumes”: identifier, date, summary). Download them again from the platform or your email.",
+  "purge.fichier.aLire": "Keep this file. In a new VRM account: Settings → Data and security → restore this file. It brings back your storage numbers, purchase prices, URSSAF register, notes and settings, without ever replacing what is already there. Sales, purchases and listings are read again from the platforms.",
 };

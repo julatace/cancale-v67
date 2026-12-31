@@ -112,7 +112,7 @@ export default {
   "ac.a.retirerEbay.g3": "Verkauf storniert: Pause wieder im Verkauf",
   "ac.a.ebay.t": "eBay-Automatisierungen",
   "ac.a.ebay.court": "Senkungen, Angebote, Wiedereinstellen",
-  "ac.a.ebay.fait": "Jede eBay-Automatik wird auf ihrer Seite eingestellt.",
+  "ac.a.ebay.fait": "Jede eBay-Automatisierung wird auf ihrer Seite eingestellt.",
   "ac.a.ebay.pq": "Sie nutzen die offizielle eBay-API, standardmäßig aus, nie unter deiner Untergrenze.",
   "ac.a.favorisAuto.t": "Automatische Nachrichten an Favoriten",
   "ac.a.favorisAuto.court": "Eine Nachricht für jeden neuen Favoriten",

@@ -36,6 +36,10 @@ const PHASES = (process.env.PHASES || '').split(',').filter(Boolean);   // ex. P
 const LARGEURS = (process.env.LARGEURS || '390,1512').split(',').map(Number);
 const ECRANS = (process.env.ECRANS || 'journee,ventes,annonces,achats,colis,garage,compta,messages,menu').split(',');
 const FERMES = ['leboncoin', 'vestiaire'];
+// (31 déc.) DÉCISION DU 30 DÉC. (src/plateformesVisibles.js) : une plateforme CACHÉE n'a plus une rangée nommée, propriétaire compris, et rien ne
+// sort d'un total. La liste est LUE dans la source : la rouvrir remet les contrôles O1 à O4 et C4 d'avant.
+const CACHEES = (/const PLATEFORMES_BIENTOT = Object\.freeze\(\[([^\]]*)\]\)/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'plateformesVisibles.js'), 'utf8')) || [, ''])[1].split(',').map((x) => x.replace(/['\s]/g, '')).filter(Boolean);
+const cachee = (x) => CACHEES.includes(x);
 
 const ABO_CLIENT = { ok: true, acces: true, statut: 'active', configure: true, proprietaire: false, ouvertes: ['vinted', 'ebay'] };
 const ABO_PROPRIO = { ok: true, acces: true, statut: 'active', configure: true, proprietaire: true, ouvertes: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] };
@@ -162,12 +166,12 @@ const montantsFermes = () => { const t = document.body.innerText || ''; return [
       const R = await pg.evaluate(() => [...document.querySelectorAll('[data-vt-rang]')].filter((x) => x.getClientRects().length).map((x) => {
         const logo = x.querySelector('[data-vt-logo-site]'); return { cle: x.getAttribute('data-vt-rang'), site: x.getAttribute('data-toutes-vente'), logo: logo ? logo.getAttribute('data-vt-logo-site') : null }; }));
       const cles = R.map((r) => r.cle);
-      dit(cles.includes('leboncoin:L71'), `O1 ${t} Ventes · Toutes porte la vente Leboncoin`, cles);
-      dit(cles.includes('vestiaire:72900001'), `O1 ${t} Ventes · Toutes porte la vente Vestiaire`, cles);
+      dit(cles.includes('leboncoin:L71') === !cachee('leboncoin'), `O1 ${t} Ventes · Toutes ${cachee('leboncoin') ? 'ne nomme pas Leboncoin (caché)' : 'porte la vente Leboncoin'}`, cles);
+      dit(cles.includes('vestiaire:72900001') === !cachee('vestiaire'), `O1 ${t} Ventes · Toutes ${cachee('vestiaire') ? 'ne nomme pas Vestiaire (caché)' : 'porte la vente Vestiaire'}`, cles);
       const faux = R.filter((r) => r.cle.split(':')[0] !== r.site || (r.logo && r.logo !== r.site));
       dit(R.length > 0 && !faux.length, `O2 ${t} chaque rangée porte le site de SA clé (logo compris)`, faux.length ? faux : R.length);
       await pg.screenshot({ path: path.join(SHOTS, `proprio-toutes-${W}.png`) });
-      for (const [cle, site] of [['leboncoin:L71', 'leboncoin'], ['vestiaire:72900001', 'vestiaire']]) {
+      for (const [cle, site] of [['leboncoin:L71', 'leboncoin'], ['vestiaire:72900001', 'vestiaire']].filter(([, x]) => !cachee(x))) {
         const loc = pg.locator(`[data-vt-rang="${cle}"]`).first();
         if (!(await loc.count())) { dit(false, `O3 ${t} ${cle} : la rangée existe`); continue; }
         await loc.click({ timeout: 8000 }).catch(() => {});
@@ -183,7 +187,7 @@ const montantsFermes = () => { const t = document.body.innerText || ''; return [
     await phase(`${t} propriétaire · Argent`, W, sombre, ABO_PROPRIO, '/?tab=compta', async (pg) => { await pg.waitForTimeout(2500); FIG.proprioArgent = await pg.evaluate(chiffres); });
     await phase(`${t} propriétaire · loupe`, W, sombre, ABO_PROPRIO, '/?tab=journee', async (pg) => {
       const logos = await chercher(pg);
-      dit(logos.includes('leboncoin') && logos.includes('vinted'), `O4 ${t} la loupe du propriétaire trouve ses ventes Leboncoin (logo du site)`, logos);
+      dit(logos.includes('leboncoin') === !cachee('leboncoin') && logos.includes('vinted'), `O4 ${t} la loupe du propriétaire trouve ses ventes Leboncoin (logo du site)`, logos);
       await pg.screenshot({ path: path.join(SHOTS, `proprio-loupe-${W}.png`) });
     });
     console.log('  · chiffres', JSON.stringify(FIG));
@@ -195,7 +199,7 @@ const montantsFermes = () => { const t = document.body.innerText || ''; return [
       const c = FIG[a] && FIG[a][k], p = FIG[b2] && FIG[b2][k];
       if (c == null || p == null) { console.log(`  · ${k} absent (${a}: ${c}, ${b2}: ${p}) — pas jugé`); continue; }
       juges++;
-      dit(Number(p) - Number(c) === ferme, `C4 ${t} ${k} : client = propriétaire − Leboncoin − Vestiaire du mois (${ferme / 100} €)`, { client: c, proprio: p });
+      dit(Number(p) - Number(c) === (FERMES.every(cachee) ? 0 : ferme), `C4 ${t} ${k} : ${FERMES.every(cachee) ? 'rien ne sort du total (client = propriétaire)' : `client = propriétaire − Leboncoin − Vestiaire du mois (${ferme / 100} €)`}`, { client: c, proprio: p });
     }
     if (!PHASES.length) dit(juges > 0, `C4 ${t} au moins un chiffre « vendu du mois » est jugé`, FIG);
   }

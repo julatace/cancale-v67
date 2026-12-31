@@ -33,7 +33,7 @@ import { CLE_PAYS, paysLu, paysEffectif, horsFrance, valeurPays, paysDevine, urs
 import { recuEbayEn, RAISON as RAISON_DEVISE } from './ebay/argentDevise.js';   // (23 déc., international-ebay) l'argent eBay dans la devise du compte
 import { dac7ParPlateforme } from './seuilsAnnee.js';
 import { CLE_PLATEFORMES, lirePlateformes, plateformesAffichees } from './plateformesAffichage.js';
-import { poserProprioPlateformes, poserOuvertesServeur, poserCleSessionPO, usePlateformesOuvertes, ouvertesPour, filtrerOuvertes, plateformePO, estBientotIci, estPropose } from './plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
+import { poserProprioPlateformes, poserOuvertesServeur, poserCleSessionPO, usePlateformesOuvertes, ouvertesPour, filtrerOuvertes, plateformePO, estBientotIci, estPropose, horsTotauxPour } from './plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import PlateformeBientot from './natif/PlateformeBientot.jsx';
 
 import {lireBordereauVestiaire} from './bordereauVestiaire.js';
@@ -10073,7 +10073,7 @@ function useVentesEmailSites({ vc, lbc, ebay } = {}) {
 // Argent « Vendu et reçu » ne passait que les importées : une vente vue par e-mail comptait sur Aujourd'hui, pas sur Argent.
 // (29 déc., revue e-mails #6) … sans les sites FERMÉS à ce compte (« Bientôt ») : Ventes (`estBientotIci`) et Colis les retirent
 // depuis le 28 déc. ; VENDU les comptait encore — un chiffre sans ligne pour le justifier. La même règle que Ventes.
-const importeesVendu = (sites) => [...lireVentesImportees(), ...((sites && Array.isArray(sites.vendu)) ? sites.vendu.filter((x) => !(x && x.site && estBientotIci(x.site))) : [])];
+const importeesVendu = (sites) => [...lireVentesImportees(), ...((sites && Array.isArray(sites.vendu)) ? sites.vendu.filter((x) => !(x && x.site && horsTotauxPour(x.site))) : [])];
 function useVentesEmailFraiches(ventes, ko, comptes, ecarte, cleEcarte) {
   const [mails, setMails] = useState(undefined);
   useEffect(() => {
@@ -35511,8 +35511,10 @@ function AppCoeur() {
   // voyait sa vente Leboncoin (case de « Dernières ventes », 47,00 €, une rangée de « Toutes ») et son vendu comptait Leboncoin et Vestiaire.
   // Rien n'est effacé ni lu autrement : la lecture reste, et rouvrir le site (le propriétaire, ou PLATEFORMES_POUR_TOUS) la remontre telle
   // quelle. Fermé ⇒ « lu, rien à montrer » (jamais « Leboncoin : pas lu », un site fermé ne se nomme pas).
-  const lbcOuvertCoque = ouvertesPf.includes('leboncoin');
-  const vcOuvertCoque = ouvertesPf.includes('vestiaire');
+  // ⚠️ (31 déc., réunion) … SAUF une plateforme CACHÉE (décision du 30 déc., src/plateformesVisibles.js) : elle ne se nomme nulle part,
+  // mais ses ventes RESTENT dans les totaux (« Autres sites ») — pour tous, le propriétaire compris (`horsTotauxPour`).
+  const lbcOuvertCoque = !horsTotauxPour('leboncoin', proprioPf);
+  const vcOuvertCoque = !horsTotauxPour('vestiaire', proprioPf);
   const lbcVentes = lbcOuvertCoque ? lbcVentesLu : LBC_FERME_COQUE;
   const lbcCoqueLu = lbcOuvertCoque ? lbcCoqueLuBrut : true;
   const lusOuverts = sitesLus ? { ...sitesLus, leboncoin: !!sitesLus.leboncoin && ouvertesPf.includes('leboncoin'), vestiaire: !!sitesLus.vestiaire && ouvertesPf.includes('vestiaire'), ebay: !!sitesLus.ebay && ouvertesPf.includes('ebay') } : sitesLus;
@@ -35522,7 +35524,7 @@ function AppCoeur() {
   // quand on SAIT qu'il n'y a aucun compte et qu'un autre site est relié) sans Vinted : ni Vinted ni Vestiaire ne
   // sont plus forcés (règle du 1er nov., faite pour un vendeur Vinted). Pas su (`null`) ⇒ la règle d'avant.
   const sansVintedProfil = Array.isArray(profilSites.plateformes) && !profilSites.plateformes.includes('vinted');
-  const lbcUtiliseCoque = lbcCoqueLu === true && Array.isArray(lbcVentes && lbcVentes.ventes) && lbcVentes.ventes.length > 0;
+  const lbcUtiliseCoque = ouvertesPf.includes('leboncoin') && lbcCoqueLu === true && Array.isArray(lbcVentes && lbcVentes.ventes) && lbcVentes.ventes.length > 0;
   const sitesPresents=useMemo(()=>{
     const s=new Set();
     // (1er nov., vendeur neuf) VINTED EST TOUJOURS LÀ — c'est le site principal :
@@ -35546,7 +35548,7 @@ function AppCoeur() {
     // (22 déc.) Une plateforme « Bientôt » (fermée à ce compte) n'est ni dans les filtres ni dans la colonne : Vinted reste.
     const o=filtrerOuvertes(s, proprioPf);
     // (29 déc.) Leboncoin OUVERT et UTILISÉ (au moins une vente Leboncoin LUE) reste parmi les sites présents, même sans autre trace.
-    // Fermé (« Bientôt »), `lbcVentes` est vide (le portillon `lbcOuvertCoque`) : aucune vente d'un site fermé ne rouvre son filtre.
+    // Fermé ou caché : aucune vente d'un site fermé ne rouvre son filtre (`lbcUtiliseCoque` demande qu'il soit OUVERT à l'écran).
     if(lbcUtiliseCoque) o.add('leboncoin');
     if(!o.size) o.add('vinted');
     return o;
@@ -36638,9 +36640,9 @@ function AppCoeur() {
   const ventesEmailSitesCoque = React.useMemo(() => {
     const x = ventesEmailSitesLues;
     if (!x || typeof x.pourSites !== 'function' || (lbcOuvertCoque && vcOuvertCoque)) return x;
-    const dans = (s) => ouvertesPf.includes(s);
+    const dans = (s) => !horsTotauxPour(s, proprioPf);
     // la part d'un site (ou de plusieurs) reste demandable, toujours réduite aux sites ouverts
-    return { ...x.pourSites(ouvertesPf), pourSite: (s) => x.pourSites(dans(s) ? [s] : []), pourSites: (l) => x.pourSites((Array.isArray(l) ? l : []).filter(dans)) };
+    return { ...x.pourSites(['vinted', 'ebay', 'leboncoin', 'vestiaire'].filter(dans)), pourSite: (s) => x.pourSites(dans(s) ? [s] : []), pourSites: (l) => x.pourSites((Array.isArray(l) ? l : []).filter(dans)) };
   }, [ventesEmailSitesLues, clePf]);   // eslint-disable-line react-hooks/exhaustive-deps
   const ventesEmailEbayCoque = React.useMemo(() => (ventesEmailSitesCoque && ventesEmailSitesCoque.pourSite ? ventesEmailSitesCoque.pourSite('ebay') : ventesEmailSitesCoque), [ventesEmailSitesCoque]);
   const venduEmailSitesCoque = (ventesEmailSitesCoque && ventesEmailSitesCoque.vendu) || [];
