@@ -51,6 +51,8 @@ import './achats/achats-boutons.css'; // (21 déc.) la tuile d'Achats, aussi pou
 import './designV2/argent-v2.css'; // (8 nov.) style de ./composants/SelectionSerie.jsx, gardé à sa place (son écran est chargé à la demande)
 import { estCommandePlateforme, estEcriturePlateforme, refusPanneau, ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from './actionsExtension.js';   // (20 nov., décision de Julien) aucun geste de plateforme dans l'app
 import { poserExtensionIci, poserPanneauRetard, ouvrirPanneau } from './ouvrirPanneau.js';
+import { observerTaille } from './tailleObservee.js';
+import { siteDeCopie, copieDuSite } from './copieSite.js';   // (31 déc.) la copie d'eBay ne se montre jamais dans Vinted
 import { poserFaitsAgir, poserEnvoiAgir, poserReverifAgir, agirMaintenant, usePeutAgir, envoyerGeste, useSuiviCommande } from './agir/porte.js';
 import { decisionGenerer, commandeGenerer } from './bordereaux/genererRegle.js';   // (30 déc., lot genbord) « Générer » sur la rangée d'une vente
 import { BoutonGenererLigne } from './bordereaux/GenererLigne.jsx';
@@ -20668,9 +20670,9 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
     const el=navRef.current; if(!el) return undefined;
     const poser=()=>{ try{ const h=Math.round(el.getBoundingClientRect().height); if(h>0){ document.documentElement.style.setProperty('--vrm-barre-bas', h+'px'); try{ const v=h+'|'+(window.innerWidth||0); if(localStorage.getItem(CLE_BARRE_BAS)!==v) localStorage.setItem(CLE_BARRE_BAS, v); }catch(_){} } }catch(_){} };
     poser();
-    let ro=null; try{ ro=new ResizeObserver(poser); ro.observe(el); }catch(_){}
+    const fin=observerTaille([el],poser);
     window.addEventListener('resize',poser);
-    return ()=>{ window.removeEventListener('resize',poser); try{ ro&&ro.disconnect(); }catch(_){} };
+    return ()=>{ window.removeEventListener('resize',poser); fin(); };
   },[]);
   // (11 nov., lot DJ3) Colis n'est plus dans la barre : le nombre de colis à poster
   // (`vrm_colis_aposter`) est porté par Ventes, là où on les poste désormais.
@@ -33482,7 +33484,9 @@ try { if (typeof window !== 'undefined') window.addEventListener('vrm:copie-peri
 const GESTE_CALME_MS = 1200;
 let DERNIER_GESTE = 0;
 try { if (typeof window !== 'undefined') for (const ev of ['scroll', 'wheel', 'touchmove', 'pointerdown', 'keydown']) window.addEventListener(ev, () => { DERNIER_GESTE = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
-function CaptureCopie({ uid, ecran }) {
+function CaptureCopie({ uid, ecran, site = '' }) {
+  // (31 déc.) Le site MONTRÉ (posé avec le rendu, jamais pendant : une prise entre les deux garderait l'image de l'autre site sous ce nom).
+  const siteRef = React.useRef(site); React.useLayoutEffect(() => { siteRef.current = site; }, [site]);
   React.useEffect(() => () => { COPIES_PERIMEES.delete(ecran); }, [ecran]);
   const complet = useAttenteComplete();
   const montre = useEcranMontre();
@@ -33503,7 +33507,7 @@ function CaptureCopie({ uid, ecran }) {
       const theme = document.documentElement.getAttribute('data-theme') || '';
       const coque = document.visibilityState === 'visible' ? (r.closest('.vrm-app-shell') || r.closest('[data-n-coque]')) : null;
       const c = capturerCopie(r, { owner: uid, ecran, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque });
-      if (c && !copieDAutreCase(c, ecran)) ecrireCopie(c);   // (27 déc., vitesse) l'écran quitté sur un AUTRE onglet n'écrase pas la bonne copie : elle ne serait jamais montrée
+      if (c && !copieDAutreCase(c, ecran)) ecrireCopie({ ...c, site: siteRef.current });   // (27 déc., vitesse) l'écran quitté sur un AUTRE onglet n'écrase pas la bonne copie : elle ne serait jamais montrée
     };
     // (8 déc., cases-fixes-2) Une ligne d'état gardée pour la prochaine ouverture (src/EtatLecture.jsx) : la copie part, et
     // rien n'est recopié pendant cette visite (l'écran montré n'a pas la ligne que la prochaine ouverture aura).
@@ -37529,7 +37533,7 @@ function AppCoeur() {
   // (20 nov., affichage instantané) La COPIE de l'écran (src/copieEcran.js), lue d'IndexedDB au montage de la coque
   // (`copiesPretes`) : montrée d'abord, inerte et datée. Base injoignable : elle RESTE, « Pas à jour · Réessayer »
   // (jamais présentée comme fraîche). Sans abonnement : jamais (`instantaneAuMoinsPermis`).
-  const copieBrute = instantaneAuMoinsPermis && copiesPretes >= 0 && ECRANS_COPIE.includes(tab) ? copieEnMemoire(uidInstantane, tab) : null;
+  const copieBrute = instantaneAuMoinsPermis && copiesPretes >= 0 && ECRANS_COPIE.includes(tab) ? copieDuSite(copieEnMemoire(uidInstantane, tab), siteDeCopie(tab, platSub)) : null;
   // (10 déc., achats-trois-etats) Une copie d'Achats prise sur une AUTRE case que SON dernier choix (choisi puis page quittée
   // avant la reprise) : jamais montrée — la case aurait sauté de la copie à l'écran vrai. Le chargement ordinaire à la place.
   const copieAutreCase = copieDAutreCase(copieBrute, tab);
@@ -39231,7 +39235,7 @@ function AppCoeur() {
         porteEcranApp(porteeCoque, tab)==='ferme' ? <GardeEcran nom="offre-app-ferme"><EcranOffreExtension ecran={tab} portee={porteeCoque}/></GardeEcran> :
         <EcransGardes ecran={tab} cle={(authState.user && authState.user.id) || ''} pret={subPose===tab}>
         <AttenteEcran key={tab} ecran={tab} memoire={((authState.user && authState.user.id) || '') + ':' + tab} ordi={ordi} attendus={ESSENTIELS_ECRAN[tab] || []} donnees={essentielsCoque} instantane={instantaneEcranIci} garderInstantane={copieEnPanne} plafondInstantaneMs={horsLigne ? PLAFOND_ATTENTE_MS : undefined}>
-        {ECRANS_COPIE.includes(tab)&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-copie"><CaptureCopie uid={uidInstantane} ecran={tab}/></GardeEcran>}
+        {ECRANS_COPIE.includes(tab)&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-copie"><CaptureCopie uid={uidInstantane} ecran={tab} site={siteDeCopie(tab, platSub)}/></GardeEcran>}
         {/* (14 nov., ouverture instantanée) Jamais de capture pendant une panne ou hors ligne : un écran lu à moitié
             (« — » partout) remplacerait le dernier instantané COMPLET (§4.2). */}
         {tab==='journee'&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-journee"><CaptureJournee uid={uidInstantane}/></GardeEcran>}
