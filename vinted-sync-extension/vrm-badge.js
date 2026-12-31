@@ -1222,18 +1222,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   @media (min-width: 761px) { .carte[data-grand] .table6[data-groupes9] > .th6r { display: flex !important; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 44px; padding: 0 4px; border: 0 !important; background: transparent !important; }
   .carte[data-grand] .table6[data-groupes9] > .th6r .cels6 { display: flex !important; flex-wrap: wrap; gap: 0 14px; } }
   .carte[data-grand] .gv9-t { margin: 18px 2px 8px; font: 600 13px/18px var(--n-police); color: var(--n-encre); } .carte[data-grand] .gv9-t span { margin-left: 6px; color: var(--n-encre-2); font-weight: 500; }
-  .carte[data-grand] .table6[data-groupes9] .rangs:not([data-gv9="a_expedier"]) { border: 1px solid var(--n-trait); border-radius: 14px; background: var(--n-carte); overflow: hidden; }
+  /* 31 déc. (Julien : « pourquoi il y en a deux sur la même ligne ? ») « À expédier » = UNE ligne par vente, comme En route : mêmes rangées, la date limite et le bordereau en plus (colonnes cachées ailleurs). */
+  .carte[data-grand] .table6[data-groupes9] .rangs { border: 1px solid var(--n-trait); border-radius: 14px; background: var(--n-carte); overflow: hidden; }
+  .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] { border-color: color-mix(in srgb, var(--n-accent) 38%, var(--n-trait)); }
   .carte[data-grand] .table6[data-groupes9] .rangs:not([data-gv9="a_expedier"]) .cel6:is([data-col="limite"], [data-col="bordereau"]) { display: none; }
-  @media (min-width: 761px) {
-    .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; }
-    .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] > li { border: 1px solid color-mix(in srgb, var(--n-accent) 38%, var(--n-trait)); border-radius: 14px; background: var(--n-carte); overflow: hidden; }
-    .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] > li:is([data-ouverte], :has(> .tr6 + *)) { grid-column: 1 / -1; }
-    .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] .tr6 { grid-template-columns: 44px minmax(0, 1fr) 44px !important; grid-template-areas: "c a p" "s s s"; padding: 10px 8px 12px; border: 0 !important; }
-    .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] .tr6 > .case5 { grid-area: c; } .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] .tr6 > .art6 { grid-area: a; } .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] .tr6 > .plus6 { grid-area: p; }
-    .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] .cels6 { grid-area: s; display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 10px 0 0 52px; padding-top: 10px; border-top: 1px solid var(--n-trait); }
-    .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] .cel6[data-col="bordereau"] { margin-left: auto; }
-    .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] .cel6[data-col="statut"] { order: -1; flex-basis: 100%; }
-  }
   /* 30 déc. (refonte « carré ») L'EN-TÊTE D'ÉTAT d'une liste : son nombre en titre, l'âge de la lecture dessous (Annonces, Favoris). */
   .carte[data-grand] .vx6 :is([data-ann-n], [data-fav6-n]) { display: block; font: 700 22px/28px var(--n-police); letter-spacing: -.015em; color: var(--n-encre); } .carte[data-grand] .vx6 :is([data-ann-n], [data-fav6-n]) .n6-lu { display: block; margin-top: 2px; font: 400 13px/18px var(--n-police); letter-spacing: 0; color: var(--n-encre-2); }
   .vh9 { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 6px 2px 4px; } .vh9 > div { display: grid; gap: 2px; min-width: 0; } .vh9 span { color: var(--n-encre-2); font: 500 13px/18px var(--n-police); }
