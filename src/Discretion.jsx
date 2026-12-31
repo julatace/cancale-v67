@@ -159,8 +159,8 @@ export function ToutArreter({ rows, variante = 'panneau' }) {
 const MOTS_CARNET = [['n403', 'refus 403', 'refus 403'], ['n429', 'refus 429', 'refus 429'], ['pauses', 'pause', 'pauses'], ['captchas', 'vérification', 'vérifications'], ['prudences', 'prudence', 'prudences']];
 function LigneCarnet({ c }) {
   if (c === undefined) return <span className="vrm-disc-carnet is-passu">…</span>;
-  if (c === null) return <span className="vrm-disc-carnet is-passu" data-carnet="pas-su">— pas encore dit par l’extension</span>;
-  if (!c.total) return <span className="vrm-disc-carnet" data-carnet="0">Aucun frein en 7 jours</span>;
+  if (c === null) return <span className="vrm-disc-carnet is-passu" data-carnet="pas-su">{tr('r20.disc.pasDit')}</span>;
+  if (!c.total) return <span className="vrm-disc-carnet" data-carnet="0">{tr('r20.disc.sansFrein')}</span>;
   return (
     <span className="vrm-disc-carnet is-geste" data-carnet={c.total}>
       {MOTS_CARNET.filter(([sorte]) => c[sorte]).map(([sorte, un, plusieurs]) => <span key={sorte} data-carnet-sorte={sorte}>{c[sorte]} {c[sorte] > 1 ? plusieurs : un}</span>)}
@@ -194,6 +194,14 @@ export function PanneauDiscretion({ uids = [], nomCompte = () => null }) {
   const [rows, maintenant] = useLignesActions('', liste.length > 0);
   const [reg, ecrire] = useReglageDiscretion();
   const poser = (patch) => ecrire({ ...brutDiscretion(), ...patch });
+  // (31 déc., v20-reglages) Un compte qui a SA cadence (panneau de l'extension) ne suit pas les nombres ci-dessus : dit sous son nom.
+  const cadences = load('vinted_cadence', null);
+  const propre = (u) => {
+    const c = cadences && cadences.comptes && cadences.comptes[u];
+    if (!c || typeof c !== 'object') return '';
+    const l = [c.parJour ? tr('r20.disc.pJour', { n: c.parJour }) : '', c.favorisHeure ? tr('r20.disc.pFav', { n: c.favorisHeure }) : ''].filter(Boolean);
+    return l.length ? tr('r20.disc.propre', { quoi: l.join(', ') }) : '';
+  };
   // (31 déc., v19-extfeuille) Les comptes dont l'extension n'a encore RIEN dit (ni jauge, ni carnet) : la même phrase, une fois pour
   // tous (à partir de deux), leurs noms dessous. Un compte arrêté, ou qui a un chiffre, garde sa ligne.
   const dits = rows === undefined ? [] : liste.filter((u) => jaugeDuCompte(rows, u, maintenant) === null && carnetDuCompte(rows, u, maintenant) === null);
@@ -204,11 +212,11 @@ export function PanneauDiscretion({ uids = [], nomCompte = () => null }) {
       <div className="vrm-disc-reglage">
         <ChampNombre libelle={tr('ta17.d.actionsJour')} valeur={reg.parJour} verifier={parJourTape} data={{ 'data-discretion-champ': '' }}
           enregistrer={(n) => poser({ parJour: n })} />
-        <ChampNombre libelle="Messages aux favoris par heure" valeur={reg.parHeure.favori} verifier={(t) => parHeureTape(t, PAR_HEURE_FAVORI_MAX)} data={{ 'data-discretion-parheure': 'favori' }}
+        <ChampNombre libelle={tr('r20.disc.favH')} valeur={reg.parHeure.favori} verifier={(t) => parHeureTape(t, PAR_HEURE_FAVORI_MAX)} data={{ 'data-discretion-parheure': 'favori' }}
           enregistrer={(n) => poser({ parHeure: { ...reg.parHeure, favori: n } })} />
         <ChampNombre libelle={tr('ta17.d.reponsesHeure')} valeur={reg.parHeure.offre} verifier={parHeureTape} data={{ 'data-discretion-parheure': 'offre' }}
           enregistrer={(n) => poser({ parHeure: { ...reg.parHeure, offre: n } })} />
-        <p className="vrm-disc-note">Par défaut {PAR_JOUR_DEFAUT} par jour ({PAR_JOUR_MIN} à {PAR_JOUR_MAX}), {PAR_HEURE_SORTE_DEFAUT} par heure. Certains jours, VRM en fait un peu moins.</p>
+        <p className="vrm-disc-note">{tr('r20.disc.defaut', { j: PAR_JOUR_DEFAUT, h: PAR_HEURE_SORTE_DEFAUT })}</p>
       </div>
       {liste.filter((u) => !muets.includes(u)).map((u) => {
         const j = rows === undefined ? undefined : jaugeDuCompte(rows, u, maintenant);
@@ -220,6 +228,7 @@ export function PanneauDiscretion({ uids = [], nomCompte = () => null }) {
               <span className="vrm-disc-nom">{nomCompte(u) || `compte ${u}`}</span>
               <b className="vrm-disc-jour" data-discretion-jour={j && j.nJour != null ? `${j.nJour}/${j.maxJour}` : 'pas-su'}>{t && t.jour ? t.jour : '—'}</b>
             </div>
+            {propre(u) ? <p className="vrm-disc-note" data-discretion-propre={u}>{propre(u)}</p> : null}
             {j && j.montee ? <p className="vrm-disc-note" data-discretion-montee={j.montee}>Compte neuf : {j.montee} actions/heure cette semaine.</p> : null}
             {j && j.captcha ? <AlerteVerification uid={u} captcha={j.captcha} arret={j.arret || 'captcha'} /> : null}
             <LigneCarnet c={c} />
@@ -230,7 +239,7 @@ export function PanneauDiscretion({ uids = [], nomCompte = () => null }) {
         <summary className="vrm-disc-note" style={{ minHeight: 44, display: 'flex', alignItems: 'center', cursor: 'pointer' }}>{tr('voy.disc.muets', { n: muets.length })}</summary>
         <p className="vrm-disc-note vrm-sensible">{muets.map((u) => nomCompte(u) || `compte ${u}`).join(' · ')}</p>
       </details> : null}
-      <p className="vrm-disc-pied">Les 7 derniers jours. Refus et pauses viennent de Vinted.</p>
+      <p className="vrm-disc-pied">{tr('r20.disc.pied')}</p>
     </div>
   );
 }

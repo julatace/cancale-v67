@@ -168,7 +168,7 @@ export function lireQuand(v, maintenant = Date.now()) {
     if (!(d >= 1 && d <= 31 && mo >= 1 && mo <= 12)) return null;
     let y = m[3] ? +m[3] : NaN;
     if (m[3] && m[3].length === 2) y += 2000;
-    if (!m[3]) { const p = partsParis(maintenant); if (!p) return null; y = p.y; const essai = instantParis(y, mo, d); if (essai < maintenant - 60 * 864e5) y += 1; }
+    if (!m[3]) { const p = partsParis(maintenant); if (!p) return null; y = p.y; const essai = instantParis(y, mo, d); if (essai < maintenant - 60 * 864e5) y += 1; else if (essai > maintenant + 300 * 864e5) y -= 1; }   // (31 déc.) « 30/12 » lu en janvier = le mois passé
     const heure = m[4] != null;
     const t = instantParis(y, mo, d, heure ? +m[4] : 12, heure && m[5] ? +m[5] : 0);
     const verif = partsParis(t);

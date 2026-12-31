@@ -9262,8 +9262,32 @@ let _chaineResa = Promise.resolve();
 const unResaALaFois = (fn) => { const p = _chaineResa.then(fn, fn); _chaineResa = p.catch(() => {}); return p; };
 // Le prochain numéro jamais servi : APRÈS le plus haut (la règle `prochainLibre`
 // de l'app : jamais dans un trou), dans la série à lettre si elle est choisie.
-function prochainNumeroDe(main, resa, maintenant) {
-  const pref = String((main && main.vrm_num_prefixe) || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+// (31 déc., v20-reglages) LE MODÈLE choisi dans l'app (`vrm_modele_numeros`, src/etiquetage/modeles.js) : la page de dépôt ne lisait que
+// l'ancienne lettre et montrait « 8 » quand l'app donne « Y26-001 ». Rend { prefixe, zeros, annee } — la même table que `serieDe` —
+// ou null quand le modèle demande ce que la page ne sait pas encore (la catégorie de l'article) : aucun N° réservé, l'app le donne après.
+function serieNumeros(main, uid, maintenant) {
+  const L = (v) => String(v == null ? '' : v).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+  const ancien = { prefixe: L(main && main.vrm_num_prefixe), zeros: 0, annee: null };
+  const m = main && main.vrm_modele_numeros;
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return ancien;
+  const deux = (prefixe, zeros, annee) => ({ prefixe, zeros: zeros || 0, annee: annee == null ? null : annee });
+  switch (m.id) {
+    case 'simple': return deux('');
+    case 'zeros3': return deux('', 3);
+    case 'zeros4': return deux('', 4);
+    case 'lettre': return deux(L(m.lettre) || 'A');
+    case 'lettreZeros': return deux(L(m.lettre) || 'A', 3);
+    case 'bac': return deux(L(m.mot) || 'BAC');
+    case 'compte': return deux(L(m.comptes && typeof m.comptes === 'object' ? m.comptes[String(uid || '')] : ''));
+    case 'annee': return deux(L(m.lettre) || 'Y', 3, new Date(Number(maintenant) || Date.now()).getFullYear() % 100);
+    case 'categorie': return null;
+    default: return ancien;
+  }
+}
+function prochainNumeroDe(main, resa, maintenant, uid) {
+  const serie = serieNumeros(main, uid, maintenant);
+  if (!serie) return null;
+  const pref = serie.prefixe;
   const cles = [];
   const add = (v) => { const c = cleNum(v); if (c) cles.push(c); };
   for (const x of (Array.isArray(main && main.vinted_used_numeros) ? main.vinted_used_numeros : [])) add(x);
@@ -9281,7 +9305,11 @@ function prochainNumeroDe(main, resa, maintenant) {
     if (!pref) { if (/^\d+$/.test(k) && Number(k) >= c) c = Number(k) + 1; }
     else { const m = /^([A-Z]{1,3})(\d+)$/.exec(k); if (m && m[1] === pref && Number(m[2]) >= c) c = Number(m[2]) + 1; }
   }
-  return pref ? pref + c : String(c);
+  if (serie.annee != null) {
+    c = Math.max(c, serie.annee * 1000 + 1);
+    if (c < (serie.annee + 1) * 1000) return `${pref}${serie.annee}-${String(c % 1000).padStart(3, '0')}`;
+  }
+  return pref + (serie.zeros ? String(c).padStart(serie.zeros, '0') : String(c));
 }
 // Le réglage de l'app (`vrm_numero_ecrit` : { actif, depuis }) : seul `actif === true`
 // l'allume ; absent ou illisible = éteint (comme avant).
@@ -9410,7 +9438,7 @@ async function reserverNumeroPourOnglet(tabId, domain) {
     if (deja && deja.item) { loc['lie_' + tabId + '_' + deja.at] = deja; delete loc[tabId]; }
     const uid = await activeAccountId(domain);
     if (!uid) return { ok: false, raison: 'compte' };
-    const main = await lireMain(['vinted_used_numeros', 'vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_num_prefixe', 'vrm_numero_ecrit']);
+    const main = await lireMain(['vinted_used_numeros', 'vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_num_prefixe', 'vrm_modele_numeros', 'vrm_numero_ecrit']);
     if (main === null) { noterDiag('resa_lecture_ratee'); return { ok: false, raison: 'lecture' }; }
     // 5.324 (7 nov.) « Je numérote moi-même dans mes annonces » (src/numeroEcrit.js de
     // l'app) : il écrit SON numéro dans l'annonce, VRM n'en donne plus aucun — aucune
@@ -9425,7 +9453,8 @@ async function reserverNumeroPourOnglet(tabId, domain) {
       const r = resaPropre(d);
       ficheLiee = '';
       if (ficheP && !numeroPorteAilleurs(main, r, ficheP.numero)) { numero = String(ficheP.numero); ficheLiee = String(ficheP.fiche); }
-      else numero = prochainNumeroDe(main, r);
+      else numero = prochainNumeroDe(main, r, undefined, uid);
+      if (!numero) return undefined;   // le modèle demande la catégorie : l'app donne le N° après la publication
       r.attente[numero] = { at: new Date().toISOString(), uid: String(uid), ...(ficheLiee ? { fiche: ficheLiee } : {}) };
       return corpsResa(r);
     });
@@ -34144,9 +34173,12 @@ async function publierActions(uid, list) {
   //    (`montee`), la vérification demandée par Vinted (`captcha`) et le carnet des 7 j
   //    (`ev` : heure + sorte seulement). Rien de personnel.
   const disc = {};
+  // (31 déc., v20-reglages) L'app affichait 50/h et le jour de Discrétion même quand CE compte a SA cadence : les plafonds APPLIQUÉS.
+  let maxHeure = ACTIONS_MAX_HEURE, cadP = null;
   if (/^\d{1,20}$/.test(String(uid))) {
+    try { cadP = await cadenceEffective(String(uid)); if (Number(cadP.actionsHeure) > 0) maxHeure = Number(cadP.actionsHeure); } catch (_) { cadP = null; }
     try { disc.jour = { d: jourParis(t), n: (await actionsDuJour(String(uid), t)).length }; } catch (_) {}
-    try { const reg = await reglagesDiscretion(); disc.parJour = reg.parJour; disc.maxJour = await plafondJourDe(String(uid), reg.parJour, t); } catch (_) {}
+    try { const reg = await reglagesDiscretion(); disc.parJour = (cadP && cadP.parJour) || reg.parJour; disc.maxJour = await plafondJourDe(String(uid), disc.parJour, t); } catch (_) {}
     try { const m = plafondMontee(await debutMontee(String(uid), t), t); if (m) disc.montee = m; } catch (_) {}
     try { const e = (await lireLocal('vrmCaptcha'))[String(uid)] || {}; const c = Number(e.depuis); if (c > 0) { disc.captcha = c; disc.arret = ARRETS.includes(e.quoi) ? e.quoi : 'captcha'; } } catch (_) {}
     try { const so = {}; for (const k of SORTES_LIMITEES) so[k] = await sortesHeure(String(uid), k, t); disc.so = so; } catch (_) {}
@@ -34162,7 +34194,7 @@ async function publierActions(uid, list) {
   }
   let ok = false;
   const maLigne = `${ACTIONS_PARTAGEES}${uid}_${moi}`; let mesDonnees = null;
-  try { ok = (await supabaseUpsert('app_data', [{ id: maLigne, data: mesDonnees = { uid: String(uid), nav: moi, ts: (list || []).filter((x) => t - x < 3600000), lec, ...(Object.keys(lecs).length ? { lecs } : {}), at: new Date(t).toISOString(), max: ACTIONS_MAX_HEURE, reserve: RESERVE_GESTES, maxLectures: LECTURES_MAX_HEURE, ...(pr ? { prudence: Number(pr.jusqua), maxPrudence: PRUDENCE_ACTIONS_HEURE } : {}), ...disc, v: CODE_VERSION } }], 'id')) === true; } catch (_) { ok = false; }
+  try { ok = (await supabaseUpsert('app_data', [{ id: maLigne, data: mesDonnees = { uid: String(uid), nav: moi, ts: (list || []).filter((x) => t - x < 3600000), lec, ...(Object.keys(lecs).length ? { lecs } : {}), at: new Date(t).toISOString(), max: maxHeure, reserve: RESERVE_GESTES, maxLectures: LECTURES_MAX_HEURE, ...(pr ? { prudence: Number(pr.jusqua), maxPrudence: PRUDENCE_ACTIONS_HEURE } : {}), ...disc, v: CODE_VERSION } }], 'id')) === true; } catch (_) { ok = false; }
   if (ok && mesDonnees) reporterMaLigne(maLigne, uid, mesDonnees);
   if (!ok) noterDiag('actions_partagees_pas_ecrites');
   return ok;
@@ -45320,11 +45352,12 @@ async function vracNumeros(ids, uid) {
   const of = await offrePanneau().catch(() => null);
   if (!of || of.etat !== 'lu') return { ok: false, code: 'offre-pas-sue' };
   if (of.plan && !(of.droits && of.droits.numerosVrm === true)) return { ok: true, sans: true };
-  const main = await lireMain(['vinted_used_numeros', 'vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_num_prefixe', 'vrm_numero_ecrit']);
+  const main = await lireMain(['vinted_used_numeros', 'vinted_annonce_numeros', 'vinted_sale_overrides', 'vrm_num_prefixe', 'vrm_modele_numeros', 'vrm_numero_ecrit']);
   if (main === null) return { ok: false, code: 'lecture' };
   if (numeroEcritAllume(main)) return { ok: true, sans: true };
+  if (!prochainNumeroDe(main, { attente: {}, items: {} }, undefined, uid)) return { ok: true, sans: true };   // (31 déc.) modèle « par catégorie » : l'app numérote ensuite
   let numeros = {};
-  const w = await unResaALaFois(() => modifierLigneCas(RESA_LIGNE, (d) => { const r = resaPropre(d); numeros = {}; for (const id of ids) { const deja = Object.entries(r.attente).find(([, v]) => v && v.fiche === id); const n = deja ? deja[0] : prochainNumeroDe(main, r); r.attente[n] = { at: new Date().toISOString(), uid: String(uid), fiche: id }; numeros[id] = n; } return corpsResa(r); }));
+  const w = await unResaALaFois(() => modifierLigneCas(RESA_LIGNE, (d) => { const r = resaPropre(d); numeros = {}; for (const id of ids) { const deja = Object.entries(r.attente).find(([, v]) => v && v.fiche === id); const n = deja ? deja[0] : prochainNumeroDe(main, r, undefined, uid); r.attente[n] = { at: new Date().toISOString(), uid: String(uid), fiche: id }; numeros[id] = n; } return corpsResa(r); }));
   if (w !== true) return { ok: false, code: 'ecriture' };
   try { notifierApp({ type: 'maj', quoi: 'numeros' }); } catch (_) {}
   return { ok: true, numeros };
@@ -48034,11 +48067,13 @@ async function jaugePourCarte(uid) {
     autres = await avecDelai(actionsAutresNavigateurs(String(uid)), 1500, null).catch(() => null);
     _jaugeAutres.set(String(uid), { at: t, v: autres });
   }
-  let maxH = ACTIONS_MAX_HEURE;
+  // (31 déc., v20-reglages) SA cadence (la même que la porte), pas le 50 par défaut ni le jour de Discrétion.
+  let cad = null; try { cad = await avecDelai(cadenceEffective(String(uid)), 1500, null); } catch (_) { cad = null; }
+  let maxH = cad && Number(cad.actionsHeure) > 0 ? Number(cad.actionsHeure) : ACTIONS_MAX_HEURE;
   let pr = null; try { pr = await prudenceDe(String(uid)); } catch (_) {}
   if (pr) maxH = Math.min(maxH, PRUDENCE_ACTIONS_HEURE);
   try { const m = plafondMontee(await avecDelai(debutMontee(String(uid), t), 800, NaN), t); if (m) maxH = Math.min(maxH, m); } catch (_) {}
-  let maxJ = null; try { maxJ = await plafondJourDe(String(uid), (await reglagesDiscretion()).parJour, t); } catch (_) { maxJ = null; }
+  let maxJ = null; try { maxJ = await plafondJourDe(String(uid), (cad && cad.parJour) || (await reglagesDiscretion()).parJour, t); } catch (_) { maxJ = null; }
   return {
     h: local.length + (autres ? Number(autres.n) || 0 : 0), maxH,
     j: jour.length + (autres ? Number(autres.nJour) || 0 : 0), maxJ,

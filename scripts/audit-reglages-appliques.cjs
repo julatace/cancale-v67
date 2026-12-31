@@ -87,9 +87,14 @@ globalThis.localStorage = { getItem: (k) => (boite.has(k) ? boite.get(k) : null)
   await essai('L8 format de colis', async () => {
     const F = await imp('src/iaCinq/formatColis.js');
     dit(typeof F.proposerFormat === 'function', 'L8 la règle du format de colis existe');
-    const lecteurs = Object.keys(SRC).filter((f) => f !== 'src/iaCinq/formatColis.js' && f !== 'src/iaCinq/IaCinq.jsx' && /\bproposerFormat\s*\(|<FormatPropose\b/.test(sansCom(SRC[f])));
-    const ext = fs.readdirSync(path.join(R, 'vinted-sync-extension')).filter((f) => /\.js$/.test(f) && /vrm_format_colis/.test(sansCom(lire('vinted-sync-extension/' + f))));
-    dit(lecteurs.length + ext.length > 0, 'L8b « Format de colis » est suivi par la publication', 'réglage jamais lu : aucun appel de proposerFormat dans src/ ni api/, aucune lecture de vrm_format_colis dans l’extension');
+    const vm = require('vm'), src = lire('src/iaCinq/useFormatColis.js');
+    const corps = src.slice(src.indexOf('export function formatAPoser'), src.indexOf('export function useFormatColis')).replace('export ', '');
+    const c = vm.createContext({ proposerFormat: F.proposerFormat }); vm.runInContext(corps + '; this.f = formatAPoser;', c);
+    const T = 'Hommes › Vêtements › T-shirts', C = 'Hommes > Chaussures > Baskets';
+    dit(c.f({ categorie: T }) === 'petit' && c.f({ categorie: C }) === 'moyen', 'L8b colis vide ⇒ le plus petit format qui convient se pose', [c.f({ categorie: T }), c.f({ categorie: C })].join());
+    dit(c.f({ categorie: T, reglage: F.reglageFormat('moi') }) === '' && c.f({ categorie: T, colis: 'grand' }) === '' && c.f({ categorie: C, colis: 'petit', pose: 'petit' }) === 'moyen', 'L8c « Je choisis » ou un choix à la main ⇒ rien ; la catégorie change ⇒ le format posé par la règle suit');
+    const ecrans = ['src/atelier/Atelier.jsx', 'src/depot/PreparerFiche.jsx', 'src/publier/PublierDeuxSites.jsx', 'src/enAttente/EnAttente.jsx'].filter((f) => !/\buseFormatColis\(\{/.test(sansCom(SRC[f] || '')));
+    dit(!ecrans.length, 'L8d les quatre formulaires de publication lisent le réglage', ecrans.join());
   });
   await essai('L9 alertes', async () => {
     const m = /useEffect\(\(\)=>\{\s*(if\(typeof Notification==='undefined'\) return;[\s\S]*?)\n[^\n]*\n?\s*\},\[\]\);/.exec(APP);

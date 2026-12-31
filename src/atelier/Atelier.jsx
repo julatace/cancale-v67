@@ -15,6 +15,7 @@
 //   · LA FICHE : des puces d'un toucher (ses marques, ses tailles, les états) ; sur Chrome d'ORDINATEUR seulement, l'IA du
 //     navigateur (src/atelier/iaFiche.js) — sur iPhone, AUCUNE mention d'IA.
 // ══════════════════════════════════════════════════════════════════════════════
+import { useFormatColis } from '../iaCinq/useFormatColis.js';   // (31 déc.) le réglage « Format de colis » posé quand le colis est vide
 import { filigranePermis, filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
 import { IaClair } from '../ia/IaClair.jsx';   // (27 déc.) ce que l'IA fait, dit partout pareil
 import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
@@ -266,6 +267,7 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
   // maison, électronique…) ; la taille se choisit dans la GRILLE de Vinted pour CETTE catégorie (S/M/L, pointures, aucune).
   const CV = useCategoriesVinted([v.categorie]);
   const poser = (k, x) => { setV((o) => ({ ...o, [k]: x })); setIncertains((s) => { if (!s.has(k)) return s; const n = new Set(s); n.delete(k); return n; }); };
+  useFormatColis({ categorie: v.categorie, colis: v.colis, poser: (x) => setV((o) => ({ ...o, colis: x })) });
   // L'IA : seulement sur Chrome d'ordinateur, et seulement si l'API la dit disponible ici.
   React.useEffect(() => {
     if (!ordinateur) return undefined;

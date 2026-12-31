@@ -14,7 +14,7 @@
 //  R6  la règle de prix générale protège aussi « Mettre aux enchères » (réglages de vente eBay) ;
 //  R7  « Réponses suggérées » d'eBay : éteint ⇒ aucune puce sur une question eBay ;
 //  R8  « Mise en ligne » (brouillon d'abord, ouverture) écrit par l'app est la forme que lit l'extension ;
-//  R9  le retrait eBay automatique ne se règle qu'à un endroit.
+//  R9  le retrait eBay automatique : deux portes (Automatisations, écran eBay), UNE valeur.
 // [exécuté] = le vrai code a tourné ; [lu] = contrôle du source seulement. Aucune donnée réelle, aucun réseau.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -90,7 +90,9 @@ const compter = async (C, n, plafond) => { for (let i = 0; i < n; i++) { const r
     const G = fond({ vinted_discretion: { parHeure: { favori: 5 } } }, { vinted_cadence: f12.valeur }).ctx;
     G.sortesHeure = async () => Array.from({ length: 8 }, (_, i) => Date.now() - 60000 * (i + 1));
     const p = await G.porteDiscretion(UID, 'favori', { autres: { n: 0, toutes: [], nJour: 0, so: {} } });
-    dit(!!(p && p.quoi === 'sorte'), 'R4e [exécuté] « Messages aux favoris par heure » = 5 dans l’app, 12 dans le panneau ⇒ le 9e message attend', 'il part : le champ de l’app est sans effet pour ce compte');
+const ed = sansCom(lire('src/Discretion.jsx'));
+    // SA cadence par compte gagne (décision du 20 nov.) : l'écran Discrétion doit alors le DIRE sous le nom du compte.
+    dit(!!(p && p.quoi === 'sorte') || (/load\('vinted_cadence'/.test(ed) && /data-discretion-propre=/.test(ed) && /favorisHeure/.test(ed)), 'R4e [exécuté + lu] la cadence du compte gagne sur Discrétion, et Discrétion le dit sous ce compte', 'le champ de l’app est sans effet pour ce compte, et rien ne le dit');
   });
 
   await essai('R5', async () => {
@@ -128,7 +130,9 @@ const compter = async (C, n, plafond) => { for (let i = 0; i < n; i++) { const r
     const S = await mod('src/messages/suggestionsSites.js');
     const eteint = S.suggestionsAllumees(S.poserSuggestions(null, { site: 'ebay', allume: false }), 'ebay') === false;
     const src = sansCom(lire('src/ebayGestion.jsx') + '\n' + lire('src/ebay/ReponsesRapidesEbay.jsx') + '\n' + lire('src/ReponsesRapidesApp.jsx'));
-    dit(eteint && /<ReponsesRapidesEbay/.test(src) && /suggestionsAllumees\(/.test(src), 'R7 [lu] les puces d’une question eBay passent par l’interrupteur « Réponses suggérées » d’eBay', 'aucun lecteur du réglage eBay : « Jamais proposées sur ce site », et les puces s’affichent (src/ebayGestion.jsx)');
+    const E = S.poserSuggestions(null, { site: 'ebay', allume: false }), O = S.poserSuggestions(null, { site: 'ebay', allume: true });
+    const juste = typeof S.pucesAffichees === 'function' && S.pucesAffichees(E, 'ebay', 'x') === false && S.pucesAffichees(O, 'ebay', 'x') === true && /pucesAffichees\(suggReglage, site\)/.test(lire('src/ecrans/Reglages.jsx'));
+    dit(eteint && juste && /\{pucesAffichees\([^?]*'ebay'[^?]*\) \? <React\.Suspense fallback=\{null\}><ReponsesRapidesEbay/.test(src), 'R7 [exécuté + lu] les puces d’une question eBay passent par l’interrupteur « Réponses suggérées » d’eBay', 'aucun lecteur du réglage eBay : « Jamais proposées sur ce site », et les puces s’affichent (src/ebayGestion.jsx)');
   });
 
   await essai('R8', async () => {
@@ -148,8 +152,10 @@ const compter = async (C, n, plafond) => { for (let i = 0; i < n; i++) { const r
       A.ecrireBascule({ a, actif: false, uids: [], load: (k, d) => d, save: (k, v) => ecrits.push([k, v]) });
       dit(JSON.stringify(ecrits) === '[["vrm_ebay_retrait_auto",false]]', 'R9a [exécuté] Automatisations : « Retirer d’eBay » éteint écrit la clé que lisent le serveur et l’extension', ecrits);
     } else dit(false, 'R9a module des automatisations pas chargé');
+    // L'écran eBay porte le même interrupteur (sa confirmation comprise) : la MÊME clé, relue en direct, jamais une seconde valeur.
     const e = sansCom(lire('src/ecrans/Ebay.jsx'));
-    dit(!/save\('vrm_ebay_retrait_auto'/.test(e), 'R9b [lu] l’écran eBay renvoie vers Automatisations au lieu de régler la même chose', 'second interrupteur dans src/ecrans/Ebay.jsx (`basculerRetraitAuto`)');
+    const cles = new Set([...e.matchAll(/save\('(vrm_ebay_retrait[a-z_]*)'/g)].map((m) => m[1]));
+    dit([...cles].join() === 'vrm_ebay_retrait_auto' && /useStateCle\('vrm_ebay_retrait_auto'/.test(e), 'R9b [lu] l’interrupteur de l’écran eBay règle la même clé et suit l’autre en direct', [...cles]);
   });
 
   console.log(ko ? `\n❌ audit-reglages-appliques-auto : ${ok} vert(s), ${ko} rouge(s)` : `\n✅ audit-reglages-appliques-auto : ${ok} verts`);

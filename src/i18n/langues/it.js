@@ -203,6 +203,7 @@ import ecran_apresFinale from './it/apresFinale.js';   // (22 nov.) après la fi
 import ecran_styleClarte from './it/styleClarte.js';
 import ecran_coqueRevue from './it/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
 import ecran_moinsTexte from './it/moinsTexte.js';
+import ecran_reglagesV20 from './it/reglagesV20.js';
 import ecran_revueUx from './it/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './it/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './it/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -2854,6 +2855,7 @@ export default {
   ...ecran_styleClarte,
   ...ecran_coqueRevue,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,
