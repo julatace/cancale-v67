@@ -65,9 +65,34 @@ Banc `vitesse-ressentie` (`SEUL=listes`, 2 passes, molette 3 s ; « longues » =
 | 390 ×4 Achats | 138–7 226 → 288–578 ms | 33–117 → 33–67 ms | 7–36 → 9–19 |
 Frappe (« samba 42 ») : la pire interaction 1512 Ventes 240–264 → 216–240 ms, 390 Ventes 544–592 → 56–408 ms (machine partagée, charge 2 à 19 : bruit fort).
 
+Démarrage (`SEUL=demarrage`; `pret` = l'écran vrai prêt, en ms; avant → après; à froid / au retour par le service worker) :
+| | Ma journée | Ventes | Annonces | Achats | Messages |
+|---|---|---|---|---|---|
+| 390 ×4 froid | 14 501 → 14 645 | 14 547 → 14 760 | 14 267 → 15 381 | 14 616 → 14 935 | 14 690 → 14 822 |
+| 390 ×4 retour | 5 112 → 5 174 | 5 140 → 6 050 | 4 909 → 4 875 | 5 739 → 5 604 | 5 648 → 5 851 |
+| 1512 froid | 4 824–5 133 → 4 481–5 197 | 4 322 → 4 374 | 4 307 → 4 268 | 5 074–7 929 → 5 529–7 471 | 4 412 → 5 138 |
+| 1512 retour | 4 224–5 928 → 3 411–3 464 | 5 995 → 4 600 | 5 627 → 4 342 | 5 339–5 622 → 6 075–7 298 | 5 982 → 2 764 |
+Le démarrage ne bouge pas de façon mesurable : le bruit de la machine partagée (±2 s d'une passe à l'autre) est plus grand que l'écart.
+À 390, ~11,6 s avant que l'écran de démarrage parte, à froid, sur 1,6 Mb/s : c'est le téléchargement (~2,6 Mo compressés de JS+CSS,
+voir budget-vitesse) — la piste suivante.
+
 Contrôles : drapeaux-justes 66 vérifications 0 faux (MUTATION=sourd : 351 faux, rouge) ; `DRAPEAUX_VERIF=1` sur Ventes, Annonces,
 Achats (390 et 1512) : 0 écart entre passe ciblée et passe complète ; styles-identiques avant/après (390, 1512, clair, sombre) ;
 audit-sections-differees, audit-pieces-eclatees, audit-traduction, audit-identite verts.
+styles-identiques (avant ↔ après, propriétés calculées de chaque élément + pixels) : 390 clair, 1512 clair et sombre identiques ;
+deux écarts au premier passage (Ventes 1512 : quelques pixels ; Annonces 1512 clair : `visibility` de la barre latérale, réglée par
+`data-lat-attente-suite`, l'attente des lectures) ont disparu au second : du minutage, pas du style.
+
+⚠️ **Trois bancs étaient DÉJÀ rouges sur la branche de départ** (`claude/v18-ext-5819b-29dec`, build d'avant mesuré le même jour,
+mêmes défauts) — rien de nouveau ici, rien affaibli :
+- budget-vitesse : JS+CSS d'un appareil neuf au-dessus du budget sur Ma journée (+26 Ko), Annonces (+46), Achats (+60), Messages (+45) ;
+  ce lot y ajoute 1 Ko (2,5 Ko bruts sur tout le build).
+- app-fluidite F2 à 1512 : médiane du passage d'onglet 108 ms avant, 112 ms après (bruit) pour 100 ; le reste vert.
+- reperes-fixes : les 4 mêmes défauts avant et après (Ventes neuf R3, Achats neuf R1, Messages neuf et retour R1).
+
+Essayé et RETIRÉ (pas de gain prouvé) : replier les colonnes du tableau en 2–3 mises en page au lieu d'une par colonne. Au passage
+vers Achats, les ~600 ms de « TableauTravail » au profil sont la PREMIÈRE mise en page de l'écran neuf (forcée par la mesure) : la
+retirer ne fait que la déplacer (688 → 587 ms, sur `getBoundingClientRect`).
 
 ## Ce qui reste
 
@@ -77,3 +102,8 @@ audit-sections-differees, audit-pieces-eclatees, audit-traduction, audit-identit
 - Au retour, l'écran vrai prend la place de la copie tard (Ventes 1512 : copie ~2,7 s, écran vrai ~10 s) : la copie retient l'écran
   vrai (`PLAFOND_PEINT_COPIE_MS`, lectures de Ventes) — un choix de décembre (rien ne saute), pas touché ici.
 - À l'ordinateur, pas d'aperçu de l'écran visé au changement d'onglet (les formes sont celles du téléphone).
+- Le passage d'onglet à 1512 (Argent, Ventes, Achats : 200 à 500 ms) est surtout le premier style + mise en page de l'écran neuf
+  (~8 000 éléments, 26 646 règles). Pistes : moins de règles qui touchent chaque rangée, ou rendre la liste en deux temps (les
+  ~20 premières rangées, puis le reste au repos), à mesurer.
+- Le cache HTTP de tous les bancs « retour » est coupé par la garde réseau (voir plus haut) : à corriger dans `_garde-reseau.cjs`
+  (servir sans `route`) pour que leurs chiffres disent le vrai retour.
