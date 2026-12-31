@@ -339,7 +339,8 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const surTerminees = caseL === 'terminees';
   const depuisV = surTerminees ? debutPeriode(periodeTerminees(periodeV)) : null;
   const jourV = new Date().toDateString();   // la période suit le jour, pas chaque rendu
-  const lignes = React.useMemo(() => (caseL ? lignesF.filter((l) => dansCase(l) && dansPeriode(l, depuisV)) : lignesF), [lignesF, caseL, periodeV, jourV]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lignesCase = React.useMemo(() => (caseL ? lignesF.filter(dansCase) : lignesF), [lignesF, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lignes = React.useMemo(() => (depuisV == null ? lignesCase : lignesCase.filter((l) => dansPeriode(l, depuisV))), [lignesCase, periodeV, surTerminees, jourV]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (5 déc.) La barre Plateformes · Comptes n'est plus posée ici : Ventes (src/natif/ecrans/Ventes.jsx) la pose TOUT EN HAUT de l'écran,
   // avec les entrées que cette liste publie (src/ventes/nombresListeVentes.js).
   // Au téléphone : la liste d'abord (sans les annulées), puis le groupe « Annulées » (les annulations, pas les retours :
@@ -567,7 +568,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // « Imprimer les bordereaux » des ventes cochées (le chemin `imprimerLot` des colis, `vrm:imprimer-choix`).
   const bande = surTerminees ? <BandeTerminees b={lignesF.length || !enCours ? bandeV : null} enCours={enCours} periode={periodeTerminees(periodeV)} onPeriode={(p) => { PERIODE_VISITE = p; setPeriodeV(p); }} onCompleter={NET_VENTES.completer ? () => NET_VENTES.completer() : null}/> : null;
   // Une période vide le dit, et rend tout d'un toucher.
-  const videPeriode = surTerminees && !enCours && depuisV != null && !lignes.length && lignesF.some(dansCase)
+  const videPeriode = surTerminees && !enCours && depuisV != null && !lignes.length && lignesCase.length > 0
     ? <div className="vrm-toutes-vide" data-vco-vide=""><p className="vrm-toutes-vide-titre">{tr('vco.vide')}</p><Bouton variante="secondaire" onClick={() => { PERIODE_VISITE = 'tout'; setPeriodeV('tout'); }}>{tr('vco.toutVoir')}</Bouton></div> : null;
   const pasSuT = visibles.some((e) => e[1] === 'pas-su');
   const lignesT = React.useMemo(() => {
