@@ -290,7 +290,7 @@ import { poserRetraitsVitrine, vueAchatsVitrine, useVitrineMontee, lireRetraitsV
 import { useBaseKO, baseKOActuel, sessionRefuseeActuelle, EVT_BASE_REVENUE } from '../baseJoignable.js';   // (17 déc., etats-erreur #2176) Ma journée : base injoignable ⇒ « — », jamais « lecture… »
 const ModeRelais = aLaDemandeFeuille(() => import('../ModeRelais.jsx'));   // (11 déc., demarrage-30ko) chargé au toucher « Au comptoir »
 const AchatsVitrine = aLaDemande(() => import('../natif/ecrans/AchatsVitrine.jsx'));   // chargée quand Achats l'affiche
-import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer, avantDelier, opPrixParNumDelier } from '../relierAutreAchat.js';
+import { detenteursAchat, quiDetient, texteDejaRelieTr, patchDelier, ecrituresDeplacer, avantDelier, opPrixParNumDelier } from '../relierAutreAchat.js';
 import { sommeConnue, texteSomme, medianeSue } from '../sommeConnue.js';
 import { versionMemoire, suivreStockage, stockageInchange } from '../versionDonnees.js';
 import { trj } from '../i18n/react.js';
@@ -20594,6 +20594,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const cibleRelierDe = (p) => { if (!p) return ''; if (p._lot && p._lotItem != null) return 'l:' + String(p._lot) + ':' + String(p._lotItem);
     if (p._saleTx) return cleArticleVente(p._saleTx); if (p._tx) return cleArticleVente(p._tx);
     return p.id != null && !String(p.id).startsWith('_') ? cleArticleAnnonce(p.id) : ''; };
+  // (31 déc., v19-relier) les lectures de l'app pour les suggestions du tableau (src/relier/suggestionsTableau.js) — une proposition, jamais un lien.
+  const reglesGlisser = useMemo(() => ({ marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel, receptionDe: receptionLiaison }), [receptionLiaison]);
   const ouvrirGlisser = (init = null) => { setPickerFor(null); setRelierDepuisEtat(null);
     setGlisserOuvert({ achat: init && init.achat ? String(init.achat) : '', cible: init && init.cible ? String(init.cible) : '', retour: init && init.retour ? String(init.retour) : '',
       filtre: init && init.filtre ? String(init.filtre) : '', rouvrirFiche: init && init.rouvrirFiche ? String(init.rouvrirFiche) : '', focus: init && init.focus && typeof init.focus === 'object' ? init.focus : null });
@@ -20601,7 +20603,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (28 nov., relier-annonces-bug) Fermer la feuille ouverte depuis un autre écran (Annonces) y ramène : il n'est pas laissé sur Achats.
   // (1er déc., lot achats-colis) Les achats COCHÉS dans Achats passent un par un : après chaque liaison réussie, le suivant est déjà
   // choisi à gauche (la feuille se rouvre sur lui) ; fermer la feuille vide la file. Rien n'est relié sans SON toucher.
-  const relierGlisseFile = async (a, cible) => { const r = await relierGlisse(a, cible);
+  const relierGlisseFile = async (a, cible, opts = {}) => { const r = await relierGlisse(a, cible, opts);
     if (r && fileRelierA.current.length) { const suivant = fileRelierA.current.shift(); setGlisserOuvert((g) => (g ? { ...g, achat: String(suivant), cible: '', n: (g.n || 0) + 1 } : g)); }
     return r; };
   // (2 déc., lot relier-attente) Ouverte depuis la fiche d'un article « En attente » : fermer y ramène, la fiche rouverte.
@@ -20824,11 +20826,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [glisserOuvert, fileAchat, fileVendus, fileVendusTous, ventesListe, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros, saleOv, eaGlisserTic, regleEA, lotsTx, lotLiens, buyByNum]);
-  const relierGlisse = async (a, cible) => {
+  // (31 déc., v19-relier) `opts.deplacer` : l'achat est déjà relié ailleurs (« Déjà reliés » du tableau) — il est DÉTACHÉ de là-bas après SA
+  // confirmation (`detacherAvantRelier`, la question d'avant), dans le même geste annulable. Un détenteur introuvable (une annonce d'un autre
+  // site, une fiche préparée) ⇒ rien n'est écrit : jamais le même achat compté deux fois.
+  const relierGlisse = async (a, cible, opts = {}) => {
     if (!a || !cible) return false;
+    let autres = [];
+    if (opts.deplacer) {
+      if (cible.article || cible.genre === 'attente') return false;
+      const ici = cible.lotArt ? { id: String(cible.lotArt.id) } : cible.genre === 'annonce' ? { id: String(cible.id) } : cible.idf && !(saleOv[String(cible.tx)] && saleOv[String(cible.tx)].buyFromId) ? { id: String(cible.idf) } : { _saleTx: String(cible.tx) };
+      if (!ecrituresDeplacer(a, { numeros, saleOv, ici: iciPicker(ici) }).length) { toast(tr('glisser.pasEcrit'), 'error'); return false; }
+      autres = await detacherAvantRelier(a, ici, opts); if (autres == null) return false;
+    }
     // (30 déc., v18-relier-unique) L'article d'un lot : le lien sur la fiche de SON annonce (la même écriture que « Relier » d'une annonce).
     if (cible.lotArt) { const w = await ecritureRelierAchat(a, numeros[String(cible.lotArt.id)] || null); if (!w) return false;
-      return confirmerLiaison(a, { genre: 'annonce', id: String(cible.lotArt.id), item: cible.lotArt.item, num: cible.num || '' }, w); }
+      return confirmerLiaison(a, { genre: 'annonce', id: String(cible.lotArt.id), item: cible.lotArt.item, num: cible.num || '' }, w, autres); }
     if (cible.article) return relierGlisseSite(a, cible);
     if (cible.genre === 'attente') return relierGlisseAttente(a, cible);
     // L'entrée LUE de l'article (un prix tapé par lui n'est jamais écrasé — la règle de « Relier », `ecritureLienKops`).
@@ -20837,7 +20849,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (16 nov.) Le même geste que toute liaison : le bénéfice et « Reçu » dans la pilule, annulable 5 s.
     const o = cible.genre === 'vente' ? (ventesListe || sales.items || []).find((x) => String(x.transaction_id) === String(cible.tx)) || null : null;   // (2 déc.) une vente e-mail aussi
     const it = cible.genre === 'annonce' ? (listings.items || []).find((x) => x && String(x.id) === String(cible.id)) || cible.itemFocus || null : null;
-    return confirmerLiaison(a, { ...cible, o, item: it }, w);
+    return confirmerLiaison(a, { ...cible, o, item: it }, w, autres);
   };
   // (1er déc., lot relier-filtres) Un article « En attente » : le lien sur SA fiche (`vrm_fiches_neuves[id]`, l'écriture de la
   // fiche En attente, `champsLien` : un prix déjà saisi — sur la fiche ou par son N° — n'est jamais écrasé), relue juste avant ;
@@ -36085,7 +36097,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           tresProbables={liaison && liaison.parAchat ? liaison.parAchat : null} cibles={ciblesGlisser} prixDe={prixPayeAchat} compteDe={(a)=>accNameOf(a && a._acc)||''}
           photoDe={(a)=>orderPhoto(a)||''} tailleDe={(a)=>{ const t=tailleDuTitre(String((a&&a.title)||'')); return t ? t.replace('.', ',') : ''; }}
           Photo={PhotoVinted} Icon={Icon} Retour={FermeAuRetour} details={detailsAchats} marqueDe={extractBrand} couleursDe={extractColors}
-          onRelier={relierGlisseFile} onDelier={delierGlisse} gestes={_gestes} onFermer={fermerGlisser} zIndex={18500} achatInitial={glisserOuvert.achat || ''} cibleInitiale={glisserOuvert.cible || ''} filtreInitial={glisserOuvert.filtre || ''}
+          onRelier={relierGlisseFile} onDelier={delierGlisse} gestes={_gestes} onFermer={fermerGlisser}
+          refus={liaisonRefus} regles={reglesGlisser} couleurDite={motCouleur} onEcarter={(c, tx)=>refuserLiaison(c.key, tx)} onRetire={markPickupDone}
+          dejaRelie={(a)=>texteDejaRelieTr(detenteursAchat(a && a.transaction_id, { numeros, saleOv, registre: registreLiens }), tr)} zIndex={18500} achatInitial={glisserOuvert.achat || ''} cibleInitiale={glisserOuvert.cible || ''} filtreInitial={glisserOuvert.filtre || ''}
           ciblesPretes={(Array.isArray(listings.items) || !!listings.error) && articlesSitesGlisser !== undefined && regleEA !== undefined}/> : null}
       {/* (19 nov., lot completer-infos) L'atelier « Compléter » : plein écran, sous la feuille « Autre achat ». */}
       {enCompleter && completer && completer.sujet !== 'relier-serie' ? <Completer demande={completer} entrees={entreesCompleter} achats={fillBuyAchats.loading && !fillBuyAchats.items ? undefined : (fillBuyAchats.items || (accounts.length ? undefined : []))}
