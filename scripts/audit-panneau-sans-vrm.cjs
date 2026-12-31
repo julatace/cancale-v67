@@ -34,6 +34,9 @@ const PERMIS = [
   // (24 déc., train ext 19 — 5.802) le N° de rangement sur chaque tuile ouvre la FICHE de l'article dans VRM : le N° est
   //   une donnée de VRM (carton), pas un geste sur un site (prix, republier, offres restent dans le panneau).
   /<a class="num5" href="https:\/\/vrm\.center\/\?tab=annonces&site=vinted&annonce=\$\{encodeURIComponent\(String\(x\.id\)\)\}&numero=mod/,
+  // (31 déc., Julien : « les mails peuvent être dans l'app pour tout le monde et pas dans l'extension ») l'écran E-mails de VRM
+  //   (LIRE ses e-mails triés, relier sa boîte) : l'onglet du panneau est parti, ses rangées ouvrent l'app — aucun geste de vente.
+  /const MAILS_APP9 = 'https:\/\/vrm\.center\/\?tab=emails';/,
   // (24 déc., train ext 19) « Écrire au support » dans l'aide : l'écran support de l'app, aucun geste de vente.
   /<a class="rg5" href="https:\/\/vrm\.center\/\?tab=settings&reglage=support" target="_blank" rel="noopener" data-aide6-s/,
   // (24 déc., train ext 19 — `parrainlien`) « Mes filleuls » : l'écran Parrainage de VRM (lecture), aucun geste de vente.
