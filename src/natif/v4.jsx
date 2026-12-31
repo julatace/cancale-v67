@@ -20,7 +20,7 @@ import { tr, localeCourante, monnaie, date as dateLoc } from '../i18n/index.js';
 import { cx } from './outils.js';
 import { vendReel } from '../profilVendeur.js';   // (12 déc., lot stock) la silhouette d'un article sans photo : selon ce qu'il vend
 import { LogoSite } from './LogoSite.jsx';
-import { useOrdinateur } from './Coque.jsx';
+import { DessinSemaine } from './GrapheSemaine.jsx';   // (31 déc.) le dessin de la semaine
 import { usePhotoNette } from '../photoNette.js';   // (19 déc., photos-nettes-ventes) la bonne taille connue du même fichier
 import { photoParApp } from './Rangee.jsx';   // (29 déc., photos-nettes-29dec) la photo Vinted dessinée par l'app (son secours)
 import * as photosVinted from '../photosVinted.js';
@@ -67,9 +67,11 @@ export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecar
 const valeurTexte = (v) => { if (v == null || !Number.isFinite(Number(v))) return '—'; const n = Number(v); const cts = Math.round(n * 100) % 100 !== 0; return monnaie(n, 'EUR', { minimumFractionDigits: cts ? 2 : 0, maximumFractionDigits: 2 }); };
 // (10 déc. après-midi) `colonnes` : des barres posées chacune dans SA colonne (le graphique d'Argent, 31 jours) — le point est la
 // colonne sous le doigt (et non le point le plus proche d'une courbe, où le premier et le dernier sont aux bords).
-export function useToucheGraphe(n, colonnes = false) {
+// `reste` (ms) : au doigt, la valeur reste lisible après le lever (un toucher bref ne la montrait qu'un éclair).
+export function useToucheGraphe(n, colonnes = false, reste = 0) {
   const [i, setI] = React.useState(null);
-  const ref = React.useRef(null);
+  const ref = React.useRef(null), minuteur = React.useRef(0);
+  React.useEffect(() => () => clearTimeout(minuteur.current), []);
   const depuisX = (e) => {
     const el = ref.current; if (!el || n <= 0) return null;
     const r = el.getBoundingClientRect(); if (!r.width) return null;
@@ -77,12 +79,13 @@ export function useToucheGraphe(n, colonnes = false) {
     if (colonnes) return Math.min(n - 1, Math.floor(t * n));
     return n > 1 ? Math.round(t * (n - 1)) : 0;
   };
-  const pose = (e) => { if (e.pointerType === 'mouse' || e.buttons || e.type === 'pointerdown') { const k = depuisX(e); if (k != null) setI(k); } };
-  const lache = () => setI(null);
+  const pose = (e) => { if (e.pointerType === 'mouse' || e.buttons || e.type === 'pointerdown') { const k = depuisX(e); if (k != null) { clearTimeout(minuteur.current); setI(k); } } };
+  const lache = () => { clearTimeout(minuteur.current); setI(null); };
+  const leve = (e) => { if (e.pointerType === 'mouse') return; if (!reste) { lache(); return; } clearTimeout(minuteur.current); minuteur.current = setTimeout(() => setI(null), reste); };
   const attrs = {
     ref, tabIndex: n > 0 ? 0 : undefined, 'data-v4-touche': i == null ? '' : String(i),
-    onPointerDown: pose, onPointerMove: pose, onPointerUp: (e) => { if (e.pointerType !== 'mouse') lache(); },
-    onPointerCancel: lache, onPointerLeave: lache, onBlur: lache,
+    onPointerDown: pose, onPointerMove: pose, onPointerUp: leve,
+    onPointerCancel: lache, onPointerLeave: (e) => { if (e.pointerType === 'mouse') lache(); }, onBlur: lache,
     onKeyDown: (e) => {
       if (n <= 0) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const d = e.key === 'ArrowRight' ? 1 : -1; setI((k) => (k == null ? (d > 0 ? 0 : n - 1) : Math.min(n - 1, Math.max(0, k + d)))); }
@@ -107,71 +110,29 @@ export function EmplacementValeur({ valeur = '', date = '', defaut = false, ancr
 // un trait pointillé discret, seulement s'il a au moins deux jours lus. Le lundi matin, un seul point : voulu (le point d'encre).
 export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDefaut = false, semaine = false }) {
   const L = Array.isArray(jours) ? jours.slice(-7) : [];
-  const W = 346, H = 90, haut = 8, bas = 58;
   const avenir = L.map((j) => !!(semaine && j && j.avenir));
   const vals = L.map((j, i) => (!avenir[i] && j && j.v != null && Number.isFinite(Number(j.v)) ? Number(j.v) : null));
   const valsA = semaine ? L.map((j) => (j && j.va != null && Number.isFinite(Number(j.va)) ? Number(j.va) : null)) : [];
   const avecAvant = valsA.filter((v) => v != null).length >= 2;
   const iAuj = semaine ? (() => { const k = L.findIndex((j) => j && j.auj); if (k >= 0) return k; let d = -1; avenir.forEach((a, i) => { if (!a) d = i; }); return d; })() : L.length - 1;
-  const max = Math.max(0, ...vals.filter((v) => v != null), ...(avecAvant ? valsA.filter((v) => v != null) : []));
-  const x = (i) => (L.length > 1 ? (i * W) / (L.length - 1) : 0);
-  const y = (v) => (max > 0 ? bas - ((bas - haut) * v) / max : bas);
-  const morceaux = []; let cour = [];
-  vals.forEach((v, i) => { if (v == null) { if (cour.length) morceaux.push(cour); cour = []; } else cour.push([x(i), y(v)]); });
-  if (cour.length) morceaux.push(cour);
-  const ligne = morceaux.map((m) => m.map(([a, b], k) => (k ? 'L' : 'M') + a.toFixed(1) + ',' + b.toFixed(1)).join(' ')).join(' ');
-  const ligneAvant = avecAvant ? (() => { const M = []; let c = []; valsA.forEach((v, i) => { if (v == null) { if (c.length) M.push(c); c = []; } else c.push([x(i), y(v)]); }); if (c.length) M.push(c);
-    return M.filter((m) => m.length > 1).map((m) => m.map(([a, b], k) => (k ? 'L' : 'M') + a.toFixed(1) + ',' + b.toFixed(1)).join(' ')).join(' '); })() : '';
-  const aire = morceaux.filter((m) => m.length > 1).map((m) => m.map(([a, b], k) => (k ? 'L' : 'M') + a.toFixed(1) + ',' + b.toFixed(1)).join(' ') + ` L${m[m.length - 1][0].toFixed(1)},${H} L${m[0][0].toFixed(1)},${H} Z`).join(' ');
   const jourLettre = (j) => { try { return new Date(j.de).toLocaleDateString(localeCourante(), { weekday: 'narrow' }).toLocaleUpperCase(localeCourante()); } catch (_) { return ''; } };
-  const id = React.useId ? React.useId().replace(/:/g, '') : 'v4c';
-  const { i: ti0, attrs: tAttrs } = useToucheGraphe(L.length);
-  const ordinateurC = useOrdinateur();
+  const { i: ti0, attrs: tAttrs } = useToucheGraphe(L.length, true, 1800);
+  // Le toucher s'arrête à aujourd'hui (rien n'est vendu demain).
   const ti = ti0 != null && semaine ? (iAuj >= 0 ? Math.min(ti0, iAuj) : null) : ti0;
   const tj = ti != null ? L[ti] : null;
-  const tVal = tj ? valeurTexte(vals[ti]) : '';
-  const tDate = tj ? dateLoc(tj.de, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  // (31 déc.) La phrase du jour sous le doigt, à la place fixe de la légende. Trop longue pour le téléphone : « sem. passée ».
+  const passee = tj && avecAvant ? valeurTexte(valsA[ti]) : '', jourDit = tj ? dateLoc(tj.de, { weekday: 'long', day: 'numeric' }) : '';
+  const phraser = (c) => [jourDit, valeurTexte(vals[ti]), passee ? tr(c ? 'v4.courbe.jourPasseCourt' : 'v4.courbe.jourPasse', { v: passee }) : ''].filter(Boolean).join(' · ');
+  const lire = !tj ? '' : phraser(false).length > 46 ? phraser(true) : phraser(false);
+  const courtV = (v) => (v >= 1000 ? monnaie(Math.round(v), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : valeurTexte(v));
   const iDer = (() => { for (let k = vals.length - 1; k >= 0; k--) if (vals[k] != null) return k; return -1; })();
-  const dJ = valeurDefaut && !tj && iDer >= 0 ? L[iDer] : null;
-  const dDate = dJ ? (new Date(dJ.de).toDateString() === new Date().toDateString() ? tr('v4.courbe.auj') : dateLoc(dJ.de, { weekday: 'long' })) : '';
-  // (24 déc., semaine-alignee) la valeur au repos, au-dessus de SON point : partant du point vers la droite sur la première moitié,
-  // finissant au point sur la seconde (jamais coupée par un bord).
-  // (29 déc., capture de Julien : « 0 € aujourd’hui » flottait seul, en retrait, sous « 1 vente · −61 % ») La valeur au repos de la
-  // semaine part du BORD GAUCHE, alignée sur le texte du héros au-dessus (le jour est dit en toutes lettres : « aujourd’hui ») ; le
-  // point d'encre et la lettre allumée disent déjà où est ce jour. Le toucher, lui, garde sa valeur à droite comme avant.
-  // (31 déc.) la même place PENDANT la lecture (boîte vide, `valeurDefaut` faux) : quand la valeur arrive, rien ne bouge (onglets-v3 V1).
-  const ancre = !tj && semaine && L.length > 1 ? { '--v4-val-g': '0px', '--v4-val-d': '0px' } : null;
-  const libAvant = avecAvant ? ' · ' + tr('v4.courbe.avant') : '';
+  const repos = valeurDefaut && iDer >= 0 ? ' · ' + valeurTexte(vals[iDer]) + ' · ' + (new Date(L[iDer].de).toDateString() === new Date().toDateString() ? tr('v4.courbe.auj') : dateLoc(L[iDer].de, { weekday: 'long' })) : '';
+  const cases = (L.length ? L : Array.from({ length: 7 }, () => null)).map((j) => ({ cle: j ? j.cle || String(j.de) : '', lettre: j ? jourLettre(j) : ' ' }));
   return (
-    <figure className={cx('n-v4-graphe', tj && 'is-touche')} role="img" aria-label={(tj ? libelle + ' · ' + tVal + ' · ' + tDate : dJ ? libelle + ' · ' + valeurTexte(vals[iDer]) + ' · ' + dDate : libelle) + libAvant} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')}
+    <figure className={cx('n-v4-graphe', 'gs', tj && 'is-touche')} role="img" aria-label={libelle + (tj ? ' · ' + lire : repos)} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')}
       data-v4-courbe-jours={semaine ? L.map((j) => (j ? j.cle : '')).join(',') : undefined} data-v4-courbe-avenir={semaine ? avenir.map((a) => (a ? '1' : '0')).join(',') : undefined}
       data-v4-courbe-auj={semaine ? String(iAuj) : undefined} data-v4-courbe-avant={avecAvant ? valsA.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',') : undefined} {...(attrs || {})}>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <defs><linearGradient id={'g' + id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".14"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs>
-        {ligneAvant ? <path className="n-v4-courbe-avant" d={ligneAvant} fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 4" strokeLinecap="round" strokeOpacity=".32" vectorEffect="non-scaling-stroke" data-v4-avant=""/> : null}
-        {aire ? <path d={aire} fill={`url(#g${id})`}/> : null}
-        {ligne ? <path d={ligne} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"/> : null}
-      </svg>
-      {/* (26 déc., refonte de l'ordinateur) Deux séries ⇒ la légende dit laquelle est laquelle. À l'ordinateur seulement. */}
-      {avecAvant && ordinateurC ? <ul className="n-v4-legende" aria-hidden="true" data-v4-legende=""><li><i/>{tr('v4.courbe.cette')}</li><li><i className="is-avant"/>{tr('v4.courbe.passee')}</li></ul> : null}
-      {dJ ? <EmplacementValeur valeur={valeurTexte(vals[iDer])} date={dDate} defaut ancre={ancre}/> : <EmplacementValeur valeur={tVal} date={tDate} defaut={!tj && !!ancre} ancre={tj ? null : ancre}/>}
-      {tj ? <span className="n-v4-touche-trait" aria-hidden="true" style={{ left: (x(ti) / W) * 100 + '%' }}>{vals[ti] != null ? <i style={{ top: y(vals[ti]) + 'px' }}/> : null}</span> : null}
-      {/* (17 déc., revue) Chaque jour a SA place, sous SON point : un repère par jour à x(i) ; un jour pas su (`null`, p. ex.
-          aujourd'hui quand des comptes manquent) n'est jamais tracé à 0 (§5) — un petit trait sur la ligne de base dit « pas su »,
-          sous sa lettre, au lieu d'une lettre seule au bout de la courbe. */}
-      {L.map((j, i) => avenir[i] ? null : <span key={'p' + (j ? j.de : i)} className={cx('n-v4-point', vals[i] == null && 'is-passu')} aria-hidden="true" data-v4-point={i} data-v4-point-etat={vals[i] == null ? 'passu' : 'lu'} data-v4-point-dernier={vals[i] != null && vals.slice(i + 1).every((w) => w == null) ? '' : undefined}
-        style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: ((vals[i] == null ? bas : y(vals[i])) / H) * 90 + 'px' }}/>)}
-      {/* (22 déc., train app 4) Le point d'encre du dernier jour connu (niveau Revolut) est SON élément, à la clé de SON jour : quand la
-          valeur d'aujourd'hui arrive, le trait « pas su » s'efface et un point naît à sa place — rien de visible ne se déplace
-          (onglets-v3 V1 : le trait de 10 px devenait le point de 16 px, 7 px plus haut). */}
-      {L.map((j, i) => (vals[i] != null && vals.slice(i + 1).every((w) => w == null)
-        ? <span key={'d' + (j ? j.de : i)} className="n-v4-point-dernier" aria-hidden="true" data-v4-dernier={i}
-            style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: (y(vals[i]) / H) * 90 + 'px' }}/>
-        : null))}
-      <div className="n-v4-jours" aria-hidden="true">
-        {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={j ? 'j' + j.de : 'case' + i} className={(semaine && L.length ? i === iAuj : i === T.length - 1) ? 'on' : avenir[i] ? 'is-avenir' : undefined} data-v4-jour={i} data-v4-jour-avenir={avenir[i] ? '' : undefined}
-          style={{ left: (T.length > 1 ? (i / (T.length - 1)) * 100 : 0) + '%' }}>{j ? jourLettre(j) : ' '}</span>)}
-      </div>
+      <DessinSemaine jours={cases} vals={L.length ? vals : cases.map(() => null)} avant={valsA} avecAvant={avecAvant} avenir={L.length ? avenir : cases.map(() => true)} auj={L.length ? iAuj : -1} choisi={ti != null ? ti : null} lire={lire} ecrire={courtV}/>
     </figure>
   );
 }

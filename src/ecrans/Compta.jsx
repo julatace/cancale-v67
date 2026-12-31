@@ -117,7 +117,6 @@ import { precomptePour, partageMois, montantAComparer } from '../urssafPrecompte
 import ObjectifDuMois from './ObjectifDuMois.jsx';   // (5 déc.) l'objectif du mois se règle dans Mois (plus dans Statistiques)
 import { progressionObjectif } from '../objectifMois.js';
 import { valeurObjectif, valeurObjectifMois } from '../design/carteChiffres.js';
-import { memeMomentMoisAvant } from '../argentComparaison.js';   // (5 déc.) le même moment du mois d'avant
 import { useOrdinateur, Carte as NCarte, Rangee as NRangee, Bouton as NBouton, Feuille as NFeuille } from '../natif/index.js';
 import * as Natif from '../natif/index.js';   // (14 déc., finition-vieux-ecrans) le Catalogue aux composants natifs
 import { Reforme } from '../facturx/FacturesRecuesCarte.jsx';   // (2 déc., lot argent-v2) « En savoir plus » de la feuille Facturation électronique
@@ -4429,6 +4428,15 @@ const manqueCourt = (m) => {
   const l = manquants(m), sites = l.filter((k) => SITES_MANQUE.includes(k)).length;
   return sites ? tr('v4.manque.sitesPasLus', { n: sites }) : tr('v4ns.partiel');
 };
+// (31 déc., capture de Julien) LE JOUR J : l'échéance URSSAF en tête d'Argent, plus seulement dans la feuille « ⋯ ». Période, montant et date : la réponse
+// « À déclarer » (`declarerDe` sur `previsionUrssaf`, qui saute une période déjà notée « déclarée ») ; elle n'attend pas qu'Aujourd'hui ait été ouvert.
+function EcheanceJour({ declarer, montant, Icon, onNav }) {
+  const due = declarer && declarer.echeance ? new Date(declarer.echeance) : null;
+  if (!due || !Number.isFinite(due.getTime()) || due.toDateString() !== new Date().toDateString()) return null;
+  const periode = declarer.periode || (declarer.mois || []).map((ym) => { const [a, m] = String(ym).split('-').map(Number); return new Date(a, m - 1, 15).toLocaleDateString(localeCourante(), { month: 'long' }); }).join(', ');
+  const sous = [tr('arg31.ech.jour'), declarer.valeur != null ? tr(declarer.partiel ? 'arg31.ech.moins' : 'arg31.ech.montant', { m: montant(declarer.valeur) }) : ''].filter(Boolean).join(' · ');
+  return <div className="n-arg-echeance" data-arg-echeance-jour=""><Natif.Groupe><Natif.Rangee icone={Icon ? <Icon name="receipt" size={22}/> : null} titre={tr('arg31.ech.titre', { periode })} sousTitre={sous} lignes={2} ton="ambre" fin="chevron" onClick={() => { if (onNav) onNav('argent_declarer'); }}/></Natif.Groupe></div>;
+}
 function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = true, depenses = null, aRegler = null, sansCompte = null }) {
   const liveCoque = React.useContext(LiveStatsCarte);
   const S = useSourcesCarte(liveStats || liveCoque);
@@ -4635,17 +4643,9 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     }
     return out;
   })();
-  // (5 déc., Argent lisible) LE MÊME MOMENT du mois d'avant (du 1er à aujourd'hui, même heure) : `valeurChiffre('vendu')` sur
-  // cette plage (src/argentComparaison.js `memeMomentMoisAvant`) ; l'historique lu doit couvrir ce mois (sinon « pas comparable »).
-  const venduAvant = (() => {
-    const B = memeMomentMoisAvant();
-    const x = valeurChiffre('vendu', { id: 'vendu', p: { de: B.de, a: B.a, label: '' } }, S, { ...sel, periode: { de: B.de, a: B.a, label: '' } }, REGLES_CARTE);
-    const couvert = !!(S.vendu && Array.isArray(S.vendu.lignes) && S.vendu.lignes.some((l) => Number(l.ts) < B.de));
-    return { cle: B.ym, v: x && x.valeur != null && couvert ? x.valeur : null, partiel: !!(x && x.partiel), long: new Date(B.de).toLocaleDateString(localeCourante(), { month: 'long' }) };
-  })();
   // « Combien je déclare ? » : la prochaine déclaration, la réponse « À déclarer » de `questionsArgent` (`declarerDe`).
   const qD = Q.find((x) => x.id === 'declarer') || null;
-  const declarer = qD ? { valeur: qD.valeur, partiel: !!qD.partiel, texte: qD.texte || null, note: qD.note || '', raison: qD.raison || '', periode: qD.periode || '', mois: P && Array.isArray(P.mois) ? P.mois.slice() : [] } : null;
+  const declarer = qD ? { valeur: qD.valeur, partiel: !!qD.partiel, texte: qD.texte || null, note: qD.note || '', raison: qD.raison || '', periode: qD.periode || '', echeance: qD.echeance || null, mois: P && Array.isArray(P.mois) ? P.mois.slice() : [] } : null;
   // (9 déc., maquette v4 VALIDÉE 13-argent-annee.png) L'ANNÉE : les douze mois de l'année civile, chaque barre par la MÊME règle
   // (`barreDe` : le reçu daté au VERSEMENT, la couverture de l'historique) ; un mois à venir n'a pas de barre. Le total = la somme des
   // mois connus ; un mois pas su ou partiel ⇒ « ≥ » (§5, le total partiel le dit) ; rien de connu ⇒ « — » (jamais « au moins 0 »).
@@ -4902,8 +4902,8 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     mois.gx = gx; an.gx = gx;
     return { mois, annee: an };
   })();
-  return <ArgentMoisV2Vue vsMois={vsMois} aRegler={aRegler} sansCompte={sansCompte} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6} venduAvant={venduAvant}
-    reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats}/></div>} declarer={declarer} depenses={depenses}
+  return <ArgentMoisV2Vue vsMois={vsMois} vsVendu={qV ? vsVendu('mois', vVendu) : null} echeanceJour={<EcheanceJour declarer={declarer} montant={somme} Icon={Icon} onNav={onNav}/>} aRegler={aRegler} sansCompte={sansCompte} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6}
+    reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats} dejaDit={objectif.etat === 'lu' && objectif.type === 'ca' && !!qV && qV.valeur != null}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
     objectif={objectif} seuils={seuils} avenir={avenir}
     recap={{ donnees: (periode) => donneesRecapArgent(periode, S, comptesRecapNommes(accounts, panelOff)) }}

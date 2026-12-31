@@ -83,6 +83,7 @@ import ecran_concurrents from './fr/concurrents.js';   // (22 déc., concurrents
 import ecran_stats_achats from './fr/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_retraits_jours from './fr/retraitsJours.js';   // (29 déc., notif-retraits) les retraits par jour
 import ecran_colis_stats from './fr/colisStats.js';   // (30 déc., colisstats) Arrivés et retirés
+import ecran_depenses_bande from './fr/depensesBande.js';   // (31 déc.) dépensé aujourd'hui, cette semaine, ce mois
 import ecran_decisions from './fr/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_supprimer_compte from './fr/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
 import ecran_purge_inactifs from './fr/purgeInactifs.js';   // (30 déc.) données effacées après 6 mois, « Tout télécharger »
@@ -3018,7 +3019,7 @@ export default {
   ...ia_en_ligne, ...ia_journal, ...ia_clair,
   ...ebay_publier_ia,
   ...ecran_stats_achats,
-  ...ecran_retraits_jours,
+  ...ecran_depenses_bande, ...ecran_retraits_jours,
   ...ecran_colis_stats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
