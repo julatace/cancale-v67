@@ -115,7 +115,7 @@ async function ouvrirPage(nav, relais, { taches = false } = {}) {
     window.__envoyes = [];
     const ori = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { return ori.call(this, Object.assign({}, o, { mode: 'open' })); };   // lisible par le banc
     const local = {};
-    window.chrome = { runtime: { id: 'ext', lastError: null, getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: '5.823.1' }),
+    window.chrome = { runtime: { id: 'ext', lastError: null, getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: '5.823.2' }),
       sendMessage: (m, cb) => { window.__envoyes.push(JSON.parse(JSON.stringify(m))); const p = window.__vrmEnvoi(m); p.then((r) => cb && cb(r), () => cb && cb(null)); return p; } },
       storage: { local: { get: (k, cb) => { const o = {}; for (const x of [].concat(k || [])) if (x in local) o[x] = local[x]; if (cb) setTimeout(() => cb(o), 0); return Promise.resolve(o); }, set: (o, cb) => { Object.assign(local, o); if (cb) setTimeout(cb, 0); return Promise.resolve(); } }, onChanged: { addListener() {} } } };
     for (const js of [ui].concat(taches ? [taches] : [])) { const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s); }

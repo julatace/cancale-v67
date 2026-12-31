@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.823.1';
+const CODE_VERSION = '5.823.2';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -33676,7 +33676,7 @@ const SECU_DEFAUT = {
   presence: { actif: false, min: 30 },   // 5.437 : plus appliqué (voir `repos`)
   calme: [],             // jours de la semaine (0 = dimanche … 6 = samedi) : rien d'automatique
   calmeDates: [],        // journées calmes posées une fois ('AAAA-MM-JJ')
-  rodage: true,          // un compte récent démarre plus doucement
+  rodage: false,         // (31 déc., Julien : « même pour les nouveaux ») plus de démarrage en douceur par défaut ; SON choix posé reste
 };
 const SECU_CLIC_MS = 3000;            // deux clics du même compte : 3 s au moins (jamais une rafale)
 const SECU_CLIC_PRUDENCE_MS = 20000;  // en prudence : 20 s
