@@ -35,7 +35,6 @@
 // Clavier : ↑ ↓ d'une ligne à l'autre, Entrée ouvre, Espace coche, Échap ferme le menu ou vide la sélection, ⌘K « / » cherche.
 import { ListeChoixCompte } from './ChoixCompte.jsx';   // (4 déc., lot selecteur-comptes)
 import GrilleInventaire from './visuel/GrilleInventaire.jsx';   // (24 nov., lot visuel-annonces)
-import { PlaceMaj } from './panneau/index.jsx';
 import React from 'react';
 import { useBaseKO } from '../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : « — », jamais « Lecture en cours… »
 import { tr } from '../i18n/index.js';
@@ -602,7 +601,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
           texte) : le même nœud réécrit comptait comme un déplacement (l'encre des chiffres n'a pas la même boîte), rien d'autre ne bouge. */}
       {Array.isArray(lignes) ? <span key={'n' + affichees.length + '/' + liste.length} className="n-tt-nombre-texte" data-tt-nombre-total={uniteSur ? String(liste.length) : undefined}>{uniteSur && affichees.length !== liste.length ? uniteSur(affichees.length, liste.length) : unite(affichees.length)}</span> : lignes === null ? null : <span className="n-os n-tt-nombre-os" aria-hidden="true"/>}
       <span className="n-tt-espace"/>
-      {majDansNombre ? (() => { const b = <span className="n-tt-maj-bloc" data-tt-maj-bloc="">{majBloc}</span>; return <PlaceMaj sinon={b}>{b}</PlaceMaj>; })() : null}{/* (31 déc.) à l'ordinateur : dans l'en-tête, comme le panneau */}
+      {majDansNombre ? <span className="n-tt-maj-bloc" data-tt-maj-bloc="">{majBloc}</span> : null}
       {ordinateur && grille ? <span className="n-tt-vues" role="group" aria-label={tr('tableau.vue')}>
         <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'liste'} aria-label={tr('tableau.vueListe')} title={tr('tableau.vueListe')} data-tt-vue="liste" onClick={() => setVue('liste')}>{ic('menu', 18)}</button>
         <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'grille'} aria-label={tr('tableau.vueGrille')} title={tr('tableau.vueGrille')} data-tt-vue="grille" onClick={() => setVue('grille')}>{ic('grid', 18)}</button>

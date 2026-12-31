@@ -13,6 +13,7 @@
   }
   html:root:root:root:not([data-theme="dark"]) { --px-carte-fond: #FFFFFF; }
   :root { --px-c: 40px; }
+  :root:not([data-n-lat]) { --n-l-laterale: 232px !important; }   /* la colonne fait 232 : l’en-tête en partait à 240, son filet s’arrêtait 8 px trop loin */
 
   /* ── 1 · LA COLONNE ── */
   nav.n-laterale[data-n-laterale] .n-laterale-entree { box-sizing: border-box !important; min-height: var(--px-onglet-h) !important; height: var(--px-onglet-h) !important; margin: 0 !important; padding: 0 12px !important; gap: 12px !important; border-radius: var(--px-onglet-r) !important; font: var(--px-onglet-t) !important; color: var(--ro-t2) !important; background: transparent !important; box-shadow: none !important; }
@@ -45,22 +46,27 @@
   .vrm-main .vrm-tache-tete { padding-right: 330px !important; }
   .vrm-main .n-fsc-colle { position: fixed !important; top: 0 !important; right: auto !important; left: calc(var(--n-l-laterale, 240px) + var(--px-titre-fin, 120px) + 12px) !important; z-index: 8 !important; }
   .vrm-main .vrm-barre-haut-ronds { display: flex !important; align-items: center !important; gap: 4px !important; }
-  .vrm-main .vrm-barre-haut [data-tete-chercher] { display: none !important; }   /* « Chercher » est en tête de la colonne, dépliée ou réduite */
+  .vrm-main :is(.vrm-barre-haut, .n-tb-droite) [data-tete-chercher] { display: none !important; }   /* « Chercher » est en tête de la colonne, dépliée ou réduite */
   .px-maj { display: flex; align-items: center; gap: 10px; }
-  .px-maj-place:empty { display: none; }
-  .px-maj :is(.px-maj-t, .n-tt-maj), .vrm-main .n-tb-lu { font: var(--px-maj-t) !important; color: var(--ro-t2) !important; white-space: nowrap !important; }
-  .px-maj :is(.px-rond, .n-tt-bouton[data-tt-rafraichir]), .vrm-main .n-tb-rond[data-tete-relire] { appearance: none; box-sizing: border-box !important; flex: none !important; display: grid !important; place-items: center !important; width: 40px !important; min-width: 40px !important; height: 40px !important; min-height: 40px !important; padding: 0 !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 50% !important; background: var(--px-carte-fond) !important; color: var(--ro-t) !important; cursor: pointer; }
-  .px-maj :is(.px-rond, .n-tt-bouton[data-tt-rafraichir]):hover { background: var(--ro-2) !important; }
+  .vrm-main[data-px-maj-tableau] .px-maj { visibility: hidden; }   /* un tableau dit SON heure, à la même place : une seule phrase */
+  .vrm-main .n-tt-maj-bloc { position: fixed !important; top: 0 !important; right: 72px !important; z-index: 10 !important; height: 60px !important; width: auto !important; background: transparent !important; }
+  :is(.px-maj .px-maj-t, .vrm-main .n-tt-maj-bloc .n-tt-maj), .vrm-main .n-tb-lu { font: var(--px-maj-t) !important; color: var(--ro-t2) !important; white-space: nowrap !important; }
+  :is(.px-maj .px-rond, .vrm-main .n-tt-maj-bloc .n-tt-bouton[data-tt-rafraichir]), .vrm-main .n-tb-rond[data-tete-relire] { appearance: none; box-sizing: border-box !important; flex: none !important; display: grid !important; place-items: center !important; width: 40px !important; min-width: 40px !important; height: 40px !important; min-height: 40px !important; padding: 0 !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 50% !important; background: var(--px-carte-fond) !important; color: var(--ro-t) !important; cursor: pointer; }
+  :is(.px-maj .px-rond, .vrm-main .n-tt-maj-bloc .n-tt-bouton[data-tt-rafraichir]):hover { background: var(--ro-2) !important; }
   .px-maj .px-rond:focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: 2px !important; }
   .px-maj .px-rond[data-px-relire="1"] svg { animation: px-tour .9s linear infinite; }
-  .px-maj .n-tt-bouton[data-tt-rafraichir] svg { width: 16px !important; height: 16px !important; }
-  .px-maj .n-tt-maj-bloc { display: flex !important; align-items: center !important; gap: 10px !important; margin: 0 !important; }
-  @media (max-width: 1279px) { .px-maj :is(.px-maj-t, .n-tt-maj) { display: none !important; } .vrm-main .vrm-tache-tete { padding-right: 130px !important; } }
+  .vrm-main .n-tt-maj-bloc .n-tt-bouton[data-tt-rafraichir] svg { width: 16px !important; height: 16px !important; }
+  .vrm-main .n-tt-maj-bloc { display: flex !important; align-items: center !important; gap: 10px !important; margin: 0 !important; }
+  @media (max-width: 1279px) { :is(.px-maj .px-maj-t, .vrm-main .n-tt-maj-bloc .n-tt-maj) { display: none !important; } .vrm-main .vrm-tache-tete { padding-right: 130px !important; } }
   /* la pastille du compte : 44, rayon 9, un filet, le nom en 600. */
   .vrm-main .n-fsc-b { height: 44px !important; min-height: 44px !important; padding: 0 12px !important; gap: 8px !important; border: 1px solid var(--ro-filet) !important; border-radius: 9px !important; background: transparent !important; box-shadow: none !important; font: 600 13.5px/18px var(--n-police) !important; color: var(--ro-t) !important; }
   .vrm-main .n-fsc-b :is(.n-ad-puce-pilule, span) { color: inherit !important; }
 
   /* ── 3 · LES ONGLETS D'UNE PAGE : des mots soulignés, l'actif et son nombre dans la couleur de la barre. ── */
+  .vrm-main .av3-compteurs { gap: var(--px-pages-g) !important; border-bottom: 1px solid var(--ro-filet) !important; }
+  .vrm-main .av3-compteurs .n-v3-compteur { height: 44px !important; color: var(--ro-t2) !important; }
+  .vrm-main .av3-compteurs .n-v3-compteur :is(.n-v3-compteur-l, .n-v3-compteur-n) { font: var(--px-pages-t) !important; color: inherit !important; }
+  .vrm-main .av3-compteurs .n-v3-compteur[aria-checked="true"] { color: var(--vrm-vif) !important; border-bottom-color: var(--vrm-vif) !important; }
   .vrm-main .n-vt-segment, .vrm-main .vrm-argent-nav { height: auto !important; min-height: 45px !important; padding-block: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; }
   .vrm-main .n-vt-segment .n-segmente, .vrm-main .vrm-argent-nav .vrm-seg { gap: var(--px-pages-g) !important; }
   .vrm-main .n-vt-segment .n-segmente-choix, .vrm-main .vrm-argent-nav .vrm-seg-btn { height: 44px !important; min-height: 44px !important; font: var(--px-pages-t) !important; color: var(--ro-t2) !important; border-bottom: 2px solid transparent !important; }
@@ -74,6 +80,11 @@
   :is(.vrm-main, .n-feuille, [role="dialog"]) :is(.n-bouton[data-n-variante="plein"], .sb-btn-plein, .n-af-publier-tete):hover:not(:disabled) { filter: brightness(1.08) !important; }
   .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]):not([data-n-variante="danger"]), .n-v3-pilule:not(.n-fsc-b), .n-cc-bouton, .vg-bouton) { border: 1px solid var(--ro-filet-2) !important; border-radius: var(--px-bouton-r) !important; background: transparent !important; box-shadow: none !important; color: var(--ro-t) !important; font: var(--px-bouton-t) !important; }
   .vrm-main :is(.n-tt-bouton, .sb-touche, .n-bouton:not([data-n-variante="plein"]), .n-v3-pilule, .n-cc-bouton):hover:not(:disabled) { background: var(--ro-2) !important; }
+  /* le geste principal d'un écran, écrit autrement selon l'écran : le même plein. */
+  .vrm-main.vrm-main.vrm-main.vrm-main :is(.n-af-publier-tete, .n-v3-pilule[data-glisser-ouvrir]) { border: 0 !important; border-radius: var(--px-plein-r) !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; padding-inline: 20px !important; }
+  .vrm-main.vrm-main.vrm-main.vrm-main :is(.n-af-publier-tete, .n-v3-pilule[data-glisser-ouvrir]) :is(span, svg) { color: inherit !important; font: inherit !important; }
+  .vrm-main.vrm-main.vrm-main.vrm-main .n-tt-table .n-tt-bouton-icone { border-color: transparent !important; }
+  .vrm-main.vrm-main.vrm-main.vrm-main .n-tt-table .n-tt-bouton-icone:hover { border-color: var(--ro-filet-2) !important; }
   .vrm-main .n-tt-vues { padding: 0 !important; gap: 0 !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; overflow: hidden !important; }
   .vrm-main .n-tt-vues .n-tt-bouton { height: 38px !important; min-height: 38px !important; width: 52px !important; border: 0 !important; border-radius: 0 !important; }
   .vrm-main .n-tt-vues .n-tt-bouton + .n-tt-bouton { border-left: 1px solid var(--ro-filet-2) !important; }
@@ -85,10 +96,28 @@
     .vrm-main .n-tt-outils :is(.n-tt-bouton, .n-recherche) { height: var(--px-c) !important; }
   }
 
+  /* le choix court (Jour · Semaine · Mois, 7 · 30 jours) : un cadre, des cases à filet, le choisi teinté — le « 7 jours | 30 jours » du panneau. */
+  html:root:root:root:root body .vrm-main .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles):not(.n-tt-vues) { height: 32px !important; padding: 0 !important; gap: 0 !important; grid-auto-columns: auto !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; overflow: hidden !important; }
+  html:root:root:root:root body .vrm-main .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles):not(.n-tt-vues) > .n-segmente-choix { height: 30px !important; min-height: 30px !important; max-height: 30px !important; margin: 0 !important; padding: 0 14px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font: 500 12.5px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
+  html:root:root:root:root body .vrm-main .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles):not(.n-tt-vues) > .n-segmente-choix + .n-segmente-choix { border-left: 1px solid var(--ro-filet-2) !important; }
+  html:root:root:root:root body .vrm-main .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles):not(.n-tt-vues) > .n-segmente-choix:is([aria-checked="true"], [aria-pressed="true"], [aria-selected="true"]) { background: var(--vrm-vif-fond) !important; color: var(--vrm-vif) !important; }
+  @media (hover: none), (pointer: coarse), (pointer: none) { html:root:root:root:root body .vrm-main .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles):not(.n-tt-vues) { height: 46px !important; } html:root:root:root:root body .vrm-main .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles):not(.n-tt-vues) > .n-segmente-choix { height: 44px !important; min-height: 44px !important; max-height: 44px !important; } }
+
   /* ── 5 · LES CADRES : un filet, rayon 12 ; un tableau est dans son cadre, comme les listes du panneau. ── */
   .vrm-main :is(.n-groupe-carte, .sb-tuile, .vg-carte, .vrm-fu-carte, .n-carte) { border: 1px solid var(--ro-filet) !important; border-radius: var(--px-carte-r) !important; box-shadow: none !important; }
 
-  /* ── 6 · L'INTERRUPTEUR du panneau : 51 × 31, bouton 27, teal allumé. ── */
+  .vrm-main .n-tt-cadre { border: 1px solid var(--ro-filet) !important; border-radius: var(--px-carte-r) !important; }
+  .vrm-main .n-tt-table .n-tt-tr:last-child > td { border-bottom: 0 !important; }
+  .vrm-main[data-ecran="journee"] { --gx-1: #5EC8CF; --ro-c1: #5EC8CF; }
+  html:not([data-theme="dark"]) .vrm-main[data-ecran="journee"] { --gx-1: #0D6A6B; --ro-c1: #0D6A6B; }
+  .vrm-main .n-tb-lu-point { display: none !important; }
+
+  /* ── 6 · L'INTERRUPTEUR du panneau : 51 × 31, bouton 27, teal allumé (celui du téléphone ; l'ordinateur le rapetissait à 36 × 20). ── */
+  .n-switch.n-switch, .vrm-set .vrm-switch.vrm-switch { flex: 0 0 51px !important; width: 51px !important; min-width: 51px !important; max-width: 51px !important; }
+  .n-switch.n-switch::before, .vrm-set .vrm-switch.vrm-switch::before { width: 51px !important; height: 31px !important; top: 6.5px !important; border-radius: 15.5px !important; }
+  .n-switch.n-switch::after, .vrm-set .vrm-switch.vrm-switch::after { width: 27px !important; height: 27px !important; top: 8.5px !important; left: 2px !important; border-radius: 50% !important; box-shadow: 0 1px 3px rgb(0 0 0 / .3) !important; }
+  :is(.n-switch.n-switch, .vrm-set .vrm-switch.vrm-switch):is(:checked, [aria-checked="true"], [data-n-switch="on"])::after, [aria-checked="true"] > .n-switch.n-switch-dessin::after { transform: translate3d(20px, 0, 0) !important; }
+  .n-switch.n-switch[data-n-switch="pas-su"]:not(:checked)::after { transform: translate3d(10px, 0, 0) !important; }
 }
 @keyframes px-tour { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .px-maj .px-rond[data-px-relire="1"] svg { animation: none !important; } }

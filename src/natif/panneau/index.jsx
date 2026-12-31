@@ -6,7 +6,6 @@
 //   · ici, les trois pièces de la coque : l'icône d'un onglet, « Chercher » en tête de la colonne, « Mis à jour … ⟳ » en haut à droite.
 // Le téléphone ne rend rien de ce fichier.
 import React from 'react';
-import { createPortal } from 'react-dom';
 import { ICONES, TRAIT } from './icones.js';
 import { tr } from '../../i18n/index.js';
 import { ecouterLue, derniereLue } from '../../tempsReel.js';
@@ -28,19 +27,15 @@ const MAC = (() => { try { return /Mac/.test(String(navigator.platform || '')); 
 // Le champ « Chercher » du panneau : un bouton, il ouvre LA recherche de la coque (⌘K et « / » inchangés).
 export function ChercherColonne() {
   return (
-    <button type="button" className="px-chercher" data-px-chercher="" data-recherche-zone="" data-bulle={tr('tete.chercher')} aria-label={tr('tete.chercher')} aria-haspopup="dialog"
+    <button type="button" className="px-chercher" data-px-chercher="" data-recherche-zone="" data-bulle={tr('menu.chercher')} aria-label={tr('menu.chercher')} aria-haspopup="dialog"
       onClick={() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) { /* rien */ } }}>
-      <IconePanneau nom="chercher"/><span>{tr('tete.chercher')}</span><kbd aria-hidden="true">{MAC ? '⌘ K' : 'Ctrl K'}</kbd>
+      <IconePanneau nom="chercher"/><span>{tr('menu.chercher')}</span><kbd aria-hidden="true">{MAC ? '⌘ K' : 'Ctrl K'}</kbd>
     </button>
   );
 }
 
 // ── « Mis à jour il y a N min » ⟳, en haut à droite, sur chaque écran (comme l'en-tête du panneau) ──
-// Un tableau qui sait l'heure de SA lecture (TableauTravail) la pose dans cette même place (`PlaceMaj`) : une seule phrase à l'écran.
-const EVT = 'vrm:px-maj';
-const place = { noeud: null, prise: 0 };
-const dire = () => { try { window.dispatchEvent(new Event(EVT)); } catch (_) { /* rien */ } };
-const poserPlace = (n) => { if (place.noeud === n) return; place.noeud = n; dire(); };
+// Un tableau qui sait l'heure de SA lecture (TableauTravail, `data-tt-maj-bloc`) la montre à cette même place (panneau.css) ; celle-ci se tait alors.
 const quand = (at) => { const s = Math.max(0, Math.round((Date.now() - at) / 1000)); if (s < 45) return tr('tete.lu.instant'); const m = Math.round(s / 60); return m < 60 ? tr('tete.lu.min', { n: m }) : tr('tete.lu.h', { n: Math.round(m / 60) }); };
 
 export function MajTete() {
@@ -50,52 +45,39 @@ export function MajTete() {
   const [relit, setRelit] = React.useState(false);
   React.useEffect(() => {
     const off = ecouterLue((at) => setLue(at)); const t = setInterval(tic, 30000);
-    window.addEventListener(EVT, tic);
-    return () => { off(); clearInterval(t); window.removeEventListener(EVT, tic); };
+    return () => { off(); clearInterval(t); };
   }, []);
   const relire = () => {
     setRelit(true); setTimeout(() => setRelit(false), 1200);
     try { window.dispatchEvent(new Event('vrm:relire-coque')); if (window.__vrmVeille) window.__vrmVeille.sonder(); } catch (_) { /* rien */ }
   };
-  const general = !place.prise && rienLu !== true;
+  if (rienLu === true) return null;   // aucune lecture : ni heure ni « Relire » (rien d'inventé)
   return (
     <div className="px-maj" data-px-maj="">
-      <span className="px-maj-place" ref={poserPlace}/>
-      {general ? <>
         {/* Pas encore de réponse : la même ligne, invisible, tient sa place (rien ne bouge, rien d'inventé). */}
         {lue ? <span className="px-maj-t" data-copie-vide="" data-px-lu={String(lue)}>{tr('tete.lu', { quand: quand(lue) })}</span>
           : <span className="px-maj-t" aria-hidden="true" style={{ visibility: 'hidden' }}>{tr('tete.lu', { quand: tr('tete.lu.instant') })}</span>}
         <button type="button" className="px-rond" data-px-relire={relit ? '1' : '0'} aria-label={tr('tete.relire')} title={tr('tete.relire')} aria-busy={relit ? 'true' : undefined} onClick={relire}>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
         </button>
-      </> : null}
     </div>
   );
 }
-// Rend `children` dans la place de l'en-tête quand elle existe (ordinateur), sinon `sinon` là où il est.
-export function PlaceMaj({ children, sinon = null }) {
-  const [n, setN] = React.useState(() => place.noeud);
-  React.useLayoutEffect(() => {
-    const f = () => setN(place.noeud); window.addEventListener(EVT, f); f();
-    return () => window.removeEventListener(EVT, f);
-  }, []);
-  React.useLayoutEffect(() => { if (!n) return undefined; place.prise++; dire(); return () => { place.prise--; dire(); }; }, [n]);
-  return n ? createPortal(children, n) : sinon;
-}
-
 // La fin du titre de la page (le titre, puis son « ? ») : la pastille du compte se pose juste après, comme dans le panneau.
 // Mesurée AVANT l'image (requestAnimationFrame, et seulement si le titre a changé) et écrite sur <main> (`--px-titre-fin`) : rien ne saute.
 export function suivreTitre(barre) {
   const main = barre && barre.closest('.vrm-main'); if (!main || typeof MutationObserver === 'undefined') return () => {};
   let vu = null, cle = '';
-  const AIDE = '.vrm-aide-bouton, .n-aide-bouton, [data-aide-ecran]';
+  const SUITE = '.vrm-aide-bouton, .av3-puce, .vms-tuile';   // ce qui suit le titre sur sa ligne : « ? », « À jour », Conversations · Favoris
+  const drapeau = () => main.toggleAttribute('data-px-maj-tableau', !!main.querySelector('[data-tt-maj-bloc]'));
   const poser = (force) => {
-    if (force !== true && vu && vu.isConnected && cle === vu.textContent + '|' + main.querySelectorAll(AIDE).length) return;   // rien de neuf : aucune mesure
+    drapeau();
+    if (force !== true && vu && vu.isConnected && cle === vu.textContent + '|' + main.querySelectorAll(SUITE).length) return;   // rien de neuf : aucune mesure
     const h = [...main.querySelectorAll('h1')].find((x) => x.getClientRects().length); if (!h) { vu = null; return; }
-    vu = h; cle = h.textContent + '|' + main.querySelectorAll(AIDE).length;
+    vu = h; cle = h.textContent + '|' + main.querySelectorAll(SUITE).length;
     const z = (typeof main.currentCSSZoom === 'number' && main.currentCSSZoom > 0) ? main.currentCSSZoom : 1, m = main.getBoundingClientRect(), hb = h.getBoundingClientRect();
     const r = document.createRange(); r.selectNodeContents(h); let fin = r.getBoundingClientRect().right; const cy = hb.top + hb.height / 2;
-    for (const a of main.querySelectorAll(AIDE)) { const q = a.getBoundingClientRect(); if (q.width && Math.abs(q.top + q.height / 2 - cy) < 20 && q.left - fin < 60 && q.right > fin) fin = q.right; }
+    for (const a of main.querySelectorAll(SUITE)) { const q = a.getBoundingClientRect(); if (q.width && Math.abs(q.top + q.height / 2 - cy) < 20 && q.left - fin < 64 && q.right > fin) fin = q.right; }
     const v = Math.round((fin - m.left) / z) + 'px'; if (main.style.getPropertyValue('--px-titre-fin') !== v) main.style.setProperty('--px-titre-fin', v);
   };
   const force = () => poser(true);
