@@ -60,16 +60,17 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/6
 // LA CAMÉRA INVENTÉE : un canvas (une table, un objet, le numéro de l'image), rendu par getUserMedia. `?saute` : elle s'allume en
 // 320 × 240 puis passe à sa vraie taille (ce que fait l'iPhone). `takePhoto` du même capteur, une demi-seconde comme un téléphone.
 const CAMERA = ({ refus, saute }) => {
+  // WebKit : `mediaDevices` peut manquer sur http, et son objet est RECRÉÉ s'il n'est tenu par personne (les fonctions posées dessus partent
+  // avec lui) : posé s'il manque, et tenu.
+  if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: {}, configurable: true });
+  const md = window.__mediaDevicesTenu = navigator.mediaDevices; if (!md.enumerateDevices) md.enumerateDevices = async () => [];
   window.__fichiers = 0; const clic = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') window.__fichiers++; return clic.call(this); };
   document.addEventListener('click', (e) => { if (e.target && e.target.matches && e.target.matches('input[type=file]')) window.__fichiers++; }, true);
   let n = 0; const W = 1920, H = 1440;
   const peindre = (c) => { const g = c.getContext('2d'), w = c.width, h = c.height; n++; const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#8b7a66'); d.addColorStop(1, '#5e5245'); g.fillStyle = d; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#e9e4da'; g.beginPath(); g.roundRect(w * .3, h * .3, w * .4, h * .42, h * .04); g.fill(); g.fillStyle = '#2f5d62'; g.fillRect(w * .3, h * .46, w * .4, h * .08); g.fillStyle = '#ffffff22'; g.fillRect((n * 9) % w, 0, w * .02, h); };
+    g.fillStyle = '#e9e4da'; g.fillRect(w * .3, h * .3, w * .4, h * .42); g.fillStyle = '#2f5d62'; g.fillRect(w * .3, h * .46, w * .4, h * .08); g.fillStyle = '#ffffff22'; g.fillRect((n * 9) % w, 0, w * .02, h); };
   const cv = document.createElement('canvas'); cv.width = saute ? 320 : W; cv.height = saute ? 240 : H; peindre(cv); setInterval(() => peindre(cv), 33);
-  // WebKit n'a pas `mediaDevices` sur http://127.0.0.1 : la caméra du banc la pose (l'app, elle, est en https).
-  if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: {}, configurable: true });
-  navigator.mediaDevices.enumerateDevices = navigator.mediaDevices.enumerateDevices || (async () => []);
-  navigator.mediaDevices.getUserMedia = async (c) => { window.__demandes = (window.__demandes || []).concat([c]); if (refus) throw new DOMException('refus', 'NotAllowedError');
+  md.getUserMedia = async (c) => { window.__demandes = (window.__demandes || []).concat([c]); window.__appelsBanc = (window.__appelsBanc || 0) + 1; if (refus) throw new DOMException('refus', 'NotAllowedError');
     const f = cv.captureStream(30); (window.__vrais = window.__vrais || []).push(f); if (saute) setTimeout(() => { cv.width = W; cv.height = H; peindre(cv); }, 420); return f; };
   window.__photo = 0;
   window.ImageCapture = class { constructor(t) { this.t = t; } async getPhotoCapabilities() { return {}; }
@@ -79,7 +80,7 @@ const CAMERA = ({ refus, saute }) => {
 };
 const VIVANTES = () => (window.__vrais || []).reduce((n, f) => n + f.getTracks().filter((t) => t.readyState === 'live').length, 0);
 async function page(ctx, o = {}) { const p = await ctx.newPage(); p.erreurs = []; p.on('pageerror', (e) => p.erreurs.push(String(e.message || e))); await p.addInitScript(CAMERA, o); await p.goto(`http://127.0.0.1:${PORT}/?camera=1&theme=dark`); await p.waitForSelector('[data-banc-ouvrir]'); return p; }
-const V = (p) => p.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); return v ? { n: Number(v.getAttribute('data-stu-prises')), etat: v.getAttribute('data-etat'), mode: v.getAttribute('data-stu-mode'), image: v.hasAttribute('data-stu-image') } : null; });
+const V = (p) => p.evaluate(() => { const v = document.querySelector('[data-stu-viseur]'); return v ? { n: Number(v.getAttribute('data-stu-prises')), etat: v.getAttribute('data-etat'), mode: v.getAttribute('data-stu-mode'), image: v.hasAttribute('data-stu-image'), appels: window.__appelsBanc || 0, posee: !!navigator.mediaDevices, capture: typeof HTMLCanvasElement.prototype.captureStream } : null; });
 const attendre = (p, f, a, ms = 12000) => p.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
 const ouvrirCam = async (p) => { await p.evaluate(() => window.__ouvrir({ appareil: true })); return attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-etat') === 'pret'; }); };
 // Le numéro de la prise : la vignette comparée à la photo rendue ? Non : l'ordre des clés rangées sur l'appareil.
