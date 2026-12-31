@@ -12413,7 +12413,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       // (30 déc.) LA rangée (rangeeAc12) : l'étape en étiquette, SA date limite, le point de dépôt et le transporteur, le geste au bout.
       return rangeeAc12({ attrs: `data-achat-retour="${esc(a.tx || 'c:' + a.conv)}" data-retour-etape="${cle}" data-bordereau="${r.pdf ? 'pret' : r.pasLu ? 'pas-su' : 'a-obtenir'}"${r.depose ? ' data-depose' : ''} data-ra12-mode="retours"`,
         photo: a.photo, titre: a.titre || TU('rt11_article'), taille: a.taille || '', transp: r.transporteur || a.transporteur, point: r.point ? casse11(r.point) : a.relais ? casse11(a.relais) : '', num: a.num || '',
-        etat: etape, ton: ['a-deposer', 'litige', 'a-demander'].includes(cle) ? 'geste' : 'teal', date: avant && !r.depose ? TU('ac9_avant', { d: avant }) : '', geste }); }).join('')}</div>`;
+        etat: etape, ton: ['a-deposer', 'litige', 'a-demander'].includes(cle) ? 'geste' : 'teal', date: avant && !r.depose ? TU('v_avant', { d: avant }) : '', geste }); }).join('')}</div>`;
   }
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-retour-bord]') : null; if (!b || impEnVol) return; ev.preventDefault(); ev.stopPropagation();
