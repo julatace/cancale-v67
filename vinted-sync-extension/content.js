@@ -44,7 +44,7 @@
         const bs = el('div', 'box-sizing:border-box;width:100%;padding:12px 14px;margin:0 0 12px;border-radius:12px;background:rgb(255 255 255/.06);text-align:left'), et = el('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 8px');
         for (let i = 0; i < 4; i++) { const k = Array.isArray(g.e) ? g.e[i] : ''; et.append(el('i', 'height:4px;border-radius:2px;background:' + (k === 'fait' ? '#7CCBD0' : k === 'cours' ? '#fff' : 'rgb(255 255 255/.16)'))); }
         bs.append(el('p', 'margin:0;color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', mot(g.s[0], '')), et, el('p', 'margin:0;color:#c9ced6', mot(g.s[1], '')), el('p', 'margin:2px 0 0;color:#c9ced6;font-variant-numeric:tabular-nums', mot(g.s[2], '')));
-        serie.push(bs);
+        serie.push(bs); h.setAttribute('data-serie-vue', '');   // la pastille se tait (vrm-action.js)
       }
       b.append(el('h1', 'width:100%;margin:0 0 8px;font:700 19px/1.3 ' + F, mot(g.titre, '')), ...serie, el('p', 'width:100%;margin:0 0 8px;color:#c9ced6', mot(g.note, '')), bt); fond.append(b); o.append(fond);
       const partir = () => { try { h.remove(); } catch (_) {} clearInterval(tour); }, ne = performance.now(); let bas = 0, fini = false, la = 0;
@@ -55,7 +55,7 @@
         try { chrome.storage.local.set({ vrmToutArrete: { on: true, at: Date.now() } }, () => { void (chrome.runtime && chrome.runtime.lastError); chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter', delibere: true }, () => { void (chrome.runtime && chrome.runtime.lastError); }); }); } catch (_) {}
         setTimeout(partir, 1500);
       });
-      const poser = () => document.documentElement.appendChild(h);
+      const poser = () => { document.documentElement.appendChild(h); const x = document.getElementById('vrm-action-gel'); if (x) x.remove(); };   // un seul voile : jamais celui de l'écran d'action par-dessus
       if (document.documentElement) poser(); else new MutationObserver((m, ob) => { if (document.documentElement) { ob.disconnect(); poser(); } }).observe(document, { childList: true });
       const VERIF = 'iframe[src*="captcha-delivery"], iframe[src*="datadome"], #datadome-captcha, iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare"]';
       const tour = setInterval(() => { let v = null; try { v = document.querySelector(VERIF); } catch (_) {} if (document.readyState === 'complete' && !la) la = performance.now(); if (v || performance.now() - ne > 15000 || (la && performance.now() - la > 4000)) partir(); }, 200);

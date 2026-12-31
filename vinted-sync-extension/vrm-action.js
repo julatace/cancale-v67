@@ -478,7 +478,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   lireAtelier7();
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmAtelierRepub) { atelier7 = ch.vrmAtelierRepub.newValue || null; try { rendre(); } catch (_) {} } }); } catch (_) {}
   // <repub-une-voix> 30 déc. : carte vue (`data-serie-visible`) ⇒ la page se tait ; sinon, série vivante ⇒ UNE pastille (`U.serieVoix`).
-  const carteSerieVue = () => { const b = document.getElementById('vrm-badge'), v = document.getElementById('vrm-travail'); return !!((b && b.hasAttribute('data-serie-visible')) || (v && !v.hidden && v.hasAttribute('data-serie-vue'))); };   // 31 déc. : le voile qui dit déjà la série ⇒ pas la même phrase dans une pastille
+  const carteSerieVue = () => { const b = document.getElementById('vrm-badge'), v = document.getElementById('vrm-travail') || document.getElementById('vrm-travail-gel'); return !!((b && b.hasAttribute('data-serie-visible')) || (v && !v.hidden && v.hasAttribute('data-serie-vue'))); };   // 31 déc. : le voile qui dit déjà la série ⇒ pas la même phrase dans une pastille
   const serieDeA = (a) => !!(atelier7 && Array.isArray(atelier7.ids) && a && a.sorte === 'republier' && !a.formulaire && a.item && atelier7.ids.map(String).includes(String(a.item.id || '')));
   const voixSerie = () => (U.serieVoix && atelier7 ? U.serieVoix(atelier7) : null);
   const serieTexte = (v) => T('sv_pastille', { f: v.f, n: v.n, p: v.phrase });
