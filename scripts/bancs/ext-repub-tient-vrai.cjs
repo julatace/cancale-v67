@@ -5,9 +5,9 @@
 //   S  une série de 4 articles, les vrais délais : le worker ARRÊTÉ par Chrome pendant les photos du 2ᵉ (CDP), la session expirée à la
 //      suppression du 3ᵉ (401 tant que la page n'est pas rechargée, comme Vinted), la page rechargée pendant le 4ᵉ ⇒ les 4 en ligne une
 //      fois, UN brouillon et UNE suppression chacun, l'onglet rechargé par VRM une seule fois, aucun onglet ouvert.
-//   C  « Tout arrêter » du voile : 50 clics de vraie souris, dans 5 moments (tranquille, worker mort, page occupée 1,3 s, bouton
+//   C  « Tout arrêter » du voile : 50 clics de vraie souris, dans 5 moments (tranquille, worker mort, page occupée 2,5 s, bouton
 //      redessiné sans cesse, juste après un rechargement) ⇒ 50 arrêts rangés, « Arrêt en cours » en moins de 100 ms.
-//  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` ⇒ rouge. `--seul S|C|F` (F : les flashs). Captures : $BANC_CAPTURES.
+//  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` ⇒ rouge. `--seul S|C|F|G` (F, G : les flashs, panneau ouvert ou page seule). Captures : $BANC_CAPTURES.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');
@@ -112,19 +112,21 @@ async function vintedPlus({ m, p, corps, c }) {
       for (let k = 0; k < 50; k++) {
         const mo = MOMENTS[k % 5]; const ar = await armer(); if (k === 0 && process.env.VOIR) console.log('   armer', JSON.stringify(ar), JSON.stringify(await etat()), JSON.stringify(await pg.evaluate(() => [location.href, document.readyState, [...document.documentElement.children].map((x) => x.tagName + '#' + x.id)])));
         if (mo === 'après rechargement') { await pg.reload({ waitUntil: 'load' }).catch(() => {}); }
-        let e = {}; for (let i = 0; i < 60; i++) { e = await etat(); if (e.la && e.y > 0) break; await attendre(100); }
+        // Le ménage de l'arrêt précédent peut retirer le voile du suivant (le banc enchaîne plus vite qu'une main) : réarmé une fois.
+        let e = {}; for (let i = 0; i < 120; i++) { if (i === 60) await armer(); e = await etat(); if (e.la && e.y > 0) break; await attendre(100); }
         if (!(e.y > 0)) { rates.push(mo + '#' + k + ' sans voile'); continue; }
         await attendre(mo === 'après rechargement' ? 320 : 500);
         // La page mesure elle-même quand le bouton change (la première image après l'appui).
         await pg.evaluate(() => { window.__t = null; addEventListener('pointerup', (ev) => { const t0 = ev.timeStamp; const f = () => { const h = document.getElementById('vrm-travail'), b = h && h.shadowRoot && h.shadowRoot.querySelector('[data-arreter]'); if (!h || (b && b.textContent !== 'Tout arrêter') || h.getAttribute('data-libre') === '1') { window.__t = performance.now() - t0; return; } if (performance.now() - t0 < 6000) requestAnimationFrame(f); }; f(); }, { once: true, capture: true }); }).catch(() => {});
         if (mo === 'worker mort') await tuer();
-        if (mo === 'page occupée') pg.evaluate(() => { const f = performance.now() + 1300; while (performance.now() < f); }).catch(() => {}), await attendre(60);
-        let bat = null; if (mo === 'redessiné') { bat = setInterval(() => dansSW(async () => { const m = (await chrome.storage.local.get('vrmOngletTravail')).vrmOngletTravail; if (m && m.tabId) await marquerOngletTravail(m.tabId, ''); }).catch(() => {}), 120); await attendre(400); }
+        if (mo === 'page occupée') pg.evaluate(() => { const f = performance.now() + 2500; while (performance.now() < f); }).catch(() => {}), await attendre(60);
+        // Redessiné sans cesse, depuis le fond (une seule boucle là-bas : jamais une pile d'appels du banc).
+        if (mo === 'redessiné') { dansSW(async () => { for (let i = 0; i < 14; i++) { const m = (await chrome.storage.local.get('vrmOngletTravail')).vrmOngletTravail; if (m && m.tabId) await marquerOngletTravail(m.tabId, ''); await new Promise((r) => setTimeout(r, 100)); } }).catch(() => {}); await attendre(400); }
         await pg.mouse.move(e.x, e.y); await pg.mouse.down(); await attendre(45); await pg.mouse.up();
         let arrete = false; for (let i = 0; i < 50 && !arrete; i++) { await attendre(100); const g = await dansSW(async () => (await chrome.storage.local.get(['vrmToutArrete', 'vrmAtelierRepub']))); arrete = !!(g && g.vrmToutArrete && g.vrmToutArrete.on === true && g.vrmAtelierRepub && g.vrmAtelierRepub.etat === 'arretee'); }
-        if (bat) clearInterval(bat);
         const t = await pg.evaluate(() => window.__t).catch(() => null); if (mo !== 'page occupée' && t != null) temps.push(t);
         if (arrete) n++; else rates.push(mo + '#' + k);
+        if (process.env.VOIR) console.log('   clic', k, mo, arrete ? 'arrêté' : 'RATÉ', t == null ? '-' : Math.round(t) + ' ms', JSON.stringify(await etat()));
         if (SORTIE && k === 0) await pg.screenshot({ path: path.join(SORTIE, 'voile-arrete.png') }).catch(() => {});
         await attendre(150);
       }
@@ -132,7 +134,9 @@ async function vintedPlus({ m, p, corps, c }) {
       dit(n === 50, `C1 50 clics, ${n} arrêts (5 moments)`, rates.join(' '));
       dit(temps.length > 30 && temps[Math.floor(temps.length * 0.95)] < 100, `C2 « Arrêt en cours » vu en ${Math.round(temps[Math.floor(temps.length / 2)] || 0)} ms (médiane), ${Math.round(temps[Math.floor(temps.length * 0.95)] || 0)} ms (95 %)`, temps.slice(-6).map(Math.round));
     }
-    if (!SEUL || SEUL === 'F') {
+    // F : panneau ouvert ; G : panneau fermé, la page rechargée deux fois pendant la série (comme pour renouveler la session).
+    for (const ph of ['F', 'G']) if (!SEUL || SEUL === ph) {
+      const FEN = ph === 'F' ? 700 : 5000;
       // ── LES FLASHS : le panneau ouvert pendant une série de 2 ; l'image filmée (CDP) et l'arbre observé.
       //   FLASH = une zone de l'écran qui change puis REVIENT à l'identique en moins de 700 ms (éteint, rallumé) ;
       //   RECRÉÉ = un nœud retiré et remplacé par le même HTML dans le même lot (animation d'entrée rejouée, image rechargée).
@@ -141,31 +145,31 @@ async function vintedPlus({ m, p, corps, c }) {
       const oui = await pg.evaluate(() => { for (const h of document.querySelectorAll('*')) if (h.shadowRoot) for (const b of h.shadowRoot.querySelectorAll('button')) if (/^Oui, capter/.test(b.textContent)) { const r = b.getBoundingClientRect(); return { x: r.left + 20, y: r.top + 10 }; } return null; });
       if (oui) { await pg.mouse.click(oui.x, oui.y); await attendre(2500); }
       const logo = await pg.evaluate(() => { const b = document.getElementById('vrm-badge').getBoundingClientRect(); return { x: b.right - 22, y: b.bottom - 22 }; });
-      await pg.mouse.move(logo.x, logo.y); await attendre(1500); await pg.mouse.click(logo.x, logo.y); await attendre(6000);
-      await pg.evaluate(() => {
-        const J = window.__flash = { recrees: {}, total: 0, retires: {} }, vus = new WeakSet();
+      if (ph === 'F') { await pg.mouse.move(logo.x, logo.y); await attendre(1500); await pg.mouse.click(logo.x, logo.y); await attendre(6000); }
+      const observer = () => pg.evaluate(() => {
+        if (window.__flash) return; const J = window.__flash = { recrees: {}, total: 0, retires: {} }, vus = new WeakSet();
         const sig = (n) => n.nodeType === 1 ? (n.outerHTML || '').replace(/\s(?:style|data-n|data-hb)="[^"]*"/g, '').slice(0, 4000) : '';
         const nom = (n) => n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (n.className && typeof n.className === 'string' ? '.' + n.className.split(' ').slice(0, 2).join('.') : '');
         const obs = (racine, h) => { if (vus.has(racine)) return; vus.add(racine); new MutationObserver((ms) => {
           const ret = new Map(); for (const m of ms) for (const n of m.removedNodes) if (n.nodeType === 1 && !n.isConnected) { const s = sig(n); if (s.length > 40) ret.set(s, n); }
           for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1) continue; const s = sig(n); if (n.isConnected && ret.has(s) && ret.get(s) !== n) { const k = h + ' ' + nom(n); J.recrees[k] = (J.recrees[k] || 0) + 1; J.total++; } if (n.shadowRoot) obs(n.shadowRoot, h + '>' + nom(n)); } }).observe(racine, { childList: true, subtree: true }); };
         const tout = () => { for (const h of document.querySelectorAll('*')) if (h.shadowRoot) obs(h.shadowRoot, h.id || h.tagName); }; tout(); setInterval(tout, 500);
-      });
-      const images = []; cdp.on('Page.screencastFrame', (f) => { images.push({ t: f.metadata.timestamp * 1000, d: f.data }); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
+      }).catch(() => {}); await observer();
+      const images = []; cdp.removeAllListeners('Page.screencastFrame'); cdp.on('Page.screencastFrame', (f) => { images.push({ t: f.metadata.timestamp * 1000, d: f.data }); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); });
       await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 60, maxWidth: 720, maxHeight: 450, everyNthFrame: 1 });
-      if (SORTIE) await pg.screenshot({ path: path.join(SORTIE, 'panneau-avant.png') });
-      const ids = [String(BASE + 4), String(BASE + 5)];
+      if (SORTIE) await pg.screenshot({ path: path.join(SORTIE, ph + '-avant.png') });
+      const ids = ph === 'F' ? [String(BASE + 4), String(BASE + 5)] : [String(BASE + 2), String(BASE + 3)];
       await dansSW((a) => atelierDemarrer(a.uid, { ids: a.ids, espacement: { mode: 'fixe', min: 1, max: 1 }, photo: null, options: { photos: false, publier: true, delai: 0, cloud: true } }), { uid: UID, ids });
-      const t0 = Date.now(); let cap = 0;
-      while (Date.now() - t0 < (Number(process.env.FLASH_S) || 150) * 1000) { await attendre(3000); if (SORTIE && !cap && Date.now() - t0 > 9000) { cap = 1; await pg.screenshot({ path: path.join(SORTIE, 'panneau-serie.png') }).catch(() => {}); } }
+      const t0 = Date.now(); let cap = 0, rec = 0;
+      while (Date.now() - t0 < (Number(process.env.FLASH_S) || 150) * 1000) { await attendre(3000); if (ph === 'G' && Date.now() - t0 > 25000 * (rec + 1) && rec < 2) { rec++; await pg.reload({ waitUntil: 'load' }).catch(() => {}); await observer(); } if (SORTIE && !cap && Date.now() - t0 > 9000) { cap = 1; await pg.screenshot({ path: path.join(SORTIE, ph + '-serie.png') }).catch(() => {}); } }
       await cdp.send('Page.stopScreencast').catch(() => {});
       const G = 30, H = 45, moy = images.map((im) => { const j = jpegjs.decode(Buffer.from(im.d, 'base64'), { useTArray: true }), nx = Math.ceil(j.width / G), ny = Math.ceil(j.height / H), s = new Float32Array(nx * ny), c = new Float32Array(nx * ny); for (let y = 0; y < j.height; y += 2) for (let x = 0; x < j.width; x += 2) { const i = (y * j.width + x) * 4, k = Math.floor(y / H) * nx + Math.floor(x / G); s[k] += (j.data[i] + j.data[i + 1] + j.data[i + 2]) / 3; c[k]++; } return { t: im.t, v: s.map((x, k) => x / (c[k] || 1)), nx }; });
       const flashs = []; let dernier = 0;
-      for (let i = 0; i + 2 < moy.length; i++) { if (moy[i].t < dernier) continue; for (let k = i + 2; k < moy.length && moy[k].t - moy[i].t <= 700; k++) { const zones = []; for (let z = 0; z < moy[i].v.length; z++) if (Math.abs(moy[i].v[z] - moy[k].v[z]) < 1.2) for (let j = i + 1; j < k; j++) if (Math.abs(moy[i].v[z] - moy[j].v[z]) > 8) { zones.push(z); break; } if (zones.length >= 2) { flashs.push({ s: Math.round((moy[i].t - moy[0].t) / 100) / 10, zones: zones.length, ou: [zones[0] % moy[i].nx * G * 2, Math.floor(zones[0] / moy[i].nx) * H * 2] }); dernier = moy[k].t; if (SORTIE && flashs.length <= 6) for (const q of [i, i + 1, k]) fs.writeFileSync(path.join(SORTIE, `flash-${flashs.length}-${q - i}.jpg`), Buffer.from(images[q].d, 'base64')); break; } } }
+      for (let i = 0; i + 2 < moy.length; i++) { if (moy[i].t < dernier) continue; for (let k = i + 2; k < moy.length && moy[k].t - moy[i].t <= FEN; k++) { const zones = []; for (let z = 0; z < moy[i].v.length; z++) if (Math.abs(moy[i].v[z] - moy[k].v[z]) < 1.2) for (let j = i + 1; j < k; j++) if (Math.abs(moy[i].v[z] - moy[j].v[z]) > 8) { zones.push(z); break; } if (zones.length >= 2) { flashs.push({ s: Math.round((moy[i].t - moy[0].t) / 100) / 10, zones: zones.length, ou: [zones[0] % moy[i].nx * G * 2, Math.floor(zones[0] / moy[i].nx) * H * 2] }); dernier = moy[k].t; if (SORTIE && flashs.length <= 6) for (const q of [i, i + 1, k]) fs.writeFileSync(path.join(SORTIE, `flash-${ph}-${flashs.length}-${q - i}.jpg`), Buffer.from(images[q].d, 'base64')); break; } } }
       const J = await pg.evaluate(() => window.__flash).catch(() => ({ total: -1 }));
       console.log(`   ${images.length} images · ${flashs.length} flash(s) · ${J.total} nœud(s) recréé(s) à l'identique`, JSON.stringify(flashs.slice(0, 12)), JSON.stringify(Object.entries(J.recrees || {}).sort((a, b) => b[1] - a[1]).slice(0, 14)));
-      dit(images.length > 5 && flashs.length === 0, 'F1 aucun flash (éteint puis rallumé) pendant une série, panneau ouvert', flashs.length);
-      dit(J.total === 0, 'F2 aucun élément recréé à l’identique', J.total);
+      dit(images.length > 5 && flashs.length === 0, ph === 'F' ? 'F1 aucun flash (éteint puis rallumé) pendant une série, panneau ouvert' : 'G1 aucun flash sur la page (voile, pastille) pendant une série, page rechargée deux fois', flashs.length);
+      dit(J.total === 0, ph + '2 aucun élément recréé à l’identique', J.total);
     }
   } catch (e) { dit(false, 'le banc va au bout', e && e.stack); }
   finally { await Promise.race([ctx.close().catch(() => {}), attendre(8000)]); await M.fermer(); try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} console.log(`\n${ko ? '❌' : '✅'} ext-repub-tient-vrai : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0); }

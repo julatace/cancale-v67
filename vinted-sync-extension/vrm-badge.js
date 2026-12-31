@@ -187,10 +187,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const parCle = new Map(), libres = new Map();
     const range = (m, k, n) => { const l = m.get(k); if (l) l.push(n); else m.set(k, [n]); };
     for (const n of Array.from(a.childNodes)) { const k = cleRendu(n); if (k) range(parCle, k, n); else range(libres, sorteRendu(n), n); }
-    const voulu = [];
-    for (const n of Array.from(b.childNodes)) {
+    const voulu = [], B = Array.from(b.childNodes), pris = new Map();
+    // 31 déc. (<voile-continu-regle>) : sans clé, un élément garde d'abord celui de la MÊME classe — un bloc ajouté au-dessus ne fait plus
+    //    refaire (donc clignoter) les suivants ; seulement ensuite, le premier de la même sorte.
+    for (const n of B) { if (n.nodeType !== 1 || cleRendu(n)) continue; const l = libres.get(sorteRendu(n)), c = n.getAttribute('class'), i = c && l ? l.findIndex((x) => x.getAttribute('class') === c) : -1; if (i >= 0) pris.set(n, l.splice(i, 1)[0]); }
+    for (const n of B) {
       const k = cleRendu(n), l = k ? parCle.get(k) : libres.get(sorteRendu(n));
-      const m = l && l.length ? l.shift() : null;
+      const m = pris.get(n) || (l && l.length ? l.shift() : null);
       if (m) { noeudRendu(m, n, neufs); voulu.push(m); } else { voulu.push(n); neufs.push(n); }
     }
     for (let i = 0; i < voulu.length; i++) { const c = a.childNodes[i]; if (c !== voulu[i]) a.insertBefore(voulu[i], c || null); }

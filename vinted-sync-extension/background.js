@@ -29679,6 +29679,7 @@ async function marquerOngletTravail(tabId, raison) {
           + 'button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;padding:0 20px;border-radius:12px;background:#fff;color:#111;font:600 15px/1 -apple-system,system-ui,sans-serif;cursor:pointer}button:focus-visible{outline:2px solid #0D6A6B;outline-offset:2px}</style>'
           + '<div class="v" data-voile-travail><div class="b" role="dialog" aria-modal="true"><h1 data-titre></h1><div class="s" data-serie hidden role="status"><p data-s-nom></p><div class="e" data-s-etapes><i></i><i></i><i></i><i></i></div><p data-s-etape></p><p data-s-reste></p></div><p data-note></p><p data-raison=""></p><button type="button" data-arreter></button></div></div>';
         (document.documentElement || document.body).appendChild(h);
+        { const gel = document.getElementById('vrm-travail-gel'); if (gel) gel.remove(); }   // <voile-continu-regle> relevé dans la même image
         // ══ 30 déc. (Julien : « quand j'appuie sur tout arrêter ça n'arrête pas ») — <arret-total> ══════════════════════════
         //  Avant : `arreter` partait SANS `delibere` ⇒ le fond le refusait (<geste-delibere>, 29 déc.) et le bouton disait « Arrêté »
         //  quand même. Désormais : SON appui voulu (la même règle que l'écran plein et le panneau), `delibere: true`, et « Arrêté »
@@ -29705,6 +29706,7 @@ async function marquerOngletTravail(tabId, raison) {
         const btn = o.querySelector('[data-arreter]'), UI = globalThis.VRM_UI;
         const libere = (arretes, hors) => {
           if (h.getAttribute('data-libre') === '1') return;
+          try { sessionStorage.removeItem('vrm_travail_gel'); } catch (_) {}
           h.setAttribute('data-libre', '1'); { const bs = o.querySelector('[data-serie]'); if (bs) bs.hidden = true; }
           const noms = (Array.isArray(arretes) ? arretes : []).map((k) => T('f6_arret_' + k, '')).filter(Boolean);
           o.querySelector('[data-titre]').textContent = T('f6_tout_arrete', 'Tout est arrêté');
@@ -29749,6 +29751,9 @@ async function marquerOngletTravail(tabId, raison) {
       { const ti = o.querySelector('[data-titre]'), no = o.querySelector('[data-note]'), t1 = T('f6_travail_voile', 'Cet onglet exécute tes tâches'), t2 = T('f6_travail_note', 'Ne ferme pas cet onglet.'); if (ti.textContent !== t1) ti.textContent = t1; if (no.textContent !== t2) no.textContent = t2; }   // reposé à chaque requête : rien n'est réécrit s'il ne change pas
       if (h.getAttribute('data-arret') !== '1') { const b = o.querySelector('[data-arreter]'), t = T('c_tout_arreter', 'Tout arrêter'); if (b.disabled) b.disabled = false; if (b.hidden) b.hidden = false; if (b.style.display) b.style.display = ''; if (b.textContent !== t) b.textContent = t; }   // reposé par un nouvel envoi : le bouton revient
       { const r = o.querySelector('[data-raison]'), t = pourquoi || ''; if (r.textContent !== t) { r.textContent = t; r.setAttribute('data-raison', t ? '1' : ''); } }
+      // <voile-continu-regle> ce que content.js repose avant le premier dessin de la page suivante (textes seuls), redaté au départ de la page.
+      { const garder = () => { if (!h.isConnected || h.getAttribute('data-libre') === '1' || h.hidden || h.getAttribute('data-arret') === '1') return; try { const bo = o.querySelector('.b'); sessionStorage.setItem('vrm_travail_gel', JSON.stringify({ at: Date.now(), h: Math.round((bo && bo.getBoundingClientRect().height) || 0), titre: o.querySelector('[data-titre]').textContent, note: o.querySelector('[data-note]').textContent, arreter: T('c_tout_arreter', 'Tout arrêter'), cours: T('f6_arret_cours', 'Arrêt en cours…') })); } catch (_) {} };
+        garder(); if (!h.__vrmGarde) { h.__vrmGarde = true; try { window.addEventListener('pagehide', garder); } catch (_) {} } }
       try { const pre = 'VRM · ' + T('f6_travail_titre', 'onglet de travail'); const vieux = h.getAttribute('data-titre-pose') || pre; let base = String(document.title || ''); if (base.startsWith(vieux)) base = base.slice(vieux.length).replace(/^ · /, ''); document.title = pre + (base ? ' · ' + base : ''); h.setAttribute('data-titre-pose', pre); } catch (_) {}
     } });
   } catch (_) {}
@@ -29961,7 +29966,7 @@ const ARRET_ATTENTE_MAX_MS = 5 * 60000;
 // 30 déc. (<arret-total>) : le voile de l'onglet de travail rendu (plus rien de retenu, confirmation, puis retiré).
 async function libererVoileTravail(tabId) {
   if (tabId == null) return;
-  try { await chrome.scripting.executeScript({ target: { tabId }, func: () => { const h = document.getElementById('vrm-travail'); if (!h) return; if (typeof h.__vrmLibere === 'function') { h.__vrmLibere(null); return; } h.remove(); try { document.documentElement.style.removeProperty('overflow'); } catch (_) {} } }); } catch (_) {}
+  try { await chrome.scripting.executeScript({ target: { tabId }, func: () => { try { sessionStorage.removeItem('vrm_travail_gel'); } catch (_) {} const h = document.getElementById('vrm-travail'); if (!h) return; if (typeof h.__vrmLibere === 'function') { h.__vrmLibere(null); return; } h.remove(); try { document.documentElement.style.removeProperty('overflow'); } catch (_) {} } }); } catch (_) {}
 }
 let _arretFermeP = null;
 function fermerTravailApresArret() {
@@ -29984,7 +29989,7 @@ function fermerTravailApresArret() {
     await tenirOngletTravail(tabId, false);
     await majOngletTravail(() => ({ tabId: null, uid: m.uid || '', arretParLui: arret, maj: Date.now() }));
     if (m.adopte) {
-      try { await chrome.scripting.executeScript({ target: { tabId }, func: () => { const h = document.getElementById('vrm-travail'); if (h) h.remove(); try { document.documentElement.style.removeProperty('overflow'); } catch (_) {} try { document.title = String(document.title || '').replace(/^VRM · onglet de travail( · )?/, ''); } catch (_) {} } }); } catch (_) {}
+      try { await chrome.scripting.executeScript({ target: { tabId }, func: () => { try { sessionStorage.removeItem('vrm_travail_gel'); } catch (_) {} const h = document.getElementById('vrm-travail'); if (h) h.remove(); try { document.documentElement.style.removeProperty('overflow'); } catch (_) {} try { document.title = String(document.title || '').replace(/^VRM · onglet de travail( · )?/, ''); } catch (_) {} } }); } catch (_) {}
       noterDiag('travail_arret_deverrouille');
       return { deverrouille: tabId };
     }
