@@ -645,3 +645,28 @@ Toutes faites par les bancs, avec des données inventées. 390 = téléphone, 14
 Elles sont décrites dans la section 2, à leur ligne : n° 2, 4, 5, 7, 15, 16, 20, 24-26, 29-31, 34, 36-38, 39, 43, 50, 52,
 55, 59, 70, 75, 77, 82-84, 88-90, 92, 94, 97, 101, 115, 118-119, 121, 129, 132, 138, 152, 154, 157, 166-168, 172, 175
 (environ 80 images et 6 vidéos en trois jours).
+
+---
+
+## 7. Mise à jour du 31 décembre, fin d'après-midi (après l'écriture de ce dossier)
+
+Fusionné dans la version `claude/v18-ext-5819b-29dec` depuis :
+
+| chantier | état | détail |
+|---|---|---|
+| E-mails dans l'app pour tout le monde (Julien : « les mails peuvent être dans l'app pour tout le monde et pas dans l'extension ») | fait dans la version | onglet E-mails du panneau retiré, lien vers `vrm.center/?tab=emails`, filtre « Litiges » ajouté à l'app ; `audit-emails-starter` 50, banc `emails-app-tous` — `historique-vinted-extension.md` (fin) |
+| Carte « à retirer » sans transporteur ni QR (photo iPhone de Julien) | fait dans la version | cause : `fusionLignesMemeSuivi` perdait le n° de suivi et le transporteur de la moitié transporteur ; « Transporteur pas su » si non prouvé, « Ouvrir dans Vinted » (conversation de CET achat) sans QR reçu, jamais de QR fabriqué ; banc `retrait-vinted-go-ici` 22 — `historique-colis-retraits.md` |
+| Vitesse de l'app (Julien : « elle est trop lente ») | fait dans la version | 3 règles `:has()` → drapeaux d138–d140 ; une rangée ajoutée 192 → 7 ms, défilement Ventes 3,8 s → 0,2–0,6 s ; démarrage inchangé (prochaine cible : 2,6 Mo de JS+CSS au téléphone) — `2026-12-31-vitesse-ressentie.md` |
+| Données app + extension | fait dans la version | ~1 Mo/h → 36–76 Ko/h ; `audit-donnees-ensemble` — `2026-12-31-donnees-app-extension.md` |
+| Extension = le compte de l'onglet seul | fait dans la version | `<un-compte-regle>`, numéros toujours communs à tous les comptes ; `audit-un-compte` 15 |
+| **Montée en douceur des comptes neufs RETIRÉE** (Julien, tapé : « 38 minutes pour une publication… c'est pas la durée que j'ai choisie… même pour les nouveaux, même pour les nouveaux ») | fait dans la version (commit d94584286b) | `MONTEE_RETIREE = true`, `<montee-retiree-regle>` : plus aucun bridage 10/20/35 par heure ; restent SA cadence (50/h), la réserve, la prudence, le captcha, la pause 403/429. Audits ré-ancrés + 5.823.1 : agent en cours au moment de l'écriture |
+
+**Extension** : 5.823.0 envoyée à Julien (un compte, e-mails dans l'app, données, sécurité de Republier). 5.823.1 (montée retirée) en préparation.
+
+**Décision de Julien (tapée) : TOUT mettre en ligne** — « Le nouveau mail, en tout cas tout » (sa nouvelle facture n'était pas sur vrm.center, elle n'existait que dans la version). Étapes :
+1. fusionner `origin/main` dans la version : UN conflit, `src/robotFavoris.js` (le correctif favoris de la PR #2438, déjà en ligne : garder « pas de limite du jour ») ;
+2. vérifier : build, factures (`audit-factures-*`, `audit-emails-beaux`, `audit-gabarit-email`), favoris, republication, `ACCES_OFFERT` toujours vrai (paiement FERMÉ) ;
+3. merger la PR julatace/cancale-v67#2435 (l'appel de merge sur main demande l'accord de Julien dans l'app : le faire en DERNIER) ;
+4. vérifier `https://vrm.center/api/sante` et la version servie de l'extension.
+
+Décision restant ouverte sur la carte de retrait : prix affiché sans le titre quand l'achat n'est relié que par la conversation (masquer le prix, ou laisser la conversation Vinted nommer l'article) ; proposition : l'extension lit le QR sur la page de commande Vinted (lecture seule).
