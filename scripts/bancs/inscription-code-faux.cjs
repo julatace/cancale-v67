@@ -25,6 +25,10 @@ require('./_garde-reseau.cjs');   // rien ne joint la vraie base ni Internet
 //  rouge), =lien (l'ancien message), =tnum (le trait d'union élargi) doivent faire rougir le banc.
 //  Usage : npm run build ; BANC_PORT=6411 node scripts/bancs/inscription-code-faux.cjs
 // ════════════════════════════════════════════════════════════════════════════
+// (31 déc., CI du lancement) La porte des bancs : depuis le 18 déc. (CHOIX_LANGUE_OUVERT = false) VRM s'affiche en français seul,
+//   et les vues « en » de ce banc (né le 16 déc.) lisaient le français. `_porte-banc.cjs` ouvre les cinq langues (`__vrmBancLangues`)
+//   comme pour tout banc qui juge une traduction ; ce banc sert lui-même /auth/v1 et garde sa session.
+require('./_porte-banc.cjs');
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 
