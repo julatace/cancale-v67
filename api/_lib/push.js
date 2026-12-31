@@ -473,9 +473,10 @@ export async function sendPushToAll(payload) {
   //   `redaction`: (15 nov.) `{ sorte, …données }` — le texte est REFAIT ici par la règle de
   //                rédaction (api/_lib/notif-redaction.js), dans la langue du compte ; le
   //                `title`/`body` de l'émetteur (en français) n'est qu'un repli.
+  //   `faitAt`: (31 déc.) quand le fait s'est produit (e-mail reçu, colis arrivé), pas quand VRM l'a su — rangé, jamais envoyé.
   //   `evt`, `site`: (17 déc., « Notifications au choix ») l'événement et le site de la notification —
   //                coupée si SON interrupteur « par site » est éteint (api/_lib/notif-sites.js) ; jamais envoyés.
-  const { cat: catBrute = null, _cat, evt: evtNotif = null, site: siteNotif = null, echeance = null, discret = false, photo = null, maj = false, cle: cleBrute = '', urgent: urgentBrut = false, image: _imageNue, redaction = null, ligne: _ligneNue, ...brut } = payload || {};
+  const { cat: catBrute = null, _cat, evt: evtNotif = null, site: siteNotif = null, echeance = null, discret = false, photo = null, faitAt = null, maj = false, cle: cleBrute = '', urgent: urgentBrut = false, image: _imageNue, redaction = null, ligne: _ligneNue, ...brut } = payload || {};
   const cat = catBrute || _cat || null;
   if (cat && CATS_SILENCIEUSES.has(cat)) return { sent: 0, total: null, coupe: 'controle-interne' };
   let prefs = null, rangee = null;
@@ -509,7 +510,8 @@ export async function sendPushToAll(payload) {
     try {
       // (7 déc.) `ech` : l'échéance de l'objet (ms) — le réveil ne refait pas sonner un rappel déjà échu.
       const ech = echeance == null ? NaN : (typeof echeance === 'number' ? echeance : Date.parse(String(echeance)));
-      return await rangerNotifGroupe({ cat, titre: notif.title, texte: notif.body, url: notif.url, etat, genre: genre ? genre.id : null, cle: cleIdem, ...(Number.isFinite(ech) ? { ech } : {}) },
+      const fait = faitAt == null ? NaN : (typeof faitAt === 'number' ? faitAt : Date.parse(String(faitAt)));
+      return await rangerNotifGroupe({ cat, titre: notif.title, texte: notif.body, url: notif.url, etat, genre: genre ? genre.id : null, cle: cleIdem, ...(Number.isFinite(ech) ? { ech } : {}), ...(Number.isFinite(fait) ? { fait } : {}) },
         { fenetre, attendre: etat === 'envoyee' && attendre, maintenant: t });
     } catch (_) { return null; }
   };

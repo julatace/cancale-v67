@@ -22,6 +22,8 @@ import { vendReel } from '../profilVendeur.js';   // (12 déc., lot stock) la si
 import { LogoSite } from './LogoSite.jsx';
 import { useOrdinateur } from './Coque.jsx';
 import { usePhotoNette } from '../photoNette.js';   // (19 déc., photos-nettes-ventes) la bonne taille connue du même fichier
+import { photoParApp } from './Rangee.jsx';   // (29 déc., photos-nettes-29dec) la photo Vinted dessinée par l'app (son secours)
+import * as photosVinted from '../photosVinted.js';
 import './v4.css';
 
 // (21 déc., niveau Revolut — Julien : « c'est ça exactement… c'est carré ») LE CHIFFRE QUI ROULE : quand le texte d'un chiffre
@@ -442,9 +444,19 @@ export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attr
   React.useEffect(() => { setKo(false); }, [src]);
   const [nette, surCharge] = usePhotoNette(src, taille, { reduire });
   const style = taille ? { width: taille, height: taille, ...(rayon != null ? { borderRadius: rayon } : {}) } : (rayon != null ? { borderRadius: rayon } : undefined);
+  // (29 déc., photos-nettes-29dec — Julien, sur SON iPhone : « les photos des articles que j'ai sont toutes floues ») Un iPhone
+  // où Vinted refuse le chargement direct (`murNatif`), ou une photo Vinted que le direct a refusée : la vignette n'avait plus
+  // que la silhouette (Annonces, Stock). Elle passe alors par la photo de l'app (`PhotoVinted` : le secours de VRM, puis la
+  // bonne taille par le même chemin) — mesuré par le banc photos-nettes-partout (« mur »).
+  const parApp = src && photosVinted.estPhotoVinted(src) && (ko || photosVinted.murNatif()) ? photoParApp(nette || src) : null;
+  if (parApp) {
+    return (
+      <span className={cx('n-v4-vig', !taille && 'n-v4-vig-plein')} style={style} data-v4-vig="photo" data-v4-vig-secours="" {...(attrs || {})}>{parApp}</span>
+    );
+  }
   return (
     <span className={cx('n-v4-vig', !taille && 'n-v4-vig-plein')} style={style} data-v4-vig={src && !ko ? 'photo' : 'vide'} {...(attrs || {})}>
-      {src && !ko ? <img src={nette || src} alt={alt} loading="lazy" decoding="async" onLoad={surCharge} onError={() => setKo(true)} data-photo-origine={nette && nette !== src ? src : undefined}/> : <SilhouetteV4/>}
+      {src && !ko ? <img src={nette || src} alt={alt} loading="lazy" decoding="async" onLoad={surCharge} onError={() => setKo(true)} data-photo-origine={nette && nette !== src ? src : undefined} data-photo-geree=""/> : <SilhouetteV4/>}
     </span>
   );
 }
