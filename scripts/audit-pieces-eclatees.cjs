@@ -5,7 +5,7 @@
 // (30 déc., v18-allege) scripts/_pieces-eclatees.cjs éclate au build src/ecrans/PiecesEcrans.jsx et les modules du
 // morceau App listés dans FICHIERS en un relais et des modules (vite.config.js `piecesEclatees`). Cet audit EXÉCUTE la
 // vraie découpe sur chaque vrai fichier et juge, pour chacun :
-//   1. rien n'est refusé, le fichier est éclaté ;
+//   1. rien n'est refusé, le fichier est éclaté (Comptabilite.jsx : le texte APRÈS la découpe de ses sections, comme au build) ;
 //   2. chaque nom exporté l'est par le relais, une fois : depuis le module qui le déclare, ou depuis la source de l'import
 //      qu'il ré-exporte ; un `export … from` d'origine reste dans le relais ;
 //   3. chaque instruction de tête (déclaration OU instruction) est dans UN module, avec le MÊME texte, et dans un module
@@ -53,8 +53,14 @@ const memoEx = new Map();
 const effetsRef = (f) => { if (!memoEx.has(f)) memoEx.set(f, S.examinerModule(R, f, new Set(), new Map(), new Set())); return memoEx.get(f); };
 const resoudre = (dir, spec) => { const b = path.resolve(dir, spec.split('?')[0]); for (const e of ['', '.js', '.jsx', '.mjs', '/index.js', '/index.jsx']) { try { if (fs.statSync(b + e).isFile()) return b + e; } catch (_) {} } return null; };
 
+// Ce que le build donne au greffon : Comptabilite.jsx arrive APRÈS la découpe de ses sections (sectionsDifferees le précède).
+function texteDuBuild(fichier) {
+  const t = fs.readFileSync(fichier, 'utf8');
+  if (path.relative(R, fichier).split(path.sep).join('/') !== 'src/ecrans/Comptabilite.jsx') return t;
+  const d = S.decouper(R, fichier, t); return d.faites.length ? d.code : t;
+}
 function jugerFichier(E, fichier, dit, memo) {
-  const texte = fs.readFileSync(fichier, 'utf8');
+  const texte = texteDuBuild(fichier);
   const r = E.eclater(R, fichier, texte, { memo });
   dit(!r.refus.length && r.modules.size >= 2, `éclaté au build (${r.modules.size} modules)`, r.refus.join(' ; '));
   if (r.refus.length) return;

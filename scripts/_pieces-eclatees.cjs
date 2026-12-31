@@ -56,7 +56,28 @@ const FICHIERS = ['src/ecrans/PiecesEcrans.jsx',
   'src/retirerPartout.js', 'src/retoursAchat.js', 'src/robot/parole.js', 'src/scanColis.js', 'src/scanUniversel.js', 'src/seuilsAnnee.js',
   'src/stockEtageres.js', 'src/stockHorsLigne.js', 'src/stockSortie.js', 'src/suiviMessagerieVinted.js', 'src/suiviTravail.js',
   'src/urssafPrecompte.js', 'src/vacancesPartout.js', 'src/veilleChiffres.js', 'src/veilleLigne.js', 'src/vendrePlus.js', 'src/venteAchatKops.js',
-  'src/ventesJours.js', 'src/versementPeriode.js', 'src/vintedPro.js', 'src/vu/Nouveaute.jsx', 'src/vu/nouveaute.js', 'src/vuesFavoris.js'];
+  'src/ventesJours.js', 'src/versementPeriode.js', 'src/vintedPro.js', 'src/vu/Nouveaute.jsx', 'src/vu/nouveaute.js', 'src/vuesFavoris.js',
+  // (30 déc.) et les modules du morceau Comptabilite (Comptabilite.jsx lui-même, APRÈS la découpe de ses sections)
+  'src/AnnoncesMasquees.jsx', 'src/AvisNegatifJournee.jsx', 'src/DeuxComptes.jsx', 'src/FriseVente.jsx', 'src/PasEnLigne.jsx',
+  'src/SuiviEnvoi.jsx', 'src/UneLigne.jsx', 'src/aConfirmer.js', 'src/achatDivise.js', 'src/achatMemeAnnonce.js',
+  'src/achats/achatsRetires.js', 'src/achatsAVerifier.js', 'src/annoncesACompleter.js', 'src/annoncesGrille.js', 'src/annuleesChezToi.js',
+  'src/annulesRetours.js', 'src/articleDort.js', 'src/avisVente.js', 'src/baisseConseillee.js', 'src/bordereauVenteEmail.js',
+  'src/brouillonsARefaire.js', 'src/carnetVendeurs.js', 'src/colis/lienPassages.js', 'src/colis/pretsVinted.js', 'src/colis/retraitsNumeros.js',
+  'src/colisColonnes.js', 'src/comparerPaires.js', 'src/conseilPrix.js', 'src/coutRetours.js', 'src/delaiRetrait.js',
+  'src/designV2/LigneAnnonce.jsx', 'src/designV2/LigneConversation.jsx', 'src/deuxComptes.js', 'src/doublonsCompte.js',
+  'src/ebay/ApresVenteFeuilles.jsx', 'src/ebay/EnvoiHorsUE.jsx', 'src/ebay/VigilanceEbay.jsx', 'src/ebay/venduDirect.js',
+  'src/ecrans/Comptabilite.jsx', 'src/emballage.js', 'src/enLigneDeuxFois.js', 'src/envoiAlertes.js', 'src/envoiDepot.js', 'src/etiquetteEbay.js',
+  'src/expedieesVinted.js', 'src/favorisJournee.js', 'src/favorisParcours.js', 'src/friseProuvee.js', 'src/friseTransporteur.js',
+  'src/idees29/photosFiches.js', 'src/journeeWidgets.js', 'src/listeRecherche.js', 'src/litiges/litigesSite.js', 'src/litigesTousSites.js',
+  'src/memeColis.js', 'src/messages/archiveBoite.js', 'src/natif/ecrans/AnnulesRetours.jsx',
+  'src/natif/ecrans/OffresSansReponse.jsx', 'src/numeroPartout.js', 'src/outilsArticlesVinted.js', 'src/phraseJour.js', 'src/plancherOffre.js',
+  'src/preuvesEmailRetrait.js', 'src/prixAchatRecu.js', 'src/prochainGesteAnnonces.js', 'src/prochainGesteColis.js', 'src/qrCapture.js',
+  'src/qualiteAnnonce.js', 'src/reconnu/ancienne.js', 'src/recuesAcheteur.js', 'src/relanceFavoris.js', 'src/relectureImpression.js',
+  'src/relier/useLiensFiges.js', 'src/relierFiltres.js', 'src/relierGlisser.js', 'src/relierPropositions.js', 'src/relireBordereauxRetour.js',
+  'src/remiseEnLigne.js', 'src/republieTelephone.js', 'src/republierCompteur.js', 'src/retirerSite.js', 'src/retoursLitigesCas.js',
+  'src/retrait/aMontrer.js', 'src/retraitPreuves.js', 'src/retraitSuivi.js', 'src/sansFiligrane.js', 'src/sourcesRetrait.js', 'src/stockVendus.js',
+  'src/tempsColis.js', 'src/tournee.js', 'src/transporteurAchat.js', 'src/ui/ComparerFeuille.jsx', 'src/ui/useGlisserSelection.js',
+  'src/venduesParEmail.js', 'src/ventes/VentesVerre.jsx', 'src/versementsConnus.js', 'src/villeRelais.js', 'src/villesRetrait.js'];
 
 function babel(R) {
   return { parser: require(path.join(R, 'node_modules', '@babel', 'parser')), traverse: require(path.join(R, 'node_modules', '@babel', 'traverse')).default };
