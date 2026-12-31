@@ -49594,6 +49594,10 @@ async function automatisationsCarte(u, owner) {
     favoris: r0 === undefined ? null : { textes: r0 && r0.m ? [String(r0.m).slice(0, 2000), ...(Array.isArray(r0.v) ? r0.v.map((t) => String(t).slice(0, 2000)) : [])].slice(0, 5) : [], regle: !!(r0 && r0.m), versions: r0 ? 1 + (Array.isArray(r0.v) ? r0.v.length : 0) : 0, rythme: r0 && ['normal', 'prudent', 'perso'].includes(r0.r) ? r0.r : 'normal', auto, style: (r0 && styleFavoriPropre(r0.s)) || STYLE_FAVORI_DEFAUT,
       // 5.417 : l'offre réglée (mode, %, montant, arrondi) — montrée et réglable dans l'éditeur des messages.
       offre: r0 && ['pct', 'euros', 'prix'].includes(r0.om) ? { mode: r0.om, pct: Number(r0.op) || null, valeur: Number(r0.ov) || null, arrondi: r0.oa === 'true' } : null },
+    // 31 déc. (audit du panneau #5, « chaque action automatique dit quand et pourquoi ») LE DERNIER GESTE DE CHAQUE SORTE, lu dans le journal de
+    //   CE compte (`vrmJournal`, ce Chrome, 30 jours) : { sorte: { t, p, ta, pa } } — `t`/`p` le dernier geste, `ta`/`pa` le dernier fait SEUL
+    //   (auto). Une heure et un prix, rien d'autre (aucun texte, aucun pseudo). Journal illisible ⇒ null (le panneau dit « — »), vide ⇒ {}.
+    derniers: await derniersJournal(u),
     // 5.410 : SA cadence de CE compte (défauts si rien posé), pour les curseurs de Paramètres.
     cadence: await cadenceCompte(u).catch(() => null),
     // 5.410.4 : les réglages « comme Bleam » de CE compte (chaque section, éteinte par défaut) + la dernière sauvegarde.
@@ -49606,6 +49610,18 @@ async function automatisationsCarte(u, owner) {
     // 5.409 (règle de prix-sans-manuel) : la baisse par règle de CE compte, lue (`vinted_baisse_regle.comptes[uid]`).
     baisse: await (async () => { const m = await lireMain([REGLE_BAISSE_CLE]).catch(() => null); if (!m) return null; const c = m[REGLE_BAISSE_CLE] && m[REGLE_BAISSE_CLE].comptes && m[REGLE_BAISSE_CLE].comptes[String(u)]; const r = regleBaisseDe(m[REGLE_BAISSE_CLE], u); let bl = null; if (r) { try { bl = ((await chrome.storage.local.get(REGLE_BILAN))[REGLE_BILAN] || {})[String(u)] || null; } catch (_) { bl = null; } } return r ? { actif: true, pct: r.pct, jours: r.jours, ...(bl ? { bilan: { at: Number(bl.at) || 0, dues: bl.dues == null ? null : Number(bl.dues) || 0, sansPlancher: Number((bl.raisons || {})['sans-plancher']) || 0, ...(bl.saute ? { saute: String(bl.saute) } : {}), jour: Number.isInteger(bl.jour) ? bl.jour : null } } : {}), parJour: REGLE_PAR_JOUR } : { actif: false, pct: c && Number(c.pct) || null, jours: c && Number(c.jours) || null }; })(),
   };
+}
+async function derniersJournal(u) {
+  try {
+    const j = ((await chrome.storage.local.get('vrmJournal')).vrmJournal || {})[String(u)], o = {};
+    for (const e of Array.isArray(j) ? j : []) {
+      const t = Number(e && e.t); if (!e || !JOURNAL_SORTES.includes(e.s) || !(t > 0)) continue;
+      const d = o[e.s] || (o[e.s] = {}), p = Number(e.p) > 0 ? Number(e.p) : null;
+      if (!(d.t >= t)) { d.t = t; d.p = p; }
+      if (e.auto === true && !(d.ta >= t)) { d.ta = t; d.pa = p; }
+    }
+    return o;
+  } catch (_) { return null; }
 }
 async function notificationsCarte(u) {
   const rows = await lireAffiche(sbGet, 'app_data?id=like.capte_journal_*&select=e:data->e');

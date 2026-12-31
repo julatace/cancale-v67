@@ -75,6 +75,25 @@
   // 31 déc. (refonte « carré », maquette approuvée) : le dessin des écrans refaits — ici, dans un fichier du panneau, pas dans
   //    chaque page Vinted (scripts/audit-panneau-demande.cjs A4). vrm-badge.js le pose une fois dans l'ombre du panneau.
   const css31 = `
+  /* 31 déc. (audit #6) À 390, UNE ligne de tête : titre · compte · [la place d'UNE pastille compacte (l'activité en direct, autre chantier :
+     elle se pose entre le compte et la croix)] · croix poussée à droite. La pastille du jour et « Relier » passent sur la ligne « Mis à jour »
+     (après .esp6, qui casse la ligne), devant « ? » et la loupe ; « Mis à jour… » se coupe en points de suspension. Cibles de 44 px gardées. Hors de @layer (le reste de css31 y est) : ces règles doivent l'emporter sur la tête du panneau. */
+  @media (max-width: 760px) {
+    .carte[data-grand] .vx6 .tete6.tete6 > :is(.vj6-t, .rl31-e) { order: 6; margin: 0; }
+    .carte[data-grand] .vx6 .tete6.tete6 > :is(.pg12, .ch12-m) { order: 7; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .maj6 { flex: 1 1 0; min-width: 0; justify-content: flex-start; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .maj6 > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .fermer { margin-left: auto; }
+    /* La pastille d'activité (vrm-pilule.js) reste sur la ligne du titre, ramenée à son anneau et sa photo (le texte : son aria-label et sa
+       fenêtre) ; le titre se coupe en « … » plutôt que de pousser la croix sur une autre ligne. */
+    .carte[data-grand] .vx6 .tete6.tete6 > h1 { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .pl { flex: none; } .carte[data-grand] .vx6 .tete6.tete6 > .pl :is(.pl-t, .pl-eta-c) { display: none; }
+  }
+  /* 31 déc. (audit #6) la carte de l'Accueil ne sort plus du cadre : son texte se coupe (« Bonjour, elle est toujours dispo… »). */
+  .mz-fc { min-width: 0; } .mz-fc > span > small { display: block; overflow: hidden; text-overflow: ellipsis; }
+  /* 31 déc. (audit #5) la dernière action d'une carte (journal) et la suite qui attend ; (audit #1) le vendu du jour pas su tient en UNE ligne. */
+  .ux-der b { font-size: 17px; letter-spacing: -.01em; } .ux-suite[data-tu17-attend] .tu17-o { animation: none; opacity: .5; }
+  .vh9[data-vh9-ps] p { flex-wrap: wrap; gap: 0 12px; } .vh9[data-vh9-ps] b { font-size: 22px; line-height: 44px; } .vh9[data-vh9-ps] .vu-lien { padding: 0; }
   /* ACHATS ET VENTES (rangées ra12, cartes cc11 / rt11) : déplacé de vrm-badge.js le 31 déc. — ces écrans n'existent que panneau ouvert. */
   .ca11 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 14px; margin-top: 4px; }
   /* (30 déc., Julien : « un design pour tout ») LA rangée d'un achat, la même que l'app (src/natif/ecrans/RangeeAchat.jsx) : photo 48 en pleine couleur, titre · taille, logo + point + N°, état + date. */

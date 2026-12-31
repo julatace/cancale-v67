@@ -15,7 +15,9 @@ const path = require('path'), fs = require('fs');
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
 const lit = (f) => (fs.existsSync(path.join(EXT, f)) ? fs.readFileSync(path.join(EXT, f), 'utf8') : '');
-const BADGE = lit('vrm-badge.js'), UI = lit('vrm-ui.js'), CLOUD = lit('vrm-cloud.js'), PIL = lit('vrm-pilule.js');
+// 31 déc. (audit #6) le panneau tel qu'il s'ouvre : ses feuilles (vrm-badge-css.js, `_badge-source`) et vrm-pages.js (la tête à 390), sinon la
+//   tête mesurée n'est pas celle que Julien voit.
+const BADGE = require('./_badge-source.cjs')(EXT), UI = lit('vrm-ui.js') + '\n' + lit('vrm-pages.js'), CLOUD = lit('vrm-cloud.js'), PIL = lit('vrm-pilule.js');
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'ext-pilule') : path.join(require('os').tmpdir(), 'banc-ext-pilule');
 let ko = 0, ok = 0;

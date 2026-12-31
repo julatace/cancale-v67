@@ -112,13 +112,13 @@
 /* <c9-20> */ `
   /* 30 déc. Ventes en trois groupes (maquette) : en-têtes de groupe ; « À expédier » en cartes, le reste en rangées serrées sous un seul cadre. */
   .carte[data-grand] .table6[data-groupes9] { border: 0 !important; background: transparent !important; box-shadow: none !important; }
-  @media (min-width: 761px) { .carte[data-grand] .table6[data-groupes9] > .th6r { display: flex !important; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 44px; padding: 0 4px; border: 0 !important; background: transparent !important; }
-  .carte[data-grand] .table6[data-groupes9] > .th6r .cels6 { display: flex !important; flex-wrap: wrap; gap: 0 14px; } }
+  /* 31 déc. (audit #8) UNE grille pour l'en-tête et chaque groupe : l'en-tête garde la grille des rangées (plus de flex), chaque groupe garde toutes ses colonnes. */
+  @media (min-width: 761px) { .carte[data-grand] .table6[data-groupes9] > .th6r { border: 0 !important; background: transparent !important; } }
   .carte[data-grand] .gv9-t { margin: 18px 2px 8px; font: 600 13px/18px var(--n-police); color: var(--n-encre); } .carte[data-grand] .gv9-t span { margin-left: 6px; color: var(--n-encre-2); font-weight: 500; }
   /* 31 déc. (Julien : « pourquoi il y en a deux sur la même ligne ? ») « À expédier » = UNE ligne par vente, comme En route : mêmes rangées, la date limite et le bordereau en plus (colonnes cachées ailleurs). */
   .carte[data-grand] .table6[data-groupes9] .rangs { border: 1px solid var(--n-trait); border-radius: 14px; background: var(--n-carte); overflow: hidden; }
   .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] { border-color: color-mix(in srgb, var(--n-accent) 38%, var(--n-trait)); }
-  .carte[data-grand] .table6[data-groupes9] .rangs:not([data-gv9="a_expedier"]) .cel6:is([data-col="limite"], [data-col="bordereau"]) { display: none; }
+  .carte[data-grand] .table6[data-groupes9] .rangs:not([data-gv9="a_expedier"]) .cel6:is([data-col="limite"], [data-col="bordereau"]) { visibility: hidden; }
   /* 30 déc. (refonte « carré ») L'EN-TÊTE D'ÉTAT d'une liste : son nombre en titre, l'âge de la lecture dessous (Annonces, Favoris). */
   .carte[data-grand] .vx6 :is([data-ann-n], [data-fav6-n]) { display: block; font: 700 22px/28px var(--n-police); letter-spacing: -.015em; color: var(--n-encre); } .carte[data-grand] .vx6 :is([data-ann-n], [data-fav6-n]) .n6-lu { display: block; margin-top: 2px; font: 400 13px/18px var(--n-police); letter-spacing: 0; color: var(--n-encre-2); }`,
 /* <c9-21> */ `
@@ -976,7 +976,7 @@
     .carte[data-grand] .vx6[data-page="messages"] .ir9 .ir9-l, .carte[data-grand] .vx6[data-page="messages"] .ir9 .sr18 { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
   }
   @layer vrm-ordi { @media (min-width: 761px) { .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] { border: 0 !important; border-radius: 0 !important; overflow: visible !important; } .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] > .th6r { border-bottom: 0 !important; }
-    .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs:not([data-gv9="a_expedier"]) { border: 1px solid var(--ro-f) !important; border-radius: 12px !important; overflow: hidden; } .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs > li:last-child { border-bottom: 0 !important; } .vx6.vx6.vx6.vx6[data-page]:not([data-tel10]) .table6[data-groupes9][data-ventes] .rangs:not([data-gv9="a_expedier"]) .tr6.tr6 { --g6: 76px 96px 190px 170px !important; }
+    .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs:not([data-gv9="a_expedier"]) { border: 1px solid var(--ro-f) !important; border-radius: 12px !important; overflow: hidden; } .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs > li:last-child { border-bottom: 0 !important; }
     .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs[data-gv9="a_expedier"] > li { border: 1px solid color-mix(in srgb, var(--n-accent) 40%, var(--ro-f)) !important; border-radius: 14px !important; } } }
   @layer vrm-ordi { .vx6.vx6:not([data-tel10], [data-page="annonces"]) .msg8 .gauche5 > .tc6-seg.tc6-seg { gap: 0 12px !important; padding: 0 10px !important; } }   /* la couche de l'ordinateur pose 20 px : quatre filtres n'y tenaient pas */
   @media (min-width: 1024px) {
