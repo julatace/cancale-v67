@@ -48,6 +48,11 @@ export const NOUVEAUTES = Object.freeze([
   // (30 déc., v18-facture — Julien : « pour la facture, c'est top ») Le PDF de la facture au logo VRM : bandeau noir, vendeur
   // émetteur en haut, toutes les mentions, « Facture générée avec VRM ».
   { id: 'facture-logo-vrm', date: '2026-12-30', titre: 'Tes factures, au logo VRM', phrase: 'Plus belles, toutes les mentions gardées, ton nom en émetteur.', tab: 'invoices', pour: 'pro', mode: 'tous', sites: ['tous'] },
+  // (30 déc., lot v18-lotapp — Julien : « je veux le détail de mes deux articles dans l'application ») Une vente en lot dit
+  // « Lot · 2 articles » et montre CHAQUE article (photo, N°, titre, taille) dans la liste, la fiche, En route et Aujourd'hui.
+  { id: 'relier-unique', date: '2026-12-30', titre: 'Relier : un seul tableau', phrase: 'Achats à gauche, ventes et annonces à droite.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-glisser-ouvrir]' },
+  { id: 'vente-lot-achats', date: '2026-12-30', titre: 'Un achat pour chaque article du lot', phrase: 'Touche un article pour relier son achat.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fl-colis]' },
+  { id: 'vente-lot-partout', date: '2026-12-30', titre: 'Chaque article du lot, partout', phrase: 'Son N°, son titre, sa taille, sans rien ouvrir.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lot-liste]' },
   // (30 déc., lot v18-pret) Tout le dossier légal en anglais, espagnol, italien, allemand (le français fait foi) ; une page 404 en
   // français ; le bouton du paiement dit qu'on paie (« S’abonner et payer », art. L221-14).
   { id: 'achats-une-rangee', date: '2026-12-30', titre: 'Achats : un achat par ligne', phrase: 'Six onglets ; la photo en couleur, le point et le transporteur.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },

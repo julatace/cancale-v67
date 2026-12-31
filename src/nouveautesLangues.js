@@ -24,6 +24,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Tutti i documenti legali, nella tua lingua', 'Note legali, cookie e recesso tradotti; fa fede il francese.'],
     de: ['Alle rechtlichen Dokumente in deiner Sprache', 'Impressum, Cookies und Widerruf übersetzt; maßgeblich ist Französisch.'],
   },
+  'relier-unique': {
+    en: ['Linking: one single board', 'Purchases on the left, sales and listings on the right.'],
+    es: ['Vincular: un solo tablero', 'Compras a la izquierda, ventas y anuncios a la derecha.'],
+    it: ['Collegare: una sola tabella', 'Acquisti a sinistra, vendite e annunci a destra.'],
+    de: ['Verknüpfen: eine einzige Tafel', 'Käufe links, Verkäufe und Anzeigen rechts.'],
+  },
+  'vente-lot-achats': {
+    en: ['A purchase for each item of the bundle', 'Tap an item to link its purchase.'],
+    es: ['Una compra para cada artículo del lote', 'Toca un artículo para vincular su compra.'],
+    it: ['Un acquisto per ogni articolo del lotto', 'Tocca un articolo per collegare il suo acquisto.'],
+    de: ['Ein Kauf für jeden Artikel des Pakets', 'Tippe auf einen Artikel, um seinen Kauf zu verknüpfen.'],
+  },
+  'vente-lot-partout': {
+    en: ['Every item of the bundle, everywhere', 'Its number, its title, its size, without opening anything.'],
+    es: ['Cada artículo del lote, en todas partes', 'Su número, su título, su talla, sin abrir nada.'],
+    it: ['Ogni articolo del lotto, ovunque', 'Il suo numero, il titolo, la taglia, senza aprire nulla.'],
+    de: ['Jeder Artikel des Pakets, überall', 'Seine Nummer, sein Titel, seine Größe, ohne etwas zu öffnen.'],
+  },
   'vente-lot-articles': {
     en: ['A bundle unfolds into its items', 'Each item: its number, its price, its share of the bundle.'],
     es: ['Un lote se despliega en sus artículos', 'Cada artículo: su número, su precio, su parte del lote.'],

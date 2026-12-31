@@ -216,7 +216,9 @@ const sans = (s) => s.replace(/\/\/[^\n]*/g, '');
     dit(id && v && v.action && v.action.libelle === 'Reçu' && v.action.cle === '42', 'R6 le geste porte son action « Reçu » (n° de l’achat)', JSON.stringify(v && v.action));
   }
   dit(/const confirmerLiaison = [\s\S]{0,3000}?\{ libelle: [^,]+, cle: String\(a\.transaction_id \|\| ''\), faire: \(\) => ouvrirRecuRelie\(a, num\) \}/.test(app), 'R7 « Reçu » ouvre le reçu de CET achat (son n° de transaction)');
-  dit(['const relierAchat = async', 'const relierAchatAnnonce = async', 'const relierAchatVente = async', 'const relierGlisse = async'].every((f) => new RegExp(f.replace(/[()]/g, '\\$&') + '[\\s\\S]{0,900}?(?:const ok = |if \\(!|\\|\\| !|return )confirmerLiaison\\(').test(app)) && !/accompagner\('achat\.relier'/.test(app), 'R8 feuille, propositions, ventes et glisser : la même confirmation (plus de bulle sur la liste)');
+  // (30 déc., v18-relier-unique) Une proposition touchée (`relierAchatAnnonce`, `relierAchatVente`) n'écrit plus : elle ouvre LE tableau.
+  dit(['const relierAchat = async', 'const relierGlisse = async'].every((f) => new RegExp(f.replace(/[()]/g, '\\$&') + '[\\s\\S]{0,900}?(?:const ok = |if \\(!|\\|\\| !|return )confirmerLiaison\\(').test(app)) && !/accompagner\('achat\.relier'/.test(app), 'R8 feuille, propositions, ventes et glisser : la même confirmation (plus de bulle sur la liste)');
+  dit(/const relierAchatAnnonce = async[^\n]*proposerSurTableau\(/.test(app) && /const relierAchatVente = async[^\n]*proposerSurTableau\(/.test(app) && /const proposerSurTableau = [^\n]*ouvrirGlisser\(/.test(app), 'R8b une proposition touchée ouvre LE tableau (rien n’est écrit sans « Relier ici » puis « Oui »)');
 
   // (16 nov., reprise) La pilule montre le bénéfice EN ENTIER : « Achat relié » en titre, le bénéfice sur la ligne du dessous,
   // qui passe à la ligne au lieu d'être coupé (une seule ligne coupait « Bénéfice au plus… » au téléphone ET à l'ordinateur).
@@ -247,8 +249,8 @@ const sans = (s) => s.replace(/\/\/[^\n]*/g, '');
       && (/data-glisser-ouvrir="depuis"[^\n]*ouvrirGlisser\(\{ achat: tx \}\)/.test(app) || /<FeuilleRelier key=\{String\(relierDepuis\.tx\)\} sens="article"/.test(app))), 'T4 le menu « ⋯ » d’un achat (et sa fiche) propose « Relier à une vente / annonce »');
 
   // ── S · le branchement ──
-  dit(/const ciblesGlisser = useMemo\(\(\) => \{[\s\S]{0,1600}?for \(const x of \(fileAchat \|\| \[\]\)\)[\s\S]{0,2400}?for \(const x of \((?:fileVendusTous \|\| )?fileVendus \|\| \[\]\)\)/.test(app), 'S1 les cibles : les annonces et les ventes SANS achat relié (fileAchat, fileVendus)');
-  dit(/const relierGlisse = async[\s\S]{0,400}?ecritureRelierAchat\(a\)[\s\S]{0,700}?confirmerLiaison\(/.test(app) && /const confirmerLiaison = [\s\S]{0,1500}?opsRelierGlisse\([\s\S]{0,1800}?gesteVrm\(res\.texte, ops,/.test(app), 'S2 l’écriture de « Relier » (un lot demande son prix), par identité, en geste annulable 5 s');
+  dit(/const ciblesGlisser = useMemo\(\(\) => \{[\s\S]{0,1600}?for \(const x of \(fileAchat \|\| \[\]\)\)[\s\S]{0,3600}?for \(const x of \((?:fileVendusTous \|\| )?fileVendus \|\| \[\]\)\)/.test(app), 'S1 les cibles : les annonces et les ventes SANS achat relié (fileAchat, fileVendus)');
+  dit(/const relierGlisse = async[\s\S]{0,900}?ecritureRelierAchat\(a[,)][\s\S]{0,700}?confirmerLiaison\(/.test(app) && /const confirmerLiaison = [\s\S]{0,1500}?opsRelierGlisse\([\s\S]{0,1800}?gesteVrm\(res\.texte, ops,/.test(app), 'S2 l’écriture de « Relier » (un lot demande son prix), par identité, en geste annulable 5 s');
   dit(['feuille', 'annonces', 'achats'].every((k) => app.includes(`data-glisser-ouvrir="${k}"`)), 'S3 trois entrées : la feuille « Relier », Annonces → Sans achat relié, Achats');
   dit(/addEventListener\('touchmove', bloque, \{ passive: false \}\)/.test(ecran) && /appui\.current\.phase === 'leve' && e\.cancelable\) e\.preventDefault\(\)/.test(ecran), 'S4 le doigt ne défile plus SEULEMENT une fois l’achat levé');
   dit(/data-glisser-ici=/.test(ecran) && /aria-pressed=\{choisi === x\.tx\}/.test(ecran), 'S5 l’alternative clavier / lecteur d’écran : choisir l’achat, puis « Relier ici »');

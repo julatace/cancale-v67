@@ -125,16 +125,19 @@ async function toucher(b) {
   await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
   await servir(pg, false);
   await pg.goto(`http://localhost:${PORT}/?tab=achats&site=vinted`, { waitUntil: 'domcontentloaded' });
+  // (30 déc., v18-relier-unique) Au téléphone, la carte de l'achat ouvre SA fiche ; « Relier à une vente ou une annonce » ouvre LE
+  // tableau, CET achat choisi (il n'y a plus de « ⋯ » sur la carte : le menu de ligne est celui du tableau d'ordinateur).
   const ligne = pg.locator(`[data-achat-tx="${T1}"]`).first();
   await ligne.waitFor({ timeout: 25000 }).catch(() => {});
-  const plus = ligne.locator('.vrm-buy-more').first();
-  dit(await plus.count() === 1, `${nom} · la ligne de l'achat a son « ⋯ »`);
-  if (await plus.count()) { await plus.scrollIntoViewIfNeeded(); await plus.tap(); }
-  const it = pg.locator(`[data-achat-relier="${T1}"]`).first();
-  await it.waitFor({ timeout: 5000 }).catch(() => {});
-  dit(await it.count() > 0, `${nom} · « ⋯ » propose « Relier à une vente / annonce »`);
+  const ouvrir = ligne.locator('.ak-ct-ouvrir, .vrm-buy-more').first();
+  dit(await ouvrir.count() === 1, `${nom} · la carte de l'achat s'ouvre (sa fiche)`);
+  if (await ouvrir.count()) { await ouvrir.scrollIntoViewIfNeeded(); await ouvrir.tap(); }
+  const it = pg.locator(`[data-fiche-relier-achat="${T1}"], [data-achat-relier="${T1}"]`).first();
+  await it.waitFor({ timeout: 8000 }).catch(() => {});
+  dit(await it.count() > 0, `${nom} · sa fiche propose « Relier à une vente ou une annonce » (CET achat, par son n°)`);
   await pg.screenshot({ path: path.join(SHOTS, `relier-${nom}-menu.png`) });
   if (await it.count()) await it.tap();
+  dit(await pg.locator('[data-relier-glisser]').count() <= 1 && !(await pg.locator('[data-relier-cible-titre], [data-relier-depuis]:not([data-relier-glisser])').count()), `${nom} · LE tableau, aucune autre feuille de liaison`);
   await pg.locator(`[data-glisser-choisi="${T1}"]`).waitFor({ timeout: 20000 }).catch(() => {});
   const vis = (sel) => pg.evaluate((q) => { const e = document.querySelector(q); if (!e) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.height > 1 && r.right > 0 && r.bottom > 0 && r.top < innerHeight && cs.display !== 'none' && cs.visibility !== 'hidden'; }, sel);
   dit(await vis(`[data-glisser-choisi="${T1}"]`), `${nom} · le mode s'ouvre, l'achat CHOISI dans un bandeau fixe en haut`);

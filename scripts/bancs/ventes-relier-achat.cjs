@@ -121,8 +121,13 @@ async function lire(nav, ICI, vue) {
   // (7 déc.) Sur la rangée, « Relié » est une INFORMATION (la rangée entière ouvre sa fiche) : le bouton « Relié » est dans la fiche.
   await pg.evaluate(() => { const b = document.querySelector('[data-vl-ligne="achat"] button[data-relie="1"]'); if (b) b.click(); }).catch(() => {});
   await pg.waitForTimeout(1200);
-  out.relieToucher = okC ? await pg.evaluate(() => [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], .n-feuille, [aria-modal="true"]')].some((d) => /Délier/.test(d.innerText || ''))).catch(() => false) : false;
+  // (30 déc., v18-relier-unique) « Relié » touché : LE tableau posé sur CETTE vente, « Relié à … » (l'achat montré) et « Délier » dessus.
+  await pg.waitForSelector('[data-relier-glisser] [data-glisser-lien-actuel]', { timeout: 6000 }).catch(() => {});
+  out.relieToucher = okC ? await pg.evaluate((k) => { const t = document.querySelector('[data-relier-glisser]'); if (!t) return { tableau: false };
+    const f = t.querySelector('[data-glisser-focus="1"]'); const la = f && f.querySelector('[data-glisser-lien-actuel]'); const d = f && f.querySelector('[data-glisser-delier]');
+    return { tableau: true, sur: t.getAttribute('data-glisser-ouvert-sur'), focus: !!(f && f.querySelector(`[data-glisser-cible="${k}"]`)), achat: la ? la.getAttribute('data-glisser-lien-actuel') : '', delier: !!d && /Délier/.test(d.innerText || '') }; }, 'v:' + TX_C).catch(() => null) : null;
   await cap('3-relie-toucher');
+  await pg.locator('[data-relier-glisser] .vrm-rg-fermer').first().click({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(500);
   await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(300);
   await pg.evaluate(() => { const b = [...document.querySelectorAll('[role="dialog"] button, [role="alertdialog"] button')].find((x) => /Annuler/.test(x.innerText || '')); if (b) b.click(); }).catch(() => {});
   await pg.waitForTimeout(600);
@@ -166,7 +171,7 @@ async function main() {
       dit(vue, 'photo exacte : le N° de SON annonce (262), automatiquement', p.B && (p.B.num === '262' || /N° ?262/.test(p.B.texte)), JSON.stringify(p.B));
       dit(vue, 'reliée à son achat : « ✓ Relié » au jeton « fait » (vert ; en sombre ardoise, le neutre du 5 déc.)', p.C && p.C.relie && (vert(p.C.relieVert) || (p.C.relieJeton && p.C.relieVert === p.C.relieJeton)), JSON.stringify(p.C));
       dit(vue, 'aucun « Délier » isolé sous une rangée', p.A && p.C && !p.A.delier && !p.C.delier && !(p.B && p.B.delier), JSON.stringify([p.A && p.A.delier, p.B && p.B.delier, p.C && p.C.delier]));
-      dit(vue, '« Relié » touché : l’achat montré et « Délier » proposé (confirmé)', p.relieToucher === true, String(p.relieToucher));
+      dit(vue, '« Relié » touché : LE tableau sur CETTE vente, SON achat montré (88800012345) et « Délier » proposé', !!p.relieToucher && p.relieToucher.tableau && p.relieToucher.sur === 'v:' + TX_C && p.relieToucher.focus && p.relieToucher.achat === '88800012345' && p.relieToucher.delier, JSON.stringify(p.relieToucher));
       dit(vue, 'fiche (sans identité) : « Annonce · En attente » + « Pourquoi ? » ; « Achat » à relier', p.ficheA && p.ficheA.annonce === 'attente' && p.ficheA.pourquoi && p.ficheA.achat === 'arelier', JSON.stringify(p.ficheA));
       dit(vue, 'fiche (photo exacte) : « Annonce · Reliée »', p.ficheB && p.ficheB.annonce === 'reliee', JSON.stringify(p.ficheB));
       dit(vue, 'aucune erreur', !p.err.length, p.err.slice(0, 3).join(' ¦ '));
