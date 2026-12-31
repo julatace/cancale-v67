@@ -5519,6 +5519,7 @@
     gb_f_mefiance: { fr: "Arnaque, faux, litige", en: "Scam, fake, dispute", es: "Estafa, falso, disputa", it: "Truffa, falso, controversia", de: "Betrug, Fälschung, Streitfall" },
     gb_f_vendeur: { fr: "Toi : tu ne peux pas envoyer", en: "You: you cannot ship", es: "Tú: no puedes enviar", it: "Tu: non puoi spedire", de: "Du: du kannst nicht senden" },
     gb_f_plus: { fr: "Tes mots", en: "Your words", es: "Tus palabras", it: "Le tue parole", de: "Deine Wörter" },
+    gb_court: { fr: "3 lettres au moins.", en: "At least 3 letters.", es: "Al menos 3 letras.", it: "Almeno 3 lettere.", de: "Mindestens 3 Buchstaben." },
     gb_ajouter: { fr: "Ajouter", en: "Add", es: "Añadir", it: "Aggiungi", de: "Hinzufügen" },
     gb_champ: { fr: "Un mot ou une phrase", en: "A word or a phrase", es: "Una palabra o una frase", it: "Una parola o una frase", de: "Ein Wort oder ein Satz" },
     gb_retirer: { fr: "Retirer « {m} »", en: "Remove “{m}”", es: "Quitar «{m}»", it: "Rimuovi «{m}»", de: "„{m}“ entfernen" },

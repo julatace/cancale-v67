@@ -12119,10 +12119,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     else if (a2('data-etq-mots-lien')) { etqF9 = null; poserEtq9(); autoOuvrir9('av-bordereau'); }
     else { if (a2('data-etq-fermer')) etqF9 = null; else if (a2('data-etq-choix')) F.choix = a('data-etq-choix'); else if (a2('data-etq-mots')) F.mots = Math.min(F.bornes.max, Math.max(F.bornes.min, F.mots + Number(a('data-etq-mots')))); else if (a2('data-etq-auto')) F.auto = !F.auto; poserEtq9(); }
   }, true);
-  carte.addEventListener('input', (ev) => { const c = ev.target && ev.target.closest ? ev.target.closest('[data-gb-champ]') : null; if (c && gb9) gb9.tape = String(c.value || '').slice(0, 60); }, true);   // 5.813 : ce qu'il tape reste là si la page se redessine
+  carte.addEventListener('input', (ev) => { const c = ev.target && ev.target.closest ? ev.target.closest('[data-gb-champ]') : null; if (c) try { c.setCustomValidity(''); } catch (_) {} if (c && gb9) gb9.tape = String(c.value || '').slice(0, 60); }, true);   // 5.813 : ce qu'il tape reste là si la page se redessine
   carte.addEventListener('submit', (ev) => {
     const f = ev.target && ev.target.closest ? ev.target.closest('[data-gb-form]') : null; if (!f) return; ev.preventDefault(); ev.stopPropagation();
-    const t = String(f.querySelector('[data-gb-champ]').value || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (t.length >= 3) gbPoser9((R) => { gb9.tape = ''; if (!R.plus.includes(t)) R.plus = [...R.plus, t]; });
+    const c = f.querySelector('[data-gb-champ]'), t = String(c.value || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (t.length >= 3) gbPoser9((R) => { gb9.tape = ''; if (!R.plus.includes(t)) R.plus = [...R.plus, t]; });
+    else { try { c.setCustomValidity(TU('gb_court')); c.reportValidity(); c.focus(); } catch (_) {} }   // 30 déc. : trop court ⇒ dit, jamais un « Ajouter » muet
   }, true);
   function refusAccueil9(capte) {
     const r = (capte || []).filter((x) => x.s === 'refus'); if (!r.length) return '';

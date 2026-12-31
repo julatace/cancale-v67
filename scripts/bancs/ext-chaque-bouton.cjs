@@ -43,7 +43,9 @@ const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}
 // ── Dans la page : recenser, situer, photographier l'état.
 const DANS_PAGE = () => {
   const racine = () => { const h = document.getElementById('vrm-badge'); return h && h.shadowRoot; };
-  const vis = (el) => { if (!el || !el.getClientRects().length) return false; for (let p = el; p && p.nodeType === 1; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) return false; if (p.hasAttribute('inert')) return false; } return true; };
+  // Un élément d'un <details> FERMÉ n'est pas à l'écran (Chrome lui garde une boîte : content-visibility), sauf son <summary>.
+  const fermePar = (el) => { const d = el.parentElement && el.parentElement.closest('details:not([open])'); return !!d && !(el.tagName === 'SUMMARY' && el.parentElement === d) && !(d.querySelector(':scope > summary') && d.querySelector(':scope > summary').contains(el)); };
+  const vis = (el) => { if (!el || !el.getClientRects().length || fermePar(el)) return false; for (let p = el; p && p.nodeType === 1; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) return false; if (p.hasAttribute('inert')) return false; } return true; };
   const SEL = 'button, a[href], summary, [role=button], [role=switch], [role=tab], [role=checkbox], [role=menuitem], [role=option], input[type=checkbox], input[type=radio]';
   const sig0 = (el) => {
     const at = Array.from(el.attributes).filter((a) => /^data-/.test(a.name) || ['type', 'name', 'role', 'aria-label', 'href'].includes(a.name)).map((a) => a.name + '=' + String(a.value).slice(0, 48).replace(/\d{10,}/g, '~')).sort().join(',');
@@ -53,7 +55,10 @@ const DANS_PAGE = () => {
   const tous = () => {
     const r = racine(); if (!r) return [];
     const vus = {}, out = [];
-    for (const el of r.querySelectorAll(SEL)) {
+    // Une feuille MODALE ouverte (aria-modal) : seul ce qu'elle porte se touche ; ce qui est dessous est voilé, c'est voulu.
+    const modales = Array.from(r.querySelectorAll('[aria-modal="true"]')).filter((x) => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
+    const dans = modales.length ? modales[modales.length - 1] : r;
+    for (const el of dans.querySelectorAll(SEL)) {
       if (el.classList.contains('btn') && !el.closest('.carte')) continue;   // le rond VRM lui-même
       if (!vis(el)) continue;
       // Un bouton DANS un autre (rangée touchable qui porte un bouton) : chacun est recensé.
@@ -89,7 +94,7 @@ const DANS_PAGE = () => {
         if (el.tagName === 'STYLE' || el.tagName === 'SVG' || el.tagName === 'svg') continue;
         if (!el.getClientRects().length && el.tagName !== 'DETAILS') { h += '<' + el.tagName + ' caché>'; continue; }
         h += '<' + el.tagName; for (const a of el.attributes) if (a.name !== 'style') h += ' ' + a.name + '=' + a.value;
-        if ('value' in el && el.tagName !== 'BUTTON' && el.tagName !== 'LI') h += ' v=' + el.value; if (el.checked) h += ' ✓'; if (el.open) h += ' ouvert';
+        if ('value' in el && el.tagName !== 'BUTTON' && el.tagName !== 'LI') h += ' v=' + el.value; if (el.checked) h += ' ✓'; if (el.open) h += ' ouvert'; if (el.validity && el.validity.customError) h += ' dit:' + el.validationMessage;   // un champ qui DIT pourquoi (bulle du navigateur) est un effet
         h += '>';
         for (const c of el.childNodes) if (c.nodeType === 3) h += c.nodeValue.trim();
         marche(el);
@@ -160,6 +165,10 @@ async function parcourir(nav, ecran, releve, ecransVus, fileEcrans) {
   const pageEcran = await t.pg.evaluate(() => window.__banc.page());
   try { fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.screenshot({ path: path.join(SORTIE, `${TAILLE}-${T.replace(/[^a-z0-9]+/gi, '-')}.png`) }); } catch (_) {}
   const br = await bruit(t), BRUIT = new Set(['etat', 'panneauEtat', 'panneauGarde', 'panneauOuvert', 'pauseToutVue', 'carteListes', 'offresCompte', 'comptesAjoutes', 'accueilEtat', 'observation', 'serveur', 'miniEtat', ...br.actions]), BRUIT_CLES = br.cles;
+  // Ce que N'IMPORTE QUEL toucher envoie (un toucher sur le titre de la page, qui ne fait rien) : pas un effet.
+  const CLIC_BRUIT = new Set();
+  { const n = await t.pg.evaluate(() => window.__banc.parClic()); const v = await t.pg.evaluate(() => { const h = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-vx-titre]'); if (!h) return null; const b = h.getBoundingClientRect(); return { x: b.left + 4, y: b.top + b.height / 2 }; });
+    if (v) { await toucher(t, v); await t.pg.waitForTimeout(400); for (const a of await t.pg.evaluate((n) => window.__parClic.slice(n), n)) CLIC_BRUIT.add(a); } }
   const depart = await t.pg.evaluate(() => window.__banc.lister());
   const dejaVus = new Set(depart.map((c) => c.s));
   const file = depart.filter((c) => !c.nav || ecran.chemin.length === 0).map((c) => ({ c, chemin: [] }));
@@ -189,7 +198,7 @@ async function parcourir(nav, ecran, releve, ecransVus, fileEcrans) {
       const e2 = await calme(t.pg);
       const apres = { nMsg: t.messages.length, st: cles(t.m.f.store), url: t.pg.url(), ouverts: await t.pg.evaluate(() => window.__ouverts.length).catch(() => 0), pages: t.pages.length, page: await t.pg.evaluate(() => window.__banc.page()).catch(() => null), ouverte: await t.pg.evaluate(() => window.__banc.ouverte()).catch(() => false), parClic: await t.pg.evaluate((n) => window.__parClic.slice(n), avant.nClic).catch(() => []) };
       const msgs = t.messages.slice(avant.nMsg), utiles = msgs.filter((x) => !BRUIT.has(x.msg && x.msg.action));
-      const effet = { ecran: e2 !== avant.e, message: utiles.length > 0 || apres.parClic.length > 0, ecriture: [...changees(avant.st, apres.st)].some((k) => !BRUIT_CLES.has(k)), ouvert: apres.ouverts > avant.ouverts || apres.pages > avant.pages, adresse: apres.url !== avant.url };
+      const effet = { ecran: e2 !== avant.e, message: utiles.length > 0 || apres.parClic.some((a) => !CLIC_BRUIT.has(a)), ecriture: [...changees(avant.st, apres.st)].some((k) => !BRUIT_CLES.has(k)), ouvert: apres.ouverts > avant.ouverts || apres.pages > avant.pages, adresse: apres.url !== avant.url };
       const aEffet = Object.values(effet).some(Boolean);
       if (process.env.BANC_SUIVI) console.log(`     … ${nom} ⇒ ${Object.keys(effet).filter((k) => effet[k]).join('+') || 'RIEN'}${utiles.length ? ' [' + utiles.map((x) => x.msg.action + (x.force ? ' (arrêté)' : '') + (x.muet ? ' MUET' : '')).join(',') + ']' : ''}${apres.parClic.length ? ' {clic: ' + apres.parClic.join(',') + '}' : ''}`);
       releve.gestes.push({ nom, texte: c.texte, effet: Object.keys(effet).filter((k) => effet[k]), msgs: utiles.map((x) => x.msg.action + (x.force ? ' (arrêté)' : '')), parClic: apres.parClic, page: apres.page });
