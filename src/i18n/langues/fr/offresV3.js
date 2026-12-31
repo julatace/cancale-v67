@@ -48,7 +48,7 @@ export default {
   "o3.gain.favoris.t": "Tes favoris reçoivent ton offre",
   "o3.gain.favoris.s": "Pendant que tu emballes.",
   "o3.gain.repub.t": "Tes annonces remontent",
-  "o3.gain.repub.s": "À l’heure que tu choisis.",
+  "o3.gain.repub.s": "Tu choisis les annonces, VRM fait le reste.",
   "o3.gain.benef.t": "Tu vois ce que chaque article rapporte",
   "o3.gain.benef.s": "Achat, frais, vente : tout au même endroit.",
   "o3.gain.achats.t": "Tes achats arrivent seuls",

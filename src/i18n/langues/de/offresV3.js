@@ -48,7 +48,7 @@ export default {
   "o3.gain.favoris.t": "Deine Favoriten bekommen dein Angebot",
   "o3.gain.favoris.s": "Während du packst.",
   "o3.gain.repub.t": "Deine Anzeigen rutschen nach oben",
-  "o3.gain.repub.s": "Zur Uhrzeit deiner Wahl.",
+  "o3.gain.repub.s": "Du wählst die Anzeigen, VRM macht den Rest.",
   "o3.gain.benef.t": "Du siehst, was jeder Artikel bringt",
   "o3.gain.benef.s": "Kauf, Gebühren, Verkauf: alles an einem Ort.",
   "o3.gain.achats.t": "Deine Käufe kommen von allein",

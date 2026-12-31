@@ -80,7 +80,8 @@ async function page(nav, { mobile, sombre, reduit = false }) {
       const etapes = await pg.$$eval('.av-etapes li', (l) => l.map((x) => x.getAttribute('data-etape') || ''));
       dit(etapes[1] === 'extension' && etapes[2] === 'reste', 'étapes : compte, puis extension, puis le reste', etapes.join(','));
       const ext = await pg.$eval('[data-cta="extension-milieu"]', (a) => ({ href: a.getAttribute('href'), dl: a.hasAttribute('download'), sorte: a.getAttribute('data-extension-lien') }));
-      dit(ext.href === '/VRM-extension.zip' && ext.dl && ext.sorte === 'zip', '« Installer l’extension » : le zip tant que la fiche n’est pas posée', JSON.stringify(ext));
+      // (1er janv.) plus un zip nu : la page d'aide, avec les pas ET le téléchargement, tant que la fiche n'est pas posée.
+      dit(ext.href === '/aide/extension' && !ext.dl && ext.sorte === 'aide', '« Installer l’extension » : la page d’aide (pas à pas et téléchargement) tant que la fiche n’est pas posée', JSON.stringify(ext));
       dit((await pg.$$('[data-confiance-tuile]')).length === 3, 'trois tuiles de confiance');
       dit(await pg.$('[data-lien-comparatif][href="/tarifs"]') !== null, 'lien vers le comparatif des offres');
       const faq = await pg.$$eval('[data-question] summary h3', (l) => l.map((h) => h.textContent));
