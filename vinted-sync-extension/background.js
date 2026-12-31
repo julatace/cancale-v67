@@ -57250,6 +57250,27 @@ function robotMasqueAilleurs(uid, voulu, num, site, it) {
     sansRejet(noterRobot('auto', { s: 'masquer', i: 'faite', pq: voulu ? 'ailleurs' : 'ailleurs_annulee', n: String(num || ''), t: String((it && it.title) || ''), ...(w ? { w } : {}) }, 'vinted', String(uid)), 'robot_journal');
   } catch (_) {}
 }
+// La ligne du serveur `vrm_vendu_ebay` (api/_lib/ebay-direct-route.js) : les annonces Vinted d'articles VENDUS sur eBay — commande relue
+// chez eBay, article par identité (jamais un titre). Lignes `[{ masquer:[{ id, uid, num, o, at }] }]`, `null` = pas su.
+//   · une entrée de plus de 48 h ou d'une autre forme est ignorée ;
+//   · l'app a republié sa liste COMPLÈTE après la vente (10 min de marge) ⇒ SA liste fait foi (une vente annulée ne masque plus) ;
+//   · pas su ⇒ la liste de l'app, INCOMPLÈTE : rien n'est démasqué.
+const VENDU_EBAY_LIGNE = 'vrm_vendu_ebay';
+function listeAvecVenduEbay(liste, rows, t) {
+  const bonne = masquerListeDit(liste, t) === null;
+  if (!Array.isArray(rows)) return bonne ? Object.assign({}, liste, { complet: false }) : liste;
+  const l = rows[0] && Array.isArray(rows[0].masquer) ? rows[0].masquer : [];
+  const vus = new Set(bonne ? liste.items.map((e) => String(e && e.id)) : []), neufs = [];
+  for (const e of l) {
+    if (!e || typeof e !== 'object' || !/^\d{4,15}$/.test(String(e.id)) || !/^\d{1,20}$/.test(String(e.uid || '')) || vus.has(String(e.id))) continue;
+    const at = Number(e.at);
+    if (!(at > 0) || t - at > 48 * 3600000 || at > t + 120000) continue;
+    if (bonne && liste.complet === true && Number(liste.at) > at + 10 * 60000) continue;
+    vus.add(String(e.id)); neufs.push({ id: String(e.id), uid: String(e.uid), num: String(e.num || '').slice(0, 12), site: 'eBay' });
+  }
+  if (!neufs.length) return liste;
+  return bonne ? Object.assign({}, liste, { items: [...liste.items, ...neufs] }) : { v: MASQ_V, at: t, complet: false, items: neufs };
+}
 async function masquerAilleursTickUn() {
   const moi = await relaisSessionOwner();
   if (!moi) return { saute: 'session' };
@@ -57261,7 +57282,9 @@ async function masquerAilleursTickUn() {
   if (p > t) return { saute: 'espace' };
   const m = await lireMain([MASQ_LISTE_CLE]);
   if (m === null) return { lu: false };
-  const liste = m[MASQ_LISTE_CLE];
+  // 31 déc. (Julien : « vendu sur eBay ⇒ retiré de Vinted ») VRM fermé, une vente eBay relue par le serveur est jointe ici (aucun appel à eBay).
+  const ve = await sbGet(`app_data?id=eq.${VENDU_EBAY_LIGNE}&select=masquer:data->masquer`);
+  const liste = listeAvecVenduEbay(m[MASQ_LISTE_CLE], ve, t);
   const dit = masquerListeDit(liste, t);
   if (dit) return { saute: 'liste-' + dit };
   const reg0 = await sbGet(`app_data?id=eq.${MASQ_REGISTRE}&select=data`);

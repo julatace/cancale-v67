@@ -242,7 +242,9 @@ export function annoncesLbcParNumero(items, ventes, liens, mk, accounts = {}, le
 // `lignesP` : les lectures publiques projetées, ou `null` (pas su — la règle
 // rend alors « à confirmer » ce qu'elle ne peut plus dater) · `supp` : Map uid →
 // ids, ou `null`.
-export function annoncesVintedParNumero(lignesL, lignesP, supp, fiches, retirees, maintenant = Date.now()) {
+// `aConfirmer` (31 déc., v19-ebay) : une Map à remplir — les annonces du N° dont « en ligne » n'est pas PROUVÉ (lecture de plus de 24 h) :
+// rien d'automatique ne les lit, une vente faite sur eBay les nomme (« à vérifier sur Vinted »).
+export function annoncesVintedParNumero(lignesL, lignesP, supp, fiches, retirees, maintenant = Date.now(), aConfirmer = null) {
   const out = new Map();
   const F = fiches && typeof fiches === 'object' ? fiches : {};
   const ret = new Set(retirees && typeof retirees === 'object' ? Object.keys(retirees).map(String) : []);
@@ -256,6 +258,12 @@ export function annoncesVintedParNumero(lignesL, lignesP, supp, fiches, retirees
       if (!k || !NUM_OK.test(k)) continue;
       if (!out.has(k)) out.set(k, []);
       out.get(k).push({ id: String(it.id), titre: String(it.title || f.title || ''), uid: String(uid) });   // (9 déc., ebay-instantane) le compte : « masquée sur Vinted » se fait sur CE compte
+    }
+    if (aConfirmer) for (const it of res.aConfirmer || []) {
+      const f = it ? F[String(it.id)] : null, k = f && f.numero != null ? cleNum(f.numero) : '';
+      if (!k || !NUM_OK.test(k)) continue;
+      if (!aConfirmer.has(k)) aConfirmer.set(k, []);
+      aConfirmer.get(k).push({ id: String(it.id), titre: String(it.title || f.title || ''), uid: String(uid) });
     }
   }
   return out;

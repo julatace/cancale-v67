@@ -34,9 +34,10 @@ async function juger(fichier) {
   dit(eq(E.espaceCourant({ tab: 'ventes', sub: 'toutes', sites: ['vinted'] }), { site: 'vinted', onglet: 'ventes' }), 'A2 Toutes les ventes, Vinted seul : l’espace Vinted');
   dit(E.espaceCourant({ tab: 'ventes', sub: 'toutes', sites: ['vinted', 'ebay'] }) === null, 'A2 Toutes les ventes, deux sites : le niveau 1');
   dit(eq(E.barreEspaceDefaut('vinted'), ['annonces', 'ventes', 'achats', 'messages', 'favoris']), 'A3 Vinted : ses cinq onglets');
-  dit(eq(E.barreEspaceDefaut('ebay'), ['annonces', 'commandes', 'messages', 'offres', 'retours']), 'A3 eBay : ses cinq onglets');
+  dit(eq(E.barreEspaceDefaut('ebay'), ['annonces', 'commandes', 'messages', 'offres']), 'A3 eBay : quatre onglets (31 déc. : retours et litiges sous Commandes, plus d’onglet à part)');
   dit(eq(E.espaceCourant({ tab: 'ventes', sub: 'ebay.offres', sites: ['ebay'] }), { site: 'ebay', onglet: 'offres' }), 'A4 eBay · offres ⇒ Offres');
-  dit(eq(E.espaceCourant({ tab: 'ventes', sub: 'ebay.agent', sites: ['ebay'] }), { site: 'ebay', onglet: 'retours' }), 'A4 eBay · à traiter ⇒ Retours et litiges');
+  dit(eq(E.espaceCourant({ tab: 'ventes', sub: 'ebay.agent', sites: ['ebay'] }), { site: 'ebay', onglet: 'commandes' }), 'A4 eBay · à traiter ⇒ Commandes');
+  dit(!(E.sectionsSousOnglet('ebay', 'commandes', [['ventes'], ['tableau'], ['agent'], ['argent']]) || []).some(([k]) => k === 'agent'), 'A4b « À traiter » n’est pas une rubrique de plus sous Commandes');
   dit(eq(E.espaceCourant({ tab: 'messages', sub: 'vinted', zone: 'favoris', sites: ['vinted'] }), { site: 'vinted', onglet: 'favoris' }), 'A4 Messages · favoris ⇒ Vinted · Favoris et offres');
   dit(E.entreeEspace('espace:vinted', 'espace:vinted') === 'remplacer', 'A5 même espace : remplacer');
   dit(E.entreeEspace('n1', 'espace:ebay') === 'empiler', 'A5 niveau 1 → espace : empiler');
@@ -114,7 +115,8 @@ const MUTATIONS = [
   ['A5 l’espace empile entre ses onglets', "if (zoneApres !== 'n1' && zoneAvant === zoneApres) return 'remplacer';", "if (zoneApres !== 'n1' && zoneAvant === zoneApres) return 'empiler';"],
   ['A6 la barre sans plancher', "  for (const id of defaut) { if (l.length >= PLACES_MIN) break; if (!l.includes(id)) l.push(id); }", ""],
   ['A7 le rond toujours retiré', "export function ongletMessagesVisible() { return messagesDansBarre(page.ids); }", "export function ongletMessagesVisible() { return true; }"],
-  ['A4 eBay · à traiter mal rangé', "agent: 'retours'", "agent: 'commandes'"],
+  ['A4 eBay · à traiter mal rangé', "agent: 'commandes'", "agent: 'offres'"],
+  ['A3 l’onglet Retours revient', "    O('offres', 'esp.o.offres', 'sync', 'plat_ebay', 'offres'),\n", "    O('offres', 'esp.o.offres', 'sync', 'plat_ebay', 'offres'),\n    O('retours', 'esp.o.retours', 'undo', 'plat_ebay', 'agent'),\n"],
 ];
 
 (async () => {

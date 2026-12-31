@@ -2014,7 +2014,11 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   // photo exacte, `jumellesParPhoto`) : on garde celle déjà sur eBay, sinon
   // l'annonce la plus récente ; l'autre numéro est dit sur la ligne.
   const jumelles = React.useMemo(() => jumellesParPhoto(paires, (k) => !!(dejaSurEbay && typeof dejaSurEbay.has === 'function' && dejaSurEbay.has(k) && !(dejaSurEbay.get(k) || {}).via)), [paires, dejaSurEbay]);
-  const listePaires = paires.filter(p => { const j = jumelles.get(String(p.id)); if (j && j.gardeId !== String(p.id)) return false; const q = pairQ.trim().toLowerCase(); return !q || p.num.includes(q) || (p.title || '').toLowerCase().includes(q) || String(p.taille).toLowerCase().includes(q); });
+  // ⚠️ (31 déc., Julien : « ça me propose surtout des articles que j'ai vendus ») Un article VENDU (preuve, toutes plateformes, par son N° :
+  // `numerosDejaVendus`) n'est plus proposé — avant, il était dans la liste avec « déjà vendu » à côté. Leur nombre est dit, une fois.
+  const estVendueP = (p) => !!(ventes && ventes.vendus && typeof ventes.vendus.get === 'function' && ventes.vendus.get(cleNum(p.num))) || !!(vendusVinted && typeof vendusVinted.has === 'function' && vendusVinted.has(String(p.id)));
+  const nVendusCaches = paires.filter(estVendueP).length, ventesEnLecture = !!(ventes && ventes.enCours);
+  const listePaires = ventesEnLecture ? [] : paires.filter(p => { if (estVendueP(p)) return false; const j = jumelles.get(String(p.id)); if (j && j.gardeId !== String(p.id)) return false; const q = pairQ.trim().toLowerCase(); return !q || p.num.includes(q) || (p.title || '').toLowerCase().includes(q) || String(p.taille).toLowerCase().includes(q); });
   const nJumellesMasquees = paires.filter(p => { const j = jumelles.get(String(p.id)); return j && j.gardeId !== String(p.id); }).length;
   // (24 déc., ebay-p0) Le prix du formulaire dans la devise DU COMPTE choisi (« 45,00 £ » sur eBay.co.uk), jamais « € » en dur.
   const eur=n=>n==null?'—':monnaieTr(Math.round(n*100)/100, marcheEbayDeRef(comptePub).devise || 'EUR');
@@ -2154,7 +2158,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                 {paires.length >= 2 ? <div style={{ marginBottom: 10 }}><button type="button" className="ebf-touche" data-ebay-vendre-lot="" onClick={() => { setLotChoix(pairSel ? [String(pairSel.id)] : []); setLotPret(false); }}>{tr('ebld.lot.ouvrir')}</button></div> : null}
                 <input value={pairQ} onChange={e => setPairQ(e.target.value)} placeholder={vendActuel() === 'sneakers' ? tr('ebx.chercherMarquePointure') : tr('ebx.chercherTitreMarqueTaille')} className="ebf-saisie" style={{ marginBottom: 6 }} />
                 <div className="ebf-liste">
-                  {listePaires.length === 0 && <div className="ebf-note">{tr('deb2.placer.rien')}</div>}
+                  {listePaires.length === 0 && <div className="ebf-note" data-choix-paire-etat={ventesEnLecture ? 'lecture' : 'vide'} aria-busy={ventesEnLecture || undefined}>{tr(ventesEnLecture ? 'ebv19.lectureVentes' : 'deb2.placer.rien')}</div>}
+                  {!ventesEnLecture && nVendusCaches > 0 ? <div className="ebf-note" data-vendus-caches={nVendusCaches}>{tr('ebv19.vendusCaches', { n: nVendusCaches })}</div> : null}
                   {nJumellesMasquees > 0 && <div data-jumelles-masquees={nJumellesMasquees} className="ebf-note">{nJumellesMasquees === 1 ? tr('ebx.articleDeuxProposeFois') : tr('ebx.articlesDeuxProposesFois', { nJumellesMasquees })}</div>}
                   {listePaires.slice(0, 120).map(p => { const kP = cleNum(p.num); const bloqueP = !!((ventes && ventes.vendus && typeof ventes.vendus.get === 'function' && ventes.vendus.get(kP)) || (dejaSurEbay && typeof dejaSurEbay.get === 'function' && dejaSurEbay.get(kP))); return (
                     <div key={p.id} className="ebf-article">

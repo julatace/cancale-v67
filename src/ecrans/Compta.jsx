@@ -4821,13 +4821,15 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         const venduT = VL ? listeVendu(VL, { de, a }, titreDe) : null, recuT = decl ? listeRecu(decl, V.cle, { prouve, vues: (versements && versements.__vrmVues) || null, titreDe }) : null;
         // (28 déc.) LE CÔTÉ : les MÊMES lignes, gardées par plateforme ; « Les deux » = toutes (rien de recompté). Un côté ne s'offre que si
         // Vinted ET eBay ont des ventes lues (`choixCotes`) ; sinon « Les deux », comme avant.
-        const ch0 = choixCotes(sitesDe(VL ? VL.map((l) => ({ site: l.plateforme })) : null, recuT));
+        const LSr = liveStats || liveCoque, ch0 = choixCotes(sitesDe(VL ? VL.map((l) => ({ site: l.plateforme })) : null, recuT), VL && VL.length ? LSr && LSr.sitesRelies : null);
         // (28 déc., v18-defauts) Rechargé sur le côté RETENU (eBay, Vinted) : tant que les sites sont EN LECTURE (`venduEnAttente`, la coque
         // n'a pas encore tout lu), l'écran tient CE côté, ses chiffres en attente — jamais « Les deux » 0,4 à 1,8 s puis le saut. Lu sans les
         // deux côtés (eBay pas su, plus de vente eBay) ⇒ « Les deux », comme avant ; rien n'est inventé (« rien lu » ne vaut pas « rien »).
         const coteAttend = !ch0 && coteArg !== 'tous' && (S.vendu === undefined || !!(S.vendu && S.vendu.enAttente));
         const ch = ch0 || (coteAttend ? { autres: false } : null), cote = ch ? coteArg : 'tous';
-        const vendu = duCote(venduT, cote), recu = duCote(recuT, cote), unCote = cote !== 'tous';   // en attente (`coteAttend`) : ni montant, ni liste, ni barres (ci-dessous)
+        // (31 déc.) eBay pas pu être lu ⇒ son côté est « — » ; lu et vide ⇒ 0 € (jamais les ventes des autres sites).
+        const ebayKO = cote === 'ebay' && !!(S.vendu && (S.vendu.manque || []).includes('eBay')) && !(duCote(venduT, cote) || []).length;
+        const vendu = ebayKO ? null : duCote(venduT, cote), recu = ebayKO ? null : duCote(recuT, cote), unCote = cote !== 'tous';   // en attente (`coteAttend`) : ni montant, ni liste, ni barres (ci-dessous)
         const vV = coteAttend ? undefined : unCote ? (vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null) : V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
         const vR = coteAttend ? undefined : unCote ? (recu ? sommeC(recu) / 100 : V.recu.valeur === undefined ? undefined : null) : V.recu.valeur;
         // Pas sur eBay : le porte-monnaie est celui de Vinted (dit, jamais un 0).
@@ -4863,7 +4865,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
           { cle: 'vendu', valeur: vV, auMoins: partielV, sous: vendu && vV != null ? tr('q4.nVentes', { n: vendu.length }) : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
           { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: recu && vR != null ? tr('q4.nVentes', { n: recu.length }) : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
           ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
-        V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, attente: coteAttend, benefice: coteAttend ? undefined : unCote ? beneficeDuCote(V.R, cote) : null } : null;
+        V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, attente: coteAttend, benefice: coteAttend ? undefined : unCote ? beneficeDuCote(V.R, cote, { aucune: !!vendu && !vendu.length && !!recu && !recu.length }) : null } : null;
         V.joursAttente = !V.jours && (S.vendu === undefined || coteAttend);   // (28 déc., v18-visuel2) en lecture : la place des points est tenue (ArgentV4 `BarresAttente`)
       };
       poser(mois, new Date(ys, ms - 1, 1).getTime(), new Date(ys, ms, 1).getTime());

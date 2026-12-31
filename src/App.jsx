@@ -24396,7 +24396,7 @@ const lireAnnoncesVintedEnLigne = async (comptes) => {
   const enLigne = new Set(), nPhotos = {}, prix = {}, compte = {}, couv = {}, titre = {}, etat = {}, etatId = {}, marque = {}, taille = {}, catalogue = {}, couleur = {}, cree = {};
   // (15 déc., relier-en-vente) Les annonces « à confirmer » de la règle (`_vrmAConfirmer` : lues il y a plus de 24 h), à
   // PART (jamais dans `enLigne` ni dans les cartes ci-dessus, que d'autres écrans lisent) : « Relier » les montre sous leur titre.
-  const aConfirmer = new Set(), infoAConfirmer = {};
+  const aConfirmer = new Set(), infoAConfirmer = {}, reserves = new Set();   // (31 déc.) `reserves` : réservées par Vinted pour un acheteur
   let okAny = false, toutes = true;
   lus.forEach((L, k) => {
     if (!(L && Array.isArray(L.items))) { toutes = false; return; }
@@ -24414,6 +24414,7 @@ const lireAnnoncesVintedEnLigne = async (comptes) => {
       if (!it) continue;
       const id = String(it.id);
       if (isOnlineListing(it)) enLigne.add(id);
+      if (it.is_reserved === true || it.reserved === true) reserves.add(id);
       if (Number.isFinite(it.nPhotos)) nPhotos[id] = it.nPhotos;
       const p = Number(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
       if (Number.isFinite(p) && p > 0) prix[id] = p;
@@ -24445,7 +24446,7 @@ const lireAnnoncesVintedEnLigne = async (comptes) => {
       { const c = dateMiseEnLigneMs({ createdTs: Number.isFinite(it.created_at_ts) ? it.created_at_ts : (Number.isFinite(it.createdTs) ? it.createdTs : (it.photo && it.photo.high_resolution && Number.isFinite(it.photo.high_resolution.timestamp) ? it.photo.high_resolution.timestamp : null)), id }, null); if (c != null) cree[id] = c; }
     }
   });
-  return { enLigne: okAny ? enLigne : null, toutesLues: okAny && toutes, nPhotos, prix, compte, couv, titre, etat, etatId, marque, taille, catalogue, couleur, cree, aConfirmer, infoAConfirmer };
+  return { enLigne: okAny ? enLigne : null, toutesLues: okAny && toutes, nPhotos, prix, compte, couv, titre, etat, etatId, marque, taille, catalogue, couleur, cree, aConfirmer, infoAConfirmer, reserves };
 };
 // ⟦→ ecrans/Ebay.jsx #21⟧
 function jumellesParPhoto(paires, estPris) {
@@ -24518,7 +24519,10 @@ function useEbayPaires(comptes) {
         if (n && present) { const k = cleNum(n); if (k) parCle.set(k, (parCle.get(k) || 0) + 1); }
         if (!n || vus.has(n)) continue;
         if (online && !present) continue;      // en ligne ou « toujours chez moi » seulement (vendue/retirée écartée)
-        if (!online && presents && !presents.has(cleNum(n))) continue; // à défaut : au moins « en stock » si on le sait
+        // ⚠️ (31 déc., Julien : « ça me propose surtout des articles que j'ai vendus ») Ses annonces Vinted PAS LUES : la liste retombait sur
+        // TOUTES ses fiches de N°, donc surtout ses anciennes ventes. « Pas su » ne propose plus que ce qui est PROUVÉ chez lui (N° présents).
+        if (!online && !(presents && presents.has(cleNum(n)))) continue;
+        if (lu.reserves && lu.reserves.has(String(id))) continue;   // réservée par un acheteur sur Vinted : bientôt vendue
         vus.add(n);
         retenues.push([id, f, n]);
       }
@@ -25872,10 +25876,13 @@ const INVENTAIRE_FEUILLE = { ouverte: false };
 // monté au moment du clic) ; lue une fois, valable 30 s.
 // (26 déc.) Sous le tableau des commandes eBay (ordinateur) : UNE ligne qui ouvre l'écran complet d'eBay (coûts, suivi, synchronisation par
 // compte, bénéfice), monté seulement ouvert.
-function CommandesEbayDetail({ children }) {
-  const [ouvert, setOuvert] = useState(false);
+const EBAY_APRES_VENTE = { ouvrir: false };
+// (31 déc.) `apresVente` : les gestes d'un retour, d'une annulation ou d'un litige eBay, sous les onglets Retours et Litiges de Commandes.
+function CommandesEbayDetail({ children, apresVente = false }) {
+  const [ouvert, setOuvert] = useState(() => apresVente && EBAY_APRES_VENTE.ouvrir);
+  useEffect(() => { if (apresVente) EBAY_APRES_VENTE.ouvrir = false; }, [apresVente]);
   return <div className="ro-ebay-detail" data-ebay-detail={ouvert ? '1' : '0'}>
-    <button type="button" className="ro-ebay-detail-ligne" aria-expanded={ouvert} onClick={() => setOuvert((v) => !v)} data-ebay-detail-ouvrir=""><span>{tr('verre2.eb.outils')}</span><Icon name="chevron" size={14}/></button>
+    <button type="button" className="ro-ebay-detail-ligne" aria-expanded={ouvert} onClick={() => setOuvert((v) => !v)} data-ebay-detail-ouvrir={apresVente ? 'apres-vente' : ''}><span>{tr(apresVente ? 'ebv19.repondre' : 'verre2.eb.outils')}</span><Icon name="chevron" size={14}/></button>
     {ouvert ? <div className="ro-ebay-detail-corps">{children()}</div> : null}
   </div>;
 }
@@ -34783,6 +34790,9 @@ function AppCoeur() {
   // (9 déc., lot espace-ebay) Retours et litiges ouvert depuis l'onglet eBay : filtré sur eBay (« Tout voir » le retire).
   const [siteLitiges,setSiteLitiges]=useState(null);
   useEffect(()=>{ if(tab!=='litiges') setSiteLitiges(null); },[tab]);
+  // (31 déc., Julien : « retours et litiges » rangés dans Commandes) Tout chemin vers « eBay · À traiter » (notification, robot, ancien lien)
+  // ouvre Commandes sur l'onglet Retours, ses gestes dépliés (`EBAY_APRES_VENTE`).
+  useEffect(()=>{ if(tab==='ventes'&&platSub==='ebay.agent'){ EBAY_APRES_VENTE.ouvrir=true; choisirOngletColis('retours'); setPlatSub('ebay'); } },[tab,platSub]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [demandeSite,setDemandeSite]=useState(0);   // (4 déc., F2) une demande « Préparer sur … » posée (`signalerDemandeSite`)
   useEffect(()=>{ const f=()=>setDemandeSite((n)=>n+1); window.addEventListener('vrm:demande-site',f); return ()=>window.removeEventListener('vrm:demande-site',f); },[]);
   useEffect(()=>{ if(tab!=='annonces') setAnnoncesAncien(null); },[tab]);
@@ -37677,7 +37687,7 @@ function AppCoeur() {
             pertinente ? ») Non : une vente annulée n'a ni litige ni retour (la case « Retours et litiges » est juste à côté). Elle
             ne se pose plus sous « Annulées » ; partout ailleurs, inchangée. */}
         {/* (23 déc.) Dans l'espace eBay, « Retours et litiges » est un onglet de la barre : pas une carte en plus. */}
-        {t==='ventes' && !baseKO && ongletColis !== 'annulees' && !(espIci && espIci.site === 'ebay' && lireEspacePage().ids.includes('retours')) && !(natifV && ongletColis !== 'litiges') && !((natifV || lbcNatif) && !estListeVentes(ongletColis)) && !(designV2App && v2VentesColis && !estListeVentes(ongletColis) && ongletColisMontre !== 'envoyes') && <div className="vrm-entree-litiges-hote" style={{padding:'12px 16px 0'}}><EntreeLitiges ligne={aTrancherEtat && Array.isArray(aTrancherEtat.lignes) ? aTrancherEtat.lignes.find((l)=>l.cle==='litiges-en-cours') : null} onOuvrir={()=>setTab('litiges')} libelle={natifV ? tr('ventes.litigesDetail') : null}/></div>}
+        {t==='ventes' && !baseKO && ongletColis !== 'annulees' && !(espIci && espIci.site === 'ebay') && !(natifV && ongletColis !== 'litiges') && !((natifV || lbcNatif) && !estListeVentes(ongletColis)) && !(designV2App && v2VentesColis && !estListeVentes(ongletColis) && ongletColisMontre !== 'envoyes') && <div className="vrm-entree-litiges-hote" style={{padding:'12px 16px 0'}}><EntreeLitiges ligne={aTrancherEtat && Array.isArray(aTrancherEtat.lignes) ? aTrancherEtat.lignes.find((l)=>l.cle==='litiges-en-cours') : null} onOuvrir={()=>setTab('litiges')} libelle={natifV ? tr('ventes.litigesDetail') : null}/></div>}
         {site==='toutes' && t==='ventes' && !baseKO && <CacheSiV2 si={natifV || (designV2App && v2VentesColis && !estListeVentes(ongletColis))}><div className="vrm-a-venir-hote" style={{padding:'12px 16px 0'}}><ArgentAVenirCarte A={liveStatsVus && liveStatsVus.aVenir} reserve/></div></CacheSiV2>}
         {/* (6 nov., filet 2) La section d'un site tombe seule : le titre et le filtre des sites restent, on change de site. */}
         {/* (17 nov., nouveau design) Ventes : la liste des ventes est la vue « Toutes » du segmenté ; sur « À envoyer » et
@@ -37709,12 +37719,15 @@ function AppCoeur() {
                liste commune, comme pour eBay (mêmes entrées que la liste « toutes ») : sans elle montée hors écran, Ventes attendait 20 s sous son squelette à l'ordinateur (`comptesPrets`, src/natif/ecrans/Ventes.jsx). */
             : <>{rendreVinted(sec)}{t==='ventes' && (impose==='vinted' || !impose) && !baseKO && (!sous || sec==='ventes') ? <div hidden aria-hidden="true" data-ventes-nombres="vinted"><VentesToutes sites={impose ? SEUL_SITE.vinted : sitesPresents} seulSite={impose ? SEUL_SITE.vinted : null} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={impose ? null : lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe="" compteSeul onOuvrir={()=>{}}/></div> : null}</>)
           : site==='leboncoin' ? rendreLeboncoin(sec)
-          : site==='ebay' && ordi && t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') && !(ebayCible && ebayCible.section==='ventes') ? (
-            /* (26 déc., Julien : « commandes, le même tableau que Vinted ») À l'ordinateur, eBay · Commandes est LE tableau commun, réduit à eBay ;
+          : site==='ebay' && t==='ventes' && impose==='ebay' && !baseKO && (!sous || sec==='ventes') && !(ebayCible && ebayCible.section==='ventes') ? (
+            /* ⚠️ (31 déc., Julien : « mêmes onglets, même dessin que Ventes Vinted ») AU TÉLÉPHONE AUSSI : avant, Terminées, Litiges, Retours et Annulées y
+               montraient l'ancien écran d'eBay (la carte « Depuis le début · eBay »), pas la liste de Ventes.
+               (26 déc., Julien : « commandes, le même tableau que Vinted ») À l'ordinateur, eBay · Commandes est LE tableau commun, réduit à eBay ;
                l'écran propre à eBay (coûts, étiquette, suivi, synchronisation par compte) s'ouvre sur UNE commande (« Suivi, étiquette et coûts »
                de sa fiche) ou en entier par la ligne sous le tableau. Rien n'est retiré. */
             <><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours' || ongletColis==='litiges' ? ongletColis : ''}
               onOuvrir={()=>{}} onGererEbay={(l)=>{ setEbayVue(l.compteRef||'principal'); setEbayCible({ compte: l.compteRef||'principal', section: 'ventes', id: String(l.id), itemId: null }); }}/>
+              {ongletColis==='retours'||ongletColis==='litiges' ? <CommandesEbayDetail apresVente>{()=>rendreEbay('agent')}</CommandesEbayDetail> : null}
               <CommandesEbayDetail>{()=>rendreEbay(sec)}</CommandesEbayDetail></>)
           : site==='ebay' ? <>{rendreEbay(sec)}{/* (26 déc.) Les nombres des onglets (Terminées, Annulées, Retours, Toutes) sont publiés par la liste
               commune : dans l'espace eBay elle est montée hors écran, réduite à eBay — avant, les onglets gardaient les nombres de Vinted. */}
@@ -37900,7 +37913,7 @@ function AppCoeur() {
           }}</EbayActionCompte>)}
           {/* (22 déc., lot ebay-stats) Tous les comptes ; le filtre de compte, de site et de catégorie est dans l'écran. */}
           {sec==='stats'&&calculsCoque===false&&<EcranCalculsFerme ecran="ebay-stats"/>}
-          {sec==='stats'&&calculsCoque&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('gp.pasSu')}</LignePanne></div>:<StatsEbay cmdTous={ebayCmdTous} comptes={comptesEbay} headers={enTeteSession} achatDe={achatPubEbay} onAller={allerSec} onReconnecter={allerComptesEbay}/>)}
+          {sec==='stats'&&calculsCoque&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('gp.pasSu')}</LignePanne></div>:<StatsEbay vendu={liveStatsVus ? (liveStatsVus.venduPasSu ? null : ebayCommandes === undefined ? undefined : (liveStatsVus.venduManque || []).includes('eBay') && !(liveStatsVus.venduLignes || []).some((l) => l && l.plateforme === 'eBay') ? null : liveStatsVus.venduLignes) : undefined} venduPartiel={!!(liveStatsVus && (liveStatsVus.venduManque || []).includes('eBay'))} owner={(AUTH.user && AUTH.user.id) || ''} cmdTous={ebayCmdTous} comptes={comptesEbay} headers={enTeteSession} achatDe={achatPubEbay} onAller={allerSec} onReconnecter={allerComptesEbay}/>)}
           {/* (23 déc., lot ebay-gestion) eBay → GÉRER, par compte : prix et offres, ventes et envois, messages, compte et boutique ;
               les analyses du bas restent fermées sans l'offre Tout VRM (`calculsCoque`, le serveur le refuse aussi). */}
           {sec==='gerer'&&(baseKO?<div style={{padding:16}}><PanneDiteEnHaut/></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{

@@ -359,12 +359,14 @@ export default function Graphes(props) {
   return blocs.some((k) => AVEC_RELEVE.has(k)) ? <AvecReleve {...props} blocs={blocs}/> : <Mur {...props} blocs={blocs} A={null} extras={null}/>;
 }
 
-function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = null, owner = '', onAchats = null, onPrix = null, avant = null, benefice = null, groupes = null, recu = null, aVenir = undefined, manqueV = [], nonCompteesV = [], stockPub = null, suite = undefined }) {
+function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = null, owner = '', onAchats = null, onPrix = null, avant = null, benefice = null, groupes = null, seulSite = '', recu = null, aVenir = undefined, manqueV = [], nonCompteesV = [], stockPub = null, suite = undefined }) {
   const now = React.useMemo(() => Date.now(), [V]);   // eslint-disable-line react-hooks/exhaustive-deps
   const d0 = new Date(now);
   const [type, setType] = React.useState(lireP);
   const [quand, setQuand] = React.useState({ annee: d0.getFullYear(), mois: d0.getMonth() });
-  const [site, setSite] = React.useState(''), [mq, setMq] = React.useState(''), [anC, setAnC] = React.useState(0), [choisi, setChoisi] = React.useState(''), [ordre, setOrdre] = React.useState('haut');
+  // (31 déc., Julien : « eBay : les mêmes statistiques et les mêmes graphiques que Vinted ») `seulSite` : le mur d'UN site (l'espace eBay) — ses
+  // lignes seulement, partout ; le choix du site disparaît (une vente d'un autre site n'y entre par aucun graphique).
+  const [siteChoisi, setSite] = React.useState(''), site = seulSite || siteChoisi, [mq, setMq] = React.useState(''), [anC, setAnC] = React.useState(0), [choisi, setChoisi] = React.useState(''), [ordre, setOrdre] = React.useState('haut');
   const journal = useJournal(blocs.includes('vrm')), valeurStock = useValeurStock(owner), stock = React.useMemo(() => stockDe(valeurStock, stockPub), [valeurStock, stockPub]);
   const avecCat = blocs.includes('categorie'), [familles, setFamilles] = React.useState(undefined);
   React.useEffect(() => { if (!avecCat) return undefined; let vivant = true; lireTableFamilles().then((t) => { if (vivant) setFamilles(t || null); }, () => { if (vivant) setFamilles(null); }); return () => { vivant = false; }; }, [avecCat]);
@@ -403,7 +405,7 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
       {periode ? null : <div className="gx-tete" ref={tete}>
         <div className="gx-seg" role="radiogroup" aria-label={tr('gx.periode')}>{K.VUES_G.map((t) => <button key={t} type="button" role="radio" aria-checked={!plageP && t === type ? 'true' : 'false'} className="gx-choix" onClick={() => choisir(t)} data-gx-p={t}>{tr('gx.p.' + t)}</button>)}<button type="button" role="radio" aria-checked={plageP ? 'true' : 'false'} aria-haspopup="dialog" className="gx-choix" onClick={() => setDates(true)} data-gx-p="plage">{ICONE_DATES}<span>{tr('gx.dates.bouton')}</span></button></div>
         <div className={P.type === 'tout' ? 'gx-quand is-vide' : 'gx-quand'}>{P.type === 'tout' ? null : P.type === 'plage' ? <b data-gx-plage="">{x ? x.periode : ''}</b> : <>{fleche(-1)}<b>{x ? x.periode : ''}</b>{fleche(1)}</>}</div>
-        {sites.length > 1 ? <div className="gx-seg gx-sites" role="radiogroup" aria-label={tr('gx.t.site')}>{['', ...sites].map((s) => <button key={s || '_'} type="button" role="radio" aria-checked={s === site ? 'true' : 'false'} className="gx-choix" onClick={() => setSite(s)} data-gx-site-choix={s}>{LOGO[s] ? <LogoSite site={LOGO[s]} taille={16}/> : null}<span>{s ? nomSite(s) : tr('gx.tousSites')}</span></button>)}</div> : null}
+        {sites.length > 1 && !seulSite ? <div className="gx-seg gx-sites" role="radiogroup" aria-label={tr('gx.t.site')}>{['', ...sites].map((s) => <button key={s || '_'} type="button" role="radio" aria-checked={s === site ? 'true' : 'false'} className="gx-choix" onClick={() => setSite(s)} data-gx-site-choix={s}>{LOGO[s] ? <LogoSite site={LOGO[s]} taille={16}/> : null}<span>{s ? nomSite(s) : tr('gx.tousSites')}</span></button>)}</div> : null}
       </div>}
       {avant}
       {dates ? <ChoixDates P={P} now={now} large={!!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches)} onChoisir={choisirDates} onFermer={() => setDates(false)}/> : null}
