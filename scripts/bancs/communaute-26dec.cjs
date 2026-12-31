@@ -141,7 +141,7 @@ async function ouvrir(nav, f, { url = '/?tab=communaute', serv = {}, parrain = p
   });
   await pg.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded' });
   if (session) await pg.waitForSelector('.vrm-main', { timeout: 120000 }).catch(() => {});
-  if (session && W >= 1000) await pg.waitForFunction(() => [...document.styleSheets].some((s) => { try { return [...s.cssRules].some((r) => /rc-tableau/.test(r.cssText) && /vrm-ordi/.test(r.cssText)); } catch (_) { return false; } }), null, { timeout: 60000 }).catch(() => console.log('  (feuille ordinateur pas chargée)'));
+  if (session && W >= 1000) await pg.waitForFunction(() => [...document.styleSheets].some((s) => { try { return [...s.cssRules].some((r) => /rc-hasard/.test(r.cssText) && /vrm-ordi/.test(r.cssText)); } catch (_) { return false; } }), null, { timeout: 60000 }).catch(() => console.log('  (feuille ordinateur pas chargée)'));
   return { ctx, pg, erreurs, ecrits, S, tel };
 }
 const vue = async (pg, nom, { entier = false } = {}) => { if (!CAPTURES) return; fs.mkdirSync(CAPTURES, { recursive: true }); await pg.waitForTimeout(700); await pg.screenshot({ path: path.join(CAPTURES, nom + '.png'), fullPage: entier }); };
@@ -175,15 +175,17 @@ const SCENE = {
     await essaie(`${f} classement`, async () => {
       await attend(pg, '[data-cm-vue="classement"]'); await pg.click('[data-cm-vue="classement"]'); await attend(pg, '[data-cm-podium]');
       await vue(pg, `classement-ventes-${f}`, { entier: tel });
-      const cats = await lire(pg, () => Object.fromEntries([...document.querySelectorAll('[data-rc-cat]')].map((c) => [c.getAttribute('data-rc-cat'), [...c.querySelectorAll('[data-pm-critere]')].map((b) => b.getAttribute('data-pm-critere')).join()])));
+      // (31 déc., « atroce, moche ») les deux catégories sont deux onglets : les trois critères de celle qui est ouverte.
+      const cats = {}; for (const c of ['vendeurs', 'acheteurs']) { await pg.click(`[data-rc-cat="${c}"]`); await pg.waitForTimeout(150); cats[c] = await lire(pg, () => [...document.querySelectorAll('[data-pm-critere]')].map((b) => b.getAttribute('data-pm-critere')).join()); }
+      const choisir = async (k) => { const c = ['depense', 'achats', 'panier_achat'].includes(k) ? 'acheteurs' : 'vendeurs'; if (!(await pg.$(`[data-pm-critere="${k}"]`))) await pg.click(`[data-rc-cat="${c}"]`); await pg.click(`[data-pm-critere="${k}"]`); };
       dit(cats.vendeurs === 'vendu,ventes,panier_vente' && cats.acheteurs === 'depense,achats,panier_achat', `${f} : deux catégories, trois critères chacune`, JSON.stringify(cats));
       for (const k of ['vendu', 'panier_vente', 'depense', 'achats', 'panier_achat']) {
-        await pg.click(`[data-pm-critere="${k}"]`); await attend(pg, `[data-pm="lu"][data-pm-de="${k}"]`, 15000);
+        await choisir(k); await attend(pg, `[data-pm="lu"][data-pm-de="${k}"]`, 15000);
         if (k === 'vendu' || k === 'depense') await vue(pg, `classement-${k}-${f}`, { entier: tel });
       }
-      await pg.click('[data-pm-critere="vendu"]'); await attend(pg, '[data-pm="lu"][data-pm-de="vendu"]');
+      await choisir('vendu'); await attend(pg, '[data-pm="lu"][data-pm-de="vendu"]');
       const e = await lire(pg, () => { const r = (s) => { const x = document.querySelector(s); if (!x) return null; const b = x.getBoundingClientRect(), c = getComputedStyle(x); return { w: Math.round(b.width), h: Math.round(b.height), rayon: parseFloat(c.borderTopLeftRadius) }; };
-        return { un: r('.place-1 .vrm-cm-avatar'), deux: r('.place-2 .vrm-cm-avatar'), pasSu: (document.querySelector('[data-pm-rang="sans"] .vrm-pm-valeur b') || {}).textContent, auMoins: !!document.querySelector('.vrm-pm-aumoins'), masques: document.querySelector('[data-pm]').getAttribute('data-pm-masques'), moi: !!document.querySelector('[data-pm-moi]'), dit: !!document.querySelector('[data-pm-masques-dit]') }; });
+        return { un: r('.cr-marche.m1 .vrm-cm-avatar'), deux: r('.cr-marche.m2 .vrm-cm-avatar'), pasSu: (document.querySelector('[data-pm-rang="sans"] .cr-val') || {}).textContent, auMoins: !!document.querySelector('.cr-aumoins'), masques: document.querySelector('[data-pm]').getAttribute('data-pm-masques'), moi: !!document.querySelector('[data-pm-moi]'), dit: !!document.querySelector('[data-pm-masques-dit]') }; });
       if (!tel) dit(e.un && e.un.w >= 150 && e.un.w === e.un.h && e.un.rayon <= 12 && e.un.w > 2 * e.deux.w, `${f} : la photo du premier est grande et carrée (${e.un && e.un.w} px)`, JSON.stringify(e.un));
       dit(e.pasSu === '—' && e.auMoins && e.masques === '4' && e.dit && e.moi, `${f} : « — », « au moins », membres masqués comptés, ma place`, JSON.stringify(e));
       dit(!erreurs.length, `${f} classement : aucune erreur`, erreurs[0]);

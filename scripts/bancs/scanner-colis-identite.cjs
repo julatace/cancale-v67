@@ -281,6 +281,8 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
 
     // B — Menu → « Scanner colis » ⇒ un n° à UN chiffre de la vente 23 ⇒ « aucun », le n° lu, « Copier ».
     await scene(b, 'B', '390-sombre', TEL, true, await images(ETIQUETTES.mondialrelay(VOISIN)), 'menu', async ({ pg }, shot) => {
+      // (31 déc., menu rangé) Les deux scanners sont derrière UNE tuile « Scanner » du Menu : la feuille les propose ensemble.
+      await toucherEntree(pg, '[data-menu-choix="scanner"]', 'B');
       const voisins = await attendre(pg, () => !!document.querySelector('[data-scc-menu]') && !!document.querySelector('[data-fgs-menu]'), 30000);
       const ordre = voisins ? await pg.evaluate(() => { const a = document.querySelector('[data-scc-menu]'), f = document.querySelector('[data-fgs-menu]'); return a.parentElement === f.parentElement || a.closest('ul, [role="list"], section') === f.closest('ul, [role="list"], section'); }) : false;
       dit(voisins && ordre, 'B : « Scanner colis » est à côté de « Scanner photo » dans le Menu', JSON.stringify({ voisins, ordre }));
@@ -312,6 +314,7 @@ const tape = async (pg, n) => { await pg.fill('[data-scan-r-saisie]', n); await 
 
     // D — caméra refusée ⇒ la ligne qui dit quoi faire, la saisie ; le bon n° tapé ⇒ SA fiche ; le voisin ⇒ « aucun ».
     await scene(b, 'D', '390-sombre', TEL, true, { images: {}, cw: 8, ch: 8, refus: true }, 'menu', async ({ pg }, shot) => {
+      await toucherEntree(pg, '[data-menu-choix="scanner"]', 'D');
       await toucherEntree(pg, '[data-scc-menu]', 'D');
       const sans = await attendre(pg, () => document.querySelector('[data-scan-r]') && document.querySelector('[data-scan-r]').getAttribute('data-scan-r-camera') === 'sans', 10000);
       const p = await pg.evaluate(() => { const x = document.querySelector('[data-scan-r-sans-camera]'); const s = x && x.querySelector('.vrm-rtv-sanscam-sous'); const i = document.querySelector('[data-scan-r-saisie]');
