@@ -38,6 +38,7 @@ export default {
   "stats.cours2": "In progress ·",
   "stats.finalisePlateforme": "Completed by platform",
   "stats.totalFinalise": "Total completed",
+  "stats.autresSites": "Other sites",
   "stats.caVintedCompte": "Vinted turnover by account",
   "stats.detailCompteApparait": "The per-account detail appears once your sales are loaded.",
   "stats.moyennes": "Averages",

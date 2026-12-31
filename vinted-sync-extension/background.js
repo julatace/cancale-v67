@@ -6931,7 +6931,7 @@ const PLATEFORMES_BIENTOT = Object.freeze(['leboncoin', 'vestiaire']);
 const NOMS_BIENTOT = Object.freeze({ leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' });
 // Le nom d'une plateforme quelle que soit l'écriture (« lbc », « vc », « plat_leboncoin », « espace_vestiaire »).
 function plateformeBientotDe(site) {
-  const s = String(site == null ? '' : site).trim().toLowerCase().replace(/^(plat_|espace_)/, '');
+  const s = String(site == null ? '' : site).trim().toLowerCase().replace(/\s+/g, '').replace(/^(plat_|espace_)/, '');
   if (s === 'leboncoin' || s === 'lbc') return 'leboncoin';
   if (s === 'vestiaire' || s === 'vc' || s === 'vestiairecollective') return 'vestiaire';
   return '';

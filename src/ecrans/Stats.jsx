@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { regrouperCachees } from '../plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés : fondus en « Autres sites »
 import { comptesHorsTotauxLus, CLES_HORS_TOTAUX } from '../rolesComptes.js';   // (12 déc., lot chiffres-alignes) la population des totaux
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov., phase 2)
 import { MQ_TELEPHONE } from '../coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
@@ -667,7 +668,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   //    dataviz), et l'identité portée par les libellés — pas par la couleur seule.
   // Anneau par plateforme — CONSOMME caParPlateforme (§11), ne recalcule rien.
   const platParts=useMemo(()=>{
-    const arr=caParPlateforme(liveStats,lbcVentes,ebayCa,ebayCommandes,ventesVc,excluAutreDash).filter(p=>p.ca!=null && p.ca>0)
+    const arr=regrouperCachees(caParPlateforme(liveStats,lbcVentes,ebayCa,ebayCommandes,ventesVc,excluAutreDash), tr('stats.autresSites')).filter(p=>p.ca!=null && p.ca>0)   // (30 déc.) plateformes cachées : une part « Autres sites »
       .map(p=>({nom:p.nom, court:nomAffichePlat(p.nom), ca:p.ca}));
     const total=arr.reduce((s,p)=>s+p.ca,0);
     return {arr,total};
@@ -1048,7 +1049,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
           <div className="vrm-stats-comptes" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(min(320px,100%), 1fr))',gap:12,marginTop:4}}>
             <div data-stats-carte="plateformes" data-stats-plateformes data-notion="finalise" style={{...sCarte,paddingBottom:12}}>
               <div style={{...sTitre,marginBottom:8}}>{tr('stats.finalisePlateforme')}</div>
-              {plateformes.map(p => <div key={p.nom} data-stats-plat={p.nom} data-stats-plat-cents={p.ca==null?'':String(Math.round(p.ca*100))} data-stats-plat-au-moins={p.auMoins?'1':'0'}><Ligne label={nomAffichePlat(p.nom)} val={p.ca} note={p.note} part={p.ca!=null && totPlat>0 && plateformes.filter(x=>x.ca!=null).length>1 ? p.ca/totPlat : null}/></div>)}
+              {regrouperCachees(plateformes, tr('stats.autresSites')).map(p => <div key={p.nom} data-stats-plat={p.groupe ? 'autres' : p.nom} data-stats-plat-cents={p.ca==null?'':String(Math.round(p.ca*100))} data-stats-plat-au-moins={p.auMoins?'1':'0'}><Ligne label={nomAffichePlat(p.nom)} val={p.ca} note={p.note} part={p.ca!=null && totPlat>0 && plateformes.filter(x=>x.ca!=null).length>1 ? p.ca/totPlat : null}/></div>)}
               {/* Total = somme des plateformes captées = le CA global de l'onglet
                   Collectif (§11 : les deux écrans ne peuvent pas se contredire).
                   Affiché seulement quand ≥ 2 plateformes ont des ventes, sinon il

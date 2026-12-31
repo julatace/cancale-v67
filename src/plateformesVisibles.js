@@ -22,7 +22,7 @@ const PLATEFORMES_BIENTOT = Object.freeze(['leboncoin', 'vestiaire']);
 const NOMS_BIENTOT = Object.freeze({ leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' });
 // Le nom d'une plateforme quelle que soit l'écriture (« lbc », « vc », « plat_leboncoin », « espace_vestiaire »).
 function plateformeBientotDe(site) {
-  const s = String(site == null ? '' : site).trim().toLowerCase().replace(/^(plat_|espace_)/, '');
+  const s = String(site == null ? '' : site).trim().toLowerCase().replace(/\s+/g, '').replace(/^(plat_|espace_)/, '');
   if (s === 'leboncoin' || s === 'lbc') return 'leboncoin';
   if (s === 'vestiaire' || s === 'vc' || s === 'vestiairecollective') return 'vestiaire';
   return '';
@@ -43,3 +43,16 @@ export const nomsBientot = () => PLATEFORMES_BIENTOT.map((p) => NOMS_BIENTOT[p] 
 // Un TEXTE qui nomme une plateforme cachée (une ligne de « Quoi de neuf », une page d'aide) : il ne se montre pas.
 const MOTS_CACHES = Object.freeze({ leboncoin: /leboncoin|le bon coin|\blbc\b/i, vestiaire: /vestiaire/i });
 export const nommeCachee = (texte) => PLATEFORMES_BIENTOT.some((p) => MOTS_CACHES[p] && MOTS_CACHES[p].test(String(texte == null ? '' : texte)));
+
+// (30 déc., lancement) Une liste « par plateforme » (Statistiques) : les lignes des plateformes cachées sont FONDUES en une seule
+// ligne `nom` (« Autres sites ») — leur argent reste dans le total et dans la liste, sans les nommer. Rien de lu chez elles ⇒ aucune
+// ligne (comme un site pas branché). Un montant pas complet (`auMoins`, ou un prix inconnu chez l'une) reste « au moins ».
+export function regrouperCachees(lignes, nom) {
+  const vues = [], cachees = [];
+  for (const l of Array.isArray(lignes) ? lignes : []) (l && plateformeCachee(l.nom) ? cachees : vues).push(l);
+  if (!cachees.length) return vues;
+  const lues = cachees.filter((l) => l.ca != null && Number.isFinite(Number(l.ca)));
+  if (!lues.length) return vues;
+  const ca = Math.round(lues.reduce((t, l) => t + Number(l.ca) * 100, 0)) / 100;
+  return [...vues, { nom, ca, note: '', auMoins: lues.some((l) => !!l.auMoins), groupe: true }];
+}

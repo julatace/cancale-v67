@@ -45,7 +45,7 @@ const FICHIERS = [
   // (30 déc.) l'interrupteur visuel et ce qu'il cache
   'src/plateformesVisibles.js', 'src/natif/BientotLigne.jsx', 'src/navigation/espaces.js', 'src/nouveautes.js', 'src/nouveautesRegles.js', 'src/nouveautesLangues.js', 'src/dateParis.js',
   'src/nouveautesPubliques.js', 'src/connexions/toutesConnexions.js', 'src/parcoursNouveau/Demarrage.jsx', 'src/PublierPartout.jsx', 'src/publier/PublierDeuxSites.jsx',
-  'src/ecrans/Reglages.jsx', 'src/natif/PlateformeBientot.jsx', 'vinted-sync-extension/background.js', 'vinted-sync-extension/vrm-ui.js', 'vinted-sync-extension/vrm-visite.js',
+  'src/ecrans/Reglages.jsx', 'src/natif/PlateformeBientot.jsx', 'src/ecrans/Stats.jsx', 'vinted-sync-extension/background.js', 'vinted-sync-extension/vrm-ui.js', 'vinted-sync-extension/vrm-visite.js',
   'vinted-sync-extension/vrm-accueil.js', 'vinted-sync-extension/popup.js', 'src/i18n/index.js',
   ...['fr', 'en', 'es', 'it', 'de'].flatMap((l) => [`src/i18n/langues/${l}-accueil.js`, `src/i18n/langues/${l}/tarifs.js`, `src/i18n/langues/${l}/plateformesBientot.js`]),
 ];
@@ -80,6 +80,8 @@ const MUTATIONS = [
   ['visuel : Publier partout garde un site caché', 'src/plateformesOuvertesApp.js', "export const parmiProposes = (sites, garde) => parmiProposesRegle(sites, garde).filter((s) => !plateformeCachee(s));", "export const parmiProposes = parmiProposesRegle;"],
   ['visuel : démarrage sans ligne « Bientôt »', 'src/parcoursNouveau/Demarrage.jsx', "      <BientotLigne/>\n", ""],
   ['visuel : réglages Leboncoin dans Paramètres', 'src/ecrans/Reglages.jsx', "SITES_REGLAGES.filter((site) => !plateformeCachee(site)).map(", "SITES_REGLAGES.map("],
+  ['visuel : Statistiques nomment Leboncoin', 'src/ecrans/Stats.jsx', "{regrouperCachees(plateformes, tr('stats.autresSites')).map(", "{plateformes.map("],
+  ['visuel : la fonte perd un euro', 'src/plateformesVisibles.js', "  return [...vues, { nom, ca, note: '', auMoins: lues.some((l) => !!l.auMoins), groupe: true }];", "  return vues;"],
   ['visuel : ligne « Bientôt » cliquable', 'src/natif/BientotLigne.jsx', " aria-disabled=\"true\"", ""],
   ['extension : copie dérivée', 'vinted-sync-extension/vrm-ui.js', "const PLATEFORMES_BIENTOT = Object.freeze(['leboncoin', 'vestiaire']);", "const PLATEFORMES_BIENTOT = Object.freeze(['leboncoin']);"],
   ['extension : ligne Leboncoin dans l’Accueil', 'vinted-sync-extension/background.js', "  for (let i = sites.length - 1; i >= 0; i--) if (plateformeCachee(sites[i].site)) sites.splice(i, 1);", ""],
@@ -204,6 +206,14 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   if (PV) {
     dit(JSON.stringify(PV.PLATEFORMES_BIENTOT) === '["leboncoin","vestiaire"]', 'V l’interrupteur : Leboncoin et Vestiaire', JSON.stringify(PV.PLATEFORMES_BIENTOT));
     dit(['leboncoin', 'lbc', 'plat_leboncoin', 'espace_vestiaire', 'vc', 'Vestiaire'].every((x) => PV.plateformeCachee(x)) && !['vinted', 'ebay', 'kops', 'plat_ebay', ''].some((x) => PV.plateformeCachee(x)), 'V toute écriture du site (lbc, vc, plat_…, espace_…) ; Vinted, eBay, Kops jamais cachés');
+    {
+      const L = [{ nom: 'Vinted', ca: 100 }, { nom: 'Leboncoin', ca: 20.1 }, { nom: 'eBay', ca: null }, { nom: 'Vestiaire Collective', ca: 30.2, auMoins: true }];
+      const g = PV.regrouperCachees(L, 'Autres sites');
+      const somme = (l) => Math.round(l.reduce((t, x) => t + (x.ca == null ? 0 : x.ca * 100), 0));
+      dit(somme(g) === somme(L) && g.length === 3 && !g.some((x) => MOT.test(x.nom)) && g[2].nom === 'Autres sites' && g[2].auMoins === true && g[1].ca === null,
+        'V Statistiques : Leboncoin et Vestiaire fondus en « Autres sites », le total au centime près, « au moins » gardé', JSON.stringify(g));
+      dit(PV.regrouperCachees([{ nom: 'Vinted', ca: 5 }, { nom: 'Leboncoin', ca: null }, { nom: 'Vestiaire Collective', ca: null }], 'Autres sites').length === 1, 'V Statistiques : rien de lu chez eux ⇒ aucune ligne « Autres sites »');
+    }
     dit(PV.nomsBientot().join(', ') === 'Leboncoin, Vestiaire Collective', 'V la ligne « Bientôt » nomme les deux, de l’interrupteur', PV.nomsBientot().join(', '));
     // La copie de l'extension : le MÊME bloc, mot pour mot.
     const bloc = (t) => { const m = RE_BLOC.exec(t); return m ? m[0] : ''; };
@@ -257,7 +267,9 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   // Les TOTAUX : aucun module de calcul ne lit l'interrupteur (cacher est VISUEL, aucun euro ne sort d'un total).
   const lecteurs = execFileSync('git', ['-C', RACINE, 'ls-files', 'src', 'api'], { encoding: 'utf8' }).split('\n').filter((x) => /\.(jsx?|mjs)$/.test(x) && /plateformesVisibles/.test(lire(x)));
   const CALCUL = /(^|\/)(argent|compta|urssaf|benefice|ventes?(Faites|Declarables|Regle)|bilan|totaux?|dac7|stats?|declar|recettes|chiffres)[^/]*\.(m?js|jsx)$|^api\//i;
-  dit(lecteurs.length >= 8 && !lecteurs.some((f) => CALCUL.test(f) && !/plateformesVisibles\.js$/.test(f)), 'V les totaux : aucun module de calcul (argent, compta, URSSAF, bénéfice, ventes, bilan, stats, serveur) ne lit l’interrupteur', lecteurs.filter((f) => CALCUL.test(f)).join(', '));
+  // Statistiques : le seul écran de chiffres qui l'importe, pour FONDRE les lignes cachées à l'affichage (`regrouperCachees`), rien d'autre.
+  const affichageSeul = (f) => /^src\/ecrans\/Stats\.jsx$/.test(f) && /import \{ regrouperCachees \} from '\.\.\/plateformesVisibles\.js';/.test(lire(f)) && !/plateformeCachee|filtrerVisibles/.test(sansCommentaires(lire(f)));
+  dit(lecteurs.length >= 8 && !lecteurs.some((f) => CALCUL.test(f) && !/plateformesVisibles\.js$/.test(f) && !affichageSeul(f)), 'V les totaux : aucun module de calcul (argent, compta, URSSAF, bénéfice, ventes, bilan, stats, serveur) ne lit l’interrupteur', lecteurs.filter((f) => CALCUL.test(f)).join(', '));
   // L'extension : rien ne tourne en silence sur leurs pages, rien n'est nommé dans le panneau.
   const bg = lire('vinted-sync-extension/background.js').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');   // (les adresses « https://*.site/* » trompent sansCommentaires : on retire les lignes de commentaire seulement)
   dit(/acc\[b\.site\] === true && !plateformeCachee\(b\.site\)\)\.map\(enregistrementDe\)/.test(bg) && /pasSu\.includes\(b\.site\) && !plateformeCachee\(b\.site\)/.test(bg), 'V extension : aucun script enregistré sur leurs pages (et ceux d’avant retirés)');

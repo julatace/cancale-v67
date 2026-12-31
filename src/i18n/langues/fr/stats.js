@@ -38,6 +38,7 @@ export default {
   "stats.cours2": "En cours ·",
   "stats.finalisePlateforme": "Finalisé par plateforme",
   "stats.totalFinalise": "Total finalisé",
+  "stats.autresSites": "Autres sites",
   "stats.caVintedCompte": "CA Vinted par compte",
   "stats.detailCompteApparait": "Le détail par compte apparaît dès que tes ventes sont chargées.",
   "stats.moyennes": "Moyennes",
