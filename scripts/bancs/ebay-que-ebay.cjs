@@ -46,19 +46,20 @@ const api = (u, req) => {
   if (body.action === 'litiges') return { ok: true, paiement: [], reclamations: [], cas: [] };
   return { ok: true };
 };
+// Un écran resté sur « 12 % » n'a aucun montant : sans la coque montée, rien n'est jugé (faux vert vu le 31 déc., machine chargée).
 const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 120000 }).catch(() => {}); await pg.waitForSelector('.vrm-attente-coque', { state: 'detached', timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(3500); };
 const clic = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length); if (!e) return false; e.click(); return true; }, sel);
 // Les montants VISIBLES (texte rendu) de la colonne principale et des feuilles.
 const montants = (pg) => pg.evaluate(() => {
   const z = [document.querySelector('.vrm-main'), ...document.querySelectorAll('[role="dialog"]')].filter(Boolean).map((x) => x.innerText || '').join('\n');
   const l = [...z.matchAll(/(\d[\d\s\u202f\u00a0]*(?:[.,]\d+)?)\s*(k)?\s*€/gi)].map((m) => Number(m[1].replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')) * (m[2] ? 1000 : 1));
-  return { l, t: z.replace(/\s+/g, ' ').slice(0, 260), objectif: !!document.querySelector('.vrm-main [data-objectif]'), q: location.search };
+  return { monte: !!document.querySelector('.vrm-main') && !document.querySelector('.vrm-attente-coque') && z.trim().length > 20, l, t: z.replace(/\s+/g, ' ').slice(0, 260), objectif: !!document.querySelector('.vrm-main [data-objectif]'), q: location.search };
 });
 const PERMIS = new Set([0, 90, 70, 160, 80, 9.99, 19.99, 24.99]);   // rien · ses deux prix, leur somme, leur moyenne · les offres de VRM
 const cap = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
 async function juger(pg, t, nom) {
   const v = await montants(pg); const autres = [...new Set(v.l.filter((x) => !PERMIS.has(Math.round(x * 100) / 100)))];
-  dit(!autres.length && !v.objectif, `A ${t} ${nom} : aucun montant qui ne vient pas d'eBay`, { autres, objectif: v.objectif, q: v.q, t: v.t });
+  dit(v.monte && !autres.length && !v.objectif, `A ${t} ${nom} : aucun montant qui ne vient pas d'eBay`, { monte: v.monte, autres, objectif: v.objectif, q: v.q, t: v.t });
   await cap(pg, `${t}-${nom}`); return v;
 }
 async function largeur(nav, W, erreurs) {
@@ -108,8 +109,8 @@ const vuSite = (pg) => pg.evaluate(() => { const vis = (x) => x && x.getClientRe
   const esp = [...document.querySelectorAll('[data-n-onglets] [data-n-onglet]')].map((x) => x.getAttribute('data-n-onglet')); const lat = document.querySelector('nav.n-laterale [aria-current="page"]');
   return { ebay: /eBay/.test(tx), hote: esp.includes('favoris') ? 'vinted' : esp.includes('commandes') ? 'ebay' : lat ? lat.getAttribute('data-espace-site') : '', tache: h ? (h.getAttribute('data-colis-site') || h.getAttribute('data-tache-site')) : '', q: location.search, t: tx.replace(/\s+/g, ' ').slice(0, 160) }; });
 (async () => {
-  await new Promise((r) => srv.listen(PORT, r));
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }), erreurs = [];
+  if (process.env.BANC_SERVI !== '1') await new Promise((r) => srv.listen(PORT, r));   // BANC_SERVI=1 : un serveur tourne déjà sur BANC_PORT (vite, machine chargée)
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] }), erreurs = [];
   try { for (const W of (process.env.LARGEUR ? process.env.LARGEUR.split(',').map(Number) : [390, 1512])) await largeur(nav, W, erreurs); } catch (e) { dit(false, 'le banc va au bout', String(e && e.stack || e)); }
   dit(!erreurs.length, 'Z aucune erreur de page', erreurs.slice(0, 5));
   await nav.close(); try { srv.close(); } catch (_) {}
