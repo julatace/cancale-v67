@@ -803,7 +803,7 @@
 :root body .n-delai.is-presse .n-delai-texte { font-weight: 700; }
 /* (21 déc., Julien : « comme dans Kops, un rond qui se remplit ») l'anneau SE REMPLIT (AnneauDelai) : remplissage doux au premier
    affichage et à chaque minute ; neutre, l'accent seulement vers la fin (.is-presse) ; mouvement réduit ⇒ aucune transition. */
-:root body .n-delai .n-delai-remplit { transition: stroke-dashoffset 900ms cubic-bezier(.22, 1, .36, 1); }
+:root body .n-delai .n-delai-remplit { transition: stroke-dashoffset 300ms cubic-bezier(.22, 1, .36, 1); }
 @media (prefers-reduced-motion: reduce) { :root body .n-delai .n-delai-remplit { transition: none; } }
 /* l'anneau sur la ligne du transporteur : il ne rétrécit jamais, le nom du transporteur se coupe avant lui. */
 :root body .av3-sous-logo > span:not(.av3-sous-anneau) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

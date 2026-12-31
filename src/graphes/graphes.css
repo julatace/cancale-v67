@@ -314,7 +314,7 @@ html body .gx .gx-nom { font: 500 13px/20px var(--n-police); letter-spacing: .00
 @keyframes gx-squelette { from { background-position: 100% 0; } to { background-position: 0 0; } }
 /* l'entrée : les cartes montent d'un souffle, l'une après l'autre (les huit premières seulement) */
 @keyframes gx-entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.gx-scene > .gx-carte, .gx-liste, .gx-grille > .gx-cadre > .gx-carte { animation: gx-entree .34s cubic-bezier(.2, .7, .2, 1) both; }
+.gx-scene > .gx-carte, .gx-liste, .gx-grille > .gx-cadre > .gx-carte { animation: gx-entree .28s cubic-bezier(.2, .7, .2, 1) both; }
 .gx-liste { animation-delay: .04s; }
 .gx-grille > .gx-cadre:nth-child(1) > .gx-carte { animation-delay: .06s; } .gx-grille > .gx-cadre:nth-child(2) > .gx-carte { animation-delay: .09s; }
 .gx-grille > .gx-cadre:nth-child(3) > .gx-carte { animation-delay: .12s; } .gx-grille > .gx-cadre:nth-child(4) > .gx-carte { animation-delay: .15s; }

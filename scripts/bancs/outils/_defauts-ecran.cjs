@@ -42,7 +42,10 @@ const DEFAUTS = (opt) => {
   // 3. Une image, une icône ou une pastille coupée par sa boîte ; une image vide.
   const IM = [...document.querySelectorAll('img, svg, [data-logo-site], .n-v4-vig')].filter((e) => vu(e) && !(e.parentElement && e.parentElement.closest('svg')));
   const C = [];
-  for (const e of IM) { const r = e.getBoundingClientRect(); if (r.width < 6 || r.height < 6 || r.bottom <= o.haut || r.top >= o.bas || r.right <= 0 || r.left >= innerWidth) continue; const c = coupe(e, r); if (!c || c.rien) continue; C.push({ e, r: c });
+  // Une icône se juge sur son DESSIN : le blanc autour du trait (4 px d'une flèche, souvent) peut sortir de la boîte, rien ne manque.
+  const dessin = (e) => { const b = e.getBoundingClientRect(); if (e.tagName !== 'svg') return b; const L = [...e.querySelectorAll('path,line,polyline,polygon,circle,rect,ellipse,use,text')].map((x) => x.getBoundingClientRect()).filter((x) => x.width + x.height > 0); if (!L.length) return b;
+    const q = Math.max(b.left, Math.min(...L.map((x) => x.left)) - 1), h = Math.max(b.top, Math.min(...L.map((x) => x.top)) - 1), d = Math.min(b.right, Math.max(...L.map((x) => x.right)) + 1), f = Math.min(b.bottom, Math.max(...L.map((x) => x.bottom)) + 1); return d - q > 2 && f - h > 2 ? new DOMRect(q, h, d - q, f - h) : b; };
+  for (const e of IM) { const r = dessin(e); if (r.width < 6 || r.height < 6 || r.bottom <= o.haut || r.top >= o.bas || r.right <= 0 || r.left >= innerWidth) continue; const c = coupe(e, r); if (!c || c.rien) continue; C.push({ e, r: c });
     // Une photo qui REMPLIT sa case (recadrée exprès) n'est pas une pastille coupée.
     const cb = c.par ? c.par.getBoundingClientRect() : null, remplit = cb && r.left <= cb.left + 1 && r.right >= cb.right - 1 && r.top <= cb.top + 1 && r.bottom >= cb.bottom - 1;
     if (c.par && !remplit && !c.defile && r.width <= 48 && (r.height - (c.bottom - c.top) > 3 || r.width - (c.right - c.left) > 3)) out.push({ quoi: 'pastille-coupee', ou: nom(e), par: nom(c.par), y: Math.round(r.top), px: Math.round(Math.max(r.height - (c.bottom - c.top), r.width - (c.right - c.left))) });

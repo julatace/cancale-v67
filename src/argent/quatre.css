@@ -70,7 +70,7 @@
 .n-v4a-cote-attente > i { flex: 1 1 0; border-radius: 8px; border: 1px solid rgb(127 127 127 / .3); }
 /* (29 déc., v18-statsdesign) Les quatre carrés dans la langue des graphiques : même carte, même rayon, chiffre en affiche ; l'écart ne se
    montre que s'il compare vraiment (« pas de comparaison » garde sa place, invisible : rien ne saute). */
-.q4 .q4-c { border-radius: 12px; border-color: var(--gx-bord, rgb(127 127 127 / .3)); background: var(--gx-carte, transparent); animation: gx-entree .34s cubic-bezier(.2, .7, .2, 1) both; }
+.q4 .q4-c { border-radius: 12px; border-color: var(--gx-bord, rgb(127 127 127 / .3)); background: var(--gx-carte, transparent); animation: gx-entree .28s cubic-bezier(.2, .7, .2, 1) both; }
 .q4 .q4-c:nth-child(2) { animation-delay: .03s; } .q4 .q4-c:nth-child(3) { animation-delay: .06s; } .q4 .q4-c:nth-child(4) { animation-delay: .09s; }
 .q4 .q4-n { font-weight: 650; letter-spacing: -.03em; font-feature-settings: "tnum" 1; }
 .q4 .q4-ev[data-q4-ecart=""] { visibility: hidden; }

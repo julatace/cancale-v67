@@ -10,7 +10,7 @@
 //  F6 rien ne déborde de côté ;  F7 aucun champ sous 16 px (Safari zoome) ;  F8 aucun texte coupé net ;
 //  F9 défilée jusqu'en bas, son dernier bouton est entier, au-dessus de la zone sûre ;  F10 chaque contrôle et la feuille ont un nom (lecteur d'écran) ;
 //  E1 l'écran ne déborde pas ;  E2 défilé jusqu'en bas, son dernier bouton n'est pas sous la barre ;  E3 champs ≥ 16 px ;
-//  E4 aucun texte coupé net ;  E5 chaque contrôle a un nom ;  E6 aucune erreur de page ;  E7 cibles ≥ 44 pt.
+//  L1 la loupe : le champ, « Fermer » et les résultats sous l'encoche, rien devant ;  E4 aucun texte coupé net ;  E5 chaque contrôle a un nom ;  E6 aucune erreur de page ;  E7 cibles ≥ 44 pt.
 // Jugé sur des positions, jamais sur un libellé. ECRANS=journee,ventes · LANGUE=de · TEXTE=tresGrand · BOUTONS=40 · SHOTS=dossier ·
 // FICHIER=rapport.json · BANC_DIST=<autre build> · BASE=volume · VUES=0 (écrans seuls).
 'use strict';
@@ -56,7 +56,10 @@ const OUTILS = () => {
   T.deborde = (z) => { const o = []; for (const e of z.querySelectorAll('button,p,span,h1,h2,h3,div,input,section,li')) { if (!vu(e)) continue; const r = e.getBoundingClientRect(); if (r.right <= innerWidth + 1.5 && r.left >= -1.5) continue; let roule = false; for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll|hidden|clip/.test(s.overflowX)) { roule = true; break; } } if (!roule) o.push(`${e.tagName}.${String(e.className).slice(0, 40)} ${Math.round(r.left)}…${Math.round(r.right)}`); if (o.length > 3) break; } return o; };
   T.defileur = (z) => [z, ...z.querySelectorAll('*')].filter((e) => { const s = getComputedStyle(e); return /auto|scroll/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 8 && e.clientHeight > 120 && vu(e); }).sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth)[0] || null;
   // Défilé jusqu'en bas : le dernier bouton est-il entier et touchable, au-dessus de `bas` ?
-  T.dernier = (z, bas) => { const L = [...z.querySelectorAll('button,a[href],input,textarea,select,[role="button"]')].filter(vu).filter((e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.top < innerHeight + 200 && !e.disabled && s.pointerEvents !== 'none' && r.left < innerWidth && r.right > 0; }); if (!L.length) return null; const d = L.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0], r = d.getBoundingClientRect(), c = T.cible(d); return { bas: Math.round(r.bottom), ok: c.ok && r.bottom <= bas + 1, par: c.par, e: `${d.tagName}.${String(d.className).slice(0, 40)}`, t: (d.innerText || T.nom(d)).trim().slice(0, 30) }; };
+  T.dernier = (z, bas) => { const L = [...z.querySelectorAll('button,a[href],input,textarea,select,[role="button"]')].filter(vu).filter((e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.top < innerHeight + 200 && !e.disabled && s.pointerEvents !== 'none' && r.left < innerWidth && r.right > 0; }); if (!L.length) return null; L.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom);
+    // Un geste caché SOUS sa propre rangée (« Baisser », révélé en glissant) n'est pas recouvert : on juge le suivant.
+    const sous = (e) => { const r = e.getBoundingClientRect(), y = r.top + r.height / 2; if (r.bottom > bas || y > innerHeight) return false; const h = document.elementFromPoint(r.left + r.width / 2, y); if (!h || e === h || e.contains(h) || h.contains(e)) return false; for (let p = e.parentElement, k = 0; p && p !== z && k < 4; p = p.parentElement, k++) if (p.contains(h)) return true; return false; };
+    const d = L.find((e) => !sous(e)) || L[0], r = d.getBoundingClientRect(), c = T.cible(d); return { bas: Math.round(r.bottom), ok: c.ok && r.bottom <= bas + 1, par: c.par, e: `${d.tagName}.${String(d.className).slice(0, 40)}`, t: (d.innerText || T.nom(d)).trim().slice(0, 30) }; };
 };
 const eteinte = async (pg, cle) => { for (let i = 0; i < 16; i++) { await pg.waitForTimeout(60); const c = await pg.evaluate(() => { const d = window.__t.dessus(); return d ? window.__t.cle(d) : ''; }); if (c !== cle) return true; } return false; };
 const shot = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, nom.replace(/[^\w-]+/g, '_').slice(0, 90) + '.png') }).catch(() => {}); };
@@ -124,6 +127,18 @@ async function ecran(pg, tab, vues, erreurs) {
   dit(erreurs.length === n0, 'E6', tab, erreurs.slice(n0, n0 + 2));
 }
 
+// La loupe, sur un écran : le champ et « Fermer » se voient et se touchent sous l'encoche, avant et après la frappe, et « Fermer » ferme.
+async function loupe(pg, tab) {
+  await aller(pg, tab); await pg.evaluate(() => window.dispatchEvent(new Event('vrm:recherche-ouvrir')));
+  const la = await pg.waitForSelector('[data-recherche-panneau]', { timeout: 6000 }).then(() => true, () => false); if (!la) return dit(false, 'L1', tab, 'la loupe ne s’ouvre pas');
+  const voir = () => pg.evaluate(() => { const T = window.__t, i = document.querySelector('.vrm-hdr-recherche input'), f = document.querySelector('.vrm-hdr-recherche-fermer'), p = document.querySelector('[data-recherche-panneau]'); if (!i || !f || !p) return { ok: false, manque: true };
+    const a = i.getBoundingClientRect(), c = T.cible(i), g = T.cible(f), h = p.getBoundingClientRect(); return { ok: c.ok && g.ok && g.h >= 43 && a.top >= 57 && h.top >= a.bottom - 1 && h.top < a.bottom + 40, champ: Math.round(a.top), panneau: Math.round(h.top), parChamp: c.par, parFermer: g.par }; });
+  await pg.waitForTimeout(500); const v = await voir(); dit(v.ok, 'L1', tab, v); await shot(pg, `l-${tab}`); if (v.manque) return;
+  await pg.fill('.vrm-hdr-recherche input', 'Salomon').catch(() => {}); await pg.waitForTimeout(900); const w = await voir(); dit(w.ok, 'L1', tab + ' (une recherche)', w); await shot(pg, `l-${tab}-mot`);
+  await pg.evaluate(() => { const f = document.querySelector('.vrm-hdr-recherche-fermer'); if (f) f.click(); }); await pg.waitForTimeout(400);
+  dit(!(await pg.$('[data-recherche-panneau]')), 'L1', tab, '« Fermer » ne ferme pas la loupe');
+}
+
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await lancer(PW, { executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
@@ -133,7 +148,7 @@ async function ecran(pg, tab, vues, erreurs) {
   await pg.addInitScript(OUTILS); await pg.addInitScript((l) => { try { localStorage.setItem('vrm_langue', l); } catch (_) {} window.open = () => null; }, LANGUE);
   await pg.goto(`http://localhost:${P.PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }); await P.pret(pg); await calme(pg);
   const vues = new Set();
-  for (const t of ECRANS) { const t0 = Date.now(); try { await ecran(pg, t, vues, o.erreurs); } catch (e) { dit(false, 'X', t, String(e.message).slice(0, 200)); } console.log(`— ${t} : ${mesures[t] ? mesures[t].boutons : '?'} boutons, ${vues.size} feuilles vues, ${Math.round((Date.now() - t0) / 1000)} s`); }
+  for (const t of ECRANS) { const t0 = Date.now(); try { await ecran(pg, t, vues, o.erreurs); if (/^(journee|ventes|annonces|garage|argent|messages|settings)$/.test(t)) await loupe(pg, t); } catch (e) { dit(false, 'X', t, String(e.message).slice(0, 200)); } console.log(`— ${t} : ${mesures[t] ? mesures[t].boutons : '?'} boutons, ${vues.size} feuilles vues, ${Math.round((Date.now() - t0) / 1000)} s`); }
   await nav.close(); P.srv.close();
   if (E.FICHIER) fs.writeFileSync(E.FICHIER, JSON.stringify({ rouges, vues: [...vues], ok }, null, 1));
   console.log(`\n${rouges.length ? '✗' : '✅'} banc iphone-touche-tout (${NAVIGATEUR}, ${LANGUE}${TEXTE ? ', ' + TEXTE : ''}) : ${ok} vert(s), ${rouges.length} rouge(s), ${vues.size} feuilles`);

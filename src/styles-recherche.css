@@ -112,8 +112,8 @@ html body [data-cible-eclaire][data-cible-eclaire]:not(#_):not(#_) {
    4. Les phrases de méthode (« Je cherche un N°. », « Correspondance exacte… ») : pour le lecteur d'écran seul.
    5. Le champ : un filet fin, plus un cadre noir épais doublé de blanc (voir la couche vrm-a11y plus bas).
    ════════════════════════════════════════════════════════════════════════════ */
-:root .vrm-recherche-panneau [data-recherche-groupe] > .vrm-recherche-ligne:first-of-type { border-top-left-radius: var(--n-r-carte, 12px) !important; border-top-right-radius: var(--n-r-carte, 12px) !important; }
-:root .vrm-recherche-panneau [data-recherche-groupe] > .vrm-recherche-ligne:last-of-type { border-bottom-left-radius: var(--n-r-carte, 12px) !important; border-bottom-right-radius: var(--n-r-carte, 12px) !important; }
+:root .vrm-recherche-panneau :is([data-recherche-groupe], [data-recherche-suggestions]) > .vrm-recherche-ligne:first-of-type { border-top-left-radius: var(--n-r-carte, 12px) !important; border-top-right-radius: var(--n-r-carte, 12px) !important; }
+:root .vrm-recherche-panneau :is([data-recherche-groupe], [data-recherche-suggestions]) > .vrm-recherche-ligne:last-of-type { border-bottom-left-radius: var(--n-r-carte, 12px) !important; border-bottom-right-radius: var(--n-r-carte, 12px) !important; }
 :root .vrm-recherche-panneau .vrm-recherche-ligne[data-recherche-resultat="action"] > div:first-child {
   width: 32px !important; height: 32px !important; min-width: 32px !important; margin-inline: 6px; border-radius: 9px !important;
   background: color-mix(in srgb, var(--n-encre, #0E0F12) 7%, transparent) !important;
