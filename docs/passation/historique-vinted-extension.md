@@ -1912,3 +1912,20 @@ chez Vinted (une requête, sur son clic, budget de lecture et onglet du compte) 
 
 <!-- déplacé tel quel de CLAUDE.md §9 le 30 déc. (lancement), pour tenir sous 60 Ko -->
 - **28 déc. · L'extension lit l'annonce (`lireannonce`, 5.818)** : couleur, photos, description relues par la page, jamais « ouvre-la sur Vinted » ; Vinted sans le champ ⇒ « Modifier les articles » · `audit-lire-annonce` · geste : aucun.
+
+## 31 déc. 2026 — « Limite d'actions de l'heure atteinte » après deux republications (`<limite-dite-regle>`, `<prudence-suppression-regle>`)
+
+Julien (5.822.3, photo de la carte Republier : « Republication 1 sur 7 · Limite d'actions de l'heure atteinte sur ce compte. Reprend tout seul à 14:12 ») : « pas normal, j'ai deux articles qui ont été republiés dans cette heure ».
+
+**Mesuré en base (lecture seule)** :
+- le compte de la série a été **relié à VRM le 30 déc. à 19:27 UTC** (`vinted_accounts.created_at`), compte Vinted ancien (725 avis) dont la date de création n'est pas lue ⇒ **montée en douceur** (discrétion, point 7, validée le 12 nov.) : **10 actions/heure la 1re semaine**, réserve de ses clics 5 ⇒ **5 places pour l'automatique** ; une republication réserve 3 places (brouillon, suppression, mise en ligne) ⇒ **une seule republication automatique par heure** ; la 2ᵉ (3 + 3 > 5) attend la sortie de la 1re place de l'heure. La ligne `actions_compte_…` le publiait (`montee: 10`), la carte ne disait que « Limite de l'heure atteinte ». Ce n'est PAS la prudence ni les favoris (aucun favori, `so.favori` vide).
+- sur un AUTRE compte, la prudence posée à 10:42 UTC par la 5.821.3 sur un **403 JSON « Accès refusé » (code 106) de `POST /api/v2/items/:n/delete`** (annonce déjà partie), sans défi : 20 actions/heure jusqu'au lendemain 10:42.
+- Compté par republication (chemin `vintedPageRepub`) : **3 places** réservées d'un coup avant le 1er geste (attributs, photos, relectures non comptés ; la mise en ligne planifiée reprend sa place si elle a été rendue, jamais une 4ᵉ). Un message à un favori : 2 places (demande + message), 3 avec offre, les places non écrites rendues. Ces comptes sont des écritures réelles : rien changé.
+
+**Fait (aucun plafond, défaut ni garde changé)** :
+- `compterActionUn` rend `limite` sur un refus de l'heure : compte / plafond appliqué, places demandées, SON réglage, la réserve, LA cause qui fixe le chiffre (`montee`, `prudence`, `autres`, `sante`, `precieux`, sinon son réglage) et ce qui a pris les places (registre `vrmActionsSortes`, à côté du compteur, qui ne compte rien ; autres navigateurs = « autre navigateur »). Texte, carte (`limite.t`, rendue par le fond dans les 5 langues : rien de plus injecté dans les pages, budget A4) et journal du robot (`rj.e_plafond_lim*`, `rj.lc.*`, `rj.ls.*`, `RJ_RAISONS` `plafond-montee`…) : « Limite de l’heure : 3/5, ce geste en prend 3 (compte neuf pour VRM : 10/h cette semaine, 5 gardées pour tes clics) · 3 republication ».
+- Un refus en prudence rend SON heure (`attendreMs`) : la série attend et repart (avant : sans heure, elle ne pouvait pas attendre).
+- `prudenceSuppressionAncienne` : une prudence dont la SEULE cause est un 403 sans défi sur la suppression, noté par une version d'avant la relecture (< 5.822.3), jamais prolongée, aucun autre refus depuis, est levée (la jauge republiée). Tout autre cas : elle tient.
+- Preuve : `scripts/audit-plafond-dit.cjs` (34 verts ; 18 rouges sur 159c299341 ; `--prouve` 7 mutations rouges).
+
+**À décider par Julien** : la montée en douceur s'applique à un compte ANCIEN qu'il vient de relier à VRM (règle « relié à VRM depuis moins de 4 semaines »). La garder, ou ne l'appliquer qu'aux comptes Vinted récents / avec peu d'avis ? Rien n'est changé sans sa décision.
