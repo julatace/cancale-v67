@@ -7334,6 +7334,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       etatMiseAJour({ attendre: true }).then((m) => sendResponse(Object.assign({ ok: true }, m)), () => sendResponse({ ok: false }));
       return true;
     }
+    if (msg && ['vrm-badge', 'vrm-action', 'vrm-pilule', 'vrm-capte'].includes(msg.from) && msg.action === 'remettreEnLigne') { remettreEnLigne(msg).then(sendResponse, () => sendResponse({ ok: false })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'toutArreter') {
       // 29 déc. (<geste-delibere>) : un ARRÊT venu d'une page porte la preuve de SON geste voulu ; sans elle, rien n'est posé.
       if (msg.on === true && msg.delibere !== true) { noterDiag('arret_sans_geste'); sendResponse({ ok: false, code: 'geste', raison: 'Rien n’est arrêté : touche « Tout arrêter » toi-même.' }); return true; }
@@ -11689,6 +11690,8 @@ let _sessionRenouvP = null;
 //    un onglet où il est (hors de l'onglet de travail) ni une page où il écrit une annonce. Rien pendant une pause, une vérification
 //    ou « Tout arrêter ». La session pas revenue après le rechargement ⇒ Vinted veut qu'il se connecte : c'est dit (`sessionAToi`).
 const SESSION_RENOUV_RATES = 'vrmSessionRenouvRates', SESSION_RENOUV_RATES_MAX = 3;
+let _ratesSession = true;   // une réponse normale de SA page efface le compte des rechargements pour rien
+async function sessionRepond(qui) { if (!_ratesSession) return; try { const uid = String(await uidDeQui(qui) || ''), m = await lireLocal(SESSION_RENOUV_RATES); if (m[uid]) { delete m[uid]; await chrome.storage.local.set({ [SESSION_RENOUV_RATES]: m }); } _ratesSession = Object.keys(m).length > 0; } catch (_) {} }
 async function sessionAToi(uid) { try { const r = (await lireLocal(SESSION_RENOUV_RATES))[String(uid)]; return !!(r && Number(r.n) > 0); } catch (_) { return false; } }
 async function serieVintedEnCours(uid) {
   const u = String(uid);
@@ -11748,18 +11751,18 @@ function renouvelerSessionPage(qui) {
     m[uid] = Date.now(); try { await chrome.storage.local.set({ [SESSION_RENOUV]: m }); } catch (_) { return false; }
     try { await chrome.tabs.reload(t.id); } catch (_) { noterDiag('session_renouv_rechargement_rate'); return false; }
     noterDiag('session_renouv_recharge');
-    let ok = false, charge = 0; const t0 = Date.now(), fin = t0 + SESSION_ATTENTE_MS;
+    let ok = false, neuve = false, charge = 0; const t0 = Date.now(), fin = t0 + SESSION_ATTENTE_MS;
     while (Date.now() < fin) {
       await new Promise((r) => setTimeout(r, 400));
       const apres = await getCookie(domaine, 'access_token_web').catch(() => null);
-      if (apres && apres !== avant) { ok = compteDuJeton(apres) === String(uid) && !(finDeSession(apres) > 0 && finDeSession(apres) - Date.now() < SESSION_MARGE_MS); break; }
+      if (apres && apres !== avant) { neuve = true; ok = compteDuJeton(apres) === String(uid) && !(finDeSession(apres) > 0 && finDeSession(apres) - Date.now() < SESSION_MARGE_MS); break; }
       let x = null; try { x = await chrome.tabs.get(t.id); } catch (_) { break; }
       if (!charge) { if (x && x.status === 'complete' && Date.now() - t0 > 1500) charge = Date.now(); }
       // La page est chargée et Vinted garde le MÊME jeton, encore valable, du même compte : la page l'accepte ⇒ UN essai de plus.
       else if (Date.now() - charge > 4000) { ok = !!apres && compteDuJeton(apres) === String(uid) && finDeSession(apres) - Date.now() > SESSION_MARGE_MS; break; }
     }
     if (ok) await attendreOnglet(t.id, null, 20000).catch(() => null);
-    try { if (ok) delete rates[uid]; else rates[uid] = { n: (r0 ? Number(r0.n) || 0 : 0) + 1, at: Date.now() }; await chrome.storage.local.set({ [SESSION_RENOUV_RATES]: rates }); } catch (_) {}
+    try { _ratesSession = !(ok && neuve); if (ok && neuve) delete rates[uid]; else rates[uid] = { n: (r0 ? Number(r0.n) || 0 : 0) + 1, at: Date.now() }; await chrome.storage.local.set({ [SESSION_RENOUV_RATES]: rates }); } catch (_) {}
     noterDiag(ok ? 'session_renouvelee' : 'session_renouv_ratee');
     if (ok) { const k = await lireLocal(SESSION_RENOUV_OK); k[uid] = Date.now(); try { await chrome.storage.local.set({ [SESSION_RENOUV_OK]: k }); } catch (_) {} await leverDeconnecte(uid); }
     return ok;
@@ -11790,13 +11793,14 @@ async function empreinteSessionPage(uid, domaine) { try { const t = (await jeton
 // true = prête ; false = pas prête OU pas su (« pas su » ne vaut jamais « oui »). `avant` : l'empreinte du jeton refusé.
 async function sessionPagePrete(uid, domaine, avant = '') {
   const u = String(uid || ''); if (!/^\d{1,20}$/.test(u)) return false;
-  try { const e = (await lireLocal('vrmCaptcha'))[u]; if (e && Number(e.depuis) > 0) return false; } catch (_) { return false; }
+  let deco = false; try { const e = (await lireLocal('vrmCaptcha'))[u]; if (e && Number(e.depuis) > 0) { if (e.quoi !== 'deconnecte' || !avant) return false; deco = true; } } catch (_) { return false; }
   try { if (await robotDeLaRequete(u)) return false; } catch (_) { return false; }
   let x = null; try { x = await jetonPageDuCompte(u, domaine); } catch (_) { x = null; }
   if (!x || !x.tok) return false;
   const c = compteDuJeton(x.tok); if (c && c !== u) return false;
   const f = finDeSession(x.tok); if (f > 0 && f - Date.now() < SESSION_MARGE_MS) return false;
   if (avant && empreinteJeton(x.tok) === String(avant)) return false;
+  if (deco) await leverDeconnecte(u);   // 31 déc. : une session NEUVE du même compte prouve qu'il est reconnecté — l'arrêt « déconnecté » n'a plus lieu d'être
   return true;
 }
 // L'article de la série qui attend la session (le sien d'abord), ou null.
@@ -11855,7 +11859,7 @@ async function freinsReponseVinted(r, quoi, qui, req) {
   //    une réponse réussie de l'onglet sur ce compte le lève.
   //    5.817 (<session-page-regle>) : la session renouvelée par la page de Vinted d'abord ; l'arrêt seulement si elle ne l'est pas.
   if (r && r.viaPage && Number(r.status) === 401) { if (await renouvelerSessionPage(qui)) r.sessionRenouvelee = true; else await poserArret(qui, 'deconnecte', 401); }
-  else if (r && r.viaPage && r.ok) await leverDeconnecte(qui);
+  else if (r && r.viaPage && r.ok) { await leverDeconnecte(qui); await sessionRepond(qui); }
   // 31 déc. (<verif-prouvee-regle>) : une réponse NORMALE de SA page (2xx, JSON lu) prouve que Vinted ne la bloque pas — un arrêt de
   //    vérification resté posé (d'une version d'avant, d'un faux signe) tombe par la MÊME preuve qu'une capture de la page
   //    (`noterLuNormal` : seulement une réponse venue plus de 15 s après l'arrêt), la couche de sécurité aussi (`secuLectureNormale`).
@@ -30655,7 +30659,7 @@ async function vintedPageRepub(acc, adresse, corps, options = {}) {
   return r0;
 }
 // <photo-repub-regle> Aucune réponse LUE de Vinted (statut 0 : la page n'a rien rendu, délai dépassé, réseau) — jamais « refusée ».
-const photoSansReponse = (r) => !r || (!r.ok && !(Number(r.status) > 0));
+const photoSansReponse = (r) => !r || (!r.ok && (!(Number(r.status) > 0) || Number(r.status) >= 500));   // 31 déc. : 500 = le site n'a pas pu, jamais « refusée »
 // (29 déc., contresens #13) LA MÊME RÈGLE pour une baisse de prix, une modification, les vacances : sans statut LU (0, absent,
 //    pas de réponse du tout), Vinted n'a rien dit — jamais « Vinted a refusé (0) » ni « (pas de réponse) ». `reponse` : la forme
 //    rendue par `modifEnPlacePage` (`{ refus, status, reponse }`).
@@ -32766,6 +32770,21 @@ async function noterDerniereMiseEnLigne(uid) {
 // L'atelier apprend l'issue de SA mise en ligne planifiée (la paire « planifiee » de CE compte) ; écrit hors du tick de
 // l'atelier (`_atelierEnVol` tenu le temps de l'écriture).
 // <session-attente-regle> l'article de la série dont la mise en ligne attend la session de SA page : marqué (la carte le dit, une phrase).
+// <arret-net-regle> « Remettre en ligne » : SON toucher sur UN article dont l'ancienne est supprimée et le brouillon prêt (après « Tout
+//    arrêter ») — celui-là seul part, le reste demeure arrêté. Le brouillon est relu chez Vinted avant l'envoi, comme toujours.
+async function remettreEnLigne(msg) {
+  const id = String((msg && msg.id) || '');
+  if (!/^\d{4,15}$/.test(id) || msg.confirme !== true) return { ok: false, code: 'confirmation' };
+  let r = null; try { r = await modifierAttente((cur) => { const x = cur[id]; if (!x) return 'rien'; if (x.enCoursLe) return 'encours'; cur[id] = { ...x, tenuTout: null, parLui: Date.now(), du: Date.now() }; return 'ok'; }); } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+  if (r === 'rien') {
+    const a = await atelierEtat(); if (!a || !(a.paires || {})[id]) return { ok: false, code: 'rien' };
+    const x = await executerCommande({ cmd: 'reprendreRepub', uid: String(a.uid), id, confirme: true }).catch(() => null);
+    return { ok: !!(x && x.accepte), code: String((x && x.code) || ''), raison: String((x && x.raison) || '') };
+  }
+  noterDiag('remettre_en_ligne_clic');
+  if (r === 'ok') sansRejet(miseEnLigneTick(), 'remettre_en_ligne');
+  return { ok: true };
+}
 async function atelierSessionAttente(job, on) {
   const aToi = on ? await sessionAToi(job.uid) : false;
   try { await modifierAtelier((cur) => { const p = cur && cur.paires && cur.paires[String(job.id)]; if (!p || String(cur.uid) !== String(job.uid) || p.etape !== 'planifiee') return null; const n = Object.assign({}, p); if (on) { n.session = true; n.cause = 'session'; if (aToi) n.sessionToi = true; } else { delete n.session; delete n.sessionToi; } cur.paires[String(job.id)] = n; return cur; }); } catch (_) {}
@@ -33319,6 +33338,14 @@ async function finRepubBrouillon(acc, job) {
       noterDiag('republier_mise_en_ligne_401');
       await rendre1(); await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, cause: 'session-401' });
       return { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, code: 'session-vinted', raison: "Session Vinted expirée : le brouillon est rangé mais pas encore en ligne. " + RAISON_SESSION_ATTEND };
+    }
+    // <serie-tient-regle> 31 déc. : 429 / 403 à la mise en ligne = la PAUSE de Vinted, pas un refus de l'annonce. Avant : l'article (déjà
+    //    supprimé) restait hors ligne jusqu'à SON geste. La pause tient ; à sa fin, le MÊME brouillon est relu puis mis en ligne, seul.
+    if (!rcV.ok && freinVinted(Number(rcV.status))) {
+      noterDiag(`republier_mise_en_ligne_pause_${rcV.status}`);
+      await rendre1(); await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, cause: `mise-en-ligne-pause-${rcV.status}`, envoi: null });
+      const pz = await pauseVinted().catch(() => null);
+      return { refaire: true, passager: true, code: 'vinted-pause', statut: Number(rcV.status), ...(pz ? { jusqua: Number(pz.jusqua) } : {}), accepte: true, etape: 'brouillon-a-refaire', draftId, raison: "l'ancienne annonce est supprimée et le brouillon est prêt : Vinted demande de ralentir, VRM le met en ligne seul à la fin de la pause." };
     }
     if (!rcV.ok) {
       noterDiag(`republier_mise_en_ligne_refusee_${rcV.status}`);
@@ -39788,7 +39815,7 @@ async function finirEntreeFile(id, e0, r, err) {
   });
 }
 async function executerEntree(id, uid, e0, fn) {
-  _fileCourante = { id, uid, debut: Date.now() };
+  _fileCourante = { id, uid, debut: Number(e0 && e0.depot) || Date.now() };   // l'heure du DÉPÔT : une action qui attendait son tour quand il a tout arrêté ne part pas (<arret-net-regle>)
   let r, err = null, garde = null;
   try {
     // 5.469 (« Mode ordinateur allumé », revue du 30 nov.) : le TOUR d'écriture est tenu pendant TOUTE l'action, pas
@@ -39843,7 +39870,7 @@ async function dansFile(meta, fn) {
         e.etat = 'cours'; e.debut = Date.now(); return 'go';
       });
       if (go === 'retiree') return refusFile('retiree', PHRASE_FILE_RETIREE);
-      if (go === 'go') { _fileCourante = { id, uid }; return executerEntree(id, uid, e0, fn); }
+      if (go === 'go') { _fileCourante = { id, uid, debut: Number(e0.depot) || 0 }; return executerEntree(id, uid, e0, fn); }
     }
     await new Promise((ok) => { const fin = () => { _fileReveils.delete(fin); clearTimeout(tm); ok(); }; const tm = setTimeout(fin, 1000); _fileReveils.add(fin); });
   }
@@ -41381,7 +41408,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
 // <serie-tient-regle> ══ 31 déc. (Julien, écrit : « l'extension fait que de couper pendant les republications, c'est pas possible ») ══
 //  Une série ne s'arrête plus que sur un arrêt VOULU. Tout le reste attend et reprend seul, de l'étape prouvée.
 const SERIE_EMPECHEE_MAX_MS = 24 * 3600000, SERIE_DE_COTE_MAX = 2;   // 2 de côté de suite, le 3ᵉ arrête la série
-const ARRETS_DE_SERIE = new Set(['tout-arrete', 'verification', 'secu-robot', 'captcha', 'vinted-autre', 'autre-compte', 'compte', 'absente', 'compte-absent', 'precieux', 'offre', 'quota', 'compte-bloque', 'version', 'navigateur', 'session', 'session-vinted', 'vinted-pause', 'pause', 'confirmation', 'copie-retrait', 'plafond-trop-bas', 'compte-pas-lu', 'vinted-absent']);
+const ARRETS_DE_SERIE = new Set(['tout-arrete', 'verification', 'secu-robot', 'captcha', 'vinted-autre', 'autre-compte', 'compte', 'absente', 'compte-absent', 'precieux', 'offre', 'quota', 'compte-bloque', 'version', 'forme', 'coupee', 'navigateur', 'session', 'session-vinted', 'vinted-pause', 'pause', 'confirmation', 'copie-retrait', 'plafond-trop-bas', 'compte-pas-lu', 'vinted-absent']);
 const _reprisesAtelier = new Set();   // les articles repris PAR CE fond (« Reprendre ») : pas des interruptions
 async function atelierInterrompue(a, id, maintenant) {
   const p0 = a.paires[id];
@@ -53587,6 +53614,7 @@ async function retoursPourApp() {
 // LA RELECTURE APRÈS UN ÉCHEC (une seule annonce, dans le BUDGET DE LECTURE, au nom du compte de l'onglet seulement) :
 //   { enLigne, cache, prix, brouillon, partie } ou null (pas su : garde, pause, compte autre, réponse illisible).
 async function relireAnnoncePourRetour(uid, id) {
+  if ((await arretNetDepuis()) > 0) return null;   // <arret-net-regle> : aucune relecture après « Tout arrêter » (l'état dit vient des preuves rangées)
   if (!/^\d{1,20}$/.test(String(uid || '')) || !/^\d{4,15}$/.test(String(id || ''))) return null;
   let acc = null; try { acc = ((await getStoredAccounts({ ouNull: true })) || []).find((a) => String(a.vinted_user_id) === String(uid)) || null; } catch (_) { acc = null; }
   if (!acc) return null;
