@@ -96,6 +96,8 @@ const store = () => ({
   vrmJournal: { [A]: [{ t: T - H, s: 'offre_acceptee', p: 913 }], [B]: [{ t: T - H, s: 'offre_acceptee', p: 42 }], [C]: [{ t: T - H, s: 'offre_acceptee', p: 937 }] },
   vrmExclusMembres: { at: T, l: [{ site: 'vinted', id: `${pre[A]}9999`, compte: A }, { site: 'vinted', id: `${pre[C]}9999`, compte: C }, { site: 'vinted', id: `${pre[B]}9999`, compte: B }] },
   vrmActionEnCours: { v: 1, uid: A, actif: true, enCours: true, sorte: 'baisse', fait: 1, total: 9, maj: T },
+  // La file des gestes : ce qui a été fait pour A, C et B (la file de l'extension sert TOUS les comptes ; le panneau, celui de l'onglet).
+  vrmFile: { v: 1, pause: '', pauseAt: 0, entrees: [], faites: [A, C, B].map((u, i) => ({ id: 'f' + i, sorte: 'baisse', site: 'vinted', uid: u, num: '', itemId: `${pre[u]}000000`, titre: `${nomArt[u]} basket 0`, etat: 'fait', fin: T - H })) },
 });
 // Ce qui trahit A ou C : leur identifiant, leur nom, un identifiant d'objet (81…/83…), un titre, un montant.
 const FUITE = new RegExp([A, C, NOMS[A], NOMS[C], 'Alpha', 'Gamma', 'alpha', 'gamma', '913[.,]13', '937[.,]37', '9131[.,]31', '\\b81\\d{5,}', '\\b83\\d{5,}'].join('|'));
@@ -136,6 +138,8 @@ const aConfirmer = (k, r) => { if (k !== 'gestionLire' || !r || typeof r !== 'ob
   dit(/Beta basket/.test(s) && /Beta vendue/.test(s) && /Beta achetée/.test(s), 'U2 les annonces, ventes et achats de B sont là (le filtre ne vide pas tout)', { ann: /Beta basket/.test(s), v: /Beta vendue/.test(s), a: /Beta achetée/.test(s) });
   const ret = ((Ac.retraits && Ac.retraits.liste) || []).map((x) => x.id);
   dit(ret.length === 1 && ret[0] === `v:${B}:${pre[B]}300001`, 'U2 colis à retirer : celui de B seul', ret);
+  const fa = (((reps.fileLire || {}).file || {}).faites || []).map((x) => x.titre);
+  dit(fa.length === 1 && fa[0] === 'Beta basket 0', 'U2 la file des gestes : ceux de B seul', fa);
   // (à confirmer par Julien) la compta de Gestion (URSSAF, CA déclaré : UNE personne, tous ses comptes) relit `main` — retirée du contrôle.
   const autresLus = lus.map(decodeURIComponent).filter((u) => !/vinted_urssaf_mois/.test(u)).filter((u) => new RegExp(`harvest_(${A}|${C})_|vrm_benefice_jours|widget_stats`).test(u));
   dit(!autresLus.length, 'U3 aucune ligne d’un autre compte lue, ni le bénéfice ni le mois de TOUS les comptes (filtrer AVANT de lire)', autresLus.map(decodeURIComponent).slice(0, 6));

@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **31 déc. · Le panneau ne montre QUE le compte Vinted de l'onglet (Julien : « il n'y ait vraiment que les gens du compte Vinted connecté. Pas les autres. »)** : remplace §3 « Messages, comptes » pour l'EXTENSION seule (l'app garde tous les comptes) ; filtré AVANT de lire (`<un-compte-regle>`) ; N° toujours globaux (pool, `prochainLibre`, doublons) ; à confirmer : tuile « Tous tes comptes » de Gestion, compta, Mes comptes · `audit-un-compte` · geste : aucun.
 - **31 déc. · N° de VRM au tampon par offre (v18-tampon)** : 5.818.4 écrivait le titre seul (« Le titre » rangé) même Elite ; corrigé en 5.822.x, + « derniers mots » ⇒ N° + ses mots · `historique-colis-retraits.md` (fin) · geste : installer 5.822+
 
 - **31 déc. · délai de mise en ligne par défaut 2 min (Julien : « 13 minutes c'est énorme »)** : tiré 80–120 %, un 15 posé à la main reste ; + brouillons relus, durée estimée, intervalle en direct, pastille à côté du compte, atelier « en ligne » seul et bloqués dits en haut · `historique-vinted-extension.md` (fin) · geste : aucun
@@ -473,7 +474,6 @@ sans la fonction.
 - **30 déc. · Fluidité (v18-fluide)** : l'écran touché montre sa forme dans l'image du toucher (`src/apercuInstant.js`, hors de #root) ; un jeu de mouvement `--mvt-*` (160/220/280) ; banc `app-fluidite` · `docs/passation/2026-12-30-fluide.md` · geste : aucun.
 
 - **30 déc. · V-Tools retiré, Kops lu en entier à l'ouverture (Julien : « on enlève tout ce qui parle de vtools »)** : plus d'outil t2 nulle part (lignes t2 gardées, plus lues) ; toute page Kops ⇒ commandes, comptes, conversations jusqu'au bout + détail APPRIS de la page · `docs/passation/2026-12-30-kops-tout-ouvrir.md` · geste : aucun.
-- **30 déc. · Facture PDF au logo VRM (remplace 11 nov. et 14 déc., décision de Julien)** : bandeau noir, logo vectoriel (`src/marque/traceVrm.js` = `vrm-marque-icone.svg`), vendeur émetteur en haut, mentions mot pour mot, « Facture générée avec VRM · vrm.center » ; e-mail EN CASES (`src/facturePro/emailCarte.js` : montant, payée, vendu par, photo de CETTE vente, n° · date, mention, « Voir ma facture » ; AUCUNE taille ; images : logo + photo Vinted seules) · `audit-factures-simples` P/L/M, `audit-emails-verre` G · geste : aucun.
 
 
 
