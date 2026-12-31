@@ -27,7 +27,7 @@
   .n-agv-obj-lib { font: var(--n-t-legende-fort); color: var(--n-encre); white-space: nowrap; }
   .n-agv-obj-cible { font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .n-agv-obj[data-agv-objectif="passu"] .n-agv-obj-lib { color: var(--n-encre-2); }
-  @media (max-width: 380px) { .n-agv-obj-txt { display: none; } }
+  /* (31 déc.) Le texte ne se cache plus sous 380 px : le rond passe à la ligne, et c'est le seul endroit qui dit l'objectif. */
 
   /* ── Les six mois : une vraie barre par mois, plus épaisse, le mois en cours à l'accent, un minimum hachuré, un mois
      pas su en pointillé. ── */
