@@ -71,7 +71,9 @@ async function scenario(b, avecCategorie) {
   let surEbay = false;
   try {
     await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 }); await pg.waitForTimeout(1500);
-    await vu('[data-eg-actions]').click({ timeout: 15000 }); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {});
+    
+    // (9 déc., v4 du téléphone) Le « ⋯ » est dans la barre du haut (`data-v4-rond="plus"`) ; sa feuille porte « Tout l'écran eBay » directement.
+    await vu('[data-v4-rond="plus"], [data-eg-actions]').click({ timeout: 15000 }); await pg.waitForTimeout(500); if (!(await vu('[data-eg-ecran-site="ebay"]').count())) await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {});
     await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
     await pg.waitForSelector('[data-tache="annonces"][data-tache-site="ebay"]', { timeout: 15000 }); surEbay = true;
   } catch (_) {}
