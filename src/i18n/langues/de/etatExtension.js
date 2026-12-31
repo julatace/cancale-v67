@@ -133,5 +133,6 @@ export default {
   "voy.e.arret": "Möglich, sobald du fortsetzt.",
   "voy.nav.titre": "Deine Browser",
   "voy.nav.marche": "läuft",
-  "voy.nav.sansNom": "Browser"
+  "voy.nav.sansNom": "Browser",
+  "voy.disc.muets": "{n} Konten: noch keine Angabe der Erweiterung"
 };

@@ -133,5 +133,6 @@ export default {
   "voy.e.arret": "Available once you resume.",
   "voy.nav.titre": "Your browsers",
   "voy.nav.marche": "running",
-  "voy.nav.sansNom": "Browser"
+  "voy.nav.sansNom": "Browser",
+  "voy.disc.muets": "{n} accounts: the extension has not reported yet"
 };

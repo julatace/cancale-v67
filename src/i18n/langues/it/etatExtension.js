@@ -133,5 +133,6 @@ export default {
   "voy.e.arret": "Disponibili appena riprendi.",
   "voy.nav.titre": "I tuoi browser",
   "voy.nav.marche": "in funzione",
-  "voy.nav.sansNom": "Browser"
+  "voy.nav.sansNom": "Browser",
+  "voy.disc.muets": "{n} account: l’estensione non ha ancora detto nulla"
 };

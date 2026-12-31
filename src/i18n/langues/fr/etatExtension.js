@@ -133,5 +133,6 @@ export default {
   "voy.e.arret": "Possibles dès que tu reprends.",
   "voy.nav.titre": "Tes navigateurs",
   "voy.nav.marche": "en marche",
-  "voy.nav.sansNom": "Navigateur"
+  "voy.nav.sansNom": "Navigateur",
+  "voy.disc.muets": "{n} comptes : l’extension n’en a encore rien dit"
 };

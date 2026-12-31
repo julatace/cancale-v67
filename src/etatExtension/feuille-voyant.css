@@ -32,5 +32,11 @@
 :root:root body .n-fv-puce { display: inline-flex !important; align-items: center !important; gap: 6px !important; font: var(--n-t-controle) !important; font-size: 14px !important; color: var(--n-encre) !important; }
 :root:root body .n-fv-puce-ic { display: inline-flex !important; color: var(--n-vert) !important; }
 :root:root body .n-fv-puce[data-voyant-ok="non"], :root:root body .n-fv-puce[data-voyant-ok="non"] .n-fv-puce-ic { color: var(--n-encre-2) !important; }
+/* La page Extension : le détail garde des rangées entières (compte restreint, reprise, plafond…). */
+:root:root body .n-rc-bloc + .n-rc-bloc { border-top: 1px solid var(--n-trait, var(--n-gris-bord)) !important; }
+:root:root body .n-rc-bloc > .n-rc-detail { border-bottom: 0 !important; }
+:root:root body .n-rc-bloc > .n-rc-detail .n-rangee-corps { padding-inline: 0 !important; }
+:root:root body .n-ext-gestes { margin: 8px 0 0 !important; }
+:root:root body .n-ext-gestes b { font-weight: 600 !important; color: var(--n-encre) !important; }
 @media (min-width: 600px) { :root:root body .n-rc-table { max-width: 440px !important; } }
 }

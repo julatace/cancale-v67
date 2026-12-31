@@ -50,6 +50,7 @@ export default {
   "cnx.relu.age": "leído {age}",
   "cnx.relu.jamais": "nunca leído",
   "cnx.relu.passu": "leído: —",
+  "cnx.comptes.vieux": "{n} cuentas sin leer desde hace 24 h",
   "cnx.compte.vieux": "Sin leer desde hace 24 h",
   "cnx.compte.verification": "Vinted pide una verificación",
   "cnx.compte.session": "Sesión de Vinted caducada: vuelve a entrar",

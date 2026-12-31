@@ -28,6 +28,7 @@ import TableauComptes from '../brancher/TableauComptes.jsx';   // (5 déc., sant
 import BilansLecture from './BilansLecture.jsx';   // (8 déc., ext. 5.584 `bilanlecture`) « Ajouté à VRM », lecture seule
 import EnDirect from './EnDirect.jsx';   // (21 nov., ext. 5.428) « En direct »
 import ObservationVinted from './ObservationVinted.jsx';   // (24 nov., ext. 5.440.3) « Observer Vinted (10 min) »
+import { RangeeCompte } from '../etatExtension/RangeeCompte.jsx';
 import './extension.css';
 import '../natif/refonte-onglets.css';   // (26 déc.) les onglets refaits
 
@@ -61,11 +62,23 @@ function Pourquoi({ cle, id }) {
   );
 }
 
-function RangeeGeste({ g }) {
-  const raison = g.oui ? (g.note ? dire('ext.note.' + g.note, g.vars) : '') : dire('ext.raison.' + g.raison, g.vars);
-  return <Rangee titre={tr('ext.g.' + g.cle)} sousTitre={raison} valeur={g.oui ? tr('ext.oui') : tr('ext.non')} valeurForte={g.oui}
-    ton={!g.oui && GESTE_ICI.has(g.raison) ? 'ambre' : 'neutre'}
-    attrs={{ 'data-ext-geste': g.cle, 'data-ext-oui': g.oui ? '1' : '0', 'data-ext-raison': g.raison || undefined, 'data-ext-note': g.note || undefined }}/>;
+// (31 déc., v19-extfeuille — Julien : la même raison répétée ligne après ligne, compte après compte) Les gestes d'un compte, RANGÉS PAR
+// RÉPONSE : une raison (ou une précision) est UNE phrase, suivie des gestes qu'elle concerne. Chaque geste et son verdict restent là.
+function GestesDuCompte({ gestes }) {
+  const groupes = new Map();
+  for (const g of gestes) {
+    const texte = g.oui ? (g.note ? dire('ext.note.' + g.note, g.vars) : '') : dire('ext.raison.' + g.raison, g.vars);
+    const k = (g.oui ? 'oui' : 'non') + '|' + texte;
+    if (!groupes.has(k)) groupes.set(k, { oui: g.oui, texte, l: [], ici: !g.oui && GESTE_ICI.has(g.raison) });
+    groupes.get(k).l.push(g);
+  }
+  return [...groupes].sort(([, a], [, b]) => (b.oui ? 1 : 0) - (a.oui ? 1 : 0)).map(([k, x]) => (
+    <div key={k} className="n-ext-gestes" data-ext-gestes={x.oui ? 'oui' : 'non'}>
+      <p className="n-rc-lu" data-ext-ici={x.ici ? '1' : undefined}><b>{x.oui ? tr('ext.oui') : tr('ext.non')}</b>{x.texte ? ' · ' + x.texte : ''}</p>
+      <div className="n-fv-puces" role="list">{x.l.map((g) => <span key={g.cle} role="listitem" className="n-fv-puce" data-voyant-ok={g.oui ? 'oui' : 'non'}
+        data-ext-geste={g.cle} data-ext-oui={g.oui ? '1' : '0'} data-ext-raison={g.raison || undefined} data-ext-note={g.note || undefined}>{tr('ext.g.' + g.cle)}</span>)}</div>
+    </div>
+  ));
 }
 // Les « non » qui demandent un geste ICI (ambre) — les autres (pause, plafond, attente) repartent seuls (gris).
 const GESTE_ICI = new Set(['pas-ouvert', 'autre-ouvert', 'tout-arrete', 'verification', 'deconnecte', 'moderation', 'retard', 'site-ferme', 'site-passu-ferme',
@@ -106,26 +119,30 @@ function RestrictionRangee({ uid, etat }) {
   return <Rangee titre={titre} sousTitre={tr('compteRestreint.rangee.sous')} lignes={2} ton="ambre" attrs={{ 'data-ext-restreint': uid, 'data-ext-restreint-sorte': e.sorte, 'data-ext-restreint-jusqua': e.jusqua || '' }}/>;
 }
 
-function CompteGroupe({ c, ouvert, onBascule, maintenant, onReprendre, bloque = null }) {
+// (31 déc., v19-extfeuille) UNE rangée de 56 px par compte (la même que la feuille « L'extension »), son détail au toucher.
+function CompteDePage({ c, ouvert, onBascule, maintenant, onReprendre, marque = false, bloque = null }) {
   const phrase = dire(c.etat.cle, c.etat.vars);
   const lu = c.lu ? tr('ext.lu', { age: ilYa(c.lu.at, maintenant) }) : (c.etat.cle === 'ext.compte.jamaisLu' ? '' : tr('ext.jamais'));
   const total = c.gestes.length;
   return (
-    <Groupe titre={`${NOMS_SITES[c.site]} · ${c.nom || '—'}`} repli={{ ouvert, onBascule, n: null }} attrs={{ 'data-ext-compte': `${c.site}:${c.id}`, 'data-ext-ouverture': c.ouverture, 'data-ext-etat': c.etat.code, 'data-ext-peut': c.peut }}>
-      <Rangee titre={phrase} sousTitre={lu} lignes={2} ton={c.etat.ton === 'geste' ? 'ambre' : 'neutre'} valeur={tr('ext.peut.n', { n: c.peut, total })}
+    <div className="n-rc-bloc" data-ext-compte={`${c.site}:${c.id}`} data-ext-ouverture={c.ouverture} data-ext-etat={c.etat.code} data-ext-peut={c.peut}>
+    <RangeeCompte compte={{ uid: c.id, login: c.nom || '—', site: c.site }} marque={marque} etat={c.ouverture === 'ici' || c.ouverture === 'relais' ? 'agit' : 'ferme'}
+      sous={lu || phrase} valeur={tr('ext.peut.n', { n: c.peut, total })} ouvert={ouvert} onBascule={onBascule}>
+      {lu || c.etat.geste === 'ouvrir-vinted' ? <Rangee titre={phrase} lignes={2} ton={c.etat.ton === 'geste' ? 'ambre' : 'neutre'}
         href={c.etat.geste === 'ouvrir-vinted' ? 'https://www.vinted.fr' : ''} fin={c.etat.geste === 'ouvrir-vinted' ? 'chevron' : null}
-        attrs={{ 'data-ext-compte-etat': c.etat.code }}/>
+        attrs={{ 'data-ext-compte-etat': c.etat.code }}/> : null}
       {bloque && c.site === 'vinted' ? <RestrictionRangee uid={c.id} etat={bloque.etats && bloque.etats[c.id]}/> : null}
       {bloque && c.site === 'vinted' ? <BloqueRangees uid={c.id} etat={bloque.etats && bloque.etats[c.id]} choix={bloque.choix[c.id]} maintenant={maintenant} onChoisir={bloque.choisir}/> : null}
       {c.etat.geste === 'reprendre' ? <Rangee titre={tr('ext.geste.reprendre')} fin="chevron" onClick={() => onReprendre(c.id)} attrs={{ 'data-ext-reprendre': c.id }}/> : null}
       {c.site === 'vinted' ? <Rangee titre={texteJauge(c.jauge, maintenant)} lignes={2} attrs={{ 'data-ext-jauge': c.jauge ? `${c.jauge.n}/${c.jauge.max}` : (c.jauge === null ? 'pas-su' : 'lecture') }}/> : null}
-      {c.gestes.map((g) => <RangeeGeste key={g.cle} g={g}/>)}
+      <GestesDuCompte gestes={c.gestes}/>
       {c.etat.code === 'verification' || c.etat.code === 'captcha' ? <Pourquoi cle="ext.pourquoi.verification" id={'verif-' + c.id}/>
         : c.gestes.some((g) => g.raison === 'pause') ? <Pourquoi cle="ext.pourquoi.pause" id={'pause-' + c.id}/>
         : c.gestes.some((g) => g.raison === 'plafond' || g.raison === 'places') ? <Pourquoi cle="ext.pourquoi.plafond" id={'plafond-' + c.id}/>
         : c.gestes.some((g) => g.note === 'prudence') ? <Pourquoi cle="ext.pourquoi.prudence" id={'prudence-' + c.id}/>
         : c.gestes.some((g) => g.raison === 'autre-ouvert' || g.raison === 'pas-ouvert') ? <Pourquoi cle="ext.pourquoi.compteOnglet" id={'onglet-' + c.id}/> : null}
-    </Groupe>
+    </RangeeCompte>
+    </div>
   );
 }
 
@@ -267,10 +284,10 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
 
       {/* (5 déc.) La santé de chaque compte (5.420) est montée plus haut : « État des comptes » (TableauComptes). */}
       {/* Ce que VRM peut faire, compte par compte (repliés, sauf celui ouvert ici) — la règle `pageExtension`. */}
-      {chargement ? <Attente forme="rangees" n={4}/> : vm.sites.map((s) => s.comptes.map((c) => (
-        <CompteGroupe key={`${s.site}:${c.id}`} c={c} maintenant={maintenant} ouvert={deplie(c) || !!(bloque && c.site === 'vinted' && (cb.bloques.has(String(c.id)) || crEtat(cb.etats[c.id])))} onReprendre={reprendre} bloque={bloque}
+      {chargement ? <Attente forme="rangees" n={4}/> : vm.sites.length ? <Groupe titre={tr('adist.groupe.comptes')} attrs={{ 'data-ext-groupe': 'comptes' }}>{vm.sites.map((s) => s.comptes.map((c) => (
+        <CompteDePage marque={vm.sites.length > 1} key={`${s.site}:${c.id}`} c={c} maintenant={maintenant} ouvert={deplie(c) || !!(bloque && c.site === 'vinted' && (cb.bloques.has(String(c.id)) || crEtat(cb.etats[c.id])))} onReprendre={reprendre} bloque={bloque}
           onBascule={() => setOuverts((o) => ({ ...o, [`${c.site}:${c.id}`]: !deplie(c) }))}/>
-      )))}
+      )))}</Groupe> : null}
 
       {vm.autres.length ? (
         <Groupe titre={tr('ext.groupe.autres')} attrs={{ 'data-ext-groupe': 'autres' }}>
