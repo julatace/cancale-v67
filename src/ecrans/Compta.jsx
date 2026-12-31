@@ -5058,7 +5058,7 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
       // (24 déc., report dans le train) Le précompte eBay (22 déc., `precomptePour`) : le montant ci-dessus est ce qui RESTE à déclarer ;
       // ce que la plateforme a déjà déclaré est dit À CÔTÉ, sous le montant (la rangée de l'ancienne carte « Déclarer {période} »).
       precompte: P.precompte && ca != null ? { couvertC: P.precompte.couvertC, aVerifierC: P.precompte.aVerifierC } : null,
-      preleve: <CartePrecompte ligne={ligne} yms={mois}/>,   // (31 déc., cotisations 2027) rien avant le 1er janvier 2027, rien sans compte pro
+      preleve: <CartePrecompte ligne={ligne} yms={mois} quand={P.dueDate ? tr('upc.avantLe', { date: jourLong(P.dueDate) }) : ''}/>,   // (31 déc., cotisations 2027) rien avant le 1er janvier 2027, rien sans compte pro
       copier: ca != null ? { texte: montantARecopier(ca), faire: () => copierPresse(montantARecopier(ca)).then((ok) => { if (!ok) toast(tr('compta.copieImpossibleIci')); return ok; }) } : null,
       sites: P.etat === 'lu' ? (sitesDeclarer({ ligne, yms: mois }) || []) : [],
       manque,
