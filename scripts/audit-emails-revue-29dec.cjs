@@ -65,7 +65,11 @@ const imp = (f) => import(pathToFileURL(path.join(R, f)).href);
   {
     const app = sansCommentaires(lire('src/App.jsx'));
     const m = /const importeesVendu = \(sites\) => ([^\n]+)/.exec(app);
-    verifie('A5 importeesVendu écarte les sites « Bientôt »', !!m && /estBientotIci/.test(m[1]), m ? m[1].slice(0, 120) : 'absente');
+    // (31 déc.) Fermé SANS être caché ⇒ écarté ; CACHÉ (décision du 30 déc., src/plateformesVisibles.js) ⇒ « rien ne sort d'un total ».
+    verifie('A5 importeesVendu écarte les sites fermés (`horsTotauxPour`)', !!m && /!\(x && x\.site && horsTotauxPour\(x\.site\)\)/.test(m[1]), m ? m[1].slice(0, 120) : 'absente');
+    { const po = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'plateformesOuvertesApp.js'), 'utf8'), h = /export const horsTotauxPour = \(site, proprio = ETAT\.proprio\) => (\{[^\n]*\});/.exec(po);
+      const regle = h ? new Function('site', 'proprio', 'plateformePO', 'plateformeCachee', 'ouvertesPour', h[1].slice(1, -1)) : null, jouer = (s, cachees, ouv) => regle(s, false, (x) => x, (x) => cachees.includes(x), () => ouv);
+      verifie('A5b un site caché reste dans les totaux ; fermé sans être caché en sort ; ouvert y est', !!regle && jouer('leboncoin', ['leboncoin'], ['vinted']) === false && jouer('leboncoin', [], ['vinted']) === true && jouer('ebay', [], ['vinted', 'ebay']) === false, h ? h[1] : 'absente'); }
   }
 
   // ── B. Ventes et achats des autres sites dans la boîte (#2 #10) ─────────────
