@@ -327,7 +327,7 @@
     function chargerFile(force) {
       if (fileEnVol || (!force && file !== undefined)) return;
       fileEnVol = true;
-      demander({ from: 'vrm-badge', action: 'pubListe' }, (r) => { fileEnVol = false; if (r && r.ok) file = r; else if (file === undefined) file = null; rendre(); });
+      demander({ from: 'vrm-badge', action: 'pubListe' }, (r) => { fileEnVol = false; if (r && r.ok && Array.isArray(r.liste)) file = r; else if (file === undefined) file = null; rendre(); });   // 30 déc. : sans liste (fond d'une autre version) ⇒ « pas su », jamais une erreur
     }
     const nomSite = (s) => NOM_SITE[s] || s;
     const heureDe = (ms) => { const d = new Date(ms), n = new Date(); const h = d.toLocaleTimeString(LANGUE, { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === n.toDateString() ? h : d.toLocaleDateString(LANGUE, { weekday: 'short', day: 'numeric' }) + ' · ' + h; };
