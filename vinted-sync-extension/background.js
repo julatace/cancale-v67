@@ -27363,8 +27363,14 @@ async function rechargerPageFavori(acc) {
   try { const m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; if (m && m.tabId != null) { const t = await chrome.tabs.get(m.tabId).catch(() => null); if (t) id = t.id; } } catch (_) { id = null; }
   if (id == null) return false;
   if (!pg.refus && pg.tabId !== id) return false;   // la page qui travaille n'est pas l'onglet de VRM : on n'y touche pas
+  // 31 déc. (<session-recharge-regle>) : la session de la page est peut-être DÉJÀ en train d'être renouvelée par ce même rechargement (ou vient de
+  //    l'être) : un seul rechargement pour les deux — jamais la page qui s'éteint deux fois de suite.
+  if (_sessionRenouvP) { try { return !!(await _sessionRenouvP); } catch (_) { return false; } }
+  const uidR = String((acc && acc.vinted_user_id) || ''), mR = await lireLocal(SESSION_RENOUV), agoR = Date.now() - (Number(mR[uidR]) || 0);
+  if (agoR >= 0 && agoR < 60000) { noterDiag('favori_page_deja_rechargee'); return !!(await attendreOnglet(id)); }
   try { if (pg.refus) await chrome.tabs.update(id, { url: `https://${domaine}/inbox` }); else if (chrome.tabs.reload) await chrome.tabs.reload(id); } catch (_) { return false; }
   noterDiag('favori_page_rechargee');
+  if (uidR) { mR[uidR] = Date.now(); try { await chrome.storage.local.set({ [SESSION_RENOUV]: mR }); } catch (_) {} }
   return !!(await attendreOnglet(id));
 }
 // 5.459.1 (revue, défaut 3) : l'AUTEUR d'un message de la messagerie, par TOUS ses champs connus (user_id, sender_id, author_id, au
