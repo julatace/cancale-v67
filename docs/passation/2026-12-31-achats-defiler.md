@@ -32,7 +32,7 @@ lecture en cours : « pas tout lu ». Au toucher : la phrase entière, jour par 
 `src/natif/GrapheSemaine.jsx`, 3e jet (les barres fines et la courbe adoucie du premier jet sont refusées, retirées) : **sept colonnes**, aujourd'hui en teal lumineux, les autres en teal
 profond, le montant au-dessus ; la semaine passée est une silhouette derrière la même colonne ; à venir = une fine base ; 0 € lu = un socle et « 0 € » ; pas su = un tiret. Le doigt posé ou
 glissé : « mardi 29 · 37,50 € · 212 € la semaine passée » à la place de la légende (lisible 1,8 s après le lever). Bloc de 146 px (133 avant, +9,8 %). L'entrée ne se joue qu'une fois par
-ouverture, jamais en mouvement réduit. Variante à comparer (la semaine passée à côté) : `localStorage.vrm_banc_graphe_semaine = 'duo'`. Un montant de plus de 8 signes ne s'écrit pas au-dessus, il se lit au toucher.
+ouverture, jamais en mouvement réduit. ⚠️ Julien ne valide pas ce dessin (31 déc. au soir) : trois autres lui sont proposés, son choix le remplacera. Un montant de plus de 8 signes ne s'écrit pas au-dessus, il se lit au toucher.
 
 ## 5. Argent (deux captures)
 - Le rond « 71 % » sur le « € » : le montant ne rétrécit plus, le rond passe dessous. Même famille corrigée : « Modifier » coupé et « Tu en es à » en colonne à 320 px.
@@ -40,6 +40,7 @@ ouverture, jamais en mouvement réduit. Variante à comparer (la semaine passée
 - Un seul écart, partout : « −7 % vs 1–30 nov. » ; il est sur la ligne du mois, la règle derrière le « ? » du titre.
 - Le jour J, « Déclarer l'URSSAF » est en tête de l'écran (`EcheanceJour`, `src/ecrans/Compta.jsx`), même si Aujourd'hui n'a pas été ouvert ; notée déclarée, elle s'en va.
 
+- « Objectif du mois », sous Vendu : « Encore 913 € » en grand, une phrase de rythme, « Modifier » ; le détail sous « ? ».
 - Argent · Vendu : « Décembre » porte son montant ; le montant et l'objectif ne se disent qu'une fois (l'anneau, `dejaDit`) ; les mois d'avant l'historique tiennent en une phrase.
 
 ## Preuves

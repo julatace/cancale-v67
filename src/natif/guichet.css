@@ -67,3 +67,5 @@
   .n-gc-apres > .n-gc-b { flex: 1 1 30%; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; font-size: 14px; text-decoration: none; }
   .n-gc-compte { margin: 0; font-size: 14px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
 }
+
+.n-gc-pas-la { display: block; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); text-align: center; }

@@ -107,6 +107,7 @@ export default {
   "arg31.q.gagne": "Sold, purchase prices, expenses",
   "arg31.q.declare": "Received month by month, deadline",
   "arg31.q.attends": "Money pending, step by step",
+  "arg31.obj.encore": "{m} to go",
   "arg31.ech.titre": "Declare to URSSAF · {periode}",
   "arg31.ech.jour": "Last day today",
   "arg31.ech.montant": "{m} to declare",

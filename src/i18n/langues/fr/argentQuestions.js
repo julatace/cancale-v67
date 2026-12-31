@@ -107,6 +107,7 @@ export default {
   "arg31.q.gagne": "Vendu, prix d’achat, dépenses",
   "arg31.q.declare": "Reçu mois par mois, date limite",
   "arg31.q.attends": "Argent en attente, étape par étape",
+  "arg31.obj.encore": "Encore {m}",
   "arg31.ech.titre": "Déclarer l’URSSAF · {periode}",
   "arg31.ech.jour": "Dernier jour aujourd’hui",
   "arg31.ech.montant": "{m} à déclarer",
