@@ -20,7 +20,7 @@ export function MotCompte({ comptes = [], taille = 16 }) {
     <AvatarCompte compte={{ uid: c.compte, login: nomDe(c), site: c.site }} taille={taille} site={false}/><span className="ens-cpt-t">{nomDe(c)}{comptes.length > 1 ? ' +' + (comptes.length - 1) : ''}</span></span>;
 }
 // D'où il vient, prouvé, puis sa dernière lecture : « Brouillon Vinted · vu le 29 déc. » ; vieille de plus de 24 h ⇒ « pas revu depuis 12 j ».
-export const texteBrouillon = (b) => [tr('va.br.' + b.origine), b.vu == null ? tr('va.br.jamais') : b.ancien ? tr('va.br.ancien', { n: Math.max(1, b.jours) }) : tr('va.br.vu', { d: dateCourte(b.vu) })].join(' · ');
+export const texteBrouillon = (b) => [tr('va.br.' + b.origine), b.vu == null ? tr('va.br.jamais') : b.ancien ? tr('va.br.ancien', { n: Math.max(1, b.jours) }) : new Date(b.vu).toDateString() === new Date().toDateString() ? tr('va.br.vuJour') : tr('va.br.vu', { d: dateCourte(b.vu) })].join(' · ');
 export function LignesBrouillon({ b }) {
   if (!b) return null;
   return <span className="ens-br" data-ens-brouillon={b.origine} data-ens-ancien={b.ancien ? '1' : undefined}>{texteBrouillon(b)}</span>;

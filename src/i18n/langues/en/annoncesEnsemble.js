@@ -48,6 +48,7 @@ export default {
   "va.br.vrm": "Prepared by VRM",
   "va.br.reprendre": "Relisting to resume",
   "va.br.vu": "seen {d}",
+  "va.br.vuJour": "seen today",
   "va.br.ancien": "not seen for {n} d",
   "va.br.ancienCourt": "Not seen · {n} d",
   "va.br.jamais": "date not read",

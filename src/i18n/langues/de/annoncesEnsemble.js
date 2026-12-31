@@ -48,6 +48,7 @@ export default {
   "va.br.vrm": "Von VRM vorbereitet",
   "va.br.reprendre": "Neueinstellung fortsetzen",
   "va.br.vu": "gesehen {d}",
+  "va.br.vuJour": "heute gesehen",
   "va.br.ancien": "seit {n} T. nicht gesehen",
   "va.br.ancienCourt": "Nicht gesehen · {n} T.",
   "va.br.jamais": "Datum nicht gelesen",

@@ -48,6 +48,7 @@ export default {
   "va.br.vrm": "Preparado por VRM",
   "va.br.reprendre": "Republicación por retomar",
   "va.br.vu": "visto el {d}",
+  "va.br.vuJour": "visto hoy",
   "va.br.ancien": "sin ver desde hace {n} d",
   "va.br.ancienCourt": "Sin ver · {n} d",
   "va.br.jamais": "fecha no leída",

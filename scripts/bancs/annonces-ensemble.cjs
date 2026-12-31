@@ -19,7 +19,7 @@ const path = require('path'), fs = require('fs'), os = require('os');
 require('./_porte-banc.cjs');
 const P = require('./design-passe.cjs'), J = require('./_comme-julien.cjs'), N = require('./_base-neuf-comptes.cjs');
 const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'banc-annonces-ensemble'); fs.mkdirSync(SORTIE, { recursive: true });
-const PARTIES = String(process.env.PARTIES || 'filtres,bande,comptes,brouillons,groupes,grille').split(',');
+const PARTIES = String(process.env.PARTIES || 'filtres,bande,comptes,brouillons,groupes,grille,volume').split(',');
 const O = process.env.BANC_URL || `http://localhost:${P.PORT}`;
 let verts = 0, rouges = 0;
 const dit = (ok, q, d) => { ok ? verts++ : rouges++; console.log((ok ? '  ✅ ' : '  ❌ ') + q + (ok || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 500))); return ok; };
@@ -46,6 +46,7 @@ function attendu(b) {
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server', '--disable-dev-shm-usage'] });
   const cap = (pg, n) => pg.screenshot({ path: path.join(SORTIE, n + '.png') }).catch(() => {});
   try {
+    if (PARTIES.join() !== 'volume') {
     const b = N.base(), A = attendu(b), o = await ouvrir(nav, b), pg = o.pg;
     await cap(pg, '1-liste');
     if (PARTIES.includes('bande')) {
@@ -113,7 +114,8 @@ function attendu(b) {
       await pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(pg); await pg.locator('[data-ad-carte]').first().waitFor({ timeout: 60000 }).catch(() => {}); dit((await lu()).cols === '3', 'G1 la grille revient après un rechargement');
     }
     dit(!o.erreurs.length, 'aucune erreur de page', o.erreurs.slice(0, 2)); await o.ctx.close();
-    if (PARTIES.includes('grille')) {
+    }
+    if (PARTIES.includes('volume')) {
       const o2 = await ouvrir(nav, N.base({ n: 1000 }), { vrm_annonces_vue_tel: 'grille' }); await cap(o2.pg, '10-grille-1000');
       const r = await o2.pg.evaluate(async () => { const l = []; let trous = 0, monte = 0; const s = document.scrollingElement; let t0 = performance.now(); for (let i = 0; i < 60; i++) { window.scrollBy(0, 900); await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))); const t = performance.now(); l.push(t - t0); t0 = t; const c = [...document.querySelectorAll('[data-ad-carte]')].map((x) => x.getBoundingClientRect()); monte = Math.max(monte, c.length); if (s.scrollTop + 900 < s.scrollHeight - 900 && !c.some((q) => q.top < 420 && q.bottom > 380)) trous++; } l.sort((a, b) => a - b); return { trous, monte, med: Math.round(l[30]), p95: Math.round(l[57]), y: Math.round(s.scrollTop) }; });
       dit(r.monte > 0 && r.monte <= 60 && r.trous === 0, `G2 1 000 annonces : au plus ${r.monte} cases montées, aucun trou (${r.y} px ; image médiane ${r.med} ms, 95 % ${r.p95} ms)`, r);
