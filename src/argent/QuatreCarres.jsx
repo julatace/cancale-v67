@@ -5,6 +5,7 @@
 //   cases : [{ cle: 'vendu'|'recu'|'attente'|'dispo', valeur, auMoins, n, liste: () => [{ id, ts, titre, site, compte, c, sansDate }] | null, sous, onGeste, attrs }]
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
+import { precompteCommence } from '../urssafPrecompte.js';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Points, LectureCtx } from '../graphes/pieces.jsx';
 import '../graphes/graphes.css';
@@ -78,7 +79,7 @@ function ListeCarre({ x, montant, periode, fermer }) {
           <b className="q4-m">{montant(l.c / 100)}</b>
         </li>))}</ul> : null}
       {L && L.length > n ? <button type="button" className="q4-suite" onClick={() => setN((v) => v + 200)}>{tr('q4.suite', { n: L.length - n })}</button> : null}
-      <p className="q4-dit">{tr('q4.dit.' + X.cle)}</p>
+      <p className="q4-dit">{tr('q4.dit.' + X.cle)}{pm && precompteCommence() ? <span data-q4-cotis={X.cle}>{' ' + tr('upc.pm.' + X.cle)}</span> : null}</p>
     </Feuille>
   );
 }

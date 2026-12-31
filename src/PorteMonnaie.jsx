@@ -6,7 +6,8 @@
 // les virements vers la banque quand le relevé les donne. La règle :
 // src/porteMonnaie.js. Rien n'est déduit des ventes.
 import React from 'react';
-import { localeCourante } from './i18n/index.js';
+import { localeCourante, tr } from './i18n/index.js';
+import { precompteCommence } from './urssafPrecompte.js';
 
 const eur = (v) => (v == null ? '—' : v.toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €');
 const ilYa = (t, maintenant = Date.now()) => { if (!t) return ''; const m = Math.max(0, Math.round((maintenant - t) / 60000)); return m < 60 ? `il y a ${m} min` : m < 48 * 60 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
@@ -24,6 +25,8 @@ export default function PorteMonnaie({ pm }) {
         <span className="vrm-pm-case"><small>{partiel ? 'Disponible · au moins' : 'Disponible'}</small><b data-pm-total="dispo">{eur(T.dispo)}</b></span>
         <span className="vrm-pm-case"><small>{partiel ? 'En attente · au moins' : 'En attente'}</small><b data-pm-total="attente">{eur(T.attente)}</b></span>
       </div>
+      {/* (31 déc., cotisations 2027) « En attente » est avant les cotisations, « Disponible » après : dit, jamais recalculé. */}
+      {precompteCommence() ? <div className="vrm-pm-note" data-pm-cotis="">{tr('upc.pm.attente')} {tr('upc.pm.dispo')}</div> : null}
       <ul className="vrm-pm-liste">
         {dedans.map((l) => (
           <li key={l.uid} className="vrm-pm-ligne" data-pm-compte={l.uid} data-pm-jamais={l.jamais ? '1' : undefined} data-pm-vieux={l.vieux ? '1' : undefined}>

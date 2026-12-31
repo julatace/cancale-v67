@@ -7,7 +7,7 @@
 //   B. compte particulier ⇒ aucun changement (pas concerné, prévision et rappel identiques à sans précompte) ;
 //   C. « pas lu » ⇒ « — » (null, jamais 0) : prélèvement pas recopié, type pas lu, comptes en lecture ;
 //   D. reste à déclarer = total − déjà couvert, par période (mois déjà notés « déclarés » exclus) ;
-//   E. « encaissé » interdit dans tout ce que ce lot écrit ; aucun taux × CA dans la règle (le prélèvement est LU) ;
+//   E. « encaissé » interdit dans tout ce que ce lot écrit ; « déjà payé » n'est que du LU (31 déc. : l'estimé est à part, dit « estimé ») ;
 //   F. avant janvier 2027 : rien ne change ; le registre « J'ai déclaré » garde le précompte et compare au RESTE.
 // `--mutation=X` : double-compte · particulier · passu-zero · type-devine · avant-2027 · periode-sans-averifier · vinted-oublie · pas-su-pro
 const fs = require('fs'), path = require('path');
@@ -20,7 +20,7 @@ if (mut === 'particulier') muter("if (!rel && !comptes.some((c) => c.statut !== 
 if (mut === 'passu-zero') muter('const dejaPayeC = payes.length ? payes.reduce((t, r) => t + r.dejaPayeC, 0) : null;', 'const dejaPayeC = payes.reduce((t, r) => t + r.dejaPayeC, 0);');
 if (mut === 'type-devine') muter("(typesP[q.ref] === undefined ? null : typesP[q.ref])", "(typesP[q.ref] === undefined ? 'pro' : typesP[q.ref])");
 if (mut === 'vinted-oublie') muter("export const DEBUT_PRECOMPTE = Object.freeze({ eBay: '2027-01', Vinted: '2027-01' });", "export const DEBUT_PRECOMPTE = Object.freeze({ eBay: '2027-01' });");
-if (mut === 'pas-su-pro') muter("const statut = type === 'particulier' ? 'particulier' : type === 'pro' ? (rel ? 'couvert' : 'aVerifier') : 'aVerifier';", "const statut = type === 'particulier' ? 'particulier' : (rel ? 'couvert' : 'aVerifier');");
+if (mut === 'pas-su-pro') muter("type === 'pro' ? (rel ? 'couvert' : 'aVerifier') : 'aVerifier';", "(rel ? 'couvert' : 'aVerifier');");
 if (mut === 'avant-2027') muter("if (!ym || ym < DEBUT_PRECOMPTE.eBay) return { concerne: false, ym };", 'if (!ym) return { concerne: false, ym };');
 if (mut === 'avant-2027') muter('  if (ym < DEBUT_PRECOMPTE[p]) return null;\n', '');
 if (mut === 'periode-sans-averifier') muter("resteC: s('resteC'),", "resteC: s('totalC') - s('couvertC'),");
@@ -157,10 +157,11 @@ const J = (x) => JSON.stringify(x);
     const enc = lot.filter((f) => /encaiss/i.test(fs.readFileSync(path.join(ICI, f), 'utf8').replace(/Jamais « encaissé »|jamais « encaissé »/g, '')));
     dit(!enc.length, 'E. « encaissé » n’apparaît dans aucun texte de ce lot', enc.join(', '));
     const code = src.replace(/\/\/.*$/gm, '');
-    dit(!/taux|\* ?0\.1|12[.,][34]/.test(code), 'E. aucun taux × CA dans la règle : le prélèvement est LU, jamais calculé');
+    // (31 déc., cotisations 2027, « tout doit être calculé ») L'estimation existe, à part : `dejaPayeC` reste du LU seul, et aucun taux n'est écrit en dur.
+    dit(!/\* ?0\.1|12[.,][34]/.test(code) && M.partageMois({ entree: E, types: T, typesVinted: TV, releve: {}, taux: 12.4, reglage: { 'eBay:principal': { '2027-01': { e: 'oui' } } } }).dejaPayeC === null, 'E. « déjà payé » n’est que du LU : une estimation n’y entre jamais, aucun taux en dur dans la règle');
     dit(!/TAX_DEDUCTION_AT_SOURCE|SOCIAL_SECURITY|URSSAF_WITHHOLDING/.test(code), 'E. aucun nom de champ eBay inventé (pas confirmé par la doc officielle)');
     const jsx = fs.readFileSync(path.join(ICI, 'src', 'UrssafPrecompte.jsx'), 'utf8');
-    dit(/const eur = \(c\) => \(c == null \? '—'/.test(jsx) && /eur\(P\.dejaPayeC\)/.test(jsx), 'C. l’écran écrit « — » pour un déjà-payé pas recopié');
+    dit(/const eur = \(c\) => \(c == null \? '—'/.test(jsx) && /val == null \? '—' : seul \? `≈ /.test(jsx), 'C. l’écran écrit « — » pour un déjà-payé pas recopié');
   } catch (e) { dit(false, 'la règle s’exécute', String(e && e.stack || e).slice(0, 400)); }
   finally { try { fs.unlinkSync(tmp); } catch (_) {} }
   console.log(`\n${n - ko}/${n} contrôles${mut ? ' (mutation ' + mut + ')' : ''}`);

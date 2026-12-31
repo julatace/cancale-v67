@@ -42,12 +42,8 @@ function retenueDansJson(racine, prixC = null) {
     const dedans = RET_CLE.test(chemin) || (RET_CLE_BIS.test(chemin) && !/tax/i.test(chemin));
     if (Array.isArray(v)) { for (const x of v.slice(0, 60)) marche(x, chemin, prof + 1); return; }
     if (typeof v === 'object') {
-      if (dedans && v.amount != null) {
-        const d = v.currency_code || v.currency;
-        if (d && String(d).toUpperCase() !== 'EUR') { autreDevise = true; return; }
-        const n = retNombre(v.amount); if (n != null) montants.push(Math.round(n * 100));
-        return;
-      }
+      const d = dedans && v.amount != null && typeof v.amount !== 'object' ? v.currency_code || v.currency : null;
+      if (d && String(d).toUpperCase() !== 'EUR') { autreDevise = true; return; }
       for (const k of Object.keys(v).slice(0, 120)) marche(v[k], chemin ? `${chemin}.${k}` : k, prof + 1);
       return;
     }

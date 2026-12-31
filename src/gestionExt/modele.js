@@ -8,7 +8,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { poserDonnees, beneficeDe, beneficeDuMoisPub, beneficePeriode, joursAuVersement, tauxUrssaf, regimeFiscal, comptaChargesAnnee, urssafConcerne, montantPeriodeUrssaf, nextUrssafDeadline, moisPeriodeUrssaf, moisDeclare, aPayerUrssaf, suiviUrssaf } from 'app-regles';
 import { previsionUrssaf } from '../previsionUrssaf.js';
-import { precomptePour, lireReleve, CLE_RETENUES } from '../urssafPrecompte.js';
+import { precomptePour, lireReleve, CLE_RETENUES, precompteDeDeclaration } from '../urssafPrecompte.js';
 import { jaugeSeuils, caAnnee, cotisationsAnnee } from '../microEntreprise.js';
 import { dac7ParPlateforme, DAC7 } from '../seuilsAnnee.js';
 import { ligneDatesVersement } from '../versementRaisons.js';
@@ -142,8 +142,12 @@ export function noterDeclares({ main, pub, ext, mois, maintenant = Date.now() } 
     const D = declDuMois(pub, ym), ids = vide ? [] : D.lignes.map((l) => String(l.id));
     out[ym] = { ids, n: ids.length, ca: vide ? 0 : Math.round(x.ca * 100) / 100, montant: null, paye: null, regle: 'versement', at: maintenant };
   }
-  const pcp = precomptePour({ ligne, types: pub && pub.pc ? pub.pc.types : undefined, typesVinted: pub && pub.pc ? pub.pc.typesVinted : undefined, releve: lireReleve(m.vrm_urssaf_precompte || null), reglage: m[CLE_RETENUES] || null, taux: tauxUrssaf })(Object.keys(out));
-  if (pcp && pcp.concerne) return { ok: false, code: 'precompte' };
+  const pcpDe = precomptePour({ ligne, types: pub && pub.pc ? pub.pc.types : undefined, typesVinted: pub && pub.pc ? pub.pc.typesVinted : undefined, releve: lireReleve(m.vrm_urssaf_precompte || null), reglage: m[CLE_RETENUES] || null, taux: tauxUrssaf }), pcp = pcpDe(Object.keys(out));
+  // (31 déc., cotisations 2027) Tout est su ⇒ la déclaration garde le reste, mois par mois, comme l'app ; un compte « à vérifier » ⇒ refusé.
+  if (pcp && pcp.concerne) {
+    if (pcp.etat !== 'lu') return { ok: false, code: 'precompte' };
+    for (const ym of Object.keys(out)) { const p = precompteDeDeclaration(pcpDe([ym])); if (p) out[ym].precompte = p; }
+  }
   return { ok: true, declare: out };
 }
 

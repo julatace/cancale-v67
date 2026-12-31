@@ -182,7 +182,7 @@ export default function DeclarerGuide({ D, montant }) {
       </header>
 
       {/* 1 · LE MONTANT À DÉCLARER */}
-      <Etape n={num()} cle="montant" titre={tr('dg.e1.titre')} phrase={enCours ? tr('dg.e1.phraseEnCours') : tr('dg.e1.phrase')} pourquoi={D.pqMontant}>
+      <Etape n={num()} cle="montant" titre={D.precompte && D.precompte.couvertC > 0 ? tr('upc.reste') : tr('dg.e1.titre')} phrase={enCours ? tr('dg.e1.phraseEnCours') : tr('dg.e1.phrase')} pourquoi={D.pqMontant}>
         <p className="n-dg-case" data-dg-case="">{D.caseNom}</p>
         <div className="n-dg-ligne-montant" data-dg-ca={cts(D.ca)} data-urssaf-ligne="ca" data-eur={D.ca == null ? '' : String(D.ca)}>
           <Montant valeur={D.ca} montant={montant} attrs={{ 'data-dg-ca-val': '' }}/>
@@ -250,6 +250,7 @@ export default function DeclarerGuide({ D, montant }) {
       </Etape>
 
       </div>
+      {D.preleve || null}
       <CadreT titre={tr('dg.t.declarations')} classe="is-declarations" droite={T && declares > 0 ? <span className="gx-couv">{tr('dg.t.declares', { m: montant(declares / 100), a: String(T.an) })}</span> : null}>
         {Array.isArray(D.historique) && D.historique.length ? <ul className="n-dg-hist" data-dg-historique={String(D.historique.length)}>
           {D.historique.map((h) => <li key={h.ym} data-dg-hist={h.ym}><span>{h.libelle}</span><span className="n-dg-hist-val">{h.ca == null ? '—' : montant(h.ca)}</span><span className="n-dg-hist-coche" aria-hidden="true"><IconeV3 nom="coche" taille={14}/></span></li>)}
