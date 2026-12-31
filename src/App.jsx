@@ -1269,6 +1269,28 @@ function prechargerOnglets(apresGeste) {
   const suivant = (i) => { if (i >= liste.length) return; const c = liste[i]; const p = c && c.prechargerSansStyle ? c.prechargerSansStyle() : c && c.precharger ? c.precharger() : null;  /* (10 déc.) feuille téléchargée, appliquée au premier rendu (src/chargementSur.js) */ Promise.resolve(p).then(() => repos(() => suivant(i + 1)), () => repos(() => suivant(i + 1))); };
   repos(() => suivant(0));
 }
+// (30 déc., v18-fluide — Julien : « tout beaucoup plus vite… beaucoup plus fluide ») L'écran VISÉ part dès l'intention : la souris
+// qui survole une entrée de navigation, le doigt qui s'y pose (`touchstart`/`pointerdown`, ~80 ms avant le clic), le clavier qui
+// y arrive. Son morceau (et celui de ses blocs de tête) est demandé à cet instant, sans attendre le repos : le clic trouve le
+// code déjà là. Rien au démarrage (aucun octet de plus à l'ouverture, budget-vitesse) ; économiseur de données ⇒ rien.
+const MORCEAUX_ENTREE = {
+  annonces: () => [AnnoncesEgaliteLazy, ARegler], paires: () => [AnnoncesEgaliteLazy, ARegler],
+  ventes: () => [VentesNatif, ARegler, RetoursVentes], achats: () => [AchatsTableau, ARegler],
+  compta: () => [Comptabilite, ComptaPro], cat_bord: () => [RetraitsPoints, RienARetirer],
+  settings: () => [SettingsScreen], messages: () => [FilsTous], cat_msg: () => [FilsTous],
+};
+const _entreesDemandees = new Set();
+function prechargerEntree(cle) {
+  if (!cle || _entreesDemandees.has(cle) || !MORCEAUX_ENTREE[cle]) return;
+  if (economiseDonnees()) return;
+  _entreesDemandees.add(cle);
+  for (const c of MORCEAUX_ENTREE[cle]()) { try { if (c && c.prechargerSansStyle) c.prechargerSansStyle(); else if (c && c.precharger) c.precharger(); } catch (_) {} }
+}
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  const viser = (e) => { try { const el = e.target && e.target.closest ? e.target.closest('[data-nav-entree]') : null; if (el) prechargerEntree(el.getAttribute('data-nav-entree')); } catch (_) {} };
+  document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') viser(e); }, { capture: true, passive: true });
+  for (const g of ['touchstart', 'pointerdown', 'focusin']) document.addEventListener(g, viser, { capture: true, passive: true });
+}
 const SettingsScreen = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.SettingsScreen })), false, 'settings');
 const EmailsSetting = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.EmailsSetting })));
 const LeboncoinScreen = aLaDemande(() => import('./ecrans/Leboncoin.jsx').then((m) => ({ default: m.LeboncoinScreen })));

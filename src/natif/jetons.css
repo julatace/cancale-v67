@@ -127,9 +127,18 @@
     --n-bas-sur: env(safe-area-inset-bottom, 0px);
 
     /* ── mouvement ── */
-    --n-courbe: cubic-bezier(.32, .72, 0, 1);
-    --n-duree: 250ms;
-    --n-duree-lente: 300ms;
+    /* ⚠️ (30 déc., v18-fluide) LE JEU UNIQUE DE MOUVEMENT de l'app : trois durées (160 · 220 · 280 ms), deux courbes de sortie
+       (ease-out franche, tiroir iOS). Feuilles, passages d'onglet, entrées de liste, toast et île les lisent ; les anciens noms
+       (--n-duree, --m-feuille, --n-feuille-duree…) en sont des ALIAS. Seuls transform et opacity bougent ; une transition
+       (interruptible) plutôt qu'une @keyframes pour ce qui va et vient ; « réduire les animations » ⇒ 1 ms partout (plus bas). */
+    --mvt-court: 160ms;     /* une sortie, un segment, une pastille */
+    --mvt: 220ms;           /* une entrée : liste, toast, île, passage d'onglet */
+    --mvt-long: 280ms;      /* une feuille, un dialogue */
+    --mvt-sortie: cubic-bezier(.23, 1, .32, 1);
+    --mvt-tiroir: cubic-bezier(.32, .72, 0, 1);
+    --n-courbe: var(--mvt-tiroir);
+    --n-duree: var(--mvt);
+    --n-duree-lente: var(--mvt-long);
     --n-duree-appui: 80ms;
     /* (23 déc., nouvel-article-anime) le robot qui remplit : balayage de la photo, entrée d'une ligne, décalage (partagés avec Photos en vrac). */
     --n-anim-balayage: 900ms;
@@ -215,7 +224,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :root { --n-duree: 1ms; --n-duree-lente: 1ms; }
+    :root { --mvt-court: 1ms; --mvt: 1ms; --mvt-long: 1ms; --n-duree: 1ms; --n-duree-lente: 1ms; --n-anim-entree: 1ms; --n-anim-decalage: 0ms; }
   }
 
 }
