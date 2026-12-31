@@ -100,7 +100,7 @@ async function sw(ctx, id, ms = 20000) {
   }
   return null;
 }
-const dansSW = async (ctx, id, fn, a) => { const s = await sw(ctx, id, 10000); if (!s) return { erreur: 'pas de service worker' }; return s.evaluate(fn, a).catch((e) => ({ erreur: String(e.message || e).slice(0, 200) })); };
+const dansSW = async (ctx, id, fn, a) => { const s = await sw(ctx, id, 10000); if (!s) return { erreur: 'pas de service worker' }; return Promise.race([s.evaluate(fn, a).catch((e) => ({ erreur: String(e.message || e).slice(0, 200) })), attendre(20000).then(() => ({ erreur: 'service worker muet 20 s' }))]); };
 const attendreQue = async (fn, ms, pas = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn().catch(() => null); if (v) return { v, ms: Date.now() - t0 }; await attendre(pas); } return { v: null, ms: Date.now() - t0 }; };
 const capture = async (pg, nom) => { if (!CAPT || !pg || pg.isClosed()) return; fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: false }).catch(() => {}); };
 const sessionExt = (ctx, id) => dansSW(ctx, id, async () => { const s = (await chrome.storage.local.get('vrmSession')).vrmSession; return s ? { user_id: s.user_id || '', email: s.email || '', mort: !!s.mort, refresh: String(s.refresh_token || '').slice(0, 24) } : null; });
@@ -121,7 +121,8 @@ async function poserSessionApp(ctx, s, uid) {
 const sessionAppDe = (M, u) => { const s = M.ouvrir(M.USERS.get(u.email)); return { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user: s.user }; };
 
 // ── LA FENÊTRE (`popup.html` : Orion, et l'état une fois connectée) : lue sur le DOM (jamais un libellé exact) ──
-const lirePopup = (pg) => pg.evaluate(() => {
+const lirePopup = (pg) => borne(lirePopup0(pg)).then((x) => x || { ferme: true, erreur: 'pas de réponse en 8 s' });
+const lirePopup0 = (pg) => pg.evaluate(() => {
   const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && !e.closest('[hidden]') && !e.closest('details:not([open]) > :not(summary)'); };
   const auth = document.getElementById('auth') || document.body;
   const boutons = [...auth.querySelectorAll('button, a[role=button], summary')].filter(vis);
@@ -183,7 +184,10 @@ const icone = (ctx, id, motif = 'https://www.vinted.fr/*') => dansSW(ctx, id, as
   return { tab: t.id };
 }, motif);
 // La racine FERMÉE du panneau dans la page du site : par le protocole du navigateur (comme e2e-extension.cjs `panneau`).
-async function panneau(pg, fn, a) {
+// Toute lecture est BORNÉE (8 s) : un navigateur tué en route (machine chargée) rend `null`, jamais une attente sans fin.
+const borne = (p, ms = 8000) => Promise.race([p, attendre(ms).then(() => null)]);
+const panneau = (pg, fn, a) => borne(panneau0(pg, fn, a));
+async function panneau0(pg, fn, a) {
   try {
     const cdp = pg.__cdp || (pg.__cdp = await pg.context().newCDPSession(pg));
     const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
@@ -220,7 +224,7 @@ const lirePanneau = (pg) => panneau(pg, (R) => {
 const repondreQuestions = (pg) => panneau(pg, (R) => { const b = R.querySelector('.question.on [data-choix="oui"], .question.on [data-jetons="oui"]'); if (b && !b.disabled) { b.click(); return true; } return false; });
 const cadreDe = (pg, id) => pg.frames().find((f) => f.url().startsWith(`chrome-extension://${id}/popup.html?mode=carte`)) || null;
 // Le cadre de l'extension : la racine qui porte le formulaire (`__racines`, posé par `lancer`).
-const dansCadre = (fr, fn, a) => fr.evaluate(([src, a]) => { const R = (window.__racines || []).find((x) => x.querySelector('form[data-connexion-carte]')); if (!R) return null; return (0, eval)('(' + src + ')')(R, a); }, [fn.toString(), a === undefined ? null : a]).catch(() => null);
+const dansCadre = (fr, fn, a) => borne(fr.evaluate(([src, a]) => { const R = (window.__racines || []).find((x) => x.querySelector('form[data-connexion-carte]')); if (!R) return null; return (0, eval)('(' + src + ')')(R, a); }, [fn.toString(), a === undefined ? null : a]).catch(() => null));
 const lireCadre = (fr) => dansCadre(fr, (R) => {
   const vis = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[hidden]'));
   const q = (s) => R.querySelector(s);
@@ -665,9 +669,13 @@ let TLS = null;
     mesure('12_ms_mot_de_passe_a_la_session', r.v ? Date.now() - t0 : null);
     dit(!!r.v, '12 : « Me connecter » relie l’extension au compte VRM', `${r.ms} ms`);
     dit(!ctx.pages().some((x) => /^https:\/\/vrm\.center\//.test(x.url())), '12 : aucun onglet VRM ouvert (on reste où l’on est)', ctx.pages().map((x) => x.url()).join(' '));
-    const e = await attendreQue(async () => { const x = await lirePopup(pop); return x && x.etat === 'connecte' && /vendeur_a/.test(x.vinted) ? x : null; }, 12000);
-    const x = e.v || await lirePopup(pop);
-    await capture(pop, '12-orion-connecte');
+    // Reliée, la fenêtre se ferme d'elle-même et le panneau s'ouvre sur vinted.fr (5.453) : il retouche l'icône (la fenêtre).
+    await attendre(1500);
+    mesure('12_fenetre_fermee_apres_connexion', pop.isClosed());
+    const p2 = pop.isClosed() ? await ouvrirPopup(ctx, IDX) : pop;
+    const e = await attendreQue(async () => { const x = await lirePopup(p2); return x && x.etat === 'connecte' && /vendeur_a/.test(x.vinted) ? x : null; }, 12000);
+    const x = e.v || await lirePopup(p2);
+    await capture(p2, '12-orion-connecte');
     dit(x.etat === 'connecte' && x.vrm.includes(U.email) && /vendeur_a/.test(x.vinted), `12 : la fenêtre dit « Connecté à VRM · ${U.email} · Vinted : vendeur_a »`, x.texte);
   });
 
@@ -683,7 +691,9 @@ let TLS = null;
     const vrm = await pageVRM(ctx);
     dit(!!vrm, '13 : le toucher sur l’icône ouvre VRM (jamais un clic sans effet)', JSON.stringify({ r0, pages: ctx.pages().map((x) => x.url().slice(0, 60)) }));
     if (!vrm) return;
+    const champ = await vrm.waitForSelector('input[type="password"]', { timeout: 25000 }).then(() => true, () => false);
     await capture(vrm, '13-vrm-depuis-icone');
+    dit(champ, '13 : VRM s’ouvre sur l’écran de CONNEXION (e-mail, mot de passe), pas sur la vitrine', vrm.url());
     const t0 = Date.now();
     await seConnecterDansVRM(vrm, U);
     const r = await connecteeA(ctx, ID, U.id, 30000);

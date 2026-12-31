@@ -147,12 +147,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await m.clic({ id: 14, url: 'https://www.vinted.fr/items/new', windowId: 7, status: 'complete', active: true });
     await wait(2700);
     // ⚠️ 29 déc. (Julien : « il faut pas que VRM […] ouvre une page Vinted ») : plus d'onglet vinted.fr neuf ; la connexion se fait sur VRM.
-    dit(m.j.majOnglet.length === 0 && m.j.crees.length === 1 && /^https:\/\/vrm\.center\/$/.test(m.j.crees[0]), '29 déc. : la page ne répond pas ⇒ AUCUN onglet Vinted ouvert ni rechargé (le formulaire en cours intact) : la page de connexion de VRM', JSON.stringify({ c: m.j.crees, u: m.j.majOnglet }));
+    dit(m.j.majOnglet.length === 0 && m.j.crees.length === 1 && /^https:\/\/vrm\.center\/\?connexion$/.test(m.j.crees[0]), '29 déc. : la page ne répond pas ⇒ AUCUN onglet Vinted ouvert ni rechargé (le formulaire en cours intact) : la page de connexion de VRM', JSON.stringify({ c: m.j.crees, u: m.j.majOnglet }));
     const k = faire({ session: null, menus: true });
     await wait(20);
     await k.clic({ id: 13, url: 'https://www.google.com/', windowId: 7, status: 'complete' });
     await wait(30);
-    dit(k.j.crees.length === 1 && /^https:\/\/vrm\.center\/$/.test(k.j.crees[0]) && k.j.openPopup === 0, '29 déc. : hors d’un site ⇒ AUCUN onglet Vinted : la page de connexion de VRM, une fois, sans fenêtre', JSON.stringify(k.j.crees));
+    dit(k.j.crees.length === 1 && /^https:\/\/vrm\.center\/\?connexion$/.test(k.j.crees[0]) && k.j.openPopup === 0, '29 déc. : hors d’un site ⇒ AUCUN onglet Vinted : la page de connexion de VRM, une fois, sans fenêtre', JSON.stringify(k.j.crees));
   });
   await essaie('5.370 : l’onglet VRM de cette fenêtre', async () => {
     const s = { access_token: 'x', expires_at: Date.now() + 3600e3 };
@@ -181,7 +181,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await wait(20);
     e.menu('vrm-etat', { id: 12, url: 'https://www.google.com/', windowId: 7, status: 'complete' });
     await wait(30);
-    dit(e.j.crees.length === 1 && /^https:\/\/vrm\.center\/$/.test(e.j.crees[0]) && !e.j.crees.some((u) => /vinted\.|popup\.html/.test(u)), '29 déc. : « État de l’extension », déconnecté ⇒ la connexion sur VRM, jamais un onglet Vinted ni la fenêtre dans un petit onglet', e.j.crees.join(','));
+    dit(e.j.crees.length === 1 && /^https:\/\/vrm\.center\/\?connexion$/.test(e.j.crees[0]) && !e.j.crees.some((u) => /vinted\.|popup\.html/.test(u)), '29 déc. : « État de l’extension », déconnecté ⇒ la connexion sur VRM, jamais un onglet Vinted ni la fenêtre dans un petit onglet', e.j.crees.join(','));
     const s = { access_token: 'x', refresh_token: 'r', expires_at: Date.now() + 3600e3 };
     const c = faire({ session: s, menus: true });
     await wait(20);

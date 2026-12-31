@@ -1253,7 +1253,10 @@ function origineSitePanneau(u) { try { const x = new URL(String(u || '')); retur
 //    du 27 nov. (« l'icône ouvre un onglet vinted.fr ») : l'extension ne CRÉE jamais un onglet Vinted / Leboncoin / Vestiaire et n'en
 //    RECHARGE jamais un. Un onglet du site ouvert qui répond ⇒ le panneau s'y ouvre, sur place. Sinon : pas connecté ⇒ la page de
 //    connexion de VRM (vrm.center) ; connecté ⇒ rien ne s'ouvre (vrm.center le dit : « le panneau t'y attend »).
-const PAGE_CONNEXION_VRM = 'https://vrm.center/';
+// ⚠️ 31 déc. (banc connexion-extension, lancement) : `/` montrait la VITRINE à un visiteur sans session (main.jsx `veutLApp`) —
+//    l'icône d'une extension neuve, hors d'un site, menait à la page de présentation, pas à la connexion. `?connexion` ouvre
+//    l'écran de connexion de l'app ; une fois connecté, l'app relie l'extension qui répond « pas connectée » (assurerSessionExtension).
+const PAGE_CONNEXION_VRM = 'https://vrm.center/?connexion';
 async function panneauDansOnglet(t) {
   if (!t || !Number.isInteger(t.id) || t.id < 0 || !origineSitePanneau(t.url) || ongletEnCharge(t)) return false;
   const r = await avecDelai(new Promise((res) => {
