@@ -363,6 +363,7 @@ import { dateLocale } from '../formatsDate.js';
 import {achatParConversation, regrouperArrivees, temoinsDe, texteDuBrut} from '../../api/_lib/achat-arrive-relais.js';
 import {indexCodesSuivis, finParIdentite, fusionnerParCode, suivisLiesDuColis, reunirParIdentite, grouperParIdentite, memeColisDeuxNumeros, lieuReuni, nommerParCode} from '../retraitPreuves.js';
 import {etapeFraiche} from '../achats/etapeFraiche.js';
+import { enVenteDe } from '../coupDoeil.js';   // (31 déc., stats-simples) le stock en vente, par compte
 import { colisAvecNumeros } from '../colis/retraitsNumeros.js';
 // ⟦← App.jsx #17⟧
 import { statutAVerifier } from '../statutAVerifier.js';
@@ -9718,6 +9719,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const depuis = depuisPublication(Date.now()), L = [];
       const mettre = (x) => { const r = x.t >= depuis ? ligneStatsAchat(x) : null; if (r) L.push(r); };
       const exclus = excluAutreDeAchats(load(CLE_COMPTES_EXCLUS_PEL, {}), null);
+      // (31 déc., stats-simples) L'ÉTAPE de chaque achat Vinted, celle de la liste d'Achats (`categorieAchat` sur `etapeFraiche(achatStage)`,
+      // la même règle que ses onglets) ; une étape pas calculable ⇒ '' (pas su, jamais devinée). Le nombre d'articles : `nombreLot`.
+      const ETAT_L = { route: 'r', retirer: 'p', arrive: 'a', paye: 'y' };
+      const etatDe = (o) => { try { return ETAT_L[categorieAchat(etapeFraiche(achatStage(o, trackForBuy(o)), fraicheurDe(o)))] || ''; } catch (_) { return ''; } };
+      const articlesDe = (o) => { try { return nombreLot(o, { nArticlesTx, declares: lotsDeclares }) || 1; } catch (_) { return 1; } };
       for (const o of buysBase) {
         if (!o) continue;
         const p = o.price && typeof o.price === 'object' ? o.price : null;
@@ -9727,7 +9733,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           eur: dev !== 'EUR' ? (Number.isFinite(brut) && brut > 0 ? brut : null) : coutAchatLu(o), devise: dev,
           articleSeul: dev === 'EUR' && sourceCoutLu(o) === 'article' && !o._rembPartiel,
           marque: String(o.brand_title || (typeof o.brand === 'string' ? o.brand : '') || extractBrand(String(o.title || '')) || ''), annule: achatAnnule(o),
-          marqueLue: !!(o.brand_title || (typeof o.brand === 'string' && o.brand)) });
+          marqueLue: !!(o.brand_title || (typeof o.brand === 'string' && o.brand)), etat: etatDe(o), articles: articlesDe(o) });
       }
       for (const o of ((lbcVentes && lbcVentes.achats) || [])) {
         if (!o || o.isSeller !== false || (exclus && exclus('leboncoin', o))) continue;
@@ -15083,9 +15089,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // → « Par catégorie » la traduit en familles (src/statsCategories.js).
       const parCatalogue = {};
       for (const it of annBase) { const k = it && it.catalogId ? String(it.catalogId) : ''; parCatalogue[k] = (parCatalogue[k] || 0) + 1; }
-      const v = { v: 1, dort: stockDort, parCatalogue, at: Date.now() };
+      // (31 déc., stats-simples — « combien de stock ») + `enVente` : les MÊMES annonces que `stockQuiDort` (annBase, hors « de côté »), leur prix
+      // AFFICHÉ et leur coût d'achat CONNU (`achatDe`, la même règle), PAR COMPTE (son pseudo) — src/coupDoeil.js `enVenteDe`, une somme, rien deviné.
+      const enVente = enVenteDe(annBase.filter((it) => !deCoteDe(it)).map((it) => { const f = numeros[it.id]; return { compte: String((it._acc && (it._acc.login || it._acc.vinted_user_id)) || ''), prix: it.price != null && isFinite(Number(it.price)) ? Number(it.price) : null, achat: f ? achatDe(withBuyByNum(f)) : null }; }));
+      const v = { v: 1, dort: stockDort, parCatalogue, enVente, at: Date.now() };
       const avant = load('vrm_stats_stock', null);
-      if (avant && JSON.stringify(avant.dort) === JSON.stringify(stockDort) && JSON.stringify(avant.parCatalogue || null) === JSON.stringify(parCatalogue) && Date.now() - (Number(avant.at) || 0) < 6 * 3600000) return;
+      if (avant && JSON.stringify(avant.dort) === JSON.stringify(stockDort) && JSON.stringify(avant.parCatalogue || null) === JSON.stringify(parCatalogue) && JSON.stringify(avant.enVente || null) === JSON.stringify(enVente) && Date.now() - (Number(avant.at) || 0) < 6 * 3600000) return;
       save('vrm_stats_stock', v);
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
