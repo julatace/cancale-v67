@@ -12624,7 +12624,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const comptesEbayG = useComptesEbay(), typesVintedG = useTypesVinted();
   // Ce que le panneau a posé (« J'ai déclaré », le statut, le rythme) entre dans le registre de l'app : à l'arrivée du nuage et au retour ici.
   useEffect(() => {
-    const f = () => { if (document.visibilityState === 'visible') reprendreGestion(); }, off = onCloudReady(f);
+    // (31 déc., v18-relier-ext) … et les liens achat ↔ article posés dans le panneau (src/relierExt/app.js, à la demande).
+    const f = () => { if (document.visibilityState === 'visible') { reprendreGestion(); import('../relierExt/app.js').then((m) => m.reprendreLiensExt()).catch(() => {}); } }, off = onCloudReady(f);
     document.addEventListener('visibilitychange', f);
     return () => { document.removeEventListener('visibilitychange', f); if (typeof off === 'function') off(); };
   }, []);

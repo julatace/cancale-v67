@@ -5373,6 +5373,8 @@ const SYNC_KEYS = [
   'vrm_urssaf_declare',
   // (26 déc., ro-gestion) Le dernier geste du panneau de l'extension déjà repris dans ce registre (src/gestionExt/deltas.js).
   'vrm_gestion_ext_lu',
+  // (31 déc., v18-relier-ext) Le dernier lien posé dans le panneau de l'extension déjà repris (src/relierExt/deltas.js).
+  'vrm_liens_ext_lu',
   // (22 déc.) Les cotisations prélevées par eBay (précompte), RECOPIÉES de son espace URSSAF, par mois
   // (src/urssafPrecompte.js). Écrit sur SON toucher uniquement.
   'vrm_urssaf_precompte',
