@@ -113,7 +113,7 @@ createRoot(document.getElementById('racine')).render(<Banc/>);
     dit(await pg.evaluate(() => window.__retires.length === 1 && window.__relies.length === 0), `${T} A7 « Je l’ai retiré » sur un colis au point relais`);
     if (tel) { await tape('[data-rg-pilule="achats"]'); await pg.waitForTimeout(150); await tape('.vrm-rf-feuille [data-glisser-filtre="relies"]'); await tape('[data-rf-voir]'); } else { await tape('[data-glisser-changer]'); await tape('[data-glisser-filtre="relies"]'); await tape('[data-glisser-cible="a:9002"]'); }
     await pg.waitForTimeout(150);
-    if (tel) { await photo('6-deja-relies'); await tape('[data-glisser-deplacer]'); await pg.waitForTimeout(120); const d = await pg.evaluate(() => window.__relies); dit(d.length === 1 && d[0][1] === 'a:9002' && d[0][2] === true, `${T} A7 prendre un achat relié ailleurs demande de le déplacer`, d); }
+    if (tel) { await photo('6-deja-relies'); await tape('[data-glisser-deplacer]'); await pg.waitForTimeout(150); const q0 = await pg.evaluate(() => window.__relies.length); await tape('[data-glisser-oui]'); await pg.waitForTimeout(200); const d = await pg.evaluate(() => window.__relies); dit(q0 === 0 && d.length === 1 && d[0][1] === 'a:9002' && d[0][2] === true, `${T} A7 prendre un achat relié ailleurs demande de le déplacer`, d); }
     dit(m.deb <= 0 && !errs.length, `${T} A8 aucun débordement, aucune erreur`, errs.slice(0, 2)); dit(m.ouvert < 1500 && m.dessines <= 70, `${T} A8 ouverture à ${N} achats : ${m.ouvert} ms, ${m.dessines} rangées`);
     await ctx.close(); } } catch (e) { dit(false, 'le banc va au bout', String(e.message).slice(0, 300)); }
   await nav.close(); fs.rmSync(dir, { recursive: true, force: true }); console.log(`\n${ok} ✅ · ${ko} ❌`); process.exit(ko ? 1 : 0);

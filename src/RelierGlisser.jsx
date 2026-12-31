@@ -356,11 +356,8 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   // Toucher une vente / annonce : l'achat est choisi ⇒ la question ; sinon elle devient LE choix (sens inverse).
   const toucherCible = (c) => { if (leve || vientDeGlisser.current || !c) return; if (choisi) relierIci(c); else setCibleChoisie((k) => (k === String(c.key) ? '' : String(c.key))); };
   const toucherAchat = (x) => { if (leve || vientDeGlisser.current || !x) return; const c = cibleChoisie ? parCle.get(cibleChoisie) : null; if (c) { setConfirme({ a: x.a, cible: c }); return; } setChoisi((v) => (v === x.tx ? '' : x.tx)); };
-  const prendreRelie = async (x) => {
-    const c = cibleChoisie ? parCle.get(cibleChoisie) : null; if (!x || !c || enCours) return;
-    const { a } = x; setEnCours(true); let ok = false; try { ok = await onRelier(a, { ...c, deplacer: true }); } catch (_) { ok = false; }
-    setEnCours(false); if (ok) { setChoisi(''); setCibleChoisie(''); }
-  };
+  // Un achat déjà relié ailleurs : la même question d'abord (« Oui » est le seul chemin), puis l'app demande de le détacher de là-bas.
+  const prendreRelie = (x) => { const c = cibleChoisie ? parCle.get(cibleChoisie) : null; if (x && c && !enCours) setConfirme({ a: x.a, cible: { ...c, deplacer: true } }); };
   const changer = () => { setChoisi(''); setCibleChoisie(''); setConfirme(null); };
   const mode = choisi ? 'achat' : cibleChoisie ? 'cible' : '';
   // (2 déc., Julien sur iPhone : « je veux les deux colonnes côte à côte comme sur ordi ») Au téléphone aussi, les DEUX listes

@@ -60,7 +60,7 @@ const lire = (p) => fs.readFileSync(path.join(R, p), 'utf8'), imp = (p) => impor
   // L'écran
   const rg = lire('src/RelierGlisser.jsx'), cpt = lire('src/ecrans/Comptabilite.jsx'), v3 = lire('src/natif/ecrans/AchatsV3.jsx'), ra = lire('src/natif/ecrans/RangeeAchat.jsx');
   const appels = [...rg.matchAll(/onRelier\(([^)]*)\)/g)].map((m) => m[1]).filter((x) => !/^el|achat/.test(x));
-  dit(appels.length === 2 && appels.includes('confirme.a, confirme.cible') && appels.some((x) => /deplacer: true/.test(x)), 'E1 le tableau n’écrit que par « Oui », ou par « Déjà reliés » (que l’app fait confirmer)', appels);
+  dit(appels.length === 1 && appels[0] === 'confirme.a, confirme.cible' && /const prendreRelie = \(x\) => \{[^\n]*setConfirme\(\{ a: x\.a, cible: \{ \.\.\.c, deplacer: true \} \}\)/.test(rg), 'E1 le tableau n’écrit que par « Oui », « Déjà reliés » compris (l’app demande ensuite de détacher)', appels);
   dit(/if \(c\) \{ setConfirme\(\{ a: x\.a, cible: c \}\); return; \}/.test(rg), 'E2 toucher une suggestion pose la question, ne relie pas');
   const rl = cpt.slice(cpt.indexOf('const relierGlisse = async'), cpt.indexOf('const relierGlisseAttente = async'));
   dit(/if \(cible\.deplacer\) \{[\s\S]*if \(!ecrituresDeplacer\([\s\S]*return false; \}\s*autres = await detacherAvantRelier\([\s\S]*if \(autres == null\) return false;/.test(rl) && (rl.match(/, w, autres\)/g) || []).length === 2, 'E3 un achat relié ailleurs : détaché après SA confirmation, dans le même geste ; détenteur introuvable ⇒ rien');
