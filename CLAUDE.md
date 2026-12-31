@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **31 déc. · délai de mise en ligne par défaut 2 min (Julien : « 13 minutes c'est énorme »)** : tiré 80–120 %, un 15 posé à la main reste ; + brouillons relus, durée estimée, intervalle en direct, pastille à côté du compte, atelier « en ligne » seul et bloqués dits en haut · `historique-vinted-extension.md` (fin) · geste : aucun
 - **31 déc. · Relier aussi dans le panneau (compte de l'onglet seul)** : ligne `vrm_liens_ext` reprise par l'app, jamais `main`, aucun prix · `historique-divers.md` (fin) · geste : installer 5.823.0.
 - **30 déc. · Lancement : Paramètres rangés (lancement-30dec)** : E-mails a sa catégorie, « Prix et offres » groupe des Automatisations, Argent et factures (+ Mes factures, Vinted Pro guidé), tuto de la boîte aux libellés exacts (fenêtres dessinées retirées, emplacements de vraies captures), la boîte dans Bien démarrer prouvée par le serveur · `docs/passation/2026-12-30-lancement-structure.md` · geste : poser les vraies captures (`src/tutoCaptures.js`).
 - **30 déc. · Ouverture plus légère (v18-allege)** : modules éclatés AU BUILD (`scripts/_pieces-eclatees.cjs`, 237 fichiers, dépôt inchangé), français de Comptabilite avec son morceau ; budget-vitesse : Ventes, Stock, E-mails verts, Journée +12, Annonces +40, Achats +50, Messages +35 Ko (reste = corps d'App et de Comptabilite) · `docs/passation/2026-12-30-modules-eclates.md` · geste : aucun.
