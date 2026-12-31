@@ -179,7 +179,9 @@ async function controles(A, G) {
   { const av = lire('src/App.jsx'), ec = lire('src/ArgentAVenirEcran.jsx'); dit(/partiel: L\.walletSur > L\.walletComptes/.test(av) && /porteMonnaie\.partiel/.test(ec), 'K6 « Argent à venir » : un porte-monnaie lu sur deux y est dit (« au moins », n comptes sur m)'); }
   // L'Année et Déclarer disent « au moins » par LE MÊME verdict : un mois sans vente n'est pas un manque.
   dit(/const partiel = CA && CA\.ca > 0 \? CA\.partiel :/.test(lire('src/ecrans/Compta.jsx')), 'l’Année d’Argent est « au moins » comme Déclarer (caAnnee.partiel)');
-  for (const [f, re] of [['src/graphes/pieces.jsx', /export function (Grille|Calendrier|Mosaique)\b/], ['src/graphes/Graphes.jsx', /<(Grille|Calendrier|Mosaique)\b/], ['vinted-sync-extension/vrm-gestion.js', /ge-cg|ge-he\b/], ['src/ebay/stats/StatsEbay.jsx', /ebst-ch-case/]]) dit(!re.test(lire(f)), `plus de cases plus ou moins foncées : ${f}`);
+  // (31 déc., lancement) `ge-cg` est aussi le préfixe des tuiles « Tous tes comptes » (stats-simples) : on juge la GRILLE en cases
+  //    elle-même (54 colonnes, carrés `.ge-cg i`, `m.calendrier`, `ge-he`) — vraie sur le panneau d'avant 93d0fdd594, fausse aujourd'hui.
+  for (const [f, re] of [['src/graphes/pieces.jsx', /export function (Grille|Calendrier|Mosaique)\b/], ['src/graphes/Graphes.jsx', /<(Grille|Calendrier|Mosaique)\b/], ['vinted-sync-extension/vrm-gestion.js', /\.ge-cg(?:\s+i)?\s*\{[^}]*(?:repeat\(54|aspect-ratio)|\bge-he\b|m\.calendrier\b/], ['src/ebay/stats/StatsEbay.jsx', /ebst-ch-case/]]) dit(!re.test(lire(f)), `plus de cases plus ou moins foncées : ${f}`);
   // ── (28 déc., Julien sur la Comptabilité : « ces chiffres-là ne sont pas bons ») ──
   { const co = lire('src/ecrans/Compta.jsx'), dg = lire('src/natif/ecrans/DeclarerGuide.jsx');
     const boucle = (/for \(const \[site, v\] of par\) \{[\s\S]*?manque\.push\(/.exec(co) || [''])[0];

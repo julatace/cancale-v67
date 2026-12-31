@@ -174,7 +174,7 @@ function Repere({ scene, cle, nom }) {
       : <figure hidden data-capture-emplacement={cleCapture(cle)}/>}
     {mots.length ? <div className="n-relier-repere" data-repere={scene.k} aria-label={tr('lanc.relier.aToucher')}>
       <span className="n-relier-repere-lib">{tr('lanc.relier.aToucher')}</span>
-      <span className="n-relier-repere-mots">{mots.map((m, k) => <React.Fragment key={k}>{k ? <Glyphe nom="chevron" taille={12}/> : null}<b className="n-relier-repere-mot" translate="no">{m}</b></React.Fragment>)}</span>
+      <span className="n-relier-repere-mots">{mots.map((m, k) => <React.Fragment key={m + '#' + k}>{k ? <Glyphe nom="chevron" taille={12}/> : null}<b className="n-relier-repere-mot" translate="no">{m}</b></React.Fragment>)}</span>
     </div> : null}
   </>;
 }

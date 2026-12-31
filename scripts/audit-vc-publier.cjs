@@ -17,7 +17,9 @@
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const EXT = path.join(__dirname, '..', 'vinted-sync-extension');
-const src = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8');
+// (31 déc., lancement) Leboncoin / Vestiaire cachés (PLATEFORMES_BIENTOT) : le mécanisme qui reviendra se joue INTERRUPTEUR COUPÉ
+// (scripts/_sans-interrupteur.cjs, comme audit-lbcvc-optionnel) ; ce qui est caché aujourd'hui : audit-plateformes-bientot V.
+const src = require('./_sans-interrupteur.cjs').sansInterrupteur(fs.readFileSync(path.join(EXT, 'background.js'), 'utf8'));
 const dual = (v) => function (...a) { const cb = a[a.length - 1]; if (typeof cb === 'function') { cb(v); return; } return Promise.resolve(v); };
 let ko = 0, ok = 0;
 const dit = (bon, quoi, det) => { if (bon) { ok++; console.log(`✅ ${quoi}`); } else { ko++; console.log(`❌ ${quoi}${det ? ' — ' + det : ''}`); } };

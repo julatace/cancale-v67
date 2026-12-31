@@ -221,6 +221,7 @@ export const CODES_TEXTE_EBAY = Object.freeze({
  "eBay n'a pas donné de jeton à VRM — réessaie dans un moment.": "donneJetonReessaieMoment",
  "Donne un nom à la nouvelle règle : rien n’a été envoyé.": "donneNomNouvelleRegle",
  "eBay n’a pas donné la version de ce litige — rien n’a été envoyé.": "donneVersionLitigeEnvoye",
+ "Durée illisible : « toujours » ou « aujourd’hui ».": "dureeIllisibleToujoursAujourd",
  "Écris au moins un texte avant d’allumer.": "ecrisMoinsTexteAvant",
  "L’enchère lue est incomplète : rien n’a été envoyé.": "enchereLueIncompleteEnvoye",
  "Une enchère ne peut pas avoir de variantes : rien n'a été envoyé à eBay.": "encherePeutAvoirVariantes",

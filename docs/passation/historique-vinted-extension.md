@@ -1913,7 +1913,6 @@ chez Vinted (une requête, sur son clic, budget de lecture et onglet du compte) 
 <!-- déplacé tel quel de CLAUDE.md §9 le 30 déc. (lancement), pour tenir sous 60 Ko -->
 - **28 déc. · L'extension lit l'annonce (`lireannonce`, 5.818)** : couleur, photos, description relues par la page, jamais « ouvre-la sur Vinted » ; Vinted sans le champ ⇒ « Modifier les articles » · `audit-lire-annonce` · geste : aucun.
 
-<<<<<<< HEAD
 ### 31 déc. · Republier : relu, durée, intervalle, pastille, en ligne seul, bloqués dits (branche `claude/v18-repub-relu-31dec`)
 - **Brouillons relus** (`<repub-relu-regle>`, `relireRepubsAttente`) : à l'ouverture du panneau ou au retour sur l'onglet, chaque brouillon en attente de mise en ligne est relu par SON id (une lecture à la fois, budget de lecture, pause 403/429, compte de l'onglet) : publié à la main ⇒ « Publiée sur Vinted, à la main », rien n'est envoyé ; supprimé ⇒ « Brouillon supprimé sur Vinted » + « Relancer » ; lecture ratée ⇒ inchangé, « pas su ». Audit `audit-repub-relu.cjs`, banc `ext-repub-relu.cjs`.
 - **Durée estimée** (`<repub-eta-regle>`, `etaRepub`, `atelierEstimer`) : « ≈ 1 h 20 · fini vers 14:05 · 8 aujourd'hui, 2 demain » (reste × écart + étapes mesurées + délai du dernier seulement, plafond 50/h ⇒ 15 republications/h, plafond du jour ; arrondi 5 min sous 1 h, 10 au-delà). Audit `audit-repub-eta.cjs`.
@@ -1922,7 +1921,7 @@ chez Vinted (une requête, sur son clic, budget de lecture et onglet du compte) 
 - **Pastille d'activité** (`vrm-pilule.js`, à la demande) à côté de la puce du compte : rien au repos ; « Republie 2/6 · ≈ 50 min », « Pause · reprend 12:48 », « Arrêté · 1/6 », favoris et gestes (`vrmActionEnCours`) ; son toucher ouvre un pop-up (l'action et ses étapes, les suivants, Intervalle + durée, Arrêter/Reprendre, « Voir le détail ») ; Échap / toucher dehors ferme. La grande carte de série sort de la liste (les puces par ligne restent). Banc `ext-pilule.cjs`.
 - **En ligne seul** (`<repub-en-ligne-regle>`, audit #3) : le panneau n'envoie que les annonces en ligne (réservée, vendue, brouillon, masquée écartées et dites ; « revenue » permise) ; le fond refuse au dernier moment réservée et brouillon (écartée, la série continue) ; vendue/fermée suit `<ancienne-a-retirer-regle>` (aucune suppression). Audit `audit-repub-en-ligne.cjs`.
 - **Bloqués dits en haut** (`<atelier-bloque-regle>`, audit #4) : « 2 articles à corriger : N° 43 — la taille » en tête, « Corriger » donne la main à SA question ; le bouton « Republier 1 · 2 à corriger » part sans eux ; plus de menu vide ; à 390 la liste avant les réglages ; pluriels sans « (s) ». Banc `repub-verifier.cjs` B1–B5.
-=======
+
 ## 31 déc. 2026 — « Limite d'actions de l'heure atteinte » après deux republications (`<limite-dite-regle>`, `<prudence-suppression-regle>`)
 
 Julien (5.822.3, photo de la carte Republier : « Republication 1 sur 7 · Limite d'actions de l'heure atteinte sur ce compte. Reprend tout seul à 14:12 ») : « pas normal, j'ai deux articles qui ont été republiés dans cette heure ».
@@ -1939,4 +1938,3 @@ Julien (5.822.3, photo de la carte Republier : « Republication 1 sur 7 · Limit
 - Preuve : `scripts/audit-plafond-dit.cjs` (34 verts ; 18 rouges sur 159c299341 ; `--prouve` 7 mutations rouges).
 
 **À décider par Julien** : la montée en douceur s'applique à un compte ANCIEN qu'il vient de relier à VRM (règle « relié à VRM depuis moins de 4 semaines »). La garder, ou ne l'appliquer qu'aux comptes Vinted récents / avec peu d'avis ? Rien n'est changé sans sa décision.
->>>>>>> origin/claude/v18-plafond-31dec

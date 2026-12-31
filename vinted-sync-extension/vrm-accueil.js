@@ -200,7 +200,7 @@
     const l = e && e.lien;
     if (!l || l.etat !== 'connecte') return `<section class="ac-sec" data-ac-reste="hors"><h3>${esc(T('t_reste'))}</h3><p class="ac-note">${esc(T('reste_hors'))}</p></section>`;
     if (!Array.isArray(r)) return `<section class="ac-sec" data-ac-reste="pas-su"><h3>${esc(T('t_reste'))}</h3><p class="ac-note">${esc(T('reste_passu'))}</p></section>`;
-    if (!r.length) return `<section class="ac-sec" data-ac-reste="aucun-site"><h3>${esc(T('t_reste'))}</h3><p class="ac-note">${esc(T(globalThis.VRM_UI && typeof VRM_UI.plateformeCachee === 'function' && VRM_UI.plateformeCachee('leboncoin') && VRM_UI.plateformeCachee('vestiaire') ? 'reste_aucun_site_vinted' : 'reste_aucun_site'))}</p></section>`;
+    if (!r.length) return `<section class="ac-sec" data-ac-reste="aucun-site"><h3>${esc(T('t_reste'))}</h3><p class="ac-note">${esc(T(globalThis.VRM_UI && typeof globalThis.VRM_UI.plateformeCachee === 'function' && globalThis.VRM_UI.plateformeCachee('leboncoin') && globalThis.VRM_UI.plateformeCachee('vestiaire') ? 'reste_aucun_site_vinted' : 'reste_aucun_site'))}</p></section>`;
     if (r.some((x) => x.etat === null)) return `<section class="ac-sec" data-ac-reste="pas-su"><h3>${esc(T('t_reste'))}</h3><p class="ac-note">${esc(T('reste_passu'))}</p></section>`;
     const manque = r.filter((x) => x.etat !== 'ok');
     if (!manque.length) return `<section class="ac-sec" data-ac-reste="a-jour"><h3>${esc(T('t_reste'))}</h3><div class="ac-groupe"><div class="ac-rg ac-ajour"><i class="ac-ok" aria-hidden="true">${ICO.coche}</i><span class="ac-rg-m"><b>${esc(T('tout_a_jour'))}</b><small>${esc(T('tout_a_jour_sous', { h: heure(e.t || Date.now()) }))}</small></span></div></div></section>`;

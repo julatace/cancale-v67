@@ -24,6 +24,7 @@
 // n'a AUCUN prix (`_autreDevise` la nomme ; jamais convertie). Annulée (CancelComplete,
 // CancelClosedWithRefund) ⇒ pas proposée. `_compte` (la réf. du compte eBay) suit pour les comptes écartés.
 // Module PUR : App.jsx et scripts/audit-plateformes-restes.cjs l'EXÉCUTENT.
+import { plateformeVisible } from './plateformesVisibles.js';
 
 const txt = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
@@ -71,3 +72,11 @@ export function achatsAutresPourRelier({ lbcAchats = null, vcAchats = null, ebay
   }
   return out;
 }
+
+// (31 déc., CI du lancement) Pour le TABLEAU de liaison seulement (un affichage, jamais un total) : les mêmes achats, sans ceux
+// d'une plateforme cachée (« bientôt », src/plateformesVisibles.js). Les totaux ne lisent jamais l'interrupteur
+// (audit-plateformes-bientot V) : ils gardent `achatsAutresPourRelier`.
+export function achatsAutresVisiblesPourRelier(opts) {
+  return achatsAutresPourRelier(opts).filter((o) => plateformeVisible(siteDeAchat(o)));
+}
+

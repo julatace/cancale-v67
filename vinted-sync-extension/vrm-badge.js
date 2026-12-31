@@ -237,7 +237,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     reconcilier(el, d.body, imgsAvant);   // 28 déc. (<rendu-garde-regle>) : les éléments de même place sont GARDÉS, seul ce qui change change
     // un volet gardé dont le rendu retire `open` est rouvert (même règle qu'avec l'ancien remplacement)
     pqRouvrir16(el, ouverts);
-    try { globalThis.VRM_FAVAUTO && VRM_FAVAUTO.apres(el); } catch (_) {}   // 31 déc. <bascule-tout-de-suite>
+    try { globalThis.VRM_FAVAUTO && globalThis.VRM_FAVAUTO.apres(el); } catch (_) {}   // 31 déc. <bascule-tout-de-suite>
     if (!garde || garde.rang < 0) return;
     try {
       const n = memes(el, garde.cle, garde.tag)[garde.rang];
@@ -2745,7 +2745,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const question = ombre.querySelector('.question');
   try { question.setAttribute('aria-label', TU('q_confirmer_compte')); } catch (_) {}   // (28 déc.) le nom lu par le lecteur d'écran, dans SA langue
 
-  // ══ 5.332 : LE CADRE (dans l'iframe de l'extension) ══════════════════════
+  // ══ 5.332 : LE CADRE (dans l'iframe de l'extension) ══
   // Le formulaire seul, posé à plat dans la page de l'extension : ni logo, ni
   // état, ni verre (le verre est celui de la carte du site, derrière). Il dit à
   // la carte du site qu'il s'affiche (« prête ») et sa hauteur — rien d'autre
@@ -2802,7 +2802,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   let pasSu = false;    // le service worker n'a pas répondu
   let perime = false;   // le code qui répond n'est pas celui du manifeste
 
-  // ══ LE CODE PÉRIMÉ (11 octobre) ══════════════════════════════════════════
+  // ══ LE CODE PÉRIMÉ (11 octobre) ══
   // ⚠️⚠️ MESURÉ : sous un manifeste neuf, le service worker exécutait encore
   //    l'ancien code (⟳ jamais cliqué dans ce Chrome). Le logo disait alors
   //    « L'extension ne répond pas — recharge la page » : recharger ne change
@@ -2922,7 +2922,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return `<div class="val" data-secours="envoi">${esc(TU('lg_secours_envoi', { q: depuis(s.at), t: tailleLisible(s.octets) }))}</div>`;
   }
 
-  // ══ 5.351 (lot extension-visuel) : UN MESSAGE PRINCIPAL ═══════════════════
+  // ══ 5.351 (lot extension-visuel) : UN MESSAGE PRINCIPAL ══
   // Julien : « l'extension aussi belle et pratique que l'app ». En tête de la carte,
   // une ligne qui dit l'état (« angeled92 · à jour à 14:05 ✓ »), puis les gestes ;
   // le détail (comptes, envois, refus) est replié — OUVERT dès qu'il y a un geste
@@ -2932,7 +2932,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const heureCourte = (t) => { try { const n = Number(t); if (!(n > 0)) return ''; if (Date.now() - n > 20 * 3600000) return depuis(n); return TU('d_a_heure', { h: new Date(n).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }) }); } catch (_) { return ''; } };
   // (27 déc.) Une pause de 24 h finit DEMAIN : « 14:30 (demain) », jamais « 14:30 » seul, qui se lit aujourd'hui.
   const heureFin = (t) => { try { const d = new Date(Number(t)); if (!(Number(t) > 0)) return ''; const h = d.toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }), j = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return j === 1 ? TU('d_demain', { h }) : j > 1 ? `${d.toLocaleDateString(LOC6(), { weekday: 'short' })} ${h}` : h; } catch (_) { return ''; } };
-  // ══ 5.794 (`arretvisible`) : « TOUT ARRÊTER » SE VOIT — d'où, depuis quand, et « Reprendre partout » ══════════════════════
+  // ══ 5.794 (`arretvisible`) : « TOUT ARRÊTER » SE VOIT — d'où, depuis quand, et « Reprendre partout » ══
   //  `e.arretTout` (background.js `etatToutArrete`) : { at, ou: 'ici'|'app'|'autre', ap: { nav, sys }, v, pub, muet, depasse }.
   //  Avant, la carte ne regardait que CE navigateur : l'arrêt d'un vieux navigateur bloquait les favoris en silence.
   const NOMS_NAV_TA = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion', brave: 'Brave', arc: 'Arc', safari: 'Safari' };
@@ -3043,7 +3043,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       + '</nav>';
   }
 
-  // ══ 5.376 / 5.379 : LES MESSAGES AUX FAVORIS, LANCÉS D'ICI ═══════════════════════
+  // ══ 5.376 / 5.379 : LES MESSAGES AUX FAVORIS, LANCÉS D'ICI ══
   // « Comme ça on peut lancer les messages aux favoris directement quand on est sur le
   // compte. » Tout vient du service worker : l'aperçu (calculé par VRM avec les règles
   // de l'app), la file en cours (`vrmFavorisCarte`). Rien ne part sans SON clic.
@@ -4468,7 +4468,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const on = r.on === true, ag = favAgent6 || {}, l = Array.isArray(tous) ? tous : [], x = l.find((y) => cochable6(y)) || l[0] || null;
     const inter = `<button type="button" class="ag6-int" role="switch" aria-checked="${on}" aria-label="${esc(TU('fa11_t'))}" data-ag-switch="${on ? 'on' : 'off'}"${agEnVol ? ' disabled' : ''}><i class="ag6-i" aria-hidden="true"></i></button>`;
     const conf = !on && agConfirme ? `<div class="ag6-conf" data-ag-confirme role="alertdialog"><p>${esc(TU('afv_conf'))}</p><div class="ag6-b"><button type="button" class="vu-btn" data-ag-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-ag-oui${agEnVol ? ' disabled' : ''}>${esc(TU('afv_allumer'))}</button></div></div>` : '';
-    const stats = on ? (globalThis.VRM_FAVAUTO ? VRM_FAVAUTO.hero(ag, { dans: 1 }) : avance17Html(ag, l)) : '';
+    const stats = on ? (globalThis.VRM_FAVAUTO ? globalThis.VRM_FAVAUTO.hero(ag, { dans: 1 }) : avance17Html(ag, l)) : '';
     const ex = iaEx9 && iaEx9.vol ? `<p class="ia9-ex" role="status">${esc(TU('ia9_ecrit'))}</p>` : iaEx9 && iaEx9.ok ? `<p class="ia9-ex" data-ia9-exemple><small>${esc(TU('ia9_pour', { a: iaEx9.article }))}</small>${esc(iaEx9.texte)}</p>` : iaEx9 ? `<p class="ia9-ex" role="alert" data-ia9-ko>${esc(TU(iaEx9.code === 'horsoffre' ? 'ac9_kops_offre' : 'ia9_ko'))}</p>` : '';
     const marche29 = !!(ag.avance && ag.avance.etat === 'marche');   // <fv29> (revue 39) : « Pause » seulement quand le moteur tourne
     const gestes = `<div class="fa11-b">${on && marche29 && !ag.pause && !(ag.avance && ag.avance.code === 'tout') ? `<button type="button" class="vu-btn" data-ag-pause>${esc(TU('afv_pause'))}</button>` : ''}${x && enPro9() && (!listes || !listes.automatisations || !listes.automatisations.favoris || !listes.automatisations.favoris.auto || listes.automatisations.favoris.auto.ia !== false) ? `<button type="button" class="vu-btn" data-ia9-voir="${esc(x.id)}"${iaEx9 && iaEx9.vol ? ' disabled' : ''}>${esc(TU('ia9_voir'))}</button>` : ''}</div>`;   // (revue 40) un seul « Réglages », celui de la barre d'outils
@@ -5523,7 +5523,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const STATUTS_REVENUE5 = ['en_retour', 'vente_annulee'];
   
   const statutDit5 = (x, k) => (x.statut || 'a_confirmer') === k || (!!x.revenue && x.revenue === k);   // 5.748 : « En vérification » (Vinted la vérifie, lu)
-  // ══ 5.691 (17 déc., `filtrestatut`) — LE FILTRE DE STATUT : RIEN DE COCHÉ D'OFFICE, LE MÊME SUR CHAQUE SITE ══════════════
+  // ══ 5.691 (17 déc., `filtrestatut`) — LE FILTRE DE STATUT : RIEN DE COCHÉ D'OFFICE, LE MÊME SUR CHAQUE SITE ══
   //    Julien (17 déc.) : « je ne veux pas que d'office tout soit validé, je veux pouvoir valider tout moi-même. Je veux valider
   //    par exemple « en vente » et là ça m'affiche les ventes, mais pas devoir tout décocher ». AVANT : chaque liste partait de
   //    TOUS les statuts cochés (annonces : 7 cases, commandes : 7) — pour ne voir que « En vente » il fallait en décocher six.
@@ -5626,7 +5626,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    l'issue VRAIE — en cours, fait, ou SA cause et l'heure du nouvel essai (la série réessaie seule). Jamais un toucher muet.
   let reprise6 = null;
   let geste6 = null, geste6Etat = null, geste6EnVol = false, offreConf = null, offreEtat = null, offreContre = {}, offreContreOuv = '';
-  // ══ 5.779 (`exclumembre`, 23 déc.) — « EXCLURE » DEPUIS UNE OFFRE OU UN FAVORI, ET LA LISTE DES MEMBRES EXCLUS ════════════
+  // ══ 5.779 (`exclumembre`, 23 déc.) — « EXCLURE » DEPUIS UNE OFFRE OU UN FAVORI, ET LA LISTE DES MEMBRES EXCLUS ══
   //  Sur SON toucher : deux choix (sur tous ses comptes / sur ce compte), puis le fond retrouve le membre PAR IDENTITÉ (la
   //  conversation de l'offre, le lien natif du favori) — le panneau n'envoie que la clé de la ligne, jamais un numéro ni un pseudo.
   //  `exclusP6` : undefined (pas encore lu) · null (pas su) · [] liste des membres Vinted exclus.
@@ -5784,7 +5784,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const pairesTxt6 = (n) => TU(n === 1 ? 'g6_paire' : 'g6_paires', { n });
   const espaceTxt6 = (e) => (e.mode === 'aleatoire' && e.max > e.min ? TU('g6_prog_esp', { a: e.min, b: e.max }) : TU('g6_prog_esp_fixe', { a: e.min }));
   function phraseProg6(n, t, e) { return n === 1 ? TU('g6_prog_conf_un', { p: pairesTxt6(n), quand: quandProg6(t) }) : TU('g6_prog_conf', { p: pairesTxt6(n), quand: quandProg6(t), e: espaceTxt6(e) }); }
-  // ══ 23 déc. (5.777, `aidepanneau` — idée 8 de « Les 8 ») L'AIDE, HORS LIGNE ═══════════════════════════════════════════
+  // ══ 23 déc. (5.777, `aidepanneau` — idée 8 de « Les 8 ») L'AIDE, HORS LIGNE ══
   //  Paramètres → L'extension → Aide : les questions (« Pourquoi elle s'est arrêtée ? », « Captcha », « Plafonds »…), écrites
   //  d'après le vrai comportement du code, la recherche, « Réponse sous 24 h » et Discord s'il existe. Les textes et la
   //  recherche sont la COPIE de src/aideExtension/ (vrm-ui.js `aideExt`, refabriquée par scripts/audit-ext-conseils.cjs).
@@ -5935,7 +5935,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const pub = `${g.ids.length > 1 || g.quand === 'programmer' || !g.direct ? `<div class="rqv-ch rqv-min"><span>${esc(TU('rqv_entre'))}<small>${esc(TU('rqv_tout_de_suite'))}</small></span><span>${num('data-atelier-min', g.min, 1, 120, 'min')}${g.mode === 'aleatoire' ? `<em>–</em>${num('data-atelier-max', g.max, 1, 120, 'max')}` : ''}<em>min</em></span></div>${seg('data-atelier-mode', [['aleatoire', TU('g6_aleatoire')], ['fixe', TU('g6_fixe')]], g.mode)}` : ''}${choix}${pubD}${quand}`;
     return `<div class="rqv" data-atelier-options>${bloc('photos', o.photos, 'rq_photos', o.photos ? scenePhoto6(g, x, rang) : '', o.photos ? TU('rqv_toutes') : '')}${bloc('titreOn', o.titreOn, 'rq_titre', titre)}${iaEpuisee9() ? `<section class="rqv-b" data-rqv-bloc="texteOn" data-verrou9>${cadenas9(TU('rt9_titre') + ' · ' + TU('ve9_ia_epuise', { a: chiffres9.ia.total, b: chiffres9.ia.total }), 'reecriture')}</section>` : bloc('texteOn', o.texteOn, 'rt9_titre', o.texteOn ? texteRepubHtml6(g) : '', TU('rt9_sous'))}${bloc('prixOn', o.prixOn, 'rq_prix', prix)}${bloc('cloud', o.cloud, 'rq_cloud', '')}${bloc('publier', o.publier, 'rq_publier', pub)}</div>`;
   }
-  // ══ (26 déc.) RÉÉCRIRE LE TITRE ET LA DESCRIPTION PAR L'IA (éteint par défaut, réglé une fois pour la série) ══════════════════
+  // ══ (26 déc.) RÉÉCRIRE LE TITRE ET LA DESCRIPTION PAR L'IA (éteint par défaut, réglé une fois pour la série) ══
   //    L'aperçu de chaque article AVANT de lancer (`repubTexteApercu` : la règle et la garde du fond, la place au serveur), modifiable,
   //    « Garder l'ancien » à un toucher. Pas de texte sûr, quota épuisé, IA absente ⇒ l'ancien part, c'est dit ; jamais un arrêt.
   function reecrireTout6(g) {
@@ -6590,7 +6590,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       const q = fait ? heureRq9(pr[k]) : c ? (sous || '') : '';
       return `<li data-etape="${k}" data-etat="${fait ? 'faite' : c ? 'cours' : 'attente'}" class="${fait ? sr18Neuf('e:' + id + ':' + k).trim() : ''}"${c ? ' aria-current="step"' : ''}><span class="sr18-pt" aria-hidden="true">${fait ? SR18_OK : ''}</span><b>${esc(TU('m3_e_' + k))}</b>${q ? `<small>${q}</small>` : ''}</li>`; }).join('')}</ol>`;
   }
-  // ══ 30 déc. (<serie-une-place>, Julien, photo : « c'est marqué ce qui a été fait 2 fois, c'est des doublons ») ═════════════
+  // ══ 30 déc. (<serie-une-place>, Julien, photo : « c'est marqué ce qui a été fait 2 fois, c'est des doublons ») ══
   //  LOI : un article = UNE place (sa vignette ; le détail, ouvert, la REMPLACE) et UN état, calculé une fois (`etatDe`) :
   //  fait (en ligne) · verif (republié, Vinted vérifie) · cours · prevue · prochaine · arret · attente. La ligne du haut dit ce
   //  que fait la série (une phrase courte, sans répéter de N°) et porte le même état que la vignette qu'elle désigne.
@@ -6932,7 +6932,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     try { brancherOffreAch(R); } catch (_) {}   // 5.474
     try { const dv = depotVue(); if (dv) dv.lier(R); } catch (_) {}   // 5.429
     try { const pv = publierVue(); if (pv) pv.lier(R); } catch (_) {}   // 5.656
-    try { if (globalThis.VRM_RELIER && !LISTES) VRM_RELIER.lier(R, { onglet: ongletListe }); } catch (_) {}   // (31 déc.) `relierpanneau`
+    try { if (globalThis.VRM_RELIER && !LISTES) globalThis.VRM_RELIER.lier(R, { onglet: ongletListe }); } catch (_) {}   // (31 déc.) `relierpanneau`
     try { if (ongletListe === 'regleoffres' && offresVue9()) offresVue9().lier(R); if (ongletListe === 'publier' && vracVue()) vracVue().lier(R); if (ongletListe === 'parrainage' && parrainageVue()) parrainageVue().lier(R); if (ongletListe === 'cloud' && cloudVue9()) cloudVue9().lier(R); if (ongletListe === 'emails' && mailsVue() && mailsVue().lier) mailsVue().lier(R); if (PAGES9.includes(ongletListe)) brancherPages9(R); } catch (e) { try { console.warn('[VRM] page', e); } catch (_) {} }   // (26 déc.)
     R.querySelectorAll('[data-repub-direct-b]').forEach((b) => b.addEventListener('click', () => republierDirect6([b.getAttribute('data-repub-direct-b')])));   // 5.429
     try { brancherModif6(R); } catch (_) {}
@@ -7127,7 +7127,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (c === 'statut') return `<span class="st5" data-statut="${esc(x.statut || '')}">${esc(libStatut5(x.statut || 'a_confirmer'))}</span>`;
     return '';
   };
-  // ══ 5.410 (Julien, 20 nov. : « pour l'extension, tu fais pareil que Vintex ») — ARTICLES EN TABLEAU ═══════════════
+  // ══ 5.410 (Julien, 20 nov. : « pour l'extension, tu fais pareil que Vintex ») — ARTICLES EN TABLEAU ══
   //    « Choisir une action ▾ », recherche, « Statut ▾ » (cases À COMPTEURS lus), « N articles », liste ⇄ grille,
   //    « Colonnes ▾ » (mémorisé) ; tableau : case | vignette 48 + titre (N° en plaque) | colonnes triables ↑↓ alignées à
   //    droite | Statut en étiquette douce | ⋯ (la fiche). Rien ne part d'ici sans SON toucher de confirmation.
@@ -7203,7 +7203,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const l = gestes.filter((k) => k !== (nSel ? (masques ? 'masquer' : 'afficher') : ''));
     return `<details class="act9" data-act9${annMenu9 ? ' open' : ''}><summary aria-label="${esc(TU('a_choisir'))}">${icoAnn6('plus')}<span>${esc(TU('ann9_actions'))}</span></summary><div class="act9-l" role="menu">${l.map((k) => { const pas = nSel ? pasAnn6(k, nSel, site, vcApprisOk) : null; return `<button type="button" role="menuitem" data-act9-k="${k}"${pas ? ' disabled' : ''}${k === 'supprimer' ? ' data-danger' : ''}>${icoAnn6(k === 'republier_lbc' ? 'republier' : k)}<span>${esc(lib(k))}${pas ? `<small>${esc(pas)}</small>` : ''}</span></button>`; }).join('')}</div></details>`;
   }
-  // ══ (26 déc.) « MODIFIER » : LE TIROIR DE DROITE, UNE ANNONCE ════════════════════════════════════════════════════════════
+  // ══ (26 déc.) « MODIFIER » : LE TIROIR DE DROITE, UNE ANNONCE ══
   //    Ce que VRM montre est LU chez Vinted à l'ouverture (`modifierLire`, SON toucher) ; ce qui part est ce qu'il a CHANGÉ
   //    (`modifierCarte` ⇒ `modifierAnnonceVinted`, toutes ses gardes, « fait » seulement relu). Catégorie, marque et état ne
   //    s'écrivent pas d'ici : du texte. Une photo se retire une à la fois, jamais la première. L'article reste entouré derrière.
@@ -8341,7 +8341,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (miens17[conv]) { if (reste.length) miens17[conv] = reste; else delete miens17[conv]; }
     return ms.concat(reste);
   }
-  // ══ v18 (28 déc., Julien : « Les messages à répondre, on comprend rien […] l'IA ne répond même pas aux personnes ») ══════════════
+  // ══ v18 (28 déc., Julien : « Les messages à répondre, on comprend rien […] l'IA ne répond même pas aux personnes ») ══
   //    LA RÉPONSE PROPOSÉE : UNE seule (fond : `raProposer` — sa réponse notée, sinon l'IA de ce Chrome filtrée, sinon les règles),
   //    posée UNE fois DANS la case de réponse, modifiable ; « Envoyer » reste SON toucher (rien ne part seul d'ici). Il efface ⇒ elle ne
   //    revient pas d'elle-même (« Remettre la proposition »). Pas de texte sûr ⇒ la raison en une phrase. L'IA déjà en route (prévue,
@@ -9271,7 +9271,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       Number(ag.prochain) > Date.now() ? `<li data-fv8-prochain="${Number(ag.prochain)}">${esc(TU('fv8_prochain', { h: h8(ag.prochain) }))}</li>` : '',
       ag.actif === true ? `<li data-fv8-auj="${Number(ag.envoyes) || 0}">${esc(TU('fv8_auj', { n: Number(ag.envoyes) || 0 }))}${faits[0] && Number(faits[0].at) > 0 ? esc(' · ' + TU('fv8_dernier_il_y_a', { m: Math.max(0, Math.round((Date.now() - Number(faits[0].at)) / 60000)) })) : ''}</li>` : ''].join('');   // 29 déc. : « Envoyés aujourd’hui N · dernier il y a X min »
     const fait = ag.actif === true ? (faits.length ? `<div class="fv8-faits" data-fv8-faits="${faits.length}"><b>${esc(TU('fv8_faits'))}</b><ul>${faits.map((j) => `<li data-fv8-vu="${j.vu ? '1' : '0'}">${j.vu ? `<time>${esc(TU('fv8_envoye_vu', { h: h8(j.at) }))}</time>` : `<time>${esc(h8(j.at))}</time> <em>${esc(TU('fv8_a_verifier'))}</em>`} <span>${esc(String(j.p || j.pseudo || TU('fl_acheteur')))}</span>${j.px ? ` <small>${esc(euroTxt(j.px))}</small>` : ''}${j.t ? ` <small>${esc(String(j.t).slice(0, 60))}</small>` : ''}${j.c ? ` <a class="vu-lien" href="${esc(VINTED_ICI)}/inbox/${esc(String(j.c))}" target="_blank" rel="noopener" data-fv8-conv="${esc(String(j.c))}">${esc(TU('fv8_ouvrir'))}</a>` : ''}</li>`).join('')}</ul></div>` : `<p class="fv8-vide" data-fv8-faits="0">${esc(TU('fv8_jamais'))}</p>`) : '';
-    if (globalThis.VRM_FAVAUTO) { const r0 = autoFavResume(); return r0 && r0.on === true ? '' : VRM_FAVAUTO.hero(ag, { apres: fait, vol: agEnVol }); }   // 31 déc. (vrm-fav-auto.js)
+    if (globalThis.VRM_FAVAUTO) { const r0 = autoFavResume(); return r0 && r0.on === true ? '' : globalThis.VRM_FAVAUTO.hero(ag, { apres: fait, vol: agEnVol }); }   // 31 déc. (vrm-fav-auto.js)
     return `<div class="fv8-etat" data-fv8="${k}" data-fv8-serie="${esc(e)}"><span class="fv8-diode" aria-hidden="true"></span><div class="fv8-c">${agentRobotHtml6()}${lignes ? `<ul class="fv8-l">${lignes}</ul>` : ''}${fait}</div></div>`;
   }
   function agentRobotHtml6() {
@@ -9637,7 +9637,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       });
     } catch (_) { vacEnVol = false; vacMsg = { code: 'ko', ton: 'ambre', texte: TU('ra_ko') }; rendre(); }
   }
-  // ══ 5.783 (ext-accueil, 23 déc. — Julien : « vas-y fais tout ») ════════════════════════════════════════════════════
+  // ══ 5.783 (ext-accueil, 23 déc. — Julien : « vas-y fais tout ») ══
   //  · PREMIERS PAS : quatre étapes, chacune cochée par le FOND sur un état réel (`premiersPas`) ; « Passer » ferme pour de bon.
   //  · RÉPONSES DE CHAQUE ARTICLE : dans la conversation, SES réponses de CET article (identité lue par le fond), « Envoyer » en
   //    un toucher (le même chemin que sa réponse : `repondreCarte`), « Noter une réponse » ; jamais d'id d'article venu d'ici.
@@ -10162,7 +10162,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // L'ACCUEIL : un petit tableau de bord — le compte de l'onglet et sa liaison à VRM, les chiffres du jour, la jauge,
   // ce que l'extension vient de capter. Tout vient de ce qui est déjà lu ; « — » quand ce n'est pas su.
-  // ══ 5.420 (`santecomptes`, Julien, 21 nov.) — LA SANTÉ DE CHAQUE COMPTE ════════════════════════════════════════════
+  // ══ 5.420 (`santecomptes`, Julien, 21 nov.) — LA SANTÉ DE CHAQUE COMPTE ══
   // Une section par compte Vinted de ce navigateur : l'état (Bon · Attention · Pause) avec la raison et quoi faire, puis les
   // chiffres : actions de l'heure / du jour face aux plafonds, favoris envoyés, refus de Vinted des 24 h, dernière
   // vérification, pause en cours, compte bloqué. Tout vient du fond (`santeCarte`, lecture locale) ; « pas su » = « — ».
@@ -10399,7 +10399,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // 12 déc. (Julien : « la file = une bande qui n'apparaît que quand quelque chose tourne ») : en haut de chaque page, UNE ligne
   //    (combien, ce qui passe) ; touchée, elle déplie la file entière (pause, reprendre, monter, descendre, retirer — inchangés).
   let fileBandeOuverte = false;
-  // ══ 23 déc. (`pausetout`, `annulergeste`, Julien : « Les 8 ») — « TOUT METTRE EN PAUSE » ET « ANNULER » ═════════════════
+  // ══ 23 déc. (`pausetout`, `annulergeste`, Julien : « Les 8 ») — « TOUT METTRE EN PAUSE » ET « ANNULER » ══
   //  · « Tout mettre en pause » (UN toucher, sans confirmation : rien de risqué) arrête toutes les écritures de CE navigateur
   //    (tous les comptes, tous les sites) ; les lectures continuent. Pendant la pause, une carte le dit sur chaque page, avec
   //    ce que VRM a sauté et « Reprendre ». Après « Reprendre » : la liste de ce qui a été sauté, jusqu'à SON « OK ».
@@ -10816,7 +10816,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         <div class="bas6">${pageMontree6('moncompte', e) ? `<div class="grp6">${esc(TU('pg9_compte'))}</div>` : ''}${['moncompte', 'abonnement', 'parrainage'].map((k) => pageMontree6(k, e) ? nav(k) : '').join('')}${nav('parametres')}${LISTES ? '' : nav('aide')}</div></div>
       </nav>${vxPlus ? '<div class="voile6" data-vx-plus-voile aria-hidden="true"></div>' : ''}`;
   }
-  // ══ 5.478 (Julien, 1er déc. : « tous mes comptes dans un sélecteur ») — LE CHOIX DU COMPTE ═══════════════════════════
+  // ══ 5.478 (Julien, 1er déc. : « tous mes comptes dans un sélecteur ») — LE CHOIX DU COMPTE ══
   //  Tous SES comptes (Vinted, Vestiaire Collective, Leboncoin, eBay) se VOIENT ; seul le compte connecté dans CET onglet
   //  permet d'agir. Un autre compte choisi ⇒ la page passe en « Lecture seule · ouvre ce compte pour agir » : aucun bouton
   //  d'action n'est monté (le fond refuse de toute façon toute commande hors du compte de l'onglet — `garde`).
@@ -11111,7 +11111,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'achatsLier', kops, tx, decision }, () => { void chrome.runtime.lastError; chargerAchats(true); }); } catch (_) { chargerAchats(true); }
     }));
   }
-  // ══ 5.746 (21 déc., `offresplan`) SON OFFRE DANS LE PANNEAU <offre-panneau-dessin> ══════════════════════════════════
+  // ══ 5.746 (21 déc., `offresplan`) SON OFFRE DANS LE PANNEAU <offre-panneau-dessin> ══
   //  Julien : « améliore l'extension pour toutes les offres ». `etat.offre` vient du fond (`offrePanneau`, lu du serveur) :
   //  `lu` · `libre` (aucune offre exigée : rien n'est dit) · `pas-su` (« — », dit une fois, sur l'Accueil). Ce qui reste se dit là
   //  où ça compte (Favoris, Annonces, Automatismes) en UNE ligne ; à zéro : une ligne, le jour où ça repart, « Passer à Extension ».
@@ -11129,7 +11129,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!Number.isFinite(d.getTime())) return '';
     try { return d.toLocaleDateString(LOC6(), { day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (_) { return iso; }
   }
-  // ══ 5.800.0 (24 déc., train ext 18, `voircommeext`) « VOIR COMME » <voir-comme-panneau-dessin> ═══════════════════════════
+  // ══ 5.800.0 (24 déc., train ext 18, `voircommeext`) « VOIR COMME » <voir-comme-panneau-dessin> ══
   //  Julien : « un mode gratuit, 9,99, 19,99 et 24,99 […] on est que sur mon compte administrateur ». Paramètres → L'extension
   //  → « Voir comme un client » : montré SEULEMENT si le serveur a dit propriétaire (`etat.offre.proprietaire`), ou pendant la
   //  vue (pour revenir). Le fond pose la vue, le SERVEUR la décide (api/_lib/voir-comme.js) ; le panneau dit si elle est
@@ -12118,7 +12118,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (b.hasAttribute('data-ir9-texte')) { const c = a('data-ir9-texte'), d = decisionIa9(c); if (d && d.texte) { brouillons.set(c, d.texte); rendre(); const t = carte.querySelector(`[data-rep-texte="${CSS.escape(c)}"]`); if (t) { t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch (_) {} } } return; }
     if (b.hasAttribute('data-ir9-annuler')) { b.disabled = true; demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'annuler', id: a('data-ir9-annuler') }, (r) => { if (!(r && r.ok)) { iaR9Ko = raisonIci(r) || TU('ra_ko'); setTimeout(() => { iaR9Ko = ''; rendre(); }, 8000); } iaR9 = iaR9 ? Object.assign({}, iaR9) : iaR9; lireIaR9(true); rendre(); }); }
   });
-  // ══ 5.808 (`iajournal`, 27 déc., Julien : « On doit voir tout ce que l'IA fait ») — « CE QUE L'IA A FAIT » ═════════════
+  // ══ 5.808 (`iajournal`, 27 déc., Julien : « On doit voir tout ce que l'IA fait ») — « CE QUE L'IA A FAIT » ══
   // <ia-journal-regle> — recopiée telle quelle de src/ia/journalIa.js (audit-ia-journal compare) ; ne pas modifier ici.
   const FILTRES_IA = Object.freeze({ tout: null, envoyes: 'envoye', prepares: 'prepare', messages: ['favori', 'reponse'], annonces: ['annonce', 'categorie'], prix: ['prix'], emails: ['email'] });
   const MOTS_CHAMPS_IA = Object.freeze({ message: 'message', texte: 'message', reponse: 'message', titre: 'titre', description: 'description', categorie: 'categorie', choix: 'choix', marque: 'marque', modele: 'modele', taille: 'taille', etat: 'etat',
@@ -12155,6 +12155,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
 
   // ── (29 déc., photo de Julien : « 17 h 34 · Message à un favori · Préparé » quatre fois, les trente messages collés « ., », {pseudo} brut)
+  //    UNE GÉNÉRATION DU LOT DES FAVORIS = UNE ligne : « 30 messages préparés pour tes favoris », QUI les a écrits, et « Voir » ouvre la liste,
   //    un message par ligne. Une génération = une demande « brouillon:favoris-… » (l'IA de VRM) ou une sortie `messages` (l'IA de Chrome, par
   //    paquets) ; les demandes d'une même génération (moins de 15 min d'écart) sont réunies. Un vrai message parti à un favori reste sa ligne.
   const LOT_ECART_MS = 15 * 60000;
@@ -12172,7 +12173,21 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const c = (Array.isArray(x && x.e) ? x.e : []).filter((y) => y && y[0] === 'messages').map((y) => String(y[1] || ''));
     return c.flatMap((t) => couperApresFin(t)).map((t) => t.trim()).filter((t) => t.length >= 8 && /[.!?…]$/.test(t));
   }
+  function regrouperLotsIa(l) {
+    const out = [];
+    for (const x of Array.isArray(l) ? l : []) {
+      if (!estLotFavoriIa(x)) { out.push(x); continue; }
+      const d = out[out.length - 1], m = messagesDuLotIa(x);
+      if (d && d.lot && d.m === (x.m === 'chrome' ? 'chrome' : 'ligne') && Math.abs(d.dernier - quandIa(x)) < LOT_ECART_MS) { d.messages.push(...m.filter((t) => !d.messages.includes(t))); d.dernier = quandIa(x); continue; }
+      out.push({ ...x, lot: true, m: x.m === 'chrome' ? 'chrome' : 'ligne', messages: m.slice(), dernier: quandIa(x) });
+    }
+    return out;
+  }
   // Un message lisible : ses variables en « pastilles » ([{ t }] du texte, { v: 'pseudo' | 'article' | 'prix_offre' }), guillemets autour d'une variable retirés.
+  function morceauxMessageIa(t) {
+    return String(t || '').replace(/["«“]\s*(\{(?:pseudo|article|prix_offre)\})\s*["»”]/g, '$1').split(/(\{(?:pseudo|article|prix_offre)\})/g).filter(Boolean)
+      .map((m) => { const v = /^\{(pseudo|article|prix_offre)\}$/.exec(m); return v ? { v: v[1] } : { t: m }; });
+  }
   // </ia-journal-regle>
   let iaJ9Ko = '', iaJ9, iaJ9At = 0, iaJ9F = 'tout', iaJ9O = '', iaJ9N = 20, iaJ9Eff = false;
   function lireIaJ9(frais) {
@@ -13141,7 +13156,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   } catch (_) {}
   function rendre() {
     cssPanneau9();   // 31 déc. (`badgecss`) les feuilles du panneau ouvert, posées une fois
-    if (globalThis.VRM_PAGES && VRM_PAGES.css31 && !ombre.querySelector('style[data-rf31]')) { const st = document.createElement('style'); st.setAttribute('data-rf31', ''); st.textContent = VRM_PAGES.css31; ombre.appendChild(st); }
+    if (globalThis.VRM_PAGES && globalThis.VRM_PAGES.css31 && !ombre.querySelector('style[data-rf31]')) { const st = document.createElement('style'); st.setAttribute('data-rf31', ''); st.textContent = globalThis.VRM_PAGES.css31; ombre.appendChild(st); }
     if (appui16 && appui16.on) { appui16.differe = true; return; }
     if (appui16) appui16.differe = false;
     if (LISTES) { rendreListesSeules(); try { if (majVu8()) rendreListesSeules(); decorer8(); } catch (_) {} return; }

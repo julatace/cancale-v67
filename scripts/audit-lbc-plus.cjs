@@ -27,6 +27,8 @@
 //  Données inventées (dépôt public).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+// (31 déc., lancement) Leboncoin / Vestiaire cachés (PLATEFORMES_BIENTOT) : le mécanisme qui reviendra se joue INTERRUPTEUR COUPÉ
+// (scripts/_sans-interrupteur.cjs, comme audit-lbcvc-optionnel) ; ce qui est caché aujourd'hui : audit-plateformes-bientot V.
 const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync } = require('child_process');
 const RACINE = path.join(__dirname, '..');
@@ -132,7 +134,7 @@ const URL_PRIX = `https://api.leboncoin.fr/api/adeditor/v1/classifieds/${AD}/pri
     const LBC = 'https://www.leboncoin.fr/compte/part/mes-annonces';
     const annonces = () => ({ items: { [AD]: { id: AD, subject: 'Nike Air Max 90', price: 45, account: U1, status: 'active', seenAt: '2026-11-11T08:00:00.000Z', ref: '124' } } });
     const faire = (opts = {}) => {
-      const f = faireFond({ src: path.join(EXT, 'background.js'), lignes: { lbc_listings: annonces() }, onglets: opts.onglets || [{ id: 41, url: LBC, active: true }], lectureKO: opts.lectureKO || (() => false),
+      const f = faireFond({ src: require('./_sans-interrupteur.cjs').copieSansInterrupteur(path.join(EXT, 'background.js')), lignes: { lbc_listings: annonces() }, onglets: opts.onglets || [{ id: 41, url: LBC, active: true }], lectureKO: opts.lectureKO || (() => false),
         store: Object.assign({ vrmLbcTransport: opts.cartes || { 41: { source: 'prive', compte: 'lbc-account:' + U1, ambigue: false, at: Date.now() } } }, opts.store || {}) });
       const ordres = [], crees = [], fermes = [];
       // L'onglet de TRAVAIL : ouvert par le fond, il a la session du même navigateur (la carte de l'onglet 41).

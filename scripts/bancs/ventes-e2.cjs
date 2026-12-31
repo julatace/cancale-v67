@@ -48,6 +48,10 @@ const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'p
 const { lancer, estWebkit } = require('./_navigateur.cjs');
 const PW_NAV = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const PORT = NV.PORT;
+// (31 déc., lancement) Leboncoin CACHÉ (« bientôt », src/plateformesVisibles.js) n'est nommé nulle part (audit-plateformes-bientot V) :
+// son compte « jamais lu » ne se replie plus, il se tait. La liste est relue dans la source jugée ; l'interrupteur ouvert, V3 redevient le repli.
+const LBC_CACHE = (() => { const t = fs.readFileSync(path.join(process.env.BANC_SRC || path.join(process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist'), '..', 'src'), 'plateformesVisibles.js'), 'utf8');
+  const m = /const PLATEFORMES_BIENTOT = Object\.freeze\(\[([^\]]*)\]\)/.exec(t); if (!m) throw new Error('PLATEFORMES_BIENTOT introuvable'); return /'leboncoin'/.test(m[1]); })();
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
@@ -321,7 +325,8 @@ async function tournee(nav, { W, theme, scenario }) {
     dit(!t.aVenir, 'V1', `${T} Ventes : « À venir » n’est pas répété (sa place : Argent)`, JSON.stringify(t.aVenir));
     if (tel) dit(t.etats.length >= 3 && t.etats.every((e) => e.vu && e.entier && e.fois === 1), 'V2', `${T} Terminées : l’état de chaque vente sur SA ligne, entier, écrit une fois (${t.etats.length})`, JSON.stringify(t.etats.filter((e) => !(e.vu && e.entier && e.fois === 1)).slice(0, 4)));
     dit(!tel || t.etats.some((e) => e.cle === 'envoyer'), 'V5', `${T} Terminées : la vente à faire partir porte l’état « à envoyer »`, JSON.stringify(t.etats.map((e) => e.cle + ':' + e.texte)));
-    dit(!t.jamaisOuverts.length && t.replis.length === 1 && !t.replis[0].ouvert && t.replis[0].lignes === 1, 'V3', `${T} Terminées : « jamais lu » replié en UNE ligne fermée`, JSON.stringify({ ouverts: t.jamaisOuverts, replis: t.replis }));
+    if (LBC_CACHE) dit(!t.jamaisOuverts.length && t.replis.length === 0, 'V3', `${T} Terminées : le compte Leboncoin (caché) jamais lu ne se dit pas — ni phrase ouverte, ni repli`, JSON.stringify({ ouverts: t.jamaisOuverts, replis: t.replis }));
+    else dit(!t.jamaisOuverts.length && t.replis.length === 1 && !t.replis[0].ouvert && t.replis[0].lignes === 1, 'V3', `${T} Terminées : « jamais lu » replié en UNE ligne fermée`, JSON.stringify({ ouverts: t.jamaisOuverts, replis: t.replis }));
     dit(t.sansPhoto > 0 && t.sansPhotoVide === 0, 'V7', `${T} Terminées : chaque vignette sans photo est la vignette vide commune (${t.sansPhoto})`, `${t.sansPhotoVide} sans`);
     dit(!t.pied.vendusAilleurs && !t.pied.bilan && !t.pied.compteMieux, 'V4', `${T} Ventes : ni « Vendus ailleurs », ni bilan des données, ni « Compte qui vend le mieux »`, JSON.stringify(t.pied));
   }

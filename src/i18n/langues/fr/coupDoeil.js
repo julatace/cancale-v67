@@ -41,7 +41,7 @@ export default {
   "cg.q.recupere": "Les achats de la période (date d’achat) que la liste d’Achats dit arrivés. Un lot compte ses articles et son coût entier, jamais divisé.",
   "cg.q.retirer": "Le nombre de colis est celui d’« À retirer ». Le coût est celui des achats à retirer ; un colis sans achat relié n’a pas de prix.",
   "cg.q.route": "Les achats expédiés, pas encore au point relais, d’après la liste d’Achats.",
-  "cg.q.aVenir": "Vendu, pas encore versé : la règle d’« Argent à venir ».",
+  "cg.q.aVenir": "Vendu, argent pas encore reçu : la règle d’« Argent à venir ».",
   "cg.q.stock": "Les annonces en ligne : leur coût d’achat connu, et le prix affiché.",
   "cg.q.achats": "Les achats de la période, annulés écartés. Un prix inconnu ne compte pas pour zéro.",
   "cg.q.global": "Chaque total est la somme de tes comptes choisis ; un compte écarté n’est compté nulle part.",

@@ -55,7 +55,9 @@ if (process.argv.includes('--prouve')) {
   console.log(tous ? '\n✅ chaque garde réaffaiblie fait rougir l’audit' : '\n❌ une mutation passe inaperçue');
   process.exit(tous ? 0 : 1);
 }
-const SRC = fs.readFileSync(F.src, 'utf8');
+// (31 déc., lancement) Leboncoin est caché (PLATEFORMES_BIENTOT) : le mécanisme qui reviendra se joue INTERRUPTEUR COUPÉ
+// (scripts/_sans-interrupteur.cjs, comme audit-lbcvc-optionnel) ; ce qui est caché aujourd'hui : audit-plateformes-bientot V.
+const SRC = require('./_sans-interrupteur.cjs').sansInterrupteur(fs.readFileSync(F.src, 'utf8'));
 const INJ = fs.readFileSync(F.inject, 'utf8');
 const REL = fs.readFileSync(F.relay, 'utf8');
 const APP = fs.readFileSync(F.app, 'utf8');

@@ -47,7 +47,7 @@ const ARTICLES = [
     mots: 'gmail icloud yahoo outlook orange sfr free relais apple masquer mon adresse filtre règle transfert adresse vrm',
     chapo: 'Les e-mails de Vinted, Leboncoin, Mondial Relay ou Chronopost portent les codes de retrait, les bordereaux et les dates limites. Ta messagerie en fait suivre une **copie** vers ton adresse VRM. Ton courrier personnel, lui, ne part pas.',
     blocs: [
-      'Ton adresse VRM et la règle à copier sont dans VRM : **Paramètres → Mes plateformes → Mon adresse VRM**. VRM t’envoie aussi un lien à ta boîte : clique-le depuis VRM connecté, il prouve que l’adresse est à toi.',
+      'Ton adresse VRM et la règle à copier sont dans VRM : **Paramètres → E-mails → Mon adresse VRM**. VRM t’envoie aussi un lien à ta boîte : clique-le depuis VRM connecté, il prouve que l’adresse est à toi.',
       { titre: 'Gmail', id: 'gmail' },
       { etapes: [
         'Sur ordinateur, dans Gmail : la roue en haut à droite → **Voir tous les paramètres**.',
@@ -322,7 +322,8 @@ const ARTICLES = [
     blocs: [
       { liste: [
         '**Mon compte** : profil, **Mon abonnement**, connexion, double vérification, équipe.',
-        '**Mes plateformes** : tes comptes Vinted, Leboncoin, Vestiaire, **Comptes eBay**, **Vérifier mon installation**, plateformes affichées, **Mon adresse VRM** et tes e-mails.',
+        '**Mes plateformes** : tes comptes Vinted, Leboncoin, Vestiaire, **Comptes eBay**, **Vérifier mon installation**, plateformes affichées.',
+        '**E-mails** : ta boîte e-mail, **Mon adresse VRM**, les ventes par e-mail, les colis par SMS.',
         '**Ventes et colis** : **Imprimante et bordereaux**, colis, modèles d’annonce.',
         '**Stock et numéros** : **Numéros de rangement** (qui numérote), ce que tu vends, Organisation.',
         '**Argent** : statut, URSSAF, prix d’achat, objectif du mois.',
@@ -544,7 +545,7 @@ const ETAPES_ECRANS = {
     'Donne le N° de la paire : son prix devient son coût.',
   ],
   emails: [
-    'Paramètres → Comptes et sites → Mon adresse VRM : prends-la.',
+    'Paramètres → E-mails → Mon adresse VRM : prends-la.',   // (31 déc.) E-mails a sa catégorie depuis le 30 déc. (docs/passation/2026-12-30-lancement-structure.md)
     'Dans ta messagerie, fais suivre les e-mails de tes plateformes.',
     'Ils arrivent ici rangés : codes, bordereaux, ventes.',
   ],

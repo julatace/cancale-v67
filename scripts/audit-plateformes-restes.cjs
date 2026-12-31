@@ -146,7 +146,12 @@ const url = (f) => pathToFileURL(path.join(BASE, f)).href;
     dit(A.siteDeAchat({ transaction_id: 'lbc:1' }) === 'leboncoin' && A.siteDeAchat({ transaction_id: '123' }) === 'vinted', 'R6 le site d’une ligne se lit sur son identité');
     dit(A.achatsAutresPourRelier({}).length === 0, 'R7 rien lu ⇒ rien proposé (jamais inventé)');
   }
-  dit(/const liste = \[\.\.\.out, \.\.\.autresSites\]\.map\(/.test(app) && /achatsAutresPourRelier\(\{ lbcAchats: \(lbcVentes && lbcVentes\.achats\) \|\| null/.test(app), 'R8 App : la feuille « Relier » reçoit ces achats');
+  // (31 déc., v18-relier-unique) Chaque « Relier » ouvre LE tableau (src/relier/demandeTableau.js) : c'est lui qui reçoit ces achats
+  // (hors plateforme cachée « bientôt »), à côté des achats Vinted.
+  dit(/const achatsAutresTableau = useMemo\(\(\) => \{[\s\S]{0,120}?achatsAutresVisiblesPourRelier\(\{ lbcAchats: \(lbcVentes && lbcVentes\.achats\) \|\| null[\s\S]{0,300}?return l;/.test(app)
+    // (31 déc.) le filtre des sites cachés vit dans src/achatsAutresRelier.js (les totaux ne lisent pas l'interrupteur, audit-plateformes-bientot V)
+    && /export function achatsAutresVisiblesPourRelier\(opts\) \{\s*return achatsAutresPourRelier\(opts\)\.filter\(\(o\) => plateformeVisible\(siteDeAchat\(o\)\)\);/.test(lire('src/achatsAutresRelier.js'))
+    && /<RelierGlisser [^\n]*achats=\{[^\n]*\[\.\.\.fillBuyAchats\.items, \.\.\.achatsAutresTableau\]/.test(app), 'R8 App : le tableau « Relier » reçoit ces achats');
 
   // ── C · LA CATÉGORIE VESTIAIRE ENVOYÉE À L'EXTENSION ──────────────────────
   console.log('\n── C. (41) La catégorie Vestiaire reçue par l’extension');

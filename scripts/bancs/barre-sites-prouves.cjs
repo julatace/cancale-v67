@@ -41,6 +41,12 @@ const SITES_IDS = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
 // Leboncoin et Vestiaire vivent dans le Menu (« Sites »), jamais dans la barre par défaut.
 const attendueN1 = (sites) => ['journee', ...['vinted', 'ebay'].filter((s) => s === 'ebay' || sites.includes(s)), 'garage', 'compta'];
 const prouves = (p) => [...(p.vinted ? ['vinted'] : []), ...(p.sites || [])];
+// (31 déc., lancement) Un site CACHÉ (« bientôt », src/plateformesVisibles.js : Leboncoin, Vestiaire) n'est nommé nulle part, même
+// prouvé (audit-plateformes-bientot V : « le Menu : le groupe Sites sans site caché »). Les menus montrent les sites prouvés ET visibles ;
+// la liste est relue dans la source jugée : le jour où l'interrupteur s'ouvre, les menus redeviennent « tous les prouvés ».
+const CACHES = (() => { const t = fs.readFileSync(path.join(process.env.BANC_SRC || path.join(process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist'), '..', 'src'), 'plateformesVisibles.js'), 'utf8');
+  const m = /const PLATEFORMES_BIENTOT = Object\.freeze\(\[([^\]]*)\]\)/.exec(t); if (!m) throw new Error('PLATEFORMES_BIENTOT introuvable'); return [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1]); })();
+const affiches = (p) => prouves(p).filter((s) => !CACHES.includes(s));
 const copie = (b) => JSON.parse(JSON.stringify(b));
 const SITE_LIGNES = { leboncoin: ['lbc_accounts', 'lbc_listings'], vestiaire: ['vc_session', 'vc_listings'], ebay: ['ebay_orders'] };
 
@@ -82,7 +88,7 @@ async function un(nav, b0, p, W, erreursTout) {
   const pub = JSON.stringify({ owner: P.UID, at: Date.now() - 60000, parSite: { vinted: { enligne: 2, aconfirmer: 59 }, leboncoin: { enligne: 4, aconfirmer: 0 } } });
   const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: true, b, url: '/?tab=journee', ls: { ...(ls || {}), vrm_annonces_enligne: pub } });
   await pret(pg);
-  const n1 = attendueN1(prouves(p)), horsBarre = prouves(p).filter((s) => !n1.includes(s));
+  const n1 = attendueN1(prouves(p)), horsBarre = affiches(p).filter((s) => !n1.includes(s));
   if (W < 600) {
     const ids = await barre(pg);
     dit(ids && ids.join(',') === n1.join(','), `S1 ${t} la barre : ${n1.join(' · ')} (sites prouvés seuls, Argent dedans)`, ids);
@@ -108,7 +114,7 @@ async function un(nav, b0, p, W, erreursTout) {
     await pg.click('[data-nav-compte]', { timeout: 10000 }).catch(() => {}); await pg.waitForSelector('[data-n-menu-compte]', { timeout: 5000 }).catch(() => {});
     const menu = await pg.evaluate(() => { const m = document.querySelector('[data-n-menu-compte]'); return m ? { sites: [...m.querySelectorAll('[data-menu-site]')].map((x) => x.getAttribute('data-menu-site')), mesSites: !!m.querySelector('[data-ms-menu]') } : null; });
     // Un seul site prouvé : pas de ligne par site (règle « globale », `sitesEspaces`), « Mes sites » le mène.
-    const attendus = prouves(p).length > 1 ? horsBarre : [];
+    const attendus = affiches(p).length > 1 ? horsBarre : [];
     dit(menu && menu.mesSites && menu.sites.join(',') === attendus.join(','), `S2 ${t} le menu du compte : « Mes sites »${attendus.length ? ' et ' + attendus.join(', ') : ''}`, menu);
     await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
     await pg.screenshot({ path: path.join(SHOTS, `${p.id}-${W}-sombre-colonne.png`) });

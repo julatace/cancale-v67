@@ -41,7 +41,7 @@ export default {
   "cg.q.recupere": "Gli acquisti del periodo (data d’acquisto) che l’elenco Acquisti dà per arrivati. Un lotto conta i suoi articoli e il costo intero, mai diviso.",
   "cg.q.retirer": "Il numero di pacchi è quello di «Da ritirare». Il costo è quello degli acquisti da ritirare; un pacco senza acquisto collegato non ha prezzo.",
   "cg.q.route": "Gli acquisti spediti, non ancora al punto di ritiro, secondo l’elenco Acquisti.",
-  "cg.q.aVenir": "Venduto, non ancora versato: la regola di «Soldi in arrivo».",
+  "cg.q.aVenir": "Venduto, soldi non ancora ricevuti: la regola di «Soldi in arrivo».",
   "cg.q.stock": "Gli annunci online: il costo d’acquisto noto e il prezzo in vetrina.",
   "cg.q.achats": "Gli acquisti del periodo, annullati esclusi. Un prezzo sconosciuto non vale zero.",
   "cg.q.global": "Ogni totale è la somma dei tuoi account scelti; un account escluso non è contato da nessuna parte.",

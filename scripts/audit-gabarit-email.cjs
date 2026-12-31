@@ -82,7 +82,10 @@ function inventaire(lire = (p) => fs.readFileSync(p, 'utf8')) {
     for (const m of tous) {
       // (11 déc. nuit) LA seule image permise : le signe de VRM (balise exacte, hébergée sur vrm.center) ; toute autre rougit.
       const h = MV.sansSigne(m.html);
-      exige(h.includes(FEUILLE) && h.includes('data-vv="toile"') && h.includes('data-vv="carte"') && h.includes('data-vv="marque"') && h.includes('data-vv="titre"'), `G2 ${m.nom} : ne passe pas par la forme commune`);
+      // (31 déc.) La facture et l'avoir d'un vendeur (`marque`) ont LEUR forme, approuvée par Julien le 30 déc. : la carte en cases
+      // (src/facturePro/emailCarte.js, règles G d'audit-emails-verre) — le noir avec le mot VRM et le montant, la boutique, le pied.
+      if (m.marque) exige(['heros', 'logo', 'montant', 'boutique', 'pied'].every((x) => h.includes(`data-carte="${x}"`)), `G2 ${m.nom} : ne passe pas par la forme de la facture (emailCarte.js)`);
+      else exige(h.includes(FEUILLE) && h.includes('data-vv="toile"') && h.includes('data-vv="carte"') && h.includes('data-vv="marque"') && h.includes('data-vv="titre"'), `G2 ${m.nom} : ne passe pas par la forme commune`);
       if (m.texte !== null) {
         const titre = ((/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(h) || [])[1] || '').replace(/<[^>]+>/g, '').replace(/‑/g, '-').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
         exige(typeof m.texte === 'string' && m.texte.trim().length > 20 && (m.marque || m.texte.includes(titre.trim())), `G3 ${m.nom} : texte brut absent ou sans le titre`);
@@ -95,7 +98,9 @@ function inventaire(lire = (p) => fs.readFileSync(p, 'utf8')) {
       exige(Buffer.byteLength(h) < 100 * 1024, `G6 ${m.nom} : ${Math.round(Buffer.byteLength(h) / 1024)} Ko`);
       // G8 (18 déc., le kit de Julien — remplace « Mail que en blanc » du 11 déc.) le NOIR du kit, déclaré (meta + feuille),
       // et aucune variante claire (ni media query, ni « light », ni règle Outlook `[data-ogsc]`/`[data-ogsb]`).
-      exige(!/prefers-color-scheme|data-ogs[cb]|color-scheme"\s+content="[^"]*light|color-scheme:[^;}"]*light/i.test(h)
+      // (31 déc.) La carte de la facture (approuvée) se lit en clair ET en sombre : les deux déclarés, sa variante sombre présente.
+      if (m.marque) exige(h.includes('<meta name="color-scheme" content="light dark">') && /:root\{color-scheme:light dark;/.test(h) && /@media \(prefers-color-scheme:dark\)\{\s*\.k-page\{background:#000000!important\}/.test(h), `G8 ${m.nom} : la carte de la facture ne déclare pas ses deux apparences`);
+      else exige(!/prefers-color-scheme|data-ogs[cb]|color-scheme"\s+content="[^"]*light|color-scheme:[^;}"]*light/i.test(h)
         && h.includes('<meta name="color-scheme" content="dark">') && h.includes('<meta name="supported-color-schemes" content="dark">') && h.includes(':root{color-scheme:dark;') && h.includes(`bgcolor="${MV.VERRE.toile}"`), `G8 ${m.nom} : le noir du kit n’est pas déclaré, ou une variante claire est revenue`);
       // G10 (le kit : « L’aperçu de boîte ne doit jamais exposer un code ») : ni la variable du code, ni 4 chiffres de suite.
       const apercu = (/<div style="display:none;max-height:0[^>]*>([\s\S]*?)<\/div>/.exec(h) || [])[1] || '';
@@ -152,6 +157,9 @@ function inventaire(lire = (p) => fs.readFileSync(p, 'utf8')) {
     await muter('G5 image distante', { modeles: supa.map((m) => (m.id === 'recovery' ? { ...m, src: m.src.replace('</h1>', '</h1><img src="https://suivi.exemple.test/o.gif">') } : m)) });
     await muter('G8 variante claire remise', { mails: vrm.map((m) => (m.id === 'bilan' ? { ...m, html: m.html.replace('</head>', '<style>@media (prefers-color-scheme:light){.vv-px{background-color:#FFFFFF!important}}</style></head>') } : m)) });
     await muter('G8 « light dark » remis', { modeles: supa.map((m) => (m.id === 'invite' ? { ...m, src: m.src.split('content="dark"').join('content="light dark"') } : m)) });
+    await muter('G2 facture hors de sa forme', { mails: vrm.map((m) => (m.id === 'facture' ? { ...m, html: m.html.split('data-carte="heros"').join('data-x="heros"') } : m)) });
+    await muter('G8 facture sans son sombre', { mails: vrm.map((m) => (m.id === 'avoir' ? { ...m, html: m.html.split('prefers-color-scheme:dark').join('prefers-color-scheme:x') } : m)) });
+    await muter('G5 logo de la facture remis en image', { mails: vrm.map((m) => (m.id === 'facture' ? { ...m, html: m.html.replace(/<div data-carte="logo"[^>]*>VRM<\/div>/, '<img data-carte="logo" src="https://vrm.center/logo-vrm-mail.png" alt="VRM">') } : m)) });
     await muter('G8 page redevenue blanche', { mails: vrm.map((m) => (m.id === 'appareil' ? { ...m, html: m.html.split(`bgcolor="${MV.VERRE.toile}"`).join('bgcolor="#F4F4F6"') } : m)) });
     await muter('G10 code dans le préentête', { modeles: supa.map((m) => (m.id === 'magic_link' ? { ...m, src: m.src.replace(/(<div style="display:none;max-height:0[^>]*>)/g, '$1Votre code : {{ .Token }} ') } : m)) });
     await muter('G9 code coupé en deux (espace)', { modeles: supa.map((m) => (m.id === 'magic_link' ? { ...m, src: m.src.split('>{{ .Token }}</td>').join('>{{ slice .Token 0 3 }} {{ slice .Token 3 }}</td>') } : m)) });
