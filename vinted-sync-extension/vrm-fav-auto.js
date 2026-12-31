@@ -121,8 +121,10 @@
     const chiffres = s.genre === 'eteint' || s.genre === 'passu' ? '' : `<div class="fz-n">${chiffre('envoyes', String(ent(a.envoyes)))}${chiffre('avenir', avenir == null ? '—' : String(avenir))}${chiffre('heure', h.max ? `${h.n}/${h.max}` : String(h.n), h.max && h.n >= h.max ? ' data-fz-plein' : '')}</div>`;
     const lu = s.at ? `<small class="fz-lu">${esc(T('fz_vu', { h: hm(s.at) }))}</small>` : '';
     const fin = opts && opts.apres ? String(opts.apres) : '';
-    return `<section class="fz" data-fz="${s.genre}" data-fz-raison="${esc(s.cle)}"${s.jusqua ? ` data-fz-jusqua="${s.jusqua}"` : ''} role="status" aria-live="polite">`
-      + `<div class="fz-t"><span class="fz-d" aria-hidden="true"></span><b>${esc(T(titre))}</b>${lu}</div>`
+    // SON geste : « Pause » / « Reprendre » (le même bouton que l'agent, `data-ag7-geste`), à droite du titre.
+    const geste = a.actif === true && !(opts && opts.dans) ? `<button type="button" class="vu-btn fz-b" data-ag7-geste="${a.pause ? 'reprendre' : 'pause'}"${opts && opts.vol ? ' disabled' : ''}>${esc(T(a.pause ? 'afv_reprendre' : 'afv_pause'))}</button>` : '';
+    return `<section class="fz${opts && opts.dans ? ' fz-in' : ''}" data-fz="${s.genre}" data-fz-raison="${esc(s.cle)}"${s.jusqua ? ` data-fz-jusqua="${s.jusqua}"` : ''} role="status" aria-live="polite">`
+      + `<div class="fz-t"><span class="fz-d" aria-hidden="true"></span><b>${esc(T(titre))}</b>${lu}${geste}</div>`
       + `<p class="fz-r">${esc(phrase(s))}</p>${quand ? `<p class="fz-q" data-fz-quand>${esc(quand)}</p>` : ''}${chiffres}${fin}</section>`;
   }
   // La même chose en UNE ligne (Accueil) : « Automatique · Prochain message vers 12:14 » / « En pause · Limite… · Reprend seul à 13:48 ».
@@ -156,7 +158,7 @@
     if (b.tagName !== 'INPUT') pose(b, voulu); else b.setAttribute('data-vf-vol', '');
   }
   let ko = '';
-  function apres(el) {
+  function apres(el, minuteur) {
     if (!el || !el.getRootNode) return;
     const r = el.getRootNode();
     if (r && !r.__vfBranche) {
@@ -168,11 +170,14 @@
     const t = Date.now();
     for (const b of el.querySelectorAll('[role="switch"]')) {
       const k = cleSw(b), v = VOL.get(k); if (!v) continue;
-      const rendu = lit(b);
+      const rendu = minuteur ? v.vrai : lit(b), age = t - v.at; if (!minuteur) v.vrai = rendu;
       if (rendu === v.voulu && rendu !== v.avant) { VOL.delete(k); b.removeAttribute('data-vf-vol'); continue; }   // relu : c'est fait
-      if (t - v.at > 6000) { VOL.delete(k); b.removeAttribute('data-vf-vol'); ko = T('fz_bascule_ko'); montrerKo(b); continue; }   // pas relu : revient, dit
-      pose(b, v.voulu);
-      setTimeout(() => { try { const x = Array.from(el.querySelectorAll('[role="switch"]')).find((y) => cleSw(y) === k); if (x && VOL.get(k) === v) apres(el); } catch (_) {} }, 6100);
+      // En vol (l'interrupteur est éteint par son code le temps de l'écriture), ou tout juste touché : l'état voulu reste montré.
+      if (b.disabled) v.enVol = true;   // son code l'éteint le temps de l'écriture : rallumé ensuite = la réponse est là
+      if ((b.disabled && age < 6000) || (age < 1500 && !v.enVol)) { pose(b, v.voulu); if (!v.minute) v.minute = setTimeout(() => { try { apres(el, true); } catch (_) {} }, 6100); continue; }
+      // La réponse est arrivée sans le changer (refus : son code dit pourquoi), ou rien n'est relu en 6 s : l'état RELU revient.
+      VOL.delete(k); b.removeAttribute('data-vf-vol'); if (lit(b) !== rendu) pose(b, rendu), b.removeAttribute('data-vf-vol');
+      if (age >= 6000) { ko = T('fz_bascule_ko'); montrerKo(b); }
     }
   }
   function montrerKo(b) {
@@ -185,8 +190,9 @@
   // Le dessin : un carré, le noir du panneau, l'accent sarcelle RARE (la pastille « Automatique » seule), aucun paragraphe.
   const CSS = `
   .fz { --fz-v: var(--vif, #5BC6CC); border: 1px solid color-mix(in srgb, var(--n-encre, #16181D) 12%, transparent); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; background: var(--n-carte, transparent); }
+  .fz.fz-in { border: 0; border-radius: 0; margin: 0; padding: 14px 16px 16px; background: transparent; border-top: 1px solid color-mix(in srgb, var(--n-encre, #16181D) 10%, transparent); }
   .fz :is(p, b) { margin: 0; } .fz-t { display: flex; align-items: center; gap: 10px; min-height: 28px; } .fz-t b { font: 650 22px/28px var(--n-police, system-ui); letter-spacing: -.01em; }
-  .fz-lu { margin-left: auto; color: var(--n-gris, #8E8E95); font: 400 12.5px/16px var(--n-police, system-ui); }
+  .fz-b { flex: none; min-height: 44px; } .fz-lu { margin-left: auto; color: var(--n-gris, #8E8E95); font: 400 12.5px/16px var(--n-police, system-ui); }
   .fz-d { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--n-gris, #8E8E95); }
   .fz[data-fz="marche"] .fz-d, .fz-1[data-fz-ligne="marche"] .fz-d { background: var(--fz-v, #5BC6CC); box-shadow: 0 0 0 0 color-mix(in srgb, var(--fz-v, #5BC6CC) 55%, transparent); animation: fz-pouls 2.4s ease-out infinite; }
   .fz[data-fz="pause"] .fz-d, .fz-1[data-fz-ligne="pause"] .fz-d { background: transparent; box-shadow: inset 0 0 0 2px var(--n-encre, #16181D); }
@@ -197,16 +203,11 @@
   .fz-n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; border-top: 1px solid color-mix(in srgb, var(--n-encre, #16181D) 10%, transparent); }
   .fz-n > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 0 0; min-width: 0; } .fz-n > div + div { padding-left: 14px; box-shadow: inset 1px 0 0 color-mix(in srgb, var(--n-encre, #16181D) 10%, transparent); }
   .fz-n b { font: 650 24px/28px var(--n-police, system-ui); font-variant-numeric: tabular-nums; } .fz-n span { font: 400 12.5px/16px var(--n-police, system-ui); color: var(--n-gris, #8E8E95); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fz .fv8-faits { margin-top: 12px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--n-encre, #16181D) 10%, transparent); } .fz .fv8-faits ul { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; } .fz .fv8-faits li { font: 400 13.5px/19px var(--n-police, system-ui); } .fz .fv8-vide { margin-top: 10px; color: var(--n-gris, #8E8E95); font-size: 13.5px; }
   .fz-n [data-fz-plein] b { text-decoration: underline 2px; text-underline-offset: 4px; }
   .fz-1 { display: flex; align-items: center; gap: 8px; margin: 0; font: 500 14px/20px var(--n-police, system-ui); }
   [data-vf-vol] { transition: transform .12s ease-out; } [role="switch"][data-vf-vol]:active { transform: scale(.94); }
   .fz-ko { margin: 6px 0 0; font: 600 13px/18px var(--n-police, system-ui); color: var(--n-encre, #16181D); }
-  /* Membres exclus : chaque exclu est une puce, son ✕ la retire (le bouton « Réintégrer », 44 px). */
-  [data-ex6-liste] [data-ex6-membre] { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 6px 6px 0; padding: 0 0 0 14px; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--n-encre, #16181D) 16%, transparent); }
-  [data-ex6-liste] [data-ex6-membre] > span { display: flex; flex-direction: column; } [data-ex6-liste] [data-ex6-membre] small { font-size: 12px; color: var(--n-gris, #8E8E95); }
-  [data-ex6-liste] [data-ex6-reintegrer] { width: 44px; min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: transparent; font-size: 0; color: var(--n-encre, #16181D); cursor: pointer; }
-  [data-ex6-liste] [data-ex6-reintegrer]::before { content: '✕'; font: 600 15px/44px var(--n-police, system-ui); }
-  [data-ex6-liste] [data-ex6-reintegrer]:hover { background: color-mix(in srgb, var(--n-encre, #16181D) 7%, transparent); }
   @media (prefers-reduced-motion: reduce) { .fz-d { animation: none !important; } [data-vf-vol] { transition: none; } }
   `;
   globalThis.VRM_FAVAUTO = Object.freeze({ etat, hero, ligne, apres, RAISONS, CSS });

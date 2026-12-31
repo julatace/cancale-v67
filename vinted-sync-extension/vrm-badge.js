@@ -5729,7 +5729,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const on = r.on === true, ag = favAgent6 || {}, l = Array.isArray(tous) ? tous : [], x = l.find((y) => cochable6(y)) || l[0] || null;
     const inter = `<button type="button" class="ag6-int" role="switch" aria-checked="${on}" aria-label="${esc(TU('fa11_t'))}" data-ag-switch="${on ? 'on' : 'off'}"${agEnVol ? ' disabled' : ''}><i class="ag6-i" aria-hidden="true"></i></button>`;
     const conf = !on && agConfirme ? `<div class="ag6-conf" data-ag-confirme role="alertdialog"><p>${esc(TU('afv_conf'))}</p><div class="ag6-b"><button type="button" class="vu-btn" data-ag-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-ag-oui${agEnVol ? ' disabled' : ''}>${esc(TU('afv_allumer'))}</button></div></div>` : '';
-    const stats = on ? avance17Html(ag, l) : '';
+    const stats = on ? (globalThis.VRM_FAVAUTO ? VRM_FAVAUTO.hero(ag, { dans: 1 }) : avance17Html(ag, l)) : '';
     const ex = iaEx9 && iaEx9.vol ? `<p class="ia9-ex" role="status">${esc(TU('ia9_ecrit'))}</p>` : iaEx9 && iaEx9.ok ? `<p class="ia9-ex" data-ia9-exemple><small>${esc(TU('ia9_pour', { a: iaEx9.article }))}</small>${esc(iaEx9.texte)}</p>` : iaEx9 ? `<p class="ia9-ex" role="alert" data-ia9-ko>${esc(TU(iaEx9.code === 'horsoffre' ? 'ac9_kops_offre' : 'ia9_ko'))}</p>` : '';
     const marche29 = !!(ag.avance && ag.avance.etat === 'marche');   // <fv29> (revue 39) : « Pause » seulement quand le moteur tourne
     const gestes = `<div class="fa11-b">${on && marche29 && !ag.pause && !(ag.avance && ag.avance.code === 'tout') ? `<button type="button" class="vu-btn" data-ag-pause>${esc(TU('afv_pause'))}</button>` : ''}${x && enPro9() && (!listes || !listes.automatisations || !listes.automatisations.favoris || !listes.automatisations.favoris.auto || listes.automatisations.favoris.auto.ia !== false) ? `<button type="button" class="vu-btn" data-ia9-voir="${esc(x.id)}"${iaEx9 && iaEx9.vol ? ' disabled' : ''}>${esc(TU('ia9_voir'))}</button>` : ''}</div>`;   // (revue 40) un seul « Réglages », celui de la barre d'outils
@@ -5786,7 +5786,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const envoi = favorisFileHtml(e);
     if (!a) {
       const corps = favorisOngletCorps(e);
-      return `<div class="fav6 fv29" data-fav6="sans-liste">${haut29(e, [], st, null, envoi)}${tete11([])}${exclus29Html()}${envoi ? '' : corps}</div>`;
+      return `<div class="fav6 fv29" data-fav6="sans-liste">${haut29(e, [], st, null, envoi)}${tete11([])}${etatAgentFavHtml8()}${exclus29Html()}${envoi ? '' : corps}</div>`;
     }
     const tous = favTous(a);
     const parGroupe = { tous: tous.length, nouveaux: 0, envoyes: 0, ignores: 0 };
@@ -6948,8 +6948,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function majRes6(R) { const c = R && R.querySelector('[data-ex6-res]'); if (c) { c.innerHTML = exRes6Html(); brancherChoix6(R); } }
   // 31 déc. : la liste est lue UNE fois (tous les membres), puis filtrée ICI à chaque lettre (avant : une lecture du fond par lettre).
   let exTous6, exRaison6 = '';
-  function chercher6(R, q) {
-    exQ6 = String(q || '').slice(0, 40); exRes6Etat = null; exChoix6 = '';
+  function chercher6(R, q, garde) {
+    exQ6 = String(q || '').slice(0, 40); if (!garde) exRes6Etat = null; exChoix6 = '';
     const f = () => { const k = exQ6.trim().replace(/^@/, '').toLowerCase(); exRes6 = Array.isArray(exTous6) ? exTous6.filter((m) => !k || String(m.pseudo || '').toLowerCase().includes(k) || String(m.id) === k).slice(0, 12) : exTous6; majRes6(R); };
     if (Array.isArray(exTous6)) return f();
     const v = ++exRes6Vol; exRaison6 = '';
@@ -6977,11 +6977,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   function brancherExclus6(R) {
     if (!R) return;
-    { const inp = R.querySelector('[data-ex6-q]'); if (inp && !inp.__ex6) { inp.__ex6 = true; inp.addEventListener('input', () => chercher6(R, inp.value)); inp.addEventListener('focus', () => { if (!exTous6) { exTous6 = undefined; chercher6(R, inp.value); } });
+    { const inp = R.querySelector('[data-ex6-q]'); if (inp && !inp.__ex6) { inp.__ex6 = true; inp.addEventListener('input', () => chercher6(R, inp.value)); inp.addEventListener('focus', () => { if (!exTous6) exTous6 = undefined; chercher6(R, inp.value); });
       // Entrée : le membre de la liste s'il n'y en a qu'un, sinon le pseudo tapé (ses deux choix « Toujours » / « Aujourd'hui »).
       inp.addEventListener('keydown', (ev) => { if (ev.key !== 'Enter') return; ev.preventDefault(); const p = inp.value.trim().replace(/^@/, ''); if (!p) return; const l = exRes6 || [];
         if (l.length !== 1) { exRes6 = [{ id: 'p:' + p.toLowerCase(), pseudo: p, libre: 1 }].concat(l); } exChoix6 = String((l.length === 1 ? l[0] : exRes6[0]).id); majRes6(R); });
-      if (exRes6 === undefined) chercher6(R, inp.value); } brancherChoix6(R); }
+      if (exRes6 === undefined) chercher6(R, inp.value, true); } brancherChoix6(R); }
     R.querySelectorAll('[data-ex6]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => { ev.stopPropagation(); exclu6 = { cle: ex6Cle(b.getAttribute('data-ex6'), b.getAttribute('data-ex6-k')), src: b.getAttribute('data-ex6'), k: b.getAttribute('data-ex6-k') }; exclu6Etat = null; rendre(); }); });
     R.querySelectorAll('[data-ex6-annuler]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => { ev.stopPropagation(); exclu6 = null; rendre(); }); });
     R.querySelectorAll('[data-ex6-portee]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => {
@@ -10540,7 +10540,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       Number(ag.prochain) > Date.now() ? `<li data-fv8-prochain="${Number(ag.prochain)}">${esc(TU('fv8_prochain', { h: h8(ag.prochain) }))}</li>` : '',
       ag.actif === true ? `<li data-fv8-auj="${Number(ag.envoyes) || 0}">${esc(TU('fv8_auj', { n: Number(ag.envoyes) || 0 }))}${faits[0] && Number(faits[0].at) > 0 ? esc(' · ' + TU('fv8_dernier_il_y_a', { m: Math.max(0, Math.round((Date.now() - Number(faits[0].at)) / 60000)) })) : ''}</li>` : ''].join('');   // 29 déc. : « Envoyés aujourd’hui N · dernier il y a X min »
     const fait = ag.actif === true ? (faits.length ? `<div class="fv8-faits" data-fv8-faits="${faits.length}"><b>${esc(TU('fv8_faits'))}</b><ul>${faits.map((j) => `<li data-fv8-vu="${j.vu ? '1' : '0'}">${j.vu ? `<time>${esc(TU('fv8_envoye_vu', { h: h8(j.at) }))}</time>` : `<time>${esc(h8(j.at))}</time> <em>${esc(TU('fv8_a_verifier'))}</em>`} <span>${esc(String(j.p || j.pseudo || TU('fl_acheteur')))}</span>${j.px ? ` <small>${esc(euroTxt(j.px))}</small>` : ''}${j.t ? ` <small>${esc(String(j.t).slice(0, 60))}</small>` : ''}${j.c ? ` <a class="vu-lien" href="${esc(VINTED_ICI)}/inbox/${esc(String(j.c))}" target="_blank" rel="noopener" data-fv8-conv="${esc(String(j.c))}">${esc(TU('fv8_ouvrir'))}</a>` : ''}</li>`).join('')}</ul></div>` : `<p class="fv8-vide" data-fv8-faits="0">${esc(TU('fv8_jamais'))}</p>`) : '';
-    if (globalThis.VRM_FAVAUTO) return VRM_FAVAUTO.hero(ag, { apres: agentRobotHtml6() + fait });   // 31 déc. (vrm-fav-auto.js)
+    if (globalThis.VRM_FAVAUTO) { const r0 = autoFavResume(); return r0 && r0.on === true ? '' : VRM_FAVAUTO.hero(ag, { apres: fait, vol: agEnVol }); }   // 31 déc. (vrm-fav-auto.js)
     return `<div class="fv8-etat" data-fv8="${k}" data-fv8-serie="${esc(e)}"><span class="fv8-diode" aria-hidden="true"></span><div class="fv8-c">${agentRobotHtml6()}${lignes ? `<ul class="fv8-l">${lignes}</ul>` : ''}${fait}</div></div>`;
   }
   function agentRobotHtml6() {
