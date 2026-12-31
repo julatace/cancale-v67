@@ -77,6 +77,11 @@ dit(/if \(lotsVus\.has\(x\.key\)\) continue;/.test(appC) && /if \(lv\.lotRelie\)
 { const i = appC.indexOf('const lotsVus = new Set();'); const bloc = i < 0 ? '' : appC.slice(i, i + 900);
   dit(/for \(const o of \(Array\.isArray\(ventesListe\) \? ventesListe : \[\]\)\)/.test(bloc) && /const lv = lotPourVue\(o\)/.test(bloc) && !/fileVendus/.test(bloc.split('ligneArticleLot(')[0]),
     'U8c un lot à moitié relié propose encore ses autres articles (lu sur toutes les ventes)'); }
+// U10 : « Très probable » met aussi en tête l'achat d'un ARTICLE de lot — l'article entre dans l'affectation sous SA clé d'identité
+// `l:{vente}:{annonce}` (la ligne du tableau), jamais sous la vente entière ; la carte d'Achats l'ouvre sur le tableau, sans écrire.
+dit(/const lotsLiaison = useMemo\(/.test(appC) && /const key = 'l:' \+ String\(o\.transaction_id\) \+ ':' \+ String\(la\.item\);/.test(appC)
+  && /\.concat\(lotsLiaison\.map\(\(x\) => x\.cible\)\);\s*const r = affecterPropositions\(/.test(appC)
+  && /art\.genre === 'lot' \? proposerSurTableau\(art\.key, o,/.test(appC), 'U10 un article de lot est proposé « très probable » sous SA clé (identité), relié seulement sur le tableau');
 // U9
 dit(/:root\[data-theme="dark"\] \.vrm-rg[^{]*\{\s*--rg-fond: #0B0B0D !important; --rg-carte: #17171A !important;/.test(css) && /--rg-accent: #7CC9CE !important/.test(css) && /\.vrm-rg \{ --rg-accent: #0D6A6B !important;/.test(css)
   && /\.vrm-rg-delier \{[^}]*min-height: 44px;/.test(css) && /\.vrm-rg-lien-actuel \{[^}]*min-height: 44px;/.test(css), 'U9 noir la nuit (#0B0B0D / #17171A), accent sarcelle, « Délier » de 44 px');

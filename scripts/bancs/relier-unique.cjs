@@ -173,6 +173,9 @@ const fermer = async (pg) => { await pg.locator('[data-glisser-fermer]').first()
         const t = await tableau(pg);
         dit(t.ouvert && t.sur === 'l:8001:7002' && t.focus === 'l:8001:7002' && /273/.test(t.focusTxt) && t.ancienne === 0, 'B1 « Relier » de l’article N°273 ouvre LE tableau, posé sur SA ligne (jamais l’ancienne feuille)', JSON.stringify({ o: t.ouvert, sur: t.sur, f: t.focus, txt: t.focusTxt, anc: t.ancienne }));
         dit(t.choisi === 'l:8001:7002' && t.focusVu, 'B1b l’article est choisi (bandeau) et visible dans la colonne de droite', JSON.stringify({ c: t.choisi, vu: t.focusVu }));
+        // « Très probable » : l'article de lot entre dans l'affectation sous SA clé ; s'il y a un achat très probable, il est marqué POUR cette ligne.
+        const prop = await pg.evaluate(() => [...document.querySelectorAll('[data-glisser-propose]')].map((e) => e.getAttribute('data-glisser-propose')));
+        dit(prop.length > 0 && prop.every((k) => k === 'l:8001:7002'), 'B1c « Très probable » marque un achat POUR l’article 273 du lot (sa clé, jamais la vente entière)', JSON.stringify(prop));
         dit(['vente', 'annonce'].every((g) => (t.groupes || []).includes(g)) && t.groupes.indexOf('vente') < t.groupes.indexOf('annonce'), 'B2 à droite : les sections Ventes puis En ligne', (t.groupes || []).join());
         dit(t.cles && !t.cles.includes('v:8001') && !t.cles.includes('l:8001:7001') && t.cles.includes('a:7201') && t.cles.includes('v:8003'), 'B2b le lot n’a pas de ligne entière ; l’article déjà relié (237) n’est pas proposé ; ventes et annonces sont là', (t.cles || []).join());
         dit((t.groupes || []).includes('attente') && t.cles.includes('ea:ea1'), 'B2c la fiche PRÉPARÉE (N°410) est dans « Préparées »', (t.groupes || []).join() + ' | ' + (t.cles || []).join());

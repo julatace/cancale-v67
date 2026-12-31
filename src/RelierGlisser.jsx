@@ -96,13 +96,16 @@ const deJour = (s) => { if (!s) return undefined; const t = Date.parse(s + 'T00:
 // elle ouvre la feuille de CE côté, où vivent « Libres · Déjà reliés » / les types, Compte, Statut et le reste. Plus aucune
 // rangée de pastilles coupées. La zone de toucher fait 44 px (la rangée), la pilule en dessine 32.
 const nombreLocal = (n) => { try { return Number(n).toLocaleString(localeCourante()); } catch (_) { return String(n); } };
-function PiluleColonne({ cote, libelle, n, actif, badge, onOuvrir, attrs = null }) {
+function PiluleColonne({ cote, libelle, n, actif, badge, onOuvrir, attrs = null, retirer = null }) {
   return (
     <div className="vrm-rg-pilule-rangee">
       <button type="button" className={'vrm-rg-pilule' + (actif ? ' is-on' : '')} data-n-pastille="" data-rg-pilule={cote} data-rf-filtres={cote} data-rf-badge={badge || 0}
         aria-pressed={actif ? 'true' : 'false'} aria-haspopup="dialog" aria-label={`${libelle}${n != null ? ' ' + nombreLocal(n) : ''} · ${tr('rlf.titre.' + cote)}`} onClick={onOuvrir} {...(attrs || {})}>
         <span className="vrm-rg-pilule-in"><span className="vrm-rg-pilule-txt" data-n-pastille-texte="">{libelle}</span>{n != null ? <em>{nombreLocal(n)}</em> : null}<Chevron/></span>
       </button>
+      {/* (30 déc.) Au téléphone aussi, un type SEUL posé (ouvert depuis une fiche préparée : « Préparées ») se retire d'un toucher. */}
+      {retirer ? <button type="button" className="vrm-rg-pilule-x" data-rf-retirer={retirer.type} aria-label={retirer.aria} onClick={retirer.onClick}>
+        <svg className="vrm-rf-x" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg></button> : null}
     </div>
   );
 }
@@ -543,7 +546,9 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             {qC ? <button type="button" className="vrm-rg-cherche-x" aria-label={tr('glisser.effacer')} data-glisser-cherche-effacer="cibles" onClick={() => { setQC(''); setNVusC(60); }}><Icon name="close" size={16}/></button> : null}
           </label>
           {cote ? <PiluleColonne cote="cibles" libelle={piluleCibles} n={ciblesVues.length} actif={(typesC.length > 0 && typesC.length < TYPES_CIBLE.length) || nFiltresC > 0} badge={nombreActifs(choixC, DANS_FILTRES)}
-            onOuvrir={() => setFeuille('cibles')} attrs={{ 'data-glisser-filtre-cibles': typesC.join(','), 'data-rf-types': typesC.join(',') }}/>
+            onOuvrir={() => setFeuille('cibles')} attrs={{ 'data-glisser-filtre-cibles': typesC.join(','), 'data-rf-types': typesC.join(',') }}
+            retirer={typesC.length === 1 && TYPES_CIBLE.length > 1 ? (() => { const t = typesC[0]; const f = (comptesC.type || []).find((x) => x.cle === t);
+              return { type: t, aria: tr('rlf.retirer', { nom: libelleType(t), n: String(f ? f.n : 0) }), onClick: () => poserChoix('cibles', (c) => basculerType(c, t)) }; })() : null}/>
             : <RangeeFiltres cote="cibles" comptes={comptesC} choix={choixC} Icon={Icon} onChoix={(k, v) => choisirFacette('cibles', k, v)} onFiltres={() => setFeuille('cibles')}
             onEffacer={() => poserChoix('cibles', (c) => (c.type ? { type: c.type } : {}))}/>}
           <ul className="vrm-rg-liste" ref={listeCibles} data-glisser-cibles={String(L.cibles.length)} data-glisser-cibles-vues={String(ciblesVues.length)}>

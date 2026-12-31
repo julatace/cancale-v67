@@ -20246,7 +20246,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Achats : « l'article proposé » a besoin des annonces (relues de la base, comme le délai d'achat).
   useEffect(() => { if (curSub === 'achats' && accounts.length && listings.items === null && !listings.loading) loadListings(); /* eslint-disable-next-line */ }, [curSub, accounts.length]);
   // Les articles par clé (Achats : « article proposé » sous un achat).
-  const articlesLiaison = useMemo(() => { const m = new Map(); for (const x of (fileAchat || [])) m.set(cleArticleAnnonce(x.id), { ...x, genre: 'annonce' }); for (const x of (fileVendus || [])) m.set(x.key, { ...x, genre: 'vente' }); return m; }, [fileAchat, fileVendus]);
+  // (30 déc., v18-relier-unique) Les ARTICLES des ventes en lot encore sans achat, chacun sous SA clé `l:{vente}:{annonce}` (identité :
+  // l'annonce de l'article, jamais le titre du lot) : ils entrent dans l'affectation comme les autres articles, pour que « Très
+  // probable » les mette aussi en tête. Rien n'est relié par là : c'est toujours SON toucher sur le tableau.
+  const lotsLiaison = useMemo(() => { const out = [];
+    for (const o of (Array.isArray(ventesListe) ? ventesListe : [])) {
+      if (!o || o.transaction_id == null || o._sansTx || isHidden(o) || classifyOrderStatus(o.status) === 'cancelled' || !titreDitLot(o.title)) continue;
+      const lv = lotPourVue(o); if (!lv || lv.lotRelie) continue;
+      for (const la of lv.articles) { if (!la || la.item == null || !la.achatLien || la.achatLien.relie || !la.achatLien.cle) continue;
+        const key = 'l:' + String(o.transaction_id) + ':' + String(la.item);
+        const part = Number.isSafeInteger(la.part) ? la.part / 100 : (Number.isSafeInteger(la.prix) ? la.prix / 100 : null);
+        out.push({ key, o, la, genre: 'lot', cible: { key, titre: la.titre || '', marque: '', taille: la.taille || '', couleur: '', dateRef: o.date, dateRefSource: 'vente',
+          prix: part != null ? { amount: part } : null, photo: typeof la.photo === 'string' ? la.photo : '' } }); } }
+    return out;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ventesListe, lotsTx, lotLiens, numeros, saleOv]);
+  const articlesLiaison = useMemo(() => { const m = new Map(); for (const x of (fileAchat || [])) m.set(cleArticleAnnonce(x.id), { ...x, genre: 'annonce' }); for (const x of (fileVendus || [])) m.set(x.key, { ...x, genre: 'vente' }); for (const x of lotsLiaison) m.set(x.key, x); return m; }, [fileAchat, fileVendus, lotsLiaison]);
   const achatsLiaison = Array.isArray(fillBuyAchats.items) ? fillBuyAchats.items : (Array.isArray(buys.items) ? buys.items : undefined);
   const [liaison, setLiaison] = useState(undefined);
   // (16 nov., relier-fiable) La couleur DOMINANTE des photos (src/couleurPhoto.js, calculée sur l'appareil, sans IA,
@@ -20260,7 +20275,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const id = setTimeout(() => {
       try {
         const cibles = fileAchat.map((x) => { const c = cibleAnnonce(x.item); return { ...c, key: cleArticleAnnonce(x.id), prix: x.item.price, photo: x.item.photo || '', dateRef: c.dateRef || (x.fiche && x.fiche.numberedAt) || null }; })
-          .concat((fileVendus || []).map((x) => x.cible));
+          .concat((fileVendus || []).map((x) => x.cible)).concat(lotsLiaison.map((x) => x.cible));
         const r = affecterPropositions({ cibles, achats: achatsLiaison, liens: liensAchats, refus: liaisonRefus, marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel,
           receptionDe: (a) => dateReception(a, { infosTx: infosReception, recuClic: pickupDone }), couleurPhotoDe: (u) => (couleursLiaison && couleursLiaison.get(u)) || null });
         r.photosCibles = new Map(cibles.map((c) => [c.key, c.photo || '']));
@@ -20273,7 +20288,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // celle qui suit un geste (« Ce n'est pas lui », un lien posé), partent tout de suite comme avant.
     }, (() => { const geste = gesteLiaisonRef.current.refus !== liaisonRefus || gesteLiaisonRef.current.liens !== liensAchats; gesteLiaisonRef.current = { refus: liaisonRefus, liens: liensAchats }; return geste || (liaison === undefined && (glisserOuvert || only === 'completer' || !!relierDepuis)) ? 30 : 900; })());   /* (27 déc., vitesse) la première, sans feuille ouverte, attend aussi que les données se posent : elle se faisait sur des listes à moitié lues */
     return () => clearTimeout(id);
-  }, [vueLiaison, fileAchat, fileVendus, achatsLiaison, liensAchats, liaisonRefus, infosReception, pickupDone, couleursLiaison, achatsHorsRelierRes, chezMoiParTx]);
+  }, [vueLiaison, fileAchat, fileVendus, lotsLiaison, achatsLiaison, liensAchats, liaisonRefus, infosReception, pickupDone, couleursLiaison, achatsHorsRelierRes, chezMoiParTx]);
   // Les photos à lire : celles des articles qui ont des candidats et de leurs achats candidats (au plus 240 par passe,
   // chacune UNE fois par ouverture ; les couleurs déjà gardées sur l'appareil reviennent sans rien relire). Une photo
   // illisible reste « pas su » : elle n'accorde rien et n'écarte rien.
@@ -31950,7 +31965,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 la même affectation qu'Annonces → « Sans achat relié ») ; SON toucher relie, « Ce n'est pas lui » le range. */}
             {!cancelled && (numA == null || numA === '') && liaison && liaison.parAchat && liaison.parAchat[String(o.transaction_id)] ? (() => {
               const lp = liaison.parAchat[String(o.transaction_id)][0]; const art = articlesLiaison.get(lp.key);
-              return art ? <PropositionAchat p={lp} art={art} onRelier={() => (art.genre === 'vente' ? relierAchatVente(art, o) : relierAchatAnnonce(art.item, o))} onRefus={() => refuserLiaison(lp.key, String(o.transaction_id))}/> : null;
+              return art ? <PropositionAchat p={lp} art={art} onRelier={() => (art.genre === 'lot' ? proposerSurTableau(art.key, o, { _lot: String(art.o.transaction_id), _lotItem: String(art.la.item) }) : art.genre === 'vente' ? relierAchatVente(art, o) : relierAchatAnnonce(art.item, o))} onRefus={() => refuserLiaison(lp.key, String(o.transaction_id))}/> : null;
             })() : null}
             </React.Fragment>
           );}}/>
