@@ -36,7 +36,7 @@ const corps = (src, debut) => { const i = src.indexOf(debut); if (i < 0) return 
   dit(/etat: calc\.etat === 'encours' \|\| \(calc\.etat === 'lu' && versements === undefined\) \? 'encours'/.test(mois2), 'R2 le livre des versements attend les dates de versement');
   // ── R4
   const cfFr = lire('src/i18n/langues/fr/comptaFinitions.js');
-  dit(/"cf\.beneficeDate": "[^"]*versement/.test(cfFr) && /data-benef-pourquoi-date="versement"/.test(compta) && !/compta\.vendus2/.test(corps(compta, 'function BeneficeCompta(')), 'R4 la feuille Bénéfice : datée au versement, sur les ventes finalisées');
+  dit(/"cf\.beneficeDate": "[^"]*(?:versement|jour où l’argent arrive)/.test(cfFr) && /data-benef-pourquoi-date="versement"/.test(compta) && !/compta\.vendus2/.test(corps(compta, 'function BeneficeCompta(')), 'R4 la feuille Bénéfice : datée au versement, sur les ventes finalisées');
   // ── R5 (exécuté)
   try {
     const AV = await import('file://' + path.join(R, 'src', 'argentAVenir.js'));

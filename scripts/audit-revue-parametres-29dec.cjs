@@ -90,7 +90,7 @@ const APP = sansCommentaires(lire('src/App.jsx'));
   { const m = REG.match(/const sondeJetons = [\s\S]*?\}\)\(\);/); const f = m ? m[0] : REG;
     dit(/Array\.isArray\(j\) \? j\.length > 0 : null/.test(f) && !/length > 0 \? true : null/.test(f) && /signal: delai\(\)/.test(f), 'E1 jetons Vinted : la règle de sondeLectureSansCompte (200 + [] = fermée, lignes = ouverte, autre = pas su), bornée à 8 s'); }
   dit(/ok=\{s\.mailAuto == null \? null : s\.mailAuto === false\}/.test(REG) && /rp29\.sec\.creationAuto/.test(REG), 'E2 création de compte : la confirmation exigée a la coche ; l’immédiate est l’alerte, avec le geste');
-  dit(!/setExt\(await vmrAuthEtat\(\)\)/.test(REG) && /AbortSignal\.timeout\(8000\)/.test(REG), 'E3 sondes en parallèle bornées à 8 s ; l’état de l’extension demandé à part');
+  dit(!/setExt\(await vmrAuthEtat\(\)\)/.test(REG) && /const delai = \(\) => signalDelai\(8000\);/.test(REG), 'E3 sondes en parallèle bornées à 8 s ; l’état de l’extension demandé à part');
   { const I = sansCommentaires(lire('src/i18n/index.js')); const m = I.match(/export async function choisirLangue[\s\S]*?\n\}/); const f = m ? m[0] : '';
     dit(!!f && f.indexOf('await appliquerLangue') > -1 && f.indexOf('await appliquerLangue') < f.indexOf('ranger(') && /if \(!ok\) return false;/.test(f), 'E4 langue : chargée d’abord, rangée seulement si elle s’est posée'); }
   dit(/avantMesComptes \? retourMesComptes : sousReglages/.test(APP), 'E5 Mes comptes ouvert d’ailleurs : le retour ramène d’où l’on vient');
