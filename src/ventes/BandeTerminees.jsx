@@ -23,24 +23,27 @@ export default function BandeTerminees({ b, periode, onPeriode, enCours = false,
   const sousVendu = su ? [...b.autres.map((x) => '+ ' + formaterMontantEbay((x.c / 100).toFixed(2), x.devise)), b.inconnus > 0 ? tr('vq.montantsInconnus', { n: b.inconnus }) : ''].filter(Boolean).join(' · ') : '';
   const benef = su && b.benefice != null ? signe(b.benefice) : '';
   const manque = su && b.nBenefice < b.n;
-  const sousBenef = !su || !b.n ? '' : b.benefice == null ? tr('vco.aucun') : [b.auPlus ? tr('vco.auPlus', { m: '' }).trim() : '', manque ? tr('vco.sur', { n: nb(b.nBenefice) }) : ''].filter(Boolean).join(', ');
+  // La couverture du bénéfice, à côté du chiffre (§5) : une ligne sous la bande, la porte pour le compléter quand un prix d'achat manque.
+  const ditBenef = !su || !b.n || (!manque && !b.auPlus) ? '' : b.benefice == null ? tr('vco.aucun') : tr(b.auPlus ? 'vco.surAuPlus' : 'vco.sur', { n: nb(b.nBenefice), t: nb(b.n) });
   const cellules = [
-    { k: 'vendu', lib: tr('vco.vendu'), v: argent(su && b.vendu != null ? eur(b.vendu) : '', tr('vco.vendu')), s: sousVendu },
-    { k: 'ventes', lib: tr('vco.ventes'), v: b && !enCours ? nb(b.n) : '—', s: '' },
-    { k: 'moyen', lib: tr('vco.moyen'), v: argent(su && b.moyen != null ? eur(b.moyen) : '', tr('vco.moyen')), s: '' },
-    { k: 'benef', lib: tr('vco.benef'), v: argent(benef, tr('vco.benef')), s: sousBenef, clic: manque && onCompleter ? onCompleter : null },
+    { k: 'vendu', lib: tr('vco.vendu'), v: argent(su && b.vendu != null ? eur(b.vendu) : '', tr('vco.vendu')), },
+    { k: 'ventes', lib: tr('vco.ventes'), v: b && !enCours ? nb(b.n) : '—' },
+    { k: 'moyen', lib: tr('vco.moyen'), v: argent(su && b.moyen != null ? eur(b.moyen) : '', tr('vco.moyen')) },
+    { k: 'benef', lib: tr('vco.benef'), v: argent(benef, tr('vco.benef')) },
   ];
   return (
     <section className="vco-bande" data-vco-bande={periode} data-vco-n={b && !enCours ? String(b.n) : ''} data-vco-vendu={su && b.vendu != null ? String(b.vendu) : ''} data-vco-moyen={su && b.moyen != null ? String(b.moyen) : ''}
       data-vco-benef={su && b.benefice != null ? String(b.benefice) : ''} data-vco-couverture={su ? b.nBenefice + '/' + b.n : ''} aria-label={tr('vq.terminees')} aria-busy={enCours ? 'true' : undefined}>
       <div className="vco-bande-tete">
         <Segmente libelle={tr('vco.periode')} valeur={periode} onChange={onPeriode} className="vco-periode" options={PERIODES_TERMINEES.map((p) => ({ cle: p, libelle: tr('vco.p' + p), attrs: { 'data-vco-periode': p } }))}/>
-        <Pourquoi attrs={{ 'data-vco-pourquoi': 'terminees' }}>{tr('vco.pqB')}</Pourquoi>
       </div>
       <div className="vco-cellules">
-        {cellules.map((c) => { const dedans = <><span className="vco-lib">{c.lib}</span><span className="vco-val">{c.v}</span><span className="vco-sous">{c.s}</span></>;
-          return c.clic ? <button key={c.k} type="button" className="vco-cell vco-cell-porte" data-vco-cell={c.k} aria-label={[c.lib, benef, sousBenef, tr('vco.completer')].filter(Boolean).join(', ')} onClick={c.clic}>{dedans}</button>
-            : <div key={c.k} className="vco-cell" data-vco-cell={c.k}>{dedans}</div>; })}
+        {cellules.map((c) => <div key={c.k} className="vco-cell" data-vco-cell={c.k}><span className="vco-lib">{c.lib}</span><span className="vco-val">{c.v}</span></div>)}
+      </div>
+      <div className="vco-bande-pied">
+        <span className="vco-dit">{sousVendu ? <span data-vco-dit="vendu">{sousVendu}</span> : null}
+          {ditBenef ? (manque && onCompleter ? <button type="button" className="vco-porte" data-vco-porte="" onClick={onCompleter}>{ditBenef}<span aria-hidden="true"> ›</span></button> : <span data-vco-dit="benef">{ditBenef}</span>) : null}</span>
+        <Pourquoi attrs={{ 'data-vco-pourquoi': 'terminees' }}>{tr('vco.pqB')}</Pourquoi>
       </div>
     </section>
   );

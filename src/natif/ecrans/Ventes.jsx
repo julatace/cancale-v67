@@ -56,7 +56,7 @@ import '../ventes-lisibles.css';
 import '../refonte-tel.css';   // (26 déc.) la refonte du téléphone : arrive avec l'écran
 import '../refonte-tel-fiches.css';
 import TeteRoute from '../../ventes/TeteRoute.jsx';   // (31 déc., v19-ventes) la tête d'« En route » : ces colis-là, l'argent attendu de ces ventes-là
-import { lireEnRoute, etapeEffective } from '../../ventes/enRoute.js';
+import { lireEnRoute, etapeEffective, AUTRES_ROUTE } from '../../ventes/enRoute.js';
 import { ChoixComptesVentes } from '../../ventes/ChoixComptes.jsx';
 import { AttenteSuite } from '../../Squelette.jsx';   // (27 déc.) la liste qui se lit garde la forme du démarrage
 import { useARegler } from '../../designV2/useARegler.js';
@@ -973,9 +973,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const autresRouteV = surRoute && autresNL ? autresNL.filter(estPartieV) : [];
   const luRoute = React.useMemo(() => (surRoute && rRangsP ? lireEnRoute(rRangsP, autresRouteV) : null), [surRoute, rRangsP && rRangsP.map((r) => r.cle).join('|'), R && R.rangs, autresNL]);   // eslint-disable-line react-hooks/exhaustive-deps
   const etapeE = etapeEffective(etapeR, luRoute);
-  const rRangsE = etapeE ? luRoute.etapes[etapeE] : rRangsP;
+  const rRangsE = etapeE === AUTRES_ROUTE ? [] : etapeE ? luRoute.etapes[etapeE] : rRangsP;
   const teteRoute = surRoute && luRoute ? <TeteRoute lu={luRoute} n={nEnRouteV} rangs={rRangsP || []} choix={etapeE} onChoix={setEtapeR} auMoins={nAutresRoute == null || auMoinsV}/> : null;
-  const autresV = autresNL ? autresNL.filter((x) => estPartieV(x) === surRoute).filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
+  const autresV = autresNL && !(surRoute && etapeE && etapeE !== AUTRES_ROUTE) ? autresNL.filter((x) => estPartieV(x) === surRoute).filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
   // (28 déc., v18) Toucher une vente « Autres en cours » : SA fiche, celle de « Toutes » (par son identité `site:n°`, jamais son titre).
   const ouvrirAutre = (x) => { try { window.__vrmVenteAOuvrir = { cle: x.cle, at: Date.now() }; } catch (_) {} g.onglet('toutes'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:ouvrir-vente')); } catch (_) {} }, 60); };
   const groupeAutres = (ordi) => (autresV.length ? <div data-vq-autres={String(autresV.length)}>
@@ -1123,7 +1123,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       : !comptesPrets && !E.rangs.length && E.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
           action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
       : !comptesPrets ? attenteBureau
-      : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={notePrixAchat || blocQr || avantA ? <>{notePrixAchat}{blocQr}{avantA}</> : null} avantRoute={teteRoute} etapeRoute={etapeE ? (l) => luRoute.etapes[etapeE].filter((r) => l.includes(r)) : null} apresListe={apresListe} emailSites={emailSites}
+      : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={notePrixAchat || blocQr || avantA ? <>{notePrixAchat}{blocQr}{avantA}</> : null} avantRoute={teteRoute} etapeRoute={etapeE ? () => rRangsE : null} apresListe={apresListe} emailSites={emailSites}
         filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>
         {/* (11 déc.) « Autres en cours » DANS le même chargement que le tableau : posé avant lui (forme d'attente plus courte), le groupe
             était repoussé hors de l'écran à l'arrivée du tableau (banc onglets-v3, 1512 : « Autres en cours · 12 » 897 → hors vue). */}
@@ -1286,7 +1286,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               : !R.rangs.length ? autresV.length ? null : <Vide icone={<Icon name="truck" size={40}/>} phrase={videPhrase('v2v.vide.route')} action={<Bouton variante="teinte" onClick={videAller} attrs={{ 'data-vide-geste': dansEbay() ? 'annonces-ebay' : 'annonces' }}>{videGeste()}</Bouton>}/>
               : <ListeGroupee attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
                   <ParPaquets items={rangs} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route plusieursComptes={plusieursComptes}/>}/>
-                  {!rangs.length ? videListe() : null}
+                  {!rangs.length && etapeE !== AUTRES_ROUTE ? videListe() : null}
                 </ListeGroupee>}
             {groupeAutres(false)}
           </> : null}

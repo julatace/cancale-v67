@@ -16,14 +16,18 @@ export const etapeRoute = (r) => { const g = (pisteDe(r) || {}).groupe; return E
 // L'argent de cette vente est-il encore attendu ? (revient, ou déjà versé ⇒ non)
 export const argentAttendu = (r) => { const g = (pisteDe(r) || {}).groupe; return g !== 'retour' && g !== 'argent'; };
 
-// Rend null si la liste n'est pas lue ; sinon { n, etapes: { enroute, aupoint, retire, retour } (les rangées), lus, attente }.
+// Les ventes de l'onglet qu'aucune rangée ne montre (parties depuis plus de 45 jours, « Autres en cours » dessous) : leur puce, « Autres »,
+// pour que la somme des puces reste le nombre de l'onglet.
+export const AUTRES_ROUTE = 'autres';
+// Rend null si la liste n'est pas lue ; sinon { n, autres, etapes: { enroute, aupoint, retire, retour } (les rangées, + autres), lus, attente }.
 // « Au point » : la date limite la plus proche d'abord (l'ordre de `groupesEnvois`) ; les autres gardent l'ordre de la liste.
 // `autres` : les ventes de l'onglet dites sous « Autres en cours » ({ eur }) : leur argent est attendu aussi.
 export function lireEnRoute(rangs, autres = []) {
   if (!Array.isArray(rangs)) return null;
   const g = groupesEnvois(rangs.map((r) => ({ cle: r.cle, r, parcours: { ...(pisteDe(r) || {}), groupe: etapeRoute(r) } })));
   const etapes = Object.fromEntries(ETAPES_ROUTE.map((k) => [k, g[k].map((x) => x.r)]));
-  return { n: rangs.length, etapes, lus: g.couverture.lus, attente: montantAExpedier([...rangs.filter(argentAttendu), ...(autres || [])]) };
+  const nA = (autres || []).length;
+  return { n: rangs.length + nA, autres: nA, etapes: { ...etapes, [AUTRES_ROUTE]: autres || [] }, lus: g.couverture.lus, attente: montantAExpedier([...rangs.filter(argentAttendu), ...(autres || [])]) };
 }
 // Une étape choisie qui n'existe plus (filtre changé, colis parti) ⇒ toute la liste, jamais un écran vide par un choix caché.
 export const etapeEffective = (choix, lu) => (lu && lu.etapes[choix] && lu.etapes[choix].length ? choix : '');

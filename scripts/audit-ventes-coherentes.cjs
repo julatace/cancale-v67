@@ -17,6 +17,7 @@ const MUTS = {
   'argent-recu-en-route': [ER, "g !== 'retour' && g !== 'argent'", "g !== 'retour'"],
   'retour-attendu': [ER, "g !== 'retour' && g !== 'argent'", "g !== 'argent'"],
   'etape-perdue': [ER, "ETAPES_ROUTE.includes(g) ? g : 'enroute'", 'g'],
+  'autres-hors-compte': [ER, 'n: rangs.length + nA', 'n: rangs.length'],
   'liste-pas-lue-vide': [ER, 'if (!Array.isArray(rangs)) return null;', 'rangs = rangs || [];'],
   'groupe-argent-revient': [ER, "['enroute', 'aupoint', 'retire', 'retour']", "['enroute', 'aupoint', 'retire', 'argent', 'retour']"],
   'choix-cache': [ER, "lu.etapes[choix].length ? choix : ''", "true ? choix : ''"],
@@ -51,6 +52,7 @@ async function juger() {
   dit(l && l.etapes.aupoint.map((x) => x.cle).join() === 'c,b', 'R4 au point : la date limite la plus proche d’abord');
   dit(E.lireEnRoute(undefined) === null && E.lireEnRoute(null) === null, 'R5 liste pas lue ⇒ pas su (null), jamais « 0 »');
   dit(E.etapeEffective('retire', l) === 'retire' && E.etapeEffective('retire', E.lireEnRoute([r('a', 'enroute', 10)])) === '', 'R6 une étape choisie devenue vide rend toute la liste');
+  { const z = E.lireEnRoute([r('a', 'enroute', 10)], [{ eur: 7 }, { eur: 1 }]); dit(z.n === 3 && z.etapes.autres.length === 2 && E.etapeEffective('autres', z) === 'autres', 'R7-bis « Autres » a sa puce : la somme des puces reste le nombre de l’onglet', JSON.stringify(z.n)); }
   dit(E.lireEnRoute([r('a', 'enroute', 10)], [{ eur: 7 }]).attente.centimes === 1700, 'R7 les ventes « Autres en cours » de l’onglet comptent dans l’argent attendu');
   dit(E.lireEnRoute([r('a', 'enroute', 10), { ...r('p', 'enroute', 99), horsTotaux: true }]).attente.centimes === 1000, 'R8 un compte hors des totaux n’entre dans aucune somme (§5)');
   // ── Terminées ──

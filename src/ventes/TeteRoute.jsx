@@ -11,7 +11,7 @@ import { Lab } from '../natif/v4.jsx';
 import { ChiffreFerme, useCalculsEtat } from '../abonnement/ChiffreFerme.jsx';
 import { formaterMontantEbay } from '../montantsEbay.js';
 import { texteMontant, autresDevises } from './montantAExpedier.js';
-import { ETAPES_ROUTE, argentAttendu } from './enRoute.js';
+import { ETAPES_ROUTE, AUTRES_ROUTE, argentAttendu } from './enRoute.js';
 import './ventes-coherentes.css';
 
 const nb = (n) => n.toLocaleString(localeCourante());
@@ -20,8 +20,8 @@ export default function TeteRoute({ lu, n = null, rangs = [], choix = '', onChoi
   const calculs = useCalculsEtat();
   if (!lu || !lu.n) return null;
   const a = lu.attente;
-  const somme = calculs === true && !auMoins ? [a && a.connus > 0 ? texteMontant(a) : '', ...autresDevises(rangs.filter(argentAttendu)).map((x) => formaterMontantEbay(x.montant.toFixed(2), x.devise))].filter(Boolean).join(' + ') : '';
-  const vues = ETAPES_ROUTE.filter((k) => lu.etapes[k].length);
+  const somme = calculs === true && !auMoins ? [a && a.connus > 0 ? texteMontant(a) : '', ...autresDevises([...rangs.filter(argentAttendu), ...lu.etapes.autres]).map((x) => formaterMontantEbay(x.montant.toFixed(2), x.devise))].filter(Boolean).join(' + ') : '';
+  const vues = [...ETAPES_ROUTE, AUTRES_ROUTE].filter((k) => lu.etapes[k].length);
   return (
     <section className="vco-route" data-vco-route={String(lu.n)} data-vco-attente={calculs === true && a && a.centimes != null ? String(a.centimes) : ''} data-vco-inconnus={a ? String(a.inconnus) : ''}>
       <div className="vco-route-tete">
