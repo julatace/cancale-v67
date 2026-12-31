@@ -22,7 +22,7 @@ export default {
   "vco.pmois": "Mes",
   "vco.pannee": "Año",
   "vco.periode": "Periodo de las ventas terminadas",
-  "vco.pqB": "Estas cifras suman las ventas terminadas de la lista, por fecha de venta. eBay y Vestiaire: lo que recibes tras sus comisiones. El beneficio solo cuenta las ventas con precio de compra conocido. El importe a declarar está en Dinero.",
+  "vco.pqB": "Estas cifras suman las ventas terminadas de la lista, por fecha de venta. eBay y Vestiaire: lo que recibes tras sus comisiones. El beneficio solo cuenta las ventas con precio de compra conocido. El importe a declarar está en Dinero. Una caja gris: no se ha leído el transportista de esta venta.",
   "vco.vide": "Ninguna venta terminada en este periodo.",
   "vco.toutVoir": "Ver todos los periodos",
   "vco.trNonLu": "Transportista no leído",

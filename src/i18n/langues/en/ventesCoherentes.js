@@ -2,7 +2,7 @@
 export default {
   "vco.attente": "{m} pending",
   "vco.enroute": "On its way",
-  "vco.aupoint": "At pickup point",
+  "vco.aupoint": "At point",
   "vco.retire": "Collected",
   "vco.retour": "Coming back",
   "vco.autres": "Others",
@@ -22,7 +22,7 @@ export default {
   "vco.pmois": "Month",
   "vco.pannee": "Year",
   "vco.periode": "Period of completed sales",
-  "vco.pqB": "These figures add up the completed sales in the list, by sale date. eBay and Vestiaire: what you receive after their fees. Profit only counts sales with a known purchase price. The amount to declare is in Money.",
+  "vco.pqB": "These figures add up the completed sales in the list, by sale date. eBay and Vestiaire: what you receive after their fees. Profit only counts sales with a known purchase price. The amount to declare is in Money. A grey box: the carrier of this sale was not read.",
   "vco.vide": "No completed sale in this period.",
   "vco.toutVoir": "See all periods",
   "vco.trNonLu": "Carrier not read",

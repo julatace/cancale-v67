@@ -356,7 +356,8 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     return (
       <>
         <Puce className={'n-ad-puce n-fsc-fusion' + (filtre ? ' is-actif' : '')} onClick={() => setOuverte('sites')}
-          attrs={{ 'data-fsc': ecran, 'data-fp': ecran, 'data-fsc-fusion': '', 'data-fsc-ouvrir': 'sites', 'data-fp-choix': choixDesSites(choixSites), 'data-fsc-sites': choixSites.join(','), 'data-fsc-comptes': choixComptes.join(','),
+          attrs={{ ref,   /* (31 déc.) sans repère, « Tous les comptes » posé ailleurs (`ouvrirFiltreSitesComptes`) n'ouvrait rien dans cette forme */
+            'data-fsc': ecran, 'data-fp': ecran, 'data-fsc-fusion': '', 'data-fsc-ouvrir': 'sites', 'data-fp-choix': choixDesSites(choixSites), 'data-fsc-sites': choixSites.join(','), 'data-fsc-comptes': choixComptes.join(','),
             'data-fsc-options': ['toutes:' + (nT == null ? '' : nT), ...vusSites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|'), 'aria-haspopup': 'dialog', 'aria-label': tr('fsc.libelle') + ' : ' + lib + (choixComptes.length ? ' · ' + valComptes : '') }}>
           <span className="n-ad-puce-pilule">
             {choixSites.length === 1 ? <LogoSite site={choixSites[0]} taille={16} serree/> : null}

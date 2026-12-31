@@ -2,7 +2,7 @@
 export default {
   "vco.attente": "{m} en attente",
   "vco.enroute": "En chemin",
-  "vco.aupoint": "Au point relais",
+  "vco.aupoint": "Au point",
   "vco.retire": "Retiré",
   "vco.retour": "Revient",
   "vco.autres": "Autres",
@@ -22,7 +22,7 @@ export default {
   "vco.pmois": "Mois",
   "vco.pannee": "Année",
   "vco.periode": "Période des ventes terminées",
-  "vco.pqB": "Ces chiffres additionnent les ventes terminées de la liste, à leur date de vente. eBay et Vestiaire : ce que tu reçois après leurs frais. Le bénéfice compte seulement les ventes dont le prix d’achat est connu. Le chiffre à déclarer est dans Argent.",
+  "vco.pqB": "Ces chiffres additionnent les ventes terminées de la liste, à leur date de vente. eBay et Vestiaire : ce que tu reçois après leurs frais. Le bénéfice compte seulement les ventes dont le prix d’achat est connu. Le chiffre à déclarer est dans Argent. Un carton gris : le transporteur de cette vente n’a pas été lu.",
   "vco.vide": "Aucune vente terminée sur cette période.",
   "vco.toutVoir": "Voir toutes les périodes",
   "vco.trNonLu": "Transporteur non lu",

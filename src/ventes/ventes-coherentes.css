@@ -9,8 +9,9 @@
 .vco-route-inconnus { font-weight: 400; }
 .vco-route details.n-pourquoi, .vco-bande details.n-pourquoi { margin: 0; padding: 0; align-self: center; }
 .vco-route details.n-pourquoi[open], .vco-bande details.n-pourquoi[open] { flex-basis: 100%; }
-.vco-puces { display: flex; flex-wrap: wrap; gap: 8px; }
-.vco-puces .vco-puce { appearance: none; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--vco-f); border-radius: 10px; background: transparent; color: var(--vco-t2); font: 500 14px/18px var(--n-police); cursor: pointer; }
+.vco-puces { display: flex; gap: 6px; margin: 0 calc(-1 * var(--n-gouttiere, 16px)); padding: 0 var(--n-gouttiere, 16px); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.vco-puces::-webkit-scrollbar { display: none; }
+.vco-puces .vco-puce { appearance: none; box-sizing: border-box; min-height: 44px; flex: none; scroll-snap-align: start; scroll-margin-left: var(--n-gouttiere, 16px); margin: 0; padding: 0 10px; border: 1px solid var(--vco-f); border-radius: 10px; background: transparent; color: var(--vco-t2); font: 500 13.5px/18px var(--n-police); cursor: pointer; }
 .vco-puces .vco-puce b { font-weight: 700; color: var(--vco-t); font-variant-numeric: tabular-nums; }
 .vco-puces .vco-puce[aria-pressed="true"] { border-color: var(--vco-vif); background: var(--vrm-vif-fond, transparent); color: var(--vco-t); }
 .vco-puce:focus-visible, .vco-porte:focus-visible, .vco-comptes:focus-visible { outline: 2px solid var(--vco-vif, var(--n-accent)); outline-offset: 2px; }
@@ -36,6 +37,7 @@
   .vco-bande-pied { max-width: 760px; }
   .vco-cellules { max-width: 760px; }
   .vco-val { font-size: 20px; }
+  .vco-puces { margin: 0; padding: 0; flex-wrap: wrap; overflow: visible; }
   .vco-puces .vco-puce { min-height: 36px; }
 }
 

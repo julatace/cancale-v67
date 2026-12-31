@@ -2,7 +2,7 @@
 export default {
   "vco.attente": "{m} in attesa",
   "vco.enroute": "In viaggio",
-  "vco.aupoint": "Al punto di ritiro",
+  "vco.aupoint": "Al punto",
   "vco.retire": "Ritirato",
   "vco.retour": "Torna indietro",
   "vco.autres": "Altri",
@@ -22,7 +22,7 @@ export default {
   "vco.pmois": "Mese",
   "vco.pannee": "Anno",
   "vco.periode": "Periodo delle vendite concluse",
-  "vco.pqB": "Queste cifre sommano le vendite concluse della lista, per data di vendita. eBay e Vestiaire: quanto ricevi dopo le loro commissioni. Il guadagno conta solo le vendite con prezzo d’acquisto noto. L’importo da dichiarare è in Denaro.",
+  "vco.pqB": "Queste cifre sommano le vendite concluse della lista, per data di vendita. eBay e Vestiaire: quanto ricevi dopo le loro commissioni. Il guadagno conta solo le vendite con prezzo d’acquisto noto. L’importo da dichiarare è in Denaro. Una scatola grigia: il corriere di questa vendita non è stato letto.",
   "vco.vide": "Nessuna vendita conclusa in questo periodo.",
   "vco.toutVoir": "Vedi tutti i periodi",
   "vco.trNonLu": "Corriere non letto",

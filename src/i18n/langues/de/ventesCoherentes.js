@@ -2,7 +2,7 @@
 export default {
   "vco.attente": "{m} ausstehend",
   "vco.enroute": "Unterwegs",
-  "vco.aupoint": "Am Abholpunkt",
+  "vco.aupoint": "Am Punkt",
   "vco.retire": "Abgeholt",
   "vco.retour": "Kommt zurück",
   "vco.autres": "Andere",
@@ -22,7 +22,7 @@ export default {
   "vco.pmois": "Monat",
   "vco.pannee": "Jahr",
   "vco.periode": "Zeitraum der abgeschlossenen Verkäufe",
-  "vco.pqB": "Diese Zahlen addieren die abgeschlossenen Verkäufe der Liste nach Verkaufsdatum. eBay und Vestiaire: was du nach deren Gebühren erhältst. Der Gewinn zählt nur Verkäufe mit bekanntem Einkaufspreis. Der zu meldende Betrag steht unter Geld.",
+  "vco.pqB": "Diese Zahlen addieren die abgeschlossenen Verkäufe der Liste nach Verkaufsdatum. eBay und Vestiaire: was du nach deren Gebühren erhältst. Der Gewinn zählt nur Verkäufe mit bekanntem Einkaufspreis. Der zu meldende Betrag steht unter Geld. Ein grauer Karton: Der Versanddienst dieses Verkaufs wurde nicht gelesen.",
   "vco.vide": "Kein abgeschlossener Verkauf in diesem Zeitraum.",
   "vco.toutVoir": "Alle Zeiträume anzeigen",
   "vco.trNonLu": "Versanddienst nicht gelesen",

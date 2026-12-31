@@ -49,8 +49,8 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
         const rangs = [...document.querySelectorAll('[data-vn-route]')].filter(v);
         return { mes: [...document.querySelectorAll('[data-mes-envois], [data-mes-envois-groupe]')].filter(v).length, recu: /argent reçu/i.test(document.querySelector('.vrm-main').innerText), n: t ? Number(t.getAttribute('data-vco-route')) : null, attente: t ? t.getAttribute('data-vco-attente') : '',
           puces: Object.fromEntries([...document.querySelectorAll('[data-vco-etape]')].map((b) => [b.getAttribute('data-vco-etape'), Number(b.getAttribute('data-vco-n'))])), rangs: rangs.length,
-          prix: rangs.map((r) => ((r.querySelector('.n-v3-ligne-valeur, [data-tt-col="prix"]') || {}).textContent || (r.innerText.match(/[\d\s ]+,\d\d\s€/) || [''])[0])),
-          prixAutres: [...document.querySelectorAll('[data-vq-autre]')].filter(v).map((r) => (r.innerText.match(/[\d\s ]+,\d\d\s€/) || [''])[0]) }; });
+          prix: rangs.map((r) => ((r.querySelector('.n-v3-ligne-valeur, [data-tt-col="prix"]') || {}).textContent || (r.innerText.match(/\d[\d   ]*,\d\d\s€/) || [''])[0])),
+          prixAutres: [...document.querySelectorAll('[data-vq-autre]')].filter(v).map((r) => (r.innerText.match(/\d[\d   ]*,\d\d\s€/) || [''])[0]) }; });
       const r0 = await route(), nR = await nCase('route'); const somme = Object.values(r0.puces).reduce((a, x) => a + x, 0);
       J.dit(vue, 'E1 plus de « Mes envois », plus d’« Argent reçu » sous En route', !r0.mes && !r0.recu, JSON.stringify({ mes: r0.mes, recu: r0.recu }));
       J.dit(vue, 'E1 la somme des puces = le nombre de l’onglet', r0.n === nR && somme === nR, JSON.stringify({ onglet: nR, puces: r0.puces }));
@@ -66,13 +66,13 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
       await choisir('terminees'); await photo('terminees');
       const term = () => pg.evaluate(() => { const v = (e) => e.getClientRects().length > 0; const b = document.querySelector('[data-vco-bande]'); const l = [...document.querySelectorAll('[data-ventes-liste="terminees"] [data-toutes-vente]')].filter(v);
         return { n: b ? Number(b.getAttribute('data-vco-n')) : null, vendu: b ? Number(b.getAttribute('data-vco-vendu')) : null, couv: b ? b.getAttribute('data-vco-couverture') : '', pied: b ? (b.querySelector('.vco-dit') || {}).textContent : '',
-          rangs: l.map((r) => ({ prix: (r.innerText.match(/[\d\s ]+,\d\d\s€/) || [''])[0], tr: (r.querySelector('[data-vr-transport], .n-tt-transporteur') || {}).textContent || '', compte: r.getAttribute('data-toutes-compte'), ecrit: r.innerText.includes(r.getAttribute('data-toutes-compte')) })) }; });
+          rangs: l.map((r) => ({ prix: (r.innerText.match(/\d[\d   ]*,\d\d\s€/) || [''])[0], tr: (r.querySelector('[data-vr-transport], .n-tt-transporteur') || {}).textContent || '', compte: r.getAttribute('data-toutes-compte'), ecrit: r.textContent.includes(r.getAttribute('data-toutes-compte')) })) }; });
       const t0 = await term();
       J.dit(vue, 'T1 la bande compte les ventes de l’onglet', t0.n === await nCase('terminees'), JSON.stringify({ bande: t0.n }));
       const [nk, nt] = String(t0.couv).split('/').map(Number);
       J.dit(vue, 'T3 le bénéfice dit sur combien de ventes il est connu', nt === t0.n && nk > 0 && nk < nt && t0.pied.includes(String(nk)) && t0.pied.includes(String(nt)), JSON.stringify({ couv: t0.couv, pied: t0.pied }));
       J.dit(vue, 'T4 chaque rangée dit son compte', t0.rangs.length > 5 && t0.rangs.every((r) => r.ecrit), JSON.stringify(t0.rangs.slice(0, 2)));
-      if (tel) J.dit(vue, 'T4 chaque rangée dit son transporteur, ou « non lu »', t0.rangs.every((r) => /[a-z]{2}/i.test(r.tr)) && t0.rangs.some((r) => /Mondial Relay|Chronopost|UPS|DPD/.test(r.tr)));
+      if (tel) J.dit(vue, 'T4 chaque rangée dit son transporteur, ou « non lu »', t0.rangs.every((r) => /[a-z]{2}|—/i.test(r.tr)) && t0.rangs.some((r) => /Mondial Relay|Chronopost|UPS|DPD/.test(r.tr)));
       else J.dit(vue, 'T4 la colonne Transporteur est remplie quand il est lu', t0.rangs.filter((r) => /Mondial Relay|Chronopost|UPS|DPD/.test(r.tr)).length >= 5);
       await pg.locator('[data-vco-periode="j7"]').first().click(); await pg.waitForTimeout(1500); await photo('terminees-7j');
       const t7 = await term(); const s7 = t7.rangs.reduce((a, r) => a + (cents(r.prix) || 0), 0);
@@ -85,8 +85,7 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
       J.dit(vue, 'L1 chaque litige porte son compte (deux comptes)', l0.length === 2 && l0.every(Boolean) && new Set(l0).size === 2, JSON.stringify(l0));
       if (tel) await pg.locator('[data-vco-comptes]').first().click(); else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fsc-ouvrir', { detail: { ecran: 'ventes', quoi: 'comptes' } })));
       await pg.waitForTimeout(1200); await photo('comptes');
-      const fait = await pg.evaluate((nom) => { const f = [...document.querySelectorAll('.n-feuille, [role="dialog"]')].filter((e) => e.getClientRects().length && /vendeur_/.test(e.innerText)).pop(); if (!f) return false;
-        const b = [...f.querySelectorAll('button, [role="button"], [role="checkbox"]')].find((x) => x.innerText.includes(nom)); if (!b) return false; b.click(); return true; }, l0[0]);
+      const fait = await pg.evaluate((nom) => { const b = [...document.querySelectorAll('[data-fsc-compte]')].find((x) => x.getClientRects().length && x.textContent.includes(nom)); if (!b) return false; const c = b.matches('button') ? b : b.querySelector('button') || b; c.click(); return true; }, l0[0]);
       await pg.waitForTimeout(1200); await pg.keyboard.press('Escape'); await pg.waitForTimeout(1200); await photo('litiges-un-compte');
       const l1 = await lit(); J.dit(vue, 'L2 un compte choisi : seulement ses litiges, et l’onglet le dit', fait && l1.length === 1 && l1[0] === l0[0] && await nCase('litiges') === 1, JSON.stringify({ fait, l1, n: await nCase('litiges') }));
       const z = await pg.evaluate(() => ({ deb: document.documentElement.scrollWidth - innerWidth, cle: (document.body.innerText.match(/\bvco\.\w+/) || [''])[0] }));

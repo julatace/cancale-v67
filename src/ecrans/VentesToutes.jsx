@@ -26,7 +26,7 @@ import { ouExtensionIci } from '../navigateurExtension.js';
 import { signaturePlan, reglePlanCourante } from '../abonnement/planVentes.js';
 import { venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
 import { VentesAutresHorsPlan } from '../abonnement/PlansSoloPro.jsx';
-import { LogoTransporteur } from '../PastilleTransporteur.jsx';
+import { LogoTransporteur, LogoInconnu } from '../PastilleTransporteur.jsx';
 import { transporteurDuColis } from '../transporteursVisuels.js';
 import { ordreRecent, nbSansDate, debutSansDate } from '../ordreRecent.js';
 import { ouvrirLigne, fermerLigne, lireLigne, attrsFicheLigne } from '../ficheLigne.js';
@@ -699,12 +699,12 @@ function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs, plusieurs 
   const p = prix(l);
   // (31 déc., v19-ventes — « je voudrais aussi voir les transporteurs » ; « il faudrait afficher le compte ») LA LIGNE DU TRANSPORT des autres
   // onglets (src/natif/ecrans/Ventes.jsx `RangeeV3Vente`) : le transporteur LU par l'identité de SA vente, puis le compte s'il y en a plusieurs.
-  // Pas lu ⇒ dit en gris sous « Terminées », rien ailleurs. « Annulées » garde sa rangée (« c'est pas mal »).
+  // Pas lu (souvent : un vieux bordereau purgé) ⇒ un carton gris et « — » sous « Terminées » : la rangée garde sa hauteur, la phrase est sous « Pourquoi ? » (§7). « Annulées » garde sa rangée (« c'est pas mal »).
   const tl = caseL === 'annulees' ? null : transporteurLigne(l);
   const nomT = tl ? tl.nom || nomDuTransporteur(tl.cle) : '';
   const compteDessous = caseL !== 'annulees' && plusieurs && !!l.compte;
   const transport = nomT || caseL === 'terminees' || compteDessous ? <span className="n-v4-transport" data-vr-transport={tl ? tl.cle : ''}>
-    {nomT || caseL === 'terminees' ? <span className="n-v4-transport-tr">{tl ? <LogoTransporteur cle={tl.cle} taille={18}/> : null}<span className={'n-v4-transport-nom' + (nomT ? '' : ' n-v4-transport-inconnu')} data-vr-transport-pas-su={nomT ? undefined : 'non-lu'}>{nomT || tr('vco.trNonLu')}</span></span> : null}
+    {nomT || caseL === 'terminees' ? <span className="n-v4-transport-tr">{tl ? <LogoTransporteur cle={tl.cle} taille={18}/> : <LogoInconnu taille={18}/>}<span className={'n-v4-transport-nom' + (nomT ? '' : ' n-v4-transport-inconnu')} data-vr-transport-pas-su={nomT ? undefined : 'non-lu'} title={nomT ? undefined : tr('vco.trNonLu')}>{nomT || <><span aria-hidden="true">—</span><span className="n-lu-seul">{tr('vco.trNonLu')}</span></>}</span></span> : null}
     {compteDessous ? <span className="n-tt-article-qui n-v4-qui" data-tt-compte-article={l.compte}><IconeCompte/><span className="n-tt-article-qui-nom">{l.compte}</span></span> : null}
   </span> : null;
   return (
