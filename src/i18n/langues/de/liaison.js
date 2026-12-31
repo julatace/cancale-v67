@@ -66,6 +66,7 @@ export default {
   "glisser.achats": "Deine freien Käufe",
   "glisser.cibles": "Ohne verknüpften Kauf",
   "glisser.pasSu": "Käufe nicht gelesen: versuche es gleich noch einmal.",
+  "glisser.horsTotaux": {"one": "Davon {n} Kauf eines Kontos außerhalb deiner Summen: Der Bildschirm Käufe zählt ihn nicht.", "other": "Davon {n} Käufe von Konten außerhalb deiner Summen: Der Bildschirm Käufe zählt sie nicht."},
   "glisser.lecture": "Deine Käufe werden gelesen…",
   "glisser.voirRelies": "Verknüpfte ansehen",
   "glisser.voirLibres": "Freie ansehen",

@@ -66,6 +66,7 @@ export default {
   "glisser.achats": "Tes achats libres",
   "glisser.cibles": "Sans achat relié",
   "glisser.pasSu": "Achats pas lus : réessaie dans un instant.",
+  "glisser.horsTotaux": {"one": "Dont {n} achat d’un compte retiré de tes totaux : l’écran Achats ne le compte pas.", "other": "Dont {n} achats de comptes retirés de tes totaux : l’écran Achats ne les compte pas."},
   "glisser.lecture": "Lecture de tes achats…",
   "glisser.voirRelies": "Voir les reliés",
   "glisser.voirLibres": "Voir les libres",

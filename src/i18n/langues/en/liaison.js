@@ -66,6 +66,7 @@ export default {
   "glisser.achats": "Your free purchases",
   "glisser.cibles": "No purchase linked",
   "glisser.pasSu": "Purchases not read: try again in a moment.",
+  "glisser.horsTotaux": {"one": "Including {n} purchase from an account left out of your totals: the Purchases screen does not count it.", "other": "Including {n} purchases from accounts left out of your totals: the Purchases screen does not count them."},
   "glisser.lecture": "Reading your purchases…",
   "glisser.voirRelies": "See linked ones",
   "glisser.voirLibres": "See free ones",

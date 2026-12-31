@@ -99,7 +99,9 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   // S8 — (30 déc., revue de la capture) le titre garde sa ligne (l'état descend sur la 2ᵉ ligne, la date seule à droite) ; un lot dit CHAQUE article
   // (titre · taille), jamais « Lot de 2 · Nike » ; la taille écrite dans le titre est lue (`titreTaille`).
   const RA = sansCommentaires(lire('src/natif/ecrans/RangeeAchat.jsx')), V3 = sansCommentaires(lire('src/natif/ecrans/AchatsV3.jsx'));
-  dit(!/ra-droite/.test(RA) && /<span className="ra-l2">[\s\S]*className="ra-etat"[\s\S]*<\/span>\s*<\/span>\s*<\/>/.test(RA) && /avecDate && date \? <span className="ra-date"/.test(RA), 'S8 l’état sur la 2ᵉ ligne, la date seule à droite du titre : le titre n’est plus coupé par l’étiquette');
+  // (31 déc., sa décision du soir : « le transporteur à chaque fois… juste à côté du titre », « la facture d'achat à côté ») la puce du transporteur suit le
+  // titre ; la date DITE (acheté / retiré / arrivé le…), le prix et le compte sont sur la 3ᵉ ligne ; l'état reste sur la 2ᵉ.
+  dit(!/ra-droite/.test(RA) && /<span className="ra-l2">[\s\S]*className="ra-etat"[\s\S]*className="ra-l3"/.test(RA) && /\{avecDate \? puce : null\}/.test(RA) && /className="ra-l3"[\s\S]*ra-prix[\s\S]*ra-compte[\s\S]*dateDite \|\| date \? <span className="ra-date"/.test(RA) && !/ra-etat/.test(RA.slice(RA.indexOf('const ligneTitre'), RA.indexOf('const contenu'))), 'S8 à côté du titre, la seule puce du transporteur ; l’état sur la 2ᵉ ligne ; prix, compte et date dite sur la 3ᵉ');
   const ch = V3.slice(V3.indexOf('export function champsRangee'), V3.indexOf('const marquesDe'));
   dit(/articles: lot \? arts : null/.test(ch) && /lot\.articles\.map\(\(a\) => tt\(a\.titre, a\.taille\)\)/.test(ch) && !/lot\.nom/.test(ch) && !/'ra\.lot'/.test(ch) && /titreTaille\(ti, ta\)/.test(ch), 'S8b un lot : une ligne par article (titre · taille), plus « Lot de N · marque » ; la taille du titre lue');
   console.log(ko ? `\n❌ ${ko} rouge(s).` : `\n✅ audit-achats-six-onglets : ${ok} verts.`);

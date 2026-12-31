@@ -169,7 +169,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   compteCleDe = null, statutAchatDe = null, gestes = null, onDelier = null,
   // (31 déc., v19-relier) les suggestions pour l'article choisi (`regles` : les lectures de l'app ; `refus` : « Pas celui-ci ») et les gestes de
   // l'ancienne feuille que le tableau avait perdus : prendre un achat déjà relié ailleurs (détaché APRÈS sa confirmation), « Je l'ai retiré ».
-  refus = null, regles = null, couleurDite = (c) => c, onEcarter = null, dejaRelie = null, onRetire = null }) {
+  refus = null, regles = null, couleurDite = (c) => c, onEcarter = null, dejaRelie = null, onRetire = null, horsTotaux = null }) {
   // (20 déc.) La palette d'avant (`C`, ardoise #22262B la nuit) cède aux jetons v4 de la coque : plus de fond gris sur l'app noire.
   C = paletteV4(C);
   // (20 nov., Julien) Seuls les achats REÇUS ou RETIRÉS (`recuDe`, l'étape « Arrivé » de l'app) ; les deux listes du plus
@@ -358,7 +358,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   const toucherAchat = (x) => { if (leve || vientDeGlisser.current || !x) return; const c = cibleChoisie ? parCle.get(cibleChoisie) : null; if (c) { setConfirme({ a: x.a, cible: c }); return; } setChoisi((v) => (v === x.tx ? '' : x.tx)); };
   const prendreRelie = async (x) => {
     const c = cibleChoisie ? parCle.get(cibleChoisie) : null; if (!x || !c || enCours) return;
-    const { a } = x; setEnCours(true); let ok = false; try { ok = await onRelier(a, c, { deplacer: true }); } catch (_) { ok = false; }
+    const { a } = x; setEnCours(true); let ok = false; try { ok = await onRelier(a, { ...c, deplacer: true }); } catch (_) { ok = false; }
     setEnCours(false); if (ok) { setChoisi(''); setCibleChoisie(''); }
   };
   const changer = () => { setChoisi(''); setCibleChoisie(''); setConfirme(null); };
@@ -388,6 +388,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
       {f.accord === 'meme' ? tr('faits.memeCible') : tr('faits.diffCible', { taille: f.taille })}</span>;
   };
   const nSansTaille = useMemo(() => (details && Array.isArray(L.achats) ? sansTailleLue(L.achats.map((x) => x.a), details) : 0), [details, L.achats]);
+  const nHorsTotaux = useMemo(() => (typeof horsTotaux === 'function' && Array.isArray(L.achats) ? L.achats.filter((x) => { try { return horsTotaux(x.a) === true; } catch (_) { return false; } }).length : 0), [L.achats]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nA = Array.isArray(L.achats) ? L.achats.length : null;
   // (31 déc., v19-relier) UNE lecture du partage (libres · déjà reliés · au point relais · en route · hors relier) : les listes et les
   // nombres de « Pourquoi ? » viennent du même calcul.
@@ -521,6 +522,8 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             {details && nSansTaille && Array.isArray(L.achats) && L.achats.length ? <NoteTailleAchats n={nSansTaille} className="vrm-rg-note"/> : null}
             {/* (31 déc.) Ce que la liste ne montre pas, et combien : les mêmes nombres que l'ancienne feuille, derrière UN « Pourquoi ? ». */}
             {partage && partage.pasChez > 0 ? <p className="vrm-rg-pourquoi-p" data-glisser-pas-chez={partage.pasChez}>{tr('la.pasChez', { n: String(partage.pasChez) })}</p> : null}
+            {/* (31 déc.) « 1 897 à relier » dans Achats face à « Libres · 2 053 » ici : la différence, ce sont les comptes qu'il a retirés de ses totaux. */}
+            {nHorsTotaux ? <p className="vrm-rg-pourquoi-p" data-glisser-hors-totaux={nHorsTotaux}>{tr('glisser.horsTotaux', { n: nHorsTotaux })}</p> : null}
             {partage && partage.exclus.total > 0 ? <p className="vrm-rg-pourquoi-p" data-glisser-masques={partage.exclus.total}>{tr('relierTout.masques', { n: String(partage.exclus.total) })}</p> : null}
           </Pourquoi>
         </div>

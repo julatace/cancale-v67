@@ -66,6 +66,7 @@ export default {
   "glisser.achats": "Tus compras libres",
   "glisser.cibles": "Sin compra vinculada",
   "glisser.pasSu": "Compras no leídas: vuelve a intentarlo en un momento.",
+  "glisser.horsTotaux": {"one": "Incluye {n} compra de una cuenta retirada de tus totales: la pantalla Compras no la cuenta.", "other": "Incluye {n} compras de cuentas retiradas de tus totales: la pantalla Compras no las cuenta."},
   "glisser.lecture": "Leyendo tus compras…",
   "glisser.voirRelies": "Ver las enlazadas",
   "glisser.voirLibres": "Ver las libres",

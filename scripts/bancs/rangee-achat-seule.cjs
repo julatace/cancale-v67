@@ -23,7 +23,9 @@ const mode = new URLSearchParams(location.search).get('m') || 'route';
 const n = mode === 'route' ? 12 : 5;
 const rows = Array.from({ length: n }, (_, i) => { const t = T[i % 5], e = ETATS[mode][i % ETATS[mode].length], lot = LOTS[i], m = M[i % 8];
   return <RangeeAchat key={i} photos={lot ? [PH[i], PH[i + 9]] : [PH[i]]} Photo={Photo} titre={m[0]} taille={m[1]} articles={lot || null}
-    transp={{ cle: t[0], nom: t[1] }} point={t[2]} num={i % 3 ? String(120 + i) : ''} etat={e} date={['lun. 29', 'mar. 30', 'il y a 2 j', '12 déc.'][i % 4]} onToucher={() => {}}
+    transp={mode !== 'route' && i === 4 ? null : { cle: t[0], nom: t[1] }} point={t[2]} num={i % 3 ? String(120 + i) : ''} etat={e} onToucher={() => {}}
+    prix={i === 5 ? '' : (12 + i * 7) + ',50 €'} compte={['boutique_banc', 'shop_exemple', 'un_compte_au_nom_vraiment_tres_long'][i % 3]} outil={i % 4 === 1 ? 'kops' : ''} transpPasLu={mode !== 'route' && i === 4}
+    dateDite={(mode === 'route' || mode === 'annules' ? 'acheté le ' : 'retiré le ') + ['31 déc.', '30 déc.', '28 déc.', '12 déc.'][i % 4]} recu={mode === 'annules' ? null : { lu: i % 3 === 0, libelle: 'Reçu d’achat', ouvrir: () => { window.__recu = i; } }}
     geste={mode === 'confirmer' && i === 0 ? <button type="button" className="ra-geste">Remettre à retirer</button> : null}/>; });
 createRoot(document.getElementById('r')).render(<div style={{ maxWidth: 760, margin: '0 auto', padding: '16px 0' }}><ListeRangees attrs={{ 'data-av3-liste': mode }}>{rows}</ListeRangees></div>);
 `;
@@ -43,8 +45,13 @@ const SC = process.env.SORTIE || '';
       const INTERDITS = ['rgb(46, 51, 57)', 'rgb(34, 38, 43)', 'rgb(56, 62, 69)'], L = document.querySelector('.ra-liste');
       const ardoise = [L, ...L.querySelectorAll('*')].map((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.borderTopColor, c.color].find((x) => INTERDITS.includes(x)); }).filter(Boolean).length;
       const fondListe = getComputedStyle(L).backgroundColor;
-      return { n: ra.length, gris, ardoise, fondListe, hMin: Math.min(...h), hMax: Math.max(...h), ph: [...new Set(ph)], deborde: document.documentElement.scrollWidth > innerWidth + 1, petits }; });
-    const bon = r.ardoise === 0 && (th !== 'sombre' || r.fondListe === 'rgb(11, 11, 13)') && r.gris === 0 && r.hMin >= 60 && r.hMax <= 96 && !r.deborde && !r.petits; if (!bon) ko++;
+      return { n: ra.length, gris, ardoise, fondListe, hMin: Math.min(...h), hMax: Math.max(...h), ph: [...new Set(ph)], deborde: document.documentElement.scrollWidth > innerWidth + 1, petits,
+        // (31 déc.) le prix et la date dite entiers, le transporteur TOUJOURS dit (puce ou « pas lu »), le reçu au doigt (44 px), rien ne se chevauche.
+        coupes: [...document.querySelectorAll('.ra-prix, .ra-l3 > .ra-date, .ra-taille, .ra-etat')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').length,
+        sansTransp: ra.filter((e) => !e.querySelector('[data-ra-transport]')).length, sansPrix: ra.filter((e) => !e.querySelector('[data-ra-prix]')).length, sansCompte: ra.filter((e) => !e.querySelector('[data-ra-compte]')).length,
+        recuBas: [...document.querySelectorAll('.ra-recu')].filter((b) => { const x = b.getBoundingClientRect(); const e = document.elementFromPoint(x.left + 22, x.top + 40); return e !== b; }).length,
+        chevauche: ra.filter((e) => { const b = e.querySelector('.ra-recu'), l = e.querySelector('.ra-l1 > .ra-logo'); if (!b || !l) return false; const B = b.querySelector('svg').getBoundingClientRect(), L = l.getBoundingClientRect(); return L.right > B.left && L.bottom > B.top && L.top < B.bottom; }).length }; });
+    const bon = r.ardoise === 0 && (th !== 'sombre' || r.fondListe === 'rgb(11, 11, 13)') && r.gris === 0 && r.hMin >= 60 && r.hMax <= 96 && !r.deborde && !r.petits && !r.coupes && !r.sansTransp && !r.sansPrix && !r.sansCompte && !r.recuBas && !r.chevauche; if (!bon) ko++;
     console.log((bon ? '✅ ' : '❌ ') + `${m} ${w} ${th}: ` + JSON.stringify(r));
     if (SC) await pg.screenshot({ path: path.join(SC, `achatsui-rangee-${m}-${w}-${th}.png`), fullPage: true }); await ctx.close(); }
   await nav.close(); fs.rmSync(tmp, { recursive: true, force: true }); console.log(ko ? `\nKO rangee-achat-seule : ${ko}` : '\nOK rangee-achat-seule'); process.exit(ko ? 1 : 0); })();

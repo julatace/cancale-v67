@@ -66,6 +66,7 @@ export default {
   "glisser.achats": "I tuoi acquisti liberi",
   "glisser.cibles": "Senza acquisto collegato",
   "glisser.pasSu": "Acquisti non letti: riprova tra un attimo.",
+  "glisser.horsTotaux": {"one": "Di cui {n} acquisto di un account escluso dai tuoi totali: la schermata Acquisti non lo conta.", "other": "Di cui {n} acquisti di account esclusi dai tuoi totali: la schermata Acquisti non li conta."},
   "glisser.lecture": "Lettura dei tuoi acquisti…",
   "glisser.voirRelies": "Vedi i collegati",
   "glisser.voirLibres": "Vedi i liberi",

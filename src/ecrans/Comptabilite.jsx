@@ -20603,7 +20603,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (28 nov., relier-annonces-bug) Fermer la feuille ouverte depuis un autre écran (Annonces) y ramène : il n'est pas laissé sur Achats.
   // (1er déc., lot achats-colis) Les achats COCHÉS dans Achats passent un par un : après chaque liaison réussie, le suivant est déjà
   // choisi à gauche (la feuille se rouvre sur lui) ; fermer la feuille vide la file. Rien n'est relié sans SON toucher.
-  const relierGlisseFile = async (a, cible, opts = {}) => { const r = await relierGlisse(a, cible, opts);
+  const relierGlisseFile = async (a, cible) => { const r = await relierGlisse(a, cible);
     if (r && fileRelierA.current.length) { const suivant = fileRelierA.current.shift(); setGlisserOuvert((g) => (g ? { ...g, achat: String(suivant), cible: '', n: (g.n || 0) + 1 } : g)); }
     return r; };
   // (2 déc., lot relier-attente) Ouverte depuis la fiche d'un article « En attente » : fermer y ramène, la fiche rouverte.
@@ -20826,17 +20826,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [glisserOuvert, fileAchat, fileVendus, fileVendusTous, ventesListe, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros, saleOv, eaGlisserTic, regleEA, lotsTx, lotLiens, buyByNum]);
-  // (31 déc., v19-relier) `opts.deplacer` : l'achat est déjà relié ailleurs (« Déjà reliés » du tableau) — il est DÉTACHÉ de là-bas après SA
+  // (31 déc., v19-relier) `cible.deplacer` : l'achat est déjà relié ailleurs (« Déjà reliés » du tableau) — il est DÉTACHÉ de là-bas après SA
   // confirmation (`detacherAvantRelier`, la question d'avant), dans le même geste annulable. Un détenteur introuvable (une annonce d'un autre
   // site, une fiche préparée) ⇒ rien n'est écrit : jamais le même achat compté deux fois.
-  const relierGlisse = async (a, cible, opts = {}) => {
+  const relierGlisse = async (a, cible) => {
     if (!a || !cible) return false;
     let autres = [];
-    if (opts.deplacer) {
+    if (cible.deplacer) {
       if (cible.article || cible.genre === 'attente') return false;
       const ici = cible.lotArt ? { id: String(cible.lotArt.id) } : cible.genre === 'annonce' ? { id: String(cible.id) } : cible.idf && !(saleOv[String(cible.tx)] && saleOv[String(cible.tx)].buyFromId) ? { id: String(cible.idf) } : { _saleTx: String(cible.tx) };
       if (!ecrituresDeplacer(a, { numeros, saleOv, ici: iciPicker(ici) }).length) { toast(tr('glisser.pasEcrit'), 'error'); return false; }
-      autres = await detacherAvantRelier(a, ici, opts); if (autres == null) return false;
+      autres = await detacherAvantRelier(a, ici, { deplacer: true }); if (autres == null) return false;
     }
     // (30 déc., v18-relier-unique) L'article d'un lot : le lien sur la fiche de SON annonce (la même écriture que « Relier » d'une annonce).
     if (cible.lotArt) { const w = await ecritureRelierAchat(a, numeros[String(cible.lotArt.id)] || null); if (!w) return false;
@@ -36098,7 +36098,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           photoDe={(a)=>orderPhoto(a)||''} tailleDe={(a)=>{ const t=tailleDuTitre(String((a&&a.title)||'')); return t ? t.replace('.', ',') : ''; }}
           Photo={PhotoVinted} Icon={Icon} Retour={FermeAuRetour} details={detailsAchats} marqueDe={extractBrand} couleursDe={extractColors}
           onRelier={relierGlisseFile} onDelier={delierGlisse} gestes={_gestes} onFermer={fermerGlisser}
-          refus={liaisonRefus} regles={reglesGlisser} couleurDite={motCouleur} onEcarter={(c, tx)=>refuserLiaison(c.key, tx)} onRetire={markPickupDone}
+          refus={liaisonRefus} regles={reglesGlisser} couleurDite={motCouleur} onEcarter={(c, tx)=>refuserLiaison(c.key, tx)} onRetire={markPickupDone} horsTotaux={(a)=>!!acctOffOf(a)}
           dejaRelie={(a)=>texteDejaRelieTr(detenteursAchat(a && a.transaction_id, { numeros, saleOv, registre: registreLiens }), tr)} zIndex={18500} achatInitial={glisserOuvert.achat || ''} cibleInitiale={glisserOuvert.cible || ''} filtreInitial={glisserOuvert.filtre || ''}
           ciblesPretes={(Array.isArray(listings.items) || !!listings.error) && articlesSitesGlisser !== undefined && regleEA !== undefined}/> : null}
       {/* (19 nov., lot completer-infos) L'atelier « Compléter » : plein écran, sous la feuille « Autre achat ». */}
