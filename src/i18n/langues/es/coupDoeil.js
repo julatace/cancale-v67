@@ -46,12 +46,12 @@ export default {
   "cg.q.achats": "Las compras del periodo, sin las anuladas. Un precio desconocido no cuenta como cero.",
   "cg.q.global": "Cada total es la suma de tus cuentas elegidas; una cuenta apartada no se cuenta en ningún sitio.",
   "cg.r.enCours": "Leyendo…",
-  "cg.r.achatsPasLus": "Abre Compras una vez",
-  "cg.r.aucuneEtape": "Etapas aún sin leer: abre Compras",
-  "cg.r.retirerPasLu": "Paquetes aún sin leer: abre Compras",
+  "cg.r.achatsPasLus": "Compras aún no leídas",
+  "cg.r.aucuneEtape": "Etapas aún no leídas",
+  "cg.r.retirerPasLu": "Paquetes aún no leídos",
   "cg.r.aVenirPasLu": "Ventas aún sin leer",
   "cg.r.partiel": "No se han leído todas las ventas",
-  "cg.r.stockPasLu": "Anuncios aún sin leer: abre Anuncios",
-  "cg.r.stockAncien": "Abre Anuncios para el detalle",
+  "cg.r.stockPasLu": "Anuncios aún no leídos",
+  "cg.r.stockAncien": "Detalle aún no calculado",
   "cg.r.pasParCompte": "Parte de cada cuenta desconocida."
 };

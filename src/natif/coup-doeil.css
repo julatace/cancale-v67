@@ -38,3 +38,9 @@
 :root[data-theme="dark"] .n-cg-tuile, :root[data-theme="dark"] .n-cg-detail { background: #17171A; border-color: #26262A; }
 :root[data-theme="dark"] .n-cg-av { box-shadow: 0 0 0 2px #0B0B0D; }
 @media (prefers-reduced-motion: reduce) { .n-cg-tuile { transition: none; } .n-cg-tuile:active { transform: none; } }
+.n-cg-echec { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; color: var(--n-encre-2); font: 400 13.5px/18px var(--n-police, system-ui); }
+.n-cg-echec > .n-cg-liste { align-self: center; }
+/* (31 déc., revue) « VRM calcule… » : le mot respire, la case ne bouge pas. */
+.n-cg-sous[data-cg-calcule] { animation: n-cg-calcule 1.6s ease-in-out infinite alternate; }
+@keyframes n-cg-calcule { from { opacity: 1; } to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .n-cg-sous[data-cg-calcule] { animation: none; } }

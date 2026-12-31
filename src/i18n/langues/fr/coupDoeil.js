@@ -46,12 +46,12 @@ export default {
   "cg.q.achats": "Les achats de la période, annulés écartés. Un prix inconnu ne compte pas pour zéro.",
   "cg.q.global": "Chaque total est la somme de tes comptes choisis ; un compte écarté n’est compté nulle part.",
   "cg.r.enCours": "Lecture en cours",
-  "cg.r.achatsPasLus": "Ouvre Achats une fois",
-  "cg.r.aucuneEtape": "Étapes pas encore lues : ouvre Achats",
-  "cg.r.retirerPasLu": "Colis pas encore lus : ouvre Achats",
+  "cg.r.achatsPasLus": "Achats pas encore lus",
+  "cg.r.aucuneEtape": "Étapes pas encore lues",
+  "cg.r.retirerPasLu": "Colis pas encore lus",
   "cg.r.aVenirPasLu": "Ventes pas encore lues",
   "cg.r.partiel": "Ventes pas toutes lues",
-  "cg.r.stockPasLu": "Annonces pas encore lues : ouvre Annonces",
-  "cg.r.stockAncien": "Ouvre Annonces pour le détail",
+  "cg.r.stockPasLu": "Annonces pas encore lues",
+  "cg.r.stockAncien": "Détail pas encore calculé",
   "cg.r.pasParCompte": "Part de chaque compte pas sue."
 };

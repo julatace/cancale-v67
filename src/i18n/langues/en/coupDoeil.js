@@ -46,12 +46,12 @@ export default {
   "cg.q.achats": "Purchases in this period, cancelled ones left out. An unknown price never counts as zero.",
   "cg.q.global": "Each total is the sum of your chosen accounts; an excluded account is counted nowhere.",
   "cg.r.enCours": "Reading…",
-  "cg.r.achatsPasLus": "Open Purchases once",
-  "cg.r.aucuneEtape": "Steps not read yet: open Purchases",
-  "cg.r.retirerPasLu": "Parcels not read yet: open Purchases",
+  "cg.r.achatsPasLus": "Purchases not read yet",
+  "cg.r.aucuneEtape": "Steps not read yet",
+  "cg.r.retirerPasLu": "Parcels not read yet",
   "cg.r.aVenirPasLu": "Sales not read yet",
   "cg.r.partiel": "Not all sales read",
-  "cg.r.stockPasLu": "Listings not read yet: open Listings",
-  "cg.r.stockAncien": "Open Listings for the detail",
+  "cg.r.stockPasLu": "Listings not read yet",
+  "cg.r.stockAncien": "Details not calculated yet",
   "cg.r.pasParCompte": "Each account’s share not known."
 };

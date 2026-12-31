@@ -10,6 +10,7 @@
 //     impression, les confirmations des N° (à vérifier sur son carton, porté par deux fiches), le PDF à la suite ;
 //   · au Gratuit, l'écran est en aperçu flouté (src/abonnement/offresApp.js) et ne lance aucune reconnaissance.
 import React from 'react';
+import { useCalcul } from '../calculs/useCalcul.js';
 import { tr, nombre } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Segmente, Bouton, Feuille, Champ } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
@@ -49,6 +50,7 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
   const [confirmer, setConfirmer] = React.useState(null);      // la PREMIÈRE photo-étiquette sûre : { annonce, dec }
   const [prefixesTxt, setPrefixesTxt] = React.useState(() => lireReglageNumeroVendeur(load(CLE_REGLAGE_NUMERO_VENDEUR, null)).prefixes.join(', '));
   const [analyse, setAnalyse] = React.useState(null);          // { photosLues, posees, modifs }
+  const calcul = useCalcul();   // (31 déc., revue) les colis manquants se lisent seuls
   const aposter = load('vrm_colis_aposter', null), prets = load('vrm_colis_prets', null);
   const nLot = prets && Number.isFinite(Number(prets.lot)) ? Number(prets.lot) : null;
 
@@ -147,7 +149,7 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
   return (
     <Page titre={tr('etqv.titre')} attrs={{ 'data-ecran-etiquetage': permis ? 'ouvert' : 'ferme', 'data-etq-imprimer': reglage.imprimer }}>
       <Groupe titre={tr('etqv.bord.titre')} pied={tr('etqv.bord.pied')} attrs={{ 'data-etq-bordereaux': liste ? liste.length : '—' }}>
-        {liste === null ? <Rangee titre={tr('etqv.bord.pasSu')} sousTitre={tr('etqv.bord.pasSuSous')}/> : liste.length === 0 ? <Rangee titre={tr('etqv.bord.aucun')}/>
+        {liste === null ? <Rangee titre={tr(calcul.calcule ? 'calcul.colis' : 'etqv.bord.pasSu')} valeur={calcul.calcule ? null : tr('commun.reessayer')} onClick={calcul.calcule ? undefined : calcul.relancer} attrs={{ 'data-etq-calcul': calcul.etat, role: 'status' }}/> : liste.length === 0 ? <Rangee titre={tr('etqv.bord.aucun')}/>
           : liste.slice(0, 30).map((x) => <Rangee key={x.item ? 'item-' + x.item : [x.uid, x.num, x.jour, x.heure, x.nom].join('|')} titre={String(x.nom || '') || tr('etqv.sansTitre')} valeur={imprimeDe(x)} valeurForte attrs={{ 'data-etq-bord': imprimeDe(x) }}/>)}
       </Groupe>
       <div className="etqv-plein">

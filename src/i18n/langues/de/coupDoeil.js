@@ -46,12 +46,12 @@ export default {
   "cg.q.achats": "Einkäufe dieses Zeitraums ohne stornierte. Ein unbekannter Preis zählt nie als null.",
   "cg.q.global": "Jede Summe ist die Summe deiner gewählten Konten; ein ausgeschlossenes Konto zählt nirgends.",
   "cg.r.enCours": "Wird gelesen",
-  "cg.r.achatsPasLus": "Öffne einmal Einkäufe",
-  "cg.r.aucuneEtape": "Schritte noch nicht gelesen: öffne Einkäufe",
-  "cg.r.retirerPasLu": "Pakete noch nicht gelesen: öffne Einkäufe",
+  "cg.r.achatsPasLus": "Käufe noch nicht gelesen",
+  "cg.r.aucuneEtape": "Schritte noch nicht gelesen",
+  "cg.r.retirerPasLu": "Pakete noch nicht gelesen",
   "cg.r.aVenirPasLu": "Verkäufe noch nicht gelesen",
   "cg.r.partiel": "Nicht alle Verkäufe gelesen",
-  "cg.r.stockPasLu": "Anzeigen noch nicht gelesen: öffne Anzeigen",
-  "cg.r.stockAncien": "Öffne Anzeigen für die Details",
+  "cg.r.stockPasLu": "Anzeigen noch nicht gelesen",
+  "cg.r.stockAncien": "Details noch nicht berechnet",
   "cg.r.pasParCompte": "Anteil jedes Kontos nicht bekannt."
 };

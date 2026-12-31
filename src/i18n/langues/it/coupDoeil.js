@@ -46,12 +46,12 @@ export default {
   "cg.q.achats": "Gli acquisti del periodo, annullati esclusi. Un prezzo sconosciuto non vale zero.",
   "cg.q.global": "Ogni totale è la somma dei tuoi account scelti; un account escluso non è contato da nessuna parte.",
   "cg.r.enCours": "Lettura in corso",
-  "cg.r.achatsPasLus": "Apri Acquisti una volta",
-  "cg.r.aucuneEtape": "Fasi non ancora lette: apri Acquisti",
-  "cg.r.retirerPasLu": "Pacchi non ancora letti: apri Acquisti",
+  "cg.r.achatsPasLus": "Acquisti non ancora letti",
+  "cg.r.aucuneEtape": "Fasi non ancora lette",
+  "cg.r.retirerPasLu": "Pacchi non ancora letti",
   "cg.r.aVenirPasLu": "Vendite non ancora lette",
   "cg.r.partiel": "Non tutte le vendite lette",
-  "cg.r.stockPasLu": "Annunci non ancora letti: apri Annunci",
-  "cg.r.stockAncien": "Apri Annunci per il dettaglio",
+  "cg.r.stockPasLu": "Annunci non ancora letti",
+  "cg.r.stockAncien": "Dettaglio non ancora calcolato",
   "cg.r.pasParCompte": "Quota di ogni account non nota."
 };
