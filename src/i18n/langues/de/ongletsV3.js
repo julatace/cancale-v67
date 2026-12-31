@@ -239,8 +239,7 @@ export default {
   "v4.vide.rienLu.ligneEbay": "VRM liest deine eBay-Verkäufe.",
   "v4.vide.rienLu.ebay": "eBay öffnen",
   // (24 déc., aujourdhui-finitions)
-  "v4.ecart.vsSem": "ggü. Vorwoche, gleiche Zeit",
-  "v4.ecart.memeMoment": "zum gleichen Zeitpunkt",
+  "v4.ecart.vsSem": "ggü. Vorwoche, selbe Zeit",
   "v4.pm.autres": "Andere öffnen",
   "pm.pasCompte": "nicht gezählt · {quand}",
   "v4.pm.zeroLu": "Saldo bei Vinted gelesen",

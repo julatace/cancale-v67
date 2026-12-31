@@ -1063,7 +1063,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     // (24 déc., aujourdhui-finitions — capture de Julien : « 6 ventes · −59 % », −59 % par rapport à quoi ?) L'écart DIT à quoi il
     // se compare : la semaine passée coupée au MÊME MOMENT (`statsPeriodes`, `precedente`) — « vs sem. passée, même heure » à l'œil (31 déc. : avant, l'œil lisait la semaine entière), la phrase
     // entière au lecteur d'écran. Un chiffre qu'on ne peut pas vérifier est invendable (CLAUDE.md §2.7).
-    const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0, suite: <>{tr('v4.ecart.vsSem')}<span className="n-lu-seul">{' ' + tr('v4.ecart.memeMoment')}</span></> } : null;
+    const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0, suite: tr('v4.ecart.vsSem') } : null;
     // (24 déc., semaine-alignee) La courbe suit la semaine DU CHIFFRE (lundi → dimanche, `courbe.semaine`, src/aujourdhui/modele.js
     // `joursSemaine`) : avant, les 7 derniers jours (V S D L M M J) sous « Vendu cette semaine », qui compte depuis lundi.
     const joursC = courbe && Array.isArray(courbe.semaine) ? courbe.semaine : null;

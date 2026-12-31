@@ -940,9 +940,14 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
 :root:root body .n-v4-a-envoyer-m { font-weight: 600; color: var(--n-v3-encre, var(--n-encre)); }
 /* (31 déc., v19-vrai — capture de Julien : « 152 € aujourd’hui » collé au sous-titre, « Montant des articles… » collé aux jours) Les deux
    textes respirent DANS la place qu'ils ont déjà : 5 px et 8 px plus bas, aucune hauteur ne change, rien d'autre ne bouge. */
+/* Dans la couche vrm-v3 : un « !important » de couche l'emporte sur un « !important » hors couche. */
+@layer vrm-v3 {
 @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
   :root:root body .n-v4-j-gauche .n-v4-graphe .n-v4-touche-val { top: -13px !important; }
-  :root:root body .n-v4-j-gauche .n-v4-a-envoyer-l { margin-bottom: 0; }
+  :root:root body .n-v4-j-gauche .n-v4-a-envoyer-l { margin-bottom: 0 !important; }
+  /* « 118 ventes · +181 % vs sem. passée, même heure » tient en entier (à 15 px, « +181 % » la coupait) ; la hauteur ne change pas. */
+  :root:root body [data-v4-ecart]:not([data-v4-ecart=""]) .n-v4-sous { font-size: 14px !important; }
+}
 }
 
 /* (24 déc., aujourdhui-finitions) « Créer une nouvelle annonce » sous LE bouton : la même largeur que lui (au téléphone elle était

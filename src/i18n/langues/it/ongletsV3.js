@@ -240,7 +240,6 @@ export default {
   "v4.vide.rienLu.ebay": "Apri eBay",
   // (24 déc., aujourdhui-finitions)
   "v4.ecart.vsSem": "vs sett. scorsa, stessa ora",
-  "v4.ecart.memeMoment": "allo stesso momento",
   "v4.pm.autres": "Apri gli altri",
   "pm.pasCompte": "non contato · {quand}",
   "v4.pm.zeroLu": "Saldo letto su Vinted",
