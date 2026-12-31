@@ -38,6 +38,8 @@ const api = (u, req) => {
 (async () => {
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] });
+  // Un onglet tué par la machine (mémoire) laisse le banc attendre pour rien : il s'arrête et le dit.
+  { const nc = nav.newContext.bind(nav); nav.newContext = async (...a) => { const c = await nc(...a); c.on('page', (q) => q.on('crash', () => { console.log('Page crashed'); process.exit(99); })); return c; }; }
   try { for (const W of (process.env.LARGEUR || '390,1512').split(',').map(Number)) {
     const o = await ouvrir(nav, { W, sombre: true, b: donnees(), url: '/?tab=journee', api, dsf: W < 700 ? 2 : 1 }), pg = o.pg; pg.setDefaultTimeout(60000);
     const pret = async () => { await pg.waitForSelector('.vrm-main', { timeout: 120000 }).catch(() => {}); await pg.waitForSelector('.vrm-attente-coque', { state: 'detached', timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(4000); };

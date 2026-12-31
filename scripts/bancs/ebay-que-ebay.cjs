@@ -123,6 +123,8 @@ const vuSite = (pg) => pg.evaluate(() => { const vis = (x) => x && x.getClientRe
 (async () => {
   if (process.env.BANC_SERVI !== '1') await new Promise((r) => srv.listen(PORT, r));   // BANC_SERVI=1 : un serveur tourne déjà sur BANC_PORT (vite, machine chargée)
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] }), erreurs = [];
+  // Un onglet tué par la machine (mémoire) laisse le banc attendre pour rien : il s'arrête et le dit.
+  { const nc = nav.newContext.bind(nav); nav.newContext = async (...a) => { const c = await nc(...a); c.on('page', (q) => q.on('crash', () => { console.log('Page crashed'); process.exit(99); })); return c; }; }
   try { for (const W of (process.env.LARGEUR ? process.env.LARGEUR.split(',').map(Number) : [390, 1512])) await largeur(nav, W, erreurs); } catch (e) { dit(false, 'le banc va au bout', String(e && e.stack || e)); }
   dit(!erreurs.length, 'Z aucune erreur de page', erreurs.slice(0, 5));
   await nav.close(); try { srv.close(); } catch (_) {}
