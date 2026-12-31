@@ -161,8 +161,8 @@ function Puce({ t, Icon }) {
 export default function FeuilleVoyant({ e, sit, F, caps, maintenant, Icon, onMaj, base = '', entetes = null, onFermer }) {
   const presences = F && F.presences;
   const uids = React.useMemo(() => e.comptes.filter((c) => c.site === 'vinted').map((c) => c.id), [e]);
-  const { infos, gardes } = useDonneesFeuille({ base, entetes, uids });
-  const pret = infos !== undefined && gardes !== undefined && sit.code !== 'lecture';
+  const { infos, gardes, fini } = useDonneesFeuille({ base, entetes, uids });
+  const pret = infos !== undefined && gardes !== undefined && (caps !== undefined || fini) && (sit.code !== 'lecture' || fini);
   // L'ordre et le repli sont décidés UNE fois, quand tout est lu : rien ne change de place sous le doigt. Les textes, eux, suivent.
   const fige = React.useRef(null);
   const rang = React.useMemo(() => {

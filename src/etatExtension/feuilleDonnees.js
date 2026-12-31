@@ -47,5 +47,5 @@ export function useDonneesFeuille({ base, entetes, uids }) {
     window.addEventListener('vrm:ligne', f);
     return () => { mort = true; if (t) clearTimeout(t); window.removeEventListener('vrm:ligne', f); };
   }, [base, entetes]);
-  return { infos: infos || (fini ? { annonces: null, ventes: null } : undefined), gardes: rows === undefined ? (fini ? null : undefined) : gestesGardes(rows) };
+  return { infos: infos || (fini ? { annonces: null, ventes: null } : undefined), gardes: rows === undefined ? (fini ? null : undefined) : gestesGardes(rows), fini };
 }
