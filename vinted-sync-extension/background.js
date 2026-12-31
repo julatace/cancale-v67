@@ -7335,6 +7335,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     if (msg && ['vrm-badge', 'vrm-action', 'vrm-pilule', 'vrm-capte'].includes(msg.from) && msg.action === 'remettreEnLigne') { remettreEnLigne(msg).then(sendResponse, () => sendResponse({ ok: false })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'serieRepartir') { serieRepartir(msg).then(sendResponse, () => sendResponse({ ok: false })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'montrerVinted') { montrerVinted(sender).then(sendResponse, () => sendResponse({ ok: false })); return true; }
+    if (msg && msg.from === 'vrm-capte' && msg.action === 'crGeste') { crGeste(msg, sender).then(sendResponse, () => sendResponse({ ok: false })); return true; }
+    // 31 déc. : « Reprendre » DANS la fenêtre du robot qui le demande (<arret-net-regle>).
+    if (msg && msg.from === 'vrm-capte' && msg.action === 'toutReprendre') { poserToutArrete(false).then((r) => { if (r && r.ok) relancerFavorisApresReprise(); return r; }).then(sendResponse, () => sendResponse({ ok: false })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'toutArreter') {
       // 29 déc. (<geste-delibere>) : un ARRÊT venu d'une page porte la preuve de SON geste voulu ; sans elle, rien n'est posé.
       if (msg.on === true && msg.delibere !== true) { noterDiag('arret_sans_geste'); sendResponse({ ok: false, code: 'geste', raison: 'Rien n’est arrêté : touche « Tout arrêter » toi-même.' }); return true; }
@@ -29655,11 +29660,13 @@ const TRAVAIL_SERIE_MS = 3 * 60000;   // utilisé il y a moins de 3 min ⇒ une 
 //    « Tout arrêter » (la même porte que l'écran plein). Il ne s'écarte que devant une VRAIE vérification affichée
 //    (`vrmVerifVisible`, la règle de la carte), le temps de la faire. Les requêtes de VRM partent toujours de la page.
 async function marquerOngletTravail(tabId, raison) {
+  if ((await arretNetDepuis()) > 0) return;   // <arret-net-regle> arrêté : rien ne revoile la page, et « Arrêté » ne redevient pas « Tout arrêter »
   try {
     await chrome.scripting.executeScript({ target: { tabId }, args: [String(raison || '').slice(0, 300)], func: (pourquoi) => {
       if (window.top !== window) return;
       const T = (k, d, vars) => { try { const v = globalThis.VRM_UI && typeof globalThis.VRM_UI.T === 'function' ? globalThis.VRM_UI.T(k, vars) : ''; return v && v !== k ? v : d; } catch (_) { return d; } };
       let h = document.getElementById('vrm-travail');
+      if (h && !h.__vrmLibere) { h.remove(); h = null; }   // 31 déc. : posé par l'extension d'AVANT (⟳, mise à jour) : son bouton ne parle plus à personne ⇒ refait
       if (h && h.getAttribute('data-libre') === '1') { h.remove(); h = null; }   // 30 déc. (<arret-total>) : un voile rendu (SON arrêt) ne se repose jamais par-dessus une nouvelle série
       if (!h) {
         h = document.createElement('div'); h.id = 'vrm-travail';
@@ -29676,9 +29683,7 @@ async function marquerOngletTravail(tabId, raison) {
         //  seulement quand le fond a RANGÉ l'arrêt ; sinon le refus est dit et le bouton revient. Arrêté ⇒ le voile dit ce qui
         //  s'est arrêté, ne retient plus rien, et s'en va (l'onglet est à lui).
         const btn = o.querySelector('[data-arreter]'), UI = globalThis.VRM_UI;
-        try { if (UI && UI.armerDelibere) UI.armerDelibere(btn); } catch (_) {}
-        let basAt = 0; btn.addEventListener('pointerdown', (ev) => { if (ev.isTrusted) basAt = Date.now(); }, true);
-        const libere = (arretes) => {
+        const libere = (arretes, hors) => {
           if (h.getAttribute('data-libre') === '1') return;
           h.setAttribute('data-libre', '1');
           const noms = (Array.isArray(arretes) ? arretes : []).map((k) => T('f6_arret_' + k, '')).filter(Boolean);
@@ -29688,18 +29693,24 @@ async function marquerOngletTravail(tabId, raison) {
           btn.hidden = true; btn.style.display = 'none';
           try { document.documentElement.style.removeProperty('overflow'); } catch (_) {}
           try { document.title = String(document.title || '').replace(/^VRM · [^·]+( · )?/, ''); } catch (_) {}
-          setTimeout(() => { try { h.remove(); } catch (_) {} }, 4000);
+          // 31 déc. (<arret-net-regle>) : l'arrêt est tombé entre la suppression et la mise en ligne ⇒ c'est dit, avec SON geste.
+          const l = (Array.isArray(hors) ? hors : []).slice(0, 3);
+          for (const x of l) {
+            const p = document.createElement('p'); p.setAttribute('data-hors-ligne', x.id); p.style.color = '#fff'; p.textContent = T('f6_hors_ligne', 'L’ancienne annonce est retirée, la nouvelle n’est pas encore en ligne : ' + (x.num ? 'N° ' + x.num : x.titre || ''), { x: [x.num ? 'N° ' + x.num : '', x.titre || ''].filter(Boolean).join(' · ') });
+            const b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-remettre', x.id); b.textContent = T('f6_remettre', 'Remettre en ligne');
+            b.addEventListener('click', () => { if (b.disabled) return; b.disabled = true; b.textContent = '…'; try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'remettreEnLigne', id: x.id, confirme: true }, (r) => { void chrome.runtime.lastError; if (r && r.ok) h.remove(); else { b.disabled = false; b.textContent = T('f6_remettre', 'Remettre en ligne'); } }); } catch (_) { b.disabled = false; } });
+            btn.before(p, b);
+          }
+          if (l.length) { const f = document.createElement('button'); f.type = 'button'; f.style.cssText = 'background:transparent;color:#fff;margin-left:8px'; f.textContent = T('f6_plus_tard', 'Plus tard'); f.addEventListener('click', () => h.remove()); btn.before(f); }
+          setTimeout(() => { try { h.remove(); } catch (_) {} }, l.length ? 20000 : 2500);
         };
         h.__vrmLibere = libere;
-        btn.addEventListener('click', (ev) => {
-          ev.stopPropagation(); const b = ev.currentTarget;
-          if (b.disabled || h.getAttribute('data-libre') === '1') return;
-          const voulu = UI && UI.gesteDelibere ? UI.gesteDelibere(b, ev) : (ev.isTrusted === true && (Number(ev.detail) === 0 || Date.now() - basAt < 5000));
-          if (!voulu) return;
-          b.disabled = true; b.textContent = T('f6_arret_cours', 'Arrêt…');
-          const rate = (r) => { b.disabled = false; b.textContent = T('c_tout_arreter', 'Tout arrêter'); const ra = o.querySelector('[data-raison]'); ra.textContent = (r && r.raison) || T('f6_arret_pas', 'Pas arrêté : l’extension n’a pas répondu. Touche encore.'); ra.setAttribute('data-raison', '1'); };
-          try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter', delibere: true }, (r) => { void chrome.runtime.lastError; if (r && r.ok) libere(r.arretes); else rate(r); }); } catch (_) { rate(null); }
-        });
+        const rate = (r) => { h.removeAttribute('data-arret'); btn.disabled = false; btn.textContent = T('c_tout_arreter', 'Tout arrêter'); const ra = o.querySelector('[data-raison]'); ra.textContent = (r && r.raison) || T('f6_arret_pas', 'Pas arrêté : l’extension n’a pas répondu. Touche encore.'); ra.setAttribute('data-raison', '1'); };
+        const cours = () => { h.setAttribute('data-arret', '1'); btn.disabled = true; btn.textContent = T('f6_arret_cours', 'Arrêt en cours…'); };
+        // 31 déc. (<arret-net-regle>) : UN bouton d'arrêt, la règle de vrm-ui.js (l'appui jugé à SON heure, l'arrêt rangé par la page).
+        if (UI && UI.boutonArret) UI.boutonArret(btn, { cours, fini: (r) => libere(r && r.arretes, r && r.horsLigne), rate });
+        else { let basAt = 0; btn.addEventListener('pointerdown', (ev) => { if (ev.isTrusted) basAt = Date.now(); }, true);
+          btn.addEventListener('click', (ev) => { ev.stopPropagation(); if (btn.disabled || !(ev.isTrusted === true && (Number(ev.detail) === 0 || Date.now() - basAt < 5000))) return; cours(); try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter', delibere: true }, (r) => { void chrome.runtime.lastError; if (r && r.ok) libere(r.arretes, r.horsLigne); else rate(r); }); } catch (_) { rate(null); } }); }
         // Les gestes de la personne (isTrusted) sont retenus partout sauf sur le bouton du voile ; ceux de VRM passent.
         const dansVoile = (ev) => { try { return ev.composedPath().includes(h); } catch (_) { return false; } };
         // 5.579 (`panneaulibre`, Julien, 8 déc. : « ne bloque pas aussi l'extension ») : le panneau, la pastille et l'écran
@@ -29717,7 +29728,7 @@ async function marquerOngletTravail(tabId, raison) {
       const o = h.shadowRoot;
       o.querySelector('[data-titre]').textContent = T('f6_travail_voile', 'Cet onglet exécute tes tâches');
       o.querySelector('[data-note]').textContent = T('f6_travail_note', 'Ne ferme pas cet onglet.');
-      { const b = o.querySelector('[data-arreter]'); b.disabled = false; b.hidden = false; b.style.display = ''; b.textContent = T('c_tout_arreter', 'Tout arrêter'); }   // reposé par un nouvel envoi : le bouton revient
+      if (h.getAttribute('data-arret') !== '1') { const b = o.querySelector('[data-arreter]'), t = T('c_tout_arreter', 'Tout arrêter'); if (b.disabled) b.disabled = false; if (b.hidden) b.hidden = false; if (b.style.display) b.style.display = ''; if (b.textContent !== t) b.textContent = t; }   // reposé par un nouvel envoi : le bouton revient
       const r = o.querySelector('[data-raison]'); r.textContent = pourquoi || ''; r.setAttribute('data-raison', pourquoi ? '1' : '');
       try { const pre = 'VRM · ' + T('f6_travail_titre', 'onglet de travail'); const vieux = h.getAttribute('data-titre-pose') || pre; let base = String(document.title || ''); if (base.startsWith(vieux)) base = base.slice(vieux.length).replace(/^ · /, ''); document.title = pre + (base ? ' · ' + base : ''); h.setAttribute('data-titre-pose', pre); } catch (_) {}
     } });
@@ -32770,6 +32781,25 @@ async function noterDerniereMiseEnLigne(uid) {
 // L'atelier apprend l'issue de SA mise en ligne planifiée (la paire « planifiee » de CE compte) ; écrit hors du tick de
 // l'atelier (`_atelierEnVol` tenu le temps de l'écriture).
 // <session-attente-regle> l'article de la série dont la mise en ligne attend la session de SA page : marqué (la carte le dit, une phrase).
+// « Reprendre » de la carte de la série arrêtée par lui : « Tout arrêter » ⇒ tout reprend ; « Arrêter » de la série ⇒ elle seule repart.
+async function serieRepartir(msg) {
+  if (!msg || msg.confirme !== true) return { ok: false, code: 'confirmation' };
+  const a = await atelierEtat(); if (!a) return { ok: false, code: 'rien' };
+  if ((await toutArreteDepuis(null).catch(() => 0)) > 0) { const r = await poserToutArrete(false); if (r && r.ok) relancerFavorisApresReprise(); if (a.arretPar === 'tout' || !(r && r.ok)) return r; }
+  return { ok: await relancerSerieDe(a, 'atelier_reprend_clic') };
+}
+// L'onglet Vinted de VRM montré (il se connecte ou fait la vérification) : jamais un onglet de plus.
+async function montrerVinted(sender) {
+  let id = null; try { const m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; id = m && m.tabId != null ? m.tabId : null; } catch (_) {}
+  if (id == null) id = sender && sender.tab ? sender.tab.id : null;
+  try { const t = await chrome.tabs.update(id, { active: true }); if (t && t.windowId != null && chrome.windows && chrome.windows.update) await chrome.windows.update(t.windowId, { focused: true }); await libererVoileTravail(id); return { ok: true }; } catch (_) { return { ok: false, code: 'onglet' }; }
+}
+// La page a rangé SON arrêt elle-même (<arret-net-regle>, vrm-ui.js `toutArreterDepuisPage`) : le fond l'applique partout même si son message
+//    s'est perdu (fond endormi, onglet fermé juste après).
+try { chrome.storage.onChanged.addListener((ch, zone) => {
+  const n = zone === 'local' && ch && ch.vrmToutArrete && ch.vrmToutArrete.newValue; if (!n || n.on !== true || n.ap) return;
+  setTimeout(() => { sansRejet((async () => { const a = await atelierEtat(), st = await lireEtatFavorisCarte().catch(() => null), l = await lireLocal('vrmToutArrete'); if (l.on === true && Number(l.at) === Number(n.at) && ((a && a.etat === 'cours') || (st && st.actif))) await arreterToutPartout(null); })(), 'arret_page'); }, 1200);
+}); } catch (_) {}
 // <arret-net-regle> « Remettre en ligne » : SON toucher sur UN article dont l'ancienne est supprimée et le brouillon prêt (après « Tout
 //    arrêter ») — celui-là seul part, le reste demeure arrêté. Le brouillon est relu chez Vinted avant l'envoi, comme toujours.
 async function remettreEnLigne(msg) {
@@ -35124,7 +35154,7 @@ async function poserToutArrete(on, apres = 0, dire = true) {
     sansRejet(noterRobot(on ? 'arret' : 'reprise', {}, '', ''), 'robot_journal');   // 5.670
     logActivity(on ? '⏹ Tout est arrêté : aucun geste automatique, sur aucun compte, jusqu’à « Reprendre ».' : '▶️ Les gestes automatiques reprennent.');
   }
-  try { const uid = await compteConnecte('www.vinted.fr'); if (uid) await publierJaugeMaintenant(String(uid)); } catch (_) {}
+  { const pub = (async () => { try { const uid = await compteConnecte('www.vinted.fr'); if (uid) await publierJaugeMaintenant(String(uid)); } catch (_) {} })(); if (on === true) sansRejet(pub, 'jauge_arret'); else await pub; }   // l'arrêt n'attend pas la base
   try { notifierApp({ type: 'maj', quoi: 'discretion', tout: on === true }); } catch (_) {}
   return { ok: true, on: on === true, at: t };
 }
@@ -39809,7 +39839,7 @@ async function finirEntreeFile(id, e0, r, err) {
     if (pq) sansRejet(noterRobot('auto', Object.assign({ s: e.sorte, i: 'faite', n: e.num || '', t: e.titre || '' }, pq), e.site, e.uid || ''), 'robot_journal');
     // 23 déc. (5.774, « Que s'est-il passé ? ») : ce que l'action a PROUVÉ — rien n'est parti (une porte, `rienParti`) ou quelque
     //    chose est parti (un brouillon créé, `parti`) ; sinon rien (la règle dit « pas su »).
-    else sansRejet(noterRobot('action', { s: e.sorte, i: iss, n: e.num || '', ...(iss !== 'faite' ? { r: rj, ...(rpFile(r, err) ? { rp: rpFile(r, err) } : {}) } : {}) }, e.site, e.uid || ''), 'robot_journal');
+    else sansRejet(noterRobot('action', { s: e.sorte, i: iss, n: e.num || '', a: e.itemId || '', t: e.titre || '', fi: id, ...(iss !== 'faite' ? { r: rj, ...(rpFile(r, err) ? { rp: rpFile(r, err) } : {}) } : {}) }, e.site, e.uid || ''), 'robot_journal');
     // « Pause après celle-ci » : l'action vient de finir jusqu'à sa dernière preuve ⇒ la file passe en pause.
     if (f.pause === 'apres') { f.pause = 'oui'; f.pauseAt = Date.now(); }
   });
@@ -40691,17 +40721,18 @@ async function arreterToutPartout(sender) {
   const vus = [];
   let act = null; try { act = await lireActionEnCours(); } catch (_) { act = null; }
   if (act && actionVivante(act)) vus.push(act.sorte === 'favoris' ? 'favoris' : act.sorte === 'republier' ? 'republication' : 'action');
-  let tout = null; try { tout = await poserToutArrete(true); } catch (_) { tout = null; }
+  let tout = null; try { tout = await poserToutArrete(true); } catch (_) { tout = null; }   // rangé d'abord : toutes les portes le relisent
   let favoris = null;
   const st = await lireEtatFavorisCarte().catch(() => null);
   if (st && st.actif) {
     vus.push('favoris');
-    if (sender && sender.tab) favoris = await favorisCarte({ quoi: 'arreter', uid: st.uid }, sender).catch(() => null);
+    if (sender && sender.tab) favoris = await avecDelai(favorisCarte({ quoi: 'arreter', uid: st.uid }, sender).catch(() => null), 1500, null);   // la page n'attend pas le serveur : « Arrêté » se voit tout de suite
     const st2 = await lireEtatFavorisCarte().catch(() => null);
     if (st2 && st2.actif) {   // l'onglet n'a pas pu le faire (autre compte, page muette) : l'arrêt reste VRAI ici
-      try { favoris = await apiFavorisCarte(String(st2.uid), 'arreter'); } catch (_) {}
+      const apiA = apiFavorisCarte(String(st2.uid), 'arreter').catch(() => null);
       st2.actif = false; st2.attente = null; st2.fin = { at: Date.now(), raison: 'arret' };
       await poserEtatFavorisCarte(st2).catch(() => {});
+      favoris = (await avecDelai(apiA, 1500, null)) || favoris;
     }
   }
   try { const f = await lireFileVcFav(); if (f && f.suivi && !f.suivi.fin) vus.push('favoris'); await arreterVcFav(); } catch (_) {}
@@ -40710,7 +40741,7 @@ async function arreterToutPartout(sender) {
   await finirActionEnCours('arret').catch(() => {});
   const ok = !!(tout && (tout.accepte || tout.ok));
   if (!ok) noterDiag('arret_total_pas_range');
-  return { ok, on: true, at: tout && tout.at, favoris: !!(favoris && favoris.ok), tout: ok, arretes: [...new Set(vus)] };
+  return { ok, on: true, at: tout && tout.at, favoris: !!(favoris && favoris.ok), tout: ok, arretes: [...new Set(vus)], horsLigne: await (async () => { try { const c = act && act.uid || (await atelierEtat() || {}).uid; return c ? await articlesHorsLigne(String(c)) : []; } catch (_) { return []; } })() };
 }
 async function arreterDepuisEcran(sender) { return arreterToutPartout(sender); }
 // UN tour (au plus quelques messages quand l'espacement est court) : chaque message
@@ -52885,10 +52916,63 @@ async function robotEtat(url, tabId, langue) {
     aDire: ici === null ? [] : ici.filter((e) => GARDES_APP.rjParle(e) && t - e.at < ROBOT_JOURNAL_DIRE_MS).slice(0, 3).map((e) => ({ id: e.id, k: e.k, texte: tx(GARDES_APP.rjPhrase(e)) })).filter((e) => e.texte),
     // 23 déc. (5.774) : « Que s'est-il passé ? » — chaque action ratée de CE site et de CE compte : quoi, parti ou non (prouvé,
     //   sinon « pas su »), le geste (règle src/extSolide.js `crListe`) ; et la ligne du bilan de santé tant qu'elle tient.
-    comptesRendus: ici === null ? null : GARDES_APP.crListe(ici, site, compte).map((cr) => { const ph = GARDES_APP.crPhrases(cr); return { id: cr.id, s: cr.s, at: cr.at, heure: GARDES_APP.rjHeure(cr.at, RJ_LOCALES[langue] || 'fr-FR', t), parti: cr.parti, geste: cr.geste, quoi: tx(ph.quoi), partiTexte: tx(ph.parti), gesteTexte: tx(ph.geste) }; }).filter((x) => x.quoi && x.partiTexte && x.gesteTexte),
+    //   31 déc. (<cr-vrai-regle>) : un compte VRAI (réglée, voulue, reprise seule ou ignorée ⇒ plus là) ; chaque ligne nomme l'article, dit
+    //   la raison, l'heure, et SON geste (Réessayer quand VRM sait le refaire sans doublon, Ignorer toujours).
+    comptesRendus: ici === null ? null : await crPourPage(ici, site, compte, tx, langue, t),
+    // <arret-net-regle> « Tout est arrêté » porte SON « Reprendre » ; un article entre la suppression et la mise en ligne porte « Remettre en ligne ».
+    arret: Number(faits.ta) > 0,
+    horsLigne: site === 'vinted' ? await articlesHorsLigne(compte) : [],
     sante: ici === null ? null : (() => { const e = santeEnCours(ici); return e ? { id: e.id, k: e.v.g, texte: tx(GARDES_APP.rjPhrase(e)) } : null; })(),
-    ui: { titre: T('ui.titre'), maintenant: T('ui.maintenant'), pourquoi: T('ui.pourquoi'), journal: T('ui.journal'), vide: T('ui.vide'), journal0: T('ui.journal_0'), fermer: T('ui.fermer'), cr: T('ui.cr'), crVide: T('ui.cr_vide'), crMsg1: T('ui.cr_msg_1'), crMsgN: T('ui.cr_msg_n'), cr1: T('ui.cr_1'), crN: T('ui.cr_n') },
+    ui: { titre: T('ui.titre'), maintenant: T('ui.maintenant'), pourquoi: T('ui.pourquoi'), journal: T('ui.journal'), vide: T('ui.vide'), journal0: T('ui.journal_0'), fermer: T('ui.fermer'), cr: T('ui.cr'), crVide: T('ui.cr_vide'), crMsg1: T('ui.cr_msg_1'), crMsgN: T('ui.cr_msg_n'), cr1: T('ui.cr_1'), crN: T('ui.cr_n'), reessayer: T('ui.cr_reessayer'), ignorer: T('ui.cr_ignorer'), reprendre: T('ui.reprendre'), remettre: T('ui.remettre'), horsLigne: T('ui.hors_ligne'), repart: T('ui.repart'), repris: T('ui.repris'), pasRepris: T('ui.pas_repris') },
   };
+}
+const CR_IGNORES = 'vrmRobotCrIgnores';
+async function crIgnoresLus() { try { const l = (await chrome.storage.local.get(CR_IGNORES))[CR_IGNORES]; return Array.isArray(l) ? l.map(String) : []; } catch (_) { return []; } }
+async function crPourPage(ici, site, compte, tx, langue, t) {
+  const ignores = await crIgnoresLus();
+  let a = null, att = {}, rejeux = {};
+  try { const g = await chrome.storage.local.get([ATELIER_CLE, REPUB_ATTENTE, REJEU_CLE]); a = g[ATELIER_CLE] || null; att = g[REPUB_ATTENTE] || {}; rejeux = g[REJEU_CLE] || {}; } catch (_) {}
+  const paire = (id) => (a && String(a.uid) === String(compte) && a.paires && a.paires[id]) || null;
+  // Relu : l'article est fait, programmé, en route, ou attend seul ⇒ ce n'est plus un échec.
+  const regle = (cr) => ['republier', 'publier', 'supprimer'].includes(cr.s) && !!cr.a && (!!att[cr.a] || ['fait', 'planifiee', 'attente', 'cours'].includes(String((paire(cr.a) || {}).etape || '')));
+  return GARDES_APP.crListe(ici, site, compte, { ignores, regle }).map((cr) => {
+    const ph = GARDES_APP.crPhrases(cr), p = paire(cr.a), nom = cr.t || (a && a.noms && a.noms[cr.a] && a.noms[cr.a].titre) || '';
+    const peut = (cr.s === 'republier' && !!cr.a && site === 'vinted') || (['message', 'reponse'].includes(cr.s) && !!(cr.fi && rejeux[cr.fi]));
+    const raison = p && p.etape === 'arret' && p.raison ? String(p.raison).slice(0, 160) : cr.r && cr.r !== '?' ? tx({ cle: 'cr.raison', v: { r: cr.r } }) : '';
+    return { id: cr.id, s: cr.s, at: cr.at, heure: GARDES_APP.rjHeure(cr.at, RJ_LOCALES[langue] || 'fr-FR', t), parti: cr.parti, geste: cr.geste, titre: String(nom).slice(0, 60), quoi: tx(ph.quoi), raison, partiTexte: tx(ph.parti), gesteTexte: tx(ph.geste), reessayer: peut };
+  }).filter((x) => x.quoi && x.partiTexte && x.gesteTexte);
+}
+// SON toucher sur une ligne : « Ignorer » (elle ne revient plus) ou « Réessayer » (le chemin gardé de CET article ; jamais à l'aveugle :
+//   une republication se relit chez Vinted d'abord, un message seulement s'il est PROUVÉ non parti).
+async function crGeste(msg, sender) {
+  const id = String((msg && msg.id) || ''); if (!/^[\w-]{1,24}$/.test(id)) return { ok: false, code: 'invalide' };
+  const ignorer = async () => { const l = await crIgnoresLus(); try { await chrome.storage.local.set({ [CR_IGNORES]: [...new Set(l.concat(id))].slice(-200) }); return true; } catch (_) { return false; } };
+  if (msg.quoi === 'ignorer') return { ok: await ignorer() };
+  if (msg.quoi !== 'reessayer' || msg.confirme !== true) return { ok: false, code: 'confirmation' };
+  const brut = await lireJournalRobot(), e = (GARDES_APP.rjLu(brut || [], Date.now()) || []).find((x) => x.id === id), cr = GARDES_APP.crDeFait(e);
+  if (!cr) return { ok: false, code: 'rien' };
+  if (cr.s === 'republier' && cr.a) {
+    const at = await atelierEtat(), p = at && String(at.uid) === String(cr.c) && at.paires ? at.paires[cr.a] : null;
+    if (p && p.etape !== 'arret') { await ignorer(); return { ok: true }; }
+    const lancer = p ? atelierReprendre({ id: cr.a, confirme: true }, sender) : executerCommande({ cmd: 'reprendreRepub', uid: String(cr.c), id: cr.a, confirme: true, relancer: true });
+    // La reprise dure (relecture, photos…) : la page n'attend que le refus immédiat ; l'issue arrive par la carte.
+    const r = await avecDelai(Promise.resolve(lancer).catch(() => null), 2500, { ok: true, lance: true });
+    if (r && (r.ok || r.accepte || r.lance || r.attente)) return { ok: true };
+    return { ok: false, code: String((r && r.code) || ''), raison: String((r && r.raison) || '') };
+  }
+  if (cr.fi) return relancerMessage({ id: 'file:' + cr.fi, confirme: true }, sender);
+  return { ok: false, code: 'rien' };
+}
+// Les articles du compte dont l'ancienne annonce est retirée et la nouvelle PAS ENCORE en ligne, quand rien ne les y mettra seul (« Tout
+//   arrêter ») : { id, num, titre }.
+async function articlesHorsLigne(compte) {
+  try {
+    if (!((await toutArreteDepuis(null)) > 0)) return [];
+    const g = await chrome.storage.local.get([ATELIER_CLE, REPUB_ATTENTE]), a = g[ATELIER_CLE], out = new Map();
+    for (const j of Object.values(g[REPUB_ATTENTE] || {})) if (j && String(j.uid) === String(compte) && !j.parLui && !(j.sauve && j.sauve.versBrouillon && j.sauve.versBrouillon.dupliquee)) out.set(String(j.id), { id: String(j.id), num: String(j.num || ''), titre: String(j.titre || '').slice(0, 60) });
+    if (a && String(a.uid) === String(compte)) for (const [id, p] of Object.entries(a.paires || {})) if (p && p.cachee === true && ['arret', 'attente'].includes(p.etape) && !out.has(id)) { const n = (a.noms || {})[id] || {}; out.set(id, { id, num: String(n.num || ''), titre: String(n.titre || '').slice(0, 60) }); }
+    return [...out.values()].slice(0, 5);
+  } catch (_) { return []; }
 }
 // Le bilan de santé qui tient encore : le dernier fait `sante` du journal, sans `sante_ok` plus récent ; sinon null.
 function santeEnCours(journal) {
@@ -68968,6 +69052,15 @@ ${desc}`);
         "cr.g.reessayer": "Try again in a moment",
         "ui.cr": "What happened?",
         "ui.cr_vide": "No failed action in 48 h",
+        "ui.cr_reessayer": "Try again",
+        "ui.cr_ignorer": "Ignore",
+        "ui.reprendre": "Resume",
+        "ui.remettre": "Put back online",
+        "ui.hors_ligne": "The old listing is removed, the new one is waiting: {x}",
+        "cr.raison": "Reason: {r}",
+        "ui.repart": "Restarting…",
+        "ui.repris": "VRM resumes: the first action leaves within a minute.",
+        "ui.pas_repris": "Not resumed: tap again.",
         "m_ralenti": "Nothing going on · pace slowed by VRM, back to normal around {h}",
         "m_ralenti_0": "Nothing going on · pace slowed by VRM, back to normal by itself",
         "d_cadence": "Pace slowed by VRM: {nf} messages and {na} actions per hour (usually {rf} and {ra}), after {nr} {kr} in {hh} h · back to normal around {h}, nothing to do",
@@ -69341,6 +69434,15 @@ ${desc}`);
         "cr.g.reessayer": "Inténtalo de nuevo en un momento",
         "ui.cr": "¿Qué ha pasado?",
         "ui.cr_vide": "Ninguna acción fallida en 48 h",
+        "ui.cr_reessayer": "Reintentar",
+        "ui.cr_ignorer": "Ignorar",
+        "ui.reprendre": "Reanudar",
+        "ui.remettre": "Volver a publicar",
+        "ui.hors_ligne": "El anuncio antiguo está retirado, el nuevo espera: {x}",
+        "cr.raison": "Motivo: {r}",
+        "ui.repart": "Reanudando…",
+        "ui.repris": "VRM continúa: la primera acción sale en menos de un minuto.",
+        "ui.pas_repris": "No se ha reanudado: toca otra vez.",
         "m_ralenti": "Nada en curso · ritmo reducido por VRM, vuelve a la normalidad hacia las {h}",
         "m_ralenti_0": "Nada en curso · ritmo reducido por VRM, vuelve a la normalidad solo",
         "d_cadence": "Ritmo reducido por VRM: {nf} mensajes y {na} acciones por hora (normalmente {rf} y {ra}), tras {nr} {kr} en {hh} h · vuelve a la normalidad hacia las {h}, nada que hacer",
@@ -69714,6 +69816,15 @@ ${desc}`);
         "cr.g.reessayer": "Riprova tra un momento",
         "ui.cr": "Che cosa è successo?",
         "ui.cr_vide": "Nessuna azione non riuscita in 48 h",
+        "ui.cr_reessayer": "Riprova",
+        "ui.cr_ignorer": "Ignora",
+        "ui.reprendre": "Riprendi",
+        "ui.remettre": "Rimetti online",
+        "ui.hors_ligne": "Il vecchio annuncio è rimosso, il nuovo attende: {x}",
+        "cr.raison": "Motivo: {r}",
+        "ui.repart": "Riparte…",
+        "ui.repris": "VRM riprende: la prima azione parte entro un minuto.",
+        "ui.pas_repris": "Non ripreso: tocca di nuovo.",
         "m_ralenti": "Niente in corso · ritmo rallentato da VRM, torna normale verso le {h}",
         "m_ralenti_0": "Niente in corso · ritmo rallentato da VRM, torna normale da solo",
         "d_cadence": "Ritmo rallentato da VRM: {nf} messaggi e {na} azioni all’ora (di solito {rf} e {ra}), dopo {nr} {kr} in {hh} h · torna normale verso le {h}, niente da fare",
@@ -70087,6 +70198,15 @@ ${desc}`);
         "cr.g.reessayer": "Versuche es gleich noch einmal",
         "ui.cr": "Was ist passiert?",
         "ui.cr_vide": "Keine fehlgeschlagene Aktion seit 48 h",
+        "ui.cr_reessayer": "Erneut versuchen",
+        "ui.cr_ignorer": "Ignorieren",
+        "ui.reprendre": "Fortsetzen",
+        "ui.remettre": "Wieder online stellen",
+        "ui.hors_ligne": "Die alte Anzeige ist entfernt, die neue wartet: {x}",
+        "cr.raison": "Grund: {r}",
+        "ui.repart": "Geht weiter…",
+        "ui.repris": "VRM macht weiter: Die erste Aktion startet in unter einer Minute.",
+        "ui.pas_repris": "Nicht fortgesetzt: noch einmal tippen.",
         "m_ralenti": "Nichts läuft · Tempo von VRM verlangsamt, wieder normal gegen {h}",
         "m_ralenti_0": "Nichts läuft · Tempo von VRM verlangsamt, wird von selbst wieder normal",
         "d_cadence": "Tempo von VRM verlangsamt: {nf} Nachrichten und {na} Aktionen pro Stunde (sonst {rf} und {ra}), nach {nr} {kr} in {hh} Std. · wieder normal gegen {h}, nichts zu tun",
@@ -74389,16 +74509,44 @@ ${[...new Set(reste)].join("\n")}`;
     let geste = CR_GESTES[r] || "";
     if (!geste) geste = v2.i === "incertaine" || v2.i === "erreur" || parti === "passu" ? "site" : "reessayer";
     if (parti === "passu" && geste !== "site" && !CR_PORTES.includes(r)) geste = "site";
-    return { id: String(e.id || ""), at: Number(e.at) || 0, p: e.p || "", c: e.c || "", s: v2.s || "autre", n: v2.n || "", i: v2.i, r, parti, geste };
+    return { id: String(e.id || ""), at: Number(e.at) || 0, p: e.p || "", c: e.c || "", s: v2.s || "autre", n: v2.n || "", ...v2.a ? { a: v2.a } : {}, ...v2.t ? { t: v2.t } : {}, ...v2.fi ? { fi: v2.fi } : {}, i: v2.i, r, parti, geste };
   }
-  function crListe(journal, site, compte) {
+  var CR_VOULUS = ["tout-arrete", "file-pause", "retiree"];
+  var CR_SEULS = ["plafond", "plafond-jour", "plafond-bordereaux", "prudence", "tour", "pause", "occupee", "hors-file", "frein", "bloque", "session-vinted"];
+  var CR_MOTEURS = ["republier", "baisse", "masquer", "publier", "favori", "lot", "relance", "apresvente", "bordereau", "evaluation", "agent"];
+  var crCle = (x) => [x.s, x.a || (x.n ? "n" + x.n : ""), x.c].join("|");
+  function crListe(journal, site, compte, opts) {
+    const o = opts && typeof opts === "object" ? opts : {};
+    const ignores = new Set(Array.isArray(o.ignores) ? o.ignores.map(String) : []);
     const l = Array.isArray(journal) ? journal : [];
-    const out = [];
+    const out = [], vues = /* @__PURE__ */ new Set();
     for (const e of l) {
+      if (e && e.v && (e.k === "action" || e.k === "auto") && e.v.i === "faite") {
+        const c = e.c || "", s3 = e.v.s || "autre";
+        if (e.v.a) vues.add([s3, e.v.a, c].join("|"));
+        if (e.v.n) {
+          vues.add([s3, "n" + e.v.n, c].join("|"));
+          vues.add("N|" + [s3, e.v.n, c].join("|"));
+        }
+        continue;
+      }
       const cr = crDeFait(e);
       if (!cr) continue;
       if (site && cr.p && cr.p !== site) continue;
       if (site && compte && cr.c && String(cr.c) !== String(compte)) continue;
+      if (CR_VOULUS.includes(cr.r) || cr.i === "retiree") continue;
+      if (CR_SEULS.includes(cr.r) && CR_MOTEURS.includes(cr.s)) continue;
+      const k = crCle(cr), anonyme = !cr.a && !cr.n;
+      if (!anonyme && (vues.has(k) || cr.n && vues.has("N|" + [cr.s, cr.n, cr.c].join("|")))) continue;
+      if (!anonyme) vues.add(k);
+      if (ignores.has(cr.id)) continue;
+      let regle = false;
+      try {
+        regle = typeof o.regle === "function" && o.regle(cr) === true;
+      } catch (_) {
+        regle = false;
+      }
+      if (regle) continue;
       out.push(cr);
       if (out.length >= CR_MAX) break;
     }
@@ -74621,6 +74769,12 @@ ${[...new Set(reste)].join("\n")}`;
       else return null;
       if (x.r != null && x.r !== "") o.r = RJ_RAISONS.includes(x.r) ? x.r : "?";
       if (x.rp === "non" || x.rp === "oui") o.rp = x.rp;
+      if (/^[1-9]\d{3,14}$/.test(String(x.a || ""))) o.a = String(x.a);
+      if (x.t != null) {
+        const t = rjTitre(x.t);
+        if (t) o.t = t;
+      }
+      if (/^f[a-z0-9]{6,24}$/.test(String(x.fi || ""))) o.fi = String(x.fi);
     }
     if (k === "plafond") {
       for (const c of ["mx", "cap", "kk", "mt"]) if (x[c] != null) {
@@ -74717,7 +74871,7 @@ ${[...new Set(reste)].join("\n")}`;
     if (!id) return null;
     return { id, at, k: e.k, p: RJ_SITES.includes(e.p) ? e.p : "", c: rjCompte(e.c), v: v2, x: Math.max(1, Math.min(rjEnt(e.x) || 1, 999)) };
   }
-  var rjSig = (e) => [e.k, e.p, e.c, e.k === "envoi" || e.k === "rien" ? e.v.s : e.k === "envoi_ko" ? e.v.s + ":" + e.v.e : e.k === "saute" ? e.v.s + ":" + e.v.r : JSON.stringify(e.v)].join("|");
+  var rjSig = (e) => [e.k, e.p, e.c, e.k === "envoi" || e.k === "rien" ? e.v.s : e.k === "envoi_ko" ? e.v.s + ":" + e.v.e : e.k === "saute" ? e.v.s + ":" + e.v.r : e.k === "action" ? JSON.stringify([e.v.s, e.v.i, e.v.n || "", e.v.a || "", e.v.r || "", e.v.rp || ""]) : JSON.stringify(e.v)].join("|");
   function rjLu(journal, maintenant) {
     if (!Array.isArray(journal)) return [];
     const t = Number(maintenant) || 0;
@@ -75469,6 +75623,15 @@ ${[...new Set(reste)].join("\n")}`;
     "cr.g.reessayer": "Réessaie dans un moment",
     "ui.cr": "Que s’est-il passé ?",
     "ui.cr_vide": "Aucune action ratée depuis 48 h",
+    "ui.cr_reessayer": "Réessayer",
+    "ui.cr_ignorer": "Ignorer",
+    "ui.reprendre": "Reprendre",
+    "ui.remettre": "Remettre en ligne",
+    "ui.hors_ligne": "L’ancienne annonce est retirée, la nouvelle attend : {x}",
+    "cr.raison": "Raison : {r}",
+    "ui.repart": "Ça repart…",
+    "ui.repris": "VRM reprend : la première action part dans moins d’une minute.",
+    "ui.pas_repris": "Pas repris : touche encore.",
     "m_ralenti": "Rien en cours · rythme ralenti par VRM, retour normal vers {h}",
     "m_ralenti_0": "Rien en cours · rythme ralenti par VRM, retour normal seul",
     "d_cadence": "Rythme ralenti par VRM : {nf} messages et {na} actions par heure (d’habitude {rf} et {ra}), après {nr} {kr} en {hh} h · retour normal vers {h}, rien à faire",

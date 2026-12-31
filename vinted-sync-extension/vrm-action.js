@@ -1017,21 +1017,12 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     } catch (_) {}
   }
   function brancher() {
-    racine.querySelectorAll('[data-arreter]').forEach((b) => { if (U && U.armerDelibere) U.armerDelibere(b); });
-    racine.querySelectorAll('[data-arreter]').forEach((b) => b.addEventListener('click', (ev) => {
-      if (arretDemande) return;
-      // <geste-delibere> : SON appui sur CE bouton, à temps, jamais un clic gardé par une page gelée ni un focus posé par VRM.
-      if (!(U && U.gesteDelibere && U.gesteDelibere(b, ev))) return;
-      arretDemande = true; arretA = Date.now(); b.disabled = true; b.textContent = T('c_arret_en_cours');
-      try {
-        chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter', delibere: true }, () => {
-          void chrome.runtime.lastError;
-          arretDemande = false;
-          action = Object.assign({}, action || {}, { actif: false, fin: { at: Date.now(), raison: 'arret' } });
-          finA = Date.now(); rendre(); setTimeout(lire, 1800);
-        });
-      } catch (_) { arretDemande = false; }
-    }));
+    // <geste-delibere> · <arret-net-regle> : SON appui voulu ⇒ « Arrêt en cours » tout de suite ; « Arrêté » seulement quand c'est rangé.
+    racine.querySelectorAll('[data-arreter]').forEach((b) => { if (U && U.boutonArret) U.boutonArret(b, {
+      cours: (x) => { arretDemande = true; arretA = Date.now(); for (const y of racine.querySelectorAll('[data-arreter]')) { y.disabled = true; y.textContent = T('c_arret_en_cours'); } if (x && x.isConnected) x.textContent = T('c_arret_en_cours'); },
+      fini: () => { arretDemande = false; action = Object.assign({}, action || {}, { actif: false, fin: { at: Date.now(), raison: 'arret' } }); finA = Date.now(); rendre(); setTimeout(lire, 1800); },
+      rate: () => { arretDemande = false; arretA = 0; racine.removeAttribute('data-hb'); vue = ''; rendre(); },
+    }); });
     racine.querySelectorAll('[data-pause-apres]').forEach((b) => b.addEventListener('click', () => {
       if (pauseEnVol) return;
       pauseEnVol = true; b.disabled = true;

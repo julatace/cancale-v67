@@ -6517,8 +6517,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   function brancherModif6(R) {
     // 29 déc. : l'arrêt du panneau est SON geste voulu (<geste-delibere>) — sans `delibere`, le fond le refusait : bouton mort.
-    const ar = R.querySelector('[data-modif6-arreter]'); if (ar && U.armerDelibere) U.armerDelibere(ar);
-    if (ar) ar.addEventListener('click', (ev) => { if (!(U.gesteDelibere && U.gesteDelibere(ar, ev))) return; ar.disabled = true; try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter', delibere: true }, () => { void chrome.runtime.lastError; lireModif6(); }); } catch (_) {} });
+    const ar = R.querySelector('[data-modif6-arreter]'); if (ar && U.boutonArret) U.boutonArret(ar, { cours: (x) => { x.disabled = true; x.textContent = TU('c_arret_en_cours'); }, fini: () => { lireModif6(); chargerListes(true); }, rate: () => { rendre(); } });   // <arret-net-regle>
     const fe = R.querySelector('[data-modif6-fermer]'); if (fe) fe.addEventListener('click', () => { const a = modifDuCompte6(); modifFermeDebut = a ? cleBilan6(a) : ''; modifReprise = ''; rendre(); });
     R.querySelectorAll('.modif6 [data-modif-reprendre]').forEach((b) => b.addEventListener('click', () => {
       b.disabled = true; modifReprise = '';
@@ -6600,6 +6599,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const SR18_ETAPES = ['coffre', 'brouillon', 'supprimee', 'enligne'];
   const SR18_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg>';
   // Le nom d'un article de la série, par IDENTITÉ seulement (l'annonce née, le nom rangé au lancement, l'ancienne lue).
+  // <session-recharge-regle> « Connecte-toi à Vinted » ⇒ le bouton qui y mène (l'onglet de travail, montré) ; sinon « Reprendre » (VRM réessaie tout de suite).
+  function boutonSession6(p, id) { return p && p.sessionToi ? `<button type="button" class="vu-btn vu-plein" data-sr30-ouvrir-vinted>${esc(TU('f6_ouvrir_vinted'))}</button>` : boutonReprendre6(id, true); }
   function boutonReprendre6(id, plein) {
     const vol = !!(reprise6 && reprise6.etat === 'vol'), ici = vol && reprise6.id === id;
     return `<button type="button" class="vu-btn${plein ? ' vu-plein' : ''}" data-atelier-reprendre="${esc(id)}"${vol || geste6EnVol ? ' disabled' : ''}${ici ? ' aria-busy="true" data-reprise-vol' : ''}>${ici ? '<i class="sr30-tourne" aria-hidden="true"></i>' + esc(TU('g6_reprise_vol')) : esc(TU(globalThis.VRM_CLOUD && VRM_CLOUD.geste ? VRM_CLOUD.geste(listes && listes.atelier, id) : 'g6_reprendre'))}</button>`;
@@ -6666,7 +6667,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       const repL = repN ? `<p class="sr30-avis" data-sr30-reprise="${repN}">${esc(repN === 1 ? TU('sr_reprise_1') : TU('sr_reprise', { n: repN }))}</p>` : '';
       if (p.session === true) {
         // <session-attente-regle> la session de SA page Vinted a expiré : LE geste en une phrase, ce qui est fait, « Reprendre ».
-        h = { id, k: 'pause', mot: TU('sr_k_pause'), issue: `<span data-sr30-session-geste>${esc(TU('rt_c_session_attend'))}</span>`, ik: 'session', fait: esc(faitDe(Object.assign({}, p, { preuves: prv }))), act: boutonReprendre6(id, true), x: ' data-sr30-session' };
+        h = { id, k: 'pause', mot: TU('sr_k_pause'), issue: `<span data-sr30-session-geste>${esc(TU(p.sessionToi ? 'rt_c_session_toi' : 'rt_c_session_attend'))}</span>`, ik: 'session', fait: esc(faitDe(Object.assign({}, p, { preuves: prv }))), act: boutonSession6(p, id), x: ' data-sr30-session' };
       } else if (et(id) === 'planifiee' && du > 0) {
         // le brouillon attend SA mise en ligne : l'heure et le compte à rebours ; l'avis calme « ne touche à rien » sous la rangée.
         h = { id, k: 'prevue', mot: TU('sr_k_prevue'), issue: tps(du, TU('sr_enligne_a', { h: heureRq9(du), d: '{d}' })), ik: 'cours', fait: esc(faitDe(Object.assign({}, p, { preuves: prv }))), pouls: 1, x: ' data-sr30-garde' };
@@ -6685,9 +6686,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       const t = Number(a.prochain) || 0;
       // <repub-pause-brouillon-regle> l'article qui attend la fin d'une pause (ou la session) — nommé, SA cause, son brouillon gardé.
       const idP = a.ids.find((id) => etatDe(id) === 'pause') || null, pP = idP ? P(idP) : null;
-      if (idP && pP.session === true) h = { id: idP, k: 'pause', mot: TU('sr_k_pause'), issue: `<span data-sr30-session-geste>${esc(TU('rt_c_session_attend'))}</span>`, ik: 'entre', fait: pP.reprise ? esc(TU('sr_brouillon_court')) : '', act: boutonReprendre6(idP, true), x: ' data-sr30-session data-sr30-pause="session"' };
+      if (idP && pP.session === true) h = { id: idP, k: 'pause', mot: TU('sr_k_pause'), issue: `<span data-sr30-session-geste>${esc(TU(pP.sessionToi ? 'rt_c_session_toi' : 'rt_c_session_attend'))}</span>`, ik: 'entre', fait: pP.reprise ? esc(TU('sr_brouillon_court')) : '', act: boutonSession6(pP, idP), x: ' data-sr30-session data-sr30-pause="session"' };
       else if (idP && Number(pP.du) > Date.now()) {
-        const cz = ['pause', 'bloque', 'reseau', 'compte', 'onglet', 'occupe', 'vrm'].includes(pP.cause) ? pP.cause : 'pause';   // <compte-relu-regle>
+        const cz = ['pause', 'bloque', 'reseau', 'compte', 'onglet', 'occupe', 'vrm', 'interrompue', 'reprise'].includes(pP.cause) ? pP.cause : 'pause';   // <compte-relu-regle>
         h = { id: idP, k: 'pause', mot: TU('sr_k_pause'), issue: esc(TU('sr_cause_' + cz)), ik: 'entre', fait: (pP.reprise ? esc(TU('sr_brouillon_court')) + ' · ' : '') + `<b data-sr30-seul>${tps(Number(pP.du), TU('sr_reprend_seul', { h: heureRq9(pP.du), d: '{d}' }))}</b>`, x: ` data-sr30-pause="${esc(cz)}" data-atelier-pause-vinted` };
       } else if (!pause && U.gardeSerie && U.gardeSerie(a)) {
         // 31 déc. (<garde-dite-regle>) : l'article suivant attend une GARDE (autre compte, limite, frein…) : SA raison en une ligne et SON heure.
@@ -6702,7 +6703,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       attrs = ` data-atelier-etape="${esc(id)}:arret"${p.derniere ? ` data-derniere="${esc(p.derniere)}"` : ''}${p.cachee ? ' data-cachee' : ''}`;
       h = { id, k: 'arret', mot: TU('sr_k_arret'), issue: esc(String(raison).split(/\s+—\s+/)[0]), ik: 'arret', fait: `${esc(etatArret6(p))} · <span data-sr18-sur="${intacte ? 'intacte' : 'cachee'}">${esc(intacte ? TU('sr_intacte') : TU('rs_cachee'))}</span>`, act: boutonReprendre6(id, true) };
     } else if (k === 'stop') {
-      h = { id: '', k: 'arret', mot: TU('sr_k_arret'), issue: esc(TU('sr_arretee_toi')), ik: 'stop' };
+      // <arret-net-regle> le geste demandé est là : « Reprendre » la série ; un article entre la suppression et la mise en ligne ⇒ dit, « Remettre en ligne ».
+      const tenu = a.ids.find((x) => et(x) === 'planifiee') || a.ids.find((x) => P(x) && P(x).cachee === true && et(x) !== 'fait') || '';
+      h = { id: tenu, k: 'arret', mot: TU('sr_k_arret'), issue: esc(TU(a.arretPar === 'tout' ? 'sr_tout_arrete_toi' : 'sr_arretee_toi')), ik: 'stop', ...(tenu ? { fait: `<span data-sr18-sur="cachee">${esc(TU('rs_cachee'))}</span>` } : {}),
+        act: `${tenu ? `<button type="button" class="vu-btn vu-sec" data-sr30-remettre="${esc(tenu)}">${esc(TU('f6_remettre'))}</button>` : ''}<button type="button" class="vu-btn vu-plein" data-sr30-repartir>${esc(TU('g6_reprendre'))}</button>` };
     } else {
       // Finie : un bilan, une fois, qu'on ferme — les vignettes toutes cochées dessous, le total des prix s'il est su.
       let total = 0, su = 0;
@@ -7099,6 +7103,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // 29 déc. (<serie-visuel>) : « Arrêter » est un lien discret qui DEMANDE d'abord (une phrase, « Continuer » / « Arrêter ») ;
     //    seul « Arrêter » de la confirmation envoie l'arrêt au fond, comme avant.
     const aa = R.querySelector('[data-atelier-arreter]'); if (aa) aa.addEventListener('click', () => { sr18ArretQ = true; rendre(); const o = ombre.querySelector('[data-sr18-continuer]'); if (o) try { o.focus({ preventScroll: true }); } catch (_) {} });
+    { const occ = (b) => { b.disabled = true; b.innerHTML = '<i class="sr30-tourne" aria-hidden="true"></i>' + esc(TU('g6_reprise_vol')); }, apres = (r, b) => { if (!(r && r.ok)) { b.disabled = false; b.textContent = raisonIci(r) || TU('ra_ko'); } chargerListes(true); };
+      const rp = R.querySelector('[data-sr30-repartir]'); if (rp) rp.addEventListener('click', () => { occ(rp); envoyer6({ action: 'serieRepartir', confirme: true }, (r) => apres(r, rp)); });
+      R.querySelectorAll('[data-sr30-remettre]').forEach((b) => b.addEventListener('click', () => { occ(b); envoyer6({ action: 'remettreEnLigne', id: b.getAttribute('data-sr30-remettre'), confirme: true }, (r) => apres(r, b)); }));
+      const ov = R.querySelector('[data-sr30-ouvrir-vinted]'); if (ov) ov.addEventListener('click', () => { envoyer6({ action: 'montrerVinted' }, () => {}); }); }
     { const c = R.querySelector('[data-sr18-continuer]'); if (c) c.addEventListener('click', () => { sr18ArretQ = false; rendre(); }); }
     { const o = R.querySelector('[data-sr18-arret-oui]'); if (o) o.addEventListener('click', () => { sr18ArretQ = false; envoyer6({ action: 'atelierArreter' }, () => chargerListes(true)); }); }
     { const d = R.querySelector('[data-sr30-det]'); if (d) d.addEventListener('toggle', () => { sr30Ouvert = d.open; }); }   // <serie-une-place>
@@ -13651,11 +13659,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         });
       } catch (_) { el.disabled = false; }
     }));
-    carte.querySelectorAll('[data-tout-arreter]').forEach((el) => { if (U.armerDelibere) U.armerDelibere(el); });
-    carte.querySelectorAll('[data-tout-arreter],[data-tout-reprendre]').forEach((el) => el.addEventListener('click', (ev) => {
-      const on = el.hasAttribute('data-tout-arreter');
+    carte.querySelectorAll('[data-tout-arreter]').forEach((el) => { if (U.boutonArret) U.boutonArret(el, { cours: (x) => { x.disabled = true; x.textContent = TU('c_arret_en_cours'); }, fini: () => { e.toutArrete = true; rendre(); }, rate: () => rendre() }); });   // <arret-net-regle>
+    carte.querySelectorAll('[data-tout-reprendre]').forEach((el) => el.addEventListener('click', () => {
+      const on = false;
       // 29 déc. (<geste-delibere>, « j'ai rien arrêté ») : un arrêt ne part que de SON appui voulu sur CE bouton ; « Reprendre », toujours.
-      if (on && !(U.gesteDelibere && U.gesteDelibere(el, ev))) return;
       el.disabled = true;
       try {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'toutArreter', on, ...(on ? { delibere: true } : {}) }, (r) => {

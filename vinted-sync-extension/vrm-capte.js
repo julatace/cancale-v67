@@ -263,6 +263,7 @@
     .acts{display:flex;gap:8px;margin-top:10px}
     .act{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
     .act:active{ filter: brightness(.94) }
+    .gestes.rj{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.gestes.rj .act{flex:1 1 120px}.gestes.rj p{flex:1 1 100%;margin:4px 0 0}.crc{display:flex;flex-direction:column;min-width:0;flex:1}
     .act.sec{background:#202024;color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
     .act:disabled{opacity:.55;cursor:default}
     .acts{flex-wrap:wrap}
@@ -911,7 +912,12 @@
   const CROIX_RJ = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   // 16 déc. (revue #2128) : une fiche redessinée (relecture toutes les 15 s, un fait neuf) GARDE le focus là où il était
   //    (« Pourquoi ? », la croix, la fiche) — jamais perdu en plein milieu d'une lecture au clavier.
+  let rjDessin = '';   // 31 déc. (« des petits flashs ») : la même fiche n'est jamais redessinée (relue toutes les 15 s)
+  let rjDit = null;    // la réponse à SON toucher (« VRM reprend… »), tenue jusqu'à ce que l'état relu la remplace
   function rendreFicheRj() {
+    const e = rjEtat, d = e ? JSON.stringify([rjDeplie, rjCrDeplie, rjDit, e.maintenant, e.sante, e.comptesRendus, e.arret, e.horsLigne, rjDeplie ? [e.details, e.journal] : 0]) : '';
+    if (d && d === rjDessin && ficheRj.firstChild) return;
+    rjDessin = d;
     const a = ombre.activeElement;
     const sur = !a ? '' : a.hasAttribute('data-rj-pourquoi') ? '[data-rj-pourquoi]' : a.hasAttribute('data-rj-cr') ? '[data-rj-cr]' : a.hasAttribute('data-rj-fermer') ? '[data-rj-fermer]' : a === ficheRj ? 'fiche' : '';
     rendreFicheRjCorps();
@@ -929,6 +935,33 @@
     haut.append(ti, x);
     const m = document.createElement('b'); m.className = 'mtn'; m.textContent = e.maintenant.texte; m.setAttribute('data-rj-maintenant', e.maintenant.cle || '');
     ficheRj.append(haut, m);
+    // 31 déc. (photo de Julien : « Tout est arrêté : touche Reprendre », et aucun bouton) : le geste demandé est DANS la fenêtre.
+    const hl = Array.isArray(e.horsLigne) ? e.horsLigne : [];
+    if (rjDit) { m.textContent = rjDit.texte; m.setAttribute('role', 'status'); }
+    if (e.arret || hl.length) {
+      const g = document.createElement('div'); g.className = 'gestes rj'; g.setAttribute('data-rj-gestes', '');
+      if (e.arret) {
+        const br = document.createElement('button'); br.type = 'button'; br.className = 'act'; br.setAttribute('data-rj-reprendre', ''); br.textContent = u.reprendre || '';
+        if (rjDit && rjDit.enVol) { br.disabled = true; br.textContent = u.repart || ''; }
+        br.addEventListener('click', async () => {
+          if (br.disabled) return;
+          br.disabled = true; br.textContent = u.repart || '';   // vu tout de suite
+          const r = await envoyer('toutReprendre');
+          const ok = !!(r && r.ok); rjDit = { texte: ok ? u.repris : u.pasRepris };
+          if (ok && rjEtat) rjEtat = Object.assign({}, rjEtat, { arret: false, horsLigne: [] });
+          rjDessin = ''; rendreFicheRj();
+          setTimeout(() => { rjDit = null; lireEtatRj().then(() => { if (rjOuverte) rendreFicheRj(); }); }, ok ? 6000 : 3000);
+        });
+        g.appendChild(br);
+      }
+      for (const x of hl.slice(0, 3)) {
+        const p = document.createElement('p'); p.className = 'rien'; p.setAttribute('data-rj-hors-ligne', x.id); p.textContent = String(u.horsLigne || '{x}').replace('{x}', [x.num ? 'N° ' + x.num : '', x.titre || ''].filter(Boolean).join(' · ') || '—');
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'act sec'; b.setAttribute('data-rj-remettre', x.id); b.textContent = u.remettre || '';
+        b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; b.textContent = u.repart || ''; const r = await envoyer('remettreEnLigne', { id: x.id, confirme: true }); if (!(r && r.ok)) { b.disabled = false; b.textContent = u.remettre || ''; p.textContent = (r && r.raison) || u.pasRepris || ''; return; } setTimeout(() => lireEtatRj().then(() => { if (rjOuverte) rendreFicheRj(); }), 4000); });
+        g.append(p, b);
+      }
+      ficheRj.appendChild(g);
+    }
     // 23 déc. (5.774, `santejour`) : la ligne du bilan de santé du jour, tant qu'elle tient (rien quand tout va bien).
     if (e.sante && e.sante.texte) { const sa = document.createElement('p'); sa.className = 'rien'; sa.setAttribute('data-rj-sante', e.sante.k || ''); sa.textContent = e.sante.texte; ficheRj.appendChild(sa); }
     // 23 déc. (5.774, « Que s'est-il passé ? ») : chaque action ratée — quoi, parti ou non (prouvé, sinon « pas su »), le geste.
@@ -945,8 +978,19 @@
         for (const c of e.comptesRendus) {
           const li = document.createElement('li'); li.setAttribute('data-rj-cr-parti', c.parti || ''); li.setAttribute('data-rj-cr-geste', c.geste || '');
           const tm = document.createElement('time'); tm.dateTime = new Date(Number(c.at)).toISOString(); tm.textContent = c.heure || '';
-          const t = document.createElement('span'); const b = document.createElement('b'); b.textContent = c.quoi; t.append(b, document.createElement('br'), document.createTextNode(c.partiTexte + ' · ' + c.gesteTexte));
-          li.append(tm, t); ul.appendChild(li);
+          const t = document.createElement('span'); const b = document.createElement('b'); b.textContent = [c.quoi, c.titre].filter(Boolean).join(' · ');
+          t.append(b, document.createElement('br'), document.createTextNode([c.raison, c.partiTexte, c.reessayer ? '' : c.gesteTexte].filter(Boolean).join(' · ')));
+          // <cr-vrai-regle> SES gestes : « Réessayer » quand VRM sait le refaire sans doublon, « Ignorer » toujours (la ligne ne revient plus).
+          const gs = document.createElement('span'); gs.className = 'gestes rj';
+          const retirer = () => { rjEtat = Object.assign({}, rjEtat, { comptesRendus: (rjEtat.comptesRendus || []).filter((y) => y.id !== c.id) }); rendreFicheRj(); };
+          if (c.reessayer) { const br = document.createElement('button'); br.type = 'button'; br.className = 'act'; br.setAttribute('data-rj-cr-reessayer', c.id); br.textContent = u.reessayer || '';
+            br.addEventListener('click', async () => { if (br.disabled) return; br.disabled = true; br.textContent = u.repart || ''; const r = await envoyer('crGeste', { quoi: 'reessayer', id: c.id, confirme: true }); if (r && r.ok) { retirer(); return; } br.disabled = false; br.textContent = u.reessayer || ''; b.textContent = [c.quoi, c.titre].filter(Boolean).join(' · '); t.lastChild.textContent = (r && r.raison) || u.pasRepris || ''; });
+            gs.appendChild(br); }
+          const bi = document.createElement('button'); bi.type = 'button'; bi.className = 'act sec'; bi.setAttribute('data-rj-cr-ignorer', c.id); bi.textContent = u.ignorer || '';
+          bi.addEventListener('click', async () => { bi.disabled = true; const r = await envoyer('crGeste', { quoi: 'ignorer', id: c.id }); if (r && r.ok) retirer(); else bi.disabled = false; });
+          gs.appendChild(bi);
+          const col = document.createElement('div'); col.className = 'crc'; col.append(t, gs);
+          li.append(tm, col); ul.appendChild(li);
         }
         ficheRj.appendChild(ul);
       }
@@ -991,7 +1035,7 @@
   function fermerFicheRj() {
     rjOuverte = false; clearInterval(rjMinuteur); rjMinuteur = null;
     if (!coin.hasAttribute('data-parle')) coin.removeAttribute('data-humeur');
-    const fin = () => { ficheRj.hidden = true; ficheRj.removeAttribute('data-part'); ficheRj.textContent = ''; };
+    const fin = () => { ficheRj.hidden = true; ficheRj.removeAttribute('data-part'); ficheRj.textContent = ''; rjDessin = ''; rjDit = null; };
     if (reduit()) { fin(); return; }
     ficheRj.setAttribute('data-part', ''); setTimeout(fin, 220);
     try { bot.focus({ preventScroll: true }); } catch (_) {}
