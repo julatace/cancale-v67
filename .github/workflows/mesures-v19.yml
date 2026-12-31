@@ -11,27 +11,35 @@ concurrency:
 jobs:
   construire:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        include:
+          - { sortie: dist, ref: '' }
+          - { sortie: dist-avant, ref: 2ab81442bbba980636a3b96d0fa3ebf0c9274a2e }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ matrix.ref || github.sha }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
       - uses: actions/upload-artifact@v4
-        with: { name: dist, path: dist, retention-days: 1 }
+        with: { name: '${{ matrix.sortie }}', path: dist, retention-days: 1 }
   mesurer:
     needs: construire
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { nom: '×4, réseau 150 ms', cmd: 'CPU=4' }
-          - { nom: '×4, réseau parfait', cmd: 'CPU=4 RTT=0 MBITS=1000' }
-          - { nom: '×1, réseau 150 ms', cmd: 'CPU=1' }
-          - { nom: '×4, réseau 40 ms 20 Mb/s', cmd: 'CPU=4 RTT=40 MBITS=20' }
+          - { nom: causes, cmd: 'CAUSES=2 VAGUES=1 SEUL=tour LARGEURS=390 RTT=40 MBITS=20 PASSES=1 VISITES=1 ONGLETS_VINTED=achats,ventes,annonces ONGLETS_N1=journee node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
+          - { nom: temps 390, cmd: 'VAGUES=1 SEUL=tour LARGEURS=390 RTT=40 MBITS=20 PASSES=3 VISITES=1 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
+          - { nom: égalité 390, cmd: 'LARGEURS=390 node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
+          - { nom: égalité 1512, cmd: 'LARGEURS=1512 node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
+          - { nom: égalité à la suite 390, cmd: 'SUITE=1 LARGEURS=390 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
+          - { nom: égalité à la suite 1512, cmd: 'SUITE=1 LARGEURS=1512 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
     name: ${{ matrix.nom }}
     steps:
       - uses: actions/checkout@v4
@@ -40,6 +48,8 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v4
         with: { name: dist, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: dist-avant, path: dist-avant }
       - name: Installer Chromium
         run: |
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
@@ -49,4 +59,4 @@ jobs:
       - name: Mesurer
         run: |
           mkdir -p captures
-          VAGUES=1 SEUL=tour LARGEURS=390 PASSES=2 VISITES=1 ${{ matrix.cmd }} node scripts/bancs/vitesse-ressentie.cjs dist
+          ${{ matrix.cmd }}

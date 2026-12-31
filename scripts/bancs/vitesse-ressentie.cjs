@@ -33,7 +33,7 @@ const { chromium } = require(path.join(RACINE, 'node_modules', 'playwright'));
 const { fabriquer, repondre } = require(path.join(__dirname, '_base-volume.cjs'));
 // REEL=<copie datée, HORS du dépôt> : la même mesure sur sa vraie base (outils/_base-reelle.cjs) — jamais un nom ni un montant dans le rapport.
 const REELLE = require('./outils/_base-reelle.cjs');
-const base = REELLE.baseReelle() || fabriquer({ volumeReel: true, qr: true, ventes: 3000, achats: 1200, annonces: 1500 });
+const base = REELLE.baseReelle() || fabriquer({ volumeReel: !process.env.PETITE, qr: true, ventes: 3000 / (+process.env.PETITE || 1), achats: 1200 / (+process.env.PETITE || 1), annonces: 1500 / (+process.env.PETITE || 1) });
 // Une lecture identique rend le même texte : gardé (la base du banc ne change jamais), sinon c'est le serveur du banc qu'on mesure.
 const REPONSES = new Map();
 const lire = (url, range) => { const k = url + '|' + (range || ''); let r = REPONSES.get(k);
@@ -110,6 +110,8 @@ async function contexte(W) {
   if (process.env.DRAPEAUX_VERIF) await ctx.addInitScript(() => { window.__VRM_DRAPEAUX_VERIF = true; });
   // SONDE=1 : chaque `useMemo` du moteur (src/poseEgale.js, src/calculParesseux.js `__vrmSondeMemos`) : combien de fois, combien de temps, et combien
   // de ce temps refait un calcul DÉJÀ fait aux mêmes entrées par un autre moteur monté (`double`). Imprimé par toucher.
+  // CAUSES=1|2|3 : ce qui redessine le moteur, par toucher (`_causes-rendus.cjs`) ; 2 : chaque rendu ; 3 : avec la coque.
+  if (process.env.CAUSES) await ctx.addInitScript(require('./_causes-rendus.cjs').crochet);
   if (process.env.SONDE) await ctx.addInitScript(() => { const T = window.__memos = new Map(); window.__vrmSondeMemos = (f, deps, ms, premier, nom) => { const k = nom ? 'P:' + nom : String(f).slice(0, 110); let e = T.get(k); if (!e) T.set(k, e = { n: 0, ms: 0, double: 0, msDouble: 0, D: [] }); e.n++; e.ms += ms;
     if (e.D.some((d) => d.length === deps.length && d.every((x, i) => Object.is(x, deps[i])))) { e.double++; e.msDouble += ms; } else { e.D.unshift(deps.slice()); if (e.D.length > 6) e.D.pop(); } };
     window.__memosLire = (n = 14) => { const L = [...T.entries()].map(([k, e]) => [k, e]); const tot = L.reduce((s, x) => s + x[1].ms, 0), dbl = L.reduce((s, x) => s + x[1].msDouble, 0); const o = [`total ${Math.round(tot)} ms, refait aux mêmes entrées ${Math.round(dbl)} ms`, ...L.sort((a, b) => b[1].ms - a[1].ms).slice(0, n).map(([k, e]) => `${Math.round(e.ms)} ms ×${e.n} (double ×${e.double} ${Math.round(e.msDouble)} ms) ${k.replace(/\s+/g, ' ')}`)]; T.clear(); return o; }; });
@@ -203,10 +205,11 @@ async function toucher(pg, cdp, W, etape, nom, i, muet = false) {
       const ok = [...document.querySelectorAll(`[data-attente-ecran="${id}"]`)].some((x) => vis(x) && /^(pret|plafond)$/.test(x.getAttribute('data-attente') || '') && x.getBoundingClientRect().height > 40) && !document.querySelector('[data-apercu-instant]:not([data-part])');
       if (S.allume == null && allume()) S.allume = t - S.t0; if (ok && S.pret == null) S.pret = t - S.t0; if (S.donnees == null && (S.pret != null || copieLa())) S.donnees = t - S.t0; if (S.pret == null && t - S.t0 < 30000) requestAnimationFrame(f); }; requestAnimationFrame(f); }, { capture: true, once: true }); }, vise);
   if (process.env.PROFIL && !muet) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
-  const a = await met(); const l0 = NB_LECTURES.n, j0 = performance.now(); const rendus0 = await pg.evaluate(() => (window.__vrmRendusMoteur || []).length).catch(() => 0); await taper1(vise);
+  const a = await met(); const l0 = NB_LECTURES.n, j0 = performance.now(); const rendus0 = await pg.evaluate(() => (window.__vrmRendusMoteur || []).length).catch(() => 0); if (process.env.CAUSES) await pg.evaluate(() => { window.__causes.length = 0; }).catch(() => {}); await taper1(vise);
   for (let k = 0; k < 300; k++) { const p = await borne(pg.evaluate(() => window.__tc.pret).catch(() => null), 5000); if (p != null) break; await attendre(100); }
   const jPret = performance.now();
   await calme(pg, 1500, 20000); const b = await met();
+  if (process.env.CAUSES && !muet) console.log(require('./_causes-rendus.cjs').bilan(await pg.evaluate(() => window.__causes), +process.env.CAUSES - 1).map((x) => '      ' + x).join('\n'));
   if (process.env.VAGUES && !muet) direVagues(vise, bilanVagues(j0, jPret), bilanVagues(j0), await pg.evaluate((n) => (window.__vrmRendusMoteur || []).slice(n), rendus0).catch(() => []));
   if (process.env.PROFIL && !muet) { const { profile } = await cdp.send('Profiler.stop'); fs.mkdirSync(process.env.PROFIL, { recursive: true }); fs.writeFileSync(path.join(process.env.PROFIL, `${nom}-${W}-${String(i).padStart(2, '0')}-${vise}.cpuprofile`), JSON.stringify(profile)); }
   if (process.env.ARBRE && process.env.PROFIL && !muet) console.log(require('./_profil-arbre.cjs').arbre(path.join(process.env.PROFIL, `${nom}-${W}-${String(i).padStart(2, '0')}-${vise}.cpuprofile`), path.resolve(DISTS[DISTS.findIndex((d) => path.basename(d) === nom)]), +process.env.ARBRE));
