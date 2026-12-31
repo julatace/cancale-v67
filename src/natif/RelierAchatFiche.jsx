@@ -21,8 +21,9 @@ export function RelierAchatFiche({ lignes, peutRelier, onRelier }) {
   const [deja, setDeja] = React.useState(false);
   React.useLayoutEffect(() => {
     const fiche = ref.current && ref.current.closest ? ref.current.closest('[data-fiche-paire]') : null;
-    setDeja(!!(fiche && fiche.querySelector('[data-fiche-pas-relie]')));
-  });
+    const d = !!(fiche && fiche.querySelector('[data-fiche-pas-relie]'));
+    setDeja((x) => (x === d ? x : d));
+  }, [l, ligne]);
   if (!ligne || !ligne.o || ligne.o.transaction_id == null || typeof peutRelier !== 'function' || typeof onRelier !== 'function' || !peutRelier(ligne)) return null;
   const tx = String(ligne.o.transaction_id);
   return (

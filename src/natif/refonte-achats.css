@@ -286,8 +286,11 @@
   .vrm-rg .vrm-rg-h { font: 600 17px/24px var(--n-police) !important; letter-spacing: -.01em !important; margin: 0 !important; } .vrm-rg .vrm-rg-aide { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t3) !important; margin: 0 !important; }
   .vrm-rg .vrm-rg-tete-texte > .n-pourquoi[open] { flex-basis: 100% !important; padding-bottom: 12px !important; }
   .vrm-rg .vrm-rg-fermer { border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; }
-  .vrm-rg .vrm-rg-corps { width: 100% !important; max-width: 1440px !important; margin: 0 auto !important; padding: 16px 24px 0 !important; box-sizing: border-box !important; gap: 16px !important; }
-  .vrm-rg .vrm-rg-col { margin: 0 !important; padding: 0 !important; border: 1px solid var(--ro-filet) !important; border-bottom: 0 !important; border-radius: 12px 12px 0 0 !important; overflow: hidden !important; background: transparent !important; box-shadow: none !important; }
+  /* (31 déc., v18-lotapp3) La BANDE du bas reste réservée (16 nov., Julien : la question puis la pilule « Achat relié · … · Reçu ·
+     Annuler » s'y posent, jamais sur une ligne) : les deux tableaux s'arrêtent au-dessus d'elle (banc relier-glisser « la pilule ne
+     recouvre aucune ligne »). Avant, cette couche remettait le bas à 0 et la pilule cachait les dernières rangées visibles. */
+  .vrm-rg .vrm-rg-corps { width: 100% !important; max-width: 1440px !important; margin: 0 auto !important; padding: 16px 24px calc(84px + env(safe-area-inset-bottom, 0px)) !important; box-sizing: border-box !important; gap: 16px !important; }
+  .vrm-rg .vrm-rg-col { margin: 0 !important; padding: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; overflow: hidden !important; background: transparent !important; box-shadow: none !important; }
   .vrm-rg .vrm-rg-entete { min-height: 52px !important; padding: 0 16px !important; margin: 0 !important; box-sizing: border-box !important; border-bottom: 1px solid var(--ro-filet) !important; }
   .vrm-rg .vrm-rg-h3 { font: 600 13.5px/20px var(--n-police) !important; color: var(--ro-t) !important; margin: 0 !important; }
   .vrm-rg .vrm-rg-cherche { margin: 12px 16px 8px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }

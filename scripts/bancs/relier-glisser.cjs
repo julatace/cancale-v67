@@ -350,14 +350,14 @@ async function souris(b) {
   dit(fr != null && fr.includes(T1_TX), `${nom} · « Reçu » ouvre le reçu de CET achat (n° ${T1_TX})`, fr == null ? 'aucune feuille' : JSON.stringify(fr.slice(0, 120)));
   await pg.screenshot({ path: path.join(SHOTS, `relier-glisser-${nom}-recu.png`) });
   await pg.keyboard.press('Escape'); await pg.evaluate(() => { const b = document.querySelector('[data-recu-retour]'); if (b) b.click(); }); await pg.waitForTimeout(300);
-  // La LIGNE de la vente reliée : son bénéfice (la règle), dans Ventes
+  // La LIGNE de la vente reliée : son bénéfice (la règle), dans Ventes (au tableau de l'ordinateur : la colonne Net, `data-vt-net` en centimes)
   if (await pg.locator('[data-glisser-fermer]').count()) await pg.locator('[data-glisser-fermer]').click().catch(() => {});
   const nv = pg.locator('[data-nav-entree="ventes"]').first();
   if (await nv.count()) await nv.click().catch(() => {});
   for (let i = 0; i < 30 && !(await pg.locator('[data-benef-ligne]').count()); i++) await pg.waitForTimeout(300);
   const vt = pg.locator('[data-tache-site="vinted"], [data-site="vinted"]').first(); if (await vt.count()) { await vt.click().catch(() => {}); await pg.waitForTimeout(800); }
   const toutes = pg.locator('button', { hasText: /^Toutes$/ }).first(); if (await toutes.count()) { await toutes.click().catch(() => {}); await pg.waitForTimeout(800); }
-  const bl = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fiche-ligne]')].find((x) => /Salomon Speedcross/.test(x.innerText)); if (!r) return null; const b = r.querySelector('[data-benef-ligne]'); const su = r.querySelector('[data-fu-benef-su]'); return { b: b ? b.getAttribute('data-benef-ligne') : null, su: su ? su.innerText : null }; });
+  const bl = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fiche-ligne], tr')].find((x) => /Salomon Speedcross/.test(x.innerText) && x.querySelector('[data-benef-ligne], [data-vt-net]')); if (!r) return null; const b0 = r.querySelector('[data-benef-ligne]'); const b = b0 || { getAttribute: () => { const n = r.querySelector('[data-vt-net]'); return n ? n.getAttribute('data-vt-net') : null; } }; const su = r.querySelector('[data-fu-benef-su]'); return { b: b ? b.getAttribute('data-benef-ligne') : null, su: su ? su.innerText : null }; });
   dit(bl && bl.b === '5000', `${nom} · Ventes : la ligne de la vente reliée porte son bénéfice (50 €, la règle)`, JSON.stringify(bl));
   await pg.screenshot({ path: path.join(SHOTS, `relier-glisser-${nom}-ventes.png`) });
   dit(!errs.length, `${nom} · aucune erreur de page`, errs.slice(0, 2).join(' | '));
