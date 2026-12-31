@@ -88,7 +88,8 @@ Ce qui reste absent a été réécrit par une décision plus récente ou fondu d
 
 - **Totaux** : le portillon du 29 déc. sortait Leboncoin et Vestiaire de tous les totaux. Ajouté au masquage du 30 déc. (propriétaire
   compris), il aurait effacé les ventes de Julien de l'Argent et de la compta. Décision du 30 déc. appliquée : cachés, jamais nommés, toujours
-  comptés (`horsTotauxPour`).
+  comptés (`horsTotauxPour`). Ses ventes Leboncoin LUES par l'extension restent aussi dans « À expédier » et « Toutes », comme dans v19-pub :
+  un colis caché est un colis perdu.
 - **Bilans** : un colis « à vérifier » prouve encore des ventes ; sinon un bilan « Vendu : — » n'était plus retenu ni signalé.
 - « Tout télécharger » et sa restauration n'étaient rangés dans aucune catégorie de Paramètres : invisibles.
 - « Mes messages » changeait en silence la langue des réponses de l'IA ; seul un choix enregistré la change (décision du 22 déc.).

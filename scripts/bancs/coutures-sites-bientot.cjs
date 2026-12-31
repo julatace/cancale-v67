@@ -143,7 +143,7 @@ const montantsFermes = () => { const t = document.body.innerText || ''; return [
       // Ventes « Toutes » : aucune rangée d'un site fermé
       await ouvrirToutes(pg);
       const rangs = await pg.evaluate(() => [...document.querySelectorAll('[data-vt-rang]')].map((x) => x.getAttribute('data-vt-rang')));
-      dit(rangs.length > 0 && !rangs.some((c) => /^(leboncoin|vestiaire):/.test(c)), `C2 ${t} Ventes · Toutes : aucune rangée Leboncoin/Vestiaire`, rangs);
+      dit(rangs.length > 0 && !rangs.some((c) => /^vestiaire:/.test(c)) && rangs.includes('leboncoin:L71'), `C2 ${t} Ventes · Toutes : aucune rangée Vestiaire ; sa vente Leboncoin LUE reste (un colis caché est un colis perdu)`, rangs);
       await pg.screenshot({ path: path.join(SHOTS, `client-toutes-${W}.png`) });
       for (const q of ['?tab=espace_leboncoin', '?tab=espace_vestiaire', '?tab=plat_leboncoin', '?tab=plat_vestiaire', '?tab=ventes&sub=leboncoin', '?tab=ventes&sub=vestiaire', '?tab=annonces&sub=leboncoin', '?tab=achats&sub=vestiaire', '?tab=messages&sub=leboncoin']) {
         await aller(pg, q);
@@ -166,7 +166,7 @@ const montantsFermes = () => { const t = document.body.innerText || ''; return [
       const R = await pg.evaluate(() => [...document.querySelectorAll('[data-vt-rang]')].filter((x) => x.getClientRects().length).map((x) => {
         const logo = x.querySelector('[data-vt-logo-site]'); return { cle: x.getAttribute('data-vt-rang'), site: x.getAttribute('data-toutes-vente'), logo: logo ? logo.getAttribute('data-vt-logo-site') : null }; }));
       const cles = R.map((r) => r.cle);
-      dit(cles.includes('leboncoin:L71') === !cachee('leboncoin'), `O1 ${t} Ventes · Toutes ${cachee('leboncoin') ? 'ne nomme pas Leboncoin (caché)' : 'porte la vente Leboncoin'}`, cles);
+      dit(cles.includes('leboncoin:L71'), `O1 ${t} Ventes · Toutes porte la vente Leboncoin lue`, cles);
       dit(cles.includes('vestiaire:72900001') === !cachee('vestiaire'), `O1 ${t} Ventes · Toutes ${cachee('vestiaire') ? 'ne nomme pas Vestiaire (caché)' : 'porte la vente Vestiaire'}`, cles);
       const faux = R.filter((r) => r.cle.split(':')[0] !== r.site || (r.logo && r.logo !== r.site));
       dit(R.length > 0 && !faux.length, `O2 ${t} chaque rangée porte le site de SA clé (logo compris)`, faux.length ? faux : R.length);
