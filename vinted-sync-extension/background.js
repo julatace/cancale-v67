@@ -34687,12 +34687,18 @@ async function rendreActionsJour(uid, depuis, n) {
 }
 // 7. La montée en douceur : le plafond horaire d'un compte neuf, ou `null` (pas neuf / pas su).
 //    Les dates sont relues au plus toutes les 6 h (une ligne projetée, un compte).
+// (31 déc., <montee-retiree-regle>) RETIRÉE sur décision de Julien (« 38 minutes pour une publication… même pour les nouveaux,
+//    même pour les nouveaux ») : aucun compte, neuf ou ancien, n'est plus bridé à 10/20/35 par heure. Restent SA cadence (50/h par
+//    défaut), la réserve, la prudence, l'arrêt au captcha et la pause 403/429. `debutMontee` ne relit plus rien (aucune lecture).
+const MONTEE_RETIREE = true;
 function plafondMontee(debut, t) {
+  if (MONTEE_RETIREE) return null;
   if (!Number.isFinite(debut) || debut <= 0 || debut > t + 864e5) return null;
   const semaine = Math.floor(Math.max(0, t - debut) / (7 * 864e5));
   return semaine < MONTEE_PALIERS.length ? MONTEE_PALIERS[semaine] : null;
 }
 async function debutMontee(uid, t) {
+  if (MONTEE_RETIREE) return null;
   const m = await lireLocal('vrmMontee');
   if (m[uid] && t - Number(m[uid].at) < 6 * 3600000) return m[uid].debut == null ? null : Number(m[uid].debut);
   let relie = NaN, vinted = NaN, lu = false;
