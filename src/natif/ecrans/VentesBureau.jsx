@@ -28,7 +28,7 @@ const STATUTS_ENVOYER = ['pret', 'attente', 'imprime', 'site'];
 const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente' || r.bordereau === 'imprime' ? r.bordereau : 'site');
 const rangLimite = (e) => (!e ? null : e.ambre ? 0 : e.sorte === 'lue' ? 1 : 2);
 
-export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantRoute, apresListe, filtre, onOutils, fp, emailSites = null }) {
+export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantRoute, etapeRoute = null, apresListe, filtre, onOutils, fp, emailSites = null }) {
   const [choisie, setChoisie] = React.useState(null);
   const [feuilleBordEbay, setFeuilleBordEbay] = React.useState(false);   // (23 déc., ebay-parite) bordereaux eBay à la suite
   // (19 déc.) Un bordereau qui s'imprime (ligne ou volet, `imprimerLigne`) referme le volet : rien ne reste à côté du PDF.
@@ -73,7 +73,8 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     window.addEventListener('keydown', f, true); return () => { clearTimeout(tt); window.removeEventListener('keydown', f, true); };
   }, [cleOuverte, fermerVolet]);
   // UNE vérité : une lecture ratée sans rien de lu ⇒ « pas su » (jamais « Mis à jour à l'instant » + « Rien à envoyer »).
-  const rangsVus = fp.filtre ? fp.garder(rangs) : rangs;
+  const rangsF = fp.filtre ? fp.garder(rangs) : rangs;
+  const rangsVus = !surEnvoyer && etapeRoute ? etapeRoute(rangsF) : rangsF;   // (31 déc., v19-ventes) la puce d'étape de la tête d'« En route »
   const filtresSite = [];   // (5 déc.) le site et le compte : la barre Plateformes · Comptes tout en haut de l'écran (`barreHaut`)
   // (23 nov., style-clarte-5 — §7 « une même phrase sur chaque ligne est UNE phrase ») L'état d'envoi (« Bordereau prêt »…) n'est
   // écrit sur la rangée que s'il ne vaut PAS pour toutes les rangées montrées ; sinon il est dit une fois, à côté du nombre.

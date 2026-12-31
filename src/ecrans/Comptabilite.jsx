@@ -575,6 +575,7 @@ import { preuvesFriseVinted, bifurcationVente, friseProuvee } from "../friseProu
 import { lireRecuesAcheteur, recuesLiees } from '../recuesAcheteur.js';   // (11 déc., colis-deduits) « <acheteur> a reçu sa commande »
 import { auPlusToutesLes, ENVOIS_RELIRE_MS, QUOI_ENVOIS } from '../auPlus.js';
 import { parcoursEnvoi, groupesEnvois } from '../../api/_lib/suivi-envoi.js';   // (24 nov., lot suivi-ventes) le suivi d'un envoi, du dépôt au versement
+import SelonFiltreVentes from '../ventes/SelonFiltreVentes.jsx';   // (31 déc., v19-ventes)
 import { ParcoursEnvoi, MesEnvois, ListeEnvois } from '../SuiviEnvoi.jsx';   // (10 nov., lot BE) la frise d'une vente, étape par étape
 import FriseVente from "../FriseVente.jsx";
 import { sourceDeVente, horsParNumero, publierSources } from "../sourceAchats.js";
@@ -22769,8 +22770,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     let deja = null;
     if (sens === 'vente') { const rs = retoursPourSite(retoursSuivis, site); if (rs && rs.etat === 'lu') { deja = new Set(); for (const l of rs.lignes || []) { if (l && l.tx) deja.add('transaction:' + String(l.tx)); if (l && l.returnId) deja.add('retour-ebay:' + String(l.returnId)); } } }
     // Achats : les cartes de retour et les litiges ensemble, chacun une fois (n° de transaction, conversation, e-mail : src/litiges/litigesSite.js).
-    return litigesDuSiteSens({ tous: litigesBaseSites, achats: litigesSuivis, litigesOutil: litigeOutilParTx, montantDe: montantCommandeLu, dejaMontres: deja, site, sens,
+    const r = litigesDuSiteSens({ tous: litigesBaseSites, achats: litigesSuivis, litigesOutil: litigeOutilParTx, montantDe: montantCommandeLu, dejaMontres: deja, site, sens,
       achatDe: (tx) => { const o = achatsParTxR.get(String(tx)); return o ? { photo: orderPhoto(o) || '', compte: o._acc ? accNameOf(o._acc) : '', montant: montantCommandeLu(o) } : null; } });
+    // (31 déc., v19-ventes — « il faudrait afficher le compte ») SA vente, par SON n° de transaction : son compte et la clé du filtre « Comptes ».
+    if (sens !== 'vente' || !r || !Array.isArray(r.fiches) || !r.fiches.length) return r;
+    const parId = new Map((sales.items || []).filter((o) => o && o._acc && o.transaction_id != null).map((o) => [String(o.transaction_id), o._acc]));
+    return { ...r, fiches: r.fiches.map((f) => { const a = f.identite.sorte === 'transaction' ? parId.get(f.identite.valeur) : null; return a ? { ...f, compte: accNameOf(a), compteCle: 'vinted:' + String(a.vinted_user_id) } : f; }) };
   };
   // Le site de l'espace montré (la coque le pose : src/navigation/espaces.js `poserEspacePage`) ; '' hors d'un espace.
   const siteDeLEspace = () => { const e = lireEspacePage().espace; return e && e.site ? e.site : ''; };
@@ -22807,8 +22812,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const sites = siteMontre && siteMontre !== 'toutes' ? [siteMontre] : ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
     const L = sites.map((s) => [s, sens === 'achat' && s === 'vinted' && curSub === 'achats' ? litigesDuCompte(litigesSiteSens(s, sens)) : litigesSiteSens(s, sens)]).map(([s, r]) => [s, laCase && r && Array.isArray(r.fiches) ? { ...r, fiches: fichesDeCase(r.fiches, laCase), nPresses: fichesDeCase(r.fiches, laCase).filter((f) => f.presse).length, nDejaMontres: r.fiches.length + (r.nDejaMontres || 0) } : r]).filter(([s, r]) => (sites.length === 1 && !(laCase && r && r.etat === 'lu')) || (r && r.fiches && r.fiches.length));   // une case lue et vide : la phrase de la case suffit
     if (!L.length) return null;
-    return <div className="lsi-blocs" data-lsi-blocs={sens}>{L.map(([s, r]) => <LitigesSite key={s} r={r} site={s} sens={sens} laCase={laCase} Icon={Icon} Photo={PhotoVinted}
-      onBordereau={sens === 'achat' ? (c) => imprimerRetourAchat(c) : null} onDossier={sens === 'vente' ? (c) => fabriquerDossierLitige(c) : null}/>)}</div>;
+    const blocs = (LL, avecCompte = false) => (LL.length ? <div className="lsi-blocs" data-lsi-blocs={sens}>{LL.map(([s, r]) => <LitigesSite key={s} r={r} site={s} sens={sens} laCase={laCase} avecCompte={avecCompte} Icon={Icon} Photo={PhotoVinted}
+      onBordereau={sens === 'achat' ? (c) => imprimerRetourAchat(c) : null} onDossier={sens === 'vente' ? (c) => fabriquerDossierLitige(c) : null}/>)}</div> : null);
+    if (sens !== 'vente') return blocs(L);
+    // (31 déc., v19-ventes) Les cartes suivent le filtre Plateformes · Comptes de Ventes, comme la liste et ses nombres.
+    return <SelonFiltreVentes vendeur={AUTH.user?.id || ''} plusieurs={(accounts || []).length > 1}>{(garder, plusieurs) => blocs(L.map(([s, r]) => { const fiches = r && Array.isArray(r.fiches) ? r.fiches.filter(garder) : null; return !fiches || fiches.length === r.fiches.length ? [s, r] : fiches.length ? [s, { ...r, fiches, nPresses: fiches.filter((f) => f.presse).length }] : null; }).filter(Boolean), plusieurs)}</SelonFiltreVentes>;
   };
   // (17 déc., retours-litiges) UN cas par vente (identité : transaction Vinted, retour eBay) : les litiges lus ET le colis qui
   // revient (`retoursEnCours`), assemblés par src/retoursLitigesCas.js — aucune règle neuve ; calculé sur l'écran seulement.
@@ -25107,6 +25115,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // transaction) : sans elles, la fiche d'une vente de « Toutes » au téléphone n'avait aucun moyen de relier son achat.
     const parTx = new Map((ventesListe || sales.items || []).map((o) => [String(o.transaction_id), o]));
     // La fiche d'une vente sans N° relié : son bénéfice détaillé (`beneficeArticle` + `detail`), par SON n° de transaction.
+    // (31 déc., v19-ventes) Ce que la liste « Terminées » lit ici, par identité : le transporteur (LA règle de Colis, toutes ses sources :
+    // bordereau, étiquette, réponse du transporteur), une vente hors des totaux (§5), et la saisie en série des prix d'achat.
+    NET_VENTES.transporteur = (tx) => { const t = transporteurVente(bordParTx[String(tx)] || null, String(tx)); return t && t.cle ? t : null; };
+    NET_VENTES.horsTotaux = (x) => { const o = x && x.site === 'vinted' ? parTx.get(String(x.id)) : null; return !!(o && horsTotauxOf(o)); };
+    NET_VENTES.completer = () => setFillBuyOpen(true);
     NET_VENTES.detail = (tx) => {
       const o = parTx.get(String(tx)); if (!o) return null;
       const devise = o.price && o.price.currency_code;
@@ -25422,7 +25435,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const pt = sv && sv.point ? sv.point : null;
       const sous = [phraseSuivi(sv, l), pt && pt.code ? tr('vr.suivi.code', { code: pt.code }) : '', pseudoAcheteur(l.vente), compte(l), pt && pt.nom ? pt.nom : '',
         l.livreeSelonVinted && !l.recu && !(sv && sv.suivi) ? tr('vr.note.livree') : '', l.origine === 'non-reclamee' ? tr('vr.note.nonReclamee') : '', !l.num ? tr('vr.note.sansNum') : ''].filter(Boolean).join(' · ');
-      out.push({ cle: l.cle, tx: l.plateforme === 'ebay' ? '' : String(l.tx || ''), num: l.num || '', titre: l.titre || '', photo: l.vente ? (orderPhoto(l.vente) || '') : '', sous, etape, ancien: !!l.ancien, action, menu,
+      out.push({ cle: l.cle, tx: l.plateforme === 'ebay' ? '' : String(l.tx || ''), site: l.plateforme || 'vinted', compte: typeof l.compte === 'string' ? l.compte : '', compteCle: l.compte && l.compte.vinted_user_id != null ? 'vinted:' + String(l.compte.vinted_user_id) : '', num: l.num || '', titre: l.titre || '', photo: l.vente ? (orderPhoto(l.vente) || '') : '', sous, etape, ancien: !!l.ancien, action, menu,
         suivi: sv && l.plateforme === 'vinted' ? { etapes: sv.etapes, suivi: sv.suivi, transporteur: sv.transporteur, point: pt, lien: sv.suivi ? trackUrl(carrierKey(sv.transporteur || '') || '', sv.suivi) : '' } : null,
         attrs: { 'data-retour': l.cle, 'data-retour-etape': l.etape, 'data-retour-num': l.num || '', 'data-retour-plateforme': l.plateforme,
           'data-retour-suivi': sv && sv.suivi ? sv.suivi : undefined, 'data-retour-suivi-etat': sv ? (sv.suivi ? 'lu' : 'pas-lu') : undefined, 'data-retour-colis': sv ? sv.etape : undefined, 'data-retour-code': pt && pt.code ? pt.code : undefined } });
@@ -25442,7 +25455,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (21 nov., lot 77) arrivé PROUVÉ par le transporteur / l'e-mail du même n° : la phrase le dit (« Arrivé chez toi · selon le suivi »).
       const preuveA = l.recuPreuve === 'transporteur' || l.recuPreuve === 'email';
       const sous = [pseudoAcheteur(l.vente), compte(l), preuveA ? tr('vr.suivi.arrive') : '', dateR ? tr('vr.note.retourDu', { date: dateR }) : '', l.remis && l.remis.aNumeroter ? tr('vr.note.aNumeroter') : '', l.remis && l.remis.archive ? tr('vr.note.archive') : ''].filter(Boolean).join(' · ');
-      out.push({ cle: 'r:' + l.cle, tx: l.plateforme === 'ebay' ? '' : String(l.tx || ''), num, titre: l.titre || '', photo: l.vente ? (orderPhoto(l.vente) || '') : '', sous, etape: auto ? 'averifier' : 'remis', ancien: false, action: enLigne, menu,
+      out.push({ cle: 'r:' + l.cle, tx: l.plateforme === 'ebay' ? '' : String(l.tx || ''), site: l.plateforme || 'vinted', compte: typeof l.compte === 'string' ? l.compte : '', compteCle: l.compte && l.compte.vinted_user_id != null ? 'vinted:' + String(l.compte.vinted_user_id) : '', num, titre: l.titre || '', photo: l.vente ? (orderPhoto(l.vente) || '') : '', sous, etape: auto ? 'averifier' : 'remis', ancien: false, action: enLigne, menu,
         suivi: l.suiviRetour && l.plateforme === 'vinted' ? { etapes: l.suiviRetour.etapes, suivi: l.suiviRetour.suivi, transporteur: l.suiviRetour.transporteur, point: null, lien: '' } : null,
         attrs: { 'data-retour': l.cle, 'data-retour-etape': 'remis', 'data-retour-num': num, 'data-retour-plateforme': l.plateforme, 'data-retour-auto': auto ? '1' : undefined, 'data-retour-preuve': l.recuPreuve || undefined, 'data-retour-un-toucher': unToucher ? unToucher.item : undefined } });
     }
@@ -25484,9 +25497,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const L = listeEnvoyes().filter((x) => !(x.site === 'vinted' && x.o && retoursTx.has(String(x.o.transaction_id))));
     const { liste: LF } = filtrerEnvoyes(L, filtreEnvoyes);
     const plusieurs = (accounts || []).length > 1;
-    // (24 nov.) Un groupe de « Mes envois » choisi : la liste d'« En route » est CE groupe (argent versé compris).
-    const meN = groupeEnvoi !== 'tous' ? mesEnvoisCalc() : null;
-    if (meN && Array.isArray(meN.gr[groupeEnvoi])) return { lu: true, erreur: false, rangs: rangsRouteNatif(meN.gr[groupeEnvoi].map((it) => it.x), (x) => sousEnvoye(x, plusieurs)), total: L.length, groupe: groupeEnvoi };
     return { lu: true, erreur: false, rangs: rangsRouteNatif(rangerEnvoyes(LF), (x) => sousEnvoye(x, plusieurs)), total: L.length };
   };
   // (28 déc., vitesse-ventes) « En route » (la piste de chaque envoi, ~400 ms par rendu au volume d'un gros vendeur, processeur ×4) :
@@ -25503,7 +25513,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       : x.site === 'leboncoin' && x.lo && x.lo.price != null && String(x.lo.price).trim() !== '' && Number.isFinite(Number(x.lo.price)) ? montant(Number(x.lo.price) / 100) : '';
     const compteR = x.site === 'ebay' ? identiteCompteVente('ebay', x.ordre || {}) : x.site === 'leboncoin' ? identiteCompteVente('leboncoin', x.lo || {}) : x.site === 'vestiaire' ? identiteCompteVente('vestiaire', x.v || {}) : '';
     const preuveR = x.site === 'vinted' ? tx : x.site === 'vestiaire' && x.v && x.v.id != null ? String(x.v.id) : x.site === 'ebay' && x.ordre && x.ordre.orderId != null ? String(x.ordre.orderId) : '';
-    return rangeeRoute({ cle, site: x.site, tx, preuve: preuveR ? { site: x.site, tx: preuveR } : null, compte: o && o._acc ? accNameOf(o._acc) : (x.site === 'ebay' && x.ordre ? (x.ordre._pseudo || '') : ''),
+    // (31 déc., v19-ventes) la même lecture que `prix` ci-dessus, en nombre (src/ventes/montantAExpedier.js), pour l'argent en attente d'« En route ».
+    const eurR = x.site === 'vinted' ? (o ? eurVinted(o) : null) : x.site === 'ebay' ? eurEbay(montantRecuEbay(x.ordre)) : x.site === 'vestiaire' && x.v ? eurVestiaire(montantRecuVc(x.v)) : x.site === 'leboncoin' ? eurLeboncoin(x.lo) : null;
+    return rangeeRoute({ cle, site: x.site, tx, eur: eurR, horsTotaux: !!(o && horsTotauxOf(o)),
+      ...(x.site === 'ebay' && x.ordre ? { autreDevise: (() => { const m = argentEbayColis(x.ordre); return m.devise !== 'EUR' && m.n != null ? { v: m.n, devise: m.devise } : null; })() } : {}), preuve: preuveR ? { site: x.site, tx: preuveR } : null, compte: o && o._acc ? accNameOf(o._acc) : (x.site === 'ebay' && x.ordre ? (x.ordre._pseudo || '') : ''),
       compteCle: o && o._acc && o._acc.vinted_user_id != null ? 'vinted:' + String(o._acc.vinted_user_id) : (compteR ? x.site + ':' + compteR : ''),   /* (5 déc.) filtre Comptes, tous les sites */
       // (8 déc., ventes-moins-texte) L'ACHAT d'une vente « En route » : ce champ était resté DERRIÈRE le commentaire « // (5 déc.) » posé
       // en milieu de ligne — depuis le 5 déc., aucune vente partie n'avait plus « Relier un achat » ni « Prix d'achat » (banc ventes-rangee R).
@@ -34382,9 +34395,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     // (20 nov., Julien : « 4 litiges avec 2 écritures différentes ») Les retours ne sont plus deux blocs d'avant
                     // (`CartesRetourRecu` + `RetoursEnCoursBloc`) au-dessus de « En route » : UN groupe « Retours et litiges · N »
                     // (src/natif/ecrans/RetoursVentes.jsx), replié sous « À régler », les mêmes lignes et les mêmes gestes.
-                    // (24 nov., lot suivi-ventes) « Mes envois » en tête d'« En route » : quatre tuiles, un groupe choisi EST la liste.
-                    const meV = onglet === 'envoyes' && !toutesSeules ? mesEnvoisCalc() : null;
-                    const avantRouteN = meV ? <MesEnvois groupes={meV.gr} choix={groupeEnvoi} onChoix={setGroupeEnvoi}/> : null;
+                    // (31 déc., v19-ventes — Julien : « En route, on a “38 argent reçu” : je vois pas du tout le rapport ») « Mes envois » comptait à part
+                    // toutes les ventes des 45 derniers jours, finalisées comprises. La tête d'« En route » (src/ventes/TeteRoute.jsx) ne compte que
+                    // les rangées de l'onglet ; une vente payée est sous « Terminées ».
                     // (21 nov., ext. 5.425, `relances`) « À relancer » : les listes FAITES par l'extension (`vrm_relances_{uid}`, projetées ;
                     // jamais `select=data`) ; l'app les montre, « Relancer » ouvre le panneau (Commandes → À relancer).
                     const lireRelancesVentes = () => lireTout('id=like.vrm_relances_*&select=id,l:data->liste,at:data->>listeAt,c:data->>compte');
@@ -34398,12 +34411,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     const retoursRangsN = !baseKO ? retoursNatif() : [];
                     // (21 nov., lot 77) « Retours en route · N » : les colis retour qui ROULENT vers lui (expédiés, en transit, au point).
                     const nRetoursEnRoute = (retoursRangsN || []).filter((r) => !r.ancien && (r.etape === 'enroute' || r.etape === 'transit' || r.etape === 'point')).length;
-                    const retoursN = !baseKO ? <RetoursVentes rangs={retoursRangsN} enRoute={nRetoursEnRoute} passSu={retoursSuivis && retoursSuivis.etat === 'passu' ? tr('vr.passu') : ''} Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/> : null;
+                    const retoursN = !baseKO ? <SelonFiltreVentes vendeur={AUTH.user?.id || ''} plusieurs={(accounts || []).length > 1}>{(garder) => { const rangsF = (retoursRangsN || []).filter(garder); return <RetoursVentes rangs={rangsF} enRoute={rangsF.filter((r) => !r.ancien && (r.etape === 'enroute' || r.etape === 'transit' || r.etape === 'point')).length} passSu={retoursSuivis && retoursSuivis.etat === 'passu' ? tr('vr.passu') : ''} Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/>; }}</SelonFiltreVentes> : null;
                     // (14 déc., audit #24) `?tab=colis` défile jusqu'à cette ancre : sans marge, les tuiles passaient SOUS la barre de titre.
                     // La marge couvre la barre (comme l'ancre d'Achats) ; en tête d'écran, le défilement s'arrête simplement en haut.
                     return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet} style={{ scrollMarginTop: 160 }}>
                       <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, ebayGestes: ebayGestesDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
-                        Generer={BoutonGenererNatif} emailSites={!baseKO && (vemSite === undefined ? placeVemTenue(ordiCompta) > 0 : !!vemSite && vemSite.nMontrer > 0) ? { n: vemSite ? vemSite.nMontrer : 1, sures: vemSite && Array.isArray(vemSite.sures) ? vemSite.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={vemSite} ordi={!!ordiCompta}/> } : null} avantRoute={avantRouteN} retoursBloc={<>{!baseKO ? blocLitigesSites('vente', siteDeLEspace() || siteColis, ongletColis === 'litiges' ? 'litiges' : 'retours') : null}{ongletColis === 'litiges' ? null : retoursN}</>} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta} site={siteImpose || (siteColis === 'toutes' ? '' : siteColis)}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
+                        Generer={BoutonGenererNatif} emailSites={!baseKO && (vemSite === undefined ? placeVemTenue(ordiCompta) > 0 : !!vemSite && vemSite.nMontrer > 0) ? { n: vemSite ? vemSite.nMontrer : 1, sures: vemSite && Array.isArray(vemSite.sures) ? vemSite.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={vemSite} ordi={!!ordiCompta}/> } : null} retoursBloc={<>{!baseKO ? blocLitigesSites('vente', siteDeLEspace() || siteColis, ongletColis === 'litiges' ? 'litiges' : 'retours') : null}{ongletColis === 'litiges' ? null : retoursN}</>} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta} site={siteImpose || (siteColis === 'toutes' ? '' : siteColis)}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
                       <ChiffreConseil cle="colis.imprimer" valeur={baseKO ? null : { nLot, presse: !!gesteEnvoi({ aImprimer: bordereauxAImprimer(lignesImpr).map((l) => ({ jours: l.e && Number.isFinite(l.e.dl) ? l.e.dl : null })) }, { urgentSeul: true }) }}/>
                     </div>);
                   }

@@ -55,6 +55,9 @@ import { morceauxMarqueTaille } from '../../ventes/marqueTaille.js';
 import '../ventes-lisibles.css';
 import '../refonte-tel.css';   // (26 déc.) la refonte du téléphone : arrive avec l'écran
 import '../refonte-tel-fiches.css';
+import TeteRoute from '../../ventes/TeteRoute.jsx';   // (31 déc., v19-ventes) la tête d'« En route » : ces colis-là, l'argent attendu de ces ventes-là
+import { lireEnRoute, etapeEffective } from '../../ventes/enRoute.js';
+import { ChoixComptesVentes } from '../../ventes/ChoixComptes.jsx';
 import { AttenteSuite } from '../../Squelette.jsx';   // (27 déc.) la liste qui se lit garde la forme du démarrage
 import { useARegler } from '../../designV2/useARegler.js';
 import { groupesDe, atelierCompleter } from '../../designV2/aRegler.js';   // (21 nov.) vignettes lisibles, titre entier, gestes de l'achat
@@ -755,7 +758,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
 
 // (21 déc., niveau Revolut — moment « vente lue », validé par Julien) chargé à la demande : le robot n'alourdit pas l'ouverture.
 const VenteLue = lazySur(() => import('../../robot/VenteLue.jsx'));
-export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Generer = null, plateforme = null, avantRoute = null, apresListe = null, avant = null, relances = null, nRetoursAvant = 0, retoursBloc = null, children = null, emailSites = null }) {
+export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Generer = null, plateforme = null, apresListe = null, avant = null, relances = null, nRetoursAvant = 0, retoursBloc = null, children = null, emailSites = null }) {
   // (10 déc., ventes-email-plateformes) `emailSites` : { n, noeud } — les ventes Leboncoin / eBay / Vestiaire connues par e-mail
   // seulement (src/ventes/VentesEmailSites.jsx), dites EN TÊTE d'« À envoyer » ; présentes, « rien à envoyer » ne se dit pas.
   const nEmailSites = emailSites && emailSites.n > 0 ? emailSites.n : 0;
@@ -876,6 +879,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const eRangsP = filtreP ? garder(E.rangs) : E.rangs;
   const rRangsP = R && R.lu ? (filtreP ? garder(R.rangs) : R.rangs) : null;
   const avecRetoursP = (!sitesP.length || sitesP.includes('vinted')) && !comptesP.length;   // les étiquettes retour sont des colis Vinted, sans compte lu
+  // (31 déc., v19-ventes) Les étapes des rangées MONTRÉES d'« En route » et l'argent attendu d'elles (src/ventes/enRoute.js) ; une puce filtre la liste.
+  const [etapeR, setEtapeR] = React.useState('');
   const parmi = filtreP && g.parmi ? g.parmi(eRangsP.filter((r) => r.coche && r.coche.on).map((r) => r.coche.cle), avecRetoursP) : null;
   // Sous « Toutes » et « Annulées », la barre prend les entrées que la LISTE publie (VentesToutes, src/ventes/nombresListeVentes.js).
   const BL = NL.barre;
@@ -964,6 +969,12 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   React.useEffect(() => { try { window.__vrmVq = { toutes: NL.toutes, cours: NL.cours, terminees: NL.terminees, annulees: NL.annulees, retours: NL.retours, litiges: NL.litiges, autres: nAutresV, coursMontre: nCoursV, auMoins: auMoinsV, manque: manqueV, provisoire: !!provV }; } catch (_) {} });   // (10 déc.) pour les bancs
   const attrsCaseV = (c, o, n) => ({ 'data-vq-case': c, 'data-colis-onglet-choix': o, 'data-colis-onglet-n': n != null ? String(n) : '', 'data-vq-au-moins': auMoinsV && n != null ? '1' : undefined,
     ...(o === 'envoyer' || o === 'envoyes' ? { 'data-vq-sous': o, 'data-vq-sous-n': (o === 'envoyer' ? nEnvMontre : nRouteMontre) != null ? String(o === 'envoyer' ? nEnvMontre : nRouteMontre) : '', 'data-vq-envoyer-n': o === 'envoyer' && nEnvP != null ? String(nEnvP) : undefined, 'data-fp-filtre': filtreP ? effP : undefined } : {}) });
+  // L'argent en attente : jamais une somme tant que la liste entière n'est pas lue, ou quand un site manque (§5).
+  const autresRouteV = surRoute && autresNL ? autresNL.filter(estPartieV) : [];
+  const luRoute = React.useMemo(() => (surRoute && rRangsP ? lireEnRoute(rRangsP, autresRouteV) : null), [surRoute, rRangsP && rRangsP.map((r) => r.cle).join('|'), R && R.rangs, autresNL]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const etapeE = etapeEffective(etapeR, luRoute);
+  const rRangsE = etapeE ? luRoute.etapes[etapeE] : rRangsP;
+  const teteRoute = surRoute && luRoute ? <TeteRoute lu={luRoute} n={nEnRouteV} rangs={rRangsP || []} choix={etapeE} onChoix={setEtapeR} auMoins={nAutresRoute == null || auMoinsV}/> : null;
   const autresV = autresNL ? autresNL.filter((x) => estPartieV(x) === surRoute).filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
   // (28 déc., v18) Toucher une vente « Autres en cours » : SA fiche, celle de « Toutes » (par son identité `site:n°`, jamais son titre).
   const ouvrirAutre = (x) => { try { window.__vrmVenteAOuvrir = { cle: x.cle, at: Date.now() }; } catch (_) {} g.onglet('toutes'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:ouvrir-vente')); } catch (_) {} }, 60); };
@@ -976,7 +987,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         sous={joint(x.etat, x.aVerifier ? tr('vq.aVerifier') : '')} valeur={x.prix || ''} fin={g.onglet ? 'chevron' : null} onClick={g.onglet ? () => ouvrirAutre(x) : null} attrs={{ 'data-vq-autre': x.cle, 'data-vq-a-verifier': x.aVerifier ? '1' : undefined }}/>)}
     </ListeGroupee>
   </div> : null);
-  const rangs = surEnvoyer ? filtrerRangs(eRangsP, q) : surRoute && R ? filtrerRangs(rRangsP || [], q) : [];
+  const rangs = surEnvoyer ? filtrerRangs(eRangsP, q) : surRoute && R ? filtrerRangs(rRangsE || [], q) : [];
   const ouverte = rangChoisi(surEnvoyer ? (R && R.rangs ? [...E.rangs, ...R.rangs] : E.rangs) : surRoute && R ? R.rangs : [], choisie);   // (10 déc.) En cours montre aussi les ventes en route
   // À l'ordinateur, la coque pose le volet de détail à droite (ContexteCoque.voletDetail) : sans vente touchée, il dit
   // quoi faire (l'état vide dessiné du contrat, §2) au lieu de rester blanc.
@@ -1056,9 +1067,11 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // hors de l'écran) Les nombres des cases sont ceux des sites COCHÉS : quand un filtre est posé, la ligne sous les cases le DIT
   // (« Vinted, Vestiaire seulement »), jamais un écart muet entre les cases et « Tous ».
   const texteCasesV = surListe ? ((sitesL.length || comptesL.length) && BL ? texteFiltre(sitesL, comptesL, BL.tousComptes || []) : '') : texteP;
+  // (31 déc., v19-ventes) Les comptes choisis, visibles dans chaque onglet (src/ventes/ChoixComptes.jsx).
+  const choixComptesV = ordinateur ? null : surListe ? <ChoixComptesVentes comptes={(BL && BL.tousComptes) || []} choix={comptesL}/> : <ChoixComptesVentes comptes={optionsComptes(Array.isArray(baseP) ? baseP : [])} choix={comptesP}/>;
   // « Toutes les ventes » (la somme des quatre cases) : un lien discret sous les cases, la liste entière.
   const toutesLigneV = <div className="vq-toutes-ligne"><Bouton variante="texte" className="vq-toutes" onClick={() => g.onglet && g.onglet('toutes')}
-      attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}><span>{tr('vq.toutes')}</span>{nToutesV != null && plancherV(nToutesV) != null ? <span className="vq-toutes-n">{' · ' + (auMoinsV ? tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : nToutesV.toLocaleString(localeCourante()))}</span> : null}</Bouton>{nToutesV != null ? pourquoiManque : null}{texteCasesV ? <span className="vq-toutes-filtre" data-vq-filtre={texteCasesV}>{tr('fp.seulement', { site: texteCasesV })}</span> : null}</div>;
+      attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}><span>{tr('vq.toutes')}</span>{nToutesV != null && plancherV(nToutesV) != null ? <span className="vq-toutes-n">{' · ' + (auMoinsV ? tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : nToutesV.toLocaleString(localeCourante()))}</span> : null}</Bouton>{nToutesV != null ? pourquoiManque : null}{texteCasesV ? <span className="vq-toutes-filtre" data-vq-filtre={texteCasesV}>{tr('fp.seulement', { site: texteCasesV })}</span> : null}{choixComptesV}</div>;
   const tuilesCases = <>
     <Tuiles colonnes={4} className="vq-tuiles n-cases4 vq-une-ligne" attrs={{ ref: refCases, 'data-vq-defile': '', 'data-attente-tot': '' }}>
       {CASES_V.map(([c, o, lib, n]) => <Tuile key={c} libelle={lib} valeur={n != null ? n.toLocaleString(localeCourante()) : null} onClick={() => g.onglet && g.onglet(o)} actif={m.onglet === o} attrs={attrsCaseV(c, o, n)}/>)}
@@ -1110,7 +1123,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       : !comptesPrets && !E.rangs.length && E.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
           action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
       : !comptesPrets ? attenteBureau
-      : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={notePrixAchat || blocQr || avantA ? <>{notePrixAchat}{blocQr}{avantA}</> : null} avantRoute={avantRoute} apresListe={apresListe} emailSites={emailSites}
+      : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={notePrixAchat || blocQr || avantA ? <>{notePrixAchat}{blocQr}{avantA}</> : null} avantRoute={teteRoute} etapeRoute={etapeE ? (l) => luRoute.etapes[etapeE].filter((r) => l.includes(r)) : null} apresListe={apresListe} emailSites={emailSites}
         filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>
         {/* (11 déc.) « Autres en cours » DANS le même chargement que le tableau : posé avant lui (forme d'attente plus courte), le groupe
             était repoussé hors de l'écran à l'arrivée du tableau (banc onglets-v3, 1512 : « Autres en cours · 12 » 897 → hors vue). */}
@@ -1268,7 +1281,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             {groupeAutres(false)}
           </> : null}
           {surRoute ? <>
-            {avantRoute}
+            {teteRoute}
             {!R || !R.lu ? (baseKO ? pasLuBase : R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={50} titre/>)
               : !R.rangs.length ? autresV.length ? null : <Vide icone={<Icon name="truck" size={40}/>} phrase={videPhrase('v2v.vide.route')} action={<Bouton variante="teinte" onClick={videAller} attrs={{ 'data-vide-geste': dansEbay() ? 'annonces-ebay' : 'annonces' }}>{videGeste()}</Bouton>}/>
               : <ListeGroupee attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
@@ -1382,7 +1395,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {apresListe}
         </> : null}
         {surRoute ? <>
-          {avantRoute}
+          {teteRoute}
           {!R || !R.lu ? (baseKO ? pasLuBase : R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={56} titre/>)
             : !R.rangs.length ? autresV.length ? null : <Vide icone={<Icon name="truck" size={40}/>} phrase={videPhrase('v2v.vide.route')} action={<Bouton variante="teinte" onClick={videAller} attrs={{ 'data-vide-geste': dansEbay() ? 'annonces-ebay' : 'annonces' }}>{videGeste()}</Bouton>}/>
             : <Groupe titre={joint(tr('vv.seg.route'), phraseP)} action={actionPlateforme} attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>

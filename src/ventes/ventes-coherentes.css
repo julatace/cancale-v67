@@ -1,0 +1,44 @@
+/* (31 déc., lot v19-ventes) Ventes : la tête d'« En route » (TeteRoute.jsx), la bande de « Terminées » (BandeTerminees.jsx), le choix
+   des comptes à côté de « Toutes ». Encre et filet seulement ; l'accent = ce qui est choisi. */
+.vco-route, .vco-bande { --vco-t: var(--ro-t, var(--n-encre)); --vco-t2: var(--ro-t2, var(--n-encre-2)); --vco-f: var(--ro-filet-2, var(--n-bord)); --vco-c: var(--ro-1, var(--n-carte)); --vco-vif: var(--vrm-vif, var(--n-accent)); font-family: var(--n-police); color: var(--vco-t); }
+.vco-route { margin: 0 var(--n-gouttiere, 16px) 12px; }
+.vco-route-tete, .vco-bande-tete { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.vco-route-tete { justify-content: space-between; min-height: 44px; }
+.vco-route-tete .vco-route-lab.vco-route-lab { margin: 0 !important; padding: 0 !important; font: 600 15px/20px var(--n-police) !important; color: var(--vco-t2) !important; font-variant-numeric: tabular-nums; }
+.vco-route-montant { font-weight: 700; color: var(--vco-t); }
+.vco-route-inconnus { font-weight: 400; }
+.vco-route details.n-pourquoi[open], .vco-bande details.n-pourquoi[open] { flex-basis: 100%; }
+.vco-puces { display: flex; flex-wrap: wrap; gap: 8px; }
+.vco-puces .vco-puce { appearance: none; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--vco-f); border-radius: 10px; background: transparent; color: var(--vco-t2); font: 500 14px/18px var(--n-police); cursor: pointer; }
+.vco-puces .vco-puce b { font-weight: 700; color: var(--vco-t); font-variant-numeric: tabular-nums; }
+.vco-puces .vco-puce[aria-pressed="true"] { border-color: var(--vco-vif); background: var(--vrm-vif-fond, transparent); color: var(--vco-t); }
+.vco-puce:focus-visible, .vco-cell-porte:focus-visible, .vco-comptes:focus-visible { outline: 2px solid var(--vco-vif, var(--n-accent)); outline-offset: 2px; }
+
+.vco-bande { margin: 0 var(--n-gouttiere, 16px) 16px; }
+.vco-bande-tete { justify-content: space-between; margin-bottom: 8px; }
+.vco-cellules { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--vco-f); border-radius: 12px; background: var(--vco-c); overflow: hidden; }
+.vco-cellules > .vco-cell { appearance: none; box-sizing: border-box; display: grid; grid-template-rows: 16px 24px minmax(15px, auto); gap: 2px; align-content: start; justify-items: start; min-width: 0; min-height: 80px; margin: 0; padding: 10px 6px 10px 12px; border: 0; border-left: 1px solid var(--vco-f); border-radius: 0; background: transparent; color: inherit; text-align: start; }
+.vco-cellules > .vco-cell:first-child { border-left: 0; }
+.vco-lib { font: 400 12px/16px var(--n-police); color: var(--vco-t2); white-space: nowrap; }
+.vco-val { font: 700 17px/24px var(--n-police); letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--vco-t); }
+.vco-sous { font: 400 12px/15px var(--n-police); color: var(--vco-t2); overflow-wrap: anywhere; hyphens: auto; }
+.vco-cellules > .vco-cell-porte { cursor: pointer; }
+.vco-cell-porte .vco-sous { text-decoration: underline; text-underline-offset: 2px; }
+@media (hover: hover) { .vco-cellules > .vco-cell-porte:hover, .vco-puces .vco-puce:hover { background: var(--ro-2, var(--n-carte-2)); } }
+/* Un montant à six chiffres : deux rangées de deux plutôt qu'un nombre coupé. */
+@container vco (max-width: 339px) { .vco-cellules { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vco-cellules > .vco-cell:nth-child(3) { border-left: 0; } .vco-cellules > .vco-cell:nth-child(n+3) { border-top: 1px solid var(--vco-f); } }
+.vco-bande { container: vco / inline-size; }
+
+@media (min-width: 900px) {
+  .vco-route, .vco-bande { margin-inline: 0; }
+  .vco-bande-tete { justify-content: flex-start; }
+  .vco-cellules { max-width: 760px; }
+  .vco-val { font-size: 20px; }
+  .vco-puces .vco-puce { min-height: 36px; }
+}
+
+/* « Toutes · 180 » à gauche, le choix des comptes à droite : le même choix que la puce « Tous », sous le pouce dans chaque onglet. */
+.vq-toutes-ligne .vco-comptes { appearance: none; margin: 0 0 0 auto; padding: 0 0 0 12px; border: 0; background: transparent; min-height: 44px; min-width: 0; max-width: 60%; display: inline-flex; align-items: center; gap: 6px; font: 500 14px/18px var(--n-police); color: var(--ro-t2, var(--n-encre-2)); cursor: pointer; }
+.vq-toutes-ligne .vco-comptes[data-vco-comptes-choisis] { color: var(--vrm-vif, var(--n-accent)); }
+.vco-comptes > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vco-comptes > svg { flex: none; }

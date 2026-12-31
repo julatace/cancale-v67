@@ -35,7 +35,7 @@ const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString(locale
 export default function VentesTableau({ lignes, haut = null, pied = '', majLe, onRafraichir = null, rafraichit = false, compte = '', onCompte = null, filtres = [],
   prix = (l) => (l.prix == null ? '' : String(l.prix) + ' €'), motEtat = (e) => e, nomSite = (s) => s, logoSite = () => null, logoTransporteur = () => null,
   onOuvrir = null, onImprimer = null, imprimable = () => false, Icon = null, achatDe = null, netDe = null, euros = null, factureDe = null,
-  statutsVue = undefined, onStatutsVue = null }) {   // (4 déc., lot reprise-ecrans-natif) le filtre Statut retenu de l'écran (`ventes-filtre`)
+  statutsVue = undefined, onStatutsVue = null, transporteurDe = null }) {   // (4 déc., lot reprise-ecrans-natif) le filtre Statut retenu de l'écran (`ventes-filtre`)
   const rangees = React.useMemo(() => (Array.isArray(lignes) ? lignes.map((l) => {
     const mot = l.etat ? motEtat(l.etat) : '';
     return { ...l, v: l, titre: l.titre, photo: typeof l.photo === 'string' ? l.photo : '', statut: categorieVente(mot), statutLibelle: mot,
@@ -44,6 +44,7 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
       texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num + ' ' + l.num : '', l.compte, nomSite(l.site), l.tr && l.tr.nom, l.id].filter(Boolean).join(' '),
       prixGrille: prix(l), attrs: { 'data-vt-site': l.site, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-annul-motif': l.annul ? l.annul.motif : undefined, 'data-ordre-t': l.t != null ? String(l.t) : '' } };
   }) : lignes), [lignes, motEtat, nomSite, prix]);
+  const trDe = (l) => (transporteurDe ? transporteurDe(l.v) : l.tr);   // (31 déc., v19-ventes) la règle de Colis, par SON n° de transaction
   const colonnes = [
     // (20 nov.) « Achat » : relier CETTE vente à son achat (son toucher), ou voir l'achat relié — src/natif/ecrans/celluleAchat.jsx.
     ...(achatDe ? [{ cle: 'achat', libelle: tr('vt.col.achat'), tri: (l) => { const a = achatDe(l.v); return a ? (a.relie ? 1 : 0) : null; }, rendu: (l) => { const a = achatDe(l.v); return celluleAchat(a ? { ...a, titre: a.titre || l.titre } : null, Icon); } }] : []),
@@ -56,8 +57,8 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
     ...(netDe ? [{ cle: 'net', libelle: tr('cr.col.net'), num: true, tri: (l) => { const n = netDe(l.v); return n && n.c != null ? n.c : null; },
       rendu: (l) => { const n = netDe(l.v); if (!n || n.etat === 'annulee') return null; return <span data-vt-net={n.c == null ? '' : String(n.c)} data-vt-net-etat={n.etat}>{texteNet(n.c, n.etat, euros || undefined)}</span>; } }] : []),
     { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => quandOuRien(l.t) },   // (18 déc.) « il y a 4 h », comme Kops
-    { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), tri: (l) => (l.tr && l.tr.nom) || null,
-      rendu: (l) => (l.tr && l.tr.nom ? <span className="n-tt-transporteur" data-transporteur={l.tr.cle || ''}>{logoTransporteur(l.tr)}<span>{l.tr.nom}</span></span> : null) },
+    { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), tri: (l) => { const t = trDe(l); return (t && t.nom) || null; },
+      rendu: (l) => { const t = trDe(l); return t && t.nom ? <span className="n-tt-transporteur" data-transporteur={t.cle || ''}>{logoTransporteur(t)}<span>{t.nom}</span></span> : null; } },
     { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => CATEGORIES_VENTE.indexOf(l.statut) },
     // (29 nov., lot factures-acheteur — Julien : « à côté de la vente, appuyer sur « Envoyer la facture à l'acheteur » ») La cellule
     // vient de l'app (`factureDe`, src/FactureAcheteur.jsx) : un compte Pro seulement ; rien ailleurs. Une VUE : aucune règle ici.
