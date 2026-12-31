@@ -45,12 +45,24 @@ function fond({ lignes = { widget_stats: widget() }, store = {}, ko: lectureRate
   f.ctx.compteConnecte = async () => uid;
   f.ctx.loginDe = async (x) => (String(x) === '111' ? 'shop_x' : '');
   f.lectures = lectures;
-  f.etat = (url = 'https://www.vinted.fr/member/1', tab = 7) => f.envoyer({ from: 'vrm-badge', action: 'etat' }, { tab: { id: tab, url } });
+  // (31 déc., <un-compte-regle> — Julien : « dans l'extension où le compte Vinted est connecté, il n'y ait vraiment que les gens du compte
+  //   Vinted connecté. Pas les autres. ») Le panneau ne montre ni ne LIT plus ce résumé de TOUS les comptes (section Z) ; la règle
+  //   `moisPourCarte` reste, exécutée ici sur le compte que l'état de la carte a prouvé.
+  f.etatBrut = (url = 'https://www.vinted.fr/member/1', tab = 7) => f.envoyer({ from: 'vrm-badge', action: 'etat' }, { tab: { id: tab, url } });
+  f.etat = async (url = 'https://www.vinted.fr/member/1', tab = 7) => { const e = await f.etatBrut(url, tab); if (!e || !e.ok) return e;
+    return Object.assign({}, e, { mois: e.vrm && e.vrm.connecte === true ? await f.ctx.moisPourCarte(e.plateforme, e.site, tab).catch(() => null) : null }); };
   return f;
 }
 const lecturesMois = (f) => f.lectures.filter((u) => /widget_stats/.test(u));
 
 (async () => {
+  console.log('Z. (31 déc.) Le panneau du compte de l\'onglet : ni ce résumé de tous les comptes, ni sa lecture');
+  await essaie('Z', async () => {
+    const f = fond();
+    const e = await f.etatBrut();
+    dit(!!(e && e.ok) && e.mois === null, 'etat : `mois` toujours null (le résumé compte tous les comptes)', JSON.stringify(e && e.mois));
+    dit(lecturesMois(f).length === 0, 'aucune lecture de `widget_stats` pour la carte', String(lecturesMois(f).length));
+  });
   console.log('A. Les chiffres publiés par l\'app, une requête projetée');
   await essaie('A', async () => {
     const f = fond();
@@ -77,7 +89,7 @@ const lecturesMois = (f) => f.lectures.filter((u) => /widget_stats/.test(u));
     const e = await f.etat();
     dit(lecturesMois(f).length === 2 && e.mois && e.mois.ca === 1500, 'après 15 min : relue, le nouveau chiffre', `${lecturesMois(f).length} · ${JSON.stringify(e.mois)}`);
     // Lecture ratée, rien en mémoire : « pas su », et pas de nouvelle tentative avant 15 min.
-    const g = fond({ ko: true });
+    const g = fond({ ko: (u) => /widget_stats/.test(u) });   // (31 déc.) la lecture du résumé seule ratée : l'état de la carte (lu avant elle) n'arme plus le coupe-circuit de la base
     const e1 = await g.etat(); const e2 = await g.etat();
     dit(e1.mois === null && e2.mois === null, 'lecture ratée sans copie : rien affiché (pas su, jamais 0)', JSON.stringify([e1.mois, e2.mois]));
     dit(lecturesMois(g).length === 1, 'lecture ratée : pas de nouvel essai avant 15 min', String(lecturesMois(g).length));

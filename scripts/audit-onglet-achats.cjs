@@ -4,8 +4,10 @@
 //  Julien : « dans l'extension les favoris, les annonces, les ventes et les achats […] un onglet achat dédié, avec déjà
 //  tous les achats des comptes, comme ça on voit si l'extension capte bien ». Le VRAI background.js (`_fond-vm.cjs`)
 //  sur une fausse base À LA FORME RÉELLE (scripts/bancs/_onglet-achats-donnees.cjs, tout inventé) :
-//   A. tous ses comptes Vinted, le compte de l'onglet d'abord, puis les autres (le plus récent achat d'abord) ;
-//      du plus récent au plus ancien dans chaque groupe ;
+//   A. ⚠️ 31 déc. (Julien : « dans l'extension où le compte Vinted est connecté, il n'y ait vraiment que les gens du compte Vinted
+//      connecté. Pas les autres. ») <un-compte-regle> : SEUL le compte de l'onglet (remplace « tous ses comptes » du 21 déc.) — les
+//      autres ne sont ni rendus ni lus ; leurs règles (expédié, annulé, Kops par suivi, jamais lu) se jugent onglet ouvert sur EUX ;
+//      du plus récent au plus ancien dans le groupe ;
 //   B. une lecture honnête : lu (heure), jamais lu (aucune liste ⇒ jamais « aucun achat »), base muette ⇒ « pas su »
 //      (jamais `[]` présenté comme lu, §4.1) ; le compte de l'onglet périmé est relu dans le budget (`retourSurVinted`) ;
 //   C. l'état d'un achat : point relais avec SON point et SON code (par n° de transaction), reçu, payé — `needs_action`
@@ -38,12 +40,14 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(!pro.absente && r && r.ok === true, 'le fond répond à « carteAchats »', pro.absente ? 'carteAchats absente' : r);
   const G = (r && r.groupes) || [];
   const g = (id) => G.find((x) => x.id === id) || { achats: [], lecture: {} };
-  dit(G.map((x) => x.id).join(',') === '111,222,333', 'A : TOUS ses comptes, celui de l’onglet d’abord, puis le plus récent achat', G.map((x) => x.id));
-  dit(g('111').ici === true && g('222').ici === false, 'A : le compte de l’onglet est marqué « ici », et lui seul');
+  dit(G.map((x) => x.id).join(',') === '111', 'A : SEUL le compte de l’onglet (aucun autre compte rendu)', G.map((x) => x.id));
+  dit(g('111').ici === true && !JSON.stringify(r).includes('paul_achats') && !JSON.stringify(r).includes('lea_achats') && !/500200\d|achat_kops_4/.test(JSON.stringify(r)), 'A : le compte de l’onglet est marqué « ici » ; aucun nom, achat ni compte Kops d’un autre compte', G.map((x) => x.id));
+  const p222 = await fondAchats({ src: SRC, plan: 'pro', connecte: '222' }), p333 = await fondAchats({ src: SRC, plan: 'pro', connecte: '333' }), p444 = await fondAchats({ src: SRC, plan: 'pro', connecte: '444' });
+  const gA = (p, id) => ((p.rep && p.rep.groupes) || []).find((x) => x.id === id) || { achats: [], lecture: {} };
   const dates = g('111').achats.map((a) => a.date);
   dit(dates.length === 4 && dates.every((d, i) => i === 0 || dates[i - 1] >= d), 'A : du plus récent au plus ancien dans le groupe', dates);
   dit(g('111').lecture.etat === 'lu' && Number(g('111').lecture.at) > 0 && g('111').total === 31, 'B : lu, avec son heure et le total lu (31)', g('111').lecture);
-  dit(g('333').lecture.etat === 'jamais' && g('333').achats.length === 0 && g('333').total === null, 'B : jamais lu ⇒ « jamais », total inconnu (pas 0)', g('333'));
+  dit((gA(p333, '333').lecture.etat === 'jamais' || (gA(p333, '333').lecture.etat === 'en-cours' && gA(p333, '333').lecture.avant === 'jamais')) && gA(p333, '333').achats.length === 0 && gA(p333, '333').total === null, 'B : (onglet sur 333) jamais lu ⇒ « jamais », total inconnu (pas 0)', gA(p333, '333'));
   dit(pro.relus.length === 0, 'B : un compte de l’onglet lu il y a 10 min n’est pas relu', pro.relus);
   const a1 = g('111').achats.find((a) => a.tx === '5001001') || {};
   dit(a1.etat === 'relais' && a1.code === '482913' && a1.relais === 'Tabac du Port, Vannes' && a1.suivi === 'MR48291300' && a1.transporteur === 'Mondial Relay', 'C : au point relais, SON point, SON code, SON suivi (par n° de transaction)', a1);
@@ -51,16 +55,17 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(a3.etat === 'paye', 'C : `needs_action` + « bordereau envoyé au vendeur » sur un ACHAT ⇒ payé (jamais expédié)', a3.etat);
   dit((g('111').achats.find((a) => a.tx === '5001002') || {}).etat === 'recu', 'C : « Commande finalisée » (completed) ⇒ reçu');
   dit((g('111').achats.find((a) => a.tx === '5001004') || {}).etat === 'pas_su', 'C : statut jamais vu ⇒ « pas su », jamais deviné');
-  dit((g('222').achats.find((a) => a.tx === '5002001') || {}).etat === 'expedie' && (g('222').achats.find((a) => a.tx === '5002002') || {}).etat === 'annule', 'C : en transit ⇒ expédié ; annulée ⇒ annulé (même avec un code rangé)');
+  dit((gA(p222, '222').achats.find((a) => a.tx === '5002001') || {}).etat === 'expedie' && (gA(p222, '222').achats.find((a) => a.tx === '5002002') || {}).etat === 'annule', 'C : (onglet sur 222) en transit ⇒ expédié ; annulée ⇒ annulé (même avec un code rangé)');
   const k2 = (g('111').achats.find((a) => a.tx === '5001002') || {});
   dit(r && r.kops && r.kops.etat === 'oui' && k2.kops && k2.kopsPar === 'tx', 'D : Kops relié par n° de transaction (offre à 20 €)', k2.kops || (r && r.kops));
-  const k3 = (g('222').achats.find((a) => a.tx === '5002001') || {});
+  const k3 = (gA(p222, '222').achats.find((a) => a.tx === '5002001') || {});
   dit(k3.kops && k3.kopsPar === 'suivi', 'D : Kops relié par n° de suivi (aucun n° de transaction chez Kops)', k3);
   const a4 = g('111').achats.find((a) => a.tx === '5001004') || {};
   dit(!a1.kops && !a4.kops && ['5009999', '5009998'].every((tx) => (g('111').kopsSeuls || []).some((k) => k.tx === tx)), 'D : le MÊME TITRE ne relie rien, même unique (montré à part, sous son compte)', { a1: a1.kops, a4: a4.kops, seuls: g('111').kopsSeuls });
-  const seuls444 = ((r && r.kops && r.kops.seuls) || []).find((x) => x.compteId === '444') || { achats: [] };
-  dit(seuls444.achats.some((k) => k.cle === 'item:88002' && k.ambigu === true) && !g('111').achats.concat(g('222').achats).some((a) => a.kops && a.kops.cle === 'item:88002'), 'D : un code porté par deux achats ne relie rien (ambigu)', seuls444);
-  dit(seuls444.achats.some((k) => k.code === 'K7Q2Z9' && k.point === 'Relais Pickup Gare'), 'D : un compte vu seulement par Kops a son groupe (point et code)', seuls444);
+  dit(!((r && r.kops && r.kops.seuls) || []).some((x) => x.compteId === '444'), 'D : un compte vu seulement par Kops (444) n’est PAS montré dans le panneau d’un autre compte', r && r.kops && r.kops.seuls);
+  const seuls444 = { achats: gA(p444, '444').kopsSeuls || [] };
+  dit(seuls444.achats.some((k) => k.cle === 'item:88002') && !gA(p444, '444').achats.some((a) => a.kops && a.kops.cle === 'item:88002'), 'D : (onglet sur 444) un code porté par deux achats ne relie rien (montré à part)', seuls444);
+  dit(seuls444.achats.some((k) => k.code === 'K7Q2Z9' && k.point === 'Relais Pickup Gare'), 'D : (onglet sur 444, vu seulement par Kops) son groupe Kops : point et code', seuls444);
 
   console.log('— G : « Dans Kops, pas encore relié » — la ressemblance PROPOSE, SON toucher relie (§5)');
   const s111 = g('111').kopsSeuls || [];
@@ -98,7 +103,7 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   console.log('— B : base muette, compte de l’onglet périmé');
   const ko1 = await fondAchats({ src: SRC, plan: 'pro', baseKO: true });
   const gk = (ko1.rep && ko1.rep.groupes) || [];
-  dit(gk.length === 3 && gk.every((x) => x.lecture.etat === 'pas-su' && x.achats.length === 0), 'B : base muette ⇒ chaque compte « pas su », jamais « jamais lu » ni « aucun »', gk.map((x) => x.lecture));
+  dit(gk.length === 1 && gk.every((x) => x.lecture.etat === 'pas-su' && x.achats.length === 0), 'B : base muette ⇒ le compte de l’onglet « pas su », jamais « jamais lu » ni « aucun »', gk.map((x) => x.lecture));
   const vieux = await fondAchats({ src: SRC, plan: 'pro', iciVieux: true });
   const gv = ((vieux.rep && vieux.rep.groupes) || []).find((x) => x.id === '111') || { lecture: {} };
   dit(gv.lecture.etat === 'en-cours' && gv.lecture.avant === 'lu' && vieux.relus.length === 1, 'B : le compte de l’onglet lu il y a 5 h est relu (budget de lecture) et dit « en cours »', { l: gv.lecture, relus: vieux.relus });

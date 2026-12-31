@@ -5171,7 +5171,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // notifications du téléphone restent) ; un onglet rangé, un lien ou un état d'avant qui la nomme retombe sur Accueil.
   const ONGLETS5 = ['accueil', 'messages', 'regleoffres', 'annonces', 'publier', 'favoris', 'ventes', 'achats', 'automatisations', 'file', 'sante', 'parrainage', 'parametres', 'activite', 'emails', 'cloud', 'statistiques', 'comptabilite', 'stock', 'moncompte', 'abonnement'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
   let ficheOuverte = '';   // 'a:{id}' (une annonce) ou 'v:{tx}' (une vente) dépliée — une à la fois
-  let menuCompteOuvert = false, ongletListe = 'accueil', porteeTous = false, listes = null, listesAt = 0, listesRateAt = 0, listesParti = 0, listesMuettes = false, listesEnVol = false, listesErreur = '';
+  let ongletListe = 'accueil', listes = null, listesAt = 0, listesRateAt = 0, listesParti = 0, listesMuettes = false, listesEnVol = false, listesErreur = '';
   // 12 déc. (Julien : « cinq onglets ») — PANNEAU SIMPLE : la barre a Accueil · Favoris · Annonces · Ventes · Messages (+ Paramètres en
   //    bas). « Automatisations » vit DANS Paramètres (la page reste, ouverte depuis Paramètres) ; « File d'actions » devient la bande
   //    du haut (seulement quand quelque chose tourne) et « Santé » une ligne de l'Accueil : un onglet rangé qui les nomme est
@@ -5239,11 +5239,22 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const eur9 = (n) => (n == null || !Number.isFinite(Number(n)) ? null : Number(n).toLocaleString(LOC6(), { style: 'currency', currency: 'EUR' }));
   // 5.813 (audit du panneau) LE BÉNÉFICE DIT SON ÂGE : l'app l'a calculé il y a plus d'un jour et il y a eu des ventes depuis (ou « pas su ») ⇒
   let calcVol9 = false;
+  // <un-compte-regle> (31 déc., Julien : « il n'y ait vraiment que les gens du compte Vinted connecté ») LE VENDU ET LE BÉNÉFICE DE CE
+  //   COMPTE, 30 jours de Paris : SES ventes lues (`vf`, la règle de l'app), le prix d'achat posé sur l'annonce VENDUE (son identifiant,
+  //   jamais le titre). Jamais le chiffre que l'app publie pour tous les comptes. Pas lu ⇒ null (« — ») ; une vente au montant pas lu, ou
+  //   une liste plus courte que la période ⇒ « au moins ».
   function benef9() {
-    const x = chiffres9 && chiffres9.benefice; if (!x) return null;
-    const age = Number(x.at) > 0 ? Date.now() - Number(x.at) : Infinity; if (!x.neuves && x.neuves !== null || age < 864e5) return x;
-    if (calcKo9 && Date.now() - calcKo9 < 600000 && !calcVol9) return Object.assign({}, x, { perime: x.neuves > 0 && age > 7 * 864e5, enVol: false, dit: TU('mz_calcul_ko') });
-    return Object.assign({}, x, { perime: x.neuves > 0 && Number(x.at) > 0 && age > 7 * 864e5, enVol: calcVol9, dit: Number(x.at) > 0 ? TU('mz_calcule_le', { d: new Date(Number(x.at)).toLocaleDateString(LOC6(), { day: 'numeric', month: 'long' }) }) : TU('mz_calcul_date') });
+    const l = lues9(listes), v = l && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste : null;
+    if (!v || (l.plateforme === 'vinted' && v.some((x) => x.vf === undefined))) return null;
+    const cles = Array.from({ length: 30 }, (_, i) => jourP9(Date.now() - (29 - i) * 864e5)), dans = new Set(cles);
+    const fen = v.filter((x) => Number(x.date) > 0 && dans.has(jourP9(Number(x.date))));
+    const ok = fen.filter((x) => (x.vf !== undefined ? x.vf === true : x.etat !== 'annulee' && x.vendue !== false));
+    const an = (l.annonces && [...(l.annonces.toutes || []), ...(l.annonces.enVente || [])]) || [], achatDe = new Map(an.filter((a) => Number(a.achat) > 0).map((a) => [String(a.id), Number(a.achat)]));
+    const eurDe = (x) => Number(x.vf === true ? x.vfEur : x.prix) || 0, coutDe = (x) => (x.item && achatDe.has(String(x.item)) ? achatDe.get(String(x.item)) : null);
+    const avecC = ok.filter((x) => coutDe(x) != null), net = avecC.length ? Math.round(avecC.reduce((t, x) => t + eurDe(x) - coutDe(x), 0) * 100) / 100 : null;
+    const plusVieille = v.reduce((m, x) => (Number(x.date) > 0 ? Math.min(m, Number(x.date)) : m), Infinity), coupee = Number(l.ventes.total) > v.length && jourP9(plusVieille) >= cles[0];
+    const jours = cles.map((k) => { const lj = ok.filter((x) => jourP9(Number(x.date)) === k), c = lj.filter((x) => coutDe(x) != null); return { j: k.slice(8) + '/' + k.slice(5, 7), ca: lj.reduce((t, x) => t + eurDe(x), 0), net: c.length ? Math.round(c.reduce((t, x) => t + eurDe(x) - coutDe(x), 0) * 100) / 100 : null }; });
+    return { n: ok.length, ca: Math.round(ok.reduce((t, x) => t + eurDe(x), 0) * 100) / 100, nCout: avecC.length, net, fraisInconnus: 0, at: Number(l.ventes.lu) || null, jours, auMoins: coupee || fen.some((x) => x.vf === null), compte: true };
   }
   // (30 déc., Julien : « on voit pas notre chiffre d'affaires journalier partout ») LE VENDU DU JOUR — 31 déc. (audit #1) UNE règle pour l'en-tête
   //   (Accueil, Ventes), la colonne et la pastille : 1) l'app a publié le jour (`vrm_benefice_jours`, tous ses comptes, lus par `accueilChiffres`)
@@ -5252,19 +5263,19 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const jourP9 = (t) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)); } catch (_) { return new Date(t).toDateString(); } };
   // Les ventes du jour de Paris de CE compte (la règle de l'app, `vf`) : null = pas su (liste pas lue, ou une ligne sans `vf` sur Vinted) ;
   //   { n, ca, auMoins } — `auMoins` : une vente du jour dont l'argent ne se lit pas (vf null). Accueil et le vendu du jour la partagent.
-  function ventesJour9(l) {
-    const a = jourP9(Date.now()), j = l && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => Number(x.date) > 0 && jourP9(Number(x.date)) === a) : null;
+  function ventesJour9(l, t) {
+    const a = jourP9(t || Date.now()), j = l && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => Number(x.date) > 0 && jourP9(Number(x.date)) === a) : null;
     if (!j || (l.plateforme === 'vinted' && j.some((x) => x.vf === undefined))) return null;
     const ok = j.filter((x) => (x.vf !== undefined ? x.vf === true : x.etat !== 'annulee' && x.vendue !== false));
     return { n: ok.length, ca: Math.round(ok.reduce((t, x) => t + (Number(x.vf === true ? x.vfEur : x.prix) || 0), 0) * 100) / 100, auMoins: j.some((x) => x.vf === null) };
   }
   function vendu9() {
-    if (LISTES || !enPro9()) return undefined; lireChiffres9(); const x = chiffres9 && chiffres9.benefice;
-    if (x && x.auj) { const m = Number(x.at) > 0 ? Math.round((Date.now() - Number(x.at)) / 60000) : null;
-      return { ca: x.auj.ca, n: x.auj.n, hier: x.hier ? x.hier.ca : null, age: m == null || m < 180 ? '' : TU('vj_calcule', { d: TU(m < 2880 ? 'd_h' : 'd_j', { n: m < 2880 ? Math.round(m / 60) : Math.round(m / 1440) }) }) }; }
-    const c = ventesJour9(lues9(listes)), nom = (listes && listes.compte && listes.compte.nom) || '';
-    if (c && c.n) return { ca: c.ca, n: c.n, hier: null, age: '', auMoins: true, compte: nom };
-    return { pasSu: TU(calcKo9 && Date.now() - calcKo9 < 600000 ? 'mz_calcul_ko' : 'vj_ps') };
+    if (LISTES || !enPro9()) return undefined;
+    // <un-compte-regle> (31 déc.) le vendu du jour de CE compte seul (jamais le chiffre de tous les comptes) ; « au moins » seulement
+    //   pour une vente de CE compte dont l'argent ne se lit pas. Ventes pas lues ⇒ « — ».
+    const l = lues9(listes), c = ventesJour9(l), h = ventesJour9(l, Date.now() - 864e5), nom = (listes && listes.compte && listes.compte.nom) || '';
+    if (c) return { ca: c.ca, n: c.n, hier: h && !h.auMoins ? h.ca : null, age: '', auMoins: !!c.auMoins, compte: nom };
+    return { pasSu: TU('au_pas_su') };
   }
   const eurV9 = (n) => (n == null ? '—' : Number(n).toLocaleString(LOC6(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 }));
   const nV9 = (v) => (v && !v.pasSu ? TU(v.n === 1 ? 'vj_n_1' : 'vj_n', { n: v.n }) : '');
@@ -5273,12 +5284,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function venduTete9() { const v = vendu9(); if (!v || v.pasSu) return v; const dl = v.hier == null ? null : Math.round((v.ca - v.hier) * 100) / 100;
     return { brut: v.ca, ca: caV9(v), n: nV9(v), delta: dl == null ? '' : (dl > 0 ? '+' : dl < 0 ? '−' : '±') + eurV9(Math.abs(dl)), hausse: dl > 0, age: v.age, auMoins: !!v.auMoins, compte: v.compte }; }
   // L'en-tête « Vendu aujourd'hui » (Accueil, Ventes) ; `droite` : le geste principal de la page. Pas su ⇒ UNE ligne (« — », la raison, Recalculer).
-  const heroVendu9 = (V, droite) => (V === undefined ? '' : V && V.pasSu ? `<section class="vh9" data-mz-vendu="" data-vh9-ps><div><span>${esc(TU('vj_titre'))}</span><p><b>—</b><small data-vj-raison>${esc(V.pasSu)}</small><button type="button" class="vu-lien" data-mz-calculer${calcVol9 ? ' disabled' : ''}>${esc(TU(calcVol9 ? 'mz_calcul_vol' : 'mz_calculer'))}</button></p></div>${droite || ''}</section>`
-    : `<section class="vh9" data-mz-vendu="${V ? V.brut : ''}"${V && V.auMoins ? ' data-vh9-partiel' : ''}><div><span>${esc(TU('vj_titre'))}</span><p><b>${V ? esc(V.ca) : '—'}</b>${V ? `<i>${esc(V.n)}</i>` : ''}</p><small>${esc(V && V.auMoins ? TU('mz_portee_compte', { c: V.compte || '—' }) : TU('mz_portee_tous'))}${V && V.delta ? ` · <em${V.hausse ? ' data-hausse' : ''}>${esc(V.delta)}</em> ${esc(TU('vj_hier'))}` : ''}${V && V.age ? ' · ' + esc(V.age) : ''}</small></div>${droite || ''}</section>`);
+  const heroVendu9 = (V, droite) => (V === undefined ? '' : V && V.pasSu ? `<section class="vh9" data-mz-vendu="" data-vh9-ps><div><span>${esc(TU('vj_titre'))}</span><p><b>—</b><small data-vj-raison>${esc(V.pasSu)}</small></p></div>${droite || ''}</section>` : `<section class="vh9" data-mz-vendu="${V ? V.brut : ''}"${V && V.auMoins ? ' data-vh9-partiel' : ''}><div><span>${esc(TU('vj_titre'))}</span><p><b>${V ? esc(V.ca) : '—'}</b>${V ? `<i>${esc(V.n)}</i>` : ''}</p><small>${esc(TU('mz_portee_compte', { c: (V && V.compte) || '—' }))}${V && V.delta ? ` · <em${V.hausse ? ' data-hausse' : ''}>${esc(V.delta)}</em> ${esc(TU('vj_hier'))}` : ''}${V && V.age ? ' · ' + esc(V.age) : ''}</small></div>${droite || ''}</section>`);
   // La colonne (et, au téléphone, l'étiquette à côté du compte) : jamais sur Accueil ni Ventes, qui l'ont en tête (un nombre, une fois par écran).
   //   Pas su : la colonne dit « — » et la raison ; l'étiquette du téléphone se tait (une pastille « — » ne dit rien et prend la ligne).
   function venduCol9(cle, cl) { const v = vendu9(); if (v === undefined || cle === 'accueil' || cle === 'ventes' || (v.pasSu && cl !== 'vj6')) return '';
-    return `<button type="button" class="${cl}" data-onglet-b="ventes" data-vj="${v.pasSu ? '' : v.ca}"${v.auMoins ? ' data-vj-partiel' : ''} title="${esc(TU('vj_titre') + (v.age ? ' · ' + v.age : '') + (v.pasSu ? ' · ' + v.pasSu : v.auMoins ? ' · ' + TU('mz_portee_compte', { c: v.compte || '—' }) : ''))}"><span>${esc(TU(cl === 'vj6' ? 'vj_titre' : 'v6_aujourdhui'))}</span><b>${esc(v.pasSu ? '—' : cl === 'vj6' ? caV9(v) : (v.auMoins ? '≥ ' : '') + eurV9(v.ca))}</b><small>${esc(v.pasSu || nV9(v))}</small></button>`; }
+    return `<button type="button" class="${cl}" data-onglet-b="ventes" data-vj="${v.pasSu ? '' : v.ca}"${v.auMoins ? ' data-vj-partiel' : ''} title="${esc(TU('vj_titre') + (v.age ? ' · ' + v.age : '') + (v.pasSu ? ' · ' + v.pasSu : ' · ' + TU('mz_portee_compte', { c: v.compte || '—' })))}"><span>${esc(TU(cl === 'vj6' ? 'vj_titre' : 'v6_aujourdhui'))}</span><b>${esc(v.pasSu ? '—' : cl === 'vj6' ? caV9(v) : (v.auMoins ? '≥ ' : '') + eurV9(v.ca))}</b><small>${esc(v.pasSu || nV9(v))}</small></button>`; }
   let calcKo9 = 0;   // le dernier « Recalculer » n'a pas abouti : dit pendant 10 min, jamais en silence
   function calculer9() {
     if (calcVol9) return; calcVol9 = true; rendre();
@@ -5288,9 +5298,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-mz-calculer]') : null; if (!b) return; ev.stopPropagation(); calculer9(); }, true);
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-refus-changer]') : null; if (!b) return; ev.stopPropagation(); changerCompte = true; formulaireDemande = true; doigt = true; rendre(); focaliser(); }, true);
   // (30 déc., refonte « carré ») VENTES : en tête le vendu du jour ; puis les 30 jours en cases — vendu, bénéfice, panier moyen (le vendu ÷ le
-  //   nombre, des mêmes cumuls publiés) — « tous tes comptes » dit une fois, au-dessus. Hors Pro : les cadenas d'avant, inchangés.
+  //   nombre) — 31 déc. (<un-compte-regle>) : ceux de CE compte, dits une fois au-dessus (« Ce compte : … »). Hors Pro : les cadenas d'avant.
   function bandeVentes9() { if (enPro9()) lireChiffres9(); const x = benef9(), ko = !x || x.perime, pro = enPro9() && !horsPro9();
-    const h = bande9(pro ? [[TU('vj_vendu'), 'comptabilite', ko ? null : eur9(x.ca), [ko ? '' : TU(x.n === 1 ? 'vj_n_1' : 'vj_n', { n: x.n }), x && x.dit].filter(Boolean).join(' · ')], [TU('ve9_benefice'), 'statistiques', !ko && x.nCout ? eur9(x.net) : null, x ? (!ko && x.nCout && x.net == null && x.fraisInconnus > 0 ? TU('mz_frais_pas_lus', { n: x.fraisInconnus }) : TU('mz_benefice_sur', { n: x.nCout, m: x.n })) : ''], [TU('vj_panier'), 'statistiques', !ko && x.n ? eur9(x.ca / x.n) : null, '']]
+    const h = bande9(pro ? [[TU('vj_vendu'), 'comptabilite', ko ? null : x.auMoins ? TU('ls_au_moins', { v: eur9(x.ca) }) : eur9(x.ca), [ko ? '' : TU(x.n === 1 ? 'vj_n_1' : 'vj_n', { n: x.n }), x && x.dit].filter(Boolean).join(' · ')], [TU('ve9_benefice'), 'statistiques', !ko && x.nCout ? eur9(x.net) : null, x ? (!ko && x.nCout && x.net == null && x.fraisInconnus > 0 ? TU('mz_frais_pas_lus', { n: x.fraisInconnus }) : TU('mz_benefice_sur', { n: x.nCout, m: x.n })) : ''], [TU('vj_panier'), 'statistiques', !ko && x.n ? eur9(x.ca / x.n) : null, '']]
       : [[TU('pg9_ca'), 'comptabilite'], [TU('pg9_benefice'), 'statistiques'], ...(aExp31() ? [[TU('ve9_num_auto'), 'stock']] : [])]);
     const t = h && pro ? `${heroVendu9(venduTete9())}<h3 class="vb9-t">${esc(TU('vj_30j'))}</h3>` : '';
     return t + (x && x.dit && enPro9() ? h.replace(/<\/div>$/, () => `<button type="button" class="ve9 ve9-c" data-mz-calculer${calcVol9 ? ' disabled' : ''}>${esc(TU(calcVol9 ? 'mz_calcul_vol' : 'mz_calculer'))}</button></div>`) : h); }
@@ -5318,7 +5328,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // 5.817 : « Offres » n'est plus un écran — un onglet rangé, un lien ou un bouton qui le nomme ouvre Messages, filtre « Avec offre ».
   const ongletMigre6 = (k) => (k === 'offres' ? (tcGroupe = 'offre', msgCherche = '', 'messages') : Object.prototype.hasOwnProperty.call(MIGRE_ONGLET6, k) ? MIGRE_ONGLET6[k] : k);
-  try { chrome.storage.local.get(['vrmCarteOnglet', 'vrmCartePortee'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} g = g || {}; const k = ongletMigre6(g.vrmCarteOnglet); if (k !== g.vrmCarteOnglet && ONGLETS5.includes(k)) { try { chrome.storage.local.set({ vrmCarteOnglet: k }); } catch (_) {} } if (ONGLETS5.includes(k) && !hote.hasAttribute('data-lien-panneau')) ongletListe = k; if (g.vrmCartePortee === 'tous') porteeTous = true; }); } catch (_) {}
+  try { chrome.storage.local.get(['vrmCarteOnglet'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} g = g || {}; const k = ongletMigre6(g.vrmCarteOnglet); if (k !== g.vrmCarteOnglet && ONGLETS5.includes(k)) { try { chrome.storage.local.set({ vrmCarteOnglet: k }); } catch (_) {} } if (ONGLETS5.includes(k) && !hote.hasAttribute('data-lien-panneau')) ongletListe = k; }); } catch (_) {}
   // (28 déc.) dans la langue du panneau — écrite SEULE (audit-panneau-vrai l'exécute hors du panneau : sans `U`, le français d'avant).
   const eurosL = (n) => { const x = Number(n); if (!(x > 0)) return '—'; const c = Math.round(x * 100); let l = 'fr'; try { l = (U.langue && U.langue()) || 'fr'; } catch (_) { l = 'fr'; } const fr = () => (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + '\u00a0€'; if (l === 'fr') return fr(); try { return (c / 100).toLocaleString({ en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' }[l] || 'fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }); } catch (_) { return fr(); } };
   // 5.409 (captures « Commandes » de Vintex) : l'état en mots clairs — « Action requise : à expédier » en ambre, le reste neutre.
@@ -5369,14 +5379,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   function chargerListes(force) {
     if ((listesEnVol && Date.now() - listesParti < 25000) || !vivant()) return;   // (27 déc.) une demande restée sans réponse n'empêche plus les suivantes
-    if (!force && listes && Date.now() - listesAt < 60000 && (!porteeTous || Array.isArray(listes.autres))) return;
+    if (!force && listes && Date.now() - listesAt < 60000) return;
     // (27 déc.) Une lecture ratée se retente 8 s plus tard, jamais en boucle : chaque échec redessinait le panneau, qui redemandait aussitôt.
     if (!force && listesRateAt && Date.now() - listesRateAt < 8000) return;
     listesEnVol = true; listesParti = Date.now(); listesErreur = '';
     const attenteL = setTimeout(() => { if (listesEnVol && !listesMuettes && !listesLentes && Date.now() - listesAt > 60000) { listesLentes = true; if (carte.classList.contains('on')) rendre(); } }, MUET_APRES_MS + 1000),
       finL = setTimeout(() => { if (listesEnVol && !listesMuettes && Date.now() - listesAt > 60000) { listesLentes = false; listesMuettes = true; if (carte.classList.contains('on')) rendre(); } }, LISTES_FINAL_MS);
     try {
-      chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'carteListes', tous: porteeTous, nMsg: msgN }, (r) => {
+      chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'carteListes', nMsg: msgN }, (r) => {
         void chrome.runtime.lastError;
         listesEnVol = false; listesLentes = false; clearTimeout(attenteL); clearTimeout(finL);
         const vides = !!(r && r.ok && r.plateforme === 'vinted' && r.compte && r.annonces === null && r.ventes === null);
@@ -6454,7 +6464,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     try {
       chrome.storage.local.get('vrmActionEnCours', (g) => {
         void chrome.runtime.lastError;
-        const a = g && g.vrmActionEnCours && g.vrmActionEnCours.v === 1 ? g.vrmActionEnCours : null;
+        // <un-compte-regle> (31 déc.) : le geste d'un AUTRE compte (ou d'un compte pas su) n'est pas montré ici.
+        const ici = etat && etat.plateforme === 'vinted' && etat.site && etat.site.id ? String(etat.site.id) : '';
+        const a = g && g.vrmActionEnCours && g.vrmActionEnCours.v === 1 && ici && String(g.vrmActionEnCours.uid) === ici ? g.vrmActionEnCours : null;
         modifEtat = a;
         const sig = a && (a.modif || a.repub) ? JSON.stringify([a.uid, a.actif, a.enCours, a.fait, a.total, a.modif || null, a.repub || null, (a.bilan || []).map((b) => [b.id, b.ok, b.at])]) : '';
         if (sig === modifSig) return;
@@ -10132,17 +10144,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       ${cadConfirme ? '' : `<div class="outils"><button type="button" class="vu-lien" data-cad-defaut>${esc(TU('cd_defaut'))}</button><button type="button" class="vu-btn vu-plein" data-cad-enregistrer${cadEnVol || !cadBrouillon ? ' disabled' : ''}>${esc(TU('ra_enregistrer'))}</button></div>`}
     </section>`;
   }
-  function autresHtml() {
-    if (!porteeTous) return '';
-    if (!listes || !Array.isArray(listes.autres)) return `<div class="val gris" role="status">${esc(TU('sx_aut_charge'))}</div>`;
-    if (!listes.autres.length) return `<div class="val gris" data-autres="0">${esc(TU('sx_aut_vide'))}</div>`;
-    return `<div class="autres" data-autres="${listes.autres.length}">${listes.autres.map((c) => {
-      const a = c.annonces, v = c.ventes;
-      const lignes = ongletListe === 'ventes' ? (v ? v.liste.map((x) => `<li class="rang">${vignette('')}<span class="mil"><span class="ti">${esc(x.titre)}</span><span class="me">${esc(ETAT_VENTE[x.etat] || '')}</span></span><span class="px">${esc(eurosL(x.prix))}</span></li>`) : [])
-        : (a ? a.liste.map((x) => `<li class="rang">${vignette('')}<span class="mil"><span class="ti">${esc(x.titre)}</span></span><span class="px">${esc(eurosL(x.prix))}</span></li>`) : []);
-      return `<section class="autre" data-autre="${esc(c.id)}" inert aria-label="${esc(c.nom || TU('lg_autre_compte'))} — ${esc(TU('cpt7_lecture'))}"><div class="autre-t"><b>${esc(c.nom || TU('lg_autre_compte'))}</b>${a && a.n != null ? ` · ${esc(TU('lg_autre_annonces', { n: Number(a.n).toLocaleString(LOC6()) }))}` : ''}${v && v.n != null ? ` · ${esc(TU('lg_autre_ventes', { n: Number(v.n).toLocaleString(LOC6()) }))}` : ''}</div><ul class="rangs flou" aria-hidden="true">${lignes.join('')}</ul><div class="autre-a">Connecte-toi à ce compte pour agir.</div></section>`;
-    }).join('')}</div>`;
-  }
   // Le bloc entier (carte du site, ou fenêtre de l'extension).
   // ══ 5.410 — LE PANNEAU « COMME VINTEX » : barre latérale fixe (Accueil · Articles · Commandes · Messagerie · Favoris ·
   //    Notifications · Automatisations ; Paramètres en bas ; réductible en icônes), en-tête « {Page} · pastille du compte »
@@ -10910,12 +10911,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const c = compteVu; if (!c) return '';
     const ouvrir = (LIEN_COMPTE7[c.site] || LIEN_COMPTE7.vinted)(c);
     const tete = `<div class="lect7" role="status" data-lecture-seule="${esc(c.site + '|' + c.id)}"><span><b>${esc(TU('cpt7_bandeau'))}</b><small>${esc(c.nom || c.id)} · ${esc(NOM_SITE[c.site] || '')}</small></span><span class="lect7-a"><a class="vu-btn" href="${esc(ouvrir)}" target="_blank" rel="noopener" data-compte-ouvrir>${esc(TU('cpt7_ouvrir'))}</a><button type="button" class="vu-lien" data-compte-retour>${esc(TU('cpt7_retour'))}</button></span></div>`;
-    if (c.site !== 'vinted') return tete + `<a class="rg6 ia7" href="https://vrm.center/?tab=annonces&site=${esc(c.site)}" target="_blank" rel="noopener" data-compte-vrm><span><b>${esc(TU('cpt7_voir_vrm'))}</b><small>${esc(TU('cpt7_voir_vrm_note'))}</small></span><span class="ia7-o">VRM <i aria-hidden="true">›</i></span></a>`;
-    if (!porteeTous || !listes || !Array.isArray(listes.autres)) { if (!porteeTous) { porteeTous = true; chargerListes(true); } return tete + `<p class="note5" role="status">${esc(TU('m_charge'))}</p>`; }
-    const a = listes.autres.find((x) => String(x.id) === String(c.id));
-    if (!a) return tete + `<p class="note5">— ${esc(TU('cpt7_pas_lu'))}</p>`;
-    const rangs = (t, l, n) => `<section class="sec6"><h3>${esc(t)}${n != null ? ` · ${Number(n).toLocaleString('fr-FR')}` : ''}</h3>${l && l.length ? `<ul class="rangs">${l.map((x) => `<li class="rang"><span class="mil"><span class="ti">${esc(x.titre)}</span>${x.etat ? `<span class="me">${esc(ETAT_VENTE[x.etat] || '')}</span>` : ''}</span><span class="px">${esc(eurosL(x.prix))}</span></li>`).join('')}</ul>` : '<p class="note5">—</p>'}</section>`;
-    return tete + `<div inert data-compte-vu-liste>${rangs(TU('c_annonces'), a.annonces && a.annonces.liste, a.annonces && a.annonces.n)}${rangs(TU('c_ventes'), a.ventes && a.ventes.liste, a.ventes && a.ventes.n)}</div>`;
+    // <un-compte-regle> (31 déc.) : un AUTRE compte — Vinted compris — ne montre plus ses annonces ni ses ventes ici : son site, ou VRM.
+    return tete + `<a class="rg6 ia7" href="https://vrm.center/?tab=annonces&site=${esc(c.site)}" target="_blank" rel="noopener" data-compte-vrm><span><b>${esc(TU('cpt7_voir_vrm'))}</b><small>${esc(TU('cpt7_voir_vrm_note'))}</small></span><span class="ia7-o">VRM <i aria-hidden="true">›</i></span></a>`;
   }
   // ══ 5.744.0 (`ongletachats`, Julien, 21 déc. : « un onglet achat dédié, avec déjà tous les achats des comptes, comme ça on
   //  Tout vient du fond (`carteAchats`, lecture seule) : les achats de CHAQUE compte Vinted relié, groupés comme Messages (le
@@ -12581,11 +12578,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (vinted && !LISTES && carte.hasAttribute('data-grand')) { const qa = ongletListe === 'automatisations' ? { favoris: 'favori', offres: 'offre', baisse: 'republication' }[autoGroupe] : { favoris: 'favori', annonces: 'republication', regleoffres: 'offre' }[ongletListe]; const tq = ongletListe === 'automatisations' && autoGroupe === 'tout' ? ['favori', 'offre', 'republication'].map((k) => quotaOffreHtml(k)).join('') : qa ? quotaOffreHtml(qa) : ''; if (tq) panneau = `<div class="of6-tete">${tq}</div>` + panneau; const vf = ongletListe === 'annonces' ? verrouOffreHtml('filigrane') : ''; if (vf) panneau += `<div class="of6-tete of6-bas">${vf}</div>`; }
     const tab = (k, t) => `<button role="tab" data-onglet-b="${k}" aria-selected="${ongletListe === k ? 'true' : 'false'}"${ongletListe === k ? ' data-actif' : ''}>${t}${badge8(k)}</button>`;
     const nom = listes && listes.compte && listes.compte.nom ? listes.compte.nom : (e && e.site && e.site.nom) || '';
-    return `<section class="listes listes5" data-listes data-onglet="${ongletListe}" data-portee="${porteeTous ? 'tous' : 'ce'}">
-      ${vinted && LISTES ? `<div class="vu-seg seg-portee portee" role="group" aria-label="${esc(TU('c_tous'))}"><button data-portee-b="ce" aria-pressed="${porteeTous ? 'false' : 'true'}"${porteeTous ? '' : ' data-actif'}>${nom ? esc(nom) : esc(TU('c_ce_compte'))}</button><button data-portee-b="tous" aria-pressed="${porteeTous ? 'true' : 'false'}"${porteeTous ? ' data-actif' : ''}>${esc(TU('c_tous'))}</button></div>` : ''}
+    return `<section class="listes listes5" data-listes data-onglet="${ongletListe}" data-portee="ce">
       <div class="vu-seg seg5" role="tablist" aria-label="${esc(TU('c_ce_compte'))}">${tab('messages', esc(TU('c_messages')))}${tab('annonces', esc(TU('c_annonces')))}${tab('favoris', esc(TU('c_favoris')))}${tab('ventes', esc(TU('c_ventes')))}${vinted ? tab('achats', esc(TU('c_achats'))) : ''}${!LISTES && carte.hasAttribute('data-grand') ? tab('automatisations', esc(TU('c_automatisations'))) : ''}${LISTES ? '' : `<button role="tab" class="reg5" data-onglet-b="parametres" aria-label="${esc(TU('c_parametres'))}" title="${esc(TU('c_parametres'))}" aria-selected="${ongletListe === 'parametres' ? 'true' : 'false'}"${ongletListe === 'parametres' ? ' data-actif' : ''}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 4.9-1.7-.3a7 7 0 0 1-.6 1.5l1 1.4-1.4 1.4-1.4-1a7 7 0 0 1-1.5.6l-.3 1.7h-2l-.3-1.7a7 7 0 0 1-1.5-.6l-1.4 1-1.4-1.4 1-1.4a7 7 0 0 1-.6-1.5l-1.7-.3v-2l1.7-.3c.1-.5.3-1 .6-1.5l-1-1.4 1.4-1.4 1.4 1c.5-.3 1-.5 1.5-.6l.3-1.7h2l.3 1.7c.5.1 1 .3 1.5.6l1.4-1 1.4 1.4-1 1.4c.3.5.5 1 .6 1.5l1.7.3v2Z"/></svg><span class="lib5">${esc(TU('c_parametres'))}</span></button>`}</div>
       <div class="panneau" role="tabpanel" data-panneau="${ongletListe}">${carte.hasAttribute('data-grand') ? '' : puce8()}${panneau}</div>
-      ${vinted && (ongletListe === 'annonces' || ongletListe === 'ventes') ? autresHtml() : ''}
     </section>`;
   }
   function brancherListes(racine, e) {
@@ -12596,15 +12591,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       ongletListe = b.getAttribute('data-onglet-b'); ongletListe = ongletMigre6(ongletListe); if (b.classList.contains('nav6') && ongletListe === 'automatisations') { autoGroupe = 'tout'; autoDetail = false; } if (nav9 && b.classList.contains('nav6')) { if (nav9 === 'bordereaux') venFiltre = 'tous'; if (nav9 === 'retirer') ac9Onglet = null; } nav9 = ''; sortir9 = false; vxPlus = false; parSous = ''; if (!impEnVol) impEtat = null; ranger({ vrmCarteOnglet: ongletListe });   // 5.583 (revue, défaut 9) : la ligne d'état d'impression ne survit pas à un changement de page
       if (ongletListe !== 'favoris' || grand6()) chargerListes(false);
       if (ongletListe === 'achats') chargerAchats(false);
-      if (LISTES) rendreListesSeules(); else rendre();
-    }));
-    const mc = racine.querySelector('[data-compte-menu]');
-    if (mc) mc.addEventListener('click', () => { menuCompteOuvert = !menuCompteOuvert; rendre(); });
-    racine.querySelectorAll('[data-portee-b]').forEach((b) => b.addEventListener('click', () => {
-      menuCompteOuvert = false;
-      porteeTous = b.getAttribute('data-portee-b') === 'tous'; ranger({ vrmCartePortee: porteeTous ? 'tous' : 'ce' });
-      if (porteeTous && ongletListe === 'favoris') ongletListe = 'annonces';
-      chargerListes(porteeTous);
       if (LISTES) rendreListesSeules(); else rendre();
     }));
     brancherAnnonces(racine);
@@ -12627,7 +12613,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       const [site, ...reste] = String(b.getAttribute('data-compte-voir')).split('|'); const id = reste.join('|');
       const c = (Array.isArray(comptesV) ? comptesV : []).find((x) => x.site === site && String(x.id) === id) || { site, id, nom: b.querySelector('b') ? b.querySelector('b').textContent : id };
       comptesOuvert = false; compteVu = b.getAttribute('data-ici') === 'oui' ? null : c; rendre(); }));
-    { const rt = racine.querySelector('[data-compte-retour]'); if (rt) rt.addEventListener('click', () => { compteVu = null; if (porteeTous) { porteeTous = false; chargerListes(true); } rendre(); }); }
+    { const rt = racine.querySelector('[data-compte-retour]'); if (rt) rt.addEventListener('click', () => { compteVu = null; rendre(); }); }
     // 12 déc. : toucher l'interrupteur d'une rangée ouvre aussi SON détail (sa confirmation s'y pose) — avant son propre écouteur.
     racine.querySelectorAll('[data-auto-sw]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-auto-sw'); if (autoChoisie !== id) { autoChoisie = id; bmBrouillon = {}; bmEtat = null; } autoDetail = true; }));
     racine.querySelectorAll('[data-par-retour]').forEach((b) => b.addEventListener('click', () => { ongletListe = 'parametres'; parSous = ''; ranger({ vrmCarteOnglet: ongletListe }); rendre(); }));
@@ -12811,7 +12797,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       const k = b.getAttribute('data-fiche-b'); ficheOuverte = ficheOuverte === k ? '' : k;
       if (LISTES) rendreListesSeules(); else rendre();
     }));
-    if (ongletListe !== 'favoris' || porteeTous || (ongletListe === 'favoris' && grand6())) chargerListes(false);
+    if (ongletListe !== 'favoris' || (ongletListe === 'favoris' && grand6())) chargerListes(false);
     // 5.379 : l'onglet Favoris montre la liste lue (aperçu demandé à VRM, gardé une minute).
     if (ongletListe === 'favoris' && !LISTES && e) chargerFavoris(e, false);
   }
@@ -13059,20 +13045,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const j = e.plateforme === 'vinted' ? site.jauge : null;
     const et = etatQuatre(e, r);
     const pointK = et.k === 'normal' ? 'ok' : et.k;
-    // 5.406 (revue) : le choix « ce compte / tous les comptes » vit dans la TÊTE (« compte_banc ⌄ »),
-    // plus un second contrôle segmenté. Seulement sur Vinted, connecté, compte de l'onglet nommé.
-    const menuCompte = e.plateforme === 'vinted' && !!compte && !!site.id && site.choix !== 'non' && !!(e.vrm && e.vrm.connecte);
+    // <un-compte-regle> (31 déc., Julien : « il n'y ait vraiment que les gens du compte Vinted connecté ») : la tête nomme le compte de
+    // l'onglet, sans le menu « ce compte / tous les comptes » (5.406) — le panneau ne montre plus jamais les autres.
     const etTexte = et.k === 'normal' ? TU('c_normal') : et.t;
     const sansVinted = e.plateforme === 'vinted' && !!(e.vrm && e.vrm.connecte) && !site.id && !compte;   // déconnecté de Vinted : dit une fois (le titre), puis le geste (`connecteVintedHtml`)
     const tete = `<div class="t5 q4 resume" data-resume="${esc(r.etat)}" data-q4-bloc role="status">`
       + `<span class="vu-point" data-k="${esc(pointK)}" aria-hidden="true"></span>`
-      + (menuCompte
-        ? `<button class="nom nom-b" data-q4="compte" data-compte-menu aria-haspopup="true" aria-expanded="${menuCompteOuvert ? 'true' : 'false'}">${esc(porteeTous ? TU('c_tous') : compte)}<i aria-hidden="true"></i></button>`
-        : `<b class="nom" data-q4="compte"${sansVinted ? ' data-sans-vinted' : ''}>${compte ? esc(compte) : esc(e.plateforme === 'vinted' ? TU('c_aucun_compte') : '—')}</b>`)
-      + `<span class="et" data-q4="etat" data-q4-etat="${esc(et.k)}">${sansVinted ? '' : esc(etTexte)}</span></div>`
-      + (menuCompte ? `<div class="menu5" data-menu-compte role="group" aria-label="${esc(TU('c_tous'))}"${menuCompteOuvert ? '' : ' hidden'}>`
-        + `<button data-portee-b="ce" aria-pressed="${porteeTous ? 'false' : 'true'}"${porteeTous ? '' : ' data-actif'}><span>${esc(compte)}</span><small>${esc(TU('c_ce_compte'))}</small></button>`
-        + `<button data-portee-b="tous" aria-pressed="${porteeTous ? 'true' : 'false'}"${porteeTous ? ' data-actif' : ''}><span>${esc(TU('c_tous'))}</span></button></div>` : '');
+      + `<b class="nom" data-q4="compte"${sansVinted ? ' data-sans-vinted' : ''}>${compte ? esc(compte) : esc(e.plateforme === 'vinted' ? TU('c_aucun_compte') : '—')}</b>`
+      + `<span class="et" data-q4="etat" data-q4-etat="${esc(et.k)}">${sansVinted ? '' : esc(etTexte)}</span></div>`;
     const morceaux = [];
     // 5.775 (`resteheure`, demande du 23 déc.) : À LA PLACE de la jauge, « Encore N actions cette heure · M en file, prochaine vers
     //   HH:MM » — les nombres du fond (`site.heure`, la règle du compteur en essai), « — » s'ils manquent ; toujours UNE ligne de

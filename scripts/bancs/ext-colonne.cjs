@@ -27,6 +27,10 @@ if (process.argv.includes('--prouve')) {
 const { chromium } = require('playwright');
 let BADGE = require('./_badge-source.cjs')(EXT, lire('vrm-badge.js')); if (process.env.MUTATION) { const [a, b] = MUTATIONS[process.env.MUTATION]; if (BADGE.split(a).length !== 2) { console.log('mutation introuvable'); process.exit(2); } BADGE = BADGE.replace(a, () => b); }
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
+// 31 déc. (Julien : « dans l'extension où le compte Vinted est connecté, il n'y ait vraiment que les gens du compte Vinted connecté. Pas les
+//   autres. ») <un-compte-regle> : la bande de Ventes dit le vendu de CE compte (SES ventes, la règle `vf` que le fond pose), plus le
+//   1 684,50 € que l'app publie pour tous les comptes. Le fond pose `vf` sur chaque vente Vinted : on le pose ici comme lui.
+const avecVf = (L0) => { const L = JSON.parse(JSON.stringify(L0)); ((L.ventes && L.ventes.liste) || []).forEach((x) => { x.vf = x.vendue !== false && x.etat !== 'annulee'; x.vfEur = x.vf ? x.prix : null; }); return L; };
 const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(require('module').createRequire(path.join(__dirname, 'x.cjs')), BADGE, `try { Object.defineProperty(navigator, 'language', { get: () => 'fr-FR' }); Object.defineProperty(navigator, 'languages', { get: () => ['fr'] }); } catch (_) {}\n` + ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-offres.js', 'vrm-tuto.js', 'vrm-accueil.js'].filter(existe).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
 let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '✅' : '❌'} ${m}${c || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 300)}`); };
 const GESTION = ['statistiques', 'comptabilite', 'stock'], RACCOURCIS = new Set(['retirer', 'aide']);
@@ -57,7 +61,7 @@ function fauxFond(plan) {
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-dev-shm-usage'] });
   for (const quoi of (process.env.PLANS || 'extension,pro,passu,tel').split(',')) {
-    const tel = quoi === 'tel', plan = tel ? 'extension' : quoi, t = await ouvrir(nav, { scheme: 'dark', largeur: tel ? 390 : 1440, hauteur: tel ? 844 : 900, mobile: tel, L: JSON.parse(JSON.stringify(LISTES)) });
+    const tel = quoi === 'tel', plan = tel ? 'extension' : quoi, t = await ouvrir(nav, { scheme: 'dark', largeur: tel ? 390 : 1440, hauteur: tel ? 844 : 900, mobile: tel, L: avecVf(LISTES) });
     const R = (f, x) => t.pg.evaluate(f, x), err = []; t.pg.on('pageerror', (e) => err.push(e.message)); await R(fauxFond, plan);
     await t.pg.route(/vinted\.net\//, (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' }));
     const w = (n) => t.pg.waitForTimeout(n), clic = (s) => R((s) => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector(s); if (e) e.click(); return !!e; }, s);
@@ -124,7 +128,7 @@ function fauxFond(plan) {
       for (const [k, n, filtre] of [['ventes', 2], ['ventes', 3, 'a_expedier'], ['achats', 2], ['messages', 1]]) {
         await onglet(k); await w(300); if (filtre) { await clic(`[data-ven-filtre="${filtre}"]`); await w(300); } const v = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return [...r.querySelectorAll('.corps6 [data-bande9]')].map((x) => ({ s: x.getAttribute('data-bande9'), t: x.textContent, n: x.querySelectorAll('[data-verrou-case]').length })); });
         if (plan === 'extension') ok(v.length === 1 && v[0].s === 'verrou' && v[0].n === n && !/€|\d{3}/.test(v[0].t), `« ${k}${filtre ? ' · ' + filtre : ''} », Starter : une bande de ${n} cadenas, aucun chiffre`, v);
-        else ok(!v.some((x) => x.s === 'verrou') && (plan !== 'pro' || k !== 'ventes' || /1\s?684,50/.test(v.map((x) => x.t).join())), `« ${k} », ${plan} : aucun cadenas${k === 'ventes' && plan === 'pro' ? ', le chiffre à la même place' : ''}`, v);
+        else ok(!v.some((x) => x.s === 'verrou') && (plan !== 'pro' || k !== 'ventes' || (!/1\s?684,50/.test(v.map((x) => x.t).join()) && /Vendu\d/.test(v.map((x) => x.t).join()))), `« ${k} », ${plan} : aucun cadenas${k === 'ventes' && plan === 'pro' ? ', le chiffre à la même place' : ''}`, v);
       }
       if (plan !== 'passu') { await onglet('messages'); await w(250); await clic('[data-conv-b]'); await w(350); const h = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('.volet5 [data-acheteur9]'); return e ? e.textContent : null; }); ok(plan === 'pro' ? /3/.test(h || '') && /142,00/.test(h || '') : h === null, plan === 'pro' ? 'la conversation dit ce que l’acheteur a déjà pris' : 'Starter : aucun nombre d’acheteur dans la conversation', h); }
       if (plan !== 'passu') {

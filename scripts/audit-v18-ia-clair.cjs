@@ -68,7 +68,7 @@ async function controler(rac) {
     r = await f.ctx.raCarte({ quoi: 'annuler', id: j[0].id }, S); calme = false; await f.ctx.raTick(UID); dit(r && r.ok && !envois(f), 'G3 annulée : elle ne part jamais, même après', envois(f));
     r = await f.ctx.raCarte({ quoi: 'refaire', id: j[0].id }, S); dit(r && r.ok === false, 'G4 refaire une réponse qui n’est plus prévue : refusé');
     const g = monter({}); r = await g.ctx.raCarte({ quoi: 'apercu', exemple: 'Bonjour, elle est toujours disponible ?' }, S); const jg = await g.ctx.raJournal(UID); dit(r && r.ok && r.reel === true && r.texte && r.qui === 'lea_banc' && !envois(g) && !(jg || []).length, 'G5 l’aperçu avant d’allumer : une VRAIE question reçue, sa vraie réponse, rien d’envoyé ni de prévu', [r, jg]);
-    const v = await g.ctx.iaVue({ comptes: true }, S); dit(v && v.ok && v.etat === null && Array.isArray(v.comptes), 'G6 quelle IA : serveur pas joint ⇒ « pas lu » (null), jamais un compteur inventé', v);
+    const v = await g.ctx.iaVue({ comptes: true }, S); dit(v && v.ok && v.etat === null && v.comptes == null, 'G6 quelle IA : serveur pas joint ⇒ « pas lu » (null), jamais un compteur inventé ; 31 déc. <un-compte-regle> (Julien : « il n\u2019y ait vraiment que les gens du compte Vinted connecté ») : les AUTRES comptes ne sont plus donnés au panneau', v);
   });
   return ko;
 }

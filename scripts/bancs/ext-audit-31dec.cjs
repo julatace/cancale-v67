@@ -3,8 +3,11 @@
 //  Le VRAI vrm-badge.js + les fichiers du panneau (harnais de grand-panneau.cjs) et le VRAI background.js (scripts/_fond-vm.cjs).
 //  Tout est inventé (dépôt public). On juge des data-* et des nombres rendus, jamais un libellé seul.
 //   V  « Vendu aujourd'hui » : UNE règle (`vendu9`) pour l'en-tête, la colonne et la pastille du téléphone —
-//      V1 l'app a publié le jour ⇒ son chiffre ; V2 seulement les ventes du jour de CE compte ⇒ « au moins » + la portée ;
-//      V3 rien ⇒ « — » + une raison en UNE ligne (jamais un bloc vide de 200 px) ; la colonne dit la même chose.
+//      ⚠️ 31 déc. (Julien : « dans l'extension où le compte Vinted est connecté, il n'y ait vraiment que les gens du compte Vinted connecté.
+//      Pas les autres. ») <un-compte-regle> : TOUJOURS le vendu de CE compte, jamais le jour publié par l'app pour tous les comptes —
+//      V1 l'app a publié 150 € (tous comptes) ⇒ le panneau dit quand même les 60 € de CE compte, jamais « Tous tes comptes » ;
+//      V2 les ventes du jour de CE compte, toutes lisibles ⇒ 60 €, « Ce compte : … », pas « au moins » ;
+//      V3 ventes lues, aucune aujourd'hui ⇒ 0 € (un vrai zéro) ; V3b ventes PAS lues ⇒ « — » + une raison en UNE ligne ; la colonne pareil.
 //   M  Messages : « Personne n'attend » seulement quand c'est PROUVÉ ; des non-lus dont l'auteur n'est pas prouvé ⇒ « pas su » (« 2 non lus »),
 //      le filtre « À répondre » écrit « — ».
 //   A  Automatisations : chaque carte dit sa dernière action (journal du fond, `derniers`), jamais « pas compté par jour » ; le titre compte
@@ -19,6 +22,7 @@ const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const B = __dirname, EXT = process.env.BANC_EXT || path.join(B, '..', '..', 'vinted-sync-extension');
 const lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
+const CAPT = path.join(process.env.TMPDIR || require('os').tmpdir(), 'banc-ext-audit-31dec');   // les captures (jamais dans le dépôt)
 const GP = fs.readFileSync(path.join(B, 'grand-panneau.cjs'), 'utf8');
 const UIS = ['vrm-ui.js', 'vrm-mots.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-relier.js', 'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-tuto.js', 'vrm-mails-regles.js', 'vrm-mails.js', 'vrm-offres.js', 'vrm-accueil.js', 'vrm-pilule.js', 'vrm-fav-auto.js'];
 const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(
@@ -31,8 +35,9 @@ const copie = (x) => JSON.parse(JSON.stringify(x));
 const H = 3600000, T0 = Date.now();
 
 // L'état servi : la règle `vf` du fond jouée sur chaque vente (vente 0 = aujourd'hui, 60 €) ; le journal : une offre acceptée seule il y a 2 h.
-function servi({ sansVenteDuJour = false } = {}) {
+function servi({ sansVenteDuJour = false, ventesPasLues = false } = {}) {
   const L = copie(LISTES);
+  if (ventesPasLues) { L.ventes = null; L.automatisations.derniers = {}; return L; }
   L.ventes.liste.forEach((x) => { x.vf = x.vendue; x.vfEur = x.vendue ? x.prix : null; if (sansVenteDuJour) x.date -= 2 * 86400000; });
   L.automatisations.derniers = { offre_acceptee: { t: T0 - 2 * H, p: 48, ta: T0 - 2 * H, pa: 48 }, bordereau: { t: T0 - 35 * 60000 } };
   return L;
@@ -85,10 +90,11 @@ async function panneau(nav, { largeur = 1440, L = servi(), auj = null } = {}) {
     {
       const { t, R, aller } = await panneau(nav);
       const h = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, s = r.querySelector('.vh9'); return s ? { v: s.getAttribute('data-mz-vendu'), partiel: s.hasAttribute('data-vh9-partiel'), ps: s.hasAttribute('data-vh9-ps'), txt: s.innerText } : null; });
-      dit(h && h.v === '60' && h.partiel && /au moins/.test(h.txt) && /shop_sophie/.test(h.txt), 'V2 Accueil : « au moins 60 € » + « ce compte » (le jour de l’app pas publié, la vente du jour de CE compte comptée)', h);
+      try { fs.mkdirSync(CAPT, { recursive: true }); await t.pg.screenshot({ path: path.join(CAPT, 'v2-accueil-ce-compte.png') }); } catch (_) {}
+      dit(h && h.v === '60' && !h.partiel && !/au moins/.test(h.txt) && /Ce compte : shop_sophie/.test(h.txt) && !/Tous tes comptes/.test(h.txt), 'V2 Accueil : « 60 € » + « Ce compte : shop_sophie » (ses ventes du jour, toutes lisibles)', h);
       await aller('annonces');
       const c = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('.side6 .vj6'); return e ? { v: e.getAttribute('data-vj'), p: e.hasAttribute('data-vj-partiel'), txt: e.innerText } : null; });
-      dit(c && c.v === '60' && c.p && /60/.test(c.txt), 'V2 la colonne dit le même nombre, marqué partiel', c);
+      dit(c && c.v === '60' && !c.p && /60/.test(c.txt), 'V2 la colonne dit le même nombre, pas partiel', c);
       const n = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, a = r.querySelector('[data-at9]'), l = r.querySelector('[data-ann-n]'); return { titre: a && a.getAttribute('data-at9'), liste: l && l.getAttribute('data-ann-n'), ligneVue: !!(l && l.closest('.n6') && !l.closest('.n6').hidden && l.closest('.n6').getClientRects().length), vus: r.querySelectorAll('.table6 [data-annonce], .grille5 [data-annonce]').length }; });
       dit(n.titre && n.titre === String(n.vus) && n.titre === n.liste && !n.ligneVue, `N1 Annonces : le titre compte la liste affichée (${n.titre} = ${n.vus} rangées), le nombre n’est pas écrit deux fois`, n);
       await aller('messages');
@@ -115,23 +121,32 @@ async function panneau(nav, { largeur = 1440, L = servi(), auj = null } = {}) {
       dit(v === '60', 'V2 Ventes : la même tête (60)', v);
       await t.ctx.close();
     }
-    // ── V3 : aucune vente du jour lue, l'app n'a pas publié ⇒ « — » + la raison, sur une ligne ──
-    console.log('1440 sombre — vendu pas su');
+    // ── V3 : ventes lues, aucune aujourd'hui ⇒ 0 € (un vrai zéro, jamais « — ») ──
+    console.log('1440 sombre — aucune vente aujourd’hui');
     {
-      const { t, R, aller } = await panneau(nav, { L: servi({ sansVenteDuJour: true }) });
-      const h = await R(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('.vh9'); return s ? { ps: s.hasAttribute('data-vh9-ps'), h: Math.round(s.getBoundingClientRect().height), raison: ((s.querySelector('[data-vj-raison]') || {}).textContent || '').trim(), calc: !!s.querySelector('[data-mz-calculer]') } : null; });
-      dit(h && h.ps && h.raison.length > 5 && h.calc && h.h <= 80, `V3 pas su ⇒ « — », la raison et « Recalculer », sur ${h && h.h} px (jamais un bloc vide)`, h);
-      await aller('annonces');
-      const c = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('.side6 .vj6'); return e ? { v: e.getAttribute('data-vj'), small: ((e.querySelector('small') || {}).textContent || '').trim(), b: (e.querySelector('b') || {}).textContent } : null; });
-      dit(c && c.v === '' && c.b === '—' && c.small.length > 5, 'V3 la colonne : « — » et la même raison', c);
+      const { t, R } = await panneau(nav, { L: servi({ sansVenteDuJour: true }) });
+      const h = await R(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('.vh9'); return s ? { v: s.getAttribute('data-mz-vendu'), ps: s.hasAttribute('data-vh9-ps'), txt: s.innerText } : null; });
+      dit(h && h.v === '0' && !h.ps && /Ce compte/.test(h.txt), 'V3 ventes lues, aucune aujourd’hui ⇒ 0 €, ce compte', h);
       await t.ctx.close();
     }
-    // ── V1 : l'app a publié le jour ⇒ son chiffre, tous les comptes ──
-    console.log('1440 sombre — vendu publié par l’app');
+    // ── V3b : les ventes de CE compte pas lues ⇒ « — » + la raison, sur une ligne ──
+    console.log('1440 sombre — vendu pas su');
+    {
+      const { t, R, aller } = await panneau(nav, { L: servi({ ventesPasLues: true }) });
+      const h = await R(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('.vh9'); return s ? { ps: s.hasAttribute('data-vh9-ps'), h: Math.round(s.getBoundingClientRect().height), raison: ((s.querySelector('[data-vj-raison]') || {}).textContent || '').trim(), txt: s.innerText } : null; });
+      dit(h && h.ps && h.raison.length > 5 && h.h <= 94 && !/Tous tes comptes/.test(h.txt), `V3b pas lu ⇒ « — » et la raison, sur ${h && h.h} px (jamais un bloc vide, jamais le chiffre de tous les comptes)`, h);
+      await aller('annonces');
+      const c = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('.side6 .vj6'); return e ? { v: e.getAttribute('data-vj'), small: ((e.querySelector('small') || {}).textContent || '').trim(), b: (e.querySelector('b') || {}).textContent } : null; });
+      dit(c && c.v === '' && c.b === '—' && c.small.length > 5, 'V3b la colonne : « — » et la même raison', c);
+      await t.ctx.close();
+    }
+    // ── V1 : l'app a publié le jour (tous les comptes) ⇒ le panneau dit QUAND MÊME celui de CE compte ──
+    console.log('1440 sombre — vendu publié par l’app (tous comptes), ignoré');
     {
       const { t, R } = await panneau(nav, { auj: { n: 3, ca: 150 } });
       const h = await R(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('.vh9'); return s ? { v: s.getAttribute('data-mz-vendu'), partiel: s.hasAttribute('data-vh9-partiel'), txt: s.innerText } : null; });
-      dit(h && h.v === '150' && !h.partiel && /Tous tes comptes/.test(h.txt) && !/au moins/.test(h.txt), 'V1 le jour publié par l’app : 150 €, tous les comptes, pas « au moins »', h);
+      try { await t.pg.screenshot({ path: path.join(CAPT, 'v1-app-tous-ignore.png') }); } catch (_) {}
+      dit(h && h.v === '60' && !/Tous tes comptes/.test(h.txt) && !/150/.test(h.txt), 'V1 le jour publié par l’app (150 €, tous comptes) n’est PAS montré : 60 € de ce compte', h);
       await t.ctx.close();
     }
     // ── T : 390 au doigt ──

@@ -61,7 +61,7 @@ async function fondAchats(opts = {}) {
   if (!opts.sansKops) store.vrmTiersAchats = kops;
   if (opts.liens) store.vrmAchatsLiens = Object.assign({ owner: 'owner-banc', liens: {}, refus: {} }, opts.liens);
   const plan = opts.plan || 'pro';
-  const f = faireFond({ src: opts.src, lignes, store, connecte: '111',
+  const f = faireFond({ src: opts.src, lignes, store, connecte: opts.connecte || '111',   // 31 déc. : `connecte` = le compte de l'onglet (le panneau ne montre que lui)
     comptes: [{ vinted_user_id: '111', login: 'shop_sophie' }, { vinted_user_id: '222', login: 'paul_achats' }, { vinted_user_id: '333', login: 'lea_achats' }],
     lectureKO: (u) => !!opts.baseKO && /\/rest\/v1\/app_data/.test(String(u)),
     permis: opts.permisKops === false ? false : true,

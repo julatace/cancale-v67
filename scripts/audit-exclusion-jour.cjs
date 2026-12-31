@@ -113,8 +113,9 @@ const bloc = (t) => { const i = t.indexOf(DEB), j = t.indexOf(FIN); return i < 0
     x = monter(); r = await x.c.exclureMembrePanneau({ source: 'membre', membre: '7005', portee: 'tous', confirme: true, duree: 'jour' }, { tab: { id: 1 } });
     dit(r && !r.ok && r.code === 'identite' && x.posts.length === 0, 'J5 un membre pas prouvé parmi ses favoris : rien n’est écrit', JSON.stringify(r));
     x = monter({ exclus: [{ site: 'vinted', id: '7002', jusqua: MINUIT }, { site: 'vinted', id: '7003' }] });
-    const l1 = await x.c.membresExclusPanneau({}); horloge(x.F, DEMAIN); x.F.store.vrmExclusMembres = { at: DEMAIN - 1000, l: [{ site: 'vinted', id: '7002', jusqua: MINUIT }, { site: 'vinted', id: '7003' }] };
-    const l2 = await x.c.membresExclusPanneau({});
+ 
+    const l1 = await x.c.membresExclusPanneau({}, { tab: { id: 1, url: 'https://www.vinted.fr/member/111' } }); horloge(x.F, DEMAIN); x.F.store.vrmExclusMembres = { at: DEMAIN - 1000, l: [{ site: 'vinted', id: '7002', jusqua: MINUIT }, { site: 'vinted', id: '7003' }] };
+    const l2 = await x.c.membresExclusPanneau({}, { tab: { id: 1, url: 'https://www.vinted.fr/member/111' } });
     dit(l1 && l1.ok && l1.l.length === 2 && l1.l.some((e) => e.id === '7002' && e.jusqua === MINUIT) && l2 && l2.ok && l2.l.map((e) => e.id).join() === '7003', 'J5 Membres exclus : « aujourd’hui » montré avec sa fin, puis plus du tout le lendemain (même si le cache la porte encore)', JSON.stringify([l1, l2]));
   }
 
