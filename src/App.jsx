@@ -1270,37 +1270,16 @@ function prechargerOnglets(apresGeste) {
   const suivant = (i) => { if (i >= liste.length) return; const c = liste[i]; const p = c && c.prechargerSansStyle ? c.prechargerSansStyle() : c && c.precharger ? c.precharger() : null;  /* (10 déc.) feuille téléchargée, appliquée au premier rendu (src/chargementSur.js) */ Promise.resolve(p).then(() => repos(() => suivant(i + 1)), () => repos(() => suivant(i + 1))); };
   repos(() => suivant(0));
 }
-// (30 déc., v18-fluide — Julien : « tout beaucoup plus vite… beaucoup plus fluide ») L'écran VISÉ part dès l'intention : la souris
-// qui survole une entrée de navigation, le clavier qui y arrive. Son morceau (et celui de ses blocs de tête) est demandé à cet instant, sans attendre le repos : le clic trouve le
-// code déjà là. Rien au démarrage (aucun octet de plus à l'ouverture, budget-vitesse) ; économiseur de données ⇒ rien.
-const MORCEAUX_ENTREE = {
-  annonces: () => [AnnoncesEgaliteLazy, ARegler], paires: () => [AnnoncesEgaliteLazy, ARegler], vinted: () => [AnnoncesEgaliteLazy, ARegler],
-  ventes: () => [VentesNatif, ARegler, RetoursVentes], achats: () => [AchatsTableau, ARegler],
-  compta: () => [Comptabilite, ComptaPro], cat_bord: () => [RetraitsPoints, RienARetirer],
-  settings: () => [SettingsScreen], messages: () => [FilsTous], cat_msg: () => [FilsTous],
-};
-const _entreesDemandees = new Set();
-// L'aperçu instantané de l'écran visé (src/apercuInstant.js) : son petit morceau part au premier survol ou toucher d'une entrée,
-// jamais à l'ouverture ; pas encore là au toucher ⇒ rien (l'écran arrive comme avant).
+// (30 déc., v18-fluide — Julien : « tout beaucoup plus vite… beaucoup plus fluide ») L'aperçu instantané de l'écran visé
+// (src/apercuInstant.js, 2,6 Ko) : son morceau part au premier toucher ou survol, ou après le premier geste avec les écrans
+// (`prechargerOnglets`), jamais à l'ouverture ; pas encore là au toucher ⇒ rien (l'écran arrive comme avant).
+// ⚠️ Pas de préchargement des écrans « à l'intention » ici : mesuré sans gain (1512, banc app-fluidite F2) et du poids au démarrage
+// (budget-vitesse) ; au doigt posé, l'évaluation d'un morceau retardait même le clic.
 let _apercu = null, _apercuDemande = false;
-function chargerApercu() { if (_apercuDemande) return; _apercuDemande = true; import('./apercuInstant.js').then((m) => { _apercu = m; }, () => { _apercuDemande = false; }); }
+function chargerApercu() { if (_apercuDemande || economiseDonnees()) return; _apercuDemande = true; import('./apercuInstant.js').then((m) => { _apercu = m; }, () => { _apercuDemande = false; }); }
 function poserApercuEcran(tab, site) { try { if (_apercu && tab && NAV_TACHE.montre && NAV_TACHE.montre !== tab) _apercu.poserApercu(tab, site); } catch (_) {} }
 function retirerApercuEcran() { try { if (_apercu) _apercu.retirerApercu(); } catch (_) {} }
-function prechargerEntree(cle) {
-  if (!cle || _entreesDemandees.has(cle) || !MORCEAUX_ENTREE[cle]) return;
-  if (economiseDonnees()) return;
-  _entreesDemandees.add(cle);
-  for (const c of MORCEAUX_ENTREE[cle]()) { try { if (c && c.prechargerSansStyle) c.prechargerSansStyle(); else if (c && c.precharger) c.precharger(); } catch (_) {} }
-}
-if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  // ⚠️ Le morceau d'un écran n'est PAS demandé au doigt posé : son évaluation (une tâche longue au téléphone) tombait entre le
-  // `pointerdown` et le clic, et retardait l'onglet allumé et l'aperçu (banc app-fluidite F2). Au doigt : l'aperçu seul (petit).
-  const entree = (e) => { try { const el = e.target && e.target.closest ? e.target.closest('[data-nav-entree]') : null; return el ? el.getAttribute('data-nav-entree') : ''; } catch (_) { return ''; } };
-  const viser = (e) => { const cle = entree(e); if (cle) { prechargerEntree(cle); chargerApercu(); } };
-  document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') viser(e); }, { capture: true, passive: true });
-  document.addEventListener('focusin', viser, { capture: true, passive: true });
-  for (const g of ['touchstart', 'pointerdown']) document.addEventListener(g, (e) => { if (entree(e)) chargerApercu(); }, { capture: true, passive: true });
-}
+if (typeof document !== 'undefined') for (const g of ['touchstart', 'pointerover']) document.addEventListener(g, () => chargerApercu(), { capture: true, passive: true, once: true });
 const SettingsScreen = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.SettingsScreen })), false, 'settings');
 const EmailsSetting = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.EmailsSetting })));
 const LeboncoinScreen = aLaDemande(() => import('./ecrans/Leboncoin.jsx').then((m) => ({ default: m.LeboncoinScreen })));
