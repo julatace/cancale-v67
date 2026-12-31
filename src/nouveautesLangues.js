@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'parametres-emails-lancement': {
+    en: ['Settings: e-mails have their own place', 'Your inbox and your VRM address, in one place.'],
+    es: ['Ajustes: los e-mails tienen su sitio', 'Tu buzón y tu dirección VRM, en el mismo lugar.'],
+    it: ['Impostazioni: le e-mail hanno il loro posto', 'La tua casella e il tuo indirizzo VRM, nello stesso posto.'],
+    de: ['Einstellungen: E-Mails haben ihren Platz', 'Dein Postfach und deine VRM-Adresse an einem Ort.'],
+  },
+  'vinted-pro-parcours': {
+    en: ['Vinted Pro: four guided steps', 'Country, status, account, invoices: one tap each.'],
+    es: ['Vinted Pro: cuatro pasos guiados', 'País, estado, cuenta, facturas: un toque cada uno.'],
+    it: ['Vinted Pro: quattro passi guidati', 'Paese, stato, conto, fatture: un tocco ciascuno.'],
+    de: ['Vinted Pro: vier geführte Schritte', 'Land, Status, Konto, Rechnungen: je ein Tipp.'],
+  },
   'facture-logo-vrm': {
     en: ['Your invoices, with the VRM logo', 'More beautiful, every legal notice kept, you as the issuer.'],
     es: ['Tus facturas, con el logo de VRM', 'Más bonitas, todas las menciones legales, tú como emisor.'],
