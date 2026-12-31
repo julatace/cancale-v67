@@ -109,11 +109,14 @@ export function filtreQuiOuvre(stock, search, uid, maintenant = Date.now()) {
   if (/[?&]tab=/.test(String(search || ''))) return '';
   try { const r = ecranAOuvrir({ carte: lireCarte(lireJson(stock, CLE_REPRISE_ECRANS), uid), locale: repriseLocale(stock, uid), ongletsOk: TOUS_ONGLETS, search: String(search || ''), now: maintenant }); return (r && typeof r.sub === 'string' && r.sub) || ''; } catch (_) { return ''; }
 }
+// (31 déc., v19) Les anciens noms d'un lien (notification d'un code de retrait : `?tab=retraits`) ouvrent Achats ou Ventes (src/App.jsx) : leur
+// copie se peint aussi avant l'app — sans elle, « À retirer » restait vide tant que le réseau traînait, au comptoir.
+const ALIAS_COPIE = { retraits: 'achats', cat_achats: 'achats', colis: 'ventes', cat_bord: 'ventes', cat_expedition: 'ventes' };
 export function ecranQuiOuvre(stock, search, uid, maintenant = Date.now()) {
   const q = String(search || '');
   if (LIENS_AUTRES.test(q)) return null;
   const m = /[?&]tab=([^&]*)/.exec(q);
-  if (m) { try { return decodeURIComponent(m[1]); } catch (_) { return null; } }
+  if (m) { try { const t = decodeURIComponent(m[1]); return ALIAS_COPIE[t] && !(t === 'retraits' && stock.getItem('vrm_achats_onglet_vu') === 'route') ? ALIAS_COPIE[t] : t; } catch (_) { return null; } }
   try {
     const carte = lireCarte(lireJson(stock, CLE_REPRISE_ECRANS), uid);
     const r = ecranAOuvrir({ carte, locale: repriseLocale(stock, uid), ongletsOk: TOUS_ONGLETS, search: q, now: maintenant });

@@ -420,69 +420,6 @@ jobs:
           for e in journee annonces achats messages; do echo "── $e · 390"; BANC_ECRAN=$e node scripts/bancs/ouverture.cjs dist-a dist-b || true; done
           for e in journee ventes annonces achats messages; do echo "── $e · 1512"; LARGEUR_11=1512 BANC_ECRAN=$e node scripts/bancs/ouverture.cjs dist-a dist-b || true; done
 
-  mesures-hors-ligne-avant:
-    # (31 déc., v19-horsligne) Le code d'AVANT le lot hors ligne : le banc doit y être ROUGE (sinon il ne prouve rien).
-    name: Mesures hors ligne, construire l'avant (non bloquant)
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: d94584286b9ccf268e7f2296e51a74f6340216f5
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist-hl-avant
-          path: dist
-          retention-days: 2
-
-  mesures-hors-ligne:
-    # (31 déc., v19-horsligne) LE MODE HORS LIGNE FILMÉ (scripts/bancs/v19-hors-ligne.cjs) : chaque saut (texte, distance, instant), chaque bloc
-    # gris, chaque mention est écrit dans le journal. Base INVENTÉE. NON BLOQUANT : une mesure, pas un filet.
-    name: Mesures hors ligne (non bloquant) · ${{ matrix.taille }} · ${{ matrix.part.nom }}
-    needs: [construire, mesures-hors-ligne-avant]
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        taille: [390, 1440]
-        part:
-          - { nom: sans réseau 1, dist: dist, cas: 'froid,passage', ecrans: 'journee,annonces,ventes,achats' }
-          - { nom: sans réseau 2, dist: dist, cas: 'froid,passage', ecrans: 'retraits,messages,compta,garage' }
-          - { nom: coupure et retour, dist: dist, cas: 'coupure,deconnexion', ecrans: 'journee,ventes,retraits' }
-          - { nom: base en panne, dist: dist, cas: 'panne', ecrans: 'journee,annonces,ventes,achats,retraits,messages,compta,garage' }
-          - { nom: réseau lent, dist: dist, cas: 'lent', ecrans: 'journee,annonces,ventes,achats,retraits,messages,compta,garage' }
-          - { nom: AVANT sans réseau (rouge attendu), dist: dist-hl-avant, cas: 'froid,passage', ecrans: 'journee,annonces,ventes,achats' }
-          - { nom: AVANT coupure et panne (rouge attendu), dist: dist-hl-avant, cas: 'coupure,panne', ecrans: 'journee,ventes,retraits' }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ matrix.part.dist }}
-          path: dist-juge
-      - name: Installer Chromium
-        run: |
-          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
-          bash scripts/ci-installer-navigateurs.sh chromium
-          sudo mkdir -p /opt/pw-browsers
-          sudo ln -sf "$(node -e 'console.log(require("playwright").chromium.executablePath())')" /opt/pw-browsers/chromium
-          echo "VRM_CHROMIUM_PATH=/opt/pw-browsers/chromium" >> "$GITHUB_ENV"
-      - name: Filmer
-        run: BANC_TRACE=1 BANC_TAILLES=${{ matrix.taille }} BANC_CAS=${{ matrix.part.cas }} BANC_ECRANS=${{ matrix.part.ecrans }} BANC_DIST=$PWD/dist-juge node scripts/bancs/v19-hors-ligne.cjs
-
   e2e-extension:
     # (11 nov.) L'APP ET LA VRAIE EXTENSION ENSEMBLE : un vrai Chromium (nouveau
     # headless, le binaire COMPLET — le « headless shell » ne charge pas
