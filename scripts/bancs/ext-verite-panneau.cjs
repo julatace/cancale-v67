@@ -1,0 +1,62 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  scripts/bancs/ext-verite-panneau.cjs — LE PANNEAU DIT LA MÊME CHOSE PARTOUT, ET RIEN NE SAUTE (vérification du 1er janvier)
+//  Le vrai panneau et le vrai fond (`_pont-panneau.cjs`), données inventées (celles d'`ext-tour-complet`). Rien ne sort.
+//   V1 le contour d'un N° tient dans sa pastille (il entourait toute la liste) ;   V2 chaque groupe de Ventes dit le nombre de son onglet ;
+//   V3 les automatismes allumés : le même nombre sur l'Accueil, Paramètres et Automatisations ;   V4 la colonne ne bouge pas d'une page à l'autre ;
+//   V5 un groupe d'une vente n'a pas de vide sous elle ;   V6 Paramètres : pas de « — » là où il n'y a rien à lire ;
+//   V7 Gestion sans offre lue : la raison ET « Réessayer », qui relit ;   V8 au téléphone, pas de volet « Choisis une conversation » sous la liste ;
+//   V9 au téléphone, le prix d'une annonce est aligné à droite et son état ne sort pas de la ligne.
+//  Preuve : BANC_EXT=<arbre d'avant>/vinted-sync-extension ⇒ rouge.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+require('./_porte-banc.cjs');
+const { chromium } = require('playwright');
+const P = require('./_pont-panneau.cjs'), { lignesDe, vrmDe, calme } = require('./ext-tour-complet.cjs');
+const { basketSvg } = require('./_basket-svg.cjs');
+let ok = 0, ko = 0; const dit = (b, q, d) => { if (b) { ok++; console.log('  ✅ ' + q); } else { ko++; console.log(`  ❌ ${q} — ${JSON.stringify(d)}`); } };
+const R = 'document.getElementById("vrm-badge").shadowRoot';
+
+async function jouer(nav, w, sansOffre) {
+  const T0 = Date.now(), abo = await vrmDe('plein'), tel = w < 600; let m = null, coupe = !!sansOffre;
+  m = await P.monde({ vrm: async (q) => (q.mode === 'abonnement' ? (coupe ? { reseau: true } : abo) : m ? m.sv.vrm(q) : null), lignes: lignesDe('plein', T0), store: { vrmApparence: 'sombre', vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: T0 - P.J } } } });
+  const t = await P.ouvrir(nav, m, { largeur: w, hauteur: tel ? 1500 : 1000, mobile: tel, orion: false, scheme: 'dark', robot: true, complet: true, images: (u) => basketSvg(u) });
+  const lire = (f, a) => t.pg.evaluate(`(${f})(${R}, ${JSON.stringify(a === undefined ? null : a)})`);
+  const page = async (k) => { await lire(async (r, k) => { const b = () => [...r.querySelectorAll(`[data-onglet-b="${k}"]`)].find((x) => x.getClientRects().length); if (!b()) { const q = r.querySelector('[data-vx-plus]'); if (q) { q.click(); await new Promise((f) => setTimeout(f, 250)); } } const x = b(); if (x) x.click(); }, k); await calme(t.pg); };
+  try {
+    await t.montrer(); await calme(t.pg);
+    if (sansOffre) {
+      await page('statistiques');
+      const v = await lire((r) => { const b = r.querySelector('.corps6 [data-relister12]'); return { bouton: !!(b && b.getClientRects().length), texte: r.querySelector('.corps6').innerText.trim().slice(0, 120) }; });
+      dit(v.bouton, `V7 ${w} : offre pas lue ⇒ la raison et « Réessayer »`, v);
+      if (v.bouton) { coupe = false; await lire((r) => r.querySelector('.corps6 [data-relister12]').click()); let q = false; for (let i = 0; i < 40 && !q; i++) { await t.pg.waitForTimeout(250); q = await lire((r) => !!r.querySelector('.ge9')); } dit(q, `V7 ${w} : « Réessayer » relit l'offre, les statistiques s'ouvrent`, q); }
+      return;
+    }
+    const haut = (r) => { const s = r.querySelector('.side6 [data-ch12-ouvrir]'); return s ? Math.round(s.getBoundingClientRect().y) : null; };
+    const h1 = await lire(haut), nAcc = await lire((r) => r.querySelectorAll('[data-mz-auto][data-on="oui"]').length);
+    await page('annonces'); const h2 = await lire(haut);
+    if (!tel) dit(h1 != null && h1 === h2, 'V4 1512 : la colonne garde sa place entre Accueil et Annonces', [h1, h2]);
+    const n = await lire((r) => [...r.querySelectorAll('.table6 .num5')].filter((e) => e.getClientRects().length).map((e) => { const b = getComputedStyle(e, '::before'), q = e.getBoundingClientRect(); return b.position === 'absolute' && b.content !== 'none' ? [Math.round(parseFloat(b.width) - q.width), Math.round(parseFloat(b.height) - q.height)] : [0, 0]; }));
+    dit(n.length > 0 && n.every((x) => x[0] <= 1 && x[1] <= 1), `V1 ${w} : le contour d'un N° tient dans sa pastille`, n.slice(0, 3));
+    if (tel) { const p = await lire((r) => [...r.querySelectorAll('.table6 .rangs > li')].map((li) => { const q = li.getBoundingClientRect(), b = li.querySelector('.cel6[data-col="prix"] b').getBoundingClientRect(), g = document.createRange(), s = li.querySelector('.cel6[data-col="statut"]'); if (s) g.selectNodeContents(s); return [Math.round(q.right - b.right), s && s.getClientRects().length ? Math.round(q.right - g.getBoundingClientRect().right) : 99]; }));
+      dit(p.length > 0 && p.every((x) => x[0] === p[0][0] && x[1] >= 0), 'V9 390 : prix alignés à droite, état dans la ligne', p); }
+    await page('ventes');
+    const g = await lire((r) => ({ groupes: Object.fromEntries([...r.querySelectorAll('h3[data-gv9]')].map((h) => [h.dataset.gv9, Number(h.querySelector('span').textContent)])), onglets: Object.fromEntries([...r.querySelectorAll('[data-ven-filtre]')].map((b) => [b.getAttribute('data-ven-filtre'), Number((b.textContent.match(/(\d+)\s*$/) || [])[1])])),
+      vides: [...r.querySelectorAll('ul[data-gv9]')].map((u) => Math.round(u.getBoundingClientRect().bottom - u.lastElementChild.getBoundingClientRect().bottom)) }));
+    const diff = Object.entries(g.groupes).filter(([k, v]) => g.onglets[k] !== v);
+    dit(Object.keys(g.groupes).length >= 3 && !diff.length, `V2 ${w} : chaque groupe de Ventes a le nombre de son onglet`, { diff, onglets: g.onglets });
+    dit(g.vides.every((v) => v <= 2), `V5 ${w} : aucun vide sous la dernière vente d'un groupe`, g.vides);
+    if (tel) { await page('messages'); const v = await lire((r) => { const x = r.querySelector('.volet5 > .vide5'); return !!(x && x.getClientRects().length); }); dit(!v, 'V8 390 : pas de volet vide sous la liste des messages', v); }
+    await page('parametres');
+    const s = await lire((r) => ({ auto: (r.querySelector('.pm17-a small') || {}).textContent, tirets: [...r.querySelectorAll('.pm17-t .pm17-v')].filter((x) => x.getClientRects().length && x.textContent.trim() === '—').length }));
+    dit(s.tirets === 0, `V6 ${w} : aucune tuile « — » sans rien à lire`, s);
+    await lire((r) => r.querySelector('.pm17-a').click()); await calme(t.pg);
+    const nAut = await lire((r) => Number((r.querySelector('[data-tu17-allumees]') || { getAttribute: () => NaN }).getAttribute('data-tu17-allumees'))), nPar = Number((String(s.auto).match(/\d+/) || [0])[0]);
+    dit(nAcc === nAut && nPar === nAut, `V3 ${w} : le même nombre d'automatismes allumés partout`, { accueil: nAcc, parametres: s.auto, automatisations: nAut });
+    dit(!t.erreurs.length, `${w} : aucune erreur de page`, t.erreurs.slice(0, 2));
+  } finally { await t.fermer(); }
+}
+(async () => {
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  await Promise.all([[1512], [390], [1512, true]].map(([w, s]) => jouer(nav, w, s).catch((e) => dit(false, `${w} : le parcours tient`, e.message))));
+  await nav.close(); console.log(`\n${ko ? '❌' : '✅'} ext-verite-panneau : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0);
+})();

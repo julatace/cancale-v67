@@ -7,7 +7,7 @@
 //   L1 rien ne dépasse à droite, aucun texte coupé hors de sa carte ;
 //   L2 aucun texte collé au bord (marge ≥ 8 px du bord du contenu) ;
 //   L3 aucun texte par défaut du navigateur (une classe sans feuille : police à empattement ou `em` en italique) ;
-//   L4 un même fait dit le même nombre partout : « à expédier » (onglet Ventes, pastille, Accueil), automatismes allumés ;
+//   L4 (un même fait dit le même nombre partout) : `ext-verite-panneau.cjs` ;
 //   L5 aucune erreur de page, aucun message muet ;
 //   L6 texte ≥ 12 px.
 //  Usage : node scripts/bancs/ext-tour-complet.cjs [--mondes=plein,vide] [--tailles=1512,390] [--themes=sombre,clair] [--ecrans=ventes] [--bas]
@@ -22,7 +22,8 @@ const { basketSvg } = require('./_basket-svg.cjs');
 const arg = (n, d) => { const a = process.argv.find((x) => x.startsWith('--' + n + '=')); return (a ? a.slice(n.length + 3) : d).split(',').filter(Boolean); };
 const MONDES = arg('mondes', 'plein,starter,gratuit,vide,paslu,gros,panne,captcha,pause'), TAILLES = arg('tailles', '1512,390').map(Number), THEMES = arg('themes', 'sombre'), ECRANS = arg('ecrans', '');
 const HAUT = process.argv.includes('--bas') ? 0 : 1;   // --bas : la hauteur d'un vrai écran
-const SORTIE = path.join(process.env.BANC_CAPTURES || os.tmpdir(), 'ext-tour-complet'); fs.mkdirSync(SORTIE, { recursive: true });
+const SORTIE = path.join(process.env.BANC_CAPTURES || os.tmpdir(), 'ext-tour-complet');
+if (require.main === module) fs.mkdirSync(SORTIE, { recursive: true });
 let ok = 0, ko = 0;
 const dit = (b, q, d) => { if (b) ok++; else { ko++; console.log(`  ❌ ${q}${d ? ' — ' + String(d).slice(0, 600) : ''}`); } };
 const iso = (t) => new Date(t).toISOString();
@@ -77,7 +78,8 @@ const MESURE = () => {
   return out;
 };
 
-(async () => {
+module.exports = { lignesDe, vrmDe, calme };   // `ext-verite-panneau` joue les mêmes données
+if (require.main === module) (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const travaux = []; for (const monde of MONDES) for (const w of TAILLES) for (const th of THEMES) travaux.push({ monde, w, th });
   const un = async ({ monde, w, th }) => {

@@ -710,6 +710,7 @@
   .carte .msg8 .cherche5 { width: 100%; min-height: 44px; border-radius: 12px !important; padding: 0 14px 0 38px !important; background-color: var(--n-carte-2) !important; box-shadow: none !important; border: 0 !important;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A8A93' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: 12px 50% !important; background-size: 18px 18px !important; font: 400 15px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif) !important; }
   .carte .msg8 .volet5 { padding: 0 !important; display: flex; flex-direction: column; }
+  @media (max-width: 760px) { .carte .msg8 > .volet5:has(> .vide5) { display: none; } }   /* au téléphone, la liste seule : rien à lire dessous tant qu'une conversation n'est pas touchée */
   .carte .msg8 .msg8-f { padding: 0 !important; display: flex; flex-direction: column; gap: 12px; }
   .carte .msg8 .msg8-t { display: flex !important; align-items: center; gap: 12px; margin: 0 !important; padding: 14px 20px; border-bottom: 1px solid var(--n-trait); }
   .carte .msg8 .msg8-t .av6 { width: 40px !important; height: 40px !important; border-radius: 50% !important; }

@@ -945,7 +945,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .outils5 { display: flex; gap: 8px; padding: 8px 12px; align-items: center; }
   .cherche5 { flex: 1; min-width: 0; min-height: 44px; border-radius: 10px; border: 0; background: var(--n-carte-2); color: var(--n-encre); padding: 0 12px; font: 400 17px/22px -apple-system, Inter, system-ui, sans-serif; }
   .volet5 { padding: 16px; }
-  @media (max-width: 760px) { .deux5 > .volet5:has(> .vide5) { display: none; } }
   .vide5 { display: grid; place-content: center; text-align: center; gap: 6px; min-height: 50vh; color: var(--n-encre-2); font: 400 15px/20px -apple-system, Inter, system-ui, sans-serif; }
   .vide5 b { color: var(--n-encre); font: 600 17px/22px -apple-system, Inter, system-ui, sans-serif; }
   .conv5 { padding: 8px 0; }
@@ -5425,7 +5424,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return { pasSu: TU('au_pas_su') };
   }
   const eurV9 = (n) => (n == null ? '—' : Number(n).toLocaleString(LOC6(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 }));
-  const nV9 = (v) => (v && !v.pasSu ? TU(v.n === 1 ? 'vj_n_1' : 'vj_n', { n: v.n }) : '');
+  const un9 = (n) => Number(n) === 1 || (Number(n) === 0 && /^fr/.test(LOC6()));   // « 0 vente » : le français met le zéro au singulier
+  const nV9 = (v) => (v && !v.pasSu ? TU(un9(v.n) ? 'vj_n_1' : 'vj_n', { n: v.n }) : '');
   const caV9 = (v) => (v.auMoins ? TU('ls_au_moins', { v: eurV9(v.ca) }) : eurV9(v.ca));   // partiel ⇒ « au moins 60 € », jamais « 60 € »
   // La tête d'Accueil et de Ventes : le montant, le nombre, l'écart avec hier (vert seulement s'il monte), l'âge — ou la portée « ce compte ».
   function venduTete9() { const v = vendu9(); if (!v || v.pasSu) return v; const dl = v.hier == null ? null : Math.round((v.ca - v.hier) * 100) / 100;
@@ -5447,7 +5447,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // (30 déc., refonte « carré ») VENTES : en tête le vendu du jour ; puis les 30 jours en cases — vendu, bénéfice, panier moyen (le vendu ÷ le
   //   nombre) — 31 déc. (<un-compte-regle>) : ceux de CE compte, dits une fois au-dessus (« Ce compte : … »). Hors Pro : les cadenas d'avant.
   function bandeVentes9() { if (enPro9()) lireChiffres9(); const x = benef9(), ko = !x || x.perime, pro = enPro9() && !horsPro9();
-    const h = bande9(pro ? [[TU('vj_vendu'), 'comptabilite', ko ? null : x.auMoins ? TU('ls_au_moins', { v: eur9(x.ca) }) : eur9(x.ca), [ko ? '' : TU(x.n === 1 ? 'vj_n_1' : 'vj_n', { n: x.n }), x && x.dit].filter(Boolean).join(' · ')], [TU('ve9_benefice'), 'statistiques', !ko && x.nCout ? eur9(x.net) : null, x ? (!ko && x.nCout && x.net == null && x.fraisInconnus > 0 ? TU('mz_frais_pas_lus', { n: x.fraisInconnus }) : TU('mz_benefice_sur', { n: x.nCout, m: x.n })) : ''], [TU('vj_panier'), 'statistiques', !ko && x.n ? eur9(x.ca / x.n) : null, '']]
+    const h = bande9(pro ? [[TU('vj_vendu'), 'comptabilite', ko ? null : x.auMoins ? TU('ls_au_moins', { v: eur9(x.ca) }) : eur9(x.ca), [ko ? '' : TU(x.n === 1 ? 'vj_n_1' : 'vj_n', { n: x.n }), x && x.dit].filter(Boolean).join(' · ')], [TU('ve9_benefice'), 'statistiques', !ko && x.nCout ? eur9(x.net) : null, x ? (!ko && x.nCout && x.net == null && x.fraisInconnus > 0 ? TU('mz_frais_pas_lus', { n: x.fraisInconnus }) : x.n ? TU(x.nCout ? 'mz_benefice_sur' : 'mz_benefice_sans', { n: x.nCout, m: x.n }) : '') : ''], [TU('vj_panier'), 'statistiques', !ko && x.n ? eur9(x.ca / x.n) : null, '']]
       : [[TU('pg9_ca'), 'comptabilite'], [TU('pg9_benefice'), 'statistiques'], ...(aExp31() ? [[TU('ve9_num_auto'), 'stock']] : [])]);
     const t = h && pro ? `${heroVendu9(venduTete9())}<h3 class="vb9-t">${esc(TU('vj_30j'))}</h3>` : '';
     return t + (x && x.dit && enPro9() ? h.replace(/<\/div>$/, () => `<button type="button" class="ve9 ve9-c" data-mz-calculer${calcVol9 ? ' disabled' : ''}>${esc(TU(calcVol9 ? 'mz_calcul_vol' : 'mz_calculer'))}</button></div>`) : h); }
@@ -9677,7 +9677,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const h = cad && Number(cad.actionsHeure) > 0 ? cad.actionsHeure : null;
     // L'état en une phrase : combien tournent ; le plafond lu, la prochaine heure lue, le total du jour s'il est entièrement compté.
     const tete = `<header class="ux-tete tu17-r" data-tu17-resume="${allumees.length}"><div><strong data-tu17-allumees="${allumees.length}">${allumees.length ? `<i class="tu17-o" aria-hidden="true"></i>` : ''}${esc(allumees.length ? TU(allumees.length === 1 ? 'tu17b_tourne_1' : 'tu17b_tourne_n', { n: allumees.length }) : TU('tu17_aucune'))}</strong>`
-      + `<span class="ux-s">${allumees.length ? `<span data-tu17-heure="${h || ''}">${esc(TU('tu17b_sous', { h: h || '—' }))}</span><span data-tu17-proch="${pr || ''}">${pr ? esc(TU('tu17b_proch', { h: heure17(pr) })) : ''}</span><span data-tu17-total="${total == null ? '' : total}">${total == null ? '' : esc(TU(total === 1 || (!total && /^fr/.test(LOC6())) ? 'tu17b_auj_1' : 'tu17b_auj', { n: total }))}</span>` : `<span data-tu17-heure="${h || ''}">${esc(TU('tu17_aucune_d'))}</span>`}</span></div>`
+      + `<span class="ux-s">${allumees.length ? `<span data-tu17-heure="${h || ''}">${esc(TU('tu17b_sous', { h: h || '—' }))}</span><span data-tu17-proch="${pr || ''}">${pr ? esc(TU('tu17b_proch', { h: heure17(pr) })) : ''}</span><span data-tu17-total="${total == null ? '' : total}">${total == null ? '' : esc(TU(un9(total) ? 'tu17b_auj_1' : 'tu17b_auj', { n: total }))}</span>` : `<span data-tu17-heure="${h || ''}">${esc(TU('tu17_aucune_d'))}</span>`}</span></div>`
       + `<div class="tu17-rb"><button type="button" class="vu-btn" data-par-sous-b="pausetout">${ico17('pause')}${esc(TU('pt_titre'))}</button></div></header>`;
     // La confirmation et l'état d'un geste viennent du réglage lui-même : posés en tête quand aucune feuille n'est ouverte.
     let geste = ''; if (!feuille) try { const t = document.createElement('template'); t.innerHTML = droite; geste = [...t.content.querySelectorAll('.conf5[data-bm-confirme], .conf5[data-ra-confirme], [data-ra-etat], [data-bm-etat]')].map((x) => x.outerHTML).join(''); } catch (_) { geste = ''; }
