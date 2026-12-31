@@ -1,0 +1,52 @@
+# (31 déc., v19-vitesse) MESURES SEULES, sur la branche `claude/v19-mesures` : d'où vient le temps de l'écran vrai. Jamais fusionné.
+name: Mesures v19 (branche)
+on:
+  push:
+    branches: [claude/v19-mesures]
+permissions:
+  contents: read
+concurrency:
+  group: mesures-v19-branche
+  cancel-in-progress: true
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist, retention-days: 1 }
+  mesurer:
+    needs: construire
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: '×4, réseau 150 ms', cmd: 'CPU=4' }
+          - { nom: '×4, réseau parfait', cmd: 'CPU=4 RTT=0 MBITS=1000' }
+          - { nom: '×1, réseau 150 ms', cmd: 'CPU=1' }
+          - { nom: '×4, réseau 40 ms 20 Mb/s', cmd: 'CPU=4 RTT=40 MBITS=20' }
+    name: ${{ matrix.nom }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - name: Installer Chromium
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
+          bash scripts/ci-installer-navigateurs.sh chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -e 'console.log(require("playwright").chromium.executablePath())')" /opt/pw-browsers/chromium
+      - name: Mesurer
+        run: |
+          mkdir -p captures
+          VAGUES=1 SEUL=tour LARGEURS=390 PASSES=2 VISITES=1 ${{ matrix.cmd }} node scripts/bancs/vitesse-ressentie.cjs dist

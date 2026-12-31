@@ -45,7 +45,7 @@ const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Numbe
 const ECRANS = String(process.env.ECRANS || 'journee,ventes,annonces,achats,messages').split(',').filter(Boolean);
 const LISTES = String(process.env.LISTES || 'ventes,annonces,achats').split(',').filter(Boolean);
 const PASSES = +(process.env.PASSES || 2), SEUL = process.env.SEUL || '';
-const RESEAU = { 390: { rtt: 150, debit: 1.6e6 / 8, cpu: +(process.env.CPU || 4) }, 1512: { rtt: 40, debit: 20e6 / 8, cpu: +(process.env.CPU_ORDI || 1) } };
+const RESEAU = { 390: { rtt: +(process.env.RTT || 150), debit: +(process.env.MBITS || 1.6) * 1e6 / 8, cpu: +(process.env.CPU || 4) }, 1512: { rtt: 40, debit: 20e6 / 8, cpu: +(process.env.CPU_ORDI || 1) } };
 const reseau = (W) => RESEAU[W] || (W < 700 ? RESEAU[390] : RESEAU[1512]);
 const PHOTO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGOs6FnAQApgIkn1qIZRDUNKAwA3KwHEWgvY/wAAAABJRU5ErkJggg==', 'base64');
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp' };
@@ -69,6 +69,16 @@ const SRVS = DISTS.map((d, i) => serveur(d, PORT + i));
 // 2,5 Mo retransférés). Le navigateur envoie la base (*.supabase.co) et les photos (*.vinted.net) à ce serveur
 // (`--host-resolver-rules`) et tout autre hôte nulle part ; le réseau (latence, débit) est celui du profil, pour tout.
 const NB_LECTURES = { n: 0, o: 0 };
+// VAGUES=1 (31 déc.) : le journal de la base — départ et fin de chaque lecture. `bilanVagues` : combien, combien d'octets, les adresses demandées
+// plusieurs fois (dates mises à part), et les VAGUES : les fenêtres d'un aller-retour (150 ms, la latence du profil 390) où au moins une
+// lecture part — tout demandé d'un coup en ferait une.
+const FENETRE_VAGUE = 150;
+const JOURNAL = [];
+const adresse = (u) => { let x = u; try { x = decodeURIComponent(u); } catch (_) {} return x.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z?/g, 'DATE').replace(/^\/rest\/v1\//, ''); };
+const familleDe = (a) => (/[?&]id=(?:eq|like|in)\.\(?"?([^&"]{1,60})/.exec(a) || [])[1]?.replace(/\d{4,}/g, 'N') || a.slice(0, 40);
+function bilanVagues(depuis, jusqua = Infinity) { const L = JOURNAL.filter((x) => x.d >= depuis && x.d <= jusqua).sort((a, b) => a.d - b.d); let vagues = 0, t0 = -1e9; for (const x of L) if (x.d - t0 >= FENETRE_VAGUE) { vagues++; t0 = x.d; }
+  const m = new Map(); for (const x of L) { const k = x.a + '|' + x.r; m.set(k, (m.get(k) || 0) + 1); } const doubles = [...m.entries()].filter(([, n]) => n > 1); const F = new Map(); for (const x of L) { const k = familleDe(x.a); const e = F.get(k) || { n: 0, o: 0 }; e.n++; e.o += x.o; F.set(k, e); }
+  return { lectures: L.length, ko: Math.round(L.reduce((s, x) => s + x.o, 0) / 1024), vagues, enTrop: doubles.reduce((s, [, n]) => s + n - 1, 0), duree: L.length ? Math.round(Math.max(...L.map((x) => x.f || x.d)) - L[0].d) : 0, familles: [...F.entries()].sort((a, b) => b[1].o - a[1].o).slice(0, 14).map(([k, e]) => `${k} ×${e.n} ${Math.round(e.o / 1024)} Ko`), doubles: doubles.sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => `×${n} ${k.slice(0, 130)}`) }; }
 const PORT_BASE = PORT + 50;
 const CERT = (() => { const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'vrm-vite-cert-'));
   require('child_process').execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', path.join(d, 'k.pem'), '-out', path.join(d, 'c.pem'), '-days', '1', '-subj', '/CN=banc'], { stdio: 'ignore' });
@@ -79,7 +89,7 @@ const SRV_BASE = require('https').createServer(CERT, (q, r) => {
   if (/vinted\.net$/.test(String(q.headers.host || '').split(':')[0])) { r.writeHead(200, { ...cors, 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' }); return r.end(PHOTO); }
   if (!/\/rest\/v1\//.test(q.url)) { r.writeHead(404, cors); return r.end(); }
   if (q.method !== 'GET') { q.resume(); r.writeHead(201, { ...cors, 'content-type': 'application/json' }); return r.end('[]'); }
-  NB_LECTURES.n++; const rep = lire('https://' + q.headers.host + q.url, q.headers.range); NB_LECTURES.o += rep.corps.length;
+  NB_LECTURES.n++; const note = { a: adresse(q.url), r: q.headers.range || '', d: performance.now(), f: 0, o: 0 }; JOURNAL.push(note); r.on('finish', () => { note.f = performance.now(); }); const rep = lire('https://' + q.headers.host + q.url, q.headers.range); NB_LECTURES.o += rep.corps.length; note.o = rep.corps.length;
   r.writeHead(rep.status, { ...cors, 'content-type': 'application/json', ...rep.headers }); r.end(rep.corps);
 }).listen(PORT_BASE);
 const ARGS_NAV = ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=MAP *.supabase.co 127.0.0.1:${PORT_BASE}, MAP *.vinted.net 127.0.0.1:${PORT_BASE}, MAP * ~NOTFOUND, EXCLUDE localhost`];
@@ -105,6 +115,7 @@ async function contexte(W) {
     window.__memosLire = (n = 14) => { const L = [...T.entries()].map(([k, e]) => [k, e]); const tot = L.reduce((s, x) => s + x[1].ms, 0), dbl = L.reduce((s, x) => s + x[1].msDouble, 0); const o = [`total ${Math.round(tot)} ms, refait aux mêmes entrées ${Math.round(dbl)} ms`, ...L.sort((a, b) => b[1].ms - a[1].ms).slice(0, n).map(([k, e]) => `${Math.round(e.ms)} ms ×${e.n} (double ×${e.double} ${Math.round(e.msDouble)} ms) ${k.replace(/\s+/g, ' ')}`)]; T.clear(); return o; }; });
   await ctx.addInitScript(() => {
     try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); } catch (_) {}
+    window.__vrmRendusMoteur = [];
     window.__lt = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
     window.__ev = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__ev.push([e.startTime, e.duration, e.name]); }).observe({ type: 'event', buffered: true, durationThreshold: 16 }); } catch (_) {}
     const id = new URLSearchParams(location.search).get('tab') || 'journee';
@@ -192,9 +203,11 @@ async function toucher(pg, cdp, W, etape, nom, i, muet = false) {
       const ok = [...document.querySelectorAll(`[data-attente-ecran="${id}"]`)].some((x) => vis(x) && /^(pret|plafond)$/.test(x.getAttribute('data-attente') || '') && x.getBoundingClientRect().height > 40) && !document.querySelector('[data-apercu-instant]:not([data-part])');
       if (S.allume == null && allume()) S.allume = t - S.t0; if (ok && S.pret == null) S.pret = t - S.t0; if (S.donnees == null && (S.pret != null || copieLa())) S.donnees = t - S.t0; if (S.pret == null && t - S.t0 < 30000) requestAnimationFrame(f); }; requestAnimationFrame(f); }, { capture: true, once: true }); }, vise);
   if (process.env.PROFIL && !muet) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
-  const a = await met(); const l0 = NB_LECTURES.n; await taper1(vise);
+  const a = await met(); const l0 = NB_LECTURES.n, j0 = performance.now(); const rendus0 = await pg.evaluate(() => (window.__vrmRendusMoteur || []).length).catch(() => 0); await taper1(vise);
   for (let k = 0; k < 300; k++) { const p = await borne(pg.evaluate(() => window.__tc.pret).catch(() => null), 5000); if (p != null) break; await attendre(100); }
+  const jPret = performance.now();
   await calme(pg, 1500, 20000); const b = await met();
+  if (process.env.VAGUES && !muet) direVagues(vise, bilanVagues(j0, jPret), bilanVagues(j0), await pg.evaluate((n) => (window.__vrmRendusMoteur || []).slice(n), rendus0).catch(() => []));
   if (process.env.PROFIL && !muet) { const { profile } = await cdp.send('Profiler.stop'); fs.mkdirSync(process.env.PROFIL, { recursive: true }); fs.writeFileSync(path.join(process.env.PROFIL, `${nom}-${W}-${String(i).padStart(2, '0')}-${vise}.cpuprofile`), JSON.stringify(profile)); }
   if (process.env.ARBRE && process.env.PROFIL && !muet) console.log(require('./_profil-arbre.cjs').arbre(path.join(process.env.PROFIL, `${nom}-${W}-${String(i).padStart(2, '0')}-${vise}.cpuprofile`), path.resolve(DISTS[DISTS.findIndex((d) => path.basename(d) === nom)]), +process.env.ARBRE));
   if (process.env.CAPTURES && !muet) await borne(pg.screenshot({ path: path.join(process.env.CAPTURES, `tour-${nom}-${W}-${String(i).padStart(2, '0')}-${vise}.png`) }).catch(() => {}), 15000);
@@ -202,6 +215,7 @@ async function toucher(pg, cdp, W, etape, nom, i, muet = false) {
   const rd = (x) => (x == null ? null : Math.round(x));
   return { nom: `${i}:${vise}`, allume: rd(r.allume), donnees: rd(r.donnees), image: rd(r.image), pret: rd(r.pret), pire: rd(r.pire), longues: rd(r.longues), script: rd((b.script - a.script) * 1000), style: rd((b.style - a.style) * 1000), page: rd((b.page - a.page) * 1000), lectures: NB_LECTURES.n - l0 };
 }
+function direVagues(nom, avant, tout, rendus) { console.log(`      ${nom} : jusqu'à l'écran prêt ${avant.lectures} lectures en ${avant.vagues} vagues (${avant.ko} Ko, ${avant.duree} ms, ${avant.enTrop} en double) ; en tout ${tout.lectures} en ${tout.vagues} vagues (${tout.ko} Ko, ${tout.enTrop} en double) ; moteur rendu ${rendus.length} fois, ${Math.round(rendus.reduce((s, x) => s + x, 0))} ms`); for (const x of tout.familles) console.log('          ' + x); for (const x of tout.doubles) console.log('          double ' + x); }
 async function faireTour(dist, port, W, R, erreurs) {   // une page tuée faute de mémoire n'est pas une mesure : rejouée, rien d'elle n'est gardé
   for (let e = 1; e <= +(process.env.ESSAIS || 4); e++) { const r = {}; if (await unTour(dist, port, W, r, erreurs)) { for (const [k, v] of Object.entries(r)) R[k] = (R[k] || []).concat(v); return; } console.log(`    (tour rejoué, essai ${e})`); await attendre(15000); }
 }
@@ -214,7 +228,7 @@ async function unTour(dist, port, W, R, erreurs) {
   if (!process.env.TOUR) for (const e of TOUR_AVANT) { const r = await borne(toucher(pg, cdp, W, e, 'avant', 0, true).catch((x) => ({ err: String(x.message || x) })), 90000, { err: 'trop long' }); if (tuee) return casse(ctx); if (r.err || r.absent) console.log(`    (séance d'avant : ${e} ${r.absent ? 'absent' : r.err})`); await attendre(2500); }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: N.cpu }); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: N.rtt, downloadThroughput: N.debit, uploadThroughput: N.debit / 2 });
   const prof = async (quoi) => { if (!process.env.PROFIL) return; if (quoi) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); } else { const { profile } = await cdp.send('Profiler.stop'); fs.mkdirSync(process.env.PROFIL, { recursive: true }); fs.writeFileSync(path.join(process.env.PROFIL, `${nom}-${W}-ouverture.cpuprofile`), JSON.stringify(profile)); } };
-  await prof(1); const r0 = await ouvrir(pg, port, 'journee'); if (process.env.PROFIL) await calme(pg, 2000, 20000); await prof(0); if (process.env.SONDE) console.log((await pg.evaluate(() => window.__memosLire(25)).catch(() => [])).map((x) => '        ' + x).join('\n')); if (process.env.ARBRE) console.log(require('./_profil-arbre.cjs').arbre(path.join(process.env.PROFIL, `${nom}-${W}-ouverture.cpuprofile`), path.resolve(dist), +process.env.ARBRE)); console.log(`  ${nom} ${W} retour journee vu ${r0.vu} · copie ${r0.copie ?? '—'} · prêt ${r0.pret}`); await calme(pg, 3000, 40000); await attendre(4000);
+  const jO = performance.now(); await prof(1); const r0 = await ouvrir(pg, port, 'journee'); const jP = performance.now(); if (process.env.VAGUES) { await calme(pg, 3000, 40000); direVagues('ouverture', bilanVagues(jO, jP), bilanVagues(jO), await pg.evaluate(() => window.__vrmRendusMoteur || []).catch(() => [])); } if (process.env.PROFIL) await calme(pg, 2000, 20000); await prof(0); if (process.env.SONDE) console.log((await pg.evaluate(() => window.__memosLire(25)).catch(() => [])).map((x) => '        ' + x).join('\n')); if (process.env.ARBRE) console.log(require('./_profil-arbre.cjs').arbre(path.join(process.env.PROFIL, `${nom}-${W}-ouverture.cpuprofile`), path.resolve(dist), +process.env.ARBRE)); console.log(`  ${nom} ${W} retour journee vu ${r0.vu} · copie ${r0.copie ?? '—'} · prêt ${r0.pret}`); await calme(pg, 3000, 40000); await attendre(4000);
   for (let i = 0; i < TOUR.length; i++) { const r = await borne(toucher(pg, cdp, W, TOUR[i], nom, i).catch((e) => ({ nom: TOUR[i], err: String(e.message || e).slice(0, 120) })), 90000, { nom: TOUR[i], err: 'trop long' });
     if (tuee) return casse(ctx);
     (R[`${W}:tour:${i}:${TOUR[i]}`] = R[`${W}:tour:${i}:${TOUR[i]}`] || []).push(r);
