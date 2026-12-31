@@ -46,6 +46,8 @@
 /* La page Extension : le détail garde des rangées entières (compte restreint, reprise, plafond…). */
 :root:root body .n-rc-bloc + .n-rc-bloc { border-top: 1px solid var(--n-trait, var(--n-gris-bord)) !important; }
 :root:root body .n-rc-bloc > .n-rc-detail { border-bottom: 0 !important; }
+:root:root body .n-rc-bloc :is(.n-rangee, .n-rangee-corps) { background: transparent !important; }
+:root:root body .n-rc-bloc > .n-rc-detail > .n-rangee { --n-retrait: 0px !important; }
 :root:root body .n-rc-bloc > .n-rc-detail .n-rangee-corps { padding-inline: 0 !important; }
 :root:root body .n-ext-gestes { margin: 8px 0 0 !important; }
 :root:root body .n-ext-gestes b { font-weight: 600 !important; color: var(--n-encre) !important; }

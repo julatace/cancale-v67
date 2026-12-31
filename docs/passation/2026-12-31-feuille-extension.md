@@ -33,3 +33,12 @@ compte, le geste utile tout en bas, et « éteinte » alors que l'extension tour
 
 ## Contrôles
 `scripts/audit-voyant-comptes.cjs` (`--mutation`), `scripts/audit-voyant-extension.cjs`, banc `scripts/bancs/voyant-comptes.cjs`.
+
+Mesuré (onze comptes inventés, extension éteinte) : 5 426 px → 834 px à 390 (7 écrans → 1,1) ; 66 gestes dessinés → 6 ; le banc est rouge
+sur l'arbre d'avant (36 contrôles) et vert après, sept situations × 390 et 1440.
+
+⚠️ Fait à savoir : `vite build` a été tué trois fois par manque de mémoire ce soir-là ; le banc a tourné sur la vraie app assemblée par
+esbuild seul (mêmes sources, sans la découpe de Vite). À rejouer sur la construction officielle.
+
+Déjà rouges avant ce chantier, laissés tels quels : `extension-claire` (7), `voyant-extension` V4 (le Menu depuis Ventes),
+`audit-quoi-de-neuf` (ordre de « retrait-ouvrir-vinted »), `audit-politique-hotes` (AchatsV3.jsx).
