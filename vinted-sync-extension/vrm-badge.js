@@ -5182,7 +5182,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const detOffre = et.k === 'offre' && !(favFaits6[x.id] && favFaits6[x.id].o) ? `<small class="rs6 det6" data-fav-fait6="offre">${esc(TU('f6_e_offre'))}</small>` : '';
     // « Envoyer » sur CHAQUE favori pas encore contacté (Julien : « pour chaque favori ») : la même feuille de confirmation, pour
     //    lui seul — le même chemin, les mêmes gardes ; rien ne part sans « Confirmer l'envoi ».
-    // ⚠️ 5.554 (Julien : « même pas de texte explicatif ») : des DONNÉES seulement — « ✓ Envoyé · 09:57 » et la plaque « version 2 » ;
     //    « Déjà contacté » seul (« Conversation déjà commencée » en infobulle et pour le lecteur d'écran).
     // 5.583 (Julien, 8 déc. : « déjà contacté, mets plutôt une encoche ») : une coche GRISE discrète ; le mot au survol et au lecteur
     //    d'écran. « Envoyé · 13:33 » reste la coche forte avec son mot.
@@ -5397,13 +5396,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   let iaEx9 = null;
   // 5.811 (<favoris-auto-tete>, Julien, 27 déc. : « il faudrait au lieu d'avoir ça plutôt mettre favori automatique : dès qu'on a un nouveau favori, il
   //    envoie un message » ; « on voit pas ce que lui a fait ») — LES FAVORIS AUTOMATIQUES EN TÊTE DE LA PAGE : l'interrupteur, ce qui est parti
-  //    aujourd'hui, quand part le prochain, l'état (et la raison quand rien ne part), puis les derniers messages avec leur texte. Tout vient du fond.
   let fa11Vol = false, fa11Texte = null, fa11Dit = '', fa14Plus = null;
   carte.addEventListener('input', (ev) => { const c = ev.target; if (!c || !c.hasAttribute) return; if (c.hasAttribute('data-fa14-plus')) { fa14Plus = c.value; const b = c.parentElement.querySelector('[data-fa14-plus-ok]'), f = listes && listes.automatisations && listes.automatisations.favoris; if (b) { b.disabled = fa14Plus.trim() === String((f && f.style && f.style.plus) || ''); b.title = b.disabled ? TU('fa11_m_rien') : ''; } } }, true);
   carte.addEventListener('change', (ev) => { const c = ev.target; if (!c || !c.hasAttribute || !c.hasAttribute('data-fa14-pct')) return; const n = Math.round(Number(c.value)); if (!(n >= 1 && n <= 50)) return; poserOffre14(n); }, true);
   // 5.816 (Julien, 27 déc. : « elle clique sur générer […] 20 ou 30 messages d'un coup et après c'est automatique ») SES messages d'avance.
   // 27 déc. (`favorislot30`, Julien : « soit on génère avec notre IA payante, soit avec l'IA de Google » ; « un accompagnement où l'utilisateur comprend
-  //    tout ce qu'il fait » ; « on les affiche tous, une flèche à côté régénère ») — TROIS ÉTAPES : 1 l'IA · 2 le style et l'offre (les réglages de
   //    fa14, posés ici) · 3 générer, relire. Tout vient du fond (`favorisLotCarte`) ; jamais une IA à la place de l'autre.
   let lot16, lot16Vol = '', lot16Ko = null, lot16Cpt = '', lot16Cours = null, lot16Moins = 0, lot16Conf = false, lot16Un = '', lot16UnKo = null, lot16Edit = null, lot16Pas = false;
   let ia18, ia18Vol = false, ia18Attend = 0, ia18T = 0, sui18T = 0;
@@ -5470,7 +5467,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const etape18 = (n, titre, corps) => `<section class="fa18-e" data-fa18-etape="${n}" aria-labelledby="fa18-t${n}"><h4 id="fa18-t${n}"><i aria-hidden="true">${n}</i>${esc(TU(titre))}</h4>${corps}</section>`;
   // (29 déc., Julien : « les réglages, qu'est-ce qu'ils font dans les favoris ? ») `vue` : 'liste' (la page Favoris : SES messages, rien à régler)
   //    · 'choix' (Automatisations : qui écrit, le style et l'offre). Rien choisi ⇒ les messages écrits par VRM (`ecrit`).
-  // (29 déc., Julien : « je veux écrire mes exemples, et qu'on en prépare une trentaine dans le même style ») SES exemples, un par ligne (1 à 5) :
   //    écrits par VRM ⇒ par règles, tout de suite ; une IA choisie ⇒ elle écrit, l'avancée « 3 / 30 » se lit sur la page Favoris. Chacun vérifié.
   let ex19 = null, ex19Dit = null;
   function exemplesHtml19(ia) {
@@ -5548,7 +5544,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }, true);
   // 5.817 (27 déc., Julien : « il faut qu'on puisse régler l'intervalle entre les messages aux favoris […] j'ai l'impression qu'il est assez long ») —
   //    SA pause entre deux messages, au hasard, 20 s à 4 min : le réglage de cadence de CE compte (`vinted_cadence`), touché ⇒ enregistré ; plus
-  //    court que d'habitude ⇒ SA confirmation (celle de la cadence). Rien réglé ⇒ 1 à 2 min, inchangé. Les 15 par heure et le jour ne bougent pas.
   let pause17 = { vol: false, conf: null, dit: '', libre: false, a: null, b: null };
   const PAUSES17 = [[20, 60, 'm17_p_court'], [60, 120, 'm17_p_defaut'], [120, 240, 'm17_p_long']];
   const cad17 = () => (listes && listes.automatisations && listes.automatisations.cadence) || null;
@@ -6155,7 +6150,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const reg = racine.querySelector('[data-fav6-reglages]'); if (reg) reg.addEventListener('click', () => { favFeuille = 'reglages'; raEtat = null; if (!listes || !listes.automatisations) chargerListes(true); fpOuvrir(apercuFav); rendre(); });
     if (favFeuille === 'reglages') brancherFp(apercuFav);   // 5.417
     // 5.459.2 (Julien, 29 nov. : « Tout arrêter » posé, « Envoyer » refusé sans aucun bouton pour reprendre) : SON toucher lève
-    //    l'arrêt (la même porte que « Reprendre les gestes automatiques ») puis rouvre l'envoi de CE favori — rien ne part sans « Confirmer ».
     racine.querySelectorAll('[data-fav6-reprendre]').forEach((bt) => bt.addEventListener('click', (ev) => {
       ev.stopPropagation(); const id = bt.getAttribute('data-fav6-reprendre'); bt.disabled = true;
       try {
@@ -6486,7 +6480,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    chose ») : Messages et Favoris sont DEUX vues du même onglet ; la règle des offres est une page d'Automatisations.
   const actif9 = () => ongletListe === 'publier' || ongletListe === 'cloud' ? 'annonces' : ongletListe === 'favoris' && deuxVues17(etat) ? 'messages' : ongletListe === 'regleoffres' ? 'automatisations' : (NAV9[nav9] && NAV9[nav9].base === ongletListe && NAV9[nav9].ok() ? nav9 : ongletListe);
   // Hors de SON offre ? L'offre LUE au serveur, jamais une supposition : pas lue ⇒ rien n'est verrouillé ni montré faux.
-  // (26 déc., Julien : « un cadenas à chaque fois, un peu partout […] comme ça, les gens se rendent compte ») CE QUE PRO AJOUTE, à la place où
   //    il s'affiche : le libellé, un cadenas fin, AUCUN chiffre (ni vrai, ni flou, ni inventé). Une bande au plus par page. Le toucher ouvre
   //    les offres, Pro choisi, sur ce sujet. En Pro : les nombres publiés ou déjà lus ; pas lu ⇒ « — ».
   const SUJETS9 = [...GESTION9, 'achats', 'historique', 'reecriture'], CAD9 = '<svg class="cad9" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5.5" y="10.5" width="13" height="9.5" rx="1.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
@@ -6500,7 +6493,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   const eur9 = (n) => (n == null || !Number.isFinite(Number(n)) ? null : Number(n).toLocaleString(LOC6(), { style: 'currency', currency: 'EUR' }));
   // 5.813 (audit du panneau) LE BÉNÉFICE DIT SON ÂGE : l'app l'a calculé il y a plus d'un jour et il y a eu des ventes depuis (ou « pas su ») ⇒
-  //    « Calculé le … » et « Recalculer » ; plus de 7 jours ⇒ « — » (30 jours où il manque une semaine, c'est faux). À jour ⇒ rien de plus.
   let calcVol9 = false;
   function benef9() {
     const x = chiffres9 && chiffres9.benefice; if (!x) return null;
@@ -7023,7 +7015,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const envoyer6 = (msg, fin) => { geste6EnVol = true; rendre(); try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge' }, msg), (r) => { void chrome.runtime.lastError; geste6EnVol = false; try { fin(r || null); } catch (_) {} rendre(); }); } catch (_) { geste6EnVol = false; fin(null); rendre(); } };
   // 5.422 (`repubprogramme`) : « Lancer maintenant » ou « Programmer à … » (SON heure, tapée) ; la phrase dite
   //    AVANT de confirmer : « Republier 6 paires ce soir à 20:00, espacées de 4 à 8 min ».
-  // (27 déc.) La raison du FOND est écrite en français : hors français, sa traduction par CODE, sinon '' (l'appelant met sa phrase). En français,
   //    « vinted.fr » devient le site où il est.
   const RAISONS_CODES = { 'session-vinted': 'rt_c_session_attend', 'onglet-vinted': 'rz_onglet', onglet: 'rz_onglet', 'vinted-absent': 'rl11_absent', 'vinted-autre': 'rz_compte', compte: 'rz_compte', 'vinted-pause': 'rl11_pause', pause: 'rl11_pause', prudence: 'rl11_pause', 'secu-robot': 'rl11_verif', robot: 'rl11_verif', verification: 'rl11_verif', plafond: 'rz_plafond', 'trop-d-actions': 'rz_plafond', 'sans-session': 'rl11_session', 'photo-sans-reponse': 'rz_photo_sans_reponse', 'photo-refusee': 'rz_photo_refusee', 'photo-illisible': 'rz_photo_illisible' };
   function raisonIci(r) {
@@ -8129,7 +8120,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'atelierVerifier', ids: cibles, tous: g.ids.slice(), ...(reponses ? { reponses } : {}) }, (r) => { void chrome.runtime.lastError; finir(r || null); }); } catch (_) { finir(null); }
   }
   // 31 déc. (Julien : « j'aime pas les flèches en haut et en bas des articles, c'est pas clair ») L'ORDRE DE LA FILE : un rang visible, une poignée
-  //    ⋮⋮ qu'on glisse (les voisins s'écartent, transform seul) ; au doigt ou au clavier, la poignée ouvre « Mettre en premier · Monter · Descendre ·
   //    Mettre en dernier », et ↑ ↓ la déplacent. Le même `geste6.ids` qu'avant, réordonné : rien d'autre ne change (délais, gardes, lancement).
   let rqMenu9 = -1, rqFocus9 = '', rqTire9 = false;
   const GRIP9 = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
@@ -8952,7 +8942,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const impN = aImprimer.length ? `<button type="button" class="vu-btn vu-plein impn6" data-imprimer-n="${esc(lotImp9(aImprimer).map((x) => x.tx).join(','))}"${impEnVol ? ' disabled' : ''}>${esc(aImprimer.length > 10 ? TU('imp_n_sur', { n: lotImp9(aImprimer).length, m: aImprimer.length }) : TU(aImprimer.length === 1 ? 'imp_un' : 'imp_n', { n: aImprimer.length }))}</button>` : '';
     // (29 déc., revue #32) « Générer le bordereau à chaque vente » est un RÉGLAGE : il vit dans Automatisations → Après-vente (« Bordereau tout
     //    seul », le même réglage `bordereau`) ; ici il ne reste que là où il sert, sur « Sans bordereau ».
-    // 31 déc. (Julien : « Bordereau, enlève ça, tu mets ça dans Ventes ») : « À expédier » s'ouvre sur l'état des bordereaux — combien sont prêts
     //    à imprimer, combien attendent encore Vinted (l'en-tête de l'ancien écran Bordereaux).
     const tb31 = aExp31() && listes.plateforme === 'vinted' && carte.hasAttribute('data-grand') ? `<p class="bt31" role="status" data-bt31="${nF.bord_pret}"><b>${esc(nF.bord_pret ? TU(nF.bord_pret === 1 ? 'bt31_prets_1' : 'bt31_prets', { n: nF.bord_pret }) : TU('bt31_aucun'))}</b>${nF.sans_bord ? `<span>${esc(TU('bt31_prepa', { n: nF.sans_bord }))}</span>` : ''}</p>` : '';
     const outils = segV + (sousV || tb31 ? `<div class="bv31">${sousV}${tb31}</div>` : '') + (venFiltre === 'sans_bord' ? autoVentes9() : ET9() ? `<style>${ET9().CSS}</style>` : '') + `<div class="barre5 barre6">${impN || aExp31() ? `<span class="etq-pt impn6-pt">${impN}${boutonEtq9()}</span>` : ''}<input type="search" class="cherche5" data-ven-cherche placeholder="${esc(TU('v_chercher'))}" aria-label="${esc(TU('v_chercher'))}" value="${esc(venCherche)}">${menu}</div>`;
@@ -9599,7 +9588,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // 5.817 (27 déc., Julien : « on peut pas voir toute la conversation […] quand on clique dessus ça fait rien de bien ») — LA CONVERSATION EN ENTIER :
   //    touchée ⇒ lue tout de suite (le fond la relit chez Vinted si VRM n'a pas ses messages) ; en attendant, la dernière phrase et trois bulles
-  //    grises ; ensuite tout le fil (messages, offres, étapes de Vinted), posé sur le dernier message. Pas lue ⇒ la vraie raison et « Réessayer ».
   let msg17Bas = false, defil17 = [0, 0];   // au téléphone la conversation est une page : « ‹ » rend la liste où elle était
   const RAISON17 = [[/^(vinted-)?pause|vinted-4(03|29)/, 'm17_ko_pause'], [/robot|verification/, 'm17_ko_robot'], [/trop-de-lectures|lectures-reservees/, 'm17_ko_budget'], [/autre-compte/, 'm17_ko_compte'], [/vinted-404/, 'm17_ko_absente'], [/^(compte|vinted-absent|onglet|deconnecte|vinted-401)$/, 'm17_ko_connexion']];
   const raison17 = (code) => TU((RAISON17.find((x) => x[0].test(String(code || ''))) || [0, 'm17_ko'])[1]);
@@ -10473,7 +10461,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       ...BM_ITEMS.filter((id) => id !== 'apresvente').map((id) => ({ id, titre: 'bm_' + id, sous: 'bm_' + id + '_sous', on: bmOnItem(id) })),
       ...avOrdre.map((sec) => ({ id: 'av-' + sec, titre: AV_APP[sec] ? 'acx_t_' + sec : BM_TITRE[sec], sous: AV_APP[sec] ? 'acx_c_' + sec : '', on: au.bleam ? bmVal(sec).actif === true : null, bm: sec })),
       // 5.426 : une paire vendue est retirée partout (Vinted toujours allumé ⇒ « Activé »).
-      // (28 déc., finitions) Sur Vinted c'est TOUJOURS allumé (rien à régler, la pastille de sa page le dit) : jamais « — ». Leboncoin / Vestiaire :
       //    comme avant (lu ⇒ allumé, pas lu ⇒ « — »).
       { id: 'retirer', titre: 'rp_titre', sous: 'rp_sous', on: au.site === 'leboncoin' || au.site === 'vestiaire' ? (listes && listes.retraits ? true : null) : true },
     ];
@@ -10565,7 +10552,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const ph = s ? s.phrases.map(rf).filter(Boolean) : [];
     const ligne = ph.length ? `<p class="ag7-robot" data-ag-robot="${esc(s.serie.etat)}" data-ag-robot-n="${Number(s.serie.n) || 0}" role="status" aria-live="polite"><b>${esc(ph[0])}</b>${ph[1] ? `<small>${esc(ph[1])}</small>` : ''}</p>`
       // 28 déc. (robot-limites, cohérence) : sans série, la MÊME phrase que Messages → Favoris de l'app (table `robotfav.*`) —
-      //   allumé : « j'attends un nouveau favori » ; éteint : « Éteint » ; pas lu : « Pas encore lu » (jamais « allumé » d'un agent éteint).
       : `<p class="note5 ag7-robot" data-ag-robot="${ag.actif === true ? 'rien' : ag.actif === false ? 'eteint' : 'passu'}" role="status">${esc(TU(ag.actif === true ? 'rf_rien' : ag.actif === false ? 'rf_arret_eteint' : 'rf_pasSu'))}</p>`;
     const bouton = ag.pause ? `<button type="button" class="vu-btn ag7-b" data-ag7-geste="reprendre"${agEnVol ? ' disabled' : ''}>${esc(TU('afv_reprendre'))}</button>`
       : `<button type="button" class="vu-btn ag7-b" data-ag7-geste="pause"${agEnVol ? ' disabled' : ''}>${esc(TU('afv_pause'))}</button>`;
@@ -12270,7 +12256,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // Pas de photo lue ⇒ une silhouette neutre (jamais un carré vide, jamais une autre photo).
   const vigAc9 = (u) => { const h = vignette(u); return h.startsWith('<img') ? h : '<span class="vig aa9-sil" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg></span>'; };
   // 5.811 (27 déc., Julien, photo de cette page : « regarde ça comment c'est moche ») — « À RETIRER » EN CARTES, comme dans l'app : le relais, la photo
-  //    PROUVÉE (sinon le logo du transporteur), le code et le QR à droite, l'anneau des jours qui restent. Un QR qui ne charge pas redevient un lien.
   const cleTr11 = (v) => { const k = String(v || '').toLowerCase().replace(/[^a-z]/g, ''); return ({ vintedgo: 'vinted', mondialrelay: 'mondialrelay', inpost: 'mondialrelay', pickup: 'chronopost', relaispickup: 'chronopost' })[k] || k; };
   const casse11 = (s) => String(s || '').replace(/([^\s,’']+)/g, (m, x, i) => (/^(?:du|de|des|la|le|les|et|au|aux|sur|rue|avenue|place|quai|boulevard|chemin|route)$/i.test(m) && i > 0 && !/,\s*$/.test(String(s).slice(0, i)) ? m.toLowerCase() : /^[A-ZÀ-ÖØ-Þ-]{3,}$/.test(m) ? m.toLowerCase().replace(/(^|-)(\S)/g, (y, a, b) => a + b.toUpperCase()) : m));
   const jours11 = (d) => { const t = Date.parse(d + 'T12:00:00'); return Number.isFinite(t) ? Math.round((t - new Date().setHours(12, 0, 0, 0)) / 864e5) : null; };
@@ -12329,7 +12314,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const CASE_ETAT11 = { paye: 'route', expedie: 'route', relais: 'retirer', livre: 'confirmer', recu: 'termines', annule: 'annules', retour: 'retours', litige: 'retours' };
   const caseAc11 = (a) => (a.case === 'litiges' ? 'retours' : a.case) || CASE_ETAT11[a.etat] || 'passu';   // 5.818 : UN onglet « Retours et litiges »
   // 5.813 (Julien : « on doit voir les bordereaux de retour, sur les achats à retourner ») Une carte par achat EN RETOUR : sa photo, où il en est, sa date
-  //   limite, ce qui lui revient, et SON bordereau. Pas encore créé par Vinted ⇒ le lien vers SA conversation (c'est là qu'il choisit où déposer) ;
   //   pas su ⇒ dit, jamais « pas de bordereau ».
   function cartesRetour11(l) {
     return `<div class="ra12-l" role="list" data-achats-retours="${l.length}">${l.map(({ a, g }) => { const r = a.retour || {}, conv = a.conv || a.tx ? convAc11(a) : '', outil = !r.pdf && r.via && r.lien;
@@ -13070,7 +13054,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return `<section class="sec6 of6-site" data-offre-site="${esc(e.plateforme)}" data-offre-raison="plan" role="status">${ICO_VERROU}<p><b>${esc(TU('of_site'))}</b><small>${esc(TU('of_site_quoi'))}</small></p></section>`;   // (26 déc.) aucune offre n'ouvre ces sites aujourd'hui : rien à vendre ici
   }
   // ══ (30 déc., Julien : « un design pour tout, arrête de le changer », maquette approuvée) LA RANGÉE D'UN ACHAT, comme dans l'app : un achat par
-  //    ligne ; la photo (pleine couleur), le titre et la taille, le logo du transporteur + le point en petit + le N°, l'état et sa date à droite. Le
   //    geste utile (bordereau, valider chez Vinted) au bout. Ce qui n'est pas lu ne s'écrit pas. « À retirer » garde SES cartes (cartesAc11).
   function rangeeAc12({ attrs = '', photo = '', titre = '', taille = '', transp = '', point = '', num = '', etat = '', ton = 'gris', date = '', lien = '', geste = '', titreLu = '' }) {
     const k = cleTr11(transp), logo = U.logoTransp && k ? U.logoTransp(k, 16) : '';
@@ -13199,8 +13182,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return `<div class="ah9" data-acheteur9="${a.n}">${c(TU('ah9_achats'), (ach9.sansPersonne ? '≥ ' : '') + a.n)}${c(TU('ah9_total'), a.c == null ? '—' : (a.partiel ? '≥ ' : '') + eur9(a.c / 100))}${c(TU('ah9_dernier'), a.dernier ? jourCourt5(a.dernier) : '—')}${sansNote ? '' : c(TU('ah9_note'), a.note ? `${Number(a.note.e).toLocaleString(LOC6(), { maximumFractionDigits: 1 })} ★ · ${a.note.n}` : '—')}${a.litiges ? c(TU('ah9_litiges'), String(a.litiges)) : ''}</div>`;
   }
   // ══ 5.808 (`iaicimessages`, 27 déc., Julien : « je veux que l'on voie lorsque l'IA est activée et qu'elle va répondre aux messages… il faut qu'on
-  //    Messages : SON interrupteur et l'état LU (allumée · éteinte · arrêtée · pas prête) ; chaque conversation dit ce que l'IA va y faire (l'heure
-  //    prévue, « Annuler »), y a fait, ou lui laisse. Activité : les trois (favoris, messages, offres). Rien n'est deviné : tout vient du journal du fond.
   let iaR9, iaR9At = 0, iaR9Conf = false, iaR9Vol = false, iaR9Ko = '', iaO9, iaO9At = 0, iaO9Conf = false, iaO9Vol = false, iaO9Ko = '', iaF9Conf = false, iaF9Vol = false, iaF9Ko = '', iaL9 = 0;
   function lireIaR9(frais) {
     if (iaR9Vol || (!frais && Date.now() - iaR9At < 20000)) return; iaR9At = Date.now();
@@ -13322,7 +13303,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return `<section class="ir9" data-ir9-etat="${e.k}"><div class="ir9-l"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_titre'))}</b><small role="status">${esc(iaR9Ko || e.t)}</small></span>${c.length ? `<span class="ir9-c">${c.map((x) => `<em data-ir9-n="${x[0]}">${esc(TU('ir9_' + x[0], { n: x[1] }))}</em>`).join('')}</span>` : ''}${e.k === 'pro' ? `<button type="button" class="vu-btn" data-ir9-pro>${esc(TU('of9_voir_offre'))}</button>` : `${e.k === 'arret' ? `<button type="button" class="vu-btn" data-ir9-reprendre>${esc(TU('ir9_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-ir9-voir>${esc(TU('ir9_voir'))}</button>${iaR9 ? interIa9('messages', e.on === true, TU('ir9_titre')) : ''}`}</div>${dernieresIa29(l)}${iaR9Conf ? avantAllumer18() : e.k === 'pro' ? '' /* (29 déc., revue #35) hors offre : ni « Éteinte » ni la règle redite ici — L'IA les dit ; la carte tient en une ligne + la série */ : bandeIa18('reponses', IC ? IC.mode('reponses', { actif: e.k === 'on' || e.k === 'arret' || e.k === 'absente' }) : '', { sans: 'fera' })}${serieHtml18()}</section>`;
   }
   // v18 (28 déc., Julien : « un seul bouton pour tout, c'est marqué Répondre aux messages ») — SA série, au même endroit : le bouton, puis
-  //    l'avancement LU dans le journal du fond (« 4 / 9 envoyées · prochaine vers 10 h 42 »), puis le résultat (ce qui n'est pas parti, et pourquoi).
   const SERIE_RAISON18 = { prix: 'sr18_prix', sans_plancher: 'sr18_sans_plancher', accuse: 'sr18_accuse', offre: 'sr18_offre', lot: 'rp18_delicat', info_absente: 'sr18_manque', modele_absent: 'sr18_rien', dispo_pas_prouvee: 'rp18_dispo', article_pas_lu: 'rp18_article', pas_sa_vente: 'rp18_article',
     deja: 'sr18_deja', incertain: 'sr18_incertain', fil_change: 'sr18_repondu', saute: 'sr18_repondu', vinted_refuse: 'sr18_refus', refuse: 'sr18_refus', rien_parti: 'sr18_rien_parti', annule: 'sr18_annule', lecture: 'sr18_lecture', fil: 'sr18_lecture', change: 'sr18_lecture', trop_vieux: 'sr18_rien_parti', plafond: 'sr18_plafond', garde: 'sr18_rien_parti', fil_pas_relu: 'sr18_rien_parti', membre_exclu: 'sr18_exclu', achat: 'rp18_article' };
   let serie18Vol = false, serie18Minuteur = null;
@@ -13441,7 +13421,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
 
   // ── (29 déc., photo de Julien : « 17 h 34 · Message à un favori · Préparé » quatre fois, les trente messages collés « ., », {pseudo} brut)
-  //    UNE GÉNÉRATION DU LOT DES FAVORIS = UNE ligne : « 30 messages préparés pour tes favoris », QUI les a écrits, et « Voir » ouvre la liste,
   //    un message par ligne. Une génération = une demande « brouillon:favoris-… » (l'IA de VRM) ou une sortie `messages` (l'IA de Chrome, par
   //    paquets) ; les demandes d'une même génération (moins de 15 min d'écart) sont réunies. Un vrai message parti à un favori reste sa ligne.
   const LOT_ECART_MS = 15 * 60000;
@@ -14403,7 +14382,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const quandPanneau9 = (fn) => { if (panneauPret()) fn(); else chargerPanneau9().then(fn); };
   // (28 déc., v18-boutons — Julien : « les boutons, quand on appuie dessus, ne marchent pas forcément ») <clic-garde-regle>
   //    Un rendu réécrivait le contenu du panneau (`poserHtml`). S'il tombe entre l'appui et le relâché
-  //    (une capture de Vinted relue, une réponse du fond, l'horloge des favoris), le bouton relâché n'est plus le nœud appuyé (ou change sous le doigt) :
   //    le navigateur ne fait AUCUN clic. Tant qu'un bouton du panneau est enfoncé, un rendu demandé ATTEND le relâché ; il
   //    part juste après le clic (le clic, lui, rend tout de suite : à cet instant le bouton est relâché). 1,5 s au plus.
   // (`var` : `rendre` peut tourner AVANT cette ligne — jamais une zone morte temporelle, §4.6.)
@@ -15873,7 +15851,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // « E-mails » (vrm-mails.js) : même contrat que Parrainage — `VRM_MAILS.creer({ demander, rendre })` ⇒ { html(), lier(R) }.
   // (26 déc., Julien : « Cloud va dans Annonces ») deux onglets en haut d'Annonces, chacun avec SON nombre s'il est lu (jamais un 0 inventé).
   // 28 déc. : pas encore lu ⇒ « — » à sa place (l'onglet garde sa largeur quand le nombre arrive, rien ne glisse).
-  // 31 déc. (refonte « carré », maquette approuvée) : L'EN-TÊTE D'ÉTAT d'Annonces — combien sont en ligne (le compteur LU de Vinted, « — » pas su),
   //    l'âge de la lecture dessous, « Créer une annonce » (le seul plein) à droite. Plus rien de ça dans la barre d'outils.
   function teteAnn9(e) {
     const a = listes && listes.annonces; if (!a || listes.plateforme !== 'vinted') return '';
