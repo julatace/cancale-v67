@@ -84,6 +84,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pacchi arrivati e ritirati, giorno per giorno', 'Per settimana, per mese, per punto di ritiro e corriere.'],
     de: ['Pakete angekommen und abgeholt, Tag für Tag', 'Nach Woche, Monat, Abholpunkt und Versanddienst.'],
   },
+  'mes-messages': {
+    en: ['My messages: your tone, your templates', 'Natural messages, in the buyer’s language.'],
+    es: ['Mis mensajes: tu tono, tus plantillas', 'Mensajes naturales, en el idioma del comprador.'],
+    it: ['I miei messaggi: il tuo tono, i tuoi modelli', 'Messaggi naturali, nella lingua dell’acquirente.'],
+    de: ['Meine Nachrichten: dein Ton, deine Vorlagen', 'Natürliche Nachrichten in der Sprache des Käufers.'],
+  },
+  'ia-essai-auto': {
+    en: ['The AI: a trial first, then on its own', 'You approve its drafts, then “reply on your own”.'],
+    es: ['La IA: primero una prueba, luego sola', 'Validas sus borradores y luego «responde sola».'],
+    it: ['L’IA: prima una prova, poi da sola', 'Approvi le sue bozze, poi «rispondi da sola».'],
+    de: ['Die KI: erst ein Test, dann allein', 'Du bestätigst ihre Entwürfe, dann „antworte selbst“.'],
+  },
   'legal-quatre-langues': {
     en: ['All legal documents, in your language', 'Legal notice, cookies and withdrawal translated; the French prevails.'],
     es: ['Todos los documentos legales, en tu idioma', 'Aviso legal, cookies y desistimiento traducidos; prevalece el francés.'],

@@ -2262,6 +2262,77 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   /* 5.808 (iaicimessages) L'IA là où elle agit : un cadre, une diode, SON interrupteur ; le teal dit « allumée » ou « va répondre ». */
   .ir9 { --ir-f: color-mix(in srgb, var(--n-encre) 14%, transparent); --ir-t: #5BC6CC; margin: 14px 16px 8px; border: 1px solid var(--ir-f); border-radius: 10px; font: 400 14px/20px var(--n-police, system-ui); color: var(--n-encre); } :host([data-theme="clair"]) :is(.ir9, .ir9-t, .ir9-v) { --ir-t: #0B7A80; } @media (prefers-color-scheme: light) { :host([data-theme="auto"]) :is(.ir9, .ir9-t, .ir9-v) { --ir-t: #0B7A80; } }
   .ir9-l, .ir9-3 li:not(.ir9-lq) { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; } .ir9 span:has(> small) { flex: 1 1 auto; min-width: 0; display: grid; } .ir9 b { font-weight: 600; font-size: 14.5px; } .ir9 small { font-size: 13px; line-height: 18px; color: var(--n-encre-2); } .ir9 .vu-btn { flex: none; width: auto; margin: 0; } .ir9 .sw7-b { flex: none; }</style><style data-c9="56"></style><style>
+  /* (30 déc.) <mm30> « Mes messages » — l'accent sarcelle seul, bulles de conversation, retour animé. */
+  .mm30 { --mm-t: #5BC6CC; --mm-f: color-mix(in srgb, var(--n-encre) 12%, transparent); --mm-c: color-mix(in srgb, var(--n-encre) 5%, transparent); display: grid; gap: 4px; padding: 4px 0 24px; color: var(--n-encre); font: 400 14px/20px var(--n-police, system-ui); }
+  :host([data-theme="clair"]) .mm30 { --mm-t: #0B7A80; }
+  :host([data-theme="clair"]) .mm30 .sb-btn-plein.mm30-plein { color: #fff; }   /* blanc sur la sarcelle foncée (contraste) */
+  .mm30-s { display: grid; gap: 10px; margin: 8px 16px; padding: 14px 16px; border: 1px solid var(--mm-f); border-radius: 12px; animation: mm30-in .32s cubic-bezier(.2,.8,.2,1) both; }
+  .mm30-s:nth-child(2) { animation-delay: .04s; } .mm30-s:nth-child(3) { animation-delay: .08s; } .mm30-s:nth-child(4) { animation-delay: .12s; }
+  .mm30-s > h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font: 600 15px/20px var(--n-police, system-ui); }
+  .mm30-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .mm30-l > span { display: grid; gap: 2px; min-width: 0; } .mm30-l small, .mm30-s small { color: var(--n-encre-2); font-size: 12.5px; line-height: 17px; }
+  .mm30-l.sub { min-height: 36px; padding-left: 10px; border-left: 2px solid var(--mm-f); }
+  .mm30-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 10px; background: var(--mm-c); }
+  .mm30-seg > button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--n-encre-2); font: 500 13.5px/1 var(--n-police, system-ui); cursor: pointer; transition: background .18s, color .18s, transform .12s; }
+  .mm30-seg > button[aria-checked="true"] { background: var(--n-carte, #fff); color: var(--n-encre); box-shadow: 0 1px 2px rgba(0,0,0,.18), inset 0 -2px 0 var(--mm-t); }
+  .mm30-seg > button:active { transform: scale(.97); }
+  .mm30-in { box-sizing: border-box; width: min(100%, 360px); min-height: 40px; padding: 9px 12px; border: 1px solid var(--mm-f); border-radius: 10px; background: var(--mm-c); color: var(--n-encre); font: 400 14px/20px var(--n-police, system-ui); resize: vertical; }
+  .mm30-in:focus { outline: 2px solid var(--mm-t); outline-offset: 1px; }
+  textarea.mm30-in { width: 100%; }
+  .mm30-sw { position: relative; flex: none; width: 46px; height: 28px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--n-encre) 22%, transparent); cursor: pointer; transition: background .2s; }
+  .mm30-sw > i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .22s cubic-bezier(.3,1.4,.5,1); }
+  .mm30-sw[aria-checked="true"] { background: var(--mm-t); } .mm30-sw[aria-checked="true"] > i { transform: translateX(18px); }
+  .mm30-ok { color: var(--mm-t); font: 500 12.5px/1 var(--n-police, system-ui); opacity: 0; } .mm30-ok[data-mm30-ok="oui"] { animation: mm30-ok 1.6s ease both; }
+  .mm30-ex { margin: 0; color: var(--n-encre-2); font-size: 13px; }
+  .mm30-bl { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .mm30-bl > li { display: grid; gap: 4px; justify-items: start; }
+  .mm30-b { max-width: 92%; margin: 0; padding: 9px 13px; border-radius: 16px 16px 16px 4px; background: var(--mm-c); white-space: pre-wrap; animation: mm30-bulle .36s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+  .mm30-b.moi { justify-self: end; border-radius: 16px 16px 4px 16px; background: color-mix(in srgb, var(--mm-t) 20%, transparent); }
+  .mm30-bl > li > small { justify-self: start; padding-left: 13px; }
+  .mm30-bl[data-mm30-defauts="inutilises"] .mm30-b { opacity: .55; }
+  .mm30-m { grid-template-columns: 1fr; } .mm30-m[data-actif="non"] .mm30-b { opacity: .5; }
+  .mm30-ma, .mm30-ga { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-self: end; }
+  .mm30-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .mm30-chip { min-height: 32px; padding: 0 11px; border: 1px solid var(--mm-f); border-radius: 16px; background: transparent; color: var(--n-encre); font: 500 13px/1 var(--n-police, system-ui); cursor: pointer; transition: border-color .15s, transform .12s; }
+  .mm30-chip::before { content: '+ '; color: var(--mm-t); } .mm30-chip:hover { border-color: var(--mm-t); } .mm30-chip:active { transform: scale(.96); }
+  .mm30-ap { display: grid; gap: 4px; margin: 4px 0 8px; }
+  .mm30-nv { display: grid; gap: 4px; justify-items: start; }
+  .mm30-mode { display: grid; gap: 6px; } .mm30-bil { margin: 0; font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
+  .mm30-br { padding: 10px 0; border-top: 1px solid var(--mm-f); } .mm30-qui { font-weight: 500; }
+  .mm30-br.part .mm30-part { justify-self: end; color: var(--mm-t); }
+  .mm30-plein { justify-self: start; margin-top: 4px; }
+  .mm30 .sb-btn-plein.mm30-plein { background: var(--mm-t); color: #0B0B0D; border: 0; border-radius: 22px; min-height: 44px; padding: 0 18px; font: 600 14px/1 var(--n-police, system-ui); cursor: pointer; }
+  .mm30-conf { display: grid; gap: 8px; padding: 12px; border-radius: 10px; background: color-mix(in srgb, var(--mm-t) 10%, transparent); animation: mm30-in .25s ease both; } .mm30-conf p { margin: 0; }
+  .mm30-lock { color: var(--n-encre-2); font-weight: 500; }
+  .mm30-res { display: grid; gap: 6px; padding-top: 6px; } .mm30-non { margin: 0; }
+  .mm30-ko { margin: 8px 16px; }
+  /* (30 déc., revue) le fil d'aperçu : sous « Ton » au téléphone ; à droite, collant, dès que la carte est large */
+  .mm30 { container-type: inline-size; }
+  .mm30-g { display: grid; gap: 4px; }
+  .mm30-cote { margin: 8px 16px; animation: mm30-in .32s cubic-bezier(.2,.8,.2,1) both; }
+  .mm30-fil { display: grid; border: 1px solid var(--mm-f); border-radius: 14px; overflow: hidden; background: var(--mm-c); }
+  .mm30-fh { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--mm-f); }
+  .mm30-fh > span:last-child { display: grid; gap: 1px; min-width: 0; } .mm30-fh small { color: var(--n-encre-2); font-size: 12px; }
+  .mm30-fa { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--mm-f); }
+  .mm30-fa > img, .mm30-fa > i { flex: none; width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--mm-f); }
+  .mm30-fa > span { display: grid; gap: 1px; min-width: 0; } .mm30-fa b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; } .mm30-fa small { color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .mm30-ft { display: grid; gap: 8px; padding: 14px; min-height: 120px; align-content: start; }
+  .mm30-fo { justify-self: end; display: grid; gap: 2px; justify-items: end; min-width: 140px; padding: 10px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--mm-t) 45%, transparent); background: color-mix(in srgb, var(--mm-t) 10%, transparent); animation: mm30-bulle .36s cubic-bezier(.2,.8,.2,1) both; }
+  .mm30-fo b { font: 600 20px/24px var(--n-police, system-ui); font-variant-numeric: tabular-nums; } .mm30-fo s { color: var(--n-encre-2); font-size: 12.5px; } .mm30-fo small { color: var(--n-encre-2); font-size: 12px; }
+  .mm30-ft .mm30-b.moi { max-width: 88%; animation-delay: .12s; }
+  .mm30-fq { justify-self: end; color: var(--n-encre-2); font-size: 12px; }
+  .mm30-o { color: var(--mm-t) !important; font-weight: 500; }
+  .mm30-plus { justify-self: start; min-height: 36px; }
+  .mm30-plus small { color: var(--n-encre-2); font-variant-numeric: tabular-nums; margin-left: 4px; }
+  @container (min-width: 820px) {
+    .mm30-g { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); column-gap: 0; align-items: start; }
+    .mm30-g > .mm30-s, .mm30-g > .mm30-ko { grid-column: 1; }
+    .mm30-cote { grid-column: 2; grid-row: 1 / span 6; position: sticky; top: 12px; margin-left: 0; }
+  }
+  @keyframes mm30-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes mm30-bulle { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes mm30-ok { 0% { opacity: 0; transform: translateY(3px); } 15%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .mm30-s, .mm30-b, .mm30-conf, .mm30-cote, .mm30-fo, .mm30-ok[data-mm30-ok="oui"] { animation: none; } .mm30-ok[data-mm30-ok="oui"] { opacity: 1; } .mm30-sw > i, .mm30-seg > button { transition: none; } }
   .ir9-p { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--n-encre-2); } .ir9:is([data-ir9-etat="on"]) .ir9-p, .ir9-3 li[data-on="true"] .ir9-p { background: var(--ir-t); border-color: var(--ir-t); } .ir9[data-ir9-etat="on"] { border-color: color-mix(in srgb, var(--ir-t) 55%, transparent); }
   .ir9-c { flex: none; display: flex; gap: 6px; } .ir9-c em { padding: 2px 8px; border: 1px solid var(--ir-f); border-radius: 6px; font-style: normal; font-size: 12.5px; line-height: 18px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; } .ir9-c em[data-ir9-n="prevues"] { color: var(--ir-t); border-color: color-mix(in srgb, var(--ir-t) 45%, transparent); }
   .ir9-q { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border-top: 1px solid var(--ir-f); } .ir9-q p { margin: 0; } .ir9-q > div { display: flex; flex: none; gap: 8px; } .ir9-3 h3 { margin: 0 !important; padding: 12px 14px 4px; font: 600 15px/22px var(--n-police, system-ui) !important; color: var(--n-encre) !important; } .ir9-3 ul { list-style: none; margin: 0; padding: 0; } .ir9-3 li + li:not(.ir9-lq) { border-top: 1px solid color-mix(in srgb, var(--n-encre) 9%, transparent); }
@@ -2434,6 +2505,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   [data-ia18="comptes"] li { display: flex !important; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 14px !important; min-height: 0 !important; } [data-ia18="comptes"] .iav-o { display: flex; flex-wrap: wrap; gap: 6px; } [data-ia18="comptes"] .iav-o > span { padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 6px; font-size: 12px; line-height: 18px; color: var(--n-encre-2); } [data-ia18="comptes"] .iav-o > span[data-on="true"] { color: #5BC6CC; border-color: color-mix(in srgb, #5BC6CC 45%, transparent); }
   @media (prefers-reduced-motion: reduce) { .ia29h, .ia29h[data-ia29-etat="marche"] .ia29h-p { animation: none; } }
   .ia29m { margin: -4px 0 12px; }
+  /* (30 déc.) l'échange : SA question (filet), puis ce qui est parti */
+  .ia29 li > span.ia30-e { flex-direction: column; align-items: stretch; gap: 3px; padding: 4px 0; } .ia29 .ia30-q { color: var(--n-encre-2); padding-left: 8px; border-left: 2px solid color-mix(in srgb, var(--ir-t, #5BC6CC) 45%, transparent); } .ia29 .ia30-r { color: var(--n-encre, inherit); } .ia29 .ia30-r::before { content: '→ '; color: var(--ir-t, #5BC6CC); } .ia29 em[data-ir9-conv="saute"] { color: var(--n-encre-3, var(--n-encre-2)); }
   @media (prefers-reduced-motion: reduce) { .ir9[data-ir9-etat="on"] .ir9-l .ir9-p, .ia29 li, .ij-l > .ij-a { animation: none; } }
   /* ══ 29 déc. (<fv29>) — LA PAGE FAVORIS : résumé en une ligne, bannière en haut (glisse), replis animés, étiquettes d'état, coche qui saute.
      Le teal du panneau (--vrm-vif) ; jamais d'orange ni de violet ; mouvement réduit = un fondu de 200 ms. */
@@ -2659,6 +2732,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   @media (max-width: 760px) { .ir9 > .iac { padding-top: 6px; } .iav-n b em { display: block; } .iav-n { grid-template-columns: repeat(2, minmax(0, 1fr)); } .iav-n > div { min-height: 78px; } .iav-n > div:nth-child(3) { border-left: 0; } .iav-n > div:nth-child(n+3) { border-top: 1px solid var(--iav-f); } .iav-2, .iav-a > div { grid-template-columns: minmax(0, 1fr); } .iav-a section { min-height: 0; } .iav-c li { grid-template-columns: minmax(0, 1fr); } .iav-c li > .iav-g[data-seul] { grid-column: 1; } .iav-g.iav-g.iav-g, .iav-o.iav-o.iav-o { justify-content: flex-start; } .ir9-v > .iav-g.iav-g.iav-g { flex: 1 0 100%; } .iav-e { flex-wrap: wrap; gap: 4px 12px; } .iav-e > span { order: 5; flex: 1 0 100%; } .iav-e i { margin-left: auto; } }
 </style>
 <style data-c9="101"></style><style>@layer vrm-ordi {@media (min-width: 761px) {
+  .vx6:not([data-tel10]) [data-par-sous]:has(> .mm30) { max-width: 1160px !important; }   /* (30 déc.) « Mes messages » prend la largeur : réglages à gauche, le fil à droite */
   .rt9 { display: flex; flex-direction: column; gap: 10px; } .rt9 ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; } .rt9 li { border: 1px solid var(--ro-f2); border-radius: 8px; padding: 12px; } .rt9-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .rt9-2 > div { min-width: 0; display: flex; flex-direction: column; gap: 6px; } .rt9 small { color: var(--ro-t2); font: 500 12px/16px var(--n-police); } .rt9 b { font: 600 13.5px/19px var(--n-police); } .rt9 p { margin: 0; font: 400 13px/19px var(--n-police); color: var(--ro-t2); white-space: pre-line; overflow-wrap: anywhere; } .rt9 :is(input, textarea) { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 1px solid var(--ro-f2); border-radius: 6px; background: var(--ro-1); color: var(--ro-t); font: 400 13px/19px var(--n-police); resize: vertical; }}}</style><style data-c9="102"></style><style>@layer vrm-ordi {
   .vc8-bande > .lien { display: inline-flex !important; align-items: center !important; width: auto !important; min-height: 44px !important; padding: 0 16px !important; border: 1px solid color-mix(in srgb, var(--n-encre) 17%, transparent) !important; border-radius: 10px !important; background: transparent !important; color: var(--n-encre) !important; font: 600 13.5px/20px var(--n-police) !important; text-decoration: none !important; }
   @media (min-width: 761px) { .fav6-table .cel6 > .tr6 { margin-top: 0 !important; } }
@@ -5106,7 +5180,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       if (!selection.length) return;
       favOccupe = true; favErreur = ''; favRefus = null; rendre();
       // 5.406 : la photo et le titre de chaque favori choisi (ce que l'aperçu montre), pour l'écran « action en cours ».
-      const items = src.filter((x) => selFav.has(x.id)).map((x) => ({ itemId: String(x.itemId || ''), notificationId: String(x.id || ''), photo: x.photo || '', titre: x.titre || '' }));   // 5.440 : l'état de CHAQUE ligne sur la fenêtre de vinted.fr
+      const items = src.filter((x) => selFav.has(x.id)).map((x) => ({ itemId: String(x.itemId || ''), notificationId: String(x.id || ''), photo: x.photo || '', titre: x.titre || '', pseudo: x.pseudo || '', num: x.num || '', prix: Number(x.prix) > 0 ? Number(x.prix) : 0 }));   // 5.440 · 30 déc. : à qui, le N°, le prix (la fenêtre les montre) : l'état de CHAQUE ligne sur la fenêtre de vinted.fr
       // 5.419 : le taux qu'il a choisi dans la feuille (gardé pour ce compte), le message modifié POUR CET ENVOI.
       const parP = grand6() && favEnv ? Object.fromEntries(Object.entries(favEnv.par || {}).filter(([id, t]) => selection.includes(id) && typeof t === 'string' && t.trim()).map(([id, t]) => [id, t.trim()])) : {};
       const env9 = grand6() && favEnv ? Object.assign({}, favEnv.remplacer ? { remplacer: true } : {}, favEnv.sansOffre ? { sansOffre: true } : favEnv.mode === 'prix' && Number(favEnv.prix) >= 1 ? { prixOffre: Number(favEnv.prix) } : favEnv.taux != null && favEnv.taux !== favEnv.taux0 ? { taux: favEnv.taux, arrondi: favEnv.arrondi } : {}, Object.keys(parP).length ? { textes: parP } : {}, favEnv.texte != null && favEnv.texte.trim() ? { texte: favEnv.texte.trim() } : {}, favEnv.relire ? { relire: true } : {}) : {};
@@ -8149,7 +8223,17 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   // 29 déc. (<msg-fil-regle>) « À répondre » = le dernier message PROUVÉ de l'acheteur (le fil, sinon la boîte), ou un litige du tri ; le tri du fond ne
   //    peut plus dire « rien à faire » d'une conversation où l'acheteur a écrit en dernier. Les conversations à répondre passent devant.
+  // (30 déc.) Le dernier message est de Vinted (colis envoyé, commande à vérifier, paiement…) : jamais « à répondre ».
+  //    Le fil LU d'abord (son dernier élément, `systeme` posé par le fond d'après les champs machine), sinon ce que la boîte
+  //    a prouvé (`x.systeme` : champs du fil rangé, ou l'aperçu qui commence par une tournure de Vinted).
+  function systemeMf(x) {
+    const f = filsV[x.conv], l = f && Array.isArray(f.ms) ? f.ms : [];
+    const d = l[l.length - 1];
+    if (d && (Number(d.at) || 0) >= (Number(x.at) || 0) - 120000) return d.systeme === true;
+    return x.systeme === true;
+  }
   function aRepondreMf(x) {
+    if (systemeMf(x)) return false;
     if (etatMf(x) === 'repondre') return true;
     const c = tcEtat && tcEtat.par ? tcEtat.par.get(String(x.conv)) : null;
     return !!c && (c.groupe === 'litige' || (c.groupe === 'repondre' && dernierMf(x).deMoi !== true)) || (!(tcEtat && tcEtat.par) && vrmALire(x) && dernierMf(x).deMoi !== true);
@@ -12298,6 +12382,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const on = !!(iaR9.reglage && iaR9.reglage.actif === true);
     if (on && iaR9.arrete) return { k: 'arret', t: TU({ robot: 'ir9_arret_robot', 'compte-bloque': 'ir9_arret_bloque', restreint: 'ir9_arret_limite' }[String(iaR9.arrete.raison || '')] || 'ir9_arret'), on }; if (on && iaR9.precieux) return { k: 'precieux', t: TU('ir9_precieux'), on };   // v18 : « compte précieux » ⇒ rien ne part seul, c'est dit
     if (on && !iaR9.enLigne && iaR9.ia !== 'disponible') return { k: 'absente', t: TU(['telechargeable', 'telechargement'].includes(iaR9.ia) ? 'ir9_telecharger' : 'ir9_absente'), on };   // 30 déc. : le GESTE, en une ligne
+    // (30 déc.) l'ESSAI : des brouillons, rien ne part sans lui — dit, avec le nombre qui attend (Mes messages → Voir les brouillons).
+    if (on && iaR9.reglage.essai === true) return { k: 'essai', t: TU('mm30_ir_essai', { n: (iaR9.essaiBilan && iaR9.essaiBilan.attente) || 0 }), on };
     return { k: on ? 'on' : 'off', t: TU(on ? 'ir9_on' : 'ir9_off'), on };
   }
   // 29 déc. (Julien : « l'IA… pas ouf, pas visuel ») — sous l'état : la PROCHAINE réponse (qui, quand) et les 3 dernières (qui, l'extrait,
@@ -12308,14 +12394,160 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const der = r.filter((x) => ['fait', 'au_vendeur', 'refuse', 'incertain', 'saute'].includes(x.etat)).sort((a, b) => (Number(b.finAt || b.at) || 0) - (Number(a.finAt || a.at) || 0)).slice(0, 3);
     if (!pro && !der.length) return '';
     const ligne = (x, prochaine) => { const m = motIa9(x, 0) || { k: 'atoi', t: TU('ir9_c_atoi') };
-      return `<li data-ia29="${prochaine ? 'prochaine' : esc(m.k)}"><span class="av6" aria-hidden="true">${esc(String(x.pseudo || '?').charAt(0).toUpperCase())}</span><span><b>${esc(x.pseudo || '—')}</b><small>${esc(String(x.texte || '').replace(/\s+/g, ' ').slice(0, 90) || '—')}</small></span><em data-ir9-conv="${esc(m.k)}">${esc(m.t)}</em></li>`; };
+      // (30 déc., Julien : « on comprend rien de ce qui est fait ») SA question, puis ce qui est parti (ou rien) : l'échange, lisible d'un coup.
+      const q = String(x.question || '').replace(/\s+/g, ' ').slice(0, 120), t = String(x.texte || '').replace(/\s+/g, ' ').slice(0, 120);
+      return `<li data-ia29="${prochaine ? 'prochaine' : esc(m.k)}"><span class="av6" aria-hidden="true">${esc(String(x.pseudo || '?').charAt(0).toUpperCase())}</span><span${q ? ' class="ia30-e"' : ''}><b>${esc(x.pseudo || '—')}</b>${q ? `<small class="ia30-q" data-ia30-question>${esc(q)}</small>` : ''}${t ? `<small class="ia30-r" data-ia30-reponse>${esc(t)}</small>` : q ? '' : '<small>—</small>'}</span><em data-ir9-conv="${esc(m.k)}">${esc(m.t)}</em></li>`; };
     return `<ul class="ia29" data-ia29-liste>${pro ? ligne(pro, true) : ''}${der.map((x) => ligne(x, false)).join('')}</ul>`;
   }
+  // ══ <mm30> (30 déc., Julien : « faut que ce soit beaucoup mieux… on doit pouvoir beaucoup mieux paramétrer les messages que l'IA
+  //    envoie » ; puis « au début c'est une phase de test et après on valide ») — « MES MESSAGES », Paramètres → Compte. Par compte
+  //    vendeur (section `mesMessages`, synchronisée) : le ton, les emoji, la signature, la langue de l'acheteur ; SES modèles aux favoris
+  //    (allumer / éteindre / supprimer, variables, aperçu sur un de SES vrais favoris) ; l'IA en ESSAI (brouillons : Envoyer · Modifier ·
+  //    Ne pas répondre, le bilan) ou en AUTOMATIQUE (« C'est bon, réponds tout seul ») ; ce qu'elle dit toujours / jamais, ce qui reste à
+  //    lui, la longueur ; « Essayer » (rien n'est envoyé). Toute écriture passe par le fond (comparer-et-échanger, relue).
+  let mm30NvT = null;
+  let mm30 = undefined, mm30Vol = false, mm30Ko = '', mm30Ok = 0, mm30At = 0, mm30Edit = '', mm30Nouveau = '', mm30Essai = null, mm30Texte = '', mm30Conf = false, mm30Page = 0;
+  const MM30_VARS = [['prénom', 'mm30_v_prenom'], ['article', 'mm30_v_article'], ['prix_offre', 'mm30_v_offre'], ['remise', 'mm30_v_remise']];
+  const MM30_RAISON = { salutation: 'mm30_r_salutation', politesse: 'mm30_r_salutation', merci: 'mm30_r_merci', accuse: 'mm30_r_accuse', systeme: 'mm30_r_systeme', pas_de_question_systeme: 'mm30_r_systeme', pas_sur: 'mm30_r_pas_sur', a_toi: 'mm30_r_a_toi', mm_jamais: 'mm30_r_mm_jamais', mm_longueur: 'mm30_r_mm_longueur' };
+  // Un de SES vrais favoris (pseudo, titre, prix affiché, n° d'annonce) et SON réglage d'offre : le fond en tire l'offre de l'envoi.
+  function mm30Exemple() { try { const l = apercuFav && avecListe(apercuFav) ? favTous(apercuFav) : []; const x = l.find((y) => y && y.titre && Number(y.prix) > 0) || l.find((y) => y && y.titre) || null; const ro = (apercuFav && apercuFav.message && apercuFav.message.offre) || null; return x ? { pseudo: String(x.pseudo || ''), titre: String(x.titre || ''), itemId: String(x.itemId || ''), prix: Number(x.prix) > 0 ? Number(x.prix) : null, photo: typeof x.photo === 'string' ? x.photo : '', reglageOffre: ro && typeof ro === 'object' ? { mode: ro.mode, valeur: ro.valeur, arrondi: ro.arrondi === true } : null } : null; } catch (_) { return null; } }
+  function mm30Lire(frais) {
+    if (mm30Vol || (!frais && mm30 !== undefined && Date.now() - mm30At < 30000)) return; mm30At = Date.now();
+    demanderLong({ from: 'vrm-badge', action: 'mesMessages', quoi: 'lire', exemple: mm30Exemple() }, (r) => { mm30 = r && r.ok ? r : (mm30 || null); if (!(r && r.ok)) mm30Ko = raisonIci(r) || TU('ra_ko'); rendre(); });
+    lireIaR9(frais);
+  }
+  function mm30Geste(m, apres) {
+    if (mm30Vol) return; mm30Vol = true; mm30Ko = ''; rendre();
+    demanderLong(Object.assign({ from: 'vrm-badge', exemple: mm30Exemple() }, m), (r) => {
+      mm30Vol = false;
+      if (r && r.ok) { if (m.action === 'mesMessages' && r.mm) mm30 = r; if (m.action === 'repondreAcheteurs') { iaR9 = r; iaR9At = Date.now(); } mm30Ok = Date.now(); if (apres) apres(r); setTimeout(rendre, 1700); }
+      else mm30Ko = raisonIci(r) || TU('ra_ko');
+      rendre();
+    });
+  }
+  const mm30Seg = (attr, val, l) => `<div class="mm30-seg" role="radiogroup">${l.map(([v, k]) => `<button type="button" role="radio" aria-checked="${v === val}" ${attr}="${v}"${mm30Vol ? ' disabled' : ''}>${esc(TU(k))}</button>`).join('')}</div>`;
+  const mm30Sw = (attr, on, label, dis) => `<button type="button" class="mm30-sw" role="switch" aria-checked="${!!on}" aria-label="${esc(label)}" ${attr}${dis || mm30Vol ? ' disabled' : ''}><i aria-hidden="true"></i></button>`;
+  function mm30Rendu(t, ex, of) {
+    // L'aperçu d'un modèle À LUI : SES variables posées avec un de SES vrais favoris et l'offre de l'envoi (calculée par le fond, écrite
+    //   comme elle part : « 60,80 € ») ; un prix pas lu reste le nom de la variable (jamais un montant inventé).
+    const p = ex && ex.pseudo ? ex.pseudo : '';
+    const rem = of && of.mode === 'pct' && Number(of.valeur) > 0 ? '−' + Number(of.valeur) + ' %' : of && of.prix > of.montant ? '−' + Math.round((1 - of.montant / of.prix) * 100) + ' %' : '[−%]';
+    return String(t || '').replace(/\{(prénom|prenom|pseudo|username)\}/g, p).replace(/\{article\}/g, ex && ex.titre ? ex.titre : TU('fl_article'))
+      .replace(/\{(prix_offre|prix)\}/g, of && of.texteSes ? of.texteSes : TU('mm30_prix_offre')).replace(/\{remise\}/g, rem).replace(/\{marque\}|\{taille\}/g, '').replace(/ +([,.])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  }
+  // Le fil à droite (à l'ordinateur), comme une conversation Vinted : l'article, l'offre qui part D'ABORD, puis le message.
+  function mm30Fil(ex, of, texte, source) {
+    const ph = ex && ex.photo && /^https:\/\//.test(ex.photo) ? `<img src="${esc(ex.photo)}" alt="" loading="lazy">` : '<i aria-hidden="true"></i>';
+    return `<aside class="mm30-cote" data-mm30-fil="${esc(source)}" aria-label="${esc(TU('mm30_fil_titre'))}"><div class="mm30-fil">
+      <header class="mm30-fh"><span class="av6" aria-hidden="true">${esc(String((ex && ex.pseudo) || '?').charAt(0).toUpperCase())}</span><span><b>${esc((ex && ex.pseudo) || TU('fl_acheteur'))}</b><small>${esc(TU('mm30_fil_sous'))}</small></span></header>
+      <div class="mm30-fa">${ph}<span><b>${esc((ex && ex.titre) || TU('fl_article'))}</b><small>${of ? esc(of.prixTexte) : ex && ex.prix ? '' : '—'}</small></span></div>
+      <div class="mm30-ft">${of ? `<div class="mm30-fo" data-mm30-fil-offre="${esc(String(of.montant))}"><small>${esc(TU('mm30_fil_offre'))}</small><b data-donnee>${esc(of.texte)}</b><s>${esc(of.prixTexte)}</s></div>` : ''}
+        ${texte ? `<p class="mm30-b moi" data-donnee data-mm30-fil-texte>${esc(texte)}</p>` : `<p class="note5">${esc(TU('mm30_fil_vide'))}</p>`}
+        <small class="mm30-fq">${esc(TU(source === 'nouveau' ? 'mm30_fil_nouveau' : source === 'sien' ? 'mm30_fil_sien' : 'mm30_fil_defaut'))}</small></div></div></aside>`;
+  }
+  function mesMessagesHtml30(e) {
+    if (!e || e.plateforme !== 'vinted') return '';
+    mm30Lire(false);
+    if (mm30 === undefined) return `<div class="mm30" data-mm30="lecture"><p class="note5" role="status">${esc(TU('ir9_lecture'))}</p></div>`;
+    if (!mm30) return `<div class="mm30" data-mm30="pas-lu"><p class="note5" role="status">${esc(mm30Ko || TU('sa_pas_su'))}</p></div>`;
+    const M = mm30.mm || {}, ia = M.ia || {}, ex = mm30.exemple ? Object.assign({}, mm30Exemple() || {}, mm30.exemple) : null, of = mm30.offre || null, ok = Date.now() - mm30Ok < 1600;
+    const okH = `<span class="mm30-ok" data-mm30-ok="${ok ? 'oui' : 'non'}" role="status" aria-live="polite">${ok ? '✓ ' + esc(TU('mm30_enr')) : ''}</span>`;
+    // 1. LE TON
+    const ton = `<section class="grp5 mm30-s" data-mm30-s="ton"><h3>${esc(TU('mm30_ton'))}${okH}</h3>
+      ${mm30Seg('data-mm30-ton', M.ton, [['decontracte', 'mm30_t_decontracte'], ['poli', 'mm30_t_poli'], ['court', 'mm30_t_court']])}
+      <div class="mm30-l"><span><b>${esc(TU('mm30_emoji'))}</b></span>${mm30Seg('data-mm30-emoji', M.emoji, [['non', 'mm30_e_non'], ['rare', 'mm30_e_rare'], ['oui', 'mm30_e_oui']])}</div>
+      <label class="mm30-l"><span><b>${esc(TU('mm30_sig'))}</b></span><input class="mm30-in" data-mm30-champ="signature" maxlength="30" value="${esc(M.signature || '')}" placeholder="${esc(TU('mm30_sig_ph'))}"></label>
+      <div class="mm30-l"><span><b>${esc(TU('mm30_lg'))}</b><small>${esc(TU('mm30_lg_sous'))}</small></span>${mm30Sw('data-mm30-lg', M.langueAcheteur !== false, TU('mm30_lg'))}</div></section>`;
+    // 2. LES FAVORIS : ce que VRM envoie (la vraie règle), puis SES modèles
+    const mods = Array.isArray(mm30.modeles) ? mm30.modeles : [], actifs = mods.filter((m) => m.actif).length;
+    const bulle = (t, cls, i) => `<p class="mm30-b ${cls || ''}" style="--i:${i || 0}" data-donnee>${esc(t)}</p>`;
+    // Les exemples de VRM : rendus par le fond TELS QU'ILS PARTENT (pseudo, offre, langue) ; 3 à la fois, « Voir d'autres exemples ».
+    const apL = (mm30.apercus || []).filter((a) => a && (a.rendu || a.texte)), pages = Math.max(1, Math.ceil(apL.length / 3)), pg = mm30Page % pages;
+    const vus = apL.slice(pg * 3, pg * 3 + 3);
+    const ofL = (a) => (a.offre && of ? `<small class="mm30-o">${esc(TU('mm30_avec_offre_px', { p: of.texte }))}</small>` : `<small>${esc(TU(a.offre ? 'mm30_avec_offre' : 'mm30_sans_offre'))}</small>`);
+    const defauts = vus.map((a, i) => `<li data-mm30-ex-cle="${esc(a.cle || '')}">${bulle(a.rendu || mm30Rendu(a.texte, ex, of), '', i)}${ofL(a)}</li>`).join('');
+    const plus = pages > 1 ? `<button type="button" class="vu-lien mm30-plus" data-mm30-plus data-mm30-page="${pg + 1}/${pages}">${esc(TU('mm30_plus'))} <small>${pg + 1}/${pages}</small></button>` : '';
+    const ligneMod = (m) => `<li class="mm30-m" data-mm30-mod="${esc(m.id)}" data-actif="${m.actif ? 'oui' : 'non'}">${bulle(mm30Rendu(m.texte, ex, of), 'moi')}<span class="mm30-ma">${mm30Sw(`data-mm30-mod-sw="${esc(m.id)}"`, m.actif, TU('mm30_allume'))}<button type="button" class="vu-lien" data-mm30-mod-sup="${esc(m.id)}"${mm30Vol ? ' disabled' : ''}>${esc(TU('mm30_supprimer'))}</button></span></li>`;
+    const fav = `<section class="grp5 mm30-s" data-mm30-s="favoris"><h3>${esc(TU('mm30_fav'))}</h3>
+      <p class="mm30-ex" data-mm30-ex="${ex ? 'oui' : 'non'}">${esc(ex ? TU('mm30_ex', { qui: ex.pseudo || '—', quoi: ex.titre }) : TU('mm30_ex_aucun'))}</p>
+      <div class="mm30-l"><span><b>${esc(TU('mm30_par_defaut'))}</b><small>${esc(TU('mm30_par_defaut_sous'))}</small></span></div>
+      <ul class="mm30-bl" data-mm30-defauts="${actifs ? 'inutilises' : 'envoyes'}" data-mm30-vus="${vus.length}">${defauts}</ul>${plus}
+      <div class="mm30-l"><span><b>${esc(TU('mm30_modeles'))}</b><small>${esc(TU(mods.length ? 'mm30_modeles_dit' : 'mm30_modeles_aucun'))}</small></span></div>
+      ${mods.length ? `<ul class="mm30-bl">${mods.map(ligneMod).join('')}</ul>` : ''}
+      <div class="mm30-nv"><textarea class="mm30-in" rows="2" maxlength="600" data-mm30-nouveau placeholder="${esc(TU('mm30_nouveau_ph'))}">${esc(mm30Nouveau)}</textarea>
+        <div class="mm30-chips">${MM30_VARS.map(([v, k]) => `<button type="button" class="mm30-chip" data-mm30-var="${v}">${esc(TU(k))}</button>`).join('')}</div>
+        ${mm30Nouveau.trim() ? `<div class="mm30-ap"><small>${esc(TU('mm30_apercu'))}</small>${bulle(mm30Rendu(mm30Nouveau, ex, of), 'moi')}</div>` : ''}
+        <button type="button" class="vu-btn" data-mm30-ajouter${mm30Vol || !mm30Nouveau.trim() ? ' disabled' : ''}>${esc(TU('mm30_ajouter'))}</button></div></section>`;
+    // 3. L'IA : le mode, les brouillons, ses règles
+    const R = iaR9 && iaR9.reglage, on = !!(R && R.actif === true), essai = !!(R && R.essai === true), bil = (iaR9 && iaR9.essaiBilan) || { tel: 0, modifie: 0, non: 0, attente: 0 };
+    const br = ((iaR9 && iaR9.decisions) || []).filter((d) => d && d.etat === 'essai' && d.texte).slice(0, 12);
+    const partis = ((iaR9 && iaR9.decisions) || []).filter((d) => d && d.etat === 'prevu' && d.approuve).slice(0, 4);
+    const ligneBr = (d) => {
+      const ed = mm30Edit === d.id;
+      return `<li class="mm30-br" data-mm30-br="${esc(d.id)}"><small class="mm30-qui">${esc(d.pseudo || '—')}${d.titre ? ' · ' + esc(d.titre) : ''}</small>
+        ${d.question ? `<p class="mm30-b lui" data-donnee>${esc(d.question)}</p>` : ''}
+        ${ed ? `<textarea class="mm30-in" rows="3" maxlength="500" data-mm30-edit="${esc(d.id)}">${esc(d.texte)}</textarea>` : `<p class="mm30-b moi" data-donnee>${esc(d.texte)}</p>`}
+        <span class="mm30-ga">${ed ? `<button type="button" class="vu-btn" data-mm30-br-g="modifier" data-id="${esc(d.id)}"${mm30Vol ? ' disabled' : ''}>${esc(TU('mm30_enr_envoyer'))}</button><button type="button" class="vu-lien" data-mm30-br-annuler>${esc(TU('mm30_annuler'))}</button>`
+          : `<button type="button" class="vu-btn" data-mm30-br-g="envoyer" data-id="${esc(d.id)}"${mm30Vol ? ' disabled' : ''}>${esc(TU('mm30_envoyer'))}</button><button type="button" class="vu-btn vu-sec" data-mm30-br-ed="${esc(d.id)}">${esc(TU('mm30_modifier'))}</button><button type="button" class="vu-lien" data-mm30-br-g="ecarter" data-id="${esc(d.id)}"${mm30Vol ? ' disabled' : ''}>${esc(TU('mm30_ecarter'))}</button>`}</span></li>`;
+    };
+    const modeH = !on ? `<p class="note5" data-mm30-ia="off">${esc(TU('mm30_ia_off'))}</p>`
+      : `<div class="mm30-mode" data-mm30-mode="${essai ? 'essai' : 'auto'}">${mm30Seg('data-mm30-mode-b', essai ? 'essai' : 'auto', [['essai', 'mm30_m_essai'], ['auto', 'mm30_m_auto']])}<small>${esc(TU(essai ? 'mm30_essai_dit' : 'mm30_auto_dit'))}</small></div>
+        <p class="mm30-bil" data-mm30-bilan="${bil.tel}-${bil.modifie}-${bil.non}">${esc(TU('mm30_bilan', { tel: bil.tel, mod: bil.modifie, non: bil.non }))}</p>
+        ${essai ? `<div class="mm30-l"><span><b>${esc(TU('mm30_brouillons', { n: br.length }))}</b></span></div>${br.length ? `<ul class="mm30-bl" data-mm30-brouillons="${br.length}">${br.map(ligneBr).join('')}</ul>` : `<p class="note5" data-mm30-brouillons="0">${esc(TU('mm30_aucun_brouillon'))}</p>`}
+          ${partis.length ? `<ul class="mm30-bl">${partis.map((d) => `<li class="mm30-br part"><small class="mm30-qui">${esc(d.pseudo || '—')}</small><p class="mm30-b moi" data-donnee>${esc(d.texte)}</p><small class="mm30-part">✓ ${esc(TU('mm30_part'))}</small></li>`).join('')}</ul>` : ''}
+          ${mm30Conf ? `<div class="mm30-conf" role="alertdialog"><p>${esc(TU('mm30_valider_dit'))}</p><button type="button" class="sb-btn-plein mm30-plein" data-mm30-valider${mm30Vol ? ' disabled' : ''}>${esc(TU('mm30_valider'))}</button><button type="button" class="vu-lien" data-mm30-conf-non>${esc(TU('mm30_annuler'))}</button></div>`
+            : `<button type="button" class="sb-btn-plein mm30-plein" data-mm30-valider-q${mm30Vol ? ' disabled' : ''}>${esc(TU('mm30_valider'))}</button>`}` : ''}`;
+    const iaH = `<section class="grp5 mm30-s" data-mm30-s="ia"><h3>${esc(TU('ir9_titre'))}</h3>${modeH}
+      <label class="mm30-l"><span><b>${esc(TU('mm30_toujours'))}</b></span><input class="mm30-in" data-mm30-champ="toujours" maxlength="200" value="${esc(ia.toujours || '')}" placeholder="${esc(TU('mm30_toujours_ph'))}"></label>
+      <label class="mm30-l"><span><b>${esc(TU('mm30_jamais'))}</b></span><input class="mm30-in" data-mm30-champ="jamais" maxlength="200" value="${esc(ia.jamais || '')}" placeholder="${esc(TU('mm30_jamais_ph'))}"></label>
+      <div class="mm30-l"><span><b>${esc(TU('mm30_alui'))}</b></span></div>
+      <div class="mm30-l sub"><span>${esc(TU('mm30_alui_prix'))}</span>${mm30Sw('data-mm30-alui-prix', ia.aLui && ia.aLui.prix === true, TU('mm30_alui_prix'))}</div>
+      <div class="mm30-l sub"><span>${esc(TU('mm30_alui_auth'))}</span><small class="mm30-lock">${esc(TU('mm30_toujours_toi'))}</small></div>
+      <div class="mm30-l sub"><span>${esc(TU('mm30_alui_ret'))}</span><small class="mm30-lock">${esc(TU('mm30_toujours_toi'))}</small></div>
+      <div class="mm30-l"><span><b>${esc(TU('mm30_long'))}</b></span><div class="mm30-seg" role="radiogroup">${[120, 200, 300, 500].map((n) => `<button type="button" role="radio" aria-checked="${Number(ia.longueurMax || 300) === n}" data-mm30-long="${n}"${mm30Vol ? ' disabled' : ''}>${esc(TU('mm30_car', { n }))}</button>`).join('')}</div></div></section>`;
+    // 4. ESSAYER
+    const es = mm30Essai;
+    const essH = `<section class="grp5 mm30-s" data-mm30-s="essayer"><h3>${esc(TU('mm30_essayer'))}</h3>
+      <textarea class="mm30-in" rows="2" maxlength="800" data-mm30-test placeholder="${esc(TU('mm30_essayer_ph'))}">${esc(mm30Texte)}</textarea>
+      <span class="mm30-ga"><button type="button" class="vu-btn" data-mm30-essayer${mm30Vol || !mm30Texte.trim() ? ' disabled' : ''}>${esc(TU('mm30_essayer'))}</button><small>${esc(TU('mm30_essayer_dit'))}</small></span>
+      ${es ? `<div class="mm30-res" data-mm30-res="${es.repond ? 'repond' : 'non'}">${mm30Texte.trim() ? `<p class="mm30-b lui" data-donnee>${esc(mm30Texte.trim())}</p>` : ''}${es.repond ? `<small>${esc(TU('mm30_rep_oui'))}</small><p class="mm30-b moi" data-donnee>${esc(es.texte)}</p>` : `<p class="mm30-non"><b>${esc(TU('mm30_rep_non'))}</b> · ${esc(TU(MM30_RAISON[es.raison] || 'mm30_r_autre'))}</p>`}<small class="gris">${esc(TU('mm30_regle_seule'))}</small></div>` : ''}</section>`;
+    // Le fil d'aperçu : le modèle en cours d'écriture, sinon SON 1er modèle allumé, sinon le 1er exemple de VRM affiché.
+    const m1 = mods.find((m) => m.actif), a1 = vus[0] || apL[0];
+    const filT = mm30Nouveau.trim() ? mm30Rendu(mm30Nouveau, ex, of) : m1 ? mm30Rendu(m1.texte, ex, of) : a1 ? a1.rendu || mm30Rendu(a1.texte, ex, of) : '';
+    const filOf = mm30Nouveau.trim() || m1 ? of && (/\{(prix_offre|prix)\}/.test(mm30Nouveau.trim() ? mm30Nouveau : m1.texte) ? Object.assign({}, of, { texte: of.texteSes }) : of) : a1 && a1.offre ? of : null;
+    const fil = mm30Fil(ex, filOf, filT, mm30Nouveau.trim() ? 'nouveau' : m1 ? 'sien' : 'defaut');
+    return `<div class="mm30" data-mm30="pret"><div class="mm30-g">${mm30Ko ? `<p class="note5 mm30-ko" role="alert">${esc(mm30Ko)}</p>` : ''}${ton}${fil}${fav}${iaH}${essH}</div></div>`;
+  }
+  const mm30Ecrire = (valeur) => mm30Geste({ action: 'mesMessages', quoi: 'ecrire', valeur });
+  carte.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('.mm30 button') : null; if (!b || b.disabled) return; ev.stopPropagation(); const a = (k) => b.getAttribute(k);
+    if (b.hasAttribute('data-mm30-ton')) return mm30Ecrire({ ton: a('data-mm30-ton') });
+    if (b.hasAttribute('data-mm30-emoji')) return mm30Ecrire({ emoji: a('data-mm30-emoji') });
+    if (b.hasAttribute('data-mm30-lg')) return mm30Ecrire({ langueAcheteur: a('aria-checked') !== 'true' });
+    if (b.hasAttribute('data-mm30-alui-prix')) return mm30Ecrire({ ia: { aLui: { prix: a('aria-checked') !== 'true' } } });
+    if (b.hasAttribute('data-mm30-long')) return mm30Ecrire({ ia: { longueurMax: Number(a('data-mm30-long')) } });
+    if (b.hasAttribute('data-mm30-var')) { const t = carte.querySelector('[data-mm30-nouveau]'), v = '{' + a('data-mm30-var') + '}'; if (t) { const i = t.selectionStart == null ? t.value.length : t.selectionStart; t.value = t.value.slice(0, i) + v + t.value.slice(t.selectionEnd == null ? i : t.selectionEnd); mm30Nouveau = t.value; } else mm30Nouveau += v; rendre(); const t2 = carte.querySelector('[data-mm30-nouveau]'); if (t2) { t2.focus(); t2.selectionStart = t2.selectionEnd = t2.value.length; } return; }
+    if (b.hasAttribute('data-mm30-plus')) { mm30Page++; return rendre(); }
+    if (b.hasAttribute('data-mm30-ajouter')) return mm30Geste({ action: 'mesMessages', quoi: 'modele', ajouter: mm30Nouveau }, () => { mm30Nouveau = ''; });
+    if (b.hasAttribute('data-mm30-mod-sw')) return mm30Geste({ action: 'mesMessages', quoi: 'modele', id: a('data-mm30-mod-sw'), actif: a('aria-checked') !== 'true' });
+    if (b.hasAttribute('data-mm30-mod-sup')) return mm30Geste({ action: 'mesMessages', quoi: 'modele', id: a('data-mm30-mod-sup'), supprimer: true });
+    if (b.hasAttribute('data-mm30-br-ed')) { mm30Edit = a('data-mm30-br-ed'); rendre(); const t = carte.querySelector('[data-mm30-edit]'); if (t) t.focus(); return; }
+    if (b.hasAttribute('data-mm30-br-annuler')) { mm30Edit = ''; return rendre(); }
+    if (b.hasAttribute('data-mm30-br-g')) { const g = a('data-mm30-br-g'), id = a('data-id'), t = g === 'modifier' ? (carte.querySelector('[data-mm30-edit]') || {}).value : undefined; return mm30Geste({ action: 'repondreAcheteurs', quoi: 'brouillon', id, geste: g, texte: t }, () => { mm30Edit = ''; }); }
+    if (b.hasAttribute('data-mm30-mode-b')) { const m = a('data-mm30-mode-b'); if (m === 'auto') { mm30Conf = true; return rendre(); } mm30Conf = false; return mm30Geste({ action: 'repondreAcheteurs', quoi: 'mode', mode: 'essai' }); }
+    if (b.hasAttribute('data-mm30-valider-q')) { mm30Conf = true; return rendre(); }
+    if (b.hasAttribute('data-mm30-conf-non')) { mm30Conf = false; return rendre(); }
+    if (b.hasAttribute('data-mm30-valider')) return mm30Geste({ action: 'repondreAcheteurs', quoi: 'mode', mode: 'auto', confirme: true }, () => { mm30Conf = false; });
+    if (b.hasAttribute('data-mm30-essayer')) { if (mm30Vol) return; mm30Vol = true; rendre(); demanderLong({ from: 'vrm-badge', action: 'mesMessages', quoi: 'essayer', texte: mm30Texte }, (r) => { mm30Vol = false; mm30Essai = r && r.ok ? r.essai : null; if (!(r && r.ok)) mm30Ko = raisonIci(r) || TU('ra_ko'); rendre(); }); return; }
+  });
+  carte.addEventListener('input', (ev) => { const t = ev.target; if (!t || !t.closest || !t.closest('.mm30')) return; if (t.hasAttribute('data-mm30-nouveau')) { mm30Nouveau = t.value; const ap = t.closest('.mm30-nv'); const btn = ap && ap.querySelector('[data-mm30-ajouter]'); if (btn) btn.disabled = !t.value.trim(); clearTimeout(mm30NvT); mm30NvT = setTimeout(() => { const pos = t.selectionStart; rendre(); const t2 = carte.querySelector('[data-mm30-nouveau]'); if (t2) { t2.focus(); try { t2.selectionStart = t2.selectionEnd = pos; } catch (_) {} } }, 450); } if (t.hasAttribute('data-mm30-test')) { mm30Texte = t.value; const btn = carte.querySelector('[data-mm30-essayer]'); if (btn) btn.disabled = !t.value.trim(); } }, true);
+  carte.addEventListener('change', (ev) => { const t = ev.target; if (!t || !t.closest || !t.closest('.mm30') || !t.hasAttribute('data-mm30-champ')) return; const k = t.getAttribute('data-mm30-champ'); if (k === 'signature') mm30Ecrire({ signature: t.value }); else mm30Ecrire({ ia: { [k]: t.value } }); }, true);
+  // </mm30>
   function iaMessagesHtml9() {
     if (LISTES || !carte.hasAttribute('data-grand') || !listes || listes.plateforme !== 'vinted') return '';
     lireIaR9(false); const e = etatIaR9(), l = (iaR9 && iaR9.decisions) || [], d0 = new Date(); d0.setHours(0, 0, 0, 0);
     const n = (f) => l.filter(f).length, c = [['prevues', n((x) => x.etat === 'prevu')], ['faites', n((x) => x.etat === 'fait' && Number(x.finAt || x.at) >= d0.getTime())], ['atoi', n((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain') && Number(x.at) >= d0.getTime())]].filter((x) => x[1] > 0);
-    return `<section class="ir9" data-ir9-etat="${e.k}"><div class="ir9-l"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_titre'))}</b><small role="status">${esc(iaR9Ko || e.t)}</small></span>${c.length ? `<span class="ir9-c">${c.map((x) => `<em data-ir9-n="${x[0]}">${esc(TU('ir9_' + x[0], { n: x[1] }))}</em>`).join('')}</span>` : ''}${e.k === 'pro' ? `<button type="button" class="vu-btn" data-ir9-pro>${esc(TU('of9_voir_offre'))}</button>` : `${e.k === 'arret' ? `<button type="button" class="vu-btn" data-ir9-reprendre>${esc(TU('ir9_reprendre'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-ir9-voir>${esc(TU('ir9_voir'))}</button>${iaR9 ? interIa9('messages', e.on === true, TU('ir9_titre')) : ''}`}</div>${dernieresIa29(l)}${iaR9Conf ? avantAllumer18() : e.k === 'pro' ? '' /* (29 déc., revue #35) hors offre : ni « Éteinte » ni la règle redite ici — L'IA les dit ; la carte tient en une ligne + la série */ : bandeIa18('reponses', IC ? IC.mode('reponses', { actif: e.k === 'on' || e.k === 'arret' || e.k === 'absente' }) : '', { sans: 'fera' })}${serieHtml18()}</section>`;
+    return `<section class="ir9" data-ir9-etat="${e.k}"><div class="ir9-l"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_titre'))}</b><small role="status">${esc(iaR9Ko || e.t)}</small></span>${c.length ? `<span class="ir9-c">${c.map((x) => `<em data-ir9-n="${x[0]}">${esc(TU('ir9_' + x[0], { n: x[1] }))}</em>`).join('')}</span>` : ''}${e.k === 'pro' ? `<button type="button" class="vu-btn" data-ir9-pro>${esc(TU('of9_voir_offre'))}</button>` : `${e.k === 'arret' ? `<button type="button" class="vu-btn" data-ir9-reprendre>${esc(TU('ir9_reprendre'))}</button>` : ''}${e.k === 'essai' ? `<button type="button" class="vu-btn" data-ir9-brouillons>${esc(TU('mm30_voir'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-ir9-voir>${esc(TU('ir9_voir'))}</button>${iaR9 ? interIa9('messages', e.on === true, TU('ir9_titre')) : ''}`}</div>${dernieresIa29(l)}${iaR9Conf ? avantAllumer18() : e.k === 'pro' ? '' /* (29 déc., revue #35) hors offre : ni « Éteinte » ni la règle redite ici — L'IA les dit ; la carte tient en une ligne + la série */ : bandeIa18('reponses', IC ? IC.mode('reponses', { actif: e.k === 'on' || e.k === 'arret' || e.k === 'absente' || e.k === 'essai', essai: e.k === 'essai' }) : '', { sans: 'fera' })}${serieHtml18()}</section>`;
   }
   // v18 (28 déc., Julien : « un seul bouton pour tout, c'est marqué Répondre aux messages ») — SA série, au même endroit : le bouton, puis
   const SERIE_RAISON18 = { prix: 'sr18_prix', sans_plancher: 'sr18_sans_plancher', accuse: 'sr18_accuse', offre: 'sr18_offre', lot: 'rp18_delicat', info_absente: 'sr18_manque', modele_absent: 'sr18_rien', dispo_pas_prouvee: 'rp18_dispo', article_pas_lu: 'rp18_article', pas_sa_vente: 'rp18_article',
@@ -12347,6 +12579,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (x.etat === 'incertain') return { k: 'atoi', t: TU('ir9_c_incertain') }; if (vieux) return null;
     // v18 (28 déc.) <ra-role-regle> : pas sûr que la conversation soit SA vente ⇒ rien n'est parti, et c'est dit (les mots partagés de l'IA, `iac_r_role`).
     if (x.etat === 'saute' && x.raison === 'role_pas_su') return { k: 'atoi', t: icT('r.role') || TU('ir9_c_pasenvoye') };
+    // (30 déc.) <besoin-reponse-regle> : l'acheteur n'a rien demandé ⇒ rien n'est parti, et c'est dit (jamais « à toi » pour un merci).
+    if (x.etat === 'saute' && /^pas_de_question/.test(String(x.raison || ''))) return { k: 'saute', t: icT('r.question') || TU('ir9_c_pasenvoye') };
     if (x.etat === 'refuse') return { k: 'atoi', t: TU('ir9_c_pasenvoye') };
     const msg = !x.geste || ['message', 'contre', 'repondre', 'negocier', 'verifier'].includes(x.geste);
     if (x.etat === 'fait') return { k: 'fait', t: msg && Number(x.finAt) > 0 ? TU('ir9_c_envoyee', { h: h17(Number(x.finAt)) }) : TU('ir9_c_fait') }; return x.etat === 'au_vendeur' || x.geste === 'au_vendeur' ? { k: 'atoi', t: TU(x.texte ? 'ir9_c_pasenvoye' : 'ir9_c_atoi') } : null;
@@ -12395,6 +12629,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (b.hasAttribute('data-ir9')) { const on = a('aria-checked') === 'true', q = a('data-ir9'); if (on) return REGLER_IA9[q](false); iaR9Conf = q === 'messages' && !iaR9Conf; iaO9Conf = q === 'offres' && !iaO9Conf; iaF9Conf = q === 'favoris' && !iaF9Conf; return rendre(); }
     if (b.hasAttribute('data-ir9-oui')) return REGLER_IA9[a('data-ir9-oui')](true); if (b.hasAttribute('data-ir9-non')) { iaR9Conf = iaO9Conf = iaF9Conf = false; return rendre(); }
     if (b.hasAttribute('data-ir9-reprendre')) return reglerIaR9(true); if (b.hasAttribute('data-ir9-pro')) return ouvrirOffres8('pro');
+    if (b.hasAttribute('data-ir9-brouillons')) { aller9('parametres'); parSous = 'mesmessages'; return rendre(); }
     if (b.hasAttribute('data-ir9-voir')) return aller9('activite'); if (b.hasAttribute('data-ir9-page')) return aller9(a('data-ir9-page'));
     if (b.hasAttribute('data-ir9-texte')) { const c = a('data-ir9-texte'), d = decisionIa9(c); if (d && d.texte) { brouillons.set(c, d.texte); rendre(); const t = carte.querySelector(`[data-rep-texte="${CSS.escape(c)}"]`); if (t) { t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch (_) {} } } return; }
     if (b.hasAttribute('data-ir9-annuler')) { b.disabled = true; demanderLong({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'annuler', id: a('data-ir9-annuler') }, (r) => { if (!(r && r.ok)) { iaR9Ko = raisonIci(r) || TU('ra_ko'); setTimeout(() => { iaR9Ko = ''; rendre(); }, 8000); } iaR9 = iaR9 ? Object.assign({}, iaR9) : iaR9; lireIaR9(true); rendre(); }); }
@@ -13829,7 +14064,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       <section class="grp5"><h3>${esc(TU('r_vrm'))}</h3>${lienVrm('?tab=settings&section=notifications', 'r_notifs')}</section></div>`;
     const parDetails6 = detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? `<button class="lien" data-changer-vrm>${esc(TU('lg_changer_vrm'))}</button>` : '', v && v.connecte ? `<button class="lien" data-rapport>${esc(TU('lg_rapport'))}</button>` : ''].join('') + '</div>');
     const parametres5 = grand5 ? parametresHtml6(e, [
-      ['compte', [parSec6('pausetout', pauseToutParamHtml()), parSec6('vacances', vacancesVrmHtml(e) + vacancesHtml(e), TU('va_titre')), parSec6('cadence', cadenceHtml()), parSec6('filigrane', e && e.plateforme === 'vinted' && filigraneVue9() ? filigraneVue9().html() : '', TU('fg9_titre')), parSec6('exclus', e && e.plateforme === 'vinted' ? membresExclusHtml6() : '', TU('ex_titre')), parSec6('numeros', numAccordParamHtml(e), TU('np_reglage_titre')), parSec6('precieux', `${precieuxHtml()}`), parSec6('gardeprix', gardePrixHtml())]],
+      ['compte', [parSec6('mesmessages', e && e.plateforme === 'vinted' ? (parSous === 'mesmessages' ? mesMessagesHtml30(e) : '<span data-mm30-entree></span>') : '', TU('mm30_titre')), parSec6('pausetout', pauseToutParamHtml()), parSec6('vacances', vacancesVrmHtml(e) + vacancesHtml(e), TU('va_titre')), parSec6('cadence', cadenceHtml()), parSec6('filigrane', e && e.plateforme === 'vinted' && filigraneVue9() ? filigraneVue9().html() : '', TU('fg9_titre')), parSec6('exclus', e && e.plateforme === 'vinted' ? membresExclusHtml6() : '', TU('ex_titre')), parSec6('numeros', numAccordParamHtml(e), TU('np_reglage_titre')), parSec6('precieux', `${precieuxHtml()}`), parSec6('gardeprix', gardePrixHtml())]],
       ['extension', [parSec6('voircomme', voirCommeHtml8(e), TU('vc8_titre')), parSec6('aide', aideHtml6()), parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details')), parSec6('premierspas', `<section class="grp5"><h3>${esc(TU('pp_titre'))}</h3><div class="outils"><button type="button" class="vu-btn" data-pp-rejouer>${esc(TU('pp_revoir'))}</button></div></section>`)]],
     ], connecte && e.toutArrete ? `<div class="outils"><button class="lien" data-tout-reprendre>${esc(TU('lg_reprendre_gestes'))}</button></div>` : '') : '';
     if (grand5) carte.setAttribute('data-grand', ''); else carte.removeAttribute('data-grand');

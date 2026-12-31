@@ -124,7 +124,7 @@ function paliersPlus(o) {
 // la règle sante-note de src/santeNote.js). Il PROTÈGE : l'allumer ne demande rien, l'ÉTEINDRE demande SA confirmation.
 // `brouillonsAuto` (choix 11 : les brouillons Vinted préparés SEULS depuis ses fiches prêtes, publiés sur SON toucher ;
 // éteint par défaut, allumer = SA confirmation). `lotFavoris.actif` = « Proposer seul » (choix 6, éteint par défaut).
-const BLEAM_SECTIONS = ['bordereau', 'msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto', 'cycle', 'favoris', 'sauvegarde', 'dressing', 'favMessages', 'lotFavoris', 'relanceOffres', 'relances', 'agent', 'noteAcheteurs', 'precieux', 'brouillonsAuto', 'repondreAcheteurs', 'offresIA'];
+const BLEAM_SECTIONS = ['bordereau', 'msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto', 'cycle', 'favoris', 'sauvegarde', 'dressing', 'favMessages', 'lotFavoris', 'relanceOffres', 'relances', 'agent', 'noteAcheteurs', 'precieux', 'brouillonsAuto', 'repondreAcheteurs', 'offresIA', 'mesMessages'];
 // ══ 5.417 (`favorisperso2`, Julien 21 nov. : « on n'a pas la possibilité de personnaliser ») — SES MESSAGES AUX FAVORIS,
 //    PAR COMPTE (`vinted_bleam.comptes[uid].favMessages`) : versions « 1 article » (`un`), versions « lot » (plusieurs
 //    articles aimés), messages conditionnels (`regles` : plage d'heures de Paris, jours, prix de l'article, marques ;
@@ -198,6 +198,20 @@ function fpReglage(o) {
   if (o.lotAvant === true && !R.lot.length) R.lotAvant = true;
   return R;
 }
+// MES MESSAGES (30 déc.) — les bornes : ton (décontracté = tu, poli = vous, court), emoji (non, rare, oui), signature (30 car.,
+//   ni lien, ni @, ni accolade), dans la langue de l'acheteur (oui par défaut) ; IA : `toujours` / `jamais` (200 car. chacun),
+//   `aLui.prix` (une proposition sous SON prix minimum ⇒ à lui ; éteint par défaut : la règle d'avant contre-offre au plancher,
+//   jamais dessous), l'authenticité et les retours TOUJOURS à lui (la règle, jamais réglable), `longueurMax` (80 à 500 car., 300 par défaut).
+const MM_TONS = ['decontracte', 'poli', 'court'], MM_EMOJIS = ['non', 'rare', 'oui'], MM_SUJETS = ['prix', 'authenticite', 'retours'];
+const mmTexte = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f{}<>]/g, ' ').replace(/https?:\S*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+function mmReglage(o) {
+  const x = o && typeof o === 'object' && !Array.isArray(o) ? o : {}, ia = x.ia && typeof x.ia === 'object' && !Array.isArray(x.ia) ? x.ia : {};
+  const al = ia.aLui && typeof ia.aLui === 'object' ? ia.aLui : {}, lg = Number(ia.longueurMax);
+  return { actif: false, v: 1, ton: MM_TONS.includes(x.ton) ? x.ton : 'decontracte', emoji: MM_EMOJIS.includes(x.emoji) ? x.emoji : 'rare',
+    signature: mmTexte(x.signature, 30).replace(/@/g, ' ').trim(), langueAcheteur: x.langueAcheteur !== false,
+    ia: { toujours: mmTexte(ia.toujours, 200), jamais: mmTexte(ia.jamais, 200), aLui: { prix: al.prix === true, authenticite: true, retours: true },
+      longueurMax: Number.isInteger(lg) && lg >= 80 && lg <= 500 ? lg : 300 } };
+}
 const BLEAM_STRATEGIES = ['anti', 'destock', 'vierge'];
 const BLEAM_TRIS = ['recentes', 'anciennes', 'vues_plus', 'vues_moins', 'favoris', 'prix_bas', 'prix_haut', 'republiees'];
 // Les stratégies prêtes (Bleam) : étapes en jours depuis la mise en ligne de l'annonce, `repeter` (jours après la
@@ -252,6 +266,10 @@ function bleamSection(nom, v) {
   // (22 déc., `reponsesia`) répondre aux acheteurs : éteint, en ESSAI par défaut ; profil, style de négociation, tours, plancher.
   if (nom === 'repondreAcheteurs') return typeof raReglage === 'function' ? raReglage(o) : { actif: false, essai: true };
   // (26 déc.) l'IA écrit la réponse aux offres (19,99 € et +) : éteint, en ESSAI d'abord (rien n'est envoyé).
+  // (30 déc., Julien : « on doit pouvoir beaucoup mieux paramétrer les messages ») MES MESSAGES : ce n'est pas une automatisation
+  //    (`actif` reste faux) — le ton, les emoji, la signature, la langue de l'acheteur, et pour l'IA : ce qu'elle dit toujours,
+  //    ce qu'elle ne dit jamais, les sujets laissés à lui, la longueur. Absent ⇒ les défauts sûrs.
+  if (nom === 'mesMessages') return mmReglage(o);
   if (nom === 'offresIA') return typeof roReglageIA === 'function' ? roReglageIA(o) : { actif: false, essai: true };
   if (nom === 'noteAcheteurs') return typeof naReglage === 'function' ? naReglage(o) : { actif: false, seuil: 1.5, neufAccepter: true };
   if (nom === 'relanceOffres') return typeof lrReglageRelance === 'function' ? lrReglageRelance(o) : { actif: actif };
@@ -430,6 +448,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
       // (22 déc., décision de Julien : autonomie) ALLUMER exige SA confirmation (l'avertissement, une fois) ; ensuite il agit pour de
       // vrai. « Essayer sans envoyer » (`essai`) est un interrupteur facultatif, libre. L'heure de SON allumage est posée ICI.
       v.allumeAt = allume(avant.actif, v.actif) ? (Number(maintenant) || Date.now()) : (avant.allumeAt || null);
+      if (!v.valideAt && avant.valideAt) v.valideAt = avant.valideAt;   // (30 déc.) SA validation ne se perd pas sur une écriture qui l'ignore
     }
     if (d.section === 'offresIA') {
       // (26 déc.) Passer de l'ESSAI au réel = SA confirmation, comme allumer ; l'heure est posée ici.
@@ -472,4 +491,4 @@ function ligneAvecReglage(ligne, cle, valeur, par, maintenant) {
 }
 // </reglages-auto-ligne>
 
-export { FP_TEXTE_MAX, FP_VERSIONS_MAX, FP_REGLES_MAX, FP_REGLE_VERSIONS_MAX, fpReglage, BLEAM_SECTIONS, BLEAM_PRESETS, bleamDe, bleamSection, REGLAGES_AUTO_ID, REGLAGES_AUTO_CLES, RA_BAISSE_PCT, RA_BAISSE_JOURS, RA_CADENCE_DEFAUT, RA_CADENCE_BORNES, cadenceDe, superposerReglagesAuto, reglageAutoNormalise, ligneAvecReglage };
+export { MM_TONS, MM_EMOJIS, MM_SUJETS, mmReglage, FP_TEXTE_MAX, FP_VERSIONS_MAX, FP_REGLES_MAX, FP_REGLE_VERSIONS_MAX, fpReglage, BLEAM_SECTIONS, BLEAM_PRESETS, bleamDe, bleamSection, REGLAGES_AUTO_ID, REGLAGES_AUTO_CLES, RA_BAISSE_PCT, RA_BAISSE_JOURS, RA_CADENCE_DEFAUT, RA_CADENCE_BORNES, cadenceDe, superposerReglagesAuto, reglageAutoNormalise, ligneAvecReglage };

@@ -83,6 +83,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'numeros-proposes', date: '2026-12-30', titre: 'Chaque nouvel article reçoit son N° seul', phrase: 'Même posté avant l’extension. « Me demander à chaque fois » dans Réglages.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (30 déc.) Le panneau de l'extension : le N° de chaque vente d'un article (comme les lots).
   { id: 'ventes-panneau-numeros', date: '2026-12-30', titre: 'Le N° de chaque vente dans l’extension', phrase: 'Les ventes d’un seul article portent aussi leur N°.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'mes-messages', date: '2026-12-30', titre: 'Mes messages : ton ton, tes modèles', phrase: 'Des messages naturels, dans la langue de l’acheteur.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  { id: 'ia-essai-auto', date: '2026-12-30', titre: 'L’IA : d’abord un essai, puis seule', phrase: 'Tu valides ses brouillons, puis « réponds tout seul ».', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'legal-quatre-langues', date: '2026-12-30', titre: 'Tous les documents légaux, dans ta langue', phrase: 'Mentions légales, cookies et rétractation traduits ; le français fait foi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., revue eBay · Annonces) un brouillon vendu ailleurs, ou aux ventes pas lues, ne part plus vers eBay.
   { id: 'ebay-brouillons-gardes', date: '2026-12-29', titre: 'eBay : un article vendu ne repart plus', phrase: 'Brouillons et programmation vérifient tes ventes avant d’envoyer.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
