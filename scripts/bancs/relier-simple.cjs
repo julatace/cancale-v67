@@ -54,8 +54,13 @@ function baseRelier() {
     for (const o of r.data.payload.my_orders || []) {
       const m = MODELES[k % MODELES.length], t = TAILLES[Math.floor(k / MODELES.length) % TAILLES.length];
       o.title = `${m} taille ${t}`; o.size_title = t;
+      // (31 déc.) La taille d'une vente se lit aussi sur la FICHE numérotée de SON annonce (par identifiant) : la même, sinon le moteur
+      // voit « taille 44 » au titre et « 40 » sur la fiche et ne peut rien proposer (fixture d'avant la base fabriquée d'aujourd'hui).
+      { const fi = b.main && b.main[0] && b.main[0].data && b.main[0].data.vinted_annonce_numeros; const f = fi && o.item_id != null ? fi[String(o.item_id)] : null; if (f) { f.size = t; f.title = o.title; } }
       if (!o.photo) o.photo = { url: svg((k * 37) % 360) };
-      const d = new Date(Date.parse(o.date) - 15 * 86400e3).toISOString();
+      // (31 déc.) L'achat AVANT la vente : la base fabriquée date l'objet au 30 déc. mais la vente vue (sa transaction) jusqu'au 3 déc. ;
+      // à −15 j l'achat tombait APRÈS la vente montrée et le moteur l'écartait (à raison). −40 j le place avant toute date de la vente.
+      const d = new Date(Date.parse(o.date) - 40 * 86400e3).toISOString();
       const genre = k % 5 === 4 ? 'egalite' : 'meilleure';
       attendu.set(o.title, genre);
       const nb = genre === 'egalite' ? 3 : 1;
@@ -156,8 +161,12 @@ const toucherEl = async (pg, sel) => { const l = pg.locator(sel).first(); await 
         if (!touchesOuvrir) { if (!vuF) dit(false, `F le tableau s’ouvre depuis « Relier » (vente ${i})`, await pg.evaluate(mesure)); vuF = true; await fermer(pg); await retourListe(pg); if (!tel) break; continue; }
         vuF = true;
         await pg.waitForTimeout(800);
+        // L'affectation se recalcule quand les données se sont POSÉES (0,9 s sans changement, puis le calcul) : on attend qu'elle ait
+        // répondu (une marque « Très probable » posée, ou 8 s) — jamais un délai fixe qui juge avant le calcul.
+        await attendre(pg, () => !!document.querySelector('[data-relier-glisser] [data-glisser-propose]'), 8000);
         const m = await pg.evaluate(mesure);
         const gk = [...attendu.keys()].find((k) => m.titre.includes(k)); const g = gk ? attendu.get(gk) : '?';
+        if (process.env.BANC_DEBUG && g === 'meilleure' && !m.propose.length) console.log('    · (debug) sans « Très probable » :', m.titre, JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('[data-relier-glisser] [data-glisser-achat]')].slice(0, 4).map((e) => (e.innerText || '').replace(/\s+/g, ' ').slice(0, 70)))));
         if (g === 'meilleure' && !vuM && m.propose.length) {
           vuM = true;
           await pg.screenshot({ path: path.join(SHOTS, `tableau-${W}-${th}.png`) });
