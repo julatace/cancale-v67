@@ -4770,11 +4770,11 @@ const rechaufferQr = async (photo) => {
 // parti » — chaque geste UNE commande pour l'extension de CE compte (src/favorisPilote/). Sans extension connectée : tout
 // reste visible, les gestes éteints, une pastille de raison. Les réglages automatiques restent dans le panneau.
 const PiloteFavoris = aLaDemande(() => import('../favorisPilote/PiloteFavoris.jsx'));
-function FavorisDansExtension({ nomCompte = '', uid = '', comptes = [], v4 = false, feuilleV4 = false, fermerFeuilleV4 = null }) {
+function FavorisDansExtension({ nomCompte = '', uid = '', comptes = [], v4 = false, feuilleV4 = false, fermerFeuilleV4 = null, offres = null, achatsDe = null }) {
   void nomCompte;
   // (9 déc., maquette v4 21) Au téléphone, le mode automatique passe dans la feuille du « ⋯ » de Favoris (la même rangée).
   if (v4) return <div data-favoris-panneau="" data-favoris-v4="">
-    <PiloteFavoris comptes={comptes} uidInitial={uid} v4 vueMessages feuilleV4={feuilleV4} fermerFeuilleV4={fermerFeuilleV4}
+    <PiloteFavoris comptes={comptes} uidInitial={uid} v4 vueMessages feuilleV4={feuilleV4} fermerFeuilleV4={fermerFeuilleV4} offres={offres} achatsDe={achatsDe}
       piedFeuille={<Natif.Groupe attrs={{ 'data-favoris-reglages': '' }}><RangeeExtension action="automatisations" ids={['favoris']} libelle={tr('actionsExt.favoris.auto')}/></Natif.Groupe>}/>
   </div>;
   return <div data-favoris-panneau="">
@@ -26033,6 +26033,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       plancher={itemF!=null&&(pc?.devise||'EUR')==='EUR'?plancherGardeApp(numeros[String(itemF)]||null,undefined,{prixC:pc&&Number(pc.prix)>0?Math.round(Number(pc.prix)*100):null,cle:'vinted:'+String(itemF)}):null}
       affiche={affiche} item={itemF!=null?String(itemF):null}/> };
   };
+  // (31 déc., favoris-iphone) Au téléphone, « Favoris et offres » montre les offres à trancher : LES MÊMES que « Offres sans réponse »
+  // (offresSR), la plus récente d'abord, avec les gestes du fil (`ligneOffreVinted` : la porte, le plancher, Accepter demande).
+  const offresFavTel = telV4Msg && offresSR && offresSR.etat === 'lu' ? { lignes: offresSR.lignes.filter((l) => l.site === 'vinted').sort((a, b) => (b.ts || 0) - (a.ts || 0)).map((l) => {
+    const c = (convs.items || []).find((x) => String(x.id) === l.conv && String((x._acc && x._acc.vinted_user_id) || '') === l.uid); return { ...l, qui: (c && c.opposite_user && c.opposite_user.login) || '' }; }),
+    gestes: (l) => { const r = ligneOffreVinted({ id: l.conv, _acc: { vinted_user_id: l.uid } }); return r ? r.gestes : null; } } : null;
+  // « A acheté » : ses ventes non annulées, l'article par la transaction, l'acheteur par SA conversation (identité, §5).
+  const achatsFav = React.useCallback((u) => ventesPourHistorique({ ventes: sales.items || [], txnItem, conversations: convs.items || [], uid: u, annulee: (v) => classifyOrderStatus(v.status) === 'cancelled' }), [sales.items, txnItem, convs.items]);
   // (24 nov., lot messages-pro) LA CARTE D'OFFRE DU FIL : la même offre (`offreDuFil` : tx + offer_request_id, §5), le
   // même prix mini (par l'item_id), le même plancher (`plancherDeItem`), les mêmes gestes (`GestesOffreVinted`, la porte) —
   // montrés en UNE carte posée dans le fil à la place de l'évènement de l'offre (comme Vinted), plus dans le pied qui
@@ -33434,7 +33441,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         options={[{ v:'conversations', l:tr('v2.msg.conversations') },{ v:'favoris', l:tr('v2.msg.favoris') }]} attrs={{'data-msg-seg-tous':''}}/></div>}
       {/* (27 déc.) aucun compte relié : la carte du dessus suffit, pas de squelettes de favoris qui ne viendront pas */}{curSub==='messages' && filTous && zoneMessages==='favoris' && aucunCompteNeuf() !== true && !(vintedHorsProfil && !accounts.length) && <div className="vrm-fav-tous" style={{padding:'0 16px'}}><FavorisDansExtension nomCompte={favorisCompte?accNameOf(favorisCompte):''} uid={favorisCompte?String(favorisCompte.vinted_user_id):''}
           comptes={(accounts||[]).filter(a=>/^\d{1,20}$/.test(String(a.vinted_user_id||''))&&!acctOffOf({_acc:a})).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a) }))}
-          v4={telV4Msg} feuilleV4={feuilleFavV4} fermerFeuilleV4={()=>setFeuilleFavV4(false)}/></div>}
+          v4={telV4Msg} feuilleV4={feuilleFavV4} fermerFeuilleV4={()=>setFeuilleFavV4(false)} offres={offresFavTel} achatsDe={achatsFav}/></div>}
       {curSub==='messages' && filTous && <div style={{display:zoneMessages==='favoris'&&!(vintedHorsProfil && !accounts.length)?'none':'contents'}} data-msg-fils-hote="">
       <FilsTous pairesLues={resumesConv !== undefined} onFavoris={()=>setZoneMessages('favoris')} site={siteDeLEspace()}
         vinted={noAcc ? [] : convs.items==null ? (convs.error ? null : undefined) : (convs.items||[]).filter(c=>{ const u=String((c._acc&&c._acc.vinted_user_id)||''); return accountUids.has(u)&&!acctOffOf(c)&&!conversationRetiree(convRetirees,u,c); }).map(c=>{ const u=String(c._acc.vinted_user_id); const o=offresConv instanceof Map ? (offresConv.get(`${u}_${c.id}`) || null) : null; const oo=o&&offresConfirmees.current.has(cleOffreVinted(u,o))?null:offreOuverte(o,u,lectureOffres); const paire=paireDeConv(u, c.id, null); /* (16 nov., anti-arnaque) le dernier message du FIL capté, auteur PROUVÉ — la même règle que la liste Vinted (motifConv) */ const ex=extraitConversation(c, paire&&paire.r, paire&&paire.titre, normTitle); const dernier = ex.kind==='message' && ex.source==='fil' && !ex.vinted && (ex.de==='eux'||ex.de==='toi') ? { texte: ex.texte, deMoi: ex.de==='toi' } : null; const attend = attendVinted({ cote: (c.transaction && c.transaction.current_user_side) || (paire && paire.r && paire.r.side) || null, etat: paire && paire.etat ? paire.etat.k : null, offreClose: !!(o && annonceOffreEnVente(o, u, lectureOffres)==='non' && o.ts!=null && Math.abs((Date.parse(c.updated_at)||0)-o.ts)<=120000) }); /* (28 déc., v18) son achat, une vente terminée, une offre close n'attendent plus de réponse */ return { c, paire, compte: accName(c._acc), offre: oo, dernier, attend, deMoi: dernierDeMoiProuve(ex) }; })}

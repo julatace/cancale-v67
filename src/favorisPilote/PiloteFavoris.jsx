@@ -28,6 +28,8 @@ import { useOrdinateur } from '../natif/Coque.jsx';
 import LotFavoris from './LotFavoris.jsx';   // (27 déc.) ses 30 messages, en lecture
 import AvanceFavoris from './AvanceFavoris.jsx';   // (27 déc.) la barre des favoris automatiques, la même que dans l'extension
 import { avanceApp } from './avanceApp.js';
+import { copieDe, ecrireCopie, lireCopie } from './copieFavoris.js';   // (31 déc., favoris-iphone) l'onglet s'ouvre avec ce qui était lu
+import { achatsProuves } from '../messages/favorisFil.js';
 import RobotAgent from './RobotAgent.jsx';   // (15 déc., `robotfavoris`) la phrase du robot de vinted.fr, dite ici aussi
 import { lazySur } from '../chargementSur.js';
 import { prefixeLike } from '../motifLike.js';   // le `_` de LIKE est un joker (audit-like-joker)
@@ -130,9 +132,17 @@ const DERNIER = new Map();
 let dernierUidLu = '';
 // Rangé sous le compte VRM ET le compte Vinted : un autre compte VRM ouvert dans la même page ne voit jamais ce qui était lu.
 const cleDernier = (uid) => String((AUTH && AUTH.user && AUTH.user.id) || '') + ':' + String(uid || '');
-const dernierDe = (uid) => DERNIER.get(cleDernier(uid)) || {};
-const garder = (uid, k, v) => { if (!uid || v == null) return; DERNIER.set(cleDernier(uid), { ...dernierDe(uid), [k]: v }); };
-export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = false, feuilleV4 = false, fermerFeuilleV4 = null, piedFeuille = null, vueMessages = false }) {
+const moi = () => String((AUTH && AUTH.user && AUTH.user.id) || '');
+// (31 déc.) Rien en mémoire (app rouverte) ⇒ la copie de l'appareil, avec l'heure de SA lecture (`at`).
+const dernierDe = (uid) => { const k = cleDernier(uid); if (!DERNIER.has(k) && uid) { const c = lireCopie(moi(), uid); if (c) DERNIER.set(k, { apercu: c.apercu, vue: c.vue, reponses: c.reponses, at: c.at }); } return DERNIER.get(k) || {}; };
+const aEcrire = new Map();
+const garder = (uid, k, v) => {
+  if (!uid || v == null) return;
+  const d = { ...dernierDe(uid), [k]: v, ...(k === 'apercu' ? { at: Date.now() } : {}) }; DERNIER.set(cleDernier(uid), d);
+  clearTimeout(aEcrire.get(uid)); const owner = moi();
+  aEcrire.set(uid, setTimeout(() => { aEcrire.delete(uid); if (owner === moi()) ecrireCopie(copieDe({ owner, uid: String(uid), apercu: d.apercu, vue: d.vue, reponses: d.reponses, at: d.at })); }, 1200));
+};
+export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = false, feuilleV4 = false, fermerFeuilleV4 = null, piedFeuille = null, vueMessages = false, offres = null, achatsDe = null }) {
   const idRaison = React.useId();   // la pilule « pourquoi » des gestes éteints (`eteint`, plus bas)
   const faits = useFaitsAgir();
   const presences = faits ? faits.presences : undefined;
@@ -160,7 +170,8 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   // (7 déc., tableaux-de-bord) À l'ordinateur, les favoris en TABLEAU (./FavorisTableau.jsx) ; « Mis à jour il y a N min » = la
   // dernière lecture de l'aperçu ARRIVÉE (undefined : on lit · null : pas su).
   const ordinateur = useOrdinateur();
-  const [, setLuLe] = React.useState(undefined);
+  const [luLe, setLuLe] = React.useState(() => dernierDe(uid).at);
+  const [rate, setRate] = React.useState(false);   // (31 déc.) la dernière lecture n'est pas arrivée : l'écran dit de quand date ce qu'il montre
   const [refus, setRefus] = React.useState(null);   // (7 déc., revue n° 53) le dernier geste REFUSÉ : sa raison, dite
   // (17 déc., favoris-app-17dec) La sélection du centre (clés `vinted:uid:id`), les envois publiés, les autres sites, « Écrire ».
   const [choixC, setChoixC] = React.useState(() => new Set());
@@ -182,8 +193,8 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   uidRef.current = uid;
   const luPour = React.useRef({ apercu: null, vue: null });   // (29 déc.) le compte dont l'aperçu et la file affichés ont été LUS
   const relireFile = React.useCallback(async () => { if (!uid) return; const pour = uid; const v = await lireFile(pour); if (uidRef.current !== pour) return; if (v !== null) { luPour.current.vue = pour; garder(pour, 'vue', v); } setVue((x) => (v === null && x ? x : v)); }, [uid]);
-  const relireApercu = React.useCallback(async () => { if (!uid) return; const pour = uid; const a = await lireApercu(pour); if (uidRef.current !== pour) return; if (a !== null) { luPour.current.apercu = pour; garder(pour, 'apercu', a); } setApercu((x) => (a === null && x ? x : a)); setLuLe((t) => (a === null ? (t === undefined ? null : t) : Date.now())); }, [uid]);
-  React.useEffect(() => { luPour.current = { apercu: null, vue: null }; const g = dernierDe(uid); setApercu(g.apercu); setVue(g.vue); setChoix(new Set()); setChoixC(new Set()); setLuLe(undefined); setRefus(null); relireFile(); relireApercu();
+  const relireApercu = React.useCallback(async () => { if (!uid) return; const pour = uid; const a = await lireApercu(pour); if (uidRef.current !== pour) return; if (a !== null) { luPour.current.apercu = pour; garder(pour, 'apercu', a); } setApercu((x) => (a === null && x ? x : a)); setRate(a === null); setLuLe((t) => (a === null ? (t === undefined ? null : t) : Date.now())); }, [uid]);
+  React.useEffect(() => { luPour.current = { apercu: null, vue: null }; const g = dernierDe(uid); setApercu(g.apercu); setVue(g.vue); setChoix(new Set()); setChoixC(new Set()); setLuLe(g.at); setRate(false); setRefus(null); relireFile(); relireApercu();
     setReponses(g.reponses); if (uid) { const pour = uid; lireReponses(pour).then((r) => { if (uidRef.current === pour) { setReponses((x) => (r == null && x ? x : r)); garder(pour, 'reponses', r); } }); } }, [uid, relireFile, relireApercu]);
   React.useEffect(() => { noterUsage('fav-ouvert'); }, []);   // (18 déc., pilotage-admin) parcours des favoris : ouvert
   // (20 déc., demos-anim) la première ouverture propose sa démo une fois (src/demos/offrir.js, à la demande).
@@ -284,7 +295,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const cadence = (() => { try { return cadenceDe(load('vinted_cadence', null), uid); } catch (_) { return null; } })();
   const fiches = nums;
   const regle = regleGeneraleApp();   // (23 déc.) SA règle générale : le plancher sans prix minimum (l'achat + 10 % est retiré)
-  const feuilleEcrire = <FeuilleEcrire ouverte={ecrire && choisisC.length > 0} onFermer={() => setEcrire(false)} choisis={choisisC} reglages={apercu && apercu.reglages} cadence={cadence}
+  const feuilleEcrire = <FeuilleEcrire ouverte={!!ecrire && choisisC.length > 0} onFermer={() => { if (ecrire === 'seul') poserChoixC(new Set()); setEcrire(false); }} choisis={choisisC} reglages={apercu && apercu.reglages} cadence={cadence}
     fiches={fiches} regle={regle} porte={p.porte} onEnvoyer={envoyerCentre} Icon={Icon}/>;
   const comptesNoeud = liste.length > 1 ? (
     <div className="vfp-comptes" role="group" aria-label={tr('fp.comptes')}>
@@ -311,7 +322,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
       {suivi && suivi.etat === 'refuse' ? <span className="vfp-pilule" data-fp-commande="refuse">{tr('fp.commande.refuse')}</span> : null}
       {/* (26 déc.) Rien en cours et tout est prêt : la ligne le dit, elle ne reste pas vide. */}
       {ordinateur && !p.porte && !p.total && !etatTexte && !enCommande && !suivi ? <span className="vfp-pilule" data-fp-pret="">{tr('ro.fav.pret')}</span> : null}
-      {p.porte ? <span className="vfp-pilule vfp-raison" id={idRaison} data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}
+      {p.porte && !(v4 && !ordinateur && !toutVoir) ? <span className="vfp-pilule vfp-raison" id={idRaison} data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}
     </div>
   );
   const gestesNoeud = <Actions elements={[...actions.filter((a) => a && a.cle !== 'envoyer'), { cle: 'modeles', icone: <Icon name="chat" size={18}/>, libelle: tr('fpm.ouvrir'), onClick: () => setModelesOuverts((o) => !o),
@@ -331,6 +342,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     try { await requeteJsonBornee(`/api/compte?mode=favoris&uid=${encodeURIComponent(pour)}`, { method: 'POST', headers: { ...sbAuth(), 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify({ action: 'auto_pause', pause: false }) }, 15000); } catch (_) {}
     await relireFile();   // relu : la carte dit ce que VRM a vraiment rangé
   };
+  const achats = React.useMemo(() => (typeof achatsDe === 'function' && uid ? achatsProuves(achatsDe(uid)) : null), [achatsDe, uid]);
   const avanceNoeud = avance ? <AvanceFavoris avance={avance} maintenant={maintenant} onReprendre={reprendreAuto}/> : null;
   const robotNoeud = avanceNoeud || (RobotAgent({ presences, uid, Icon }) ? <RobotAgent presences={presences} uid={uid} Icon={Icon}/> : null);
   // ── (21 déc.) LA VUE DE MESSAGES : « Nouveaux favoris » (cochables) · « Message envoyé » ; « Filtres et autres sites » rouvre le
@@ -380,10 +392,12 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   React.useEffect(() => { if (!vueMessages || !uid) return undefined; tenirProgramme(uid, true); return () => tenirProgramme(uid, false); }, [vueMessages, uid]);
   React.useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.programmes) setProgrammes({ ...e.detail.programmes }); }; window.addEventListener('vrm:favoris-programmes', f); return () => window.removeEventListener('vrm:favoris-programmes', f); }, []);
   const vueMsg = () => <FavorisMessages comptes={liste} uid={uid} setUid={(u) => setUid(u)} personnes={personnes} lecture={p.lecture} pasSu={p.pasSu} porte={p.porte}
-    choix={choixC} poserChoix={poserChoixC} onEcrire={() => setEcrire(true)} envoi={{ total: p.total, fait: p.fait, actif: p.actif, depot: !!enCommande,
+    choix={choixC} poserChoix={poserChoixC} onEcrire={(seul) => setEcrire(seul === 'seul' ? 'seul' : true)} envoi={{ total: p.total, fait: p.fait, actif: p.actif, depot: !!enCommande,
       // (28 déc., favoris-tel) ce que fait l'envoi : présences lues ? un navigateur le MÈNE-t-il ? son état, le compte à rebours, la porte
       lu: Array.isArray(presences), mene: !!(p.live && p.live.actif), etat: p.etat, porte: p.porte, dans: p.etat === 'prochain' && p.jusqua > maintenant ? rebours(p.jusqua - maintenant) : '' }}
-    programme={programme} onProgrammer={onProgrammer} onAnnulerProgramme={onAnnulerProgramme} issue={issue} onToutVoir={() => poserToutVoir(true)} Icon={Icon}/>;
+    programme={programme} onProgrammer={onProgrammer} onAnnulerProgramme={onAnnulerProgramme} issue={issue} onToutVoir={() => poserToutVoir(true)} Icon={Icon}
+    tel={{ avance, auto: vue === undefined ? undefined : vue === null ? null : vue.auto || {}, maintenant, onReprendre: reprendreAuto, reglages: piedFeuille, offres, achats, luLe: rate || (Number(luLe) > 0 && maintenant - luLe > 10 * 60000) ? Number(luLe) || 0 : 0,
+      enteteSession: () => { const a = sbAuth() || {}; return a.Authorization ? { Authorization: a.Authorization } : {}; } }}/>;
   const centre0 = (haut) => <Centre personnes={personnes} autres={autresSites ? autresSites.autres : []} lecture={p.lecture} pasSu={p.pasSu} autresLus={autresSites === undefined ? undefined : autresSites ? autresSites.lus : null}
     choix={choixC} poserChoix={poserChoixC} porte={p.porte} ordinateur={ordinateur} maintenant={maintenant} comptesNoeud={ordinateur ? comptesNoeud : null} compte={nomCompte}
     onEcrire={() => setEcrire(true)} ouvrirSite={ouvrirSite} Icon={Icon} haut={haut}/>;
@@ -395,9 +409,10 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     // modèles restent dans la feuille du « ⋯ » (9 déc.).
     return (
       <section className="vfp vfp-v4" data-favoris-pilote={uid} data-fp-etat={p.etat} data-fp-porte={p.porte || 'ok'} data-fp-lecture={p.lecture ? 'oui' : 'non'} aria-busy={p.lecture ? 'true' : undefined}>
-        {(enCours || p.porte) && !(barreDit && !p.porte && !(suivi && suivi.etat === 'refuse')) ? etatNoeud : null}
+        {/* (31 déc., favoris-iphone) la vue de Messages dit elle-même les messages automatiques et la porte, UNE fois (FilFavoris.jsx). */}
+        {(enCours || (p.porte && toutVoir)) && !(barreDit && !(suivi && suivi.etat === 'refuse')) ? etatNoeud : null}
         {refusNoeud}
-        {robotNoeud}
+        {toutVoir ? robotNoeud : null}
         {centre(null)}
         {lotsNoeud}
         {feuilleEcrire}

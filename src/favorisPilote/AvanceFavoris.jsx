@@ -17,6 +17,14 @@ function motsArret(a, m) {
   if ((c === 'heure' || c === 'jour') && a.max > 0) return { t: mot(`a_${c}_${a.sur === 'actions' ? 'actions' : 'favoris'}`, { n: a.max }), g: a.jusqua ? tr('favav.g_h', { h: aH(a.jusqua, m) }) : tr('favav.g_seul') };
   return { t: mot(['tout', 'pause', 'endormi'].includes(c) && quand ? `a_${c}_h` : `a_${c}`, { h: quand }), g: SEULS.includes(c) ? (a.jusqua ? tr('favav.g_h', { h: aH(a.jusqua, m) }) : tr('favav.g_seul')) : c === 'passu' ? '' : mot('g_' + c) };
 }
+// (31 déc., favoris-iphone) LA MÊME réponse en une ligne, pour le haut de l'onglet Favoris au téléphone : le verdict et l'heure, ou la
+// raison de l'arrêt. `geste(onReprendre)` : ce que fait « Reprendre » (null : rien à toucher ici).
+export function resumeAvance(a, maintenant) {
+  const m = Math.max(Number(maintenant) || 0, Date.now());
+  if (a.etat === 'arret' || a.etat === 'passu') return { texte: motsArret(a, m).t, geste: a.geste === 'reprendre' ? (f) => f : a.geste === 'reprendre_tout' ? () => () => reprendreTout(a.depuis) : null };
+  const at = a.prochain && a.prochain.at > m ? a.prochain.at : 0;
+  return { texte: a.prochain ? (at ? tr('vfi.auto.part', { quand: aH(at, m) }) : tr('vfi.auto.maintenant')) : tr(a.code === 'tri' ? 'vfi.auto.tri' : a.code === 'occupe' ? 'vfi.auto.occupe' : 'vfi.auto.veille'), geste: null };
+}
 export default function AvanceFavoris({ avance: a, maintenant, onReprendre }) {
   const [vol, setVol] = React.useState(false);
   const [, battre] = React.useState(0);
