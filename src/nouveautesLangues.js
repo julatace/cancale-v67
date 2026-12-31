@@ -156,6 +156,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay ora mostra solo eBay', 'Messaggi, annunci e vendite: solo eBay.'],
     de: ['eBay zeigt nur noch eBay', 'Nachrichten, Angebote und Verkäufe: nur eBay.'],
   },
+  'photos-nettes-partout': {
+    en: ['Sharp photos of your items everywhere', 'Stock, listings, item sheets: the right size for each box.'],
+    es: ['Fotos de tus artículos nítidas en todas partes', 'Stock, anuncios, fichas: el tamaño justo para cada casilla.'],
+    it: ['Foto dei tuoi articoli nitide ovunque', 'Magazzino, annunci, schede: la misura giusta per ogni riquadro.'],
+    de: ['Scharfe Fotos deiner Artikel überall', 'Lager, Anzeigen, Artikelblätter: die passende Größe für jedes Feld.'],
+  },
   'ebay-categorie-un-toucher': {
     en: ['eBay: the category in one tap', 'Sell on eBay opens the list directly.'],
     es: ['eBay: la categoría en un toque', 'Vender en eBay abre la lista directamente.'],
