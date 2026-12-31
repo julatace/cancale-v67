@@ -26,9 +26,9 @@ function base() {
     for (const W of LARGEURS) {
       const o = await P.ouvrir(nav, { W, sombre: true, dsf: W < 600 ? 2 : 1, b: base(), url: '/manifest.webmanifest', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(W) });
       const cap = async (n) => { if (process.env.SHOTS) await o.pg.screenshot({ path: path.join(process.env.SHOTS, `pm-${n}-${W}.png`) }).catch(() => {}); };
-      const lire = (sel, v, s) => o.pg.evaluate(([sel, v, s]) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length).map((e) => ({ v: (e.querySelector(v) || {}).textContent || '', s: (e.querySelector(s) || {}).textContent || '' })), [sel, v, s]);
+      const lire = (sel, v, s) => o.pg.evaluate(([sel, v, s]) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length).map((e) => ({ coupe: ((x) => !!x && x.scrollWidth > x.clientWidth)(e.querySelector(s)), v: (e.querySelector(v) || {}).textContent || '', s: (e.querySelector(s) || {}).textContent || '' })), [sel, v, s]);
       const url = `http://localhost:${P.PORT}`;
-      await o.pg.goto(url + '/?tab=journee', { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
+      await o.pg.goto(url + '/?tab=journee', { waitUntil: 'domcontentloaded', timeout: 120000 }); await P.pret(o.pg);
       await o.pg.waitForFunction(() => [...document.querySelectorAll('[data-pm-case="attente"]')].some((e) => /\d/.test(e.textContent)), null, { timeout: 150000 }).catch(() => {});
       await o.pg.waitForTimeout(1500);
       const [a] = await lire('[data-pm-case="attente"]', '.n-v4-case-v', '.n-v4-case-s'), [d] = await lire('[data-pm-case="dispo"]', '.n-v4-case-v', '.n-v4-case-s'); await cap('aujourdhui');
@@ -39,11 +39,11 @@ function base() {
       dire(!!place && place.sous && !place.coupe, `${W} Aujourd'hui · la ligne est sous le montant, en entier (${JSON.stringify(place)})`);
       if (W < 600) { const c = await o.pg.evaluate(() => { const r = (s) => { const e = document.querySelector('[data-v4-journee] ' + s); return e ? e.getBoundingClientRect() : null; }; const j = r('.n-v4-jours'), l = r('.n-v4-a-envoyer-l'), s = r('.n-v4-sous'), t = r('.n-v4-touche-val'); return { jours: j && l ? Math.round(l.top - j.bottom) : null, sous: s && t ? Math.round(t.top - s.bottom) : null }; });
         console.log('   écarts (px) :', JSON.stringify(c)); }
-      await o.pg.goto(url + '/?tab=compta', { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
+      await o.pg.goto(url + '/?tab=compta', { waitUntil: 'domcontentloaded', timeout: 120000 }); await P.pret(o.pg);
       await o.pg.waitForFunction(() => [...document.querySelectorAll('[data-q4-cle="attente"]')].some((e) => /\d/.test(e.textContent)), null, { timeout: 150000 }).catch(() => {});
       await o.pg.waitForTimeout(1500);
       const [qa] = await lire('[data-q4-cle="attente"]', '.q4-n', '.q4-s'), [qd] = await lire('[data-q4-cle="dispo"]', '.q4-n', '.q4-s'); await cap('argent');
-      dire(!!qa && chiffres(qa.v) === '1850,50€' && /2.*3/.test(qa.s), `${W} Argent · la même somme, la même couverture (${qa && qa.v} · ${qa && qa.s})`);
+      dire(!!qa && chiffres(qa.v) === '1850,50€' && /2.*3/.test(qa.s) && !qa.coupe, `${W} Argent · la même somme, la même couverture, en entier (${qa && qa.v} · ${qa && qa.s})`);
       dire(!!qd && !!d && qd.v.trim() === d.v.trim(), `${W} Argent · Disponible comme sur Aujourd'hui (${qd && qd.v})`);
       dire(!!qd && !!d && qd.s.trim() === d.s.trim(), `${W} Argent · le même geste sous « — » (${qd && qd.s})`);
       const det = await o.pg.evaluate(() => [...document.querySelectorAll('[data-pm-ancien]')].map((e) => e.textContent));
