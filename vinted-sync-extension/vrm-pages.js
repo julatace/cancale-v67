@@ -177,6 +177,23 @@
     & > .rq9-liste { grid-column: 1; grid-row: 3; margin: 0; border: 1px solid var(--ro-f, var(--n-trait)); border-radius: 14px; padding: 0 12px; }
     & > .rq9-note { grid-column: 1; grid-row: 4; } & > .rq9-d { grid-column: 1; grid-row: 5; }
     & .rqv-img { max-height: 240px !important; } & .rqv-f { height: 240px !important; min-height: 0 !important; } } }
+  /* MODIFIER LES ARTICLES (Annonces → Changer le prix) : son propre écran — « N articles choisis », « Pour tous », « Avant, après » en rangées (photo, N°, plancher, ancien › nouveau). */
+  :is(#z9, .vx6) .panneau:has(> .geste6.mo31) > :not(.geste6), :is(#z9, .vx6):has(.geste6.mo31) .ann6-bas { display: none !important; }
+  :is(#z9, .vx6) .geste6.mo31 { margin: 6px 16px 24px !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important;
+    & > .mo31-e { margin: 0 0 22px !important; & .ux-s { display: block; } } & .mo31-b { display: flex; flex-wrap: wrap; gap: 8px; & .vu-btn { width: auto !important; min-height: 44px; margin: 0 !important; } }
+    & > .mo31-h { margin: 0 2px 10px; font: 600 13px/18px var(--n-police); color: var(--n-encre); }
+    & > .mo31-t { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 24px; padding: 14px 16px; border: 1px solid var(--ro-f, var(--n-trait)); border-radius: 14px; background: var(--n-carte); }
+    & .mo31-t > .vu-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--ro-f, var(--n-trait)); border-radius: 10px; background: none; & > button { min-height: 40px; padding: 0 16px; border: 0 !important; border-radius: 7px; background: none !important; color: var(--n-encre) !important; box-shadow: none !important; font: 600 13.5px/18px var(--n-police); font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color .15s ease, transform .12s ease-out; &:hover { background: color-mix(in srgb, var(--n-encre) 8%, transparent) !important; } &:active { transform: scale(.97); } } }
+    & > .mo31-l, & .mf6-aa, & > .aa6 { border: 1px solid var(--ro-f, var(--n-trait)); border-radius: 14px; background: var(--n-carte); overflow: hidden; }
+    & .mo31-l > .rg6 { display: grid !important; grid-template-columns: 52px minmax(0, 1fr) auto 120px; align-items: center; gap: 4px 14px; min-height: 68px; margin: 0 !important; padding: 8px 14px !important; border: 0 !important; border-top: 1px solid var(--ro-f, var(--n-trait)) !important; border-radius: 0 !important; background: none !important; &:first-child { border-top: 0 !important; } }
+    & .mo31-l .vig { width: 52px !important; height: 52px !important; border-radius: 10px !important; }
+    & .mo31-l .rg6 > span { display: grid; gap: 4px; min-width: 0; & > b { font: 600 14px/19px var(--n-police); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } & > small { display: flex; align-items: center; gap: 8px; min-width: 0; font: 400 12.5px/17px var(--n-police); color: var(--n-encre-2); } }
+    & .mo31-l s { display: inline-flex; align-items: center; gap: 10px; color: var(--n-encre-2); &::after { content: "›"; display: inline-block; text-decoration: none; font-size: 17px; color: var(--n-encre-2); } }
+    & .mo31-l s { font: 500 13.5px/18px var(--n-police); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    & .mo31-l .prix6 { width: 120px !important; min-height: 44px; margin: 0 !important; text-align: right; font: 700 14px/20px var(--n-police) !important; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--vrm-vif, #5EC8CF) 72%, var(--n-encre)) !important; }
+    & .mo31-l .pp6 { grid-column: 2 / -1; margin: 0 !important; } & .mo31-l .rg6 + .rg6 > .pp6[data-pp="pas-su"] { display: none !important; } }
+  @media (max-width: 760px) { :is(#z9, .vx6) .geste6.mo31 { & .mo31-b .vu-btn { flex: 1 1 0; } & .mo31-t > .vu-seg { display: flex; width: 100%; & > button { flex: 1 1 0; padding: 0 6px; } }
+    & .mo31-l > .rg6 { grid-template-columns: 44px minmax(0, 1fr) 96px; grid-template-rows: auto auto; padding: 8px 12px !important; & > .vig { grid-row: 1 / 3; width: 44px !important; height: 44px !important; } & > s { grid-area: 2 / 2; justify-self: start; font-size: 12.5px; } & > .prix6 { grid-area: 1 / 3 / 3 / 4; width: 96px !important; } & > .pp6 { grid-column: 1 / -1; } } } }
   :is(#z9, .vx6) .n6:not([data-n6-filtre]) > [data-ann-n] { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 `;
   globalThis.VRM_PAGES = Object.freeze({ moncompte, abonnement, css31 });
