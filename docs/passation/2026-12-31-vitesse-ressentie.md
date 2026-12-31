@@ -48,7 +48,26 @@ comme chez Julien) servir les fichiers au retour (0 Ko retransféré, vérifié)
 
 ## Mesures
 
-(voir le tableau du compte rendu : `docs/passation/2026-12-31-vitesse-ressentie.md` est complété en fin de lot)
+Sonde (une insertion forcée, recalcul de style + mise en page, 1512, CPU ×1, 3 000 ventes) : avant → après
+| geste | Ventes | Annonces | Achats |
+|---|---|---|---|
+| une rangée ajoutée | 192 → 7 ms | 134 → ~7 ms | 258 → ~5 ms |
+| une photo arrivée (`data-vu`) | 163–190 → 0–1 ms | | |
+
+Banc `vitesse-ressentie` (`SEUL=listes`, 2 passes, molette 3 s ; « longues » = somme des tâches longues pendant le défilement) :
+| largeur · écran | longues au défilement | p95 entre images | images > 50 ms |
+|---|---|---|---|
+| 1512 Ventes | 3 772–3 855 → 238–616 ms | 117–183 → 33–50 ms | 20–23 → 3–7 |
+| 1512 Annonces | 1 596–3 918 → 588–766 ms | 50–167 → 33–50 ms | 14–34 → 5–10 |
+| 1512 Achats | 366–450 → 439 ms | 33 → 33 ms | 1–2 → 1 |
+| 390 ×4 Ventes | 248–308 → 0–288 ms | 17–33 → 17 ms | 3–5 → 1–9 |
+| 390 ×4 Annonces | 334–475 → 91–243 ms | 17–33 → 17 ms | 4–8 → 1–4 |
+| 390 ×4 Achats | 138–7 226 → 288–578 ms | 33–117 → 33–67 ms | 7–36 → 9–19 |
+Frappe (« samba 42 ») : la pire interaction 1512 Ventes 240–264 → 216–240 ms, 390 Ventes 544–592 → 56–408 ms (machine partagée, charge 2 à 19 : bruit fort).
+
+Contrôles : drapeaux-justes 66 vérifications 0 faux (MUTATION=sourd : 351 faux, rouge) ; `DRAPEAUX_VERIF=1` sur Ventes, Annonces,
+Achats (390 et 1512) : 0 écart entre passe ciblée et passe complète ; styles-identiques avant/après (390, 1512, clair, sombre) ;
+audit-sections-differees, audit-pieces-eclatees, audit-traduction, audit-identite verts.
 
 ## Ce qui reste
 
