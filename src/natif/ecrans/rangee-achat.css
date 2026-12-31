@@ -74,4 +74,4 @@ button.ra-zone { cursor: pointer; } .ra-geste-place { flex: none; display: flex;
 :root[data-theme="dark"] .ra-l3 { color: #A6A6AF; } :root[data-theme="dark"] .ra-prix { color: #F4F4F5; }
 :root[data-theme="dark"] .ra-etat[data-ra-ton="arrive"] { background: #6ED6D6; color: #0B0B0D; }
 :root[data-theme="dark"] .ra-avec-recu > button.ra-zone:active, :root[data-theme="dark"] .ra-recu:active { background: #17171A; }
-.apt-resume { margin-top: 8px; }
+.apt-resume { padding-top: 8px; }

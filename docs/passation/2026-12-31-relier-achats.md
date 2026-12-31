@@ -6,7 +6,9 @@ d'Achats par la rangée unique (30 déc.). On n'a donc pas redessiné : on a com
 
 ## Le tableau « Relier », ouvert sur un article (src/RelierGlisser.jsx)
 - En-tête : titre · « Pourquoi ? » · ✕ sur une ligne ; l'article en dessous (photo, N°, titre sur 2 lignes au plus, taille, prix).
-- Les deux colonnes RESTENT (sa décision des 2 et 30 déc.) ; au téléphone, ouvert sur un article, celle des achats prend la place.
+- Au TÉLÉPHONE, ouvert sur un article : les achats sur toute la largeur (photo 64, prix et « Relier » à droite), l'article dans le bandeau ;
+  « Changer » rend le tableau à deux colonnes. Après « Oui », retour à l'écran d'où il venait. Ouvert sans article, depuis un achat, ou à
+  l'ordinateur : le tableau à deux colonnes du 30 déc., tel quel (`data-glisser-seule`, `data-glisser-pose`).
 - « Suggestions » en tête (src/relier/suggestionsTableau.js : les règles d'avant, 5 au plus, avec leur raison, « Pas celui-ci ») ; rien de
   proche ⇒ aucune phrase. Une suggestion ne relie jamais : son toucher, puis « Oui ».
 - Chaque achat : photo, titre, taille, état, date, vendeur (s'il est lu), compte, prix, sans « … ».
@@ -14,10 +16,11 @@ d'Achats par la rangée unique (30 déc.). On n'a donc pas redessiné : on a com
   ailleurs (« Déjà reliés », l'app demande de le détacher ; détenteur introuvable ⇒ rien) ; les nombres masqués, derrière « Pourquoi ? ».
 
 ## La rangée d'Achats (src/natif/ecrans/RangeeAchat.jsx) — sa décision écrite du 31 déc. au soir
-Même dessin, même hauteur (68 px). À côté du titre : la puce du transporteur (pas lu ⇒ une case « ? » qui le dit) ; en haut à droite, le reçu
-(lu ⇒ il s'ouvre ; sinon l'attestation de VRM). Ligne 2 inchangée (point · N° · état). Ligne 3 : prix payé, compte acheteur (si plusieurs),
-logo Kops, date DITE (« acheté le », « retiré le », « arrivé le »). Tri : par la date écrite, du plus récent au plus ancien ; « signaler avant
-le… » remplace l'étiquette « À valider ». « N retirés aujourd'hui » dans le titre de « À valider » (l'onglet Retirés n'existe plus).
+Trois lignes, ~86 px, toujours au même endroit : titre · taille et prix payé / logo du transporteur, point, N° et état / compte acheteur (si
+plusieurs), logo Kops, date DITE (« acheté le », « retiré le », « arrivé le ») et le reçu (lu ⇒ il s'ouvre ; sinon l'attestation de VRM). « Arrive
+demain » est le seul état plein. Transporteur pas lu : dit sur un achat en cours seulement. Tri : par la date écrite, du plus récent au plus ancien ;
+« signaler avant le… » remplace « À valider ». « N retirés aujourd'hui » en tête de « À valider » (l'onglet Retirés n'existe plus). « Point relais
+connu pour N sur M » sous la liste.
 
 ## Les nombres (copie locale du 27 déc., lecture seule)
 - « Sans taille lue » : VRAI. Sur 2 044 achats finalisés, 42 ont un détail lu, 35 une taille ; 429 autres l'écrivent dans leur titre. La
