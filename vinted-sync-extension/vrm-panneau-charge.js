@@ -2,7 +2,7 @@
 //  LE PANNEAU À LA DEMANDE (28 déc., `panneaudemande`) — le petit chargeur, injecté dans chaque page.
 //
 //  Mesuré le 27 déc. (audit du panneau) : 4,2 Mo de scripts injectés dans CHAQUE page Vinted, panneau ouvert ou non.
-//  Les fichiers qui ne servent QU'AU panneau ouvert (Gestion, E-mails, Parrainage, photos en vrac, formulaire,
+//  Les fichiers qui ne servent QU'AU panneau ouvert (Gestion, Parrainage, photos en vrac, formulaire,
 //  dépôt, cloud, pages Mon compte / Abonnement, tuto) ne sont plus dans le manifeste : la liste est
 //  `FICHIERS_PANNEAU` (background.js, <fichiers-panneau>). Le fond les injecte dans CET onglet
 //  (`chrome.scripting.executeScript`, fichiers DU paquet, jamais de code distant) au premier besoin :
@@ -19,7 +19,7 @@
   if (globalThis.VRM_PANNEAU_CHARGE) return;
   // <panneau-modules> Ce que posent les fichiers de FICHIERS_PANNEAU : tous là ⇒ le panneau est complet.
   const PRESENTS = () => !!(globalThis.VRM_DEPOT && globalThis.VRM_VRAC_REGLES && globalThis.VRM_FORMULAIRE && globalThis.VRM_VRAC
-    && globalThis.VRM_PARRAINAGE && globalThis.__vrmMailsRegles && globalThis.VRM_MAILS && globalThis.VRM_PAGES && globalThis.VRM_FAVAUTO
+    && globalThis.VRM_PARRAINAGE && globalThis.VRM_PAGES && globalThis.VRM_FAVAUTO
     && globalThis.__vrmGestionRegles && globalThis.VRM_GESTION && globalThis.VRM_CLOUD && globalThis.vrmTuto && globalThis.VRM_RELIER
     && globalThis.VRM_BADGE_CSS && globalThis.VRM_PILULE);
   // </panneau-modules>

@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  LES E-MAILS DÈS STARTER (9,99 €), DANS L'APP ET DANS L'EXTENSION (26 déc.)
+//  LES E-MAILS DÈS STARTER (9,99 €), DANS L'APP (26 déc. ; 31 déc. : l'onglet de l'extension est parti dans l'app)
 //  La VRAIE route et le VRAI bloc du fond, sur une base inventée (scripts/_mails-faux.cjs). La grille attendue est écrite ICI.
 //   D  qui a droit à quoi : offre par offre, site par site (écran de l'app, route, extension), pas su, sans session ;
 //   F  à 9,99 € : ni N° VRM, ni bénéfice, ni chiffre d'affaires, ni total d'argent ; les gestes Pro mènent à l'offre ;
 //   T  le tri : l'étiquette d'une ligne (`rangEmail`) et le filtre du serveur (`filtreRang`) disent la même chose ;
 //   L  lu / non lu : jamais les lignes d'un autre, une lecture ratée n'écrit rien ;
 //   R  relier : la chaîne du filtre Gmail couvre tous les expéditeurs que la réception sait classer, sans courrier personnel ;
-//   X  l'extension : aucune permission neuve, rien de rangé, la copie des règles à jour ; le film du tuto complet, ou rien.
+//   X  l'extension : aucune permission neuve, rien de rangé ; plus d'onglet E-mails (31 déc., Julien : « les mails peuvent être dans
+//      l'app pour tout le monde et pas dans l'extension ») : ses rangées ouvrent l'écran de l'app ; le film du tuto complet, ou rien.
 //  `--prouve` : chaque règle affaiblie doit rendre l'audit ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -22,7 +23,7 @@ const MUTATIONS = [
   ['un litige rangé dans « Autres »', 'api/_lib/boite-email.js', "return FAMILLES_LITIGE.includes(r.f) ? 'litiges' : 'autres';", "return 'autres';"], ['le filtre oublie les e-mails sans famille', 'api/_lib/boite-email.js', 'data->resume->>f.is.null,data->resume->>f.not.in', 'data->resume->>f.not.in'],
   ['un colis à retirer par l’acheteur dans « À retirer »', 'api/_lib/boite-email.js', "r.st === 'available' && !r.sens ?", "r.st === 'available' ?"], ['un colis à aller chercher ouvre l’offre Pro', 'src/abonnement/porteApp.js', "return !!ecran && ecranAppOuvert(portee, ecran);", 'return true;'],
   ['La Poste oubliée dans le filtre', 'src/relierBoite.js', "filtre: ['colissimo', 'laposte.fr']", "filtre: ['colissimo']"], ['le filtre prend laposte.net', 'src/relierBoite.js', "'laposte.fr'], domaines", "'laposte'], domaines"],
-  ['toute la boîte par défaut', 'src/relierMaBoite.js', "surligne: 0, sansBouton: true", 'surligne: 1, sansBouton: true'], ['l’essai vérifie le filtre', 'src/adresseReception.js', 'd && d.dernier && dansLeFiltre(d.dernier.de) ?', 'd && d.dernier ?'], ['le cadre de l’extension avec une origine', 'vinted-sync-extension/vrm-mails.js', "'allow-popups allow-popups-to-escape-sandbox'", "'allow-same-origin allow-popups'"],
+  ['toute la boîte par défaut', 'src/relierMaBoite.js', "surligne: 0, sansBouton: true", 'surligne: 1, sansBouton: true'], ['l’essai vérifie le filtre', 'src/adresseReception.js', 'd && d.dernier && dansLeFiltre(d.dernier.de) ?', 'd && d.dernier ?'], ['l’onglet E-mails revient dans le panneau', 'vinted-sync-extension/vrm-badge.js', "    if (k === 'emails') return false;", "    if (k === 'emails') return !LISTES;"], ['la rangée E-mails ne mène plus à l’app', 'vinted-sync-extension/vrm-badge.js', "const MAILS_APP9 = 'https://vrm.center/?tab=emails';", "const MAILS_APP9 = '#';"], ['le fond relit encore la boîte pour le panneau', 'vinted-sync-extension/background.js', "  mailsAdresse: () => mailsAdresse() });", "  mailsLire: (m) => routeMails({ mode: 'journal' }), mailsAdresse: () => mailsAdresse() });"],
 ];
 if (process.argv.includes('--prouve')) {
   const D = fs.mkdtempSync(path.join(process.env.TMPDIR || require('os').tmpdir(), 'mails-')); let bon = 0;
@@ -76,9 +77,14 @@ if (process.argv.includes('--prouve')) {
     // (28 déc., `panneaudemande`) Les fichiers du panneau ouvert (FICHIERS_PANNEAU) arrivent à la place du chargeur, au premier besoin : la suite jugée est celle que la page reçoit.
     const fp = (() => { const m = /^const FICHIERS_PANNEAU = (\[[^\n]*?\]); *\/\/ <fichiers-panneau>/m.exec(bg); try { return m ? JSON.parse(m[1]) : []; } catch (_) { return []; } })();
     const recu = (js) => { const l = (js || []).slice(), c = l.indexOf('vrm-panneau-charge.js'); if (c >= 0) l.splice(c, 0, ...fp); return l; };
-    ok((man.content_scripts || []).some((c) => { const l = recu(c.js), i = l.indexOf('vrm-mails-regles.js'), j = l.indexOf('vrm-mails.js'), k = l.indexOf('vrm-badge.js'); return i >= 0 && i < j && j < k; }), 'X2 l’onglet est chargé avec le panneau, règles d’abord');
-    ok(bloc && !/storage\.local\.set/.test(bloc) && !/innerHTML = .*origine/.test(v) && /setAttribute\('sandbox', 'allow-popups allow-popups-to-escape-sandbox'\)/.test(v) && !/type="password"/.test(v), 'X3 rien n’est rangé ; le message dans un cadre sans script ni origine ; aucun mot de passe');
-    if (!process.env.SANS_COPIE) { let bon = false; try { const { fabriquer, SORTIE } = require('./recopier-mails-extension.cjs'); bon = fs.readFileSync(SORTIE, 'utf8') === await fabriquer(); } catch (_) {} ok(bon, 'X4 les règles de l’onglet = celles de l’app (node scripts/recopier-mails-extension.cjs --recopie)'); }
+    // (31 déc.) X2 : plus d'onglet E-mails dans le panneau — aucun fichier vrm-mails* (paquet, manifestes, fichiers du panneau), aucune
+    //    page « emails » ; la colonne, « Mon compte », l'état vide des Achats et la recherche (Ctrl K) ouvrent l'écran E-mails de l'app.
+    const fichiers = fs.existsSync(path.join(RACINE, 'vinted-sync-extension')) ? fs.readdirSync(path.join(RACINE, 'vinted-sync-extension')) : [], b = lire('vinted-sync-extension/vrm-badge.js'), pg = lire('vinted-sync-extension/vrm-pages.js');
+    const declares = (man.content_scripts || []).flatMap((c) => recu(c.js)).concat(fp);
+    ok(!fichiers.some((f) => /^vrm-mails/.test(f)) && !declares.some((f) => /^vrm-mails/.test(f)) && /if \(k === 'emails'\) return false;/.test(b) && !/ongletListe === 'emails'/.test(b) && !/VRM_MAILS/.test(b + lire('vinted-sync-extension/vrm-panneau-charge.js')), 'X2 le panneau n’a plus d’onglet E-mails : aucun fichier, aucune page', fichiers.filter((f) => /mails/.test(f)));
+    const versApp = (b.match(/MAILS_APP9 = 'https:\/\/vrm\.center\/\?tab=emails'/g) || []).length === 1 && /data-mails-app="colonne"/.test(b) && /data-mails-app="achats"/.test(b) && /k === 'emails'\) \{ try \{ window\.open\(MAILS_APP9/.test(b) && /href="https:\/\/vrm\.center\/\?tab=emails" target="_blank" rel="noopener" data-pg9-r="emails"/.test(pg) && !/data-onglet-b="emails"/.test(b + pg);
+    ok(versApp, 'X3 la colonne, « Mon compte », l’état vide des Achats et la recherche ouvrent l’écran E-mails de l’app (vrm.center/?tab=emails)');
+    ok(bloc && !/storage\.local\.set/.test(bloc) && !/mailsLire|mailsOuvrir|mailsLus/.test(bg) && /mailsAdresse: \(\) => mailsAdresse\(\)/.test(bg), 'X4 le fond ne garde que l’adresse VRM de « Mon compte » : rien n’est rangé, la boîte n’est plus relue pour le panneau');
     const { VIDEOS, videoTuto } = await imp('src/tutoVideo.js'), manque = Object.keys(VIDEOS).flatMap((k) => { const x = videoTuto(k); return [x.src, x.affiche, ...x.pistes.map((p) => p.src)]; }).filter((f) => !fs.existsSync(path.join(RACINE, 'public', f))); ok(!manque.length && videoTuto('outlook') === null, 'X5 le film du tuto : complet (affiche, 5 sous-titres), ou absent sans rien afficher', manque); }
   console.log(ko ? `❌ ${ko} rouge(s) sur ${n}` : `✅ audit-emails-starter : ${n} contrôles verts`); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack)); process.exit(1); });

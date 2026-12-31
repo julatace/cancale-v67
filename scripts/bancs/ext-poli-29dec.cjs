@@ -152,11 +152,11 @@ const ombreTxt = () => {
     dit(ia.lignes.length === 3 && ia.lignes.every((x) => x.et), `P10 ${w} · L'IA : l'état de chaque ligne en étiquette`, JSON.stringify(ia.lignes));
     dit(ia.calme && !ia.n, `P11 ${w} · L'IA à l'arrêt sans rien : pas de compteurs vides`, JSON.stringify(ia));
     await t.pg.screenshot({ path: path.join(SORTIE, `ia-${w}.jpg`), type: 'jpeg', quality: 55 });
-    await aller(t, 'emails'); await t.pg.waitForTimeout(800);
-    const em = await t.pg.evaluate(() => { const de = window.__profond('[data-exm-de]')[0], dr = de && de.querySelector('.dr'), on = window.__profond('[data-exm-rangs]')[0];
-      return { de: !!de, seul: !!(de && de.hasAttribute('data-exm-seul')), dr: dr ? dr.getClientRects().length : -1, on: on ? on.getClientRects().length : -1, choisir: !!window.__profond('[data-exm-etat="choisir"], [data-etat="choisir"]').find((e) => e.getClientRects().length) }; });
-    dit(em.de && em.dr === 0 && em.on === 0, `P12 ${w} · E-mails en panne : pas de volet « Choisis un e-mail », pas d'onglets vides`, JSON.stringify(em));
-    await t.pg.screenshot({ path: path.join(SORTIE, `emails-${w}.jpg`), type: 'jpeg', quality: 55 });
+    // (31 déc., Julien : « les mails peuvent être dans l'app pour tout le monde ») P12 : plus de page E-mails dans le panneau (son état de
+    //    panne n'existe plus) ; la rangée « E-mails » ouvre l'écran de l'app dans un onglet.
+    const em = await t.pg.evaluate((mob) => { const r = document.getElementById('vrm-badge').shadowRoot, l = Array.from(r.querySelectorAll('[data-mails-app="colonne"]')).filter((x) => x.classList.contains(mob ? 'tel7' : 'ordi7'));
+      return { n: l.length, href: l[0] ? l[0].getAttribute('href') : '', cible: l[0] ? l[0].getAttribute('target') : '', page: !!r.querySelector('[data-onglet-b="emails"], [data-exm-de], [data-emails9]') }; }, mob);
+    dit(em.n === 1 && em.href === 'https://vrm.center/?tab=emails' && em.cible === '_blank' && !em.page, `P12 ${w} · E-mails : aucune page dans le panneau, la rangée ouvre l'écran E-mails de l'app`, JSON.stringify(em));
     await aller(t, 'messages');
     const ms = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, c = r.querySelector('.ir9[data-ir9-etat="pro"]'), seg = Array.from(r.querySelectorAll('[data-tri-conv] > button')).filter((b) => b.getClientRects().length);
       return { pro: !!c, bande: c ? !!c.querySelector('.iac') : null, tops: Array.from(new Set(seg.map((b) => Math.round(b.getBoundingClientRect().top)))) }; });

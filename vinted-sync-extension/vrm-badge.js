@@ -5169,14 +5169,16 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // Ventes […] Tu peux faire des Paramètres dans l'extension ») : cinq onglets ; « Messages » d'abord.
   // 5.473 (Julien, 1er déc. : « non enlève ») : la page « Notifications » est RETIRÉE du panneau (le journal capté et les
   // notifications du téléphone restent) ; un onglet rangé, un lien ou un état d'avant qui la nomme retombe sur Accueil.
-  const ONGLETS5 = ['accueil', 'messages', 'regleoffres', 'annonces', 'publier', 'favoris', 'ventes', 'achats', 'automatisations', 'file', 'sante', 'parrainage', 'parametres', 'activite', 'emails', 'cloud', 'statistiques', 'comptabilite', 'stock', 'moncompte', 'abonnement'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
+  const ONGLETS5 = ['accueil', 'messages', 'regleoffres', 'annonces', 'publier', 'favoris', 'ventes', 'achats', 'automatisations', 'file', 'sante', 'parrainage', 'parametres', 'activite', 'cloud', 'statistiques', 'comptabilite', 'stock', 'moncompte', 'abonnement'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
   let ficheOuverte = '';   // 'a:{id}' (une annonce) ou 'v:{tx}' (une vente) dépliée — une à la fois
   let menuCompteOuvert = false, ongletListe = 'accueil', porteeTous = false, listes = null, listesAt = 0, listesRateAt = 0, listesParti = 0, listesMuettes = false, listesEnVol = false, listesErreur = '';
   // 12 déc. (Julien : « cinq onglets ») — PANNEAU SIMPLE : la barre a Accueil · Favoris · Annonces · Ventes · Messages (+ Paramètres en
   //    bas). « Automatisations » vit DANS Paramètres (la page reste, ouverte depuis Paramètres) ; « File d'actions » devient la bande
   //    du haut (seulement quand quelque chose tourne) et « Santé » une ligne de l'Accueil : un onglet rangé qui les nomme est
   //    MIGRÉ (réécrit) vers sa nouvelle place — jamais une page vide.
-  const MIGRE_ONGLET6 = { file: 'accueil', sante: 'accueil', acheteurs: 'messages' };
+  // (31 déc., Julien : « les mails peuvent être dans l'app pour tout le monde et pas dans l'extension ») « E-mails » n'est plus une page
+  //    du panneau : un onglet rangé qui la nomme retombe sur l'Accueil ; la rangée de la colonne ouvre l'écran E-mails de l'app.
+  const MIGRE_ONGLET6 = { file: 'accueil', sante: 'accueil', acheteurs: 'messages', emails: 'accueil' };
   // Sur Leboncoin / Vestiaire, une page n'existe que si elle a quelque chose à montrer (jamais « liens ci-dessous » sur une page vide) :
   //    Annonces / Ventes / Messages = une liste LUE et non vide de CE site ; Favoris = Vestiaire seulement (les « J'aime » ;
   //    Leboncoin ne dit pas qui a mis en favori). Vinted : toutes les pages.
@@ -5186,7 +5188,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (k === 'regleoffres') return !LISTES && (!site || site === 'vinted') && !!globalThis.VRM_OFFRES;   // (26 déc.) la règle des offres, vinted ; 5.817 : une page d'Automatisations
     if (k === 'parrainage') return !LISTES && !!globalThis.VRM_PARRAINAGE;   // (26 déc.) toutes les offres
     if (PAGES9.includes(k)) return !LISTES && !!globalThis.VRM_PAGES;   // (26 déc.) Gestion, Mon compte, Abonnement : le grand panneau
-    if (k === 'activite' || k === 'emails') return !LISTES;
+    if (k === 'activite') return !LISTES;
+    if (k === 'emails') return false;   // (31 déc.) dans l'app seulement : `navMails6`
     if (k === 'cloud') return !LISTES && (!site || site === 'vinted') && !!globalThis.VRM_CLOUD;   // (26 déc.) les annonces gardées du compte de l'onglet
     if (k === 'achats') return !site || site === 'vinted';   // 5.744 (`ongletachats`) : les achats de ses comptes VINTED
     if (!site || site === 'vinted' || LISTES || !['favoris', 'annonces', 'ventes', 'messages'].includes(k)) return true;
@@ -6952,7 +6955,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     try { const dv = depotVue(); if (dv) dv.lier(R); } catch (_) {}   // 5.429
     try { const pv = publierVue(); if (pv) pv.lier(R); } catch (_) {}   // 5.656
     try { if (globalThis.VRM_RELIER && !LISTES) globalThis.VRM_RELIER.lier(R, { onglet: ongletListe }); } catch (_) {}   // (31 déc.) `relierpanneau`
-    try { if (ongletListe === 'regleoffres' && offresVue9()) offresVue9().lier(R); if (ongletListe === 'publier' && vracVue()) vracVue().lier(R); if (ongletListe === 'parrainage' && parrainageVue()) parrainageVue().lier(R); if (ongletListe === 'cloud' && cloudVue9()) cloudVue9().lier(R); if (ongletListe === 'emails' && mailsVue() && mailsVue().lier) mailsVue().lier(R); if (PAGES9.includes(ongletListe)) brancherPages9(R); } catch (e) { try { console.warn('[VRM] page', e); } catch (_) {} }   // (26 déc.)
+    try { if (ongletListe === 'regleoffres' && offresVue9()) offresVue9().lier(R); if (ongletListe === 'publier' && vracVue()) vracVue().lier(R); if (ongletListe === 'parrainage' && parrainageVue()) parrainageVue().lier(R); if (ongletListe === 'cloud' && cloudVue9()) cloudVue9().lier(R); if (PAGES9.includes(ongletListe)) brancherPages9(R); } catch (e) { try { console.warn('[VRM] page', e); } catch (_) {} }   // (26 déc.)
     R.querySelectorAll('[data-repub-direct-b]').forEach((b) => b.addEventListener('click', () => republierDirect6([b.getAttribute('data-repub-direct-b')])));   // 5.429
     try { brancherModif6(R); } catch (_) {}
     try { brancherAussi6(R); } catch (_) {}
@@ -10152,7 +10155,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // 5.413 (téléphone) : la barre du bas a CINQ onglets égaux (Accueil · Articles · Commandes · Messagerie · Plus) ; « Plus »
   // ouvre une feuille du bas avec les quatre autres pages. À l'ordinateur, rien ne change (la feuille est la barre latérale).
   let vxPlus = false;
-  const PLUS6 = ['achats', 'regleoffres', 'automatisations', 'parrainage', 'parametres', 'activite', 'emails', 'cloud', 'statistiques', 'comptabilite', 'stock', 'moncompte', 'abonnement'];   // 12 déc. : « Automatisations » est une page de Paramètres   // 5.478 : au téléphone, Favoris est dans la barre, Articles dans « Plus »
+  const PLUS6 = ['achats', 'regleoffres', 'automatisations', 'parrainage', 'parametres', 'activite', 'cloud', 'statistiques', 'comptabilite', 'stock', 'moncompte', 'abonnement'];   // 12 déc. : « Automatisations » est une page de Paramètres   // 5.478 : au téléphone, Favoris est dans la barre, Articles dans « Plus »
   try { chrome.storage.local.get(['vrmPanneauReduit'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} vxReduit = !!(g && g.vrmPanneauReduit === true); }); } catch (_) {}
   const ICO6 = {
     activite: '<path d="M12 4l1.900 5.100L19 11l-5.100 1.900L12 18l-1.900-5.100L5 11l5.100-1.900zM18.500 16.500v4M16.500 18.500h4"/>',
@@ -10848,10 +10851,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // 5.413 (`panneautelephone`) : la fin de la barre — au téléphone « Plus » + sa feuille du bas (les quatre autres pages) ;
   // à l'ordinateur la feuille se fond dans la barre latérale (display: contents) et « Plus » ne se montre pas.
   // Un onglet se montre si SA page (ou celle de son raccourci) existe ici ; les raccourcis de Vinted, sur Vinted seulement.
+  // (31 déc.) LES E-MAILS SONT DANS L'APP : un toucher ouvre l'écran E-mails de vrm.center dans un onglet (même rangée, même
+  //    icône ; la flèche dit qu'on part dans VRM). Rien n'est lu ni rangé ici. Aucune page vide : un panneau sans l'app (LISTES) ne la montre pas.
+  const MAILS_APP9 = 'https://vrm.center/?tab=emails';
+  const FLECHE_APP9 = '<svg class="app9" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/></svg>';
+  const navMails6 = (cl) => (LISTES ? '' : `<a class="nav6${cl ? ' ' + cl : ''}" href="${MAILS_APP9}" target="_blank" rel="noopener" data-mails-app="colonne" title="${esc(TU('pg9_mails_app'))}">${ico6('emails')}<span>${esc(nomPage6('emails'))}</span>${FLECHE_APP9}</a>`);
   const montrer9 = (k, e) => (NAV9[k] ? (k === 'aide' || !e || e.plateforme === 'vinted') && !LISTES && pageMontree6(NAV9[k].base, e) : pageMontree6(k, e));
   function barreTelephone6(cle, nav, e) {
     return `<button type="button" class="nav6 plusb6" data-vx-plus aria-expanded="${vxPlus ? 'true' : 'false'}" aria-current="${PLUS6.includes(cle) ? 'page' : 'false'}" title="${esc(TU('v6_plus'))}"><svg class="ico6" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg><span>${esc(TU('v6_plus'))}</span></button>
-        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${['activite', 'emails'].map((k) => montrer9(k, e) ? nav(k, 'tel7') : '').join('')}${montrer9('achats', e) ? nav('achats', 'tel7') : ''}${montrer9('retirer', e) ? nav('retirer', 'tel7') : ''}
+        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${montrer9('activite', e) ? nav('activite', 'tel7') : ''}${navMails6('tel7')}${montrer9('achats', e) ? nav('achats', 'tel7') : ''}${montrer9('retirer', e) ? nav('retirer', 'tel7') : ''}
         ${pageMontree6('stock', e) ? `<div class="grp6" data-grp6-gestion>${esc(TU('pg9_gestion'))}</div>${GESTION9.map((k) => nav(k)).join('')}` : ''}
         <div class="bas6">${pageMontree6('moncompte', e) ? `<div class="grp6">${esc(TU('pg9_compte'))}</div>` : ''}${['moncompte', 'abonnement', 'parrainage'].map((k) => pageMontree6(k, e) ? nav(k) : '').join('')}${nav('parametres')}${LISTES ? '' : nav('aide')}</div></div>
       </nav>${vxPlus ? '<div class="voile6" data-vx-plus-voile aria-hidden="true"></div>' : ''}`;
@@ -11881,7 +11889,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const liste = (k, vide) => gs.map((g) => groupeAc9(g, kopsOk, (a) => caseAc11(a) === k)).join('') || rien(vide);
     // (27 déc., v18) rien du tout : jamais lu ⇒ « Lire maintenant » ; lu et vide ⇒ ce qui viendra ici. Un seul compte, aucun achat, aucun colis.
     const rienDuTout = gs.length > 0 && !colis.length && !(v.retoursSeuls || []).length && gs.every((g) => !(g.achats || []).length && !(g.kopsSeuls || []).length) && !(v.kops && (v.kops.seuls || []).length);
-    const vide12Achats = !rienDuTout ? '' : !su ? pasLu12('achats', 'sx_ach_non', 'data-achats-pas-su') : gs.length === 1 && gs[0].lecture && gs[0].lecture.etat === 'lu' ? vide12('achats', 'sx_ach_vide', 'sx_ach_vide_d', pageMontree6('emails', etat) ? b12('data-onglet-b="emails"', 'sx_ach_mails') : '', 'data-achats-vide') : '';
+    const vide12Achats = !rienDuTout ? '' : !su ? pasLu12('achats', 'sx_ach_non', 'data-achats-pas-su') : gs.length === 1 && gs[0].lecture && gs[0].lecture.etat === 'lu' ? vide12('achats', 'sx_ach_vide', 'sx_ach_vide_d', LISTES ? '' : `<a class="vu-btn" href="${MAILS_APP9}" target="_blank" rel="noopener" data-mails-app="achats">${esc(TU('sx_ach_mails'))}${FLECHE_APP9}</a>`, 'data-achats-vide') : '';
     const corps = on === 'retirer' ? (colis.length ? cartesAc11(colis) : rien('ac9_rien_retirer'))
       : on === 'route' ? vide12Achats || rangeesAc12(L.route, 'route') || rien('ac9_rien_route')
       : on === 'confirmer' ? (L.confirmer.length ? rangeesAc12(L.confirmer, 'confirmer') : rien('ac11_rien_confirmer'))
@@ -11914,7 +11922,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       <nav class="side6" aria-label="VRM" data-defil="colonne">
         <div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b>${badgePlan9()}</div>${venduCol9(cle, 'vj6')}
         <button type="button" class="ch12-o" data-ch12-ouvrir aria-haspopup="dialog" aria-label="${esc(TU('sx_chercher'))}" title="${esc(TU('sx_ch_quoi'))}">${LOUPE12}<span>${esc(TU('sx_chercher'))}</span><kbd>${/Mac/.test(String(navigator.platform || '')) ? '⌘ K' : 'Ctrl K'}</kbd></button>
-        <div class="grp6">${esc(TU('v6_general'))}</div>${nav('accueil')}${['activite', 'emails'].map((k) => pageMontree6(k, e) ? nav(k, 'ordi7') : '').join('')}
+        <div class="grp6">${esc(TU('v6_general'))}</div>${nav('accueil')}${pageMontree6('activite', e) ? nav('activite', 'ordi7') : ''}${navMails6('ordi7')}
         ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${['annonces', 'ventes'].map((k) => montrer9(k, e) ? nav(k) : '').join('')}${montrer9('achats', e) ? nav('achats', 'ordi7') : ''}${(montrer9('messages', e) ? nav('messages') : montrer9('favoris', e) ? nav('favoris') : '')}${!LISTES && (!e || e.plateforme === 'vinted') && !tel10() ? nav('automatisations', 'ordi7') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
@@ -12399,7 +12407,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   let mails9V, mails9At = 0;
   function mails9() {
-    if (!globalThis.VRM_MAILS) return null;
+    if (LISTES) return null;   // (31 déc.) l'adresse VRM et le dernier e-mail : le fond les lit (mailsAdresse), sans l'ancien onglet
     if (Date.now() - mails9At > 120000) { mails9At = Date.now(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'mailsAdresse' }, (r) => { void chrome.runtime.lastError; mails9V = r && r.ok ? r : false; if (ongletListe === 'moncompte') rendre(); }); } catch (_) { mails9V = false; } }
     return mails9V;
   }
@@ -12449,7 +12457,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const page12 = () => (ongletListe === 'publier' || ongletListe === 'cloud' || ongletListe === 'favoris' || ongletListe === 'regleoffres' ? ongletListe : actif9());
   function index12(e) {
     const o = [], a = (g, id, t, s, m, ico) => { if (t) o.push({ g, id, t: String(t), s: s || '', m: net12(t + ' ' + (m || '')), ico }); };
-    for (const k of PAGES12) if (k === 'bordereaux' || k === 'aide' ? pageMontree6(k === 'aide' ? 'parametres' : 'ventes', e) : montrer9(k, e)) a('pages', 'page:' + k, nom12(k), TU('sx_d_' + k), TU('sx_m_' + k), k === 'regleoffres' ? 'offres' : k);
+    for (const k of PAGES12) if (k === 'emails' ? !LISTES : k === 'bordereaux' || k === 'aide' ? pageMontree6(k === 'aide' ? 'parametres' : 'ventes', e) : montrer9(k, e)) a('pages', 'page:' + k, nom12(k), TU('sx_d_' + k), TU('sx_m_' + k), k === 'regleoffres' ? 'offres' : k);
     if (listes && listes.automatisations) for (const x of autoItems6(listes.automatisations)) a('reglages', 'auto:' + x.id, TU(x.titre), TU('sx_ch_auto'), x.sous ? TU(x.sous) : '', 'automatisations');
     for (const x of par12) a('reglages', 'par:' + x.k, x.t, TU('sx_ch_reglage'), x.s, 'parametres');
     const l = listes || {};
@@ -12480,6 +12488,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function fermer12() { if (!ch12) return; ch12 = false; rendre(); const b = [...carte.querySelectorAll('[data-ch12-ouvrir]')].find((x) => x.getBoundingClientRect().width); if (b) b.focus(); }
   function aller12(id) {
     const i = id.indexOf(':'), g = id.slice(0, i), k = id.slice(i + 1); ch12 = false; ch12Q = '';
+    if (g === 'page' && k === 'emails') { try { window.open(MAILS_APP9, '_blank', 'noopener'); } catch (_) {} rendre(); return; }   // (31 déc.) l'écran de l'app
     if (g === 'page') { aller9(k); return; }
     nav9 = ''; parSous = '';
     if (g === 'auto') { ongletListe = 'automatisations'; autoGroupe = AUTO_GROUPES_ORDRE6.find((x) => AUTO_GROUPES6[x].includes(k)) || 'tout'; autoChoisie = k; autoDetail = true; bmBrouillon = {}; bmConfirme = null; bmEtat = null; }
@@ -12553,7 +12562,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     else if (ongletListe === 'publier') panneau = `<div class="par5" style="padding:0 8px"><button type="button" class="vu-lien" data-onglet-b="annonces" data-retour9>‹ ${esc(TU('v6_articles'))}</button></div>` + (vracVue() ? vracVue().html() : '');
     else if (ongletListe === 'activite') panneau = activiteHtml9(e);
     else if (ongletListe === 'cloud') panneau = ongAnnonces9() + (cloudVue9() ? cloudVue9().html() : '');
-    else if (ongletListe === 'emails') panneau = mailsVue() ? mailsVue().html() : `<div class="val gris" role="status" data-emails9="absent">${esc(TU('sa_pas_su'))}</div>`;
     else if (PAGES9.includes(ongletListe)) panneau = page9(ongletListe, e);
     else if (ongletListe === 'regleoffres') panneau = `<div class="par5" style="padding:12px 16px 0"><button type="button" class="vu-lien" data-retour17>‹ ${esc(TU('c_automatisations'))}</button></div>` + (offresVue9() ? offresVue9().html() : '');
     else if (ongletListe === 'parrainage') panneau = parrainageVue() ? parrainageVue().html() : '';
@@ -13161,7 +13169,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       if (!ok || !PC9.pret()) panneauRate9 = true;
       cssPanneau9();
       if (_depotV === null) _depotV = undefined; if (_vracV === null) _vracV = undefined; if (_parrainV === null) _parrainV = undefined;
-      if (_mailsV === null) _mailsV = undefined; if (_cloudV === null) _cloudV = undefined; if (_formMo6 === null) _formMo6 = undefined;
+      if (_cloudV === null) _cloudV = undefined; if (_formMo6 === null) _formMo6 = undefined;
       carteFaite = '';
       try { carte.style.removeProperty('visibility'); } catch (_) {}
       if (carte.classList.contains('on') && vivant()) rendre();
@@ -14634,7 +14642,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // (26 déc.) LA PAGE « OFFRES » (vrm-offres.js) : UN point de montage. Accepter, contre-offre, refuser : les gestes gardés d'ici (`offreGestes6`).
   function offresVue9() { if (_offresV9 === undefined) _offresV9 = !CADRE && !LISTES && globalThis.VRM_OFFRES ? globalThis.VRM_OFFRES.creer({ demander: demanderLong, rendre: rendreVue, gestes: (k) => { const o = ((listes && listes.offres) || []).find((x) => x.tx + ':' + x.oid === k); return o ? offreGestes6(o, k) : ''; }, etat: () => offreEtat, voirOffre: () => ouvrirOffres8('pro') }) : null; return _offresV9; }
   function vracVue() { if (_vracV === undefined) _vracV = !CADRE && !LISTES && globalThis.VRM_VRAC ? globalThis.VRM_VRAC.creer({ demander: demanderLong, rendre: rendreVue, compte: () => (listes && listes.compte && listes.compte.nom) || (etat && etat.site && etat.site.nom) || 'Vinted' }) : null; return _vracV; }
-  // « E-mails » (vrm-mails.js) : même contrat que Parrainage — `VRM_MAILS.creer({ demander, rendre })` ⇒ { html(), lier(R) }.
   // (26 déc., Julien : « Cloud va dans Annonces ») deux onglets en haut d'Annonces, chacun avec SON nombre s'il est lu (jamais un 0 inventé).
   // 28 déc. : pas encore lu ⇒ « — » à sa place (l'onglet garde sa largeur quand le nombre arrive, rien ne glisse).
   //    l'âge de la lecture dessous, « Créer une annonce » (le seul plein) à droite. Plus rien de ça dans la barre d'outils.
@@ -14659,18 +14666,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   let _cloudV; function cloudVue9() { if (_cloudV === undefined) _cloudV = !CADRE && !LISTES && globalThis.VRM_CLOUD ? globalThis.VRM_CLOUD.creer({ demander: demanderLong, rendre: rendreVue, telephone: tel10, recreer: recreer9 }) : null; return _cloudV; }
   function recreer9(fiche, photo, fin) { const V = vracVue(); if (!V || !V.preremplir) { fin(false); return; } V.preremplir(fiche, photo, (ok) => { fin(ok); if (ok) { ongletListe = 'publier'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); } }); }
   function parrainageVue() { if (_parrainV === undefined) _parrainV = !CADRE && !LISTES && globalThis.VRM_PARRAINAGE ? globalThis.VRM_PARRAINAGE.creer({ demander: demanderLong, rendre: rendreVue }) : null; return _parrainV; }
-  // (26 déc.) « E-mails » : la vue (vrm-mails.js) ; un e-mail mène à SA vente ou à SON colis par son NUMÉRO, jamais par un titre — `false`
-  //    quand ce numéro n'est pas dans ce que le panneau a lu pour ce compte.
-  var _mailsV;
-  function mailsAller(g) {
-    const ventes = (listes && listes.ventes && listes.ventes.liste) || [], achats = ((achatsV && achatsV.ok && achatsV.groupes) || []).flatMap((x) => x.achats || []);
-    if (g.k === 'colis' || g.k === 'vente') { if (!g.tx || !ventes.some((x) => String(x.tx) === g.tx)) return false; ficheOuverte = 'v:' + g.tx; ongletListe = 'ventes'; }
-    else if (g.k === 'retrait' || g.k === 'achat') { const a = achats.find((x) => (g.suivi && String(x.suivi || '') === g.suivi) || (g.k === 'achat' && g.tx && String(x.tx || '') === g.tx)); if (!a) return false; ac9Onglet = a.etat === 'relais' ? 'retirer' : 'tous'; ongletListe = 'achats'; }
-    else if (g.k === 'offres') ongletListe = ongletMigre6('offres');
-    else return false;
-    ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); return true;
-  }
-  function mailsVue() { if (_mailsV === undefined) _mailsV = !CADRE && !LISTES && globalThis.VRM_MAILS ? globalThis.VRM_MAILS.creer({ demander: demanderLong, offres: (p) => ouvrirOffres8(p), aller: mailsAller }) : null; return _mailsV; }
   function depotVue() { if (_depotV === undefined) _depotV = !CADRE && !LISTES && globalThis.VRM_DEPOT ? globalThis.VRM_DEPOT.creer({ demander: (m, cb) => demanderAuFond(m, (r) => cb(r)), rendre: () => { try { if (carte.classList.contains('on')) rendre(); } catch (_) {} } }) : null; return _depotV; }
   if (lienPanneau) quandPanneau9(() => {   // 28 déc. (<panneau-a-la-demande>) : le lien de l'app ouvre une vue du panneau (Déposer…)
     ongletListe = lienPanneau.page;

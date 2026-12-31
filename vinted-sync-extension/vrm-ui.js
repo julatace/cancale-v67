@@ -683,6 +683,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     v6_publier: { fr: "Publier", en: "Publish", es: "Publicar", it: "Pubblica", de: "Veröffentlichen" },
     pg9_activite: { fr: "L’IA", en: "AI", es: "La IA", it: "L’IA", de: "KI" },
     pg9_emails: { fr: "E-mails", en: "Emails", es: "Correos", it: "E-mail", de: "E-Mails" },
+    pg9_mails_app: { fr: "Tes e-mails, dans l’app VRM", en: "Your emails, in the VRM app", es: "Tus correos, en la app VRM", it: "Le tue e-mail, nell’app VRM", de: "Deine E-Mails, in der VRM-App" },
     pg9_republier: { fr: "Republier", en: "Relist", es: "Volver a publicar", it: "Ripubblica", de: "Neu einstellen" },
     pg9_bordereaux: { fr: "Bordereaux", en: "Labels", es: "Etiquetas", it: "Etichette", de: "Versandetiketten" },
     pg9_retirer: { fr: "Colis à retirer", en: "Parcels to collect", es: "Paquetes por recoger", it: "Pacchi da ritirare", de: "Pakete abholen" },
