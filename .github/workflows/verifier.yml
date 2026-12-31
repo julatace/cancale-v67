@@ -420,6 +420,96 @@ jobs:
           for e in journee annonces achats messages; do echo "── $e · 390"; BANC_ECRAN=$e node scripts/bancs/ouverture.cjs dist-a dist-b || true; done
           for e in journee ventes annonces achats messages; do echo "── $e · 1512"; LARGEUR_11=1512 BANC_ECRAN=$e node scripts/bancs/ouverture.cjs dist-a dist-b || true; done
 
+  mesures-v19-avant:
+    # (31 déc., v19-vitesse) LES CONSTRUCTIONS D'AVANT, pour « Mesures v19 » : `avant` = le même arbre sans le lot vitesse ; `bug` = le code où
+    # la copie d'eBay se montrait dans Vinted (preuve : les deux bancs des copies doivent y être rouges).
+    name: Mesures v19, construire ${{ matrix.nom }} (non bloquant)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: avant, ref: 883e3e95e57ad4da1236fe86e2f5968c0cddca27 }
+          - { nom: bug, ref: d94584286b9ccf268e7f2296e51a74f6340216f5 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.nom }}
+          path: dist
+          retention-days: 2
+
+  mesures-v19:
+    # (31 déc., v19-vitesse) L'ÉGALITÉ DES CHIFFRES D'ABORD, puis les copies par site, puis chaque onglet avant / après (visites 1, 2, 5).
+    # Bases INVENTÉES. Les tableaux sont dans le journal. NON BLOQUANT : une mesure, pas un filet.
+    name: Mesures v19 (non bloquant) · ${{ matrix.nom }}
+    needs: [construire, mesures-v19-avant]
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: égalité 390, cmd: 'LARGEURS=390 node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
+          - { nom: égalité 1512, cmd: 'LARGEURS=1512 node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
+          - { nom: égalité mutée (rouge attendu), cmd: 'MUTATION=1 LARGEURS=390 node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
+          - { nom: copies 390, cmd: 'LARGEURS=390 CAPTURES=captures BANC_DIST=$PWD/dist node scripts/bancs/copie-aller-retour.cjs' }
+          - { nom: copies 1512, cmd: 'LARGEURS=1512 CAPTURES=captures BANC_DIST=$PWD/dist node scripts/bancs/copie-aller-retour.cjs' }
+          - { nom: copie-par-site, cmd: 'SHOTS=captures BANC_DIST=$PWD/dist node scripts/bancs/copie-par-site.cjs' }
+          - { nom: copies sur le code du bug (rouge attendu), cmd: 'LARGEURS=390 CAPTURES=captures BANC_DIST=$PWD/dist-bug node scripts/bancs/copie-aller-retour.cjs || true; BANC_DIST=$PWD/dist-bug node scripts/bancs/copie-par-site.cjs' }
+          - { nom: onglets 390, cmd: 'SEUL=tour LARGEURS=390 PASSES=3 VISITES=5 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
+          - { nom: onglets 1512, cmd: 'SEUL=tour LARGEURS=1512 PASSES=3 VISITES=5 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
+          - { nom: calculs du moteur, cmd: 'SONDE=1 SEUL=tour LARGEURS=390 PASSES=1 VISITES=2 node scripts/bancs/vitesse-ressentie.cjs dist' }
+          - { nom: lancement, cmd: 'SEUL=demarrage PASSES=3 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-avant
+          path: dist-avant
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-bug
+          path: dist-bug
+      - name: Installer Chromium
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
+          bash scripts/ci-installer-navigateurs.sh chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -e 'console.log(require("playwright").chromium.executablePath())')" /opt/pw-browsers/chromium
+          echo "VRM_CHROMIUM_PATH=/opt/pw-browsers/chromium" >> "$GITHUB_ENV"
+      - name: Mesurer
+        run: |
+          mkdir -p captures
+          ${{ matrix.cmd }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesures-v19-captures-${{ strategy.job-index }}
+          path: captures
+          if-no-files-found: ignore
+          retention-days: 3
+
   e2e-extension:
     # (11 nov.) L'APP ET LA VRAIE EXTENSION ENSEMBLE : un vrai Chromium (nouveau
     # headless, le binaire COMPLET — le « headless shell » ne charge pas
