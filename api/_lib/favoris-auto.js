@@ -43,12 +43,10 @@ export function coupleDejaTraite(d,itemId,recipientId,quand){
 // est seulement sauté sans être relu.
 export const ECARTS_DEFINITIFS=['vendue','fermee','conversation_existante'],ECARTS_PASSAGERS=['en_pause','reservee','annonce_absente','exclu'];   // (28 déc.) « exclu » : 45 min, il peut être réintégré
 export const ECART_PASSAGER_MS=45*60000,ECARTS_MAX=500;
-// 29 déc. 21 h UTC : la règle « conversation sur CET article » (décision de Julien) — les écarts d'avant jugeaient la personne.
-export const ECART_CONV_ARTICLE_DEPUIS=Date.UTC(2026,11,29,21,0);
 export function ecarteAuto(d,itemId,recipientId,maintenant){
   const id=itemId+':'+recipientId;
-  // 29 déc. : un écart « conversation_existante » posé AVANT la règle « CET article » (n'importe quel article avec cette personne) ne compte plus.
-  return Object.values(d?.groupes||{}).some(g=>{const e=g?.auto?.ecartes?.[id];return !!e&&!(e.raison==='conversation_existante'&&Number(e.at)<ECART_CONV_ARTICLE_DEPUIS)&&!(Number(e.jusqua)>0&&Number(e.jusqua)<=maintenant);});
+  // 29 déc. : un écart « conversation_existante » posé AVANT la règle « CET article » (sans `a`, jugé sur la personne) ne compte plus.
+  return Object.values(d?.groupes||{}).some(g=>{const e=g?.auto?.ecartes?.[id];return !!e&&!(e.raison==='conversation_existante'&&e.a!==1)&&!(Number(e.jusqua)>0&&Number(e.jusqua)<=maintenant);});
 }
 function noterEcarts(g,sauts,maintenant){
   let change=false;const e=g.auto.ecartes&&typeof g.auto.ecartes==='object'?g.auto.ecartes:{};
@@ -56,8 +54,8 @@ function noterEcarts(g,sauts,maintenant){
     if(!s?.cible?.itemId||!s.cible.recipientId)continue;
     const def=ECARTS_DEFINITIFS.includes(s.raison),pas=ECARTS_PASSAGERS.includes(s.raison);if(!def&&!pas)continue;
     const id=s.cible.itemId+':'+s.cible.recipientId,avant=e[id];
-    if(avant&&!avant.jusqua&&def)continue;
-    e[id]={raison:s.raison,at:maintenant,...(pas?{jusqua:maintenant+ECART_PASSAGER_MS}:{})};change=true;
+    if(avant&&!avant.jusqua&&def&&!(avant.raison==='conversation_existante'&&avant.a!==1))continue;   // 29 déc. : un écart d'avant la règle « CET article » est réécrit
+    e[id]={raison:s.raison,at:maintenant,...(s.raison==='conversation_existante'?{a:1}:{}),...(pas?{jusqua:maintenant+ECART_PASSAGER_MS}:{})};change=true;   // 29 déc. : `a` = jugé sur CET article (les écarts d'avant, sans `a`, ne comptent plus)
   }
   for(const [k,v] of Object.entries(e))if(!(maintenant-Number(v?.at)<AUTO_FAVORI_MAX_MS)){delete e[k];change=true;}
   const cles=Object.keys(e);if(cles.length>ECARTS_MAX){for(const k of cles.sort((a,b)=>Number(e[a].at)-Number(e[b].at)).slice(0,cles.length-ECARTS_MAX))delete e[k];change=true;}
