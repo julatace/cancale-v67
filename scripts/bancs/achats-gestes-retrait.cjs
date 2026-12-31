@@ -26,18 +26,20 @@ function ajouter(b) {
   for (const [k, n, lieu] of [['3', 3, 'KIOSQUE TROIS, 9 RUE DU KIOSQUE, 35400 SAINT-MALO'], ['6', 6, 'BAR SIX, 11 RUE DU PHARE, 22100 DINAN']]) for (let i = 0; i < n; i++) mail(`5530${k}00${i}`, { lieu, code: `${k}3${k}3${k}${i}`, limite: new Date(Date.now() + (i === 1 ? 2 : 3 + i) * 864e5).toISOString().slice(0, 10) });
   return String(o.transaction_id);
 }
-async function ouvrir(nav, { partage = true } = {}) {
-  const b = fabriquer({ comptes: 3 }), at = '2026-11-01T10:00:00.000Z', ecrits = []; enrichir(b); const txSeul = ajouter(b);
+async function ouvrir(nav, { partage = true, ordi = true } = {}) {
+  const b = fabriquer({ comptes: 3 }), at = '2026-11-01T10:00:00.000Z', ecrits = [], t0 = Date.now(); enrichir(b); const txSeul = ajouter(b);
+  // (27 déc., Julien) « Tout est bon » et « Un problème » : seulement si l'extension est sur CE compte ⇒ son ordinateur allumé, un compte dans l'onglet (`ordi`).
+  if (ordi) for (const [k, a] of b.accounts.entries()) b.rows.push({ id: 'presence_banc' + k, data: { v: 1, at: '', atMs: 0, ver: '5.823.0', code: '5.823.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'vinted', id: String(a.vinted_user_id), nom: a.login || '' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
   Object.assign(b.main[0].data, { vrm_bienvenue_vue: { at }, vrm_visite_vue: { at }, vrm_bilan_annee_vu: { at }, vrm_je_vends: { choix: 'sneakers', at }, vrm_configuration: { etat: 'fait', at, statut: null, version: 1 }, vrm_plateformes_affichees: { sites: ['vinted', 'ebay'], at }, vrm_parcours: { etat: 'fini', at } });
   const ctx = await nav.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: PHOTOS ? 2 : 1, colorScheme: 'dark', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   const pg = await ctx.newPage(); const err = []; pg.on('pageerror', (e) => err.push(String(e.message).slice(0, 160)));
   await pg.addInitScript(([uid, partage]) => { const s = { access_token: 'j', refresh_token: 'r', expires_at: Date.now() + 36e5, user: { id: uid, email: 'v@exemple.test' } }; for (const [k, v] of Object.entries({ vrm_session: JSON.stringify(s), vrm_local_owner: uid, vinted_dark: 'true', vrm_design_v2: '1', vrm_banc_vends: '1', vrm_bienvenue_vue: '{"at":"b"}', vrm_visite_vue: '{"at":"b"}', vrm_aide_installation_vue: '1' })) if (localStorage.getItem(k) == null) localStorage.setItem(k, v);
     { const D = Date, d = new D(), e = D.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 11) - D.now(); window.Date = new Proxy(D, { construct: (C, a) => (a.length ? new C(...a) : new C(C.now() + e)), get: (C, k) => (k === 'now' ? () => C.now() + e : C[k]), apply: (C) => new C(C.now() + e).toString() }); }   // midi à Paris (« ce soir » n'existe qu'avant 18 h)
     localStorage.removeItem('vrm_banc_dom_ancien');   // l'écran d'aujourd'hui, pas celui que la porte des bancs garde pour les anciens
-    window.__p = []; window.__o = []; window.__geo = 0; window.open = () => { const w = { opener: null, location: {}, close() {} }; Object.defineProperty(w.location, 'href', { set(u) { window.__o.push(u); } }); return w; };
+    window.__p = []; window.__o = []; window.__geo = 0; window.open = (u) => { if (u) window.__o.push(String(u)); const w = { opener: null, location: {}, close() {} }; Object.defineProperty(w.location, 'href', { set(u) { window.__o.push(u); } }); return w; };
     Object.defineProperty(navigator, 'canShare', { value: partage ? () => true : undefined, configurable: true }); Object.defineProperty(navigator, 'share', { value: partage ? async (d) => { window.__p.push({ text: d.text, files: (d.files || []).length }); } : undefined, configurable: true });
     if (navigator.geolocation) navigator.geolocation.getCurrentPosition = (ok, non) => { window.__geo++; setTimeout(() => non({ code: 1 }), 50); }; }, [UID, partage]);
-  const base = async (r) => { const q = r.request(), u = decodeURIComponent(q.url()), m = q.method();
+  const base = async (r) => { { const d = new Date(), t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 11) + (Date.now() - t0); for (const l of b.rows) if (/^presence_/.test(l.id)) { l.data.atMs = t; l.data.at = new Date(t).toISOString(); } } const q = r.request(), u = decodeURIComponent(q.url()), m = q.method();
     if (/\/rpc\//.test(u)) return r.fulfill(J(null)); if (m !== 'GET' && m !== 'HEAD') { const d = q.postData() || ''; ecrits.push({ m, u, d }); try { for (const l of [].concat(JSON.parse(d))) if (/^colis_suivi_/.test(l.id || '')) { b.rows = b.rows.filter((x) => x.id !== l.id); b.rows.push({ id: l.id, data: l.data }); } } catch (_) {} return r.fulfill(J(m === 'PATCH' ? [{ id: 'main' }] : [])); }
     if (/vinted_accounts/.test(u)) return r.fulfill(J(b.accounts.map((a) => ({ ...a, owner: UID })))); if (!/app_data/.test(u)) return r.fulfill(J([]));
     const x = servir([...b.main, ...b.rows].map((l) => ({ owner: UID, updated_at: new Date().toISOString(), ...l })), decodeURIComponent(metaVersData(q.url())), q.headers()); return r.fulfill(J(x.body, { 'content-range': x.range || '0-0/0' })); };
@@ -61,7 +63,7 @@ async function ouvrir(nav, { partage = true } = {}) {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] });
   const pt = (code) => `[data-av-point]:has([data-av-rangee-code="${code}"])`, TABAC = `[data-av-point]:has([data-av-rangee-code="208844"], [data-av-rangee-code="735519"])`, HASARD = pt('901234');
   try {
-    const P = String(process.env.PARTIE || '1,2,3').split(','), une = (k) => P.includes(k);
+    const P = String(process.env.PARTIE || '1,2,3,4').split(','), une = (k) => P.includes(k);
     let { arrivees, ctx, pg, err, ecrits, txSeul, clic, doigt, annuler, n } = await ouvrir(nav); if (PHOTOS) await pg.screenshot({ path: PHOTOS + '/liste.png' });
     const g = await pg.evaluate(([T, H]) => { const b = (e) => e.getBoundingClientRect(), p = document.querySelector(T), L = p ? [...p.querySelectorAll('.apt-colis')].filter((x) => !x.closest('[inert]')).map(b) : [], h = document.querySelector(H), pr = document.querySelector('[data-av-rangee-code="AB12CD34EF"]');
       return { L: L.map((x) => [x.left, x.top, x.width]), deborde: document.documentElement.scrollWidth > innerWidth, geo: window.__geo, question: /cet achat/i.test(document.querySelector('.av3').innerText), boutons: [...document.querySelectorAll('.apt-colis .apt-touche')].filter((x) => !x.closest('.apt-deroule')).length,
@@ -130,6 +132,11 @@ async function ouvrir(nav, { partage = true } = {}) {
     dit(a === '1/2' && z === '2/2', 'G1 comptoir : 1 sur 2, « Retiré » passe seul au 2e', { a, z }); dit(ap && /vinted\.fr\//.test(ap.bon) && ap.pb && ap.v, 'G1 le dernier retiré : Tout est bon et Un problème ouvrent SA commande, Mettre en vente', ap || 'rien');
     await clic('[data-gc-diapo]:not([aria-hidden="true"]) [data-gc-vendre]'); dit(await attendre(() => pg.evaluate(() => /Arrivée|Donner ce N°/i.test([...document.querySelectorAll('[role="dialog"]')].map((e) => e.innerText + e.getAttribute('aria-label')).join(' ')))), 'G1 « Mettre en vente » ouvre l’atelier de cet achat');
     dit(!err.length, 'aucune erreur de page', err); await ctx.close();
+    }
+    if (une('4')) {
+    // G1 bis — l'extension n'est sur aucun compte : « Mettre en vente » reste, et la raison de l'absence de « Tout est bon » est dite (jamais un vide muet).
+    ({ ctx, pg, err, ecrits, txSeul, clic, annuler, n } = await ouvrir(nav, { ordi: false })); await clic(pt('AB12CD34EF') + ' [data-av-comptoir]'); await pg.waitForSelector('[data-gc]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(500); await clic('[data-gc-retirer]');
+    const s = await attendre(() => pg.evaluate(() => { const e = document.querySelector('[data-gc-diapo][data-gc-etat="retire"]'); return e && { v: !!e.querySelector('[data-gc-vendre]'), bon: !!e.querySelector('[data-gc-bon]'), dit: (e.querySelector('[data-gc-pas-la]') || {}).innerText || '' }; })); dit(s && s.v && !s.bon && /connectée/.test(s.dit), 'G1 sans l’extension sur ce compte : « Mettre en vente » reste, la raison est dite', s || 'rien'); if (PHOTOS) await pg.screenshot({ path: PHOTOS + '/comptoir-sans.png' }); await ctx.close();
     }
     if (une('3')) {
     ({ ctx, pg, err, ecrits, txSeul, clic, annuler, n } = await ouvrir(nav, { partage: false }));
