@@ -113,14 +113,14 @@ function composantes(n, succ) {
 function effetsDe(R, S, f, memo, parser, enCours = new Set()) {
   if (memo.has(f)) return memo.get(f);
   if (/\.css$/.test(f)) { const r = { pur: true, css: [f] }; memo.set(f, r); return r; }
-  if (enCours.has(f)) return { pur: true, css: [] };        // un cycle : jugé par celui qui l'a ouvert
+  if (enCours.has(f)) return { pur: true, css: [], partiel: new Set([f]) };        // un cycle : jugé par celui qui l'a ouvert
   if (!/\.(m?js|jsx)$/.test(f)) { const r = { pur: false, css: [] }; memo.set(f, r); return r; }
   if (/[\\/]src[\\/]App\.jsx$/.test(f)) { const r = { pur: true, css: [] }; memo.set(f, r); return r; }   // la même règle que examinerModule
   let texte; try { texte = fs.readFileSync(f, 'utf8'); } catch (_) { const r = { pur: false, css: [] }; memo.set(f, r); return r; }
   if (S.SANS_EFFET && S.SANS_EFFET.has(path.relative(R, f).split(path.sep).join('/')) && !/^\s*import\s/m.test(texte)) { const r = { pur: true, css: [] }; memo.set(f, r); return r; }
   let ast; try { ast = parser.parse(texte, { sourceType: 'module', plugins: ['jsx'] }); } catch (_) { const r = { pur: false, css: [] }; memo.set(f, r); return r; }
   enCours.add(f);
-  let pur = true; const css = [];
+  let pur = true; const css = [], partiel = new Set();
   for (const st of ast.program.body) {
     if (!S.instrPure(st)) pur = false;
     const v = (st.type === 'ImportDeclaration' || ((st.type === 'ExportNamedDeclaration' || st.type === 'ExportAllDeclaration') && st.source)) ? st.source.value : null;
@@ -130,9 +130,13 @@ function effetsDe(R, S, f, memo, parser, enCours = new Set()) {
     if (!g) { pur = false; continue; }
     const e = effetsDe(R, S, g, memo, parser, enCours);
     if (!e.pur) pur = false;
+    if (e.partiel) for (const x of e.partiel) partiel.add(x);
     for (const c of e.css) if (!css.includes(c)) css.push(c);
   }
-  enCours.delete(f);
+  enCours.delete(f); partiel.delete(f);
+  // (1er janv.) « pur » lu AU MILIEU d'une boucle d'imports n'est pas une réponse : un voisin pas encore lu peut avoir un effet. Rangé,
+  // il dépendait de l'ordre des imports de tout le reste (un import ajouté ailleurs changeait la réponse d'un module inchangé).
+  if (partiel.size) return { pur, css, partiel };
   const r = { pur, css }; memo.set(f, r); return r;
 }
 // Les modules en boucle d'imports statiques avec le fichier (A importe B qui importe A) : l'ordre d'évaluation d'une boucle
