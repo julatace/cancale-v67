@@ -31,6 +31,9 @@ const F = {
   app: arg('--app', path.join(racine, 'src/App.jsx')),
   serveur: arg('--serveur', path.join(racine, 'api/_lib/double-vente.js')),
 };
+// (31 déc., lancement) Leboncoin / Vestiaire cachés (PLATEFORMES_BIENTOT) : le mécanisme qui reviendra se joue INTERRUPTEUR COUPÉ
+// (scripts/_sans-interrupteur.cjs, comme audit-lbcvc-optionnel) ; ce qui est caché aujourd'hui : audit-plateformes-bientot V.
+F.src = require('./_sans-interrupteur.cjs').copieSansInterrupteur(F.src);
 
 // ── --prouve : chaque règle réaffaiblie seule doit faire rougir l'audit ──────
 if (process.argv.includes('--prouve')) {

@@ -268,6 +268,9 @@ async function controles(SRC, dit) {
 }
 
 async function lancer(SRC) {
+  // (31 déc., lancement) Leboncoin / Vestiaire cachés (PLATEFORMES_BIENTOT) : le mécanisme qui reviendra se joue INTERRUPTEUR COUPÉ
+  // (scripts/_sans-interrupteur.cjs, comme audit-lbcvc-optionnel) ; ce qui est caché aujourd'hui : audit-plateformes-bientot V.
+  SRC = require('./_sans-interrupteur.cjs').copieSansInterrupteur(SRC);
   let ko = 0, ok = 0;
   await controles(SRC, (bon, quoi, det) => { if (bon) { ok++; console.log(`✅ ${quoi}`); } else { ko++; console.log(`❌ ${quoi}${det ? ' — ' + det : ''}`); } });
   return { ko, ok };
