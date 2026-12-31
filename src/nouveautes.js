@@ -43,6 +43,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (30 déc., lot studiofix — Julien : « quand je fais créer une nouvelle annonce, ça me ramène encore sur la dernière fois ») La feuille
   // part toujours vide ; l'annonce commencée est proposée en une ligne (« Reprendre » · « Nouvelle »).
+  { id: 'mon-style', date: '2026-12-30', titre: 'Mon style : VRM écrit comme toi', phrase: 'Titre et description d’après tes plus belles annonces.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'creer-annonce-vide', date: '2026-12-30', titre: 'Nouvelle annonce : toujours une page vide', phrase: 'L’annonce commencée se reprend d’un toucher, si tu veux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (31 déc., v18-retrait — Julien : « juste le code… je ne savais pas où aller, pas de QR ») La carte à retirer : transporteur et article du colis réuni ; sinon « Transporteur pas su » et « Ouvrir dans Vinted ».
   { id: 'retrait-ouvrir-vinted', date: '2026-12-31', titre: 'Colis à retirer : où aller, le QR', phrase: 'Sans QR reçu, « Ouvrir dans Vinted » mène au tien.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-ouvrir-vinted]' },

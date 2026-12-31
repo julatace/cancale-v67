@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'mon-style': {
+    en: ['My style: VRM writes like you', 'Title and description based on your best listings.'],
+    es: ['Mi estilo: VRM escribe como tú', 'Título y descripción según tus mejores anuncios.'],
+    it: ['Il mio stile: VRM scrive come te', 'Titolo e descrizione dai tuoi annunci migliori.'],
+    de: ['Mein Stil: VRM schreibt wie du', 'Titel und Beschreibung nach deinen besten Anzeigen.'],
+  },
   'creer-annonce-vide': {
     en: ['New listing: always a blank page', 'Resume the listing in progress in one tap, if you want.'],
     es: ['Nuevo anuncio: siempre una página vacía', 'Retoma el anuncio empezado con un toque, si quieres.'],

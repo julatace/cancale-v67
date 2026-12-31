@@ -69,7 +69,9 @@ import { abonnementPublie } from '../abonnement/etatAbonnement.js';
 import { conseilPhoto, mesurerImage } from '../publier/guidePhoto.js';
 import { CLE_ACCOMPAGNEMENT, premiereFois as premiereFoisAcc, noterAccVu } from '../publier/publierMain.js';
 import { CLE_LANGUE_SITE } from '../publier/langueAnnonce.js';
-import { MARQUES_CONNUES } from '../publier/listes.js';   // (22 déc.) toutes les marques connues (dictée, étiquette)
+import { MARQUES_CONNUES } from '../publier/listes.js';
+import { EcrireCommeMoi } from '../monStyle/MonStyle.jsx';   // (30 déc., creation-parfaite) le titre et la description écrits comme SES annonces
+import { iaPermiseParOffre, ouvrirSession as iaOuvrir, demanderJSON as iaJSON, fermerSession as iaFermer, chromePermisIci } from '../iaNavigateur.js';   // (22 déc.) toutes les marques connues (dictée, étiquette)
 import { CLE_SUGGESTION_CHROME, noterIA } from '../publier/suggestionChrome.js';
 import { FondPropre, lireReglageSerie } from '../serie/FondPropre.jsx';   // (21 déc., publier-serie) « Fond propre » pour un article   // (21 déc., publier-refonte) le prix proposé : SES articles du même modèle
 import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
@@ -1494,6 +1496,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {rbEtat === 'fini' ? <RepereDefaut defautsVus={auto.defauts} etatIA={etatIA}/> : null}
         {rbEtat === 'fini' && etatIA.mode !== 'toujours' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
         {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
+        {global ? <EcrireCommeMoi M={M} v={v} poser={poserChamp} attendre={rbEtat === 'regarde' || rbEtat === 'ecrit'} marques={[...MARQUES_CONNUES]}
+          ia={{ permise: iaPermiseParOffre() && chromePermisIci(), ouvrirSession: iaOuvrir, demanderJSON: iaJSON, fermerSession: iaFermer }}/> : null}
         <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC} rb={an.etat === 'avant' ? null : rbChamps} ordre="robot"/>
         {detourRangee}
         {an.etat === 'fini' && motIA !== 'ia' ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': motIA }}>{tr(motIA === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}

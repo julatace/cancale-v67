@@ -600,6 +600,19 @@ import { EVT_PUBLICATION } from "./publier/ouvrirPublication.js";   // (23 déc.
 import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU, ouvrirEnAttente, EVT_EN_ATTENTE, EVT_NOUVEAU_ETAT, EVT_NOUVEAU_FERMER, basculerNouveau, nouveauOuvert } from "./enAttente/preparer.js";
 import { prefixeLike } from './motifLike.js';
 import { MOTIF_RETOURS_TIERS, SELECT_RETOURS_TIERS, MOTIF_BORDRETOUR_TIERS, SELECT_BORDRETOUR_TIERS, bordsDeKops } from './kopsRetours.js';
+// (30 déc., creation-parfaite) « MON STYLE » (src/monStyle/MonStyle.jsx) : ses exemples de titres et de descriptions, ouvert depuis
+// « Créer une nouvelle annonce » ou Réglages ; monté à la demande, au-dessus de l'écran courant. `M` = ce module (load, save, ses annonces lues).
+const MonStyleFeuille = lazySur(() => import("./monStyle/MonStyle.jsx"));
+function HoteMonStyle() {
+  const [etat, setEtat] = React.useState({ monte: false, ouverte: false });
+  React.useEffect(() => { const f = () => setEtat({ monte: true, ouverte: true }); window.addEventListener('vrm:mon-style', f); return () => window.removeEventListener('vrm:mon-style', f); }, []);
+  const [M, setM] = React.useState(null);
+  React.useEffect(() => { if (!etat.monte || M) return; import('./App.jsx').then((m) => setM(m)).catch(() => {}); }, [etat.monte]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [marques, setMarques] = React.useState([]);
+  React.useEffect(() => { if (!etat.monte) return; import('./publier/listes.js').then((x) => setMarques([...x.MARQUES_CONNUES])).catch(() => {}); }, [etat.monte]);
+  if (!etat.monte || !M) return null;
+  return <React.Suspense fallback={null}><MonStyleFeuille M={M} marques={marques} ouverte={etat.ouverte} onFermer={() => setEtat({ monte: true, ouverte: false })}/></React.Suspense>;
+}
 function HotePreparerPhotos() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false, appareil: false, fichiers: null });
   React.useEffect(() => { const f = (e) => { const d = (e && e.detail) || {}; setEtat({ monte: true, ouverte: true, appareil: !!d.appareil, fichiers: Array.isArray(d.fichiers) ? d.fichiers : null }); }; window.addEventListener(EVT_PREPARER, f); return () => window.removeEventListener(EVT_PREPARER, f); }, []);
@@ -5132,6 +5145,8 @@ const ENTREPRISE_VIDE = {
 // Compta, Vendu, Colis, widget, rappels). UNE règle pour tous les lecteurs (§11).
 const VENTES_MASQUEES_AUCUNE = () => [];
 const SYNC_KEYS = [
+  // (30 déc., creation-parfaite) « Mon style » : SES exemples de titres et de descriptions, et la forme apprise — les mêmes sur tous ses appareils.
+  'vrm_mon_style',
   // (24 déc., lot constats-decisions) SON budget d'achat du mois ({ eur, at }) et SES articles mis de côté (par N° : { motif, at }) —
   // posés par SON toucher (Argent › Constats, fiche d'un N°), les mêmes sur tous ses appareils.
   'vrm_budget_achat',
@@ -39621,6 +39636,7 @@ function AppCoeur() {
           (comme « Plus » d'iPhone) — la barre reste, « Plus » allumé (`BarreCoqueMenu`) ; sans « Plus », il reste sans barre (fermé par sa croix). */}
       {ordi ? null : tab === 'menu' ? <BarreCoqueMenu><BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1)} idsBarre={idsBarreCourante.join(',')}/></BarreCoqueMenu> : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1)} idsBarre={idsBarreCourante.join(',')}/>}
       <HotePreparerPhotos/>
+      <HoteMonStyle/>
       <HoteSerie/>
       <HotePublications/>
       <HoteAtelierVente/>
