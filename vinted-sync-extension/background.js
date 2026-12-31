@@ -62984,7 +62984,9 @@ function raConsigne(profil, langue) {
     + '1 to 3 sentences, fitted to THIS item and THIS person. ' + (RAC_TONS[profil] || RAC_TONS.gentil) + ' '
     + 'ABSOLUTE RULES: use ONLY the information given about the item; never invent a measurement, a condition, a flaw, '
     + 'authenticity, a shipping time, a date or a price. The only amount allowed is the one you are given. No link, no address, '
-    + 'no e-mail, no phone number, no payment or contact outside Vinted. Answer STRICTLY with {"texte":"…"}.';
+    + 'no e-mail, no phone number, no payment or contact outside Vinted. Sound like a real person: no greeting formula twice, at most one '
+    + 'exclamation mark, no pressure, no emoji spam. Read the whole conversation and do not repeat what the seller already said. '
+    + 'Answer STRICTLY with {"texte":"…"}.';
 }
 const RAC_SCHEMA_REPONSE = { type: 'object', additionalProperties: false, required: ['texte'], properties: { texte: { type: 'string', minLength: 2, maxLength: RAC_TEXTE_MAX } } };
 const RAC_SCHEMA_MONTANT = { type: 'object', additionalProperties: false, required: ['montant'], properties: { montant: { type: 'number', minimum: 0 } } };   // une FORME acceptée par l'IA en ligne aussi (pas de type multiple) : 0 = aucun
@@ -62997,7 +62999,21 @@ function raConsigneAction(plan, faits) {
   const a = plan && plan.action;
   if (plan && plan.type === 'relance') return 'The buyer\'s offer was accepted' + (plan.montantC ? ' (' + raEuros(plan.montantC) + ')' : '') + ' but they have not paid yet. Gently remind them to complete the purchase on Vinted. Promise NO shipping time.';
   if (plan && plan.type === 'merci') return 'You just accepted their offer' + (plan.montantC ? ' of ' + raEuros(plan.montantC) : '') + '. Simply thank them. Promise no shipping time.';
-  if (!a) return plan && plan.type === 'dispo' ? 'The listing is live: confirm the item is available.' : 'Answer their question with the item information only.';
+  // (30 déc., « beaucoup plus intelligent ») UNE consigne par intention : ce qu'il faut dire, et ce qu'il ne faut jamais promettre.
+  if (!a) {
+    const T = plan && plan.type, sz = faits && faits.taille ? ' (listed size: ' + faits.taille + ')' : '';
+    const CONS = {
+      dispo: 'The listing is live: confirm the item is available, and invite them to buy or make an offer on Vinted.',
+      taille: 'Give the listed size' + sz + '. Do not say how it fits unless the item information says so.',
+      pointure: 'They ask for another size: say you only have the listed size' + sz + ', kindly.',
+      mesures: 'Give ONLY the measurements written in the item information, exactly as written.',
+      etat: 'Describe the condition using ONLY the listed condition and what the description says (wear, flaws). Invite them to look at the photos.',
+      coupe: 'Say how it fits ONLY if the item information or the seller rules say it; quote it.',
+      envoi: 'Shipping is done through Vinted with tracking, with the carrier they choose at checkout. Promise no date and no delay.',
+      remercie: 'Thank them warmly in one short sentence. Promise nothing.',
+    };
+    return CONS[T] || 'Answer their question with the item information only. If the answer is not in it, say you will check and get back to them.';
+  }
   const m = raEuros(a.prixC);
   if (a.geste === 'offre') return 'You accept their offer: say you agree to ' + m + ' and that a Vinted offer at this price is being sent to them. Write the amount EXACTLY "' + m + '".';
   if (a.geste === 'dernier') return 'You make a last concession: offer ' + m + ' as your FINAL price (a Vinted offer at this price is being sent to them). Argue briefly with the item (condition, price already low…) only if it is given. Write the amount EXACTLY "' + m + '".';
