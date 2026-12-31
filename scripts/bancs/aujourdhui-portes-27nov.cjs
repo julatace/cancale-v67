@@ -115,7 +115,8 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
           await pg.locator(sel).first().click({ timeout: 10000 }).catch(() => {});
           await pg.waitForFunction((id) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === id; }, id, { timeout: 15000 }).catch(() => {});
         } };
-      const versAlertes = async (p) => { if (!v4tel) return; await p.locator('[data-n-coque-messages]').first().click().catch(() => {});
+      const versAlertes = async (p) => { if (!v4tel) return; await p.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'messages' }))).catch(() => {});   // (31 déc., v19 — Julien : « enlève le logo avec les messages en haut ») plus de rond Messages en tête
+       
         await p.waitForFunction(() => document.querySelector('.vrm-main') && document.querySelector('.vrm-main').getAttribute('data-ecran') === 'messages', null, { timeout: 15000 }).catch(() => {});
         await p.waitForSelector('[data-alertes-ligne]', { timeout: 15000 }).catch(() => {}); };
       await versAlertes(pg);

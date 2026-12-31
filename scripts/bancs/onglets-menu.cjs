@@ -78,23 +78,12 @@ async function telephone(nav, b, sombre, erreursTout) {
     });
     const actif = await actifBarre();
     dit(r.ecran === cible && actif === id && erreurs.length === n0, `O3 ${t} : ${id} ouvre ${cible} et s’allume`, { ...r, actif, erreurs: erreurs.slice(n0) });
-    dit(r.sortes.includes('messages') && r.sortes.includes('compte') && r.sortes.every((x) => x !== 'autre') && r.sortes.length <= 3 && r.champ === 0,
+    dit(!r.sortes.includes('messages') /* 31 déc. : plus de rond Messages */ && r.sortes.includes('compte') && r.sortes.every((x) => x !== 'autre') && r.sortes.length <= 3 && r.champ === 0,
       `O2 ${t} · ${id} : en-tête = ${r.sortes.join(' · ')}, ${r.champ} champ sous le titre`, r);
     if (!sombre) await pg.screenshot({ path: path.join(SHOTS, `390-${id}.png`) });
   }
-  // O13 (capture de Julien : « 33 » sur la photo VRM) la pastille de la bulle reste DANS la bulle, même à deux chiffres.
-  const o13 = await pg.evaluate(() => {
-    const tete = [...document.querySelectorAll('[data-n-tete]')].find((x) => x.getClientRects().length);
-    const bulle = tete && tete.querySelector('[data-n-coque-messages]'), compte = tete && tete.querySelector('[data-n-coque-plus]');
-    const p = bulle && bulle.querySelector('.n-coin-pastille'); if (!p || !compte) return { manque: true, p: !!p, compte: !!compte };
-    p.textContent = '33';
-    const a = p.getBoundingClientRect(), c = compte.getBoundingClientRect(), bb = bulle.getBoundingClientRect();
-    return { pastille: [Math.round(a.left), Math.round(a.right)], bulle: [Math.round(bb.left), Math.round(bb.right)], compte: [Math.round(c.left), Math.round(c.right)], chevauche: a.right > c.left + 0.5, dehors: a.right > bb.right + 0.5 };
-  });
-  dit(o13 && !o13.manque && !o13.chevauche && !o13.dehors, `O13 ${t} : la pastille « 33 » de Messages reste dans sa bulle, sans toucher la photo du compte`, o13);
-  // La bulle ouvre Messages ; la photo ouvre le Menu
-  await pg.locator('[data-n-tete] [data-n-coque-messages]').first().tap({ timeout: 30000 }).catch(() => {}); await attendreEcran(pg, 'messages'); await pg.waitForTimeout(900);
-  dit((await ecranVu(pg)) === 'messages', `O3 ${t} : la bulle en haut ouvre Messages`, await ecranVu(pg));
+  // (31 déc., v19 — Julien : « enlève le logo avec les messages en haut ») O13 et la bulle n'ont plus d'objet : Messages est dans chaque site.
+  await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'messages' }))); await attendreEcran(pg, 'messages'); await pg.waitForTimeout(900);
   if (!sombre) await pg.screenshot({ path: path.join(SHOTS, '390-messages.png') });
   await ouvrirMenu();
   dit((await ecranVu(pg)) === 'menu' && !(await actifBarre()), `O3 ${t} : la photo du compte ouvre le Menu (aucun onglet allumé)`, { ecran: await ecranVu(pg), actif: await actifBarre() });

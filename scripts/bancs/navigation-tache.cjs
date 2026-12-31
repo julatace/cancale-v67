@@ -276,7 +276,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           // (9 nov., lot Z ; 23 déc.) L'icône de VRM porte le nombre publié des colis à poster (dernière demande au navigateur).
           const pastille = await pg.evaluate(() => (window.__pastille || []).slice(-1)[0]);
           dit(pastille === Number(pub) && Number(pub) > 0, 'Z. pastille de l\'icône de VRM = le nombre publié des colis à poster (`vrm_colis_aposter`)', JSON.stringify({ pastille, pub }));
-          dit(await pg.evaluate(() => !!document.querySelector('[data-n-coque-messages]')), 'I. Messages à un toucher : la bulle en haut à droite (21 nov. : plus dans le Menu)');
+          dit(await pg.evaluate(() => !document.querySelector('[data-n-coque-messages]') && !![...document.querySelectorAll('[data-n-onglets] [data-n1-site], [data-n-onglets] [data-espace-onglet="messages"]')].find((x) => x.getClientRects().length)), 'I. plus de rond Messages en tête (31 déc.) : l’onglet du site, qui porte Messages, est dans la barre');
           // Le MENU (l'ancien « Plus ») : la photo du compte ouvre l'écran Menu.
           // (27 nov.) Sous charge (police CI), le toucher sur la photo se perdait pendant le calcul de l'écran (capture : Aujourd'hui
           // resté affiché) : jusqu'à trois touchers, chacun jugé sur le Menu MONTRÉ (§6.5), jamais sur un délai.
