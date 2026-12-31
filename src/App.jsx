@@ -413,7 +413,7 @@ import { capturerCopie, ecrireCopie, perimerCopie, copieEnMemoire, prechargerCop
 import { VueCopie } from './CopieEcran.jsx';
 // ⟦→ ecrans/PiecesEcrans.jsx #5⟧
 import { SqLignes, SqBarre, Squelette } from './Squelette.jsx';
-import { usePreparation, useEnPreparation } from './preparations.js';
+import { usePreparation, useEnPreparation, usePreparationAvant } from './preparations.js';
 import { souvenir, retenir } from './memoireEcrans.js';
 // ⟦→ ecrans/Comptabilite.jsx #14⟧
 import './design/suivi-ligne.css'; // (8 nov.) style de ./SuiviCommande.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -33605,6 +33605,7 @@ const signalerArgentPerime = () => {
   return true;
 };
 const calculArgentDu = () => { if (_argentPerime) return true; const u = chargerPublie('vinted_urssaf_mois', null), b = chargerPublie('vrm_benefice_jours', null); return !b || !u || !(Date.now() - Number(u.at) < CALCUL_ARGENT_AGE_MS); };
+const PUBLICATIONS_ARGENT = ['vinted_urssaf_mois', 'vrm_benefice_jours'];
 function CalculArgentSeul({ children }) {
   const [etat, setEtat] = React.useState('attente');   // attente · calcul · fini
   React.useEffect(() => {
@@ -33628,6 +33629,10 @@ function CalculArgentSeul({ children }) {
     }, 1000);
     return () => clearInterval(i);
   }, [etat]);
+  // (1er janv. 2027) Le calcul part 1,2 s après l'écran : jusque-là, rien ne le disait en préparation et une première ouverture affichait
+  // « — » et « Pas encore calculé » avant le vrai chiffre (§5 : « pas su » seulement quand la lecture a VRAIMENT échoué).
+  const [dueAuDepart] = React.useState(() => calculArgentDu() && Date.now() - _calculArgentAt >= CALCUL_ARGENT_REPOS_MS);
+  usePreparationAvant(PUBLICATIONS_ARGENT, dueAuDepart && etat !== 'fini');
   return etat === 'calcul' ? <div hidden data-calcul-argent=""><GardeEcran nom="calculs-argent" feuille onFermer={() => setEtat('fini')}>{children()}</GardeEcran></div> : null;
 }
 const ECRANS_CALCULS = new Set(['dashboard', 'semaine', 'compta', 'comptabilite']);

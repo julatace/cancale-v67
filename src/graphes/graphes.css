@@ -150,8 +150,8 @@ html body .gx .gx-ligne-choix:focus-visible { outline: 2px solid var(--vrm-vif);
 /* les barres couchées */
 .gx-barres { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 13px; }
 .gx-barres-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font: 400 14px/20px var(--n-police); }
-.gx-barres-nom { min-width: 0; overflow-wrap: anywhere; }
-.gx-barres-tete b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gx-barres-nom { flex: 1 1 auto; min-width: 4.5em; overflow-wrap: anywhere; }
+.gx-barres-tete b { flex: 0 1 auto; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .gx-barres-piste { display: block; height: 10px; margin-top: 5px; border-radius: 3px; background: var(--gx-trait); overflow: hidden; }
 .gx-barres-piste i { display: block; height: 100%; border-radius: 0 3px 3px 0; background: var(--gx-doux); }
 .gx-barres .is-premier .gx-barres-piste i { background: var(--vrm-vif); }

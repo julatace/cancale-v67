@@ -37,6 +37,19 @@ export const SEUILS_MICRO = {
     // (« vérifié le 1er janvier 2026 ») franchise de TVA 37 500 € / 41 250 €.
     services: { plafondVente: 83600, tvaBase: 37500, tvaMajore: 41250 },
   },
+  // (31 déc. 2026) 2027, lu par la recherche limitée aux sites officiels (pages pas joignables depuis la session) :
+  //   · plafond micro : fixé pour 2026, 2027 ET 2028 (entreprendre.service-public.gouv.fr/actualites/A18813) ;
+  //   · franchise de TVA : aucun barème propre à 2027 n'est publié ; les montants en vigueur (art. 293 B, F21746) n'ont pas de date
+  //     de fin et restent la règle tant qu'une loi ne les change pas — À RELIRE dans la loi de finances pour 2027 une fois publiée ;
+  //   · versement libératoire en 2027 : revenu de référence 2025 jusqu'à 29 579 € par part (impots.gouv.fr).
+  2027: {
+    plafondVente: 203100,
+    tvaBase: 85000,
+    tvaMajore: 93500,
+    rfrLiberatoire: 29579,
+    verifie: '31 décembre 2026 (service-public.gouv.fr)',
+    services: { plafondVente: 83600, tvaBase: 37500, tvaMajore: 41250 },
+  },
 };
 // `activite` : 'vente' (défaut, l'achat-revente) · 'services'. Les seuils des
 // services remplacent ceux de la vente ; le reste (RFR du versement libératoire) est commun.
