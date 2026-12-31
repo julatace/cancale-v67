@@ -92,6 +92,7 @@ function fuites(fermes) {
     for (const a of el.attributes) { if (!/^data-/.test(a.name)) continue; if (RE.test(String(a.value).trim())) { hit = a.name + '=' + a.value; break; } }
     if (!hit || !vis(el)) continue;
     if (el.closest(BIENTOT)) continue;
+    if (/^data-v2-vente=Leboncoin:/.test(hit) && !el.querySelector('[data-marque-site], [data-site]') && !/leboncoin|vestiaire/i.test((el.getAttribute('aria-label') || '') + el.textContent)) continue;   // sa vente lue, que rien ne nomme
     const tap = el.closest('button, a[href], [role="button"], [role="tab"], [onclick], [tabindex="0"]');
     out.push({ hit, tag: el.tagName.toLowerCase(), cls: String(el.className && el.className.baseVal != null ? el.className.baseVal : el.className || '').slice(0, 60), tap: !!tap, txt: (el.textContent || '').trim().slice(0, 50) });
     if (out.length > 40) break;
@@ -102,7 +103,13 @@ function fuites(fermes) {
 // Les chiffres « vendu » publiés en data-* (centimes) sur l'écran : Aujourd'hui (jour, semaine, mois) et Argent.
 const chiffres = () => { const o = {}; for (const k of ['data-v2-jour-vendu', 'data-v4-vendu', 'data-v4-ventes', 'data-pil-vendu', 'data-pil-brut-mois', 'data-fu-vendu-mois']) {
   const e = [...document.querySelectorAll('[' + k + ']')].find((x) => x.getClientRects().length && x.getAttribute(k) !== ''); if (e) o[k] = e.getAttribute(k); } return o; };
-const montantsFermes = () => { const t = document.body.innerText || ''; return ['47,00', '203,23', '47 €', '47,00 €'].filter((m) => t.includes(m)); };
+// (31 déc.) Une plateforme cachée garde ses ventes dans les totaux ET dans les dernières ventes d'Aujourd'hui, SANS nom ni logo : la case de la
+// vente Leboncoin lue est ôtée du compte seulement si rien ne la nomme (`caseMuette`) ; ailleurs sur la page, son montant reste une fuite.
+const montantsFermes = () => { const muettes = [...document.querySelectorAll('[data-v2-vente^="Leboncoin:"]')].filter((c) => !c.querySelector('[data-marque-site], [data-site]') && !/leboncoin|vestiaire/i.test((c.getAttribute('aria-label') || '') + c.textContent));
+  const n = (t, m) => t.split(m).length - 1, page = document.body.innerText || '';
+  // Le prix de la case est dans la case (ordinateur) ou dans le pied de la rangée de photos (téléphone, même rang).
+  const pieds = muettes.map((c) => { const b = c.closest('[data-v3-photos]'); if (!b) return c.innerText || ''; const p = b.parentElement ? (b.parentElement.innerText || '') : ''; return p.includes('47,00') ? '47,00 €' : ''; });
+  return ['47,00', '203,23', '47 €', '47,00 €'].filter((m) => n(page, m) > pieds.reduce((a, t) => a + n(t, m), 0)); };
 
 (async () => {
   const srv = URL_BANC ? { close() {} } : Q.serveur(DIST, PORT);

@@ -102,17 +102,30 @@ Comparés sur le code (attributs `data-*`, fonctions, clés de texte, commandes)
 partis sont 3 renommages, des états qui n'étaient pas des boutons (« Gratuit », « Bientôt ») et des notes. Le nom saisi pour la connexion par QR
 et le faux choix « Abonnement » des Factures sont retirés exprès par les revues.
 
-## 4. Questions pour Julien
+## 4. Décidé et mesuré ensuite
 
-1. « Générer » dans Ventes : demandé le 30 déc. (n° 87), mais il a écrit à 20 h 39 « je t'ai pas demandé de modifier pour les ventes, mais pour
-   les achats ». Le bouton est là : à confirmer.
-2. Prix d'achat posé seul : la revue ne l'accepte plus que d'un reçu **signé** par Vinted. Un reçu sans signature, ou lu avant, est proposé mais
-   plus écrit seul. C'est plus strict que sa décision du 19 nov.
+1. « Générer » dans Ventes **reste** (coordination, 31 déc.) : aucun bouton retiré.
+2. **Prix posé seul et reçu signé** (décision du 19 nov. : le reçu relié se pose seul). Mesuré sur la copie du 27 déc. :
+   - e-mails de **vente** reçus depuis que le verdict est rangé (12 déc.) : **46 sur 46 « authentifie »** ; même fonction, même route et même
+     compte que 87 des 88 reçus d'achat de décembre. Les prochains reçus passent donc ; la signature reste une protection ;
+   - reçus d'achat déjà rangés : **336, dont 336 sans verdict** (la ligne date d'avant le champ), 219 avec un n° de transaction. Ceux-là sont
+     proposés, plus posés seuls ;
+   - effet aujourd'hui : **0 prix perdu** (43 articles reliés à un achat, 42 ont déjà leur prix, le dernier n'a pas de reçu).
+   - À trancher : accepter aussi les 219 reçus d'avant le champ (ce que faisait `v19-pub`), ou les laisser à son clic.
+3. **Sans les migrations** (aucune appliquée), écran par écran :
+
+| migration | sans elle | preuve |
+|---|---|---|
+| 083 charge | l'app demande `vrm_maj_par_la_base_prete`, pas de réponse ⇒ la lecture d'avant (plus lourde), aucun message | `requeteVeille` exécutée sans, non, avec ; `audit-083-charge-sql` |
+| 085 espace par compte | aucun plafond de volume ; aucun écran n'en dépend | aucune mention dans `src/` ni l'extension ; `audit-085` 9/9 |
+| 086 jetons illisibles | rien ne change. ⚠️ **Ne pas l'appliquer maintenant** : l'extension lit encore `vinted_accounts?select=*` (background.js), elle ne verrait plus ses comptes | lecture du code |
+| 087 plafond Studio | pas de plafond par dossier ; le Studio range comme avant | `audit-087` 7/7, `audit-studio-stockage` 13/13 |
+| 088 propriétaire en double vérification | rien ne change. ⚠️ Seulement après que Julien a relié son application d'authentification | `audit-088` 6/6 |
+| 089 candidatures effaçables | la purge du matin répond « droit », rien n'est effacé ni dit fait ; aucun écran | `audit-candidatures-bornees` 5/5 |
 
 ## 5. Reste à faire
 
 - Version, zips, `public/versions` et le texte « 5.820.0 » de `scripts/soumettre-web-store.cjs`.
-- Migrations 085 à 089 : fichiers seulement, aucune appliquée.
 - `CLAUDE.md`, lignes que les branches ajoutaient : §3 « Sans abonnement » (aperçu 6 mois, puis données effacées, e-mail 30 jours avant) ;
   §9 filigrane visible, purge des inactifs, Mes records, statistiques des colis.
-- `audit-traduction-restes` : 12 fichiers au-dessus de leur plafond (surtout les messages aux favoris en 5 langues). Plafonds non touchés.
+- Lots du 31 déc. fusionnés ici : livraison-3 (5.823.3), relier, extfeuille. Les suivants arrivent ensuite.

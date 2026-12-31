@@ -64,6 +64,7 @@ import { publicationColisFraiche } from '../../design/carteChiffres.js';
 import { PlaceAchats } from './AchatsJourneePlace.jsx';   // sa place, tenue avant l'arrivée (rien ne saute)
 import { allerVentesSite, cleDeSite } from '../../aujourdhui/parSite.js';   // (29 déc., coutures-aujourdhui) un compte ouvre les ventes de SON site
 import { estBientotIci } from '../../plateformesOuvertesApp.js';
+import { plateformeCachee } from '../../plateformesVisibles.js';
 // Le morceau ne se charge que si la question PEUT se poser (aucun N° au pool, aucune réponse rangée) : un vendeur qui numérote déjà ne le charge jamais.
 const departPossible = () => { try { const p = JSON.parse(localStorage.getItem('vinted_used_numeros') || '[]'); const d = JSON.parse(localStorage.getItem('vrm_etiquetage_depart') || 'null'); return !(Array.isArray(p) && p.length) && !(d && d.choix); } catch (_) { return false; } };
 const DepartEtiquetage = lazySur(() => import('../../accueilReste/AccueilReste.jsx').then((m) => ({ default: m.DepartEtiquetageJournee })));   // (24 déc.) le départ de l'étiquetage   // sa place, tenue avant l'arrivée (rien ne saute)
@@ -144,6 +145,9 @@ export function ilYaCourt(ts, maintenant = Date.now()) {
 // La boîte a la MÊME forme dans les trois états : rien ne bouge quand le chiffre arrive.
 const PERIODES = ['jour', 'semaine', 'mois'];
 // (21 nov., lot journee-stats) Ma journée montre Aujourd'hui · Ce mois ; la semaine et les fenêtres 7 · 30 · 90 j vivent dans Statistiques.
+// (31 déc.) Une vente d'une plateforme cachée (30 déc. : « rien de visuellement présent ») reste dans la liste comme dans les totaux ; son site ne se
+// nomme pas : ni logo, ni nom lu à voix haute.
+const sansNomCache = (l) => (l && l.site && plateformeCachee(l.site) ? { ...l, site: '' } : l);
 // (25 nov.) Les dernières ventes déjà montrées dans cette page (voir `lignesV`) : { proprio, lignes }.
 let LIGNES_V_VUES = null;
 // (9 déc., capture iPhone de Julien : 2 des 4 « Dernières ventes » en carrés gris vides) LA VIGNETTE D'UNE VENTE, v4 : la photo
@@ -607,7 +611,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
   const nRet = retraits && !retraits.pasSu ? retraits.n : null;
   const rien = pret && n === 0 && nRet === 0;
   const point = retraits && Array.isArray(retraits.points) ? retraits.points[0] : null;
-  const lignesVLues = ventes && ventes.etat === 'lu' && Array.isArray(ventes.lignes) ? ventes.lignes.slice(0, 5) : [];
+  const lignesVLues = ventes && ventes.etat === 'lu' && Array.isArray(ventes.lignes) ? ventes.lignes.slice(0, 5).map(sansNomCache) : [];
   // (25 nov., passages d'onglet — à l'ordinateur, au RETOUR sur Aujourd'hui : « Dernières ventes » absente les premières images, puis
   // insérée dans la grille, « Tes chiffres » poussé de 105 px) L'écran se remonte et ses lignes se recalculent une image plus tard :
   // pendant le temps de grâce (`tenirPlace`), les lignes DÉJÀ MONTRÉES dans cette page, pour CE compte (`vrm_local_owner`), restent
@@ -743,7 +747,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
         {lignesV.length ? <div className="n-inventaire" data-n-jeu="ventes" role="group" aria-label={tr('v2.dv.titre')}>
           {lignesV.map((l, k) => (
             <CaseInventaire key={l.cle} i={k} arrive={ventesArrivent} onClick={l.ouvrir || onVentes} attrs={{ 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,
-              'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>
+              'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site || tr('pf.autreSite') }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>
               <TuilePaire photo={l.photo || ''} numero={l.num || ''} icone={l.photo ? '' : 'cash'} genre="vente" Icon={Icon} taille="xl" Photo={Photo}/>
               <span className="n-inventaire-prix">{l.site ? <LogoSite site={String(l.site).toLowerCase()} taille={14}/> : null}<span>{l.prix || '—'}</span></span>
               {/* (25 nov., « trop de texte ») L'âge de chaque vente quitte la tuile : elles sont rangées de la plus récente à la plus
@@ -1190,7 +1194,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '', 'aria-label': tr('v2.dv.titre') }}>
             {v4.map((l, k) => (
               <CaseInventaire key={l.cle} i={k} arrive={false} onClick={l.ouvrir || onVentes || undefined} attrs={{ className: 'n-inventaire-case n-v4-ph', 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,
-                'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>
+                'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site || tr('pf.autreSite') }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>
                 <VignetteVenteV4 l={l} Photo={Photo}/>
               </CaseInventaire>))}
           </PhotosQuatre></>}
