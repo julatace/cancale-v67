@@ -20,8 +20,8 @@ export const ETAPES_ECRANS = {
   ],
   "colis": [
     "« À envoyer » : imprime le bordereau, le N° est tamponné.",
-    "Emballe la paire du N° tamponné.",
-    "Au relais, « Je dépose » : scanne chaque bordereau.",
+    "Emballe l’article du N° tamponné.",
+    "Dépose le colis : le suivi du transporteur le constate.",
     "« À retirer » : montre le code ou son QR."
   ],
   "messages": [
@@ -33,7 +33,7 @@ export const ETAPES_ECRANS = {
     "Tes achats Vinted arrivent seuls avec l’extension.",
     "« + Ajouter » : un achat de brocante ou de magasin.",
     "« Importer un tableur » : tout ton historique d’un coup.",
-    "Donne le N° de la paire : son prix devient son coût."
+    "Donne le N° de l’article : son prix devient son coût."
   ],
   "emails": [
     "Paramètres → E-mails → Mon adresse VRM : prends-la.",
@@ -53,12 +53,12 @@ export const ETAPES_ECRANS = {
   ],
   "garage": [
     "Tape un N° : VRM dit le meuble et la case.",
-    "Range chaque paire là où VRM l’indique.",
-    "Un N° en rouge : deux paires dessous, vérifie les deux."
+    "Range chaque article là où VRM l’indique.",
+    "Un N° en rouge : deux articles dessous, vérifie les deux."
   ],
   "settings": [
     "Tape un mot en haut : le bon réglage s’ouvre.",
-    "Mes plateformes : tes comptes, ton adresse VRM.",
+    "Comptes et sites : tes comptes. E-mails : ton adresse VRM.",
     "Aide : vérifier l’installation, signaler un problème."
   ],
   "communaute": [
