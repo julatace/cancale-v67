@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Tutte le tue e-mail, nell’app', 'L’estensione ti ci porta; le contestazioni hanno il loro filtro.'],
     de: ['Alle deine E-Mails in der App', 'Die Erweiterung führt dich hin; Streitfälle haben ihren Filter.'],
   },
+  'messages-dernier-mot': {
+    en: ['Messages: always the last word', 'Offer, step or message: each line says it.'],
+    es: ['Mensajes: siempre lo último', 'Oferta, etapa o mensaje: cada línea lo dice.'],
+    it: ['Messaggi: sempre l’ultima parola', 'Offerta, tappa o messaggio: ogni riga lo dice.'],
+    de: ['Nachrichten: immer der letzte Stand', 'Angebot, Schritt oder Nachricht: jede Zeile sagt es.'],
+  },
   'relier-panneau-extension': {
     en: ['Link in the extension too', 'Purchases on the left, items on the right, then “Yes”.'],
     es: ['Vincula también en la extensión', 'Compras a la izquierda, artículos a la derecha y luego «Sí».'],

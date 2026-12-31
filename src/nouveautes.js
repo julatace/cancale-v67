@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (31 déc., v19 — Julien : « dernier message pas encore lu, ça ne me convient pas » ; « enlève le logo avec les messages en haut »)
+  { id: 'messages-dernier-mot', date: '2026-12-31', titre: 'Messages : le dernier mot, toujours', phrase: 'Offre, étape ou message : chaque ligne le dit.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fils-tous]' },
   // (30 déc., lot studiofix — Julien : « quand je fais créer une nouvelle annonce, ça me ramène encore sur la dernière fois ») La feuille
   // part toujours vide ; l'annonce commencée est proposée en une ligne (« Reprendre » · « Nouvelle »).
   { id: 'creer-annonce-vide', date: '2026-12-30', titre: 'Nouvelle annonce : toujours une page vide', phrase: 'L’annonce commencée se reprend d’un toucher, si tu veux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
