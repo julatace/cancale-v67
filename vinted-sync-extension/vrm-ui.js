@@ -745,10 +745,6 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     mt31_offre_1: { fr: "Dont une avec une offre", en: "One with an offer", es: "Uno con una oferta", it: "Uno con un’offerta", de: "Davon eine mit Angebot" },
     ft31_aiment: { fr: "{n} personnes aiment tes articles", en: "{n} people like your items", es: "A {n} personas les gustan tus artículos", it: "A {n} persone piacciono i tuoi articoli", de: "{n} Personen mögen deine Artikel" },
     ft31_aiment_1: { fr: "{n} personne aime tes articles", en: "{n} person likes your items", es: "A {n} persona le gustan tus artículos", it: "A {n} persona piacciono i tuoi articoli", de: "{n} Person mag deine Artikel" },
-    bt31_prets: { fr: "{n} bordereaux prêts", en: "{n} labels ready", es: "{n} etiquetas listas", it: "{n} etichette pronte", de: "{n} Etiketten bereit" },
-    bt31_prets_1: { fr: "{n} bordereau prêt", en: "{n} label ready", es: "{n} etiqueta lista", it: "{n} etichetta pronta", de: "{n} Etikett bereit" },
-    bt31_aucun: { fr: "Aucun bordereau à imprimer", en: "No label to print", es: "Ninguna etiqueta que imprimir", it: "Nessuna etichetta da stampare", de: "Kein Etikett zu drucken" },
-    bt31_prepa: { fr: "{n} en préparation chez Vinted", en: "{n} being prepared by Vinted", es: "{n} en preparación en Vinted", it: "{n} in preparazione su Vinted", de: "{n} in Vorbereitung bei Vinted" },
     ann9_creer: { fr: "Créer une annonce", en: "Create a listing", es: "Crear un anuncio", it: "Crea un annuncio", de: "Anzeige erstellen" },
     ann9_cocher: { fr: "{a} : coche d’abord un ou plusieurs articles.", en: "{a}: tick one or more items first.", es: "{a}: marca antes uno o varios artículos.", it: "{a}: prima spunta uno o più articoli.", de: "{a}: Kreuze zuerst einen oder mehrere Artikel an." },
     a_cloud9: { fr: "Sauvegarder dans le cloud", en: "Save to the cloud", es: "Guardar en la nube", it: "Salva nel cloud", de: "In der Cloud sichern" },
@@ -5409,6 +5405,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     mz_periode: { fr: "Période", en: "Period", es: "Período", it: "Periodo", de: "Zeitraum" },
     mz_jours: { fr: "{n} jours", en: "{n} days", es: "{n} días", it: "{n} giorni", de: "{n} Tage" },
     mz_portee_compte: { fr: "Ce compte : {c}", en: "This account: {c}", es: "Esta cuenta: {c}", it: "Questo account: {c}", de: "Dieses Konto: {c}" },   // (28 déc., v18-stats) la portée des chiffres, dite
+    mz_maintenant: { fr: "En ce moment", en: "Right now", es: "Ahora mismo", it: "In questo momento", de: "Im Moment" },   // 31 déc. (audit #7) des totaux, pas « aujourd'hui »
     mz_portee_tous: { fr: "Tous tes comptes", en: "All your accounts", es: "Todas tus cuentas", it: "Tutti i tuoi account", de: "Alle deine Konten" },
     mz_au_moins: { fr: "au moins {n}", en: "at least {n}", es: "al menos {n}", it: "almeno {n}", de: "mindestens {n}" },
     mz_ventes_n: { fr: "ventes", en: "sales", es: "ventas", it: "vendite", de: "Verkäufe" },

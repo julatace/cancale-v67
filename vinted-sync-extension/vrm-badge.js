@@ -1219,13 +1219,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .vj6-t, .vx6[data-reduit] .side6 .vj6 { display: none; }
   /* 30 déc. Ventes en trois groupes (maquette) : en-têtes de groupe ; « À expédier » en cartes, le reste en rangées serrées sous un seul cadre. */
   .carte[data-grand] .table6[data-groupes9] { border: 0 !important; background: transparent !important; box-shadow: none !important; }
-  @media (min-width: 761px) { .carte[data-grand] .table6[data-groupes9] > .th6r { display: flex !important; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 44px; padding: 0 4px; border: 0 !important; background: transparent !important; }
-  .carte[data-grand] .table6[data-groupes9] > .th6r .cels6 { display: flex !important; flex-wrap: wrap; gap: 0 14px; } }
+  /* 31 déc. (audit #8) UNE grille pour l'en-tête et chaque groupe : l'en-tête garde la grille des rangées (plus de flex), chaque groupe garde toutes ses colonnes. */
+  @media (min-width: 761px) { .carte[data-grand] .table6[data-groupes9] > .th6r { border: 0 !important; background: transparent !important; } }
   .carte[data-grand] .gv9-t { margin: 18px 2px 8px; font: 600 13px/18px var(--n-police); color: var(--n-encre); } .carte[data-grand] .gv9-t span { margin-left: 6px; color: var(--n-encre-2); font-weight: 500; }
   /* 31 déc. (Julien : « pourquoi il y en a deux sur la même ligne ? ») « À expédier » = UNE ligne par vente, comme En route : mêmes rangées, la date limite et le bordereau en plus (colonnes cachées ailleurs). */
   .carte[data-grand] .table6[data-groupes9] .rangs { border: 1px solid var(--n-trait); border-radius: 14px; background: var(--n-carte); overflow: hidden; }
   .carte[data-grand] .table6[data-groupes9] .rangs[data-gv9="a_expedier"] { border-color: color-mix(in srgb, var(--n-accent) 38%, var(--n-trait)); }
-  .carte[data-grand] .table6[data-groupes9] .rangs:not([data-gv9="a_expedier"]) .cel6:is([data-col="limite"], [data-col="bordereau"]) { display: none; }
+  .carte[data-grand] .table6[data-groupes9] .rangs:not([data-gv9="a_expedier"]) .cel6:is([data-col="limite"], [data-col="bordereau"]) { visibility: hidden; }
   /* 30 déc. (refonte « carré ») L'EN-TÊTE D'ÉTAT d'une liste : son nombre en titre, l'âge de la lecture dessous (Annonces, Favoris). */
   .carte[data-grand] .vx6 :is([data-ann-n], [data-fav6-n]) { display: block; font: 700 22px/28px var(--n-police); letter-spacing: -.015em; color: var(--n-encre); } .carte[data-grand] .vx6 :is([data-ann-n], [data-fav6-n]) .n6-lu { display: block; margin-top: 2px; font: 400 13px/18px var(--n-police); letter-spacing: 0; color: var(--n-encre-2); }
   .vh9 { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 6px 2px 4px; } .vh9 > div { display: grid; gap: 2px; min-width: 0; } .vh9 span { color: var(--n-encre-2); font: 500 13px/18px var(--n-police); }
@@ -3348,7 +3348,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     .carte[data-grand] .vx6[data-page="messages"] .ir9 .ir9-l, .carte[data-grand] .vx6[data-page="messages"] .ir9 .sr18 { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
   }
   @layer vrm-ordi { @media (min-width: 761px) { .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] { border: 0 !important; border-radius: 0 !important; overflow: visible !important; } .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] > .th6r { border-bottom: 0 !important; }
-    .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs:not([data-gv9="a_expedier"]) { border: 1px solid var(--ro-f) !important; border-radius: 12px !important; overflow: hidden; } .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs > li:last-child { border-bottom: 0 !important; } .vx6.vx6.vx6.vx6[data-page]:not([data-tel10]) .table6[data-groupes9][data-ventes] .rangs:not([data-gv9="a_expedier"]) .tr6.tr6 { --g6: 76px 96px 190px 170px !important; }
+    .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs:not([data-gv9="a_expedier"]) { border: 1px solid var(--ro-f) !important; border-radius: 12px !important; overflow: hidden; } .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs > li:last-child { border-bottom: 0 !important; }
     .vx6.vx6.vx6.vx6:not([data-tel10]) .table6[data-groupes9] .rangs[data-gv9="a_expedier"] > li { border: 1px solid color-mix(in srgb, var(--n-accent) 40%, var(--ro-f)) !important; border-radius: 14px !important; } } }
   @layer vrm-ordi { .vx6.vx6:not([data-tel10], [data-page="annonces"]) .msg8 .gauche5 > .tc6-seg.tc6-seg { gap: 0 12px !important; padding: 0 10px !important; } }   /* la couche de l'ordinateur pose 20 px : quatre filtres n'y tenaient pas */
   @media (min-width: 1024px) {
@@ -3369,60 +3369,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ux-tete > div:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .ux-tete strong { display: flex; align-items: center; gap: 10px; font: 700 22px/28px var(--n-police); letter-spacing: -.015em; color: var(--n-encre); font-variant-numeric: tabular-nums; }
   .ux-tete .ux-s { font: 400 13.5px/19px var(--n-police); color: var(--n-encre-2); } .ux-tete .ux-s > span:not(:empty) ~ span:not(:empty)::before { content: " · "; }
-  .tu17-rb .vu-btn { display: inline-flex !important; align-items: center; gap: 8px; width: auto !important; min-height: 44px; margin: 0 !important; padding: 0 16px !important; white-space: nowrap; }
-  .tu17-rb .tu17-i { width: auto; height: auto; background: none !important; color: inherit !important; }
-  .ux-titre { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 10px !important; font: 650 13px/18px var(--n-police) !important; color: var(--n-encre-2); }
-  .ux-titre > span { font-weight: 400; color: var(--n-encre-3, var(--n-encre-2)); font-variant-numeric: tabular-nums; }
-  .ux-vives, .ux-liste { list-style: none; margin: 0; padding: 0; }
-  .ux-vives { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 28px; }
-  :is(.ux-vive, .ux-ligne, .ux-toujours) { position: relative; min-width: 0; }
-  .tu17-b { position: absolute; inset: 0; z-index: 0; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; transition: background-color 160ms ease-out; }
-  .tu17-b:hover { background: color-mix(in srgb, var(--n-encre) 3%, transparent); } .tu17-b:focus-visible { outline: 2px solid var(--t17); outline-offset: 2px; }
-  :is(.ux-vive, .ux-ligne, .ux-toujours) > :not(.tu17-b), .ux-h > :not(.sw7) { position: relative; z-index: 1; pointer-events: none; }
-  :is(.ux-vive, .ux-ligne) .sw7, .ux-h > .sw7 { pointer-events: auto; }
-  .ux-vive { display: flex; flex-direction: column; gap: 12px; min-height: 172px; padding: 16px 16px 12px; border: 1px solid var(--t17b); border-radius: 16px; background: var(--n-carte); box-shadow: 0 1px 2px rgb(16 24 40 / .04), 0 4px 14px rgb(16 24 40 / .05); animation: tu17-v 260ms cubic-bezier(.23, 1, .32, 1); }
-  @keyframes tu17-v { from { opacity: 0; transform: translateY(4px); } }
-  .ux-vive:has(> .tu17-b:active), .ux-ligne:has(> .tu17-b:active) { transform: scale(.99); }
-  .ux-h { display: flex; align-items: flex-start; gap: 12px; } .ux-h .tu17-i { width: 36px; height: 36px; border-radius: 10px; background: var(--t17f); color: var(--t17); }
-  .ux-ph, .tu17-fh h2 { margin: 0; } .ux-ph { flex: 1; min-width: 0; padding-top: 1px; font: 600 14.5px/20px var(--n-police); color: var(--n-encre); }
-  .carte :is(.ux-ph, .tu17-fh h2) em { font-style: normal; color: var(--t17) !important; font-variant-numeric: tabular-nums; }
-  .ux-chiffre { display: flex; align-items: baseline; gap: 8px; margin: auto 0 0; } .ux-chiffre b { font: 700 30px/1 var(--n-police); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
-  .ux-der b { font-size: 17px; letter-spacing: -.01em; } .ux-suite[data-tu17-attend] .tu17-o { animation: none; opacity: .5; }
-  .ux-chiffre span, .ux-suite { font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
-  .ux-suite { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px solid var(--t17l); } .ux-suite .tu17-o { width: 7px; height: 7px; box-shadow: 0 0 0 3px var(--t17f); }
-  .ux-suite > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ux-r { flex: none; font: 600 13px/18px var(--n-police); color: var(--n-encre); white-space: nowrap; }
-  .ux-toujours { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: -12px 0 28px; padding: 8px 16px; border: 1px dashed var(--t17l); border-radius: 14px; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
-  .ux-toujours p { flex: 1; min-width: 0; margin: 0; } .ux-toujours b { color: var(--n-encre); font-weight: 600; } .ux-toujours > .tu17-i { width: 24px; height: 24px; background: none; color: var(--n-encre-2); }
-  .ux-toujours em { display: inline-flex; align-items: center; gap: 4px; font: 400 12px/16px var(--n-police); font-style: normal; color: var(--n-encre-2); } .ux-toujours em .tu17-i { width: 16px; height: 16px; background: none; color: inherit; } .ux-toujours em svg { width: 14px; height: 14px; }
-  .ux-reste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; } .ux-bloc { min-width: 0; }
-  .ux-bloc h4 { margin: 0 2px 6px !important; font: 600 12px/16px var(--n-police) !important; color: var(--n-encre-2); }
-  .ux-liste { border: 1px solid var(--t17l); border-radius: 14px; background: var(--n-carte); overflow: hidden; }
-  .ux-ligne { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; } .ux-ligne + .ux-ligne { border-top: 1px solid var(--t17l); }
-  .ux-ligne > .tu17-i { width: 28px; height: 28px; border-radius: 8px; background: none; color: var(--n-encre-2); } .ux-ligne > .tu17-i svg { width: 17px; height: 17px; }
-  .ux-ligne p { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13.5px/19px var(--n-police); color: var(--n-encre-2); } .ux-ligne b { font-weight: 600; color: var(--n-encre); }
-  .carte[data-grand] .tu17 .sw7.sw7-b { flex: none; } .carte[data-grand] :is(.tu17, .tu17-f) .sw7.sw7-b[aria-checked="true"] { background-color: var(--t17) !important; }
-  .carte[data-grand] :is(.tu17, .tu17-f) .sw7.sw7-b[aria-checked="true"]::after { background: #FFFFFF; } .carte[data-grand] .tu17 .sw7.sw7-b::after { transition: transform 220ms cubic-bezier(.23, 1, .32, 1); }
+  /* 31 déc. (budget A4) les tuiles et la feuille d'Automatisations vivent dans vrm-pages.js (css31, chargé à l'ouverture) ; restent ici les pièces partagées. */
   .tu17-i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--t17f); color: var(--t17); transition: background-color 220ms ease-out, color 220ms ease-out; }
-  .tu17-fv { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .4); animation: tu17-fd 160ms ease-out; }
-  .tu17-f { position: fixed; z-index: 31; top: 12px; right: 12px; bottom: 12px; width: min(460px, calc(100vw - 24px)); box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: 20px 4px 20px; border: 1px solid var(--t17l); border-radius: 18px; background: var(--n-carte); color: var(--n-encre); box-shadow: 0 20px 60px rgb(0 0 0 / .25); animation: tu17-fe 300ms cubic-bezier(.32, .72, 0, 1); }
-  @keyframes tu17-fe { from { transform: translateX(24px); opacity: 0; } } @keyframes tu17-fd { from { opacity: 0; } }
-  .tu17-fh { display: flex; align-items: flex-start; gap: 12px; padding: 0 16px; } .tu17-fh .tu17-i { width: 40px; height: 40px; border-radius: 11px; background: var(--t17f); color: var(--t17); }
-  .tu17-fh h2 { flex: 1; min-width: 0; font: 700 19px/25px var(--n-police) !important; letter-spacing: -.01em; } .tu17-fh .sw7 { pointer-events: auto; }
-  .tu17-x { flex: none; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 0; border-radius: 50%; background: transparent; color: var(--n-encre-2); font: 400 24px/1 var(--n-police); cursor: pointer; }
-  .ux-fs { margin: 2px 16px 14px 68px; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); } .ux-fs:empty { display: none; }
-  .tu17-f .au6-t { display: none; } .carte .tu17-f .au6-d.volet5 { padding: 0 !important; } .carte .tu17-f .tu17-fc[data-auto-groupe-page] { margin: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
-  .ux-apercu { display: flex; align-items: center; gap: 14px; margin: 0 16px 6px; padding: 16px; border-radius: 14px; background: var(--t17f); }
-  .ux-apercu b { font: 700 34px/1 var(--n-police); letter-spacing: -.03em; color: var(--t17); font-variant-numeric: tabular-nums; }
-  .ux-apercu p { margin: 0; font: 400 13.5px/19px var(--n-police); color: var(--n-encre); } .ux-apercu small { display: block; margin-top: 2px; font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
-  .ux-gardes { margin: 8px 16px 0; } .ux-gardes h3 { margin: 0 4px 8px !important; font: 600 12px/16px var(--n-police) !important; color: var(--n-encre-2); }
-  .ux-gardes ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .ux-gardes li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--n-encre) 4%, transparent); font: 400 12.5px/17px var(--n-police); color: var(--n-encre-2); }
-  .ux-gardes .tu17-i { width: 18px; height: 18px; background: none; color: var(--n-encre); } .ux-gardes .tu17-i svg { width: 16px; height: 16px; }
-  @media (max-width: 1100px) { .ux-vives { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ux-reste { grid-template-columns: 1fr; } }
-  @media (max-width: 760px) { .tu17 { padding: 4px 16px 24px; } .ux-tete { flex-direction: column; align-items: stretch; gap: 12px; } .tu17-rb .vu-btn { justify-content: center; width: 100% !important; }
-    .ux-vives { grid-template-columns: 1fr; } .ux-vive { min-height: 0; } .ux-ligne { min-height: 60px; } .ux-toujours em { display: none; }
-    .tu17-f { top: 0; right: 0; bottom: 0; width: 100vw; border-radius: 0; border: 0; } .ux-gardes ul { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .tu17 { padding: 4px 16px 24px; } .ux-tete { flex-direction: column; align-items: stretch; gap: 12px; } }
   .pm17 { padding: 4px 16px 24px !important; max-width: none !important; } .pm17 .tu17-i { flex: none; display: grid !important; place-items: center; } .pm17 .tu17-i svg { display: block; margin: 0; } .pm17-v small { display: inline !important; white-space: nowrap; } .pm17 > div, .pm17 > section { margin: 0 0 24px; }
   .pm17-d { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .pm17-c { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .pm17-x { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
   .pm17 :is(.pm17-g, .pm17-a, .pm17-t, .pm17-m) { appearance: none; position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; margin: 0; padding: 16px 18px; border: 1px solid var(--t17l); border-radius: 14px; background: var(--n-carte); color: var(--n-encre); text-align: left; font: inherit; cursor: pointer; transition: transform 90ms ease-out, border-color 200ms ease-out; }
@@ -8393,7 +8342,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         else if (r && r.code === 'vendue-ailleurs') { offreConf = Object.assign({}, c, { avis: r.avis || r.raison, bloque: true }); }
         else { offreConf = null; offreEtat = { ok: false, texte: raisonIci(r) || TU('ra_ko') }; } }); });
   }
-  let annStatut = 'en_vente', annVue = 'liste', annCols = new Set(COLS5_DEFAUT), annSel = new Set(), annCherche = '', annColsOuvert = false;
+  let annVus9 = null, annStatut = 'en_vente', annVue = 'liste', annCols = new Set(COLS5_DEFAUT), annSel = new Set(), annCherche = '', annColsOuvert = false;
   try { chrome.storage.local.get(['vrmPanneauAnnonces'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} const v = g && g.vrmPanneauAnnonces; if (v && typeof v === 'object') { if (v.vue === 'grille' || v.vue === 'liste') annVue = v.vue; if (Array.isArray(v.cols)) annCols = new Set(v.cols.filter((c) => COLS6.includes(c))); } }); } catch (_) {}
   const garderAnn = () => ranger({ vrmPanneauAnnonces: { vue: annVue, cols: [...annCols] } });
   const celluleAnn = (x, c) => {
@@ -8641,6 +8590,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const tronque6 = Number(a.nTous) > toutes.length;
     const nIci6 = (k) => toutes.filter((x) => statutDit5(x, k)).length;
     const vus = trier5(toutes.filter((x) => (choisis.size === 0 || [...choisis].some((k) => statutDit5(x, k))) && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)), annTri);
+    // 31 déc. (audit #7) le titre d'Annonces compte LA LISTE AFFICHÉE (filtre et recherche compris) : posé ici, lu par `teteAnn9`.
+    annVus9 = { n: choisis.size === 0 && !q && tronque6 ? Number(a.nTous) : vus.length, enLigne: choisis.size === 1 && choisis.has('en_vente') && !q, plus: tronque6 && (choisis.size > 0 || !!q), su: !(site === 'vinted' && !a.lu && !toutes.length) };
     for (const id of [...annSel]) if (!toutes.some((x) => x.id === id)) annSel.delete(id);
     const nSel = [...annSel].length;
     // (26 déc.) Une fenêtre étroite : ce qui tiendrait mal se retire dans cet ordre, plutôt que d'être coupé au bord (SON choix de colonnes reste rangé).
@@ -8666,7 +8617,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       + (tronque6 ? `<p class="note5" data-ann-sur="${toutes.length}" data-ann-tous="${Number(a.nTous)}">${esc(TU('ann_sur', { n: toutes.length.toLocaleString('fr-FR'), m: Number(a.nTous).toLocaleString('fr-FR') }))}</p>` : '');
     const outils = `<div class="barre5 barre6">${menuActions9(gestes, nSel, site, vcApprisOk, toutes)}<input type="search" class="cherche5" data-ann-cherche placeholder="${esc(TU('a_chercher'))}" aria-label="${esc(TU('a_chercher'))}" value="${esc(annCherche)}">${statutMenu}${pageMontree6('publier', e) && (site !== 'vinted' || !carte.hasAttribute('data-grand')) ? `<button type="button" class="vu-btn vu-plein cre9" data-onglet-b="publier">${icoAnn6('plus9')}<span>${esc(TU('ann9_creer'))}</span></button>` : ''}</div>${annDit9 ? `<p class="note5" role="status" data-act9-dit>${esc(annDit9)}</p>` : ''}`
       + (st ? '' : `<div class="val gris" data-statuts-pas-su>${esc(TU('a_statuts_pas_su'))}</div>`) + noteRevue5(a);
-    const ligneN = `<div class="n6"${vus.length !== toutes.length || !carte.hasAttribute('data-grand') ? ' data-n6-filtre' : ''}><span data-ann-n="${vus.length}">${site === 'vinted' && !a.lu && !toutes.length ? '—' : esc(TU(vus.length === 1 ? 'a_n_articles_1' : 'a_n_articles', { n: vus.length }))}${site === 'vinted' && a.lu && !carte.hasAttribute('data-grand') ? ` <span class="n6-lu" data-ann-lu="${esc(String(a.lu))}"${a.relecture ? ' data-ann-relecture=""' : ''}>· ${esc(TU('ann29_lu', { d: depuis(a.lu) }))}${a.relecture ? esc(TU('lw_relecture')) : ''}</span>` : ''}</span><span class="n6-d"><span class="vu-seg vue5" role="group" aria-label="${esc(TU('a_vue'))}"><button type="button" data-ann-vue="liste" aria-pressed="${annVue === 'liste'}" aria-label="${esc(TU('a_liste'))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button type="button" data-ann-vue="grille" aria-pressed="${annVue === 'grille'}" aria-label="${esc(TU('a_grille'))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button></span>`
+    const ligneN = `<div class="n6"${vus.length !== toutes.length || !carte.hasAttribute('data-grand') ? ' data-n6-filtre' : ''}${site === 'vinted' && carte.hasAttribute('data-grand') && ongletListe === 'annonces' ? ' hidden' : ''}><span data-ann-n="${vus.length}">${site === 'vinted' && !a.lu && !toutes.length ? '—' : esc(TU(vus.length === 1 ? 'a_n_articles_1' : 'a_n_articles', { n: vus.length }))}${site === 'vinted' && a.lu && !carte.hasAttribute('data-grand') ? ` <span class="n6-lu" data-ann-lu="${esc(String(a.lu))}"${a.relecture ? ' data-ann-relecture=""' : ''}>· ${esc(TU('ann29_lu', { d: depuis(a.lu) }))}${a.relecture ? esc(TU('lw_relecture')) : ''}</span>` : ''}</span><span class="n6-d"><span class="vu-seg vue5" role="group" aria-label="${esc(TU('a_vue'))}"><button type="button" data-ann-vue="liste" aria-pressed="${annVue === 'liste'}" aria-label="${esc(TU('a_liste'))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button type="button" data-ann-vue="grille" aria-pressed="${annVue === 'grille'}" aria-label="${esc(TU('a_grille'))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button></span>`
       + `<details class="cols5" data-ann-cols${annColsOuvert ? ' open' : ''}><summary>${esc(TU('a_colonnes'))}</summary><div class="cols5-l">${COLS6.map((c) => `<label><input type="checkbox" data-ann-col="${c}"${annCols.has(c) ? ' checked' : ''}> ${esc(TU('c5_' + c))}</label>`).join('')}</div></details></span></div>`;
     // 5.410 : supprimer sur Leboncoin — LA confirmation de l'app (recopiée dans le fond : titre, l'annonce, ce qui reste,
     //    « sans retour »), rendue par le fond lui-même ; « Oui, supprimer de Leboncoin » renvoie avec `sansRetour`.
@@ -8964,8 +8915,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // (29 déc., revue #32) « Générer le bordereau à chaque vente » est un RÉGLAGE : il vit dans Automatisations → Après-vente (« Bordereau tout
     //    seul », le même réglage `bordereau`) ; ici il ne reste que là où il sert, sur « Sans bordereau ».
     //    à imprimer, combien attendent encore Vinted (l'en-tête de l'ancien écran Bordereaux).
-    const tb31 = aExp31() && listes.plateforme === 'vinted' && carte.hasAttribute('data-grand') ? `<p class="bt31" role="status" data-bt31="${nF.bord_pret}"><b>${esc(nF.bord_pret ? TU(nF.bord_pret === 1 ? 'bt31_prets_1' : 'bt31_prets', { n: nF.bord_pret }) : TU('bt31_aucun'))}</b>${nF.sans_bord ? `<span>${esc(TU('bt31_prepa', { n: nF.sans_bord }))}</span>` : ''}</p>` : '';
-    const outils = segV + (sousV || tb31 ? `<div class="bv31">${sousV}${tb31}</div>` : '') + (venFiltre === 'sans_bord' ? autoVentes9() : ET9() ? `<style>${ET9().CSS}</style>` : '') + `<div class="barre5 barre6">${impN || aExp31() ? `<span class="etq-pt impn6-pt">${impN}${boutonEtq9()}</span>` : ''}<input type="search" class="cherche5" data-ven-cherche placeholder="${esc(TU('v_chercher'))}" aria-label="${esc(TU('v_chercher'))}" value="${esc(venCherche)}">${menu}</div>`;
+    // 31 déc. (audit #7) « 1 bordereau prêt · 1 en préparation » répétait les puces « Bordereau prêt 1 / Sans bordereau 1 » juste à côté : retiré.
+    const outils = segV + (sousV ? `<div class="bv31">${sousV}</div>` : '') + (venFiltre === 'sans_bord' ? autoVentes9() : ET9() ? `<style>${ET9().CSS}</style>` : '') + `<div class="barre5 barre6">${impN || aExp31() ? `<span class="etq-pt impn6-pt">${impN}${boutonEtq9()}</span>` : ''}<input type="search" class="cherche5" data-ven-cherche placeholder="${esc(TU('v_chercher'))}" aria-label="${esc(TU('v_chercher'))}" value="${esc(venCherche)}">${menu}</div>`;
     // 14 déc. (extension sobre) : « 5 commande(s) » répétait le nombre du filtre choisi (« Toutes 5 ») — il ne s'écrit que
     //    quand une recherche ou le menu Statut réduit la liste (un nombre qui n'est nulle part ailleurs).
     const nSeg = venFiltre === 'relancer' ? null : nF[venFiltre];
@@ -10662,7 +10613,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const lib = x.id === 'favoris' ? 'tu17_l_fav' : x.id === 'baisse' ? 'tu17_l_baisse' : 'tu17_l_jour';
     const suite = at || (pr ? TU('fv8_prochain', { h: heure17(pr) }) : x.id === 'baisse' ? TU('tu17b_plancher') : x.id === 'offres' ? TU('tu17b_offre') : x.sous ? TU(x.sous) : et.t);
     const chiffre = n != null ? `<p class="ux-chiffre" data-tu17-auj="${n}"><b>${esc(String(n))}</b><span>${esc(TU(lib))}</span></p>`
-      : d === undefined ? '' : `<p class="ux-chiffre ux-der" data-tu17-der="${d ? d.t : d === false ? 0 : ''}"><span>${esc(TU('tu17c_der'))}</span><b>${esc(d ? depuis(d.t) : '—')}</b><span>${esc(d ? (d.p ? eurosL(d.p) : '') : TU(d === false ? 'tu17c_rien' : 'tu17c_ps'))}</span></p>`;
+      : d === undefined ? '' : `<p class="ux-chiffre ux-der" data-tu17-der="${d ? d.t : d === false ? 0 : ''}"><span>${esc(TU('tu17c_der'))}</span><b>${esc(d ? depuis(d.t) : d === null ? '—' : '')}</b><span>${esc(d ? (d.p ? eurosL(d.p) : '') : TU(d === false ? 'tu17c_rien' : 'tu17c_ps'))}</span></p>`;
     return `<li class="ux-vive" ${attrs17(x, et)} data-on>${ouvre17(x)}<div class="ux-h">${ico17(TU17_I[x.id])}<p class="ux-ph"${ph.n ? ' data-tu17-puce' : ''}>${ph.h}</p>${sw}</div>${chiffre}`
       + `<p class="ux-suite"${at ? ' data-tu17-attend' : ''}><i class="tu17-o" aria-hidden="true"></i><span>${esc(suite || '')}</span><span class="ux-r">${esc(TU('acx_regler'))} ›</span></p></li>`;
   }
@@ -15894,9 +15845,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    l'âge de la lecture dessous, « Créer une annonce » (le seul plein) à droite. Plus rien de ça dans la barre d'outils.
   function teteAnn9(e) {
     const a = listes && listes.annonces; if (!a || listes.plateforme !== 'vinted') return '';
-    const n = a.statuts && Number.isFinite(Number(a.statuts.en_vente)) ? Number(a.statuts.en_vente) : null;
+    const v = annVus9, enL = !v || v.enLigne, n = enL ? (a.statuts && Number.isFinite(Number(a.statuts.en_vente)) ? Number(a.statuts.en_vente) : null) : v.su ? v.n : null;   // « en ligne » = le statut ; sinon la liste affichée
     const cre = pageMontree6('publier', e) ? `<button type="button" class="vu-btn vu-plein cre9" data-onglet-b="publier">${icoAnn6('plus9')}<span>${esc(TU('ann9_creer'))}</span></button>` : '';
-    return `<header class="ux-tete at9" data-at9="${n == null ? '' : n}"><div><strong>${n == null ? '—' : esc(TU(n === 1 ? 'at9_en_ligne_1' : 'at9_en_ligne', { n: n.toLocaleString('fr-FR') }))}</strong><span class="ux-s">${a.lu ? `<span data-ann-lu="${esc(String(a.lu))}"${a.relecture ? ' data-ann-relecture=""' : ''}>${esc(TU('ann9_lu_m', { d: depuis(a.lu) }))}${a.relecture ? esc(TU('lw_relecture')) : ''}</span>` : ''}</span></div>${cre}</header>`;
+    return `<header class="ux-tete at9" data-at9="${n == null ? '' : n}"><div><strong>${n == null ? '—' : esc(TU(enL ? (n === 1 ? 'at9_en_ligne_1' : 'at9_en_ligne') : n === 1 ? 'a_n_articles_1' : 'a_n_articles', { n: n.toLocaleString('fr-FR') + (!enL && v.plus ? '+' : '') }))}</strong><span class="ux-s">${a.lu ? `<span data-ann-lu="${esc(String(a.lu))}"${a.relecture ? ' data-ann-relecture=""' : ''}>${esc(TU('ann9_lu_m', { d: depuis(a.lu) }))}${a.relecture ? esc(TU('lw_relecture')) : ''}</span>` : ''}</span></div>${cre}</header>`;
   }
   // « À regarder » : ce que VRM a LU et qui demande un geste (brouillons, qui dorment, sans favori, en double) — en cartes, chacune SON geste d'avant.
   function regarderAnn9(a, toutes, gestes) {
