@@ -81,7 +81,7 @@ export default {
   "tete.relire": "Jetzt neu lesen",
   "tete.chercher": "Suchen (Nr., Nutzername, Sendung…)",
   "tete.notifs": "Benachrichtigungen",
-  "tete.notifsN": "Benachrichtigungen · {n} ungelesen",
+  "tete.notifsN": {"one": "Benachrichtigungen · {n} ungelesen", "other": "Benachrichtigungen · {n} ungelesen"},
   "cn.nonLue1": "{n} ungelesen hier",
   "cn.nonLuesN": "{n} ungelesen hier",
   "cn.dejaDans": "Schon anderswo gezählt: {liste}",

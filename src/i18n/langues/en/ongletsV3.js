@@ -243,6 +243,10 @@ export default {
   "v4.ecart.memeMoment": "at the same point",
   "v4.pm.zeroLu": "Balance read on Vinted",
   "v4.pm.zeroIlYa": {"one": "Balance read {n} day ago", "other": "Balance read {n} days ago"},
+  "v4.ecart.vsSemHeure": "vs last week, same time",
+  "v4.pm.aRelire": "Re-read · {date}",
+  "v4.pm.aRelireAide": "Last balance read on {date}. Open vinted.fr with the extension to re-read it.",
+  "v4.pm.aJourSur": {"one": "Up to date: {n} of {m}", "other": "Up to date: {n} of {m}"},
   "v4.courbe.auj": "today",
   "v4.courbe.semaine": "Sold per day, this week, Monday to Sunday",
   "v4.courbe.cette": "This week",
@@ -368,4 +372,9 @@ export default {
   "ra.lotARelier": "{n} items to link",
   "ra.domicile": "Home delivery",
   "ra.autresRembourses": "Refunded · {n}",
+  "v4.aj.manque": "not read: {noms}",
+  "v4.aj.raisonColis": "parcels not read",
+  "v4.aj.raisonAnnonces": "listings not read",
+  "v4.ind.negatifListe": "Negative profit: {quand}",
+  "v4.dv.pasRelues": "sales not read"
 };

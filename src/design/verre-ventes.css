@@ -149,6 +149,12 @@
   :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] > .vrm-rangee-bord :is(button, a) { height: 36px !important; min-height: 36px !important; }
   :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] [data-cout-vente="ligne"] :is([data-cout-vente-saisir], [data-prix-propose]) { min-height: 36px !important; height: 36px !important; }
 }
+/* (29 déc., revue Ventes n° 16) Au DOIGT (tablette, écran tactile de 1024 px et plus) : « Imprimer », « Générer le bordereau » et la
+   puce « Prix d'achat ? » gardent 44 px (§7) — les 36 px ci-dessus sont pour la souris seulement. */
+@media (min-width: 1024px) and (pointer: coarse) {
+  :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] > .vrm-rangee-bord :is(button, a) { height: 44px !important; min-height: 44px !important; }
+  :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] [data-cout-vente="ligne"] :is([data-cout-vente-saisir], [data-prix-propose]) { min-height: 44px !important; height: 44px !important; }
+}
 /* De 1024 à 1279 px, le titre n'a plus la place d'une colonne de 240 px (banc bureau-chargement) : la colonne des actions
    garde 168 px, et la puce passe SOUS « Imprimer » quand les deux sont là (la ligne et « Déposé » enjambent les deux étages). */
 @media (min-width: 1024px) and (max-width: 1279px) {

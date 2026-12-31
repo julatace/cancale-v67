@@ -19,6 +19,7 @@
 // Trois états pour la lecture des ventes : `undefined` en cours · `null` pas su · liste.
 import { preuveAcheteur, phraseRefus } from './rattachement.js';
 import { jourParis } from './regleFiche.js';   // (24 déc., vitesse) la part légère : sans le gabarit des e-mails
+import { sansFormule } from '../celluleCsv.js';   // (29 déc., revue Ventes n° 28)
 import { modeEnvoiCompte } from './modeEnvoi.js';   // (11 déc., lot factures-pro-11dec) automatique / « Me demander », par compte
 
 const txt = (v) => String(v == null ? '' : v).trim();
@@ -185,7 +186,8 @@ export function trousNumerotation(rows) {
 }
 // Le CSV du registre : point-virgule, virgule décimale, BOM (Excel et Numbers l'ouvrent).
 const eur = (c) => (c == null ? '' : (c / 100).toFixed(2).replace('.', ','));
-const cell = (v) => { const s = String(v == null ? '' : v); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+// (29 déc., revue Ventes n° 28) le nom tapé par l'acheteur n'est jamais une formule (src/celluleCsv.js)
+const cell = (v) => { const s = sansFormule(v == null ? '' : v); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const REGIMES = { franchise: 'Franchise (293 B)', marge: 'Marge (297 A)', normal: 'TVA' };
 const motEnvoi = (l) => (l.annuleePar ? `annulée par ${l.annuleePar}` : !l.envoi ? 'pas envoyée' : l.envoi.etat === 'envoyee' ? 'envoyée' : l.envoi.etat === 'incertaine' ? 'incertaine' : l.envoi.etat === 'en-cours' ? 'en cours' : 'pas envoyée');
 export const ENTETES_CSV = ['Numéro', 'Type', 'Date d’émission', 'Date de la vente', 'Client', 'Désignation', 'Total HT', 'TVA', 'Total TTC', 'Régime de TVA', 'Annule la facture', 'Envoi', 'Envoyée le', 'Transaction Vinted'];

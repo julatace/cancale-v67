@@ -145,4 +145,14 @@ export function nomCompteLie(c) {
   return `n° ${String(c.id).slice(0, 8)}`;
 }
 
-export const LIBELLE_ETAT = Object.freeze({ banni: 'Banni', delie: 'Délié', ouvert: 'Ouvert', jamais: 'Jamais lu', 'a-relire': 'À relire', lu: 'Lu' });
+export const LIBELLE_ETAT = Object.freeze({ banni: 'Banni', delie: 'Délié', ouvert: 'Ouvert', jamais: 'Jamais lu', 'a-relire': 'À relire', lu: 'Lu', passu: '—', lecture: '…' });
+// (29 déc., revue-parametres #23) La pastille d'état dans la langue de l'app (`cl.etat.<etat>`, 5 langues) ; le serveur : français.
+export const libelleEtat = (etat) => (LIBELLE_ETAT[etat] ? motCompte(`cl.etat.${etat}`, LIBELLE_ETAT[etat]) : '');
+// (29 déc., revue-parametres #7) L'état d'un compte Leboncoin se juge sur la LECTURE de « Mes annonces » (`annoncesLues`) : une
+// session vue n'est pas des annonces lues ⇒ « Ouvert » (onglet ouvert) ou « À relire », jamais « Lu ».
+export function etatCompteLbc(c, maintenant = Date.now()) {
+  if (!c) return 'jamais';
+  if (c.annoncesLues != null) return etatCompteLie({ ouvert: c.ouvert, lu: c.annoncesLues, maintenant });
+  if (c.ouvert) return 'ouvert';
+  return ts(c.lu) != null ? 'a-relire' : 'jamais';
+}

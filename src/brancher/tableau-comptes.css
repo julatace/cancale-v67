@@ -40,7 +40,9 @@
   .n-tc-detail { display: flex; flex-direction: column; gap: 10px; padding: 0 0 12px 40px; }
   .n-tc-etiq { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 10px; font-size: 12px; font-weight: 600;
     white-space: nowrap; background: var(--n-gris-fond); color: var(--n-encre-2); box-shadow: none; }   /* (21 déc.) tuile 10, sans anneau ni capsule */
-  .n-tc-etiq[data-tc-etiq="geste"] { background: var(--n-encre); color: var(--n-carte); box-shadow: none; font-weight: 700; }
+  /* (30 déc., revue onboarding) « À faire » : gris fond, encre en gras — comme `.n-br-etiq[data-br-etiq="afaire"]`. Plus d'aplat d'encre :
+     c'est la matière du bouton plein (UN par écran), une étiquette ne se touche pas. */
+  .n-tc-etiq[data-tc-etiq="geste"] { background: var(--n-gris-fond); color: var(--n-encre); box-shadow: none; font-weight: 700; }
   .n-tc-etiq[data-tc-etiq="attente"] { background: var(--n-gris-fond); color: var(--n-encre); box-shadow: none; }
   .n-tc-etiq[data-tc-etiq="passu"] { background: transparent; box-shadow: none; border: 0; padding: 0; color: var(--n-encre-2); }   /* « Pas su » : du texte simple */
 

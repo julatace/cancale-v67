@@ -40,14 +40,16 @@ function Montant({ valeur, montant, attrs = null }) {
 }
 
 // Une étape : son numéro, son titre, UNE phrase, son contenu, son « Pourquoi ? ».
-function Etape({ n, cle, titre, phrase, pourquoi = null, fait = false, children, attrs = null }) {
+// (29 déc., revue) `garde` : la phrase est la SEULE chose que dit l'étape (pas de bouton) — l'ordinateur, qui tait les phrases du cadre
+// « Déclarer », la garde (graphes.css `.n-dg-phrase:not(.is-garde)`) : « Déclarable à partir du … », « Rien à recopier encore ».
+function Etape({ n, cle, titre, phrase, pourquoi = null, fait = false, garde = false, children, attrs = null }) {
   return (
     <section className={cx('n-dg-etape', fait && 'is-fait')} data-dg-etape={cle} aria-labelledby={`dg-t-${cle}`} {...(attrs || {})}>
       <header className="n-dg-tete">
         <span className="n-dg-num" aria-hidden="true">{fait ? <IconeV3 nom="coche" taille={14}/> : n}</span>
         <div className="n-dg-tete-txt">
           <h3 className="n-dg-titre" id={`dg-t-${cle}`}>{titre}</h3>
-          {phrase ? <p className="n-dg-phrase" data-dg-phrase="">{phrase}</p> : null}
+          {phrase ? <p className={cx('n-dg-phrase', garde && 'is-garde')} data-dg-phrase="" data-dg-phrase-garde={garde ? '' : undefined}>{phrase}</p> : null}
         </div>
       </header>
       {children ? <div className="n-dg-corps">{children}</div> : null}
@@ -122,17 +124,22 @@ function Reste({ T, montant }) {
   // (27 déc., Julien : « aucune rigueur ») Un prix d'achat qui manque n'est pas une dépense : le reste attend, ce qui est sûr tient dans des carrés.
   if (!R.complet) return <CadreT titre={titre} classe="is-reste" droite={prix} attrs={{ 'data-dg-reste': '', 'data-dg-recu': String(C(R.recu)) }}><p className="gx-val"><b>—</b><span className="gx-couv">{tr('q4.pasCalculable')}</span></p>
     <Carres attrs={{ 'data-dg-achats-an': AA && AA.total != null ? String(Math.round(AA.total * 100)) : '' }} L={[[tr('dg.t.recuC'), eur(C(R.recu)), tr('q4.nVentes', { n: R.n })], ...(R.sansCotis ? [] : [[tr('dg.t.cotis'), R.cotisations == null ? '—' : '≈ ' + eur(C(R.cotisations)), '']]), achatsCarre,
-      ...(R.charges > 0 ? [[tr('dg.t.depenses'), eur(C(R.charges)), '']] : []), [tr('q4.benefConnu'), R.sur ? eur(C(R.sur.v)) : '—', R.sur ? `${nombre(R.sur.n)}\u00a0/\u00a0${nombre(R.n)}` : '']]}/></CadreT>;
+      ...(R.charges > 0 ? [[tr('dg.t.depenses'), eur(C(R.charges)), '']] : []), [tr('q4.benefConnu'), R.sur ? eur(C(R.sur.v)) : '—', R.sur ? `${nombre(R.sur.n)}\u00a0/\u00a0${nombre(R.nBenef != null ? R.nBenef : R.n)}` : '']]}/></CadreT>;
   const ca = C(R.recu), fin = C(R.reste), L = [{ k: 'recu', t: tr('dg.t.recuC'), v: ca, sous: tr('q4.nVentes', { n: R.n }), a: 0, b: ca }];
   let x = ca; const moins = (k, t, v) => { if (!(v > 0)) return; L.push({ k, t, v: -v, a: x - v, b: x }); x -= v; };
-  moins('achats', tr('dg.t.achatsVendus'), C(R.achats));   // (28 déc.) le coût des articles VENDUS (la règle du bénéfice), nommé comme tel moins('frais', tr('dg.t.frais'), C(R.frais)); moins('depenses', tr('dg.t.depenses'), C(R.charges)); if (!R.sansCotis) moins('cotis', tr('dg.t.cotis'), C(R.cotisations));
+  // (28 déc.) le coût des articles VENDUS (la règle du bénéfice), nommé comme tel. (29 déc., revue) Les trois retraits suivants étaient
+  // tombés dans ce commentaire : la cascade montrait Reçu − Achats = un Reste qui ne s'additionnait pas (banc declarer-guide, somme data-r).
+  moins('achats', tr('dg.t.achatsVendus'), C(R.achats));
+  moins('frais', tr('dg.t.frais'), C(R.frais));
+  moins('depenses', tr('dg.t.depenses'), C(R.charges));
+  if (!R.sansCotis) moins('cotis', tr('dg.t.cotis'), C(R.cotisations));
   L.push({ k: 'reste', t: tr('dg.t.resteC'), v: fin, a: Math.min(0, fin), b: Math.max(0, fin) });
   const mx = Math.max(1, ca), p = (c) => `${Math.max(0, Math.min(100, (c / mx) * 100))}%`;
   return <CadreT titre={titre} classe="is-reste" droite={prix} attrs={{ 'data-dg-reste': String(fin), 'data-dg-recu': String(ca) }}><ul className="gx-reste">{L.map((l) => <li key={l.k} data-r={l.k}><span>{l.t}{l.sous ? <small>{l.sous}</small> : null}</span><i aria-hidden="true"><u style={{ left: p(l.a), width: p(l.b - l.a) }}/></i><b>{eur(l.v)}</b></li>)}</ul></CadreT>;
 }
 function Seuils({ T, montant }) {
   const S = T.seuils; if (!S) return null;
-  const rond = (v) => montant(v).replace(/[.,]\d\d(?=\s*€|\u00a0€|\u202f€)/, ''), l = (k, q) => ({ k, nom: tr('dg.t.' + k), v: Math.min(100, Math.max(0, q.pct || 0)), ecrit: `${nombre(q.pct || 0, { maximumFractionDigits: 1 })}\u00a0%`, sous: `${rond(S.ca)} / ${rond(q.max)}${S.partiel ? ' · ' + tr('gx.partielC') : ''}` });
+  const rond = (v) => montant(v).replace(/[.,]\d\d(?=\s*€|\u00a0€|\u202f€)/, ''), l = (k, q) => ({ k, nom: tr('dg.t.' + k), v: Math.min(100, Math.max(0, q.pct || 0)), ecrit: `${nombre(q.pct || 0, { maximumFractionDigits: 1 })}\u00a0%`, sous: `${rond(S.ca)} / ${rond(q.max)}${q.prorata ? ' · ' + tr('dg.t.prorata') : ''}${S.partiel ? ' · ' + tr('gx.partielC') : ''}` });   // (29 déc., revue) le seuil du pourcentage, prorata nommé
   return <CadreT titre={tr('dg.t.seuils', { a: String(S.an) })} classe="is-seuils" attrs={{ 'data-dg-seuils': '' }}><Barres aria={tr('dg.t.seuils', { a: String(S.an) })} max={100} L={[l('plafond', S.plafond), l('tva', S.tva)]}/></CadreT>;
 }
 
@@ -182,7 +189,7 @@ export default function DeclarerGuide({ D, montant }) {
       </header>
 
       {/* 1 · LE MONTANT À DÉCLARER */}
-      <Etape n={num()} cle="montant" titre={tr('dg.e1.titre')} phrase={enCours ? tr('dg.e1.phraseEnCours') : tr('dg.e1.phrase')} pourquoi={D.pqMontant}>
+      <Etape n={num()} cle="montant" titre={tr('dg.e1.titre')} phrase={enCours ? tr('dg.e1.phraseEnCours') : tr('dg.e1.phrase')} garde={enCours || !D.copier} pourquoi={D.pqMontant}>
         <p className="n-dg-case" data-dg-case="">{D.caseNom}</p>
         <div className="n-dg-ligne-montant" data-dg-ca={cts(D.ca)} data-urssaf-ligne="ca" data-eur={D.ca == null ? '' : String(D.ca)}>
           <Montant valeur={D.ca} montant={montant} attrs={{ 'data-dg-ca-val': '' }}/>
@@ -232,6 +239,9 @@ export default function DeclarerGuide({ D, montant }) {
           <span className="n-dg-moyen">{D.cotis == null ? '—' : montant(D.cotis)}</span>
           <span className="n-dg-taux-bloc"><span className="n-dg-taux" data-dg-taux="">{tr('dg.e3.taux', { taux: D.taux })}</span><span className="n-dg-regime" data-dg-regime="">{D.regimeNom}</span></span>
         </div>
+        {/* (29 déc., revue) Montant partiel ⇒ les cotisations aussi, marquées partielles (sans « ≥ » ; le manque est NOMMÉ sous le montant,
+            une fois — le même nombre ne s'écrit pas deux fois). */}
+        {D.partiel && D.cotis != null ? <p className="n-dg-couv" data-dg-cotis-couv="">{tr('gx.partielC')}</p> : null}
       </Etape>
 
       {/* 4 · OÙ DÉCLARER */}
@@ -243,7 +253,8 @@ export default function DeclarerGuide({ D, montant }) {
 
       {/* 5 · J'AI DÉCLARÉ */}
       <Etape n={num()} cle="declarer" titre={tr('dg.e5.titre')} fait={!!D.confirme && !D.declarer && !confTete}
-        phrase={D.declarer ? tr('dg.e5.phrase') : D.confirme && !confTete ? tr('dg.e5.phraseFait') : D.ouvreLe ? tr('dg.e5.pasEncore', { date: D.ouvreLe }) : ''} pourquoi={tr('dg.e5.pq')}>
+        phrase={D.declarer ? tr('dg.e5.phrase') : D.confirme && !confTete ? tr('dg.e5.phraseFait') : D.ouvreLe ? tr('dg.e5.pasEncore', { date: D.ouvreLe }) : ''}
+        garde={!D.declarer && !(D.confirme && !confTete)} pourquoi={tr('dg.e5.pq')}>
         {D.confirme && !confTete ? <p className="n-dg-confirme" data-dg-confirme={D.confirme.ym}><IconeV3 nom="coche" taille={16}/><span>{D.confirme.texte}</span></p> : null}
         {D.declarer ? <div className="n-dg-geste"><BoutonBlanc icone={<IconeV3 nom="coche" taille={18}/>} onClick={D.declarer.onClick}
           attrs={{ 'data-dg-declare': D.declarer.ym, 'data-urssaf-cest-declare': D.declarer.ym, 'data-fu-geste': '' }}>{D.declarer.libelle}</BoutonBlanc></div> : null}

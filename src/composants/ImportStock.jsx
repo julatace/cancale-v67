@@ -19,6 +19,9 @@ const CHAMPS_TR = ['marque', 'taille', 'annonce', 'lien', 'vente', 'description'
 
 const LIGNES_AFFICHEES = 150;
 const prixTexte = (p) => (p ? `${p} €` : '—');
+// (29 déc., revue vinted-annonces) Le prix de vente importé, au format de SA langue (« 45,50 € », « €45.50 ») ; illisible ⇒ tel quel.
+const euroLocal = (v) => { const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); if (!Number.isFinite(n)) return String(v);
+  try { return new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR' }).format(n); } catch (_) { return String(v) + ' €'; } };
 const dateTexte = (d) => { if (!d) return ''; const x = new Date(d + 'T12:00:00'); return isNaN(x) ? d : x.toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' }); };
 const nomEtat = (e) => tr('pp17.imp.etat.' + e);   // conflit · double · averifier · ecartee
 const nouvelId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -31,7 +34,7 @@ function MetaLigne({ mode, l }) {
   const r = l.rec || {};
   const morceaux = mode === 'ventes'
     ? [dateTexte(r.date), r.plateforme && r.plateforme !== 'Autre' ? r.plateforme : r.site, r.versement ? tr('pp17.imp.recueLe', { d: dateTexte(r.versement) }) : '', r.ref ? tr('pp17.imp.ref', { r: r.ref }) : '']
-    : [r.brouillon ? tr('imps.brouillon') : '', r.vente ? tr('imps.venteA', { p: String(r.vente) }) : '', Array.isArray(r.photos) && r.photos.length ? tr('imps.nPhotos', { n: r.photos.length }) : '', r.etat, r.marque, r.taille ? tr('imps.taille', { t: r.taille }) : '', r.date ? tr('pp17.imp.acheteLe', { d: dateTexte(r.date) }) : '', r.emplacement, r.identites && r.identites.length ? tr('imps.annonceIdentifiee') : '', r.notes];
+    : [r.brouillon ? tr('imps.brouillon') : '', r.vente ? tr('imps.venteA', { p: euroLocal(r.vente) }) : '', Array.isArray(r.photos) && r.photos.length ? tr('imps.nPhotos', { n: r.photos.length }) : '', r.etat, r.marque, r.taille ? tr('imps.taille', { t: r.taille }) : '', r.date ? tr('pp17.imp.acheteLe', { d: dateTexte(r.date) }) : '', r.emplacement, r.identites && r.identites.length ? tr('imps.annonceIdentifiee') : '', r.notes];
   if (l.etat === 'averifier') morceaux.push(l.raison);
   return (
     <span className="vrm-imps-meta">

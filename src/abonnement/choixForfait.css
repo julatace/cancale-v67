@@ -29,7 +29,8 @@
 [data-offres-vitrine] .vf-formule .vrm-plan-bascule-choix:focus-visible { outline: 2px solid var(--vf-vif); outline-offset: -2px; }
 /* 44 px au doigt, et dans SON bouton (sans position, la zone de « Annuel » recouvrait tout le haut : « Prolonger » passait à l’année). */
 [data-offres-vitrine] .vf-formule .vrm-plan-bascule-choix::after { inset: -2px 0; }
-[data-offres-vitrine] .vf-formule .vrm-plan-bascule-tag { all: unset; font-size: 13px; font-weight: 600; color: var(--vf-vif); }
+/* (29 déc., revue abonnement) Le bleu-vert ne dit QU'UNE chose, la carte allumée : « 2 mois offerts » en gris, comme la bascule publique. */
+[data-offres-vitrine] .vf-formule .vrm-plan-bascule-tag { all: unset; font-size: 13px; font-weight: 600; color: var(--vf-gris); }
 
 /* Les boutons de l'écran : contour partout ; un seul plein, celui qui paie ou lance l'essai. */
 [data-offres-vitrine] .vf-btn { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--vf-bord); font-size: 16px; line-height: 20px; font-weight: 600; text-align: center; color: var(--vf-encre); transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out; }
@@ -40,7 +41,7 @@
 [data-offres-vitrine] .vf-petit { margin: 0; font-size: 13px; line-height: 19px; color: var(--vf-gris); }
 
 /* ── Payer : UN panneau sous les cartes, pour l'offre choisie (les cartes gardent leur hauteur). ── */
-[data-offres-vitrine] .vf-payer { display: grid; gap: 16px; margin-top: 20px; padding: 24px 20px; border-radius: 10px; border: 1px solid var(--vf-vif-trait); background: var(--vf-carte); scroll-margin: 90px; cursor: default; }
+[data-offres-vitrine] .vf-payer { display: grid; gap: 16px; margin-top: 20px; padding: 24px 20px; border-radius: 10px; border: 1px solid var(--vf-bord); background: var(--vf-carte); scroll-margin: 90px; cursor: default; }
 [data-offres-vitrine] .vf-payer-t { margin: 0; font-size: 19px; line-height: 26px; font-weight: 650; letter-spacing: -.015em; color: var(--vf-encre); }
 [data-offres-vitrine] .vf-payer-t small { font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--vf-gris); }
 [data-offres-vitrine] .vf-payer-c { display: grid; gap: 14px; align-content: start; }

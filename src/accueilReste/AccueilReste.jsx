@@ -180,7 +180,7 @@ function CarteCartons({ p, onRepondre, enCours }) {
 // `numerosVrm`), aucun N° jamais donné, des articles présents sans N°. « Oui » ⇒ SON modèle s'écrit et la numérotation donne un
 // N° à chaque article déjà là (du plus ancien au plus récent, compte par compte) ; « Plus tard » ⇒ rien n'est numéroté, la
 // question ne revient pas (Paramètres → Stock → Étiquetage). Les articles publiés ensuite reçoivent leur N° tout seuls.
-function CarteDepart({ n, archive, comptes, enCours, onRepondre }) {
+function CarteDepart({ n, archive, comptes, enCours, onRepondre, surJournee = false }) {
   const [modele, setModele] = React.useState(() => lireModele(OUTILS.load(CLE_MODELE, null), OUTILS.load('vrm_num_prefixe', '')));
   const [refus, setRefus] = React.useState(null);
   const choisir = (choix) => { const r = ecrituresModele(choix, { archive }); setRefus(r.refus); if (!r.refus) setModele(lireModele(r.ecritures[0].valeur)); };
@@ -195,7 +195,9 @@ function CarteDepart({ n, archive, comptes, enCours, onRepondre }) {
         <ChoixModele valeur={modele} onChange={choisir} archive={archive} comptes={comptes} titre={false}/>
         {refus ? <p className="etq-refus" role="alert" data-depart-refus={refus}>{tr('edp.refus.' + refus, { l: archive })}</p> : null}
         <div className="etq-depart-gestes">
-          <BoutonBase variante="primaire" data-depart-oui="" disabled={enCours} onClick={() => onRepondre(true, modele)}>{tr('edp.numeroterN', { n })}</BoutonBase>
+          {/* (29 déc., revue Aujourd'hui) Sur Aujourd'hui, le plein de l'écran est le geste du jour (« Imprimer N bordereaux ») : la question
+              y garde un bouton TEINTÉ — un seul plein par écran (§7). Ailleurs (Accueil), le plein. */}
+          <BoutonBase variante={surJournee ? 'secondaire' : 'primaire'} data-depart-oui="" data-depart-plein={surJournee ? '0' : '1'} disabled={enCours} onClick={() => onRepondre(true, modele)}>{tr('edp.numeroterN', { n })}</BoutonBase>
           <BoutonBase variante="discret" data-depart-plus-tard="" disabled={enCours} onClick={() => onRepondre(false, null)}>{tr('edp.plusTard')}</BoutonBase>
         </div>
         <Pourquoi>{tr('edp.pourquoi')}</Pourquoi>
@@ -234,7 +236,7 @@ export function DepartEtiquetageJournee() {
     } catch (_) {}
     setTimeout(() => setEnCours(false), 600);
   };
-  return <div className="vrm-ar-journee" data-depart-v4=""><CarteDepart n={n} archive="B" comptes={comptes} enCours={enCours} onRepondre={repondre}/></div>;
+  return <div className="vrm-ar-journee" data-depart-v4=""><CarteDepart n={n} archive="B" comptes={comptes} enCours={enCours} onRepondre={repondre} surJournee/></div>;
 }
 
 // ── 133 · CE QUE VRM A TROUVÉ CHEZ TOI ──────────────────────────────────────

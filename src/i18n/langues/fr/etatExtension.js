@@ -49,6 +49,8 @@ export default {
   "voy.g.brancher": "Connecte l’extension à VRM",
   "voy.peut": "Ce que tu peux faire",
   "voy.aucunCompte": "Aucun compte vu par l’extension.",
+  "voy.geste.installer": "Installe l’extension, puis ouvre vinted.fr.",
+  "voy.geste.retard": "Mets l’extension à jour, puis recharge vinted.fr.",
   "voy.relu": "Relu {quand}",
   "reglages.push.deco.titre": "Compte déconnecté",
   "reglages.push.deco.desc": "Une fois par panne, jamais la nuit",
@@ -80,5 +82,10 @@ export default {
   "voy.f.achats": "Achats",
   "voy.f.messages": "Messages",
   "voy.f.avis": "Avis",
-  "voy.f.notifications": "Notifications"
+  "voy.f.notifications": "Notifications",
+  "voy.g.brancherVrm": "Brancher VRM",
+  "voy.passuGeste": "Recharge la page",
+  "verif.ext.ordiOk": "Elle vit dans un autre navigateur : tes comptes arrivent bien.",
+  "verif.ext.ordiVieille": "Sur ton ordinateur, elle est éteinte ou trop ancienne : mets-la à jour.",
+  "verif.ext.ordiMuette": "Rien lu depuis 24 h : ouvre vinted.fr sur ton ordinateur.",
 };

@@ -143,7 +143,7 @@ function HoteVendrePartout({ comptes, num, sitesVus, manquesLecture, onUneAUne, 
   const { paires, pret } = useEbayPaires(comptes);
   const k = num ? cleNum(num) : '';
   const paire = k && pret && Array.isArray(paires) ? (paires.find((p) => cleNum(p.num) === k) || null) : null;
-  const [ebayBr, setEbayBr] = React.useState(null);
+  const [ebayBr, setEbayBr] = React.useState('lecture');   // (29 déc., revue) en lecture ≠ « aucun brouillon » ; lecture ratée = null (pas su)
   React.useEffect(() => {
     let vivant = true;
     (async () => {

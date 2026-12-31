@@ -38,6 +38,9 @@ export const siteDeAchat = (a) => {
 };
 
 export const EBAY_ANNULE = /^(CancelComplete|CancelClosedWithRefund)$/;
+// (29 déc., revue vinted-achats n° 4) UN achat Vestiaire annulé ou remboursé : la règle de la case « Annulés » d'Achats
+// (src/achats/AchatsSite.jsx) ET de cette liste — un achat remboursé ne se relie jamais à un article.
+export const annuleAchatVc = (a) => /annul|cancel|rembours|refund/i.test(String((a && a.etat) == null ? '' : a.etat));
 export function achatsAutresPourRelier({ lbcAchats = null, vcAchats = null, ebayAchats = null, annulee = null } = {}) {
   const out = [];
   for (const o of (Array.isArray(lbcAchats) ? lbcAchats : [])) {
@@ -54,7 +57,7 @@ export function achatsAutresPourRelier({ lbcAchats = null, vcAchats = null, ebay
   const vc = vcAchats && typeof vcAchats === 'object' && !Array.isArray(vcAchats) ? vcAchats : {};
   for (const [id, a] of Object.entries(vc)) {
     if (!a || typeof a !== 'object' || !ID.test(txt(id))) continue;
-    if (/annul/i.test(txt(a.etat))) continue;
+    if (annuleAchatVc(a)) continue;
     out.push({ transaction_id: 'vc:' + txt(id), _site: 'vestiaire', title: txt(a.nom), date: dateOk(a.date), photo: photoOk(a.photo) || null, status: txt(a.etat), compteSite: '' });
   }
   for (const a of (Array.isArray(ebayAchats) ? ebayAchats : [])) {

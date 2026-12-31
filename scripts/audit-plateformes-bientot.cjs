@@ -345,7 +345,9 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
     const osv = sansCommentaires(lire('api/_lib/offres-serveur.js'));
     dit(/if \(plan === PLAN_ILLIMITE && !illimiteOuvertAuxClients\(\)\) return repondre\(res, 409, \{ ok: false, raison: 'bientot'/.test(osv), 'O pas d’essai 24,99 tant qu’eBay est fermé');
     const rg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
-    dit(/if \(cle === 'illimite' && !e\.proprietaire && !illimiteOuvertAuxClients\(\)\) return <button type="button" className="co-btn" disabled data-forfait-bientot=\{cle\}>\{tr\('pf\.bientot'\)\}<\/button>;/.test(rg), 'O la carte 24,99 : « Bientôt », aucun bouton Payer');
+    // (29 déc., revue abonnement) Le pied de la carte 24,99 ne porte plus un bouton mort « Bientôt » (le badge du haut le dit, contrôlé
+    // ci-dessous) : la même règle — AUCUN bouton Payer tant qu'eBay est fermé — et la carte ne se choisit pas.
+    dit(/if \(cle === 'illimite' && !e\.proprietaire && !illimiteOuvertAuxClients\(\)\) return null;/.test(rg) && /onChoix=\{\(c\) => \{ if \(!bientotIci\(c\)\) setOffreChoisie\(c\); \}\}/.test(rg), 'O la carte 24,99 : « Bientôt », aucun bouton Payer, pas choisie');
     // (26 déc., les cartes neuves de Julien : src/abonnement/CartesOffres.jsx remplacent les tuiles) « Bientôt » sur la carte elle-même, et chaque écran
     // qui vend passe SA règle `bientot` (sinon 24,99 paraîtrait ouvert tant qu’eBay est fermé).
     const co = sansCommentaires(lire('src/abonnement/CartesOffres.jsx'));

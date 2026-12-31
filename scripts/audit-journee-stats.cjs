@@ -44,7 +44,8 @@ const MUTATIONS = {
   panier_partiel: ['modele', (s) => s.replace("const entier = (x) => x.valeur != null && !x.partiel;", "const entier = (x) => x.valeur != null;")],
   heure_iso_seule: ['modele', (s) => s.replace("const n = typeof at === 'number' ? at : /^\\d+$/.test(String(at)) ? Number(at) : Date.parse(String(at));", "const n = Date.parse(String(at));")],
   // (reprise) « N sur 3 automatisations » : la règle de Paramètres (src/automatisationsEtat.js), jamais un nombre posé.
-  auto_devine: ['app', (s) => s.replace("{ n: automatisationsActives(load), sur: AUTOMATISATIONS_COMPTEES }", "{ n: 3, sur: 3 }")],
+  // (29 déc., revue automatisations n° 12) la règle UNIQUE (`automatismesAllumes`, celle du Menu et de l'écran Automatismes).
+  auto_devine: ['app', (s) => s.replace("auto = nA == null ? null : { n: nA, sur: GROUPES_AUTOMATISMES.length }", "auto = { n: 3, sur: 3 }")],
   // (21 nov.) Transporteurs : chaque délai sur des dates LUES, « — » sous 3 colis, médiane si écarts forts, inconnu à part.
   transp_date_devinee: ['transp', (s) => s.replace("const depotAt = d ? ms(d.priseAt) : null;", "const depotAt = d ? ms(d.priseAt) : (ms(venteAt) != null ? ms(venteAt) + 86400000 : null);")],
   transp_moins_de_3: ['transp', (s) => s.replace("if (n < MIN_COLIS) return { jours: null, mode: null, n, sur };", "if (n < 1) return { jours: null, mode: null, n, sur };")],
@@ -185,6 +186,16 @@ const raisonCourte = (x) => (x && x.valeur == null ? ({ pasSu: 'pas lu', achats:
   dit(FvR && FvR.attribuees.n === 1 && FvR.repartition.sans_contact === 1 && FvR.attribuees.ca === 30,
     'V2 vente obtenue = même article ET même acheteur : 333 (B3 → B3) compte, 111 vendue à un AUTRE acheteur ne compte pas', FvR && { n: FvR.attribuees.n, r: FvR.repartition });
 
+  // V3 (29 déc., revue favoris) AUCUNE ligne `favoris_reponses_*` ⇒ « rien lu » (null : la carte prend le journal), jamais « Envoyés 0 ».
+  const FvVide = P.ventesFavorisFenetre({ rowsReponses: [], releve: releveR, txn: txnR, items: {}, cle: '30', maintenant: MAINTENANT });
+  dit(FvVide === null, 'V3 aucune ligne de l’extension ⇒ null (pas su), jamais un entonnoir à zéro', FvVide && FvVide.total);
+  // V4 (29 déc.) le bénéfice d'une vente obtenue = `margesPar` (Finances) : frais pas lus ⇒ null (« au moins … sur N »), jamais 0 € de frais deviné ;
+  // une vente dont la transaction n'est pas lue n'est pas jetée : `nonJugees`, « au moins ».
+  const releveB = [{ plateforme: 'Vinted', id: 't4', ts: D(11, 21, 14), eur: 100, achat: 60, frais: null }, { plateforme: 'Vinted', id: 't9', ts: D(11, 21, 15), eur: 20 }];
+  const FvB = P.ventesFavorisFenetre({ rowsReponses: rowsR, releve: releveB, txn: txnR, items: {}, cle: '30', maintenant: MAINTENANT });
+  dit(FvB && FvB.attribuees.n === 1 && FvB.attribuees.benefice === null && FvB.attribuees.beneficePartiel === true, 'V4 frais pas lus ⇒ bénéfice « — » (la règle de Finances), jamais 40 € avec 0 € de frais', FvB && FvB.attribuees);
+  dit(FvB && FvB.nonJugees === 1 && FvB.attribuees.auMoins === true, 'V4 une vente sans transaction lue ⇒ comptée à part, « au moins »', FvB && { nj: FvB.nonJugees, am: FvB.attribuees.auMoins });
+
   console.log('\n── U. Une source par chiffre');
   const vrai = proprietaire(LIGNES, { brut: (B, L) => ({ valeur: 33.3, partiel: true, couverture: '1 sur 2', n: 2 }) });
   const SF = P.statsFenetre({ cle: '7', valeur: vrai, evenements: EV, lignes: LIGNES, itemDeTx: (tx) => ITEM[tx] || null, releve: null, regles: { delaisPar: SV.delaisPar, margesPar: SV.margesPar }, raisonCourte,
@@ -310,8 +321,10 @@ const raisonCourte = (x) => (x && x.valeur == null ? ({ pasSu: 'pas lu', achats:
   // (12 déc., une-verite) les types sont la liste rendue par `etatAutomatisations` (une entrée `{ cle: … }` par type) ; avant, un `n++` par type.
   const corpsEtat = (autoSrc.match(/export function etatAutomatisations\([^)]*\) \{([\s\S]*?)\n\}/) || [])[1] || '';
   const nTypes = corpsEtat ? (corpsEtat.match(/\{ cle: '/g) || []).length : (autoSrc.match(/\bn\+\+/g) || []).length;
-  dit(/function StatsPilotageApp[\s\S]{0,1200}\{ n: automatisationsActives\(load\), sur: AUTOMATISATIONS_COMPTEES \}/.test(app) && /AUTOMATISATIONS_COMPTEES = (\d+)/.test(autoSrc) && Number(autoSrc.match(/AUTOMATISATIONS_COMPTEES = (\d+)/)[1]) === nTypes,
-    `E4 « N sur M automatisations » : N = \`automatisationsActives\` (la rangée de Paramètres), M = les ${nTypes} types que cette règle compte`);
+  // (29 déc., revue automatisations n° 12) N = `automatismesAllumes` (LA règle du Menu, de Paramètres et de l'écran Automatismes),
+  //    M = les groupes qu'elle compte (`GROUPES_AUTOMATISMES`) ; « pas su » ⇒ la rangée se tait (jamais « 0 »).
+  dit(/function StatsPilotageApp[\s\S]{0,1600}const nA = automatismesAllumes\(load, bleamDeAuto\); auto = nA == null \? null : \{ n: nA, sur: GROUPES_AUTOMATISMES\.length \}/.test(app) && /export function automatismesAllumes\(/.test(autoSrc) && /export const GROUPES_AUTOMATISMES = /.test(autoSrc) && nTypes >= 0,
+    `E4 « N sur M automatisations » : N = \`automatismesAllumes\` (la règle du Menu et de l’écran Automatismes), M = ses groupes`);
   console.log(`\n${ko ? '❌' : '✅'} audit-journee-stats${MUT ? ' [MUTATION=' + MUT + ']' : ''} : ${ok} verts, ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });

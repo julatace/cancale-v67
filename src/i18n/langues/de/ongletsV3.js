@@ -243,6 +243,10 @@ export default {
   "v4.ecart.memeMoment": "zum gleichen Zeitpunkt",
   "v4.pm.zeroLu": "Saldo bei Vinted gelesen",
   "v4.pm.zeroIlYa": {"one": "Saldo vor {n} Tag gelesen", "other": "Saldo vor {n} Tagen gelesen"},
+  "v4.ecart.vsSemHeure": "ggü. Vorwoche, gleiche Zeit",
+  "v4.pm.aRelire": "Neu lesen · {date}",
+  "v4.pm.aRelireAide": "Letzter Saldo gelesen am {date}. Öffne vinted.fr mit der Erweiterung, um ihn neu zu lesen.",
+  "v4.pm.aJourSur": {"one": "Aktuell: {n} von {m}", "other": "Aktuell: {n} von {m}"},
   "v4.courbe.auj": "heute",
   "v4.courbe.semaine": "Verkauft pro Tag, diese Woche, Montag bis Sonntag",
   "v4.courbe.cette": "Diese Woche",
@@ -368,4 +372,9 @@ export default {
   "ra.lotARelier": "{n} Artikel zu verknüpfen",
   "ra.domicile": "Hauszustellung",
   "ra.autresRembourses": "Erstattet · {n}",
+  "v4.aj.manque": "nicht gelesen: {noms}",
+  "v4.aj.raisonColis": "Pakete nicht gelesen",
+  "v4.aj.raisonAnnonces": "Anzeigen nicht gelesen",
+  "v4.ind.negatifListe": "Negativer Gewinn: {quand}",
+  "v4.dv.pasRelues": "Verkäufe nicht gelesen"
 };

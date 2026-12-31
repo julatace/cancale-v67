@@ -215,9 +215,14 @@ export function dernierVu(brut, genre) {
 // Le journal de l'extension (src/capteNotif/arrivee.js `fusionner` : { p, c, s, id, t }) ⇒ [{ genre, id, t }]. Une identité
 // par élément (une conversation = une ligne, même si trois messages y sont arrivés) ; une sorte sans écran « Nouveau » est
 // laissée (refus, numéros, versements).
+// ⚠️ (29 déc., revue coque) Les genres `ventes`, `messages`, `achats`, `retraits`, `expedier`, `annonces` sont ceux de l'espace VINTED
+// (GENRES_ESPACE.vinted) : une entrée d'un AUTRE site (message Leboncoin, achat Vestiaire, vente eBay…) n'y entre jamais — elle
+// allumait « Vinted · Messages 1 » pour un message Leboncoin. Seules les ventes Leboncoin et Vestiaire ont un genre de leur site ;
+// le reste d'un autre site se tait (la règle préfère se taire qu'allumer sur un doute).
 export function genreDuJournal(e) {
   if (!e || typeof e !== 'object') return null;
-  if (e.s === 'ventes') return e.p === 'leboncoin' ? 'leboncoin' : e.p === 'vestiaire' ? 'vestiaire' : 'ventes';
+  if (e.s === 'ventes') return e.p === 'leboncoin' ? 'leboncoin' : e.p === 'vestiaire' ? 'vestiaire' : e.p === 'vinted' ? 'ventes' : null;
+  if (e.p !== 'vinted') return null;
   return ({ codes: 'retraits', bordereaux: 'expedier', achats: 'achats', messages: 'messages', offres: 'messages', annonces: 'annonces' })[e.s] || null;
 }
 export function journalVersGenres(entrees) {

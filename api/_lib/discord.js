@@ -254,7 +254,7 @@ function pageAilleurs(res, range, frag, ou, code, langue = 'fr') {
   res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'");
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.end('<!doctype html><html lang="' + L + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>VRM · Discord</title>'
-    + '<style>:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0d0f;color:#d6d6db;font:16px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;padding:16px}'
+    + '<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d0d0f;color:#d6d6db;font:16px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;padding:16px}'
     + '.c{max-width:420px;background:#0d0d0f;border:1px solid #2d2d30;border-radius:16px;padding:28px 24px}'
     + 'h1{font-size:20px;margin:0 0 10px;color:#fff}p{margin:0 0 20px}.code{font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:4px;margin:0 0 20px;color:#fff}a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:28px;background:#fff;color:#0d0d0f;text-decoration:none;font-weight:600}</style></head>'
     + '<body><div class="c" data-discord-ailleurs="' + (range ? 'range' : 'pas-range') + '"><h1>' + titre + '</h1><p>' + texte + '</p>' + (codeLu ? '<div class="code" data-discord-code="">' + codeLu + '</div>' : '') + '<a href="' + lien + '">' + T.ouvrir + '</a></div></body></html>');

@@ -12,7 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { useBrancher } from '../brancher/useBrancher.js';
-import { load, lireTout, enTeteSession, useAbonnementLu, lireCapturesDetail } from '../App.jsx';
+import { load, enTeteSession, useAbonnementLu, SUPABASE_URL, sbAuth } from '../App.jsx';
 import { etatAbonnement } from '../abonnement/etatAbonnement.js';
 import { CLE_ROLES_COMPTES } from '../rolesComptes.js';
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
@@ -31,33 +31,37 @@ export async function lirePreuvesPremiersPas() {
 }
 // (28 déc., audit 5.818) Relu au retour sur VRM et au signal de l'extension (src/relireAuRetour.js) : le geste se fait dans un
 // AUTRE onglet, l'étape restait « à faire ». Une relecture ratée ne fait pas oublier ce qu'on savait.
-function useLu(lire, actif) {
+function useLu(lire, actif, ext = 'maj') {
   const [v, setV] = React.useState(undefined);
   React.useEffect(() => {
     if (!actif) return undefined;
     let mort = false;
     const tour = (force) => Promise.resolve().then(() => lire(force)).then((x) => { if (!mort) setV((avant) => (x == null ? (avant === undefined ? null : avant) : x)); }, () => { if (!mort) setV((avant) => (avant === undefined ? null : avant)); });
     tour(false);
-    const arreter = surRetour(() => tour(true));
+    const arreter = surRetour(() => tour(true), { ext });
     return () => { mort = true; arreter(); };
   }, [actif]); // eslint-disable-line react-hooks/exhaustive-deps
   return v;
 }
 
-// (24 déc., nouvel-utilisateur — audit : « onglet vinted.fr ✓ constaté » sans extension) La preuve d'un onglet vinted.fr ouvert
-// pour un compte est une lecture de SON dressing, de SES ventes ou de SES achats : le profil seul (vu une fois, `harvest_*_profile`) ne prouve
-// pas que l'extension lit ce compte. `{ uid: ms }` · undefined on lit · null pas su (la même forme que `lus`).
-export function lusDressingVentes(d) {
-  if (!d || typeof d !== 'object') return null;
-  const out = {};
-  for (const m of [d.annonces, d.ventes, d.achats]) if (m && typeof m === 'object') for (const [k, v] of Object.entries(m)) { const t = Number(v); if (t > 0 && (!out[k] || t > out[k])) out[k] = t; }
-  return out;
+// (24 déc., nouvel-utilisateur) La preuve d'un compte Vinted lu : SON dressing, SES ventes ou SES achats (le profil seul ne prouve
+// rien). (30 déc., revue onboarding) La règle vit dans src/brancher/compteLu.js (Brancher VRM, le parcours et le voyant la lisent
+// aussi) et la lecture est CELLE de `useBrancher` (une seule lecture, plus deux lectures forcées en double à chaque signal).
+export { lusCompteVinted as lusDressingVentes } from '../brancher/compteLu.js';
+export async function lireKopsUne() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.${MOTIF_LIGNES_TIERS}&select=id&limit=1`, { headers: sbAuth(), cache: 'no-store' });
+    if (!r.ok) return null;
+    const l = await r.json();
+    return Array.isArray(l) ? l : null;
+  } catch (_) { return null; }
 }
 export function usePremiersPas({ comptesVinted, ecarte = () => false, actif = true }) {
   const br = useBrancher({ comptesVinted, ecarte });
-  const kops = useLu(() => lireTout(`id=like.${MOTIF_LIGNES_TIERS}&select=id`).then((l) => (Array.isArray(l) ? l : null)), actif);
-  const emails = useLu(lirePreuvesPremiersPas, actif);
-  const lusVinted = useLu((force) => lireCapturesDetail(force ? { force: true } : undefined).then(lusDressingVentes), actif);
+  // (30 déc., revue onboarding) Kops : savoir s'il en existe UNE suffit (`limit=1`, plus la pagination de toutes les lignes) ;
+  // les e-mails (une fonction serverless) ne se relisent qu'au retour sur l'onglet, jamais à chaque signal de l'extension.
+  const kops = useLu(() => lireKopsUne(), actif);
+  const emails = useLu(lirePreuvesPremiersPas, actif, false);
   const abo = useAbonnementLu();
   const etapesBr = br.etat && Array.isArray(br.etat.etapes) ? br.etat.etapes : [];
   const plateformes = lirePlateformes(load(CLE_PLATEFORMES, null));
@@ -67,7 +71,7 @@ export function usePremiersPas({ comptesVinted, ecarte = () => false, actif = tr
     plateformes: plateformes ? plateformes.sites : null,
     vinted: comptesVinted === undefined ? undefined : Array.isArray(comptesVinted) ? comptesVinted.filter((a) => a && !ecarte(String(a.vinted_user_id))) : null,
     roles: load(CLE_ROLES_COMPTES, {}) || {},
-    lus: lusVinted,
+    lus: br.lus,
     leboncoin: br.listes ? br.listes.leboncoin : undefined,
     vestiaire: br.listes ? br.listes.vestiaire : undefined,
     ebay: br.listes ? br.listes.ebay : undefined,

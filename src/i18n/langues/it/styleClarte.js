@@ -81,7 +81,7 @@ export default {
   "tete.relire": "Rileggi ora",
   "tete.chercher": "Cerca (N°, utente, tracking…)",
   "tete.notifs": "Notifiche",
-  "tete.notifsN": "Notifiche · {n} non lette",
+  "tete.notifsN": {"one": "Notifiche · {n} non letta", "other": "Notifiche · {n} non lette"},
   "cn.nonLue1": "{n} non letta qui",
   "cn.nonLuesN": "{n} non lette qui",
   "cn.dejaDans": "Già contate altrove: {liste}",

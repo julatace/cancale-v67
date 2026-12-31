@@ -104,7 +104,10 @@ export function archiverTraites(g,garder,maintenant){
   const l=g.jobs.map(j=>({j,e:etatTraite(j,maintenant)})).filter(x=>x.e).sort((a,b)=>(a.e==='x'?0:1)-(b.e==='x'?0:1)||age(a.j)-age(b.j)).slice(0,g.jobs.length-garder);
   if(!l.length)return false;
   const t=g.traites&&typeof g.traites==='object'?{...g.traites}:{};
-  for(const {j,e} of l)if(e!=='x')t[j.id]=[Number(j.traiteLe||j.envoyeLe)||null,e];
+  // 29 déc. (revue favoris) la RAISON est archivée avec l'état ([heure, état, raison]) : un favori sauté pour « autre personne »
+  // ne devient jamais « déjà une conversation » une fois archivé.
+  const entree=(j,e)=>{const h=Number(j.traiteLe||j.envoyeLe)||null,r=typeof j.raison==='string'&&/^[a-z_]{2,40}$/.test(j.raison)?j.raison:'';return r?[h,e,r]:[h,e];};
+  for(const {j,e} of l)if(e!=='x')t[j.id]=entree(j,e);
   const partis=new Set(l.map(x=>x.j));
   g.traites=t;g.jobs=g.jobs.filter(j=>!partis.has(j));
   return true;
@@ -112,7 +115,7 @@ export function archiverTraites(g,garder,maintenant){
 export const traitesDe=g=>Object.entries(g&&g.traites&&typeof g.traites==='object'?g.traites:{}).filter(([,v])=>Array.isArray(v));
 const NOM_TRAITE={e:'envoye',i:'ignore',v:'verifie',q:'incertain',r:'refuse'};
 // Pour la liste : les 500 plus récents archivés restent dits « déjà contacté » (par l'identité article:personne), sans rien d'autre.
-const vueTraites=g=>traitesDe(g).filter(([,v])=>NOM_TRAITE[v[1]]).sort((a,b)=>(Number(b[1][0])||0)-(Number(a[1][0])||0)).slice(0,500).map(([id,v])=>({id,notificationId:null,etat:NOM_TRAITE[v[1]],lot:'archive',...(v[0]?{traiteLe:v[0],...(v[1]==='e'?{envoyeLe:v[0]}:{})}:{}),...(v[1]==='r'?{ecrits:1}:{})}));
+const vueTraites=g=>traitesDe(g).filter(([,v])=>NOM_TRAITE[v[1]]).sort((a,b)=>(Number(b[1][0])||0)-(Number(a[1][0])||0)).slice(0,500).map(([id,v])=>({id,notificationId:null,etat:NOM_TRAITE[v[1]],lot:'archive',...(v[0]?{traiteLe:v[0],...(v[1]==='e'?{envoyeLe:v[0]}:{})}:{}),...(v[1]==='r'?{ecrits:1}:{}),...(typeof v[2]==='string'&&v[2]?{raison:v[2]}:{})}));
 export function vueFile(d,owner){
   const g=d?.groupes?.[owner];
   const auto=vueAuto(d,g);

@@ -171,7 +171,7 @@ async function controles(A, G) {
   dit(/resumePorteMonnaie\(pc,/.test(lire('src/ecrans/Comptabilite.jsx')), 'Aujourd’hui : la même somme');
   // (28 déc., constats app-chiffres.json) Ce qui vit dans la coque, la route du widget et l'écran « Argent à venir ».
   { const co = lire('src/ecrans/Compta.jsx'), v4 = lire('src/natif/ecrans/ArgentV4.jsx');
-    dit(/const vendu = duCote\(venduT, cote\), recu = duCote\(recuT, cote\)/.test(co) && /V\.jours = parJour\(vendu, recu, V\.cle\)/.test(co) && /ecrireLocal\(CLE_COTE, x\)/.test(co), 'C9 Argent : carrés, listes et barres d’un côté viennent des MÊMES lignes filtrées ; le choix est retenu sur l’appareil');
+    dit(/const vendu = duCote\(venduT, cote\), recu = (?:recuT && !versLus && cote !== 'ebay' \? null : )?duCote\(recuT, cote\)/.test(co) && /V\.jours = parJour\(vendu, recu, V\.cle\)/.test(co) && /ecrireLocal\(CLE_COTE, x\)/.test(co), 'C9 Argent : carrés, listes et barres d’un côté viennent des MÊMES lignes filtrées ; le choix est retenu sur l’appareil');
     dit(/\{unCote \? <BlocCote /.test(v4) && /data-arg-cote-choix/.test(v4), 'C10 Argent : sur un seul côté, rien qui mêle les sites (Par site, Ce qui sort, À venir, autres graphiques) ; le choix Vinted · eBay · Les deux en tête'); }
   dit(/annPasLus:annKO\.map\(/.test(app), 'K5 la coque publie les comptes aux annonces pas lues (`annPasLus`) avec « en ligne »');
   { const r = /const relireVentesCompte = async[\s\S]*?\n {4}\};/.exec(app); dit(!!r && /setAnnoncesTick\(/.test(r[0]), 'K7 une vente relue sur un compte relance le calcul de la coque : « Finalisé », le CA par compte et les vendues suivent « Vendu »'); }

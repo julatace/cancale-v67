@@ -91,3 +91,4 @@ export function resumePorteMonnaie(parCompte, garde = null, sur = null) {
   const ats = L.map((x) => Number(x.at)).filter((t) => t > 0), jours = L.map((x) => x.jours).filter((j) => Number.isFinite(j)), m = Number.isInteger(sur) && sur >= L.length ? sur : null;
   return { attente: somme('attente'), dispo: somme('dispo'), n: L.length, m, partiel: m != null && L.length < m, at: ats.length ? Math.min(...ats) : null, jours: jours.length ? Math.max(...jours) : null, parCompte: L };
 }
+// (29 déc.) `PM_FRAIS_MS` (24 h, en tête du fichier) : un solde n'est celui d'AUJOURD'HUI que lu depuis moins de 24 h.

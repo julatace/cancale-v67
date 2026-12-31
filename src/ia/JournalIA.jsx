@@ -1,6 +1,7 @@
 // ── « CE QUE L'IA A FAIT » (27 déc., Julien : « On doit voir tout ce que l'IA fait ») ─────────────────────────────────
 // Un écran de l'app (`?tab=ia`) : chaque action, la plus récente d'abord — quoi, pour quel article, ce qu'elle a écrit, et la
 // suite PROUVÉE (envoyé, mis dans la fiche). Un toucher déplie ce qu'elle a LU et chaque champ écrit. Règles : ./journalIa.js.
+import { comptesVisibles } from '../automatisations/regle.js';
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Page } from '../natif/index.js';
@@ -19,6 +20,9 @@ import { relireSiVisible } from '../rythmeLectures.js';
 import { stableParContenu } from '../memoPartage.js';
 import './journalIa.css';
 
+// (29 déc., revue automatisations n° 39) « 1 restante » / « 2 restantes » choisi par les règles de SA langue (Intl.PluralRules) :
+// 0 est singulier en français, pluriel en espagnol et en italien (« quedan 0 de 50 »). Les deux clés restent (l'extension les recopie).
+const unReste = (n) => { try { return new Intl.PluralRules(localeCourante()).select(Number(n) || 0) === 'one'; } catch (_) { return Number(n) === 1; } };
 const minuit = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const quand = (t) => { try { const h = new Date(t).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); return String(localeCourante()).startsWith('fr') ? h.replace(':', '\u00a0h\u00a0') : h; } catch (_) { return ''; } };
 const majuscule = (t) => t.charAt(0).toLocaleUpperCase(localeCourante()) + t.slice(1);
@@ -44,7 +48,7 @@ function CoupOeil({ envoyes, decisions, uids, nomDe }) {
         <div><small>{tr('favav.envoyes')}</small><b data-ij-n="envoyes">{nombre(envoyes)}</b></div>
         <div><small>{tr('iaC.v.prevus')}</small><b data-ia18-n="prevus">{nombre(R && R.prevues.length)}</b></div>
         <div><small>{tr('iaC.v.atoi')}</small><b data-ia18-n="atoi">{nombre(R && R.atoi.length)}</b></div>
-        <div><small>{tr('iaC.v.reste')}</small>{q && q.gratuit ? <b data-mot="" data-ia18-reste="gratuite">{tr('iaC.v.sanslimite')}</b> : q && q.reste && q.reste.length ? q.reste.map((x) => <b key={x.quoi} data-ia18-reste={x.quoi} data-ia18-reste-n={x.reste} data-ia18-reste-t={x.t}>{tr(x.reste <= 1 ? 'iaC.v.q.resteSur1' : 'iaC.v.q.resteSur', { n: nombre(x.reste), t: nombre(x.t) })} <em>{tr('iaC.v.q.' + x.quoi)}</em></b>) : <b data-ia18-reste="">—</b>}</div>
+        <div><small>{tr('iaC.v.reste')}</small>{q && q.gratuit ? <b data-mot="" data-ia18-reste="gratuite">{tr('iaC.v.sanslimite')}</b> : q && q.reste && q.reste.length ? q.reste.map((x) => <b key={x.quoi} data-ia18-reste={x.quoi} data-ia18-reste-n={x.reste} data-ia18-reste-t={x.t}>{tr(unReste(x.reste) ? 'iaC.v.q.resteSur1' : 'iaC.v.q.resteSur', { n: nombre(x.reste), t: nombre(x.t) })} <em>{tr('iaC.v.q.' + x.quoi)}</em></b>) : <b data-ia18-reste="">—</b>}</div>
       </div>
     </div>
   );
@@ -158,7 +162,8 @@ function Action({ x, ouverte, basculer, decision }) {
 }
 
 export default function JournalIA({ load = (k, d) => d, comptes = [], labels = {}, lireFavorisAuto = null, onRegler = null }) {
-  const uids = React.useMemo(() => { let caches = []; try { caches = (load('vinted_accounts_hidden', []) || []).map(String); } catch (_) { caches = []; } return (Array.isArray(comptes) ? comptes : []).map((c) => String(c.vinted_user_id || '')).filter((u) => /^\d{1,20}$/.test(u) && !caches.includes(u)); }, [comptes, load]);
+  // (29 déc.) LA règle des comptes retirés, partagée avec l'écran Automatismes (`comptesVisibles`).
+  const uids = React.useMemo(() => comptesVisibles(comptes, load).map((c) => String(c.vinted_user_id || '')).filter((u) => /^\d{1,20}$/.test(u)), [comptes, load]);
   const nomDe = (u) => { const c = (comptes || []).find((x) => String(x.vinted_user_id) === String(u)); return (labels && labels[u]) || (c && (c.login || c.username)) || '—'; };
   const [dec, setDec] = React.useState(undefined), cleU = uids.join(',');
   // (29 déc., revue messages) Relues par LA règle des lectures (relireSiVisible : ralenties sans geste, reprises au retour) ; un contenu

@@ -42,8 +42,14 @@ export default {
     "other": "{n} ventes {site} pas encore datées"
   },
   "dg.m.aDaterVinted": "L’extension la récupère, vinted.fr ouvert.",
-  "dg.m.aDaterLbc": "Une date à poser à la main.",
-  "dg.m.aDaterSous": "Comptée le jour où l’argent est reçu.",
+  "dg.m.aDaterLbc": {
+    "one": "L’extension la date en lisant « Mes transactions » sur leboncoin.fr.",
+    "other": "L’extension les date en lisant « Mes transactions » sur leboncoin.fr."
+  },
+  "dg.m.aDaterSous": {
+    "one": "Comptée le jour où l’argent est reçu.",
+    "other": "Comptées le jour où l’argent est reçu."
+  },
   "dg.m.nc": {
     "one": "{n} vente {site} non comptée",
     "other": "{n} ventes {site} non comptées"
@@ -54,8 +60,14 @@ export default {
   "dg.nc.pro-pas-lu": "Prix pas encore lu.",
   "dg.nc.prix-pas-lu": "Prix pas encore lu.",
   "dg.nc.montant-pas-sur": "Montant pas sûr.",
-  "dg.nc.pas-datee": "Pas encore datée.",
-  "dg.nc.autre": "Pas comptée pour l’instant.",
+  "dg.nc.pas-datee": {
+    "one": "Pas encore datée.",
+    "other": "Pas encore datées."
+  },
+  "dg.nc.autre": {
+    "one": "Pas comptée pour l’instant.",
+    "other": "Pas comptées pour l’instant."
+  },
   "dg.m.pasLu": "{site} pas encore lu",
   "dg.m.pasLuSous": "Ses ventes ne sont pas comptées.",
   "dg.m.ventes": "Montant pas encore calculé",
@@ -70,6 +82,7 @@ export default {
   "dg.e3.taux": "{taux} %",
   "dg.e3.pq": "{ca} × {taux} % = {cotis}. Le taux vient de ton profil : cotisations sociales et formation professionnelle, plus l’impôt libératoire ou l’ACRE si tu les as indiqués. L’URSSAF affiche le montant exact à payer.",
   "dg.e3.pqSans": "Taux réglé : {taux} %. Les cotisations se calculent dès que le montant est connu.",
+  "dg.e3.pqPartiel": "{ca} × {taux} % = {cotis}, sur les ventes déjà comptées (une partie n’est pas encore dedans). L’URSSAF affiche le montant exact à payer.",
   "dg.regime": "{statut} · {activite}",
   "dg.activite.vente": "achat-revente",
   "dg.activite.services": "prestations de services",
@@ -105,5 +118,18 @@ export default {
   "dg.ventes.phrase": "VRM calcule, ça arrive ici.",
   "dg.ventes.geste": "Ouvrir Ventes",
   "dg.aucune.titre": "Aucune échéance à venir",
-  "dg.aucune.phrase": "Rien à déclarer pour l’instant."
+  "dg.aucune.phrase": "Rien à déclarer pour l’instant.",
+  "dg.nj.rythme": "Déclaration URSSAF : choisis ton rythme",
+  "dg.nj.rythmeSous": "Chaque mois ou chaque trimestre ? VRM ne le devine pas.",
+  "dg.nj.aujourdhui": "aujourd’hui",
+  "dg.nj.demain": "demain",
+  "dg.nj.dans": {"one": "dans {n} jour", "other": "dans {n} jours"},
+  "dg.nj.proche": "Déclaration URSSAF {periode} à faire avant le {date} ({quand})",
+  "dg.nj.nouveau": "Déclaration URSSAF {periode} à faire avant le {date}",
+  "dg.nj.sansMontant": "Le montant se calcule dans Ventes (ouvre-le une fois).",
+  "dg.nj.montant": "{ca} reçus · cotisations ≈ {cotis}",
+  "dg.nj.montantPrecompte": "{ca} à déclarer hors précompte · cotisations ≈ {cotis}",
+  "dg.nj.partiel": "une partie pas encore dedans",
+  "dg.nj.dac7": "{site} : bientôt transmis aux impôts (DAC7)",
+  "dg.nj.dac7Sous": {"one": "Encore {n} vente ou {m} cette année. {site} te demandera tes informations fiscales : c’est une déclaration, pas un impôt.", "other": "Encore {n} ventes ou {m} cette année. {site} te demandera tes informations fiscales : c’est une déclaration, pas un impôt."}
 };

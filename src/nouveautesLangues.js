@@ -84,6 +84,36 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ogni articolo del lotto, ovunque', 'Il suo numero, il titolo, la taglia, senza aprire nulla.'],
     de: ['Jeder Artikel des Pakets, überall', 'Seine Nummer, sein Titel, seine Größe, ohne etwas zu öffnen.'],
   },
+  'ebay-brouillons-gardes': {
+    en: ['eBay: a sold item is never sent again', 'Drafts and scheduling check your sales before sending.'],
+    es: ['eBay: un artículo vendido ya no vuelve a salir', 'Borradores y programación comprueban tus ventas antes de enviar.'],
+    it: ['eBay: un articolo venduto non riparte più', 'Bozze e programmazione controllano le vendite prima di inviare.'],
+    de: ['eBay: Verkaufte Artikel gehen nicht mehr raus', 'Entwürfe und Planung prüfen deine Verkäufe vor dem Senden.'],
+  },
+  'annonces-pas-lu-nomme': {
+    en: ['Listings: the unread site is named', 'And an eBay profit says “before fees”.'],
+    es: ['Anuncios: el sitio sin leer se nombra', 'Y un beneficio de eBay dice «antes de comisiones».'],
+    it: ['Annunci: il sito non letto è nominato', 'E un utile eBay dice «prima delle commissioni».'],
+    de: ['Anzeigen: die ungelesene Seite wird genannt', 'Und ein eBay-Gewinn sagt „vor Gebühren“.'],
+  },
+  'reponse-proposee-sure': {
+    en: ['Messages: a safer suggested reply', 'Never on your purchases; online AI on your tap.'],
+    es: ['Mensajes: una respuesta propuesta más segura', 'Nunca en tus compras; la IA en línea con tu toque.'],
+    it: ['Messaggi: una risposta proposta più sicura', 'Mai sui tuoi acquisti; l’IA online al tuo tocco.'],
+    de: ['Nachrichten: ein sichererer Antwortvorschlag', 'Nie bei deinen Käufen; Online-KI auf deinen Tipp.'],
+  },
+  'aujourdhui-revue-chiffres': {
+    en: ['Today: every figure says why', 'A “—” gives its reason, the late account is named.'],
+    es: ['Hoy: cada cifra dice por qué', 'Un «—» da su motivo, la cuenta atrasada se nombra.'],
+    it: ['Oggi: ogni cifra dice perché', 'Un «—» dà il suo motivo, l’account in ritardo è nominato.'],
+    de: ['Heute: jede Zahl sagt, warum', 'Ein „—“ nennt seinen Grund, das verspätete Konto wird genannt.'],
+  },
+  'aujourdhui-chaque-site': {
+    en: ['Today: each site opens its own list', 'A sale or “Online” opens the list of its site.'],
+    es: ['Hoy: cada sitio abre su lista', 'Una venta o «En línea» abre la lista de su sitio.'],
+    it: ['Oggi: ogni sito apre il suo elenco', 'Una vendita o «Online» apre l’elenco del suo sito.'],
+    de: ['Heute: jede Seite öffnet ihre Liste', 'Ein Verkauf oder „Online“ öffnet die Liste seiner Seite.'],
+  },
   'vente-lot-articles': {
     en: ['A bundle unfolds into its items', 'Each item: its number, its price, its share of the bundle.'],
     es: ['Un lote se despliega en sus artículos', 'Cada artículo: su número, su precio, su parte del lote.'],

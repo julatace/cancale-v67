@@ -70,6 +70,14 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'achats-une-rangee', date: '2026-12-30', titre: 'Achats : un achat par ligne', phrase: 'Six onglets ; la photo en couleur, le point et le transporteur.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'planche-teal', date: '2026-12-30', titre: 'Boutons et interrupteurs, un seul dessin', phrase: 'Le teal dit ce qui est allumé ou choisi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'legal-quatre-langues', date: '2026-12-30', titre: 'Tous les documents légaux, dans ta langue', phrase: 'Mentions légales, cookies et rétractation traduits ; le français fait foi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (29 déc., revue eBay · Annonces) un brouillon vendu ailleurs, ou aux ventes pas lues, ne part plus vers eBay.
+  { id: 'ebay-brouillons-gardes', date: '2026-12-29', titre: 'eBay : un article vendu ne repart plus', phrase: 'Brouillons et programmation vérifient tes ventes avant d’envoyer.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (29 déc., revue messages) La réponse proposée : jamais quand il achète, le texte d'une offre lu en entier, l'IA en ligne sur SON toucher.
+  { id: 'reponse-proposee-sure', date: '2026-12-29', titre: 'Messages : une réponse proposée plus sûre', phrase: 'Jamais sur tes achats ; l’IA en ligne sur ton toucher.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (29 déc., revue Aujourd'hui) Chaque chiffre touché ouvre le même chiffre ; « — » dit pourquoi.
+  { id: 'aujourdhui-revue-chiffres', date: '2026-12-29', titre: 'Aujourd’hui : chaque chiffre dit pourquoi', phrase: 'Un « — » dit sa raison, le compte en retard est nommé.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (29 déc., coutures-aujourdhui — Julien : « la vente eBay qui renvoyait sur Vinted ») Chaque toucher d'Aujourd'hui ouvre la liste de SON site.
+  { id: 'aujourdhui-chaque-site', date: '2026-12-29', titre: 'Aujourd’hui : chaque site ouvre sa liste', phrase: 'Une vente ou « En ligne » ouvre la liste de son site.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., lot vente-lot — Julien : « une vente avec 2 articles … relier à 2 numéros pour bien faire la compta ») La ligne d'un
   // lot montre les photos empilées et se déplie en ses articles : N° par identité, prix affiché, part du lot au prorata.
   { id: 'vente-lot-articles', date: '2026-12-29', titre: 'Un lot se déplie en ses articles', phrase: 'Chaque article : son N°, son prix, sa part du lot.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lot-voir]' },
@@ -93,6 +101,8 @@ export const NOUVEAUTES = Object.freeze([
   // (29 déc., lot notif-retraits — Julien : « c'est pareil pour les retraits », « des statistiques des retraits par jour ») Une notification
   // « Colis retiré — vu sur … » par achat retiré, et les retraits par jour en tête de Achats → Retirés.
   { id: 'notif-retraits', date: '2026-12-29', titre: 'Colis retiré : VRM dit où il l’a vu', phrase: 'Une notification par retrait, et les retraits par jour.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rj]' },
+  // (29 déc., revue vinted-annonces) Annonces : chaque site pas lu est nommé en pied ; un bénéfice sans commission connue le dit.
+  { id: 'annonces-pas-lu-nomme', date: '2026-12-29', titre: 'Annonces : le site pas lu est nommé', phrase: 'Et un bénéfice eBay dit « avant frais ».', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., v18-stats — Julien : « dans les marques, j'aimerais bien pouvoir choisir ») Statistiques : choisir une marque, chaque carte dit sa période.
   { id: 'stats-dates', date: '2026-12-29', titre: 'Statistiques : choisis tes dates', phrase: 'Raccourcis ou du … au …, chaque carte suit.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   { id: 'stats-marque-choisie', date: '2026-12-29', titre: 'Statistiques : les chiffres d’une marque', phrase: 'Touche une marque : ventes, prix moyen, bénéfice.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },

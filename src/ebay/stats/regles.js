@@ -24,6 +24,7 @@
 import { stockQuiDort, rotationStock, tauxVenteMois, delaisPar, margesPar, minuitLocal } from '../../statsVentes.js';
 import { heureJourParis } from '../commandesCompte.js';
 import { jourParis } from '../../dateParis.js';   // (22 déc. soir) le jour du CSV à l'heure de Paris (audit-dates-paris)
+import { sansFormule } from '../../celluleCsv.js';   // (29 déc., revue) aucune cellule d'export n'est une formule
 
 const J = 86400000;
 const str = (v) => String(v == null ? '' : v).trim();
@@ -360,7 +361,7 @@ export function comparerSites(releve, de, a, sites = ['Vinted', 'eBay']) {
 
 // ── L'EXPORT CSV ─────────────────────────────────────────────────────────────
 // Une ligne par commande de la période ; « pas su » = cellule vide (jamais 0) ; séparateur « ; », virgule décimale.
-const cel = (v) => { const s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const cel = (v) => { const s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : sansFormule(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 export function csvStats(lignes, de, a, entetes) {
   const h = entetes || ['date', 'commande', 'compte', 'article', 'pays', 'vente', 'recu', 'frais', 'pub', 'achat', 'benefice', 'rembourse'];
   const rows = [h.map(cel).join(';')];

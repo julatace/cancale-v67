@@ -25,5 +25,8 @@ export default {
   "menu.deconnexion": "Sign out",
   "menu.etat": "Action status",
   "menu.ouvrirCompte": "Menu and account",
-  "menu.chercher": "Search"
+  "menu.chercher": "Search",
+  "menu.aVoir": "Something to see",
+  "menu.pasCharge": "The Menu could not load.",
+  "menu.reessayer": "Try again"
 };

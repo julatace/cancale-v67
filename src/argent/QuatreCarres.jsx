@@ -15,7 +15,7 @@ import './quatre.css';
 export function Plus({ ouvrir, fermer, nom, children }) {
   const [ouvert, setOuvert] = React.useState(false);
   return <>
-    <button type="button" className="q4-plus" data-q4-plus={nom} aria-expanded={ouvert ? 'true' : 'false'} onClick={() => setOuvert((v) => !v)}>{ouvert ? fermer : ouvrir}</button>
+    <button type="button" className="q4-plus sb-lien" data-q4-plus={nom} aria-expanded={ouvert ? 'true' : 'false'} onClick={() => setOuvert((v) => !v)}>{ouvert ? fermer : ouvrir}</button>
     {ouvert ? children : null}
   </>;
 }
@@ -77,7 +77,7 @@ function ListeCarre({ x, montant, periode, fermer }) {
           <span><b>{l.titre || (pm ? l.compte : [l.site, l.compte].filter(Boolean).join(' · '))}</b><small>{[l.ts ? (pm ? heureLue(l.ts) : jourDe(l.ts)) : '', pm || !l.titre ? '' : [l.site, l.compte].filter(Boolean).join(' · '), l.sansDate ? tr('q4.sansMois') : ''].filter(Boolean).join(' · ')}</small></span>
           <b className="q4-m">{montant(l.c / 100)}</b>
         </li>))}</ul> : null}
-      {L && L.length > n ? <button type="button" className="q4-suite" onClick={() => setN((v) => v + 200)}>{tr('q4.suite', { n: L.length - n })}</button> : null}
+      {L && L.length > n ? <button type="button" className="q4-suite sb-lien" onClick={() => setN((v) => v + 200)}>{tr('q4.suite', { n: L.length - n })}</button> : null}
       <p className="q4-dit">{tr('q4.dit.' + X.cle)}</p>
     </Feuille>
   );

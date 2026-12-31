@@ -7,7 +7,8 @@
 .q4-mot { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--n-encre-2); }
 .q4-n { font-size: clamp(19px, 5.4vw, 28px); line-height: 1.2; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .q4-n small { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--n-encre-2); }
-.q4-s { min-height: 16px; font-size: 12px; line-height: 16px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (29 déc., revue argent-resume n° 12) La ligne du dessous dit le manque NOMMÉ (« au moins · 2 comptes sur 3 ») : elle passe à la ligne, jamais coupée. */
+.q4-s { min-height: 16px; font-size: 12px; line-height: 16px; color: var(--n-encre-2); overflow-wrap: anywhere; }
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { .q4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } .q4 .q4-c { min-height: 122px; padding: 16px 18px; } .q4-n { font-size: clamp(20px, 2vw, 28px); } }
 /* (28 déc., bancs v18) « 123 456,00 € » était coupé à 1024 px (134 px dans 132) : à l'ordinateur, le montant d'un carré suit la largeur
    de SON carré (28 px au plus, comme avant à 1512), jamais coupé. (29 déc.) Sous la règle de la coque (src/coque.js), comme les quatre colonnes. */
@@ -22,9 +23,11 @@
 .q4-l li > span b { font-size: 14px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
 .q4-l small { font-size: 12px; line-height: 17px; color: var(--n-encre-2); }
 .q4-m { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.q4-suite { width: 100%; min-height: 44px; margin-top: 10px; border: 1px solid rgb(127 127 127 / .3); border-radius: 6px; background: transparent; color: var(--n-encre); font: 500 14px/20px inherit; font-size: 14px; cursor: pointer; }
+/* (29 déc., revue argent-resume n° 10 et 11) « Voir les N autres », « Plus de graphiques », « Plus d'analyses » : la forme LIEN (`.sb-lien`), jamais
+   une barre grise pleine largeur ; la police de la page (`font: … inherit` est invalide : la déclaration entière était jetée). */
+.q4-suite { min-height: 44px; margin-top: 6px; padding: 0; border: 0; background: transparent; color: var(--n-encre); font-family: inherit; font-weight: 500; font-size: 15px; line-height: 20px; cursor: pointer; }
 .q4-dit { margin: 14px 0 0; font-size: 13px; line-height: 19px; color: var(--n-encre-2); }
-.q4-plus { width: 100%; box-sizing: border-box; min-height: 44px; margin: 14px 0 20px; padding: 0 16px; border: 1px solid rgb(127 127 127 / .3); border-radius: 6px; background: transparent; color: var(--n-encre); font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; }
+.q4-plus { display: flex; box-sizing: border-box; min-height: 44px; margin: 6px 0 8px; padding: 0; border: 0; background: transparent; color: var(--n-encre); font-size: 15px; font-weight: 500; font-family: inherit; cursor: pointer; }
 .q4-lu { margin: 0 0 8px; min-height: 20px; font-size: 14px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .n-dg-carres { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; margin: 12px 0; }
 .n-dg-carres > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 14px; border: 1px solid rgb(127 127 127 / .3); border-radius: 8px; }
@@ -55,7 +58,7 @@
 /* (28 déc.) l'écart avec la période d'avant (vert = hausse seule, gris sinon) et la petite courbe du carré */
 .q4 .q4-mot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }   /* (30 déc., onglets-v3 V1) la ligne a la hauteur de sa petite courbe (22) avant qu'elle n'arrive : les cases passaient de 138 à 140 px */
 .q4 .q4-mini { flex: none; color: var(--n-encre-2); opacity: .8; }
-.q4 .q4-ev { min-height: 16px; font-size: 12px; line-height: 16px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.q4 .q4-ev { min-height: 16px; font-size: 12px; line-height: 16px; color: var(--n-encre-2); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .q4 .q4-ev[data-signe="+"] { color: var(--n-vert, #17744A); font-weight: 600; }
 .q4 .q4-ev i { font-style: normal; font-size: 10px; }
 /* (28 déc., v18-visuel2) Pendant la lecture : la place des points « Vendu et reçu » (titre, dessin, légende) et celle du côté, tenues — les

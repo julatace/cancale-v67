@@ -1,6 +1,7 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
 import ecran_ebayInnov from './it/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
 import ecran_coupDoeil from './it/coupDoeil.js';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
+import ecran_revue_ebay_annonces from './it/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
 import ecran_propositions101 from './it/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './it/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './it/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -130,6 +131,7 @@ import ecran_journee from './it/journee.js';
 import ecran_confort from './it/confort.js';   // (14 nov., lots 117–130) confort et sécurité
 import ecran_studio from './it/studio.js';   // (14 nov.) Studio bleu clair : le disque et l'éventail
 import ecran_emails_mail from './it/emailsMail.js';   // (19 nov.) E-mails comme Mail, « Relier ma boîte » accompagné
+import ecran_emails_revue29 from './it/emailsRevue29.js';   // (29 déc.) revue de l'écran E-mails : Aperçu, Journal, Adresses traduits
 import ecran_design_v2 from './it/designV2.js';   // (17 nov.) le nouveau design, en essai
 import ecran_argent_v2 from './it/argentV2.js';   // (17 nov., phase 2) Argent et Paramètres, nouveau design
 import ecran_v2_ventes from './it/v2ventes.js';   // (17 nov.) Ventes, nouveau design (phase 2)
@@ -173,6 +175,7 @@ import ecran_sneakers from './it/sneakers.js';   // (28 nov.) « Sneakers » : r
 import ecran_transp_depenses from './it/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_taches from './it/taches.js';   // (26 déc.) la liste de tâches
 import ecran_finitions28 from './it/finitions28.js';   // (28 déc.) finitions : « Passer » de la bienvenue
+import ecran_colis_revue2 from './it/colisRevue2.js';   // (30 déc., revue colis n° 2) Ventes → À envoyer, feuille d’impression, alertes
 import ecran_file_actions from './it/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './it/aDistance.js';
 import ecran_etiquetage_vendeur from './it/etiquetageVendeur.js';   // (22 déc.) l'écran Étiquetage
@@ -194,6 +197,7 @@ import ecran_connexions_ext from './it/connexions.js';   // (24 nov.) « Connexi
 import tout_supprimer from './it/toutSupprimer.js';   // (1er déc.) « Tout supprimer » un compte Vinted
 import ecran_apresFinale from './it/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './it/styleClarte.js';
+import ecran_coqueRevue from './it/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
 import ecran_moinsTexte from './it/moinsTexte.js';
 import ecran_revueUx from './it/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './it/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
@@ -254,6 +258,7 @@ import ecran_ebaylecture from './it/ebayLecture.js';   // (30 nov., lot ebay-com
 import ecran_offres_auto_sites from './it/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_messageVenteSource from './it/messageVenteSource.js';   // (9 déc., lot message-vente-source)
 import ecran_ebayauto from './it/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
+import ecran_revue_ebay_cmd29 from './it/revueEbayCommandes.js';   // (29 déc.) revue eBay › Commandes : textes passés par tr()
 import ecran_ebayReglagesVente from './it/ebayReglagesVente.js';   // (9 déc., lot ebay-reglages-vente) Réglages de vente eBay
 import ecran_ebayDirect from './it/ebayDirect.js';   // (4 déc., lot ebay-temps-reel) eBay en direct
 import ecran_ebayLitiges24 from './it/ebayLitiges24.js';   // (24 déc., lot ebay-litiges)
@@ -468,9 +473,13 @@ import ecran_stats_sites from './it/statsSites.js';   // (17 déc.) statistiques
 import ecran_arret_visible from './it/arretVisible.js';   // (23 déc., ext. 5.794) « Tout arrêter » se voit partout
 import ecran_train_app7 from './it/trainApp7.js';   // (24 déc.) textes des modules partagés (trOu)
 import ecran_brancher_claude from './it/brancherClaude.js';   // (28 déc., lot v18-mcp) brancher Claude (lecture seule)
+import ecran_revue_vinted_achats29 from './it/revueVintedAchats29.js';   // (29 déc.) revue vinted-achats : textes des corrections
+import ecran_abonnement_revue29 from './it/abonnementRevue29.js';   // (29 déc.) revue de l'écran Abonnement : textes passés par tr()
+import ecran_revue_parametres29 from './it/revueParametres29.js';   // (29 déc.) revue de Paramètres : textes passés par tr()
 import ecran_revue_achats29 from './it/revueAchats29.js';
 import ecran_lancement30 from './it/lancement30.js';   // (30 déc., lancement) Paramètres rangés, e-mails, Vinted Pro, démarrage
 import ecran_vente_lot29 from './it/venteLot29.js';   // (29 déc.) vente en lot dépliée   // (29 déc.) revue des achats : textes passés par tr()
+import ecran_revue_ventes29 from './it/revueVentes29.js';   // (29 déc.) revue de Ventes · Vinted : textes passés par tr()   // (29 déc.) revue des achats : textes passés par tr()
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -1030,7 +1039,7 @@ export default {
   "reglages.alertes.desc": "Un banner per vendite e fatture, quando l’app è aperta.",
   "reglages.alertes.lib": "Avvisi nell’app",
   "reglages.appareils.lib": "Dispositivi connessi",
-  "reglages.apparence.desc": "Chiaro, scuro, come il dispositivo, o scuro la sera.",
+  "reglages.apparence.desc": "Chiaro, scuro o come il dispositivo.",
   "reglages.apparence.lib": "Aspetto",
   "reglages.associe": "Il tuo account {nom} è associato a VRM.",
   "reglages.centre-aide.desc": "Installare l’estensione, collegare la casella, i numeri, l’URSSAF.",
@@ -2714,6 +2723,7 @@ export default {
   ...ecran_studio,
   ...ecran_design_v2,
   ...ecran_emails_mail,
+  ...ecran_emails_revue29,
   ...ecran_argent_v2,
   ...ecran_v2_ventes,
   ...ecran_capte,
@@ -2781,6 +2791,7 @@ export default {
   ...ecran_ebayFormulaire,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
+  ...ecran_revue_ebay_cmd29,
   ...ecran_messageVenteSource,
   ...ecran_offres_auto_sites,
   ...ecran_ebayDirect,
@@ -2835,6 +2846,7 @@ export default {
   ...ecran_messagesPro,
   ...ecran_apresFinale,
   ...ecran_styleClarte,
+  ...ecran_coqueRevue,
   ...ecran_moinsTexte,
   ...ecran_revueUx,
   ...ecran_relier_retires,
@@ -3099,8 +3111,14 @@ export default {
   ...ecran_brancher_claude,
   ...ecran_taches,
   ...ecran_finitions28,
+  ...ecran_colis_revue2,
   "base.lente": "VRM fatica a rispondere",
   ...ecran_revue_achats29,
+  ...ecran_revue_ebay_annonces,
+  ...ecran_revue_vinted_achats29,
+  ...ecran_abonnement_revue29,
+  ...ecran_revue_parametres29,
   ...ecran_vente_lot29,
   ...ecran_lancement30,
+  ...ecran_revue_ventes29,
 };

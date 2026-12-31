@@ -581,6 +581,12 @@
   .vrm-main .n-page-plein > .n-v3-pilule { width: auto !important; min-width: 0 !important; margin: 0 !important; }
   .vrm-main .vrm-ms-stock .sm-ar:has(+ .sm-gestes) { margin-bottom: 0 !important; border-radius: 12px 12px 0 0 !important; }
   .vrm-main .vrm-ms-stock .sm-ar + .sm-gestes { display: flex !important; margin: 0 0 16px !important; padding: 10px 16px !important; border: 1px solid var(--ro-filet) !important; border-top: 0 !important; border-radius: 0 0 12px 12px !important; }
+  /* (29 déc., revue Stock n° 39) Une tablette tactile reçoit la mise en page de l'ordinateur : au doigt, le segment et le champ de recherche gardent 44 px. */
+  @media (hover: none), (pointer: coarse) {
+    .vrm-main .vrm-ms-stock [data-sr-segment] .n-segmente-choix { height: 44px !important; }
+    .vrm-main .vrm-ms-stock .sr-cherche { height: 44px !important; min-height: 44px !important; }
+    .vrm-main .vrm-ms-stock .sr-cherche .sr-champ { height: 42px !important; min-height: 42px !important; }
+  }
   .vrm-main .n-groupe-pied { margin: 8px 0 0 !important; padding: 0 !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
   .vrm-main .vrm-admin-panneau section > h3 { margin-top: 0 !important; margin-bottom: 4px !important; min-height: 32px !important; }
   .vrm-main .vrm-admin-panneau section > p { margin: 0 !important; }

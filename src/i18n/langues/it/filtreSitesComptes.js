@@ -50,4 +50,5 @@ export default {
   "stc.autres": "Altri stati",
   "stc.titre": "Stato",
   "a3.statuts": "Stato degli acquisti",
+  "vq.montantEnvoyerCourt": "Da spedire"
 };

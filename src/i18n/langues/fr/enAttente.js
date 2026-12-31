@@ -65,7 +65,7 @@ export default {
   "ea.copiePasPossible": "Copie impossible ici : sélectionne le texte ci-dessous",
   "ea.photosPasLues": "Photos pas lues : réessaie",
   "ea.aucunePhoto": "Aucune photo pour cet article",
-  "ea.photosSorties": "{n} photos prêtes",
+  "ea.photosSorties": { one: "{n} photo prête", other: "{n} photos prêtes" },   // (29 déc., revue) « 1 … » au singulier
   "ea.photosTouche": "Photos prêtes : touche encore pour les enregistrer",
   "ea.photosPasSorties": "Les photos n’ont pas pu être enregistrées ici",
   "ea.sortie.sansMarque": "Filigrane non posé : aucune photo n’est sortie.",

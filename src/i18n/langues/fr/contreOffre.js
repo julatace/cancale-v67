@@ -9,7 +9,7 @@ export default {
   "contre.sousPlancher": "C’est sous ton plancher ({plancher}).",
   "contre.chute": "C’est {n} % sous le prix affiché.",
   "contre.frappe": "Vérifie le chiffre : {prix}, est-ce bien ça ?",
-  "contre.sansPlancher": "Aucun prix mini ni achat connu pour cet article.",
+  "contre.sansPlancher": "Aucun plancher : pose un prix mini ou ta règle générale.",
   "contre.acheteurPeut": "L’acheteur pourra l’accepter.",
   "contre.faitPar.vinted": "VRM ouvre la conversation sur Vinted, tape ton prix, touche « Proposer » et vérifie qu’elle est partie.",
   "contre.faitPar.leboncoin": "VRM ouvre la conversation sur Leboncoin, tape ton prix, l’envoie et vérifie qu’elle est partie.",

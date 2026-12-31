@@ -354,7 +354,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
       const p = await lirePage(pg);
       dit(p.fin === 'essai' && p.jours === '5' && /Encore 5 jours d'essai/.test(p.texte) && new RegExp(String.raw`${PX.PRO.virgule}\s€ \/ mois`).test(p.texte) && /sauf si tu résilies avant/.test(p.texte) && erreurs.length === 0, 'J-5 : la page dit les jours restants, le prix qui suivra et qu’on peut résilier avant', `${p.fin} · ${p.jours} · ${p.texte.replace(/\n/g, ' ').slice(0, 160)} ${erreurs.join('|')}`);
       dit(!p.bandeau, '  J-5 : la coque se tait', JSON.stringify(p.bandeau));
-      dit(p.boutons.includes('Résilier') && p.boutons.some((x) => /Gérer chez Stripe/.test(x)), '  « Résilier » (2 clics : la rangée, puis la confirmation) et « Gérer chez Stripe »', p.boutons.join(' · '));
+      dit(p.boutons.includes('Résilier') && p.boutons.some((x) => /Carte et factures/.test(x)), '  « Résilier » (2 clics : la rangée, puis la confirmation) et « Carte et factures » (la page de Stripe, une rangée)', p.boutons.join(' · '));
       await capture(pg, 'essai-j5-1512'); await ctx.close();
     });
     for (const [nom, j, seuil, re] of [['essai3', 3, 'j3', /dans 3\s*jours/], ['essai1', 1, 'j1', /demain/]]) {

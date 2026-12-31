@@ -49,6 +49,8 @@ export default {
   "voy.g.brancher": "Erweiterung mit VRM verbinden",
   "voy.peut": "Was du tun kannst",
   "voy.aucunCompte": "Kein Konto von der Erweiterung gesehen.",
+  "voy.geste.installer": "Installiere die Erweiterung und öffne vinted.fr.",
+  "voy.geste.retard": "Aktualisiere die Erweiterung und lade vinted.fr neu.",
   "voy.relu": "Gelesen {quand}",
   "reglages.push.deco.titre": "Konto getrennt",
   "reglages.push.deco.desc": "Einmal pro Ausfall, nie nachts",
@@ -80,5 +82,10 @@ export default {
   "voy.f.achats": "Käufe",
   "voy.f.messages": "Nachrichten",
   "voy.f.avis": "Bewertungen",
-  "voy.f.notifications": "Benachrichtigungen"
+  "voy.f.notifications": "Benachrichtigungen",
+  "voy.g.brancherVrm": "VRM verbinden",
+  "voy.passuGeste": "Lade die Seite neu",
+  "verif.ext.ordiOk": "Sie läuft in einem anderen Browser: deine Konten kommen an.",
+  "verif.ext.ordiVieille": "Auf deinem Computer ist sie aus oder zu alt: aktualisiere sie.",
+  "verif.ext.ordiMuette": "Seit 24 Std. nichts gelesen: öffne vinted.fr auf deinem Computer.",
 };

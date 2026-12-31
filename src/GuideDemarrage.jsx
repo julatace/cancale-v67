@@ -109,7 +109,7 @@ export function VerificationInstallation({ verif, onGeste, lienGeste = () => '',
               <span className="vrm-verif-marque" aria-hidden="true">{l.etat === 'ok' ? <Coche /> : null}</span>
               <div className="vrm-verif-corps">
                 <div className="vrm-verif-ligne"><span className="vrm-verif-nom">{l.titre}</span><span className="vrm-verif-etat">{ETAT_VERIF[l.etat]}</span></div>
-                <p className="vrm-verif-detail">{l.detail}</p>
+                <p className="vrm-verif-detail">{l.detailCle ? tr(l.detailCle) : l.detail}</p>
                 {l.geste ? (href
                   ? <a className="vrm-b vrm-b-secondaire vrm-verif-geste" data-verif-geste={l.geste.cle} href={href} target={/^https?:/.test(href) ? '_blank' : undefined} rel="noreferrer" download={/\.zip(\?|$)/.test(href) ? '' : undefined}>{l.geste.libelle}</a>
                   : <BoutonBase variante="secondaire" className="vrm-verif-geste" data-verif-geste={l.geste.cle} onClick={() => onGeste && onGeste(l.geste.cle)}>{l.geste.libelle}</BoutonBase>) : null}

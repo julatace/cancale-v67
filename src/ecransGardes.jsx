@@ -290,8 +290,14 @@ function feuilleOuverte(conteneur) {
     const hors = [...document.body.children];
     const coque = document.querySelector('.vrm-app-shell');
     if (coque) hors.push(...coque.children);
-    for (const n of hors) {
+    for (let i = 0; i < hors.length; i++) {
+      const n = hors[i];
       if (n.id === 'root' || n.hidden || n.contains(conteneur)) continue;
+      // ⚠️ (29 déc., revue coque) Le conteneur des feuilles natives (`portailNatif()`, src/natif/outils.js : <div data-n-portail>
+      // créé à la main) ne porte AUCUNE fibre : React n'en pose que sur ses enfants. Il était sauté, et une `Feuille` ou une
+      // `PagePoussee` ouverte (la fiche d'une vente) n'était jamais vue : l'écran était gelé, la fiche restait devant l'écran suivant.
+      // On regarde donc chacun de SES enfants.
+      if (n.hasAttribute && n.hasAttribute('data-n-portail')) { hors.push(...n.children); continue; }
       const cle = Object.keys(n).find((k) => k.startsWith('__reactFiber'));
       for (let f = cle ? n[cle] : null; f; f = f.return) {
         if (f.tag === 4 && f.stateNode && f.stateNode.containerInfo === conteneur) return true;

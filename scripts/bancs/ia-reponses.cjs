@@ -72,7 +72,11 @@ async function essayer(o, message, article) {
     if (t) pose(t, message);
   }, { message, article }).catch(() => {});
   await o.pg.waitForTimeout(300);
+  // (29 déc., revue messages) l'essai garde le texte d'avant pendant qu'il recalcule : la réponse se lit quand ELLE a changé (une
+  //    machine chargée lisait encore la précédente), jamais sur un délai fixe ; au bout de 15 s, ce qui est là.
+  const avant = await o.pg.evaluate(() => { const r = document.querySelector('[data-rac-essai-res]'); return r ? r.textContent + '|' + r.getAttribute('data-rac-essai-offre') : ''; }).catch(() => '');
   await o.pg.evaluate(() => { const b = document.querySelector('[data-rac-essayer]'); if (b) b.click(); }).catch(() => {});
+  await attendre(o.pg, (av) => { const r = document.querySelector('[data-rac-essai-res]'); return !!r && r.textContent + '|' + r.getAttribute('data-rac-essai-offre') !== av; }, avant);
   return attendre(o.pg, () => { const r = document.querySelector('[data-rac-essai-res]'); if (!r) return null;
     return { res: r.getAttribute('data-rac-essai-res'), source: r.getAttribute('data-rac-essai-source'), offre: r.getAttribute('data-rac-essai-offre'), manque: r.getAttribute('data-rac-essai-manque'), texte: r.textContent,
       article: (document.querySelector('[data-rac-essai-article]') || {}).selectedOptions ? document.querySelector('[data-rac-essai-article]').selectedOptions[0].textContent : '' }; });
@@ -113,7 +117,12 @@ async function essayer(o, message, article) {
       await capt(o, `iar-essai-${nom}`);
       dit(a1 && a2 && a1.source === 'ia' && a2.source === 'ia' && a1.texte !== a2.texte && /Veste en jean/.test(a1.texte),
         `[${nom}] Q3 deux articles ⇒ deux réponses différentes, écrites par l’IA avec SON article ; rien n’est envoyé`, { a1, a2 });
-      // Q4 négociation
+      // Q4 négociation — (29 déc., revue messages n° 32) l'essai n'invente plus de plancher : SANS règle générale, aucune offre (comme une
+      //    vraie conversation) ; AVEC SA règle (75 %), la contre-offre entre le plancher (45 €) et le prix (60 €).
+      const a4s = await essayer(o, 'Vous faites un prix ?', 'ex');
+      dit(a4s && !Number(a4s.offre), `[${nom}] Q4a sans règle générale ni prix mini : aucune contre-offre inventée`, a4s);
+      await o.pg.evaluate(() => { localStorage.setItem('vrm_regle_prix', JSON.stringify({ v: 1, pct: 75 })); }).catch(() => {});
+      await essayer(o, 'Bonjour, toujours dispo ?', 'ex');
       const a4 = await essayer(o, 'Vous faites un prix ?', 'ex');
       const off = a4 ? Number(a4.offre) : 0;
       const euros = off ? (off % 100 ? (off / 100).toFixed(2).replace('.', ',') : String(off / 100)) + ' €' : '#';

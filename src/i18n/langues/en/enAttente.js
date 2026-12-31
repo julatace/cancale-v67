@@ -65,7 +65,7 @@ export default {
   "ea.copiePasPossible": "Copy not possible here: select the text below",
   "ea.photosPasLues": "Photos not read: try again",
   "ea.aucunePhoto": "No photo for this item",
-  "ea.photosSorties": "{n} photos ready",
+  "ea.photosSorties": { one: "{n} photo ready", other: "{n} photos ready" },   // (29 déc., revue) « 1 … » au singulier
   "ea.photosTouche": "Photos ready: tap again to save them",
   "ea.photosPasSorties": "The photos could not be saved here",
   "ea.sortie.sansMarque": "Watermark not applied: no photo was saved.",

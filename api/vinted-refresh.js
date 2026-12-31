@@ -142,12 +142,16 @@ export default async function handler(req, res) {
   if (repondreSansCleService(res)) return;
   const filtre = `&owner=eq.${encodeURIComponent(u.id)}`;
   try {
-    const listRes = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=*${filtre}`, {
+    const listRes = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=*${filtre}&order=vinted_user_id.asc`, {
       headers: { ...sbCle(SUPABASE_KEY) },
     });
     if (!listRes.ok) { res.status(502).json({ error: 'Lecture Supabase impossible' }); return; }
     const accounts = await listRes.json();
     if (!Array.isArray(accounts) || accounts.some(a => a.owner !== u.id)) { res.status(503).json({ error: "Propriété des comptes non confirmée. Aucun renouvellement effectué." }); return; }
+    // (29 déc., revue api-sécurité) Au-delà de REFRESH_MAX_COMPTES, ce sont TOUJOURS les jetons qui expirent le plus tôt
+    // qui passent (puis le n° du compte) : un ordre total, jamais l'ordre au hasard de la base — un compte ne peut plus
+    // être sauté à chaque ouverture pendant que son jeton expire.
+    accounts.sort((a, b) => ((a.access_token ? jwtExp(a.access_token) : 0) - (b.access_token ? jwtExp(b.access_token) : 0)) || String(a.vinted_user_id).localeCompare(String(b.vinted_user_id)));
     const now = Math.floor(Date.now() / 1000);
     const summary = [];
     // (11 nov., M39) Plusieurs comptes : REFRESH_PARALLELE à la fois (jamais tous

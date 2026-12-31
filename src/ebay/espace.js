@@ -107,7 +107,9 @@ export function recuParCommande(commandes, recu, ledger = null) {
   const garder = recu && typeof recu.garder === 'function' ? recu.garder : () => true;
   const lignes = [], ecartees = [];
   for (const o of commandes) {
-    if (!o || !o.orderId || !garder(o)) continue;
+    if (!o || !o.orderId) continue;
+    // ⚠️ (29 déc., revue) Remboursée EN PARTIE : ni sommée ni oubliée — à part, NOMMÉE (le total devient « au moins »), comme le Bilan et le CA.
+    if (!garder(o)) { if (String(o.orderPaymentStatus || '').toUpperCase() === 'PARTIALLY_REFUNDED') ecartees.push({ id: String(o.orderId), o, raison: 'rembourse-partiel' }); continue; }
     const r = recuDe(o) || { eur: null, raison: '' };
     const l = ledger && ledger[o.orderId] ? ledger[o.orderId] : null;
     if (l && l.rembourse) { ecartees.push({ id: String(o.orderId), o, raison: 'rembourse' }); continue; }

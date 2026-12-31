@@ -14,11 +14,14 @@ import { useLignesActions } from '../JaugeActions.jsx';
 import { jaugeDuCompte, toutArreteDe } from '../jaugeActions.js';
 import { useReglageDiscretion } from '../Discretion.jsx';
 import { CLE_DISCRETION } from '../discretion.js';
-import { SUPABASE_URL, sbAuth, load, lireCapturesDetail, useComptesAutresSites, faitsExtensionApp, useExtVivante, useSansSouris } from '../App.jsx';
+import { SUPABASE_URL, sbAuth, load, lireCapturesDetail, useComptesAutresSites, faitsExtensionApp, useExtVivante, useSansSouris, useComptesExclus } from '../App.jsx';
 import { nomCompteLie } from '../comptesLies.js';
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
 import { signalFrais } from '../aDistance.js';
 import { surRetour } from '../relireAuRetour.js';
+import { relireSiVisible } from '../rythmeLectures.js';
+import { estExclu } from '../../api/_lib/comptes-exclus.js';
+import { lusCompteVinted } from './compteLu.js';
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion', brave: 'Brave' };
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
@@ -31,11 +34,12 @@ export function useAppareils(actif = true) {
     let mort = false;
     const lire = () => fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.ext_appareil_*&select=id,ver:data->>ver,atMs:data->>atMs,nav:data->appareil->>nav,sys:data->appareil->>systeme,vus:data->vus&order=meta->>atMs.desc.nullslast,id.asc&limit=30`, { headers: sbAuth(), cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null)).catch(() => null)
-      .then((rows) => { if (mort) return; setV(Array.isArray(rows) ? rows.map((x) => ({ id: String(x.id || '').replace(/^ext_appareil_/, ''), ver: String(x.ver || ''), atMs: Number(x.atMs) || 0,
-        nom: [NOMS_NAV[x.nav] || '', NOMS_SYS[x.sys] || ''].filter(Boolean).join(' · '), vus: x.vus && typeof x.vus === 'object' ? x.vus : {} })).filter((x) => x.atMs > 0) : null); });
+      // (30 déc., revue onboarding) Une relecture ratée ne fait pas oublier la liste déjà lue (comme `usePresencesServeur`).
+      .then((rows) => { if (mort) return; setV((avant) => (!Array.isArray(rows) ? (avant === undefined ? null : avant) : rows.map((x) => ({ id: String(x.id || '').replace(/^ext_appareil_/, ''), ver: String(x.ver || ''), atMs: Number(x.atMs) || 0,
+        nom: [NOMS_NAV[x.nav] || '', NOMS_SYS[x.sys] || ''].filter(Boolean).join(' · '), vus: x.vus && typeof x.vus === 'object' ? x.vus : {} })).filter((x) => x.atMs > 0))); });
     lire();
-    const m = setInterval(lire, 120000);
-    return () => { mort = true; clearInterval(m); };
+    const stop = relireSiVisible(lire, 120000);   // (30 déc.) onglet caché ⇒ rien n'est relu
+    return () => { mort = true; stop(); };
   }, [actif]);
   return v;
 }
@@ -44,9 +48,11 @@ export function useLectures(actif = true) {
   const [v, setV] = React.useState(undefined);
   React.useEffect(() => { if (!actif) return undefined; let mort = false;
     const pas = () => { if (!mort) setV((avant) => (avant === undefined ? null : avant)); };
-    const tour = (force) => lireCapturesDetail(force ? { force: true } : undefined).then((d) => { if (!mort) { if (d) setV(d.by); else pas(); } }).catch(pas);
-    tour(false);
-    const arreter = surRetour(() => tour(true));   // (28 déc.) relu au retour sur VRM : le geste se fait dans un autre onglet
+    // (30 déc., revue onboarding) UNE règle « compte lu » (./compteLu.js) : annonces, ventes ou achats — le profil seul ne prouve
+    // rien. Et sans `force` : le memo est déjà oublié à chaque signal de l'extension, `force` cassait seulement le partage.
+    const tour = () => lireCapturesDetail().then((d) => { if (!mort) { const l = d ? lusCompteVinted(d) : null; if (l) setV(l); else pas(); } }).catch(pas);
+    tour();
+    const arreter = surRetour(() => tour(), { ext: 'maj' });   // (28 déc.) relu au retour sur VRM : le geste se fait dans un autre onglet
     return () => { mort = true; arreter(); }; }, [actif]);
   return v;
 }
@@ -67,7 +73,7 @@ export function usePresencesServeur(base = `${SUPABASE_URL}/rest/v1`, entetes = 
       .then((r) => (r.ok ? r.json() : null)).then((x) => setV((avant) => (Array.isArray(x) ? x.map((p) => ({ ...p, id: String(p.id || '').replace(/^presence_/, '') })) : avant === undefined ? null : avant)))
       .catch(() => setV((avant) => (avant === undefined ? null : avant)));
   }, [base, entetes]);
-  React.useEffect(() => { if (!actif) return undefined; lire(); const m = setInterval(lire, tempsSrv().relire); return () => clearInterval(m); }, [lire, actif]);
+  React.useEffect(() => { if (!actif) return undefined; lire(); return relireSiVisible(lire, tempsSrv().relire); }, [lire, actif]);   // (30 déc.) onglet caché ⇒ rien n'est relu
   React.useEffect(() => {
     if (!actif) return undefined;
     let t = null;
@@ -91,11 +97,19 @@ export function useBrancher({ comptesVinted, ecarte = () => false, faitsForces =
   const [autresSites, relireAutres] = useComptesAutresSites(true);
   const [reg, ecrire] = useReglageDiscretion();
   const presences = usePresencesServeur();
+  // (30 déc., revue onboarding) La sélection des comptes vaut pour TOUS les sites : un compte Leboncoin, Vestiaire ou eBay retiré de
+  // ses totaux (Mes comptes, `vrm_comptes_exclus`) n'est ni montré ni compté — ni ici, ni dans Premiers pas (mêmes `listes`).
+  const [exclus] = useComptesExclus();
+  const ecarteSite = (site, id) => (site === 'vinted' ? !!ecarte(String(id)) : estExclu(exclus, site, id));
+  const garder = (site) => (l) => (Array.isArray(l) ? l.filter((c) => c && !ecarteSite(site, site === 'ebay' ? c.ref : c.id)) : l);
 
   const liste = Array.isArray(comptesVinted) ? comptesVinted.filter((a) => a && a.vinted_user_id != null && !ecarte(String(a.vinted_user_id))) : [];
   const vinted = liste.map((a) => ({ id: String(a.vinted_user_id), nom: String(a.login || '') }));
-  const lbc = Array.isArray(autresSites && autresSites.leboncoin) ? autresSites.leboncoin.map((c) => ({ id: c.id, nom: nomCompteLie(c), ouvert: !!c.ouvert, lu: c.lu })) : [];
-  const vc = Array.isArray(autresSites && autresSites.vestiaire) ? autresSites.vestiaire.map((c) => ({ id: c.id, nom: nomCompteLie(c), ouvert: !!c.ouvert, lu: c.lu, nonIdentifie: !!c.nonIdentifie })) : [];
+  const lbcL = garder('leboncoin')(autresSites ? autresSites.leboncoin : undefined);
+  const vcL = garder('vestiaire')(autresSites ? autresSites.vestiaire : undefined);
+  // Leboncoin : LU = « Mes annonces » lues (`annoncesLues`) — une session vue ne suffit pas (la règle de Premiers pas, ./compteLu.js).
+  const lbc = Array.isArray(lbcL) ? lbcL.map((c) => ({ id: c.id, nom: nomCompteLie(c), ouvert: !!c.ouvert, lu: c.annoncesLues !== undefined ? c.annoncesLues : c.lu, annoncesLues: c.annoncesLues })) : [];
+  const vc = Array.isArray(vcL) ? vcL.map((c) => ({ id: c.id, nom: nomCompteLie(c), ouvert: !!c.ouvert, lu: c.lu, nonIdentifie: !!c.nonIdentifie })) : [];
   const jauges = {};
   for (const c of vinted) jauges[c.id] = rows === undefined ? undefined : jaugeDuCompte(rows, c.id, maintenant);
   const brut = load(CLE_DISCRETION, null);
@@ -104,18 +118,18 @@ export function useBrancher({ comptesVinted, ecarte = () => false, faitsForces =
     maintenant,
     appareils: Array.isArray(appareils) ? appareils : [],
     comptes: { vinted, leboncoin: lbc, vestiaire: vc },
-    lus: { vinted: lus || {} },
+    lus: { vinted: lus || {} },   // la table seule ; « on lit » / « pas su » passent par `lusSu` (trois états)
     jauges,
     reprises: reg.reprises || {},
     toutArrete: toutArreteDe(Array.isArray(rows) ? rows : [], brut && brut.tout),
   };
   const vm = pageExtension(faits);
-  const ebay = autresSites ? autresSites.ebay : undefined;
+  const ebay = garder('ebay')(autresSites ? autresSites.ebay : undefined);
   // (5 déc., sante-comptes) Les listes de comptes, nommées une fois : la règle du branchement ET le tableau « État des comptes ».
   const listes = faitsForces && faitsForces.listes ? faitsForces.listes : {
-    vinted: comptesVinted === undefined ? undefined : Array.isArray(comptesVinted) ? comptesVinted : null,
-    leboncoin: autresSites ? autresSites.leboncoin : undefined,
-    vestiaire: autresSites ? autresSites.vestiaire : undefined,
+    vinted: comptesVinted === undefined ? undefined : Array.isArray(comptesVinted) ? liste : null,
+    leboncoin: lbcL,
+    vestiaire: vcL,
     ebay: Array.isArray(ebay) ? ebay.map((c) => ({ ...c, nom: nomCompteLie(c) })) : ebay,
   };
   const etat = etatBrancher(vm, {
@@ -123,7 +137,8 @@ export function useBrancher({ comptesVinted, ecarte = () => false, faitsForces =
     maintenant: faits.maintenant || maintenant,
     appareils: faitsForces ? faits.appareils : appareils,
     listes,
-    lusSu: faitsForces ? true : lus !== null,
+    lusSu: faitsForces ? true : lus === undefined ? undefined : lus !== null,   // undefined on lit · false pas su · true lu
+    ecarte: ecarteSite,
     serveur: lignesServeur(presences, maintenant),
     sites: (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null,   // (17 déc.) ses sites : le geste « aucun compte » les nomme
   });

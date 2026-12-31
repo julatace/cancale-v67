@@ -45,7 +45,9 @@ function Rubriques({ onOuvrir, mode = 'simple', onMode = null, onPublier = null,
   const ligne = (r) => (
     <LigneListe key={r.cle} icone={icone(r)} titre={tr('ebe.r.' + r.cle)} fin="chevron" onClick={() => onOuvrir(r.cle)} attrsCorps={{ 'data-ebe-rubrique': r.cle }}/>
   );
-  const vues = rubriquesVisibles(RUBRIQUES, mode).filter((r) => !sauf || !sauf.includes(r.cle));
+  // ⚠️ (29 déc., revue) `sauf` = la feuille « Tous les outils eBay » : TOUS les outils hors des quatre parties, quel que soit le mode.
+  // Avant, le mode simple (le défaut) ne gardait que Commandes · Offres · Messages · Argent — tous dans les parties : feuille vide.
+  const vues = (sauf ? RUBRIQUES.slice() : rubriquesVisibles(RUBRIQUES, mode)).filter((r) => !sauf || !sauf.includes(r.cle));
   return (
     <>
       {onPublier ? <ListeGroupee attrs={{ 'data-ebe-rubriques': 'publier' }}>
@@ -171,7 +173,7 @@ export function dernieresVentesEbay(commandes, garder, recuDe, max = 4) {
   return commandes.filter((o) => o && o.orderId && garder(o)).sort((a, b) => t(b) - t(a)).slice(0, max).map((o) => {
     const l0 = (Array.isArray(o.lineItems) && o.lineItems[0]) || {};
     let r = null; try { r = typeof recuDe === 'function' ? recuDe(o) : null; } catch (_) { r = null; }
-    return { cle: String(o.orderId), o, site: 'ebay', titre: l0.title || '', photo: photoCommande(o) || '', prix: r && Number.isFinite(r.eur) ? monnaie(r.eur) : '—' };
+    return { cle: String(o.orderId), o, site: 'ebay', titre: l0.title || '', photo: photoCommande(o) || '', prix: r && Number.isFinite(r.eur) ? monnaie(r.eur, r.devise || 'EUR') : '—' };   // (29 déc., revue) dans la devise du compte
   });
 }
 
@@ -196,7 +198,8 @@ function useChoixSession(cle, defaut, valides) {
   return [v, poser];
 }
 // Une section de l'app demandée par un écran eBay (« Tout voir », « Offres ») ⇒ la partie et sa pilule, quand une partie la porte.
-const PARTIE_DE_SECTION = Object.freeze({ annonces: ['annonces', 'enligne'], ventes: ['ventes', null], commandes: ['ventes', null], offres: ['echanges', 'offres'], messages: ['echanges', 'messages'], chiffres: ['chiffres', 'mois'], argent: ['chiffres', 'commandes'] });
+const PARTIE_DE_SECTION = Object.freeze({ annonces: ['annonces', 'enligne'], ventes: ['ventes', null], commandes: ['ventes', null], offres: ['echanges', 'offres'], messages: ['echanges', 'messages'], interesses: ['echanges', 'interesses'],   /* (29 déc., revue) « Proposer aux observateurs » mène au geste voisin */
+  chiffres: ['chiffres', 'mois'], argent: ['chiffres', 'commandes'] });
 
 // `sub` : la sous-section rangée par l'app ; `onSub(sub|null)` la pose. `rendre(sec, { aller, espace })` : la section eBay de
 // l'app (elle ajoute au tableau la lecture des observateurs, src/ebay/espace.js `observateursDe`).
@@ -238,7 +241,9 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   // (une partie ou une rubrique ouverte), puis au Menu ; le lien « ‹ eBay » ne reste qu'à l'ordinateur (pas de rond là-bas).
   React.useEffect(() => {
     const f = (ev) => {
-      if (publier) return;
+      // ⚠️ (29 déc., revue) « Publier pas à pas » ouvert : le rond ‹ le ferme (retour à l'accueil eBay), comme toute rubrique —
+      // avant, le retour était laissé à la coque (Menu) et l'assistant se rouvrait au retour sur l'onglet.
+      if (publier) { ev.preventDefault(); ouvrir(null); return; }
       if (sub && String(sub).startsWith('espace:')) { ev.preventDefault(); ouvrir(null); return; }
       if (partie && partie !== 'accueil') { ev.preventDefault(); montrerPartie('accueil'); }
     };
@@ -290,9 +295,12 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   React.useEffect(() => {
     const plus = (e) => { if (e && e.detail && e.detail.tab === 'ebay') { e.preventDefault(); setFeuille(true); } };
     const pub = () => { if (onPublier) onPublier(); };
-    window.addEventListener('vrm:v4-plus', plus); window.addEventListener('vrm:ebe-publier', pub);
-    return () => { window.removeEventListener('vrm:v4-plus', plus); window.removeEventListener('vrm:ebe-publier', pub); };
-  }, [onPublier]);
+    // (29 déc., revue) « Voir mes brouillons » de l'import, depuis Annonces · En ligne : la pilule passe sur « Brouillons »
+    // (la liste des brouillons n'est montée que là) — avant, la feuille se fermait sur En ligne, sans un brouillon visible.
+    const brouillons = () => montrerPartie('annonces', 'brouillons');
+    window.addEventListener('vrm:v4-plus', plus); window.addEventListener('vrm:ebe-publier', pub); window.addEventListener('vrm:ebe-brouillons', brouillons);
+    return () => { window.removeEventListener('vrm:v4-plus', plus); window.removeEventListener('vrm:ebe-publier', pub); window.removeEventListener('vrm:ebe-brouillons', brouillons); };
+  }, [onPublier, montrerPartie]);
   // Les politiques de retour et d'expédition, LUES chez eBay (route `parametres`) une fois par session ; « pas su » ⇒ null.
   const [politiques, setPolitiques] = React.useState(() => { try { const v = window.sessionStorage.getItem('vrm_ebe_politiques'); return v ? JSON.parse(v) : undefined; } catch (_) { return undefined; } });
   React.useEffect(() => {
@@ -500,7 +508,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
             {PARTIES.map((k) => (
               <button key={k} type="button" className="sb-touche vrm-ebe-onglet" aria-pressed={k === partie ? 'true' : 'false'} aria-current={k === partie ? 'page' : undefined}
                 onClick={() => montrerPartie(k)} data-ebe-partie-choix={k}>
-                <IconeV3 nom={ICONE_PARTIE[k]} taille={15}/><span>{tr('ebe.s.' + k)}</span>
+                <IconeV3 nom={ICONE_PARTIE[k]} taille={15}/><span>{tr(k === 'echanges' ? 'ebe.tuile.echanges' : 'ebe.s.' + k)}</span>{/* (29 déc., revue) l'onglet ouvre « Offres » d'abord : son nom dit les deux */}
               </button>))}
           </span>
         </nav>

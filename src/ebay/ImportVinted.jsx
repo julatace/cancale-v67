@@ -18,7 +18,7 @@ const RAISON_CLE = Object.freeze({
   vendue: 'eimp.raison.vendue', 'deja-ebay': 'eimp.raison.dejaEbay', brouillon: 'eimp.raison.brouillon', jumelle: 'eimp.raison.jumelle',
   'sans-photo': 'eimp.raison.sansPhoto', 'photos-manquent': 'eimp.raison.photosManquent', 'sans-prix': 'eimp.raison.sansPrix', 'sous-plancher': 'eimp.raison.sousPlancher',
 });
-const PAS_SU_CLE = Object.freeze({ annonces: 'eimp.pasSu.annonces', vinted: 'eimp.pasSu.vinted', ventes: 'eimp.pasSu.ventes', ebay: 'eimp.pasSu.ebay', brouillons: 'eimp.pasSu.brouillons' });
+const PAS_SU_CLE = Object.freeze({ annonces: 'eimp.pasSu.annonces', vinted: 'eimp.pasSu.vinted', ventes: 'eimp.pasSu.ventes', ebay: 'eimp.pasSu.ebay', brouillons: 'eimp.pasSu.brouillons', planchers: 'eimp.pasSu.planchers' });
 
 // L'entrée, dans eBay → Annonces : une rangée entière qui se touche. Rien à importer ⇒ rien (aucun bouton mort).
 export function EntreeImportVinted({ analyse, onOuvrir, Icon, court = false }) {

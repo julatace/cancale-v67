@@ -134,11 +134,11 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDef
   const dDate = dJ ? (new Date(dJ.de).toDateString() === new Date().toDateString() ? tr('v4.courbe.auj') : dateLoc(dJ.de, { weekday: 'long' })) : '';
   // (24 déc., semaine-alignee) la valeur au repos, au-dessus de SON point : partant du point vers la droite sur la première moitié,
   // finissant au point sur la seconde (jamais coupée par un bord).
-  // (30 déc., banc onglets-v3 V1 au téléphone) Pas encore de valeur au repos (la semaine se lit encore, `valeurDefaut` faux) : la boîte VIDE
-  // est déjà posée au-dessus d'aujourd'hui (`iAuj`, su par le calendrier) — quand la valeur arrive, sa boîte n'a pas à bouger.
-  const iAncre = dJ ? iDer : semaine && iAuj >= 0 ? iAuj : -1;
-  const pctDer = !tj && semaine && L.length > 1 && iAncre >= 0 ? (x(iAncre) / W) * 100 : null;
-  const ancre = pctDer == null ? null : pctDer <= 50 ? { '--v4-val-g': pctDer + '%', '--v4-val-d': '0px' } : { '--v4-val-g': '0px', '--v4-val-d': (100 - pctDer) + '%' };
+  // (29 déc., capture de Julien : « 0 € aujourd’hui » flottait seul, en retrait, sous « 1 vente · −61 % ») La valeur au repos de la
+  // semaine part du BORD GAUCHE, alignée sur le texte du héros au-dessus (le jour est dit en toutes lettres : « aujourd’hui ») ; le
+  // point d'encre et la lettre allumée disent déjà où est ce jour. Le toucher, lui, garde sa valeur à droite comme avant.
+  // (31 déc.) la même place PENDANT la lecture (boîte vide, `valeurDefaut` faux) : quand la valeur arrive, rien ne bouge (onglets-v3 V1).
+  const ancre = !tj && semaine && L.length > 1 ? { '--v4-val-g': '0px', '--v4-val-d': '0px' } : null;
   const libAvant = avecAvant ? ' · ' + tr('v4.courbe.avant') : '';
   return (
     <figure className={cx('n-v4-graphe', tj && 'is-touche')} role="img" aria-label={(tj ? libelle + ' · ' + tVal + ' · ' + tDate : dJ ? libelle + ' · ' + valeurTexte(vals[iDer]) + ' · ' + dDate : libelle) + libAvant} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')}
@@ -366,7 +366,7 @@ export function ListeChiffres({ lignes = [], attrs = null }) {
         const Tag = l.onClick ? 'button' : 'div';
         return (
           <Tag key={l.cle} type={l.onClick ? 'button' : undefined} className="n-v4-r" onClick={l.onClick || undefined} {...(l.attrs || {})}>
-            <span>{l.libelle}</span><b className={l.bon ? 'n-v4-bon' : undefined} data-signe={l.bon ? '+' : undefined}>{l.valeur == null || l.valeur === '—' ? <Tiret/> : l.valeur}</b>
+            <span>{l.libelle}{l.raison ? <small className="n-v4-r-raison" data-v4-r-raison="">{l.raison}</small> : null}</span><b className={l.bon ? 'n-v4-bon' : undefined} data-signe={l.bon ? '+' : undefined}>{l.valeur == null || l.valeur === '—' ? <Tiret/> : l.valeur}</b>
           </Tag>
         );
       })}

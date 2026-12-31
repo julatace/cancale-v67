@@ -103,7 +103,7 @@ import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque ap
 import { prefixeLike } from '../src/motifLike.js';
 import { versementConstate } from './_lib/versement-email.js';   // (5 déc.) un versement se constate, le sujet d'abord
 import { verdictExpediteurSite } from './_lib/vente-email-classeur.js';   // (11 déc., lot factures-pro-11dec) l'e-mail de vente Pro AUTHENTIQUE
-import { classerEmailVente, idsVenteEmail, fusionVenteEmail, annulerVenteEmailVc, PREFIXE_VENTE_EMAIL, SITES_CLASSES, FAMILLES_VENTE, FAMILLES_FIN } from './_lib/vente-email-classeur.js';   // (10 déc.) les ventes des autres sites lues sans gabarit
+import { classerEmailVente, idsVenteEmail, ligneVenteParIdentite, fusionVenteEmail, annulerVenteEmailVc, PREFIXE_VENTE_EMAIL, SITES_CLASSES, FAMILLES_VENTE, FAMILLES_FIN } from './_lib/vente-email-classeur.js';   // (10 déc.) les ventes des autres sites lues sans gabarit
 import { numeroParMarqueBorne, champsMarque, numeroDesSuites, MARQUE_EMAIL_DELAI_MS, MARQUE_EMAIL_OCTETS_MAX } from './_lib/vente-marque-email.js';
 // (22 déc., lot emails-ia) LA LECTURE DE SECOURS PAR L'IA (les règles d'abord, une proposition « lu par l'IA », jamais une
 // identité) et LA VÉRIFICATION DE COHÉRENCE (règles déterministes, dite une fois) : api/_lib/email-ia-secours.js, api/_lib/email-coherence.js.
@@ -453,11 +453,10 @@ export function txDuTexteEmail(texte) {
 // L'identité d'un e-mail de finalisation (versement) : `{ cle, transaction, via }`.
 // Fonction PURE (scripts/audit-robustesse-serveur.cjs).
 export function cleFinalisation({ texte, messageId, sujet, corps }) {
-  const t = String(texte || '');
-  const m = t.match(/N[°ºo]?\s*de\s*(?:la\s+)?transaction\s*:?\s*#?\s*(\d{6,})/i)
-    || t.match(/\/transactions?\/(\d{6,})/i)
-    || t.match(/transaction_id=(\d{6,})/i);
-  if (m) return { cle: 'tx' + m[1], transaction: m[1], via: 'transaction' };
+  // (29 déc., revue e-mails #39) UNE règle du n° de transaction (`txDuTexteEmail`, UNIQUE) : deux n° différents ⇒ aucun,
+  // jamais le premier — c'est ce n° qui date le VERSEMENT (le mois du CA déclaré).
+  const tx = txDuTexteEmail(texte);
+  if (tx) return { cle: 'tx' + tx, transaction: tx, via: 'transaction' };
   const mid = String(messageId || '').trim();
   if (mid) return { cle: 'm' + crypto.createHash('sha256').update(mid).digest('hex').slice(0, 20), transaction: '', via: 'message-id' };
   return { cle: shortHash(String(sujet || '') + '|' + String(corps || '').slice(0, 400)), transaction: '', via: 'texte' };
@@ -753,9 +752,15 @@ async function createProInvoice(sale, acc, cfg, now, attachments) {
   //    gardent leur numéro (la facture émise le reprend).
   if (!sale.transaction) return null;               // l'identité d'une facture est la transaction
   const key = `tx${sale.transaction}`;
-  const deja = await supabaseLireRow(`email_invoice_${key}`);
+  // (29 déc., revue e-mails #30) §4.4 : la ligne d'une facture émise porte son HTML et le PDF du retour — on n'en lit d'abord
+  // que des scalaires (n°, état, « a un contenu ») ; la ligne entière n'est relue que si elle n'a NI n° NI contenu (un brouillon
+  // léger, celui que cette fonction écrit).
+  const tete = await lireLignes(`id=eq.${encodeURIComponent(`email_invoice_${key}`)}&select=id,number:data->>number,status:data->>status`);
+  const aContenu = tete && tete[0] ? await lireLignes(`id=eq.${encodeURIComponent(`email_invoice_${key}`)}&data->>contenu=not.is.null&select=id`) : [];
+  if (tete === null || aContenu === null) { marquerEcritureRatee(); return null; }
+  if (tete[0] && (tete[0].number || aContenu.length)) return { number: tete[0].number || '', status: tete[0].status || 'draft', deja: true };
+  const deja = tete[0] ? await supabaseLireRow(`email_invoice_${key}`) : { lu: true, data: null };
   if (!deja.lu) { marquerEcritureRatee(); return null; }
-  if (deja.data && (deja.data.number || deja.data.contenu)) return { number: deja.data.number || '', status: deja.data.status || 'draft', deja: true };
   const retour = formulaireRetourDe(attachments);
   const ok = await supabaseUpsert([{ id: `email_invoice_${key}`, data: {
     ...(deja.data || {}),
@@ -2227,7 +2232,9 @@ async function adresseUniqueDe(corpsBrut, mail) {
   const v = await vendeurDeJeton({ url: SUPABASE_URL, headers: { ...sbCle(SUPABASE_KEY) }, jeton: jetons[0] });
   if (v === undefined) return { repondu: true, code: 503, corps: { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu savoir à qui est cette adresse VRM : le serveur de données ne répond pas. Ne le supprime pas, renvoie-le." } };
   if (v.etat !== 'trouve') return isoler(v.etat);
-  return { owner: v.owner, adresse: adresseDeJeton(jetons[0], domaine) };
+  // (29 déc., revue e-mails #28) Lue dans To/Cc (aucune enveloppe : le script collectif n'en envoie pas), l'adresse vient
+  // d'en-têtes que l'EXPÉDITEUR écrit : `parEntetes` garde alors la vérification de signature de la boîte collective.
+  return { owner: v.owner, adresse: adresseDeJeton(jetons[0], domaine), parEntetes: !enveloppe.length };
 }
 async function noterVuAdresse(owner, mail) {
   try {
@@ -2934,6 +2941,19 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
     if (lues === null) { await ko503(); return true; }
     const deja = ids.find((x) => lues.some((l) => l && l.id === x));
     if (deja) { id = deja; existe = true; }
+    // (29 déc., revue e-mails #1 #35) LA MÊME VENTE SOUS SON AUTRE IDENTITÉ : un 1er e-mail « commande + annonce » range
+    // `_c{commande}` ; un suivant (paiement, rappel, annulation) qui ne porte QUE l'annonce (ou que la commande) cherchait
+    // seulement `_a{annonce}` et créait une 2e vente. On cherche aussi par les champs RANGÉS dans la ligne (projection, §4.4) :
+    // même commande ⇒ la même vente ; sans commande lue, UNE seule ligne de la même annonce ⇒ la même ; plusieurs (une annonce
+    // à plusieurs exemplaires) ⇒ rien n'est deviné (la lecture la met « à confirmer », jamais deux fois dans un total).
+    if (!deja) {
+      const sur = (v) => (/^[\w-]{1,64}$/.test(String(v || '')) ? String(v) : '');   // un n° lu, jamais une virgule ni une parenthèse dans le filtre
+      const filtres = [sur(c.commande) ? `data->>commande.eq.${sur(c.commande)}` : '', sur(c.annonce) ? `data->>annonce.eq.${sur(c.annonce)}` : ''].filter(Boolean);
+      const autres = !filtres.length ? [] : await lireLignes(`id=like.${PREFIXE_VENTE_EMAIL}${cls.site}_*&or=(${filtres.join(',')})&select=id,commande:data->>commande,annonce:data->>annonce&limit=20`);
+      if (autres === null) { await ko503(); return true; }
+      const trouve = ligneVenteParIdentite(autres, c);
+      if (trouve) { id = trouve; existe = true; }
+    }
   }
   if (estFin) {
     // Une fin ne crée jamais une vente : sans vente connue sous la même identité, rien n'est défait et l'e-mail suit son
@@ -2941,8 +2961,16 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
     if (!existe || cls.issue !== 'sure') return false;
   }
   if (!id) id = `${PREFIXE_VENTE_EMAIL}${cls.site}_m${empreinte(messageId || (subject + '|' + emailAt + '|' + corpsTexte.slice(0, 400)))}`;
+  // (29 déc., revue e-mails #33) « Une vente qui naît » est un ÉTAT de la ligne (`effets: 'attente'` posé à sa création,
+  // `'faits'` une fois ses effets partis), pas « la ligne n'existait pas » : un 503 plus bas (vc_ventes, garderInconnu, N°
+  // pas su) fait rejouer l'e-mail, et le rejeu refait ce qui manque (push et retrait sont une fois par identité). Une ligne
+  // d'avant (sans `effets`) n'est jamais une naissance.
   let nouvelle = false;
-  const r = await modifierCas(id, (cur) => { nouvelle = !cur; return fusionVenteEmail(cur, cls, { messageId, emailAt, recuLe: now }); });
+  const r = await modifierCas(id, (cur) => {
+    nouvelle = !cur || cur.effets === 'attente';
+    const n = fusionVenteEmail(cur, cls, { messageId, emailAt, recuLe: now });
+    return n && !cur ? { ...n, effets: 'attente' } : n;
+  });
   if (r === null) { await ko503(); return true; }
   let nouvelleVc = false;
   // VESTIAIRE : la vente sûre entre aussi dans `vc_ventes` (la clé de l'extension est l'identifiant de l'ARTICLE) — Ventes,
@@ -2967,8 +2995,13 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
   // identité (lien posé, référence VRM, SKU traduit — jamais le titre) ⇒ retirée d'eBay par le serveur (vente Leboncoin), et
   // « à retirer sur les autres » (la ligne que l'app joint, la notification). Pas de N° prouvé ⇒ rien, la vente reste dite.
   if (estVente && cls.issue === 'sure' && nouvelle && (cls.site === 'leboncoin' || cls.site === 'ebay') && /^[\w-]{3,40}$/.test(String(c.annonce || ''))) {
+    // (29 déc., revue #32) une lecture « pas su » (sonde, `main`, marqueur 013) rend un objet SANS `numLbc`/`numEbay` : c'est
+    // « pas su », jamais « pas de N° » — 503, l'e-mail revient, la vente n'est pas marquée faite.
+    let lu = null;
+    try { lu = await lireAnnoncesAilleurs(); } catch (_) { lu = null; }
+    const lecteurN = lu && (cls.site === 'leboncoin' ? lu.numLbc : lu.numEbay);
+    if (typeof lecteurN !== 'function') { await ko503(); return true; }
     try {
-      const lu = await lireAnnoncesAilleurs();
       const nums = cls.site === 'leboncoin' ? (lu.numLbc(c.annonce) || []) : [lu.numEbay(c.annonce)].filter(Boolean);
       if (nums.length === 1) {
         if (cls.site === 'leboncoin') await retirerDEbayServeur({ site: 'leboncoin', numeroLu: nums[0], venteMs: Date.parse(emailAt) || Date.now() });
@@ -2989,6 +3022,12 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
     // « À confirmer » : l'e-mail est gardé ENTIER (il sert à apprendre), jamais jeté.
     await garderInconnu(corpsBrut, mail, `${cls.site} : vente à confirmer (${cls.raison || 'indices insuffisants'})`, '', true);
     if (ecritureRatee()) { await ko503(); return true; }
+  }
+  // (#33) Les effets d'une vente sûre sont partis : la naissance est faite (jamais refaite). Écriture ratée ⇒ 503, le rejeu
+  // retrouve « attente » et ne refait que ce qui est « une fois par identité ».
+  if (nouvelle && estVente && cls.issue === 'sure') {
+    const rf = await modifierCas(id, (cur) => (cur && cur.effets === 'attente' ? { ...cur, effets: 'faits' } : undefined));
+    if (rf === null) { await ko503(); return true; }
   }
   { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: c.titre || '' }; }
   await logEmail({ type: 'vente-site', subject, from: mail.from, site: cls.site, issue: cls.issue, evenement: cls.evenement, nouvelle });
@@ -3075,7 +3114,7 @@ export async function traiterEmail(req, res) {
   //   (5 déc., incident) Ses adresses candidates sont GARDÉES avec la marque `nonAuthentifie` : seul le
   //   vendeur qui a PROUVÉ l'adresse peut la réclamer, après un avertissement, sur SON clic confirmé
   //   (api/email-rattacher.js refuse sans `confirmeNonAuthentifie`) ; le rattrapage automatique la saute.
-  if (!unique && !req.__ownerForce && proprio.owner) {
+  if ((!unique || unique.parEntetes) && !req.__ownerForce && proprio.owner) {
     const env = enveloppeDeLivraison(corpsBrut);
     const collective = env.length ? env.every(estAdresseCollectrice) : ['gmail-shared', 'gmail-v2'].includes(corpsBrut && corpsBrut.source);
     if (collective) {
@@ -3139,7 +3178,7 @@ export async function traiterEmail(req, res) {
     // arrivé une minute après la preuve. Avant, la marque dépendait du moment d'arrivée : un faux « Ton article
     // s'est vendu » reçu AVANT la preuve se réclamait d'un simple « C'est à moi » et se rangeait comme authentique.
     let horsSignature = null;
-    if (!unique && !req.__ownerForce) {
+    if ((!unique || unique.parEntetes) && !req.__ownerForce) {
       const env = enveloppeDeLivraison(corpsBrut);
       const collective = env.length ? env.every(estAdresseCollectrice) : ['gmail-shared', 'gmail-v2'].includes(corpsBrut && corpsBrut.source);
       if (collective && verdictExpediteur(enteteAuthentification(corpsBrut), mail.from) !== 'ok') {
@@ -4167,7 +4206,7 @@ export async function traiterEmail(req, res) {
           (textAll.match(/offre\s+(?:de\s+)?(\d+[,.]?\d*)\s*€/i) || [])[1]
        || (textAll.match(/(\d+[,.]?\d*)\s*€\s*(?:pour|au lieu de)/i) || [])[1]
        || (textAll.match(/(?:propose|propos[ée]e?)\s*(?:de\s*)?(\d+[,.]?\d*)\s*€/i) || [])[1]
-       || (textAll.match(/(\d+[,.]?\d*)\s*€/) || [])[1] || '';
+       || '';   // (29 déc., revue #38) plus de repli sur « le premier € du message » : pas lu ⇒ l'offre sans montant, jamais le prix
       // Le pseudo de l'acheteur : plusieurs tournures selon les emails Vinted.
       // ⚠️ Mesuré sur les 184 offres archivées : il était vide sur TOUTES —
       // l'unique motif ne couvrait pas la formulation réellement envoyée (et,

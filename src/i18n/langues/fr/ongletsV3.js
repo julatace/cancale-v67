@@ -243,6 +243,10 @@ export default {
   "v4.ecart.memeMoment": "au même moment",
   "v4.pm.zeroLu": "Solde lu chez Vinted",
   "v4.pm.zeroIlYa": {"one": "Solde lu il y a {n} j", "other": "Solde lu il y a {n} j"},
+  "v4.ecart.vsSemHeure": "vs sem. passée à cette heure",
+  "v4.pm.aRelire": "À relire · {date}",
+  "v4.pm.aRelireAide": "Dernier solde lu le {date}. Ouvre vinted.fr avec l’extension pour le relire.",
+  "v4.pm.aJourSur": {"one": "À jour : {n} sur {m}", "other": "À jour : {n} sur {m}"},
   "v4.courbe.auj": "aujourd’hui",
   "v4.courbe.semaine": "Vendu par jour, cette semaine, du lundi au dimanche",
   "v4.courbe.cette": "Cette semaine",
@@ -368,4 +372,9 @@ export default {
   "ra.lotARelier": "{n} articles à relier",
   "ra.domicile": "À domicile",
   "ra.autresRembourses": "Remboursés · {n}",
+  "v4.aj.manque": "pas lu : {noms}",
+  "v4.aj.raisonColis": "colis pas lus",
+  "v4.aj.raisonAnnonces": "annonces pas lues",
+  "v4.ind.negatifListe": "Bénéfice négatif : {quand}",
+  "v4.dv.pasRelues": "ventes pas relues"
 };

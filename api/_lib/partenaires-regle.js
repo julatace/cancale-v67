@@ -55,6 +55,7 @@
 // programme est FERMÉ (aucun rattachement, aucune commission). La commission rangée garde le montant du
 // jour du paiement : changer le réglage ne réécrit jamais le passé. (Décision du 15 nov. : 3 € ; Julien
 // la confirme en la posant.)
+import { champCsv } from './cellule-csv.js';
 import { REGLAGES_AFFILIATION, baseHorsTaxes, dansLaDuree } from './affiliation-reglages.js';
 export { baseHorsTaxes };
 export const RECOMPENSE_MAX = 10000;
@@ -361,7 +362,7 @@ export function chiffresPartenaire({ commissions = [], versements = [], inscrits
 // rang dans l'ordre du premier paiement) puis une par versement. Séparateur « ; »
 // (Excel en français), montants « 3,00 ».
 const euros = (c) => (Number(c) / 100).toFixed(2).replace('.', ',');
-const champ = (v) => { const t = String(v == null ? '' : v); return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+const champ = champCsv;   // (29 déc., revue api-sécurité) neutralisée : jamais une formule (api/_lib/cellule-csv.js)
 export function csvPartenaire({ partenaire, commissions = [], versements = [], maintenant = Date.now() }) {
   const rang = new Map();
   [...commissions].sort((a, b) => String(a.paye_le).localeCompare(String(b.paye_le))).forEach((c) => { if (c.filleul && !rang.has(String(c.filleul))) rang.set(String(c.filleul), rang.size + 1); });

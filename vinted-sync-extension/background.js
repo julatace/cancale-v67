@@ -4585,12 +4585,17 @@ async function apresCommandesServeur(uid, type, lg, passif) {
 function fusionnerConversation(avant, neuf) {
   const a = avant && (avant.conversation || avant), n = neuf && (neuf.conversation || neuf);
   if (!n || !Array.isArray(n.messages)) return null;
-  if (a?.id != null && n.id != null && String(a.id) !== String(n.id)) return null;
+  // (27 déc.) Vinted peut donner son n° à une conversation d'abord nommée par son uuid : l'un OU l'autre en commun = la même.
+  const noms = c => [c?.id, c?.uuid].filter(v => v != null && v !== '').map(v => String(v).toLowerCase());
+  if (a?.id != null && n.id != null && !noms(a).some(v => noms(n).includes(v))) return null;
+  const empreinteStable = (v) => { const tri = (x) => Array.isArray(x) ? x.map(tri) : x && typeof x === 'object' ? Object.keys(x).sort().reduce((o, k) => { o[k] = tri(x[k]); return o; }, {}) : x; try { return JSON.stringify(tri(v)); } catch (_) { return ''; } };
   const messages = [], index = new Map();
   for (const m of [...(Array.isArray(a?.messages) ? a.messages : []), ...n.messages]) {
     if (!m || typeof m !== 'object') continue;
     const id = m.id ?? m.entity?.id;
-    const cle = id == null || String(id).trim() === '' ? null : String(m.entity_type || '') + ':' + String(id);
+    // (29 déc., revue messages n° 26) Sans identifiant (status_message, action_message de Vinted) : une identité de repli — son type,
+    // sa date et son contenu exact (clés triées) ; la même copie relue n'est plus ajoutée une 2de fois à chaque fusion.
+    const cle = id == null || String(id).trim() === '' ? 'sansid:' + String(m.entity_type || '') + ':' + String(m.created_at_ts ?? m.entity?.created_at_ts ?? m.created_at ?? m.entity?.created_at ?? '') + ':' + empreinteStable(m.entity ?? m) : String(m.entity_type || '') + ':' + String(id);
     if (cle != null && index.has(cle)) {
       const i = index.get(cle), ancien = messages[i], entity = { ...(ancien.entity || {}), ...(m.entity || {}) };
       if (m.entity_type === 'offer_request_message') {
@@ -23239,7 +23244,7 @@ async function offresPage(msg, sender) {
   }
   const j = await raJournal(uid), parId = (d && d.parId) || {};
   const journal = [
-    ...(Array.isArray(g.vrmJournal && g.vrmJournal[uid]) ? g.vrmJournal[uid] : []).filter((e) => e && e.auto === true && OFFRES_PAGE_JOURNAL[e.s]).map((e) => ({ at: Number(e.t), quoi: OFFRES_PAGE_JOURNAL[e.s], prix: Number(e.p) || null, vers: Number(e.vers) || null, titre: parId[String(e.a)] ? String(parId[String(e.a)].title || '').slice(0, 120) : '' })),
+    ...(Array.isArray(g.vrmJournal && g.vrmJournal[uid]) ? g.vrmJournal[uid] : []).filter((e) => e && (e.auto === true || typeof e.auto === "string") && OFFRES_PAGE_JOURNAL[e.s]).map((e) => ({ at: Number(e.t), quoi: OFFRES_PAGE_JOURNAL[e.s], prix: Number(e.p) || null, vers: Number(e.vers) || null, titre: parId[String(e.a)] ? String(parId[String(e.a)].title || '').slice(0, 120) : '' })),
     ...(Array.isArray(j) ? j : []).filter((e) => e && e.sorte === 'offre' && (e.etat === 'essai' || e.etat === 'au_vendeur')).map((e) => ({ at: Number(e.at), quoi: e.etat === 'au_vendeur' ? 'main' : e.geste, essai: e.etat === 'essai', prix: e.recue > 0 ? e.recue / 100 : null, vers: e.offre && e.geste === 'contre' ? e.offre.prixC / 100 : null, titre: e.titre || '', texte: String(e.texte || '').slice(0, 500), raison: e.raison || '' })),
     ...suites.filter((e) => e.par !== 'vendeur').map((e) => ({ at: Number(e.at), quoi: 'main', prix: e.prix, vers: e.vers || null, titre: e.titre || '', raison: e.par })),
   ].filter((e) => e.at > 0).sort((a, b) => b.at - a.at).slice(0, 30);
@@ -23533,7 +23538,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
           faites += 1;
           if (redIA) await noterOffreIA(uid, o, quoi, 'fait', redIA, Math.round(palier.prix * 100), false);
           // 5.437 : la RAISON de chaque palier au journal (écart, tour, demande, ancienneté, offre, note, arrondi).
-          await noterJournal(uid, 'contre_offre', { a: o.item, x: o.tx, c: o.conv, p: o.prix, vers: palier.prix, auto: true, v: rc.variante, ...(Array.isArray(palier.raisons) ? { r: palier.raisons.map((x) => x.k + ':' + x.v).join(' ').slice(0, 160) } : {}) });
+          await noterJournal(uid, 'contre_offre', { a: o.item, x: o.tx, c: o.conv, p: o.prix, vers: palier.prix, auto: 'offres_paliers', v: rc.variante, ...(Array.isArray(palier.raisons) ? { r: palier.raisons.map((x) => x.k + ':' + x.v).join(' ').slice(0, 160) } : {}) });
           logActivity(`↗️ Offre de ${o.prix.toFixed(2)} € : contre-offre à ${palier.prix} € (${palier.tours ? 'tour ' + (palier.i + 1) + '/' + palier.tours : 'palier ' + (palier.i + 1)}, plancher ${palier.plancher} €)${Array.isArray(palier.raisons) ? ' — ' + phraseRaisonsPalier(palier.raisons) : ''}`);
           continue;
         }
@@ -23615,7 +23620,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       if (r && r.ok) {
         faites += 1;
         if (redIA) await noterOffreIA(uid, o, quoi, 'fait', redIA, quoi === 'accept' ? Math.round(Number(o.prix) * 100) : null, false);
-        await noterJournal(uid, quoi === 'accept' ? 'offre_acceptee' : 'offre_refusee', { a: o.item, x: o.tx, c: o.conv, p: o.prix, auto: true, v: r.variante });
+        await noterJournal(uid, quoi === 'accept' ? 'offre_acceptee' : 'offre_refusee', { a: o.item, x: o.tx, c: o.conv, p: o.prix, auto: palier ? 'offres_paliers' : 'offres_accepter', v: r.variante });
         // 20 déc. (Julien : « le petit robot dise : je viens d'accepter une offre pour l'article là, parce que tu avais mis un prix
         //    plancher ») : CE qu'il a fait et POURQUOI, avec les valeurs de CETTE offre (son prix, SON plancher ou SON seuil, le titre
         //    de l'annonce, le N° de SA fiche) et ce qu'il est advenu du message ; une valeur pas sue reste absente (« — »).
@@ -33491,6 +33496,9 @@ const JOURNAL_LIGNE = 'journal_vrm_';
 const JOURNAL_MAX = 300, JOURNAL_JOURS = 30;
 // (11 nov., 5.340) Le mode vacances posé / retiré, seulement relu chez Vinted (`mettreVacancesVinted`, étape « fait »).
 const JOURNAL_SORTES = ['repub_serie', 'plage_favoris_elargie', 'prix_mini_pose', 'favori_auto_saute', 'repub_pause_verif', 'prix_bloque', 'favori_reponse', 'republiee', 'brouillon', 'mise_en_ligne', 'modifiee', 'baisse_prix', 'favori', 'offre_acceptee', 'offre_refusee', 'contre_offre', 'reponse', 'bordereau', 'vacances_on', 'vacances_off', 'masquee', 'demasquee', 'message_acheteur', 'evaluation', 'stock_auto', 'supprimee'];   // 5.410.4 : après-vente, stock auto, suppression sur SON toucher (dressing)   // 5.409 : masquée (vendue ailleurs) / démasquée (vente annulée), relu
+// <journal-cles-auto> la liste fermée des clés d'automatisme (src/automatisations/cles.js, CLES_AUTO) — scripts/audit-journal-cle-auto.cjs
+const JOURNAL_CLES_AUTO = ['offres_accepter', 'offres_paliers', 'prix_baisse', 'favoris_messages', 'av_msg_vente', 'av_msg_finalise', 'av_msg_relais', 'av_msg_evaluation', 'av_eval5', 'stock_auto', 'av_relances'];
+// </journal-cles-auto>
 function entreeJournal(sorte, extra, t) {
   if (!JOURNAL_SORTES.includes(sorte)) return null;
   const e = { t: Number(t) || Date.now(), s: sorte };
@@ -33506,6 +33514,11 @@ function entreeJournal(sorte, extra, t) {
   if (prix(x.de) !== undefined) e.de = prix(x.de);
   if (prix(x.vers) !== undefined) e.vers = prix(x.vers);
   if (x.auto === true) e.auto = true;
+  // (29 déc., revue automatisations n° 1) LA CLÉ de l'automatisme (liste fermée de src/automatisations/cles.js, recopiée ci-dessous) :
+  //    sans elle, le serveur ne pouvait rattacher AUCUN geste de l'extension à son automatisme (« pas su » partout sur l'écran
+  //    Automatismes, journal filtré vide). Une clé inconnue ⇒ `auto: true` seul (jamais une clé prêtée).
+  else if (typeof x.auto === 'string' && JOURNAL_CLES_AUTO.includes(x.auto)) e.auto = x.auto;
+  else if (typeof x.auto === 'string') e.auto = true;
   // (5.369) Le n° de la version du message envoyée (1 à 5) — jamais le texte.
   if (Number.isInteger(x.v) && x.v >= 1 && x.v <= VARIANTES_MAX) e.v = x.v;
   // 5.437 : la raison d'une contre-offre (des CODES : « ecart:15 tour:1/3 arrondi:95 », jamais un nom) ; un nombre (n).
@@ -33603,7 +33616,7 @@ function noterJournal(uid, sorte, extra) {
       const moi = await idNavigateur();
       // 5.791 (`gestesauto`) : un geste fait SEUL sur une offre ou un message ⇒ la notification « ce que VRM a fait », une minute
       //    après le dernier (regroupés) ; le serveur relit CE journal (jamais ce qui est envoyé ici).
-      if (!vcJ && ((e.auto === true && GESTES_AUTO_SORTES.includes(e.s) && !(e.s === 'reponse' && /essai/.test(String(e.r || '')))) || e.s === 'repub_serie')) gesteAutoFait(u);
+      if (!vcJ && (((e.auto === true || typeof e.auto === "string") && GESTES_AUTO_SORTES.includes(e.s) && !(e.s === 'reponse' && /essai/.test(String(e.r || '')))) || e.s === 'repub_serie')) gesteAutoFait(u);
       if (moi) { try { await supabaseUpsert('app_data', [{ id: vcJ ? `journal_vc_${vcJ[1]}_${moi}` : `${JOURNAL_LIGNE}${u}_${moi}`, data: { uid: u, nav: moi, v: CODE_VERSION, at: new Date().toISOString(), e: cur[u].map((y) => entreeJournal(y.s, y, y.t)).filter(Boolean) } }], 'id'); } catch (_) {} }
       return true;
     } catch (_) { return false; }
@@ -33633,7 +33646,7 @@ async function journalCommande(msg, r) {
     //    geste « fait seul » : la notification « Prix baissé à 42 € · N° 12 » (le prix RELU, `r.prixVu` ; pas relu ⇒ aucun chiffre).
     const regle = s === 'baisse_prix' && msg.auto === true;
     const numR = regle && /^[A-Za-z0-9-]{1,12}$/.test(String(msg.num || '')) ? 'num:' + String(msg.num) : '';
-    await noterJournal(msg.uid, s, { a: id, b: r.nouvelId, de: r.ancien, vers: s === 'baisse_prix' ? r.prixVu : r.nouveau, ...(regle ? { auto: true } : {}), ...(numR ? { r: numR } : {}) });
+    await noterJournal(msg.uid, s, { a: id, b: r.nouvelId, de: r.ancien, vers: s === 'baisse_prix' ? r.prixVu : r.nouveau, ...(regle ? { auto: 'prix_baisse' } : {}), ...(numR ? { r: numR } : {}) });
   } catch (_) {}
 }
 // (11 nov., 5.340) Le mode vacances : la sorte vient de l'état RELU (`r.vacances`), jamais de la demande.
@@ -36895,7 +36908,7 @@ function lotFavoriQuiSert(stocke, choix, offre, style, langue) {
 const FV_JOURS = 14;
 const FV_MIN_CAS = 3;
 const FV_CATEGORIES = ['message_seul', 'message_offre', 'offre_acheteur', 'sans_contact'];
-function fvEntonnoir() { return { contactes: 0, offres: 0, relues: 0, reponses: 0, offresAcceptees: 0, ventes: 0, auto: 0 }; }
+function fvEntonnoir() { return { contactes: 0, offres: 0, offresRelues: 0, relues: 0, reponses: 0, offresAcceptees: 0, ventes: 0, auto: 0 }; }
 // (30 nov., ext. 5.472 — « messages aux favoris classés par ventes ») La réduction d'un envoi : 'sans' (aucune offre
 // partie), le % qu'il avait réglé ('10' — noté `p` par l'extension 5.472 quand l'offre est PARTIE), ou 'inconnu' (offre
 // partie avant la 5.472 : le % n'était pas noté — jamais deviné, jamais classé).
@@ -36941,7 +36954,10 @@ function fvAVerifier(v, envois) {
 function fvCategorie(e) { return !e ? 'sans_contact' : e.oa ? 'message_offre' : e.ob ? 'offre_acheteur' : 'message_seul'; }
 function attribuerVentesFavoris({ envois, ventes, de, a }) {
   const E = (Array.isArray(envois) ? envois : []).filter((e) => e && fvNum(e.t) != null);
-  const V = Array.isArray(ventes) ? ventes.filter((v) => v && v.item != null) : null;
+  // 29 déc. (revue favoris) une vente dont l'annonce n'est pas lue (transaction pas relue) n'est plus jetée sans trace :
+  // datée dans la fenêtre, elle est comptée à part (`nonJugees`) et fait passer « Ventes obtenues » en « au moins ».
+  const VT = Array.isArray(ventes) ? ventes.filter(Boolean) : null;
+  const V = VT ? VT.filter((v) => v.item != null && String(v.item) !== '') : null;
   const dans = (t) => t != null && t >= de && t < a;
   const total = fvEntonnoir(), parCompte = {}, parVersion = {}, parOffre = {};
   const ajouter = (o, champ) => { o[champ] += 1; };
@@ -36952,14 +36968,18 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
       ajouter(g, 'contactes');
       if (e.o === 1 || e.o === true) ajouter(g, 'offres');
       if (fvNum(e.r) > 0 || fvNum(e.l) > 0) ajouter(g, 'relues');
+      // 29 déc. (revue favoris) « notre offre acceptée » n'est sue que sur un fil RELU : la couverture des offres acceptées.
+      if ((e.o === 1 || e.o === true) && (fvNum(e.r) > 0 || fvNum(e.l) > 0)) ajouter(g, 'offresRelues');
       if (fvNum(e.r) > 0) ajouter(g, 'reponses');
       if (e.oa) ajouter(g, 'offresAcceptees');
       if (e.au) ajouter(g, 'auto');
     }
   }
-  if (!V) return { total, parCompte, parVersion, parOffre, repartition: null, incertaines: null, aVerifier: null, attribuees: null, tauxReponse: fvTaux(total.reponses, total.relues) };
+  if (!V) return { total, parCompte, parVersion, parOffre, repartition: null, incertaines: null, aVerifier: null, nonJugees: null, anterieures: null, attribuees: null, tauxReponse: fvTaux(total.reponses, total.relues) };
+  let nonJugees = 0;
+  for (const v of VT) { if (v.item != null && String(v.item) !== '') continue; const ts = fvNum(v.ts); if (ts != null && v.dateSure !== false && dans(ts)) nonJugees += 1; }
   const repartition = { message_seul: 0, message_offre: 0, offre_acheteur: 0, sans_contact: 0 };
-  let incertaines = 0, aVerifier = 0;
+  let incertaines = 0, aVerifier = 0, anterieures = 0;
   const att = { n: 0, ca: 0, caN: 0, benefice: 0, beneficeN: 0, delais: [], remises: [], auto: 0 };
   const contactees = new Set(E.map((e) => String(e.i || '')).filter(Boolean));
   for (const v of V) {
@@ -36970,7 +36990,10 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
     if (!e && fvAVerifier(v, E)) { aVerifier += 1; continue; }
     repartition[fvCategorie(e)] += 1;
     if (!e) continue;
-    for (const g of groupes(e)) ajouter(g, 'ventes');
+    // 29 déc. (revue favoris) le taux et les entonnoirs ne mêlent jamais deux populations : une vente de la fenêtre venue
+    // d'un message parti AVANT la fenêtre compte dans « Ventes obtenues », PAS dans les ventes des envois de la fenêtre
+    // (`contactes` ne compte que ceux-là) — comptée à part (`anterieures`). Le taux reste ≤ 100 %.
+    if (dans(fvNum(e.t))) { for (const g of groupes(e)) ajouter(g, 'ventes'); } else anterieures += 1;
     att.n += 1; if (e.au) att.auto += 1;
     const m = fvNum(v.montant); if (m != null) { att.ca += Math.round(m * 100); att.caN += 1; }
     const b = fvNum(v.benefice); if (b != null) { att.benefice += Math.round(b * 100); att.beneficeN += 1; }
@@ -36981,11 +37004,11 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
   const dm = fvMediane(att.delais);
   const rm = moyenne(att.remises);
   return {
-    total, parCompte, parVersion, parOffre, repartition, incertaines, aVerifier,
+    total, parCompte, parVersion, parOffre, repartition, incertaines, aVerifier, nonJugees, anterieures,
     tauxReponse: fvTaux(total.reponses, total.relues),
     tauxVente: fvTaux(total.ventes, total.contactes),
     attribuees: {
-      n: att.n, auto: att.auto, auMoins: aVerifier > 0 || incertaines > 0, fenetreJours: FV_JOURS,
+      n: att.n, auto: att.auto, auMoins: aVerifier > 0 || incertaines > 0 || nonJugees > 0, fenetreJours: FV_JOURS,
       ca: att.caN ? att.ca / 100 : null, caPartiel: att.caN < att.n,
       benefice: att.beneficeN ? att.benefice / 100 : null, beneficePartiel: att.beneficeN < att.n, beneficeN: att.beneficeN,
       delaiMedianJours: dm == null ? null : Math.round((dm / 864e5) * 10) / 10, delaiN: att.delais.length,
@@ -44842,7 +44865,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     // 15 déc. (`robotfavoris`) : « envoyé » seulement quand l'extension l'a relu (`resultat: 'envoye'`) ; un lot couvre ses articles.
     { const lot = envoye && res.lot && typeof res.lot === 'object' ? res.lot : null;
       await rfNoter(uid, envoye ? { quoi: 'envoye', couverts: lot ? Math.max(1, Number(lot.n) || 1) : 1, lot: lot ? { pseudo: String(lot.pseudo || '') } : null } : { quoi: 'saute' }); }
-    if (!envoye) { try { await noterJournal(uid, 'favori_auto_saute', { auto: true }); } catch (_) {} }
+    if (!envoye) { try { await noterJournal(uid, 'favori_auto_saute', { auto: 'favoris_messages' }); } catch (_) {} }
     // 5.459.1 : LE JOURNAL de l'agent (par compte, 50 au plus) : l'heure, la personne, l'article, l'offre, le message parti —
     //    lus de CE qui a été fait (le registre écrit au geste), jamais deviné.
     { const fa = (await faitsFavoris(uid))[String(tr.notificationId || '')] || {};
@@ -49703,7 +49726,7 @@ async function derniersJournal(u) {
       const t = Number(e && e.t); if (!e || !JOURNAL_SORTES.includes(e.s) || !(t > 0)) continue;
       const d = o[e.s] || (o[e.s] = {}), p = Number(e.p) > 0 ? Number(e.p) : null;
       if (!(d.t >= t)) { d.t = t; d.p = p; }
-      if (e.auto === true && !(d.ta >= t)) { d.ta = t; d.pa = p; }
+      if ((e.auto === true || typeof e.auto === 'string') && !(d.ta >= t)) { d.ta = t; d.pa = p; }
     }
     return o;
   } catch (_) { return null; }
@@ -64488,7 +64511,9 @@ function construireContexte(e) {
   pose(iacFait('etat', a.etat, 'annonce')); pose(iacFait('description', a.description, 'annonce'));
   const mes = iacMesures(a.description); if (mes.length) pose(iacFait('mesures', mes, 'annonce'));
   const mat = a.matiere ? [a.matiere] : iacMotsDe(iacSansParties(a.description) + ' ' + iacSansParties(a.titre), IAC_MATIERES); if (mat.length) pose(iacFait('matiere', mat, 'annonce'));
-  const coul = Array.isArray(a.couleurs) && a.couleurs.length ? a.couleurs : a.couleurs ? [a.couleurs] : iacMotsDe(a.description + ' ' + a.titre, IAC_COULEURS); if (coul.length) pose(iacFait('couleurs', coul, 'annonce'));
+  // (29 déc., revue messages n° 9) Les couleurs : SEULEMENT le champ lu de l'annonce. Un mot de la description (« boîte rouge, lacets
+  //    blancs ») n'est jamais un fait sûr donné à l'IA ; sans champ lu, le sujet reste manquant (« je vérifie »).
+  const coul = Array.isArray(a.couleurs) && a.couleurs.length ? a.couleurs : a.couleurs ? [a.couleurs] : []; if (coul.length) pose(iacFait('couleurs', coul, 'annonce'));
   if (Number(a.photos) > 0) pose(iacFait('photos', Math.round(Number(a.photos)) + ' photo(s) on the listing', 'annonce'));
   if (Number(a.prix) > 0) pose(iacFait('prix', (Math.round(Number(a.prix) * 100) / 100) + ' €', 'annonce'));
   if (Number(x.plancherC) > 0) pose(iacFait('plancher', Math.round(Number(x.plancherC)) / 100 + ' €', 'annonce', true));
@@ -69851,6 +69876,8 @@ ${desc}`);
         "robotfav.fini_lot": "Done: {m} messages, including 1 bundle for @{p}.",
         "robotfav.fini_lot_seul": "Done: 1 bundle offered to @{p}.",
         "robotfav.fini_lots": "Done: {m} messages, including {l} bundles.",
+        "robotfav.sautes_1": "1 skipped: already contacted or no longer for sale.",
+        "robotfav.fini_rien_1": "Nothing sent: 1 already contacted or no longer for sale.",
         "robotfav.fini_rien": "Nothing sent: {s} favourites not sent. The reason is on each row, in Favourites.",
         "robotfav.sautes": "{s} not sent: the reason is on each row, in Favourites.",
         "robotfav.arret_vinted": "Safety pause until {h}: Vinted asked to slow down. Nothing to do, VRM resumes on its own.",
@@ -69909,6 +69936,8 @@ ${desc}`);
         "robotfav.fini_lot": "Hecho: {m} mensajes, incluido 1 lote para @{p}.",
         "robotfav.fini_lot_seul": "Hecho: 1 lote propuesto a @{p}.",
         "robotfav.fini_lots": "Hecho: {m} mensajes, incluidos {l} lotes.",
+        "robotfav.sautes_1": "1 omitido: ya contactado o ya no en venta.",
+        "robotfav.fini_rien_1": "Nada enviado: 1 ya contactado o ya no en venta.",
         "robotfav.fini_rien": "Nada enviado: {s} favoritos sin enviar. El motivo está en cada línea, en Favoritos.",
         "robotfav.sautes": "{s} sin enviar: el motivo está en cada línea, en Favoritos.",
         "robotfav.arret_vinted": "Pausa de prudencia hasta las {h}: Vinted pidió ir más despacio. Nada que hacer, VRM retoma solo.",
@@ -69967,6 +69996,8 @@ ${desc}`);
         "robotfav.fini_lot": "Fatto: {m} messaggi, di cui 1 lotto per @{p}.",
         "robotfav.fini_lot_seul": "Fatto: 1 lotto proposto a @{p}.",
         "robotfav.fini_lots": "Fatto: {m} messaggi, di cui {l} lotti.",
+        "robotfav.sautes_1": "1 saltato: già contattato o non più in vendita.",
+        "robotfav.fini_rien_1": "Niente inviato: 1 già contattato o non più in vendita.",
         "robotfav.fini_rien": "Niente inviato: {s} preferiti non inviati. Il motivo è su ogni riga, in Preferiti.",
         "robotfav.sautes": "{s} non inviati: il motivo è su ogni riga, in Preferiti.",
         "robotfav.arret_vinted": "Pausa di prudenza fino alle {h}: Vinted ha chiesto di rallentare. Niente da fare, VRM riprende da solo.",
@@ -70025,6 +70056,8 @@ ${desc}`);
         "robotfav.fini_lot": "Erledigt: {m} Nachrichten, davon 1 Paket für @{p}.",
         "robotfav.fini_lot_seul": "Erledigt: 1 Paket an @{p} angeboten.",
         "robotfav.fini_lots": "Erledigt: {m} Nachrichten, davon {l} Pakete.",
+        "robotfav.sautes_1": "1 übersprungen: schon kontaktiert oder nicht mehr im Verkauf.",
+        "robotfav.fini_rien_1": "Nichts gesendet: 1 schon kontaktiert oder nicht mehr im Verkauf.",
         "robotfav.fini_rien": "Nichts gesendet: {s} Favoriten nicht gesendet. Der Grund steht in jeder Zeile, unter Favoriten.",
         "robotfav.sautes": "{s} nicht gesendet: der Grund steht in jeder Zeile, unter Favoriten.",
         "robotfav.arret_vinted": "Vorsichtspause bis {h}: Vinted hat um langsameres Tempo gebeten. Nichts zu tun, VRM macht selbst weiter.",
@@ -72156,10 +72189,10 @@ ${lettre[1]}`;
     vendue: "vendu",
     vendue_ailleurs: "vendu",
     vendueailleurs: "vendu",
-    fermee: "vendu",
+    fermee: "hors_ligne",
     reservee: "vendu",
-    en_pause: "vendu",
-    annonce_absente: "vendu",
+    en_pause: "hors_ligne",
+    annonce_absente: "hors_ligne",
     article_vendu: "vendu",
     annonce_indisponible: "vendu",
     expire: "expire",
@@ -73733,11 +73766,13 @@ ${[...new Set(reste)].join("\n")}`;
       return [tete, ...s3.faits ? [{ cle: "cours", v: { f: s3.faits, n: s3.total } }] : []];
     }
     const l = [];
-    if (!s3.messages) l.push({ cle: "fini_rien", v: { s: s3.sautes || s3.total } });
-    else if (s3.lots === 1 && s3.lotPour) l.push({ cle: s3.messages === 1 ? "fini_lot_seul" : "fini_lot", v: { m: s3.messages, p: s3.lotPour } });
+    if (!s3.messages) {
+      const k = s3.sautes || s3.total;
+      l.push({ cle: k === 1 ? "fini_rien_1" : "fini_rien", v: { s: k } });
+    } else if (s3.lots === 1 && s3.lotPour) l.push({ cle: s3.messages === 1 ? "fini_lot_seul" : "fini_lot", v: { m: s3.messages, p: s3.lotPour } });
     else if (s3.lots > 0) l.push({ cle: "fini_lots", v: { m: s3.messages, l: s3.lots } });
     else l.push({ cle: s3.messages === 1 ? "fini_1" : "fini", v: { m: s3.messages } });
-    if (s3.messages && s3.sautes) l.push({ cle: "sautes", v: { s: s3.sautes } });
+    if (s3.messages && s3.sautes) l.push({ cle: s3.sautes === 1 ? "sautes_1" : "sautes", v: { s: s3.sautes } });
     return l;
   }
   function rfDans(d, maintenant) {
@@ -75234,6 +75269,8 @@ ${[...new Set(reste)].join("\n")}`;
     "robotfav.fini_lot": "Fait : {m} messages, dont 1 lot pour @{p}.",
     "robotfav.fini_lot_seul": "Fait : 1 lot proposé à @{p}.",
     "robotfav.fini_lots": "Fait : {m} messages, dont {l} lots.",
+    "robotfav.sautes_1": "1 laissé : déjà contacté ou plus en vente.",
+    "robotfav.fini_rien_1": "Rien envoyé : 1 déjà contacté ou plus en vente.",
     "robotfav.fini_rien": "Rien envoyé : {s} favoris non envoyés. La raison est sur chaque ligne, dans Favoris.",
     "robotfav.sautes": "{s} non envoyés : la raison est sur chaque ligne, dans Favoris.",
     "robotfav.arret_vinted": "Pause de prudence jusqu’à {h} : Vinted a demandé de ralentir. Rien à faire, VRM reprend seul.",
@@ -89038,7 +89075,7 @@ async function messageAcheteurGeste(uid, a, R) {
   if (r.incertain) return { ok: false, code: 'incertain' };   // peut-être parti : noté, JAMAIS renvoyé
   if (!r.ok) { if (!r.pause && refusRestreint(r)) await poserFreinRepub(uid, r); return { ok: false, status: r.status }; }
   await noterVarianteDerniere(uid, 'av_' + a.sorte, tx.n); await noterTexteRecent(uid, tx.texte);
-  await noterJournal(uid, 'message_acheteur', { x: a.tx, auto: true, v: tx.n });
+  await noterJournal(uid, 'message_acheteur', { x: a.tx, auto: ({ vente: 'av_msg_vente', finalise: 'av_msg_finalise', relais: 'av_msg_relais' })[a.sorte] || 'av_msg_evaluation', v: tx.n });
   logActivity(`💬 Message à l'acheteur (${a.sorte}) — vente ${a.tx}`);
   return { ok: true, variante: tx.n };
 }
@@ -89070,7 +89107,7 @@ async function evaluationGeste(uid, a, R, texteDonne = null) {
   if (!r.ok) { if (!r.pause && refusRestreint(r)) await poserFreinRepub(uid, r); return { ok: false, status: r.status }; }
   if (tx.n) await noterVarianteDerniere(uid, 'av_eval5', tx.n);
   await noterTexteRecent(uid, tx.texte);
-  await noterJournal(uid, 'evaluation', { x: a.tx, auto: true });
+  await noterJournal(uid, 'evaluation', { x: a.tx, auto: 'av_eval5' });
   return { ok: true };
 }
 // (22 déc., cloud-annonces, ext. `remiseenvente`) REMETTRE EN VENTE DEPUIS LE CLOUD : l'annonce gardée (`coffre_{uid}_{id}`) ne doit
@@ -89118,7 +89155,7 @@ async function stockAutoGeste(uid, a, R) {
     s.stock = s.stock || {}; if (suite !== num) delete s.stock[num]; if (n - 1 >= 2 && suite) s.stock[suite] = n - 1; else delete s.stock[num];
     return ligneAvecReglage(d, BLEAM_CLE, b, 'extension', Date.now());
   }).catch(() => false);
-  await noterJournal(uid, 'stock_auto', { a: a.item, x: a.tx, auto: true });
+  await noterJournal(uid, 'stock_auto', { a: a.item, x: a.tx, auto: 'stock_auto' });
   logActivity(`📦 Stock auto : ${sansNum ? 'annonce ' + a.item : 'N° ' + fiche.numero} remis en ligne (${n - 1} restant${n - 1 > 1 ? 's' : ''})`);
   return { ok: true, reste: n - 1 };
 }
@@ -90256,7 +90293,7 @@ async function relanceUne(uid, item, opts = {}) {
   if (!r.ok) { if (!r.pause && refusRestreint(r)) await poserFreinRepub(uid, r); return { ok: false, code: 'refus', raison: 'Vinted n’a pas accepté le message (il ne sera pas renvoyé tout seul).' }; }
   if (n) await noterVarianteDerniere(uid, 'rl_' + ligne.motif, n);
   await noterTexteRecent(uid, texte);
-  await noterJournal(uid, 'message_acheteur', { x: ligne.tx, ...(mode === 'auto' ? { auto: true } : {}) });
+  await noterJournal(uid, 'message_acheteur', { x: ligne.tx, ...(mode === 'auto' ? { auto: 'av_relances' } : {}) });
   logActivity(`💬 Relance (${ligne.motif}, ${ligne.eligible.rang}) — vente ${ligne.tx}`);
   return { ok: true, rang: ligne.eligible.rang };
 }

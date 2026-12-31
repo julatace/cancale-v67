@@ -85,7 +85,13 @@ export function raisonPorte(v) {
   if (r === 'page-vinted') return 'pageVinted';
   if (r === 'passu') return 'passu';
   if (r === 'nav-plusieurs') return 'deuxExt';
-  if (r === 'nav-vrm' || r === 'nav-autre-vrm') return 'vrm';
+  // 29 déc. (revue favoris) chaque famille avec SON geste — jamais « pas connectée » pour une extension muette ou un autre VRM.
+  if (r === 'nav-autre-vrm') return 'autreVrm';
+  if (r === 'nav-vrm') return 'vrm';
+  if (r === 'nav-muette' || r === 'nav-autre') return 'muette';
+  if (r === 'nav-perime') return 'recharger';
+  if (r === 'site' || r === 'geste') return 'pasIci';
+  if (r === 'compte') return 'compteInconnu';
   if (r === 'ici-seulement') return 'ordi';
   return 'connexion';
 }

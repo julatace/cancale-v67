@@ -119,8 +119,11 @@ function LigneCapte({ d }) {
   return <span className="n-voyant-capte" data-voyant-capte="">{tr('voy.capte', { quoi: m.join(' · ') })}</span>;
 }
 
-// (20 déc., ext. 5.728 `relecturefond`) L'heure d'une relecture prévue ou d'une reprise (« 14:32 »), heure de CET appareil.
-const heureCourte = (ms) => { try { return new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+// (20 déc., ext. 5.728 `relecturefond`) L'heure d'une relecture prévue ou d'une reprise (« 14:32 »).
+// (30 déc., revue onboarding) À l'heure de PARIS, comme « Lu aujourd'hui à … » juste à côté (`quandRelu`) : un seul fuseau par feuille.
+export const heureCourte = (ms) => { try { return new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
+// (30 déc., revue onboarding) « Brancher VRM » (?tab=extension) : la page où sont « Connecter » et « Reprendre ».
+const allerBrancher = (fermer) => { try { if (fermer) fermer(); window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=extension' })); } catch (_) {} };
 // Ce que dit la relecture sans naviguer : la prochaine (tout va bien) ou la raison pour laquelle elle n'a pas lieu.
 export function phraseRelecture(rf, site) {
   if (!rf) return '';
@@ -137,7 +140,7 @@ function LigneFraicheurSortes({ d, maintenant }) {
   if (!l.length) return null;
   return <span className="n-voyant-lu" data-voyant-sortes={l.join(',')}>{l.map((s) => tr('voy.f.item', { quoi: tr('voy.f.' + s), quand: ageTraduit(q[s], maintenant) })).join(' · ')}</span>;
 }
-function CompteVoyant({ c, detail, maintenant, Icon, onMaj, rf = null }) {
+function CompteVoyant({ c, detail, maintenant, Icon, onMaj, rf = null, onFermer = null }) {
   const g = gesteDeblocage(c);
   const etat = tr('voy.compte.' + c.etat);
   // La dernière lecture : la capture rangée, ou la relecture sans naviguer si elle est plus récente (Leboncoin, Vestiaire : seule source).
@@ -148,7 +151,9 @@ function CompteVoyant({ c, detail, maintenant, Icon, onMaj, rf = null }) {
   const raison = c.raison ? texteCourt(c.raison) : '';
   const gesteEl = g === 'maj' && onMaj ? <Bouton variante="texte" onClick={onMaj} attrs={{ 'data-voyant-geste': 'maj' }}>{tr('voy.g.maj')}</Bouton>
     : g === 'ouvrir' ? <a className="sb-lien n-voyant-lien" href={LIENS[c.site]} target="_blank" rel="noreferrer" data-voyant-geste="ouvrir">{tr('voy.g.ouvrir', { site: SITES[c.site] || c.site, compte: c.nom })}</a>
-    : g ? <span className="n-voyant-geste" data-voyant-geste={g}>{tr('voy.g.' + g)}</span> : null;
+    // (30 déc., revue onboarding) « Connecte l'extension » et « Reprends l'extension » sont de VRAIS boutons (avant : un texte gras
+    // inerte qui imitait un lien) : ils mènent à Brancher VRM, où sont « Connecter » et « Reprendre ».
+    : g ? <Bouton variante="texte" onClick={() => allerBrancher(onFermer)} attrs={{ 'data-voyant-geste': g }}>{tr('voy.g.' + g)}</Bouton> : null;
   return (
     <Groupe nu attrs={{ 'data-voyant-ligne': c.site + ':' + c.id, 'data-voyant-etat': c.etat, 'data-voyant-ouvert': c.ouvert === null ? 'passu' : c.ouvert ? 'oui' : 'non' }}>
       <div className="n-voyant-carte">
@@ -182,13 +187,29 @@ export function FeuilleVoyant({ e, caps, maintenant, Icon, onMaj, presences = nu
         <span className="n-voyant-entete-t"><b data-voyant-phrase="">{phraseGlobale(e, maintenant)}</b>{sous ? <span>{sous}</span> : null}</span>
       </div>
       {allumes.length ? <div className="n-voyant-robot"><React.Suspense fallback={null}><RobotMaintenant presences={allumes} base={base} entetes={entetes} Icon={Icon}/></React.Suspense></div> : null}
+      {/* (29 déc., revue Menu n° 10) Une alerte dit quoi faire (§2.7) : extension jamais vue, éteinte, pas sue, en retard ou sans compte ⇒
+          UNE phrase du geste et UN bouton vers « Brancher VRM » (la page Extension, où l'installer, la mettre à jour, la connecter). */}
+      {!e.comptes.length || ['eteint', 'passu', 'retard'].includes(e.niveau) ? <div className="n-voyant-vide n-voyant-quoi-faire" data-voyant-quoi-faire={e.niveau}>
+        <span>{e.niveau === 'retard' ? tr('voy.geste.retard') : tr('voy.geste.installer')}</span>
+        <Bouton variante="texte" onClick={() => { if (onFermer) onFermer(); if (onMaj) onMaj(); else { try { window.dispatchEvent(new Event('vrm:extension-ouvrir')); } catch (_) {} } }} attrs={{ 'data-voyant-geste': 'brancher' }}>{tr('nav.extension')}</Bouton>
+      </div> : null}
       {!e.comptes.length ? <p className="n-voyant-vide">{tr('voy.aucunCompte')}</p>
-        : e.comptes.map((c) => <CompteVoyant key={c.site + ':' + c.id} c={c} detail={detailCapturesVoyant(caps, c.site, c.id)} maintenant={maintenant} Icon={Icon} onMaj={onMaj} rf={relectureDuCompte(presences, c, maintenant)}/>)}
+        : e.comptes.map((c) => <CompteVoyant key={c.site + ':' + c.id} c={c} detail={detailCapturesVoyant(caps, c.site, c.id)} maintenant={maintenant} Icon={Icon} onMaj={onMaj} onFermer={onFermer} rf={relectureDuCompte(presences, c, maintenant)}/>)}
+      {/* (30 déc., revue onboarding) Jamais vue, éteinte, « pas su » ou aucun compte : la feuille dit QUOI faire — un chemin vers
+          Brancher VRM (installer, connecter), et pour « pas su » le geste (recharger la page). */}
+      {voyantSansIssue(e) ? (
+        <div className="n-voyant-pourquoi n-voyant-issue" data-voyant-issue={e.niveau}>
+          {e.niveau === 'passu' ? <span>{tr('voy.passuGeste')}</span> : null}
+          <Bouton variante="texte" onClick={() => allerBrancher(onFermer)} attrs={{ 'data-voyant-geste': 'brancher-vrm' }}>{tr('voy.g.brancherVrm')}</Bouton>
+        </div>
+      ) : null}
     </Feuille>
   );
 }
 
 export default BoutonVoyant;
+// La feuille n'offre-t-elle AUCUN geste ? (éteinte sans jamais avoir été vue, pas su, ou aucun compte vu)
+export const voyantSansIssue = (e) => !!e && ((e.niveau === 'eteint' && !e.vuAt) || e.niveau === 'passu' || !(Array.isArray(e.comptes) && e.comptes.length));
 
 // LA LIGNE CALME d'Annonces : « Relu il y a 12 min », compte par compte (Vinted : ses captures lues). Hauteur réservée
 // (24 px, rien ne bouge) ; elle ne relit rien elle-même (le voyant de la tête ou de la colonne la nourrit) ; « pas su » = rien
