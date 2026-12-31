@@ -58,8 +58,8 @@ const J = (x) => JSON.stringify(x);
     dit(p.caDeclareParEbayC !== p.couvertC && p.resteC === 100000 - 40000, 'A. l’assiette d’eBay (900 €) est montrée, jamais soustraite (reste = total − CA VRM couvert)', J(p));
     // Prélèvement pas recopié ⇒ « à vérifier », pas couvert, reste « au moins », déjà payé null.
     p = M.partageMois({ entree: E, types: T, typesVinted: TV, releve: {} });
-    dit(p.concerne && p.etat === 'partiel' && p.couvertC === 0 && p.aVerifierC === 40000 && p.resteC === 60000 && p.dejaPayeC === null,
-      'C. prélèvement pas recopié ⇒ déjà payé « — » (null, jamais 0), eBay pro « à vérifier », reste « au moins »', J(p));
+    dit(p.concerne && p.etat === 'lu' && p.couvertC === 0 && p.aVerifierC === 0 && p.resteC === 100000 && p.dejaPayeC === null,
+      'C. prélèvement pas recopié ⇒ déjà payé « — » (null, jamais 0), eBay pro à déclarer tant que rien n’est lu (décision du 31 déc.)', J(p));
     dit(p.resteC + p.couvertC + p.aVerifierC === p.totalC, 'A. invariant aussi sans relevé', J(p));
     // Type pas lu (k3) ⇒ à vérifier, jamais couvert.
     p = M.partageMois({ entree: { ...E, ebay: { k3: { n: 2, ca: 400 }, k2: { n: 1, ca: 100 } } }, types: T, typesVinted: TV, releve: REL });
@@ -161,7 +161,7 @@ const J = (x) => JSON.stringify(x);
     dit(!/\* ?0\.1|12[.,][34]/.test(code) && M.partageMois({ entree: E, types: T, typesVinted: TV, releve: {}, taux: 12.4, reglage: { 'eBay:principal': { '2027-01': { e: 'oui' } } } }).dejaPayeC === null, 'E. « déjà payé » n’est que du LU : une estimation n’y entre jamais, aucun taux en dur dans la règle');
     dit(!/TAX_DEDUCTION_AT_SOURCE|SOCIAL_SECURITY|URSSAF_WITHHOLDING/.test(code), 'E. aucun nom de champ eBay inventé (pas confirmé par la doc officielle)');
     const jsx = fs.readFileSync(path.join(ICI, 'src', 'declare', 'EcranCotisations.jsx'), 'utf8');
-    dit(/const eur = \(c\) => \(c == null \? '—'/.test(jsx) && /x\.valC == null \? '—' : `\$\{x\.approx \? '≈ '/.test(jsx) && /const regle = |, regle = p\.etat === 'declaree' && !enPlus/.test(jsx), 'C. l’écran écrit « — » pour un déjà-payé pas recopié');
+    dit(/const eur = \(c\) => \(c == null \? '—'/.test(jsx) && /const ecrit = \(x\) => \(x == null \? '—' : `\$\{x\.approx \? '≈ '/.test(jsx) && /const regle = |, regle = p\.etat === 'declaree' && !enPlus/.test(jsx), 'C. l’écran écrit « — » pour un déjà-payé pas recopié');
   } catch (e) { dit(false, 'la règle s’exécute', String(e && e.stack || e).slice(0, 400)); }
   finally { try { fs.unlinkSync(tmp); } catch (_) {} }
   console.log(`\n${n - ko}/${n} contrôles${mut ? ' (mutation ' + mut + ')' : ''}`);

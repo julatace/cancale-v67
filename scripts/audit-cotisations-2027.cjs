@@ -27,8 +27,8 @@ if (mut === 'reporte-sans') RP = muter(RP, "if (m !== ym && x.e === 'sans') retu
 if (mut === 'virement-double') RP = muter(RP, 'libre[k] -= pris; c -= pris;', '');
 if (mut === 'virement-reparti') RP = muter(RP, '{ c: x.par[m.ym] || 0, le:', '{ c: Math.round(Object.values(x.par).reduce((a, b) => a + b, 0) / 2), le:');
 if (mut === 'virement-mois') RL = muter(RL, "ym = r && r.c > 0 ? moisParis(l.date) : ''", "ym = r && r.c > 0 ? m[2] : ''");
-if (mut === 'virement-estime') RP = muter(RP, '|| rel || v || resteCaC', '|| rel || resteCaC');
-if (mut === 'virement-couvre') RP = muter(RP, "const statut = q.ret ? 'couvert'", "const statut = q.ret || (v && v.c > 0) ? 'couvert'");
+if (mut === 'virement-estime') RP = muter(RP, '|| rel || (v && !parBloc) || resteCaC', '|| rel || resteCaC');
+if (mut === 'virement-couvre') RP = muter(RP, "const statut = bloc || q.ret ? 'couvert'", "const statut = bloc || q.ret || (v && v.c > 0) ? 'couvert'");
 if (mut === 'bloc-ignore') RP = muter(RP, "bloc = B && B.t != null ? B : null", 'bloc = null');
 if (mut === 'bloc-double') RP = muter(RP, 'const luC = parBloc ? parBloc.c : q.ret', 'const luC = parBloc ? parBloc.c + (q.ret ? q.ret.c : 0) : q.ret');
 if (mut === 'sans-taux') RP = muter(RP, ": sansTaux ? 'aDeclarer'", ": sansTaux ? 'couvert'");
