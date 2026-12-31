@@ -221,6 +221,7 @@ export default {
   "ebs.etatIncertainActualiseCommande": "Unklarer Status: Aktualisiere die Bestellung, bevor du es erneut versuchst.",
   "ebs.etatIncertainActualiseDonnees": "Unklarer Status: Aktualisiere die Daten, bevor du es erneut versuchst.",
   "ebs.etatIncertainRelisDonnees": "Unklarer Status: Lies die eBay-Daten neu, bevor du es erneut versuchst.",
+  "ebs.dureeIllisibleToujoursAujourd": "Dauer unlesbar: „immer“ oder „heute“.",
   "ebs.exclusionEnregistreeBaseInjoignable": "Ausschluss nicht gespeichert (Datenbank nicht erreichbar).",
   "ebs.exigeSignatureLireFrais": "eBay verlangt eine Signatur, um deine Gebühren zu lesen.",
   "ebs.exigeSignatureNumeriqueLire": "eBay verlangt eine digitale Signatur, um deine Gebühren zu lesen – bei VRM noch nicht eingerichtet.",

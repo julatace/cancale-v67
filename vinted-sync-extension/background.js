@@ -33700,12 +33700,7 @@ function secuDefi(rep) {
   const e = r.entetes && typeof r.entetes === 'object' ? r.entetes : {};
   // ⚠️ `x-datadome: protected` accompagne AUSSI les réponses normales d'un site protégé :
   //    l'en-tête ne vaut « contrôle » que sur un REFUS (≥ 400) ; `cf-mitigated: challenge` est un défi.
-  // ⚠️ 31 déc. (<verif-prouvee-regle>, Julien : « ça met que le site demande une vérification alors que c'est totalement faux ») :
-  //    `x-datadome: protected` accompagne TOUTE réponse d'un site protégé, refus ordinaires compris (400 d'un champ, 404 d'une annonce
-  //    déjà retirée, 422…) — il ne prouve aucun défi. Seul un REFUS de DataDome (403/429) qui porte `x-dd-b` ou `x-datadome: blocked`
-  //    en est un ; sinon le corps du refus (l'adresse du défi), la page qui l'a VU (`defi`), ou `cf-mitigated: challenge`.
-  const refusDD = st === 403 || st === 429;
-  if (refusDD && (/blocked/i.test(String(e['x-datadome'] || '')) || /^\d+$/.test(String(e['x-dd-b'] || '').trim()))) return 'robot';
+  if (st >= 400 && (/protected|blocked/i.test(String(e['x-datadome'] || '')) || /^\d+$/.test(String(e['x-dd-b'] || '').trim()))) return 'robot';
   if (/challenge/i.test(String(e['cf-mitigated'] || ''))) return 'robot';
   // ⚠️ 5.583 : une réponse NORMALE (< 400) n'est jamais un défi par son texte — toute page HTML d'un site protégé porte la
   //    balise DataDome et un cadre reCAPTCHA (`\bdatadome\b`, `recaptcha` y sont partout). Seuls un défi VU par la page
@@ -33714,7 +33709,7 @@ function secuDefi(rep) {
   if (st < 400) return '';
   let txt = String(r.texte || '').slice(0, 6000);
   try { if (r.json != null) txt += ' ' + JSON.stringify(r.json).slice(0, 6000); } catch (_) {}
-  if (refusDD && /captcha-delivery\.com|geo\.captcha|cf-chl|challenge-platform|hcaptcha\.com\/|turnstile|just a moment|verify you are (?:a )?human|v[ée]rifi(?:e|er) que vous [êe]tes (?:un )?humain|"captcha"\s*:/i.test(txt)) return 'robot';
+  if (/captcha-delivery\.com|geo\.captcha|cf-chl|challenge-platform|hcaptcha\.com\/|turnstile|just a moment|verify you are (?:a )?human|v[ée]rifi(?:e|er) que vous [êe]tes (?:un )?humain|"captcha"\s*:/i.test(txt)) return 'robot';
   if (st >= 400 && /automat|activit[ée] inhabituelle|unusual activity|suspicious|restreint|restricted|suspendu|suspended|banned|bloqu[ée]/i.test(txt)) return 'restreint';
   return '';
 }
