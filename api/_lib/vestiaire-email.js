@@ -87,6 +87,16 @@ function decalageParis(a, m, j) {
 }
 const jourValide = (a, m, j) => { const d = new Date(Date.UTC(a, m - 1, j)); return d.getUTCFullYear() === a && d.getUTCMonth() === m - 1 && d.getUTCDate() === j; };
 
+// L'année d'une date écrite SANS année : la plus PROCHE du jour de référence (vente ou réception, à Paris), dans les deux sens.
+// (31 déc.) Avant : seulement « le mois est avant ⇒ l'an prochain » — « avant le 31 décembre » relu le 1er janvier 2027 devenait
+// le 31 décembre 2027, un an trop tard. `base` = { a, m, j } ; sans référence ⇒ 0 (rien n'est deviné). UNE règle : aussi `limiteEnvoi`.
+export function anneeProche(mois, jour, base) {
+  if (!base || !base.a) return 0;
+  const ref = Date.UTC(base.a, base.m - 1, base.j || 1);
+  const ecart = (a) => Math.abs(Date.UTC(a, mois - 1, jour) - ref);
+  return [base.a, base.a - 1, base.a + 1].reduce((x, a) => (ecart(a) < ecart(x) ? a : x));
+}
+
 // « Vente confirmée 02/11/26 » → { a, m, j } ou null.
 export function jourDeVente(texte) {
   const m = /Vente\s+confirm[ée]e\s*:?\s*(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/i.exec(String(texte || ''));
@@ -103,9 +113,8 @@ export function limiteDuTexte(texte, base) {
   const mois = MOIS[m[2].toLowerCase()];
   if (!mois) return '';
   const j = Number(m[1]);
-  let a = m[3] ? Number(m[3]) : (base && base.a) || 0;
+  const a = m[3] ? Number(m[3]) : anneeProche(mois, j, base);
   if (!a) return '';
-  if (!m[3] && base && mois < base.m) a += 1;          // vente de décembre, limite en janvier
   if (!jourValide(a, mois, j)) return '';
   const dec = decalageParis(a, mois, j);
   return dec ? `${a}-${deux(mois)}-${deux(j)}T23:59:59${dec}` : '';
