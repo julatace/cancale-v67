@@ -27,6 +27,7 @@ import { retourParTransaction } from '../retoursStock.js';   // (29 déc., revue
 import { versionMemoire } from '../versionDonnees.js';
 import { caAutresParJour, sommePlage, resumeFinaliseVestiaire } from '../caAutresParJour.js';   // (11 nov., parité) le finalisé des autres plateformes par jour
 import { phrasePlage } from '../periodeCalendrier.js';
+import { CoupDoeil } from '../natif/CoupDoeil.jsx';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
 import { lireSupprimes, CLE_SUPPRIMES } from '../comptesSupprimes.js';
 import { recuPublieEntre, valeurObjectif, valeurObjectifMois } from '../design/carteChiffres.js';
 import { TYPES_OBJECTIF, estEuros, lireSaisieObjectif, objectifAEnregistrer, progressionObjectif, phraseResteObjectif, resteObjectif, rythmeObjectif, phraseRythme, moisPleinsAvant, objectifDuMoisYm } from '../objectifMois.js';
@@ -811,9 +812,13 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
     {mcDirect ? <MesChiffresDirect onFermer={() => setMcDirect(false)} liveStats={liveStats} onGo={onGo} panelOff={panelOff}/> : null}
   </div> : null;
 
+  // (31 déc., stats-simples — Julien : « des statistiques simples… c'est bien global ») « Tous tes comptes — en un coup d'œil », EN TÊTE :
+  // la période de la barre de l'écran (`periodeVue`, `bornesPeriode`), les comptes choisis (`ecarteG`), l'argent à venir de la coque.
+  const bCg = React.useMemo(() => bornesPeriode(periodeVue, Date.now()), [periodeVue]);
+  const cgEl = <CoupDoeil b={bCg} ecarte={ecarteG} aVenir={liveStats ? liveStats.aVenir : undefined} onGo={onGo} nomPeriode={titrePeriodeStats(bCg)}/>;
   const pageAvant = (
     <div className="vrm-finance-page vrm-statistiques-premium" data-espace="argent" style={{padding:16,display:'flex',flexDirection:'column',gap:18}}>
-      <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav || pilotage ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}{murG}{/* (intégration 21 nov.) PILOTAGE · FINANCES · TRANSPORTEURS DANS la tête (sous la barre d'Argent) : posé plus bas, comme enfant de la
+      <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav || pilotage ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}{cgEl}{murG}{/* (intégration 21 nov.) PILOTAGE · FINANCES · TRANSPORTEURS DANS la tête (sous la barre d'Argent) : posé plus bas, comme enfant de la
           grille de l'écran, il tombait sous toutes les anciennes cartes (390 : `order` 7 ; 1512 : la vitrine rangée en 2ᵉ rangée) —
           ~4 900 px plus bas. Banc stats-pilotage-place. */}
         {/* ⚠️ (30 déc., banc vrai-benefice) Plus de `!telSt` : il datait de la page v4 du téléphone (17 déc.), qui montait le pilotage
@@ -832,6 +837,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
       {/* 🎯 OBJECTIF DU MOIS (4 nov.) — le MÊME réglage et la MÊME règle que la barre de la carte sombre.
           (11 nov., lot objectifs-mois) Sorti du volet replié : c'est LE détail de l'objectif dans Argent.
           (14 nov., lot argent-choix) Remonté sous les tuiles de la vitrine (trouvable sans défiler). */}
+      {sousNav || pilotage ? null : cgEl}
       <StatsVitrine liveStats={liveStats} panelOff={panelOff} periode={periodeVue} onSaisirPrix={versSaisiePrix} onGo={onGo} autresAnnul={autresAnnul} sansPanorama={!!pilotage}
         apresTuiles={designV2 ? null : <div className="vrm-objectif-argent" data-objectif-argent=""><Card><ObjectifDuMois liveStats={liveStats}/></Card></div>}/>
       <RepartitionsArgentBranche liveStats={liveStats} ebayCommandes={ebayCommandes} periode={periodeVue}/>
