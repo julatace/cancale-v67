@@ -78,7 +78,7 @@ function appliquer(m, e) {
 const BLOQUE = () => new Promise(() => {});
 // Un fond neuf sur le même monde (Chrome qui relance le service worker, ⟳, navigateur rouvert).
 function fond(m) {
-  let mort = false;
+  let mort = false; m.store.__repubRequetes = true;   // chaque fond neuf : le chemin par défaut (les requêtes de la page), jamais le formulaire de réserve du banc
   const f = faireFond({ src: BG0, lignes: m.lignes, connecte: UID, store: m.store, onglets: m.onglets, cdn: () => ({ status: 200 }), comptes: [{ vinted_user_id: UID, login: 'shop_banc', domain: 'www.vinted.fr' }],
     lectureKO: () => !!m.baseMuette, ecritureKO: () => !!m.baseMuette,
     vinted: async (e) => {

@@ -29691,7 +29691,7 @@ async function marquerOngletTravail(tabId, raison) {
         const majSerie = (a) => {
           const U2 = globalThis.VRM_UI, bloc = o.querySelector('[data-serie]'); if (!bloc) return;
           let v = null; try { v = a && ['cours', 'finie'].includes(a.etat) && U2 && U2.serieVoix ? U2.serieVoix(a) : null; } catch (_) { v = null; }
-          const la = !!(v && v.vivante && h.getAttribute('data-libre') !== '1'); if (bloc.hidden === la) bloc.hidden = !la; if (!la) return;
+          const la = !!(v && v.vivante && h.getAttribute('data-libre') !== '1'); if (bloc.hidden === la) bloc.hidden = !la; if (h.hasAttribute('data-serie-vue') !== la) h.toggleAttribute('data-serie-vue', la); if (!la) return;
           const id = v.id || v.idSuivant || '', n = (a.noms || {})[id] || {}, p = (a.paires || {})[id] || {}, i = v.k === 'cours' && U2.etapeRepub ? U2.etapeRepub({ preuves: p.preuves, id }).i : -1;
           poserT('[data-s-nom]', [n.num ? 'N° ' + n.num : '', n.titre || T('ar_article', 'Article')].filter(Boolean).join(' · '));
           const ks = ['coffre', 'brouillon', 'supprimee', 'enligne'];
@@ -29701,13 +29701,14 @@ async function marquerOngletTravail(tabId, raison) {
           let hf = ''; try { hf = fin > Date.now() ? new Date(fin).toLocaleTimeString(U2.langue ? U2.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }) : ''; } catch (_) {}
           poserT('[data-s-reste]', T('f6_serie_reste', v.f + ' sur ' + v.n + ' en ligne · ' + reste + ' à finir', { f: v.f, n: v.n, r: reste }) + (hf ? ' · ' + T('f6_serie_fin', 'fini vers ' + hf, { h: hf }) : ''));
         };
-        h.__vrmSerie = majSerie;
-        try { chrome.storage.local.get('vrmAtelierRepub', (g) => { void chrome.runtime.lastError; majSerie(g && g.vrmAtelierRepub); }); chrome.storage.onChanged.addListener((ch, z) => { if (z === 'local' && ch.vrmAtelierRepub && h.isConnected) majSerie(ch.vrmAtelierRepub.newValue); }); } catch (_) {}
+        h.__vrmSerie = majSerie; let serieLue = null;
+        try { chrome.storage.local.get('vrmAtelierRepub', (g) => { void chrome.runtime.lastError; serieLue = g && g.vrmAtelierRepub; majSerie(serieLue); }); chrome.storage.onChanged.addListener((ch, z) => { if (z === 'local' && ch.vrmAtelierRepub && h.isConnected) { serieLue = ch.vrmAtelierRepub.newValue; majSerie(serieLue); } }); } catch (_) {}
+        { const tic = setInterval(() => { if (!h.isConnected) { clearInterval(tic); return; } if (serieLue && !h.hidden && document.visibilityState === 'visible') majSerie(serieLue); }, 1000); }   // le compte à rebours avance
         const btn = o.querySelector('[data-arreter]'), UI = globalThis.VRM_UI;
         const libere = (arretes, hors) => {
           if (h.getAttribute('data-libre') === '1') return;
           try { sessionStorage.removeItem('vrm_travail_gel'); } catch (_) {}
-          h.setAttribute('data-libre', '1'); { const bs = o.querySelector('[data-serie]'); if (bs) bs.hidden = true; }
+          h.setAttribute('data-libre', '1'); { const bs = o.querySelector('[data-serie]'); if (bs) bs.hidden = true; } h.removeAttribute('data-serie-vue');
           const noms = (Array.isArray(arretes) ? arretes : []).map((k) => T('f6_arret_' + k, '')).filter(Boolean);
           o.querySelector('[data-titre]').textContent = T('f6_tout_arrete', 'Tout est arrêté');
           o.querySelector('[data-note]').textContent = (noms.length ? T('f6_arretes', 'Arrêté : ' + noms.join(', ') + '.', { liste: noms.join(', ') }) + ' ' : '') + T('f6_rien_repart', 'Plus rien ne part avant « Reprendre ».');
