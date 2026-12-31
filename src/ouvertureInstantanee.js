@@ -43,6 +43,9 @@ import { laissezPasserHorsLigne } from './porteHorsLigne.js';
 import { lireInstantane, instantaneMontrable } from './journeeInstantanee.js';
 import { ecranAOuvrir, lireCarte, repriseLocale, CLE_REPRISE_ECRANS } from './repriseSynchro.js';
 import { etatAbonnement } from './abonnement/etatAbonnement.js';
+import { contexteCopie, etatOuverture } from './cleCopie.js';   // (31 déc.) la copie du site, de l'onglet et des comptes qui s'ouvrent, ou rien
+import { copieIndexee } from './copieEcran.js';
+import { ongletVentesDepart } from './ventes/caseVentes.js';
 
 // Les liens qui décident d'un autre écran (connexion, inscription, retour d'e-mail, Discord…).
 const LIENS_AUTRES = /[?&](connexion|inscription|code|error|error_description|type|lier-extension|confirmer-adresse|parrain|film|exemple|print|achat)(=|&|$)/;
@@ -104,6 +107,9 @@ export function porteOuverture({ stock, maintenant = Date.now() } = {}) {
 }
 // (20 nov., affichage instantané) L'écran qui va s'ouvrir : le lien `?tab=`, sinon la reprise de moins de 30 min,
 // sinon Ma journée. null = un autre chemin (connexion, retour d'e-mail…) ou pas su.
+export function repriseQuiOuvre(stock, search, uid, maintenant = Date.now()) {
+  try { return ecranAOuvrir({ carte: lireCarte(lireJson(stock, CLE_REPRISE_ECRANS), uid), locale: repriseLocale(stock, uid), ongletsOk: TOUS_ONGLETS, search: String(search || ''), now: maintenant }); } catch (_) { return null; }
+}
 // (31 déc.) Le filtre de site de l'écran repris (« vinted », « ebay.offres »…), '' si rien n'est repris (un lien, Ma journée).
 export function filtreQuiOuvre(stock, search, uid, maintenant = Date.now()) {
   if (/[?&]tab=/.test(String(search || ''))) return '';
@@ -134,7 +140,10 @@ export function apercuCopie({ stock, search = '', maintenant = Date.now(), large
     if (!p.uid) return p;
     const ecran = ecranQuiOuvre(stock, search, p.uid, maintenant);
     if (!ecran) return { raison: 'ecran' };
-    const e = (index || {})[ecran];
+    const etat = etatOuverture(ecran, { reprise: repriseQuiOuvre(stock, search, p.uid, maintenant), search, caseVentes: ongletVentesDepart() });
+    if (!etat) return { raison: 'copie:contexte' };
+    const ctx = contexteCopie(ecran, etat, stock, p.uid);
+    const e = copieIndexee((index || {})[ecran], ctx);
     if (!e || !e.coque) return { raison: 'copie' };
     const d = new Date(maintenant);
     const jour = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -144,7 +153,7 @@ export function apercuCopie({ stock, search = '', maintenant = Date.now(), large
     // (17 déc.) Une autre version : seulement une copie qui sait sa table de drapeaux (`dt`) — ses feuilles sont jugées une fois
     // lue (src/copieEcran.js `feuillesIci`).
     if (build && String(e.build || '') !== build && !e.dt) return { raison: 'copie:build' };
-    return { uid: p.uid, ecran, sub: filtreQuiOuvre(stock, search, p.uid, maintenant) };
+    return { uid: p.uid, ecran, ctx, sub: filtreQuiOuvre(stock, search, p.uid, maintenant) };
   } catch (_) { return { raison: 'erreur' }; }
 }
 

@@ -404,7 +404,8 @@ import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latenc
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
 import { copieDAutreCase } from './achats/caseAchats.js';
 import { ongletVentesDepart, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
-import { capturerCopie, ecrireCopie, perimerCopie, copieEnMemoire, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
+import { contexteCopie } from './cleCopie.js';   // (31 déc.) la clé d'une copie d'écran : site, onglet, comptes, filtres, offre
+import { capturerCopie, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
 // ⟦→ ecrans/PiecesEcrans.jsx #5⟧
 import { SqLignes, SqBarre, Squelette } from './Squelette.jsx';
@@ -1279,8 +1280,8 @@ function prechargerOnglets(apresGeste) {
 // (budget-vitesse) ; au doigt posé, l'évaluation d'un morceau retardait même le clic.
 // Le tout premier toucher (le module part à ce toucher) : l'aperçu est posé dès que le module arrive, si l'écran n'est pas encore là.
 let _apercu = null, _apercuDemande = false, _apercuVoulu = null;
-function chargerApercu() { if (_apercuDemande || economiseDonnees()) return; _apercuDemande = true; import('./apercuInstant.js').then((m) => { _apercu = m; const v = _apercuVoulu; _apercuVoulu = null; if (v) poserApercuEcran(v[0], v[1]); }, () => { _apercuDemande = false; }); }
-function poserApercuEcran(tab, site) { try { if (!tab || !NAV_TACHE.montre || NAV_TACHE.montre === tab) return; if (_apercu) _apercu.poserApercu(tab, site); else _apercuVoulu = [tab, site]; } catch (_) {} }
+function chargerApercu() { if (_apercuDemande || economiseDonnees()) return; _apercuDemande = true; import('./apercuInstant.js').then((m) => { _apercu = m; const v = _apercuVoulu; _apercuVoulu = null; if (v) poserApercuEcran(v[0], v[1], v[2]); }, () => { _apercuDemande = false; }); }
+function poserApercuEcran(tab, site, sub) { try { if (!tab || !NAV_TACHE.montre || NAV_TACHE.montre === tab) return; if (_apercu) _apercu.poserApercu(tab, site, NAV_TACHE.copieDe ? NAV_TACHE.copieDe(tab, sub) : null); else _apercuVoulu = [tab, site, sub]; } catch (_) {} }
 function retirerApercuEcran() { _apercuVoulu = null; try { if (_apercu) _apercu.retirerApercu(); } catch (_) {} }
 if (typeof document !== 'undefined') for (const g of ['touchstart', 'pointerover']) document.addEventListener(g, () => chargerApercu(), { capture: true, passive: true, once: true });
 const SettingsScreen = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.SettingsScreen })), false, 'settings');
@@ -19163,7 +19164,12 @@ const NAV_LARGEUR = 236;   // (31 oct., Vitrine) colonne blanche avec les libell
 // `demanderEcran(tab, faire)` : l'onglet s'allume (peint), puis l'écran est demandé en tâche interruptible (`startTransition`) ; un second
 // toucher remplace le premier ; un filet rejoue la demande d'un bloc si elle n'a pas abouti en 1,5 s (la même règle qu'`allerA`, BottomBar).
 // Déjà sur cet écran (Messages ↔ Favoris) : la zone est posée juste après l'image, d'un bloc.
-const NAV_TACHE = { jeton: 0, filet: 0, montre: '', demande: '' };
+const NAV_TACHE = { jeton: 0, filet: 0, montre: '', demande: '', copieDe: null };
+// (31 déc., v19-vitesse) La copie d'un écran déjà OUVERT dans cette page ne sert à l'aperçu que si rien n'y a changé depuis la prise : sinon on
+// verrait un instant un état d'avant. `ECRANS_OUVERTS` : les écrans ouverts ; `COPIES_FRAICHES` : ceux dont la dernière prise est encore exacte.
+const ECRANS_OUVERTS = new Set(), COPIES_FRAICHES = new Set();
+// Aujourd'hui et Stock déjà ouverts reviennent en ~0,35 s (390, ×4) : leur copie, posée par-dessus, retardait l'écran vrai de 0,2 à 0,4 s (CI, 31 déc.).
+const RETOURS_COURTS = new Set(['journee', 'garage']);
 // (30 déc., banc iphone-reprise B6) Le filet ne rejoue QUE la demande qui n'a jamais abouti : l'écran demandé une fois validé
 // (`montre`), la demande est close (`fermerDemandeEcran`) ; une navigation plus récente (l'onglet de la barre, `allerA`) l'annule.
 // Avant : E-mails ouvert du Menu, puis « Aujourd'hui » touché moins de 2 s après ⇒ Ma journée, puis E-mails rouvert par le filet.
@@ -19174,9 +19180,9 @@ function apresLImage(faire) {
   // Une image en retard n'est pas une image qui ne viendra pas : l'écran ne passe devant elle qu'onglet caché, ou après 700 ms.
   setTimeout(() => { let cache = false; try { cache = document.hidden; } catch (_) {} if (cache) partir(); else setTimeout(partir, 580); }, 120);
 }
-function demanderEcran(tab, faire, site = '') {
+function demanderEcran(tab, faire, site = '', sub = null) {   // `sub` : la section où mène ce toucher, quand on la sait (la copie à montrer)
   const jeton = ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet); NAV_TACHE.demande = tab;
-  poserApercuEcran(tab, site);   // (30 déc., v18-fluide) la forme de l'écran visé, dans l'image du toucher
+  poserApercuEcran(tab, site, sub);   // (30 déc., v18-fluide) la forme de l'écran visé, dans l'image du toucher
   noterNavigationSimple(tab);
   // (29 déc., barre-achats A9) L'ENTRÉE D'HISTORIQUE EST POSÉE AU TOUCHER, pas au rendu : l'écran arrive après l'image (jusqu'à 700 ms) puis en
   // tâche interruptible ; un « retour » touché entre-temps retombait sur l'écran d'avant SANS entrée à retirer, puis l'écran demandé
@@ -20310,7 +20316,7 @@ function BarreCoqueMenu() { return null; }
 // (le retour du navigateur quand l'espace a été empilé depuis le niveau 1, sinon le dernier écran du niveau 1), ouvrir son « Plus ».
 // La barre du bas, la colonne de l'ordinateur et la tête de l'espace appellent les MÊMES gestes (une source).
 const NAV_ESPACE = { aller: null, retour: null, plus: null };
-const allerEspace = (site, onglet) => { if (NAV_ESPACE.aller) NAV_ESPACE.aller(site, onglet, (tab, faire) => demanderEcran(tab, faire, site)); };   // SON toucher : l'image d'abord (`demanderEcran`)
+const allerEspace = (site, onglet) => { if (NAV_ESPACE.aller) NAV_ESPACE.aller(site, onglet, (tab, faire, sub) => demanderEcran(tab, faire, site, sub)); };   // SON toucher : l'image d'abord (`demanderEcran`)
 const retourNiveau1 = () => { if (NAV_ESPACE.retour) NAV_ESPACE.retour(); };
 // L'icône d'un site au niveau 1 (maquette validée : le sac pour Vinted, la vitrine pour eBay) ; sa pastille de couleur à côté du nom.
 const ICONE_SITE = { vinted: 'bag', ebay: 'shop', leboncoin: 'tag', vestiaire: 'cintre' };
@@ -33147,7 +33153,7 @@ try { if (typeof window !== 'undefined') window.addEventListener('vrm:copie-peri
 const GESTE_CALME_MS = 1200;
 let DERNIER_GESTE = 0;
 try { if (typeof window !== 'undefined') for (const ev of ['scroll', 'wheel', 'touchmove', 'pointerdown', 'keydown']) window.addEventListener(ev, () => { DERNIER_GESTE = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
-function CaptureCopie({ uid, ecran, site = '' }) {
+function CaptureCopie({ uid, ecran, ctx = '', lireCtx = null, site = '' }) {   // (31 déc.) `ctx` : ce que l'écran montre (src/cleCopie.js) ; relu à la prise : changé entre-temps ⇒ rien n'est pris
   // (31 déc.) Le site MONTRÉ (posé avec le rendu, jamais pendant : une prise entre les deux garderait l'image de l'autre site sous ce nom).
   const siteRef = React.useRef(site); React.useLayoutEffect(() => { siteRef.current = site; }, [site]);
   React.useEffect(() => () => { COPIES_PERIMEES.delete(ecran); }, [ecran]);
@@ -33162,15 +33168,17 @@ function CaptureCopie({ uid, ecran, site = '' }) {
     const largeur0 = window.innerWidth || 0;
     const prendre = (sortie) => {
       t = null; if (mort || perimee) return;
+      if (sortie === true && Date.now() - DERNIER_GESTE < 1700) return;   // (31 déc.) un choix touché à l'instant n'est pas encore rangé : on ne saurait pas dire ce que la copie montre
       if (sortie !== true && Date.now() - DERNIER_GESTE < GESTE_CALME_MS) { t = setTimeout(auRepos, GESTE_CALME_MS); return; }
+      if (typeof lireCtx === 'function' && lireCtx() !== ctx) { t = setTimeout(auRepos, 1500); return; }
       const r = racine(); if (!r) return;
       // Sans abonnement (aperçu flouté) : rien n'est rangé, et ce qui l'était part.
       if (r.closest('[data-apercu]')) { effacerCopiesEcrans(); return; }
       if (!largeur0 || Math.abs((window.innerWidth || 0) - largeur0) > 2 || (window.innerHeight || 0) < 200) return;
       const theme = document.documentElement.getAttribute('data-theme') || '';
       const coque = document.visibilityState === 'visible' ? (r.closest('.vrm-app-shell') || r.closest('[data-n-coque]')) : null;
-      const c = capturerCopie(r, { owner: uid, ecran, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque });
-      if (c && !copieDAutreCase(c, ecran)) ecrireCopie({ ...c, site: siteRef.current });   // (27 déc., vitesse) l'écran quitté sur un AUTRE onglet n'écrase pas la bonne copie : elle ne serait jamais montrée
+      const c = capturerCopie(r, { owner: uid, ecran, ctx, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque });
+      if (c && !copieDAutreCase(c, ecran)) { ecrireCopie({ ...c, site: siteRef.current }); COPIES_FRAICHES.add(ecran + '|' + ctx); }   // (27 déc., vitesse) l'écran quitté sur un AUTRE onglet n'écrase pas la bonne copie : elle ne serait jamais montrée
     };
     // (8 déc., cases-fixes-2) Une ligne d'état gardée pour la prochaine ouverture (src/EtatLecture.jsx) : la copie part, et
     // rien n'est recopié pendant cette visite (l'écran montré n'a pas la ligne que la prochaine ouverture aura).
@@ -33180,13 +33188,14 @@ function CaptureCopie({ uid, ecran, site = '' }) {
     window.addEventListener('vrm:copie-perimee', surPerimee);
     let depuis = 0;
     const auRepos = () => { depuis = 0; try { (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(() => prendre(false), { timeout: 2000 }); } catch (_) { prendre(false); } };
-    const bientot = (ms = 2500) => {   // 2,5 s de calme : pas entre deux arrivées de lecture
+    ECRANS_OUVERTS.add(ecran); COPIES_FRAICHES.delete(ecran + '|' + ctx);
+    const bientot = (ms = 2500) => { COPIES_FRAICHES.delete(ecran + '|' + ctx);   // 2,5 s de calme : pas entre deux arrivées de lecture
       const now = Date.now();
       if (!depuis) depuis = now;
       if (t && now - depuis >= CAPTURE_ATTENTE_MAX_MS) return;   // déjà prévue, et assez attendu : on ne la repousse plus
       if (t) clearTimeout(t); t = setTimeout(auRepos, Math.min(ms, Math.max(0, depuis + CAPTURE_ATTENTE_MAX_MS - now)));
     };
-    bientot(4000);   // (30 nov., copie fraîche) 4 s après l'écran montré, puis 2,5 s de calme : pas au milieu de son remplissage
+    bientot(1500);   // (31 déc., v19) 1,5 s après l'écran montré (4 s avant : un onglet regardé 5 s n'avait AUCUNE copie, l'aperçu du toucher suivant était gris) — (30 nov., copie fraîche) avant, 4 s après l'écran montré, puis 2,5 s de calme : pas au milieu de son remplissage
     let obs = null;
     try { const r = racine(); if (r) { obs = new MutationObserver(() => bientot()); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
     const cache = () => { if (document.visibilityState === 'hidden') prendre(true); };
@@ -33194,7 +33203,7 @@ function CaptureCopie({ uid, ecran, site = '' }) {
     window.addEventListener('pagehide', quitte); document.addEventListener('visibilitychange', cache);
     return () => { mort = true; if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', quitte); document.removeEventListener('visibilitychange', cache); window.removeEventListener('vrm:copie-perimee', surPerimee); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [complet, montre, uid, ecran]);
+  }, [complet, montre, uid, ecran, ctx]);
   return null;
 }
 // (30 nov., S2a) La coque mémorisée (voir `memoCoque`) : chaque hôte n'est rendu de nouveau que si ce qu'il reçoit change. Le NOM reste
@@ -33709,7 +33718,7 @@ function AppCoeur() {
     setPlusEspOuvert(false);
     const c = o.cible;
     // L'écran où `setTab` mènera VRAIMENT (`plat_vinted` + « ventes » ⇒ Ventes) : c'est LUI que l'écran gardé et le filet reconnaissent.
-    if (demander) { demander(c.reglagesSite ? 'settings' : redirigerOnglet(c.tab, c.section || null, ONGLETS_DEPLACES).tab, () => NAV_ESPACE.aller(site, o.id)); return; }
+    if (demander) { const v = c.reglagesSite ? { tab: 'settings', sub: null } : redirigerOnglet(c.tab, c.section || null, ONGLETS_DEPLACES); demander(v.tab, () => NAV_ESPACE.aller(site, o.id), v.sub); return; }
     const estPlus = (PLUS_ESPACE[site] || []).some((x) => x.id === o.id);
     setCollantEsp(estPlus ? { site, tab: c.reglagesSite ? 'settings' : c.tab, onglet: '' } : null);
     if (c.reglagesSite) { demanderReglagesSite(c.reglagesSite); setTab('settings'); return; }
@@ -34805,7 +34814,7 @@ function AppCoeur() {
   const [copiesPretes,setCopiesPretes]=useState(0);
   useEffect(()=>{ const uid=AUTH.user&&AUTH.user.id; if(!uid) return undefined; let stop=false;
     // (22 nov.) Les feuilles de chaque copie (le morceau de son écran) sont posées avant qu'un toucher ne la montre : une copie dans l'app se peint mise en page.
-    prechargerCopies(uid,{ largeur: window.innerWidth||0 }).then(()=>Promise.all(ECRANS_COPIE.map((e)=>chargerFeuillesCopie(copieEnMemoire(uid,e),4000))).catch(()=>{})).then(()=>{ if(!stop) setCopiesPretes((n)=>n+1); },()=>{ if(!stop) setCopiesPretes((n)=>n+1); });
+    prechargerCopies(uid,{ largeur: window.innerWidth||0 }).then(()=>Promise.all(copiesEnMemoire(uid).map((c)=>chargerFeuillesCopie(c,4000))).catch(()=>{})).then(()=>{ if(!stop){ setCopiesPretes((n)=>n+1); setTimeout(chargerApercu,1500); } },()=>{ if(!stop) setCopiesPretes((n)=>n+1); });
     return ()=>{ stop=true; }; },[]);
   // Hors ligne MESURÉ (`navigator.onLine`, évènements online/offline) : la coque
   // montre la photo de Ma journée (src/journeeHorsLigne.js). Au retour du réseau,
@@ -37112,9 +37121,14 @@ function AppCoeur() {
   // (20 nov., affichage instantané) La COPIE de l'écran (src/copieEcran.js), lue d'IndexedDB au montage de la coque
   // (`copiesPretes`) : montrée d'abord, inerte et datée. Base injoignable : elle RESTE, « Pas à jour · Réessayer »
   // (jamais présentée comme fraîche). Sans abonnement : jamais (`instantaneAuMoinsPermis`).
-  const copieBrute = instantaneAuMoinsPermis && copiesPretes >= 0 && ECRANS_COPIE.includes(tab) ? copieDuSite(copieEnMemoire(uidInstantane, tab), siteDeCopie(tab, platSub)) : null;
+  // (31 déc. — Julien : « Je suis sur Vinted et ça me montre eBay ») Le contexte d'un écran (src/cleCopie.js) : aucune copie exacte ⇒ aucune copie.
+  // `subVise` : la section où mène le toucher (l'écran visé n'est pas encore l'écran montré).
+  // La section de l'écran qui arrive se pose dans l'effet de mise en page (`subPose`) : tant qu'elle ne l'est pas, on ne sait pas QUEL site c'est.
+  const ctxCopie = (t, subVise) => { if (subVise === undefined && t === tab && subPose !== tab) return 'inconnu:' + Date.now(); try { return contexteCopie(t, { sub: subVise !== undefined ? subVise : platSub, colis: ongletColis, zone: t === 'messages' ? zoneMsgEsp : '' }, window.localStorage, uidInstantane); } catch (_) { return 'inconnu:' + Date.now(); } };
+  const copieBrute = instantaneAuMoinsPermis && copiesPretes >= 0 && ECRANS_COPIE.includes(tab) ? copieDuSite(copieEnMemoire(uidInstantane, tab, ctxCopie(tab)), siteDeCopie(tab, platSub)) : null;
   // (10 déc., achats-trois-etats) Une copie d'Achats prise sur une AUTRE case que SON dernier choix (choisi puis page quittée
   // avant la reprise) : jamais montrée — la case aurait sauté de la copie à l'écran vrai. Le chargement ordinaire à la place.
+  NAV_TACHE.copieDe = (t, sub) => { if ((RETOURS_COURTS.has(t) && ECRANS_OUVERTS.has(t)) || (estTacheSite(t) && !sub) || !instantaneAuMoinsPermis || copiesPretes < 1 || !ECRANS_COPIE.includes(t) || (ECRANS_OUVERTS.has(t) && !COPIES_FRAICHES.has(t + '|' + ctxCopie(t, sub)))) return null; const ctx = ctxCopie(t, sub); const c = copieMontrable(copieEnMemoire(uidInstantane, t, ctx), { owner: uidInstantane, ecran: t, ctx, largeur: window.innerWidth || 0 }); return copieDuSite(c, siteDeCopie(t, sub)) && !copieDAutreCase(c, t) ? c : null; };
   const copieAutreCase = copieDAutreCase(copieBrute, tab);
   const copieIci = copieAutreCase ? null : copieBrute;
   // Hors ligne, l'écran VRAI se lit depuis les lignes gardées sur l'appareil (lot K) et ses gestes hors ligne restent
@@ -37125,7 +37139,7 @@ function AppCoeur() {
   // page) passait 1 s devant, puis la copie le remplaçait — deux écrans différents l'un après l'autre (banc ecran-immobile,
   // planche « colis » 4,3 → 5,4 s). Le démarrage reste devant (le squelette), la copie arrive d'un bloc.
   const copieEnRoute = !copieIci && !copieAutreCase && copiesPretes === 0 && instantaneAuMoinsPermis && ECRANS_COPIE.includes(tab)
-    && copieAnnoncee(uidInstantane, tab, { largeur: Math.round(window.innerWidth || 0) });
+    && copieAnnoncee(uidInstantane, tab, { ctx: ctxCopie(tab), largeur: Math.round(window.innerWidth || 0) });
   const instantaneEcranIci = copieIci ? <VueCopie copie={copieIci} horsLigne={horsLigne} etat={copieEnPanne ? 'pas-a-jour' : 'maj'} onReessayer={() => { try { window.location.reload(); } catch (_) {} }}/>
     : !instantanePermis || copieEnRoute ? null
     : tab === 'journee' && snapJournee ? <JourneeInstantanee snap={snapJournee} ScreenHead={ScreenHead} Icon={Icon} fmt={REGLES_CARTE.fmt}/>
@@ -38801,7 +38815,7 @@ function AppCoeur() {
         porteEcranApp(porteeCoque, tab)==='ferme' ? <GardeEcran nom="offre-app-ferme"><EcranOffreExtension ecran={tab} portee={porteeCoque}/></GardeEcran> :
         <EcransGardes ecran={tab} cle={(authState.user && authState.user.id) || ''} pret={subPose===tab}>
         <AttenteEcran key={tab} ecran={tab} memoire={((authState.user && authState.user.id) || '') + ':' + tab} ordi={ordi} attendus={ESSENTIELS_ECRAN[tab] || []} donnees={essentielsCoque} instantane={instantaneEcranIci} garderInstantane={copieEnPanne} plafondInstantaneMs={horsLigne ? PLAFOND_ATTENTE_MS : undefined}>
-        {ECRANS_COPIE.includes(tab)&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-copie"><CaptureCopie uid={uidInstantane} ecran={tab} site={siteDeCopie(tab, platSub)}/></GardeEcran>}
+        {ECRANS_COPIE.includes(tab)&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-copie"><CaptureCopie uid={uidInstantane} ecran={tab} site={siteDeCopie(tab, platSub)} ctx={ctxCopie(tab)} lireCtx={()=>ctxCopie(tab)}/></GardeEcran>}
         {/* (14 nov., ouverture instantanée) Jamais de capture pendant une panne ou hors ligne : un écran lu à moitié
             (« — » partout) remplacerait le dernier instantané COMPLET (§4.2). */}
         {tab==='journee'&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-journee"><CaptureJournee uid={uidInstantane}/></GardeEcran>}
