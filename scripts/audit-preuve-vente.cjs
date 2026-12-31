@@ -336,8 +336,12 @@ const RESERVEES = ['5.169.0', '5.171.0'];   // chantier extension (wf_4d08d5c8-e
     // règle partagée `etatVenteFrais` → `etatVenteCarte` (jugée par audit-commandes-fiables) : il ne « prouve » rien d'autre que la
     // ligne affichée. Il était là depuis le 8 déc. mais caché à ce contrôle par un `'/*'` dans une chaîne (le retrait des
     // commentaires avalait 4 000 lignes) : le retrait des commentaires est maintenant sûr (sansComSur) et le lecteur est NOMMÉ.
-    const fa = fautes(APP, ['lirePreuvesVenteVinted']), fe = fautes(EXT, ['lireVentesProuvees', 'capterPreuvesVente', 'bilanAutoDe', 'carteListes']);   // 5.437 : bilanAutoDe passe la projection à `preuvesParTransaction` (la règle partagée), sans juger lui-même
+    const fa = fautes(APP, ['lirePreuvesVenteVinted']), fe = fautes(EXT, ['lireVentesProuvees', 'capterPreuvesVente', 'bilanAutoDe', 'carteListes', 'fermeeRevenueDe']);   // 5.437 : bilanAutoDe passe la projection à `preuvesParTransaction` (la règle partagée), sans juger lui-même
     dit(!fa.length, 'dans l\'app, seul `lirePreuvesVenteVinted` lit l\'état des transactions pour dire « vendue »', fa.join(' · '));
+    // (31 déc.) `fermeeRevenueDe` pose la question INVERSE (« est-elle REVENUE ? » : retour, annulation) : elle ne dit jamais « vendue »
+    // d'elle-même, la vente vient de `lireVentesProuvees`, et une lecture ratée ne conclut rien.
+    const fr = (/async function fermeeRevenueDe\([\s\S]*?\n\}/.exec(EXT) || [''])[0];
+    dit(/await lireVentesProuvees\(/.test(fr) && /if \(!vp \|\| vp\.echec\) return null;/.test(fr) && /return fermeeRevenue\(/.test(fr), '`fermeeRevenueDe` prend « vendue » à `lireVentesProuvees`, et « pas su » si elle échoue');
     dit(!fe.length, 'dans l\'extension, seuls `lireVentesProuvees` et `capterPreuvesVente` le lisent', fe.join(' · '));
   });
 
