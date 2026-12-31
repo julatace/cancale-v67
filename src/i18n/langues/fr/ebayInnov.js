@@ -59,7 +59,7 @@ export default {
   "ebi.hue.t.douane.delai": "Délai",
   "ebi.hue.douane.delai": "Le dédouanement s’ajoute au transport ; la date limite d’envoi d’eBay ne change pas.",
   "ebi.hue.t.douane.gb": "Royaume-Uni",
-  "ebi.hue.douane.gb": "Jusqu’à 135 £, la TVA britannique est encaissée par la plateforme à la vente : son numéro va sur la déclaration.",
+  "ebi.hue.douane.gb": "Jusqu’à 135 £, la TVA britannique est perçue par la plateforme à la vente : son numéro va sur la déclaration.",
   "ebi.hue.t.douane.us": "États-Unis",
   "ebi.hue.douane.us": "Les règles ont changé en 2025 (fin de la franchise de 800 $) : vérifie chez La Poste avant d’envoyer.",
   "ebi.hue.sources": "Sources officielles",
