@@ -41,6 +41,7 @@ import { vendeursAvecEbay } from './ebay-veille.js';
 import { ordreDuJour, creneauPassage } from './cron-lots.js';
 import { texteEbayEncore } from './notif-apercus.js';
 import { DESTINATIONS } from './lien-notif.js';
+import { lireVentesVinted, joindreListe } from './vente-vinted-ebay.js';   // (31 déc., v19-ebay) les ventes Vinted captées, lues par le serveur : VRM n'a plus besoin d'être ouvert
 
 export const ID_ENCORE = 'ebay_encore_controle';
 export const LISTE_AGE_MAX_MS = 48 * 3600000;        // la règle de l'extension (`RP_AGE_MAX_MS`, src/retirerPartout.js)
@@ -105,6 +106,7 @@ export async function retirerEcart(client, e, { mk, appel = () => true }) {
   if (/<Variations>/.test(g.xml)) return { raison: 'variantes' };
   const n = cleNum(e.num);
   const debut = Date.parse(balise(x, 'StartTime') || '');
+  if (e.venteLe && !(debut < Date.parse(e.venteLe))) return { raison: 'mise-en-ligne-apres' };   // (31 déc.) remise en ligne après la vente : pas la même mise en vente
   const lu = numeroExterne(numDeSku(balise(x, 'SKU')), e.itemId, 'ebayAnnonces', Number.isFinite(debut) ? debut : null, mk || null);
   if (!n || !lu || lu !== n) return { raison: 'sku-different' };            // identité : SON SKU = le N° de la liste, sinon rien
   const q = lireQuantite(g.xml);
@@ -133,25 +135,46 @@ export async function controleVendeur(owner, deps) {
   const raison = (r) => { b.raisons[r] = (b.raisons[r] || 0) + 1; };
   const brut = await deps.lireReglageVendeur('vrm_retirer_partout', owner);
   if (brut === undefined) return { ...b, raison: 'liste-pas-su' };           // rien lu : rien fait, rien écrit
-  const liste = json(brut);
+  // (31 déc., v19-ebay) LES VENTES VINTED CAPTÉES par l'extension, jugées ici par identité : la liste de l'app ne vit que VRM ouvert.
+  // `vues` : les ventes déjà jugées (mémo) ⇒ aucune lecture lourde quand rien n'est nouveau. Pas su ⇒ la liste de l'app seule.
+  const memo0 = await deps.lireDonnee(ID_ENCORE, owner);
+  const numTot = await deps.lireReglageVendeur('vrm_numerotation', owner);
+  const vuesAvant = memo0 && memo0.ventesVues && typeof memo0.ventesVues === 'object' ? memo0.ventesVues : {};
+  let vv = null;
+  if (memo0 !== undefined && numTot !== undefined) { try { vv = await lireVentesVinted(owner, { lireProjection: deps.lireProjection, mk: json(numTot), vues: vuesAvant, maintenant }); } catch (_) { vv = undefined; } }
+  if (vv === undefined) raison('ventes-vinted-pas-su');
+  // `nouvelles` (toutes les 15 min, et à la capture d'une vente) : seulement une vente Vinted pas encore jugée qui touche eBay — sinon aucun appel.
+  if (deps.nouvelles && !(vv && vv.plan && (vv.plan.items.length || vv.plan.pasSurs.length))) {
+    if (vv && vv.tx.length) await deps.modifierDonnee(ID_ENCORE, owner, (d) => ({ ...(d || {}), ventesVues: { ...((d && d.ventesVues) || {}), ...Object.fromEntries(vv.tx.map((t) => [t, maintenant])) } }));
+    return { ...b, raison: 'rien' };
+  }
+  const listeApp = json(brut), frais0 = listeApp && maintenant - Number(listeApp.at) <= LISTE_AGE_MAX_MS && maintenant - Number(listeApp.at) >= -120000;
+  const liste = vv && vv.plan ? joindreListe(frais0 ? listeApp : null, vv.plan, { depuisMs: vv.depuisMs, maintenant }) || listeApp : listeApp;
+  const parIdListe = new Map([...((liste && liste.items) || []), ...((liste && liste.pasSurs) || [])].filter((e) => e && e.site === 'ebay').map((e) => [String(e.id), e]));
   const surEbay = (l) => Array.isArray(l) && l.some((e) => e && e.site === 'ebay' && ID_EBAY.test(String(e.id)));
-  if (!liste || !(surEbay(liste.items) || surEbay(liste.pasSurs))) return { ...b, raison: 'rien' };
-  const noter = (dernier, dits = null) => deps.modifierDonnee(ID_ENCORE, owner, (d) => {
+  // Une vente jugée n'est plus relue (7 jours) ; celle dont l'annonce n'est pas réglée (eBay muet, refus) l'est à nouveau l'heure suivante.
+  const ventesVues = (txs) => { const g = {}; for (const [k, at] of Object.entries(vuesAvant)) if (Number(at) > maintenant - 7 * 24 * 3600000) g[k] = Number(at); for (const t of txs || []) g[t] = maintenant; return g; };
+  if (!liste || !(surEbay(liste.items) || surEbay(liste.pasSurs))) {
+    if (vv && vv.tx.length) await deps.modifierDonnee(ID_ENCORE, owner, (d) => ({ ...(d || {}), ventesVues: ventesVues(vv.tx) }));
+    return { ...b, raison: 'rien' };
+  }
+  const noter = (dernier, dits = null, plus = null) => deps.modifierDonnee(ID_ENCORE, owner, (d) => {
     const avant = d && d.dits && typeof d.dits === 'object' ? d.dits : {};
     const garde = {};
     for (const [k, at] of Object.entries(avant)) if (Number(at) > maintenant - DITS_GARDE_MS) garde[k] = Number(at);
     for (const k of dits || []) garde[k] = maintenant;
-    return { ...(d || {}), dits: garde, dernier };
+    return { ...(d || {}), dits: garde, dernier, ...(plus || {}) };
   });
   const age = maintenant - Number(liste.at);
   if (!(age <= LISTE_AGE_MAX_MS && age >= -120000)) { await noter({ at: maintenant, raison: 'liste-ancienne' }); return { ...b, raison: 'liste-ancienne' }; }
-  const [reglage, num, reg, jr] = await Promise.all([deps.lireReglageVendeur('vrm_ebay_retrait_auto', owner), deps.lireReglageVendeur('vrm_numerotation', owner),
+  const num = numTot;
+  const [reglage, reg, jr] = await Promise.all([deps.lireReglageVendeur('vrm_ebay_retrait_auto', owner),
     deps.lireComptes(owner), deps.lireProjection(owner, 'app_data?id=like.ebay_retraits_auto*&select=id,items:data->items')]);
   if (reg === undefined || jr === undefined) { await noter({ at: maintenant, raison: reg === undefined ? 'comptes-pas-su' : 'journal-pas-su' }); return { ...b, raison: 'lecture' }; }
   const mk = json(num);
   const allume = retraitEbayAllume(reglage);
   // Les lectures, faites ICI : chaque compte actif, avec SON jeton, sur SON marché.
-  const lectures = [], clients = new Map();
+  const lectures = [], clients = new Map(), coupes = new Set();
   for (const c of deps.comptesActifs(reg) || []) {
     const ref = refDe(c), suffixe = String((c && c.suffixe) || '');
     b.comptes++;
@@ -159,6 +182,7 @@ export async function controleVendeur(owner, deps) {
     const at = marche && !c.siteInconnu ? await deps.accessToken(owner, suffixe) : null;
     if (!at || !at.ok) {
       if (c.implicite && at && at.reason === 'not-connected') { b.comptes--; continue; }   // pas de principal relié : rien à lire
+      if (at && /^(reconnecter|not-connected|refuse-ebay)$/.test(String(at.reason || ''))) coupes.add(ref);   // eBay a fermé la porte : attendre n'y changera rien
       lectures.push({ compte: ref, items: undefined }); raison('compte-pas-lu'); continue;
     }
     const client = clientEbay({ fetcher: deps.fetcher, token: at.token, marche });
@@ -182,7 +206,7 @@ export async function controleVendeur(owner, deps) {
     const k = clients.get(e.compte);
     if (!k) { raison('compte-pas-lu'); continue; }
     gestes++;
-    const x = await retirerEcart(k.client, e, { mk, appel });
+    const x = await retirerEcart(k.client, { ...e, venteLe: (parIdListe.get(e.itemId) || {}).venteLe }, { mk, appel });
     if (!x.fait) { raison(x.raison); continue; }
     if (x.fait === 'fin') await deps.modifierDonnee('ebay_listings' + k.suffixe, owner, (d) => (!d || !Array.isArray(d.items) || !d.items.some((y) => y && String(y.itemId) === e.itemId)) ? undefined : { ...d, items: d.items.filter((y) => !(y && String(y.itemId) === e.itemId)) });
     const entree = { itemId: e.itemId, sku: 'VRM-' + cleNum(e.num), titre: String(e.titre || '').slice(0, 140), at: maintenant, ou: String(e.venduSur || ''), par: 'serveur-controle', mode: x.fait, rupture: x.rupture,
@@ -195,15 +219,32 @@ export async function controleVendeur(owner, deps) {
   // UNE notification par article : le mémo D'ABORD (comparer-et-échanger), puis l'envoi. Mémo illisible ou pas écrit ⇒ rien.
   const avant = await deps.lireDonnee(ID_ENCORE, owner);
   const dire = avant === undefined ? [] : aDire(r.ecarts, avant && avant.dits, maintenant).slice(0, POUSSEES_MAX);
+  // (31 déc., Julien : « ou alors une notification urgente comme quoi il faut retirer ») PAS SÛR ⇒ rien d'automatique, mais DIT, une fois :
+  //   · `pasSurs` encore achetables (N° double, remis en vente, deux annonces eBay, date pas sue) — une vente vue par e-mail a déjà la sienne ;
+  //   · un compte eBay pas lu : tout de suite si eBay a fermé la porte (à reconnecter), sinon au 2e passage de suite (une panne d'une heure se tait).
+  const d0 = avant && avant.dits && typeof avant.dits === 'object' ? avant.dits : {}, doutes0 = avant && avant.doutes && typeof avant.doutes === 'object' ? avant.doutes : {};
+  const nouveau = (cle) => !(Number(d0[cle]) > maintenant - DITS_GARDE_MS), doutes = {};
+  const urgents = [];
+  if (avant !== undefined) {
+    for (const e of r.pasSurs) if ((parIdListe.get(e.itemId) || {}).raison !== 'email' && e.qty !== 0 && lectures.some((l) => l.compte === e.compte && l.complet && l.items.some((a) => String(a.itemId) === e.itemId)) && nouveau('p' + e.itemId)) urgents.push({ e, cle: 'p' + e.itemId, fait: 'pasSur' });
+    for (const e of r.aVerifier) if (e.raison === 'compte-pas-lu') { doutes[e.itemId] = Number(doutes0[e.itemId]) || maintenant; if (nouveau('l' + e.itemId) && (coupes.has(e.compte) || doutes[e.itemId] < maintenant - 45 * 60000)) urgents.push({ e, cle: 'l' + e.itemId, fait: 'pasLu' }); }
+  }
+  const direU = urgents.slice(0, Math.max(0, POUSSEES_MAX - dire.length));
+  const ouverts = new Set([...r.ecarts.filter((e) => !faits.has(e.itemId)), ...r.aVerifier].map((e) => e.itemId));
+  const reglees = vv ? vv.tx.filter((t) => !(vv.plan && [...vv.plan.items, ...vv.plan.pasSurs].some((e) => e.tx === t && ouverts.has(e.id)))) : null;
   const dernier = { at: maintenant, lu: b.lu, comptes: b.comptes, ecarts: b.ecarts, retires: b.retires, aVerifier: b.aVerifier, pasSurs: b.pasSurs, raisons: b.raisons, appels };
-  const w = await noter(dernier, dire.map((e) => e.itemId));
+  const w = await noter(dernier, [...dire.map((e) => e.itemId), ...direU.map((u) => u.cle)], { doutes, ...(reglees ? { ventesVues: ventesVues(reglees) } : {}) });
   if (w === true) {
     for (const e of dire) {
       const t = texteEbayEncore({ numero: e.num, titre: e.titre, venduSur: e.venduSur, fait: faits.get(e.itemId) || '' });
       await deps.pousser(owner, { ...t, cat: 'capture', urgent: !faits.has(e.itemId), tag: ('vrm-ebay-encore-' + e.itemId).slice(0, 80), url: DESTINATIONS.ebayEncore() });
       b.poussees++;
     }
-  } else if (dire.length) raison('memo-pas-ecrit');
+    for (const { e, cle, fait } of direU) {
+      await deps.pousser(owner, { ...texteEbayEncore({ numero: e.num, titre: e.titre, venduSur: e.venduSur, fait }), cat: 'capture', urgent: true, tag: ('vrm-ebay-encore-' + cle).slice(0, 80), url: DESTINATIONS.ebayEncore() });
+      b.poussees++;
+    }
+  } else if (dire.length || direU.length) raison('memo-pas-ecrit');
   return b;
 }
 

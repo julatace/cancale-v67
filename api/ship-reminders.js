@@ -2019,6 +2019,10 @@ async function notifsVentesSites(maintenant = Date.now()) {
 // `RAPIDE_COMPTES_MAX` comptes pour tout le passage.
 // (24 déc., ebay-quota) Le versement du compteur à la fin d'un passage : 3 s au plus (une lecture ratée n'écrit rien, le panier attend).
 const verserQuotaBorne = () => Promise.race([verserQuotaEbay({ modifierDonnee: modifierDonneeEbay }).catch(() => null), new Promise((ok) => { const t = setTimeout(() => ok(null), 3000); if (t && t.unref) t.unref(); })]);
+// Le contrôle « vendu ailleurs, encore sur eBay » (api/_lib/ebay-encore-serveur.js) : les mêmes dépendances à l'heure et toutes les 15 min.
+const DEPS_ENCORE = () => ({ lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, lireReglageVendeur: lireReglageEbay, accessToken: jetonEbayVendeur,
+  lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(),
+  pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)) });
 async function passageVeilleEbay({ rapide = false } = {}) {
   const debut = Date.now();
   // (24 déc., ebay-quota) LA VEILLE EST UNE RELECTURE AUTOMATIQUE : près du plafond d'eBay (commun à tout VRM), elle ralentit
@@ -2680,8 +2684,12 @@ async function passageDuCron(req, res, moment, bailEtat) {
       if (!cl) { res.status(503).json({ ok: false, moment: 'ebayveille', raison: cl === null ? 'base injoignable' : 'cloisonnement-requis' }); return; }
       v = await passageVeilleEbay({ rapide: true });
     } catch (e) { v = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    // (31 déc., v19-ebay — Julien : « vendu sur Vinted ⇒ retiré d'eBay automatiquement ») Toutes les 15 min, app fermée : une vente
+    // Vinted CAPTÉE et pas encore jugée dont le N° est sur eBay. Rien de neuf ⇒ une petite lecture de la base, aucun appel à eBay.
+    let encore = null;
+    try { encore = await passageEncoreEbay({ ...DEPS_ENCORE(), nouvelles: true, budgetMs: 45000 }); } catch (e) { encore = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     const { fait, ...nombres } = v || {};
-    res.status(fait && !v.echecs ? 200 : fait ? 500 : 503).json({ ok: !!fait && !v.echecs, moment: 'ebayveille', ...nombres });
+    res.status(fait && !v.echecs ? 200 : fait ? 500 : 503).json({ ok: !!fait && !v.echecs, moment: 'ebayveille', ...nombres, encore });
     return;
   }
   // (23 déc., finitions-ebay — Julien : « oui fais tout ») `?moment=ebayprevues` : LES ANNONCES eBAY « PRÉVUES » publiées à
@@ -2742,9 +2750,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     const tempsEncore = Math.min(45000, 270000 - (Date.now() - t0EbayAuto));
     if (tempsEncore < 5000) encore = { fait: false, raison: 'temps' };
     else try {
-      encore = await passageEncoreEbay({ lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, lireReglageVendeur: lireReglageEbay, accessToken: jetonEbayVendeur,
-        lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: tempsEncore,
-        pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)) });
+      encore = await passageEncoreEbay({ ...DEPS_ENCORE(), budgetMs: tempsEncore });
     } catch (e) { encore = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     // (23 déc., lot ebay-gestion) eBay → Gérer, app fermée (api/_lib/ebay-gerer.js) : retour accepté selon SA règle (éteinte par
     // défaut), suivis connus envoyés par identité, enchères qui finissent dans l'heure. Sa panne se lit dans `gerer`, sans changer le code.

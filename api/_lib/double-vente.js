@@ -26,6 +26,7 @@
 //  Fonctions PURES : `scripts/bancs/double-vente-push.cjs` exécute la route.
 // ════════════════════════════════════════════════════════════════════════════
 import { cleNum, numeroExterne } from './numerotation.js';
+import { unSeulArticle } from './famille-republication.js';
 import { DESTINATIONS } from './lien-notif.js';
 // (1er nov., audit A1) Vestiaire : ses annonces PROUVÉES en ligne, par identité
 // (annonce créée par VRM ou référence VRM-n° — jamais le titre), la règle de
@@ -87,7 +88,10 @@ export function numeroAnnonceEbay(a, mk, fiches, liensEbay) {
   if (lien && !lien.pairId && (lien.article === true || lien.propre === true) && lien.numero != null && cleNum(String(lien.numero))) return cleNum(String(lien.numero));
   const k = numeroExterne(numDeSku(a.sku), a.itemId, 'ebayAnnonces', null, mk);
   if (!k) return '';
-  const porteurs = Object.values(F).filter((f) => f && f.numero != null && cleNum(f.numero) === k);
+  const porteursId = Object.keys(F).filter((x) => F[x] && F[x].numero != null && cleNum(F[x].numero) === k);
+  let porteurs = porteursId.map((x) => F[x]);
+  // (31 déc., v19-ebay) Republié : une chaîne de fiches (`recreeDe` / `repriseDe`) est UN article (parité avec `numEbayLu` d'App.jsx).
+  if (porteurs.length > 1 && unSeulArticle(porteursId, F) && !porteurs.some(ficheAVerifier)) porteurs = [[...porteurs].sort((x, y) => (Date.parse(x.manuelAt || x.numberedAt || '') || 0) - (Date.parse(y.manuelAt || y.numberedAt || '') || 0))[0]];
   const tn = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();   // = normTitle (App.jsx)
   if (porteurs.length > 2 || (porteurs.length === 2 && (tn(porteurs[0].title) !== tn(porteurs[1].title) || porteurs.some(ficheAVerifier)))) return '';
   if (porteurs.length === 1) {

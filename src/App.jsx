@@ -485,6 +485,7 @@ import "./vague2-ventes.css";
 import { etatCycle, cartesSupprimees, majVusEnLigne, indexPresentes, montantSaisi as montantCycle, CHOIX as CHOIX_CYCLE, LIBELLE_CHOIX, ORDRE_CHOIX as ORDRE_CHOIX_CYCLE, opsChezToi, PLUS_TARD as CYCLE_PLUS_TARD } from "./cycleArticle.js";
 import { chezMoiProposables } from "./propositionsSites.js";
 import { retraitsEbayAutoAilleursPermis, RAISON_RETRAIT_AILLEURS } from "./retraitAilleurs.js";
+import { unSeulArticle } from "../api/_lib/famille-republication.js";   // (31 déc.) republié : une chaîne d'annonces, UN article
 import { polyDe, estRectangle, normaliserPoly, FORMES, rectDans, empreinte, chevauche, placerSansTraverser, modeCase, capaciteCase, articlesAutresPlateformes, unParArticle, empilerDansCase, retirerDeCase, retirerDePile, ajouterAPile, cartonsDePile, hauteurPile, changerHauteurPile, prochainePlaceMeuble, estPoseSur, caler, proposerPiece, planchesCases, planchesRangees, plateauxMeuble, plateauxReglables, tasserPlateaux } from './stockRegles.js';
 // ⟦→ ecrans/Ebay.jsx #4⟧
 import {cibleEbay, bilanCommandeEbay} from "./ebayParcours.js";
@@ -31138,7 +31139,16 @@ const numEbayLu = (sku, itemId, dateMs, depuis) => {
   const skuEcrit = () => { if (!numeroEcritActif() || !(ouNumeroEcrit() || ['ref']).includes('ref')) return ''; const l = lireNumeroTexte(sku, 'ref'); return l.etat === 'lu' ? l.cle : ''; };
   const k = numeroExterne(numDeSkuEbay(sku) || skuEcrit(), itemId, 'ebayAnnonces', dateMs);
   if (!k) return k;
-  const porteurs = Object.values(fiches).filter((f) => f && f.numero != null && cleNum(f.numero) === k);
+  const porteursId = Object.keys(fiches).filter((x) => { const f = fiches[x]; return f && f.numero != null && cleNum(f.numero) === k; });
+  let porteurs = porteursId.map((x) => fiches[x]);
+  // (31 déc., v19-ebay) UN ARTICLE REPUBLIÉ garde son N° : l'ancienne fiche et la nouvelle le portent. Une chaîne de republications dite
+  // par les fiches elles-mêmes (`recreeDe` / `repriseDe`, une identité) est UN article — la règle d'api/_lib/famille-republication.js.
+  // Avant : à la 2e republication (3 fiches), son annonce eBay ne désignait plus personne et n'était jamais retirée après une vente.
+  if (porteurs.length > 1) {
+    const racine = (x) => { const vus = new Set(); let p = String(x); for (;;) { if (vus.has(p) || vus.size > 40) return ''; vus.add(p); const g = fiches[p]; const q = g && (g.recreeDe || g.repriseDe) ? String(g.recreeDe || g.repriseDe) : ''; if (!q || q === p) return p; p = q; } };
+    const racines = new Set(porteursId.map(racine));
+    if (racines.size === 1 && !racines.has('') && !porteurs.some((f) => ficheAVerifier(f))) porteurs = [[...porteurs].sort((x, y) => (Date.parse(x.manuelAt || x.numberedAt || '') || 0) - (Date.parse(y.manuelAt || y.numberedAt || '') || 0))[0]];
+  }
   // Deux fiches sous ce N° : une seule paire si elles portent le même titre (vendue
   // puis revenue — la règle de `conflitsDeNumeros`, §11) ; sinon il ne désigne personne.
   if (porteurs.length > 2 || (porteurs.length === 2 && normTitle(porteurs[0].title || '') !== normTitle(porteurs[1].title || ''))) return null;
@@ -31259,9 +31269,9 @@ function retraitsEbayAutoPermis({ aRetirerEbay, numeros, vendusVinted, toutesLue
     const n = numEbayLu(a.sku, a.itemId, null, a.depuis);
     if (!a.itemId || !n || cleNum(n) !== cleNum(d && d.numero)) { ecarte('sku'); continue; }
     const ids = parNum.get(n) || [];
-    if (ids.length !== 1) { ecarte('numero-partage'); continue; }
-    if (revenues.has(ids[0])) { ecarte('revenue-une-fois'); continue; }
-    const confirmees = (preuves.get(ids[0]) || []).filter((v) => v && v.frais);
+    if (!unSeulArticle(ids, numeros)) { ecarte('numero-partage'); continue; }   // (31 déc.) republié : une chaîne d'annonces, UN article
+    if (ids.some((x) => revenues.has(x))) { ecarte('revenue-une-fois'); continue; }
+    const confirmees = ids.flatMap((x) => preuves.get(x) || []).filter((v) => v && v.frais);
     if (!confirmees.length) { ecarte('vente-non-confirmee'); continue; }
     if (confirmees.some((v) => v.compte && bloques.has(String(v.compte)))) { ecarte('compte-bloque'); continue; }
     const fraiches = confirmees.filter((v) => Number.isFinite(v.cap) && maintenant - v.cap <= LISTE_VENTES_FRAICHE_MS);

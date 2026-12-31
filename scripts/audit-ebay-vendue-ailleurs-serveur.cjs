@@ -11,6 +11,9 @@
 //      un SKU différent ⇒ rien d'automatique, dit ; « pas sûr » ⇒ rien ; UNE notification par article ;
 //   L. lecture partielle ⇒ « à vérifier », jamais « retirée » ; lecture ratée ⇒ rien, journal ; liste ancienne ⇒ aucun
 //      appel à eBay ; mémo pas écrit ⇒ aucune notification ; réglage éteint ⇒ dit, rien retiré ;
+//   V. (31 déc., v19-ebay — Julien : « retiré automatiquement et sans erreur, ou alors une notification urgente ») VRM JAMAIS ROUVERT :
+//      les ventes Vinted captées par l'extension, jugées par le serveur : article republié, ancien N° « B… », deux articles au même N°,
+//      vente annulée, annonce remise après la vente, compte eBay à reconnecter ;
 //   C. charge bornée : seuls les vendeurs eBay, budget d'appels, projections (jamais `select=data` sur `main`).
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -29,6 +32,13 @@ if (process.argv.includes('--prouve')) {
     ['réglage éteint ignoré', 'api/_lib/ebay-encore-serveur.js', "if (allume !== true) { raison(allume === false ? 'eteint' : 'reglage-pas-su'); continue; }", ''],
     ['liste ancienne acceptée', 'api/_lib/ebay-encore-serveur.js', 'if (!(age <= LISTE_AGE_MAX_MS && age >= -120000))', 'if (false)'],
     ['copie de la règle modifiée à la main', 'api/_lib/ebay-encore-regle.js', 'if (q === 0) { ok++; continue; }', 'if (q <= 1) { ok++; continue; }'],
+    ['ventes captées plus lues (VRM fermé)', 'api/_lib/vente-vinted-ebay.js', 'if (!ventes.length) return', 'if (true) return'],
+    ['republié : une chaîne ne vaut plus un article', 'api/_lib/famille-republication.js', "return r.size === 1 && !r.has('');", 'return false;'],
+    ['deux articles au même N° pris pour un', 'api/_lib/vente-vinted-ebay.js', '!unSeulArticle(ids, F) || !racineRepublication(v.it, F)', 'false'],
+    ['une vente annulée retire', 'api/_lib/vente-vinted-ebay.js', "if (classifyOrderStatus(String(v.ti)) === 'cancelled') return null;", ''],
+    ['une annonce mise en ligne après la vente est retirée', 'api/_lib/vente-vinted-ebay.js', 'if (Number.isFinite(debut) && v.at != null && debut > v.at) continue;', ''],
+    ['un ACHAT compté comme une vente', 'api/_lib/vente-vinted-ebay.js', "v.sens !== 'seller' || ", ''],
+    ['« pas sûr » redevient muet', 'api/_lib/ebay-encore-serveur.js', "urgents.push({ e, cle: 'p' + e.itemId, fait: 'pasSur' })", 'void 0'],
     ['contrôle débranché du passage horaire', 'api/ship-reminders.js', '      encore = await passageEncoreEbay({', '      encore = { fait: true }; void ({'],
   ];
   let rouges = 0;
@@ -61,6 +71,8 @@ const V = '44444444-4444-4444-8444-444444444444';   // liste ancienne
 const E = '55555555-5555-4555-8555-555555555555';   // réglage éteint
 const S = '66666666-6666-4666-8666-666666666666';   // aucun eBay dans la liste
 const N = '77777777-7777-4777-8777-777777777777';   // pas d'eBay du tout : jamais visité
+const W = '88888888-8888-4888-8888-888888888888';   // VRM jamais rouvert : les ventes viennent des transactions captées
+const X = '99999999-9999-4999-8999-999999999999';   // vendu, mais eBay demande de se reconnecter
 process.env.SUPABASE_SERVICE_KEY = 'cle-service-de-banc';
 process.env.CRON_SECRET = 'cle-banc-cron';
 process.env.EBAY_APP_ID = 'app-de-banc';
@@ -71,8 +83,10 @@ delete process.env.VAPID_PRIVATE_KEY;
 const H = 3600000;
 const T0 = Date.parse('2026-12-11T09:23:00.000Z');
 let base = new Map();
+// La colonne `meta` des transactions (migration 004), comme le déclencheur la remplit.
+const metaDe = (d) => { const t = d && d.payload && d.payload.transaction; return t ? { id: t.id, item_id: t.item_id, status_title: t.status_title, status_updated_at: t.status_updated_at } : {}; };
 const cle = (o, i) => `${o}|${i}`;
-const val = (data, chemin) => { let v = { data }; for (const seg of chemin.split(/->>?/)) v = v == null ? undefined : v[seg]; return v; };
+const val = (data, chemin) => { let v = /^meta/.test(chemin) ? { meta: metaDe(data) } : { data }; for (const seg of chemin.split(/->>?/)) v = v == null ? undefined : v[seg]; return v; };
 const projeter = (r, selBrut) => Object.fromEntries((selBrut || 'data').split(',').map((x) => {
   const [al, src] = x.includes(':') ? x.split(':') : [x.split(/->>?/).pop(), x];
   if (src === 'id') return [al, r.id]; if (src === 'owner') return [al, r.owner]; if (src === 'data') return [al, r.data];
@@ -110,6 +124,7 @@ global.fetch = async (u0, o = {}) => {
   const u = String(u0), m = (o.method || 'GET').toUpperCase(), h = o.headers || {};
   if (/ebay\.com/.test(u)) {
     if (u.includes('/identity/v1/oauth2/token')) {
+      if (/refresh_token=KO-/.test(String(o.body || ''))) return rep(400, { error: 'invalid_grant' });
       const rt = decodeURIComponent((/refresh_token=([^&]+)/.exec(String(o.body || '')) || [])[1] || '');
       return rt.startsWith('RT-') ? rep(200, { access_token: 'AT-' + rt.slice(3), expires_in: 7200 }) : rep(200, { access_token: 'jeton-app', expires_in: 7200 });
     }
@@ -136,6 +151,7 @@ global.fetch = async (u0, o = {}) => {
     const or = q.get('or');
     if (or) { const ids = [...or.matchAll(/id\.eq\.([a-z0-9_]+)/g)].map((x) => x[1]); lignes = lignes.filter((r) => ids.includes(r.id)); }
     for (const f of autres) {
+      { const g = /^meta->>([a-z_]+)=gte\.(.*)$/.exec(f); if (g) { lignes = lignes.filter((r) => String(metaDe(r.data)[g[1]] || '') >= g[2]); continue; } }
       const mm = /^(data(?:->>?[A-Za-z_]+)+)=(eq|is)\.(.*)$/.exec(f);
       if (!mm) continue;
       const [, ch, op, v] = mm;
@@ -171,7 +187,7 @@ const elem = (id, num, x = {}) => ({ site: 'ebay', id, compte: 'principal', num,
 function poser() {
   base = new Map(); journal.length = 0; mode = {};
   const liste = (items, pasSurs = [], at = T0 - H) => ({ v: 1, at, items, pasSurs, complet: true });
-  for (const o of [J, K, L, V, E, S]) base.set(cle(o, 'ebay_tokens'), { refresh_token: 'RT-' + o });
+  for (const o of [J, K, L, V, E, S, W]) base.set(cle(o, 'ebay_tokens'), { refresh_token: 'RT-' + o });
   base.set(cle(N, 'main'), { vrm_retirer_partout: liste([elem('110000000099', '9')]) });   // pas d'eBay relié
   // J : 17 vendu sur Vinted, encore achetable (SKU VRM-17) ⇒ écart ⇒ en pause ; 18 plus en ligne ⇒ rien ; 19 : SKU VRM-99
   // (pas le N° de la liste) ⇒ rien d'automatique ; 20 : « pas sûr » ⇒ rien ; 21 : une AUTRE annonce, même N° 17 dans son SKU,
@@ -191,6 +207,27 @@ function poser() {
   base.set(cle(V, 'main'), { vrm_retirer_partout: liste([elem('110000000050', '50')], [], T0 - 72 * H) });
   base.set(cle(E, 'main'), { vrm_retirer_partout: liste([elem('110000000060', '60')]), vrm_ebay_retrait_auto: 'false' });
   base.set(cle(S, 'main'), { vrm_retirer_partout: { v: 1, at: T0 - H, items: [{ site: 'leboncoin', id: '2900000001', num: '70' }], pasSurs: [] } });
+}
+// ── V : VRM jamais rouvert (aucune liste publiée). Les fiches, les annonces eBay rangées, les transactions captées.
+function poserVV() {
+  const DEBUT = '2026-12-01T10:00:00.000Z', PAYE = '2026-12-11T08:10:00.000Z';
+  const vendue = (o, tx, it, x = {}) => base.set(cle(o, `harvest_501_txn_${tx}`), { payload: { transaction: { id: tx, item_id: it, user_side: 'seller', status_title: 'Le paiement a été validé', status_updated_at: PAYE, debit_processed_at: PAYE, ...x } } });
+  const F = { 9001: { numero: '17' }, 9002: { numero: '18' }, 9003: { numero: '18' }, 9004: { numero: '19' }, 9010: { numero: '19', recreeDe: '9004' }, 9011: { numero: '19', recreeDe: '9010' },
+    9005: { numero: 'B230' }, 9006: { numero: '230' }, 9007: { numero: '21' }, 9008: { numero: '22' }, 9009: { numero: '23' } };
+  for (const f of Object.values(F)) f.title = 'Nike Dunk Low Panda 42';                  // tous le MÊME titre : il ne doit rien décider
+  const A = [['17', 'VRM-17'], ['18', 'VRM-18'], ['19', 'VRM-19'], ['23', 'VRM-230'], ['24', 'VRM-230'], ['21', 'VRM-21'], ['22', 'VRM-22'], ['26', ''], ['27', 'VRM-23']];
+  const id = (k) => '2100000000' + k;
+  base.set(cle(W, 'main'), { vinted_annonce_numeros: F, vrm_numerotation: { archive: 'B', prefixe: 'B', le: '2026-10-11T14:00:00.000Z', ebayAnnonces: { [id('23')]: { 230: 'B230' }, [id('24')]: {} } } });
+  base.set(cle(W, 'ebay_listings'), { items: A.map(([k, sku]) => ({ itemId: id(k), sku, title: 'Nike Dunk Low Panda 42', depuis: DEBUT })) });
+  EBAY[W] = { items: Object.fromEntries(A.map(([k, sku]) => [id(k), annonce(id(k), sku)])) };
+  vendue(W, '7001', '9001'); vendue(W, '7002', '9002'); vendue(W, '7003', '9011'); vendue(W, '7004', '9005');
+  vendue(W, '7005', '9007', { status_title: 'Commande annulée' }); vendue(W, '7006', '9008', { debit_processed_at: '2026-11-25T10:00:00.000Z' });
+  vendue(W, '7007', '9009', { user_side: 'buyer' });
+  // X : le même cas simple, le jeton eBay refusé.
+  base.set(cle(X, 'ebay_tokens'), { refresh_token: 'KO-' + X });
+  base.set(cle(X, 'main'), { vinted_annonce_numeros: { 9101: { numero: '51', title: 'x' } } });
+  base.set(cle(X, 'ebay_listings'), { items: [{ itemId: id('51'), sku: 'VRM-51', title: 'Veste en jean', depuis: DEBUT }] });
+  vendue(X, '7101', '9101');
 }
 const pushes = (o) => { const j = base.get(cle(o, 'push_journal')); return (j && Array.isArray(j.entrees) ? j.entrees : []).filter((x) => x && /ebayencore/.test(String(x.url || ''))); };
 const ecritsEbay = (o, appel) => journal.filter((x) => x.ou === 'ebay' && x.owner === o && x.appel === appel);
@@ -249,7 +286,7 @@ const ecritsEbay = (o, appel) => journal.filter((x) => x.ou === 'ebay' && x.owne
     dit(!!e17 && e17.par === 'serveur-controle' && e17.mode === 'pause' && e17.quantiteAvant === 1, 'P8 le retrait est au journal `ebay_retraits_auto` (par le contrôle, en pause, quantité d’avant)', JSON.stringify(e17));
     const pj = pushes(J);
     const pjs = JSON.stringify(pj);
-    dit(pj.length === 2 && /ebayencore/.test(pjs), 'P9 UNE notification par article écarté (17 et 19), qui ouvre la liste (`cible=ebayencore`)', pjs.slice(0, 400));
+    dit(pj.length === 3 && pj.filter((x) => /Peut-être vendu/.test(x.titre)).length === 1 && /ebayencore/.test(pjs), 'P9 UNE notification par article écarté (17 et 19) et UNE pour le « pas sûr » (20 : décision du 31 déc.), qui ouvre la liste (`cible=ebayencore`)', pjs.slice(0, 400));
     if (process.env.DEBUG_ENCORE) console.log(pjs);
     const vu = JSON.stringify(pj.map((x) => [x.titre, x.texte, x.url]));
     dit(!/110000000017|110000000019|VRM-/.test(vu), 'P10 ce que la notification montre (titre, texte, lien) ne porte aucun identifiant d’annonce ni SKU', vu.slice(0, 200));
@@ -259,11 +296,11 @@ const ecritsEbay = (o, appel) => journal.filter((x) => x.ou === 'ebay' && x.owne
     // L'heure suivante : 17 est à 0 (ok), 19 encore là ⇒ aucune seconde notification, aucun second retrait.
     journal.length = 0;
     const r2 = await passer(T0 + H);
-    dit(r2.code === 200 && pushes(J).length === 2 && !ecritsEbay(J, 'ReviseInventoryStatus').length, 'P13 l’heure suivante : aucune seconde notification, aucun second geste', `pushes=${pushes(J).length}`);
+    dit(r2.code === 200 && pushes(J).length === 3 && !ecritsEbay(J, 'ReviseInventoryStatus').length, 'P13 l’heure suivante : aucune seconde notification, aucun second geste', `pushes=${pushes(J).length}`);
     // Le lendemain (la porte des notifications ne dédoublonne que dans la JOURNÉE) : 19 toujours là ⇒ toujours pas redit.
     journal.length = 0;
     const r3 = await passer(T0 + 25 * H);
-    dit(r3.code === 200 && pushes(J).length === 2, 'P14 le lendemain : l’article déjà dit ne l’est pas une seconde fois (mémo par article, 30 j)', `pushes=${pushes(J).length}`);
+    dit(r3.code === 200 && pushes(J).length === 3, 'P14 le lendemain : l’article déjà dit ne l’est pas une seconde fois (mémo par article, 30 j)', `pushes=${pushes(J).length}`);
   });
 
   // ══ L : lectures, liste, réglage, mémo ════════════════════════════════════
@@ -293,6 +330,48 @@ const ecritsEbay = (o, appel) => journal.filter((x) => x.ou === 'ebay' && x.owne
     await passer(T0);
     dit(!pushes(J).length, 'L6 mémo des notifications pas écrit ⇒ AUCUNE notification (jamais deux)', String(pushes(J).length));
     void deps;
+  });
+
+  // ══ V : VRM fermé, l'extension a capté la vente ═══════════════════════════
+  await essaie('V', async () => {
+    poser(); poserVV();
+    const id = (k) => '2100000000' + k, q = (k) => EBAY[W].items[id(k)].qty;
+    const r = await passer(T0);
+    const d = base.get(cle(W, 'ebay_encore_controle')) || {};
+    if (process.env.DEBUG_ENCORE) console.log(JSON.stringify(d), JSON.stringify(pushes(W)), JSON.stringify(pushes(X)));
+    dit(r.code === 200 && q('17') === 0, 'V1 vendu sur Vinted (N°17), VRM jamais rouvert, aucun e-mail ⇒ l’annonce eBay en pause au passage suivant', JSON.stringify(d.dernier));
+    dit(q('19') === 0, 'V2 article republié deux fois (trois fiches au N°19, une chaîne `recreeDe`) ⇒ retiré');
+    dit(q('23') === 0 && q('24') === 1, 'V3 ancien N° « B230 » vendu ⇒ SON annonce (SKU 230 traduit) retirée ; l’annonce du NOUVEAU 230 intacte', [q('23'), q('24')].join());
+    dit(q('18') === 1, 'V4 deux articles différents sous le N°18 ⇒ rien d’automatique');
+    dit(q('21') === 1 && q('22') === 1 && q('26') === 1 && q('27') === 1, 'V5 vente annulée, annonce mise en ligne après la vente, même titre sans N°, ACHAT ⇒ rien', [q('21'), q('22'), q('26'), q('27')].join());
+    const p = pushes(W), pas = p.filter((x) => /Peut-être vendu/.test(x.titre));
+    dit(p.length === 4 && pas.length === 1 && /N°18/.test(pas[0].texte) && /retire-le/.test(pas[0].texte), 'V6 une notification par retrait (17, 19, B230) et UNE « peut-être vendu » avec le geste (18)', JSON.stringify(p.map((x) => [x.titre, x.texte])));
+    const px = pushes(X);
+    dit(px.length === 1 && /eBay pas relu/.test(px[0].titre) && /N°51/.test(px[0].texte), 'V7 compte eBay à reconnecter ⇒ une notification avec le geste, tout de suite', JSON.stringify(px.map((x) => [x.titre, x.texte])));
+    journal.length = 0;
+    await passer(T0 + H);
+    dit(pushes(W).length === 4 && !ecritsEbay(W, 'ReviseInventoryStatus').length && !journal.some((x) => x.ou === 'lecture' && x.owner === W && /vinted_annonce_numeros/.test(x.u) && /ebay_liens/.test(x.u) && !/harvest/.test(x.u) && /fiches:/.test(x.u)), 'V8 l’heure suivante : rien de redit, rien de refait, les fiches ne sont pas relues');
+    await passer(T0 + H);
+    dit(pushes(X).length === 1, 'V9 toujours pas reconnecté ⇒ pas redit');
+  });
+
+  // ══ N : tout de suite (l'extension vient de capter la vente), puis toutes les 15 min ═══
+  await essaie('N', async () => {
+    const CAP = await imp('api/_lib/ebay-encore-capture.js');
+    const a = (t, f) => { const v = Date.now; Date.now = () => t; return f().finally(() => { Date.now = v; }); };
+    poser(); poserVV();
+    const id = (k) => '2100000000' + k;
+    const ev = { action: 'capte', evenements: [{ s: 'vente', p: 'vinted', c: '501', id: '7001' }] };
+    await a(T0, () => CAP.retirerEbayApresCapture(ev, W));
+    dit(EBAY[W].items[id('17')].qty === 0 && EBAY[W].items[id('18')].qty === 1, 'N1 la vente captée ⇒ l’annonce eBay en pause dans la même requête', String(EBAY[W].items[id('17')].qty));
+    journal.length = 0;
+    await a(T0 + 60000, () => CAP.retirerEbayApresCapture(ev, W));
+    dit(!journal.some((x) => x.ou === 'ebay'), 'N2 rien de nouveau ⇒ aucun appel à eBay');
+    await a(T0, () => CAP.retirerEbayApresCapture({ evenements: [{ s: 'message', p: 'vinted', c: '501', id: '1' }] }, X));
+    dit(!pushes(X).length, 'N3 un message capté ne déclenche rien');
+    poser(); poserVV();
+    const r = await a(T0, async () => { const x = faireRes(); await CR({ method: 'GET', headers: { authorization: 'Bearer cle-banc-cron' }, query: { moment: 'ebayveille' } }, x); return x; });
+    dit(r.corps && r.corps.encore && r.corps.encore.retires === 3 && EBAY[W].items[id('17')].qty === 0 && EBAY[J].items['110000000017'].qty === 1, 'N4 le passage de 15 min juge les ventes captées seulement (la liste de l’app reste à l’heure)', JSON.stringify(r.corps && r.corps.encore));
   });
 
   // ══ C : charge ══════════════════════════════════════════════════════════
