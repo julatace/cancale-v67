@@ -4,12 +4,23 @@
 const B = require('./_bt-commun.cjs');
 const J = 864e5;
 const TR = [['mondialrelay', (t) => String(t).slice(-8)], ['chronopost', (t) => 'XW' + String(t).slice(-9) + 'FR'], ['ups', (t) => '1Z' + 'A9' + String(t).padStart(14, '0')], ['dpd', (t) => '0' + String(t).padStart(13, '5')]];
+// Des photos à la place des cases vides : celles du mode exemple (public/exemple, CC0 / domaine public), une par article.
+const fs = require('fs'), path = require('path'), DIR = path.join(__dirname, '..', '..', 'public', 'exemple');
+const FICHIERS = fs.readdirSync(DIR).filter((f) => /-400\.webp$/.test(f));
+const titreDe = (item) => { const n = FICHIERS[Number(item) % FICHIERS.length].replace(/-400\.webp$/, '').replace(/-/g, ' '); return n.charAt(0).toUpperCase() + n.slice(1); };
 function monde({ comptes = 3 } = {}) {
   const b = B.fabriquer({ comptes, ventesNumerotees: true });
   const sold = b.rows.filter((r) => /_orders_sold$/.test(r.id));
   const parTx = new Map();
   for (const r of sold) for (const o of r.data.payload.my_orders) parTx.set(String(o.transaction_id), o);
   const main = b.main[0].data; let k = 0;
+  // Le titre dit la chaussure de la photo ; un colis en route n'est « Livré » chez Vinted qu'une fois sur trois (la fausse base le disait de tous).
+  let v = 0;
+  for (const o of parTx.values()) {
+    o.title = titreDe(o.item_id) + ' ' + ((o.title.match(/taille \d+/) || [''])[0]);
+    const f = main.vinted_annonce_numeros[o.item_id]; if (f && f.title) f.title = o.title;
+    const tx = b.rows.find((r) => r.id.endsWith('_txn_' + o.transaction_id)); if (/acheminement/.test(o.status) && tx) tx.data.payload.transaction.shipment.status_title = v++ % 3 ? 'En transit' : 'Livré';
+  }
   for (const r of b.rows) {
     const m = /^email_bord_(\d+)$/.exec(r.id); if (!m) continue;
     const [cle, n] = TR[k++ % TR.length]; r.data.transporteur = cle; r.data.suivi = n(m[1]); r.data.type = 'bordereau';
@@ -38,4 +49,7 @@ function monde({ comptes = 3 } = {}) {
 }
 // Une offre qui calcule (« Tout VRM ») : sans elle les sommes sont au cadenas.
 async function offreComplete(pg) { await pg.route(/\/api\/.*mode=abonnement/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, acces: true, statut: 'active', configure: true, plan: 'illimite', droits: { calculs: true } }) })); }
-module.exports = { monde, offreComplete, B };
+async function photos(pg) {
+  await pg.route(/^https:\/\/images\d*\.vinted\.net\//, (r) => { const n = Number((/\/t\/(\d+)/.exec(r.request().url()) || [])[1] || 0); return r.fulfill({ status: 200, contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(DIR, FICHIERS[n % FICHIERS.length])) }); });
+}
+module.exports = { photos, monde, offreComplete, B };

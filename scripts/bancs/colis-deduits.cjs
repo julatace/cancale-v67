@@ -127,6 +127,7 @@ const choisirGroupe = async (pg, g) => {
   const surTerminees = await pg.evaluate(() => !!document.querySelector('[data-vq-case="terminees"][aria-checked="true"]'));
   if ((g === 'argent') !== surTerminees) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); await pg.locator(`[data-vq-case="${g === 'argent' ? 'terminees' : 'route'}"]`).first().click(); await pg.waitForTimeout(1200); }
   if (g === 'argent') return;
+  if (g === 'retire') g = 'livre';   // (31 déc.) « Retiré » et « Livré » : une seule puce
   const cur = await pg.evaluate(() => { const t = document.querySelector('[data-vco-etape][aria-pressed="true"]'); return t ? t.getAttribute('data-vco-etape') : 'tous'; });
   if (cur === g) return;
   if (cur !== 'tous') { await pg.click(`[data-vco-etape="${cur}"]`); await pg.waitForTimeout(300); }

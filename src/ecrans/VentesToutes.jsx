@@ -26,7 +26,7 @@ import { ouExtensionIci } from '../navigateurExtension.js';
 import { signaturePlan, reglePlanCourante } from '../abonnement/planVentes.js';
 import { venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
 import { VentesAutresHorsPlan } from '../abonnement/PlansSoloPro.jsx';
-import { LogoTransporteur, LogoInconnu } from '../PastilleTransporteur.jsx';
+import { LogoTransporteur } from '../PastilleTransporteur.jsx';
 import { transporteurDuColis } from '../transporteursVisuels.js';
 import { ordreRecent, nbSansDate, debutSansDate } from '../ordreRecent.js';
 import { ouvrirLigne, fermerLigne, lireLigne, attrsFicheLigne, abonner, ligneOuverte } from '../ficheLigne.js';
@@ -59,9 +59,9 @@ import { ventesAnnulees } from "../ventesAnnulees.js";   // (22 nov.) les ventes
 import { etatCommandeEbay } from "../../api/_lib/ebay-etat-commande.js";
 // ⟦← App.jsx #5⟧
 import BandeTerminees from "../ventes/BandeTerminees.jsx";   // (31 déc., v19-ventes) les chiffres de « Terminées »
-import { calculerBande, debutPeriode, dansPeriode, periodeTerminees } from "../ventes/bandeTerminees.js";
-import { nomDuTransporteur } from "../transporteursVisuels.js";
-import { IconeCompte } from "../natif/RangeeArticle.jsx";
+import { calculerBande, debutPeriode, dansPeriode } from "../ventes/bandeTerminees.js";
+import { usePeriodeVue, choisirPeriode } from "../ventes/periodeVue.js";
+import SousVente from "../ventes/SousVente.jsx";
 import { publierNombresListeVentes } from "../ventes/nombresListeVentes.js";
 import { quatreCases, caseVente } from "../ventes/quatreCases.js";   // (10 déc. après-midi) les quatre cases de Ventes : UNE règle
 
@@ -120,8 +120,6 @@ function LiensDansFiche({ l }) {
   const a = a0 ? { ...a0, ouvrir: sortir(a0.ouvrir), voir: sortir(a0.voir) } : null;
   return <LiensVente r={{ cle: l.cle, titre: l.titre || '', annonce: an, achat: a }} Icon={Icon}/>;
 }
-// (31 déc., v19-ventes) La période de « Terminées » : gardée le temps de la visite, « Tout » à l'ouverture (jamais une liste réduite sans qu'il l'ait demandé).
-let PERIODE_VISITE = 'tout';
 // Le transporteur d'une vente de la liste : celui que Colis dit pour SA transaction (toutes ses sources), sinon le bordereau de la ligne. Jamais deviné.
 const transporteurLigne = (l) => (l && l.site === 'vinted' && NET_VENTES.transporteur && NET_VENTES.transporteur(l.id)) || (l && l.tr && l.tr.cle ? l.tr : null);
 // (31 déc., v19-ventes) LA PISTE DE LA VENTE OUVERTE (du dépôt à l'argent reçu, avec les dates lues) dans SA fiche, au téléphone et à l'ordinateur.
@@ -345,9 +343,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const lignesF = React.useMemo(() => filtrerComptes(lignesP, comptesP), [lignesP, comptesP.join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (5 déc.) « Annulées » : la MÊME liste réduite aux commandes annulées (règle src/ventesAnnulees.js, jamais une absence).
   // (31 déc., v19-ventes) « Terminées » : la période choisie filtre la liste ET sa bande (src/ventes/bandeTerminees.js) — les nombres se vérifient dessous.
-  const [periodeV, setPeriodeV] = React.useState(PERIODE_VISITE);
+  const periodeV = usePeriodeVue();
   const surTerminees = caseL === 'terminees';
-  const depuisV = surTerminees ? debutPeriode(periodeTerminees(periodeV)) : null;
+  const depuisV = surTerminees ? debutPeriode(periodeV) : null;
   const jourV = new Date().toDateString();   // la période suit le jour, pas chaque rendu
   const lignesCase = React.useMemo(() => (caseL ? lignesF.filter(dansCase) : lignesF), [lignesF, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
   const lignes = React.useMemo(() => (depuisV == null ? lignesCase : lignesCase.filter((l) => dansPeriode(l, depuisV))), [lignesCase, periodeV, surTerminees, jourV]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -576,10 +574,10 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : le TABLEAU DE TRAVAIL (src/natif/ecrans/VentesTableau.jsx) — les MÊMES
   // lignes, la même étiquette d'état, le même ordre ; ce qui change : Statut à compteurs, colonnes, tri, sélection, et
   // « Imprimer les bordereaux » des ventes cochées (le chemin `imprimerLot` des colis, `vrm:imprimer-choix`).
-  const bande = surTerminees ? <BandeTerminees b={lignesF.length || !enCours ? bandeV : null} enCours={enCours} periode={periodeTerminees(periodeV)} onPeriode={(p) => { PERIODE_VISITE = p; setPeriodeV(p); }} onCompleter={NET_VENTES.completer ? () => NET_VENTES.completer() : null}/> : null;
+  const bande = surTerminees ? <BandeTerminees b={lignesF.length || !enCours ? bandeV : null} enCours={enCours} periode={periodeV} ordinateur={ordiT} onCompleter={NET_VENTES.completer ? () => NET_VENTES.completer() : null}/> : null;
   // Une période vide le dit, et rend tout d'un toucher.
   const videPeriode = surTerminees && !enCours && depuisV != null && !lignes.length && lignesCase.length > 0
-    ? <div className="vrm-toutes-vide" data-vco-vide=""><p className="vrm-toutes-vide-titre">{tr('vco.vide')}</p><Bouton variante="secondaire" onClick={() => { PERIODE_VISITE = 'tout'; setPeriodeV('tout'); }}>{tr('vco.toutVoir')}</Bouton></div> : null;
+    ? <div className="vrm-toutes-vide" data-vco-vide=""><p className="vrm-toutes-vide-titre">{tr('vco.vide')}</p><Bouton variante="secondaire" onClick={() => choisirPeriode('tout')}>{tr('vco.toutVoir')}</Bouton></div> : null;
   const pasSuT = visibles.some((e) => e[1] === 'pas-su');
   const lignesT = React.useMemo(() => {
     if (!ordiT) return undefined;
@@ -707,25 +705,21 @@ function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs, plusieurs 
   // date puis l'état (le compte, le moins utile, se tait) plutôt que « 11 déc. · Suspen… ».
   const motDeux = !!(caseL && mot);
   const p = prix(l);
-  // (31 déc., v19-ventes — « je voudrais aussi voir les transporteurs » ; « il faudrait afficher le compte ») LA LIGNE DU TRANSPORT des autres
-  // onglets (src/natif/ecrans/Ventes.jsx `RangeeV3Vente`) : le transporteur LU par l'identité de SA vente, puis le compte s'il y en a plusieurs.
-  // Pas lu (souvent : un vieux bordereau purgé) ⇒ un carton gris et « — » sous « Terminées » : la rangée garde sa hauteur, la phrase est sous « Pourquoi ? » (§7). « Annulées » garde sa rangée (« c'est pas mal »).
-  const tl = caseL === 'annulees' ? null : transporteurLigne(l);
-  const nomT = tl ? tl.nom || nomDuTransporteur(tl.cle) : '';
-  const compteDessous = caseL !== 'annulees' && plusieurs && !!l.compte;
-  const transport = nomT || caseL === 'terminees' || compteDessous ? <span className="n-v4-transport" data-vr-transport={tl ? tl.cle : ''}>
-    {nomT || caseL === 'terminees' ? <span className="n-v4-transport-tr">{tl ? <LogoTransporteur cle={tl.cle} taille={18}/> : <LogoInconnu taille={18}/>}<span className={'n-v4-transport-nom' + (nomT ? '' : ' n-v4-transport-inconnu')} data-vr-transport-pas-su={nomT ? undefined : 'non-lu'} title={nomT ? undefined : tr('vco.trNonLu')}>{nomT || <><span aria-hidden="true">—</span><span className="n-lu-seul">{tr('vco.trNonLu')}</span></>}</span></span> : null}
-    {compteDessous ? <span className="n-tt-article-qui n-v4-qui" data-tt-compte-article={l.compte}><IconeCompte/><span className="n-tt-article-qui-nom">{l.compte}</span></span> : null}
-  </span> : null;
+  // (31 déc., v19-ventes — « je voudrais aussi voir les transporteurs » ; « il faudrait afficher le compte ») UNE seconde ligne
+  // (src/ventes/SousVente.jsx) : N° · date · logo du transporteur LU par l'identité de SA vente · compte. « Annulées » garde sa rangée (« c'est pas mal »).
+  const uneLigne = caseL !== 'annulees';
+  const plaque = l.num ? <span className="n-v3-n" data-vn-plaque="" data-vt-num={l.num}>{l.num}</span> : !l.numPasSu ? <span className="n-v3-n n-vt-num-inconnu" data-vn-plaque="" data-vt-num="?" role="img" aria-label={tr('vq.numInconnuAria')}>{tr('vq.numInconnu')}</span> : <span className="n-v3-n" data-vn-plaque-attente="" aria-hidden="true" style={{ visibility: 'hidden' }}>00</span>;
   return (
-    <LigneListe sous2={transport} image={<Natif.Vignette src={photo} alt="" taille={50} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
-      titre={titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className="n-vt-rang"
+    <LigneListe image={<Natif.Vignette src={photo} alt="" taille={50} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
+      titre={titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className={'n-vt-rang' + (uneLigne ? ' vco-rang' : '')}
       // (11 déc., banc vestiaire-messages-comptes B) « Toutes » mélange les sites : chaque rangée porte le logo de SON site (§2.11,
       // src/natif/LogoSite.jsx), Vinted compris, comme la rangée d'avant 709d815c9d (`MetaVente`) — nommé pour le lecteur d'écran.
       // (15 déc., ventes-iphone — captures iPhone de Julien : « Vendue · arthuror2 · 26 n… », la date coupée) LA DATE D'ABORD, puis l'état,
       // puis le compte : à 390 px c'est le compte (le moins utile) que la ligne coupe, jamais la date. Et UN N° PARTOUT (« numéros
       // partout ») : le N° de SA vente (identité), sinon « N° ? » une fois ses sources lues (`numPasSu` : rien, jamais un « ? » d'attente).
-      sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.site ? <span className="n-vt-site-tel" data-vt-logo-site={l.site}><LogoSiteN site={l.site} taille={16} nom={NOMS_SITE_RANGEE[l.site] || l.site}/></span> : null}{l.num ? <span className="n-v3-n" data-vn-plaque="" data-vt-num={l.num}>{l.num}</span> : !l.numPasSu ? <span className="n-v3-n n-vt-num-inconnu" data-vn-plaque="" data-vt-num="?" role="img" aria-label={tr('vq.numInconnuAria')}>{tr('vq.numInconnu')}</span> : <span className="n-v3-n" data-vn-plaque-attente="" aria-hidden="true" style={{ visibility: 'hidden' }}>00</span>}<span className={'n-v3-sous-texte' + (motDeux ? ' n-vt-meta-deux' : '')} data-vt-meta="" data-vt-meta-deux={motDeux ? '' : undefined}>{jour(l.t) ? <span className="n-vt-jour" data-vt-jour="">{jour(l.t)}</span> : null}{mot ? <>{jour(l.t) ? (motDeux ? <br/> : ' · ') : ''}<span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span></> : null}{l.compte && !motDeux && !compteDessous ? ((jour(l.t) || mot) ? ' · ' : '') + l.compte : ''}</span></span>}
+      sous={uneLigne ? <SousVente site={l.site} nomSite={NOMS_SITE_RANGEE[l.site] || l.site} num={plaque} tr={transporteurLigne(l)} compte={plusieurs || motDeux ? l.compte : ''}
+        attrsTexte={{ 'data-vt-meta': '' }} texte={<>{jour(l.t) && !motDeux ? <span className="n-vt-jour" data-vt-jour="">{jour(l.t)}</span> : null}{mot ? <>{jour(l.t) && !motDeux ? ' · ' : ''}<span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span></> : null}</>}/>
+        : <span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.site ? <span className="n-vt-site-tel" data-vt-logo-site={l.site}><LogoSiteN site={l.site} taille={16} nom={NOMS_SITE_RANGEE[l.site] || l.site}/></span> : null}{plaque}<span className={'n-v3-sous-texte' + (motDeux ? ' n-vt-meta-deux' : '')} data-vt-meta="" data-vt-meta-deux={motDeux ? '' : undefined}>{jour(l.t) ? <span className="n-vt-jour" data-vt-jour="">{jour(l.t)}</span> : null}{mot ? <>{jour(l.t) ? (motDeux ? <br/> : ' · ') : ''}<span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span></> : null}{l.compte && !motDeux ? ((jour(l.t) || mot) ? ' · ' : '') + l.compte : ''}</span></span>}
       // L'IDENTITÉ de SA vente sur la rangée, comme la rangée d'avant (VentesTableau `LigneTermineeTel`) : site, id, date, statut.
       attrs={{ 'data-vt-rang': l.cle, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': categorieVente(motLu), 'data-vt-mot': motLu || undefined, ...(attrs || {}) }}/>
   );

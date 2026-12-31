@@ -14,12 +14,13 @@ const R = path.join(__dirname, '..');
 const SRC = process.env.VCO_SRC || R;
 const ER = 'src/ventes/enRoute.js', BT = 'src/ventes/bandeTerminees.js', CO = 'src/ecrans/Comptabilite.jsx', VT = 'src/ecrans/VentesToutes.jsx', TR = 'src/ventes/TeteRoute.jsx', SF = 'src/ventes/SelonFiltreVentes.jsx';
 const MUTS = {
-  'argent-recu-en-route': [ER, "g !== 'retour' && g !== 'argent'", "g !== 'retour'"],
-  'retour-attendu': [ER, "g !== 'retour' && g !== 'argent'", "g !== 'argent'"],
-  'etape-perdue': [ER, "ETAPES_ROUTE.includes(g) ? g : 'enroute'", 'g'],
-  'autres-hors-compte': [ER, 'n: rangs.length + nA', 'n: rangs.length'],
+  'argent-recu-en-route': [ER, "(pisteDe(r) || {}).groupe !== 'argent' && ", ''],
+  'retour-attendu': [ER, " && etapeRoute(r) !== 'retour'", ''],
+  'livre-sous-en-chemin': [ER, "|| (r && Array.isArray(r.etapes) && statutRangee(r) !== 'route')", ''],
+  'mot-de-vinted-ignore': [ER, '/^(livr|terminée)/i.test(mot)', 'false'],
+  'relais-ignore': [ER, "/^au (point )?relais|point relais/i.test(mot)", 'false'],
+  'autres-hors-compte': [ER, 'const tout = [...rangs, ...(autres || [])]', 'const tout = [...rangs]'],
   'liste-pas-lue-vide': [ER, 'if (!Array.isArray(rangs)) return null;', 'rangs = rangs || [];'],
-  'groupe-argent-revient': [ER, "['enroute', 'aupoint', 'retire', 'retour']", "['enroute', 'aupoint', 'retire', 'argent', 'retour']"],
   'choix-cache': [ER, "lu.etapes[choix].length ? choix : ''", "true ? choix : ''"],
   'inconnu-vaut-zero': [BT, 'if (v == null) inconnus++;', 'if (v == null) connus++;'],
   'devise-melangee': [BT, "else if (dev !== 'EUR') parDevise", "else if (dev === 'XXX') parDevise"],
@@ -47,14 +48,16 @@ async function juger() {
   const l = E.lireEnRoute(L);
   const somme = l ? Object.values(l.etapes).reduce((n, x) => n + x.length, 0) : -1;
   dit(l && l.n === L.length && somme === L.length, 'R1 la somme des étapes = le nombre de l’onglet (aucune vente hors d’une étape, aucune comptée deux fois)', JSON.stringify({ n: l && l.n, somme }));
-  dit(l && !('argent' in l.etapes), 'R2 aucune étape « argent reçu » sous En route', l && Object.keys(l.etapes).join());
+  dit(l && Object.keys(l.etapes).join() === 'enroute,aupoint,livre,retour', 'R2 aucune étape « argent reçu » sous En route', l && Object.keys(l.etapes).join());
   dit(l && l.attente.centimes === 10500 && l.attente.inconnus === 1, 'R3 l’argent en attente : ni un retour, ni une vente déjà payée ; un montant pas lu est nommé, jamais 0', JSON.stringify(l && l.attente));
   dit(l && l.etapes.aupoint.map((x) => x.cle).join() === 'c,b', 'R4 au point : la date limite la plus proche d’abord');
   dit(E.lireEnRoute(undefined) === null && E.lireEnRoute(null) === null, 'R5 liste pas lue ⇒ pas su (null), jamais « 0 »');
-  dit(E.etapeEffective('retire', l) === 'retire' && E.etapeEffective('retire', E.lireEnRoute([r('a', 'enroute', 10)])) === '', 'R6 une étape choisie devenue vide rend toute la liste');
-  { const z = E.lireEnRoute([r('a', 'enroute', 10)], [{ eur: 7 }, { eur: 1 }]); dit(z.n === 3 && z.etapes.autres.length === 2 && E.etapeEffective('autres', z) === 'autres', 'R7-bis « Autres » a sa puce : la somme des puces reste le nombre de l’onglet', JSON.stringify(z.n)); }
-  dit(E.lireEnRoute([r('a', 'enroute', 10)], [{ eur: 7 }]).attente.centimes === 1700, 'R7 les ventes « Autres en cours » de l’onglet comptent dans l’argent attendu');
+  dit(E.etapeEffective('livre', l) === 'livre' && E.etapeEffective('livre', E.lireEnRoute([r('a', 'enroute', 10)])) === '', 'R6 une étape choisie devenue vide rend toute la liste');
+  { const z = E.lireEnRoute([r('a', 'enroute', 10)], [{ eur: 7, etat: 'Livrée' }, { eur: 1, etat: 'En route' }]); dit(z.n === 3 && z.etapes.livre.length === 1 && z.etapes.enroute.length === 2 && z.attente.centimes === 1800, 'R7 les ventes « Autres en cours » : dans SA puce, et dans l’argent attendu', JSON.stringify(z && { n: z.n, l: z.etapes.livre.length })); }
   dit(E.lireEnRoute([r('a', 'enroute', 10), { ...r('p', 'enroute', 99), horsTotaux: true }]).attente.centimes === 1000, 'R8 un compte hors des totaux n’entre dans aucune somme (§5)');
+  const et = (ici) => ['imprime', 'depose', 'enroute', 'livre', 'valide'].map((cle) => ({ cle, ici: cle === ici }));
+  dit(E.etapeRoute({ envoi: { parcours: { groupe: 'enroute' } }, etapes: et('livre'), etat: { texte: 'x' } }) === 'livre' && E.etapeRoute({ etapes: et('enroute'), etat: { texte: 'Livré · vendue il y a 21 j' } }) === 'livre' && E.etapeRoute({ etapes: et('enroute'), etat: { texte: 'Au relais de l’acheteur · vendue il y a 3 j' } }) === 'aupoint' && E.etapeRoute({ etapes: et('enroute'), etat: { texte: 'En route · vendue il y a 3 j' } }) === 'enroute', 'R9 « Livré » n’est jamais compté « En chemin » : l’étape prouvée, sinon le mot de Vinted');
+  dit(E.etapeRoute({ envoi: { parcours: { groupe: 'aupoint' } }, etapes: et('livre'), etat: { texte: 'Livré' } }) === 'aupoint', 'R10 le transporteur le lit au point relais : pas encore chez l’acheteur');
   // ── Terminées ──
   const J = 864e5, now = new Date(2026, 5, 15, 12).getTime();
   const V = [{ cle: '1', prix: 40, devise: 'EUR', t: now - J }, { cle: '2', prix: 61, devise: 'EUR', t: now - 20 * J }, { cle: '3', prix: null, devise: 'EUR', t: now - 2 * J }, { cle: '4', prix: 38, devise: 'GBP', t: now }, { cle: '5', prix: 100, devise: 'EUR', t: null }];
@@ -74,6 +77,7 @@ async function juger() {
   const iN = co.indexOf('<VentesNatif m='), natif = iN < 0 ? '' : co.slice(iN, iN + 6000).split('data-colis-section')[0];
   dit(natif.length > 200 && !/MesEnvois|avantRoute=/.test(natif), 'S1 Ventes ne pose plus « Mes envois » (le « 38 argent reçu ») sur En route');
   dit(/calculerBande\(lignes\.filter\(/.test(vt) && /<BandeTerminees\b/.test(vt) && /NET_VENTES\.de\(l\)/.test(vt), 'S2 la bande additionne la liste montrée ; le bénéfice vient de la règle de la colonne « Net »');
+  { const vn = sansCom(lireSrc('src/natif/ecrans/Ventes.jsx')), vb = sansCom(lireSrc('src/natif/ecrans/VentesBureau.jsx')); dit(/raisonRoute\(r\) \|\| tr\('vco\.' \+ etapeRoute\(r\)\)/.test(vn) && /: etapeRoute\(r\);/.test(vb) && /tr\('vco\.' \+ st\)/.test(vb), 'S7 le mot de la rangée et sa puce : la même règle, au téléphone et à l’ordinateur'); }
   dit(/NET_VENTES\.transporteur\(l\.id\)\) \|\|/.test(vt) && /NET_VENTES\.transporteur = \(tx\) => \{ const t = transporteurVente\(/.test(co), 'S3 le transporteur d’une vente terminée = la règle de Colis, par SON n° de transaction');
   dit(/const somme = calculs === true && !auMoins \?/.test(tr), 'S4 une somme seulement si l’offre calcule ET si la liste est entière (sinon le cadenas, ou rien)');
   // Le filtre des cartes de litiges : la fonction pure, extraite du fichier (un .jsx ne s'importe pas ici).
@@ -91,7 +95,7 @@ if (process.argv.includes('--mutation')) {
   // Une base déjà rouge rendrait toute mutation « vue » : elle doit d'abord être verte.
   try { execFileSync(process.execPath, [__filename], { stdio: 'pipe' }); } catch (_) { console.log('❌ la base est rouge : mutations non jugées'); process.exit(1); }
   try {
-    for (const x of ['src/ventes', 'src/i18n', 'src/format.js', 'src/dateParis.js', 'src/ventesEcran.js', 'api/_lib', CO, VT, 'package.json']) { const de = path.join(R, x); if (fs.existsSync(de)) fs.cpSync(de, path.join(d, x), { recursive: true }); }
+    for (const x of ['src/ventes', 'src/i18n', 'src/format.js', 'src/dateParis.js', 'src/ventesEcran.js', 'api/_lib', CO, VT, 'src/natif/ecrans/Ventes.jsx', 'src/natif/ecrans/VentesBureau.jsx', 'package.json']) { const de = path.join(R, x); if (fs.existsSync(de)) fs.cpSync(de, path.join(d, x), { recursive: true }); }
     for (const [nom, [f, de, a]] of Object.entries(MUTS)) {
       const p = path.join(d, f), t = fs.readFileSync(p, 'utf8');
       if (!t.includes(de)) { console.log(`❌ ${nom} : texte introuvable`); rate++; continue; }

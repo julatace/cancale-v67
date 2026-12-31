@@ -56,7 +56,9 @@ import '../ventes-lisibles.css';
 import '../refonte-tel.css';   // (26 déc.) la refonte du téléphone : arrive avec l'écran
 import '../refonte-tel-fiches.css';
 import TeteRoute from '../../ventes/TeteRoute.jsx';   // (31 déc., v19-ventes) la tête d'« En route » : ces colis-là, l'argent attendu de ces ventes-là
-import { lireEnRoute, etapeEffective, AUTRES_ROUTE } from '../../ventes/enRoute.js';
+import SousVente from '../../ventes/SousVente.jsx';
+import ChoixPeriode from '../../ventes/ChoixPeriode.jsx';
+import { lireEnRoute, etapeEffective, etapeRoute, raisonRoute } from '../../ventes/enRoute.js';
 import { ChoixComptesVentes } from '../../ventes/ChoixComptes.jsx';
 import { AttenteSuite } from '../../Squelette.jsx';   // (27 déc.) la liste qui se lit garde la forme du démarrage
 import { useARegler } from '../../designV2/useARegler.js';
@@ -363,7 +365,8 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
   // (14 déc., « simplifie ») « à vérifier » (estimation dépassée, §5) porté par plusieurs rangées : dit UNE fois dans l'en-tête du groupe
   // (`aVerifierEnTete`), la rangée le garde pour le lecteur d'écran seulement — comme la colonne de l'ordinateur (`aVerifierPartout`).
   const motCache = !route && aVerifierEnTete && estAVerifier(r) ? echeanceCourte(r.echeance) : '';
-  const ech = route ? String((r.etat && r.etat.texte) || motStatut(r) || '').replace(/^En route · /, '') : motCache ? '' : echeanceCourte(r.echeance);
+  // (31 déc., v19-ventes) L'étape de la rangée EST celle de sa puce (src/ventes/enRoute.js) ; un colis à vérifier garde sa raison.
+  const ech = route ? raisonRoute(r) || tr('vco.' + etapeRoute(r)) : motCache ? '' : echeanceCourte(r.echeance);
   const tC = r.transporteur || '';
   // (13 déc., Julien, capture de Kops : « il met le logo Mondial Relay … comme ici » puis « pour les ventes, simplement Mondial Relay,
   // Chronopost, pas le point relais où on va déposer ») LA LIGNE DU TRANSPORT sous chaque vente : le logo et le nom du transporteur.
@@ -419,12 +422,13 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false, aVerifierE
       // place — « N° à poser » puis la plaque arrivaient l'un après l'autre et poussaient l'échéance sous le doigt.
       // (11 déc., banc vestiaire-messages-comptes B) Les ventes de TOUS les sites sont mélangées : la rangée porte le logo de SON
       // site avant la plaque (§2.11, LogoSite du 20 nov.), comme la colonne « Site » de l'ordinateur — nommé pour le lecteur d'écran.
-      sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{r.site ? <span className="n-vt-site-tel" data-vt-logo-site={r.site}><LogoSite site={r.site} taille={16} nom={NOMS_SITE_V3[r.site] || r.site}/></span> : null}{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span className="n-v4-ech" data-vn-echeance="" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech ? (route ? ech : <span className="n-v4-ech" data-vn-echeance="">{r.echeance && r.echeance.jours != null ? <AnneauDelai taille="grand" sorte="envoi" jours={r.echeance.jours} fenetre={DELAI_EXPEDITION_J} finMs={r.echeance.finMs} debutMs={r.echeance.debutMs} estimee={r.echeance.sorte === 'estimee'} date={r.echeance.texte} attrs={{ 'data-vt-anneau': '' }}/> : ech}</span>) : ech}{motCache ? <span className="n-lu-seul" data-vn-a-verifier-cache="">{motCache}</span> : null}{r.parEmail ? <span className="n-v4-sous-reste">{(ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')}</span> : null}{etatChoix}</span></span>}
+      sous={route ? <SousVente site={r.site} nomSite={NOMS_SITE_V3[r.site] || r.site} num={num} texte={ech} tr={trCle ? { cle: trCle, nom: trNom } : null} compte={plusieursComptes ? r.compte : ''} attente={!!r.numPasSu} attrsTexte={{ 'data-vn-transporteur': tC || undefined }}/>
+        : <span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{r.site ? <span className="n-vt-site-tel" data-vt-logo-site={r.site}><LogoSite site={r.site} taille={16} nom={NOMS_SITE_V3[r.site] || r.site}/></span> : null}{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span className="n-v4-ech" data-vn-echeance="" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech ? (route ? ech : <span className="n-v4-ech" data-vn-echeance="">{r.echeance && r.echeance.jours != null ? <AnneauDelai taille="grand" sorte="envoi" jours={r.echeance.jours} fenetre={DELAI_EXPEDITION_J} finMs={r.echeance.finMs} debutMs={r.echeance.debutMs} estimee={r.echeance.sorte === 'estimee'} date={r.echeance.texte} attrs={{ 'data-vt-anneau': '' }}/> : ech}</span>) : ech}{motCache ? <span className="n-lu-seul" data-vn-a-verifier-cache="">{motCache}</span> : null}{r.parEmail ? <span className="n-v4-sous-reste">{(ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')}</span> : null}{etatChoix}</span></span>}
       // (17 déc., lot-annule) Un e-mail d'annulation NON RELIÉ pourrait être celui de cette vente : UNE ligne discrète (une suggestion,
       // rien retiré) ; le geste « Vente annulée sur Vinted ? » est dans sa fiche.
-      sous2={!route && (r.annulEmail || alerteEnvoi) ? <>{transport}{r.annulEmail ? <span className="n-lan-indice" data-lan-indice={r.cle}>{tr('lan.indice')}</span> : null}{alerteEnvoi}</> : transport}
-      className={toucheImpr ? 'n-vt-rang n-vt-rang-il' : 'n-vt-rang'}
-      attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
+      sous2={route ? null : (r.annulEmail || alerteEnvoi) ? <>{transport}{r.annulEmail ? <span className="n-lan-indice" data-lan-indice={r.cle}>{tr('lan.indice')}</span> : null}{alerteEnvoi}</> : transport}
+      className={toucheImpr ? 'n-vt-rang n-vt-rang-il' : route ? 'n-vt-rang vco-rang' : 'n-vt-rang'}
+      attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r), 'data-vco-etape-rang': etapeRoute(r) }
         : { ...attrsArrivee(r), 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
           'data-vn-num': r.num, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-coche-on': r.coche && r.coche.on ? '1' : '0', 'data-vn-prix': r.prix, ...G.attrs }}>{G.panneau}{r.lot ? <ArticlesLotLigne lot={r.lot} tx={r.tx} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} Numero={PlaqueLot} titre={r.titre}/> : null}</LigneListe>
   );
@@ -973,9 +977,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const autresRouteV = surRoute && autresNL ? autresNL.filter(estPartieV) : [];
   const luRoute = React.useMemo(() => (surRoute && rRangsP ? lireEnRoute(rRangsP, autresRouteV) : null), [surRoute, rRangsP && rRangsP.map((r) => r.cle).join('|'), R && R.rangs, autresNL]);   // eslint-disable-line react-hooks/exhaustive-deps
   const etapeE = etapeEffective(etapeR, luRoute);
-  const rRangsE = etapeE === AUTRES_ROUTE ? [] : etapeE ? luRoute.etapes[etapeE] : rRangsP;
-  const teteRoute = surRoute && luRoute ? <TeteRoute lu={luRoute} n={nEnRouteV} rangs={rRangsP || []} choix={etapeE} onChoix={setEtapeR} auMoins={nAutresRoute == null || auMoinsV}/> : null;
-  const autresV = autresNL && !(surRoute && etapeE && etapeE !== AUTRES_ROUTE) ? autresNL.filter((x) => estPartieV(x) === surRoute).filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
+  const rRangsE = etapeE ? luRoute.etapes[etapeE].filter((r) => rRangsP.includes(r)) : rRangsP;
+  const teteRoute = surRoute && luRoute ? <TeteRoute lu={luRoute} choix={etapeE} onChoix={setEtapeR} auMoins={nAutresRoute == null || auMoinsV}/> : null;
+  const autresV = autresNL ? autresNL.filter((x) => estPartieV(x) === surRoute && (!surRoute || !etapeE || etapeRoute(x) === etapeE)).filter((x) => !q.trim() || String(x.titre || '').toLowerCase().includes(q.trim().toLowerCase())) : [];
   // (28 déc., v18) Toucher une vente « Autres en cours » : SA fiche, celle de « Toutes » (par son identité `site:n°`, jamais son titre).
   const ouvrirAutre = (x) => { try { window.__vrmVenteAOuvrir = { cle: x.cle, at: Date.now() }; } catch (_) {} g.onglet('toutes'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:ouvrir-vente')); } catch (_) {} }, 60); };
   const groupeAutres = (ordi) => (autresV.length ? <div data-vq-autres={String(autresV.length)}>
@@ -1073,7 +1077,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const comptesDits = !!choixComptesV && (surListe ? comptesL : comptesP).length > 0, sitesDits = texteFiltre(surListe ? sitesL : sitesP, [], []);
   // « Toutes les ventes » (la somme des quatre cases) : un lien discret sous les cases, la liste entière.
   const toutesLigneV = <div className="vq-toutes-ligne"><Bouton variante="texte" className="vq-toutes" onClick={() => g.onglet && g.onglet('toutes')}
-      attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}><span>{tr('vq.toutes')}</span>{nToutesV != null && plancherV(nToutesV) != null ? <span className="vq-toutes-n">{' · ' + (auMoinsV ? tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : nToutesV.toLocaleString(localeCourante()))}</span> : null}</Bouton>{nToutesV != null ? pourquoiManque : null}{texteCasesV && (!comptesDits || sitesDits) ? <span className="vq-toutes-filtre" data-vq-filtre={texteCasesV}>{tr('fp.seulement', { site: comptesDits ? sitesDits : texteCasesV })}</span> : null}{choixComptesV}</div>;
+      attrs={{ 'aria-pressed': m.onglet === 'toutes' ? 'true' : 'false', 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined }}><span>{tr('vq.toutes')}</span>{nToutesV != null && plancherV(nToutesV) != null ? <span className="vq-toutes-n">{' · ' + (auMoinsV ? tr('vq.auMoinsN', { n: nToutesV.toLocaleString(localeCourante()) }) : nToutesV.toLocaleString(localeCourante()))}</span> : null}</Bouton>{nToutesV != null ? pourquoiManque : null}{m.onglet === 'terminees' ? <ChoixPeriode/> : null}{texteCasesV && (!comptesDits || sitesDits) ? <span className="vq-toutes-filtre" data-vq-filtre={texteCasesV}>{tr('fp.seulement', { site: comptesDits ? sitesDits : texteCasesV })}</span> : null}{choixComptesV}</div>;
   const tuilesCases = <>
     <Tuiles colonnes={4} className="vq-tuiles n-cases4 vq-une-ligne" attrs={{ ref: refCases, 'data-vq-defile': '', 'data-attente-tot': '' }}>
       {CASES_V.map(([c, o, lib, n]) => <Tuile key={c} libelle={lib} valeur={n != null ? n.toLocaleString(localeCourante()) : null} onClick={() => g.onglet && g.onglet(o)} actif={m.onglet === o} attrs={attrsCaseV(c, o, n)}/>)}
@@ -1288,7 +1292,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               : !R.rangs.length ? autresV.length ? null : <Vide icone={<Icon name="truck" size={40}/>} phrase={videPhrase('v2v.vide.route')} action={<Bouton variante="teinte" onClick={videAller} attrs={{ 'data-vide-geste': dansEbay() ? 'annonces-ebay' : 'annonces' }}>{videGeste()}</Bouton>}/>
               : <ListeGroupee attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
                   <ParPaquets items={rangs} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route plusieursComptes={plusieursComptes}/>}/>
-                  {!rangs.length && etapeE !== AUTRES_ROUTE ? videListe() : null}
+                  {!rangs.length && !(etapeE && autresV.length) ? videListe() : null}
                 </ListeGroupee>}
             {groupeAutres(false)}
           </> : null}

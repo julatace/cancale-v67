@@ -10,7 +10,7 @@
 //      Vinted SANS date ; « Au point » pas su ;
 //   3. 8004 finalisée (450) ⇒ l'argent coché à la date du versement LUE ;
 //   4. (7002 pas encore partie : dans aucun groupe — le compte de « Mes envois » le prouve) ;
-//   5. (31 déc.) la tête d'« En route » : 1 en chemin · 1 au point · 2 retirés ; « 3 sur 4 lus » ; la vente payée est sous « Terminées » ;
+//   5. (31 déc.) la tête d'« En route » : 1 en chemin · 1 au point · 2 livrés ; « 3 sur 4 lus » ; la vente payée est sous « Terminées » ;
 //      la puce « au point » ouvre sa liste (le point, la date limite, le danger) ;
 //   6. aucun orange (teintes calculées), aucun débordement, cibles de 44 px au téléphone, aucune erreur d'app.
 // Lancer : npm run build && BANC_PORT=47xx node scripts/bancs/suivi-envoi.cjs ; captures : SHOTS=<dossier>.
@@ -126,6 +126,7 @@ const choisirGroupe = async (pg, g) => {
   const surTerminees = await pg.evaluate(() => !!document.querySelector('[data-vq-case="terminees"][aria-checked="true"]'));
   if ((g === 'argent') !== surTerminees) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); await pg.locator(`[data-vq-case="${g === 'argent' ? 'terminees' : 'route'}"]`).first().click(); await pg.waitForTimeout(1200); }
   if (g === 'argent') return;
+  if (g === 'retire') g = 'livre';   // (31 déc.) « Retiré » et « Livré » : une seule puce
   const cur = await pg.evaluate(() => { const t = document.querySelector('[data-vco-etape][aria-pressed="true"]'); return t ? t.getAttribute('data-vco-etape') : 'tous'; });
   if (cur === g) return;
   if (cur !== 'tous') { await pg.click(`[data-vco-etape="${cur}"]`); await pg.waitForTimeout(300); }
@@ -216,7 +217,7 @@ const et = (r, c) => r.etapes.find((e) => e.cle === c) || {};
         const L = await pg.evaluate(() => { const s = document.querySelector('[data-vco-route]'); const g = {}; for (const t of s.querySelectorAll('[data-vco-etape]')) g[t.getAttribute('data-vco-etape')] = Number(t.getAttribute('data-vco-n'));
           const petites = [...s.querySelectorAll('button, summary')].map((e) => e.getBoundingClientRect().height).filter((h) => h < 43.5);
           return { n: s.getAttribute('data-vco-route'), couv: s.getAttribute('data-vco-lus') + '/' + s.getAttribute('data-vco-route'), g, petites, deb: document.documentElement.scrollWidth - window.innerWidth }; });
-        dit(L.g.enroute === 1 && L.g.aupoint === 1 && L.g.retire === 2 && L.g.argent === undefined, 'En route : 1 en chemin · 1 au point · 2 retirés ; la vente payée n’y est pas', JSON.stringify(L.g));
+        dit(L.g.enroute === 1 && L.g.aupoint === 1 && L.g.livre === 2 && L.g.argent === undefined, 'En route : 1 en chemin · 1 au point · 2 livrés ; la vente payée n’y est pas', JSON.stringify(L.g));
         dit(L.n === '4' && L.couv === '3/4', 'En route : la couverture « 3 sur 4 lus chez le transporteur »', JSON.stringify([L.n, L.couv]));
         if (tel) dit(!L.petites.length, 'En route : puces de 44 px au moins', L.petites.join(','));
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `mes-envois-${nf}.png`) });
