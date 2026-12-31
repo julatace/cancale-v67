@@ -81,12 +81,14 @@ const MUTATIONS = [
   ['visuel : démarrage sans ligne « Bientôt »', 'src/parcoursNouveau/Demarrage.jsx', "      <BientotLigne/>\n", ""],
   ['visuel : réglages Leboncoin dans Paramètres', 'src/ecrans/Reglages.jsx', "SITES_REGLAGES.filter((site) => !plateformeCachee(site)).map(", "SITES_REGLAGES.map("],
   ['visuel : Statistiques nomment Leboncoin', 'src/ecrans/Stats.jsx', "{regrouperCachees(plateformes, tr('stats.autresSites')).map(", "{plateformes.map("],
-  ['visuel : la fonte perd un euro', 'src/plateformesVisibles.js', "  return [...vues, { nom, ca, note: '', auMoins: lues.some((l) => !!l.auMoins), groupe: true }];", "  return vues;"],
+  ['visuel : la fonte perd un euro', 'src/plateformesVisibles.js', "  return [...vues, ligne ? ligne(lues[0], total, auMoins) : { [cle]: nom, [montant]: total, auMoins, groupe: true }];", "  return vues;"],
   ['visuel : ligne « Bientôt » cliquable', 'src/natif/BientotLigne.jsx', " aria-disabled=\"true\"", ""],
   ['extension : copie dérivée', 'vinted-sync-extension/vrm-ui.js', "const PLATEFORMES_BIENTOT = Object.freeze(['leboncoin', 'vestiaire']);", "const PLATEFORMES_BIENTOT = Object.freeze(['leboncoin']);"],
   ['extension : ligne Leboncoin dans l’Accueil', 'vinted-sync-extension/background.js', "  for (let i = sites.length - 1; i >= 0; i--) if (plateformeCachee(sites[i].site)) sites.splice(i, 1);", ""],
-  ['extension : scripts Leboncoin enregistrés', 'vinted-sync-extension/background.js', "acc[b.site] === true && !plateformeCachee(b.site)).map(enregistrementDe)", "acc[b.site] === true).map(enregistrementDe)"],
-  ['extension : messages des pages cachées traités', 'vinted-sync-extension/background.js', "if (sp && plateformeCachee(sp)) {", "if (false) {"],
+  ['extension : scripts Leboncoin enregistrés', 'vinted-sync-extension/background.js', "acc[b.site] === true && eteinte[b.site] === false).map(enregistrementDe)", "acc[b.site] === true).map(enregistrementDe)"],
+  ['extension : le propriétaire perd sa capture', 'vinted-sync-extension/background.js', "  return p === true ? false : p === false ? true : null;\n}", "  return true;\n}"],
+  ['extension : le client garde la capture', 'vinted-sync-extension/background.js', "  return p === true ? false : p === false ? true : null;\n}", "  return false;\n}"],
+  ['extension : messages des pages cachées traités', 'vinted-sync-extension/background.js', "(sp && plateformeCachee(sp) ? eteinteIci(sp) : Promise.resolve(false))", "Promise.resolve(false)"],
   ['accueil : « Bientôt » retiré des marques', 'src/Accueil.jsx', "<span className=\"av-marques-bientot-mot\">{tr('accueil.marques.bientot')}</span>", ''],
 ];
 
@@ -272,11 +274,29 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   dit(lecteurs.length >= 8 && !lecteurs.some((f) => CALCUL.test(f) && !/plateformesVisibles\.js$/.test(f) && !affichageSeul(f)), 'V les totaux : aucun module de calcul (argent, compta, URSSAF, bénéfice, ventes, bilan, stats, serveur) ne lit l’interrupteur', lecteurs.filter((f) => CALCUL.test(f)).join(', '));
   // L'extension : rien ne tourne en silence sur leurs pages, rien n'est nommé dans le panneau.
   const bg = lire('vinted-sync-extension/background.js').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');   // (les adresses « https://*.site/* » trompent sansCommentaires : on retire les lignes de commentaire seulement)
-  dit(/acc\[b\.site\] === true && !plateformeCachee\(b\.site\)\)\.map\(enregistrementDe\)/.test(bg) && /pasSu\.includes\(b\.site\) && !plateformeCachee\(b\.site\)/.test(bg), 'V extension : aucun script enregistré sur leurs pages (et ceux d’avant retirés)');
-  dit(/if \(sp && plateformeCachee\(sp\)\) \{/.test(bg) && /if \(plateformeCachee\(site\)\) return \{ saute: 'bientot', site \};/.test(bg) && /if \(site && plateformeCachee\(site\)\) return \{ accepte: false/.test(bg), 'V extension : leurs pages, leurs tâches de fond et leurs commandes ne font rien');
+  dit(/acc\[b\.site\] === true && eteinte\[b\.site\] === false\)\.map\(enregistrementDe\)/.test(bg) && /eteinte\[b\.site\] === null\)\) return false;/.test(bg), 'V extension : aucun script enregistré sur leurs pages hors propriétaire (et ceux d’avant retirés ; pas su ⇒ rien touché)');
+  dit(/\(sp && plateformeCachee\(sp\) \? eteinteIci\(sp\) : Promise\.resolve\(false\)\)/.test(bg) && /if \(\(await eteinteIci\(site\)\) !== false\) return \{ saute: 'bientot', site \};/.test(bg) && /if \(site && \(await eteinteIci\(site\)\) !== false\) return \{ accepte: false/.test(bg), 'V extension : leurs pages, leurs tâches de fond et leurs commandes ne font rien');
   dit(/if \(plateformeCachee\(sites\[i\]\.site\)\) sites\.splice\(i, 1\);/.test(bg) && /plateformeCachee\('leboncoin'\) \? \[\] : rl/.test(bg), 'V extension : l’Accueil du panneau n’a ni leur ligne ni « ce qui reste » chez eux');
-  dit(/if \(Object\.keys\(SITES_FACULTATIFS\)\.every\(\(x\) => plateformeCachee\(x\)\)\) return \{ saute: 'bientot' \};/.test(bg), 'V extension : la carte « Autoriser Leboncoin et Vestiaire » ne s’ouvre plus après une mise à jour');
+  dit(/if \(\(await Promise\.all\(Object\.keys\(SITES_FACULTATIFS\)\.map\(eteinteIci\)\)\)\.every\(\(x\) => x !== false\)\) return \{ saute: 'bientot' \};/.test(bg), 'V extension : la carte « Autoriser Leboncoin et Vestiaire » ne s’ouvre plus après une mise à jour');
   dit(/\.filter\(visibleIci\)/.test(lire('vinted-sync-extension/vrm-visite.js')) && /reste_aucun_site_vinted/.test(lire('vinted-sync-extension/vrm-accueil.js')) && /VRM_UI\.plateformeCachee\(s\)/.test(lire('vinted-sync-extension/popup.js')), 'V extension : la visite, l’Accueil et la fenêtre de l’icône sans eux');
+  // (30 déc., coordinateur : « cacher est VISUEL ») EXÉCUTÉ sur le vrai background.js : chez le PROPRIÉTAIRE, la capture
+  // Leboncoin / Vestiaire tourne comme avant (ses 9 scripts de page, ses commandes) ; chez un CLIENT, rien ne tourne.
+  try {
+    const { faireFond } = require('./_fond-vm.cjs');
+    const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+    const cas = async (proprio) => {
+      const f = faireFond({ src: path.join(RACINE, 'vinted-sync-extension/background.js'), connecte: '111', scriptsDynamiques: true, permis: true,
+        store: { vrm_proprio_ext: { owner: 'owner-banc', v: proprio, at: Date.now() } } });
+      await attendre(40);
+      await f.ctx.sitesAccorder('banc');
+      const cmd = await f.ctx.executerCommande({ cmd: 'lbcRelire' }).catch((e) => ({ erreur: String(e && e.message || e) }));
+      const tache = await f.ctx.tacheDeSite('lbc', async () => ({ fait: true }))();
+      return { scripts: Object.keys(f.j.scriptsDyn || {}).length, cmd: cmd && cmd.code, tache: tache && (tache.saute || (tache.fait ? 'fait' : '')) };
+    };
+    const P = await cas(true), C = await cas(false);
+    dit(P.scripts === 9 && P.cmd !== 'bientot' && P.tache === 'fait', 'V EXÉCUTÉ propriétaire : ses 9 scripts Leboncoin / Vestiaire, ses commandes et ses tâches de fond tournent comme avant', JSON.stringify(P));
+    dit(C.scripts === 0 && C.cmd === 'bientot' && C.tache === 'bientot', 'V EXÉCUTÉ client : aucun script, commande refusée (« bientot »), tâche de fond sautée', JSON.stringify(C));
+  } catch (e) { dit(false, 'V le fond de l’extension s’exécute (propriétaire / client)', e.message); }
   try {
     const vm = require('vm'); const ctx = {}; vm.createContext(ctx);
     vm.runInContext(RE_BLOC.exec(lire('vinted-sync-extension/background.js'))[0] + '\nthis.r = [plateformeCachee("leboncoin"), plateformeCachee("vc"), plateformeCachee("vinted")];', ctx);

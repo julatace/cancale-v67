@@ -6938,6 +6938,17 @@ function plateformeBientotDe(site) {
 }
 function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!p && PLATEFORMES_BIENTOT.includes(p); }
 // </plateformes-bientot-regle>
+// (30 déc., coordinateur) Cacher est VISUEL. Chez le PROPRIÉTAIRE de l'installation (`proprietaireExt` : la même réponse de
+// /api/compte que l'app), la capture Leboncoin / Vestiaire (scripts de page, tâches de fond, commandes) continue comme avant —
+// ses ventes doivent arriver dans sa compta (§5 : jamais un total partiel qui se dit complet). Chez tous les autres : éteinte.
+// Rend false (elle tourne) · true (éteinte) · null (pas su : rien n'est retiré ni ajouté sur un doute).
+async function eteinteIci(site) {
+  if (!plateformeCachee(site)) return false;
+  const owner = await proprietaireConnu();
+  if (!owner) return true;
+  const p = await proprietaireExt(owner);
+  return p === true ? false : p === false ? true : null;
+}
 const SITE_DE_PAGE_CACHEE = (u) => { try { const h = new URL(String(u || '')).hostname; return /(^|\.)leboncoin\.fr$/.test(h) ? 'leboncoin' : /(^|\.)vestiairecollective\.com$/.test(h) ? 'vestiaire' : ''; } catch (_) { return ''; } };
 const ecouteurMessages = (msg, sender, sendResponse) => {
   if (msg && msg.from === 'cancale-popup') { try { reveilRelecture('panneau').catch(() => {}); } catch (_) {} }   // (24 déc., <recul-relecture-regle>)
@@ -52388,7 +52399,9 @@ function avecRetours(ecouteur) {
     // (23 déc.) SES offres et SON paiement (`offresCompte`) : de n'importe quel onglet — c'est justement hors offre qu'on paie.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'offresCompte') return brut(msg, sender, sendResponse);
     // (30 déc., lancement — <plateformes-bientot-regle>) Leboncoin et Vestiaire cachés : rien de leurs pages n'est capté ni fait, même dans l'offre.
-    { const sp = SITE_DE_PAGE_CACHEE(sender && (sender.url || (sender.tab && sender.tab.url))); if (sp && plateformeCachee(sp)) { try { sendResponse({ ok: false, code: 'offre-plateforme', raison: 'bientot', site: sp, calme: true, rienParti: true }); } catch (_) {} return false; } }
+    const sp = SITE_DE_PAGE_CACHEE(sender && (sender.url || (sender.tab && sender.tab.url)));
+    (sp && plateformeCachee(sp) ? eteinteIci(sp) : Promise.resolve(false)).then((eteinte) => {
+    if (eteinte !== false) { try { sendResponse({ ok: false, code: 'offre-plateforme', raison: 'bientot', site: sp, calme: true, rienParti: true }); } catch (_) {} return; }
     plateformeDansOffre(site).then((d) => {
       if (d && d.ok) { const r = brut(msg, sender, sendResponse); if (r !== true) { /* réponse déjà donnée, ou aucune */ } return; }
       // 5.761 (train ext 11) : PAS ENCORE CONNECTÉ à VRM (aucune session, donc aucune offre lisible) ⇒ rien n'est capté ni écrit,
@@ -52398,6 +52411,7 @@ function avecRetours(ecouteur) {
       const sansSession = !!(d && d.sansSession === true);
       if (sansSession && site === 'leboncoin') _lbcRejeuAttendu = true;
       try { sendResponse({ ok: false, code: 'offre-plateforme', raison: d ? d.raison : 'pas-su', site, calme: true, ...(sansSession ? { sansSession: true } : {}) }); } catch (_) {}
+    }, () => { try { sendResponse({ ok: false, code: 'offre-plateforme', raison: 'pas-su', site, calme: true }); } catch (_) {} });
     }, () => { try { sendResponse({ ok: false, code: 'offre-plateforme', raison: 'pas-su', site, calme: true }); } catch (_) {} });
     return true;
   };
@@ -52866,7 +52880,7 @@ async function publierDepuisAppSuite(msg, cmd, id, lbc, interne = null) {
 }
 async function executerCommande(msg) {
   // 5.793 (`lbcvcoptionnel`) : un geste sur Leboncoin ou Vestiaire sans SON accès ⇒ rien ne part, la raison est dite.
-  { const site = siteDeCommande(msg); if (site && plateformeCachee(site)) return { accepte: false, ok: false, rienParti: true, code: 'bientot', site }; if (site && (await siteAutorise(site)) !== true) return refusSite(site); }
+  { const site = siteDeCommande(msg); if (site && (await eteinteIci(site)) !== false) return { accepte: false, ok: false, rienParti: true, code: 'bientot', site }; if (site && (await siteAutorise(site)) !== true) return refusSite(site); }
   // « Relis mes ventes » : l'app vient d'ouvrir Ventes / Colis / Ma journée.
   // UNE lecture (my_orders) du compte connecté dans Chrome — jamais d'un autre —
   // bornée par le même délai que la visite (90 s) : ouvrir l'app dix fois ne
@@ -93562,7 +93576,7 @@ const SITE_DE_TACHE = { lbc: 'leboncoin', notelbc: 'leboncoin', vacanceslbc: 'le
 function tacheDeSite(nom, fn) {
   const site = SITE_DE_TACHE[nom];
   if (!site) return fn;
-  return async () => { if (plateformeCachee(site)) return { saute: 'bientot', site }; if ((await siteAutorise(site)) !== true) { noterDiag('sans_autorisation_' + site); return { saute: 'autorisation', site }; } return fn(); };
+  return async () => { if ((await eteinteIci(site)) !== false) return { saute: 'bientot', site }; if ((await siteAutorise(site)) !== true) { noterDiag('sans_autorisation_' + site); return { saute: 'autorisation', site }; } return fn(); };
 }
 // La forme attendue par `registerContentScripts` (et relue par `getRegisteredContentScripts`).
 function enregistrementDe(b) {
@@ -93582,13 +93596,14 @@ async function sitesAccorderUn(source) {
   if (sitesDeclares() || !sitesSaitEnregistrer()) return { declares: true };
   const acc = await autorisationsSites();
   // « pas su » ne retire rien et n'ajoute rien (jamais un retrait sur un doute).
-  const voulus = SCRIPTS_SITES.filter((b) => acc[b.site] === true && !plateformeCachee(b.site)).map(enregistrementDe);   // (30 déc.) une plateforme cachée : aucun script sur ses pages
+  const eteinte = {}; for (const x of Object.keys(SITES_FACULTATIFS)) eteinte[x] = await eteinteIci(x);   // (30 déc.) cachée : aucun script, sauf chez le propriétaire
+  const voulus = SCRIPTS_SITES.filter((b) => acc[b.site] === true && eteinte[b.site] === false).map(enregistrementDe);
   const pasSu = Object.keys(acc).filter((s) => acc[s] === null);
   const ids = SCRIPTS_SITES.map((b) => b.id);
   let ici = [];
   try { ici = (await chrome.scripting.getRegisteredContentScripts({ ids })) || []; } catch (_) { return null; }
   const voulu = new Map(voulus.map((s) => [s.id, signatureScript(s)]));
-  const aRetirer = ici.filter((s) => { const b = SCRIPTS_SITES.find((x) => x.id === s.id); if (b && pasSu.includes(b.site) && !plateformeCachee(b.site)) return false; return voulu.get(s.id) !== signatureScript(s); }).map((s) => s.id);
+  const aRetirer = ici.filter((s) => { const b = SCRIPTS_SITES.find((x) => x.id === s.id); if (b && ((pasSu.includes(b.site) && eteinte[b.site] !== true) || eteinte[b.site] === null)) return false; return voulu.get(s.id) !== signatureScript(s); }).map((s) => s.id);
   const presents = new Set(ici.filter((s) => !aRetirer.includes(s.id)).map((s) => s.id));
   const aPoser = voulus.filter((s) => !presents.has(s.id));
   if (aRetirer.length) { try { await chrome.scripting.unregisterContentScripts({ ids: aRetirer }); } catch (_) { return null; } }
@@ -93600,7 +93615,7 @@ async function sitesAccorderUn(source) {
 // après une mise à jour qui aurait perdu l'accès d'un site dont il se servait.
 async function ouvrirAutorisationSites(site) {
   const lequel = site === 'leboncoin' || site === 'vestiaire' ? site : 'sites';
-  if (lequel === 'sites' ? Object.keys(SITES_FACULTATIFS).every((x) => plateformeCachee(x)) : plateformeCachee(lequel)) return { accepte: false, ok: false, rienParti: true, code: 'bientot' };
+  { const e = lequel === 'sites' ? (await Promise.all(Object.keys(SITES_FACULTATIFS).map(eteinteIci))).every((x) => x !== false) : (await eteinteIci(lequel)) !== false; if (e) return { accepte: false, ok: false, rienParti: true, code: 'bientot' }; }
   const acc = await autorisationsSites();
   if (lequel === 'sites' ? (acc.leboncoin === true && acc.vestiaire === true) : acc[lequel] === true) { sitesAccorder('deja').catch(() => {}); return { accepte: true, ok: true, etape: 'deja' }; }
   const url = chrome.runtime.getURL('autoriser.html?site=' + lequel);
@@ -93615,7 +93630,7 @@ async function sitesUtilisesIci() {
   return { leboncoin: !!(l.vrmLbcCompte && l.vrmLbcCompte.id) || plein(l.vrmLbcTransport), vestiaire: plein(l.vrmVcCapte) || plein(l.vrmVcConnu) || plein(l[VC_ONGLETS]) };
 }
 async function carteSitesApresMaj() {
-  if (Object.keys(SITES_FACULTATIFS).every((x) => plateformeCachee(x))) return { saute: 'bientot' };
+  if ((await Promise.all(Object.keys(SITES_FACULTATIFS).map(eteinteIci))).every((x) => x !== false)) return { saute: 'bientot' };
   if (sitesDeclares() || !sitesSaitEnregistrer()) return { saute: 'declares' };
   let deja = null; try { deja = (await chrome.storage.local.get(SITES_CARTE_MAJ))[SITES_CARTE_MAJ]; } catch (_) { return { saute: 'stockage' }; }
   if (deja) return { saute: 'deja' };
