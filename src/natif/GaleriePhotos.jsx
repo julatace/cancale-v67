@@ -9,6 +9,7 @@
 // l'entrée, 180 ms à la sortie, par le même chemin ; mouvement réduit ⇒ rien ne bouge.
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { verrouillerDefilement } from '../verrouDefilement.js';
 import { VignetteV4 } from './v4.jsx';
 import { origineDuToucher } from './origineToucher.js';
 import { FermeAuRetourUi } from '../ui/retour.jsx';
@@ -59,8 +60,8 @@ export function VisionneusePhotos({ photos = [], depart = 0, onFermer, attrs = n
       e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
     };
     window.addEventListener('keydown', k, true);
-    const avant = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', k, true); document.body.style.overflow = avant; };
+    const rendre = verrouillerDefilement(document.body);   // (30 déc.) le verrou COMPTÉ (src/verrouDefilement.js)
+    return () => { window.removeEventListener('keydown', k, true); rendre(); };
   }, [i, aller, fermer]);
 
   const surDefile = () => { const el = bande.current; if (!el || !el.clientWidth || zoom.s > 1) return; const k = Math.round(el.scrollLeft / el.clientWidth); if (k !== i) setI(k); };

@@ -151,7 +151,7 @@ label.vfp-rangee-in { cursor: pointer; }
 .vfc { min-width: 0; }
 .vfc-ordi { display: grid; grid-template-columns: 248px minmax(0, 1fr) minmax(300px, 360px); gap: 16px; align-items: start; }
 .vfc-volet { min-width: 0; }
-.vfc-volet-filtres, .vfc-volet-detail { position: sticky; top: 12px; max-height: calc(100vh - 140px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 16px; }
+.vfc-volet-filtres, .vfc-volet-detail { position: sticky; top: 12px; max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 16px; }
 .vfc-volet-liste { min-width: 0; }
 .vfc-filtres { display: flex; flex-direction: column; gap: 4px; }
 .vfc-filtres .n-groupe { margin-bottom: 6px; }

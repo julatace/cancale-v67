@@ -41,7 +41,7 @@
   .vrm-main .vrm-communaute[data-cm-vue-active="carte"][data-communaute-etat="lu"] > :is(.cs-tete, .vrm-cm-sous-vues) { grid-column: 1 / -1 !important; justify-self: start !important; }
   .vrm-main .vrm-communaute[data-cm-vue-active="carte"][data-communaute-etat="lu"] > .cs-tete { justify-self: stretch !important; }
   .vrm-main .vrm-communaute[data-cm-vue-active="carte"][data-communaute-etat="lu"] > :is(.vrm-cm-carte, [data-cm-liste-secours]) { grid-column: 1 !important; grid-row: 3 / span 12 !important; }
-  .vrm-main .vrm-communaute .vrm-cm-carte { height: calc(100vh - 210px) !important; min-height: 460px !important; border-radius: 10px !important; border: 1px solid var(--ro-filet) !important; margin: 0 !important; background: var(--ro-1) !important; }
+  .vrm-main .vrm-communaute .vrm-cm-carte { height: calc(100vh - 210px) !important; height: calc(100dvh - 210px) !important; min-height: 460px !important; border-radius: 10px !important; border: 1px solid var(--ro-filet) !important; margin: 0 !important; background: var(--ro-1) !important; }
   .vrm-main .vrm-communaute .vrm-cm-carte-etat { height: 460px !important; }
   .vrm-communaute .vrm-cm-ctrl { border-radius: 8px !important; border: 1px solid #D4D4D9 !important; background: #FFFFFF !important; }
   .vrm-main .vrm-communaute .vrm-cm-ctrl button { background: #FFFFFF !important; color: #131316 !important; border: 0 !important; border-radius: 0 !important; width: 36px !important; height: 36px !important; min-height: 36px !important; box-shadow: none !important; }

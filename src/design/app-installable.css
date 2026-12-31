@@ -106,3 +106,7 @@ html[data-theme="dark"] .vrm-inst-anim .ia-choix { fill: #2C2C2E; }
 .vrm-inst-gestes li[data-inst-fait] { color: var(--vrm-muted, #6E6E73); }
 .vrm-inst-gestes li[data-inst-fait] .vrm-inst-n { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; color: inherit; }
 .vrm-inst-gestes .vrm-inst-n { display: inline-grid; place-items: center; flex: none; }
+/* (30 déc., iphone-stabilite) La carte « Être prévenu de chaque vente » (et l'aide d'installation) passait AU-DESSUS de toute
+   feuille (z 2147481000) : ouverte pendant le scanner plein écran ou une feuille, elle en couvrait le milieu et prenait les
+   touchers. Comme la pilule : une feuille ouverte ⇒ la carte se range, elle revient à la fermeture. */
+body[data-vrm-d3]:not(._) .vrm-inst { display: none; }

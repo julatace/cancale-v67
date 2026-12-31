@@ -264,3 +264,16 @@ html body .vrm-garde-ecran-erreur { margin: 8px 0 0; font: 400 12px/1.4 ui-monos
 .vrm-garde-feuille .vrm-garde-ecran { max-width: 480px; width: 100%; }
 /* (13 nov., lot 55) Quatre gestes (+ « Écrire au support ») : un par ligne au téléphone, jamais un libellé coupé. */
 @media (max-width: 767px) { .vrm-garde-ecran-gestes { flex: 1 1 100%; } .vrm-garde-ecran-gestes { align-items: center; } .vrm-garde-ecran-gestes .vrm-b { flex: 1 1 100%; } }
+/* (30 déc., iphone-stabilite) LE CLAVIER D'IPHONE NE COUVRE PLUS UNE FEUILLE. Safari ne rétrécit pas la page quand le clavier
+   monte (ni `dvh`, ni `interactive-widget`) : une feuille posée en bas restait DERRIÈRE lui, le champ touché caché, et Safari
+   faisait glisser tout l'écran pour le montrer. `--vrm-clavier` (la hauteur du clavier, lue de `visualViewport` par la coque,
+   0 sans clavier) remonte la feuille au-dessus de lui et raccourcit sa hauteur d'autant. Banc : scripts/bancs/iphone-stabilite.cjs. */
+@media (max-width: 767.98px) {
+  :root:root body .vrm-fs-cadre[data-feuille-cadre] { padding-bottom: var(--vrm-clavier, 0px); box-sizing: border-box; }
+  :root:root body .vrm-fs-cadre[data-feuille-cadre] > .vrm-fs { max-height: calc(86dvh - var(--vrm-clavier, 0px)); }
+}
+@media (max-width: 767.98px) {
+  :root:root body .n-feuille-couche .n-feuille { bottom: var(--vrm-clavier, 0px); max-height: calc(100dvh - var(--n-haut-sur, 0px) - 12px - var(--vrm-clavier, 0px)); }
+  :root:root body .n-feuille-couche .n-feuille[data-n-detente="pleine"] { height: calc(100dvh - var(--n-haut-sur, 0px) - 12px - var(--vrm-clavier, 0px)); }
+  :root:root body .n-feuille-couche .n-feuille[data-n-detente="moitie"] { height: min(50dvh, calc(100dvh - var(--n-haut-sur, 0px) - 12px - var(--vrm-clavier, 0px))); }
+}

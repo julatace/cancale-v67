@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
-import { MQ_TELEPHONE } from './coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
+import { MQ_TELEPHONE } from './coque.js';
+import { verrouillerDefilement } from './verrouDefilement.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
 
 // Une conversation mobile est modale ; sur ordinateur la liste reste accessible.
 export function useConversationFocus(selectedId,onClose){
@@ -10,8 +11,8 @@ export function useConversationFocus(selectedId,onClose){
  useEffect(()=>{
   if(!selectedId || !node)return;
   const opener=document.activeElement;
-  const locks=mobile?[document.body,document.querySelector('main')].filter(Boolean).map(el=>({el,value:el.style.getPropertyValue('overflow'),priority:el.style.getPropertyPriority('overflow')})):[];
-  locks.forEach(({el})=>el.style.setProperty('overflow','hidden'));
+  // (30 déc., iphone-stabilite) le verrou COMPTÉ (src/verrouDefilement.js) : une galerie ouverte dans la conversation ne le défait plus.
+  const locks=mobile?[document.body,document.querySelector('main')].filter(Boolean).map(el=>verrouillerDefilement(el)):[];
   if(mobile)node.setAttribute('aria-modal','true');else node.removeAttribute('aria-modal');
   const controls=()=>[...node.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')].filter(el=>!el.disabled && el.tabIndex>=0 && el.getClientRects().length>0);
   const initial=node.querySelector('[aria-label="Fermer la conversation eBay"]');
@@ -34,7 +35,7 @@ export function useConversationFocus(selectedId,onClose){
   return()=>{
    node.removeEventListener('keydown',keyboard);
    node.removeEventListener('compositionstart',debutComposition);node.removeEventListener('compositionend',finComposition);
-   locks.forEach(({el,value,priority})=>{if(value)el.style.setProperty('overflow',value,priority);else el.style.removeProperty('overflow');});
+   locks.forEach((rendre)=>rendre());
    if(opener?.isConnected && opener!==document.body)opener.focus({preventScroll:true});
    else document.querySelector('[aria-label="Rechercher un message eBay"]')?.focus({preventScroll:true});
   };

@@ -38,7 +38,7 @@
 /* ── Ordinateur : le sommaire collant, toutes les catégories à droite ── */
 :root:root:root:root:root:root body .vrm-main [data-espace="autres"].vrm-pm[data-reglages-disposition="ordinateur"] { max-width: 1080px !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-bureau { display: grid; grid-template-columns: minmax(240px, 280px) minmax(0, 1fr); gap: 32px; align-items: start; }
-:root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; }   /* (6 déc.) le sommaire en rubriques reste entier sur un petit écran */
+:root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire { position: sticky; top: 16px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }   /* (6 déc.) le sommaire en rubriques reste entier sur un petit écran */
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire .vrm-pm-cat-ligne { min-height: 56px !important; }
 :root:root:root:root:root:root body [data-espace="autres"].vrm-pm .vrm-pm-sommaire .vrm-pm-cat-ligne .vrm-set-val { display: none !important; }
 /* La catégorie choisie : enfoncée + diode (la règle du Studio pour un état actif). */
