@@ -161,7 +161,7 @@ const J = (x) => JSON.stringify(x);
     dit(!/\* ?0\.1|12[.,][34]/.test(code) && M.partageMois({ entree: E, types: T, typesVinted: TV, releve: {}, taux: 12.4, reglage: { 'eBay:principal': { '2027-01': { e: 'oui' } } } }).dejaPayeC === null, 'E. « déjà payé » n’est que du LU : une estimation n’y entre jamais, aucun taux en dur dans la règle');
     dit(!/TAX_DEDUCTION_AT_SOURCE|SOCIAL_SECURITY|URSSAF_WITHHOLDING/.test(code), 'E. aucun nom de champ eBay inventé (pas confirmé par la doc officielle)');
     const jsx = fs.readFileSync(path.join(ICI, 'src', 'UrssafPrecompte.jsx'), 'utf8');
-    dit(/const eur = \(c\) => \(c == null \? '—'/.test(jsx) && /val == null \? '—' : seul \? `≈ /.test(jsx), 'C. l’écran écrit « — » pour un déjà-payé pas recopié');
+    dit(/const eur = \(c\) => \(c == null \? '—'/.test(jsx) && /val == null \? '—' : estimeSeul \? `≈ /.test(jsx), 'C. l’écran écrit « — » pour un déjà-payé pas recopié');
   } catch (e) { dit(false, 'la règle s’exécute', String(e && e.stack || e).slice(0, 400)); }
   finally { try { fs.unlinkSync(tmp); } catch (_) {} }
   console.log(`\n${n - ko}/${n} contrôles${mut ? ' (mutation ' + mut + ')' : ''}`);

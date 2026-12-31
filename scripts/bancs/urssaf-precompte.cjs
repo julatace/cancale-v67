@@ -115,7 +115,7 @@ const carte = (pg) => pg.evaluate(() => {
 });
 // (31 déc., cotisations 2027) Le montant À DÉCLARER du guide, l'estimé, et l'état de chaque compte.
 const guide = (pg) => pg.evaluate(() => { const vis = (s) => [...document.querySelectorAll(s)].find((x) => (x.checkVisibility ? x.checkVisibility() : true)) || document.querySelector(s); const g = vis('[data-dg-ca]'), e = vis('[data-precompte]'), d = e && e.querySelector('[data-precompte-estime]');
-  return { ca: g && g.getAttribute('data-dg-ca'), rien: !!(e && e.querySelector('[data-precompte-rien]')) && !e.querySelector('[data-retenue-choix]'), grands: e ? [...e.querySelectorAll('[data-precompte-grand] b')].map((x) => getComputedStyle(x).fontSize) : [], cotis: (vis('[data-dg-cotis]') || { getAttribute: () => null }).getAttribute('data-dg-cotis'), ym: e && e.getAttribute('data-precompte-ym'), estime: d && d.getAttribute('data-precompte-estime'), deja: d && d.getAttribute('data-precompte-deja'),
+  return { ca: g && g.getAttribute('data-dg-ca'), rien: e && !e.querySelector('[data-retenue-choix]') && e.querySelector('[data-precompte-rien]') ? e.querySelector('[data-precompte-rien]').getAttribute('data-precompte-rien') : '', dues: e ? [...e.querySelectorAll('[data-precompte-due]')].map((x) => x.getAttribute('data-precompte-due')) : [], ouvert: !!(e && e.querySelector('[data-precompte-ouvert] .upc-moins')), copier: !!vis('[data-dg-copier]'), taux: e && e.querySelector('[data-retenue-taux]') ? e.querySelector('[data-retenue-taux]').value + '|' + e.querySelector('[data-retenue-taux]').placeholder : null, tete: e ? (e.querySelector('header .gx-couv') || {}).textContent : '', grands: e ? [...e.querySelectorAll('[data-precompte-grand] b')].map((x) => getComputedStyle(x).fontSize) : [], cotis: (vis('[data-dg-cotis]') || { getAttribute: () => null }).getAttribute('data-dg-cotis'), ym: e && e.getAttribute('data-precompte-ym'), estime: d && d.getAttribute('data-precompte-estime'), deja: d && d.getAttribute('data-precompte-deja'),
     comptes: e ? Object.fromEntries([...e.querySelectorAll('[data-retenue-compte]')].map((x) => [x.getAttribute('data-retenue-compte'), x.getAttribute('data-retenue-etat')])) : null, chips: e ? [...e.querySelectorAll('[data-precompte-choix-mois]')].map((x) => x.getAttribute('data-precompte-choix-mois')) : [] }; });
 const sain = async (pg, quoi, errs) => {
   const r = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, t: document.body.innerText }));
@@ -219,13 +219,14 @@ const capture = async (pg, nom) => {
       const PROS = [PROFIL('111', 'atelier_test', false), PROFIL('222', 'atelier_boutique', true)];
       const M27 = (ym, pro, part) => ({ ym, ca: pro + part, n: 3, par: { Vinted: { n: 3, ca: pro + part } }, vinted: { 222: { n: 2, ca: pro }, 111: { n: 1, ca: part } } });
       const L27 = (at, ...mois) => ({ at: Date.parse(at), mois, aDater: { n: 0, ca: 0, par: {} }, sources: { Vinted: 'lu', Leboncoin: 'nonRelie', eBay: 'nonRelie', Vestiaire: 'nonRelie' } });
-      const DEC = M27('2026-12', 400, 100), JAN = M27('2027-01', 600, 150), FEV = M27('2027-02', 300, 0), MAR = M27('2027-03', 200, 40);
+      const NOV = M27('2026-11', 300, 60), DEC = M27('2026-12', 400, 100), JAN = M27('2027-01', 600, 150), FEV = M27('2027-02', 300, 0), MAR = M27('2027-03', 200, 40);
       const OUI = { 'Vinted:222': { '2027-01': { e: 'oui', taux: 13.4, at: 1 } } };
       for (const [nom, at, attendu] of [['31 décembre', '2026-12-31T18:00:00+01:00', null], ['1er janvier', '2027-01-01T09:00:00+01:00', '2027-01']]) await essaie(`C ${nom} ${T}`, async () => {
-        const { ctx, pg, errs } = await rendre(b, vp, { maintenant: at, registre: [], profils: PROS, main: mainDe({ vinted_urssaf_mois: L27(at, DEC), ...(attendu ? {} : { vrm_urssaf_retenues: OUI }) }) });
+        const { ctx, pg, errs } = await rendre(b, vp, { maintenant: at, registre: [], profils: PROS, main: mainDe({ vinted_urssaf_mois: L27(at, NOV, DEC), ...(attendu ? {} : { vrm_urssaf_retenues: OUI }) }) });
         await ouvrirDeclarer(pg); const g = await guide(pg);
         dit(g.ca === '50000', `C ${nom} ${T} : décembre se déclare en entier (500 €), réponse posée ou non`, JSON.stringify(g));
         dit(attendu ? g.ym === attendu && g.rien && !('Vinted:111' in g.comptes) : g.ym == null, `C ${nom} ${T} : ${attendu ? '« Rien à faire aujourd’hui », aucune question' : 'aucune carte avant le 1er janvier 2027'}`, JSON.stringify(g));
+        if (attendu) dit(g.rien === 'due' && g.dues.join() === 'en_retard,a_declarer', `C ${nom} ${T} : novembre pas noté et décembre dû passent avant « rien à faire pour 2027 »`, JSON.stringify(g));
         await sain(pg, `C ${nom} ${T}`, errs); await capture(pg, `c-${attendu ? '01-janv' : '31-dec'}-${vp.width}`); await ctx.close();
       });
       await essaie(`C 1er février ${T}`, async () => {
@@ -233,10 +234,12 @@ const capture = async (pg, nom) => {
         const { ctx, pg, errs } = await rendre(b, vp, opts);
         await ouvrirDeclarer(pg); let g = await guide(pg);
         dit(g.ca === '15000' && g.deja === '' && g.comptes['Vinted:222'] === '', `C 1er février ${T} : sans réponse, 150 € sûrs, le compte pro attend sa réponse`, JSON.stringify(g));
+        dit(g.ouvert && !g.copier, `C 1er février ${T} : la question ouverte, 150 € n'est qu'un minimum : « au moins », rien à copier`, JSON.stringify(g));
         dit(g.grands.length === 2 && g.grands[0] === g.grands[1], `C 1er février ${T} : « reste à déclarer » et « déjà prélevé », deux chiffres de même taille`, JSON.stringify(g.grands));
         await capture(pg, `c-01-fevr-question-${vp.width}`);
         await pg.locator('[data-retenue-compte="Vinted:222"] [data-retenue-choix="oui"]').filter({ visible: true }).first().click(); await pg.waitForTimeout(900);
         g = await guide(pg); dit(g.ca === '15000' && g.estime === '7380' && g.deja === '' && g.cotis === '1845', `C 1er février ${T} : « il prélève » ⇒ reste 150 €, 73,80 € ESTIMÉS (jamais « lus »), 18,45 € à payer`, JSON.stringify(g));
+        dit(g.taux === '|—' && !g.ouvert && g.copier, `C 1er février ${T} : le taux reste vide tant qu'il ne l'a pas tapé, « au moins » est parti`, JSON.stringify(g));
         const tx = pg.locator('[data-retenue-taux]').filter({ visible: true }).first(); await tx.fill('13,4'); await tx.press('Enter'); await pg.waitForTimeout(1500);
         g = await guide(pg); dit(g.estime === '8040' && g.ca === '15000', `C 1er février ${T} : SON taux (13,4 %) ⇒ 80,40 €`, JSON.stringify(g));
         const r = opts.main.vrm_urssaf_retenues && opts.main.vrm_urssaf_retenues['Vinted:222'] && opts.main.vrm_urssaf_retenues['Vinted:222']['2027-01']; dit(r && r.e === 'oui' && r.taux === 13.4, `C 1er février ${T} : la réponse est écrite dans SON compte`, JSON.stringify(r || null));
@@ -250,7 +253,7 @@ const capture = async (pg, nom) => {
         await ouvrirDeclarer(pg); let g = await guide(pg);
         dit(g.ca === '19000' && g.chips.length === 3, `C 1er avril ${T} : trimestre, 190 € à déclarer sur 1 290 € reçus, trois mois à voir`, JSON.stringify(g));
         await pg.locator('[data-precompte-choix-mois="2027-01"]').filter({ visible: true }).first().click(); await pg.waitForTimeout(500);
-        g = await guide(pg); dit(g.deja === '5360' && g.estime === '9380' && g.comptes['Vinted:222'] === 'lu', `C 1er avril ${T} : 53,60 € LUS, 93,80 € estimés à part (jamais additionnés)`, JSON.stringify(g));
+        g = await guide(pg); dit(g.deja === '5360' && g.estime === '2680' && g.comptes['Vinted:222'] === 'lu' && /2027/.test(g.tete) && /janv/i.test(g.tete), `C 1er avril ${T} : janvier choisi ⇒ l'en-tête et les deux chiffres sont ceux de janvier : 53,60 € LUS, 26,80 € estimés à part`, JSON.stringify(g));
         await sain(pg, `C 1er avril ${T}`, errs); await capture(pg, `c-01-avr-${vp.width}`); await ctx.close();
       });
     }

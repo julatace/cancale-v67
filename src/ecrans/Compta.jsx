@@ -4945,6 +4945,8 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const mesure = P.etat === 'lu' || P.etat === 'passu';
   const ouverte = mesure && !P.enCours;
   const aNoter = ouverte && regPret ? mois.filter((ym) => !moisDeclare(regLu, ym)) : [];
+  // (31 déc., cotisations 2027) Les déclarations de 2026 encore dues (les deux dernières) : jamais cachées par « Rien à faire ».
+  const dues2026 = React.useMemo(() => { const S = regPret && ligne && P.rythme ? suiviUrssaf({ freq: P.rythme, declare: regLu, ligne }) : null; return !S ? [] : S.lignes.filter((l) => (l.etat === 'a_declarer' || l.etat === 'en_retard') && l.yms[0] < '2027' && (l.caCalc == null || l.caCalc > 0)).slice(0, 2).sort((a, b) => a.dueDate - b.dueDate).map((l) => ({ label: maj(l.label), etat: l.etat, date: jourLong(l.dueDate) })); }, [regPret, regLu, ligne, P.rythme]);   // eslint-disable-line react-hooks/exhaustive-deps
   const allerVentes = () => onNav && onNav('cat_ventes');
   // (26 déc., Julien : « applique exactement ça » devant la Comptabilité de l'extension) L'ANNÉE REÇUE mois par mois (la ligne publiée, datée
   // au versement), CE QU'IL TE RESTE (la règle du bénéfice, `beneficePeriode`) et LES SEUILS (`jaugeSeuils`). Aucune règle ici.
@@ -5058,8 +5060,10 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
       // (24 déc., report dans le train) Le précompte eBay (22 déc., `precomptePour`) : le montant ci-dessus est ce qui RESTE à déclarer ;
       // ce que la plateforme a déjà déclaré est dit À CÔTÉ, sous le montant (la rangée de l'ancienne carte « Déclarer {période} »).
       precompte: P.precompte && ca != null ? { couvertC: P.precompte.couvertC, aVerifierC: P.precompte.aVerifierC } : null,
-      preleve: <CartePrecompte ligne={ligne} yms={mois} quand={P.dueDate ? tr('upc.avantLe', { date: jourLong(P.dueDate) }) : ''}/>,   // (31 déc., cotisations 2027) rien avant le 1er janvier 2027, rien sans compte pro
-      copier: ca != null ? { texte: montantARecopier(ca), faire: () => copierPresse(montantARecopier(ca)).then((ok) => { if (!ok) toast(tr('compta.copieImpossibleIci')); return ok; }) } : null,
+      preleve: <CartePrecompte ligne={ligne} yms={mois} quand={P.dueDate ? tr('upc.avantLe', { date: jourLong(P.dueDate) }) : ''} dues={dues2026}/>,   // (31 déc., cotisations 2027) rien avant le 1er janvier 2027, rien sans compte pro
+      // (31 déc.) Une réponse « ton site prélève-t-il ? » manque : le montant est un minimum, il ne se recopie pas.
+      auMoins: !!(ca != null && P.precompte && P.precompte.aVerifierC > 0),
+      copier: ca != null && !(P.precompte && P.precompte.aVerifierC > 0) ? { texte: montantARecopier(ca), faire: () => copierPresse(montantARecopier(ca)).then((ok) => { if (!ok) toast(tr('compta.copieImpossibleIci')); return ok; }) } : null,
       sites: P.etat === 'lu' ? (sitesDeclarer({ ligne, yms: mois }) || []) : [],
       manque,
       cotis: P.etat === 'lu' ? P.apayer : null, taux: tauxTxt,

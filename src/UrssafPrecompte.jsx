@@ -5,15 +5,16 @@
 // UN mois à la fois : ce que Vinted ou eBay a déjà prélevé (LU ; l'ESTIMÉ est dit et écrit à part, jamais additionné), et UNE ligne par
 // compte pro, où il répond une fois : « Prélève » (son taux, facultatif) · « Aucun taux ce mois-ci » · « Pas concerné ».
 // Rien avant le 1er janvier 2027 (heure de Paris), rien sans compte pro : un compte particulier seul ne voit pas cette carte.
-// Le reste à déclarer est écrit en grand à l'étape 1 du guide : jamais deux fois le même nombre. Jamais « encaissé ».
+// (31 déc. au soir) Les deux chiffres sont NOMMÉS : des VENTES à déclarer, des COTISATIONS prélevées ; ceux du mois affiché, jamais de l'année.
+// Tant qu'une réponse manque, les ventes sont dites « au moins ». Jamais « encaissé ».
 import './declare/preleve.css';
 import React, { useState } from 'react';
-import { Bouton, Pourquoi, save, load, fmt, useComptesEbay, useTypesVinted, useLigneSynchro, lireMontantSaisi, tauxUrssaf, lireTout, nomCompteEbay } from './App.jsx';
+import { Bouton, Pourquoi, save, load, fmt, useComptesEbay, useTypesVinted, useLigneSynchro, lireMontantSaisi, tauxUrssaf, aPayerUrssaf, lireTout, nomCompteEbay } from './App.jsx';
 import { lireProfilsComptes } from './lectureProfils.js';
 import { MarqueSite } from './plateformes/MarqueSite.jsx';
 import { tr, localeCourante } from './i18n/index.js';
 import { CLE_COMPTES_PRO, caEntrepriseDuMois } from './comptesEntreprise.js';   // (22 déc.) les comptes pro reliés à SON entreprise
-import { CLE_RELEVE_PRECOMPTE, CLE_RETENUES, DEBUT_PRECOMPTE, PLATEFORMES_PRECOMPTE, typesEbayDuRegistre, lireReleve, poserReleve, retirerReleve, partageMois, resteDePeriode, statsPrecompte, poserRetenue, etatRetenue, retenueDeVente, precompteCommence, moisAParis } from './urssafPrecompte.js';
+import { CLE_RELEVE_PRECOMPTE, CLE_RETENUES, DEBUT_PRECOMPTE, PLATEFORMES_PRECOMPTE, typesEbayDuRegistre, lireReleve, poserReleve, retirerReleve, partageMois, statsPrecompte, poserRetenue, etatRetenue, retenueDeVente, precompteCommence, moisAParis } from './urssafPrecompte.js';
 
 const lireBrut = () => { const v = load(CLE_RELEVE_PRECOMPTE, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
 
@@ -64,9 +65,11 @@ function useNomsVinted(actif) {
 
 // UN COMPTE : sa réponse, en trois boutons qui disent où regarder ; une fois donnée, une ligne et « Changer ». Ce qui est LU n'est pas demandé.
 const REPONSES = [['oui', 'upc.e.oui', 'upc.ou.oui'], ['sans', 'upc.e.sans', 'upc.ou.sans'], ['non', 'upc.e.non', 'upc.ou.non']];
-function LigneCompte({ c, nom, defaut, poser }) {
-  const e = c.etat || null, [t, setT] = useState(tauxTxt(e && e.taux)), [refus, setRefus] = useState(false), [change, setChange] = useState(false);
-  React.useEffect(() => { setT(tauxTxt(e && e.taux)); setRefus(false); setChange(false); }, [e && e.e, e && e.taux, e && e.depuis]);   // eslint-disable-line react-hooks/exhaustive-deps
+// Le champ du taux ne porte QUE ce qu'il a tapé pour CE mois : ni le taux de ses réglages, ni celui d'un mois d'avant.
+const tauxPose = (e) => (e && !e.reporte ? tauxTxt(e.taux) : '');
+function LigneCompte({ c, nom, poser }) {
+  const e = c.etat || null, [t, setT] = useState(tauxPose(e)), [refus, setRefus] = useState(false), [change, setChange] = useState(false);
+  React.useEffect(() => { setT(tauxPose(e)); setRefus(false); setChange(false); }, [e && e.e, e && e.taux, e && e.depuis]);   // eslint-disable-line react-hooks/exhaustive-deps
   const ecrireTaux = () => { const v = lireTaux(t); if (v === undefined || !poser('oui', v)) setRefus(true); };
   const choisir = (k) => { if (e && e.e === k && !e.reporte) setChange(false); else poser(k, null); };
   const lu = c.luC != null, demande = !lu && (!e || change), dite = !lu && e && !change ? REPONSES.find((r) => r[0] === e.e) : null;
@@ -75,14 +78,14 @@ function LigneCompte({ c, nom, defaut, poser }) {
       <span className="upc-nom">{nom || c.plateforme}<small>{lu ? tr('upc.lu') : dite ? tr(dite[1]) : c.caC > 0 ? tr('upc.ventesDe', { x: eur(c.caC) }) : ''}</small></span>
       {dite ? <button type="button" className="sb-lien upc-changer" data-retenue-changer="" onClick={() => setChange(true)}>{tr('upc.changer')}</button> : null}
     </div>
-    {dite && e.e === 'oui' ? <label className="upc-taux"><span>{tr('upc.taux')}</span><input data-retenue-taux="" inputMode="decimal" value={t} placeholder={tauxTxt(defaut)} onChange={(x) => { setT(x.target.value); setRefus(false); }} onBlur={() => { if (t !== tauxTxt(e.taux)) ecrireTaux(); }} onKeyDown={(x) => { if (x.key === 'Enter') x.currentTarget.blur(); }}/><span aria-hidden="true">%</span></label> : null}
+    {dite && e.e === 'oui' ? <label className="upc-taux"><span>{tr('upc.taux')}</span><input data-retenue-taux="" inputMode="decimal" value={t} placeholder="—" onChange={(x) => { setT(x.target.value); setRefus(false); }} onBlur={() => { if (t !== tauxPose(e)) ecrireTaux(); }} onKeyDown={(x) => { if (x.key === 'Enter') x.currentTarget.blur(); }}/><span aria-hidden="true">%</span></label> : null}
     {demande ? <div className="upc-rep" role="group" aria-label={tr('upc.q')}>{REPONSES.map(([k, l, ou]) => <button key={k} type="button" className="upc-rep-b" data-retenue-choix={k} aria-pressed={e && e.e === k ? 'true' : 'false'} onClick={() => choisir(k)}><b>{tr(l)}</b><small>{tr(k === 'oui' && c.plateforme !== 'Vinted' ? 'upc.ou.espace' : ou)}</small></button>)}</div> : null}
     {refus ? <small role="status" className="upc-refus" data-retenue-refus="">{tr('upc.tauxRefus')}</small> : null}
   </li>;
 }
 
 // `yms` : les mois que le guide fait déclarer ; aucun en 2027 (en janvier, on déclare décembre) ⇒ le mois en cours.
-export function CartePrecompte({ ligne, yms = null, quand = '', maintenant = new Date() }) {
+export function CartePrecompte({ ligne, yms = null, quand = '', dues = null, maintenant = new Date() }) {
   const PC = usePrecompte(), { types, typesVinted, releve, reglage, ctx, brut, pret } = PC;
   const commence = precompteCommence(maintenant), noms = useNomsVinted(commence);
   const [form, setForm] = useState(null);   // null | { ym, pl, ca, cot, refus }
@@ -102,10 +105,15 @@ export function CartePrecompte({ ligne, yms = null, quand = '', maintenant = new
   for (const [plateforme, ref] of pros) if (!parCompte.has(`${plateforme}:${ref}`)) parCompte.set(`${plateforme}:${ref}`, { plateforme, ref, caC: 0, luC: null, etat: etatRetenue(reglage, plateforme, ref, ym) });
   // La question ne se pose que quand elle sert : un compte sans réponse et sans vente payée ce mois-ci ne demande rien.
   const comptes = [...parCompte.values()].filter((c) => c.caC > 0 || c.etat);
-  // LES DEUX CHIFFRES, sur toute la période à déclarer : ce qui reste, et ce que le site a déjà pris (LU ; l'estimé à part, jamais additionné).
-  const R = resteDePeriode({ yms: mois, ligne, ...ctx }), sur = R.concerne && R.etat !== 'incoherent' && R.etat !== 'encours', lu = sur ? R.dejaPayeC : null, est = sur ? R.estimeC : null;
+  // LES DEUX CHIFFRES du mois affiché : les ventes qui restent à déclarer, et les cotisations déjà prises (LU ; l'estimé à part, jamais additionné).
+  const R = P, sur = R.concerne && R.etat !== 'incoherent' && R.etat !== 'encours', lu = sur ? R.dejaPayeC : null, est = sur ? R.estimeC : null;
   const val = lu != null ? lu : sur && R.couvertC > 0 ? est : null, estimeSeul = lu == null && val != null;
-  const nomsSites = [...new Set(parts.flatMap((x) => (x.P.concerne ? Object.entries(x.P.parPlateforme).filter(([, y]) => y.couvertC > 0 || y.aVerifierC > 0 || y.dejaPayeC != null).map(([k]) => k) : [])))];
+  const nomsSites = R.concerne ? Object.entries(R.parPlateforme).filter(([, y]) => y.couvertC > 0 || y.aVerifierC > 0 || y.dejaPayeC != null).map(([k]) => k) : [];
+  // Une réponse manque ⇒ le reste n'est qu'un minimum : « au moins », et un minimum nul est « — » (§5).
+  const ouvert = sur && R.aVerifierC > 0, resteTxt = !sur || (ouvert && !(R.resteC > 0)) ? '—' : eur(R.resteC);
+  const aPayer = sur && R.resteC > 0 ? aPayerUrssaf(R.resteC / 100, tauxUrssaf(ym)) : null;
+  // Le taux de l'estimation, dit : SON taux du compte, sinon celui de ses réglages.
+  const tauxEst = [...new Set((R.comptes || []).filter((c) => c.estimeC > 0).map((c) => tauxTxt(c.taux)))];
   const nomDe = (c) => (c.plateforme === 'Vinted' ? noms[c.ref] : (() => { const x = (PC.comptesEbay || []).find((y) => y && (y.ref || (y.principal ? 'principal' : y.cle)) === c.ref); return (x && x.pseudo) || (typeof nomCompteEbay === 'function' && x ? nomCompteEbay(x) : ''); })());
   const poser = (c) => (e, taux) => { const n = poserRetenue(load(CLE_RETENUES, {}), { plateforme: c.plateforme, ref: c.ref, ym, e, taux }); if (!n) return false; save(CLE_RETENUES, n); return true; };
   const moisChoix = [];
@@ -117,19 +125,21 @@ export function CartePrecompte({ ligne, yms = null, quand = '', maintenant = new
     save(CLE_RELEVE_PRECOMPTE, nouveau); setForm(null);
   };
   const E = P.concerne && entreeDe(ym) ? caEntrepriseDuMois(entreeDe(ym), load(CLE_COMPTES_PRO, null)) : null;   // (22 déc.) les comptes RELIÉS seuls
+  const du = Array.isArray(dues) ? dues : [];   // les déclarations de 2026 encore dues passent AVANT « rien à faire »
   const passes = S.parMois.filter((m) => m.ym !== ym);
   return (
     <section className="gx-carte n-dg-cadre upc" data-precompte="" data-precompte-etat={P.concerne ? P.etat : 'releve'} data-precompte-ym={ym}>
-      <header className="n-dg-cadre-tete"><h3>{tr('upc.titre')}</h3><span className="gx-couv">{mois.length > 1 ? annee : nomMois(ym)}</span></header>
+      <header className="n-dg-cadre-tete"><h3>{tr('upc.titre')}</h3><span className="gx-couv">{nomMois(ym)}</span></header>
       {R.concerne ? <span hidden data-precompte-deja={lu == null ? '' : lu} data-precompte-estime={est == null ? '' : est} data-precompte-deja-partiel={P.dejaPayePartiel ? '1' : undefined} data-precompte-reste={sur ? R.resteC : ''} data-precompte-partiel={R.aVerifierC > 0 ? '1' : undefined}/> : null}
       {R.concerne ? <div className="upc-deux">
-        <div data-precompte-grand="reste"><span className="upc-dit">{tr('upc.reste')}</span><b className="upc-val">{sur ? eur(R.resteC) : '—'}</b>{duGuide.length && quand ? <small className="upc-sous">{quand}</small> : null}</div>
-        <div data-precompte-grand="preleve" data-precompte-source={val == null ? '' : estimeSeul ? 'estime' : 'lu'}><span className="upc-dit">{nomsSites.length === 1 ? tr('upc.preleve', { site: nomsSites[0] }) : tr('upc.prelevePlus')}</span><b className="upc-val">{val == null ? '—' : estimeSeul ? `≈ ${eur(val)}` : eur(val)}</b>
-          <small className="upc-sous">{[val == null ? '' : estimeSeul ? tr('upc.estime') : tr('upc.luCourt'), sur && R.couvertC > 0 ? tr('upc.surVentes', { x: eur(R.couvertC) }) : '', lu != null && est > 0 ? tr('upc.estimeEnPlus', { x: eur(est) }) : ''].filter(Boolean).join(' · ')}</small></div>
-      </div> : <p className="upc-rien" data-precompte-rien=""><b>{tr('upc.rien')}</b><small className="upc-sous">{tr('upc.rienSuite')}</small></p>}
+        <div data-precompte-grand="reste" data-precompte-ouvert={ouvert ? '1' : undefined}><span className="upc-dit">{tr('upc.ventesReste')}</span><b className="upc-val">{ouvert && R.resteC > 0 ? <i className="upc-moins">{tr('upc.auMoins', { x: '' }).trim()} </i> : null}{resteTxt}</b>
+          <small className="upc-sous">{[aPayer != null ? tr('upc.cotisAPayer', { x: ouvert ? tr('upc.auMoins', { x: eur(Math.round(aPayer * 100)) }) : `≈ ${eur(Math.round(aPayer * 100))}` }) : '', duGuide.length && quand ? quand : ''].filter(Boolean).join(' · ')}</small></div>
+        <div data-precompte-grand="preleve" data-precompte-source={val == null ? '' : estimeSeul ? 'estime' : 'lu'}><span className="upc-dit">{nomsSites.length === 1 ? tr('upc.cotisPar', { site: nomsSites[0] }) : tr('upc.cotisSites')}</span><b className="upc-val">{val == null ? '—' : estimeSeul ? `≈ ${eur(val)}` : eur(val)}</b>
+          <small className="upc-sous">{[val == null ? '' : estimeSeul ? (tauxEst.length === 1 ? tr('upc.estimeA', { t: tauxEst[0] }) : tr('upc.estime')) : tr('upc.luCourt'), sur && R.couvertC > 0 ? tr('upc.surVentes', { x: eur(R.couvertC) }) : '', lu != null && est > 0 ? tr('upc.estimeEnPlus', { x: eur(est) }) : ''].filter(Boolean).join(' · ')}</small></div>
+      </div> : <p className="upc-rien" data-precompte-rien={du.length ? 'due' : 'jour'}>{du.map((d) => <b key={d.label} data-precompte-due={d.etat}>{tr(d.etat === 'en_retard' ? 'upc.dueRetard' : 'upc.due', { p: d.label, date: d.date })}</b>)}<b className={du.length ? 'is-suite' : undefined}>{tr(du.length ? 'upc.rien2027' : 'upc.rien')}</b><small className="upc-sous">{tr('upc.rienSuite')}</small></p>}
       {mois.length > 1 ? <div className="gx-seg" role="group" aria-label={tr('upc.champ.mois')}>{mois.map((x) => <button key={x} type="button" className="gx-choix" data-precompte-choix-mois={x} aria-pressed={x === ym ? 'true' : 'false'} onClick={() => setChoisi(x)}>{nomMois(x, true)}</button>)}</div> : null}
       {P.concerne && P.aVerifierC > 0 ? <p className="upc-adire" data-precompte-averifier={P.aVerifierC}>{tr('upc.aVerifier', { x: eur(P.aVerifierC) })}</p> : null}
-      {comptes.length ? <><ul className="upc-comptes">{comptes.map((c) => <LigneCompte key={`${c.plateforme}:${c.ref}:${ym}`} c={c} nom={nomDe(c)} defaut={tauxUrssaf(ym)} poser={poser(c)}/>)}</ul></> : null}
+      {comptes.length ? <><ul className="upc-comptes">{comptes.map((c) => <LigneCompte key={`${c.plateforme}:${c.ref}:${ym}`} c={c} nom={nomDe(c)} poser={poser(c)}/>)}</ul></> : null}
       {E ? <div className="upc-ligne" data-precompte-entreprise={E.caC} data-precompte-entreprise-partiel={E.partiel ? '1' : undefined}><span>{tr('upc.entreprise')}</span><b>{E.partiel ? tr('upc.auMoins', { x: eur(E.caC) }) : eur(E.caC)}</b></div> : null}
       {passes.length || Object.keys(releve).length ? <details className="upc-annee" data-precompte-stats=""><summary>{tr('upc.depuis', { annee })}<span className="upc-chev" aria-hidden="true">›</span></summary>
         {/* Un seul mois : le cumul serait le nombre déjà écrit au-dessus. */}

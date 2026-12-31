@@ -1849,10 +1849,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Pro-Konten mit deinem Unternehmen verknüpft', 'Ein Tippen verknüpft jedes Pro-Konto.'],
   },
   'cotisations-prelevees-2027': {
-    en: ['Vinted Pro withholds contributions from January', 'VRM tells you what is withheld and what is left.'],
-    es: ['Vinted Pro retiene tus cotizaciones desde enero', 'VRM te dice lo retenido y lo que queda.'],
-    it: ['Vinted Pro trattiene i contributi da gennaio', 'VRM ti dice cosa è trattenuto e cosa resta.'],
-    de: ['Vinted Pro behält Beiträge ab Januar ein', 'VRM zeigt, was einbehalten ist und was bleibt.'],
+    en: ['Vinted Pro may withhold your contributions', 'VRM tells you what is withheld and what is left.'],
+    es: ['Vinted Pro puede retener tus cotizaciones', 'VRM te dice lo retenido y lo que queda.'],
+    it: ['Vinted Pro può trattenere i tuoi contributi', 'VRM ti dice cosa è trattenuto e cosa resta.'],
+    de: ['Vinted Pro kann deine Beiträge einbehalten', 'VRM zeigt, was einbehalten ist und was bleibt.'],
   },
   'urssaf-precompte-ebay': {
     en: ['URSSAF: what eBay already paid', 'eBay business account: already paid, and left to declare.'],

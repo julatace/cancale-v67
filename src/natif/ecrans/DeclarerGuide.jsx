@@ -182,7 +182,7 @@ export default function DeclarerGuide({ D, montant }) {
       </header>
 
       {/* 1 · LE MONTANT À DÉCLARER */}
-      <Etape n={num()} cle="montant" titre={D.precompte && D.precompte.couvertC > 0 ? tr('upc.reste') : tr('dg.e1.titre')} phrase={enCours ? tr('dg.e1.phraseEnCours') : tr('dg.e1.phrase')} pourquoi={D.pqMontant}>
+      <Etape n={num()} cle="montant" titre={D.auMoins ? tr('upc.resteMoins') : D.precompte && D.precompte.couvertC > 0 ? tr('upc.reste') : tr('dg.e1.titre')} phrase={enCours ? tr('dg.e1.phraseEnCours') : tr('dg.e1.phrase')} pourquoi={D.pqMontant}>
         <p className="n-dg-case" data-dg-case="">{D.caseNom}</p>
         <div className="n-dg-ligne-montant" data-dg-ca={cts(D.ca)} data-urssaf-ligne="ca" data-eur={D.ca == null ? '' : String(D.ca)}>
           <Montant valeur={D.ca} montant={montant} attrs={{ 'data-dg-ca-val': '' }}/>
@@ -229,7 +229,7 @@ export default function DeclarerGuide({ D, montant }) {
       {ordi ? null : blocManque()}
       <Etape n={num()} cle="cotis" titre={tr('dg.e3.titre')} phrase={tr('dg.e3.phrase')} pourquoi={D.pqCotis}>
         <div className="n-dg-ligne-cotis" data-dg-cotis={cts(D.cotis)}>
-          <span className="n-dg-moyen">{D.cotis == null ? '—' : montant(D.cotis)}</span>
+          <span className="n-dg-moyen">{D.cotis == null ? '—' : D.auMoins ? tr('upc.auMoins', { x: montant(D.cotis) }) : montant(D.cotis)}</span>
           <span className="n-dg-taux-bloc"><span className="n-dg-taux" data-dg-taux="">{tr('dg.e3.taux', { taux: D.taux })}</span><span className="n-dg-regime" data-dg-regime="">{D.regimeNom}</span></span>
         </div>
       </Etape>
