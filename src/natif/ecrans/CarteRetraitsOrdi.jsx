@@ -7,6 +7,7 @@
 import React from 'react';
 import { CartePoints, PICTO_COLIS, vueGardee } from '../CartePoints.jsx';
 import { chargerMaplibre, lireStyle, styleCarte } from '../../fondCarte.js';
+import { placerReperes, reunir } from '../placeCarte.js';
 import { useReperes, repereDe } from '../../CarteRelais.jsx';
 import { ouvrirTrajet, trajetImmediat } from '../../colis/envoyerRetrait.js';
 import { tr } from '../../i18n/index.js';
@@ -25,7 +26,10 @@ export function partageLoin(reperes) {
   let m = null; for (const c of reperes) { const l = reperes.filter((x) => km(c, x) <= LOIN_KM), n = l.reduce((t, x) => t + (Number(x.n) || 0), 0); if (!m || n > m.n) m = { n, l }; }
   return m ? [m.l, reperes.filter((x) => !m.l.includes(x))] : [[], []];
 }
-export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null, actif = '', onReperes = null, trajet = false }) {
+export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null, suivre = null, onReperes = null, trajet = false }) {
+  const [actif, setActif] = React.useState(suivre ? suivre.v : '');   // le point qu'on regarde dans la liste (AchatsV3) : seule la carte se redessine
+  React.useEffect(() => { if (!suivre) return undefined; suivre.f = setActif; setActif(suivre.v); return () => { if (suivre.f === setActif) suivre.f = null; }; }, [suivre]);
+  const boite = React.useRef(null), [taille, setTaille] = React.useState(null);
   const [trajetEtat, setTrajetEtat] = React.useState('');   // '' · 'cherche' (sa position, dans VRM) · l'adresse à ouvrir (fenêtre bloquée)
   const [grand, setGrand] = React.useState(false);
   const [etat, setEtat] = React.useState('attente');
@@ -49,24 +53,25 @@ export default function CarteRetraitsOrdi({ points: tous = [], onPoint = null, a
   // de tous les points connues.
   const aDesPoints = points.length > 0;
   React.useEffect(() => { if (!aDesPoints) return; chargerMaplibre().catch(() => {}); lireStyle(styleCarte(true)).catch(() => {}); }, [aDesPoints]);
+  React.useLayoutEffect(() => { const e = boite.current; if (!e || etat === 'dessine') return; const l = e.clientWidth, h = e.clientHeight; if (l > 1 && h > 1 && (!taille || taille.l !== l || taille.h !== h)) setTaille({ l, h }); });
   if (!points.length) return null;
   // LE TRAJET : tous les points de la carte (et ceux qu'on n'a pas su placer, à la fin) ; SA position demandée à ce toucher.
   const etapes = tous.filter((x) => x && x.p).map((x) => { const r = reperes.find((y) => y.cle === String(x.cle)); return { nom: x.nom, adresse: x.p.adresse || [x.p.rue, [x.p.cp, x.p.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '), lat: r ? r.lat : null, lon: r ? r.lon : null }; });
   // Un point sans position sûre n'est pas placé : il est COMPTÉ, jamais caché.
   const reste = tous.length - points.filter((x, i) => lisible(repereDe(groupes[i] || {}, trouves))).length;
   const aller = (cle, r) => { if (onPoint) onPoint(cle, (r && r.sorte) || (reperes.find((x) => x.cle === cle) || {}).sorte || 'aretirer'); };
-  // La place relative de chaque repère (la même projection à plat, le même air autour) tant que le fond n'est pas dessiné.
-  const lats = cible.map((r) => r.lat), lons = cible.map((r) => r.lon);
-  const part = (v, l) => { const a = Math.min(...l), b = Math.max(...l); return b - a < 1e-6 ? 0.5 : (v - a) / (b - a); };
+  const marge = grand ? { top: 60, bottom: 84, left: 56, right: 56 } : { top: loin.length ? 62 : 34, bottom: 50, left: 48, right: 60 };
+  // La place EXACTE de chaque repère tant que le fond n'est pas dessiné : la même projection et le même cadrage que la carte (src/natif/placeCarte.js).
   const gardee = etat !== 'dessine' && !grand && !vise ? vueGardee(points) : null;   // la photo de cette même carte : ses repères à leur vraie place
-  const attente = gardee ? gardee.places.map((q) => { const x = points.find((y) => String(y.cle) === q.cle) || {}; return { nom: x.nom, sorte: x.sorte || 'aretirer', ...q }; }) : []; if (!gardee) for (const r of cible) { const x = 14 + 62 * part(r.lon, lons), y = (loin.length ? 64 : 56) - (loin.length ? 32 : 36) * part(r.lat, lats), v = attente.find((a) => Math.abs(a.x - x) < 15 && Math.abs(a.y - y) < 16); if (v) v.n += Number(r.n) || 0; else attente.push({ ...r, x, y, n: Number(r.n) || 0 }); }   // jamais deux repères l'un sur l'autre
+  const attente = etat === 'dessine' ? [] : gardee ? gardee.places.map((q) => { const x = points.find((y) => String(y.cle) === q.cle) || {}; return { nom: x.nom, sorte: x.sorte || 'aretirer', ...q }; })
+    : taille ? reunir((placerReperes({ cible, tous: reperes, largeur: taille.l, hauteur: taille.h, marge }) || []).map((q) => ({ ...q.r, x: q.x, y: q.y }))).map((q) => ({ ...q, x: q.x / taille.l * 100, y: q.y / taille.h * 100 })).filter((q) => q.x > 0 && q.x < 100 && q.y > 0 && q.y < 100) : [];
   const btn = (x) => <button key={x.cle} type="button" className={'n-cp-repere' + (x.sorte === 'enroute' ? ' is-enroute' : '') + (x.cle === actif ? ' is-actif' : '')} data-cp-repere={x.cle} aria-label={`${x.nom || ''} · ${x.n}`} onClick={() => aller(x.cle, x)}><Picto/><span className="n-cp-n">{x.n}</span><span className="n-cp-nom"/></button>;
   return (
-    <div className="apt-geo av3-carte-geo" data-av-carte={String(reperes.length)} data-av-carte-reste={String(reste)} data-av-carte-etat={etat} data-grand={grand ? '1' : '0'} role="region" aria-label={tr('retraits.p.carteAria')} data-noswipe="1">
+    <div ref={boite} className="apt-geo av3-carte-geo" data-av-carte={String(reperes.length)} data-av-carte-reste={String(reste)} data-av-carte-etat={etat} data-grand={grand ? '1' : '0'} role="region" aria-label={tr('retraits.p.carteAria')} data-noswipe="1">
       {etat !== 'dessine' ? (gardee || reperes.length
         ? <div className="apt-geo-plan">{gardee ? <img className="n-cp-image" alt="" src={gardee.src}/> : null}{attente.map((r) => <span key={r.cle} className="apt-geo-place" style={{ left: `${r.x}%`, top: `${r.y}%` }}>{btn(r)}</span>)}</div>
         : <div className="apt-geo-noms">{points.slice(0, 4).map((x) => <button key={x.cle} type="button" className="apt-geo-nom" onClick={() => aller(String(x.cle), x)}><Picto/><b>{x.n}</b><span>{x.nom}</span></button>)}</div>) : null}
-      <CartePoints reperes={reperes} vers={cible} onPoint={aller} label={tr('retraits.p.carteAria')} fige={!grand} marge={grand ? { top: 60, bottom: 84, left: 56, right: 56 } : { top: loin.length ? 62 : 34, bottom: 50, left: 48, right: 60 }} picto noir actif={actif} onEtat={setEtat}/>
+      <CartePoints reperes={reperes} vers={cible} onPoint={aller} label={tr('retraits.p.carteAria')} fige={!grand} marge={marge} picto noir actif={actif} onEtat={setEtat}/>
       {loin.length && !grand ? <button type="button" className="apt-geo-loin" data-av-carte-loin={String(loin.length)} aria-pressed={vise === 'loin' ? 'true' : 'false'} onClick={() => setVise((v) => (v === 'loin' ? '' : 'loin'))}>
         {(() => { const l = vise === 'loin' ? proches : loin, noms = [...new Set(l.map((x) => x.court).filter(Boolean))]; return <><span>{noms.length > 1 ? `${noms[0]} +${noms.length - 1}` : noms[0] || ''}</span><b>{l.reduce((t, x) => t + (Number(x.n) || 0), 0)}</b></>; })()}</button> : null}
       {trajet && etapes.length > 1 ? /^https:/.test(trajetEtat) ? <a className="apt-geo-trajet" href={trajetEtat} target="_blank" rel="noreferrer" data-av-trajet-lien="" onClick={() => setTimeout(() => setTrajetEtat(''), 0)}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="6" cy="5.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/><path d="M8.4 5.5H15a3.2 3.2 0 0 1 0 6.5H9a3.2 3.2 0 0 0 0 6.5h6.4"/></svg>{tr('gt.trajetOuvrir')}</a> : <button type="button" className="apt-geo-trajet" data-av-trajet={String(etapes.length)} disabled={trajetEtat === 'cherche'} aria-busy={trajetEtat === 'cherche' ? 'true' : undefined} onClick={async () => { if (!trajetImmediat()) setTrajetEtat('cherche'); const r = await ouvrirTrajet(etapes); setTrajetEtat(r && r.bloque ? r.url : ''); }}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="6" cy="5.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/><path d="M8.4 5.5H15a3.2 3.2 0 0 1 0 6.5H9a3.2 3.2 0 0 0 0 6.5h6.4"/></svg>{tr(trajetEtat === 'cherche' ? 'gt.trajetCherche' : 'gt.trajet')}</button> : null}

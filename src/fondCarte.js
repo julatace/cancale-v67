@@ -60,10 +60,15 @@ export function chargerMaplibre() {
 }
 
 // WebGL absent ⇒ MapLibre ne peut rien dessiner : on le sait AVANT d'essayer.
+// (31 déc.) Une fois par page, et le contexte d'essai est RENDU : un téléphone n'en donne qu'une poignée et reprend le plus vieux — celui de la carte.
+let webglVu = null;
 export function webglDispo() {
+  if (webglVu) return true;
   try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+    const c = document.createElement('canvas'), x = c.getContext('webgl2') || c.getContext('webgl');
+    webglVu = !!x;
+    if (x) { const e = x.getExtension && x.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); }
+    return webglVu;
   } catch (_) { return false; }
 }
 

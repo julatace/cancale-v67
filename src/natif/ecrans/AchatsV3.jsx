@@ -373,14 +373,14 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
         : nomT || lieuC || pasSuT ? <button type="button" className="apt-cote-lieu n-v3-ligne-corps" data-av-cote-lieu="" onClick={onOuvrir || undefined}>{nomT ? <b>{nomT}</b> : pasSuT}{lieuC ? <span>{lieuC}</span> : null}</button> : null}</div>;
     const part = dateLue ? partEcoulee({ debutMs: arr && arr.source === 'arrivee' ? arr.ms : null, finMs: finLue, jours: ech.jours }) : null;
     const quandA = l ? quandRelatif(l.t) : '';
-    return <GlisserRetire note={mode.note} actif={!!(retirer && c.compte && !mode.bouton && !mode.dessous)} onRetire={() => retirer(c)} libelle={tr('retraits.g.retire') + ' · ' + titre} cle={c.cle}><CarteColis classe="apt-retrait av3-carte-retrait" photo={gauche} logo={photo && transp && nomT ? <LogoColis cle={transp} nom={nomT} attrs={{ 'data-av-logo': transp }}/> : null} pastille={marque} droite={droite}
+    return <GlisserRetire actif={!!(retirer && c.compte && !mode.bouton)} onRetire={() => retirer(c)} libelle={tr('retraits.g.retire') + ' · ' + titre} cle={c.cle}><CarteColis classe="apt-retrait av3-carte-retrait" photo={gauche} logo={photo && transp && nomT ? <LogoColis cle={transp} nom={nomT} attrs={{ 'data-av-logo': transp }}/> : null} pastille={marque} droite={droite}
       attrs={{ 'data-av-rangee': c.cle, 'data-av-rangee-code': c.code || '', 'data-av-rangee-tx': c.tx || '', 'data-av-compte': c.compte ? '1' : '0', 'data-av-photo': photo ? String(photo) : '', 'data-av-date': c.compte && c.limite ? String(c.limite) : undefined,
         'data-av-pas-lu': l || c.contenuLu ? undefined : '', 'data-av-verif-colis': c.compte ? undefined : c.cle, 'data-av-verif-raison': raison || undefined, 'data-av-num': num || undefined }}
       titre={<>{neuf}<span data-av-titre="">{l || c.contenuLu ? titreT : nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('retraits.g.colis')}</span></>} onToucher={onFiche || onOuvrir || null} vendeur={l && l.vendeur}
       prix={prix || num ? <span className="apt-prix">{prix ? <b>{prix}</b> : null}{num ? <span>N°{num}</span> : null}</span> : null}
       meta={l && (l.compte || quandA) ? <>{l.compte ? <span className="n-tt-article-qui"><AvatarRangee t={l}/><span className="n-tt-article-qui-nom">{l.compte}</span></span> : null}{quandA ? <time className="n-tt-quand">{quandA}</time> : null}</> : null}
       plus={<>{sousT ? <span className="apt-sous">{sousT}</span> : null}{ligneReach}{ouvrirVinted}{sansArticle && suiviC && candidats && (c.txLie || (c.x && Array.isArray(c.x.relier) && c.x.relier.length > 1)) ? <button type="button" className="sb-touche apt-touche apt-relier" data-av-relier-colis={suiviC} data-av-relier-candidats={candidats.join(',')} aria-label={tr('r23.relier') + ' · ' + titre} onClick={() => demanderRelierColis({ suivi: suiviC, transporteur: transp, nom: titre, candidats })}><IconeV3 nom="lien" taille={15}/><span>{tr('r23.relier')}</span></button> : null}</>}
-      pied={mode.dessous ? null : aussi}
+      pied={aussi}
       bas={dateLue || dateEst || (mode.bouton && retirer && c.compte) ? <>{dateLue || dateEst ? <span className={'apt-delai' + (dateLue && ech.jours === 0 ? ' est-dernier' : '')} data-av-date-bloc={etatDate}>
         {part != null ? anneau : dateEst ? <span className="apt-anneau-vide" aria-hidden="true" data-anneau-estimee="">≈</span> : null}<span data-av-limite-texte={etatDate}>{dateLue ? tr('atel.jour.le', { date: jourSemaine(jourLim).replace(/ /g, '\u00a0') }) : texteDate}</span></span> : null}
         {pourquoiDate}
@@ -657,11 +657,16 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // (22 déc.) Le logo du site sur chaque rangée dès que DEUX sites (ou plus) sont parmi les achats montrables.
   const plusieursSites = React.useMemo(() => { const k = new Set(); for (const x of [...(P.cours || []), ...(P.finalises || []), ...(P.annules || []), ...(P.retours || [])]) if (x && x.site && SITES_LOGO.has(x.site)) k.add(x.site); return k.size > 1; }, [P]);
   // (26 déc.) « À retirer » : son tri (dernier jour, plus proche, plus récent), le point qu'on regarde, et la place des points sur la carte.
-  const [triR, setTriR0] = React.useState('limite'), [placesGeo, setPlacesGeo] = React.useState(() => new Map()), [actifGeo, setActifGeo] = React.useState('');
+  const [triR, setTriR0] = React.useState('limite'), [placesGeo, setPlacesGeo] = React.useState(() => new Map());
+  // (31 déc., carte) Le point qu'on regarde et la place des points : lus par LA CARTE seule. Rangés dans un état d'ici, ils redessinaient tout l'écran
+  // Achats à chaque point qui passe pendant qu'on fait défiler, et une fois par adresse trouvée à l'ouverture.
+  const actifGeo = React.useRef({ v: '', f: null }).current, placesVues = React.useRef(null);
+  const setActifGeo = (v) => { if (actifGeo.v === v) return; actifGeo.v = v; if (actifGeo.f) actifGeo.f(v); };
+  const surReperes = (m) => { placesVues.current = m; if (triR === 'proche') setPlacesGeo(m); };
   // (28 déc., audit Safari) « Le plus proche » : la recherche se DIT (jusqu'à 7 s), et une position refusée ou muette aussi — avant, le tri
   // passait au suivant en silence. L'île (`vrm:toast`), une phrase, le geste dedans.
   const direTri = (t, ton) => { try { window.dispatchEvent(new CustomEvent('vrm:toast', { detail: { texte: t, ton } })); } catch (_) {} };
-  const setTriR = async (c) => { if (c === 'proche' && !positionConnue()) { direTri(tr('gt.trajetCherche'), 'info'); if (!(await maPosition())) { direTri(tr('gt.procheSansPosition'), 'err'); return false; } } setTriR0(c); return true; };
+  const setTriR = async (c) => { if (c === 'proche' && !positionConnue()) { direTri(tr('gt.trajetCherche'), 'info'); if (!(await maPosition())) { direTri(tr('gt.procheSansPosition'), 'err'); return false; } } if (c === 'proche' && placesVues.current) setPlacesGeo(placesVues.current); setTriR0(c); return true; };
   // (28 déc., v18) « Le plus proche » choisi et position vieille de plus de 5 min : redemandée en revenant sur l'écran ; pendant ce temps la
   // dernière garde l'ordre ; introuvable ⇒ le tri revient à « Dernier jour », et le menu le dit (jamais un ordre qui n'est pas celui affiché).
   const [, tourPos] = React.useState(0);
@@ -741,7 +746,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       <LieuDuPoint gp={gp} nomTransp={nomTransp} entete={<b className="av3-ent" {...attrsEnt}>{[E.texte, gp.memeAdresse ? tr('av3.memeAdresse') : ''].filter(Boolean).join(' · ')}</b>} commerce={E.e.commerce} n={n} onCodes={!lc.some((c) => c && c.compte) ? null : () => ouvrirGuichet(lc.find((c) => c && c.compte))} gestes={gestesPoint(gp, lc)}/>
       {estAgenceChronopost(nom) ? <p className="av3-point-sous av3-point-agence" data-av-point-agence="">{tr('av3.tete.agence')}</p> : null}
       {<PilePoint items={[...lc, ...(pretsDuPoint.get(String(gp.cle)) || [])]} attrs={{ 'data-av3-liste': 'retirer' }} limiteDe={(c) => (c.x && c.x.limite && c.x.limite.jour) || c.limite || ''}
-        rendre={(c, mode) => c.ligne && c.ligne.pretVinted ? unPret(c, ordi ? { ...mode, bouton: !mode.dessous } : mode) : <RangeeCode aussi={<AussiAuPoint liste={pretsVus.filter((t) => avecDe(t) === 'e:' + idColis(c))} Photo={Photo} titreDe={titrePret} onToucher={toucher}/>} key={c.cle} mode={ordi ? { ...mode, bouton: !mode.dessous } : mode} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={(e) => { try { noterDepart(e && e.currentTarget && e.currentTarget.closest('article')); } catch (_) {} ouvrirGuichet(c); }} retirer={retirer} entetes={entetesEmail} prets={O.prets} onFiche={ficheDe(c)}/>}/>}
+        rendre={(c, mode) => c.ligne && c.ligne.pretVinted ? unPret(c, ordi ? { ...mode, bouton: true } : mode) : <RangeeCode aussi={<AussiAuPoint liste={pretsVus.filter((t) => avecDe(t) === 'e:' + idColis(c))} Photo={Photo} titreDe={titrePret} onToucher={toucher}/>} key={c.cle} mode={ordi ? { ...mode, bouton: true } : mode} c={c} l={ligneDe(c)} Photo={Photo} nomTransp={nomTransp} onOuvrir={(e) => { try { noterDepart(e && e.currentTarget && e.currentTarget.closest('article')); } catch (_) {} ouvrirGuichet(c); }} retirer={retirer} entetes={entetesEmail} prets={O.prets} onFiche={ficheDe(c)}/>}/>}
     </div>
   ); });
   const ligneVerif = verif.length ? <LigneAlerte icone={<IconeV3 nom="colis"/>} texte={tr('av.aVerifier', { n: verif.length })} lien={verifOuvert ? '' : 'voir'} className="av3-verif"
@@ -763,7 +768,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       ...groupesArrivee(prets).filter((x) => x.sorte === 'point').map((x) => ({ cle: x.cle, n: x.l.length, nom: x.lieu.nom, p: reperesLus(x.geo), sorte: 'aretirer' }))] : [];
   const allerPoint = (cle, sorte) => { const cible = sorte === 'enroute' ? 'route' : 'retirer', arrivee = /^(point|seul):/.test(String(cle)); if (vue !== cible) choisir(cible);
     setTimeout(() => { if (!arrivee) { versPoint(cle); return; } try { const el = document.querySelector(`[data-av-arrivee="${String(cle).replace(/["\\]/g, '')}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 40); };
-  const carteGeo0 = pointsGeo.some((x) => x.p && (x.p.repere || x.p.geocode)) ? <React.Suspense fallback={<div className="apt-geo-place-gardee" aria-hidden="true">{typeof window !== "undefined" && window.__vrmCartePhoto ? <img className="n-cp-image" alt="" src={window.__vrmCartePhoto.getAttribute("src")}/> : null}</div>}><CarteRetraitsOrdi key={vue} trajet={vue === 'retirer'} actif={actifGeo} onReperes={setPlacesGeo} points={pointsGeo} onPoint={allerPoint}/></React.Suspense>
+  const carteGeo0 = pointsGeo.some((x) => x.p && (x.p.repere || x.p.geocode)) ? <React.Suspense fallback={<div className="apt-geo-place-gardee" aria-hidden="true">{typeof window !== "undefined" && window.__vrmCartePhoto ? <img className="n-cp-image" alt="" src={window.__vrmCartePhoto.getAttribute("src")}/> : null}</div>}><CarteRetraitsOrdi key={vue} trajet={vue === 'retirer'} suivre={actifGeo} onReperes={surReperes} points={pointsGeo} onPoint={allerPoint}/></React.Suspense>
     : attente && !ordi && carteAchatsAttendue(vue) ? <div className="apt-geo-place-gardee" aria-hidden="true"/> : null;   // (28 déc.) seulement si CETTE case l'avait (src/attente/formesVues.js)
   const grillePoints = (x) => (ordi ? <div className="av3-points-grille" data-av3-grille-points="">{x}</div> : x);
   // (27 déc., « pas de photo, je sais pas ce qu'il y a dedans ») Un colis qu'aucun achat ne porte, et des achats au point dont le n° n'est pas encore lu : le geste, UNE fois.
