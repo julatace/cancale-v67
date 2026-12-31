@@ -212,6 +212,7 @@ export default {
   "v2.mail.colis": "Colis",
   "v2.mail.ventes": "Ventes",
   "v2.mail.achats": "Achats",
+  "v2.mail.litiges": "Litiges",
   "v2.mail.tout": "Tout",
   "v2.mail.plus": "Plus de filtres",
   "v2.mail.ranges": "Rangés",

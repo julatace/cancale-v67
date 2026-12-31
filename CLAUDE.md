@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **31 déc. · E-mails dans l'app seule (Julien : « pas dans l'extension »)** : onglet du panneau retiré, ses rangées ouvrent `?tab=emails` ; « Litiges » dans l'app · `historique-vinted-extension.md` (fin) · geste : aucun
 - **31 déc. · N° de VRM au tampon par offre (v18-tampon)** : 5.818.4 écrivait le titre seul (« Le titre » rangé) même Elite ; corrigé en 5.822.x, + « derniers mots » ⇒ N° + ses mots · `historique-colis-retraits.md` (fin) · geste : installer 5.822+
 
 - **31 déc. · délai de mise en ligne par défaut 2 min (Julien : « 13 minutes c'est énorme »)** : tiré 80–120 %, un 15 posé à la main reste ; + brouillons relus, durée estimée, intervalle en direct, pastille à côté du compte, atelier « en ligne » seul et bloqués dits en haut · `historique-vinted-extension.md` (fin) · geste : aucun
