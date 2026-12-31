@@ -12,7 +12,8 @@
 //   · `actions_compte_*` (le plafond, la prudence, la vérification, « Tout arrêter ») — src/JaugeActions.jsx ;
 //   · les comptes reliés (Vinted, Leboncoin, Vestiaire) et la fraîcheur des lectures (`harvest_*`).
 // ═══════════════════════════════════════════════════════════════════════════
-import TutoBrancher, { tutoMontre } from '../brancher/TutoBrancher.jsx';   // (31 déc.) le premier branchement en trois images
+import TutoBrancher from '../brancher/TutoBrancher.jsx';
+import { tutoMontre } from '../brancher/tutoRegle.js';   // (31 déc.) le premier branchement en trois images
 import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
 import React from 'react';
 import { tr, heure as heureLoc, dateRelative, date as dateLangue } from '../i18n/index.js';

@@ -12,20 +12,11 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { valeurTexte, CRITERES_EUROS } from './Palmares.jsx';
+import { lu, versLaPlaceDuDessus } from './ecartRang.js';
 import './classement.css';
 
 export const VARIANTE = 'podium';
 const varianteIci = () => { try { const v = new URLSearchParams(window.location.search).get('classement'); return v === 'course' || v === 'podium' ? v : VARIANTE; } catch (_) { return VARIANTE; } };
-
-const lu = (v) => v !== null && v !== undefined && Number.isFinite(Number(v));
-// Ce qu'il manque pour rejoindre la place juste au-dessus : { pseudo, ecart } ou null (premier, pas classé, une valeur partielle ou pas lue).
-export function versLaPlaceDuDessus(lignes, moi) {
-  if (!moi || !Number.isFinite(moi.rang) || moi.rang <= 1 || !lu(moi.valeur) || moi.manque > 0) return null;
-  const devant = (lignes || []).filter((l) => !l.moi && Number.isFinite(l.rang) && l.rang < moi.rang && lu(l.valeur)).sort((a, b) => b.rang - a.rang)[0];
-  if (!devant || devant.manque > 0) return null;
-  const ecart = Math.round((Number(devant.valeur) - Number(moi.valeur)) * 100) / 100;
-  return ecart > 0 ? { pseudo: devant.pseudo, ecart } : null;
-}
 
 export default function TableauClassement({ critere, titre, periode, n, lignes, moi, inscrit = null, Avatar, famille = 'pm', pied = null, attrs = null }) {
   const v = varianteIci();

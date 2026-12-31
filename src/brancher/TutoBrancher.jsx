@@ -10,16 +10,8 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Bouton } from '../natif/index.js';
 import { texteVerdict } from './etatBrancher.js';
+import { pasDuTuto } from './tutoRegle.js';
 import './tuto-brancher.css';
-
-// Où en est-il ? 1 · 2 · 3 (pur). L'étape 1 = installer ET connecter (la connexion se fait seule en revenant sur VRM).
-export function pasDuTuto(etat) {
-  const de = (cle) => ((etat && etat.etapes) || []).find((e) => e.cle === cle) || {};
-  if (de('installer').etat !== 'fait' || de('connecter').etat !== 'fait') return 1;
-  return de('comptes').etat === 'fait' ? 3 : 2;
-}
-// Montré seulement avant le premier compte : ensuite, l'état des comptes dit mieux.
-export const tutoMontre = (etat) => !!etat && Array.isArray(etat.comptes) && etat.comptes.length === 0 && !!etat.global && !['pret', 'lecture'].includes(etat.global.code);
 
 const Fenetre = ({ children }) => <>
   <rect x="14" y="14" width="212" height="132" rx="12" className="tb-carte"/>
