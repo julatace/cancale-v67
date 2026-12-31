@@ -21,7 +21,7 @@ const PW = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'
 const SHOTS = process.env.SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
-const SCENARIOS = liste('SCENARIOS', 'A,B,C');
+const SCENARIOS = liste('SCENARIOS', 'A,B,B3,C');
 const URL0 = () => process.env.BANC_URL || `http://localhost:${P.PORT}`;
 let ok = 0, ko = 0;
 const dit = (bon, quoi, det) => { if (bon) ok++; else ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det ? ' — ' + String(det).slice(0, 600) : ''}`); };
@@ -57,7 +57,9 @@ async function scenarioA(nav) {
   for (const ecran of ['ventes', 'annonces']) {
     // Première ouverture sur cet appareil (aucun `vrm_comptes_lies`) : la puce prend sa place avant la lecture (« rien ne bouge »).
     const { ctx, pg, erreurs } = await ouvrir(nav, { url: `/?tab=${ecran}`, b: baseUnCompte(J.base()) });
-    await pg.waitForTimeout(4000);
+    // L'app chargée (la forme d'avant l'app montre déjà « Tous ⌄ », sans geste) : la puce de l'app, ou la liste lue sans elle.
+    await attendre(pg, () => !!document.querySelector('[data-fsc-fusion]') || !!document.querySelector('[data-vn-onglet], [data-ae-liste], .n-vt-segment'), null, 60000);
+    await pg.waitForTimeout(3000);
     const puce = await pg.evaluate(() => { const p = [...document.querySelectorAll('[data-fsc-fusion]')].find((x) => x.getClientRects().length); return p ? (p.getAttribute('aria-label') || '') : null; });
     if (puce == null) { dit(true, `A ${ecran} : un seul site, un seul compte — la puce des plateformes n’est pas proposée`); await shot(pg, `A-${ecran}-sans-puce`); await ctx.close(); continue; }
     await toucher(pg, '[data-fsc-fusion]');
@@ -85,19 +87,19 @@ async function scenarioA(nav) {
 // ── B ─────────────────────────────────────────────────────────────────────
 async function scenarioB(nav) {
   const CAS = [
-    { nom: 'B1', quoi: 'avec des achats', b: () => require('./_base-achats-tel.cjs')(J.base()) },
+    { nom: 'B1', quoi: 'avec des achats', b: () => { const b = J.base(); for (const a of b.accounts) { const id = `harvest_${a.vinted_user_id}_orders_purchased`; if (!b.rows.some((r) => r.id === id)) b.rows.push({ id, data: { capturedAt: new Date().toISOString(), nItems: 0, payload: { my_orders: [] } } }); } return require('./_base-achats-tel.cjs')(b); } },
     { nom: 'B2', quoi: 'sans aucun achat', b: () => { const b = J.base(); for (const r of b.rows) if (/_orders_purchased$/.test(r.id)) { r.data.payload.my_orders = []; r.data.nItems = 0; } b.rows = b.rows.filter((r) => !/^(harvest_\d+_suivi_|transp_|email_track_)/.test(r.id)); return b; } },
   ];
   for (const c of CAS) {
     const b = c.b();
     for (const r of b.main) if (r.data) { delete r.data.vrm_aides_accueil; }
     const { ctx, pg, erreurs } = await ouvrir(nav, { url: '/?tab=achats', b, neuf: true });
-    const visite = await attendre(pg, () => { const v = document.querySelector('.vrm-visite[data-visite-ecran="achats"] .vrm-visite-bulle'); return !!(v && v.getAttribute('data-cote') !== 'mesure'); }, null, 15000);
+    const visite = await attendre(pg, () => { const v = document.querySelector('.vrm-visite[data-visite-ecran="achats"] .vrm-visite-bulle'); return !!(v && v.getAttribute('data-cote') !== 'mesure'); }, null, Number(process.env.ATTENTE_VISITE) || 25000);
     await pg.waitForTimeout(900);
     await shot(pg, `${c.nom}-achats-visite`);
     const m = await pg.evaluate(() => {
       const vis = (e) => { if (!e || !e.isConnected) return false; if (e.closest('[hidden], [inert], .vrm-sr-only, .sr-only')) return false; const s = getComputedStyle(e); if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
-      const bulle = document.querySelector('.vrm-visite-bulle');
+      const bulle = document.querySelector('.vrm-visite[data-visite-ecran]:not([data-visite-mode]) .vrm-visite-bulle');
       const rb = bulle ? bulle.getBoundingClientRect() : null;
       const main = document.querySelector('.vrm-main');
       // Le CONTENU de l'écran : ce qui est écrit sous la tête (titre, ronds) et au-dessus de la barre du bas.
@@ -115,22 +117,55 @@ async function scenarioB(nav) {
       }
       const boutons = bulle ? [...bulle.querySelectorAll('button')].filter(vis).map((x) => (x.textContent || '').trim()) : [];
       const total = bulle ? Number((bulle.querySelector('[data-visite-total]') || {}).getAttribute ? bulle.querySelector('[data-visite-total]').getAttribute('data-visite-total') : 0) : 0;
-      return { bulle: !!bulle, visite: bulle ? document.querySelector('.vrm-visite').getAttribute('data-visite') : '', total, boutons, textes: textes.length, libres: textes.filter((x) => !x.sous).length,
+      const ile = [...document.querySelectorAll('[data-n-ile-cle="demo-offre"]')].some(vis);
+      return { ile, bulle: !!bulle, visite: bulle ? document.querySelector('.vrm-visite[data-visite-ecran]:not([data-visite-mode])').getAttribute('data-visite') : '', total, boutons, textes: textes.length, libres: textes.filter((x) => !x.sous).length,
         exemples: textes.slice(0, 8).map((x) => x.t + (x.sous ? '(sous)' : '')), chargement: !!(main && main.querySelector('[aria-busy="true"], [data-chargement], [data-fsc-lecture]')) };
     });
     dit(visite || !m.bulle, `${c.nom}0 Achats ${c.quoi} : la visite part (compte neuf) ou ne part pas — jamais à moitié`, JSON.stringify(m));
     dit(m.textes > 0, `${c.nom}1 Achats ${c.quoi} : derrière la visite, l’écran montre son contenu (ses achats, son vide ou son chargement), pas une page noire`, JSON.stringify(m));
     dit(!m.bulle || m.libres > 0, `${c.nom}2 Achats ${c.quoi} : la bulle ne couvre pas le seul contenu de l’écran`, JSON.stringify(m));
     dit(!m.bulle || m.total > 1 || m.boutons.length === 1, `${c.nom}3 Achats ${c.quoi} : une visite d’UNE étape n’a qu’UN bouton`, JSON.stringify(m));
+    dit(!(m.bulle && m.ile), `${c.nom}6 Achats ${c.quoi} : un seul accueil à la fois (jamais la bulle ET l’île « Première fois ici »)`, JSON.stringify(m));
     // La visite finie, l'écran est là.
     if (m.bulle) {
-      await toucher(pg, '.vrm-visite-bulle [data-visite-suivant]');
+      await toucher(pg, '.vrm-visite[data-visite-ecran]:not([data-visite-mode]) .vrm-visite-bulle [data-visite-suivant]');
       await pg.waitForTimeout(800);
     }
     await shot(pg, `${c.nom}-achats-apres`);
-    const apres = await pg.evaluate(() => ({ visite: !!document.querySelector('.vrm-visite'), n: (document.querySelector('.vrm-main') || { innerText: '' }).innerText.replace(/\s+/g, ' ').trim().length }));
+    const apres = await pg.evaluate(() => ({ visite: !!document.querySelector('.vrm-visite[data-visite-ecran]:not([data-visite-mode])'), n: (document.querySelector('.vrm-main') || { innerText: '' }).innerText.replace(/\s+/g, ' ').trim().length }));
     dit(!apres.visite && apres.n > 20, `${c.nom}4 Achats ${c.quoi} : la visite finie, l’écran est lisible`, JSON.stringify(apres));
     dit(erreurs.length === 0, `${c.nom}5 Achats ${c.quoi} : aucune erreur de page`, erreurs.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+}
+
+// B3 — les autres écrans visités (Ma journée, Annonces, Ventes), compte neuf : une visite qui part seule a un GESTE à montrer
+// (plus d'une étape, « Passer » et « Suivant ») et ne croise jamais l'île « Première fois ici » ; sinon elle ne part pas.
+// (Les guides « la première fois » — `data-visite-mode="guide"`, src/guides/ — sont un autre accueil, pas jugé ici.)
+async function scenarioB3(nav) {
+  for (const [tab, ecran] of [['journee', 'journee'], ['annonces', 'annonces'], ['ventes', 'ventes']]) {
+    const b = J.base();
+    for (const r of b.main) if (r.data) delete r.data.vrm_aides_accueil;
+    const { ctx, pg, erreurs } = await ouvrir(nav, { url: `/?tab=${tab}`, b, neuf: true });
+    let croise = false, visite = false;
+    const t0 = Date.now();
+    while (Date.now() - t0 < (Number(process.env.ATTENTE_VISITE) || 25000) + 15000) {
+      const e = await pg.evaluate(() => {
+        const vis = (x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+        const b = document.querySelector('.vrm-visite[data-visite-ecran]:not([data-visite-mode]) .vrm-visite-bulle');
+        return { bulle: !!(b && b.getAttribute('data-cote') !== 'mesure'), ile: [...document.querySelectorAll('[data-n-ile-cle="demo-offre"]')].some(vis) };
+      }).catch(() => ({}));
+      if (e.bulle && e.ile) croise = true;
+      if (e.bulle) { visite = true; break; }
+      await pg.waitForTimeout(500);
+    }
+    await pg.waitForTimeout(800);
+    await shot(pg, `B3-${ecran}-visite`);
+    const m = await pg.evaluate(() => { const v = document.querySelector('.vrm-visite[data-visite-ecran]:not([data-visite-mode])'); const b = v && v.querySelector('.vrm-visite-bulle'); return b ? { etape: v.getAttribute('data-visite'), total: Number(b.querySelector('[data-visite-total]').getAttribute('data-visite-total')), boutons: [...b.querySelectorAll('button')].map((x) => x.textContent.trim()) } : null; });
+    console.log(`INFO ${ecran} : ${visite ? 'visite partie seule ' + JSON.stringify(m) : 'pas de visite seule (aucun geste de l’écran à montrer, ou déjà rangée)'}`);
+    dit(!visite || (m && m.total > 1 && m.boutons.length === 2), `B30 ${ecran} : partie seule, la visite a plus d’une étape (« Passer » et « Suivant »)`, JSON.stringify(m));
+    dit(!croise, `B31 ${ecran} : jamais la bulle ET l’île « Première fois ici » en même temps`);
+    dit(erreurs.length === 0, `B32 ${ecran} : aucune erreur de page`, erreurs.slice(0, 3).join(' | '));
     await ctx.close();
   }
 }
@@ -170,6 +205,7 @@ async function scenarioC() {
   try {
     if (SCENARIOS.includes('A')) await scenarioA(nav);
     if (SCENARIOS.includes('B')) await scenarioB(nav);
+    if (SCENARIOS.includes('B3')) await scenarioB3(nav);
     if (SCENARIOS.includes('C')) await scenarioC(nav);
   } catch (e) { dit(false, 'le banc a fini sans exception', e.stack || e.message); }
   console.log(`\n${ko ? 'KO' : 'OK'} banc iphone-bugs-31dec : ${ok} vert(s), ${ko} rouge(s)${SHOTS ? ' — captures : ' + SHOTS : ''}`);

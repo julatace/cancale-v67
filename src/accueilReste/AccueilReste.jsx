@@ -107,11 +107,16 @@ export function VisiteEcranHote({ tab, z = 20000, arrivee = false }) {
     if (!visiteAuto(aides, ecran, ctx)) return undefined;
     // Laisser l'écran se poser (ses données, ses boutons), puis revérifier : aucune
     // feuille, aucun geste urgent, au moins un bouton présent.
-    const t = setTimeout(() => {
+    let t = 0;
+    const essayer = (n) => {
       if (!visiteAuto(lireAides(OUTILS.load('vrm_aides_accueil', null)), ecran, { ...ctx, feuilleOuverte: feuilleOuverte(), urgent: gesteUrgent() })) return;
+      // (31 déc., banc iphone-bugs-31dec) Un seul accueil à la fois : l'île « Première fois ici · Voir comment ça marche » (src/demos/offrir.js,
+      // 9 s) posée en haut de l'écran couvrait la bulle (son titre caché dessous). Tant qu'elle est là, la visite attend (20 s au plus).
+      if (elementVisible('[data-n-ile-cle="demo-offre"]')) { if (n < 13) t = setTimeout(() => essayer(n + 1), 1500); return; }
       if (!visiteAQuoiMontrer(ecran, (q) => elementVisible(q))) return;   // (31 déc.) le « ? » seul : rien à montrer, pas notée vue
       setEnCours({ ecran, etapes: etapesVisite(ecran, tr), cle: Date.now(), auto: true });
-    }, 2200);
+    };
+    t = setTimeout(() => essayer(0), 2200);
     return () => clearTimeout(t);
   }, [ecran, aides, enCours, arrivee]);
   React.useEffect(() => {
