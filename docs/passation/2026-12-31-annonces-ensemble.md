@@ -30,3 +30,18 @@ d'ici » dans « ⋯ ». Il sort quand sa sortie est prouvée (publié depuis, �
 - Plusieurs sites mêlés : le logo du site revient, en petite plaque sur le coin de l'avatar de chaque compte (`MotCompte sites`), liste et grille ; aucun mot de plus. Dans l'espace d'un site (le cas courant depuis le 29 déc.), rien : il est déjà dit. Audit S1–S3, banc `PARTIES=sites`.
 - Un long pseudo sortait de la carte sans « … » (une règle plus forte posait `flex: none`) : il se coupe.
 - « Ne plaisent pas » en tête du Détail : une rangée de 46 px qui se touche.
+
+## Les tailles, par famille (31 déc., « pour les stats de taille, adapte s'il y a des livres ou des vêtements »)
+- LA règle : `src/famillesTaille.js` (pure). La famille vient de la catégorie LUE (jamais du titre) : chaussures · vêtements · enfants · accessoires ;
+  livres, jeux, déco, high-tech… n'ont pas de taille ⇒ leur catégorie, et l'état. Une section par famille, chacune dans son ordre ; une seule
+  famille ⇒ aucun titre. Lectures : `src/famillesTailleLecture.js`. Noms : `src/famillesTailleNoms.js`.
+- Consommateurs : Annonces (Filtrer, Regrouper, Détail), Statistiques (le graphique des tailles, une famille à la fois ; « Ce qui part vite »,
+  marges, répartitions), Argent › rotation, Stock (colonnes et puces).
+- Mesuré sur la copie du 27 déc. : `catalog_id` absent du dressing (0 sur 494) ; sur la page de l'annonce pour 44 annonces sur 494 (sous
+  `codes.catalog_id`, que l'app ne lisait pas : elle cherchait `catalogId`, vide sur les 371 fiches) ; sur la COMMANDE pour 1 405 ventes sur
+  1 405 (elle n'était pas lue non plus). Taille : 491 sur 494 annonces, 1 403 sur 1 405 ventes. État : 492. Langue, auteur, ISBN : 0. `size_id` : 0.
+- Exception bornée à « pas lue ⇒ Autres » : un nombre seul rejoint les Chaussures si le vendeur en vend (catégorie lue) et qu'aucune autre
+  famille lue chez lui n'a de tailles en nombres ; combien est dit (« dont N sans catégorie lue »). Sans elle, un vendeur de baskets verrait
+  presque tout sous « Autres ». Une lettre, elle, reste sous « Autres · catégorie pas lue ».
+- « 38.5 » et « 38,5 » (Vinted écrit les deux) sont une seule taille.
+- Preuves : `scripts/audit-familles-taille.cjs --prouve` · banc `scripts/bancs/familles-taille.cjs` (trois vendeurs inventés, `_base-trois-vendeurs.cjs`).

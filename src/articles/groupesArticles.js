@@ -13,15 +13,15 @@
 //  L'ordre des articles DANS un groupe est celui reçu (le tri de l'écran).
 // ══════════════════════════════════════════════════════════════════════════
 import { NON, indexer } from './facettes.js';
+import { comparerRangees } from '../famillesTaille.js';
 import { valeurStockAffiche } from '../stockValeurAffiche.js';
 import { groupesParCompte } from '../natif/ecrans/annoncesComptes.js';
 
-export const REGROUPEMENTS = Object.freeze(['', 'marque', 'taille', 'compte', 'prix', 'anciennete']);
+export const REGROUPEMENTS = Object.freeze(['', 'marque', 'taille', 'compte', 'prix', 'anciennete', 'etat']);
 export const TRANCHES_PRIX = Object.freeze([[0, 20], [20, 50], [50, 100], [100, 200], [200, Infinity]]);   // borne basse comprise
 export const TRANCHES_AGE = Object.freeze([[0, 7], [7, 30], [30, 60], [60, Infinity]]);                       // jours en ligne
 const JOUR = 86400000;
 const arr = (a) => (Array.isArray(a) ? a : []);
-const nombreTaille = (t) => { const m = /(\d+(?:[.,]\d+)?)/.exec(String(t || '')); return m ? parseFloat(m[1].replace(',', '.')) : null; };
 
 export const tranchePrix = (p) => (typeof p === 'number' && Number.isFinite(p) && p > 0 ? TRANCHES_PRIX.findIndex(([a, b]) => p >= a && p < b) : -1);
 export const trancheAge = (depuis, maintenant) => { if (depuis == null || !Number.isFinite(Number(depuis))) return -1; const j = Math.max(0, (maintenant - Number(depuis)) / JOUR); return TRANCHES_AGE.findIndex(([a, b]) => j >= a && j < b); };
@@ -34,17 +34,17 @@ export function grouperArticles(articles, par, { index = null, site = 'tous', et
   if (par === 'compte') {
     g = groupesParCompte(L, site, etats).map((x) => ({ cle: x.cle === 'sans' ? NON : x.cle, libelle: x.pseudo || (x.compte ? '#' + x.compte : ''), non: x.cle === 'sans', site: x.site, compte: x.compte, articles: x.articles }));
   } else {
-    const idx = par === 'marque' || par === 'taille' ? (index || indexer(L)) : null;
+    const idx = par === 'marque' || par === 'taille' || par === 'etat' ? (index || indexer(L)) : null;
     const m = new Map();
     const ranger = (cle, a, plus) => { if (!m.has(cle)) m.set(cle, { cle, libelle: '', non: cle === NON, articles: [], ...plus }); m.get(cle).articles.push(a); };
     for (const a of L) {
-      if (idx) { const ent = idx.parArticle.get(a.cle); const k = ent ? ent[par][0] : NON; ranger(k, a, k === NON ? {} : { libelle: idx.libelles[par].get(k) || k }); continue; }
+      if (idx) { const ent = idx.parArticle.get(a.cle); const k = ent ? ent[par][0] : NON; ranger(k, a, k === NON ? {} : { libelle: idx.libelles[par].get(k) || (par === 'taille' ? '' : k), ...(par === 'taille' && idx.rangees ? { ...(idx.rangees.get(k) || {}), multi: idx.multi } : {}) }); continue; }
       const i = par === 'prix' ? tranchePrix(a.prix) : trancheAge(a.depuis, maintenant);
       ranger(i < 0 ? NON : par[0] + i, a, i < 0 ? {} : { rang: i, bornes: (par === 'prix' ? TRANCHES_PRIX : TRANCHES_AGE)[i] });
     }
     g = [...m.values()];
-    g.sort((x, y) => (x.non - y.non) || (par === 'marque' ? (y.articles.length - x.articles.length) || x.libelle.localeCompare(y.libelle, 'fr')
-      : par === 'taille' ? (() => { const a = nombreTaille(x.libelle), b = nombreTaille(y.libelle); return (a == null) - (b == null) || (a != null && b != null && a - b) || x.libelle.localeCompare(y.libelle, 'fr', { numeric: true }); })()
+    g.sort((x, y) => (x.non - y.non) || (par === 'marque' || par === 'etat' ? (y.articles.length - x.articles.length) || x.libelle.localeCompare(y.libelle, 'fr')
+      : par === 'taille' ? comparerRangees({ ...x, n: x.articles.length }, { ...y, n: y.articles.length })
         : (x.rang || 0) - (y.rang || 0)));
   }
   return g.map((x) => { const v = valeurStockAffiche(x.articles); return { ...x, par, n: x.articles.length, nEnLigne: v.n, valeur: v.n ? v.centimes : null, nSansPrix: v.nSans + v.nDouble }; });

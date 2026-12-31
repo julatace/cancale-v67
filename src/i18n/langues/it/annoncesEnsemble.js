@@ -61,4 +61,8 @@ export default {
   "va.br.verifier": "Apri {noms} su Vinted: VRM le ricontrolla.",
   "va.br.sansTitre": "Bozza senza titolo",
   "va.br.vide": "Bozza vuota",
+  "va.fam.autres": "Altro · categoria non letta",
+  "va.fam.nonLues": {"one": "incl. {n} senza categoria letta", "other": "incl. {n} senza categoria letta"},
+  "va.par.etat": "Condizioni",
+  "va.sans.etat": "Condizioni non lette",
 };

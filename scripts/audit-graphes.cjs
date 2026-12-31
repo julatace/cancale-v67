@@ -79,7 +79,7 @@ function juger(K) {
   const Dl = K.delaisClasses(X); dit(Dl.k === 6 && Dl.n === 8 && Dl.classes.reduce((s, c) => s + c.n, 0) === 6, 'délai : 6 dates connues sur 8 (une mise en ligne APRÈS la vente n’est pas une date)', [Dl.k, Dl.n]); dit(Dl.classes[0].n === 1 && Dl.classes[1].n === 1, 'délai : 0 j et 1 j à leur place', Dl.classes.map((c) => c.n)); dit(Dl.mediane === 8.5, 'délai médian', Dl.mediane);
   // 6. Classements, tailles.
   const M = K.rangs(X, (z) => z.marque, 1); dit(M.L[0].k === 'Nike' && M.L.reduce((s, x) => s + x.n, 0) + M.autres.n + M.sans === 8, 'marques : chaque article une fois', M);
-  dit(K.ordreTailles([{ k: '42' }, { k: '37,5' }, { k: '41' }]).map((x) => x.k).join() === '37,5,41,42' && K.ordreTailles([{ k: 'L' }, { k: 'S' }]).map((x) => x.k).join() === 'S,L', 'tailles dans l’ordre');
+  { const o = (l) => l.slice().sort((a, b) => TAILLES.comparerTailles(a, b)).join(); dit(o(['42', '37,5', '41']) === '37,5,41,42' && o(['L', 'S']) === 'S,L', 'tailles dans l’ordre (src/famillesTaille.js, la règle de tous les écrans)'); }
   // 7. La cascade.
   // (29 déc., v18-stats — Julien : « Frais −0 € / 0 % ») une vente aux frais PAS LUS sort de la cascade (la règle de `brutC`) et elle est
   // nommée (`fraisInconnus`) : avant, elle y entrait avec 0 € de frais (k 2, reste 6 900) — un bénéfice gonflé de frais jamais lus.
@@ -101,7 +101,8 @@ function juger(K) {
   for (const m of [0.5, 7, 99, 100, 1234, 98765]) { const G = K.gradues(m); dit(G[0] === 0 && G[G.length - 1] >= m && G.length <= 6, `graduations de ${m}`, G); }
   return { n, rouges };
 }
-(async () => {
+let TAILLES = null;
+(async () => { TAILLES = await import(pathToFileURL(path.join(SRC, 'famillesTaille.js')).href);
   const r = juger(await charger('')); r.rouges.forEach((x) => console.log('✗ ' + x));
   // Le mur ne montre aucun nombre sans passer par ces calculs, et la source de « Depuis le début » est celle de « Vendu ».
   const stats = fs.readFileSync(path.join(SRC, 'ecrans', 'Stats.jsx'), 'utf8'), compta = fs.readFileSync(path.join(SRC, 'ecrans', 'Compta.jsx'), 'utf8');

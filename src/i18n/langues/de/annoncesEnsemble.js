@@ -61,4 +61,8 @@ export default {
   "va.br.verifier": "Öffne {noms} auf Vinted: VRM prüft sie neu.",
   "va.br.sansTitre": "Entwurf ohne Titel",
   "va.br.vide": "Leerer Entwurf",
+  "va.fam.autres": "Andere · Kategorie nicht gelesen",
+  "va.fam.nonLues": {"one": "davon {n} ohne gelesene Kategorie", "other": "davon {n} ohne gelesene Kategorie"},
+  "va.par.etat": "Zustand",
+  "va.sans.etat": "Zustand nicht gelesen",
 };

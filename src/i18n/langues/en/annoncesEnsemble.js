@@ -61,4 +61,8 @@ export default {
   "va.br.verifier": "Open {noms} on Vinted: VRM checks them again.",
   "va.br.sansTitre": "Untitled draft",
   "va.br.vide": "Empty draft",
+  "va.fam.autres": "Other · category not read",
+  "va.fam.nonLues": {"one": "incl. {n} with no category read", "other": "incl. {n} with no category read"},
+  "va.par.etat": "Condition",
+  "va.sans.etat": "No condition read",
 };

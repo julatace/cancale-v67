@@ -18,6 +18,8 @@ import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix,
 import React, { useState, useMemo } from 'react';
 import { L } from '../libelles.js';
 import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
+import { comparerRangees } from '../famillesTaille.js';
+import { useTableTailles, nommerTailles } from '../famillesTailleLecture.js';
 import { lignesDuReleve } from '../lignesReleve.js';
 import { useReleveStats, lireStatsStock } from '../argent/releveStats.js';   // (23 déc., lot argent-analyses) une lecture, deux lecteurs   // (9 déc., lot ebay-chiffres) les lignes du relevé, une règle
 import { lireAutresSitesStats } from '../lectureAutresSites.js';   // (15 déc., lot vitesse-par-site) une lecture, deux lecteurs
@@ -2103,8 +2105,8 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     if (!lp || extras === undefined) return null;
     const D = delaisPar(lp, (l) => l.taille);
     const top = D.groupes.slice().sort((x, y) => y.n - x.n || (x.k < y.k ? -1 : 1)).slice(0, 6);
-    const num = (k) => { const n = parseFloat(String(k).replace(',', '.')); return isFinite(n) ? n : Infinity; };
-    return { n: D.n, sansTaille: D.n - D.groupes.reduce((s, g) => s + g.n, 0), plus: top.length ? top[0].k : null, groupes: top.sort((x, y) => num(x.k) - num(y.k) || (x.k < y.k ? -1 : 1)) };
+    const rang = new Map(); for (const l of lp) if (l.taille && !rang.has(l.taille)) rang.set(l.taille, l.tailleRang || { sec: 'autres', libelle: l.taille });   // par famille, chacune dans son ordre (src/famillesTaille.js)
+    return { n: D.n, sansTaille: D.n - D.groupes.reduce((s, g) => s + g.n, 0), plus: top.length ? top[0].k : null, groupes: top.sort((x, y) => comparerRangees({ ...rang.get(x.k), n: x.n }, { ...rang.get(y.k), n: y.n })) };
   }, [lp, extras, datesPasSu]);
   // Par compte : les lignes du VENDU de la période (la tuile), compte et site.
   const comptes = React.useMemo(() => {
@@ -2869,7 +2871,7 @@ function StatsDetaillees({ liveStats, panelOff, onVoirDorment = null }) {
   const manque = (liveStats && liveStats.venduManque) || [];
   // Le relevé, avec ses clés (marque, modèle, taille) et la date de mise en
   // ligne de l'annonce reliée par la transaction (Vinted seulement).
-  const lignes = React.useMemo(() => {
+  const lignesB = React.useMemo(() => {
     if (!releve) return null;
     const x = extras || {};
     // (11 nov., lot ventes-lot) Une vente en lot : une ligne par article, à SA part du prix et avec
@@ -2879,11 +2881,12 @@ function StatsDetaillees({ liveStats, panelOff, onVoirDorment = null }) {
       const itemLot = typeof r[10] === 'string' && r[10] ? r[10] : null;
       const t = plateforme === 'Vinted' && x.txn && id ? x.txn[String(id)] : null;
       const it = itemLot ? (x.items ? x.items[itemLot] || null : null) : (t && t.item && x.items ? x.items[t.item] : null);
-      return { plateforme, compte, id, ts, eur, achat, frais, ...clesVenteStats(titre, it), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null };
+      return { plateforme, compte, id, ts, eur, achat, frais, ...clesVenteStats(titre, it), cat: itemLot ? String((it && it.cat) || '') : String((t && t.cat) || (it && it.cat) || ''), enLigne: it ? dateMiseEnLigneMs(it, x.dates || null) : null };
     });
   }, [releve, extras]);
+  const tableT = useTableTailles(lignesB), lignes = React.useMemo(() => nommerTailles(lignesB, tableT), [lignesB, tableT]);
   const AXES_MARGE = { marque: 'Marque', modele: 'Modèle', taille: 'Taille', plateforme: 'Plateforme', compte: 'Compte' };
-  const M = React.useMemo(() => lignes ? margesPar(lignes, (l) => axeMarge === 'compte' ? (l.plateforme === 'Vinted' ? l.compte : l.plateforme) : axeMarge === 'taille' ? (/^\d/.test(l.taille) ? `T${l.taille}` : l.taille) : l[axeMarge]) : null, [lignes, axeMarge]);
+  const M = React.useMemo(() => lignes ? margesPar(lignes, (l) => axeMarge === 'compte' ? (l.plateforme === 'Vinted' ? l.compte : l.plateforme) : axeMarge === 'taille' ? (/^\d+([.,]\d+)?$/.test(l.taille) ? `T${l.taille}` : l.taille) : l[axeMarge]) : null, [lignes, axeMarge]);
   const AXES_DELAI = { marque: 'Marque', prix: 'Prix', compte: 'Compte' };
   const Dl = React.useMemo(() => {
     if (!lignes || extras === undefined) return null;

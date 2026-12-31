@@ -61,4 +61,8 @@ export default {
   "va.br.verifier": "Abre {noms} en Vinted: VRM los revisa.",
   "va.br.sansTitre": "Borrador sin título",
   "va.br.vide": "Borrador vacío",
+  "va.fam.autres": "Otros · categoría no leída",
+  "va.fam.nonLues": {"one": "incl. {n} sin categoría leída", "other": "incl. {n} sin categoría leída"},
+  "va.par.etat": "Estado",
+  "va.sans.etat": "Sin estado leído",
 };

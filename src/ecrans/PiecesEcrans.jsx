@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { useTableTailles, nommerTailles } from '../famillesTailleLecture.js';
 import { CreerVintedAgir } from '../agir/Agir.jsx';
 import { phraseRisqueMessage, risquesMessage } from '../messageSur.js';
 import { STYLE_FLOU } from '../flouCompte.js';
@@ -946,12 +947,12 @@ const nomPays = (cc) => {
 // LA RÈGLE, pure (testée par scripts/audit-repartitions.cjs) : des ventes, un
 // index transaction → {item, cc}, un index annonce → {brand, size, createdTs},
 // les dates lues sur la page. Rend des comptes PAR NOTION avec leur couverture.
-const repartitionsVentes = ({ ventes, txn, items, dates, ecarte }) => {
+const repartitionsVentes = ({ ventes, txn, items, dates, ecarte, nommer = null }) => {
   const garde = (Array.isArray(ventes) ? ventes : []).filter((o) => o && classifyOrderStatus(o.status) !== 'cancelled' && !(typeof ecarte === 'function' && ecarte(o)));
   const vide = () => ({ par: {}, n: 0 });
   const R = { total: garde.length, marques: vide(), tailles: vide(), modeles: vide(), pays: txn ? vide() : null, delai: null };
   const ajoute = (b, k, eur) => { if (!k) return; const e = b.par[k] || (b.par[k] = { k, n: 0, eur: 0 }); e.n += 1; e.eur += eur; b.n += 1; };
-  const jours = [];
+  const jours = [], tailles = [];
   for (const o of garde) {
     const eur = montantCommande(o);
     const tx = String(o.transaction_id || '');
@@ -961,7 +962,7 @@ const repartitionsVentes = ({ ventes, txn, items, dates, ecarte }) => {
     // « Bénéfice et marge » (§11).
     const cles = clesVenteStats(o.title, it);
     ajoute(R.marques, cles.marque, eur);
-    ajoute(R.tailles, cles.taille, eur);
+    tailles.push({ taille: cles.taille, eur, cat: String((t && t.cat) || (it && it.cat) || '') });
     ajoute(R.modeles, cles.modele, eur);
     if (R.pays && t && t.cc) ajoute(R.pays, t.cc, eur);
     if (it) {
@@ -970,6 +971,7 @@ const repartitionsVentes = ({ ventes, txn, items, dates, ecarte }) => {
       if (enLigne != null && vendu > 0 && vendu >= enLigne) jours.push((vendu - enLigne) / 86400000);
     }
   }
+  for (const x of (nommer ? nommer(tailles) : tailles)) ajoute(R.tailles, x.taille, x.eur);   // (31 déc.) une taille dit sa famille dès qu'il y en a plusieurs
   if (items) {
     jours.sort((a, b) => a - b);
     R.delai = jours.length ? {
@@ -988,13 +990,14 @@ function RepartitionsVentes({ panelOff, apercu = false }) {
   const [extras, setExtras] = React.useState(undefined);
   React.useEffect(() => { let mort = false; lireExtrasRepartition().then((x) => { if (!mort) setExtras(x); }).catch(() => { if (!mort) setExtras({ txn: null, items: null, dates: null }); }); return () => { mort = true; }; }, []);
   const [mode, setMode] = React.useState('marques');
+  const catsV = React.useMemo(() => (extras && extras.txn ? Object.values(extras.txn) : null), [extras]), tableT = useTableTailles(catsV);
   const R = React.useMemo(() => {
     if (!Array.isArray(ventes)) return null;
     const hAcc = comptesHorsTotauxLus(load);   // (12 déc., chiffres-alignes) une répartition est un total : écartés ET personnels
     const ecarte = (o) => compteEcarte(o && o._acc && o._acc.vinted_user_id, hAcc, panelOff || {});
     const x = extras || {};
-    return repartitionsVentes({ ventes, txn: extras ? x.txn : {}, items: extras ? x.items : null, dates: x.dates, ecarte });
-  }, [ventes, extras, panelOff]);
+    return repartitionsVentes({ ventes, txn: extras ? x.txn : {}, items: extras ? x.items : null, dates: x.dates, ecarte, nommer: (l) => nommerTailles(l, tableT) });
+  }, [ventes, extras, panelOff, tableT]);
   const sCarte = {padding:18,background:C.card,border:`1px solid ${C.border}`,borderRadius:12,boxShadow:C.shadow};
   const sNote = {fontSize:13,color:C.muted,lineHeight:1.5};
   const titre = <div style={{fontSize:15,fontWeight:600,color:C.text,letterSpacing:-0.15}}>Ce qui se vend</div>;
@@ -1022,7 +1025,7 @@ function RepartitionsVentes({ panelOff, apercu = false }) {
   const top = lignes.slice(0, 6);
   const autres = lignes.slice(6).reduce((a, e) => ({ n: a.n + e.n, eur: a.eur + e.eur, k: a.k + 1 }), { n: 0, eur: 0, k: 0 });
   const maxN = Math.max(1, ...top.map((e) => e.n));
-  const lib = (k) => mode === 'pays' ? nomPays(k) : mode === 'tailles' && /^\d/.test(k) ? `T${k}` : k;
+  const lib = (k) => mode === 'pays' ? nomPays(k) : mode === 'tailles' && /^\d+([.,]\d+)?$/.test(k) ? `T${k}` : k;
   const extrasPasSu = extras && extras.txn === null;
   const delai = R.delai;
   const jFmt = (j) => (j < 1 ? 'moins d’un jour' : `${Math.round(j)} j`);

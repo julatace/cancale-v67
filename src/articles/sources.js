@@ -38,7 +38,7 @@ export function annoncesVinted(comptes) {
       const etat = trace || (c.horsLigne && !['vendue', 'retiree'].includes(etat0)) ? 'bloque' : etat0;
       const bloque = etat === 'bloque' ? (trace || { le: Number.isFinite(c.lu) ? c.lu : null, par: 'lecture' }) : null;
       out.push({ bloque, site: 'vinted', id: String(it.id), compte: str(c.uid), pseudo: str(c.pseudo), titre: str(it.title), photo: photoDe(it.photo),
-      prix: it.price, taille: tailleLue(it), condition: str(it.condition), marque: marqueLue(it), couleurs: couleursLues(it), depuis: it.createdTs != null ? it.createdTs : (it.created_at_ts != null ? it.created_at_ts : null),
+      prix: it.price, catalogId: str(it.catalogId || it.catalog_id), taille: tailleLue(it), condition: str(it.condition), marque: marqueLue(it), couleurs: couleursLues(it), depuis: it.createdTs != null ? it.createdTs : (it.created_at_ts != null ? it.created_at_ts : null),
       favoris: nb(it.favourites), vues: nb(it.views), messages: null, etat, numero: '', vintedId: '', url: str(it.url),
       // (27 nov.) « en vérification par Vinted » (`verifVinted`, LU dans le dressing — src/annoncesActions.js) : rien ne part dessus.
       verif: it.verifVinted ? str(it.verifVinted) : '',
@@ -74,7 +74,7 @@ export function annoncesVintedVendues({ ventes, txnItem, vendus, comptes, dressi
   const pousse = (uid, it, venduLe) => {
     const id = str(it && it.id); if (!id || vus.has(id) || !vendus.has(id) || !(uid in comptes)) return; vus.add(id);
     out.push({ bloque: null, site: 'vinted', id, compte: uid, pseudo: str(comptes[uid]), titre: str(it.title), photo: photoDe(it) || photoDe2(it.photo),
-      prix: it.price, taille: tailleLue(it), condition: str(it.condition), marque: marqueLue(it), couleurs: couleursLues(it), depuis: it.createdTs != null ? it.createdTs : null,
+      prix: it.price, catalogId: str(it.catalogId || it.catalog_id), taille: tailleLue(it), condition: str(it.condition), marque: marqueLue(it), couleurs: couleursLues(it), depuis: it.createdTs != null ? it.createdTs : null,
       favoris: nb(it.favourites), vues: nb(it.views), messages: null, etat: 'vendue', numero: '', vintedId: '', url: str(it.url), lu: null,
       venduLe: Number.isFinite(venduLe) ? venduLe : null });
   };
@@ -124,7 +124,7 @@ export function annoncesLeboncoin(items, { etatDe, numeroDe, vintedDe = null, ps
     const s = ad.stats && typeof ad.stats === 'object' ? ad.stats : {};
     out.push({ site: 'leboncoin', id: String(ad.id), compte: str(compteDe ? compteDe(ad) : (ad.account || ad.lbcUser)).replace(/^lbc-account:/i, ''), pseudo: str(pseudoDe ? pseudoDe(ad) : ad.accountName),
       titre: str(ad.subject || ad.title), photo: photoDe(arr(ad.images)[0]), photos: arr(ad.images).map(photoDe).filter(Boolean),   // (20 déc., autre-site) toutes ses photos lues : la fiche des autres sites en part
-      prix: ad.price, taille: str(ad.taille || ad.size), condition: str(ad.condition), marque: marqueLue(ad), couleurs: couleursLues(ad),
+      prix: ad.price, rubrique: str(typeof ad.category === 'string' ? ad.category : ad.category && (ad.category.name || ad.category.label)), taille: str(ad.taille || ad.size), condition: str(ad.condition), marque: marqueLue(ad), couleurs: couleursLues(ad),
       depuis: ad.publieeLe || ad.first_publication_date || ad.indexeeLe || ad.index_date || null,
       favoris: nb(s.favoris), vues: nb(s.vues), messages: nb(s.messages), etat: ETAT_LBC[e] || 'retiree', lu: Number.isFinite(Date.parse(s.at || '')) ? Date.parse(s.at) : null,
       numero: str(typeof numeroDe === 'function' ? numeroDe(ad) : ''), vintedId: str(vintedDe ? vintedDe(ad) : ''), url: str(ad.url), propre: !!(propreDe && propreDe(ad)),

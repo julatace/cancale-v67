@@ -43,7 +43,7 @@ export const rendre = (p) => renderToStaticMarkup(React.createElement(Graphes, p
       b.onLoad({ filter: /.*/, namespace: 'app' }, () => ({ contents: STUB_APP, loader: 'js' }));
       b.onLoad({ filter: /.*/, namespace: 'releve' }, () => ({ contents: 'export const useReleveStats = () => globalThis.__RELEVE;', loader: 'js' }));
       b.onLoad({ filter: /.*/, namespace: 'cascade' }, () => ({ contents: 'export const useValeurStock = () => null;', loader: 'js' }));
-      b.onLoad({ filter: /.*/, namespace: 'cat' }, () => ({ contents: 'export const lireTableFamilles = () => Promise.resolve(null);', loader: 'js' }));
+      b.onLoad({ filter: /.*/, namespace: 'cat' }, () => ({ contents: 'export const lireCategoriesFiches = async () => ({}); export const lireTableTailles = async () => null; export const lireTableFamilles = () => Promise.resolve(null);', loader: 'js' }));
     } }] });
   const m = { exports: {} }; new Function('module', 'exports', 'require', r.outputFiles[0].text)(m, m.exports, require); return m.exports;
 }

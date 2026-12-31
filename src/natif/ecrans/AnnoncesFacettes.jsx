@@ -8,6 +8,8 @@
 import React from 'react';
 import { tr, nombre } from '../../i18n/index.js';
 import { MarqueSite } from '../../plateformes/MarqueSite.jsx';
+import { parSection, systemeTaille, SANS_TAILLE } from '../../famillesTaille.js';
+import { nomFamille, nomValeur, titreTaille } from '../../famillesTailleNoms.js';
 import { NON, teinteCouleur, facetteUtile } from '../../articles/facettes.js';
 import { useHeuresVinted } from '../../etatExtension/relus.js';
 import { BlocFiltre, GrilleFiltre, ListeComptesFiltre, Chevron } from '../../filtres/pieces.jsx';   // (31 déc.) les mêmes pièces que Ventes, Achats, Messages, Stock
@@ -21,21 +23,24 @@ function Pastille({ nom }) {
   const t = teinteCouleur(nom);
   return <span className="flt-pastille" aria-hidden="true" data-af-teinte={t ? (t === 'multi' ? 'multi' : 'oui') : 'non'} style={t && t !== 'multi' ? { '--af-teinte': t } : undefined}/>;
 }
-// (21 déc., niveau Revolut — Julien : « XS / 34 / 6 » mêlé aux pointures) LES TAILLES PAR SYSTÈME : les pointures (un nombre seul,
-// « 38 », « 42,5 », « EU 44 »), les tailles en lettres (« XS », « L / 40 / 12 » : rangées XXS → XXXL), le reste. Le tri de
-// src/articles/facettes.js (par nombre) est gardé dans chaque groupe ; rien n'est renommé ni fusionné, chaque valeur garde SA clé.
-const RANG_LETTRES = ['XXXS', 'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', '4XL', '5XL'];
-const lettresDe = (lib) => { const m = /^\s*(\d?X{0,3}[SL]|M|XXXS|XXS|XXXL|XXL|[45]XL)(?=\s*(?:$|[\/·(,-]))/i.exec(String(lib || '')); return m ? m[1].toUpperCase() : ''; };
-const estPointure = (lib) => /^\s*(?:EU\s*)?\d{1,2}(?:[.,]\d{1,2})?\s*(?:EU)?\s*$/i.test(String(lib || ''));
+// (21 déc., niveau Revolut — Julien : « XS / 34 / 6 » mêlé aux pointures) LES TAILLES PAR SYSTÈME, puis (31 déc., « adapte s'il y a des
+// livres ou des vêtements ») PAR FAMILLE : une section par famille présente, dans l'ordre de src/famillesTaille.js. Catégorie pas lue ⇒
+// les pointures (un nombre seul) et les lettres restent séparées, sans dire de quoi il s'agit.
 export function groupesTailles(options) {
-  const g = { pointures: [], lettres: [], autres: [] };
-  for (const o of options || []) { if (o.non) continue; if (estPointure(o.libelle)) g.pointures.push(o); else if (lettresDe(o.libelle)) g.lettres.push(o); else g.autres.push(o); }
-  g.lettres.sort((a, b) => RANG_LETTRES.indexOf(lettresDe(a.libelle)) - RANG_LETTRES.indexOf(lettresDe(b.libelle)));
-  return [['pointures', g.pointures], ['lettres', g.lettres], ['autres', g.autres]].filter(([, l]) => l.length);
+  const S = parSection(options), out = [];
+  for (const s of S) {
+    if (s.sec !== 'autres' && s.sec) { out.push([s.sec, s.l, S.length > 1 ? nomFamille(s.sec) : '']); continue; }
+    const g = { pointures: [], lettres: [], autres: [] };
+    for (const o of s.l) { const y = systemeTaille(o.libelle).sys; g[y === 'nombre' ? 'pointures' : y === 'lettres' ? 'lettres' : 'autres'].push(o); }
+    const l = Object.entries(g).filter(([, x]) => x.length);
+    if (S.length > 1) out.push(['autres-familles', l.flatMap(([, x]) => x), nomFamille('autres')]);
+    else l.forEach(([k, x]) => out.push([k, x, l.length > 1 ? tr('v4a.f.tailles.' + k) : '']));
+  }
+  return out;
 }
 // Le nombre de colonnes d'une grille de tailles : cinq quand tout y tient entier, sinon moins (jamais un nombre coupé).
 const large = (l) => Math.max(0, ...l.map((o) => String(o.libelle || '').length + String(o.n == null ? '' : o.n).length));
-export const colonnesTailles = (l) => { const m = large(l); return m <= 5 ? 5 : m <= 7 ? 4 : m <= 11 ? 3 : 2; };
+export const colonnesTailles = (l) => { const m = large(l.map((o) => ({ libelle: nomValeur(o), n: o.n }))); return m <= 5 ? 5 : m <= 7 ? 4 : m <= 11 ? 3 : 2; };
 
 // `choix` { marque, taille, couleur } · `onChoix(c)` · `options` { marque: [{ cle, libelle, n, non }], … } ;
 // `sites` [{ cle, n, pasLu }] · `choixSites` · `onSites(l)` ; `comptes` [{ cle, site, libelle, n }] · `choixComptes` · `onComptes(l)`.
@@ -47,9 +52,9 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
   // (31 déc.) `siteFixe` : dans l'ESPACE d'un site, le site n'est pas un filtre — ni proposé ni compté (« 1 » que rien ne montrait).
   const on = (s, k) => !!(choix && Array.isArray(choix[s]) && choix[s].includes(k));
   // (21 déc., niveau Revolut) Une valeur qui ne montrerait AUCUNE annonce n'est pas un choix : cachée, sauf si elle est cochée.
-  const o0 = options || { marque: [], taille: [], couleur: [] };
+  const o0 = options || { marque: [], taille: [], couleur: [], etat: [] };
   const vivant = (sec) => (o0[sec] || []).filter((o) => !(Number(o.n) === 0) || on(sec, o.cle));
-  const opt = { marque: vivant('marque'), taille: vivant('taille'), couleur: vivant('couleur') };
+  const opt = { marque: vivant('marque'), taille: vivant('taille'), couleur: vivant('couleur'), etat: vivant('etat') };
   const libNon = tr('v4a.f.non');
   // Marque : la recherche (casse et accents ignorés) ; sans recherche, les plus nombreuses, les cochées toujours montrées.
   const plier = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -64,6 +69,7 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
   // (23 déc.) Dans l'espace d'un site, la plateforme EST l'espace : pas de choix de plateforme (« Relié » le remplace, plus bas).
   const sitesVus = relie || siteFixe ? [] : sites.filter((s) => (!s.pasLu && Number(s.n) > 0) || choixSites.includes(s.cle));
   const nSel = (s) => ((choix && choix[s]) || []).length;
+  const avecEtat = nSel('etat') > 0 || opt.taille.some((o) => SANS_TAILLE.includes(o.sec));   // l'état : pour qui vend des livres, jeux, déco…
   // Les comptes montrés : ceux des plateformes cochées ; aucune cochée (et plusieurs plateformes) ⇒ aucun (la plateforme d'abord).
   const lus = useHeuresVinted();   // Map(uid → heure de lecture), vide tant que rien n'est su
   const comptesVus = sitesVus.length > 1 ? (choixSites.length ? comptes.filter((c) => choixSites.includes(c.site)) : []) : comptes;
@@ -73,8 +79,8 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
     if (garder.length !== choixComptes.length) onComptes(garder);
   };
   const n0 = (v) => (Number.isFinite(v) ? v : null);
-  const casesDe = (sec, l, avant = null) => l.map((o) => ({ cle: o.cle, libelle: o.non ? libNon : o.libelle, n: n0(o.n), non: !!o.non, avant: avant && !o.non ? avant(o) : null, attrs: { 'data-af-valeur': o.cle, 'data-af-n': String(o.n) } }));
-  const grille = (sec, l, colonnes, avant = null, attrs = null) => <GrilleFiltre options={casesDe(sec, l, avant)} choisis={(choix && choix[sec]) || []} onToucher={(k) => basculer(sec, k)} colonnes={colonnes} libelle={tr('v4a.f.' + sec)} attrs={attrs}/>;
+  const casesDe = (sec, l, avant = null) => l.map((o) => ({ cle: o.cle, libelle: o.non ? (sec === 'taille' ? tr('va.sans.taille') : libNon) : sec === 'taille' ? nomValeur(o) : o.libelle, n: n0(o.n), non: !!o.non, avant: avant && !o.non ? avant(o) : null, attrs: { 'data-af-valeur': o.cle, 'data-af-n': String(o.n) } }));
+  const grille = (sec, l, colonnes, avant = null, attrs = null) => <GrilleFiltre options={casesDe(sec, l, avant)} choisis={(choix && choix[sec]) || []} onToucher={(k) => basculer(sec, k)} colonnes={colonnes} libelle={sec === 'etat' ? tr('va.par.etat') : tr('v4a.f.' + sec)} attrs={attrs}/>;
   const tailles = groupesTailles(opt.taille), nonTaille = opt.taille.filter((o) => o.non);
   return (
     <div className="n-af" data-af-feuille="">
@@ -109,14 +115,17 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
         {cachees || (toutesMarques && !q && marquesV.length > MAX_MARQUES) ? <button type="button" className="flt-lien" aria-expanded={cachees ? 'false' : 'true'} onClick={() => setToutesMarques((v) => !v)} data-af-toutes="">
           <span>{cachees ? tr('v4a.f.voirMarques', { n: nombre(marquesV.length) }) : tr('v4a.f.moins')}</span><Chevron ouvert={!cachees}/></button> : null}
       </BlocFiltre> : null}
-      {facetteUtile(opt.taille, nSel('taille')) ? <BlocFiltre titre={tr('v4a.f.taille')} n={nSel('taille')} attrs={{ 'data-af-section': 'taille' }}>
+      {facetteUtile(opt.taille, nSel('taille')) ? <BlocFiltre titre={titreTaille([...new Set(opt.taille.filter((o) => !o.non).map((o) => o.sec))])} n={nSel('taille')} attrs={{ 'data-af-section': 'taille' }}>
         {opt.taille.length ? <div data-af-liste="taille">
-          {tailles.map(([g, l], k, T) => <div key={g} className="n-af-sous" data-af-tailles={g}>
-            {T.length > 1 ? <p className="flt-sous-titre">{tr('v4a.f.tailles.' + g)}</p> : null}
+          {tailles.map(([g, l, t]) => <div key={g} className="n-af-sous" data-af-tailles={g}>
+            {t ? <p className="flt-sous-titre">{t}</p> : null}
             {grille('taille', l, colonnesTailles(l))}
           </div>)}
           {nonTaille.length ? grille('taille', nonTaille, 1) : null}
         </div> : <p className="flt-note">{tr('v4a.f.aucunChamp')}</p>}
+      </BlocFiltre> : null}
+      {avecEtat && facetteUtile(opt.etat, nSel('etat')) ? <BlocFiltre titre={tr('va.par.etat')} n={nSel('etat')} attrs={{ 'data-af-section': 'etat' }}>
+        {grille('etat', opt.etat, 2, null, { 'data-af-liste': 'etat' })}
       </BlocFiltre> : null}
       {facetteUtile(opt.couleur, nSel('couleur')) ? <BlocFiltre titre={tr('v4a.f.couleur')} n={nSel('couleur')} attrs={{ 'data-af-section': 'couleur' }}>
         {opt.couleur.length ? grille('couleur', opt.couleur, 2, (o) => <Pastille nom={o.libelle}/>, { 'data-af-liste': 'couleur' }) : <p className="flt-note">{tr('v4a.f.aucunChamp')}</p>}

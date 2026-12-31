@@ -80,6 +80,8 @@ import { CaseAnnonce } from './AnnoncesCase.jsx';
 import { comptesArticle, comptesAffiches, lireRegroupe, ecrireRegroupe } from '../../articles/groupesArticles.js';
 import { AvatarCompte as AvatarVrai, CompteV4 } from '../CompteV4.jsx';   // (9 déc.) la maquette v4 au téléphone (02, 03, 04, 24)
 import { Lab, BoutonBlanc } from '../v4.jsx';
+import { sansAucuneTaille, SANS_TAILLE } from '../../famillesTaille.js';
+import { titreTaille } from '../../famillesTailleNoms.js';
 import { trierParPrix, trierParCompte, trierParPlateforme, nombreChoix, SECTIONS as SECTIONS_F, NON as NON_F } from '../../articles/facettes.js';   // (17 déc., annonces-filtres)
 import { lireEspacePage, sitesNiveau1 } from '../../navigation/espaces.js';
 import { contexteOnglets } from '../../ongletsChoix.js';
@@ -97,11 +99,13 @@ const IcoFiltre = () => <svg width={18} height={18} viewBox="0 0 24 24" fill="no
 // LES FILTRES ACTIFS (17 déc., revue) : TOUTES visibles, sans défiler — les puces passent à la ligne, « × Tout effacer » en dernière
 // puce. Le tri (téléphone) a SA place : une ligne fixe de 44 au-dessus, à droite, qui ne bouge jamais. À l'ordinateur la rangée des
 // puces vit sous la barre d'outils (`apresOutils`) ; le tri y reste celui des colonnes.
+// « Par taille » — « Catégorie » pour qui ne vend que des livres, jeux, déco… (aucune taille chez lui).
+const parTitre = (k, facettes) => (k === 'taille' && facettes && sansAucuneTaille(facettes.sections) ? titreTaille(facettes.sections) : tr('va.par.titre.' + k));
 function BarreActifs({ facettes, tri = null, onTri = null, attrs = null, gauche = null, pastilles = null, comptes = null, regroupe = '', onRegroupe = null, onToutEffacer = null, vue = '', onVue = null }) {
   const c = facettes && facettes.choix ? facettes.choix : null;
   const puces = [];
   if (c) for (const s of SECTIONS_F) for (const k of (c[s] || [])) {
-    const lib = k === NON_F ? tr('v4a.f.' + s) + ' · ' + tr('v4a.f.non') : facettes.libelle(s, k);
+    const lib = k === NON_F ? (s === 'taille' ? tr('va.sans.taille') : (s === 'etat' ? tr('va.par.etat') : tr('v4a.f.' + s)) + ' · ' + tr('v4a.f.non')) : facettes.libelle(s, k);
     puces.push({ cle: s + ':' + k, s, k, lib });
   }
   for (const x of comptes || []) puces.unshift({ cle: 'compte:' + x.cle, lib: x.lib, agir: x.retirer });   // (31 déc.) un compte coché se retire ici aussi
@@ -123,7 +127,7 @@ function BarreActifs({ facettes, tri = null, onTri = null, attrs = null, gauche 
       {/* (19 déc., extension-etat-visible) la ligne calme « Relu il y a … » prend la place vide à gauche du tri (même ligne de 44, rien ne bouge). */}
       {gauche && !puces.length && !(Array.isArray(pastilles) && pastilles.length) ? gauche : null}
       {/* (31 déc., Julien : « trier par marque, par taille ») LE rangement, en vue : « Regrouper », ou « Par marque » quand il est posé. */}
-      {onRegroupe ? <Pilule menu presse={!!regroupe} onClick={onTri} className="ens-ranger" attrs={{ 'data-ens-ranger': regroupe || 'rien', 'aria-haspopup': 'dialog' }}>{regroupe ? tr('va.par.titre.' + regroupe) : tr('va.regrouperCourt')}</Pilule> : null}
+      {onRegroupe ? <Pilule menu presse={!!regroupe} onClick={onTri} className="ens-ranger" attrs={{ 'data-ens-ranger': regroupe || 'rien', 'aria-haspopup': 'dialog' }}>{regroupe ? parTitre(regroupe, facettes) : tr('va.regrouperCourt')}</Pilule> : null}
       {onTri ? <div className="n-af-ligne-tri"><button type="button" className="n-af-tri" onClick={onTri} aria-haspopup="dialog" aria-label={tr('v4a.f.trier') + ' · ' + tr('v4a.tri.' + tri)} data-ad-v4-tri={tri}>
         <IcoTri/><span className="n-af-tri-t">{tr('v4a.tri.' + tri)}</span></button>
         {onVue ? <BoutonIcone className="ens-vue" libelle={tr(vue === 'grille' ? 'va.vueListe' : 'va.vueGrille')} icone={<IcoV4 nom={vue === 'grille' ? 'lignes' : 'grille'} taille={20}/>} onClick={onVue} attrs={{ 'data-ad-vue-bascule': vue === 'grille' ? 'liste' : 'grille' }}/> : null}</div> : null}
@@ -973,7 +977,8 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   // Sur « Brouillons » elle se tait : ses chiffres sont ceux des annonces en ligne.
   const bande = !A && !jamaisLu && ensemble !== undefined && filtre.etat !== 'apublier' ? <BandeEnsemble cases={casesEns} attente={articles === undefined} onDetail={grouper ? () => setV4Detail(true) : null}/> : null;
   // La répartition : sur la liste de l'écran (état, comptes, filtres posés) ; toucher une ligne = filtrer (marque, taille, compte) ou ranger.
-  const repartition = v4Detail && grouper ? Object.fromEntries(['marque', 'taille', 'compte', 'prix', 'anciennete'].map((k) => [k, grouper(liste, k)])) : null;
+  const repartition = v4Detail && grouper ? Object.fromEntries(['marque', 'taille', 'compte', 'prix', 'anciennete', 'etat'].map((k) => [k, grouper(liste, k)])) : null;
+  if (repartition) { if (!repartition.taille.some((g) => SANS_TAILLE.includes(g.sec))) repartition.etat = null; repartition.nonLues = facettes ? facettes.nonLues || 0 : 0; }   // l'état : pour qui vend des livres, jeux, déco…
   const choisirGroupe = (g) => { setV4Detail(false);
     if ((g.par === 'marque' || g.par === 'taille') && facettes) facettes.onChoix({ ...facettes.choix, [g.par]: [g.cle] });
     else if (g.par === 'compte' && sc && !g.non) sc.onComptes([g.cle]);
@@ -982,11 +987,11 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const comptesPoses = sc ? (sc.choixComptes || []).map((k) => ({ cle: k, lib: ((sc.comptes || []).find((c) => c.cle === k) || {}).libelle || k, retirer: () => sc.onComptes((sc.choixComptes || []).filter((x) => x !== k)) })) : [];
   const actifsFeuille = [
     ...comptesPoses.map((c) => ({ ...c, cle: 'compte:' + c.cle })),
-    ...(facettes ? SECTIONS_F.flatMap((s) => (facettes.choix[s] || []).map((k) => ({ cle: s + ':' + k, lib: k === NON_F ? tr('v4a.f.' + s) + ' · ' + tr('v4a.f.non') : facettes.libelle(s, k), retirer: () => facettes.onChoix({ ...facettes.choix, [s]: (facettes.choix[s] || []).filter((x) => x !== k) }) }))) : []),
+    ...(facettes ? SECTIONS_F.flatMap((s) => (facettes.choix[s] || []).map((k) => ({ cle: s + ':' + k, lib: k === NON_F ? (s === 'taille' ? tr('va.sans.taille') : (s === 'etat' ? tr('va.par.etat') : tr('v4a.f.' + s)) + ' · ' + tr('v4a.f.non')) : facettes.libelle(s, k), retirer: () => facettes.onChoix({ ...facettes.choix, [s]: (facettes.choix[s] || []).filter((x) => x !== k) }) }))) : []),
     ...(!['enligne', 'photodouble'].includes(filtre.etat) ? [{ cle: 'etat', lib: (etatsV4.concat(anciennetesV4).find((o) => o.cle === filtre.etat) || {}).libelle || tr('egalite.etat.' + filtre.etat), retirer: () => onFiltre({ ...filtre, etat: 'enligne' }) }] : []),
     ...(relie && relie.choix ? [{ cle: 'relie', lib: relie.choix === 'seul' ? tr('va.seul', { site: nomSite(relie.site) }) : relie.autres.length === 1 ? tr('va.aussi', { site: nomSite(relie.autres[0]) }) : tr('esp.f.ailleurs'), retirer: () => setRelieChoix('') }] : []),
     ...(puce === 'avecfav' || puce === 'sansfav' ? [{ cle: 'puce:' + puce, lib: tr(puce === 'avecfav' ? 'v4a.f.avecFav' : 'v4a.f.sansFav'), retirer: () => setPuce('') }] : []),
-    ...(regroupe ? [{ cle: 'regroupe', lib: tr('va.par.titre.' + regroupe), retirer: () => setRegroupe('') }] : []),
+    ...(regroupe ? [{ cle: 'regroupe', lib: parTitre(regroupe, facettes), retirer: () => setRegroupe('') }] : []),
   ];
   // UN seul compte affiché alors qu'il en a plusieurs, et aucun filtre de compte ne le dit : une fois, au-dessus de la liste.
   const unCompte = !A && Array.isArray(articles) && comptesVus.length === 1 && sc && (sc.comptes || []).length > 1 && !comptesPoses.length ? comptesVus[0] : null;
@@ -1024,7 +1029,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
               d'un état vide, « Récentes » triait du vide. */}
           {/* (17 déc., annonces-filtres) La rangée des filtres posés (« Nike × », « Tout effacer ») et du tri, hauteur fixe : posée au-dessus
               de la liste, de sa forme d'attente, ET de l'état vide d'un filtre (on doit pouvoir le retirer). */}
-          {articles === undefined || (Array.isArray(articles) && ((liste.length && listeVue.length) || nFacettes)) ? <BarreActifs facettes={facettes} tri={tri} onTri={() => setMenuTri(true)} gauche={null} pastilles={null} comptes={[...(puce === 'avecfav' || puce === 'sansfav' ? [{ cle: puce, lib: tr(puce === 'avecfav' ? 'v4a.f.avecFav' : 'v4a.f.sansFav'), retirer: () => setPuce('') }] : []), ...comptesPoses]} regroupe={regroupe} onRegroupe={grouper ? setRegroupe : null} onToutEffacer={() => { if (facettes) facettes.onChoix({}); if (sc) sc.onComptes([]); setPuce(''); }} vue={vueTel} onVue={basculerVue}/> : null}
+          {articles === undefined || (Array.isArray(articles) && ((liste.length && listeVue.length) || nFacettes)) ? <BarreActifs facettes={facettes} tri={tri} onTri={() => setMenuTri(true)} gauche={null} pastilles={null} comptes={[...(puce === 'avecfav' || puce === 'sansfav' ? [{ cle: puce, lib: tr(puce === 'avecfav' ? 'v4a.f.avecFav' : 'v4a.f.sansFav'), retirer: () => setPuce('') }] : []), ...comptesPoses]} regroupe={regroupe} sectionsTaille={facettes ? facettes.sections : null} onRegroupe={grouper ? setRegroupe : null} onToutEffacer={() => { if (facettes) facettes.onChoix({}); if (sc) sc.onComptes([]); setPuce(''); }} vue={vueTel} onVue={basculerVue}/> : null}
           {Array.isArray(articles) && liste.length ? <>{ligneVieux}{teteUnCompte}</> : null}
           {articles === undefined ? <div className="n-v4a-liste" data-ad-attente="" role="group" aria-busy="true" aria-label={tr('inv.chargement')}>
               <GrilleInventaire items={undefined} attente={8} {...geoCarteTel(!!A)} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></div>
@@ -1202,7 +1207,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
       </Feuille>
 
       <Feuille ouverte={menuTri} onFermer={() => setMenuTri(false)} titre={!ordinateur && grouper ? tr('va.triTitre') : tr('inv.tri.titre')} className={ordinateur ? '' : 'n-v4a-feuille flt-feuille'} attrs={{ 'data-ad-menu-tri': '' }}>
-        {!ordinateur && grouper ? <><p className="flt-titre">{tr('va.regrouper')}</p><div className="ens-regrouper"><ChoixRegroupe valeur={regroupe} onChoix={(k) => { setRegroupe(k); setMenuTri(false); }}/></div><p className="flt-titre">{tr('v4a.trierPar')}</p></> : null}
+        {!ordinateur && grouper ? <><p className="flt-titre">{tr('va.regrouper')}</p><div className="ens-regrouper"><ChoixRegroupe sections={facettes ? facettes.sections : null} valeur={regroupe} onChoix={(k) => { setRegroupe(k); setMenuTri(false); }}/></div><p className="flt-titre">{tr('v4a.trierPar')}</p></> : null}
         <Groupe>{TRIS_TEL.map((t) => <Rangee key={t} titre={tr('v4a.tri.' + t)} fin={tri === t ? 'coche' : null}
           onClick={() => { setTri(t); setMenuTri(false); }} attrs={{ 'data-ad-tri-choix': t }}/>)}</Groupe>
       </Feuille>

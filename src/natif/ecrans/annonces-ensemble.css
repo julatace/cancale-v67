@@ -26,10 +26,14 @@
   html:root:root:root body .ens-barre-v { flex: none !important; width: 74px !important; text-align: right !important; color: var(--n-v3-gris) !important; font: 400 14px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
   html:root:root:root body .ens-barre-f { position: absolute !important; left: 0 !important; right: 0 !important; bottom: 5px !important; height: 4px !important; border-radius: 2px !important; background: color-mix(in srgb, var(--n-v3-encre) 8%, transparent) !important; overflow: hidden !important; }
   html:root:root:root body .ens-barre-f > i { display: block !important; height: 100% !important; border-radius: 2px !important; background: var(--vrm-vif) !important; }
+  html:root:root:root body .ens-fam + .ens-fam { margin-top: 18px !important; }
+  html:root:root:root body .ens-fam-t { display: flex !important; justify-content: space-between !important; margin: 0 0 8px !important; color: var(--n-v3-gris) !important; font: 500 13px/18px var(--n-police) !important; }
+  html:root:root:root body .ens-fam-t > b { color: var(--n-v3-encre) !important; font-weight: 600 !important; font-variant-numeric: tabular-nums !important; }
+  html:root:root:root body .ens-fam > .flt-note { margin: 8px 0 0 !important; }
   html:root:root:root body .ens-cols { display: flex !important; align-items: flex-end !important; gap: 4px !important; }
   html:root:root:root body .ens-cols[data-ens-defile] { overflow-x: auto !important; scrollbar-width: none !important; }
   html:root:root:root body .ens-cols[data-ens-defile] .ens-col { flex: 0 0 34px !important; }
-  html:root:root:root body .ens-col { flex: 1 1 0 !important; display: flex !important; flex-direction: column !important; align-items: center !important; gap: 4px !important; height: 112px !important; padding: 0 !important; }
+  html:root:root:root body .ens-col { flex: 1 1 0 !important; max-width: 64px !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; align-items: center !important; gap: 4px !important; height: 112px !important; padding: 0 !important; }
   html:root:root:root body .ens-col-n { color: var(--n-v3-gris) !important; font: 500 12px/16px var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
   html:root:root:root body .ens-col-b { flex: 1 1 auto !important; display: flex !important; align-items: flex-end !important; width: 100% !important; min-height: 0 !important; }
   html:root:root:root body .ens-col-b > i { display: block !important; width: 100% !important; border-radius: 4px 4px 2px 2px !important; background: color-mix(in srgb, var(--vrm-vif) 62%, var(--n-v3-surface)) !important; }

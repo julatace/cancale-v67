@@ -67,6 +67,8 @@ import { useGesteRienLu } from '../rienLu.js';   // (24 déc., nouvel-utilisateu
 import { useAucunCompte } from '../aucunCompte.js';   // (17 déc., vendeur-neuf) « Relier un compte » : le MÊME plein blanc que Ventes, Achats, Messages
 import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp) le logo du site dans l'en-tête de chaque compte : le MÊME V que sur Ventes (couleur de marque, 20 px) — l'ancien (SelecteurSites, à l'encre) sortait noir
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
+import { useFamillesTaille, familleArticleTaille } from '../famillesTailleLecture.js';
+import { nomFamille, nomValeur } from '../famillesTailleNoms.js';
 import { indexer as indexerFacettes, filtrerFacettes, filtrerFacettes as filtrerFacettesF, nombreChoix as nombreChoixF, optionsFacettes, choixPropre as choixPropreF, choixVide as choixVideF, signature as signatureF, lireChoix as lireChoixFacettes, ecrireChoix as ecrireChoixFacettes, libelleChoix as libelleFacette } from '../articles/facettes.js';   // (17 déc., annonces-filtres)
 import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES, STATUTS_EN_LIGNE } from '../articles/modele.js';
 import { profilsVcDe } from '../vestiaire/compteVc.js';   // (12 déc., lot vestiaire) le pseudo LU d'un compte Vestiaire
@@ -619,7 +621,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // existe part — la prochaine ouverture ne peint jamais des puces inertes (src/achats/caseAchats.js `copieDAutreCase`).
   const nFacettesAE = nombreChoixF(facettes);
   React.useEffect(() => { if (nFacettesAE) { try { window.dispatchEvent(new CustomEvent('vrm:copie-perimee', { detail: 'annonces' })); } catch (_) {} } }, [nFacettesAE > 0]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const indexF = React.useMemo(() => (modele ? indexerFacettes(modele.articles) : null), [modele]);
+  // (31 déc., Julien : « pour les stats de taille, adapte s'il y a des livres ou des vêtements ») la famille de chaque article vient de la
+  // catégorie LUE de son annonce (src/famillesTaille.js) ; elle arrive après la liste, qui n'attend jamais.
+  const annoncesCat = React.useMemo(() => (modele ? modele.articles.flatMap((a) => (a.annonces || []).filter((x) => x.site === 'vinted').map((x) => ({ id: x.id, catalogId: x.catalogId }))) : null), [modele]);
+  const famillesT = useFamillesTaille(annoncesCat);
+  const indexF = React.useMemo(() => (modele ? indexerFacettes(modele.articles, { familleDe: (a) => familleArticleTaille(a, famillesT) }) : null), [modele, famillesT]);
   const sigF = signatureF(facettes);
   const modeleF = React.useMemo(() => {
     if (!modeleSC || !indexF || choixVideF(facettes)) return modeleSC;
@@ -934,7 +940,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const facettesVue = {
     choix: facettes, onChoix: poserFacettes, sig: sigF,
     options: donneesFiltres ? donneesFiltres.options : null,
-    libelle: (sct, k) => libelleFacette(indexF, sct, k),
+    libelle: (sct, k) => { const r = sct === 'taille' && indexF ? indexF.rangees.get(k) : null; if (!r) return libelleFacette(indexF, sct, k); const n = nomValeur({ ...r, libelle: libelleFacette(indexF, sct, k).replace(/^[a-z]+:.*$/, '') }); return indexF.multi && n !== nomFamille(r.sec) ? n + ' · ' + nomFamille(r.sec) : n; },
+    sections: indexF ? indexF.sections : [], nonLues: indexF ? indexF.nonLues : 0,
     sites: optionsSitesA.map((o) => ({ cle: o.cle, pasLu: !!o.pasLu, n: o.pasLu || !donneesFiltres ? null : (donneesFiltres.nSite.get(o.cle) || 0) })),
     comptes: optionsComptesA.map((c) => ({ ...c, n: donneesFiltres ? (donneesFiltres.nCompte.get(c.cle) || 0) : null })),
   };
@@ -1219,7 +1226,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   }, [liste]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-    <VueAnnonces ensemble={ensemble} grouper={grouper} brouillonDe={brouillonDe} onRetirerBrouillon={retirerBrouillon} siteFixe={!!siteEspAE} froides={froides} dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} ventesMailSeules={seulesMail} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} sansCompte={aucunCpt === true ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
+    <VueAnnonces ensemble={ensemble} grouper={grouper} brouillonDe={brouillonDe} onRetirerBrouillon={retirerBrouillon} froides={froides} dorment={entreeDorment ? { entree: entreeDorment } : null} siteFixe={!!siteEspAE} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} ventesMailSeules={seulesMail} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} sansCompte={aucunCpt === true ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
       onCompleter={(sujet) => { try { window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet, num: '', lot: false, at: Date.now() } })); } catch (_) {} }} liaison={liaison} travail={tableau} articles={liste} jamaisLu={jamaisLu} piedJamais={piedJamais} comptes={comptes} filtre={filtre} onFiltre={setFiltre} barreSites={jamaisLu ? null : barreSC} sites={sites} recherche={q} onRecherche={setQ}
       triTel={triAnnoncesVersTel(triVue)} onTriTel={(t) => setTriVue(triTelVersAnnonces(t))} triTableau={triAnnoncesVersColonne(triVue)} onTriTableau={(t) => setTriVue(triColonneVersAnnonces(t))}
       actions={actions} onAction={onAction} onFait={onFait}

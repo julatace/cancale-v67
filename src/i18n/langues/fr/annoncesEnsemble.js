@@ -61,4 +61,8 @@ export default {
   "va.br.verifier": "Ouvre {noms} sur Vinted : VRM les revérifie.",
   "va.br.sansTitre": "Brouillon sans titre",
   "va.br.vide": "Brouillon vide",
+  "va.fam.autres": "Autres · catégorie pas lue",
+  "va.fam.nonLues": {"one": "dont {n} sans catégorie lue", "other": "dont {n} sans catégorie lue"},
+  "va.par.etat": "État",
+  "va.sans.etat": "Sans état lu",
 };

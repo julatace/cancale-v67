@@ -2,6 +2,7 @@
 import React from 'react';
 import { tr, nombre } from '../../i18n/index.js';
 import { cx } from '../outils.js';
+import { titreTaille } from '../../famillesTailleNoms.js';
 import { BlocFiltre, GrilleFiltre, RappelActifs } from '../../filtres/pieces.jsx';
 import { FeuilleV4, GroupeV4, RangV4 } from './AnnoncesV4.jsx';
 
@@ -9,7 +10,7 @@ import { FeuilleV4, GroupeV4, RangV4 } from './AnnoncesV4.jsx';
 // Chaque choix s'applique TOUT DE SUITE (la liste derrière bouge sous la feuille) ; le bouton ferme. « Effacer » remet tout au défaut.
 // `sous` : la feuille de choix d'une rangée (État, Trier par, Ancienneté) — une liste à coche, le choix ferme et revient ici.
 export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', onSite, etat, etats = [], onEtat, compte = '', onCompte, tri, tris = [], onTri,
-  anciennete, anciennetes = [], onAnciennete, photo = null, onPhoto, n, onEffacer, facettes = null, actifs = [], favoris = null, regroupe = '', onRegroupe = null }) {
+  anciennete, anciennetes = [], onAnciennete, photo = null, onPhoto, n, onEffacer, facettes = null, actifs = [], favoris = null, regroupe = '', onRegroupe = null, sectionsTaille = null }) {
   // (17 déc., annonces-filtres) `facettes` : les sections Plateforme · Compte · Marque · Taille · Couleur (src/natif/ecrans/AnnoncesFacettes.jsx,
   // chargées à l'ouverture), à choix multiples — elles remplacent les pilules « Site » et la rangée « Compte › ». « Voir N annonces »
   // reste collé en bas de la feuille (la liste des marques peut être longue).
@@ -39,7 +40,7 @@ export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', o
       <BlocFiltre titre={tr('v4a.anciennete')} attrs={{ 'data-af-section': 'anciennete', 'data-ad-v4-r': 'anciennete' }}>
         <GrilleFiltre simple colonnes={3} choisis={[anciennete]} onToucher={onAnciennete} libelle={tr('v4a.anciennete')} options={anciennetes.map((o) => ({ cle: o.cle, libelle: o.libelle, n: o.n != null ? o.n : null, attrs: { 'data-ad-v4-choix-cle': o.cle } }))}/>
       </BlocFiltre>
-      {onRegroupe ? <BlocFiltre titre={tr('va.regrouper')} attrs={{ 'data-af-section': 'regrouper' }}><ChoixRegroupe valeur={regroupe} onChoix={onRegroupe}/></BlocFiltre> : null}
+      {onRegroupe ? <BlocFiltre titre={tr('va.regrouper')} attrs={{ 'data-af-section': 'regrouper' }}><ChoixRegroupe sections={sectionsTaille} valeur={regroupe} onChoix={onRegroupe}/></BlocFiltre> : null}
       {!facettes && sites.length > 1 ? <>
         <p className="n-v4a-lab">{tr('v4a.site')}</p>
         {/* (10 déc.) Les repères de la barre Plateformes (`data-fsc`, lus par les bancs : scripts/bancs/_fsc.cjs) : le même choix retenu. */}
@@ -65,5 +66,5 @@ export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', o
 }
 
 // « Regrouper par » (31 déc.) : rien, marque, taille, compte, prix, ancienneté — la même grille dans Filtres et dans la feuille du tri.
-export const ChoixRegroupe = ({ valeur = '', onChoix }) => <GrilleFiltre simple colonnes={3} choisis={[valeur]} onToucher={onChoix} libelle={tr('va.regrouper')}
-  options={['', 'marque', 'taille', 'compte', 'prix', 'anciennete'].map((k) => ({ cle: k, libelle: tr('va.par.' + (k || 'rien')), attrs: { 'data-ens-regrouper': k || 'rien' } }))}/>;
+export const ChoixRegroupe = ({ valeur = '', onChoix, sections = null }) => <GrilleFiltre simple colonnes={3} choisis={[valeur]} onToucher={onChoix} libelle={tr('va.regrouper')}
+  options={['', 'marque', 'taille', 'compte', 'prix', 'anciennete'].map((k) => ({ cle: k, libelle: k === 'taille' && sections ? titreTaille(sections) : tr('va.par.' + (k || 'rien')), attrs: { 'data-ens-regrouper': k || 'rien' } }))}/>;

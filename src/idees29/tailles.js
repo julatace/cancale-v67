@@ -8,6 +8,8 @@
 // Affichage et filtre seulement : jamais une identité (§5), aucun calcul existant ne change.
 // Module PUR, exécuté par scripts/audit-idees29.cjs (avec ses mutations).
 // ════════════════════════════════════════════════════════════════════════════
+import { rangerTailles, comparerRangees } from '../famillesTaille.js';
+
 export const INCONNUE = '?';
 export const TOUTES = '';
 
@@ -21,34 +23,22 @@ export function pointureLue(v) {
   t = t.replace(/^(\d{1,2})\.(\d)$/, '$1,$2');
   return t.slice(0, 16);
 }
-export const clePointure = (p) => { const t = pointureLue(p); return t ? t.toLowerCase().replace(/\s+/g, '') : INCONNUE; };
-const nombreDe = (cle) => { const m = /^(\d{1,2})(?:,(\d))?/.exec(cle); return m ? Number(m[1]) + (m[2] ? Number(m[2]) / 10 : 0) : null; };
-
-// Les groupes : [{ cle, libelle, n }] — les pointures chiffrées dans l'ordre, puis les autres (lettres), puis « inconnue ».
+// (31 déc., Julien : « adapte s'il y a des livres ou des vêtements ») La règle est src/famillesTaille.js : une section par famille (la catégorie
+// LUE, `fam` de la ligne), chacune dans son ordre. Une ligne sans `fam` ⇒ catégorie pas lue.
+const ranger = (L, de) => rangerTailles(L.map((l, i) => ({ cle: i, taille: pointureLue(de(l)), famille: (l && l.fam) || null })));
+const cleR = (r) => (r.non ? INCONNUE : r.cle);
+// Les groupes : [{ cle, libelle, n, sec, categorie }] — par famille, chacune dans son ordre, puis « inconnue ».
 export function groupesPointures(lignes, de = (l) => l && l.pointure) {
-  const m = new Map();
-  for (const l of Array.isArray(lignes) ? lignes : []) {
-    const lu = pointureLue(de(l));
-    const cle = lu ? lu.toLowerCase().replace(/\s+/g, '') : INCONNUE;
-    const g = m.get(cle) || { cle, libelle: lu, n: 0 };
-    g.n += 1; m.set(cle, g);
-  }
-  const tous = [...m.values()];
-  const connus = tous.filter((g) => g.cle !== INCONNUE);
-  connus.sort((a, b) => {
-    const x = nombreDe(a.cle), y = nombreDe(b.cle);
-    if (x != null && y != null) return x - y || a.cle.localeCompare(b.cle);
-    if (x != null) return -1; if (y != null) return 1;
-    return a.cle.localeCompare(b.cle, 'fr', { numeric: true });
-  });
-  const inc = m.get(INCONNUE);
-  return inc ? [...connus, inc] : connus;
+  const L = Array.isArray(lignes) ? lignes : [], R = ranger(L, de), m = new Map();
+  for (const r of R.de.values()) { const k = cleR(r), g = m.get(k) || { cle: k, libelle: r.libelle, n: 0, sec: r.sec, categorie: r.categorie, non: r.non, multi: R.multi }; g.n += 1; m.set(k, g); }
+  return [...m.values()].sort(comparerRangees);
 }
 // Les lignes d'une pointure ('' = toutes).
 export function filtrerPointure(lignes, cle, de = (l) => l && l.pointure) {
   const L = Array.isArray(lignes) ? lignes : [];
   if (!cle) return L;
-  return L.filter((l) => clePointure(de(l)) === cle);
+  const R = ranger(L, de);
+  return L.filter((l, i) => cleR(R.de.get(i)) === cle);
 }
 // La pointure d'un article du Stock : le champ de ses annonces, sinon celui d'une fiche de SON N° (identité par N°).
 export function pointureArticle(article, fichesDuNum = []) {

@@ -13,6 +13,8 @@ import { FeuilleV4 } from './AnnoncesV4.jsx';
 import { VignetteV4 } from '../v4.jsx';
 import { AvatarCompte } from '../CompteV4.jsx';
 import { Chevron } from '../../filtres/pieces.jsx';
+import { parSection, comparerRangees, enLigneSeule } from '../../famillesTaille.js';
+import { nomFamille, nomValeur, titreTaille } from '../../famillesTailleNoms.js';
 import './annonces-ensemble.css';
 
 const eur0 = (c) => { try { return nombre(Math.round(c / 100)) + ' €'; } catch (_) { return Math.round(c / 100) + ' €'; } };
@@ -35,6 +37,7 @@ export function BandeEnsemble({ cases = [], onDetail = null, attente = false }) 
 // Le nom d'un groupe : la valeur LUE, sinon ce qui manque (« Sans marque lue »), sinon la tranche.
 export function nomGroupe(g) {
   if (g.non) return tr('va.sans.' + g.par);
+  if (g.par === 'taille') { const v = nomValeur(g), f = nomFamille(g.sec); return g.multi && v !== f ? v + ' · ' + f : v; }   // « 38 · Vêtements » : jamais deux « 38 » sans dire de quoi
   if (g.libelle) return g.libelle;
   if (!g.bornes) return '—';
   const [a, b] = g.bornes;
@@ -43,40 +46,55 @@ export function nomGroupe(g) {
 }
 const sousGroupe = (g) => [tr('v4a.f.n', { n: g.n }), g.nEnLigne ? valeurTexte(g.valeur, g.nSansPrix > 0 && g.valeur != null) : ''].filter(Boolean).join(' · ');
 
-function Repartition({ titre, groupes, onChoisir, max = 6, cle }) {
+function Barres({ groupes: l, onChoisir, max = 6, cle }) {
   const [tout, setTout] = React.useState(false);
-  const l = Array.isArray(groupes) ? groupes : [];
-  if (!l.some((g) => !g.non)) return null;
   const haut = Math.max(1, ...l.map((g) => g.n));
   const vus = tout ? l : l.slice(0, max);
-  return (
-    <section className="ens-rep" data-ens-rep={cle} aria-label={titre}>
-      <h3 className="flt-titre">{titre}</h3>
+  return (<>
       <div className="ens-barres">
         {vus.map((g) => <button key={g.cle} type="button" className="ens-barre" onClick={() => onChoisir(g)} data-ens-rep-cle={g.cle} data-ens-rep-n={String(g.n)} data-ens-non={g.non ? '1' : undefined}>
           {cle === 'compte' && !g.non ? <AvatarCompte compte={{ uid: g.compte, login: g.libelle, site: g.site }} taille={24} site={false}/> : null}
-          <span className="ens-barre-t">{nomGroupe(g)}</span>
+          <span className="ens-barre-t">{g.par === 'taille' && !g.non ? nomValeur(g) : nomGroupe(g)}</span>
           <span className="ens-barre-n">{nombre(g.n)}</span>
           <span className="ens-barre-v">{valeurTexte(g.valeur)}</span>
           <span className="ens-barre-f" aria-hidden="true"><i style={{ width: Math.max(1.5, (g.n / haut) * 100) + '%' }}/></span>
         </button>)}
       </div>
       {l.length > max ? <button type="button" className="flt-lien" aria-expanded={tout ? 'true' : 'false'} onClick={() => setTout((v) => !v)} data-ens-tout={cle}><span>{tout ? tr('v4a.f.moins') : tr('v4a.f.voirTout', { n: nombre(l.length) })}</span><Chevron ouvert={tout}/></button> : null}
+  </>);
+}
+function Repartition({ titre, groupes, onChoisir, max = 6, cle }) {
+  const l = Array.isArray(groupes) ? groupes : [];
+  if (!l.some((g) => !g.non)) return null;
+  return (
+    <section className="ens-rep" data-ens-rep={cle} aria-label={titre}>
+      <h3 className="flt-titre">{titre}</h3>
+      <Barres groupes={l} onChoisir={onChoisir} max={max} cle={cle}/>
     </section>
   );
 }
-// Les pointures en colonnes : la hauteur dit le nombre ; toucher = filtrer. Une taille sans nombre (« XS ») a sa colonne aussi.
-function Colonnes({ titre, groupes, onChoisir }) {
-  const l = (Array.isArray(groupes) ? groupes : []).filter((g) => !g.non), non = (Array.isArray(groupes) ? groupes : []).find((g) => g.non) || null;
-  if (!l.length) return null;
-  const haut = Math.max(1, ...l.map((g) => g.n));
+// Des tailles en colonnes (la hauteur dit le nombre) ; toucher = filtrer. Une famille par bloc (src/famillesTaille.js), dans son ordre ; les
+// livres, jeux, déco… : leurs catégories en barres, jamais une taille. Une seule famille ⇒ un seul bloc, sans nom de famille.
+function Colonnes({ groupes, onChoisir }) {
+  const haut = Math.max(1, ...groupes.map((g) => g.n));
+  return <div className="ens-cols" data-ens-defile={groupes.length > 11 ? '1' : undefined}>
+    {groupes.map((g) => <button key={g.cle} type="button" className="ens-col" onClick={() => onChoisir(g)} aria-label={nomGroupe(g) + ' · ' + sousGroupe(g)} data-ens-rep-cle={g.cle} data-ens-rep-n={String(g.n)}>
+      <span className="ens-col-n" aria-hidden="true">{nombre(g.n)}</span><span className="ens-col-b" aria-hidden="true"><i style={{ height: Math.max(3, (g.n / haut) * 100) + '%' }}/></span><span className="ens-col-t" aria-hidden="true">{String(nomValeur(g)).split('/')[0].trim()}</span></button>)}
+  </div>;
+}
+function Tailles({ groupes, onChoisir, nonLues = 0 }) {
+  const l = Array.isArray(groupes) ? groupes : [], non = l.find((g) => g.non) || null, S = parSection(l.slice().sort(comparerRangees));
+  if (!S.length) return null;
   return (
-    <section className="ens-rep" data-ens-rep="taille" aria-label={titre}>
-      <h3 className="flt-titre">{titre}</h3>
-      <div className="ens-cols" data-ens-defile={l.length > 11 ? '1' : undefined}>
-        {l.map((g) => <button key={g.cle} type="button" className="ens-col" onClick={() => onChoisir(g)} aria-label={nomGroupe(g) + ' · ' + sousGroupe(g)} data-ens-rep-cle={g.cle} data-ens-rep-n={String(g.n)}>
-          <span className="ens-col-n" aria-hidden="true">{nombre(g.n)}</span><span className="ens-col-b" aria-hidden="true"><i style={{ height: Math.max(3, (g.n / haut) * 100) + '%' }}/></span><span className="ens-col-t" aria-hidden="true">{nomGroupe(g)}</span></button>)}
-      </div>
+    <section className="ens-rep" data-ens-rep="taille" aria-label={titreTaille(S.map((s) => s.sec))}>
+      <h3 className="flt-titre">{titreTaille(S.map((s) => s.sec))}</h3>
+      {S.map((s) => { const tailles = s.l.filter((g) => !enLigneSeule(g)), cats = s.l.filter(enLigneSeule), n = s.l.reduce((t, g) => t + g.n, 0);
+        return <div key={s.sec} className="ens-fam" data-ens-fam={s.sec} data-ens-fam-n={String(n)}>
+          {S.length > 1 ? <p className="ens-fam-t"><span>{nomFamille(s.sec)}</span><b>{nombre(n)}</b></p> : null}
+          {tailles.length ? <Colonnes groupes={tailles} onChoisir={onChoisir}/> : null}
+          {cats.length ? <Barres groupes={cats} onChoisir={onChoisir} cle={'cat-' + s.sec}/> : null}
+          {s.sec === 'chaussures' && nonLues ? <p className="flt-note" data-ens-non-lues={String(nonLues)}>{tr('va.fam.nonLues', { n: nonLues })}</p> : null}
+        </div>; })}
       {non ? <button type="button" className="flt-lien" onClick={() => onChoisir(non)} data-ens-rep-cle={non.cle} data-ens-non="1"><span>{tr('va.sans.taille') + ' · ' + nombre(non.n)}</span></button> : null}
     </section>
   );
@@ -90,7 +108,8 @@ export function FeuilleRepartition({ ouverte, onFermer, repartition = null, onCh
         {note ? <p className="flt-note ens-note">{note}</p> : null}
         {haut ? <div className="ens-haut" data-ens-haut="">{haut}</div> : null}
         <Repartition cle="marque" titre={tr('v4a.f.marque')} groupes={R.marque} onChoisir={onChoisir}/>
-        <Colonnes titre={tr('v4a.f.taille')} groupes={R.taille} onChoisir={onChoisir}/>
+        <Tailles groupes={R.taille} nonLues={R.nonLues} onChoisir={onChoisir}/>
+        <Repartition cle="etat" titre={tr('va.par.etat')} groupes={R.etat} onChoisir={onChoisir}/>
         {(R.compte || []).length > 1 ? <Repartition cle="compte" titre={tr('v4a.compte')} groupes={R.compte} onChoisir={onChoisir}/> : null}
         <Repartition cle="prix" titre={tr('v4a.prix')} groupes={R.prix} onChoisir={onChoisir}/>
         <Repartition cle="anciennete" titre={tr('v4a.anciennete')} groupes={R.anciennete} onChoisir={onChoisir}/>

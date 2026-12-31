@@ -52,6 +52,8 @@ import './stock-v2.css';
 const RES_PAR_PAGE_V2 = 30;   // (12 déc.) la recherche de l'ordinateur : les résultats montrés par page
 import './meubles.css';
 import './pont.css';
+import { useFamillesTaille } from '../famillesTailleLecture.js';
+import { nomFamille, nomValeur } from '../famillesTailleNoms.js';
 import { groupesPointures, filtrerPointure, INCONNUE } from '../idees29/tailles.js';
 import { STATUTS, compterStatuts, garderStatut } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) Tout · En ligne · À poster · Vendu, à expédier
 import '../idees29/idees29.css';
@@ -1007,10 +1009,15 @@ export default function StockV2({ s: sRecu }) {
   const ligneVendueSansCase = (l) => <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt="" reduire/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>}
     sousTitre={[motStatut(l), tr('vsc.sous')].filter(Boolean).join(' · ')} fin="chevron" onClick={() => setVendueSansCase(l)}
     attrs={{ 'data-sr-ligne': l.cle, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': 'inconnue' }}/>;
-  const groupesP = React.useMemo(() => groupesPointures(lignes), [lignes]);
+  // (31 déc.) la famille d'un article = la catégorie LUE de son annonce (src/famillesTaille.js), arrivée après la liste.
+  const idsVinted = (l) => (l.ids || []).map((x) => (/^v:(\d+)$/.exec(String(x)) || [])[1]).filter(Boolean);   // « v:123 » (src/stockAnnonces.js)
+  const annoncesS = React.useMemo(() => s.lignes.flatMap((l) => idsVinted(l).map((id) => ({ id }))), [s.lignes]);
+  const famS = useFamillesTaille(annoncesS);
+  const lignesF = React.useMemo(() => lignes.map((l) => { const fam = idsVinted(l).map((id) => famS.de(id)).find(Boolean); return fam ? { ...l, fam } : l; }), [s.lignes, statut, famS]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const groupesP = React.useMemo(() => groupesPointures(lignesF), [lignesF]);
   const pointureVue = pointure && groupesP.some((g) => g.cle === pointure) ? pointure : '';
-  const lignesPointure = pointureVue ? filtrerPointure(lignes, pointureVue) : [];
-  const libPointure = (g) => (g.cle === INCONNUE ? tr('i29.pt.inconnue') : g.libelle);
+  const lignesPointure = pointureVue ? filtrerPointure(lignesF, pointureVue) : [];
+  const libPointure = (g) => (g.cle === INCONNUE ? tr('i29.pt.inconnue') : g.multi && nomValeur(g) !== nomFamille(g.sec) ? nomValeur(g) + ' · ' + nomFamille(g.sec) : nomValeur(g));
   const pucesPointure = lignes.length && groupesP.length ? (
     <div className="n-i29-puces" role="toolbar" aria-label={tr('i29.pt.libelle')} data-i29-pointures={groupesP.length} data-i29-pointure={pointureVue || 'toutes'}>
       {[{ cle: '', n: lignes.length }, ...groupesP].map((g) => {
