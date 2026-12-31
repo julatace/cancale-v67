@@ -29,7 +29,10 @@ const MUTS = {
   'logo-manquant': ['src/plateformes.js', "{ id: 'vestiaire', nom: 'Vestiaire', logo: '/brands/vestiaire.svg' }", "{ id: 'vestiaire', nom: 'Vestiaire', logo: '' }"],
   // (15 nov., Annonces propre) Les marques : une source (src/plateformes/marques.js), à l'encre, fichiers fabriqués.
   // (15 déc., rendu-sites) Le dessin vit dans la marque UNIQUE, src/plateformes/MarqueSite.jsx (Marque.jsx est retiré).
-  'marque-couleur': ['src/plateformes/MarqueSite.jsx', ': <path key={i} d={e.d} fill="currentColor"/>))}', ': <path key={i} d={e.d} fill="#FF6E00"/>))}'],
+  'marque-couleur': ['src/plateformes/MarqueSite.jsx', ": <path key={e.d} d={e.d} fill={e.couleur || 'currentColor'}/>))}", ': <path key={e.d} d={e.d} fill="#FF6E00"/>))}'],
+  // (31 déc., « mets les vrais logos à chaque fois ») une couleur posée à la main sur une marque qui n'a pas de logo officiel ; une couleur d'eBay retouchée.
+  'couleur-inventee': ['src/plateformes/marques.js', "{ trait: 2.2, d: 'M2.1 7V16.7' }", "{ trait: 2.2, couleur: '#EC5A13', d: 'M2.1 7V16.7' }"],
+  'ebay-retouche': ['src/plateformes/marques.js', "couleur: '#F02D2D'", "couleur: '#E53238'"],
   'fichier-a-la-main': ['src/plateformes/marques.js', "vb: [2, 2, 20, 20],", "vb: [2, 2, 20, 21],"],
   'selecteur-masque': ['src/SelecteurSites.jsx', '<MarqueSite site={o.id} taille={16}/>', '<span/>'],
   'tous-partout': ['src/plateformes.js', "const out = toutes ? [{ id: 'toutes'", "const out = true ? [{ id: 'toutes'"],
@@ -108,7 +111,12 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const MQ = await import(path.join(SRC, 'plateformes', 'marques.js'));
   dit(P.IDS_PLATEFORMES.every((id) => MQ.marque(id) && fs.readFileSync(path.join(R, 'public', 'brands', id + '.svg'), 'utf8') === MQ.svgTexte(id)), 'A2b public/brands/*.svg = src/plateformes/marques.js (fabriqués, node scripts/marques-svg.cjs --ecrire)');
   const MJ = sansCommentaires(fs.readFileSync(path.join(SRC, 'plateformes', 'MarqueSite.jsx'), 'utf8')).replace(/^[\s\S]*?function Dessin/, 'function Dessin').replace(/\/\/ La pastille[\s\S]*$/, '');
-  dit(!/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i.test(MJ) && /fill="currentColor"/.test(MJ) && /stroke="currentColor"/.test(MJ), 'A2c chaque marque à l’encre (currentColor), aucune couleur de marque');
+  // (31 déc., décision de Julien : « mets les vrais logos à chaque fois ») La règle « aucune couleur de marque » du 15 nov. devient : une couleur
+  // seulement dans le logo OFFICIEL recopié du site officiel (eBay : @ebay/skin), à l'identique ; toute autre marque reste à l'encre.
+  dit(!/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i.test(MJ) && /fill=\{e\.couleur \|\| 'currentColor'\}/.test(MJ) && /stroke="currentColor"/.test(MJ), 'A2c le composant ne pose aucune couleur à lui : celle du logo officiel (marques.js), sinon l’encre');
+  const couleursDe = (id) => ((MQ.marque(id) || {}).elements || []).map((e) => e.couleur || '').join();
+  dit(couleursDe('ebay') === '#92C821,#FFBD14,#0968F6,#F02D2D' && MQ.IDS_MARQUES.filter((id) => id !== 'ebay').every((id) => !couleursDe(id).replace(/,/g, '')), 'A2c-bis eBay : les quatre couleurs de son logo officiel ; aucune couleur inventée ailleurs', JSON.stringify(MQ.IDS_MARQUES.map((id) => id + ':' + couleursDe(id))));
+  dit(fs.readFileSync(path.join(R, 'public', 'marques', 'ebay.svg'), 'utf8') === MQ.svgTexte('ebay', { couleurs: true }), 'A2b-bis public/marques/ebay.svg = le même logo officiel');
   const SS = sansCommentaires(fs.readFileSync(path.join(SRC, 'SelecteurSites.jsx'), 'utf8'));
   dit(/<MarqueSite site=\{o\.id\}/.test(SS) && /<MarqueSite site=\{site\}/.test(SS), 'A2d le sélecteur et le logo en ligne dessinent la marque en SVG (plus de masque pour les quatre sites)');
   dit(P.ONGLETS_PLATEFORME.join() === 'annonces,ventes,achats,messages,colis', 'A3 les mêmes onglets pour chaque site');
