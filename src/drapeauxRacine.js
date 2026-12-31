@@ -57,35 +57,94 @@ export function evaluerDrapeaux() {
   }
   return change;
 }
-const touche = (n) => { try { return n.nodeType === 1 && (n.matches(UNION) || !!n.querySelector(UNION)); } catch (_) { return true; } };
-function concerne(records) {
+// (31 déc., vitesse ressentie — Julien : « l'application est encore beaucoup trop lente ») UNE MODIFICATION NE REPOSE QUE CE
+// QU'ELLE PEUT CHANGER. Avant, la moindre modification concernée (une rangée de plus au défilement, une photo arrivée) reposait
+// les 137 drapeaux sur TOUTES leurs ancres — dont chaque rangée de liste (`.n-rangee`, `.vrm-sale-row`…) : mesuré 390 ms de
+// `matches(':has(…)')` en 3 s de défilement de Ventes à 1512 (CPU ×1), des tâches de 180 à 360 ms toutes les 150 ms.
+// Maintenant, pour les modifications observées :
+//   · seuls les drapeaux dont un MOT (classe, attribut, identifiant de l'argument OU de l'ancre) est touché sont reposés — un
+//     drapeau dont aucun mot n'a bougé garde sa réponse (`:has()` ne dépend que de ces mots : aucun argument ne repose sur une
+//     balise seule ni sur un état, `alleger-has --prouve`) ;
+//   · pour une ancre « locale » (un composé de classes/attributs, argument sans `+`/`~` : ce qu'il demande est DANS l'ancre), seules
+//     les ancres où la modification a eu lieu (la cible et ses ancêtres) ou qui viennent d'arriver sont reposées — `:has()` ne
+//     regarde que les descendants ; les ancres de racine, à structure (`>`, `:nth-child`) ou à argument frère, partout, comme avant.
+// La passe complète (`evaluerDrapeaux`) reste : à l'import, au DOMContentLoaded. `window.__VRM_DRAPEAUX_VERIF = true` refait la
+// passe complète après chaque passe ciblée et compte ce qu'elle aurait changé (`__vrmDrapeaux().ecarts`, doit rester 0).
+const RACINES = new Set(['html', 'body', '#root', '.vrm-app-shell', '.vrm-main']);
+const FLAGS = DRAPEAUX.map((d) => {
+  const m = motsDe(d.s), a = motsDe(d.a);
+  const classes = new Set([...m.classes, ...a.classes]), attributs = new Set([...m.attributs, ...a.attributs]), ids = new Set([...m.ids, ...a.ids]);
+  const sel = [...[...classes].map((c) => '.' + echapper(c)), ...[...attributs].map((x) => '[' + x + ']'), ...[...ids].map((i) => '#' + echapper(i))].join(',');
+  const locale = !RACINES.has(d.a) && !/[\s>+~:()]/.test(d.a.replace(/\[[^\]]*\]/g, '')) && !/^\s*[+~]/.test(d.s);
+  return { d, classes, attributs, ids, sel, locale };
+});
+let ecarts = 0;
+const dans = (n, sel) => { if (!sel) return false; try { return n.matches(sel) || !!n.querySelector(sel); } catch (_) { return true; } };
+function evaluerSelon(records) {
+  if (!DRAPEAUX.length || typeof document === 'undefined') return 0;
+  const touches = new Array(FLAGS.length).fill(false); let nTouches = 0;
+  const toucher = (i) => { if (!touches[i]) { touches[i] = true; nTouches++; } };
+  const cibles = new Set(), arrives = [];
   for (const r of records) {
+    if (r.target && r.target.nodeType === 1) cibles.add(r.target);
     if (r.type === 'attributes') {
-      if (r.attributeName !== 'class') return true;                       // un attribut nommé (le filtre de l'observateur)
-      const av = new Set(String(r.oldValue || '').split(/\s+/)), ap = new Set(String(r.target.getAttribute('class') || '').split(/\s+/));
-      for (const c of CLASSES) if (av.has(c) !== ap.has(c)) return true;
+      const nom = r.attributeName;
+      if (nom === 'class') {
+        const av = new Set(String(r.oldValue || '').split(/\s+/)), ap = new Set(String(r.target.getAttribute('class') || '').split(/\s+/));
+        for (let i = 0; i < FLAGS.length; i++) if (!touches[i]) for (const c of FLAGS[i].classes) if (av.has(c) !== ap.has(c)) { toucher(i); break; }
+      } else if (nom === 'id') {
+        const av = r.oldValue || '', ap = r.target.getAttribute('id') || '';
+        for (let i = 0; i < FLAGS.length; i++) if (!touches[i] && (FLAGS[i].ids.has(av) || FLAGS[i].ids.has(ap))) toucher(i);
+      } else for (let i = 0; i < FLAGS.length; i++) if (!touches[i] && FLAGS[i].attributs.has(nom)) toucher(i);
       continue;
     }
-    for (const n of r.addedNodes) if (touche(n)) return true;
-    for (const n of r.removedNodes) if (touche(n)) return true;
+    const noeuds = [];
+    for (const n of r.addedNodes) if (n.nodeType === 1) { noeuds.push(n); arrives.push(n); }
+    for (const n of r.removedNodes) if (n.nodeType === 1) noeuds.push(n);
+    for (const n of noeuds) { if (nTouches === FLAGS.length) break; if (!touche(n)) continue; for (let i = 0; i < FLAGS.length; i++) if (!touches[i] && dans(n, FLAGS[i].sel)) toucher(i); }
   }
-  return false;
+  if (!nTouches) return 0;
+  evaluations++;
+  // Les ancres locales à reposer, par sélecteur d'ancre : la cible et ses ancêtres, et ce qui vient d'arriver.
+  const locales = new Map();
+  const ancresLocales = (a) => {
+    if (locales.has(a)) return locales.get(a);
+    const L = new Set();
+    try {
+      for (const t of cibles) for (let e = t.closest(a); e; e = e.parentElement ? e.parentElement.closest(a) : null) L.add(e);
+      for (const n of arrives) { if (n.matches(a)) L.add(n); for (const e of n.querySelectorAll(a)) L.add(e); }
+    } catch (_) { for (const e of elementsDe(a)) L.add(e); }
+    locales.set(a, L); return L;
+  };
+  let change = 0;
+  for (let i = 0; i < FLAGS.length; i++) {
+    if (!touches[i]) continue;
+    const { d, locale } = FLAGS[i]; const nom = ATTR_DRAPEAUX + '-' + d.m;
+    for (const el of (locale ? ancresLocales(d.a) : elementsDe(d.a))) {
+      let oui = false;
+      try { oui = el.matches(':has(' + d.s + ')'); } catch (_) { /* `:has` inconnu ici : la règle d'avant ne s'appliquait pas non plus */ }
+      if (oui !== el.hasAttribute(nom)) { change++; if (oui) el.setAttribute(nom, ''); else el.removeAttribute(nom); }
+    }
+  }
+  try { if (window.__VRM_DRAPEAUX_VERIF) { const e = evaluerDrapeaux(); evaluations--; ecarts += e; if (e) console.warn('[drapeaux] passe ciblée incomplète :', e); } } catch (_) {}
+  return change;
 }
+const touche = (n) => { try { return n.nodeType === 1 && (n.matches(UNION) || !!n.querySelector(UNION)); } catch (_) { return true; } };
 let observateur = null;
 // À appeler avant une MESURE faite dans le même rendu validé qu'un changement du DOM (l'observateur, lui, ne répond
 // qu'à la micro-tâche suivante). Ne coûte rien quand rien de concerné n'a changé.
 export function rafraichirDrapeaux() {
   if (!observateur) return 0;
   let r = []; try { r = observateur.takeRecords(); } catch (_) {}
-  return r.length && concerne(r) ? evaluerDrapeaux() : 0;
+  return r.length ? evaluerSelon(r) : 0;
 }
 export function demarrerDrapeaux() {
   if (!DRAPEAUX.length || observateur || typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
   evaluerDrapeaux();
-  observateur = new MutationObserver((records) => { if (concerne(records)) evaluerDrapeaux(); });
+  observateur = new MutationObserver((records) => { evaluerSelon(records); });
   observateur.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'id', ...ATTRIBUTS] });
   // `<body>` peut ne pas exister encore à l'import (script en tête) : une passe quand le document est là.
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => evaluerDrapeaux(), { once: true });
-  try { window.__vrmDrapeaux = () => ({ n: DRAPEAUX.length, evaluations }); } catch (_) {}
+  try { window.__vrmDrapeaux = () => ({ n: DRAPEAUX.length, evaluations, ecarts }); } catch (_) {}
 }
 demarrerDrapeaux();

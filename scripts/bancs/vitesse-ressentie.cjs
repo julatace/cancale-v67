@@ -81,6 +81,9 @@ async function contexte(W) {
   const ctx = await chromium.launchPersistentContext(dossier, { executablePath: '/opt/pw-browsers/chromium', args: ARGS_NAV, ignoreHTTPSErrors: true,
     viewport: { width: W, height: tel ? 844 : 950 }, deviceScaleFactor: 1, isMobile: tel, hasTouch: tel, locale: 'fr-FR', serviceWorkers: process.env.SANS_SW ? 'block' : 'allow' });
   ctx.__dossier = dossier;
+  // DRAPEAUX_VERIF=1 : chaque passe ciblée des drapeaux de racine est suivie de la passe complète (src/drapeauxRacine.js) ; ses écarts
+  // sont rapportés (`drapeaux` : doit rester 0). Mesure de JUSTESSE seulement (le temps mesuré n'est plus celui de l'app).
+  if (process.env.DRAPEAUX_VERIF) await ctx.addInitScript(() => { window.__VRM_DRAPEAUX_VERIF = true; });
   await ctx.addInitScript(() => {
     try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); } catch (_) {}
     window.__lt = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
@@ -168,6 +171,7 @@ async function passe(dist, port, W, R, erreurs) {
         const d = await borne(defiler(pg, W).catch(() => null), 60000); (R[k + ':defile'] = R[k + ':defile'] || []).push(d);
         await pg.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await calme(pg, 1200, 15000);
         const t = await borne(taper(pg).catch(() => null), 60000); (R[k + ':frappe'] = R[k + ':frappe'] || []).push(t);
+        if (process.env.DRAPEAUX_VERIF) console.log(`  ${nom} ${W} ${id} drapeaux : ${JSON.stringify(await borne(pg.evaluate(() => (window.__vrmDrapeaux ? window.__vrmDrapeaux() : null)).catch(() => null), 5000))}`);
         console.log(`  ${nom} ${W} ${id.padEnd(9)} défilement ${d ? `${d.images} images · p95 ${d.p95} ms · ${d.lentes} > 50 ms · longues ${d.longues} ms · ${d.defile} px` : '—'}  |  frappe ${t ? `pire ${t.pire} · médiane ${t.mediane} ms · longues ${t.longues} · calme +${t.calme} ms` : 'pas de champ'}`);
       }
       await ctx.close().catch(() => {}); try { fs.rmSync(ctx.__dossier, { recursive: true, force: true }); } catch (_) {}

@@ -33131,6 +33131,12 @@ const CAPTURE_ATTENTE_MAX_MS = 12000;
 // capture n'écoute ; oubliés quand l'écran est quitté (la prochaine ouverture montre la ligne dès sa première image).
 const COPIES_PERIMEES = new Set();
 try { if (typeof window !== 'undefined') window.addEventListener('vrm:copie-perimee', (ev) => { if (ev && ev.detail) COPIES_PERIMEES.add(String(ev.detail)); }); } catch (_) {}
+// (31 déc., vitesse ressentie) La prise relit le rendu de l'écran (une mesure par élément, 200 ms et plus sur une longue liste) :
+// pendant un geste (défilement, toucher, frappe), elle attend que le doigt se pose — elle coupait le défilement de Ventes en deux
+// (une tâche de 214 ms au milieu de 3 s de défilement, mesurée). La même copie, prise un peu plus tard ; la sortie de page, jamais retardée.
+const GESTE_CALME_MS = 1200;
+let DERNIER_GESTE = 0;
+try { if (typeof window !== 'undefined') for (const ev of ['scroll', 'wheel', 'touchmove', 'pointerdown', 'keydown']) window.addEventListener(ev, () => { DERNIER_GESTE = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
 function CaptureCopie({ uid, ecran }) {
   React.useEffect(() => () => { COPIES_PERIMEES.delete(ecran); }, [ecran]);
   const complet = useAttenteComplete();
@@ -33142,8 +33148,9 @@ function CaptureCopie({ uid, ecran }) {
     // La largeur de la fenêtre quand l'écran s'est ouvert : une page qui se ferme (ou cachée) peut annoncer une fenêtre
     // de 0 px — rien n'est alors relu (une copie mesurée dans une fenêtre fausse serait coupée n'importe où).
     const largeur0 = window.innerWidth || 0;
-    const prendre = () => {
+    const prendre = (sortie) => {
       t = null; if (mort || perimee) return;
+      if (sortie !== true && Date.now() - DERNIER_GESTE < GESTE_CALME_MS) { t = setTimeout(auRepos, GESTE_CALME_MS); return; }
       const r = racine(); if (!r) return;
       // Sans abonnement (aperçu flouté) : rien n'est rangé, et ce qui l'était part.
       if (r.closest('[data-apercu]')) { effacerCopiesEcrans(); return; }
@@ -33160,7 +33167,7 @@ function CaptureCopie({ uid, ecran }) {
     if (COPIES_PERIMEES.has(ecran)) surPerimee({ detail: ecran });   // dite avant que la capture n'écoute
     window.addEventListener('vrm:copie-perimee', surPerimee);
     let depuis = 0;
-    const auRepos = () => { depuis = 0; try { (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(prendre, { timeout: 2000 }); } catch (_) { prendre(); } };
+    const auRepos = () => { depuis = 0; try { (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(() => prendre(false), { timeout: 2000 }); } catch (_) { prendre(false); } };
     const bientot = (ms = 2500) => {   // 2,5 s de calme : pas entre deux arrivées de lecture
       const now = Date.now();
       if (!depuis) depuis = now;
@@ -33170,9 +33177,10 @@ function CaptureCopie({ uid, ecran }) {
     bientot(4000);   // (30 nov., copie fraîche) 4 s après l'écran montré, puis 2,5 s de calme : pas au milieu de son remplissage
     let obs = null;
     try { const r = racine(); if (r) { obs = new MutationObserver(() => bientot()); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
-    const cache = () => { if (document.visibilityState === 'hidden') prendre(); };
-    window.addEventListener('pagehide', prendre); document.addEventListener('visibilitychange', cache);
-    return () => { mort = true; if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', prendre); document.removeEventListener('visibilitychange', cache); window.removeEventListener('vrm:copie-perimee', surPerimee); };
+    const cache = () => { if (document.visibilityState === 'hidden') prendre(true); };
+    const quitte = () => prendre(true);
+    window.addEventListener('pagehide', quitte); document.addEventListener('visibilitychange', cache);
+    return () => { mort = true; if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', quitte); document.removeEventListener('visibilitychange', cache); window.removeEventListener('vrm:copie-perimee', surPerimee); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [complet, montre, uid, ecran]);
   return null;
