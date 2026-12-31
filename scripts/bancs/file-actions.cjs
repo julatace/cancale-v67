@@ -35,7 +35,7 @@ const PROUVE = process.argv.includes('--prouve');
 const SEUL_A = process.argv.includes('--a');
 const lit = (f) => fs.readFileSync(arg('--' + f) || path.join(EXT, f + '.js'), 'utf8');
 const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8'), MOTS = fs.readFileSync(path.join(EXT, 'vrm-mots.js'), 'utf8');
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8'), ACTION = fs.readFileSync(path.join(EXT, 'vrm-action.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT), ACTION = fs.readFileSync(path.join(EXT, 'vrm-action.js'), 'utf8');
 const FORM = lit('vrm-formulaire'), APPRIS = lit('vrm-appris');
 let ok = 0, ko = 0;
 const dit = (bon, quoi, detail) => { if (bon) { ok++; if (!process.env.SILENCE) console.log(`  ✅ ${quoi}`); } else { ko++; if (!process.env.SILENCE) console.log(`  ❌ ${quoi}${detail ? ' — ' + String(detail).slice(0, 500) : ''}`); } };

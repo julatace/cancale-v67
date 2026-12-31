@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const RACINE = process.env.BANC_RACINE || path.join(__dirname, '..', '..');
 const EXT = path.join(RACINE, 'vinted-sync-extension');
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT);
 const UI = fs.existsSync(path.join(EXT, 'vrm-ui.js')) ? fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8') : '';
 const LOGO = fs.readFileSync(path.join(__dirname, '..', '..', 'vinted-sync-extension', 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'commandes-vestiaire') : path.join(__dirname, 'captures', 'commandes-vestiaire');

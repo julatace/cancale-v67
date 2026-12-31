@@ -28,7 +28,7 @@ const fs = require('fs');
 
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
-let BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+let BADGE = require('./_badge-source.cjs')(EXT);
 if (process.env.MUTATION === 'recree') {
   // Le rendu d'avant : chaque rendu REMPLACE les enfants (aucune réconciliation).
   const avant = BADGE;

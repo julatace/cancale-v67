@@ -46,6 +46,7 @@ async function rendre(nav, etat, { mode = '', q = '', geste = null, faux = {}, s
   await pg.route('**/*', (r) => {
     const u = r.request().url();
     if (/logo-vrm-96\.png/.test(u)) return r.fulfill({ status: 200, contentType: 'image/png', body: fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')) });
+    if (/vrm-badge-css\.js/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.existsSync(path.join(EXT, 'vrm-badge-css.js')) ? fs.readFileSync(path.join(EXT, 'vrm-badge-css.js'), 'utf8') : '' });   // 31 déc. : les feuilles du panneau, chargées devant vrm-badge.js
     if (/vrm-badge\.js/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.__badgeCharge = true;' });
     // (4 déc., A4) 5.460 : la vérification anti-robot (`verif-extension.html` de vrm.center, en cadre) rend un jeton à la
     // fenêtre ; sans lui, « Me connecter » attend jusqu'à 12 s. Le banc sert un faux cadre qui rend un jeton inventé (le

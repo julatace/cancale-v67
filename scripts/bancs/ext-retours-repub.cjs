@@ -22,7 +22,7 @@ const path = require('path');
 const fs = require('fs');
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT);
 // vrm-ui.js (textes) puis vrm-pages.js (le style des cartes Retours / Litiges, `.rt11`), comme le manifeste les charge.
 const UI = ['vrm-ui.js', 'vrm-pages.js', 'vrm-accueil.js'].map((f) => (fs.existsSync(path.join(EXT, f)) ? fs.readFileSync(path.join(EXT, f), 'utf8') : '')).join('\n;\n');
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));

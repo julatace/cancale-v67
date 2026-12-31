@@ -40,7 +40,7 @@ const { servirVerif } = require('./_faux-turnstile.cjs');   // 5.460 : la vérif
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = path.join(RACINE, 'vinted-sync-extension');
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? path.resolve(process.argv[i + 1]) : null; };
-const BADGE = fs.readFileSync(arg('--badge') || path.join(EXT, 'vrm-badge.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT, fs.readFileSync(arg('--badge') || path.join(EXT, 'vrm-badge.js'), 'utf8'));
 // 5.460 : la feuille et les textes communs (vrm-ui.js, chargé AVANT vrm-badge.js par le manifeste) ; sans eux le banc
 //    voyait des clés de texte et un bouton plein sans style (rouges déjà sur main avant la 5.460).
 const UI = (() => { try { return fs.readFileSync(path.join(arg('--badge') ? path.dirname(arg('--badge')) : EXT, 'vrm-ui.js'), 'utf8'); } catch (_) { return ''; } })();
@@ -241,7 +241,7 @@ const aucuneOuverture = (f, o, l) => f.ouvertures.tabs.length === 0 && f.ouvertu
 // que la page, comme chrome-extension://…) : la vraie popup.html, le vrai
 // popup.js, le vrai vrm-badge.js. `cadre: 'muet'` : la page d'extension ne dit
 // rien (comme Orion en 5.328). `orionPage` : le paquet Orion (compat posée).
-const EXT_FICHIERS = { 'vrm-ui.js': 'text/javascript', 'popup.html': 'text/html', 'popup.js': 'text/javascript', 'vrm-badge.js': 'text/javascript', 'parcours-popup.js': 'text/javascript', 'logo-vrm-96.png': 'image/png' };
+const EXT_FICHIERS = { 'vrm-ui.js': 'text/javascript', 'popup.html': 'text/html', 'popup.js': 'text/javascript', 'vrm-badge.js': 'text/javascript', 'vrm-badge-css.js': 'text/javascript', 'parcours-popup.js': 'text/javascript', 'logo-vrm-96.png': 'image/png' };
 async function ongletChrome(nav, f, { scheme = 'light', mobile = true, cadre = 'vrai', orionPage = false } = {}) {
   const ctx = await nav.newContext(mobile
     ? { colorScheme: scheme, viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
