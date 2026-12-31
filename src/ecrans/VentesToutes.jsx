@@ -29,7 +29,8 @@ import { VentesAutresHorsPlan } from '../abonnement/PlansSoloPro.jsx';
 import { LogoTransporteur, LogoInconnu } from '../PastilleTransporteur.jsx';
 import { transporteurDuColis } from '../transporteursVisuels.js';
 import { ordreRecent, nbSansDate, debutSansDate } from '../ordreRecent.js';
-import { ouvrirLigne, fermerLigne, lireLigne, attrsFicheLigne } from '../ficheLigne.js';
+import { ouvrirLigne, fermerLigne, lireLigne, attrsFicheLigne, abonner, ligneOuverte } from '../ficheLigne.js';
+import { ParcoursEnvoi } from '../SuiviEnvoi.jsx';   // (31 déc., v19-ventes)
 import DansFiche from '../DansFiche.jsx';
 import { LiensVente } from '../natif/ecrans/liensVente.jsx';   // (31 déc.) « Annonce » et « Achat » dans la fiche d'une vente de « Toutes »
 import { LogoSite } from '../SelecteurSites.jsx';
@@ -123,6 +124,15 @@ function LiensDansFiche({ l }) {
 let PERIODE_VISITE = 'tout';
 // Le transporteur d'une vente de la liste : celui que Colis dit pour SA transaction (toutes ses sources), sinon le bordereau de la ligne. Jamais deviné.
 const transporteurLigne = (l) => (l && l.site === 'vinted' && NET_VENTES.transporteur && NET_VENTES.transporteur(l.id)) || (l && l.tr && l.tr.cle ? l.tr : null);
+// (31 déc., v19-ventes) LA PISTE DE LA VENTE OUVERTE (du dépôt à l'argent reçu, avec les dates lues) dans SA fiche, au téléphone et à l'ordinateur.
+// Calculée pour la seule fiche ouverte ; rien de lu que l'argent ⇒ pas de piste vide (la fiche dit déjà la date de l'argent).
+function PisteVenteOuverte() {
+  const x = React.useSyncExternalStore(abonner, ligneOuverte, ligneOuverte);
+  if (!x || x.contexte !== 'vente' || x.site !== 'vinted' || !x.tx || !NET_VENTES.parcours) return null;
+  const p = NET_VENTES.parcours(x.tx);
+  if (!p || p.parcours.etapes.filter((e) => e.etat === 'fait').length < 2) return null;
+  return <DansFiche cle={x.cle} place="actions" seulementFiche><div data-vn-parcours={'v:' + x.tx}><ParcoursEnvoi parcours={p.parcours} transporteur={p.transporteur} lien={p.lien} cle={x.tx}/></div></DansFiche>;
+}
 function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null, compteSeul = false }) {
   // (10 déc. après-midi — Julien : « ventes annulées, en cours, litige, retour ; retour va avec litige ») `caseListe` : la liste
   // réduite à UNE case (src/ventes/quatreCases.js) — 'terminees' · 'annulees' · 'retours' ; '' : toutes. `seulesAnnulees` : l'ancien nom.
@@ -608,7 +618,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         {cachesSC}
         {repliJamais && enBas ? <div style={{ padding: '12px 16px 0' }}>{repliJamais}</div> : null}
         <VentesAutresHorsPlan lignes={lignesHorsPlan.map((l) => ({ cle: l.cle, site: l.site, compteId: l.hp, compte: l.compte, titre: l.titre, prix: prix(l), aEnvoyer: geste(l) }))} onPro={onPro}/>
-        {feuilleEbay}
+        {feuilleEbay}<PisteVenteOuverte/>
       </div>
     );
   }
@@ -679,7 +689,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         {visiblesBas.map(([s, k, txt]) => <div key={s} data-toutes-etat-site={s} data-etat={k}>{txt}</div>)}
       </div> : null}
       {enBas ? repliJamais : null}
-      {feuilleEbay}
+      {feuilleEbay}<PisteVenteOuverte/>
     </div>
   );
 }

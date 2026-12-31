@@ -10,8 +10,8 @@
 //      Vinted SANS date ; « Au point » pas su ;
 //   3. 8004 finalisée (450) ⇒ l'argent coché à la date du versement LUE ;
 //   4. (7002 pas encore partie : dans aucun groupe — le compte de « Mes envois » le prouve) ;
-//   5. « Mes envois » : 1 en route · 1 au point · 2 retirés · 1 argent versé ; « 3 sur 5 lus chez le transporteur » ;
-//      la tuile « au point » ouvre sa liste (le point, la date limite, le danger) ;
+//   5. (31 déc.) la tête d'« En route » : 1 en chemin · 1 au point · 2 retirés ; « 3 sur 4 lus » ; la vente payée est sous « Terminées » ;
+//      la puce « au point » ouvre sa liste (le point, la date limite, le danger) ;
 //   6. aucun orange (teintes calculées), aucun débordement, cibles de 44 px au téléphone, aucune erreur d'app.
 // Lancer : npm run build && BANC_PORT=47xx node scripts/bancs/suivi-envoi.cjs ; captures : SHOTS=<dossier>.
 const path = require('path');
@@ -110,21 +110,26 @@ const ouvrir = async (b, vp, sombre) => {
   try { await pg.locator('[data-vn="ventes"]').first().waitFor({ timeout: 40000 }); }
   catch (e) { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, 'echec-ouverture.png') }); console.log('DOM : ' + (await pg.evaluate(() => document.body.innerText.slice(0, 600))).replace(/\s+/g, ' ')); throw e; }
   await pg.locator('button, [role="radio"], [role="tab"]').filter({ hasText: /^En route/ }).first().click({ timeout: 10000 });
-  await pg.locator('[data-mes-envois]').first().waitFor({ timeout: 20000 });
+  await pg.locator('[data-vco-route]').first().waitFor({ timeout: 20000 });
   await pg.waitForTimeout(800);
   return { ctx, pg, errs };
 };
 
-// Ventes natif → En route : un groupe de « Mes envois » (ou aucun), puis la rangée de la vente (par SA transaction) ; la fiche.
+// (31 déc., v19-ventes — Julien : « En route, on a “38 argent reçu” : je vois pas du tout le rapport ») les étapes sont les puces de la tête d'« En route »
+// (src/ventes/TeteRoute.jsx) ; une vente PAYÉE est sous « Terminées » : sa piste s'ouvre dans sa fiche, la même lecture.
+// Ventes natif → En route : une étape (ou aucune), puis la rangée de la vente (par SA transaction) ; la fiche.
 const choisirGroupe = async (pg, g) => {
   // (9 déc., maquette v4 07) au téléphone, les étapes, la piste et les gestes de la fiche sont derrière son « ⋯ » : on l'ouvre (rien n'est relâché, la même lecture) ; le retour est le rond de la fiche.
   if (await pg.locator('[data-vn-v4-plus-feuille]').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); }
   const retour = pg.locator('.n-poussee .n-barre-retour:visible, [data-vn-v4-retour]:visible').first();
   if (await retour.count()) { await retour.click().catch(() => {}); await pg.waitForTimeout(500); }
-  const cur = await pg.evaluate(() => { const t = document.querySelector('[data-mes-envois-groupe][aria-pressed="true"]'); return t ? t.getAttribute('data-mes-envois-groupe') : 'tous'; });
+  const surTerminees = await pg.evaluate(() => !!document.querySelector('[data-vq-case="terminees"][aria-checked="true"]'));
+  if ((g === 'argent') !== surTerminees) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); await pg.locator(`[data-vq-case="${g === 'argent' ? 'terminees' : 'route'}"]`).first().click(); await pg.waitForTimeout(1200); }
+  if (g === 'argent') return;
+  const cur = await pg.evaluate(() => { const t = document.querySelector('[data-vco-etape][aria-pressed="true"]'); return t ? t.getAttribute('data-vco-etape') : 'tous'; });
   if (cur === g) return;
-  if (cur !== 'tous') { await pg.click(`[data-mes-envois-groupe="${cur}"]`); await pg.waitForTimeout(300); }
-  if (g !== 'tous') { await pg.click(`[data-mes-envois-groupe="${g}"]`); await pg.waitForTimeout(500); }
+  if (cur !== 'tous') { await pg.click(`[data-vco-etape="${cur}"]`); await pg.waitForTimeout(300); }
+  if (g !== 'tous') { await pg.click(`[data-vco-etape="${g}"]`); await pg.waitForTimeout(500); }
 };
 const ouvrirVente = async (pg, tx, groupe = 'tous') => {
   // (9 déc., maquette v4 07) au téléphone, les étapes, la piste et les gestes de la fiche sont derrière son « ⋯ » : on l'ouvre (rien n'est relâché, la même lecture) ; le retour est le rond de la fiche.
@@ -132,7 +137,7 @@ const ouvrirVente = async (pg, tx, groupe = 'tous') => {
   const retour = pg.locator('.n-poussee .n-barre-retour:visible, [data-vn-v4-retour]:visible').first();
   if (await retour.count()) { await retour.click().catch(() => {}); await pg.waitForTimeout(500); }
   await choisirGroupe(pg, groupe);
-  const l = pg.locator(`[data-vn-route="v:${tx}"]`).first();
+  const l = pg.locator(groupe === 'argent' ? `[data-toutes-id="${tx}"]:visible` : `[data-vn-route="v:${tx}"]`).first();
   await l.waitFor({ timeout: 10000 });
   await l.scrollIntoViewIfNeeded();
   await l.click();
@@ -208,19 +213,19 @@ const et = (r, c) => r.etapes.find((e) => e.cle === c) || {};
       });
       await essaie('Mes envois', async () => {
         await choisirGroupe(pg, 'tous');
-        const L = await pg.evaluate(() => { const s = document.querySelector('[data-mes-envois]'); const g = {}; for (const t of s.querySelectorAll('[data-mes-envois-groupe]')) g[t.getAttribute('data-mes-envois-groupe')] = Number(t.getAttribute('data-mes-envois-n'));
-          const petites = [...s.querySelectorAll('button')].map((e) => e.getBoundingClientRect().height).filter((h) => h < 43.5);
-          return { n: s.getAttribute('data-mes-envois'), couv: s.getAttribute('data-mes-envois-couverture') || (s.querySelector('[data-mes-envois-couverture]') || {}).getAttribute?.('data-mes-envois-couverture'), g, petites, deb: document.documentElement.scrollWidth - window.innerWidth }; });
-        dit(L.g.enroute === 1 && L.g.aupoint === 1 && L.g.retire === 2 && L.g.argent === 1, 'Mes envois : 1 en route · 1 au point · 2 retirés · 1 argent versé', JSON.stringify(L.g));
-        dit(L.n === '5' && L.couv === '3/5', 'Mes envois : la couverture « 3 sur 5 lus chez le transporteur »', JSON.stringify([L.n, L.couv]));
-        if (tel) dit(!L.petites.length, 'Mes envois : tuiles de 44 px au moins', L.petites.join(','));
+        const L = await pg.evaluate(() => { const s = document.querySelector('[data-vco-route]'); const g = {}; for (const t of s.querySelectorAll('[data-vco-etape]')) g[t.getAttribute('data-vco-etape')] = Number(t.getAttribute('data-vco-n'));
+          const petites = [...s.querySelectorAll('button, summary')].map((e) => e.getBoundingClientRect().height).filter((h) => h < 43.5);
+          return { n: s.getAttribute('data-vco-route'), couv: s.getAttribute('data-vco-lus') + '/' + s.getAttribute('data-vco-route'), g, petites, deb: document.documentElement.scrollWidth - window.innerWidth }; });
+        dit(L.g.enroute === 1 && L.g.aupoint === 1 && L.g.retire === 2 && L.g.argent === undefined, 'En route : 1 en chemin · 1 au point · 2 retirés ; la vente payée n’y est pas', JSON.stringify(L.g));
+        dit(L.n === '4' && L.couv === '3/4', 'En route : la couverture « 3 sur 4 lus chez le transporteur »', JSON.stringify([L.n, L.couv]));
+        if (tel) dit(!L.petites.length, 'En route : puces de 44 px au moins', L.petites.join(','));
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `mes-envois-${nf}.png`) });
         await choisirGroupe(pg, 'aupoint');
         const G = await pg.evaluate(() => [...document.querySelectorAll('[data-vn-route]')].map((e) => ({ cle: e.getAttribute('data-vn-route'), h: e.getBoundingClientRect().height })).filter((x) => x.h > 0));
-        dit(G.length === 1 && G[0].cle === 'v:8002', 'la tuile « au point » : la liste d’« En route » devient CE groupe (une seule liste)', JSON.stringify(G));
-        const o = await oranges(pg, '[data-mes-envois]');
-        dit(!o.length, 'Mes envois : aucun orange (couleurs calculées)', o.join(' | '));
-        dit(L.deb <= 1, 'Mes envois : aucun débordement horizontal', `${L.deb}px`);
+        dit(G.length === 1 && G[0].cle === 'v:8002', 'la puce « au point » : la liste d’« En route » devient CE groupe (une seule liste)', JSON.stringify(G));
+        const o = await oranges(pg, '[data-vco-route]');
+        dit(!o.length, 'En route : aucun orange (couleurs calculées)', o.join(' | '));
+        dit(L.deb <= 1, 'En route : aucun débordement horizontal', `${L.deb}px`);
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `mes-envois-aupoint-${nf}.png`) });
         await choisirGroupe(pg, 'tous');
       });

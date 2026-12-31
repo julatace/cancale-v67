@@ -23,7 +23,7 @@ export default function TeteRoute({ lu, n = null, rangs = [], choix = '', onChoi
   const somme = calculs === true && !auMoins ? [a && a.connus > 0 ? texteMontant(a) : '', ...autresDevises([...rangs.filter(argentAttendu), ...lu.etapes.autres]).map((x) => formaterMontantEbay(x.montant.toFixed(2), x.devise))].filter(Boolean).join(' + ') : '';
   const vues = [...ETAPES_ROUTE, AUTRES_ROUTE].filter((k) => lu.etapes[k].length);
   return (
-    <section className="vco-route" data-vco-route={String(lu.n)} data-vco-attente={calculs === true && a && a.centimes != null ? String(a.centimes) : ''} data-vco-inconnus={a ? String(a.inconnus) : ''}>
+    <section className="vco-route" data-vco-route={String(lu.n)} data-vco-attente={calculs === true && a && a.centimes != null ? String(a.centimes) : ''} data-vco-lus={String(lu.lus)} data-vco-inconnus={a ? String(a.inconnus) : ''}>
       <div className="vco-route-tete">
         <Lab attrs={{ className: 'n-v4-lab n-v4-lab-section vco-route-lab' }}>
           <span>{tr('vq.enRoute', { n: nb(n != null ? n : lu.n) })}</span>

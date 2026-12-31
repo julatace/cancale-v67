@@ -25120,6 +25120,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     NET_VENTES.transporteur = (tx) => { const t = transporteurVente(bordParTx[String(tx)] || null, String(tx)); return t && t.cle ? t : null; };
     NET_VENTES.horsTotaux = (x) => { const o = x && x.site === 'vinted' ? parTx.get(String(x.id)) : null; return !!(o && horsTotauxOf(o)); };
     NET_VENTES.completer = () => setFillBuyOpen(true);
+    // La piste d'une vente (dépôt → argent reçu, api/_lib/suivi-envoi.js) : une vente payée se lisait dans la tuile « Argent reçu » d'« En route » ; elle est maintenant dans SA fiche.
+    NET_VENTES.parcours = (tx) => { const o = parTx.get(String(tx)); if (!o) return null; try { const r = parcoursEnvoiDe(o, litigeDeVente(litigesSuivis, o)); return r.pc.groupe ? { parcours: r.pc, transporteur: r.trp, lien: r.lien } : null; } catch (_) { return null; } };
     NET_VENTES.detail = (tx) => {
       const o = parTx.get(String(tx)); if (!o) return null;
       const devise = o.price && o.price.currency_code;

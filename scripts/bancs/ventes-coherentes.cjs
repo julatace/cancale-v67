@@ -9,7 +9,7 @@
 //    T3 le bénéfice dit sa couverture ; T4 chaque rangée dit son transporteur (lu) ou « non lu », et son compte ;
 //    L1 Litiges : chaque carte porte son compte ; L2 un compte choisi ne laisse que ses litiges, le nombre de l'onglet suit ;
 //    Z  rien ne déborde, aucune clé brute, aucune erreur.
-//  BANC_DIST (un build) ou BANC_URL (serveur de développement). MUTER=retour-mes-envois|filtre-litiges|somme (BANC_URL) : doit rougir.
+//  BANC_DIST (un build) ou BANC_URL (serveur de développement). MUTER=filtre-litiges|somme|periode|puces (BANC_URL) : doit rougir.
 //  SHOTS=<dossier> : les captures.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -22,7 +22,7 @@ const MUT = { // [module servi par le serveur de développement, texte, remplace
   'filtre-litiges': [/SelonFiltreVentes\.jsx/, 'comptes.includes(x.compteCle)', 'true'],
   somme: [/enRoute\.js/, "g !== 'retour' && g !== 'argent'", 'false'],
   periode: [/bandeTerminees\.js/, 'l.t >= depuis', 'l.t >= 0'],
-  puces: [/enRoute\.js/, "ETAPES_ROUTE.includes(g) ? g : 'enroute'", 'g'],
+  puces: [/enRoute\.js/, '[AUTRES_ROUTE]: autres || []', '[AUTRES_ROUTE]: []'],
 };
 const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replace(',', '.'); const n = parseFloat(s); return Number.isFinite(n) ? Math.round(n * 100) : null; };
 
@@ -32,6 +32,7 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
   const mut = process.env.MUTER ? MUT[process.env.MUTER] : null; let nMut = 0;
   for (const vue of VUES) {
     const tel = /tel/.test(vue); const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, monde().b); pg.setDefaultTimeout(180000);
+    pg.on('crash', () => { console.log('❌ page morte (mémoire de la machine) : rien n’est jugé'); process.exit(3); });
     try {
       await offreComplete(pg);
       if (mut) await pg.route((u) => mut[0].test(u.pathname), async (r) => { const x = await r.fetch(); const t = await x.text(); if (t.includes(mut[1])) nMut++; r.fulfill({ response: x, body: t.replace(mut[1], mut[2]) }); });
@@ -82,6 +83,11 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
       const t7 = await term(); const s7 = t7.rangs.reduce((a, r) => a + (cents(r.prix) || 0), 0);
       J.dit(vue, 'T2 sur 7 jours : la liste suit, et Vendu = la somme de ses prix', t7.n > 0 && t7.n < t0.n && t7.rangs.length === t7.n && t7.vendu === s7, JSON.stringify({ n: t7.n, rangs: t7.rangs.length, vendu: t7.vendu, somme: s7 }));
       await pg.locator('[data-vco-periode="tout"]').first().click(); await pg.waitForTimeout(800);
+      // La vente payée n'est plus sous En route : sa piste (transporteur, dates, argent reçu) s'ouvre dans SA fiche.
+      await pg.locator('[data-ventes-liste="terminees"] [data-toutes-vente]').filter({ visible: true }).nth(5).click({ position: { x: 200, y: 20 } }); await pg.waitForTimeout(2500);
+      const piste = await pg.evaluate(() => [...document.querySelectorAll('[data-vn-parcours]')].filter((e) => e.getClientRects().length).map((e) => ({ tr: (e.querySelector('[data-envoi-transporteur]') || { getAttribute: () => '' }).getAttribute('data-envoi-transporteur'), argent: (e.querySelector('[data-envoi-etape="argent"]') || { getAttribute: () => '' }).getAttribute('data-envoi-etat') })));
+      await photo('fiche-terminee'); J.dit(vue, 'T6 la fiche d’une vente payée montre sa piste, une fois, jusqu’à l’argent reçu', piste.length === 1 && piste[0].argent === 'fait' && !!piste[0].tr, JSON.stringify(piste));
+      await pg.evaluate(() => { const b = [...document.querySelectorAll('[role="dialog"] button, .vrm-feuille button, button')].find((x) => x.getClientRects().length && /^(fermer|retour)/i.test(x.getAttribute('aria-label') || '')); if (b) b.click(); }); await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(1200);
       // ── LITIGES ──
       await choisir('litiges'); await photo('litiges');
       const lit = () => pg.evaluate(() => [...document.querySelectorAll('[data-lsi-ligne]')].filter((e) => e.getClientRects().length).map((e) => (e.querySelector('[data-lsi-compte]') || { getAttribute: () => '' }).getAttribute('data-lsi-compte')));

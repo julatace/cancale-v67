@@ -25883,7 +25883,7 @@ const DEMANDE_EBAY_CIBLE = { compte: null, id: null, at: 0 };
 // (21 nov., lot rentabilite) LE NET DE CHAQUE VENTE pour la colonne « Net » du tableau (src/natif/ecrans/VentesTableau.jsx) :
 // posé par Ventes (Comptabilite), qui détient les fiches — Vinted par SON n° de transaction (`coutReelVente`, la règle du
 // bénéfice décomposée), les autres sites par la vente RANGÉE de la règle (`ventesAutresBenefice` → `netDeVenteRangee`).
-const NET_VENTES = { de: null, detail: null, transporteur: null, horsTotaux: null, completer: null };
+const NET_VENTES = { de: null, detail: null, transporteur: null, horsTotaux: null, completer: null, parcours: null };
 // (20 nov., « bouton relier ») La colonne « Achat » de Ventes · Terminées (VentesToutes, hors de Comptabilite) lit l'achat d'une
 // vente Vinted et ouvre l'atelier « Relier » par CE registre, que la section des colis de Ventes (Comptabilite) remplit à chaque
 // rendu — les MÊMES règles (`achatNatifDe` : `effEntry`, `choisirAchatVente`). `vrm:relier-ventes` : il a changé, relire.
