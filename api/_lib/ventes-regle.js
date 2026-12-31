@@ -189,6 +189,10 @@ export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, m
   // (11 déc.) Une vente dont l'argent est VERSÉ est finalisée, quoi que dise une liste plus ancienne (`ventesAuVersement`).
   const vinted = ventesAuVersement(vintedListe, versements);
   const lignes = [], aDater = [], ecartees = [], vus = new Set();
+  // (31 déc., cotisations 2027) Les retenues LUES (`__vrmRetenues`, tx → { c }). Une vente remboursée APRÈS sa retenue sort du CA : elle est
+  // rendue à part (`retenuesRendues`), l'URSSAF régularise. Avant le 1er janvier 2027, la carte est vide : rien ne change.
+  const retenues = versements && versements.__vrmRetenues instanceof Map ? versements.__vrmRetenues : null, retenuesRendues = [];
+  const retDe = (tx) => (retenues && tx != null ? retenues.get(String(tx)) || null : null);
   let exclues = 0;
   const garde = (l) => { if (vus.has(l.id)) return false; vus.add(l.id); return true; };
   const idx = indexDeclarations(declare);
@@ -217,6 +221,7 @@ export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, m
     lignes.push(Object.assign(l, { ts: null, ym: d[0], ymVers: null, declaree: true }, d.length > 1 ? { double: d.slice() } : {}));
   };
   for (const o of (vinted || [])) {
+    if (o && retenues && !venteFinalisee(o) && !(exclu && exclu(o))) { const x = retDe(o.transaction_id != null ? o.transaction_id : o.id); if (x && x.c > 0) retenuesRendues.push({ id: 'vinted:' + (o.transaction_id != null ? o.transaction_id : o.id), c: x.c }); }
     if (!o || !venteFinalisee(o)) continue;
     if (exclu && exclu(o)) { exclues += 1; continue; }
     const tx = o.transaction_id != null ? o.transaction_id : o.id;
@@ -242,6 +247,7 @@ export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, m
     const compteVinted = (o._acc && o._acc.vinted_user_id != null && String(o._acc.vinted_user_id)) || null;
     if (!t) { if (!vus.has(id)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vinted', eur, titre: o.title || '', masquee: masq, o, dateVente: o.date, compteVinted, ...ecartPro }); } continue; }
     const l = { id, plateforme: 'Vinted', ts: t, ym: ymDeTs(t), eur, titre: o.title || '', masquee: masq, o, dateVente: o.date, compteVinted, ...ecartPro };
+    { const x = retDe(tx); if (x && ymDeTs(t) >= '2027-01' && x.c <= Math.round(eur * 100)) { l.retC = x.c; if (x.taux != null) l.retTaux = x.taux; } }
     if (garde(l)) lignes.push(place(l));
   }
   for (const v of (lbc || [])) {
@@ -376,7 +382,7 @@ export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, m
     const gardees = lignes.filter(horsPerso), aDaterGardees = aDater.filter(horsPerso);
     lignes.length = 0; lignes.push(...gardees); aDater.length = 0; aDater.push(...aDaterGardees);
   }
-  return { lignes, aDater, ecartees, exclues, declare: idx ? 'lu' : 'pasSu', personnelles };
+  return { lignes, aDater, ecartees, exclues, declare: idx ? 'lu' : 'pasSu', personnelles, ...(retenuesRendues.length ? { retenuesRendues } : {}) };
 };
 
 export const ventesFaites = ({ vinted: vintedListe, lbc, ebay, vestiaire, cachee, excluAutre, importees, main, versements } = {}) => {

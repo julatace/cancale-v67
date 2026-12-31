@@ -106,6 +106,9 @@ export function argentVentePro(txn, ligneReleve = null) {
   // Le crédit dépasse le prix (port remboursé, geste commercial…) : on ne sait pas
   // ce qu'il contient — le reçu est dit, la commission ne l'est pas.
   if (recu > caC) return { caC, protectionC, recuC: recu, commissionC: null, raison: 'ecart-releve' };
+  // (31 déc., cotisations 2027) Versée depuis le 1er janvier 2027 (heure de Paris) : ce qui manque au crédit peut être la cotisation que
+  // Vinted retient pour l'URSSAF, pas une commission ⇒ la commission n'est plus sue, jamais devinée.
+  if (Date.parse(txt(txn.verseLe)) >= Date.parse('2027-01-01T00:00:00+01:00') && recu < caC) return { caC, protectionC, recuC: recu, commissionC: null, raison: 'cotisation-possible' };
   return { caC, protectionC, recuC: recu, commissionC: caC - recu, raison: '' };
 }
 
@@ -146,7 +149,7 @@ export function resumeArgentPro(txns, lignesReleve) {
 export const SELECT_TXN_PRO = 'id,tx:data->payload->transaction->>id,side:data->payload->transaction->>user_side,'
   + 'prix:data->payload->transaction->offer->price->>amount,devise:data->payload->transaction->offer->price->>currency_code,'
   + 'frais:data->payload->transaction->service_fee->>amount,total:data->payload->transaction->total_amount_without_tax->>amount,'
-  + 'statut:data->payload->transaction->>status';
+  + 'statut:data->payload->transaction->>status,verseLe:data->payload->transaction->>status_updated_at';
 
 // ── 3 bis. LE PRIX D'UNE VENTE PRO DANS LE CA (mesuré le 11 nov.) ─────────────
 // Sur ses 2 comptes Pro, la LISTE des ventes (`my_orders.price`) et la transaction
