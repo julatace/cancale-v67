@@ -69,6 +69,7 @@ async function vintedPlus({ m, p, corps, c }) {
     await dansSW(async (x) => { await chrome.storage.local.set({ vrmSession: x, vrmAccordJetons: { choix: 'oui', at: Date.now() } }); }, { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user_id: U.id, email: U.email });
     const cookie = () => ctx.addCookies([{ name: 'access_token_web', value: jetonVinted(UID) + String(Date.now()), domain: 'www.vinted.fr', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' }]);
     const pg = (ctx.pages()[0]) || await ctx.newPage(); let documents = 0;
+    if (process.env.VOIR) { pg.on('console', (m) => { if (m.type() === 'error') console.log('   page', m.text().slice(0, 200)); }); pg.on('pageerror', (e) => console.log('   erreur', String(e.stack).slice(0, 400))); }
     pg.on('request', (r) => { if (r.isNavigationRequest() && r.frame() === pg.mainFrame()) { documents++; if (V.expire) { V.renouvele = (V.renouvele || 0) + 1; cookie().then(() => { V.expire = false; }).catch(() => {}); } } });
     await cookie(); await pg.goto('https://www.vinted.fr/'); await attendre(5000);
     const cdp = await ctx.newCDPSession(pg); await cdp.send('ServiceWorker.enable').catch(() => {});
@@ -103,14 +104,16 @@ async function vintedPlus({ m, p, corps, c }) {
         await chrome.storage.local.set({ vrmToutArrete: { on: false, at: Date.now() } });
         await chrome.storage.local.set({ vrmAtelierRepub: { v: 1, uid: a.uid, ids: a.ids, i: 0, espacement: { mode: 'fixe', min: 60, max: 60 }, options: {}, reponses: {}, etat: 'cours', prochain: Date.now() + 3600000, lanceLe: Date.now(), paires: {} } });
         const t = (await chrome.tabs.query({ url: 'https://www.vinted.fr/*' }))[0]; await chrome.storage.local.set({ vrmOngletTravail: { tabId: t.id, uid: a.uid, depuis: Date.now(), maj: Date.now(), adopte: true, serie: Date.now() } });
-        await marquerOngletTravail(t.id, ''); return t.id;
+        await marquerOngletTravail(t.id, '');
+        const st = await chrome.scripting.executeScript({ target: { tabId: t.id }, func: () => { const h = document.getElementById('vrm-travail'); return { h: !!h, ui: typeof globalThis.VRM_UI, url: location.href }; } }).catch((e) => String(e)); return { id: t.id, st: st && st[0] ? st[0].result : st };
       }, { uid: UID, ids: [String(BASE + 4), String(BASE + 5)] });
       const etat = () => pg.evaluate(() => { const h = document.getElementById('vrm-travail'), o = h && h.shadowRoot, b = o && o.querySelector('[data-arreter]'), r = b && b.getBoundingClientRect(); return { la: !!h, texte: b ? b.textContent : '', libre: !!h && h.getAttribute('data-libre') === '1', x: r ? r.left + r.width / 2 : 0, y: r ? r.top + r.height / 2 : 0 }; }).catch(() => ({}));
       const MOMENTS = ['tranquille', 'worker mort', 'page occupée', 'redessiné', 'après rechargement'], rates = [], temps = []; let n = 0;
       for (let k = 0; k < 50; k++) {
-        const mo = MOMENTS[k % 5]; await armer();
+        const mo = MOMENTS[k % 5]; const ar = await armer(); if (k === 0 && process.env.VOIR) console.log('   armer', JSON.stringify(ar), JSON.stringify(await etat()), JSON.stringify(await pg.evaluate(() => [location.href, document.readyState, [...document.documentElement.children].map((x) => x.tagName + '#' + x.id)])));
         if (mo === 'après rechargement') { await pg.reload({ waitUntil: 'load' }).catch(() => {}); }
         let e = {}; for (let i = 0; i < 60; i++) { e = await etat(); if (e.la && e.y > 0) break; await attendre(100); }
+        if (!(e.y > 0)) { rates.push(mo + '#' + k + ' sans voile'); continue; }
         await attendre(mo === 'après rechargement' ? 320 : 500);
         // La page mesure elle-même quand le bouton change (la première image après l'appui).
         await pg.evaluate(() => { window.__t = null; addEventListener('pointerup', (ev) => { const t0 = ev.timeStamp; const f = () => { const h = document.getElementById('vrm-travail'), b = h && h.shadowRoot && h.shadowRoot.querySelector('[data-arreter]'); if (!h || (b && b.textContent !== 'Tout arrêter') || h.getAttribute('data-libre') === '1') { window.__t = performance.now() - t0; return; } if (performance.now() - t0 < 6000) requestAnimationFrame(f); }; f(); }, { once: true, capture: true }); }).catch(() => {});

@@ -19,21 +19,23 @@ const iS = process.argv.indexOf('--src');
 const BG0 = iS > 0 ? path.resolve(process.argv[iS + 1]) : path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
 const MUTATIONS = {
   'interrompue-arrete': ["return atelierInterrompue(a, id, maintenant);", "{ a.etat = 'arretee'; a.finLe = maintenant; a.arret = { id, code: 'interrompue', raison: '' }; await chrome.storage.local.set({ [ATELIER_CLE]: a }); return { etat: 'interrompue' }; }"],
-  'session-jamais': ['try { await chrome.tabs.reload(t.id); } catch (_) { noterDiag(\'session_renouv_rechargement_rate\'); return false; }', 'return false;'],
+  'session-jamais': ['try { await chrome.tabs.reload(t.id); } catch (_) {', 'if (1) return false; try {} catch (_) {'],
   'brouillon-aveugle': ["if (rt.draftId) {", "if (false) {"],
   'verrou-reste': ["try { await leverVerrouRecreer('b' + job.draftId); } catch (_) {}   // 31 déc.", "// 31 déc."],
-  'de-cote-arrete': ["!ARRETS_DE_SERIE.has(String((r && r.code) || '')) && (Number(a2.deCote)", "false && (Number(a2.deCote)"],
+  'de-cote-arrete': ["!ARRETS_DE_SERIE.has(codeS) && (Number(a2.deCote)", "false && (Number(a2.deCote)"],
   'prevue-pour-toujours': ["if ((g[REPUB_ATTENTE] || {})[k]) continue;", 'continue;'],
   'refus-en-ligne-sans-fin': ["&& a.refusEnLigne < 2)", ')'],
+  'photos-refaites': ['const dejaPh = await photosGardees(clePh, signePh);', 'const dejaPh = null;'],
   'arret-pas-net': ["return debut <= at;", "return false;"],
   'arret-perd-le-job': ["if (n) plancher = 30000;\n          if (!seul) break;", "for (const k of Object.keys(await chrome.storage.local.get('x'))) void k; await modifierAttente((cur) => { for (const k of Object.keys(cur)) delete cur[k]; }); break;"],
 };
+const CIBLES = { 'interrompue-arrete': 'avant Vinted · photo', 'session-jamais': 'expirée · photo', 'brouillon-aveugle': 'perdue · brouillon', 'verrou-reste': 'tué avant Vinted · mise', 'de-cote-arrete': 'P1', 'prevue-pour-toujours': 'Q1', 'refus-en-ligne-sans-fin': 'P3', 'arret-pas-net': 'R1', 'arret-perd-le-job': 'arrêter » · attente', 'photos-refaites': 'avant Vinted · photo' };
 if (process.argv.includes('--prouve')) {
   let rates = 0; const src = fs.readFileSync(BG0, 'utf8');
-  for (const [m, [a, b]] of Object.entries(MUTATIONS)) {
+  for (const [m, [a, b]] of Object.entries(MUTATIONS)) {   // chaque mutation : seulement les cas qui la jugent (`CIBLES`)
     if (!src.includes(a)) { console.log('❌ mutation introuvable : ' + m); rates++; continue; }
     const f = path.join(os.tmpdir(), `bg-serie-${m}-${process.pid}.js`); fs.writeFileSync(f, src.replace(a, () => b));
-    let rouge = false; try { execFileSync(process.execPath, [__filename, '--src', f], { stdio: 'pipe', timeout: 900000 }); } catch (e) { rouge = e.status === 1; } fs.unlinkSync(f);
+    let rouge = false; try { execFileSync(process.execPath, [__filename, '--src', f, '--seul=' + CIBLES[m]], { stdio: 'pipe', timeout: 900000 }); } catch (e) { rouge = e.status === 1; } fs.unlinkSync(f);
     console.log(`${rouge ? '✅' : '❌'} mutation ${m}${rouge ? ' ⇒ rouge' : ' PAS attrapée'}`); if (!rouge) rates++;
   }
   process.exit(rates ? 1 : 0);
@@ -154,6 +156,7 @@ const COUPS = {
     await derouler(m, { minutes: 420, geste: (f) => { if (m.rouvre && Date.now() + m.dec > m.rouvre && !m.onglets.length) { m.onglets.push(...m.garde); m.rouvre = 0; } } });
     const r = verdict(m);
     dit(m.coupe && r.ok, `${nom} : reprise seule, 10 en ligne une fois chacun`, (m.coupe ? '' : 'PAS COUPÉ ') + r.pb);
+    if (e === 'photo' && /^fond tué/.test(k)) dit(m.pas.filter((p) => p.t === 'photo').length <= 3 * N + 1, `${nom} : les photos déjà envoyées ne le sont pas deux fois`, m.pas.filter((p) => p.t === 'photo').length);
     if (k === 'session expirée') dit(m.rechargements === 1 && !m.pire, `${nom} : VRM a rechargé SON onglet une fois, sans rien demander`, m.rechargements);
   });
   await cas('S1 cookie de session disparu (2 h)', async (nom) => { const m = monde(); m.coup = uneFois('suppression', (t, e, mm) => { const r = appliquer(mm, e); mm.cookieParti = true; return r; }); await derouler(m); const r = verdict(m); dit(m.coupe && r.ok, `${nom} : renouvelé par le rechargement, série finie`, r.pb); });
