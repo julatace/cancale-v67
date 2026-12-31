@@ -39,7 +39,7 @@ export function calculPartage(nom, k, f) {
   return v;
 }
 export function useMemoMoteur(f, deps, nom, lus = null) {
-  return useMemoStable(() => calculPartage(nom, lus ? [...deps, ...lus] : deps.slice(), f), deps);
+  return useMemoStable(() => calculPartage(nom, lus ? [...deps, ...lus] : deps.slice(), f), deps, nom);
 }
 // Toujours calculé ; seule l'identité est reprise.
 export function identitePartagee(nom, v) {
@@ -49,7 +49,7 @@ export function identitePartagee(nom, v) {
   if (v !== null && typeof v === 'object') identites.set(nom, [v, ...l].slice(0, PLACES));
   return v;
 }
-export function useMemoIdentite(f, deps, nom) { return useMemoStable(() => identitePartagee(nom, f()), deps); }
+export function useMemoIdentite(f, deps, nom) { return useMemoStable(() => identitePartagee(nom, f()), deps, 'i' + nom); }
 
 
 // Le calcul PARESSEUX (src/calculParesseux.js) : le même mandataire pour tous les moteurs, donc fait une fois, au premier accès de l'un d'eux.

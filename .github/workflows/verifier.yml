@@ -471,6 +471,7 @@ jobs:
           - { nom: onglets 390, cmd: 'SEUL=tour LARGEURS=390 PASSES=3 VISITES=5 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
           - { nom: onglets 1512, cmd: 'SEUL=tour LARGEURS=1512 PASSES=3 VISITES=5 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
           - { nom: calculs du moteur, cmd: 'SONDE=1 SEUL=tour LARGEURS=390 PASSES=1 VISITES=2 node scripts/bancs/vitesse-ressentie.cjs dist' }
+          - { nom: profil, cmd: 'PROFIL=/tmp/prof ARBRE=60 SEUL=tour LARGEURS=390 PASSES=1 TOUR="vinted>ventes,achats,annonces,messages,ventes,achats" node scripts/bancs/vitesse-ressentie.cjs dist' }
           - { nom: lancement, cmd: 'SEUL=demarrage PASSES=3 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
     steps:
       - uses: actions/checkout@v4

@@ -33122,7 +33122,7 @@ function CaptureInstantane({ uid, ecran, racine: trouver, capturer, ecrire }) {
     window.addEventListener('pagehide', auDepart); document.addEventListener('visibilitychange', cache);
     return () => { mort = true; if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', auDepart); document.removeEventListener('visibilitychange', cache); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [complet, montre, uid, ecran, ctx]);
+  }, [complet, montre, uid, ecran]);
   return null;
 }
 // La racine de l'écran VRAI d'une attente prête (jamais l'instantané, jamais un écran caché).
@@ -33203,7 +33203,7 @@ function CaptureCopie({ uid, ecran, ctx = '', lireCtx = null, site = '' }) {   /
     window.addEventListener('pagehide', quitte); document.addEventListener('visibilitychange', cache);
     return () => { mort = true; if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', quitte); document.removeEventListener('visibilitychange', cache); window.removeEventListener('vrm:copie-perimee', surPerimee); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [complet, montre, uid, ecran]);
+  }, [complet, montre, uid, ecran, ctx]);
   return null;
 }
 // (30 nov., S2a) La coque mémorisée (voir `memoCoque`) : chaque hôte n'est rendu de nouveau que si ce qu'il reçoit change. Le NOM reste

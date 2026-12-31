@@ -46,7 +46,7 @@ const sonde = () => { window.__vus = []; let der = '';
   for (const W of LARGEURS) { const tel = W < 600;
     const o = await P.ouvrir(nav, { W, sombre: true, b: donnees(), url: '/manifest.webmanifest' }); const pg = o.pg;
     try {
-      await pg.addInitScript(sonde); const URL = `http://localhost:${P.PORT}/`;
+      await pg.addInitScript(sonde); const URL = `http://localhost:${P.PORT}/`; const repere = tel ? '[data-n-onglets] [data-nav-entree="ebay"]' : '[data-n-laterale] [data-espace-site="ebay"]';
       const calme = async (ms) => pg.waitForTimeout(ms);
       const aller = async (site, onglet, nom, attente) => { await pg.evaluate((n) => { window.__etape = n; }, nom);
         const toucher = async (sel) => { const l = pg.locator(sel).filter({ visible: true }).first(); await l.waitFor({ timeout: 20000 }); await (tel ? l.tap() : l.click()); };
@@ -57,14 +57,14 @@ const sonde = () => { window.__vus = []; let der = '';
         await calme(attente); return t; };
       const juger = async (nom, site) => { const v = (await pg.evaluate(() => window.__vus)).filter((x) => x[1] === nom && x[2] === site); const faux = v.filter((x) => x[3].some((y) => y.split(':')[1] !== site)); const ex = v.some((x) => x[3].some((y) => y === 'vrai:' + site)); const cop = v.some((x) => x[3].some((y) => /^(copie|aperçu)/.test(y)));
         dire(!faux.length && ex, `${W} · ${nom} : ${faux.length ? 'MONTRÉ ' + JSON.stringify(faux[0]) : ex ? 'toujours ' + site + (cop ? ' (sa copie d\'abord)' : '') : 'écran vrai jamais atteint ' + JSON.stringify(v.slice(-2))}`); return cop; };
-      await pg.goto(URL, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('[data-nav-entree="ebay"]', { timeout: 90000, state: 'attached' }); await calme(6000);
+      await pg.goto(URL, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector(repere, { timeout: 90000, state: 'attached' }); await calme(6000);
       await aller('ebay', 'commandes', 'froid eBay', 9000); await juger('froid eBay', 'ebay');
       await aller('vinted', 'ventes', 'froid Vinted', 9000); await juger('froid Vinted', 'vinted');
       await aller('ebay', 'commandes', 'retour eBay', 7000); await juger('retour eBay', 'ebay');
       for (const [nom, hl] of [['rouverte', false], ['hors ligne', true]]) {
-        if (hl) { await o.ctx.setOffline(true); await calme(1500); } else { await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('[data-nav-entree]', { timeout: 90000 }); await calme(7000); }
-        await aller('vinted', 'ventes', nom + ' Vinted', 8000); const c1 = await juger(nom + ' Vinted', 'vinted'); await aller('ebay', 'commandes', nom + ' eBay', 8000); const c2 = await juger(nom + ' eBay', 'ebay');
-        if (!hl) dire(c1 || c2, `${W} · app rouverte : une copie est bien montrée au toucher (sinon ce banc ne prouve rien)`); }
+        if (hl) { await o.ctx.setOffline(true); await calme(1500); } else { await pg.goto(URL + '?tab=journee', { waitUntil: 'commit' }); await pg.waitForSelector(repere, { timeout: 90000, state: 'attached' }); await pg.waitForFunction(() => !document.getElementById('vrm-demarrage'), null, { timeout: 60000 }); await calme(2500); }
+        await aller('vinted', 'ventes', nom + ' Vinted', 8000); const c1 = await juger(nom + ' Vinted', 'vinted'); if (!hl) { await pg.goto(URL + '?tab=journee', { waitUntil: 'commit' }); await pg.waitForSelector(repere, { timeout: 90000, state: 'attached' }); await pg.waitForFunction(() => !document.getElementById('vrm-demarrage'), null, { timeout: 60000 }); await calme(2500); } await aller('ebay', 'commandes', nom + ' eBay', 8000); const c2 = await juger(nom + ' eBay', 'ebay');
+        if (!hl) dire(c1 && c2, `${W} · app rouverte : chaque site montre SA copie au toucher (sinon ce banc ne prouve rien)`); }
     } catch (e) { dire(false, `${W} · le banc a échoué : ${String(e.message || e).slice(0, 220)}`); if (CAP) await pg.screenshot({ path: path.join(CAP, `ar-${W}-echec.png`) }).catch(() => {}); }
     await o.ctx.close().catch(() => {});
   }
