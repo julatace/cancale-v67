@@ -131,23 +131,29 @@ const MarqueOutil = ({ t }) => (t && t.outil ? <span className="av3-outil" data-
 // ── (30 déc., maquette approuvée) LES CHAMPS DE LA RANGÉE D'UN ACHAT (src/natif/ecrans/RangeeAchat.jsx), selon SA liste. Tout est LU :
 // l'étape (`etapeChemin`), l'arrivée prévue lue, le transporteur dit, le point de SON colis ou de SA commande (`ouVaAchat`), le N°.
 // La date : payé le (En livraison, Annulé), retiré / arrivé le (À valider), arrivé le (Vente finalisée) — jamais devinée.
+const jourDuMs = (ms) => { try { return new Date(ms).toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
+// La date que la rangée ÉCRIT (et par laquelle la liste se range) : le retrait, sinon l'arrivée, sinon l'achat.
+export const dateRangee = (t, mode) => { const l = (t && t.ligne) || null, ms = (v) => (Number(v) > 0 ? Number(v) : 0);
+  return (['confirmer', 'termines', 'probables'].includes(mode) ? ms(l && l.retrait && l.retrait.ms) || ms(l && l.arriveLeMs) : 0) || ms(t && t.t); };
 export function champsRangee(t, mode) {
   const l = (t && t.ligne) || null, lot = l && l.lot ? l.lot : null;
   const trOk = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom && l.transporteur.cle ? { cle: l.transporteur.cle, nom: l.transporteur.nom } : null;
   const ou = ouVaAchat(t);
   const point = ou.point || (ou.sorte === 'domicile' ? tr('ra.domicile') : '') || (mode === 'route' && !trOk ? tr('ra.pasDit') : '');
   const ms = (v) => (Number(v) > 0 ? Number(v) : 0);
-  let etat = null, quand = ms(t && t.t);
+  let etat = null, quand = ms(t && t.t), sorteDate = 'commande';
+  const poserRecu = () => { const r = ms(l && l.retrait && l.retrait.ms), a = ms(l && l.arriveLeMs); if (r) { quand = r; sorteDate = 'retire'; } else if (a) { quand = a; sorteDate = 'arrive'; } };
   if (mode === 'route') {
     const ar = arriveePrevue({ estimee: t && t.estimee }), i = etapeChemin(t);
-    etat = ar.cle === 'lue' && ar.dans === 0 ? { cle: 'eta0', texte: tr('a3.ch.eta0'), ton: 'teal' } : ar.cle === 'lue' && ar.dans === 1 ? { cle: 'eta1', texte: tr('a3.ch.eta1'), ton: 'teal' }
+    etat = ar.cle === 'lue' && ar.dans === 0 ? { cle: 'eta0', texte: tr('a3.ch.eta0'), ton: 'arrive' } : ar.cle === 'lue' && ar.dans === 1 ? { cle: 'eta1', texte: tr('a3.ch.eta1'), ton: 'arrive' }
       : { cle: ETAPES_CHEMIN[i], texte: tr('a3.ch.etape.' + ETAPES_CHEMIN[i]), ton: i ? 'teal' : 'gris' };
-  } else if (mode === 'confirmer') { etat = { cle: 'valider', texte: tr('a3.o.confirmer'), ton: 'geste' }; quand = ms(l && l.retrait && l.retrait.ms) || ms(l && l.arriveLeMs) || quand; }
-  else if (mode === 'termines') { etat = { cle: 'finalisee', texte: tr('ra.etat.finalisee'), ton: 'vert' }; quand = ms(l && l.arriveLeMs) || quand; }
-  else if (mode === 'probables') { etat = { cle: 'relire', texte: tr('ra.etat.relire'), ton: 'gris' }; quand = ms(l && l.retrait && l.retrait.ms) || ms(l && l.arriveLeMs) || quand; }
+  } else if (mode === 'confirmer') { etat = { cle: 'valider', texte: tr('a3.o.confirmer'), ton: 'geste' }; poserRecu(); }
+  else if (mode === 'termines') { etat = { cle: 'finalisee', texte: tr('ra.etat.finalisee'), ton: 'vert' }; poserRecu(); }
+  else if (mode === 'probables') { etat = { cle: 'relire', texte: tr('ra.etat.relire'), ton: 'gris' }; poserRecu(); }
   else if (mode === 'annules') etat = { cle: 'annule', texte: tr('ra.etat.annule'), ton: 'gris' };
   else if (t && t.etat) etat = { cle: 'etat', texte: String(t.etat).charAt(0).toUpperCase() + String(t.etat).slice(1), ton: 'gris' };
-  const date = mode === 'confirmer' && t.limiteSignaler ? String(t.etat || '') : quand ? jourMs(quand) : '';
+  const date = quand ? jourMs(quand) : '';
+  if (mode === 'confirmer' && t.limiteSignaler) etat = { cle: 'valider', texte: tr('ra.limite', { date: jourMs(t.limiteSignaler) }), ton: 'geste' };   // (31 déc.) la limite pour signaler, à la place du « À valider » répété sur chaque ligne
   // (30 déc., revue) titre ET taille, toujours : la taille écrite dans le titre (« … taille 42 ») est lue par `titreTaille` et dite une fois.
   const tt = (ti, ta) => { const x = titreTaille(ti, ta), m = /^(.*\S) · ([^·]+)$/.exec(x); return m ? { titre: m[1], taille: m[2].trim() } : { titre: x, taille: '' }; };
   // Un lot : chaque article RELIÉ sur SA ligne (titre · taille) ; jamais « Lot de 2 · Nike ». Les cases pas encore reliées : « N à relier ».
@@ -156,7 +162,9 @@ export function champsRangee(t, mode) {
   if (lot && nLot > arts.length) arts.push({ titre: arts.length ? tr('ra.aRelier', { n: nLot - arts.length }) : tr('ra.lotARelier', { n: nLot }), taille: '', aRelier: true });
   const seul = lot ? null : tt(t.titre || tr('av.sansTitre'), t.taille || '');
   return { photos: lot ? (lot.photos.length ? lot.photos : ['']) : [t.photo || ''], titre: lot ? arts.map((a) => [a.titre, a.taille].filter(Boolean).join(' · ')).join(' + ') : seul.titre,
-    taille: lot ? '' : seul.taille, articles: lot ? arts : null, transp: trOk, point, num: t.num ? String(t.num) : '', etat, date };
+    taille: lot ? '' : seul.taille, articles: lot ? arts : null, transp: trOk, point, num: t.num ? String(t.num) : '', etat, date, prix: t.prix || '', quand, transpPasLu: !trOk && mode === 'confirmer' && !!l, outil: t.outil || '',
+    // (31 déc., v19-relier) la date DIT ce qu'elle est : acheté, retiré ou arrivé le… (jamais un « il y a 8 h » dont on ne sait pas de quoi).
+    dateDite: date ? tr('ra.d.' + sorteDate, { date }) : '' };
 }
 const marquesDe = (t, plusieursSites) => <><MarqueSite t={t} plusieursSites={plusieursSites}/><MarqueRelie t={t}/>{t.site === 'hors' ? <span className="av3-hors" data-av-hors="">{tr('ahp.marque')}</span> : null}<MarqueOutil t={t}/></>;
 const carteAchat = (t, { Photo, onToucher, mode = '', groupe = false, plusieursComptes = false, plusieursSites = false, onRemettre = null }) => (
@@ -477,7 +485,7 @@ export function RangeeChemin({ t, Photo, onToucher, plusieursComptes = false, pl
 
 function RangeeTableau({ t, Photo, onToucher, plusieursComptes = false, plusieursSites = false }) {
   const l = t.ligne || null;
-  const mention = l ? mentionRecu(l.recuEtat) : null;
+  const mention = l ? mentionRecu(l.recuEtat, t.t) : null;
   const trOk = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
   const ou = ouVaAchat(t);   // (20 déc. soir) le point d'arrivée, sinon la destination de SA commande ; rien de lu ⇒ « — » et la raison
   // (16 déc., Julien : « on doit avoir toutes les bonnes informations ») Le transporteur « pas encore dit » et le point « pas encore
@@ -606,6 +614,9 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     : tri === 'arrive' ? (arrive(b) - arrive(a) || parDate(a, b))
     : tri === 'finalise' ? ((fini(b) ? 1 : 0) - (fini(a) ? 1 : 0) || arrive(b) - arrive(a) || parDate(a, b))
     : parDate(a, b)));
+  // (31 déc., Julien : « on ne classe pas du tout par transporteur, on classe par date, du plus récent en haut au plus ancien en bas ») L'ordre
+  // par défaut suit la date ÉCRITE sur la rangée (retiré ou arrivé le…, sinon acheté le…) ; un autre tri choisi gagne.
+  const parJour = (l, m) => (tri !== 'recent' ? trier(l) : trier(l).map((t, i) => ({ t, i, q: dateRangee(t, m) || Infinity })).sort((a, b) => (b.q === a.q ? a.i - b.i : b.q > a.q ? 1 : -1)).map((x) => x.t));
   const ligneDe = (c) => (c.tx ? (lignes || []).find((x) => String(x.cle) === c.tx) || null : null);
   const ficheDe = (c) => { const t = c.tx ? (P.cours || []).find((x) => x && x.ligne && String(x.ligne.cle) === c.tx) : null; return t && toucher ? toucher(t) || null : null; };
   const voitCode = (c) => !mots.length || mots.every((m) => [c.titre, c.code, c.p && c.p.nom, (ligneDe(c) || {}).titre].join(' ').toLowerCase().includes(m));
@@ -635,10 +646,10 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // (27 déc., Julien : « tu m'enlèves tout ce qui est en haut […] tu me fais le style du bas ») UNE liste : la date limite pour signaler un problème est
   // sur la carte de l'achat (`limites`, src/achatsAVerifier.js), les plus urgents d'abord ; « Signaler un problème » est dans la fiche.
   const limiteDe = (t) => (limites instanceof Map && t.ligne ? Number(limites.get(String(t.cle))) || 0 : 0);
-  const aConfirmer = trier((O.confirmer || []).filter(trouve)).map((t, i) => ({ t: limiteDe(t) ? { ...t, limiteSignaler: limiteDe(t), etat: texteLimiteSignaler(limiteDe(t)) } : t, i }))
-    .sort((a, b) => (a.t.limiteSignaler || Infinity) === (b.t.limiteSignaler || Infinity) ? a.i - b.i : (a.t.limiteSignaler || Infinity) - (b.t.limiteSignaler || Infinity)).map((x) => x.t);
-  const finalises = trier((O.termines || []).filter(trouve));
-  const probables = trier((O.probables || []).filter(trouve));   // (22 déc.) arrivés il y a longtemps, finalisation pas relue
+  const aConfirmer = parJour((O.confirmer || []).filter(trouve), 'confirmer').map((t, i) => ({ t: limiteDe(t) ? { ...t, limiteSignaler: limiteDe(t), etat: texteLimiteSignaler(limiteDe(t)) } : t, i }))
+    .map((x) => x.t);
+  const finalises = parJour((O.termines || []).filter(trouve), 'termines');
+  const probables = parJour((O.probables || []).filter(trouve), 'probables');   // (22 déc.) arrivés il y a longtemps, finalisation pas relue
   // La lecture la PLUS ANCIENNE des listes d'achats de ces comptes (la date à dire : « lue le … »), jamais devinée.
   const luProbables = probables.reduce((m, t) => { const v = Number(t.ligne && t.ligne.luListeMs); return v > 0 && (!m || v < m) ? v : m; }, 0);
   const annulesVus = trier((P.annules || []).filter(trouve));
@@ -680,7 +691,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // (« au-point ») garde ses cartes, inchangées.
   const MODE_LISTE = { route: 'route', confirmer: 'confirmer', finalises: 'termines', probables: 'probables', annules: 'annules' };
   const rangee = (t, m) => { const f = champsRangee(t, m);
-    return <RangeeAchat key={t.cle} {...f} Photo={Photo} titre={titreAvecNouveau(t, f.titre)} onToucher={toucher(t) || null} libelle={[f.titre, f.taille, f.etat && f.etat.texte, f.date].filter(Boolean).join(' · ')}
+    return <RangeeAchat key={t.cle} {...f} Photo={Photo} titre={titreAvecNouveau(t, f.titre)} onToucher={toucher(t) || null} recu={g.onRecu && t.ligne && t.ligne.o && !t.ligne.lot && m !== 'annules' ? { lu: t.ligne.recuEtat === 'la', libelle: tr(t.ligne.recuEtat === 'la' ? 'ra.recu' : 'ra.recuPasLu'), ouvrir: () => g.onRecu(t.ligne) } : null} compte={plusieursComptes ? t.compte || '' : ''} avatar={plusieursComptes && t.compte ? <AvatarRangee t={t}/> : null} libelle={[f.titre, f.taille, f.prix, plusieursComptes ? t.compte : '', f.transp && f.transp.nom, f.point, f.etat && f.etat.texte, f.dateDite].filter(Boolean).join(' · ')}
       attrs={{ 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-ra-mode': m, ...attrsNouveau(t) }}/>; };
   const liste = (l, cle, mode = '') => (l.length ? (cle !== 'au-point' ? (
     <ListeRangees attrs={{ 'data-av3-liste': cle, 'data-av-grille': String(l.length) }}>{l.slice(0, voir).map((t) => rangee(t, MODE_LISTE[cle] || ''))}</ListeRangees>
@@ -788,23 +799,26 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // le nombre de l'onglet. Une recherche qui en cache le dit : « 3 sur 16 · recherche ».
   const surTotal = (montres, total, cle) => (mots.length && total != null && montres < total ? lab(tr('a3.trouves', { n: nb(montres), t: nb(total) }), { 'data-av-trouves': cle, 'data-av-trouves-n': String(montres), 'data-av-trouves-t': String(total) }) : null);
   const contenuCours = attente ? attenteBloc : (<>
-    <Couverture c={couverturePoints([...enRoute, ...payes])}/>
     {surTotal(enRoute.length + payes.length, O.n.route, 'route')}
     {enRoute.length + payes.length ? <p className="apt-resume">{[bientot.length ? ['demain', 'v4h.demain', bientot.length] : null, bientot.length ? (tard.length ? ['tard', 'v4h.plusTard', tard.length] : null) : enRoute.length ? ['route', 'a3.enChemin', enRoute.length] : null, payes.length ? ['payes', 'a3.payes', payes.length] : null]
       .filter(Boolean).map(([cle, texte, n]) => <span key={cle} data-av4-groupe={cle} data-av-groupe-n={String(n)}>{tr(texte, { n: nb(n) })}</span>)}</p> : null}
     {/* (30 déc., maquette approuvée) « En livraison » : UNE rangée par colis (RangeeAchat), l'arrivée lue sur son étiquette — plus de groupes. */}
-    {liste([...enRoute, ...payes], 'route')}
+    {liste(trier([...enRoute, ...payes]), 'route')}
     {plus(enRoute.length + payes.length)}
+    {/* (31 déc.) la couverture (« Point relais connu pour 27 sur 51 ») sous la liste : les colis d'abord */}
+    <Couverture c={couverturePoints([...enRoute, ...payes])}/>
     {!enRoute.length && !payes.length ? vide('a3.o.rienRoute') : null}
     {ligneRelier}
   </>);
+  // (31 déc.) L'onglet « Retirés » n'existe plus (30 déc., sa demande) : la date de retrait est sur chaque rangée, et le nombre du jour ici.
+  const retiresJour = [...aConfirmer, ...finalises, ...probables].filter((t) => { const r = Number(t.ligne && t.ligne.retrait && t.ligne.retrait.ms); return r > 0 && jourDuMs(r) === jourDuMs(Date.now()); }).length;
   const contenuConfirmer = (<>
     {surTotal(aConfirmer.length, O.n.confirmer, 'confirmer')}
-    {aConfirmer.length ? <>{lab(tr('a3.o.confirmerN', { n: nb(aConfirmer.length) }), { 'data-av4-groupe': 'confirmer' })}{liste(aConfirmer, 'confirmer')}{plus(aConfirmer.length)}</> : cochesVus.length ? null : vide('a3.o.rienConfirmer')}
+    {aConfirmer.length ? <>{/* le nombre de l'onglet ne se redit pas sous l'onglet (sa capture : « Terminés · 1862 » deux fois) */ retiresJour ? lab(tr('ra.retiresJour', { n: retiresJour }), { 'data-av4-groupe': 'confirmer', 'data-av-retires-jour': String(retiresJour) }) : null}{liste(aConfirmer, 'confirmer')}{plus(aConfirmer.length)}</> : cochesVus.length ? null : vide('a3.o.rienConfirmer')}
     {/* (30 déc.) Un colis marqué « Retiré » qu'aucun achat ne porte : à valider (rien ne prouve la finalisation), sa rangée et « Remettre à retirer ». */}
     {cochesVus.length ? <ListeRangees attrs={{ 'data-av3-liste': 'coches-seuls' }}>{cochesVus.map((c) => { const nomT = (nomTransp && nomTransp(c.transp)) || '';
       return <RangeeAchat key={c.cle} photos={['']} titre={c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('retraits.g.colis'))} transp={c.transp ? { cle: c.transp, nom: nomT } : null} point={c.lieu || ''}
-        etat={{ cle: 'valider', texte: tr('a3.o.confirmer'), ton: 'geste' }} date={c.ms ? jourMs(c.ms) : ''} geste={c.remettre ? <button type="button" className="sb-touche ra-geste" data-av-remettre={c.cle} onClick={c.remettre}>{tr('atel.remettre')}</button> : null}
+        etat={{ cle: 'valider', texte: tr('a3.o.confirmer'), ton: 'geste' }} date={c.ms ? jourMs(c.ms) : ''} dateDite={c.ms ? tr('ra.d.retire', { date: jourMs(c.ms) }) : ''} transpPasLu={!c.transp} geste={c.remettre ? <button type="button" className="sb-touche ra-geste" data-av-remettre={c.cle} onClick={c.remettre}>{tr('atel.remettre')}</button> : null}
         attrs={{ 'data-av-coche-seul': c.cle, 'data-ra-mode': 'confirmer' }}/>; })}</ListeRangees> : null}
   </>);
   const contenuFinalises = (<>
@@ -812,7 +826,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     {probables.length ? <>{lab(tr('a3.o.probablesN', { n: probables.length }), { 'data-av4-groupe': 'probables', 'data-av-groupe-n': String(probables.length) })}
       <p className="av3-probables-pourquoi" data-av-probables-lu={luProbables ? String(luProbables) : ''}>{luProbables ? tr('a3.o.probablesLu', { date: jourMs(luProbables) }) : tr('a3.o.probablesPasLu')}</p>
       {liste(probables, 'probables')}{plus(probables.length)}</> : null}
-    {finalises.length ? <>{lab(tr('a3.o.termines') + ' · ' + nb(finalises.length), { 'data-av4-groupe': 'finalises', 'data-av-groupe-n': String(finalises.length) })}{liste(finalises, 'finalises')}{plus(finalises.length)}</> : vide('a3.rienFinalise')}
+    {finalises.length ? <>{probables.length ? lab(tr('a3.o.termines') + ' · ' + nb(finalises.length), { 'data-av4-groupe': 'finalises', 'data-av-groupe-n': String(finalises.length) }) : null}{liste(finalises, 'finalises')}{plus(finalises.length)}</> : vide('a3.rienFinalise')}
     {ligneRelier}
   </>);
   const bloc = argent && vue === 'annules' ? argent({ ordi, garder: garderBloc, sansNombre: true, caseA: 'annules' }) : null;

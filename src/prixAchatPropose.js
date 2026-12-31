@@ -29,7 +29,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Un achat qui n'a rien coûté (remboursé, annulé, échoué, refusé, retour).
-export const ACHAT_SANS_COUT = /annul|cancel|refus|rembours|retour|suspend|[ée]chou|failed/i;
+export const ACHAT_SANS_COUT = /annul|cancel|refus|rembours|retour|suspend|[ée]chou|failed|refund/i;
 
 const euros = (c) => {
   const n = Math.abs(c);

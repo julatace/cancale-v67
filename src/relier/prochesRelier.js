@@ -84,6 +84,7 @@ function marqueDe_(x, marqueDe) {
 // elements : [{ cle, titre, marque?, taille?, couleur?, photo?, t?, tFrais?, relieAilleurs? }] — tFrais : la date de fraîcheur
 //   (mise en ligne, arrivée, retrait), sinon t.
 // Rend [{ cle, score, morceaux: [{ cle: 'marque'|'modele'|'taille'|'couleur'|'photo', vars }] }], les meilleurs d'abord.
+const msLu = (v) => { const n = v == null || v === '' ? NaN : Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
 export function prochesRelier({ cible, elements, marqueDe, couleursDe, modeleDe = null, maintenant = Date.now(), max = MAX_PROCHES } = {}) {
   if (!cible || !Array.isArray(elements) || typeof marqueDe !== 'function' || typeof couleursDe !== 'function') return [];
   const titreC = String(cible.titre || '');
@@ -130,8 +131,8 @@ export function prochesRelier({ cible, elements, marqueDe, couleursDe, modeleDe 
     // (22 déc., lot achats-ia) LA DATE DE RETRAIT : un article mis en ligne PEU APRÈS le retrait (ou la réception) de l'achat
     // est un bon candidat. Le retrait est porté par le côté ACHAT (`recuMs`), la mise en ligne par le côté ARTICLE (`enLigneMs`),
     // quel que soit le sens de la feuille. Une mise en ligne AVANT le retrait (plus d'un jour) n'ajoute rien.
-    const recuMs = Number.isFinite(Number(cible.recuMs)) ? Number(cible.recuMs) : Number(el.recuMs);
-    const enLigneMs = Number.isFinite(Number(cible.enLigneMs)) ? Number(cible.enLigneMs) : Number(el.enLigneMs);
+    const recuMs = msLu(cible.recuMs) ?? msLu(el.recuMs) ?? NaN;   // (31 déc.) « pas lu » (null) n'est pas 1970 : la feuille disait « arrivé le 1 janv. »
+    const enLigneMs = msLu(cible.enLigneMs) ?? msLu(el.enLigneMs) ?? NaN;
     if (Number.isFinite(recuMs) && Number.isFinite(enLigneMs) && enLigneMs >= recuMs - J) {
       const jr = Math.max(0, (enLigneMs - recuMs) / J);
       score += POIDS_PROCHES.chrono * Math.exp(-jr / POIDS_PROCHES.chronoJours);
