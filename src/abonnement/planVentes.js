@@ -12,6 +12,7 @@
 // ⚠️ « Pas su » ne bride jamais : réponse illisible ⇒ règle libre.
 // ═══════════════════════════════════════════════════════════════════════════
 import { regleVentes, venteHorsPlan, signatureRegle, brideAutres } from '../../api/_lib/plan-regle.js';
+import { cleVue } from './voirComme.js';
 import { suivreAbonnement, abonnementPublie } from './etatAbonnement.js';
 
 const LIBRE = regleVentes(null);
@@ -38,7 +39,7 @@ function poser(r) {
 
 // À l'ouverture (compte VRM connu) : la dernière règle de CET appareil.
 export function demarrerPlan(uid) {
-  _uid = String(uid || '');
+  _uid = uid ? cleVue(uid) : '';
   let lu = null;
   try { lu = JSON.parse(localStorage.getItem(cle(_uid)) || 'null'); } catch (_) { lu = null; }
   poser(lu ? regleVentes(lu) : LIBRE);

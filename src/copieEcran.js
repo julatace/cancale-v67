@@ -42,6 +42,7 @@
 
 import { DRAPEAUX } from './drapeauxRacine.table.js';
 // (1er déc.) L'heure « hh:mm » d'une copie ou d'un instantané (« Vu à 14:05 ») ; '' si l'instant n'est pas su.
+import { vueSansCopie } from './abonnement/voirComme.js';   // (31 déc.) « Voir comme » : ni montrée, ni prise
 export const heureCopie = (t) => { const d = new Date(Number(t) || 0); return Number.isFinite(d.getTime()) && Number(t) > 0 ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ''; };
 // ⚠️ (8 déc., onglets v3 — vidéo de l'iPhone de Julien) LA DISPOSITION DES ÉCRANS fait partie du schéma : une copie prise par
 // une version où l'écran avait D'AUTRES blocs (Aujourd'hui d'avant : « À envoyer », « N° à écrire », Ce matin, le graphique) se
@@ -496,7 +497,7 @@ export function poserStockageCopies(s) { _stock = s; }
 // ── L'INDEX SYNCHRONE (localStorage) : quels écrans ont une copie, et leur cadre ──
 const lsDe = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (_) { return null; } };
 export function lireIndexCopies(owner, ls = lsDe()) {
-  if (!ls || !owner) return {};
+  if (!ls || !owner || vueSansCopie()) return {};
   try { const j = JSON.parse(ls.getItem(PREFIXE_INDEX + (MUT_COMPTE ? '' : propreOwner(owner))) || 'null'); return j && typeof j === 'object' && (MUT_COMPTE || j.owner === String(owner)) ? (j.ecrans || {}) : {}; } catch (_) { return {}; }
 }
 // (30 nov., bugs-iphone) L'index dit-il qu'une copie MONTRABLE de cet écran existe (même jour, même largeur à 2 px) ? Sert
@@ -542,7 +543,7 @@ export function coqueAvecEcran(coqueHtml, html) {
 }
 const _derniere = new Map();
 export async function ecrireCopie(c, stock = stockageCopies()) {
-  if (!c || !c.owner || !ecranCopiable(c.ecran) || c.v !== SCHEMA_COPIE) return false;
+  if (!c || !c.owner || !ecranCopiable(c.ecran) || c.v !== SCHEMA_COPIE || vueSansCopie()) return false;
   const cle = cleCopie(c.owner, c.ecran);
   const empreinte = empreinteTexte(c.html) + '|' + (c.coque ? empreinteTexte(c.coque.html) : '-') + '|' + String(c.build || '');
   if (_derniere.get(cle) === empreinte + c.jour) return true;
@@ -555,7 +556,7 @@ export async function ecrireCopie(c, stock = stockageCopies()) {
 }
 // Lire la copie montrable (null si aucune, d'un autre owner, d'un autre jour, d'une autre largeur).
 export async function lireCopie(owner, ecran, { maintenant = Date.now(), largeur = 0, stock = stockageCopies() } = {}) {
-  if (!owner || !ecranCopiable(ecran)) return null;
+  if (!owner || !ecranCopiable(ecran) || vueSansCopie()) return null;
   const c = await stock.lire(owner, ecran).catch(() => null);
   return copieMontrable(c, { owner, ecran, maintenant, largeur });
 }

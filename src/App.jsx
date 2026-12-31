@@ -1707,6 +1707,8 @@ import { useCalculsOuverts, useCalculsEtat, OffrePasLue, EcranCalculsFerme } fro
 const PassageCalculs = lazySur(() => import("./robot/PassageCalculs.jsx"));   // (24 déc., passage-1999) au passage à l'offre des calculs, le robot refait tout
 import { generationCalculs, suivreGeneration } from "./robot/passage/relance.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 import { useStockOuvert, EcranStockFerme } from "./abonnement/StockFerme.jsx";   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM (gratuit et 9,99 € : fermé, rien de monté)
+import { cleVue, vueSansCopie } from "./abonnement/voirComme.js";
+import { effacerCopiesSiFerme } from "./abonnement/calculsVite.js";   // (31 déc.) offre redescendue : les copies de ses sommes partent
 import { usePorteeApp } from "./abonnement/usePorteeApp.js";   // (24 déc.) 9,99 € Vinted = l'extension seule ; 9,99 € eBay = app restreinte (porteeApp, plan-regle.js)
 import { porteEcranApp, ongletDeRepli, gesteEmailMontre } from "./abonnement/porteApp.js";
 import { EcranOffreExtension } from "./abonnement/OffreExtensionSeule.jsx";
@@ -32112,7 +32114,7 @@ poserOutilsAccueil({ load, save, onCloudReady, lireTout: (q) => lireTout(q), lir
 // (dépôt public), elles sont seulement inutiles et trompeuses pour un autre.
 // Rien de connu ⇒ `false` à l'écran (la phrase neutre « VRM est momentanément
 // indisponible » est vraie pour tout le monde).
-const cleProprioVu = (uid) => 'vrm_proprio_vu_' + String(uid || '');
+const cleProprioVu = (uid) => 'vrm_proprio_vu_' + cleVue(uid);   // (31 déc.) « Voir comme » ne touche pas à ce que CE compte est vraiment
 const PROPRIO_ETAT = { uid: null, v: undefined, p: null };
 function proprietaireMemorise(uid) { try { const v = localStorage.getItem(cleProprioVu(uid)); return v === '1' ? true : v === '0' ? false : null; } catch (_) { return null; } }
 // ⚠️ (22 déc., admin-visible — Julien ne voyait ni « Administration » ni la section « Propriétaire », la base disant bien
@@ -32390,7 +32392,7 @@ function PorteAbonnement({ uid, children }) {
     // l'appareil (src/porteHorsLigne.js) — « sans abonnement » reste un aperçu ;
     // rien n'est réécrit sur l'appareil depuis une supposition.
     const hl = horsLigneActif() ? etatHorsLigne() : null;
-    if (hl && hl.uid === uid && hl.abo) {
+    if (hl && hl.uid === uid && hl.abo && !vueSansCopie()) {   // (31 déc.) pendant « Voir comme », jamais l'offre rangée du propriétaire
       publierAbonnement(hl.abo);
       setBloque(hl.abo.acces === false && hl.abo.lecture !== true); setInfo(hl.abo);
       return () => { mort = true; };
@@ -32402,6 +32404,7 @@ function PorteAbonnement({ uid, children }) {
       //    pas : s'il disait « entre » pendant que la base refuse, il ouvrirait
       //    une app vide (§11).
       publierAbonnement(x);
+      effacerCopiesSiFerme(uid, x);
       try { noterAbonnement(localStorage, uid, x); } catch (_) {}
       const b = x.acces === false && x.lecture !== true;
       setBloque(b); setInfo(x);

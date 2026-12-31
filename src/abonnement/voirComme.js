@@ -27,6 +27,11 @@ export function vueVoirComme(maintenant = Date.now()) {
   if (!VUES_VOIR_COMME.includes(v.vue) || !uid || v.uid !== uid || !(Number(v.jusqua) > maintenant)) { effacer(); return null; }
   return v.vue;
 }
+// (31 déc., Julien : « je vois mon chiffre d'affaires, mes bénéfices, absolument tout ») CE QUI EST GARDÉ SUR L'APPAREIL n'est pas à cette
+// vue : les copies d'écran et l'offre retenue sont celles du propriétaire. `cleVue(uid)` = le nom sous lequel la vue range les siennes ;
+// `vueSansCopie()` = aucune copie n'est montrée ni prise pendant la vue (src/copieEcran.js, src/instantaneEcran.js, src/main.jsx).
+export const cleVue = (uid) => { const v = vueVoirComme(); return v ? String(uid || '') + '~' + v : String(uid || ''); };
+export const vueSansCopie = () => vueVoirComme() !== null;
 // Fin de la vue (ms) ou null.
 export function finVoirComme() {
   try { const v = JSON.parse(localStorage.getItem(CLE_VOIR_COMME) || 'null'); return vueVoirComme() && v ? Number(v.jusqua) : null; } catch (_) { return null; }
