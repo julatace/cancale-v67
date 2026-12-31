@@ -8,6 +8,7 @@
 // deux cartes. Un point à un seul colis : la carte seule, glisser à gauche = « Retiré » (décision du 27 déc.).
 import React from 'react';
 import { tr } from '../../i18n/index.js';
+import { observerTaille } from '../../tailleObservee.js';
 import { parLimite } from '../../colis/gestesRetrait.js';
 
 const calme = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
@@ -30,7 +31,7 @@ export function PilePoint({ items, limiteDe, rendre, attrs = {} }) {
   // Une mesure par image au plus ; un colis retiré (ou rendu) la refait : la barre et « 2 / 5 » disent toujours ce qui est à l'écran.
   const suivre = () => { if (image.current) return; image.current = requestAnimationFrame(() => { image.current = 0; lire(); }); };
   React.useLayoutEffect(() => { lire(); }, [n]);
-  React.useEffect(() => { const r = rail.current; if (!r || typeof ResizeObserver !== 'function') return undefined; const o = new ResizeObserver(suivre); o.observe(r); return () => { o.disconnect(); if (image.current) cancelAnimationFrame(image.current); image.current = 0; }; }, [n > 1]);
+  React.useEffect(() => { const arret = observerTaille([rail.current], lire); return () => { arret(); if (image.current) cancelAnimationFrame(image.current); image.current = 0; }; }, [n > 1]);
   if (n < 2) return <div className="apt-pile" role="list" data-noswipe="1" {...attrs}>{l.map((x) => rendre(x, eteLot.current ? { bouton: true } : {}))}</div>;
   const vu = Math.min(i, n - 1);
   const aller = (k) => { const r = rail.current, c = r && r.children[Math.min(n - 1, Math.max(0, k))]; if (c) r.scrollTo({ left: c.offsetLeft - r.children[0].offsetLeft, behavior: calme() ? 'auto' : 'smooth' }); };
