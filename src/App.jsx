@@ -1558,8 +1558,8 @@ import { AideEcran as AideEcranBase, CentreAide as CentreAideBase } from "./comp
 import { REGLAGES_AIDE } from "./aideEcrans.js";   // (10 déc., main-vert) la liste seule : src/aideFiches.js arrive avec la feuille du « ? »
 import { LIENS_PROFONDS as LIENS_REGLAGES, rangeeDeSection } from "./parametres/categories.js";
 import { ecranActuel, vueDuSite, ecranRedirige } from "./liensEcrans.js";
-import { siteMessagesDuLien, demanderConversation, demanderSiteMessages, leverSiteMessages } from "./messagesSiteLien.js";
-import { notifRecue, prendreNotif, effacerNotif } from './notifEnAttente.js';   // (31 déc., v19) une notification touchée n'est jamais perdue   // (19 déc., clic partout) le site d'un lien vers Messages   // (13 déc., fix-liens-13dec) jamais un lien vers un écran d'avant ; `site=` ⇒ la vue du site   // (15 nov.) chaque réglage nommé a son lien `?tab=settings&reglage=X`
+import { siteMessagesDuLien, demanderConversation, demanderSiteMessages, leverSiteMessages } from "./messagesSiteLien.js";   // (19 déc., clic partout) le site d'un lien vers Messages   // (13 déc., fix-liens-13dec) jamais un lien vers un écran d'avant ; `site=` ⇒ la vue du site   // (15 nov.) chaque réglage nommé a son lien `?tab=settings&reglage=X`
+import { notifRecue, prendreNotif } from './notifEnAttente.js';   // (31 déc., v19) une notification touchée n'est jamais perdue
 import { poserTraductionComptes } from "./comptesLies.js";   // (19 déc., clic partout) « Compte non identifié » dans la langue de l'app
 import { InfoPop as InfoPopBase, PuceProposition as PucePropositionBase } from "./composants/InfoPop.jsx";   // (9 nov., lot AI) une ligne courte + sa pop-up
 import { NoteSatisfaction } from "./composants/NoteSatisfaction.jsx";   // (9 nov.) « VRM t'aide-t-il ? » en bas de Ma journée
@@ -34076,16 +34076,15 @@ function AppCoeur() {
     // (24 déc., nouveau-client D3) L'offre choisie sur /tarifs (`?offre=<cle>`) est captée AVANT de nettoyer l'adresse : posée et
     // l'écran des offres ouvert dessus (après l'inscription, le client revient sur SON offre). Jamais un paiement : SON toucher reste.
     let offreCaptee=null; try{ offreCaptee=capterOffreDeLAdresse(); }catch(_){ offreCaptee=null; }
-    const dansLAdresse=new URLSearchParams(window.location.search).has('tab');
-    goto(window.location.search);
-    if(dansLAdresse) effacerNotif(); else reprendreNotif();
-    document.addEventListener('visibilitychange',auRetour);
+    const adresse0=window.location.search;
+    goto(adresse0);
     if(offreCaptee){ setTimeout(()=>{ try{ ouvrirOffres(offreCaptee); }catch(_){} }, 0); }
     const onMsg=(e)=>{ if(e.data&&e.data.type==='open-url'&&e.data.url){ if(!notifRecue(e.data.jeton)) return; try{ goto(new URL(e.data.url,window.location.origin).search); }catch(_){}} };
     // (31 déc., v19) La notification touchée pendant que l'app s'ouvrait ou se rechargeait : son adresse, rangée par le service worker,
-    // est prise une fois — au montage (l'adresse de la page l'emporte), puis à chaque retour à l'écran (src/notifEnAttente.js).
-    const reprendreNotif=()=>{ if(document.visibilityState!=='visible') return; prendreNotif().then((u)=>{ if(!u) return; try{ goto(new URL(u,window.location.origin).search); }catch(_){} }); };
+    // est prise une fois — au montage (sauf si c'est déjà l'adresse ouverte), puis à chaque retour à l'écran (src/notifEnAttente.js).
+    const reprendreNotif=()=>{ if(document.visibilityState!=='visible') return; prendreNotif().then((u)=>{ if(!u||u==='/'+adresse0) return; try{ goto(new URL(u,window.location.origin).search); }catch(_){} }); };
     const auRetour=()=>{ if(document.visibilityState==='visible') setTimeout(reprendreNotif,500); };
+    reprendreNotif(); document.addEventListener('visibilitychange',auRetour);
     if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',onMsg);
     // (31 oct.) Un écran qui n'a pas `setTab` (le journal des emails) y mène par
     // un événement — seulement vers un onglet connu.

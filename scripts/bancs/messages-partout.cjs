@@ -208,9 +208,9 @@ const ouverte = (conv) => { const b = [...document.querySelectorAll('[data-fils-
       await pg.goto('https://vrm.center' + lien(C2, A), { waitUntil: 'domcontentloaded' });
       dit(!!(await attendreQue(pg, ouverte, C2, 30000)), `P6 ${nom} : app fermée ⇒ la conversation est ouverte`);
       if (mobile) await photo(pg, `notif-${nom}`);
-      // (b) l'app se recharge au retour de l'arrière-plan : le service worker a rangé l'adresse, la page repart de « / ».
+      // (b) l'app se recharge au retour de l'arrière-plan : le service worker a rangé l'adresse, la page repart de l'écran d'avant.
       const ranger = (u) => pg.evaluate(async (url) => { const c = await caches.open('vrm-hl-notif'); await c.put('/__vrm_notif_attente__', new Response(JSON.stringify({ url, jeton: 'j' + Math.random(), at: Date.now() }))); }, u);
-      await ranger(lien(CB, B)); await pg.goto('https://vrm.center/', { waitUntil: 'domcontentloaded' });
+      await ranger(lien(CB, B)); await pg.goto('https://vrm.center/?tab=journee', { waitUntil: 'domcontentloaded' });
       dit(!!(await attendreQue(pg, ouverte, CB, 30000)), `P6 ${nom} : app rechargée au retour ⇒ la conversation est ouverte (l’adresse rangée)`);
       // (c) app déjà ouverte, sur une autre vue, la conversation au-delà des 60 premières de son compte.
       await pg.goto('https://vrm.center/?tab=messages&site=vinted', { waitUntil: 'domcontentloaded' });
