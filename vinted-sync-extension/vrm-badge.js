@@ -7795,10 +7795,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (p && ['coffre', 'brouillon', 'supprimee', 'enligne'].includes(p.derniere)) return TU('rs_arretee', { e: TU('rs_e_' + p.derniere) });
     return TU('rs_arretee_avant');
   }
-  function atelierEtatHtml() {
+  function atelierEtatHtml(s) {   // <pilule-regle> 1 : la série seule (pop-up de la pastille) · 2 : sans elle (la liste)
     const a = listes && listes.atelier;
-    const pr = atelierProgHtml() + repubAFinirHtml();
-    if (!a || !Array.isArray(a.ids)) return pr;
+    const pr = s === 1 ? '' : atelierProgHtml() + repubAFinirHtml();
+    if (s === 2 || !a || !Array.isArray(a.ids)) return pr;
     const toutes = (listes.annonces && listes.annonces.toutes) || [];
     const live = (() => { const m = modifDuCompte6(); return m && m.sorte === 'republier' && m.modif ? m : null; })();
     return pr + serie18Html(a, toutes, live);
@@ -7845,17 +7845,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       return `<li data-etape="${k}" data-etat="${fait ? 'faite' : c ? 'cours' : 'attente'}" class="${fait ? sr18Neuf('e:' + id + ':' + k).trim() : ''}"${c ? ' aria-current="step"' : ''}><span class="sr18-pt" aria-hidden="true">${fait ? SR18_OK : ''}</span><b>${esc(TU('m3_e_' + k))}</b>${q ? `<small>${q}</small>` : ''}</li>`; }).join('')}</ol>`;
   }
   // ══ 30 déc. (<serie-une-place>, Julien, photo : « c'est marqué ce qui a été fait 2 fois, c'est des doublons ») ═════════════
-  //  Avant : le N° 269 était en héros « En pause : Vinted vérifie », coché ✓ dans la file ET « En ligne ✓ » dans « Faites » —
-  //  trois places, deux états contraires. La vérité (fond, `atelierVerifAvantSuite`) : l'annonce NEUVE du N° 269 est créée
-  //  (`etape: 'fait'`) mais Vinted la tient masquée (`is_hidden` LU) ; la SÉRIE attend, aucun article n'est « en cours ».
   //  LOI : un article = UNE place (sa vignette ; le détail, ouvert, la REMPLACE) et UN état, calculé une fois (`etatDe`) :
   //  fait (en ligne) · verif (republié, Vinted vérifie) · cours · prevue · prochaine · arret · attente. La ligne du haut dit ce
   //  que fait la série (une phrase courte, sans répéter de N°) et porte le même état que la vignette qu'elle désigne.
   //  Banc : scripts/bancs/ext-repub-carte-une.cjs.
-  //  30 déc. (2e jet, Julien : « pas encore parfait ») — UNE composition pour tous les états : l'en-tête (Republication · 2 sur 6,
-  //  « Arrêter »), la barre en segments, la RANGÉE HÉROS (la photo, le nom, SA pastille d'état, UNE phrase, la ligne de ce qui est
-  //  fait, le geste à droite — en dessous sur téléphone), l'avis calme « ne touche à rien », la file de vignettes (une touche montre
-  //  l'article dans la rangée héros), le détail en rangée de bas de carte. Le N° vit sur SA vignette (un article, un N°).
+  const PL6 = () => globalThis.VRM_PILULE;
   function serie18Html(a, toutes, live) {
     const P = (id) => (a.paires && a.paires[id]) || null;
     const et = (id) => (P(id) ? P(id).etape : 'attente');
@@ -8085,7 +8079,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const pourquoi = `<details class="rq9-d rq9-pq" data-rq8-pourquoi><summary><b>${esc(TU('rq8_pourquoi'))}</b></summary><p class="note5">${esc(TU('g6_atelier_ordre'))}</p><p class="note5">${esc(TU('rq8_pq_photos'))}</p>${rs ? `<p class="note5" data-rq8-recap-detail>${esc(recapTxt)}${rs.absente ? ' · ' + esc(TU('g6_verif_absentes', { n: rs.absente })) : ''}${rs.pasVerifie ? ' · ' + esc(TU('g6_verif_pas', { n: rs.pasVerifie })) : ''}</p>` : ''}${Object.values(V).filter((v) => v && v.etat === 'pas-verifie' && v.raison).slice(0, 2).map((v) => `<p class="note5">${esc(v.raison)}</p>`).join('')}</details>`;
     const prog = g.progConf ? `<div class="conf5" role="alertdialog" data-atelier-prog-confirme="${esc(String(atDe6(g.at) || ''))}"><p class="prog6-q">${esc(phraseProg6(g.ids.length, atDe6(g.at), { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }))}</p><div class="pied6 prog6-pied"><button type="button" class="vu-btn" data-atelier-prog-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-atelier-prog-oui${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_confirmer'))}</button></div></div>` : '';
     const libelle = g.quand === 'programmer' ? TU('g6_programmer_btn') : g.ids.length === 1 ? TU('rqv_republier') : TU('rq8_titre_n', { n: L.length || g.ids.length });
-    const pied = g.progConf ? '' : `<div class="rq9-pied"><button type="button" class="rq9-lien" data-geste-fermer>${esc(TU('ra_annuler'))}</button><button type="button" class="rq9-plein" data-atelier-lancer${ferme ? ` disabled aria-describedby="rq8-pourquoi-ferme"` : ''}>${esc(libelle)}</button></div>`;
+    const pied = g.progConf ? '' : `${PL6() ? PL6().avant(g) : ''}<div class="rq9-pied"><button type="button" class="rq9-lien" data-geste-fermer>${esc(TU('ra_annuler'))}</button><button type="button" class="rq9-plein" data-atelier-lancer${ferme ? ` disabled aria-describedby="rq8-pourquoi-ferme"` : ''}>${esc(libelle)}</button></div>`;
     return `<section class="geste6 rq8 rq9" data-geste="atelier" data-rq8 role="dialog" aria-modal="true" aria-label="${esc(TU('rqv_titre', { n: g.ids.length }))}"${g.direct ? ' data-repub-direct' : ''}><div class="rq9-carte"><button type="button" class="rqv-x" data-geste-fermer data-rqv-croix aria-label="${esc(TU('m3_fermer'))}">×</button>${plusieurs ? '' : `<p class="rq9-sur">${esc(titreAtelier6(g))}</p>`}${tete}${ligneVerif}${etat}${blocs}${articles}${pourquoi}${prog}${pied}</div></section>`;
   }
   // Le contrôle avant de lancer (fond : `verifierRepub`) ; `ids` vides ⇒ seulement recalculer pour la file actuelle.
@@ -8664,7 +8658,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const exportBas = site === 'vinted' && !(exportEtat6 && ['cours', 'coupe', 'ko'].includes(exportEtat6.etat));
     const tete9 = site === 'vinted' && carte.hasAttribute('data-grand');
     const n6d9 = tete9 ? ligneN.slice(ligneN.indexOf('<span class="n6-d">'), ligneN.lastIndexOf('</div>')) : '';   // la vue et SES colonnes rejoignent la barre d'outils
-    const haut = (pubV && ['vinted', 'leboncoin', 'vestiaire'].includes(site) ? pubV.html() : '') + (depotBas ? '' : depotH) + (tete9 ? regarderAnn9(a, toutes, gestes) : '') + (tete9 ? outils.replace('<details class="act9"', n6d9 + '<details class="act9"') : outils) + vcPasAppris + aussiIciHtml6() + miniIciHtml6() + conf + res + (site === 'leboncoin' ? lbcRepubHtml6() : '') + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + (site === 'vinted' ? (tete9 ? '' : qualiteHtml6(a)) + (exportBas ? '' : exportHtml6()) : '') + (n6d9 ? ligneN.replace(n6d9, '') : ligneN);
+    const haut = (pubV && ['vinted', 'leboncoin', 'vestiaire'].includes(site) ? pubV.html() : '') + (depotBas ? '' : depotH) + (tete9 ? regarderAnn9(a, toutes, gestes) : '') + (tete9 ? outils.replace('<details class="act9"', n6d9 + '<details class="act9"') : outils) + vcPasAppris + aussiIciHtml6() + miniIciHtml6() + conf + res + (site === 'leboncoin' ? lbcRepubHtml6() : '') + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml(PL6() ? 2 : 0) + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + (site === 'vinted' ? (tete9 ? '' : qualiteHtml6(a)) + (exportBas ? '' : exportHtml6()) : '') + (n6d9 ? ligneN.replace(n6d9, '') : ligneN);
     const bas = (depotBas || exportBas) ? `<div class="bas5" data-ann-bas-page>${depotBas ? depotH : ''}${exportBas ? exportHtml6() : ''}</div>` : '';
     if (!vus.length) return haut + (toutes.length ? vide12('annonces', 'sx_ann_filtre', '', versTout12('annonces'), 'data-annonces-filtre="0"') : site !== 'vinted' ? `<div class="val gris vide6" data-annonces-filtre="0">${esc(TU('a_aucune'))}</div>` : a.lu ? vide12('annonces', 'sx_ann_vide', 'sx_ann_vide_d', pageMontree6('publier', e) ? b12('data-onglet-b="publier"', 'ann9_creer') : '', 'data-annonces-filtre="0"') : pasLu12('annonces', 'sx_ann_non', 'data-annonces-filtre="0"', pageMontree6('publier', e))) + bas + actions;
     if (annVue === 'grille') {
@@ -9387,7 +9381,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     racine.querySelectorAll('[data-ann-geste]').forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; annPlusOuvert = false; gesteAnn6(b.getAttribute('data-ann-geste')); }));
     function gesteAnn6(k) {
       annActionPre = '';
-      const ids = [...annSel];
+      const ids = (k === 'republier' || k === 'republier_direct') && PL6() ? PL6().trier([...annSel], listes, (t) => { annResultat = { ok: false, texte: t }; rendre(); }) : [...annSel];
       if (!k || !ids.length) return;
       // Les gestes en série passent par leurs chemins GARDÉS : l'atelier Republier et la baisse de VRM (sur SON
       // clic là-bas), le parcours des favoris de la carte. Jamais de suppression en série.
@@ -13142,7 +13136,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${['annonces', 'ventes'].map((k) => montrer9(k, e) ? nav(k) : '').join('')}${montrer9('achats', e) ? nav('achats', 'ordi7') : ''}${(montrer9('messages', e) ? nav('messages') : montrer9('favoris', e) ? nav('favoris') : '')}${!LISTES && (!e || e.plateforme === 'vinted') && !tel10() ? nav('automatisations', 'ordi7') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
-          <h1 data-vx-titre>${esc(cle === 'regleoffres' ? nomPage6(cle) : cle === 'automatisations' && autoGroupe === 'tout' ? nomPage6(cle) : ici9 !== 'aide' && NAV9[ici9] ? nomPage6(ici9) : cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : ongletListe === 'publier' ? TU('ann9_creer') : nomPage6(ici9 === ongletListe ? cle : ici9))}</h1>${aideDePage12()}<button type="button" class="ch12-m" data-ch12-ouvrir aria-haspopup="dialog" aria-label="${esc(TU('sx_chercher'))}">${LOUPE12}</button>${puce8()}${pastille9(e, nom, hors6)}${comptesMenuHtml(e, nom)}
+          <h1 data-vx-titre>${esc(cle === 'regleoffres' ? nomPage6(cle) : cle === 'automatisations' && autoGroupe === 'tout' ? nomPage6(cle) : ici9 !== 'aide' && NAV9[ici9] ? nomPage6(ici9) : cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : cle === 'parametres' && parSous && parTitre9 ? parTitre9 : ongletListe === 'publier' ? TU('ann9_creer') : nomPage6(ici9 === ongletListe ? cle : ici9))}</h1>${aideDePage12()}<button type="button" class="ch12-m" data-ch12-ouvrir aria-haspopup="dialog" aria-label="${esc(TU('sx_chercher'))}">${LOUPE12}</button>${puce8()}${pastille9(e, nom, hors6)}${PL6() && !hors6 ? PL6().html(listes, e, () => atelierEtatHtml(1), rendre) : ''}${comptesMenuHtml(e, nom)}
           ${venduCol9(cle, 'vj6 vj6-t')}<span class="esp6"></span>${hors6 ? '' : `<button type="button" class="maj6" data-vx-maj data-lu="${lu || ''}"${relire11Vol ? ' data-vol aria-busy="true"' : ''}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>${esc(relire11Vol ? TU('rl11_vol') : ditRelire11(lu) ? ditRelire11(lu) : lu ? TU('v6_mis_a_jour', { quand: depuis(lu) || '' }) : TU('v6_mettre_a_jour'))}</span></button>`}
           <button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
         <div class="corps6" data-defil="corps6" data-corps-page="${esc(cle)}${compteVu ? '-compte' : ''}">${compteVu ? compteVuHtml(e) : (extras || '') + corps}</div>${ile || ''}
