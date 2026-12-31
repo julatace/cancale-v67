@@ -30,15 +30,15 @@ export function FeuilleFiltres({ ouverte, onFermer, sites = [], site = 'tous', o
       <BlocFiltre titre={tr('v4a.etat')} attrs={{ 'data-af-section': 'etat', 'data-ad-v4-r': 'etat' }}>
         <GrilleFiltre simple colonnes={etats.length === 4 ? 2 : 3} choisis={[etat]} onToucher={onEtat} libelle={tr('v4a.etat')} options={etats.map((o) => ({ cle: o.cle, libelle: o.libelle, n: o.n != null ? o.n : null, attrs: { 'data-ad-v4-choix-cle': o.cle } }))}/>
       </BlocFiltre>
-      {facettes}
-      <BlocFiltre titre={tr('v4a.anciennete')} attrs={{ 'data-af-section': 'anciennete', 'data-ad-v4-r': 'anciennete' }}>
-        <GrilleFiltre simple colonnes={3} choisis={[anciennete]} onToucher={onAnciennete} libelle={tr('v4a.anciennete')} options={anciennetes.map((o) => ({ cle: o.cle, libelle: o.libelle, n: o.n != null ? o.n : null, attrs: { 'data-ad-v4-choix-cle': o.cle } }))}/>
-      </BlocFiltre>
       {/* (31 déc.) « Avec favoris », « Sans favoris » : la rangée au-dessus de la liste porte le rangement et le tri, ils sont ici. */}
       {favoris && favoris.length ? <BlocFiltre titre={tr('va.favoris')} attrs={{ 'data-af-section': 'favoris' }}>
         <GrilleFiltre colonnes={2} choisis={favoris.filter((p) => p.presse).map((p) => p.cle)} onToucher={(k) => { const p = favoris.find((x) => x.cle === k); if (p) p.onClick(); }} libelle={tr('va.favoris')}
           options={favoris.map((p) => ({ cle: p.cle, libelle: p.lib, n: p.n, attrs: { 'data-ad-puce': p.cle, 'data-ad-puce-n': String(p.n) } }))}/>
       </BlocFiltre> : null}
+      {facettes}
+      <BlocFiltre titre={tr('v4a.anciennete')} attrs={{ 'data-af-section': 'anciennete', 'data-ad-v4-r': 'anciennete' }}>
+        <GrilleFiltre simple colonnes={3} choisis={[anciennete]} onToucher={onAnciennete} libelle={tr('v4a.anciennete')} options={anciennetes.map((o) => ({ cle: o.cle, libelle: o.libelle, n: o.n != null ? o.n : null, attrs: { 'data-ad-v4-choix-cle': o.cle } }))}/>
+      </BlocFiltre>
       {onRegroupe ? <BlocFiltre titre={tr('va.regrouper')} attrs={{ 'data-af-section': 'regrouper' }}><ChoixRegroupe valeur={regroupe} onChoix={onRegroupe}/></BlocFiltre> : null}
       {!facettes && sites.length > 1 ? <>
         <p className="n-v4a-lab">{tr('v4a.site')}</p>

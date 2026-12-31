@@ -58,5 +58,7 @@ export default {
   "va.br.retire": "Entfernt. Er kommt zurück, wenn Vinted ihn noch zeigt.",
   "va.aRepublier": "Neu einstellen",
   "va.regrouperCourt": "Gruppieren",
-  "va.br.verifier": "Öffne {noms}: auf Vinted gelöscht, verschwindet er hier.",
+  "va.br.verifier": "Öffne {noms} auf Vinted: VRM sieht, ob es sie noch gibt.",
+  "va.br.sansTitre": "Entwurf ohne Titel",
+  "va.br.vide": "Leerer Entwurf",
 };

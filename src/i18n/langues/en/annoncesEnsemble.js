@@ -58,5 +58,7 @@ export default {
   "va.br.retire": "Removed. It comes back if Vinted still shows it.",
   "va.aRepublier": "To relist",
   "va.regrouperCourt": "Group",
-  "va.br.verifier": "Open {noms}: if deleted on Vinted, it leaves here.",
+  "va.br.verifier": "Open {noms} on Vinted: VRM will see if they still exist.",
+  "va.br.sansTitre": "Untitled draft",
+  "va.br.vide": "Empty draft",
 };

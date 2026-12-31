@@ -63,6 +63,7 @@ import AnnoncesTableau from './AnnoncesTableau.jsx';   // (19 nov. soir) l'ordin
 import { Glyphe } from '../icones.jsx';
 import { groupesParCompte, articlesAffiches, lireReplis, ecrireReplis } from './annoncesComptes.js';
 import { ETATS_FILTRE } from '../../articles/modele.js';   // (7 déc.) un article sous les seuls comptes où il est dans l'état du segment
+import { observerTaille } from '../../tailleObservee.js';
 import { BadgeLectureSeule } from '../../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte)   // (20 nov.) la liste divisée par compte
 import { CarteAnnonce, RangeeArticle, lireVueTel, ecrireVueTel, traceDe, texteTrace, seulementBloque, ebayTermineeSeule, bandeauDe, tailleDansTitre } from './AnnoncesCartes.jsx';   // (21 nov.) la grille « Dressing »
 import { depuisMaj } from '../TableauTravail.jsx';
@@ -358,10 +359,9 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     const d = refPilules.current; if (!d) return undefined;
     const mesurer = () => { const trop = d.scrollWidth > d.clientWidth + 1; const v = !trop ? '' : (d.scrollLeft + d.clientWidth >= d.scrollWidth - 2 ? 'fin' : 'milieu'); setPilulesDeborde((x) => (x === v ? x : v)); };
     mesurer();
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(mesurer) : null;
-    if (ro) { ro.observe(d); for (const c of d.querySelectorAll('[data-eg-segment]')) ro.observe(c); }
+    const finTaille = observerTaille([d, ...d.querySelectorAll('[data-eg-segment]')], mesurer);
     d.addEventListener('scroll', mesurer, { passive: true });
-    return () => { if (ro) ro.disconnect(); d.removeEventListener('scroll', mesurer); };
+    return () => { finTaille(); d.removeEventListener('scroll', mesurer); };
   });
   const listeVue = React.useMemo(() => {
     let l = liste;
@@ -949,7 +949,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     selection={A ? { cochee: sel.has(a.cle), cochable: cochable(a), onBascule: () => basculer(a) } : null}
     attrs={{ 'data-eg-article': a.cle, 'data-eg-sites': a.sites.join(','), 'data-eg-numero': a.numero || '', 'data-eg-coche': A ? (sel.has(a.cle) ? '1' : '0') : undefined, 'data-eg-compte': compteParCle.get(a.cle) || 'tous' }}/>;
   const rendreListe = (l, g = null) => { const A0 = g ? {} : { 'data-eg-groupe': 'tous', 'data-eg-groupe-n': String(l.length) }; return (vueG
-    ? <div className="n-v4a-grille"><section className="n-ad-section" {...A0}><GrilleInventaire items={l} cle={(a) => a.cle} rendu={(a, i, rv) => caseTel(a, rv)} colonnesTel={3} gap={10} corps={44} revele={!g && enArrivee} attrs={{ 'data-ad-grille': g ? g.cle : 'tous' }}/></section></div>
+    ? <div className="n-v4a-grille"><section className="n-ad-section" {...A0}><GrilleInventaire items={l} cle={(a) => a.cle} rendu={(a, i, rv) => caseTel(a, rv)} colonnesTel={3} gap={8} corps={44} revele={!g && enArrivee} attrs={{ 'data-ad-grille': g ? g.cle : 'tous' }}/></section></div>
     : <div className="n-v4a-liste"><section className="n-ad-section" {...A0}><GrilleInventaire items={l} {...geoCarteTel(!!A)} cle={(a) => a.cle} rendu={(a, i, rv) => rangeeTel(a, compteParCle.get(a.cle) || 'tous', rv, null, true)} revele={!g && enArrivee} className="n-ar-liste" attrs={{ 'data-ad-forme': formeRangee, 'data-ad-liste-compte': g ? g.cle : 'tous' }}/></section></div>); };
   const groupesVus = regroupe && grouper && !A ? grouper(listeVue, regroupe) : null;
   const listeV4 = <div data-eg-liste="" data-eg-groupes={groupesVus ? String(groupesVus.length) : '1'} data-ad-liste={vueG ? 'grille' : 'liste'} data-inv-arrivee={enArrivee ? '1' : undefined}>
@@ -968,7 +968,8 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     ...(priorite ? [{ cle: 'arepublier', lib: tr('va.aRepublier'), v: nb(priorite.n), actif: filtre.etat === 'arepublier', onClick: () => basculerEtat('arepublier'), attrs: { 'data-eg-segment': 'arepublier', 'data-eg-segment-n': Number.isFinite(priorite.n) ? String(priorite.n) : undefined } }] : []),
     { cle: 'masquees', lib: tr('va.masquees'), v: E ? nb(E.masquees) : null, actif: filtre.etat === 'masquees', onClick: () => basculerEtat('masquees'), attrs: { 'data-eg-segment': 'masquees', 'data-eg-segment-n': E && E.masquees != null ? String(E.masquees) : undefined } },
   ];
-  const bande = !A && !jamaisLu && ensemble !== undefined ? <BandeEnsemble cases={casesEns} attente={articles === undefined} onDetail={grouper ? () => setV4Detail(true) : null}/> : null;
+  // Sur « Brouillons » elle se tait : ses chiffres sont ceux des annonces en ligne.
+  const bande = !A && !jamaisLu && ensemble !== undefined && filtre.etat !== 'apublier' ? <BandeEnsemble cases={casesEns} attente={articles === undefined} onDetail={grouper ? () => setV4Detail(true) : null}/> : null;
   // La répartition : sur la liste de l'écran (état, comptes, filtres posés) ; toucher une ligne = filtrer (marque, taille, compte) ou ranger.
   const repartition = v4Detail && grouper ? Object.fromEntries(['marque', 'taille', 'compte', 'prix', 'anciennete'].map((k) => [k, grouper(liste, k)])) : null;
   const choisirGroupe = (g) => { setV4Detail(false);
@@ -1099,7 +1100,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     <FeuillePlus ouverte={v4Plus} onFermer={() => setV4Plus(false)} groupes={plusGroupes}/>
     <FeuilleV4 ouverte={v4Baisses} onFermer={() => setV4Baisses(false)} titre={tr('v4a.baisses')} attrs={{ 'data-ad-v4-baisses-feuille': '' }}>{baisses ? baisses.contenu : null}</FeuilleV4>
     <FeuilleRepartition ouverte={v4Detail} onFermer={() => setV4Detail(false)} repartition={repartition} onChoisir={choisirGroupe} note={liste.length && !enL ? (etatsV4.concat(anciennetesV4).find((o) => o.cle === filtre.etat) || {}).libelle || '' : ''}
-      bas={froides && (filtre.etat === 'enligne' || filtre.etat === 'toutes') ? froides : null}/>
+      haut={froides && (filtre.etat === 'enligne' || filtre.etat === 'toutes') ? froides : null}/>
   </>;
   return (
     <>

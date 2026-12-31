@@ -42,6 +42,7 @@ import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la f
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';
 import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, VideV4, SilhouetteV4, VignetteVenteV4 } from '../v4.jsx';   // (17 déc.) la vignette d'une vente : partagée avec l'onglet d'un site
+import { LigneAlerte } from '../v3.jsx';
 import { AvertAnnulation } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule)
 // (17 déc., lot-annule) « Vendu cette semaine » part du lundi 0 h (la règle `debutPeriode` d'App.jsx) : l'avertissement aussi.
 const debutSemaineLocale = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
@@ -1180,8 +1181,10 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
               la carte des colis, que la maquette v4 (9 déc.) ne pose plus : la rangée avait disparu d'Aujourd'hui sans décision. Elle
               revient ICI, sous les ventes comme les lignes eBay (rien ne pousse le haut), seulement s'il y a des articles à republier ;
               le nombre est celui de la publication d'Annonces (`src/republierPriorite.js`), rien n'est recompté. */}
-          {aRepublier && aRepublier.n > 0 ? <Rangee icone={<Icon name="sync" size={22}/>} titre={tr('prio.journee.art', { n: aRepublier.n })}
-            fin="chevron" onClick={aRepublier.ouvrir} attrs={{ 'data-prio-journee': String(aRepublier.n) }}/> : null}
+          {/* (31 déc., photo de Julien) Une rangée nue, hors de tout cadre : carrée, collée sous « N comptes pas à jour », texte au bord. La même
+              ligne que sa voisine (`LigneAlerte`), avec un vrai espace entre les deux. */}
+          {aRepublier && aRepublier.n > 0 ? <LigneAlerte className="n-j-republier" icone={<Icon name="sync" size={15}/>} texte={tr('prio.journee.art', { n: aRepublier.n })}
+            lien="chevron" onClick={aRepublier.ouvrir} attrs={{ 'data-prio-journee': String(aRepublier.n), 'data-v3-alerte-feuille': '' }}/> : null}
           {/* (9 déc.) Ce mois · Bénéfice · Par site · l'essentiel en liste : chargés à part, en bas (rien au démarrage, rien ne bouge). */}
           <React.Suspense fallback={null}><AujourdhuiV4Plus chiffres={chiffres} lu={lu} objectif={objectif} comptes={comptes} stats2={stats2} offresSR={offresSR} pret={pret} n={n} nRet={nRet} nGeste={ebayExp ? nEbayExp : null}
             montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits} courbe={courbe}/></React.Suspense>

@@ -58,5 +58,7 @@ export default {
   "va.br.retire": "Quitado. Vuelve si Vinted aún lo muestra.",
   "va.aRepublier": "Por republicar",
   "va.regrouperCourt": "Agrupar",
-  "va.br.verifier": "Abre {noms}: si se borró en Vinted, sale de aquí.",
+  "va.br.verifier": "Abre {noms} en Vinted: VRM verá si aún existen.",
+  "va.br.sansTitre": "Borrador sin título",
+  "va.br.vide": "Borrador vacío",
 };

@@ -274,7 +274,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                   nouveau-vendeur), par une boîte insécable ; le TEXTE reste le même, espaces ordinaires (banc studio-photo) */}
               {/* (17 déc., revue des actions groupées) En sélection, le titre prend toute la largeur ; la taille descend en ligne 2, après la plaque
                   (« Adidas Samba blanche ·… » coupait la taille). */}
-              <span className="n-ar-titre" id={idRangee + 't'}><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre ? titreSansTaille(a.titre, a.taille) : tr('egalite.sansTitre')}</span>
+              <span className="n-ar-titre" id={idRangee + 't'}><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre ? titreSansTaille(a.titre, a.taille) : tr(brouillon ? (a.photo ? 'va.br.sansTitre' : 'va.br.vide') : 'egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu && !brouillon ? '' : undefined} style={a.numPasSu && !brouillon ? { visibility: 'hidden' } : undefined}>
                 <EmplacementN a={a} selection={selection} onNumero={onNumero} enSaisie={saisieN} onSaisie={setSaisieN}/>
                 {/* (23 déc., offres-v3 — Julien : « le 37 jours, j'aime pas », « le 47 favoris, mets-le en filtre ») La petite carte dit

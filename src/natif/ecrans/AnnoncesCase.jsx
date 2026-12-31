@@ -41,7 +41,7 @@ export function CaseAnnonce({ a, comptes = null, euros, etat = '', brouillon = n
       </span>
       <span className="g3-l"><span className="g3-prix" data-ad-prix={a.prix != null ? '1' : '0'} data-ad-prix-v={a.prix != null ? String(a.prix) : ''}><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.prix != null ? euros(a.prix) : '—'}</span>
         {onGestes && !selection ? <button type="button" className="g3-plus" data-ad-gestes={a.cle} aria-label={tr('egalite.d.gestes', { titre: a.titre || '' })} onClick={(e) => { e.stopPropagation(); onGestes(a); }}><Glyphe nom="more" taille={18}/></button> : null}</span>
-      <span className="g3-b">{comptes && comptes.length ? <MotCompte comptes={comptes} taille={14}/> : <span className="ens-cpt-t">{bas || (a.taille ? tr('listes.phrase.taille', { v: a.taille }) : '\u00a0')}</span>}</span>
+      <span className="g3-b">{comptes && comptes.length ? <MotCompte comptes={comptes} taille={13}/> : <span className="ens-cpt-t">{bas || (a.taille ? tr('listes.phrase.taille', { v: a.taille }) : '\u00a0')}</span>}</span>
     </div>
   );
 }

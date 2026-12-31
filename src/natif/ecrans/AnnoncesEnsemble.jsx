@@ -82,18 +82,18 @@ function Colonnes({ titre, groupes, onChoisir }) {
   );
 }
 
-export function FeuilleRepartition({ ouverte, onFermer, repartition = null, onChoisir, bas = null, note = '' }) {
+export function FeuilleRepartition({ ouverte, onFermer, repartition = null, onChoisir, haut = null, note = '' }) {
   const R = repartition || {};
   return (
     <FeuilleV4 ouverte={ouverte} onFermer={onFermer} titre={tr('va.repartition')} className="flt-feuille" attrs={{ 'data-ens-feuille': '' }}>
       {ouverte && repartition ? <div className="ens-corps">
         {note ? <p className="flt-note ens-note">{note}</p> : null}
+        {haut ? <div className="ens-haut" data-ens-haut="">{haut}</div> : null}
         <Repartition cle="marque" titre={tr('v4a.f.marque')} groupes={R.marque} onChoisir={onChoisir}/>
         <Colonnes titre={tr('v4a.f.taille')} groupes={R.taille} onChoisir={onChoisir}/>
         {(R.compte || []).length > 1 ? <Repartition cle="compte" titre={tr('v4a.compte')} groupes={R.compte} onChoisir={onChoisir}/> : null}
         <Repartition cle="prix" titre={tr('v4a.prix')} groupes={R.prix} onChoisir={onChoisir}/>
         <Repartition cle="anciennete" titre={tr('v4a.anciennete')} groupes={R.anciennete} onChoisir={onChoisir}/>
-        {bas}
       </div> : null}
     </FeuilleV4>
   );
