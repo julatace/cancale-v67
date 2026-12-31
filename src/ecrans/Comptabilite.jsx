@@ -149,7 +149,7 @@ import { montant, fmtE as fmtEMontant, fmtE0 as fmtE0Montant, prixTxt as prixTxt
 import { ChampRecherche } from '../composants/ChampRecherche.jsx';
 import { PhotoVide } from '../composants/PhotoVide.jsx';
 import { Numero } from '../composants/Numero.jsx';
-import { PileLot, ArticlesLotLigne } from '../natif/ArticlesLot.jsx';   // (29 déc., vente-lot) le lot déplié en ses articles
+import { PileLot, ArticlesLotLigne, titreVenteLot, ListeArticlesLot } from '../natif/ArticlesLot.jsx';   // (29 déc., vente-lot) le lot déplié en ses articles
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import { GardeEcran } from '../composants/GardeEcran.jsx';
 import { L, Lbas, VERBES, PAS_SU } from '../libelles.js';
@@ -9010,41 +9010,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (11 nov., famille « N° par cleNum ») « 007 » au garage = « 7 » sur la fiche.
   const garageCles = useMemo(() => new Set([...garageNums].map(cleNum).filter(Boolean)), [garageNums]);
   const inGarage = (n)=> !!n && (garageCles.has(cleNum(n)) || meublesNums.has(cleNum(n)));
-  const openPicker = async (item) => {
-    // ⚠️ LA MODALE S'OUVRE TOUT DE SUITE. Avant, elle attendait le chargement de
-    // TOUS les achats de TOUS les comptes — 11 s mesurées, à chaque clic. On
-    // affiche l'écran, la liste arrive dedans, et le chargement n'a lieu qu'une
-    // fois pour toute la session (`chargerAchats`).
-    setPickerFor(item); setPickerQ('');
-    if (!fillBuyAchats.items) setPurchasesPick({loading:true,items:[]});
-    const out = await chargerAchats();
-    // CLASSEMENT PAR PERTINENCE, pas seulement par date. Avec ~700 achats,
-    // une liste chronologique rend la recherche décourageante — et c'est
-    // exactement pour ça qu'aucun prix d'achat n'était renseigné (0 sur 177
-    // paires, donc tous les bénéfices calculés avec un coût nul).
-    // On remonte les achats de la MÊME MARQUE et de la MÊME TAILLE, dont le
-    // prix payé est inférieur au prix de vente. À défaut, on garde la date.
-    // ⚠️ Le barème vit au niveau module (`refAchat` / `scoreAchat`) : la modale
-    // de saisie en série s'en sert aussi. Deux copies, ce serait deux listes de
-    // suggestions différentes selon l'écran ouvert (§11).
-    // ⚠️ On NE MUTE PAS la liste partagée : elle sert aussi à la saisie en série.
-    // Un `sort` en place réordonnerait la source sous l'autre écran.
-    const ref = refAchat(item);
-    // (16 nov., lot plateformes-restes) + ses achats Leboncoin et Vestiaire, sous leur identité
-    // (`lbc:{n°}`, `vc:{n°}` — src/achatsAutresRelier.js). Seulement à la feuille (jamais à la saisie en série).
-    let autresSites = [];
-    // (1er déc., tout-compter-2) + ses achats eBay rangés (`ebay:{ligne achetée}`) : c'est toujours SON clic qui relie.
-    try { autresSites = achatsAutresPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, ebayAchats: Array.isArray(ebayAchats) ? ebayAchats : null, annulee: lbcAnnulee }); } catch (_) { autresSites = []; }
-    // (20 nov., Julien : depuis une VENTE, « côté achats triés arrivés, le plus récent d'abord ») ouvert depuis la colonne « Achat »
-    // de Ventes (`_triArrivee`) : les achats ARRIVÉS d'abord (date de réception lue, `receptionAchatMs`), du plus récent au plus
-    // ancien, puis les autres par date d'achat. Ailleurs : la pertinence, comme avant. Aucun achat n'est choisi pour lui.
-    const recu = (o) => { try { const m = receptionAchatMs(o); return Number.isFinite(m) ? m : null; } catch (_) { return null; } };
-    const liste = [...out, ...autresSites].map(o => ({ ...o, _score: scoreAchat(ref, o) }))
-      .sort(item && item._triArrivee
-        ? (a, b) => { const ra = recu(a), rb = recu(b); if (ra != null || rb != null) { if (ra == null) return 1; if (rb == null) return -1; if (rb !== ra) return rb - ra; } return new Date(b.date||0) - new Date(a.date||0); }
-        : (a,b) => (b._score - a._score) || (new Date(b.date||0) - new Date(a.date||0)));
-    setPurchasesPick({loading:false,items:liste});
-  };
+  // ── (30 déc., v18-relier-unique — Julien : « quand on relie, je veux que ça ouvre le tableau avec les deux colonnes […] pas
+  // qu'il y ait 50 000 manières de relier ») TOUT « Relier » ouvre LE tableau (src/RelierGlisser.jsx : achats à gauche ; ventes,
+  // annonces en ligne et fiches préparées à droite), posé sur l'article touché (`cibleRelierDe`). L'ancienne feuille (FeuilleRelier,
+  // « Relier à un achat ») n'est plus ouverte par personne : `pickerFor` ne reçoit plus que null. Rien n'est relié sans SON toucher.
+  const openPicker = (item) => { if (!item) return; ouvrirGlisser({ cible: cibleRelierDe(item), focus: item }); };
   // ⚠️ ON GARDE UN INSTANTANÉ DE L'ACHAT sur la paire (`buyFrom`), pas seulement
   // son n° de transaction. Sans lui, réafficher « l'achat relié » (photo, reçu)
   // depuis l'écran Annonces obligerait à recharger les ~700 achats de tous les
@@ -12190,9 +12160,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // L'identité d'un article : sa fiche (identifiant d'annonce), sinon sa photo exacte, sinon
   // SON lien — jamais le titre. Le prix d'achat : celui qu'il a posé sur la vente, sinon la
   // somme des articles s'ils sont TOUS connus.
+  // (30 déc., v18-lotapp2 — Julien : « on doit pouvoir relier chaque article à un achat ») LA FICHE d'un article du lot, par SON
+  // identité : l'identifiant de SON annonce (la clé des fiches), sinon la photo exacte (non ambiguë) — jamais le titre. C'est là que
+  // « Relier un achat » de CET article écrit (`updatePair`, le chemin d'une vente simple), et là que son coût se lit.
+  const ficheCleArticle = (a) => {
+    if (!a || !a.item) return null;
+    if (numeros[String(a.item)]) return String(a.item);
+    const k = a.photo ? entryKeyByPhoto({ photo: a.photo }) : null;
+    return k && numeros[k] ? String(k) : String(a.item);
+  };
   const achatArticleLot = (a) => {
-    const f = a.item && numeros[a.item] ? numeros[a.item] : (a.photo ? numeros[entryKeyByPhoto({ photo: a.photo })] : null);
-    const e = fusionEntreeVente(f && a.num && cleNum(f.numero) === cleNum(a.num) ? f : { numero: a.num }, null, buyByNum);
+    const k = ficheCleArticle(a);
+    const f = k ? numeros[k] || null : (a.photo ? numeros[entryKeyByPhoto({ photo: a.photo })] : null);
+    // Une fiche sans N° (l'achat relié depuis la ligne de l'article) compte ; une fiche qui porte un AUTRE N° que celui de l'article, non.
+    const fOk = !!f && (!String(f.numero || '').trim() || (a.num && cleNum(f.numero) === cleNum(a.num)));
+    const e = fusionEntreeVente(fOk ? { ...f, numero: String(f.numero || '').trim() ? f.numero : a.num } : { numero: a.num }, null, buyByNum);
     return e && e.buyPrice != null && String(e.buyPrice).trim() !== '' ? centimes(e.buyPrice) : null;
   };
   // (30 déc., v18-tampon) Les articles d'un lot pour le tampon : « N° 237 · titre » par article (le N° de `resumeVenteLot`, trouvé par
@@ -12211,6 +12193,32 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       liens: lotLiens[tx] || null, cle: cleNum, achatDe: achatArticleLot, achatPose: pose,
     });
   });
+  // (30 déc., v18-lotapp) Le titre d'une vente en lot, partout où elle paraît : « Lot · 2 articles » (src/venteLotVue.js), jamais le
+  // titre brut de la liste Vinted ; null quand ce n'est pas un lot (la vente garde son titre).
+  const titreLotDe = (o) => (o ? titreVenteLot(lotDeVente(o), o.title) : null);
+  // (30 déc., v18-lotapp2) L'ACHAT de CHAQUE article d'un lot : { cle, relie, achat (centimes|null) } — `relie` = SON lien
+  // (`buyFromId` / `buyGros` de la fiche de l'article), `achat` = le coût de l'article (`achatArticleLot`, jamais deviné, un achat en
+  // lot jamais divisé). Un lien posé AVANT sur la vente elle-même (`vinted_sale_overrides`) reste visible : « Relié au lot ».
+  const lienAchatArticle = (a) => {
+    const cle = ficheCleArticle(a); const e = cle ? numeros[cle] || null : null;
+    const relie = !!(e && ((e.buyFromId != null && String(e.buyFromId).trim() !== '') || (e.buyGros && e.buyGros.id)));
+    return { cle, relie, achat: a && a.item ? achatArticleLot(a) : null };
+  };
+  const relierAchatArticleLot = (o, a) => {
+    const cle = ficheCleArticle(a); if (!o || !cle) return;
+    const part = Number.isSafeInteger(a.part) ? a.part / 100 : (Number.isSafeInteger(a.prix) ? a.prix / 100 : null);
+    // `_lot` : la feuille se referme sur CET article (pas d'enchaînement vers une autre vente).
+    openPicker({ id: cle, title: a.titre || '', photo: a.photo || null, price: part, size: a.taille || undefined, _acc: o._acc, _dateRef: o.date, _lot: String(o.transaction_id), _lotItem: a.item != null ? String(a.item) : undefined });
+  };
+  const lotPourVue = (o) => {
+    const l = o ? lotDeVente(o) : null;
+    if (!(l && l.lu && Array.isArray(l.articles) && l.articles.length > 1)) return null;
+    const ov = saleOv[String(o.transaction_id)] || {};
+    const articles = l.articles.map((a) => ({ ...a, achatLien: lienAchatArticle(a) }));
+    const lotRelie = (ov.buyFromId != null && String(ov.buyFromId).trim() !== '') || (ov.buyGros && ov.buyGros.id) ? { achat: ov.buyPrice != null && String(ov.buyPrice).trim() !== '' ? centimes(ov.buyPrice) : null } : null;
+    return { ...l, articles, lotRelie, achatsRelies: articles.filter((a) => a.achatLien.relie || a.achatLien.achat != null).length,
+      relierAchat: o.transaction_id != null ? (a) => relierAchatArticleLot(o, a) : null };
+  };
   // L'entrée comptable d'une vente EN LOT : le prix d'achat du LOT (jamais celui d'un seul
   // article). Une vente qui n'est pas un lot lu garde son entrée telle quelle.
   const entreeVenteLot = (o, e) => {
@@ -19979,13 +19987,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       { libelle: tr('liaison.recu'), cle: String(a.transaction_id || ''), faire: () => ouvrirRecuRelie(a, num) }, { titre: res.titre, sous: res.sous });
     // (26 déc., lot ro-relier) La feuille est déjà sur le suivant : le dernier lien reste en tête, avec « Annuler » tant qu'elle est
     // ouverte (la pilule, elle, part après 5 s) — « Annuler » défait CE lien et revient sur CET article.
-    const retour = { cible: pickerFor, serie: serieRelRef.current, depuis: relierDepuis, serieAch: serieAchRef.current };
     const photoCible = cible.genre === 'vente' ? (cible.o ? orderPhoto(cible.o) : '') || (pickerFor && pickerFor.photo) || '' : (it && typeof it.photo === 'string' ? it.photo : '') || (fiches[String(cible.id)] || {}).photo || '';
     setDernierLien({ cle: String(idGeste), photos: [orderPhoto(a) || '', photoCible], benef: res.benefice != null ? texteBenefice(beneficeLigneVente(prix, entree)) : '—',
       onAnnuler: () => { setDernierLien(null);
         if (!_gestes.annuler(idGeste)) gesteVrm(tr('rsf.delie'), ops.map((o) => ({ ...o, apres: o.avant, avant: o.apres })), setters);
-        if (retour.depuis) { serieAchRef.current = retour.serieAch; setSerieAch(retour.serieAch); setRelierDepuis(retour.depuis); }
-        else if (retour.cible) { serieRelRef.current = retour.serie; setSerieRel(retour.serie); setPickerFor(retour.cible); } } });
+        } });
     return true;
   };
   const [dernierLien, setDernierLien] = useState(null);   // (26 déc., lot ro-relier) le lien qu'on vient de faire, en tête de la feuille
@@ -20024,7 +20030,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (21 nov., lot relier-code) En SÉRIE : la vente (ou l'annonce) suivante tout de suite ; le geste reste annulable (sa pilule).
     if (cible._serie && serieRelRef.current) { const S = serieRelRef.current; ouvrirSerieA({ ...S, faits: S.faits + 1, pris: [...(S.pris || []), String(a.transaction_id)] }, S.i + 1); return; }
     // (26 déc., lot ro-relier) « Le suivant proposé aussitôt » : la feuille reste, sur l'article suivant QUI A une proposition ; aucun ⇒ elle se ferme.
-    if (ok && !cible._autre && ouvrirSuite(cible, a)) return;
+    if (ok && !cible._autre && !cible._lot && ouvrirSuite(cible, a)) return;
     setPickerFor(null);
   };
   // La suite d'un lien fait à l'unité : la même file que « Relier en série » (ventes des 12 derniers mois, ou annonces), à partir de
@@ -20163,8 +20169,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // phrase puis annulable (`gesteVrm`) : le lien part (le prix posé PAR le lien aussi, `patchDelier` — un prix tapé reste) et le
   // couple est rangé dans « Ce n'est pas lui » (la même proposition ne revient pas). La même écriture que « Délier » de la fiche.
   // l = { k: clé de la carte, id, e: l'entrée LUE, num, keys: [clés d'article pour le refus] }.
-  const voirRelie = async (l) => {
+  // (30 déc., v18-relier-unique) « Relié » touché : LE tableau, posé sur CET article — « Relié à … » lu sur sa fiche, « Délier » et
+  // « Changer » y sont (une seule manière de relier, délier comprise). Hors offre (le tableau ne s'ouvre pas), la feuille d'avant
+  // garde « voir, délier » (26 déc.).
+  const voirRelie = async (l, cible = '', focus = null) => {
     if (!l || !l.e || l.e.buyFromId == null || String(l.e.buyFromId) === '') return;
+    if (cible && relierOuvert) { ouvrirGlisser({ cible, focus }); return; }
     const bf = l.e.buyFrom && typeof l.e.buyFrom === 'object' ? l.e.buyFrom : {};
     const titre = String(bf.title || '').slice(0, 80) || '—';
     const px = Number(bf.price); const d = Date.parse(bf.date || '');
@@ -20194,17 +20204,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return null;
   };
   // (6 nov., vague 2 · point 4) « Relier » depuis la file « Sans achat relié » : SON tap, sur CETTE annonce.
-  const relierAchatAnnonce = async (it, a) => {
-    const w = await ecritureRelierAchat(a); if (!w) return;
-    if (!confirmerLiaison(a, { genre: 'annonce', id: String(it.id), item: it }, w)) updatePair(it, w);
-    return true;
-  };
+  // (30 déc., v18-relier-unique) Une PROPOSITION touchée (« Relier » d'une suggestion, une piste de la saisie en série) n'écrit plus
+  // rien seule : elle ouvre LE tableau, l'achat proposé déjà choisi à gauche, l'article en face — SON toucher « Relier ici » puis « Oui ».
+  const proposerSurTableau = (cible, a, focus) => { ouvrirGlisser({ cible, achat: a && a.transaction_id != null ? String(a.transaction_id) : '', focus }); return false; };
+  const relierAchatAnnonce = async (it, a) => (it ? proposerSurTableau(cleArticleAnnonce(it.id), a, it) : false);
   // (15 nov., liaison) La même écriture, sans l'accompagnement à chaque paire : « Valider les N très probables ».
-  const relierAchatAnnonceSerie = async (it, a) => {
-    const w = await ecritureRelierAchat(a); if (!w) return false;
-    updatePair(it, w);
-    return true;
-  };
+  const relierAchatAnnonceSerie = async (it, a) => relierAchatAnnonce(it, a);
   // ── (15 nov., liaison) LES VENDUS SANS ACHAT RELIÉ, ET L'AFFECTATION (src/liaisonAchat.js) ──
   // Julien : « améliore la liaison entre les achats et les articles en vente ou vendus ». Les ventes des
   // 12 derniers mois, ni annulées ni masquées, sans prix d'achat ni achat relié (la ligne de la vente,
@@ -20240,7 +20245,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // achats : environ une seconde) ; undefined pendant le calcul, null si elle a échoué (« pas su »).
   // (20 nov., bugs-terrain) Pas dans le moteur des outils de retrait d'Achats (`retraitsOutils`) : il ne montre aucune proposition,
   // et refaisait la même affectation que la liste (3,3 s de calcul au profil d'Achats, 12 comptes, processeur ×4).
-  const [relierDepuis, setRelierDepuis] = useState(null);   // { tx }
+  const [relierDepuis, setRelierDepuisEtat] = useState(null);   // { tx } — (30 déc., v18-relier-unique) plus jamais posé : depuis un ACHAT, LE tableau
+  const setRelierDepuis = (v) => { if (typeof v === 'function') { setRelierDepuisEtat(v); return; } if (v && v.tx != null) { ouvrirGlisser({ achat: String(v.tx) }); return; } setRelierDepuisEtat(null); };
   // (29 déc., Julien : « le bouton relié à une vente, ça appuie sur rien ») « À relier à une vente » (Achats) et « Relier à une vente ou
   // une annonce » (la fiche d'un achat sans article) : LA feuille de CET achat, par SON n° de transaction ; SON clic relie.
   // (29 déc., relier2) UNE seule instance ouvre la feuille (`relierAchatInscrire`, plus haut) : la liste principale d'Achats d'abord.
@@ -20253,7 +20259,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Achats : « l'article proposé » a besoin des annonces (relues de la base, comme le délai d'achat).
   useEffect(() => { if (curSub === 'achats' && accounts.length && listings.items === null && !listings.loading) loadListings(); /* eslint-disable-next-line */ }, [curSub, accounts.length]);
   // Les articles par clé (Achats : « article proposé » sous un achat).
-  const articlesLiaison = useMemo(() => { const m = new Map(); for (const x of (fileAchat || [])) m.set(cleArticleAnnonce(x.id), { ...x, genre: 'annonce' }); for (const x of (fileVendus || [])) m.set(x.key, { ...x, genre: 'vente' }); return m; }, [fileAchat, fileVendus]);
+  // (30 déc., v18-relier-unique) Les ARTICLES des ventes en lot encore sans achat, chacun sous SA clé `l:{vente}:{annonce}` (identité :
+  // l'annonce de l'article, jamais le titre du lot) : ils entrent dans l'affectation comme les autres articles, pour que « Très
+  // probable » les mette aussi en tête. Rien n'est relié par là : c'est toujours SON toucher sur le tableau.
+  const lotsLiaison = useMemo(() => { const out = [];
+    for (const o of (Array.isArray(ventesListe) ? ventesListe : [])) {
+      if (!o || o.transaction_id == null || o._sansTx || isHidden(o) || classifyOrderStatus(o.status) === 'cancelled' || !titreDitLot(o.title)) continue;
+      const lv = lotPourVue(o); if (!lv || lv.lotRelie) continue;
+      for (const la of lv.articles) { if (!la || la.item == null || !la.achatLien || la.achatLien.relie || !la.achatLien.cle) continue;
+        const key = 'l:' + String(o.transaction_id) + ':' + String(la.item);
+        const part = Number.isSafeInteger(la.part) ? la.part / 100 : (Number.isSafeInteger(la.prix) ? la.prix / 100 : null);
+        out.push({ key, o, la, genre: 'lot', cible: { key, titre: la.titre || '', marque: '', taille: la.taille || '', couleur: '', dateRef: o.date, dateRefSource: 'vente',
+          prix: part != null ? { amount: part } : null, photo: typeof la.photo === 'string' ? la.photo : '' } }); } }
+    return out;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ventesListe, lotsTx, lotLiens, numeros, saleOv]);
+  const articlesLiaison = useMemo(() => { const m = new Map(); for (const x of (fileAchat || [])) m.set(cleArticleAnnonce(x.id), { ...x, genre: 'annonce' }); for (const x of (fileVendus || [])) m.set(x.key, { ...x, genre: 'vente' }); for (const x of lotsLiaison) m.set(x.key, x); return m; }, [fileAchat, fileVendus, lotsLiaison]);
   const achatsLiaison = Array.isArray(fillBuyAchats.items) ? fillBuyAchats.items : (Array.isArray(buys.items) ? buys.items : undefined);
   const [liaison, setLiaison] = useState(undefined);
   // (16 nov., relier-fiable) La couleur DOMINANTE des photos (src/couleurPhoto.js, calculée sur l'appareil, sans IA,
@@ -20267,7 +20288,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const id = setTimeout(() => {
       try {
         const cibles = fileAchat.map((x) => { const c = cibleAnnonce(x.item); return { ...c, key: cleArticleAnnonce(x.id), prix: x.item.price, photo: x.item.photo || '', dateRef: c.dateRef || (x.fiche && x.fiche.numberedAt) || null }; })
-          .concat((fileVendus || []).map((x) => x.cible));
+          .concat((fileVendus || []).map((x) => x.cible)).concat(lotsLiaison.map((x) => x.cible));
         const r = affecterPropositions({ cibles, achats: achatsLiaison, liens: liensAchats, refus: liaisonRefus, marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel,
           receptionDe: (a) => dateReception(a, { infosTx: infosReception, recuClic: pickupDone }), couleurPhotoDe: (u) => (couleursLiaison && couleursLiaison.get(u)) || null });
         r.photosCibles = new Map(cibles.map((c) => [c.key, c.photo || '']));
@@ -20280,7 +20301,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // celle qui suit un geste (« Ce n'est pas lui », un lien posé), partent tout de suite comme avant.
     }, (() => { const geste = gesteLiaisonRef.current.refus !== liaisonRefus || gesteLiaisonRef.current.liens !== liensAchats; gesteLiaisonRef.current = { refus: liaisonRefus, liens: liensAchats }; return geste || (liaison === undefined && (glisserOuvert || only === 'completer' || !!relierDepuis)) ? 30 : 900; })());   /* (27 déc., vitesse) la première, sans feuille ouverte, attend aussi que les données se posent : elle se faisait sur des listes à moitié lues */
     return () => clearTimeout(id);
-  }, [vueLiaison, fileAchat, fileVendus, achatsLiaison, liensAchats, liaisonRefus, infosReception, pickupDone, couleursLiaison, achatsHorsRelierRes, chezMoiParTx]);
+  }, [vueLiaison, fileAchat, fileVendus, lotsLiaison, achatsLiaison, liensAchats, liaisonRefus, infosReception, pickupDone, couleursLiaison, achatsHorsRelierRes, chezMoiParTx]);
   // Les photos à lire : celles des articles qui ont des candidats et de leurs achats candidats (au plus 240 par passe,
   // chacune UNE fois par ouverture ; les couleurs déjà gardées sur l'appareil reviennent sans rien relire). Une photo
   // illisible reste « pas su » : elle n'accorde rien et n'écarte rien.
@@ -20298,18 +20319,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, [vueLiaison, liaison]);
   // « Relier » une VENTE : l'écriture de « Relier un achat » ; sur la fiche de SON annonce (par identité),
   // sinon sur la ligne de la vente — le même chemin que le sélecteur ouvert depuis Ventes.
-  const relierAchatVente = async (l, a, opts = {}) => {
-    const w = await ecritureRelierAchat(a); if (!w) return;
-    const o = l.o;
-    if (opts.silencieux || !confirmerLiaison(a, { genre: 'vente', tx: String(o.transaction_id), idf: l.idf || null, o }, w)) {
-      if (l.idf) updatePair({ id: l.idf, title: o.title, photo: orderPhoto(o), price: o.price && o.price.amount, _acc: o._acc }, w);
-      else setSaleOverride(String(o.transaction_id), w);
-    }
-    return true;
-  };
+  const relierAchatVente = async (l, a) => (l && l.o ? proposerSurTableau(cleArticleVente(l.o.transaction_id), a, pickerDeVente(l)) : false);
   const pickerDeVente = (l, propose, opts = {}) => { const o = l.o; const photo = orderPhoto(o); const sell = o.price && o.price.amount; const _autre = propose ? String(propose.transaction_id || '1') : undefined; const _triArrivee = opts.triArrivee ? true : undefined; const _bleam = opts.bleam ? true : undefined; const _serie = opts.serie ? true : undefined;
     const size = typeof o.size_title === 'string' && o.size_title ? o.size_title : undefined;
-    return l.idf ? { id: l.idf, title: o.title, photo, price: sell, _acc: o._acc, _dateRef: o.date, _autre, _triArrivee, size, _bleam, _serie } : { id: '_v' + o.transaction_id, _saleTx: String(o.transaction_id), title: o.title, photo, price: sell, _acc: o._acc, _dateRef: o.date, _autre, _triArrivee, size, _bleam, _serie }; };
+    return l.idf ? { id: l.idf, _tx: String(o.transaction_id), title: o.title, photo, price: sell, _acc: o._acc, _dateRef: o.date, _autre, _triArrivee, size, _bleam, _serie } : { id: '_v' + o.transaction_id, _saleTx: String(o.transaction_id), title: o.title, photo, price: sell, _acc: o._acc, _dateRef: o.date, _autre, _triArrivee, size, _bleam, _serie }; };
   const choisirAchatVente = (l, propose, opts = {}) => { openPicker(pickerDeVente(l, propose, opts)); };
   // ── (21 nov., lot relier-code) « RELIER EN SÉRIE » : vente après vente (ou annonce après annonce) ──────────────────────────
   // Julien : « rends relier plus facile ». La MÊME feuille « Lier à un achat » (la meilleure proposition en tête, « Relier » puis
@@ -20502,7 +20515,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const lancerSerieAchats = () => {
     const liste = listeSerieAchats();
     if (!liste.length) { toast(tr('la.serie.rien')); return; }
-    ouvrirSerieAchat({ liste, i: 0, faits: 0, passes: 0 }, 0);
+    // (30 déc., v18-relier-unique) LE tableau, posé sur le premier achat ; les suivants viennent un par un après chaque lien (`fileRelierA`).
+    ouvrirGlisser({ achat: liste[0] }); fileRelierA.current = liste.slice(1);
   };
   const passerSerieAchat = () => { const S = serieAchRef.current; if (S) ouvrirSerieAchat({ ...S, passes: S.passes + 1 }, S.i + 1); };
   // (15 déc., reprise-partout) La série des achats arrivés revient sur L'ACHAT courant (SON n° de transaction).
@@ -20538,9 +20552,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // `fileVendus`) — une ligne déjà reliée n'en est jamais une. L'écriture : celle de « Relier » (`ecritureRelierAchat`,
   // un lot DEMANDE le prix de cet article), posée par l'identité de la ligne (src/relierGlisser.js `opsRelierGlisse`),
   // en un geste annulable 5 s. Rien n'est relié sans SON glisser PUIS son « Oui ».
-  const ouvrirGlisser = (init = null) => { const c = pickerFor ? (pickerFor._saleTx ? cleArticleVente(pickerFor._saleTx) : (pickerFor.id != null && !String(pickerFor.id).startsWith('_') ? cleArticleAnnonce(pickerFor.id) : '')) : ''; setPickerFor(null);
-    setGlisserOuvert({ achat: init && init.achat ? String(init.achat) : '', cible: init && init.cible ? String(init.cible) : c, retour: init && init.retour ? String(init.retour) : '',
-      filtre: init && init.filtre ? String(init.filtre) : '', rouvrirFiche: init && init.rouvrirFiche ? String(init.rouvrirFiche) : '' }); if (accounts.length && !fillBuyAchats.items) chargerAchats(); };
+  // (30 déc., v18-relier-unique) La clé de l'article touché sur le tableau : vente `v:{tx}`, article d'un lot `l:{tx}:{annonce}`,
+  // annonce / fiche `a:{id}` — des identités, jamais un titre.
+  const cibleRelierDe = (p) => { if (!p) return ''; if (p._lot && p._lotItem != null) return 'l:' + String(p._lot) + ':' + String(p._lotItem);
+    if (p._saleTx) return cleArticleVente(p._saleTx); if (p._tx) return cleArticleVente(p._tx);
+    return p.id != null && !String(p.id).startsWith('_') ? cleArticleAnnonce(p.id) : ''; };
+  const ouvrirGlisser = (init = null) => { setPickerFor(null); setRelierDepuisEtat(null);
+    setGlisserOuvert({ achat: init && init.achat ? String(init.achat) : '', cible: init && init.cible ? String(init.cible) : '', retour: init && init.retour ? String(init.retour) : '',
+      filtre: init && init.filtre ? String(init.filtre) : '', rouvrirFiche: init && init.rouvrirFiche ? String(init.rouvrirFiche) : '', focus: init && init.focus && typeof init.focus === 'object' ? init.focus : null });
+    if (accounts.length && !fillBuyAchats.items) chargerAchats(); };
   // (28 nov., relier-annonces-bug) Fermer la feuille ouverte depuis un autre écran (Annonces) y ramène : il n'est pas laissé sur Achats.
   // (1er déc., lot achats-colis) Les achats COCHÉS dans Achats passent un par un : après chaque liaison réussie, le suivant est déjà
   // choisi à gauche (la feuille se rouvre sur lui) ; fermer la feuille vide la file. Rien n'est relié sans SON toucher.
@@ -20580,9 +20600,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const f = () => { if (!fraiche()) return; DEMANDE_GLISSER.at = 0; const c = window.__vrmRelierCible; window.__vrmRelierCible = null;
       const ok = c && Date.now() - c.at < 15000;
       // (26 déc., lot ro-relier) UN SEUL GESTE : depuis une annonce Vinted ou sa fiche, LA feuille « Relier » (les deux photos, un toucher), plus « Relier en glissant ».
-      const an = ok && !c.filtre && !c.rouvrirFiche ? /^a:(\d+)$/.exec(String(c.cible || '')) : null;
+      const an = ok && !c.filtre && !c.rouvrirFiche && !c.achat ? /^a:(\d+)$/.exec(String(c.cible || '')) : null;
       if (an) { setAnnonceVoulue({ id: an[1], retour: c.retour || '', at: Date.now() }); return; }
-      ouvrirGlisser(ok && (c.cible || c.retour || c.filtre) ? { cible: c.cible || '', retour: c.retour || '', filtre: c.filtre || '', rouvrirFiche: c.rouvrirFiche || '' } : null); };
+      // (30 déc., v18-relier-unique) + l'achat PROPOSÉ (la fiche « Tout sur le N° ») : choisi à gauche, rien d'écrit.
+      ouvrirGlisser(ok && (c.cible || c.retour || c.filtre || c.achat) ? { cible: c.cible || '', achat: c.achat || '', retour: c.retour || '', filtre: c.filtre || '', rouvrirFiche: c.rouvrirFiche || '' } : null); };
     f();
     window.addEventListener('vrm:relier-ouvrir', f);
     return () => window.removeEventListener('vrm:relier-ouvrir', f);
@@ -20640,6 +20661,53 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return m;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [glisserOuvert, liensAchats, faitsSitesTic, reliesSitesIci, eaGlisserTic, numeros, saleOv]);
+  // ── (30 déc., v18-relier-unique) Les lignes du tableau qui ne viennent pas des files « sans achat » ─────────────────────────
+  const statutVenteDe = (o) => { try { return statutVenteRelier(venteStage(o), aExpedier(o)); } catch (_) { return statutVenteRelier(null); } };
+  const ligneArticleLot = (o, la, { compte = '', prixTxt = () => '', jour = () => '' } = {}) => {
+    const tx = String(o.transaction_id);
+    const part = Number.isSafeInteger(la.part) ? la.part / 100 : (Number.isSafeInteger(la.prix) ? la.prix / 100 : null);
+    return { key: 'l:' + tx + ':' + String(la.item), genre: 'vente', tx, lotTx: tx, titre: la.titre || '', photo: typeof la.photo === 'string' ? la.photo : '', num: la.num ? String(la.num) : '',
+      taille: '', site: 'vinted', ts: Date.parse(o.date || '') || null, marque: String(extractBrand(la.titre || '') || ''), compte, statut: statutVenteDe(o), prix: part, etat: '',
+      lotArt: { id: String(la.achatLien.cle), item: { title: la.titre || '', photo: la.photo || null, price: part, size: la.taille || null, _acc: o._acc } },
+      sous: [tr('ru.duLot'), part != null ? prixTxt(part) : '', o.date ? tr('liaison.venduLe', { date: jour(o.date) }) : ''].filter(Boolean).join(' · ') };
+  };
+  const lienLu = (e, delier) => (e && e.buyFromId != null && String(e.buyFromId).trim() !== ''
+    ? { tx: String(e.buyFromId), titre: String((e.buyFrom && e.buyFrom.title) || ''), prix: e.buyPrice != null && String(e.buyPrice).trim() !== '' ? Number(String(e.buyPrice).replace(',', '.')) : null, delier } : null);
+  const ligneFocus = (p, key, ctx) => {
+    if (!p || !key) return null; const k = String(key); const V = ventesListe || sales.items || [];
+    if (k.startsWith('l:')) {
+      const o = V.find((x) => String(x.transaction_id) === String(p._lot)); const lv = o ? lotPourVue(o) : null;
+      const la = lv ? lv.articles.find((x) => String(x.item) === String(p._lotItem)) : null; if (!la || !la.achatLien || !la.achatLien.cle) return null;
+      const cle = String(la.achatLien.cle);
+      return { ...ligneArticleLot(o, la, { ...ctx, compte: ctx.compteV(o._acc) }), lienActuel: lienLu(numeros[cle], { k: 'vinted_annonce_numeros', id: cle }) };
+    }
+    if (k.startsWith('v:')) {
+      const tx = k.slice(2); const o = V.find((x) => String(x.transaction_id) === tx); if (!o) return null;
+      let idf = null; try { idf = identiteAnnonce(o); } catch (_) { idf = null; }
+      const ov = saleOv[tx] || {}, f = idf ? numeros[String(idf)] || null : null;
+      const lien = lienLu(ov, { k: 'vinted_sale_overrides', id: tx }) || (f ? lienLu(f, { k: 'vinted_annonce_numeros', id: String(idf) }) : null);
+      return { key: k, genre: 'vente', tx, idf: idf ? String(idf) : null, annonce: idf ? 'reliee' : 'attente', titre: o.title || '', photo: (typeof p.photo === 'string' && p.photo) || orderPhoto(o) || '',
+        num: String(ov.numero || (f && f.numero) || ''), taille: String(p.size || (typeof o.size_title === 'string' ? o.size_title : '') || ''), site: 'vinted', ts: Date.parse(o.date || '') || null,
+        marque: String(extractBrand(o.title || '') || ''), compte: ctx.compteV(o._acc), statut: statutVenteDe(o), prix: ctx.prixNb(o.price), etat: '',
+        sous: [ctx.prixTxt(o.price), o.date ? tr('liaison.venduLe', { date: ctx.jour(o.date) }) : ''].filter(Boolean).join(' · '), lienActuel: lien };
+    }
+    if (k.startsWith('a:')) {
+      const id = k.slice(2); const f = numeros[id] || {};
+      return { key: k, genre: 'annonce', id, itemFocus: p, titre: p.title || f.title || '', photo: (typeof p.photo === 'string' && p.photo) || (typeof f.photo === 'string' ? f.photo : '') || '', num: f.numero ? String(f.numero) : '',
+        taille: String(p.size || p.size_title || f.size || ''), site: 'vinted', ts: null, marque: String(p.brand_title || extractBrand(p.title || f.title || '') || ''), compte: ctx.compteV(p._acc),
+        statut: '', prix: ctx.prixNb(p.price != null ? p.price : f.price), etat: '', sous: ctx.prixTxt(p.price != null ? p.price : f.price), lienActuel: lienLu(f, { k: 'vinted_annonce_numeros', id }) };
+    }
+    return null;
+  };
+  // « Délier » sur le tableau : le lien de CET article part (le prix posé PAR le lien aussi, `patchDelier` — un prix tapé reste), annulable.
+  const delierGlisse = (c) => {
+    const d = c && c.lienActuel && c.lienActuel.delier; if (!d) return false;
+    const e = d.k === 'vinted_sale_overrides' ? saleOv[d.id] : numeros[d.id]; const patch = patchDelier(e); if (!e || !patch) return false;
+    const opN = d.k === 'vinted_annonce_numeros' ? opPrixParNumDelier(e, load('vinted_buyprice_by_num', {}) || {}, cleNum) : null;
+    gesteVrm(tr('rsf.delie'), [{ k: d.k, type: 'champs', id: d.id, apres: patch, avant: avantDelier(e) }, ...(opN ? [opN] : []), ...opsMemeArticle(d.k, d.id)],
+      { vinted_annonce_numeros: setNumeros, vinted_sale_overrides: setSaleOv, vinted_buyprice_by_num: setBuyByNum });
+    return true;
+  };
   const ciblesGlisser = useMemo(() => {
     if (!glisserOuvert) return [];
     const jour = (t) => { const d = typeof t === 'number' ? t : Date.parse(t || ''); return Number.isFinite(d) ? new Date(d).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : ''; };
@@ -20664,7 +20732,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         marque: String((x.item && (x.item.brand || x.item.brand_title)) || extractBrand(String((x.item && x.item.title) || '')) || ''),
         compte: compteV(x.item && x.item._acc), statut: statutAnnonceVinted(etatAnnonceVinted(x.item || {}), { aConfirmer: true }), prix: prixNb(x.item && x.item.price), etat: etatLu(x.item),
         sous: [prixTxt(x.item && x.item.price), x.item && x.item._vrmMasquee ? tr('glisser.masquee') : tr('glisser.pasRevue')].filter(Boolean).join(' · ') }); }
+    // (30 déc., v18-relier-unique) Une vente EN LOT : une ligne par ARTICLE (titre · N°, sans taille exigée), chacun relié à SON achat
+    // (la fiche de SON annonce, `ficheCleArticle` — identité : annonce, photo exacte, SON lien « Relier »). Un lot relié en entier
+    // (`vinted_sale_overrides`) n'en propose aucun ; un article déjà relié non plus (sauf l'article touché, plus bas).
+    const lotsVus = new Set();
+    // ⚠️ Toutes les ventes en lot, pas seulement la file « sans achat » : la vente d'un lot dont UN article est relié se lit « reliée »
+    // (`effEntry` rend la fiche de cet article) et sortirait de la file avec ses autres articles encore à relier.
+    for (const o of (Array.isArray(ventesListe) ? ventesListe : [])) {
+      if (!o || o.transaction_id == null || o._sansTx || isHidden(o) || classifyOrderStatus(o.status) === 'cancelled') continue;
+      const lv = lotPourVue(o); if (!lv) continue; lotsVus.add(cleArticleVente(o.transaction_id));
+      if (lv.lotRelie) continue;
+      for (const la of lv.articles) { if (!la || la.item == null || !la.achatLien || la.achatLien.relie || !la.achatLien.cle) continue;
+        out.push(ligneArticleLot(o, la, { compte: compteV(o._acc), prixTxt, jour, prixNb })); } }
     for (const x of (fileVendusTous || fileVendus || [])) {
+      if (lotsVus.has(x.key)) continue;
       out.push({ key: x.key, genre: 'vente', tx: String(x.o.transaction_id), idf: x.idf || null, annonce: x.idf ? 'reliee' : 'attente',   // (2 déc.) l'annonce, reliée seule (identité)
         titre: x.o.title || '', photo: (x.cible && x.cible.photo) || '', num: x.fiche && x.fiche.numero ? String(x.fiche.numero) : '',
         taille: String((x.cible && x.cible.taille) || (typeof x.o.size_title === 'string' ? x.o.size_title : '') || ''),
@@ -20699,17 +20780,26 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           compte, statut: 'attente', prix: prixNb(f.prix), etat: String(f.etat || f.condition || ''),
           sous: [prixTxt(f.prix), tr('rlf.statut.attente')].filter(Boolean).join(' · ') });
       } }
+    // (30 déc., v18-relier-unique) L'ARTICLE TOUCHÉ (vente, article d'un lot, annonce) : toujours sur le tableau, même déjà relié —
+    // c'est là qu'on CHANGE ou qu'on DÉLIE son achat (`lienActuel`, lu sur SA fiche ou SA vente : jamais deviné).
+    const foc = ligneFocus(glisserOuvert && glisserOuvert.focus, glisserOuvert && glisserOuvert.cible, { compteV, prixTxt, jour, prixNb });
+    if (foc) { const i = out.findIndex((c) => String(c.key) === foc.key); if (i >= 0) out[i] = { ...out[i], lienActuel: foc.lienActuel || null }; else out.unshift(foc); }
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [glisserOuvert, fileAchat, fileVendus, fileVendusTous, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros, saleOv, eaGlisserTic, regleEA]);
+  }, [glisserOuvert, fileAchat, fileVendus, fileVendusTous, ventesListe, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros, saleOv, eaGlisserTic, regleEA, lotsTx, lotLiens, buyByNum]);
   const relierGlisse = async (a, cible) => {
     if (!a || !cible) return false;
+    // (30 déc., v18-relier-unique) L'article d'un lot : le lien sur la fiche de SON annonce (la même écriture que « Relier » d'une annonce).
+    if (cible.lotArt) { const w = await ecritureRelierAchat(a, numeros[String(cible.lotArt.id)] || null); if (!w) return false;
+      return confirmerLiaison(a, { genre: 'annonce', id: String(cible.lotArt.id), item: cible.lotArt.item, num: cible.num || '' }, w); }
     if (cible.article) return relierGlisseSite(a, cible);
     if (cible.genre === 'attente') return relierGlisseAttente(a, cible);
-    const w = await ecritureRelierAchat(a); if (!w) return false;
+    // L'entrée LUE de l'article (un prix tapé par lui n'est jamais écrasé — la règle de « Relier », `ecritureLienKops`).
+    const ent = cible.genre === 'annonce' ? numeros[String(cible.id)] || null : (saleOv[String(cible.tx)] && saleOv[String(cible.tx)].buyFromId ? saleOv[String(cible.tx)] : (cible.idf ? numeros[String(cible.idf)] || saleOv[String(cible.tx)] || null : saleOv[String(cible.tx)] || null));
+    const w = await ecritureRelierAchat(a, ent); if (!w) return false;
     // (16 nov.) Le même geste que toute liaison : le bénéfice et « Reçu » dans la pilule, annulable 5 s.
     const o = cible.genre === 'vente' ? (ventesListe || sales.items || []).find((x) => String(x.transaction_id) === String(cible.tx)) || null : null;   // (2 déc.) une vente e-mail aussi
-    const it = cible.genre === 'annonce' ? (listings.items || []).find((x) => x && String(x.id) === String(cible.id)) || null : null;
+    const it = cible.genre === 'annonce' ? (listings.items || []).find((x) => x && String(x.id) === String(cible.id)) || cible.itemFocus || null : null;
     return confirmerLiaison(a, { ...cible, o, item: it }, w);
   };
   // (1er déc., lot relier-filtres) Un article « En attente » : le lien sur SA fiche (`vrm_fiches_neuves[id]`, l'écriture de la
@@ -20745,11 +20835,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     return false;
   };
-  const relierAchatCle = async (key, a) => {
-    const w = await ecritureRelierAchat(a); if (!w) return;
-    lienVoulu('vinted_annonce_numeros', key);
-    setNumeros(prev => { const u = { ...prev, [key]: { ...(prev[key] || {}), ...w } }; save('vinted_annonce_numeros', u); return u; });
-  };
+  const relierAchatCle = async (key, a) => { const f = numeros[key] || {}; setFillBuyOpen(false); return proposerSurTableau(cleArticleAnnonce(key), a, { id: key, title: f.title || '', photo: f.photo || null, price: f.price, size: f.size }); };
 
 
   // ── (19 nov., lot completer-infos) L'ATELIER « COMPLÉTER » (src/completer/) ───────────────────────────────
@@ -23563,8 +23649,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (29 nov., lot achats-plus) + le n° lu sur SON étiquette par la règle du PDF (`vrm_bord_transporteurs`, ou l'étiquette
     // ouverte ici) : un bordereau Colissimo dont l'e-mail ne portait pas le n° (« N° de suivi :* 6B… ») se retrouve au scan.
     const et = pdfEtiquettesParTx(), sEt = et && et[tx] && et[tx].s ? et[tx].s : '';
-    return { sorte: 'vente', site: 'vinted', cle: 'v:' + tx, suivis: [...new Set([b && b.suivi, b && b.suiviPdf, sEt].filter(Boolean))], titre: o.title || '', num: numeroVente(o, b), photo: orderPhoto(o) || null,
-      taille: (e.taille ? String(e.taille) : '') || String(o.size_title || o.size || ''), compte: o && o._acc && typeof o._acc === 'object' ? accName(o._acc) : '', etat, aFaire, lien: `?tab=ventes&site=vinted&cible=vente&tx=${encodeURIComponent(tx)}` };
+    return { sorte: 'vente', site: 'vinted', cle: 'v:' + tx, suivis: [...new Set([b && b.suivi, b && b.suiviPdf, sEt].filter(Boolean))], titre: titreLotDe(o) || o.title || '', num: numeroVente(o, b), photo: orderPhoto(o) || null,
+      taille: titreLotDe(o) ? '' : (e.taille ? String(e.taille) : '') || String(o.size_title || o.size || ''), compte: o && o._acc && typeof o._acc === 'object' ? accName(o._acc) : '', etat, aFaire, lien: `?tab=ventes&site=vinted&cible=vente&tx=${encodeURIComponent(tx)}` };
   };
   // Les étiquettes candidates : d'abord les ventes à expédier, puis les plus récentes (21 jours) ; une étiquette
   // = le PDF capté par l'extension (`harvest_{uid}_label_{tx}`) ou celui de l'e-mail (`email_bord_{tx}`).
@@ -24879,6 +24965,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const prixEntreeVente = (e) => { const p = e && e.buyPrice != null && String(e.buyPrice).trim() !== '' ? Number(String(e.buyPrice).replace(',', '.')) : null; return Number.isFinite(p) ? p : null; };
   const signalerAchatsVentes = () => { setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ventes')); } catch (_) {} }, 0); };
   const achatNatifDe = (o) => {
+    // (30 déc., v18-lotapp2) Une vente EN LOT lue : l'achat se relie ARTICLE PAR ARTICLE (sa ligne dans « Dans le colis ») — pas de
+    // « Relier un achat » global ; le coût du lot = celui qu'il a posé sur la vente, sinon la somme de ses articles s'ils sont TOUS
+    // connus (`achatLot`), sinon « pas su » + la couverture (« 1/2 achats reliés »), jamais un bénéfice partiel présenté complet.
+    const lotA = o ? lotPourVue(o) : null;
+    if (lotA) {
+      const c = lotA.achat && Number.isSafeInteger(lotA.achat.achat) ? lotA.achat.achat : null;
+      const annuleeL = classifyOrderStatus(o.status) === 'cancelled';
+      const pvL = !annuleeL && c != null ? montantCommandeLu(o) : null;
+      return { lot: true, relie: false, kops: null, prix: c != null ? montant(c / 100) : '', marge: pvL != null && pvL > 0 ? Math.round((pvL - c / 100) * 100) / 100 : null,
+        titre: (o && o.title) || '', saisir: null, remb: null, voir: null, ouvrir: null,
+        couverture: { relies: lotA.achatsRelies, n: lotA.articles.length, complet: c != null } };
+    }
     let e = null; try { e = effEntry(o); } catch (_) { e = null; }
     const relie = !!(e && e.buyFromId != null && String(e.buyFromId).trim());
     const lot = !!(o && titreDitLot(o.title));
@@ -24911,7 +25009,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (21 déc., lot vente-achat-kops) « Acheté via Kops · 80 € · le 12/12 » — l'achat relié est un achat Kops (offre à 20 € seulement).
     let kops = null; try { kops = relie && offreKops.etat === 'oui' ? acheteViaKops(e) : null; } catch (_) { kops = null; }
     return { relie, kops: kops ? { ...kops, texte: tr(kops.date ? 'vak.acheteLe' : 'vak.achete', { prix: kops.prix, date: kops.date }), raisonTexte: kops.raison ? tr('vak.prix.' + kops.raison) : '' } : null, prix: pn != null ? montant(pn) : '', marge: pv != null && pv > 0 ? Math.round((pv - pn) * 100) / 100 : null, titre: (o && o.title) || '', saisir, remb: rembGeste,
-      voir: relie ? () => voirRelie(lienDeVente(o)) : null,
+      voir: relie ? () => voirRelie(lienDeVente(o), cleArticleVente(o.transaction_id), { _tx: String(o.transaction_id), title: o.title, photo: orderPhoto(o), price: o.price && o.price.amount, _acc: o._acc }) : null,
       // (2 déc., lot ventes-relier-achat) « Relier un achat » ouvrait « Relier achats et ventes » (deux colonnes, puis « Oui »).
       // (12 déc., lot relier-simple) Il ouvre LA feuille unique sur CETTE vente (`choisirAchatVente` : la fiche de SON annonce par
       // identité, sinon la vente elle-même) : suggestions, recherche, « Relier » en un toucher, « Annuler ». Rien n'est relié tout seul.
@@ -25181,9 +25279,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (5 déc.) l'identité du compte (filtre Comptes) : `vinted:{uid}` — celui de la vente, sinon le compte NOMMÉ par le bordereau s'il est un des siens.
       const accCle = acc && acc.vinted_user_id != null ? acc : (b && b.account ? (accounts || []).find((a) => a && a.vinted_user_id != null && (accNameOf(a) === b.account || a.login === b.account)) : null);
       return rangeeEnvoyer({ cle, site: 'vinted', eur: o ? eurVinted(o) : null, horsTotaux: !!(o && horsTotauxOf(o)), tx: e.txn || '', preuve: o && o.transaction_id != null ? { site: 'vinted', tx: String(o.transaction_id) } : null, compte: acc ? accNameOf(acc) : ((b && b.account) || ''), compteCle: accCle ? 'vinted:' + String(accCle.vinted_user_id) : '', acheteur: pseudoAcheteur(o), conv: o && o.conversation_id != null ? String(o.conversation_id) : '',
-        num, numPasSu: !num && identitesPasLues(), numDouble: !!(num && conflitsNum.some((x) => cleNum(x.numero) === cleNum(num))), titre, photo,
-        lot: (() => { const l = o ? lotDeVente(o) : null; return l && l.lu && l.articles.length > 1 ? l : null; })(), relierLot: o && o.transaction_id != null ? ((item, n) => relierArticleLot(String(o.transaction_id), item, n)) : null,   // (29 déc., vente-lot) le lot déplié en ses articles
-        taille: o && (typeof o.size_title === 'string' ? o.size_title : (typeof o.size === 'string' ? o.size : '')),
+        num, numPasSu: !num && identitesPasLues(), numDouble: !!(num && conflitsNum.some((x) => cleNum(x.numero) === cleNum(num))), titre: titreLotDe(o) || titre, photo,
+        lot: lotPourVue(o), relierLot: o && o.transaction_id != null ? ((item, n) => relierArticleLot(String(o.transaction_id), item, n)) : null,   // (29 déc., vente-lot) le lot déplié en ses articles
+        // (30 déc., v18-lotapp) un lot : ni la taille ni le titre du PREMIER article (chaque article dit la sienne, dans sa ligne).
+        taille: titreLotDe(o) ? '' : o && (typeof o.size_title === 'string' ? o.size_title : (typeof o.size === 'string' ? o.size : '')),
         achat: o ? achatNatifDe(o) : null, marque: (o && (o.brand_title || o.brand)) || extractBrand(String(titre || '')) || '',
         prix, vendueLe: o && o.date, transporteur: trV && trV.nom, transporteurCle: trV && trV.cle, bordExiste: !!(b || capte), t: [o && o.date, b && b.date, b && b.receivedAt], pdf, imprime, bordLe: pdf ? ((b && b.hasPdf && b.receivedAt) || (capte && capte.capturedAt) || (b && b.receivedAt) || '') : '', bordTransporteur: trV && trV.nom, bordSuivi: (b && b.suivi) || '', depose: !!posted,
         ligneLot: lotPar.get(String(e.txn || e.key)) || null, lotEnLecture, coches,
@@ -25370,8 +25469,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       achat: x.site === 'vinted' ? (o ? achatNatifDe(o) : null) : achatAutreSiteDe({ site: x.site, ordre: x.ordre || null, num: x.num || '', annonce: x.lo ? (x.lo.itemId || null) : x.ordre ? ((((x.ordre.lineItems || [])[0]) || {}).legacyItemId || null) : null, titre: x.titre || '' }),
       ...(x.site === 'ebay' ? { detail: detailEbayNatif(x.ordre) } : {}),
       annonce: x.site === 'vinted' ? (o ? annonceVenteDe(o) : (x.num ? 'reliee' : 'attente')) : '',   // (2 déc.) l'annonce reliée seule, ou en attente
-      marque: (o && (o.brand_title || o.brand)) || extractBrand(String(x.titre || '')) || '', acheteur: x.site === 'ebay' ? String((x.ordre && x.ordre.buyer && x.ordre.buyer.username) || '') : x.site === 'vestiaire' ? ((acheteurVenteVc(x.v || {}, vcEtat && vcEtat.personnes) || {}).pseudo || '') : pseudoAcheteur(o), conv: x.site === 'vinted' && o && o.conversation_id != null ? String(o.conversation_id) : '', num: x.num || '', titre: x.titre || '',
-      taille: o && typeof o.size_title === 'string' ? o.size_title : '', photo: (() => { const ph = x.photo || (x.site === 'vinted' && o ? photoVenteNatif(o) : null); return ph && !imgMortes.has(ph) ? ph : null; })(),
+      marque: (o && (o.brand_title || o.brand)) || extractBrand(String(x.titre || '')) || '', acheteur: x.site === 'ebay' ? String((x.ordre && x.ordre.buyer && x.ordre.buyer.username) || '') : x.site === 'vestiaire' ? ((acheteurVenteVc(x.v || {}, vcEtat && vcEtat.personnes) || {}).pseudo || '') : pseudoAcheteur(o), conv: x.site === 'vinted' && o && o.conversation_id != null ? String(o.conversation_id) : '', num: x.num || '', titre: (x.site === 'vinted' && titreLotDe(o)) || x.titre || '',
+      // (30 déc., v18-lotapp — « je vois que le premier article ») « En route » aussi : le lot empilé et déplié en SES articles.
+      lot: x.site === 'vinted' && o ? lotPourVue(o) : null, relierLot: x.site === 'vinted' && o && o.transaction_id != null ? ((item, n) => relierArticleLot(String(o.transaction_id), item, n)) : null,
+      taille: x.site === 'vinted' && titreLotDe(o) ? '' : o && typeof o.size_title === 'string' ? o.size_title : '', photo: (() => { const ph = x.photo || (x.site === 'vinted' && o ? photoVenteNatif(o) : null); return ph && !imgMortes.has(ph) ? ph : null; })(),
       prix, pourToi: x.site === 'vinted' || (x.site === 'ebay' && !!prix), lues: x.lues || {}, etat: so.t, etatAmbre: so.ambre, transporteur: x.tr && x.tr.nom, transporteurCle: x.tr && x.tr.cle,
       vendueLe: (o && o.date) || (x.ordre && x.ordre.creationDate) || (x.v && x.v.date) || (x.lo && (x.lo.dateVente || (x.lo.txId != null && datesLbc ? datesLbc[String(x.lo.txId)] : null))) || null, t: [o && o.date, x.v && x.v.date, x.lo && x.lo.date, x.t], suivi: su,
       lienSuivi: su ? trackUrl((x.tr && x.tr.cle) || '', su) : '',
@@ -28521,8 +28622,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           try {
             const tailleDe = (titre) => { const m = /\b(?:taille|T\.?)\s*(\d{2}(?:[.,]5)?)\s*$/i.exec(String(titre || '')); return m ? m[1] : ''; };
             const l = toShip.map((t) => { const o = t.o || {}; const tx = String(o.transaction_id || ''); const b = tx ? bordsParTxn[tx] : null; const en = effEntry(o);
-              return { cle: 'v:' + tx, num: numeroVente(o, b), titre: o.title || '', photo: orderPhoto(o), tr: transporteurVente(b, tx).nom || '', e: { ...echeanceJ(t), anneau: !t.depasse && t.daysLeft != null && Number.isFinite(t.at) ? { jours: t.daysLeft, finMs: t.at, debutMs: Number.isFinite(Date.parse(o.date || '')) ? Date.parse(o.date) : null, estimee: t.limite === 'estimee' } : null /* (21 déc.) l'anneau de la vente à la limite (src/natif/AnneauDelai.jsx) */ }, j: t.daysLeft,
-                site: 'vinted', compte: o._acc ? accNameOf(o._acc) : '', prix: (() => { const v = o.price && typeof o.price === 'object' ? o.price.amount : o.price; const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 && !(o.price && o.price.currency_code && o.price.currency_code !== 'EUR') ? montant(n) : ''; })(), taille: tailleDe(o.title), idAnnonce: (() => { try { return identiteAnnonce(o) || ''; } catch (_) { return ''; } })() }; })
+              // (30 déc., v18-lotapp) une vente en LOT : « Lot · 2 articles », ses photos empilées et SES articles (N° par identité).
+              const lotJ = (() => { const l = lotDeVente(o); return l && l.lu && l.articles.length > 1 ? l : null; })();
+              return { cle: 'v:' + tx, num: numeroVente(o, b), titre: titreLotDe(o) || o.title || '', photo: orderPhoto(o), lot: lotJ, tr: transporteurVente(b, tx).nom || '', e: { ...echeanceJ(t), anneau: !t.depasse && t.daysLeft != null && Number.isFinite(t.at) ? { jours: t.daysLeft, finMs: t.at, debutMs: Number.isFinite(Date.parse(o.date || '')) ? Date.parse(o.date) : null, estimee: t.limite === 'estimee' } : null /* (21 déc.) l'anneau de la vente à la limite (src/natif/AnneauDelai.jsx) */ }, j: t.daysLeft,
+                site: 'vinted', compte: o._acc ? accNameOf(o._acc) : '', prix: (() => { const v = o.price && typeof o.price === 'object' ? o.price.amount : o.price; const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 && !(o.price && o.price.currency_code && o.price.currency_code !== 'EUR') ? montant(n) : ''; })(), taille: titreLotDe(o) ? '' : tailleDe(o.title), idAnnonce: (() => { try { return identiteAnnonce(o) || ''; } catch (_) { return ''; } })() }; })
               .concat(((colisEb && colisEb.aPoster) || []).map((x) => ({ cle: 'e:' + x.compte + ':' + x.orderId, num: x.ordre ? (numLigneEbay(x.ordre, (x.ordre.lineItems || [])[0]) || '') : '', titre: x.titre || '', photo: x.ordre ? photoCommande(x.ordre) : null, tr: 'eBay', e: Number.isFinite(x.jours) ? echeanceJ({ daysLeft: x.jours }) : { txt: '', ambre: false }, j: Number.isFinite(x.jours) ? x.jours : null, site: 'ebay', compte: x.compte || '', prix: '', taille: '', idAnnonce: '' })))
               .concat((colisAutres.leboncoin || []).map((x) => ({ cle: 'l:' + x.txId, num: '', titre: x.titre || '', photo: null, tr: 'Leboncoin', e: { txt: '', ambre: false }, j: null, site: 'leboncoin', compte: '', prix: '', taille: '', idAnnonce: '' })))
               .concat((colisAutres.vestiaire || []).map((x) => ({ cle: 'vc:' + x.id, num: x.num || '', titre: tr('journee.venteVestiaire'), photo: x.photo || null, tr: 'Vestiaire', e: Number.isFinite(x.jours) ? echeanceJ({ daysLeft: x.jours }) : { txt: '', ambre: false }, j: Number.isFinite(x.jours) ? x.jours : null, site: 'vestiaire', compte: '', prix: '', taille: '', idAnnonce: '' })));
@@ -29556,7 +29659,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const emailEnTete = !!(o._venteEmail && o._acc && ventesEmailTete.has(String(o._acc.vinted_user_id || '')));
             const libDepose = num ? `N°${num}` : (o.title || '');
             const gesteCout = coutManque ? <CoutAchatVente surLigne propose={propPrix} onUtiliser={propPrix ? ()=>appliquerProposition('v:'+o.transaction_id, propPrix) : null} onSaisir={p=>setSaleOverride(o.transaction_id,{buyPrice:p})}
-                  onRelier={(autre)=>{ const idf = identiteAnnonce(o); const _autre = autre ? '1' : undefined; openPicker(idf ? { id: idf, title: o.title, photo: photo, price: sell, _acc: o._acc, _dateRef: o.date, _autre } : { id: '_v'+o.transaction_id, _saleTx: String(o.transaction_id), title: o.title, photo: photo, price: sell, _acc: o._acc, _dateRef: o.date, _autre }); }}/> : null;
+                  onRelier={(autre)=>{ const idf = identiteAnnonce(o); const _autre = autre ? '1' : undefined; openPicker(idf ? { id: idf, _tx: String(o.transaction_id), title: o.title, photo: photo, price: sell, _acc: o._acc, _dateRef: o.date, _autre } : { id: '_v'+o.transaction_id, _saleTx: String(o.transaction_id), title: o.title, photo: photo, price: sell, _acc: o._acc, _dateRef: o.date, _autre }); }}/> : null;
             // (6 nov., vague 2 · point 1) Vente annulée AVANT l'envoi, paire chez lui : « Remettre en
             // vente » (SON clic → « Republier à la main » depuis le coffre, src/annuleesChezToi.js).
             const annChez = annulChezParTx.get(txL) || null;
@@ -29605,7 +29708,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // (10 nov., lot BE) « Versé sur ton porte-monnaie » est l'étape « Versée » de la frise (sa date, une fois).
               const acheteur = o.user_login || (o.buyer && o.buyer.login) || (o.opposite_user && o.opposite_user.login) || '';
               const aRelie = !hidden && st !== 'cancelled' && e && e.buyFromId ? achatRelie(e) : null;
-              const saleItem = (() => { const idf = identiteAnnonce(o); return idf ? { id: idf, title: o.title, photo: photo, price: sell, _acc: o._acc } : { id: '_v'+o.transaction_id, _saleTx: String(o.transaction_id), title: o.title, photo: photo, price: sell, _acc: o._acc }; })();
+              const saleItem = (() => { const idf = identiteAnnonce(o); return idf ? { id: idf, _tx: String(o.transaction_id), title: o.title, photo: photo, price: sell, _acc: o._acc } : { id: '_v'+o.transaction_id, _saleTx: String(o.transaction_id), title: o.title, photo: photo, price: sell, _acc: o._acc }; })();
               const cell = num && aExpedier(o) ? garageCellOf(garageGrid, num) : null;
               const lienVinted = o.conversation_id ? `https://www.vinted.fr/inbox/${encodeURIComponent(o.conversation_id)}` : (o.transaction_id != null ? `https://www.vinted.fr/member/transactions/${encodeURIComponent(o.transaction_id)}` : '');
               // (1er nov., audit A9) Une perte ne « libère » aucun numéro : elle sort
@@ -29786,9 +29889,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               ]}>{(gp, tiroirG) => (
               // Ligne de vente dans la liste groupée (filet fin entre les lignes,
               // pas de carte encadrée séparée — style démo, comme Achats).
-              <LigneVenteCompacte montantCentimes={sell!=null?Math.round(sell*100):undefined} numerosArticle={lot && lot.lu ? lot.nums : (num?[num]:[])} plateforme="vinted" photo={photo} photoNoeud={<><CaseSerie serie={serieVentes} cle={txL} etiquette={o.title} surPhoto/>{lot && lot.lu && lot.articles.length > 1 ? <PileLot lot={lot} PhotoVinted={PhotoVinted} Icon={Icon} taille={46}/> : photo?<PhotoVenteSources {...photoSourcesProps} data-photo-vente="ligne" style={{width:28,height:36,borderRadius:12,objectFit:'cover',flexShrink:0}}/>:<PhotoVente src={photo} size={46} portrait/>}</>} titre={(()=>{ const t=String((e&&e.size)||o.size||'').trim(); const nom=t&&!tailleDansTitre(o.title,t)?`${o.title} · taille ${t}`:o.title; return nom; })()} numTitre={num||''}
+              <LigneVenteCompacte montantCentimes={sell!=null?Math.round(sell*100):undefined} numerosArticle={lot && lot.lu ? lot.nums : (num?[num]:[])} plateforme="vinted" photo={photo} photoNoeud={<><CaseSerie serie={serieVentes} cle={txL} etiquette={o.title} surPhoto/>{lot && lot.lu && lot.articles.length > 1 ? <PileLot lot={lot} PhotoVinted={PhotoVinted} Icon={Icon} taille={46}/> : photo?<PhotoVenteSources {...photoSourcesProps} data-photo-vente="ligne" style={{width:28,height:36,borderRadius:12,objectFit:'cover',flexShrink:0}}/>:<PhotoVente src={photo} size={46} portrait/>}</>} titre={titreLotDe(o) || (()=>{ const t=String((e&&e.size)||o.size||'').trim(); const nom=t&&!tailleDansTitre(o.title,t)?`${o.title} · taille ${t}`:o.title; return nom; })()} numTitre={num||''}
                 {...avecSerie(gp, serieVentes.ligne(txL))} glisse={tiroirG} benef={benefLigne} recap={recapVente} data-depose-attente={deposeIci?'1':undefined} data-vrm-ts={tsLigne(o.date)}
-                fl={{ tx: txL, item: String(identiteAnnonce(o) || '') }} data-fu-ligne="" fusion={{ lot: lot ? { n: lot.n, nums: lot.nums || [], nonRelies: lot.nonRelies || 0 } : null, transp: fuTransp, prix: montant(sell, { devise: o.price?.currency_code || 'EUR' }), /* (16 nov., relier-glisser) le bénéfice, discret, à côté du prix (la règle de la ligne) */ benefSu: lb.benefice!=null && st!=='cancelled' ? texteBenefice(lb) : '', nom: String(o.title||'').replace(/[\s,·-]*(?:taille|t\.?)\s*[\d.,/ ]+(?:\s*(?:eu|fr|us|uk))?\s*$/i,'').trim() || o.title, num, site: 'vinted', siteNom: 'Vinted', taille: lot ? '' : String((e&&e.size)||o.size||'').trim() || ((String(o.title||'').match(/taille\s*([\d.,/]+)/i)||[])[1]||'') }} friseEtat={fuEtapes ? <Frise inline etapes={fuEtapes} cle={txL} className="vrm-fu-ligne-frise" label={tr('ventes.vente3')}/> : null} frise={<>{lot && lot.lu && lot.articles.length > 1 ? <ArticlesLotLigne lot={lot} tx={String(o.transaction_id)} onRelier={relierArticleLot} PhotoVinted={PhotoVinted} Icon={Icon} Numero={Numero}/> : null}{(o._fromEmail ? o._txMail : o.transaction_id != null) ? <FactureVenteLigne deps={DEPS_FACTURE} groupe={groupeFacture} vente={{ tx: String(o._fromEmail ? o._txMail : o.transaction_id), uid: o._acc && o._acc.vinted_user_id, compte: o._acc && o._acc.login, titre: o.title || '', venteLe: o.date || '', commandes: commandesParTx.get(String(o._fromEmail ? o._txMail : o.transaction_id)) || [] }}/> : null}</>}
+                fl={{ tx: txL, item: String(identiteAnnonce(o) || '') }} data-fu-ligne="" fusion={{ lot: lot ? { n: lot.n, nums: lot.nums || [], nonRelies: lot.nonRelies || 0 } : null, transp: fuTransp, prix: montant(sell, { devise: o.price?.currency_code || 'EUR' }), /* (16 nov., relier-glisser) le bénéfice, discret, à côté du prix (la règle de la ligne) */ benefSu: lb.benefice!=null && st!=='cancelled' ? texteBenefice(lb) : '', nom: titreLotDe(o) || String(o.title||'').replace(/[\s,·-]*(?:taille|t\.?)\s*[\d.,/ ]+(?:\s*(?:eu|fr|us|uk))?\s*$/i,'').trim() || o.title, num, site: 'vinted', siteNom: 'Vinted', taille: lot ? '' : String((e&&e.size)||o.size||'').trim() || ((String(o.title||'').match(/taille\s*([\d.,/]+)/i)||[])[1]||'') }} friseEtat={fuEtapes ? <Frise inline etapes={fuEtapes} cle={txL} className="vrm-fu-ligne-frise" label={tr('ventes.vente3')}/> : null} frise={<>{lot && lot.lu && lot.articles.length > 1 ? <ArticlesLotLigne lot={lot} tx={String(o.transaction_id)} titre={o.title} onRelier={relierArticleLot} PhotoVinted={PhotoVinted} Icon={Icon} Numero={Numero}/> : null}{(o._fromEmail ? o._txMail : o.transaction_id != null) ? <FactureVenteLigne deps={DEPS_FACTURE} groupe={groupeFacture} vente={{ tx: String(o._fromEmail ? o._txMail : o.transaction_id), uid: o._acc && o._acc.vinted_user_id, compte: o._acc && o._acc.login, titre: o.title || '', venteLe: o.date || '', commandes: commandesParTx.get(String(o._fromEmail ? o._txMail : o.transaction_id)) || [] }}/> : null}</>}
                 data-vente-email-tete={o._venteEmail && emailEnTete ? String(o._acc.vinted_user_id) : undefined}
                 bas={o._venteEmail && emailEnTete && !toShipEmailTx.has(txL) ? null : o._venteEmail ? <>
                   {emailEnTete ? null : <NoteVenteEmail o={o} bordLa={toShipEmailTx.has(txL)}/>}
@@ -31877,7 +31980,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 la même affectation qu'Annonces → « Sans achat relié ») ; SON toucher relie, « Ce n'est pas lui » le range. */}
             {!cancelled && (numA == null || numA === '') && liaison && liaison.parAchat && liaison.parAchat[String(o.transaction_id)] ? (() => {
               const lp = liaison.parAchat[String(o.transaction_id)][0]; const art = articlesLiaison.get(lp.key);
-              return art ? <PropositionAchat p={lp} art={art} onRelier={() => (art.genre === 'vente' ? relierAchatVente(art, o) : relierAchatAnnonce(art.item, o))} onRefus={() => refuserLiaison(lp.key, String(o.transaction_id))}/> : null;
+              return art ? <PropositionAchat p={lp} art={art} onRelier={() => (art.genre === 'lot' ? proposerSurTableau(art.key, o, { _lot: String(art.o.transaction_id), _lotItem: String(art.la.item) }) : art.genre === 'vente' ? relierAchatVente(art, o) : relierAchatAnnonce(art.item, o))} onRefus={() => refuserLiaison(lp.key, String(o.transaction_id))}/> : null;
             })() : null}
             </React.Fragment>
           );}}/>
@@ -32461,10 +32564,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             onChoisirRepublier={(choisies)=>setChoixRepub(choisies)} suivis={suivisMainVisibles} onSuivi={(a)=>setRepubMainOuvert(a)}
             onDetailBrouillons={()=>setBrouillonsOpen(true)}/>
         ) : annSort==='sansachat' ? (
-          <AchatsARelier file={fileAchat} achats={fillBuyAchats.loading && !fillBuyAchats.items ? undefined : (fillBuyAchats.items || (accounts.length ? undefined : []))} liens={liensAchats}
-            vendus={fileVendus} liaison={liaison} onRelierVente={relierAchatVente} onRelierSerie={relierAchatAnnonceSerie} onChoisirVente={choisirAchatVente} onRefus={refuserLiaison}
-            propositionDe={propositionSuggestion} onRelier={relierAchatAnnonce} onSaisir={saisirPrixAnnonce} onPlusTard={poserAchatPlusTard} onSerie={()=>setFillBuyOpen(true)} onGlisser={()=>ouvrirGlisser()}
-            onChoisir={(it, propose)=>openPicker({ ...it, _autre: propose ? String(propose.transaction_id || '1') : undefined, _dateRef: (()=>{ const t=Number(it.createdTs); return Number.isFinite(t)&&t>0 ? new Date(t<1e12?t*1000:t).toISOString() : null; })() })} compteDe={(a)=>a&&a._acc?accNameOf(a._acc):''}/>
+          // (30 déc., v18-relier-unique) « Sans achat » d'Annonces n'est plus un écran de liaison à part : LE tableau, en un toucher.
+          <div className="vrm-ann-sansachat" data-ann-sansachat-tableau="" style={{padding:'12px 0'}}>
+            <Bouton variante="secondaire" icone="link" data-glisser-ouvrir="sansachat" onClick={()=>ouvrirGlisser()}>{tr('glisser.entree')}</Bouton>
+          </div>
         ) : annSort==='acompleter' ? (
           <VueACompleter Photo={PhotoVinted} res={annACompleter} onBrouillon={(id)=>{ const it=(listings.items||[]).find(x=>x&&String(x.id)===String(id)); if (it) setModifSel([annonceBaisse(it)]); else setAtelier(String(id)); }} onPrixAchat={(id)=>{ const it=(listings.items||[]).find(x=>x&&String(x.id)===String(id)); if (it) saisirPrixAnnonce(it); }}/>
         ) : annSort==='masquees' ? (
@@ -32809,7 +32912,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             lignesV2.push(<LigneAnnonceV2 key={'v2:' + cleCarte} cle={'v2:' + cleCarte} variante={ligneV2} attrs={flAnn} photo={it.photo || null} Photo={PhotoVinted} Icon={Icon} Plaque={PlaqueJ}
               titre={it.title || it.brand || ''} num={num} taille={tfV2 ? tfV2.taille : (it.size || '')} jours={age} prix={prix(it.price, it.currency) || ''}
               favoris={Number.isFinite(it.favourites) ? it.favourites : null} vues={Number.isFinite(it.views) ? it.views : null} aRelier={aRelierV2}
-              relie={e.buyFromId != null && String(e.buyFromId) !== ''} onVoirRelie={() => voirRelie({ k: 'vinted_annonce_numeros', id: String(it.id), e: (load('vinted_annonce_numeros', {}) || {})[String(it.id)] || e, num: String(num || ''), keys: [cleArticleAnnonce(it.id)] })}
+              relie={e.buyFromId != null && String(e.buyFromId) !== ''} onVoirRelie={() => voirRelie({ k: 'vinted_annonce_numeros', id: String(it.id), e: (load('vinted_annonce_numeros', {}) || {})[String(it.id)] || e, num: String(num || ''), keys: [cleArticleAnnonce(it.id)] }, cleArticleAnnonce(it.id), it)}
               etat={it.condition ? String(it.condition) : ''} achat={achatConnu ? prixCourt(achat) : ''} marge={achatConnu && marge != null ? (marge > 0 ? '+' : marge < 0 ? '−' : '') + prixCourt(Math.abs(marge)) : ''} relierMot={annSort === 'sansachat'}
               onRelier={() => openPicker(item)} LigneGlissable={LigneGlissable}
               onPlus={() => { try { const el = document.querySelector(`[data-v2l][data-fiche-ligne="${CSS.escape(flAnn['data-fiche-ligne'])}"]`); const l = el ? lireLigne(el) : null; if (l) ouvrirLigne(l); } catch (_) {} }}/>);
@@ -35941,7 +36044,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           tresProbables={liaison && liaison.parAchat ? liaison.parAchat : null} cibles={ciblesGlisser} prixDe={prixPayeAchat} compteDe={(a)=>accNameOf(a && a._acc)||''}
           photoDe={(a)=>orderPhoto(a)||''} tailleDe={(a)=>{ const t=tailleDuTitre(String((a&&a.title)||'')); return t ? t.replace('.', ',') : ''; }}
           Photo={PhotoVinted} Icon={Icon} Retour={FermeAuRetour} details={detailsAchats} marqueDe={extractBrand} couleursDe={extractColors}
-          onRelier={relierGlisseFile} gestes={_gestes} onFermer={fermerGlisser} zIndex={18500} achatInitial={glisserOuvert.achat || ''} cibleInitiale={glisserOuvert.cible || ''} filtreInitial={glisserOuvert.filtre || ''}
+          onRelier={relierGlisseFile} onDelier={delierGlisse} gestes={_gestes} onFermer={fermerGlisser} zIndex={18500} achatInitial={glisserOuvert.achat || ''} cibleInitiale={glisserOuvert.cible || ''} filtreInitial={glisserOuvert.filtre || ''}
           ciblesPretes={(Array.isArray(listings.items) || !!listings.error) && articlesSitesGlisser !== undefined && regleEA !== undefined}/> : null}
       {/* (19 nov., lot completer-infos) L'atelier « Compléter » : plein écran, sous la feuille « Autre achat ». */}
       {enCompleter && completer && completer.sujet !== 'relier-serie' ? <Completer demande={completer} entrees={entreesCompleter} achats={fillBuyAchats.loading && !fillBuyAchats.items ? undefined : (fillBuyAchats.items || (accounts.length ? undefined : []))}
@@ -36525,7 +36628,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             <div style={{display:'flex',gap:10,alignItems:'center',padding:'12px 16px',borderBottom:`1px solid ${C.border}`,flexShrink:0}}>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontSize:15,fontWeight:700,color:C.text,display:'flex',alignItems:'center',gap:8}}><Icon name="doc" size={17}/>Rapport comptable</div>
-                <div style={{fontSize:11,color:C.muted}}>{libelleRegime(report.regime)} · <span style={{opacity:0.8}}>statut modifiable dans Paramètres → Argent et compta → Statut</span></div>
+                <div style={{fontSize:11,color:C.muted}}>{libelleRegime(report.regime)} · <span style={{opacity:0.8}}>statut modifiable dans Paramètres → Argent et factures → Statut</span></div>
               </div>
               <button type="button" onClick={()=>setShowReport(false)} aria-label={tr('bd.fermer')} style={{border:'none',background:'transparent',fontSize:20,color:C.muted,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>×</button>
             </div>

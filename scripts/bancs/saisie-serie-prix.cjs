@@ -83,7 +83,7 @@ const versToutes = async (pg, tel) => {
   if (s) { await toucher(pg, '[data-banc-toutes]', tel).catch(() => {}); await pg.waitForTimeout(2500); }
 };
 const versArgentCompta = async (pg, tel) => {
-  const l = pg.getByText('Argent et compta', { exact: true }).first();
+  const l = pg.getByText('Argent et factures', { exact: true }).first();
   await l.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {}); if (tel) await l.tap({ timeout: 8000 }).catch(() => {}); else await l.click({ timeout: 8000 }).catch(() => {});
   await pg.waitForTimeout(1500);
 };

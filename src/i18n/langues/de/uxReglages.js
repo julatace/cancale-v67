@@ -29,6 +29,7 @@ export default {
   "uxr.bd.masquer": "« Erste Schritte » ausblenden",
   "uxr.bd.extension": "Erweiterung installieren",
   "uxr.bd.compte": "Dein erstes Konto verknüpfen",
+  "uxr.bd.emails": "Dein Postfach verbinden",   // (30 déc., lancement)
   "uxr.bd.lecture": "Deine ersten Zahlen sehen",
   "uxr.bd.numeros": "Artikel nummerieren",
   "uxr.bd.fiscal": "Steuerstatus wählen",

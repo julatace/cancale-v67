@@ -36377,8 +36377,120 @@ function variantesFavoriParRegles(exemples, offre, style, n = 30) {
   }
   return out;
 }
-function lotEcritParVrm(offre, style) {
+// (30 déc., Julien : « les messages favoris doivent être mieux ») LA LANGUE DU SITE : un compte vinted.it, .de, .es (ou un autre pays, en anglais)
+//   reçoit les messages écrits par VRM dans SA langue — jamais du français à un acheteur italien. Mêmes règles que les trente du français : courts,
+//   aucun prix sans offre, aucune pression, aucun « vendre », {pseudo} {article} {prix_offre} posés par l'extension. Le tutoiement de Vinted
+//   dans ces pays ; le tu / vous de SON style ne vaut que pour le français.
+const FAVORI_ECRITS_LANGUES = Object.freeze({
+  en: Object.freeze({
+    base: Object.freeze([
+      'Hi {pseudo}, thanks for adding {article} to your favourites. It is still available.',
+      'Hi {pseudo}, thanks for the like on {article}. Happy to answer any question.',
+      'Hello {pseudo}, thanks for your interest in {article}. I ship it carefully after purchase.',
+      'Hi {pseudo}, glad you like {article}. Ask me if you want more photos.',
+      'Thanks for the favourite, {pseudo}. {article} is ready to ship.',
+      'Hi {pseudo}, thanks for liking {article}. Let me know if you need a measurement.',
+      'Hello {pseudo}, {article} is still available. Have a nice day.',
+      'Hi {pseudo}, thanks for the favourite. I am here if you have a question about {article}.',
+      'Thanks {pseudo} for liking {article}. It ships quickly and well packed.',
+      'Hi {pseudo}, thanks for noticing {article}. Feel free to message me.',
+    ]),
+    offre: Object.freeze([
+      'Hi {pseudo}, thanks for the favourite. I can let you have {article} for {prix_offre}.',
+      'Hi {pseudo}, thanks for liking {article}. I sent you an offer at {prix_offre}.',
+      'Hello {pseudo}, {article} is yours for {prix_offre} if you like. The offer is in the chat.',
+      'Thanks for the favourite, {pseudo}. Here is an offer at {prix_offre} for {article}.',
+      'Hi {pseudo}, I can do {prix_offre} for {article}. Have a nice day.',
+      'Hi {pseudo}, thanks for your interest. {article} at {prix_offre} for you.',
+      'Hello {pseudo}, thanks for the like. I made you an offer at {prix_offre}.',
+      'Hi {pseudo}, an offer at {prix_offre} is waiting for you on {article}.',
+      'Thanks {pseudo} for liking {article}. I can let it go for {prix_offre}.',
+      'Hi {pseudo}, thanks for the favourite. {prix_offre} for {article}, shipped with care.',
+    ]),
+  }),
+  es: Object.freeze({
+    base: Object.freeze([
+      'Hola {pseudo}, gracias por añadir {article} a favoritos. Sigue disponible.',
+      'Hola {pseudo}, gracias por el favorito en {article}. Te respondo encantado si tienes dudas.',
+      'Hola {pseudo}, gracias por tu interés en {article}. Lo envío con cuidado tras la compra.',
+      'Hola {pseudo}, me alegra que te guste {article}. Si quieres más fotos, dímelo.',
+      'Gracias por el favorito, {pseudo}. {article} está listo para enviar.',
+      'Hola {pseudo}, gracias por fijarte en {article}. Si necesitas una medida, pregúntame.',
+      'Hola {pseudo}, {article} sigue disponible. Que tengas buen día.',
+      'Hola {pseudo}, gracias por el favorito. Aquí estoy si tienes una pregunta sobre {article}.',
+      'Gracias {pseudo} por tu favorito en {article}. Lo envío rápido y bien embalado.',
+      'Hola {pseudo}, gracias por tu favorito. Escríbeme cuando quieras.',
+    ]),
+    offre: Object.freeze([
+      'Hola {pseudo}, gracias por el favorito. Te dejo {article} a {prix_offre}.',
+      'Hola {pseudo}, gracias por fijarte en {article}. Te he enviado una oferta a {prix_offre}.',
+      'Hola {pseudo}, {article} puede ser tuyo por {prix_offre}. La oferta está en el chat.',
+      'Gracias por el favorito, {pseudo}. Tienes una oferta a {prix_offre} por {article}.',
+      'Hola {pseudo}, te propongo {article} a {prix_offre}. Que tengas buen día.',
+      'Hola {pseudo}, gracias por tu interés. {article} a {prix_offre} para ti.',
+      'Hola {pseudo}, gracias por el favorito. Te hice una oferta a {prix_offre}.',
+      'Hola {pseudo}, tienes una oferta a {prix_offre} en {article}.',
+      'Gracias {pseudo} por tu favorito en {article}. Te lo dejo a {prix_offre}.',
+      'Hola {pseudo}, gracias por el favorito. {article} a {prix_offre}, enviado con cuidado.',
+    ]),
+  }),
+  it: Object.freeze({
+    base: Object.freeze([
+      'Ciao {pseudo}, grazie per aver aggiunto {article} ai preferiti. È ancora disponibile.',
+      'Ciao {pseudo}, grazie per il preferito su {article}. Rispondo volentieri alle tue domande.',
+      'Ciao {pseudo}, grazie per l’interesse per {article}. Lo spedisco con cura dopo l’acquisto.',
+      'Ciao {pseudo}, mi fa piacere che {article} ti piaccia. Se vuoi altre foto, chiedimi.',
+      'Grazie per il preferito, {pseudo}. Ti spedisco {article} con cura dopo l’acquisto.',
+      'Ciao {pseudo}, grazie per aver notato {article}. Se ti serve una misura, chiedimi.',
+      'Ciao {pseudo}, {article} è ancora disponibile. Buona giornata.',
+      'Ciao {pseudo}, grazie per il preferito. Sono qui se hai una domanda su {article}.',
+      'Grazie {pseudo} per il preferito su {article}. Lo spedisco in fretta e ben imballato.',
+      'Ciao {pseudo}, grazie per il preferito. Scrivimi quando vuoi.',
+    ]),
+    offre: Object.freeze([
+      'Ciao {pseudo}, grazie per il preferito. Ti lascio {article} a {prix_offre}.',
+      'Ciao {pseudo}, grazie per aver notato {article}. Ti ho inviato un’offerta a {prix_offre}.',
+      'Ciao {pseudo}, {article} può essere tuo per {prix_offre}. L’offerta è nella chat.',
+      'Grazie per il preferito, {pseudo}. C’è un’offerta a {prix_offre} per {article}.',
+      'Ciao {pseudo}, ti propongo {article} a {prix_offre}. Buona giornata.',
+      'Ciao {pseudo}, grazie per l’interesse. {article} a {prix_offre} per te.',
+      'Ciao {pseudo}, grazie per il preferito. Ti ho fatto un’offerta a {prix_offre}.',
+      'Ciao {pseudo}, ti aspetta un’offerta a {prix_offre} su {article}.',
+      'Grazie {pseudo} per il preferito su {article}. Te lo lascio a {prix_offre}.',
+      'Ciao {pseudo}, grazie per il preferito. {article} a {prix_offre}, spedito con cura.',
+    ]),
+  }),
+  de: Object.freeze({
+    base: Object.freeze([
+      'Hallo {pseudo}, danke, dass du {article} gemerkt hast. Der Artikel ist noch verfügbar.',
+      'Hallo {pseudo}, danke für dein Like bei {article}. Ich beantworte gern deine Fragen.',
+      'Hallo {pseudo}, danke für dein Interesse an {article}. Ich verschicke sorgfältig nach dem Kauf.',
+      'Hallo {pseudo}, schön, dass dir {article} gefällt. Wenn du mehr Fotos möchtest, sag Bescheid.',
+      'Danke für dein Like, {pseudo}. {article} ist versandbereit.',
+      'Hallo {pseudo}, danke fürs Merken von {article}. Brauchst du ein Maß, frag mich einfach.',
+      'Hallo {pseudo}, {article} ist noch zu haben. Einen schönen Tag.',
+      'Hallo {pseudo}, danke für dein Like. Ich bin da, wenn du eine Frage zu {article} hast.',
+      'Danke {pseudo} fürs Merken von {article}. Ich verschicke schnell und gut verpackt.',
+      'Hallo {pseudo}, danke für dein Like. Schreib mir gern.',
+    ]),
+    offre: Object.freeze([
+      'Hallo {pseudo}, danke für dein Like. Ich lasse dir {article} für {prix_offre}.',
+      'Hallo {pseudo}, danke fürs Merken von {article}. Ich habe dir ein Angebot über {prix_offre} geschickt.',
+      'Hallo {pseudo}, für {prix_offre} gehört {article} dir. Das Angebot ist im Chat.',
+      'Danke für dein Like, {pseudo}. Es gibt ein Angebot über {prix_offre} für {article}.',
+      'Hallo {pseudo}, ich biete dir {article} für {prix_offre} an. Einen schönen Tag.',
+      'Hallo {pseudo}, danke für dein Interesse. {article} für {prix_offre} für dich.',
+      'Hallo {pseudo}, danke für dein Like. Ich habe dir ein Angebot über {prix_offre} gemacht.',
+      'Hallo {pseudo}, ein Angebot über {prix_offre} wartet auf dich bei {article}.',
+      'Danke {pseudo} fürs Merken von {article}. Ich lasse dir den Artikel für {prix_offre}.',
+      'Hallo {pseudo}, danke für dein Like. {article} für {prix_offre}, sorgfältig verschickt.',
+    ]),
+  }),
+});
+function lotEcritParVrm(offre, style, langue) {
   const s = styleFavoriPropre(style), tu = !!(s && s.adresse === 'tu'), o = offre === true, st = { adresse: tu ? 'tu' : 'vous' };
+  const L = FAVORI_ECRITS_LANGUES[langue];
+  if (L) { const stL = { adresse: 'libre' }, textes = validerLotFavoris({ messages: L[o ? 'offre' : 'base'] }, o, stL); return textes.length ? { at: 0, offre: o, style: stL, textes, ia: 'ecrit', defaut: true, langue } : null; }
   const textes = validerLotFavoris({ messages: FAVORI_ECRITS[st.adresse + (o ? 'Offre' : '')] }, o, st);
   return textes.length ? { at: 0, offre: o, style: st, textes, ia: 'ecrit', defaut: true } : null;
 }
@@ -36386,9 +36498,10 @@ function lotEcritParVrm(offre, style) {
 const sourceLotFavori = (choix) => (choix === 'chrome' || choix === 'vrm' ? choix : 'ecrit');
 // LE LOT QUI SERT : écrit par VRM ⇒ SA copie modifiée s'il en a une (même offre), sinon les trente de VRM ; une IA choisie ⇒ le lot que cette IA
 //   a écrit (comme avant), sinon rien (l'IA écrit pour chaque article, comme avant). `stocke` : la ligne relue (`lotFavorisPropre`).
-function lotFavoriQuiSert(stocke, choix, offre, style) {
+// `langue` (facultatif) : la langue du SITE du compte (vinted.it ⇒ 'it') ; absente ou 'fr' ⇒ comme avant.
+function lotFavoriQuiSert(stocke, choix, offre, style, langue) {
   const src = sourceLotFavori(choix), o = offre === true;
-  if (src === 'ecrit') return stocke && stocke.ia === 'ecrit' && stocke.offre === o ? stocke : lotEcritParVrm(o, style);
+  if (src === 'ecrit') return stocke && stocke.ia === 'ecrit' && stocke.offre === o ? stocke : lotEcritParVrm(o, style, langue);
   return stocke && stocke.ia !== 'ecrit' ? stocke : null;
 }
 // </favoris-ia-regle>
@@ -36746,7 +36859,11 @@ async function lotFavoriChoix(uid, frais) {
 async function lotFavoriServi(uid, offre, frais) {
   const [stocke, choix] = await Promise.all([lotFavoriLu(uid, frais), lotFavoriChoix(uid, frais)]);
   if (stocke === undefined || choix === undefined) return undefined;
-  return lotFavoriQuiSert(stocke, choix, offre === true, await styleFavoriLu(uid));
+  return lotFavoriQuiSert(stocke, choix, offre === true, await styleFavoriLu(uid), await langueSiteFavori(uid));
+}
+// (30 déc.) La langue du SITE de CE compte (son domaine : vinted.it ⇒ 'it', vinted.fr / .be / .lu ⇒ 'fr', un autre pays ⇒ 'en') ; pas su ⇒ 'fr' (comme avant).
+async function langueSiteFavori(uid) {
+  try { const l = await getStoredAccounts({ ouNull: true }), a = Array.isArray(l) ? l.find((x) => String(x && x.vinted_user_id) === String(uid)) : null; return a && a.domain ? LANGUE_DOMAINE(a.domain) : 'fr'; } catch (_) { return 'fr'; }
 }
 async function duLotFavori(uid, offre, convient) {
   const lot = await lotFavoriServi(uid, offre); if (!lot) return null;
@@ -44922,11 +45039,29 @@ function prixTexteFavori(v) {
   const c = Math.round(n * 100);
   return (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + ' €';
 }
+// (30 déc., Julien : « les messages favoris doivent être mieux ») LE NOM COURT de l'article pour {article} : le titre de l'annonce sans sa taille,
+//   son état ni ses mots-clés (« Nike Dunk Low Panda taille 42 TBE #sneakers » ⇒ « Nike Dunk Low Panda ») — un message humain ne recopie pas
+//   un titre de 80 caractères. Rien n'est inventé : seuls des mots du titre restent, dans leur ordre ; trop peu ⇒ le titre tel quel (coupé).
+const ARTICLE_COURT_MAX = 42;
+function articleCourtFavori(titre) {
+  const t0 = String(titre == null ? '' : titre).replace(/[{}]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t0) return '';
+  let t = t0.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ').replace(/#[\p{L}\p{N}_-]+/gu, ' ')
+    .split(/\s+[-–—|\/•·]\s+|\s*[|•]\s*|\s*\(/)[0]
+    .replace(/\b(?:taille|pointure|size|talla|taglia|gr(?:ö|oe)(?:ß|ss)e|gr\.|t\.?)\s*:?\s*\d{2}(?:[.,]5|\s?½|\s1\/2|\s2\/3|\s1\/3)?\b/giu, ' ')
+    .replace(/\b(?:taille|size|talla|taglia)\s*:?\s*(?:xxs|xs|s|m|l|xl|xxl|xxxl)\b/giu, ' ')
+    .replace(/\b(?:eu|eur|fr|us|uk)\s*\d{1,2}(?:[.,]5)?\b|\b\d{1,2}(?:[.,]5)?\s*(?:eu|eur|fr|us|uk)\b/giu, ' ')
+    .replace(/\b(?:(?:tr[èe]s\s+)?bon\s+[ée]tat|excellent\s+[ée]tat|parfait\s+[ée]tat|[ée]tat\s+neuf|comme\s+neu(?:f|ve|fs|ves)|neu(?:f|ve|fs|ves)|jamais\s+port[ée]e?s?|avec\s+[ée]tiquettes?|sans\s+[ée]tiquettes?|tbe|be|nwt|vnds|ds|brand\s+new|like\s+new|ottim[eoi]\s+(?:condizioni|stato)|buon[eo]\s+(?:condizioni|stato)|perfett[eoi]\s+condizioni|come\s+nuov[aoie]|buen\s+estado|perfecto\s+estado|como\s+nuev[ao]s?|sehr\s+gut(?:er\s+zustand)?|guter\s+zustand|wie\s+neu|nuov[aoie]|nuev[aoe]s?|neuwertig|ungetragen)\b/giu, ' ')
+    .replace(/\s+/g, ' ').replace(/^[\s,.;:!-]+|[\s,.;:!-]+$/g, '').replace(/\s(?:3[4-9]|4[0-9])(?:[.,]5)?$/, '').trim();
+  if (t.replace(/[^\p{L}]/gu, '').length < 3) t = t0;
+  if (t.length > ARTICLE_COURT_MAX) { const m = t.slice(0, ARTICLE_COURT_MAX + 1).split(' '); if (m.length > 1) m.pop(); t = m.join(' ').replace(/[\s,.;:!-]+$/g, ''); }
+  return t.slice(0, ARTICLE_COURT_MAX) || t0.slice(0, ARTICLE_COURT_MAX);
+}
 function personnaliserMessageFavori(modele, pseudo, hasard, infos) {
   const tirer = typeof hasard === 'function' ? hasard : Math.random;
   const nom = typeof pseudo === 'string' ? pseudo.replace(/[{}\s]+/g, ' ').trim().slice(0, 80) : '';
   const x = infos && typeof infos === 'object' ? infos : {};
-  const article = typeof x.article === 'string' && x.article.replace(/[{}\s]+/g, ' ').trim() ? x.article.replace(/[{}\s]+/g, ' ').trim().slice(0, 80) : 'cet article';
+  const article = typeof x.article === 'string' && x.article.replace(/[{}\s]+/g, ' ').trim() ? articleCourtFavori(x.article) || 'cet article' : 'cet article';
   const prix = prixTexteFavori(x.prix);
   return String(modele || '')
     .replace(/\{([^{}]*)\}/g, (tout, dedans) => {
@@ -51048,11 +51183,14 @@ async function accueilChiffres() {
   const de = clef(Date.now() - 29 * 864e5), a = clef(Date.now()), C = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus'], acc = {};
   for (const [k, b] of Object.entries(jours)) if (k >= de && k <= a) C.forEach((c, i) => { acc[c] = (acc[c] || 0) + (Number(Array.isArray(b) ? b[i] : b && b[c]) || 0); });
   const at = Number(pubB.at) || null, neuves = await ventesDepuisCalcul(at);
-  if (!acc.n) return { ok: true, ia, benefice: { n: 0, ca: 0, nCout: 0, net: null, at, neuves } };
+  // (30 déc., Julien : « on voit pas notre chiffre d'affaires journalier partout ») LE VENDU DU JOUR (et d'hier), clé de Paris des MÊMES cumuls
+  //   publiés ; jour absent ⇒ null (« — » : l'app n'a peut-être pas encore publié la vente), jamais 0 €.
+  const duJour = (t) => { const b = jours[clef(t)]; return b ? { n: b[0], ca: b[1] / 100 } : null; }, auj = duJour(Date.now()), hier = duJour(Date.now() - 864e5);
+  if (!acc.n) return { ok: true, ia, benefice: { n: 0, ca: 0, nCout: 0, net: null, at, neuves, auj, hier } };
   // Les 30 jours d'avant (onglet Statistiques), des mêmes cumuls publiés.
   const avant = { n: 0, ca: 0 }; { const d0 = clef(Date.now() - 59 * 864e5); for (const [k, b] of Object.entries(jours)) if (k >= d0 && k < de) { avant.n += Number(Array.isArray(b) ? b[0] : b && b.n) || 0; avant.ca += (Number(Array.isArray(b) ? b[1] : b && b.ca) || 0) / 100; } }
   const jour = (t) => { const k = clef(t), b = jours[k], x = b ? Object.fromEntries(C.map((c, i) => [c, Number(Array.isArray(b) ? b[i] : b[c]) || 0])) : null; return { j: k.slice(8) + '/' + k.slice(5, 7), ca: x ? x.ca / 100 : 0, net: x && x.nCout && !x.fraisInconnus ? (x.caCouvert - x.cout - x.fraisCouverts) / 100 : null }; };
-  return { ok: true, ia, benefice: { n: acc.n, fraisInconnus: acc.fraisInconnus, ca: acc.ca / 100, at, neuves, avant, nCout: acc.nCout, jours: Array.from({ length: 30 }, (_, i) => jour(Date.now() - (29 - i) * 864e5)), net: acc.nCout && !(acc.fraisInconnus > 0) ? (acc.caCouvert - acc.cout - acc.fraisCouverts) / 100 : null } };
+  return { ok: true, ia, benefice: { n: acc.n, fraisInconnus: acc.fraisInconnus, ca: acc.ca / 100, at, neuves, avant, auj, hier, nCout: acc.nCout, jours: Array.from({ length: 30 }, (_, i) => jour(Date.now() - (29 - i) * 864e5)), net: acc.nCout && !(acc.fraisInconnus > 0) ? (acc.caCouvert - acc.cout - acc.fraisCouverts) / 100 : null } };
 }
 // (26 déc., ro-gestion) LES PAGES « GESTION » DU PANNEAU (Pro et plus) — vrm-gestion.js. Le fond LIT, il ne calcule rien : les règles
 // sont celles de l'app (vrm-gestion-regles.js). `main` par clé, la ligne `vrm_gestion` (le détail que l'app publie) morceau par morceau :
@@ -62534,9 +62672,57 @@ const RAC_MOTS_MESURES_L = {
 const RAC_HORS_VINTED_L = {
   fr: ['virement', 'rib', 'especes', 'liquide', 'telephone', 'appelle', 'appelez', 'main propre', 'hors vinted'],
   en: ['cash', 'phone', 'call me', 'bank transfer', 'in person', 'outside vinted'],
-  es: ['transferencia', 'en mano'],
-  it: ['bonifico', 'di persona'],
-  de: ['uberweisung', 'barzahlung', 'personlich'],
+  es: ['transferencia', 'en mano', 'bizum', 'efectivo', 'fuera de vinted'],
+  it: ['bonifico', 'di persona', 'contanti', 'fuori da vinted', 'fuori vinted'],
+  de: ['uberweisung', 'barzahlung', 'personlich', 'bar bei', 'abholung', 'ausserhalb von vinted', 'ausserhalb vinted'],
+};
+// (30 déc., Julien : « l'IA doit vraiment répondre ») Les mots de la question que les réponses rapides ne voient pas :
+//   · l'ENVOI (« vous l'envoyez quand ? ») et le MOMENT demandé (« quand », « demain »…) — un délai n'est JAMAIS promis : « je vérifie » ;
+//   · RÉSERVER (« tu me la gardes ? ») — rien n'est promis : « je vérifie », le vendeur décide ;
+//   · la COUPE demandée (« elle taille comment ? ») ; la BOÎTE (« la boîte d'origine ? » n'est pas une question d'authenticité).
+// (30 déc.) LES PETITS MOTS de chaque langue : quand ni le détecteur de Chrome ni les mots des catégories ne reconnaissent la langue
+//   (« Do they come with the original box? »), la réponse suit quand même la langue de l'acheteur.
+const RAC_LANGUE_MOTS_L = {
+  fr: ['je', 'tu', 'vous', 'elle', 'elles', 'est', 'sont', 'les', 'des', 'avec', 'pour', 'pas', 'c est', 'bonjour', 'salut', 'merci', 'oui', 'non', 'avez', 'pouvez'],
+  en: ['the', 'they', 'it', 'is', 'are', 'do', 'does', 'you', 'with', 'for', 'can', 'have', 'this', 'what', 'hi', 'hello', 'thanks', 'yes', 'come', 'any'],
+  es: ['el', 'la', 'los', 'las', 'es', 'son', 'tienes', 'puedes', 'con', 'para', 'que', 'hola', 'gracias', 'si', 'esta', 'estan', 'vienen', 'tiene'],
+  it: ['il', 'lo', 'gli', 'sono', 'hai', 'puoi', 'con', 'per', 'che', 'ciao', 'grazie', 'si', 'questo', 'questa', 'vengono', 'della', 'anche'],
+  de: ['der', 'die', 'das', 'ist', 'sind', 'du', 'hast', 'kannst', 'mit', 'fur', 'und', 'hallo', 'danke', 'ja', 'nicht', 'noch', 'kommen'],
+};
+const RAC_MOTS_ENVOI_L = {
+  fr: ['envoi*', 'envoy*', 'expedi*', 'livraison', 'livr*', 'colis', 'mondial relay', 'relais', 'poste'],
+  en: ['ship*', 'send it', 'delivery', 'deliver', 'postage', 'post it', 'mail it'],
+  es: ['envio', 'envias', 'envia', 'enviar', 'mandas', 'entrega'],
+  it: ['spedi*', 'spedizione', 'consegna', 'mandi'],
+  de: ['versand', 'versend*', 'verschick*', 'schickst', 'lieferung', 'liefer*'],
+};
+const RAC_MOTS_QUAND_L = {
+  fr: ['quand', 'demain', 'aujourd hui', 'ce soir', 'rapidement', 'vite', 'combien de temps', 'delai'],
+  en: ['when', 'tomorrow', 'today', 'how long', 'how soon', 'quickly', 'asap'],
+  es: ['cuando', 'manana', 'hoy', 'cuanto tarda', 'rapido'],
+  it: ['quando', 'domani', 'oggi', 'quanto tempo', 'presto'],
+  de: ['wann', 'morgen', 'heute', 'wie lange', 'schnell'],
+};
+const RAC_MOTS_RESERVE_L = {
+  fr: ['reserver', 'reserve', 'reservee', 'mettre de cote', 'la garder', 'me la garder', 'me le garder', 'les garder'],
+  en: ['reserve', 'hold it', 'hold them', 'keep it for me', 'put it aside', 'save it for me'],
+  es: ['reservar', 'reservas', 'reservarla', 'reservarlo', 'apartar', 'guardar'],
+  it: ['riservare', 'riservarla', 'riservarlo', 'prenotare', 'tenere da parte', 'tenermela', 'tenermelo'],
+  de: ['reservieren', 'reservierst', 'zurucklegen', 'aufheben'],
+};
+const RAC_MOTS_COUPE_Q_L = {
+  fr: ['taille comment', 'taillent comment', 'chausse comment', 'chaussent comment', 'taille normal*'],
+  en: ['how does it fit', 'how do they fit', 'how is the fit', 'fit true', 'fits true'],
+  es: ['como talla', 'como tallan', 'como calza', 'como calzan'],
+  it: ['come veste', 'come vestono', 'come calza', 'come calzano'],
+  de: ['wie fallt', 'wie fallen', 'wie sitzt', 'wie sitzen'],
+};
+const RAC_MOTS_BOITE_L = {
+  fr: ['boite', 'boite d origine', 'carton'],
+  en: ['box', 'original box'],
+  es: ['caja', 'caja original'],
+  it: ['scatola', 'scatola originale'],
+  de: ['karton', 'originalkarton', 'schachtel'],
 };
 const RAC_DELAIS_L = {
   fr: ['demain', 'aujourd hui', 'ce soir', 'cette semaine', 'ce week end', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'des demain', 'heures', 'jours'],
@@ -62792,12 +62978,30 @@ function raQuestionMesure(q, n, cats) {
   if (RAC_MOTS_REMISE.some((w) => rrContient(n, w))) return false;
   return !/\d\s*(?:€|eur\b|euros?\b)/i.test(String(q || ''));
 }
-const RAC_RISQUES_JULIEN = ['litige', 'retour', 'reclamation', 'insulte', 'hors_plateforme', 'paiement'];
+const RAC_RISQUES_JULIEN = ['litige', 'retour', 'reclamation', 'insulte', 'hors_plateforme', 'paiement', 'lien'];
+// (30 déc., « l'IA doit vraiment répondre ») les mots que les réponses rapides ne couvrent pas (src/i18n/reponsesAcheteurLangues.js).
+const RAC_MOTS_ENVOI = /*#__PURE__*/ racMots(RAC_MOTS_ENVOI_L);
+// La langue par ses PETITS MOTS (au moins 2, et devant les autres) : sinon null — jamais devinée sur un mot.
+function raLangueMots(q) {
+  const n = rrNormaliser(q), sc = RAC_LANGUES.map((l) => [l, (RAC_LANGUE_MOTS_L[l] || []).filter((w) => rrContient(n, w)).length]).sort((a, b) => b[1] - a[1]);
+  return sc[0][1] >= 2 && sc[0][1] > sc[1][1] ? sc[0][0] : null;
+}
+const RAC_MOTS_QUAND = /*#__PURE__*/ racMots(RAC_MOTS_QUAND_L);
+const RAC_MOTS_RESERVE = /*#__PURE__*/ racMots(RAC_MOTS_RESERVE_L);
+const RAC_MOTS_COUPE_Q = /*#__PURE__*/ racMots(RAC_MOTS_COUPE_Q_L);
+const RAC_MOTS_BOITE = /*#__PURE__*/ racMots(RAC_MOTS_BOITE_L);
+// Une POINTURE demandée en anglais, italien, allemand (« do you have it in 45? », « ce l'hai in 43? », « hast du sie in 44? ») :
+// la règle des réponses rapides ne lit que « en / du / size… 43 ».
+const raPointureIn = (n) => { const m = / (?:have|got|hai|avete|hast|habt|haben) .{0,24}?\bin (3[4-9]|4[0-9])(?: (5|½))? /.exec(n); return m ? m[1] + (m[2] ? ',5' : '') : ''; };
 function raType(question) {
   const q = String(question == null ? '' : question);
   const n = rrNormaliser(q);
+  // (30 déc.) UN LIEN dans le message de l'acheteur (« paie ici : http://… ») : jamais une réponse seule — l'arnaque la plus courante.
+  if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|fr|net|org|io|ly|me|app|example|link|site|xyz)\b\//i.test(q)) return { type: 'risque', risque: 'lien' };
   const risque = agRisque(q);
   if (risque && RAC_RISQUES_JULIEN.includes(risque)) return { type: 'risque', risque };
+  // (30 déc.) Un paiement ou un contact HORS VINTED nommé par l'acheteur (Bizum, espèces, « fuera de Vinted »…) : à Julien, comme la garde de sortie.
+  if (RAC_HORS_VINTED.some((w) => rrContient(n, w))) return { type: 'risque', risque: 'hors_plateforme' };
   // (23 déc., Julien : « les suggestions sont pas ouf ») un message hostile revient au vendeur (jamais une réponse de prix) ;
   // un remerciement appelle un merci (jamais « l'envoi se fait par Vinted ») ; une demande de PHOTO passe avant la mesure
   // (« une photo de la semelle ») ; une question de COUPE n'est pas une question de taille ; une POINTURE autre que la sienne.
@@ -62807,14 +63011,25 @@ function raType(question) {
   if (cats.includes('lot')) return { type: 'lot' };
   if (cats.includes('photos') && !cats.includes('prix')) return { type: 'photos' };
   if (cats.includes('echange')) return { type: 'echange' };
-  if (rrCoupe(q)) return { type: 'coupe' };
-  { const p = rrPointureDemandee(q); if (p) return { type: 'pointure', pointure: p }; }
+  // (30 déc.) RÉSERVER : rien ne se promet seul (« je vérifie », le vendeur décide).
+  if (RAC_MOTS_RESERVE.some((w) => rrContient(n, w))) return { type: 'reserve' };
+  if (rrCoupe(q) || RAC_MOTS_COUPE_Q.some((w) => rrContient(n, w))) return { type: 'coupe' };
+  { const p = rrPointureDemandee(q) || raPointureIn(n); if (p) return { type: 'pointure', pointure: p }; }
   if (raQuestionMesure(q, n, cats)) return { type: RAC_MOTS_MESURES.some((w) => rrContient(n, w)) ? 'mesures' : 'taille' };
   const lu = raLireMontant(q);
   if (lu.ambigu || lu.montantC) return { type: 'nego', lu };
   if (cats.includes('prix') || RAC_MOTS_REMISE.some((w) => rrContient(n, w))) return { type: 'nego', lu };
   if (RAC_MOTS_MESURES.some((w) => rrContient(n, w))) return { type: 'mesures' };
-  for (const c of ['dispo', 'taille', 'etat', 'envoi', 'authenticite', 'photos', 'echange']) if (cats.includes(c)) return { type: c };
+  // (30 déc.) L'ENVOI : le moment demandé (« quand », « demain ») est noté — un délai n'est jamais promis seul.
+  const envoi = cats.includes('envoi') || RAC_MOTS_ENVOI.some((w) => rrContient(n, w));
+  const quand = RAC_MOTS_QUAND.some((w) => rrContient(n, w));
+  // « La boîte d'origine ? » n'est pas une question d'authenticité : une question sur l'article, à vérifier.
+  const boite = RAC_MOTS_BOITE.some((w) => rrContient(n, w));
+  for (const c of ['dispo', 'taille', 'etat', 'envoi', 'authenticite', 'photos', 'echange']) {
+    if (c === 'envoi' && envoi) return { type: 'envoi', quand };
+    if (c === 'authenticite' && boite) continue;
+    if (cats.includes(c)) return { type: c };
+  }
   return { type: 'autre' };
 }
 const RAC_ACCUSE = /*#__PURE__*/ new Set(racMots(RAC_ACCUSE_L));
@@ -62870,7 +63085,7 @@ function raDecider(ctx) {
   const langueVendeur = RAC_LANGUES.includes(c.langueUi) ? c.langueUi : 'fr';
   const R0 = raReglage(c.reglage);
   // La langue de l'acheteur : celle du détecteur de Chrome (`langueDetectee`, déjà jugée sûre par l'appelant), sinon la règle.
-  const lgA = RAC_LANGUES.includes(c.langueDetectee) ? c.langueDetectee : rrLangue(question);
+  const lgA = RAC_LANGUES.includes(c.langueDetectee) ? c.langueDetectee : rrLangue(question) || raLangueMots(question);
   const langue = R0.langueAcheteur && RAC_LANGUES.includes(lgA) ? lgA : langueVendeur;
   const T = raType(question);
   const base = { type: T.type, cle, question, langue, langueVendeur };
@@ -62899,13 +63114,26 @@ function raDecider(ctx) {
   const verif = (sujet) => Object.assign({ geste: 'au_vendeur', raison: 'info_absente', verifier: true, manque: String(sujet || T.type), sansIA: true }, base);
   const manques = (Array.isArray(c.manques) ? c.manques : []).filter((m) => m && m.sujet);
   if (manques.length && T.type !== 'dispo' && T.type !== 'envoi') return verif(manques[0].sujet);
+  // (30 déc., Julien : « l'IA doit vraiment répondre aux messages ») Un FAIT de l'annonce (taille, mesures, état, coupe, pointure) se
+  //   répond aussi SANS l'IA de Chrome : une phrase toute prête, variée, filtrée, qui ne dit QUE ce fait (`sansIA`). L'IA, si elle est
+  //   prête, rédige d'abord (avec le fil, la mémoire) ; elle n'est plus une condition pour répondre.
   if (['dispo', 'taille', 'mesures', 'etat', 'coupe', 'pointure'].includes(T.type)) {
-    if (!raSait(T.type, f, c)) return T.type === 'dispo' ? aJulien('dispo_pas_prouvee') : verif(T.type);
-    return Object.assign({ geste: 'repondre', sansIA: T.type === 'dispo' || !auto, raison: T.type }, base);
+    // La COUPE absente de l'annonce : l'IA peut la dire si une règle CONFIRMÉE du vendeur l'écrit (le filtre l'exige) — `iaEssai` ; sinon « je vérifie ».
+    if (!raSait(T.type, f, c)) return T.type === 'dispo' ? aJulien('dispo_pas_prouvee') : Object.assign(verif(T.type), T.type === 'coupe' ? { iaEssai: true } : {});
+    // `repli` : la phrase toute prête est un REPLI (IA absente) — une IA seulement injoignable un instant, on l'attend (elle se reprend).
+    return Object.assign({ geste: 'repondre', sansIA: true, repli: T.type !== 'dispo', raison: T.type }, base);
   }
   if (auto && ['remercie', 'autre'].includes(T.type) && raAccuse(question)) return { geste: 'rien', raison: 'accuse', cle };   // « merci », « d'accord » : rien à répondre
+  // L'ENVOI : « par Vinted, avec le suivi » se dit seul ; un MOMENT demandé (« tu l'envoies demain ? ») ⇒ « je vérifie » (jamais un délai promis).
+  if (T.type === 'envoi') return T.quand && auto ? verif('envoi') : Object.assign({ geste: 'repondre', sansIA: true, repli: true, raison: 'envoi' }, base);
+  // Un REMERCIEMENT qui dit plus qu'un merci (« merci, je commande ce soir ») : un merci court, sans rien promettre. Un chiffre dedans
+  //   (« je prends à 40 € merci ») est une proposition : à lui.
+  if (auto && T.type === 'remercie') return /\d/.test(question) ? aJulien('hors_automatique_remercie') : Object.assign({ geste: 'repondre', sansIA: true, repli: true, raison: 'remercie' }, base);
+  // Ce que seul le vendeur sait ou fait (authenticité, photo à prendre, réservation, autre question) : « je vérifie et je reviens
+  //   vers toi » part (rien d'affirmé, aucun chiffre) ET le vendeur est prévenu, le sujet nommé — l'acheteur n'attend plus en silence.
+  if (auto && ['authenticite', 'photos', 'reserve'].includes(T.type)) return verif(T.type);
+  if (auto && T.type === 'autre' && /\?/.test(question)) return verif('autre');
   if (auto) return aJulien('hors_automatique_' + T.type);
-  if (T.type === 'envoi') return Object.assign({ geste: 'repondre', sansIA: true, raison: 'envoi' }, base);
   // (23 déc.) une demande de photo : « je t'envoie ça » proposé (il l'envoie d'ici, « + photo ») ; jamais en automatique.
   if (T.type === 'authenticite') return aJulien(T.type);
   if (T.type === 'photos' || T.type === 'remercie' || T.type === 'echange') return Object.assign({ geste: 'repondre', sansIA: false, raison: T.type }, base);
@@ -62928,7 +63156,9 @@ function raConsigne(profil, langue) {
     + '1 to 3 sentences, fitted to THIS item and THIS person. ' + (RAC_TONS[profil] || RAC_TONS.gentil) + ' '
     + 'ABSOLUTE RULES: use ONLY the information given about the item; never invent a measurement, a condition, a flaw, '
     + 'authenticity, a shipping time, a date or a price. The only amount allowed is the one you are given. No link, no address, '
-    + 'no e-mail, no phone number, no payment or contact outside Vinted. Answer STRICTLY with {"texte":"…"}.';
+    + 'no e-mail, no phone number, no payment or contact outside Vinted. Sound like a real person: no greeting formula twice, at most one '
+    + 'exclamation mark, no pressure, no emoji spam. Read the whole conversation and do not repeat what the seller already said. '
+    + 'Answer STRICTLY with {"texte":"…"}.';
 }
 const RAC_SCHEMA_REPONSE = { type: 'object', additionalProperties: false, required: ['texte'], properties: { texte: { type: 'string', minLength: 2, maxLength: RAC_TEXTE_MAX } } };
 const RAC_SCHEMA_MONTANT = { type: 'object', additionalProperties: false, required: ['montant'], properties: { montant: { type: 'number', minimum: 0 } } };   // une FORME acceptée par l'IA en ligne aussi (pas de type multiple) : 0 = aucun
@@ -62941,7 +63171,21 @@ function raConsigneAction(plan, faits) {
   const a = plan && plan.action;
   if (plan && plan.type === 'relance') return 'The buyer\'s offer was accepted' + (plan.montantC ? ' (' + raEuros(plan.montantC) + ')' : '') + ' but they have not paid yet. Gently remind them to complete the purchase on Vinted. Promise NO shipping time.';
   if (plan && plan.type === 'merci') return 'You just accepted their offer' + (plan.montantC ? ' of ' + raEuros(plan.montantC) : '') + '. Simply thank them. Promise no shipping time.';
-  if (!a) return plan && plan.type === 'dispo' ? 'The listing is live: confirm the item is available.' : 'Answer their question with the item information only.';
+  // (30 déc., « beaucoup plus intelligent ») UNE consigne par intention : ce qu'il faut dire, et ce qu'il ne faut jamais promettre.
+  if (!a) {
+    const T = plan && plan.type, sz = faits && faits.taille ? ' (listed size: ' + faits.taille + ')' : '';
+    const CONS = {
+      dispo: 'The listing is live: confirm the item is available, and invite them to buy or make an offer on Vinted.',
+      taille: 'Give the listed size' + sz + '. Do not say how it fits unless the item information says so.',
+      pointure: 'They ask for another size: say you only have the listed size' + sz + ', kindly.',
+      mesures: 'Give ONLY the measurements written in the item information, exactly as written.',
+      etat: 'Describe the condition using ONLY the listed condition and what the description says (wear, flaws). Invite them to look at the photos.',
+      coupe: 'Say how it fits ONLY if the item information or the seller rules say it; quote it.',
+      envoi: 'Shipping is done through Vinted with tracking, with the carrier they choose at checkout. Promise no date and no delay.',
+      remercie: 'Thank them warmly in one short sentence. Promise nothing.',
+    };
+    return CONS[T] || 'Answer their question with the item information only. If the answer is not in it, say you will check and get back to them.';
+  }
   const m = raEuros(a.prixC);
   if (a.geste === 'offre') return 'You accept their offer: say you agree to ' + m + ' and that a Vinted offer at this price is being sent to them. Write the amount EXACTLY "' + m + '".';
   if (a.geste === 'dernier') return 'You make a last concession: offer ' + m + ' as your FINAL price (a Vinted offer at this price is being sent to them). Argue briefly with the item (condition, price already low…) only if it is given. Write the amount EXACTLY "' + m + '".';
@@ -63151,6 +63395,15 @@ const RO_SECOURS = {
   it: { tu: 'Grazie per la tua offerta, ma è un po’ bassa per me. Ti propongo {prix}.', vous: 'Grazie per la sua offerta, ma è un po’ bassa per me. Le propongo {prix}.' },
   de: { tu: 'Danke für dein Angebot, aber das ist mir etwas zu niedrig. Ich schlage dir {prix} vor.', vous: 'Danke für Ihr Angebot, aber das ist mir etwas zu niedrig. Ich schlage Ihnen {prix} vor.' },
 };
+// (30 déc.) Il a seulement DEMANDÉ une réduction (« Mi fai uno sconto? », « What’s your lowest price? ») : aucune offre n'existe, la phrase de
+//   secours ne le remercie JAMAIS « pour son offre » ni ne la trouve « basse » — elle propose le prix, c'est tout.
+const RO_SECOURS_QUESTION = {
+  fr: { tu: 'Je peux te le proposer à {prix}.', vous: 'Je peux vous le proposer à {prix}.' },
+  en: { tu: 'I can offer it to you at {prix}.' },
+  es: { tu: 'Te lo puedo dejar en {prix}.', vous: 'Se lo puedo dejar en {prix}.' },
+  it: { tu: 'Te lo posso lasciare a {prix}.', vous: 'Glielo posso lasciare a {prix}.' },
+  de: { tu: 'Ich kann es dir für {prix} anbieten.', vous: 'Ich kann es Ihnen für {prix} anbieten.' },
+};
 // </regle-offres-mots>
 // <regle-offres>
 // LES SEUILS D'UN ARTICLE, en centimes. `prixC` : le prix de référence (le plus haut vu, `prixReference`) ; `miniC` : le prix plancher posé sur
@@ -63220,8 +63473,9 @@ function roFiltre(texte, { montantC = null, plancherC = null, quoi, faits, quest
   const plan = quoi === 'contre' ? { action: { geste: 'contre', prixC: montantC } } : { type: 'merci', montantC: montantC || 0 };
   return raFiltre(t, { faits: f, plan, question: montantC ? '' : question, pseudo });
 }
-// La phrase de secours (RO_SECOURS) quand l'IA n'a rien donné de sûr et qu'il n'a écrit aucun message.
-function roSecours(langue, registre, montantC) { const L = RO_SECOURS[langue] || RO_SECOURS.fr; return (L[registre || 'tu'] || L.tu).replace('{prix}', raEuros(montantC)); }
+// La phrase de secours (RO_SECOURS) quand l'IA n'a rien donné de sûr et qu'il n'a écrit aucun message. `question` (30 déc.) : l'acheteur a
+//   seulement DEMANDÉ une réduction, sans offre ni montant ⇒ RO_SECOURS_QUESTION (jamais « merci pour ton offre » à qui n'en a fait aucune).
+function roSecours(langue, registre, montantC, question) { const B = question === true ? RO_SECOURS_QUESTION : RO_SECOURS, L = B[langue] || B.fr; return (L[registre || 'tu'] || L.tu).replace('{prix}', raEuros(montantC)); }
 // </regle-offres>
 // <ia-contexte-regle>
 const IAC_PROMPT_MAX = 4000;      // le contexte entier (faits + fil + mémoire + savoir), en caractères
@@ -65001,6 +65255,9 @@ async function raRediger({ plan, faits, messages, pseudo, R, deja, auto, context
     return { texte: t, source: 'ia' };
   }
   if (auto && !plan.sansIA) return { texte: null, raison: dI.quota ? 'ia_quota' : dI.panne ? 'ia_injoignable' : _raEnLigne.pasSu ? 'ia_pas_su' : 'ia_absente' };
+  // (30 déc.) Le REPLI sans IA (un fait de l'annonce, l'envoi, un merci) répond quand l'IA est ABSENTE ; une IA seulement injoignable un instant
+  //   est attendue (la question se reprend, essais bornés) — jamais un modèle à la place d'une IA qui revient.
+  if (auto && plan.repli && dI.panne) return { texte: null, raison: 'ia_injoignable' };
   const t = raModele({ type: plan.type, action: plan.action, plan, profil: R.profil, langue: plan.langue, faits, pseudo, deja, question: plan.question });
   return t ? { texte: t, source: 'modele' } : { texte: null, raison: 'modele_absent' };
 }
@@ -65325,6 +65582,13 @@ async function raTick(uid) {
       if (plan.raison === 'proposition_pas_confirmee' && ditIA.panne && patienter(e, 'ia_injoignable')) continue;
       if (etatA === 'pas_su' && (plan.raison === 'dispo_pas_prouvee' || plan.geste === 'negocier') && patienter(e, 'annonce_pas_lue')) continue;
       if (plan.geste === 'au_vendeur' && plan.verifier) {
+        // (30 déc.) La COUPE absente de l'annonce : l'IA (si elle est là) peut la dire d'après une règle CONFIRMÉE du vendeur — le filtre refuse
+        //   toute coupe qui n'est écrite ni dans l'annonce ni dans ses règles. Rien de sûr ⇒ « je vérifie », comme avant.
+        if (plan.iaEssai) {
+          const cxV = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages, memoire: mem ? iamPrompt(mem, { type: plan.type, langue: plan.langue, question: plan.question }, moi, maintenant) : '' });
+          const rv = await raRediger({ plan: Object.assign({}, plan, { geste: 'repondre', sansIA: false, verifier: false }), faits, messages: f.messages, pseudo: f.login, R, deja, auto: true, contexteTexte: cxV.texte, regles, article: conv, generation: genIa, dit: ditIA });
+          if (rv.texte && rv.source === 'ia') { nouvelles.push(Object.assign(e, { geste: 'repondre', raison: plan.type, texte: rv.texte, source: 'ia', offre: null, etat: essai ? 'essai' : 'prevu', du: raEcheance(f, maintenant, delaiOffreMs() * (await facteurPrudence(uid))) })); deja.push(rv.texte); continue; }
+        }
         const tv = raModele({ type: 'verifier', profil: R.profil, langue: plan.langue, faits, pseudo: f.login, deja, question: plan.question });
         if (!tv) { aJulien.push([Object.assign(e, { manque: plan.manque }), Object.assign({}, res, { titre: faits.titre })]); continue; }
         // « Je vérifie » part (modèle SÛR, sans chiffre) ET le vendeur est prévenu (le sujet nommé) : c'est un blocage.
@@ -65340,7 +65604,7 @@ async function raTick(uid) {
       const cx = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages, memoire: mem ? iamPrompt(mem, { type: plan.type, langue: plan.langue, question: plan.question }, moi, maintenant) : '' });
       const red = await raRediger({ plan, faits, messages: f.messages, pseudo: f.login, R, deja, auto: true, contexteTexte: cx.texte, regles, article: conv, generation: genIa, dit: ditIA });
       // (26 déc.) Jamais « mon minimum », « dernier prix », d'autres acheteurs ni une urgence à côté d'un prix : une phrase sûre à la place.
-      if (red.texte && plan.action) { const ff = roFiltre(red.texte, { montantC: plan.action.prixC, plancherC: ctx.plancherC, quoi: 'contre', faits, pseudo: f.login }); if (!ff.ok && ['plancher', 'acheteurs', 'urgence'].includes(ff.raison)) { red.texte = roSecours(plan.langue, roRegistre(f.messages), plan.action.prixC); red.source = 'secours'; } }
+      if (red.texte && plan.action) { const ff = roFiltre(red.texte, { montantC: plan.action.prixC, plancherC: ctx.plancherC, quoi: 'contre', faits, pseudo: f.login }); if (!ff.ok && ['plancher', 'acheteurs', 'urgence'].includes(ff.raison)) { red.texte = roSecours(plan.langue, roRegistre(f.messages), plan.action.prixC, plan.montantRetenu == null && !(plan.montantLu > 0)); red.source = 'secours'; } }
       if (red.raison === 'ia_injoignable' && patienter(e, 'ia_injoignable')) continue;
       // (27 déc.) L'IA en ligne n'a pas répondu à cet instant : le message reste à juger au passage suivant (30 min au plus), rien n'est noté.
       if (!red.texte && red.raison === 'ia_pas_su') { const dm = f.messages.length ? Number(f.messages[f.messages.length - 1].at) : 0; if (dm > 0 && maintenant - dm < 30 * 60000) continue; e.raison = 'ia_absente'; red.raison = 'ia_absente'; }
@@ -70429,6 +70693,112 @@ ${lettre[1]}`;
       "Salut {pseudo}, « {article} » à {prix_offre}, si ça te va. Je l’expédie rapidement.",
       "Merci {pseudo} pour ton favori. Je te propose l’article à {prix_offre}. Bonne journée."
     ])
+  });
+  var FAVORI_ECRITS_LANGUES = Object.freeze({
+    en: Object.freeze({
+      base: Object.freeze([
+        "Hi {pseudo}, thanks for adding {article} to your favourites. It is still available.",
+        "Hi {pseudo}, thanks for the like on {article}. Happy to answer any question.",
+        "Hello {pseudo}, thanks for your interest in {article}. I ship it carefully after purchase.",
+        "Hi {pseudo}, glad you like {article}. Ask me if you want more photos.",
+        "Thanks for the favourite, {pseudo}. {article} is ready to ship.",
+        "Hi {pseudo}, thanks for liking {article}. Let me know if you need a measurement.",
+        "Hello {pseudo}, {article} is still available. Have a nice day.",
+        "Hi {pseudo}, thanks for the favourite. I am here if you have a question about {article}.",
+        "Thanks {pseudo} for liking {article}. It ships quickly and well packed.",
+        "Hi {pseudo}, thanks for noticing {article}. Feel free to message me."
+      ]),
+      offre: Object.freeze([
+        "Hi {pseudo}, thanks for the favourite. I can let you have {article} for {prix_offre}.",
+        "Hi {pseudo}, thanks for liking {article}. I sent you an offer at {prix_offre}.",
+        "Hello {pseudo}, {article} is yours for {prix_offre} if you like. The offer is in the chat.",
+        "Thanks for the favourite, {pseudo}. Here is an offer at {prix_offre} for {article}.",
+        "Hi {pseudo}, I can do {prix_offre} for {article}. Have a nice day.",
+        "Hi {pseudo}, thanks for your interest. {article} at {prix_offre} for you.",
+        "Hello {pseudo}, thanks for the like. I made you an offer at {prix_offre}.",
+        "Hi {pseudo}, an offer at {prix_offre} is waiting for you on {article}.",
+        "Thanks {pseudo} for liking {article}. I can let it go for {prix_offre}.",
+        "Hi {pseudo}, thanks for the favourite. {prix_offre} for {article}, shipped with care."
+      ])
+    }),
+    es: Object.freeze({
+      base: Object.freeze([
+        "Hola {pseudo}, gracias por añadir {article} a favoritos. Sigue disponible.",
+        "Hola {pseudo}, gracias por el favorito en {article}. Te respondo encantado si tienes dudas.",
+        "Hola {pseudo}, gracias por tu interés en {article}. Lo envío con cuidado tras la compra.",
+        "Hola {pseudo}, me alegra que te guste {article}. Si quieres más fotos, dímelo.",
+        "Gracias por el favorito, {pseudo}. {article} está listo para enviar.",
+        "Hola {pseudo}, gracias por fijarte en {article}. Si necesitas una medida, pregúntame.",
+        "Hola {pseudo}, {article} sigue disponible. Que tengas buen día.",
+        "Hola {pseudo}, gracias por el favorito. Aquí estoy si tienes una pregunta sobre {article}.",
+        "Gracias {pseudo} por tu favorito en {article}. Lo envío rápido y bien embalado.",
+        "Hola {pseudo}, gracias por tu favorito. Escríbeme cuando quieras."
+      ]),
+      offre: Object.freeze([
+        "Hola {pseudo}, gracias por el favorito. Te dejo {article} a {prix_offre}.",
+        "Hola {pseudo}, gracias por fijarte en {article}. Te he enviado una oferta a {prix_offre}.",
+        "Hola {pseudo}, {article} puede ser tuyo por {prix_offre}. La oferta está en el chat.",
+        "Gracias por el favorito, {pseudo}. Tienes una oferta a {prix_offre} por {article}.",
+        "Hola {pseudo}, te propongo {article} a {prix_offre}. Que tengas buen día.",
+        "Hola {pseudo}, gracias por tu interés. {article} a {prix_offre} para ti.",
+        "Hola {pseudo}, gracias por el favorito. Te hice una oferta a {prix_offre}.",
+        "Hola {pseudo}, tienes una oferta a {prix_offre} en {article}.",
+        "Gracias {pseudo} por tu favorito en {article}. Te lo dejo a {prix_offre}.",
+        "Hola {pseudo}, gracias por el favorito. {article} a {prix_offre}, enviado con cuidado."
+      ])
+    }),
+    it: Object.freeze({
+      base: Object.freeze([
+        "Ciao {pseudo}, grazie per aver aggiunto {article} ai preferiti. È ancora disponibile.",
+        "Ciao {pseudo}, grazie per il preferito su {article}. Rispondo volentieri alle tue domande.",
+        "Ciao {pseudo}, grazie per l’interesse per {article}. Lo spedisco con cura dopo l’acquisto.",
+        "Ciao {pseudo}, mi fa piacere che {article} ti piaccia. Se vuoi altre foto, chiedimi.",
+        "Grazie per il preferito, {pseudo}. Ti spedisco {article} con cura dopo l’acquisto.",
+        "Ciao {pseudo}, grazie per aver notato {article}. Se ti serve una misura, chiedimi.",
+        "Ciao {pseudo}, {article} è ancora disponibile. Buona giornata.",
+        "Ciao {pseudo}, grazie per il preferito. Sono qui se hai una domanda su {article}.",
+        "Grazie {pseudo} per il preferito su {article}. Lo spedisco in fretta e ben imballato.",
+        "Ciao {pseudo}, grazie per il preferito. Scrivimi quando vuoi."
+      ]),
+      offre: Object.freeze([
+        "Ciao {pseudo}, grazie per il preferito. Ti lascio {article} a {prix_offre}.",
+        "Ciao {pseudo}, grazie per aver notato {article}. Ti ho inviato un’offerta a {prix_offre}.",
+        "Ciao {pseudo}, {article} può essere tuo per {prix_offre}. L’offerta è nella chat.",
+        "Grazie per il preferito, {pseudo}. C’è un’offerta a {prix_offre} per {article}.",
+        "Ciao {pseudo}, ti propongo {article} a {prix_offre}. Buona giornata.",
+        "Ciao {pseudo}, grazie per l’interesse. {article} a {prix_offre} per te.",
+        "Ciao {pseudo}, grazie per il preferito. Ti ho fatto un’offerta a {prix_offre}.",
+        "Ciao {pseudo}, ti aspetta un’offerta a {prix_offre} su {article}.",
+        "Grazie {pseudo} per il preferito su {article}. Te lo lascio a {prix_offre}.",
+        "Ciao {pseudo}, grazie per il preferito. {article} a {prix_offre}, spedito con cura."
+      ])
+    }),
+    de: Object.freeze({
+      base: Object.freeze([
+        "Hallo {pseudo}, danke, dass du {article} gemerkt hast. Der Artikel ist noch verfügbar.",
+        "Hallo {pseudo}, danke für dein Like bei {article}. Ich beantworte gern deine Fragen.",
+        "Hallo {pseudo}, danke für dein Interesse an {article}. Ich verschicke sorgfältig nach dem Kauf.",
+        "Hallo {pseudo}, schön, dass dir {article} gefällt. Wenn du mehr Fotos möchtest, sag Bescheid.",
+        "Danke für dein Like, {pseudo}. {article} ist versandbereit.",
+        "Hallo {pseudo}, danke fürs Merken von {article}. Brauchst du ein Maß, frag mich einfach.",
+        "Hallo {pseudo}, {article} ist noch zu haben. Einen schönen Tag.",
+        "Hallo {pseudo}, danke für dein Like. Ich bin da, wenn du eine Frage zu {article} hast.",
+        "Danke {pseudo} fürs Merken von {article}. Ich verschicke schnell und gut verpackt.",
+        "Hallo {pseudo}, danke für dein Like. Schreib mir gern."
+      ]),
+      offre: Object.freeze([
+        "Hallo {pseudo}, danke für dein Like. Ich lasse dir {article} für {prix_offre}.",
+        "Hallo {pseudo}, danke fürs Merken von {article}. Ich habe dir ein Angebot über {prix_offre} geschickt.",
+        "Hallo {pseudo}, {article} kann für {prix_offre} dir gehören. Das Angebot ist im Chat.",
+        "Danke für dein Like, {pseudo}. Es gibt ein Angebot über {prix_offre} für {article}.",
+        "Hallo {pseudo}, ich biete dir {article} für {prix_offre} an. Einen schönen Tag.",
+        "Hallo {pseudo}, danke für dein Interesse. {article} für {prix_offre} für dich.",
+        "Hallo {pseudo}, danke für dein Like. Ich habe dir ein Angebot über {prix_offre} gemacht.",
+        "Hallo {pseudo}, ein Angebot über {prix_offre} wartet auf dich bei {article}.",
+        "Danke {pseudo} fürs Merken von {article}. Ich lasse ihn dir für {prix_offre}.",
+        "Hallo {pseudo}, danke für dein Like. {article} für {prix_offre}, sorgfältig verschickt."
+      ])
+    })
   });
 
   // src/reglagesFavoris.js

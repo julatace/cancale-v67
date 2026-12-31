@@ -47,6 +47,8 @@
     offres: ['Voir les offres', 'See plans', 'Ver planes', 'Vedi i piani', 'Tarife ansehen'], connecte: ['Connecte-toi à VRM pour lire tes e-mails.', 'Sign in to VRM to read your emails.', 'Conéctate a VRM para leer tus correos.', 'Accedi a VRM per leggere le tue e-mail.', 'Melde dich bei VRM an, um deine E-Mails zu lesen.'],
     achatPro: ['Relier à ton achat : offre Pro', 'Link to your purchase: Pro plan', 'Vincular a tu compra: plan Pro', 'Collega al tuo acquisto: piano Pro', 'Mit deinem Kauf verknüpfen: Pro-Tarif'],
     guette: ['VRM le guette en direct', 'VRM is watching for it live', 'VRM lo espera en directo', 'VRM lo sta aspettando in diretta', 'VRM wartet live darauf'], sansMdp: ['VRM ne demande jamais le mot de passe de ta messagerie.', 'VRM never asks for your email password.', 'VRM nunca pide la contraseña de tu correo.', 'VRM non chiede mai la password della tua e-mail.', 'VRM fragt nie nach deinem E-Mail-Passwort.'],
+    aLire: ['{n} e-mails à lire', '{n} emails to read', '{n} correos por leer', '{n} e-mail da leggere', '{n} E-Mails zu lesen'], aLire1: ['1 e-mail à lire', '1 email to read', '1 correo por leer', '1 e-mail da leggere', '1 E-Mail zu lesen'],
+    toutLu: ['Tout est lu', 'All read', 'Todo leído', 'Tutto letto', 'Alles gelesen'], luA: ['Lu à {h}', 'Read at {h}', 'Leído a las {h}', 'Letto alle {h}', 'Gelesen um {h}'],
     essaiSujet: ['Le même objet, à la lettre.', 'Use this exact subject.', 'Exactamente este asunto.', 'Esattamente questo oggetto.', 'Genau dieser Betreff.'],
   };
   const RL = { fr: 0, en: 1, es: 2, it: 3, de: 4 }, LOC = ['fr-FR', 'en-GB', 'es-ES', 'it-IT', 'de-DE'];
@@ -62,8 +64,10 @@
   .bt { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--f2); border-radius: 6px; background: transparent; color: var(--n-encre); font: 500 14px/20px var(--p); text-decoration: none; text-align: center; } .bt:hover { background: var(--s2); } .bt[disabled] { opacity: .5; cursor: default; }
   .pl { background: var(--n-encre); border-color: var(--n-encre); color: var(--n-fond); font-weight: 600; } .pl:hover { background: var(--n-encre); opacity: .92; } .ic { width: 44px; padding: 0; } .li { border-color: transparent; padding: 0 10px; color: var(--n-encre-2); } .li:hover { color: var(--n-encre); }
   .g { color: var(--n-encre-2); } .vif { color: var(--vif); }
+  .te31 { display: flex; flex-direction: column; gap: 2px; padding: 4px 2px 2px; flex: none; } .te31 strong { font: 700 22px/28px var(--p); letter-spacing: -.01em; } .te31 span { font: 400 13px/18px var(--p); color: var(--n-encre-2); } .te31 span:empty { display: none; }
   .on { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--f); flex: none; } .on::-webkit-scrollbar { display: none; }
   .on button { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--n-encre-2); font: 500 14px/20px var(--p); white-space: nowrap; } .on button:hover { color: var(--n-encre); } .on button[aria-pressed="true"] { color: var(--vif); border-bottom-color: var(--vif); } .on b { margin-left: 6px; font: 500 12px/16px var(--p); font-variant-numeric: tabular-nums; opacity: .8; }
+  .on { gap: 6px; border-bottom: 0; padding: 2px 0; } .on button { min-height: 44px; margin: 2px 0; border: 1px solid var(--f2); border-radius: 8px; transition: background-color .15s ease, border-color .15s ease; } .on button:hover { background: var(--s1); } .on button[aria-pressed="true"] { color: var(--vif); border-color: color-mix(in srgb, var(--vif) 55%, transparent); background: color-mix(in srgb, var(--vif) 12%, transparent); }
   .ou { display: flex; gap: 8px; align-items: center; flex: none; flex-wrap: wrap; } .ou input { flex: 1 1 200px; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--f2); border-radius: 6px; background: var(--s1); color: var(--n-encre); font-size: 14px; } .ou input::placeholder { color: var(--n-encre-2); opacity: 1; } .ou select { min-height: 44px; max-width: 220px; padding: 0 12px; border: 1px solid var(--f2); border-radius: 6px; background: var(--n-carte); color: var(--n-encre); font-size: 14px; }
   .ou .bt > svg:has(+ .lb) { display: none; }
   .ou [aria-pressed="true"] { border-color: var(--vif); color: var(--vif); }
@@ -116,7 +120,7 @@
   }
   function creer({ demander, offres, aller }) {
     let hote = null, S = null, garage = null, vue = '', rang = 'tout', adresse = '', cherche = '', nonlus = false, gen = 0;
-    let pages, panne = null, enVol = false, suiteKo = false, adresses = [], comptes = {}, ouvert = '', lu, luPanne = null, lus = new Map(), avis = '', images = false, texteSeul = false, porte = '';
+    let pages, panne = null, enVol = false, suiteKo = false, adresses = [], comptes = {}, luLe = '', ouvert = '', lu, luPanne = null, lus = new Map(), avis = '', images = false, texteSeul = false, porte = '';
     const dem = (action, m, cb) => demander(Object.assign({ from: 'vrm-badge', action }, m), cb);
     const q = (s) => (S ? S.querySelector(s) : null), qq = (s) => (S ? Array.from(S.querySelectorAll(s)) : []);
     const montree = () => !!(hote && hote.isConnected && !(garage && garage.contains(hote)) && document.visibilityState === 'visible');
@@ -133,6 +137,7 @@
         pages = page && pages ? Object.assign({}, r, { compteurs: pages.compteurs, emails: pages.emails.concat(r.emails.filter((x) => !pages.emails.some((y) => y.id === x.id))) }) : r;
         if (Array.isArray(r.adresses)) adresses = r.adresses.filter((a) => a && a.adresse);
         if (!page && r.compteurs && !(cherche || nonlus)) comptes = r.compteurs;
+        if (!page) luLe = new Date().toISOString();
         // Rien n'est jamais arrivé, et aucun filtre n'explique ce vide : sa boîte n'est pas encore reliée.
         if (vue === 'boite' && !page && r.compteurs && r.compteurs.sur === 0 && !adresse && !cherche && !nonlus) { vue = 'relier'; return peindre(); }
         peindreOnglets(); peindreComptes(); peindreListe();
@@ -153,7 +158,8 @@
 
     // ── LA BOÎTE ────────────────────────────────────────────────────────────
     function peindreBoite() {
-      S.querySelector('.x').innerHTML = `<div class="on" role="group" aria-label="${esc(T('retourBoite'))}" data-exm-rangs></div>
+      // 31 déc. (refonte « carré ») l'en-tête d'état : les non-lus COMPTÉS par la boîte (« — » jamais inventé : pas su ⇒ « Mes e-mails »), l'heure de la lecture.
+      S.querySelector('.x').innerHTML = `<header class="te31" data-exm-tete><strong></strong><span></span></header><div class="on" role="group" aria-label="${esc(T('retourBoite'))}" data-exm-rangs></div>
         <div class="ou"><input type="search" data-exm-cherche placeholder="${esc(T('chercher'))}" aria-label="${esc(tr('emails.chercherEMail'))}" value="${esc(cherche)}" enterkeyhint="search"><span data-exm-comptes hidden></span>
           <button type="button" class="bt" data-exm-nonlus aria-pressed="${nonlus}">${esc(T('nonlus'))}</button><button type="button" class="bt ic" data-exm-relire title="${esc(T('relire'))}" aria-label="${esc(T('relire'))}">${IC.relire}</button><button type="button" class="bt" data-exm-relier aria-label="${esc(T('relier'))}" title="${esc(T('relier'))}">${IC.plus}<span class="lb">${esc(T('relier'))}</span></button></div>
         <div class="de" data-exm-de><div class="ga" data-exm-liste></div><div class="dr" data-exm-lecture aria-live="off"></div></div>`;
@@ -172,8 +178,14 @@
       peindreOnglets(); peindreComptes(); peindreListe(); peindreLecture();
     }
     const ouvrirRien = () => { ouvert = ''; lu = undefined; peindreLecture(); };
+    function peindreTete() {
+      const h = q('[data-exm-tete]'); if (!h) return; const n = comptes && Number.isFinite(comptes.nonLus) ? comptes.nonLus : null;
+      h.setAttribute('data-exm-a-lire', n == null ? '' : String(n));
+      h.firstChild.textContent = n == null ? T('retourBoite') : n === 0 ? T('toutLu') : n === 1 ? T('aLire1') : T('aLire').replace('{n}', n.toLocaleString(LOC[li()]));
+      h.lastChild.textContent = luLe ? T('luA').replace('{h}', heure(luLe)) : '';
+    }
     function peindreOnglets() {
-      const z = q('[data-exm-rangs]'); if (!z) return; const p = comptes.parRang || null, plus = comptes.plus ? '+' : '';
+      peindreTete(); const z = q('[data-exm-rangs]'); if (!z) return; const p = comptes.parRang || null, plus = comptes.plus ? '+' : '';
       // (29 déc., revue #18) rien de lu : pas huit onglets vides — ils arrivent avec le premier e-mail compté.
       z.hidden = !(Number(comptes.sur) > 0) && rang === 'tout';
       z.innerHTML = ['tout', ...M.RANGS_TRI].map((k) => { const n = k === 'tout' ? comptes.sur : p && p[k]; return `<button type="button" data-exm-rang="${k}" aria-pressed="${rang === k}">${esc(T(k))}${Number(n) > 0 ? `<b>${Number(n)}${plus}</b>` : ''}</button>`; }).join('');

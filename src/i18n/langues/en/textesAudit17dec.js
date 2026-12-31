@@ -11,7 +11,7 @@ export default {
   "ta17.inv.perdus": "Numbered, but not listed, sold or in Stock: probably misplaced.",
   "ta17.inv.aSortir": "Sold: take them out of Stock.",
   "ta17.inv.pasRanges": "Listed, not stored: put them away.",
-  "ta17.recuPq": "If VRM doesn’t receive an account’s Vinted emails, forward them to your VRM address (Settings → Accounts and sites → My VRM address).",
+  "ta17.recuPq": "If VRM doesn’t receive an account’s Vinted emails, forward them to your VRM address (Settings → Emails → My VRM address).",
   "ta17.ebayMsgKo": "eBay messages unavailable for now.",
   "ta17.vcFilKo": "Conversation unavailable. Nothing is lost.",
   "ta17.lbcFilKo": "Conversation unavailable for now.",

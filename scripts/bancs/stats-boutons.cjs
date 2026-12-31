@@ -87,6 +87,11 @@ const J = 864e5;
       // retour à la page : un cadre ouvert se ferme au vrai appui (il est jugé plus haut), une période revient à « Année ».
       if (await R(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ge-scene]'))) { await appui('[data-ge-fermer]'); await w(300); if (await R(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ge-scene]'))) { morts.push('‹ Statistiques (après ' + (nom || s) + ')'); await clicJs('[data-ge-fermer]'); await w(300); } }
     }
+    // (31 déc., une barre de période) les autres raccourcis et « du … au … » vivent sous « Choisir les dates » : on l'ouvre, et CHACUN de
+    //    ses boutons passe le même vrai appui (aucun n'échappe au balayage).
+    const ouvreDates = async () => { if (!(await R(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ge-r="moisDernier"]')))) { await appui('[data-ge-dates]'); await w(320); } };
+    await ouvreDates();
+    for (const k of ['ceMois', 'moisDernier', 'cetteAnnee', 'anneeDerniere']) { await clicJs('[data-ge-p="annee"]'); await w(250); await ouvreDates(); const s = `.ge9 button[data-ge-r="${k}"]`; const avant = await etat(); if (!(await appui(s))) { morts.push(s + ' (absent)'); continue; } await w(320); if ((await etat()) === avant) morts.push(s); liste.push([s, 0, k]); }
     ok(liste.length >= 20 && !morts.length, `${vue} : ${liste.length} boutons touchés, aucun mort`, morts);
     await clicJs('[data-ge-p="annee"]'); await w(300);
 
@@ -105,7 +110,7 @@ const J = 864e5;
     // 6. LES DATES (29 déc.) : « Mois dernier » et « du 1er au dernier jour » = exactement la vue Mois du mois d'avant (‹).
     { const lit = () => R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ge-periode-type]'); return e ? { p: e.getAttribute('data-ge-periode-type'), c: Number(e.getAttribute('data-ge-total')), n: Number(e.getAttribute('data-ge-n')) } : null; });
       await appui('[data-ge-p="mois"]'); await w(300); await appui('[data-ge-va="-1"]'); await w(300);
-      const M = await lit(); await appui('[data-ge-r="moisDernier"]'); await w(300); const R1 = await lit();
+      const M = await lit(); await ouvreDates(); await appui('[data-ge-r="moisDernier"]'); await w(300); const R1 = await lit();
       ok(!!M && M.p === 'mois' && M.n > 0 && !!R1 && R1.p === 'plage' && R1.c === M.c && R1.n === M.n, `${vue} : « Mois dernier » = ${R1 && R1.n} ventes, ${R1 && R1.c} c, exactement la vue Mois`, [M, R1]);
       const d = new Date(), de = new Date(d.getFullYear(), d.getMonth() - 1, 1), fin = new Date(d.getFullYear(), d.getMonth(), 0), iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
       await appui('[data-ge-r="7j"]'); await w(300);

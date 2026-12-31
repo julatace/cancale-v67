@@ -27,6 +27,7 @@ import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site 
 const NOM_SITE_VUES = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
 import { texteGesteRienLu } from '../../rienLu.js';   // (24 déc., nouveau-client) les mots/l'icône du geste « rien lu » (eBay compris)
+import { PileLot, ListeArticlesLot } from '../ArticlesLot.jsx';   // (30 déc., v18-lotapp) une vente en lot, ses articles
 import { Pourquoi, Actions, Glyphe, Page, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Vide, Segmente, Colonnes, Colonne, Carte, Tuiles, Tuile, TuileUne, Pastille, Faits, Fait, Feuille, Courbe, Progression, Champ, ListeOrdonnee, Editable, Toast, useOrdinateur, GrapheJours, Etincelle, Repartition, Heros, ActionsRondes, CasesChiffres, LienEntete } from '../index.js';
 import { CARTES_AUJOURDHUI, CARTES_DEFAUT, cartesChoisies } from '../../aujourdhui/modele.js';
 import { lignesCeMatin } from '../../aujourdhui/ceMatin.js';
@@ -524,6 +525,7 @@ export function LigneAEnvoyer({ pub }) {
     </div>
   );
 }
+const PlaqueLotJ = ({ n }) => <Plaque numero={n}/>;   // (30 déc., v18-lotapp) le N° d'un article du lot
 export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = null, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
@@ -683,7 +685,9 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
         attrs={{ 'data-v2-bloc': 'envoyer', 'data-v2-groupe': 'envoyer', 'data-v2-envoyer': String(n), 'data-v2-ecart': affiche.sous || '', 'data-v2-alerte': alerteEnv ? 'poster' : undefined, 'data-v2-bande': String(montres.length) }}>
         {montres.map((c) => (
           // (19 nov.) Le titre a SA ligne (2 au plus) et le prix à droite ; dessous « N° · échéance · transporteur ».
-          <Rangee key={c.cle} vignette={image(c.photo, 44)} titre={c.titre || (c.num ? 'N° ' + c.num : tr('v2.dv.vente', { site: c.site || '' }))} lignes={2} plaque={<>{c.site ? <LogoSite site={c.site} taille={16}/> : null}{c.num ? <Plaque numero={c.num}/> : null}</>}
+          // (30 déc., v18-lotapp) une vente en LOT : les photos de SES articles empilées, SES N° et une ligne par article (titre, taille).
+          <Rangee key={c.cle} vignette={c.lot ? <PileLot lot={c.lot} PhotoVinted={Photo} taille={44}/> : image(c.photo, 44)} titre={c.titre || (c.num ? 'N° ' + c.num : tr('v2.dv.vente', { site: c.site || '' }))} lignes={2} plaque={<>{c.site ? <LogoSite site={c.site} taille={16}/> : null}{c.lot ? null : c.num ? <Plaque numero={c.num}/> : null}</>}
+            pied={c.lot ? <ListeArticlesLot lot={c.lot} titre={c.titre} Numero={PlaqueLotJ}/> : null}
             sousTitre={[c.tr, c.compte].filter(Boolean).join(' · ')} pastilleSous={c.e && c.e.txt ? <>{c.e.anneau ? <AnneauDelai sorte="envoi" jours={c.e.anneau.jours} fenetre={DELAI_EXPEDITION_J} estimee={!!c.e.anneau.estimee} finMs={c.e.anneau.finMs} debutMs={c.e.anneau.debutMs} date={c.e.date ? c.e.txt : ''} attrs={{ 'data-v2-anneau': '' }}/> : null}{(commun && ech(c) === commun ? <PointDit texte={c.e.txt} ambre={!!c.e.ambre} attrs={{ 'data-v2-ech-commune': '' }}/> : <Pastille ton={c.e.ambre ? 'ambre' : 'neutre'}>{c.e.txt}</Pastille>)}</> : null}
             valeur={c.prix || ''} valeurForte onClick={() => onColis && onColis(c)} attrs={{ 'data-v2-colis': c.cle, 'data-v2-colis-presse': c.e && c.e.ambre ? '1' : undefined }}/>
         ))}

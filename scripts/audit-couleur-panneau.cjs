@@ -32,7 +32,8 @@ if (args.includes('--prouve')) {
     ['#0068D6 remis', (t) => t.replace('--n-accent:#0D6A6B;', '--n-accent:#0068D6;')],
     ['titre à 28 px', CSS_FIN('.carte[data-grand] .tete6 h1 { font-size: 28px !important; }')],
     ['rangées à 17 px', CSS_FIN('.carte[data-grand] .tr6 .art6 .ti { font-size: 17px !important; }')],
-    ['libellés d’étapes coupés', CSS_FIN('.carte[data-grand] .et10 li { flex: 1 1 0 !important; font-size: 13px !important; height: auto !important; padding: 8px 6px !important; } .carte[data-grand] .et10 li i { display: inline-flex !important; width: 22px !important; } .carte[data-grand] .et10 li span { display: inline !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }')],
+    // 30 déc. : un <span> en ligne ne déborde jamais (scrollWidth 0) — la mutation ne coupait plus rien ; coupée pour de vrai (bloc en ligne, 48 px).
+    ['libellés d’étapes coupés', CSS_FIN('.carte[data-grand] .et10 li { flex: 1 1 0 !important; font-size: 13px !important; height: auto !important; padding: 8px 6px !important; } .carte[data-grand] .et10 li i { display: inline-flex !important; width: 22px !important; } .carte[data-grand] .et10-n { display: block !important; max-width: 60px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; } .carte[data-grand] .et10 li span { display: inline-block !important; max-width: 48px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }')],
     ['plaque N° de 40 px', CSS_FIN('.carte[data-grand] .vu-n, .carte[data-grand] .plaque { height: 40px !important; }')],
   ];
   let bon = 0;
@@ -112,16 +113,18 @@ const mesurer = (pg) => pg.evaluate(() => {
     const t = Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
     if (!t || t === '×' || t === '✕' || t === '⋯' || t === '…' || t === '›' || t === '‹') continue;
     const f = parseFloat(getComputedStyle(el).fontSize);
-    if (f > 22.01) gros.push(nom(el) + ' ' + f + 'px « ' + t.slice(0, 24) + ' »');
+    // 30 déc. (refonte « carré », maquettes approuvées par Julien) : un CHIFFRE seul (nombre, montant, « — ») peut aller jusqu'à 44 px ; tout mot reste à 22 px au plus.
+    if (f > (/^[—\d\s.,€%+−-]+$/.test(t) ? 44.01 : 22.01)) gros.push(nom(el) + ' ' + f + 'px « ' + t.slice(0, 24) + ' »');
   }
   for (const el of r.querySelectorAll('.tr6 .art6 .ti, .carte[data-grand] .rang .ti, .fl-ti, .au6-i .ti, .trn5 .ti')) if (vis(el)) { const f = parseFloat(getComputedStyle(el).fontSize); if (f > 15.01) titres.push(nom(el) + ' ' + f + 'px'); }
   for (const el of r.querySelectorAll('.vu-n, .plaque')) if (vis(el)) { const h = el.getBoundingClientRect().height; if (h > 22.01) plaques.push(nom(el) + ' ' + Math.round(h) + 'px « ' + el.textContent.trim() + ' »'); }
-  for (const li of r.querySelectorAll('.et10 li')) {
+  // 30 déc. : au grand panneau, les libellés des pastilles sont cachés ; le nom de l'étape s'écrit dans `.et10-n` — il ne doit pas être coupé non plus.
+  for (const li of r.querySelectorAll('.et10 li, .et10-n')) {
     if (!vis(li)) continue;
     for (const el of [li, ...li.querySelectorAll('*')]) {
       if (!vis(el)) continue;
       const cs = getComputedStyle(el), txt = el.textContent.trim();
-      if (/…$/.test(txt) || (txt && el.scrollWidth > el.clientWidth + 1 && cs.overflow !== 'visible')) etapes.push(li.getAttribute('data-fav-etape-pas') + ' « ' + txt.slice(0, 20) + ' » ' + el.scrollWidth + '>' + el.clientWidth);
+      if (/…$/.test(txt) || (txt && el.scrollWidth > el.clientWidth + 1 && cs.overflow !== 'visible')) etapes.push((li.getAttribute('data-fav-etape-pas') || 'nom') + ' « ' + txt.slice(0, 20) + ' » ' + el.scrollWidth + '>' + el.clientWidth);
     }
   }
   return { gros, titres, plaques, etapes, n: r.querySelectorAll('.et10 li').length };

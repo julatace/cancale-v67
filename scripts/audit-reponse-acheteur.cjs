@@ -174,7 +174,11 @@ dit(!passeJ.length, `R7 ${JULIEN.length} messages (lot, litige, retour, agressif
 const passeM = JULIEN.filter((t) => dec(t, { mode: 'manuel' }).geste !== 'au_vendeur');
 dit(!passeM.length, `R7 les mêmes, proposés à la main : jamais une réponse proposée, à Julien`, passeM.join(' · '));
 dit(dec('Toujours dispo ?', { enLigne: null }).geste === 'au_vendeur' && dec('Toujours dispo ?', { enLigne: true, vendue: true }).geste === 'au_vendeur' && dec('Toujours dispo ?').geste === 'repondre', 'R7 « toujours dispo ? » seulement prouvée en ligne (à confirmer, vendue ⇒ à Julien)');
-dit(dec('Elle mesure combien ?').geste === 'au_vendeur' && dec('Quelle taille ?').geste === 'repondre' && dec('Quelle taille ?').sansIA === false && dec('Toujours dispo ?').sansIA === true, 'R7 info absente ⇒ à Julien ; en automatique sans IA, seule « dispo » prouvée part (pas la taille)');
+// (30 déc., Julien : « l'IA doit vraiment répondre aux messages ») un FAIT de l'annonce (taille) se répond aussi sans IA ; une info absente
+//   (mesures) ⇒ « je vérifie » (aucun fait) et à Julien ; une question libre ⇒ « je vérifie », jamais une réponse inventée.
+{ const m0 = dec('Elle mesure combien ?'), l0 = dec('Tu peux m’en dire plus sur l’histoire ?');
+  dit(m0.geste === 'au_vendeur' && m0.verifier === true && dec('Quelle taille ?').geste === 'repondre' && dec('Quelle taille ?').sansIA === true && dec('Toujours dispo ?').sansIA === true && l0.geste === 'au_vendeur' && l0.verifier === true,
+    'R7 info absente ⇒ « je vérifie » et à Julien ; en automatique sans IA, un fait de l’annonce (taille) part, une question libre ⇒ « je vérifie »', JSON.stringify({ m0, l0 })); }
 dit(dec('Tu peux m’en dire plus sur l’histoire ?').geste === 'au_vendeur' && dec('Tu peux m’en dire plus sur l’histoire ?', { mode: 'manuel' }).geste === 'repondre', 'R7 une question libre : proposée à la main, jamais automatique');
 dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo ?' }, { deMoi: true, texte: 'Oui' }] }).geste === 'rien', 'R7 dernier message de moi ⇒ rien');
 
@@ -236,7 +240,8 @@ dit(dec('Toujours dispo ?', { messages: [{ deMoi: false, texte: 'Toujours dispo 
   for (let i = 0; i < 6; i++) await m.Fd.ctx.raTick(UID); { const j = await J(m); dit(m.gestes.length === 1 && /42/.test(m.gestes[0].texte) && j.every((e) => e.source === 'modele'), 'R8 « quelle taille ? » : la taille de l’annonce, une phrase toute prête, sans IA', JSON.stringify({ g: m.gestes, j })); }
   m = monter(reel, { 87004: { item: 7001, msgs: [msgA('Il y a des défauts ?')] } });
   await tick(m, 3);
-  dit(!m.gestes.length && (await J(m)).some((e) => e.geste === 'au_vendeur' && e.raison === 'ia_absente'), 'R8 sans IA, « des défauts ? » n’envoie rien de générique : à Julien');
+  // (30 déc.) sans IA, « des défauts ? » reçoit L'ÉTAT DE L'ANNONCE (« très bon état »), rien d'autre — jamais « aucun défaut » inventé.
+  dit(m.gestes.length === 1 && /très bon état/i.test(m.gestes[0].texte) && !/aucun|sans d[ée]faut|neu/i.test(m.gestes[0].texte) && (await J(m)).every((e) => e.source === 'modele'), 'R8 sans IA, « des défauts ? » ⇒ l’état écrit sur l’annonce, une phrase toute prête, rien d’inventé', JSON.stringify(m.gestes));
   m = monter(reel, { 87004: { item: 7001, msgs: [msgA('Il y a des défauts ?')] } }, { ia: () => JSON.stringify({ texte: 'C’est du 42, neuves jamais portées, envoi demain !' }) });
   await tick(m, 3);
   dit(!m.gestes.length && (await J(m)).some((e) => e.geste === 'au_vendeur' && /^filtre_/.test(e.raison)), 'R8 un texte de l’IA qui invente (état, délai) est refusé : rien ne part, à Julien', JSON.stringify(await J(m)));
@@ -275,14 +280,15 @@ function prouver() {
     lot: ["  if (T.type === 'lot') return aJulien('lot');", ''],
     risque: ["  if (T.type === 'risque') return aJulien('risque_' + T.risque);", ''],
     dispo: ["  if (type === 'dispo') return c.enLigne === true && c.vendue !== true;", "  if (type === 'dispo') return true;"],
-    sansIA: ["  if (auto && !plan.sansIA) return { texte: null, raison: _raEnLigne.pasSu ? 'ia_pas_su' : 'ia_absente' };", ''],
+    sansIA: ["    return Object.assign({ geste: 'repondre', sansIA: true, repli: T.type !== 'dispo', raison: T.type }, base);", "    return Object.assign({ geste: 'repondre', sansIA: true, repli: T.type !== 'dispo', raison: T.type }, base, T.type === 'dispo' ? {} : { geste: 'au_vendeur', sansIA: false, raison: 'ia_absente' });"],
     variete: ["  const pool = neufs.length ? neufs : l;", '  const pool = l;'],
-    eteint: ["if (!B || !B.repondreAcheteurs || B.repondreAcheteurs.actif !== true) return 0;", 'if (!B) return 0;'],
-    essai: [["    if (essai) return 0;                                                                    // « Essayer sans envoyer » : rien ne part", ''], ["etat: essai ? 'essai' : 'prevu'", "etat: 'prevu'"]],
-    uneFois: [["      if (plan.geste === 'rien' || !plan.cle || connus.has('r:' + plan.cle)) continue;", "      if (plan.geste === 'rien' || !plan.cle) continue;"], ["  if (rep.has(cle)) return { geste: 'rien', raison: 'deja_repondu', cle };", ''],
+    // (30 déc.) ré-ancrées sur le code d'aujourd'hui : un motif introuvable ne prouve rien.
+    eteint: ["tout = !prec && !!B.repondreAcheteurs && B.repondreAcheteurs.actif === true;", "tout = !prec && !!B.repondreAcheteurs;"],
+    essai: [["    if (essai && !serie) return 0;", ''], ["etat: essai ? 'essai' : 'prevu'", "etat: 'prevu'"]],
+    uneFois: [["if (cles.some((k) => connus.has('r:' + k) || repondues.has(k))) continue;", ''], ["  if (rep.has(cle)) return { geste: 'rien', raison: 'deja_repondu', cle };", ''],
       // (train ext 14) la 3e garde, celle du journal (une entrée par message, `nouveau`) : retirée elle aussi, sinon la mutation ne prouve rien
       ["      if (!si && e.nouveau) { refuse = true; return undefined; }", '']],
-    captcha: ["{ const sc = await secuGeste('vinted', uid, du.sorte === 'nego' ? 'offre' : 'message', 'auto'); if (sc) {", "{ const sc = null; if (sc) {"],
+    captcha: ["{ const sc = await secuGeste('vinted', uid, du.sorte === 'nego' ? 'offre' : 'message', serie && du.serie === serie.at ? 'clic' : 'auto'); if (sc) {", "{ const sc = null; if (sc) {"],
     questionNombre: ["concat(montantCQ(plan) ? [] : raNombres(question))", "concat(raNombres(question))"],
     coupe: ["  for (const w of RAC_COUPE) if (rrContient(n, w) && !rrContient(source, w)) return { ok: false, raison: 'coupe_inventee' };", ''],
     regleConfirmee: ["for (const w of RAC_DELAIS) if (rrContient(n, w) && !rrContient(nReg, w))", "for (const w of RAC_DELAIS) if (rrContient(n, w) && !rrContient(nReg, w) && false)"],
@@ -292,7 +298,7 @@ function prouver() {
     filtreIA: ["    if (!f.ok) return { texte: null, raison: 'filtre_' + f.raison };", ''],
     langueRetiree: ["  de: ['rabatt', 'letzter preis', 'verhandelbar', 'gunstiger', 'vb'],\n", ''],
     langueVide: ["  de: ['echt', 'rechnung', 'original*'],", "  de: [],"],
-    varianteManquante: ["de: ['ja, {t} ist noch verfügbar.', 'ja, noch zu haben!', 'ja, ist noch da.']", "de: ['ja, {t} ist noch verfügbar.', 'ja, noch zu haben!']"],
+    varianteManquante: ["de: ['ja, noch verfügbar!', 'ja, ist noch verfügbar.', 'ja, noch zu haben!']", "de: ['ja, noch verfügbar!', 'ja, ist noch verfügbar.']"],
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-mut-'));
   let rouges = 0;

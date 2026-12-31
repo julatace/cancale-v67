@@ -30,7 +30,8 @@ import { ouvrirVisionneuse, galerieDe, origineVignette } from '../visionneuse.js
 import { CaseRisques } from '../abonnement/risques.jsx';
 import { tr, heure as heureLangue, date as dateLangueCR, localeCourante } from '../i18n/index.js';
 import { trj, useLangue } from '../i18n/react.js';
-import { AUTH, Bouton, C, CartePremiersPas, CompteVente, DEMANDE_REGLAGE_SOUS, EXT_ATTENDUE, FermeAuRetour, Icon, InfoPop, MicDictee, NAV, NotePaireCoque, PhotoVente, PhotoVinted, Pourquoi, VrmLogo, VuesVentes, __vmrPlusieurs, _dernieresLecturesPubliques, _lecturesPubliquesKO, aLaDemandeDiscret, classifyOrderStatus, cleNum, clesVenteStats, codePerime, compteEcarte, compteFourni, connexionExtensionVrm, dateCourteFr, dateMiseEnLigneMs, enTeteSession, etatRelais, extSait, fmt, gesteVrm, isCloudReady, lireExtrasRepartition, lireModelesRanges, load, montantCommande, onCloudReady, onVmrExt, save, seDeconnecter, texteSansBalises, toast, useComptesAutresSites, useEstProprietaire, useExtVivante, useSansSouris, useStateCle, useVcLocal, useVentesCoque, vcCarte, vcSetter, verifierMessageAvantEnvoi, viaOrdinateur, vmrExtPresent } from '../App.jsx';
+import { ROUTE_ADRESSE } from '../adresseReception.js';   // (30 déc., lancement) l'étape « ta boîte e-mail » de Bien démarrer
+import { AUTH, Bouton, C, CartePremiersPas, ouvrirEmailsRelier, CompteVente, DEMANDE_REGLAGE_SOUS, EXT_ATTENDUE, FermeAuRetour, Icon, InfoPop, MicDictee, NAV, NotePaireCoque, PhotoVente, PhotoVinted, Pourquoi, VrmLogo, VuesVentes, __vmrPlusieurs, _dernieresLecturesPubliques, _lecturesPubliquesKO, aLaDemandeDiscret, classifyOrderStatus, cleNum, clesVenteStats, codePerime, compteEcarte, compteFourni, connexionExtensionVrm, dateCourteFr, dateMiseEnLigneMs, enTeteSession, etatRelais, extSait, fmt, gesteVrm, isCloudReady, lireExtrasRepartition, lireModelesRanges, load, montantCommande, onCloudReady, onVmrExt, save, seDeconnecter, texteSansBalises, toast, useComptesAutresSites, useEstProprietaire, useExtVivante, useSansSouris, useStateCle, useVcLocal, useVentesCoque, vcCarte, vcSetter, verifierMessageAvantEnvoi, viaOrdinateur, vmrExtPresent } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧ // (8 nov.) style de ./natif/GrilleMenu.jsx, gardé à sa place (son écran est chargé à la demande)   // (21 nov., onglets-menu) l'écran « Menu » en tuiles
 import { AvecCssConversationV4 } from '../messages/v4Messages.js';
@@ -599,6 +600,20 @@ function BienDemarrerApp({ comptes, comptesLus, lecture, lectureComplete = null,
   const listes = [autresLus.leboncoin, autresLus.vestiaire, autresLus.ebay];
   const autres = listes.some((x) => Array.isArray(x) && x.length > 0) ? true : listes.every((x) => Array.isArray(x)) ? false : null;
   const [guide, setGuide] = React.useState(null);
+  // (30 déc., lancement) La boîte e-mail reliée, PROUVÉE par le serveur : un e-mail reçu à son adresse VRM (`dernier`).
+  // Lue seulement pour un compte NOUVEAU (la carte ne parle qu'à lui), puis à chaque retour sur la page ; une route muette ⇒ pas su.
+  const [emailsLu, setEmailsLu] = React.useState(null);
+  React.useEffect(() => {
+    if (!nouveauCompte || exempleActif()) return undefined;
+    let vivant = true;
+    const lire = () => { fetch(ROUTE_ADRESSE, { cache: 'no-store', headers: enTeteSession() }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (!vivant) return; setEmailsLu(j && j.ok === true && j.pret !== false ? (j.dernier ? true : j.dernier === null ? false : null) : null);
+    }).catch(() => { if (vivant) setEmailsLu(null); }); };
+    lire();
+    const vu = () => { if (document.visibilityState === 'visible') lire(); };
+    document.addEventListener('visibilitychange', vu);
+    return () => { vivant = false; document.removeEventListener('visibilitychange', vu); };
+  }, [nouveauCompte]);
   // (1er déc., lot demarrage-visible) TROIS étapes : l'extension installée ET connectée à CE compte VRM (sa dernière
   // réponse le dit), un compte relié, les premiers chiffres lus. Une extension qui répond sans être connectée : « à faire »
   // avec la raison (`uxr.bd.extConnecter`), jamais cochée.
@@ -606,6 +621,7 @@ function BienDemarrerApp({ comptes, comptesLus, lecture, lectureComplete = null,
   const etapes = etapesBienDemarrer({
     extension: extConnectee,
     comptes: comptesLus ? nComptes > 0 : null, autres,
+    emails: emailsLu,
     lecture: comptesLus && nComptes === 0 ? (autres === true ? true : false) : lecture,
   }).map((e) => (e.cle === 'lecture' && e.etat !== 'fait' && nComptes === 0 ? { ...e, etat: 'afaire', attente: 'uxr.bd.lectureAttend' } : e.cle === 'lecture' && e.etat !== 'fait' && nComptes > 0 ? { ...e, attente: 'uxr.bd.enCours' } : e.cle === 'extension' && e.etat !== 'fait' && ext.present ? { ...e, etat: 'afaire', attente: 'uxr.bd.extConnecter' } : e.cle === 'extension' && e.etat === 'passu' ? { ...e, etat: 'afaire' } : e));
   const montrer = bienDemarrerAMontrer({ etapes, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif() });
@@ -628,6 +644,7 @@ function BienDemarrerApp({ comptes, comptesLus, lecture, lectureComplete = null,
     if (!onNav) return;
     if (cle === 'extension' || cle === 'lecture') return onNav('extension');
     if (cle === 'compte') return onNav('vintedaccounts');
+    if (cle === 'emails') { ouvrirEmailsRelier('reception'); return onNav('emails'); }
     if (cle === 'numeros') return onNav('annonces');
     if (cle === 'fiscal') { DEMANDE_REGLAGE_SOUS.id = 'regime'; onNav('settings'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} }, 60); }
   };

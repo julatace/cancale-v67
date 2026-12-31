@@ -60,7 +60,7 @@ async function mutation(nom, rel, avant, apres, juge) {
   const app = lire('src/App.jsx'), regl = lire('src/ecrans/Reglages.jsx'), ui = lire('src/iaCinq/IaCinq.jsx');
   const sync = (app.match(/const SYNC_KEYS = \[[\s\S]*?\n\];/) || [''])[0];
   dit(sync.includes(`'${F.CLE_FORMAT_COLIS}'`), 'S1 `vrm_format_colis` est dans SYNC_KEYS (le même réglage sur chaque appareil)');
-  dit(/id:'format-colis'[^\n]*<ReglageFormatColis lire=\{\(\)=>load\(CLE_FORMAT_COLIS/.test(regl) && /items: \['imprimante', 'format-colis', 'carte-merci'\]/.test(lire('src/parametres/categoriesV4.js')), 'S2 la rangée « Format de colis » est montée dans Paramètres → Ventes → Colis, lue et écrite par la clé synchronisée');
+  dit(/id:'format-colis'[^\n]*<ReglageFormatColis lire=\{\(\)=>load\(CLE_FORMAT_COLIS/.test(regl) && /items: \['imprimante', 'format-colis', 'carte-merci'[\],]/.test(lire('src/parametres/categoriesV4.js')), 'S2 la rangée « Format de colis » est montée dans Paramètres → Ventes → Colis, lue et écrite par la clé synchronisée');
   const fp = (ui.match(/export function FormatPropose[\s\S]*?\n}\n/) || [''])[0];
   dit(fp && !/onClick|<button|Segmente|role="radio"|confirm\(/.test(fp), 'S3 à la publication, le format est PROPOSÉ : aucune question, aucun bouton dans `FormatPropose`');
 

@@ -302,7 +302,7 @@ const cadreCarte = (t, c) => `${legende(t)}
     <div style="margin-top:18px;font-size:18px;line-height:1.55;color:${ENCRE2}">${t.carteSous}</div>
   </div>
   <img src="${b64(c.png)}" style="position:absolute;right:56px;top:${(800 - 620) / 2}px;width:${Math.min(700, Math.round(620 * c.l / c.h))}px;height:${Math.round(Math.min(700, Math.round(620 * c.l / c.h)) * c.h / c.l)}px;border-radius:12px;box-shadow:${FILET}">`;
-const ICONE512 = path.join(RACINE, 'public', 'vrm-icon-v4-512.png');
+const ICONE512 = path.join(RACINE, 'public', 'vrm-icon-v7-512.png');   // (30 déc.) logo v7, le même que l'icône du paquet
 const tuile = (t, l, h, ic, ti, st) => `
   <div style="width:${l}px;height:${h}px;display:flex;align-items:center;justify-content:center;gap:${Math.round(ic * 0.25)}px">
     <img src="data:image/png;base64,${fs.readFileSync(ICONE512).toString('base64')}" style="width:${ic}px;height:${ic}px;border-radius:${Math.round(ic * 0.23)}px;box-shadow:${FILET}">
