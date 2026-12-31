@@ -156,7 +156,7 @@ const FORMES = (process.env.FORMES || '390,1440').split(','), SCEN = (process.en
       if (sc === 'marche') dit(/1 action en cours/.test(v.sitT || '') && v.tuiles.includes('republier:oui'), 'F1 « 1 action en cours », Republier possible', v.sitT);
       if (sc === 'eteint') dit(v.gardes === '4' && /Republier × 2/.test(v.gardesT) && /aujourd’hui à|hier à/.test(v.sitT) && /Chrome \(Mac\)/.test(v.sitT), 'F7 quatre gestes gardés dits une fois ; vue à quelle heure, sur quoi', v.gardesT + ' | ' + v.sitT);
       if (sc === 'navigateurs') dit(v.navs === '2' && /Opera \(Windows\)/.test(v.texte), 'F1 ses deux navigateurs, une fois', v.navs);
-      if (sc === 'autre') { const page = await pg.evaluate(() => document.body.innerText); dit(!page.includes(AUTRE.mail) && !page.includes(AUTRE.id) && /autre compte VRM/.test(v.sitT || '') && (mobile || /autre compte VRM/.test(phrase)), 'F10 l’autre compte VRM : dit, jamais nommé', phrase); }
+      if (sc === 'autre') { const page = await pg.evaluate(() => document.body.innerText); dit(!page.includes(AUTRE.mail) && !page.includes(AUTRE.id) && /autre compte VRM/.test(v.sitT || '') && (mobile || /autre compte VRM/i.test(phrase)), 'F10 l’autre compte VRM : dit, jamais nommé', phrase); }
       const phrases = v.texte.split('\n').map((x) => x.trim()).filter((x) => x.length > 24), rep = phrases.filter((x, i) => phrases.indexOf(x) !== i);
       dit(!rep.length, 'F8 aucune phrase longue répétée', JSON.stringify([...new Set(rep)].slice(0, 3)));
       dit(v.large <= 0, 'rien ne déborde', v.large);

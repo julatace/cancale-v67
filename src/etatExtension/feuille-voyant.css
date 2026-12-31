@@ -7,14 +7,15 @@
 :root:root body .n-fv-sous { margin: 2px 0 0 !important; font: var(--n-t-second) !important; color: var(--n-encre-2) !important; font-variant-numeric: tabular-nums; }
 :root:root body .n-fv-consigne { margin: 10px 0 0 !important; font: var(--n-t-corps-fort) !important; color: var(--n-encre) !important; }
 :root:root body .n-fv-boutons { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; margin-top: 12px !important; }
-:root:root body :is(a, button).n-fv-lien { display: inline-flex !important; align-items: center !important; min-height: 44px !important; padding: 0 12px !important; font: var(--n-t-controle) !important; color: var(--n-encre) !important; text-decoration: none !important; border-radius: 10px !important; }
+:root:root body :is(a, button).n-fv-lien { box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; min-height: 44px !important; padding: 0 12px !important; font: var(--n-t-controle) !important; color: var(--n-encre) !important; text-decoration: none !important; border-radius: 10px !important; }
 :root:root body :is(a, button).n-fv-lien.is-plein { padding: 0 18px !important; background: var(--n-plein, var(--n-encre)) !important; color: var(--n-sur-plein, var(--n-carte)) !important; }
 :root:root body :is(a, button).n-fv-lien:focus-visible { outline: 2px solid var(--n-encre) !important; outline-offset: 2px !important; }
 
 :root:root body .n-fv-sit-t > .n-pourquoi { margin: 2px 0 0 !important; padding: 0 !important; }
 :root:root body .n-fv-sit-t > .n-pourquoi > summary { margin: 0 !important; padding-inline: 0 !important; }
 :root:root body .n-rc { --n-retrait: 62px !important; }
-:root:root:root body .n-rangee.n-rc > .n-rangee-corps.n-rangee-corps { min-height: 56px !important; box-sizing: border-box !important; }
+:root:root body .n-rangee.n-rc { min-height: 56px !important; display: flex !important; flex-direction: column !important; }   /* l'ordinateur ramène les rangées d'une feuille à 52 */
+:root:root body .n-rangee.n-rc > .n-rangee-corps { flex: 1 1 auto !important; }
 :root:root body .n-rc.n-rc-replies { --n-retrait: 0px !important; }
 :root:root body .n-rc:not(.n-rc-replies) .n-rangee-titre { font-weight: 600 !important; }
 :root:root body .n-voyant-av.is-rangee .n-v4-av[data-v4-av="initiale"] { box-shadow: inset 0 0 0 1px var(--n-gris-bord) !important; }

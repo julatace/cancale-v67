@@ -63,7 +63,7 @@ export default {
   "voy.f.avis": "Bewertungen",
   "voy.f.notifications": "Benachrichtigungen",
   // (31 déc., v19-extfeuille) la feuille refaite : la situation, ce qui l'attend, la liste des comptes, les gestes une fois
-  "voy.etat.autre": "Bei einem anderen VRM-Konto",
+  "voy.etat.autre": "Anderes VRM-Konto",
   "voy.q.auj": "heute um {h}",
   "voy.q.hier": "gestern um {h}",
   "voy.q.le": "am {d} um {h}",
