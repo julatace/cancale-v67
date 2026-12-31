@@ -120,13 +120,13 @@ export function useEtatEgal(init) {
 // `useMemoStable(f, deps)` : `React.useMemo`, et quand le nouveau résultat a le même contenu que le précédent (`egalBorne`),
 // le précédent est rendu. Le calcul lui-même est fait comme avant (ses effets de bord aussi) ; seule l'identité est gardée.
 const PAS_ENCORE = {};
-export function useMemoStable(f, deps, nom = '') {
+export function useMemoStable(f, deps) {
   const prec = React.useRef(PAS_ENCORE);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const v = React.useMemo(() => {
     const sonde = globalThis.__vrmSondeMemos; const t0 = sonde ? performance.now() : 0;
     const n = f(); const p = prec.current;
-    if (sonde) sonde(f, deps, performance.now() - t0, prec.current === PAS_ENCORE, nom);
+    if (sonde) sonde(f, deps, performance.now() - t0, prec.current === PAS_ENCORE);
     const r = p === PAS_ENCORE ? n : garderSiEgal(p, n);
     // Le banc `rendus-moteur` compte les recalculs (posé par lui seulement : rien n'est compté chez le vendeur).
     const c = globalThis.__vrmCalculsMoteur; if (c) { c.faits++; if (r === p && n !== p) c.gardes++; }

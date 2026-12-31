@@ -11,7 +11,7 @@
 //  qui portent un nombre ou une identité (N°, transaction, compte, site, total, options), dans l'ordre du document. Les deux
 //  constructions doivent rendre la MÊME empreinte, écran par écran ; le banc d'abord compare la construction d'avant à
 //  ELLE-MÊME (deux passages : le bruit propre de la mesure, qui doit être nul).
-//  `SUITE=1` (31 déc., v19-vitesse : les calculs partagés entre les écrans montés, src/moteurPartage.js) : UNE page, on passe d'un onglet à
+//  `SUITE=1` (31 déc., v19-vitesse : ce qui passe d'un écran monté à l'autre) : UNE page, on passe d'un onglet à
 //  l'autre dans un sens, puis dans l'autre, puis un compte est choisi (et retiré), puis une donnée NEUVE arrive (la liste des ventes du premier
 //  compte relue par l'extension : un prix changé, une vente partie) et on refait les écrans. Chaque empreinte = celle de l'ancien code au même
 //  moment ; et l'étape doit avoir un effet (sinon elle ne prouve rien : rouge).

@@ -283,16 +283,6 @@ const sectionsDifferees = () => {
     },
   };
 };
-// (31 déc., v19-vitesse) LES CALCULS DU MOTEUR PARTAGÉS ENTRE LES ÉCRANS MONTÉS : Achats monte trois `Comptabilite`, chacune refaisait les mêmes
-// `useMemo`. Règle : src/moteurPartage.js ; analyse : scripts/_moteur-partage.cjs ; garde : scripts/audit-moteur-partage.cjs.
-// APRÈS la découpe des sections, AVANT l'éclatement. `VRM_SANS_PARTAGE=1` : comme avant (mesure avant/après).
-const moteurPartage = () => ({
-  name: 'vrm-moteur-partage', apply: 'build', enforce: 'pre',
-  transform(code, id) {
-    if (process.env.VRM_SANS_PARTAGE === '1' || resoudreChemin(id.split('?')[0]) !== resoudreChemin(RACINE, 'src/ecrans/Comptabilite.jsx')) return null;
-    return { code: exiger('./scripts/_moteur-partage.cjs').partager(code).code, map: null };
-  },
-});
 // (30 déc., v18-allege) LES MODULES ÉCLATÉS AU BUILD. src/ecrans/PiecesEcrans.jsx (28 pièces) et les modules du morceau App
 // dont le démarrage ne lit qu'une partie partaient EN ENTIER à chaque ouverture : le fichier livré ré-exporte chaque groupe de
 // déclarations de son module (même texte), un écran ne télécharge que ce qu'il importe. Le dépôt ne change pas.
@@ -421,7 +411,7 @@ const prechargerApp = () => ({
   },
 });
 export default defineConfig({
-  plugins: [francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), moteurPartage(), piecesEclatees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts(), pagesPubliques()],
+  plugins: [francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), piecesEclatees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts(), pagesPubliques()],
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },

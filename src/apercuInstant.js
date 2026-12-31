@@ -41,9 +41,10 @@ export const espaceDeCopie = (html) => (/data-barre-espace="([\w-]+)"/.exec(Stri
 export function copiePourApercu(copie, tab, site = '', theme = '') {
   return !!(copie && copie.ecran === tab && copie.coque && copie.coque.html && String(copie.theme || '') === String(theme || '') && espaceDeCopie(copie.coque.html) === String(site || ''));
 }
+const themeIci = () => { try { return document.documentElement.getAttribute('data-theme') || ''; } catch (_) { return ''; } };
 function poserCopie(tab, site, copie) {
   try {
-    if (typeof document === 'undefined' || !mm(TEL) || document.getElementById('vrm-apercu') || !copiePourApercu(copie, tab, site, document.documentElement.getAttribute('data-theme') || '')) return false;
+    if (typeof document === 'undefined' || !mm(TEL) || document.getElementById('vrm-apercu') || !copiePourApercu(copie, tab, site, themeIci())) return false;
     const el = document.createElement('div');
     el.id = 'vrm-apercu';   // le cadre de la copie peinte avant l'app (src/copie-ecran.css) : le même dessin
     el.className = 'vrm-apercu-instant'; el.setAttribute('aria-hidden', 'true'); el.setAttribute('inert', '');
@@ -67,7 +68,13 @@ function poserCopie(tab, site, copie) {
 // Pose l'aperçu de `tab` (dans l'image du toucher). Rien si l'écran n'a pas de forme, à l'ordinateur, ou sans tête d'écran visible.
 export function poserApercu(tab, site = '', copie = null) {
   retirerApercu(true);
-  if (copie && poserCopie(tab, site, copie)) return true;
+  // (31 déc., CI) L'ONGLET S'ALLUME D'ABORD : posée dans l'image du toucher, la copie (son style : ~100 ms au ×4) retardait l'onglet allumé de
+  // 45–90 à 110–210 ms. Elle vient à l'image suivante ; un autre toucher ou l'écran validé entre-temps l'annule.
+  if (copie && copiePourApercu(copie, tab, site, themeIci()) && mm(TEL)) {
+    const moi = courant = { el: { remove() {} }, h1: null, tab, copie: true, t0: performance.now(), minuteur: 0 };
+    requestAnimationFrame(() => setTimeout(() => { if (courant === moi) { courant = null; poserCopie(tab, site, copie); } }, 0));
+    return true;
+  }
   if (typeof document === 'undefined' || !ecranAApercu(tab) || !mm(TEL)) return false;
   try {
     // Un écran GARDÉ (déjà vu, src/ecransGardes.jsx) revient tel quel — mesuré 60 à 1 300 ms au téléphone (CPU ×4) : l'aperçu est posé

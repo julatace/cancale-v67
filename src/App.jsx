@@ -404,7 +404,6 @@ import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latenc
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
 import { copieDAutreCase } from './achats/caseAchats.js';
 import { ongletVentesDepart, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
-import { oublierMoteur } from './moteurPartage.js';
 import { contexteCopie } from './cleCopie.js';   // (31 déc.) la clé d'une copie d'écran : site, onglet, comptes, filtres, offre
 import { capturerCopie, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
@@ -4423,7 +4422,6 @@ const wipeLocalData = (avantCompte) => {
   try { effacerCoffre(); } catch (_) {}
   // (20 nov.) Et les copies des écrans (src/copieEcran.js) : jamais la copie d'un autre compte.
   try { effacerCopiesEcrans(); } catch (_) {}
-  try { oublierMoteur(); } catch (_) {}   // (31 déc.) les calculs partagés entre les écrans (src/moteurPartage.js)
   // (11 nov., revue de sécurité) Le cache des ventes/achats de l'onglet vit dans
   // `sessionStorage` (il survit au `reload` de la connexion) : sans ceci, le
   // vendeur suivant dans le même onglet voyait, 3 min durant, les ventes et
@@ -19170,6 +19168,8 @@ const NAV_TACHE = { jeton: 0, filet: 0, montre: '', demande: '', copieDe: null }
 // (31 déc., v19-vitesse) La copie d'un écran déjà OUVERT dans cette page ne sert à l'aperçu que si rien n'y a changé depuis la prise : sinon on
 // verrait un instant un état d'avant. `ECRANS_OUVERTS` : les écrans ouverts ; `COPIES_FRAICHES` : ceux dont la dernière prise est encore exacte.
 const ECRANS_OUVERTS = new Set(), COPIES_FRAICHES = new Set();
+// Aujourd'hui et Stock déjà ouverts reviennent en ~0,35 s (390, ×4) : leur copie, posée par-dessus, retardait l'écran vrai de 0,2 à 0,4 s (CI, 31 déc.).
+const RETOURS_COURTS = new Set(['journee', 'garage']);
 // (30 déc., banc iphone-reprise B6) Le filet ne rejoue QUE la demande qui n'a jamais abouti : l'écran demandé une fois validé
 // (`montre`), la demande est close (`fermerDemandeEcran`) ; une navigation plus récente (l'onglet de la barre, `allerA`) l'annule.
 // Avant : E-mails ouvert du Menu, puis « Aujourd'hui » touché moins de 2 s après ⇒ Ma journée, puis E-mails rouvert par le filet.
@@ -37128,7 +37128,7 @@ function AppCoeur() {
   const copieBrute = instantaneAuMoinsPermis && copiesPretes >= 0 && ECRANS_COPIE.includes(tab) ? copieDuSite(copieEnMemoire(uidInstantane, tab, ctxCopie(tab)), siteDeCopie(tab, platSub)) : null;
   // (10 déc., achats-trois-etats) Une copie d'Achats prise sur une AUTRE case que SON dernier choix (choisi puis page quittée
   // avant la reprise) : jamais montrée — la case aurait sauté de la copie à l'écran vrai. Le chargement ordinaire à la place.
-  NAV_TACHE.copieDe = (t, sub) => { if ((estTacheSite(t) && !sub) || !instantaneAuMoinsPermis || copiesPretes < 1 || !ECRANS_COPIE.includes(t) || (ECRANS_OUVERTS.has(t) && !COPIES_FRAICHES.has(t + '|' + ctxCopie(t, sub)))) return null; const ctx = ctxCopie(t, sub); const c = copieMontrable(copieEnMemoire(uidInstantane, t, ctx), { owner: uidInstantane, ecran: t, ctx, largeur: window.innerWidth || 0 }); return copieDuSite(c, siteDeCopie(t, sub)) && !copieDAutreCase(c, t) ? c : null; };
+  NAV_TACHE.copieDe = (t, sub) => { if ((RETOURS_COURTS.has(t) && ECRANS_OUVERTS.has(t)) || (estTacheSite(t) && !sub) || !instantaneAuMoinsPermis || copiesPretes < 1 || !ECRANS_COPIE.includes(t) || (ECRANS_OUVERTS.has(t) && !COPIES_FRAICHES.has(t + '|' + ctxCopie(t, sub)))) return null; const ctx = ctxCopie(t, sub); const c = copieMontrable(copieEnMemoire(uidInstantane, t, ctx), { owner: uidInstantane, ecran: t, ctx, largeur: window.innerWidth || 0 }); return copieDuSite(c, siteDeCopie(t, sub)) && !copieDAutreCase(c, t) ? c : null; };
   const copieAutreCase = copieDAutreCase(copieBrute, tab);
   const copieIci = copieAutreCase ? null : copieBrute;
   // Hors ligne, l'écran VRAI se lit depuis les lignes gardées sur l'appareil (lot K) et ses gestes hors ligne restent

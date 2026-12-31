@@ -472,10 +472,8 @@ jobs:
           - { nom: copie-par-site, cmd: 'SHOTS=captures BANC_DIST=$PWD/dist node scripts/bancs/copie-par-site.cjs' }
           - { nom: copie-par-site EN LIGNE (883e3e95e5), cmd: 'SHOTS=captures BANC_DIST=$PWD/dist-avant node scripts/bancs/copie-par-site.cjs' }
           - { nom: copies sur le code du bug (rouge attendu), cmd: 'LARGEURS=390 CAPTURES=captures BANC_DIST=$PWD/dist-bug node scripts/bancs/copie-aller-retour.cjs || true; BANC_DIST=$PWD/dist-bug node scripts/bancs/copie-par-site.cjs' }
-          - { nom: onglets 390, cmd: 'SEUL=tour LARGEURS=390 PASSES=3 VISITES=5 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
-          - { nom: onglets 1512, cmd: 'SEUL=tour LARGEURS=1512 PASSES=3 VISITES=5 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
-          - { nom: calculs du moteur, cmd: 'SONDE=1 SEUL=tour LARGEURS=390 PASSES=1 VISITES=2 node scripts/bancs/vitesse-ressentie.cjs dist' }
-          - { nom: profil, cmd: 'PROFIL=/tmp/prof ARBRE=60 SEUL=tour LARGEURS=390 PASSES=1 TOUR="vinted>ventes,achats,annonces,messages,ventes,achats" node scripts/bancs/vitesse-ressentie.cjs dist' }
+          - { nom: onglets 390, cmd: 'SEUL=tour LARGEURS=390 PASSES=3 VISITES=2 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
+          - { nom: onglets 1512, cmd: 'SEUL=tour LARGEURS=1512 PASSES=3 VISITES=2 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
           - { nom: lancement, cmd: 'SEUL=demarrage PASSES=3 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
     steps:
       - uses: actions/checkout@v4

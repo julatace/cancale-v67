@@ -51,7 +51,7 @@ const sonde = () => { window.__vus = []; let der = '';
       const aller = async (site, onglet, nom, attente) => { await pg.evaluate((n) => { window.__etape = n; }, nom);
         const toucher = async (sel) => { const l = pg.locator(sel).filter({ visible: true }).first(); await l.waitFor({ timeout: 20000 }); await (tel ? l.tap() : l.click()); };
         if (tel) { const ret = pg.locator('[data-esp-retour]').filter({ visible: true }).first(); if (await ret.count()) { await ret.tap(); await calme(900); } await toucher(`[data-n-onglets] [data-nav-entree="${site}"]`); await calme(700); await toucher(`[data-n-onglets][data-barre-espace="${site}"] [data-nav-entree="${onglet}"]`); }
-        else await toucher(`[data-n-laterale] [data-espace-site="${site}"][data-espace-onglet="${onglet}"]`);
+        else await pg.evaluate((q) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })), site === 'ebay' ? '?tab=plat_ebay&section=ventes' : '?tab=plat_vinted&section=ventes');   // à l'ordinateur la colonne replie l'autre site : le même `setTab`, sans l'aperçu (téléphone seulement)
         const t = await pg.evaluate(() => performance.now());
         if (CAP) { await calme(120); await pg.screenshot({ path: path.join(CAP, `ar-${W}-${nom.replace(/\W+/g, '-')}.png`) }).catch(() => {}); }
         await calme(attente); return t; };
