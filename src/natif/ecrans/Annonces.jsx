@@ -397,6 +397,8 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   }, [liste, puce, tri, groupesTous, ordinateur, filtre.site, filtre.etat, recherche, facettes && facettes.sig, brouillonDe]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (31 déc., Julien : « on ne voit pas le nom du compte ») Plusieurs comptes dans la liste ⇒ chaque rangée dit le sien ; un seul ⇒ une fois, en tête.
   const comptesVus = React.useMemo(() => comptesAffiches(listeVue), [listeVue]);
+  // (31 déc.) Plusieurs SITES mêlés dans la liste ⇒ la marque du site sur l'avatar de chaque compte.
+  const sitesMeles = React.useMemo(() => new Set(listeVue.flatMap((a) => a.sites || [])).size > 1, [listeVue]);
   const comptesDe1 = (a) => (comptesVus.length > 1 ? comptesArticle(a) : null);
   const groupes = React.useMemo(() => groupesParCompte(listeVue, filtre.site, ETATS_FILTRE[filtre.etat]), [listeVue, filtre.site, filtre.etat]);
   // (v4) la liste du téléphone est UNE liste (maquette 02) : chaque rangée dit quand même SON compte (`data-eg-compte`), le premier
@@ -748,7 +750,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     return out.length ? out : null;
   };
   const rangeeTel = (a, cleCompte, rv = null, etatDit = null, v4 = false) => (
-    <RangeeArticle comptes={v4 ? comptesDe1(a) : null} siteFixe={siteFixe && espRelie ? espRelie.site : ''} brouillon={v4 && brouillonDe && a.etat === 'brouillon' ? brouillonDe(a) : null} sitesVendeur={sc && !A && formeCarteTel() ? (sc.sites || []).map((o) => o.cle).filter((k) => k && k !== 'tous') : null} key={a.cle + '|' + cleCompte} a={a} v4={v4} forme={formeRangee} groupe etatDit={etatDit} revele={rv} rapides={rapidesDe(a)} plusAuGlisse onOuvrir={ouvrir} onNumero={!A && onNumero ? onNumero : null} onGestes={(x) => setGestesDe(x.cle)} euros={euros} depuisTexte={depuisTexte}
+    <RangeeArticle sitesMeles={sitesMeles} comptes={v4 ? comptesDe1(a) : null} siteFixe={siteFixe && espRelie ? espRelie.site : ''} brouillon={v4 && brouillonDe && a.etat === 'brouillon' ? brouillonDe(a) : null} sitesVendeur={sc && !A && formeCarteTel() ? (sc.sites || []).map((o) => o.cle).filter((k) => k && k !== 'tous') : null} key={a.cle + '|' + cleCompte} a={a} v4={v4} forme={formeRangee} groupe etatDit={etatDit} revele={rv} rapides={rapidesDe(a)} plusAuGlisse onOuvrir={ouvrir} onNumero={!A && onNumero ? onNumero : null} onGestes={(x) => setGestesDe(x.cle)} euros={euros} depuisTexte={depuisTexte}
       nomSite={nomSite} Icon={Icon} Photo={Photo} plusVue={plusVueDe && !A ? plusVueDe(a) : null} selection={A ? { cochee: sel.has(a.cle), cochable: cochable(a), raison: A.raisonLigne && !cochable(a) ? A.raisonLigne(a) : '', onBascule: () => basculer(a) } : null}
       attrs={{ 'data-eg-article': a.cle, 'data-eg-sites': a.sites.join(','), 'data-eg-numero': a.numero || '', 'data-eg-coche': A ? (sel.has(a.cle) ? '1' : '0') : undefined, 'data-eg-compte': cleCompte }}/>
   );
@@ -945,7 +947,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const plusGroupes = groupesFeuillePlus({ haut: plusHaut, bas: plusBas, outils: plusOutils }, tr);
   // (31 déc.) UNE fonction rend une liste d'articles, à plat ou dans un groupe : la grille à trois colonnes ou les rangées, virtualisées.
   const etatCase = (a) => (a.etat && a.etat !== 'enligne' && filtre.etat === 'toutes' ? tr('tableau.etat.' + a.etat) : '');
-  const caseTel = (a, rv = null) => <CaseAnnonce key={a.cle} a={a} comptes={comptesDe1(a)} euros={euros} etat={etatCase(a)} brouillon={brouillonDe && a.etat === 'brouillon' ? brouillonDe(a) : null} onOuvrir={ouvrir} onGestes={(x) => setGestesDe(x.cle)} revele={rv}
+  const caseTel = (a, rv = null) => <CaseAnnonce sites={sitesMeles} key={a.cle} a={a} comptes={comptesDe1(a)} euros={euros} etat={etatCase(a)} brouillon={brouillonDe && a.etat === 'brouillon' ? brouillonDe(a) : null} onOuvrir={ouvrir} onGestes={(x) => setGestesDe(x.cle)} revele={rv}
     selection={A ? { cochee: sel.has(a.cle), cochable: cochable(a), onBascule: () => basculer(a) } : null}
     attrs={{ 'data-eg-article': a.cle, 'data-eg-sites': a.sites.join(','), 'data-eg-numero': a.numero || '', 'data-eg-coche': A ? (sel.has(a.cle) ? '1' : '0') : undefined, 'data-eg-compte': compteParCle.get(a.cle) || 'tous' }}/>;
   const rendreListe = (l, g = null) => { const A0 = g ? {} : { 'data-eg-groupe': 'tous', 'data-eg-groupe-n': String(l.length) }; return (vueG

@@ -8,14 +8,20 @@ import { tr } from '../../i18n/index.js';
 import { AvatarCompte } from '../CompteV4.jsx';
 import { VignetteV4 } from '../v4.jsx';
 import { Plaque } from '../Plaque.jsx';
+import { LogoSite } from '../LogoSite.jsx';
 import { Glyphe } from '../icones.jsx';
 import { MarqueNouveau } from '../../vu/Nouveaute.jsx';
 import { dateCourte } from '../../filtres/pieces.jsx';
 
+const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 const nomDe = (c) => c.pseudo || ('#' + c.compte);
 // `comptes` : ceux de l'article (src/articles/groupesArticles.js `comptesArticle`) ; plus d'un ⇒ le premier « +1 ».
-export function MotCompte({ comptes = [], taille = 16 }) {
+// `sites` (la liste mêle plusieurs sites) : la marque du site en petit badge SUR l'avatar, un avatar par compte (deux au plus) — jamais un mot de plus.
+export function MotCompte({ comptes = [], taille = 16, sites = false }) {
   const c = comptes[0]; if (!c) return null;
+  if (sites) return <span className="ens-cpt" data-ens-compte={comptes.map((x) => x.cle).join(',')} data-ens-sites={comptes.map((x) => x.site).join(',')}>
+    {comptes.slice(0, 2).map((x) => <span key={x.cle} className="ens-av" title={NOM_SITE[x.site] || x.site}><AvatarCompte compte={{ uid: x.compte, login: nomDe(x), site: x.site }} taille={taille + 2} site={false}/><i className="ens-av-site"><LogoSite site={x.site} taille={12} nom={NOM_SITE[x.site] || ''}/></i></span>)}
+    <span className="ens-cpt-t">{nomDe(c)}{comptes.length > 1 ? ' +' + (comptes.length - 1) : ''}</span></span>;
   return <span className="ens-cpt" data-ens-compte={comptes.map((x) => x.cle).join(',')}>
     <AvatarCompte compte={{ uid: c.compte, login: nomDe(c), site: c.site }} taille={taille} site={false}/><span className="ens-cpt-t">{nomDe(c)}{comptes.length > 1 ? ' +' + (comptes.length - 1) : ''}</span></span>;
 }
@@ -26,7 +32,7 @@ export function LignesBrouillon({ b }) {
   return <span className="ens-br" data-ens-brouillon={b.origine} data-ens-ancien={b.ancien ? '1' : undefined}>{texteBrouillon(b)}</span>;
 }
 
-export function CaseAnnonce({ a, comptes = null, euros, etat = '', brouillon = null, selection = null, onOuvrir, onGestes = null, attrs = null, revele = null }) {
+export function CaseAnnonce({ a, comptes = null, sites = false, euros, etat = '', brouillon = null, selection = null, onOuvrir, onGestes = null, attrs = null, revele = null }) {
   const grise = selection && !selection.cochable;
   const clic = () => { if (selection) { if (selection.cochable) selection.onBascule(); return; } onOuvrir(a); };
   const bas = brouillon && brouillon.ancien && brouillon.jours != null ? tr('va.br.ancienCourt', { n: Math.max(1, brouillon.jours) }) : '';
@@ -41,7 +47,7 @@ export function CaseAnnonce({ a, comptes = null, euros, etat = '', brouillon = n
       </span>
       <span className="g3-l"><span className="g3-prix" data-ad-prix={a.prix != null ? '1' : '0'} data-ad-prix-v={a.prix != null ? String(a.prix) : ''}><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.prix != null ? euros(a.prix) : '—'}</span>
         {onGestes && !selection ? <button type="button" className="g3-plus" data-ad-gestes={a.cle} aria-label={tr('egalite.d.gestes', { titre: a.titre || '' })} onClick={(e) => { e.stopPropagation(); onGestes(a); }}><Glyphe nom="more" taille={18}/></button> : null}</span>
-      <span className="g3-b">{comptes && comptes.length ? <MotCompte comptes={comptes} taille={13}/> : <span className="ens-cpt-t">{bas || (a.taille ? tr('listes.phrase.taille', { v: a.taille }) : '\u00a0')}</span>}</span>
+      <span className="g3-b">{comptes && comptes.length ? <MotCompte comptes={comptes} taille={13} sites={sites}/> : <span className="ens-cpt-t">{bas || (a.taille ? tr('listes.phrase.taille', { v: a.taille }) : '\u00a0')}</span>}</span>
     </div>
   );
 }

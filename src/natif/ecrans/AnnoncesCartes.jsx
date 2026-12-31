@@ -171,7 +171,7 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
 // dessous) ; 'b' = le prix en gras DANS la méta, le titre a toute la largeur. L'état n'est dit (étiquette douce) que s'il n'est pas
 // « en ligne » et pas déjà dit par l'en-tête du compte (« Compte bloqué »).
 // « Modèle long · 42 » : le dernier mot, « · » et la taille ne se séparent pas (une boîte `nowrap`), le texte est inchangé.
-export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false, v4 = false, sitesVendeur = null, onNumero = null, comptes = null, brouillon = null, siteFixe = '' }) {
+export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false, v4 = false, sitesVendeur = null, onNumero = null, comptes = null, brouillon = null, siteFixe = '', sitesMeles = false }) {
   // (8 déc., maquette v3) `plusAuGlisse` : la maquette de Julien n'a pas de « ⋯ » sur la rangée — les gestes de l'article passent
   // dans le glissement (« Plus », à côté de Baisser et Republier) et par un appui long ; la feuille des gestes est la même.
   // (24 nov., lot visuel-annonces — Julien : « améliore le design et la praticité ») Une rangée plus nette : photo 60 (par identité),
@@ -279,14 +279,15 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                 <EmplacementN a={a} selection={selection} onNumero={onNumero} enSaisie={saisieN} onSaisie={setSaisieN}/>
                 {/* (23 déc., offres-v3 — Julien : « le 37 jours, j'aime pas », « le 47 favoris, mets-le en filtre ») La petite carte dit
                     « N° · taille · logos » ; l'âge et les favoris sont des filtres et des tris (et la fiche, « Statistiques »). */}
-                {brouillon && comptes ? <MotCompte comptes={comptes}/> : null}
+                {brouillon && comptes ? <MotCompte comptes={comptes} sites={sitesMeles}/> : null}
                 {a.taille ? <span className="n-ar-v4-lieu" data-ar-taille={String(a.taille)}>{tr('listes.phrase.taille', { v: a.taille })}</span> : null}
                 {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
                     d'écran), puis l'âge : « 295 [logo] 13 j » — moins de mots, la même information. */}
                 {grise && selection.raison ? <span className="n-ar-v4-lieu" data-ad-raison="">{selection.raison}</span> : trace ? <span className="n-ar-v4-lieu">{texteTrace(trace)}</span>
-                  : <>{!brouillon && comptes ? <MotCompte comptes={comptes}/> : null}
+                  : <>{!brouillon && comptes ? <MotCompte comptes={comptes} sites={sitesMeles}/> : null}
                     {/* (31 déc.) dans l'espace d'un site, SA marque seule ne dit rien de plus : la place va au nom du compte */}
-                    {(siteFixe && a.sites.length === 1 && a.sites[0] === siteFixe && comptes ? [] : a.sites).map((x) => <span key={x} className="n-ar-site-plein" data-site-pastille={x + ':plein'} style={{ display: 'contents' }}><LogoSite site={x} taille={16} nom={nomSite(x)}/></span>)}
+                    {/* … ; plusieurs sites mêlés : la marque est sur l'avatar de chaque compte (un site sans compte lu garde son logo) */}
+                    {(siteFixe && a.sites.length === 1 && a.sites[0] === siteFixe && comptes ? [] : sitesMeles && comptes ? a.sites.filter((x) => !comptes.some((c) => c.site === x)) : a.sites).map((x) => <span key={x} className="n-ar-site-plein" data-site-pastille={x + ':plein'} style={{ display: 'contents' }}><LogoSite site={x} taille={16} nom={nomSite(x)}/></span>)}
                     {/* (23 déc.) pastille CREUSE : un site du vendeur où cet article n'est pas (encore) — la pleine dit « en ligne là-bas » */}
                     {Array.isArray(sitesVendeur) ? sitesVendeur.filter((x) => !a.sites.includes(x)).map((x) => <span key={'creux-' + x} className="n-ar-site-creux" data-ar-site-creux={x} data-site-pastille={x + (Array.isArray(a.sitesEnCours) && a.sitesEnCours.includes(x) ? ':encours' : ':creux')} role="img" aria-label={tr('carteTel.pasSur', { site: nomSite(x) })}><LogoSite site={x} taille={16} nom=""/></span>) : null}
                     {a.filigrane ? <MotFiligrane f={a.filigrane}/> : null}</>}

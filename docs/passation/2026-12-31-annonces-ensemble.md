@@ -25,3 +25,8 @@ d'ici » dans « ⋯ ». Il sort quand sa sortie est prouvée (publié depuis, �
 
 ## Preuves
 `scripts/audit-annonces-ensemble.cjs --prouve` · banc `scripts/bancs/annonces-ensemble.cjs` (base inventée `_base-neuf-comptes.cjs`).
+
+## Retouches après relecture (31 déc., soir)
+- Plusieurs sites mêlés : le logo du site revient, en petite plaque sur le coin de l'avatar de chaque compte (`MotCompte sites`), liste et grille ; aucun mot de plus. Dans l'espace d'un site (le cas courant depuis le 29 déc.), rien : il est déjà dit. Audit S1–S3, banc `PARTIES=sites`.
+- Un long pseudo sortait de la carte sans « … » (une règle plus forte posait `flex: none`) : il se coupe.
+- « Ne plaisent pas » en tête du Détail : une rangée de 46 px qui se touche.

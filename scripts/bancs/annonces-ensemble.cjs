@@ -11,6 +11,7 @@
 //    C1 plusieurs comptes ⇒ chaque rangée et chaque case dit le sien ; C2 un seul ⇒ dit une fois, jamais par rangée ;
 //    B1 un brouillon dit son compte et son origine ; B2 pas revu ⇒ combien de jours et le geste ; B3 « Retirer d'ici » le sort de la liste et du nombre ;
 //    R1 regrouper par marque : nombre et valeur de chaque groupe = la base ; R2 il s'ouvre sur ses articles ; R3 la répartition : toucher = filtrer ;
+//    S1 des annonces de plusieurs sites mêlées ⇒ chaque rangée et chaque case montre le logo du site sur l'avatar du compte, rien ne sort de la carte ;
 //    G1 la grille à trois colonnes, gardée après un rechargement ; G2 à 1 000 annonces : peu de cases montées, défilement sans trou.
 //  Preuve « rouge avant » : sur le build de claude/v19-pub, F1, F2, F5, E1, C1, B1, R1, G1 rougissent. `PARTIES=filtres,bande,…` · `SORTIE=` captures.
 // ════════════════════════════════════════════════════════════════════════════
@@ -19,7 +20,7 @@ const path = require('path'), fs = require('fs'), os = require('os');
 require('./_porte-banc.cjs');
 const P = require('./design-passe.cjs'), J = require('./_comme-julien.cjs'), N = require('./_base-neuf-comptes.cjs');
 const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'banc-annonces-ensemble'); fs.mkdirSync(SORTIE, { recursive: true });
-const PARTIES = String(process.env.PARTIES || 'filtres,bande,comptes,brouillons,groupes,grille,volume').split(',');
+const PARTIES = String(process.env.PARTIES || 'filtres,bande,comptes,brouillons,groupes,grille,sites,volume').split(',');
 const O = process.env.BANC_URL || `http://localhost:${P.PORT}`;
 // Combien de fois la machine est plus lente qu'au repos : une boucle connue (≈ 100 ms sur une machine libre), jamais moins de 1.
 const MACHINE = (() => { let m = Infinity; for (let k = 0; k < 3; k++) { const t = process.hrtime.bigint(); let x = 0; for (let i = 0; i < 2e7; i++) x = (x + i * 7) % 1000003; m = Math.min(m, Number(process.hrtime.bigint() - t) / 1e6 + (x < 0 ? 1 : 0)); } return Math.max(1, Math.round((m / 100) * 10) / 10); })();
@@ -51,7 +52,7 @@ function attendu(b) {
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server', '--disable-dev-shm-usage'] });
   const cap = (pg, n) => pg.screenshot({ path: path.join(SORTIE, n + '.png') }).catch(() => {});
   try {
-    if (PARTIES.join() !== 'volume') {
+    if (PARTIES.some((x) => !['volume', 'sites'].includes(x))) {
     const b = N.base(), A = attendu(b), o = await ouvrir(nav, b), pg = o.pg;
     await cap(pg, '1-liste');
     if (PARTIES.includes('bande')) {
@@ -119,6 +120,27 @@ function attendu(b) {
       await pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(pg); await pg.locator('[data-ad-carte]').first().waitFor({ timeout: 60000 }).catch(() => {}); dit((await lu()).cols === '3', 'G1 la grille revient après un rechargement');
     }
     dit(!o.erreurs.length, 'aucune erreur de page', o.erreurs.slice(0, 2)); await o.ctx.close();
+    }
+    if (PARTIES.includes('sites')) {
+      // (29 déc., Julien) L'espace d'un site ne montre QUE ses annonces : la liste mêlée n'existe qu'HORS espace. On sert donc l'écran sans
+      // espace (la seule ligne remplacée dans le morceau servi) ; si elle n'est pas trouvée, S0 rougit : jamais un vert sur un autre écran.
+      const b = N.base({ ebay: true }); let ote = 0;
+      const dist = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist'), avant = P.srv.listeners('request');
+      P.srv.removeAllListeners('request');
+      P.srv.on('request', (q, r) => { const m = /^\/assets\/(AnnoncesEgalite[\w-]*\.js)/.exec(q.url); if (!m) return avant.forEach((f) => f.call(P.srv, q, r));
+        const t = fs.readFileSync(path.join(dist, 'assets', m[1]), 'utf8').replace(/\([\w$]+\(\)\.espace\s*\|\|\s*\{\}\)\.site\s*\|\|\s*(""|``|'')/, () => { ote++; return '""'; });
+        r.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' }); r.end(t); });
+      const o = await J.ouvrir(P, nav, { W: 390, b }), pg = o.pg;
+      await pg.evaluate(() => { try { localStorage.removeItem('vrm_filtre_plateformes'); } catch (_) {} });
+      await pg.goto(O + '/?tab=annonces', { waitUntil: 'domcontentloaded', timeout: 120000 }); await P.pret(pg);
+      await pg.locator('[data-ens-sites*="ebay"]').first().waitFor({ timeout: 60000 }).catch(() => {}); await pg.waitForTimeout(1500);
+      dit(ote > 0, 'S0 l’écran est bien servi hors de l’espace d’un site', ote);
+      const lu = () => pg.evaluate(() => [...document.querySelectorAll('[data-ad-v4] [data-eg-article]')].filter((x) => x.getClientRects().length).map((x) => { const c = x.querySelector('[data-ens-sites]'), k = x.getBoundingClientRect(), l = c ? [...c.querySelectorAll('.ens-av-site')].map((y) => y.getBoundingClientRect()) : [], t = c && c.querySelector('.ens-cpt-t').getBoundingClientRect();
+        return { s: c ? c.getAttribute('data-ens-sites') : '', logos: c ? [...c.querySelectorAll('.ens-av-site [data-site]')].map((y) => y.getAttribute('data-site')).join() : '', w: l.length ? Math.min(...l.map((y) => y.width)) : 0, dehors: !t || t.right > k.right + .5 || t.width < 12 }; }));
+      for (const vue of ['liste', 'grille']) { if (vue === 'grille') await toucher(pg, '[data-ad-vue-bascule]', 1200); const l = await lu(); await cap(pg, '11-sites-' + vue);
+        dit(l.length > 3 && l.every((x) => x.s && x.logos === x.s.split(',').slice(0, 2).join() && x.w >= 14), `S1 ${vue} : ${l.length} annonces, le logo du site sur chaque compte`, l.slice(0, 3));
+        dit(new Set(l.flatMap((x) => x.s.split(','))).size > 1, `S1 ${vue} : Vinted et eBay mêlés`); dit(l.length && l.every((x) => !x.dehors), `S1 ${vue} : aucun compte ne sort de sa carte`, l.filter((x) => x.dehors).slice(0, 3)); }
+      dit(!o.erreurs.length, 'aucune erreur de page', o.erreurs.slice(0, 2)); await o.ctx.close(); P.srv.removeAllListeners('request'); avant.forEach((f) => P.srv.on('request', f));
     }
     if (PARTIES.includes('volume')) {
       const o2 = await ouvrir(nav, N.base({ n: 1000 }), { vrm_annonces_vue_tel: 'grille' }); await cap(o2.pg, '10-grille-1000');

@@ -33,6 +33,9 @@ const MUTATIONS = {
   'pas-su-zero': ['src/filtres/pieces.jsx', "const zero = (c) => Number(c.n) === 0 && c.n != null && !choisis.includes(c.cle);", "const zero = (c) => !Number(c.n) && !choisis.includes(c.cle);"],
   'coche-replie': ['src/filtres/pieces.jsx', "c.n != null && !choisis.includes(c.cle);", 'c.n != null;'],
   'sans-tri': ['src/filtres/pieces.jsx', '(Number(y.c.n) || 0) - (Number(x.c.n) || 0) || x.i - y.i', 'x.i - y.i'],
+  'site-cache': ['src/natif/ecrans/AnnoncesCase.jsx', 'if (sites) return', 'if (false) return'],
+  'site-du-premier': ['src/natif/ecrans/AnnoncesCase.jsx', '<LogoSite site={x.site} taille={12}', '<LogoSite site={c.site} taille={12}'],
+  'site-en-texte': ['src/natif/ecrans/AnnoncesCase.jsx', '<span className="ens-cpt-t">{nomDe(c)}{comptes.length > 1 ? \' +\' + (comptes.length - 1) : \'\'}</span></span>;\n  return', '<span className="ens-cpt-t">{NOM_SITE[c.site]} {nomDe(c)}</span></span>;\n  return'],
   'date-toujours': ['src/filtres/pieces.jsx', 'maintenant - ms > LECTURE_ANCIENNE_MS', 'true'],
 };
 async function charger(mutation) {
@@ -44,7 +47,7 @@ async function charger(mutation) {
       return { contents: s, loader: 'jsx' }; });
   } };
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'audit-ens-')), 'm.cjs');
-  await esbuild.build({ stdin: { contents: `export * as G from './src/articles/groupesArticles.js'; export * as B from './src/articles/brouillonsOrigine.js'; export * as P from './src/filtres/pieces.jsx'; export * as S from './src/stockValeurAffiche.js'; export * as N from './src/annoncesEnLignePub.js';
+  await esbuild.build({ stdin: { contents: `export * as G from './src/articles/groupesArticles.js'; export * as B from './src/articles/brouillonsOrigine.js'; export * as P from './src/filtres/pieces.jsx'; export * as S from './src/stockValeurAffiche.js'; export * as N from './src/annoncesEnLignePub.js'; export { MotCompte } from './src/natif/ecrans/AnnoncesCase.jsx';
     import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; export { React, renderToStaticMarkup };`, resolveDir: R, loader: 'jsx' },
     bundle: true, format: 'cjs', platform: 'node', outfile: out, logLevel: 'error', plugins: [plug], define: { 'import.meta.env': '{}' }, loader: { '.png': 'empty', '.svg': 'empty', '.webp': 'empty' }, jsx: 'transform' });
   if (m && !touche) throw new Error('mutation sans effet : ' + mutation);
@@ -92,6 +95,13 @@ async function juger(M, dit) {
   dit(ord.join() === 'gros,a,su' && /data-flt-vides="2"/.test(h), 'F1 le plus fourni d’abord, deux comptes à 0 repliés, « pas su » en vue', ord);
   dit((h.match(/data-flt-lu/g) || []).length === 1, 'F2 la date seulement sur la lecture ancienne', (h.match(/data-flt-lu/g) || []).length);
   dit([...rendu({ comptes: cs, choisis: ['z1'] }).matchAll(/data-c="([^"]+)"/g)].map((x) => x[1]).includes('z1'), 'F3 un compte coché à 0 reste en vue');
+  // plusieurs sites mêlés : la marque de CHAQUE site sur l'avatar de SON compte, aucun mot de plus ; un seul site ⇒ aucune marque ici
+  const deuxS = [{ cle: 'vinted:1', site: 'vinted', compte: '1', pseudo: 'compte_a' }, { cle: 'ebay:p', site: 'ebay', compte: 'p', pseudo: 'compte_b' }];
+  const mot = (p) => M.renderToStaticMarkup(M.React.createElement(M.MotCompte, p)), texte = (h) => h.slice(h.indexOf('ens-cpt-t')).replace(/^[^>]*>/, '').replace(/<[^>]*>/g, '');
+  const mele = mot({ comptes: deuxS, sites: true }), marques = [...mele.matchAll(/data-site="([^"]+)"/g)].map((x) => x[1]);
+  dit(marques.join() === 'vinted,ebay', 'S1 sites mêlés : le logo de chaque site sur l’avatar de son compte', marques);
+  dit(texte(mele) === 'compte_a +1' && texte(mot({ comptes: [deuxS[1]], sites: true })) === 'compte_b', 'S2 aucun mot de plus que le compte', texte(mele));
+  dit(!/data-site=/.test(mot({ comptes: [deuxS[0]] })), 'S3 un seul site affiché : pas de logo répété');
   const sEg = fs.readFileSync(path.join(R, 'src/ecrans/AnnoncesEgalite.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
   const bloc = (sEg.match(/const ensemble = React\.useMemo\(\(\) => \{[\s\S]*?\n {2}\}, \[/) || [''])[0];
   dit(/vuesFavorisEnLigne\(modeleF\.articles/.test(bloc) && /valeurStockAffiche\(modeleF\.articles/.test(bloc) && !/\.reduce\(|\.filter\(\(a\)/.test(bloc), 'E1 la bande ne recompte rien : les règles publiées, sur les articles des pilules');

@@ -13,7 +13,7 @@ const COULEURS = ['Noir', 'Blanc', 'Gris', 'Beige', 'Bleu marine', 'Vert', 'Marr
 const COMPTES = [['901000001', 'vestiaire_du_nord', 85, 0.2], ['901000002', 'lea.friperie', 1, 6], ['901000003', 'atelier_sneakers', 1, 3], ['901000004', 'marius_shop', 1, 9],
   ['901000005', 'la.malle.bleue35', 0, 14 * 24], ['901000006', 'zoe_vend', 0, 15 * 24], ['901000007', 'chineur_du_dimanche', 0, 42 * 24], ['901000008', 'nina_b', 0, 12 * 24], ['901000009', 'pop.dressing', 0, 7 * 24]];
 
-function base({ n = 85, comptes = COMPTES, brouillons = true, masquees = 10 } = {}) {
+function base({ n = 85, comptes = COMPTES, brouillons = true, masquees = 10, ebay = false } = {}) {
   const b = J.base(), maintenant = Date.now(), m = b.main[0].data;
   const uidsAvant = b.accounts.map((a) => String(a.vinted_user_id));
   const modele = b.accounts[0];
@@ -44,6 +44,9 @@ function base({ n = 85, comptes = COMPTES, brouillons = true, masquees = 10 } = 
   m.vrm_plateformes_affichees = { sites: ['vinted', 'ebay'], at: new Date(maintenant - 3 * JOUR).toISOString() };
   delete m.vrm_retirer_partout;
   const ext = b.rows.find((r) => /^ext_appareil_/.test(r.id)); if (ext) ext.data.vus = { vinted: Object.fromEntries(comptes.map(([uid]) => [uid, maintenant - 120000])) };
+  // Deux sites mêlés : six annonces eBay, trois reliées par leur SKU (« VRM-{N°} »), trois seules sur eBay.
+  if (ebay) b.rows.push({ id: 'ebay_comptes', data: { comptes: [{ ref: 'principal', principal: true, pseudo: 'nord_vintage' }] } }, { id: 'ebay_listings', data: { capturedAt: maintenant - 600000, complet: true, items: Array.from({ length: 6 }, (_, i) => ({ itemId: String(256100000000 + i), sku: i < 3 ? 'VRM-' + (101 + i * 2) : '', title: MARQUES[i + 4].join(' '),
+    listingStatus: 'Active', depuis: new Date(maintenant - (i + 1) * 7200000).toISOString(), price: String(40 + i * 9) + '.00', photo: 'https://i.ebayimg.com/images/g/demo' + i + '/s-l500.jpg' })) } });
   return b;
 }
 module.exports = { base, COMPTES, MARQUES };
