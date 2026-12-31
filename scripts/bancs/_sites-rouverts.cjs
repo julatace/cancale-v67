@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path'), os = require('os');
 // (31 déc.) SECOND INTERRUPTEUR, 30 déc. (Julien : « tu gardes tout dans le code, mais il n'y a rien de visuellement présent ») :
 // `PLATEFORMES_BIENTOT` (src/plateformesVisibles.js) cache leurs écrans à tous, propriétaire compris. Rouvrir = le vider AUSSI. Il est
 // reconnu à la liste des noms qui le suit (`NOMS_BIENTOT`) ; déjà vide (sites rouverts par Julien) : accepté tel quel.
-const INTERRUPTEUR = /(Object\.freeze\(\[)([^\]]*)(\]\)\s*[,;]\s*(?:(?:const|let|var)\s+)?[\w$]+\s*=\s*(?:\/\*[^*]*\*\/\s*)?Object\.freeze\(\{\s*leboncoin:\s*["'`]Leboncoin["'`])/g;
+const INTERRUPTEUR = /(Object\.freeze\(\[)((?:\s*["'`](?:leboncoin|vestiaire)["'`]\s*,?)*\s*)(\]\)\s*[,;]\s*(?:(?:const|let|var)\s+)?[\w$]+\s*=\s*(?:\/\*[^*]*\*\/\s*)?Object\.freeze\(\{\s*leboncoin:\s*["'`]Leboncoin["'`])/g;
 const vider = (texte) => { let n = 0; const t = texte.replace(INTERRUPTEUR, (m, a, l, b) => { n++; return a + b; }); return { texte: t, n }; };
 const AVANT = "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay']);";
 const APRES = "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'ebay']);";
