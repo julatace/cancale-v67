@@ -281,7 +281,9 @@ async function courts(nav, { largeur }) {
   await brancher(pg, etat);
   await inscrire(pg, null);
   const v = `${largeur}-court`;
-  if (process.env.BANC_DEBUG_COURT) await pg.screenshot({ path: path.join(SORTIE, v + '-debut.png') });
+  // L'écran du code DOIT être là avant de taper (sous charge, `inscrire` peut rendre la main avant lui : la frappe partirait dans le vide).
+  await pg.waitForSelector('[data-code-email] [data-code-champ]', { state: 'visible', timeout: 45000 });
+  await pause(400);
   const vider = async () => { await pg.locator('[data-code-champ]').focus(); for (let i = 0; i < 12; i++) await pg.keyboard.press('Backspace'); await pause(200); };
   // K1
   await pg.locator('[data-code-champ]').focus();
