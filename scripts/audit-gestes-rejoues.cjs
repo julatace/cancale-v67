@@ -4,6 +4,8 @@
 // d'idempotence : une clé déjà vue rend la PREMIÈRE réponse SANS rien exécuter ; la même clé avec d'autres paramètres est une
 // erreur. Aucun appel réel, tout est inventé ici.
 //   A résilier → reprendre → résilier dans la même minute : l'abonnement est bien résilié chez Stripe ;
+//   B pause demandée → annulée → redemandée : la collecte est bien en pause chez Stripe ; une reprise EN COURS de pause doublée ne
+//     facture qu'une fois ;
 // AUDIT_RACINE=<arbre> : le même audit sur un autre arbre (le code d'avant ⇒ rouge).
 'use strict';
 const path = require('path');
@@ -77,6 +79,27 @@ const figer = (ms) => { global.Date = class extends VraiDate { constructor(...a)
     dit(r3.code === 200 && sub.cancel_at_period_end === true, 'A2 résilier de nouveau dans la même minute : l’abonnement est vraiment résilié chez Stripe', `HTTP ${r3.code} ${JSON.stringify(r3.corps)} · Stripe cancel_at_period_end=${sub.cancel_at_period_end}`);
     await poster(U, 'reprendre');
     dit(sub.cancel_at_period_end === false, 'A3 et reprendre de nouveau : vraiment repris');
+  });
+
+  await essaie('B', async () => {
+    const { U, sub } = abonne(2);
+    const r1 = await poster(U, 'pause', { mois: 1 }), p1 = !!sub.pause_collection;
+    const r2 = await poster(U, 'reprendre-pause'), p2 = !!sub.pause_collection;
+    dit(r1.code === 200 && p1 && r2.code === 200 && !p2, 'B1 pause prévue puis annulée : fait chez Stripe', JSON.stringify([r1.corps, r2.corps]));
+    const r3 = await poster(U, 'pause', { mois: 1 });
+    dit(r3.code === 200 && !!sub.pause_collection, 'B2 la même pause redemandée : la collecte est vraiment en pause chez Stripe', `HTTP ${r3.code} ${JSON.stringify(r3.corps)} · pause_collection=${JSON.stringify(sub.pause_collection)}`);
+    const r4 = await poster(U, 'reprendre-pause');
+    dit(r4.code === 200 && !sub.pause_collection, 'B3 et annulée de nouveau : la pause est vraiment levée', JSON.stringify(sub.pause_collection));
+    // Une reprise EN COURS de pause facture le nouveau mois : deux touchers ⇒ une facture.
+    const { U: V, sub: s2 } = abonne(3);
+    await poster(V, 'pause', { mois: 2 });
+    const avant = Date.now(); figer(avant + 25 * 86400e3); factures = 0;
+    const copie = JSON.parse(JSON.stringify(s2));
+    const e1 = await poster(V, 'reprendre-pause');
+    M.stripe.subs[s2.id] = copie;   // la 2e requête avait lu l'abonnement AVANT que la 1re n'écrive
+    const e2 = await poster(V, 'reprendre-pause');
+    dit(e1.code === 200 && e2.code === 200 && factures === 1, 'B4 reprise en cours de pause touchée deux fois : UN seul mois facturé', `${e1.code} ${e2.code} · ${factures} facture(s)`);
+    figer(avant);
   });
 
   global.Date = VraiDate;
