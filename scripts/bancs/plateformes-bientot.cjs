@@ -4,7 +4,7 @@
 // « Tu enlèves tout ce qui parle de Leboncoin et Vestiaire Collective. Tu gardes tout dans le code, mais il n'y a rien de
 // visuellement présent dans l'application pour l'instant pour les utilisateurs. Hormis le fait que ça arrive. »
 //   node scripts/bancs/plateformes-bientot.cjs        (vrai dist/, base inventée : Vinted + Leboncoin + eBay + Vestiaire remplis)
-// Variables : LARGEURS (390,1512) · THEMES (clair,sombre) · ECRANS · VUES (proprio,client) · SHOTS (captures) · BANC_DIST
+// Variables : LARGEURS (390,1512) · THEMES (clair,sombre) · ECRANS · VUES (lancement,proprio,client) · SHOTS (captures) · BANC_DIST
 //             SORTIE_JSON (le relevé, pour comparer les totaux avant/après) · CAPTURES=0 (sans captures)
 // Juge, sur chaque écran rendu :
 //   B1 aucun texte visible (texte, aria-label, title, alt, placeholder) qui nomme Leboncoin, Vestiaire ou « LBC »,
@@ -24,7 +24,7 @@ const RS = require('./rendu-sites.cjs');
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
-const VUES = liste('VUES', 'proprio,client');
+const VUES = liste('VUES', 'lancement,proprio,client');
 const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'banc-plateformes-bientot');
 const CAPTURES = process.env.CAPTURES !== '0';
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -113,7 +113,10 @@ function relever() {
       let o;
       try {
         const b = RS.base();
-        if (vue === 'client') b.abonnement = { ok: true, proprietaire: false, acces: true, plan: 'pro', ouvertes: ['vinted', 'ebay'] };
+        if (vue === 'client' || vue === 'lancement') b.abonnement = { ok: true, proprietaire: false, acces: true, plan: 'pro', ouvertes: ['vinted', 'ebay'] };
+        // « lancement » : un vendeur du 31 décembre — Vinted et eBay, AUCUNE donnée Leboncoin ou Vestiaire (l'extension ne lit plus leurs
+        // pages). « client » / « proprio » : la même base avec des données des quatre sites (celles que Julien a déjà) — rien ne doit les nommer.
+        if (vue === 'lancement') { b.rows = b.rows.filter((r) => !/^(lbc_|vc_)/.test(r.id)); b.main[0].data.vrm_plateformes_affichees = { sites: ['vinted', 'ebay'], at: new Date().toISOString() }; }
         o = await P.ouvrir(nav, { W, sombre: theme === 'sombre', b, url: e.url, sansSession: !!e.sansSession });
         await o.pg.waitForSelector(e.sansSession ? '#root *' : '.vrm-main', { timeout: 30000 }).catch(() => {});
         await o.pg.waitForTimeout(3200);

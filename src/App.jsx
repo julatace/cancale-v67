@@ -1455,7 +1455,7 @@ import { ongletDeLEcran, ID_ADMIN, poserProprietaireBarre, proprietaireDeLaBarre
 import { sitesBarreOffre, sitesAutres } from './navigation/espaces.js';   // (24 déc., barre-sites) la barre = les sites de SON offre ; les autres floutés au Menu
 import { sitesDeLOffreIci } from './abonnement/plateformeOffre.js';
 import { plateformesOuvertesIci } from './plateformesOuvertesApp.js';
-import { plateformeCachee, filtrerVisibles, PLATEFORMES_BIENTOT } from './plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
+import { plateformeCachee, filtrerVisibles, PLATEFORMES_BIENTOT, nomsAffiches, groupesAffiches } from './plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 import { HoteMonteeSite, ouvrirMonteeSite } from './navigation/MonteeSite.jsx';
 import { catalogueBarre, sectionsSousOnglet, siteImpose, sitesColonne, SITES_HORS_COLONNE, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, ongletMessagesVisible, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES, idsNiveau1, horsBarreNiveau1, barreColonne } from "./navigation/espaces.js";
 import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord, FeuilleModifierBarre, useArcPublication } from "./navigation/EspaceUI.jsx";
@@ -23194,9 +23194,11 @@ export function ArgentAVenirCarte({ A, plateforme = null, reserve = false, sansE
   // sous le titre le nomme, sans montant (`lignesAVenir`, src/ventesEcran.js).
   const { resume } = lignesAVenir(groupes);
   const sites = [...new Set(groupes.map((g) => g.plateforme))];
+  const sitesG = groupesAffiches(sites);   // (30 déc., lancement) Leboncoin et Vestiaire cachés : comptés ensemble, « autre site »
   const attrsGroupe = (g) => ({ 'data-a-venir-ligne': g.plateforme, 'data-a-venir-compte': g.compte, 'data-a-venir-eur': String(Math.round(g.eur * 100)), 'data-a-venir-prevu': g.prevu != null ? jourParis(g.prevu) : '' });
   const nDe = (p) => groupes.filter((g) => g.plateforme === p).reduce((t, g) => t + g.n, 0);
   const nComptes = (p) => groupes.filter((g) => g.plateforme === p).length;
+  const nomAv = (p) => (plateformeCachee(p) ? tr('pf.autreSite') : NOM_SITE_AVENIR[p] || p);
   return (
     <section className="vrm-a-venir" data-a-venir={T.valeur == null ? '' : String(Math.round(T.valeur * 100))} data-a-venir-n={String(T.n)} data-a-venir-site={plateforme || 'toutes'} data-a-venir-partiel={T.partiel ? '1' : undefined} data-a-venir-groupes={String(groupes.length)}
       style={{ marginBottom: 12 }}>
@@ -23204,18 +23206,18 @@ export function ArgentAVenirCarte({ A, plateforme = null, reserve = false, sansE
         <span className="vrm-av-resume-txt">
           <span className="vrm-av-resume-titre">{tr('journee.venir')}</span>
           {resume
-            ? <span className="vrm-av-resume-meta" data-a-venir-resume="" {...attrsGroupe(resume)}>{NOM_SITE_AVENIR[resume.plateforme] || resume.plateforme}{resume.compte && resume.plateforme === 'Vinted' ? <span className="vrm-sensible"> · {resume.compte}</span> : null} · {tr('avenir.ventes', { n: resume.n })}{resume.prevu != null ? ` · ${texteDatePrevue(resume.prevu)}` : ''}</span>
-            : <span className="vrm-av-resume-meta">{tr('avenir.ventes', { n: T.n })}{sites.map((p) => <span key={p} data-a-venir-ligne={p} data-a-venir-n={nDe(p)}> · {NOM_SITE_AVENIR[p] || p}{nComptes(p) > 1 ? ` (${tr('avenir.comptes', { n: nComptes(p) })})` : ''}</span>)}</span>}
+            ? <span className="vrm-av-resume-meta" data-a-venir-resume="" {...attrsGroupe(resume)}>{nomAv(resume.plateforme)}{resume.compte && resume.plateforme === 'Vinted' ? <span className="vrm-sensible"> · {resume.compte}</span> : null} · {tr('avenir.ventes', { n: resume.n })}{resume.prevu != null ? ` · ${texteDatePrevue(resume.prevu)}` : ''}</span>
+            : <span className="vrm-av-resume-meta">{tr('avenir.ventes', { n: T.n })}{sitesG.map((G) => { const n = G.membres.reduce((t, p) => t + nDe(p), 0), k = G.membres.reduce((t, p) => t + nComptes(p), 0); return <span key={G.cle} data-a-venir-ligne={G.autre ? 'autres' : G.cle} data-a-venir-n={n}> · {G.autre ? tr('pf.autreSite') : NOM_SITE_AVENIR[G.cle] || G.cle}{k > 1 ? ` (${tr('avenir.comptes', { n: k })})` : ''}</span>; })}</span>}
           {etapes.length && !sansEtapes ? <span className="vrm-av-resume-meta" data-a-venir-etapes={etapes.map((e) => e.cle + '=' + e.n).join(' ')}>{etapes.map((e) => e.texte).join(' · ')}</span> : null}
           {(manque.length > 0 || nc.length > 0) ? (
             <span className="vrm-av-resume-meta" data-a-venir-manque={manque.join(',')} data-a-venir-nc={String(nc.length)}>
-              {manque.length > 0 ? <>{tr('compta.sans')} {manque.join(', ')} {tr('ventes.lu2')}</> : null}
+              {manque.length > 0 ? <>{tr('compta.sans')} {nomsAffiches(manque, tr('pf.autreSite')).join(', ')} {tr('ventes.lu2')}</> : null}
               {manque.length > 0 && nc.length > 0 ? ' · ' : null}
               {nc.length > 0 ? couvertureAVenir({ nonComptees: nc }).map((c) => c.texte).join(' · ') : null}
             </span>
           ) : null}
         </span>
-        <span className="vrm-av-resume-total vrm-display" data-a-venir-total="" title={T.partiel ? tr('journee.moinsSans2', { x: String(T.manque.join(', ')) }) : undefined}>
+        <span className="vrm-av-resume-total vrm-display" data-a-venir-total="" title={T.partiel ? tr('journee.moinsSans2', { x: String(nomsAffiches(T.manque, tr('pf.autreSite')).join(', ')) }) : undefined}>
           {T.partiel && T.valeur != null ? <small>{tr('journee.moins')} </small> : null}{T.valeur == null ? '—' : montant(T.valeur)}
         </span>
         <span className="vrm-av-chev" aria-hidden="true">›</span>

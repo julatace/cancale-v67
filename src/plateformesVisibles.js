@@ -48,11 +48,34 @@ export const nommeCachee = (texte) => PLATEFORMES_BIENTOT.some((p) => MOTS_CACHE
 // ligne `nom` (« Autres sites ») — leur argent reste dans le total et dans la liste, sans les nommer. Rien de lu chez elles ⇒ aucune
 // ligne (comme un site pas branché). Un montant pas complet (`auMoins`, ou un prix inconnu chez l'une) reste « au moins ».
 export function regrouperCachees(lignes, nom) {
+  return fondreCachees(lignes, { nom, cle: 'nom', montant: 'ca', ligne: (l, ca, auMoins) => ({ nom, ca, note: '', auMoins, groupe: true }) });
+}
+// La même fonte pour toute liste « par plateforme » : `cle` porte le site, `montant` l'argent ; `ligne` fabrique la ligne fondue.
+export function fondreCachees(lignes, { cle = 'nom', montant = 'ca', nom = '', ligne = null } = {}) {
   const vues = [], cachees = [];
-  for (const l of Array.isArray(lignes) ? lignes : []) (l && plateformeCachee(l.nom) ? cachees : vues).push(l);
+  for (const l of Array.isArray(lignes) ? lignes : []) (l && plateformeCachee(l[cle]) ? cachees : vues).push(l);
   if (!cachees.length) return vues;
-  const lues = cachees.filter((l) => l.ca != null && Number.isFinite(Number(l.ca)));
+  const lues = cachees.filter((l) => l[montant] != null && Number.isFinite(Number(l[montant])));
   if (!lues.length) return vues;
-  const ca = Math.round(lues.reduce((t, l) => t + Number(l.ca) * 100, 0)) / 100;
-  return [...vues, { nom, ca, note: '', auMoins: lues.some((l) => !!l.auMoins), groupe: true }];
+  const total = Math.round(lues.reduce((t, l) => t + Number(l[montant]) * 100, 0)) / 100;
+  const auMoins = lues.some((l) => !!l.auMoins);
+  return [...vues, ligne ? ligne(lues[0], total, auMoins) : { [cle]: nom, [montant]: total, auMoins, groupe: true }];
+}
+// Une liste de NOMS de sites à écrire (« sans Vestiaire », « eBay · Leboncoin », les pastilles d'un filtre) : chaque site caché
+// devient `autre` (« un autre site »), une seule fois ; l'ordre des autres est gardé. `nomDe` lit le site d'un élément.
+export function nomsAffiches(liste, autre, nomDe = (x) => x) {
+  const vus = []; let dejaAutre = false;
+  for (const x of Array.isArray(liste) ? liste : []) {
+    if (plateformeCachee(nomDe(x))) { if (!dejaAutre && autre) { vus.push(autre); dejaAutre = true; } continue; }
+    vus.push(x);
+  }
+  return vus;
+}
+// Les mêmes, en groupes : [{ cle, autre, membres }] — un site visible seul, les cachés ensemble (`cle: 'autres'`).
+export function groupesAffiches(liste) {
+  const g = []; let a = null;
+  for (const x of Array.isArray(liste) ? liste : []) {
+    if (plateformeCachee(x)) { if (!a) { a = { cle: 'autres', autre: true, membres: [] }; g.push(a); } a.membres.push(x); } else g.push({ cle: x, autre: false, membres: [x] });
+  }
+  return g;
 }
