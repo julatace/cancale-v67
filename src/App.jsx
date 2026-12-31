@@ -2628,6 +2628,7 @@ import { EcransGardes, noterNavigationSimple, useVivant, estCache, ecouteRattrap
 import { numDataGardable, numDataFrais } from "./histoireGardee.js";   // (17 nov., lot vitesse-cache) l'histoire des N° gardée entre deux fiches
 import { fonduEntree } from "./passageOnglet.js";
 import { echelleTexte, marquerGrandTexte } from "./grandTexte.js";
+import { adopterFeuille } from './composants/gesteFeuille.js';
 import { echelleTotale, lireTailleTexte } from "./tailleTexte.js";   // (15 nov.) Paramètres → Taille du texte
 import { langueNavigateur, poserLangueUneFois, alignerLangueCompte, langueDesMails } from "./langueCompte.js";
 // ⟦→ ecrans/Connexion.jsx #1⟧
@@ -5829,7 +5830,9 @@ function FermeAuRetour({ fermer }) {
     _installerRetourFeuilles();
     const f = { id: 'f' + (++_idFeuille) + '_' + Date.now().toString(36), fermer: ref, monte: true, consommee: false };
     _feuillesOuvertes.push(f); _poserFeuille(f); _notifierFeuilles();
+    const lacherGeste = adopterFeuille(() => { try { ref.current && ref.current(); } catch (_) {} });   // (1er janv.) une feuille faite à la main se tire aussi vers le bas
     return () => {
+      lacherGeste();
       f.monte = false;
       const j = _feuillesOuvertes.indexOf(f); if (j >= 0) _feuillesOuvertes.splice(j, 1);
       _notifierFeuilles();
@@ -34619,7 +34622,7 @@ function AppCoeur() {
   // (26 nov.) L'app revenue au premier plan après 10 min ou plus : la loupe laissée ouverte est fermée et vidée (src/rechercheEcran.js, loupeAFermerAuRetour).
   const gsOpenRef=useRef(gsOpen); gsOpenRef.current=gsOpen;
   useEffect(()=>{ let cacheeA=0; const f=()=>{ if(document.visibilityState==='hidden'){ cacheeA=Date.now(); return; } if(loupeAFermerAuRetour({ ouverte: gsOpenRef.current, cacheeA })){ setGsQ(''); fermerRecherche(); } cacheeA=0; }; document.addEventListener('visibilitychange',f); window.addEventListener('pagehide',f); return ()=>{ document.removeEventListener('visibilitychange',f); window.removeEventListener('pagehide',f); }; },[fermerRecherche]);
-  React.useLayoutEffect(()=>{ if(!gsOpen) return; const h=document.querySelector('.vrm-app-header'); if(h){ const b=h.getBoundingClientRect().bottom; if(b>0) setHautRecherche(Math.round(b)); } },[gsOpen]);
+  React.useLayoutEffect(()=>{ if(!gsOpen) return; const h=document.querySelector('.vrm-hdr-recherche')||document.querySelector('.vrm-app-header'); /* (1er janv.) sous le CHAMP, encoche comprise : sinon les résultats le couvraient sur iPhone */ if(h){ const b=h.getBoundingClientRect().bottom; if(b>0) setHautRecherche(Math.round(b)); } },[gsOpen]);
   // Échap ou un toucher hors du champ et du panneau referment ; rien d'autre ne
   // bouge (la page derrière garde sa place). Une feuille ouverte par-dessus (un
   // tiroir de vente) n'est pas « dehors ».

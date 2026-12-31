@@ -79,6 +79,7 @@ html body .vrm-fs-titre {
 html body .vrm-fs-sous-titre { margin: 3px 0 0; font: 400 13px/1.35 var(--vrm-police, inherit); color: var(--vrm-muted, #6E6E73); }
 /* La croix : une ICÔNE dans un rond gris (celle d'iOS), cible 44 × 44. */
 html body button.vrm-fs-croix {
+  position: relative; z-index: 1;   /* (1er janv.) la bande de la poignée couvrait ses 8 px du haut : la cible faisait 36 */
   flex: none; display: grid; place-items: center; box-sizing: border-box;
   width: 44px; height: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0;
   border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;

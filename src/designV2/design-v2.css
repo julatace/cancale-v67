@@ -150,6 +150,8 @@ html body button.v2-rangee.v2-menu { width: auto; max-width: 100%; gap: 6px; pad
 @media (min-width: 1024px) { .v2-feuille { left: 50%; right: auto; bottom: auto; top: 12vh; width: 520px; transform: translateX(-50%); border-radius: 22px; animation: v2-voile 200ms ease-out both; } }
 .v2-feuille-tete { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 14px 0 8px; }
 .v2-feuille-poignee { position: absolute; left: 50%; top: 4px; width: 36px; height: 5px; border-radius: 3px; background: var(--v2-filet); transform: translateX(-50%); }
+/* (1er janv.) La feuille défile entière : sa tête reste, la croix est toujours là. */
+@media (max-width: 767.98px) { .v2-feuille { overscroll-behavior: contain; } .v2-feuille > .v2-feuille-tete { position: sticky; top: -6px; z-index: 3; background: inherit; } }
 .v2-feuille-titre { margin: 0; font-size: 20px; font-weight: 700; }
 .v2-feuille-corps { display: flex; flex-direction: column; gap: 14px; padding-bottom: 8px; }
 .v2-feuille-corps .vrm-tache-filtres { padding: 0 !important; }
