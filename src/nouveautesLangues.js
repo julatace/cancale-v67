@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'relier-panneau-extension': {
+    en: ['Link in the extension too', 'Purchases on the left, items on the right, then “Yes”.'],
+    es: ['Vincula también en la extensión', 'Compras a la izquierda, artículos a la derecha y luego «Sí».'],
+    it: ['Collega anche nell’estensione', 'Acquisti a sinistra, articoli a destra, poi «Sì».'],
+    de: ['Auch in der Erweiterung verknüpfen', 'Einkäufe links, Artikel rechts, dann „Ja“.'],
+  },
   'parametres-emails-lancement': {
     en: ['Settings: e-mails have their own place', 'Your inbox and your VRM address, in one place.'],
     es: ['Ajustes: los e-mails tienen su sitio', 'Tu buzón y tu dirección VRM, en el mismo lugar.'],

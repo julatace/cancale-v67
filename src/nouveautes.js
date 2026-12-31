@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (31 déc., v18-relier-ext) Relier un achat à un article, aussi dans le panneau de l'extension (le compte de l'onglet).
+  { id: 'relier-panneau-extension', date: '2026-12-31', titre: 'Relier aussi dans l’extension', phrase: 'Achats à gauche, articles à droite, puis « Oui ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (30 déc., lancement) Paramètres rangés : E-mails a sa catégorie, Argent et factures, le parcours Vinted Pro, la boîte e-mail
   // dans Bien démarrer, le tuto aux libellés exacts (docs/passation/2026-12-30-lancement-structure.md).
   { id: 'parametres-emails-lancement', date: '2026-12-30', titre: 'Paramètres : les e-mails ont leur place', phrase: 'Ta boîte, ton adresse VRM, au même endroit.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-categorie-ouvrir="emails"]' },
