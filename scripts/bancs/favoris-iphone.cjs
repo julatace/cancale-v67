@@ -11,6 +11,7 @@
 //   I5 « Choisir » : 15 au plus, la barre dit le nombre ; annuler rend tout ;
 //   I6 un favori arrive : en tête, avec la lumière « Nouveau » ; liste défilée ⇒ la rangée regardée ne bouge pas (≤ 1 px) ;
 //   I7 rouvrir l'app : la liste gardée est là AVANT toute réponse du serveur ; lecture en panne ⇒ elle reste, avec l'heure de la lecture ;
+//   I9 les nombres des filtres se somment ; I10 eBay : le compte au choix, le NOMBRE d'observateurs lu, jamais un nom ;
 //   I8 filtres et recherche ; vide ⇒ une phrase ; aucune erreur de page.
 //    BANC_DIST=… BANC_CAPTURE=/tmp/x node scripts/bancs/favoris-iphone.cjs [--mutation]
 //  --mutation : la même page, une règle cassée dans la page servie (CSS ou DOM) ⇒ SON contrôle rougit.
@@ -31,6 +32,7 @@ const LIRE = () => {
     rangees: [...v.querySelectorAll('[data-vfi-rangee]')].map((r) => ({ cle: r.getAttribute('data-vfi-rangee'), id: r.getAttribute('data-vmf-rangee'), fil: r.getAttribute('data-vfi-fil'), n: Number(r.getAttribute('data-vfi-articles')), neuf: r.getAttribute('data-vrm-nouveau'), t: r.innerText.replace(/\s+/g, ' ').trim(), quand: Number((r.querySelector('[data-fil-quand]') || { getAttribute: () => 0 }).getAttribute('data-fil-quand')), ...R(r) })),
     bords: [...v.querySelectorAll('.vfi-etat, .vfi-carte, .vfi-offre:first-child')].map((e) => Math.round(R(e).x)), droites: [...v.querySelectorAll('.vfi-etat, .vfi-carte')].map((e) => Math.round(innerWidth - R(e).d)),
     filtres: Object.fromEntries([...v.querySelectorAll('[data-vfi-filtre]')].map((b) => [b.getAttribute('data-vfi-filtre'), Number(b.getAttribute('data-vfi-n'))])), hFiltres: [...v.querySelectorAll('[data-vfi-filtre]')].map((b) => R(b).h), filtresD: Math.max(...[...v.querySelectorAll('[data-vfi-filtre]')].map((b) => R(b).d)),
+    coupes: [...v.querySelectorAll('[data-vfi-filtre] > span, [data-vfi-rangee] .n-rangee-sous-texte, .vfi-mot')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent), aussi: v.querySelectorAll('.vfi-aussi').length, heures: (v.innerText.match(/\d{1,2}[ \u00a0]?h[ \u00a0]?\d{2}\b/g) || []).length, alertes: [...document.querySelectorAll('[data-alertes-ligne]')].filter((e) => e.getClientRects().length).length,
     deb: document.documentElement.scrollWidth - document.documentElement.clientWidth, barre: !!document.querySelector('[data-vmf-barre]'), pied: (v.querySelector('.vfi-pied') || {}).innerText || '' };
 };
 const defiler = (pg, y) => pg.evaluate((y) => { let x = document.querySelector('[data-vfi-liste]'); while (x && x !== document.body) { const o = getComputedStyle(x).overflowY; if ((o === 'auto' || o === 'scroll') && x.scrollHeight > x.clientHeight) break; x = x.parentElement; } const s = x && x !== document.body ? x : document.scrollingElement; s.scrollTo(0, y); return s.scrollTop; }, y);
@@ -39,15 +41,16 @@ const MUTATIONS = {
   I1: { css: '.vfi-etat { height: 96px !important; }' },
   I2: { css: '.vfi-offre button { height: 30px !important; min-height: 0 !important; }' },
   I3: { css: '.vfi-carte { margin-left: 9px !important; }' },
+  I9: { js: () => { new MutationObserver(() => { const b = document.querySelector('[data-vfi-filtre="aecrire"]'), t = document.querySelector('[data-vfi-filtre="tous"]'); if (b && t && b.getAttribute('data-vfi-n') !== t.getAttribute('data-vfi-n')) b.setAttribute('data-vfi-n', t.getAttribute('data-vfi-n')); }).observe(document, { childList: true, subtree: true, attributes: true }); } },
   I6: { js: () => { const d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop'); Object.defineProperty(Element.prototype, 'scrollTop', { ...d, set(v) { if (!window.__fige) d.set.call(this, v); } }); } },
   I7: { js: () => { const g = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return String(k).startsWith('vrm_favoris_copie:') ? null : g.call(this, k); }; } },
 };
 async function jouer(W, mut) {
   const seul = mut || '', veut = (...c) => !seul || c.includes(seul);
-  const contexte = async (o) => { const c = await W.contexte(o); if (mut) { const m = MUTATIONS[mut]; if (m.js) await c.addInitScript(m.js); if (m.css) await c.addInitScript((css) => { const f = () => { const s = document.createElement('style'); s.textContent = css; document.documentElement.appendChild(s); }; if (document.documentElement) f(); else document.addEventListener('readystatechange', f, { once: true }); }, m.css); } return c; };
+  const contexte = async (o) => { const c = await W.contexte({ sombre: process.env.BANC_CLAIR !== '1', ...o }); if (mut) { const m = MUTATIONS[mut]; if (m.js) await c.addInitScript(m.js); if (m.css) await c.addInitScript((css) => { const f = () => { const s = document.createElement('style'); s.textContent = css; document.documentElement.appendChild(s); }; if (document.documentElement) f(); else document.addEventListener('readystatechange', f, { once: true }); }, m.css); } return c; };
   const pret = (pg) => W.attendreQue(pg, () => { const r = document.querySelector('[data-vmf]'); return r && r.getAttribute('data-vmf-lecture') === 'non' && document.querySelector('[data-vfi-rangee], .vfi-vide') ? true : null; }, null, DEV ? 170000 : 60000);
   const lire = (pg) => pg.evaluate(LIRE).catch(() => null);
-  if (veut('I1', 'I2', 'I3', 'I4', 'I5', 'I8')) {
+  if (veut('I1', 'I2', 'I3', 'I4', 'I5', 'I8', 'I9')) {
     W.poser({}); const ctx = await contexte({}); const pg = await W.ouvrir(ctx); await pret(pg);
     await W.attendreQue(pg, () => (document.querySelector('[data-vfi-etat="marche"]') && document.querySelector('[data-vfi-offre] button') ? 1 : null), null, 30000); await attendre(1500);
     const v = (await lire(pg)) || { rangees: [], offres: [], bords: [], droites: [], filtres: {}, hFiltres: [] }; await photo(pg, 'haut');
@@ -58,6 +61,9 @@ async function jouer(W, mut) {
     dit(cles.length >= 10 && new Set(cles).size === cles.length && v.rangees.every((r, i, l) => !i || !r.quand || l[i - 1].quand >= r.quand), 'I3', 'aucune personne deux fois, le plus récent d\'abord', cles.length + ' / ' + new Set(cles).size);
     dit(v.rangees[0] && v.rangees[0].b <= 844 - 60, 'I3', 'la première personne se voit au premier écran, offres comprises', v.rangees[0] && v.rangees[0].y);
     dit(v.bords.length && v.bords.every((x) => x === 16) && v.droites.every((x) => x === 16) && v.deb <= 0 && v.filtresD <= 391 && v.hFiltres.every((x) => x >= 44), 'I3', 'tout s\'aligne à 16 px, rien ne déborde, filtres entiers et ≥ 44 px', { b: v.bords, d: v.droites, deb: v.deb, f: v.filtresD });
+    const F = v.filtres; dit(F.tous === F.aecrire + F.envoyes + F.reponses + F.cote && F.tous > 100, 'I9', 'À écrire + Écrits + Réponses + De côté = Tous', F);
+    dit(!v.coupes.length && v.aussi > 0, 'I3', 'aucun titre, aucun état, aucun filtre coupé ; « +1 autre article aimé » en toutes lettres (VoiceOver)', v.coupes.slice(0, 4));
+    dit(v.heures === 0 && v.alertes === 1, 'I8', 'un seul format d\'heure ; la ligne « À vérifier » une fois, au pied', { h: v.heures, a: v.alertes });
     const part = v.rangees.filter((r) => r.fil === 'part'), suiv = W.TOUS.find((x) => x.cochable);
     dit(part.length === 1 && part[0].id === suiv.id, 'I3', '« Part à » : LE favori désigné par le serveur, seul', part.map((r) => r.id));
     if (!seul || seul === 'I2') {
@@ -68,7 +74,7 @@ async function jouer(W, mut) {
       await clic(pg, '[data-vfi-etat-ouvrir]'); const d = await W.attendreQue(pg, () => { const e = document.querySelector('[data-vfi-feuille-etat]'); return e && e.querySelector('[data-vav]') && e.querySelector('.ro-fav') && e.querySelector('[data-favoris-reglages]') ? 1 : null; }, null, 8000); await attendre(800); await photo(pg, 'etat-ouvert');
       dit(d, 'I1', 'la ligne ouvre le détail : état, réglages, chiffres'); await pg.keyboard.press('Escape'); await attendre(800);
       await clic(pg, '[data-vfi-filtre="reponses"]'); await attendre(400); const rep = await lire(pg); await photo(pg, 'reponses');
-      const fils = rep.rangees.map((r) => r.fil).sort().join(); dit(fils === 'accepte,achete,repondu' && rep.filtres.reponses === 3, 'I3', '« A acheté », « A répondu », « Offre acceptée » : les trois prouvés, eux seuls', fils);
+      const fils = rep.rangees.map((r) => r.fil).sort().join(); await clic(pg, '[data-vfi-filtre="cote"]'); await attendre(300); const cote = await lire(pg); dit(cote.rangees.length === F.cote && cote.rangees.some((r) => r.fil === 'exclu') && cote.rangees.some((r) => r.fil === 'verifier'), 'I9', '« De côté » : l\'exclu et l\'envoi à vérifier y sont', cote.rangees.map((r) => r.fil).join()); dit(fils === 'accepte,achete,repondu' && rep.filtres.reponses === 3, 'I3', '« A acheté », « A répondu », « Offre acceptée » : les trois prouvés, eux seuls', fils);
       await clic(pg, '[data-vfi-filtre="tous"]'); await attendre(300);
       await pg.fill('[data-vfi-chercher] input, input[data-vfi-chercher]', 'levi').catch(() => {}); await attendre(500); const ch = await lire(pg);
       dit(ch.rangees.length >= 1 && ch.rangees.every((r) => /Levi/.test(r.t)), 'I8', 'la recherche montre l\'article cherché sur chaque personne', ch.rangees.slice(0, 3).map((r) => r.t)); await pg.fill('[data-vfi-chercher] input, input[data-vfi-chercher]', '').catch(() => {}); await attendre(500);
@@ -85,6 +91,10 @@ async function jouer(W, mut) {
       const s = await pg.evaluate(() => ({ n: document.querySelector('[data-vmf-envoyer]') && document.querySelector('[data-vmf-envoyer]').getAttribute('data-vmf-envoyer'), c: document.querySelectorAll('[data-vfi-rangee] input:checked').length }));
       const max = Math.min(15, v.filtres.aecrire); dit(Number(s.n) === max && s.c === max, 'I5', `« Tout choisir » : une fois chaque personne, 15 au plus (${max})`, s);
       await clic(pg, '[data-vfi-choisir="oui"]'); await attendre(400); dit(!(await lire(pg)).barre && !(await pg.$('[data-vfi-rangee] input')), 'I5', '« Annuler » rend la liste', '');
+      await clic(pg, '[data-vfi] [data-cc-bouton]'); await attendre(900); await photo(pg, 'comptes');
+      dit(await pg.evaluate(() => !!document.querySelector('[data-cc-groupe="vinted"]') && !!document.querySelector('[data-cc-groupe="ebay"] [data-cc-choix]')), 'I10', 'le choix du compte : Vinted et eBay', ''); await clic(pg, '[data-cc-groupe="ebay"] [data-cc-choix] .n-rangee-corps'); await attendre(1200); await photo(pg, 'ebay');
+      const eb = await pg.evaluate(() => { const e = document.querySelector('[data-vfi-ebay]'); return e ? { n: e.getAttribute('data-vfi-ebay'), l: [...e.querySelectorAll('[data-vfi-ebay-n]')].map((x) => x.getAttribute('data-vfi-ebay-n')).join(), t: e.innerText, etat: !!document.querySelector('[data-vfi-etat]') } : null; });
+      dit(eb && eb.n === '19' && eb.l === '12,7' && /19/.test(eb.t) && !eb.etat, 'I10', 'eBay : les nombres lus (19, dont 12 et 7), l\'annonce sans nombre pas comptée 0, jamais un nom', eb);
       dit(!W.erreurs.length, 'I8', 'aucune erreur de page', W.erreurs.slice(0, 2));
     }
     await ctx.close();
@@ -95,6 +105,11 @@ async function jouer(W, mut) {
     dit(v && v.etat === veutE && !v.rangees.some((r) => r.fil === 'part'), 'I1', `${auto} : dit tel quel, aucune heure de départ`, v && v.etatT);
     if (auto === 'pause') { await clic(pg, '[data-vav-reprendre]'); await attendre(1200); dit(W.postes.length === 1 && W.postes[0].action === 'auto_pause' && W.postes[0].pause === false, 'I1', '« Reprendre » : UNE demande', W.postes); }
     await ctx.close();
+  }
+  if (!seul) {
+    W.poser({ ordi: 'absent' }); const ctx = await contexte({}); const pg = await W.ouvrir(ctx); await pret(pg); await W.attendreQue(pg, () => (document.querySelector('[data-vfi-offre] button') && document.querySelector('[data-vmf]').getAttribute('data-vmf-porte') !== 'ok' && document.querySelector('[data-vmf]').getAttribute('data-vmf-porte') !== 'lecture' ? 1 : null), null, 30000); await attendre(1500); await photo(pg, 'sans-extension');
+    await clic(pg, '[data-vfi-offre] [data-agir-accepter]'); await attendre(500); const r = await pg.evaluate(() => ({ off: [...document.querySelectorAll('[data-vfi-offre]:first-child button')].filter((b) => b.getClientRects().length).map((b) => b.getAttribute('aria-disabled') === 'true' || b.disabled), dit: !!document.querySelector('[data-vfi-offre] [data-agir-offre-raison]'), q: !!document.querySelector('[data-agir-accepter-confirmer]') }));
+    dit(r.off.length >= 2 && r.off.every(Boolean) && r.dit && !r.q && !W.commandes().length, 'I2', 'extension pas connectée : gestes éteints, la raison dite, rien n\'est parti', r); await ctx.close();
   }
   if (!seul) { W.poser({ vide: true, offres: false }); const ctx = await contexte({}); const pg = await W.ouvrir(ctx); await pret(pg); await attendre(1200); await photo(pg, 'vide'); const t = await pg.evaluate(() => { const e = document.querySelector('.vfi-vide'); return e ? e.innerText.trim() : ''; }); dit(t && !/\b0\b/.test(t), 'I8', 'vide : une phrase, aucun zéro', t); await ctx.close(); }
   if (veut('I6')) {

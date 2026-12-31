@@ -67,7 +67,7 @@ async function creer({ mutations = null } = {}) {
   };
   W.semer = () => {
     const t = Date.now(), iso = (ms) => new Date(ms).toISOString(), S = W.SCENE;
-    const app = M.st.tables.app_data = (M.st.tables.app_data || []).filter((r) => !/^(presence_|cmd_dist_|ext_appareil_|harvest_|favoris_reponses_)/.test(r.id));
+    const app = M.st.tables.app_data = (M.st.tables.app_data || []).filter((r) => !/^(presence_|cmd_dist_|ext_appareil_|harvest_|favoris_reponses_|ebay_)/.test(r.id));
     M.st.tables.vinted_accounts = COMPTES.slice(0, S.unCompte ? 1 : 2).map(([id, login]) => ({ vinted_user_id: id, login, domain: 'www.vinted.fr', owner: U.id }));
     const eteint = S.ordi === 'absent';
     if (!eteint) app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver: '5.823.2', code: '5.823.2', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, comptes: COMPTES.map(([id, nom]) => ({ site: 'vinted', id, nom })), retenues: [], enCours: '', rt: 'joint', lus: {},
@@ -85,6 +85,8 @@ async function creer({ mutations = null } = {}) {
     const v = W.TOUS[9];
     app.push({ id: `harvest_${A}_orders_sold`, owner: U.id, updated_at: iso(t), data: { uid: A, type: 'orders_sold', capturedAt: iso(t - 3 * MIN), payload: { order_details_enabled: true, pagination: {}, my_orders: v && !S.vide ? [{ transaction_id: 8800090, title: v.titre, status: 'Bordereau envoyé au vendeur', transaction_user_status: 'needs_action', price: { amount: '59.0', currency_code: 'EUR' }, date: iso(t - 2 * H), photo: { url: v.photo }, conversation_id: 7300090 }] : [] } } });
     if (v && !S.vide) app.push({ id: `harvest_${A}_txn_8800090`, owner: U.id, updated_at: iso(t), data: { uid: A, type: 'txn', capturedAt: iso(t - 3 * MIN), payload: { transaction: { id: 8800090, item_id: Number(v.itemId), status: 230, status_title: 'Bordereau envoyé au vendeur', user_side: 'seller', buyer_id: Number(v.acheteurId) } } } });
+    // eBay : trois annonces, le nombre d'observateurs LU sur deux (la troisième ne le porte pas ⇒ « au moins »).
+    if (S.ebay !== false) app.push({ id: 'ebay_listings', owner: U.id, updated_at: iso(t), data: { capturedAt: iso(t - 5 * MIN), complet: true, items: [['250000000001', 3, 58, 7], ['250000000002', 8, 69, 12], ['250000000003', 5, 99, null]].map(([itemId, m, prix, n]) => ({ itemId, title: ARTICLES[m][0], price: String(prix) + '.00', currency: 'EUR', listingStatus: 'Active', depuis: iso(t - 9 * J), photo: PHOTO(m), ...(n == null ? {} : { observateurs: n }) })) } });
     // Ce que l'extension publie des envois : une réponse (f12), une offre acceptée (f15), l'achat (f9).
     const e = (k, x) => { const f = W.TOUS[k]; return f ? { t: Date.parse(f.date) + 7 * MIN, k: 'v1', o: 1, p: 5, i: f.itemId, a: f.acheteurId, au: 1, l: t, ...x } : null; };
     if (!S.vide) app.push({ id: `favoris_reponses_${A}_nav1`, owner: U.id, updated_at: iso(t), data: { e: [e(3), e(5), e(6), e(9, { r: t - 3 * H }), e(12, { r: t - 5 * H }), e(15, { r: t - 8 * H, oa: 1 }), e(18), e(22)].filter(Boolean) } });

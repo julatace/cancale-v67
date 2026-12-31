@@ -11,6 +11,8 @@
 //     article à CE membre ; l'envoi publié pour cet article et ce membre). « Part à » : seulement le favori que le serveur a désigné
 //     (`auto.suivant`), les messages automatiques en marche. Sinon : ce que dit la file. Jamais deviné.
 //  3. L'ORDRE : le favori le plus RÉCENT d'abord (date lue ; pas lue ⇒ à la fin), par jour.
+//     UNE PERSONNE = UN SEUL RANGEMENT (`rangDe`) : Réponses · De côté · À écrire · Écrits — la somme des quatre fait Tous. Un exclu, un
+//     acheteur, quelqu'un qui a répondu, un envoi « à vérifier » ou « en file » n'est JAMAIS « à écrire » (Julien compte dessus).
 //  4. Choisir une personne = son favori le plus récent encore à écrire : UN message par personne, 15 au plus par envoi.
 // Exécutée par scripts/audit-favoris-fil.cjs (rouge par mutation).
 // ═════════════════════════════════════════════════════════════════════════════
@@ -29,7 +31,6 @@ export function achatsProuves(ventes) {
 // L'avancement d'un état : ce qui est arrivé de plus fort pour CE couple article + personne.
 const RANG = { achete: 12, accepte: 11, offre: 10, repondu: 9, envoye: 8, deja: 7, verifier: 6, cours: 5, file: 4, part: 3, programme: 2, exclu: 1.5, rien: 1, pas: 1, vendu: 0 };
 export const REPONSES = Object.freeze(['achete', 'accepte', 'offre', 'repondu']);
-export const ECRITS = Object.freeze([...REPONSES, 'envoye', 'deja', 'verifier']);
 
 // `suivant` : { n, at } du serveur, ou null quand les messages automatiques ne tournent pas. Rend { cle, at }.
 export function etatFavori(x, { suivant = null, maintenant = Date.now(), achats = null, programmes = null } = {}) {
@@ -58,11 +59,24 @@ function parArticle(l) {
   return [...m.values()].sort(recent);
 }
 
-const FILTRES = { tous: () => true, aecrire: (x) => x.cochable === true && x.fil.cle !== 'programme', envoyes: (x) => ECRITS.includes(x.fil.cle), reponses: (x) => REPONSES.includes(x.fil.cle) };
-export const CLES_FILTRES = Object.freeze(Object.keys(FILTRES));
+export const DE_COTE = Object.freeze(['exclu', 'verifier', 'cours', 'file', 'programme']);
+const libre = (x) => x.cochable === true && !DE_COTE.includes(x.fil.cle);
+export const CLES_FILTRES = Object.freeze(['tous', 'aecrire', 'envoyes', 'reponses', 'cote']);
+// Le rangement d'UNE personne et l'article qui le décide. Dans l'ordre : elle a répondu ou acheté ; exclue, à vérifier ou déjà en file ;
+// il reste un article à lui écrire ; un message est parti ; sinon (pas parti, sans geste possible) de côté.
+export function rangDe(articles) {
+  const fort = articles.filter((x) => REPONSES.includes(x.fil.cle)).sort((a, b) => RANG[b.fil.cle] - RANG[a.fil.cle])[0];
+  if (fort) return { rang: 'reponses', par: fort };
+  const cote = articles.find((x) => x.fil.cle === 'exclu') || articles.find((x) => DE_COTE.includes(x.fil.cle));
+  if (cote) return { rang: 'cote', par: cote };
+  const a = articles.find(libre); if (a) return { rang: 'aecrire', par: a };
+  const e = articles.find((x) => ['envoye', 'deja'].includes(x.fil.cle)); if (e) return { rang: 'envoyes', par: e };
+  return { rang: 'cote', par: articles[0] };
+}
 
-// LE FIL. Rend { groupes, comptes: { tous, aecrire, envoyes, reponses }, vendus } — `comptes` : des PERSONNES, avant recherche.
-//   groupe : { cle, membre, pseudo, tete (l'article montré), articles, recu, achoisir (le favori que choisit sa case, ou null) }
+// LE FIL. Rend { groupes, comptes: { tous, aecrire, envoyes, reponses, cote }, vendus } — `comptes` : des PERSONNES, avant recherche.
+//   groupe : { cle, membre, pseudo, rang, tete (l'article montré : le plus récent), etat (le mot de la rangée, celui qui décide le rang), articles, recu,
+//              achoisir (le favori que choisit sa case : seulement « à écrire ») }
 export function filFavoris(personnes, { filtre = 'tous', q = '', ...ctx } = {}) {
   const g = new Map(); let vendus = 0;
   for (const x0 of Array.isArray(personnes) ? personnes : []) {
@@ -72,16 +86,18 @@ export function filFavoris(personnes, { filtre = 'tous', q = '', ...ctx } = {}) 
     const k = ID.test(str(x.acheteurId)) ? 'm:' + x.acheteurId : 'f:' + x.id;
     if (!g.has(k)) g.set(k, []); g.get(k).push(x);
   }
-  const F = FILTRES[filtre] || FILTRES.tous, cherche = str(q).trim().toLowerCase();
+  const cherche = str(q).trim().toLowerCase();
   const trouve = (x) => !cherche || [x.pseudo, x.titre].some((v) => str(v).toLowerCase().includes(cherche)) || str(x.num).toLowerCase() === cherche;
-  const comptes = { tous: 0, aecrire: 0, envoyes: 0, reponses: 0 }, groupes = [];
+  const comptes = { tous: 0, aecrire: 0, envoyes: 0, reponses: 0, cote: 0 }, groupes = [];
   for (const [cle, l] of g) {
     const articles = parArticle(l);
-    for (const k of CLES_FILTRES) if (articles.some(FILTRES[k])) comptes[k] += 1;
-    const tete = articles.find((x) => F(x) && trouve(x));
+    const { rang, par } = rangDe(articles);
+    comptes.tous += 1; comptes[rang] += 1;
+    if (filtre !== 'tous' && filtre !== rang) continue;
+    // Montré : l'article cherché, sinon le plus récent — sauf « à écrire », où c'est celui qui reste à écrire.
+    const tete = cherche ? articles.find(trouve) : rang === 'aecrire' && !libre(articles[0]) ? par : articles[0];
     if (!tete) continue;
-    const libre = (x) => x.cochable === true && x.fil.cle !== 'programme';
-    groupes.push({ cle, membre: cle.startsWith('m:') ? cle.slice(2) : '', pseudo: tete.pseudo, tete, articles, recu: tete.recu || null, achoisir: libre(tete) ? tete : articles.find(libre) || null });
+    groupes.push({ cle, membre: cle.startsWith('m:') ? cle.slice(2) : '', pseudo: tete.pseudo, rang, tete, etat: tete.fil.cle === 'part' ? tete.fil : par.fil, articles, recu: articles[0].recu || null, achoisir: rang === 'aecrire' ? (libre(tete) ? tete : par) : null });
   }
   groupes.sort((a, b) => recent(a, b) || (a.cle < b.cle ? -1 : 1));
   return { groupes, comptes, vendus };

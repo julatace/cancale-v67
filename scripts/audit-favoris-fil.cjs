@@ -8,6 +8,7 @@
 //   F4 « Part à » : seulement le favori désigné par le serveur, automatique en marche, heure à venir ;
 //   F5 le même article déjà écrit puis aimé de nouveau n'est plus « à écrire » ;
 //   F6 filtres et recherche : l'article montré est celui qui répond au filtre ; les nombres comptent des personnes ;
+//   F10 les quatre rangements (à écrire, écrits, réponses, de côté) sont disjoints, leur somme fait « Tous » ;
 //   F7 choisir : un favori par personne, jamais un non-cochable, 15 au plus, la 16e refusée ;
 //   F8 la copie : clé et valeur portent les DEUX comptes, rien qui agit (envoi, prochain, lot), trois comptes au plus ;
 //   F9 l'écran : les gestes d'offre sont ceux du fil, aucun envoi ni fetch dans FilFavoris.jsx ; les cinq langues disent chaque état.
@@ -52,10 +53,19 @@ function controler(F, C, src) {
   essai('F5', 'déjà écrit puis aimé de nouveau : plus à écrire', () => {
     const r = fil([P('neuf', '7', '10', H), P('vieux', '7', '10', 5 * J, { etat: 'envoye', cochable: false, heure: T - 5 * J })]);
     return r.groupes.length === 1 && r.groupes[0].tete.fil.cle === 'envoye' && r.groupes[0].achoisir === null && r.comptes.aecrire === 0 && r.groupes[0].recu === T - H; });
-  essai('F6', 'filtre « Réponses » : l\'article qui a la réponse est montré ; « À écrire » : celui à écrire', () => {
-    const l = [P('a', '7', '10', H), P('b', '7', '11', 2 * H, { etat: 'envoye', cochable: false, resultat: 'reponse' }), P('c', '8', '12', H)];
-    const r = fil(l, { filtre: 'reponses' }), w = fil(l, { filtre: 'aecrire' });
-    return r.groupes.length === 1 && r.groupes[0].tete.id === 'b' && w.groupes.length === 2 && r.comptes.tous === 2 && r.comptes.reponses === 1 && r.comptes.envoyes === 1 && r.comptes.aecrire === 2; });
+  essai('F6', 'un article à écrire et un déjà écrit : « à écrire », l\'article qui reste est montré', () => {
+    const r = fil([P('b', '7', '11', H, { etat: 'envoye', cochable: false }), P('a', '7', '10', 2 * H)]);
+    return r.groupes[0].tete.id === 'a' && r.groupes[0].etat.cle === 'rien' && r.groupes[0].recu === T - H && r.groupes[0].achoisir.id === 'a'; });
+  essai('F10', 'quatre rangements disjoints : leur somme fait « Tous », chaque filtre montre son nombre', () => {
+    const e = (id, x) => P(id, String(200 + Number(id)), '10', Number(id) * H, { cochable: false, ...x });
+    const l = [e('1', { cochable: true }), e('2', { etat: 'envoye' }), e('3', { etat: 'deja' }), e('4', { etat: 'envoye', resultat: 'reponse' }), e('5', { etat: 'exclu' }), e('6', { etat: 'verifier' }), e('7', { etat: 'attente' }), e('8', { etat: 'cours' }), e('9', { etat: 'pas' }), e('10', { etat: 'indispo' })];
+    // chacune aime AUSSI un article à écrire : c'est là que les nombres se recouvraient
+    const tout = l.concat(l.map((x) => ({ ...P('x' + x.id, x.acheteurId, '77', 30 * H) })));
+    const r = fil(tout, { achats: new Set(['10:210']) }), c = r.comptes;
+    return c.tous === c.aecrire + c.envoyes + c.reponses + c.cote && c.tous === 10 && F.CLES_FILTRES.every((k) => fil(tout, { filtre: k, achats: new Set(['10:210']) }).groupes.length === c[k]); });
+  essai('F10', 'exclu, acheteur, a répondu, « à vérifier », en file : jamais « à écrire », jamais cochable — même s\'il reste un article', () => {
+    const cas = [{ etat: 'exclu' }, { etat: 'verifier' }, { etat: 'attente' }, { etat: 'cours' }, { etat: 'envoye', resultat: 'reponse' }, { etat: 'envoye', resultat: 'offreAcheteur' }, { etat: 'indispo', achat: true }];
+    return cas.every((x) => { const g = fil([P('a', '7', '10', H, { cochable: false, ...x }), P('b', '7', '11', 2 * H)], { achats: x.achat ? new Set(['10:7']) : null }); return g.comptes.aecrire === 0 && g.groupes[0].achoisir === null && F.toutChoisir(g.groupes).size === 0; }); });
   essai('F6', 'recherche : pseudo, titre, N° exact ; vendus comptés, pas montrés', () => {
     const l = [P('a', '7', '10', H, { num: '12' }), P('b', '8', '11', H, { num: '120', pseudo: 'Zoé' }), P('v', '9', '12', H, { etat: 'indispo', cochable: false })];
     return fil(l, { q: '12' }).groupes.length === 1 && fil(l, { q: 'zoé' }).groupes[0].tete.id === 'b' && fil(l, { q: 'article 10' }).groupes.length === 1 && fil(l).vendus === 1 && fil(l).groupes.length === 2; });
@@ -97,7 +107,10 @@ const MUT = [
   ['F4', FIL, "str(suivant.n) === str(x.id) && ", ''],
   ['F4', FIL, "&& Number(suivant.at) > maintenant ? { cle: 'part', at: Number(suivant.at) }", "? { cle: 'part', at: Number(suivant.at) }"],
   ['F5', FIL, "RANG[x.fil.cle] > RANG[d.fil.cle] || (RANG[x.fil.cle] === RANG[d.fil.cle] && recent(x, d) < 0)", 'recent(x, d) < 0'],
-  ['F6', FIL, 'articles.find((x) => F(x) && trouve(x))', 'articles.some((x) => F(x) && trouve(x)) ? articles[0] : null'],
+  ['F6', FIL, "rang === 'aecrire' && !libre(articles[0]) ? par : articles[0]", 'articles[0]'],
+  ['F10', FIL, "comptes.tous += 1; comptes[rang] += 1;", "comptes.tous += 1; comptes[rang] += 1; if (rang !== 'aecrire' && articles.some(libre)) comptes.aecrire += 1;"],
+  ['F10', FIL, "  if (cote) return { rang: 'cote', par: cote };\n", ''],
+  ['F10', FIL, "achoisir: rang === 'aecrire' ?", 'achoisir: articles.some(libre) ?'],
   ['F6', FIL, "|| str(x.num).toLowerCase() === cherche", "|| str(x.num).toLowerCase().includes(cherche)"],
   ['F7', FIL, 'if (s.size >= max) return { choix: s, plein: true };', ''],
   ['F7', FIL, "if (!g.achoisir) return { choix: s, plein: false };", "if (!g.achoisir) { s.add(g.tete.cle); return { choix: s, plein: false }; }"],

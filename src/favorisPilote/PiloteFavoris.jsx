@@ -13,7 +13,7 @@ import { regleGeneraleApp } from '../plancherPrix.js';
 import React from 'react';
 import { noterUsage } from '../usage/noter.js';
 import { tr, localeCourante } from '../i18n/index.js';
-import { Icon, askConfirm, sbAuth, load, save, lireBaseRelue, SUPABASE_URL, AUTH } from '../App.jsx';
+import { Icon, askConfirm, sbAuth, load, save, lireBaseRelue, SUPABASE_URL, AUTH, lireEbayTous, SEL_EBAY_ANNONCES } from '../App.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
@@ -201,6 +201,9 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   React.useEffect(() => { const t = setTimeout(() => { import('../demos/offrir.js').then((m) => m.offrirDemo('favoris')).catch(() => {}); }, 1200); return () => clearTimeout(t); }, []);
   React.useEffect(() => { let vivant = true; lireAutresSites().then((r) => { if (vivant) setAutresSites(r); }, () => { if (vivant) setAutresSites(null); }); return () => { vivant = false; }; }, []);
 
+  // (31 déc., favoris-iphone — Julien : Favoris = Vinted et eBay) Les annonces eBay de SES comptes et leur nombre d'observateurs LU.
+  const [ebay, setEbay] = React.useState(undefined);
+  React.useEffect(() => { if (!vueMessages || ordinateur) return undefined; let vivant = true; lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items').then((r) => { if (vivant) setEbay(r || null); }, () => { if (vivant) setEbay(null); }); return () => { vivant = false; }; }, [vueMessages, ordinateur]);
   const p = vuePilote({ apercu, vue, presences, uid, porte, choix, maintenant });
   // (17 déc.) Les personnes du centre (la règle de ./centre.js sur la vue ci-dessus) et SA sélection, d'UN compte.
   const nomCompte = ((liste.find((c) => String(c.uid) === uid) || {}).nom) || uid;
@@ -396,7 +399,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
       // (28 déc., favoris-tel) ce que fait l'envoi : présences lues ? un navigateur le MÈNE-t-il ? son état, le compte à rebours, la porte
       lu: Array.isArray(presences), mene: !!(p.live && p.live.actif), etat: p.etat, porte: p.porte, dans: p.etat === 'prochain' && p.jusqua > maintenant ? rebours(p.jusqua - maintenant) : '' }}
     programme={programme} onProgrammer={onProgrammer} onAnnulerProgramme={onAnnulerProgramme} issue={issue} onToutVoir={() => poserToutVoir(true)} Icon={Icon}
-    tel={{ avance, auto: vue === undefined ? undefined : vue === null ? null : vue.auto || {}, maintenant, onReprendre: reprendreAuto, robot: avance ? null : robotNoeud, reglages: piedFeuille, offres, achats, luLe: rate || (Number(luLe) > 0 && maintenant - luLe > 10 * 60000) ? Number(luLe) || 0 : 0,
+    tel={{ avance, auto: vue === undefined ? undefined : vue === null ? null : vue.auto || {}, maintenant, onReprendre: reprendreAuto, robot: avance ? null : robotNoeud, reglages: piedFeuille, ebay, offres, achats, luLe: rate || (Number(luLe) > 0 && maintenant - luLe > 10 * 60000) ? Number(luLe) || 0 : 0,
       enteteSession: () => { const a = sbAuth() || {}; return a.Authorization ? { Authorization: a.Authorization } : {}; } }}/>;
   const centre0 = (haut) => <Centre personnes={personnes} autres={autresSites ? autresSites.autres : []} lecture={p.lecture} pasSu={p.pasSu} autresLus={autresSites === undefined ? undefined : autresSites ? autresSites.lus : null}
     choix={choixC} poserChoix={poserChoixC} porte={p.porte} ordinateur={ordinateur} maintenant={maintenant} comptesNoeud={ordinateur ? comptesNoeud : null} compte={nomCompte}
