@@ -157,11 +157,20 @@ async function auditer(S) {
     const f = fond({ lignes });
     const a = await actions(f, 21, maxHeure(f));
     dit(a.ok === 20, 'P10 la prudence posée par un autre Chrome du compte s’applique ici (20)', JSON.stringify({ ok: a.ok }));
-    const g = fond({ vinted: () => ({ status: 400, body: { error: 'captcha required' } }) });
+    // ⚠️ (31 déc., release) RÉ-ANCRÉ sur <verif-prouvee-regle> — Julien : « ça met que le site demande une vérification alors que c'est
+    //    totalement faux ». Le MOT « captcha » dans un refus ne prouve aucun défi (toute page de Vinted porte DataDome et reCAPTCHA) :
+    //    seuls la page du DÉFI (son adresse, « je ne suis pas un robot », le champ JSON "captcha") ou « trop de demandes » posent la
+    //    prudence. Un vrai défi la pose toujours (g : un 400 qui porte le défi, g2) ; le mot seul (h0) et une page normale (h) : rien.
+    const g = fond({ vinted: () => ({ status: 400, body: { captcha: { url: 'https://geo.captcha-delivery.com/captcha/?initialCid=banc' } } }) });
     await g.ctx.vintedGet(ACC, '/api/v2/x'); await attendre(30);
+    const g2 = fond({ vinted: () => ({ status: 429, body: { error: 'Too many requests' } }) });
+    await g2.ctx.vintedGet(ACC, '/api/v2/x'); await attendre(30);
+    const h0 = fond({ vinted: () => ({ status: 400, body: { error: 'captcha required' } }) });
+    await h0.ctx.vintedGet(ACC, '/api/v2/x'); await attendre(30);
     const h = fond({ vinted: () => ({ status: 200, body: '<html><script src="https://js.datadome.co/tags.js"></script></html>' }) });
     await h.ctx.vintedGetHtml(ACC, '/items/1'); await attendre(30);
-    dit(!!(g.store.vrmPrudence || {})[UID] && !(h.store.vrmPrudence || {})[UID], 'P11 un refus « captcha » ⇒ prudence ; une page normale qui cite datadome ⇒ rien');
+    dit(!!(g.store.vrmPrudence || {})[UID] && !!(g2.store.vrmPrudence || {})[UID] && !(h0.store.vrmPrudence || {})[UID] && !(h.store.vrmPrudence || {})[UID], 'P11 un vrai défi (sa page) ou « trop de demandes » ⇒ prudence ; le mot « captcha » seul, une page normale qui cite datadome ⇒ rien',
+      JSON.stringify({ defi: !!(g.store.vrmPrudence || {})[UID], trop: !!(g2.store.vrmPrudence || {})[UID], mot: !!(h0.store.vrmPrudence || {})[UID], page: !!(h.store.vrmPrudence || {})[UID] }));
   });
 
   // ── R : revue de robustesse ──
@@ -212,10 +221,13 @@ const MUTATIONS = [
   ['les délais ne sont pas doublés', 'try { return (await prudenceDe(uid)) ? PRUDENCE_FACTEUR_DELAI : 1; } catch (_) { return 1; }', 'return 1;'],
   ['la jauge ne publie pas la prudence', '...(pr ? { prudence: Number(pr.jusqua)', '...(false ? { prudence: Number(pr.jusqua)'],
   ['la prudence d’un autre Chrome est ignorée', 'const prJusqua = Math.max(prLocale ? Number(prLocale.jusqua) : 0, (autres && Number(autres.prudence)) || 0);', 'const prJusqua = prLocale ? Number(prLocale.jusqua) : 0;'],
-  ['un captcha n’est pas un refus', 'return /captcha|datadome|too many requests', 'return false && /captcha|datadome|too many requests'],
+  ['un captcha n’est pas un refus', 'return RE_DEFI_VINTED.test(t) || /too many requests', 'return false && /too many requests'],   // (31 déc.) ancre de <verif-prouvee-regle>
   ['plus de verrou de visite', 'if (_visiteEnCours) {', 'if (false) {'],
   ['l’annonce d’un autre est rangée', 'if (await detailEstASoi(sender, msg.id)) await saveItemDetail', 'if (true) await saveItemDetail'],
   ['la ligne des fiches n’est plus bornée', "if (!placePourFiche(cur, key)) { noterDiag('fiches_pleines'); return; }", ''],
+  // (31 déc., release) <verif-prouvee-regle> : le MOT « captcha » repris pour un refus (le faux « vérification ») ⇒ P11 rouge ; un vrai
+  //    défi plus reconnu ⇒ P11 rouge.
+  ['le mot « captcha » vaut un défi', "return RE_DEFI_VINTED.test(t) || /too many requests|trop de (?:demandes|requ[eê]tes)/i.test(t);", "return /captcha|datadome|too many requests|trop de (?:demandes|requ[eê]tes)/i.test(t);"],
   ['corpsCV parsé hors try', 'try { corpsCV = JSON.parse(job.corpsCV); } catch (_) { corpsCV = null; }', 'corpsCV = JSON.parse(job.corpsCV);'],
 ];
 

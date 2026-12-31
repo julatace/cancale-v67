@@ -17,6 +17,7 @@
 //       SON « Envoyer » suivant part, à chaque fois ;
 //   M5. une vérification de Vinted : rien ne part, la fenêtre le dit (`verification`) ; dès que la page Vinted de CE compte
 //       répond normalement (capture rangée), la MÊME file reprend SEULE ; une vérification posée par un AUTRE profil aussi ;
+//   M5b. (31 déc.) un arrêt PAS prouvé (version d'avant, faux signe) : une réponse normale de la page le lève, la file reprend ;
 //   M6. pas d'onglet Vinted, puis l'onglet revient ⇒ part seul.
 //  §6.1 : `SRC=<background.js d'avant>` ⇒ rouge. `--prouve` : chaque mutation ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
@@ -48,6 +49,11 @@ const MUTATIONS = {
   etiquette: ["return (c.quoi || 'captcha') === 'captcha' ? 'vinted_robot' : 'vrm_attend'; } catch (_) {}", "return 'vinted_robot'; } catch (_) {}"],
   // 5.690 : une porte de VRM (statut 0) redevient « Vinted a refusé »
   refus0: ["resultat==='refuse'?(Number(status)>=400&&Number(status)<500?'vinted_refus':'vrm_attend'):''", "resultat==='refuse'?'vinted_refus':''"],
+  // (31 déc., release) <verif-prouvee-regle> : un défi PROUVÉ levé par une requête de VRM (M5, M5c rouges)
+  prouveLeve: ["  if (o.requete === true && (e.quoi || 'captcha') === 'captcha' && e.prouve === true) return false;\n", ''],
+  prouveReprend: ["  if (!prouve && !(cap && cap.prouve === true)) prouve = await luNormalDepuis(uid, depuis, LU_NORMAL_REQ);", "  if (!prouve) prouve = await luNormalDepuis(uid, depuis, LU_NORMAL_REQ);"],
+  // (31 déc., release) un arrêt d'un faux signe n'est plus levé par une réponse normale (M5b rouge)
+  fauxSigne: ["  if (!prouve && !(cap && cap.prouve === true)) prouve = await luNormalDepuis(uid, depuis, LU_NORMAL_REQ);", ''],
   // la pause n'est plus bornée
   pause: ["const fin = Math.min(Number(p.jusqua || 0), dep + PAUSE_VINTED_MAX_MS);", "const fin = Number(p.jusqua || 0);"],
 };
@@ -215,7 +221,9 @@ const capturePage = (f) => f.ctx.storeHarvest('www.vinted.fr', 'listings', null,
     const n1 = repliques(f).length;
     const t0 = Date.now() - 60000;
     f.store.vrmFavorisCarte = Object.assign({}, lireSt(f), { robot: { at: t0 }, attente: null });
-    f.store.vrmCaptcha = { [UID]: { depuis: t0, statut: 403, quoi: 'captcha' } };
+    // (31 déc., release) <verif-prouvee-regle> : l'arrêt tel que l'extension le pose aujourd'hui — sur un défi PROUVÉ (`poserCaptcha`,
+    //    `prouve`). Les requêtes du moteur lui-même (réponses 2xx) ne le lèvent pas : seule la page de CE compte (capture) le lève.
+    f.store.vrmCaptcha = { [UID]: { depuis: t0, statut: 403, quoi: 'captcha', prouve: true } };
     await tours(f, sv, 3);
     const a = f.store.vrmActionEnCours || {};
     dit(repliques(f).length === n1 && lireSt(f).attente === 'verification' && a.verification === true, 'M5 · vérification pas faite : rien ne part, la fenêtre dit « vérification »', JSON.stringify({ n: repliques(f).length - n1, att: lireSt(f).attente, v: a.verification }));
@@ -224,6 +232,37 @@ const capturePage = (f) => f.ctx.storeHarvest('www.vinted.fr', 'listings', null,
     const st = lireSt(f);
     dit(repliques(f).length > n1 && !st.robot, 'M5 · la vérification faite, la MÊME file reprend SEULE (aucun « Reprendre »)', JSON.stringify({ n: repliques(f).length - n1, robot: st.robot, att: st.attente, cap: f.store.vrmCaptcha }));
     dit(!(f.store.vrmCaptcha || {})[UID], 'M5 · l’arrêt « captcha » de ce compte est levé par la preuve', JSON.stringify(f.store.vrmCaptcha));
+  }
+  console.log('\nM5b. Un arrêt « vérification » PAS prouvé (posé par une version d’avant, sur un faux signe) : une réponse normale le lève');
+  {
+    // Julien, 31 déc. : « ça met que le site demande une vérification alors que c'est totalement faux ». Un arrêt sans `prouve` vient
+    //    d'une version d'avant (un 400 « captcha », `x-datadome: protected` seul) : la réponse NORMALE (2xx) d'une requête de la page le
+    //    lève, la file reprend seule.
+    const { f, sv } = await monde();
+    await tours(f, sv, 1);
+    const n1 = repliques(f).length;
+    const t0 = Date.now() - 60000;
+    f.store.vrmFavorisCarte = Object.assign({}, lireSt(f), { robot: { at: t0 }, attente: null });
+    f.store.vrmCaptcha = { [UID]: { depuis: t0, statut: 400, quoi: 'captcha' } };   // une version d'avant (pas de `prouve`)
+    await tours(f, sv, 2);
+    const n2 = repliques(f).length;
+    // La réponse NORMALE d'une requête de la page (2xx, JSON lu), telle que `vintedPage` la rend à `freinsReponseVinted`.
+    await f.ctx.freinsReponseVinted({ viaPage: true, ok: true, status: 200, json: { conversation: { id: 301 } } }, 'lecture', UID, null);
+    await tours(f, sv, 6);
+    // (la réponse normale du tour d'avant l'arrêt, plus de 15 s après son heure fictive, suffit déjà : `avant` peut être > 0)
+    dit(!(f.store.vrmCaptcha || {})[UID] && repliques(f).length > n1, 'M5b · l’arrêt d’un faux signe tombe sur une réponse normale, la file reprend seule', JSON.stringify({ avant: n2 - n1, n: repliques(f).length - n1, cap: f.store.vrmCaptcha }));
+  }
+  console.log('\nM5c. Un défi PROUVÉ : la réponse normale d’une requête de VRM ne le lève PAS (SA vérification d’abord)');
+  {
+    const { f, sv } = await monde();
+    await tours(f, sv, 1);
+    const n1 = repliques(f).length;
+    const t0 = Date.now() - 60000;
+    f.store.vrmFavorisCarte = Object.assign({}, lireSt(f), { robot: { at: t0 }, attente: null });
+    f.store.vrmCaptcha = { [UID]: { depuis: t0, statut: 403, quoi: 'captcha', prouve: true } };
+    await f.ctx.freinsReponseVinted({ viaPage: true, ok: true, status: 200, json: { conversation: { id: 301 } } }, 'lecture', UID, null);
+    await tours(f, sv, 6);
+    dit(!!(f.store.vrmCaptcha || {})[UID] && repliques(f).length === n1, 'M5c · défi prouvé : l’arrêt tient, rien ne part', JSON.stringify({ n: repliques(f).length - n1, cap: f.store.vrmCaptcha }));
   }
   {
     const t0 = Date.now() - 60000;

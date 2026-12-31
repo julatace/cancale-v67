@@ -11806,7 +11806,8 @@ async function freinsReponseVinted(r, quoi, qui, req) {
   //    (`noterLuNormal` : seulement une réponse venue plus de 15 s après l'arrêt), la couche de sécurité aussi (`secuLectureNormale`).
   if (r && r.viaPage && r.ok && r.json != null && Number(r.status) >= 200 && Number(r.status) < 300) {
     const u = await uidDeQui(qui).catch(() => null);
-    if (u && /^\d{1,20}$/.test(String(u))) { await noterLuNormal(String(u)).catch(() => {}); await secuLectureNormale('vinted', String(u)).catch(() => false); }
+    //    ⚠️ (31 déc., release) seulement un arrêt dont la cause n'était PAS prouvée (`requete`) : un vrai défi attend SA preuve.
+    if (u && /^\d{1,20}$/.test(String(u))) { await noterLuNormal(String(u), { requete: true }).catch(() => {}); await secuLectureNormale('vinted', String(u), { requete: true }).catch(() => false); }
   }
 }
 
@@ -34194,6 +34195,7 @@ async function secuObserver(pf, compte, rep) {
     if (defi === 'robot') {
       if (!c.robot) {
         c.robot = { depuis: t };
+        if (c.robot) c.robot.prouve = true;   // <verif-prouvee-regle> : `secuDefi` ne dit « robot » que sur un défi PROUVÉ (sa page, x-dd-b…)
         logActivity(`⛔ ${secuTexte(SECU_PHRASES, 'robot', secuMots(pf))} — tout s'arrête pour ce compte jusqu'à une lecture normale`);
       }
     } else if (pf === 'vinted') {
@@ -34215,7 +34217,7 @@ async function secuObserver(pf, compte, rep) {
 }
 // Une lecture NORMALE réussie (la page du site a rendu ses données, à lui) : la
 // vérification est passée. L'arrêt tombe, une prudence de 6 h le remplace.
-async function secuLectureNormale(pf, compte) {
+async function secuLectureNormale(pf, compte, o = {}) {
   const cle = secuCle(pf, compte);
   if (!cle) return false;
   let leve = false;
@@ -34223,6 +34225,9 @@ async function secuLectureNormale(pf, compte) {
     const s = await secuLire(); if (s === null) return;
     const c = s.comptes && s.comptes[cle];
     if (!c || !c.robot) return;
+    // (31 déc., release) <verif-prouvee-regle> : une réponse normale à une requête de VRM (`requete`) ne lève QUE l'arrêt d'un signe
+    //    pas prouvé (posé par une version d'avant) ; un défi PROUVÉ attend SA preuve : sa page qui rend ses données, ou SA reprise.
+    if (o.requete === true && c.robot.prouve === true) return;
     const t = Date.now();
     delete c.robot;
     // (12 nov., intégration 5.372) Vinted : la prudence unique du compte (`poserPrudence`), posée juste après.
@@ -34746,7 +34751,7 @@ function estCaptchaVinted(r) {
 //                    ou par SA reprise.
 // Les deux autres ne sont levés QUE par SA reprise (« Reprendre » dans l'app).
 const ARRETS = ['captcha', 'moderation', 'deconnecte'];
-function poserArret(qui, quoi, statut) {
+function poserArret(qui, quoi, statut, o = {}) {
   return surDiscretion(async () => {
     const uid = await uidDeQui(qui);
     if (!ARRETS.includes(quoi)) return;
@@ -34754,7 +34759,7 @@ function poserArret(qui, quoi, statut) {
     if (!uid || !/^\d{1,20}$/.test(String(uid))) { noterDiag('arret_compte_pas_su'); return; }
     const m = await lireLocal('vrmCaptcha');
     if (m[uid] && Number(m[uid].depuis) > 0) return;          // déjà arrêté : la première cause fait foi
-    m[uid] = { depuis: Date.now(), statut: Number(statut) || 0, quoi };
+    m[uid] = { depuis: Date.now(), statut: Number(statut) || 0, quoi, ...(o.prouve === true ? { prouve: true } : {}) };
     try { await chrome.storage.local.set({ vrmCaptcha: m }); } catch (_) {}
     noterDiag('arret_' + quoi);
     sansRejet(noterRobot(quoi === 'captcha' ? 'verification' : quoi, {}, 'vinted', String(uid)), 'robot_journal');   // 5.670
@@ -34768,7 +34773,8 @@ function poserArret(qui, quoi, statut) {
     Promise.resolve().then(() => noterCarnet(String(uid), quoi)).catch(() => {});
   });
 }
-function poserCaptcha(qui, statut) { return poserArret(qui, 'captcha', statut); }
+// (31 déc., release) chaque appel suit un défi PROUVÉ (`estCaptchaVinted`, le cadre du défi vu par le formulaire) : l'arrêt le porte.
+function poserCaptcha(qui, statut) { return poserArret(qui, 'captcha', statut, { prouve: true }); }
 // (5.398) Le compte de cette requête est-il sous vérification anti-robot ? La phrase, ou ''.
 //    Deux sources, la même décision : la couche de sécurité (`secuRobotDit`, levée par une
 //    lecture normale) et l'arrêt « captcha » (`vrmCaptcha`, levé par SA reprise). Compte pas
@@ -34960,9 +34966,17 @@ async function signalerVerification(uid) {
 // Rien n'est levé sur une réponse arrivée juste après (une requête déjà en vol) ; la modération et la déconnexion gardent
 // leurs règles. L'arrêt AU captcha, l'alerte et la prudence ne changent pas.
 const LU_NORMAL = 'vrmLuNormal';
+const LU_NORMAL_REQ = 'vrmLuNormalReq';   // (31 déc., release) l'heure de la dernière réponse NORMALE à une requête de VRM (2xx, JSON), par compte
 const LU_NORMAL_MARGE_MS = 15000;
-async function noterLuNormal(uid) {
+async function noterLuNormal(uid, o = {}) {
   if (!/^\d{1,20}$/.test(String(uid || ''))) return;
+  // (31 déc., release) <verif-prouvee-regle> : la réponse à une requête de VRM (`requete`) ne lève que l'arrêt d'un signe PAS prouvé ; elle
+  //    n'est pas notée comme « la page a rendu ses données » (`LU_NORMAL`, lu par `luNormalDepuis` : la preuve d'une vérification faite).
+  if (o.requete === true) {
+    try { const m = await lireLocal(LU_NORMAL_REQ), t = Date.now(); if (!(Number(m[uid]) > t - 5000)) { m[uid] = t; await chrome.storage.local.set({ [LU_NORMAL_REQ]: bornerRegistre(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Number(v) || 0])), 7 * 864e5, 100) }); }
+      await leverArretSurLecture(String(uid), t, { requete: true }); } catch (_) {}
+    return;
+  }
   try {
     const m = await lireLocal(LU_NORMAL), t = Date.now();
     if (Number(m[uid]) > t - 5000) { await leverArretSurLecture(String(uid), t); return; }          // au plus une écriture toutes les 5 s
@@ -34983,10 +34997,13 @@ async function noterLuNormal(uid) {
 // l'arrêt `captcha` ou `deconnecte` tombe, le robot dit « c'est reparti », la file des favoris est relancée (dans ses limites
 // habituelles : prudence de 24 h, 15/h, 50 actions/h). La modération garde sa règle (SA reprise). Rien n'est deviné.
 const ARRETS_LEVES_SUR_LECTURE = ['captcha', 'deconnecte'];
-async function leverArretSurLecture(uid, t) {
+async function leverArretSurLecture(uid, t, o = {}) {
   if (!/^\d{1,20}$/.test(String(uid || ''))) return false;
   let e = null; try { e = (await lireLocal('vrmCaptcha'))[uid] || null; } catch (_) { return false; }
   if (!e || !(Number(e.depuis) > 0) || !ARRETS_LEVES_SUR_LECTURE.includes(e.quoi || 'captcha')) return false;
+  // (31 déc., release) <verif-prouvee-regle> : un défi PROUVÉ (`prouve`, posé par `poserCaptcha`) ne tombe pas sur une requête de VRM —
+  //    seulement sur la page de CE compte qui rend ses données (il a fait la vérification) ou SA reprise.
+  if (o.requete === true && (e.quoi || 'captcha') === 'captcha' && e.prouve === true) return false;
   if (!(Number(t) > Number(e.depuis) + LU_NORMAL_MARGE_MS)) return false;           // une réponse déjà en vol au moment de l'arrêt ne prouve rien
   let leve = false;
   await surDiscretion(async () => {
@@ -35004,8 +35021,8 @@ async function leverArretSurLecture(uid, t) {
   try { reveilSessionRepub(); } catch (_) {}   // <session-attente-regle> la republication qui attendait la session repart seule
   return true;
 }
-async function luNormalDepuis(uid, depuis) {
-  const t = Number((await lireLocal(LU_NORMAL))[String(uid)]) || 0;
+async function luNormalDepuis(uid, depuis, cle = LU_NORMAL) {
+  const t = Number((await lireLocal(cle))[String(uid)]) || 0;
   return t > Number(depuis || 0) + LU_NORMAL_MARGE_MS && t <= Date.now() + 60000;
 }
 // La vérification EN COURS de ce compte (ce Chrome ou un autre), levée par SA reprise plus récente, ou (5.520) par une
@@ -39397,6 +39414,8 @@ async function repriseVerifSeule(st, autres) {
   // 5.817 : arrêté « déconnecté » ⇒ VRM renouvelle la session lui-même (un essai toutes les 10 min) ; réussie = la preuve.
   if ((st.robot.quoi === 'deconnecte' || (cap && cap.quoi === 'deconnecte')) && !(cap && cap.quoi === 'captcha')) await renouvelerSessionPage({ vinted_user_id: uid, domain: st.dom || 'www.vinted.fr' });
   let prouve = await luNormalDepuis(uid, depuis);
+  // (31 déc., release) <verif-prouvee-regle> : la réponse normale d'une requête de VRM vaut preuve, SAUF devant un défi PROUVÉ (`prouve`).
+  if (!prouve && !(cap && cap.prouve === true)) prouve = await luNormalDepuis(uid, depuis, LU_NORMAL_REQ);
   if (!prouve && (await lireLocal(SESSION_RENOUV_OK))[uid] > depuis) prouve = true;
   if (!prouve) {
     const flux = (await lireLocal('vrmFlux')).vinted || {};
