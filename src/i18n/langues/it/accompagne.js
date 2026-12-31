@@ -65,4 +65,6 @@ export default {
   "modif.r.annonces": {"one": "{n} annuncio", "other": "{n} annunci"},
   "modif.r.comptes": {"one": "{n} account", "other": "{n} account"},
   "modif.r.prix": "prezzo {a} → {b}",
+  "va.l.stats": "I tuoi numeri arriveranno qui.",
+  "va.a.tout": "Arrivano annunci, vendite e acquisti",
 };

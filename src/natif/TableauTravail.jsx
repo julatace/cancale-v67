@@ -52,6 +52,7 @@ import { cx } from './outils.js';
 import './jetons.css';
 import './natif.css';
 import './tableau.css';
+import { EtapesVide } from '../premiersPas/VideAccompagne.jsx';   // (31 déc., revue) la suite, pour un compte neuf
 import { IconeCompte } from './RangeeArticle.jsx';   // (18 déc., rangees-articles)
 import './encre-tableaux.css';   // (22 nov. soir) design noir encre, tranche 2
 
@@ -776,7 +777,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
     // faisaient dire « Rien ne correspond à ta recherche ou à ton filtre » à un compte neuf). La phrase du tableau vide.
     //   Aucun site relié (prouvé, src/aucunCompte.js) : LE geste « Relier un compte », comme au téléphone.
     : !lignes.length ? <div data-tt-vide={aucunSite ? 'relier' : 'aucune'}><Vide icone={ic(aucunSite ? 'link' : iconeVide, 40)} phrase={vide || tr('tableau.vide')}
-        action={aucunSite ? <Bouton variante={ordinateur ? "plein" : "teinte"} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=messites' })); } catch (_) {} }} attrs={{ 'data-tt-relier': '' }}>{tr('commun.relierCompte')}</Bouton> : actionVide}/></div>
+        action={aucunSite ? <Bouton variante={ordinateur ? "plein" : "teinte"} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=messites' })); } catch (_) {} }} attrs={{ 'data-tt-relier': '' }}>{tr('commun.relierCompte')}</Bouton> : actionVide}/>{aucunSite && ordinateur ? <EtapesVide centre arrive={tr('va.a.tout')}/> : null}</div>
     // (12 déc., onglets-justes P11 — « Rien ne correspond à ta recherche » alors que personne n'a rien tapé) Les statuts cochés AU
     // DÉPART ne sont pas un filtre de l'utilisateur, et une liste VIDE n'est jamais la faute d'un filtre : la phrase du vide.
     : !affichees.length ? (() => { const filtreLui = lignes.length > 0 && (!!q || (nStatuts > 0 && !memeStatuts(statutsSel, statutsDefaut)));

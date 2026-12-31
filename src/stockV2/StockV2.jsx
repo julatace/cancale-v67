@@ -59,6 +59,8 @@ import { ouvrirCompleter, useCompteursCompleter } from '../completer/porte.js';
 import { useSelectionSerie, BarreSerie } from '../composants/SelectionSerie.jsx';   // (11 déc., recherche-historique) gestes en série du Stock
 import { trierSerie, portee as porteeSerie, resumeSerie } from '../selectionSerie.js';
 import { gestesStock } from './serieStock.js';
+import { useAucunCompte } from '../aucunCompte.js';
+import { EtapesVide } from '../premiersPas/VideAccompagne.jsx';
 import { TableauStock, PlaceTableauStock } from './TableauStock.jsx';   // (26 déc.) les chiffres du stock : trois cadres, qui filtrent et ouvrent
 import { AExpedierStock, AVerifierStock, DepuisVisite, ArriveesStock } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
 // (7 déc., lot stock-portants) Le compte d'un meuble : un portant se compte en ARTICLES PENDUS sur ses places (3 pulls et une paire
@@ -627,6 +629,7 @@ function ContenuMeuble({ s, m, onArticle }) {
 }
 
 function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant, ouvrirInstallation = null }) {
+  const sansCompte = useAucunCompte();   // (31 déc., revue) true = prouvé, aucun compte relié : les étapes du compte neuf sous l'état vide
   const { Icon } = s;
   const m = zoom ? s.meubles.find((x) => String(x.id) === String(zoom)) : null;
   const [perso, setPerso] = React.useState(null);
@@ -697,6 +700,7 @@ function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant, ouvrirInstallation =
       {s.meubles.length === 0 ? <Vide icone={Icon ? <Icon name="grid" size={40}/> : null} phrase={tr('uxr.vide.stockCourt')}
         action={<span className="sm-vide-gestes">{ouvrirInstallation ? <Bouton variante="plein" ajuste icone={Icon ? <Icon name="grid" size={18}/> : null} attrs={{ 'data-stp-installer': 'vide' }} onClick={ouvrirInstallation}>{tr('stp.inst.titre')}</Bouton> : null}<Bouton variante="texte" icone={Icon ? <Icon name="spark" size={18}/> : null} attrs={{ 'data-rgt-ouvrir': 'vide' }} onClick={ouvrirAssistant}>{tr('rgt.ouvrir')}</Bouton>
           <Bouton variante="texte" icone={Icon ? <Icon name="plus" size={18}/> : null} attrs={{ 'data-creer-meuble': '', 'data-ux-vide-geste': 'meuble' }} onClick={s.creerMeuble}>{tr('uxr.vide.stockGesteCourt')}</Bouton></span>}/> : null}
+      {s.meubles.length === 0 && sansCompte === true ? <EtapesVide centre arrive={tr('va.a.stock')}/> : null}
       {parPiece ? (
         <div className="n-i29-puces stp-pieces" role="toolbar" aria-label={tr('stp.pieces')} data-stp-pieces={pieces.length} data-stp-piece-vue={pieceVue == null ? 'toutes' : pieceVue || '-'}>
           <Puce className="n-i29-puce" presse={pieceVue == null} onClick={() => setPieceChoisie(null)} attrs={{ 'data-stp-piece-puce': 'toutes' }}><span className="n-i29-pilule">{tr('stp.toutes')}</span></Puce>

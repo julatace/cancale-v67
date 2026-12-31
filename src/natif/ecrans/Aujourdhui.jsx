@@ -1225,6 +1225,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           <Colonne pleine>
             <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')}
               onClick={onNav ? () => onNav('messites') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
+            <EtapesVide/>
           </Colonne>
         </Colonnes>
       </Page>

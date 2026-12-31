@@ -139,7 +139,7 @@ function StatsNouveau({ etat, onNav, sousNav = null }) {
       {etat === 'attente' ? <Natif.Attente forme="faits" n={4} colonnes={2}/>
         : etat === 'pasSu' ? <div className="ux-vide-hote" data-ux-vide=""><Natif.Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('af.stats.pasSu')} detail={tr('af.stats.pasSuDetail')}
             action={<Bouton variante="secondaire" icone="sync" data-stats-reessayer="" onClick={() => { try { window.location.reload(); } catch (_) {} }}>{tr('af.stats.reessayer')}</Bouton>}/></div>
-        : <div data-ux-vide=""><VideAccompagne ecran="stats" attrsGeste={{ 'data-stats-relier': '' }} titre={tr('af.stats.vide')} arrive={tr('va.a.stats')} onRelier={onNav ? () => onNav('messites') : null}/></div>}
+        : <div data-ux-vide=""><VideAccompagne ecran="stats" attrsGeste={{ 'data-stats-relier': '' }} ligne={tr('va.l.stats')} arrive={tr('va.a.stats')} onRelier={onNav ? () => onNav('messites') : null}/></div>}
     </div>
   );
 }

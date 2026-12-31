@@ -12,9 +12,10 @@ import './vide-accompagne.css';
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) { /* hors navigateur */ } };
 const ETAPES = [['extension', '?tab=extension'], ['ouvrir', '?tab=messites'], ['arrive', '']];
 
-export function EtapesVide({ arrive = '' }) {
+// `centre` : sous un état vide centré (les tableaux et le Stock à l'ordinateur).
+export function EtapesVide({ arrive = '', centre = false }) {
   return (
-    <div className="va-suite" data-va-etapes="3">
+    <div className={centre ? 'va-suite is-centre' : 'va-suite'} data-va-etapes="3">
       <ol className="va-etapes">
         {ETAPES.map(([k, lien], i) => {
           const corps = <><span className="va-n" aria-hidden="true">{i + 1}</span><span className="va-mots"><b>{k === 'arrive' && arrive ? arrive : tr('va.e.' + k)}</b><small>{tr('va.s.' + k)}</small></span></>;

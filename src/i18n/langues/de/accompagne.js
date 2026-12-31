@@ -65,4 +65,6 @@ export default {
   "modif.r.annonces": {"one": "{n} Anzeige", "other": "{n} Anzeigen"},
   "modif.r.comptes": {"one": "{n} Konto", "other": "{n} Konten"},
   "modif.r.prix": "Preis {a} → {b}",
+  "va.l.stats": "Deine Zahlen erscheinen hier.",
+  "va.a.tout": "Anzeigen, Verkäufe und Einkäufe kommen an",
 };
