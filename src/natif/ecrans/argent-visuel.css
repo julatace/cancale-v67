@@ -20,7 +20,9 @@
   .n-arg-recu-ligne > .n-arg-recu-chiffre { flex: 1 1 auto; min-width: min(100%, max-content); max-width: 100%; }
   .n-arg-recu-ligne > .n-agv-obj { max-width: 100%; }
   .n-arg-recu-ligne:has(> .n-agv-obj) + .n-arg-recu-note { margin-top: 10px; }
-  .n-arg-echeance { margin-bottom: 14px; }
+  .n-arg-echeance { order: -4; margin: 0 16px; }
+  .n-arg-echeance .n-groupe { margin: 0; }
+  .n-arg-echeance :is(.n-rangee-titre, .n-rangee-sous) { white-space: normal; overflow: visible; text-overflow: clip; }
   .n-agv-obj { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; min-width: 0; }
   .n-agv-obj .n-anneau-centre { font: 700 15px/1 var(--n-police); font-variant-numeric: tabular-nums; }
   .n-agv-obj-pct small { font-size: 10px; font-weight: 600; margin-left: 1px; color: var(--n-encre-2); }

@@ -48,7 +48,7 @@ export default function ObjectifDuMois({ liveStats }) {
     <div data-objectif-bloc={obj ? obj.type : ''}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: prog && !edit ? 8 : 2 }}>
         <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{prog && !edit ? tete : tr('reglages.objectif-mois.lib')}</div>
-        <Bouton variante={edit ? 'discret' : 'secondaire'} className="vrm-b-petit" data-objectif-modifier="" onClick={() => { setType(obj ? obj.type : 'ca'); setSaisie(obj ? String(obj.valeur).replace('.', ',') : ''); setEdit((e) => !e); }}>{edit ? tr('achats.annuler') : (obj ? tr('stats.modifier') : tr('stats.fixer'))}</Bouton>
+        <Bouton variante={edit ? 'discret' : 'secondaire'} className="vrm-b-petit" style={{ flex: 'none', whiteSpace: 'nowrap' }} data-objectif-modifier="" onClick={() => { setType(obj ? obj.type : 'ca'); setSaisie(obj ? String(obj.valeur).replace('.', ',') : ''); setEdit((e) => !e); }}>{edit ? tr('achats.annuler') : (obj ? tr('stats.modifier') : tr('stats.fixer'))}</Bouton>
       </div>
       {edit ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
@@ -65,8 +65,8 @@ export default function ObjectifDuMois({ liveStats }) {
         </div>
       ) : prog ? (
         <div data-objectif-valeur={prog.valeur == null ? '' : (eur ? String(Math.round(prog.valeur * 100)) : String(prog.valeur))} data-objectif-pct={prog.pct == null ? '' : prog.pct} data-objectif-partiel={prog.partiel ? '1' : undefined} data-objectif-rythme={ry ? ry.etat : undefined}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontSize: 13, color: C.muted }}>{prog.partiel ? tr('stats.moins2') : tr('stats.es')}</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 8px' }}>{/* (31 déc.) un montant à six chiffres passe à la ligne : il n'écrase plus « Tu en es à » lettre par lettre */}
+            <span style={{ fontSize: 13, color: C.muted, whiteSpace: 'nowrap' }}>{prog.partiel ? tr('stats.moins2') : tr('stats.es')}</span>
             <span className="vrm-display" style={{ fontSize: 28, fontWeight: 700, color: C.text }} title={prog.partiel ? (prog.couverture ? tr('stats.prixAchatConnu', { couverture: String(prog.couverture) }) : tr('stats.lu3', { x: String(prog.manque.join(', ')) })) : undefined}>{prog.valeur == null ? '—' : montreCourt(prog.valeur)}</span>
           </div>
           <div role="progressbar" aria-label={tr('reglages.objectif-mois.lib')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog.pct == null ? undefined : prog.pct} style={{ height: 4, background: C.card2 || C.bg, borderRadius: 999, overflow: 'hidden', marginTop: 8 }}>
@@ -89,7 +89,7 @@ export default function ObjectifDuMois({ liveStats }) {
           {prog.type === 'recu' && prog.aDater > 0 ? <p className="vrm-ac-objectif-mesure" data-objectif-a-dater={prog.aDater}>{tr('ac.obj.aDater', { n: prog.aDater })}</p> : null}
           {prog.couverture ? <div style={{ fontSize: 13, color: C.muted, marginTop: 4 }} data-objectif-couverture={prog.couverture}>{trj('stats.prixAchatConnu2', { couverture: prog.couverture })}</div> : null}
           {passes.length ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.border}` }} data-objectif-passes="">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: 8, marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.border}` }} data-objectif-passes="">
               {passes.map((m) => {
                 const v = m.x && m.x.valeur != null && m.x.couvert ? m.x.valeur : null;
                 return (

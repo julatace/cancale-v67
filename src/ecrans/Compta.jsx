@@ -4424,7 +4424,7 @@ function EcheanceJour({ declarer, montant, Icon, onNav }) {
   if (!due || !Number.isFinite(due.getTime()) || due.toDateString() !== new Date().toDateString()) return null;
   const periode = declarer.periode || (declarer.mois || []).map((ym) => { const [a, m] = String(ym).split('-').map(Number); return new Date(a, m - 1, 15).toLocaleDateString(localeCourante(), { month: 'long' }); }).join(', ');
   const sous = [tr('arg31.ech.jour'), declarer.valeur != null ? tr(declarer.partiel ? 'arg31.ech.moins' : 'arg31.ech.montant', { m: montant(declarer.valeur) }) : ''].filter(Boolean).join(' · ');
-  return <div className="n-v4-col n-arg-echeance" data-arg-echeance-jour=""><Natif.Groupe><Natif.Rangee icone={Icon ? <Icon name="receipt" size={22}/> : null} titre={tr('arg31.ech.titre', { periode })} sousTitre={sous} ton="ambre" fin="chevron" onClick={() => { if (onNav) onNav('argent_declarer'); }}/></Natif.Groupe></div>;
+  return <div className="n-arg-echeance" data-arg-echeance-jour=""><Natif.Groupe><Natif.Rangee icone={Icon ? <Icon name="receipt" size={22}/> : null} titre={tr('arg31.ech.titre', { periode })} sousTitre={sous} ton="ambre" fin="chevron" onClick={() => { if (onNav) onNav('argent_declarer'); }}/></Natif.Groupe></div>;
 }
 function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, comptesLus = true, depenses = null, aRegler = null, sansCompte = null }) {
   const liveCoque = React.useContext(LiveStatsCarte);

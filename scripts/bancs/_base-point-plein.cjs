@@ -26,7 +26,9 @@ function ajouterColis(b, { auPoint = 5, points = 0 } = {}) {
   return b;
 }
 // Des montants qui varient d'un jour à l'autre (la base de volume répète les mêmes) : pour REGARDER un graphique ou une comparaison.
-function varier(b) { const F = [1.4, 0.55, 2.1, 0.8, 1.7, 1.1, 0.35, 1.9, 0.7, 1.25, 0.95]; for (const r of b.rows) if (/_orders_(sold|purchased)$/.test(r.id)) for (const o of (r.data.payload && r.data.payload.my_orders) || []) { const t = Date.parse(o.date || ''), j = Math.floor(t / D); if (o.price && Number.isFinite(t)) o.price.amount = String(Math.round(Number(o.price.amount) * F[(j * 7 + (/purchased/.test(r.id) ? 3 : 0)) % F.length] * 2) / 2); } return b; }
+function varier(b) { const F = [1.4, 0.55, 2.1, 0.8, 1.7, 1.1, 0.35, 1.9, 0.7, 1.25, 0.95]; for (const r of b.rows) if (/_orders_(sold|purchased)$/.test(r.id)) for (const o of (r.data.payload && r.data.payload.my_orders) || []) { const t = Date.parse(o.date || ''), j = Math.floor(t / D); if (o.price && Number.isFinite(t)) o.price.amount = String(Math.round(Number(o.price.amount) * F[(j * 7 + (/purchased/.test(r.id) ? 3 : 0)) % F.length] * 2) / 2); }
+  // … et une vente d'aujourd'hui, pour que le jour en cours ait une hauteur.
+  const v = b.rows.find((r) => /_orders_sold$/.test(r.id) && r.data.payload && (r.data.payload.my_orders || []).length); if (v) { const o = v.data.payload.my_orders[0]; v.data.payload.my_orders.unshift({ ...o, transaction_id: 92000001, conversation_id: 92000501, title: 'Pull du Banc en laine L', date: iso(0.02), price: { ...o.price, amount: '96' } }); } return b; }
 const TUILE = png(256, (x, y) => (x % 32 === 0 || y % 32 === 0 ? [52, 58, 67] : [28, 31, 36]));
 const STYLE = { version: 8, sources: { banc: { type: 'raster', tiles: ['https://tiles.openfreemap.org/banc/{z}/{x}/{y}.png'], tileSize: 256, attribution: 'OpenFreeMap © OpenMapTiles © OpenStreetMap' } }, layers: [{ id: 'fond', type: 'background', paint: { 'background-color': '#1C1F24' } }, { id: 'tuiles', type: 'raster', source: 'banc' }] };
 // À poser APRÈS la garde réseau générale (Playwright prend la dernière route). `o.geo` : le délai d'une adresse ; `o.coupe()` vrai ⇒ réseau coupé.
