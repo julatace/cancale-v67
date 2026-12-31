@@ -6075,8 +6075,18 @@ const fusionLignesMemeSuivi = (m, s, { ici = null } = {}) => {
   const convs = [...new Set([m.conv, s.conv].map((v) => String(v || '').trim()).filter(Boolean))];
   // (19 déc.) Le nom de l'article que seule l'autre moitié porte (« <article> a été livré ») : la ligne réunie le garde.
   const artTitle = m.artTitle || s.artTitle || null;
-  const suivisAutres = [...new Set([...(m.suivisAutres || []), ...(s.suivisAutres || []), s.suivi && s.suivi !== m.suivi ? s.suivi : ''].filter(Boolean))];
-  return { ...m, lieu: lieuF || null, codesLus,
+  // ⚠️ (31 déc., capture iPhone de Julien : « Colis », le code, ni transporteur ni QR — « je ne savais pas où aller ») La moitié
+  // la plus « complète » (`m` : le code et l'adresse de l'e-mail Vinted « Ta commande t'attend ici ») n'a NI n° NI transporteur ;
+  // l'autre moitié du MÊME colis (réunie par SA commande : la ligne du transporteur, par le n° que Vinted donne à cet achat) les
+  // a. `...m` les perdait : le n° partait dans `suivisAutres`, le transporteur restait « autre » — la carte disait « Colis », sans
+  // logo, sans article (le n° est l'identité de l'achat, 21 déc.), alors que la date limite du transporteur était déjà là.
+  // Le colis réuni garde le n° et le transporteur de la moitié qui les PORTE ; une moitié qui a déjà les siens les garde.
+  const aUnN = (x) => /\d/.test(String((x && x.suivi) || '').replace(/\s+/g, ''));   // (les audits extraient cette fonction seule : l'aide vit dedans)
+  const sansN = !aUnN(m), sansT = !m.carrier || m.carrier === 'autre';
+  const nDeS = sansN && aUnN(s) ? s.suivi : '';
+  const tDeS = sansT && s.carrier && s.carrier !== 'autre' ? s.carrier : '';
+  const suivisAutres = [...new Set([...(m.suivisAutres || []), ...(s.suivisAutres || []), s.suivi && s.suivi !== m.suivi && s.suivi !== nDeS ? s.suivi : ''].filter(Boolean))];
+  return { ...m, ...(nDeS ? { suivi: nDeS } : {}), ...(tDeS ? { carrier: tDeS } : {}), lieu: lieuF || null, codesLus,
     // (28 déc., mailpreuve) L'e-mail du code suit le code : celui de la moitié qui le donne (jamais l'e-mail d'un autre code).
     emailCode: codeRetrait(src.code) ? (src.emailCode || null) : null,
     code: src.code || null, ...(artTitle ? { artTitle } : {}), ...(suivisAutres.length ? { suivisAutres } : {}), code2: src.code2 || (memeCode ? autre.code2 : null) || null,

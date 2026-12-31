@@ -8,5 +8,8 @@ export default {
   "r23.vers": "Etwa am {date}",
   "r23.pq.estimee": "Geschätztes Datum: {t} hält ein Paket etwa {n} Tage nach Ankunft bereit. Kein Datum angegeben.",
   "r23.leTransporteur": "der Versanddienst",
-  "r23.relier": "Verknüpfen"
+  "r23.relier": "Verknüpfen",
+  // (31 déc.) carte sans transporteur prouvé ni QR fourni : dit pas su, et le chemin vers le QR de Vinted
+  "r31.transpPasSu": "Versanddienst unbekannt",
+  "r31.ouvrirVinted": "In Vinted öffnen"
 };

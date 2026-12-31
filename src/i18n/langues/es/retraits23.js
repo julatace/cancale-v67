@@ -8,5 +8,8 @@ export default {
   "r23.vers": "Hacia el {date}",
   "r23.pq.estimee": "Fecha estimada: {t} guarda un paquete unos {n} días tras su llegada. No hay fecha escrita.",
   "r23.leTransporteur": "el transportista",
-  "r23.relier": "Vincular"
+  "r23.relier": "Vincular",
+  // (31 déc.) carte sans transporteur prouvé ni QR fourni : dit pas su, et le chemin vers le QR de Vinted
+  "r31.transpPasSu": "Transportista desconocido",
+  "r31.ouvrirVinted": "Abrir en Vinted"
 };

@@ -40,8 +40,10 @@ const conv = (tx) => `0000bbbb-0000-4000-8000-${String(tx).padStart(12, '0')}`;
 const photoDe = (tx) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="hsl(${tx % 360} 45% 55%)"/><text x="60" y="70" font-size="20" text-anchor="middle">${tx}</text></svg>`);
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';   // 1×1, ne code rien
 const EXPEDIE = "Commande expédiée et en cours d'acheminement ! ";
-const SCEN = process.env.SCENARIO || 'complet';   // complet · sans-vg (l'e-mail Vinted Go pas (encore) reçu) · sans-suivi (l'extension n'a pas lu le n°)
-function base(sombre, scen = SCEN) {
+// complet : les deux e-mails, le suivi ; avant-vg : LA CAPTURE DE JULIEN — l'e-mail Vinted est là, celui de Vinted Go pas encore (14 min),
+// le serveur suit déjà le n° que Vinted donne à l'achat ; seul : l'e-mail Vinted seul, aucun n° nulle part.
+const SCENARIOS = String(process.env.SCENARIOS || 'complet,avant-vg,seul').split(',');
+function base(sombre, scen) {
   const accounts = [{ id: 1, vinted_user_id: UID, login: 'compte_banc', domain: 'www.vinted.fr', updated_at: iso(-H), created_at: iso(-900 * H) }];
   const cap = iso(-H);
   const achat = (tx, prix) => ({ transaction_id: tx, conversation_id: conv(tx), title: TITRE, price: { amount: prix, currency_code: 'EUR' }, status: EXPEDIE,
@@ -51,7 +53,7 @@ function base(sombre, scen = SCEN) {
     { id: `harvest_${UID}_orders_sold`, data: { capturedAt: cap, payload: { my_orders: [] } } },
   ];
   // La ligne de suivi de l'extension (« journey ») : CE n° pour CETTE transaction.
-  if (scen !== 'sans-suivi') rows.push({ id: `harvest_${UID}_suivi_${TX}`, data: { n: 6, v: 1, tx: String(TX), suivi: N, source: 'journey', capturedAt: iso(-90 * M), transporteur: 'VINTEDGO-SHOP-FR',
+  if (scen !== 'seul') rows.push({ id: `harvest_${UID}_suivi_${TX}`, data: { n: 6, v: 1, tx: String(TX), suivi: N, source: 'journey', capturedAt: iso(-90 * M), transporteur: 'VINTEDGO-SHOP-FR',
     suivisVinted: N, transporteursVinted: 'VINTEDGO-SHOP-FR', suiviCourant: N, suivisLusAt: iso(-90 * M), livraison: 'point', relaisNom: ENSEIGNE,
     dernier: { t: 'Colis en transit', at: iso(-20 * H), code: 'in_transit' } } });
   // (1) l'e-mail Vinted « Commande mise à jour pour … » forme « ici » : SA conversation, le code, aucun n°, pas de limite.
@@ -59,7 +61,7 @@ function base(sombre, scen = SCEN) {
   rows.push({ id: cle, data: { type: 'suivi', carrier: 'autre', suivi: '', source: 'vinted-commande', forme: 'ici', conv: conv(TX), cleLigne: cle,
     status: 'available', statusLabel: 'Arrivé au point relais (Vinted)', subject: `Commande mise à jour pour ${TITRE}`, receivedAt: iso(-35 * M), emailAt: iso(-35 * M), arriveLe: iso(-35 * M),
     lieu: `${ENSEIGNE}, ${RUE}, ${CP} ${VILLE}`, code: CODE, code2: null, limite: null, consigne: true, qrB64: null, qrType: null, qrUrl: null, artTitle: TITRE, account: 'compte_banc' } });
-  if (scen !== 'sans-vg') {
+  if (scen === 'complet') {
     // (2) 14 min plus tard, l'e-mail Vinted Go de la consigne : CE n°, le MÊME code, le QR hébergé, la limite LUE.
     rows.push({ id: `email_track_vinted_${N}`, data: { type: 'suivi', carrier: 'vinted', suivi: N, status: 'available', statusLabel: 'Arrivé au point de retrait',
       subject: `Libère de la place dans la consigne : récupère ton colis sans attendre ! #${N}`, receivedAt: iso(-21 * M), emailAt: iso(-21 * M),
@@ -68,7 +70,7 @@ function base(sombre, scen = SCEN) {
   }
   // (3) le suivi Vinted Go de CE n° (lu par le serveur dès que l'extension a lu le n° de l'achat, AVANT l'e-mail Vinted Go) :
   // disponible, limite à l'heure, la ville seule, son pointId.
-  if (scen !== 'sans-suivi') {
+  if (scen !== 'seul') {
     rows.push({ id: `transp_vinted_${N}`, data: { v: 1, rev: 1, lu: iso(-10 * M), etat: 'disponible', fini: false, voie: 'vg-v3', suivi: N, etatAt: iso(-36 * M), lieuCp: '', lieuRue: '', lieuNom: '', lieuVille: VILLE,
       pointId: 'VG-BANC-0001', limite: jourParis(MS + 7 * J), limiteAt: iso(7 * J), limiteSure: true, source: 'serveur', carrier: 'vinted', libelle: 'Le colis est prêt à être retiré en consigne',
       essai: iso(-600e3), essaiRes: 'ok', essais: 0, evenements: [] } });
@@ -85,6 +87,7 @@ const lire = (pg) => pg.evaluate(() => {
     transpPasSu: !!c.querySelector('[data-av-transp-pas-su]'), aRelier: c.querySelector('[data-av-a-relier]') ? c.querySelector('[data-av-a-relier]').getAttribute('data-av-a-relier') : null,
     vinted: c.querySelector('[data-av-ouvrir-vinted]') ? c.querySelector('[data-av-ouvrir-vinted]').getAttribute('href') : null,
     carte: c.querySelector('[data-av-voir-carte]') ? c.querySelector('[data-av-voir-carte]').getAttribute('href') : null,
+    date: (c.querySelector('[data-av-date-bloc]') || { getAttribute: () => '' }).getAttribute('data-av-date-bloc'), vintedH: (() => { const a = c.querySelector('[data-av-ouvrir-vinted]'); return a ? a.getBoundingClientRect().height : 0; })(),
     texte: c.innerText.replace(/\s+/g, ' ').slice(0, 300) }));
   return { cartes, points: [...document.querySelectorAll('[data-av-point]')].filter(vis).length };
 });
@@ -93,9 +96,9 @@ const lire = (pg) => pg.evaluate(() => {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   const ici = process.env.BANC_URL || ICI;
   try {
-    for (const vue of (process.env.VUES ? process.env.VUES.split(',') : ['t390-sombre'])) {
+    for (const SCEN of SCENARIOS) for (const vue of (process.env.VUES ? process.env.VUES.split(',') : ['t390-sombre'])) {
       console.log(`\n── le colis Vinted Go « ici » · ${SCEN} · ${vue}`);
-      const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, base(B.VUES[vue].s));
+      const { pg, ctx, J: Jp } = await B.ouvrir(nav, vue, base(B.VUES[vue].s, SCEN));
       await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); } catch (_) {} });
       // Le QR hébergé par Vinted Go : servi ici par une image inventée (rien ne sort ; la dernière route posée passe en premier).
       await pg.route(/^https?:\/\/p\.vintedgo\.com\//i, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(PNG, 'base64') }));
@@ -110,22 +113,30 @@ const lire = (pg) => pg.evaluate(() => {
         if (el) { await el.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(400); await el.screenshot({ path: path.join(SHOTS, `vgici-${SCEN}-${vue}-carte.png`) }).catch(() => {}); }
         const ce = m.cartes.filter((c) => c.code.replace(/\s/g, '') === CODE);
         const x = ce[0] || { logo: [], titre: '', photo: '', qrSrc: '', texte: '' };
+        const lien = `https://www.vinted.fr/inbox/${conv(TX)}`;
+        dit(ce.length === 1, `${SCEN} ${vue} : le colis = UNE carte`, m.cartes);
         if (SCEN === 'complet') {
-          dit(ce.length === 1, `${vue} : le colis (e-mail Vinted + e-mail Vinted Go + suivi) = UNE carte`, m.cartes);
-          dit(x.logo.includes('vinted') && !x.transpPasSu, `${vue} : la carte dit son transporteur (Vinted Go, par le n° de l'e-mail Vinted Go)`, x);
-          dit(x.qr && /p\.vintedgo\.com\/public\/v1\/qr_codes\//.test(x.qrSrc || ''), `${vue} : le QR FOURNI par Vinted Go (jamais un QR fabriqué)`, x);
-          dit(x.titre.includes('Veste en jean') && x.photo.includes(encodeURIComponent(String(TX))), `${vue} : le titre et la photo de L'achat relié (conversation ⇒ achat ⇒ même n°)`, x);
+          dit(x.logo.includes('vinted') && !x.transpPasSu, `${SCEN} ${vue} : la carte dit son transporteur (Vinted Go, par le n° de l'e-mail Vinted Go)`, x);
+          dit(x.qr && /p\.vintedgo\.com\/public\/v1\/qr_codes\//.test(x.qrSrc || ''), `${SCEN} ${vue} : le QR FOURNI par Vinted Go (jamais un QR fabriqué)`, x);
+          dit(x.titre.includes('Veste en jean') && x.photo.includes(encodeURIComponent(String(TX))), `${SCEN} ${vue} : le titre et la photo de L'achat (même n°)`, x);
+          dit(!x.vinted, `${SCEN} ${vue} : QR fourni ⇒ pas de détour par Vinted`, x);
+        } else if (SCEN === 'avant-vg') {
+          // La capture de Julien : « Colis », le code, ni logo ni QR, « 6 j · Dernier jour jeu. 7 janv. ». Le colis réuni (l'e-mail Vinted
+          // + la ligne du transporteur de SON achat, réunis par SA commande) garde le n° et le transporteur de la moitié qui les porte.
+          dit(x.logo.includes('vinted') && !x.transpPasSu, `${SCEN} ${vue} : Vinted Go dit (le n° que Vinted donne à cet achat, suivi chez Vinted Go)`, x);
+          dit(x.titre.includes('Veste en jean') && x.photo.includes(encodeURIComponent(String(TX))), `${SCEN} ${vue} : le titre et la photo de L'achat (le n° du colis = celui de l'achat)`, x);
+          dit(!x.qr, `${SCEN} ${vue} : aucun QR fabriqué (l'e-mail Vinted Go qui le porte n'est pas arrivé)`, x);
+          dit(x.vinted === lien && x.vintedH >= 44, `${SCEN} ${vue} : « Ouvrir dans Vinted » mène à SA conversation (le QR de Vinted y est), 44 px`, x);
+          dit(x.date === 'lue', `${SCEN} ${vue} : la date limite LUE chez le transporteur reste`, x);
         } else {
-          // Aucun n° ne prouve le transporteur ni l'article : jamais deviné — « Transporteur pas su », un toucher vers Vinted ; « à relier ».
-          dit(ce.length === 1, `${vue} : une carte`, m.cartes);
-          dit(!x.logo.length && x.transpPasSu, `${vue} : « Transporteur pas su » (aucun logo deviné)`, x);
-          dit(!x.qr, `${vue} : aucun QR inventé`, x);
-          dit(!!x.vinted && /vinted\.fr\/inbox\//.test(x.vinted), `${vue} : « Ouvrir dans Vinted » mène à SA conversation (le QR de Vinted y est)`, x);
-          dit(!x.titre.includes('Veste en jean') && !x.photo, `${vue} : ni titre ni photo sans le même n° (§5)`, x);
-          dit(x.aRelier != null, `${vue} : « à relier » proposé (le n° de cet achat n'est pas lu)`, x);
+          // Aucun n° : ni transporteur ni article ne sont devinés — « Transporteur pas su », un toucher vers SA conversation Vinted.
+          dit(!x.logo.length && x.transpPasSu, `${SCEN} ${vue} : « Transporteur pas su » (aucun logo deviné)`, x);
+          dit(!x.qr, `${SCEN} ${vue} : aucun QR inventé`, x);
+          dit(x.vinted === lien && x.vintedH >= 44, `${SCEN} ${vue} : « Ouvrir dans Vinted » mène à SA conversation, 44 px`, x);
+          dit(!x.titre.includes('Veste en jean') && !x.photo, `${SCEN} ${vue} : ni titre ni photo sans le même n° (21 déc.)`, x);
         }
-        dit(!x.photo.includes(encodeURIComponent(String(TX_TEMOIN))) && x.tx !== String(TX_TEMOIN), `${vue} : jamais le témoin au même titre`, x);
-        dit(!Jp.erreurs.filter((e) => !/Service Worker registration blocked/.test(e)).length, `${vue} : aucune erreur de page`, Jp.erreurs.slice(0, 3));
+        dit(!x.photo.includes(encodeURIComponent(String(TX_TEMOIN))) && x.tx !== String(TX_TEMOIN), `${SCEN} ${vue} : jamais le témoin au même titre`, x);
+        dit(!Jp.erreurs.filter((e) => !/Service Worker registration blocked/.test(e)).length, `${SCEN} ${vue} : aucune erreur de page`, Jp.erreurs.slice(0, 3));
       } finally { await ctx.close(); }
     }
   } catch (e) { dit(false, 'le banc a rencontré une erreur', String(e && e.stack || e)); }
