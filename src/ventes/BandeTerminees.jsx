@@ -35,7 +35,7 @@ export default function BandeTerminees({ b, periode, onPeriode, enCours = false,
     <section className="vco-bande" data-vco-bande={periode} data-vco-n={b && !enCours ? String(b.n) : ''} data-vco-vendu={su && b.vendu != null ? String(b.vendu) : ''} data-vco-moyen={su && b.moyen != null ? String(b.moyen) : ''}
       data-vco-benef={su && b.benefice != null ? String(b.benefice) : ''} data-vco-couverture={su ? b.nBenefice + '/' + b.n : ''} aria-label={tr('vq.terminees')} aria-busy={enCours ? 'true' : undefined}>
       <div className="vco-bande-tete">
-        <Segmente libelle={tr('vco.periode')} valeur={periode} onChange={onPeriode} className="vco-periode" options={PERIODES_TERMINEES.map((p) => ({ cle: p, libelle: tr('vco.p' + p), attrs: { 'data-vco-periode': p } }))}/>
+        <Segmente libelle={tr('vco.periode')} valeur={periode} onChange={onPeriode} className="vco-periode" options={PERIODES_TERMINEES.map((p) => ({ cle: p, libelle: tr('vco.per.' + p), attrs: { 'data-vco-periode': p } }))}/>
       </div>
       <div className="vco-cellules">
         {cellules.map((c) => <div key={c.k} className="vco-cell" data-vco-cell={c.k}><span className="vco-lib">{c.lib}</span><span className="vco-val">{c.v}</span></div>)}
