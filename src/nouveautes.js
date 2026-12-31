@@ -49,6 +49,8 @@ export const NOUVEAUTES = Object.freeze([
   // (31 déc., v18-mails-app — Julien : « les mails peuvent être dans l'app pour tout le monde et pas dans l'extension ») L'onglet E-mails
   // du panneau est parti : la colonne ouvre cet écran ; « Litiges » reprend son rang « Remboursements et litiges ».
   { id: 'emails-dans-app', date: '2026-12-31', titre: 'Tes e-mails, tous dans l’app', phrase: 'L’extension t’y mène ; les litiges ont leur filtre.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-mail-filtre-nature="litiges"]' },
+  // (31 déc., v19-extfeuille) la feuille « L'extension » : la situation et son geste, une rangée par compte.
+  { id: 'feuille-extension', date: '2026-12-31', titre: 'Ton extension, claire en un regard', phrase: 'Touche son rond : l’état, le geste, tes comptes.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-voyant]' },
   // (31 déc., v18-relier-ext) Relier un achat à un article, aussi dans le panneau de l'extension (le compte de l'onglet).
   { id: 'relier-panneau-extension', date: '2026-12-31', titre: 'Relier aussi dans l’extension', phrase: 'Achats à gauche, articles à droite, puis « Oui ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (30 déc., lancement) Paramètres rangés : E-mails a sa catégorie, Argent et factures, le parcours Vinted Pro, la boîte e-mail
