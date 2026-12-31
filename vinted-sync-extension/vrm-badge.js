@@ -11841,7 +11841,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return o && o.etat === 'lu' ? 'plan' : 'pas-su';
   }
   // (31 déc., revue) Un site fermé ne dit plus « bientôt » ET « réessaie » : la même phrase dans les deux cas, et le geste qui sert.
-  const ouvrirVintedB9 = () => `<a class="vu-btn" data-of6-vinted href="https://www.vinted.fr/" target="_blank" rel="noopener">${esc(TU('of_site_vinted'))}</a>`;
+  const ouvrirVintedB9 = () => `<a class="vu-btn" data-of6-vinted href="https://${domaineVinted6()}/" target="_blank" rel="noopener">${esc(TU('of_site_vinted'))}</a>`;
   function siteHorsOffreHtml(e, raison) {
     // UNE ligne calme : le panneau ouvert la dit, la petite ligne de la page (vrm-offre-site.js) se retire et ne revient pas.
     try { document.documentElement.setAttribute('data-vrm-offre-panneau', '1'); const n = document.getElementById('vrm-offre-site'); if (n) n.remove(); } catch (_) {}
