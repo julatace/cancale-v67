@@ -22,6 +22,7 @@ const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const B = __dirname, EXT = process.env.BANC_EXT || path.join(B, '..', '..', 'vinted-sync-extension');
 const lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
+const CAPT = path.join(process.env.TMPDIR || require('os').tmpdir(), 'banc-ext-audit-31dec');   // les captures (jamais dans le dépôt)
 const GP = fs.readFileSync(path.join(B, 'grand-panneau.cjs'), 'utf8');
 const UIS = ['vrm-ui.js', 'vrm-mots.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-relier.js', 'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-tuto.js', 'vrm-mails-regles.js', 'vrm-mails.js', 'vrm-offres.js', 'vrm-accueil.js', 'vrm-pilule.js', 'vrm-fav-auto.js'];
 const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(
@@ -89,6 +90,7 @@ async function panneau(nav, { largeur = 1440, L = servi(), auj = null } = {}) {
     {
       const { t, R, aller } = await panneau(nav);
       const h = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, s = r.querySelector('.vh9'); return s ? { v: s.getAttribute('data-mz-vendu'), partiel: s.hasAttribute('data-vh9-partiel'), ps: s.hasAttribute('data-vh9-ps'), txt: s.innerText } : null; });
+      try { fs.mkdirSync(CAPT, { recursive: true }); await t.pg.screenshot({ path: path.join(CAPT, 'v2-accueil-ce-compte.png') }); } catch (_) {}
       dit(h && h.v === '60' && !h.partiel && !/au moins/.test(h.txt) && /Ce compte : shop_sophie/.test(h.txt) && !/Tous tes comptes/.test(h.txt), 'V2 Accueil : « 60 € » + « Ce compte : shop_sophie » (ses ventes du jour, toutes lisibles)', h);
       await aller('annonces');
       const c = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('.side6 .vj6'); return e ? { v: e.getAttribute('data-vj'), p: e.hasAttribute('data-vj-partiel'), txt: e.innerText } : null; });
@@ -143,6 +145,7 @@ async function panneau(nav, { largeur = 1440, L = servi(), auj = null } = {}) {
     {
       const { t, R } = await panneau(nav, { auj: { n: 3, ca: 150 } });
       const h = await R(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('.vh9'); return s ? { v: s.getAttribute('data-mz-vendu'), partiel: s.hasAttribute('data-vh9-partiel'), txt: s.innerText } : null; });
+      try { await t.pg.screenshot({ path: path.join(CAPT, 'v1-app-tous-ignore.png') }); } catch (_) {}
       dit(h && h.v === '60' && !/Tous tes comptes/.test(h.txt) && !/150/.test(h.txt), 'V1 le jour publié par l’app (150 €, tous comptes) n’est PAS montré : 60 € de ce compte', h);
       await t.ctx.close();
     }
