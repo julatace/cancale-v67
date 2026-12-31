@@ -38,7 +38,6 @@ function sousLigne(t) {
 }
 
 export function CoupDoeil({ b, ecarte = null, aVenir, onGo = null, nomPeriode = '' }) {
-  const owner = '';
   const [tick, setTick] = React.useState(0);
   const [ouvert, setOuvert] = React.useState('');
   React.useEffect(() => {
@@ -55,7 +54,7 @@ export function CoupDoeil({ b, ecarte = null, aVenir, onGo = null, nomPeriode = 
   }, [comptes, ecarte]);
   const C = React.useMemo(() => {
     const achats = lire(CLE_STATS_ACHATS), retirer = lire('vrm_colis_retirer'), stock = lire('vrm_stats_stock');
-    return coupDoeil({ achats: achats && (!achats.owner || !owner || achats.owner === owner) ? achats : null, retirer, aVenir, stock: stock && stock.dort ? stock : null, de: b.de, a: b.a, garde, comptes });
+    return coupDoeil({ achats, retirer, aVenir, stock: stock && stock.dort ? stock : null, de: b.de, a: b.a, garde, comptes });
   }, [b.de, b.a, garde, aVenir, comptes, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const T = C.tuiles, choisie = T.find((t) => t.cle === ouvert) || null;
   const nomPart = (p) => (p.cle === '_sans' ? tr('cg.sansAchat') : [p.compte || NOMS_SITE[p.site] || '—', p.site && p.site !== 'vinted' && p.compte ? NOMS_SITE[p.site] : ''].filter(Boolean).join(' · '));
