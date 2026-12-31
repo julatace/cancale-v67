@@ -14,7 +14,7 @@ import { lireProfilsComptes } from './lectureProfils.js';
 import { MarqueSite } from './plateformes/MarqueSite.jsx';
 import { tr, localeCourante } from './i18n/index.js';
 import { CLE_COMPTES_PRO, caEntrepriseDuMois } from './comptesEntreprise.js';   // (22 déc.) les comptes pro reliés à SON entreprise
-import { CLE_RELEVE_PRECOMPTE, CLE_RETENUES, DEBUT_PRECOMPTE, PLATEFORMES_PRECOMPTE, typesEbayDuRegistre, lireReleve, poserReleve, retirerReleve, partageMois, statsPrecompte, poserRetenue, etatRetenue, retenueDeVente, precompteCommence, moisAParis } from './urssafPrecompte.js';
+import { CLE_RELEVE_PRECOMPTE, CLE_RETENUES, DEBUT_PRECOMPTE, PLATEFORMES_PRECOMPTE, typesEbayDuRegistre, lireReleve, poserReleve, retirerReleve, partageMois, entreeDuMois, statsPrecompte, poserRetenue, etatRetenue, retenueDeVente, precompteCommence, moisAParis } from './urssafPrecompte.js';
 
 const lireBrut = () => { const v = load(CLE_RELEVE_PRECOMPTE, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
 
@@ -93,7 +93,7 @@ export function CartePrecompte({ ligne, yms = null, quand = '', dues = null, mai
   if (!commence) return null;
   const courant = moisAParis(maintenant), annee = courant.slice(0, 4), premier = DEBUT_PRECOMPTE.Vinted;
   const S = statsPrecompte({ ligne, ...ctx, annee });
-  const entreeDe = (ym) => (ligne && Array.isArray(ligne.mois) ? ligne.mois.find((m) => m && m.ym === ym) : null) || null;
+  const entreeDe = (ym) => entreeDuMois(ligne, ym);
   // Les comptes pro connus, même sans vente ce mois-là : la question se pose dès le 1er janvier.
   const pros = [...Object.entries(typesVinted || {}).filter(([, t]) => t === 'pro').map(([ref]) => ['Vinted', ref]), ...Object.entries(types || {}).filter(([, t]) => t === 'pro').map(([ref]) => ['eBay', ref])];
   const duGuide = (yms || []).filter((ym) => ym >= premier && ym <= courant), mois = duGuide.length ? duGuide : [courant];

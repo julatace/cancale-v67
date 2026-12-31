@@ -12619,8 +12619,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // de 0 h 30 n'est plus la veille sur un appareil réglé ailleurs.
       for (const l of lignes) if (l && l.ts && l.ts >= t0) { const k = jourVente(l.ts); if (!k) continue; recuJours[k] = r2((recuJours[k] || 0) + l.eur); }
       const avant = chargerPublie('vinted_urssaf_mois', null);   // (13 nov.) une publication en attente compte
-      const charge = { mois: liste, aDater: ad, ecartees: ecartees.length, sources, declare: declarables.declare, recu, recuJours, nonComptees };
-      const memeChose = avant && JSON.stringify({ mois: avant.mois, aDater: avant.aDater, ecartees: avant.ecartees, sources: avant.sources, declare: avant.declare, recu: avant.recu, recuJours: avant.recuJours, nonComptees: avant.nonComptees }) === JSON.stringify(charge);
+      // (31 déc., cotisations 2027) Les cotisations prises SANS nommer de vente (sur un virement), par compte et par mois où elles sont prises :
+      // à part, telles quelles ; un compte exclu n'y est pas. Absent quand rien n'est lu.
+      const retVir = (() => { const g = Object.entries((versements && versements.__vrmRetGlobales) || {}).filter(([u]) => !acctOff(u)); return g.length ? Object.fromEntries(g) : null; })();
+      const charge = { mois: liste, aDater: ad, ecartees: ecartees.length, sources, declare: declarables.declare, recu, recuJours, nonComptees, ...(retVir ? { retVir } : {}) };
+      const memeChose = avant && JSON.stringify({ mois: avant.mois, aDater: avant.aDater, ecartees: avant.ecartees, sources: avant.sources, declare: avant.declare, recu: avant.recu, recuJours: avant.recuJours, nonComptees: avant.nonComptees, ...(avant.retVir ? { retVir: avant.retVir } : {}) }) === JSON.stringify(charge);
       // ⚠️ (1er nov., audit A8) `at` = l'heure d'une LECTURE complète, pas d'un
       // changement. Le widget refuse une ligne de plus de 3 jours ou d'un autre
       // mois (`recuDuMoisPublie`) : sans nouvel argent, l'app ne republiait rien

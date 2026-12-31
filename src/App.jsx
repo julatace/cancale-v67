@@ -2443,7 +2443,7 @@ import { NotePaireVue } from './NotePaire.jsx';
 // ⟦→ ecrans/FeuillesRares.jsx #4⟧
 // ⟦→ ecrans/Feuilles.jsx #5⟧
 import { precomptePour, typesEbayDuRegistre, lireReleve, CLE_RELEVE_PRECOMPTE, CLE_RETENUES, PREMIER_MOIS_PRECOMPTE, montantHorsPrecompte, moisAParis, tauxEffectif } from "./urssafPrecompte.js";
-import { retenuesParTx, retenuesDuReleve } from "./retenueLue.js";   // (31 déc.) la cotisation retenue par Vinted, lue
+import { retenuesParTx, retenuesDuReleve, retenuesGlobales } from "./retenueLue.js";   // (31 déc.) la cotisation retenue par Vinted, lue
 import { typesVintedDesProfils } from "./comptePro.js";
 import { CLE_COMPTES_PRO, lireRegistre as lireRegistreComptesPro, paysDuDomaineVinted } from "./comptesEntreprise.js";
 import { CLE_QUESTIONS, estPosee as estQuestionPosee, noterPosee as noterQuestionPosee } from "./questionsPosees.js";   // (23 déc.) une question répondue ne revient jamais   // (22 déc.) Vinted comme eBay : le type LU de chaque compte
@@ -11164,7 +11164,7 @@ const fetchVersementsVinted = async () => {
       // Petites lignes projetées (§4.4) ; une source illisible se tait, les autres datent.
       // (27 déc., v18-releves) + la première vue « finalisée » de chaque vente, figée par l'extension : elle prouve l'ANNÉE (src/versementPeriode.js).
       const [releveL, convL, emailsL, vuesL] = await Promise.all([
-        lireTout('id=like.harvest_%25_releve_%25&select=id,l:data->lignes', { memo: true }).catch(() => null),   // (8 nov.) mémorisée comme les transactions
+        lireTout('id=like.harvest_%25_releve_%25&select=id,l:data->lignes,rt:data->retMois', { memo: true }).catch(() => null),   // (8 nov.) mémorisée comme les transactions
         lireTout(VERSEMENT_CONV_SELECT, { memo: true }).catch(() => null),
         lireTout(VERSEMENT_EMAIL_SELECT, { memo: true }).catch(() => null),
         lireTout(VERSEMENT_VUES_SELECT, { memo: true }).catch(() => null),
@@ -11175,7 +11175,7 @@ const fetchVersementsVinted = async () => {
       try { releve = versementsDuReleveVerifies(releveL, rows); } catch (_) { releve = null; }
       const carteV = porterVerifReleve(datesDeVersement(rows, releve, convL, emailsL), releve);
       // (31 déc., cotisations 2027) Les cotisations retenues LUES, par n° de transaction (src/retenueLue.js) : posées à côté des dates, lues par `ventesDeclarables`.
-      try { if (carteV) Object.defineProperty(carteV, '__vrmRetenues', { value: retenuesParTx([...(convL || []), ...(emailsL || []).map((x) => ({ ...x, src: 'email' })), ...retenuesDuReleve(releveL)]), enumerable: false }); } catch (_) { /* figée : rien de lu */ }
+      try { if (carteV) Object.defineProperty(carteV, '__vrmRetenues', { value: retenuesParTx([...(convL || []), ...(emailsL || []).map((x) => ({ ...x, src: 'email' })), ...retenuesDuReleve(releveL)]), enumerable: false }); if (carteV) Object.defineProperty(carteV, '__vrmRetGlobales', { value: retenuesGlobales(releveL), enumerable: false }); } catch (_) { /* figée : rien de lu */ }
       try { if (carteV) Object.defineProperty(carteV, '__vrmVues', { value: vuesFinalisees(vuesL), enumerable: false }); } catch (_) { /* figée : sans les vues */ }
       return carteV;
     } catch (_) { return null; }

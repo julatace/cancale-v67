@@ -30,6 +30,8 @@ export function fusionnerVersements(avant, lu) {
   // (31 déc.) une retenue de cotisations lue APRÈS la date : la carte neuve la porte.
   const rA = connu.__vrmRetenues, rB = lu.__vrmRetenues;
   if (rB instanceof Map && [...rB].some(([tx, x]) => { const y = rA instanceof Map ? rA.get(tx) : null; return !y || y.c !== x.c || y.taux !== x.taux; })) change = true;
+  const gB = lu.__vrmRetGlobales;   // … et une retenue globale (virement) de même : la lecture neuve fait foi
+  if (gB && typeof gB === 'object' && JSON.stringify(gB) !== JSON.stringify(connu.__vrmRetGlobales || {})) change = true;
   if (!change) return connu;
   // (14 nov., lot dates-versement) D'où vient chaque date (`__vrmSources`, `__vrmParReleve`,
   // propriétés NON énumérables de `datesDeVersement`) : la copie les perdait, et « dont N par
@@ -40,6 +42,7 @@ export function fusionnerVersements(avant, lu) {
     const v = b instanceof Map ? new Map([...(a instanceof Map ? a : []), ...b]) : b instanceof Set ? new Set([...(a instanceof Set ? a : []), ...b]) : a;
     Object.defineProperty(out, k, { value: v, enumerable: false });
   }
+  { const g = gB || connu.__vrmRetGlobales; if (g) Object.defineProperty(out, '__vrmRetGlobales', { value: g, enumerable: false }); }
   return out;
 }
 

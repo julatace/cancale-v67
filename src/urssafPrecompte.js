@@ -28,6 +28,10 @@
 //      « à vérifier » (ni couvert, ni dans le reste) et le reste devient « au moins ».
 //   5. L'assiette d'eBay (HT, frais eBay compris, datée par eBay) n'est pas le CA de VRM : les deux se montrent côte à
 //      côte, jamais soustraits l'un de l'autre.
+//   6. (31 déc., Julien : « je pense que Vinted prend par virement reçu ») Une retenue GLOBALE, qui ne nomme aucune vente (`retVir` de la
+//      ligne publiée : { uid: { ym: centimes } }), se range au mois où elle est PRISE et reste un total : jamais répartie entre les ventes,
+//      ni dite les couvrir (SA réponse le dit). Les retenues déjà lues vente par vente ce mois-là ou le mois d'avant n'y sont pas
+//      recomptées, et rien n'est plus estimé jusqu'à ce mois.
 // ════════════════════════════════════════════════════════════════════════════
 
 export const CLE_RELEVE_PRECOMPTE = 'vrm_urssaf_precompte';
@@ -170,6 +174,25 @@ export function retirerReleve(brut, ym, plateforme) {
 // Rend { concerne:false } (rien ne change) ou le partage, en centimes ; `parPlateforme` le détaille.
 // Les retenues LUES d'un compte ce mois-là (`ret` : { n, ca, c } — nombre, CA de ces ventes en euros, centimes retenus). Incohérent ⇒ rien.
 const retDe = (v, caC) => { const x = objet(v && v.ret), a = x ? centimes(x.ca) : null; return x && Number(x.n) > 0 && estCentimes(a) && estCentimes(x.c) && a <= caC + Number(x.n) && x.c <= a ? { n: Number(x.n), caC: Math.min(a, caC), c: x.c } : null; };
+// Les retenues globales par compte et par mois : ce qui DÉPASSE les retenues lues vente par vente du mois et du mois d'avant, chacune
+// ne servant qu'une fois. { uid: { par: { ym: centimes }, dernier } }.
+function virementsDe(ligne) {
+  const V = objet(ligne && ligne.retVir), out = {};
+  if (!V) return out;
+  const parVente = (uid) => Object.fromEntries((Array.isArray(ligne.mois) ? ligne.mois : []).map((m) => { const x = objet(m && m.vinted) && objet(m.vinted[uid]), r = x ? retDe(x, centimes(x.ca) || 0) : null; return [m && m.ym, r ? r.c : 0]; }));
+  for (const [uid, o] of Object.entries(V)) {
+    const yms = Object.keys(objet(o) || {}).filter((ym) => YM.test(ym) && ym >= DEBUT_PRECOMPTE.Vinted && estCentimes(o[ym]) && o[ym] > 0).sort();
+    if (!yms.length) continue;
+    const libre = parVente(uid), par = {};
+    for (const ym of yms) {
+      let c = o[ym]; const [y, m] = ym.split('-').map(Number), avant = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+      for (const k of [avant, ym]) { const pris = Math.min(c, libre[k] || 0); if (pris) { libre[k] -= pris; c -= pris; } }
+      par[ym] = c;
+    }
+    out[uid] = { par, yms, dernier: yms[yms.length - 1] };
+  }
+  return out;
+}
 function partagePlateforme(e, ym, p, typesP, releve, reglage, tauxDefaut) {
   if (ym < DEBUT_PRECOMPTE[p]) return null;
   const rel = releve && releve[ym] && releve[ym][p] ? releve[ym][p] : null;
@@ -181,16 +204,21 @@ function partagePlateforme(e, ym, p, typesP, releve, reglage, tauxDefaut) {
     for (const [ref, v] of Object.entries(det)) { const c = centimes(v && v.ca); if (estCentimes(c) && c > 0) paquets.push({ ref, caC: c, ret: retDe(v, c) }); }
     if (Math.abs(paquets.reduce((t, q) => t + q.caC, 0) - caP) > paquets.length) paquets = caP > 0 ? [{ ref: null, caC: caP }] : [];
   } else if (caP > 0) paquets = [{ ref: null, caC: caP }];
+  // Un compte dont une retenue GLOBALE est lue : son mois la montre, même sans vente payée ce mois-là.
+  const vir = p === 'Vinted' ? objet(e.vir) || {} : {};
+  for (const ref of Object.keys(vir)) if (vir[ref].c > 0 && !paquets.some((q) => q.ref === ref)) paquets.push({ ref, caC: 0, ret: null });
   const comptes = paquets.map((q) => {
+    const v = q.ref != null && vir[q.ref] ? vir[q.ref] : null;
     const type = q.ref == null ? null : (typesP === undefined ? undefined : (typesP === null ? null : (typesP[q.ref] === undefined ? null : typesP[q.ref])));
-    const et = q.ref == null ? null : etatRetenue(reglage, p, q.ref, ym);
+    let et = q.ref == null ? null : etatRetenue(reglage, p, q.ref, ym);
+    if (v && v.c > 0 && et && et.e === 'non' && et.reporte) et = null;   // « non » d'un mois d'avant, et une retenue lue depuis : la question revient
     // Ce qui est LU sur ses ventes l'emporte, puis SA réponse pour ce compte et ce mois, puis le relevé recopié (compte pro). Rien ⇒ à vérifier.
-    const statut = q.ret ? 'couvert' : type === 'particulier' ? 'particulier' : et ? (et.e === 'oui' ? 'couvert' : 'aDeclarer') : type === 'pro' ? (rel ? 'couvert' : 'aVerifier') : 'aVerifier';
+    const statut = q.ret ? 'couvert' : type === 'particulier' && !(v && v.c > 0) ? 'particulier' : et ? (et.e === 'oui' ? 'couvert' : 'aDeclarer') : type === 'pro' ? (rel ? 'couvert' : 'aVerifier') : 'aVerifier';
     // LU (`luC`) et ESTIMÉ (`estimeC`, sur le CA dont la retenue n'est pas lue) : jamais mélangés.
-    const luC = q.ret ? q.ret.c : null, resteCaC = q.caC - (q.ret ? q.ret.caC : 0);
+    const luC = q.ret || (v && v.c > 0) ? (q.ret ? q.ret.c : 0) + (v ? v.c : 0) : null, resteCaC = q.caC - (q.ret ? q.ret.caC : 0);
     const taux = q.ret && q.ret.caC > 0 ? (q.ret.c / q.ret.caC) * 100 : et && et.taux != null ? et.taux : tauxSaisi(typeof tauxDefaut === 'function' ? tauxDefaut(ym) : tauxDefaut);
-    const estimeC = statut !== 'couvert' || rel || resteCaC <= 0 ? 0 : taux == null ? null : partDe(resteCaC, taux);
-    return { plateforme: p, ref: q.ref, type, caC: q.caC, statut, ...(et ? { etat: et } : {}), ...(statut === 'couvert' ? { luC, estimeC, taux: taux == null ? null : taux } : {}) };
+    const estimeC = statut !== 'couvert' || rel || v || resteCaC <= 0 ? 0 : taux == null ? null : partDe(resteCaC, taux);
+    return { plateforme: p, ref: q.ref, type, caC: q.caC, statut, ...(et ? { etat: et } : {}), ...(v ? { virement: { c: v.c, le: v.le } } : {}), ...(statut === 'couvert' ? { luC, estimeC, taux: taux == null ? null : taux } : luC != null ? { luC } : {}) };
   });
   // Particulier seul (lu), et aucun prélèvement recopié : RIEN ne change sur cette plateforme.
   if (!rel && !comptes.some((c) => c.statut !== 'particulier')) return null;
@@ -227,7 +255,19 @@ export function partageMois({ entree, types, typesVinted, releve, reglage = null
   };
 }
 
-const moisDeLigne = (ligne) => (ligne && Array.isArray(ligne.mois) ? ligne.mois.filter((m) => objet(m) && YM.test(String(m.ym || ''))) : []);
+// Les mois de la ligne publiée, chacun avec les retenues GLOBALES qui le touchent (`vir` : { uid: { c, le } } — `c` prises ce mois-là,
+// `le` le mois de la prochaine) ; un mois sans vente mais avec une retenue existe aussi. Sans `retVir` : les mois tels quels.
+export function moisDeLigne(ligne) {
+  const L = ligne && Array.isArray(ligne.mois) ? ligne.mois.filter((m) => objet(m) && YM.test(String(m.ym || ''))) : [];
+  const V = Object.entries(virementsDe(ligne)); if (!V.length) return L;
+  const la = new Set(L.map((m) => m.ym)), plus = [...new Set(V.flatMap(([, x]) => x.yms))].filter((ym) => !la.has(ym)).map((ym) => ({ ym, n: 0, ca: 0, par: {} }));
+  return [...L, ...plus].map((m) => {
+    if (m.ym < DEBUT_PRECOMPTE.Vinted) return m;
+    const vir = Object.fromEntries(V.filter(([, x]) => m.ym <= x.dernier).map(([uid, x]) => [uid, { c: x.par[m.ym] || 0, le: x.yms.find((k) => k >= m.ym) }]));
+    return Object.keys(vir).length ? { ...m, vir } : m;
+  });
+}
+export const entreeDuMois = (ligne, ym) => moisDeLigne(ligne).find((m) => m.ym === ym) || null;
 
 // ── UNE ÉCHÉANCE (ses mois) ───────────────────────────────────────────────────────────────────────────────────
 export function resteDePeriode({ yms, ligne, types, typesVinted, releve, reglage = null, taux = null } = {}) {
@@ -273,12 +313,20 @@ export function tauxEffectif({ yms, ligne, types, typesVinted, releve, reglage =
     const c = centimes(m.ca); if (!estCentimes(c)) return null;
     const p = partageMois({ entree: m, types, typesVinted, releve, reglage, taux });
     caC += c;
-    if (!p.concerne || !(p.couvertC > 0)) { if (p.concerne && (p.etat === 'incoherent' || p.dejaPayeC !== null)) return null; cotC += partDe(c, tauxDe(m.ym)); continue; }
+    // Une retenue GLOBALE peut concerner des ventes d'un autre mois : la charge suit les VENTES (leur taux), jamais la date du virement.
+    let deja = p.concerne ? p.dejaPayeC : null, part = 0;
+    if (p.concerne) for (const x of p.comptes) {
+      if (!x.virement || (releve && releve[m.ym] && releve[m.ym][x.plateforme])) continue;
+      if (x.luC != null) deja -= x.luC;
+      if (x.statut === 'couvert') part += partDe(x.caC, x.taux != null ? x.taux : tauxDe(m.ym));
+    }
+    if (p.concerne && !p.comptes.some((x) => x.luC != null && !x.virement) && !p.comptes.some((x) => releve && releve[m.ym] && releve[m.ym][x.plateforme])) deja = null;
+    if (!p.concerne || !(p.couvertC > 0)) { if (p.concerne && (p.etat === 'incoherent' || deja !== null)) return null; cotC += partDe(c, tauxDe(m.ym)); continue; }
     if (p.etat === 'incoherent' || p.etat === 'encours' || p.estimeC === null) return null;
     // Un relevé recopié vaut pour toute la plateforme : un compte encore « à vérifier » y serait compté deux fois.
     if (Object.entries(p.parPlateforme).some(([pl, x]) => x.aVerifierC > 0 && releve && releve[m.ym] && releve[m.ym][pl])) return null;
     touche = true;
-    cotC += (p.dejaPayeC || 0) + p.estimeC + partDe(c - p.couvertC, tauxDe(m.ym));
+    cotC += (deja || 0) + part + p.estimeC + partDe(c - p.couvertC, tauxDe(m.ym));
   }
   return touche && caC > 0 ? (cotC / caC) * 100 : null;
 }
@@ -314,7 +362,9 @@ export function statsPrecompte({ ligne, types, typesVinted, releve, annee, regla
     if (!p.concerne && cotMois === null) continue;
     concerne = true;
     if (p.concerne && p.etat !== 'incoherent') { couvertC += p.couvertC; totalC += p.totalC; aVerifierC += p.aVerifierC; if (cumulEstimeC !== null) cumulEstimeC = p.estimeC === null ? null : cumulEstimeC + p.estimeC; }
-    parMois.push({ ym, cotC: cotMois, estimeC: p.concerne ? p.estimeC : 0, caEbayC: rel.eBay ? rel.eBay.caC : null,
+    // Sa cotisation est prise plus tard, sur un virement : ce mois n'est pas « sans relevé ».
+    const plusTard = p.concerne && cotMois === null && p.comptes.every((c) => c.statut === 'particulier' || (c.virement && c.virement.le > ym));
+    parMois.push({ ym, ...(plusTard ? { plusTard: true } : {}), cotC: cotMois, estimeC: p.concerne ? p.estimeC : 0, caEbayC: rel.eBay ? rel.eBay.caC : null,
       parPlateforme: Object.fromEntries(Object.entries(rel).map(([pl, x]) => [pl, x.cotC])),
       totalC: p.concerne ? p.totalC : null, couvertC: p.concerne ? p.couvertC : null, resteC: p.concerne ? p.resteC : null, aVerifierC: p.concerne ? p.aVerifierC : null });
   }
@@ -322,8 +372,8 @@ export function statsPrecompte({ ligne, types, typesVinted, releve, annee, regla
     concerne, annee: a, parMois, parPlateforme, cumulCotC, cumulEstimeC,
     // part du CA (VRM) de l'année déjà couverte par un prélèvement : null sans total (« — », jamais 0 %)
     partCouverte: totalC > 0 ? couvertC / totalC : null,
-    partiel: aVerifierC > 0 || parMois.some((m) => m.cotC === null),
-    moisSansReleve: parMois.filter((m) => m.cotC === null).map((m) => m.ym),
+    partiel: aVerifierC > 0 || parMois.some((m) => m.cotC === null && !m.plusTard),
+    moisSansReleve: parMois.filter((m) => m.cotC === null && !m.plusTard).map((m) => m.ym),
   };
 }
 

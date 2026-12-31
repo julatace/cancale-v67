@@ -12488,6 +12488,8 @@ function ligneReleve(l) {
     ref: l.entity_id != null && /^[\w-]{1,40}$/.test(String(l.entity_id)) ? String(l.entity_id) : undefined,
     tx: txDeLigneReleve(l),
     attente: l.pending === true ? true : undefined,
+    // (31 déc., cotisations 2027) La cotisation retenue que CETTE ligne porte (vente ou virement) — seulement depuis 2027, jamais devinée.
+    ret: d && String(d) >= RETENUE.RET_DEBUT ? RETENUE.retenueDansJson(l) || undefined : undefined,
   };
 }
 // Où vivent les mouvements ? `invoice_lines` à la racine (l'ancienne réponse de
@@ -12711,6 +12713,8 @@ async function storeReleve(uid, payload, domain, sourceUrl) {
         type: 'releve', uid: String(uid), mois, domain: domain || 'www.vinted.fr',
         capturedAt: new Date().toISOString(),
         nLignes: propres.length,
+        // (31 déc., cotisations 2027) Le total du mois, quand le porte-monnaie l'écrit hors des lignes : gardé tel quel (src/retenueLue.js).
+        retMois: mois >= RETENUE.RET_DEBUT.slice(0, 7) ? RETENUE.retenueDansJson(Object.assign({}, porteur, { invoice_lines: null, history: null })) || undefined : undefined,
         // 5.323 : combien de mouvements portent l'identité d'une vente (`tx`), et la
         // FORME des mouvements (noms de clés + types, jamais une valeur) — c'est ce
         // qui dira la forme réelle d'une ligne de VENTE la première fois qu'elle passe.

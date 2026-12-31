@@ -113,7 +113,7 @@ import { ArgentARevenirTuile, usePubARevenir } from '../natif/ecrans/ArgentAReve
 import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';   // (24 nov., visuel-argent) seuils en jauges, à venir en cartes
 import { useObjectifMois } from '../App.jsx';
 import { CartePrecompte, usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) cotisations prélevées par eBay (comptes pro)
-import { precomptePour, partageMois, montantHorsPrecompte, montantAComparer } from '../urssafPrecompte.js';
+import { precomptePour, partageMois, entreeDuMois, montantHorsPrecompte, montantAComparer } from '../urssafPrecompte.js';
 import { montantAPayerUrssaf, ctxPrecompte } from '../App.jsx';
 import { preleveDit } from '../exportComptable.js';
 import ObjectifDuMois from './ObjectifDuMois.jsx';   // (5 déc.) l'objectif du mois se règle dans Mois (plus dans Statistiques)
@@ -3680,7 +3680,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
   // (22 déc.) LE PRÉCOMPTE (src/urssafPrecompte.js), lu AVANT sa première lecture (audit-tdz).
   const PC = usePrecompte();
   // (22 déc.) Mois en cours avec un compte eBay PRO : à mettre de côté sur le RESTE seulement (`partageMois`) ; en lecture ⇒ « — ».
-  const pcMois = eCour ? partageMois({ entree: eCour, ...PC.ctx }) : null;
+  const pcMois = eCour ? partageMois({ entree: entreeDuMois(v, ymCour) || eCour, ...PC.ctx }) : null;
   const pcMoisIci = pcMois && pcMois.concerne ? pcMois : null;
   const caMoisADeclarer = moisCourantCA == null ? null : !pcMoisIci ? moisCourantCA : (pcMoisIci.resteC == null || pcMoisIci.etat === 'encours' ? null : pcMoisIci.resteC / 100);
   const urssafEstime = caMoisADeclarer == null ? null : aPayerUrssaf(caMoisADeclarer, TAUX_URSSAF * 100);

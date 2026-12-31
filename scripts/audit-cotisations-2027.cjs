@@ -5,6 +5,7 @@
 // suivi) et la vraie notification du serveur. Horloges FIXÉES : 31 déc. 2026, 1er janv., 1er févr., 1er avr. 2027.
 // Faits et sources : docs/passation/2026-12-31-cotisations-2027.md.
 // `--mutation=X` (doit rougir) : double · oubli · avant · melange · sans-couvert · charge-double · lu-faux · reporte-sans · acheteur
+//   · virement-double · virement-reparti · virement-mois · virement-estime · virement-couvre
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ICI = path.join(__dirname, '..'), lire = (p) => fs.readFileSync(path.join(ICI, p), 'utf8');
 const mut = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
@@ -15,9 +16,14 @@ if (mut === 'oubli') RP = muter(RP, "(et.e === 'oui' ? 'couvert' : 'aDeclarer')"
 if (mut === 'avant') { RP = muter(RP, '  if (ym < DEBUT_PRECOMPTE[p]) return null;\n', ''); RP = muter(RP, 'if (!ym || ym < DEBUT_PRECOMPTE.eBay)', 'if (!ym)'); }
 if (mut === 'melange') RP = muter(RP, 'dejaPayeC: rel ? rel.cotC : lus.length ? lus.reduce((t, c) => t + c.luC, 0) : null,', 'dejaPayeC: rel ? rel.cotC : couverts.length ? couverts.reduce((t, c) => t + (c.luC || 0) + (c.estimeC || 0), 0) : null,');
 if (mut === 'sans-couvert') RP = muter(RP, "type === 'pro' ? (rel ? 'couvert' : 'aVerifier') : 'aVerifier';", "type === 'pro' ? 'couvert' : 'aVerifier';");
-if (mut === 'charge-double') RP = muter(RP, 'cotC += (p.dejaPayeC || 0) + p.estimeC + partDe(c - p.couvertC, tauxDe(m.ym));', 'cotC += (p.dejaPayeC || 0) + p.estimeC + partDe(c, tauxDe(m.ym));');
+if (mut === 'charge-double') RP = muter(RP, 'cotC += (deja || 0) + part + p.estimeC + partDe(c - p.couvertC, tauxDe(m.ym));', 'cotC += (deja || 0) + part + p.estimeC + partDe(c, tauxDe(m.ym));');
 if (mut === 'lu-faux') RL = muter(RL, 'if (t != null && Math.abs(c - (prixC * t) / 100) > 1.5) return null;', '');
 if (mut === 'reporte-sans') RP = muter(RP, "if (m !== ym && x.e === 'sans') return null;", '');
+if (mut === 'virement-double') RP = muter(RP, 'libre[k] -= pris; c -= pris;', '');
+if (mut === 'virement-reparti') RP = muter(RP, '{ c: x.par[m.ym] || 0, le:', '{ c: Math.round(Object.values(x.par).reduce((a, b) => a + b, 0) / 2), le:');
+if (mut === 'virement-mois') RL = muter(RL, "ym = r && r.c > 0 ? moisParis(l.date) : ''", "ym = r && r.c > 0 ? m[2] : ''");
+if (mut === 'virement-estime') RP = muter(RP, '|| rel || v || resteCaC', '|| rel || resteCaC');
+if (mut === 'virement-couvre') RP = muter(RP, "const statut = q.ret ? 'couvert'", "const statut = q.ret || (v && v.c > 0) ? 'couvert'");
 if (mut === 'acheteur') BG = muter(BG, "if (!m || !/^(?:action|status)_message$/.test(String(m.entity_type || '')) || !m.entity", 'if (!m || !m.entity');
 const tP = path.join(ICI, 'src', `.audit-c27-p-${process.pid}.mjs`), tL = path.join(ICI, 'src', `.audit-c27-l-${process.pid}.mjs`);
 fs.writeFileSync(tP, RP); fs.writeFileSync(tL, RL);
@@ -48,6 +54,10 @@ const dit = (ok, l, d) => { n++; if (!ok) ko++; if (!ok || process.argv.includes
       dit(X.retenueDeConversation(conv('2026-12-31T22:00:00+01:00', [sys])) === null, 'extension : avant le 1er janvier 2027 (jour de Paris), rien n’est lu');
       const tx = (o) => ({ transaction: { id: 77, status: 450, user_side: 'seller', status_updated_at: '2027-01-01T00:10:00+01:00', offer: { price: { amount: '40.0', currency_code: 'EUR' } }, social_contributions: { amount: 6, rate: 15 }, ...o } });
       dit(X.retenueDeTransaction(tx({})).r.c === 600 && X.retenueDeTransaction(tx({ status: 230 })) === null && X.retenueDeTransaction(tx({ user_side: 'buyer' })) === null, 'extension : détail d’une vente finalisée ; pas un achat, pas une vente en cours');
+      { const r0 = BG.indexOf('const TX_RELEVE = '), r1 = BG.indexOf('// Où vivent les mouvements ?', r0), LR = vm.runInNewContext(`${b.texte}\n${BG.slice(r0, r1)}\nligneReleve`, { JSON, Math, Set, String, Number, Array, Object, isFinite, parseFloat });
+        const v = (date) => LR({ id: 'v1', date, amount: { amount: '-525.6', currency_code: 'EUR' }, entity_type: 'payout', entity_id: 5, title: 'Virement FR76…', payout: { social_contributions: { withheld: { amount: '74.40', currency_code: 'EUR' } } } });
+        const x = v('2027-02-03T09:00:00+01:00'); dit(J(x.ret) === J({ c: 7440, taux: null }) && x.tx === undefined && !J(x).includes('FR76') && v('2026-12-31T09:00:00+01:00').ret === undefined, 'extension : la cotisation portée par une ligne de VIREMENT est lue telle quelle (ni libellé, ni IBAN) ; rien avant 2027', x);
+        dit(/retMois: mois >= RETENUE\.RET_DEBUT/.test(BG) && !/fetch|requeteVinted/.test(BG.slice(BG.indexOf('async function storeReleve('), BG.indexOf("noterDiag(ok === false ? 'releve_ecriture_ratee'"))), 'extension : le total du mois est gardé, en lecture seule, sans requête de plus'); }
       dit((BG.match(/await retenueAuPassage\(/g) || []).length >= 5, 'extension : la retenue est cherchée partout où un détail de vente est rangé'); }
     dit(L.retenuesParTx([{ tx: '1', r: { c: 600, taux: null } }, { tx: '1', r: { c: 600, taux: 15 } }, { tx: '2', r: { c: 5 } }, { tx: '2', r: { c: 6 } }]).size === 1, 'deux lectures d’accord = une retenue ; en désaccord ⇒ pas su');
     // ── 3. LES VENTES : vendue en décembre, payée en janvier ; remboursée après retenue ─────────────────────────────
@@ -123,6 +133,29 @@ const dit = (ok, l, d) => { n++; if (!ok) ko++; if (!ok || process.argv.includes
     const tE = M.tauxEffectif({ yms: ['2027-01'], ligne: ligne([jan], f1), ...base, reglage: rep('Vinted:222', '2027-01', 'oui', 12.4) }); dit(Math.abs(tE - 12.4) < 0.001, 'bénéfice : au même taux, le taux effectif EST ce taux', tE);
     const tLu = M.tauxEffectif({ yms: ['2027-01'], ligne: ligne([retJ], f1), ...base }); dit(Math.abs(tLu - ((6000 + 3000 + 1240) / 70000) * 100) < 1e-9, 'bénéfice : la cotisation LUE (15 %) remplace la part estimée de ces ventes, le reste au taux des réglages', tLu);
     dit(M.tauxEffectif({ yms: ['2026-12'], ligne: ligne([dec], j1), ...base, reglage: g }) === null && M.tauxEffectif({ yms: ['2027-01'], ligne: ligne([jan], f1), ...base }) === null, 'bénéfice : 2026, ou rien de prélevé ⇒ aucun taux effectif (le taux des réglages, comme avant)');
+    // ── 7. LA RETENUE GLOBALE, SUR UN VIREMENT : un total du mois où elle est prise, jamais réparti, jamais compté deux fois ─────────
+    { const rel = (ym, l, rt) => ({ id: `harvest_222_releve_${ym}`, l, ...(rt ? { rt } : {}) }), vire = { id: 'v1', date: '2027-02-03T09:00:00+01:00', montant: -525.6, devise: 'EUR', quoi: 'payout', ret: { c: 7440, taux: null } };
+      const GL = L.retenuesGlobales([rel('2027-02', [vire, { id: 'x', date: '2027-02-04', montant: 40, quoi: 'transaction', tx: '9', ret: { c: 600, taux: 15 } }]), rel('2027-01', [vire])]);
+      dit(J(GL) === J({ 222: { '2027-02': 7440 } }), 'virement de février qui réunit des ventes de janvier ⇒ un total, en FÉVRIER ; relu dans deux relevés, compté une fois ; la ligne d’une vente n’y est pas', GL);
+      dit(J(L.retenuesGlobales([rel('2027-02', [{ id: 'm', date: '2027-01-31T23:30:00Z', montant: -5, quoi: 'social_contribution' }, { id: 'n', date: '2026-12-31T22:00:00Z', montant: -5, quoi: 'social_contribution' }, { id: 'p', date: '2027-02-05', montant: -300, quoi: 'payout' }])])) === J({ 222: { '2027-02': 500 } }), 'le mois est celui de Paris ; 2026 n’est pas lu ; un virement sans cotisation écrite ne dit rien');
+      dit(J(L.retenuesGlobales([rel('2027-02', [vire], { c: 7440, taux: null })])) === J({ 222: { '2027-02': 7440 } }), 'le total du mois et sa ligne disent la même chose : jamais additionnés');
+      dit(J(L.retenuesDuReleve([rel('2027-02', [{ tx: '9', date: '2027-02-04', montant: 40, quoi: 'transaction', ret: { c: 600, taux: 15 } }])])) === J([{ tx: '9', src: 'releve', r: { c: 600, taux: 15 } }]), 'la même lecture sur la ligne d’UNE vente ⇒ par vente');
+      const janV = E('2027-01', { 222: { n: 3, ca: 600 } }), oui = rep('Vinted:222', '2027-01', 'oui'), liV = { ...ligne([janV], f1), retVir: GL }, per = (yms, li, reglage) => M.resteDePeriode({ yms, ligne: li, ...base, reglage });
+      const sJ = per(['2027-01'], liV, oui), sF = per(['2027-02'], liV, oui), sT = per(['2027-01', '2027-02', '2027-03'], liV, oui);
+      dit(sJ.dejaPayeC === null && sJ.estimeC === 0 && sJ.couvertC === 60000 && sF.dejaPayeC === 7440 && sF.totalC === 0 && sT.dejaPayeC === 7440 && sT.estimeC === 0 && sT.totalC === 60000 && sT.resteC === 0, 'janvier : rien d’estimé en plus ; février : 74,40 € pris, sans vente ; le trimestre : 74,40 € UNE fois, 600 € de ventes intactes', { sJ, sF, sT });
+      const q = per(['2027-01'], liV, null); dit(q.aVerifierC === 60000 && q.couvertC === 0, 'un total ne dit pas QUELLES ventes il couvre : sans SA réponse, elles restent « à vérifier »', q);
+      const q2 = per(['2027-01'], { ...liV, retVir: { 222: { '2027-01': 7440 } } }, null); dit(q2.aVerifierC === 60000 && q2.dejaPayeC === 7440, '… même prise le même mois : le montant lu se montre, les ventes attendent SA réponse', q2);
+      // Les deux formes à la fois : le total du virement et les retenues de chaque vente sont le même argent.
+      const janL = E('2027-01', { 222: { n: 3, ca: 600, ret: { n: 3, ca: 600, c: 7440 } } }), d2 = per(['2027-01', '2027-02'], { ...ligne([janL], f1), retVir: GL }, null);
+      dit(d2.dejaPayeC === 7440, 'retenues lues vente par vente en janvier ET total sur le virement de février : 74,40 €, pas 148,80 €', d2);
+      const janP = E('2027-01', { 222: { n: 3, ca: 600, ret: { n: 2, ca: 400, c: 4960 } } }), d3 = per(['2027-01', '2027-02'], { ...ligne([janP], f1), retVir: GL }, null);
+      dit(d3.dejaPayeC === 7440 && d3.estimeC === 0, 'deux ventes lues sur trois : le virement n’ajoute que ce qui dépasse, la troisième n’est plus estimée', d3);
+      const fevA = E('2027-03', { 222: { n: 1, ca: 100 } }), d4 = per(['2027-03'], { ...ligne([janV, fevA], a1), retVir: GL }, oui); dit(d4.estimeC === 1240 && d4.dejaPayeC === null, 'après le dernier virement lu, l’estimation reprend', d4);
+      const non = rep('Vinted:222', '2027-01', 'non'), d5 = per(['2027-02'], { ...ligne([E('2027-02', { 222: { n: 1, ca: 300 } })], a1), retVir: GL }, non); dit(d5.aVerifierC === 30000 && d5.resteC === 0, '« pas concerné » en janvier, une retenue lue en février : la question revient', d5);
+      const te = M.tauxEffectif({ yms: ['2027-01', '2027-02'], ligne: liV, ...base, reglage: oui }); dit(Math.abs(te - 12.4) < 1e-9, 'bénéfice : la charge suit les ventes, une fois (12,4 %), quelle que soit la date du virement', te);
+      const st = M.statsPrecompte({ ligne: liV, ...base, reglage: oui, annee: '2027' }); dit(st.cumulCotC === 7440 && st.cumulEstimeC === 0 && !st.partiel, 'cumul de l’année : 74,40 € lus, rien en double', st);
+      dit(M.moisDeLigne(ligne([dec, janV], f1)).every((m) => !m.vir) && J(per(['2026-12'], { ...ligne([dec], j1), retVir: GL }, oui)) === J({ concerne: false }), 'sans virement lu, les mois sont tels quels ; décembre 2026 n’est jamais touché');
+      dit(J(liV.mois[0]) === J(janV), 'le CA du mois et le « Reçu » ne bougent pas : la retenue vit à côté'); }
     // Le suivi : déclarer le reste n'est pas un oubli.
     const mh = M.montantHorsPrecompte({ montant: { ca: 750, apayer: 93, partiel: false }, precompte: M.resteDePeriode({ yms: ['2027-01'], ligne: ligne([jan], f1), ...base, reglage: g }), payer: R.aPayerUrssaf, taux: 12.4 }); dit(mh.ca === 150 && mh.apayer === 18.6, 'une échéance à payer (clôture, carte, suivi) : le reste seul');
     const intact = { ca: 5, apayer: 1, partiel: false }; dit(M.montantHorsPrecompte({ montant: intact, precompte: { concerne: false } }) === intact, 'rien de prélevé : le montant est LE MÊME objet');

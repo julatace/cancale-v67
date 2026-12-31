@@ -96,8 +96,35 @@ export function retenuesParTx(lignes) {
 export function retenuesDuReleve(releves) {
   const out = [];
   for (const R of (Array.isArray(releves) ? releves : [])) for (const l of (R && Array.isArray(R.l) ? R.l : [])) {
-    if (!l || l.tx == null || l.attente || (l.devise && l.devise !== 'EUR') || !(Number(l.montant) < 0)) continue;
-    if (RET_CLE.test(`${l.quoi || ''} ${l.type || ''}`)) out.push({ tx: l.tx, src: 'releve', r: { c: Math.round(-Number(l.montant) * 100), taux: null } });
+    const r = l && l.tx != null ? retenueDeLigne(l) : null;
+    if (r) out.push({ tx: l.tx, src: 'releve', r });
   }
+  return out;
+}
+// Ce qu'une ligne du porte-monnaie dit avoir retenu : la ligne EST la cotisation (sa nature en parle, un débit), ou elle la porte (`ret`,
+// lu par l'extension sur une ligne de vente ou de virement). { c, taux } ou null.
+function retenueDeLigne(l) {
+  if (!l || l.attente || (l.devise && l.devise !== 'EUR')) return null;
+  if (RET_CLE.test(`${l.quoi || ''} ${l.type || ''}`)) return Number(l.montant) < 0 ? { c: Math.round(-Number(l.montant) * 100), taux: null } : null;
+  const c = l.ret && l.ret.c;
+  return Number.isSafeInteger(c) && c >= 0 ? { c, taux: l.ret.taux == null ? null : l.ret.taux } : null;
+}
+// ── LA RETENUE GLOBALE (31 déc., Julien : « je pense que Vinted prend par virement reçu ») ───────────────────────────────────────
+// Une cotisation prise sans nommer de vente (sur un virement, ou le total du mois) : gardée TELLE QUELLE, au mois de Paris où elle est
+// PRISE, par compte ; jamais répartie entre des ventes. Le total du mois (`rt`) et la somme de ses lignes sont la même chose : le plus
+// grand des deux, jamais les deux. La même ligne relue dans deux relevés ne compte qu'une fois. Rend { uid: { 'AAAA-MM': centimes } }.
+const moisParis = (d) => { const s = String(d || ''); if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.slice(0, 7); const t = Date.parse(s); return Number.isFinite(t) ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)).slice(0, 7) : ''; };
+export function retenuesGlobales(releves) {
+  const out = {}, vus = new Set(), debut = RET_DEBUT.slice(0, 7);
+  const poser = (uid, ym, f) => { if (ym < debut) return; const u = out[uid] || (out[uid] = {}); u[ym] = f(u[ym] || 0); };
+  const L = (Array.isArray(releves) ? releves : []).map((R) => ({ R, m: /^harvest_(\d+)_releve_(\d{4}-\d{2})$/.exec(String((R && R.id) || '')) })).filter((x) => x.m);
+  for (const { R, m } of L) for (const l of (Array.isArray(R.l) ? R.l : [])) {
+    const r = l && l.tx == null ? retenueDeLigne(l) : null, ym = r && r.c > 0 ? moisParis(l.date) : '';
+    if (!ym) continue;
+    const k = `${m[1]}|${l.id != null ? l.id : `${l.date}|${l.montant}|${l.quoi || ''}|${l.ref || ''}`}`;
+    if (vus.has(k)) continue; vus.add(k);
+    poser(m[1], ym, (c) => c + r.c);
+  }
+  for (const { R, m } of L) if (Number.isSafeInteger(R.rt && R.rt.c) && R.rt.c > 0) poser(m[1], m[2], (c) => Math.max(c, R.rt.c));
   return out;
 }
