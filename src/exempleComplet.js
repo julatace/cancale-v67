@@ -97,7 +97,7 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
     fiches[item].buyFromId = String(acheter(uid, { ...a, taille, prix: cout(prix), t: jour(j + 11, 13 + (i % 6)), ph }));
     if (statut === FINAL) { const m = new Date(verse), ym = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`; (parMois[ym] = parMois[ym] || []).push(['vinted:' + tx, prix]); }
     if (aEnvoyer || enRoute) attente[uid] += prix; else if (j < 9) dispo[uid] += prix;
-    if (aEnvoyer) bordereaux.push({ id: `email_bord_${tx}`, data: { transaction: String(tx), filename: `bordereau-${tx}.pdf`, pdfB64: pdfExemple(i + 1), suivi: String(61840001 + i), modele: a.titre, account: LOGIN[uid], receivedAt: iso(Math.min(now, t + 600000)), dateLimite: new Date(minuit(-4 - i)).toLocaleDateString('fr-FR') + ' 23 h 59', type: 'vinted', transporteur: 'mondialrelay' } });
+    if (aEnvoyer) bordereaux.push({ id: `email_bord_${tx}`, data: { transaction: String(tx), filename: `bordereau-${tx}.pdf`, pdfB64: pdfExemple(i + 1), suivi: String(61840001 + i), modele: a.titre, account: LOGIN[uid], receivedAt: iso(Math.min(now, t + 600000)), dateLimite: new Date(minuit(-6 + i)).toLocaleDateString('fr-FR') + ' 23 h 59', type: 'vinted', transporteur: 'mondialrelay' } });
   });
   // Les N° des annonces suivent ceux des articles vendus (jamais un N° redonné, §5).
   listes.forEach((l) => { const uid = l.id.split('_')[1]; l.data.payload.items.forEach((x) => {

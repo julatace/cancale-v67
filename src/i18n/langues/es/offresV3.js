@@ -65,7 +65,6 @@ export default {
   "o3.ill.vendu": "Vendido",
   "o3.ill.achete": "Comprado",
   "o3.ill.frais": "Gastos",
-  "o3.ill.decembre": "Diciembre",
   "o3.ill.aDeclarer": "a declarar",
   "o3.ill.exemple": "Ejemplo",
   "o3.coup.titre": "De un vistazo",

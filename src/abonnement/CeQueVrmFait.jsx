@@ -1,11 +1,12 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  « CE QUE VRM FAIT POUR TOI » — une grille de cartes, un petit écran de l'app dans chacune (26 déc. 2026, accueil et /tarifs)
 // ════════════════════════════════════════════════════════════════════════════
-//  Les petits écrans sont DESSINÉS (aucune photo, aucune donnée réelle, aucun fichier à télécharger) avec des articles d'exemple.
+//  Les petits écrans sont DESSINÉS (aucune donnée réelle) avec des articles d'exemple : un nom de modèle et SA
+//  photo (public/exemple/, 1 à 3 Ko, demandée à l'approche — 1er janv. : les carrés gris vides ne montraient rien).
 //  Chaque carte dit dans quelle offre elle s'ouvre : lu de la règle du serveur (`DROITS`, catalogueOffres.js), jamais écrit à la main.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { tr, ajouterTextes } from '../i18n/index.js';
+import { tr, ajouterTextes, localeCourante } from '../i18n/index.js';
 import { DROITS, OFFRES_VENDUES } from './catalogueOffres.js';
 import fr from '../i18n/langues/fr/offresV3.js';
 import en from '../i18n/langues/en/offresV3.js';
@@ -28,10 +29,13 @@ const D = {
   coche: 'm5 12.5 4.2 4.2L19 7',
 };
 // Des NOMS DE MODÈLES (pas des phrases à traduire), génériques.
-const EX = Object.freeze(['Air Max 90', 'Levi’s 501', 'Sac Pliage', 'Dunk Low']);
+const EX = Object.freeze(['Air Max 90', 'Samba OG', 'Puma Suede', 'Dunk Low']);
+const PHOTOS = Object.freeze({ 'Air Max 90': 'nike-air-max-90-blanche', 'Samba OG': 'adidas-samba-og-blanche', 'Puma Suede': 'puma-suede-noire', 'Dunk Low': 'nike-dunk-low-noire-blanche' });
+// Le mois à déclarer = le mois dernier, dans la langue de la page : vrai toute l'année (« Décembre » était écrit en dur).
+const moisADeclarer = (d = new Date()) => { const m = new Intl.DateTimeFormat(localeCourante(), { month: 'long' }).format(new Date(d.getFullYear(), d.getMonth() - 1, 1)); return m.charAt(0).toUpperCase() + m.slice(1); };
 
 const Rangee = ({ titre, meta, droite, pale = false }) => (
-  <div className="cf-r" data-pale={pale ? '' : undefined}><span className="cf-v"/><span className="cf-l"><b>{titre}</b><i>{meta}</i></span>{droite}</div>
+  <div className="cf-r" data-pale={pale ? '' : undefined}><img className="cf-v" src={`/exemple/${PHOTOS[titre]}-120.webp`} alt="" width="32" height="32" loading="lazy" decoding="async"/><span className="cf-l"><b>{titre}</b><i>{meta}</i></span>{droite}</div>
 );
 const Pastille = ({ d, children }) => <span className="cf-p"><Ic d={d} t={13}/>{children}</span>;
 
@@ -41,24 +45,24 @@ const ECRANS = {
     <div className="cf-bord"><span className="cf-barres"/><span className="cf-lignes"><i/><i/><i/></span><span className="cf-n">N° 124</span></div>
   </>),
   numeros: () => (<>
-    {[[EX[0], 'N° 124'], [EX[1], 'N° 125'], [EX[2], 'N° 126']].map(([a, num], i) => <Rangee key={num} titre={a} meta={['43', 'W32', 'M'][i]} droite={<span className="cf-n">{num}</span>} pale={i === 2}/>)}
+    {[[EX[0], 'N° 124'], [EX[1], 'N° 125'], [EX[2], 'N° 126']].map(([a, num], i) => <Rangee key={num} titre={a} meta={['43', '40', '41'][i]} droite={<span className="cf-n">{num}</span>} pale={i === 2}/>)}
   </>),
   favoris: () => (<>
     <Rangee titre={EX[3]} meta={'42 · 80\u00a0€'} droite={<Pastille d={D.coeur}>{tr('o3.ill.offre')}</Pastille>}/>
-    <Rangee titre={EX[1]} meta={'W32 · 35\u00a0€'} droite={<Pastille d={D.coeur}>{tr('o3.ill.offre')}</Pastille>}/>
-    <Rangee titre={EX[2]} meta={'M · 45\u00a0€'} droite={<i className="cf-h">14:06</i>} pale/>
+    <Rangee titre={EX[1]} meta={'40 · 35\u00a0€'} droite={<Pastille d={D.coeur}>{tr('o3.ill.offre')}</Pastille>}/>
+    <Rangee titre={EX[2]} meta={'41 · 45\u00a0€'} droite={<i className="cf-h">14:06</i>} pale/>
   </>),
   repub: () => (<>
     <Rangee titre={EX[0]} meta={'43 · 65\u00a0€'} droite={<Pastille d={D.repub}>{tr('o3.ill.republiee')}</Pastille>}/>
     <Rangee titre={EX[3]} meta={'42 · 80\u00a0€'} droite={<i className="cf-h">14:02</i>}/>
-    <Rangee titre={EX[1]} meta={'W32 · 35\u00a0€'} droite={<i className="cf-h">14:19</i>} pale/>
+    <Rangee titre={EX[1]} meta={'40 · 35\u00a0€'} droite={<i className="cf-h">14:19</i>} pale/>
   </>),
   benef: () => (
     <div className="cf-chiffre"><small>{EX[0]} · {tr('o3.ill.benef')}</small><b>{'+23,40\u00a0€'}</b>
       <div className="cf-calc">{[['vendu', '65,00'], ['achete', '−32,00'], ['frais', '−9,60']].map(([mot, v]) => <span key={mot}><i>{tr('o3.ill.' + mot)}</i>{v}</span>)}</div></div>
   ),
   compta: () => (
-    <div className="cf-chiffre"><small>{tr('o3.ill.decembre')} · {tr('o3.ill.aDeclarer')}</small><b>{'2\u202f664\u00a0€'}</b>
+    <div className="cf-chiffre"><small>{moisADeclarer()} · {tr('o3.ill.aDeclarer')}</small><b>{'2\u202f664\u00a0€'}</b>
       <div className="cf-hist" aria-hidden="true">{[34, 52, 41, 68, 59, 100].map((h) => <i key={h} style={{ height: h + '%' }}/>)}</div></div>
   ),
 };
