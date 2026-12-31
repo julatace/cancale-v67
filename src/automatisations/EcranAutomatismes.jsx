@@ -217,6 +217,8 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
                 : (t && t.ligne) || effetTexte(a, e);
               const geste = fo.ferme ? tr('acc.voirOffre') : a.sorte === 'lien' ? tr('acc.ouvrir') : tr('acc.regler');
               const vivantRepete = vivant === tr('ac.a.' + a.cle + '.court');
+              // Éteinte et rien à raconter (ni geste du jour, ni arrêt) ⇒ une seule rangée : « 0 article avec un prix mini » n'apprend rien tant qu'elle ne tourne pas.
+              const uneRangee = vivantRepete || (!fo.ferme && e.actif === false && !(Number(nJour) > 0) && !(t && t.r.arret));
               const valeurEtat = a.sorte === 'fixe' ? tr('ac.v.toujours') : a.sorte === 'serveur' && e.actif === null ? '—' : a.sorte === 'suit' ? (e.actif === true ? tr('auto.e.on') : e.actif === false ? tr('auto.e.off') : '—') : null;
               return (
                 <Groupe key={a.cle} className="n-auto-carte" attrs={{ 'data-auto-carte': a.cle, 'data-auto-ferme': fo.ferme ? (fo.cible || 'pro') : undefined }}>
@@ -226,13 +228,13 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
                     fin={reglable || fo.ferme ? null : 'chevron'}
                     interrupteur={reglable ? { actif: e.actif === true, onChange: (v) => basculer(a, v), libelle: tr('ac.a.' + a.cle + '.t'), attrs: { 'data-auto-switch': a.cle } } : null}
                     onClick={fo.ferme ? () => ouvrirOffres(fo.cible || 'pro') : ouvrir}
-                    attrs={{ 'data-auto-cle': a.cle, 'data-auto-regler-cle': vivantRepete ? a.cle : undefined, 'data-auto-etat-a': fo.ferme ? 'off' : e.actif === true ? 'on' : e.actif === false ? 'off' : 'passu', 'data-auto-sorte': a.sorte, 'data-auto-choisie': ordi && aGuide && aGuide.cle === a.cle ? '' : undefined,
+                    attrs={{ 'data-auto-cle': a.cle, 'data-auto-regler-cle': uneRangee ? a.cle : undefined, 'data-auto-etat-a': fo.ferme ? 'off' : e.actif === true ? 'on' : e.actif === false ? 'off' : 'passu', 'data-auto-sorte': a.sorte, 'data-auto-choisie': ordi && aGuide && aGuide.cle === a.cle ? '' : undefined,
                       'data-auto-trace': t ? t.cle : undefined,
                       'data-auto-dernier': !t ? undefined : t.r.dernier === undefined ? 'lecture' : t.r.dernier === null ? 'passu' : t.r.dernier === false ? 'rien' : String(t.r.dernier.at || ''),
                       'data-auto-arret': t && t.r.arret ? (t.r.arret.raison || 'autre') : undefined }}/>
                   {/* (31 déc., revue, constat 12) Rien de vivant à dire ⇒ pas de seconde rangée : la carte entière ouvre déjà son réglage. Avant, « Régler »
                       se répétait trente fois et la liste faisait le double de sa hauteur. */}
-                  {vivantRepete ? null : <Rangee titre={vivant} lignes={2} valeur={geste} fin="chevron"
+                  {uneRangee ? null : <Rangee titre={vivant} lignes={2} valeur={geste} fin="chevron"
                     icone={Icon ? <Icon name={fo.ferme ? 'lock' : t && t.r.arret ? 'sleep' : 'curseurs'} size={18}/> : null}
                     onClick={fo.ferme ? () => ouvrirOffres(fo.cible || 'pro') : ouvrir}
                     className="n-auto-vivant" attrs={{ 'data-auto-regler-cle': a.cle, 'data-auto-jour-n': nJour != null ? String(nJour) : undefined }}/>}

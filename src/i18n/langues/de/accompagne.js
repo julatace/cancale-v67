@@ -62,4 +62,7 @@ export default {
   "gx.dit.reste": "Was dir bleibt",
   "gx.dit.pour100": "je 100 € Verkauf",
   "gx.dit.sansPrix": "Einkaufspreise noch nicht bekannt",
+  "modif.r.annonces": {"one": "{n} Anzeige", "other": "{n} Anzeigen"},
+  "modif.r.comptes": {"one": "{n} Konto", "other": "{n} Konten"},
+  "modif.r.prix": "Preis {a} → {b}",
 };

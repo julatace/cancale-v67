@@ -62,4 +62,7 @@ export default {
   "gx.dit.reste": "What you keep",
   "gx.dit.pour100": "per €100 sold",
   "gx.dit.sansPrix": "Purchase prices not known yet",
+  "modif.r.annonces": {"one": "{n} listing", "other": "{n} listings"},
+  "modif.r.comptes": {"one": "{n} account", "other": "{n} accounts"},
+  "modif.r.prix": "price {a} → {b}",
 };

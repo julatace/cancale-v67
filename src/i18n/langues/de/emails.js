@@ -86,7 +86,7 @@ export default {
   "emails.ca2": "Und wenn es das nicht ist?",
   "emails.eMailsVrm": "Deine E-Mails, was VRM daraus gemacht hat",
   "emails.eMails2": "Deine E-Mails, einzeln",
-  "emails.plusRecentAbord": "Neueste zuerst. In Bernstein: etwas zu tun.",
+  "emails.plusRecentAbord": "Neueste zuerst. Fett: etwas zu tun.",
   "emails.filtrerEMails": "E-Mails filtern",
   "emails.type": "Typ",
   "emails.compteAdresse": "Konto / Adresse",

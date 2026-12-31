@@ -62,4 +62,7 @@ export default {
   "gx.dit.reste": "Quello che ti resta",
   "gx.dit.pour100": "ogni 100 € venduti",
   "gx.dit.sansPrix": "Prezzi di acquisto non ancora noti",
+  "modif.r.annonces": {"one": "{n} annuncio", "other": "{n} annunci"},
+  "modif.r.comptes": {"one": "{n} account", "other": "{n} account"},
+  "modif.r.prix": "prezzo {a} → {b}",
 };

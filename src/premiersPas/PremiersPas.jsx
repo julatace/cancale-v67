@@ -61,7 +61,7 @@ function useNeuves(etapes) {
     const prec = avant.current;
     avant.current = new Map(etapes.map((x) => [x.cle, x.etat]));
     if (!prec) return;
-    const n = etapes.filter((x) => x.etat === 'fait' && prec.get(x.cle) && prec.get(x.cle) !== 'fait').map((x) => x.cle);
+    const n = etapes.filter((x) => x.etat === 'fait' && prec.get(x.cle) && !['fait', 'lecture', 'passu'].includes(prec.get(x.cle))).map((x) => x.cle);
     if (n.length) setNeuves((s) => new Set([...s, ...n]));
   }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
   return neuves;
