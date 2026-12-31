@@ -1271,8 +1271,7 @@ function prechargerOnglets(apresGeste) {
   repos(() => suivant(0));
 }
 // (30 déc., v18-fluide — Julien : « tout beaucoup plus vite… beaucoup plus fluide ») L'écran VISÉ part dès l'intention : la souris
-// qui survole une entrée de navigation, le doigt qui s'y pose (`touchstart`/`pointerdown`, ~80 ms avant le clic), le clavier qui
-// y arrive. Son morceau (et celui de ses blocs de tête) est demandé à cet instant, sans attendre le repos : le clic trouve le
+// qui survole une entrée de navigation, le clavier qui y arrive. Son morceau (et celui de ses blocs de tête) est demandé à cet instant, sans attendre le repos : le clic trouve le
 // code déjà là. Rien au démarrage (aucun octet de plus à l'ouverture, budget-vitesse) ; économiseur de données ⇒ rien.
 const MORCEAUX_ENTREE = {
   annonces: () => [AnnoncesEgaliteLazy, ARegler], paires: () => [AnnoncesEgaliteLazy, ARegler], vinted: () => [AnnoncesEgaliteLazy, ARegler],
@@ -1294,9 +1293,13 @@ function prechargerEntree(cle) {
   for (const c of MORCEAUX_ENTREE[cle]()) { try { if (c && c.prechargerSansStyle) c.prechargerSansStyle(); else if (c && c.precharger) c.precharger(); } catch (_) {} }
 }
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  const viser = (e) => { try { const el = e.target && e.target.closest ? e.target.closest('[data-nav-entree]') : null; if (el) { prechargerEntree(el.getAttribute('data-nav-entree')); chargerApercu(); } } catch (_) {} };
+  // ⚠️ Le morceau d'un écran n'est PAS demandé au doigt posé : son évaluation (une tâche longue au téléphone) tombait entre le
+  // `pointerdown` et le clic, et retardait l'onglet allumé et l'aperçu (banc app-fluidite F2). Au doigt : l'aperçu seul (petit).
+  const entree = (e) => { try { const el = e.target && e.target.closest ? e.target.closest('[data-nav-entree]') : null; return el ? el.getAttribute('data-nav-entree') : ''; } catch (_) { return ''; } };
+  const viser = (e) => { const cle = entree(e); if (cle) { prechargerEntree(cle); chargerApercu(); } };
   document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') viser(e); }, { capture: true, passive: true });
-  for (const g of ['touchstart', 'pointerdown', 'focusin']) document.addEventListener(g, viser, { capture: true, passive: true });
+  document.addEventListener('focusin', viser, { capture: true, passive: true });
+  for (const g of ['touchstart', 'pointerdown']) document.addEventListener(g, (e) => { if (entree(e)) chargerApercu(); }, { capture: true, passive: true });
 }
 const SettingsScreen = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.SettingsScreen })), false, 'settings');
 const EmailsSetting = aLaDemande(() => import('./ecrans/Reglages.jsx').then((m) => ({ default: m.EmailsSetting })));
