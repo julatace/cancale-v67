@@ -90,6 +90,8 @@ async function cas(nom, o, attendu) {
     dit(suppressions(f) === 0, `${nom} : AUCUNE requête de suppression`, `${tout} · ${JSON.stringify(r)}`);
     dit(r && r.accepte === true && r.etape === 'attente' && String(r.draftId) === '88001' && /B$/.test(avant), `${nom} : brouillon rangé, mise en ligne planifiée (… → brouillon, puis plus rien avant la mise en ligne)`, `${avant} · ${JSON.stringify(r)}`);
     dit(/M/.test(tout) && fin && /fait|verif/.test(String(fin.etape || fin.etat || JSON.stringify(fin))), `${nom} : le brouillon est PUBLIÉ (completion envoyée)`, `${tout} · ${JSON.stringify(fin)}`);
+    const br = Object.entries(f.lignes).find(([k]) => /^vinted_brouillon_88001$/.test(k));
+    dit(br && String(br[1].ancienId) === '9101', `${nom} : le brouillon porte SON ancienne (ancienId 9101) — le N° suit par identité (src/repriseNumero.js)`, JSON.stringify(br && br[1]).slice(0, 300));
   } else {
     dit(avant === 'LAPPBS' && suppressions(f) === 1 && f.j.vinted.find((v) => /\/delete$/.test(v.chemin)).chemin.endsWith('/items/9101/delete'), `${nom} : coffre → brouillon → suppression de CETTE annonce (ordre inchangé)`, `${avant}`);
     dit(/M/.test(tout) && tout.indexOf('S') < tout.indexOf('M'), `${nom} : puis la mise en ligne, après la suppression`, tout);
