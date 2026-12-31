@@ -151,6 +151,8 @@
   .n-vide .n-vide-icone { width: 28px !important; height: 28px !important; margin: 0 auto 10px !important; background: transparent !important; color: var(--ro-t3) !important; }
   .n-vide .n-vide-icone svg { width: 28px !important; height: 28px !important; }
   .n-vide .n-vide-phrase { font: 600 14px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--ro-t) !important; }
+  .n-vide:has(> .n-vide-action) > .n-vide-phrase { font: 650 20px/26px var(--n-police) !important; }
+  .n-vide:has(> .n-vide-action) > .n-vide-detail { font: 400 15px/22px var(--n-police) !important; }
   .n-vide .n-vide-detail { font: 400 13.5px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
 
   /* A13 · « POURQUOI ? », une pastille d'état, un titre de groupe */

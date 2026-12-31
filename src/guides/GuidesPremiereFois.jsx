@@ -33,7 +33,7 @@ function visibleIci(sel) {
   return false;
 }
 // Une autre visite ou bulle d'accueil est ouverte : le guide attend.
-const autreVisite = () => { try { return !!document.querySelector('.vrm-visite:not([data-visite-mode="guide"]), .pps-visite'); } catch (_) { return false; } };
+const autreVisite = () => { try { return !!document.querySelector('.vrm-visite:not([data-visite-mode="guide"]), .pps-visite, .n-ca, .vrm-cr, [data-demo-offre]'); } catch (_) { return false; } };
 
 const lireIci = () => lireGuides(OUTILS.load(CLE_GUIDES, null));
 const ctxIci = () => ({ creeLe: OUTILS.creeLe(), exemple: OUTILS.exemple() });

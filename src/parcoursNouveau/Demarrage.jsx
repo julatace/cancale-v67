@@ -441,31 +441,23 @@ function PagePret({ etats, aFaire, onAller, onImporter, telephone = false, sites
             onClick={fait(etats[e]) ? null : () => onAller(e)} attrs={{ 'data-dm-reste': e, 'data-etat': etats[e] ? etats[e].etat : 'afaire' }}/>
         ))}
       </Groupe>
-      {/* (21 déc., premier lancement) L'étiquetage n'est plus une étape comptée : il se choisit ici, quand il veut. */}
-      {/* (24 déc.) VRM sur l'écran d'accueil, pas encore montrée (à l'ordinateur sans invite, elle n'est jamais poussée) : une rangée. */}
-      {etats.etiquetage || (etats.ecran && etats.ecran.etat === 'afaire') ? (
-        <Groupe titre={tr('pl.pret.plusTard')}>
+      {/* (1er janv.) UN seul groupe « Quand tu veux » pour tout ce qui n'est pas une étape (cinq groupes d'une rangée avant) :
+          VRM sur l'écran d'accueil (24 déc., jamais poussée à l'ordinateur sans invite), l'étiquetage (21 déc.), son tableur
+          (11 déc., une première donnée même sans extension) et le premier import, qui se fait SEUL (10 déc.) : tant qu'il n'a pas
+          commencé il ne porte aucun « À faire », ce n'est pas à lui de le faire. */}
+      {etats.etiquetage || (etats.ecran && etats.ecran.etat === 'afaire') || import12 || onImporter ? (
+        <Groupe titre={tr('pl.pret.plusTard')} attrs={{ 'data-dm-plus-tard': '' }}>
           {etats.ecran && etats.ecran.etat === 'afaire' ? <Rangee titre={tr('dm.court.ecran')} sousTitre={tr('dm.ecran.phrase')} fin="chevron"
             onClick={() => onAller('ecran')} attrs={{ 'data-dm-reste': 'ecran', 'data-etat': 'afaire' }}/> : null}
-          {etats.etiquetage ? <Rangee titre={tr('dm.court.etiquetage')} sousTitre={tr('dm.sommaire.etiquetage')} sousLignes={2} pastille={<EtatEtape x={etats.etiquetage}/>} fin="chevron"
+          {etats.etiquetage ? <Rangee titre={tr('dm.court.etiquetage')} sousTitre={tr('dm.sommaire.etiquetage')} sousLignes={2} pastille={fait(etats.etiquetage) ? <EtatEtape x={etats.etiquetage}/> : null} fin="chevron"
             onClick={() => onAller('etiquetage')} attrs={{ 'data-dm-reste': 'etiquetage', 'data-etat': etats.etiquetage.etat }}/> : null}
-        </Groupe>
-      ) : null}
-      {/* (10 déc.) Le premier import se fait seul : dit ici, jamais compté comme une étape. */}
-      {import12 ? (
-        <Groupe titre={tr('dm.pret.seul')}>
-          <Rangee titre={tr('dm.court.historique')} sousTitre={tr('dm.sommaire.historique')} sousLignes={2} pastille={<EtatEtape x={h}/>} fin="chevron"
-            onClick={() => onAller('historique')} attrs={{ 'data-dm-import': h.etat }}/>
+          {onImporter ? <Rangee titre={tr('dm.sans.importer')} sousTitre={tr('dm.sans.importerSous')} fin="chevron" onClick={onImporter} attrs={{ 'data-dm-sans': 'importer', 'data-dm-premiere': '' }}/> : null}
+          {import12 ? <Rangee titre={tr('dm.court.historique')} sousTitre={tr('dm.sommaire.historique')} sousLignes={2} pastille={h && h.etat === 'afaire' ? null : <EtatEtape x={h}/>} fin="chevron"
+            onClick={() => onAller('historique')} attrs={{ 'data-dm-import': h ? h.etat : '' }}/> : null}
         </Groupe>
       ) : null}
       {/* (22 déc., parcours-inconnu, Julien) Les fonctions IA : ordinateur avec Chrome, dit ici, une fois. */}
       <IaOrdinateur telephone={telephone}/>
-      {/* (11 déc., accueil-vendeurs) Une première donnée réelle tout de suite, même sans extension : son tableur. */}
-      {onImporter ? (
-        <Groupe titre={tr('dm.premiere.groupe')} attrs={{ 'data-dm-premiere': '' }}>
-          <Rangee titre={tr('dm.sans.importer')} sousTitre={tr('dm.sans.importerSous')} fin="chevron" onClick={onImporter} attrs={{ 'data-dm-sans': 'importer' }}/>
-        </Groupe>
-      ) : null}
     </>
   );
 }

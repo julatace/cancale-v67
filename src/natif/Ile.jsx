@@ -248,7 +248,9 @@ export function Ile() {
     const t = setInterval(f, 600);
     return () => clearInterval(t);
   }, [attente]);
-  const choisie = file.find((x) => x.montree) || file.find((x) => !x.attendre || !estCouvert) || null;
+  // (1er janv.) Une île qui attend et qu'une feuille vient recouvrir se retire, garde sa place et revient une fois la feuille fermée
+  // (« Première fois ici » restait posée par-dessus « Compte relié »).
+  const choisie = file.find((x) => x.montree && !(x.attendre && estCouvert)) || file.find((x) => !x.attendre || !estCouvert) || null;
   const e = choisie;
   const id = e ? e.id : 0;
   const ref = React.useRef({}); ref.current = { e, phase };
