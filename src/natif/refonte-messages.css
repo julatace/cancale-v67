@@ -109,32 +109,6 @@
   .vrm-main .vg-ms-liste .vrm-kr .vrm-kr-compte { grid-column: 2 !important; grid-row: 4 !important; justify-self: start; margin: 0 !important; max-width: 100%; }
   .vrm-main .vrm-ms-rien { padding: 24px 16px !important; color: var(--ro-t2) !important; font: 400 13.5px/20px var(--n-police) !important; text-align: center !important; }
 
-  /* La vue « Offres », rien d’ouvert : un tableau pleine largeur, une offre = une ligne, ses gestes à droite. */
-  .vrm-main .vrm-message-workspace[data-offres-table] > .vrm-inbox-column { flex: 1 1 auto !important; width: auto !important; border-right: 0 !important; }
-  .vrm-main .vrm-message-workspace[data-offres-table] > .vrm-chat-column { display: none !important; }
-  .vrm-main [data-offres-table] :is(.vrm-ms-tete-liste, .vg-ms-vues, .vg-ms-groupe-h) { padding-inline: 32px !important; }
-  .vrm-main [data-offres-table] .vrm-ms-tete-liste { max-width: 484px !important; box-sizing: border-box !important; }
-  .vrm-main [data-offres-table] .vg-ms-vues .n-segmente { max-width: 420px !important; }
-  .vrm-main .vrm-ofl { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: center; min-height: 64px; padding: 0 32px; border-bottom: 1px solid var(--ro-filet); }
-  .vrm-main .vrm-ofl:not(.vrm-ofl-tete):hover { background: var(--ro-1); }
-  .vrm-main .vrm-ofl .vrm-ofl-corps { display: grid !important; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) 96px 84px 60px !important; gap: 14px !important; align-items: center !important; width: 100% !important; min-width: 0 !important; min-height: 60px !important; padding: 8px 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; text-align: left !important; }
-  .vrm-main .vrm-ofl-corps::before, .vrm-main .vrm-ofl-corps::after { display: none !important; }
-  .vrm-main .vrm-ofl.vrm-ofl-tete, .vrm-main .vrm-ofl.vrm-ofl-tete .vrm-ofl-corps { min-height: 36px !important; padding-block: 0 !important; }
-  .vrm-main .vrm-ofl-tete .vrm-ofl-corps > span { font: 500 12.5px/16px var(--n-police); color: var(--ro-t3); }
-  .vrm-main .vrm-ofl-tete .vrm-ofl-corps > span:nth-child(n + 3) { text-align: right; }
-  .vrm-main .vrm-ofl-art { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .vrm-main .vrm-ofl-art .vrm-ofl-ph { width: 44px !important; height: 44px !important; flex: 0 0 44px !important; border-radius: 7px !important; overflow: hidden; }
-  .vrm-main :is(.vrm-ofl-art-t, .vrm-ofl-qui) { display: grid; gap: 2px; min-width: 0; }
-  .vrm-main :is(.vrm-ofl-art-t, .vrm-ofl-qui) > b { font: 500 13.5px/19px var(--n-police); color: var(--ro-t); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .vrm-main .is-nonlu .vrm-ofl-qui > b { font-weight: 600; }
-  .vrm-main :is(.vrm-ofl-art-t, .vrm-ofl-qui) > small { display: flex; align-items: center; gap: 8px; min-height: 18px; font: 400 12.5px/17px var(--n-police); color: var(--ro-t3); white-space: nowrap; }
-  .vrm-main .vrm-ofl-num { border: 1px solid var(--ro-filet-2); border-radius: 5px; padding: 0 6px; font: 600 11.5px/18px var(--n-police); color: var(--ro-t); }
-  .vrm-main .vrm-ofl-n { text-align: right; font: 400 13.5px/20px var(--n-police); font-variant-numeric: tabular-nums; color: var(--ro-t2); white-space: nowrap; }
-  .vrm-main .vrm-ofl-n.vrm-ofl-offre { font-weight: 600; color: var(--ro-t); }
-  .vrm-main .vrm-ofl-gestes { min-width: 0; display: flex; justify-content: flex-end; }
-  .vrm-main .vrm-ofl-gestes .vrm-mp-gestes { width: 100% !important; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; align-items: center !important; margin: 0 !important; padding: 10px 0 !important; }
-  .vrm-main .vrm-ofl-gestes :is(.vrm-mp-offre-raison) { margin: 0 !important; font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
-  @media (max-width: 1360px) { .vrm-main .vrm-ofl { grid-template-columns: minmax(0, 1fr) 350px; gap: 12px; } .vrm-main .vrm-ofl .vrm-ofl-corps { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) 84px 72px 48px !important; gap: 10px !important; } }
 
   /* Le fil : sa tête, l’article, les bulles, la réponse. */
   .vrm-main .vrm-chat-overlay.vrm-chat-inline, .vrm-main .vrm-chat-inline .vrm-chat-panel { position: relative !important; inset: auto !important; width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important; margin: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
@@ -472,9 +446,6 @@
 
 
   /* ══ CE QUI DOIT PASSER DEVANT LES CONTRÔLES DU SOCLE (même couche, sélecteur plus fort) ══ */
-  .vrm-main.vrm-main.vrm-main .vrm-ofl { background: transparent !important; border-radius: 0 !important; box-shadow: none !important; border-width: 0 0 1px !important; margin: 0 !important; padding-block: 0 !important; }
-  .vrm-main.vrm-main.vrm-main .vrm-ofl:not(.vrm-ofl-tete):hover { background: var(--ro-1) !important; }
-  .vrm-main.vrm-main.vrm-main .vrm-ofl-ph { background: var(--ro-2) !important; }
   .vrm-main.vrm-main.vrm-main .vrm-mp-gestes .n-bouton .n-bouton-libelle { white-space: nowrap !important; }
   .vrm-main.vrm-main.vrm-main .vrm-mp-gestes .n-bouton .n-bouton-icone { display: none !important; }
   .vrm-main.vrm-main.vrm-main .vrm-mp-gestes .n-bouton { padding-inline: 8px !important; }
@@ -720,7 +691,6 @@
   .vrm-main.vrm-main.vrm-main .vrm-mp-gestes-l > :has(.vrm-mp-accepter) { grid-column: 1 / -1 !important; order: 1 !important; }
   .vrm-main.vrm-main.vrm-main .vrm-mp-gestes-l > :has(.vrm-mp-refuser) { order: 2 !important; }
   .vrm-main.vrm-main.vrm-main .vrm-mp-gestes > .vrm-mp-contre-autre:not(:has(input)) { order: 3 !important; }
-  .vrm-main.vrm-main.vrm-main .vrm-ofl-gestes .vrm-mp-gestes-l > :has(.vrm-mp-accepter) { grid-column: auto !important; }
   .vrm-main.vrm-main.vrm-main .vrm-chat-paire > .vrm-chat-faire-offre { position: relative !important; z-index: 2 !important; flex: 0 0 auto !important; margin: 0 0 0 12px !important; padding: 0 !important; border: 0 !important; background: transparent !important; }
   .vrm-main.vrm-main.vrm-main .vrm-chat-paire > .vrm-chat-faire-offre .n-bouton[data-agir-faire-offre] { background: var(--ro-t) !important; color: var(--ro-sur) !important; border-color: var(--ro-t) !important; font-weight: 600 !important; }
   .vrm-main.vrm-main.vrm-main .vrm-chat-paire > .vrm-chat-faire-offre .n-bouton[data-agir-faire-offre]:is(:disabled, [aria-disabled="true"]) { background: transparent !important; color: var(--ro-t3) !important; border-color: var(--ro-filet-2) !important; }

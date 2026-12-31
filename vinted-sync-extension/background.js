@@ -3743,6 +3743,28 @@ function enFaceBoite(c) {
   return null;
 }
 function personneBoite(c) { return !!enFaceBoite(c); }
+// Le dernier message en UNE ligne (le panneau) : le texte, le titre d'une étape de commande, sinon le montant d'une offre. '' = rien de lisible.
+function texteDeDernier(d) {
+  if (!d) return '';
+  const t = [d.db, d.dti].find((v) => typeof v === 'string' && v.trim());
+  if (t) return t.replace(/<[^>]{0,200}>/g, ' ').replace(/\s+/g, ' ').trim();
+  const n = Number(String(d.dp == null ? '' : d.dp).replace(',', '.'));
+  return n > 0 ? n.toFixed(2).replace('.', ',') + ' €' : '';
+}
+// <boite-dernier-regle> { dt, db, dti, dp, dpo, dst, dstt, dcur, der } du `last_message` · null (forme pas reconnue, notée).
+function dernierDeBoite(lm, ent) {
+  if (!lm) return null;
+  const data = lm.data && typeof lm.data === 'object' ? lm.data : {};
+  const dt = typeof data.entity_type === 'string' && /^[a-z_]{3,40}$/.test(data.entity_type) ? data.entity_type : '';
+  if (!dt || !ent) { noterDiag('boite_dernier_forme'); return null; }
+  const mot = (v, n) => (typeof v === 'string' && v.trim() ? v.slice(0, n) : undefined);
+  const scal = (v) => (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && v !== '') ? v : undefined);
+  const prix = (v) => scal(v && typeof v === 'object' ? v.amount : v);
+  const o = { dt, db: mot(ent.body, 600), dti: mot(ent.title, 200), dp: prix(ent.price), dpo: prix(ent.original_price), dst: scal(ent.status), dstt: mot(ent.status_title, 80),
+    dcur: typeof ent.current === 'boolean' ? ent.current : undefined, der: [ent.user_id, lm.sender_id].map(scal).find((v) => v !== undefined && RE_N_BOITE.test(String(v))) };
+  for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k];
+  return o;
+}
 // Une conversation de la nouvelle messagerie ramenée aux champs que VRM lit (`unread`, `updated_at`, `description`,
 //    `opposite_user`, `item_photos`, `tx`). Un champ déjà là n'est jamais remplacé ; un champ pas lu reste absent (jamais inventé).
 function champsConvBoite(c, o) {
@@ -3763,6 +3785,15 @@ function champsConvBoite(c, o) {
   if (o.description === undefined) {
     const x = [ent && ent.body, ent && ent.title, lm && lm.body, lm && lm.content, lm && lm.text].find((v) => typeof v === 'string' && v.trim());
     if (x) o.description = x.slice(0, 600);
+  }
+  // 31 déc. (Julien : « dernier message pas encore lu, ça ne me convient pas ») <boite-dernier-regle> : le DERNIER message que la boîte
+  //    donne, quel que soit son genre. `description` n'est qu'un texte écrit : une offre ou une étape de commande repartait vide. Rangé en
+  //    scalaires, aux mêmes noms que le résumé d'un fil (l'app les lit par la même règle, src/messagesLisibles.js) ; un champ pas lu est absent.
+  if (o.dm === undefined) { const dm = dernierDeBoite(lm, ent); if (dm) o.dm = dm; }
+  if (o.titre === undefined) {
+    const it = Array.isArray(d.items) && d.items.length === 1 && d.items[0] ? d.items[0].title : '';
+    const t = [it, d.subject].find((v) => typeof v === 'string' && v.trim());
+    if (t) o.titre = t.trim().slice(0, 200);
   }
   if (o.item_photos === undefined && Array.isArray(d.items)) {
     const ph = d.items.map((i) => i && Array.isArray(i.photos) && i.photos[0]).find((q) => q && typeof q.url === 'string');
@@ -12349,7 +12380,7 @@ function alleger(type, payload) {
       //    (`opposite_users[]`) est gardée sous la forme que tout le reste lit (`opposite_user`), jamais devinée.
       const enFace = (c) => c.opposite_user || (Array.isArray(c.opposite_users) ? c.opposite_users.find((p) => p && typeof p === 'object' && p.id != null) : null) || null;
       return { ...(payload.__tete === true ? { __tete: true } : {}), pagination: payload.pagination, conversations: payload.conversations.map(c => ({
-        id: c.id, ...(typeof c.uuid === 'string' ? { uuid: c.uuid } : {}), ...(typeof c.tx === 'string' ? { tx: c.tx } : {}), description: c.description, unread: c.unread, updated_at: c.updated_at,
+        id: c.id, ...(typeof c.uuid === 'string' ? { uuid: c.uuid } : {}), ...(typeof c.tx === 'string' ? { tx: c.tx } : {}), description: c.description, ...(c.dm && typeof c.dm === 'object' ? { dm: c.dm } : {}), ...(typeof c.titre === 'string' && c.titre ? { titre: c.titre } : {}), unread: c.unread, updated_at: c.updated_at,
         opposite_user: enFace(c) ? { id: enFace(c).id, login: enFace(c).login, photo:
           (enFace(c).photo && { url: enFace(c).photo.url }) || null } : null,
         item_photos: Array.isArray(c.item_photos) ? c.item_photos.slice(0, 1).map(p => ({ url: p && p.url })) : null,
@@ -51868,7 +51899,7 @@ async function carteListes(msg, sender) {
     const cs = lm.convs.sort((a, b) => (Date.parse(b.updated_at || '') || 0) - (Date.parse(a.updated_at || '') || 0));
     await completerConvs(u, cs);   // 5.807 : le texte et la photo que la nouvelle boîte ne donne pas, depuis le fil rangé
     const ph = (x) => { const v = String((x && Array.isArray(x.item_photos) && x.item_photos[0] && x.item_photos[0].url) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(v) ? v : ''; };
-    messages = { lu: Date.parse(r0.cap || '') || null, suite: lm.suite, n: nMsg, liste: cs.map((x) => ({ conv: String(x.id), ...(RE_UUID_BOITE.test(String(x.uuid || '')) ? { uuid: String(x.uuid).toLowerCase() } : {}), avatar: (() => { const p = x.opposite_user && x.opposite_user.photo; const u = String((p && (p.url || (p.thumbnails && p.thumbnails[0] && p.thumbnails[0].url))) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(u) ? u : ''; })(), qui: String((x.opposite_user && x.opposite_user.login) || '').slice(0, 40), texte: String(x.description || '').slice(0, 160), at: Date.parse(x.updated_at || '') || null, nonlu: x.unread === true, photo: ph(x) })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)) };
+    messages = { lu: Date.parse(r0.cap || '') || null, suite: lm.suite, n: nMsg, liste: cs.map((x) => ({ conv: String(x.id), ...(RE_UUID_BOITE.test(String(x.uuid || '')) ? { uuid: String(x.uuid).toLowerCase() } : {}), avatar: (() => { const p = x.opposite_user && x.opposite_user.photo; const u = String((p && (p.url || (p.thumbnails && p.thumbnails[0] && p.thumbnails[0].url))) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(u) ? u : ''; })(), qui: String((x.opposite_user && x.opposite_user.login) || '').slice(0, 40), texte: String(x.description || texteDeDernier(x.dm) || x.titre || '').slice(0, 160), at: Date.parse(x.updated_at || '') || null, nonlu: x.unread === true, photo: ph(x) })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)) };
     const majConv = new Map(cs.map((x) => [String(x.id), x.updated_at]));   // (28 déc.) la date de la boîte, pour `dernierDeMoiFil`
     // 5.430 : la note de chaque acheteur (étiquette), depuis ce qui est DÉJÀ su — le mémo de ce navigateur ou la
     //    conversation RANGÉE (projections scalaires, par lots de 40) ; aucune requête Vinted ici.
@@ -64804,7 +64835,7 @@ const _filsEnVol = new Map();
 // 5.807 : une conversation de la boîte SANS texte (nouvelle messagerie : ni `description` ni photo d'article) les reçoit du fil RANGÉ de CETTE
 //   conversation (son uuid). Fil pas rangé ⇒ rien (jamais inventé) ; aucune requête Vinted ici.
 async function completerConvs(uid, cs) {   // 5.810 : TOUTES celles sans texte, par lots de 40 (40 en tout avant)
-  const tous = cs.filter((c) => !c.description && RE_UUID_BOITE.test(String(c.uuid || c.id))), lots = [];
+  const tous = cs.filter((c) => !(c.description || (texteDeDernier(c.dm) && Array.isArray(c.item_photos) && c.item_photos.length)) && RE_UUID_BOITE.test(String(c.uuid || c.id))), lots = [];
   for (let i = 0; i < tous.length; i += 40) lots.push(tous.slice(i, i + 40));
   await Promise.all(lots.map((l) => completerLotConvs(uid, l)));
 }
@@ -64816,8 +64847,8 @@ async function completerLotConvs(uid, l) {
   for (const c of l) {
     const r = par.get(cle(c)); if (!r) continue;
     const ms = (Array.isArray(r.msgs) ? r.msgs : []).filter((m) => m && m.entity).sort((a, b) => (Number(b.created_at_ts) || 0) - (Number(a.created_at_ts) || 0));
-    const t = ms.map((m) => [m.entity.body, m.entity.title, m.entity.price_label].find((v) => typeof v === 'string' && v.trim())).find(Boolean) || r.it || '';
-    if (t) c.description = String(t).replace(/<[^>]{0,200}>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+    const t = ms.map((m) => texteDeDernier(dernierDeBoite({ data: m }, m.entity))).find(Boolean) || r.it || '';   // 31 déc. : une offre en dernier se dit par son montant (avant : le message d'avant l'offre passait pour le dernier)
+    if (t && !texteDeDernier(c.dm)) c.description = String(t).replace(/<[^>]{0,200}>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
     if (!(Array.isArray(c.item_photos) && c.item_photos.length) && Array.isArray(r.ph)) c.item_photos = r.ph;
   }
 }

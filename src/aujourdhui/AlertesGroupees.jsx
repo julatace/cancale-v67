@@ -66,8 +66,6 @@ function dessinateur(cle) { const l = rendus.get(cle) || []; const p = l.find((x
 export function nombreAlertes() { return presentes.size; }
 export function clesAlertes() { return [...presentes.keys()]; }
 const sAbonner = (f) => { abonnes.add(f); return () => abonnes.delete(f); };
-// (9 déc., v4) Le nombre de choses à régler, pour la bulle Messages d'Aujourd'hui (la ligne vit en tête de Messages au téléphone).
-export function useNombreAlertes() { return React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0); }
 
 // Une alerte : rendue dans le conteneur commun, comptée quand elle dessine quelque chose qui n'est pas une information seule.
 // (9 déc., v4) Chaque rendu dessine dans SA boîte, que l'alerte pose dans le conteneur ou en retire ELLE-MÊME (par le DOM, à chaque

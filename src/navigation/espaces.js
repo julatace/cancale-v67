@@ -289,10 +289,6 @@ export function barresPlusRecentes(a, b) {
   return (Number(b.at) || 0) > (Number(a.at) || 0) ? b : a;
 }
 
-// ── LE ROND MESSAGES ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// Julien : le rond Messages en haut à droite est RETIRÉ dès qu'un onglet Messages est visible dans la barre en cours ; il reste ailleurs.
-export const messagesDansBarre = (ids) => Array.isArray(ids) && ids.includes('messages');
-
 // ── L'HISTORIQUE (retour du système, glisser du bord, ‹) ────────────────────────────────────────────────────────────────────────
 // La zone d'une entrée : 'n1' ou 'espace:<site>'. Entre deux onglets du MÊME espace, l'entrée est REMPLACÉE (comme entre deux onglets
 // de la barre : le retour n'a pas d'onglet voisin à montrer) ; entrer dans un espace depuis le niveau 1 EMPILE (le retour, le glisser
@@ -306,7 +302,7 @@ export function entreeEspace(zoneAvant, zoneApres) {
 }
 
 // ── L'ÉTAT PARTAGÉ DE LA PAGE ───────────────────────────────────────────────────────────────────────────────────────────────────
-// La coque pose l'espace calculé (une source) ; la barre du bas, la colonne, la tête et le rond Messages le lisent. Un seul écrivain
+// La coque pose l'espace calculé (une source) ; la barre du bas, la colonne, la tête le lisent. Un seul écrivain
 // (`poserEspacePage`, la coque), plusieurs lecteurs (`lireEspacePage`, l'événement `vrm:espace`).
 // `n1` : la barre du NIVEAU 1 de CET appareil (SA barre, `barreDe(…, { barre: 'n1' })`), même dans un espace — la colonne de
 // l'ordinateur, le Menu et l'onglet allumé la lisent ici ; il n'y a plus d'autre catalogue (src/ongletsChoix.js n'en exporte plus).
@@ -329,7 +325,6 @@ export const annoncerEspacePage = () => { try { if (typeof window !== 'undefined
 // La page « Plus » d'un espace (Comptes, Réglages de ce site) : elle garde la barre de l'espace tant qu'elle est montrée.
 export function poserCollant(c) { page = Object.freeze({ ...page, collant: c && c.site && c.tab ? Object.freeze({ site: c.site, tab: c.tab, onglet: c.onglet || '' }) : null }); }
 export const lireCollant = () => page.collant;
-export function ongletMessagesVisible() { return messagesDansBarre(page.ids); }
 
 // Le dernier onglet ouvert de chaque espace (CET appareil : « retour sur le dernier onglet ouvert ») et le dernier écran du niveau 1
 // (là où « ‹ » ramène quand le retour du navigateur ne peut pas : un espace ouvert par un lien).

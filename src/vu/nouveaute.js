@@ -166,17 +166,19 @@ export function compteEcran(comptes, ecran) {
 
 // (24 déc.) LA NAVIGATION PAR ESPACES (src/navigation/espaces.js, ab4562d) : à l'ordinateur, la tête de la colonne porte les SITES
 // (Ventes, Annonces, Achats de Vinted sont DANS l'espace Vinted) — les genres d'un onglet d'espace, et d'un site entier. Le site
-// entier ne recompte pas Messages (Messages a sa propre entrée en tête : jamais le même nombre deux fois).
+// entier ne recompte pas Favoris. (31 déc., v19 — Julien : « enlève le logo avec les messages en haut, on a déjà nos messages dans
+// chaque plateforme ») La bulle Messages de la tête est retirée : les conversations nouvelles comptent maintenant dans LEUR site.
 export const GENRES_ESPACE = Object.freeze({
   vinted: Object.freeze({ annonces: ['annonces'], ventes: ['ventes', 'expedier', 'litiges_vinted_vente'], achats: ['achats', 'retraits', 'litiges_vinted_achat'], messages: ['messages', 'offres', 'favenvois'], favoris: ['favoris'] }),
   leboncoin: Object.freeze({ ventes: ['leboncoin', 'litiges_leboncoin_vente'], achats: ['litiges_leboncoin_achat'] }),
   vestiaire: Object.freeze({ ventes: ['vestiaire', 'litiges_vestiaire_vente'], achats: ['litiges_vestiaire_achat'] }),
   ebay: Object.freeze({ commandes: ['ebay'], retours: ['litiges_ebay_vente'] }),
 });
-const SANS_MESSAGES = new Set(['messages', 'favoris']);
+const HORS_SITE = new Set(['favoris']);
+const GENRES_MESSAGES_SITE = ['messages'];   // ni les offres (leur conversation compte déjà) ni ses propres envois aux favoris
 export function compteEspace(comptes, site, onglet = null) {
   const g = GENRES_ESPACE[site]; if (!g) return null;
-  const genres = onglet ? (g[onglet] || []) : Object.entries(g).filter(([o]) => !SANS_MESSAGES.has(o)).flatMap(([, l]) => l);
+  const genres = onglet ? (g[onglet] || []) : Object.entries(g).filter(([o]) => !HORS_SITE.has(o)).flatMap(([o, l]) => (o === 'messages' ? GENRES_MESSAGES_SITE : l));
   let n = 0, connu = false;
   for (const x of genres) if (comptes && Number.isFinite(comptes[x])) { n += comptes[x]; connu = true; }
   return connu ? n : null;

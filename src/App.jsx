@@ -1470,7 +1470,7 @@ import { sitesDeLOffreIci } from './abonnement/plateformeOffre.js';
 import { plateformesOuvertesIci } from './plateformesOuvertesApp.js';
 import { plateformeCachee, filtrerVisibles, PLATEFORMES_BIENTOT, nomsAffiches, groupesAffiches } from './plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 import { HoteMonteeSite, ouvrirMonteeSite } from './navigation/MonteeSite.jsx';
-import { catalogueBarre, sectionsSousOnglet, siteImpose, sitesColonne, SITES_HORS_COLONNE, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, ongletMessagesVisible, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES, idsNiveau1, horsBarreNiveau1, barreColonne } from "./navigation/espaces.js";
+import { catalogueBarre, sectionsSousOnglet, siteImpose, sitesColonne, SITES_HORS_COLONNE, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES, idsNiveau1, horsBarreNiveau1, barreColonne } from "./navigation/espaces.js";
 import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord, FeuilleModifierBarre, useArcPublication } from "./navigation/EspaceUI.jsx";
 import { useSitesN1, useSitesAuMoins, useBarres } from "./navigation/hooks.js";
 import { demanderReglagesSite } from "./navigation/reglagesSites.js";
@@ -1539,7 +1539,7 @@ const CarteParcours = aLaDemandeDiscret(() => import('./ParcoursArrivee.jsx').th
 // (14 nov.) L'accueil des nouveaux : bilan, premier colis, « Nouveau », langue, notifications (src/accueilNouveaux/).
 import { CLE_ECRANS_VUS, poserStockageEcransVus, ecranNouveau, badgeAvecNouveau, abonnerEcransVus } from "./ecransVus.js";
 import { CLE_CAPTES_VUS, genresOnglet } from "./vu/nouveaute.js";
-import { brancherNouveautes, DiodeNouveaux, DiodeEspace, MarqueNouveau, poserVisiteOnglet } from "./vu/Nouveaute.jsx";   // (21 déc.) « Nouveau » : tout ce qui est capté, en surbrillance tant qu'il n'est pas vu
+import { brancherNouveautes, poserMessagesALire, DiodeNouveaux, DiodeEspace, MarqueNouveau, poserVisiteOnglet } from "./vu/Nouveaute.jsx";   // (21 déc.) « Nouveau » : tout ce qui est capté, en surbrillance tant qu'il n'est pas vu
 import { CLE_BILAN_MINUTE } from "./clesDemarrage.js";
 import { CLE_PREMIER_COLIS, EVT_BORDEREAU_IMPRIME, bordereauxDejaImprimes } from "./premierColis.js";
 import { CLE_PREMIERE_VENTE_EBAY, premiereVenteEbay, marqueurPremiereVente } from "./ebay/premiereVente.js";   // (9 déc.) la première vente eBay, fêtée UNE fois
@@ -1558,7 +1558,8 @@ import { AideEcran as AideEcranBase, CentreAide as CentreAideBase } from "./comp
 import { REGLAGES_AIDE } from "./aideEcrans.js";   // (10 déc., main-vert) la liste seule : src/aideFiches.js arrive avec la feuille du « ? »
 import { LIENS_PROFONDS as LIENS_REGLAGES, rangeeDeSection } from "./parametres/categories.js";
 import { ecranActuel, vueDuSite, ecranRedirige } from "./liensEcrans.js";
-import { siteMessagesDuLien, demanderSiteMessages, leverSiteMessages } from "./messagesSiteLien.js";   // (19 déc., clic partout) le site d'un lien vers Messages   // (13 déc., fix-liens-13dec) jamais un lien vers un écran d'avant ; `site=` ⇒ la vue du site   // (15 nov.) chaque réglage nommé a son lien `?tab=settings&reglage=X`
+import { siteMessagesDuLien, demanderConversation, demanderSiteMessages, leverSiteMessages } from "./messagesSiteLien.js";
+import { notifRecue, prendreNotif, effacerNotif } from './notifEnAttente.js';   // (31 déc., v19) une notification touchée n'est jamais perdue   // (19 déc., clic partout) le site d'un lien vers Messages   // (13 déc., fix-liens-13dec) jamais un lien vers un écran d'avant ; `site=` ⇒ la vue du site   // (15 nov.) chaque réglage nommé a son lien `?tab=settings&reglage=X`
 import { poserTraductionComptes } from "./comptesLies.js";   // (19 déc., clic partout) « Compte non identifié » dans la langue de l'app
 import { InfoPop as InfoPopBase, PuceProposition as PucePropositionBase } from "./composants/InfoPop.jsx";   // (9 nov., lot AI) une ligne courte + sa pop-up
 import { NoteSatisfaction } from "./composants/NoteSatisfaction.jsx";   // (9 nov.) « VRM t'aide-t-il ? » en bas de Ma journée
@@ -1754,7 +1755,7 @@ import { installerFonduPhotos } from "./fonduPhotos.js";   // (8 nov., « beaut�
 installerFonduPhotos();
 // (30 nov., apparition fluide) Les animations d'entrée de l'écran : un fondu court identique, jamais rejoué au retour.
 import { installerEntreesCalmes } from "./entreesCalmes.js";
-import { LigneAlertes, FeuilleAlertes, AlerteGroupee, useNombreAlertes } from "./aujourdhui/AlertesGroupees.jsx";   // (30 nov., « ok fais tout ») les alertes d'Aujourd'hui en une ligne
+import { LigneAlertes, FeuilleAlertes, AlerteGroupee } from "./aujourdhui/AlertesGroupees.jsx";   // (30 nov., « ok fais tout ») les alertes d'Aujourd'hui en une ligne
 import { poserBaseKO, relancePanne, EVT_BASE_REVENUE, poserSessionRefusee, useSessionRefusee, useBaseKO, baseKOActuel, causePanne, noterCausePanne, useCausePanne } from "./baseJoignable.js";   // (12 déc., lot « pannes ») la base revient ⇒ le bandeau part seul ; « Tout va bien » jamais sur une base muette
 installerEntreesCalmes();
 // (6 nov., vitesse 2) ScannerColis : à la demande ; sa feuille de style reste ICI (même ordre).
@@ -18753,6 +18754,9 @@ const poserCible = (c, tab) => {
   // (13 nov., lot 53) Le bilan d'UN mois (l'e-mail du bilan mensuel) : la carte le choisit à son montage.
   if (c && c.type === 'bilanmois' && c.mois) { DEMANDE_BILAN_MOIS.ym = c.mois; DEMANDE_BILAN_MOIS.at = Date.now(); try { window.dispatchEvent(new Event('vrm:bilan-mois')); } catch (_) {} }
   if (c && c.type === 'case' && c.meuble && c.i !== '' && c.i != null) { DEMANDE_STOCK_CASE.m = String(c.meuble); DEMANDE_STOCK_CASE.i = Number(c.i); DEMANDE_STOCK_CASE.at = Date.now(); try { window.dispatchEvent(new Event('vrm:stock-case')); } catch (_) {} }
+  // (31 déc., v19) Une conversation (ou les offres) : la zone Conversations est montrée (pas Favoris), et l'écran la garde dans sa liste
+  // quels que soient la vue, la recherche, le compte filtré ou « Voir plus » (src/messagesSiteLien.js, FilsTous.jsx).
+  if (c && ['conv', 'offre', 'offres'].includes(c.type)) { demanderConversation(c); try { window.dispatchEvent(new CustomEvent('vrm:msg-zone-poser', { detail: 'conversations' })); } catch (_) {} }
   try { window.dispatchEvent(new Event('vrm:cible-notif')); } catch (_) {}
 };
 function CibleNotif({ tab, sub }) {
@@ -18849,7 +18853,9 @@ function CibleNotif({ tab, sub }) {
       const el = trouver();
       if (el) { regle = true; marquer(el); return; }
       if (Date.now() - t0 > 1200) { for (const q of sel.deplier) { try { document.querySelectorAll(q).forEach(deplierUn); } catch (_) {} } }
-      if (Date.now() - t0 > 12000) { regle = true; setAbsente(c); return; }
+      // (31 déc., v19) La liste des conversations est là et celle-ci n'y est pas : le dire au bout de 5 s, avec le geste — pas 12.
+      const listeLa = (c.type === 'conv' || c.type === 'offre') && !!document.querySelector('[data-fils-tous]:not([data-fils-tous="charge"])');
+      if (Date.now() - t0 > (listeLa ? 5000 : 12000)) { regle = true; setAbsente(c); return; }
       minuteurs.push(setTimeout(essayer, 250));
     };
     minuteurs.push(setTimeout(essayer, 60));
@@ -18861,10 +18867,12 @@ function CibleNotif({ tab, sub }) {
   const tabVu = React.useRef(tab);
   React.useEffect(() => { if (tabVu.current !== tab) { tabVu.current = tab; setAbsente(null); } }, [tab]);
   if (!absente) return null;
+  const convAbsente = (absente.type === 'conv' || absente.type === 'offre') && !!absente.conv;
   const ligne = (
     <p className="vrm-cible-absente" data-cible-absente={absente.type} role="status"
       style={absente.type === 'offre-fil' ? { position: 'fixed', left: 16, right: 16, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 88px)', zIndex: Z_MESSAGES + 1, maxWidth: 560, margin: '0 auto', boxShadow: '0 4px 16px rgba(0,0,0,.12)' } : undefined}>
-      <span>{phraseAbsente(absente)}</span>
+      <span>{convAbsente ? tr('msg.cible.pasLue') : phraseAbsente(absente)}</span>
+      {convAbsente ? <a href={`https://www.vinted.fr/inbox/${encodeURIComponent(absente.conv)}`} target="_blank" rel="noopener noreferrer" data-cible-ouvrir-vinted="">{tr('mpro.ouvrir', { site: 'Vinted' })}</a> : null}
       <button type="button" onClick={() => setAbsente(null)} aria-label={tr('td.fermerMessage')}>OK</button>
     </p>
   );
@@ -19740,15 +19748,14 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
     const toutes = groupes.flatMap((g) => g.entrees); const prise = new Set();
     const prendre = (cle) => { const e = toutes.find((x) => x.cle === cle); if (!e || prise.has(cle)) return null; prise.add(cle); return e; };
     // ⚠️ (26 déc., Julien : « laisser email et stock ; tu enlèves messages et favoris, c'est déjà dans chaque plateforme ») Ni Messages ni Favoris
-    // ici : ils sont sous chaque site. Un seul site : le nombre de Messages est sur SA ligne.
+    // ici : ils sont sous chaque site. Le nombre à lire est sur LEUR ligne (`DiodeEspace`).
     const general = ['journee', 'garage', 'compta', 'emails'].map(prendre).filter(Boolean);
-    const messagesLu = sitesLat.length === 1 ? toutes.find((x) => x.cle === 'messages') : null;
     const dejaSite = (e) => { const id = e.attrs && (e.attrs['data-n1-site'] || e.attrs['data-onglet-site'] || e.attrs['data-groupe-sites']); return !!id && (sitesLat.includes(id) || SITES_HORS_COLONNE.includes(id)); };
     const melanges = new Set(['messages', 'favoris-ext', 'annonces', 'ventes', 'achats']);   // leurs onglets sont dans le groupe du site
     const parSite = sitesLat.map((site, i) => {
       const cur = espSite === site; const ouvert = cur || (plis[site] === undefined ? i === 0 : !plis[site]);
       return { titre: tr('onglets.site.' + site), cle: 'site-' + site, site, pli: { ouvert, basculer: () => poserPlis((v) => { const n = { ...v, [site]: ouvert }; try { localStorage.setItem('vrm_lat_plis', JSON.stringify(n)); } catch (_) {} return n; }) },
-        entrees: ongletsEspace(site).map((o) => ({ cle: 'esp-' + site + '-' + o.id, libelle: tr(o.cle), icone: <Icon name={o.icone} size={18}/>, nouveaux: o.id === 'messages' && messagesLu && messagesLu.nouveaux ? messagesLu.nouveaux : <DiodeEspace site={site} onglet={o.id} place="lat"/>, ...(o.id === 'messages' && messagesLu ? { pastille: messagesLu.pastille, libellePastille: messagesLu.libellePastille } : {}),
+        entrees: ongletsEspace(site).map((o) => ({ cle: 'esp-' + site + '-' + o.id, libelle: tr(o.cle), icone: <Icon name={o.icone} size={18}/>, nouveaux: <DiodeEspace site={site} onglet={o.id} place="lat"/>,
           onChoisir: () => { revenirSurOnglet(); allerEspace(site, o.id); }, attrs: { 'data-nav-entree': o.id, 'data-espace-onglet': o.id, 'data-espace-site': site, ...(site === 'vinted' ? { 'data-n-entree': o.id } : {}) } })) };
     });
     // Le « Plus » de chaque site (Comptes, Performances) : dans son groupe, sauf ses réglages (Paramètres → le site, dans le menu du compte).
@@ -19857,7 +19864,6 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   const etat = useEtatActionsVu();
   // (9 déc., v4) la rangée « Menu » des feuilles « ⋯ »
   React.useEffect(() => { const f = () => { revenirSurOnglet(); if (setTab) setTab('menu'); }; window.addEventListener('vrm:v4-menu', f); return () => window.removeEventListener('vrm:v4-menu', f); });
-  const nAlertesV4 = useNombreAlertes();   // (9 déc., v4) un point sur la bulle Messages d'Aujourd'hui quand il y a quelque chose à régler
   const nbNotifsV4 = useNbNotifsNonLues();   // (23 déc.) le nombre porté par le rond grille
   const horsLigneTete = useHorsLigneEtat();   // (9 déc., hors ligne propre) un point GRIS sur la bulle qui porte les alertes, aucun bandeau
   const uid = (AUTH.user && AUTH.user.id) || '';
@@ -19984,7 +19990,6 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // la porte du Menu (l'ancienne photo du compte : mêmes repères `data-n-coque-plus`, même geste). Ce qui n'est plus dans la barre
   // reste joignable : le « + » (Nouveau) et Messages sont en tête du Menu (`groupesMenu`, téléphone), le Scanner est sur Aujourd'hui
   // et Achats, la photo du compte dans Paramètres. Les autres écrans gardent leur tête jusqu'à leur maquette validée.
-  const ONGLETS_ROND_MESSAGES = ONGLETS_BARRE_MESSAGES;
   const ongletV4 = v3 && !reglagesV3 ? (tab === 'journee' ? 'journee' : tab === 'ventes' ? 'ventes' : tab === 'achats' ? 'achats' : tab === 'annonces' ? 'annonces' : argentTab ? 'argent' : stockV4 ? 'garage' : tab === 'ebay' ? 'ebay'
     // (18 déc., capture de Julien : « 4 ronds collés au titre » sur l'onglet Vinted) l'espace d'un site porte la tête des onglets v4 :
     // le rond du compte et la grille du Menu, rien d'autre (le scanner et le « + » restent sur Aujourd'hui et Achats).
@@ -20042,10 +20047,9 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {/* (17 déc., annonces-filtres) Le rond Filtres d'Annonces n'est plus ici : « Filtrer » vit à côté de la recherche de l'écran (sa pastille
         dit combien de filtres sont posés ; src/natif/ecrans/Annonces.jsx). Ici restent « ⋯ » et le Menu. */}
     {ongletV4 === 'garage' && !(titreStock && titreStock.sansLoupe) ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-chercher', { detail: { tab: 'garage' } })); } catch (_) {} }} attrs={{ 'data-v4-rond': 'chercher', 'data-v4st-loupe': '' }}/> : null}
-    {/* ⚠️ (23 déc., Julien : « les messages apparaissent que dans Ma journée… un onglet qui reste tout le temps en haut ») LE ROND
-        MESSAGES, avec sa pastille (les conversations à répondre, `nonLus` : une seule source), est dans la tête de CHACUN des 5
-        écrans de la barre du bas, toujours au même endroit ; la barre du bas ne change pas (règle du 19 déc.). Banc messages-partout. */}
-    {ONGLETS_ROND_MESSAGES.has(ongletV4) && !ongletMessagesVisible() && !attenteEsp ? <Natif.ActionsCoque ecran sansCompte messages={{ horsLigne: horsLigneTete, n: nMsg || (nAlertesV4 > 0 ? true : undefined), libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : nAlertesV4 > 0 ? tr('alertesG.n', { n: nAlertesV4 }) : '', icone: <Natif.IconeV3 nom="message" taille={18}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}/> : null}
+    {/* ⚠️⚠️ (31 déc., v19 — Julien : « enlève le logo avec les messages en haut, ça n'a rien à voir ici, on a déjà nos messages dans chaque
+        plateforme ») Plus de rond Messages dans la tête, au téléphone comme à l'ordinateur. Les messages sont dans l'onglet Messages de
+        chaque site (son nombre à lire) ; l'onglet du site s'allume. Remplace la règle du 23 déc. Banc messages-partout. */}
     {/* (23 déc., navigation « comme Boursorama ») Dans un espace de site, le « ⋯ » de SA tête (BandeauEspace) porte le Menu : pas de second rond. */}
     {/* ⚠️ (25 déc.) EXCEPTION Annonces : l'écran a SA propre feuille d'actions (Sélectionner, Modifier en masse, Republier, Prix mini,
         Prix d'achat…) ouverte par `vrm:v4-plus` — que SEUL `rondMenu` déclenchait. Le « ⋯ » de l'espace (BandeauEspace) ne porte que la
@@ -20103,7 +20107,6 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
         32 px visibles, contour fin, toucher 44 (finitions.css, couche vrm-net). La barre du bas n'en porte plus. */}
     <BoutonNouveauHaut/>
     <Natif.ActionsCoque ecran libelleCompte={tr('menu.ouvrirCompte')} sansCompte={tab === 'menu'} onPlus={() => { revenirSurOnglet(); if (setTab) setTab('menu'); }} pointPlus={!!(etat && etat.ton === 'ambre')}
-      placeMessages={tab === 'messages'} messages={tab === 'messages' ? null : { horsLigne: horsLigneTete, n: nMsg || undefined, libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : '', icone: <Icon name="chat" size={24}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}
       avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom="" email={String(AUTH.user.email || '')} taille={30} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }}/>}/>
   </>);
   // (17 déc., accompagnement-app #2158, reporté le 24 déc.) Le « ? » des onglets au téléphone, juste après le grand titre : la feuille
@@ -20117,11 +20120,6 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     : <Natif.TetePage titre={!natif && !ordi && !ECRANS_TITRE_COQUE.has(tab) ? '' : tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} grandTitre={natif || (ECRANS_TITRE_COQUE.has(tab) && !ordi)} gauche={gauche} actions={actions} attrs={{ 'data-tete-native': natif ? 'grand' : 'barre' }}/>
   );
 }
-// (23 déc.) Les 5 écrans de la barre du bas dont la tête porte le rond Messages (banc messages-partout).
-const ONGLETS_BARRE_MESSAGES = new Set(['journee', 'annonces', 'ventes', 'achats', 'argent']);
-// (23 déc., décision de Julien) Le rond Messages disparaît dès qu'un ONGLET Messages est visible dans la barre en cours : la règle est
-// celle des espaces (src/navigation/espaces.js `ongletMessagesVisible`, la barre posée par la coque), ré-exportée ici pour ses lecteurs.
-export { ongletMessagesVisible };
 // ⚠️⚠️ (21 nov., onglets-menu) LES GROUPES DU MENU — une source pour l'écran « Menu » du téléphone ET la barre latérale de
 // l'ordinateur. Règles : rien en double entre la barre du bas, le Menu et Paramètres (Paramètres = la carte du compte ; la
 // langue, le thème, « Tout va bien ? », les comptes reliés, l'état des actions et la déconnexion sont DANS Paramètres) ;
@@ -34078,9 +34076,16 @@ function AppCoeur() {
     // (24 déc., nouveau-client D3) L'offre choisie sur /tarifs (`?offre=<cle>`) est captée AVANT de nettoyer l'adresse : posée et
     // l'écran des offres ouvert dessus (après l'inscription, le client revient sur SON offre). Jamais un paiement : SON toucher reste.
     let offreCaptee=null; try{ offreCaptee=capterOffreDeLAdresse(); }catch(_){ offreCaptee=null; }
+    const dansLAdresse=new URLSearchParams(window.location.search).has('tab');
     goto(window.location.search);
+    if(dansLAdresse) effacerNotif(); else reprendreNotif();
+    document.addEventListener('visibilitychange',auRetour);
     if(offreCaptee){ setTimeout(()=>{ try{ ouvrirOffres(offreCaptee); }catch(_){} }, 0); }
-    const onMsg=(e)=>{ if(e.data&&e.data.type==='open-url'&&e.data.url){ try{ goto(new URL(e.data.url,window.location.origin).search); }catch(_){}} };
+    const onMsg=(e)=>{ if(e.data&&e.data.type==='open-url'&&e.data.url){ if(!notifRecue(e.data.jeton)) return; try{ goto(new URL(e.data.url,window.location.origin).search); }catch(_){}} };
+    // (31 déc., v19) La notification touchée pendant que l'app s'ouvrait ou se rechargeait : son adresse, rangée par le service worker,
+    // est prise une fois — au montage (l'adresse de la page l'emporte), puis à chaque retour à l'écran (src/notifEnAttente.js).
+    const reprendreNotif=()=>{ if(document.visibilityState!=='visible') return; prendreNotif().then((u)=>{ if(!u) return; try{ goto(new URL(u,window.location.origin).search); }catch(_){} }); };
+    const auRetour=()=>{ if(document.visibilityState==='visible') setTimeout(reprendreNotif,500); };
     if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',onMsg);
     // (31 oct.) Un écran qui n'a pas `setTab` (le journal des emails) y mène par
     // un événement — seulement vers un onglet connu.
@@ -34088,7 +34093,7 @@ function AppCoeur() {
     // les notifications) : « Paramètres → Plateformes → Comptes eBay » depuis Annonces · eBay.
     const onAller=(e)=>{ const t=e&&e.detail; if(typeof t==='string'&&t.startsWith('?')) { goto(t); return; } if(typeof t==='string'&&TABS_OK.includes(t)) setTab(t); };
     window.addEventListener('vrm:aller',onAller);
-    return ()=>{ window.removeEventListener('vrm:aller',onAller); if(navigator.serviceWorker) navigator.serviceWorker.removeEventListener('message',onMsg); };
+    return ()=>{ document.removeEventListener('visibilitychange',auRetour); window.removeEventListener('vrm:aller',onAller); if(navigator.serviceWorker) navigator.serviceWorker.removeEventListener('message',onMsg); };
   },[]);
   const [choixSombre,setChoixSombre]=useStateCle('vinted_dark', ()=>load('vinted_dark',null));   // (23 nov.) null = jamais choisi ⇒ sombre par défaut (src/apparence.js)
   // (8 nov., « beauté ») L'APPARENCE CHOISIE : Clair · Sombre · Automatique (le système) · Le soir
@@ -37300,6 +37305,9 @@ function AppCoeur() {
   // eBay sans réponse). Avant, la bulle disait la part Vinted seule et l'onglet Vinted + eBay. Les offres ouvrent Messages :
   // la cloche ne les recompte plus (src/journalNotifs.js `nombreNonLuesCloche`).
   const nMessagesPastille=typeof pastilleMsg==='number' ? pastilleMsg : (msgNonLus>0 ? msgNonLus : 0);
+  // (31 déc., v19) Le même nombre, PAR SITE, pour l'onglet Messages de chaque site (la bulle du haut est retirée). Pas su ⇒ rien n'est posé.
+  const ebayMsgLu=designV2App&&pubRegler ? (Number(pastilleMessages({ groupes: pubRegler.groupes, vintedVivant: 0 }))||0) : null;
+  React.useEffect(()=>{ poserMessagesALire({ vinted: vintedMsgVivant, ebay: ebayMsgLu }); },[vintedMsgVivant,ebayMsgLu]);
   // (22 nov., chasse P2-1) Ventes et Achats : UNE notion par pastille, partout (à envoyer · à retirer) — plus de « + À régler »
   // ajouté (pastille « 3 » pour « À envoyer 1 » sur sa capture) ; les « À régler » restent dans leur écran.
   const badgesNav={ ventes: colisBadge, achats: retraitsBadge, annonces: plusRegler('annonces',nAnnonces), garage: plusRegler('stock',undefined),
