@@ -96,7 +96,7 @@
   .vrm-main .n-recherche { border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
   .vrm-main .n-recherche:focus-within { border-color: var(--vrm-vif) !important; }
   @media (hover: hover) and (pointer: fine) {
-    .vrm-main :is(.n-tt-bouton:not(.n-tt-bouton-icone), .sb-touche, .n-bouton, .n-af-publier-tete, .n-recherche, .n-cc-bouton) { min-height: var(--px-c) !important; }
+    .vrm-main .n-tt-outils :is(.n-tt-bouton:not(.n-tt-bouton-icone), .n-recherche, .n-bouton) { min-height: var(--px-c) !important; }
     .vrm-main .n-tt-outils :is(.n-tt-bouton, .n-recherche) { height: var(--px-c) !important; }
   }
 
