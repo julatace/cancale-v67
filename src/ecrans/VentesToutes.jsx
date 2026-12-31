@@ -31,6 +31,7 @@ import { transporteurDuColis } from '../transporteursVisuels.js';
 import { ordreRecent, nbSansDate, debutSansDate } from '../ordreRecent.js';
 import { ouvrirLigne, fermerLigne, lireLigne, attrsFicheLigne } from '../ficheLigne.js';
 import DansFiche from '../DansFiche.jsx';
+import BoutonRelie from '../natif/BoutonRelie.jsx';   // (31 déc.) « Relié » dans la fiche d'une vente de « Toutes »
 import { LogoSite } from '../SelecteurSites.jsx';
 import { LogoSite as LogoSiteN } from '../natif/LogoSite.jsx';   // (10 déc. après-midi) le logo de la colonne Site du tableau (le même que À envoyer)
 import { nomCompteVente, identiteCompteVente } from '../plateformes.js';
@@ -100,6 +101,19 @@ function useEbayPariteVentes() {
     (_epv.p || (_epv.p = import('../ebayPariteVentes.js'))).then((x) => { _epv.m = x; if (vivant) setM(x); }, () => { _epv.p = null; });
     return () => { vivant = false; }; }, [m]);
   return m;
+}
+// (31 déc., v18-lotapp3) La fiche d'une vente ouverte depuis « Toutes » au téléphone portait « Achat — » sans aucun geste : relier
+// demandait d'aller dans « Ses gestes dans Ventes · Vinted » puis encore un toucher. L'achat de CETTE vente (la règle de Ventes,
+// `RELIER_VENTES.de`, par SON n° de transaction) est ici : « Relier un achat » ouvre LE tableau sur elle ; « Relié » le montre (délier,
+// changer). Rendu seulement quand SA fiche est ouverte (`DansFiche`), jamais calculé pour les 60 rangées.
+function AchatDansFiche({ de, titre = '' }) {
+  const a = typeof de === 'function' ? de() : null;
+  if (!a) return null;
+  if (a.relie === true && (a.voir || a.ouvrir)) return <div data-vl-ligne="achat" data-vl-achat="relie" style={{ display: 'flex', justifyContent: 'center' }}>
+    <BoutonRelie titre={a.titre || titre} detail={a.prix || ''} onClick={() => { fermerLigne(); (a.voir || a.ouvrir)(); }} attrs={{ 'data-vt-relier': 'relie' }}/></div>;
+  if (a.relie !== true && a.ouvrir) return <div data-vl-ligne="achat" data-vl-achat="arelier">
+    <Bouton variante="plein" data-vl-relier-achat="" aria-label={tr('vl.relierAria', { titre: String(a.titre || titre || '').slice(0, 80) })} onClick={() => { fermerLigne(); a.ouvrir(); }}>{tr('vl.relierAchat')}</Bouton></div>;
+  return null;
 }
 function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null, compteSeul = false }) {
   // (10 déc. après-midi — Julien : « ventes annulées, en cours, litige, retour ; retour va avec litige ») `caseListe` : la liste
@@ -616,6 +630,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
                 attrs={{ ...ficheToutes(l), 'data-annul-motif': l.annul ? l.annul.motif : undefined }}/>)}
             </ListeGroupee>
             {lignesTel.slice(0, n).map((l) => (ficheToutes(l)['data-fiche-ligne'] ? <DansFiche key={'df:' + l.cle} cle={ficheToutes(l)['data-fiche-ligne']} place="actions" seulementFiche>
+                <AchatDansFiche de={() => achatToutes(l)} titre={l.titre || ''}/>
                 <Bouton variante="secondaire" data-toutes-gestes={l.id} onClick={() => { fermerLigne(); onOuvrir(l); }}>{tr('ventes.gestesVinted')}</Bouton>
               </DansFiche> : null))}
             {lignesTel.length > n && <Bouton variante="secondaire" plein data-toutes-plus="" onClick={() => React.startTransition(()=>setN((x) => x + 60))} style={{ marginTop: 12 }}>Afficher {Math.min(60,lignesTel.length-n) > 1 ? `les ${Math.min(60,lignesTel.length-n)} suivantes` : 'la suivante'}</Bouton>}

@@ -98,7 +98,11 @@ async function ouvrir(b, nom, ctxOpts, sombre) {
   await servir(pg, sombre);
   await pg.goto(`http://localhost:${PORT}/?tab=achats&site=vinted`, { waitUntil: 'domcontentloaded' });
   const bouton = pg.locator('[data-glisser-ouvrir="achats"]').first();
-  await bouton.waitFor({ timeout: 25000 }).catch(() => {});
+  // (23 nov., revue UX #7) Au téléphone, « Relier achats et ventes » est rangé sous « ⋯ » d'Achats : on l'ouvre d'abord (même geste, même chemin).
+  const plus = pg.locator('[data-achats-plus="ferme"]').first();
+  await Promise.race([bouton.waitFor({ timeout: 25000 }), plus.waitFor({ timeout: 25000 })]).catch(() => {});
+  if (!(await bouton.count()) && await plus.count()) { await plus.click().catch(() => {}); }
+  await bouton.waitFor({ timeout: 10000 }).catch(() => {});
   dit(await bouton.count() > 0, `${nom} · Achats : « Relier en glissant » est là`);
   if (!(await bouton.count())) { await pg.screenshot({ path: path.join(SHOTS, `relier-glisser-${nom}-ko.png`), fullPage: true }); return { ctx, pg, errs, ko: true }; }
   await bouton.click();
