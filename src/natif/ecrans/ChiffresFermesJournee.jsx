@@ -3,7 +3,7 @@
 // Même hauteur que la courbe : l'écran garde sa mise en page. Le toucher ouvre l'écran des offres, jamais un paiement.
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { Groupe, Rangee } from '../index.js';
+import { Bouton, Groupe, Rangee } from '../index.js';
 import { Cadenas } from '../../abonnement/Cadenas.jsx';
 import { cleNomOffre } from '../../abonnement/offresInclus.js';
 import { OFFRE_CIBLE_CALCULS } from '../../abonnement/calculsOffre.js';
@@ -13,7 +13,7 @@ export function ChiffresFermesJournee({ onVoir }) {
   return (
     <div className="n-cfj" data-journee-fermee="">
       <p>{tr('calculs.jour.phrase')}</p>
-      <button type="button" className="n-cfj-voir" onClick={onVoir} data-journee-offre={OFFRE_CIBLE_CALCULS}>{tr('calculs.ecran.bouton', { offre: tr(cleNomOffre(OFFRE_CIBLE_CALCULS)) })}</button>
+      <Bouton variante="teinte" onClick={onVoir} attrs={{ 'data-journee-offre': OFFRE_CIBLE_CALCULS }}>{tr('calculs.ecran.bouton', { offre: tr(cleNomOffre(OFFRE_CIBLE_CALCULS)) })}</Bouton>
     </div>
   );
 }
