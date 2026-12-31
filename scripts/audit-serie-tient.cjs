@@ -23,6 +23,7 @@ const MUTATIONS = {
   'brouillon-aveugle': ["if (rt.draftId) {", "if (false) {"],
   'verrou-reste': ["try { await leverVerrouRecreer('b' + job.draftId); } catch (_) {}   // 31 déc.", "// 31 déc."],
   'de-cote-arrete': ["!ARRETS_DE_SERIE.has(String((r && r.code) || '')) && (Number(a2.deCote)", "false && (Number(a2.deCote)"],
+  'refus-en-ligne-sans-fin': ["&& a.refusEnLigne < 2)", ')'],
   'arret-pas-net': ["return debut <= at;", "return false;"],
   'arret-perd-le-job': ["if (n) plancher = 30000;\n          if (!seul) break;", "for (const k of Object.keys(await chrome.storage.local.get('x'))) void k; await modifierAttente((cur) => { for (const k of Object.keys(cur)) delete cur[k]; }); break;"],
 };
@@ -168,6 +169,7 @@ const COUPS = {
   await cas('P1 un article refusé', async (nom) => { const m = monde(); m.coup = (t, e) => (t === 'brouillon' && /Article test 9103/.test(String(e.corps)) ? { status: 400, body: { errors: [{ field: 'title', value: 'non' }] } } : undefined);
     await derouler(m, { minutes: 420 }); const r = verdict(m, { deCote: ['9103'] }), p = m.store.vrmAtelierRepub.paires['9103'] || {}; dit(r.ok && p.etape === 'arret' && p.deCote === true && m.v.anciennes['9103'] === 'en-ligne', `${nom} : mis de côté, resté en ligne, les 9 autres finis`, r.pb + JSON.stringify(p)); });
   await cas('P2 trois refus de suite', async (nom) => { const m = monde(); m.coup = (t) => (t === 'brouillon' ? { status: 400, body: { errors: [{ field: 'title', value: 'non' }] } } : undefined); await derouler(m, { minutes: 420 }); const a = m.store.vrmAtelierRepub; dit(a.etat === 'arretee' && m.pas.filter((p) => p.t === 'brouillon').length === 3 && IDS.every((i) => m.v.anciennes[i] === 'en-ligne'), `${nom} : la série s’arrête, rien de supprimé`, a.etat + m.pas.filter((p) => p.t === 'brouillon').length); });
+  await cas('P3 mises en ligne refusées', async (nom) => { const m = monde(); m.coup = (t) => (t === 'mise-en-ligne' ? { status: 422, body: { code: 99, message: 'non' } } : undefined); await derouler(m, { minutes: 420 }); const a = m.store.vrmAtelierRepub, hors = IDS.filter((i) => enLigne(m, i) === 0); dit(a.etat === 'arretee' && hors.length <= 3 && !m.pire && m.pas.filter((p) => p.t === 'suppression').length <= 3, `${nom} : aucune annonce de plus n’est retirée après le premier refus, puis la série s’arrête`, a.etat + ' ' + hors.join()); });
   // « TOUT ARRÊTER » pendant chaque étape : la requête en vol finit, plus AUCUNE autre ; puis « Reprendre » ⇒ la série finit.
   for (const e of [...ETAPES, 'attente']) await cas(`R1 « Tout arrêter » · ${e}`, async (nom) => {
     const m = monde(); let f0 = null, apres = -1, repris = false, zero = null;

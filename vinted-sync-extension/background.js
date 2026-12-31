@@ -11748,13 +11748,15 @@ function renouvelerSessionPage(qui) {
     if (await pauseVinted()) return false;
     if (await robotDeLaRequete(uid)) return false;
     try { if ((await toutArreteDepuis(null)) > 0) return false; } catch (_) {}
-    if (!t) { noterDiag('session_renouv_sans_onglet'); return false; }   // aucun onglet à VRM à recharger : le sien n'est jamais touché
+    const rates = await lireLocal(SESSION_RENOUV_RATES), r0 = rates[uid] && typeof rates[uid] === 'object' ? rates[uid] : null;
+    const rate = async () => { _ratesSession = true; rates[uid] = { n: (r0 ? Number(r0.n) || 0 : 0) + 1, at: Date.now() }; try { await chrome.storage.local.set({ [SESSION_RENOUV_RATES]: rates }); } catch (_) {} };
+    // aucun onglet à VRM à recharger (le sien n'est jamais touché) : c'est à lui, et c'est dit (`sessionAToi`).
+    if (!t) { noterDiag('session_renouv_sans_onglet'); if (!r0) await rate(); return false; }
     const m = await lireLocal(SESSION_RENOUV);
     if (Number(m[uid]) > 0 && Date.now() - Number(m[uid]) < SESSION_RENOUV_MS && Date.now() >= Number(m[uid])) { noterDiag('session_renouv_trop_tot'); return false; }
-    const rates = await lireLocal(SESSION_RENOUV_RATES), r0 = rates[uid] && typeof rates[uid] === 'object' ? rates[uid] : null;
     if (r0 && Number(r0.n) >= SESSION_RENOUV_RATES_MAX && Date.now() - Number(r0.at) < 6 * 3600000) { noterDiag('session_renouv_a_lui'); return false; }   // rechargé 3 fois pour rien : c'est à lui de se connecter
     m[uid] = Date.now(); try { await chrome.storage.local.set({ [SESSION_RENOUV]: m }); } catch (_) { return false; }
-    try { await chrome.tabs.reload(t.id); } catch (_) { noterDiag('session_renouv_rechargement_rate'); return false; }
+    try { await chrome.tabs.reload(t.id); } catch (_) { noterDiag('session_renouv_rechargement_rate'); await rate(); return false; }
     noterDiag('session_renouv_recharge');
     let ok = false, neuve = false, charge = 0; const t0 = Date.now(), fin = t0 + SESSION_ATTENTE_MS;
     while (Date.now() < fin) {
@@ -11767,7 +11769,7 @@ function renouvelerSessionPage(qui) {
       else if (Date.now() - charge > 4000) { ok = !!apres && compteDuJeton(apres) === String(uid) && finDeSession(apres) - Date.now() > SESSION_MARGE_MS; break; }
     }
     if (ok) await attendreOnglet(t.id, null, 20000).catch(() => null);
-    try { _ratesSession = !(ok && neuve); if (ok && neuve) delete rates[uid]; else rates[uid] = { n: (r0 ? Number(r0.n) || 0 : 0) + 1, at: Date.now() }; await chrome.storage.local.set({ [SESSION_RENOUV_RATES]: rates }); } catch (_) {}
+    if (ok && neuve) { _ratesSession = false; if (rates[uid]) { delete rates[uid]; try { await chrome.storage.local.set({ [SESSION_RENOUV_RATES]: rates }); } catch (_) {} } } else await rate();
     noterDiag(ok ? 'session_renouvelee' : 'session_renouv_ratee');
     if (ok) { const k = await lireLocal(SESSION_RENOUV_OK); k[uid] = Date.now(); try { await chrome.storage.local.set({ [SESSION_RENOUV_OK]: k }); } catch (_) {} await leverDeconnecte(uid); }
     return ok;
@@ -28624,7 +28626,7 @@ async function reprendreRepub(msg) {
       await leverVerrouRecreer('r' + id); await leverVerrouRecreer(id);
       if (vb.supprime === true) { await majVersBrouillon(uid, id, { etat: 'a-refaire', supprime: true, cause: 'brouillon-pas-cree', envoi: null }); vb.etat = 'a-refaire'; delete vb.envoi; }
       else { await majVersBrouillon(uid, id, { etat: 'fait', intacte: true, cause: 'brouillon-pas-cree', envoi: null }); if (msg.relancer === true) return relancerRepub(msg, Object.assign({}, vb, { etat: 'fait', intacte: true, envoi: undefined })); return { accepte: true, etape: 'intacte', raison: "le brouillon n'avait pas été créé : ton annonce est toujours en ligne, relance Republier quand tu veux." }; }
-    } else return { accepte: false, code: 'brouillon-pas-su', raison: 'VRM cherche le brouillon sur Vinted : rien n’est refait tant qu’il ne sait pas. Il reprend seul.' };
+    } else return { accepte: false, code: 'brouillon-pas-su', raison: 'Le brouillon est peut-être déjà dans tes brouillons Vinted : VRM le cherche et ne refait rien tant qu’il ne sait pas. Rien n’a été supprimé.' };
   }
   if (draftId && await brouillonPlanifie(draftId)) return { accepte: false, code: 'planifiee', raison: 'la mise en ligne de ce brouillon est déjà programmée — rien à faire.' };
   const lire = (cible) => avecVinted(() => vintedPage(acc, 'GET', `/api/v2/item_upload/items/${cible}`, null, { timeoutMs: 30000 }));
@@ -32837,7 +32839,9 @@ async function atelierApresMiseEnLigne(job, r) {
       const code = String((r && r.code) || (r && r.etape) || 'sans-reponse').slice(0, 40);
       a.paires[id] = { ...a.paires[id], etape: 'arret', at: t, code, raison: String((r && (r.raison || r.error)) || 'sans réponse').slice(0, 200), derniere: 'supprimee', cachee: true, ...(r && r.nouvelId ? { nouvelId: String(r.nouvelId) } : {}) };
       // <serie-tient-regle> CET article attend SON geste ; les suivants continuent (la série ne s'arrête que sur un arrêt voulu).
-      if (a.etat === 'cours' && a.ids.length > 1 && !ARRETS_DE_SERIE.has(code)) a.paires[id].deCote = true;
+      //    ⚠️ Une mise en ligne REFUSÉE laisse un article hors ligne : une seule est tolérée par série (le frein de 30 min tient), la 2ᵉ l'arrête.
+      a.refusEnLigne = (Number(a.refusEnLigne) || 0) + 1;
+      if (a.etat === 'cours' && a.ids.length > 1 && !ARRETS_DE_SERIE.has(code) && a.refusEnLigne < 2) a.paires[id].deCote = true;
       else if (a.etat === 'cours') { a.etat = 'arretee'; a.finLe = t; a.arret = { id, code, raison: a.paires[id].raison }; }
       sansRejet((async () => { const c0 = await constatRepublication(a.uid, id); await publierRetour(echecRassurant('republier', Object.assign({ code }, c0, serieCompte(a))), { origine: 'clic', uid: a.uid, cible: id, titre: job.num ? 'N°' + job.num : String(job.titre || '').slice(0, 60) }); })(), 'retour');
     }
@@ -41276,6 +41280,10 @@ async function atelierRepubTick(maintenant = Date.now()) {
     //    ATTEND la fin de la pause et repart seule (avant : elle s'arrêtait, 0 sur 3, et chaque « Réessayer » échouait). La pause
     //    elle-même n'est ni raccourcie ni contournée : aucune requête ne part avant son heure.
     { const ps = await pauseVinted(); if (ps) { a.prochain = Number(ps.jusqua) + 20000; a.pauseJusqua = Number(ps.jusqua); return { etat: (await rangerAtelierEnCours(a)) ? 'pause-vinted' : 'rien' }; } delete a.pauseJusqua; }
+    // <serie-tient-regle> Vinted a refusé UNE mise en ligne : aucune autre annonce n'est retirée tant que celles déjà parties ne sont pas en
+    //    ligne (jamais une file d'articles hors ligne derrière un refus).
+    if (Number(a.refusEnLigne) > 0) { let att = 0; try { att = Object.values((await chrome.storage.local.get(REPUB_ATTENTE))[REPUB_ATTENTE] || {}).filter((j) => j && String(j.uid) === String(a.uid)).length; } catch (_) { att = 0; }
+      if (att) { a.prochain = maintenant + tirerEntre(45000, 90000); return { etat: (await rangerAtelierEnCours(a)) ? 'attente' : 'rien' }; } }
     // 5.438 (`precieux`) : il a dit « compte précieux » PENDANT la série ⇒ la paire suivante ne part pas (celle en cours est finie).
     if (a.ids.length > 1 && a.i > 0) { const pb = await precieuxBloque(a.uid, 'repub-serie'); if (pb) { a.etat = 'arretee'; a.finLe = maintenant; a.arret = { id, code: 'precieux', raison: pb.raison }; await chrome.storage.local.set({ [ATELIER_CLE]: a }); await atelierDireFin(a); return { etat: 'precieux' }; } }
     let m = null; try { m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE]); } catch (_) { m = null; }

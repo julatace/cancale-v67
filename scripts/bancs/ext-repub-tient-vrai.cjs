@@ -1,0 +1,134 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « UNE SÉRIE TIENT, « TOUT ARRÊTER » MARCHE À TOUS LES COUPS » — LA VRAIE EXTENSION, UN VRAI CHROMIUM (31 déc.)
+//  Julien : « l'extension fait que de couper pendant les republications » · « souvent, quand tu cliques, ça ne marche pas ».
+//  Faux vinted.fr et fausse base locaux (_e2e-monde.cjs) ; données inventées ; rien ne sort.
+//   S  une série de 4 articles, les vrais délais : le worker ARRÊTÉ par Chrome pendant les photos du 2ᵉ (CDP), la session expirée à la
+//      suppression du 3ᵉ (401 tant que la page n'est pas rechargée, comme Vinted), la page rechargée pendant le 4ᵉ ⇒ les 4 en ligne une
+//      fois, UN brouillon et UNE suppression chacun, l'onglet rechargé par VRM une seule fois, aucun onglet ouvert.
+//   C  « Tout arrêter » du voile : 50 clics de vraie souris, dans 5 moments (tranquille, worker mort, page occupée 1,3 s, bouton
+//      redessiné sans cesse, juste après un rechargement) ⇒ 50 arrêts rangés, « Arrêt en cours » en moins de 100 ms.
+//  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` ⇒ rouge. `--seul S|C`. Captures : $BANC_CAPTURES.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+require('./_porte-banc.cjs');
+const pw = require('playwright');
+const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
+const { monde, certificat, jetonVinted, HOTES } = require('./_e2e-monde.cjs');
+const RACINE = path.join(__dirname, '..', '..');
+const EXT0 = path.resolve(process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension'));
+const PORT = Number(process.env.BANC_PORT) || 4963, TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-repub-vrai-'));
+const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : ''; };
+const SEUL = arg('--seul'), SORTIE = process.env.BANC_CAPTURES || '';
+if (SORTIE) fs.mkdirSync(SORTIE, { recursive: true });
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+let ko = 0, ok = 0; const dit = (b, q, d) => { if (b) { ok++; console.log('  ✅ ' + q); } else { ko++; console.log('  ❌ ' + q + (d !== undefined ? ' — ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 700) : '')); } };
+const extId = (d) => crypto.createHash('sha256').update(path.resolve(d)).digest('hex').slice(0, 32).split('').map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
+const U = { id: 'cccccccc-0000-4000-8000-000000000009', email: 'serie@exemple.test', mdp: 'mdp-serie' }, UID = '401', BASE = 94020000;
+const photosDe = (a) => [1, 2, 3].map((k) => `https://images1.vinted.net/t/0${k}_00${(a.id % 4096).toString(16)}_Banc${a.id}${k}/f800/17000000${k}.jpeg?s=banc`);
+const COMPTES = { [UID]: { login: 'serie_banc', annonces: Array.from({ length: 6 }, (_, i) => ({ id: BASE + i, titre: `Pull test ${i + 1}`, prix: 20 + i, cree: 1700000000 })), ventes: [] } };
+for (const a of COMPTES[UID].annonces) a.photos = photosDe(a);
+const V = { nPhoto: 500, nDraft: 88000, br: {}, suppr: {}, expire: false, pas: [], quand: null };
+const modele = (a) => ({ item: { id: a.id, user_id: Number(UID), title: a.titre, description: 'Très bon état, peu porté.', price: String(Number(a.prix).toFixed(1)), currency: 'EUR', catalog_id: 1234, brand_id: 53, color_ids: [1], item_attributes: [{ code: 'size', ids: [56] }, { code: 'condition', ids: [2] }], package_size_id: 1, is_draft: false, is_closed: false, is_hidden: false, is_reserved: false,
+  photos: photosDe(a).map((u, k) => ({ id: a.id * 10 + k, orientation: 0, url: u, full_size_url: u })) } });
+let M = null;
+async function vintedPlus({ m, p, corps, c }) {
+  const t = m === 'POST' ? (/attributes$/.test(p) ? 'A' : /\/photos$/.test(p) ? 'P' : /drafts$/.test(p) ? 'B' : /delete$/.test(p) ? 'S' : /completion$/.test(p) ? 'M' : '') : '';
+  if (t) V.pas.push({ t, p, at: Date.now() });
+  if (V.quand && t) await V.quand(t, p);
+  if (V.expire) return { status: 401, body: { code: 100, message: 'Token expired', message_code: 'invalid_authentication_token' } };
+  let mm; const annonce = (id) => c.annonces.find((x) => String(x.id) === String(id));
+  if (m === 'GET' && (mm = /^\/api\/v2\/item_upload\/items\/(\d+)$/.exec(p))) { const a = annonce(mm[1]); if (a && !V.br[mm[1]]) return { status: 200, body: modele(a) }; const b = V.br[mm[1]]; return b ? { status: 200, body: { item: Object.assign({}, modele({ id: Number(mm[1]), titre: b.titre, prix: b.prix }).item, { is_draft: !b.publie, photos: b.photos.map((x) => ({ id: x, orientation: 0 })) }) } } : { status: 404, body: { code: 404 } }; }
+  if (t === 'A') return { status: 200, body: { attributes: [] } };
+  if (t === 'P') return { status: 200, body: { id: ++V.nPhoto, orientation: 0, ai_detected: false, c2pa_read_error: 'other', digital_source_type: [] } };
+  if (t === 'B') { const d = JSON.parse(corps).draft, id = String(++V.nDraft); V.br[id] = { titre: d.title, prix: Number(d.price && d.price.amount || d.price), photos: (d.assigned_photos || []).map((x) => x.id), publie: false }; return { status: 200, body: { draft: { id: Number(id) } } }; }
+  if (t === 'S') { mm = /items\/(\d+)\/delete/.exec(p); const i = c.annonces.findIndex((x) => String(x.id) === mm[1]); if (i < 0) return { status: 404, body: {} }; V.suppr[mm[1]] = (V.suppr[mm[1]] || 0) + 1; c.annonces.splice(i, 1); return { status: 200, body: {} }; }
+  if (t === 'M') { mm = /drafts\/(\d+)\//.exec(p); const b = V.br[mm[1]]; if (!b) return { status: 404, body: {} }; b.publie = true; b.n = (b.n || 0) + 1; c.annonces.unshift({ id: Number(mm[1]), titre: b.titre, prix: b.prix, cree: 1700000000, photos: photosDe({ id: Number(mm[1]) }) }); M.st.prix[Number(mm[1])] = b.prix; return { status: 200, body: { item: { id: Number(mm[1]) } } }; }
+  return null;
+}
+(async () => {
+  M = monde({ tls: certificat(TMP), port: PORT, dist: TMP, comptes: COMPTES, journal: [], vintedPlus, bearer: true });
+  M.USERS.set(U.email, U); await M.ecouter();
+  const poser = (id, data) => M.st.tables.app_data.push({ id, owner: U.id, data });
+  const L = COMPTES[UID].annonces.slice();
+  poser('main', { capturedAt: new Date().toISOString(), vinted_annonce_numeros: Object.fromEntries(L.map((a, i) => [String(a.id), { numero: String(41 + i), accountId: UID, title: a.titre }])) });
+  for (const a of L) poser(`coffre_${UID}_${a.id}`, { id: String(a.id), uid: UID, title: a.titre, price: a.prix, desc: 'Très bon état, peu porté.', photos: photosDe(a) });
+  poser('vrm_vinted_modele', Object.fromEntries(L.map((a) => [String(a.id), { corps: JSON.stringify(modele(a)), at: new Date().toISOString(), uid: UID }])));
+  poser('vinted_item_details', Object.fromEntries(L.map((a) => [String(a.id), { photos: photosDe(a), title: a.titre }])));
+  M.st.tables.vinted_accounts.push({ id: 1, owner: U.id, vinted_user_id: UID, login: 'serie_banc', domain: 'www.vinted.fr' });
+  const EXT = path.join(TMP, 'ext'); fs.cpSync(EXT0, EXT, { recursive: true });
+  for (const f of fs.readdirSync(EXT)) if (/^vrm-.*\.js$/.test(f)) { const p = path.join(EXT, f), s = fs.readFileSync(p, 'utf8'); if (s.includes("mode: 'closed'")) fs.writeFileSync(p, s.replaceAll("mode: 'closed'", "mode: 'open'")); }   // lisible par le banc
+  const ID = extId(EXT);
+  const ctx = await pw.chromium.launchPersistentContext(path.join(TMP, 'p'), { executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', headless: true, ignoreDefaultArgs: ['--disable-extensions'], viewport: { width: 1440, height: 900 },
+    args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${HOTES.map((h) => `MAP ${h} 127.0.0.1:${PORT}`).concat(['MAP * ~NOTFOUND']).join(', ')}`, '--use-angle=swiftshader', '--enable-unsafe-extension-debugging', `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`] });
+  const sw = async (ms = 40000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { for (const s of ctx.serviceWorkers().filter((x) => x.url().startsWith(`chrome-extension://${ID}/`)).reverse()) if (await Promise.race([s.evaluate(() => typeof atelierDemarrer === 'function').catch(() => false), attendre(2500).then(() => false)])) return s; await attendre(200); } return null; };
+  const dansSW = async (fn, a) => { const s = await sw(); return s ? Promise.race([s.evaluate(fn, a).catch((e) => ({ erreur: String(e.message || e).slice(0, 300) })), attendre(20000).then(() => ({ erreur: 'délai' }))]) : { erreur: 'pas de worker' }; };
+  try {
+    dit(!!(await sw()), `le worker démarre · ${JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).version}`);
+    { const pg = await ctx.newPage(); const d = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 600; const x = c.getContext('2d'); x.fillStyle = '#d8d2c4'; x.fillRect(0, 0, 600, 600); x.fillStyle = '#334'; x.fillRect(100, 200, 400, 200); return c.toDataURL('image/jpeg', 0.8); }); M.st.photo = Buffer.from(d.split(',')[1], 'base64'); await pg.close(); }
+    const s = M.ouvrir(U);
+    await dansSW(async (x) => { await chrome.storage.local.set({ vrmSession: x, vrmAccordJetons: { choix: 'oui', at: Date.now() } }); }, { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user_id: U.id, email: U.email });
+    const cookie = () => ctx.addCookies([{ name: 'access_token_web', value: jetonVinted(UID) + String(Date.now()), domain: 'www.vinted.fr', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' }]);
+    const pg = (ctx.pages()[0]) || await ctx.newPage(); let documents = 0;
+    pg.on('request', (r) => { if (r.isNavigationRequest() && r.frame() === pg.mainFrame()) { documents++; if (V.expire) { V.renouvele = (V.renouvele || 0) + 1; cookie().then(() => { V.expire = false; }).catch(() => {}); } } });
+    await cookie(); await pg.goto('https://www.vinted.fr/'); await attendre(5000);
+    const cdp = await ctx.newCDPSession(pg); await cdp.send('ServiceWorker.enable').catch(() => {});
+    const tuer = () => cdp.send('ServiceWorker.stopAllWorkers').catch(() => {});
+    const presence = () => dansSW(async () => { const t = Date.now(); const m = (await chrome.storage.local.get('vrmSecu')).vrmSecu || {}; m.presence = { vinted: t, vestiaire: t, leboncoin: t }; const o = (await chrome.storage.local.get('vrmOuverture')).vrmOuverture || {}; for (const k of Object.keys(o)) { o[k].depuis = t - 3600000; o[k].vu = t; } await chrome.storage.local.set({ vrmSecu: m, vrmOuverture: o }); });
+    if (!SEUL || SEUL === 'S') {
+      await presence();
+      const ids = L.slice(0, 4).map((a) => String(a.id)); let tues = 0, recharges = 0, expirees = 0, nP = 0, nS = 0;
+      V.quand = async (t) => {
+        if (t === 'P') { nP++; if (nP === 5 && !tues) { tues++; await tuer(); } if (nP >= 11 && !recharges && nS >= 3) { recharges++; pg.reload().catch(() => {}); } }
+        if (t === 'S') { nS++; if (nS === 3 && !expirees) { expirees++; V.expire = true; } }
+      };
+      const r = await dansSW((a) => atelierDemarrer(a.uid, { ids: a.ids, espacement: { mode: 'fixe', min: 1, max: 1 }, photo: null, options: { photos: false, publier: true, delai: 0, cloud: true } }), { uid: UID, ids });
+      dit(r && r.ok, 'S0 la série de 4 part', r);
+      const t0 = Date.now(), phrases = new Set(); let captureFaite = 0, a = null;
+      while (Date.now() - t0 < 14 * 60000) {
+        await attendre(3000);
+        const x = await dansSW(async () => { const g = await chrome.storage.local.get(['vrmAtelierRepub', 'vrmRepubAttente']); return { a: g.vrmAtelierRepub, n: Object.keys(g.vrmRepubAttente || {}).length }; });
+        if (x && x.a) { a = x.a; const st = a.etat + ' ' + a.i + ' ' + JSON.stringify(Object.fromEntries(Object.entries(a.paires || {}).map(([k, p]) => [k.slice(-1), p.etape + (p.cause ? ':' + p.cause : '') + (p.code ? '/' + p.code : '')]))); if (!phrases.has(st)) { phrases.add(st); if (process.env.VOIR) console.log('   ', Math.round((Date.now() - t0) / 1000) + 's', st); } }
+        if (SORTIE && !captureFaite && Date.now() - t0 > 15000) { captureFaite = 1; await pg.screenshot({ path: path.join(SORTIE, 'serie-en-cours.png') }).catch(() => {}); }
+        if (x && x.a && x.a.etat !== 'cours' && !x.n) break;
+      }
+      const bilan = ids.map((id) => { const t = L.find((y) => String(y.id) === id).titre, b = Object.values(V.br).filter((y) => y.titre === t); return { id, brouillons: b.length, publies: b.filter((y) => y.publie).length, fois: b.reduce((n, y) => n + (y.n || 0), 0), suppr: V.suppr[id] || 0, enLigne: COMPTES[UID].annonces.filter((y) => y.titre === t).length }; });
+      dit(tues === 1 && recharges === 1 && expirees === 1, 'S1 les trois coupures ont eu lieu (worker arrêté, session expirée, page rechargée)', { tues, recharges, expirees });
+      dit(a && a.etat === 'finie' && bilan.every((x) => x.brouillons === 1 && x.fois === 1 && x.suppr === 1 && x.enLigne === 1), `S2 les 4 articles en ligne, une fois chacun, en ${Math.round((Date.now() - t0) / 1000)} s, sans un geste`, { etat: a && a.etat, arret: a && a.arret, bilan });
+      dit(V.renouvele === 1 && ctx.pages().length === 1, 'S3 la session renouvelée par UN rechargement de l’onglet de travail, aucun onglet ouvert', { renouvele: V.renouvele, onglets: ctx.pages().length });
+      V.quand = null;
+    }
+    if (!SEUL || SEUL === 'C') {
+      // Une série « en cours » dont rien n'est dû (aucune requête) : le voile est posé comme pendant un vrai article.
+      const armer = () => dansSW(async (a) => {
+        await chrome.storage.local.set({ vrmToutArrete: { on: false, at: Date.now() } });
+        await chrome.storage.local.set({ vrmAtelierRepub: { v: 1, uid: a.uid, ids: a.ids, i: 0, espacement: { mode: 'fixe', min: 60, max: 60 }, options: {}, reponses: {}, etat: 'cours', prochain: Date.now() + 3600000, lanceLe: Date.now(), paires: {} } });
+        const t = (await chrome.tabs.query({ url: 'https://www.vinted.fr/*' }))[0]; await chrome.storage.local.set({ vrmOngletTravail: { tabId: t.id, uid: a.uid, depuis: Date.now(), maj: Date.now(), adopte: true, serie: Date.now() } });
+        await marquerOngletTravail(t.id, ''); return t.id;
+      }, { uid: UID, ids: [String(BASE + 4), String(BASE + 5)] });
+      const etat = () => pg.evaluate(() => { const h = document.getElementById('vrm-travail'), o = h && h.shadowRoot, b = o && o.querySelector('[data-arreter]'), r = b && b.getBoundingClientRect(); return { la: !!h, texte: b ? b.textContent : '', libre: !!h && h.getAttribute('data-libre') === '1', x: r ? r.left + r.width / 2 : 0, y: r ? r.top + r.height / 2 : 0 }; }).catch(() => ({}));
+      const MOMENTS = ['tranquille', 'worker mort', 'page occupée', 'redessiné', 'après rechargement'], rates = [], temps = []; let n = 0;
+      for (let k = 0; k < 50; k++) {
+        const mo = MOMENTS[k % 5]; await armer();
+        if (mo === 'après rechargement') { await pg.reload({ waitUntil: 'load' }).catch(() => {}); }
+        let e = {}; for (let i = 0; i < 60; i++) { e = await etat(); if (e.la && e.y > 0) break; await attendre(100); }
+        await attendre(mo === 'après rechargement' ? 320 : 500);
+        // La page mesure elle-même quand le bouton change (la première image après l'appui).
+        await pg.evaluate(() => { window.__t = null; addEventListener('pointerup', (ev) => { const t0 = ev.timeStamp; const f = () => { const h = document.getElementById('vrm-travail'), b = h && h.shadowRoot && h.shadowRoot.querySelector('[data-arreter]'); if (!h || (b && b.textContent !== 'Tout arrêter') || h.getAttribute('data-libre') === '1') { window.__t = performance.now() - t0; return; } if (performance.now() - t0 < 6000) requestAnimationFrame(f); }; f(); }, { once: true, capture: true }); }).catch(() => {});
+        if (mo === 'worker mort') await tuer();
+        if (mo === 'page occupée') pg.evaluate(() => { const f = performance.now() + 1300; while (performance.now() < f); }).catch(() => {}), await attendre(60);
+        let bat = null; if (mo === 'redessiné') { bat = setInterval(() => dansSW(async () => { const m = (await chrome.storage.local.get('vrmOngletTravail')).vrmOngletTravail; if (m && m.tabId) await marquerOngletTravail(m.tabId, ''); }).catch(() => {}), 120); await attendre(400); }
+        await pg.mouse.move(e.x, e.y); await pg.mouse.down(); await attendre(45); await pg.mouse.up();
+        let arrete = false; for (let i = 0; i < 50 && !arrete; i++) { await attendre(100); const g = await dansSW(async () => (await chrome.storage.local.get(['vrmToutArrete', 'vrmAtelierRepub']))); arrete = !!(g && g.vrmToutArrete && g.vrmToutArrete.on === true && g.vrmAtelierRepub && g.vrmAtelierRepub.etat === 'arretee'); }
+        if (bat) clearInterval(bat);
+        const t = await pg.evaluate(() => window.__t).catch(() => null); if (mo !== 'page occupée' && t != null) temps.push(t);
+        if (arrete) n++; else rates.push(mo + '#' + k);
+        if (SORTIE && k === 0) await pg.screenshot({ path: path.join(SORTIE, 'voile-arrete.png') }).catch(() => {});
+        await attendre(150);
+      }
+      temps.sort((x, y) => x - y);
+      dit(n === 50, `C1 50 clics, ${n} arrêts (5 moments)`, rates.join(' '));
+      dit(temps.length > 30 && temps[Math.floor(temps.length * 0.95)] < 100, `C2 « Arrêt en cours » vu en ${Math.round(temps[Math.floor(temps.length / 2)] || 0)} ms (médiane), ${Math.round(temps[Math.floor(temps.length * 0.95)] || 0)} ms (95 %)`, temps.slice(-6).map(Math.round));
+    }
+  } catch (e) { dit(false, 'le banc va au bout', e && e.stack); }
+  finally { await Promise.race([ctx.close().catch(() => {}), attendre(8000)]); await M.fermer(); try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} console.log(`\n${ko ? '❌' : '✅'} ext-repub-tient-vrai : ${ok} vert(s), ${ko} rouge(s)`); process.exit(ko ? 1 : 0); }
+})();
