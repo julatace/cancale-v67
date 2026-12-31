@@ -133,17 +133,50 @@
   :is(#z9, .ac9-p) > .aa11-e { margin: 4px 0 16px !important; padding: 0 !important; & > p { margin: 2px 0 0 !important; } }
   /* MESSAGES : l'en-tête d'état ; l'IA en UNE rangée (son état, « Répondre aux messages », « Tout ce qu'elle fait », l'interrupteur), sa règle en une ligne dessous ;
      la recherche puis les filtres en pastilles ; la liste et la conversation en deux cartes. */
-  :is(#z9, .vx6) .mt31 { margin: 20px 0 14px !important; padding: 0 16px !important; }
-  :is(#z9, .vx6)[data-page="messages"] .ir9:not(:has(> .ia29)) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin: 14px 16px !important; border-radius: 14px !important;
+  :is(#z9, .vx6) .mt31 { margin: 12px 0 8px !important; padding: 0 16px !important; }
+  :is(#z9, .vx6)[data-page="messages"] .ir9:not(:has(> .ia29)) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin: 8px 16px !important; border-radius: 14px !important;
     & > .ir9-l { grid-column: 1; min-height: 56px !important; }
     & > .sr18[data-sr18="pret"] { grid-column: 2; grid-row: 1; min-height: 0 !important; padding: 0 14px 0 0 !important; border: 0 !important; & > small { display: none; } }
-    & > :not(.ir9-l, .sr18[data-sr18="pret"]) { grid-column: 1 / -1; } & .iac-m { display: none; } }
+    & > :not(.ir9-l, .sr18[data-sr18="pret"]) { grid-column: 1 / -1; } & .iac-m { display: none; } & > .iac { padding: 0 14px 10px 36px !important; border: 0 !important; min-height: 0 !important; } & > .ir9-l { min-height: 48px !important; } }
+  /* Un écran bas (le Mac 1512 × 900 de Julien) : l'en-tête tient en une ligne, les dernières réponses de l'IA se serrent — la liste garde ses rangées (ext-messages-fil F8). */
+  @media (min-width: 761px) and (max-height: 960px) { :is(#z9, .vx6)[data-page="messages"] { & .mt31 { margin: 6px 0 2px !important; & .ux-s { display: none; } & strong { font-size: 20px !important; line-height: 26px !important; } } & .ir9 > .ia29 { padding-block: 2px !important; & li { min-height: 30px !important; } } } }
   :is(#z9, .vx6) .deux5.msg8 { grid-template-columns: minmax(300px, 436px) minmax(0, 1fr) !important; }
   :is(#z9, .vx6) .msg8 .gauche5 > .tc6-seg.tc6-seg { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; height: auto !important; padding: 0 12px 12px !important; border: 0 !important;
     & > button { min-height: 36px !important; height: 36px !important; padding: 0 10px !important; border: 1px solid var(--ro-f, var(--n-trait)) !important; border-radius: 8px !important; font: 500 13px/18px var(--n-police) !important; color: var(--n-encre) !important; background: none !important; box-shadow: none !important;
       &::after { display: none !important; } & b { margin-left: 4px; font-weight: 500; color: var(--n-encre-2); }
-      &[aria-pressed="true"] { border-color: color-mix(in srgb, var(--vrm-vif, #5EC8CF) 60%, transparent) !important; color: var(--vrm-vif, #5EC8CF) !important; background: color-mix(in srgb, var(--vrm-vif, #5EC8CF) 10%, transparent) !important; & b { color: inherit; } } } }
+      &[aria-pressed="true"] { border-color: color-mix(in srgb, var(--vrm-vif, #5EC8CF) 60%, transparent) !important; color: var(--n-encre) !important; font-weight: 600 !important; background: color-mix(in srgb, var(--vrm-vif, #5EC8CF) 10%, transparent) !important; & b { color: inherit; } } } }
   :is(#z9, .vx6) .msg8 .gauche5 > .outils5 { padding: 12px 12px 10px !important; border: 0 !important; }
+  /* FAVORIS : la carte de l'automatique en une rangée légère (pointillés), la phrase longue sous « Pourquoi ? » ; « Ils ont ajouté… » redit l'en-tête : retiré. */
+  :is(#z9, .vx6) .fv29 > .fa11 { margin: 0 16px 14px !important; border: 1px dashed color-mix(in srgb, var(--n-encre) 22%, transparent) !important; border-radius: 14px !important; background: none !important;
+    &[data-on] { border-style: solid !important; border-color: color-mix(in srgb, var(--vrm-vif, #5EC8CF) 50%, transparent) !important; }
+    display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 16px !important;
+    & > * { flex: 1 1 100%; min-width: 0; margin: 0 !important; }
+    & > header { display: contents !important; & small { display: none !important; } & b { font: 600 14px/19px var(--n-police) !important; white-space: nowrap; } & .fv29-hi { width: 28px !important; height: 28px !important; border-radius: 8px !important; } & > .fv29-ht { flex: none !important; order: 1; } & > .ag6-int { order: 3; flex: none; margin-left: auto !important; } }
+    & > .fv29-res { order: 2; flex: 1 1 0 !important; padding: 0 !important; border: 0 !important; }
+    &::after { content: ""; order: 4; flex: 1 1 100%; height: 0; }
+    & > .fa11-b { order: 5; flex: none !important; padding: 0 !important; border: 0 !important; }
+    & > .fv29-pli:not([open]) { order: 5; & > summary::after { content: none; } flex: none !important; border: 0 !important; background: none !important; & > summary { min-height: 40px !important; padding: 0 12px !important; border: 1px solid var(--ro-f, var(--n-trait)) !important; border-radius: 8px !important; & .fv29-pi { display: none !important; } & small { display: none !important; } & b { font: 500 13px/18px var(--n-police) !important; } } }
+    & > :is(.fv29-pli[open], .ag6-conf, .ia9-ex, .fa11-lt, .fa11-l, .fa11-v) { order: 6; } & .fv29-res { display: flex !important; flex-wrap: wrap; gap: 6px !important; } }
+  :is(#z9, .vx6) .fv29 .fv29-gh, :is(#z9, .vx6) [data-fav6-n][hidden] { display: none !important; }
+  @media (max-width: 760px) { :is(#z9, .vx6) .fv29 > .fa11 > .fv29-res { order: 4 !important; flex: 1 1 100% !important; } }
+  /* BORDEREAUX : des rangées serrées — la photo, le titre et sa date limite, le transporteur, l'état, « Imprimer » ; ni prix ni date (la fiche les garde). */
+  .table6:is(#z9, [data-bord31]) { border-radius: 14px !important;
+    & > .th6r.th6r { display: flex !important; align-items: center; gap: 12px; min-height: 44px !important; padding: 0 12px !important; & > .cels6 { display: flex !important; margin-left: auto; gap: 16px; width: auto !important; & > * { width: auto !important; min-width: 0 !important; } } }
+    & .tr6:not(.th6r) { display: grid !important; grid-template-columns: 32px minmax(0, 1fr) auto 40px !important; align-items: center; gap: 0 12px !important; min-height: 68px !important; padding: 8px 12px !important; }
+    & .tr6:not(.th6r) > .cels6 { display: flex !important; align-items: center; gap: 16px !important; width: auto !important; }
+    & .cel6 { width: auto !important; min-width: 0 !important; padding: 0 !important; & .lc5 { display: none !important; } }
+    & .cel6:is([data-col="prix"], [data-col="date"]) { display: none !important; }
+    & .art6 { display: flex !important; align-items: center; gap: 12px; min-width: 0; & > .vig { width: 52px !important; height: 52px !important; border-radius: 10px !important; } }
+    & .tv9 .ti { font: 600 14px/19px var(--n-police) !important; }
+    & .tv9 small { font: 400 12.5px/17px var(--n-police) !important; color: var(--n-encre-2) !important; } }
+  @media (max-width: 760px) { .table6:is(#z9, [data-bord31]) { & .tr6:not(.th6r) { grid-template-columns: 28px minmax(0, 1fr) auto !important; } & .plus6 { display: none !important; } & .cel6:is([data-col="transporteur"], [data-col="statut"]) { display: none !important; } } }
+  /* REPUBLIER (l'atelier) : à l'ordinateur, la file à gauche (« dans cet ordre »), les réglages à droite ; l'aperçu photo tenu court. */
+  @media (min-width: 1100px) { .geste6.rq9[data-rq8] .rq9-carte:is(#z9, *) { max-width: 1180px !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-rows: auto auto auto auto 1fr auto; gap: 16px 24px !important; align-items: start;
+    & > :is(.rq9-tete, .rq9-etat, .rq9-pied) { grid-column: 1 / -1; }
+    & > .rqv { grid-column: 2; grid-row: 3 / span 3; }
+    & > .rq9-liste { grid-column: 1; grid-row: 3; margin: 0; border: 1px solid var(--ro-f, var(--n-trait)); border-radius: 14px; padding: 0 12px; }
+    & > .rq9-note { grid-column: 1; grid-row: 4; } & > .rq9-d { grid-column: 1; grid-row: 5; }
+    & .rqv-img { max-height: 240px !important; } & .rqv-f { height: 240px !important; min-height: 0 !important; } } }
   :is(#z9, .vx6) .n6:not([data-n6-filtre]) > [data-ann-n] { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 `;
   globalThis.VRM_PAGES = Object.freeze({ moncompte, abonnement, css31 });
