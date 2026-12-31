@@ -283,26 +283,25 @@ const sectionsDifferees = () => {
     },
   };
 };
-// (30 déc., v18-allege) LES PIÈCES D'ÉCRANS, ÉCLATÉES AU BUILD. src/ecrans/PiecesEcrans.jsx (28 pièces) partait EN ENTIER avec
-// Ma journée, Ventes, Annonces, Achats, Messages et E-mails pour une ou deux pièces chacun : le fichier livré ré-exporte chaque
-// pièce de son module (même texte), un écran ne télécharge que celles qu'il importe. Le dépôt ne change pas.
+// (30 déc., v18-allege) LES MODULES ÉCLATÉS AU BUILD. src/ecrans/PiecesEcrans.jsx (28 pièces) et les modules du morceau App
+// dont le démarrage ne lit qu'une partie partaient EN ENTIER à chaque ouverture : le fichier livré ré-exporte chaque groupe de
+// déclarations de son module (même texte), un écran ne télécharge que ce qu'il importe. Le dépôt ne change pas.
 // Règle, refus et preuves : scripts/_pieces-eclatees.cjs ; garde : scripts/audit-pieces-eclatees.cjs.
 // `VRM_SANS_ECLATER=1` livre le fichier d'un seul tenant (mesure avant/après).
 const piecesEclatees = () => {
   const cibles = new Set();
   const modules = new Map();
-  const etat = { cache: new Map(), deja: null };
+  const etat = { memo: new Map() };
   return {
     name: 'vrm-pieces-eclatees',
     apply: 'build',
     enforce: 'pre',
-    // le graphe du démarrage (ce qui est déjà évalué) et les modules lus : une fois par build
-    buildStart() { for (const f of exiger('./scripts/_pieces-eclatees.cjs').FICHIERS) cibles.add(resoudreChemin(RACINE, f)); etat.cache = new Map(); etat.deja = null; },
+    // les effets des modules importés et les boucles d'imports : jugés une fois par build
+    buildStart() { for (const f of exiger('./scripts/_pieces-eclatees.cjs').FICHIERS) cibles.add(resoudreChemin(RACINE, f)); etat.memo = new Map(); },
     transform(code, id) {
       const f = resoudreChemin(id.split('?')[0]);
       if (process.env.VRM_SANS_ECLATER === '1' || !cibles.has(f)) return null;
-      if (!etat.deja) etat.deja = exiger('./scripts/_sections-differees.cjs').grapheDemarrage(RACINE, etat.cache);
-      const r = exiger('./scripts/_pieces-eclatees.cjs').eclater(RACINE, f, code, { dejaEvalues: etat.deja, cache: etat.cache });
+      const r = exiger('./scripts/_pieces-eclatees.cjs').eclater(RACINE, f, code, { memo: etat.memo });
       for (const x of r.refus) this.warn(`${f} gardé d'un seul tenant : ${x}`);
       if (!r.modules.size) return null;
       for (const [m, c] of r.modules) modules.set(m, c);

@@ -16,9 +16,11 @@
 //     la cascade ne bouge pas ; un import « nu » (le français d'une entrée) reste en tête.
 //   · une déclaration dont l'évaluation fait quelque chose (`const x = creer()`, hors constructions connues) : son
 //     module est importé, nu, par le relais — il s'évalue au même moment qu'avant.
-// Refusé (le fichier reste d'un seul tenant, et le build le dit) : une instruction de tête qui n'est ni un import,
-// ni une fonction, ni une classe, ni un `const`, ni une liste d'export ; un `let`/`var` ; `import.meta` ; un nom
-// exporté par défaut ; un `export … from`.
+//   · un `let`/`var` reste dans le module de chaque déclaration qui l'écrit (une liaison importée ne s'écrit pas) ;
+//     une instruction de tête (`for`, appel) part avec tout ce qu'elle touche et s'évalue par le relais ;
+//     les modules à effet s'évaluent dans l'ordre du fichier (réunis sinon) ; `export … from` reste dans le relais.
+// Refusé (le fichier reste d'un seul tenant, et le build le dit) : un fichier dans une boucle d'imports statiques ; `import.meta` ; un export par défaut sans nom ;
+// une déstructuration en tête ; un import réécrit.
 // La garde : scripts/audit-pieces-eclatees.cjs.
 'use strict';
 const fs = require('node:fs');
@@ -27,16 +29,34 @@ const path = require('node:path');
 const SUFFIXE = '.piece';
 // Les fichiers éclatés (chemins depuis la racine).
 // (30 déc.) PiecesEcrans, puis les modules du morceau App dont App.jsx (ou ce qu'il importe au démarrage) ne lit qu'une partie —
-// mesuré (scripts : composition du build, couverture des 8 écrans du banc) : le reste part avec les écrans qui le lisent.
+// mesuré sur la composition du build (au moins ≈ 1,5 Ko que le morceau App ne lit pas) : le reste part avec les écrans qui le lisent.
 const FICHIERS = ['src/ecrans/PiecesEcrans.jsx',
-  'src/agir/Agir.jsx', 'src/publierPartout.js', 'src/ficheProduit.js', 'src/fournisseurs.js', 'src/reglagesAutoLigne.js', 'src/extension/peutFaire.js',
-  'src/lotsAchetes.js', 'src/pays.js', 'src/achatsSourcing.js', 'src/relierBoite.js', 'src/microEntreprise.js', 'src/inventaire.js', 'src/natif/Jeu.jsx',
-  'src/parametres/categories.js', 'src/RepubProgramme.jsx', 'src/ventesJours.js', 'src/emballages.js', 'src/offresSures.js', 'src/stockSortie.js',
-  'src/arriveeAchat.js', 'src/parcoursNouveau/regle.js', 'src/publier/pretRobot.js', 'src/vuesFavoris.js', 'src/retirerPartout.js', 'src/vacancesPartout.js',
-  'src/controleNuit.js', 'src/stockEtageres.js', 'src/discretion.js', 'src/messagesLisibles.js', 'src/scanUniversel.js', 'src/douchette.js', 'src/reglesAuto.js',
-  'src/suiviMessagerieVinted.js', 'src/offresVinted.js', 'src/design/carteChiffres.js', 'src/comptesEntreprise.js', 'src/journalNotifs.js',
-  'src/publierAilleurs.js', 'src/etiquetage/modeles.js', 'src/urssafPrecompte.js', 'src/vintedPro.js', 'src/venteAchatKops.js', 'src/vendrePlus.js',
-  'src/achats/filtresAchats.js', 'src/fusionFiches.js'];
+  'src/CascadeVente.jsx', 'src/VerrouCode.jsx', 'src/aDistance.js', 'src/abonnement/PlansSoloPro.jsx', 'src/abonnement/numerosOffre.js',
+  'src/abonnement/offresApp.js', 'src/abonnement/plateformeOffre.js', 'src/accueilReste/aides.js', 'src/accueilReste/essaiBilan.js',
+  'src/accueilSites.js', 'src/achats/filtresAchats.js', 'src/achats/nombresAchatsSites.js', 'src/achats/statsAchatsLigne.js',
+  'src/achats/vitrineRetraits.js', 'src/achatsARelier.js', 'src/achatsHorsRelier.js', 'src/achatsSourcing.js', 'src/agentVrm.js',
+  'src/agir/Agir.jsx', 'src/agir/porte.js', 'src/aideEcrans.js', 'src/alertesPlantages.js', 'src/annonceVinted.js', 'src/annulerCommandes.js',
+  'src/arriveeAchat.js', 'src/atelier/reconnaissance.js', 'src/atelierArrivee.js', 'src/automatisationsEtat.js', 'src/beneficeArticle.js',
+  'src/bilanSynchronisation.js', 'src/calculParesseux.js', 'src/capteNotif/arrivee.js', 'src/caseCapacite.js', 'src/communaute/accompagnement.js',
+  'src/compteBloque.js', 'src/compteRestreint.js', 'src/comptesEntreprise.js', 'src/configurationDepart.js', 'src/controleNuit.js',
+  'src/coutAchatNet.js', 'src/coutVente.js', 'src/design/carteChiffres.js', 'src/discretion.js', 'src/douchette.js', 'src/ebay/argentDevise.js',
+  'src/ecransGardes.jsx', 'src/emballages.js', 'src/erreurLisible.js', 'src/etiquetage/modeles.js', 'src/etiquetteNumero.js',
+  'src/extension/peutFaire.js', 'src/ficheProduit.js', 'src/fournisseurs.js', 'src/fusionFiches.js', 'src/gardePrix.js', 'src/gardesAutomatismes.js',
+  'src/gestesSites.js', 'src/ideesArgent/venteMain.js', 'src/importAchatsCsv.js', 'src/importDepart.js', 'src/impression/tampons.js',
+  'src/impression/thermique.js', 'src/infosPaire.js', 'src/inventaire.js', 'src/inventaireHorsLigne.js', 'src/journalNotifs.js',
+  'src/journalPrixAchat.js', 'src/kopsRetours.js', 'src/liaisonEtat.js', 'src/litigeFil.js', 'src/lotRelance.js', 'src/lotsAchetes.js',
+  'src/messages/v4Messages.js', 'src/messagesLisibles.js', 'src/mesureDemarrage.js', 'src/microEntreprise.js', 'src/modelesDescription.js',
+  'src/natif/CompteV4.jsx', 'src/natif/Coque.jsx', 'src/natif/Jeu.jsx', 'src/natif/ListeOrdonnee.jsx', 'src/navigation/reglagesSites.js',
+  'src/negociationPaliers.js', 'src/noteAcheteur.js', 'src/offresCroisees.js', 'src/offresGarde.js', 'src/offresSures.js', 'src/offresVinted.js',
+  'src/ouRanger.js', 'src/outilSuivi.js', 'src/parametres/categories.js', 'src/parcoursArrivee.js', 'src/parcoursNouveau/regle.js',
+  'src/parcoursVestiaire.js', 'src/parrainage/parrainage.js', 'src/pays.js', 'src/periodeCalendrier.js', 'src/photoCarton.js', 'src/photoFine.js',
+  'src/photosComptes.js', 'src/porteMonnaie.js', 'src/prixAchatPropose.js', 'src/prixAchatVente.js', 'src/publier/pretRobot.js',
+  'src/publierAilleurs.js', 'src/publierPartout.js', 'src/raccourcisSiri.js', 'src/receptionEmail.js', 'src/reglagesAutoLigne.js',
+  'src/reglesAuto.js', 'src/relier/lienFige.js', 'src/relierBoite.js', 'src/repriseNumero.js', 'src/republieeDisparue.js', 'src/retirerAilleurs.js',
+  'src/retirerPartout.js', 'src/retoursAchat.js', 'src/robot/parole.js', 'src/scanColis.js', 'src/scanUniversel.js', 'src/seuilsAnnee.js',
+  'src/stockEtageres.js', 'src/stockHorsLigne.js', 'src/stockSortie.js', 'src/suiviMessagerieVinted.js', 'src/suiviTravail.js',
+  'src/urssafPrecompte.js', 'src/vacancesPartout.js', 'src/veilleChiffres.js', 'src/veilleLigne.js', 'src/vendrePlus.js', 'src/venteAchatKops.js',
+  'src/ventesJours.js', 'src/versementPeriode.js', 'src/vintedPro.js', 'src/vu/Nouveaute.jsx', 'src/vu/nouveaute.js', 'src/vuesFavoris.js'];
 
 function babel(R) {
   return { parser: require(path.join(R, 'node_modules', '@babel', 'parser')), traverse: require(path.join(R, 'node_modules', '@babel', 'traverse')).default };
@@ -65,64 +85,159 @@ function composantes(n, succ) {
   return out;
 }
 
+// Les effets à l'évaluation d'un module importé, et ses feuilles de style : la règle de scripts/_sections-differees.cjs
+// (`instrPure`, `SANS_EFFET`), sur TOUT son sous-graphe — sans rien tenir pour « déjà évalué » : un module découpé ici
+// peut être au démarrage, et la pièce qui l'importait partir avec un écran ; ce qui a un effet reste donc importé par
+// le relais, quel que soit le reste du graphe. Mémorisé par build (`memo`).
+function effetsDe(R, S, f, memo, parser, enCours = new Set()) {
+  if (memo.has(f)) return memo.get(f);
+  if (/\.css$/.test(f)) { const r = { pur: true, css: [f] }; memo.set(f, r); return r; }
+  if (enCours.has(f)) return { pur: true, css: [] };        // un cycle : jugé par celui qui l'a ouvert
+  if (!/\.(m?js|jsx)$/.test(f)) { const r = { pur: false, css: [] }; memo.set(f, r); return r; }
+  if (/[\\/]src[\\/]App\.jsx$/.test(f)) { const r = { pur: true, css: [] }; memo.set(f, r); return r; }   // la même règle que examinerModule
+  let texte; try { texte = fs.readFileSync(f, 'utf8'); } catch (_) { const r = { pur: false, css: [] }; memo.set(f, r); return r; }
+  if (S.SANS_EFFET && S.SANS_EFFET.has(path.relative(R, f).split(path.sep).join('/')) && !/^\s*import\s/m.test(texte)) { const r = { pur: true, css: [] }; memo.set(f, r); return r; }
+  let ast; try { ast = parser.parse(texte, { sourceType: 'module', plugins: ['jsx'] }); } catch (_) { const r = { pur: false, css: [] }; memo.set(f, r); return r; }
+  enCours.add(f);
+  let pur = true; const css = [];
+  for (const st of ast.program.body) {
+    if (!S.instrPure(st)) pur = false;
+    const v = (st.type === 'ImportDeclaration' || ((st.type === 'ExportNamedDeclaration' || st.type === 'ExportAllDeclaration') && st.source)) ? st.source.value : null;
+    if (v == null) continue;
+    if (!v.startsWith('.')) { if (!/^react(-dom)?(\/|$)/.test(v)) pur = false; continue; }
+    const g = resoudreDepuis(path.dirname(f), v);
+    if (!g) { pur = false; continue; }
+    const e = effetsDe(R, S, g, memo, parser, enCours);
+    if (!e.pur) pur = false;
+    for (const c of e.css) if (!css.includes(c)) css.push(c);
+  }
+  enCours.delete(f);
+  const r = { pur, css }; memo.set(f, r); return r;
+}
+// Les modules en boucle d'imports statiques avec le fichier (A importe B qui importe A) : l'ordre d'évaluation d'une boucle
+// dépend de qui entre le premier — éclater un fichier qui en fait partie pourrait le changer. Refusé.
+function enBoucle(R, fichier, memo, parser) {
+  if (!memo.has('#boucles')) {
+    const succ = new Map(); const pile = [path.join(R, 'src', 'main.jsx')];
+    for (const f of FICHIERS) pile.push(path.join(R, f));
+    while (pile.length) {
+      const f = pile.pop(); if (succ.has(f)) continue; succ.set(f, []);
+      if (!/\.(m?js|jsx)$/.test(f)) continue;
+      let ast; try { ast = parser.parse(fs.readFileSync(f, 'utf8'), { sourceType: 'module', plugins: ['jsx'] }); } catch (_) { continue; }
+      for (const st of ast.program.body) {
+        const v = (st.type === 'ImportDeclaration' || ((st.type === 'ExportNamedDeclaration' || st.type === 'ExportAllDeclaration') && st.source)) ? st.source.value : null;
+        if (!v || !v.startsWith('.')) continue;
+        const g = resoudreDepuis(path.dirname(f), v); if (g) { succ.get(f).push(g); pile.push(g); }
+      }
+    }
+    const noms = [...succ.keys()]; const ix = new Map(noms.map((n, i) => [n, i]));
+    const comps = composantes(noms.length, noms.map((n) => new Set(succ.get(n).map((g) => ix.get(g)))));
+    const boucle = new Set(); for (const c of comps) if (c.length > 1) for (const i of c) boucle.add(noms[i]);
+    memo.set('#boucles', boucle);
+  }
+  return memo.get('#boucles').has(fichier);
+}
+function resoudreDepuis(dir, spec) {
+  const b = path.resolve(dir, spec.split('?')[0]);
+  for (const e of ['', '.js', '.jsx', '.mjs', '/index.js', '/index.jsx']) { try { if (fs.statSync(b + e).isFile()) return b + e; } catch (_) {} }
+  return null;
+}
+
 // Éclate `src` (le texte du fichier `fichier`, tel que le build le reçoit). Rend
-// { code, modules: Map(cheminAbsolu -> code), refus: [raisons], groupes: [[noms]] } ; `modules` vide ⇒ rien d'éclaté.
+// { code, modules: Map(cheminAbsolu -> code), refus: [raisons], groupes: [[noms]], gardes, aEffet } ; `modules` vide ⇒ rien d'éclaté.
+// opts : { memo } (les effets des modules importés, à garder d'un fichier à l'autre d'un même build).
 function eclater(R, fichier, src, opts = {}) {
   const { parser, traverse } = babel(R);
   const S = opts.sections || require(path.join(R, 'scripts', '_sections-differees.cjs'));
   const refus = [];
-  const rien = (raison) => { refus.push(raison); return { code: src, modules: new Map(), refus, groupes: [] }; };
+  const rien = (raison) => { refus.push(raison); return { code: src, modules: new Map(), refus, groupes: [], gardes: [], aEffet: [] }; };
   let ast;
   try { ast = parser.parse(src, { sourceType: 'module', plugins: ['jsx'] }); } catch (e) { return rien('illisible : ' + e.message); }
   if (/\bimport\.meta\b/.test(src)) return rien('import.meta');
+  if (enBoucle(R, fichier, opts.memo || (opts.memo = new Map()), parser)) return rien('dans une boucle d’imports statiques');
   const body = ast.program.body;
-  const decl = [];          // { i, noms: [..], s }
-  const imports = [];       // { s, nu: bool }
+  const decl = [];          // { s, noms: [..], instr: bool (une instruction sans nom : `for`, appel…), mutable: bool }
+  const imports = [];       // les ImportDeclaration, dans l'ordre
   const exportes = [];      // [local, exporte]
+  const reexports = [];     // lignes `export … from` gardées telles quelles par le relais, à leur place
+  const exportesImport = [];// [local (un import), exporte]
   for (const s of body) {
     if (s.type === 'ImportDeclaration') { if (s.importKind === 'type') continue; imports.push(s); continue; }
+    if (s.type === 'ExportAllDeclaration') { reexports.push(src.slice(s.start, s.end)); continue; }
     if (s.type === 'ExportNamedDeclaration' && !s.declaration) {
-      if (s.source) return rien('export … from (ligne ' + s.loc.start.line + ')');
+      if (s.source) { reexports.push(src.slice(s.start, s.end)); continue; }
       for (const sp of s.specifiers) { if (sp.type !== 'ExportSpecifier') return rien('export inconnu'); exportes.push([sp.local.name, sp.exported.name || sp.exported.value]); }
       continue;
+    }
+    if (s.type === 'ExportDefaultDeclaration') {
+      const d = s.declaration;
+      if ((d.type === 'FunctionDeclaration' || d.type === 'ClassDeclaration') && d.id) { decl.push({ s, noms: [d.id.name], defaut: true }); exportes.push([d.id.name, 'default']); continue; }
+      if (d.type === 'Identifier') { exportes.push([d.name, 'default']); continue; }
+      return rien('export default sans nom (ligne ' + s.loc.start.line + ')');
     }
     let d = s; let exporte = false;
     if (s.type === 'ExportNamedDeclaration') { d = s.declaration; exporte = true; }
     if (d.type === 'FunctionDeclaration' || d.type === 'ClassDeclaration') { decl.push({ s, noms: [d.id.name] }); if (exporte) exportes.push([d.id.name, d.id.name]); continue; }
     if (d.type === 'VariableDeclaration') {
-      if (d.kind !== 'const') return rien(d.kind + ' en tête (ligne ' + s.loc.start.line + ') : un état partagé ne se coupe pas');
       const noms = [];
       for (const v of d.declarations) { if (v.id.type !== 'Identifier') return rien('déstructuration en tête (ligne ' + s.loc.start.line + ')'); noms.push(v.id.name); }
-      decl.push({ s, noms }); if (exporte) for (const n of noms) exportes.push([n, n]);
+      decl.push({ s, noms, mutable: d.kind !== 'const' }); if (exporte) for (const n of noms) exportes.push([n, n]);
       continue;
     }
-    return rien(s.type + ' en tête (ligne ' + s.loc.start.line + ')');
+    if (/Declaration$/.test(s.type)) return rien(s.type + ' en tête (ligne ' + s.loc.start.line + ')');
+    decl.push({ s, noms: [], instr: true });   // une instruction : elle part avec tout ce qu'elle touche (ci-dessous)
   }
-  if (!exportes.length) return rien('rien d’exporté');
   const declDe = new Map(); decl.forEach((x, i) => x.noms.forEach((n) => declDe.set(n, i)));
   const importDe = new Map();   // nom local -> { s, sp }
   for (const s of imports) for (const sp of s.specifiers) importDe.set(sp.local.name, { s, sp });
+  for (const e of exportes) if (!declDe.has(e[0])) { if (importDe.has(e[0])) exportesImport.push(e); else return rien('exporté sans déclaration de tête : ' + e[0]); }
+  for (const e of exportesImport) exportes.splice(exportes.indexOf(e), 1);
+  if (!exportes.length && !exportesImport.length && !reexports.length) return rien('rien d’exporté');
   // Les lectures : chaque identifiant lu dont la liaison est de tête (une déclaration ou un import).
   const succ = decl.map(() => new Set());
+  const ensemble = (i, j) => { if (i !== j) { succ[i].add(j); succ[j].add(i); } };   // i et j dans le même module
   const importsLus = decl.map(() => new Set());
   const jsx = decl.map(() => false);
   const instr = (p) => { let q = p; while (q.parentPath && q.parentPath.node !== ast.program) q = q.parentPath; return q.node; };
   const indexDe = new Map(); decl.forEach((x, i) => indexDe.set(x.s, i));
+  const ecritImport = [];
   traverse(ast, {
     ReferencedIdentifier(p) {
       const nom = p.node.name; if (!nom) return;
       const b = p.scope.getBinding(nom);
       if (!b || b.scope.block !== ast.program) return;
       const i = indexDe.get(instr(p)); if (i == null) return;
-      if (declDe.has(nom)) { const j = declDe.get(nom); if (j !== i) succ[i].add(j); }
+      if (declDe.has(nom)) { const j = declDe.get(nom); if (j !== i) { succ[i].add(j); if (decl[i].instr) ensemble(i, j); } }
       else if (importDe.has(nom)) importsLus[i].add(nom);
     },
     JSXElement(p) { const i = indexDe.get(instr(p)); if (i != null) jsx[i] = true; },
     JSXFragment(p) { const i = indexDe.get(instr(p)); if (i != null) jsx[i] = true; },
   });
-  for (const [loc] of exportes) if (!declDe.has(loc)) return rien('exporté sans déclaration de tête : ' + loc);
-  const comps = composantes(decl.length, succ);
-  const groupeDe = new Array(decl.length); comps.forEach((c, g) => c.forEach((i) => { groupeDe[i] = g; }));
+  // Un `let`/`var` de tête : une liaison importée ne s'écrit pas — chaque déclaration qui l'ÉCRIT reste dans son module
+  // (`constantViolations` : affectation, ++, for…of, déclaration redoublée), la lecture ailleurs suit la valeur vivante.
+  const prog = (() => { let r = null; traverse(ast, { Program(p) { r = p; p.stop(); } }); return r; })();
+  for (const [nom, i] of declDe) {
+    const b = prog.scope.getBinding(nom); if (!b) continue;
+    for (const v of b.constantViolations) { const j = indexDe.get(instr(v)); if (j == null) return rien('écriture de ' + nom + ' hors d’une instruction de tête'); ensemble(i, j); }
+  }
+  for (const [nom] of importDe) { const b = prog.scope.getBinding(nom); if (b && b.constantViolations.length) ecritImport.push(nom); }
+  if (ecritImport.length) return rien('import réécrit : ' + ecritImport.join(', '));
+  // Ce qui s'évalue avec un effet (une instruction, `const x = creer()`…) : son module est importé, nu, par le relais.
+  const effet = decl.map((x) => !!x.instr || !S.instrPure(x.s));
+  let comps, groupeDe, aEffet;
+  // L'ordre : les modules à effet s'évaluent dans l'ordre du fichier. Si l'un lit (même de loin) un module à effet
+  // placé APRÈS lui, les deux sont réunis — jusqu'à ce que l'ordre tienne.
+  for (let tour = 0; ; tour++) {
+    comps = composantes(decl.length, succ);
+    groupeDe = new Array(decl.length); comps.forEach((c, g) => c.forEach((i) => { groupeDe[i] = g; }));
+    aEffet = new Set(); decl.forEach((x, i) => { if (effet[i]) aEffet.add(groupeDe[i]); });
+    const premier = (g) => Math.min(...comps[g]);
+    const depsDe = (g) => { const vus = new Set(), pile = [g]; while (pile.length) { const h = pile.pop(); for (const i of comps[h]) for (const j of succ[i]) { const k = groupeDe[j]; if (k !== g && !vus.has(k)) { vus.add(k); pile.push(k); } } } return vus; };
+    let reuni = false;
+    for (const g of aEffet) for (const h of depsDe(g)) if (aEffet.has(h) && premier(h) > premier(g)) { ensemble(comps[g][0], comps[h][0]); reuni = true; }
+    if (!reuni) break;
+    if (tour > decl.length) return rien('ordre des effets introuvable');
+  }
   const dir = path.dirname(fichier), base = path.basename(fichier).replace(/\.(m?jsx?)$/, '');
   const ext = (path.extname(fichier) || '.jsx');
   const nomModule = (g) => `${base}${SUFFIXE}${g}${ext}`;
@@ -142,45 +257,46 @@ function eclater(R, fichier, src, opts = {}) {
       if (!sps.length) continue;
       const t = sps.map(specTexte);
       const def = t.find((x) => x.def), ns = t.find((x) => x.ns), noms = t.filter((x) => x.nom).map((x) => x.nom);
+      if (ns && (def || noms.length)) { if (def) lignes.push(`import ${def.def} from ${JSON.stringify(s.source.value)};`); lignes.push(`import * as ${ns.ns} from ${JSON.stringify(s.source.value)};`); if (noms.length) lignes.push(`import { ${noms.join(', ')} } from ${JSON.stringify(s.source.value)};`); continue; }
       const parts = []; if (def) parts.push(def.def); if (ns) parts.push('* as ' + ns.ns); if (noms.length) parts.push('{ ' + noms.join(', ') + ' }');
       lignes.push(`import ${parts.join(', ')} from ${JSON.stringify(s.source.value)};`);
     }
     // des autres groupes : ce que celui-ci lit
     const deps = new Map();
     c.forEach((i) => succ[i].forEach((j) => { const h = groupeDe[j]; if (h === g) return; if (!deps.has(h)) deps.set(h, new Set()); decl[j].noms.forEach((n) => deps.get(h).add(n)); }));
-    for (const [h, noms] of [...deps].sort((a, b) => a[0] - b[0])) lignes.push(`import { ${[...noms].join(', ')} } from ${JSON.stringify('./' + nomModule(h))};`);
-    for (const i of c) lignes.push(texte(decl[i].s).replace(/^export\s+/, ''));
+    for (const [h, noms] of [...deps].sort((a, b) => a[0] - b[0])) lignes.push(noms.size ? `import { ${[...noms].join(', ')} } from ${JSON.stringify('./' + nomModule(h))};` : `import ${JSON.stringify('./' + nomModule(h))};`);
+    for (const i of c) lignes.push(decl[i].defaut ? texte(decl[i].s.declaration) : texte(decl[i].s).replace(/^export\s+/, ''));
     if (aExporter[g].size) lignes.push(`export { ${[...aExporter[g]].join(', ')} };`);
     modules.set(path.join(dir, nomModule(g)), lignes.join('\n') + '\n');
   });
   // Le relais : les imports nus (le français d'une entrée) et ceux qui ont un effet / des feuilles de style, à leur place ;
-  // puis la ré-exportation de chaque pièce.
-  const cache = opts.cache || new Map();
-  const dejaEvalues = opts.dejaEvalues || (S.grapheDemarrage ? S.grapheDemarrage(R, cache) : new Set());
+  // puis les modules à effet (dans l'ordre du fichier), puis la ré-exportation de chaque pièce.
+  const memo = opts.memo || new Map();
   const relais = [];
-  const resoudre = (spec) => { const b = path.resolve(dir, spec.split('?')[0]); for (const e of ['', '.js', '.jsx', '.mjs', '/index.js', '/index.jsx']) { try { if (fs.statSync(b + e).isFile()) return b + e; } catch (_) {} } return null; };
   const gardes = [];
   for (const s of imports) {
     const v = s.source.value;
     if (!s.specifiers.length) { relais.push(`import ${JSON.stringify(v)};`); gardes.push(v + ' (nu)'); continue; }
     if (!v.startsWith('.')) { if (!/^react(-dom)?(\/|$)/.test(v)) { relais.push(`import ${JSON.stringify(v)};`); gardes.push(v); } continue; }
-    const f = resoudre(v);
+    const f = resoudreDepuis(dir, v);
     if (!f) { relais.push(`import ${JSON.stringify(v)};`); gardes.push(v + ' (introuvable)'); continue; }
-    if (dejaEvalues.has(f)) continue;
-    const ex = S.examinerModule(R, f, new Set(), cache, dejaEvalues);
+    const ex = effetsDe(R, S, f, memo, parser);
     if (!ex.pur) { relais.push(`import ${JSON.stringify(v)};`); gardes.push(v); continue; }
     for (const css of ex.css) { let r = path.relative(dir, css).split(path.sep).join('/'); if (!r.startsWith('.')) r = './' + r; relais.push(`import ${JSON.stringify(r)};`); gardes.push(r); }
   }
-  // Une déclaration dont l'évaluation fait quelque chose (un appel qui n'est pas connu pour seulement construire : la règle
-  // `instrPure` de scripts/_sections-differees.cjs) : son module est importé, nu, par le relais — évalué quand avant.
-  const aEffet = new Set();
-  decl.forEach((x, i) => { if (!S.instrPure(x.s)) aEffet.add(groupeDe[i]); });
-  for (const g of [...aEffet].sort((a, b) => a - b)) { relais.push(`import ${JSON.stringify('./' + nomModule(g))};`); gardes.push(nomModule(g) + ' (évaluation)'); }
+  const premier = (g) => Math.min(...comps[g]);
+  for (const g of [...aEffet].sort((a, b) => premier(a) - premier(b))) { relais.push(`import ${JSON.stringify('./' + nomModule(g))};`); gardes.push(nomModule(g) + ' (évaluation)'); }
+  for (const l of reexports) relais.push(l);
+  for (const [loc, ex] of exportesImport) {
+    const { s, sp } = importDe.get(loc); const v = JSON.stringify(s.source.value);
+    if (sp.type === 'ImportNamespaceSpecifier') relais.push(`export * as ${ex} from ${v};`);
+    else { const imp = sp.type === 'ImportDefaultSpecifier' ? 'default' : (sp.imported.name || JSON.stringify(sp.imported.value)); relais.push(`export { ${imp === ex ? imp : imp + ' as ' + ex} } from ${v};`); }
+  }
   const parGroupe = new Map();
   for (const [loc, ex] of exportes) { const g = groupeDe[declDe.get(loc)]; if (!parGroupe.has(g)) parGroupe.set(g, []); parGroupe.get(g).push(loc === ex ? loc : `${loc} as ${ex}`); }
   for (const [g, l] of [...parGroupe].sort((a, b) => a[0] - b[0])) relais.push(`export { ${l.join(', ')} } from ${JSON.stringify('./' + nomModule(g))};`);
   const vusR = new Set(); const relaisSeul = relais.filter((l) => (vusR.has(l) ? false : (vusR.add(l), true)));
-  return { code: relaisSeul.join('\n') + '\n', modules, refus, groupes: comps.map((c) => c.flatMap((i) => decl[i].noms)), gardes, aEffet: [...aEffet].map(nomModule) };
+  return { code: relaisSeul.join('\n') + '\n', modules, refus, groupes: comps.map((c) => c.flatMap((i) => decl[i].noms.length ? decl[i].noms : ['#' + i])), gardes, aEffet: [...aEffet].map(nomModule) };
 }
 
-module.exports = { eclater, FICHIERS, SUFFIXE, composantes };
+module.exports = { eclater, effetsDe, FICHIERS, SUFFIXE, composantes };
