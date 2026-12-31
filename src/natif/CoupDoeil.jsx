@@ -30,6 +30,10 @@ function unite(t) {
 }
 // La ligne sous le chiffre : le nombre, la couverture (« k/m avec prix »), et pour le stock le prix affiché.
 // Ce que l'instance cachée sait lire (src/calculs/fond.js) : pendant qu'elle travaille, la case le dit au lieu d'envoyer sur un autre écran.
+// (31 déc., revue n° 19) DEUX GROUPES NOMMÉS : ce que tu achètes, l'argent. Dans « Mes achats », la première ligne suit la période choisie,
+// la seconde dit l'état d'aujourd'hui (« en ce moment » quand la période choisie est passée).
+const GROUPES = [['achats', ['achats', 'recupere', 'route', 'retirer']], ['argent', ['aVenir', 'stock']]];
+const MAINTENANT = new Set(['route', 'retirer', 'aVenir', 'stock']);
 const CALCULE = new Set(['achatsPasLus', 'aucuneEtape', 'stockPasLu', 'stockAncien']);
 function sousLigne(t, calcule = false) {
   if (t.etat !== 'lu') return tr('cg.r.' + (calcule && CALCULE.has(t.raison) ? 'calcul' : t.raison));
@@ -60,6 +64,7 @@ export function CoupDoeil({ b, ecarte = null, aVenir, onGo = null, nomPeriode = 
     const achats = lire(CLE_STATS_ACHATS), retirer = lire('vrm_colis_retirer'), stock = lire('vrm_stats_stock');
     return coupDoeil({ achats, retirer, aVenir, stock: stock && stock.dort ? stock : null, de: b.de, a: b.a, garde, comptes });
   }, [b.de, b.a, garde, aVenir, comptes, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const passee = Number(b.a) < Date.now();   // une période finie : les cases « en ce moment » le disent
   const T = C.tuiles, choisie = T.find((t) => t.cle === ouvert) || null;
   const nomPart = (p) => (p.cle === '_sans' ? tr('cg.sansAchat') : [p.compte || NOMS_SITE[p.site] || '—', p.site && p.site !== 'vinted' && p.compte ? NOMS_SITE[p.site] : ''].filter(Boolean).join(' · '));
   const versListe = (k) => { const l = LISTE[k]; if (!l) return null; if (l === 'aVenir') return () => { try { window.dispatchEvent(new CustomEvent('vrm:argent-a-venir')); } catch (_) {} }; return onGo ? () => onGo(l) : null; };
@@ -75,20 +80,23 @@ export function CoupDoeil({ b, ecarte = null, aVenir, onGo = null, nomPeriode = 
           <span>{C.comptes.length ? tr('cg.comptes', { n: C.comptes.length }) : tr('cg.aucunCompte')}</span>
         </div>
       </header>
-      <div className="n-cg-grille" role="list">
-        {T.map((t) => {
-          const v = valeurTuile(t);
-          return (
-            <button key={t.cle} type="button" role="listitem" className="n-cg-tuile" data-cg-tuile={t.cle} data-cg-etat={t.etat} data-cg-c={v ? String(v.c) : ''} data-cg-n={t.n == null ? '' : String(t.n)}
-              data-cg-au-moins={v && v.auMoins ? '1' : '0'} data-cg-k={t.k == null ? '' : String(t.k)} data-cg-m={t.m == null ? '' : String(t.m)}
-              aria-expanded={ouvert === t.cle} onClick={() => setOuvert((o) => (o === t.cle ? '' : t.cle))}>
-              <span className="n-cg-mot">{tr('cg.t.' + t.cle)}</span>
-              <span className="n-cg-chiffre">{v && v.auMoins ? <small>{tr('cg.auMoins')}</small> : null}<b>{v ? eur(v.c) : '—'}</b></span>
-              <span className="n-cg-sous" data-cg-calcule={calcul.calcule && t.etat !== 'lu' && CALCULE.has(t.raison) ? '' : undefined}>{sousLigne(t, calcul.calcule)}</span>
-            </button>
-          );
-        })}
-      </div>
+      {GROUPES.map(([g, cles]) => <div key={g} className="n-cg-groupe" data-cg-groupe={g}>
+        <h3>{tr('cg.g.' + g)}</h3>
+        <div className="n-cg-grille" role="list" aria-label={tr('cg.g.' + g)}>
+          {cles.map((k) => T.find((t) => t.cle === k)).filter(Boolean).map((t) => {
+            const v = valeurTuile(t);
+            return (
+              <button key={t.cle} type="button" role="listitem" className="n-cg-tuile" data-cg-tuile={t.cle} data-cg-etat={t.etat} data-cg-c={v ? String(v.c) : ''} data-cg-n={t.n == null ? '' : String(t.n)}
+                data-cg-au-moins={v && v.auMoins ? '1' : '0'} data-cg-k={t.k == null ? '' : String(t.k)} data-cg-m={t.m == null ? '' : String(t.m)}
+                aria-expanded={ouvert === t.cle} onClick={() => setOuvert((o) => (o === t.cle ? '' : t.cle))}>
+                <span className="n-cg-mot">{tr('cg.t.' + t.cle)}{passee && MAINTENANT.has(t.cle) ? <small>{tr('cg.maintenant')}</small> : null}</span>
+                <span className="n-cg-chiffre">{v && v.auMoins ? <small>{tr('cg.auMoins')}</small> : null}<b>{v ? eur(v.c) : '—'}</b></span>
+                <span className="n-cg-sous" data-cg-calcule={calcul.calcule && t.etat !== 'lu' && CALCULE.has(t.raison) ? '' : undefined}>{sousLigne(t, calcul.calcule)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>)}
       {!calcul.calcule && T.some((t) => t.etat !== 'lu' && CALCULE.has(t.raison)) ? <p className="n-cg-echec" role="status" data-cg-echec=""><span>{tr('calcul.echec')}</span><button type="button" className="n-cg-liste" data-cg-relancer="" onClick={calcul.relancer}>{tr('commun.reessayer')}</button></p> : null}
       {choisie ? <div className="n-cg-detail" data-cg-detail={choisie.cle} role="region" aria-label={tr('cg.t.' + choisie.cle)}>
         <div className="n-cg-detail-tete"><b>{tr('cg.t.' + choisie.cle)}</b><span>{tr('cg.parCompte')}</span><button type="button" className="n-cg-fermer" onClick={() => setOuvert('')} aria-label={tr('cg.fermer')}>×</button></div>

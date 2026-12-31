@@ -804,7 +804,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   const venduG = !liveStats ? undefined : liveStats.venduPasSu ? null : liveStats.venduLignes;
   const basculerDetail = () => setDetailG((o) => { try { localStorage.setItem(CLE_DETAIL_ST, o ? '0' : '1'); } catch (_) { /* une commodité */ } return !o; });
   const murG = pilotage ? <div className="vrm-stats-mur" data-stats-mur="">
-    <PorteGraphes place={1200} V={venduG} partiel={!!(liveStats && ((liveStats.venduManque || []).length || liveStats.venduEnAttente))} ecarte={ecarteG} owner={(AUTH.user && AUTH.user.id) || ''} onPrix={versSaisiePrix} onAchats={onGo ? () => onGo('achats') : null}/>
+    <PorteGraphes place={1200} dire avant={(b) => cgDe(b, '')} onDorment={onGo ? () => { demanderVue('dorment'); onGo('vinted_annonces'); } : null} V={venduG} partiel={!!(liveStats && ((liveStats.venduManque || []).length || liveStats.venduEnAttente))} ecarte={ecarteG} owner={(AUTH.user && AUTH.user.id) || ''} onPrix={versSaisiePrix} onAchats={onGo ? () => onGo('achats') : null}/>
     <div className="vrm-stats-portes">
       <RangeeTouchable className="vrm-stats-porte" onClick={() => setMcDirect(true)} attrs={{ 'data-stats-mes-chiffres': '' }}><span>{tr('gx.detail.mesChiffres')}</span><i aria-hidden="true">›</i></RangeeTouchable>
       <RangeeTouchable className="vrm-stats-porte" onClick={basculerDetail} attrs={{ 'aria-expanded': detailG ? 'true' : 'false', 'data-stats-detail': detailG ? '1' : '0' }}><span>{tr('gx.detail.titre')}</span><i aria-hidden="true">{detailG ? '−' : '+'}</i></RangeeTouchable>
@@ -815,7 +815,10 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
   // (31 déc., stats-simples — Julien : « des statistiques simples… c'est bien global ») « Tous tes comptes — en un coup d'œil », EN TÊTE :
   // la période de la barre de l'écran (`periodeVue`, `bornesPeriode`), les comptes choisis (`ecarteG`), l'argent à venir de la coque.
   const bCg = React.useMemo(() => bornesPeriode(periodeVue, Date.now()), [periodeVue]);
-  const cgEl = <CoupDoeil b={bCg} ecarte={ecarteG} aVenir={liveStats ? liveStats.aVenir : undefined} onGo={onGo} nomPeriode={titrePeriodeStats(bCg)}/>;
+  // (31 déc., revue n° 18) UNE période pour tout l'écran : celle des graphiques, juste au-dessus ; les cases la reçoivent (`avant`). Sans
+  // graphiques (jamais montés), la période de la page, écrite à côté du titre.
+  const cgDe = (b, nom) => <CoupDoeil b={b} ecarte={ecarteG} aVenir={liveStats ? liveStats.aVenir : undefined} onGo={onGo} nomPeriode={nom}/>;
+  const cgEl = murG ? null : cgDe(bCg, titrePeriodeStats(bCg));
   const pageAvant = (
     <div className="vrm-finance-page vrm-statistiques-premium" data-espace="argent" style={{padding:16,display:'flex',flexDirection:'column',gap:18}}>
       <ScreenHead titreCoque icon="euro" title={L.argent} phrase="dashboard" sous={sousNav || pilotage ? <div className="vrm-stats-sous-nav" data-stats-sous-nav="">{sousNav}{cgEl}{murG}{/* (intégration 21 nov.) PILOTAGE · FINANCES · TRANSPORTEURS DANS la tête (sous la barre d'Argent) : posé plus bas, comme enfant de la

@@ -51,8 +51,27 @@ async function A(mut) {
   if (G.comptesAllumes(fav, { comptes }).length) e.push('sans lecture ⇒ []');
   return e;
 }
+// C — « Ce que tes chiffres disent » (src/graphes/conclusions.js) : rien de prouvé ⇒ rien ; deux ventes ne concluent pas ; chaque nombre a sa base.
+async function CC(mut) {
+  const G = await charger('src/graphes/conclusions.js', mut), e = [], c = (b, m) => { if (!b) e.push(m); };
+  const J = 864e5, T = Date.UTC(2026, 5, 1);
+  const v = (i, marque, eur, achat, jours) => ({ plateforme: 'Vinted', compte: 'a', id: String(i), ts: T + i * J, eur, achat, devise: 'EUR', titre: '', marque, taille: '42', enLigne: T + i * J - jours * J, item: String(i) });
+  const tout = (n, m, eur, achat, j) => Array.from({ length: n }, (_, i) => v(i + (m === 'Asics' ? 100 : 0), m, eur, achat, j));
+  c(!G.conclusionsStats({}).length && !G.conclusionsStats({ lignes: null, arts: null, dort: null }).length, 'pas lu ⇒ rien');
+  c(!G.conclusionsStats({ lignes: tout(2, 'Asics', 50, 20, 4) }).length, 'deux ventes ne concluent pas');
+  const R = G.conclusionsStats({ lignes: [...tout(4, 'Asics', 50, 20, 4), ...tout(5, 'Nike', 40, 30, 20)] })[0];
+  c(R && R.id === 'racheter' && R.nom === 'Asics' && R.c === 3000 && R.n === 4 && Math.round(R.jours) === 4, 'rapporte et part vite, avec sa base : ' + JSON.stringify(R));
+  c(!G.conclusionsStats({ lignes: tout(6, 'Asics', 20, 30, 2) }).length, 'une perte n’est jamais « à racheter »');
+  const D = (x) => G.conclusionsStats({ dort: { total: 9, datesConnues: 9, seuils: { 60: x } } })[0];
+  c(D({ n: 3, valeur: 90, nCout: 0, cout: 0 }).c === null, 'aucun achat connu ⇒ pas de montant (jamais 0 €)');
+  c(D({ n: 3, nCout: 2, cout: 40 }).c === 4000 && D({ n: 3, nCout: 2, cout: 40 }).k === 2, 'le montant dit sa couverture');
+  c(!D({ n: 0, nCout: 0, cout: 0 }), 'rien ne dort ⇒ rien à dire');
+  const art = (n) => Array.from({ length: n }, () => ({ eur: 100, achat: 50, frais: 5 }));
+  c(!G.conclusionsStats({ arts: art(4) }).length && G.conclusionsStats({ arts: art(5) })[0].sur100 === 45, 'ce qu’il reste : cinq ventes connues au moins');
+  return e;
+}
 (async () => {
-  for (const [n, f] of [['K', K], ['O', O], ['A', A]]) { const e = await f(null); dit(!e.length, n + ' ' + e.join(' · ')); }
+  for (const [n, f] of [['K', K], ['O', O], ['A', A], ['C', CC]]) { const e = await f(null); dit(!e.length, n + ' ' + e.join(' · ')); }
   const LG = ['fr', 'en', 'es', 'it', 'de'], D = {}; for (const l of LG) D[l] = (await charger(`src/i18n/langues/${l}/accompagne.js`)).default;
   const vars = (v) => [...new Set((typeof v === 'string' ? v : Object.values(v || {}).join(' ')).match(/\{\w+\}/g) || [])].sort().join();
   for (const k of Object.keys(D.fr)) for (const l of LG) dit(D[l][k] != null && vars(D[l][k]) === vars(D.fr[k]), `T ${k} en ${l}`);
@@ -60,7 +79,8 @@ async function A(mut) {
   for (const [k, v] of Object.entries(fr)) if (/^(cg\.r\.|gx\.(stock\.)?passu|gx\.benef\.)/.test(k)) dit(!/ouvre (ventes|achats|annonces)/i.test(typeof v === 'string' ? v : Object.values(v).join(' ')), `K ${k} n’envoie pas sur un autre écran`, v);
   if (process.argv.includes('--mutation')) {
     const M = [[K, ['v.dort && typeof v.dort === \'object\' && v.enVente', 'v.dort']], [K, ['catch (_) { return true; } });\n}\n// À refaire', 'catch (_) { return false; } });\n}\n// À refaire']], [K, ['calculsOuverts === true', 'true']], [K, ['maintenant - at > AGE_CALCUL_MS', 'false']],
-      [O, ["'republier', 'favoris', 'autos', 'comptes'", "'republier', 'compta', 'autos', 'comptes'"]], [O, ["plan === 'extension' ? COURTES_STARTER : ", '']], [A, ['m[u] === true', 'm[u] !== undefined']]];
+      [O, ["'republier', 'favoris', 'autos', 'comptes'", "'republier', 'compta', 'autos', 'comptes'"]], [O, ["plan === 'extension' ? COURTES_STARTER : ", '']], [A, ['m[u] === true', 'm[u] !== undefined']],
+      [CC, ['if (s && Number(s.n) > 0)', 'if (s)']], [CC, ['c: k ? Math.round(Number(s.cout) * 100) : null', 'c: Math.round(Number(s.cout) * 100)']], [CC, ['C.k >= MIN_RESTE && ', '']]];
     for (const [f, m] of M) { let e; try { e = await f(m); } catch (x) { e = []; ko++; console.log('  ❌ ' + x.message); } dit(e.length > 0, 'mutation attrapée : ' + m[1].slice(0, 50)); }
   }
   console.log(`${ko ? '❌' : '✅'} audit-accompagne : ${ok} verts, ${ko} rouges`); process.exit(ko ? 1 : 0);
