@@ -81,7 +81,7 @@
   @media (max-width: 760px) {
     .carte[data-grand] .vx6 .tete6.tete6 > :is(.vj6-t, .rl31-e) { order: 6; margin: 0; }
     .carte[data-grand] .vx6 .tete6.tete6 > :is(.pg12, .ch12-m) { order: 7; }
-    .carte[data-grand] .vx6 .tete6.tete6 > .maj6 { flex: 1 1 0; min-width: 0; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .maj6 { flex: 1 1 0; min-width: 0; justify-content: flex-start; }
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6 > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .carte[data-grand] .vx6 .tete6.tete6 > .fermer { margin-left: auto; }
   }

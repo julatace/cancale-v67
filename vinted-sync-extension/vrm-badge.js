@@ -8590,13 +8590,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const tronque6 = Number(a.nTous) > toutes.length;
     const nIci6 = (k) => toutes.filter((x) => statutDit5(x, k)).length;
     const vus = trier5(toutes.filter((x) => (choisis.size === 0 || [...choisis].some((k) => statutDit5(x, k))) && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)), annTri);
-    // 31 déc. (audit #7) le titre d'Annonces compte LA LISTE AFFICHÉE (filtre et recherche compris) : posé ici, lu par `teteAnn9`.
-    annVus9 = { n: choisis.size === 0 && !q && tronque6 ? Number(a.nTous) : vus.length, enLigne: choisis.size === 1 && choisis.has('en_vente') && !q, plus: tronque6 && (choisis.size > 0 || !!q), su: !(site === 'vinted' && !a.lu && !toutes.length) };
     for (const id of [...annSel]) if (!toutes.some((x) => x.id === id)) annSel.delete(id);
     const nSel = [...annSel].length;
     // (26 déc.) Une fenêtre étroite : ce qui tiendrait mal se retire dans cet ordre, plutôt que d'être coupé au bord (SON choix de colonnes reste rangé).
     const cols = COLS6.filter((c) => annCols.has(c)); if (!LISTES && window.innerWidth >= 1024) { const place = window.innerWidth - (vxReduit ? 72 : 232) - 56, faut = () => 44 + 200 + 96 + 44 + 36 + cols.reduce((s, c) => s + parseInt(W6[c] || 96, 10) + 12, 0); for (const c of ['vues', 'favoris', 'place', 'achat', 'date', 'mini']) if (faut() > place && cols.includes(c)) cols.splice(cols.indexOf(c), 1); }
     const site = (e && e.plateforme) || 'vinted';
+    // 31 déc. (audit #7) le titre d'Annonces compte LA LISTE AFFICHÉE (filtre et recherche compris) : posé ici (après `site` : piège TDZ, §4.6), lu par `teteAnn9`.
+    annVus9 = { n: choisis.size === 0 && !q && tronque6 ? Number(a.nTous) : vus.length, enLigne: choisis.size === 1 && choisis.has('en_vente') && !q, plus: tronque6 && (choisis.size > 0 || !!q), su: !(site === 'vinted' && !a.lu && !toutes.length) };
     if (site === 'vestiaire') chargerVcSuppr6(false);
     if (site === 'leboncoin') chargerLbcRepub6(false);
     const vcApprisOk = !!(vcSuppr6 && vcSuppr6.appris === true);
