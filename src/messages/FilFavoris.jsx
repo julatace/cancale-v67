@@ -95,7 +95,7 @@ class Ancre extends React.Component {
 function Etat({ f }) { return <span className="vfi-mot" data-vfi-mot={f.cle} data-vfi-ton={TON[f.cle] || undefined}>{motFil(f)}</span>; }
 
 export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], lecture = false, pasSu = false, porte = '', luLe = 0, choix, poserChoix, programmes = null, plein = false, onPlein,
-  avance = null, auto = null, maintenant = Date.now(), onReprendre, reglages = null, offres = null, achats = null, enteteSession = () => ({}), onEcrire, onToutVoir, chiffres = null, mode, setMode, Icon }) {
+  avance = null, auto = null, maintenant = Date.now(), onReprendre, robot = null, reglages = null, offres = null, achats = null, enteteSession = () => ({}), onEcrire, onToutVoir, chiffres = null, mode, setMode, Icon }) {
   const [filtre, setFiltre] = React.useState('tous'), [q, setQ] = React.useState('');
   const [etatOuvert, setEtatOuvert] = React.useState(false), [ouvert, setOuvert] = React.useState(''), [exclure, setExclure] = React.useState(null);
   const [montre, setMontre] = React.useState(PAGE), [dessus, setDessus] = React.useState(false);
@@ -135,6 +135,8 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
   return (
     <div className="vfi" data-vfi={uid} data-vfi-mode={mode ? 'choisir' : 'voir'}>
       <LigneEtat avance={avance} auto={auto} maintenant={maintenant} onReprendre={onReprendre} onOuvrir={() => setEtatOuvert(true)}/>
+      {/* L'extension publie une série sans réglage automatique lu : la phrase du robot, telle quelle (RobotAgent.jsx). */}
+      {avance ? null : robot}
       {porte ? <p className="vfi-porte" role="status" data-vmf-raison={porte}>{Icon ? <Icon name="lock" size={14}/> : null}<span>{tr('fp.raison.' + porte)} · {tr('mf.lectureSeule')}</span></p> : null}
       {offres && offres.lignes.length ? (
         <section className="vfi-offres" data-vfi-offres={String(offres.lignes.length)} aria-label={tr('vfi.offres')}>
