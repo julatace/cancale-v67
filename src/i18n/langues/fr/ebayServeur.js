@@ -220,6 +220,7 @@ export default {
   "ebs.donneJetonReessaieMoment": "eBay n'a pas donné de jeton à VRM — réessaie dans un moment.",
   "ebs.donneNomNouvelleRegle": "Donne un nom à la nouvelle règle : rien n’a été envoyé.",
   "ebs.donneVersionLitigeEnvoye": "eBay n’a pas donné la version de ce litige — rien n’a été envoyé.",
+  "ebs.dureeIllisibleToujoursAujourd": "Durée illisible : « toujours » ou « aujourd’hui ».",
   "ebs.ecrisMoinsTexteAvant": "Écris au moins un texte avant d’allumer.",
   "ebs.enchereLueIncompleteEnvoye": "L’enchère lue est incomplète : rien n’a été envoyé.",
   "ebs.encherePeutAvoirVariantes": "Une enchère ne peut pas avoir de variantes : rien n'a été envoyé à eBay.",

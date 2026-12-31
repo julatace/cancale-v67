@@ -3569,3 +3569,38 @@ transporteur que le colis a été retiré", ou "J'ai vu sur Vinted que tu as ret
 - **Preuves** : `scripts/audit-notif-retraits.cjs` (R1–R7, 37 contrôles, 20 mutations ; rouge sur `origin/main`), banc
   `scripts/bancs/retraits-par-jour.cjs` (390 et 1512, clair et sombre). `audit-transp-notif` N3/N11 et `audit-notifications` D4/F5
   attendent désormais UN « retiré » (au lieu de zéro). Extension : aucun fichier touché.
+
+## 31 déc. 2026 — Le N° de VRM sur le bordereau, offre par offre (branche `claude/v18-tampon-31dec`)
+
+**Retour de Julien (Elite, propriétaire)** : « pour le tamponnage des bordereaux, ce n'est plus pareil qu'avant […] il n'y a même
+plus les numéros d'étiquetage […] j'ai l'abonnement premium : pour les abonnements premium il y a les numéros normalement » ;
+« pour les abonnements à 9,99, c'est juste le titre de la personne. Si elle a un numéro, ça rentre dans le titre, ou alors le dernier
+mot de sa description. Mais ce n'est pas le numéro de VRM. »
+
+**Cause (mesurée, données inventées, vrai `background.js`)** : sa ligne `main` porte `vrm_tampons` tel que la question de l'extension
+« Qu'écrire sur le bordereau ? » (26 déc.) le range quand on touche « Le titre » : `a4.num = th.num = false`, `etiquetage.regle =
+'titre'`. Dans l'extension **5.818.4 (celle de `main`, servie)** : `texteEtiquette` (src/etiquetage/etiquetteBordereau.js, recopié
+dans background.js) lit ce choix tel quel ⇒ `{ choix: 'titre', grand: <titre> }` **même pour le propriétaire / Elite / Pro**, et
+`vrm-pdf.js` (son dessin d'alors) écrit le titre seul en bande ; l'app (`poserBordereau`) n'écrivait plus le N° non plus (case
+éteinte). Le plan n'était pas en cause : `numerosVrmPermis`, `planTout`, `offreDeReponse`, `etiquetteContexte` et le serveur
+(propriétaire ⇒ `illimite`) donnent bien les N° à Pro / Elite / propriétaire / accès offert.
+La branche de version (`claude/v18-ext-5819b-29dec`, 5.822.x) le corrige déjà (2ab1669c65 : « Le titre » ou « Rien » ⇒ `vrm` quand
+l'offre donne les N° ; le moteur pose `num: true`) — **pas encore servi**. Mesure : `audit-tampon-offres --src <background.js de
+main>` = 64 rouges ; sur la branche : 0.
+
+**Ce que ce lot ajoute** :
+- « Les derniers mots » (du titre, de la description) avec une offre à N° : l'aperçu du fond (`texteEtiquette`) dit maintenant ce que
+  le moteur imprime — « N° 564 » et SES mots à côté (avant : « K7 » seul, alors que le moteur écrivait « N° 41 K7 ») ; la question
+  « N° à vérifier » voit donc ce N°. Sans N° sûr : « titre · N° ? ». « Mon numéro » reste à part (l'app peut imprimer SON numéro,
+  `vrm_numero_vendeur.imprimer`). À 9,99 € rien ne change.
+- `scripts/audit-tampon-offres.cjs` (NOUVEAU, vrai fond) : propriétaire, accès offert, Elite, Pro ⇒ « N° 564 », le N° au moteur, une
+  offre qui ouvre les N° ; sans N° ⇒ « titre · N° ? » ; Starter, Gratuit, offre pas lue ⇒ jamais le N° de VRM ni « N° ? », SON choix
+  (titre ou « K7 », dernier mot de la description) ; × réglages « Le titre », d'origine, « dernier mot de la description ».
+  146 verts ; `--mutations` 6/6 rouges ; 8 rouges sur la branche avant ce lot, 64 sur `main`.
+- `scripts/bancs/tampon-lot-numeros.cjs` : + propriétaire et accès offert, + réglage « dernier mot de la description » (Starter :
+  « K7 · titre », aucun N° de VRM ; jamais « N° ? »), + la TAILLE du N° (≥ 40 pt : le N° lisible de l'app, 50 pt ≈ 12 mm) et
+  extension = app au point près. 146 verts. Mutation (le moteur ne pose plus `num: true`, app et copie) ⇒ rouge.
+
+**Non fait (dit)** : un vrai bordereau de Julien n'a pas été rendu ici (contenu personnel : pas copié hors de la base). Ses places
+posées à la main (`formes`, place libre de novembre, cartouche réduit à la largeur posée) gardent leur taille : c'est SON réglage.
+**Geste** : installer l'extension de la branche de version quand elle est servie (5.822.x ou suivante) — la 5.818.4 garde le défaut.

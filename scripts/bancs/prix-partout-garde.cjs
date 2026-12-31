@@ -26,7 +26,7 @@ const { faireFond } = require(path.join(RACINE, 'scripts', '_fond-vm.cjs'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'prix-partout-garde') : path.join(__dirname, 'captures', 'prix-partout-garde');
 const PROUVE = process.argv.includes('--prouve');
 const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8'), MOTS = fs.readFileSync(path.join(EXT, 'vrm-mots.js'), 'utf8');
-let BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+let BADGE = require('./_badge-source.cjs')(EXT);
 if (PROUVE) {
   const de = '<b class="garde6-chiffre" data-garde-prix="${c.prixC}">${esc(euroTxt(c.prixC / 100))}</b>';
   if (!BADGE.includes(de)) { console.log('❌ --prouve : motif absent'); process.exit(1); }

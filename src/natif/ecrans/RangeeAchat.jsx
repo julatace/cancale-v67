@@ -16,7 +16,7 @@ export default function RangeeAchat({ photos = [], Photo = null, titre, taille =
   // (30 déc., revue : « Nike Air Max 90 … » coupé) le titre a toute la ligne, seule la date courte à droite ; l'état descend sur la 2ᵉ ligne.
   // La taille ne se coupe jamais (le titre s'abrège avant elle). Un lot : UNE ligne par article (titre · taille), jamais « Lot de 2 · Nike ».
   const arts = Array.isArray(articles) && articles.length ? articles.slice(0, 3) : null;
-  const ligneTitre = (ti, ta, k, avecDate, aRelier = false) => <span className={'ra-l1' + (aRelier ? ' ra-a-relier' : '')} key={k} data-ra-article={arts ? String(k) : undefined}>
+  const ligneTitre = (ti, ta, k, avecDate, aRelier = false) => <span className={'ra-l1' + (aRelier ? ' ra-a-relier' : '')} key={(ti || '') + '#' + k} data-ra-article={arts ? String(k) : undefined}>
     <span className="ra-titre">{ti}</span>{ta ? <span className="ra-taille">{'\u00a0·\u00a0' + ta}</span> : null}
     {avecDate && date ? <span className="ra-date" title={dateTitre || undefined}>{date}</span> : null}
   </span>;

@@ -197,7 +197,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     g6_au_moins: { fr: "au moins depuis {d}", en: "since at least {d}", es: "desde al menos {d}", it: "almeno dal {d}", de: "mindestens seit {d}" },
     g6_au_moins_note: { fr: "Vestiaire ne dit pas la date : VRM l’a vu en ligne pour la première fois ce jour-là.", en: "Vestiaire does not give the date: VRM first saw it online that day.", es: "Vestiaire no da la fecha: VRM lo vio en línea por primera vez ese día.", it: "Vestiaire non dà la data: VRM l’ha visto online per la prima volta quel giorno.", de: "Vestiaire nennt kein Datum: VRM hat es an diesem Tag zuerst online gesehen." },
     g6_verif_cours: { fr: "Vérification de chaque annonce chez Vinted…", en: "Checking each listing on Vinted…", es: "Comprobando cada anuncio en Vinted…", it: "Verifica di ogni annuncio su Vinted…", de: "Jede Anzeige wird bei Vinted geprüft…" },
-    g6_verif_recap: { fr: "{v} vérifiée(s) · {c} corrigée(s) seule(s) · {a} à corriger avant de lancer", en: "{v} checked · {c} fixed automatically · {a} to fix before starting", es: "{v} comprobado(s) · {c} corregido(s) solo(s) · {a} por corregir antes de lanzar", it: "{v} verificato/i · {c} corretto/i da solo · {a} da correggere prima di avviare", de: "{v} geprüft · {c} selbst korrigiert · {a} vor dem Start zu korrigieren" },
+    g6_verif_recap: { fr: "Vérifiés : {v} · corrigés seuls : {c} · à corriger : {a}", en: "Checked: {v} · fixed automatically: {c} · to fix: {a}", es: "Comprobados: {v} · corregidos solos: {c} · por corregir: {a}", it: "Verificati: {v} · corretti da soli: {c} · da correggere: {a}", de: "{v} geprüft · {c} selbst korrigiert · {a} vor dem Start zu korrigieren" },
     g6_verif_absentes: { fr: "{n} absente(s) chez Vinted (ne partiront pas)", en: "{n} missing on Vinted (won’t go)", es: "{n} ausente(s) en Vinted (no saldrán)", it: "{n} assente/i su Vinted (non partiranno)", de: "{n} bei Vinted nicht mehr da (gehen nicht raus)" },
     g6_verif_pas: { fr: "{n} pas vérifiée(s) maintenant (vérifiées au départ)", en: "{n} not checked now (checked at start)", es: "{n} sin comprobar ahora (se comprobarán al salir)", it: "{n} non verificato/i ora (verificati alla partenza)", de: "{n} jetzt nicht geprüft (beim Start geprüft)" },
     g6_v_ok: { fr: "Prête", en: "Ready", es: "Lista", it: "Pronta", de: "Bereit" },
@@ -2737,7 +2737,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     rq8_verif_muet: { fr: "pas vérifiée : l'extension n'a pas répondu à temps — elle sera vérifiée à son départ", en: "not checked: the extension did not answer in time — it will be checked when it starts", es: "sin comprobar: la extensión no respondió a tiempo — se comprobará al empezar", it: "non verificato: l'estensione non ha risposto in tempo — sarà verificato alla partenza", de: "nicht geprüft: die Erweiterung hat nicht rechtzeitig geantwortet — wird beim Start geprüft" },
     rq8_compte: { fr: "Ouvre l'onglet du compte {c}, puis Revérifier.", en: "Open the {c} account tab, then Check again.", es: "Abre la pestaña de la cuenta {c} y vuelve a comprobar.", it: "Apri la scheda dell'account {c}, poi Ricontrolla.", de: "Öffne den Tab des Kontos {c}, dann erneut prüfen." },
     rq8_onglet: { fr: "Ouvre vinted.fr dans cet onglet, puis Revérifier.", en: "Open vinted.fr in this tab, then Check again.", es: "Abre vinted.fr en esta pestaña y vuelve a comprobar.", it: "Apri vinted.fr in questa scheda, poi Ricontrolla.", de: "Öffne vinted.fr in diesem Tab, dann erneut prüfen." },
-    rq8_corriger: { fr: "Republier fermé : {n} annonce(s) à corriger.", en: "Relist closed: {n} listing(s) to fix.", es: "Republicar cerrado: {n} anuncio(s) por corregir.", it: "Ripubblica chiuso: {n} annuncio/i da correggere.", de: "Noch geschlossen: {n} Anzeige(n) zu korrigieren." },
+    rq8_corriger: { fr: "Republier fermé : {n} à corriger.", en: "Relist closed: {n} to fix.", es: "Republicar cerrado: {n} por corregir.", it: "Ripubblica chiuso: {n} da correggere.", de: "Noch geschlossen: {n} zu korrigieren." },
     rq8_reverifier: { fr: "Revérifier", en: "Check again", es: "Volver a comprobar", it: "Ricontrolla", de: "Erneut prüfen" },
     rq8_envoi: { fr: "Envoi en cours…", en: "Sending…", es: "Enviando…", it: "Invio in corso…", de: "Wird gesendet…" },
     rq8_pourquoi: { fr: "Pourquoi ?", en: "Why?", es: "¿Por qué?", it: "Perché?", de: "Warum?" },
@@ -6938,14 +6938,16 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
   // 31 déc. (<garde-dite-regle>, Julien : « j'avais mis huit minutes … ça m'a mis 40 minutes ») : l'article suivant attend une GARDE
   //    (fond, `atelierRepubTick` : un empêchement daté, l'attente rangée SANS article, `prochain` = sa fin) ⇒ { cle, du } ; sinon null.
   //    La garde n'est ni raccourcie ni levée ici : elle est DITE (une ligne, sa raison, son heure), jamais « Prochaine · dans 40 min » muet.
-  const GARDES_SERIE = { 'frein-refus': 'frein', plafond: 'heure', 'plafond-jour': 'jour', 'trop-de-lectures': 'lecture', 'lectures-reservees': 'lecture', budget: 'lecture', tour: 'compte', prudence: 'prudence' };
+  const GARDES_SERIE = { 'frein-refus': 'frein', plafond: 'heure', 'plafond-bordereaux': 'heure', 'plafond-trop-bas': 'heure', 'plafond-jour': 'jour', 'trop-de-lectures': 'lecture', 'lectures-reservees': 'lecture', budget: 'lecture', tour: 'compte', prudence: 'prudence' };
   const GARDES_DISCRETION = { serie: 'serie', 'autre-compte': 'compte', ouverture: 'ouverture', calme: 'calme' };
   function gardeSerie(a, maintenant) {
     const now = Number(maintenant) || Date.now(), at = a && a.attente;
     if (!a || a.etat !== 'cours' || !at || typeof at !== 'object' || at.id || !(Number(at.jusqua) > now) || Number(at.jusqua) !== Number(a.prochain)) return null;
     const c = String(at.code || ''), cle = c === 'discretion' ? GARDES_DISCRETION[String(at.quoi || '')] || 'autre' : GARDES_SERIE[c] || 'autre';
-    return { cle, du: Number(at.jusqua) };
+    return { cle, du: Number(at.jusqua), ...(at.limite && typeof at.limite === 'object' ? { limite: at.limite } : {}) };
   }
+  // <limite-dite-regle> la limite de l'heure dite avec SES chiffres : la phrase rendue par le fond dans les 5 langues (`limite.t`).
+  function limiteDite(l) { const t = l && l.t && typeof l.t === 'object' ? l.t : null; return t ? String(t[LANGUE] || t.fr || '') : ''; }
   // <repub-une-voix> 30 déc. : l'état d'une série de l'atelier, UNE règle pour la carte (vrm-badge.js) et la pastille (vrm-action.js).
   function serieVoix(a, o) {
     if (!a || !Array.isArray(a.ids) || !a.ids.length) return null;
@@ -6966,14 +6968,14 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     else if (k === 'entre') { const x = f1((y) => etatDe(y) === 'pause'), q = x ? P(x) : null, t = Number(a.prochain) || 0; mot = 'pause'; id = x || '';
       if (q && q.session === true) { ph = SES; session = true; } else if (q && Number(q.du) > now) { ph = T('sr_cause_' + (['pause', 'bloque', 'reseau', 'compte', 'onglet', 'occupe', 'vrm'].includes(q.cause) ? q.cause : 'pause')); du = Number(q.du); }
       else { const g = pv ? null : gardeSerie(a, now); id = idSuivant || ''; mot = 'prochaine';
-        if (g) { ph = T('sr_garde_' + g.cle) + ' ' + T('sr_reprend_seul', { h: hm(g.du), d: dans(g.du) }); du = g.du; garde = g.cle; }
+        if (g) { ph = ((g.limite && limiteDite(g.limite)) || T('sr_garde_' + g.cle)) + ' ' + T('sr_reprend_seul', { h: hm(g.du), d: dans(g.du) }); du = g.du; garde = g.cle; }
         else { ph = pv || (t > now ? T('sr_prochaine_dans', { d: dans(t) }) : T('sr_entre')); du = !pv && t > now ? t : 0; } } }
     else if (k === 'arret') { const p = P(idArret) || {}; id = idArret; ph = String((p.cause && MOTS['rt_c_' + p.cause] ? T('rt_c_' + p.cause) : '') || (o && o.raison && o.raison(p)) || p.raison || T('rz_autre')).split(/\s+—\s+/)[0]; }
     else if (k === 'stop') ph = T('sr_arretee_toi');
     else { mot = 'fait'; ph = n === 1 ? T('sr_fin_un') : T('rq9_n_en_ligne', { n }); }
     return { k, f: k === 'fin' ? n : ids.filter((x) => ['fait', 'verif'].includes(etatDe(x))).length, n, id: id || '', mot, phrase: ph, du, session, garde, vivante: ['cours', 'verif', 'verif24', 'entre'].includes(k), idCours, idArret, idVerif, idSuivant, etatDe };
   }
-  globalThis.VRM_UI = Object.freeze({ plateformeCachee, PLATEFORMES_BIENTOT, etapeRepub: etapeRepubUne, resteSerie, serieVoix, gardeSerie, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  globalThis.VRM_UI = Object.freeze({ plateformeCachee, PLATEFORMES_BIENTOT, etapeRepub: etapeRepubUne, resteSerie, serieVoix, gardeSerie, limiteDite, armerDelibere, gesteDelibere, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
 // ══ 29 déc. (v18-extnum) — LA FRAPPE DU N° (comme l'app : src/natif/frappeNumero.js, src/natif/frappe.css) ══════════════════
 //  Un N° que VRM vient de donner SEUL est « frappé » UNE fois par N° et par endroit (`vrmNumFrappes` dans chrome.storage.local :

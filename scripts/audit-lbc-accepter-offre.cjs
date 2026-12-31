@@ -51,7 +51,9 @@ if (process.argv.includes('--recopie')) {
   process.exit(0);
 }
 const { faireFond } = require('./_fond-vm.cjs');
-const SRC = process.env.BG_SRC || F_BG;
+// (31 déc., lancement) Leboncoin / Vestiaire cachés (PLATEFORMES_BIENTOT) : le mécanisme qui reviendra se joue INTERRUPTEUR COUPÉ
+// (scripts/_sans-interrupteur.cjs, comme audit-lbcvc-optionnel) ; ce qui est caché aujourd'hui : audit-plateformes-bientot V.
+const SRC = require('./_sans-interrupteur.cjs').copieSansInterrupteur(process.env.BG_SRC || F_BG);
 
 let ok = 0, ko = 0;
 const dit = (c, l, d) => { if (c) { ok++; if (!process.env.SILENCE) console.log('✅ ' + l); } else { ko++; console.log('❌ ' + l + (d ? '\n     ' + String(d).slice(0, 700) : '')); } };

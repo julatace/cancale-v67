@@ -163,7 +163,8 @@
      (son fond est celui de la page, mais elle s'élargissait vers la gauche quand « Vinted 30 » arrivait : 1292 → 1211) ; « Comptes » reste
      montré, à sa place. */
   .n-fsc-colle:has(> .n-fsc[data-fsc-attente]) { visibility: hidden !important; }
-  .n-fsc-colle:has(> .n-fsc[data-fsc-attente]) .n-fsc-b { visibility: visible !important; }
+  /* (31 déc.) sans `:has()` non-sujet (audit-has-non-sujet) : « Comptes » vit DANS la barre qui attend — même sens, même spécificité (0,4,0). */
+  .n-fsc-colle > .n-fsc[data-fsc-attente] .n-fsc-b { visibility: visible !important; }
   /* (6 déc., ligne-plateforme-partout) Le Stock pose la rangée dans un parent flex (`.vrm-s2d-resume`) : sans
      min-width 0 elle y prenait sa largeur naturelle et sortait de l'écran au zoom 200 % (banc accessibilite-clavier Z1).
      Bornée au parent, ses puces défilent dedans, comme dans Ventes. */

@@ -35,7 +35,7 @@ const ICI = path.join(__dirname, '..', '..');
 const RACINE = process.env.BANC_RACINE ? path.resolve(process.env.BANC_RACINE) : ICI;
 const EXT = path.join(RACINE, 'vinted-sync-extension');
 const DIST = process.env.BANC_DIST ? path.resolve(process.env.BANC_DIST) : path.join(ICI, 'dist');
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT);
 const VERSION = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).version;
 const LOGO = fs.readFileSync(path.join(ICI, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'verre-extension-site') : path.join(__dirname, 'captures', 'verre-extension-site');
@@ -199,7 +199,7 @@ const etatConnecte = (version) => ({ ok: true, plateforme: 'vinted', capte: true
 const etatDeconnecte = (version) => ({ ok: true, plateforme: 'vinted', capte: false, version, code: version, vrm: { ok: true, connecte: false }, site: { id: '111', nom: 'shop_banc', choix: 'oui' }, liens: [], capteCoupe: false });
 
 const PAGE = (fond, texte) => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;background:${fond};color:${texte};font-family:sans-serif"><header style="height:64px;border-bottom:1px solid #888;padding:20px">vinted.fr (banc)</header><main style="padding:20px;height:2000px"><p>Annonces…</p><div style="width:100%;height:600px;background:repeating-linear-gradient(45deg,${texte} 0 8px,${fond} 8px 16px)"></div></main></body></html>`;
-const EXT_FICHIERS = { 'popup.html': 'text/html', 'popup.js': 'text/javascript', 'vrm-badge.js': 'text/javascript', 'parcours-popup.js': 'text/javascript', 'logo-vrm-96.png': 'image/png' };
+const EXT_FICHIERS = { 'popup.html': 'text/html', 'popup.js': 'text/javascript', 'vrm-badge.js': 'text/javascript', 'vrm-badge-css.js': 'text/javascript', 'parcours-popup.js': 'text/javascript', 'logo-vrm-96.png': 'image/png' };
 
 async function ouvrirCarte(nav, { etat, listes = null, scheme = 'light', largeur = 1512, hauteur = 900, mobile = false, fond = '#ffffff', orion = false, transparenceReduite = false }) {
   const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, viewport: { width: largeur, height: hauteur }, reducedMotion: 'reduce' }, mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));

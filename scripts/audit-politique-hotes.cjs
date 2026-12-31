@@ -463,6 +463,8 @@ const COUPLES = {
   // (13 nov., lot 89) Colissimo / La Poste (« Suivi v2 ») et UPS (« Tracking »), lus par le serveur avec la clé de l'installation.
   'api/_lib/transporteurs-lecture.js|lgonxzrzjcqthjtbdpzo.supabase.co': ['politique', 'base'],
   'api/_lib/transporteurs-lecture.js|vrm.center': ['vrm', 'le User-Agent honnête de VRM'],
+  'src/facturePro/emailCarte.js|vrm.center': ['vrm', 'VRM lui-même (le lien « vrm.center » du pied et la forme du lien signé « Voir ma facture », jamais appelés ; aucune image hébergée — 31 déc.)'],
+  'src/facturePro/pdf.js|vrm.center': ['vrm', 'VRM lui-même (le lien « vrm.center » imprimé dans le PDF de la facture, une annotation, jamais appelé — 30 déc.)'],
   'src/facturePro/messageConversation.js|vrm.center': ['vrm', 'VRM lui-même (le lien d’exemple de l’aperçu du message de facture, jamais appelé — 29 nov., factures-acheteur-2)'],
 };
 // (24 oct.) Ce que la politique doit dire même si l'hôte n'est pas écrit dans

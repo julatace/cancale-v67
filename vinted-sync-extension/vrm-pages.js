@@ -87,60 +87,9 @@
   }
   /* 31 déc. (audit #6) la carte de l'Accueil ne sort plus du cadre : son texte se coupe (« Bonjour, elle est toujours dispo… »). */
   .mz-fc { min-width: 0; } .mz-fc > span > small { display: block; overflow: hidden; text-overflow: ellipsis; }
-  /* 31 déc. (budget A4, venu de vrm-badge.js tel quel) les tuiles et la feuille d'Automatisations — avant le reste de css31, qui garde la main. */
-  .tu17-rb .vu-btn { display: inline-flex !important; align-items: center; gap: 8px; width: auto !important; min-height: 44px; margin: 0 !important; padding: 0 16px !important; white-space: nowrap; }
-  .tu17-rb .tu17-i { width: auto; height: auto; background: none !important; color: inherit !important; }
-  .ux-titre { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 10px !important; font: 650 13px/18px var(--n-police) !important; color: var(--n-encre-2); }
-  .ux-titre > span { font-weight: 400; color: var(--n-encre-3, var(--n-encre-2)); font-variant-numeric: tabular-nums; }
-  .ux-vives, .ux-liste { list-style: none; margin: 0; padding: 0; }
-  .ux-vives { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 28px; }
-  :is(.ux-vive, .ux-ligne, .ux-toujours) { position: relative; min-width: 0; }
-  .tu17-b { position: absolute; inset: 0; z-index: 0; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; transition: background-color 160ms ease-out; }
-  .tu17-b:hover { background: color-mix(in srgb, var(--n-encre) 3%, transparent); } .tu17-b:focus-visible { outline: 2px solid var(--t17); outline-offset: 2px; }
-  :is(.ux-vive, .ux-ligne, .ux-toujours) > :not(.tu17-b), .ux-h > :not(.sw7) { position: relative; z-index: 1; pointer-events: none; }
-  :is(.ux-vive, .ux-ligne) .sw7, .ux-h > .sw7 { pointer-events: auto; }
-  .ux-vive { display: flex; flex-direction: column; gap: 12px; min-height: 172px; padding: 16px 16px 12px; border: 1px solid var(--t17b); border-radius: 16px; background: var(--n-carte); box-shadow: 0 1px 2px rgb(16 24 40 / .04), 0 4px 14px rgb(16 24 40 / .05); animation: tu17-v 260ms cubic-bezier(.23, 1, .32, 1); }
-  @keyframes tu17-v { from { opacity: 0; transform: translateY(4px); } }
-  .ux-vive:has(> .tu17-b:active), .ux-ligne:has(> .tu17-b:active) { transform: scale(.99); }
-  .ux-h { display: flex; align-items: flex-start; gap: 12px; } .ux-h .tu17-i { width: 36px; height: 36px; border-radius: 10px; background: var(--t17f); color: var(--t17); }
-  .ux-ph, .tu17-fh h2 { margin: 0; } .ux-ph { flex: 1; min-width: 0; padding-top: 1px; font: 600 14.5px/20px var(--n-police); color: var(--n-encre); }
-  .carte :is(.ux-ph, .tu17-fh h2) em { font-style: normal; color: var(--t17) !important; font-variant-numeric: tabular-nums; }
-  .ux-chiffre { display: flex; align-items: baseline; gap: 8px; margin: auto 0 0; } .ux-chiffre b { font: 700 30px/1 var(--n-police); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  /* 31 déc. (audit #5) la dernière action d'une carte (journal) et la suite qui attend ; (audit #1) le vendu du jour pas su tient en UNE ligne. */
   .ux-der b { font-size: 17px; letter-spacing: -.01em; } .ux-suite[data-tu17-attend] .tu17-o { animation: none; opacity: .5; }
-  .ux-chiffre span, .ux-suite { font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
-  .ux-suite { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 10px; border-top: 1px solid var(--t17l); } .ux-suite .tu17-o { width: 7px; height: 7px; box-shadow: 0 0 0 3px var(--t17f); }
-  .ux-suite > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ux-r { flex: none; font: 600 13px/18px var(--n-police); color: var(--n-encre); white-space: nowrap; }
-  .ux-toujours { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: -12px 0 28px; padding: 8px 16px; border: 1px dashed var(--t17l); border-radius: 14px; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
-  .ux-toujours p { flex: 1; min-width: 0; margin: 0; } .ux-toujours b { color: var(--n-encre); font-weight: 600; } .ux-toujours > .tu17-i { width: 24px; height: 24px; background: none; color: var(--n-encre-2); }
-  .ux-toujours em { display: inline-flex; align-items: center; gap: 4px; font: 400 12px/16px var(--n-police); font-style: normal; color: var(--n-encre-2); } .ux-toujours em .tu17-i { width: 16px; height: 16px; background: none; color: inherit; } .ux-toujours em svg { width: 14px; height: 14px; }
-  .ux-reste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; } .ux-bloc { min-width: 0; }
-  .ux-bloc h4 { margin: 0 2px 6px !important; font: 600 12px/16px var(--n-police) !important; color: var(--n-encre-2); }
-  .ux-liste { border: 1px solid var(--t17l); border-radius: 14px; background: var(--n-carte); overflow: hidden; }
-  .ux-ligne { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; } .ux-ligne + .ux-ligne { border-top: 1px solid var(--t17l); }
-  .ux-ligne > .tu17-i { width: 28px; height: 28px; border-radius: 8px; background: none; color: var(--n-encre-2); } .ux-ligne > .tu17-i svg { width: 17px; height: 17px; }
-  .ux-ligne p { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13.5px/19px var(--n-police); color: var(--n-encre-2); } .ux-ligne b { font-weight: 600; color: var(--n-encre); }
-  .carte[data-grand] .tu17 .sw7.sw7-b { flex: none; } .carte[data-grand] :is(.tu17, .tu17-f) .sw7.sw7-b[aria-checked="true"] { background-color: var(--t17) !important; }
-  .carte[data-grand] :is(.tu17, .tu17-f) .sw7.sw7-b[aria-checked="true"]::after { background: #FFFFFF; } .carte[data-grand] .tu17 .sw7.sw7-b::after { transition: transform 220ms cubic-bezier(.23, 1, .32, 1); }
-  .tu17-fv { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .4); animation: tu17-fd 160ms ease-out; }
-  .tu17-f { position: fixed; z-index: 31; top: 12px; right: 12px; bottom: 12px; width: min(460px, calc(100vw - 24px)); box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: 20px 4px 20px; border: 1px solid var(--t17l); border-radius: 18px; background: var(--n-carte); color: var(--n-encre); box-shadow: 0 20px 60px rgb(0 0 0 / .25); animation: tu17-fe 300ms cubic-bezier(.32, .72, 0, 1); }
-  @keyframes tu17-fe { from { transform: translateX(24px); opacity: 0; } } @keyframes tu17-fd { from { opacity: 0; } }
-  .tu17-fh { display: flex; align-items: flex-start; gap: 12px; padding: 0 16px; } .tu17-fh .tu17-i { width: 40px; height: 40px; border-radius: 11px; background: var(--t17f); color: var(--t17); }
-  .tu17-fh h2 { flex: 1; min-width: 0; font: 700 19px/25px var(--n-police) !important; letter-spacing: -.01em; } .tu17-fh .sw7 { pointer-events: auto; }
-  .tu17-x { flex: none; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 0; border-radius: 50%; background: transparent; color: var(--n-encre-2); font: 400 24px/1 var(--n-police); cursor: pointer; }
-  .ux-fs { margin: 2px 16px 14px 68px; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); } .ux-fs:empty { display: none; }
-  .tu17-f .au6-t { display: none; } .carte .tu17-f .au6-d.volet5 { padding: 0 !important; } .carte .tu17-f .tu17-fc[data-auto-groupe-page] { margin: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
-  .ux-apercu { display: flex; align-items: center; gap: 14px; margin: 0 16px 6px; padding: 16px; border-radius: 14px; background: var(--t17f); }
-  .ux-apercu b { font: 700 34px/1 var(--n-police); letter-spacing: -.03em; color: var(--t17); font-variant-numeric: tabular-nums; }
-  .ux-apercu p { margin: 0; font: 400 13.5px/19px var(--n-police); color: var(--n-encre); } .ux-apercu small { display: block; margin-top: 2px; font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
-  .ux-gardes { margin: 8px 16px 0; } .ux-gardes h3 { margin: 0 4px 8px !important; font: 600 12px/16px var(--n-police) !important; color: var(--n-encre-2); }
-  .ux-gardes ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .ux-gardes li { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--n-encre) 4%, transparent); font: 400 12.5px/17px var(--n-police); color: var(--n-encre-2); }
-  .ux-gardes .tu17-i { width: 18px; height: 18px; background: none; color: var(--n-encre); } .ux-gardes .tu17-i svg { width: 16px; height: 16px; }
-  @media (max-width: 1100px) { .ux-vives { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ux-reste { grid-template-columns: 1fr; } }
-  @media (max-width: 760px) { .tu17-rb .vu-btn { justify-content: center; width: 100% !important; }
-    .ux-vives { grid-template-columns: 1fr; } .ux-vive { min-height: 0; } .ux-ligne { min-height: 60px; } .ux-toujours em { display: none; }
-    .tu17-f { top: 0; right: 0; bottom: 0; width: 100vw; border-radius: 0; border: 0; } .ux-gardes ul { grid-template-columns: 1fr; } }
+  .vh9[data-vh9-ps] p { flex-wrap: wrap; gap: 0 12px; } .vh9[data-vh9-ps] b { font-size: 22px; line-height: 44px; } .vh9[data-vh9-ps] .vu-lien { padding: 0; }
   /* ACHATS ET VENTES (rangées ra12, cartes cc11 / rt11) : déplacé de vrm-badge.js le 31 déc. — ces écrans n'existent que panneau ouvert. */
   .ca11 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 14px; margin-top: 4px; }
   /* (30 déc., Julien : « un design pour tout ») LA rangée d'un achat, la même que l'app (src/natif/ecrans/RangeeAchat.jsx) : photo 48 en pleine couleur, titre · taille, logo + point + N°, état + date. */

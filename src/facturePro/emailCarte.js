@@ -13,14 +13,13 @@
 //   · « Voir ma facture » seulement si le lien signé existe ; SON message (seulement s'il l'a écrit), petit et discret ;
 //     « VRM · vrm.center ».
 // ⚠️ L'e-mail n'est PAS la facture : la facture est le PDF joint (toutes les mentions, ./pdf.js, `mentionsManquantes`).
-// ⚠️ Deux images seulement : le logo hébergé (LOGO_MAIL, blanc sur noir cuit dans le PNG : il survit à l'inversion de
-//    Gmail) et la photo de l'article sur les serveurs d'images de Vinted (`PHOTO_MAIL_OK`). Image bloquée ⇒ le mot « VRM ».
-//    `audit-emails-verre` (règles G) tient cette liste.
+// ⚠️ (31 déc., CI du lancement) Le logo est le MOT « VRM » en blanc sur la case noire, en texte : plus aucune image
+//    hébergée chez VRM (une image distante peut servir de pixel espion : audit-emails-beaux B4). Une seule image possible :
+//    la photo de l'article sur les serveurs d'images de Vinted (`PHOTO_MAIL_OK`). `audit-emails-verre` (règles G) tient cette liste.
 // ⚠️ Outlook ignore border-radius : les cases y sont carrées, rien d'autre ne change.
 // ⚠️ Tout est échappé ; aucun lien qui ne soit https ; la langue est celle de l'acheteur (./langues.js), rien d'autre.
 import { mot, langueDe } from './langues.js';
 
-export const LOGO_MAIL = 'https://vrm.center/logo-vrm-mail.png';
 export const PHOTO_MAIL_OK = /^https:\/\/images\d{0,2}\.vinted\.net\/[A-Za-z0-9._~\/%:=&?+-]{1,600}$/;
 export const LIEN_FACTURE_OK = /^https:\/\/vrm\.center\/f\/[A-Za-z0-9_.-]{40,80}$/;
 
@@ -88,7 +87,7 @@ export function htmlCarte(contenu, { message = '', lien = '', photo = '', preent
   // Le NOIR : logo, « Facture », le montant.
   const heros = rangee(kase(`
   ${T('width="100%"')}<tr>
-    <td valign="middle" style="padding:0"><img data-carte="logo" src="${LOGO_MAIL}" width="74" height="20" alt="VRM" style="display:block;width:74px;height:20px;background:#000000;${s(18, 20, 800, '#FFFFFF', 'letter-spacing:1px')}"></td>
+    <td valign="middle" style="padding:0"><div data-carte="logo" style="${sd(20, 20, 800, '#FFFFFF', 'letter-spacing:1px')}">VRM</div></td>
     <td valign="middle" align="right" style="text-align:right;${s(13, 18, 500, C.grisH)}">${esc(m(avoir ? 'Avoir' : 'Facture'))}</td></tr></table>
   ${esp(54)}
   ${montant ? `<div class="k-montant" data-carte="montant" style="${sd(88, 88, 800, '#FFFFFF', 'letter-spacing:-4px;' + TN)}">${esc(montant)}<span style="font-size:0.5em;letter-spacing:-0.5px;padding-left:6px;font-weight:700">€</span></div>` : ''}`,

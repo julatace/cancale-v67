@@ -80,7 +80,10 @@
   .vrm-app-shell .n-rp-qr { transition: background-color 150ms var(--d-sortie, ease-out); }
 }
 .vrm-app-shell .n-rp-qr > img:not([data-vu]) { opacity: 0; animation: vrm-photo-filet 1ms linear 1.5s forwards; }
-:root:root .vrm-app-shell .n-rp-qr:has(> img:not([data-vu])) { background: var(--n-case, var(--d-case, rgb(127 127 127 / .14))); }
+/* (31 déc., vitesse ressentie) Le même `:has(> img:not([data-vu]))`, en drapeau (`data-vrm-d138`, src/drapeauxRacine.js, même spécificité) :
+   en `:has()`, CHAQUE photo arrivée (`data-vu`, src/fonduPhotos.js) restylait toute la page — mesuré 190 ms par photo à 1512 (CPU ×1),
+   3 ms sans cette règle (bissection des 26 646 règles, Ventes, 3 000 ventes). */
+:root:root .vrm-app-shell .n-rp-qr[data-vrm-d138]:not(_) { background: var(--n-case, var(--d-case, rgb(127 127 127 / .14))); }
 
 /* ══ 4. LA TOURNÉE DE DÉPÔT, LISIBLE DEBOUT AU COMPTOIR ═════════════════════
    (Colis → « Préparer la tournée de dépôt ») Le téléphone à bout de bras, un

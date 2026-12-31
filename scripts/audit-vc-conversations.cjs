@@ -29,7 +29,9 @@ const { faireFond } = require('./_fond-vm.cjs');
 const EXT = path.join(__dirname, '..', 'vinted-sync-extension');
 const argv = process.argv;
 const injPath = argv.includes('--inj') ? path.resolve(argv[argv.indexOf('--inj') + 1]) : path.join(EXT, 'vc-inject.js');
-const bgPath = argv.includes('--src') ? path.resolve(argv[argv.indexOf('--src') + 1]) : path.join(EXT, 'background.js');
+// (31 déc., lancement) Vestiaire est caché (PLATEFORMES_BIENTOT) : le mécanisme qui reviendra se joue INTERRUPTEUR COUPÉ
+// (scripts/_sans-interrupteur.cjs, comme audit-lbcvc-optionnel) ; ce qui est caché aujourd'hui : audit-plateformes-bientot V.
+const bgPath = require('./_sans-interrupteur.cjs').copieSansInterrupteur(argv.includes('--src') ? path.resolve(argv[argv.indexOf('--src') + 1]) : path.join(EXT, 'background.js'));
 let ko = 0, ok = 0;
 const dit = (bon, quoi, det) => { if (bon) { ok++; console.log(`✅ ${quoi}`); } else { ko++; console.log(`❌ ${quoi}${det ? ' — ' + det : ''}`); } };
 const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++; console.log(`❌ ${quoi} — a levé : ${e && e.message}`); return null; } };

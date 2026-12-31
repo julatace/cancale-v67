@@ -121,7 +121,8 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
   }
   // (30 déc., e-mail B2 — Julien : « Bien, applique ce que tu me montres ») L'e-mail de la FACTURE n'a plus la forme du kit :
   // c'est la carte noire (src/facturePro/emailCarte.js). Ses règles à elle (G), dont l'EXCEPTION aux images, minimale et
-  // nommée : le logo hébergé (LOGO_MAIL) et la photo de l'article sur les serveurs d'images de Vinted — rien d'autre.
+  // nommée : la photo de l'article sur les serveurs d'images de Vinted — rien d'autre. (31 déc.) Le logo est le MOT « VRM »
+  // en texte blanc sur la case noire : plus aucune image hébergée chez VRM (pixel espion possible, audit-emails-beaux B4).
   const EC = await imp('src/facturePro/emailCarte.js');
   const LIEN_DEMO = 'https://vrm.center/f/' + 'd'.repeat(48), PHOTO_DEMO = 'https://images1.vinted.net/t/demo/f800/photo.jpeg';
   const contenuDemo = { type: 'facture', numero: 'FA-2026-0001', emiseJour: '30/12/2026', venteJour: '27/12/2026', vendeur: { nom: 'Boutique Démo' }, acheteur: { nom: 'Client Démo' }, lignes: [{ designation: 'Article de démonstration', details: { marque: 'Marque Démo', taille: '42' } }], totaux: { ht: 3200, tva: null, ttc: 3200 }, mentions: ['TVA non applicable, art. 293 B du CGI'] };
@@ -133,8 +134,8 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     const f = []; const exige = (ok, quoi) => { if (!ok) f.push(`${nom} : ${quoi}`); };
     const imgs = [...html.matchAll(/<img\b[^>]*>/gi)].map((x) => x[0]);
     const srcs = imgs.map((i) => (i.match(/\bsrc="([^"]*)"/) || [])[1] || '');
-    exige(srcs.every((u) => u === EC.LOGO_MAIL || EC.PHOTO_MAIL_OK.test(u)), `G1 image hors de l'exception (logo VRM, photo Vinted) : ${srcs.filter((u) => u !== EC.LOGO_MAIL && !EC.PHOTO_MAIL_OK.test(u)).join(', ').slice(0, 90)}`);
-    exige(imgs.some((i) => i.includes(`src="${EC.LOGO_MAIL}"`) && /alt="VRM"/.test(i)), 'G1 le logo VRM (alt « VRM ») absent');
+    exige(srcs.every((u) => EC.PHOTO_MAIL_OK.test(u)) && imgs.every((i) => /data-carte="photo"/.test(i)), `G1 image hors de l'exception (la photo Vinted de l'article) : ${srcs.filter((u) => !EC.PHOTO_MAIL_OK.test(u)).join(', ').slice(0, 90)}`);
+    exige(/<div data-carte="logo"[^>]*>VRM<\/div>/.test(html), 'G1 le logo VRM (le mot, en texte) absent');
     // (30 déc.) La photo de Vinted est un portrait : largeur seule, jamais une hauteur imposée (Outlook et Gmail l'étireraient).
     exige(imgs.filter((i) => /data-carte="photo"/.test(i)).every((i) => !/\bheight="|[;"\s]height:\s*\d/.test(i)), 'G1 la photo a une hauteur imposée (étirée dans Outlook / Gmail)');
     exige((html.match(/\bsrc=/g) || []).length === imgs.length && !/url\(|src="data:/i.test(html), 'G2 ressource chargée hors <img> ou en base64');
@@ -198,9 +199,10 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
       ['F3 style en ligne retiré', (h, k) => (k === 'e-mail d’essai' ? h.replace(/<p data-vv="note" style="[^"]*"/, '<p data-vv="note"') : h)],
       ['F4 image en base64', (h, k) => (k === 'preuve d’adresse' ? h.replace('</h1>', '</h1><div style="background:url(data:image/png;base64,AAAA)"></div>') : h)],
       ['G1 image étrangère dans la facture', (h, k) => (k === 'facture Pro' ? h.replace('</h1>', '').replace('<div style="max-width:600px', '<img src="https://exemple.test/pixel.png" alt="" style="display:block"><div style="max-width:600px') : h)],
+      ['G1 logo remis en image hébergée', (h, k) => (k === 'facture Pro sans lien ni photo' ? h.replace(/<div data-carte="logo"[^>]*>VRM<\/div>/, '<img data-carte="logo" src="https://vrm.center/logo-vrm-mail.png" width="74" height="20" alt="VRM"><div data-carte="logo">VRM</div>') : h)],
       ['G1 photo d’un autre hôte', (h, k) => (k === 'facture Pro' ? h.split('https://images1.vinted.net/').join('https://exemple.test/') : h)],
       ['G1 photo étirée (hauteur imposée)', (h, k) => (k === 'facture Pro' ? h.replace('<img data-carte="photo" ', '<img data-carte="photo" height="48" ') : h)],
-      ['G1 logo VRM retiré', (h, k) => (k === 'facture Pro sans lien ni photo' ? h.replace(/<img data-carte="logo"[^>]*>/, '') : h)],
+      ['G1 logo VRM retiré', (h, k) => (k === 'facture Pro sans lien ni photo' ? h.replace(/<div data-carte="logo"[^>]*>VRM<\/div>/, '') : h)],
       ['G3 lien http dans la facture', (h, k) => (k === 'facture Pro' ? h.replace('href="https://vrm.center"', 'href="http://vrm.center"') : h)],
       ['G6 bouton sans lien signé', (h, k) => (k === 'facture Pro sans lien ni photo' ? h.replace('<p class="k-gris" data-carte="pied"', '<table role="presentation" style="margin:0"><tr><td data-carte="bouton" style="padding:0">x</td></tr></table><p class="k-gris" data-carte="pied"') : h)],
       ['G7 sombre retiré', (h, k) => (k === 'facture Pro' ? h.split('prefers-color-scheme:dark').join('prefers-color-scheme:x') : h)],

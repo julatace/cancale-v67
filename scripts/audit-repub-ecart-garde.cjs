@@ -5,11 +5,11 @@
 //  Julien, 31 déc. (photo, extension 5.822.1, 6 BD, « 0 sur 6 », « Prochaine · dans 39 min 39 ») : « j'avais mis huit minutes de
 //  délai entre chaque et ça m'a mis 40 minutes, c'est beaucoup trop, c'est n'importe quoi ».
 //  Mesuré sur le VRAI background.js (scripts/_fond-vm.cjs, faux Vinted, données inventées) : SON écart est tenu (8 min ⇒ 8 min,
-//  la mise en ligne de Vintex — 15 min — court EN PARALLÈLE, jamais ajoutée) ; les ~40 min venaient d'une GARDE de discrétion
+//  la mise en ligne — 2 min depuis le 31 déc., 15 avant — court EN PARALLÈLE, jamais ajoutée) ; les ~40 min venaient d'une GARDE de discrétion
 //  (« la même série vient de passer sur un autre compte » : 20 à 60 min tirées, `blocagePartage`), rangée par `atelierRepubTick`
 //  comme une attente SANS article — la carte ne disait que « Prochaine · dans 39 min ». La garde reste ; elle est DITE.
 //   E1  écart fixe 8 min : le 1er article part tout de suite ; entre deux articles, 8 min (± 2 s), jamais l'écart + le délai de
-//       mise en ligne (15 min ± 20 %), jamais ~40 min ;
+//       mise en ligne (2 min ± 20 %, 31 déc.), jamais ~40 min ;
 //   E2  écart au hasard 6–10 min : chaque écart dans [6 min ; 10 min 59 s] (la plage promise) ;
 //   E3  (31 déc., <ecart-a-lui-regle>, Julien : « le délai est beaucoup trop long, corrige ça ») — CHANGÉ : la garde « même série
 //       sur un autre compte » (20 à 60 min) NE S'AJOUTE PLUS à une série qu'il a lancée dans l'atelier : une autre série finie il y
@@ -105,7 +105,7 @@ function voix(a) {
     const a1 = lireA(f), p1 = a1 && a1.paires[IDS[0]];
     dit(brouillons(f) === 1 && p1 && p1.etape === 'planifiee' && a1.i === 1, 'le 1er article part TOUT DE SUITE (« La première commence tout de suite »)', JSON.stringify(a1 && { i: a1.i, p1, n: brouillons(f) }));
     const gap1 = a1 ? a1.prochain - Date.now() : NaN, du1 = p1 ? Number(p1.du) - Date.now() : NaN;
-    dit(p1 && p1.etape === 'planifiee' && du1 > 11 * MIN, 'la mise en ligne de Vintex est planifiée à SON délai (15 min ± 20 %)', JSON.stringify(p1));
+    dit(p1 && p1.etape === 'planifiee' && du1 > 1.5 * MIN && du1 < 2.5 * MIN, 'la mise en ligne est planifiée à SON délai (2 min ± 20 %, décision du 31 déc. ; 15 min avant)', JSON.stringify(p1));
     const gaps = [gap1];
     for (let k = 1; k < IDS.length; k++) { const r = await avancer(f); const a = lireA(f); if (k < IDS.length - 1) gaps.push(a.prochain - Date.now()); if (!(r && r.fait)) { gaps.push(NaN); break; } }
     dit(gaps.length === 5 && gaps.every((g) => g >= 8 * MIN - 2000 && g <= 8 * MIN + 2000), 'entre deux articles : 8 min (± 2 s), jamais l’écart + la mise en ligne, jamais ~40 min', gaps.map((g) => (g / MIN).toFixed(2)).join(' · '));

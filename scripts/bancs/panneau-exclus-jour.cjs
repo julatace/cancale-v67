@@ -17,7 +17,7 @@ const fs = require('fs');
 
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT);
 const UI = fs.existsSync(path.join(EXT, 'vrm-ui.js')) ? fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8') : '';
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'panneau-exclus-jour') : path.join(__dirname, 'captures', 'panneau-exclus-jour');
@@ -166,7 +166,8 @@ let MINUIT = 0;
       await essaie(T + ' liste', async () => {
         const t = await ouvrirExclus(scheme, largeur, hauteur, mobile, MEMBRES);
         const avant = await sr(t.pg, 'return { liste: !!r.querySelector("[data-ex6-m]"), q: !!r.querySelector("[data-ex6-q]") };');
-        dit(avant.q && !avant.liste, `${T} Membres exclus : le champ est là, la liste attend le curseur`, JSON.stringify(avant));
+        // 31 déc. (Julien : « ça me propose pas de liste ») : la liste est là DÈS l'ouverture, sans attendre le curseur.
+        dit(avant.q && avant.liste, `${T} Membres exclus : le champ est là, la liste des favoris récents aussi (sans attendre le curseur)`, JSON.stringify(avant));
         await focus(t.pg);
         const l = await sr(t.pg, 'return Array.from(r.querySelectorAll("[data-ex6-m]")).map((b) => ({ id: b.getAttribute("data-ex6-m"), t: b.innerText.replace(/\\s+/g, " ").trim(), img: !!b.querySelector("img.ex6-av"), h: Math.round(b.getBoundingClientRect().height) }));');
         const envoi = await t.pg.evaluate(() => window.__envoyes.filter((m) => m.action === 'favorisMembres'));

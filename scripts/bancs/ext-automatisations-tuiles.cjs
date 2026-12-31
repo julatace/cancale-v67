@@ -23,8 +23,8 @@ const SORTIE = path.join(process.env.BANC_CAPTURES || path.join(B, 'captures'), 
 const GP = fs.readFileSync(path.join(B, 'grand-panneau.cjs'), 'utf8');
 const UIS = ['vrm-ui.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-offres.js', 'vrm-tuto.js', 'vrm-mails-regles.js', 'vrm-mails.js', 'vrm-accueil.js'];
 const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(
-  require('module').createRequire(path.join(B, 'x.cjs')), lire('vrm-badge.js'), UIS.filter((f) => fs.existsSync(path.join(EXT, f))).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
-const SRC = lire('vrm-badge.js');
+  require('module').createRequire(path.join(B, 'x.cjs')), require('./_badge-source.cjs')(EXT, lire('vrm-badge.js')), UIS.filter((f) => fs.existsSync(path.join(EXT, f))).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
+const SRC = require('./_badge-source.cjs')(EXT, lire('vrm-badge.js'));
 const bloc = (a, b) => { const i = SRC.indexOf(a); return i < 0 ? '' : SRC.slice(i, SRC.indexOf(b, i)); };
 const IDS = [...new Set([...bloc('const AUTO_GROUPES6 = {', '};').matchAll(/'([\w-]+)'/g)].map((x) => x[1]))];
 const BMS = Object.fromEntries([...bloc('const BM_SECTIONS_DE = {', '};').matchAll(/(\w+): \['(\w+)'/g)].map((x) => [x[1], x[2]]));

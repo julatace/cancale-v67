@@ -31,7 +31,7 @@ const M = {
   a1b: ['manifest.json', '        "vrm-panneau-charge.js",\n', ''],
   a2: ['background.js', '"site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-publier.js",', '"site": "leboncoin", "matches": ["https://*.leboncoin.fr/*"], "js": ["vrm-ui.js", "vrm-mots.js", "vrm-mails.js", "vrm-publier.js",'],
   a4: ['vrm-panneau-charge.js', '  globalThis.VRM_PANNEAU_CHARGE = Object.freeze({ pret, charger });\n', '  globalThis.VRM_PANNEAU_CHARGE = Object.freeze({ pret, charger });\n' + '//'.padEnd(5000, '-') + '\n'],
-  a5: ['vrm-panneau-charge.js', ' && globalThis.vrmTuto);', ');'],
+  a5: ['vrm-panneau-charge.js', '\n    && globalThis.VRM_BADGE_CSS);', ');'],
   a6: ['vrm-capte.js', "const nomChamp = (k) => {", "const nomChamp = (k) => { void globalThis.VRM_GESTION;"],
   a6b: ['vrm-gestion.js', "  if (globalThis.VRM_GESTION) return;\n", "  if (globalThis.VRM_GESTION) return;\n  setTimeout(() => {}, 0);\n"],
   a7: ['vrm-badge.js', "    if (!panneauPret()) { carteARefaire = true;", "    if (false) { carteARefaire = true;"],

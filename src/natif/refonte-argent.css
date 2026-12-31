@@ -716,7 +716,7 @@
   .vrm-main .n-v4-journee > .n-v4-ind-tout ~ .n-v4-rep { align-self: start !important; }
   /* La carte « Relie tes sites » se lit encore (`data-ms-lecture`) : ce qui est posé SOUS elle (le robot) et après la colonne (la section
      Achats, la suggestion) attend sa place — la carte arrivait après eux, le robot glissait de 44 px et Achats de 9. Tout paraît ensemble. */
-  .vrm-main .n-v4-journee:has(> .n-v4-pp [data-ms-lecture]) > :is(.rbia-zone, .n-sa-journee, .n-sa-journee ~ :not(.n-v4-pp)) { visibility: hidden !important; }
+  .vrm-main .n-v4-journee[data-vrm-d139]:not(._) > :is(.rbia-zone, .n-sa-journee, .n-sa-journee ~ :not(.n-v4-pp)) { visibility: hidden !important; }   /* (31 déc., vitesse ressentie) `:has(> .n-v4-pp [data-ms-lecture])` en drapeau (src/drapeauxRacine.js, même spécificité) : ce :has() non-sujet restylait la page à CHAQUE insertion, sur tous les écrans (~150 ms à 1512, CPU ×1) */
   .vrm-main .n-v4-journee > .n-v4-pp > .n-groupe, .vrm-main .n-v4-journee > .n-v4-pp > .n-groupe > .n-groupe-carte, .vrm-main .n-v4-journee > .rbia-zone > .rbia-demander { height: 100% !important; box-sizing: border-box !important; }
   .vrm-main .v2-fac { gap: 0 !important; display: block !important; }
   .vrm-main .v2-stats-ligne { margin-bottom: 0 !important; }

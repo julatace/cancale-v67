@@ -55,17 +55,20 @@ const listes = (f, nMsg) => f.envoyer({ from: 'vrm-badge', action: 'carteListes'
 function bloc(debut) {
   const i = VB.indexOf(debut); if (i < 0) return '';
   if (/^(?:const|let) /.test(debut)) { const l = VB.indexOf('\n', i); return VB.slice(i, l); }
-  const fin = VB.indexOf('\n  }\n', i), l1 = VB.indexOf('\n', i); return /\}\s*$/.test(VB.slice(i, l1)) ? VB.slice(i, l1) : VB.slice(i, fin + 4);
+  const fin = VB.indexOf('\n  }\n', i), l1 = VB.indexOf('\n', i); if (/\}\s*$/.test(VB.slice(i, l1))) return VB.slice(i, l1);
+  // Une fonction de deux ou trois lignes fermée sur sa dernière ligne (« …; } ») : elle s'arrête avant la déclaration suivante du même niveau.
+  const r = /\n  (?!\}\n)\S/g; r.lastIndex = l1; const m = r.exec(VB); if (m && m.index < fin && /\}\s*$/.test(VB.slice(i, m.index))) return VB.slice(i, m.index);
+  return VB.slice(i, fin + 4);
 }
 const TU = (k, v) => k + (v ? JSON.stringify(v) : ''), esc = (x) => String(x ?? '');
 globalThis.VRM_ACCUEIL = undefined; (0, eval)(lire('vrm-ui.js')); (0, eval)(lire('vrm-accueil.js'));
 const A = globalThis.VRM_ACCUEIL;
 // La VRAIE page d'Accueil du panneau (accueilHtml), ses lectures servies ; ce qu'elle demande à côté est vide.
 function accueil(L, { achats = null, chiffres = null, plan = 'extension', jours = 7, deja = {} } = {}) {
-  const src = [bloc('function vrmALire('), bloc('const imprimable = '), bloc('const lotImp9 = '), bloc('function lues9('), bloc('const lectureLue9 = '), bloc('function stockCalc9('), bloc('function benef9('), bloc('const AC9_ROUTE = '), bloc('function accueilHtml(')].join('\n');
-  const rien = "''", vides = ['restrictionsAccueilHtml', 'aussiIciHtml6', 'miniIciHtml6', 'progVerifHtml', 'moderationHtml', 'premiersPasHtml', 'lundiHtml6', 'refusAccueil9', 'barre9', 'offreAccueilHtml', 'noteAccueilHtml', 'etqDit9', 'accueilEtatHtml', 'retraitsTableHtml', 'boutonImp6', 'transpHtml6', 'vig9', 'vignette', 'deposeTxt7'];
+  const src = [bloc('function vrmALire('), bloc('const imprimable = '), bloc('const lotImp9 = '), bloc('function lues9('), bloc('const lectureLue9 = '), bloc('function stockCalc9('), bloc('function benef9('), bloc('function somme9('), bloc('const horsPro9 = '), bloc('function vendu9('), bloc('const eurV9 = '), bloc('const nV9 = '), bloc('function venduTete9('), bloc('const heroVendu9 = '), bloc('const AC9_ROUTE = '), bloc('function accueilHtml(')].join('\n');
+  const rien = "''", vides = ['restrictionsAccueilHtml', 'revenusHtml31', 'aussiIciHtml6', 'miniIciHtml6', 'progVerifHtml', 'moderationHtml', 'premiersPasHtml', 'lundiHtml6', 'refusAccueil9', 'barre9', 'offreAccueilHtml', 'noteAccueilHtml', 'etqDit9', 'accueilEtatHtml', 'retraitsTableHtml', 'boutonImp6', 'transpHtml6', 'vig9', 'vignette', 'deposeTxt7'];
   let d = null; const PG = { page: (x) => { d = x.d; return A.page(x); }, CSS_PAGE: '' };
-  const f = new Function('listes', 'achatsV', 'chiffres9', 'offre', 'accJours9', 'dejaImp9', 'TU', 'esc', 'PG0', `const LOC6 = () => 'fr-FR'; let calcKo9 = 0; ${vides.map((v) => `const ${v} = () => ${rien};`).join('')}
+  const f = new Function('listes', 'achatsV', 'chiffres9', 'offre', 'accJours9', 'dejaImp9', 'TU', 'esc', 'PG0', `const LOC6 = () => 'fr-FR', LISTES = false; let calcKo9 = 0; ${vides.map((v) => `const ${v} = () => ${rien};`).join('')}
     const globalThis = { VRM_ACCUEIL: PG0, VRM_OFFRES: {} }, offreE = () => offre, toutPlan = (p) => p === 'pro' || p === 'illimite', tel10 = () => false, chargerAchats = () => {}, lireChiffres9 = () => {}, achatsAt = Date.now(), autoItems6 = () => [], bmLu = () => null, compte8 = () => 0, acheteursAccueil9 = () => [], pageMontree6 = () => true, LANGUE_P = () => 'fr-FR',
       NOM_OFFRE = {}, PAGES6 = {}, ETAT_V6 = { pas_su: ['x'] }, eurosL = String, euroTxt = String, depuis = String, impEnVol = false, impEtat = null, calcVol9 = false; const etat = {};
     ${src}\n return accueilHtml({ plateforme: 'vinted', site: {} });`);

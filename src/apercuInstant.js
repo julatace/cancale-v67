@@ -14,10 +14,11 @@
 //  dessous. Téléphone seulement (les formes sont celles du téléphone) ; « réduire les animations » : posée et retirée sans fondu.
 // ════════════════════════════════════════════════════════════════════════════
 import { tr } from './i18n/index.js';
+import { MQ_TELEPHONE } from './coque.js';
 
 // Les écrans qui ont une forme (public/demarrage-titres.js `F`) et la clé de leur titre (la même que la tête de l'écran).
 const TITRES = { annonces: 'nav.annonces', ventes: 'nav.ventes', achats: 'nav.achats', messages: 'nav.messages', favoris: 'menu.favorisCourt', compta: 'nav.compta' };
-const TEL = '(max-width: 759px)';
+const TEL = MQ_TELEPHONE;   // (31 déc.) la coque du téléphone, LA règle (src/coque.js) — jamais un seuil en dur (audit-coque-tablette)
 const PLAFOND_MS = 4000;
 let courant = null;   // { el, tab, minuteur }
 

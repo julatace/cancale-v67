@@ -10,6 +10,8 @@
 //  À CHAQUE étape, panneau fermé ET panneau ouvert (Annonces, puis Accueil) :
 //   V1 · exactement UNE surface visible parle de la republication (la carte du panneau ouvert ; panneau fermé : la pastille
 //        de la page, qui ouvre la carte) — ni bulle du robot, ni pop-up de retour, ni Tâches, ni bande du panneau ;
+//        (31 déc., Julien : « un pop-up à côté de DF35 ») panneau ouvert, la voix est la PASTILLE à côté du compte (`vrm-pilule.js`) ;
+//        sur Annonces on la touche : la carte est dans SON pop-up (même règle, même texte) ; sur l'Accueil, la pastille seule ;
 //   V2 · son texte est celui de l'état de la série (« N sur M », l'article en cours, la phrase de SON état) ;
 //   V3 · la fin : la carte dit « M articles republiés » ; au plus UNE notification (fermé), aucune bulle ;
 //   V4 · les garde-fous : une seule mise en ligne de CE brouillon, aucun onglet ouvert ni rechargé par VRM.
@@ -88,6 +90,8 @@ const lirePage = (q) => {
   };
   const B = ombre('#vrm-badge');
   const carte = B && [...B.querySelectorAll('[data-sr18-carte]')].find(vis);
+  const pil = B && [...B.querySelectorAll('[data-pl-b]')].find(vis), pop = B && B.querySelector('[data-pl-pop]:not([hidden])');
+  if (pil && !(carte && pop && pop.contains(carte))) out.push({ ou: 'pilule', texte: (pil.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 200) });
   if (carte) out.push({ ou: 'carte', texte: (carte.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 400), k: carte.getAttribute('data-sr18-carte') });
   blocs(B, 'panneau', 'section, [role="status"], [role="alert"], .ile7 > *, .ext6 > *, .geste6, .sec6, .note5, li, .rg6', '.sr18, [data-sr18-carte], .table6, [data-annonces], [data-annonce], [data-ann-bas], [data-ann-ligne], tr, [data-item-id]');
   blocs(ombre('#vrm-action'), 'ecran', '.pastille, .boite, [role="status"], [role="dialog"], section, div', null);
@@ -135,6 +139,9 @@ const lirePage = (q) => {
     await t.montrer(); await t.pg.waitForTimeout(900);
     await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = Array.from(r.querySelectorAll('[data-onglet-b="annonces"]')).find((x) => x.getClientRects().length); if (b) b.click(); });
     await t.pg.waitForTimeout(1300);
+    // la pastille à côté du compte : on la touche, la carte est dans son pop-up
+    await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = Array.from(r.querySelectorAll('[data-pl-b]')).find((x) => x.getClientRects().length); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); });
+    await t.pg.waitForTimeout(500);
     await mesure('annonces');
     await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = Array.from(r.querySelectorAll('[data-onglet-b="accueil"]')).find((x) => x.getClientRects().length); if (b) b.click(); });
     await t.pg.waitForTimeout(1100);
@@ -147,10 +154,16 @@ const lirePage = (q) => {
       const voix = r.surfaces, fin = attendu.fin === true;
       // Pendant la série : UNE voix partout (panneau ouvert sur Annonces : la carte ; ailleurs : la pastille de la page). Finie : la carte
       //    seule (panneau ouvert), rien d'autre ailleurs.
-      if (fin && vue !== 'annonces') dit(voix.length === 0, `V1 ${nom} · ${vue} : série finie, rien d'autre que la carte n'en parle`, voix.map((s) => s.ou + ': ' + s.texte.slice(0, 160)).join(' ‖ '));
-      else dit(voix.length === 1 && voix[0].ou === (vue === 'annonces' ? 'carte' : 'ecran'), `V1 ${nom} · ${vue} : UNE seule surface parle de la republication (${vue === 'annonces' ? 'la carte' : 'la pastille de la page'})`, voix.map((s) => s.ou + ': ' + s.texte.slice(0, 160)).join(' ‖ '));
+      if (fin && vue === 'accueil') dit(voix.length <= 1 && voix.every((x) => x.ou === 'pilule' && /\b2\b/.test(x.texte)), `V1 ${nom} · ${vue} : série finie, au plus la pastille du compte (« 2 en ligne »), rien d'autre`, voix.map((s) => s.ou + ': ' + s.texte.slice(0, 160)).join(' ‖ '));
+      else if (fin && vue !== 'annonces') dit(voix.length === 0, `V1 ${nom} · ${vue} : série finie, rien d'autre que la carte n'en parle`, voix.map((s) => s.ou + ': ' + s.texte.slice(0, 160)).join(' ‖ '));
+      else dit(voix.length === 1 && voix[0].ou === (vue === 'annonces' ? 'carte' : vue === 'accueil' ? 'pilule' : 'ecran'), `V1 ${nom} · ${vue} : UNE seule surface parle de la republication (${vue === 'annonces' ? 'la carte, dans le pop-up de la pastille' : vue === 'accueil' ? 'la pastille à côté du compte' : 'la pastille de la page'})`, voix.map((s) => s.ou + ': ' + s.texte.slice(0, 160)).join(' ‖ '));
       const s = voix[0];
       if (!s) continue;
+      if (s.ou === 'pilule') {   // la pastille du compte : « Republie k/2 », « Pause · <phrase de la carte> » ou « 2 en ligne » ; sa phrase courte est celle de la carte
+        const ph = sansCompte(s.texte.split(' · ').slice(1).join(' · ').replace(/\s*≈.*$/, ''));
+        dit((fin ? /\b2\b/.test(s.texte) : /\b[12]\/2\b|^Pause · /.test(s.texte)) && (!ph || sansCompte(carteTxt).includes(ph)), `V2 ${nom} · ${vue} : la pastille du compte suit la série et dit ce que dit la carte`, `pastille: ${s.texte} ‖ carte: ${carteTxt}`);
+        continue;
+      }
       dit(attendu.re.every((x) => x.test(s.texte)), `V2 ${nom} · ${vue} : son texte suit l'état de la série (${attendu.re.map(String).join(' ')})`, s.ou + ': ' + s.texte);
       // La pastille dit ce que dit la carte (la même règle) : sa phrase est dans la carte, mot pour mot (comptes à rebours mis à part).
       if (s.ou === 'ecran' && carteTxt) { const ph = sansCompte(s.texte.split(' · ').slice(2).join(' · ')), num = (s.texte.match(/\d+ sur \d+/) || [''])[0];

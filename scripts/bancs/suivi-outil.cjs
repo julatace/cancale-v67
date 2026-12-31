@@ -220,7 +220,7 @@ async function panneau(nav, larg, { captures }) {
       storage: { local: { get: (k, cb) => { if (cb) setTimeout(() => cb({}), 0); return Promise.resolve({}); }, set: (o, cb) => { if (cb) setTimeout(cb, 0); return Promise.resolve(); } }, onChanged: { addListener() {} } } };
     const u = document.createElement('script'); u.textContent = ui; document.documentElement.appendChild(u);
     const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s);
-  }, { e: ETAT, js: fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8'), ui: fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8'), L: LISTES, TI: TIERS });
+  }, { e: ETAT, js: require('./_badge-source.cjs')(EXT), ui: fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8'), L: LISTES, TI: TIERS });
   await pg.waitForTimeout(300);
   const clic = async (sel) => { await pg.evaluate((x) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(x); if (b) b.click(); }, sel); await pg.waitForTimeout(350); };
   const b = await pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });

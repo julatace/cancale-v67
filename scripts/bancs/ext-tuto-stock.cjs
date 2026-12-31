@@ -10,7 +10,7 @@ const DOS = process.argv[2] || ''; if (DOS) fs.mkdirSync(DOS, { recursive: true 
 const TAILLES = [['large', 640, 700], ['1280', 520, 560], ['compact', 390, 210]], LGS = ['fr-FR', 'en-GB', 'es-ES', 'it-IT', 'de-DE'];
 const LONG = 'Baskets basses en daim vert forêt avec semelle blanche, très bon état, portées deux fois, taille 42 E';
 const svg = (w, h) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#9aa1a8"/><circle cx="${w / 2}" cy="${h / 2}" r="40" fill="#2f5d50"/></svg>`);
-const SRC = { tuto: lire('vrm-tuto.js'), ui: lire('vrm-ui.js'), badge: lire('vrm-badge.js') };
+const SRC = { tuto: lire('vrm-tuto.js'), ui: lire('vrm-ui.js'), badge: require('./_badge-source.cjs')(EXT, lire('vrm-badge.js')) };
 const MUT = [
   ['numéro différent sur le bordereau', 'tuto', '', '', (s) => s.replace('<div class="pa">${papier}${emp(cw)}</div>', '<div class="pa">${papier}${emp(cw).split(NUMERO).join("129")}</div>')],
   ['empreinte avant le contact', 'tuto', '', '', (s) => s.replace("op('emp-a', [0, 0], [C1, 0], [C1, 1])", "op('emp-a', [0, 0], [C1 - 300, 0], [C1 - 300, 1])")],

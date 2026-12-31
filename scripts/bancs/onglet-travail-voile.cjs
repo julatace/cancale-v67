@@ -19,7 +19,7 @@ const fs = require('fs');
 const EXT = process.env.BANC_EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension');
 const BG = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8');
 const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT);
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'onglet-travail-voile') : path.join(__dirname, 'captures', 'onglet-travail-voile');
 let ko = 0, ok = 0;
 const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + String(detail).slice(0, 400) : ''}`); } };

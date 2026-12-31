@@ -135,7 +135,8 @@ const { extractBrand: marqueDe, extractColors: couleursDe, extractModel: modeleD
   }
   console.log('\n── S. Le branchement dans l’app');
   const APP = sansCommentaires(APP_BRUT);
-  dit(/annSort==='sansachat' \? \(\s*<AchatsARelier file=\{fileAchat\}/.test(APP) && /data-vue-sans-achat=/.test(APP), 'S1 le filtre « Sans achat relié » et sa vue');
+  // (31 déc.) Depuis df2253c62f (v18-relier-unique), la vue « Sans achat » n'est plus une file à part : LE tableau, en un toucher.
+  dit(/annSort==='sansachat' \? \(\s*(?:\/\/[^\n]*\n\s*)?<div className="vrm-ann-sansachat" data-ann-sansachat-tableau=""[^\n]*>\s*<Bouton [^\n]*data-glisser-ouvrir="sansachat" onClick=\{\(\)=>ouvrirGlisser\(\)\}>/.test(APP) && /data-vue-sans-achat=/.test(APP), 'S1 le filtre « Sans achat relié » et sa vue (le tableau)');
   dit(/fileSansAchat\(\{ annonces: listings\.items\.filter\(\(it\) => it && !acctOffOf\(it\)\), numeros, prixAchat: \(e\) => \{ const a = prixAchatDe\(e, buyByNum\);/.test(APP), 'S2 la file lit le prix d’achat par la règle de l’app (`prixAchatDe`), compte exclu écarté');
   const iR = APP.indexOf('const relierAchatAnnonce = async (it, a) => {');
   const rel = iR >= 0 ? APP.slice(iR, APP.indexOf('};', iR)) : '';
@@ -144,7 +145,10 @@ const { extractBrand: marqueDe, extractColors: couleursDe, extractModel: modeleD
   const enveloppe = /const ecritureRelierAchat = async \(a, entree = null\) => ecritureLienKops\(await ecritureRelierAchatBrute\(a\), a, entree\);/.test(APP);
   const iE = enveloppe ? APP.indexOf('const ecritureRelierAchatBrute = async (a) => {') : APP.indexOf('const ecritureRelierAchat = async (a) => {');
   const ecr = iE >= 0 ? APP.slice(iE, APP.indexOf('\n  };', iE)) : '';
-  dit(/await ecritureRelierAchat\(a\)/.test(rel) && /updatePair\(it, w\)/.test(rel) && /propositionPrixAchat\(\{ identite: \{ achat: a, par: 'choix' \}, ventilationDe: ventilationDeTx \}\)/.test(ecr) && /ecritureLot\(a, saisi/.test(ecr), 'S3 « Relier » : l’écriture de « Relier un achat » (prix du reçu ; un lot demande le prix de l’article)');
+  // (31 déc.) Le tableau unique écrit : relierGlisse → ecritureRelierAchat (la même) → confirmerLiaison (un geste « achat.relier », annulable).
+  const iG = APP.indexOf('const relierGlisse = async (a, cible) => {'), glisse = iG >= 0 ? APP.slice(iG, APP.indexOf('\n  };', iG)) : '';
+  const iC = APP.indexOf('const confirmerLiaison = (a, cible, w, autres = []) => {'), conf = iC >= 0 ? APP.slice(iC, APP.indexOf('\n  };', iC)) : '';
+  dit(((/await ecritureRelierAchat\(a\)/.test(rel) && /updatePair\(it, w\)/.test(rel)) || (/const w = await ecritureRelierAchat\(a, ent\); if \(!w\) return false;/.test(glisse) && /confirmerLiaison\(a, /.test(glisse) && /gesteVrm\(res\.texte, ops, setters, null, 'achat\.relier'/.test(conf))) && /propositionPrixAchat\(\{ identite: \{ achat: a, par: 'choix' \}, ventilationDe: ventilationDeTx \}\)/.test(ecr) && /ecritureLot\(a, saisi/.test(ecr), 'S3 « Relier » : l’écriture de « Relier un achat » (prix du reçu ; un lot demande le prix de l’article)');
   dit(/onPlusTard=\{poserAchatPlusTard\}/.test(APP) && /const poserAchatPlusTard = \(id\) => (?:setAchatPlusTard|gesteVrm\()/.test(APP) && !/poserAchatPlusTard[^\n]*buyPrice/.test(APP), 'S4 « Plus tard » ne pose aucun prix');
   // (6 nov., v36) Le geste est annulable (src/gesteAnnulable.js) : la même date de SON clic, posée sur la même clé.
   dit((/const poserAchatPlusTard = \(id\) => setAchatPlusTard\(\(prev\) => \{ const u = \{ \.\.\.\(prev \|\| \{\}\), \[String\(id\)\]: new Date\(\)\.toISOString\(\) \}; save\('vrm_achat_plus_tard', u\)/.test(APP) || /const poserAchatPlusTard = \(id\) => gesteVrm\([^\n]*\{ k: 'vrm_achat_plus_tard', type: 'cle', id: String\(id\), apres: new Date\(\)\.toISOString\(\)/.test(APP)) && /'vrm_achat_plus_tard',/.test(APP), 'S7 « Plus tard » : la DATE de son clic, synchronisée (`vrm_achat_plus_tard`)');

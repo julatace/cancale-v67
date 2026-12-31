@@ -9,7 +9,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { TuileRadio, Champ } from '../natif/index.js';
-import { reglagesPropres, titreApres, texteTitre, changes, DELAIS_MIN, PCTS, MODES_TITRE } from './reglagesRepub.js';
+import { reglagesPropres, titreApres, texteTitre, changes, DELAIS_MIN, DELAI_DEFAUT_MIN, PCTS, MODES_TITRE } from './reglagesRepub.js';
 import './retouche.css';
 import { Bouton } from '../natif/index.js';
 import { proposerTitre, reglageTitre } from './reecritureIA.js';   // (22 déc., concurrents-vinted) réécrire le titre, IA du navigateur
@@ -94,7 +94,7 @@ export function ReglagesRepub({ valeur, onChange, mode = '', ok = true, titreExe
       {mode === '' ? (
         <fieldset className="vrm-rr-bloc" disabled={!ok} data-rr-bloc="delai">
           <legend className="vrm-rr-libelle">{tr('rr.delai')}</legend>
-          <Tuiles libelle={tr('rr.delai')} valeur={DELAIS_MIN.includes(r.delai) ? r.delai : 15} onChange={(d) => poser({ delai: d })} options={DELAIS_MIN.map((d) => ({ cle: d, libelle: tr('rr.delai.min', { n: d }), attrs: { 'data-rr-delai': String(d) } }))}/>
+          <Tuiles libelle={tr('rr.delai')} valeur={DELAIS_MIN.includes(r.delai) ? r.delai : DELAI_DEFAUT_MIN} onChange={(d) => poser({ delai: d })} options={DELAIS_MIN.map((d) => ({ cle: d, libelle: tr('rr.delai.min', { n: d }), attrs: { 'data-rr-delai': String(d) } }))}/>
         </fieldset>) : null}
       <p className="vrm-rq-ligne" data-rr-resume={resume.length ? 'change' : 'intact'}>{resume.length ? resume.join(' · ') : tr('rr.resume.rien')}</p>
     </section>);

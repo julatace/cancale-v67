@@ -221,6 +221,7 @@ export default {
   "ebs.etatIncertainActualiseCommande": "Estado incierto: actualiza el pedido antes de reintentar.",
   "ebs.etatIncertainActualiseDonnees": "Estado incierto: actualiza los datos antes de reintentar.",
   "ebs.etatIncertainRelisDonnees": "Estado incierto: vuelve a leer los datos de eBay antes de reintentar.",
+  "ebs.dureeIllisibleToujoursAujourd": "Duración ilegible: «siempre» o «hoy».",
   "ebs.exclusionEnregistreeBaseInjoignable": "Exclusión no guardada (base inaccesible).",
   "ebs.exigeSignatureLireFrais": "eBay exige una firma para leer tus tarifas.",
   "ebs.exigeSignatureNumeriqueLire": "eBay exige una firma digital para leer tus tarifas: aún no está puesta en VRM.",

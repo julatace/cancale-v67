@@ -40,6 +40,9 @@ const F = {
   app: arg('--app', path.join(racine, 'src/App.jsx')),
   regle: arg('--regle', path.join(racine, 'src/baissePrixVestiaire.js')),
 };
+// (31 déc., lancement) Leboncoin / Vestiaire cachés (PLATEFORMES_BIENTOT) : le mécanisme qui reviendra se joue INTERRUPTEUR COUPÉ
+// (scripts/_sans-interrupteur.cjs, comme audit-lbcvc-optionnel) ; ce qui est caché aujourd'hui : audit-plateformes-bientot V.
+F.src = require('./_sans-interrupteur.cjs').copieSansInterrupteur(F.src);
 
 if (process.argv.includes('--prouve')) {
   const MUT = [

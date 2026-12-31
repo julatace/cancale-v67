@@ -41,7 +41,7 @@ export default {
   "cg.q.recupere": "Las compras del periodo (fecha de compra) que la lista de Compras da por llegadas. Un lote cuenta sus artículos y su coste entero, nunca dividido.",
   "cg.q.retirer": "El número de paquetes es el de «Por recoger». El coste es el de las compras por recoger; un paquete sin compra vinculada no tiene precio.",
   "cg.q.route": "Las compras enviadas, aún no en el punto de recogida, según la lista de Compras.",
-  "cg.q.aVenir": "Vendido, aún no pagado: la regla de «Dinero por venir».",
+  "cg.q.aVenir": "Vendido, dinero aún no recibido: la regla de «Dinero por venir».",
   "cg.q.stock": "Los anuncios publicados: su coste de compra conocido y el precio publicado.",
   "cg.q.achats": "Las compras del periodo, sin las anuladas. Un precio desconocido no cuenta como cero.",
   "cg.q.global": "Cada total es la suma de tus cuentas elegidas; una cuenta apartada no se cuenta en ningún sitio.",

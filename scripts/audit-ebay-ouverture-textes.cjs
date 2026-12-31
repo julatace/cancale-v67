@@ -48,8 +48,9 @@ const MUTATIONS = {
   'sans-forme-pages': ['src/seo/pagesPubliques.js', "ebayOuvertATous() && DICO[cle + VARIANTE_EBAY_OUVERT] != null ? DICO[cle + VARIANTE_EBAY_OUVERT] : DICO[cle]", "DICO[cle]"],
   'deuxieme-constante': ['api/_lib/plateformes-ouvertes.js', "export const ebayOuvertATous = () => PLATEFORMES_POUR_TOUS.includes('ebay');", "export const ebayOuvertATous = () => true;"],
   'forme-oubliee-en': ['src/i18n/langues/en-accueil.js', '"offres.nom.illimite@ebayOuvert"', '"offres.nom.illimite@ebayOublie"'],
-  'forme-dit-bientot': ['src/i18n/langues/fr/tarifs.js', '"tarifs.cmp.sites.deux@ebayOuvert": "Vinted + eBay"', '"tarifs.cmp.sites.deux@ebayOuvert": "Vinted + eBay (bientôt)"'],
-  'lbc-perd-bientot': ['src/i18n/langues/de-accueil.js', '"accueil.faq.ebay.r2@ebayOuvert": "VRM arbeitet mit Vinted und eBay; Leboncoin und Vestiaire kommen bald."', '"accueil.faq.ebay.r2@ebayOuvert": "VRM arbeitet mit Vinted, eBay, Leboncoin und Vestiaire."'],
+  'forme-dit-bientot': ['src/i18n/langues/fr/offresDetail.js', '"od.v.pf.une@ebayOuvert": "Vinted ou eBay, au choix"', '"od.v.pf.une@ebayOuvert": "Vinted ou eBay (bientôt), au choix"'],
+  'lbc-perd-bientot': ['src/i18n/langues/de-accueil.js', '"accueil.faq.ebay.r2@ebayOuvert": "VRM arbeitet mit Vinted und eBay."', '"accueil.faq.ebay.r2@ebayOuvert": "VRM arbeitet mit Vinted, eBay, Leboncoin und Vestiaire."'],
+  'llms-oublie-lbc': ['public/llms.txt', 'Leboncoin et Vestiaire Collective arrivent bientôt.', 'Leboncoin et Vestiaire Collective aussi.'],
 };
 
 function copie(racine, ouvrirEbay) {
@@ -57,6 +58,7 @@ function copie(racine, ouvrirEbay) {
   fs.cpSync(path.join(racine, 'api'), path.join(d, 'api'), { recursive: true });
   fs.cpSync(path.join(racine, 'src'), path.join(d, 'src'), { recursive: true, filter: (s) => !/\.(png|jpe?g|webp|svg|woff2?)$/i.test(s) });
   for (const f of ['package.json', 'index.html']) fs.copyFileSync(path.join(racine, f), path.join(d, f));
+  fs.mkdirSync(path.join(d, 'public'), { recursive: true }); fs.copyFileSync(path.join(racine, 'public', 'llms.txt'), path.join(d, 'public', 'llms.txt'));
   fs.mkdirSync(path.join(d, 'scripts'), { recursive: true });
   fs.copyFileSync(__filename, path.join(d, 'scripts', path.basename(__filename)));
   fs.symlinkSync(path.join(racine, 'node_modules'), path.join(d, 'node_modules'));
@@ -77,6 +79,13 @@ async function jugerArbre(racine) {
   const I = await imp('src/i18n/index.js');
   const P = await imp('src/seo/pagesPubliques.js');
   const ouvert = PO.PLATEFORMES_POUR_TOUS.includes('ebay');
+  // Les plateformes « bientôt » (src/plateformesVisibles.js, l'interrupteur unique) : Leboncoin ET Vestiaire cachés.
+  const PV = await imp('src/plateformesVisibles.js'), cachees = ['leboncoin', 'vestiaire'].every((x) => PV.PLATEFORMES_BIENTOT.includes(x));
+  // Cachées, elles restent annoncées UNE fois : la FAQ (5 langues) et llms.txt disent qu'elles arrivent.
+  if (cachees) {
+    const llms = fs.readFileSync(path.join(racine, 'public', 'llms.txt'), 'utf8');
+    if (!llms.split(/[.\n]/).some((x) => AUTRES.test(x) && BIENTOT.fr.test(x))) c.lbc.push('llms.txt ne dit plus que Leboncoin / Vestiaire arrivent');
+  }
   const c = { ouvert, fonctionDerivee: PO.ebayOuvertATous() === ouvert, illimite: PR.illimiteOuvertAuxClients(), fautes: [], couverture: [], lbc: [], pages: [] };
   // Les dictionnaires bruts (app + accueil), pour la couverture.
   const dicos = {};
@@ -85,6 +94,7 @@ async function jugerArbre(racine) {
     const acc = (await imp(`src/i18n/langues/${l}-accueil.js`)).default || {};
     dicos[l] = { ...app, ...acc };
   }
+  if (cachees) for (const l of LANGUES) if (!Object.entries(dicos[l]).some(([k, v]) => /^accueil\.faq\./.test(k) && !k.endsWith(SUF) && AUTRES.test(texteDe(v)) && BIENTOT[l].test(texteDe(v)))) c.lbc.push(`${l}: la FAQ ne dit plus que Leboncoin / Vestiaire arrivent`);
   const avecForme = Object.keys(dicos.fr).filter((k) => k.endsWith(SUF)).map((k) => k.slice(0, -SUF.length));
   c.nFormes = avecForme.length;
   for (const l of LANGUES) for (const k of avecForme) if (dicos[l][k + SUF] == null) c.couverture.push(`${l}:${k}${SUF} absente`);   // les 5 langues, les mêmes formes
@@ -101,8 +111,11 @@ async function jugerArbre(racine) {
       if (ouvert && ebayBientot(rendu, l)) c.fautes.push(`${l}:${k} dit encore eBay bientôt : ${rendu}`);
       if (!ouvert && /ebay/i.test(base) && !ebayBientot(rendu, l)) c.fautes.push(`${l}:${k} ne dit plus eBay bientôt alors qu'eBay est fermé : ${rendu}`);
       // Leboncoin / Vestiaire nommés dans la phrase de base « bientôt » ⇒ la forme ouverte les garde « bientôt ».
-      if (ouvert && /leboncoin|vestiaire/i.test(base) && /leboncoin|vestiaire/i.test(rendu) === false) c.lbc.push(`${l}:${k} oublie Leboncoin / Vestiaire`);
-      if (ouvert && String(base).split(/[;.·]/).some((x) => AUTRES.test(x) && BIENTOT[l].test(x)) && !autresBientotSeul(rendu, l)) c.lbc.push(`${l}:${k}`);
+      // (30 déc., décision de Julien, lancement) Leboncoin et Vestiaire dans PLATEFORMES_BIENTOT : la forme ouverte peut
+      // ne plus les nommer (la seule phrase « bientôt » vit dans la FAQ et llms.txt) ; si elle les nomme, c'est « bientôt ».
+      const nommes = AUTRES.test(rendu);
+      if (ouvert && /leboncoin|vestiaire/i.test(base) && !nommes && !cachees) c.lbc.push(`${l}:${k} oublie Leboncoin / Vestiaire`);
+      if (ouvert && String(base).split(/[;.·]/).some((x) => AUTRES.test(x) && BIENTOT[l].test(x)) && (nommes || !cachees) && !autresBientotSeul(rendu, l)) c.lbc.push(`${l}:${k}`);
     }
   }
   for (const k of avecForme) {

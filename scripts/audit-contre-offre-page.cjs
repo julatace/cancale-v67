@@ -27,7 +27,9 @@
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), vm = require('vm');
 const { faireFond } = require('./_fond-vm.cjs');
 const RACINE = process.env.ARBRE || path.join(__dirname, '..');
-const SRC = process.env.BG_SRC || path.join(RACINE, 'vinted-sync-extension', 'background.js');
+// (31 déc., lancement) Leboncoin / Vestiaire cachés (PLATEFORMES_BIENTOT) : le mécanisme qui reviendra se joue INTERRUPTEUR COUPÉ
+// (scripts/_sans-interrupteur.cjs, comme audit-lbcvc-optionnel) ; ce qui est caché aujourd'hui : audit-plateformes-bientot V.
+const SRC = require('./_sans-interrupteur.cjs').copieSansInterrupteur(process.env.BG_SRC || path.join(RACINE, 'vinted-sync-extension', 'background.js'));
 const PAGE_SRC = process.env.PAGE_SRC || path.join(RACINE, 'vinted-sync-extension', 'vc-offre-ui.js');
 
 let ok = 0, ko = 0;

@@ -146,7 +146,7 @@ const etat = async (fond, p) => fond.ctx.etatSite('https://www.leboncoin.fr/comp
 (async () => {
   console.log('── A. LE CAS DE JULIEN : la page charge AVANT la connexion à VRM, puis il se connecte dans la carte');
   await (async () => {
-    const fond = faireFond({ src: path.join(EXT, 'background.js'), store: { __sansSession: true }, lignes: {} });
+    const fond = faireFond({ src: require('./_sans-interrupteur.cjs').copieSansInterrupteur(path.join(EXT, 'background.js')), store: { __sansSession: true }, lignes: {} });
     const p = fairePage(fond);
     await p.charger();
     await attendre(600);
@@ -174,7 +174,7 @@ const etat = async (fond, p) => fond.ctx.etatSite('https://www.leboncoin.fr/comp
 
   console.log('\n── B. Connecté dès le départ : identité prouvée ⇒ confirmée sans geste');
   await (async () => {
-    const fond = faireFond({ src: path.join(EXT, 'background.js'), store: { vrmSession: SESSION }, lignes: {} });
+    const fond = faireFond({ src: require('./_sans-interrupteur.cjs').copieSansInterrupteur(path.join(EXT, 'background.js')), store: { vrmSession: SESSION }, lignes: {} });
     const p = fairePage(fond, { nAnnonces: 3 });
     await p.charger();
     const ok = await jusqua(() => nbAnnonces(fond, MOI) === 3, 8000);
@@ -188,7 +188,7 @@ const etat = async (fond, p) => fond.ctx.etatSite('https://www.leboncoin.fr/comp
 
   console.log('\n── C. Identité CONTRADICTOIRE dans le même onglet ⇒ rien envoyé + un geste');
   await (async () => {
-    const fond = faireFond({ src: path.join(EXT, 'background.js'), store: { vrmSession: SESSION }, lignes: {} });
+    const fond = faireFond({ src: require('./_sans-interrupteur.cjs').copieSansInterrupteur(path.join(EXT, 'background.js')), store: { vrmSession: SESSION }, lignes: {} });
     const p = fairePage(fond, { comptes: [{ id: MOI, nom: 'Magasinxb' }, { id: AUTRE, nom: 'Autrecompte' }], nAnnonces: 2 });
     // Deux réponses « moi » différentes AVANT toute liste.
     await p.page.fetch('https://api.leboncoin.fr/api/account/v2/members/me/account', { method: 'GET' });
@@ -204,7 +204,7 @@ const etat = async (fond, p) => fond.ctx.etatSite('https://www.leboncoin.fr/comp
   console.log('\n── D. « À retirer » sur la carte : seulement ce qui est PROUVÉ en ligne');
   await (async () => {
     const maintenant = Date.now();
-    const fond = faireFond({ src: path.join(EXT, 'background.js'), store: { vrmSession: SESSION }, lignes: { lbc_a_retirer: { v: 1, at: new Date().toISOString(), liste: [
+    const fond = faireFond({ src: require('./_sans-interrupteur.cjs').copieSansInterrupteur(path.join(EXT, 'background.js')), store: { vrmSession: SESSION }, lignes: { lbc_a_retirer: { v: 1, at: new Date().toISOString(), liste: [
       { numero: '18', lbcId: String(ID0 + 5), titre: 'Paire essai 6', url: 'https://www.leboncoin.fr/ad/chaussures/' + (ID0 + 5), lu: maintenant - 3600e3, compte: MOI },
       { numero: '23', lbcId: '3399999999', titre: 'Paire plus en ligne', url: 'https://www.leboncoin.fr/ad/chaussures/3399999999', lu: maintenant - 3600e3, compte: MOI },
       { numero: '30', lbcId: '3399999998', titre: 'Preuve trop vieille', url: '', lu: maintenant - 30 * 3600e3, compte: MOI },

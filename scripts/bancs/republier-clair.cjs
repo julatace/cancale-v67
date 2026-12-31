@@ -22,7 +22,7 @@ require('./_porte-banc.cjs');
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const EXT = path.join(__dirname, '..', '..', 'vinted-sync-extension');
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8'), UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT), UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
 const BG = fs.readFileSync(path.join(EXT, 'background.js'), 'utf8');
 const LOGO = fs.readFileSync(path.join(EXT, 'logo-vrm-96.png'));
 const SORTIE = path.join(process.env.BANC_CAPTURES || path.join(__dirname, 'captures'), 'republier-clair');
