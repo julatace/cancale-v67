@@ -7105,7 +7105,7 @@ const enGeste = () => { try { const e = typeof window !== 'undefined' ? window.e
 // vaut maintenant deux fois le coût du dernier rendu (80 ms au moins, `VAGUE_MAX_MS` au plus) : rapide, rien ne change ; lent, on regroupe.
 const VAGUE_MS = 80, VAGUE_MAX_MS = 1200;
 let _coutRendu = 0;
-const noterCoutRendu = (ms) => { const B = globalThis.__vrmRendusMoteur; if (B) B.push(ms); if (Number.isFinite(ms) && ms >= 0) _coutRendu = _coutRendu ? _coutRendu * 0.5 + ms * 0.5 : ms; };
+const noterCoutRendu = (ms) => { const B = globalThis.__vrmRendusMoteur; if (B) B.push([performance.now() - ms, performance.now()]); if (Number.isFinite(ms) && ms >= 0) _coutRendu = _coutRendu ? _coutRendu * 0.5 + ms * 0.5 : ms; };
 const attenteVague = () => Math.min(VAGUE_MAX_MS, Math.max(VAGUE_MS, Math.round(_coutRendu * 2)));
 const _vague = []; let _vagueMinuterie = null, _vagueDepuis = 0;   // [le poseur, la pose]
 const DOIGT_REPOS_MS = 300, VAGUE_RETENUE_MS = 2500, VAGUE_CACHEE_MS = 900;

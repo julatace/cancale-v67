@@ -34,12 +34,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nom: causes, cmd: 'CAUSES=2 VAGUES=1 SEUL=tour LARGEURS=390 RTT=40 MBITS=20 PASSES=1 VISITES=1 ONGLETS_VINTED=achats,ventes,annonces ONGLETS_N1=journee node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
-          - { nom: temps 390, cmd: 'VAGUES=1 SEUL=tour LARGEURS=390 RTT=40 MBITS=20 PASSES=3 VISITES=1 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
-          - { nom: égalité 390, cmd: 'LARGEURS=390 node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
-          - { nom: égalité 1512, cmd: 'LARGEURS=1512 node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
-          - { nom: égalité à la suite 390, cmd: 'SUITE=1 LARGEURS=390 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
-          - { nom: égalité à la suite 1512, cmd: 'SUITE=1 LARGEURS=1512 ECRANS=journee,ventes,achats,annonces,messages,garage,compta node scripts/bancs/vitesse-egalite.cjs dist-avant,dist' }
+          - { nom: causes, cmd: 'CAUSES=2 VAGUES=1 SEUL=tour LARGEURS=390 RTT=40 MBITS=20 PASSES=1 VISITES=2 ONGLETS_VINTED=achats,ventes,annonces ONGLETS_N1=journee node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
+          - { nom: profil Achats, cmd: 'PROFIL=captures ARBRE=40 SEUL=tour LARGEURS=390 RTT=40 MBITS=20 PASSES=1 VISITES=1 ONGLETS_VINTED=achats,ventes ONGLETS_N1=journee node scripts/bancs/vitesse-ressentie.cjs dist' }
+          - { nom: temps 390, cmd: 'VAGUES=1 SEUL=tour LARGEURS=390 RTT=40 MBITS=20 PASSES=3 VISITES=2 node scripts/bancs/vitesse-ressentie.cjs dist-avant,dist' }
     name: ${{ matrix.nom }}
     steps:
       - uses: actions/checkout@v4
