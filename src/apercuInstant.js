@@ -36,9 +36,8 @@ export function poserApercu(tab, site = '') {
   retirerApercu(true);
   if (typeof document === 'undefined' || !ecranAApercu(tab) || !mm(TEL)) return false;
   try {
-    // Un écran GARDÉ (déjà vu, src/ecransGardes.jsx) revient tel quel à l'image suivante : pas d'aperçu (il clignoterait).
-    const gardes = document.querySelector('[data-ecrans-gardes]');
-    if (gardes && String(gardes.getAttribute('data-ecrans-gardes') || '').split(' ').includes(tab)) return false;
+    // Un écran GARDÉ (déjà vu, src/ecransGardes.jsx) revient tel quel — mesuré 60 à 1 300 ms au téléphone (CPU ×4) : l'aperçu est posé
+    // aussi ; revenu en moins de 150 ms, il part sans fondu (`retirerApercu`), rien ne traîne sur l'écran revenu.
     const forme = typeof window.__vrmFormeEcran === 'function' ? window.__vrmFormeEcran(tab, site || '') : '';
     if (!forme) return false;
     const main = document.querySelector('.vrm-main');
@@ -64,7 +63,7 @@ export function poserApercu(tab, site = '') {
     const h1 = tete.querySelector('h1');
     if (h1) h1.setAttribute('data-apercu-titre', tr(TITRES[tab]));
     main.appendChild(el);   // dans `.vrm-main` ; `fixed` la pose sur la zone de l'écran
-    courant = { el, h1, tab, minuteur: setTimeout(() => retirerApercu(), PLAFOND_MS) };
+    courant = { el, h1, tab, t0: performance.now(), minuteur: setTimeout(() => retirerApercu(), PLAFOND_MS) };
     return true;
   } catch (_) { retirerApercu(true); return false; }
 }
@@ -76,7 +75,7 @@ export function retirerApercu(toutDeSuite = false) {
   clearTimeout(c.minuteur);
   try { if (c.h1) c.h1.removeAttribute('data-apercu-titre'); } catch (_) {}
   const el = c.el;
-  if (toutDeSuite || mm('(prefers-reduced-motion: reduce)') || typeof el.animate !== 'function') { el.remove(); return; }
+  if (toutDeSuite || performance.now() - c.t0 < 150 || mm('(prefers-reduced-motion: reduce)') || typeof el.animate !== 'function') { el.remove(); return; }
   try {
     const a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'forwards' });
     a.onfinish = () => el.remove(); a.oncancel = () => el.remove();

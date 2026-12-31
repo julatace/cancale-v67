@@ -1275,7 +1275,7 @@ function prechargerOnglets(apresGeste) {
 // y arrive. Son morceau (et celui de ses blocs de tête) est demandé à cet instant, sans attendre le repos : le clic trouve le
 // code déjà là. Rien au démarrage (aucun octet de plus à l'ouverture, budget-vitesse) ; économiseur de données ⇒ rien.
 const MORCEAUX_ENTREE = {
-  annonces: () => [AnnoncesEgaliteLazy, ARegler], paires: () => [AnnoncesEgaliteLazy, ARegler],
+  annonces: () => [AnnoncesEgaliteLazy, ARegler], paires: () => [AnnoncesEgaliteLazy, ARegler], vinted: () => [AnnoncesEgaliteLazy, ARegler],
   ventes: () => [VentesNatif, ARegler, RetoursVentes], achats: () => [AchatsTableau, ARegler],
   compta: () => [Comptabilite, ComptaPro], cat_bord: () => [RetraitsPoints, RienARetirer],
   settings: () => [SettingsScreen], messages: () => [FilsTous], cat_msg: () => [FilsTous],
