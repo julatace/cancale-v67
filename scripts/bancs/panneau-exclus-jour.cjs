@@ -166,7 +166,8 @@ let MINUIT = 0;
       await essaie(T + ' liste', async () => {
         const t = await ouvrirExclus(scheme, largeur, hauteur, mobile, MEMBRES);
         const avant = await sr(t.pg, 'return { liste: !!r.querySelector("[data-ex6-m]"), q: !!r.querySelector("[data-ex6-q]") };');
-        dit(avant.q && !avant.liste, `${T} Membres exclus : le champ est là, la liste attend le curseur`, JSON.stringify(avant));
+        // 31 déc. (Julien : « ça me propose pas de liste ») : la liste est là DÈS l'ouverture, sans attendre le curseur.
+        dit(avant.q && avant.liste, `${T} Membres exclus : le champ est là, la liste des favoris récents aussi (sans attendre le curseur)`, JSON.stringify(avant));
         await focus(t.pg);
         const l = await sr(t.pg, 'return Array.from(r.querySelectorAll("[data-ex6-m]")).map((b) => ({ id: b.getAttribute("data-ex6-m"), t: b.innerText.replace(/\\s+/g, " ").trim(), img: !!b.querySelector("img.ex6-av"), h: Math.round(b.getBoundingClientRect().height) }));');
         const envoi = await t.pg.evaluate(() => window.__envoyes.filter((m) => m.action === 'favorisMembres'));

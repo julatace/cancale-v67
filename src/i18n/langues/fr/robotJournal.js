@@ -151,6 +151,8 @@ export default {
   "rj.r.frein": "VRM attend après un refus de Vinted",
   "rj.r.bloque": "Vinted a refusé (403), ça reprend seul",
   "rj.r.annonce_absente": "annonce plus en ligne",
+  "rj.r.forme": "page de Vinted changée : fonction arrêtée",
+  "rj.r.coupee": "fonction coupée par VRM",
   "rj.r.passu": "raison pas sue",
   "rj.ui.titre": "Le robot VRM",
   "rj.ui.maintenant": "Maintenant",

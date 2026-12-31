@@ -151,6 +151,8 @@ export default {
   "rj.r.frein": "VRM waits after a Vinted refusal",
   "rj.r.bloque": "Vinted refused (403), it resumes by itself",
   "rj.r.annonce_absente": "listing no longer live",
+  "rj.r.forme": "Vinted page changed: feature stopped",
+  "rj.r.coupee": "feature switched off by VRM",
   "rj.r.passu": "reason unknown",
   "rj.ui.titre": "The VRM robot",
   "rj.ui.maintenant": "Now",
