@@ -42,10 +42,10 @@ const COMPTES = [[A, 'boutique_alpha606']];
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Ce banc remplace l'en-tête ci-dessus pour SON sujet : la capture de Julien du 29 déc. (iPhone, sombre, Messages → Favoris) —
-//  des favoris de novembre, le même article répété rangée après rangée (N°175 quatre fois, dont « hele_rdgs » deux fois, le 19 et le
+//  des favoris de novembre, le même article répété rangée après rangée (N°175 quatre fois, dont « acheteuse_a » deux fois, le 19 et le
 //  20 nov.), la photo collée au bord de la carte, des rangées de ~105 px, la case au bout. Il mesure, sur ce qui est RENDU :
 //   A1 (téléphone) les favoris sont rangés PAR ARTICLE : un article = un cadre (`data-vmf-article`), ses personnes dedans ;
-//   A2 une personne + un article = UNE rangée (hele_rdgs une seule fois sur N°175) ;
+//   A2 une personne + un article = UNE rangée (acheteuse_a une seule fois sur N°175) ;
 //   A3 un favori de plus de 3 semaines est DIT (`data-vmf-ancien`) et « Tout cocher » ne le coche pas ; un récent, si ;
 //   A4 (téléphone) la photo de l'article est EN RETRAIT dans son cadre (≥ 8 px du bord), arrondie, 44 px ; rangée de personne ≤ 64 px ;
 //      la case est À GAUCHE du pseudo ; rien ne sort du cadre à droite ;
@@ -61,7 +61,7 @@ function favoris(t) {
   return [
     f('r1', 301, 'louise_m', 0.2 * J, '9001'), f('r2', 300, 'samba_fan', 1 * J, '9002'), f('r3', 300, 'tom.b', 2 * J, '9003'), f('r4', 300, 'clara_vnt', 5 * J, '9004'),
     f('o1', 251, 'conchicortes0', 37 * J, '9101'), f('o2', 251, 'yacen78', 37 * J + 3600e3, '9102'), f('o3', 248, 'anna090487', 38 * J, '9103'),
-    f('o4', 175, 'hele_rdgs', 39 * J, '9104'), f('o5', 175, 'bille8864', 39 * J + 7200e3, '9105'), f('o6', 175, 'hele_rdgs', 40 * J, '9104'), f('o7', 175, '643121684', 51 * J, '9107'),
+    f('o4', 175, 'acheteuse_a', 39 * J, '9104'), f('o5', 175, 'bille8864', 39 * J + 7200e3, '9105'), f('o6', 175, 'acheteuse_a', 40 * J, '9104'), f('o7', 175, '643121684', 51 * J, '9107'),
     f('x1', 302, 'sans_date', null, '9201'),
   ];
 }
@@ -139,7 +139,7 @@ const MESURER = (W) => {
       await photo(pg, `favoris-${nom}`);
       if (mobile) { await pg.evaluate(() => { const e = document.querySelector('[data-vmf-article="' + 93000175 + '"]') || document.querySelector('[data-vmf-rangee="o4"]'); if (e) e.scrollIntoView({ block: 'center' }); }).catch(() => {}); await attendre(500); await photo(pg, `favoris-${nom}-novembre`); }
       const hele = (v.ids || []).filter((id) => id === 'o4' || id === 'o6');
-      dit(hele.length === 1, 'A2 « hele_rdgs » sur N°175 : UNE rangée (la plus récente)', JSON.stringify(v.ids));
+      dit(hele.length === 1, 'A2 « acheteuse_a » sur N°175 : UNE rangée (la plus récente)', JSON.stringify(v.ids));
       dit(v.anciens >= 4, 'A3 les favoris de plus de 3 semaines sont dits (« plus de 3 semaines »)', String(v.anciens));
       if (mobile) {
         const a175 = (v.arts || []).find((a) => a.id === '93000175');

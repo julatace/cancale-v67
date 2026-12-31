@@ -61,7 +61,7 @@ function etat({ le, auto = true, anciens = false }) {
     const S = M && M.sectionsFavoris && A6 && typeof A6.marquerAge === 'function' ? M.sectionsFavoris(A6.marquerAge(L, T0)) : null;
     const b = S && S.nouveaux.find((x) => x.id === 'b');
     dit(!!b && b.ancien === true && b.cochable === true, 'app : un favori de 30 jours reste visible et cochable À LA MAIN, marqué « plus de 3 semaines »', JSON.stringify(b)); }
-  // 6 bis. Une personne, un article, une rangée (« hele_rdgs » deux fois, le 19 et le 20 nov.) — le plus récent gardé, un contact
+  // 6 bis. Une personne, un article, une rangée (« acheteuse_a » deux fois, le 19 et le 20 nov.) — le plus récent gardé, un contact
   //    déjà fait sur l'autre dit et rend la rangée non cochable.
   { let C = null; try { C = await import(path.join(RACINE, 'src/favorisPilote/centre.js')); } catch (_) { C = null; }
     const p = (id, recu, etat, extra = {}) => ({ cle: 'vinted:9:' + id, id, uid: '9', itemId: '175', pseudo: 'Hele_rdgs', recu, etat, cochable: etat === 'choisir', ...extra });

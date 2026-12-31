@@ -109,7 +109,7 @@ export function personnesVinted({ p, apercu, vue, uid, compte = '', reponses = n
     };
   }));
 }
-// 29 déc. (capture de Julien : « hele_rdgs » deux fois sur le même article, le 19 et le 20 nov.) — UNE personne, UN article, UNE
+// 29 déc. (capture de Julien : « acheteuse_a » deux fois sur le même article, le 19 et le 20 nov.) — UNE personne, UN article, UNE
 // rangée. Vinted envoie une notification à chaque « J'aime » (aimé, retiré, ré-aimé) : la même personne revenait deux fois. Identité :
 // l'article (`itemId`) + la personne (son numéro porté par la notification, sinon son pseudo Vinted, jamais un titre). On garde le
 // favori le PLUS RÉCENT ; si un AUTRE favori du même couple a déjà un état de contact (envoyé, en file, en cours, déjà en conversation,

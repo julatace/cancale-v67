@@ -78,7 +78,7 @@ export default function ObjectifMoisAnneau({ objectif: o, montant = (x) => Strin
           <span className="n-oma-montant"><b data-oma-grand="" className={lu ? undefined : 'n-oma-inconnu'}>{grand}</b>{lu && !atteint ? <small>{tr('oma.aFaire')}</small> : null}</span>
           <span className="n-oma-jours" data-oma-reste="">{ligne3 || '\u00a0'}</span>
           {/* (29 déc., revue Aujourd'hui) Deux manques ou plus : la tuile (220 px) dit leur NOMBRE ; les noms sont dans l'étiquette du bouton
-              (au lecteur d'écran) et au survol — « Pas encore lu : vanessa5723, Le… » coupait le site manquant. */}
+              (au lecteur d'écran) et au survol — « Pas encore lu : compte-a, Le… » coupait le site manquant. */}
           <span className="n-oma-couv" data-oma-couverture={couverture ? '1' : '0'} title={lu && o.partiel && manque.length >= 2 ? couverture : undefined}>{(lu && o.partiel && manque.length >= 2 ? tr('oma.pasLuN', { n: manque.length }) : couverture) || '\u00a0'}</span>
         </span>
       </button>

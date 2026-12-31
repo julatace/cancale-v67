@@ -61,7 +61,7 @@ async function fond() {
     panel_colis_relais: { 5001003: { tx: '5001003', code: '482913', lieu: 'Maison de la Presse, 3 rue du Port, 35260 Cancale', at: iso(T0 - 30 * MIN), arriveLe: iso(T0 - 30 * MIN) } },
   };
   const f = faireFond({ lignes, store: {}, connecte: '111',
-    comptes: [{ vinted_user_id: '111', login: 'shop_cancale' }, { vinted_user_id: '222', login: 'cancale_achats' }],
+    comptes: [{ vinted_user_id: '111', login: 'boutique_a' }, { vinted_user_id: '222', login: 'cancale_achats' }],
     permis: true, vrm: (req) => (req.mode !== 'permis' ? null : { status: 200, body: { ok: true, plan: 'extension', quota: null } }) });
   f.ctx.retourSurVinted = async (s, o) => ({ ok: true, fait: false, code: o && o.sonde ? 'trop-tot' : '' });
   f.ctx.loginVu = async () => '';
