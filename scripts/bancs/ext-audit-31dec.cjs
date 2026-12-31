@@ -119,7 +119,7 @@ async function panneau(nav, { largeur = 1440, L = servi(), auj = null } = {}) {
     {
       const { t, R, aller } = await panneau(nav, { L: servi({ sansVenteDuJour: true }) });
       const h = await R(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('.vh9'); return s ? { ps: s.hasAttribute('data-vh9-ps'), h: Math.round(s.getBoundingClientRect().height), raison: ((s.querySelector('[data-vj-raison]') || {}).textContent || '').trim(), calc: !!s.querySelector('[data-mz-calculer]') } : null; });
-      dit(h && h.ps && h.raison.length > 5 && h.calc && h.h <= 90, `V3 pas su ⇒ « — », la raison et « Recalculer », sur ${h && h.h} px (jamais un bloc vide)`, h);
+      dit(h && h.ps && h.raison.length > 5 && h.calc && h.h <= 80, `V3 pas su ⇒ « — », la raison et « Recalculer », sur ${h && h.h} px (jamais un bloc vide)`, h);
       await aller('annonces');
       const c = await R(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('.side6 .vj6'); return e ? { v: e.getAttribute('data-vj'), small: ((e.querySelector('small') || {}).textContent || '').trim(), b: (e.querySelector('b') || {}).textContent } : null; });
       dit(c && c.v === '' && c.b === '—' && c.small.length > 5, 'V3 la colonne : « — » et la même raison', c);

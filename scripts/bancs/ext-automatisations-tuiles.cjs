@@ -85,14 +85,19 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
   if (vif) {
     dit(vie.favoris && vie.favoris.n === '7' && vie.favoris.t === '7', 'favoris : 7 envoyés aujourd\'hui, lus dans le bilan du pilote', JSON.stringify(vie.favoris));
     dit(vie.baisse && vie.baisse.n === '3' && /10/.test(vie.baisse.puce) && /14/.test(vie.baisse.puce), 'baisse : 3 aujourd\'hui (bilan du jour), « −10 % après 14 j » (sa règle)', JSON.stringify(vie.baisse));
-    dit(vie.offres && vie.offres.n === '' && vie.offres.t === '—' && /12/.test(vie.offres.puce), 'offres : rien ne compte le jour ⇒ « — », puce « 12 prix mini » (servi)', JSON.stringify(vie.offres));
+    // 31 déc. (audit #5, ext-audit-31dec) : plus de « — pas compté par jour » — la carte dit SA dernière action, lue au journal du fond
+    // (`automatisations.derniers`) ; l'état servi ici n'a pas de journal ⇒ « — » + « journal pas lu », jamais un chiffre inventé.
+    const derO = await Q((r) => { const e = r.querySelector('[data-tu17="offres"]'), d = e && e.querySelector('[data-tu17-der]'); return e ? { auj: !!e.querySelector('[data-tu17-auj]'), der: d ? d.getAttribute('data-tu17-der') : null, t: d ? d.querySelector('b').textContent : null, puce: (e.querySelector('[data-tu17-puce]') || {}).textContent || '' } : null; });
+    dit(derO && !derO.auj && derO.der === '' && derO.t === '—' && /12/.test(derO.puce), 'offres : rien ne compte le jour, journal pas servi ⇒ « — » (dernière action pas sue), puce « 12 prix mini » (servi)', JSON.stringify(derO));
     const nOn = sws.filter((s) => s.on === 'true').length + (tuiles.includes('ia-messages') && await Q((r) => { const e = r.querySelector('[data-tu17="ia-messages"] [data-ir9]'); return !!(e && e.getAttribute('aria-checked') === 'true'); }) ? 0 : 0);
     dit(Number(res.n) >= 3 && Number(res.n) >= nOn, `résumé : ${res.n} allumées`);
     dit(res.total === '', 'total du jour : « — » tant qu\'une allumée n\'est pas comptée (jamais un total partiel)');
     dit(Math.abs(Number(res.proch) - prochain) < 1000, 'prochaine : l\'heure lue de l\'agent des favoris');
   } else {
     dit(!Object.values(vie).some(Boolean), 'tout éteint : aucun état vivant inventé');
-    dit(res.n === '0' || res.n === String(sws.filter((s) => s.on === 'true').length), `résumé : ${res.n} allumée(s)`);
+    // 31 déc. (audit #5) « Retirer partout » tourne toujours (pas d'interrupteur) : le titre le compte.
+    const toujours = await Q((r) => r.querySelectorAll('.ux-toujours[data-tu17]').length);
+    dit(res.n === String(sws.filter((s) => s.on === 'true').length + toujours), `résumé : ${res.n} allumée(s) (dont ${toujours} toujours en marche)`);
   }
 
   // 3 bis (v2). « Ce qui tourne » = exactement les allumées servies ; le reste en lignes calmes, chacune ouvre SA feuille.
