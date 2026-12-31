@@ -13455,7 +13455,10 @@ async function reverifierExtension(ms = 2500) {
 //    change rien (revue du 5 octobre). On ne le questionne pas : c'est
 //    `raisonExtGlobale` qui dit « en retard ».
 const pontSaitRepondreEtat = () => { const v = vmrExtVersion(); return !!v && cmpVersion(v, EXT_CAPACITES.commande) >= 0; };
-async function battementExt() {
+// (31 déc., données) `vu` : l'onglet vient de revenir au premier plan (un geste). Le battement dit à l'extension depuis combien
+// de temps personne n'a touché l'app (`geste`, ms) : un écran posé sans geste ne la tient plus à son rythme rapide de relecture
+// (<recul-relecture-regle>, background.js) — un geste, lui, la réveille comme avant.
+async function battementExt(vu) {
   if (typeof document !== 'undefined' && document.hidden) return;
   if (!__vmrExtReady) return;
   sonderPonts();                         // 5.165 : combien d'extensions répondent (voir plus haut)
@@ -13469,7 +13472,8 @@ async function battementExt() {
   try {
     const id=__vmrPontUnique||__vmrEtat?.ext||'';
     if(!__vmrPlusieurs&&cmpVersion(vmrExtVersion()||'','5.218.0')>=0){
-      const direct=await appelerFavorisDirect(canalExt(),id,{type:'favorisEtat'},3000);
+      let geste=0; try { geste=vu===true?0:Math.max(0,Math.round(rythme().depuisGeste())); } catch (_) { geste=0; }
+      const direct=await appelerFavorisDirect(canalExt(),id,{type:'favorisEtat',geste},3000);
       if(direct?.ok&&direct.ext===id)r=direct;
     }
     if(!r)r=await vmrEtat(); // read-only fallback, never an action replay
@@ -13917,7 +13921,7 @@ if (typeof window !== 'undefined') {
       try { window.dispatchEvent(new CustomEvent('vrm:ext', { detail: ev })); } catch (_) {}
     });
     setInterval(() => { battementExt(); }, 20000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) battementExt(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) battementExt(true); });
   } catch (_) {}
 }
 // ══ LES PHOTOS DU CDN DE VINTED (11 octobre) — la règle vit dans src/photosVinted.js ══

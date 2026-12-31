@@ -1660,7 +1660,10 @@ try {
     // jamais avant la fin de son évaluation.
     if (!ORIGINE_APP.test(src)) { sendResponse({ ok: false, code: 'origine' }); return false; }
     if (!msg || typeof msg !== 'object') { sendResponse({ ok: false, code: 'invalide' }); return false; }
-    try { reveilRelecture('app').catch(() => {}); } catch (_) {}   // (24 déc., <recul-relecture-regle>) l'app est ouverte : rythme d'avant
+    // (24 déc., <recul-relecture-regle>) l'app est ouverte : rythme d'avant. (31 déc., données) SAUF le battement d'une app que
+    // personne ne touche depuis 2 min (`geste`, posé par l'app) : mesuré (mesure-charge-extension --app), ce battement de 20 s
+    // tenait l'extension à son rythme rapide pour un écran posé — 574 requêtes/h au lieu de 306. Sans `geste` (app d'avant) : comme avant.
+    try { if (!battementSansGeste(msg)) reveilRelecture('app').catch(() => {}); } catch (_) {}
     (async () => {
       try {
         if (msg.type === 'liaison') { sendResponse(await demanderLiaison(msg)); return; }
@@ -22376,7 +22379,17 @@ async function direSansPrixMini(o) {
     await chrome.storage.local.set({ [SANS_MINI_DITES]: dire ? { items, attente: {}, derniere: Date.now() } : { items, attente, derniere } });
   } catch (_) {}
 }
-async function offreAutoReglages() {
+async function offreAutoReglages(opts = null) {
+  // (31 déc., données — Julien : « que ça ne gaspille pas trop de données ») `siAllume` (le passage du moteur) : l'interrupteur
+  //   D'ABORD, seul. Le reste projette toutes les fiches (`vinted_annonce_numeros`, ~130 Ko pour un vendeur actif) — mesuré
+  //   (scripts/mesure-charge-extension.cjs) : 95 % des octets reçus par une extension au repos servaient à apprendre que le
+  //   moteur, éteint par défaut, n'avait rien à faire. Même lecture (`lireMain`, réglages superposés) ; « pas su » ⇒ null (rien).
+  if (opts && opts.siAllume) {
+    const inter = await lireMain(['vinted_offres_auto', 'vinted_offres_paliers']);
+    if (inter === null) return null;
+    const pa = reglagesPaliersExt(inter.vinted_offres_paliers);
+    if (!(inter.vinted_offres_auto === true || pa.actif)) return { actif: false, eteint: true, paliers: pa, mins: {}, refuses: {}, numeros: {} };
+  }
   const m = await lireMain(['vinted_offres_auto', 'vinted_annonce_numeros', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offres_garde', 'vinted_offres_paliers', REGLE_PRIX_CLE, 'vinted_offre_accepte_msg']);
   if (m === null) return null;                         // « pas su » ⇒ on n'allume rien
   const actif = m.vinted_offres_auto === true;
@@ -23314,13 +23327,7 @@ function phraseGardeOffre(raison, garde) {
 }
 async function autoAccepterOffresUnPassage(uid, verrou) {
   try {
-    // (31 déc., données — Julien : « que ça ne gaspille pas trop de données ») L'interrupteur D'ABORD, seul : `offreAutoReglages`
-    //   projette aussi toutes les fiches (`vinted_annonce_numeros`, ~130 Ko pour un vendeur actif) — mesuré
-    //   (scripts/mesure-charge-extension.cjs) : 95 % des octets reçus par une extension au repos servaient à apprendre que le
-    //   moteur, éteint par défaut, n'avait rien à faire. Même lecture (`lireMain`, réglages superposés), même « pas su » ⇒ rien.
-    const inter = await lireMain(['vinted_offres_auto', 'vinted_offres_paliers']);
-    if (!inter || !(inter.vinted_offres_auto === true || reglagesPaliersExt(inter.vinted_offres_paliers).actif)) return 0;
-    const reg = await offreAutoReglages();
+    const reg = await offreAutoReglages({ siAllume: true });   // (31 déc., données) l'interrupteur d'abord : éteint ⇒ aucune fiche lue
     if (!reg || !(reg.actif || (reg.paliers && reg.paliers.actif))) return 0;   // éteint (ou « pas su ») ; 5.409 : ou les paliers seuls
     const accts = await getStoredAccounts({ ouNull: true });
     if (accts === null) { noterDiag('offres_auto_comptes_pas_lus'); return 0; }
@@ -79678,6 +79685,13 @@ async function reveilRelecture(raison, garderMemo = false) {
   if (evt0 != null && evt0 <= t && t - evt0 < 5000) return;   // déjà réveillé il y a moins de 5 s (l'app qui bat, une rafale)
   try { await chrome.storage.local.set({ [RECUL_RELECTURE]: { evt: t } }); } catch (_) {}
   if (raison && (evt0 == null || !(t - evt0 < RECUL_PALIERS[0][0]))) noterDiag('recul_reveil_' + String(raison).replace(/[^a-z_]/gi, '').slice(0, 20));
+}
+// (31 déc., données) Le battement de l'app (`favorisEtat`) qui dit « personne n'a touché l'app depuis au moins 2 min » ne vaut
+// pas un geste : il ne réveille pas les relectures. Tout autre message de l'app, ou un battement sans `geste` lisible, réveille.
+function battementSansGeste(msg) {
+  if (!msg || msg.type !== 'favorisEtat' || msg.geste == null || msg.geste === '') return false;
+  const g = Number(msg.geste);
+  return Number.isFinite(g) && g >= RECUL_PALIERS[0][0];
 }
 async function versionsLuesRangees() {
   let moi = ''; try { const s = await authToken(); moi = s && s.user_id ? String(s.user_id) : ''; } catch (_) { moi = ''; }
