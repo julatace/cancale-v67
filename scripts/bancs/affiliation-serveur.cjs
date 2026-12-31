@@ -445,7 +445,7 @@ const facture = (client, o = {}) => {
     dit(vm.code === 200 && Array.isArray(vm.corps.aPayer) && typeof vm.corps.totalCentimes === 'number' && vm.corps.seuilCentimes === 5000, 'les virements du mois : la liste, le total, le seuil', JSON.stringify(vm.corps).slice(0, 200));
     const coco = vm.corps.aPayer.find((x) => x.code === 'COCO') || vm.corps.sousSeuil.find((x) => x.code === 'COCO');
     dit(!!coco && /^VRM C-COCO-\d{6}$/.test(coco.reference), 'Coco y est avec sa référence de virement', JSON.stringify(coco));
-    dit(IB.ibanPropre('DE89370400440532013000') === 'DE89370400440532013000' && IB.ibanPropre('DE89370400440532013001') === '', 'la clé modulo 97 est vérifiée');
+    dit(IB.ibanPropre('DE82370400440123456789') === 'DE82370400440123456789' && IB.ibanPropre('DE82370400440123456780') === '', 'la clé modulo 97 est vérifiée');
   });
 
   console.log(`\n${ko ? '❌' : '✅'} ${ok} vert(s), ${ko} rouge(s).`);
