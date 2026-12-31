@@ -1,12 +1,12 @@
-// ── src/kopsMessages.js — les conversations lues sur Kops / V-Tools, rangées par compte d'achat (18 déc., ext. 5.700) ─────
+// ── src/kopsMessages.js — les conversations lues sur Kops, rangées par compte d'achat (18 déc., ext. 5.700) ─────
 // Julien (18 déc.) : « dans les messages, je veux retrouver la partie Kops avec les différents comptes ». L'extension range
 // ce que la page de l'outil reçoit (`/api/buying/inbox/scroll`, forme MESURÉE le 18 déc.) dans
-// `harvest_{compte VRM}_messages_tiers_{t3|t2}` : { conversations: { id: { compte, autre, texte, nonLu, maj, photo, etape } } }.
+// `harvest_{compte VRM}_messages_tiers_{t3|t4}` : { conversations: { id: { compte, autre, texte, nonLu, maj, photo, etape } } }.
 // Pur (aucune lecture ici) : `null` = pas su (jamais « aucune conversation »), `[]` lu et vide.
 export const MOTIF_MESSAGES_TIERS = 'harvest_*_messages_tiers_*';
 // Projeté : la seule colonne utile (jamais `select=data`, §4.4).
 export const SELECT_MESSAGES_TIERS = 'id,conversations:data->conversations,capturedAt:data->>capturedAt';
-const viaDe = (id) => (/_messages_tiers_t2$/.test(String(id || '')) ? 'vtools' : /_messages_tiers_t4$/.test(String(id || '')) ? 'souk' : /_messages_tiers_t[13]$/.test(String(id || '')) ? 'kops' : '');   // (21 déc., 5.753) + Souk (t4)
+const viaDe = (id) => (/_messages_tiers_t4$/.test(String(id || '')) ? 'souk' : /_messages_tiers_t[13]$/.test(String(id || '')) ? 'kops' : '');   // (21 déc., 5.753) + Souk (t4)
 const txt = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 const RE_PSEUDO = /^[\w.\-]{1,40}$/;
 

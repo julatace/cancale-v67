@@ -40,7 +40,7 @@ export default {
   "notifFam.court.essouffle": "Como mucho una vez al día.",
   "notifFam.court.baisse": "Una por anuncio y por periodo.",
   "notifFam.titre.achatsoutil": "Compras captadas",
-  "notifFam.court.achatsoutil": "Compras nuevas leídas en Kops o V-Tools.",
+  "notifFam.court.achatsoutil": "Compras nuevas leídas en Kops.",
   "notifFam.titre.favoris": "Mensajes a favoritos",
   "notifFam.quoi.favoris": "Cada mensaje enviado a un favorito: la persona, el artículo, la oferta. Después, el balance.",
   "notifFam.court.favoris": "Cada mensaje enviado, uno a uno.",

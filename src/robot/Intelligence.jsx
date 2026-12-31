@@ -3,7 +3,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 //  Montée UNE fois par la coque (App.jsx `IntelligenceLazy`), chargée à la demande (rien au démarrage). Elle ne rend RIEN
 //  dans l'écran : elle LIT ce que l'app a déjà (Mes sites, les dates de lecture des comptes, les publications des colis, la
-//  couverture du bénéfice, le profil Vinted projeté, le suivi de Kops / VTools) et en fait deux choses :
+//  couverture du bénéfice, le profil Vinted projeté, le suivi de Kops) et en fait deux choses :
 //   1. LE COMPTE RENDU DE FIABILITÉ, pour Julien seul (src/fiabilite/verdict.js → src/fiabilite/rapport.js, SA ligne
 //      `vrm_fiabilite`) — rien n'est montré au vendeur ;
 //   2. LE ROBOT QUI GUIDE (src/robot/profil.js, guide.js, anomalies.js) : au plus UN message, au calme, par l'île du haut
@@ -167,11 +167,11 @@ function useGuide({ ecran, faits }) {
       const sansSouris = !!f.telephone;
       let orion;
       try { orion = sansSouris ? !!(faitsExtensionApp(true).ext || {}).present : undefined; } catch (_) { orion = undefined; }
-      const outils = f.suivi === undefined ? undefined : f.suivi === null ? null : { kops: etatSuiviOutil({ suivi: f.suivi, code: 't3', maintenant }), vtools: etatSuiviOutil({ suivi: f.suivi, code: 't2', maintenant }) };
+      const outils = f.suivi === undefined ? undefined : f.suivi === null ? null : { kops: etatSuiviOutil({ suivi: f.suivi, code: 't3', maintenant }) };
       const plat = lirePlateformes(load(CLE_PLATEFORMES, null));
       const m0 = memo();
       const profil = profilVendeur({
-        vinted: f.vinted, sites: f.etats, outils: outils === undefined ? undefined : outils || { kops: null, vtools: null }, ext: f.ext, telephone: sansSouris, orion,
+        vinted: f.vinted, sites: f.etats, outils: outils === undefined ? undefined : outils || { kops: null }, ext: f.ext, telephone: sansSouris, orion,
         inscritLe: Date.parse(String((AUTH.user && AUTH.user.created_at) || '')) || null,
         prixAchat: couvertureDe(load('vrm_benefice_jours', null), maintenant), plateformes: plat ? plat.sites : null, fermes: ['leboncoin', 'vestiaire', 'ebay'].filter((s) => { try { return estBientotIci(s) || !estPropose(s); /* (27 déc., Julien) « Tu vends aussi sur … ? » : jamais un site qui n'est plus proposé */ } catch (_) { return true; } }), langue: langueCourante(), usage: m0.u.f,
       }, maintenant);

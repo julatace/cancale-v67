@@ -76,7 +76,7 @@ export function dansMontant(montant, p) {
 }
 
 // L'identité par laquelle un article porte CET achat (`buyFromId`), ou '' (pas sue). `relierId` posé par SA lecture gagne
-// (Leboncoin, Vestiaire : src/achats/AchatsSite.jsx) ; un achat Vinted (ou lu sur Kops, V-Tools : ce sont des achats Vinted) est
+// (Leboncoin, Vestiaire : src/achats/AchatsSite.jsx) ; un achat Vinted (ou lu sur Kops : ce sont des achats Vinted) est
 // SON n° de transaction. Jamais déduite d'un titre.
 export function identiteRelier(t) {
   if (!t) return '';

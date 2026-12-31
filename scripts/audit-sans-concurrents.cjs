@@ -20,10 +20,13 @@ const RACINE = process.env.RACINE ? path.resolve(process.env.RACINE) : path.join
 //   et V-Tools pris COMME UN STYLE (« comme V-Tools », « façon VTools », « like V-Tools »). V-Tools, Kops et Souk restent
 //   permis seuls : ce sont des outils que VRM relie et lit (des fonctions). Lus en plus : api/ (e-mails, réponses), les
 //   modèles d'e-mail (docs/emails), la fiche du Web Store (docs/web-store/fiche-*.md), les scripts de public/.
+// 30 déc. (Julien : « on enlève tout ce qui parle de vtools, on laisse Kops ») : V-Tools n'est plus relié ni lu ⇒ son nom est
+//   interdit dans TOUT texte visible, seul ou comme un style. Kops et Souk restent permis seuls.
 const NOMS = ['Bleam', 'Vintex', 'Vintalyze', 'Vinbot', 'Vintmate', 'Upvint', 'Dotb', 'Optisell'];
 const RE_NOM = new RegExp(`(^|[^A-Za-z0-9_$-])(${NOMS.join('|')})(?![A-Za-z0-9_$-])`, 'i');
 const RE_STYLE = /(^|[^A-Za-z0-9_$-])(comme|façon|facon|style|à la|a la|like|como|wie|alla)\s+(l['’]extension\s+)?v[\s-]?tools(?![A-Za-z0-9_$-])/i;
-const RE = { test: (t) => RE_NOM.test(t) || RE_STYLE.test(t) };
+const RE_VT = /(^|[^A-Za-z0-9_$-])v[\s-]?tools?(?![A-Za-z0-9_$-])/i;
+const RE = { test: (t) => RE_NOM.test(t) || RE_STYLE.test(t) || RE_VT.test(t) };
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d ? '\n   → ' + String(d).slice(0, 20000) : '')); } };
 
@@ -90,7 +93,8 @@ if (process.argv.includes('--mutation')) {
     ['clé technique', "x.push(['bleam:luReponse', 1]); const o = { bleam: true }; const d = `<i data-bleam-x>ok</i>`;", false],
     ['Optisell (22 déc.)', "const a = { en: 'Relist like Optisell' };", true],
     ['V-Tools comme un style (22 déc.)', "const a = { fr: 'Favoris façon V-Tools' };", true],
-    ['V-Tools outil relié (permis)', "const a = { fr: 'Tes achats lus sur V-Tools et Kops' };", false],
+    ['V-Tools nommé seul (30 déc. : retiré, interdit)', "const a = { fr: 'Tes achats lus sur V-Tools et Kops' };", true],
+    ['Kops nommé seul (permis)', "const a = { fr: 'Tes achats lus sur Kops' };", false],
   ];
   // une vraie copie de la fiche du Web Store avec un nom ⇒ vue (le lecteur .md est le même que celui de l'audit)
   { const r = trouverDans('fiche-fr.md', '# VRM\n\nRepublie comme Vintex.\n'); dit(!!(r.trouves && r.trouves.length), 'mutation · fiche du Web Store : vu (rouge)', JSON.stringify(r)); }

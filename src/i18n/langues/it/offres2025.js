@@ -122,7 +122,7 @@ export default {
   "po.av.compta.ca": "Il fatturato da dichiarare",
   "po.av.compta.benefice": "Il tuo vero utile, acquisto per acquisto",
   "po.av.compta.stats": "Le tue statistiche di vendita",
-  "po.av.kops.relie": "Kops; V-Tools e Souk in prova",
+  "po.av.kops.relie": "Kops; Souk in prova",
   "po.av.kops.achats": "Ogni vendita collegata al suo acquisto",
   "po.av.kops.crm": "I tuoi acquirenti eBay e i loro messaggi",
   "po.av.sites.trois": "Vinted ed eBay insieme",

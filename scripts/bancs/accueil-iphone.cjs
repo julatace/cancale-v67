@@ -63,7 +63,7 @@ async function ouvrir(nav, { largeur, hauteur, mobile = false, sombre = true, ur
   await pg.waitForFunction(() => { const r = document.getElementById('root'); return r && r.innerText.trim().length > 40; }, null, { timeout: 45000 }).catch(() => {});
   await pg.waitForTimeout(700);
   // MUT=carte,coches,capsule,immobile : remet la valeur d'AVANT (preuve par mutation, racine §6.1) — chaque mutation doit rougir.
-  const MUTS = { carte: '[data-offres-vtools].vt-offres,[data-offres-vtools].av-offres{background:#0B0D10!important;border-radius:24px!important;padding:16px!important}',
+  const MUTS = { carte: '[data-offres-vitrine].vt-offres,[data-offres-vitrine].av-offres{background:#0B0D10!important;border-radius:24px!important;padding:16px!important}',
     coches: '.vt-inclus svg,.av-inclus svg,.vt-inclus svg *,.av-inclus svg *{color:#2DD4BF!important;stroke:#2DD4BF!important}',
     capsule: '.vt-btn.vt-btn-neutre{border:1px solid #fff!important;border-radius:999px!important}.av .av-btn{border-radius:999px!important}',
     immobile: '.av[data-mouvement="non"] *{animation:none!important}' };

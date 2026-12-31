@@ -5029,3 +5029,4 @@ d'item_id : le lien est posé sur SA fiche (`vrm_fiches_neuves[id].buyFromId`) ;
 
 ## Déplacé de CLAUDE.md §9 le 30 déc. (v18-iphone), tel quel
 - **30 déc. · iPhone stable** : la carte des notifications ne couvre plus les feuilles ; feuilles au-dessus du clavier (`--vrm-clavier`) ; verrou de défilement compté (`src/verrouDefilement.js`) ; `storage.persist()` ; 100vh → dvh ; WebKit BLOQUANT (4 instables à part) · banc `iphone-stabilite` · `2026-12-30-iphone-stabilite.md` · geste : aucun.
+- **29 déc. · Extension 5.818.4 (boutons morts, onglets)** : couche « action en cours » SOUS le panneau (z 2147483646) ; jamais « terminée » entre deux articles ; aucun onglet de site créé ni rechargé seul ; page de désinstallation : Web Store seul ; atelier Republier ouvert = 0 requête ; Messages et L'IA refaits · bancs `ext-boutons-panneau` (BANC_ORDRE=reaccroche), `ext-cocher-pendant-repub`, `ext-messages-fil` · geste : installer la 5.818.4.

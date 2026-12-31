@@ -6,7 +6,7 @@
 //  l'offre visée et son prix, 2 ou 3 avantages propres à la RAISON, un seul bouton en dégradé) qui ouvre l'écran des offres
 //  sur CETTE offre (`ouvrirOffres`). Jamais deux par écran : la première montée est la carte, les suivantes deviennent une
 //  rangée au cadenas qui l'ouvre dans une feuille (`RangeeVerrou`). Une fonction fermée dans une liste : `RangeeVerrou` aussi.
-//  ⚠️ Couleurs : celles de l'écran des offres, SEULEMENT sous `[data-offres-vtools]` (choixForfait.css) ; la carte est toujours
+//  ⚠️ Couleurs : celles de l'écran des offres, SEULEMENT sous `[data-offres-vitrine]` (choixForfait.css) ; la carte est toujours
 //  sombre (clair comme sombre). Les montants viennent de la source (offresInclus.js) ; les mots de tr() (5 langues).
 //  Mouvement : entrée douce (montée + fondu, ressort), un reflet qui passe UNE fois sur le bouton, le liseré qui respire ;
 //  « mouvement réduit » ⇒ rien ne bouge.
@@ -131,7 +131,7 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
   const icone = (RAISONS_OFFRE[raison] || RAISONS_OFFRE.apercu).icone;
   const geste = action || { libelle: tr('offres.passer', { nom: nomOffre }), onClick: () => ouvrirOffres(cible, { tuto: raison === 'stock' || raison === 'numeros' ? 'stock' : '' }) };
   return (
-    <section ref={seule ? undefined : setEl} className={'po-carte' + (className ? ' ' + className : '')} data-offres-vtools="" data-proposer-offre={raison} data-proposer-cible={cible} data-proposer-compact={compact ? '' : undefined} aria-label={titreDit} {...(attrs || {})}>
+    <section ref={seule ? undefined : setEl} className={'po-carte' + (className ? ' ' + className : '')} data-offres-vitrine="" data-proposer-offre={raison} data-proposer-cible={cible} data-proposer-compact={compact ? '' : undefined} aria-label={titreDit} {...(attrs || {})}>
       <div className="po-tete">
         <span className={'po-ic po-ic-' + cible} aria-hidden="true"><IconeOffre nom={icone}/></span>
         <div className="po-tete-texte">

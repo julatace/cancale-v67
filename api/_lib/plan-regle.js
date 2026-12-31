@@ -25,7 +25,7 @@
 //     plateforme choisie par LUI (jamais devinée), tout VRM sans limite, compta comprise.
 //   · TOUTES LES PLATEFORMES (`pro`, 20,00 € / mois `vrm_toutes_mensuel` ; 200,00 € / an `vrm_toutes_annuel`).
 //   · LES ACHATS ne sont JAMAIS limités dans une offre payante (`achatHorsPlan`).
-//   · Kops, V-Tools (lecture de l'extension, `bilanlecture`) ne sont PAS des
+//   · Kops (lecture de l'extension, `bilanlecture`) ne sont PAS des
 //     plateformes : ce qu'ils lisent, ce sont des comptes VINTED (`plateformeDe`).
 //   · ANCIEN ABONNÉ (abonnement fini, essai fini) : ce qui date d'AVANT la fin reste lisible (lecture seule) ; ce
 //     qui date d'APRÈS, ou dont la date n'est pas sue, est flouté (`apresCoupure`) jusqu'à ce qu'il reprenne.
@@ -153,16 +153,16 @@ export function siteAuPaiement(plan, choix, ouvertes = PLATEFORMES_EXTENSION) {
   return ouvertes.length === 1 ? Object.freeze({ ok: true, plateforme: ouvertes[0] }) : Object.freeze({ ok: false, plateforme: null, raison: 'choisir' });
 }
 export const PLATEFORMES_GRATUIT = Object.freeze(['vinted']);
-// (19 déc., coordinateur) LA PLATEFORME D'UNE SOURCE DE LECTURE. Kops, V-Tools, « l'outil » de ses comptes
+// (19 déc., coordinateur) LA PLATEFORME D'UNE SOURCE DE LECTURE. Kops, « l'outil » de ses comptes
 // d'achat ne lisent que des comptes VINTED : ils sont rangés sous Vinted, jamais une plateforme à part (un
-// Solo « Vinted » a tous ses comptes Vinted, y compris ceux vus par Kops ou V-Tools). Inconnu ⇒ `null`.
-// (23 déc.) Les sources « bots d'achat » : des outils tiers qui lisent des comptes VINTED (Kops, V-Tools, Souk ; un bot
+// Solo « Vinted » a tous ses comptes Vinted, y compris ceux vus par Kops). Inconnu ⇒ `null`.
+// (23 déc.) Les sources « bots d'achat » : des outils tiers qui lisent des comptes VINTED (Kops, Souk ; un bot
 // ajouté demain s'ajoute ICI). Les achats lus DIRECTEMENT sur Vinted ne sont pas des bots : ouverts à toutes les offres.
-export const BOTS_ACHAT = Object.freeze(['kops', 'vtools', 'souk']);
-export const NOMS_BOTS = Object.freeze({ kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' });
-export const estBotAchat = (s) => { const k = String(s == null ? '' : s).trim().toLowerCase().replace(/^v-tools$/, 'vtools'); return BOTS_ACHAT.includes(k); };
+export const BOTS_ACHAT = Object.freeze(['kops', 'souk']);
+export const NOMS_BOTS = Object.freeze({ kops: 'Kops', souk: 'Souk' });
+export const estBotAchat = (s) => { const k = String(s == null ? '' : s).trim().toLowerCase(); return BOTS_ACHAT.includes(k); };
 // (23 déc.) Chaque bot d'achat (`BOTS_ACHAT`, Souk compris) lit des comptes Vinted.
-const SOURCES_VINTED = Object.freeze(['vinted', ...BOTS_ACHAT, 'v-tools', 'outil']);
+const SOURCES_VINTED = Object.freeze(['vinted', ...BOTS_ACHAT, 'outil']);
 export function plateformeDe(source) {
   const s = String(source == null ? '' : source).trim().toLowerCase();
   if (SOURCES_VINTED.includes(s)) return 'vinted';
@@ -300,8 +300,8 @@ export function venteAutreHorsPlan(regle, plateforme, compte) {
   if (regle.plateforme === plateforme) return false;
   return !!idCompteVendeur(plateforme, compte);
 }
-// Un COMPTE VENDEUR lu par une SOURCE (vinted, kops, vtools, leboncoin, ebay, vestiaire)
-// est-il hors de l'offre ? Kops / V-Tools ⇒ Vinted. Source inconnue ⇒ jamais (pas su).
+// Un COMPTE VENDEUR lu par une SOURCE (vinted, kops, souk, leboncoin, ebay, vestiaire)
+// est-il hors de l'offre ? Kops ⇒ Vinted. Source inconnue ⇒ jamais (pas su).
 export function compteVendeurHorsPlan(regle, source, id) {
   const p = plateformeDe(source);
   if (!p) return false;
@@ -388,7 +388,7 @@ export const OFFRE_MINIMALE = Object.freeze({
   numerosVrm: PLAN_PRO,                  // N° de rangement VRM (pool, N° donné seul, N° VRM tamponné)
   filigrane: PLAN_PRO,
   messagerieIaEbay: PLAN_PRO,      // l'IA dans la messagerie eBay
-  // (23 déc., Julien : « Kops, c'est dans l'option payante » ; « Kops, V-Tools, Souk… tous les bots ») LES BOTS D'ACHAT
+  // (23 déc., Julien : « Kops, c'est dans l'option payante » ; « Kops, Souk… tous les bots ») LES BOTS D'ACHAT
   // (`BOTS_ACHAT`) : l'offre qui les ouvre. Paramétrable ICI seulement (app, serveur et extension lisent cette ligne).
   bots: PLAN_PRO,
   // (23 déc., Julien, gratuit et 9,99 € : « tu peux voir le détail, mais pas la somme et les calculs qui vont avec » ; « ni

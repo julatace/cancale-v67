@@ -64,11 +64,11 @@ function hsl(r, g, b) {
 const bleus = [], violets = [];
 for (const f of FICHIERS) {
   const p = path.join(EXT, f); if (!fs.existsSync(p)) continue;
-  let selVt = false;   // (21 déc. soir) la règle en cours est-elle sous [data-offres-vtools] ? (l'exception des offres, audit-ext-offres-vtools)
+  let selVt = false;   // (21 déc. soir) la règle en cours est-elle sous [data-offres-vitrine] ? (l'exception des offres, audit-ext-offres-vitrine)
   fs.readFileSync(p, 'utf8').split('\n').forEach((ligne, i) => {
-    if (ligne.includes('{')) selVt = ligne.slice(0, ligne.lastIndexOf('{')).includes('[data-offres-vtools]');
+    if (ligne.includes('{')) selVt = ligne.slice(0, ligne.lastIndexOf('{')).includes('[data-offres-vitrine]');
     const dansVt = selVt; if (ligne.lastIndexOf('}') > ligne.lastIndexOf('{')) selVt = false;
-    if (dansVt) return;   // l'écran des offres à la VTools (décision de Julien du 21 déc.) : portée vérifiée par audit-ext-offres-vtools X1
+    if (dansVt) return;   // l'écran des offres, la vitrine (décision de Julien du 21 déc.) : portée vérifiée par audit-ext-offres-vitrine X1
     if (/LOGOS_TRANSP|^\s*(google|discord): '<svg/.test(ligne)) return;   // logos de marque (transporteurs, Google, Discord)
     // 23 déc. (ext-design) : le GLACIER de l'app (src/natif/touches-couleur.css, décision de Julien du 23 déc. : « des petites touches de
     //    couleur ») — un bleu-gris pâle, faible chroma, pour « ce qui bouge seul », en point ou diode seulement. Admis à SA définition

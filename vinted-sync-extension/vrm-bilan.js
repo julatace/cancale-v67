@@ -1,4 +1,4 @@
-// vrm-bilan.js — 5.584 (8 déc., `bilanlecture`) — « AJOUTÉ À VRM » et la LECTURE VUE, sur la page lue (Kops, V-tools, vinted.fr)
+// vrm-bilan.js — 5.584 (8 déc., `bilanlecture`) — « AJOUTÉ À VRM » et la LECTURE VUE, sur la page lue (Kops, vinted.fr)
 //
 // Julien (8 déc.) : « on doit voir en pop up les informations ajoutées à VRM afin de voir s'il y a des anomalies » et
 // « sur l'extension dans Kops on doit voir une animation qui prend toutes les infos de Kops et qui vont dans l'extension ».
@@ -108,18 +108,18 @@
   const LANGUE = (() => { let l = ''; try { l = chrome.i18n.getUILanguage(); } catch (_) {} l = String(l || navigator.language || 'fr').slice(0, 2).toLowerCase(); return ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : 'fr'; })();
   const T = (k, v) => { const m = MOTS[k] || {}; let t = m[LANGUE] || m.fr || k; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
   const N = (k, n) => T(Number(n) === 1 && MOTS[k + '-1'] ? k + '-1' : k, { n });   // le singulier
-  const NOMS = { vinted: 'Vinted', t1: 'Kops', t2: 'V-Tools', t3: 'Kops', t4: 'Souk' };   // 5.785 : + Souk (avant : « t4 » à l'écran)
+  const NOMS = { vinted: 'Vinted', t1: 'Kops', t3: 'Kops', t4: 'Souk' };   // 5.785 : + Souk (avant : « t4 » à l'écran)
   const VUES = { achats: 'achats', ventes: 'ventes', comptes: 'vintedaccounts', annonces: 'annonces' };
   // ⚠️ (29 déc., lot kops-achats — un testeur sur Kops : la grande carte « 1 nouvel achat dans VRM · Détails · Voir dans VRM » était posée
   //   À CÔTÉ du bouton « Valider » de Kops et le gênait ; Julien : « moche, ça sert à rien », « juste le petit logo de VRM ») SUR LA PAGE
-  //   D'UN OUTIL D'ACHAT (Kops, V-Tools, Souk) : ni contour, ni jeton, ni carte d'office. UN petit logo VRM (la marque de l'app,
+  //   D'UN OUTIL D'ACHAT (Kops, Souk) : ni contour, ni jeton, ni carte d'office. UN petit logo VRM (la marque de l'app,
   //   public/vrm-marque.svg), rond, 40 px, dans un COIN LIBRE : avant de se poser et tant qu'il est là, il vérifie par
   //   `elementFromPoint` qu'aucun bouton, lien ou champ de la page n'est dessous ; sinon il change de coin (le coin le moins gênant
   //   en dernier recours, jamais la place d'une action trouvée). Une pastille dit le nombre de NOUVEAUX achats de cette page ; une
   //   seule ligne courte (« +1 achat ») après une écriture acceptée qui en apporte, 2,6 s, jamais redite. Le toucher ouvre le détail
   //   (la même carte, à côté du logo) ; « × » le retire pour l'onglet (sessionStorage). Position fixe, hôte `pointer-events: none` :
   //   la page ne bouge jamais d'un pixel.
-  const SUR_OUTIL = /(^|\.)(kops\.gg|getkops\.com|v-tools\.com|souk\.to)$/i.test(String(location.hostname || ''));
+  const SUR_OUTIL = /(^|\.)(kops\.gg|getkops\.com|souk\.to)$/i.test(String(location.hostname || ''));
   const RAPIDE = (() => { try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return true; } })();
 
   // ── L'HÔTE : ombre fermée, rien ne capte la souris sauf la pastille et la carte ──

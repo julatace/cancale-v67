@@ -239,7 +239,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   // (12 déc., onglets-justes P11) Un total de 0 alors qu'AUCUN site n'est lu n'est pas un 0 : « pas su » (le nombre se tait).
   const toutPasLu = Array.isArray(sites) && sites.length > 0 && sites.every((o) => o && o.pasLu);
   const nT = Number.isFinite(total) && !(toutPasLu && total === 0) ? total : null;
-  // (22 déc.) Un OUTIL (Kops, V-Tools) lit des achats déjà comptés sous Vinted : il n'entre ni dans la somme ni dans « un article sur deux sites ».
+  // (22 déc.) Un OUTIL (Kops) lit des achats déjà comptés sous Vinted : il n'entre ni dans la somme ni dans « un article sur deux sites ».
   const sommeSites = sites.reduce((n, o) => n + (!o.pasLu && !OUTILS_ACHAT.includes(o.cle) && Number.isFinite(Number(o.n)) ? Number(o.n) : 0), 0);
   // (17 déc., annonces-filtres) `plusieursFixe` : l'écran décide sur ses nombres SANS filtre, pour que la ligne ne vienne ni ne parte
   // quand une marque est cochée (la liste ne bouge pas).

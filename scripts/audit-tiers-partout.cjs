@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// audit-tiers-partout — Julien, 27 déc. au soir : « que la capture parte quelle que soit la page où je suis chez l'outil », Kops ET V-Tools.
-// V-Tools : AUCUNE forme mesurée ⇒ VRM n'invente aucune adresse ; il redemande seulement celle que LA PAGE a déjà demandée et dont des achats SÛRS sont
+// audit-tiers-partout — Julien, 27 déc. au soir : « que la capture parte quelle que soit la page où je suis chez l'outil », Kops ET Souk.
+// Souk (30 déc. : à la place de l'ancien 2e outil, retiré) : AUCUNE forme mesurée ⇒ VRM n'invente aucune adresse ; il redemande seulement celle que LA PAGE a déjà demandée et dont des achats SÛRS sont
 // sortis. Le VRAI tiers-forme.js et le VRAI tiers-relais.js, le vrai `tiersAdressesApprises` du fond, deux pages inventées
 // de l'outil et un stockage d'extension partagé.
 //   A la page Achats : l'adresse est apprise (sans curseur, la sorte de session, JAMAIS un jeton) ; une liste de ventes, une page du milieu : non
@@ -12,9 +12,9 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const D = path.join(__dirname, '..', 'vinted-sync-extension'), S = { forme: fs.readFileSync(path.join(process.env.AUDIT_EXT || D, 'tiers-forme.js'), 'utf8'), relais: fs.readFileSync(path.join(process.env.AUDIT_EXT || D, 'tiers-relais.js'), 'utf8'), fond: fs.readFileSync(path.join(process.env.AUDIT_EXT || D, 'background.js'), 'utf8') };
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
-const LISTE = 'https://api.v-tools.com/v1/purchases?account=7';
+const LISTE = 'https://api.souk.to/v1/purchases?account=7';
 const cmd = (n) => ({ transaction_id: 9300000000 + n, title: 'Article ' + n, status: 'in_delivery', ordered_at: '2026-12-20T10:00:00Z', price: { amount: '12.00', currency_code: 'EUR' }, item_id: 8300000000 + n, role: 'buyer' });
-function ouvrir(src, magasin, { hote = 'app.v-tools.com', chemin = '/home', statut = 200, xhr = false } = {}) {
+function ouvrir(src, magasin, { hote = 'souk.to', chemin = '/home', statut = 200, xhr = false } = {}) {
   const demandes = [], envois = [], ecoutes = [];
   const rep = (a, init) => { const u = new URL(String(a && a.url ? a.url : a)); demandes.push({ u: u.href, m: (init && init.method) || 'GET', jeton: !!(init && init.headers && init.headers.Authorization), c: init && init.credentials });
     const st = /purchases|orders/.test(u.pathname) ? statut : 200, d = /purchases|orders/.test(u.pathname) ? { purchases: [cmd(1), cmd(2)], has_more: false } : { ok: true }, t = JSON.stringify(d), o = { ok: st === 200, status: st, headers: { get: () => 'application/json' }, text: async () => t }; o.clone = () => ({ ...o }); return o; };
@@ -24,7 +24,7 @@ function ouvrir(src, magasin, { hote = 'app.v-tools.com', chemin = '/home', stat
   if (xhr) { const X = function () { this.l = []; }; X.prototype = { open() {}, setRequestHeader() {}, addEventListener(t, f) { this.l.push(f); }, send() { const r = rep(this.__vrmTiers.url, { method: 'GET', credentials: 'xhr' }); this.status = 200; this.responseType = ''; this.responseText = ''; this.getResponseHeader = () => 'application/json'; r.text().then((t) => { this.responseText = t; for (const f of this.l) f(); }); } }; win.XMLHttpRequest = X; }
   const cx = vm.createContext(Object.assign(win, g)); soiPage = vm.runInContext('window', cx); vm.runInContext(src.forme, cx); enPage = false;
   // Le fond : sa section d'adresses, exécutée telle quelle.
-  const d0 = src.fond.indexOf("const TIERS_ADRESSES = '"), F = vm.createContext({ ...g, noterDiag() {}, tiersEnService: async () => true, tiersOutilDe: (h) => (/(^|\.)(v-tools\.com|kops\.gg)$/.test(h) ? { code: 't2' } : null),
+  const d0 = src.fond.indexOf("const TIERS_ADRESSES = '"), F = vm.createContext({ ...g, noterDiag() {}, tiersEnService: async () => true, tiersOutilDe: (h) => (/(^|\.)(souk\.to|kops\.gg)$/.test(h) ? { code: 't4' } : null),
     chrome: { runtime: { id: 'x' }, storage: { local: { get: async (k) => ({ [k]: magasin[k] === undefined ? undefined : JSON.parse(JSON.stringify(magasin[k])) }), set: async (o) => { Object.assign(magasin, JSON.parse(JSON.stringify(o))); } } } } });
   if (d0 > 0) vm.runInContext(src.fond.slice(d0, src.fond.indexOf('const TIERS_MSGS =', d0)) + ';globalThis.TA = tiersAdressesApprises;', F);
   const SENDER = { id: 'x', tab: { id: 1, url: 'https://' + hote + chemin }, frameId: 0 };
@@ -33,22 +33,22 @@ function ouvrir(src, magasin, { hote = 'app.v-tools.com', chemin = '/home', stat
   const calme = async () => { for (let i = 0, n = -1, s = 0; i < 400 && s < 14; i++) { await attendre(5); if (demandes.length === n) s++; else { s = 0; n = demandes.length; } } };
   return { win, demandes, envois, calme, achats: () => new Set(envois.filter((m) => m.action === 'achats').flatMap((m) => m.achats.map((a) => a.tx))) };
 }
-const appris = (m, d = 'v-tools.com') => ((m.vrmTiersAdresses || {})[d] || []);
+const appris = (m, d = 'souk.to') => ((m.vrmTiersAdresses || {})[d] || []);
 async function juger(src) {
   const ko = [], ok = (c, m) => { if (!c) ko.push(m); }; let m = {};
   { const P = ouvrir(src, m, { chemin: '/purchases' }); await P.win.fetch(LISTE + '&cursor=abc', { credentials: 'include' }); await P.calme();
     ok(P.achats().size === 2, 'A · la page Achats : ' + P.achats().size + ' achats sur 2'); ok(appris(m).length === 1 && appris(m)[0].u === LISTE && appris(m)[0].s === 'simple' && appris(m)[0].c === 'include', 'A · adresse apprise : ' + JSON.stringify(appris(m)));
     const n = P.demandes.length; await P.calme(); ok(P.demandes.length === n && n === 1, 'B · la page l’a lue : rien de plus à demander (' + n + ')'); }
-  { const P = ouvrir(src, m); await P.calme(); ok(P.achats().size === 2, 'B · sur une autre page de V-Tools : ' + P.achats().size + ' achats lus sur 2');
+  { const P = ouvrir(src, m); await P.calme(); ok(P.achats().size === 2, 'B · sur une autre page de Souk : ' + P.achats().size + ' achats lus sur 2');
     ok(P.demandes.length === 1 && P.demandes[0].u === LISTE && P.demandes[0].m === 'GET' && P.demandes[0].c === 'include', 'B · demandes : ' + JSON.stringify(P.demandes)); }
   { const P = ouvrir(src, m, { chemin: '/purchases' }); await P.win.fetch(LISTE, { credentials: 'include' }); await P.calme(); ok(P.demandes.length === 1, 'B · la page l’a lue elle-même et VRM l’a redemandée (' + P.demandes.length + ')'); }
   { const t = {}; const P = ouvrir(src, t, { chemin: '/purchases' }); await P.win.fetch(LISTE, { headers: { Authorization: 'Bearer secret-du-banc' } }); await P.calme();
     ok(appris(t).length === 1 && appris(t)[0].s === 'jeton' && !JSON.stringify(t).includes('secret-du-banc'), 'C · un jeton rangé, ou la sorte perdue : ' + JSON.stringify(t));
     const Q = ouvrir(src, t); await Q.calme(); ok(Q.demandes.length === 0, 'C · demandée sans la session de la page : ' + JSON.stringify(Q.demandes));
-    await Q.win.fetch('https://api.v-tools.com/v1/me', { headers: { Authorization: 'Bearer secret-du-banc' } }); await Q.calme(); ok(Q.demandes.length === 2 && Q.demandes[1].u === LISTE && Q.demandes[1].jeton && Q.achats().size === 2, 'C · la façon de demander de la page n’est pas reprise : ' + JSON.stringify(Q.demandes)); }
-  { const P = ouvrir(src, {}); await P.win.fetch('https://api.v-tools.com/v1/me', { credentials: 'include' }); await P.calme(); ok(P.demandes.length === 1, 'D · rien d’appris, et une adresse INVENTÉE est demandée : ' + JSON.stringify(P.demandes));
+    await Q.win.fetch('https://api.souk.to/v1/me', { headers: { Authorization: 'Bearer secret-du-banc' } }); await Q.calme(); ok(Q.demandes.length === 2 && Q.demandes[1].u === LISTE && Q.demandes[1].jeton && Q.achats().size === 2, 'C · la façon de demander de la page n’est pas reprise : ' + JSON.stringify(Q.demandes)); }
+  { const P = ouvrir(src, {}); await P.win.fetch('https://api.souk.to/v1/me', { credentials: 'include' }); await P.calme(); ok(P.demandes.length === 1, 'D · rien d’appris, et une adresse INVENTÉE est demandée : ' + JSON.stringify(P.demandes));
     const t = {}, Q = ouvrir(src, t, { chemin: '/purchases' }); await Q.win.fetch(LISTE + '&page=3', { credentials: 'include' }); await Q.win.fetch(LISTE + '&token=abcdef', { credentials: 'include' }); await Q.calme(); ok(!appris(t).length, 'A · une page du milieu ou une adresse à jeton est apprise : ' + JSON.stringify(appris(t)));
-    const F = { vrmTiersAdresses: { 'v-tools.com': [{ u: 'https://api.autre-banc.net/v1/purchases', s: 'simple', c: 'include', at: Date.now() }, { u: 'https://api.v-tools.com/v1/purchases/buy', s: 'simple', c: 'include', at: Date.now() }, { u: LISTE, s: 'simple', c: 'include', at: Date.now() - 90 * 864e5 }] } }, Z = ouvrir(src, F); await Z.calme(); ok(!Z.demandes.length, 'D · autre domaine, achat, ou adresse trop vieille demandée : ' + JSON.stringify(Z.demandes)); }
+    const F = { vrmTiersAdresses: { 'souk.to': [{ u: 'https://api.autre-banc.net/v1/purchases', s: 'simple', c: 'include', at: Date.now() }, { u: 'https://api.souk.to/v1/purchases/buy', s: 'simple', c: 'include', at: Date.now() }, { u: LISTE, s: 'simple', c: 'include', at: Date.now() - 90 * 864e5 }] } }, Z = ouvrir(src, F); await Z.calme(); ok(!Z.demandes.length, 'D · autre domaine, achat, ou adresse trop vieille demandée : ' + JSON.stringify(Z.demandes)); }
   { const P = ouvrir(src, m, { statut: 404 }); await P.calme(); ok(P.demandes.length === 1 && !P.win.__vrmTiersLecture().arret, 'D · un 404 n’est pas muet : ' + P.win.__vrmTiersLecture().arret);
     const Q = ouvrir(src, m, { statut: 403 }); await Q.calme(); ok(Q.win.__vrmTiersLecture().arret === 'refus-403', 'D · un 403 n’arrête pas tout'); }
   { const t = {}, P = ouvrir(src, t, { chemin: '/purchases', xhr: true }), x = new P.win.XMLHttpRequest(); x.open('GET', LISTE); x.withCredentials = true; x.send(); await P.calme(); ok(appris(t).length === 1 && appris(t)[0].s === 'xhr' && appris(t)[0].c === 'include', 'A · une page qui demande par XMLHttpRequest : ' + JSON.stringify(appris(t))); 

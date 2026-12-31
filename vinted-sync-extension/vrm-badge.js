@@ -1638,40 +1638,40 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .carte[data-grand] .vx6 .geste6 .contre6 .prix6:focus { box-shadow: inset 0 0 0 1.5px var(--n-encre) !important; }
   .contre6-e { position: absolute; right: 10px; pointer-events: none; color: var(--n-encre-2); font: 500 15px/20px -apple-system, Inter, system-ui, sans-serif; }
   /* ══ 21 déc. soir — L'OFFRE AU-DESSUS (carte des offres) (l'écran des offres de l'app, src/abonnement/choixForfait.css) : TOUTE règle
-     qui porte le dégradé cyan→vert ou le liseré vert d'eau est sous [data-offres-vtools] (audit-ext-offres-vtools). La zone est
+     qui porte le dégradé cyan→vert ou le liseré vert d'eau est sous [data-offres-vitrine] (audit-ext-offres-vitrine). La zone est
      toujours sombre, en clair aussi (un panneau sombre posé sur la page), comme dans l'app. */
-  [data-offres-vtools] { --vf-fond: #0B0D10; --vf-carte: #14171C; --vf-filet: rgba(255,255,255,.08); --vf-encre: #F4F5F7; --vf-gris: #A3A9B3;
+  [data-offres-vitrine] { --vf-fond: #0B0D10; --vf-carte: #14171C; --vf-filet: rgba(255,255,255,.08); --vf-encre: #F4F5F7; --vf-gris: #A3A9B3;
     --vf-vert: #2DD4BF; --vf-vert-doux: rgba(45,212,191,.14); --vf-degrade: linear-gradient(90deg, #22D3EE 0%, #34D399 100%); color-scheme: dark; }
-  .carte [data-offres-vtools].vt6 { position: relative; display: block; max-width: 560px; margin: 0 16px 16px; padding: 16px; border-radius: 16px; background: var(--vf-carte);
+  .carte [data-offres-vitrine].vt6 { position: relative; display: block; max-width: 560px; margin: 0 16px 16px; padding: 16px; border-radius: 16px; background: var(--vf-carte);
     color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(45,212,191,.55), 0 0 0 1px rgba(45,212,191,.10), 0 10px 32px rgba(45,212,191,.10); font: 15px/1.4 -apple-system, Inter, system-ui, sans-serif; }
-  [data-offres-vtools] .vt6-h { display: flex; align-items: center; gap: 12px; }
-  [data-offres-vtools] .vt6-ic { flex: 0 0 auto; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: #5EEAD4;
+  [data-offres-vitrine] .vt6-h { display: flex; align-items: center; gap: 12px; }
+  [data-offres-vitrine] .vt6-ic { flex: 0 0 auto; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: #5EEAD4;
     background: linear-gradient(140deg, rgba(34,211,238,.18), rgba(52,211,153,.18)); box-shadow: inset 0 0 0 1px rgba(45,212,191,.28); }
-  [data-offres-vtools] .vt6-t { flex: 1 1 auto; min-width: 0; }
-  [data-offres-vtools] .vt6-r { margin: 0 0 2px; font-size: 13px; line-height: 18px; color: var(--vf-gris); }
-  [data-offres-vtools] .vt6-n { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  [data-offres-vtools] .vt6-n b { font-size: 17px; line-height: 22px; font-weight: 700; letter-spacing: -.01em; color: var(--vf-encre); }
-  [data-offres-vtools] .vt6-n span { font-size: 14px; color: var(--vf-gris); font-variant-numeric: tabular-nums; }
-  [data-offres-vtools] .vt6-x { all: unset; cursor: pointer; flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px -8px 0; border-radius: 12px; color: var(--vf-gris); font-size: 22px; }
-  [data-offres-vtools] .vt6-b { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--vf-filet); display: grid; gap: 8px; }
-  [data-offres-vtools] .vt6-b li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 19px; color: var(--vf-encre); }
-  [data-offres-vtools] .vt6-coche { flex: 0 0 auto; margin-top: 1px; color: var(--vf-vert); }
-  [data-offres-vtools] .vt6-cta { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 14px; padding: 0 16px; border-radius: 12px;
+  [data-offres-vitrine] .vt6-t { flex: 1 1 auto; min-width: 0; }
+  [data-offres-vitrine] .vt6-r { margin: 0 0 2px; font-size: 13px; line-height: 18px; color: var(--vf-gris); }
+  [data-offres-vitrine] .vt6-n { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  [data-offres-vitrine] .vt6-n b { font-size: 17px; line-height: 22px; font-weight: 700; letter-spacing: -.01em; color: var(--vf-encre); }
+  [data-offres-vitrine] .vt6-n span { font-size: 14px; color: var(--vf-gris); font-variant-numeric: tabular-nums; }
+  [data-offres-vitrine] .vt6-x { all: unset; cursor: pointer; flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px -8px 0; border-radius: 12px; color: var(--vf-gris); font-size: 22px; }
+  [data-offres-vitrine] .vt6-b { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--vf-filet); display: grid; gap: 8px; }
+  [data-offres-vitrine] .vt6-b li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 19px; color: var(--vf-encre); }
+  [data-offres-vitrine] .vt6-coche { flex: 0 0 auto; margin-top: 1px; color: var(--vf-vert); }
+  [data-offres-vitrine] .vt6-cta { display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 14px; padding: 0 16px; border-radius: 12px;
     background: var(--vf-degrade); color: #04231C; font-size: 15px; font-weight: 650; text-decoration: none; box-shadow: 0 6px 22px rgba(45,212,191,.26); transition: transform 90ms ease-out, filter 120ms ease-out; }
-  [data-offres-vtools] .vt6-cta:hover { filter: brightness(1.05); }
-  [data-offres-vtools] .vt6-cta:active { filter: brightness(.94); }
-  [data-offres-vtools] .vt6-cta:focus-visible, [data-offres-vtools] .vt6-p a:focus-visible, [data-offres-vtools].vt6-l:focus-visible, [data-offres-vtools] .vt6-x:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
-  [data-offres-vtools] .vt6-p { margin: 10px 0 0; text-align: center; font-size: 12.5px; line-height: 18px; color: var(--vf-gris); }
-  [data-offres-vtools] .vt6-p a { display: inline-flex; align-items: center; min-height: 32px; color: var(--vf-encre); text-decoration: none; font-weight: 600; }
-  .carte button[data-offres-vtools].vt6-l { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); max-width: 560px; min-height: 60px; margin: 0 16px 16px; padding: 10px 12px;
+  [data-offres-vitrine] .vt6-cta:hover { filter: brightness(1.05); }
+  [data-offres-vitrine] .vt6-cta:active { filter: brightness(.94); }
+  [data-offres-vitrine] .vt6-cta:focus-visible, [data-offres-vitrine] .vt6-p a:focus-visible, [data-offres-vitrine].vt6-l:focus-visible, [data-offres-vitrine] .vt6-x:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
+  [data-offres-vitrine] .vt6-p { margin: 10px 0 0; text-align: center; font-size: 12.5px; line-height: 18px; color: var(--vf-gris); }
+  [data-offres-vitrine] .vt6-p a { display: inline-flex; align-items: center; min-height: 32px; color: var(--vf-encre); text-decoration: none; font-weight: 600; }
+  .carte button[data-offres-vitrine].vt6-l { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); max-width: 560px; min-height: 60px; margin: 0 16px 16px; padding: 10px 12px;
     border-radius: 14px; background: var(--vf-carte); color: var(--vf-encre); box-shadow: inset 0 0 0 1px rgba(45,212,191,.32); font: 15px/1.35 -apple-system, Inter, system-ui, sans-serif; transition: box-shadow 160ms ease-out, transform 90ms ease-out; }
-  .carte button[data-offres-vtools].vt6-l:hover { box-shadow: inset 0 0 0 1px rgba(45,212,191,.6), 0 0 18px rgba(45,212,191,.12); }
-  .carte button[data-offres-vtools].vt6-l:active { filter: brightness(.94); }
-  [data-offres-vtools] .vt6-l .vt6-ic, [data-offres-vtools].vt6-l .vt6-ic { width: 36px; height: 36px; border-radius: 10px; }
-  [data-offres-vtools].vt6-l .vt6-lt { flex: 1 1 auto; min-width: 0; }
-  [data-offres-vtools].vt6-l .vt6-lt b { display: block; font-size: 14px; line-height: 19px; font-weight: 650; color: var(--vf-encre); }
-  [data-offres-vtools].vt6-l .vt6-lt small { display: block; font-size: 12.5px; line-height: 17px; color: var(--vf-gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  [data-offres-vtools].vt6-l .vt6-chev { flex: 0 0 auto; color: var(--vf-gris); font-size: 22px; line-height: 1; padding: 0 4px; }
+  .carte button[data-offres-vitrine].vt6-l:hover { box-shadow: inset 0 0 0 1px rgba(45,212,191,.6), 0 0 18px rgba(45,212,191,.12); }
+  .carte button[data-offres-vitrine].vt6-l:active { filter: brightness(.94); }
+  [data-offres-vitrine] .vt6-l .vt6-ic, [data-offres-vitrine].vt6-l .vt6-ic { width: 36px; height: 36px; border-radius: 10px; }
+  [data-offres-vitrine].vt6-l .vt6-lt { flex: 1 1 auto; min-width: 0; }
+  [data-offres-vitrine].vt6-l .vt6-lt b { display: block; font-size: 14px; line-height: 19px; font-weight: 650; color: var(--vf-encre); }
+  [data-offres-vitrine].vt6-l .vt6-lt small { display: block; font-size: 12.5px; line-height: 17px; color: var(--vf-gris); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [data-offres-vitrine].vt6-l .vt6-chev { flex: 0 0 auto; color: var(--vf-gris); font-size: 22px; line-height: 1; padding: 0 4px; }
   .of6-tete .vt6, .of6-tete .vt6-l { margin-left: 0 !important; margin-right: 0 !important; }
   .of6-tete button.vt6-l { width: 100% !important; }
   .vt6-voile .vt6 { max-width: none !important; }
@@ -1704,7 +1704,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   @keyframes ls7-entre { from { opacity: 0; transform: translateY(6px); } }
   @media (prefers-reduced-motion: reduce) { .ls7 { animation: none; } }
   @media (min-width: 761px) { .vt6-voile { align-items: center; } }
-  /* (23 déc.) Les offres et le paiement dans le panneau — la même zone sombre que les propositions (exception VTools). */
+  /* (23 déc.) Les offres et le paiement dans le panneau — la même zone sombre que les propositions (exception de la vitrine). */
   .of8-voile { overflow: auto; align-items: flex-start !important; }
   .of8-voile .vt6-f { width: min(460px, 100%); margin: auto 0; }
   .ri17 { padding: 20px; border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 14px; background: var(--n-carte); color: var(--n-encre); display: grid; gap: 12px; }
@@ -1715,106 +1715,106 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .ri17-b { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; } .ri17-b .vu-btn { min-height: 44px; }
   .ri17-b [data-ri-non] { background: transparent !important; color: var(--n-encre) !important; border: 1px solid color-mix(in srgb, var(--n-encre) 18%, transparent) !important; }
   .ri17-voile.ri17-voile { z-index: 2147483000 !important; position: fixed; background: rgb(0 0 0 / .72); }
-  [data-offres-vtools].of8 .of8-dit { margin: 10px 0 0; font-size: 13.5px; line-height: 19px; color: var(--vf-gris); }
-  [data-offres-vtools].of8 .of8-r { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--vf-vert-doux); color: var(--vf-encre); font-size: 14px; line-height: 19px; font-weight: 600; }
-  [data-offres-vtools].of8 .of8-l { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
-  [data-offres-vtools].of8 .of8-o { padding: 12px 14px; border-radius: 14px; background: var(--vf-fond); box-shadow: inset 0 0 0 1px var(--vf-filet); }
-  [data-offres-vtools].of8 .of8-o.of8-actuelle, [data-offres-vtools].of8 .of8-o.of8-choisie { box-shadow: inset 0 0 0 1px rgba(45,212,191,.55); }
-  [data-offres-vtools].of8 .of8-oh { display: flex; align-items: center; gap: 10px; min-height: 44px; }
-  [data-offres-vtools].of8 .of8-o .vt6-b { margin-top: 10px; padding-top: 10px; }
-  [data-offres-vtools].of8 .of8-tag { flex: 0 0 auto; padding: 4px 10px; border-radius: 999px; background: var(--vf-vert-doux); color: #5EEAD4; font-size: 12.5px; font-weight: 650; }
-  [data-offres-vtools].of8 .of8-tag.of8-bientot { background: rgba(255,255,255,.06); color: var(--vf-gris); }
-  [data-offres-vtools].of8 .of8-b { flex: 0 0 auto; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 10px; background: rgba(255,255,255,.08); color: var(--vf-encre); border: 0; font: 600 14px/1 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
-  [data-offres-vtools].of8 .of8-gerer { width: 100%; margin-top: 12px; min-height: 44px; }
-  [data-offres-vtools].of8 .of8-essai { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0; background: none; border: 0; color: #5EEAD4; font: 600 14px/1.2 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
+  [data-offres-vitrine].of8 .of8-dit { margin: 10px 0 0; font-size: 13.5px; line-height: 19px; color: var(--vf-gris); }
+  [data-offres-vitrine].of8 .of8-r { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--vf-vert-doux); color: var(--vf-encre); font-size: 14px; line-height: 19px; font-weight: 600; }
+  [data-offres-vitrine].of8 .of8-l { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+  [data-offres-vitrine].of8 .of8-o { padding: 12px 14px; border-radius: 14px; background: var(--vf-fond); box-shadow: inset 0 0 0 1px var(--vf-filet); }
+  [data-offres-vitrine].of8 .of8-o.of8-actuelle, [data-offres-vitrine].of8 .of8-o.of8-choisie { box-shadow: inset 0 0 0 1px rgba(45,212,191,.55); }
+  [data-offres-vitrine].of8 .of8-oh { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  [data-offres-vitrine].of8 .of8-o .vt6-b { margin-top: 10px; padding-top: 10px; }
+  [data-offres-vitrine].of8 .of8-tag { flex: 0 0 auto; padding: 4px 10px; border-radius: 999px; background: var(--vf-vert-doux); color: #5EEAD4; font-size: 12.5px; font-weight: 650; }
+  [data-offres-vitrine].of8 .of8-tag.of8-bientot { background: rgba(255,255,255,.06); color: var(--vf-gris); }
+  [data-offres-vitrine].of8 .of8-b { flex: 0 0 auto; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 10px; background: rgba(255,255,255,.08); color: var(--vf-encre); border: 0; font: 600 14px/1 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
+  [data-offres-vitrine].of8 .of8-gerer { width: 100%; margin-top: 12px; min-height: 44px; }
+  [data-offres-vitrine].of8 .of8-essai { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0; background: none; border: 0; color: #5EEAD4; font: 600 14px/1.2 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
   /* 24 déc. (Julien : deux offres par prix, « une pour Vinted et une pour eBay » ; prix lus du serveur, jamais écrits ici) : le panneau vend la version VINTED
      (« l'extension ne va pas dans eBay », 23 déc.) — dite sur la carte ; l'autre version se prend dans l'app. */
-  [data-offres-vtools].of8 .of8-payer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--vf-filet); }
-  [data-offres-vtools].of8 .of8-case { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 4px 0; font-size: 13.5px; line-height: 19px; color: var(--vf-encre); cursor: pointer; }
-  [data-offres-vtools].of8 .of8-case input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: var(--n-accent, #2DD4BF); }
-  [data-offres-vtools].of8 .of8-case a { color: #5EEAD4; }
-  [data-offres-vtools].of8 .vt6-cta[aria-disabled="true"] { opacity: .45; box-shadow: none; }
-  [data-offres-vtools].of8 .of8-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 12px 0 0; padding: 4px; border-radius: 12px; background: var(--vf-fond); }
-  [data-offres-vtools].of8 .of8-seg button { all: unset; cursor: pointer; display: grid; place-items: center; min-height: 44px; border-radius: 9px; color: var(--vf-gris); font: 600 14px/1 -apple-system, Inter, system-ui, sans-serif; }
-  [data-offres-vtools].of8 .of8-seg button[aria-pressed="true"] { background: rgba(255,255,255,.10); color: var(--vf-encre); }
-  [data-offres-vtools].of8 .of8-parrain { margin-top: 12px; font-size: 13.5px; color: var(--vf-gris); }
-  [data-offres-vtools].of8 .of8-parrain summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
-  [data-offres-vtools].of8 .of8-pl { display: flex; gap: 8px; }
-  [data-offres-vtools].of8 .of8-pl input { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--vf-filet); background: var(--vf-fond); color: var(--vf-encre); font: 15px/1 -apple-system, Inter, system-ui, sans-serif; }
+  [data-offres-vitrine].of8 .of8-payer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--vf-filet); }
+  [data-offres-vitrine].of8 .of8-case { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 4px 0; font-size: 13.5px; line-height: 19px; color: var(--vf-encre); cursor: pointer; }
+  [data-offres-vitrine].of8 .of8-case input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: var(--n-accent, #2DD4BF); }
+  [data-offres-vitrine].of8 .of8-case a { color: #5EEAD4; }
+  [data-offres-vitrine].of8 .vt6-cta[aria-disabled="true"] { opacity: .45; box-shadow: none; }
+  [data-offres-vitrine].of8 .of8-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 12px 0 0; padding: 4px; border-radius: 12px; background: var(--vf-fond); }
+  [data-offres-vitrine].of8 .of8-seg button { all: unset; cursor: pointer; display: grid; place-items: center; min-height: 44px; border-radius: 9px; color: var(--vf-gris); font: 600 14px/1 -apple-system, Inter, system-ui, sans-serif; }
+  [data-offres-vitrine].of8 .of8-seg button[aria-pressed="true"] { background: rgba(255,255,255,.10); color: var(--vf-encre); }
+  [data-offres-vitrine].of8 .of8-parrain { margin-top: 12px; font-size: 13.5px; color: var(--vf-gris); }
+  [data-offres-vitrine].of8 .of8-parrain summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+  [data-offres-vitrine].of8 .of8-pl { display: flex; gap: 8px; }
+  [data-offres-vitrine].of8 .of8-pl input { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--vf-filet); background: var(--vf-fond); color: var(--vf-encre); font: 15px/1 -apple-system, Inter, system-ui, sans-serif; }
   /* (23 déc., ext-autonome) Les comptes qui ont une place : une tuile, une rangée par compte (nom · « Libérer »), les places gelées en gris. */
-  [data-offres-vtools].of8 .of8-pl8 { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--vf-fond); box-shadow: inset 0 0 0 1px var(--vf-filet); }
-  [data-offres-vtools].of8 .of8-pl8 h3 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--vf-encre); }
-  [data-offres-vtools].of8 .of8-pll { list-style: none; margin: 6px 0 0; padding: 0; }
-  [data-offres-vtools].of8 .of8-plr { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; border-top: 1px solid var(--vf-filet); }
-  [data-offres-vtools].of8 .of8-plr:first-child { border-top: 0; }
-  [data-offres-vtools].of8 .of8-pln { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-  [data-offres-vtools].of8 .of8-pln b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--vf-encre); }
-  [data-offres-vtools].of8 .of8-plg .of8-pln b { color: var(--vf-gris); font-weight: 500; }
-  [data-offres-vtools].of8 .of8-plr small { font-size: 13.5px; color: var(--vf-gris); font-variant-numeric: tabular-nums; }
-  [data-offres-vtools].of8 .of8-plc { flex: 1 1 100%; margin: 4px 0 6px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 13.5px; line-height: 19px; color: var(--vf-encre); }
-  [data-offres-vtools].of8 .of8-plc p { margin: 0 0 8px; }
-  [data-offres-vtools].of8 .of8-plc .outils { display: flex; flex-wrap: wrap; gap: 8px; }
-  [data-offres-vtools].of8 .of8-plc .vu-btn { min-height: 44px; }
+  [data-offres-vitrine].of8 .of8-pl8 { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--vf-fond); box-shadow: inset 0 0 0 1px var(--vf-filet); }
+  [data-offres-vitrine].of8 .of8-pl8 h3 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--vf-encre); }
+  [data-offres-vitrine].of8 .of8-pll { list-style: none; margin: 6px 0 0; padding: 0; }
+  [data-offres-vitrine].of8 .of8-plr { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; border-top: 1px solid var(--vf-filet); }
+  [data-offres-vitrine].of8 .of8-plr:first-child { border-top: 0; }
+  [data-offres-vitrine].of8 .of8-pln { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  [data-offres-vitrine].of8 .of8-pln b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--vf-encre); }
+  [data-offres-vitrine].of8 .of8-plg .of8-pln b { color: var(--vf-gris); font-weight: 500; }
+  [data-offres-vitrine].of8 .of8-plr small { font-size: 13.5px; color: var(--vf-gris); font-variant-numeric: tabular-nums; }
+  [data-offres-vitrine].of8 .of8-plc { flex: 1 1 100%; margin: 4px 0 6px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 13.5px; line-height: 19px; color: var(--vf-encre); }
+  [data-offres-vitrine].of8 .of8-plc p { margin: 0 0 8px; }
+  [data-offres-vitrine].of8 .of8-plc .outils { display: flex; flex-wrap: wrap; gap: 8px; }
+  [data-offres-vitrine].of8 .of8-plc .vu-btn { min-height: 44px; }
   /* ══ (26 déc.) L'ÉCRAN DES OFFRES, LE MÊME DESSIN QUE L'APP (src/abonnement/cartesOffres.css) : noir, fin, carré ; le bleu-vert ne dit que
      la carte choisie, survolée ou au focus. ══ */
   .of8-voile .vt6-f { width: min(1080px, 100%); container: of8 / inline-size; }
-  .carte [data-offres-vtools].vt6.of8 { --vf-fond: #0B0B0D; --vf-carte: #0B0B0D; --vf-filet: #27272B; --vf-encre: #F5F5F7; --vf-gris: #9A9AA2; --vf-vert: #5EC8CF; --vf-vert-doux: rgb(94 200 207 / .09); --vf-bord: #3A3A40; padding: 22px 24px 28px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--vf-filet); }
-  [data-offres-vtools].of8 .of8-titre { display: block; font-size: 30px; line-height: 36px; }
-  [data-offres-vtools].of8 .of8-titre b { font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -.035em; } [data-offres-vtools].of8 .of8-titre em { font: italic 400 31px/36px "Iowan Old Style", Palatino, Georgia, serif; letter-spacing: -.02em; color: var(--vf-gris); }
-  [data-offres-vtools].of8 .of8-sujet { margin: 0; font-size: 21px; line-height: 28px; font-weight: 650; letter-spacing: -.015em; color: var(--vf-encre); text-wrap: balance; }
-  [data-offres-vtools].of8 .of8-seg { grid-template-columns: auto auto; width: fit-content; margin: 16px 0 0; border-radius: 10px; background: #161618; } [data-offres-vtools].of8 .of8-seg button { display: flex; align-items: center; justify-content: center; white-space: nowrap; padding: 0 16px; border-radius: 7px; min-height: 44px; } [data-offres-vtools].of8 .of8-seg i { font-style: normal; font-size: 13px; color: var(--vf-vert); margin-left: 6px; }
-  [data-offres-vtools].of8 .of8-l { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 26px; }
-  [data-offres-vtools].of8 .of8-o { position: relative; display: grid; align-content: start; padding: 22px 18px 18px; border-radius: 10px; background: #111113; box-shadow: inset 0 0 0 1px var(--vf-filet); cursor: pointer; transition: box-shadow 150ms ease-out, background-color 150ms ease-out; }
-  [data-offres-vtools].of8 .of8-o.of8-actuelle { box-shadow: inset 0 0 0 1px var(--vf-filet); }
-  [data-offres-vtools].of8 .of8-o.of8-choisie { box-shadow: inset 0 0 0 2px var(--vf-vert); background: linear-gradient(180deg, rgb(94 200 207 / .07), transparent 46%) #111113; }
-  [data-offres-vtools].of8 .of8-mention { position: absolute; top: 0; left: 17px; transform: translateY(-50%); padding: 5px 9px; border-radius: 7px; border: 1px solid var(--vf-bord); background: #111113; font-size: 12.5px; line-height: 14px; font-weight: 600; color: var(--vf-encre); }
-  [data-offres-vtools].of8 .of8-choisie .of8-mention { background: var(--vf-vert); border-color: var(--vf-vert); color: #08181A; }
-  [data-offres-vtools].of8 .of8-oh { min-height: 26px; justify-content: space-between; } [data-offres-vtools].of8 .of8-nom { font-size: 18px; line-height: 24px; font-weight: 650; color: var(--vf-encre); }
-  [data-offres-vtools].of8 .of8-rond { all: unset; box-sizing: border-box; position: relative; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--vf-bord); cursor: pointer; } [data-offres-vtools].of8 .of8-rond::before { content: ""; position: absolute; inset: -13px; }
-  [data-offres-vtools].of8 .of8-choisie .of8-rond { border-color: var(--vf-vert); background: radial-gradient(circle, var(--vf-vert) 0 5.5px, transparent 6px); } [data-offres-vtools].of8 .of8-rond:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 3px; }
-  [data-offres-vtools].of8 .of8-pour { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--vf-gris); }
-  [data-offres-vtools].of8 .of8-px { margin: 12px 0 0; font-size: 15px; line-height: 40px; color: var(--vf-gris); white-space: nowrap; } [data-offres-vtools].of8 .of8-px b { font-size: 36px; font-weight: 700; letter-spacing: -.045em; color: var(--vf-encre); font-variant-numeric: tabular-nums; }
-  [data-offres-vtools].of8 .of8-ve { margin: 6px 0 0; padding-bottom: 14px; border-bottom: 1px solid var(--vf-filet); font-size: 14px; line-height: 20px; color: var(--vf-gris); } [data-offres-vtools].of8 .of8-ve b { font-weight: 600; color: var(--vf-encre); }
-  [data-offres-vtools].of8 .of8-li { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 9px; align-content: start; }
-  [data-offres-vtools].of8 .of8-li li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 9px; font-size: 14px; line-height: 19px; color: #C9C9CF; } [data-offres-vtools].of8 .of8-li b { font-weight: 650; color: var(--vf-encre); }
-  [data-offres-vtools].of8 .of8-li svg { margin-top: 1px; color: var(--vf-encre); } [data-offres-vtools].of8 .of8-choisie .of8-li .vt6-coche { color: var(--vf-vert); } [data-offres-vtools].of8 .of8-li li[data-ok="non"], [data-offres-vtools].of8 .of8-li li[data-ok="non"] :is(svg, b) { color: #83838B; font-weight: 400; }
-  [data-offres-vtools].of8 .of8-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  [data-offres-vtools].of8 .of8-g { margin-top: 18px; align-self: end; }
-  [data-offres-vtools].of8 .of8-b, [data-offres-vtools].of8 .of8-g .of8-b { box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--vf-bord); background: transparent; color: var(--vf-encre); font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; cursor: pointer; } [data-offres-vtools].of8 .of8-g .of8-b { width: 100%; }
-  [data-offres-vtools].of8 .of8-g span.of8-b { cursor: default; color: var(--vf-gris); border-color: var(--vf-filet); }
-  [data-offres-vtools].of8 .of8-choisie .of8-g button.of8-b { background: var(--vf-vert); border-color: var(--vf-vert); color: #08181A; } [data-offres-vtools].of8 .of8-b:focus-visible { outline: 2px solid var(--vf-encre); outline-offset: 3px; }
-  @media (hover: hover) { [data-offres-vtools].of8 .of8-l:hover .of8-choisie:not(:hover) { box-shadow: inset 0 0 0 1px var(--vf-filet); background: #111113; } [data-offres-vtools].of8 .of8-o:hover { box-shadow: inset 0 0 0 2px var(--vf-vert); } [data-offres-vtools].of8 .of8-o:hover .of8-g button.of8-b { background: var(--vf-vert); border-color: var(--vf-vert); color: #08181A; } [data-offres-vtools].of8 .of8-l:hover .of8-choisie:not(:hover) .of8-g button.of8-b { background: transparent; border-color: var(--vf-bord); color: var(--vf-encre); } }
-  [data-offres-vtools].of8 .vt6-cta { border-radius: 8px; background: var(--vf-vert); color: #08181A; box-shadow: none; }
-  [data-offres-vtools].of8 .of8-payer { display: grid; gap: 10px; margin-top: 18px; padding: 18px; border: 1px solid rgb(94 200 207 / .42); border-radius: 10px; background: #111113; scroll-margin: 20px; } [data-offres-vtools].of8 .of8-payer h3 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 650; color: var(--vf-encre); } [data-offres-vtools].of8 .of8-du { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--vf-encre); } [data-offres-vtools].of8 .of8-essai { margin: 0; color: var(--vf-encre); }
-  [data-offres-vtools].of8 .of8-gr { margin-top: 14px; padding: 14px 18px; border: 1px solid var(--vf-filet); border-radius: 10px; font-size: 14px; line-height: 21px; color: var(--vf-gris); } [data-offres-vtools].of8 .of8-gr p { margin: 0; } [data-offres-vtools].of8 .of8-gr b { font-weight: 600; color: var(--vf-encre); }
-  [data-offres-vtools].of8 .of8-notes { display: grid; gap: 3px; margin: 18px 0 0; font-size: 13.5px; line-height: 19px; text-align: center; color: var(--vf-gris); text-wrap: balance; } [data-offres-vtools].of8 .of8-tva { margin: 8px 0 0; font-size: 13px; line-height: 18px; text-align: center; color: var(--vf-gris); }
-  [data-offres-vtools].of8 .of8-cp { margin-top: 18px; display: grid; gap: 12px; } [data-offres-vtools].of8 .of8-pl8 { margin: 0; border-radius: 10px; background: #111113; } [data-offres-vtools].of8 .of8-pl8 button.of8-b { display: inline-flex; margin: 8px 8px 0 0; } [data-offres-vtools].ab9.of8 .of8-pl8 { background: transparent; }
+  .carte [data-offres-vitrine].vt6.of8 { --vf-fond: #0B0B0D; --vf-carte: #0B0B0D; --vf-filet: #27272B; --vf-encre: #F5F5F7; --vf-gris: #9A9AA2; --vf-vert: #5EC8CF; --vf-vert-doux: rgb(94 200 207 / .09); --vf-bord: #3A3A40; padding: 22px 24px 28px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--vf-filet); }
+  [data-offres-vitrine].of8 .of8-titre { display: block; font-size: 30px; line-height: 36px; }
+  [data-offres-vitrine].of8 .of8-titre b { font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -.035em; } [data-offres-vitrine].of8 .of8-titre em { font: italic 400 31px/36px "Iowan Old Style", Palatino, Georgia, serif; letter-spacing: -.02em; color: var(--vf-gris); }
+  [data-offres-vitrine].of8 .of8-sujet { margin: 0; font-size: 21px; line-height: 28px; font-weight: 650; letter-spacing: -.015em; color: var(--vf-encre); text-wrap: balance; }
+  [data-offres-vitrine].of8 .of8-seg { grid-template-columns: auto auto; width: fit-content; margin: 16px 0 0; border-radius: 10px; background: #161618; } [data-offres-vitrine].of8 .of8-seg button { display: flex; align-items: center; justify-content: center; white-space: nowrap; padding: 0 16px; border-radius: 7px; min-height: 44px; } [data-offres-vitrine].of8 .of8-seg i { font-style: normal; font-size: 13px; color: var(--vf-vert); margin-left: 6px; }
+  [data-offres-vitrine].of8 .of8-l { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 26px; }
+  [data-offres-vitrine].of8 .of8-o { position: relative; display: grid; align-content: start; padding: 22px 18px 18px; border-radius: 10px; background: #111113; box-shadow: inset 0 0 0 1px var(--vf-filet); cursor: pointer; transition: box-shadow 150ms ease-out, background-color 150ms ease-out; }
+  [data-offres-vitrine].of8 .of8-o.of8-actuelle { box-shadow: inset 0 0 0 1px var(--vf-filet); }
+  [data-offres-vitrine].of8 .of8-o.of8-choisie { box-shadow: inset 0 0 0 2px var(--vf-vert); background: linear-gradient(180deg, rgb(94 200 207 / .07), transparent 46%) #111113; }
+  [data-offres-vitrine].of8 .of8-mention { position: absolute; top: 0; left: 17px; transform: translateY(-50%); padding: 5px 9px; border-radius: 7px; border: 1px solid var(--vf-bord); background: #111113; font-size: 12.5px; line-height: 14px; font-weight: 600; color: var(--vf-encre); }
+  [data-offres-vitrine].of8 .of8-choisie .of8-mention { background: var(--vf-vert); border-color: var(--vf-vert); color: #08181A; }
+  [data-offres-vitrine].of8 .of8-oh { min-height: 26px; justify-content: space-between; } [data-offres-vitrine].of8 .of8-nom { font-size: 18px; line-height: 24px; font-weight: 650; color: var(--vf-encre); }
+  [data-offres-vitrine].of8 .of8-rond { all: unset; box-sizing: border-box; position: relative; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--vf-bord); cursor: pointer; } [data-offres-vitrine].of8 .of8-rond::before { content: ""; position: absolute; inset: -13px; }
+  [data-offres-vitrine].of8 .of8-choisie .of8-rond { border-color: var(--vf-vert); background: radial-gradient(circle, var(--vf-vert) 0 5.5px, transparent 6px); } [data-offres-vitrine].of8 .of8-rond:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 3px; }
+  [data-offres-vitrine].of8 .of8-pour { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--vf-gris); }
+  [data-offres-vitrine].of8 .of8-px { margin: 12px 0 0; font-size: 15px; line-height: 40px; color: var(--vf-gris); white-space: nowrap; } [data-offres-vitrine].of8 .of8-px b { font-size: 36px; font-weight: 700; letter-spacing: -.045em; color: var(--vf-encre); font-variant-numeric: tabular-nums; }
+  [data-offres-vitrine].of8 .of8-ve { margin: 6px 0 0; padding-bottom: 14px; border-bottom: 1px solid var(--vf-filet); font-size: 14px; line-height: 20px; color: var(--vf-gris); } [data-offres-vitrine].of8 .of8-ve b { font-weight: 600; color: var(--vf-encre); }
+  [data-offres-vitrine].of8 .of8-li { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 9px; align-content: start; }
+  [data-offres-vitrine].of8 .of8-li li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 9px; font-size: 14px; line-height: 19px; color: #C9C9CF; } [data-offres-vitrine].of8 .of8-li b { font-weight: 650; color: var(--vf-encre); }
+  [data-offres-vitrine].of8 .of8-li svg { margin-top: 1px; color: var(--vf-encre); } [data-offres-vitrine].of8 .of8-choisie .of8-li .vt6-coche { color: var(--vf-vert); } [data-offres-vitrine].of8 .of8-li li[data-ok="non"], [data-offres-vitrine].of8 .of8-li li[data-ok="non"] :is(svg, b) { color: #83838B; font-weight: 400; }
+  [data-offres-vitrine].of8 .of8-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-offres-vitrine].of8 .of8-g { margin-top: 18px; align-self: end; }
+  [data-offres-vitrine].of8 .of8-b, [data-offres-vitrine].of8 .of8-g .of8-b { box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--vf-bord); background: transparent; color: var(--vf-encre); font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; cursor: pointer; } [data-offres-vitrine].of8 .of8-g .of8-b { width: 100%; }
+  [data-offres-vitrine].of8 .of8-g span.of8-b { cursor: default; color: var(--vf-gris); border-color: var(--vf-filet); }
+  [data-offres-vitrine].of8 .of8-choisie .of8-g button.of8-b { background: var(--vf-vert); border-color: var(--vf-vert); color: #08181A; } [data-offres-vitrine].of8 .of8-b:focus-visible { outline: 2px solid var(--vf-encre); outline-offset: 3px; }
+  @media (hover: hover) { [data-offres-vitrine].of8 .of8-l:hover .of8-choisie:not(:hover) { box-shadow: inset 0 0 0 1px var(--vf-filet); background: #111113; } [data-offres-vitrine].of8 .of8-o:hover { box-shadow: inset 0 0 0 2px var(--vf-vert); } [data-offres-vitrine].of8 .of8-o:hover .of8-g button.of8-b { background: var(--vf-vert); border-color: var(--vf-vert); color: #08181A; } [data-offres-vitrine].of8 .of8-l:hover .of8-choisie:not(:hover) .of8-g button.of8-b { background: transparent; border-color: var(--vf-bord); color: var(--vf-encre); } }
+  [data-offres-vitrine].of8 .vt6-cta { border-radius: 8px; background: var(--vf-vert); color: #08181A; box-shadow: none; }
+  [data-offres-vitrine].of8 .of8-payer { display: grid; gap: 10px; margin-top: 18px; padding: 18px; border: 1px solid rgb(94 200 207 / .42); border-radius: 10px; background: #111113; scroll-margin: 20px; } [data-offres-vitrine].of8 .of8-payer h3 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 650; color: var(--vf-encre); } [data-offres-vitrine].of8 .of8-du { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--vf-encre); } [data-offres-vitrine].of8 .of8-essai { margin: 0; color: var(--vf-encre); }
+  [data-offres-vitrine].of8 .of8-gr { margin-top: 14px; padding: 14px 18px; border: 1px solid var(--vf-filet); border-radius: 10px; font-size: 14px; line-height: 21px; color: var(--vf-gris); } [data-offres-vitrine].of8 .of8-gr p { margin: 0; } [data-offres-vitrine].of8 .of8-gr b { font-weight: 600; color: var(--vf-encre); }
+  [data-offres-vitrine].of8 .of8-notes { display: grid; gap: 3px; margin: 18px 0 0; font-size: 13.5px; line-height: 19px; text-align: center; color: var(--vf-gris); text-wrap: balance; } [data-offres-vitrine].of8 .of8-tva { margin: 8px 0 0; font-size: 13px; line-height: 18px; text-align: center; color: var(--vf-gris); }
+  [data-offres-vitrine].of8 .of8-cp { margin-top: 18px; display: grid; gap: 12px; } [data-offres-vitrine].of8 .of8-pl8 { margin: 0; border-radius: 10px; background: #111113; } [data-offres-vitrine].of8 .of8-pl8 button.of8-b { display: inline-flex; margin: 8px 8px 0 0; } [data-offres-vitrine].ab9.of8 .of8-pl8 { background: transparent; }
   @container of8 (min-width: 800px) {
-    [data-offres-vtools].of8:not([data-avec-tuto]) .of8-tete .vt6-t { text-align: center; padding-left: 36px; } [data-offres-vtools].of8:not([data-avec-tuto]) .of8-seg { margin-inline: auto; } [data-offres-vtools].of8 .of8-titre, [data-offres-vtools].of8 .of8-titre b { font-size: 40px; line-height: 48px; } [data-offres-vtools].of8 .of8-titre em { font-size: 42px; line-height: 48px; }
-    [data-offres-vtools].of8:not([data-avec-tuto]) .of8-l { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } [data-offres-vtools].of8:not([data-avec-tuto]) .of8-o { grid-template-rows: subgrid; grid-row: span 6; row-gap: 0; }
-    [data-offres-vtools].of8 .of8-cp { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
-    [data-offres-vtools].of8 .of8-deux { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 24px; margin-top: 14px; } [data-offres-vtools].of8 .of8-deux:has(> .of8-tuto[hidden]) { grid-template-columns: minmax(0, 1fr); }
-    [data-offres-vtools].of8 .of8-deux .of8-seg { margin-top: 0; }
+    [data-offres-vitrine].of8:not([data-avec-tuto]) .of8-tete .vt6-t { text-align: center; padding-left: 36px; } [data-offres-vitrine].of8:not([data-avec-tuto]) .of8-seg { margin-inline: auto; } [data-offres-vitrine].of8 .of8-titre, [data-offres-vitrine].of8 .of8-titre b { font-size: 40px; line-height: 48px; } [data-offres-vitrine].of8 .of8-titre em { font-size: 42px; line-height: 48px; }
+    [data-offres-vitrine].of8:not([data-avec-tuto]) .of8-l { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } [data-offres-vitrine].of8:not([data-avec-tuto]) .of8-o { grid-template-rows: subgrid; grid-row: span 6; row-gap: 0; }
+    [data-offres-vitrine].of8 .of8-cp { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+    [data-offres-vitrine].of8 .of8-deux { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 24px; margin-top: 14px; } [data-offres-vitrine].of8 .of8-deux:has(> .of8-tuto[hidden]) { grid-template-columns: minmax(0, 1fr); }
+    [data-offres-vitrine].of8 .of8-deux .of8-seg { margin-top: 0; }
   }
   /* Le tuto : à gauche, la hauteur des offres ; sous 800 px de panneau, au-dessus et compact. */
-  [data-offres-vtools].of8 .of8-tuto { min-height: 0; height: 100%; max-height: 640px; border-radius: 10px; overflow: hidden; border: 1px solid var(--vf-filet); background: #0B0B0D; } [data-offres-vtools].of8 .of8-tuto[hidden] { display: none; }
-  @container of8 (max-width: 799px) { [data-offres-vtools].of8 .of8-tuto { height: 210px; margin-top: 12px; } }
+  [data-offres-vitrine].of8 .of8-tuto { min-height: 0; height: 100%; max-height: 640px; border-radius: 10px; overflow: hidden; border: 1px solid var(--vf-filet); background: #0B0B0D; } [data-offres-vitrine].of8 .of8-tuto[hidden] { display: none; }
+  @container of8 (max-width: 799px) { [data-offres-vitrine].of8 .of8-tuto { height: 210px; margin-top: 12px; } }
   /* Avec un sujet : trois rangées ; seule la choisie est dépliée, son bouton juste sous son prix au téléphone. */
-  [data-offres-vtools].of8[data-avec-tuto] .of8-l { gap: 10px; margin-top: 14px; } [data-offres-vtools].of8[data-avec-tuto] .of8-o { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 14px; } [data-offres-vtools].of8[data-avec-tuto] .of8-oh { grid-column: 1; grid-row: 1; justify-content: flex-end; flex-direction: row-reverse; min-height: 34px; }
-  [data-offres-vtools].of8[data-avec-tuto] .of8-px { grid-column: 2; grid-row: 1; margin: 0; line-height: 34px; font-size: 13px; } [data-offres-vtools].of8[data-avec-tuto] .of8-px b { font-size: 22px; letter-spacing: -.03em; } [data-offres-vtools].of8[data-avec-tuto] :is(.of8-pour, .of8-ve) { display: none; } [data-offres-vtools].of8[data-avec-tuto] :is(.of8-li, .of8-g) { grid-column: 1 / -1; }
-  [data-offres-vtools].of8[data-avec-tuto] .of8-o:not(.of8-choisie) :is(.of8-li, .of8-g) { display: none; } [data-offres-vtools].of8[data-avec-tuto] .of8-mention { position: static; transform: none; grid-column: 1 / -1; width: fit-content; display: none; } [data-offres-vtools].of8[data-avec-tuto] .of8-li { margin-top: 8px; gap: 7px; } [data-offres-vtools].of8[data-avec-tuto] .of8-g { margin-top: 12px; }
-  @container of8 (max-width: 799px) { [data-offres-vtools].of8[data-avec-tuto] .of8-g { grid-row: 2; margin-top: 6px; } }
-  @media (max-width: 480px) { .carte [data-offres-vtools].vt6.of8 { padding: 14px 14px 20px; } .of8-voile { padding: 8px !important; } }
+  [data-offres-vitrine].of8[data-avec-tuto] .of8-l { gap: 10px; margin-top: 14px; } [data-offres-vitrine].of8[data-avec-tuto] .of8-o { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 14px; } [data-offres-vitrine].of8[data-avec-tuto] .of8-oh { grid-column: 1; grid-row: 1; justify-content: flex-end; flex-direction: row-reverse; min-height: 34px; }
+  [data-offres-vitrine].of8[data-avec-tuto] .of8-px { grid-column: 2; grid-row: 1; margin: 0; line-height: 34px; font-size: 13px; } [data-offres-vitrine].of8[data-avec-tuto] .of8-px b { font-size: 22px; letter-spacing: -.03em; } [data-offres-vitrine].of8[data-avec-tuto] :is(.of8-pour, .of8-ve) { display: none; } [data-offres-vitrine].of8[data-avec-tuto] :is(.of8-li, .of8-g) { grid-column: 1 / -1; }
+  [data-offres-vitrine].of8[data-avec-tuto] .of8-o:not(.of8-choisie) :is(.of8-li, .of8-g) { display: none; } [data-offres-vitrine].of8[data-avec-tuto] .of8-mention { position: static; transform: none; grid-column: 1 / -1; width: fit-content; display: none; } [data-offres-vitrine].of8[data-avec-tuto] .of8-li { margin-top: 8px; gap: 7px; } [data-offres-vitrine].of8[data-avec-tuto] .of8-g { margin-top: 12px; }
+  @container of8 (max-width: 799px) { [data-offres-vitrine].of8[data-avec-tuto] .of8-g { grid-row: 2; margin-top: 6px; } }
+  @media (max-width: 480px) { .carte [data-offres-vitrine].vt6.of8 { padding: 14px 14px 20px; } .of8-voile { padding: 8px !important; } }
   /* 5.800.0 (abonnementpanneau) : Mon abonnement, mes factures, mes comptes — les mêmes tuiles que les places. */
-  [data-offres-vtools].of8 .of8-plr .outils { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-  [data-offres-vtools].of8 .of8-pl8 .vu-lien { display: inline-flex; align-items: center; min-height: 44px; }
-  [data-offres-vtools].of8 .of8-pl8 > .of8-plc, [data-offres-vtools].of8 .of8-pll > .of8-plc { margin-top: 8px; }
-  [data-offres-vtools].of8 .of8-ab8 .of8-plr > span:first-child, [data-offres-vtools].of8 .of8-cp8 .of8-plr > span:first-child { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
-  [data-offres-vtools].of8 button:focus-visible, [data-offres-vtools].of8 input:focus-visible, [data-offres-vtools].of8 summary:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
+  [data-offres-vitrine].of8 .of8-plr .outils { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  [data-offres-vitrine].of8 .of8-pl8 .vu-lien { display: inline-flex; align-items: center; min-height: 44px; }
+  [data-offres-vitrine].of8 .of8-pl8 > .of8-plc, [data-offres-vitrine].of8 .of8-pll > .of8-plc { margin-top: 8px; }
+  [data-offres-vitrine].of8 .of8-ab8 .of8-plr > span:first-child, [data-offres-vitrine].of8 .of8-cp8 .of8-plr > span:first-child { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  [data-offres-vitrine].of8 button:focus-visible, [data-offres-vitrine].of8 input:focus-visible, [data-offres-vitrine].of8 summary:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
   .of6-carte .of6-voir { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; padding: 0; background: none; border: 0; color: var(--n-encre); font: 600 14px/1.2 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
   @keyframes vt6-voile { from { opacity: 0; } }
   @keyframes vt6-monte { from { opacity: 0; transform: translateY(16px) scale(.98); } }
-  @media (prefers-reduced-motion: reduce) { .vt6-voile, .vt6-voile .vt6-f { animation: none; } [data-offres-vtools] * { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .vt6-voile, .vt6-voile .vt6-f { animation: none; } [data-offres-vitrine] * { transition: none !important; } }
   /* « Ton offre » (21 déc.) : UNE carte compacte — le nom + un petit badge, une jauge par quota (« 3 sur 5 », barre fine ardoise
      de ce qui reste ; vide à zéro, le jour où ça repart dessous), UN bouton pour passer à l'offre au-dessus. */
   .of6-carte { margin: 12px 16px 16px; padding: 14px 16px 16px; border-radius: 12px; background: var(--n-carte); }
@@ -3459,10 +3459,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .carte[data-grand] .barre6 > .cre9.cre9 { flex: 0 0 auto !important; width: auto !important; margin-left: auto !important; gap: 8px; padding: 0 16px !important; border-radius: 8px !important; white-space: nowrap; }
   @media (max-width: 760px) { .act9 { flex: 1 1 100%; } .act9 > summary { width: 100%; box-sizing: border-box; justify-content: space-between; } .act9-l { right: 0; } .act9-l button { min-height: 48px; } }
   /* L'écran des offres ouvert depuis un onglet hors offre : ce qu'on débloque, Pro d'abord, le tuto à côté. */
-  .ab9.ab9[data-offres-vtools].of8 { --vf-fond: transparent; --vf-encre: var(--n-encre); --vf-gris: var(--n-encre-2); --vf-filet: var(--ro-f2, color-mix(in srgb, var(--n-encre) 17%, transparent)); display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: start; } .ab9.ab9.of8 > * { margin: 0 !important; border-radius: 8px !important; } .ab9.ab9.of8 .of8-pl8 { padding: 16px !important; } .ab9.ab9.of8 > p { grid-column: 1 / -1; } .pg9-c .ab9.ab9.of8 { display: block; } .pg9-c .ab9.ab9.of8 .of8-pl8 { padding: 12px 0 0 !important; border: 0 !important; border-top: 1px solid var(--ro-f, transparent) !important; border-radius: 0 !important; box-shadow: none !important; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .pg9-c .ab9.ab9.of8 .of8-pl8 > :is(p, .of8-plc, ul, .of8-plr) { flex: 1 1 100%; margin: 0 !important; }
+  .ab9.ab9[data-offres-vitrine].of8 { --vf-fond: transparent; --vf-encre: var(--n-encre); --vf-gris: var(--n-encre-2); --vf-filet: var(--ro-f2, color-mix(in srgb, var(--n-encre) 17%, transparent)); display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: start; } .ab9.ab9.of8 > * { margin: 0 !important; border-radius: 8px !important; } .ab9.ab9.of8 .of8-pl8 { padding: 16px !important; } .ab9.ab9.of8 > p { grid-column: 1 / -1; } .pg9-c .ab9.ab9.of8 { display: block; } .pg9-c .ab9.ab9.of8 .of8-pl8 { padding: 12px 0 0 !important; border: 0 !important; border-top: 1px solid var(--ro-f, transparent) !important; border-radius: 0 !important; box-shadow: none !important; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .pg9-c .ab9.ab9.of8 .of8-pl8 > :is(p, .of8-plc, ul, .of8-plr) { flex: 1 1 100%; margin: 0 !important; }
   /* Sobre et carré, comme le reste du panneau ; la carte choisie seule porte la couleur, son bouton est LE geste. */
-  .of8-voile [data-offres-vtools].vt6.of8.of8 { border-radius: 10px !important; box-shadow: none !important; border: 1px solid var(--vf-filet) !important; } .of8-voile .of8 :is(.of8-o, .of8-pl8, .of8-b, .of8-r) { border-radius: 8px !important; } 
-  .carte .of8-voile [data-offres-vtools].of8 .of8-o.of8-o { box-shadow: inset 0 0 0 1px var(--vf-filet) !important; } .carte .of8-voile [data-offres-vtools].of8 .of8-o.of8-o.of8-choisie { box-shadow: inset 0 0 0 1px var(--vif, #5EC8CF) !important; } .carte .of8-voile [data-offres-vtools].of8 .of8-b.of8-bp { background: #F4F5F7 !important; color: #0B0D10 !important; }
+  .of8-voile [data-offres-vitrine].vt6.of8.of8 { border-radius: 10px !important; box-shadow: none !important; border: 1px solid var(--vf-filet) !important; } .of8-voile .of8 :is(.of8-o, .of8-pl8, .of8-b, .of8-r) { border-radius: 8px !important; } 
+  .carte .of8-voile [data-offres-vitrine].of8 .of8-o.of8-o { box-shadow: inset 0 0 0 1px var(--vf-filet) !important; } .carte .of8-voile [data-offres-vitrine].of8 .of8-o.of8-o.of8-choisie { box-shadow: inset 0 0 0 1px var(--vif, #5EC8CF) !important; } .carte .of8-voile [data-offres-vitrine].of8 .of8-b.of8-bp { background: #F4F5F7 !important; color: #0B0D10 !important; }
   /* ══ 28 déc. (v18-stable) <appui-fixe-regle> Julien : « quand j'appuie sur les boutons, ils se déplacent, de gauche à droite,
      de haut en bas ». Un appui ne change plus la GÉOMÉTRIE (plus de scale/translate sur :active, un léger assombrissement à la place) ;
      les nombres gardent leur largeur (chiffres tabulaires) ; « Mis à jour … » / « Mise à jour… » garde sa place ; une barre de
@@ -12388,9 +12388,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       });
     });
   }
-  // ══ 21 déc. soir (Julien : « les propositions pour passer à l'offre au-dessus, c'est moche ») — L'OFFRE AU-DESSUS, À LA
-  //    VTOOLS de l'écran des offres de l'app (portée `[data-offres-vtools]`, la seule où le dégradé cyan→vert vit ; audit
-  //    `audit-ext-offres-vtools`). UNE par écran (`upsell6Vu`), jamais deux : la carte (quota épuisé, site hors offre) ou la
+  // ══ 21 déc. soir (Julien : « les propositions pour passer à l'offre au-dessus, c'est moche ») — L'OFFRE AU-DESSUS, COMME
+  //    la vitrine de l'écran des offres de l'app (portée `[data-offres-vitrine]`, la seule où le dégradé cyan→vert vit ; audit
+  //    `audit-ext-offres-vitrine`). UNE par écran (`upsell6Vu`), jamais deux : la carte (quota épuisé, site hors offre) ou la
   //    rangée verrouillée (Kops, N°, l'offre au-dessus) dont le chevron ouvre la même carte dans une feuille.
   //    Les prix : COPIE de api/_lib/plan-offres.js (PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES), vérifiée par le banc.
   // (23 déc.) Les prix : LUS du serveur (`etat.offre.prix`, textes de Stripe) — jamais une copie ; pas lus ⇒ aucun prix écrit.
@@ -12424,7 +12424,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const u = UPSELL6[raison]; if (!u) return '';
     if (!opts.feuille) { if (upsell6Vu) return ''; upsell6Vu = true; }
     const nom = TU(NOM_OFFRE[u.cible]);
-    return `<section class="vt6" data-offres-vtools data-upsell="${raison}" data-upsell-cible="${u.cible}"${opts.attrs || ''}>
+    return `<section class="vt6" data-offres-vitrine data-upsell="${raison}" data-upsell-cible="${u.cible}"${opts.attrs || ''}>
       <div class="vt6-h">${icoUp6(u.ic)}<div class="vt6-t">${opts.titre ? `<p class="vt6-r">${esc(opts.titre)}</p>` : ''}<p class="vt6-n"><b>${esc(nom)}</b>${prixUp6(u.cible) ? `<span data-upsell-prix>${esc(prixUp6(u.cible))}</span>` : ''}</p></div>${opts.fermer ? `<button type="button" class="vt6-x" data-upsell-fermer aria-label="${esc(TU('up_fermer'))}">×</button>` : ''}</div>
       <ul class="vt6-b">${u.b.map((k) => `<li>${COCHE6}<span>${esc(TU(k))}</span></li>`).join('')}</ul>
       <a class="vt6-cta" data-vf-plein href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-offre-passer="${u.cible}">${esc(TU('of8_passer', { nom: TU(NOM_OFFRE[u.cible]) }))}</a>
@@ -12433,7 +12433,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // LA RANGÉE : un cadenas dans un carré teinté, « Avec Tout VRM », ce qu'elle donne, un chevron qui ouvre la carte.
   function upsellRangeeHtml(raison, verrou) {
     const u = UPSELL6[raison]; if (!u || upsell6Vu) return ''; upsell6Vu = true;
-    return `<button type="button" class="vt6-l" data-offres-vtools data-upsell="${raison}" data-upsell-rangee data-verrou="${verrou}" data-upsell-ouvrir="${raison}" aria-haspopup="dialog">${icoUp6('verrou')}<span class="vt6-lt"><b>${esc(TU('up_avec', { nom: TU(NOM_OFFRE[u.cible]) }))}</b><small>${esc(u.sous ? TU(u.sous) : u.b.slice(0, 2).map((k) => TU(k)).join(' · '))}</small></span><span class="vt6-chev" aria-hidden="true">›</span></button>`;
+    return `<button type="button" class="vt6-l" data-offres-vitrine data-upsell="${raison}" data-upsell-rangee data-verrou="${verrou}" data-upsell-ouvrir="${raison}" aria-haspopup="dialog">${icoUp6('verrou')}<span class="vt6-lt"><b>${esc(TU('up_avec', { nom: TU(NOM_OFFRE[u.cible]) }))}</b><small>${esc(u.sous ? TU(u.sous) : u.b.slice(0, 2).map((k) => TU(k)).join(' · '))}</small></span><span class="vt6-chev" aria-hidden="true">›</span></button>`;
   }
   // LA FEUILLE : posée sur la carte du panneau (au-dessus de tout), fermée au toucher du voile, de × ou d'Échap.
   function poserFeuilleUpsell6() {
@@ -12793,7 +12793,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       v.setAttribute('aria-label', TU('of8_titre'));
       // L'hôte du tuto est GARDÉ d'un dessin à l'autre (sinon le tuto recommencerait à chaque toucher) ; le défilement aussi.
       const haut = v.scrollTop, garde = of8Tuto;
-      v.innerHTML = `<div class="vt6-f"><section class="vt6 of8" data-offres-vtools data-of8${of8Sujet ? ' data-avec-tuto' : ''}>${offresFeuilleHtml()}</section></div>`;
+      v.innerHTML = `<div class="vt6-f"><section class="vt6 of8" data-offres-vitrine data-of8${of8Sujet ? ' data-avec-tuto' : ''}>${offresFeuilleHtml()}</section></div>`;
       const place = v.querySelector('[data-tuto]');
       if (place) {
         if (garde) place.replaceWith(garde);
@@ -13556,7 +13556,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return P.abonnement({ plan, prixDe: (p) => (g && g.grille && g.grille[p] ? g.grille[p].texte || '' : prixUp6(p) || ''), nom: plan && NOM_OFFRE[plan] ? TU(NOM_OFFRE[plan]) : '', prix: g && plan && g.grille && g.grille[plan] ? g.grille[plan].texte || '' : prixUp6(plan) || '', passu: !(o && (o.etat === 'lu' || o.etat === 'libre')), proprio: !!(o && o.proprietaire),
       // (28 déc., finitions) L'IA : LA MÊME lecture que la page « L'IA » (`iaVue`, `IC.reste`) — réponses ET annonces, « 22 sur 25 restantes ».
       ia: plan === 'gratuit' ? null : (() => { if (!IC) return undefined; lireIaV18(false); return iaV18 ? IC.reste(iaV18.etat) : iaV18 === null ? null : undefined; })(), comptes: o && o.comptes ? o.comptes : null,
-      gestion: (() => { const bloc = (h) => (h ? `<div class="ab9 of8" data-offres-vtools data-ab9>${h}</div>` : ''); if (of8 === undefined) return { abo: bloc(`<p class="of8-dit" role="status">${esc(TU('of8_charge'))}</p>`) }; if (!g) return { abo: bloc(`<p class="of8-dit">— ${esc(TU('of8_erreur'))}</p><button type="button" class="vu-btn of8-b" data-of8-relire>${esc(TU('of8_relire'))}</button>`) };
+      gestion: (() => { const bloc = (h) => (h ? `<div class="ab9 of8" data-offres-vitrine data-ab9>${h}</div>` : ''); if (of8 === undefined) return { abo: bloc(`<p class="of8-dit" role="status">${esc(TU('of8_charge'))}</p>`) }; if (!g) return { abo: bloc(`<p class="of8-dit">— ${esc(TU('of8_erreur'))}</p><button type="button" class="vu-btn of8-b" data-of8-relire>${esc(TU('of8_relire'))}</button>`) };
         return { abo: bloc(etat8 + abonnementHtml8(g).replace(`<h3>${esc(TU('ab8_titre'))}</h3>`, '')), suite: bloc(siteHtml8(g) + placesHtml8(g)) }; })() });
   }
   // L'offre LUE et son échéance (la même lecture que « Abonnement ») ; les e-mails : la réponse de l'onglet « E-mails », s'il est là. Pas lu ⇒ « — ».
@@ -16520,7 +16520,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
     };
     const TCA = (k, v) => { const l = LANGUE_P(); const m = MOTS_CA[k] || {}; let t = m[l] || m.fr || k; for (const [a, b] of Object.entries(v || {})) t = t.split('{' + a + '}').join(String(b)); return t; };
-    const NOMS_OUTILS_CA = { kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' };
+    const NOMS_OUTILS_CA = { kops: 'Kops', souk: 'Souk' };
     const LETTRE_SITE = { vinted: 'V', leboncoin: 'L', vestiaire: 'VC', ebay: 'e' };
     const reduitCa = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
     const st = document.createElement('style');

@@ -175,18 +175,18 @@ async function juger(ext, src) {
   const imp = (f) => import(pathToFileURL(path.join(src, f)).href + '?' + Date.now() + Math.random());
   const K = await imp('kopsRetours.js'), RA = await imp('retoursAchat.js'), RL = await imp('impression/retoursLot.js'), KM = await imp('kopsMessages.js');
   const lignesRet = [{ id: L_RET, retours: (F.lignes[L_RET] || {}).retours || null, convs: (F.lignes[L_RET] || {}).convs || null },
-    { id: `harvest_${OWNER}_retours_tiers_t2`, retours: { 9400000002: { tx: '9400000002', conv: '7400000009', limite: '2026-12-29', page: 'https://v-tools.banc.invalid/inbox', compte: 'acheteur_banc_deux' } }, convs: {} }];
+    { id: `harvest_${OWNER}_retours_tiers_t4`, retours: { 9400000002: { tx: '9400000002', conv: '7400000009', limite: '2026-12-29', page: 'https://souk.banc.invalid/inbox', compte: 'acheteur_banc_deux' } }, convs: {} }];
   const lignesPdf = [{ id: L_PDF(TX1), transaction: TX1, pdf: 'true' }, { id: L_PDF('9400000002'), transaction: '9400000002', pdf: null }];
   const bords = K.bordsDeKops(lignesRet, lignesPdf);
   const b1 = (bords || []).find((b) => b.tx === TX1) || {}, b2 = (bords || []).find((b) => b.tx === '9400000002') || {};
   ok(b1.pdf === true && b1.ligne === L_PDF(TX1) && b1.dateLimiteIso === '2026-12-28T22:59:00.000Z' && b1.via === 'kops' && b1.account === 'acheteur_banc_un', 'D · bordsDeKops : le retour de Kops n’a pas SA ligne de PDF / sa date limite : ' + JSON.stringify(b1));
-  ok(b2.pdf === false && !b2.ligne && b2.via === 'vtools' && b2.lienOutil === 'https://v-tools.banc.invalid/inbox', 'D · bordsDeKops : une ligne SANS PDF dite récupérée, ou le lien vers l’outil perdu : ' + JSON.stringify(b2));
+  ok(b2.pdf === false && !b2.ligne && b2.via === 'souk' && b2.lienOutil === 'https://souk.banc.invalid/inbox', 'D · bordsDeKops : une ligne SANS PDF dite récupérée, ou le lien vers l’outil perdu : ' + JSON.stringify(b2));
   ok(K.bordsDeKops(null, []) === null && K.bordsDeKops(undefined, []) === undefined, 'D · bordsDeKops : « pas su » / « en cours » rendus comme une liste');
   const achats = [{ transaction_id: TX1, title: 'Article banc 1', status: 'Problème après la livraison', account: 'acheteur_banc_un' }, { transaction_id: '9400000002', title: 'Article banc 2', status: 'Livrée' }];
   const res = RA.retoursAchat({ bords, achats, remb: [], demandes: [], transp: new Map(), track: [], departs: new Map(), maintenant: Date.parse('2026-12-22T10:00:00Z') });
   const c1 = (res.cartes || []).find((c) => c.tx === TX1) || {}, c2 = (res.cartes || []).find((c) => c.tx === '9400000002') || {};
   ok(c1.pdf === true && c1.ligne === L_PDF(TX1) && c1.limiteIso === '2026-12-28T22:59:00.000Z' && c1.via === 'kops' && c1.litige === true, 'D · la carte de l’achat (par SON n°) n’a pas le PDF de Kops / la date limite / le litige : ' + JSON.stringify([c1.pdf, c1.ligne, c1.limiteIso, c1.via, c1.litige]));
-  ok(!c2.pdf && c2.sansPdf && c2.sansPdf.raison === 'outil-pas-recupere' && c2.sansPdf.lien === 'https://v-tools.banc.invalid/inbox', 'D · sans PDF : la carte ne dit pas « pas encore récupéré » avec le lien vers l’outil : ' + JSON.stringify([c2.pdf, c2.sansPdf]));
+  ok(!c2.pdf && c2.sansPdf && c2.sansPdf.raison === 'outil-pas-recupere' && c2.sansPdf.lien === 'https://souk.banc.invalid/inbox', 'D · sans PDF : la carte ne dit pas « pas encore récupéré » avec le lien vers l’outil : ' + JSON.stringify([c2.pdf, c2.sansPdf]));
   const lot = RL.lignesRetoursLot(res);
   const l1 = lot.find((l) => l.tx === TX1) || {};
   ok(lot.length === 1 && l1.site === 'retour' && l1.ligne === L_PDF(TX1) && l1.via === 'kops' && l1.compte === 'acheteur_banc_un', '« Imprimer » : le retour de Kops pas proposé (seul, à part des ventes, avec SA ligne et SON compte), ou un retour sans PDF proposé : ' + JSON.stringify(lot.map((l) => [l.tx, l.site, l.ligne, l.compte])));

@@ -109,7 +109,7 @@ function ouVaAchat(t) {
 // l'écran, ou touchée), pour tous les appareils, puis s'efface en fondu.
 const titreAvecNouveau = (t, texte) => (t && t.nouveau ? <><MarqueNouveau genre="achats" id={String(t.cle)} t={Number(t.tCapte) > 0 ? Number(t.tCapte) : null} hote="[data-av-tuile]" className="av3-nouveau"/>{texte}</> : texte);
 const attrsNouveau = (t) => ({ ...(t && t.nouveau ? { 'data-av-nouveau': '1' } : {}), ...(t && t.outil ? { 'data-av-outil': t.outil } : {}) });
-// (21 déc., Julien : « Kops… ça vient exactement du même endroit ») L'achat lu sur Kops (ou V-Tools) est un achat Vinted : la MÊME liste,
+// (21 déc., Julien : « Kops… ça vient exactement du même endroit ») L'achat lu sur Kops est un achat Vinted : la MÊME liste,
 // l'outil dit en petit (« via Kops »), jamais une plateforme à part.
 // (21 déc., refonte d'Achats — « comme Revolut ») Le compte : sa photo de profil (16 px), son initiale sinon ; un compte Kops n'a pas
 // de photo Vinted lue ⇒ l'initiale. Jamais un identifiant brut.
@@ -824,8 +824,8 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const nouveauxLigne = nNouveaux > 0 ? <p className="av3-nouveaux-n" data-av-nouveaux={String(nNouveaux)}><span className="av3-nouveau-diode" aria-hidden="true"/>{tr('av3.nouveauxN', { n: nNouveaux })}</p> : null;
   const contenu0 = vue === 'retirer' ? contenuRetirer : vue === 'confirmer' ? contenuConfirmer : vue === 'termines' ? contenuFinalises : vue === 'annules' ? contenuAnnules : vue === 'retours' ? contenuRetours : contenuCours;
   // (22 déc.) Une source choisie sans aucun achat : une ligne le dit, avec le geste à faire (src/natif/ecrans/AchatsVitrine.jsx `sourceVide`).
-  const GESTE_SOURCE = { vinted: 'av3.sourceVide.vinted', leboncoin: 'achats.site.gesteLbc', vestiaire: 'achats.site.gesteVc', kops: 'av3.sourceVide.kops', vtools: 'av3.sourceVide.vtools' };
-  const ligneSourceVide = sourceVide ? <p className="av3-vide" role="status" data-av-source-vide={sourceVide}>{tr('av3.sourceVide.titre', { site: sourceVide === 'kops' ? 'Kops' : sourceVide === 'vtools' ? 'V-Tools' : nomPlateforme(sourceVide) })} {GESTE_SOURCE[sourceVide] ? tr(GESTE_SOURCE[sourceVide]) : ''}</p> : null;
+  const GESTE_SOURCE = { vinted: 'av3.sourceVide.vinted', leboncoin: 'achats.site.gesteLbc', vestiaire: 'achats.site.gesteVc', kops: 'av3.sourceVide.kops' };
+  const ligneSourceVide = sourceVide ? <p className="av3-vide" role="status" data-av-source-vide={sourceVide}>{tr('av3.sourceVide.titre', { site: sourceVide === 'kops' ? 'Kops' : nomPlateforme(sourceVide) })} {GESTE_SOURCE[sourceVide] ? tr(GESTE_SOURCE[sourceVide]) : ''}</p> : null;
   // (27 déc., « j'appuie sur des boutons, il se passe rien ») L'onglet touché s'allume TOUT DE SUITE ; sa liste, plus longue à dessiner, suit : en attendant, celle d'avant
   // reste telle quelle (les mêmes éléments : React n'y touche pas). `data-av3` dit la liste MONTRÉE.
   const vueLente = React.useDeferredValue(vue), montre = React.useRef(null), enAttente = vueLente !== vue && !!montre.current;

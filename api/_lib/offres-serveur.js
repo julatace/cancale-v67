@@ -362,7 +362,7 @@ export async function proprietaireVinted(compte) {
 }
 // (24 déc., compte-unique-tiers) LA RÈGLE, UNE SEULE FOIS : `chez` (ce que rend `proprietaireVinted`) ⇒ 'autre' (relié à UN
 // AUTRE compte VRM) · 'libre' (personne, ou ce compte VRM) · `undefined` (pas su). La porte des gestes (`decisionServeur`) et
-// les captures de Kops / V-Tools / Souk (api/_lib/tiers-comptes.js, par `decisionServeur` elle aussi) n'en ont pas d'autre.
+// les captures de Kops / Souk (api/_lib/tiers-comptes.js, par `decisionServeur` elle aussi) n'en ont pas d'autre.
 export const verdictCompteVinted = (owner, chez) => (chez === undefined ? undefined : (chez && chez !== String(owner) ? 'autre' : 'libre'));
 // (24 déc.) Un compte que l'outil tiers ne nomme que par son PSEUDO : les identifiants Vinted du registre qui portent
 // EXACTEMENT ce login (`eq.`, jamais `ilike` : un « _ » y serait un joker). [] = aucun ; `undefined` = pas su.

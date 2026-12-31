@@ -48,7 +48,7 @@ const bas = (x) => String(x == null ? '' : x).trim().toLowerCase();
 //  · `pub` : la publication des achats (src/achats/statsAchats.js) — un compte qui y a des achats est « lu » (N achats) ;
 //  · `vinted` : les comptes Vinted reliés à VRM (`vinted_accounts` : { vinted_user_id, login }) — absents de la publication ⇒
 //    « aucun achat lu » ; `null` = pas su (aucun ajouté) ;
-//  · `tiers` : les comptes vus par Kops ou V-Tools (src/kopsCapte.js `comptesDeLignesTiers` : { id, pseudo, via }) ; `null` = pas su.
+//  · `tiers` : les comptes vus par Kops (src/kopsCapte.js `comptesDeLignesTiers` : { id, pseudo, via }) ; `null` = pas su.
 // Un compte = une clé stable (site + nom en minuscules). Rend null quand la publication n'est pas lue.
 export function comptesAchat({ pub, vinted = null, tiers = null } = {}) {
   if (!pub || !Array.isArray(pub.L)) return null;
@@ -100,7 +100,6 @@ export function etapeParcours({ pub, ventes, reponse, comptes }) {
 export function gesteCompte(c) {
   if (!c) return '';
   if (c.via === 'kops') return 'kops';
-  if (c.via === 'vtools') return 'vtools';
   if (c.via === 'souk') return 'souk';   // (21 déc., ext. 5.753)
   if (c.site === 'vinted') return 'vinted';
   if (c.site === 'leboncoin') return 'leboncoin';

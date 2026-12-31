@@ -67,7 +67,7 @@ const srv = http.createServer((q, r) => {
       if (!m) { await ctx.close(); continue; }
       const nomInterdit = (s) => /^\s*(kops|extension|l[’']extension)\b/i.test(s) || /^\s*kops\s*$/i.test(s);
       const fautes = m.lignes.filter((l) => nomInterdit(l.lib) || /\bkops\b/i.test(l.lib)).map((l) => l.id + ':' + l.lib).concat(m.noms.filter((n) => /\bkops\b/i.test(n) || /^\s*l[’']extension\b/i.test(n)));
-      dit(fautes.length === 0 && /Kops/.test(m.bots) && /V-Tools/.test(m.bots), `${T} D2 aucune ligne ni carte nommée « Kops » ou « Extension » ; Kops en exemple sous les bots (${m.bots})`, fautes.join(' | '));
+      dit(fautes.length === 0 && /Kops/.test(m.bots) && !/V-?Tools/i.test(m.bots), `${T} D2 aucune ligne ni carte nommée « Kops » ou « Extension » ; Kops en exemple sous les bots (${m.bots})`, fautes.join(' | '));
       const ecarts = [];
       for (const l of m.lignes) for (const o of Object.keys(attendu[l.id] || {})) if (attendu[l.id][o] !== l.cases[o]) ecarts.push(`${l.id}/${o}: ${l.cases[o]} ≠ ${attendu[l.id][o]}`);
       dit(ecarts.length === 0 && m.lignes.every((l) => attendu[l.id]), `${T} D3 chaque case rendue = la règle du serveur (${m.lignes.length * 4} cases)`, ecarts.slice(0, 6).join(' | '));

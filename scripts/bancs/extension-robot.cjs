@@ -111,7 +111,7 @@ async function scene(nav, cfg, theme, photos) {
 // Tout ce qu'il dit pendant `ms`.
 async function ecouterDits(pg, ms) { const vus = new Set(), fin = Date.now() + ms; while (Date.now() < fin) { const e = await pg.evaluate(LIRE).catch(() => null); if (e && e.parle && e.dit) vus.add(e.dit); await pg.waitForTimeout(80); } return [...vus]; }
 async function sceneOutil(nav) {
-  // R8 (Julien : « tout ce qu'il capte sur Kops et VToolz ») : bonjour sur Kops, puis le bilan d'une lecture RANGÉE.
+  // R8 (Julien : « tout ce qu'il capte sur Kops ») : bonjour sur Kops, puis le bilan d'une lecture RANGÉE.
   const m = await P.monde({ url: 'https://kops.gg/purchases', store: { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } });
   const t = await P.ouvrir(nav, m, { largeur: 390, hauteur: 844, mobile: true, robot: true, url: 'https://kops.gg/purchases' });
   try {

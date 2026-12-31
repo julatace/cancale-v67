@@ -80,7 +80,7 @@ const MESURER = () => {
         await pg.evaluate(() => document.fonts && document.fonts.ready);
         await pg.waitForTimeout(700);   // l'animation d'entrée des cartes (0,5 s) finie
         const m = await pg.evaluate(MESURER);
-        await pg.locator('[data-offres-vtools]').screenshot({ path: path.join(SHOTS, `${lg}-${W}.png`) }).catch(() => {});
+        await pg.locator('[data-offres-vitrine]').screenshot({ path: path.join(SHOTS, `${lg}-${W}.png`) }).catch(() => {});
         dit(m.cartes.length >= 4 && m.cartes.every((c) => !c.manque), `${etq} chaque offre a son montant`, JSON.stringify(m.cartes.map((c) => c.offre)));
         const hors = m.cartes.filter((c) => !c.manque && (c.g < c.boiteG - 0.5 || c.d > c.boiteD + 0.5));
         dit(hors.length === 0, `${etq} P1 aucun prix ne dépasse de sa carte`, JSON.stringify(hors));

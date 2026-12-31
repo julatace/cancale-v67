@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-//  audit-ext-offres-vtools — L'EXCEPTION DE PALETTE DES OFFRES, DANS L'EXTENSION (21 déc. soir)
-//  Julien a choisi le style VTools (fond sombre, liseré vert d'eau, dégradé cyan→vert) pour l'écran des offres SEUL ; l'app le
-//  range sous [data-offres-vtools] (src/abonnement/choixForfait.css, audit-offres-finales V2). Le panneau l'emploie pour ses
+//  audit-ext-offres-vitrine — L'EXCEPTION DE PALETTE DES OFFRES, DANS L'EXTENSION (21 déc. soir)
+//  Julien a choisi le style de la vitrine (fond sombre, liseré vert d'eau, dégradé cyan→vert) pour l'écran des offres SEUL ; l'app le
+//  range sous [data-offres-vitrine] (src/abonnement/choixForfait.css, audit-offres-finales V2). Le panneau l'emploie pour ses
 //  propositions d'offre au-dessus — et SEULEMENT là :
-//   X1. toute règle CSS de l'extension qui porte une couleur VTools (#22D3EE, #34D399, #2DD4BF, #5EEAD4, leurs rgba, `--vf-*`)
-//       a CHAQUE sélecteur sous [data-offres-vtools] ;
-//   X2. chaque surface de proposition (carte, rangée) porte l'attribut `data-offres-vtools` dans le code qui la dessine ;
+//   X1. toute règle CSS de l'extension qui porte une couleur de la vitrine (#22D3EE, #34D399, #2DD4BF, #5EEAD4, leurs rgba, `--vf-*`)
+//       a CHAQUE sélecteur sous [data-offres-vitrine] ;
+//   X2. chaque surface de proposition (carte, rangée) porte l'attribut `data-offres-vitrine` dans le code qui la dessine ;
 //   X3. les prix du panneau (PRIX_OFFRES6) = ceux de api/_lib/plan-offres.js (une copie, jamais une autre valeur).
 //  `--mutation` : une règle hors portée, une surface sans l'attribut, un prix faux ⇒ rouge.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -28,13 +28,13 @@ function juger(fichiers, planOffres) {
       if (!VT.test(m[2])) continue;
       const sel = m[1].trim();
       if (/^@|keyframes|^(from|to|\d+%)$/.test(sel)) continue;
-      if (decouper(sel).some((x) => !x.includes('[data-offres-vtools]'))) horsPortee.push(`${nom}: ${sel.slice(0, 120)}`);
+      if (decouper(sel).some((x) => !x.includes('[data-offres-vitrine]'))) horsPortee.push(`${nom}: ${sel.slice(0, 120)}`);
     }
   }
-  res.push([horsPortee.length === 0, 'X1 chaque règle aux couleurs VTools est sous [data-offres-vtools]', horsPortee]);
+  res.push([horsPortee.length === 0, 'X1 chaque règle aux couleurs de la vitrine est sous [data-offres-vitrine]', horsPortee]);
   const b = fichiers['vrm-badge.js'] || '';
-  const carte = /class="vt6" data-offres-vtools data-upsell=/.test(b), rangee = /class="vt6-l" data-offres-vtools data-upsell=/.test(b);
-  res.push([carte && rangee, 'X2 la carte et la rangée de proposition portent data-offres-vtools', { carte, rangee }]);
+  const carte = /class="vt6" data-offres-vitrine data-upsell=/.test(b), rangee = /class="vt6-l" data-offres-vitrine data-upsell=/.test(b);
+  res.push([carte && rangee, 'X2 la carte et la rangée de proposition portent data-offres-vitrine', { carte, rangee }]);
   // (23 déc., Julien : « tout doit pouvoir se faire depuis l'extension ») : les prix ne sont plus RECOPIÉS dans le panneau —
   //    ils sont lus du serveur (`offre.prix`, textes de Stripe, `offreDeReponse` du fond), et aucun nombre d'euros n'est écrit.
   const bgx = fichiers['background.js'] || fs.readFileSync(path.join(__dirname, '..', 'vinted-sync-extension', 'background.js'), 'utf8');
@@ -56,8 +56,8 @@ for (const [ok, msg, d] of juger(lire(), PLAN)) { console.log(`${ok ? '✅' : '�
 if (process.argv.includes('--mutation')) {
   const base = lire();
   const MUT = [
-    ['un dégradé hors portée', (f) => Object.assign({}, f, { 'vrm-badge.js': f['vrm-badge.js'].replace('[data-offres-vtools] .vt6-cta {', '.vt6-cta {') })],
-    ['une rangée sans l’attribut', (f) => Object.assign({}, f, { 'vrm-badge.js': f['vrm-badge.js'].replace('class="vt6-l" data-offres-vtools data-upsell=', 'class="vt6-l" data-upsell=') })],
+    ['un dégradé hors portée', (f) => Object.assign({}, f, { 'vrm-badge.js': f['vrm-badge.js'].replace('[data-offres-vitrine] .vt6-cta {', '.vt6-cta {') })],
+    ['une rangée sans l’attribut', (f) => Object.assign({}, f, { 'vrm-badge.js': f['vrm-badge.js'].replace('class="vt6-l" data-offres-vitrine data-upsell=', 'class="vt6-l" data-upsell=') })],
     ['un prix faux', (f) => Object.assign({}, f, { 'vrm-badge.js': f['vrm-badge.js'].replace('const PRIX_OFFRES6 = { extension: 10,', 'const PRIX_OFFRES6 = { extension: 9,') })],
     ['le vert ailleurs dans le panneau', (f) => Object.assign({}, f, { 'vrm-ui.js': f['vrm-ui.js'] + '\n.carte .vu-plein { background: #2DD4BF; }\n' })],
   ];
@@ -66,5 +66,5 @@ if (process.argv.includes('--mutation')) {
     console.log(`${rouge ? '✅' : '❌'} mutation « ${nom} » ⇒ rouge`); if (!rouge) ko++;
   }
 }
-console.log(ko ? `\n❌ audit-ext-offres-vtools : ${ko} rouge(s)` : '\n✅ audit-ext-offres-vtools : vert');
+console.log(ko ? `\n❌ audit-ext-offres-vitrine : ${ko} rouge(s)` : '\n✅ audit-ext-offres-vitrine : vert');
 process.exit(ko ? 1 : 0);

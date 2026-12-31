@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // audit-achats-outil-notif — demandé par écrit par Julien, 27 déc. au soir : une notification sur son iPhone quand des achats NOUVEAUX sont lus sur
-// Kops ou V-Tools (« Kops : 8 nouveaux achats ajoutés »), une par série, jamais pour une mise à jour seule. EXÉCUTE la vraie route /api/push
+// Kops (« Kops : 8 nouveaux achats ajoutés »), une par série, jamais pour une mise à jour seule. EXÉCUTE la vraie route /api/push
 // ({ action: 'achats-outil' }) sur une base fausse, web-push intercepté, puis le VRAI background.js. Données inventées, aucun réseau. `--mutations`
 //   S1 huit achats rangés ⇒ UNE notification, au pluriel, toucher ⇒ Achats ; un seul ⇒ le singulier et SON article ;
 //   S2 redemandé, ou demandé par un 2e Chrome avec un achat de plus ⇒ seulement ce qui n'a pas été dit ;
 //   S3 rien de prouvé (identité absente de la ligne, lecture de plus de 24 h, autre outil) ⇒ rien ; ligne ou mémo illisible ⇒ 503, rien ;
 //   S4 réglage « Achats captés » : allumé par défaut, éteint ⇒ rien ; S5 cinq langues, titre ≤ 40 ;
 //   E1 première lecture de l'outil ⇒ muette ; E2 un achat de plus ⇒ noté, UN appel après une minute de calme ; E3 mise à jour seule ⇒ rien ;
-//   E4 lu pendant que la base ne répondait pas ⇒ dit une fois rangé ; E5 le serveur en panne ⇒ la note reste ; V-Tools : la même règle.
+//   E4 lu pendant que la base ne répondait pas ⇒ dit une fois rangé ; E5 le serveur en panne ⇒ la note reste ; Souk : la même règle.
 'use strict';
 require('./bancs/_garde-reseau.cjs'); require('./_horloge-notif.cjs');
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
@@ -51,14 +51,14 @@ if (process.argv.includes('--mutations')) {
     r = await appel({ outil: 't3', ids: IDS(10, 17) }); dit(r.code === 200 && !pushes.length, 'S2 redemandé ⇒ rien de plus', [r.corps, pushes]);
     set(`harvest_${A}_achats_tiers_t3`, { achats: Object.fromEntries([10, 11, 18].map((k) => achat(k))) }); r = await appel({ outil: 't3', ids: ['tx:9100000010', 'tx:9100000018'] });
     dit(pushes.length === 1 && /Kops : 1 nouvel achat ajouté/.test(pushes[0].title) && /Veste banc 18/.test(pushes[0].body), 'S1 S2 un achat de plus ⇒ le singulier, SON article, jamais ceux déjà dits', pushes); });
-  await partie('S1 V-Tools', async () => { prepare(3, 't2'); await appel({ outil: 't2', ids: IDS(10, 12) }); dit(pushes.length === 1 && /V-Tools : 3 nouveaux achats/.test(pushes[0].title), 'S1 V-Tools : la même règle', pushes); });
+  await partie('S1 Souk', async () => { prepare(3, 't4'); await appel({ outil: 't4', ids: IDS(10, 12) }); dit(pushes.length === 1 && /Souk : 3 nouveaux achats/.test(pushes[0].title), 'S1 Souk : la même règle', pushes); });
   await partie('S3', async () => { prepare(10); let r = await appel({ outil: 't3', ids: ['tx:9999999999', 'tx:9100000019', 'n’importe quoi'] }); dit(r.code === 200 && !pushes.length, 'S3 identité absente de la ligne, ou lue il y a deux jours ⇒ rien', [r.corps, pushes]);
     r = await appel({ outil: 'vinted', ids: IDS(10, 12) }); dit(r.code === 400 && !pushes.length, 'S3 un outil inconnu ⇒ refusé'); r = await appel({ outil: 't3', ids: [] }); dit(r.code === 200 && !pushes.length, 'S3 aucune identité neuve (mise à jour seule) ⇒ rien');
     panne.add('achats_tiers'); r = await appel({ outil: 't3', ids: IDS(10, 12) }); dit(r.code === 503 && !pushes.length, 'S3 la ligne ne se lit pas ⇒ 503, rien', [r.code, r.corps]);
     panne.clear(); panne.add('vrm_outil_dit'); r = await appel({ outil: 't3', ids: IDS(10, 12) }); dit(r.code === 503 && !pushes.length, 'S3 la mémoire ne se lit pas ⇒ 503, rien', [r.code, r.corps, pushes]); });
   await partie('S4', async () => { const X = await import('file://' + path.join(R, 'api', '_lib', 'notif-textes.js')); dit(X.FAMILLE_DE.achatsoutil === 'achatsoutil' && (X.FAMILLES.find((f) => f.id === 'achatsoutil') || {}).def === true, 'S4 réglage « Achats captés », allumé par défaut');
     prepare(3, 't3', { familles: { achatsoutil: false } }); await appel({ outil: 't3', ids: IDS(10, 12) }); dit(!pushes.length, 'S4 éteint ⇒ rien', pushes); });
-  await partie('S5', async () => { const X = await import('file://' + path.join(R, 'api', '_lib', 'fin-lot-textes.js')), l = ['fr', 'en', 'es', 'it', 'de'].flatMap((g) => [1, 8, 120].map((n) => X.redigerAchatsOutil({ outil: 't2', n, article: 'x'.repeat(200) }, g))); dit(l.every((t) => t && t.title.length <= 40 && t.body.length <= 90) && new Set(l.map((t) => t.title)).size === 15, 'S5 cinq langues, titre ≤ 40', l.map((t) => t.title.length)); });
+  await partie('S5', async () => { const X = await import('file://' + path.join(R, 'api', '_lib', 'fin-lot-textes.js')), l = ['fr', 'en', 'es', 'it', 'de'].flatMap((g) => [1, 8, 120].map((n) => X.redigerAchatsOutil({ outil: 't4', n, article: 'x'.repeat(200) }, g))); dit(l.every((t) => t && t.title.length <= 40 && t.body.length <= 90) && new Set(l.map((t) => t.title)).size === 15, 'S5 cinq langues, titre ≤ 40', l.map((t) => t.title.length)); });
 
   // ── L'extension : le vrai fond ──
   const { faireFond } = require(path.join(R, 'scripts', '_fond-vm.cjs')), OWNER = '11111111-1111-4111-8111-111111111111';
@@ -71,7 +71,7 @@ if (process.argv.includes('--mutations')) {
     E.lire = (l) => c.tiersRangerAchats(code, { achats: l.map(([tx, statut]) => ({ cle: 'tx:' + tx, tx, items: [], titre: 'Veste banc', statut: statut || 'En livraison', devise: 'EUR', nb: 1, prixC: 1000, source: 'api' })), complements: [], comptes: [], ecartes: {}, listes: [], ecartesIds: [] });
     E.note = async () => { await c._tiersNotifFil; await new Promise((r) => setTimeout(r, 15)); const m = (await c.chrome.storage.local.get('vrmTiersNotif')).vrmTiersNotif || {}; return (m[code] || {}).ids || []; };
     E.envoyer = (t) => c.tiersNotifEnvoyer(t); E.oublier = async (h) => { const x = await c.chrome.storage.local.get('vrmTiersAchats'), v = x.vrmTiersAchats; if (v[code]) v[code].debut = v[code].debut ? Date.now() - h * 3600e3 : 0; await c.chrome.storage.local.set({ vrmTiersAchats: v }); }; return E; };
-  for (const code of ['t3', 't2']) await partie('E ' + code, async () => { const E = mk(code), nom = code === 't3' ? 'Kops' : 'V-Tools';
+  for (const code of ['t3', 't4']) await partie('E ' + code, async () => { const E = mk(code), nom = code === 't3' ? 'Kops' : 'Souk';
     await E.lire([['9200000001'], ['9200000002']]); await E.lire([['9200000003']]); dit(!(await E.note()).length, `E1 ${nom} : la première lecture de l’outil (en plusieurs paquets) ne sonne pas`, await E.note());
     await E.oublier(2); await E.lire([['9200000001', 'À retirer']]); dit(!(await E.note()).length, `E3 ${nom} : une mise à jour seule ⇒ rien`, await E.note());
     await E.lire([['9200000004']]); await E.lire([['9200000005'], ['9200000004']]); const n = await E.note(); dit(n.join() === 'tx:9200000004,tx:9200000005', `E2 ${nom} : deux achats de plus ⇒ notés une fois`, n);

@@ -1,13 +1,13 @@
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-//  BANC — LE ROBOT DIT CE QUI EST LU SUR KOPS ET V-TOOLS (18 déc., ext. 5.700, `kopsrequetes` `kopsmessages`)
+//  BANC — LE ROBOT DIT CE QUI EST LU SUR KOPS ET SOUK (18 déc., ext. 5.700, `kopsrequetes` `kopsmessages`)
 //
 //  Julien, 18 déc. : « je n'ai pas le logo de l'extension, même le robot qui me dit qu'il capte les informations […] je
 //  veux qu'on puisse voir que c'est vraiment en train de capter les données ». Le VRAI fond (background.js en vm, pont
 //  `_pont-panneau.cjs`) range des achats, des comptes et des conversations INVENTÉS (dépôt public) ; ses totaux
 //  (`tiersDireTotaux`, ce que l'écriture a vraiment fait) partent vers le VRAI vrm-capte.js d'une fausse page kops.gg /
-//  v-tools.com, qui doit dire « Lu dans Kops : 2 comptes · 3 conversations · 3 achats », puis « C'est dans VRM ».
+//  souk.to, qui doit dire « Lu dans Kops : 2 comptes · 3 conversations · 3 achats », puis « C'est dans VRM ».
 //   T1  Kops : la phrase des totaux, attribut `data-totaux` = 2/3/3 ; nouvelles conversations dites ;
-//   T2  V-Tools : la même, « Lu dans V-Tools : … » ; (21 déc., 5.753) Souk aussi, « Lu dans Souk : … » ;
+//   T2  (21 déc., 5.753) Souk : la même, « Lu dans Souk : … » (30 déc. : l'ancien 2e outil retiré) ;
 //   T3  « pas su » (lecture ratée) ⇒ « — », jamais 0 ;
 //   T4  aucune navigation, aucun clic : l'adresse de la page ne change pas pendant tout le banc.
 //  Images : 390 (tactile) et 1512.  `--sortie=<dossier>`.
@@ -82,12 +82,11 @@ async function passe(nav, { code, hote, url, nom, largeur, hauteur, mobile, rate
   try {
     for (const [largeur, hauteur, mobile] of [[1512, 900, false], [390, 844, true]]) {
       await passe(nav, { code: 't3', url: 'https://kops.gg/purchases', nom: 'Kops', largeur, hauteur, mobile });
-      await passe(nav, { code: 't2', url: 'https://v-tools.com/mes-commandes', nom: 'V-Tools', largeur, hauteur, mobile });   // 5.753 : son nom écrit juste
       await passe(nav, { code: 't4', url: 'https://souk.to/app/transactions', nom: 'Souk', largeur, hauteur, mobile });   // 5.753 (`soukcapte`)
     }
     await passe(nav, { code: 't3', url: 'https://kops.gg/purchases', nom: 'Kops', largeur: 1512, hauteur: 900, mobile: false, rate: true });
     // T5 la carte « Lire Kops dans VRM ? » (tiers.html, fenêtre de l'icône) : « Autoriser » appelle chrome.permissions.request.
-    for (const [outil, scheme] of [['kops', 'dark'], ['vtools', 'light'], ['souk', 'dark']]) {
+    for (const [outil, scheme] of [['kops', 'dark'], ['kops', 'light'], ['souk', 'dark']]) {
       const ctx = await nav.newContext({ viewport: { width: 380, height: 560 }, colorScheme: scheme });
       const pg = await ctx.newPage();
       await pg.addInitScript(() => { window.__demandes = []; window.chrome = { runtime: { id: 'ext-banc', lastError: null, getURL: (x) => x, sendMessage: (m, cb) => { if (cb) cb({ ok: true }); } },

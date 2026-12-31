@@ -51,10 +51,10 @@ const J = 86400e3;
 const site = (etat) => ({ etat, n: 1 });
 const FAITS4 = { vinted: [0, 1, 2, 3].map((i) => ({ uid: String(9000 + i), login: 'vendeur' + i, pro: false })),
   sites: { vinted: site('relie'), leboncoin: site('pasrelie'), vestiaire: site('pasrelie'), ebay: site('pasrelie') },
-  outils: { kops: { etat: 'jamais' }, vtools: { etat: 'jamais' } }, ext: 'ok', telephone: false, inscritLe: MAINT - 90 * J,
+  outils: { kops: { etat: 'jamais' } }, ext: 'ok', telephone: false, inscritLe: MAINT - 90 * J,
   prixAchat: { connus: 5, total: 5 }, plateformes: [], langue: 'fr', usage: { compta: 3 } };
 // (26 déc., <robot-parle-vrai>) Il ne pousse plus un bravo : la PREMIÈRE semaine, où trouver ce qui vient d'être relié.
-const FAITSK = { ...FAITS4, vinted: FAITS4.vinted.slice(0, 1), outils: { kops: { etat: 'relie', achats: 12 }, vtools: { etat: 'jamais' } }, inscritLe: MAINT - 2 * J };
+const FAITSK = { ...FAITS4, vinted: FAITS4.vinted.slice(0, 1), outils: { kops: { etat: 'relie', achats: 12 } }, inscritLe: MAINT - 2 * J };
 const LU = MAINT - 75 * 3600e3;
 const ENTREE = { comptes: [{ uid: '9000', login: 'vendeur0', lu: LU, achats: LU }] };
 const MEMO_VU = { v: 1, vu: { [`lecture-arretee|${LU}`]: MAINT - 3600e3 } };

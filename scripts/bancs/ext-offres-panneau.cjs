@@ -202,8 +202,8 @@ async function panneau(nav, { offre, plan, site, scheme, largeur, hauteur, mobil
         cartePasser: q('.of6-carte [data-offre-passer]').filter(vis).length, cartePlein: q('.of6-carte .vu-plein').length,
         upsells: q('[data-upsell]').filter(vis).filter((e) => !e.closest('[data-upsell-feuille]')).map((e) => [e.getAttribute('data-upsell'), e.hasAttribute('data-upsell-rangee') ? 'rangee' : 'carte', e.getAttribute('data-upsell-cible') || '']),
         ctas: q('[data-vf-plein]').filter(vis).filter((e) => !e.closest('[data-upsell-feuille]')).length,
-        // Le dégradé et le liseré VTools : SEULEMENT sous [data-offres-vtools] (rendu, pas le texte du code).
-        vtHors: q('*').filter((e) => !e.closest('[data-offres-vtools]')).filter((e) => { const st = getComputedStyle(e); return /rgba?\((34, 211, 238|52, 211, 153|45, 212, 191)/.test(st.backgroundImage + st.backgroundColor + st.boxShadow + st.color + st.borderColor); }).map((e) => e.className || e.tagName).slice(0, 5),
+        // Le dégradé et le liseré de la vitrine : SEULEMENT sous [data-offres-vitrine] (rendu, pas le texte du code).
+        vtHors: q('*').filter((e) => !e.closest('[data-offres-vitrine]')).filter((e) => { const st = getComputedStyle(e); return /rgba?\((34, 211, 238|52, 211, 153|45, 212, 191)/.test(st.backgroundImage + st.backgroundColor + st.boxShadow + st.color + st.borderColor); }).map((e) => e.className || e.tagName).slice(0, 5),
         // Un texte d'aide de champ se lit en entier (mesuré dans la police du champ).
         aidesCoupees: q('input[placeholder], textarea[placeholder]').filter(vis).filter((e) => { const st = getComputedStyle(e); const c = document.createElement('canvas').getContext('2d'); c.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; e.__m = [Math.round(c.measureText(e.placeholder).width), e.clientWidth, st.paddingLeft, st.paddingRight, st.width]; return c.measureText(e.placeholder).width > e.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) + 1; }).map((e) => e.placeholder + ' ' + JSON.stringify(e.__m)),
         offresTete: q('[data-offres]').filter(vis).filter((e) => !e.closest('[data-volet-conv]')).length,
@@ -242,7 +242,7 @@ function jugerPanneau(nomS, sc, offre, p, tag) {
     dit(l.kopsErreur === 0, `${tag} ${k} : aucune erreur montrée`, l.kopsErreur);
     dit(!l.aidesCoupees.length, `${tag} ${k} : chaque texte d’aide de champ se lit en entier`, l.aidesCoupees);
     dit(l.upsells.length <= 1, `${tag} ${k} : au plus UNE proposition d’offre au-dessus`, l.upsells);
-    dit(!l.vtHors.length, `${tag} ${k} : le dégradé VTools ne vit que sous [data-offres-vtools]`, l.vtHors);
+    dit(!l.vtHors.length, `${tag} ${k} : le dégradé de la vitrine ne vit que sous [data-offres-vitrine]`, l.vtHors);
     dit(!l.capsules.length, `${tag} ${k} : aucune capsule (rayon 12 / 10)`, l.capsules);
     dit(!l.choisisSansDiode.length, `${tag} ${k} : un filtre choisi = tuile + diode (ou mot souligné à l’ordinateur), jamais un aplat`, l.choisisSansDiode);
     { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(l.fond || ''); const lum = m ? (+m[1] + +m[2] + +m[3]) / 3 : null; const clair = /-light-/.test(tag + '-');
@@ -357,7 +357,7 @@ function prouver() {
     ['prix pas su écrit « 0 € »', 'vrm-badge.js', "return t; };\n  const UPSELL6", "return t || '0 €'; };\n  const UPSELL6", false],
     ['l’Accueil nomme une autre offre', 'vrm-badge.js', "const NOM_OFFRE = { gratuit: 'of_gratuit', extension: 'of_extension',", "const NOM_OFFRE = { gratuit: 'of_gratuit', extension: 'of_pro',", false],
     ['deux offres sur un écran', 'vrm-badge.js', "const u = UPSELL6[raison]; if (!u || upsell6Vu) return ''; upsell6Vu = true;", "const u = UPSELL6[raison]; if (!u) return '';", false],
-    ['le dégradé VTools hors de son écrin', 'vrm-badge.js', '  .vt6-voile .vt6 { max-width: none !important; }', '  .vt6-voile .vt6 { max-width: none !important; }\n  .carte .vu-plein { background-image: linear-gradient(90deg, #22D3EE, #34D399) !important; }', false],
+    ['le dégradé de la vitrine hors de son écrin', 'vrm-badge.js', '  .vt6-voile .vt6 { max-width: none !important; }', '  .vt6-voile .vt6 { max-width: none !important; }\n  .carte .vu-plein { background-image: linear-gradient(90deg, #22D3EE, #34D399) !important; }', false],
   ];
   for (const [nom, fichier, avant, apres, fondSeul] of MUT) {
     const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'ext-offres-mut-'));

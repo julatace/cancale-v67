@@ -319,10 +319,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Kops: Preise und Stornierte, von selbst gelesen', 'Öffne Kops, egal welche Seite: deine Käufe folgen.'],
   },
   'achats-outil-notif': {
-    en: ['Kops and V-Tools: one notification per batch', 'And every captured purchase stays lit until you see it.'],
-    es: ['Kops y V-Tools: una notificación por serie', 'Y cada compra captada se ilumina hasta que la veas.'],
-    it: ['Kops e V-Tools: una notifica per serie', 'E ogni acquisto rilevato resta acceso finché non lo vedi.'],
-    de: ['Kops und V-Tools: eine Mitteilung pro Serie', 'Und jeder erfasste Kauf leuchtet, bis du ihn siehst.'],
+    en: ['Kops: one notification per batch', 'And every captured purchase stays lit until you see it.'],
+    es: ['Kops: una notificación por serie', 'Y cada compra captada se ilumina hasta que la veas.'],
+    it: ['Kops: una notifica per serie', 'E ogni acquisto rilevato resta acceso finché non lo vedi.'],
+    de: ['Kops: eine Mitteilung pro Serie', 'Und jeder erfasste Kauf leuchtet, bis du ihn siehst.'],
   },
   'cases-achats-ventes': {
     en: ['Collected, disputes, cancelled: a tab each', 'Purchases and Sales, in VRM and in the extension.'],
@@ -1723,10 +1723,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Angebot angenommen, nicht bezahlt: Erinnerung', 'Frist, Nachrichten und Bedingungen, hier.'],
   },
   'vtools-souk': {
-    en: ['Souk and V-Tools read like Kops', 'Accounts, purchases and messages, with the €20 plan.'],
-    es: ['Souk y V-Tools leídos como Kops', 'Cuentas, compras y mensajes, con la oferta de 20 €.'],
-    it: ['Souk e V-Tools letti come Kops', 'Account, acquisti e messaggi, con l’offerta da 20 €.'],
-    de: ['Souk und V-Tools wie Kops gelesen', 'Konten, Käufe und Nachrichten, mit dem 20-€-Angebot.'],
+    en: ['Souk read like Kops', 'Accounts, purchases and messages, with the €20 plan.'],
+    es: ['Souk leído como Kops', 'Cuentas, compras y mensajes, con la oferta de 20 €.'],
+    it: ['Souk letto come Kops', 'Account, acquisti e messaggi, con l’offerta da 20 €.'],
+    de: ['Souk wie Kops gelesen', 'Konten, Käufe und Nachrichten, mit dem 20-€-Angebot.'],
   },
   'publier-masse': {
     en: ['Bulk listing, everything saved', 'Photos, items, listings, online: pick up where you were.'],
@@ -2275,10 +2275,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Deine Anzeigen neu gelesen, ohne zu surfen', 'Ein offener Tab genügt: Vinted, Vestiaire, Leboncoin.'],
   },
   'compte-ajoute-anim': {
-    en: ['An account added, its photo shown big', 'VRM, the extension, Kops or V-Tools: an animation announces it.'],
-    es: ['Una cuenta añadida, su foto en grande', 'VRM, la extensión, Kops o V-Tools: una animación lo anuncia.'],
-    it: ['Un account aggiunto, la sua foto in grande', 'VRM, l’estensione, Kops o V-Tools: un’animazione lo annuncia.'],
-    de: ['Ein Konto hinzugefügt, sein Foto groß', 'VRM, die Erweiterung, Kops oder V-Tools: eine Animation zeigt es an.'],
+    en: ['An account added, its photo shown big', 'VRM, the extension, Kops: an animation announces it.'],
+    es: ['Una cuenta añadida, su foto en grande', 'VRM, la extensión, Kops: una animación lo anuncia.'],
+    it: ['Un account aggiunto, la sua foto in grande', 'VRM, l’estensione, Kops: un’animazione lo annuncia.'],
+    de: ['Ein Konto hinzugefügt, sein Foto groß', 'VRM, die Erweiterung, Kops: eine Animation zeigt es an.'],
   },
   'publier-lbc-appris': {
     en: ['Publish on Leboncoin, learned from you', 'One tap, then each step ticked until the listing is seen.'],
@@ -3235,10 +3235,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Zuverlässigere Automatiken der Erweiterung', 'Favoriten, Angebote, Preissenkungen, Neueinstellen: nichts hängt mehr.'],
   },
   'comptes-par-mails': {
-    en: ['Your accounts seen in your emails', 'Connect them with the extension, Kops or VTools, in one tap.'],
-    es: ['Tus cuentas vistas en tus correos', 'Conéctalas con la extensión, Kops o VTools, de un toque.'],
-    it: ['I tuoi account visti nelle email', 'Collegali con l’estensione, Kops o VTools, con un tocco.'],
-    de: ['Deine Konten aus deinen E-Mails', 'Verbinde sie mit der Erweiterung, Kops oder VTools, mit einem Tipp.'],
+    en: ['Your accounts seen in your emails', 'Connect them with the extension or Kops, in one tap.'],
+    es: ['Tus cuentas vistas en tus correos', 'Conéctalas con la extensión o Kops, de un toque.'],
+    it: ['I tuoi account visti nelle email', 'Collegali con l’estensione o Kops, con un tocco.'],
+    de: ['Deine Konten aus deinen E-Mails', 'Verbinde sie mit der Erweiterung oder Kops, mit einem Tipp.'],
   },
   'stock-sans-vendus': {
     en: ['Stock no longer suggests sold items', 'To ship with its slot; once shipped, it leaves alone.'],

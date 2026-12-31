@@ -200,7 +200,7 @@ import { illimiteOuvertAuxClients, planDeLAbonnement, plateformeDansOffre, proch
 // (20 déc., offres 10/15/20) Le plan effectif, les quotas du Gratuit, l'essai sans carte, l'offre de lancement : api/_lib/offres-serveur.js.
 import { routeAutomatismes } from './_lib/automatismes.js';   // (21 déc.) Gratuit et Extension : les réglages des automatismes, par le serveur
 import { routeLignesGeste, routeCommandeEtat } from './_lib/lignes-geste.js';
-import { routeLignesTiers } from './_lib/tiers-comptes.js';   // (24 déc.) Kops / V-Tools / Souk : un compte Vinted = un compte VRM, par la porte des gestes   // (21 déc.) Gratuit et Extension : les lignes d'un geste, par le serveur
+import { routeLignesTiers } from './_lib/tiers-comptes.js';   // (24 déc.) Kops / Souk : un compte Vinted = un compte VRM, par la porte des gestes   // (21 déc.) Gratuit et Extension : les lignes d'un geste, par le serveur
 import { placesOffreDe, libererPlace, quotasSimules } from './_lib/offres-serveur.js';
 import { vueDemandee, appliquerVoirComme, ligneSimulee, MESSAGE_REFUS_VOIR_COMME } from './_lib/voir-comme.js';   // (23 déc.) « Voir comme », propriétaire seul   // (21 déc., premier lancement) libérer la place d'un compte Vinted
 import { reponseLiberation } from './_lib/places-offre.js';
@@ -1726,7 +1726,7 @@ async function portail(req, res) {
 // abonnement Stripe (`vrm_plateforme_solo`, `_le`) ; le webhook la recopie dans `abonnements.comptes_vendeurs`.
 //   · l'abonnement est le sien (client relu chez Stripe) et c'est un Solo sûr ;
 //   · premier choix libre, puis un changement tous les 30 jours (dit avec la date).
-// Rien n'est lu des comptes : TOUS ses comptes de la plateforme vendent (Kops et V-Tools = Vinted).
+// Rien n'est lu des comptes : TOUS ses comptes de la plateforme vendent (Kops = Vinted).
 const RIEN_CHANGE = "rien n'a changé, rien n'a été prélevé";
 async function compteVendeur(req, res) {
   const u = await utilisateurDe(req);
