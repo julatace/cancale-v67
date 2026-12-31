@@ -27,9 +27,9 @@ export function LigneReseau({ uid = '', etat = 'hors', texte = '', action = null
   const hors = etat === 'hors';
   const [x, setX] = React.useState(gauche);
   React.useLayoutEffect(() => {
+    const f = () => setX(gauche()); f();   // (la copie d'avant l'app aussi : sa zone d'écran n'est dans la page qu'après ce rendu)
     if (dansLaCopie) return undefined;
-    const root = document.documentElement; root.setAttribute('data-ligne-reseau', '');
-    const f = () => setX(gauche()); f(); window.addEventListener('resize', f);
+    const root = document.documentElement; root.setAttribute('data-ligne-reseau', ''); window.addEventListener('resize', f);
     let ro = null; try { const m = document.querySelector('.vrm-main'); if (m) { ro = new ResizeObserver(f); ro.observe(m); } } catch (_) {}
     return () => { root.removeAttribute('data-ligne-reseau'); window.removeEventListener('resize', f); try { if (ro) ro.disconnect(); } catch (_) {} };
   }, [dansLaCopie]);

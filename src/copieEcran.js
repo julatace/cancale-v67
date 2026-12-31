@@ -95,7 +95,9 @@ export const MAX_FEUILLES = 400;
 // d'hier disait) : posés par l'app, ils manquaient à la copie peinte AVANT elle (mesuré à 1512 sur Argent : le titre et les
 // rangées 8 à 12 px plus serrés, puis tout descendait de 21 px à l'arrivée de l'app, CLS 0,054). La copie les retient ;
 // `poserDrapeauxCopie` les pose avant de peindre (l'app les réévalue ensuite d'elle-même).
-const RE_DRAPEAU = /^data-vrm-[\w-]{1,40}$/;
+// (31 déc., v19) `data-design` aussi : posé par l'app, il manquait à la copie peinte avant elle — des règles entières (src/designV2/*.css) ne
+// s'appliquaient pas encore (« Saint-Malo · Casier Gare » 7 px trop bas, puis remis en place à l'arrivée de l'app).
+const RE_DRAPEAU = /^data-(vrm-(?!boot|clavier|preparations)[\w-]{1,40}|design)$/;
 export function drapeauxRacineDe(doc = (typeof document !== 'undefined' ? document : null)) {
   const lire = (el) => { const o = {}; try { for (const a of el ? el.attributes : []) if (RE_DRAPEAU.test(a.name) && String(a.value).length <= 40) o[a.name] = a.value; } catch (_) {} return o; };
   return doc ? { html: lire(doc.documentElement), body: lire(doc.body) } : null;

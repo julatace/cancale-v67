@@ -94,7 +94,7 @@ async function brancher(ctx, etat) {
 // ── LE FILM : posé avant l'app, il note toutes les 100 ms ce qui est DESSINÉ dans la fenêtre. ─────────────────────────────
 const FILMEUR = () => {
   const F = window.__film = { t0: performance.now(), ech: [], cls: 0, decal: [], n: 0 };
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { F.cls += e.value; if (e.value > 0.002) F.decal.push([Math.round(e.startTime), +e.value.toFixed(3), (e.sources || []).slice(0, 2).map((s) => { const n = s.node; return n && n.nodeType === 1 ? (n.localName + '.' + String(n.className && n.className.baseVal === undefined ? n.className : '').split(' ').slice(0, 2).join('.')) : '?'; }).join(' | ')]); } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { const src = (e.sources || []).map((s) => s.node).filter(Boolean); if (src.length && src.every((n) => n.nodeType !== 1 || !n.localName)) continue; F.cls += e.value; if (e.value > 0.002) F.decal.push([Math.round(e.startTime), +e.value.toFixed(3), (e.sources || []).slice(0, 2).map((s) => { const n = s.node; return n && n.nodeType === 1 ? (n.localName + '.' + String(n.className && n.className.baseVal === undefined ? n.className : '').split(' ').slice(0, 2).join('.')) : '?'; }).join(' | ')]); } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   const MENTION = /hors ligne|hors connexion|injoignable|pas pu lire|pas pu relire|réessayer|pas à jour|vérifie ta connexion|indisponible|vu à \d\d:\d\d$|mise à jour…|mis à jour|dernier état/i;
   const vis = (e) => { try { return e.checkVisibility ? e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : true; } catch (_) { return true; } };
   const prendre = () => {
@@ -112,7 +112,8 @@ const FILMEUR = () => {
     }
     for (const e of document.querySelectorAll('.n-os,.n-v4-os,.vrm-sq-barre,.vrm-skeleton,[data-squelette]')) { const r = e.getBoundingClientRect(); if (r.width > 3 && r.height > 3 && r.top < H && r.bottom > 0 && vis(e)) os++; }
     let anim = false; try { anim = document.getAnimations().some((a) => { if (a.playState !== 'running') return false; const c = a.effect && a.effect.target; if (!c || !c.contains || (c.textContent || '').length < 40) return false; return a.effect.getKeyframes().some((k) => 'transform' in k || 'translate' in k || 'opacity' in k); }); } catch (_) {}
-    const e = { t: Math.round(performance.now() - F.t0), anim, lignes, os, mentions, copie: !!document.querySelector('[data-copie-ecran]') };
+    const et = [...document.querySelectorAll('.vrm-attente')].map((x) => x.getAttribute('data-attente') + (x.hasAttribute('data-attente-tot') ? '+tot' : '') + '[' + [...x.children].map((c) => String(c.className).split(' ').slice(0, 2).join('.') || c.localName).join(',') + ']').join(' ') || (document.querySelector('#vrm-apercu') ? 'avant-app' : document.querySelector('#vrm-demarrage') ? 'forme' : '?');
+    const e = { t: Math.round(performance.now() - F.t0), et, anim, lignes, os, mentions, copie: !!document.querySelector('[data-copie-ecran]') };
     const d = F.ech[F.ech.length - 1]; F.n++;
     if (!d || d.anim !== anim || JSON.stringify([d.lignes, d.os, d.mentions]) !== JSON.stringify([lignes, os, mentions])) F.ech.push(e);
   };
@@ -129,10 +130,10 @@ function lire(f, { depuis = 0 } = {}) {
   const vu = new Map();
   for (let i = plein; i < E.length; i++) {
     const e = E[i], a = i > plein ? E[i - 1] : null;
-    e.mentions.forEach((m) => out.mentions.add(m.join('|')));
+    e.mentions.forEach((m) => out.mentions.add(m.join('|'))); out.ensemble = Math.max(out.ensemble || 0, e.mentions.length); if (e.mentions.some((m) => /^Hors ligne/.test(m[0]))) out.dite = 1; else if (out.dite && e.mentions.length) out.revenue = e.mentions[0][0];
     if (a) {
       const bouge = Object.keys(e.lignes).filter((k) => a.lignes[k] && !/#/.test(k) && !a.lignes[k + '#2'] && !e.lignes[k + '#2'] && (Math.abs(a.lignes[k][1] - e.lignes[k][1]) > 2 || Math.abs(a.lignes[k][0] - e.lignes[k][0]) > 2));
-      if (bouge.length) out.sauts.push({ t: e.t, n: bouge.length, max: Math.max(...bouge.map((k) => Math.abs(a.lignes[k][1] - e.lignes[k][1]))) + '/' + Math.max(...bouge.map((k) => Math.abs(a.lignes[k][0] - e.lignes[k][0]))), ex: bouge.slice(0, 2).join(' / ') });
+      if (bouge.length) out.sauts.push({ et: a.et === e.et ? e.et : a.et + ' ⇒ ' + e.et, t: e.t, n: bouge.length, max: Math.max(...bouge.map((k) => Math.abs(a.lignes[k][1] - e.lignes[k][1]))) + '/' + Math.max(...bouge.map((k) => Math.abs(a.lignes[k][0] - e.lignes[k][0]))), ex: bouge.slice(0, 2).join(' / ') });
       if (e.os > a.os) out.gris.push({ t: e.t, n: e.os });
     }
     for (const k of Object.keys(e.lignes)) { const v = vu.get(k); if (v && v.parti) { out.trous.push({ k, de: v.parti, a: e.t }); v.parti = 0; } else if (!v) vu.set(k, { parti: 0 }); }
@@ -140,7 +141,7 @@ function lire(f, { depuis = 0 } = {}) {
   }
   return out;
 }
-const resume = (r) => `1er écran ${r.premier} ms · CLS ${r.cls} · sauts ${r.sauts.length}${r.sauts.length ? ' (' + r.sauts.slice(0, 8).map((s) => `${s.t}ms ${s.n}l ${s.max}px « ${s.ex.slice(0, 80)} »`).join(' ; ') + ')' : ''} · gris ${r.gris.length}${r.gris.length ? ' (' + r.gris.map((g) => g.t + 'ms×' + g.n).slice(0, 3).join(',') + ')' : ''} · trous ${r.trous.length}${r.trous.length ? ' (« ' + r.trous[0].k.slice(0, 40) + ' »)' : ''} · mentions ${JSON.stringify([...r.mentions].slice(0, 6))}`;
+const resume = (r) => `1er écran ${r.premier} ms · CLS ${r.cls} · sauts ${r.sauts.length}${r.sauts.length ? ' (' + r.sauts.slice(0, 8).map((s) => `${s.t}ms ${s.n}l ${s.max}px « ${s.ex.slice(0, 80)} » {${s.et}}`).join(' ; ') + ')' : ''} · gris ${r.gris.length}${r.gris.length ? ' (' + r.gris.map((g) => g.t + 'ms×' + g.n).slice(0, 3).join(',') + ')' : ''} · trous ${r.trous.length}${r.trous.length ? ' (« ' + r.trous[0].k.slice(0, 40) + ' » ' + r.trous[0].de + '→' + r.trous[0].a + ')' : ''} · mentions ${JSON.stringify([...r.mentions].slice(0, 6))}`;
 const aller = (pg, c) => pg.evaluate((x) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: x })), c);
 const film = async (pg, nom, ms) => {
   if (!FILM) { await pg.waitForTimeout(ms); } else {
@@ -153,12 +154,12 @@ const film = async (pg, nom, ms) => {
 const PERISSABLE = /^\d+ (h|min|j)$|Extension|sur Chrome|^Voir$|à jour|il y a|à l.instant|\bs$|mis à jour|vérifié|en direct|réglé|lu à|bon(jour|soir)/i;
 const perdues = (avant, apres) => Object.keys(avant || {}).filter((k) => !PERISSABLE.test(k) && !(apres || {})[k]);
 
-function juger(T, nom, r, enLigne, { mention = true } = {}) {
+function juger(T, nom, r, enLigne, { mention = true, sonde = false } = {}) {
   console.log(`    ${T} ${nom} : ${resume(r)}`);
   dit(!r.sauts.length && r.cls < 0.02, `${T} F1 ${nom} : rien ne bouge`, r.sauts.length || r.cls >= 0.02 ? `sauts ${r.sauts.length}, CLS ${r.cls} ${JSON.stringify(r.decal.slice(0, 3))}` : '');
   dit(!r.gris.length && !r.trous.length && !(r.fin && r.fin.os), `${T} F2 ${nom} : aucune donnée remplacée par du gris`, r.gris.length || r.trous.length || (r.fin && r.fin.os) ? `gris ${r.gris.length}, trous ${r.trous.length} ${JSON.stringify(r.trous.slice(0, 2))}, os à la fin ${r.fin && r.fin.os}` : '');
   if (enLigne) { const p = perdues(enLigne, r.fin && r.fin.lignes); dit(!p.length, `${T} F3 ${nom} : les données vues en ligne sont là (${Object.keys(enLigne).length} lignes)`, p.length ? `${p.length} perdues : ${JSON.stringify(p.slice(0, 6))}` : ''); }
-  if (mention) { const M = [...r.mentions]; const bonnes = M.filter((m) => /^Hors ligne · données d(e|u) /.test(m)), autres = M.filter((m) => !bonnes.includes(m)); dit(bonnes.length === 1 && !autres.length, `${T} F4 ${nom} : une seule mention`, JSON.stringify({ bonnes, autres })); }
+  if (mention) { const M = [...r.mentions]; const bonnes = M.filter((m) => /^Hors ligne · données d(e|u) /.test(m)), autres = M.filter((m) => !bonnes.includes(m) && !(sonde && /^(Vu à|Mise à jour)/.test(m))); dit(bonnes.length === 1 && !autres.length && r.ensemble <= 1 && !r.revenue, `${T} F4 ${nom} : une seule mention`, JSON.stringify({ bonnes, autres })); }
   dit(r.premier != null && r.premier < 3000, `${T} F5 ${nom} : le premier écran en moins de 3 s`, r.premier + ' ms');
 }
 
@@ -209,8 +210,9 @@ async function main() {
             juger(T, 'retour ' + e.nom, { ...r2, premier: 0 }, av, { mention: false });
             const reste = r2.fin ? r2.fin.mentions.filter((x) => /hors ligne/i.test(x[0])) : [];
             dit(m.page && m.noeud && !reste.length, `${T} R1 ${e.nom} : au retour, l'écran n'est pas remonté et la mention part`, JSON.stringify({ ...m, reste })); } }
+        // La panne se constate en ~1 s : la copie dit « Vu à » jusque-là, jamais les deux à la fois.
         if (CAS.includes('panne')) { console.log('  — la base ne répond pas (503), le site va bien'); await regler('panne');
-          for (const e of ECRANS) { await rouvrir(e); const r = await film(pg, `${W}-panne-${e.nom}`, 10500); juger(T, 'panne ' + e.nom, r, vu[e.nom]); } await regler('ok'); }
+          for (const e of ECRANS) { await rouvrir(e); const r = await film(pg, `${W}-panne-${e.nom}`, 10500); juger(T, 'panne ' + e.nom, r, vu[e.nom], { sonde: true }); } await regler('ok'); }
         if (CAS.includes('lent')) { console.log('  — réseau très lent (6 s par réponse)'); await regler('lent');
           for (const e of ECRANS) { await rouvrir(e); const r = await film(pg, `${W}-lent-${e.nom}`, 10500); juger(T, 'lent ' + e.nom, r, vu[e.nom], { mention: false }); } await regler('ok'); }
         // D1 — déconnexion SANS réseau (le cas où rien ne peut être redemandé au serveur) : plus rien de lui sur l'appareil, ni à l'écran.

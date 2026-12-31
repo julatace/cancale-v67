@@ -6166,7 +6166,9 @@ const lireStatutBouton = () => _statutBouton;
 const SYNC_PROBLEME = new Set(['error', 'refus']);
 function BoutonSync({ ouvert, onBasculer }) {
   const syncStatus = React.useSyncExternalStore(abonnerStatutBouton, lireStatutBouton);
+  const horsLigneSync = useHorsLigneEtat();   // (31 déc., v19) hors ligne, « Pas enregistré » serait une 2e mention (et poussait le pied de la colonne de 40 px)
   if (!SYNC_PROBLEME.has(syncStatus) && !ouvert) return null;
+  if (horsLigneSync && syncStatus === 'error' && !ouvert) return null;
   // (27 déc.) Gratuit / sans abonnement : la base n'écrit rien par règle, ce n'est pas une panne — un nouveau lisait « Pas enregistré »
   // en permanence dans sa colonne (la pastille d'envoi se tait déjà pareil).
   if (lectureSeuleActive() && !ouvert) return null;
@@ -32089,6 +32091,10 @@ const PROPRIO_ESSAIS_MS = [0, 1500, 4000];
 const _ecoutesProprio = new Set();
 function _annoncerProprio() { [..._ecoutesProprio].forEach((f) => { try { f(); } catch (_) {} }); }
 async function lireProprietaireServeur() {
+  // (31 déc., v19) HORS LIGNE, trois essais ne servent à rien : la DERNIÈRE réponse lue de CE compte tout de suite (affichage seul, aucune
+  // écriture ne part), relue au retour. Avant : la colonne de l'ordinateur restait vide 5,5 s, puis « eBay » et « Propriétaire » partaient.
+  if (horsLigneMaintenant()) { PROPRIO_ETAT.horsLigne = true; const uid = (AUTH.user && AUTH.user.id) || ''; let m = proprietaireMemorise(uid);
+    if (m === null) { const e = etatHorsLigne(), a = e && e.uid === uid && e.abo; if (a && typeof a.proprietaire === 'boolean') m = a.proprietaire; } return m === null ? false : m; }
   try {
     const r = await fetch('/api/compte?mode=proprietaire', { headers: enTeteSession(), cache: 'no-store' });
     if (r.ok) { const j = await r.json().catch(() => null); if (j && j.ok === true && typeof j.proprietaire === 'boolean') return j.proprietaire; }
@@ -32110,7 +32116,7 @@ function lireProprietaire() {
       if (PROPRIO_ETAT.uid !== uid) return proprietaireMemorise(uid);
       if (typeof v === 'boolean') {
         PROPRIO_ETAT.v = v;
-        try { localStorage.setItem(cleProprioVu(uid), v ? '1' : '0'); } catch (_) {}
+        if (!horsLigneMaintenant()) { try { localStorage.setItem(cleProprioVu(uid), v ? '1' : '0'); } catch (_) {} }   // seule une réponse du serveur s'écrit
         return v;
       }
     }
@@ -32131,6 +32137,8 @@ function relireProprietaire() {
 // La lecture repart quand le réseau revient ou que l'app revient au premier plan, si rien n'a été LU.
 if (typeof window !== 'undefined') {
   const relire = () => { const uid = (AUTH.user && AUTH.user.id) || ''; if (uid && !(PROPRIO_ETAT.uid === uid && typeof PROPRIO_ETAT.v === 'boolean') && _ecoutesProprio.size) lireProprietaire(); };
+  // (v19) Le réseau revient : la réponse de l'appareil est remplacée par celle du serveur, en place.
+  try { window.addEventListener(EVT_RETOUR, () => { if (!PROPRIO_ETAT.horsLigne) return; PROPRIO_ETAT.horsLigne = false; const uid = PROPRIO_ETAT.uid; lireProprietaireServeur().then((v) => { if (typeof v === 'boolean' && PROPRIO_ETAT.uid === uid) { PROPRIO_ETAT.v = v; try { localStorage.setItem(cleProprioVu(uid), v ? '1' : '0'); } catch (_) {} _annoncerProprio(); } }).catch(() => {}); }); } catch (_) {}
   try { window.addEventListener('online', relire); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') relire(); }); } catch (_) {}
 }
 // Trois états, pour un écran qui doit dire « je vérifie » : `true` / `false` lus · `undefined` en cours · `null` pas su.

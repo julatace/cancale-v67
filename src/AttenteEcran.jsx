@@ -103,7 +103,7 @@ export function photosEnRoute(el) {
   return false;
 }
 // (31 déc., v19) Un compteur d'onglet encore SANS nombre (« À retirer » puis « À retirer 3 ») : l'écran n'est pas posé.
-export const compteurVide = (el) => { try { return [...el.querySelectorAll('.n-v3-compteur-n')].some((b) => !b.textContent.trim() && b.getClientRects().length > 0); } catch (_) { return false; } };
+export const compteurVide = (el) => { try { return [...el.querySelectorAll('.n-v3-compteur-n, .stc-puce-n')].some((b) => !b.textContent.trim() && b.getClientRects().length > 0); } catch (_) { return false; } };
 // (29 nov., vitesse-4) Un hôte VIDE (l'écran vrai pas encore rendu : monté à l'instant, ou son morceau de code encore en
 // route) n'est pas « peint » : rien n'y attend, mais rien n'y est encore. Sa hauteur de contenu le dit (l'hôte caché a une
 // hauteur nulle, `scrollHeight` mesure ce qu'il porte).
@@ -288,15 +288,18 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   // attend. L'hôte n'est plus `aria-hidden` alors (`visibility` cache le reste aux lecteurs d'écran ; un bouton montré sous
   // `aria-hidden` serait muet). Banc scripts/bancs/parties-fixes-touchables.cjs.
   const [tot, setTot] = React.useState(false);
+  const avecCopieRef = React.useRef(false); avecCopieRef.current = !!instantane && !ouvert;
   React.useLayoutEffect(() => {
     if (visible) return undefined;
     const el = hoteVrai.current; if (!el) return undefined;
     let image = 0, obs = null;
-    const voir = () => { image = 0; const a = !!el.querySelector(SEL_TOT); setTot((v) => (v === a ? v : a)); };
+    // (31 déc., v19) Derrière une COPIE, la vraie rangée ne prend la place de la sienne qu'avec ses NOMBRES : montrée vide, « À retirer 3 »
+    // devenait « À retirer », puis « 3 » revenait. Hors ligne, jamais : l'écran vrai entier arrive dans la seconde.
+    const voir = () => { image = 0; const a = !!el.querySelector(SEL_TOT) && !(avecCopieRef.current && (horsLigne || compteurVide(el))); setTot((v) => (v === a ? v : a)); };
     voir();
     try { obs = new MutationObserver(() => { if (!image) { try { image = requestAnimationFrame(voir); } catch (_) { voir(); } } }); obs.observe(el, { subtree: true, childList: true }); } catch (_) {}
     return () => { try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} };
-  }, [visible]);
+  }, [visible, horsLigne]);
   // (10 déc., chargement-rapide) Montré : les lectures des autres écrans, retenues jusque-là, partent au prochain repos.
   React.useEffect(() => { if (visible) noterEcranPret(ecran); }, [visible, ecran]);
   // Ouvert par ses données (pas par le plafond) : la prochaine fois, il revient sans squelette.

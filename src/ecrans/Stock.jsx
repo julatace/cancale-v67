@@ -1417,7 +1417,9 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // pas attendre (changer un N°, publier) est DIT ici, une fois (`data-hl-refuse`) — jamais grisé en silence.
   // (24 déc., revue design 2, proposition 3) Trois phrases dans la carte : UNE ligne visible (l'état) et ce qui demande le réseau
   // (dit une fois, court) ; le conseil et « plus d'un jour » passent sous « Pourquoi ? ».
-  const blocHorsLigne = etatHl ? (
+  // (31 déc., v19) Le dernier état et son heure se disent sur LA ligne du réseau (src/LigneReseau.jsx), une fois pour toute l'app : cette
+  // carte ne reste que pour un Stock jamais lu ici. Elle arrivait après la liste et la poussait de 68 px.
+  const blocHorsLigne = etatHl && !Number.isFinite(etatHl.at) ? (
     <div role="status" data-stock-hl-etat={Number.isFinite(etatHl.at) ? new Date(etatHl.at).toISOString() : 'jamais'}
       style={{ border: `1px solid ${C.border}`, background: C.card, borderRadius: 12, padding: '12px 14px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
       <span aria-hidden="true" style={{ display: 'flex', color: C.muted, flexShrink: 0, marginTop: 1 }}><Icon name="cloudOff" size={18} /></span>

@@ -67,7 +67,8 @@ try {
       var se = JSON.parse(localStorage.getItem('vrm_session') || 'null'), ui = se && se.user && se.user.id;
       var ix = ui && JSON.parse(localStorage.getItem('vrm_copie_index:' + ui) || 'null'), co = ix && ix.ecrans && ix.ecrans[ecran];
       var j = new Date(), jour = j.getFullYear() + '-' + ('0' + (j.getMonth() + 1)).slice(-2) + '-' + ('0' + j.getDate()).slice(-2);
-      if (co && co.coque && co.jour === jour && Math.abs((co.largeur || 0) - window.innerWidth) <= 2) {
+      if (co && co.coque && co.jour === jour && (Math.abs((co.largeur || 0) - window.innerWidth) <= 2 || Math.abs((co.largeur || 0) - screen.width) <= 2))   // lu avant la balise `viewport` : la fenêtre peut encore se dire large de 980
+        {
         var tait = document.createElement('style'); tait.textContent = '.vrm-boot-sq .bs-ecran{visibility:hidden}';
         document.head.appendChild(tait); setTimeout(function () { tait.remove(); }, 900);
       }
