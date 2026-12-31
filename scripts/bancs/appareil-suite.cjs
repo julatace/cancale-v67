@@ -66,6 +66,9 @@ const CAMERA = ({ refus, saute }) => {
   const peindre = (c) => { const g = c.getContext('2d'), w = c.width, h = c.height; n++; const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#8b7a66'); d.addColorStop(1, '#5e5245'); g.fillStyle = d; g.fillRect(0, 0, w, h);
     g.fillStyle = '#e9e4da'; g.beginPath(); g.roundRect(w * .3, h * .3, w * .4, h * .42, h * .04); g.fill(); g.fillStyle = '#2f5d62'; g.fillRect(w * .3, h * .46, w * .4, h * .08); g.fillStyle = '#ffffff22'; g.fillRect((n * 9) % w, 0, w * .02, h); };
   const cv = document.createElement('canvas'); cv.width = saute ? 320 : W; cv.height = saute ? 240 : H; peindre(cv); setInterval(() => peindre(cv), 33);
+  // WebKit n'a pas `mediaDevices` sur http://127.0.0.1 : la caméra du banc la pose (l'app, elle, est en https).
+  if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: {}, configurable: true });
+  navigator.mediaDevices.enumerateDevices = navigator.mediaDevices.enumerateDevices || (async () => []);
   navigator.mediaDevices.getUserMedia = async (c) => { window.__demandes = (window.__demandes || []).concat([c]); if (refus) throw new DOMException('refus', 'NotAllowedError');
     const f = cv.captureStream(30); (window.__vrais = window.__vrais || []).push(f); if (saute) setTimeout(() => { cv.width = W; cv.height = H; peindre(cv); }, 420); return f; };
   window.__photo = 0;
