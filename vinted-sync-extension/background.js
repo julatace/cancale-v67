@@ -50066,7 +50066,7 @@ async function bordereauxUnPdf(msg, sender) {
       else r.etiquettePasLue = true;
     }
     // Un N° douteux à tamponner ⇒ SA réponse d'abord (`numerosVerifies`), comme `confirmerNumerosAVerifier` de l'app ; rien n'est ouvert avant.
-    const dt = msg.numerosVerifies === true ? null : douteDesNumeros(pdfs.map((p) => numeroEcritSur(p.etiquette)), ctx.fiches);
+    const dt = msg.numerosVerifies === true ? null : douteDesNumeros(pdfs.map((p) => numeroEcritSur(p.etiquette)), ctx.fiches, ((await compteVintedDeLOnglet(sender).catch(() => null)) || {}).uid);
     if (dt) { try { noterDiag('bordereaux_numero_douteux'); } catch (_) {} return { ok: false, code: 'douteux', douteux: dt, txs: pdfs.map((p) => p.tx) }; }
   } else if (!ctx) r.etiquettePasLue = true;
   if (!pdfs.length) return Object.assign({}, r, { assembler: false });
@@ -50173,13 +50173,16 @@ const texteUneEtiquette = (brut, x, ctx) => GARDES_APP.texteEtiquette(brut, { ve
   offreLue: ctx.offreLue !== false, numeroEcrit: ctx.vrmPermis ? '' : numeroEcritDe(x, ctx), sansNum: sansNumTampon });
 // (28 déc., lot tampon) AVANT de tamponner : un N° porté par DEUX articles, ou « à vérifier sur son carton », DEMANDE d'abord —
 //   la règle de l'app (`numerosDouteux`, src/impression/numerosDouteux.js ; `ficheAVerifier` recopiée). Rend null si rien à demander.
-function douteDesNumeros(numeros, fiches) {
+// <un-compte-regle> (31 déc.) : le doublon reste jugé sur TOUTES ses fiches (un N° ne se chevauche jamais d'un compte à l'autre) ;
+//   le titre d'une fiche d'un AUTRE compte que celui de l'onglet (`ici`) n'est pas montré (« un article »).
+function douteDesNumeros(numeros, fiches, ici) {
   const l = [...new Set((numeros || []).map((n) => String(n || '').trim()).filter(Boolean))];
   if (!l.length) return null;
   const d = GARDES_APP.numerosDouteux({ fiches: fiches || {}, numeros: l, cleNum, aVerifier: ficheAVerifier });
   if (!d.doubles.length && !d.doute.length) return null;
-  return { doubles: d.doubles.slice(0, 3).map((x) => ({ num: x.cle, titres: x.fiches.slice(0, 3).map((f) => String((f && f.title) || '').slice(0, 80)) })),
-    doute: d.doute.slice(0, 4).map(([, f]) => ({ num: String(f.numero), titre: String(f.title || '').slice(0, 80) })) };
+  return { doubles: d.doubles.slice(0, 3).map((x) => ({ num: x.cle, titres: x.fiches.slice(0, 3).map((f) => titreIci(f)) })),
+    doute: d.doute.slice(0, 4).map(([, f]) => ({ num: String(f.numero), titre: titreIci(f) })) };
+  function titreIci(f) { return f && ici && f.accountId != null && String(f.accountId) === String(ici) ? String(f.title || '').slice(0, 80) : ''; }
 }
 const numeroEcritSur = (e) => { const m = /^N° (.+)$/.exec(String((e && e.grand) || '')); return e && e.choix === 'vrm' && m ? m[1] : ''; };
 async function etiquettesDesVentes(u, txs, ctx, avecBrut = false) {
@@ -50913,7 +50916,7 @@ async function bordereauRetour(msg, sender) {
     const cR = await contexteTamponApp([nRetour]).catch(() => null);
     if (cR) { rep0.contexteTampon = cR; p.tampon = { retour: true, numero: nRetour, title: titre }; } else rep0.etiquettePasLue = true;
     const n = ctx.vrmPermis ? num : '';
-    const dt = msg.numerosVerifies === true ? null : douteDesNumeros([n], ctx.fiches);
+    const dt = msg.numerosVerifies === true ? null : douteDesNumeros([n], ctx.fiches, ((await compteVintedDeLOnglet(sender).catch(() => null)) || {}).uid);
     if (dt) { noterDiag('bordereau_retour_numero_douteux'); return { ok: false, code: 'douteux', douteux: dt, txs: [tx] }; }
   } else rep0.etiquettePasLue = true;
   const tabId = sender && sender.tab && sender.tab.id; let charge = false;
@@ -52037,32 +52040,12 @@ async function ventesDepuisCalcul(at) {
   return n;
 }
 async function accueilChiffres() {
+  // <un-compte-regle> (31 déc.) : plus le bénéfice publié par l'app pour TOUS les comptes (plus lu non plus) — le panneau calcule
+  //   celui du compte de l'onglet sur SES ventes lues (vrm-badge.js `benef9`). Reste ce que le serveur dit de l'IA offerte.
   const o = await offrePanneau().catch(() => null);
   if (o && o.etat === 'lu' && o.plan === 'extension' && o.proprietaire !== true) return { ok: true, ia: await iaOffertesReste() };
   if (!o || !(o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))) return { ok: false, code: 'offre' };
-  const [m, ia] = await Promise.all([lireMain(['vrm_benefice_jours']), iaOffertesReste()]);
-  if (m === null) return { ok: true, ia, benefice: null };
-  const pubB = m.vrm_benefice_jours, finB = pubB && pubB.jours;
-  if (!finB || typeof finB !== 'object') return { ok: true, ia, benefice: null };
-  // ⚠️ 5.807 (27 déc., Julien : « ça met que j'ai fait que 400 euros sur les 30 derniers jours ») VENDU = les ventes finalisées (`jours`) ET celles
-  //   en cours (`encours`, 35 derniers jours) : la règle de l'app (§5 « Vendu ≠ reçu »). Une vente récente n'est jamais encore finalisée.
-  const jours = {};
-  for (const src of [finB, pubB.encours && typeof pubB.encours === 'object' ? pubB.encours : {}]) for (const [k, b] of Object.entries(src)) {
-    const t = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus'].map((c, i) => Number(Array.isArray(b) ? b[i] : b && b[c]) || 0);
-    jours[k] = jours[k] ? jours[k].map((v, i) => v + t[i]) : t;
-  }
-  const clef = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
-  const de = clef(Date.now() - 29 * 864e5), a = clef(Date.now()), C = ['n', 'ca', 'frais', 'nCout', 'cout', 'caCouvert', 'fraisCouverts', 'fraisInconnus'], acc = {};
-  for (const [k, b] of Object.entries(jours)) if (k >= de && k <= a) C.forEach((c, i) => { acc[c] = (acc[c] || 0) + (Number(Array.isArray(b) ? b[i] : b && b[c]) || 0); });
-  const at = Number(pubB.at) || null, neuves = await ventesDepuisCalcul(at);
-  // (30 déc., Julien : « on voit pas notre chiffre d'affaires journalier partout ») LE VENDU DU JOUR (et d'hier), clé de Paris des MÊMES cumuls
-  //   publiés ; jour absent ⇒ null (« — » : l'app n'a peut-être pas encore publié la vente), jamais 0 €.
-  const duJour = (t) => { const b = jours[clef(t)]; return b ? { n: b[0], ca: b[1] / 100 } : null; }, auj = duJour(Date.now()), hier = duJour(Date.now() - 864e5);
-  if (!acc.n) return { ok: true, ia, benefice: { n: 0, ca: 0, nCout: 0, net: null, at, neuves, auj, hier } };
-  // Les 30 jours d'avant (onglet Statistiques), des mêmes cumuls publiés.
-  const avant = { n: 0, ca: 0 }; { const d0 = clef(Date.now() - 59 * 864e5); for (const [k, b] of Object.entries(jours)) if (k >= d0 && k < de) { avant.n += Number(Array.isArray(b) ? b[0] : b && b.n) || 0; avant.ca += (Number(Array.isArray(b) ? b[1] : b && b.ca) || 0) / 100; } }
-  const jour = (t) => { const k = clef(t), b = jours[k], x = b ? Object.fromEntries(C.map((c, i) => [c, Number(Array.isArray(b) ? b[i] : b[c]) || 0])) : null; return { j: k.slice(8) + '/' + k.slice(5, 7), ca: x ? x.ca / 100 : 0, net: x && x.nCout && !x.fraisInconnus ? (x.caCouvert - x.cout - x.fraisCouverts) / 100 : null }; };
-  return { ok: true, ia, benefice: { n: acc.n, fraisInconnus: acc.fraisInconnus, ca: acc.ca / 100, at, neuves, avant, auj, hier, nCout: acc.nCout, jours: Array.from({ length: 30 }, (_, i) => jour(Date.now() - (29 - i) * 864e5)), net: acc.nCout && !(acc.fraisInconnus > 0) ? (acc.caCouvert - acc.cout - acc.fraisCouverts) / 100 : null } };
+  return { ok: true, ia: await iaOffertesReste(), benefice: null };
 }
 // (26 déc., ro-gestion) LES PAGES « GESTION » DU PANNEAU (Pro et plus) — vrm-gestion.js. Le fond LIT, il ne calcule rien : les règles
 // sont celles de l'app (vrm-gestion-regles.js). `main` par clé, la ligne `vrm_gestion` (le détail que l'app publie) morceau par morceau :

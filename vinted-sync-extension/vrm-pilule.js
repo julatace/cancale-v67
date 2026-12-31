@@ -113,7 +113,8 @@
       const suite = st.enCours ? T('pl_fav_part') : Number(st.prochain) > Date.now() ? T('pl_reprend', { h: hm(st.prochain) }) : '';
       return { k: st.attente ? 'pause' : 'cours', sorte: 'favoris', t: T('pl_fav', { f, n }) + (suite ? ' · ' + suite : '') };
     }
-    const x = action;
+    // <un-compte-regle> (31 déc.) : seulement le geste du compte de L'ONGLET (son identifiant) ; un autre compte, ou pas su ⇒ rien.
+    const x = action && e && e.plateforme === 'vinted' && e.site && e.site.id && String(action.uid) === String(e.site.id) ? action : null;
     if (x && x.actif === true && x.enCours === true && Number(x.maj) > Date.now() - 60000 && !/republi/.test(String(x.sorte || ''))) {
       const s = String(x.sorte || ''), cle = /baisse/.test(s) ? 'pl_baisse' : /offre/.test(s) ? 'pl_offres' : 'pl_agit';
       return { k: 'cours', sorte: 'geste', t: T(cle, { f: Math.min(Number(x.total) || 1, (Number(x.fait) || 0) + 1), n: Number(x.total) || 1 }) };
