@@ -307,7 +307,7 @@
   .ge9 .ge-sq31:is(#z9, *) { grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
     & > .ge-tus { display: contents !important; }
     & > div:not(.ge-tus), & .ge-tu { min-height: 104px; padding: 14px 16px !important; box-shadow: 1px 0 0 var(--f), 0 1px 0 var(--f) !important; }
-    & .ge-tu { display: flex !important; flex-direction: column; align-items: flex-start !important; justify-content: flex-end; gap: 4px !important; border: 0 !important; border-radius: 0 !important; text-align: left; transition: background-color .15s ease;
+    & .ge-tu { display: flex !important; flex-direction: column; align-items: flex-start !important; justify-content: flex-start; gap: 4px !important; border: 0 !important; border-radius: 0 !important; text-align: left; transition: background-color .15s ease;
       & span { flex: none !important; font: 400 12.5px/17px var(--n-police, system-ui) !important; color: var(--n-encre-2); } & b { font: 700 22px/28px var(--n-police, system-ui) !important; }
       &[aria-pressed="true"] { background: color-mix(in srgb, var(--vif, #5EC8CF) 12%, transparent) !important; box-shadow: inset 0 0 0 1.5px var(--vif, #5EC8CF) !important; } }
     & small { display: block; margin-top: 4px; font: 400 12px/16px var(--n-police, system-ui); color: var(--n-encre-2); } }

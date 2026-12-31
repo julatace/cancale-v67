@@ -35,6 +35,9 @@ async function jouer(nav, w, sansOffre) {
     const h1 = await lire(haut), nAcc = await lire((r) => r.querySelectorAll('[data-mz-auto][data-on="oui"]').length);
     await page('annonces'); const h2 = await lire(haut);
     if (!tel) dit(h1 != null && h1 === h2, 'V4 1512 : la colonne garde sa place entre Accueil et Annonces', [h1, h2]);
+    if (!tel) { await t.pg.setViewportSize({ width: 1512, height: 700 }); await calme(t.pg);
+      const c = await lire((r) => { const v = r.querySelector('.side6 > .vj6'); if (!v) return -1; const q = v.getBoundingClientRect(); return [...r.querySelectorAll('.side6 [data-onglet-b]')].filter((b) => { const x = b.getBoundingClientRect(); return !v.contains(b) && x.height && x.top < q.bottom - 1 && x.bottom > q.top + 1; }).length; });
+      dit(c === 0, 'V4 1512×700 : « Vendu aujourd’hui » ne recouvre aucune entrée du menu', c); await t.pg.setViewportSize({ width: 1512, height: 1000 }); await calme(t.pg); }
     const n = await lire((r) => [...r.querySelectorAll('.table6 .num5')].filter((e) => e.getClientRects().length).map((e) => { const b = getComputedStyle(e, '::before'), q = e.getBoundingClientRect(); return b.position === 'absolute' && b.content !== 'none' ? [Math.round(parseFloat(b.width) - q.width), Math.round(parseFloat(b.height) - q.height)] : [0, 0]; }));
     dit(n.length > 0 && n.every((x) => x[0] <= 1 && x[1] <= 1), `V1 ${w} : le contour d'un N° tient dans sa pastille`, n.slice(0, 3));
     if (tel) { const p = await lire((r) => [...r.querySelectorAll('.table6 .rangs > li')].map((li) => { const q = li.getBoundingClientRect(), b = li.querySelector('.cel6[data-col="prix"] b').getBoundingClientRect(), g = document.createRange(), s = li.querySelector('.cel6[data-col="statut"]'); if (s) g.selectNodeContents(s); return [Math.round(q.right - b.right), s && s.getClientRects().length ? Math.round(q.right - g.getBoundingClientRect().right) : 99]; }));

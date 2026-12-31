@@ -5666,6 +5666,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     mz_rien_a_faire: { fr: "Rien à faire pour l’instant", en: "Nothing to do for now", es: "Nada por hacer por ahora", it: "Niente da fare per ora", de: "Im Moment nichts zu tun" },
     mz_aucune_vente: { fr: "Aucune vente lue", en: "No sale read", es: "Ninguna venta leída", it: "Nessuna vendita letta", de: "Kein Verkauf gelesen" },
     mz_benefice: { fr: "Bénéfice, 30 jours", en: "Profit, 30 days", es: "Beneficio, 30 días", it: "Utile, 30 giorni", de: "Gewinn, 30 Tage" },
+    mz_manque: { fr: 'Pas encore lu, ouvre pour lire', en: 'Not read yet, open to read', es: 'Aún sin leer, ábrelo para leerlo', it: 'Non ancora letto, apri per leggere', de: 'Noch nicht gelesen, zum Lesen öffnen' },
     mz_relier: { fr: 'Relier', en: 'Link', es: 'Vincular', it: 'Collega', de: 'Verknüpfen' },
     mz_benefice_sans: { fr: "Aucun prix d’achat connu", en: "No cost price known", es: "Ningún precio de compra conocido", it: "Nessun prezzo d’acquisto noto", de: "Kein Einkaufspreis bekannt" },
     mz_benefice_sur: { fr: "Avant cotisations, {n} ventes sur {m} avec prix d’achat", en: "Before contributions, {n} of {m} sales with a cost price", es: "Antes de cotizaciones, {n} de {m} ventas con precio de compra", it: "Prima dei contributi, {n} vendite su {m} con prezzo d’acquisto", de: "Vor Abgaben, {n} von {m} Verkäufen mit Einkaufspreis" },

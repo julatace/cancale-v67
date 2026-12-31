@@ -425,7 +425,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
       F.aRetirer ? geste('retirer', I.retirer, T(F.aRetirer > 1 ? 'f_retirer' : 'f_retirer_1', { n: F.aRetirer }), (F.pointDit ? esc(F.pointDit) : ''), voir('achats', 'achats:retirer')) : '',
       ...(F.rappels || []).map((r) => geste('rappel', I.colis, T('f_rappel'), esc(r.titre || ''), voir('ventes'))),
     ].filter(Boolean);
-    const aFaire = (lignes.length ? `<ul class="mz-f">${lignes.join('')}</ul>` : `${F.su ? `<p class="mz-vide">${I.fait + T('rien_a_faire')}</p>` : attente(`<p class="mz-vide">— ${T('pas_lu')}</p>`, 174)}${F.su && K.ventesJour === 0 && !(d.ventes && (d.ventes.liste || []).length) && H.publier ? `<div class="mz-lance" data-mz-lance><p>${esc(TU('sx_acc_vendre'))}</p><button type="button" class="vu-btn vu-plein" data-onglet-b="publier">${esc(TU('ann9_creer'))}</button></div>` : ''}`) + (H.etatImpression || '');
+    const aFaire = (lignes.length ? `<ul class="mz-f">${lignes.join('')}</ul>` : `${F.su ? `<p class="mz-vide">${I.fait + T('rien_a_faire')}</p>` : F.manque && F.manque.length ? `<p class="mz-vide mz-manque" data-mz-manque="${esc(F.manque.map((x) => x[0]).join(' '))}"><span>${T('manque')}</span>${F.manque.map(([k, nom]) => `<button type="button" class="vu-btn vu-sec" data-onglet-b="${esc(k)}">${esc(nom)}</button>`).join('')}</p>` : attente(`<p class="mz-vide">— ${T('pas_lu')}</p>`, 174)}${F.su && K.ventesJour === 0 && !(d.ventes && (d.ventes.liste || []).length) && H.publier ? `<div class="mz-lance" data-mz-lance><p>${esc(TU('sx_acc_vendre'))}</p><button type="button" class="vu-btn vu-plein" data-onglet-b="publier">${esc(TU('ann9_creer'))}</button></div>` : ''}`) + (H.etatImpression || '');
 
     // 4. À 19,99 € ET PLUS : LES CHIFFRES
     const P = d.chiffres || {};
@@ -483,6 +483,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .mz-k:hover,.mz-o button:hover,.mz-a li>*:hover{background:var(--mz-f2)}
 .mz-k:active,.mz .vu-btn:active,.mz-ic:active,.mz-choix button:active{box-shadow:inset 0 0 0 1.5px var(--mz-a)!important}
 .mz :is(button,a):focus-visible{outline:2px solid var(--mz-a);outline-offset:-2px}
+.mz-manque{flex-wrap:wrap;padding:12px 16px}.mz-manque>span{flex:1 1 160px}.mz-manque .vu-btn{width:auto!important;min-height:44px;margin:0!important}
 .mz-geste{padding:0 16px 14px}.mz-geste .vu-btn{width:auto!important;min-height:44px;margin:0!important}
 .mz-choix{display:inline-flex;border:1px solid var(--mz-f);border-radius:8px;overflow:hidden}
 .mz-choix button{appearance:none;border:0;background:transparent;min-height:30px;padding:0 12px;cursor:pointer;color:var(--n-encre-2);font:500 12.5px/16px var(--n-police,system-ui)}
