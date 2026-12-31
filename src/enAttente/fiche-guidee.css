@@ -279,6 +279,13 @@
 .na-sans-marque { margin-top: 8px; justify-self: start; }
 /* Le prix : LE chiffre de l'étape. */
 [data-na-champ="prix"] .na-saisie { min-height: 64px; font: 700 34px/1 var(--n-police); font-variant-numeric: tabular-nums; }
-:root body .na-flux.na-flux.na-flux.na-flux [data-na-champ="prix"] input.na-saisie.na-saisie { font-size: 34px !important; }   /* une règle de feuille fixe tout champ à 17 px !important */
+/* DANS la couche : « tout champ à 16 px !important » y est écrit, et un !important de couche bat celui qui n'en a pas. */
+@layer vrm-natif { .na-flux [data-na-champ="prix"] input.na-saisie.na-saisie.na-saisie.na-saisie { font-size: 34px !important; } }
 .na-prix-peu { margin: 0 var(--n-marge); font: 500 14px/1.35 var(--n-police); color: var(--n-encre-2); }
 [data-na-champ="prix"] .na-suffixe { font: 700 26px/1 var(--n-police); padding: 0 6px; }
+/* Les trois colis tiennent sur UNE ligne ; le choisi se lit à son contour (la coche prenait sa place et poussait le troisième dessous). */
+.na-flux [data-na-champ="colis"] .na-choix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.na-flux [data-na-champ="colis"] .na-case { justify-content: center; padding: 0 6px; text-align: center; }
+.na-flux [data-na-champ="colis"] .na-case.is-choisie { box-shadow: inset 0 0 0 1px var(--n-encre); }
+.na-flux [data-na-champ="colis"] .na-case .n-glyphe { display: none; }
+.ea-fait-entree { padding-top: 10px; }
