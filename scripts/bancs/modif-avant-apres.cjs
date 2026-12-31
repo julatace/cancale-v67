@@ -28,7 +28,7 @@ const S = require(path.join(RACINE, 'scripts', '_modif-scenarios.cjs'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'modif-avant-apres') : path.join(__dirname, 'captures', 'modif-avant-apres');
 const PROUVE = process.argv.includes('--prouve');
 let UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
-const MOTS = fs.readFileSync(path.join(EXT, 'vrm-mots.js'), 'utf8'), ACTION = fs.readFileSync(path.join(EXT, 'vrm-action.js'), 'utf8'), BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const MOTS = fs.readFileSync(path.join(EXT, 'vrm-mots.js'), 'utf8'), ACTION = fs.readFileSync(path.join(EXT, 'vrm-action.js'), 'utf8'), BADGE = require('./_badge-source.cjs')(EXT);
 if (PROUVE) {
   const de = "const etat = premier ? (err ? 'erreur' : fini ? 'attente' : 'encours') : 'attente';";
   if (!UI.includes(de)) { console.log('❌ --prouve : motif absent'); process.exit(1); }

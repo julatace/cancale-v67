@@ -19,7 +19,7 @@ const pw = require('playwright');
 const fs = require('fs'), path = require('path');
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT);
 const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'ext-ia-prepares') : path.join(__dirname, 'captures', 'ext-ia-prepares');

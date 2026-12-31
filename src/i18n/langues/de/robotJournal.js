@@ -151,6 +151,8 @@ export default {
   "rj.r.frein": "VRM wartet nach einer Ablehnung durch Vinted",
   "rj.r.bloque": "Vinted hat abgelehnt (403), es geht von selbst weiter",
   "rj.r.annonce_absente": "Anzeige nicht mehr online",
+  "rj.r.forme": "Vinted-Seite geändert: Funktion gestoppt",
+  "rj.r.coupee": "Funktion von VRM abgeschaltet",
   "rj.r.passu": "Grund unbekannt",
   "rj.ui.titre": "Der VRM-Roboter",
   "rj.ui.maintenant": "Jetzt",

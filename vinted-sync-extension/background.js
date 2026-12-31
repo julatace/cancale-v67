@@ -44044,7 +44044,32 @@ async function agentFavorisPour(uid) {
     prochain: Number(st.prochain) || null, dernier: st.dernier && String(st.dernier.uid || '') === u ? { etat: String(st.dernier.etat || ''), at: Number(st.dernier.at) || 0, ...(st.dernier.jusqua ? { jusqua: Number(st.dernier.jusqua) } : {}), ...(st.dernier.raison ? { raison: String(st.dernier.raison).replace(/[^a-z_]/g, '').slice(0, 40) } : {}) } : null,   // 29 déc. : la raison en mots dans le panneau
     journal: st.journal && Array.isArray(st.journal[u]) ? st.journal[u].slice(0, 20) : [],
     // 15 déc. (`robotfavoris`) : la série que dit le robot, et l'interrupteur « Proposer un lot » (lu chez VRM ; null = pas su).
-    serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null, ecart: GARDES_APP.RF_ECART_MIN.slice(), plage: await plageAutoFavoris(u).then((x) => (x.plageAuto ? [x.plageAuto.min / 1000, x.plageAuto.max / 1000] : null)), premier: GARDES_APP.RF_PREMIER_S.slice() };
+    serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null, parHeure: Number(st.auto && st.auto[u] && st.auto[u].parHeure) || null,   // 31 déc. : SA limite de l'heure, lue chez VRM (la carte dit « cette heure n/limite »)
+    ecart: GARDES_APP.RF_ECART_MIN.slice(), plage: await plageAutoFavoris(u).then((x) => (x.plageAuto ? [x.plageAuto.min / 1000, x.plageAuto.max / 1000] : null)), premier: GARDES_APP.RF_PREMIER_S.slice() };
+}
+// 31 déc. <favoris-direct> — L'ÉTAT EN DIRECT DES MESSAGES AUTOMATIQUES AUX FAVORIS, pour la pastille du haut du panneau (à côté du compte),
+//   rangé à CHAQUE tour de l'agent dans `chrome.storage.local.vrmFavorisDirect` : { [uid]: { at, etat, code, jusqua, qui, enFile, envoyesJour,
+//   heure: { n, max }, prochain } } — `etat` : 'marche' · 'pause' (reprend seule, `jusqua`) · 'arret' (un geste à faire) · 'eteint' ;
+//   `code` : le dernier état du tour (`dernier.etat`, ou la garde `quoi`) ; `qui` : { pseudo, titre, itemId } du prochain favori, ou null ;
+//   `enFile` : les favoris qui attendent (compté par le serveur ; null = pas su) ; `heure.max` : SA limite de l'heure (null = pas lue).
+//   Lu seulement : aucune requête, rien de deviné.
+const FAV_DIRECT = 'vrmFavorisDirect';
+const DIRECT_ARRETS = ['onglet', 'session_vinted', 'verification', 'tout-arrete', 'reglages', 'message_risque', 'capture', 'destinataire_non_prouve', 'a_verifier', 'extension', 'precieux', 'compte_vinted_different'];
+const DIRECT_PAUSES = ['garde', 'attente_garde', 'quota_heure', 'quota_jour', 'hors_horaires', 'pause', 'pause_agent', 'pause_vinted'];
+async function directFavoris(st, t) {
+  const d = st && st.dernier, u = String((d && d.uid) || '');
+  if (!/^\d{1,20}$/.test(u)) return {};
+  const r = st.relu && st.relu[u], a = (st.auto && st.auto[u]) || {}, b = st.bilan && st.bilan[u], j = Array.isArray(st.journal && st.journal[u]) ? st.journal[u] : [];
+  const code = String(d.etat || ''), jusqua = Number(d.jusqua) > t ? Number(d.jusqua) : 0, onglet = code === 'onglet' && /pause_vinted/.test(String(d.raison || ''));
+  const etat = !r || r.actif !== true ? 'eteint' : r.pause || (st.pause && st.pause[u]) ? 'pause' : DIRECT_ARRETS.includes(code) && !onglet ? 'arret' : DIRECT_PAUSES.includes(code) || onglet || (jusqua && !['espacement', 'attente_favori', 'tri', 'a_reserver'].includes(code)) ? 'pause' : 'marche';
+  const s = a.suivant && typeof a.suivant === 'object' ? a.suivant : null;
+  const v = { at: t, etat, code: code === 'garde' ? 'garde_' + String(d.quoi || '').replace(/[^a-z-]/g, '').slice(0, 20) : code.slice(0, 30), ...(d.raison ? { raison: String(d.raison).replace(/[^a-z_]/g, '').slice(0, 40) } : {}), jusqua,
+    qui: s ? { pseudo: String(s.nom || '').slice(0, 60), titre: String(s.titre || '').slice(0, 120), itemId: String(s.itemId || '') } : null,
+    enFile: Number.isInteger(a.aVenir) ? a.aVenir : null, envoyesJour: b && b.j === jourParis(t) ? Number(b.envoyes) || 0 : 0,
+    heure: { n: j.filter((x) => x && x.etat === 'envoye' && t - Number(x.at) < 3600000).length, max: Number(a.parHeure) || null }, prochain: Number(st.prochain) > t ? Number(st.prochain) : 0 };
+  let av = {}; try { av = (await chrome.storage.local.get(FAV_DIRECT))[FAV_DIRECT] || {}; } catch (_) { av = {}; }
+  const tout = Object.assign({}, av, { [u]: v });
+  return { [FAV_DIRECT]: tout };
 }
 // « Pause » / « Reprendre » de l'agent (SON toucher, compte de l'onglet seulement).
 async function agentFavorisGeste(msg, sender) {
@@ -44217,7 +44242,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     const dernierAt = Number(st.dernier && st.dernier.at) || 0;   // (14 déc.) le tour d'avant : un réveil se voit à l'écart
     if (Number(st.prochain) > maintenant) return { etat: 'attente' };
     st.prochain = maintenant + PILOTE_ECART_MS[0] + Math.floor(Math.random() * (PILOTE_ECART_MS[1] - PILOTE_ECART_MS[0]));
-    const fin = async (etat, extra) => { st.dernier = Object.assign({ etat, at: maintenant }, extra || {}); try { await chrome.storage.local.set({ [PILOTE_FAV]: st }); } catch (_) {} return st.dernier; };
+    const fin = async (etat, extra) => { st.dernier = Object.assign({ etat, at: maintenant }, extra || {}); try { await chrome.storage.local.set({ [PILOTE_FAV]: st, ...(await directFavoris(st, maintenant)) }); } catch (_) {} return st.dernier; };
     if (horsLigne()) return fin('reseau');
     const carte = await lireEtatFavorisCarte();
     if (carte && carte.actif && (await carteRetientAgent(carte, maintenant))) {
@@ -49550,7 +49575,7 @@ const FICHIERS_PDF = ['pdf-lib.min.js', 'pdf.min.js', 'pdf.worker.min.js', 'vrm-
 //  qui s'ouvre) ; ils sont injectés dans CET onglet, CE cadre, dans l'ordre du manifeste d'avant, une fois par page. Fichiers du
 //  paquet seulement (aucun code distant). Orion, Firefox, Safari les gardent déclarés (scripts/zip-extension.cjs).
 //  JSON strict, relu tel quel par scripts/zip-extension.cjs et scripts/audit-panneau-demande.cjs.
-const FICHIERS_PANNEAU = ["vrm-depot.js", "vrm-vrac-regles.js", "vrm-annonce-form.js", "vrm-vrac.js", "vrm-parrainage.js", "vrm-mails-regles.js", "vrm-mails.js", "vrm-pages.js", "vrm-relier.js", "vrm-gestion-regles.js", "vrm-gestion-mots.js", "vrm-gestion.js", "vrm-cloud.js", "vrm-tuto.js"];   // <fichiers-panneau>
+const FICHIERS_PANNEAU = ["vrm-badge-css.js", "vrm-depot.js", "vrm-vrac-regles.js", "vrm-annonce-form.js", "vrm-vrac.js", "vrm-parrainage.js", "vrm-mails-regles.js", "vrm-mails.js", "vrm-pages.js", "vrm-relier.js", "vrm-gestion-regles.js", "vrm-gestion-mots.js", "vrm-gestion.js", "vrm-cloud.js", "vrm-tuto.js", "vrm-fav-auto.js"];   // <fichiers-panneau>
 async function chargerPanneauOnglet(sender) {
   const tabId = sender && sender.tab && sender.tab.id;
   if (!Number.isInteger(tabId)) return { ok: false, code: 'sans-onglet' };
@@ -62795,14 +62820,20 @@ async function exclureMembrePanneau(msg, sender) {
     const vu = l.find((m) => m.id === String(msg.membre || ''));
     membre = vu ? String(msg.membre) : '';
     if (vu && pseudoVinted(vu.pseudo)) pseudoLu = pseudoVinted(vu.pseudo);   // (30 déc.) le pseudo LU avec lui : la liste le montre par son nom
+  } else if (msg.source === 'pseudo') {
+    // 31 déc. (Julien : « je pense qu'on peut faire beaucoup mieux ») : un pseudo TAPÉ (Entrée) qui n'est pas dans la liste — exclu par
+    //    SON pseudo (le serveur le garde tel quel ; chaque moteur le compare au pseudo du favori), jamais deviné en numéro.
+    pseudoLu = pseudoVinted(String(msg.pseudo || '').replace(/^@/, ''));
+    if (!pseudoLu) return { ok: false, code: 'identifiant', raison: 'Tape son pseudo Vinted : rien n’est enregistré.' };
   } else return { ok: false, code: 'source', raison: 'Geste inconnu.' };
-  if (!membre) return { ok: false, code: 'identite', raison: 'Je ne sais pas QUI est ce membre (son numéro n’est pas prouvé) : rien n’est enregistré.' };
+  if (!membre && !pseudoLu) return { ok: false, code: 'identite', raison: 'Je ne sais pas QUI est ce membre (son numéro n’est pas prouvé) : rien n’est enregistré.' };
   // (30 déc. — Julien : « on peut mettre indéfiniment ou juste aujourd'hui ») SON choix : « Toujours » ou « Aujourd'hui seulement »
   //    (jusqu'à minuit, heure de Paris : la fin est posée par le serveur). Depuis la recherche, le choix est exigé ; ailleurs, toujours.
-  const duree = msg.duree === 'jour' ? 'jour' : msg.duree === 'toujours' ? 'toujours' : msg.source === 'membre' ? null : 'toujours';
+  if (!membre && msg.source !== 'pseudo') return { ok: false, code: 'identite', raison: 'Je ne sais pas QUI est ce membre (son numéro n’est pas prouvé) : rien n’est enregistré.' };
+  const duree = msg.duree === 'jour' ? 'jour' : msg.duree === 'toujours' ? 'toujours' : ['membre', 'pseudo'].includes(msg.source) ? null : 'toujours';
   if (!duree) return { ok: false, code: 'duree', raison: 'Choisis : toujours, ou aujourd’hui seulement.' };
-  const r = await appelExclusApi({ action: 'crmexclure', site: 'vinted', id: membre, confirme: true, duree, ...(pseudoLu ? { pseudo: pseudoLu } : {}), ...(portee ? { portee } : {}) });
-  return r.ok ? { ok: true, membre, portee: portee ? 'compte' : 'tous' } : r;
+  const r = await appelExclusApi({ action: 'crmexclure', site: 'vinted', ...(membre ? { id: membre } : {}), confirme: true, duree, ...(pseudoLu ? { pseudo: pseudoLu } : {}), ...(portee ? { portee } : {}) });
+  return r.ok ? { ok: true, membre: membre || pseudoLu, portee: portee ? 'compte' : 'tous' } : r;
 }
 // 29 déc. : LES MEMBRES QUI ONT MIS UN DE SES ARTICLES EN FAVORI (identité prouvée par le lien natif de la notification, comme
 //   les lots et « Exclure ») : { id, pseudo, n (favoris), at (le plus récent) }, du plus récent au plus ancien. Lecture ratée ⇒ null.
@@ -62829,7 +62860,7 @@ async function favorisMembresPanneau(msg, sender) {
   const l = await membresFavoris(String(uid));
   if (!l) return { ok: false, code: 'lecture', raison: 'Les notifications de favoris n’ont pas pu être relues.' };
   const q = String((msg && msg.q) || '').trim().toLowerCase().slice(0, 40);
-  return { ok: true, l: (q ? l.filter((m) => m.pseudo.toLowerCase().includes(q) || m.id === q) : l).slice(0, 12), total: l.length };
+  return { ok: true, l: (q ? l.filter((m) => m.pseudo.toLowerCase().includes(q) || m.id === q) : l).slice(0, msg && msg.tous ? 300 : 12), total: l.length };   // 31 déc. : `tous` — le panneau filtre lui-même
 }
 // La liste du panneau (Paramètres → Membres exclus) : les membres Vinted, leur portée ; « Réintégrer » renvoie SA portée.
 // (28 déc., lot exclus) Un PSEUDO tapé dans l'app (numéro pas encore vu) : montré par son pseudo (la clé de sa ligne), et
@@ -67934,6 +67965,8 @@ ${desc}`);
         "r.frein": "VRM waits after a Vinted refusal",
         "r.bloque": "Vinted refused (403), it resumes by itself",
         "r.annonce_absente": "listing no longer live",
+        "r.forme": "Vinted page changed: feature stopped",
+        "r.coupee": "feature switched off by VRM",
         "r.passu": "reason unknown",
         "ui.titre": "The VRM robot",
         "ui.maintenant": "Now",
@@ -68267,6 +68300,8 @@ ${desc}`);
         "r.frein": "VRM espera tras un rechazo de Vinted",
         "r.bloque": "Vinted lo rechazó (403), se reanuda solo",
         "r.annonce_absente": "anuncio ya no publicado",
+        "r.forme": "página de Vinted cambiada: función detenida",
+        "r.coupee": "función desactivada por VRM",
         "r.passu": "motivo desconocido",
         "ui.titre": "El robot de VRM",
         "ui.maintenant": "Ahora",
@@ -68600,6 +68635,8 @@ ${desc}`);
         "r.frein": "VRM aspetta dopo un rifiuto di Vinted",
         "r.bloque": "Vinted ha rifiutato (403), riprende da solo",
         "r.annonce_absente": "annuncio non più online",
+        "r.forme": "pagina di Vinted cambiata: funzione fermata",
+        "r.coupee": "funzione disattivata da VRM",
         "r.passu": "motivo sconosciuto",
         "ui.titre": "Il robot VRM",
         "ui.maintenant": "Adesso",
@@ -68933,6 +68970,8 @@ ${desc}`);
         "r.frein": "VRM wartet nach einer Ablehnung durch Vinted",
         "r.bloque": "Vinted hat abgelehnt (403), es geht von selbst weiter",
         "r.annonce_absente": "Anzeige nicht mehr online",
+        "r.forme": "Vinted-Seite geändert: Funktion gestoppt",
+        "r.coupee": "Funktion von VRM abgeschaltet",
         "r.passu": "Grund unbekannt",
         "ui.titre": "Der VRM-Roboter",
         "ui.maintenant": "Jetzt",
@@ -74233,6 +74272,8 @@ ${[...new Set(reste)].join("\n")}`;
     "r.frein": "VRM attend après un refus de Vinted",
     "r.bloque": "Vinted a refusé (403), ça reprend seul",
     "r.annonce_absente": "annonce plus en ligne",
+    "r.forme": "page de Vinted changée : fonction arrêtée",
+    "r.coupee": "fonction coupée par VRM",
     "r.passu": "raison pas sue",
     "ui.titre": "Le robot VRM",
     "ui.maintenant": "Maintenant",
@@ -78190,7 +78231,17 @@ ${[...new Set(reste)].join("\n")}`;
     r = avecCasesEtiquetage(r, { num: choix === "vrm", sku: choix === "numero" || /^mots_/.test(choix), titre: choix === "titre" || choix === "vrm" });
     return aEcrire(r);
   }
-  function texteEtiquette(brut, { vente = {}, annonce = null, numeroVrm = "", ranges = null, reglageNumero = null, site = "vinted", support = "a4", vrmPermis = false, offreLue = true, numeroEcrit = "", sansNum = null } = {}) {
+  function texteEtiquette(brut, o = {}) {
+    const choix0 = choixEtiquette(brut, o.support || "a4").choix;
+    if (!o.vrmPermis || !/^mots_/.test(choix0)) return texteEtiquetteSeul(brut, o);
+    const sien = texteEtiquetteSeul(brut, { ...o, vrmPermis: false });
+    const n = String(o.numeroVrm == null ? "" : o.numeroVrm).replace(/\s+/g, " ").trim();
+    if (n) return { choix: "vrm", grand: `N° ${n}`, petit: sien.repli ? "" : sien.grand, repli: "" };
+    const tv = String(o.vente && o.vente.titre || o.annonce && o.annonce.titre || "").replace(/\s+/g, " ").trim();
+    const q = etiquetteSansNum(tv, { avec: typeof o.sansNum === "function" ? o.sansNum : null, seul: typeof o.sansNum === "function" ? o.sansNum("") : "" });
+    return q ? { choix: "vrm", grand: q, petit: "", repli: "numero-vrm-absent" } : { choix: "vrm", grand: titreCourt(tv, MAX_LIGNE), petit: "", repli: "numero-vrm-absent" };
+  }
+  function texteEtiquetteSeul(brut, { vente = {}, annonce = null, numeroVrm = "", ranges = null, reglageNumero = null, site = "vinted", support = "a4", vrmPermis = false, offreLue = true, numeroEcrit = "", sansNum = null } = {}) {
     const choix0 = choixEtiquette(brut, support).choix, choix = vrmPermis && (choix0 === "titre" || choix0 === "rien") ? "vrm" : choix0;
     const net = (t) => String(t == null ? "" : t).replace(/\s+/g, " ").trim();
     const titreVente = net(vente && vente.titre), titre = net(annonce && annonce.titre) || titreVente;

@@ -10,7 +10,8 @@
 //  Puis, sur une page :
 //    D3 ouvrir le panneau (toucher le logo) ⇒ chaque fichier du panneau évalué UNE fois, le panneau ouvert et complet ;
 //    D4 le fermer et le rouvrir ⇒ aucun fichier rechargé ;
-//    D5 recharger la page ⇒ de nouveau rien tant qu'il n'est pas rouvert.
+//    D5 recharger la page ⇒ de nouveau rien tant qu'il n'est pas rouvert ;
+//    D6 les feuilles du panneau ouvert (vrm-badge-css.js) remplissent chacune SA feuille de vrm-badge.js ; le grand panneau est dessiné.
 //  Chiffres rapportés (médianes) : octets injectés par page, temps d'évaluation des scripts de l'extension au chargement,
 //  temps jusqu'au panneau prêt à la 1re et à la 2e ouverture.
 //  §6.1 : `BANC_EXT=<dossier>` (l'extension d'avant) ⇒ D1 rouge (elle injecte tout) ; les chiffres d'avant sont rapportés.
@@ -157,6 +158,19 @@ const PRET_JS = `new Promise((ok) => { const t0 = performance.now(); const h = d
         dit(t1 != null, 'D3 1re ouverture : le panneau est ouvert et complet', String(t1));
         const complet = await m.ev("!!(globalThis.VRM_GESTION && globalThis.VRM_MAILS && globalThis.VRM_VRAC && globalThis.VRM_DEPOT && globalThis.vrmTuto)");
         dit(complet === true, 'D3 les vues du panneau sont là (Gestion, E-mails, vrac, dépôt, tuto)');
+        // D6 (31 déc., `badgecss`) les feuilles du panneau OUVERT (vrm-badge-css.js) : chaque feuille vide de vrm-badge.js est remplie
+        //    de SON morceau, à sa place ; le panneau composé est dessiné. Rouge si le fichier n'est pas injecté ou pas versé.
+        if (fs.existsSync(path.join(EXT, 'vrm-badge-css.js'))) {
+          const css = await m.ev(`(() => { const L = globalThis.VRM_BADGE_CSS; const els = globalThis.VRM_PANNEAU_SOUS ? globalThis.VRM_PANNEAU_SOUS(${r.x}, ${r.y}) : [];
+            const racine = els.length ? els[0].getRootNode() : null; if (!racine || !racine.querySelectorAll) return { racine: false };
+            const st = [...racine.querySelectorAll('style[data-c9]')];
+            const vides = st.filter((s) => !s.sheet || !s.sheet.cssRules.length).length;
+            const justes = st.filter((s) => !!L && s.textContent === L[Number(s.getAttribute('data-c9'))]).length;
+            const v = racine.querySelector('.carte .vx6'); const b = v ? v.getBoundingClientRect() : null;
+            return { racine: true, n: st.length, attendus: L ? L.length : 0, vides, justes, vx6: b ? [Math.round(b.width), Math.round(b.height)] : null, cols: v ? getComputedStyle(v).gridTemplateColumns : null }; })()`);
+          dit(!!css && css.racine && css.n > 0 && css.n === css.attendus && css.vides === 0 && css.justes === css.n, 'D6 1re ouverture : les feuilles du panneau ouvert (vrm-badge-css.js) sont posées, chacune à sa place', JSON.stringify(css));
+          dit(!!css && Array.isArray(css.vx6) && css.vx6[0] >= 600 && css.vx6[1] >= 400 && css.vx6[1] <= 950 && !!css.cols && css.cols !== 'none', 'D6 le grand panneau est dessiné : sa grille (barre latérale + écran), dans la fenêtre', JSON.stringify(css && { vx6: css.vx6, cols: css.cols }));
+        }
       }
       // fermer, rouvrir
       await p.mouse.move(r.x, r.y); await p.mouse.down(); await p.mouse.up(); await attendre(500);

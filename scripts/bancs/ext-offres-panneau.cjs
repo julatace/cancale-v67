@@ -148,7 +148,7 @@ async function partieFond() {
 }
 
 // ── 2. LE PANNEAU ─────────────────────────────────────────────────────────────────────────────────────────────────────
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT);
 const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
@@ -351,7 +351,7 @@ function prouver() {
     ['le filtre choisi perd sa diode', 'vrm-ui.js', 'background-image: radial-gradient(circle at 11px 50%, var(--n-encre) 0 3px, transparent 3.6px) !important;', 'background-image: none !important;', false],
     ['la jauge compte ce qui est utilisé', 'vrm-badge.js', 'Math.round(n / max * 100)', 'Math.round((max - n) / max * 100)', false],
     ['le filtre « Offres » compte une autre source', 'vrm-badge.js', 'offre: offresConvs6() ? offresConvs6().size : lu ?', 'offre: lu ?', false],
-    ['« Ton prix » sans contour (bouton éteint)', 'vrm-badge.js', 'background-color: var(--n-fond) !important; box-shadow: inset 0 0 0 1px var(--n-trait) !important; border-radius: 12px !important; color: var(--n-encre) !important; }', 'background-color: transparent !important; box-shadow: none !important; border-radius: 12px !important; color: var(--n-encre) !important; }', false],
+    ['« Ton prix » sans contour (bouton éteint)', 'vrm-badge-css.js', 'background-color: var(--n-fond) !important; box-shadow: inset 0 0 0 1px var(--n-trait) !important; border-radius: 12px !important; color: var(--n-encre) !important; }', 'background-color: transparent !important; box-shadow: none !important; border-radius: 12px !important; color: var(--n-encre) !important; }', false],
     ['texte d’aide trop long à 390', 'vrm-ui.js', "f6_chercher: { fr: 'Article ou acheteur',", "f6_chercher: { fr: 'Chercher un article, un acheteur, un numéro ou une marque',", false],
     ['prix de la carte jamais écrit', 'vrm-badge.js', "return t; };\n  const UPSELL6", "return ''; };\n  const UPSELL6", false],
     ['prix pas su écrit « 0 € »', 'vrm-badge.js', "return t; };\n  const UPSELL6", "return t || '0 €'; };\n  const UPSELL6", false],
@@ -361,7 +361,7 @@ function prouver() {
   ];
   for (const [nom, fichier, avant, apres, fondSeul] of MUT) {
     const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'ext-offres-mut-'));
-    for (const f of ['background.js', 'vrm-badge.js', 'vrm-ui.js']) fs.copyFileSync(path.join(EXT, f), path.join(dossier, f));
+    for (const f of ['background.js', 'vrm-badge.js', 'vrm-badge-css.js', 'vrm-ui.js']) if (fs.existsSync(path.join(EXT, f))) fs.copyFileSync(path.join(EXT, f), path.join(dossier, f));
     const src = fs.readFileSync(path.join(dossier, fichier), 'utf8');
     if (!src.includes(avant)) { dit(false, `mutation « ${nom} » : le texte visé existe`, avant.slice(0, 80)); continue; }
     fs.writeFileSync(path.join(dossier, fichier), src.replace(avant, apres));

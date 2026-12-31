@@ -49,7 +49,7 @@ async function panneau(nav, o) {
       storage: { local: { get: (k, cb) => { if (cb) setTimeout(() => cb({}), 0); return Promise.resolve({}); }, set: (o, cb) => { if (cb) setTimeout(cb, 0); return Promise.resolve(); } }, onChanged: { addListener() {} } } };
     const u = document.createElement('script'); u.textContent = ui; document.documentElement.appendChild(u);
     const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s);
-  }, { e: ETAT, js: lireExt('vrm-badge.js'), ui: lireExt('vrm-ui.js'), L: LISTES });
+  }, { e: ETAT, js: require('./_badge-source.cjs')(EXT, lireExt('vrm-badge.js')), ui: lireExt('vrm-ui.js'), L: LISTES });
   await attendre(300);
   const clic = async (sel) => { await pg.evaluate((s) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(s); if (b) b.click(); }, sel); await attendre(350); };
   const b = await pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });

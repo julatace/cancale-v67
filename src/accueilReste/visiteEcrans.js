@@ -67,6 +67,16 @@ export function gesteUrgent(doc = typeof document !== 'undefined' ? document : n
   return false;
 }
 
+// (31 déc., capture iPhone de Julien : Achats d'un compte neuf, la visite partie seule sur UNE étape — « Une question ? » posée sur
+// le « ? », la bulle sur le peu que l'écran montrait, « Passer » et « Terminer » côte à côte) Partie SEULE, une visite montre au
+// moins un geste de l'écran : le « ? » seul n'en est pas une (il est déjà là, toujours). Sinon elle ne part pas et n'est PAS notée
+// vue : elle reviendra à une ouverture où l'écran a ses boutons (des colis à retirer…). Le rejeu (« Revoir la visite ») n'y est
+// pas soumis. `trouver(sélecteur)` : l'élément visible ou null.
+export function visiteAQuoiMontrer(ecran, trouver) {
+  if (typeof trouver !== 'function') return false;
+  return (ETAPES_ECRANS[ecran] || []).some((e) => e.cle !== 'aide' && !!trouver(e.cible));
+}
+
 // La visite part-elle d'elle-même sur cet écran ? (Le rejeu, lui, part sur SON geste.)
 export function visiteAuto(reglage, ecran, { creeLe, maintenant = Date.now(), exemple = false, feuilleOuverte = false, urgent = false, arrivee = false } = {}) {
   if (!ECRANS_VISITE.includes(ecran)) return false;

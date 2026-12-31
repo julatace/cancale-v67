@@ -25,7 +25,7 @@ const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; if (!RAPIDE) console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? '  → ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 400) : '')); } };
 
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT);
 const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
@@ -173,7 +173,7 @@ function prouver() {
   ];
   for (const [nom, fichier, avant, apres] of MUT) {
     const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'ext-bravo-mut-'));
-    for (const f of ['vrm-badge.js', 'vrm-ui.js']) fs.copyFileSync(path.join(EXT, f), path.join(dossier, f));
+    for (const f of ['vrm-badge.js', 'vrm-badge-css.js', 'vrm-ui.js']) if (fs.existsSync(path.join(EXT, f))) fs.copyFileSync(path.join(EXT, f), path.join(dossier, f));
     const src = fs.readFileSync(path.join(dossier, fichier), 'utf8');
     if (!src.includes(avant)) { dit(false, `mutation « ${nom} » : le texte visé existe`, avant.slice(0, 80)); continue; }
     fs.writeFileSync(path.join(dossier, fichier), src.replace(avant, apres));

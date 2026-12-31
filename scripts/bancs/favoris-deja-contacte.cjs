@@ -55,7 +55,7 @@ let EXT = EXT0;
 if (arg('--mutation')) {
   const M = MUTATIONS[arg('--mutation')]; if (!M) { console.log('mutation inconnue'); process.exit(2); }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fav-deja-mut-'));
-  for (const f of ['vrm-ui.js', 'vrm-badge.js', 'vrm-action.js', 'inter-vrm.woff2', 'logo-vrm-96.png']) if (fs.existsSync(path.join(EXT0, f))) fs.copyFileSync(path.join(EXT0, f), path.join(dir, f));
+  for (const f of ['vrm-ui.js', 'vrm-badge.js', 'vrm-badge-css.js', 'vrm-action.js', 'inter-vrm.woff2', 'logo-vrm-96.png']) if (fs.existsSync(path.join(EXT0, f))) fs.copyFileSync(path.join(EXT0, f), path.join(dir, f));
   const s = fs.readFileSync(path.join(dir, M[0]), 'utf8');
   if (!s.includes(M[1])) { console.log('mutation introuvable : ' + arg('--mutation')); process.exit(2); }
   fs.writeFileSync(path.join(dir, M[0]), s.split(M[1]).join(M[2]));
@@ -130,7 +130,7 @@ async function panneau(nav, { largeur, hauteur = 900, mobile = false, theme }) {
     };
     const u = document.createElement('script'); u.textContent = ui; document.documentElement.appendChild(u);
     const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s);
-  }, { e: ETAT, js: lire('vrm-badge.js'), ui: lire('vrm-ui.js'), ap: APERCU, L: LISTES, theme });
+  }, { e: ETAT, js: require('./_badge-source.cjs')(EXT, lire('vrm-badge.js')), ui: lire('vrm-ui.js'), ap: APERCU, L: LISTES, theme });
   await pg.waitForTimeout(400);
   await pg.evaluate(async () => { for (let i = 0; i < 30; i++) { if ([...document.fonts].some((f) => /Inter VRM/.test(f.family) && f.status === 'loaded')) return; await new Promise((r) => setTimeout(r, 100)); } });
   const b = await pg.evaluate(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return { x: x.left + x.width / 2, y: x.top + x.height / 2 }; });

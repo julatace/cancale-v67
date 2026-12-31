@@ -285,7 +285,7 @@ const etapesAttendues = { instance: true, json: 2, request: 1, flux: 30000, nonl
         window.chrome = { runtime: { id: 'ext', getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: '5.379.0' }), lastError: null,
           sendMessage: (msg, cb) => setTimeout(() => cb && cb(msg.action === 'etat' ? e : { ok: true }), 0) }, storage: { onChanged: { addListener() {} } } };
         const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s);
-      }, { e: etat, js: lire('vrm-badge.js'), apres });
+      }, { e: etat, js: require('./_badge-source.cjs')(EXT, lire('vrm-badge.js')), apres });
       await env.page.waitForTimeout(300);
       await env.page.tap('#vrm-badge').catch(() => {});
       await env.page.waitForTimeout(400);

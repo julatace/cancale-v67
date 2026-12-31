@@ -23,7 +23,7 @@ const fs = require('fs');
 const RACINE = process.env.BANC_RACINE ? path.resolve(process.env.BANC_RACINE) : path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
 const lire = (f) => (fs.existsSync(path.join(EXT, f)) ? fs.readFileSync(path.join(EXT, f), 'utf8') : '');
-const BADGE = lire('vrm-badge.js'), UI = lire('vrm-ui.js'), VCF = lire('vc-favoris-panneau.js');
+const BADGE = require('./_badge-source.cjs')(EXT, lire('vrm-badge.js')), UI = lire('vrm-ui.js'), VCF = lire('vc-favoris-panneau.js');
 const LOGO = fs.readFileSync(path.join(__dirname, '..', '..', 'vinted-sync-extension', 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'panneau-vestiaire-jaime') : path.join(__dirname, 'captures', 'panneau-vestiaire-jaime');
 let ko = 0, ok = 0;
