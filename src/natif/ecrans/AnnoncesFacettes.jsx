@@ -95,7 +95,7 @@ export default function SectionsFiltres({ choix, onChoix, options, sites = [], c
       </BlocFiltre> : null}
       {relie ? <BlocFiltre titre={tr('va.presentSur')} n={relie.choix ? 1 : 0} attrs={{ 'data-af-section': 'relie' }}>
         <GrilleFiltre simple colonnes={3} choisis={[relie.choix || '']} libelle={tr('va.presentSur')} attrs={{ 'data-af-relie': relie.choix || 'tous' }} onToucher={(k) => relie.onChoix(k)}
-          options={[{ cle: '', libelle: tr('v4a.tous'), attrs: { 'data-af-relie-choix': '' } },
+          options={[{ cle: '', libelle: tr('v4a.tous'), attrs: { 'data-af-relie-tous': '' } },
             { cle: 'seul', libelle: tr('va.seul', { site: NOMS_SITE[relie.site] || relie.site }), n: relie.n.seul, attrs: { 'data-af-relie-choix': 'seul' } },
             { cle: 'deux', libelle: relie.autres.length === 1 ? tr('va.aussi', { site: NOMS_SITE[relie.autres[0]] || relie.autres[0] }) : tr('esp.f.ailleurs'), n: relie.n.deux, attrs: { 'data-af-relie-choix': 'deux' } }]}/>
       </BlocFiltre> : null}

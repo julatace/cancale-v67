@@ -21,8 +21,8 @@ const P = require('./design-passe.cjs'), J = require('./_comme-julien.cjs'), N =
 const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'banc-annonces-ensemble'); fs.mkdirSync(SORTIE, { recursive: true });
 const PARTIES = String(process.env.PARTIES || 'filtres,bande,comptes,brouillons,groupes,grille,volume').split(',');
 const O = process.env.BANC_URL || `http://localhost:${P.PORT}`;
-// Combien de fois la machine est plus lente qu'au repos : une boucle connue (≈ 25 ms sur une machine libre), jamais moins de 1.
-const MACHINE = (() => { let m = Infinity; for (let k = 0; k < 3; k++) { const t = process.hrtime.bigint(); let x = 0; for (let i = 0; i < 2e7; i++) x = (x + i * 7) % 1000003; m = Math.min(m, Number(process.hrtime.bigint() - t) / 1e6 + (x < 0 ? 1 : 0)); } return Math.max(1, Math.round((m / 40) * 10) / 10); })();
+// Combien de fois la machine est plus lente qu'au repos : une boucle connue (≈ 100 ms sur une machine libre), jamais moins de 1.
+const MACHINE = (() => { let m = Infinity; for (let k = 0; k < 3; k++) { const t = process.hrtime.bigint(); let x = 0; for (let i = 0; i < 2e7; i++) x = (x + i * 7) % 1000003; m = Math.min(m, Number(process.hrtime.bigint() - t) / 1e6 + (x < 0 ? 1 : 0)); } return Math.max(1, Math.round((m / 100) * 10) / 10); })();
 let verts = 0, rouges = 0;
 const dit = (ok, q, d) => { ok ? verts++ : rouges++; console.log((ok ? '  ✅ ' : '  ❌ ') + q + (ok || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 500))); return ok; };
 const nettoie = (t) => Number(String(t || '').replace(/[^\d]/g, ''));

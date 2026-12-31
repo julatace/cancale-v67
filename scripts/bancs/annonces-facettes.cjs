@@ -12,7 +12,7 @@
 //       « Nike », « nike », « NIKE » = UNE puce ;
 //    F4 le nombre d'une puce = la liste qu'on voit en la cochant ; OU dans une section (Nike + Adidas = la somme) ; ET entre
 //       sections (+ une taille : le nombre de la taille, lu sous ce choix) ;
-//    F5 les filtres posés en puces sous le titre, « Tout effacer » ; la PREMIÈRE rangée de la liste ne bouge pas (rangée fixe) ;
+//    F5 les filtres posés en puces, « Tout effacer » ; au téléphone la rangée des commandes (Regrouper, tri, vue) ne bouge pas (31 déc.) ;
 //    F6 prix croissant / décroissant par le montant, sans prix à la fin ; par compte ;
 //    F7 le choix revient après un rechargement (localStorage) ; « Tout effacer » rend tout ;
 //    F8 pires cas : 0 annonce (la feuille s'ouvre, rien ne casse) ; 2 000 annonces et 150 marques (recherche dans Marque,
@@ -170,7 +170,7 @@ async function principal() {
           dit(e.lignesOutils.length === 1 && !seuls.length, `F9 ${ou} ${quand} : la barre d'outils tient sur UNE ligne, aucun outil seul sur la sienne (${e.lignesOutils.map((l) => l.length).join(' + ')})`, e.lignesOutils);
         };
         ligneOutils(e, 'sans filtre');
-        const n0 = tel ? e.n : e.nTab;
+        const n0 = tel ? e.n : e.nTab, triAvant = e.tri;
         await capture(o.pg, nom + '-1-liste');
         // ── F2 ──
         const t0 = Date.now(); await ouvrirFeuille(o.pg, tel); const msF = Date.now() - t0;
@@ -242,19 +242,11 @@ async function principal() {
         if (tel) {
           dit(e.actifs.every((a) => a.h >= 44), `F5 ${ou} : puces posées 44 au doigt`, e.actifs);
           dit(e.n === nAttendu || (nAttendu > 12 && e.n > 0), `F5 ${ou} : la liste montre ${e.n} rangées (attendu ${nAttendu})`, { n: e.n, nAttendu });
-          // (revue 2) le tri à droite de la rangée des puces quand il y tient (trois puces courtes : oui), collé au bord droit ;
-          // et l'écart pilules → rangée suit le rythme de 16 (12 à 16 px), plus de trou de 70 px.
+          // (31 déc., Julien : « trier par marque, par taille » — v19-annonces) UNE rangée de commandes (« Regrouper » · le tri · liste ⇄
+          // photos) qui ne bouge PLUS quand on pose un filtre ; les puces posées viennent dessous. Avant, le tri suivait les puces, à droite ou en dessous.
           const yP = e.actifs.length ? Math.min(...e.actifs.map((a) => a.y)) : null;
-          const yDerniere = e.actifs.length ? Math.max(...e.actifs.map((a) => a.y)) : null;   // le tri suit la DERNIÈRE ligne de puces
-          // tient-il à droite du « × » ? (× + 4 + 44 ≤ bord droit − 22) ⇒ même ligne ; sinon SEUL, dessous, à droite.
-          const tient = e.eff && e.barre ? e.eff.x + e.eff.w + 4 + 44 <= e.barre.x + e.barre.w - 22 : null;
-          const aDroite = e.tri && e.barre && Math.abs((e.tri.x + e.tri.w) - (e.barre.x + e.barre.w - 22)) <= 6;
-          const memeLigne = e.tri && yDerniere != null && Math.abs(e.tri.y + e.tri.h / 2 - (yDerniere + 22)) <= 4;
-          const dessous = e.tri && yDerniere != null && e.tri.y >= yDerniere + 40;
-          dit(aDroite && (tient ? memeLigne : dessous), `F5 ${ou} : le tri ${tient ? 'tient à droite des puces, sur leur ligne' : 'ne tient pas : seul, dessous, à droite'} (tri y ${e.tri && e.tri.y}, dernière ligne y ${yDerniere})`, { tri: e.tri, eff: e.eff, yDerniere, barre: e.barre });
-          // écart VU : bas des pilules → haut DESSINÉ de la première puce (la zone de 44 déborde de 6 px au-dessus du dessin)
-          const ecart = e.pilules && yP != null ? (yP + 6) - (e.pilules.y + e.pilules.h) : null;
-          dit(ecart != null && ecart >= 12 && ecart <= 16, `F5 ${ou} : pilules → puces : ${ecart} px vus (rythme 12–16)`, { pilules: e.pilules, yP });
+          dit(e.tri && triAvant && Math.abs(e.tri.y - triAvant.y) <= 1 && Math.abs(e.tri.x - triAvant.x) <= 1, `F5 ${ou} : le tri ne bouge pas quand on pose un filtre (y ${triAvant && triAvant.y} → ${e.tri && e.tri.y})`, { avant: triAvant, apres: e.tri });
+          dit(e.tri && yP != null && yP >= e.tri.y + 36 && yP <= e.tri.y + 48, `F5 ${ou} : les puces posées sont juste sous la rangée des commandes (${e.tri && yP - e.tri.y} px)`, { tri: e.tri, yP });
           dit(e.btn && e.btn.n === '3', `F5 ${ou} : la pastille de « Filtrer » dit 3`, e.btn);
         } else { ligneOutils(e, 'filtres posés'); dit(e.nArt === nAttendu, `F4 ${ou} : le tableau montre ${e.nArt} article(s), ${e.nTab} rangée(s) (attendu ${nAttendu} article(s), le nombre de la puce)`, { nArt: e.nArt, nTab: e.nTab, nAttendu }); }
         // ── F7 : le choix revient ; UN toucher sur « × » suffit, tout de suite ──
