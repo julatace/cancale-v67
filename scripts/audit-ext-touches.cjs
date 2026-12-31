@@ -74,11 +74,11 @@ if (args.includes('--prouve')) {
     ['le glacier devient bleu vif', 'vrm-ui.js', (t) => t.replace("--t-glacier:#9BD1E1;", "--t-glacier:#0A84FF;")],
     ['une teinte en aplat de carte', 'vrm-ui.js', (t) => t.replace(".carte[data-grand].carte .au6-li.au8 { position: relative; display: block; padding: 0; border: 0; border-radius: 22px; background: var(--n-carte); }", ".carte[data-grand].carte .au6-li.au8 { position: relative; display: block; padding: 0; border: 0; border-radius: 22px; background: var(--t-sauge); }")],
     ['un mouvement linéaire', 'vrm-ui.js', (t) => t.replace("animation: vrm-m-monte 240ms var(--m-sortie) both;", "animation: vrm-m-monte 240ms linear both;")],
-    ['une entrée de 600 ms', 'vrm-ui.js', (t) => t.replace("--m-entree: 220ms;", "--m-entree: 600ms;")],
+    ['une entrée de 600 ms', 'vrm-ui.js', (t) => t.replace("--m-moyen: 220ms;", "--m-moyen: 600ms;")],
     ['plus de mouvement réduit', 'vrm-ui.js', (t) => t.replace("@media (prefers-reduced-motion: reduce) {\n    .vu-btn, .carte[data-grand].carte :is(", "@media (min-width: 99999px) {\n    .vu-btn, .carte[data-grand].carte :is(")],
     ['la feuille posée avant les couleurs', 'vrm-ui.js', (t) => t.replace("racine.appendChild(tt);", "racine.insertBefore(tt, racine.firstChild);")],
     ['un nom qui n’est plus celui de l’app', 'vrm-ui.js', (t) => t.replace("acx_t_offres: { fr: 'Accepter les offres'", "acx_t_offres: { fr: 'Offres automatiques'")],
-    ['la carte sans son état', 'vrm-badge.js', (t) => t.replace('<span class="au8-et" data-etat="${e.k}"', '<span class="au8-et" data-x="${e.k}"')],
+    ['la carte sans son état', 'vrm-badge.js', (t) => t.replace('data-auto-etat="${et.k}"', 'data-auto-x="${et.k}"')],
     ['« Automatismes » revient', 'vrm-ui.js', (t) => t.replace('(dans VRM → Automatisations)', '(dans VRM → Automatismes)')],
     ['l’état dit deux fois (la ligne répète l’interrupteur)', 'vrm-ui.js', (t) => t.replace('.au8:has(.sw7) .au8-et[data-simple] { visibility: hidden; }', '.au8:has(.sw7) .au8-et[data-simple] { visibility: visible; }')],
     ['« Vendu ailleurs » rangé dans l’après-vente', 'vrm-badge.js', (t) => t.replace("const AUTO_GROUPES_ORDRE6 = ['favoris', 'offres', 'baisse', 'ailleurs', 'apresvente'];", "const AUTO_GROUPES_ORDRE6 = ['favoris', 'offres', 'baisse', 'apresvente'];")],
@@ -172,7 +172,7 @@ const ordre = (/const AUTO_GROUPES_ORDRE6 = \[([^\]]*)\]/.exec(BADGE) || [])[1] 
 dit(ordre.replace(/\s|'/g, '') === 'favoris,offres,baisse,ailleurs,apresvente' && /ailleurs: \['retirer'\]/.test(BADGE), 'les groupes dans l’ordre de l’app (favoris · offres · prix · vendu ailleurs · après-vente)', ordre);
 const ordreOffres = (/offres: \[([^\]]*)\],\n\s*baisse:/.exec(BADGE) || [])[1] || '';
 dit(/^'offres', 'paliers', 'relance'/.test(ordreOffres), 'dans « Offres » : accepter, paliers, relance d’abord (l’ordre de l’app)', ordreOffres);
-dit(/<span class="au8-et" data-etat="\$\{e\.k\}"(?:\$\{e\.simple \? ' data-simple' : ''\})?>/.test(BADGE) && /function autoEtat8\(x\)/.test(BADGE) && /k: 'pas-su', t: '—'/.test(BADGE) && /TU\('acx_regler'\)/.test(BADGE), 'chaque carte porte son état (on · off · pas-su · pause ; pas lu ⇒ « — ») et « Régler »');
+dit(/<li class="tu17-t" data-tu17="\$\{x\.id\}" data-auto-rangee="\$\{x\.id\}" data-auto-etat="\$\{et\.k\}"/.test(BADGE) && /const etat17 = \(x\) => [^\n]*: autoEtat8\(x\)\)/.test(BADGE) && /function autoEtat8\(x\)/.test(BADGE) && /k: 'pas-su', t: '—'/.test(BADGE) && /TU\('acx_regler'\)/.test(BADGE), 'chaque carte porte son état (on · off · pas-su · pause ; pas lu ⇒ « — ») et « Régler »');
 // (24 déc., parametres-coherence) L'écran s'appelle « Automatisations » partout : aucun texte fr des MOTS ne dit « Automatisme(s) ».
 { const vieux = [...UIsrc.matchAll(/\bfr: (["'])((?:(?!\1).)*)\1/g)].map((m) => m[2]).filter((t) => /\bAutomatismes?\b/.test(t));
   dit(!vieux.length, 'un seul mot : « Automatisations », jamais « Automatismes » dans un texte fr', vieux.slice(0, 3)); }
