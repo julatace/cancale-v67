@@ -357,7 +357,6 @@ export default {
   "rj.ui.reprendre": "Reprendre",
   "rj.ui.remettre": "Remettre en ligne",
   "rj.ui.hors_ligne": "L’ancienne annonce est retirée, la nouvelle attend : {x}",
-  "rj.cr.raison": "Raison : {r}",
   "rj.ui.repart": "Ça repart…",
   "rj.ui.repris": "VRM reprend : la première action part dans moins d’une minute.",
   "rj.ui.pas_repris": "Pas repris : touche encore.",

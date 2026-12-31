@@ -357,7 +357,6 @@ export default {
   "rj.ui.reprendre": "Riprendi",
   "rj.ui.remettre": "Rimetti online",
   "rj.ui.hors_ligne": "Il vecchio annuncio è rimosso, il nuovo attende: {x}",
-  "rj.cr.raison": "Motivo: {r}",
   "rj.ui.repart": "Riparte…",
   "rj.ui.repris": "VRM riprende: la prima azione parte entro un minuto.",
   "rj.ui.pas_repris": "Non ripreso: tocca di nuovo.",

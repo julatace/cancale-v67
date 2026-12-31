@@ -7,7 +7,7 @@
 //      fois, UN brouillon et UNE suppression chacun, l'onglet rechargé par VRM une seule fois, aucun onglet ouvert.
 //   C  « Tout arrêter » du voile : 50 clics de vraie souris, dans 5 moments (tranquille, worker mort, page occupée 2,5 s, bouton
 //      redessiné sans cesse, juste après un rechargement) ⇒ 50 arrêts rangés, « Arrêt en cours » en moins de 100 ms.
-//  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` ⇒ rouge. `--seul S|C|F|G` (F, G : les flashs, panneau ouvert ou page seule). Captures : $BANC_CAPTURES.
+//  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` ⇒ rouge. `--seul S|C|W|F|G` (F, G : les flashs, panneau ouvert ou page seule). Captures : $BANC_CAPTURES.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');
@@ -110,29 +110,59 @@ async function vintedPlus({ m, p, corps, c }) {
       const etat = () => pg.evaluate(() => { const h = document.getElementById('vrm-travail'), o = h && h.shadowRoot, b = o && o.querySelector('[data-arreter]'), r = b && b.getBoundingClientRect(); return { la: !!h, texte: b ? b.textContent : '', libre: !!h && h.getAttribute('data-libre') === '1', x: r ? r.left + r.width / 2 : 0, y: r ? r.top + r.height / 2 : 0 }; }).catch(() => ({}));
       const MOMENTS = ['tranquille', 'worker mort', 'page occupée', 'redessiné', 'après rechargement'], rates = [], temps = []; let n = 0;
       for (let k = 0; k < 50; k++) {
-        const mo = MOMENTS[k % 5]; const ar = await armer(); if (k === 0 && process.env.VOIR) console.log('   armer', JSON.stringify(ar), JSON.stringify(await etat()), JSON.stringify(await pg.evaluate(() => [location.href, document.readyState, [...document.documentElement.children].map((x) => x.tagName + '#' + x.id)])));
+        const mo = process.env.MOMENT || MOMENTS[k % 5]; const ar = await armer(); if (k === 0 && process.env.VOIR) console.log('   armer', JSON.stringify(ar), JSON.stringify(await etat()), JSON.stringify(await pg.evaluate(() => [location.href, document.readyState, [...document.documentElement.children].map((x) => x.tagName + '#' + x.id)])));
         if (mo === 'après rechargement') { await pg.reload({ waitUntil: 'load' }).catch(() => {}); }
         // Le ménage de l'arrêt précédent peut retirer le voile du suivant (le banc enchaîne plus vite qu'une main) : réarmé une fois.
         let e = {}; for (let i = 0; i < 120; i++) { if (i === 60) await armer(); e = await etat(); if (e.la && e.y > 0) break; await attendre(100); }
         if (!(e.y > 0)) { rates.push(mo + '#' + k + ' sans voile'); continue; }
         await attendre(mo === 'après rechargement' ? 320 : 500);
         // La page mesure elle-même quand le bouton change (la première image après l'appui).
-        await pg.evaluate(() => { window.__t = null; addEventListener('pointerup', (ev) => { const t0 = ev.timeStamp; const f = () => { const h = document.getElementById('vrm-travail'), b = h && h.shadowRoot && h.shadowRoot.querySelector('[data-arreter]'); if (!h || (b && b.textContent !== 'Tout arrêter') || h.getAttribute('data-libre') === '1') { window.__t = performance.now() - t0; return; } if (performance.now() - t0 < 6000) requestAnimationFrame(f); }; f(); }, { once: true, capture: true }); }).catch(() => {});
+        await pg.evaluate(() => { window.__t = null; addEventListener('click', () => { const t0 = performance.now();   /* le clic LIVRÉ à la page : le retard d'une machine chargée n'est pas celui de VRM */ const f = () => { const h = document.getElementById('vrm-travail'), b = h && h.shadowRoot && h.shadowRoot.querySelector('[data-arreter]'); if (!h || (b && b.textContent !== 'Tout arrêter') || h.getAttribute('data-libre') === '1') { window.__t = performance.now() - t0; return; } if (performance.now() - t0 < 6000) requestAnimationFrame(f); }; f(); }, { once: true, capture: true }); }).catch(() => {});
         if (mo === 'worker mort') await tuer();
         if (mo === 'page occupée') pg.evaluate(() => { const f = performance.now() + 2500; while (performance.now() < f); }).catch(() => {}), await attendre(60);
         // Redessiné sans cesse, depuis le fond (une seule boucle là-bas : jamais une pile d'appels du banc).
         if (mo === 'redessiné') { dansSW(async () => { for (let i = 0; i < 14; i++) { const m = (await chrome.storage.local.get('vrmOngletTravail')).vrmOngletTravail; if (m && m.tabId) await marquerOngletTravail(m.tabId, ''); await new Promise((r) => setTimeout(r, 100)); } }).catch(() => {}); await attendre(400); }
+        const sous = process.env.VOIR ? await pg.evaluate(([x, y]) => { window.__ev = []; for (const t of ['pointerdown', 'pointerup', 'click']) addEventListener(t, (ev) => window.__ev.push(t + ':' + ((ev.composedPath()[0] || {}).tagName || '') + ':' + (ev.target.id || ev.target.tagName) + ':' + Math.round(ev.timeStamp)), true); const el = document.elementFromPoint(x, y); return (el && el.id) + ' ' + [...document.documentElement.children].map((n) => n.id).filter(Boolean).join(',') + ' ' + Math.round(performance.now()); }, [e.x, e.y]).catch(() => '') : '';
         await pg.mouse.move(e.x, e.y); await pg.mouse.down(); await attendre(45); await pg.mouse.up();
         let arrete = false; for (let i = 0; i < 50 && !arrete; i++) { await attendre(100); const g = await dansSW(async () => (await chrome.storage.local.get(['vrmToutArrete', 'vrmAtelierRepub']))); arrete = !!(g && g.vrmToutArrete && g.vrmToutArrete.on === true && g.vrmAtelierRepub && g.vrmAtelierRepub.etat === 'arretee'); }
         const t = await pg.evaluate(() => window.__t).catch(() => null); if (mo !== 'page occupée' && t != null) temps.push(t);
         if (arrete) n++; else rates.push(mo + '#' + k);
-        if (process.env.VOIR) console.log('   clic', k, mo, arrete ? 'arrêté' : 'RATÉ', t == null ? '-' : Math.round(t) + ' ms', JSON.stringify(await etat()));
+        if (process.env.VOIR) console.log('   clic', k, mo, arrete ? 'arrêté' : 'RATÉ', t == null ? '-' : Math.round(t) + ' ms', JSON.stringify(await etat()), arrete ? '' : sous + ' ' + JSON.stringify(await pg.evaluate(() => [window.__ev, performance.now()]).catch(() => null)));
         if (SORTIE && k === 0) await pg.screenshot({ path: path.join(SORTIE, 'voile-arrete.png') }).catch(() => {});
         await attendre(150);
       }
       temps.sort((x, y) => x - y);
       dit(n === 50, `C1 50 clics, ${n} arrêts (5 moments)`, rates.join(' '));
       dit(temps.length > 30 && temps[Math.floor(temps.length * 0.95)] < 100, `C2 « Arrêt en cours » vu en ${Math.round(temps[Math.floor(temps.length / 2)] || 0)} ms (médiane), ${Math.round(temps[Math.floor(temps.length * 0.95)] || 0)} ms (95 %)`, temps.slice(-6).map(Math.round));
+    }
+    if (!SEUL || SEUL === 'W') {
+      // LA FENÊTRE DU ROBOT, tout arrêté entre la suppression et la mise en ligne : « Reprendre » dans la fenêtre même, l'article nommé avec
+      //   « Remettre en ligne », les échecs comptés vrai (2 vrais sur 4 faits), « Ignorer » qui vide.
+      await presence(); const id = String(BASE + 1), t = Date.now();
+      await dansSW(async (a) => {
+        const F = (i, v) => ({ id: 'f' + i, at: a.t - i * 60000, k: 'action', p: 'vinted', c: a.uid, v });
+        await chrome.storage.local.set({ vrmRobotJournal: [F(1, { s: 'masquer', a: '901', n: '51', t: 'Veste test', i: 'pas-partie', r: 'refus-vinted' }), F(2, { s: 'modifier', a: '902', n: '52', t: 'Jean test', i: 'pas-partie', r: 'refus-vinted' }), F(3, { s: 'republier', a: '903', n: '53', i: 'pas-partie', r: 'tout-arrete' }), F(4, { s: 'masquer', a: '901', n: '51', i: 'pas-partie', r: 'refus-vinted' })],
+          vrmRepubAttente: { [a.id]: { id: a.id, uid: a.uid, num: '42', titre: 'Pull test 2', draftId: '88999', du: a.t + 600000 } },
+          vrmAtelierRepub: { v: 1, uid: a.uid, ids: [a.id, a.id2], i: 1, espacement: { mode: 'fixe', min: 1, max: 1 }, options: {}, reponses: {}, etat: 'arretee', arretPar: 'tout', prochain: 0, lanceLe: a.t - 300000, noms: { [a.id]: { num: '42', titre: 'Pull test 2' } }, paires: { [a.id]: { etape: 'planifiee', cachee: true, du: a.t + 600000 } } }, vrmToutArrete: { on: true, at: a.t } });
+      }, { uid: UID, id, id2: String(BASE + 2), t });
+      await pg.reload({ waitUntil: 'load' }); await attendre(6000);
+      const lire = () => pg.evaluate(() => { for (const h of document.querySelectorAll('*')) if (h.shadowRoot) { const o = h.shadowRoot, b = o.querySelector('.bot'), r = b && b.getBoundingClientRect(), q = (x) => { const e = o.querySelector(x), z = e && e.getBoundingClientRect(); return z && z.width ? { x: z.left + z.width / 2, y: z.top + z.height / 2, t: e.textContent } : null; }; if (b && r.width) return { bot: { x: r.left + r.width / 2, y: r.top + r.height / 2 }, reprendre: q('[data-rj-reprendre]'), remettre: q('[data-rj-remettre]'), cr: q('[data-rj-cr]'), ignorer: q('[data-rj-cr-ignorer]'), lignes: [...o.querySelectorAll('[data-rj-cr-liste] li')].map((l) => l.innerText.replace(/\s+/g, ' ')) }; } return {}; }).catch(() => ({}));
+      const jusqua = async (f, ms = 15000) => { const t1 = Date.now(); let e = {}; while (Date.now() - t1 < ms) { e = await lire(); if (f(e)) break; await attendre(300); } return e; };
+      let e = await jusqua((x) => x.bot); if (e.bot) { await pg.mouse.click(e.bot.x, e.bot.y); e = await jusqua((x) => x.reprendre || x.cr); }
+      dit(!!e.reprendre, 'W1 « Reprendre » est dans la fenêtre du robot', e); dit(!!e.remettre, 'W2 « Remettre en ligne » pour l’article pris entre les deux', e.remettre);
+      if (SORTIE) await pg.screenshot({ path: path.join(SORTIE, 'robot-arrete.png') });
+      if (e.cr) { await pg.mouse.click(e.cr.x, e.cr.y); e = await jusqua((x) => x.lignes.length); }
+      dit(/^\D*2\D/.test((e.cr || {}).t || '') && e.lignes.length === 2, 'W3 deux vrais échecs comptés (l’arrêt voulu et le doublon n’en sont pas)', [e.cr && e.cr.t, e.lignes]);
+      if (SORTIE) await pg.screenshot({ path: path.join(SORTIE, 'robot-echecs.png') });
+      const dehors = await pg.evaluate(() => { for (const h of document.querySelectorAll('*')) { const f = h.shadowRoot && h.shadowRoot.querySelector('.fiche-rj'); if (f && f.getBoundingClientRect().width) return { deborde: getComputedStyle(f).overflowY === 'visible' && f.scrollHeight > f.clientHeight + 1, trous: (f.innerText.match(/\{\w+\}/g) || []).length }; } return null; });
+      dit(dehors && !dehors.deborde && !dehors.trous, 'W3b la liste reste dans la fenêtre (elle défile), aucun texte à trou', dehors);
+      for (let i = 0; i < 2 && e.ignorer; i++) { const n = e.lignes.length; await pg.mouse.click(e.ignorer.x, e.ignorer.y); e = await jusqua((x) => (x.lignes || []).length < n); }
+      dit(!(e.lignes || []).length, 'W4 « Ignorer » vide la liste', e.lignes);
+      if (e.reprendre) await pg.mouse.click(e.reprendre.x, e.reprendre.y); await attendre(3000);
+      const g = await dansSW(async () => chrome.storage.local.get(['vrmToutArrete', 'vrmAtelierRepub']));
+      dit(g && !(g.vrmToutArrete && g.vrmToutArrete.on) && g.vrmAtelierRepub.etat === 'cours', 'W5 « Reprendre » reprend vraiment la série', g && [g.vrmToutArrete, g.vrmAtelierRepub && g.vrmAtelierRepub.etat]);
+      if (SORTIE) { await attendre(4000); await pg.screenshot({ path: path.join(SORTIE, 'reprise.png') }); }
+      await dansSW(async () => chrome.storage.local.remove(['vrmRepubAttente', 'vrmAtelierRepub', 'vrmRobotJournal']));
     }
     // F : panneau ouvert ; G : panneau fermé, la page rechargée deux fois pendant la série (comme pour renouveler la session).
     for (const ph of ['F', 'G']) if (!SEUL || SEUL === ph) {

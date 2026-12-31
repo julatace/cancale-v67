@@ -357,7 +357,6 @@ export default {
   "rj.ui.reprendre": "Reanudar",
   "rj.ui.remettre": "Volver a publicar",
   "rj.ui.hors_ligne": "El anuncio antiguo está retirado, el nuevo espera: {x}",
-  "rj.cr.raison": "Motivo: {r}",
   "rj.ui.repart": "Reanudando…",
   "rj.ui.repris": "VRM continúa: la primera acción sale en menos de un minuto.",
   "rj.ui.pas_repris": "No se ha reanudado: toca otra vez.",

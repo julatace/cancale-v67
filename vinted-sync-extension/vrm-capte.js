@@ -314,7 +314,7 @@
     .fiche-rj .pq svg{width:12px;height:12px;display:block}
     .fiche-rj button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
     .fiche-rj:focus{outline:none}
-    .fiche-rj .plus{overflow:auto;margin-top:10px;padding-right:10px;overscroll-behavior:contain}
+    .fiche-rj{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3A3A40 transparent}.fiche-rj>*{flex:none}.fiche-rj .haut{position:sticky;top:-4px;z-index:1;background:#0B0B0D}.fiche-rj .plus{margin-top:10px;padding-right:10px;overscroll-behavior:contain}
     .fiche-rj ul{list-style:none;margin:0;padding:0}
     .fiche-rj .det li{font-size:13px;line-height:1.4;color:#C9C9CF;padding:3px 0;font-variant-numeric:tabular-nums}
     .fiche-rj h4{margin:12px 0 4px;font-size:12px;font-weight:600;color:#8E8E95}
@@ -920,7 +920,7 @@
     rjDessin = d;
     const a = ombre.activeElement;
     const sur = !a ? '' : a.hasAttribute('data-rj-pourquoi') ? '[data-rj-pourquoi]' : a.hasAttribute('data-rj-cr') ? '[data-rj-cr]' : a.hasAttribute('data-rj-fermer') ? '[data-rj-fermer]' : a === ficheRj ? 'fiche' : '';
-    rendreFicheRjCorps();
+    const haut0 = ficheRj.scrollTop; rendreFicheRjCorps(); if (haut0) ficheRj.scrollTop = haut0;
     if (sur) { try { (sur === 'fiche' ? ficheRj : ficheRj.querySelector(sur)).focus({ preventScroll: true }); } catch (_) {} }
   }
   function rendreFicheRjCorps() {
@@ -955,7 +955,7 @@
         g.appendChild(br);
       }
       for (const x of hl.slice(0, 3)) {
-        const p = document.createElement('p'); p.className = 'rien'; p.setAttribute('data-rj-hors-ligne', x.id); p.textContent = String(u.horsLigne || '{x}').replace('{x}', [x.num ? 'N° ' + x.num : '', x.titre || ''].filter(Boolean).join(' · ') || '—');
+        const p = document.createElement('p'); p.className = 'rien'; p.setAttribute('data-rj-hors-ligne', x.id); p.textContent = String(u.horsLigne || '{x}').replace(/ (?=:)/g, '\u00a0').replace('{x}', [x.num ? 'N° ' + x.num : '', x.titre || ''].filter(Boolean).join(' · ') || '—');
         const b = document.createElement('button'); b.type = 'button'; b.className = 'act sec'; b.setAttribute('data-rj-remettre', x.id); b.textContent = u.remettre || '';
         b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; b.textContent = u.repart || ''; const r = await envoyer('remettreEnLigne', { id: x.id, confirme: true }); if (!(r && r.ok)) { b.disabled = false; b.textContent = u.remettre || ''; p.textContent = (r && r.raison) || u.pasRepris || ''; return; } setTimeout(() => lireEtatRj().then(() => { if (rjOuverte) rendreFicheRj(); }), 4000); });
         g.append(p, b);

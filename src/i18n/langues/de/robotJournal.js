@@ -357,7 +357,6 @@ export default {
   "rj.ui.reprendre": "Fortsetzen",
   "rj.ui.remettre": "Wieder online stellen",
   "rj.ui.hors_ligne": "Die alte Anzeige ist entfernt, die neue wartet: {x}",
-  "rj.cr.raison": "Grund: {r}",
   "rj.ui.repart": "Geht weiter…",
   "rj.ui.repris": "VRM macht weiter: Die erste Aktion startet in unter einer Minute.",
   "rj.ui.pas_repris": "Nicht fortgesetzt: noch einmal tippen.",

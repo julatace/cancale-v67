@@ -29669,8 +29669,9 @@ const TRAVAIL_SERIE_MS = 3 * 60000;   // utilisé il y a moins de 3 min ⇒ une 
 //    (`vrmVerifVisible`, la règle de la carte), le temps de la faire. Les requêtes de VRM partent toujours de la page.
 async function marquerOngletTravail(tabId, raison) {
   if ((await arretNetDepuis()) > 0) return;   // <arret-net-regle> arrêté : rien ne revoile la page, et « Arrêté » ne redevient pas « Tout arrêter »
+  let serie0 = null; try { const a = (await chrome.storage.local.get(ATELIER_CLE))[ATELIER_CLE]; if (a && typeof a === 'object' && a.etat === 'cours') serie0 = a; } catch (_) {}   // <voile-continu-regle> la série DÈS le premier dessin : le bouton ne se déplace pas sous son doigt
   try {
-    await chrome.scripting.executeScript({ target: { tabId }, args: [String(raison || '').slice(0, 300)], func: (pourquoi) => {
+    await chrome.scripting.executeScript({ target: { tabId }, args: [String(raison || '').slice(0, 300), serie0], func: (pourquoi, serie0) => {
       if (window.top !== window) return;
       const T = (k, d, vars) => { try { const v = globalThis.VRM_UI && typeof globalThis.VRM_UI.T === 'function' ? globalThis.VRM_UI.T(k, vars) : ''; return v && v !== k ? v : d; } catch (_) { return d; } };
       let h = document.getElementById('vrm-travail');
@@ -29707,7 +29708,7 @@ async function marquerOngletTravail(tabId, raison) {
           let hf = ''; try { hf = fin > Date.now() ? new Date(fin).toLocaleTimeString(U2.langue ? U2.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }) : ''; } catch (_) {}
           poserT('[data-s-reste]', T('f6_serie_reste', v.f + ' sur ' + v.n + ' en ligne · ' + reste + ' à finir', { f: v.f, n: v.n, r: reste }) + (hf ? ' · ' + T('f6_serie_fin', 'fini vers ' + hf, { h: hf }) : ''));
         };
-        h.__vrmSerie = majSerie; let serieLue = null;
+        h.__vrmSerie = majSerie; let serieLue = serie0 || null; if (serieLue) try { majSerie(serieLue); } catch (_) {}
         try { chrome.storage.local.get('vrmAtelierRepub', (g) => { void chrome.runtime.lastError; serieLue = g && g.vrmAtelierRepub; majSerie(serieLue); }); chrome.storage.onChanged.addListener((ch, z) => { if (z === 'local' && ch.vrmAtelierRepub && h.isConnected) { serieLue = ch.vrmAtelierRepub.newValue; majSerie(serieLue); } }); } catch (_) {}
         { const tic = setInterval(() => { if (!h.isConnected) { clearInterval(tic); return; } if (serieLue && !h.hidden && document.visibilityState === 'visible') majSerie(serieLue); }, 1000); }   // le compte à rebours avance
         const btn = o.querySelector('[data-arreter]'), UI = globalThis.VRM_UI;
@@ -53000,7 +53001,7 @@ async function crPourPage(ici, site, compte, tx, langue, t) {
   return GARDES_APP.crListe(ici, site, compte, { ignores, regle }).map((cr) => {
     const ph = GARDES_APP.crPhrases(cr), p = paire(cr.a), nom = cr.t || (a && a.noms && a.noms[cr.a] && a.noms[cr.a].titre) || '';
     const peut = (cr.s === 'republier' && !!cr.a && site === 'vinted') || (['message', 'reponse'].includes(cr.s) && !!(cr.fi && rejeux[cr.fi]));
-    const raison = p && p.etape === 'arret' && p.raison ? String(p.raison).slice(0, 160) : cr.r && cr.r !== '?' ? tx({ cle: 'cr.raison', v: { r: cr.r } }) : '';
+    const raison = p && p.etape === 'arret' && p.raison ? String(p.raison).slice(0, 160) : '';   // la raison générale est déjà dans `quoi` : jamais dite deux fois
     return { id: cr.id, s: cr.s, at: cr.at, heure: GARDES_APP.rjHeure(cr.at, RJ_LOCALES[langue] || 'fr-FR', t), parti: cr.parti, geste: cr.geste, titre: String(nom).slice(0, 60), quoi: tx(ph.quoi), raison, partiTexte: tx(ph.parti), gesteTexte: tx(ph.geste), reessayer: peut };
   }).filter((x) => x.quoi && x.partiTexte && x.gesteTexte);
 }
@@ -69119,7 +69120,6 @@ ${desc}`);
         "ui.reprendre": "Resume",
         "ui.remettre": "Put back online",
         "ui.hors_ligne": "The old listing is removed, the new one is waiting: {x}",
-        "cr.raison": "Reason: {r}",
         "ui.repart": "Restarting…",
         "ui.repris": "VRM resumes: the first action leaves within a minute.",
         "ui.pas_repris": "Not resumed: tap again.",
@@ -69501,7 +69501,6 @@ ${desc}`);
         "ui.reprendre": "Reanudar",
         "ui.remettre": "Volver a publicar",
         "ui.hors_ligne": "El anuncio antiguo está retirado, el nuevo espera: {x}",
-        "cr.raison": "Motivo: {r}",
         "ui.repart": "Reanudando…",
         "ui.repris": "VRM continúa: la primera acción sale en menos de un minuto.",
         "ui.pas_repris": "No se ha reanudado: toca otra vez.",
@@ -69883,7 +69882,6 @@ ${desc}`);
         "ui.reprendre": "Riprendi",
         "ui.remettre": "Rimetti online",
         "ui.hors_ligne": "Il vecchio annuncio è rimosso, il nuovo attende: {x}",
-        "cr.raison": "Motivo: {r}",
         "ui.repart": "Riparte…",
         "ui.repris": "VRM riprende: la prima azione parte entro un minuto.",
         "ui.pas_repris": "Non ripreso: tocca di nuovo.",
@@ -70265,7 +70263,6 @@ ${desc}`);
         "ui.reprendre": "Fortsetzen",
         "ui.remettre": "Wieder online stellen",
         "ui.hors_ligne": "Die alte Anzeige ist entfernt, die neue wartet: {x}",
-        "cr.raison": "Grund: {r}",
         "ui.repart": "Geht weiter…",
         "ui.repris": "VRM macht weiter: Die erste Aktion startet in unter einer Minute.",
         "ui.pas_repris": "Nicht fortgesetzt: noch einmal tippen.",
@@ -75690,7 +75687,6 @@ ${[...new Set(reste)].join("\n")}`;
     "ui.reprendre": "Reprendre",
     "ui.remettre": "Remettre en ligne",
     "ui.hors_ligne": "L’ancienne annonce est retirée, la nouvelle attend : {x}",
-    "cr.raison": "Raison : {r}",
     "ui.repart": "Ça repart…",
     "ui.repris": "VRM reprend : la première action part dans moins d’une minute.",
     "ui.pas_repris": "Pas repris : touche encore.",

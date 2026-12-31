@@ -357,7 +357,6 @@ export default {
   "rj.ui.reprendre": "Resume",
   "rj.ui.remettre": "Put back online",
   "rj.ui.hors_ligne": "The old listing is removed, the new one is waiting: {x}",
-  "rj.cr.raison": "Reason: {r}",
   "rj.ui.repart": "Restarting…",
   "rj.ui.repris": "VRM resumes: the first action leaves within a minute.",
   "rj.ui.pas_repris": "Not resumed: tap again.",
