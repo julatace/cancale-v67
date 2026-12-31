@@ -61,5 +61,38 @@
     }
     return { html, lier, nombre: () => (v && !v.ko && v.lignes ? v.lignes.length : null) };
   }
-  globalThis.VRM_CLOUD = Object.freeze({ creer });
+  // ══ 31 déc. <repub-relu-regle> (Julien : « ça met encore mon manteau en brouillon alors que je l'ai publié à la main ») — la ligne
+  //    de la carte de la série : ce que la relecture chez Vinted a trouvé pour CET article (publiée à la main · brouillon supprimé ·
+  //    pas su · l'ancienne) et quand (« Je relis Vinted… » · « Vérifié sur Vinted à 14:32 » · « Relu plus tard, vers 15:10 »). Le fond
+  //    décide (`a.relu`, `a.paires[id].parLui | brouillonParti`), rien n'est deviné ici. Les mots, versés dans le dictionnaire du panneau.
+  const L = ['fr', 'en', 'es', 'it', 'de'], MR = {
+    rlv_relis: ['Je relis Vinted…', 'Checking Vinted again…', 'Vuelvo a leer Vinted…', 'Rileggo Vinted…', 'Ich lese Vinted neu…'],
+    rlv_verifie: ['Vérifié sur Vinted à {h}', 'Checked on Vinted at {h}', 'Comprobado en Vinted a las {h}', 'Verificato su Vinted alle {h}', 'Auf Vinted geprüft um {h}'],
+    rlv_plus_tard: ['Relu plus tard, vers {h}', 'Checked again later, around {h}', 'Se vuelve a leer más tarde, hacia las {h}', 'Riletto più tardi, verso le {h}', 'Später neu gelesen, gegen {h}'],
+    rlv_main: ['Publiée sur Vinted, à la main', 'Published on Vinted, by hand', 'Publicado en Vinted, a mano', 'Pubblicato su Vinted, a mano', 'Auf Vinted veröffentlicht, von Hand'],
+    rlv_pas_su: ['Pas su : Vinted n’a pas répondu', 'Not known: Vinted did not answer', 'No se sabe: Vinted no respondió', 'Non si sa: Vinted non ha risposto', 'Unbekannt: Vinted hat nicht geantwortet'],
+    rlv_ancienne_partie: ['L’ancienne n’est plus en ligne', 'The old listing is no longer online', 'El anuncio antiguo ya no está en línea', 'Il vecchio annuncio non è più online', 'Die alte Anzeige ist nicht mehr online'],
+    rlv_ancienne_la: ['L’ancienne est encore en ligne', 'The old listing is still online', 'El anuncio antiguo sigue en línea', 'Il vecchio annuncio è ancora online', 'Die alte Anzeige ist noch online'],
+    rlv_relancer: ['Relancer', 'Start again', 'Volver a lanzar', 'Rilancia', 'Neu starten'],
+    'rt_c_brouillon-supprime': ['Brouillon supprimé sur Vinted', 'Draft deleted on Vinted', 'Borrador eliminado en Vinted', 'Bozza eliminata su Vinted', 'Entwurf auf Vinted gelöscht'],
+  };
+  if (U.MOTS) for (const [k, v] of Object.entries(MR)) if (!U.MOTS[k]) U.MOTS[k] = Object.fromEntries(L.map((l, i) => [l, v[i]]));
+  function relu(a, id) {
+    const r = a && a.relu; if (!r || typeof r !== 'object') return '';
+    const now = Date.now(), P = (a.paires && typeof a.paires === 'object') ? a.paires : {};
+    const hm = (t) => { try { return new Date(Number(t)).toLocaleTimeString(U.langue ? U.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+    const pid = id || (Array.isArray(a.ids) ? a.ids : []).find((x) => P[x] && P[x].parLui) || '', p = (pid && P[pid]) || {}, v = pid && r.paires ? r.paires[pid] : null;
+    const b = [];
+    if (p.parLui) b.push(T('rlv_main')); else if (!p.brouillonParti && v && v.etat === null) b.push(T('rlv_pas_su'));   // « supprimé » : la phrase de l'arrêt le dit déjà
+    if (v && v.ancienne) b.push(T(v.ancienne === 'partie' ? 'rlv_ancienne_partie' : 'rlv_ancienne_la'));
+    let e = '';
+    if (Number(r.enVol) > 0 && now - Number(r.enVol) < 120000) { e = 'vol'; b.push(T('rlv_relis')); }
+    else if (Number(r.jusqua) > now && /lecture|budget/.test(String(r.code || ''))) { e = 'tard'; b.push(T('rlv_plus_tard', { h: hm(r.jusqua) })); }
+    else if (Number(r.at) > 0) { e = 'ok'; b.push(T('rlv_verifie', { h: hm(r.at) })); }
+    if (!b.length) return '';
+    return `<p class="sr30-rp" role="status" aria-live="polite" data-sr30-relu="${e}"${p.parLui ? ' data-sr30-relu-main' : p.brouillonParti ? ' data-sr30-relu-parti' : ''}>${e === 'vol' ? '<i class="sr30-tourne" aria-hidden="true"></i>' : ''}${esc(b.join(' · '))}</p>`;
+  }
+  // « Relancer » quand le brouillon n'est plus sur Vinted (le même geste que « Reprendre » : le fond le refait depuis la sauvegarde).
+  const geste = (a, id) => (a && a.paires && a.paires[id] && a.paires[id].brouillonParti ? 'rlv_relancer' : 'g6_reprendre');
+  globalThis.VRM_CLOUD = Object.freeze({ creer, relu, geste });
 })();

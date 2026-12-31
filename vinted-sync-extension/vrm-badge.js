@@ -7822,7 +7822,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // Le nom d'un article de la série, par IDENTITÉ seulement (l'annonce née, le nom rangé au lancement, l'ancienne lue).
   function boutonReprendre6(id, plein) {
     const vol = !!(reprise6 && reprise6.etat === 'vol'), ici = vol && reprise6.id === id;
-    return `<button type="button" class="vu-btn${plein ? ' vu-plein' : ''}" data-atelier-reprendre="${esc(id)}"${vol || geste6EnVol ? ' disabled' : ''}${ici ? ' aria-busy="true" data-reprise-vol' : ''}>${ici ? '<i class="sr30-tourne" aria-hidden="true"></i>' + esc(TU('g6_reprise_vol')) : esc(TU('g6_reprendre'))}</button>`;
+    return `<button type="button" class="vu-btn${plein ? ' vu-plein' : ''}" data-atelier-reprendre="${esc(id)}"${vol || geste6EnVol ? ' disabled' : ''}${ici ? ' aria-busy="true" data-reprise-vol' : ''}>${ici ? '<i class="sr30-tourne" aria-hidden="true"></i>' + esc(TU('g6_reprise_vol')) : esc(TU(globalThis.VRM_CLOUD && VRM_CLOUD.geste ? VRM_CLOUD.geste(listes && listes.atelier, id) : 'g6_reprendre'))}</button>`;
   }
   function sr18Nom(a, id, toutes) {
     const p = a.paires && a.paires[id], nid = p && /^\d{4,15}$/.test(String(p.nouvelId || '')) ? String(p.nouvelId) : '';
@@ -7872,7 +7872,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const haut = `<div class="sr18-haut"><p class="sr30-t"><b>${esc(TU('sr30_titre'))}</b><span class="rq9-sur">${esc(TU('sr_sur', { f: k === 'fin' ? n : finies, n }))}</span></p>${arreter}${seg}</div>`;
     const ligneA = (id) => (id ? ` data-sr18-a="${esc(id)}" data-sr18-k="${etatDe(id)}" data-sr18-place="ligne"` : '');
     const tps = (t, f) => `<span data-sr18-t="${t}" data-sr18-f="${esc(f)}">${esc(f.replace('{d}', sr18Compte(t)))}</span>`;
-    // Ce qui est FAIT pour un article, en une ligne calme, par ses preuves (jamais deviné).
     const faitDe = (p) => { const pr = (p && p.preuves) || {}, d = p && p.derniere;
       return Number(pr.supprimee) > 0 || d === 'supprimee' ? TU('sr_fait_supprimee') : Number(pr.brouillon) > 0 || d === 'brouillon' || (p && p.reprise) ? TU('sr_fait_brouillon') : Number(pr.coffre) > 0 || d === 'coffre' ? TU('sr_fait_coffre') : ''; };
     // La rangée héros : `h` = { id, k (la pastille), mot, issue (UNE phrase, data-sr18-issue), ik, fait (ligne calme, HTML), act (le geste), pouls }
@@ -7939,7 +7938,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       h = { id: '', fin: 1, k: 'fait', mot: TU('sr_k_fait'), nom: n === 1 ? TU('sr_fin_un') : TU('rq9_n_en_ligne', { n }), ik: 'fin', issue: su && total ? `<span data-sr18-total="${total}">${esc(TU('sr_fin_prix', { d: (total > 0 ? '+' : '−') + euroTxt(Math.abs(total) / 100) }))}</span>` : esc(TU('sr_fin_relu')),
         act: `${/^\d{4,15}$/.test(String(pl.nouvelId || '')) ? `<a class="vu-btn vu-sec" href="https://${domaineVinted6()}/items/${esc(pl.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(pl.nouvelId)}">${esc(TU('m3_voir'))}</a>` : ''}<button type="button" class="vu-btn vu-sec" data-sr18-fermer="${esc(cle)}">${esc(TU('m3_fermer'))}</button>` };
     }
-    // SA touche sur une vignette : l'article dans la rangée héros, le temps d'un regard (rien d'autre ne change ; re-touché ⇒ retour).
     if (vue && vue !== h.id && k !== 'fin') {
       const p = P(vue) || {}, s = etatDe(vue);
       h = { id: vue, k: s, mot: TU('sr_k_' + s), issue: s === 'fait' || s === 'verif' ? (sr18Prix(p) || esc(TU('sr_k_' + s))) : s === 'arret' ? esc(raisonIci(p) || TU('rz_autre')) : esc(TU('sr_attend_tour')), ik: 'vue', fait: ['pause', 'prevue', 'arret'].includes(s) ? esc(faitDe(p)) : '',
@@ -7950,7 +7948,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const ph = h.fin ? `<span class="sr30-ph sr30-sceau" aria-hidden="true">${SR18_OK}</span>` : xH ? `<span class="sr30-ph">${sr18Vignette(xH, 'sr18-img')}</span>` : '';
     const ico = h.pouls ? '<i class="sr18-pouls" aria-hidden="true"></i>' : h.coeur ? '<i class="sr18-coeur" aria-hidden="true"></i>' : h.horloge ? '<i class="sr18-horloge" aria-hidden="true"></i>' : '';
     const hero = `<div class="sr30-hero${h.act ? '' : ' sr30-sans'}${sr18Neuf('h:' + cle + ':' + (h.id || '') + ':' + (h.fin ? 1 : 0))}"${ligneA(h.id)}${h.x || ''}>${ph}<div class="sr30-tx"><p class="sr30-l1"><b class="sr30-nom"${h.fin ? ` data-sr18-issue="fin"` : ''}>${esc(nomH)}</b><span class="sr30-pill" data-k="${h.k}">${h.k === 'fait' ? SR18_OK : ''}${esc(h.mot)}</span></p><p class="sr30-phr"${h.fin ? '' : ` data-sr18-issue="${h.ik}"`}>${ico}${h.issue}</p>${h.fait ? `<p class="sr30-fait">${h.fait}</p>` : ''}</div>${h.act ? `<div class="sr30-act">${h.act}</div>` : ''}</div>`;
-    // La file : chaque article UNE fois — sa photo en couleur, SON N°, SON état en un mot, un badge au coin.
     const BG = { ok: SR18_OK, pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 7v10M14.5 7v10"/></svg>', prevue: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4.2l2.6 1.6"/></svg>', arret: '!' };
     const badge = (s, id) => { const b = s === 'fait' ? 'ok' : s === 'verif' ? 'verif' : s === 'arret' ? 'arret' : s === 'pause' || (P(id) && P(id).session === true) ? 'pause' : s === 'prevue' || (s === 'cours' && et(id) === 'planifiee') ? 'prevue' : s === 'cours' ? 'cours' : 'attente';
       return `<i class="sr30-b" data-b="${b}">${BG[b === 'verif' ? 'prevue' : b] || ''}</i>`; };
@@ -7963,8 +7960,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       return `<div class="sr18-f sr30-r" data-sr18-a="${esc(id)}" data-sr18-k="${s}" data-sr18-place="detail" data-atelier-etape="${esc(id)}:${esc(et(id))}"${p.derniere ? ` data-derniere="${esc(p.derniere)}"` : ''}${p.cachee ? ' data-cachee' : ''}>${sr18Vignette(x, 'sr18-mini')}<span class="sr18-ft"><b${x.sansNom ? ' data-rs-sans-nom' : ''}>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre)}</b><span class="sr18-fl"><span class="sr18-ok" data-k="${s}">${esc(mot)}</span>${s === 'fait' || s === 'verif' ? sr18Prix(p) : ''}</span>${s === 'arret' && p.raison && id !== idArret ? `<small>${esc(raisonIci(p) || TU('rz_autre'))}</small>` : ''}</span><span class="sr18-fg">${reprendre}${voir}</span></div>`; }).join('');
     const detail = `<details class="sr30-det" data-sr30-det${sr30Ouvert ? ' open' : ''}><summary class="sr30-s"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h11M8 12h11M8 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></svg><span class="sr30-plus-o">${esc(TU('sr_detail'))}</span><span class="sr30-plus-f">${esc(TU('sr_detail_moins'))}</span><svg class="sr30-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sr30-rangs">${rangs}</div></details>`;
     // <reprendre-repond-regle> l'issue de SON « Reprendre », sous la rangée, quel que soit l'état où elle est passée (2 min au plus).
+    const C6R = globalThis.VRM_CLOUD && VRM_CLOUD.relu ? VRM_CLOUD : null;   // <repub-relu-regle>
     const rpL = reprise6 && reprise6.texte && (reprise6.etat === 'vol' || Date.now() - reprise6.fin < 120000) ? `<p class="sr30-rp" role="status" aria-live="polite" data-sr30-reprise-retour="${esc(reprise6.etat)}">${reprise6.etat === 'vol' ? '<i class="sr30-tourne" aria-hidden="true"></i>' : ''}${esc(reprise6.texte)}</p>` : '';
-    const carte = `<div class="sr18-carte sr30${k === 'fin' ? ' sr18-fin' : ''}${sr18Neuf('c:' + cle + ':' + carteK)}" data-sr18-carte="${carteK}"${attrs}>${haut}${hero}${apres}${rpL}<div class="sr18-file sr30-file" role="group" aria-label="${esc(TU('sr_file'))}">${vignettes}</div>${detail}</div>`;
+    const carte = `<div class="sr18-carte sr30${k === 'fin' ? ' sr18-fin' : ''}${sr18Neuf('c:' + cle + ':' + carteK)}" data-sr18-carte="${carteK}"${attrs}>${haut}${hero}${apres}${rpL}${C6R ? C6R.relu(a, h.id) : ''}<div class="sr18-file sr30-file" role="group" aria-label="${esc(TU('sr_file'))}">${vignettes}</div>${detail}</div>`;
     return `<section class="geste6 rq9 rq9-suivi sr18" data-atelier-etat="${esc(a.etat)}" data-taches="${finies}/${n}" data-sr18="${k}">${carte}</section>`;
   }
 
