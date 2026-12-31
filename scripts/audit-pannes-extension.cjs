@@ -11,7 +11,7 @@
 //     DE LA PAGE (le chemin par défaut depuis le 7 déc., « comme Vintex »), là où une suppression est irréversible :
 //     un 1er service worker meurt pendant un geste (la réponse ne revient jamais), un 2e fond NEUF repart du même
 //     stockage, de la même base, du même onglet, du même Vinted.
-//       R1 tué pendant le brouillon (réponse perdue) ⇒ « peut-être dans tes brouillons », aucun second brouillon, rien supprimé
+//       R1 tué pendant le brouillon (réponse perdue) ⇒ « peut-être dans tes brouillons », cherché par ses photos (31 déc.), aucun second brouillon, rien supprimé
 //       R2 tué pendant la suppression, faite chez Vinted ⇒ l'ancienne relue (partie) : aucune seconde suppression, UNE mise en ligne
 //       R3 tué pendant la suppression, pas faite ⇒ l'ancienne relue (là) : retirée une fois, puis UNE mise en ligne
 //       R4 tué pendant l'attente de SON délai (15 min) ⇒ le fond neuf met en ligne UNE fois, rien d'autre ne repart
@@ -183,7 +183,7 @@ const SANS_TOUCHE = /Rien n['’](?:a été touché|est parti)\.?\s*—/;
 async function essais() {
   console.log('\nR · la republication par les requêtes de la page, worker tué à chaque geste');
   { const { m, vu } = await tuerPendant('B'); const r = await reprendre(monter(m, { nom: 'f2' }));
-    dit(vu && r && r.etape === 'incertain' && /PEUT-ÊTRE dans tes brouillons/.test(r.raison || '') && nb(m, 'B') === 1 && nb(m, 'S') === 0 && m.v.ancienne === 'en-ligne',
+    dit(vu && r && r.accepte === false && r.code === 'brouillon-pas-su' && /peut-être déjà dans tes brouillons/.test(r.raison || '') && nb(m, 'B') === 1 && nb(m, 'S') === 0 && m.v.ancienne === 'en-ligne',
       'R1 tué pendant le brouillon ⇒ « peut-être dans tes brouillons », aucun second brouillon, rien supprimé', JSON.stringify({ r, seq: seq(m) })); }
   { const { m, vu } = await tuerPendant('S'); const r = await reprendre(monter(m, { nom: 'f2' }));
     dit(vu && r && r.etape === 'fait' && nb(m, 'B') === 1 && nb(m, 'S') === 1 && nb(m, 'M') === 1 && m.v.brouillon === 'en-ligne',

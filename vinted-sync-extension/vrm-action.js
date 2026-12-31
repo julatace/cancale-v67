@@ -478,7 +478,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   lireAtelier7();
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmAtelierRepub) { atelier7 = ch.vrmAtelierRepub.newValue || null; try { rendre(); } catch (_) {} } }); } catch (_) {}
   // <repub-une-voix> 30 déc. : carte vue (`data-serie-visible`) ⇒ la page se tait ; sinon, série vivante ⇒ UNE pastille (`U.serieVoix`).
-  const carteSerieVue = () => { const b = document.getElementById('vrm-badge'); return !!(b && b.hasAttribute('data-serie-visible')); };
+  const carteSerieVue = () => { const b = document.getElementById('vrm-badge'), v = document.getElementById('vrm-travail') || document.getElementById('vrm-travail-gel'); return !!((b && b.hasAttribute('data-serie-visible')) || (v && !v.hidden && v.hasAttribute('data-serie-vue'))); };   // 31 déc. : le voile qui dit déjà la série ⇒ pas la même phrase dans une pastille
   const serieDeA = (a) => !!(atelier7 && Array.isArray(atelier7.ids) && a && a.sorte === 'republier' && !a.formulaire && a.item && atelier7.ids.map(String).includes(String(a.item.id || '')));
   const voixSerie = () => (U.serieVoix && atelier7 ? U.serieVoix(atelier7) : null);
   const serieTexte = (v) => T('sv_pastille', { f: v.f, n: v.n, p: v.phrase });
@@ -533,7 +533,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     if (k === 'enligne' && du) { const ti = String(it.titre || '').replace(/\s+/g, ' ').trim(); return [n ? 'N° ' + n : '', ti.length > 28 ? ti.slice(0, 27) + '…' : ti, etape, T('a_touche_rien_court')].filter(Boolean).join(' · '); }
     return [n ? 'N° ' + n : '', T(NOMS[a.sorte] || 'a_republier') + ' ' + compte(a), etape].filter(Boolean).join(' · ');
   }
-  setInterval(() => { if (vue === 'pastille-serie') { const v = voixSerie(), el = racine.querySelector('[data-action-serie] .t'); if (v && el) { const t = serieTexte(v); if (el.textContent !== t) el.textContent = t; } return; } if (vue !== 'pastille-repub' || !action) return; const el = racine.querySelector('[data-action-repub-pastille] .t'); if (el) { const t = pastilleRepubTexte(action); if (el.textContent !== t) el.textContent = t; } }, 1000);
+  setInterval(() => { if ((vue === 'pastille-serie' && carteSerieVue()) || (vue === 'serie-tue' && !carteSerieVue() && (voixSerie() || {}).vivante)) { rendre(); return; } if (vue === 'pastille-serie') { const v = voixSerie(), el = racine.querySelector('[data-action-serie] .t'); if (v && el) { const t = serieTexte(v); if (el.textContent !== t) el.textContent = t; } return; } if (vue !== 'pastille-repub' || !action) return; const el = racine.querySelector('[data-action-repub-pastille] .t'); if (el) { const t = pastilleRepubTexte(action); if (el.textContent !== t) el.textContent = t; } }, 1000);
   const chaineHtml = (a) => {
     if (depotDe(a)) return depotHtml(a);
     if (modifDe(a)) return modifHtml(a);
@@ -1017,21 +1017,12 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     } catch (_) {}
   }
   function brancher() {
-    racine.querySelectorAll('[data-arreter]').forEach((b) => { if (U && U.armerDelibere) U.armerDelibere(b); });
-    racine.querySelectorAll('[data-arreter]').forEach((b) => b.addEventListener('click', (ev) => {
-      if (arretDemande) return;
-      // <geste-delibere> : SON appui sur CE bouton, à temps, jamais un clic gardé par une page gelée ni un focus posé par VRM.
-      if (!(U && U.gesteDelibere && U.gesteDelibere(b, ev))) return;
-      arretDemande = true; arretA = Date.now(); b.disabled = true; b.textContent = T('c_arret_en_cours');
-      try {
-        chrome.runtime.sendMessage({ from: 'vrm-action', action: 'arreter', delibere: true }, () => {
-          void chrome.runtime.lastError;
-          arretDemande = false;
-          action = Object.assign({}, action || {}, { actif: false, fin: { at: Date.now(), raison: 'arret' } });
-          finA = Date.now(); rendre(); setTimeout(lire, 1800);
-        });
-      } catch (_) { arretDemande = false; }
-    }));
+    // <geste-delibere> · <arret-net-regle> : SON appui voulu ⇒ « Arrêt en cours » tout de suite ; « Arrêté » seulement quand c'est rangé.
+    racine.querySelectorAll('[data-arreter]').forEach((b) => { if (U && U.boutonArret) U.boutonArret(b, {
+      cours: (x) => { arretDemande = true; arretA = Date.now(); for (const y of racine.querySelectorAll('[data-arreter]')) { y.disabled = true; y.textContent = T('c_arret_en_cours'); } if (x && x.isConnected) x.textContent = T('c_arret_en_cours'); },
+      fini: () => { arretDemande = false; action = Object.assign({}, action || {}, { actif: false, fin: { at: Date.now(), raison: 'arret' } }); finA = Date.now(); rendre(); setTimeout(lire, 1800); },
+      rate: () => { arretDemande = false; arretA = 0; racine.removeAttribute('data-hb'); vue = ''; rendre(); },
+    }); });
     racine.querySelectorAll('[data-pause-apres]').forEach((b) => b.addEventListener('click', () => {
       if (pauseEnVol) return;
       pauseEnVol = true; b.disabled = true;
