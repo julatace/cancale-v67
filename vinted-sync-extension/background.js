@@ -6940,7 +6940,6 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
 // </plateformes-bientot-regle>
 const SITE_DE_PAGE_CACHEE = (u) => { try { const h = new URL(String(u || '')).hostname; return /(^|\.)leboncoin\.fr$/.test(h) ? 'leboncoin' : /(^|\.)vestiairecollective\.com$/.test(h) ? 'vestiaire' : ''; } catch (_) { return ''; } };
 const ecouteurMessages = (msg, sender, sendResponse) => {
-  { const sp = SITE_DE_PAGE_CACHEE(sender && (sender.url || (sender.tab && sender.tab.url))); if (sp && plateformeCachee(sp)) { try { sendResponse({ ok: false, accepte: false, rienParti: true, code: 'bientot', site: sp }); } catch (_) {} return false; } }
   if (msg && msg.from === 'cancale-popup') { try { reveilRelecture('panneau').catch(() => {}); } catch (_) {} }   // (24 déc., <recul-relecture-regle>)
   // 5.775 (23 déc., l'extension pratique) : « Prête ✓ », ce qu'il reste pour l'heure, le diagnostic, la copie seule.
   if (msg && (msg.from === 'vrm-pratique' || msg.from === 'vrm-copie')) return pratiqueMessage(msg, sender, sendResponse);
@@ -52388,6 +52387,8 @@ function avecRetours(ecouteur) {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'etat') return brut(msg, sender, sendResponse);
     // (23 déc.) SES offres et SON paiement (`offresCompte`) : de n'importe quel onglet — c'est justement hors offre qu'on paie.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'offresCompte') return brut(msg, sender, sendResponse);
+    // (30 déc., lancement — <plateformes-bientot-regle>) Leboncoin et Vestiaire cachés : rien de leurs pages n'est capté ni fait, même dans l'offre.
+    { const sp = SITE_DE_PAGE_CACHEE(sender && (sender.url || (sender.tab && sender.tab.url))); if (sp && plateformeCachee(sp)) { try { sendResponse({ ok: false, code: 'offre-plateforme', raison: 'bientot', site: sp, calme: true, rienParti: true }); } catch (_) {} return false; } }
     plateformeDansOffre(site).then((d) => {
       if (d && d.ok) { const r = brut(msg, sender, sendResponse); if (r !== true) { /* réponse déjà donnée, ou aucune */ } return; }
       // 5.761 (train ext 11) : PAS ENCORE CONNECTÉ à VRM (aucune session, donc aucune offre lisible) ⇒ rien n'est capté ni écrit,

@@ -113,7 +113,10 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href + '?t=' +
   let sites = [];
   try { const E = await imp('src/navigation/espaces.js'); sites = E.sitesAutres({ offre: null, ouverts: ['vinted'] }).filter((x) => x.etat === 'bientot').map((x) => x.site);
     dit(E.sitesAutres({ offre: null, ouverts: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] }).length === 0, 'B le propriétaire (tout ouvert) : aucun bouton « Arrive bientôt »'); } catch (e) { dit(false, 'B espaces.js se charge', e.message); }
-  dit(sites.includes('leboncoin') && sites.includes('vestiaire'), 'B Leboncoin ET Vestiaire ont leur bouton « Arrive bientôt »', sites.join(','));
+  // (30 déc., lancement) l'interrupteur `PLATEFORMES_BIENTOT` (src/plateformesVisibles.js) cache Leboncoin et Vestiaire à TOUS :
+  // caché ⇒ AUCUN bouton (une seule ligne « Bientôt » aux listes de plateformes, audit-plateformes-bientot V) ; pas caché ⇒ leur bouton.
+  let cache = () => false; try { cache = (await imp('src/plateformesVisibles.js')).plateformeCachee; } catch (_) { /* avant le 30 déc. */ }
+  dit(['leboncoin', 'vestiaire'].every((x) => (cache(x) ? !sites.includes(x) : sites.includes(x))), 'B Leboncoin ET Vestiaire ont leur bouton « Arrive bientôt » (ou, cachés, aucun)', sites.join(','));
   const grp = /const autresSites = sitesAutres\(([\s\S]*?)const groupeBientot = \[\.\.\.groupeOffre, \.\.\.\(\(\) => \{([\s\S]*?)\}\)\(\)\];/.exec(app);
   const g = grp ? grp[1] + grp[2] : '';
   dit(/^\{ offre: sitesDeLOffreIci\(\), ouverts: plateformesOuvertesIci\(\) \}\);/.test(grp ? grp[1] : '') && /autresSites\.filter\(\(x\) => x\.etat === 'bientot'\)/.test(g), 'B le bouton n’apparaît que pour un site FERMÉ à ce compte (le propriétaire garde ses écrans)');

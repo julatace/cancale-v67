@@ -25,7 +25,9 @@ const fs = require('fs'), path = require('path'), os = require('os'), cp = requi
 const R = path.join(__dirname, '..');
 const EXT0 = path.join(R, 'vinted-sync-extension');
 const EXT = (() => { const i = process.argv.indexOf('--ext'); return i > 0 ? path.resolve(process.argv[i + 1]) : EXT0; })();
-const SRC = (() => { const i = process.argv.indexOf('--src'); return i > 0 ? path.resolve(process.argv[i + 1]) : path.join(EXT, 'background.js'); })();
+// (30 déc., lancement) joué INTERRUPTEUR COUPÉ (scripts/_sans-interrupteur.cjs) : le mécanisme qui reviendra quand Leboncoin et
+// Vestiaire se rouvriront ; aujourd'hui ils sont cachés, et c'est audit-plateformes-bientot (V) qui le juge.
+const SRC = (() => { const i = process.argv.indexOf('--src'); return i > 0 ? path.resolve(process.argv[i + 1]) : require('./_sans-interrupteur.cjs').copieSansInterrupteur(path.join(EXT, 'background.js')); })();
 const lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 const SF = require('./_sites-facultatifs.cjs');
 const LBC = 'https://*.leboncoin.fr/*', VC = 'https://*.vestiairecollective.com/*';
@@ -34,9 +36,9 @@ const MUTATIONS = {
   'commande-sans-porte': ['background.js', "  { const site = siteDeCommande(msg); if (site && (await siteAutorise(site)) !== true) return refusSite(site); }\n", ''],
   'acces-toujours-vrai': ['background.js', "  try { const v = await avecDelai(chrome.permissions.contains({ origins: s.origines }), 3000, null); return v === true ? true : v === false ? false : null; } catch (_) { return null; }", '  return true;'],
   'tache-sans-porte': ['background.js', "  const site = SITE_DE_TACHE[nom];\n  if (!site) return fn;", '  return fn;'],
-  'scripts-sans-acces': ['background.js', "const voulus = SCRIPTS_SITES.filter((b) => acc[b.site] === true).map(enregistrementDe);", 'const voulus = SCRIPTS_SITES.map(enregistrementDe);'],
+  'scripts-sans-acces': ['background.js', "const voulus = SCRIPTS_SITES.filter((b) => acc[b.site] === true && !plateformeCachee(b.site)).map(enregistrementDe);", 'const voulus = SCRIPTS_SITES.map(enregistrementDe);'],
   'retrait-oublie': ['background.js', "  if (aRetirer.length) { try { await chrome.scripting.unregisterContentScripts({ ids: aRetirer }); } catch (_) { return null; } }\n", ''],
-  'pas-su-retire': ['background.js', "if (b && pasSu.includes(b.site)) return false; ", ''],
+  'pas-su-retire': ['background.js', "if (b && pasSu.includes(b.site) && !plateformeCachee(b.site)) return false; ", ''],
   'releve-lbc-sans-porte': ['background.js', "  if ((await siteAutorise('leboncoin')) !== true) { noterDiag('sans_autorisation_leboncoin'); return { fait: false, raison: 'autorisation' }; }", ''],
   'lecture-lbc-sans-porte': ['background.js', "async function lbcLectureUn(compte, quoi, uuid, plafond) {\n  if ((await siteAutorise('leboncoin')) !== true) return { ok: false, code: SITES_FACULTATIFS.leboncoin.code };", 'async function lbcLectureUn(compte, quoi, uuid, plafond) {'],
   'compte-vc-sans-porte': ['background.js', "async function compteVcOuvert() {\n  if ((await siteAutorise('vestiaire')) !== true) return '';", 'async function compteVcOuvert() {'],

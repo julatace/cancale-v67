@@ -391,7 +391,7 @@ export default {
   "offres.inclus.extensionTout": "Todas las automatizaciones, sin límite",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.
   "accueil.meta.description": "Para revendedores de Vinted: paquetes y etiquetas, números de almacén y contabilidad en un solo lugar. Leboncoin, eBay y Vestiaire llegan pronto.",
-  "accueil.meta.description@ebayOuvert": "Para revendedores de Vinted o eBay: paquetes y etiquetas, números de almacén y contabilidad en un solo sitio.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.meta.description@ebayOuvert": "Para revendedores de Vinted o eBay: paquetes y etiquetas, números de almacén, contabilidad y mensajes a favoritos en un solo sitio.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.q": "¿Qué es VRM?",
   "accueil.faq.quoi.r1": "VRM es la herramienta de gestión de los revendedores de Vinted: ventas, paquetes, etiquetas, números de almacén y contabilidad, en un solo lugar. Leboncoin, eBay y Vestiaire Collective llegan pronto.",
   "accueil.faq.quoi.r1@ebayOuvert": "VRM es la herramienta de gestión para revendedores de Vinted o eBay: ventas, paquetes, etiquetas, números de almacén y contabilidad, en un solo sitio.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)

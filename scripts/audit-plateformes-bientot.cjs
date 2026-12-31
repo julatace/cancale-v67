@@ -75,7 +75,7 @@ const MUTATIONS = [
   ['visuel : Mes sites sans ligne « Bientôt »', 'src/mesSites/MesSites.jsx', "      <BientotLigne/>\n", ""],
   ['visuel : Connexions nomme Leboncoin', 'src/connexions/Connexions.jsx', " && !plateformeCachee(id));   // (30 déc., lancement)", ");   // (30 déc., lancement)"],
   ['visuel : choix des plateformes sans filtre', 'src/ChoixPlateformes.jsx', "PLATEFORMES.filter(p => !plateformeCachee(p.id)).map(", "PLATEFORMES.map("],
-  ['visuel : Quoi de neuf sans filtre', 'src/nouveautes.js', "export const visibleALancement = (liste) => liste.filter((n) => !parleDUneCachee(n));", "export const visibleALancement = (liste) => liste;"],
+  ['visuel : Quoi de neuf sans filtre', 'src/nouveautesRegles.js', "  return visibleALancement(liste).filter(", "  return liste.filter("],
   ['visuel : Quoi de neuf public sans filtre', 'src/nouveautesPubliques.js', "  if (nommeCachee(titre) || nommeCachee(phrase)) return null;", ""],
   ['visuel : Publier partout garde un site caché', 'src/plateformesOuvertesApp.js', "export const parmiProposes = (sites, garde) => parmiProposesRegle(sites, garde).filter((s) => !plateformeCachee(s));", "export const parmiProposes = parmiProposesRegle;"],
   ['visuel : démarrage sans ligne « Bientôt »', 'src/parcoursNouveau/Demarrage.jsx', "      <BientotLigne/>\n", ""],

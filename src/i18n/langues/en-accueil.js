@@ -391,7 +391,7 @@ export default {
   "offres.inclus.extensionTout": "Every automation, unlimited",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.
   "accueil.meta.description": "For Vinted resellers: parcels and labels, storage numbers, tax bookkeeping in one place. Leboncoin, eBay and Vestiaire are coming soon.",
-  "accueil.meta.description@ebayOuvert": "For Vinted or eBay resellers: parcels and labels, storage numbers, accounts in one place.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
+  "accueil.meta.description@ebayOuvert": "For Vinted or eBay resellers: parcels and labels, storage numbers, tax bookkeeping and messages to favourites in one place.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.q": "What is VRM?",
   "accueil.faq.quoi.r1": "VRM is the management tool for Vinted resellers: sales, parcels, labels, storage numbers and tax bookkeeping, in one place. Leboncoin, eBay and Vestiaire Collective are coming soon.",
   "accueil.faq.quoi.r1@ebayOuvert": "VRM is the management tool for Vinted or eBay resellers: sales, parcels, labels, storage numbers and accounts, in one place.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)

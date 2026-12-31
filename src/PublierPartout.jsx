@@ -248,7 +248,7 @@ function CaseSite({ l, x, coche, onCoche, resultat, vu, enCours, seul, saisie, o
 export default function PublierPartout({ lignes: toutes, lecture = false, exclues = 0, reglage, onReglage, params = {}, onParam, onParamAnnonce, ebayReglages = [], saisies = {}, onSaisie, etatsLbc = [], vus = {}, onLancer, onFermer, onRelire, Photo, Retour, onRepondre, onChercherEbay }) {
   useLangue();
   // Une case par site PROPOSÉ ; un site fermé n'a la sienne que si l'article y est déjà (« Déjà en ligne », rien à cocher).
-  const lignes = React.useMemo(() => (Array.isArray(toutes) ? toutes.map((l) => ({ ...l, sites: l.sites.filter((x) => !plateformeCachee(x.site) && (estPropose(x.site) || x.deja === true)) })) : toutes), [toutes]);
+  const lignes = React.useMemo(() => (Array.isArray(toutes) ? toutes.map((l) => ({ ...l, sites: l.sites.filter((x) => estPropose(x.site) || x.deja === true).filter((x) => !plateformeCachee(x.site)) })) : toutes), [toutes]);
   const [coches, setCoches] = React.useState(() => new Set());
   const [res, setRes] = React.useState({});
   const [enCours, setEnCours] = React.useState(false);
