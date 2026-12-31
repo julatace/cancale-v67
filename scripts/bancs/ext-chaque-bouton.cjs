@@ -164,51 +164,55 @@ async function parcourir(nav, ecran, releve, ecransVus, fileEcrans) {
   const dejaVus = new Set(depart.map((c) => c.s));
   const file = depart.filter((c) => !c.nav || ecran.chemin.length === 0).map((c) => ({ c, chemin: [] }));
   let sale = false;
-  const neuve = async () => { await t.fermer(); t = await monde(nav, ecran.chemin); sale = false; return !!t; };
+  const neuve = async () => { if (t) await Promise.race([t.fermer(), new Promise((r) => setTimeout(r, 10000))]); t = await monde(nav, ecran.chemin); sale = false; return !!t; };
   while (file.length) {
     const { c, chemin } = file.shift();
-    const nom = `${T} : ${chemin.concat(c.s).map((s) => s.split('|').slice(0, 3).join('|')).join(' ▸ ')}`;
-    releve.total++;
-    if (c.off) { releve.grises.push(nom); continue; }
-    if (chemin.length) sale = true;
-    // Revenir à l'état de départ de ce contrôle : un monde neuf si le toucher d'avant a changé quoi que ce soit.
-    const rejouer = async () => {
-      if (sale || !t) { if (!(await neuve())) return null; }
-      for (const s of chemin) { const v = await t.pg.evaluate((x) => window.__banc.viser(x), s); if (v.absent || v.couvert) return null; await toucher(t, v); await calme(t.pg); }
-      return t.pg.evaluate((x) => window.__banc.viser(x), c.s);
-    };
-    let v = await rejouer();
-    if (!v || v.absent) { sale = true; v = await rejouer(); }
-    if (!v || v.absent) { releve.perdus.push(nom); continue; }
-    if (v.couvert) { releve.couverts.push(`${nom} — couvert par ${v.couvert}`); sale = true; continue; }
-    const avant = { e: await calme(t.pg), nMsg: t.messages.length, nErr: t.erreurs.length, st: cles(t.m.f.store), url: t.pg.url(), ouverts: await t.pg.evaluate(() => window.__ouverts.length), pages: t.pages.length, page: await t.pg.evaluate(() => window.__banc.page()), coche: await t.pg.evaluate((x) => window.__banc.cocher(x), c.s), nClic: await t.pg.evaluate(() => window.__banc.parClic()), ctl: new Set((await t.pg.evaluate(() => window.__banc.lister())).map((x) => x.s)) };
-    await toucher(t, v);
-    await t.pg.waitForTimeout(300);
-    const e2 = await calme(t.pg);
-    const apres = { nMsg: t.messages.length, st: cles(t.m.f.store), url: t.pg.url(), ouverts: await t.pg.evaluate(() => window.__ouverts.length).catch(() => 0), pages: t.pages.length, page: await t.pg.evaluate(() => window.__banc.page()).catch(() => null), ouverte: await t.pg.evaluate(() => window.__banc.ouverte()).catch(() => false), parClic: await t.pg.evaluate((n) => window.__parClic.slice(n), avant.nClic).catch(() => []) };
-    const msgs = t.messages.slice(avant.nMsg), utiles = msgs.filter((x) => !BRUIT.has(x.msg && x.msg.action));
-    const effet = { ecran: e2 !== avant.e, message: utiles.length > 0 || apres.parClic.length > 0, ecriture: [...changees(avant.st, apres.st)].some((k) => !BRUIT_CLES.has(k)), ouvert: apres.ouverts > avant.ouverts || apres.pages > avant.pages, adresse: apres.url !== avant.url };
-    const aEffet = Object.values(effet).some(Boolean);
-    if (process.env.BANC_SUIVI) console.log(`     … ${nom} ⇒ ${Object.keys(effet).filter((k) => effet[k]).join('+') || 'RIEN'}${utiles.length ? ' [' + utiles.map((x) => x.msg.action + (x.force ? ' (arrêté)' : '') + (x.muet ? ' MUET' : '')).join(',') + ']' : ''}${apres.parClic.length ? ' {clic: ' + apres.parClic.join(',') + '}' : ''}`);
-    releve.gestes.push({ nom, texte: c.texte, effet: Object.keys(effet).filter((k) => effet[k]), msgs: utiles.map((x) => x.msg.action + (x.force ? ' (arrêté)' : '')), parClic: apres.parClic, page: apres.page });
-    if (!aEffet && !c.courant) releve.morts.push(`${nom} « ${c.texte} »`);
-    for (const x of utiles) { if (x.muet && !x.force) releve.muets.push(`${nom} ⇒ ${JSON.stringify(x.msg).slice(0, 200)}`); if (x.leve) releve.leves.push(`${nom} ⇒ ${x.msg.action} : ${x.leve}`); }
-    for (const er of t.erreurs.slice(avant.nErr)) releve.erreurs.push(`${nom} ⇒ ${er}`);
-    // Un toucher qui ouvre un AUTRE écran du panneau : cet écran est parcouru à son tour (une fois).
-    if (apres.page && apres.page !== avant.page && apres.ouverte && !ecransVus.has(apres.page)) { ecransVus.add(apres.page); fileEcrans.push({ nom: apres.page, chemin: ecran.chemin.concat(chemin, c.s) }); }
-    // Ce que ce toucher a fait apparaître sur le MÊME écran (feuille, menu, confirmation) : à toucher aussi.
-    if (chemin.length + 1 < PROFONDEUR && effet.ecran && apres.page === pageEcran && apres.ouverte) {
-      const neufs = (await t.pg.evaluate(() => window.__banc.lister()).catch(() => [])).filter((x) => !x.nav && !avant.ctl.has(x.s) && !dejaVus.has(x.s));
-      for (const x of neufs) { dejaVus.add(x.s); file.push({ c: x, chemin: chemin.concat(c.s) }); }
-    }
-    if (aEffet || !apres.ouverte) sale = true;
+    // Un toucher qui ne rend jamais la main (page figée, fond bloqué) : BLOQUÉ, dit, et la suite repart d’un monde neuf.
+    const fini = await Promise.race([(async () => {
+      const nom = `${T} : ${chemin.concat(c.s).map((s) => s.split('|').slice(0, 3).join('|')).join(' ▸ ')}`;
+      releve.total++;
+      if (c.off) { releve.grises.push(nom); return 'fini'; }
+      if (chemin.length) sale = true;
+      // Revenir à l'état de départ de ce contrôle : un monde neuf si le toucher d'avant a changé quoi que ce soit.
+      const rejouer = async () => {
+        if (sale || !t) { if (!(await neuve())) return null; }
+        for (const s of chemin) { const v = await t.pg.evaluate((x) => window.__banc.viser(x), s); if (v.absent || v.couvert) return null; await toucher(t, v); await calme(t.pg); }
+        return t.pg.evaluate((x) => window.__banc.viser(x), c.s);
+      };
+      let v = await rejouer();
+      if (!v || v.absent) { sale = true; v = await rejouer(); }
+      if (!v || v.absent) { releve.perdus.push(nom); return 'fini'; }
+      if (v.couvert) { releve.couverts.push(`${nom} — couvert par ${v.couvert}`); sale = true; return 'fini'; }
+      const avant = { e: await calme(t.pg), nMsg: t.messages.length, nErr: t.erreurs.length, st: cles(t.m.f.store), url: t.pg.url(), ouverts: await t.pg.evaluate(() => window.__ouverts.length), pages: t.pages.length, page: await t.pg.evaluate(() => window.__banc.page()), coche: await t.pg.evaluate((x) => window.__banc.cocher(x), c.s), nClic: await t.pg.evaluate(() => window.__banc.parClic()), ctl: new Set((await t.pg.evaluate(() => window.__banc.lister())).map((x) => x.s)) };
+      await toucher(t, v);
+      await t.pg.waitForTimeout(300);
+      const e2 = await calme(t.pg);
+      const apres = { nMsg: t.messages.length, st: cles(t.m.f.store), url: t.pg.url(), ouverts: await t.pg.evaluate(() => window.__ouverts.length).catch(() => 0), pages: t.pages.length, page: await t.pg.evaluate(() => window.__banc.page()).catch(() => null), ouverte: await t.pg.evaluate(() => window.__banc.ouverte()).catch(() => false), parClic: await t.pg.evaluate((n) => window.__parClic.slice(n), avant.nClic).catch(() => []) };
+      const msgs = t.messages.slice(avant.nMsg), utiles = msgs.filter((x) => !BRUIT.has(x.msg && x.msg.action));
+      const effet = { ecran: e2 !== avant.e, message: utiles.length > 0 || apres.parClic.length > 0, ecriture: [...changees(avant.st, apres.st)].some((k) => !BRUIT_CLES.has(k)), ouvert: apres.ouverts > avant.ouverts || apres.pages > avant.pages, adresse: apres.url !== avant.url };
+      const aEffet = Object.values(effet).some(Boolean);
+      if (process.env.BANC_SUIVI) console.log(`     … ${nom} ⇒ ${Object.keys(effet).filter((k) => effet[k]).join('+') || 'RIEN'}${utiles.length ? ' [' + utiles.map((x) => x.msg.action + (x.force ? ' (arrêté)' : '') + (x.muet ? ' MUET' : '')).join(',') + ']' : ''}${apres.parClic.length ? ' {clic: ' + apres.parClic.join(',') + '}' : ''}`);
+      releve.gestes.push({ nom, texte: c.texte, effet: Object.keys(effet).filter((k) => effet[k]), msgs: utiles.map((x) => x.msg.action + (x.force ? ' (arrêté)' : '')), parClic: apres.parClic, page: apres.page });
+      if (!aEffet && !c.courant) releve.morts.push(`${nom} « ${c.texte} »`);
+      for (const x of utiles) { if (x.muet && !x.force) releve.muets.push(`${nom} ⇒ ${JSON.stringify(x.msg).slice(0, 200)}`); if (x.leve) releve.leves.push(`${nom} ⇒ ${x.msg.action} : ${x.leve}`); }
+      for (const er of t.erreurs.slice(avant.nErr)) releve.erreurs.push(`${nom} ⇒ ${er}`);
+      // Un toucher qui ouvre un AUTRE écran du panneau : cet écran est parcouru à son tour (une fois).
+      if (apres.page && apres.page !== avant.page && apres.ouverte && !ecransVus.has(apres.page)) { ecransVus.add(apres.page); fileEcrans.push({ nom: apres.page, chemin: ecran.chemin.concat(chemin, c.s) }); }
+      // Ce que ce toucher a fait apparaître sur le MÊME écran (feuille, menu, confirmation) : à toucher aussi.
+      if (chemin.length + 1 < PROFONDEUR && effet.ecran && apres.page === pageEcran && apres.ouverte) {
+        const neufs = (await t.pg.evaluate(() => window.__banc.lister()).catch(() => [])).filter((x) => !x.nav && !avant.ctl.has(x.s) && !dejaVus.has(x.s));
+        for (const x of neufs) { dejaVus.add(x.s); file.push({ c: x, chemin: chemin.concat(c.s) }); }
+      }
+      if (aEffet || !apres.ouverte) sale = true;
+    return 'fini'; })().catch((e) => 'leve:' + (e && e.message)), new Promise((r) => setTimeout(() => r('bloque'), 120000))]);
+    if (fini !== 'fini') { releve.bloques.push(`${T} : ${chemin.concat(c.s).join(' ▸ ')} ⇒ ${fini}`); if (t) { const v = t; t = null; v.fermer().catch(() => {}); } sale = true; }
   }
   if (t) await t.fermer();
 }
 
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-  const releve = { taille: TAILLE, total: 0, ecrans: [], gestes: [], morts: [], couverts: [], muets: [], leves: [], erreurs: [], perdus: [], grises: [] };
+  const releve = { taille: TAILLE, total: 0, bloques: [], ecrans: [], gestes: [], morts: [], couverts: [], muets: [], leves: [], erreurs: [], perdus: [], grises: [] };
   try {
     // Les écrans : chaque entrée de la barre de gauche (au téléphone : la barre du bas et « Plus »).
     const t0 = await monde(nav, []);
@@ -227,7 +231,7 @@ async function parcourir(nav, ecran, releve, ecransVus, fileEcrans) {
       try { fs.mkdirSync(SORTIE, { recursive: true }); fs.writeFileSync(path.join(SORTIE, `releve-${TAILLE}.json`), JSON.stringify(Object.assign({ partiel: true }, releve), null, 1)); } catch (_) {}
     }
   } finally { await nav.close(); }
-  for (const k of ['morts', 'couverts', 'muets', 'leves', 'erreurs', 'perdus']) releve[k] = Array.from(new Set(releve[k]));
+  for (const k of ['bloques', 'morts', 'couverts', 'muets', 'leves', 'erreurs', 'perdus']) releve[k] = Array.from(new Set(releve[k]));
   try { fs.mkdirSync(SORTIE, { recursive: true }); fs.writeFileSync(path.join(SORTIE, `releve-${TAILLE}.json`), JSON.stringify(releve, null, 1)); } catch (_) {}
   const L = (l) => (l.length ? `${l.length} :\n      · ` + l.slice(0, 60).join('\n      · ') : '');
   console.log(`\n${releve.ecrans.length} écrans, ${releve.total} éléments recensés (${releve.grises.length} éteints), ${releve.gestes.length} touchés au pointeur`);
@@ -237,6 +241,7 @@ async function parcourir(nav, ecran, releve, ecransVus, fileEcrans) {
   dit(releve.muets.length === 0, 'le fond répond à chaque message parti d’un toucher', L(releve.muets));
   dit(releve.leves.length === 0, 'aucun gestionnaire du fond ne lève', L(releve.leves));
   dit(releve.erreurs.length === 0, 'aucune erreur de page', L(releve.erreurs));
+  dit(releve.bloques.length === 0, 'aucun toucher ne fige le panneau (120 s au plus)', L(releve.bloques));
   dit(releve.perdus.length === 0, 'chaque élément recensé se retrouve pour être touché', L(releve.perdus));
   console.log(`\n${ko ? '❌' : '✅'} chaque bouton : ${ok} bon(s), ${ko} défaut(s) — relevé : ${path.join(SORTIE, `releve-${TAILLE}.json`)}`);
   process.exit(ko ? 1 : 0);
