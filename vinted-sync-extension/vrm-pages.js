@@ -344,6 +344,16 @@
   @keyframes rq9-menu { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
   @media (prefers-reduced-motion: reduce) { .rq9-liste[data-rq9-tire] > .rq9-art { transition: none !important; } .rq9-menu { animation: rq9-menu-f 120ms ease; } .rq9-poignee { transition: none; } }
   @keyframes rq9-menu-f { from { opacity: 0; } }
+  /* (31 déc., stats-simples) « Tous tes comptes » en tête de Statistiques (vrm-gestion.js, coup) : tuiles carrées, 2 colonnes au téléphone, 3 au-delà ; 44 px. */
+  .ge9 .ge-cg:is(#z9, *) { gap: 12px; } .ge9 .ge-cg:is(#z9, *) > header { flex-wrap: wrap; row-gap: 8px; } .ge9 .ge-cg:is(#z9, *) > header h2 { flex: 0 1 auto; } .ge9 .ge-cg-c[hidden] { display: none; } @container (max-width: 619px) { .ge9 .ge-cg-c:is(#z9, *) { order: 3; margin-left: 0; } }
+  .ge9 .ge-cg-c { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px 0 4px; margin-left: auto; border: 1px solid color-mix(in srgb, var(--vif) 40%, transparent); border-radius: 14px; color: var(--vif); font: 600 12.5px/16px var(--po); }
+  .ge9 .ge-cg-c i { width: 20px; height: 20px; margin-left: -5px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--vif) 22%, var(--n-fond)); box-shadow: 0 0 0 2px var(--n-fond); color: var(--n-encre); font: 700 10px/1 var(--po); font-style: normal; } .ge9 .ge-cg-c i:first-child { margin-left: 0; }
+  .ge9 .ge-cg-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } @container (min-width: 620px) { .ge9 .ge-cg-g { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ge9 .ge-cg-t { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; min-height: 44px; aspect-ratio: 1; padding: 14px; text-align: left; border: 1px solid var(--f); border-radius: 10px; background: color-mix(in srgb, var(--n-encre) 3%, transparent); color: var(--n-encre); font: inherit; cursor: pointer; }
+  @container (min-width: 620px) { .ge9 .ge-cg-t { aspect-ratio: 2.2 / 1; } } .ge9 .ge-cg-t:hover { border-color: var(--f2); } .ge9 .ge-cg-t[aria-expanded="true"] { border-color: var(--vif); box-shadow: inset 0 0 0 1px var(--vif); } .ge9 .ge-cg-t:focus-visible { outline: 2px solid var(--vif); outline-offset: 2px; }
+  .ge9 .ge-cg-t > span { color: var(--n-encre-2); font: 600 13px/18px var(--po); } .ge9 .ge-cg-t b { display: flex; flex-direction: column; font: 700 26px/32px var(--po); letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .ge9 .ge-cg-t b small { font: 400 12px/16px var(--po); letter-spacing: 0; }
+  .ge9 .ge-cg-t > small { font: 400 12.5px/17px var(--po); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .ge9 .ge-cg-t[data-ge-cg-etat="passu"] b { color: var(--n-encre-2); }
+  .ge9 .ge-cg-d { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; border-top: 1px solid var(--f); } .ge9 .ge-cg-d h3 { margin: 6px 0 0; font: 600 14px/20px var(--po); } .ge9 .ge-cg-at { color: var(--n-encre-2); }
   :is(#z9, .vx6) .n6:not([data-n6-filtre]) > [data-ann-n] { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 `;
   globalThis.VRM_PAGES = Object.freeze({ moncompte, abonnement, css31 });

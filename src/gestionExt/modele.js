@@ -26,6 +26,7 @@ import { delaisPar } from '../statsVentes.js';
 import { superposerDeltas } from './deltas.js';
 import { declDuMois, relevesDuMois, ventesDeStats, triTop, triMarge } from './publication.js';
 import * as K from '../graphes/calculs.js';
+import { coupDoeil } from '../coupDoeil.js';
 
 const deuxChiffres = (n) => String(n).padStart(2, '0');
 const nombre = (x) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
@@ -177,3 +178,12 @@ export { cleMois } from './publication.js';
 // (28 déc.) les dessins du panneau : la courbe à points et le camembert, les mêmes que l'app (src/graphes/lignePoints.js).
 export { svgPoints, svgAnneau, sommePoints } from '../graphes/lignePoints.js';
 export { serieCases, partsDeRangs, plageDe, RACCOURCIS_DATES } from '../graphes/calculs.js';
+
+// ── (31 déc., stats-simples) « TOUS TES COMPTES » : la règle de l'app (`coupDoeil`) sur ce que l'app a publié (`vrm_gestion.cg`), à la période
+//    de la barre du panneau (`bornesG`, la même que les Statistiques ; « Depuis le début » = tout ce que la publication porte). Pas publié ⇒ null.
+export function coupDoeilPanneau({ cg, P, maintenant = Date.now() } = {}) {
+  if (!cg || typeof cg !== 'object') return null;
+  const b = !P || P.type === 'tout' ? { de: 0, a: maintenant + 864e5 } : K.bornesG(P, [], maintenant);
+  if (!b || !Number.isFinite(b.de) || !Number.isFinite(b.a)) return null;
+  return { ...coupDoeil({ achats: cg.achats || null, retirer: cg.retirer || null, aVenir: cg.aVenir || null, stock: cg.stock || null, de: b.de, a: b.a, comptes: cg.comptes || [] }), at: Number(cg.at) || null };
+}

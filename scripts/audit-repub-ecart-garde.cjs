@@ -11,9 +11,12 @@
 //   E1  écart fixe 8 min : le 1er article part tout de suite ; entre deux articles, 8 min (± 2 s), jamais l'écart + le délai de
 //       mise en ligne (15 min ± 20 %), jamais ~40 min ;
 //   E2  écart au hasard 6–10 min : chaque écart dans [6 min ; 10 min 59 s] (la plage promise) ;
-//   E3  garde « même série sur un autre compte » (41 min) : RIEN ne part pour le 1er article (la garde tient), l'attente porte SON
-//       motif (`quoi: 'serie'`) ; la voix de la série (vrm-ui.js `serieVoix`, la carte et la pastille) dit LA garde en une ligne
-//       (« Un autre compte vient de republier… Reprend tout seul à HH:MM · dans 40 min »), jamais « Prochaine · dans 40 min » muet ;
+//   E3  (31 déc., <ecart-a-lui-regle>, Julien : « le délai est beaucoup trop long, corrige ça ») — CHANGÉ : la garde « même série
+//       sur un autre compte » (20 à 60 min) NE S'AJOUTE PLUS à une série qu'il a lancée dans l'atelier : une autre série finie il y
+//       a 1 min (écart tiré 41 min) ⇒ le 1er article part TOUT DE SUITE et le suivant 8 min après (SON écart). Avant ce changement
+//       ce cas vérifiait l'inverse (« la garde TIENT ») : c'est la décision de Julien qui a changé, pas la force d'une garde ;
+//   E3b un compte à la fois TIENT : le TOUR d'un autre compte qui agit EN CE MOMENT (verrou partagé, 5 min encore) ⇒ rien ne part,
+//       l'attente porte SON motif (`quoi: 'autre-compte'`) et SON heure (≤ 5 min), la voix de la série le dit en une ligne ;
 //   E4  frein de VRM après un refus de Vinted : même loi (« Vinted a refusé une republication… »).
 //  La carte rendue (le vrai vrm-badge.js) : banc scripts/bancs/ext-repub-carte-une.cjs, état « garde-serie ».
 //  `AUDIT_BG=<background.js>` `AUDIT_UI=<vrm-ui.js>` jugent une autre copie (le code d'avant : rouge). `--prouve` : chaque mutation rouge.
@@ -30,7 +33,8 @@ const MUTATIONS = {
   quoi: ['bg', "a2.attente = { code: String(r.code || '').slice(0, 40), ...(r.quoi ? { quoi: String(r.quoi).slice(0, 30) } : {}), raison:", "a2.attente = { code: String(r.code || '').slice(0, 40), raison:"],
   ecart: ['bg', 'a2.prochain = Date.now() + min * 60000 + ', 'a2.prochain = Date.now() + min * 5 * 60000 + '],
   cumul: ['bg', 'a2.prochain = Date.now() + min * 60000 + ', 'a2.prochain = Date.now() + (r && Number(r.jusqua) > Date.now() ? Number(r.jusqua) - Date.now() : 0) + min * 60000 + '],
-  garde: ['bg', "return { quoi: 'serie', ms: Number(s.dernier) + ec - t };", 'return null;'],
+  ecartlui: ['bg', "const serieLui = sorte === 'republier' && await serieAtelierDe(u, opts.cle).catch(() => false);", 'const serieLui = false;'],
+  tour: ['bg', "return { quoi: 'autre-compte', ms: Math.min(Number(v.jusqua) - t, VERROU_COMPTE_MS) };", 'return null;'],
   premier: ['bg', "etat: 'cours', prochain: now, lanceLe: now, paires: {} }, extra", "etat: 'cours', prochain: now + prep.espacement.min * 60000, lanceLe: now, paires: {} }, extra"],
 };
 const args = process.argv.slice(2);
@@ -111,21 +115,29 @@ function voix(a) {
     const gaps = [lireA(f).prochain - Date.now()];
     for (let k = 1; k < IDS.length - 1; k++) { await avancer(f); gaps.push(lireA(f).prochain - Date.now()); }
     dit(gaps.every((g) => g >= 6 * MIN - 2000 && g <= 10 * MIN + 59000 + 2000), 'chaque écart dans [6 min ; 10 min 59 s]', gaps.map((g) => (g / MIN).toFixed(2)).join(' · ')); }
-  console.log('E3 · garde « même série sur un autre compte » : tenue, et DITE');
+  console.log('E3 · une autre série vient de finir sur un autre compte : SON écart, pas 20 à 60 min de plus');
   { const t = Date.now();
     const f = monter({ partage: { series: { republier: { uid: '222', dernier: t - MIN, ecart: 41 * MIN, at: t - MIN } } } });
-    const r = await lancer(f, { mode: 'fixe', min: 8, max: 8 });
-    const a = lireA(f), att = (a && a.attente) || {};
-    dit(brouillons(f) === 0 && !(a.paires && a.paires[IDS[0]]), 'la garde TIENT : rien ne part pour le 1er article', `${brouillons(f)} ${JSON.stringify(r)}`);
+    await lancer(f, { mode: 'fixe', min: 8, max: 8 });
+    const a = lireA(f), p1 = a && a.paires && a.paires[IDS[0]];
+    dit(brouillons(f) === 1 && p1 && p1.etape === 'planifiee', 'le 1er article part TOUT DE SUITE (aucune garde « même série » ajoutée)', JSON.stringify({ n: brouillons(f), p1, att: a && a.attente }));
     const reste = a.prochain - Date.now();
-    dit(reste > 38 * MIN && reste < 41 * MIN, 'la série attend la fin de la garde (~40 min)', (reste / MIN).toFixed(2));
-    dit(att.code === 'discretion' && att.quoi === 'serie' && Number(att.jusqua) === Number(a.prochain), 'l’attente porte SON motif (`quoi: serie`) et SON heure', JSON.stringify(att));
+    dit(reste >= 8 * MIN - 2000 && reste <= 8 * MIN + 2000, 'le suivant : 8 min (± 2 s), jamais ~40 min', (reste / MIN).toFixed(2));
+    await avancer(f); const a2 = lireA(f), g2 = a2.prochain - Date.now();
+    dit(brouillons(f) === 2 && g2 >= 8 * MIN - 2000 && g2 <= 8 * MIN + 2000, 'le 2ᵉ part à son heure, puis 8 min encore', `${brouillons(f)} ${(g2 / MIN).toFixed(2)}`); }
+  console.log('E3b · un compte à la fois : le TOUR d’un autre compte qui agit maintenant tient, et il est DIT');
+  { const t = Date.now();
+    const f = monter({ partage: { verrous: { vinted: { uid: '222', nav: 'autre', jusqua: t + 5 * MIN, at: t - MIN } } } });
+    await lancer(f, { mode: 'fixe', min: 8, max: 8 });
+    const a = lireA(f), att = (a && a.attente) || {};
+    dit(brouillons(f) === 0 && !(a.paires && a.paires[IDS[0]]), 'le tour d’un autre compte TIENT : rien ne part', `${brouillons(f)} ${JSON.stringify(att)}`);
+    const reste = a.prochain - Date.now();
+    dit(reste > 4.5 * MIN && reste < 5.6 * MIN, 'la série attend la fin de CE tour (~5 min), pas 20 à 60 min', (reste / MIN).toFixed(2));
+    dit(att.code === 'discretion' && att.quoi === 'autre-compte' && Number(att.jusqua) === Number(a.prochain), 'l’attente porte SON motif (`quoi: autre-compte`) et SON heure', JSON.stringify(att));
     let V = null; try { V = voix(a); } catch (e) { V = { err: String(e && e.message) }; }
-    const v = V && V.v, T = V && V.U ? V.U.T : () => '';
-    dit(v && v.k === 'entre' && v.garde === 'serie', 'la voix de la série nomme la garde (`garde: serie`)', JSON.stringify(v && { k: v.k, garde: v.garde, phrase: v.phrase }) || (V && V.err));
-    dit(v && v.phrase.includes(T('sr_garde_serie')) && /\d\d:\d\d/.test(v.phrase) && /40 min|39 min/.test(v.phrase), 'UNE ligne : la raison (« un autre compte vient de republier ») et l’heure de reprise', v && v.phrase);
-    dit(v && !/^Prochain[e]? · dans/.test(v.phrase) && v.phrase !== T('sr_prochaine_dans', { d: '' }).trim(), 'jamais « Prochaine · dans 40 min » muet', v && v.phrase);
-    dit(v && Number(v.du) === Number(a.prochain), 'son compte à rebours = l’heure de la garde', JSON.stringify(v && v.du)); }
+    const v = V && V.v;
+    dit(v && v.k === 'entre' && v.garde === 'compte' && /\d\d:\d\d/.test(v.phrase), 'la voix de la série nomme la garde en une ligne (`garde: compte`, son heure)', JSON.stringify(v && { k: v.k, garde: v.garde, phrase: v.phrase }) || (V && V.err));
+    dit(v && !/^Prochain[e]? · dans/.test(v.phrase), 'jamais « Prochaine · dans N min » muet', v && v.phrase); }
   console.log('E4 · frein de VRM après un refus de Vinted : même loi');
   { const f = monter({ store: { vrmFreinRepub: { [UID]: { jusqua: Date.now() + 30 * MIN, restreint: false, status: 400, at: Date.now() - MIN, sorte: 'miseEnLigne' } } } });
     await lancer(f, { mode: 'fixe', min: 8, max: 8 });
