@@ -31875,6 +31875,8 @@ function preposerRacine(dark) {
 const enTeteSession = () => (AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {});
 // (22 déc., annonce-complete) L'IA en ligne de la publication lit SA session par ce seul en-tête (src/publier/moteurIA.js) — chargé à la demande.
 import('./publier/moteurIA.js').then((m) => m.poserEntetesIA(enTeteSession)).catch(() => {});
+// (31 déc., v18-relier-ext) Le lien du panneau de l'extension (« ?relier=<article> ») : LE tableau Relier, posé sur cet article.
+if (typeof window !== 'undefined' && /[?&]relier=/.test(window.location.search || '')) import('./relierExt/lienProfond.js').catch(() => {});
 // (9 déc., Julien : « la photo de profil du compte et le pseudo ») La photo d'un compte Vinted : la vignette de SON profil, déjà captée
 // par l'extension (`harvest_{uid}_profile`), lue UNE fois, projetée (les vignettes seulement, jamais `select=data`) et seulement quand un
 // compte est dessiné (src/natif/CompteV4.jsx). Aucune requête à Vinted. Leboncoin et Vestiaire (ext. 5.586) : la ligne `profils_sites`,
