@@ -347,6 +347,7 @@ li[data-glisser-focus="1"] > .vrm-rg-cible { box-shadow: inset 0 0 0 2px var(--r
    téléphone, ouvert sur un article, la colonne où il choisit prend la place (les deux colonnes restent) et chaque achat montre TOUT
    ce qu'on sait de lui (taille, date, vendeur, compte), sur plusieurs lignes, sans « … ». */
 .vrm-rg-tete-texte { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
+.vrm-rg .vrm-rg-tete-texte > .vrm-rg-h { margin: 0; padding: 0; line-height: 1.2; } .vrm-rg .vrm-rg-tete-texte > .n-pourquoi > summary { padding-block: 0; }
 .vrm-rg-tete-texte > .vrm-rg-aide { order: 3; flex: 1 1 100%; margin: 0; }
 .vrm-rg-tete-texte > .n-pourquoi { order: 2; } .vrm-rg-tete-texte > .n-pourquoi[open] { flex: 1 1 100%; order: 4; }
 .vrm-rg[data-glisser-pose] .vrm-rg-tete-texte > .vrm-rg-aide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

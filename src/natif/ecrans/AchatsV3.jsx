@@ -130,7 +130,7 @@ const MarqueOutil = ({ t }) => (t && t.outil ? <span className="av3-outil" data-
 // ── (30 déc., maquette approuvée) LES CHAMPS DE LA RANGÉE D'UN ACHAT (src/natif/ecrans/RangeeAchat.jsx), selon SA liste. Tout est LU :
 // l'étape (`etapeChemin`), l'arrivée prévue lue, le transporteur dit, le point de SON colis ou de SA commande (`ouVaAchat`), le N°.
 // La date : payé le (En livraison, Annulé), retiré / arrivé le (À valider), arrivé le (Vente finalisée) — jamais devinée.
-const jourParis = (ms) => { try { return new Date(ms).toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
+const jourDuMs = (ms) => { try { return new Date(ms).toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 // La date que la rangée ÉCRIT (et par laquelle la liste se range) : le retrait, sinon l'arrivée, sinon l'achat.
 export const dateRangee = (t, mode) => { const l = (t && t.ligne) || null, ms = (v) => (Number(v) > 0 ? Number(v) : 0);
   return (['confirmer', 'termines', 'probables'].includes(mode) ? ms(l && l.retrait && l.retrait.ms) || ms(l && l.arriveLeMs) : 0) || ms(t && t.t); };
@@ -806,7 +806,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     {ligneRelier}
   </>);
   // (31 déc.) L'onglet « Retirés » n'existe plus (30 déc., sa demande) : la date de retrait est sur chaque rangée, et le nombre du jour ici.
-  const retiresJour = [...aConfirmer, ...finalises, ...probables].filter((t) => { const r = Number(t.ligne && t.ligne.retrait && t.ligne.retrait.ms); return r > 0 && jourParis(r) === jourParis(Date.now()); }).length;
+  const retiresJour = [...aConfirmer, ...finalises, ...probables].filter((t) => { const r = Number(t.ligne && t.ligne.retrait && t.ligne.retrait.ms); return r > 0 && jourDuMs(r) === jourDuMs(Date.now()); }).length;
   const contenuConfirmer = (<>
     {surTotal(aConfirmer.length, O.n.confirmer, 'confirmer')}
     {aConfirmer.length ? <>{lab(tr('a3.o.confirmerN', { n: nb(aConfirmer.length) }) + (retiresJour ? ' · ' + tr('ra.retiresJour', { n: retiresJour }) : ''), { 'data-av4-groupe': 'confirmer', 'data-av-retires-jour': String(retiresJour) })}{liste(aConfirmer, 'confirmer')}{plus(aConfirmer.length)}</> : cochesVus.length ? null : vide('a3.o.rienConfirmer')}
