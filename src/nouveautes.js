@@ -73,6 +73,9 @@ export const NOUVEAUTES = Object.freeze([
   // français ; le bouton du paiement dit qu'on paie (« S’abonner et payer », art. L221-14).
   { id: 'achats-une-rangee', date: '2026-12-30', titre: 'Achats : un achat par ligne', phrase: 'Six onglets ; la photo en couleur, le point et le transporteur.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'planche-teal', date: '2026-12-30', titre: 'Boutons et interrupteurs, un seul dessin', phrase: 'Le teal dit ce qui est allumé ou choisi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (30 déc., meilleure-vente — Julien : « j'ai vendu un article 150 € ») La meilleure vente = la vente faite au plus haut prix,
+  // finalisée ou non (le VENDU) ; le classement au bénéfice s'appelle « les plus rentables ».
+  { id: 'meilleure-vente-vendu', date: '2026-12-30', titre: 'Ta meilleure vente, même pas finalisée', phrase: 'Le plus haut prix vendu, annulées et retours hors.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'legal-quatre-langues', date: '2026-12-30', titre: 'Tous les documents légaux, dans ta langue', phrase: 'Mentions légales, cookies et rétractation traduits ; le français fait foi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., revue eBay · Annonces) un brouillon vendu ailleurs, ou aux ventes pas lues, ne part plus vers eBay.
   { id: 'ebay-brouillons-gardes', date: '2026-12-29', titre: 'eBay : un article vendu ne repart plus', phrase: 'Brouillons et programmation vérifient tes ventes avant d’envoyer.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
