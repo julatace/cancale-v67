@@ -194,6 +194,14 @@
     & .mo31-l .pp6 { grid-column: 2 / -1; margin: 0 !important; } & .mo31-l .rg6 + .rg6 > .pp6[data-pp="pas-su"] { display: none !important; } }
   @media (max-width: 760px) { :is(#z9, .vx6) .geste6.mo31 { & .mo31-b .vu-btn { flex: 1 1 0; } & .mo31-t > .vu-seg { display: flex; width: 100%; & > button { flex: 1 1 0; padding: 0 6px; } }
     & .mo31-l > .rg6 { grid-template-columns: 44px minmax(0, 1fr) 96px; grid-template-rows: auto auto; padding: 8px 12px !important; & > .vig { grid-row: 1 / 3; width: 44px !important; height: 44px !important; } & > s { grid-area: 2 / 2; justify-self: start; font-size: 12.5px; } & > .prix6 { grid-area: 1 / 3 / 3 / 4; width: 96px !important; } & > .pp6 { grid-column: 1 / -1; } } } }
+  /* STATISTIQUES : UNE barre de période — ‹ 2026 › en titre, 7 j · 30 j · Mois · Année · Depuis le début en un segment, « Choisir les dates » au bout. */
+  .ge9 .ge-pt31:is(#z9, *) { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 2px 0 4px;
+    & > .ge-fl { margin-right: auto; gap: 4px; & b { min-width: 0 !important; padding: 0 8px; font: 700 22px/28px var(--n-police, system-ui) !important; letter-spacing: -.015em; color: var(--n-encre); } & .ge-bt { width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 10px; } }
+    & > .ge-sg { gap: 2px; padding: 3px; border-radius: 12px; border: 1px solid var(--f2); & button { min-height: 36px; padding: 0 14px; border: 0 !important; border-radius: 9px; font-weight: 600; transition: background-color .15s ease; } & button[aria-pressed="true"] { background: color-mix(in srgb, var(--n-encre) 12%, transparent); color: var(--n-encre); } }
+    & > .ge-sg31:first-child { margin-left: auto; }
+    & > .ge-dtb { min-height: 44px; padding: 0 14px; border-radius: 12px; &[aria-expanded="true"] { background: color-mix(in srgb, var(--n-encre) 8%, transparent); } }
+    & > .ge-dt31 { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 12px; padding: 12px 14px; border: 1px solid var(--f); border-radius: 14px; } }
+  @media (max-width: 760px) { .ge9 .ge-pt31:is(#z9, *) { & > .ge-sg { order: 3; flex: 1 1 100%; & button { flex: 1 1 auto; padding: 0 6px; min-height: 40px; white-space: nowrap; font-size: 12.5px; } } & > .ge-dtb { margin-left: auto; } & > .ge-dt31 { order: 4; justify-content: flex-start; } } }
   :is(#z9, .vx6) .n6:not([data-n6-filtre]) > [data-ann-n] { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 `;
   globalThis.VRM_PAGES = Object.freeze({ moncompte, abonnement, css31 });
