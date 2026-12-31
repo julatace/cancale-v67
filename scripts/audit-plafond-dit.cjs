@@ -156,7 +156,9 @@ function ui(lang = 'fr') {
   // ── L5 : la carte de l'atelier ──────────────────────────────────────────────────────────────────────────────────
   {
     const t = Date.now();
-    const lim = { n: 3, max: 5, k: 3, cap: 50, reserve: 5, cause: 'montee', montee: 10, so: { republier: 3 } };
+    const { c: cb } = monde();
+    // la limite telle que le fond la range avec l'attente de la série (`limiteRangee` : nombres, codes, la phrase dans les 5 langues)
+    const lim = cb.limiteRangee({ n: 3, max: 5, k: 3, cap: 50, reserve: 5, cause: 'montee', montee: 10, so: { republier: 3 } });
     const a = (l) => ({ etat: 'cours', ids: ['11', '12'], paires: { 11: { etape: 'fait' } }, prochain: t + 24 * 60000, attente: { code: 'plafond', jusqua: t + 24 * 60000, ...(l ? { limite: l } : {}) } });
     const U = ui('fr');
     const v = U.serieVoix(a(lim));
@@ -166,8 +168,10 @@ function ui(lang = 'fr') {
     const Ue = ui('en');
     const ve = Ue.limiteDite ? Ue.limiteDite(lim) : '';
     dit(/^Hourly limit: 3\/5, this action needs 3 \(account new to VRM: 10\/h this week, 5 kept for your taps\) · 3 relist$/.test(ve), 'L5c en anglais', ve);
-    const vp = U.limiteDite ? U.limiteDite({ n: 18, max: 20, k: 3, cap: 50, reserve: 5, cause: 'prudence', prudence: t + 5 * H, so: { republier: 12, favori: 6 } }) : '';
-    dit(/^Limite de l’heure : 18\/20, ce geste en prend 3 \(prudence jusqu’à \d\d:\d\d après un refus de Vinted, 5 gardées pour tes clics\) · 12 republication, 6 favoris$/.test(vp), 'L5d prudence + sortes', vp);
+    const vp = U.limiteDite ? U.limiteDite(cb.limiteRangee({ n: 18, max: 20, k: 3, cap: 50, reserve: 5, cause: 'prudence', prudence: t + 5 * H, so: { republier: 12, favori: 6, ailleurs: 2, bidon: 4 } })) : '';
+    dit(/^Limite de l’heure : 18\/20, ce geste en prend 3 \(prudence jusqu’à \d\d:\d\d après un refus de Vinted, 5 gardées pour tes clics\) · 12 republication, 6 favoris, 2 autre navigateur$/.test(vp), 'L5d prudence + sortes (une sorte inconnue écartée)', vp);
+    const ld = cb.limiteRangee({ n: 3, max: 5, k: 3, cap: 50, reserve: 5, cause: 'montee', montee: 10, so: { republier: 3 } });
+    dit(ld && ['fr', 'en', 'es', 'it', 'de'].every((g) => typeof ld.t[g] === 'string' && /3\/5/.test(ld.t[g]) && !/rj\.|\{/.test(ld.t[g])), 'L5e la phrase rangée dans les 5 langues, sans clé ni trou', ld && ld.t);
   }
   // ── L6 : garde-fous ─────────────────────────────────────────────────────────────────────────────────────────────
   {

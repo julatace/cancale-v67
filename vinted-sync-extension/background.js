@@ -34385,10 +34385,6 @@ async function limiteHeure({ uid, list, autres, t, n, k, max, cad, decal, maxBas
     return { n, k: Math.max(1, Number(k) || 1), max, cap, reserve: decal, cause, ...(cause === 'montee' ? { montee } : {}), ...(enPrudence ? { prudence: prJusqua } : {}), so: await sortesDesPlaces(String(uid), list, autres) };
   } catch (_) { return null; }
 }
-// La phrase (français, journal et texte de la porte) : « Limite de l'heure : 6/5 (compte neuf pour VRM : 10/h cette semaine, 5 gardées
-//   pour tes clics) · 3 republier, 3 autre navigateur ». Les mots de la carte : vrm-ui.js `limiteDite` (5 langues).
-const LIMITE_NOMS_FR = { republier: 'republication', favori: 'favoris', baisse: 'baisse de prix', masquer: 'masquer', message: 'message', evaluation: 'évaluation', bordereau: 'bordereau',
-  prix: 'modification', publier: 'publication', reponse: 'réponse', vacances: 'vacances', offre: 'offre', autre: 'autre', ailleurs: 'autre navigateur' };
 // Les nombres et codes que garde le journal du robot (src/robotJournal.js, fait `plafond`) : m/cap des nombres, pq la cause, so les sortes.
 function limiteRobot(l) {
   if (!l || typeof l !== 'object') return {};
@@ -34400,18 +34396,22 @@ function limiteRangee(l) {
   const e = (x, max = 1000) => { const v = Math.floor(Number(x)); return Number.isFinite(v) && v >= 0 && v <= max ? v : null; };
   if (e(l.n) == null || !(e(l.max) > 0)) return null;
   const so = {}; for (const [k, q] of Object.entries(l.so || {})) if ((Object.values(LIMITE_SORTES).includes(k) || k === 'autre' || k === 'ailleurs') && e(q) > 0) so[k] = e(q);
-  return { n: e(l.n), max: e(l.max), k: e(l.k) || 1, cap: e(l.cap) || ACTIONS_MAX_HEURE, reserve: e(l.reserve, 100) || 0, cause: LIMITE_CAUSES.includes(l.cause) ? l.cause : null,
+  const o = { n: e(l.n), max: e(l.max), k: e(l.k) || 1, cap: e(l.cap) || ACTIONS_MAX_HEURE, reserve: e(l.reserve, 100) || 0, cause: LIMITE_CAUSES.includes(l.cause) ? l.cause : null,
     ...(l.cause === 'montee' && e(l.montee) ? { montee: e(l.montee) } : {}), ...(Number(l.prudence) > 1e12 ? { prudence: Number(l.prudence) } : {}), so };
+  return { ...o, t: Object.fromEntries(Object.keys(RJ_LOCALES).map((g) => [g, phraseLimite(o, g)])) };
 }
-function phraseLimite(l) {
-  if (!l || typeof l !== 'object') return '';
-  const h = (x) => GARDES_APP.rjHeure(Number(x), 'fr-FR', Date.now());
-  const pq = l.cause === 'montee' ? `compte neuf pour VRM : ${l.montee}/h cette semaine` : l.cause === 'prudence' ? `prudence jusqu’à ${h(l.prudence)} après un refus de Vinted`
-    : l.cause === 'autres' ? 'l’autre navigateur du compte pas lu : la moitié' : l.cause === 'sante' ? 'note de santé du compte' : l.cause === 'precieux' ? 'compte précieux' : `ton réglage : ${l.cap}/h`;
-  const res = Number(l.reserve) > 0 ? `, ${l.reserve} gardées pour tes clics` : '';
-  const so = Object.entries(l.so || {}).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1]).map(([s, q]) => `${q} ${LIMITE_NOMS_FR[s] || s}`).join(', ');
-  const il = Number(l.k) > 1 && Number(l.n) < Number(l.max) ? `, ce geste en prend ${l.k}` : '';
-  return `Limite de l’heure : ${l.n}/${l.max}${il} (${pq}${res})${so ? ' · ' + so : ''}`;
+// La phrase, dans la langue (`rj.lh_*`, `rj.lc.*`, `rj.ls.*` : src/i18n/langues/*/robotJournal.js, recopiés) : « Limite de l’heure : 3/5,
+//   ce geste en prend 3 (compte neuf pour VRM : 10/h cette semaine, 5 gardées pour tes clics) · 3 republication ». La carte la reçoit
+//   rendue dans les 5 langues (`limiteRangee` → `t`, vrm-ui.js `limiteDite`) : aucun mot de plus injecté dans les pages.
+function phraseLimite(l, langue = 'fr') {
+  if (!l || typeof l !== 'object' || !(Number(l.max) > 0)) return '';
+  const tr = rjTraduire(langue), loc = RJ_LOCALES[langue] || 'fr-FR';
+  const pj = Number(l.prudence) > 0 ? GARDES_APP.rjHeure(Number(l.prudence), loc, Date.now()) : '—';
+  const pq = tr('rj.lc.' + (LIMITE_CAUSES.includes(l.cause) ? l.cause : 'reglage'), { mt: String(l.montee || '—'), cap: String(l.cap || ACTIONS_MAX_HEURE), pj });
+  const par = [pq].concat(Number(l.reserve) > 0 ? [tr('rj.lh_reserve', { r: String(l.reserve) })] : []).join(', ');
+  const k = Number(l.k) > 1 && Number(l.n) < Number(l.max) ? ', ' + tr('rj.lh_k', { k: String(l.k) }) : '';
+  const so = Object.entries(l.so || {}).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1]).map(([s0, q]) => `${q} ${tr('rj.ls.' + s0)}`).join(', ');
+  return `${tr('rj.lh_base', { n: String(l.n), mx: String(l.max) })}${k} (${par})${so ? ' · ' + so : ''}`;
 }
 const LECTURES_SANS_AUTRES = 10;
 
@@ -68091,7 +68091,7 @@ ${desc}`);
         "ls.masquer": "hide",
         "ls.supprimer": "delete",
         "ls.publier": "publish",
-        "ls.favori": "message to a favourite",
+        "ls.favori": "favourites",
         "ls.lot": "bundle",
         "ls.message": "message",
         "ls.offre": "offer",
@@ -68107,6 +68107,9 @@ ${desc}`);
         "ls.prix": "price",
         "ls.autre": "other",
         "ls.action": "action",
+        "lh_base": "Hourly limit: {n}/{mx}",
+        "lh_k": "this action needs {k}",
+        "lh_reserve": "{r} kept for your taps",
         "r.passu": "reason unknown",
         "ui.titre": "The VRM robot",
         "ui.maintenant": "Now",
@@ -68456,12 +68459,12 @@ ${desc}`);
         "r.plafond_autres": "límite por hora, otro navegador sin leer",
         "r.plafond_sante": "límite por hora bajado por la nota de salud",
         "r.plafond_precieux": "límite por hora de una cuenta valiosa",
-        "ls.republier": "volver a publicar",
+        "ls.republier": "republicación",
         "ls.baisse": "bajada de precio",
         "ls.masquer": "ocultar",
         "ls.supprimer": "eliminar",
         "ls.publier": "publicar",
-        "ls.favori": "mensaje a un favorito",
+        "ls.favori": "favoritos",
         "ls.lot": "lote",
         "ls.message": "mensaje",
         "ls.offre": "oferta",
@@ -68477,6 +68480,9 @@ ${desc}`);
         "ls.prix": "precio",
         "ls.autre": "otra",
         "ls.action": "acción",
+        "lh_base": "Límite por hora: {n}/{mx}",
+        "lh_k": "esta acción necesita {k}",
+        "lh_reserve": "{r} reservadas para tus toques",
         "r.passu": "motivo desconocido",
         "ui.titre": "El robot de VRM",
         "ui.maintenant": "Ahora",
@@ -68826,12 +68832,12 @@ ${desc}`);
         "r.plafond_autres": "limite orario, altro browser non letto",
         "r.plafond_sante": "limite orario abbassato dal punteggio di salute",
         "r.plafond_precieux": "limite orario di un account prezioso",
-        "ls.republier": "ripubblica",
+        "ls.republier": "ripubblicazione",
         "ls.baisse": "ribasso",
         "ls.masquer": "nascondere",
         "ls.supprimer": "elimina",
         "ls.publier": "pubblicare",
-        "ls.favori": "messaggio a un preferito",
+        "ls.favori": "preferiti",
         "ls.lot": "lotto",
         "ls.message": "messaggio",
         "ls.offre": "offerta",
@@ -68847,6 +68853,9 @@ ${desc}`);
         "ls.prix": "prezzo",
         "ls.autre": "altro",
         "ls.action": "azione",
+        "lh_base": "Limite orario: {n}/{mx}",
+        "lh_k": "questa azione ne richiede {k}",
+        "lh_reserve": "{r} tenute per i tuoi tocchi",
         "r.passu": "motivo sconosciuto",
         "ui.titre": "Il robot VRM",
         "ui.maintenant": "Adesso",
@@ -69196,12 +69205,12 @@ ${desc}`);
         "r.plafond_autres": "Stundenlimit, anderer Browser nicht gelesen",
         "r.plafond_sante": "Stundenlimit durch die Gesundheitsnote gesenkt",
         "r.plafond_precieux": "Stundenlimit eines wertvollen Kontos",
-        "ls.republier": "Neu einstellen",
+        "ls.republier": "Neueinstellung",
         "ls.baisse": "Preissenkung",
         "ls.masquer": "Ausblenden",
         "ls.supprimer": "Löschen",
         "ls.publier": "Veröffentlichen",
-        "ls.favori": "Nachricht an einen Favoriten",
+        "ls.favori": "Favoriten",
         "ls.lot": "Bündel",
         "ls.message": "Nachricht",
         "ls.offre": "Angebot",
@@ -69217,6 +69226,9 @@ ${desc}`);
         "ls.prix": "Preis",
         "ls.autre": "andere",
         "ls.action": "Aktion",
+        "lh_base": "Stundenlimit: {n}/{mx}",
+        "lh_k": "diese Aktion braucht {k}",
+        "lh_reserve": "{r} für deine Klicks reserviert",
         "r.passu": "Grund unbekannt",
         "ui.titre": "Der VRM-Roboter",
         "ui.maintenant": "Jetzt",
@@ -74580,7 +74592,7 @@ ${[...new Set(reste)].join("\n")}`;
     "ls.masquer": "masquer",
     "ls.supprimer": "supprimer",
     "ls.publier": "publier",
-    "ls.favori": "message à un favori",
+    "ls.favori": "favoris",
     "ls.lot": "lot",
     "ls.message": "message",
     "ls.offre": "offre",
@@ -74596,6 +74608,9 @@ ${[...new Set(reste)].join("\n")}`;
     "ls.prix": "prix",
     "ls.autre": "autre",
     "ls.action": "action",
+    "lh_base": "Limite de l’heure : {n}/{mx}",
+    "lh_k": "ce geste en prend {k}",
+    "lh_reserve": "{r} gardées pour tes clics",
     "r.passu": "raison pas sue",
     "ui.titre": "Le robot VRM",
     "ui.maintenant": "Maintenant",

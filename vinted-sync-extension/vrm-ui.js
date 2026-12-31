@@ -2801,30 +2801,6 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     sr_garde_prudence: { fr: "Mode prudence : VRM ralentit ce compte.", en: "Careful mode: VRM slows this account down.", es: "Modo prudente: VRM frena esta cuenta.", it: "Modalità prudente: VRM rallenta questo account.", de: "Vorsichtsmodus: VRM bremst dieses Konto." },
     sr_garde_calme: { fr: "Moment calme : VRM reprend ensuite.", en: "Quiet moment: VRM resumes afterwards.", es: "Momento tranquilo: VRM sigue después.", it: "Momento tranquillo: VRM riprende dopo.", de: "Ruhige Phase: VRM macht danach weiter." },
     sr_garde_autre: { fr: "Une garde de sécurité de VRM fait attendre.", en: "A VRM safety guard is making it wait.", es: "Una protección de VRM hace esperar.", it: "Una protezione di VRM fa attendere.", de: "Eine VRM-Schutzregel lässt warten." },
-    // 31 déc. (<limite-dite-regle>) : la limite de l'heure avec SES chiffres, sa cause, ce qui a pris les places (`limiteDite`).
-    lh_base: { fr: "Limite de l’heure : {n}/{max}", en: "Hourly limit: {n}/{max}", es: "Límite por hora: {n}/{max}", it: "Limite orario: {n}/{max}", de: "Stundenlimit: {n}/{max}" },
-    lh_k: { fr: "ce geste en prend {k}", en: "this action needs {k}", es: "esta acción necesita {k}", it: "questa azione ne richiede {k}", de: "diese Aktion braucht {k}" },
-    lh_c_montee: { fr: "compte neuf pour VRM : {m}/h cette semaine", en: "account new to VRM: {m}/h this week", es: "cuenta nueva en VRM: {m}/h esta semana", it: "account nuovo su VRM: {m}/h questa settimana", de: "Konto neu bei VRM: {m}/h diese Woche" },
-    lh_c_prudence: { fr: "prudence jusqu’à {h} après un refus de Vinted", en: "careful mode until {h} after a Vinted refusal", es: "modo prudente hasta las {h} tras un rechazo de Vinted", it: "modalità prudente fino alle {h} dopo un rifiuto di Vinted", de: "Vorsichtsmodus bis {h} nach einer Ablehnung durch Vinted" },
-    lh_c_autres: { fr: "l’autre navigateur du compte pas lu : la moitié", en: "the account’s other browser not read: half", es: "el otro navegador de la cuenta sin leer: la mitad", it: "l’altro browser dell’account non letto: la metà", de: "anderer Browser des Kontos nicht gelesen: die Hälfte" },
-    lh_c_sante: { fr: "note de santé du compte", en: "account health score", es: "nota de salud de la cuenta", it: "punteggio di salute dell’account", de: "Gesundheitsnote des Kontos" },
-    lh_c_precieux: { fr: "compte précieux", en: "precious account", es: "cuenta valiosa", it: "account prezioso", de: "wertvolles Konto" },
-    lh_c_reglage: { fr: "ton réglage : {cap}/h", en: "your setting: {cap}/h", es: "tu ajuste: {cap}/h", it: "la tua impostazione: {cap}/h", de: "deine Einstellung: {cap}/h" },
-    lh_reserve: { fr: "{r} gardées pour tes clics", en: "{r} kept for your taps", es: "{r} reservadas para tus toques", it: "{r} tenute per i tuoi tocchi", de: "{r} für deine Klicks reserviert" },
-    lh_s_republier: { fr: "republication", en: "relist", es: "republicación", it: "ripubblicazione", de: "Neueinstellung" },
-    lh_s_favori: { fr: "favoris", en: "favourites", es: "favoritos", it: "preferiti", de: "Favoriten" },
-    lh_s_baisse: { fr: "baisse de prix", en: "price drop", es: "bajada de precio", it: "ribasso", de: "Preissenkung" },
-    lh_s_masquer: { fr: "masquer", en: "hide", es: "ocultar", it: "nascondi", de: "ausblenden" },
-    lh_s_message: { fr: "message", en: "message", es: "mensaje", it: "messaggio", de: "Nachricht" },
-    lh_s_evaluation: { fr: "évaluation", en: "review", es: "valoración", it: "valutazione", de: "Bewertung" },
-    lh_s_bordereau: { fr: "bordereau", en: "label", es: "etiqueta", it: "etichetta", de: "Etikett" },
-    lh_s_prix: { fr: "modification", en: "edit", es: "edición", it: "modifica", de: "Änderung" },
-    lh_s_publier: { fr: "publication", en: "listing", es: "publicación", it: "pubblicazione", de: "Einstellung" },
-    lh_s_reponse: { fr: "réponse", en: "reply", es: "respuesta", it: "risposta", de: "Antwort" },
-    lh_s_vacances: { fr: "vacances", en: "holiday", es: "vacaciones", it: "vacanze", de: "Urlaub" },
-    lh_s_offre: { fr: "offre", en: "offer", es: "oferta", it: "offerta", de: "Angebot" },
-    lh_s_autre: { fr: "autre", en: "other", es: "otra", it: "altro", de: "andere" },
-    lh_s_ailleurs: { fr: "autre navigateur", en: "other browser", es: "otro navegador", it: "altro browser", de: "anderer Browser" },
     sr_reprend_seul: { fr: "Reprend tout seul à {h} · {d}", en: "Resumes by itself at {h} · {d}", es: "Se reanuda sola a las {h} · {d}", it: "Riprende da sola alle {h} · {d}", de: "Läuft von selbst weiter um {h} · {d}" },
     sr_brouillon_garde: { fr: "Son brouillon est gardé : rien ne sera refait.", en: "Its draft is kept: nothing will be redone.", es: "Su borrador se guarda: no se rehará nada.", it: "La sua bozza è conservata: non verrà rifatto nulla.", de: "Sein Entwurf bleibt: nichts wird doppelt gemacht." },
     sr_touche_rien: { fr: "Attention, ne touche à rien : VRM s’en occupe.", en: "Careful, don’t touch anything: VRM is on it.", es: "Atención, no toques nada: VRM se encarga.", it: "Attenzione, non toccare nulla: ci pensa VRM.", de: "Achtung, nichts anfassen: VRM kümmert sich darum." },
@@ -6968,18 +6944,8 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     const c = String(at.code || ''), cle = c === 'discretion' ? GARDES_DISCRETION[String(at.quoi || '')] || 'autre' : GARDES_SERIE[c] || 'autre';
     return { cle, du: Number(at.jusqua), ...(at.limite && typeof at.limite === 'object' ? { limite: at.limite } : {}) };
   }
-  // <limite-dite-regle> 31 déc. : « Limite de l’heure : 3/5, ce geste en prend 3 (compte neuf pour VRM : 10/h cette semaine, 5 gardées
-  //    pour tes clics) · 3 republication » — les chiffres que la porte a calculés (fond : `limiteRangee`), dans la langue de l'écran.
-  function limiteDite(l) {
-    if (!l || typeof l !== 'object' || !(Number(l.max) > 0) || !Number.isFinite(Number(l.n))) return '';
-    const hm = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LANGUE || 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
-    const c = ['montee', 'prudence', 'autres', 'sante', 'precieux'].includes(l.cause) ? l.cause : 'reglage';
-    const pq = T('lh_c_' + c, { m: Number(l.montee) || '', h: hm(l.prudence), cap: Number(l.cap) || 50 });
-    const par = [pq].concat(Number(l.reserve) > 0 ? [T('lh_reserve', { r: Number(l.reserve) })] : []).join(', ');
-    const k = Number(l.k) > 1 && Number(l.n) < Number(l.max) ? ', ' + T('lh_k', { k: Number(l.k) }) : '';
-    const so = Object.entries(l.so && typeof l.so === 'object' ? l.so : {}).filter(([s0, q]) => Number(q) > 0 && MOTS['lh_s_' + s0]).sort((x, y) => y[1] - x[1]).map(([s0, q]) => Number(q) + ' ' + T('lh_s_' + s0)).join(', ');
-    return T('lh_base', { n: Number(l.n), max: Number(l.max) }) + k + ' (' + par + ')' + (so ? ' · ' + so : '');
-  }
+  // <limite-dite-regle> la limite de l'heure dite avec SES chiffres : la phrase rendue par le fond dans les 5 langues (`limite.t`).
+  function limiteDite(l) { const t = l && l.t && typeof l.t === 'object' ? l.t : null; return t ? String(t[LANGUE] || t.fr || '') : ''; }
   // <repub-une-voix> 30 déc. : l'état d'une série de l'atelier, UNE règle pour la carte (vrm-badge.js) et la pastille (vrm-action.js).
   function serieVoix(a, o) {
     if (!a || !Array.isArray(a.ids) || !a.ids.length) return null;
