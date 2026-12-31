@@ -6789,7 +6789,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // glissaient d'une ligne à l'autre et les en-têtes ne tombaient pas au-dessus de leur colonne.
   const W6 = { prix: '76px', date: '148px', vues: '60px', favoris: '72px', statut: '150px', mini: '116px', achat: '84px', place: '140px' };
   const W6V = { prix: '72px', date: '96px', transporteur: '156px', limite: '128px', statut: '216px', bordereau: '128px' };   // 5.545 : statut 216 px (« À vérifier · date limite passée » entier)
-  const STATUTS5 = ['en_vente', 'brouillon', 'verification', 'masque', 'reserve', 'vendu', 'ferme', 'a_confirmer'];   // 5.748 : « En vérification » (Vinted la vérifie, lu)
+  const STATUTS5 = ['en_vente', 'brouillon', 'verification', 'masque', 'reserve', 'vendu', 'ferme', 'en_retour', 'vente_annulee', 'a_confirmer'];   // 31 déc. (<revenues-annonces-regle>) : « En retour », « Vente annulée » — la règle des onglets Retours / Annulées des Ventes, posée par le fond
+  const STATUTS_REVENUE5 = ['en_retour', 'vente_annulee'];
+  // Un article « revenu » garde SON statut au dressing ET porte `revenue` : il est dans les deux.
+  const statutDit5 = (x, k) => (x.statut || 'a_confirmer') === k || (!!x.revenue && x.revenue === k);   // 5.748 : « En vérification » (Vinted la vérifie, lu)
   // ══ 5.691 (17 déc., `filtrestatut`) — LE FILTRE DE STATUT : RIEN DE COCHÉ D'OFFICE, LE MÊME SUR CHAQUE SITE ══════════════
   //    Julien (17 déc.) : « je ne veux pas que d'office tout soit validé, je veux pouvoir valider tout moi-même. Je veux valider
   //    par exemple « en vente » et là ça m'affiche les ventes, mais pas devoir tout décocher ». AVANT : chaque liste partait de
@@ -8573,8 +8576,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const toutes = Array.isArray(a.toutes) ? a.toutes : a.liste.map((x) => Object.assign({ statut: a.aConfirmer ? 'a_confirmer' : 'en_vente' }, x));
     const choisis = fsActifs('annonces', STATUTS5);   // 5.691 (<filtre-statut-regle>) : vide = tout
     const tronque6 = Number(a.nTous) > toutes.length;
-    const nIci6 = (k) => toutes.filter((x) => (x.statut || 'a_confirmer') === k).length;
-    const vus = trier5(toutes.filter((x) => fsGarde(choisis, x.statut || 'a_confirmer') && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)), annTri);
+    const nIci6 = (k) => toutes.filter((x) => statutDit5(x, k)).length;
+    const vus = trier5(toutes.filter((x) => (choisis.size === 0 || [...choisis].some((k) => statutDit5(x, k))) && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)), annTri);
     for (const id of [...annSel]) if (!toutes.some((x) => x.id === id)) annSel.delete(id);
     const nSel = [...annSel].length;
     // (26 déc.) Une fenêtre étroite : ce qui tiendrait mal se retire dans cet ordre, plutôt que d'être coupé au bord (SON choix de colonnes reste rangé).
@@ -8593,7 +8596,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const vcPasAppris = site === 'vestiaire' && vcSuppr6 && !vcApprisOk ? `<p class="note5" data-vc-suppr-pas-appris>${esc(TU('a_vc_suppr_pas_appris'))}</p>` : '';
     // 5.571 : « Fermée » (5.564) comme « À confirmer » : montrée seulement quand une annonce l'est (jamais un « 0 » inutile).
     // 5.691 (<filtre-statut-regle>) : le composant commun — aucun statut coché d'office.
-    const etatsA6 = STATUTS5.filter((k) => (k !== 'a_confirmer' && k !== 'ferme') || (st && st[k]));
+    const etatsA6 = STATUTS5.filter((k) => (STATUTS_REVENUE5.includes(k) ? !!st && st[k] != null : (k !== 'a_confirmer' && k !== 'ferme') || (st && st[k])));
     const statutMenu = fsMenu('annonces', etatsA6, (k) => TU(k === 'a_confirmer' ? 's_pas_revues' : 's_' + k), (k) => (st ? (tronque6 && nIci6(k) !== Number(st[k] || 0) ? `${nIci6(k).toLocaleString('fr-FR')} / ${Number(st[k] || 0).toLocaleString('fr-FR')}` : Number(st[k] || 0).toLocaleString('fr-FR')) : '—'), annStatutOuvert, 'data-ann-statut-menu', 'data-ann-statut');
       // ⚠️ 5.583 (revue du panneau, défaut 6) : au-delà de 300 annonces, les lignes montrées ne sont pas toutes : « 300 sur 400 » est DIT
       //    (et chaque compteur « n / total »), « Tout sélectionner » ne choisit que celles qui sont montrées.
@@ -8631,7 +8634,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const cellule = (x, c) => {
       if (c === 'prix') return `<b>${esc(eurosL(x.prix))}</b>`;
       if (c === 'date') return x.depuis ? (x.depuisAuMoins ? `<span data-date-au-moins title="${esc(TU('g6_au_moins_note'))}">${esc(TU('g6_au_moins', { d: dateCourte5(x.depuis) }))}</span>` : esc(dateCourte5(x.depuis))) : '—';
-      if (c === 'statut') return etiquette5(x.statut || '', libStatut5(x.statut || 'a_confirmer'), x.statut === 'brouillon' ? 'ambre' : '');   // 5.410.2 : « pas revue » est gris (rien à faire ici)
+      if (c === 'statut') return x.revenue ? etiquette5(x.revenue, libStatut5(x.revenue), 'ambre') + `<span hidden data-ann-revenue="${esc(x.revenue)}"></span>` : etiquette5(x.statut || '', libStatut5(x.statut || 'a_confirmer'), x.statut === 'brouillon' ? 'ambre' : '');   // 31 déc. : l'article revenu se dit « En retour » / « Vente annulée »   // 5.410.2 : « pas revue » est gris (rien à faire ici)
       return celluleAnn(x, c);
     };
     const enTete = `<div class="tr6 th6r" style="--n6:${cols.length};--g6:${cols.map((c) => W6[c] || '96px').join(' ')}"><label class="case5"><input type="checkbox" data-ann-tout${tout ? ' checked' : ''} aria-label="${esc(TU('a_tout'))}"></label>${enTeteTri5('titre', TU('c5_article'), 'data-ann-tri')}<span class="case9 th6 th6-fixe">${esc(TU('pg9_num'))}</span><span class="cels6">${cols.map((c) => enTeteTri5(c, TU('c5_' + c), 'data-ann-tri')).join('')}</span><span></span></div>`;
@@ -8926,8 +8929,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    tout juste avant, note au registre AVANT, envoie par la page (une relance par commande et par motif).
   let venMax9 = 100;
   // Une vente en litige ou en retour : la carte des achats, SON état écrit par Vinted, et le geste (sa conversation : c'est là que ça se règle).
-  const ventesCas11 = (l, sorte, ici) => `<div class="ca11 ca11-v" data-ventes-cas="${sorte}" data-n="${l.length}">${l.map((x) => carteCas11({ attrs: `data-vente="${esc(x.tx)}" data-vente-etat="${esc(x.etat)}" data-ven-cmd="${esc(x.cmd || '')}"`, photo: x.photo, titre: x.titre, num: x.num, sous: [x.date ? TU('rv11_vendue', { d: jourLong11(x.date) }) : ''],
-    faits: [[TU('rc11_ou'), x.statutVinted || TU('cmd_' + (x.cmd || 'a_verifier'))], [TU('rt11_prix'), Number(x.prix) > 0 ? eurosL(x.prix) : ''], [TU('ac9_c_point'), '', x.suivi || x.transporteurCle ? `${x.transporteurCle && U.logoTransp ? U.logoTransp(x.transporteurCle, 24) : ''}<span>${esc(x.suivi || x.transporteur || '')}</span>` : '', true]],
+  // 31 déc. (Julien : « Retours 3 », deux cartes disaient « Commande livrée ! », « Commande expédiée… ») : la vente est EN RETOUR (sa transaction
+  //    relue dit 440 « Retour initié », ou le fil de la conversation l'a ouvert) mais la liste « Mes commandes » garde l'état d'avant (ou montre
+  //    le colis du retour). La carte dit « Retour demandé » ; ce que Vinted affiche encore reste en titre, jamais comme l'état.
+  const statutCas31 = (x) => { const s0 = String(x.statutVinted || ''); if (x.cmd === 'retour' && !/retour|return|non\s*r[ée]clam|renvoy/i.test(s0)) return TU('rv31_retour_demande'); return s0 || TU('cmd_' + (x.cmd || 'a_verifier')); };
+  const ventesCas11 = (l, sorte, ici) => `<div class="ca11 ca11-v" data-ventes-cas="${sorte}" data-n="${l.length}">${l.map((x) => carteCas11({ attrs: `data-vente="${esc(x.tx)}" data-vente-etat="${esc(x.etat)}" data-ven-cmd="${esc(x.cmd || '')}" data-ven-etat-dit="${esc(statutCas31(x) === x.statutVinted ? 'vinted' : x.cmd === 'retour' && x.statutVinted ? 'retour-demande' : 'regle')}"`, photo: x.photo, titre: x.titre, num: x.num, sous: [x.date ? TU('rv11_vendue', { d: jourLong11(x.date) }) : '', x.statutVinted && statutCas31(x) !== x.statutVinted ? TU('rv31_vinted_dit', { s: x.statutVinted }) : ''],
+    faits: [[TU('rc11_ou'), statutCas31(x)], [TU('rt11_prix'), Number(x.prix) > 0 ? eurosL(x.prix) : ''], [TU('ac9_c_point'), '', x.suivi || x.transporteurCle ? `${x.transporteurCle && U.logoTransp ? U.logoTransp(x.transporteurCle, 24) : ''}<span>${esc(x.suivi || x.transporteur || '')}</span>` : '', true]],
     pied: sorte === 'litiges' ? '' : `<span class="rt11-l">${esc(TU('rv11_retour_geste'))}</span>`,
     geste: x.conv ? lienCas11(ici + '/inbox/' + encodeURIComponent(x.conv), TU('rc11_repondre'), true, 'data-geste="conv"') : lienCas11(lienAc9(x), TU('ac9_voir')) })).join('')}</div>`;
   carte.addEventListener('click', (ev) => { const b = ev.target && ev.target.closest ? ev.target.closest('[data-ven-plus]') : null; if (!b) return; ev.stopPropagation(); venMax9 += 100; rendre(); }, true);

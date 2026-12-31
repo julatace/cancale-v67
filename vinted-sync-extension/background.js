@@ -50814,6 +50814,50 @@ function articlesLotCarte(items, fiches, u, prix) {
   return { articles: arts, prorata, n: arts.length };
 }
 // </lot-carte-regle>
+// <revenues-annonces-regle> 31 déc. (Julien : « sur les retours, je vais pouvoir republier les articles : dans les annonces, dans
+//    les statuts, mettre aussi les en retour et les ventes annulées ; comme ça je peux moi-même les publier ») — Annonces → Statut
+//    gagne « En retour » et « Vente annulée ». LA règle est celle des onglets Retours et Annulées des Ventes : le filtre de la vente
+//    (`cmdFiltre`, <commande-etat-regle>, posé par `appliquerCycleCommandes`) — `retours` ⇒ « En retour », `annulees` ⇒ « Vente
+//    annulée ». L'article est celui de la vente PAR IDENTITÉ (l'identifiant d'annonce de SA transaction ; les articles d'un lot,
+//    chacun le sien), du compte de l'onglet seulement (les ventes lues sont celles de CE compte). Une annonce vendue à nouveau
+//    APRÈS (une vente plus récente du même identifiant qui n'est ni un retour ni une annulation) n'est plus « revenue ».
+//    Une annonce déjà au dressing garde SON statut et porte `revenue` en plus ; absente du dressing (fermée, supprimée), elle est
+//    ajoutée avec ce que la vente sait d'elle (titre, photo, prix, N° par identité). Rien n'est lu chez Vinted pour ça.
+const REVENUE_DE_FILTRE = { retours: 'en_retour', annulees: 'vente_annulee' };
+function revenuesDesVentes(liste) {
+  const der = new Map();
+  for (const x of Array.isArray(liste) ? liste : []) {
+    if (!x || typeof x !== 'object') continue;
+    const arts = x.lot && Array.isArray(x.lot.articles) ? x.lot.articles.map((y) => ({ item: String((y && y.item) || ''), titre: y.titre, photo: y.photo, prix: y.prix != null ? Number(y.prix) / 100 : null, num: y.num }))
+      : /^\s*lot\b/i.test(String(x.titre || '')) ? [] : [{ item: String(x.item || ''), titre: x.titre, photo: x.photo, prix: x.prix, num: x.num }];   // un lot sans ses articles lus : rien (jamais un identifiant au hasard)
+    for (const a of arts) {
+      if (!/^\d{4,15}$/.test(a.item)) continue;
+      const d = Number(x.date) || 0, p = der.get(a.item);
+      if (!p || d > p.date) der.set(a.item, { date: d, revenue: REVENUE_DE_FILTRE[x.filtre] || '', tx: String(x.tx || ''), a });
+    }
+  }
+  const out = new Map();
+  for (const [item, v] of der) if (v.revenue) out.set(item, v);
+  return out;
+}
+function annoncesRevenues(annonces, liste) {
+  if (!annonces || !Array.isArray(annonces.toutes)) return annonces;
+  const rev = revenuesDesVentes(liste);
+  const st = annonces.statuts && typeof annonces.statuts === 'object' ? annonces.statuts : (annonces.statuts = {});
+  st.en_retour = 0; st.vente_annulee = 0;
+  const parId = new Map(annonces.toutes.map((x) => [String(x.id), x]));
+  for (const [item, v] of rev) {
+    let x = parId.get(item);
+    if (!x) {
+      x = { id: item, titre: String(v.a.titre || '').slice(0, 120), prix: Number(v.a.prix) > 0 ? Number(v.a.prix) : null, photo: String(v.a.photo || ''), num: String(v.a.num || ''), statut: v.revenue, horsDressing: true };
+      annonces.toutes.push(x); parId.set(item, x);
+    }
+    x.revenue = v.revenue; x.venteTx = v.tx;
+    st[v.revenue]++;
+  }
+  return annonces;
+}
+// </revenues-annonces-regle>
 async function carteListes(msg, sender) {
   const o = ongletCarte(sender);
   if (!o) return { ok: false, code: 'origine' };
@@ -50967,7 +51011,7 @@ async function carteListes(msg, sender) {
       const etat = etatVenteCarte(x), it = x.item_id != null ? String(x.item_id) : '';
       const f = it && fiches[it] && typeof fiches[it] === 'object' && String(fiches[it].accountId || '') === u ? fiches[it] : null;
       return { tx: String(x.transaction_id), conv: estIdConv(x.conversation_id) ? String(x.conversation_id) : '', titre: String(x.title || '').slice(0, 120), prix: prixCarte(x.price), photo: photoCarte(x), date: Date.parse(x.date || '') || null, etat,
-        vendue: etat === 'a_expedier' || etat === 'en_route' || etat === 'livree' || etat === 'finalisee', num: f && f.numero != null ? String(f.numero) : '', bordereau: etat === 'a_expedier' ? avecPdf.has(String(x.transaction_id)) : null , statutVinted: String(x.status || '').slice(0, 90), _pdf: avecPdf.has(String(x.transaction_id)), _lect: lectDe.get(String(x.transaction_id)) || [] };
+        vendue: etat === 'a_expedier' || etat === 'en_route' || etat === 'livree' || etat === 'finalisee', num: f && f.numero != null ? String(f.numero) : '', bordereau: etat === 'a_expedier' ? avecPdf.has(String(x.transaction_id)) : null , statutVinted: String(x.status || '').slice(0, 90), _pdf: avecPdf.has(String(x.transaction_id)), _lect: lectDe.get(String(x.transaction_id)) || [], ...(/^\d{4,15}$/.test(it) ? { item: it } : {}) };
     }).sort((a, b) => (Number(b.date) || 0) - (Number(a.date) || 0));
     ventes = { lu: r0 ? (Date.parse(r0.cap || '') || null) : null, total: r0 ? Number(r0.n) || lignes.length : 0, liste: lignes };
     // 29 déc. (<lot-carte-regle>, Julien : « une vente avec 2 articles … relier à 2 numéros ») UNE VENTE EN LOT, DÉPLIÉE : les articles de
@@ -50997,6 +51041,9 @@ async function carteListes(msg, sender) {
         const f = it && fiches[it] && typeof fiches[it] === 'object' && String(fiches[it].accountId || '') === u ? fiches[it] : null;
         if (f && f.numero != null && String(f.numero).trim()) x.num = String(f.numero).trim();
       }
+      // 31 déc. (<revenues-annonces-regle>) : l'identifiant de l'annonce de CHAQUE vente d'un article, lu dans SA transaction (identité) ;
+      //    jamais un lot (ses articles portent le leur), jamais par titre.
+      for (const x of lignes) { const t0 = parTx.get(x.tx); if (!x.lot && !/^\s*lot\b/i.test(x.titre) && t0 && t0.lot !== 'true' && /^\d{1,20}$/.test(String(t0.item || ''))) x.item = String(t0.item); }
       // 5.818 (28 déc.) : les LITIGES lus dans les conversations (<litige-fil-regle>), par n° de transaction ; pas lus ⇒ aucun ajouté (dit par `litigesPasSus`).
       const litL = await sbGet(`app_data?id=like.harvest_${u}_litige_*&select=${SELECT_LITIGES_EXT}`).catch(() => null);
       const litiges = Array.isArray(litL) ? litigesParTransaction(litL) : new Map();
@@ -51097,6 +51144,7 @@ async function carteListes(msg, sender) {
     } catch (_) {}
     appliquerCycleCommandes(ventes, Date.now());
     await poserGardeVentes(u, ventes.liste);   // 26 déc. : ce qui a arrêté la génération seule
+    if (annonces) { try { annoncesRevenues(annonces, ventes.liste); } catch (_) {} }   // 31 déc. (<revenues-annonces-regle>)
   }
   // ── 5.409 : les messages du compte de l'onglet (la boîte RANGÉE `harvest_{uid}_inbox`, ses 40 plus récentes
   //    conversations ; jamais un autre compte). Pas su ⇒ `null` (« — », dit) ; aucune requête Vinted pour ça.
