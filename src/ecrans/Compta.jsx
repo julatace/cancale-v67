@@ -113,7 +113,9 @@ import { ArgentARevenirTuile, usePubARevenir } from '../natif/ecrans/ArgentAReve
 import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';   // (24 nov., visuel-argent) seuils en jauges, à venir en cartes
 import { useObjectifMois } from '../App.jsx';
 import { CartePrecompte, usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) cotisations prélevées par eBay (comptes pro)
-import { precomptePour, partageMois } from '../urssafPrecompte.js';
+import { precomptePour, partageMois, montantHorsPrecompte, montantAComparer } from '../urssafPrecompte.js';
+import { montantAPayerUrssaf, ctxPrecompte } from '../App.jsx';
+import { preleveDit } from '../exportComptable.js';
 import ObjectifDuMois from './ObjectifDuMois.jsx';   // (5 déc.) l'objectif du mois se règle dans Mois (plus dans Statistiques)
 import { progressionObjectif } from '../objectifMois.js';
 import { valeurObjectif, valeurObjectifMois } from '../design/carteChiffres.js';
@@ -263,9 +265,10 @@ const periodesUrssaf = (freq, now = new Date()) => {
 //   `paye`    = les cotisations qu'il a PAYÉES (facultatif, ajouté le 29 oct.).
 // ⚠️ `montant` n'est PAS un paiement (le formulaire du rapport le dit : « montant
 // de ta déclaration ») — la première version du suivi l'affichait « payé ».
-const caDeclareDe = (d) => (d && d.montant != null && isFinite(Number(d.montant))) ? Number(d.montant) : (Number(d && d.ca) || 0);
+// (31 déc., cotisations 2027) Sans montant tapé, ce qu'il a déclaré lui-même est le RESTE noté avec elle (`montantAComparer`), jamais le CA de la plateforme.
+const caDeclareDe = (d) => (d && d.montant != null && isFinite(Number(d.montant))) ? Number(d.montant) : (montantAComparer(d) || 0);
 // ⟦← App.jsx #11⟧
-const suiviUrssaf = ({ freq, now = new Date(), declare, ligne, taux = tauxUrssaf() } = {}) => {
+const suiviUrssaf = ({ freq, now = new Date(), declare, ligne, taux = tauxUrssaf(), precompte = null } = {}) => {
   if (!declare || typeof declare !== 'object' || Array.isArray(declare)) return null;
   const aujourdhui = _startOfDay(now);
   const r2 = (x) => Math.round(x * 100) / 100;
@@ -276,7 +279,7 @@ const suiviUrssaf = ({ freq, now = new Date(), declare, ligne, taux = tauxUrssaf
     const finie = aujourdhui > _startOfDay(p.periodEnd);
     const etat = notes.length === yms.length ? 'declaree' : !finie ? 'en_cours' : aujourdhui > _startOfDay(p.dueDate) ? 'en_retard' : 'a_declarer';
     const joursRestants = Math.round((_startOfDay(p.dueDate) - aujourdhui) / 86400000);
-    const calc = montantPeriodeUrssaf(p, ligne, taux);
+    const calc = montantHorsPrecompte({ montant: montantPeriodeUrssaf(p, ligne, taux), precompte: precompte ? precompte(yms) : null, payer: aPayerUrssaf, taux: typeof taux === 'function' ? taux(yms[0]) : taux });   // (31 déc.) sans ce que Vinted ou eBay a déjà déclaré
     let caDecl = null, caTape = false, paye = null, aPayerDecl = null, at = 0, regle = null;
     const aCompleter = [];   // mois notés sans le CA tapé ou sans les cotisations payées
     if (notes.length) {
@@ -2412,6 +2415,7 @@ function ExportComptableCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
   const { calc, versements } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts });
   const ventesVcER = useVentesVestiaire();
   const ligne = useLigneUrssaf();
+  const PCx = usePrecompte();   // (31 déc.) ce que les plateformes ont déjà prélevé sur la période
   const regime = useRegimeFiscal();
   // (11 nov.) Défaut : le dernier mois BOUCLÉ ; changer de type choisit la dernière période bouclée.
   // (11 nov.) « Clôturer l'année » → l'export s'ouvre sur l'année demandée (`anneeVoulue`).
@@ -2448,8 +2452,8 @@ function ExportComptableCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
     // illisible ⇒ null (« dépenses pas lues », jamais 0). Jamais notée ⇒ {} (lue : aucune dépense).
     let compta = null;
     try { const c = load('vrm_compta', null); compta = c == null ? {} : (typeof c === 'object' && !Array.isArray(c) ? c : null); } catch (_) { compta = null; }
-    return donneesExportComptable({ periode, recettes, achats: registre, ligne, regime, taux: tauxUrssaf(moisDePeriode(periode)[0]), montantPeriode: montantPeriodeUrssaf, aPayer: aPayerUrssaf, libelleRegime, factures: facturesJointes, compta, releve: releveV && Array.isArray(releveV.l) ? releveV.l : null, achatsRef });
-  }, [pret, calc, periode, versements, lbcVentes, ebayCommandes, ventesVcER, achats, recus, panelOff, ligne, regime, facturesJointes, releveV]);
+    return donneesExportComptable({ periode, recettes, achats: registre, ligne, regime, taux: tauxUrssaf(moisDePeriode(periode)[0]), montantPeriode: montantPeriodeUrssaf, aPayer: aPayerUrssaf, libelleRegime, factures: facturesJointes, compta, releve: releveV && Array.isArray(releveV.l) ? releveV.l : null, achatsRef, precompte: precomptePour({ ligne, ...PCx.ctx })(moisDePeriode(periode)) });
+  }, [PCx.ctx, pret, calc, periode, versements, lbcVentes, ebayCommandes, ventesVcER, achats, recus, panelOff, ligne, regime, facturesJointes, releveV]);
   const [enCours, setEnCours] = React.useState('');
   const telecharger = async (forme) => {
     if (!D || enCours) return;
@@ -2569,7 +2573,7 @@ function ExportUrssafCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
     const recettes = calc.etat === 'lu' ? recettesDe({ calc, periode, versements, lbcVentes, ebayCommandes, ventesVcER }) : null;
     const D = donneesExportComptable({ periode, recettes, achats: null, ligne, regime, taux: tauxUrssaf(moisDePeriode(periode)[0]), montantPeriode: montantPeriodeUrssaf, aPayer: aPayerUrssaf, libelleRegime });
     const an = Number(periode.slice(0, 4));
-    const precompte = precomptePour({ ligne, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve })(moisDePeriode(periode));
+    const precompte = precomptePour({ ligne, ...PC.ctx })(moisDePeriode(periode));
     return donneesExportUrssaf(D, { rythme, caAn: caAnneeLigne(ligne, an), seuils: seuilsDe(an), dac7: dac7ParPlateforme({ ligne, annee: an }), precompte, aPayer: aPayerUrssaf });
   }, [calc, regime, ligne, rythme, periode, versements, lbcVentes, ebayCommandes, ventesVcER, PC]);
   const [enCours, setEnCours] = React.useState('');
@@ -3538,9 +3542,10 @@ function SuiviUrssaf({ onNav, sansTitre = false }) {
   const [regLu, regPret] = useLigneSynchro('vrm_urssaf_declare', lireDeclarations);
   // Son rythme : synchronisé (§5.49) et suivi s'il le change ailleurs.
   const freq = useFreqUrssaf();
+  const PCs = usePrecompte();
   const [ouvert, setOuvert] = React.useState(false);
   const [edit, setEdit] = React.useState(null);   // { ym, montant, paye, erreur? }
-  const suivi = React.useMemo(() => regPret ? suiviUrssaf({ freq, declare: regLu, ligne: v }) : undefined, [regPret, regLu, v, freq]);
+  const suivi = React.useMemo(() => regPret ? suiviUrssaf({ freq, declare: regLu, ligne: v, precompte: precomptePour({ ligne: v, ...PCs.ctx }) }) : undefined, [regPret, regLu, v, freq, PCs.ctx]);
   const eur = (n) => n == null ? '—' : `${Number(n).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} €`;
   const jour = (d) => new Date(d).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', year: 'numeric' });
   const nomMois = (ym) => MOIS_NOMS_FR[Number(String(ym).slice(5)) - 1];
@@ -3675,7 +3680,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
   // (22 déc.) LE PRÉCOMPTE (src/urssafPrecompte.js), lu AVANT sa première lecture (audit-tdz).
   const PC = usePrecompte();
   // (22 déc.) Mois en cours avec un compte eBay PRO : à mettre de côté sur le RESTE seulement (`partageMois`) ; en lecture ⇒ « — ».
-  const pcMois = eCour ? partageMois({ entree: eCour, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) : null;
+  const pcMois = eCour ? partageMois({ entree: eCour, ...PC.ctx }) : null;
   const pcMoisIci = pcMois && pcMois.concerne ? pcMois : null;
   const caMoisADeclarer = moisCourantCA == null ? null : !pcMoisIci ? moisCourantCA : (pcMoisIci.resteC == null || pcMoisIci.etat === 'encours' ? null : pcMoisIci.resteC / 100);
   const urssafEstime = caMoisADeclarer == null ? null : aPayerUrssaf(caMoisADeclarer, TAUX_URSSAF * 100);
@@ -3702,7 +3707,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
   const rythmeChoisi = (() => { const r = load('vinted_urssaf_freq', null); return r === 'mensuel' || r === 'trimestriel' ? r : null; })();
   // (22 déc.) LE PRÉCOMPTE eBAY (src/urssafPrecompte.js) : le CA déjà déclaré par eBay pour un compte PRO n'est pas à redéclarer.
   const prev = previsionUrssaf({ regime: 'micro', rythme: rythmeChoisi, now: new Date(), ligne: v, declare: registreDecl, taux: tauxUrssaf,
-    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne: v, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) });
+    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne: v, ...PC.ctx }) });
   const prevIci = (prev.etat === 'lu' || prev.etat === 'passu') && urssafDue && prev.label === urssafDue.label ? prev : null;
   const urssafPeriodCA = prevIci ? prevIci.ca : montantEcheance.ca;
   const echeancePartiel = (prevIci ? prevIci.partiel : montantEcheance.partiel) ? 1 : 0;
@@ -3975,7 +3980,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
     const rel = lireReleveVentes();
     let ent = null; try { ent = await lireReglage('vrm_pro_facture'); } catch (_) { ent = null; }
     return donneesRecapMois({ ym, releve: rel ? rel.l : null, benefice: chiffreBenefice(B, B ? 'lu' : 'passu'), B, caDeclare: m ? { ca: m.ca, n: m.count } : (urssafMois ? { ca: 0, n: 0 } : null),
-      urssaf: m ? m.urssaf : (urssafMois ? 0 : null), taux: tauxUrssaf(ym), charges: lignesChargesMois(comptaB, ym), entreprise: ent });
+      urssaf: m ? m.urssaf : (urssafMois ? 0 : null), taux: tauxUrssaf(ym), charges: lignesChargesMois(comptaB, ym), entreprise: ent, preleve: regimeB === 'micro' ? preleveDit(precomptePour({ ligne: v, ...ctxPrecompte() })([ym]), aPayerUrssaf, tauxUrssaf(ym)) : null });
   };
   const exporterRecap = async (forme) => {
     if (recapEnCours) return;
@@ -4179,7 +4184,7 @@ function usePrevisionUrssaf() {
   React.useEffect(() => { const h = (e) => { if (e && e.detail && e.detail.k === 'vinted_urssaf_freq') setRythme(load('vinted_urssaf_freq', null)); }; window.addEventListener('vrm:save', h); return () => window.removeEventListener('vrm:save', h); }, []);
   const PC = usePrecompte();   // (22 déc.) le précompte eBay : le montant à recopier est le RESTE (src/urssafPrecompte.js)
   const P = previsionUrssaf({ regime, rythme, now: new Date(), ligne, declare: regPret ? regLu : null, taux: tauxUrssaf,   // (29 déc., revue argent n° 18) la RÈGLE du taux daté : la période prend le taux de SON premier mois
-    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) });
+    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne, ...PC.ctx }) });
   return { P, ligne, regLu, regPret };
 }
 // ── (10 nov., Argent) LES QUATRE RÉPONSES EN TÊTE DU RÉSUMÉ ─────────────────
@@ -5366,7 +5371,7 @@ const assembleBilanMois = ({ ym, enCours, liveStats, compta, pub, ligneUrssaf, r
   const CB = Bm ? chiffreBenefice(Bm, 'lu') : { valeur: null, raison: pub ? tr('stats.moisCouvert') : 'publication' };
   const nomGroupe = (l) => (l.plateforme === 'Vinted' ? (l.compte || 'Vinted') : (l.compte ? `${l.compte} (${l.plateforme})` : l.plateforme));
   const meilleur = V ? meilleurCompte(V.filter((l) => l.ts >= de && l.ts < a), nomGroupe) : null;
-  const urssaf = urssafDuBilan({ regime, montant: regime === 'micro' ? montantPeriodeUrssaf(bornesPeriodeExport(ym), ligneUrssaf, tauxUrssaf) : null });
+  const urssaf = urssafDuBilan({ regime, montant: regime === 'micro' ? montantAPayerUrssaf(bornesPeriodeExport(ym), ligneUrssaf, tauxUrssaf) : null });
   const enPlus = lignesFinMois({ urssaf, dorment: dorment === undefined ? null : dormentDe(dorment, maintenant) }, tr);
   const D = bilanDuMois({ ym, vendu, recu, depense: charges, benefice: CB, B: Bm, meilleur, maintenant, enCours, enPlus });
   return { D, vendu, recu, Bm, CB, V, de, a, nomGroupe, urssaf };

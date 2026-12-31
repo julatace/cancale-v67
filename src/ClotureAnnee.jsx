@@ -12,13 +12,13 @@ import { caAnnee, declarationRevenus, jaugeSeuils, optionsMicro } from './microE
 import { dac7ParPlateforme } from './seuilsAnnee.js';
 import { moisCouvertParPublication } from './beneficeNoms.js';
 import { useInventaireAnnuel } from './InventaireAnnuel.jsx';
-import { AUTH, Icon, askConfirm, beneficeDesJours, cleNum, lireBeneficeJours, lireDeclarations, load, montantPeriodeUrssaf, moisDeclare, save, tauxUrssaf, useLigneSynchro, useLigneUrssaf, useRegimeFiscal } from './App.jsx';
+import { AUTH, Icon, askConfirm, beneficeDesJours, cleNum, lireBeneficeJours, lireDeclarations, load, montantAPayerUrssaf, moisDeclare, save, tauxUrssaf, useLigneSynchro, useLigneUrssaf, useRegimeFiscal } from './App.jsx';
 import { tr } from './i18n/index.js';
 import ClotureVue from './ClotureVue.jsx';
 import './styles-mois-boucle.css';
 import './styles-cloture-annee.css';
 
-export const REGLES_CLOTURE = { caAnnee, declarationRevenus, jaugeSeuils, dac7ParPlateforme, montantPeriodeUrssaf, moisDeclare, beneficeDesJours, moisCouvert: moisCouvertParPublication };
+export const REGLES_CLOTURE = { caAnnee, declarationRevenus, jaugeSeuils, dac7ParPlateforme, montantPeriodeUrssaf: montantAPayerUrssaf /* (31 déc.) sans ce que les plateformes ont prélevé */, moisDeclare, beneficeDesJours, moisCouvert: moisCouvertParPublication };
 
 const lireCloture = () => { const v = load(CLE_CLOTURE, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
 const lireFreq = () => (load('vinted_urssaf_freq', 'trimestriel') === 'mensuel' ? 'mensuel' : 'trimestriel');

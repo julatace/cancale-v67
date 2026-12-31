@@ -1297,7 +1297,7 @@ async function traiterVendeur() {
       reserver: (deja, nouveau) => reserverDedup(ID_BILAN_PUSH, deja, nouveau),
       lireDonnees: lireDonneesUneFois,
       lirePub: async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; },
-      lireMain: lireMainArgent, pousser: sendPushToAll,
+      lireMain: lireMainArgent, pousser: sendPushToAll, lireComptesEbay: lireRegistreComptesEbay, lireProfils: lireProfilsVinted,
     });
   } catch (e) { bilanMoisPush = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
   if (!sansCompta) try {

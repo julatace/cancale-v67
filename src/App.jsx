@@ -2441,7 +2441,8 @@ import { FeuilleRappel, CarteRappelsJour, ListeRappels, BandeauRappel, BoutonRap
 import { NotePaireVue } from './NotePaire.jsx';
 // ⟦→ ecrans/FeuillesRares.jsx #4⟧
 // ⟦→ ecrans/Feuilles.jsx #5⟧
-import { precomptePour, typesEbayDuRegistre, lireReleve, CLE_RELEVE_PRECOMPTE } from "./urssafPrecompte.js";
+import { precomptePour, typesEbayDuRegistre, lireReleve, CLE_RELEVE_PRECOMPTE, CLE_RETENUES, PREMIER_MOIS_PRECOMPTE, montantHorsPrecompte, moisAParis, tauxEffectif } from "./urssafPrecompte.js";
+import { retenuesParTx, retenuesDuReleve } from "./retenueLue.js";   // (31 déc.) la cotisation retenue par Vinted, lue
 import { typesVintedDesProfils } from "./comptePro.js";
 import { CLE_COMPTES_PRO, lireRegistre as lireRegistreComptesPro, paysDuDomaineVinted } from "./comptesEntreprise.js";
 import { CLE_QUESTIONS, estPosee as estQuestionPosee, noterPosee as noterQuestionPosee } from "./questionsPosees.js";   // (23 déc.) une question répondue ne revient jamais   // (22 déc.) Vinted comme eBay : le type LU de chaque compte
@@ -5379,6 +5380,8 @@ const SYNC_KEYS = [
   // (22 déc.) Les cotisations prélevées par eBay (précompte), RECOPIÉES de son espace URSSAF, par mois
   // (src/urssafPrecompte.js). Écrit sur SON toucher uniquement.
   'vrm_urssaf_precompte',
+  // (31 déc.) Vinted (ou eBay) prélève-t-il mes cotisations sur CE compte, et à quel taux ? SA réponse, par compte et par mois.
+  'vrm_urssaf_retenues',
   // (9 déc., lot mode-vacances) Le séjour : dates, SON message, sites cochés, l'AVANT mémorisé au départ, le retour
   // (src/vacancesPartout.js). Écrit sur SON toucher seulement.
   'vrm_vacances_sejour',
@@ -11123,8 +11126,8 @@ const datesDeVersement = (txn, releve, conversations, emails) => {
   return out;
 };
 // Les deux lectures légères des sources 3 et 4 (les mêmes côté serveur, api/ship-reminders.js).
-const VERSEMENT_CONV_SELECT = 'id=like.harvest_%25_versement_%25&select=tx:data->>tx,at:data->>at,src:data->>source';
-const VERSEMENT_EMAIL_SELECT = 'id=like.email_final_%25&data->>transaction=not.is.null&select=tx:data->>transaction,at:data->>receivedAt';
+const VERSEMENT_CONV_SELECT = 'id=like.harvest_%25_versement_%25&select=tx:data->>tx,at:data->>at,src:data->>source,r:data->ret';
+const VERSEMENT_EMAIL_SELECT = 'id=like.email_final_%25&data->>transaction=not.is.null&select=tx:data->>transaction,at:data->>receivedAt,r:data->ret';
 // ── LA DATE DE VERSEMENT DE CHAQUE VENTE VINTED (3 octobre) ────────────────
 // Julien : « il faut dater la vente pour le CA du mois à la date de réception
 // d'argent, c'est ça les ventes finalisées ». Vinted libère l'argent quand
@@ -11170,6 +11173,8 @@ const fetchVersementsVinted = async () => {
       let releve = null;
       try { releve = versementsDuReleveVerifies(releveL, rows); } catch (_) { releve = null; }
       const carteV = porterVerifReleve(datesDeVersement(rows, releve, convL, emailsL), releve);
+      // (31 déc., cotisations 2027) Les cotisations retenues LUES, par n° de transaction (src/retenueLue.js) : posées à côté des dates, lues par `ventesDeclarables`.
+      try { if (carteV) Object.defineProperty(carteV, '__vrmRetenues', { value: retenuesParTx([...(convL || []), ...(emailsL || []).map((x) => ({ ...x, src: 'email' })), ...retenuesDuReleve(releveL)]), enumerable: false }); } catch (_) { /* figée : rien de lu */ }
       try { if (carteV) Object.defineProperty(carteV, '__vrmVues', { value: vuesFinalisees(vuesL), enumerable: false }); } catch (_) { /* figée : sans les vues */ }
       return carteV;
     } catch (_) { return null; }
@@ -11862,6 +11867,10 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
   // (11 déc.) Une vente dont l'argent est VERSÉ est finalisée, quoi que dise une liste plus ancienne (`ventesAuVersement`).
   const vinted = ventesAuVersement(vintedListe, versements);
   const lignes = [], aDater = [], ecartees = [], vus = new Set();
+  // (31 déc., cotisations 2027) Les retenues LUES (`__vrmRetenues`, tx → { c }). Une vente remboursée APRÈS sa retenue sort du CA : elle est
+  // rendue à part (`retenuesRendues`), l'URSSAF régularise. Avant le 1er janvier 2027, la carte est vide : rien ne change.
+  const retenues = versements && versements.__vrmRetenues instanceof Map ? versements.__vrmRetenues : null, retenuesRendues = [];
+  const retDe = (tx) => (retenues && tx != null ? retenues.get(String(tx)) || null : null);
   let exclues = 0;
   const garde = (l) => { if (vus.has(l.id)) return false; vus.add(l.id); return true; };
   const idx = indexDeclarations(declare);
@@ -11890,6 +11899,7 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
     lignes.push(Object.assign(l, { ts: null, ym: d[0], ymVers: null, declaree: true }, d.length > 1 ? { double: d.slice() } : {}));
   };
   for (const o of (vinted || [])) {
+    if (o && retenues && !venteFinalisee(o) && !(exclu && exclu(o))) { const x = retDe(o.transaction_id != null ? o.transaction_id : o.id); if (x && x.c > 0) retenuesRendues.push({ id: 'vinted:' + (o.transaction_id != null ? o.transaction_id : o.id), c: x.c }); }
     if (!o || !venteFinalisee(o)) continue;
     if (exclu && exclu(o)) { exclues += 1; continue; }
     const tx = o.transaction_id != null ? o.transaction_id : o.id;
@@ -11915,6 +11925,7 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
     const compteVinted = (o._acc && o._acc.vinted_user_id != null && String(o._acc.vinted_user_id)) || null;
     if (!t) { if (!vus.has(id)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vinted', eur, titre: o.title || '', masquee: masq, o, dateVente: o.date, compteVinted, ...ecartPro }); } continue; }
     const l = { id, plateforme: 'Vinted', ts: t, ym: ymDeTs(t), eur, titre: o.title || '', masquee: masq, o, dateVente: o.date, compteVinted, ...ecartPro };
+    { const x = retDe(tx); if (x && ymDeTs(t) >= '2027-01' && x.c <= Math.round(eur * 100)) { l.retC = x.c; if (x.taux != null) l.retTaux = x.taux; } }
     if (garde(l)) lignes.push(place(l));
   }
   for (const v of (lbc || [])) {
@@ -12049,7 +12060,7 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
     const gardees = lignes.filter(horsPerso), aDaterGardees = aDater.filter(horsPerso);
     lignes.length = 0; lignes.push(...gardees); aDater.length = 0; aDater.push(...aDaterGardees);
   }
-  return { lignes, aDater, ecartees, exclues, declare: idx ? 'lu' : 'pasSu', personnelles };
+  return { lignes, aDater, ecartees, exclues, declare: idx ? 'lu' : 'pasSu', personnelles, ...(retenuesRendues.length ? { retenuesRendues } : {}) };
 };
 // ⟦→ ecrans/Comptabilite.jsx #160⟧
 // ══════════════════════════════════════════════════════════════════════════════
@@ -12334,7 +12345,8 @@ const caDeclarableParMois = (lignes) => {
     p.n += 1; p.ca += ca;
     // (22 déc., précompte eBay) le CA eBay du mois PAR COMPTE (réf.), pour séparer pro et particulier.
     if (l.plateforme === 'eBay' && l.compteEbay) { const q = (m.ebay || (m.ebay = {}))[l.compteEbay] || (m.ebay[l.compteEbay] = { n: 0, ca: 0 }); q.n += 1; q.ca += ca; }
-    if (l.plateforme === 'Vinted' && l.compteVinted) { const q = (m.vinted || (m.vinted = {}))[l.compteVinted] || (m.vinted[l.compteVinted] = { n: 0, ca: 0 }); q.n += 1; q.ca += ca; }   // (22 déc.) Vinted comme eBay
+    if (l.plateforme === 'Vinted' && l.compteVinted) { const q = (m.vinted || (m.vinted = {}))[l.compteVinted] || (m.vinted[l.compteVinted] = { n: 0, ca: 0 }); q.n += 1; q.ca += ca;
+      if (l.retC != null) { const x = q.ret || (q.ret = { n: 0, ca: 0, c: 0 }); x.n += 1; x.ca += ca; x.c += l.retC; } }   // (22 déc.) Vinted comme eBay ; (31 déc.) `ret` : les cotisations LUES retenues par Vinted
     if (l.masquee) { m.nMasq += 1; m.caMasq += ca; }
     if (l.apres) { m.nApres += 1; m.caApres += ca; }
     if (l.moisVenteAvant) { m.nVenteAvant += 1; m.caVenteAvant += ca; m.venteAvant[l.moisVenteAvant] = (m.venteAvant[l.moisVenteAvant] || 0) + 1; }
@@ -15316,7 +15328,7 @@ const CHAMPS_NUMERO_VENTE = ['numero', 'autoAssigned', 'autoShip', 'manuelAt'];
 // Les clés « gestes » rejouées telles quelles (objets fusionnés, listes unies).
 const CLES_GESTES = ['vinted_ship_done', 'vinted_bords_printed', 'vinted_bords_hidden', 'vinted_bords_shipped', 'vinted_pickup_done',
   'vinted_offers_done', 'vinted_sales_hidden', 'vinted_purchases_hidden', 'vinted_annonces_vendues', 'vinted_retours_recus',
-  'vinted_retours_dismissed', 'vinted_retours_remis', 'vrm_retours_deposes', 'vrm_retours_regles', 'vrm_colis_collected', 'vrm_colis_collected_at', 'vrm_colis_qr_poses', 'vinted_achat_notes', 'vrm_notes_paires', 'vrm_infos_paires', 'vrm_rappels', 'vrm_remises', 'vrm_lbc_repub_journal', 'vrm_achats_hors_masques', 'vrm_urssaf_declare', 'vrm_urssaf_precompte', 'vrm_cloture_annee', 'vrm_cloture_vue', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_ebay_imprimes', 'vrm_vc_imprimes'];
+  'vinted_retours_dismissed', 'vinted_retours_remis', 'vrm_retours_deposes', 'vrm_retours_regles', 'vrm_colis_collected', 'vrm_colis_collected_at', 'vrm_colis_qr_poses', 'vinted_achat_notes', 'vrm_notes_paires', 'vrm_infos_paires', 'vrm_rappels', 'vrm_remises', 'vrm_lbc_repub_journal', 'vrm_achats_hors_masques', 'vrm_urssaf_declare', 'vrm_urssaf_precompte', 'vrm_urssaf_retenues', 'vrm_cloture_annee', 'vrm_cloture_vue', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_ebay_imprimes', 'vrm_vc_imprimes'];
 const SAISIES_A_REJOUER = 'vrm_saisies_a_rejouer';
 const memoriserSaisies = () => {
   const avant = _instantaneCharge; if (!avant) return 0;
@@ -29557,6 +29569,26 @@ const caBeneficeDuMois = (m, toutes) => {
   return Number(m && m.ca) || 0;
 };
 // Le bénéfice d'une période — fonction PURE (exécutée par audit-benefice.cjs).
+// (31 déc., cotisations 2027) Ce que les plateformes prélèvent, pour toutes les règles synchrones : les types LUS des comptes, le relevé
+// recopié, SES réponses par compte (src/urssafPrecompte.js). Le panneau de l'extension pose ses types lus sous `__vrm_types_comptes`.
+const ctxPrecompte = () => {
+  const pc = load('__vrm_types_comptes', null);
+  return { types: pc ? pc.types : typesEbayDuRegistre(_comptesEbayLus), typesVinted: pc ? pc.typesVinted : _typesVintedLus,
+    releve: lireReleve(load(CLE_RELEVE_PRECOMPTE, null)), reglage: load(CLE_RETENUES, null), taux: tauxUrssaf };
+};
+// Le taux des cotisations d'un ensemble de mois : le sien (`taux`), sauf quand une plateforme en a prélevé une part (`tauxEffectif`). Aucun
+// mois de 2027 ou après ⇒ `taux`, sans rien lire : 2026 ne bouge pas d'un centime.
+const tauxCotisations = (yms, ligne, taux) => {
+  if (!ligne || !yms.some((ym) => ym >= PREMIER_MOIS_PRECOMPTE)) return taux;
+  const t = tauxEffectif({ yms, ligne, ...ctxPrecompte() });
+  return t == null ? taux : t;
+};
+// Une échéance À PAYER : `montantPeriodeUrssaf` sans ce que les plateformes ont déjà prélevé (avant 2027 : le même objet).
+const montantAPayerUrssaf = (due, ligne, taux) => {
+  const montant = montantPeriodeUrssaf(due, ligne, taux), yms = moisPeriodeUrssaf(due);
+  if (!ligne || !yms.some((ym) => ym >= PREMIER_MOIS_PRECOMPTE)) return montant;
+  return montantHorsPrecompte({ montant, precompte: precomptePour({ ligne, ...ctxPrecompte() })(yms), payer: aPayerUrssaf, taux: typeof taux === 'function' ? taux(yms[0]) : taux });
+};
 // `jours` = la publication de Ventes, `compta` = les charges, `ligneUrssaf` = le
 // CA déclaré publié (ou null), `taux` = le taux de cotisations.
 // (4 nov.) `jusqua` (ms, optionnel) : les VENTES s'arrêtent au jour de `jusqua` inclus (« Comparer deux mois »
@@ -29565,7 +29597,7 @@ const caBeneficeDuMois = (m, toutes) => {
 // (21 nov., lot journee-stats — Julien : « bénéfice dans Ma journée, brut et net du mois, et d'aujourd'hui ») `periode`
 // 'jour' : minuit → minuit, la MÊME règle (frais de vente, URSSAF de ces ventes) SANS les dépenses — elles se notent au
 // mois et ne se partagent pas entre les jours (`chargesAuMois: true`, l'écran le dit) ; jamais une dépense devinée.
-const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant = Date.now(), toutes = false, urssaf = true, jusqua = null, comptes = null, sansMois = null, comptesSansMois = null }) => {
+const beneficePeriode = ({ jours, compta, ligneUrssaf, taux: tauxDit, periode, maintenant = Date.now(), toutes = false, urssaf = true, jusqua = null, comptes = null, sansMois = null, comptesSansMois = null }) => {
   const auJour = periode === 'jour';
   const de = auJour ? (() => { const d = new Date(maintenant); d.setHours(0, 0, 0, 0); return d; })() : debutPeriode(maintenant, periode);
   const a = auJour ? new Date(de.getFullYear(), de.getMonth(), de.getDate() + 1) : decalerPeriode(de, periode, 1);
@@ -29577,6 +29609,9 @@ const beneficePeriode = ({ jours, compta, ligneUrssaf, taux, periode, maintenant
   // Les mois de la période, jusqu'au mois en cours (une charge à venir n'est pas une charge).
   const yms = [];
   for (let d = new Date(de); d < a && d.getTime() <= maintenant; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) yms.push(ymCourant(d.getTime()));
+  // (31 déc., cotisations 2027) La cotisation déjà prélevée par Vinted ou eBay est une charge comptée UNE fois : elle remplace sa part du taux.
+  // `typeof` : un audit qui exécute cette règle seule garde la règle d'avant.
+  const taux = urssaf && typeof tauxCotisations === 'function' ? tauxCotisations(yms, ligneUrssaf, tauxDit) : tauxDit;
   // (21 nov., transp-depenses) AU JOUR : les dépenses NOTÉES CE JOUR-LÀ (`comptaDepensesJour`, la même liste que le mois)
   // sont déduites — « net du jour ». Aucune notée ce jour ⇒ rien n'est déduit et c'est dit (`chargesAuMois`).
   const jourCle = auJour ? `${de.getFullYear()}-${String(de.getMonth() + 1).padStart(2, '0')}-${String(de.getDate()).padStart(2, '0')}` : '';
@@ -30011,6 +30046,9 @@ function useSourcesCarte(liveStats) {
   const annoncesSites = useAnnoncesSites();
   // (11 nov., états vides) Aucun compte relié, PROUVÉ par la coque : « aucun compte relié », pas « lecture… ».
   const sansCompte = React.useContext(SansCompteCarte);
+  // (31 déc., cotisations 2027) Dès 2027, « à payer » attend de savoir quels comptes sont pro : la carte se redessine quand c'est lu.
+  const [typesLus, setTypesLus] = useState(() => _typesVintedLus !== undefined && _comptesEbayLus !== undefined);
+  useEffect(() => { if (typesLus || moisAParis() < PREMIER_MOIS_PRECOMPTE) return undefined; let stop = false; Promise.all([lireTypesVinted(false), lireComptesEbay(false)]).then(() => { if (!stop) setTypesLus(true); }); return () => { stop = true; }; }, [typesLus]);
   const baseKOCarte = useBaseKO();   // (17 déc., etats-erreur) base injoignable : « en cours » ⇒ « pas lu » (sansCompteSur)
   // (24 nov., livrable-2) La coque n'a pas encore ses ventes : l'écran qui publie (Ventes, `usePreparation`) n'a pas
   // encore pu commencer — une publication absente est alors EN LECTURE, jamais « pas calculé / pas lu / ouvre Ventes »
@@ -30073,7 +30111,7 @@ const urssafAPayerCarte = (ligne, maintenant = Date.now()) => {
   if (!ligne) return null;
   const due = nextUrssafDeadline(load('vinted_urssaf_freq', 'trimestriel'), new Date(maintenant));
   if (!due) return null;
-  const { ca, apayer, partiel } = montantPeriodeUrssaf(due, ligne, tauxUrssaf);   // (24 déc.) le taux de la période (src/acre.js)
+  const { ca, apayer, partiel } = montantAPayerUrssaf(due, ligne, tauxUrssaf);   // (31 déc.) sans ce que Vinted ou eBay a déjà prélevé   // (24 déc.) le taux de la période (src/acre.js)
   return { ca, apayer, partiel, label: due.label };
 };
 const REGLES_CARTE = { bilanLignes, rythmeVendu, chiffreBenefice, chiffreBrut, chiffreApresFrais, beneficeDesJours, debutPeriode, decalerPeriode, fmt, progressionObjectif, urssafAPayer: urssafAPayerCarte };
@@ -37012,7 +37050,7 @@ function AppCoeur() {
         // un particulier, une société ou un statut jamais choisi n'a rien à déclarer ici.
         // (22 déc.) + le précompte eBay : les types LUS des comptes eBay (`_comptesEbayLus`, pas encore lus ⇒ sans montant) et le relevé recopié.
         const ligneU = lireLigneUrssaf();
-        const r=urssafConcerne() ? rappelUrssaf({ freq: load('vinted_urssaf_freq','trimestriel'), declare: lireDeclarations(), ligne: ligneU, precompte: precomptePour({ ligne: ligneU, types: typesEbayDuRegistre(_comptesEbayLus), typesVinted: _typesVintedLus, releve: lireReleve(load(CLE_RELEVE_PRECOMPTE, {})) }) }) : null;
+        const r=urssafConcerne() ? rappelUrssaf({ freq: load('vinted_urssaf_freq','trimestriel'), declare: lireDeclarations(), ligne: ligneU, precompte: precomptePour({ ligne: ligneU, ...ctxPrecompte() }) }) : null;
         if(r) items.push({icon:'🧾', ic:'receipt', text:r.text, sub:r.sub, n:1, tab:'argent_declarer', jr:true, job:'urssaf', urssaf:r});
       }
       {
@@ -39320,6 +39358,7 @@ export { oublierReglageMontage };   // (11 nov., intégration) la lecture gardé
 // // (16 nov., lot tampons-parametres)
 export { poserPresentation, usePresentation };
 export { beneficeAnneePub, useComptesEbay, useTypesVinted, lireTypesVinted, lireAchatsImportes, lireLiensKops, lireAchatsTiersRelies, lireSuiviTiers, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, ecrireAchatsImportes, signalerDemandeSite, annoncerFicheAPublier, sortieCaseStock, texteAvecDescentes, pushNotif, ANNONCES_RETIREES, AUTH_REDIRECT, RECHERCHE_OUVERTURE, BUILD_ID, Badge, BrandMark, Btn, CE_QUE_VOIT_UN_MEMBRE, COL_H, COMPTA_DEFAUT, CadreFil, Card, CaseCgv, ChipsModeles, ChoixDepenses, ChoixPlanches, ComposeConv, DATE_LBC_OK, DEMANDE_ADRESSES, DEMANDE_DEPENSE, DEMANDE_LBC_CIBLE, DEMANDE_REGLAGE_SOUS, DEMANDE_SIGNALEMENTS, DEMANDE_STOCK_CASE, INVENTAIRE_FEUILLE, DICTEE_OK, DOCS_LEGAUX, EBAY_SKIN, EQUIPE_NON_INSTALLE_TXT, EbayCommande, FiltresVentes, GuideReglage, IMPR_MODES, IconeReglage, KpiVentes, LAYOUT, LBC_DESC_MAX, LBC_ETATS, LBC_PHOTOS_MAX, LBC_TITRE_MAX, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MOIS_COMPTA, MOIS_COURTS, NOM_PLAT_STOCK, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVc, PiedSansEnvoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, REGLAGE_PAS_LU, RapidesConv, RecapFrise, SEL_EBAY_ANNONCES, SUPABASE_KEY, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, URL_ITEM_EBAY, ZOOM_KEY, __vmrNotifier, _failedLocalSaves, _fichesEbayMemo, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _startOfDay, _syncInfo, aRetirerDeLbcEbay, aRetirerDeLbcVinted, actionEquipe, ageCourtVc, allerComptesEbay, annonceLbcALui, applyZoom, authSetPassword, authReauthDemander, authSignOut, avecRetour, beneficeDesJours, beneficeDuMoisPub, joursAuVersement, brouillonsParametres, caEbayPayees, casesCgvCochees, casesPaiementCochees, categorieLbcDe, centimesRecu, centsR, chargeAbonnement, cheminCatalogueVinted, chercherEntreprise, choisirVueEquipe, clePhotoLbc, clesAnnonceLbc, clesVenteStats, cloudPush, comptaChargesMois, compteEcarte, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, comptesStockEcartes, contexteSignalement, EcrireSupportFeuille, dansVueEbay, dateCourteVc, debutPeriode, decalerPeriode, delaiDemandeEmail, demanderQuestionRepub, descriptionDeFaits, descriptionEbayPropre, descriptionLbcDe, doublesVenteEbay, ebayTitre, echeancesAbonnement, ecouterFenetreCsp, ecrireAchatsMasques, ecrireLigneAccompagnement, estRelaisApple, etatEnClair, eurEbay, extEnRetard, fetchHarvestOrders, fetchProInvoices, fetchVintedAccounts, fichesPourEbay, fmtDate, ilYaBr, ilYaCourt, imprimanteChoisie, jumellesParPhoto, lbcDescription, lbcEuro, lbcSortieDe, lbcTitre, lectureEcriteLbc, libellePeriodeCa, lienEbay, lignesRecu, lireAbonnement, lireAchatsLies, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDressings, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireLignesEnLigne, lireModelesRanges, lirePreuvesVenteVinted, lireReglage, lireReglageMontage, lireVentesVestiaire, logoFacture, makeChallenge, makeVerifier, mapMailError, erreurAuthLisible, marquerEbay, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, nomAppareil, numerosDejaVendus, numerosVendusEbay, numerosVendusVc, onSyncChange, ouVenduesTexte, ouvrirRecherchePhoto, ouvrirStripe, placeDansMeubles, poserReglesStreamEnAttente, poserRepubVivant, poserStream, prixLisible, providerEnabled, questionRepubOk, readZoom, rechercheParNumero, recuAvecADater, refLbcPresente, regleEngage, reglesEngagees, repondreSansDepenses, reponsesRapidesPartagees, retraitsEbayAutoPermis, seuilTropBas, signalerComptesEbay, signalerVc, siteCompteEbayTexte, skuEbayDe, sondeLectureSansCompte, texteCentimesRecu, textePerime, texteReglesQuiRestent, tod, typeBordereau, typeCompteEbayTexte, typeCompteVinted, uid, uidsLies, useBeneficeCalcul, useCompteLbcOuvert, useCompteVcOuvert, useComptesAutresSites, useComptesExclus, useEbayPaires, useRegimeFiscal, useReglesStream, useSecondesRestantes, useStream, useVentesCoque, useVentesVestiaire, useMotsArticle, useExemplesVendeur, poserProfilVendeur, proprioTri, valideAnnonceLbc, vcSetter, verifierAvantPublication, vmrAuthEtat, writeSession, xmlEsc, ymCompta, ymCourant, zoneEtiquette, masquerPourEnvoi, oauthStart, dejaEnLigneEbay, dejaEnLigneLbc, DEMANDE_RETOUR_EBAY, seDeconnecter, ecrireCopieLocale, verifierMessageAvantEnvoi, demanderActionAnnonces, confirmerOffresAuto, regimesFiscaux, nomFournisseurOAuth, reponsesParDefaut, importeesVendu };
+export { montantAPayerUrssaf, ctxPrecompte };   // (31 déc., cotisations 2027)
 export { useReceptionEmails };   // (2 déc., budget-demarrage) lu par ecrans/ReglagesPanneaux.jsx (Vérifier l'installation)
 export { BienDemarrerApp, CartePremiersPasApp, CarteMesSitesApp, CarteParrainageApp, QuestionAvisApp, MonAvisApp, AvisProprioApp, useAbonnementLu };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { RepriseAppareil };   // (22 nov., choix n° 23) lu par ecrans/Comptabilite.jsx (Aujourd'hui)

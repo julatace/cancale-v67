@@ -12545,7 +12545,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             par: Object.fromEntries(Object.entries(m.par).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca) }])),
             // (22 déc., précompte eBay, src/urssafPrecompte.js) le CA eBay par compte ; absent quand le mois n'a aucune vente eBay.
             ...(m.ebay ? { ebay: Object.fromEntries(Object.entries(m.ebay).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca) }])) } : {}),
-            ...(m.vinted ? { vinted: Object.fromEntries(Object.entries(m.vinted).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca) }])) } : {}),   // (22 déc.) Vinted comme eBay
+            ...(m.vinted ? { vinted: Object.fromEntries(Object.entries(m.vinted).map(([k, v]) => [k, { n: v.n, ca: r2(v.ca), ...(v.ret ? { ret: { n: v.ret.n, ca: r2(v.ret.ca), c: v.ret.c } } : {}) }])) } : {}),   // (22 déc.) Vinted comme eBay
             // Le registre de ses déclarations (« J'ai déclaré ce mois ») : ce qui
             // a changé depuis, sur les MÊMES lignes que le total (§5).
             nApres: m.nApres, caApres: r2(m.caApres), nDouble: m.nDouble, caDouble: r2(m.caDouble),
@@ -21994,10 +21994,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const PCdecl = usePrecompte();
   const precompteRapport = useMemo(() => {
     if (!report || !Array.isArray(report.saleLines)) return null;
-    const p = partageMois({ entree: entreeDeLignes(reportMonth, report.saleLines, Math.round(report.ca * 100) / 100), types: PCdecl.types, typesVinted: PCdecl.typesVinted, releve: PCdecl.releve });
+    const p = partageMois({ entree: entreeDeLignes(reportMonth, report.saleLines, Math.round(report.ca * 100) / 100), ...PCdecl.ctx });
     return p.concerne ? p : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [report, reportMonth, PCdecl.types, PCdecl.typesVinted, PCdecl.releve]);
+  }, [report, reportMonth, PCdecl.ctx]);
   const [declForm, setDeclForm] = useState(null);     // null | { regle, montant }
   useEffect(() => { setDeclForm(null); }, [reportMonth, showReport]);
   const moisAncienneRegle = reportMonth <= '2026-09';

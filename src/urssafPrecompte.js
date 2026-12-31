@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  COTISATIONS URSSAF PRÉLEVÉES PAR eBAY (PRÉCOMPTE) — LA RÈGLE UNIQUE (22 déc. 2026)
+//  COTISATIONS PRÉLEVÉES PAR LES PLATEFORMES (Vinted, eBay) — LA RÈGLE UNIQUE (22 déc. 2026, refaite le 31 déc.)
 // ════════════════════════════════════════════════════════════════════════════
 // Julien : « sur eBay, on va avoir les prélèvements à la source à partir de janvier, pour l'URSSAF. Pour les comptes
 // pro, pas pour les particuliers. Pro + particulier : tu as payé ça comme cotisation, mais attention, il reste ça à
@@ -11,16 +11,17 @@
 //     toujours soi-même ;
 //   · le vendeur voit le prélèvement dans SON espace autoentrepreneur.urssaf.fr.
 // PAS CONFIRMÉ, donc RIEN ici : Leboncoin, Vestiaire ; le nom du champ de l'API Finances d'eBay.
-// Vinted Pro : CONFIRMÉ par ses Conditions Pro (22 déc., reprise) mais PAS ENCORE construit (passation §5 : il faut le CA par
-// compte Vinted dans la ligne publiée et le type Pro lu du profil).
+// Vinted Pro : CONFIRMÉ par ses Conditions Pro et son aide (docs/passation/2026-12-31-cotisations-2027.md).
 //
 // Module PUR, sans import : l'app (src/UrssafPrecompte.jsx, src/ecrans/Compta.jsx), le serveur
 // (api/_lib/rappel-urssaf.js l'importe TEL QUEL, comme src/previsionUrssaf.js) et
 // scripts/audit-urssaf-precompte.cjs l'exécutent. Montants internes en CENTIMES entiers.
 //
 // LES RÈGLES (§5 « Les chiffres ») :
-//   1. Le prélèvement est LU, jamais calculé : recopié par LUI depuis son espace URSSAF (`vrm_urssaf_precompte`,
-//      écrit sur SON toucher seulement). Pas recopié ⇒ `null` ⇒ « — ». Jamais taux × CA.
+//   1. LU et ESTIMÉ ne se mélangent jamais. LU (`dejaPayeC`) : recopié par LUI de son espace URSSAF (`vrm_urssaf_precompte`), ou lu
+//      par VRM sur la vente elle-même (src/retenueLue.js, `ret` de la ligne publiée). ESTIMÉ (`estimeC`, 31 déc.) : le CA des ventes
+//      prélevées dont le montant n'est pas lu × le taux du mois (lu, sinon SON réglage, sinon le taux de ses réglages) — toujours dit
+//      « estimé », jamais additionné au lu. Aucun taux ⇒ null.
 //   2. Compte PARTICULIER (lu) ⇒ rien ne change : ses ventes restent à déclarer.
 //   3. Rien n'est compté deux fois : reste + couvert + à vérifier = total, au centime (audit).
 //   4. « Pas su » n'est pas « oui » : compte au type pas lu, prélèvement pas recopié, détail par compte absent ⇒
@@ -57,11 +58,52 @@ export function precompteCommence(maintenant = Date.now()) {
 }
 
 const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
+// ── (31 déc.) SA RÉPONSE, PAR COMPTE ET PAR MOIS (`vrm_urssaf_retenues`, écrit sur SON toucher) ─────────────────────────
+// { 'Vinted:<compte>': { 'AAAA-MM': { e, taux, at } } }. Les états de Vinted, distincts :
+//   'oui'  la plateforme prélève (`taux` en %, 0 possible : rien n'est retenu mais le CA est transmis ⇒ pas à redéclarer ; null = pas su) ;
+//   'sans' aucun taux ce mois-là : rien n'est retenu, il déclare lui-même ;
+//   'non'  l'URSSAF confirme que le prélèvement ne le concerne pas (société…) : il déclare lui-même.
+// 'oui' et 'non' valent jusqu'à la réponse suivante (`reporte`) ; 'sans' ne vaut que SON mois (le taux est envoyé chaque mois).
+export const CLE_RETENUES = 'vrm_urssaf_retenues';
+export const ETATS_RETENUE = Object.freeze(['oui', 'sans', 'non']);
+const tauxSaisi = (t) => (t == null || t === '' ? null : Number.isFinite(Number(t)) && Number(t) >= 0 && Number(t) <= 35 ? Number(t) : undefined);
+export function etatRetenue(reglage, plateforme, ref, ym) {
+  const o = ref == null ? null : objet(objet(reglage) && reglage[`${plateforme}:${ref}`]);
+  if (!o || !YM.test(String(ym || '')) || !DEBUT_PRECOMPTE[plateforme] || ym < DEBUT_PRECOMPTE[plateforme]) return null;
+  for (const m of Object.keys(o).filter((k) => YM.test(k) && k <= ym).sort().reverse()) {
+    const x = objet(o[m]), t = x ? tauxSaisi(x.taux) : undefined;
+    if (!x || !ETATS_RETENUE.includes(x.e) || t === undefined) continue;
+    if (m !== ym && x.e === 'sans') return null;
+    return { e: x.e, taux: x.e === 'oui' ? t : null, depuis: m, reporte: m !== ym };
+  }
+  return null;
+}
+// Pose UNE réponse ; rend le nouvel objet, ou null si elle est refusée (rien n'est écrit).
+export function poserRetenue(brut, { plateforme, ref, ym, e, taux = null } = {}, at = Date.now()) {
+  const t = tauxSaisi(taux);
+  if (!DEBUT_PRECOMPTE[plateforme] || ref == null || ref === '' || !YM.test(String(ym || '')) || ym < DEBUT_PRECOMPTE[plateforme] || !ETATS_RETENUE.includes(e) || t === undefined) return null;
+  const o = { ...(objet(brut) || {}) }, k = `${plateforme}:${ref}`;
+  o[k] = { ...(objet(o[k]) || {}), [ym]: { e, taux: e === 'oui' ? t : null, at } };
+  return o;
+}
+// UNE VENTE versée : le prix, la cotisation (lue ou estimée), le taux, ce qui arrive. `lu` : { c, taux } (src/retenueLue.js) ou null.
+// `etat` : `etatRetenue(...)` de SON compte au mois du versement. null ⇒ rien à dire (avant 2027, pas prélevée, pas su).
+export function retenueDeVente({ prixC, ym, plateforme, lu = null, etat = null, tauxDefaut = null } = {}) {
+  if (!estCentimes(prixC) || !YM.test(String(ym || '')) || !DEBUT_PRECOMPTE[plateforme] || ym < DEBUT_PRECOMPTE[plateforme]) return null;
+  if (lu && estCentimes(lu.c) && lu.c <= prixC) return { prixC, cotC: lu.c, taux: lu.taux != null ? lu.taux : prixC > 0 ? Math.round((lu.c / prixC) * 100000) / 1000 : null, netC: prixC - lu.c, source: 'lu' };
+  if (!etat || etat.e !== 'oui') return null;
+  const t = etat.taux != null ? etat.taux : tauxSaisi(tauxDefaut);
+  if (t == null) return { prixC, cotC: null, taux: null, netC: null, source: 'estime' };
+  const cotC = partDe(prixC, t);
+  return { prixC, cotC, taux: t, netC: prixC - cotC, source: 'estime' };
+}
+
 const estCentimes = (c) => Number.isSafeInteger(c) && c >= 0;
 const centimes = (eur) => {
   const n = Number(eur);
   return eur == null || eur === '' || !Number.isFinite(n) ? null : Math.round(n * 100);
 };
+const partDe = (caC, taux) => Math.round(Number(((caC * Number(taux)) / 100).toFixed(6)));   // le même arrondi que `aPayerUrssaf`
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 
 // ── Le type LU de chaque compte eBay : { ref: 'pro' | 'particulier' | null } ──────────────────────────────────
@@ -126,7 +168,9 @@ export function retirerReleve(brut, ym, plateforme) {
 // `types` : les types LUS des comptes eBay (typesEbayDuRegistre) ; `typesVinted` : ceux des comptes Vinted
 // (src/comptePro.js `typesVintedDesProfils`). undefined en lecture, null pas su. `releve` : lireReleve(...).
 // Rend { concerne:false } (rien ne change) ou le partage, en centimes ; `parPlateforme` le détaille.
-function partagePlateforme(e, ym, p, typesP, releve) {
+// Les retenues LUES d'un compte ce mois-là (`ret` : { n, ca, c } — nombre, CA de ces ventes en euros, centimes retenus). Incohérent ⇒ rien.
+const retDe = (v, caC) => { const x = objet(v && v.ret), a = x ? centimes(x.ca) : null; return x && Number(x.n) > 0 && estCentimes(a) && estCentimes(x.c) && a <= caC + Number(x.n) && x.c <= a ? { n: Number(x.n), caC: Math.min(a, caC), c: x.c } : null; };
+function partagePlateforme(e, ym, p, typesP, releve, reglage, tauxDefaut) {
   if (ym < DEBUT_PRECOMPTE[p]) return null;
   const rel = releve && releve[ym] && releve[ym][p] ? releve[ym][p] : null;
   const caP = centimes(e.par && e.par[p] ? e.par[p].ca : 0) || 0;
@@ -134,21 +178,29 @@ function partagePlateforme(e, ym, p, typesP, releve) {
   let paquets = [];
   const det = objet(e[DETAIL[p]]);
   if (det) {
-    for (const [ref, v] of Object.entries(det)) { const c = centimes(v && v.ca); if (estCentimes(c) && c > 0) paquets.push({ ref, caC: c }); }
+    for (const [ref, v] of Object.entries(det)) { const c = centimes(v && v.ca); if (estCentimes(c) && c > 0) paquets.push({ ref, caC: c, ret: retDe(v, c) }); }
     if (Math.abs(paquets.reduce((t, q) => t + q.caC, 0) - caP) > paquets.length) paquets = caP > 0 ? [{ ref: null, caC: caP }] : [];
   } else if (caP > 0) paquets = [{ ref: null, caC: caP }];
   const comptes = paquets.map((q) => {
     const type = q.ref == null ? null : (typesP === undefined ? undefined : (typesP === null ? null : (typesP[q.ref] === undefined ? null : typesP[q.ref])));
-    const statut = type === 'particulier' ? 'particulier' : type === 'pro' ? (rel ? 'couvert' : 'aVerifier') : 'aVerifier';
-    return { plateforme: p, ref: q.ref, type, caC: q.caC, statut };
+    const et = q.ref == null ? null : etatRetenue(reglage, p, q.ref, ym);
+    // Ce qui est LU sur ses ventes l'emporte, puis SA réponse pour ce compte et ce mois, puis le relevé recopié (compte pro). Rien ⇒ à vérifier.
+    const statut = q.ret ? 'couvert' : type === 'particulier' ? 'particulier' : et ? (et.e === 'oui' ? 'couvert' : 'aDeclarer') : type === 'pro' ? (rel ? 'couvert' : 'aVerifier') : 'aVerifier';
+    // LU (`luC`) et ESTIMÉ (`estimeC`, sur le CA dont la retenue n'est pas lue) : jamais mélangés.
+    const luC = q.ret ? q.ret.c : null, resteCaC = q.caC - (q.ret ? q.ret.caC : 0);
+    const taux = q.ret && q.ret.caC > 0 ? (q.ret.c / q.ret.caC) * 100 : et && et.taux != null ? et.taux : tauxSaisi(typeof tauxDefaut === 'function' ? tauxDefaut(ym) : tauxDefaut);
+    const estimeC = statut !== 'couvert' || rel || resteCaC <= 0 ? 0 : taux == null ? null : partDe(resteCaC, taux);
+    return { plateforme: p, ref: q.ref, type, caC: q.caC, statut, ...(et ? { etat: et } : {}), ...(statut === 'couvert' ? { luC, estimeC, taux: taux == null ? null : taux } : {}) };
   });
   // Particulier seul (lu), et aucun prélèvement recopié : RIEN ne change sur cette plateforme.
   if (!rel && !comptes.some((c) => c.statut !== 'particulier')) return null;
   let couvertC = 0, aVerifierC = 0;
   for (const c of comptes) { if (c.statut === 'couvert') couvertC += c.caC; else if (c.statut === 'aVerifier') aVerifierC += c.caC; }
-  return { couvertC, aVerifierC, dejaPayeC: rel ? rel.cotC : null, caDeclareC: rel ? rel.caC : null, comptes, enLecture: comptes.some((c) => c.type === undefined) };
+  // Le total recopié de SON espace URSSAF couvre toute la plateforme ; sans lui, la somme des retenues lues vente par vente.
+  const lus = comptes.filter((c) => c.luC != null), couverts = comptes.filter((c) => c.statut === 'couvert');
+  return { couvertC, aVerifierC, estimeC: couverts.some((c) => c.estimeC == null) ? null : couverts.reduce((t, c) => t + c.estimeC, 0), dejaPayeC: rel ? rel.cotC : lus.length ? lus.reduce((t, c) => t + c.luC, 0) : null, caDeclareC: rel ? rel.caC : null, comptes, enLecture: comptes.some((c) => c.type === undefined && c.statut === 'aVerifier') };
 }
-export function partageMois({ entree, types, typesVinted, releve } = {}) {
+export function partageMois({ entree, types, typesVinted, releve, reglage = null, taux = null } = {}) {
   const e = objet(entree);
   const ym = e && YM.test(String(e.ym || '')) ? e.ym : null;
   if (!ym || ym < DEBUT_PRECOMPTE.eBay) return { concerne: false, ym };
@@ -156,17 +208,17 @@ export function partageMois({ entree, types, typesVinted, releve } = {}) {
   if (!estCentimes(totalC)) return { concerne: false, ym };
   const typesDe = { eBay: types, Vinted: typesVinted };
   const parPlateforme = {};
-  for (const p of PLATEFORMES_PRECOMPTE) { const r = partagePlateforme(e, ym, p, typesDe[p], releve); if (r) parPlateforme[p] = r; }
+  for (const p of PLATEFORMES_PRECOMPTE) { const r = partagePlateforme(e, ym, p, typesDe[p], releve, reglage, taux); if (r) parPlateforme[p] = r; }
   const pls = Object.values(parPlateforme);
   if (!pls.length) return { concerne: false, ym };
   const comptes = pls.flatMap((r) => r.comptes);
   const couvertC = pls.reduce((t, r) => t + r.couvertC, 0), aVerifierC = pls.reduce((t, r) => t + r.aVerifierC, 0);
-  const payes = pls.filter((r) => r.dejaPayeC !== null);
+  const payes = pls.filter((r) => r.dejaPayeC !== null), estimeC = pls.some((r) => r.estimeC === null) ? null : pls.reduce((t, r) => t + r.estimeC, 0);
   // Déjà payé : la somme de ce qui est RECOPIÉ (LU) ; rien recopié ⇒ null (« — ») ; une plateforme concernée sans relevé ⇒ partiel, dit.
   const dejaPayeC = payes.length ? payes.reduce((t, r) => t + r.dejaPayeC, 0) : null;
-  const dejaPayePartiel = payes.length > 0 && payes.length < pls.length;
+  const dejaPayePartiel = payes.length > 0 && pls.some((r) => r.dejaPayeC === null && r.couvertC + r.aVerifierC > 0);
   const eb = parPlateforme.eBay || null;
-  const base = { concerne: true, ym, totalC, dejaPayeC, dejaPayePartiel, caDeclareParEbayC: eb ? eb.caDeclareC : null, parPlateforme, comptes };
+  const base = { concerne: true, ym, totalC, dejaPayeC, estimeC, dejaPayePartiel, caDeclareParEbayC: eb ? eb.caDeclareC : null, parPlateforme, comptes };
   if (couvertC + aVerifierC > totalC) return { ...base, etat: 'incoherent', couvertC: null, aVerifierC: null, resteC: null };
   return {
     ...base,
@@ -178,9 +230,9 @@ export function partageMois({ entree, types, typesVinted, releve } = {}) {
 const moisDeLigne = (ligne) => (ligne && Array.isArray(ligne.mois) ? ligne.mois.filter((m) => objet(m) && YM.test(String(m.ym || ''))) : []);
 
 // ── UNE ÉCHÉANCE (ses mois) ───────────────────────────────────────────────────────────────────────────────────
-export function resteDePeriode({ yms, ligne, types, typesVinted, releve } = {}) {
+export function resteDePeriode({ yms, ligne, types, typesVinted, releve, reglage = null, taux = null } = {}) {
   const voulus = new Set(Array.isArray(yms) ? yms : []);
-  const parts = moisDeLigne(ligne).filter((m) => voulus.has(m.ym)).map((m) => partageMois({ entree: m, types, typesVinted, releve })).filter((p) => p.concerne);
+  const parts = moisDeLigne(ligne).filter((m) => voulus.has(m.ym)).map((m) => partageMois({ entree: m, types, typesVinted, releve, reglage, taux })).filter((p) => p.concerne);
   if (!parts.length) return { concerne: false };
   if (parts.some((p) => p.etat === 'incoherent')) return { concerne: true, etat: 'incoherent', mois: parts.map((p) => p.ym) };
   const s = (k) => parts.reduce((t, p) => t + p[k], 0);
@@ -191,12 +243,45 @@ export function resteDePeriode({ yms, ligne, types, typesVinted, releve } = {}) 
     etat: parts.some((p) => p.etat === 'encours') ? 'encours' : parts.some((p) => p.etat === 'partiel') ? 'partiel' : 'lu',
     mois: parts.map((p) => p.ym), totalC: s('totalC'), couvertC: s('couvertC'), aVerifierC: s('aVerifierC'), resteC: s('resteC'),
     dejaPayeC: payes.length ? payes.reduce((t, p) => t + p.dejaPayeC, 0) : null,
+    estimeC: parts.some((p) => p.estimeC === null) ? null : s('estimeC'),
     moisSansReleve: sansReleve,
   };
 }
 
 // La prévision d'une échéance (src/previsionUrssaf.js) passe cette fonction en option `precompte`.
-export const precomptePour = ({ ligne, types, typesVinted, releve }) => (yms) => resteDePeriode({ yms, ligne, types, typesVinted, releve });
+export const precomptePour = ({ ligne, types, typesVinted, releve, reglage = null, taux = null }) => (yms) => resteDePeriode({ yms, ligne, types, typesVinted, releve, reglage, taux });
+
+// (31 déc.) UNE ÉCHÉANCE À PAYER, SANS CE QUE LES PLATEFORMES ONT DÉJÀ PRÉLEVÉ. `montant` : `montantPeriodeUrssaf(...)` ({ ca, apayer,
+// partiel }) ; `precompte` : `resteDePeriode` de ses mois ; `payer` : `aPayerUrssaf`. La même règle que `previsionUrssaf` et `rappelUrssaf`.
+// Rien de prélevé ⇒ LE MÊME objet, intact. En lecture ou incohérent ⇒ « — », jamais un total qui ferait payer deux fois.
+export function montantHorsPrecompte({ montant, precompte, payer, taux } = {}) {
+  if (!montant || montant.ca == null || !precompte || !precompte.concerne) return montant;
+  if (precompte.etat === 'encours' || precompte.etat === 'incoherent') return { ...montant, ca: null, apayer: null, partiel: false, precompte };
+  const ca = Math.max(0, Math.round(montant.ca * 100) - precompte.couvertC - precompte.aVerifierC) / 100;
+  return { ...montant, ca, apayer: payer(ca, taux), partiel: montant.partiel || precompte.aVerifierC > 0, precompte };
+}
+
+// ── (31 déc.) LE BÉNÉFICE : LA COTISATION EST UNE CHARGE, COMPTÉE UNE FOIS ─────────────────────────────────────────────
+// Le bénéfice retire déjà « taux × ventes » pour TOUTES ses ventes, prélevées ou non : la retenue ne s'ajoute pas, elle REMPLACE sa part.
+// Rend le taux effectif (en %) des mois `yms` : (retenu lu + retenu estimé + le reste au taux de ses réglages) ÷ CA. null ⇒ rien n'est
+// prélevé, ou un compte n'est pas encore lu : l'appelant garde son taux, comme avant 2027.
+export function tauxEffectif({ yms, ligne, types, typesVinted, releve, reglage = null, taux } = {}) {
+  const voulus = new Set(Array.isArray(yms) ? yms : []), tauxDe = (ym) => (typeof taux === 'function' ? taux(ym) : taux);
+  let caC = 0, cotC = 0, touche = false;
+  for (const m of moisDeLigne(ligne)) {
+    if (!voulus.has(m.ym)) continue;
+    const c = centimes(m.ca); if (!estCentimes(c)) return null;
+    const p = partageMois({ entree: m, types, typesVinted, releve, reglage, taux });
+    caC += c;
+    if (!p.concerne || !(p.couvertC > 0)) { if (p.concerne && (p.etat === 'incoherent' || p.dejaPayeC !== null)) return null; cotC += partDe(c, tauxDe(m.ym)); continue; }
+    if (p.etat === 'incoherent' || p.etat === 'encours' || p.estimeC === null) return null;
+    // Un relevé recopié vaut pour toute la plateforme : un compte encore « à vérifier » y serait compté deux fois.
+    if (Object.entries(p.parPlateforme).some(([pl, x]) => x.aVerifierC > 0 && releve && releve[m.ym] && releve[m.ym][pl])) return null;
+    touche = true;
+    cotC += (p.dejaPayeC || 0) + p.estimeC + partDe(c - p.couvertC, tauxDe(m.ym));
+  }
+  return touche && caC > 0 ? (cotC / caC) * 100 : null;
+}
 
 // ── Ce que la déclaration notée (« J'ai déclaré ce mois ») garde du précompte ─────────────────────────────────
 export function precompteDeDeclaration(p) {
@@ -207,17 +292,20 @@ export function precompteDeDeclaration(p) {
 export const montantAComparer = (d) => (d && objet(d.precompte) && Number.isFinite(Number(d.precompte.reste)) ? Number(d.precompte.reste) : (d ? Number(d.ca || 0) : 0));
 
 // ── STATISTIQUES : par mois, par plateforme, cumul de l'année, part couverte ──────────────────────────────────
-export function statsPrecompte({ ligne, types, typesVinted, releve, annee } = {}) {
+export function statsPrecompte({ ligne, types, typesVinted, releve, annee, reglage = null, taux = null } = {}) {
   const a = String(annee || '');
   const yms = new Set();
   const entrees = new Map();
   for (const m of moisDeLigne(ligne)) if (m.ym.slice(0, 4) === a) { yms.add(m.ym); entrees.set(m.ym, m); }
   for (const ym of Object.keys(releve || {})) if (ym.slice(0, 4) === a) yms.add(ym);
   const parMois = [], parPlateforme = {};
-  let cumulCotC = null, couvertC = 0, totalC = 0, aVerifierC = 0, concerne = false;
+  let cumulCotC = null, cumulEstimeC = 0, couvertC = 0, totalC = 0, aVerifierC = 0, concerne = false;
   for (const ym of [...yms].sort()) {
-    const p = entrees.has(ym) ? partageMois({ entree: entrees.get(ym), types, typesVinted, releve }) : { concerne: false };
-    const rel = releve && releve[ym] ? releve[ym] : {};
+    const p = entrees.has(ym) ? partageMois({ entree: entrees.get(ym), types, typesVinted, releve, reglage, taux }) : { concerne: false };
+    const recopie = releve && releve[ym] ? releve[ym] : {};
+    // (31 déc.) LU = le relevé recopié, sinon les retenues lues sur ses ventes ; l'ESTIMÉ reste à part.
+    const rel = { ...recopie };
+    if (p.concerne) for (const [pl, x] of Object.entries(p.parPlateforme)) if (!rel[pl] && x.dejaPayeC !== null) rel[pl] = { cotC: x.dejaPayeC, caC: null };
     for (const [pl, e] of Object.entries(rel)) {
       const q = parPlateforme[pl] || (parPlateforme[pl] = { cotC: 0, n: 0 });
       q.cotC += e.cotC; q.n += 1; cumulCotC = (cumulCotC || 0) + e.cotC;
@@ -225,13 +313,13 @@ export function statsPrecompte({ ligne, types, typesVinted, releve, annee } = {}
     const cotMois = Object.values(rel).length ? Object.values(rel).reduce((t, x) => t + x.cotC, 0) : null;
     if (!p.concerne && cotMois === null) continue;
     concerne = true;
-    if (p.concerne && p.etat !== 'incoherent') { couvertC += p.couvertC; totalC += p.totalC; aVerifierC += p.aVerifierC; }
-    parMois.push({ ym, cotC: cotMois, caEbayC: rel.eBay ? rel.eBay.caC : null,
+    if (p.concerne && p.etat !== 'incoherent') { couvertC += p.couvertC; totalC += p.totalC; aVerifierC += p.aVerifierC; if (cumulEstimeC !== null) cumulEstimeC = p.estimeC === null ? null : cumulEstimeC + p.estimeC; }
+    parMois.push({ ym, cotC: cotMois, estimeC: p.concerne ? p.estimeC : 0, caEbayC: rel.eBay ? rel.eBay.caC : null,
       parPlateforme: Object.fromEntries(Object.entries(rel).map(([pl, x]) => [pl, x.cotC])),
       totalC: p.concerne ? p.totalC : null, couvertC: p.concerne ? p.couvertC : null, resteC: p.concerne ? p.resteC : null, aVerifierC: p.concerne ? p.aVerifierC : null });
   }
   return {
-    concerne, annee: a, parMois, parPlateforme, cumulCotC,
+    concerne, annee: a, parMois, parPlateforme, cumulCotC, cumulEstimeC,
     // part du CA (VRM) de l'année déjà couverte par un prélèvement : null sans total (« — », jamais 0 %)
     partCouverte: totalC > 0 ? couvertC / totalC : null,
     partiel: aVerifierC > 0 || parMois.some((m) => m.cotC === null),

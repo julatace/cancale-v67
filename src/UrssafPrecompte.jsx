@@ -7,14 +7,15 @@
 // Le prélèvement est LU par lui dans son espace URSSAF et recopié ici sur SON toucher (`vrm_urssaf_precompte`) ;
 // pas recopié ⇒ « — ». Aucun taux × CA. Jamais « encaissé ».
 import React, { useState } from 'react';
-import { C, Bouton, Pourquoi, save, load, fmt, useComptesEbay, useTypesVinted, useLigneSynchro, lireMontantSaisi } from './App.jsx';
+import { C, Bouton, Pourquoi, save, load, fmt, useComptesEbay, useTypesVinted, useLigneSynchro, lireMontantSaisi, tauxUrssaf } from './App.jsx';
 import { tr, localeCourante } from './i18n/index.js';
 import { CLE_COMPTES_PRO, caEntrepriseDuMois } from './comptesEntreprise.js';   // (22 déc.) les comptes pro reliés à SON entreprise
-import { CLE_RELEVE_PRECOMPTE, DEBUT_PRECOMPTE, PLATEFORMES_PRECOMPTE, typesEbayDuRegistre, lireReleve, poserReleve, retirerReleve, partageMois, statsPrecompte } from './urssafPrecompte.js';
+import { CLE_RELEVE_PRECOMPTE, CLE_RETENUES, DEBUT_PRECOMPTE, PLATEFORMES_PRECOMPTE, typesEbayDuRegistre, lireReleve, poserReleve, retirerReleve, partageMois, statsPrecompte } from './urssafPrecompte.js';
 
 const lireBrut = () => { const v = load(CLE_RELEVE_PRECOMPTE, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
 
 // Les comptes eBay (types LUS) et le relevé recopié — une lecture, pour la carte, la prévision et le registre.
+const lireRetenues = () => { const v = load(CLE_RETENUES, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
 export function usePrecompte() {
   const comptes = useComptesEbay();
   const typesVinted = useTypesVinted();   // (22 déc., Vinted comme eBay) le type LU de chaque compte Vinted (src/comptePro.js)
@@ -24,7 +25,11 @@ export function usePrecompte() {
   const types = React.useMemo(() => typesEbayDuRegistre(comptes), [comptes]);
   const b = pret ? brut : null;
   const releve = React.useMemo(() => lireReleve(b), [b]);
-  return React.useMemo(() => ({ types, typesVinted, releve, brut: b, pret }), [types, typesVinted, releve, b, pret]);
+  // (31 déc., cotisations 2027) SA réponse par compte (« Vinted prélève », taux), relue à chaque réponse.
+  const [retenues, pretR] = useLigneSynchro(CLE_RETENUES, lireRetenues);
+  const reglage = pretR ? retenues : null;
+  const ctx = React.useMemo(() => ({ types, typesVinted, releve, reglage, taux: tauxUrssaf }), [types, typesVinted, releve, reglage]);
+  return React.useMemo(() => ({ ...ctx, ctx, brut: b, pret: pret && pretR }), [ctx, b, pret, pretR]);
 }
 
 const eur = (c) => (c == null ? '—' : fmt(c / 100));
