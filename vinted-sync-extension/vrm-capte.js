@@ -348,7 +348,11 @@
   ficheRj.addEventListener('keydown', () => { rjPointeur = false; }, true);
   const focusRj = (parPointeur) => { try { if (parPointeur) ficheRj.focus({ preventScroll: true }); else ficheRj.querySelector('[data-rj-pourquoi]').focus({ preventScroll: true }); } catch (_) {} };
   const liste = ombre.querySelector('[data-liste]'), note = ombre.querySelector('[data-note]');
-  const poser = () => { if (!hote.isConnected) (document.body || document.documentElement).appendChild(hote); };
+  // 31 déc. (<voile-continu-regle>) : sous le voile de l'onglet de travail (qui dit déjà la série, au-dessus de lui), le robot n'était qu'une
+  //    tache floue, éteinte puis rallumée à chaque page. Il se tait là ; le voile rendu, il revient.
+  const sousVoile = () => { const v = document.getElementById('vrm-travail') || document.getElementById('vrm-travail-gel'); const oui = !!v && !v.hidden && v.getAttribute('data-libre') !== '1', x = oui ? 'hidden' : ''; if (hote.style.visibility !== x) hote.style.visibility = x; };
+  const poser = () => { sousVoile(); if (!hote.isConnected) (document.body || document.documentElement).appendChild(hote); };
+  setInterval(sousVoile, 400);
   if (document.body) poser(); else document.addEventListener('DOMContentLoaded', poser, { once: true });
 
   // ── PARLER : une phrase à la fois, tapée vite ; la file ne se mélange jamais ─────────────────────────────────────────────
