@@ -173,7 +173,10 @@ const calme = async () => { for (let i = 0; i < 8; i++) await new Promise((r) =>
     await lancer(f); await calme(); const a = lireA(f), p = a && a.paires && a.paires[IDS[0]];
     dit(!f.store.vrmPauseVinted, 'aucune pause « Vinted freine »', JSON.stringify(f.store.vrmPauseVinted));
     dit(!robotSecu(f) && !arretVerif(f), 'aucune vérification', JSON.stringify(f.store.vrmCaptcha));
-    dit(p && p.cause === 'absente_ligne', 'la cause dite : l’annonce n’est plus en ligne (jamais « le site n’a pas répondu »)', JSON.stringify(p)); }
+    // (31 déc., Julien : « ça demande à Vinted de supprimer l'annonce et elle n'existe pas, ça arrête tout ») <absente-publie-regle> :
+    //    rien à retirer ⇒ la série CONTINUE vers la mise en ligne (jamais un échec, jamais « le site n'a pas répondu »).
+    dit(p && /^(planifiee|faite|fait|enligne|publiee)$/.test(String(p.etape)) && p.cause !== 'reseau' && p.cause !== 'absente_ligne', 'la série continue : le brouillon part en ligne (rien n’arrête tout)', JSON.stringify(p));
+    }
   { const f = monter({ suppression: { status: 403, headers: PROTEGE, body: { code: 106, message: 'Forbidden' } } });
     await lancer(f); await calme(); const a = lireA(f), p = a && a.paires && a.paires[IDS[0]];
     dit(!!f.store.vrmPauseVinted && Number(f.store.vrmPauseVinted.statut || f.store.vrmPauseVinted.status) === 403, 'annonce TOUJOURS en ligne : la pause 403 tient (la garde reste)', JSON.stringify(f.store.vrmPauseVinted));

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.822.2';
+const CODE_VERSION = '5.822.3';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -28499,15 +28499,17 @@ async function reprendreRepub(msg) {
       if (rd && rd.incertain) { if (recu.at) await rendreActions(uid, recu.at, 1); await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine', ...valP }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
       if (pasParti(rd)) { if (recu.at) await rendreActions(uid, recu.at, 2); return { accepte: false, code: rd.sansPage ? 'onglet-vinted' : 'vinted-pause', raison: `${rd.sansPage ? raisonSansPage(rd) : (rd.raison || 'Vinted demande de ralentir')} — rien n'a été supprimé.` }; }
       if (!rd || rd.status === 0 || rd.status >= 500) { if (recu.at) await rendreActions(uid, recu.at, 1); await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine', ...valP }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
+      let absenteR = false;
       { const s4 = parPage ? await suppression403(acc, uid, id, rd) : null;
-        if (s4 && s4.absente) { if (recu.at) await rendreActions(uid, recu.at, 2); await majVersBrouillon(uid, id, { cause: 'suppression-absente', envoi: null }); return { accepte: true, etape: 'echec', draftId, code: 'annonce-absente', statut: 403, raison: RAISON_SUPP_ABSENTE }; }
-        if (parPage && Number(rd.status) === 403) { if (recu.at) await rendreActions(uid, recu.at, 1); await majVersBrouillon(uid, id, { cause: 'suppression-pause-403', envoi: null }); return { accepte: true, etape: 'echec', draftId, code: 'vinted-pause', statut: 403, raison: "Vinted a bloqué la suppression (403) : l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend." }; } }
-      if (!rd.ok) { if (recu.at) await rendreActions(uid, recu.at, 1); await poserFreinRepub(uid, rd, 'suppression'); await majVersBrouillon(uid, id, { cause: `suppression-refusee-${rd.status}`, envoi: null }); return { accepte: true, etape: 'echec', draftId, code: 'refus', statut: Number(rd.status) || 0, raison: `Vinted a refusé de retirer l'ancienne annonce (${rd.status}) — elle est toujours en ligne, le brouillon attend.` }; }
+        // <absente-publie-regle> : relue absente ou fermée ⇒ rien à retirer, la mise en ligne du brouillon suit (étape 3).
+        if (s4 && s4.absente) { absenteR = true; noterDiag('repub_reprise_suppression_absente_continue'); }
+        if (!absenteR && parPage && Number(rd.status) === 403) { if (recu.at) await rendreActions(uid, recu.at, 1); await majVersBrouillon(uid, id, { cause: 'suppression-pause-403', envoi: null }); return { accepte: true, etape: 'echec', draftId, code: 'vinted-pause', statut: 403, raison: "Vinted a bloqué la suppression (403) : l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend." }; } }
+      if (!absenteR && !rd.ok) { if (recu.at) await rendreActions(uid, recu.at, 1); await poserFreinRepub(uid, rd, 'suppression'); await majVersBrouillon(uid, id, { cause: `suppression-refusee-${rd.status}`, envoi: null }); return { accepte: true, etape: 'echec', draftId, code: 'refus', statut: Number(rd.status) || 0, raison: `Vinted a refusé de retirer l'ancienne annonce (${rd.status}) — elle est toujours en ligne, le brouillon attend.` }; }
       // (29 déc., revue) la 2ᵉ place RESTE prise et passe à `refaireBrouillon` (un jeton que seul ce fond connaît) : entre la
       //    suppression et la mise en ligne, aucun autre geste ne peut la prendre.
       await noterRepubJour(uid); if (recu.at) placeGardee = placeReservee(uid, recu.at, 1);
-      try { await noterSuppressionCompte(uid, id, new Date().toISOString()); } catch (_) {}
-      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: true, supprimeLe: new Date().toISOString(), ...valP });
+      if (!absenteR) { try { await noterSuppressionCompte(uid, id, new Date().toISOString()); } catch (_) {} }
+      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: !absenteR, supprimeLe: absenteR ? null : new Date().toISOString(), ...(absenteR ? { cause: 'ancienne-absente' } : {}), ...valP });
     } else {
       return { accepte: false, code: 'ancienne-pas-sure', raison: `Vinted n'a pas répondu en relisant l'ancienne annonce (${(ra && ra.status) || 'pas de réponse'}) — VRM ne sait pas si elle est encore en ligne. Rien n'a été touché, réessaie dans un moment.` };
     }
@@ -30589,6 +30591,7 @@ async function recreerParRequetes(c) {
   await preuveModif(id, 'brouillon', { draftId });
   // 5. L'ancienne SUPPRIMÉE, juste après (Vintex : +0,26 s) — jamais avant un brouillon prouvé. Dupliquer : rien n'est supprimé.
   let suppIncertaine = false;
+  let absenteVue = false;   // <absente-publie-regle> (déclaré ICI : relu après le bloc de la suppression)
   if (!sansSupp) {
     etapeRepub(id, 'suppression');
     await pauseRepubPage('suppression', uid);
@@ -30622,12 +30625,13 @@ async function recreerParRequetes(c) {
     //    republication), « Vinted a refusé de retirer l'annonce (429) », « supprime le brouillon en trop, puis relance ». Désormais :
     //    rien n'est supprimé, le brouillon est GARDÉ (« a-publier », son identifiant), la pause de Vinted tient (aucune requête avant
     //    son heure), et « Reprendre » (ou la série, seule, à la fin de la pause) repart de CE brouillon : jamais un second.
+    // (31 déc., Julien : « publier depuis le cloud… ça demande à Vinted de supprimer l'annonce et elle n'existe pas, ça arrête tout »)
+    //    <absente-publie-regle> Un 403 sur la suppression d'une annonce RELUE absente ou fermée (`suppression403`) : il n'y a rien à
+    //    retirer, donc aucun risque de doublon — la série CONTINUE (mise en ligne du brouillon), comme sans suppression. Encore en
+    //    ligne ⇒ la pause de Vinted tient (plus bas), rien n'est publié.
     { const s4 = await suppression403(acc, uid, id, rd);
-      if (s4 && s4.absente) {
-        await majVersBrouillon(uid, id, { etat: 'fait', draftId, supprime: false, cause: 'suppression-absente', envoi: null });
-        return fin({ accepte: true, etape: 'echec', draftId, code: 'annonce-absente', statut: 403, raison: RAISON_SUPP_ABSENTE });
-      } }
-    if (!rd.ok && freinVinted(Number(rd.status))) {
+      if (s4 && s4.absente) { absenteVue = true; noterDiag('repub_req_suppression_absente_continue'); } }
+    if (!absenteVue && !rd.ok && freinVinted(Number(rd.status))) {
       noterDiag(`repub_req_suppression_pause_${rd.status}`);
       const pz = await pauseVinted().catch(() => null);
       await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: `suppression-pause-${rd.status}`, envoi: null });
@@ -30636,17 +30640,16 @@ async function recreerParRequetes(c) {
       return fin({ accepte: true, etape: 'echec', refaire: true, draftId, code: 'vinted-pause', statut: Number(rd.status), ...(pz ? { jusqua: Number(pz.jusqua) } : {}),
         raison: `${Number(rd.status) === 403 ? 'Vinted a bloqué la suppression (403)' : 'Vinted demande de ralentir (429)'} : l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon est prêt et gardé.${h}` });
     }
-    if (!rd.ok) {
+    if (!absenteVue && !rd.ok) {
       noterDiag(`repub_req_suppression_refusee_${rd.status}`);
       await poserFreinRepub(uid, rd);
       await majVersBrouillon(uid, id, { etat: 'fait', draftId, supprime: false, cause: `suppression-refusee-${rd.status}`, envoi: null });
       return fin({ accepte: true, etape: 'echec', draftId, code: 'refus', statut: Number(rd.status) || 0, raison: `Vinted a refusé de retirer l'annonce (${rd.status}) — elle est toujours en ligne. Le brouillon rangé sur Vinted est en trop : VRM le supprime pour toi (panneau VRM, sur le brouillon : « Supprimer », confirmé), puis relance Republier.` });
     }
     await noterRepubJour(uid);
-    await preuveModif(id, 'supprimee');
-    try { await noterSuppressionCompte(uid, id, new Date().toISOString()); } catch (_) {}
+    if (!absenteVue) { await preuveModif(id, 'supprimee'); try { await noterSuppressionCompte(uid, id, new Date().toISOString()); } catch (_) {} }
   } else if (!dejaSupp) await noterRepubJour(uid);
-  await majVersBrouillon(uid, id, { etat: versB ? 'fait' : 'brouillon-range', draftId, ...(dejaSupp ? { supprime: true } : { supprime: !sansSupp, supprimeLe: sansSupp ? null : new Date().toISOString() }) });
+  await majVersBrouillon(uid, id, { etat: versB ? 'fait' : 'brouillon-range', draftId, ...(dejaSupp ? { supprime: true } : { supprime: !sansSupp && !absenteVue, supprimeLe: sansSupp || absenteVue ? null : new Date().toISOString(), ...(absenteVue ? { cause: 'ancienne-absente' } : {}) }) });
   // « Publier automatiquement » éteint : le brouillon reste (comme Vintex).
   if (versB) { noterDiag('repub_req_brouillon_ok'); return fin({ accepte: true, etape: 'fait', draftId, brouillon: true, nouveau: prix, nouveauTitre: titre }); }
   // 6.–7. La mise en ligne PLANIFIÉE à SON délai (tiré au hasard autour), faite par l'extension ; l'atelier enchaîne.
