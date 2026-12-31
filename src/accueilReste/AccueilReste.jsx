@@ -27,7 +27,8 @@ import { conseilDuJour, jourLocal } from './conseilDuJour.js';
 import { estMot, cleMot, cleDef, entreesGlossaire } from './glossaire.js';
 import { bilanEssai, SECONDES_PAR } from './essaiBilan.js';
 import { appelVisible, CLE_APPEL, lireAppel, ecritureAppel, lienReservation } from './appelBienvenue.js';
-import { ONGLET_VERS_ECRAN, etapesVisite, visiteAuto, gesteUrgent, ECRANS_VISITE } from './visiteEcrans.js';
+import { ONGLET_VERS_ECRAN, etapesVisite, visiteAuto, gesteUrgent, ECRANS_VISITE, visiteAQuoiMontrer } from './visiteEcrans.js';
+import { elementVisible } from '../visiteBulles.js';
 import { CLE_NUMERO_ECRIT } from '../numeroEcrit.js';
 import VisiteBulles from '../VisiteBulles.jsx';
 import { lireImportDepart } from '../importDepart.js';
@@ -108,6 +109,7 @@ export function VisiteEcranHote({ tab, z = 20000, arrivee = false }) {
     // feuille, aucun geste urgent, au moins un bouton présent.
     const t = setTimeout(() => {
       if (!visiteAuto(lireAides(OUTILS.load('vrm_aides_accueil', null)), ecran, { ...ctx, feuilleOuverte: feuilleOuverte(), urgent: gesteUrgent() })) return;
+      if (!visiteAQuoiMontrer(ecran, (q) => elementVisible(q))) return;   // (31 déc.) le « ? » seul : rien à montrer, pas notée vue
       setEnCours({ ecran, etapes: etapesVisite(ecran, tr), cle: Date.now(), auto: true });
     }, 2200);
     return () => clearTimeout(t);

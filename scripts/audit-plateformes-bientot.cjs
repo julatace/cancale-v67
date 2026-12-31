@@ -257,7 +257,7 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   const bl = sansCommentaires(lire('src/natif/BientotLigne.jsx'));
   dit(/data-pf-bientot-ligne=""/.test(bl) && /aria-disabled="true"/.test(bl) && /pointerEvents: 'none'/.test(bl) && !/onClick|<button|href=/.test(bl) && /tr\('pf\.bientot\.ligne'/.test(bl), 'V la ligne « Bientôt » : grisée, aucun geste, un seul texte');
   for (const l of ['fr', 'en', 'es', 'it', 'de']) { const k = cles(`src/i18n/langues/${l}/plateformesBientot.js`); dit(/\{sites\}/.test(k['pf.bientot.ligne'] || '') && BIENTOT[l].test(k['pf.bientot.ligne'] || '') || (l === 'it' && /In arrivo/.test(k['pf.bientot.ligne'] || '')), `V la ligne « Bientôt » en ${l}`, k['pf.bientot.ligne']); }
-  const POSEES = ['src/mesSites/MesSites.jsx', 'src/connexions/Connexions.jsx', 'src/ChoixPlateformes.jsx', 'src/parcoursNouveau/Demarrage.jsx', 'src/PublierPartout.jsx', 'src/publier/PublierDeuxSites.jsx'];
+  const POSEES = ['src/mesSites/MesSites.jsx', 'src/connexions/Connexions.jsx', 'src/ChoixPlateformes.jsx', 'src/parcoursNouveau/Demarrage.jsx', 'src/PublierPartout.jsx', 'src/publier/PublierDeuxSites.jsx', 'src/natif/FiltrePlateformes.jsx'];   // (31 déc.) + la feuille « Plateformes » du téléphone
   for (const f of POSEES) dit((sansCommentaires(lire(f)).match(/<BientotLigne\b/g) || []).length === 1, `V une ligne « Bientôt » (et une seule) dans ${f}`);
   const posees = [];
   for (const f of execFileSync('git', ['-C', RACINE, 'ls-files', 'src'], { encoding: 'utf8' }).split('\n').filter((x) => /\.jsx?$/.test(x))) { if (/<BientotLigne\b/.test(lire(f))) posees.push(f); }

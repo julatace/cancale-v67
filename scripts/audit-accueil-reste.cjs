@@ -117,6 +117,11 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   dit(V.visiteAuto(null, 'annonces', { creeLe: neuf, maintenant: MAINT, feuilleOuverte: true }) === false && V.visiteAuto(null, 'annonces', { creeLe: neuf, maintenant: MAINT, arrivee: true }) === false, 'V5 ni sur une feuille ouverte, ni pendant la visite d’arrivée');
   dit(V.visiteAuto(null, 'annonces', { creeLe: neuf, maintenant: MAINT, exemple: true }) === false, 'V7 mode exemple : jamais seule (« Créer mon compte » reste libre)');
   dit(V.visiteAuto(null, 'annonces', { creeLe: vieux, maintenant: MAINT }) === false && V.visiteAuto(null, 'annonces', { creeLe: 'illisible', maintenant: MAINT }) === false, 'V6 un vendeur installé (ou date illisible) n’est jamais interrompu');
+  // (31 déc., capture iPhone de Julien) Partie seule, une visite montre un GESTE de l'écran : le « ? » seul n'en est pas un.
+  { const vus = (l) => (q) => (l.some((x) => q.includes(x)) ? {} : null);
+    dit(typeof V.visiteAQuoiMontrer === 'function' && V.visiteAQuoiMontrer('achats', vus(['data-aide-ouvrir'])) === false && V.visiteAQuoiMontrer('achats', vus([])) === false
+      && V.visiteAQuoiMontrer('achats', vus(['data-relais-ouvrir', 'data-aide-ouvrir'])) === true && V.visiteAQuoiMontrer('annonces', vus(['vrm-champ-recherche-saisie'])) === true,
+      'V16 seule, la visite ne part pas sur le « ? » seul (Achats sans colis à retirer) ; un geste de l’écran visible ⇒ elle part'); }
   const elUrgent = { getBoundingClientRect: () => ({ width: 100, height: 20 }) };
   dit(V.gesteUrgent({ querySelectorAll: (s) => (/data-urgent="1"/.test(s) ? [elUrgent] : []) }) === true && V.gesteUrgent({ querySelectorAll: () => [] }) === false, 'V7 un onglet urgent à l’écran est vu');
   dit(V.ECRANS_VISITE.length === 4, 'V8 quatre écrans visités', V.ECRANS_VISITE);
