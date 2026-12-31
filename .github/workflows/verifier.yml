@@ -37,6 +37,23 @@ jobs:
           path: dist
           retention-days: 2
 
+  dependances:
+    name: Dépendances de production (npm audit)
+    # (29 déc., lot dépendances) `npm audit --omit=dev --audit-level=high` : chaque avis high/critical d'un paquet
+    # LIVRÉ (app, api/) devient une annotation visible sur la PR (scripts/ci-npm-audit.cjs). NON BLOQUANT au début
+    # (continue-on-error) : à rendre bloquant après plusieurs passages verts de suite. Les mises à jour arrivent par
+    # Dependabot (.github/dependabot.yml). Garde : scripts/audit-dependances.cjs.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm audit --omit=dev --audit-level=high
+        run: node scripts/ci-npm-audit.cjs
+
   audits:
     name: Audits (part ${{ matrix.part }}/3)
     needs: construire
