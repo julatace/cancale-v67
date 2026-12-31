@@ -1007,6 +1007,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .pp7-e { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--n-trait, rgb(60 60 67/.18)); }
   .pp7-e:first-child { border-top: 0; }
   .pp7-c { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--n-trait-fort, var(--n-encre-2, #6E6E73)); display: grid; place-content: center; font: 700 13px/1 -apple-system, Inter, system-ui, sans-serif; color: var(--n-carte, #fff); }
+  .rv31 { display: grid; gap: 8px; margin: 0 0 12px; } .rv31-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--n-trait, #8884); } .rv31-l > p { margin: 0; } .rv31-b { display: flex; gap: 8px; } .rv31-b > .vu-btn { min-height: 44px; margin: 0; white-space: nowrap; }
   .pp7-e[data-pp-fait="oui"] .pp7-c { background: var(--n-accent, #3D4B5B); border-color: var(--n-accent, #3D4B5B); }
   .pp7-l { flex: 1; min-width: 0; font: 500 14px/19px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre, #111114); }
   .pp7-e[data-pp-fait="oui"] .pp7-l { color: var(--n-encre-2, #6E6E73); }
@@ -6789,9 +6790,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // glissaient d'une ligne à l'autre et les en-têtes ne tombaient pas au-dessus de leur colonne.
   const W6 = { prix: '76px', date: '148px', vues: '60px', favoris: '72px', statut: '150px', mini: '116px', achat: '84px', place: '140px' };
   const W6V = { prix: '72px', date: '96px', transporteur: '156px', limite: '128px', statut: '216px', bordereau: '128px' };   // 5.545 : statut 216 px (« À vérifier · date limite passée » entier)
-  const STATUTS5 = ['en_vente', 'brouillon', 'verification', 'masque', 'reserve', 'vendu', 'ferme', 'en_retour', 'vente_annulee', 'a_confirmer'];   // 31 déc. (<revenues-annonces-regle>) : « En retour », « Vente annulée » — la règle des onglets Retours / Annulées des Ventes, posée par le fond
+  const STATUTS5 = ['en_vente', 'brouillon', 'verification', 'masque', 'reserve', 'vendu', 'ferme', 'en_retour', 'vente_annulee', 'a_confirmer'];   // 31 déc. <revenues-annonces-regle>
   const STATUTS_REVENUE5 = ['en_retour', 'vente_annulee'];
-  // Un article « revenu » garde SON statut au dressing ET porte `revenue` : il est dans les deux.
+  
   const statutDit5 = (x, k) => (x.statut || 'a_confirmer') === k || (!!x.revenue && x.revenue === k);   // 5.748 : « En vérification » (Vinted la vérifie, lu)
   // ══ 5.691 (17 déc., `filtrestatut`) — LE FILTRE DE STATUT : RIEN DE COCHÉ D'OFFICE, LE MÊME SUR CHAQUE SITE ══════════════
   //    Julien (17 déc.) : « je ne veux pas que d'office tout soit validé, je veux pouvoir valider tout moi-même. Je veux valider
@@ -8136,6 +8137,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   function brancherGestes6(racine) {
     const R = racine;
+    R.querySelectorAll('[data-revenu-plus-tard]').forEach((b) => b.addEventListener('click', () => { revenuEcarter31(b.getAttribute('data-revenu-plus-tard')); rendre(); }));
+    R.querySelectorAll('[data-revenu-republier]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-revenu-republier'); revenuEcarter31(id); annSel.add(String(id)); ongletListe = ongletMigre6('annonces'); ranger({ vrmCarteOnglet: ongletListe }); republierDirect6([id]); }));
     try { brancherTiroirMo6(R); } catch (_) {}
     try { apercusDessiner6(R); } catch (_) {}   // 5.621
     try { if (geste6 && geste6.k === 'atelier') { clearTimeout(brancherGestes6.apercuT); brancherGestes6.apercuT = setTimeout(apercusDemander6, 200); } } catch (_) {}
@@ -8634,7 +8637,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const cellule = (x, c) => {
       if (c === 'prix') return `<b>${esc(eurosL(x.prix))}</b>`;
       if (c === 'date') return x.depuis ? (x.depuisAuMoins ? `<span data-date-au-moins title="${esc(TU('g6_au_moins_note'))}">${esc(TU('g6_au_moins', { d: dateCourte5(x.depuis) }))}</span>` : esc(dateCourte5(x.depuis))) : '—';
-      if (c === 'statut') return x.revenue ? etiquette5(x.revenue, libStatut5(x.revenue), 'ambre') + `<span hidden data-ann-revenue="${esc(x.revenue)}"></span>` : etiquette5(x.statut || '', libStatut5(x.statut || 'a_confirmer'), x.statut === 'brouillon' ? 'ambre' : '');   // 31 déc. : l'article revenu se dit « En retour » / « Vente annulée »   // 5.410.2 : « pas revue » est gris (rien à faire ici)
+      if (c === 'statut') return x.revenue ? etiquette5(x.revenue, libStatut5(x.revenue), 'ambre') + `<span hidden data-ann-revenue="${esc(x.revenue)}"></span>` : etiquette5(x.statut || '', libStatut5(x.statut || 'a_confirmer'), x.statut === 'brouillon' ? 'ambre' : '');   // 5.410.2 : « pas revue » est gris (rien à faire ici)
       return celluleAnn(x, c);
     };
     const enTete = `<div class="tr6 th6r" style="--n6:${cols.length};--g6:${cols.map((c) => W6[c] || '96px').join(' ')}"><label class="case5"><input type="checkbox" data-ann-tout${tout ? ' checked' : ''} aria-label="${esc(TU('a_tout'))}"></label>${enTeteTri5('titre', TU('c5_article'), 'data-ann-tri')}<span class="case9 th6 th6-fixe">${esc(TU('pg9_num'))}</span><span class="cels6">${cols.map((c) => enTeteTri5(c, TU('c5_' + c), 'data-ann-tri')).join('')}</span><span></span></div>`;
@@ -8929,9 +8932,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    tout juste avant, note au registre AVANT, envoie par la page (une relance par commande et par motif).
   let venMax9 = 100;
   // Une vente en litige ou en retour : la carte des achats, SON état écrit par Vinted, et le geste (sa conversation : c'est là que ça se règle).
-  // 31 déc. (Julien : « Retours 3 », deux cartes disaient « Commande livrée ! », « Commande expédiée… ») : la vente est EN RETOUR (sa transaction
-  //    relue dit 440 « Retour initié », ou le fil de la conversation l'a ouvert) mais la liste « Mes commandes » garde l'état d'avant (ou montre
-  //    le colis du retour). La carte dit « Retour demandé » ; ce que Vinted affiche encore reste en titre, jamais comme l'état.
   const statutCas31 = (x) => { const s0 = String(x.statutVinted || ''); if (x.cmd === 'retour' && !/retour|return|non\s*r[ée]clam|renvoy/i.test(s0)) return TU('rv31_retour_demande'); return s0 || TU('cmd_' + (x.cmd || 'a_verifier')); };
   const ventesCas11 = (l, sorte, ici) => `<div class="ca11 ca11-v" data-ventes-cas="${sorte}" data-n="${l.length}">${l.map((x) => carteCas11({ attrs: `data-vente="${esc(x.tx)}" data-vente-etat="${esc(x.etat)}" data-ven-cmd="${esc(x.cmd || '')}" data-ven-etat-dit="${esc(statutCas31(x) === x.statutVinted ? 'vinted' : x.cmd === 'retour' && x.statutVinted ? 'retour-demande' : 'regle')}"`, photo: x.photo, titre: x.titre, num: x.num, sous: [x.date ? TU('rv11_vendue', { d: jourLong11(x.date) }) : '', x.statutVinted && statutCas31(x) !== x.statutVinted ? TU('rv31_vinted_dit', { s: x.statutVinted }) : ''],
     faits: [[TU('rc11_ou'), statutCas31(x)], [TU('rt11_prix'), Number(x.prix) > 0 ? eurosL(x.prix) : ''], [TU('ac9_c_point'), '', x.suivi || x.transporteurCle ? `${x.transporteurCle && U.logoTransp ? U.logoTransp(x.transporteurCle, 24) : ''}<span>${esc(x.suivi || x.transporteur || '')}</span>` : '', true]],
@@ -11479,6 +11479,19 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const santeDuCompte6 = () => { const id = listes && listes.compte && String(listes.compte.id || ''); if (!/^\d{1,20}$/.test(id || '')) return null; lireSante(false); return santeV && santeV.ok && Array.isArray(santeV.comptes) ? santeV.comptes.find((x) => x.uid === id) || null : null; };
   // 5.438 : la programmation d'avant en pause « en vérification » — le même état et le même « Reprendre la série » que la série.
   const progVol9 = new Set(), progKo9 = new Set();
+  // 31 déc. <revenu-chez-toi-regle> (fond)
+  const revenusVus31 = new Set();
+  function revenusHtml31() {
+    const l = listes && listes.ventes && Array.isArray(listes.ventes.revenus) ? listes.ventes.revenus.filter((x) => x && /^\d{4,15}$/.test(String(x.item)) && !revenusVus31.has(String(x.item))) : [];
+    if (!l.length) return '';
+    return `<section class="sec6 rv31" data-revenus="${l.length}">${l.map((x) => `<div class="rv31-l" role="status" data-revenu="${esc(x.item)}"><p>${esc(TU('rv31_revenu', { t: [x.num ? 'N°' + x.num : '', x.titre || ''].filter(Boolean).join(' · ') || TU('ar_article') }))}</p><div class="rv31-b"><button type="button" class="vu-btn" data-revenu-plus-tard="${esc(x.item)}">${esc(TU('jt_plus_tard'))}</button><button type="button" class="vu-btn vu-plein" data-revenu-republier="${esc(x.item)}">${esc(TU('ann6_republier'))}</button></div></div>`).join('')}</section>`;
+  }
+  function revenuEcarter31(item) {
+    const id = String(item || ''), u = String((listes && listes.compte && listes.compte.id) || '');
+    if (!/^\d{4,15}$/.test(id) || !/^\d{1,20}$/.test(u)) return;
+    revenusVus31.add(id);
+    try { chrome.storage.local.get('vrm_revenus_vus', (o) => { void chrome.runtime.lastError; const v = Object.assign({}, (o && o.vrm_revenus_vus) || {}); v[`${u}:${id}`] = Date.now(); chrome.storage.local.set({ vrm_revenus_vus: v }); }); } catch (_) {}
+  }
   function progVerifHtml() {
     const l = listes && Array.isArray(listes.progVerif) ? listes.progVerif : [];
     if (!l.length) return '';
@@ -11878,7 +11891,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const gs = achatsV && achatsV.ok && Array.isArray(achatsV.groupes) && achatsV.groupes.some(lectureLue9) ? achatsV.groupes : null;
     const tousAchats = gs ? gs.flatMap((g) => g.achats || []) : null, relais = gs && achatsV.retraits && Array.isArray(achatsV.retraits.liste) ? achatsV.retraits.liste.filter((c) => !c.peutEtre).map((c) => ({ relais: c.point })) : tousAchats ? tousAchats.filter((a) => a.etat === 'relais') : null;
     const rep19 = e && e.site && Array.isArray(e.site.reparation) && e.site.reparation.length ? `<p class="note5" role="status" data-lecture-reparation="${esc(e.site.reparation.join(' '))}">${esc(TU('rp19_reparation'))}</p>` : '';   // 5.802 (<reapprendre-regle>) une ligne, rien d'alarmant
-    const avis = `${rep19}${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}${premiersPasHtml()}${lundiHtml6(e)}`;
+    const avis = `${rep19}${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? revenusHtml31() + progVerifHtml() + moderationHtml() : ''}${premiersPasHtml()}${lundiHtml6(e)}`;
     // 30 déc. (refonte « carré », Julien : « limiter les écritures ») : l'Accueil garde l'essentiel ; les retraits sont dans Achats, la barre du lien
     //   n'apparaît que si le lien ne va PAS (la carte qui dit pourquoi et quoi faire).
     const b9 = barre9(e), suite = `${refusAccueil9(capte)}${/data-ac-barre/.test(b9) ? '' : b9}${pro || (o && o.etat === 'lu' && o.plan === 'extension') ? '' : offreAccueilHtml()}`;

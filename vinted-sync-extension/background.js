@@ -49224,6 +49224,7 @@ function appliquerCycleCommandes(ventes, maintenant) {
   for (const x of ventes.liste) {
     const lect = Array.isArray(x._lect) ? x._lect : [];
     const f = cmdFusion(lect, { bordereau: x._pdf === true ? true : x._pdf === false ? false : null });
+    if (retourRevenuChezToi(lect)) x.retourRevenu = true; else delete x.retourRevenu;   // 31 déc. (<revenu-chez-toi-regle>)
     x.cmd = f.etat; if (f.inconnu) x.forme = 'inconnue';
     x.filtre = cmdFiltre(f.etat); x.actions = cmdActions(f.etat);
     x.etat = cmdAncien(f.etat);
@@ -50824,6 +50825,36 @@ function articlesLotCarte(items, fiches, u, prix) {
 //    Une annonce déjà au dressing garde SON statut et porte `revenue` en plus ; absente du dressing (fermée, supprimée), elle est
 //    ajoutée avec ce que la vente sait d'elle (titre, photo, prix, N° par identité). Rien n'est lu chez Vinted pour ça.
 const REVENUE_DE_FILTRE = { retours: 'en_retour', annulees: 'vente_annulee' };
+// <revenu-chez-toi-regle> 31 déc. (Julien : « quand VRM voit que le colis retourné par l'acheteur a été retiré par le vendeur, que
+//    VRM propose au vendeur de republier l'article »). « Revenu chez toi » se PROUVE sur les lectures de CETTE vente (sa transaction,
+//    jamais un titre) : un RETOUR lu (transaction 440, ou Vinted écrit « retour » / « non réclamée ») ET le REMBOURSEMENT lu ensuite
+//    (« Remboursement effectué », `transaction_user_status: failed`) — Vinted ne rembourse un retour qu'une fois le colis reçu par le
+//    vendeur : la MÊME preuve que l'app (src/retoursStock.js `retourRevenuSeul`). Un retour seulement demandé, en route ou « livré »
+//    selon Vinted (ambigu : ce peut être l'aller) n'est PAS revenu ; une annulation sans retour non plus. Jamais par une absence.
+function retourRevenuChezToi(lect) {
+  let retour = false, rembourse = false;
+  for (const l of Array.isArray(lect) ? lect : []) {
+    if (!l || typeof l !== 'object') continue;
+    const t = cmdTexte(l.titre), tus = cmdTexte(l.tus);
+    if (Number(l.code) === 440 || /\bretour\b|\breturn|non reclam/.test(t)) retour = true;
+    if (tus === 'failed' || /rembours|refund/.test(t)) rembourse = true;
+  }
+  return retour && rembourse;
+}
+// La proposition « <titre> est revenu chez toi · Republier » : l'article (par identité) dont la vente la PLUS RÉCENTE est un retour
+//    revenu, du compte de l'onglet, jamais écarté (`vrm_revenus_vus`, « Plus tard » ou « Republier » touché, posé par le panneau sous
+//    `{compte}:{article}`). Une proposition, une fois : rien ne part sans SON toucher (l'atelier, sa feuille).
+const REVENUS_VUS_CLE = 'vrm_revenus_vus';
+function revenusAProposer(liste, vus, uid) {
+  const V = vus && typeof vus === 'object' ? vus : {};
+  const out = [];
+  for (const [item, v] of revenuesDesVentes(liste)) {
+    if (!v.revenu || V[`${uid}:${item}`]) continue;
+    out.push({ item, tx: v.tx, titre: String(v.a.titre || '').slice(0, 120), photo: String(v.a.photo || ''), num: String(v.a.num || ''), date: v.date });
+  }
+  return out.sort((a, b) => b.date - a.date).slice(0, 5);
+}
+// </revenu-chez-toi-regle>
 function revenuesDesVentes(liste) {
   const der = new Map();
   for (const x of Array.isArray(liste) ? liste : []) {
@@ -50833,7 +50864,7 @@ function revenuesDesVentes(liste) {
     for (const a of arts) {
       if (!/^\d{4,15}$/.test(a.item)) continue;
       const d = Number(x.date) || 0, p = der.get(a.item);
-      if (!p || d > p.date) der.set(a.item, { date: d, revenue: REVENUE_DE_FILTRE[x.filtre] || '', tx: String(x.tx || ''), a });
+      if (!p || d > p.date) der.set(a.item, { date: d, revenue: REVENUE_DE_FILTRE[x.filtre] || '', revenu: x.retourRevenu === true, tx: String(x.tx || ''), a });
     }
   }
   const out = new Map();
@@ -51145,6 +51176,7 @@ async function carteListes(msg, sender) {
     appliquerCycleCommandes(ventes, Date.now());
     await poserGardeVentes(u, ventes.liste);   // 26 déc. : ce qui a arrêté la génération seule
     if (annonces) { try { annoncesRevenues(annonces, ventes.liste); } catch (_) {} }   // 31 déc. (<revenues-annonces-regle>)
+    try { const vus = (await chrome.storage.local.get(REVENUS_VUS_CLE))[REVENUS_VUS_CLE]; ventes.revenus = revenusAProposer(ventes.liste, vus, u); } catch (_) { ventes.revenus = null; }   // 31 déc. (<revenu-chez-toi-regle>)
   }
   // ── 5.409 : les messages du compte de l'onglet (la boîte RANGÉE `harvest_{uid}_inbox`, ses 40 plus récentes
   //    conversations ; jamais un autre compte). Pas su ⇒ `null` (« — », dit) ; aucune requête Vinted pour ça.

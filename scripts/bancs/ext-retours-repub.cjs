@@ -11,6 +11,8 @@
 //   B4 · tout cocher ⇒ « Republier » ⇒ l'atelier ; « Lancer » envoie `atelierLancer` avec CES deux identifiants, confirmé
 //   B5 · Ventes → Retours : 3 cartes ; celles dont Vinted affiche « Commande livrée ! » / « Commande expédiée… » disent
 //        « Retour demandé » (le texte de Vinted en sous-titre) ; la vraie « Retournée à l'expéditeur » reste telle quelle
+//   B7 · Accueil : « N°206 · Sac inventé cuir noir est revenu chez toi » (`ventes.revenus` du fond, <revenu-chez-toi-regle>) ;
+//        « Republier » ⇒ l'atelier avec CET article seul, écarté (`vrm_revenus_vus` 111:id) ; « Plus tard » ⇒ disparaît, écarté
 //   B6 · aucune erreur de page ; cibles ≥ 44 px dans le menu Statut
 //  Captures à REGARDER : $BANC_CAPTURES (ou /tmp) ext-retours-*.png. `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : rouge attendu.
 // ════════════════════════════════════════════════════════════════════════
@@ -22,7 +24,7 @@ const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
 const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
 // vrm-ui.js (textes) puis vrm-pages.js (le style des cartes Retours / Litiges, `.rt11`), comme le manifeste les charge.
-const UI = ['vrm-ui.js', 'vrm-pages.js'].map((f) => (fs.existsSync(path.join(EXT, f)) ? fs.readFileSync(path.join(EXT, f), 'utf8') : '')).join('\n;\n');
+const UI = ['vrm-ui.js', 'vrm-pages.js', 'vrm-accueil.js'].map((f) => (fs.existsSync(path.join(EXT, f)) ? fs.readFileSync(path.join(EXT, f), 'utf8') : '')).join('\n;\n');
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES || require('os').tmpdir();
 let ko = 0, ok = 0;
@@ -40,7 +42,7 @@ const VENTES = [V('7100', 'Manteau inventé gris M', 'Commande livrée !', 'reto
 const LISTES = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'compte_banc' }, offres: [],
   annonces: { lu: T0 - 5 * MIN, aConfirmer: false, total: 1, liste: [ANN[0]], toutes: ANN, nTous: ANN.length, statuts: { en_vente: 1, brouillon: 0, verification: 0, masque: 0, reserve: 0, vendu: 1, ferme: 0, a_confirmer: 0, en_retour: 1, vente_annulee: 1 } },
   automatisations: { cadence: { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60 } }, notifications: { vu: T0, liste: [] },
-  ventes: { lu: T0 - 10 * MIN, total: VENTES.length, liste: VENTES, comptes: { retours: 3, annulees: 1 } }, messages: { lu: T0 - 5 * MIN, liste: [] }, autres: null, atelier: null, repubAFinir: [] };
+  ventes: { lu: T0 - 10 * MIN, total: VENTES.length, liste: VENTES, comptes: { retours: 3, annulees: 1 }, revenus: [{ item: '4100000003', tx: '7101', titre: 'Sac inventé cuir noir', photo: img('a2'), num: '206', date: T0 - 4 * J }] }, messages: { lu: T0 - 5 * MIN, liste: [] }, autres: null, atelier: null, repubAFinir: [] };
 const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.464.0', code: '5.464.0', vrm: { ok: true, connecte: true, email: 'vendeur@exemple.fr', cloisonne: true },
   site: { id: '111', nom: 'compte_banc', choix: 'oui', jauge: { h: 12, maxH: 50, j: 40, maxJ: 200, complet: true }, favoris: null }, secu: { niveau: 'ok', texte: '' }, toutArrete: false, flux: { okAt: T0 - 3 * MIN } };
 const COUL = ['d9a7b5', '8a8f96', '2b2b2b'];
@@ -82,6 +84,25 @@ const photo = async (pg, nom) => { const f = path.join(SORTIE, nom); await pg.sc
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
     const { ctx, pg, erreurs } = await ouvrir(nav, {});
+    // B7 — l'Accueil propose (avant tout autre geste)
+    const ac = await R(pg, 'const d = r.querySelector("[data-revenu]"); return d ? { id: d.getAttribute("data-revenu"), t: d.innerText.replace(/\\s+/g, " ").trim() } : null;');
+    dit(ac && ac.id === '4100000003' && /N°206 · Sac inventé cuir noir est revenu chez toi/.test(ac.t) && /Republier/.test(ac.t) && /Plus tard/.test(ac.t), 'B7 Accueil : « N°206 · Sac inventé cuir noir est revenu chez toi · Plus tard · Republier »', JSON.stringify(ac));
+    await R(pg, 'const d = r.querySelector("[data-revenu]"); if (d) d.scrollIntoView({ block: "center" }); return 1;'); await pg.waitForTimeout(150);
+    await photo(pg, 'ext-retours-revenu-accueil.png');
+    await clic(pg, '[data-revenu-republier]'); await pg.waitForTimeout(400);
+    const at7 = await R(pg, 'return [...r.querySelectorAll("[data-atelier-lancer]")].length;');
+    await photo(pg, 'ext-retours-revenu-atelier.png');
+    await clic(pg, '[data-atelier-lancer]'); await pg.waitForTimeout(400);
+    const env7 = await pg.evaluate(() => window.__envoyes.filter((x) => x.action === 'atelierLancer'));
+    const vus7 = await pg.evaluate(() => window.__ecrit.vrm_revenus_vus || null);
+    dit(at7 === 1 && env7.length === 1 && JSON.stringify(env7[0].ids) === '["4100000003"]' && env7[0].confirme === true && vus7 && vus7['111:4100000003'] > 0, 'B7 « Republier » ⇒ l’atelier avec CET article seul, lancé sur SON toucher ; la proposition est écartée', JSON.stringify({ at7, env7, vus7 }));
+    await pg.evaluate(() => { window.__envoyes.length = 0; });
+    const ctx2 = await ouvrir(nav, {}); await clic(ctx2.pg, '[data-revenu-plus-tard]'); await ctx2.pg.waitForTimeout(300);
+    const reste = await R(ctx2.pg, 'return r.querySelectorAll("[data-revenu]").length;'); const vus8 = await ctx2.pg.evaluate(() => window.__ecrit.vrm_revenus_vus || null);
+    const env8 = await ctx2.pg.evaluate(() => window.__envoyes.filter((x) => /atelier/.test(x.action)).length);
+    dit(reste === 0 && vus8 && vus8['111:4100000003'] > 0 && env8 === 0, 'B7 « Plus tard » ⇒ la ligne disparaît, écartée pour toujours, rien n’est envoyé', JSON.stringify({ reste, vus8, env8 }));
+    await ctx2.ctx.close();
+    await R(pg, 'const f = r.querySelector("[data-geste-fermer]"); if (f) f.click(); return 1;'); await pg.waitForTimeout(300);
     await clic(pg, '[data-onglet-b="annonces"]');
     await ouvrirMenu(pg); await pg.waitForTimeout(200);
     const menu = await R(pg, 'return [...r.querySelectorAll("[data-ann-statut]")].map((c) => { const l = c.closest("label"); const b = l.getBoundingClientRect(); return { k: c.getAttribute("data-ann-statut"), t: l.querySelector("span").textContent, n: l.querySelector("b").textContent, h: Math.round(b.height) }; });');
@@ -102,7 +123,7 @@ const photo = async (pg, nom) => { const f = path.join(SORTIE, nom); await pg.sc
     await photo(pg, 'ext-retours-atelier.png');
     const lance = await clic(pg, '[data-atelier-lancer]'); await pg.waitForTimeout(400);
     const env = await pg.evaluate(() => window.__envoyes.filter((x) => x.action === 'atelierLancer'));
-    dit(g && lance && env.length === 1 && JSON.stringify(env[0].ids.slice().sort()) === JSON.stringify(['4100000002', '4100000003']) && env[0].confirme === true, 'B4 Republier ⇒ l’atelier ; « Lancer » envoie CES deux articles, confirmé (sa série, son toucher)', JSON.stringify({ g, lance, env }));
+    dit(g && lance && env.length === 1 && env[0].ids.length === 2 && JSON.stringify(env[0].ids.slice().sort()) === JSON.stringify(['4100000002', '4100000003']) && env[0].confirme === true, 'B4 Republier ⇒ l’atelier ; « Lancer » envoie CES deux articles, confirmé (sa série, son toucher)', JSON.stringify({ g, lance, env }));
     // Ventes → Retours
     await clic(pg, '[data-onglet-b="ventes"]');
     await clic(pg, '[data-ven-filtre="retours"]');
