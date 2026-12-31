@@ -84,6 +84,10 @@
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6 { flex: 1 1 0; min-width: 0; justify-content: flex-start; }
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6 > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .carte[data-grand] .vx6 .tete6.tete6 > .fermer { margin-left: auto; }
+    /* La pastille d'activité (vrm-pilule.js) reste sur la ligne du titre, ramenée à son anneau et sa photo (le texte : son aria-label et sa
+       fenêtre) ; le titre se coupe en « … » plutôt que de pousser la croix sur une autre ligne. */
+    .carte[data-grand] .vx6 .tete6.tete6 > h1 { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .pl { flex: none; } .carte[data-grand] .vx6 .tete6.tete6 > .pl :is(.pl-t, .pl-eta-c) { display: none; }
   }
   /* 31 déc. (audit #6) la carte de l'Accueil ne sort plus du cadre : son texte se coupe (« Bonjour, elle est toujours dispo… »). */
   .mz-fc { min-width: 0; } .mz-fc > span > small { display: block; overflow: hidden; text-overflow: ellipsis; }

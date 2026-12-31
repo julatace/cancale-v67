@@ -20,9 +20,10 @@ const path = require('path'), fs = require('fs');
 const B = __dirname, EXT = process.env.BANC_EXT || path.join(B, '..', '..', 'vinted-sync-extension');
 const lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 const GP = fs.readFileSync(path.join(B, 'grand-panneau.cjs'), 'utf8');
-const UIS = ['vrm-ui.js', 'vrm-mots.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-relier.js', 'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-tuto.js', 'vrm-mails-regles.js', 'vrm-mails.js', 'vrm-offres.js', 'vrm-accueil.js'];
+const UIS = ['vrm-ui.js', 'vrm-mots.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js', 'vrm-pages.js', 'vrm-relier.js', 'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-tuto.js', 'vrm-mails-regles.js', 'vrm-mails.js', 'vrm-offres.js', 'vrm-accueil.js', 'vrm-pilule.js', 'vrm-fav-auto.js'];
 const { ouvrir, LISTES } = new Function('require', 'BADGE', 'UI', 'LOGO', GP.slice(GP.indexOf('const MIN = 60000'), GP.indexOf('const lire = (pg)')) + '\nreturn { ouvrir, LISTES };')(
-  require('module').createRequire(path.join(B, 'x.cjs')), lire('vrm-badge.js'), "try { Object.defineProperty(navigator, 'language', { get: () => 'fr-FR' }); Object.defineProperty(navigator, 'languages', { get: () => ['fr'] }); } catch (_) {}\n" + UIS.filter((f) => fs.existsSync(path.join(EXT, f))).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
+  require('module').createRequire(path.join(B, 'x.cjs')), require('./_badge-source.cjs')(EXT),   // les feuilles du panneau ouvert (vrm-badge-css.js) puis vrm-badge.js
+  "try { Object.defineProperty(navigator, 'language', { get: () => 'fr-FR' }); Object.defineProperty(navigator, 'languages', { get: () => ['fr'] }); } catch (_) {}\n" + UIS.filter((f) => fs.existsSync(path.join(EXT, f))).map(lire).join('\n'), fs.readFileSync(path.join(EXT, 'logo-vrm-96.png')));
 
 let ok = 0, ko = 0;
 const dit = (bon, quoi, d) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${d !== undefined ? ' — ' + JSON.stringify(d).slice(0, 300) : ''}`); } };
