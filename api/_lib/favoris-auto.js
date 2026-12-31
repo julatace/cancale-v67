@@ -29,9 +29,11 @@ const ENVOI_FAIT=['envoye','incertain','reserve','verifie','ignore'];
 // (14 déc.) Un refus PASSAGER (`AUTO_ATTENTES` : onglet, compte, session, autorisation, plafond), rien d'écrit, reste toujours
 // reprenable : il n'use aucun essai (le favori expire à 72 h).
 export const reprenable=j=>j.etat==='annule'||j.auto===true&&j.etat==='ignore'&&j.ecrits===0&&AUTO_SAUTS_PASSAGERS.includes(j.raison)||j.etat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS);
-export function coupleDejaTraite(d,itemId,recipientId){
+export function coupleDejaTraite(d,itemId,recipientId,quand){
   const id=itemId+':'+recipientId;
-  return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>j.id===id&&!reprenable(j))||Array.isArray(g.traites?.[id]));   // (27 déc., revue) les archivés aussi
+  return Object.values(d?.groupes||{}).some(g=>(g.jobs||[]).some(j=>j.id===id&&!reprenable(j))||Array.isArray(g.traites?.[id])   // (27 déc., revue) les archivés aussi
+    // 29 déc. (« Sauter si déjà contacté pour CET article ») : un LOT proposé à cette personne après l'arrivée de ce favori couvrait CET article.
+    ||Number.isFinite(quand)&&(g.jobs||[]).some(j=>j.lot===true&&j.recipientId===recipientId&&j.etat==='envoye'&&(Number(j.traiteLe||j.envoyeLe)||0)>=quand));
 }
 // (14 déc., audit des automatismes — FAMINE) Un favori écarté au tour (paire vendue, plus en ligne, personne déjà en
 // conversation) n'allait qu'au journal : au tour suivant il revenait en tête (tri du plus ancien), et 5 écartés de suite
@@ -43,7 +45,8 @@ export const ECARTS_DEFINITIFS=['vendue','fermee','conversation_existante'],ECAR
 export const ECART_PASSAGER_MS=45*60000,ECARTS_MAX=500;
 export function ecarteAuto(d,itemId,recipientId,maintenant){
   const id=itemId+':'+recipientId;
-  return Object.values(d?.groupes||{}).some(g=>{const e=g?.auto?.ecartes?.[id];return !!e&&!(Number(e.jusqua)>0&&Number(e.jusqua)<=maintenant);});
+  // 29 déc. : un écart « conversation_existante » posé AVANT la règle « CET article » (sans `a`, jugé sur la personne) ne compte plus.
+  return Object.values(d?.groupes||{}).some(g=>{const e=g?.auto?.ecartes?.[id];return !!e&&!(e.raison==='conversation_existante'&&e.a!==1)&&!(Number(e.jusqua)>0&&Number(e.jusqua)<=maintenant);});
 }
 function noterEcarts(g,sauts,maintenant){
   let change=false;const e=g.auto.ecartes&&typeof g.auto.ecartes==='object'?g.auto.ecartes:{};
@@ -51,8 +54,8 @@ function noterEcarts(g,sauts,maintenant){
     if(!s?.cible?.itemId||!s.cible.recipientId)continue;
     const def=ECARTS_DEFINITIFS.includes(s.raison),pas=ECARTS_PASSAGERS.includes(s.raison);if(!def&&!pas)continue;
     const id=s.cible.itemId+':'+s.cible.recipientId,avant=e[id];
-    if(avant&&!avant.jusqua&&def)continue;
-    e[id]={raison:s.raison,at:maintenant,...(pas?{jusqua:maintenant+ECART_PASSAGER_MS}:{})};change=true;
+    if(avant&&!avant.jusqua&&def&&!(avant.raison==='conversation_existante'&&avant.a!==1))continue;   // 29 déc. : un écart d'avant la règle « CET article » est réécrit
+    e[id]={raison:s.raison,at:maintenant,...(s.raison==='conversation_existante'?{a:1}:{}),...(pas?{jusqua:maintenant+ECART_PASSAGER_MS}:{})};change=true;   // 29 déc. : `a` = jugé sur CET article (les écarts d'avant, sans `a`, ne comptent plus)
   }
   for(const [k,v] of Object.entries(e))if(!(maintenant-Number(v?.at)<AUTO_FAVORI_MAX_MS)){delete e[k];change=true;}
   const cles=Object.keys(e);if(cles.length>ECARTS_MAX){for(const k of cles.sort((a,b)=>Number(e[a].at)-Number(e[b].at)).slice(0,cles.length-ECARTS_MAX))delete e[k];change=true;}
@@ -175,12 +178,12 @@ export function trierFavorisAuto({lignes,d,owner,maintenant,resoudre}){
       //    qui fait encore SES 20 à 60 s d'attente et qui POURRA partir (identité prouvée, couple jamais traité, pas écarté, personne
       //    pas contactée) RETIENT les plus anciens : il part le premier, à la fin de son attente (60 s au plus). Rien n'est sauté.
       if(!plusRecentAttend){let c=null;try{c=resoudre(l.id);}catch{c=null;}
-        if(c&&!coupleDejaTraite(d,c.itemId,c.recipientId)&&!ecarteAuto(d,c.itemId,c.recipientId,maintenant)&&!contacteRecemment(d,c.recipientId,maintenant))plusRecentAttend={l,quand};}
+        if(c&&!coupleDejaTraite(d,c.itemId,c.recipientId,t)&&!ecarteAuto(d,c.itemId,c.recipientId,maintenant))plusRecentAttend={l,quand};}
       continue;
     }
     let cible;try{cible=resoudre(l.id);}catch{sauts.push({l,raison:'destinataire_non_prouve'});continue;}
-    if(coupleDejaTraite(d,cible.itemId,cible.recipientId)||ecarteAuto(d,cible.itemId,cible.recipientId,maintenant))continue;   // déjà fait, ou écarté (14 déc.) : rien à dire de neuf
-    if(contacteRecemment(d,cible.recipientId,maintenant)){sauts.push({l,cible,raison:'contacte_30j'});continue;}
+    if(coupleDejaTraite(d,cible.itemId,cible.recipientId,t)||ecarteAuto(d,cible.itemId,cible.recipientId,maintenant))continue;   // déjà fait, ou écarté (14 déc.) : rien à dire de neuf
+    // 29 déc. (Julien : « Sauter si déjà contacté pour CET article ») : plus de règle « contactée ces 30 jours » (tout article) — `coupleDejaTraite` juge CET article.
     if(plusRecentAttend)continue;                                    // plus ancien qu'un favori qui finit son attente : il attend son tour
     prets.push({l,cible});
   }
@@ -203,7 +206,7 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
   g.auto.journal=journal.slice(0,200);
   if(noterEcarts(g,sauts,maintenant))change=true;
   let ajoute=false,etat=e.etat,nouvelle=false;
-  const pret=e.etat==='libre'&&choisi&&!coupleDejaTraite(d,choisi.cible.itemId,choisi.cible.recipientId)&&!contacteRecemment(d,choisi.cible.recipientId,maintenant);
+  const pret=e.etat==='libre'&&choisi&&!coupleDejaTraite(d,choisi.cible.itemId,choisi.cible.recipientId);   // 29 déc. : CET article seulement (plus « contactée ces 30 jours »)
   // Un message est prêt, mais l'extension ne peut pas l'envoyer (onglet, compte,
   // version) : rien n'est posé (aucun essai gâché), et VRM DEMANDE le geste.
   if(pret&&extension&&extension.disponible!==true){etat='extension';nouvelle=noterDemande(g,DEMANDES_AUTO[extension.code]?extension.code:'extension_indisponible',maintenant);change=change||nouvelle;}
@@ -308,7 +311,7 @@ export function compterAVenir(d,owner,cibles,sauts,maintenant){
     const k=c.itemId+':'+c.recipientId;if(vus.has(k))continue;vus.add(k);
     const job=(d.groupes[owner]?.jobs||[]).find(x=>x.id===k);
     if(job&&job.auto&&['attente','reserve'].includes(job.etat)){n++;continue;}   // posé, pas encore parti : il reste à venir
-    if(coupleDejaTraite(d,c.itemId,c.recipientId)||ecarteAuto(d,c.itemId,c.recipientId,maintenant)||contacteRecemment(d,c.recipientId,maintenant))continue;
+    if(coupleDejaTraite(d,c.itemId,c.recipientId,t)||ecarteAuto(d,c.itemId,c.recipientId,maintenant))continue;
     n++;
   }
   return n;

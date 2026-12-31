@@ -243,14 +243,13 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null,plan
         //    « exclu » ; la liste pas relue ⇒ `lecture` arrête le tour (rien n'est ajouté, pas su ≠ personne).
         if(exAuto===undefined){const rx=await lecture(req,`app_data?owner=eq.${owner}&id=eq.vrm_crm_exclus&select=l:data->liste`);exAuto=normaliserExclus({liste:rx[0]?.l||[]}).liste;}
         if(membreVintedExclu(exAuto,uid,pr.cible.recipientId,pseudoFavori(pr.l))===true){sauts.push({...pr,raison:'exclu'});continue;}
-        // Une conversation avec cette personne (n'importe quel article) : jamais.
-        const n=Number(pr.cible.recipientId);if(!Number.isSafeInteger(n))continue;
+        // ⚠️ 29 déc. (Julien, carte de question : « Sauter si déjà contacté pour CET article ») : seule une conversation sur CET article
+        //    avec cette personne écarte le favori (la conversation relue, `transaction.item_id`) — plus « n'importe quel article », plus la
+        //    boîte ni l'archive (elles ne disent pas l'article). Au geste, l'extension relit la conversation de CET article (déjà écrite ⇒ rien).
+        const n=Number(pr.cible.recipientId),it=Number(pr.cible.itemId);if(!Number.isSafeInteger(n)||!Number.isSafeInteger(it))continue;
         if(lus>=5){encoreATrier=true;break;}lus++;
-        const dansBoite=await lecture(req,`app_data?owner=eq.${owner}&id=eq.harvest_${uid}_inbox&data->payload->conversations=cs.${encodeURIComponent(JSON.stringify([{opposite_user:{id:n}}]))}&select=id`);
-        const fil=await lecture(req,`app_data?owner=eq.${owner}&id=like.harvest_${uid}_conv_*&data->payload->conversation->opposite_user->>id=eq.${n}&select=id&limit=1`);
-        // (27 déc.) l'ARCHIVE aussi : au-delà des 300 plus récentes, une conversation avec cette personne n'est plus dans la boîte.
-        const archivee=dansBoite.length||fil.length?[]:await lecture(req,`app_data?owner=eq.${owner}&id=eq.harvest_${uid}_inbox_archive&data->conversations=cs.${encodeURIComponent(JSON.stringify([{opposite_user:{id:n}}]))}&select=id`);
-        if(dansBoite.length||fil.length||archivee.length){sauts.push({...pr,raison:'conversation_existante'});continue;}
+        const fil=await lecture(req,`app_data?owner=eq.${owner}&id=like.harvest_${uid}_conv_*&data->payload->conversation->opposite_user->>id=eq.${n}&data->payload->conversation->transaction->>item_id=eq.${it}&select=id&limit=1`);
+        if(fil.length){sauts.push({...pr,raison:'conversation_existante'});continue;}
         choisi=pr;break;
       }
     }

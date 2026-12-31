@@ -129,7 +129,8 @@ async function scenarios() {
   const neuf = () => { const b = faireBase(); global.fetch = b.fetch; return { b, call: appelant(handler, b) }; };
   const vendue = (id) => ({ id, is_closed: true, item_closing_action: 'sold' });
   const enVente = (id) => ({ id, is_closed: false, is_hidden: false, is_draft: false, is_reserved: false });
-  const lecturesBoite = (b) => b.etat.appels.filter((u) => u.searchParams.get('id') === `eq.harvest_${UID}_inbox` && u.searchParams.has('data->payload->conversations')).length;
+  // 29 déc. (Julien : « Sauter si déjà contacté pour CET article ») : la recherche est celle du fil de CET article (`conv_*`), plus la boîte.
+  const lecturesBoite = (b) => b.etat.appels.filter((u) => /_conv_/.test(u.searchParams.get('id') || '') && u.searchParams.has('data->payload->conversation->transaction->>item_id')).length;
   try {
     console.log('F1. Famine : des favoris anciens toujours écartés ne cachent plus les suivants');
     // 5.818 (27 déc.) : le tri part du plus RÉCENT ⇒ les écartés sont mis en tête par leur date (récents), le valide derrière (ancien).
@@ -145,6 +146,7 @@ async function scenarios() {
     { horloge = T0; const { b, call } = neuf(); await allumer(call); horloge = T0 + 71 * H;
       const favoris = [201, 202, 203, 204, 205].map((p, i) => ['c' + i, p, 101 + i, 2 * H + i * MIN]).concat([['ok', 206, 106, 70 * H]]);
       monde(b, { maintenant: horloge, favoris, boite: [201, 202, 203, 204, 205].map((p, i) => ({ id: 50 + i, opposite_user: { id: p } })) });
+      [201, 202, 203, 204, 205].forEach((p, i) => b.poser(`harvest_${UID}_conv_${50 + i}`, { payload: { conversation: { id: 50 + i, opposite_user: { id: p }, transaction: { item_id: 101 + i } } } }));   // 29 déc. : une conversation sur CET article
       const t = []; for (let k = 0; k < 3; k++) { t.push(await call('auto', { extension: { disponible: true } })); horloge += 5 * MIN; }
       const pose = t.findIndex((x) => x.body && x.body.ajoute === true);
       const s = await call('suivant');
