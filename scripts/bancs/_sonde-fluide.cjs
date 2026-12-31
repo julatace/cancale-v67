@@ -16,12 +16,13 @@ const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'
   await o.pg.goto(`http://localhost:${P.PORT}/?tab=${process.env.DEPART || 'journee'}`, { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(12000);
   await s.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU || 4) });
   const barre = W < 600 ? '[data-n-onglets]' : '[data-n-laterale]';
-  for (const id of process.argv[3].split(',')) {
+  for (const id of process.argv[3].split(process.env.CLIC ? '|' : ',')) {
     const t0 = Date.now();
-    const tracer = process.env.TRACE && id === process.argv[3].split(',').slice(-1)[0];
+    const tracer = process.env.TRACE && id === process.argv[3].split(process.env.CLIC ? '|' : ',').slice(-1)[0];
     if (tracer) await nav.startTracing(o.pg, { path: process.env.TRACE, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing'] });
-    const clic = (W < 600 ? o.pg.locator(`${barre} [data-nav-entree="${id}"]`).first().tap({ timeout: 5000 }) : o.pg.locator(`${barre} [data-nav-entree="${id}"]`).first().click({ timeout: 5000 })).catch((e) => console.log('clic', id, e.message));
-    for (const ms of (process.env.INSTANTS || '30,120,300,600,1200,2500').split(',').map(Number)) { const r = ms - (Date.now() - t0); if (r > 0) await o.pg.waitForTimeout(r); await o.pg.screenshot({ path: path.join(process.argv[2], `${id}-${String(ms).padStart(4, '0')}.png`) }).catch(() => {}); }
+    const loc = process.env.CLIC ? o.pg.locator(id).first() : o.pg.locator(`${barre} [data-nav-entree="${id}"]`).first();   // CLIC=1 : les arguments sont des sélecteurs (une feuille qui s'ouvre)
+    const clic = (W < 600 ? loc.tap({ timeout: 5000 }) : loc.click({ timeout: 5000 })).catch((e) => console.log('clic', id, e.message));
+    for (const ms of (process.env.INSTANTS || '30,120,300,600,1200,2500').split(',').map(Number)) { const r = ms - (Date.now() - t0); if (r > 0) await o.pg.waitForTimeout(r); await o.pg.screenshot({ path: path.join(process.argv[2], `${process.env.CLIC ? "feuille" : id}-${String(ms).padStart(4, '0')}.png`) }).catch(() => {}); }
     await clic; await o.pg.waitForTimeout(1500);
     if (tracer) await nav.stopTracing();
     console.log(id, JSON.stringify(await o.pg.evaluate(() => { const x = window.__ev; window.__ev = []; return x; })));

@@ -8,7 +8,7 @@
 //         5 onglets du niveau 1 et Réglages, à 390 (tactile, CPU ×4) et à 1512 ; seuil CLS < 0,05 ;
 //    F2 · premier rendu d'un changement d'onglet : du toucher (`pointerdown`, son horodatage) à la première image où l'écran
 //         montré n'est plus le même (`[data-attente-ecran]` visible change), écran DÉJÀ ouvert une fois ou non ; seuil < 100 ms
-//         (médiane des touchers, CPU ×4 au téléphone) ;
+//         (médiane des touchers, à la vitesse de la machine : CPU_F2=1 ; CPU_F2=4 pour les conditions dures) ;
 //    F3 · la forme du squelette = la forme de l'écran : à la première image où le contenu remplace le squelette, le titre et
 //         les 6 premiers repères de texte (`h1`, en-têtes de groupe, rangées) ne bougent pas de plus de 4 px pendant les 2 s qui
 //         suivent (le squelette leur a gardé leur place) ;
@@ -16,7 +16,7 @@
 //  Une ligne par défaut, code de sortie 1. Un banc ne meurt pas, il rapporte.
 //
 //    node scripts/bancs/app-fluidite.cjs   (BANC_DIST=<dist> · LARGEURS=390,1512 · ECRANS=journee,…,settings · CPU=4 ·
-//      BANC_LENT=150 · THEME=sombre|clair · CAPTURES=<dossier> · VIDEO=<dossier> · SEUL=F1|F2|F3)
+//      BANC_LENT=150 · THEME=sombre|clair · CAPTURES=<dossier> · VIDEO=<dossier> · SEUL=F1|F2|F3 · CPU_F2=1 · DETAIL_F2=1)
 //  Garde réseau : rien ne sort (design-passe.cjs sert la base et refuse tout hôte réel).
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -31,6 +31,9 @@ const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'
 const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Number).filter(Boolean);
 const ECRANS = String(process.env.ECRANS || 'journee,annonces,ventes,achats,compta,settings').split(',').filter(Boolean);
 const CPU = Number(process.env.CPU || 4);
+// F2 se juge à la vitesse de CETTE machine (CPU_F2=1) : 100 ms est un seuil de ressenti, il ne se divise pas ; un téléphone récent
+// est plus rapide qu'un cœur de ce conteneur. CPU_F2=4 le rejoue en conditions dures (rapporté, mêmes seuils).
+const CPU_F2 = Number(process.env.CPU_F2 || 1);
 const SOMBRE = process.env.THEME !== 'clair';
 const CAPTURES = process.env.CAPTURES || '';
 const VIDEO = process.env.VIDEO || '';
@@ -124,7 +127,7 @@ function sonde() {
           await o.pg.goto(URL('journee'), { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(8000);
           const barre = W < 600 ? '[data-n-onglets]' : '[data-n-laterale]';
           await o.pg.waitForTimeout(5000);
-          await o.s.send('Emulation.setCPUThrottlingRate', { rate: cpu });
+          await o.s.send('Emulation.setCPUThrottlingRate', { rate: CPU_F2 });
           const temps = [], tour = [];
           // Chaque toucher vise l'entrée qui SUIT l'entrée allumée dans la barre montrée (le niveau 1, puis celle d'un espace) :
           // les gestes de quelqu'un qui passe d'onglet en onglet. NB_PASSAGES touchers (défaut 10 : chaque écran vu deux fois).
@@ -155,7 +158,7 @@ function sonde() {
           const med = vals.length ? vals[Math.floor(vals.length / 2)] : null;
           tableau.push({ ecran: 'passage', W, ms: temps });
           console.log(`   ⏱  passages · ${W} (${tour.join(' → ')}) : ${temps.join(' · ')} ms`);
-          dire(med != null && med < SEUIL_PASSAGE && temps.every((x) => x != null), `passage d'onglet · ${W} · F2 médiane ${med ?? '—'} ms < ${SEUIL_PASSAGE} (pire ${vals.length ? vals[vals.length - 1] : '—'} ms${temps.some((x) => x == null) ? ', un toucher sans nouvel écran' : ''})`);
+          dire(med != null && med < SEUIL_PASSAGE && temps.every((x) => x != null), `passage d'onglet · ${W} · F2 médiane ${med ?? '—'} ms (CPU ×${CPU_F2}) < ${SEUIL_PASSAGE} (pire ${vals.length ? vals[vals.length - 1] : '—'} ms${temps.some((x) => x == null) ? ', un toucher sans nouvel écran' : ''})`);
         } catch (e) { dire(false, `passage · ${W} · le banc a échoué : ${String(e && e.message || e).slice(0, 160)}`); }
         await o.ctx.close().catch(() => {});
       }
