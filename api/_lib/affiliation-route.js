@@ -276,7 +276,9 @@ async function lireVirements(deps) {
   const createurs = la.corps.installe === false ? [] : (la.corps.partenaires || []);
   const parrains = lv.corps.installe === false ? [] : (lv.corps.parrains || []);
   const ibans = new Map(ib.ok ? ib.lignes.map((x) => [String(x.beneficiaire), x]) : []);
-  const v = virementsDuMois({ createurs, parrains, ibans, mois: moisParisDe(Date.now()) });
+  // (31 déc.) Le seuil RÉGLÉ dans l'Administration (celui du virement automatique), pas le défaut.
+  const seuil = la.corps.seuilCentimes;
+  const v = virementsDuMois({ createurs, parrains, ibans, mois: moisParisDe(Date.now()), ...(Number.isInteger(seuil) && seuil > 0 ? { seuilCentimes: seuil } : {}) });
   Object.defineProperty(v, '_createurs', { value: createurs, enumerable: false });
   return v;
 }

@@ -9,6 +9,7 @@
 //   D deux touchers simultanés sur « Payer » : UNE seule page de paiement ouverte ; un nouvel essai dans la même minute rend une page
 //     encore ouverte, jamais une page expirée ;
 //   F « Payé » d'un créateur : daté au jour de PARIS ; deux fois au même instant ⇒ un seul versement ; un vrai 2e versement passe ;
+//   G le seuil réglé dans l'Administration est celui de la liste des virements.
 // AUDIT_RACINE=<arbre> : le même audit sur un autre arbre (le code d'avant ⇒ rouge).
 'use strict';
 const path = require('path');
@@ -169,6 +170,13 @@ const figer = (ms) => { global.Date = class extends VraiDate { constructor(...a)
     dit(c.code === 200 && versements.length === 2, 'F3 un vrai second versement du même mois (même montant) passe', `${c.code} ${JSON.stringify(c.corps)}`);
     const d = await P.actionAdmin({ action: 'verse', id: CREA, mois: '2026-10', centimes: 1000, le: '2026-12-15' }), e = await P.actionAdmin({ action: 'verse', id: CREA, mois: '2026-10', centimes: 1000, le: '2026-12-15' });
     dit(d.http === 200 && e.http === 200 && versements.length === 4, 'F4 « Versé » noté à la main deux fois de suite, exprès : les deux restent', `${d.http} ${e.http}`);
+  });
+
+  await essaie('G', async () => {
+    poserBase(); seuil = 10000;
+    const v = await aff('GET', null, { quoi: 'virements' });
+    const l = v.corps || {};
+    dit(v.code === 200 && l.seuilCentimes === 10000 && Array.isArray(l.aPayer) && l.aPayer.length === 0, 'G1 seuil réglé à 100 € : 60 € ne sont pas « à payer »', `${v.code} ${JSON.stringify(l).slice(0, 200)}`);
   });
 
   global.Date = VraiDate;
