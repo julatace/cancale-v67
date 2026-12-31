@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (31 déc., v18-retrait — Julien : « juste le code… je ne savais pas où aller, pas de QR ») La carte à retirer : transporteur et article du colis réuni ; sinon « Transporteur pas su » et « Ouvrir dans Vinted ».
+  { id: 'retrait-ouvrir-vinted', date: '2026-12-31', titre: 'Colis à retirer : où aller, le QR', phrase: 'Sans QR reçu, « Ouvrir dans Vinted » mène au tien.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-ouvrir-vinted]' },
   // (31 déc., v18-relier-ext) Relier un achat à un article, aussi dans le panneau de l'extension (le compte de l'onglet).
   { id: 'relier-panneau-extension', date: '2026-12-31', titre: 'Relier aussi dans l’extension', phrase: 'Achats à gauche, articles à droite, puis « Oui ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (30 déc., lancement) Paramètres rangés : E-mails a sa catégorie, Argent et factures, le parcours Vinted Pro, la boîte e-mail

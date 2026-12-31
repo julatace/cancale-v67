@@ -6086,7 +6086,8 @@ const fusionLignesMemeSuivi = (m, s, { ici = null } = {}) => {
   const nDeS = sansN && aUnN(s) ? s.suivi : '';
   const tDeS = sansT && s.carrier && s.carrier !== 'autre' ? s.carrier : '';
   const suivisAutres = [...new Set([...(m.suivisAutres || []), ...(s.suivisAutres || []), s.suivi && s.suivi !== m.suivi && s.suivi !== nDeS ? s.suivi : ''].filter(Boolean))];
-  return { ...m, ...(nDeS ? { suivi: nDeS } : {}), ...(tDeS ? { carrier: tDeS } : {}), lieu: lieuF || null, codesLus,
+  if (nDeS || tDeS) m = { ...m, ...(nDeS ? { suivi: nDeS } : {}), ...(tDeS ? { carrier: tDeS } : {}) };
+  return { ...m, lieu: lieuF || null, codesLus,
     // (28 déc., mailpreuve) L'e-mail du code suit le code : celui de la moitié qui le donne (jamais l'e-mail d'un autre code).
     emailCode: codeRetrait(src.code) ? (src.emailCode || null) : null,
     code: src.code || null, ...(artTitle ? { artTitle } : {}), ...(suivisAutres.length ? { suivisAutres } : {}), code2: src.code2 || (memeCode ? autre.code2 : null) || null,

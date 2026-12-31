@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'retrait-ouvrir-vinted': {
+    en: ['Parcels to pick up: where, the QR', 'No QR received? “Open in Vinted” leads to yours.'],
+    es: ['Paquetes por recoger: dónde, el QR', '¿Sin QR? «Abrir en Vinted» lleva al tuyo.'],
+    it: ['Pacchi da ritirare: dove, il QR', 'Nessun QR? «Apri in Vinted» porta al tuo.'],
+    de: ['Abzuholende Pakete: wo, der QR', 'Kein QR erhalten? „In Vinted öffnen“ führt zu deinem.'],
+  },
   'relier-panneau-extension': {
     en: ['Link in the extension too', 'Purchases on the left, items on the right, then “Yes”.'],
     es: ['Vincula también en la extensión', 'Compras a la izquierda, artículos a la derecha y luego «Sí».'],
