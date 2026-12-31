@@ -141,12 +141,14 @@ async function brancher(ctx, journal, scenario = 'coupe') {
       const x = new URL(u); x.searchParams.set('select', 'id');
       const vises = new Set(servir(ROWS, x.toString(), {}).body.map((r) => r.id));
       let corps = {}; try { corps = JSON.parse(req.postData() || '{}'); } catch (_) {}
-      for (const r of ROWS) if (vises.has(r.id) && corps.data !== undefined) { if (process.env.DEBUG_ECRITS) { try { const av = r.data || {}; const ks = [...new Set([...Object.keys(av), ...Object.keys(corps.data)])].filter((k) => JSON.stringify(av[k]) !== JSON.stringify(corps.data[k])); console.log('     ÉCRIT ' + r.id + ' (' + journal.phase + ') clés changées : ' + ks.join(', ').slice(0, 300)); } catch (_) {} } r.data = corps.data; r.meta = meta(corps.data); }
-      return fini(json(route, [...vises].map((id) => ({ id }))));
+      for (const r of ROWS) if (vises.has(r.id) && corps.data !== undefined) { if (process.env.DEBUG_ECRITS) { try { const av = r.data || {}; const ks = [...new Set([...Object.keys(av), ...Object.keys(corps.data)])].filter((k) => JSON.stringify(av[k]) !== JSON.stringify(corps.data[k])); console.log('     ÉCRIT ' + r.id + ' (' + journal.phase + ') clés changées : ' + ks.join(', ').slice(0, 300)); } catch (_) {} } r.data = corps.data; r.meta = meta(corps.data); if (typeof corps.updated_at === 'string') r.updated_at = corps.updated_at; }
+      // (31 déc., données) Comme PostgREST : `updated_at` envoyé est posé, et rendu (`select=id,updated_at`) — sinon la sonde
+      // de `main` prenait l'écriture de CET onglet pour celle d'un autre appareil et relisait la ligne entière (une fiction).
+      return fini(json(route, [...vises].map((id) => ({ id, updated_at: (ROWS.find((r) => r.id === id) || {}).updated_at }))));
     }
     if (m === 'POST' && /\/rest\/v1\/app_data/.test(u)) {
       let corps = []; try { corps = JSON.parse(req.postData() || '[]'); } catch (_) {}
-      for (const nv of [].concat(corps)) { if (!nv || !nv.id) continue; const ex = ROWS.find((r) => r.id === nv.id); if (ex) { ex.data = nv.data; ex.meta = meta(nv.data); } else ROWS.push(ligne(nv.id, nv.data)); }
+      for (const nv of [].concat(corps)) { if (!nv || !nv.id) continue; const ex = ROWS.find((r) => r.id === nv.id); if (ex) { ex.data = nv.data; ex.meta = meta(nv.data); if (typeof nv.updated_at === 'string') ex.updated_at = nv.updated_at; } else { const l = ligne(nv.id, nv.data); if (typeof nv.updated_at === 'string') l.updated_at = nv.updated_at; ROWS.push(l); } }
       return fini(json(route, []));
     }
     if (m !== 'GET') return fini(json(route, []));
