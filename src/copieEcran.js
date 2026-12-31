@@ -331,7 +331,12 @@ function copierElague(src, coupe, marquer = null) {
     // (25 nov., régressions — captures iPhone de Julien) `vrm-skeleton` : l'attente d'un morceau (src/Chargement.jsx, trois rangées
     // grises) n'est pas une brique `.n-os` : la copie la gardait, et la rouvrait ensuite sous « Personnaliser » à chaque ouverture.
     if (c.hasAttribute('data-copie-exclure') || c.hasAttribute('data-copie-ecran') || c.classList.contains('vrm-sq-barre') || c.classList.contains('n-os') || c.classList.contains('vrm-skeleton')) continue;
-    if (coupe(c)) continue;
+    if (coupe(c)) {
+      // (31 déc., v19) Un bloc CACHÉ (`display: none`) laisse son ombre, vide : des règles visent son frère (`.vrm-achats-pr ~ .av3-v4`,
+      // 12 px au lieu de 28) — retiré, la copie d'Achats était 16 px plus basse que l'écran, qui remontait en prenant sa place.
+      if (c.localName !== 'img' && estCache(c)) { const o = c.cloneNode(false); o.removeAttribute('src'); o.setAttribute('style', 'display:none'); dst.appendChild(o); }
+      continue;
+    }
     // `data-copie-vide` : la BOÎTE est gardée (rien ne bouge), pas son texte — une heure relative (« Mis à jour à l'instant »)
     // copiée il y a 5 h se contredisait avec la mention de la copie (« Mis à jour il y a 5 h »), capture de Julien, Annonces.
     if (c.hasAttribute('data-copie-vide')) { dst.appendChild(c.cloneNode(false)); continue; }
@@ -342,6 +347,7 @@ function copierElague(src, coupe, marquer = null) {
 export function remettreDefilements(racine) {
   try { for (const e of racine.querySelectorAll('[data-defile-x]')) { const x = Number(e.getAttribute('data-defile-x')); if (x > 0) e.scrollLeft = x; } } catch (_) {}
 }
+const estCache = (el) => { try { return getComputedStyle(el).display === 'none'; } catch (_) { return false; } };
 const cacheParStyle = (el, r) => r.width === 0 && r.height === 0 && getComputedStyle(el).display === 'none';
 // La page est-elle tout en haut ? (la copie de la COQUE n'est prise qu'ainsi : peinte avant l'app, elle l'est en haut)
 export function pageEnHaut(racine) {

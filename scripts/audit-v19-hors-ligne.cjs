@@ -77,9 +77,9 @@ const REGLES = {
   },
 };
 const MUTATIONS = [
-  ['calme', 'horsLigneRegle.js', "if (enVol || !pret(el))", "if (!pret(el))", 'les lectures en vol ne comptent plus'],
-  ['calme', 'horsLigneRegle.js', "if (enVol || !pret(el))", "if (enVol)", 'le gris ne retient plus'],
-  ['calme', 'horsLigneRegle.js', "const bouge = () => { if (fini) return; clearTimeout(t); t = setTimeout(voir, calmeMs); };", "let une = 0; const bouge = () => { if (fini || une++) return; t = setTimeout(voir, calmeMs); };", 'un changement ne relance plus l’attente'],
+  ['calme', 'horsLigneRegle.js', "enVol > 0 || !pret(el)", "!pret(el)", 'les lectures en vol ne comptent plus'],
+  ['calme', 'horsLigneRegle.js', "enVol > 0 || !pret(el)", "enVol > 0", 'le gris ne retient plus'],
+  ['calme', 'horsLigneRegle.js', "const bouge = () => { if (fini) return; n++; clearTimeout(t); t = setTimeout(voir, calmeMs); };", "let une = 0; const bouge = () => { if (fini || une++) return; t = setTimeout(voir, calmeMs); };", 'un changement ne relance plus l’attente'],
   ['calme', 'horsLigneRegle.js', "const borne = setTimeout(conclure, plafondMs);", "const borne = 0;", 'plus de plafond'],
   ['heure', 'horsLigneRegle.js', "Math.min(...ts)", "Math.max(...ts)", 'l’heure la plus fraîche'],
   ['heure', 'horsLigneRegle.js', "o.uid === uid && ", "", 'l’heure de n’importe qui'],

@@ -95,7 +95,7 @@ async function brancher(ctx, etat) {
 const FILMEUR = () => {
   const F = window.__film = { t0: performance.now(), ech: [], cls: 0, decal: [], n: 0 };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { F.cls += e.value; if (e.value > 0.002) F.decal.push([Math.round(e.startTime), +e.value.toFixed(3), (e.sources || []).slice(0, 2).map((s) => { const n = s.node; return n && n.nodeType === 1 ? (n.localName + '.' + String(n.className && n.className.baseVal === undefined ? n.className : '').split(' ').slice(0, 2).join('.')) : '?'; }).join(' | ')]); } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
-  const MENTION = /hors ligne|hors connexion|injoignable|pas pu lire|pas pu relire|réessayer|pas à jour|vérifie ta connexion|indisponible|vu à \d|mise à jour…|mis à jour|dernier état/i;
+  const MENTION = /hors ligne|hors connexion|injoignable|pas pu lire|pas pu relire|réessayer|pas à jour|vérifie ta connexion|indisponible|vu à \d\d:\d\d$|mise à jour…|mis à jour|dernier état/i;
   const vis = (e) => { try { return e.checkVisibility ? e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : true; } catch (_) { return true; } };
   const prendre = () => {
     if (!document.body) return;
@@ -164,7 +164,7 @@ function juger(T, nom, r, enLigne, { mention = true } = {}) {
 
 async function main() {
   await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); });
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-dev-shm-usage'] });
   try {
     for (const W of TAILLES) {
       const T = W < 600 ? '📱 390' : '🖥️ ' + W;
@@ -181,7 +181,7 @@ async function main() {
         for (let i = 0; i < 40 && !(await lireCoffrePage(pg, UID, 'vrm_hl_photo_' + UID)); i++) await pg.waitForTimeout(500);
         // EN LIGNE : chaque écran, deux passages (le second est ce que le vendeur a vu en dernier).
         const vu = {};
-        for (const e of ECRANS) { await aller(pg, e.aller); await pg.waitForTimeout(6000); const f = await pg.evaluate(() => { window.__film.debut(); window.__film.prendre(); return window.__film.ech[0]; }); vu[e.nom] = f.lignes; await pg.screenshot({ path: path.join(SHOTS, `${W}-en-ligne-${e.nom}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}); if (f.os) console.log('    (encore', f.os, 'briques en ligne sur', e.nom + ')'); }
+        for (const tour of [1, 2]) for (const e of ECRANS) { await aller(pg, e.aller); await pg.waitForTimeout(6000); const f = await pg.evaluate(() => { window.__film.debut(); window.__film.prendre(); return window.__film.ech[0]; }); vu[e.nom] = f.lignes; await pg.screenshot({ path: path.join(SHOTS, `${W}-en-ligne-${e.nom}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}); if (f.os) console.log('    (encore', f.os, 'briques en ligne sur', e.nom + ')'); }
         // L'écran vrai de chaque onglet range sa copie : la page en haut, un instant au repos.
         const pretSW = () => pg.evaluate(async () => { const c = await caches.open('vrm-shell-v6'); const r = await c.match('/'); if (!r) return false; const n = (await (await fetch('/hors-ligne-assets.json')).json()).fichiers || []; let ok = 0; for (const f of n) if (await c.match(f)) ok++; return ok >= n.length * 0.98; }).catch(() => false);
         let p = false; for (let i = 0; i < 80 && !(p = await pretSW()); i++) await pg.waitForTimeout(500); if (!p) console.log('    (morceaux pas tous rangés par le service worker)');

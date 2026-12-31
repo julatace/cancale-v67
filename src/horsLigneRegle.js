@@ -21,7 +21,7 @@
 //  6. AUTRE COMPTE OU DÉCONNEXION : tout ce qui précède est effacé (`wipeLocalData`), et une réponse encore en route n'est plus gardée.
 // ════════════════════════════════════════════════════════════════════════════
 
-export const CALME_MS = 350;            // rien n'a bougé dans l'écran, et rien n'est en lecture, depuis ce temps
+export const CALME_MS = 450;            // rien n'a bougé dans l'écran, et rien n'est en lecture, depuis ce temps
 export const PLAFOND_CALME_MS = 8000;   // un écran qui ne se calme jamais (une horloge, une animation) s'ouvre quand même
 export const EVT_RETOUR = 'vrm:retour-reseau';
 
@@ -37,11 +37,14 @@ export function lectureCommence() {
 // Appelle `fait` UNE fois, quand `el` est montrable, qu'aucune lecture n'est en vol et que rien n'y a changé depuis CALME_MS.
 // `pret(el)` : l'écran a-t-il quelque chose à montrer, sans brique grise ? Au plafond, `fait` est appelé quand même. Rend l'arrêt.
 export function quandCalme(el, fait, { pret = () => true, calmeMs = CALME_MS, plafondMs = PLAFOND_CALME_MS, Observateur = (typeof MutationObserver !== 'undefined' ? MutationObserver : null) } = {}) {
-  let fini = false, t = 0, obs = null;
+  let fini = false, t = 0, obs = null, n = 0;
   const arreter = () => { fini = true; clearTimeout(t); clearTimeout(borne); ecoutes.delete(bouge); try { if (obs) obs.disconnect(); } catch (_) {} };
   const conclure = () => { if (fini) return; arreter(); fait(); };
-  const voir = () => { if (fini) return; if (enVol || !pret(el)) { t = setTimeout(voir, calmeMs); return; } conclure(); };
-  const bouge = () => { if (fini) return; clearTimeout(t); t = setTimeout(voir, calmeMs); };
+  const occupe = () => enVol > 0 || !pret(el);
+  // Calme ET le fil libre : un calcul en tranches (React) laisse des trous plus longs que `calmeMs` sur un téléphone lent.
+  const auRepos = (f) => { try { if (typeof requestIdleCallback === 'function') { requestIdleCallback(f); return; } } catch (_) {} f(); };
+  const voir = () => { if (fini) return; if (occupe()) { t = setTimeout(voir, calmeMs); return; } const n0 = n; auRepos(() => { if (!fini && n === n0) { if (occupe()) bouge(); else conclure(); } }); };
+  const bouge = () => { if (fini) return; n++; clearTimeout(t); t = setTimeout(voir, calmeMs); };
   const borne = setTimeout(conclure, plafondMs);
   ecoutes.add(bouge);
   try { if (Observateur && el) { obs = new Observateur(bouge); obs.observe(el, { subtree: true, childList: true, characterData: true }); } } catch (_) {}

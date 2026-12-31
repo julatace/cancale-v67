@@ -6742,7 +6742,8 @@ const fileNonVideHL = () => { const f = lireFile(localStorage, AUTH.user?.id); r
 if (typeof window !== 'undefined') {
   window.addEventListener('online', () => rejouerGestesBientot(1500));
   // La porte « hors ligne à froid » se lève (vérifiée au retour du réseau) : les gestes partent.
-  try { suivreHorsLigne((v) => { if (!v) rejouerGestesBientot(800); signalerGestesHL(); if (v && v.cause === 'base') noterPanneBase(true); else if (!v) noterPanneBase(false); }); } catch (_) {}
+  let enPanneBase = false;   // la panne finit quand LA BASE répond (src/PorteConfidentialite.jsx), pas à chaque vérification réussie
+  try { suivreHorsLigne((v) => { if (!v) rejouerGestesBientot(800); signalerGestesHL(); if (v && v.cause === 'base') { enPanneBase = true; noterPanneBase(true); } else if (!v && enPanneBase) { enPanneBase = false; noterPanneBase(false); } }); } catch (_) {}
   // (31 déc., v19) LE RETOUR DU RÉSEAU, EN PLACE (src/horsLigneRegle.js §5) : les mêmes relectures qu'un retour au premier plan (la
   // ligne `main`, la veille des lignes changées, les sites, la file d'envoi) — l'écran n'est ni rechargé ni remonté.
   window.addEventListener(EVT_RETOUR, () => {
@@ -33140,7 +33141,7 @@ function CaptureCopie({ uid, ecran }) {
       if (t && now - depuis >= CAPTURE_ATTENTE_MAX_MS) return;   // déjà prévue, et assez attendu : on ne la repousse plus
       if (t) clearTimeout(t); t = setTimeout(auRepos, Math.min(ms, Math.max(0, depuis + CAPTURE_ATTENTE_MAX_MS - now)));
     };
-    bientot(4000);   // (30 nov., copie fraîche) 4 s après l'écran montré, puis 2,5 s de calme : pas au milieu de son remplissage
+    bientot(1500);   // (31 déc., v19) 1,5 s après l'écran montré (4 s avant : un onglet regardé 5 s n'avait AUCUNE copie, et se rouvrait sans réseau sur des blocs gris) ; tant qu'il se remplit, chaque changement repousse de 2,5 s
     let obs = null;
     try { const r = racine(); if (r) { obs = new MutationObserver(() => bientot()); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
     const cache = () => { if (document.visibilityState === 'hidden') prendre(true); };

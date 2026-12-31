@@ -102,6 +102,8 @@ export function photosEnRoute(el) {
   } catch (_) {}
   return false;
 }
+// (31 déc., v19) Un compteur d'onglet encore SANS nombre (« À retirer » puis « À retirer 3 ») : l'écran n'est pas posé.
+export const compteurVide = (el) => { try { return [...el.querySelectorAll('.n-v3-compteur-n')].some((b) => !b.textContent.trim() && b.getClientRects().length > 0); } catch (_) { return false; } };
 // (29 nov., vitesse-4) Un hôte VIDE (l'écran vrai pas encore rendu : monté à l'instant, ou son morceau de code encore en
 // route) n'est pas « peint » : rien n'y attend, mais rien n'y est encore. Sa hauteur de contenu le dit (l'hôte caché a une
 // hauteur nulle, `scrollHeight` mesure ce qu'il porte).
@@ -274,7 +276,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   React.useEffect(() => {
     if (!horsLigne || ouvert || calme || !enfants) return undefined;
     const el = hoteVrai.current; if (!el) { setCalme(true); return undefined; }
-    return quandCalme(el, () => setCalme(true), { plafondMs: PLAFOND_CALME_MS, pret: (x) => hoteMontrable(x) && !attenteDansPremierEcran(x) });
+    return quandCalme(el, () => setCalme(true), { plafondMs: PLAFOND_CALME_MS, pret: (x) => hoteMontrable(x) && !attenteDansPremierEcran(x) && !compteurVide(x) });
   }, [horsLigne, ouvert, calme, enfants]);
   const pose = horsLigne ? calme : null;
   const visible = !garde && enfants && (ouvert || (pose !== null ? pose || (touchee > 0 && hotePlein) : false) || (pose === null && ((touchee > 0 && hotePlein && (tout || touchee > 1)) || (baseKO && !instantane && hotePlein) || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein))));

@@ -37,7 +37,7 @@ export function LigneReseau({ uid = '', etat = 'hors', texte = '', action = null
   const d = hors ? texteDonnees(uid) : null;
   const ligne = (
     <div className="vrm-lr" role="status" aria-live="polite" data-etat-reseau={etat} style={{ '--lr-barre': barreConnue() + 'px', left: x || undefined }}
-      {...(hors ? { 'data-hors-ligne-badge': '', 'data-hors-ligne-vu': d.heure || undefined } : {})} {...(attrs || {})}>
+      {...(hors ? { 'data-hors-ligne-badge': '', 'data-hors-ligne-vu': d.heure || undefined, title: d.heure && !dansLaCopie ? tr('horsligne.badge.vuA', { heure: d.heure }) : undefined } : {})} {...(attrs || {})}>
       {hors ? <svg className="vrm-lr-ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8a15 15 0 0 0-11.3-3.8M16.9 11.3A10 10 0 0 1 19 12.9M5 12.9a10 10 0 0 1 5.2-2.7M12 20h.01"/></svg> : null}
       <span className="vrm-lr-texte">{hors ? [tr('horsligne.badge'), d.texte].filter(Boolean).join(' · ') : texte}</span>
       {action ? <button type="button" className="vrm-lr-geste" onClick={action.onClick} {...(action.attrs || {})}>{action.libelle}</button> : null}
