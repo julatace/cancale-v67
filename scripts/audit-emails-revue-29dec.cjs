@@ -203,7 +203,7 @@ const imp = (f) => import(pathToFileURL(path.join(R, f)).href);
     const off = inb.slice(inb.indexOf("LE MONTANT DE L'OFFRE") > 0 ? inb.indexOf('const montant = (textAll.match(/offre') : 0);
     verifie('E2 (#38) plus de repli « premier € du message » pour une offre', !/\|\| \(textAll\.match\(\/\(\\d\+\[,\.\]\?\\d\*\)\\s\*€\/\) \|\| \[\]\)\[1\]/.test(inb));
     const bx = sansCommentaires(lire('src/BoiteEmails.jsx')).replace(/\s+/g, ' ');
-    verifie('E3 (#41) liste vide : la rubrique avant le compte', /aVerif && !rubrique \? 'rien-a-verifier' : rubrique \? 'rubrique-vide' : adresse \? 'compte-vide'/.test(bx));
+    verifie('E3 (#41) liste vide : la rubrique avant le compte', /aVerif && !rubrique && !tri \? 'rien-a-verifier' : rubrique \|\| tri \? 'rubrique-vide' : adresse \? 'compte-vide'/.test(bx));
     verifie('E4 (#44) plus de point sur « Comptes à relier »', !/n-mail-arelier-point/.test(bx));
     verifie('E5 (#52) « Tout marquer lu » remet le compteur des non-lus à ce qui reste', /setToutLuJusqua\(pages\.dernierAt\)/.test(bx));
   }
