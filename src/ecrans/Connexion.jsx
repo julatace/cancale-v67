@@ -39,7 +39,7 @@ const authSignIn  = async (email, password) => {
   if (!r.ok) {
     // (30 déc., revue onboarding) Réseau coupé ou anti-robot : des drapeaux PROPAGÉS (la connexion silencieuse réessaie, elle ne
     // s'arrête que sur un refus qui ne change pas : trop de demandes, identifiants refusés).
-    if (r.reseau) return { ok: false, reseau: true, error: r.error };
+    if (r.reseau) return { ok: false, reseau: true, error: erreurAuthLisible(r.error) };
     if (r.captcha) return { ok: false, captcha: true, error: r.error };
     // « Email not confirmed » veut dire que le compte existe bel et bien : il
     // attend juste que le lien reçu par email soit cliqué. C'est une situation

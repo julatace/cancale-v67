@@ -106,7 +106,7 @@ export default {
   "rac.prop.offreSansTx": "Angebot hier nicht möglich: öffne die Unterhaltung auf Vinted.",
   "rac.prop.offreRefus": "Angebot und Nachricht nicht raus",
   "rac.prop.iaEnLigne": "Mit KI schreiben",
-  "rac.prop.pqEnLigne": "Die Online-KI liest diese Unterhaltung nur, wenn du „Mit KI schreiben“ tippst (eine Antwort deines Tarifs).",
+  "rac.prop.pqEnLigne": "VRM liest diese Unterhaltung nur, wenn du „Mit KI schreiben“ tippst (eine Antwort deines Tarifs).",
   "rac.sujet.coupe": "die Passform",
   "rac.sujet.pointure": "die Schuhgröße",
   "rac.prop.rolePasSu": "Nicht sicher, ob das dein Verkauf ist: du entscheidest.",

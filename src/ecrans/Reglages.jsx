@@ -3303,8 +3303,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       proprioInst && { id:'voir-comme', type:'panneau', nu:true, ic:'scanEye', lib:tr('vc.titre'), desc:tr('vc.desc'), data:{ 'data-reglage-voir-comme':'' }, el:<ChoixVoirComme ecran="reglages"/> },
       { id:'securite', type:'panneau', paresseux:true, ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
       // (30 déc.) « Tout télécharger » (un JSON qui se réimporte) et sa restauration, sans jamais remplacer ce qui est ici.
-      { id:'tout-telecharger', type:'action', ic:'doc', lib:tr('purge.telecharger'), desc:tr('purge.pourquoi'), onClick:telechargerToutReglages, data:{ 'data-tout-telecharger-reglage':'' } },
-      { id:'restaurer-tout', type:'action', ic:'doc', lib:tr('purge.restaurer.lib'), desc:tr('purge.restaurer.desc'), onClick:restaurerToutTelecharger, data:{ 'data-restaurer-tout':'' } },
+      { id:'tout-telecharger', type:'action', ic:'telecharger', lib:tr('purge.telecharger'), desc:tr('purge.pourquoi'), onClick:telechargerToutReglages, data:{ 'data-tout-telecharger-reglage':'' } },
+      { id:'restaurer-tout', type:'action', ic:'restaurer', lib:tr('purge.restaurer.lib'), desc:tr('purge.restaurer.desc'), onClick:restaurerToutTelecharger, data:{ 'data-restaurer-tout':'' } },
       { id:'donnees', type:'action', ic:'doc', lib:tr('reglages.donnees.lib'), desc:tr('reglages.donnees.desc'), onClick:exporterMesDonnees, data:{ 'data-exporter-donnees':'' } },
       // (22 déc., concurrents-vinted) « Ouvrir dans Google Sheets » : un CSV par feuille, prêt à importer, à côté de l'export.
       { id:'sheets', type:'panneau', ic:'tableur', lib:tr('sheets.lib'), desc:tr('sheets.desc'), data:{ 'data-reglage-sheets':'' }, el:<ExportSheets/> },
@@ -7039,7 +7039,7 @@ function SecuriteSetting() {
     //    mesure qui n'avait pas eu lieu. « Pas su » ne vaut pas « non ».
     // (29 déc., revue-parametres #46) Les sondes partent ENSEMBLE, chacune bornée à 8 s (`delai`) : une sonde qui pend ne retient
     // plus les autres (ni l'état de l'extension, demandé à part). Une sonde coupée reste « pas su ».
-    const delai = () => { try { return AbortSignal.timeout(8000); } catch (_) { return undefined; } };
+    const delai = () => signalDelai(8000);   // (31 déc., audit-safari) src/compatSafari.js : `AbortSignal.timeout` manque à Safari < 16
     const sondeJetons = (async () => {
       // 2 ter (voir plus bas) — lancée tout de suite.
       try {

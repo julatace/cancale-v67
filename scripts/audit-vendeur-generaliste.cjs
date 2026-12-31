@@ -73,6 +73,7 @@ const PERMIS = [
   ['src/publier/annonceVinted.js', /^' pointure '$|^'taille pointure'$/, 'mot-clé « pointure » d’une catégorie chaussure seulement ; vocabulaire permis des mots-clés'],
   ['src/operations/Operations.jsx', /Pointure/, 'le même critère de veille eBay (Organisation, retirée du menu)'],
   ['src/operations/metier.js', /Pointure attendue/, 'la validation du critère de veille eBay'],
+  ['src/i18n/langues/fr/reponsesIA.js', /^"rac\.sujet\.pointure": "la pointure",?$/, 'le sujet « pointure » d’une question d’acheteur : posé seulement quand SA question parle de pointure (raSait, src/reponseAcheteur.js)', 'ligne'],
   ['src/verifAnnonce.js', /Remplis la pointure/, 'jugé seulement pour Sneakers (`champsFacultatifs`)'],
   ['src/vocabulaireVendeur.js', /./, 'la source des exemples : ceux de Sneakers y vivent'],
   ['src/profilVendeur.js', /./, 'la tuile « Sneakers » et la règle du mot'],
@@ -268,7 +269,7 @@ async function verifier(racine, { muet = false } = {}) {
   dit((/phraseEcranPour\(cle, p\.vend \|\| vendActuel\(\)\)/.test(app) || (/phraseEcranLangue\(cle, p\.vend \|\| vendActuel\(\), langueCourante\(\), tr\)/.test(app) && /: phraseEcranPour\(cle, vend\)\);/.test(lire('src/phrasesEcran.js')))) && /garage: 'Où est rangé chaque article/.test(lire('src/phrasesEcran.js')), 'B3 la phrase d’Annonces et de Stock suit ce qu’il vend');
   dit(/questionVendsAOuvrir\(\{/.test(app) && /setConfigSeule\('vends'\)/.test(app), 'B4 la question « Tu vends quoi ? » s’ouvre seule, une fois');
   const st = sansCom(lire('src/ecrans/Stock.jsx'));
-  dit(/StatBox label=\{motsStock\.noms/.test(st) && /exemple=\{exemplesStock\.emballage\}/.test(st) && !/Boîte à chaussures/.test(sansCom(lire('src/EmballagesCarte.jsx'))), 'B5 Stock : « Paires » / « Articles » et l’emballage proposé suivent ce qu’il vend');
+  dit((/StatBox label=\{motsStock\.noms/.test(st) || /StatBox label=\{tr\('stock\.articlesTitre'\)\}/.test(st) /* 11 déc. : « article » pour tous */) && /exemple=\{exemplesStock\.emballage\}/.test(st) && !/Boîte à chaussures/.test(sansCom(lire('src/EmballagesCarte.jsx'))), 'B5 Stock : « Paires » / « Articles » et l’emballage proposé suivent ce qu’il vend');
   dit(/^  c\.groupes = c\.groupes\.map\([^\n]*enArticles\(k\.question\)/m.test(sansCom(lire('src/ATrancher.jsx'))) && /titre: 'Annonces', cles: \['supprimes-vinted'/.test(lire('src/aTrancher.js')), 'B6 À trancher : « article » pour tous (11 déc.), le groupe s’appelle « Annonces »');
   // (11 déc., article-pas-paire) le MOT est « article » pour tous ; les portes des FONCTIONS Sneakers lisent le vrai
   // profil par `vendReel()` (`vendCourant()` rend désormais le mot de tous dans l'app).

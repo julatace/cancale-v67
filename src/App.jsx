@@ -1,8 +1,8 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
-import { ventesDesComptes as ventesDesComptesLues } from './ventesDesComptes.js';   // (29 déc.) une relecture ratée n'efface plus les ventes d'un compte
 import { lireValeur } from './memoireLocale.js';
+import { ventesDesComptes as ventesDesComptesLues } from './ventesDesComptes.js';   // (29 déc.) une relecture ratée n'efface plus les ventes d'un compte
 import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesEtatRelu, achatsEtatRelu, listeGardeSonEtat, avecHeureLitige, FILTRE_LITIGES_CONV, SELECT_LITIGES_CONV } from './litigeFil.js';   // (28 déc.) le litige lu dans la conversation
 import { lireModele as lireModeleNum, numeroNeuf as numeroNeufModele, CLE_MODELE as CLE_MODELE_NUM } from './etiquetage/modeles.js';   // (24 déc.) le modèle des N° neufs, tous sites
 import { NE_PAS_TOUCHER_CLE, avecNePasToucher, aUneIdentite, gaProtege } from './gardesAutomatismes.js';   // (24 déc., proposition 212)
@@ -17709,6 +17709,8 @@ const ICON_PATHS = {
   plateformes: <><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></>,   // (14 déc.) « Ranger les onglets par site »
   menu: <><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></>,
   trier: <><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></>,
+  telecharger: <><path d="M12 2v8"/><path d="m16 6-4 4-4-4"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 18h.01"/><path d="M10 18h.01"/></>,   // (31 déc.) « Tout télécharger » (Lucide « hard-drive-download »)
+  restaurer: <><path d="m16 6-4-4-4 4"/><path d="M12 2v8"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 18h.01"/><path d="M10 18h.01"/></>,   // (31 déc.) « Restaurer » (Lucide « hard-drive-upload »)
   sortir: <><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></>,
   drapeau: <><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></>,
   cadeau: <><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></>,

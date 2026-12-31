@@ -4,7 +4,7 @@ export default {
   "dep.sansDepenses": "Je n'ai pas de dépenses",
   "cf.urssafPourquoi": "Comment c’est calculé",
   "cf.rapportComptable": "Rapport comptable",
-  "cf.beneficeDate": "Daté au jour du versement ; dépenses et URSSAF déduites.",
+  "cf.beneficeDate": "Daté au jour où l’argent arrive ; dépenses et URSSAF déduites.",
   "cf.finaliseesSur": "sur {fmt} de ventes finalisées",
   "rvr.m.enLecture": "encore en lecture",
   "rvr.m.montantPasLu": "des montants pas lus",

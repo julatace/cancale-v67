@@ -4212,7 +4212,9 @@ export async function traiterEmail(req, res) {
       // L'ancienne règle prenait le premier montant rencontré dans tout le texte
       // — donc le prix affiché de l'article quand il apparaissait avant l'offre.
       // On cherche d'abord un montant explicitement rattaché à l'offre.
+      // (31 déc.) « Montant de l'offre : 19,00 € », « Offre : 12,50 € » : l'offre est NOMMÉE à côté du montant — lue ; un montant seul, jamais.
       const montant =
+          (textAll.match(/(?:montant\s+de\s+l['’]\s*)?offre\s*:\s*(\d+[,.]?\d*)\s*€/i) || [])[1] ||
           (textAll.match(/offre\s+(?:de\s+)?(\d+[,.]?\d*)\s*€/i) || [])[1]
        || (textAll.match(/(\d+[,.]?\d*)\s*€\s*(?:pour|au lieu de)/i) || [])[1]
        || (textAll.match(/(?:propose|propos[ée]e?)\s*(?:de\s*)?(\d+[,.]?\d*)\s*€/i) || [])[1]

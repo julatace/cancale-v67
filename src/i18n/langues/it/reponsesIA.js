@@ -106,7 +106,7 @@ export default {
   "rac.prop.offreSansTx": "Offerta impossibile qui: apri la conversazione su Vinted.",
   "rac.prop.offreRefus": "Offerta e messaggio non partiti",
   "rac.prop.iaEnLigne": "Scrivi con l’IA",
-  "rac.prop.pqEnLigne": "L’IA online legge questa conversazione solo se tocchi «Scrivi con l’IA» (una risposta del tuo piano).",
+  "rac.prop.pqEnLigne": "VRM legge questa conversazione solo se tocchi «Scrivi con l’IA» (una risposta del tuo piano).",
   "rac.sujet.coupe": "la vestibilità",
   "rac.sujet.pointure": "il numero",
   "rac.prop.rolePasSu": "Non è sicuro che sia una tua vendita: tocca a te.",
