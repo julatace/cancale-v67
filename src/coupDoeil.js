@@ -15,7 +15,7 @@
 //  jamais « au moins 0 € ». Trois états par tuile : etat 'lu' · 'passu' (avec `raison`) ; `undefined` en entrée = lecture en cours.
 // ════════════════════════════════════════════════════════════════════════════
 import { lireLigne, achatsComptes } from './achats/statsAchats.js';
-import { aVenirPour } from './argentAVenir.js';
+import { aVenirPour } from './argentAVenirPart.js';
 
 export const TUILES_COUP_DOEIL = Object.freeze(['recupere', 'retirer', 'route', 'aVenir', 'stock', 'achats']);
 const SITE_DE_PLATEFORME = { Vinted: 'vinted', Leboncoin: 'leboncoin', eBay: 'ebay', Vestiaire: 'vestiaire' };

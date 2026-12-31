@@ -24,7 +24,9 @@ import { numeroVendeurDe } from '../etiquetage/numeroVendeurApp.js';   // (22 d�
 import { achatHorsComptes, achatsRetenus, coutAchatRetenu, montantAchat } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { contexteGestion, planifierGestion, reprendreGestion } from '../gestionExt/app.js';   // (26 déc., ro-gestion) le détail publié pour l'extension, son module à la demande
-import { argentPerime, useComptesEbay, useTypesVinted, paysFiscal, clesVenteStats } from '../App.jsx';
+import { argentPerime, useComptesEbay, useTypesVinted, paysFiscal, clesVenteStats, compteEcarte as compteEcarteCg } from '../App.jsx';
+import { comptesHorsTotauxLus } from '../rolesComptes.js';   // (31 déc., stats-simples) les comptes des totaux, la règle de Statistiques
+import { lireSupprimes } from '../comptesSupprimes.js';
 import { usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) précompte eBay (comptes pro)
 import { partageMois, entreeDeLignes, precompteDeDeclaration, montantAComparer , typesEbayDuRegistre } from '../urssafPrecompte.js';
 import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
@@ -12628,6 +12630,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (26 déc., ro-gestion) LE DÉTAIL pour les pages « Gestion » de l'extension : les MÊMES lignes que la ligne ci-dessus, dans SA ligne
   // `vrm_gestion` (src/gestionExt/), jamais dans `main` ; mêmes gardes (lecture complète, dates de versement lues).
   const comptesEbayG = useComptesEbay(), typesVintedG = useTypesVinted();
+  const liveStatsCg = useRef(liveStats); liveStatsCg.current = liveStats;   // (31 déc., stats-simples) lu à l'envoi de `vrm_gestion`
   // Ce que le panneau a posé (« J'ai déclaré », le statut, le rythme) entre dans le registre de l'app : à l'arrivée du nuage et au retour ici.
   useEffect(() => {
     const f = () => { if (document.visibilityState === 'visible') reprendreGestion(); }, off = onCloudReady(f);
@@ -12638,7 +12641,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!calculsOuvertsC || !sales.items || !declarables || (Array.isArray(sales.failedUids) ? sales.failedUids : []).some(u => !acctOff(u))) return undefined;
     return planifierGestion({ ctx: contexteGestion, lireExtras: lireExtrasRepartition, outils: { clesVenteStats, dateMiseEnLigneMs: datePremiereMiseEnLigneMs }, pays: paysFiscal(), lignes: declarables.lignes, vendus: vendus.lignes,
       pc: { types: typesEbayDuRegistre(comptesEbayG), typesVinted: typesVintedG },
-      compteDe: (l) => { const o = l.o; return (o && o._acc ? o._acc.login || String(o._acc.vinted_user_id || '') : '') || ''; } });
+      compteDe: (l) => { const o = l.o; return (o && o._acc ? o._acc.login || String(o._acc.vinted_user_id || '') : '') || ''; },
+      // (31 déc., stats-simples) « Tous tes comptes » pour le panneau : l'argent à venir de la coque (lu à l'envoi), les comptes de
+      // Statistiques (`comptesHorsTotauxLus` + `compteEcarte` + supprimés : la règle de `useCompteEcarte`) — src/coupDoeil.js.
+      cg: () => { const hAcc = comptesHorsTotauxLus(load), sup = lireSupprimes(); return { aVenir: liveStatsCg.current ? liveStatsCg.current.aVenir : undefined,
+        ecarte: (u) => sup.has(String(u)) || compteEcarteCg(u, hAcc, panelAcctOff || {}), comptes: (accounts || []).filter((a) => a && a.vinted_user_id != null).map((a) => ({ uid: String(a.vinted_user_id), login: String(a.login || a.vinted_user_id), site: 'vinted' })) }; } });
   }, [sales.items, sales.failedUids, declarables, vendus, comptesEbayG, typesVintedG, calculsOuvertsC]);   // hors offre : rien n'est publié (le panneau n'ouvre pas ces pages)
 
   // Filet prix d'achat : si l'entrée a un N° mais pas de prix d'achat, on va le

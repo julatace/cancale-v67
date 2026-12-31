@@ -283,28 +283,8 @@ export function friseAVenir(A, maintenant = Date.now()) {
   return { semaine: s(B.semaine), suivante: s(B.suivante), plusTard: s(B.plusTard), sansDate: s(B.sansDate), datees: A.lignes.length - B.sansDate.length };
 }
 
-// La valeur pour un périmètre (la carte des chiffres : un site, un compte Vinted).
-// → { valeur | null, partiel, manque, n, raison }. « Au moins 0 » ne se dit
-// jamais (§5) : un partiel sans rien de lu ⇒ « — ».
-export function aVenirPour(A, { plateforme = null, login = '' } = {}) {
-  if (!A) return { valeur: null, partiel: false, manque: [], n: 0, raison: 'pasSu' };
-  if (A.enCours) return { valeur: null, partiel: false, manque: [], n: 0, raison: 'encours' };
-  const AUTRES = ['Leboncoin', 'eBay', 'Vestiaire'];
-  const dans = (x) => (!plateforme || x.plateforme === plateforme) && (!login || (x.plateforme === 'Vinted' && String(x.compte || '') === login));
-  const lignes = A.lignes.filter(dans);
-  const manque = A.manque.filter((m) => {
-    if (login) return m === login || m === 'Vinted';
-    if (!plateforme) return true;
-    if (plateforme === 'Vinted') return !AUTRES.includes(m);
-    return m === plateforme;
-  });
-  const nc = A.nonComptees.filter(dans);
-  const tous = [...new Set([...manque, ...nc.map((x) => x.plateforme)])];
-  const valeur = Math.round(lignes.reduce((t, l) => t + Math.round(l.eur * 100), 0)) / 100;
-  const partiel = tous.length > 0;
-  if (partiel && !(valeur > 0)) return { valeur: null, partiel: true, manque: tous, n: lignes.length, raison: 'partiel' };
-  return { valeur, partiel, manque: tous, n: lignes.length, raison: '' };
-}
+// (31 déc., stats-simples) `aVenirPour` vit dans src/argentAVenirPart.js (sans la langue : le panneau de l'extension la recopie) — réexportée, même règle.
+export { aVenirPour } from './argentAVenirPart.js';
 
 // « vers le 24 nov. » — le jour seulement, jamais une heure (un site écrit un jour).
 export const texteDatePrevue = (t, maintenant = Date.now()) => {
