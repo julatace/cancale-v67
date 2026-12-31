@@ -892,9 +892,16 @@ async function versLePanneauOuCharger() {
 function lancerCadre() {
   try { document.body.replaceChildren(); } catch (_) {}
   globalThis.__vrmCadre = true;
-  const s = document.createElement('script');
-  s.src = 'vrm-badge.js';
-  (document.head || document.documentElement).appendChild(s);
+  chargerBadge();
+}
+// 31 déc. (`badgecss`) Les feuilles du panneau ouvert (vrm-badge-css.js) d'abord, puis vrm-badge.js — dans cet ordre (`async = false`).
+function chargerBadge() {
+  for (const f of ['vrm-badge-css.js', 'vrm-badge.js']) {
+    const s = document.createElement('script');
+    s.async = false;
+    s.src = f;
+    (document.head || document.documentElement).appendChild(s);
+  }
 }
 // 5.377 : « État de l'extension » (clic droit sur l'icône) montre aussi Favoris · Annonces ·
 // Ventes du compte Vinted de ce navigateur (vrm-badge.js en mode « listes », lecture seule).
@@ -902,9 +909,7 @@ function lancerCadre() {
 function lancerListes() {
   try {
     globalThis.__vrmListes = true;
-    const s = document.createElement('script');
-    s.src = 'vrm-badge.js';
-    (document.head || document.documentElement).appendChild(s);
+    chargerBadge();
   } catch (_) {}
 }
 // ⚠️ 5.362 (revue, moyenne 68) — QUI PEUT M'ENCADRER. `popup.html` est accessible aux
