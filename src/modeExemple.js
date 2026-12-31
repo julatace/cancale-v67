@@ -34,7 +34,7 @@
 // (la réponse arrive un instant plus tard, rien ne sort pour autant : le réseau est déjà coupé).
 import { UID_EXEMPLE, EMAIL_EXEMPLE } from './exempleIdentite.js';
 let _donneesExemple = null;
-const chargerDonneesExemple = () => _donneesExemple || (_donneesExemple = Promise.all([import('./exempleBase.js'), import('./exempleDonnees.js')]));
+const chargerDonneesExemple = () => _donneesExemple || (_donneesExemple = Promise.all([import('./exempleBase.js'), import('./exempleComplet.js'), import('./exempleAbonnement.js')]));
 
 export const CLE_EXEMPLE = 'vrm_mode_exemple';
 export { UID_EXEMPLE };
@@ -182,6 +182,10 @@ function repondreApi(u, methode) {
   // ni abonnement ni client Stripe (l'accès réel dépend de l'installation : l'écran le dit « pas lu »
   // si la réponse ne le porte pas — ici, `acces` seul, rien d'inventé).
   if (ETAT.bac && u.pathname === '/api/compte' && mode === 'abonnement') return reponse(200, { ok: true, proprietaire: false, acces: true });
+  // (1er janv.) L'exemple montre l'offre complète : sans cette réponse, Argent et Statistiques disaient « VRM n'a pas pu lire ton
+  // offre ». Les droits viennent de la RÈGLE du serveur (src/exempleAbonnement.js), rien n'est recopié ici.
+  if (!ETAT.bac && u.pathname === '/api/compte' && mode === 'abonnement') { const etat = ETAT; return etat.pret.then(() => reponse(200, etat.abonnement()), () => reponse(503, { ok: false })); }
+  if (!ETAT.bac && u.pathname === '/api/compte' && mode === 'proprietaire') return reponse(200, { ok: true, proprietaire: false });
   return reponse(200, {});
 }
 
@@ -206,12 +210,13 @@ export function installerModeExemple(win = typeof window !== 'undefined' ? windo
   ETAT = { actif: true, ssReel, sansCompte, bac, uid: bac && !bac.exemple ? UID_BAC : UID_EXEMPLE, email: bac && !bac.exemple ? EMAIL_BAC : EMAIL_EXEMPLE, base: { lignes: [] }, comptes: { lignes: [] }, autres: {}, surPlace: 0, ecritures: 0, refusees: 0, coupes: 0, servirTable: null, pret: null };
   {
     const etat = ETAT;
-    etat.pret = chargerDonneesExemple().then(([b, d]) => {
-      const jeu = bac && !bac.exemple ? { lignes: [], comptes: [] } : d.jeuExemple(t0, { catalogue, origine });
+    etat.pret = chargerDonneesExemple().then(([b, d, a]) => {
+      const jeu = bac && !bac.exemple ? { lignes: [], comptes: [] } : d.jeuExempleComplet(t0, { catalogue, origine });
       // Lectures ET écritures de la base de l'exemple attendent `pret` : rien n'est servi avant le jeu.
       etat.base.lignes = jeu.lignes;
       etat.comptes.lignes = jeu.comptes;
       etat.servirTable = b.servirTable;
+      etat.abonnement = a.abonnementExemple;
     });
     etat.pret.catch(() => {});
   }
