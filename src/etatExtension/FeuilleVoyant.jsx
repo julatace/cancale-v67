@@ -169,7 +169,8 @@ export default function FeuilleVoyant({ e, sit, F, caps, maintenant, Icon, onMaj
   const rang = React.useMemo(() => {
     const r = rangerComptes(e.comptes, infos, maintenant), k = (x) => x.c.site + ':' + x.c.id;
     if (!pret) return r;
-    if (!fige.current) fige.current = { v: r.visibles.map(k), r: r.replies.map(k) };
+    const su = !!(infos && infos.annonces && infos.ventes);   // lu APRÈS l'attente : reclassé une fois, jamais plus
+    if (!fige.current || (su && !fige.current.su)) fige.current = { su, v: r.visibles.map(k), r: r.replies.map(k) };
     const par = new Map([...r.visibles, ...r.replies].map((x) => [k(x), x])), { v, r: re } = fige.current;
     const connus = new Set([...v, ...re]);
     return { visibles: [...v.map((x) => par.get(x)).filter(Boolean), ...[...par].filter(([x]) => !connus.has(x)).map(([, x]) => x)], replies: re.map((x) => par.get(x)).filter(Boolean) };

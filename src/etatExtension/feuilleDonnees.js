@@ -1,13 +1,13 @@
 // ── src/etatExtension/feuilleDonnees.js — CE QUE LA FEUILLE LIT À SON OUVERTURE (31 déc. 2026, v19-extfeuille) ──────────────
 // Trois petites lectures, à SON toucher seulement : les annonces de chaque compte (la règle d'Annonces), la vente la plus récente
-// (trois dates par compte), les gestes gardés. Rien ne bouge pendant qu'on regarde : la feuille attend les lectures (au plus 5 s) ou
+// (trois dates par compte), les gestes gardés. Rien ne bouge pendant qu'on regarde : la feuille attend les lectures (au plus 10 s) ou
 // part de la dernière connue sur CET appareil, pour CE compte VRM (hors ligne compris), et l'ordre des comptes est figé à l'ouverture.
 import React from 'react';
 import { AUTH, lireAnnoncesParCompte } from '../App.jsx';
 import { REQUETE_VENTES_RECENTES, ventesRecentesDe, REQUETE_GARDES, gestesGardes } from './comptes.js';
 
 const CLE = 'vrm_voyant_comptes';
-const ATTENTE_MS = 5000, FRAIS_MS = 60000;
+const ATTENTE_MS = 10000, FRAIS_MS = 60000;
 const moi = () => String((AUTH.user && AUTH.user.id) || '');
 let memo = null;   // { owner, at, annonces, ventes }
 function garde() {

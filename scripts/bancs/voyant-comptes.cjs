@@ -55,7 +55,7 @@ let M;
 
 function semer(sc) {
   const t = Date.now(), iso = (ms) => new Date(ms).toISOString();
-  M.st.tables.app_data = (M.st.tables.app_data || []).filter((r) => !/^(presence_|cmd_|harvest_|ext_appareil_)/.test(r.id));
+  M.st.tables.app_data = (M.st.tables.app_data || []).filter((r) => !/^(main$|presence_|cmd_|harvest_|ext_appareil_)/.test(r.id));
   const app = M.st.tables.app_data;
   const pose = (id, data) => app.push({ id, owner: U.id, updated_at: iso(t), data });
   M.st.tables.vinted_accounts = C11.map(([u, login]) => ({ vinted_user_id: u, login, domain: 'www.vinted.fr', owner: U.id }));
@@ -83,7 +83,7 @@ function semer(sc) {
 const tenir = (sc) => { if (!['marche', 'retard', 'navigateurs', 'arret'].includes(sc)) return; const r = (M.st.tables.app_data || []).find((x) => x.id === 'presence_' + APP); if (r) { r.data.atMs = Date.now(); r.data.at = new Date().toISOString(); } };
 // Le pont de l'extension de CE navigateur (la forme de tableau-comptes.cjs). `autre` : elle est sous un AUTRE compte VRM.
 const AUTRE = { id: 'cccccccc-0000-4000-8000-000000000003', mail: 'autre-personne@exemple.test' };
-const pont = (sc) => (sc === 'autre' ? { ok: true, version: VER, ext: 'banc', vrm: { connecte: true, user_id: AUTRE.id, email: AUTRE.mail }, vinted: { uid: ACTIF, login: 'atelier_nord' }, ici: { appareil: APP } } : null);
+const pont = (sc) => (sc === 'autre' ? { ok: true, version: VER, code: VER, codeVersion: VER, ext: 'banc', vrm: { connecte: true, user_id: AUTRE.id, email: AUTRE.mail }, vinted: { uid: ACTIF, login: 'atelier_nord' }, ici: { appareil: APP } } : null);
 
 async function contexte(nav, sc, { mobile }) {
   const ctx = await nav.newContext(Object.assign({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true, serviceWorkers: 'block' }, mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}));

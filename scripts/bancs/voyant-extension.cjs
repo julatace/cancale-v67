@@ -149,26 +149,28 @@ const FORMES = (process.env.FORMES || '390-sombre,390-clair,1512-sombre').split(
       if (await bc.count()) { await bc.click().catch(() => {}); dansComptes = await attendreQue(pg, () => { const t = [...document.querySelectorAll('[role="dialog"], .n-feuille, [data-af-feuille]')].map((x) => x.innerText).join(' '); return /Relu il y a/.test(t) ? t.slice(0, 200) : null; }, undefined, 8000); await pg.keyboard.press('Escape').catch(() => {}); await attendre(600); }
       dit(!relus && !!dansComptes, 'V3 Annonces : plus de ligne « Relu il y a … » sur la page ; l\'heure de lecture est dans « Comptes »', JSON.stringify({ relus, dansComptes }));
       await pg.evaluate(() => { const b = [...document.querySelectorAll('.n-voyant')].find((x) => x.getClientRects().length); if (b) b.click(); });
-      const f = await attendreQue(pg, ({ A, B }) => {
-        const fe = document.querySelector('[data-voyant-feuille]'); if (!fe) return null;
-        const la = fe.querySelector(`[data-voyant-ligne="vinted:${A}"]`), lb = fe.querySelector(`[data-voyant-ligne="vinted:${B}"]`); if (!la || !lb) return null;
-        const t = (l) => [...l.querySelectorAll('[data-voyant-tuile]')].map((x) => x.getAttribute('data-voyant-tuile') + ':' + x.getAttribute('data-voyant-ok'));
-        const orange = [...fe.querySelectorAll('*')].some((x) => { for (const p of ['color', 'background-color', 'border-top-color']) { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(getComputedStyle(x)[p]); if (m && +m[1] > 180 && +m[2] > 90 && +m[2] < 170 && +m[3] < 80) return true; } return false; });
-        const so = (l) => { const x = l.querySelector('[data-voyant-sortes]'); return x ? [x.getAttribute('data-voyant-sortes'), x.innerText] : null; };
-        const rf = (l) => { const x = l.querySelector('[data-voyant-relecture]'); return x ? [x.getAttribute('data-voyant-relecture'), x.innerText] : null; };
-        return { soa: so(la), sob: so(lb), rfa: rf(la), rfb: rf(lb), a: la.getAttribute('data-voyant-etat'), b: lb.getAttribute('data-voyant-etat'), ta: t(la), tb: t(lb), gb: (lb.querySelector('[data-voyant-geste]') || {}).getAttribute ? lb.querySelector('[data-voyant-geste]').getAttribute('data-voyant-geste') : '', lu: (la.querySelector('.n-voyant-lu') || {}).innerText || '', orange };
-      }, { A, B });
+      // (31 déc., v19-extfeuille) UNE rangée par compte : le même contenu, dans SON détail, au toucher (un compte ouvert à la fois).
+      await attendreQue(pg, () => (document.querySelector('[data-voyant-feuille][data-fv-pret="1"] [data-voyant-ligne]') ? true : null));
+      const deplier = (u) => pg.evaluate((u) => { const x = document.querySelector(`[data-voyant-ligne="vinted:${u}"]`); const b = x && (x.matches('button') ? x : x.querySelector('button,[role="button"]')); if (b) b.click(); }, u);
+      const lireCompte = async (u) => { await deplier(u); return attendreQue(pg, (u) => {
+        const l = document.querySelector(`[data-voyant-ligne="vinted:${u}"]`), d = document.querySelector(`[data-rc-detail="vinted:${u}"]`); if (!l || !d) return null;
+        const so = [...d.querySelectorAll('[data-rc-fait]')].map((x) => [x.getAttribute('data-rc-fait'), x.innerText.replace(/\s+/g, ' ').trim()]), rf = d.querySelector('[data-voyant-relecture]'), g = d.querySelector('[data-voyant-geste]');
+        return { e: l.getAttribute('data-voyant-etat'), t: [...d.querySelectorAll('[data-voyant-tuile]')].map((x) => x.getAttribute('data-voyant-tuile') + ':' + x.getAttribute('data-voyant-ok')), so: [(d.querySelector('[data-voyant-sortes]') || { getAttribute: () => '' }).getAttribute('data-voyant-sortes').split(',').sort().join(','), so.map((x) => x[1]).join(' · ')],
+          rf: rf ? [rf.getAttribute('data-voyant-relecture'), rf.innerText] : null, g: g ? g.getAttribute('data-voyant-geste') : '', lu: (d.querySelector('[data-rc-lu]') || {}).innerText || '' }; }, u, 8000); };
+      const lb = await lireCompte(B), la = await lireCompte(A);
+      const orange = await pg.evaluate(() => { const fe = document.querySelector('[data-voyant-feuille]'); return !fe || [...fe.querySelectorAll('*')].some((x) => { for (const p of ['color', 'background-color', 'border-top-color']) { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(getComputedStyle(x)[p]); if (m && +m[1] > 180 && +m[2] > 90 && +m[2] < 170 && +m[3] < 80) return true; } return false; }); });
+      const f = la && lb ? { a: la.e, b: lb.e, ta: la.t, tb: lb.t, gb: lb.g, soa: la.so, sob: lb.so, rfa: la.rf, rfb: lb.rf, lu: la.lu, orange } : null;
       await attendre(900);
       await photo(pg, `voyant-feuille-${nom}`);
       dit(!!f && f.a === 'agit' && f.ta.includes('republier:oui') && f.ta.includes('lire:oui'), 'V2 la feuille : boutique_a « tu peux agir », Republier et Lire allumés', JSON.stringify(f));
       dit(!!f && f.b === 'ferme' && f.tb.every((x) => /:non$/.test(x)) && f.gb === 'ouvrir', 'V2 atelier_b « pas ouvert » : chaque tuile éteinte, LE geste « Ouvre Vinted »', JSON.stringify(f));
-      dit(!!f && /Relu il y a/.test(f.lu) && f.orange === false, 'V2 « Relu il y a … · date » ; aucun orange', JSON.stringify(f && [f.lu, f.orange]));
+      dit(!!f && /Dernière lecture : aujourd’hui \d+ h \d\d/.test(f.lu) && f.orange === false, 'V2 « Dernière lecture : aujourd’hui 14 h 05 » ; aucun orange', JSON.stringify(f && [f.lu, f.orange]));
       // V5 (20 déc., ext. 5.728 `relecturefond`) : la relecture sans naviguer, dite par compte — la prochaine pour A, LA raison pour B.
       dit(!!f && f.rfa && f.rfa[0] === 'ok' && /Relecture auto vers \d{2}:\d{2}/.test(f.rfa[1]), 'V5 boutique_a : « Relecture auto vers HH:MM » (relu sans naviguer)', JSON.stringify(f && f.rfa));
       dit(!!f && f.rfb && f.rfb[0] === 'autre-compte' && /autre compte/.test(f.rfb[1]), 'V5 atelier_b : « Pas relu : l’onglet est sur un autre compte »', JSON.stringify(f && f.rfb));
       // V6 (20 déc.) « Lu il y a … » par sorte : A dit ses annonces, ventes, achats (25 min) et messages ; B n'a pas d'achats lus.
-      dit(!!f && f.soa && f.soa[0] === 'annonces,ventes,achats,messages' && /Achats il y a 25 min/.test(f.soa[1]), 'V6 boutique_a : « Annonces il y a … · Ventes … · Achats il y a 25 min · Messages … »', JSON.stringify(f && f.soa));
-      dit(!!f && f.sob && f.sob[0] === 'annonces,ventes,messages', 'V6 atelier_b : seulement ce qui a été lu (pas d’achats inventés)', JSON.stringify(f && f.sob));
+      dit(!!f && f.soa && f.soa[0] === 'achats,annonces,messages,ventes' && /Achats il y a 25 min/.test(f.soa[1]), 'V6 boutique_a : « Annonces il y a … · Ventes … · Achats il y a 25 min · Messages … »', JSON.stringify(f && f.soa));
+      dit(!!f && f.sob && f.sob[0] === 'annonces,messages,ventes' && !/Achats/.test(f.sob[1]), 'V6 atelier_b : seulement ce qui a été lu (pas d’achats inventés)', JSON.stringify(f && f.sob));
       if (mobile) {
         // V4 (19 déc.) atteignable de CHAQUE onglet : la rangée en tête du Menu (la tête n'a que 3 ronds ailleurs).
         await pg.goto('https://vrm.center/?tab=ventes', { waitUntil: 'domcontentloaded' });
