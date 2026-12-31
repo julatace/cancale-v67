@@ -227,6 +227,9 @@
     & > .ir9-l { grid-column: 1; min-height: 56px !important; }
     & > .sr18[data-sr18="pret"] { grid-column: 2; grid-row: 1; min-height: 0 !important; padding: 0 14px 0 0 !important; border: 0 !important; & > small { display: none; } }
     & > :not(.ir9-l, .sr18[data-sr18="pret"]) { grid-column: 1 / -1; } & .iac-m { display: none; } & > .iac { padding: 0 14px 10px 36px !important; border: 0 !important; min-height: 0 !important; } & > .ir9-l { min-height: 48px !important; } }
+  /* 31 déc. : au téléphone, « Répondre aux messages » passe sous l'état de l'IA (la rangée ne se serre plus jusqu'à couper le titre). */
+  @media (max-width: 760px) { :is(#z9, .vx6)[data-page="messages"] .ir9:not(:has(> .ia29)) { grid-template-columns: minmax(0, 1fr);
+    & > .sr18[data-sr18="pret"] { grid-column: 1; grid-row: 2; padding: 0 14px 12px !important; & > button { width: 100%; } } & > .ir9-l > span:has(> small) { flex: 1 1 60% !important; } } }
   /* Un écran bas (le Mac 1512 × 900 de Julien) : l'en-tête tient en une ligne, les dernières réponses de l'IA se serrent — la liste garde ses rangées (ext-messages-fil F8). */
   @media (min-width: 761px) and (max-height: 960px) { :is(#z9, .vx6)[data-page="messages"] { & .mt31 { margin: 6px 0 2px !important; & .ux-s { display: none; } & strong { font-size: 20px !important; line-height: 26px !important; } } & .ir9 > .ia29 { padding-block: 2px !important; & li { min-height: 30px !important; } } } }
   :is(#z9, .vx6) .deux5.msg8 { grid-template-columns: minmax(300px, 436px) minmax(0, 1fr) !important; }
