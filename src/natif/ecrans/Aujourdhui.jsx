@@ -1046,7 +1046,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     );
   }
   if (!ordinateur || aucunCpt !== true) {
-    const v4 = lignesV.slice(0, 4);
+    const v4 = lignesV.slice(0, coqueOrdi ? 6 : 4);
     const lu = !!(chiffres && chiffres.etat === 'lu' && chiffres.stats && chiffres.stats.semaine);
     const S = lu ? chiffres.stats.semaine : null;
     const V = S ? S.vendu : null;
@@ -1164,7 +1164,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
             { cle: 'dispo', valeur: valPm(pm && !(pmVieux && dispoZero) ? pm.dispo : null), libelle: libPm('pm.dispo'), sous: sousDispo, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-zero': dispoZero ? (pmVieux ? 'vieux' : '1') : undefined, 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
           ]}/>}
           {baseKOJ && !v4.length ? null : <><Lab>{tr('v2.dv.titre')}</Lab>
-          <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '', 'aria-label': tr('v2.dv.titre') }}>
+          <PhotosQuatre n={coqueOrdi ? 6 : 4} attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '', 'aria-label': tr('v2.dv.titre') }}>
             {v4.map((l, k) => (
               <CaseInventaire key={l.cle} i={k} arrive={false} onClick={l.ouvrir || onVentes || undefined} attrs={{ className: 'n-inventaire-case n-v4-ph', 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,
                 'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>

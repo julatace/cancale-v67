@@ -153,18 +153,18 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDef
       {/* (26 déc., refonte de l'ordinateur) Deux séries ⇒ la légende dit laquelle est laquelle. À l'ordinateur seulement. */}
       {avecAvant && ordinateurC ? <ul className="n-v4-legende" aria-hidden="true" data-v4-legende=""><li><i/>{tr('v4.courbe.cette')}</li><li><i className="is-avant"/>{tr('v4.courbe.passee')}</li></ul> : null}
       {dJ ? <EmplacementValeur valeur={valeurTexte(vals[iDer])} date={dDate} defaut ancre={ancre}/> : <EmplacementValeur valeur={tVal} date={tDate} defaut={!tj && !!ancre} ancre={tj ? null : ancre}/>}
-      {tj ? <span className="n-v4-touche-trait" aria-hidden="true" style={{ left: (x(ti) / W) * 100 + '%' }}>{vals[ti] != null ? <i style={{ top: y(vals[ti]) + 'px' }}/> : null}</span> : null}
+      {tj ? <span className="n-v4-touche-trait" aria-hidden="true" style={{ left: (x(ti) / W) * 100 + '%' }}>{vals[ti] != null ? <i style={{ top: `calc(var(--v4-ech, 1) * ${y(vals[ti])}px)` }}/> : null}</span> : null}
       {/* (17 déc., revue) Chaque jour a SA place, sous SON point : un repère par jour à x(i) ; un jour pas su (`null`, p. ex.
           aujourd'hui quand des comptes manquent) n'est jamais tracé à 0 (§5) — un petit trait sur la ligne de base dit « pas su »,
           sous sa lettre, au lieu d'une lettre seule au bout de la courbe. */}
       {L.map((j, i) => avenir[i] ? null : <span key={'p' + (j ? j.de : i)} className={cx('n-v4-point', vals[i] == null && 'is-passu')} aria-hidden="true" data-v4-point={i} data-v4-point-etat={vals[i] == null ? 'passu' : 'lu'} data-v4-point-dernier={vals[i] != null && vals.slice(i + 1).every((w) => w == null) ? '' : undefined}
-        style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: ((vals[i] == null ? bas : y(vals[i])) / H) * 90 + 'px' }}/>)}
+        style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: `calc(var(--v4-ech, 1) * ${((vals[i] == null ? bas : y(vals[i])) / H) * 90}px)` }}/>)}
       {/* (22 déc., train app 4) Le point d'encre du dernier jour connu (niveau Revolut) est SON élément, à la clé de SON jour : quand la
           valeur d'aujourd'hui arrive, le trait « pas su » s'efface et un point naît à sa place — rien de visible ne se déplace
           (onglets-v3 V1 : le trait de 10 px devenait le point de 16 px, 7 px plus haut). */}
       {L.map((j, i) => (vals[i] != null && vals.slice(i + 1).every((w) => w == null)
         ? <span key={'d' + (j ? j.de : i)} className="n-v4-point-dernier" aria-hidden="true" data-v4-dernier={i}
-            style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: (y(vals[i]) / H) * 90 + 'px' }}/>
+            style={{ left: (L.length > 1 ? (x(i) / W) * 100 : 0) + '%', top: `calc(var(--v4-ech, 1) * ${(y(vals[i]) / H) * 90}px)` }}/>
         : null))}
       <div className="n-v4-jours" aria-hidden="true">
         {(L.length ? L : Array.from({ length: 7 }, () => null)).map((j, i, T) => <span key={j ? 'j' + j.de : 'case' + i} className={(semaine && L.length ? i === iAuj : i === T.length - 1) ? 'on' : avenir[i] ? 'is-avenir' : undefined} data-v4-jour={i} data-v4-jour-avenir={avenir[i] ? '' : undefined}
@@ -297,16 +297,18 @@ export function Lab({ children, attrs = null }) { return <p className="n-v4-lab 
 
 // QUATRE PHOTOS : la rangée est réservée dès la première image. (9 déc., capture de Julien : des carrés gris vides) Une case sans
 // vente n'est dessinée qu'en lecture (`attente` : le squelette) ; lue, elle n'existe pas (17 déc.) — jamais un carré vide.
-export function PhotosQuatre({ children, attrs = null, attente = false, pied = null }) {
-  const enfants = React.Children.toArray(children).slice(0, 4);
+// (31 déc.) `n` : six photos à l'ordinateur ; quatre ailleurs, comme avant.
+export function PhotosQuatre({ children, attrs = null, attente = false, pied = null, n = 4 }) {
+  const places = Array.from({ length: n }, (_, k) => k);
+  const enfants = React.Children.toArray(children).slice(0, n);
   return (
     <>
       <div className="n-v4-photos" role="group" {...(attrs || {})}>
         {/* (17 déc., revue du coordinateur : un 4e carré gris vide à côté de 3 ventes) Lue, une case sans vente n'est PAS rendue : 3 ventes
             = 3 cases (la grille garde ses 4 pistes, les cases leur taille) ; le squelette (`attente`) seul tient les 4 places. */}
-        {attente ? [0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className="n-v4-ph n-v4-ph-vide" aria-hidden="true"/>) : enfants}
+        {attente ? places.map((k) => enfants[k] || <span key={'v' + k} className="n-v4-ph n-v4-ph-vide" aria-hidden="true"/>) : enfants}
       </div>
-      {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{[0, 1, 2, 3].map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
+      {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{places.map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
     </>
   );
 }
