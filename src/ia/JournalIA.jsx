@@ -5,6 +5,7 @@ import { comptesVisibles } from '../automatisations/regle.js';
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Page } from '../natif/index.js';
+import { Interrupteur } from '../natif/Interrupteur.jsx';
 import { lireTout, askConfirm, enTeteSession, sbAuth, withOwner, SUPABASE_URL, AUTH } from '../App.jsx';
 import { etatEnLigneMemo } from '../publier/moteurIA.js';
 import { etatModele, chromePermisIci } from '../iaNavigateur.js';
@@ -120,7 +121,7 @@ function LectureEmails() {
     setEnvoi(false);
   };
   return (
-    <div className="iav" data-ia-emails={v === undefined ? 'lecture' : v === null ? 'passu' : v ? 'oui' : 'non'}><section className="iav-c"><header><h3>{tr('iaJ.emails.titre')}</h3>{typeof v === 'boolean' ? <button type="button" className="ij-b" aria-pressed={v} disabled={envoi} onClick={basculer} data-ia-emails-basculer="">{tr(v ? 'iaJ.emails.oui' : 'iaJ.emails.non')}</button> : <span>—</span>}</header>
+    <div className="iav" data-ia-emails={v === undefined ? 'lecture' : v === null ? 'passu' : v ? 'oui' : 'non'}><section className="iav-c"><header><h3>{tr('iaJ.emails.titre')}</h3>{typeof v === 'boolean' ? <Interrupteur element="bouton" actif={v} indisponible={envoi} onChange={basculer} libelle={tr('iaJ.emails.titre')} attrs={{ 'data-ia-emails-basculer': '' }}/> : <span>—</span>}</header>
       <p className="ij-v">{tr(v === null ? 'iaJ.emails.passu' : 'iaJ.emails.pourquoi')}</p>
       {rate ? <p className="ij-v" role="status" data-ia-emails-rate="">{tr('iaJ.emails.rate')}</p> : null}
     </section></div>

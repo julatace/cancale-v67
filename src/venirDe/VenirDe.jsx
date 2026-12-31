@@ -87,7 +87,7 @@ export default function VenirDe({ comptes = [], dep }) {
     <div className="n-vdi" data-venir-de="" data-vdi-forme={lu.forme} data-vdi-etat={etat || (plan ? 'apercu' : 'saisie')}>
       <p className="n-vdi-phrase">{tr('vdi.phrase')}</p>
       <Pourquoi attrs={{ 'data-vdi-pourquoi': '' }}>{tr('vdi.pourquoi')}</Pourquoi>
-      {liste.length > 1 ? <Segmente libelle={tr('vdi.compte')} valeur={uid || null} onChange={(v) => { setUid(v); setCtx(null); }}
+      {liste.length > 1 ? <Segmente className="rv20-empile" libelle={tr('vdi.compte')} valeur={uid || null} onChange={(v) => { setUid(v); setCtx(null); }}
         options={liste.map((c) => ({ cle: String(c.vinted_user_id), libelle: c.login || String(c.vinted_user_id), attrs: { 'data-vdi-compte': String(c.vinted_user_id) } }))}/> : null}
       {!liste.length ? <p className="n-vdi-note" data-vdi-sans-compte="">{tr('vdi.sansCompte')}</p> : null}
       <label className="n-vdi-champ">
@@ -111,7 +111,7 @@ export default function VenirDe({ comptes = [], dep }) {
             <section className="n-vdi-bloc" data-vdi-bloc="prix" data-vdi-ecrire={plan.prix.ecrire.length} data-vdi-garder={plan.prix.garder.length} data-vdi-refus={plan.prix.refus.length} data-vdi-pasrelies={plan.pasRelies.length} data-vdi-passu={plan.prix.passu ? '1' : '0'}>
               <h4>{tr('vdi.prix.titre')}</h4>
               {plan.prix.passu ? <p data-vdi-prix-passu="">{tr('vdi.prix.passu')}</p> : <p>{tr('vdi.prix.resume', { e: plan.prix.ecrire.length, g: plan.prix.garder.length })}</p>}
-              {plan.prix.garder.length ? <Segmente libelle={tr('vdi.prix.titre')} valeur={choix.prix} onChange={(v) => setChoix((c) => ({ ...c, prix: v }))}
+              {plan.prix.garder.length ? <Segmente className="rv20-empile" libelle={tr('vdi.prix.titre')} valeur={choix.prix} onChange={(v) => setChoix((c) => ({ ...c, prix: v }))}
                 options={[{ cle: 'garder', libelle: tr('vdi.garder'), attrs: { 'data-vdi-choix-prix': 'garder' } }, { cle: 'remplacer', libelle: tr('vdi.remplacer'), attrs: { 'data-vdi-choix-prix': 'remplacer' } }]}/> : null}
               <ul className="n-vdi-liste">
                 {plan.prix.ecrire.slice(0, 50).map((x) => <li key={'e' + x.item} data-vdi-prix-ecrit={x.item}>{tr('vdi.prix.ligne', { item: x.item, min: x.min, titre: x.titre || '' })}{x.avant != null ? ' · ' + tr('vdi.prix.avant', { avant: x.avant }) : ''}</li>)}
@@ -123,7 +123,7 @@ export default function VenirDe({ comptes = [], dep }) {
             <section className="n-vdi-bloc" data-vdi-bloc="messages" data-vdi-ajoutes={plan.messages.ajoutes.length} data-vdi-refus={plan.messages.refus.length} data-vdi-passu={plan.messages.passu ? '1' : '0'}>
               <h4>{tr('vdi.msg.titre')}</h4>
               {plan.messages.passu ? <p>{tr('vdi.msg.passu')}</p> : <p>{tr('vdi.msg.resume', { a: plan.messages.ajoutes.length, g: plan.messages.garder.length })}</p>}
-              {ctx && ctx.modeles && ctx.modeles.length ? <Segmente libelle={tr('vdi.msg.titre')} valeur={choix.messages} onChange={(v) => setChoix((c) => ({ ...c, messages: v }))}
+              {ctx && ctx.modeles && ctx.modeles.length ? <Segmente className="rv20-empile" libelle={tr('vdi.msg.titre')} valeur={choix.messages} onChange={(v) => setChoix((c) => ({ ...c, messages: v }))}
                 options={[{ cle: 'ajouter', libelle: tr('vdi.ajouter'), attrs: { 'data-vdi-choix-msg': 'ajouter' } }, { cle: 'remplacer', libelle: tr('vdi.remplacer'), attrs: { 'data-vdi-choix-msg': 'remplacer' } }]}/> : null}
               <ul className="n-vdi-liste">
                 {plan.messages.ajoutes.map((t, i) => <li key={'a' + i} data-vdi-msg-ajoute="">{t}</li>)}
@@ -134,7 +134,7 @@ export default function VenirDe({ comptes = [], dep }) {
             <section className="n-vdi-bloc" data-vdi-bloc="rythme" data-vdi-garder={plan.rythme.garder.length} data-vdi-refus={plan.rythme.refus.length} data-vdi-ecrire={plan.rythme.ecrire ? Object.keys(plan.rythme.ecrire).length : 0}>
               <h4>{tr('vdi.rythme.titre')}</h4>
               {plan.rythme.passu ? <p>{tr('vdi.rythme.passu')}</p> : null}
-              {plan.rythme.garder.length || plan.rythme.ecrire ? <Segmente libelle={tr('vdi.rythme.titre')} valeur={choix.rythme} onChange={(v) => setChoix((c) => ({ ...c, rythme: v }))}
+              {plan.rythme.garder.length || plan.rythme.ecrire ? <Segmente className="rv20-empile" libelle={tr('vdi.rythme.titre')} valeur={choix.rythme} onChange={(v) => setChoix((c) => ({ ...c, rythme: v }))}
                 options={[{ cle: 'garder', libelle: tr('vdi.garderMien'), attrs: { 'data-vdi-choix-rythme': 'garder' } }, { cle: 'remplacer', libelle: tr('vdi.prendre'), attrs: { 'data-vdi-choix-rythme': 'remplacer' } }]}/> : null}
               <ul className="n-vdi-liste">
                 {Object.entries(plan.rythme.ecrire || {}).map(([k, v]) => <li key={k} data-vdi-rythme-ecrit={k}>{tr('vdi.rythme.' + k, { v })}</li>)}

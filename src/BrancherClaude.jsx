@@ -50,7 +50,7 @@ export function BrancherClaude({ appel, Bouton }) {
         </span>
         <Bouton variante="secondaire" data-claude-copier="" onClick={copier}>{copie ? tr('claude.reglage.copie') : tr('claude.reglage.copier')}</Bouton>
       </div>
-      <ol className="pr-etapes" start={3} style={{ margin: '0 0 4px' }}>
+      <ol className="pr-etapes rv20-suite" start={3} style={{ margin: '0 0 4px' }}>
         <li>{tr('claude.reglage.etape3')}</li>
       </ol>
       <p style={{ ...meta, margin: '0 0 16px' }}>{tr('claude.reglage.exemple')}</p>

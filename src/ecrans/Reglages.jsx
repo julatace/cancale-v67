@@ -217,6 +217,7 @@ import { ORDRE_V4, VALEUR_V4, APERCU_V4, ACCUEIL_LIGNES, SOUS_PAGES_V4, APRES_PA
 import { Etats, CarteCategorie, BoutonAide } from '../parametres/Apercu.jsx';   // (26 déc.) la page d'accueil de Paramètres
 import '../natif/parametres-refaits.css';   // (10 déc., budget de vitesse) hors du démarrage
 import '../natif/v4-parametres.css';
+import '../parametres/reglages-v20.css';   // (31 déc., v20) marges, choix longs, état choisi
 import { Puce } from '../natif/Puce.jsx';   // (11 déc., intégration) la période du journal : une puce native   // (9 déc., maquettes v4 25–45 validées) le dessin des Paramètres au téléphone et à l'ordinateur
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (15 nov., verre 2) « Pro » sur la carte Mon compte
 import { AlerteParametresVue, useChosesARegarder } from '../parametres/AlerteParametres.jsx';
@@ -922,7 +923,7 @@ const ImprimanteSetting = ({ nu = false }) => {
           ? <span data-imprimante-planche="">{tr('cp.planche.phrase')} <Pourquoi label={tr('cp.planche.detail')}>{tr('cp.planche.pourquoi')}</Pourquoi></span>
           : mode === 'thermique'
           ? <>Une étiquette par page, <b style={{color:C.text}}>{nomPapier(papier)}</b>, ton N° dessus ; étiquette pas repérée ⇒ page <b style={{color:C.text}}>entière</b>. <Pourquoi label={tr('pg.vue.detail')}>Chaque étiquette sort seule, tournée à l’endroit et entière (sans la fiche destinataire ni la pub), ton N° dans un espace blanc vérifié. Quand l’app ne sait pas repérer l’étiquette sur un bordereau, la page part entière et l’écran le dit — jamais un code-barres coupé.</Pourquoi></>
-          : <>A4, <b style={{color:C.text}}>une feuille par bordereau</b>, ton N° dans un blanc du PDF. <Pourquoi label={tr('td.rectoVerso')}>{tr('recto.reglages')}</Pourquoi> <button type="button" className="vrm-recto-lien" data-aide-recto-revoir="" onClick={revoirAideRecto}>{tr('recto.revoir')}</button></>}
+          : <>A4, <b style={{color:C.text}}>une feuille par bordereau</b>, ton N° dans un blanc du PDF. <Pourquoi label={tr('td.rectoVerso')}>{tr('recto.reglages')}</Pourquoi> <button type="button" className="sb-lien rv20-lien" data-aide-recto-revoir="" onClick={revoirAideRecto}>{tr('recto.revoir')}</button></>}
       </div>
       <ImpressionBordereaux mode={mode} reg={reg} changer={changerReg}/>
       <TamponsBordereaux mode={mode} papier={papier}/>

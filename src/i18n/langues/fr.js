@@ -1660,7 +1660,7 @@ export default {
   "sante.etat.forme": "En forme",
   "sante.etat.surveiller": "À surveiller",
   "sante.etat.passu": "Pas assez lu",
-  "sante.lus": "{n} points lus sur {sur} · aucun ne passe son seuil",
+  "sante.lus": "{n} sur {sur} points lus · aucun ne passe son seuil",
   "sante.voir": "Voir",
   "sante.vu.titre": "Vu sur Vinted",
   "sante.vu.avis": "Évaluations captées",

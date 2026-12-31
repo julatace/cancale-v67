@@ -1655,7 +1655,7 @@ export default {
   "sante.etat.forme": "In forma",
   "sante.etat.surveiller": "Da tenere d’occhio",
   "sante.etat.passu": "Dati insufficienti",
-  "sante.lus": "{n} punti letti su {sur} · nessuno supera la soglia",
+  "sante.lus": "{n} su {sur} punti letti · nessuno supera la soglia",
   "sante.voir": "Vedi",
   "sante.vu.titre": "Visto su Vinted",
   "sante.vu.avis": "Valutazioni acquisite",

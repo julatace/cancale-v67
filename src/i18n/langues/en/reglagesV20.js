@@ -8,4 +8,6 @@ export default {
   "r20.disc.pied": "The last 7 days.",
   "r20.disc.sansFrein": "No slowdown in 7 days",
   "r20.disc.pasDit": "— not reported by the extension yet",
+  'r20.modeles.vide': "Write a description once, reuse it on every item.",
+  'r20.modeles.supprimer': "Delete",
 };

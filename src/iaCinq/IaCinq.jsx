@@ -25,7 +25,7 @@ export function ReglageFormatColis({ lire, ecrire }) {
   const choisir = (m) => { setMode(m); try { if (ecrire) ecrire(reglageFormat(m)); } catch (_) {} };
   return (
     <div className="ia5 ia5-reglage" data-ia5-format-reglage={mode}>
-      <Segmente libelle={tr('ia5.fc.choix')} valeur={mode} onChange={choisir}
+      <Segmente className="rv20-empile" libelle={tr('ia5.fc.choix')} valeur={mode} onChange={choisir}
         options={[{ cle: MODES_FORMAT.plusPetit, libelle: tr('ia5.fc.plusPetit'), attrs: { 'data-ia5-format-mode': MODES_FORMAT.plusPetit } },
           { cle: MODES_FORMAT.moi, libelle: tr('ia5.fc.moi'), attrs: { 'data-ia5-format-mode': MODES_FORMAT.moi } }]}/>
       <p className="ia5-doux" data-ia5-format-etat={mode}>{tr(mode === MODES_FORMAT.moi ? 'ia5.fc.etatMoi' : 'ia5.fc.etatPlusPetit')}</p>

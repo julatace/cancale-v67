@@ -8,4 +8,6 @@ export default {
   "r20.disc.pied": "Los últimos 7 días.",
   "r20.disc.sansFrein": "Ningún freno en 7 días",
   "r20.disc.pasDit": "— la extensión aún no lo ha dicho",
+  'r20.modeles.vide': "Escribe una descripción una vez y reutilízala en cada artículo.",
+  'r20.modeles.supprimer': "Eliminar",
 };

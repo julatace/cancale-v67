@@ -93,7 +93,7 @@ globalThis.localStorage = { getItem: (k) => (boite.has(k) ? boite.get(k) : null)
     const T = 'Hommes › Vêtements › T-shirts', C = 'Hommes > Chaussures > Baskets';
     dit(c.f({ categorie: T }) === 'petit' && c.f({ categorie: C }) === 'moyen', 'L8b colis vide ⇒ le plus petit format qui convient se pose', [c.f({ categorie: T }), c.f({ categorie: C })].join());
     dit(c.f({ categorie: T, reglage: F.reglageFormat('moi') }) === '' && c.f({ categorie: T, colis: 'grand' }) === '' && c.f({ categorie: C, colis: 'petit', pose: 'petit' }) === 'moyen', 'L8c « Je choisis » ou un choix à la main ⇒ rien ; la catégorie change ⇒ le format posé par la règle suit');
-    const ecrans = ['src/atelier/Atelier.jsx', 'src/depot/PreparerFiche.jsx', 'src/publier/PublierDeuxSites.jsx', 'src/enAttente/EnAttente.jsx'].filter((f) => !/\buseFormatColis\(\{/.test(sansCom(SRC[f] || '')));
+    const ecrans = ['src/atelier/Atelier.jsx', 'src/depot/PreparerFiche.jsx', 'src/publier/PublierDeuxSites.jsx', 'src/enAttente/EnAttente.jsx'].filter((f) => !/^  useFormatColis\(\{/m.test(SRC[f] || ''));
     dit(!ecrans.length, 'L8d les quatre formulaires de publication lisent le réglage', ecrans.join());
   });
   await essai('L9 alertes', async () => {
