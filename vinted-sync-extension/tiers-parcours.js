@@ -21,10 +21,10 @@
 //  ajouter, supprimer, actualiser, exporter, envoyer, accepter, refuser, gérer, groupe, paramètres, enregistrer…) est
 //  REFUSÉ ; un élément sans nom lisible (icône seule : poubelle, ↻) n'est JAMAIS cliqué ; un lien hors de l'outil non plus.
 //  Preuve : scripts/audit-kops-capte.cjs (fausse page de l'outil).
-//  5.578 (`vtoolscapte`) : un outil dont les pages n'ont jamais été vues (VTools, v-tools.com) commence par l'étape
+//  5.578 : un outil dont les pages n'ont jamais été vues commence par l'étape
 //  « découvrir » : AUCUN clic — les liens de SON menu (nav, aside, header, [role=navigation|menu]), de la même origine,
 //  dont le NOM ou le chemin dit achats / commandes / suivi / colis (⇒ « achats ») ou comptes (⇒ « comptes ») et aucun mot
-//  d'action, sont envoyés au fond, qui les revérifie et en fait les étapes suivantes. Preuve : scripts/audit-vtools-capte.cjs.
+//  d'action, sont envoyés au fond, qui les revérifie et en fait les étapes suivantes. Preuve : scripts/audit-achats-outil-tiers.cjs.
 // ══════════════════════════════════════════════════════════════════════════════
 (() => {
   'use strict';

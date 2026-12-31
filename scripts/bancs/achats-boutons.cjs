@@ -5,7 +5,7 @@ require('./_porte-banc.cjs');
 //  « Essaye de faire tout le temps un peu les mêmes boutons », « Les boutons arrondis comme ça, j'aime pas trop »,
 //  « Achat hors plateforme… doit être beaucoup mieux accompagné », « mes favoris eBay, tout en bas [d'Achats], je sais pas pourquoi ».
 //  Base INVENTÉE (dépôt public) « comme Julien » (_comme-julien.cjs : sombre, 3 comptes Vinted) + 3 achats lus sur Kops (2 comptes
-//  d'achat), 1 sur V-Tools, 2 achats hors plateforme saisis. Une vieille préférence « photos » / « tableau » est posée exprès.
+//  d'achat), 1 sur Souk, 2 achats hors plateforme saisis. Une vieille préférence « photos » / « tableau » est posée exprès.
 //  Mesures RENDUES (data-*, styles calculés), 1512 sombre et 390 sombre :
 //    B1 aucun choix « Photos · Liste » (ni capsule, ni rangée du ⋯) ;
 //    B2 la LISTE toujours : le tableau à l'ordinateur, des rangées pleine largeur au téléphone (vieille préférence ignorée) ;
@@ -55,7 +55,7 @@ function baseApp() {
   const tiers = (code, achats, comptes) => b.rows.push({ id: `harvest_${UID}_achats_tiers_${code}`, data: { type: 'achats_tiers', outil: code, v: 1, capturedAt: iso(-H), n: achats.length,
     nComptes: comptes.length, achats: Object.fromEntries(achats.map((a) => ['tx:' + a.tx, { ...a, commandee: iso(-a.j * JOUR), photo: photo(a.tx), devise: 'EUR' }])),
     comptes: Object.fromEntries(comptes.map((c) => ['id:' + c.id, { pseudo: c.pseudo, id: c.id, etat: '' }])), ecartes: {} } });
-  tiers('t3', AK, KC); tiers('t2', AV, VC);
+  tiers('t3', AK, KC); tiers('t4', AV, VC);
   b.main[0].data.vinted_offvinted_buys = HORS;
   return b;
 }

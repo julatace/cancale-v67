@@ -71,7 +71,7 @@ export const FAMILLES = [
   // (27 déc., Julien : « à chaque fois qu'un favori part, je veux que VRM m'informe ») Chaque message aux favoris PARTI, le bilan d'une
   // file et le geste demandé par le mode automatique (api/_lib/favoris.js). Allumée par défaut, même si « Messages » est coupé.
   { id: 'favoris', titre: 'Messages aux favoris', def: true },
-  // (27 déc. soir, demandé par écrit par Julien) Des achats NOUVEAUX lus sur Kops ou V-Tools (api/_lib/achats-outil-notif.js) : une par série,
+  // (27 déc. soir, demandé par écrit par Julien) Des achats NOUVEAUX lus sur Kops (api/_lib/achats-outil-notif.js) : une par série,
   // jamais pour une mise à jour seule. Allumée par défaut.
   { id: 'achatsoutil', titre: 'Achats captés', def: true },
   // (29 déc., Julien : « c'est pareil pour les retraits : que l'application dise "j'ai vu sur le site du transporteur que le

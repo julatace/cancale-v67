@@ -4,7 +4,7 @@
 // Julien (7 déc.) : « j'ai acheté des comptes Kops… ça doit intégrer les comptes qui sont connectés à Kops et qui ne le
 // sont pas avec l'extension, leurs achats, absolument tout » ; « sans être sur Vinted avec l'extension ».
 // L'extension range, quand il navigue sur kops.gg (ou par « Tout lire »), la ligne
-//   `harvest_{compte VRM}_achats_tiers_{t1|t2|t3}` = { achats: { 'tx:N'|'item:N': rec }, comptes: { 'id:N'|'p:pseudo':
+//   `harvest_{compte VRM}_achats_tiers_{t1|t3|t4}` = { achats: { 'tx:N'|'item:N': rec }, comptes: { 'id:N'|'p:pseudo':
 //   { pseudo, id, etat } }, ecartes: { 'sans-identite': n, … } }
 // (t3 = kops.gg). Un `rec` a la forme d'un enregistrement de l'import CSV (src/importAchatsCsv.js) : ce module le
 // REVÉRIFIE (liste blanche, identité exigée), le marque « via Kops » et le rend à `fusionAchatsImportes`, qui le réunit
@@ -24,9 +24,11 @@ import { etatKops } from './kopsEtats.js';
 export const PREFIXE_TIERS = 'harvest_';
 export const MOTIF_LIGNES_TIERS = 'harvest_*_achats_tiers_*';
 // Le code de l'outil d'après l'identifiant de la ligne : t3 = kops.gg (le seul nommé à l'écran, « via Kops »).
-// (7 déc., ext. 5.578 `vtoolscapte`) t2 = v-tools.com ⇒ « via VTools » ; t1 (getkops.com, jamais vu) reste « outil ».
-// (21 déc., ext. 5.753 `vtoolssouk`) t4 = souk.to ⇒ « via Souk ».
-export const viaDeLigne = (id) => (/_achats_tiers_t3$/.test(String(id || '')) ? 'kops' : /_achats_tiers_t2$/.test(String(id || '')) ? 'vtools' : /_achats_tiers_t4$/.test(String(id || '')) ? 'souk' : /_achats_tiers_t1$/.test(String(id || '')) ? 'outil' : '');
+// t1 (getkops.com, jamais vu) reste « outil » ; (21 déc., ext. 5.753) t4 = souk.to ⇒ « via Souk ».
+// (30 déc., Julien : « on enlève [l'autre outil], on laisse Kops ») t2 n'est plus lu : une ligne t2 restée en base n'est ni supprimée
+// ni relue (`ligneTiersLue`), elle ne s'affiche nulle part.
+export const ligneTiersLue = (id) => !/_tiers_t2$/.test(String(id || ''));
+export const viaDeLigne = (id) => (/_achats_tiers_t3$/.test(String(id || '')) ? 'kops' : /_achats_tiers_t4$/.test(String(id || '')) ? 'souk' : /_achats_tiers_t1$/.test(String(id || '')) ? 'outil' : '');
 
 const RE_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
 const texte = (v, max) => (typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -95,6 +97,7 @@ export function achatsDeLignesTiers(lignes) {
   if (!Array.isArray(lignes)) return null;
   const out = {}; const idx = indexAchats();
   for (const l of lignes) {
+    if (!ligneTiersLue(l && l.id)) continue;
     const via = viaDeLigne(l && l.id);
     const a = l && l.achats && typeof l.achats === 'object' && !Array.isArray(l.achats) ? l.achats : {};
     // (18 déc., Julien : « les 7 comptes doivent apparaître ») L'achat lu porte le PSEUDO de son compte d'achat, rarement son
@@ -154,6 +157,7 @@ export function comptesDeLignesTiers(lignes) {
     vus.set(k, { site: 'vinted', id: i, pseudo: p || (avant && avant.pseudo) || null, lien: null, at: 0, via, etat: texte(etat, 30) || (avant && avant.etat) || '', ...(ph ? { photo: ph } : {}) });
   };
   for (const l of lignes) {
+    if (!ligneTiersLue(l && l.id)) continue;
     const via = viaDeLigne(l && l.id) || 'outil';
     const c = l && l.comptes && typeof l.comptes === 'object' ? l.comptes : {};
     for (const e of Object.values(c)) if (e && typeof e === 'object') poser(e.pseudo, e.id, e.etat, via, e.photo);
@@ -217,6 +221,7 @@ export function liensAdressesKops(lignes) {
   const comptes = new Map();   // cle ⇒ { id, pseudo, via, adresses: Set }
   const pseudoVersId = new Map();
   for (const l of lignes) {
+    if (!ligneTiersLue(l && l.id)) continue;
     const via = viaDeLigne(l && l.id) || 'outil';
     const c = l && l.comptes && typeof l.comptes === 'object' ? l.comptes : {};
     for (const e of Object.values(c)) {

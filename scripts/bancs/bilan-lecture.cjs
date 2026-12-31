@@ -7,7 +7,7 @@
 //  background.js <bilan-lecture>) ; le VRAI popup.js pour le panneau. L'ombre est fermée : on lit les data-* de l'hôte.
 //   B1  (29 déc., v18-bilanrobot) sur une page Vinted, RIEN de vrm-bilan.js (ni pastille, ni contour, ni jeton, ni carte) : le
 //       robot dit le bilan (banc robot-bilan.cjs). Les anciens B1–B5 (animation et carte sur Vinted) sont retirés avec elles.
-//   B7  la carte de l'outil (Kops, V-Tools), ouverte par le petit logo : noire, la marque du panneau (logo-vrm-96.png), un grand chiffre
+//   B7  la carte de l'outil (Kops, Souk), ouverte par le petit logo : noire, la marque du panneau (logo-vrm-96.png), un grand chiffre
 //   B6  le panneau (popup.js) montre le dernier bilan par source
 //  Captures 390 et 1512 px dans `captures/bilan-lecture` ; `BILAN_VIDEO=1` ⇒ la vidéo de 10 s (1512 px, échelle 2) et son GIF.
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` ⇒ rouge attendu (5.583 : vrm-bilan.js n'existe pas).
@@ -97,8 +97,8 @@ const attendreEtat = async (pg, e, ms = 15000) => { const t = Date.now(); while 
       dit(!vu.vis.length && !vu.hote, `B1 ${largeur} px : sur Vinted, aucune carte « Ajouté à VRM » ni pastille, contour ou jeton (rien n'est monté)`, JSON.stringify(vu));
       await ctx.close();
     }
-    // ── B7 (27 déc. soir, Julien : « elle n'a pas l'identité VRM », « un gros chiffre », « aucun « 1 listes » ») la carte, pour Kops ET V-Tools ──
-    for (const [source, nom] of [['t3', 'Kops'], ['t2', 'V-Tools']]) for (const [cas, plus] of [['huit', { nouveaux: { achats: 8 }, maj: 1, comptes: 1, ecartes: {}, anomalies: [{ code: 'lecture-partielle', n: 1 }] }], ['un', { nouveaux: { achats: 1 }, maj: 0, comptes: 3, ecartes: {}, anomalies: [], complet: true }], ['muette', { nouveaux: { achats: null }, maj: null, pasSu: 'lecture-ratee', ecartes: {}, anomalies: [{ code: 'lecture-ratee' }] }]]) {
+    // ── B7 (27 déc. soir, Julien : « elle n'a pas l'identité VRM », « un gros chiffre », « aucun « 1 listes » ») la carte, pour Kops ET Souk ──
+    for (const [source, nom] of [['t3', 'Kops'], ['t4', 'Souk']]) for (const [cas, plus] of [['huit', { nouveaux: { achats: 8 }, maj: 1, comptes: 1, ecartes: {}, anomalies: [{ code: 'lecture-partielle', n: 1 }] }], ['un', { nouveaux: { achats: 1 }, maj: 0, comptes: 3, ecartes: {}, anomalies: [], complet: true }], ['muette', { nouveaux: { achats: null }, maj: null, pasSu: 'lecture-ratee', ecartes: {}, anomalies: [{ code: 'lecture-ratee' }] }]]) {
       // (29 déc.) La carte n'existe plus que sur la page de l'OUTIL, ouverte par le toucher du petit logo.
       const { ctx, pg } = await ouvrir(nav, { largeur: 390, hauteur: 844, theme: 'light', echelle: 2, mouvement: 'reduce', page: 'kops' });
       await envoyer(pg, BIL({ source, premier: false, comptesZero: 0, ...plus }), []);

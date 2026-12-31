@@ -64,8 +64,6 @@ export const CATALOGUE = Object.freeze([
   // ── je vois… voici où (explique) ──
   { id: 'kops', sorte: 'explique', ecrans: ['journee', 'achats'],
     juger: (p) => (p.outils.kops === true ? { evenement: 'kops', geste: { tab: 'achats' }, utile: neuf(p) ? 'evenement' : '' } : null) },
-  { id: 'vtools', sorte: 'explique', ecrans: ['journee', 'achats'],
-    juger: (p) => (p.outils.vtools === true ? { evenement: 'vtools', geste: { tab: 'achats' }, utile: neuf(p) ? 'evenement' : '' } : null) },
   { id: 'pro', sorte: 'explique', ecrans: ['journee', 'compta', 'ventes'],
     juger: (p) => (p.pro === true ? { evenement: 'pro', vars: { compte: p.comptesPro[0] || '' }, geste: { tab: 'invoices' }, utile: '' } : null) },   // (27 déc., « c'est une fois ») la feuille le dit déjà : ici, seulement quand on demande au robot
   { id: 'orion', sorte: 'bravo', ecrans: ['journee', 'annonces'],

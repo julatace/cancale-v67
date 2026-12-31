@@ -951,7 +951,7 @@ import { kopsDansOffreApp } from '../abonnement/kopsOffre.js';
 import { FeuilleOffre } from '../abonnement/ProposerOffre.jsx';
 import { achatsReliesDansOffreApp, OFFRE_CIBLE_ACHATS } from '../abonnement/achatsReliesOffre.js';   // (26 déc., lot ro-relier) relier un achat : Pro et Elite
 import { BotsHorsOffre } from '../abonnement/BotsHorsOffre.jsx';
-import { useCalculsOuverts } from '../abonnement/ChiffreFerme.jsx';   // (23 déc.) Kops, V-Tools, Souk hors offre : visibles, menant à l'offre
+import { useCalculsOuverts } from '../abonnement/ChiffreFerme.jsx';   // (23 déc.) Kops, Souk hors offre : visibles, menant à l'offre
 import { abonnementPublie, suivreAbonnement } from '../abonnement/etatAbonnement.js';   // (3 déc., lot import-achats-csv)
 import { fusionAchatsImportes, ventilationImport, relaisOutilDeAchat, relaisAvecOutil } from '../importAchatsCsv.js';
 // (20 déc., suite-trains) La feuille « Importer un fichier » ne s'ouvre que sur SON toucher : chargée à la demande (son français part
@@ -7231,10 +7231,10 @@ function PointsRelaisAchats({ v3 = false } = {}) {
 }
 // (5 déc., A2) L'identité du compte d'un achat Vinted (« vinted:{uid} », celui sous lequel SA lecture l'a rangé) : la clé du filtre Comptes.
 // (18 déc., Julien : « dans les achats, je veux un endroit avec les comptes Kops, comme pour les comptes Vinted ») Un achat lu sur
-// Kops ou V-Tools (`_via`, posé par SA lecture) se range sous l'outil : son site dans le filtre est « kops » / « vtools », son
+// Kops (`_via`, posé par SA lecture) se range sous l'outil : son site dans le filtre est « kops » / « souk », son
 // compte « kops:{identifiant} » — choisir Kops propose ses comptes à lui, et la liste ne montre que leurs achats.
-// (22 déc., vtools-souk) Souk : un outil d'achat de plus, comme Kops et V-Tools (l'achat reste Vinted, l'outil en marque).
-const siteAchatDe = (o) => (o && (o._via === 'kops' || o._via === 'vtools' || o._via === 'souk') ? o._via : 'vinted');
+// (22 déc.) Souk : un outil d'achat de plus, comme Kops (l'achat reste Vinted, l'outil en marque).
+const siteAchatDe = (o) => (o && (o._via === 'kops' || o._via === 'souk') ? o._via : 'vinted');
 const cleCompteAchatV = (o) => { const id = identiteCompteVente('vinted', o || {}); return id ? siteAchatDe(o) + ':' + id : ''; };
 // (22 déc., saisie-serie-prix) La saisie en série passe AU-DESSUS d'une page poussée (la fiche d'une vente, z 18000 :
 // elle s'y ouvrait dessous, invisible) et sous les confirmations (Z_CONFIRMATION, 20000). Ses feuilles filles (« Coller un
@@ -9510,7 +9510,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // de tes données — seulement LU et sur des comptes lus (sinon rien : « pas su » ≠ 0).
   useEffect(() => { if (accountsReady && aConfirmer.etat === 'lu') publierSanteApp('colis-a-confirmer', aConfirmer.liste.length); }, [aConfirmer, accountsReady]);
   // Le retrait connu pour CETTE commande — par transaction uniquement.
-  // ⚠️ (21 déc., Julien) + l'état « au point » LU par l'outil (Kops, V-Tools) sur CET achat : preuve d'arrivée, son code, son
+  // ⚠️ (21 déc., Julien) + l'état « au point » LU par l'outil (Kops) sur CET achat : preuve d'arrivée, son code, son
   // point, son QR ; la conversation Vinted gagne champ par champ (src/importAchatsCsv.js `relaisOutilDeAchat`).
   const relaisDe = (o) => { const k = String((o && o.transaction_id) || ''); return k ? relaisAvecOutil(colisRelais[k] || null, relaisOutilDeAchat(o)) : null; };
   // (23 oct.) Le COMPTE d'un colis d'e-mail : celui que la route a reconnu
@@ -9665,23 +9665,23 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (25 nov., filtre par plateforme d'Achats) La liste des achats Vinted publie SON nombre (src/achats/nombresAchatsSites.js) :
   // lue ⇒ ses achats ; en cours ou ratée ⇒ rien (« pas su » n'est jamais « 0 »).
   const publieAchatsV = only === 'achats' && vueAchats === 'achats';
-  // (18 déc.) Kops et V-Tools publient LEUR nombre (leurs achats sont dans cette liste) ; Vinted, le reste.
+  // (18 déc.) Kops publient LEUR nombre (leurs achats sont dans cette liste) ; Vinted, le reste.
   useEffect(() => { if (!publieAchatsV) return; const lu = Array.isArray(buys.items) && !buys.error;
     // (21 déc., Julien : « c'est pas normal que Kops soit détaché de Vinted… ça vient exactement du même endroit ») Les achats lus
-    // sur Kops ou V-Tools SONT des achats Vinted : un seul nombre, celui de Vinted ; plus de pilule « Kops » à part (l'outil reste
+    // sur Kops SONT des achats Vinted : un seul nombre, celui de Vinted ; plus de pilule « Kops » à part (l'outil reste
     // une marque sur la rangée et ses comptes restent choisissables dans « Comptes »).
-    { const n = lu ? buysBase.length : null; publierAchatsSite('vinted', 'liste', n, { pasLu: !!buys.error }); publierAchatsSite('kops', 'liste', null); publierAchatsSite('vtools', 'liste', null); } }, [publieAchatsV, buys.items, buys.error, buysBase]);
-  useEffect(() => () => { if (publieAchatsV) for (const s of ['vinted', 'kops', 'vtools']) publierAchatsSite(s, 'liste', null); }, [publieAchatsV]);
+    { const n = lu ? buysBase.length : null; publierAchatsSite('vinted', 'liste', n, { pasLu: !!buys.error }); publierAchatsSite('kops', 'liste', null); } }, [publieAchatsV, buys.items, buys.error, buysBase]);
+  useEffect(() => () => { if (publieAchatsV) for (const s of ['vinted', 'kops']) publierAchatsSite(s, 'liste', null); }, [publieAchatsV]);
   // (5 déc., A2) Les COMPTES des achats Vinted, publiés pour la rangée Plateformes · Comptes d'Achats (src/achats/FiltreAchats.jsx) :
   // le compte de chaque achat est celui sous lequel SA lecture l'a rangé (`_acc`), son identité « vinted:{uid} » — jamais le nom.
   const sigComptesV = publieAchatsV && Array.isArray(buys.items) && !buys.error ? buysBase.map((o) => cleCompteAchatV(o)).join('|') : '';
   useEffect(() => { if (!publieAchatsV) return; const lu = Array.isArray(buys.items) && !buys.error;
     // (21 déc.) Un seul groupe Vinted : les comptes Kops y sont (leur clé « kops:{id} » les distingue et les range après ceux de Vinted).
     publierComptesAchats('vinted', 'liste', lu ? buysBase.map((o) => ({ compte: o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o) })) : null);
-    publierComptesAchats('kops', 'liste', null); publierComptesAchats('vtools', 'liste', null); }, [publieAchatsV, sigComptesV]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { if (publieAchatsV) for (const s of ['vinted', 'kops', 'vtools']) publierComptesAchats(s, 'liste', null); }, [publieAchatsV]);
+    publierComptesAchats('kops', 'liste', null); }, [publieAchatsV, sigComptesV]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { if (publieAchatsV) for (const s of ['vinted', 'kops']) publierComptesAchats(s, 'liste', null); }, [publieAchatsV]);
   const choixAchatsSC = useChoixAchats();
-  // (18 déc.) + le SITE de l'achat (Kops, V-Tools ou Vinted) : choisir Kops ne montre que les achats lus sur Kops.
+  // (18 déc.) + le SITE de l'achat (Kops ou Vinted) : choisir Kops ne montre que les achats lus sur Kops.
   const compteAchatVu = (o) => voitSiteAchats(choixAchatsSC.sites, 'vinted') && voitCompte(choixAchatsSC.comptes, { compte: o && o._acc ? accNameOf(o._acc) : '', compteCle: cleCompteAchatV(o) });
   // (5 nov.) LES ACHATS, PUBLIÉS JOUR PAR JOUR (`vrm_achats_jours`, synchronisé) et
   // achat par achat (`vrm_achats_releve`, cet appareil) — la règle de « Dépensé »
@@ -22640,7 +22640,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (24 déc., lot litiges-sites) « RETOURS ET LITIGES » DANS L'ESPACE D'UN SITE (src/litiges/litigesSite.js) : les mêmes lignes que
   // l'écran Litiges (aucune règle neuve), rangées par SITE et par SENS, chaque cas avec SES champs. Ventes : sans les retours déjà
   // montrés par le groupe des colis retour (`RetoursVentes`, par SON n° : transaction ou retour eBay). Achats : + les litiges d'achat
-  // que la commande dit (src/litiges.js, sens « achat »), + le litige lu sur Kops / V-Tools (par SON n°).
+  // que la commande dit (src/litiges.js, sens « achat »), + le litige lu sur Kops (par SON n°).
   const litigesBaseSites = useMemo(() => litigesTousSites || litigesEtRetours({ ventes: litigesVentesEcran, achats: null }), [litigesTousSites, litigesVentesEcran]);
   const litigesSiteSens = (site, sens) => {
     let deja = null;

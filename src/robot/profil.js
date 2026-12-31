@@ -12,7 +12,7 @@
 //    vinted     : undefined · null · [{ uid, login, pro }]   — ses comptes Vinted reliés (retirés écartés) ; `pro` : la règle
 //                 `typeCompteVinted` lue dans SON profil (`harvest_{uid}_profile`) : true · false · null (pas lu)
 //    sites      : { vinted, leboncoin, vestiaire, ebay } — `etatSite` (src/mesSites/regle.js) : { etat, n }
-//    outils     : { kops, vtools } — `etatSuiviOutil` (src/outilSuivi.js) : { etat, achats } · undefined · null
+//    outils     : { kops } — `etatSuiviOutil` (src/outilSuivi.js) : { etat, achats } · undefined · null
 //    ext        : 'ok' · 'retard' · 'absente' · undefined (src/mesSites/regle.js `etatExtension`)
 //    telephone  : vrai au téléphone (l'extension ne tourne pas ici, sauf Orion)
 //    orion      : vrai si une extension a été ENTENDUE dans ce navigateur de téléphone (Orion sur iPhone) ; sinon faux/undefined
@@ -45,9 +45,9 @@ export function profilVendeur(faits = {}, maintenant = Date.now()) {
   const site = (s) => (!sites || !sites[s] || sites[s].etat === 'lecture' ? undefined : sites[s].etat === 'passu' ? null : relie(sites[s]));
   const autres = Object.fromEntries(SITES_AUTRES.map((s) => [s, site(s)]));
   const nSites = tousLus ? ['vinted', ...SITES_AUTRES].filter((s) => relie(sites[s])).length : (sites ? null : undefined);
-  // Les outils d'achat (Kops, VTools) : relié = l'outil a été LU au moins une fois (`relie`, `fini`, `marche` avec des achats).
+  // Les outils d'achat (Kops) : relié = l'outil a été LU au moins une fois (`relie`, `fini`, `marche` avec des achats).
   const outil = (o) => (o === undefined ? undefined : !o || o.etat === 'passu' ? null : ['relie', 'fini'].includes(o.etat) || (o.etat === 'marche' && Number(o.achats) > 0));
-  const outils = { kops: outil(f.outils && f.outils.kops), vtools: outil(f.outils && f.outils.vtools) };
+  const outils = { kops: outil(f.outils && f.outils.kops) };
   const achatsOutil = (o) => (o && Number.isInteger(Number(o.achats)) && Number(o.achats) > 0 ? Number(o.achats) : null);
   // L'ancienneté : la PREMIÈRE semaine (date du compte VRM lue), ou un habitué ; pas lue ⇒ pas su.
   const t = Number(f.inscritLe);
@@ -57,9 +57,9 @@ export function profilVendeur(faits = {}, maintenant = Date.now()) {
   return {
     nVinted, pro, comptesPro,
     autres, nSites,
-    seulVinted: nSites == null ? nSites : nSites === 1 && relie(sites.vinted) && outils.kops !== true && outils.vtools !== true,
+    seulVinted: nSites == null ? nSites : nSites === 1 && relie(sites.vinted) && outils.kops !== true,
     plusieurs: nSites == null ? nSites : nSites >= 2,
-    outils, achatsKops: achatsOutil(f.outils && f.outils.kops), achatsVtools: achatsOutil(f.outils && f.outils.vtools),
+    outils, achatsKops: achatsOutil(f.outils && f.outils.kops),
     ext: f.telephone ? undefined : f.ext,
     telephone: !!f.telephone, orion: f.telephone ? (f.orion === true ? true : undefined) : undefined,
     anciennete, sansPrixAchat,

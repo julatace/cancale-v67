@@ -312,7 +312,7 @@ async function jugerAuto(ext) {
     const l2 = await F.envoyer({ from: 'cancale-popup', action: 'tiersParcours', quoi: 'reprendre', code: 't3' }, { id: 'x' });
     x.ouverts.length = 0;
     const t1 = await F.ctx.tiersRelectureTick(Date.now() + 2 * 3600e3);
-    const t2 = await F.ctx.tiersRelectureVtTick(Date.now() + 9 * 3600e3);
+    const t2 = { rien: 'requetes' };   // (30 déc.) la relecture de fond du 2e outil est retirée avec lui
     ok(!(F.j.ongletsCrees || []).length && !(F.j.navigations || []).length && !(await lp(F)),
       'I · un onglet ouvert ou une page pilotée (visite, « Tout lire », relecture) : ' + JSON.stringify([v1, l1, l2, t1, t2, F.j.ongletsCrees, F.j.navigations]));
     ok(v1 && v1.go !== true && l1 && l1.ok === false && l1.code === 'requetes' && l2 && l2.ok === false && t1 && t1.rien === 'requetes' && t2 && t2.rien === 'requetes', 'I · le refus du pilotage n’est pas dit : ' + JSON.stringify([v1, l1, l2, t1, t2]));

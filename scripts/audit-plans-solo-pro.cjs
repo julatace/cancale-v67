@@ -8,7 +8,7 @@
 // (src/abonnement/planVentes.js), le VRAI api/compte.js (faux Stripe, fausse base) :
 //   1. la règle : 50 comptes IDENTIQUES (même pseudo) sur DEUX plateformes ⇒ Solo garde
 //      toute SA plateforme, rien de l'autre ; Pro tout ; pas su / sans plateforme / CGV
-//      d'avant ⇒ rien bridé ; Kops et V-Tools = Vinted ; les ACHATS jamais limités ;
+//      d'avant ⇒ rien bridé ; Kops et Souk = Vinted ; les ACHATS jamais limités ;
 //   2. les prix : Stripe doit dire EXACTEMENT 15,00 € / mois, 20,00 € / mois, 150,00 € / an,
 //      200,00 € / an, aux clés `vrm_solo_mensuel`, `vrm_toutes_mensuel`, `vrm_solo_annuel`,
 //      `vrm_toutes_annuel` — sinon l'offre reste fermée ; Pro s'ouvre par SA clé (sans
@@ -57,15 +57,15 @@ async function controlesRegle(R, dire) {
   dire(prop.bride === false && prop.plan === 'illimite' && somme(prop) === 1000, 'le propriétaire de l’installation : 25 € (toutes), jamais bridé', JSON.stringify(prop));
   dire(!R.venteHorsPlan(soloL, '') && !R.venteHorsPlan(soloL, null) && !R.venteHorsPlan(soloL, 'shop') && !R.venteAutreHorsPlan(soloV, 'leboncoin', '') && !R.venteAutreHorsPlan(soloV, 'vestiaire', '-') && !R.venteAutreHorsPlan(soloV, 'ebay', 'pseudo eBay'),
     'une vente sans compte relevé (ou un pseudo) n’est jamais écartée');
-  // Kops et V-Tools lisent des comptes VINTED : rangés sous Vinted, jamais une plateforme à part.
+  // Kops et Souk lisent des comptes VINTED : rangés sous Vinted, jamais une plateforme à part.
   const kops = typeof R.compteVendeurHorsPlan === 'function' && typeof R.plateformeDe === 'function';
-  dire(kops && R.plateformeDe('kops') === 'vinted' && R.plateformeDe('vtools') === 'vinted' && R.plateformeDe('V-Tools') === 'vinted' && R.plateformeDe('souk') === 'vinted' && R.plateformeDe('outil-inconnu-xyz') === null,   // (23 déc., achats-sans-kops) Souk est un bot connu (BOTS_ACHAT) ; la source inconnue est un nom qu'aucune règle ne connaît
-    'Kops et V-Tools = Vinted (une source inconnue ⇒ pas su)', kops ? `${R.plateformeDe('kops')} · ${R.plateformeDe('vtools')} · ${R.plateformeDe('souk')} · ${R.plateformeDe('outil-inconnu-xyz')}` : 'compteVendeurHorsPlan absente');
-  dire(kops && !R.compteVendeurHorsPlan(soloV, 'kops', '1007') && !R.compteVendeurHorsPlan(soloV, 'vtools', '1008'),
-    'un compte vu par Kops (ou V-Tools) pour un Solo Vinted ⇒ autorisé (c’est un compte Vinted)');
-  dire(kops && R.compteVendeurHorsPlan(soloL, 'kops', '1007') && R.compteVendeurHorsPlan(soloL, 'vtools', '1008') && !R.compteVendeurHorsPlan(soloL, 'leboncoin', '8442001'),
+  dire(kops && R.plateformeDe('kops') === 'vinted' && R.plateformeDe('souk') === 'vinted' && R.plateformeDe('Souk') === 'vinted' && R.plateformeDe('outil-inconnu-xyz') === null,   // (23 déc., achats-sans-kops) Souk est un bot connu (BOTS_ACHAT) ; la source inconnue est un nom qu'aucune règle ne connaît
+    'Kops et Souk = Vinted (une source inconnue ⇒ pas su)', kops ? `${R.plateformeDe('kops')} · ${R.plateformeDe('Souk')} · ${R.plateformeDe('souk')} · ${R.plateformeDe('outil-inconnu-xyz')}` : 'compteVendeurHorsPlan absente');
+  dire(kops && !R.compteVendeurHorsPlan(soloV, 'kops', '1007') && !R.compteVendeurHorsPlan(soloV, 'souk', '1008'),
+    'un compte vu par Kops (ou Souk) pour un Solo Vinted ⇒ autorisé (c’est un compte Vinted)');
+  dire(kops && R.compteVendeurHorsPlan(soloL, 'kops', '1007') && R.compteVendeurHorsPlan(soloL, 'souk', '1008') && !R.compteVendeurHorsPlan(soloL, 'leboncoin', '8442001'),
     'le même compte vu par Kops pour un Solo Leboncoin ⇒ compte vendeur refusé (hors offre)');
-  const achats = typeof R.achatHorsPlan === 'function' && ['vinted', 'kops', 'vtools', 'leboncoin', 'ebay', 'vestiaire'].every((s) => [soloV, soloL, pro].every((r) => !R.achatHorsPlan(r, s, '1007')));
+  const achats = typeof R.achatHorsPlan === 'function' && ['vinted', 'kops', 'souk', 'leboncoin', 'ebay', 'vestiaire'].every((s) => [soloV, soloL, pro].every((r) => !R.achatHorsPlan(r, s, '1007')));
   dire(achats, 'les ACHATS (et les comptes d’achat) ne sont jamais limités : Solo Vinted, Solo Leboncoin, Pro, toutes sources (Kops compris)');
   dire(R.signatureRegle(soloV) === 'solo:vinted' && R.signatureRegle(soloL) === 'solo:leboncoin' && R.signatureRegle(pro) === 'libre' && R.signatureRegle(pro20) === 'pro:vinted' && R.signatureRegle(pasSu[3]) === 'libre',
     'la signature change avec la plateforme (l’app se remonte)', `${R.signatureRegle(soloV)} · ${R.signatureRegle(soloL)}`);
@@ -154,7 +154,7 @@ const MUTATIONS = [
   // essai sur les 3 offres) : leur texte visé n'existait plus.
   ['Solo : sa propre plateforme bridée', (s) => s.replace('  if (regle.plateforme === plateforme) return false;\n', '')],
   ['Solo Leboncoin : Vinted gardé', (s) => s.replace("if (!regle || regle.bride !== true || !regle.plateforme || regle.plateforme === 'vinted') return false;", 'return false;')],
-  ['Kops pas rangé sous Vinted', (s) => s.replace("const SOURCES_VINTED = Object.freeze(['vinted', 'kops', 'vtools', 'v-tools', 'outil']);", "const SOURCES_VINTED = Object.freeze(['vinted']);")],
+  ['Kops pas rangé sous Vinted', (s) => s.replace("const SOURCES_VINTED = Object.freeze(['vinted', ...BOTS_ACHAT, 'outil']);", "const SOURCES_VINTED = Object.freeze(['vinted']);")],
   ['achats limités en Solo', (s) => s.replace('export const achatHorsPlan = () => false;', 'export const achatHorsPlan = (r) => !!r && r.bride === true;')],
   ['Solo sans plateforme ⇒ bridé', (s) => s.replace('const bride = plan === PLAN_SOLO && !!p;', 'const bride = plan === PLAN_SOLO;')],
   ['plateforme devinée (Vinted par défaut)', (s) => s.replace('const p = plateformeValide(brut) ? String(brut) : null;', "const p = plateformeValide(brut) ? String(brut) : 'vinted';")],

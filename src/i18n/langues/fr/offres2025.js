@@ -127,7 +127,7 @@ export default {
   "po.av.compta.ca": "Le chiffre d’affaires à déclarer",
   "po.av.compta.benefice": "Ton vrai bénéfice, achat par achat",
   "po.av.compta.stats": "Tes statistiques de vente",
-  "po.av.kops.relie": "Kops ; V-Tools et Souk à l’essai",
+  "po.av.kops.relie": "Kops ; Souk à l’essai",
   "po.av.kops.achats": "Une vente reliée à son achat",
   "po.av.kops.crm": "Tes acheteurs eBay et leurs messages",
   "po.av.sites.trois": "Vinted et eBay ensemble",

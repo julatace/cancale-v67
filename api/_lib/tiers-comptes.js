@@ -1,14 +1,14 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// UN COMPTE VINTED = UN COMPTE VRM, AUSSI POUR CE QUE KOPS / V-TOOLS / SOUK DONNENT À LIRE (24 déc. 2026)
+// UN COMPTE VINTED = UN COMPTE VRM, AUSSI POUR CE QUE KOPS / SOUK DONNENT À LIRE (24 déc. 2026)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (23 déc., 17 h 00) : « un compte Vinted par compte VRM : si ce compte Vinted est connecté sur VRM, il ne peut pas
 // être utilisé par un autre compte VRM ». La porte des gestes le tient (api/_lib/offres-serveur.js `decisionServeur`,
-// 403 `compte-autre`). Restait un trou : ce que l'extension LIT chez un outil tiers (Kops, V-Tools, Souk : des comptes
+// 403 `compte-autre`). Restait un trou : ce que l'extension LIT chez un outil tiers (Kops, Souk : des comptes
 // d'achat qu'aucun onglet vinted.fr ne prouve) était rangé tel quel, sous RLS, dans les lignes du vendeur :
-//   `harvest_{compte VRM}_achats_tiers_{t1..t4}`   { comptes: { 'id:N'|'p:pseudo': { id, pseudo } }, achats: { cle: { compteId, compte } } }
-//   `harvest_{compte VRM}_messages_tiers_{t1..t4}` { conversations: { n°: { compte } }, n }
-//   `harvest_{compte VRM}_retours_tiers_{t1..t4}`  { retours: { tx: { compte } }, convs: { n°: { compte } } }
-//   `harvest_{compte VRM}_convtiers_{t1..t4}_{n°}` { compte }
+//   `harvest_{compte VRM}_achats_tiers_{t1|t3|t4}`   { comptes: { 'id:N'|'p:pseudo': { id, pseudo } }, achats: { cle: { compteId, compte } } }
+//   `harvest_{compte VRM}_messages_tiers_{t1|t3|t4}` { conversations: { n°: { compte } }, n }
+//   `harvest_{compte VRM}_retours_tiers_{t1|t3|t4}`  { retours: { tx: { compte } }, convs: { n°: { compte } } }
+//   `harvest_{compte VRM}_convtiers_{t1|t3|t4}_{n°}` { compte }
 //   `harvest_{compte VRM}_bordretour_tiers_{tx}`   { account }
 // Un compte Vinted déjà relié à UN AUTRE compte VRM entrait donc par là.
 //
@@ -42,7 +42,8 @@ export const LIGNES_TIERS_MAX = 40;
 export const OCTETS_TIERS_MAX = 4 * 1024 * 1024;
 const RE_PSEUDO = /^[\p{L}\p{N}._-]{2,40}$/u;
 // L'outil de chaque code (la même table que l'extension, `VIA_OUTIL`) : la source notée sur le litige.
-export const OUTIL_DU_CODE = Object.freeze({ t1: 'kops', t2: 'vtools', t3: 'kops', t4: 'souk' });
+// (30 déc.) t2 retiré : une ligne t2 (extension d'avant) ne passe plus la porte (`RE_LIGNE`), rien n'en est écrit.
+export const OUTIL_DU_CODE = Object.freeze({ t1: 'kops', t3: 'kops', t4: 'souk' });
 // Les lignes tiers et OÙ chacune nomme ses comptes : des cartes d'enregistrements (`[carte, champ id, champ pseudo]`) ou
 // l'enregistrement à la racine (`racine`).
 export const FORMES_TIERS = Object.freeze({
@@ -52,7 +53,7 @@ export const FORMES_TIERS = Object.freeze({
   convtiers: { racine: [null, 'compte'] },
   bordretour_tiers: { racine: [null, 'account'] },
 });
-const RE_LIGNE = /^harvest_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})_(?:(achats_tiers|messages_tiers|retours_tiers)_(t[1-4])|(convtiers)_(t[1-4])_\d{5,20}|(bordretour_tiers)_\d{5,20})$/;
+const RE_LIGNE = /^harvest_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})_(?:(achats_tiers|messages_tiers|retours_tiers)_(t[134])|(convtiers)_(t[134])_\d{5,20}|(bordretour_tiers)_\d{5,20})$/;
 // La ligne : { owner, famille, code } ou null (pas une ligne tiers).
 export function ligneTiers(id) {
   const m = RE_LIGNE.exec(String(id || ''));

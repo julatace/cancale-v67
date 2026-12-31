@@ -235,7 +235,7 @@
   const K_PADR = N(['address', 'fulladdress', 'adresse', 'formattedaddress']);
   const RE_VEND = /^(?:seller|sell|sold|sale|sales|vendeur|vendeuse|vente|ventes)$/i;
   const RE_ACH = /^(?:buyer|buy|bought|purchase|purchases|purchased|acheteur|acheteuse|achat|achats)$/i;
-  // 5.578 (`vtoolscapte`) : un outil en français (VTools) dit « commandes » pour ses achats — ces scripts ne tournent QUE sur les
+  // 5.578 : un outil en français dit « commandes » pour ses achats — ces scripts ne tournent QUE sur les
   // outils de ses comptes d'ACHAT ; un rôle vendeur dit l'écarte toujours (RE_VEND).
   // 21 déc. (`kopstout`, mesuré : l'API d'achats de Kops vit sous `/api/buying/…` — `orders/scroll`, `inbox`, `accounts` —
   // et 100 commandes y étaient « pas un achat » faute du mot) : « buying » dit l'achat (un outil de vente dirait « selling »).
@@ -243,11 +243,11 @@
   const RE_CTX_CMD = /order|purchas|achat|commande/i;
   const RE_CTX_COMPTES = /accounts|comptes|vinted_?accounts|(?:^|\/)account\/list/i;
   const RE_CTX_CONV = /conversation|inbox|message|thread|chat/i;
-  // 5.753 (21 déc., `vtoolssouk`) : Souk (souk.to) range à côté de ses commandes ses TENTATIVES d'achat (« Attempts » :
+  // 5.753 (21 déc.) : Souk (souk.to) range à côté de ses commandes ses TENTATIVES d'achat (« Attempts » :
   // Autobuy / Autocop échoués, annulés, en attente de la banque, sans résultat), son FLUX d'annonces à acheter, ses alertes.
   // Rien de tout cela n'est un achat — même avec un n° de transaction (Vinted en ouvre un dès le paiement commencé). Le
   // contexte (chemin de l'API + noms des branches) ou un champ propre à une tentative ⇒ écarté « pas un achat ».
-  // 5.753 (`vtoolssouk`) : Souk n'est QU'UN outil d'achat (Autobuy / Autocop ; aucune vente) et appelle ses achats « Orders »
+  // 5.753 : Souk n'est QU'UN outil d'achat (Autobuy / Autocop ; aucune vente) et appelle ses achats « Orders »
   // sous « Transactions ». Sur souk.to seulement, une commande qui porte un n° de transaction Vinted est un achat ; ses
   // tentatives restent écartées (ci-dessous, avant), un rôle vendeur aussi.
   const SOUK = DOMAINE === 'souk.to';
@@ -539,7 +539,7 @@
       else if (nk === 'countrycode' && typeof v[k] === 'string' && /^[A-Za-z]{2}$/.test(v[k].trim())) x.pays = v[k].trim().toUpperCase();
       else if ((nk === 'isactive' || nk === 'active') && typeof v[k] === 'boolean') x.actif = v[k];
       else if ((nk === 'ordercount' || nk === 'orderscount' || nk === 'purchasecount') && Number.isSafeInteger(v[k]) && v[k] >= 0 && v[k] < 1e6) x.nbCommandes = v[k];
-      // 5.753 (`vtoolssouk`) : la PHOTO de profil du compte (adresse https seule), sous un nom de photo explicite.
+      // 5.753 : la PHOTO de profil du compte (adresse https seule), sous un nom de photo explicite.
       else if (!x.photo && /^(?:photo|photourl|avatar|avatarurl|profilephoto|profilephotourl|profilepicture|picture|image|imageurl|vintedphoto|vintedavatar)$/.test(nk)) { const u = urlPhoto(v[k]); if (u) x.photo = u; }
     }
     return pseudo || id ? { pseudo, id, etat, email, ...x } : null;
@@ -571,7 +571,7 @@
     for (const i of articlesDe(o, !!tx)) if (!items.includes(i)) items.push(i);   // 21 déc. (`kopstout`)
     for (const k of Object.keys(o)) if (K_ITEMS.has(NK(k)) && Array.isArray(o[k])) for (const x of o[k].slice(0, 20)) { const i = chiffres(x, 4, 20); if (i && !items.includes(i)) items.push(i); }
     if (!tx && !items.length) return null;
-    if (RE_CTX_PAS_ACHAT.test(ctxApi) || estTentative(o)) return { ecarte: 'pas-un-achat', tx, items };   // 5.753 (`vtoolssouk`)
+    if (RE_CTX_PAS_ACHAT.test(ctxApi) || estTentative(o)) return { ecarte: 'pas-un-achat', tx, items };   // 5.753
     let role = '';
     for (const k of Object.keys(o)) if (K_ROLE.has(NK(k)) && typeof o[k] === 'string') { role = o[k].trim(); break; }
     // 5.584 (`bilanlecture`) : l'écarté garde SES identités (chiffres seuls), pour que la page le marque « écarté » — jamais rangé.
@@ -1099,7 +1099,7 @@
   //     jugée au rafraîchissement : réseau ⇒ le suivant ; 429, 5xx ⇒ 15 min, doublées à chaque fois (4 h au plus), jamais avant le Retry-After ; 401, 403 ⇒
   //     pareil, ET seulement si la PAGE a elle-même obtenu une réponse depuis (sa session est revenue).
   //   · aucun clic, aucune navigation, aucun onglet, aucun voile : la page de l'outil ne bouge pas.
-  // 5.753 (`vtoolssouk`) : + `messaging` (Souk) ; jamais ses tentatives, Autobuy / Autocop ni ses alertes.
+  // 5.753 : + `messaging` (Souk) ; jamais ses tentatives, Autobuy / Autocop ni ses alertes.
   const LECTURE_OK = /(?:^|\/)(?:scroll|list|inbox|orders?|purchases?|accounts?|stats|commandes?|achats?|conversations?|messages?|messaging|comptes?|transactions?)(?:\/|$)/i;
   const LECTURE_NON = /(?:^|\/)(?:auth|login|logout|refresh|token|tokens|telemetry|challenge|health|ws|socket|subscription|checkout|pay|payment|buy|send|accept|decline|delete|remove|update|create|settings|feed|capabilities|attempts?|autobuy|autocop|alerts?)(?:\/|$)/i;
   const CURSEUR_MESURE = { 'kops.gg': 'cursor' };
@@ -1134,7 +1134,7 @@
   const routeLisible = (u) => memeOutil(u.hostname) && u.protocol === 'https:' && LECTURE_OK.test(u.pathname) && !LECTURE_NON.test(u.pathname);
   // ══ 5.817 (27 déc. soir, Julien : « que la capture parte quelle que soit la page ») SES ACHATS, DEPUIS N'IMPORTE QUELLE PAGE DE L'OUTIL ══
   // Kops : la liste est MESURÉE ; la première lecture que la page fait à l'API de l'outil suffit (sa session, sa façon de demander), pas seulement dans
-  // « Achats ». V-Tools, Souk : AUCUNE adresse n'est écrite ici — seulement celles que LA PAGE a déjà demandées elle-même et dont des achats SÛRS sont
+  // « Achats ». Souk : AUCUNE adresse n'est écrite ici — seulement celles que LA PAGE a déjà demandées elle-même et dont des achats SÛRS sont
   // sortis (`apprendreAdresse`), gardées par l'extension (tiers-relais.js : l'adresse et la SORTE de session, jamais un jeton) et redemandées 6 à 12 s
   // après l'ouverture d'une autre page de l'outil. Demandée sans en-tête (« simple ») ⇒ par le navigateur ; avec un en-tête à elle (« jeton ») ⇒ on
   // attend une lecture de cette page au même hôte et on reprend SA façon de demander. Un GET, une fois par page, jamais si la page l'a déjà lue ;

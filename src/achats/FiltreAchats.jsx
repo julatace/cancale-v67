@@ -23,12 +23,12 @@ export function poserVendeurAchats(f) { if (typeof f === 'function') lireVendeur
 export function optionsSitesAchats(nombres, pasLus = []) {
   const n = nombres && typeof nombres === 'object' ? nombres : {};
   const pl = new Set(Array.isArray(pasLus) ? pasLus : []);
-  // (18 déc.) + Kops et V-Tools (ORDRE_CHOIX) : une pilule à eux quand ils ont des achats, comme un site.
+  // (18 déc.) + Kops (ORDRE_CHOIX) : une pilule à eux quand ils ont des achats, comme un site.
   return ORDRE_CHOIX.filter((s) => (Number.isFinite(n[s]) && n[s] > 0) || pl.has(s))
     .map((s) => (Number.isFinite(n[s]) && n[s] > 0 ? { cle: s, n: n[s] } : { cle: s, n: null, pasLu: true }));
 }
-const ORDRE_GROUPE = ['vinted', 'kops', 'vtools'];
-const OUTIL_NOM = { kops: 'Kops', vtools: 'V-Tools' };
+const ORDRE_GROUPE = ['vinted', 'kops'];
+const OUTIL_NOM = { kops: 'Kops' };
 export function rangerComptesAchats(comptes) {
   const L = (Array.isArray(comptes) ? comptes : []).map((c) => {
     const g = String(c && c.cle || '').split(':')[0];
@@ -42,15 +42,15 @@ export function rangerComptesAchats(comptes) {
 // Montré ? — aucun site coché ⇒ tous ; aucun compte coché ⇒ tous. Une ligne sans compte lu n'entre dans aucun choix (la règle
 // commune `cleCompteLigne`) : avec un compte coché, elle se tait.
 export const voitSite = (sites, s) => !Array.isArray(sites) || !sites.length || sites.includes(s || 'vinted');
-// (22 déc.) Une SOURCE choisie : le site de l'achat, ou l'outil qui l'a lu (Kops, V-Tools : `t.outil`, posé par SA lecture) — un achat
+// (22 déc.) Une SOURCE choisie : le site de l'achat, ou l'outil qui l'a lu (Kops : `t.outil`, posé par SA lecture) — un achat
 // lu sur Kops est un achat Vinted : il se voit sous « Vinted » ET sous « Kops ».
 export const voitSource = (sites, t) => !Array.isArray(sites) || !sites.length || sites.includes((t && t.site) || 'vinted') || !!(t && t.outil && sites.includes(t.outil));
 export const voitCompte = (comptes, x) => !Array.isArray(comptes) || !comptes.length || comptes.includes(cleCompteLigne(x));
 
 // ⚠️ (24 déc. soir, design-restes — barre par site) DANS L'ESPACE D'UN SITE (« Vinted › Achats »), Achats est déjà l'écran de CE site :
-// « Comptes » ne propose que SES comptes (Vinted : aussi ceux lus par Kops et V-Tools — leurs achats sont des achats Vinted), et un
+// « Comptes » ne propose que SES comptes (Vinted : aussi ceux lus par Kops — leurs achats sont des achats Vinted), et un
 // compte d'un autre site choisi ailleurs ne filtre rien ici (il resterait invisible et viderait la liste). Hors espace : tous les comptes.
-const SOURCES_ESPACE = Object.freeze({ vinted: ['vinted', 'kops', 'vtools'], leboncoin: ['leboncoin'], vestiaire: ['vestiaire'], ebay: ['ebay'] });
+const SOURCES_ESPACE = Object.freeze({ vinted: ['vinted', 'kops'], leboncoin: ['leboncoin'], vestiaire: ['vestiaire'], ebay: ['ebay'] });
 export const siteEspaceAchats = (p) => { const e = p && p.espace; return e && SOURCES_ESPACE[e.site] ? e.site : ''; };
 export function comptesDeLEspace(comptes, site) {
   const ok = SOURCES_ESPACE[site]; if (!ok) return Array.isArray(comptes) ? comptes : [];
@@ -78,7 +78,7 @@ export function useChoixAchats() {
   const tousComptes = comptesDeLEspace(optionsComptes(lignesC), siteEsp);
   const comptes = comptesEffectifs(choixC, tousComptes);
   // (21 déc., Julien : « une liste dégueulasse ») LES COMPTES D'ACHAT, RANGÉS : ceux de Vinted d'abord, puis ceux de Kops, puis
-  // V-Tools, puis les autres sites — par nom dans chaque groupe ; un compte Kops se dit « · Kops » (ses achats sont des achats Vinted).
+  // les autres sites — par nom dans chaque groupe ; un compte Kops se dit « · Kops » (ses achats sont des achats Vinted).
   const optComptes = rangerComptesAchats(comptesDeLEspace(optionsComptes(filtrerSites(lignesC, sites)), siteEsp));
   return { sites, comptes, optSites, optComptes, poserSites, poserComptes, total: Number.isFinite(nombres.toutes) ? nombres.toutes : null };
 }
@@ -139,7 +139,7 @@ export function useEffAchats() {
 // Un morceau d'Achats : montré si son site est coché (ou aucun), caché (monté) sinon. eBay se lit par compte : avec des comptes
 // cochés et aucun compte eBay parmi eux, le morceau eBay se tait aussi.
 // (4 déc. soir, A2) `toujours` : le morceau Vinted porte la VITRINE d'Achats, qui filtre elle-même ses tuiles — il reste montré.
-// (18 déc.) `aussi` : les achats Kops et V-Tools vivent dans le morceau Vinted (ce sont des achats Vinted lus sur l'outil) — il se
+// (18 déc.) `aussi` : les achats Kops vivent dans le morceau Vinted (ce sont des achats Vinted lus sur l'outil) — il se
 // montre aussi quand Kops (ou un compte Kops) est choisi.
 export function MorceauSite({ site, sites, comptes = [], children, toujours = false, aussi = [] }) {
   const ss = [site, ...(Array.isArray(aussi) ? aussi : [])];

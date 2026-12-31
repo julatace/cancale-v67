@@ -3,7 +3,7 @@
 //  Julien : « tout achat nouvellement capté, en surbrillance jusqu'à ce que je l'aie vu » ; « dans En livraison je n'en vois aucune ».
 //  LA CAUSE : un achat s'allumait sur SA DATE D'ACHAT (après le début du registre). Un achat du 20, lu par l'extension le 27, était « vieux » : jamais
 //  allumé. Aucune ligne ne porte l'heure où CET achat a été lu la première fois ; elle est donc notée ici, par SON identité.
-//   · par compte (ou outil : Kops, V-Tools) : { a: l'amorce, l: { identité: première fois vu (ms), 0 = déjà là à l'amorce } } ;
+//   · par compte (ou outil : Kops) : { a: l'amorce, l: { identité: première fois vu (ms), 0 = déjà là à l'amorce } } ;
 //   · un compte rencontré la première fois est AMORCÉ : ce qui existe ne s'allume pas (jamais 1 800 d'un coup) ;
 //   · seuls les achats de moins de JOURS_RECENT jours sont suivis : un vieil achat relu ne s'allume pas, et la mémoire reste petite ;
 //   · une liste PAS FINIE de lire n'apprend rien (« pas encore lu » n'est pas « nouveau ») — l'appelant passe `complet`.

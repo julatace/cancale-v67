@@ -18,7 +18,7 @@ const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) retu
 poserIcone(Icon);
 const P = new URLSearchParams(location.search);
 document.documentElement.setAttribute('data-theme', P.get('theme') === 'light' ? 'light' : 'dark');
-const code = P.get('outil') === 't3' ? 't3' : 't2';
+const code = P.get('outil') === 't3' ? 't3' : 't4';
 const outil = OUTILS.find((o) => o.code === code);
 
 function Banc() {

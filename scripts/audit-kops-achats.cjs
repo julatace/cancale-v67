@@ -130,7 +130,7 @@ async function principal() {
       'tx:9500000022': rec({ tx: '9500000022', groupe: 'completed', formulation: 'Transaction finalisée', suivi: 'MR95000022' }),
       'tx:9500000023': rec({ tx: '9500000023', groupe: 'canceled', formulation: 'Annulée', suivi: 'MR95000023' }),
       'tx:9500000024': rec({ tx: '9500000024', codeStatut: 'in_transit', suivi: '9500 0021', transporteur: 'Mondial Relay' }),   // le MÊME n° écrit autrement
-      'tx:9500000025': rec({ tx: '9500000025', via: 'vtools', codeStatut: 'in_transit', suivi: 'CP95000025' }),
+      'tx:9500000025': rec({ tx: '9500000025', via: 'souk', codeStatut: 'in_transit', suivi: 'CP95000025' }),
       'tx:9500000026': rec({ tx: '9500000026', codeStatut: 'in_transit', suivi: 'XY950000026FR', transporteur: 'Chronopost' }),
     };
     const L = kc.suivisKopsASuivre ? kc.suivisKopsASuivre(achats) : null;
@@ -207,7 +207,7 @@ async function principal() {
       'tx:9500000042': rec({ tx: '9500000042', titre: TITRE, suivi: '95000042' }),
       'tx:9500000043': rec({ tx: '9500000043', titre: TITRE, suivi: '95000099' }),
       'tx:9500000044': rec({ tx: '9500000044', titre: TITRE, suivi: '95000099' }),   // le MÊME n° sur deux achats
-      'tx:9500000045': rec({ tx: '9500000045', via: 'vtools', titre: TITRE, suivi: '95000045' }),
+      'tx:9500000045': rec({ tx: '9500000045', via: 'souk', titre: TITRE, suivi: '95000045' }),
     };
     const etats = { '9500000041': 'paye', '9500000042': 'retirer', '9500000043': 'route', '9500000044': 'route' };
     const idx = ke2.indexKops ? ke2.indexKops(achats, (r) => etats[r.tx]) : null;

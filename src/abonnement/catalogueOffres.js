@@ -3,7 +3,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  « Tu peux pas mettre Kops dans les propositions. "Extension", ça veut rien dire. Tu peux mettre automatisation, mais
 //  absolument tout… un détail énorme. Après, tu fais un comparatif… Tu mets possibilité de relier les différents bots pour
-//  les comptes d'achat. Tu mets possibilité de lecture d'achat sur les différents bots comme Kops, V-Tools, etc. Mais tu
+//  les comptes d'achat. Tu mets possibilité de lecture d'achat sur les différents bots comme Kops, etc. Mais tu
 //  mets pas Kops en option. Et détaille beaucoup plus les options. »
 //
 //  UNE liste, lue par le comparatif (src/abonnement/ComparatifOffres.jsx) de /tarifs et de Paramètres → Compte et abonnement → Abonnement.
@@ -30,7 +30,7 @@ export const GROUPES_OFFRES = Object.freeze(['comptes', 'favoris', 'annonces', '
 
 // Les bots d'achat que VRM sait lire (affichés en exemple sous les lignes « bots » ; la règle des sources est
 // `plateformeDe` de plan-regle.js : chacun lit des comptes Vinted).
-export const NOMS_BOTS_ACHAT = Object.freeze(['Kops', 'V-Tools', 'Souk']);
+export const NOMS_BOTS_ACHAT = Object.freeze(['Kops', 'Souk']);
 // (26 déc.) Lus sur de vraies réponses : Kops seul. Les autres se disent « à l'essai ».
 export const BOTS_PROUVES = Object.freeze(['Kops']);
 

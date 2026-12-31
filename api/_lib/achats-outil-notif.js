@@ -1,6 +1,6 @@
 // api/_lib/achats-outil-notif.js
 // ────────────────────────────────────────────────────────────────────────────
-// (27 déc. au soir) DES ACHATS NOUVEAUX LUS SUR KOPS OU V-TOOLS — demandé par écrit par Julien : une notification sur son iPhone.
+// (27 déc. au soir) DES ACHATS NOUVEAUX LUS SUR KOPS — demandé par écrit par Julien : une notification sur son iPhone.
 //   « Kops : 8 nouveaux achats ajoutés » · « Dans tes achats » ; un seul ⇒ « Kops : 1 nouvel achat ajouté » · le nom de l'article.
 // LA PREUVE : la ligne de l'outil, relue ici avec la clé de service AU NOM du vendeur de la session. Le corps ne donne que l'outil et
 // les identités que l'extension vient de RANGER pour la première fois ; une identité absente de la ligne, ou pas relue depuis

@@ -278,7 +278,7 @@ export function CarteRenvoyer({ c, onImprimer, onPreparer = null, onDepose = nul
   const ton = TONS[e.tag] || 'gris';
   // (24 déc., litiges-sites) LE PROCHAIN GESTE, en une phrase (≤ 8 mots) sous l'état : ce qu'il a à faire MAINTENANT, jamais « Vinted »
   // tout court. Une seule source : la carte (étape prouvée, PDF rangé ou non, délai lu).
-  const outilNom = c.via === 'vtools' ? 'V-Tools' : c.via === 'souk' ? 'Souk' : 'Kops';
+  const outilNom = c.via === 'souk' ? 'Souk' : 'Kops';
   const prochain = e.cle === 'depassee' ? tr('rt.p.depasse')
     : c.etape === 'a-deposer' && !c.faitsEnCours ? (c.pdf ? tr('rt.p.imprimer') : sp && sp.cle === 'outil-pas-recupere' ? tr('rt.p.outil', { o: outilNom }) : sp && sp.cle === 'contredit' ? tr('rt.p.contredit') : tr('rt.p.telecharger'))
     : c.etape === 'depose' ? tr('rt.p.depose')
@@ -304,7 +304,7 @@ export function CarteRenvoyer({ c, onImprimer, onPreparer = null, onDepose = nul
     // (24 déc.) « Vinted » seul ne disait pas quoi faire : sans bordereau reçu, c'est « Télécharger sur Vinted » (le bordereau est dans la
     // commande) ; sinon « Voir sur Vinted », un lien discret.
     v: c.vinted ? (f) => <LienBouton key="v" href={c.vinted} icone={IC.externe} forme={f} attrs={{ 'data-retour-vinted': c.tx || c.conv || '' }}>{tr(aDeposer && !c.pdf && !(c.sansPdf && c.sansPdf.raison === 'outil-pas-recupere') && !(c.sansPdf && c.sansPdf.raison === 'contredit') ? 'rt.a.telecharger' : 'rt.a.voirVinted')}</LienBouton> : null,
-    o: !c.pdf && c.sansPdf && c.sansPdf.raison === 'outil-pas-recupere' && c.sansPdf.lien ? (f) => <LienBouton key="o" href={c.sansPdf.lien} icone={IC.externe} forme={f} attrs={{ 'data-retour-outil-lien': c.tx || '' }}>{tr('retourAF.ouvrirDans', { o: c.via === 'vtools' ? 'V-Tools' : 'Kops' })}</LienBouton> : null,
+    o: !c.pdf && c.sansPdf && c.sansPdf.raison === 'outil-pas-recupere' && c.sansPdf.lien ? (f) => <LienBouton key="o" href={c.sansPdf.lien} icone={IC.externe} forme={f} attrs={{ 'data-retour-outil-lien': c.tx || '' }}>{tr('retourAF.ouvrirDans', { o: c.via === 'souk' ? 'Souk' : 'Kops' })}</LienBouton> : null,
     i: c.pdf && aDeposer ? (f) => <Imprimer key="i" c={c} onImprimer={onImprimer} onPreparer={onPreparer} forme={f} onEtat={setEtatImpr}/> : null,
     // « Déposé » : SON geste tant qu'aucun fait du transporteur n'est lu ; un fait lu le remplace.
     d: onDepose && aDeposer && !c.faits && (c.pdf || c.depose) ? (f) => (

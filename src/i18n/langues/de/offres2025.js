@@ -127,7 +127,7 @@ export default {
   "po.av.compta.ca": "Der zu meldende Umsatz",
   "po.av.compta.benefice": "Dein echter Gewinn, Kauf für Kauf",
   "po.av.compta.stats": "Deine Verkaufsstatistiken",
-  "po.av.kops.relie": "Kops; V-Tools und Souk im Test",
+  "po.av.kops.relie": "Kops; Souk im Test",
   "po.av.kops.achats": "Jeder Verkauf mit seinem Kauf verknüpft",
   "po.av.kops.crm": "Deine eBay-Käufer und ihre Nachrichten",
   "po.av.sites.trois": "Vinted und eBay zusammen",

@@ -183,7 +183,7 @@ const MESURE = (pg, racine) => pg.evaluate((sel) => {
     if (n > 8 && !blocs.some((b) => b.t === t)) blocs.push({ n, t: t.slice(0, 140) });
   }
   const texte = [...R.querySelectorAll('*')].filter((e) => vis(e) && e.children.length === 0).map((e) => e.innerText || '').join(' \n ').replace(/\s+/g, ' ');
-  // (24 déc., train app 7) Les bots d'achat que VRM LIT (Kops, V-Tools, Souk) sont nommés sous la ligne « lecture des achats » des
+  // (24 déc., train app 7) Les bots d'achat que VRM LIT (Kops, Souk) sont nommés sous la ligne « lecture des achats » des
   // offres (`data-noms-bots`, décision de Julien citée dans src/abonnement/catalogueOffres.js) : une compatibilité, pas un concurrent.
   const nomsBots = [...R.querySelectorAll('[data-noms-bots]')].map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
   const tout = nomsBots.reduce((t, n) => t.split(n).join(' '), (R.innerText || '').replace(/\s+/g, ' '));

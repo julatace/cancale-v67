@@ -66,7 +66,7 @@ const SITES = [
   { cle: 'images', motif: /^https:\/\/\*\.(?:vinted\.net|amazonaws\.com)\/\*$/, nom: 'Photos et bordereaux', pourquoi: 'Les photos de tes annonces et les bordereaux PDF que ces sites rangent chez leurs hébergeurs.' },
   { cle: 'transporteurs', motif: /^https:\/\/(?:www\.mondialrelay\.(?:fr|be)|ws\.chronopost\.fr|carrier\.vintedgo\.com)\/\*$/, nom: 'Transporteurs', pourquoi: 'Lire le suivi de tes colis (Mondial Relay, Chronopost, Vinted Go).' },
   { cle: 'vrm', motif: /^https:\/\/(?:vrm\.center|[a-z0-9]{20}\.supabase\.co)\/\*$/, nom: 'VRM', pourquoi: 'Envoyer ce qu’elle lit dans TON espace VRM, et rien ailleurs.' },
-  { cle: 'outils', motif: /^https:\/\/(?:\*\.)?(?:getkops\.com|v-tools\.com|kops\.gg|souk\.to)\/\*$/, nom: 'Autres outils de revente', pourquoi: 'Seulement si tu l’autorises : reprendre tes achats depuis un autre outil que tu utilises. Éteint au départ.' },
+  { cle: 'outils', motif: /^https:\/\/(?:\*\.)?(?:getkops\.com|kops\.gg|souk\.to)\/\*$/, nom: 'Autres outils de revente', pourquoi: 'Seulement si tu l’autorises : reprendre tes achats depuis un autre outil que tu utilises. Éteint au départ.' },
 ];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 function autorisations() {

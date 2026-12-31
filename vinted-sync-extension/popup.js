@@ -552,7 +552,7 @@ async function lireAccueilFenetre() {
 // (relu par l'écouteur UNIQUE du stockage, plus bas : une capture, un envoi, un compte de site ⇒ l'Accueil se relit)
 function relireAccueilBientot() { clearTimeout(accueilFMinut); accueilFMinut = setTimeout(() => quandRelache(relireAccueilF), 400); }
 function relireAccueilF() { if (document.getElementById('accueilBox')) lireAccueilFenetre(); }
-const NOMS_BILAN = { vinted: 'Vinted', t1: 'Kops', t2: 'V-tools', t3: 'Kops' };
+const NOMS_BILAN = { vinted: 'Vinted', t1: 'Kops', t3: 'Kops', t4: 'Souk' };
 async function rendreBilans() {
   const b = document.getElementById('bilanBox'); if (!b) return;
   const r = await demander('bilanListe', null, 5000);

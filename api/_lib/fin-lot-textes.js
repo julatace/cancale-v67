@@ -144,7 +144,7 @@ export function redigerFavoriEnvoye(d, langue = 'fr') {
 }
 
 // (27 déc. au soir) Des achats NOUVEAUX lus sur l'outil de ses comptes d'achat (api/_lib/achats-outil-notif.js). Le nombre vient de la ligne relue.
-export const OUTILS_ACHATS = Object.freeze({ t1: 'Kops', t3: 'Kops', t2: 'V-Tools', t4: 'Souk' });
+export const OUTILS_ACHATS = Object.freeze({ t1: 'Kops', t3: 'Kops', t4: 'Souk' });
 const A = {
   fr: { n: (o, n) => (n === 1 ? `${o} : 1 nouvel achat ajouté` : `${o} : ${n} nouveaux achats ajoutés`), ou: 'Dans tes achats, sur VRM' },
   en: { n: (o, n) => (n === 1 ? `${o}: 1 new purchase added` : `${o}: ${n} new purchases added`), ou: 'In your purchases, on VRM' },

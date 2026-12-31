@@ -593,7 +593,7 @@
 .av-inclus .av-coche{flex:none;margin-top:3px}
 
 /* ── (21 déc., landing-seo — conseils #67, #24) SOUS LES CARTES D'OFFRES : la réassurance, l'année et le jour, le tableau
-   « côte à côte » replié. Les cartes gardent leur style (portée VTools, src/abonnement/choixForfait.css) : rien ici ne les
+   « côte à côte » replié. Les cartes gardent leur style (portée `data-offres-vitrine`, src/abonnement/choixForfait.css) : rien ici ne les
    touche. Neutre : encre et gris, aucune couleur d'accent, aucun orange ni violet. */
 .av-rassure{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 22px}
 .av-rassure li{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:600;color:var(--encre)}

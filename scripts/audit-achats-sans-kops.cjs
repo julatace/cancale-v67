@@ -2,11 +2,11 @@
 //  AUDIT — achats sans Kops (23 déc. 2026, lot achats-sans-kops)
 //  Julien, gratuit ET 9,99 € : « tu peux voir tes achats et tes ventes, mais pas la somme de tout ça […] tu peux voir le
 //  détail, mais pas la somme et les calculs qui vont avec » ; « ni les analyses » ; « Kops, c'est dans l'option payante. Si
-//  on appuie sur Kops, ça renvoie vers le forfait » ; « Kops, V-Tools, Souk… tous les bots ».
+//  on appuie sur Kops, ça renvoie vers le forfait » ; « Kops, Souk… tous les bots ».
 //  Juge la RÈGLE (api/_lib/plan-regle.js, exécutée) :
 //    A  les offres cibles sont UNE ligne de `OFFRE_MINIMALE` (bots, calculs) et valent l'offre à 19,99 € (`pro`) ;
 //    B  gratuit et 9,99 € : ni calculs ni bots ; 19,99 €, 24,99 €, propriétaire, plan `null` (ancien abonné, paiements pas exigés) : oui ;
-//    C  le serveur refuse le geste `kops` pour CHAQUE bot (Kops, V-Tools, Souk) hors offre, le permet dans l'offre ;
+//    C  le serveur refuse le geste `kops` pour CHAQUE bot (Kops, Souk) hors offre, le permet dans l'offre ;
 //    D  `masquerCalculs` vide chaque somme de la réponse du widget hors offre, garde les colis ; dans l'offre, rien ne change ;
 //    E  api/widget.js passe SA réponse par `masquerCalculs` (exécuté sur la source) ; l'app : la carte des chiffres et la coque
 //       lisent la porte (`calculsFermes`, `ECRANS_CALCULS`), la porte de l'app suit le serveur (`droits.calculs`).
@@ -25,7 +25,7 @@ async function juger(m, log) {
   const d = (p) => m.droitsDuPlan(p);
   dit(['gratuit', 'extension'].every((p) => d(p).calculs === false && d(p).kops === false) && JSON.stringify(m.OFFRES_SANS_CALCULS) === '["gratuit","extension"]', 'B gratuit et 9,99 € : ni sommes ni bots');
   dit(['pro', 'illimite', null].every((p) => d(p).calculs === true && d(p).kops === true) && m.calculsOuverts('proprietaire') === true && m.calculsOuverts(null) === true, 'B 19,99 €, 24,99 €, plan null, propriétaire : sommes et bots ouverts');
-  dit(JSON.stringify(m.BOTS_ACHAT) === '["kops","vtools","souk"]' && m.estBotAchat('V-Tools') && !m.estBotAchat('vinted'), 'C la liste unique des bots : Kops, V-Tools, Souk (Vinted n’en est pas un)');
+  dit(JSON.stringify(m.BOTS_ACHAT) === '["kops","souk"]' && m.estBotAchat('Souk') && !m.estBotAchat('V-Tools') && !m.estBotAchat('vinted'), 'C la liste unique des bots : Kops, Souk (Vinted n’en est pas un)');
   const R2 = (p) => m.regleVentes({ plan: p });
   const refus = ['gratuit', 'extension'].every((p) => m.BOTS_ACHAT.every((b) => { const x = m.decisionGeste(R2(p), b, 'kops', { verifier: true }); return x.ok === false && x.raison === 'kops'; }));
   const permis = ['pro', 'illimite'].every((p) => m.BOTS_ACHAT.every((b) => m.decisionGeste(R2(p), b, 'kops', { verifier: true }).ok === true));
@@ -43,7 +43,7 @@ const MUTATIONS = [
   ['bots ouverts à 9,99 €', "  bots: PLAN_PRO,", "  bots: PLAN_EXTENSION,"],
   ['droits.calculs toujours vrai', "calculs: offreOuvre(plan, 'calculs'),", "calculs: true,"],
   ['masquerCalculs désarmé', "  if (!corps || typeof corps !== 'object' || plan == null || calculsOuverts(plan)) return corps;", "  return corps;"],
-  ['Souk hors de la liste des bots', "export const BOTS_ACHAT = Object.freeze(['kops', 'vtools', 'souk']);", "export const BOTS_ACHAT = Object.freeze(['kops', 'vtools']);"],
+  ['Souk hors de la liste des bots', "export const BOTS_ACHAT = Object.freeze(['kops', 'souk']);", "export const BOTS_ACHAT = Object.freeze(['kops']);"],
 ];
 
 (async () => {

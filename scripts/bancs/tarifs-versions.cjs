@@ -78,7 +78,7 @@ const MESURER = () => {
         await pg.evaluate(() => document.fonts && document.fonts.ready);
         await pg.waitForTimeout(700);
         const m = await pg.evaluate(MESURER);
-        await pg.locator('[data-offres-vtools]').screenshot({ path: path.join(SHOTS, `${lg}-${W}.png`) }).catch(() => {});
+        await pg.locator('[data-offres-vitrine]').screenshot({ path: path.join(SHOTS, `${lg}-${W}.png`) }).catch(() => {});
         const cles = [...new Set(m.versions.map((v) => v.cle))].sort().join(',');
         dit(cles === 'extension:ebay,extension:vinted,pro:ebay,pro:vinted', `${etq} V1 les quatre offres payantes par site sont montrées`, cles);
         const prixFaux = m.versions.filter((v) => v.prix !== (v.cle.startsWith('pro:') ? 1999 : 999) || !v.visible);

@@ -4,7 +4,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (14 déc.) : « je veux que ça incite à mettre des nouveaux comptes Vinted si on en a. Si on reçoit juste les mails
 // de ces comptes mais qu'on n'a pas eu accès avec l'extension, ça propose de les connecter avec l'extension ou alors de
-// connecter sur Kops si ce sont des comptes d'achat ou sur VTools. »
+// connecter sur Kops si ce sont des comptes d'achat. »
 //
 // D'OÙ ÇA VIENT. Ses e-mails rangés (`email_reception_*`, à SON nom : l'adresse de réception a décidé, §5 Emails) portent,
 // pour un e-mail de Vinted, la marque `cv` (api/_lib/compte-mail-vu.js) : { a: l'adresse à laquelle Vinted a écrit,

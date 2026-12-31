@@ -120,13 +120,16 @@ const sansSites = (o) => !/leboncoin|vestiairecollective/.test(o);
     try { avant = JSON.parse(cp.execFileSync('git', ['-C', R, 'show', 'e8b039ad41:vinted-sync-extension/manifest.json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch (_) { avant = null; }
     if (avant && defs) {
       const complet = SF.manifesteAvecSites(man, defs); avant.version = complet.version;
+      // (30 déc., Julien : « on enlève tout ce qui parle de vtools ») les hôtes v-tools.com retirés EXPRÈS du manifeste d'avant, et eux seuls.
+      const sansVt = (o) => (Array.isArray(o) ? o.filter((x) => !(typeof x === 'string' && /v-tools\.com/.test(x))).map(sansVt) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, sansVt(v)])) : o);
+      avant = sansVt(avant);
       // Ce que la 5.793 a ajouté ailleurs que Leboncoin / Vestiaire ne fait pas partie de la comparaison : seul l'ordre des blocs et des hôtes compte.
       // (24 déc., 5.802 — ext-pays) Les hôtes ajoutés DEPUIS hors Leboncoin / Vestiaire (eBay.de/.it/.es) sont retirés de la
       //   comparaison, et seulement eux : un hôte Leboncoin ou Vestiaire en plus, ou n'importe quel bloc déplacé, reste rouge.
       const hotesAvant = new Set(JSON.stringify(avant).match(/https:\/\/[^"]+/g) || []);
       // (26 déc.) De même les FICHIERS du panneau ajoutés depuis (vrm-pages.js, vrm-offres.js…) : un fichier retiré ou déplacé reste rouge.
       const jsAvant = new Set(JSON.stringify(avant).match(/[\w./-]+\.js(?=")/g) || []);
-      // (29 déc., 5.821 — logo du robot sur les pages des outils tiers) un hôte DÉJÀ connu ailleurs (Kops, V-Tools, Souk en accès
+      // (29 déc., 5.821 — logo du robot sur les pages des outils tiers) un hôte DÉJÀ connu ailleurs (Kops, Souk en accès
       //   facultatif) ajouté à un AUTRE bloc (`web_accessible_resources`) est un ajout de CE bloc : l'hôte est jugé dans le bloc d'avant
       //   au même endroit, plus dans tout le manifeste. Un hôte Leboncoin / Vestiaire, un hôte retiré ou un bloc déplacé reste rouge.
       const ajout = (x, la) => typeof x === 'string' && (/^https:\/\//.test(x) ? !(hotesAvant.has(x) && (!Array.isArray(la) || la.includes(x))) && !/leboncoin|vestiairecollective/.test(x) : /^vrm-[\w-]+\.js$/.test(x) && !jsAvant.has(x));

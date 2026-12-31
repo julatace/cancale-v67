@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // LES BOTS D'ACHAT HORS OFFRE — visibles, étiquetés, menant à l'offre (23 déc. 2026, lot achats-sans-kops)
 // ═══════════════════════════════════════════════════════════════════════════
-// Julien : « Kops, c'est dans l'option payante. Si on appuie sur Kops, ça renvoie vers le forfait » ; « Kops, V-Tools, Souk…
+// Julien : « Kops, c'est dans l'option payante. Si on appuie sur Kops, ça renvoie vers le forfait » ; « Kops, Souk…
 // tous les bots ». Une rangée par bot (`BOTS_ACHAT`, plan-regle — la liste unique), « Inclus dans {offre} » ; un toucher
 // ouvre l'écran des offres SUR l'offre qui les inclut (`OFFRE_CIBLE_BOTS`). Rien n'est lu des bots ici. Dans l'offre ⇒ rien ;
 // réponse pas encore lue ⇒ rien (on ne propose pas une offre à un abonné sur un doute).

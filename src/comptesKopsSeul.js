@@ -8,7 +8,7 @@
 //   · `directs` = les comptes Vinted reliés à VRM (`vinted_accounts`, lus) : { ids, noms } ; `null` = pas su ;
 //   · `tiers`   = les comptes lus sur l'outil (src/kopsCapte.js `comptesDeLignesTiers`) : [{ id, pseudo, via }] ; `null` = pas su.
 // kopsSeul({ id, nom }) rend :
-//   'kops' | 'vtools'  vu par l'outil, et AUCUN compte relié n'a cet identifiant ni ce pseudo ;
+//   'kops' | 'souk'    vu par l'outil, et AUCUN compte relié n'a cet identifiant ni ce pseudo ;
 //   false              le même identifiant est relié directement (ce n'est pas « Kops seulement ») ;
 //   null               pas su (une des deux listes pas lue, compte absent de l'outil, ou un pseudo seul égal à celui d'un
 //                      compte relié : ambigu) ⇒ AUCUNE étiquette plutôt qu'une fausse.
@@ -22,7 +22,7 @@ export function sourcesComptes(directs, tiers) {
     if (RE_ID.test(id)) d.ids.add(id);
     const n = bas(a && (a.login || a.nom || a.pseudo)); if (n) d.noms.add(n);
   }
-  const t = Array.isArray(tiers) ? tiers.filter((e) => e && (e.via === 'kops' || e.via === 'vtools' || e.via === 'souk') && (RE_ID.test(String(e.id || '')) || bas(e.pseudo))) : null;
+  const t = Array.isArray(tiers) ? tiers.filter((e) => e && (e.via === 'kops' || e.via === 'souk') && (RE_ID.test(String(e.id || '')) || bas(e.pseudo))) : null;
   return { directs: d, tiers: t };
 }
 
@@ -49,7 +49,7 @@ export function infosOutil(lignes, { id = '', nom = '', via = '' } = {}) {
   const i = RE_ID.test(String(id || '')) ? String(id) : '';
   const n = bas(nom);
   if (!i && !n) return null;
-  const VIA = { kops: 't3', vtools: 't2', souk: 't4' };   // (21 déc., ext. 5.753) + Souk
+  const VIA = { kops: 't3', souk: 't4' };   // (21 déc., ext. 5.753) + Souk
   const cles = new Set(); let lu = 0, vu = false;
   for (const l of lignes) {
     if (!l || typeof l !== 'object') continue;

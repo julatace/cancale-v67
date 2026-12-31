@@ -2130,7 +2130,7 @@ const lireAchatsRegistre = async () => {
   const captes = lignes.flatMap((r) => { const k = /^harvest_(\d+)_orders_purchased$/.exec(String((r && r.id) || '')); const uid = k ? k[1] : ''; return (Array.isArray(r && r.orders) ? r.orders : []).map((o) => ({ ...o, _uid: uid, compte: login.get(uid) || uid })); });
   // (12 déc., lot chiffres-alignes) LA population des achats de l'écran Achats (`achatsRetenus`, src/achatsRetenus.js) :
   // sans les TRANSFERTS entre ses comptes (la transaction est aussi une de SES ventes), sans les achats qu'il a masqués,
-  // avec les achats IMPORTÉS (fichier, Kops, VTools). Ses ventes : celles de la coque, sinon relues projetées ; pas sues
+  // avec les achats IMPORTÉS (fichier, Kops). Ses ventes : celles de la coque, sinon relues projetées ; pas sues
   // ⇒ aucun transfert écarté et c'est NOMMÉ dans ce qui manque (`_ventesTxPasSu`).
   const [ventesTx, imp] = await Promise.all([txVentesRegistre(), lireAchatsImportes().catch(() => null)]);
   const out = achatsRetenus(captes, { ventesTx, masques: achatsMasques(), importes: imp })
@@ -2167,7 +2167,7 @@ const registreAchatsDe = ({ achats, recus, periode, panelOff }) => {
   // leur total + frais, lus par LA règle du registre (`lireRegistre`).
   // (10 nov., lot BH) Un achat hors plateforme masqué comme DOUBLE d'un autre n'est pas compté deux fois.
   return registreDesAchats({ achats: avecRemboursementsPublies(achats), hors: horsVisibles(load('vinted_offvinted_buys', []) || [], load(CLE_HORS_MASQUES, []) || []), fiches, periode,
-    // (12 déc., chiffres-alignes) le reçu de CET achat par SON n°, sinon le total d'un achat IMPORTÉ (Kops, VTools, fichier).
+    // (12 déc., chiffres-alignes) le reçu de CET achat par SON n°, sinon le total d'un achat IMPORTÉ (Kops, fichier).
     ventilationDe: (tx, o) => { const r = tx ? index.get(String(tx)) : null; return (r ? ventilationRecuAchat(r.texte) : null) || ventilationImport(o); },
     // (24 déc., compta-juste-2, 163) le moyen de paiement lu sur le reçu de CET achat (par SON n°), juste au centime sur son « Montant payé ».
     moyenDe: (tx, vent) => { const r = tx ? index.get(String(tx)) : null; return r ? moyenPaiementRecu(r.texte, { paye: vent && Number.isSafeInteger(vent.paye) ? vent.paye : null }) : null; },

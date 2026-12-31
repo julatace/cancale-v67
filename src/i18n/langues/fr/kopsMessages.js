@@ -1,4 +1,4 @@
-// fr · Messages : conversations lues sur Kops / V-Tools (18 déc., ext. 5.700)
+// fr · Messages : conversations lues sur Kops (18 déc., ext. 5.700)
 export default {
   "kmsg.comptes": "Comptes",
   "kmsg.tous": "Tous",
