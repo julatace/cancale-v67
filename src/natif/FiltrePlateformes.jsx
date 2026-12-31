@@ -19,6 +19,7 @@ import { Feuille } from './Feuille.jsx';
 import { montrerChoix, suivreBords } from './defileChoisi.js';   // (15 déc., ventes-iphone)
 import { Groupe } from './Groupe.jsx';
 import { Rangee } from './Rangee.jsx';
+import BientotLigne from './BientotLigne.jsx';   // (31 déc.) la feuille « Plateformes » annonce une fois les sites cachés
 import './visuel/inventaire.css';
 import { useRelusVinted } from '../etatExtension/relus.js';   // (21 déc., niveau Revolut) « Relu il y a … » sous chaque compte Vinted
 
@@ -364,6 +365,19 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
           </span>
         </Puce>
         <Feuille ouverte={ouverte === 'sites'} onFermer={() => setOuverte(null)} titre={tr('fsc.plateformes')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'sites' }}>
+          {/* (31 déc., capture iPhone de Julien : la feuille « Plateformes » de Ventes VIDE — un titre, la croix, rien dessous) La puce
+              garde sa place une fois posée (« rien ne doit bouger », 27 déc.) ; Leboncoin et Vestiaire sont cachés (« Bientôt »,
+              src/plateformesVisibles.js) : un vendeur Vinted d'UN compte n'avait plus aucune rangée. La feuille n'est JAMAIS vide : le
+              site seul avec son nombre (déjà choisi : il n'y a rien d'autre), sinon « Tous » ou « Chargement… », puis la ligne « Bientôt ». */}
+          {vusSites.length === 1 ? <Groupe attrs={{ 'data-fsc-seul-site': vusSites[0].cle }}>
+            <Rangee icone={<LogoSite site={vusSites[0].cle} taille={18}/>} titre={nomSiteOuOutil(vusSites[0].cle)} valeur={vusSites[0].pasLu ? '—' : nFr(vusSites[0].n)} sousTitre={vusSites[0].pasLu ? tr('fp.pasLu') : ''}
+              fin={vusSites[0].pasLu ? null : 'coche'} attrs={{ 'data-fsc-site': vusSites[0].cle, 'data-fp-site': vusSites[0].cle, 'data-fsc-n': vusSites[0].pasLu ? undefined : String(vusSites[0].n), 'aria-pressed': 'true' }}/>
+          </Groupe> : null}
+          {!vusSites.length ? <Groupe attrs={{ 'data-fsc-seul-site': '' }}>
+            {nT == null && !ensemble
+              ? <Rangee titre={tr('panne.enCours')} indisponible attrs={{ 'data-fsc-lecture': '' }}/>
+              : <Rangee titre={tr('fsc.toutes')} valeur={nT == null ? '' : nFr(nT)} fin="coche" attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'aria-pressed': 'true' }}/>}
+          </Groupe> : null}
           {vusSites.length > 1 ? <Groupe>
             <Rangee titre={tr('fsc.toutes')} valeur={nT == null ? '' : nFr(nT)} fin={!choixSites.length ? 'coche' : null} onClick={() => { if (choixSites.length) onSites([]); }}
               attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'aria-pressed': !choixSites.length ? 'true' : 'false' }}/>
@@ -373,6 +387,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
                 attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-pressed': choixSites.includes(o.cle) ? 'true' : 'false' }}/>)}
           </Groupe> : null}
           {aComptes ? <Groupe><Rangee titre={tr('fsc.comptes')} valeur={valComptes} fin="chevron" onClick={() => setOuverte('comptes')} attrs={{ 'data-fsc-ouvrir': 'comptes', 'aria-haspopup': 'dialog' }}/></Groupe> : null}
+          <BientotLigne/>
         </Feuille>
         {aComptes ? <FeuilleComptes ouverte={ouverte === 'comptes'} onFermer={() => setOuverte(null)} comptes={comptes} choixComptes={choixComptes} onComptes={onComptes} attente={attente}/> : null}
       </>
