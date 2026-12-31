@@ -102,7 +102,7 @@ const TU = (k, x) => k + (x ? JSON.stringify(x) : ''), esc = (x) => String(x ?? 
 globalThis.VRM_ACCUEIL = undefined; (0, eval)(lire('vrm-ui.js')); (0, eval)(lire('vrm-accueil.js'));
 const A = globalThis.VRM_ACCUEIL;
 function accueil(L, { plan = 'pro', chiffres = null } = {}) {
-  const src = [bloc('function vrmALire('), bloc('const imprimable = '), bloc('const lotImp9 = '), bloc('function lues9('), bloc('const lectureLue9 = '), bloc('function stockCalc9('), bloc('function benef9('), bloc('const AC9_ROUTE = '), bloc('function accueilHtml(')].join('\n');
+  const src = [bloc('function vrmALire('), bloc('const imprimable = '), bloc('const lotImp9 = '), bloc('function lues9('), bloc('const lectureLue9 = '), bloc('function stockCalc9('), bloc('const jourP9 = '), bloc('function ventesJour9('), bloc('function benef9('), bloc('const AC9_ROUTE = '), bloc('function accueilHtml(')].join('\n');
   const vides = ['restrictionsAccueilHtml', 'revenusHtml31', 'aussiIciHtml6', 'miniIciHtml6', 'progVerifHtml', 'moderationHtml', 'premiersPasHtml', 'lundiHtml6', 'refusAccueil9', 'barre9', 'offreAccueilHtml', 'noteAccueilHtml', 'etqDit9', 'accueilEtatHtml', 'retraitsTableHtml', 'boutonImp6', 'transpHtml6', 'vig9', 'vignette', 'deposeTxt7'];
   let d = null; const PG = { page: (x) => { d = x.d; return A.page(x); }, CSS_PAGE: '' };
   const f = new Function('listes', 'achatsV', 'chiffres9', 'offre', 'TU', 'esc', 'PG0', `const LOC6 = () => 'fr-FR', venduTete9 = () => undefined, heroVendu9 = () => '', somme9 = () => null; let calcKo9 = 0; const accJours9 = 7, dejaImp9 = {}; ${vides.map((x) => `const ${x} = () => '';`).join('')}
@@ -149,11 +149,12 @@ function accueil(L, { plan = 'pro', chiffres = null } = {}) {
       dit(!!g && Number(g[1]) === (pj7 && pj7.n), `${c.login} · le graphique dessine le nombre de la règle`, g && g[1]);
       const tuile = /data-accueil="v6_ventes_jour" data-n="[^"]*"><span>[\s\S]*?<\/span><b>([^<]*)<\/b>/.exec(p.html);
       dit(!!tuile && tuile[1] === `${K.ventesJour}${K.ventesJourAuMoins ? '+' : ''}`, `${c.login} · la tuile du jour : « ${tuile && tuile[1]} »`, tuile && tuile[1]);
-      // LA PORTÉE, DITE : « Ce compte : shop_x » ; ce qui vient de l'app (colis à retirer, bénéfice, achats) : « Tous tes comptes ».
+      // LA PORTÉE, DITE : « Ce compte : shop_x ».
       dit(new RegExp(`data-mz-portee="compte">mz_portee_compte\\{"c":"${c.login}"\\}<`).test(p.html), `${c.login} · « Ce compte : ${c.login} » au-dessus des nombres`);
-      // 30 déc. (refonte « carré ») : les colis à retirer sont une carte d'« À faire », les achats ont quitté l'Accueil (ils sont dans Achats) —
-      //   tout chiffre de TOUS les comptes affiché dans le panneau d'UN compte le dit encore.
-      dit((!/data-mz-faire="retirer"/.test(p.html) || /data-mz-faire="retirer"[^]*?data-mz-portee="tous">mz_portee_tous</.test(p.html)) && /data-mz-pro="benefice"[^]*?mz_portee_tous ·/.test(p.html) && !/data-mz-pro="achats"/.test(p.html), `${c.login} · « Tous tes comptes » sur Colis à retirer, Bénéfice ; les achats hors de l'Accueil`);
+      // 31 déc. (Julien : « dans l'extension où le compte Vinted est connecté, il n'y ait vraiment que les gens du compte Vinted connecté.
+      //   Pas les autres. ») <un-compte-regle> : plus aucun chiffre de TOUS les comptes dans le panneau d'UN compte — ni « Tous tes comptes »
+      //   sur les colis à retirer, ni sur le bénéfice (celui de CE compte, sur SES ventes). Remplace l'attente du 30 déc.
+      dit(!/mz_portee_tous|portee_tous/.test(p.html) && !/data-mz-pro="achats"/.test(p.html), `${c.login} · aucun « Tous tes comptes » dans le panneau d’un compte`, (p.html.match(/.{80}portee_tous.{40}/) || [])[0]);
       // L'annonce en pause (masquée par Vinted) n'est pas « en vente », dans le panneau comme dans la règle <enligne-regle>.
       dit(K && K.enVente === 1, `${c.login} · en vente : 1 (l’annonce en pause n’y est pas)`, K && K.enVente);
     }
