@@ -10355,7 +10355,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!frais && fileV !== undefined && Date.now() - fileAt < 4000) return;
     fileAt = Date.now(); if (fileV === undefined) fileV = null;
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'fileLire' }, (r) => { void chrome.runtime.lastError; const avant = JSON.stringify(fileV === undefined ? null : fileV); fileV = r && r.ok && r.file ? r.file : { pasSu: true }; if (carte.hasAttribute('data-grand') && JSON.stringify(fileV) !== avant) rendre(); }); } catch (_) { fileV = { pasSu: true }; }
-    lirePause6();   // 23 déc. (`pausetout`) : l'état de la pause et ce qui a été sauté
+    lirePause6(frais);   // 23 déc. (`pausetout`) : l'état de la pause et ce qui a été sauté
   }
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && (ch.vrmFile || ch.vrmAtelierRepub || ch.vrmAtelierProg) && carte.hasAttribute('data-grand')) lireFile6(true); }); } catch (_) {}
   function lireAppris6(frais) {
@@ -10416,8 +10416,13 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //  · « Annuler » (10 min) sous une baisse de prix, un masquage ou une modification PROUVÉS : le fond relit l'annonce, remet
   //    l'état d'avant par le même chemin, ou dit pourquoi il n'y touche pas. Tout vient du fond (`vrmFile`, `vrmAnnulables`).
   let pauseV = null, pauseEnVol = false, pauseEtat = null, annulEnVol = '', annulEtat = null;
-  function lirePause6() {
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'pauseToutVue' }, (r) => { void chrome.runtime.lastError; const av = JSON.stringify(pauseV); pauseV = r && r.ok ? r.vue : null; if (JSON.stringify(pauseV) !== av && carte.hasAttribute('data-grand')) rendre(); }); } catch (_) {}
+  // 31 déc. (audit #10) Plus une demande par rendu (11 à l'ouverture) : une à la fois, puis 5 s sans relire — comme `lireFile6`.
+  //    `frais` (la file a changé dans le stockage, un geste) relit tout de suite ; une réponse changée refait le rendu, comme avant.
+  let pauseLuAt6 = 0, pauseLuVol6 = false;
+  function lirePause6(frais) {
+    if (pauseLuVol6 || (!frais && pauseLuAt6 && Date.now() - pauseLuAt6 < 5000)) return;
+    pauseLuVol6 = true; pauseLuAt6 = Date.now();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'pauseToutVue' }, (r) => { void chrome.runtime.lastError; pauseLuVol6 = false; const av = JSON.stringify(pauseV); pauseV = r && r.ok ? r.vue : null; if (JSON.stringify(pauseV) !== av && carte.hasAttribute('data-grand')) rendre(); }); } catch (_) { pauseLuVol6 = false; }
   }
   const nomCompte6 = (uid) => { const c = listes && listes.compte; return c && String(c.id) === String(uid) && c.nom ? c.nom : ''; };
   function sauteeTxt6(x) {
