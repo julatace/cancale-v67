@@ -19,7 +19,7 @@ export function pointureLue(v) {
   if (brut == null) return '';
   let t = String(brut).replace(/\s+/g, ' ').trim();
   if (!t) return '';
-  t = t.replace(/^(?:eu|fr|taille|pointure|size)\s*[:.]?\s*/i, '').trim();
+  t = t.replace(/^(?:eu|fr|taille(?!\s+unique)|pointure|size)\s*[:.]?\s*/i, '').trim();
   t = t.replace(/^(\d{1,2})\.(\d)$/, '$1,$2');
   return t.slice(0, 16);
 }

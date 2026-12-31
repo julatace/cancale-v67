@@ -72,6 +72,7 @@ function juger({ T, F, G, P }, dit) {
   dit(F.filtrerFacettes(L, { taille: ['38'] }, X).map((a) => a.cle).join() === '1,2', 'A3 un choix rangé avant (« 38 ») vaut encore');
   const g = G.grouperArticles(L, 'taille', { index: X }); dit(g.map((x) => x.cle + '=' + x.n).join() === 'chaussures:38=1,vetements:s=1,vetements:xl=1,vetements:38=1,livres:c:romans=1' && o.etat.length === 2, 'A4 « Regrouper » : les mêmes groupes ; l’état lu', g.map((x) => x.cle));
   const st = P.groupesPointures([{ pointure: '38', fam: ['chaussures'] }, { pointure: '38', fam: ['vetements'] }]); dit(st.length === 2 && P.filtrerPointure([{ pointure: '38', fam: ['chaussures'] }, { pointure: '38', fam: ['vetements'] }], st[0].cle).length === 1, 'A5 le Stock aussi', st);
+  dit(P.pointureLue('Taille unique') === 'Taille unique' && P.pointureLue('taille 42.5') === '42,5', 'A5 bis « Taille unique » reste dite en entier dans le Stock');
   dit(/sort\(\(p, q\) => comparerRangees\(/.test(lireS('src/graphes/Graphes.jsx')), 'A6 Statistiques : le même ordre');
   // branchements : la règle est lue, aucune autre copie de l'ordre des tailles
   const gx = lireS('src/graphes/Graphes.jsx'), cl = lireS('src/categoriesLecture.js'), app = lireS('src/App.jsx');
