@@ -52,14 +52,14 @@ const clic = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelec
 // Les montants VISIBLES (texte rendu) de la colonne principale et des feuilles.
 const montants = (pg) => pg.evaluate(() => {
   const z = [document.querySelector('.vrm-main'), ...document.querySelectorAll('[role="dialog"]')].filter(Boolean).map((x) => x.innerText || '').join('\n');
-  const l = [...z.matchAll(/(\d[\d\s\u202f\u00a0]*(?:[.,]\d+)?)\s*(k)?\s*€/gi)].map((m) => Number(m[1].replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')) * (m[2] ? 1000 : 1));
-  return { monte: !!document.querySelector('.vrm-main') && !document.querySelector('.vrm-attente-coque') && z.trim().length > 20, l, t: z.replace(/\s+/g, ' ').slice(0, 260), objectif: !!document.querySelector('.vrm-main [data-objectif]'), q: location.search };
+  const l = [...z.matchAll(/(\d{1,3}(?:[ \u202f\u00a0]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)[ \u202f\u00a0]*(k)?[ \u202f\u00a0]*€/gi)].map((m) => Number(m[1].replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')) * (m[2] ? 1000 : 1));
+  return { monte: !!document.querySelector('.vrm-main') && !document.querySelector('.vrm-attente-coque') && z.trim().length > 20, l, t: z.replace(/\s+/g, ' ').slice(0, 260), vinted: /ventes Vinted/i.test(z), objectif: !!document.querySelector('.vrm-main [data-objectif]'), q: location.search };
 });
 const PERMIS = new Set([0, 90, 70, 160, 80, 9.99, 19.99, 24.99]);   // rien · ses deux prix, leur somme, leur moyenne · les offres de VRM
 const cap = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
 async function juger(pg, t, nom) {
   const v = await montants(pg); const autres = [...new Set(v.l.filter((x) => !PERMIS.has(Math.round(x * 100) / 100)))];
-  dit(v.monte && !autres.length && !v.objectif, `A ${t} ${nom} : aucun montant qui ne vient pas d'eBay`, { monte: v.monte, autres, objectif: v.objectif, q: v.q, t: v.t });
+  dit(v.monte && !autres.length && !v.objectif && !v.vinted, `A ${t} ${nom} : aucun montant qui ne vient pas d'eBay`, { monte: v.monte, autres, objectif: v.objectif, vinted: v.vinted, q: v.q, t: v.t });
   await cap(pg, `${t}-${nom}`); return v;
 }
 async function largeur(nav, W, erreurs) {

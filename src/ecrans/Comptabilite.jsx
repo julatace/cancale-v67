@@ -34359,7 +34359,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       parmi: (cles, avecRet) => { const k = new Set((cles || []).map(String)); const c = new Set([...choixNV].filter((x) => k.has(String(x)))); const r = avecRet ? choixNR : new Set();
                         const nC = resumeLot(Ltous, c).partent, nR = avecRet ? nNR : 0;
                         return { plein: pleinImprimer({ nC, nR, occupe: !!batchBusy || !!imprBusy, total: c.size + (avecRet ? Lret.length : 0) }), imprimer: () => { if (nC + nR <= 0) return; imprimerLot(c, { retours: r }); } }; },
-                      relire: voitSite('vinted') ? () => loadOrders('sold', setSales, true) : null,
+                      relire: voitSite('vinted') ? () => loadOrders('sold', setSales, true) : siteColis === 'ebay' ? () => setEbayTick((t) => t + 1) /* (31 déc.) l'espace eBay n'avait aucun « Réessayer » */ : null,
                       format: () => setChoixPapier({ puis: null }), choisir: ouvrirLot,
                       scanner: () => setScanOuvert('envoi'), retrouver: () => ouvrirRetrouver('ventes'),
                       // (21 nov., ventes-lisibles — capture iPhone de Julien : pilule « Où est cet article dans le stock » posée sur la liste,
@@ -35168,7 +35168,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             email attend un geste (bordereau au N° deviné, reçu sans n°…). */}
         {/* (2 nov., colis clair) « Tes emails, ce que VRM en a fait » n'est pas un geste
             du moment : il est descendu SOUS la liste (plus bas). */}
-        {voitSite('ebay') && colisEb === null && <div data-colis-ebay="passu" style={{marginBottom:10}}><EtatPanne compact quoi="Tes ventes eBay" raison="Un colis eBay à envoyer manque peut-être à cette liste. Rien n’est perdu : rouvre Colis dans un moment."/></div>}
+        {voitSite('ebay') && colisEb === null && !(siteColis === 'ebay' && VENTES_NATIF && colisDans === 'ventes') /* (31 déc.) la liste d'eBay dit déjà sa panne, une fois */ && <div data-colis-ebay="passu" style={{marginBottom:10}}><EtatPanne compact quoi="Tes ventes eBay" raison="Un colis eBay à envoyer manque peut-être à cette liste. Rien n’est perdu : rouvre Colis dans un moment."/></div>}
         {/* (3 nov., Julien : « tout va être ensemble ») Les ventes eBay à poster ne sont plus un bloc à part :
             elles sont dans LA liste ci-dessous, sous leur transporteur, avec la même carte que les autres
             (l'étiquette se prend dans eBay : l'acheteur a payé le port, §2.8). Reste ici l'âge de la lecture. */}
