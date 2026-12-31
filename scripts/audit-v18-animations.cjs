@@ -12,6 +12,8 @@
 'use strict';
 // Les fichiers animés du début qui n'ont PAS leur ligne, et pourquoi (l'audit refuse un fichier muet).
 const HORS_CATALOGUE = Object.freeze({
+  'src/premiersPas/VideAccompagne.jsx': "l'écran vide d'un compte neuf : trois lignes qui montent une fois (280 ms), aucune scène à rejouer",
+  'src/premiersPas/vide-accompagne.css': "le style de cet écran vide (la même montée de trois lignes)",
   'src/reconnu/Decouverte.jsx': 'la feuille ouverte par la ligne « filigrane » du début : son avant / après se joue sur SA photo, pas une animation du parcours',
   'src/accueil/TempsGagne.jsx': 'un calculateur : rien ne bouge',
   'src/accueil/ConsentementMesure.jsx': 'une question fixe : rien ne bouge',

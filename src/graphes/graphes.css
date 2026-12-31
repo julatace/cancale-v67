@@ -369,3 +369,6 @@ html body .gx button.gx-dit-l.gx-dit-l:focus-visible { outline: 2px solid var(--
 .gx-dit-liste li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; padding: 7px 0; font: 400 14px/19px var(--n-police); } .gx-dit-liste small { grid-column: 1; } .gx-dit-liste b { grid-column: 2; grid-row: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
 @keyframes gx-dit-entre { from { opacity: 0; transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .gx-dit-liste { animation: none; } .gx-dit-l > i { transition: none; } }
+/* (31 déc., revue, animation 8) Autre période : la nouvelle courbe apparaît à la même hauteur, sans se redessiner. */
+@media (prefers-reduced-motion: no-preference) { .gx-carte[data-gx-etat="lu"] .gx-corps { animation: gx-periode .18s ease-out both; } }
+@keyframes gx-periode { from { opacity: 0; } }
