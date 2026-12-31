@@ -10,7 +10,7 @@ import { tr } from '../i18n/index.js';
 import { cx } from './outils.js';
 import './graphe-semaine.css';
 
-export const H = 88, HAUT = 17;   // la zone des colonnes, dont la ligne des montants au-dessus de la plus haute
+export const H = 84, HAUT = 17;   // la zone des colonnes, dont la ligne des montants au-dessus de la plus haute
 const CLE_FORME = 'vrm_banc_graphe_semaine';   // pour comparer les deux dessins ; sans elle, FORME
 export const FORME = 'colonnes';
 const formeVoulue = () => { try { return localStorage.getItem(CLE_FORME) === 'duo' ? 'duo' : FORME; } catch (_) { return FORME; } };
@@ -18,6 +18,8 @@ const formeVoulue = () => { try { return localStorage.getItem(CLE_FORME) === 'du
 export const hauteurDe = (v, max) => (v == null ? null : !(v > 0) || !(max > 0) ? 3 : Math.max(7, Math.round(((H - HAUT) * v) / max)));
 // Un montant tient au-dessus de sa colonne (49 px de large à 390) jusqu'à 8 signes ; plus long, il se lit au toucher.
 export const tient = (t) => !!t && String(t).length <= 8;
+// Où s'écrit le montant : au-dessus de sa colonne ; si le haut de la silhouette tombe dans ses 18 px, il passe au-dessus d'elle (jamais une arête à travers un nombre).
+export const piedMontant = (h, ha) => (ha != null && ha > h && ha - h < 18 ? ha : h) + 3;
 let DEJA = false;
 const calme = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 
@@ -40,7 +42,7 @@ export function DessinSemaine({ jours, vals, avant, avecAvant, avenir, auj, choi
           {ha != null && a > 0 ? <span className="gs-avant" data-gs-avant={i} style={{ height: ha }}/> : null}
           {avenir[i] || !j.cle ? <span className="gs-base"/> : v == null ? <span className="gs-passu"/> : <span className={cx('gs-colonne', !(v > 0) && 'is-zero')} data-gs-colonne={i} data-v4-dernier={i === dernier ? i : undefined} style={{ height: h }}/>}
           {!avenir[i] && j.cle ? <span className={cx('n-v4-point', v == null && 'is-passu')} data-v4-point={i} data-v4-point-etat={v == null ? 'passu' : 'lu'} style={{ left: '50%', top: v == null ? H - 2 : H - h }}/> : null}
-          {v != null && !avenir[i] && tient(t) ? <b className="gs-montant" data-gs-montant={i} data-v4-val-defaut={i === dernier && choisi == null ? '' : undefined} style={{ bottom: h + 3 }}>{t}</b> : null}
+          {v != null && !avenir[i] && tient(t) && !(forme === 'duo' && ha != null && ha > h + 2 && i !== auj) ? <b className="gs-montant" data-gs-montant={i} data-v4-val-defaut={i === dernier && choisi == null ? '' : undefined} style={{ bottom: piedMontant(h, forme === 'duo' ? null : ha) }}>{t}</b> : null}
         </div>; })}
     </div>
     <div className="n-v4-jours gs-jours" aria-hidden="true">{jours.map((j, i) => <span key={j.cle ? 'j' + j.cle : 'case' + i} className={cx(i === auj && 'on', i === choisi && 'is-choisi', avenir[i] && 'is-avenir') || undefined} data-v4-jour={i} data-v4-jour-avenir={avenir[i] ? '' : undefined} style={{ left: pct(i) }}>{j.lettre}</span>)}</div>

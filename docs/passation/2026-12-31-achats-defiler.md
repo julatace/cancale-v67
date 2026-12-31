@@ -29,8 +29,10 @@ La PR #2437 (`claude/v18-iphone-30dec`) est bien dans `v19-pub` (ancêtre vérif
 lecture en cours : « pas tout lu ». Au toucher : la phrase entière, jour par jour, par compte. Même règle et même source que « Dépensé » ailleurs.
 
 ## 4. Le graphique d'Aujourd'hui (rien d'autre n'a changé sur l'écran)
-`src/natif/GrapheSemaine.jsx`, deux propositions, mêmes nombres : **barres** (par défaut ; le trait clair = la semaine passée) et **courbe** (adoucie, la semaine passée en ombre). Pour
-comparer : `localStorage.vrm_banc_graphe_semaine = 'courbe'`. Bloc de 140 px (133 avant). La valeur du jour touché reste lisible 1,8 s après le lever.
+`src/natif/GrapheSemaine.jsx`, 3e jet (les barres fines et la courbe adoucie du premier jet sont refusées, retirées) : **sept colonnes**, aujourd'hui en teal lumineux, les autres en teal
+profond, le montant au-dessus ; la semaine passée est une silhouette derrière la même colonne ; à venir = une fine base ; 0 € lu = un socle et « 0 € » ; pas su = un tiret. Le doigt posé ou
+glissé : « mardi 29 · 37,50 € · 212 € la semaine passée » à la place de la légende (lisible 1,8 s après le lever). Bloc de 146 px (133 avant, +9,8 %). L'entrée ne se joue qu'une fois par
+ouverture, jamais en mouvement réduit. Variante à comparer (la semaine passée à côté) : `localStorage.vrm_banc_graphe_semaine = 'duo'`. Un montant de plus de 8 signes ne s'écrit pas au-dessus, il se lit au toucher.
 
 ## 5. Argent (deux captures)
 - Le rond « 71 % » sur le « € » : le montant ne rétrécit plus, le rond passe dessous. Même famille corrigée : « Modifier » coupé et « Tu en es à » en colonne à 320 px.
@@ -38,10 +40,12 @@ comparer : `localStorage.vrm_banc_graphe_semaine = 'courbe'`. Bloc de 140 px (13
 - Un seul écart, partout : « −7 % vs 1–30 nov. » ; il est sur la ligne du mois, la règle derrière le « ? » du titre.
 - Le jour J, « Déclarer l'URSSAF » est en tête de l'écran (`EcheanceJour`, `src/ecrans/Compta.jsx`), même si Aujourd'hui n'a pas été ouvert ; notée déclarée, elle s'en va.
 
+- Argent · Vendu : « Décembre » porte son montant ; le montant et l'objectif ne se disent qu'une fois (l'anneau, `dejaDit`) ; les mois d'avant l'historique tiennent en une phrase.
+
 ## Preuves
-- `node scripts/audit-colis-defiler-carte.cjs --mutation` (20 contrôles, 14 mutations) · `node scripts/audit-depenses-periodes.cjs --mutation` (13, 7 mutations).
+- `node scripts/audit-colis-defiler-carte.cjs --mutation` (21 contrôles, et ses mutations) · `node scripts/audit-depenses-periodes.cjs --mutation` (13, 7 mutations).
 - `scripts/bancs/achats-defiler-carte.cjs` (colis + carte) · `scripts/bancs/argent-rond-detail.cjs` (320, 375, 390, 430 px, 4 et 6 chiffres, texte agrandi).
-- Alignés sur les décisions du 31 déc., aussi stricts : `achats-gestes-retrait` G14, `_argent-question`, `_compta`, `compta-*`, `offres-objectif`, `audit-stats-achats`, `audit-demarrage-titres` (la bande dans la forme d'attente).
+- Alignés sur les décisions du 31 déc., aussi stricts : `achats-gestes-retrait` G14, `_argent-question`, `_compta`, `compta-*`, `offres-objectif`, `aujourdhui-finitions` F4/F7, `vinted-menu-journee` J7 (la dernière colonne au lieu du bout du trait), `audit-stats-achats`, `audit-demarrage-titres` (la bande dans la forme d'attente).
 
 ## Pas prouvé
 - Safari / WebKit : il ne s'installe pas ici. Tout est jugé sous Chromium tactile ; à regarder sur l'iPhone de Julien.
