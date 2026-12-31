@@ -8,7 +8,7 @@ export default {
   "upc.cumul": "Von den Plattformen {annee} einbehalten",
   "upc.part": "Bereits abgedeckter Anteil am Umsatz",
   "upc.retirer": "Entfernen",
-  "upc.recopier": "Übertragen",
+  "upc.recopier": "Betrag der URSSAF eintragen",
   "upc.recopier.titre": "Aus deinem Konto auf autoentrepreneur.urssaf.fr",
   "upc.champ.mois": "Monat",
   "upc.champ.cot": "Einbehaltene Beiträge",

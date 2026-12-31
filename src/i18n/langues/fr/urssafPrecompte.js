@@ -8,7 +8,7 @@ export default {
   "upc.cumul": "Prélevé par les plateformes en {annee}",
   "upc.part": "Part de ton CA déjà couverte",
   "upc.retirer": "Retirer",
-  "upc.recopier": "Recopier",
+  "upc.recopier": "Noter le montant de l'URSSAF",
   "upc.recopier.titre": "Depuis ton espace autoentrepreneur.urssaf.fr",
   "upc.champ.mois": "Mois",
   "upc.champ.cot": "Cotisations prélevées",

@@ -8,7 +8,7 @@ export default {
   "upc.cumul": "Withheld by the platforms in {annee}",
   "upc.part": "Share of your turnover already covered",
   "upc.retirer": "Remove",
-  "upc.recopier": "Copy in",
+  "upc.recopier": "Enter the URSSAF amount",
   "upc.recopier.titre": "From your autoentrepreneur.urssaf.fr account",
   "upc.champ.mois": "Month",
   "upc.champ.cot": "Contributions withheld",

@@ -128,9 +128,9 @@ export function CartePrecompte({ ligne, yms = null, maintenant = new Date() }) {
           <small className="upc-sous">{[val != null && seul ? tr('upc.estime') : '', x.couvertC > 0 ? tr('upc.surVentes', { x: eur(x.couvertC) }) : '', !seul && est > 0 ? tr('upc.estimeEnPlus', { x: eur(est) }) : ''].filter(Boolean).join(' · ')}</small>
         </div>; })}
       {P.concerne && P.aVerifierC > 0 ? <p className="upc-adire" data-precompte-averifier={P.aVerifierC}>{tr('upc.aVerifier', { x: eur(P.aVerifierC) })}</p> : null}
-      {comptes.length ? <><p className="upc-q">{tr('upc.q')}</p><ul className="upc-comptes">{comptes.map((c) => <LigneCompte key={`${c.plateforme}:${c.ref}:${ym}`} c={c} nom={nomDe(c)} defaut={tauxUrssaf(ym)} poser={poser(c)}/>)}</ul></> : null}
+      {comptes.length ? <>{P.concerne && P.aVerifierC > 0 ? null : <p className="upc-q">{tr('upc.q')}</p>}<ul className="upc-comptes">{comptes.map((c) => <LigneCompte key={`${c.plateforme}:${c.ref}:${ym}`} c={c} nom={nomDe(c)} defaut={tauxUrssaf(ym)} poser={poser(c)}/>)}</ul></> : null}
       {E ? <div className="upc-ligne" data-precompte-entreprise={E.caC} data-precompte-entreprise-partiel={E.partiel ? '1' : undefined}><span>{tr('upc.entreprise')}</span><b>{E.partiel ? tr('upc.auMoins', { x: eur(E.caC) }) : eur(E.caC)}</b></div> : null}
-      {passes.length || Object.keys(releve).length ? <details className="upc-annee" data-precompte-stats=""><summary>{tr('upc.depuis', { annee })}</summary>
+      {passes.length || Object.keys(releve).length ? <details className="upc-annee" data-precompte-stats=""><summary>{tr('upc.depuis', { annee })}<span className="upc-chev" aria-hidden="true">›</span></summary>
         {/* Un seul mois : le cumul serait le nombre déjà écrit au-dessus. */}
         {passes.length ? <div className="upc-ligne"><span>{tr('upc.cumul', { annee })}</span><b data-precompte-cumul={S.cumulCotC == null ? '' : S.cumulCotC}>{eur(S.cumulCotC)}</b></div> : null}
         {S.cumulEstimeC > 0 ? <div className="upc-ligne"><span>{tr('upc.cumulEstime')}</span><b data-precompte-cumul-estime={S.cumulEstimeC}>{`≈ ${eur(S.cumulEstimeC)}`}</b></div> : null}
@@ -151,10 +151,10 @@ export function CartePrecompte({ ligne, yms = null, maintenant = new Date() }) {
           <div className="upc-gestes"><Bouton variante="secondaire" data-precompte-enregistrer="" disabled={!form.ym} onClick={enregistrer}>{tr('upc.enregistrer')}</Bouton><Bouton variante="discret" onClick={() => setForm(null)}>{tr('upc.annuler')}</Bouton></div>
         </div>
       ) : (
-        <div className="upc-gestes">
-          {moisChoix.length && pret ? <Bouton variante="secondaire" icone="doc" data-precompte-recopier="" onClick={() => setForm({ ym: moisChoix.includes(ym) ? ym : moisChoix[0], pl: sites.length === 1 ? sites[0][0] : pros.length && pros.every(([p]) => p === 'eBay') ? 'eBay' : 'Vinted', ca: '', cot: '', refus: false })}>{tr('upc.recopier')}</Bouton> : null}
+        <>
+          {moisChoix.length && pret ? <div className="upc-gestes"><Bouton variante="secondaire" icone="doc" data-precompte-recopier="" onClick={() => setForm({ ym: moisChoix.includes(ym) ? ym : moisChoix[0], pl: sites.length === 1 ? sites[0][0] : pros.length && pros.every(([p]) => p === 'eBay') ? 'eBay' : 'Vinted', ca: '', cot: '', refus: false })}>{tr('upc.recopier')}</Bouton></div> : null}
           <Pourquoi>{tr('upc.pourquoi')}{P.caDeclareParEbayC != null ? <span data-precompte-ca-ebay={P.caDeclareParEbayC} style={{ display: 'block', marginTop: 6 }}>{tr('upc.caEbay', { x: eur(P.caDeclareParEbayC) })}</span> : null}</Pourquoi>
-        </div>
+        </>
       )}
     </section>
   );

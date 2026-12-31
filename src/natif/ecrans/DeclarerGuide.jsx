@@ -197,8 +197,8 @@ export default function DeclarerGuide({ D, montant }) {
             onClick={(e) => { const t = document.getElementById(`dg-t-${D.couvertureVers}`); if (t) { e.preventDefault(); t.scrollIntoView({ block: 'center', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }}>{D.couverture}</a>
           : D.couverture}</p> : null}
         {/* (24 déc., report dans le train) Précompte eBay : ce que la plateforme a déjà déclaré, dit à côté du montant (jamais dedans). */}
-        {D.precompte ? <p className="n-dg-couv n-dg-precompte" data-urssaf-ligne="precompte" data-precompte-couvert={String(D.precompte.couvertC)} data-precompte-averifier={String(D.precompte.aVerifierC)}>
-          <span>{tr('upc.dejaEbay')}</span><span aria-hidden="true">{' · '}</span><b>{montant(D.precompte.couvertC / 100)}</b><span aria-hidden="true">{' · '}</span>
+        {D.precompte && (D.precompte.couvertC > 0 || D.precompte.aVerifierC > 0) ? <p className="n-dg-couv n-dg-precompte" data-urssaf-ligne="precompte" data-precompte-couvert={String(D.precompte.couvertC)} data-precompte-averifier={String(D.precompte.aVerifierC)}>
+          {D.precompte.couvertC > 0 ? <><span>{tr('upc.dejaEbay')}</span><span aria-hidden="true">{' · '}</span><b>{montant(D.precompte.couvertC / 100)}</b><span aria-hidden="true">{' · '}</span></> : null}
           <span>{D.precompte.aVerifierC > 0 ? tr('upc.aVerifier', { x: montant(D.precompte.aVerifierC / 100) }) : tr('upc.pasRedeclarer')}</span>
         </p> : null}
         {/* Par site : un seul site ⇒ sa ligne tout de suite (« Vinted · 3 ventes », sans redire le total) ; plusieurs ⇒ replié, leurs logos à la place d'un compte. */}

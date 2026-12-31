@@ -8,7 +8,7 @@ export default {
   "upc.cumul": "Retenido por las plataformas en {annee}",
   "upc.part": "Parte de tu facturación ya cubierta",
   "upc.retirer": "Quitar",
-  "upc.recopier": "Copiar",
+  "upc.recopier": "Anotar el importe de la URSSAF",
   "upc.recopier.titre": "Desde tu espacio autoentrepreneur.urssaf.fr",
   "upc.champ.mois": "Mes",
   "upc.champ.cot": "Cotizaciones retenidas",
