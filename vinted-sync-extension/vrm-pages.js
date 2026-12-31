@@ -202,6 +202,17 @@
     & > .ge-dtb { min-height: 44px; padding: 0 14px; border-radius: 12px; &[aria-expanded="true"] { background: color-mix(in srgb, var(--n-encre) 8%, transparent); } }
     & > .ge-dt31 { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 12px; padding: 12px 14px; border: 1px solid var(--f); border-radius: 14px; } }
   @media (max-width: 760px) { .ge9 .ge-pt31:is(#z9, *) { & > .ge-sg { order: 3; flex: 1 1 100%; & button { flex: 1 1 auto; padding: 0 6px; min-height: 40px; white-space: nowrap; font-size: 12.5px; } } & > .ge-dtb { margin-left: auto; } & > .ge-dt31 { order: 4; justify-content: flex-start; } } }
+  /* STOCK : l'en-tête d'état (en vente · avec un N°), puis UNE rangée de carrés — valeur à l'achat, prix affichés, et les quatre filtres. */
+  .ge9 .ge-tt31:is(#z9, *) { margin: 2px 0 6px; & strong { display: block !important; } & strong b, & .ux-s b { font-weight: inherit; color: inherit; } & .ux-s b { color: var(--n-encre); font-weight: 600; } }
+  .ge9 .ge-sq31:is(#z9, *) { grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    & > .ge-tus { display: contents !important; }
+    & > div:not(.ge-tus), & .ge-tu { min-height: 104px; padding: 14px 16px !important; box-shadow: 1px 0 0 var(--f), 0 1px 0 var(--f) !important; }
+    & .ge-tu { display: flex !important; flex-direction: column; align-items: flex-start !important; justify-content: flex-end; gap: 4px !important; border: 0 !important; border-radius: 0 !important; text-align: left; transition: background-color .15s ease;
+      & span { flex: none !important; font: 400 12.5px/17px var(--n-police, system-ui) !important; color: var(--n-encre-2); } & b { font: 700 22px/28px var(--n-police, system-ui) !important; }
+      &[aria-pressed="true"] { background: color-mix(in srgb, var(--vif, #5EC8CF) 12%, transparent) !important; box-shadow: inset 0 0 0 1.5px var(--vif, #5EC8CF) !important; } }
+    & small { display: block; margin-top: 4px; font: 400 12px/16px var(--n-police, system-ui); color: var(--n-encre-2); } }
+  .ge9 .ge-gx1:is(#z9, *) { grid-template-columns: minmax(0, 1fr) !important; }
+  @media (max-width: 760px) { .ge9 .ge-sq31:is(#z9, *) { grid-template-columns: 1fr 1fr !important; & > div:not(.ge-tus), & .ge-tu { min-height: 88px; } } }
   :is(#z9, .vx6) .n6:not([data-n6-filtre]) > [data-ann-n] { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 `;
   globalThis.VRM_PAGES = Object.freeze({ moncompte, abonnement, css31 });
