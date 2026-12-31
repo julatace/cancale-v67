@@ -1,0 +1,209 @@
+// ── src/etatExtension/FeuilleVoyant.jsx — LA FEUILLE « L'EXTENSION » (refaite le 31 déc. 2026, v19-extfeuille) ──────────────
+// Julien, capture de l'iPhone : 11 comptes = 8 écrans, six dates grises et six cadenas répétés par compte, « Ouvre Vinted » tout en bas,
+// et « éteinte » alors qu'elle tournait sous un autre compte VRM. Dans l'ordre :
+//   1. LA situation en une phrase, depuis quand et où, et SON geste (src/etatExtension/regle.js `situationVoyant`) ;
+//   2. ce qui l'attend (les gestes gardés), une fois ;
+//   3. les comptes, une rangée chacun, le plus actif d'abord ; les comptes en sommeil repliés ; toucher = tout le détail d'avant ;
+//   4. les gestes possibles, une fois pour tous (chaque compte garde SON verdict dans son détail) ;
+//   5. ses navigateurs quand il y en a plusieurs ; ce que l'extension vient de faire (le robot, 5.670).
+// Chaque « possible » est le verdict de la porte rendu par la règle : cet écran ne juge rien.
+import React from 'react';
+import { tr, localeCourante } from '../i18n/index.js';
+import { Feuille, Groupe, Rangee, Bouton, Attente } from '../natif/index.js';
+import { Pourquoi } from '../natif/Actions.jsx';
+import { texteCourt } from '../agir/Agir.jsx';
+import { ageTraduit } from '../fraicheurTextes.js';
+import { quandRelu } from '../fraicheurComptes.js';
+import { avecToutArrete, CLE_DISCRETION } from '../discretion.js';
+import { demanderCompte } from '../aDistance/demandeCompte.js';
+import { brancherExtensionApp, changerCompteVrm, relireEtatExtBientot, vmrCmd, load, save } from '../App.jsx';
+import { gesteDeblocage, gestesEnsemble, VOYANT_ALLUME_MS } from './regle.js';
+import { detailCapturesVoyant } from './captures.js';
+import { relectureDuCompte } from './relecture.js';
+import { rangerComptes } from './comptes.js';
+import { useDonneesFeuille } from './feuilleDonnees.js';
+import { RangeeCompte, ListeComptes } from './RangeeCompte.jsx';
+import { lazySur } from '../chargementSur.js';
+
+// « Maintenant » (le robot, 5.670) : chargé seulement quand la feuille s'ouvre.
+const RobotMaintenant = lazySur(() => import('../robot/RobotMaintenant.jsx'));
+
+const SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' };
+const LIENS = { vinted: 'https://www.vinted.fr', leboncoin: 'https://www.leboncoin.fr/compte/part/mes-annonces', vestiaire: 'https://fr.vestiairecollective.com' };
+const DIODE_SIT = { marche: 'vert', retard: 'ardoise', arret: 'ardoise', 'autre-vrm': 'ardoise', 'sans-vrm': 'ardoise', plusieurs: 'ardoise', perime: 'ardoise', muette: 'ardoise' };
+const A_JOUR_MS = 24 * 3600000;   // la règle « en ligne » : au-delà de 24 h, une lecture n'est plus à jour
+const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
+const heureCourte = (ms) => { try { return new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+// « aujourd'hui à 12:57 » · « hier à 18:02 » · « le 16 déc. à 09:08 », heure de CET appareil.
+export function quandVu(ms, maintenant) {
+  if (!(Number(ms) > 0)) return '';
+  const jour = (t) => { const d = new Date(t); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); };
+  const h = heureCourte(ms), v = new Date(maintenant); v.setDate(v.getDate() - 1);
+  if (jour(ms) === jour(maintenant)) return tr('voy.q.auj', { h });
+  if (jour(ms) === jour(v.getTime())) return tr('voy.q.hier', { h });
+  let d = ''; try { d = new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) {}
+  return tr('voy.q.le', { d, h });
+}
+const nomNav = (nom) => { const [a, b] = String(nom || '').split(' · '); return a && b ? `${a} (${b})` : a || ''; };
+
+// Ce que dit la relecture sans naviguer : la prochaine (tout va bien) ou la raison pour laquelle elle n'a pas lieu.
+export function phraseRelecture(rf, site) {
+  if (!rf) return '';
+  if (rf.code) return tr('voy.rf.c.' + rf.code, { site: SITES[site] || site, h: rf.jusqua ? heureCourte(rf.jusqua) : '' });
+  return rf.prochain ? tr('voy.rf.prochaine', { h: heureCourte(rf.prochain) }) : '';
+}
+
+// 1 · LA SITUATION
+function Situation({ sit, F, enCours, maintenant, onMaj }) {
+  const tel = !!(F && F.telephone);
+  const vu = quandVu(sit.vuAt, maintenant), ou = nomNav(sit.nav);
+  const titre = sit.code === 'marche' ? [tr('voy.s.marche'), enCours ? tr('voy.s.cours', { n: enCours }) : ''].filter(Boolean).join(' · ') : tr('voy.s.' + sit.code);
+  const version = sit.version ? (sit.code === 'retard' && sit.attendue ? tr('voy.versionAttendue', { v: sit.version, a: sit.attendue }) : tr('voy.version', { v: sit.version })) : '';
+  const sous = sit.code === 'eteint' ? (ou ? tr('voy.s.vueSur', { quand: vu, nav: ou }) : tr('voy.s.vue', { quand: vu }))
+    : sit.code === 'marche' || sit.code === 'retard' ? [ou, version, sit.ouverts ? tr('voy.s.ouverts', { n: sit.ouverts }) : ''].filter(Boolean).join(' · ')
+      : sit.code === 'lecture' ? '\u00a0' : tr('voy.s.' + sit.code + '.sous');
+  const reprendre = async () => {
+    const brut = load(CLE_DISCRETION, null);
+    save(CLE_DISCRETION, avecToutArrete(brut && typeof brut === 'object' ? brut : {}, false, Date.now()));
+    try { await vmrCmd({ cmd: 'toutArreter', on: false }); } catch (_) {}
+    relireEtatExtBientot();
+  };
+  const g = sit.geste;
+  const plein = (cle, onClick) => <Bouton variante="plein" onClick={onClick} attrs={{ 'data-voyant-geste': g }}>{tr(cle)}</Bouton>;
+  const bouton = g === 'reprendre' ? plein('voy.b.reprendre', reprendre)
+    : g === 'brancher' ? plein('voy.b.brancher', () => { brancherExtensionApp(); relireEtatExtBientot(); })
+      : g === 'recharger' ? plein('voy.b.recharger', () => { try { window.location.reload(); } catch (_) {} })
+        : g === 'maj' && onMaj ? plein('voy.b.maj', onMaj)
+          : g === 'page' && onMaj ? plein('voy.b.page', onMaj)
+            : g === 'installer' && onMaj ? plein('voy.b.installer', onMaj)
+              : g === 'ouvrir' ? <a className="n-fv-lien is-plein" href={LIENS.vinted} target="_blank" rel="noreferrer" data-voyant-geste="ouvrir">{tr('voy.b.ouvrirVinted')}</a> : null;
+  // Sans l'extension ici, aucun bouton d'ici ne la rallume : LA consigne, en clair.
+  const consigne = g === 'ordinateur' ? tr(sit.code === 'jamais' ? 'voy.g.installerOrdi' : tel || !ou ? 'voy.g.ouvrirOrdi' : 'voy.g.ouvrirNav', { nav: ou }) : '';
+  return (
+    <section className="n-fv-sit" data-fv-situation={sit.code} data-fv-geste={g} data-fv-ici={sit.ici || undefined}>
+      <span className="n-voyant-entete" data-voyant-diode={DIODE_SIT[sit.code] || 'gris'} aria-hidden="true"><span className="n-voyant-diode is-grande"/></span>
+      <div className="n-fv-sit-t">
+        <h3 className="n-fv-titre" data-voyant-phrase="">{titre}</h3>
+        {sous ? <p className="n-fv-sous">{sous}</p> : null}
+        {consigne ? <p className="n-fv-consigne" data-voyant-geste="ordinateur">{consigne}</p> : null}
+        {bouton || sit.code === 'autre-vrm' ? <div className="n-fv-boutons">{bouton}
+          {sit.code === 'autre-vrm' ? <Bouton variante="texte" onClick={() => changerCompteVrm()} attrs={{ 'data-voyant-geste': 'changer-vrm' }}>{tr('voy.b.changer')}</Bouton> : null}
+        </div> : null}
+        {/* Un autre ordinateur est en marche, mais l'extension d'ICI a un souci : dit à part, jamais à la place. */}
+        {sit.ici && sit.ici !== sit.code ? <p className="n-fv-sous" data-fv-ici-dit={sit.ici}>{tr('voy.s.ici', { quoi: tr('voy.s.' + sit.ici) })}</p> : null}
+        {sit.code === 'eteint' ? <Pourquoi libelle={tr('voy.pq.titre')} attrs={{ 'data-fv-pourquoi': '' }}><p>{tr('voy.pq.compte')}</p><p>{tr('voy.pq.onglet')}</p></Pourquoi> : null}
+      </div>
+    </section>
+  );
+}
+
+// 2 · CE QUI L'ATTEND
+const NOMS_GESTES = new Set(['repondre', 'accepter', 'refuser', 'contreOffre', 'prix', 'modifier', 'photo', 'lot', 'remettre', 'masquer', 'afficher', 'republier', 'bordereau', 'relire', 'favoris', 'favorisPilote', 'pauseTout', 'vacances', 'creer', 'pause', 'supprimer', 'publier', 'offre', 'aimes']);
+function Gardes({ g, sit, maintenant }) {
+  const allumee = sit.code === 'marche';
+  if (g && !g.n && allumee) return null;   // en marche et rien en attente : rien à dire
+  const quoi = g && g.n ? g.gestes.map((x) => `${tr(NOMS_GESTES.has(x.geste) ? 'adist.g.' + x.geste : 'voy.r.autre')}${x.n > 1 ? ' × ' + x.n : ''}`).join(' · ') : '';
+  return (
+    <Groupe titre={tr(allumee ? 'voy.r.attente' : 'voy.r.titre')} attrs={{ 'data-fv-gardes': g ? String(g.n) : 'passu' }}>
+      <Rangee titre={g === null ? '—' : g.n ? tr('voy.r.n', { n: g.n }) : tr('voy.r.zero')} sousTitre={g === null ? tr('voy.r.passu') : g.n ? quoi : tr('voy.r.relit')} sousLignes={2}
+        valeur={g && g.n && g.fin ? tr('voy.r.jusqua', { quand: quandVu(g.fin, maintenant) }) : null}
+        fin={g && g.n ? 'chevron' : null} onClick={g && g.n ? () => aller('?tab=adistance') : null}/>
+    </Groupe>
+  );
+}
+
+// 3 · LE DÉTAIL D'UN COMPTE : toutes les dates et tous les nombres d'avant, en tableau.
+function Detail({ x, caps, presences, sit, maintenant, onMaj, Icon, aussiGestes }) {
+  const { c, i } = x, d = detailCapturesVoyant(caps, c.site, c.id), q = (d && d.quand) || {};
+  const rf = relectureDuCompte(presences, c, maintenant), lu = dernierLu(c, rf);
+  const L = [];
+  if (i.total !== null) {
+    L.push(['enligne', tr('voy.d.enligne'), i.enligne, q.annonces]);
+    if (i.aconfirmer) L.push(['aconfirmer', tr('voy.d.aconfirmer'), i.aconfirmer, 0]);
+    if (i.masquees) L.push(['masquees', tr('voy.d.masquees'), i.masquees, 0]);
+  }
+  // « Annonces lues » : toute la liste rangée, vendues comprises (le nombre d'avant, nommé pour ce qu'il est).
+  if ((d && Number.isInteger(d.annonces)) || q.annonces) L.push(['annonces', tr('voy.d.annonces'), d.annonces, q.annonces]);
+  for (const s of ['ventes', 'achats', 'messages', 'avis', 'notifications']) if ((d && Number.isInteger(d[s])) || q[s]) L.push([s, tr('voy.f.' + s), d[s], q[s]]);
+  // La raison générale (extension éteinte, tout arrêté) est en tête de la feuille : ici, seulement ce qui est propre à CE compte.
+  const phraseRf = rf && rf.code !== 'extension' && !(rf.code === 'arret' && sit.code === 'arret') ? phraseRelecture(rf, c.site) : '';
+  const g = gesteDeblocage(c), raison = c.raison ? texteCourt(c.raison) : '';
+  return (
+    <>
+      <p className="n-rc-lu" data-rc-lu="">{lu === undefined ? tr('voy.luPasSu') : lu ? tr('voy.lu', { quand: ageTraduit(lu, maintenant), date: quandRelu(lu, maintenant) }) : tr('voy.jamaisLu')}</p>
+      {phraseRf ? <p className="n-rc-lu" data-voyant-relecture={rf.code || 'ok'}>{phraseRf}</p> : null}
+      {L.length ? <table className="n-rc-table" data-voyant-capte="" data-voyant-sortes={Object.keys(q).join(',')}>
+        <thead className="vrm-sr"><tr><th scope="col">{tr('voy.d.quoi')}</th><th scope="col">{tr('voy.d.nombre')}</th><th scope="col">{tr('voy.d.quand')}</th></tr></thead>
+        <tbody>{L.map(([k, nom, n, t]) => <tr key={k} data-rc-fait={k} data-rc-n={Number.isInteger(n) ? String(n) : ''}><th scope="row">{nom}</th><td>{Number.isInteger(n) ? n.toLocaleString(localeCourante()) : ''}</td><td title={t ? quandRelu(t, maintenant) : undefined}>{t ? ageTraduit(t, maintenant) : ''}</td></tr>)}</tbody>
+      </table> : null}
+      {/* SES gestes, seulement s'ils ne sont pas les mêmes pour tous (sinon : une fois, plus bas). */}
+      {aussiGestes ? <div className="n-fv-puces" role="list" aria-label={tr('voy.peut')} data-voyant-raison={c.raison ? c.raison.raison : ''}>{c.tuiles.map((t) => <Puce key={t.id} t={t} Icon={Icon}/>)}</div> : null}
+      {aussiGestes && raison ? <p className="n-rc-lu">{raison}</p> : null}
+      <div className="n-rc-gestes">
+        <Bouton variante="teinte" taille="compact" onClick={() => { demanderCompte(c.site, c.id); aller('?tab=adistance'); }} attrs={{ 'data-rc-ouvrir': c.site + ':' + c.id }}>{tr('voy.b.compte')}</Bouton>
+        {g === 'maj' && onMaj ? <Bouton variante="texte" taille="compact" onClick={onMaj} attrs={{ 'data-voyant-geste': 'maj' }}>{tr('voy.g.maj')}</Bouton>
+          : g === 'ouvrir' ? <a className="n-fv-lien" href={LIENS[c.site]} target="_blank" rel="noreferrer" data-voyant-geste="ouvrir">{tr('voy.b.ouvrirSite', { site: SITES[c.site] || c.site })}</a> : null}
+      </div>
+    </>
+  );
+}
+// La dernière lecture : la capture rangée, ou la relecture sans naviguer si elle est plus récente (Leboncoin, Vestiaire : seule source).
+const dernierLu = (c, rf) => (rf && rf.lu && !(Number(c.lu) >= rf.lu) ? rf.lu : c.lu);
+
+function Puce({ t, Icon }) {
+  return (
+    <span role="listitem" className="n-fv-puce" data-voyant-tuile={t.id} data-voyant-ok={t.ok ? 'oui' : 'non'}>
+      {Icon ? <span aria-hidden="true" className="n-fv-puce-ic"><Icon name={t.icone} size={16}/></span> : null}{tr('voy.t.' + t.id)}<span className="vrm-sr">{' · ' + tr(t.ok ? 'voy.t.oui' : 'voy.t.non')}</span>
+    </span>
+  );
+}
+
+export default function FeuilleVoyant({ e, sit, F, caps, maintenant, Icon, onMaj, base = '', entetes = null, onFermer }) {
+  const presences = F && F.presences;
+  const uids = React.useMemo(() => e.comptes.filter((c) => c.site === 'vinted').map((c) => c.id), [e]);
+  const { infos, gardes } = useDonneesFeuille({ base, entetes, uids });
+  const pret = infos !== undefined && gardes !== undefined && sit.code !== 'lecture';
+  // L'ordre et le repli sont décidés UNE fois, quand tout est lu : rien ne change de place sous le doigt. Les textes, eux, suivent.
+  const fige = React.useRef(null);
+  const rang = React.useMemo(() => {
+    const r = rangerComptes(e.comptes, infos, maintenant), k = (x) => x.c.site + ':' + x.c.id;
+    if (!pret) return r;
+    if (!fige.current) fige.current = { v: r.visibles.map(k), r: r.replies.map(k) };
+    const par = new Map([...r.visibles, ...r.replies].map((x) => [k(x), x])), { v, r: re } = fige.current;
+    const connus = new Set([...v, ...re]);
+    return { visibles: [...v.map((x) => par.get(x)).filter(Boolean), ...[...par].filter(([x]) => !connus.has(x)).map(([, x]) => x)], replies: re.map((x) => par.get(x)).filter(Boolean) };
+  }, [e, infos, maintenant, pret]);
+  const allumes = Array.isArray(presences) ? presences.filter((p) => p && Number(p.atMs) > 0 && maintenant - Number(p.atMs) < VOYANT_ALLUME_MS) : [];
+  const enCours = new Set([...(gardes ? gardes.cours : []), ...allumes.map((p) => p.enCours).filter(Boolean), ...allumes.filter((p) => p.favoris && p.favoris.actif && !p.favoris.pause).map((p) => 'fav:' + p.favoris.uid)]).size;
+  const { gestes, aucun } = gestesEnsemble(e);
+  const plusieursSites = new Set(e.comptes.map((c) => c.site)).size > 1;
+  const sous = (c) => {
+    const lu = dernierLu(c, relectureDuCompte(presences, c, maintenant));
+    return [c.ouvert === true ? tr('voy.c.ouvert') : '', lu === undefined ? tr('voy.luPasSu') : !lu ? tr('voy.jamaisLu') : maintenant - lu < A_JOUR_MS ? tr('voy.c.ajour') : tr('voy.relu', { quand: ageTraduit(lu, maintenant) })].filter(Boolean).join(' · ');
+  };
+  return (
+    <Feuille ouverte onFermer={onFermer} titre={tr('voy.titre')} attrs={{ 'data-voyant-feuille': e.niveau, 'data-fv-pret': pret ? '1' : '0' }}>
+      <Situation sit={sit} F={F} enCours={enCours} maintenant={maintenant} onMaj={onMaj}/>
+      {!pret ? <Attente forme="rangees" n={6} vignette={44}/> : <>
+        <Gardes g={gardes} sit={sit} maintenant={maintenant}/>
+        {!e.comptes.length ? <p className="n-voyant-vide">{tr('voy.aucunCompte')}</p>
+          : <ListeComptes titre={tr('voy.c.titre', { n: e.comptes.length })} visibles={rang.visibles} replies={rang.replies} cle={(x) => x.c.site + ':' + x.c.id}
+            rendre={(x, { ouvert, onBascule }) => <RangeeCompte compte={{ uid: x.c.id, login: x.c.nom, site: x.c.site }} etat={x.c.etat} marque={plusieursSites} sous={sous(x.c)}
+              valeur={x.c.site !== 'vinted' ? null : x.i.total === null ? '—' : tr('voy.n.annonces', { n: x.i.total })} ouvert={ouvert} onBascule={onBascule}
+              attrs={{ 'data-voyant-ligne': x.c.site + ':' + x.c.id, 'data-voyant-etat': x.c.etat, 'data-voyant-ouvert': x.c.ouvert === null ? 'passu' : x.c.ouvert ? 'oui' : 'non' }}>
+              <Detail x={x} caps={caps} presences={presences} sit={sit} maintenant={maintenant} onMaj={onMaj} Icon={Icon} aussiGestes={!aucun}/>
+            </RangeeCompte>}/>}
+        {gestes.length ? <Groupe titre={tr('voy.peut')} attrs={{ 'data-fv-gestes': aucun ? 'aucun' : 'oui' }}>
+          <div className="n-fv-ensemble">
+            <div className="n-fv-puces" role="list">{gestes.map((t) => <Puce key={t.id} t={t} Icon={Icon}/>)}</div>
+            <p className="n-fv-sous">{aucun ? tr(sit.code === 'marche' ? 'voy.e.ouvre' : sit.code === 'arret' ? 'voy.e.arret' : 'voy.e.eteint') : tr('voy.nAgit', { n: e.nAgit })}</p>
+          </div>
+        </Groupe> : null}
+        {sit.navigateurs.length > 1 ? <Groupe titre={tr('voy.nav.titre')} attrs={{ 'data-fv-navigateurs': String(sit.navigateurs.length) }}>
+          {sit.navigateurs.slice(0, 6).map((x) => <Rangee key={x.id} titre={nomNav(x.nom) || tr('voy.nav.sansNom')} sousTitre={x.ver ? tr('voy.version', { v: x.ver }) : ''} valeur={x.allume ? tr('voy.nav.marche') : quandVu(x.atMs, maintenant)}/>)}
+        </Groupe> : null}
+        {allumes.length ? <div className="n-voyant-robot"><React.Suspense fallback={null}><RobotMaintenant presences={allumes} base={base} entetes={entetes} Icon={Icon}/></React.Suspense></div> : null}
+      </>}
+    </Feuille>
+  );
+}

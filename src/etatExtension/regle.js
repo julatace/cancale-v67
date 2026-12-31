@@ -18,7 +18,7 @@
 // Aucune lecture, aucun rendu, aucune langue.
 // ═══════════════════════════════════════════════════════════════════════════
 import { peutAgir } from '../agir/peutAgir.js';
-import { cmpVersion, etatNavigateur } from '../extension/peutFaire.js';
+import { cmpVersion, etatNavigateur, nomAppareil } from '../extension/peutFaire.js';
 import { familleCourte } from '../agir/court.js';
 
 export const VOYANT_ALLUME_MS = 3 * 60000 + 60000;   // la présence (écrite chaque minute, « allumée » < 3 min) + 1 min de tolérance
@@ -135,4 +135,55 @@ export function gesteDeblocage(l) {
   if (g === 'brancher') return 'brancher';
   if (l.ouvert === false) return 'ouvrir';
   return '';
+}
+
+// ── (31 déc., v19-extfeuille) LA SITUATION, en un code : LA phrase de la feuille et SON geste. ─────────────────────────────────
+// Julien, sur son iPhone : « éteinte » alors que l'extension tournait sous un AUTRE compte VRM. Ce que l'extension de CE navigateur
+// dit passe devant (autre compte VRM, muette, deux copies…) SAUF si un autre ordinateur est allumé sur ce compte : alors elle est « en
+// marche », et l'écart d'ici est rendu à part (`ici`). De l'autre compte VRM, RIEN n'est rendu (ni adresse, ni nom, ni donnée).
+//   code  : lecture · passu · arret · autre-vrm · sans-vrm · plusieurs · perime · muette · retard · marche · eteint · jamais
+//   geste : '' · reprendre · brancher · page · recharger · maj · ouvrir (ce navigateur a l'extension) · ordinateur · installer
+export const CODES_SITUATION = Object.freeze(['lecture', 'passu', 'arret', 'autre-vrm', 'sans-vrm', 'plusieurs', 'perime', 'muette', 'retard', 'marche', 'eteint', 'jamais']);
+const ICI = { 'autre-vrm': ['autre-vrm', 'brancher'], vrm: ['sans-vrm', 'brancher'], plusieurs: ['plusieurs', 'page'], perime: ['perime', 'page'], muette: ['muette', 'recharger'], 'vrm-passu': ['muette', 'recharger'] };
+
+// Les navigateurs connus de ce compte VRM : une présence (5.436) ou une ligne d'appareil (plus ancienne), par identifiant, le plus frais d'abord.
+export function navigateursConnus(F, maintenant = Date.now()) {
+  const par = new Map();
+  const poser = (id, x) => { const at = Number(x && x.atMs) || 0; const k = String(id || '').replace(/^ext_appareil_/, ''); if (!k || !(at > 0)) return; const v = par.get(k);
+    if (!v || at > v.atMs) par.set(k, { id: k, atMs: Math.min(at, maintenant), nom: nomAppareil(x) || (v ? v.nom : ''), ver: versionOk(x.ver) ? str(x.ver) : v ? v.ver : '', allume: false }); };
+  for (const p of Array.isArray(F && F.presences) ? F.presences : []) if (p) poser(p.id, p);
+  const presents = new Map([...par].map(([k, v]) => [k, v.atMs]));
+  for (const a of Array.isArray(F && F.appareils) ? F.appareils : []) if (a) poser(a.id, a);
+  for (const v of par.values()) v.allume = presents.has(v.id) && maintenant - presents.get(v.id) < VOYANT_ALLUME_MS;   // « allumé » : la présence seule le prouve
+  return [...par.values()].sort((a, b) => b.atMs - a.atMs);
+}
+
+export function situationVoyant(F, e, maintenant = Date.now()) {
+  const vide = { code: 'passu', geste: '', ici: '', vuAt: null, nav: '', version: '', attendue: '', ouverts: 0, navigateurs: [] };
+  if (!F) return { ...vide, code: 'lecture' };
+  const navs = navigateursConnus(F, maintenant), dernier = navs[0] || null;
+  let nc = ''; try { nc = etatNavigateur({ ...F, telephone: false }).code; } catch (_) { nc = ''; }
+  const present = !!(F.ext && (F.ext.present || F.ext.installeeIci));
+  const ici = present && ICI[nc] ? ICI[nc] : null;
+  // Le navigateur d'ICI, passé à un autre compte VRM, garde quelques minutes sa présence d'avant : elle ne compte pas.
+  const moi = str(F.ext && F.ext.etat && F.ext.etat.ici && F.ext.etat.ici.appareil);
+  const allumee = navs.some((x) => x.allume && x.id !== moi);
+  const base = { ...vide, navigateurs: navs, vuAt: dernier ? dernier.atMs : null, nav: dernier ? dernier.nom : '', version: (e && e.version) || '', attendue: (e && e.attendue) || '',
+    ouverts: ((e && e.comptes) || []).filter((c) => c.ouvert === true).length };
+  if (F.toutArrete && F.toutArrete.on === true) return { ...base, code: 'arret', geste: 'reprendre' };
+  const niveau = e ? e.niveau : 'passu';
+  if (ici && !allumee) return { ...base, code: ici[0], geste: F.brancheEnCours && ici[1] === 'brancher' ? '' : ici[1], ici: ici[0] };
+  if (niveau === 'connecte' || niveau === 'retard') return { ...base, code: niveau === 'retard' ? 'retard' : 'marche', geste: niveau === 'retard' ? 'maj' : '', ici: ici ? ici[0] : '' };
+  if (niveau === 'passu') return { ...base, code: F.presences === undefined ? 'lecture' : 'passu' };
+  if (!dernier) return { ...base, code: 'jamais', geste: F.telephone ? 'ordinateur' : 'installer' };
+  return { ...base, code: 'eteint', geste: present ? 'ouvrir' : 'ordinateur' };
+}
+
+// Les gestes, dits UNE fois pour tous les comptes (jamais une grille par compte) : un geste est possible si AU MOINS UN compte passe la porte.
+// `raison` : la raison du compte le plus proche (le premier) quand rien n'est possible. `differents` : les comptes n'ont pas tous le même verdict.
+export function gestesEnsemble(e) {
+  const l = (e && e.comptes) || [], par = new Map();
+  for (const c of l) for (const t of c.tuiles) { const x = par.get(t.id) || { id: t.id, icone: t.icone, n: 0, sur: 0 }; x.sur++; if (t.ok) x.n++; par.set(t.id, x); }
+  const gestes = [...par.values()].map((x) => ({ ...x, ok: x.n > 0 }));
+  return { gestes, aucun: gestes.every((x) => !x.ok) };
 }
