@@ -48,5 +48,5 @@ export default {
   "upc.pm.attente": "Cuenta pro: antes de las cotizaciones que Vinted retendrá.",
   "upc.pm.dispo": "Cuenta pro: cotizaciones ya retenidas por Vinted.",
   "upc.v.preleve": "Retenido por Vinted ({t} %)",
-  "upc.v.verse": "Abonado en tu saldo",
+  "upc.v.verse": "Queda en tu saldo",
 };

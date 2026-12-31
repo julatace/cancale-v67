@@ -48,5 +48,5 @@ export default {
   "upc.pm.attente": "Compte pro : avant les cotisations que Vinted prélèvera.",
   "upc.pm.dispo": "Compte pro : cotisations déjà prélevées par Vinted.",
   "upc.v.preleve": "Prélevé par Vinted ({t} %)",
-  "upc.v.verse": "Versé sur ton solde",
+  "upc.v.verse": "Reste sur ton solde",
 };

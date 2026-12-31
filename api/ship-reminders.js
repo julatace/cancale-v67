@@ -443,8 +443,8 @@ async function lireDonneesBilan() {
     // (14 nov., lot dates-versement) Les autres sources de la date de versement, les mêmes
     // lectures légères que l'app (`fetchVersementsVinted`) : relevé, conversation, e-mail.
     fetchPaginated(scoped('app_data?id=like.harvest_%25_releve_%25&select=id,l:data->lignes')),
-    fetchPaginated(scoped('app_data?id=like.harvest_%25_versement_%25&select=tx:data->>tx,at:data->>at,src:data->>source')),
-    fetchPaginated(scoped('app_data?id=like.email_final_%25&data->>transaction=not.is.null&select=tx:data->>transaction,at:data->>receivedAt')),
+    fetchPaginated(scoped('app_data?id=like.harvest_%25_versement_%25&select=tx:data->>tx,at:data->>at,src:data->>source,r:data->ret')),
+    fetchPaginated(scoped('app_data?id=like.email_final_%25&data->>transaction=not.is.null&select=tx:data->>transaction,at:data->>receivedAt,r:data->ret')),
     // (10 déc.) Les ventes Leboncoin / eBay / Vestiaire lues dans leur e-mail (`vente_email_*`, scalaires projetés).
     fetchPaginated(scoped('app_data?' + requeteVentesEmailSites())),
   ]);

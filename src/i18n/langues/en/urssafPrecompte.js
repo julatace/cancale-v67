@@ -48,5 +48,5 @@ export default {
   "upc.pm.attente": "Pro account: before the contributions Vinted will withhold.",
   "upc.pm.dispo": "Pro account: contributions already withheld by Vinted.",
   "upc.v.preleve": "Withheld by Vinted ({t}%)",
-  "upc.v.verse": "Paid to your balance",
+  "upc.v.verse": "Left on your balance",
 };

@@ -34,6 +34,9 @@ for (const n of noms) {
 // (29 déc., revue argent n° 1-2) la VRAIE cellule sans formule (src/celluleCsv.js), sans son `export`.
 code += require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'celluleCsv.js'), 'utf8').replace(/^export /gm, '') + '\n';
 const ctx = {};
+// (31 déc., cotisations 2027) Les deux règles du prélevé que le suivi appelle, telles quelles (src/urssafPrecompte.js).
+{ const up = fs.readFileSync(path.join(__dirname, '..', 'src', 'urssafPrecompte.js'), 'utf8'), prend = (d, f) => { const i = up.indexOf(d); return up.slice(i, up.indexOf(f, i) + f.length).replace(/^export /gm, ''); };
+  code = `const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);\n${prend('export function montantHorsPrecompte', '\n}')}\n${prend('export const montantAComparer', ';\n')}\n` + code; }
 try { vm.runInNewContext(code + '\nthis.suiviUrssaf = suiviUrssaf; this.lireMontantSaisi = lireMontantSaisi; this.suiviUrssafCsv = suiviUrssafCsv;', ctx); } catch (e) { verif(false, 'la règle se charge : ' + e.message); }
 const S = ctx.suiviUrssaf;
 const essaie = (f, m) => { try { f(); } catch (e) { verif(false, `${m} (lève : ${e.message})`); } };
