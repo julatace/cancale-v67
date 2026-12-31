@@ -19,7 +19,9 @@
 //      module qui s'évalue avec un effet est importé par le relais, dans l'ordre du fichier, et n'en lit aucun placé après ;
 //   7. sur des témoins : un `let` écrit par A reste avec A ; deux fonctions qui se lisent restent ensemble ;
 //      `const x = creer()` est évalué par le relais ; un import réécrit refuse ;
-//   8. vite.config.js pose le greffon après les sections et avant React, et sert les modules.
+//   8. vite.config.js pose le greffon après les sections et avant React, et sert les modules ;
+//   9. App.jsx éclaté : la part française du démarrage reste servie à la pièce d'App qui importe fr.js ;
+//  10. une boucle d'imports n'est admise que pour App.jsx (la raison : scripts/_pieces-eclatees.cjs BOUCLE_ADMISE).
 // `--prouve` : chaque mutation (en mémoire) réaffaiblit la règle ; l'audit doit rougir.
 'use strict';
 const fs = require('fs'), path = require('path'), Module = require('module');
@@ -176,6 +178,12 @@ function juger(src, dire, opts = {}) {
   const vite = opts.vite != null ? opts.vite : fs.readFileSync(path.join(R, 'vite.config.js'), 'utf8');
   dit(/sectionsDifferees\(\), piecesEclatees\(\), react\(\)/.test(vite) && /exiger\('\.\/scripts\/_pieces-eclatees\.cjs'\)\.eclater\(RACINE, f, code, \{ memo: etat\.memo \}\)/.test(vite) && /load\(id\) \{ const b = id\.split\('\?'\)\[0\]; return modules\.has\(b\) \? modules\.get\(b\) : null; \}/.test(vite),
     'vite.config.js pose le greffon (après les sections, avant React) et sert les modules');
+  // 9. App.jsx éclaté : le français de démarrage (fr.js ⇒ la part du démarrage) reste servi à la pièce d'App qui l'importe
+  dit(!E.FICHIERS.includes('src/App.jsx') || (/const estApp = \(f\) => f === APP \|\| \(f\.startsWith\(APP\.replace\(\/\\\.jsx\$\/, '\.piece'\)\) && \/\\\.piece\\d\+\\\.jsx\$\/\.test\(f\)\);/.test(vite) && /!estApp\(resoudreChemin\(importer\.split\('\?'\)\[0\]\)\)\) return null;/.test(vite)),
+    'App.jsx éclaté : le français du démarrage reste servi à la pièce d’App qui importe fr.js (francaisDiffere `estApp`)');
+  // 10. une boucle d'imports n'est admise que pour App.jsx (raison écrite dans scripts/_pieces-eclatees.cjs)
+  const tBoucle = E.BOUCLE_ADMISE ? E.BOUCLE_ADMISE.filter((f) => f !== 'src/App.jsx') : ['?'];
+  dit(!tBoucle.length, 'une boucle d’imports n’est admise que pour App.jsx', tBoucle.join(', '));
   return ko;
 }
 
@@ -193,6 +201,8 @@ if (process.argv.includes('--prouve')) {
     ['une instruction de tête laissée seule', remplacer("if (j !== i) { succ[i].add(j); if (decl[i].instr) ensemble(i, j); }", "if (j !== i) { succ[i].add(j); }"), {}],
     ['un import réécrit accepté', remplacer("if (ecritImport.length) return rien(", "if (false) return rien("), {}],
     ['un export ré-exporté d’un import oublié', remplacer("  for (const [loc, ex] of exportesImport) {\n", "  for (const [loc, ex] of []) {\n"), {}],
+    ['le français du démarrage refusé aux pièces d’App', SRC, { vite: fs.readFileSync(path.join(R, 'vite.config.js'), 'utf8').replace("!estApp(resoudreChemin(importer.split('?')[0]))) return null;", "resoudreChemin(importer.split('?')[0]) !== APP) return null;") }],
+    ['une boucle admise pour un autre fichier', remplacer("const BOUCLE_ADMISE = ['src/App.jsx'];", "const BOUCLE_ADMISE = ['src/App.jsx', 'src/RepubProgramme.jsx'];"), {}],
     ['le greffon pas posé', SRC, { vite: fs.readFileSync(path.join(R, 'vite.config.js'), 'utf8').replace('sectionsDifferees(), piecesEclatees(), react()', 'sectionsDifferees(), react()') }],
   ];
   let rouges = 0;
