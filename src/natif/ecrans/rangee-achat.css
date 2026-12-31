@@ -64,3 +64,4 @@ button.ra-zone { cursor: pointer; } .ra-geste-place { flex: none; display: flex;
 .ra-recu { position: absolute; top: 0; right: 0; width: 44px; height: 44px; box-sizing: border-box; display: flex; align-items: flex-start; justify-content: center; margin: 0; padding: 9px 0 0; border: 0; background: transparent; color: var(--n-v3-encre, var(--n-encre)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ra-recu[data-ra-recu="pas-lu"] { color: var(--n-v3-gris, var(--n-encre-2)); opacity: .55; }
 :root[data-theme="dark"] .ra-avec-recu > button.ra-zone:active { background: #17171A; }
+.apt-resume + .ra-liste, .ra-liste:first-child { margin-top: 6px; }

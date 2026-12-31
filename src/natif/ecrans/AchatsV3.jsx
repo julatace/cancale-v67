@@ -809,7 +809,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const retiresJour = [...aConfirmer, ...finalises, ...probables].filter((t) => { const r = Number(t.ligne && t.ligne.retrait && t.ligne.retrait.ms); return r > 0 && jourDuMs(r) === jourDuMs(Date.now()); }).length;
   const contenuConfirmer = (<>
     {surTotal(aConfirmer.length, O.n.confirmer, 'confirmer')}
-    {aConfirmer.length ? <>{lab(tr('a3.o.confirmerN', { n: nb(aConfirmer.length) }) + (retiresJour ? ' · ' + tr('ra.retiresJour', { n: retiresJour }) : ''), { 'data-av4-groupe': 'confirmer', 'data-av-retires-jour': String(retiresJour) })}{liste(aConfirmer, 'confirmer')}{plus(aConfirmer.length)}</> : cochesVus.length ? null : vide('a3.o.rienConfirmer')}
+    {aConfirmer.length ? <>{/* le nombre de l'onglet ne se redit pas sous l'onglet (sa capture : « Terminés · 1862 » deux fois) */ retiresJour ? lab(tr('ra.retiresJour', { n: retiresJour }), { 'data-av4-groupe': 'confirmer', 'data-av-retires-jour': String(retiresJour) }) : null}{liste(aConfirmer, 'confirmer')}{plus(aConfirmer.length)}</> : cochesVus.length ? null : vide('a3.o.rienConfirmer')}
     {/* (30 déc.) Un colis marqué « Retiré » qu'aucun achat ne porte : à valider (rien ne prouve la finalisation), sa rangée et « Remettre à retirer ». */}
     {cochesVus.length ? <ListeRangees attrs={{ 'data-av3-liste': 'coches-seuls' }}>{cochesVus.map((c) => { const nomT = (nomTransp && nomTransp(c.transp)) || '';
       return <RangeeAchat key={c.cle} photos={['']} titre={c.titre || (nomT ? tr('retraits.longue.colisDe', { t: nomT }) : tr('retraits.g.colis'))} transp={c.transp ? { cle: c.transp, nom: nomT } : null} point={c.lieu || ''}
@@ -821,7 +821,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     {probables.length ? <>{lab(tr('a3.o.probablesN', { n: probables.length }), { 'data-av4-groupe': 'probables', 'data-av-groupe-n': String(probables.length) })}
       <p className="av3-probables-pourquoi" data-av-probables-lu={luProbables ? String(luProbables) : ''}>{luProbables ? tr('a3.o.probablesLu', { date: jourMs(luProbables) }) : tr('a3.o.probablesPasLu')}</p>
       {liste(probables, 'probables')}{plus(probables.length)}</> : null}
-    {finalises.length ? <>{lab(tr('a3.o.termines') + ' · ' + nb(finalises.length), { 'data-av4-groupe': 'finalises', 'data-av-groupe-n': String(finalises.length) })}{liste(finalises, 'finalises')}{plus(finalises.length)}</> : vide('a3.rienFinalise')}
+    {finalises.length ? <>{probables.length ? lab(tr('a3.o.termines') + ' · ' + nb(finalises.length), { 'data-av4-groupe': 'finalises', 'data-av-groupe-n': String(finalises.length) }) : null}{liste(finalises, 'finalises')}{plus(finalises.length)}</> : vide('a3.rienFinalise')}
     {ligneRelier}
   </>);
   const bloc = argent && vue === 'annules' ? argent({ ordi, garder: garderBloc, sansNombre: true, caseA: 'annules' }) : null;
