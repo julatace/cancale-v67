@@ -132,6 +132,7 @@ const lancer = (F, extra) => F.envoyer(Object.assign({ from: 'vrm-badge', action
     const ot = await F.ctx.remplacerOngletTravail({ vinted_user_id: UID, domain: 'www.vinted.fr' }, UID, {});
     dit(ot && ot.refus === 'onglet' && !(F.j.ongletsCrees || []).length && F.onglets.some((t) => t.id === 7), 'O1b · remplacer son onglet : VRM n’en ouvre aucun (refus « onglet »), le sien jamais fermé', JSON.stringify({ ot, crees: F.j.ongletsCrees }));
     const tr = (F.store.vrmOngletTravail || {}).tabId;
+    const ui0 = F.ctx.VRM_UI; F.ctx.VRM_UI = F.ctx.VRM_UI || {};   // les scripts VRM de la page sont chargés (31 déc. : sans eux, vrm-ui.js est posé d'abord — O2 plus bas)
     const n0 = F.j.injections;
     F.ongletMaj(tr, { status: 'complete' }, { id: tr });
     await new Promise((r) => setTimeout(r, 80));
@@ -139,6 +140,11 @@ const lancer = (F, extra) => F.envoyer(Object.assign({ from: 'vrm-badge', action
     F.ongletMaj(99, { status: 'complete' }, { id: 99 });
     await new Promise((r) => setTimeout(r, 80));
     dit(n1 === n0 + 1 && F.j.injections === n1, 'une page chargée dans l’onglet de travail ⇒ le voile reposé ; dans un autre onglet ⇒ rien', JSON.stringify({ n0, n1, n2: F.j.injections }));
+    // 31 déc. (<voile-continu-regle>) : la page n'a pas encore ses scripts VRM ⇒ vrm-ui.js d'abord, puis le voile (son bouton ne se déplace pas).
+    { delete F.ctx.VRM_UI; const vus = [], ex = F.ctx.chrome.scripting.executeScript; F.ctx.chrome.scripting.executeScript = (o) => { vus.push(o.files ? o.files.join() : o.args && o.args.length === 3 ? 'voile' : '?'); return ex(o); };
+      await F.ctx.marquerOngletTravail(tr, ''); F.ctx.chrome.scripting.executeScript = ex;
+      dit(vus.join(' ') === 'voile vrm-ui.js voile', 'O2 · page sans ses scripts VRM : vrm-ui.js posé avant le voile', JSON.stringify(vus)); }
+    if (ui0) F.ctx.VRM_UI = ui0;
   }
   console.log('\nO8. « Reprendre » la file restée chez VRM');
   {

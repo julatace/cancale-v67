@@ -29670,9 +29670,13 @@ const TRAVAIL_SERIE_MS = 3 * 60000;   // utilisé il y a moins de 3 min ⇒ une 
 async function marquerOngletTravail(tabId, raison) {
   if ((await arretNetDepuis()) > 0) return;   // <arret-net-regle> arrêté : rien ne revoile la page, et « Arrêté » ne redevient pas « Tout arrêter »
   let serie0 = null; try { const a = (await chrome.storage.local.get(ATELIER_CLE))[ATELIER_CLE]; if (a && typeof a === 'object' && a.etat === 'cours') serie0 = a; } catch (_) {}   // <voile-continu-regle> la série DÈS le premier dessin : le bouton ne se déplace pas sous son doigt
+  // La page vient de finir de charger, ses scripts VRM pas encore : la boîte à outils d'abord (rien n'est dessiné sans elle), sinon la
+  //    série apparaîtrait après et « Tout arrêter » se déplacerait entre son regard et son clic (mesuré : 6 clics perdus sur 50).
+  for (const force of [false, true]) {
   try {
-    await chrome.scripting.executeScript({ target: { tabId }, args: [String(raison || '').slice(0, 300), serie0], func: (pourquoi, serie0) => {
+    const rV = await chrome.scripting.executeScript({ target: { tabId }, args: [String(raison || '').slice(0, 300), serie0, force], func: (pourquoi, serie0, force) => {
       if (window.top !== window) return;
+      if (!force && !globalThis.VRM_UI) return 'outils';
       const T = (k, d, vars) => { try { const v = globalThis.VRM_UI && typeof globalThis.VRM_UI.T === 'function' ? globalThis.VRM_UI.T(k, vars) : ''; return v && v !== k ? v : d; } catch (_) { return d; } };
       let h = document.getElementById('vrm-travail');
       if (h && !h.__vrmLibere) { h.remove(); h = null; }   // 31 déc. : posé par l'extension d'AVANT (⟳, mise à jour) : son bouton ne parle plus à personne ⇒ refait
@@ -29764,7 +29768,10 @@ async function marquerOngletTravail(tabId, raison) {
         garder(); if (!h.__vrmGarde) { h.__vrmGarde = true; try { window.addEventListener('pagehide', garder); } catch (_) {} } }
       try { const pre = 'VRM · ' + T('f6_travail_titre', 'onglet de travail'); const vieux = h.getAttribute('data-titre-pose') || pre; let base = String(document.title || ''); if (base.startsWith(vieux)) base = base.slice(vieux.length).replace(/^ · /, ''); document.title = pre + (base ? ' · ' + base : ''); h.setAttribute('data-titre-pose', pre); } catch (_) {}
     } });
-  } catch (_) {}
+    if (!(rV && rV[0] && rV[0].result === 'outils')) return;
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['vrm-ui.js'] }).catch(() => {});
+  } catch (_) { return; }
+  }
 }
 // Le voile reposé à CHAQUE page chargée dans l'onglet de travail (une navigation efface la page, donc le voile).
 // 5.472.0 (`aussifile`) : un onglet Leboncoin ou Vestiaire qui finit de charger ⇒ une tâche de la file de CE site part peut-être (hors onglet de travail).
