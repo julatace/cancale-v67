@@ -300,6 +300,20 @@
   /* VENTES « À EXPÉDIER » (31 déc., l'ancien écran Bordereaux) : les deux puces et l'état des bordereaux sur UNE ligne. */
   :is(#z9, .vx6) .bv31 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 16px 12px; & > .ven6-sous { margin: 0 !important; }
     & > .bt31 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); & > b { font-weight: 600; color: var(--n-encre); } & > span::before { content: "·"; margin-right: 8px; } } }
+  /* REPUBLIER, L'ORDRE (31 déc.) : le rang de chaque article, la poignée ⋮⋮ (glisser ; toucher ou clavier : son petit menu) ; transform seul. */
+  .rq9-art { position: relative; } .rq9-art > .rq9-n { flex: none; min-width: 20px; text-align: center; font: 600 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .rq9-ordre { position: relative; flex: none; }
+  .rq9-poignee { appearance: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--n-encre-2); cursor: grab; touch-action: none; transition: background-color 150ms ease, color 150ms ease, transform 120ms ease-out;
+    &:hover, &[aria-expanded="true"] { background: color-mix(in srgb, var(--n-encre) 8%, transparent); color: var(--n-encre); } &:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; } &:active { cursor: grabbing; transform: scale(.97); } }
+  .rq9-liste[data-rq9-tire] { user-select: none; -webkit-user-select: none; & > .rq9-art:not([data-rq9-tenu]) { transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); } }
+  .rq9-art[data-rq9-tenu] { z-index: 2; background: var(--n-carte, #17171A); border-radius: 12px; box-shadow: 0 10px 28px rgb(0 0 0 / .22); border-top-color: transparent; & .rq9-poignee { cursor: grabbing; color: var(--n-encre); } }
+  .rq9-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 6; min-width: 208px; display: grid; gap: 2px; padding: 4px; background: var(--n-carte, #17171A); border: 1px solid var(--n-trait); border-radius: 12px; box-shadow: 0 14px 36px rgb(0 0 0 / .24); transform-origin: top right; animation: rq9-menu 150ms cubic-bezier(0.23, 1, 0.32, 1);
+    &[data-haut] { top: auto; bottom: calc(100% + 4px); transform-origin: bottom right; }
+    & > button { appearance: none; width: 100%; min-height: 44px; display: flex; align-items: center; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--n-encre); font: 500 14px/20px var(--n-police, system-ui); text-align: left; cursor: pointer;
+      &:hover:not(:disabled), &:focus-visible { background: color-mix(in srgb, var(--n-encre) 8%, transparent); outline: none; } &:disabled { color: var(--n-encre-3, var(--n-encre-2)); cursor: default; opacity: .55; } } }
+  @keyframes rq9-menu { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+  @media (prefers-reduced-motion: reduce) { .rq9-liste[data-rq9-tire] > .rq9-art { transition: none !important; } .rq9-menu { animation: rq9-menu-f 120ms ease; } .rq9-poignee { transition: none; } }
+  @keyframes rq9-menu-f { from { opacity: 0; } }
   :is(#z9, .vx6) .n6:not([data-n6-filtre]) > [data-ann-n] { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 `;
   globalThis.VRM_PAGES = Object.freeze({ moncompte, abonnement, css31 });

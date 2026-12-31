@@ -8084,7 +8084,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const ligneVerif = etatVerif[0] ? `<p class="rq9-etat" role="status" id="rq8-pourquoi-ferme" data-atelier-recap="${esc(etatVerif[0])}" data-rq8-verif="${esc(etatVerif[0])}"${ferme ? ` data-lancer-pourquoi="${esc(ferme.k)}"` : ''}${ferme && (ferme.k === 'corriger' || ferme.k === 'absentes') ? ' data-atelier-ferme' : ''}><span class="rq9-point" data-k="${etatVerif[0] === 'ok' ? 'ok' : etatVerif[0] === 'cours' ? 'cours' : 'neutre'}" aria-hidden="true"></span><span>${esc(etatVerif[1])}</span>${revoir ? `<button type="button" class="rq9-lien" data-atelier-reverifier>${esc(TU('rq8_reverifier'))}</button>` : ''}</p>` : '';
     // Plusieurs articles : une rangée chacun (son rang, vignette, N°, nom, la poignée ⋮⋮), le héros montre le réglage sur le premier.
     const articles = plusieurs ? `<ol class="rq9-liste">${g.ids.map((id, i) => { const x = de(id); const v = V[id] || null;
-      return `<li class="rq9-art" data-atelier-paire="${esc(id)}" data-verif="${esc(v ? v.etat : '')}">${/^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || id)}</b>${euroA(x.prix) ? `<small>${esc(euroA(x.prix))}</small>` : ''}${detailDe(id)}</span><span class="rq9-ordre"><button type="button" class="rond6" data-atelier-haut="${i}" aria-label="${esc(TU('g6_monter'))}"${i ? '' : ' disabled aria-describedby="rq9-ordre-note"'}>↑</button><button type="button" class="rond6" data-atelier-bas="${i}" aria-label="${esc(TU('g6_descendre'))}"${i < g.ids.length - 1 ? '' : ' disabled aria-describedby="rq9-ordre-note"'}>↓</button></span></li>`; }).join('')}</ol><p class="rq9-note" id="rq9-ordre-note">${esc(TU('rq9_ordre'))}</p>` : '';
+      return `<li class="rq9-art" data-atelier-paire="${esc(id)}" data-rq9-i="${i}" data-verif="${esc(v ? v.etat : '')}"><span class="rq9-n" aria-hidden="true">${i + 1}</span>${/^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || id)}</b>${euroA(x.prix) ? `<small>${esc(euroA(x.prix))}</small>` : ''}${detailDe(id)}</span><span class="rq9-ordre">${poigneeRq9(i, g.ids.length, x.titre || id)}</span></li>`; }).join('')}</ol><p class="rq9-note" id="rq9-ordre-note">${esc(TU('rq9_ordre'))}</p>` : '';
     // Les trois voies de mise en ligne : UNE rangée de pilules ; le reste dans les blocs (`blocsAtelier6`).
     const pil = (attr, val, on, txt) => `<button type="button" class="rq9-pil" ${attr}="${esc(val)}" aria-pressed="${on}">${txt}</button>`;
     const choixK = choixDe6(o);
@@ -8126,6 +8126,62 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     clearTimeout(g.verifMinuteur);
     g.verifMinuteur = setTimeout(() => finir(null), VERIF_PANNEAU_MS);
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'atelierVerifier', ids: cibles, tous: g.ids.slice(), ...(reponses ? { reponses } : {}) }, (r) => { void chrome.runtime.lastError; finir(r || null); }); } catch (_) { finir(null); }
+  }
+  // 31 déc. (Julien : « j'aime pas les flèches en haut et en bas des articles, c'est pas clair ») L'ORDRE DE LA FILE : un rang visible, une poignée
+  //    ⋮⋮ qu'on glisse (les voisins s'écartent, transform seul) ; au doigt ou au clavier, la poignée ouvre « Mettre en premier · Monter · Descendre ·
+  //    Mettre en dernier », et ↑ ↓ la déplacent. Le même `geste6.ids` qu'avant, réordonné : rien d'autre ne change (délais, gardes, lancement).
+  let rqMenu9 = -1, rqFocus9 = '', rqTire9 = false;
+  const GRIP9 = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+  function poigneeRq9(i, n, titre) {
+    const item = (a, cible, k) => `<button type="button" role="menuitem" data-atelier-${a}="${i}" data-rq9-vers="${cible}"${cible === i ? ' disabled' : ''}>${esc(TU(k))}</button>`;
+    return `<button type="button" class="rq9-poignee" data-atelier-poignee="${i}" aria-haspopup="menu" aria-expanded="${rqMenu9 === i}" aria-keyshortcuts="ArrowUp ArrowDown" aria-label="${esc(TU('rq9_deplacer', { t: titre, n: i + 1, m: n }))}" title="${esc(TU('rq9_deplacer', { t: titre, n: i + 1, m: n }))}">${GRIP9}</button>`
+      + (rqMenu9 === i ? `<div class="rq9-menu" role="menu" aria-label="${esc(TU('rq9_deplacer', { t: titre, n: i + 1, m: n }))}"${i > 0 && i >= n - 2 ? ' data-haut' : ''}>${item('premier', 0, 'rq9_premier')}${item('haut', Math.max(0, i - 1), 'g6_monter')}${item('bas', Math.min(n - 1, i + 1), 'g6_descendre')}${item('dernier', n - 1, 'rq9_dernier')}</div>` : '');
+  }
+  function deplacerRq9(i, j, focus) {
+    const l = geste6 && geste6.k === 'atelier' ? geste6.ids : null; if (!l || !(i >= 0 && i < l.length)) return;
+    j = Math.max(0, Math.min(l.length - 1, j)); rqMenu9 = -1; rqTire9 = false; if (j !== i) l.splice(j, 0, l.splice(i, 1)[0]);
+    rqFocus9 = focus || ''; rendre();
+  }
+  // Glisser : au-delà de 5 px la rangée suit le pointeur, les autres s'écartent ; lâchée, elle se pose à sa place, puis la file est réordonnée.
+  function tirerRq9(ev, h, i) {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    const li = h.closest('.rq9-art'), ol = li && li.parentElement; if (!ol || ol.children.length < 2) return;
+    const L = [...ol.children], R = L.map((x) => x.getBoundingClientRect()), y0 = ev.clientY, haut = R[i].height, reduit = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    let actif = false, cible = i, fini = false;
+    const remettre = () => { ol.removeAttribute('data-rq9-tire'); li.removeAttribute('data-rq9-tenu'); L.forEach((x) => { x.style.transform = ''; x.style.transition = ''; }); };
+    const bouge = (e) => {
+      const dy = Math.max(R[0].top - R[i].top, Math.min(R[L.length - 1].bottom - R[i].bottom, e.clientY - y0));
+      if (!actif) { if (Math.abs(e.clientY - y0) < 5) return; actif = true; rqTire9 = true; const m = ol.querySelector('.rq9-menu'); if (m) { rqMenu9 = -1; m.remove(); h.setAttribute('aria-expanded', 'false'); } ol.setAttribute('data-rq9-tire', ''); li.setAttribute('data-rq9-tenu', ''); }
+      e.preventDefault(); li.style.transform = `translateY(${dy}px)`;
+      const mi = (j) => R[j].top + R[j].height / 2; cible = dy > 0 ? i + L.filter((x, j) => j > i && mi(j) < R[i].bottom + dy).length : i - L.filter((x, j) => j < i && mi(j) > R[i].top + dy).length;   // le bord qui avance passe le milieu du voisin
+      L.forEach((x, j) => { if (j === i) return; const d = i < j && j <= cible ? -haut : cible <= j && j < i ? haut : 0; x.style.transform = d ? `translateY(${d}px)` : ''; });
+    };
+    const fin = (e) => {
+      if (fini) return; fini = true; h.removeEventListener('pointermove', bouge); h.removeEventListener('pointerup', fin); h.removeEventListener('pointercancel', fin);
+      try { h.releasePointerCapture(ev.pointerId); } catch (_) {}
+      if (!actif) return;   // un simple toucher : le clic ouvre le menu
+      if (e.type === 'pointercancel') { remettre(); rqTire9 = false; return; }
+      const off = cible > i ? R[cible].bottom - R[i].bottom : cible < i ? R[cible].top - R[i].top : 0;
+      li.style.transition = reduit ? 'none' : 'transform 160ms cubic-bezier(0.23, 1, 0.32, 1)'; li.style.transform = `translateY(${off}px)`;
+      setTimeout(() => deplacerRq9(i, cible, ''), reduit ? 0 : 160);
+    };
+    try { h.setPointerCapture(ev.pointerId); } catch (_) {}
+    h.addEventListener('pointermove', bouge); h.addEventListener('pointerup', fin); h.addEventListener('pointercancel', fin);
+  }
+  function brancherRq9(R) {
+    if (!R.querySelector('[data-atelier-poignee]')) { rqMenu9 = -1; return; }
+    R.querySelectorAll('[data-atelier-poignee]').forEach((h) => { const i = Number(h.getAttribute('data-atelier-poignee'));
+      h.addEventListener('pointerdown', (ev) => tirerRq9(ev, h, i));
+      h.addEventListener('click', (ev) => { ev.preventDefault(); if (rqTire9) return; rqMenu9 = rqMenu9 === i ? -1 : i; rqFocus9 = rqMenu9 === i ? 'menu' : 'p' + i; rendre(); });
+      h.addEventListener('keydown', (ev) => { if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); ev.stopPropagation(); const j = i + (ev.key === 'ArrowUp' ? -1 : 1); if (geste6 && j >= 0 && j < geste6.ids.length) deplacerRq9(i, j, 'p' + j); }
+        else if (ev.key === 'Escape' && rqMenu9 >= 0) { ev.preventDefault(); ev.stopPropagation(); rqMenu9 = -1; rqFocus9 = 'p' + i; rendre(); } }); });
+    R.querySelectorAll('[data-rq9-vers]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); const i = Number(b.closest('.rq9-ordre').querySelector('[data-atelier-poignee]').getAttribute('data-atelier-poignee')), j = Number(b.getAttribute('data-rq9-vers')); deplacerRq9(i, j, 'p' + j); }));
+    const m = R.querySelector('.rq9-menu');
+    if (m) m.addEventListener('keydown', (ev) => { const l = [...m.querySelectorAll('button:not(:disabled)')], k = l.indexOf(ombre.activeElement);
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); rqFocus9 = 'p' + rqMenu9; rqMenu9 = -1; rendre(); }
+      else if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && l.length) { ev.preventDefault(); ev.stopPropagation(); l[(k + (ev.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus(); } });
+    if (m && !brancherRq9.dehors) { brancherRq9.dehors = true; carte.addEventListener('pointerdown', (ev) => { if (rqMenu9 < 0) return; const t = ev.target && ev.target.closest ? ev.target.closest('.rq9-ordre') : null; if (t) return; rqMenu9 = -1; const x = carte.querySelector('.rq9-menu'); if (x) { const p = x.parentElement.querySelector('[data-atelier-poignee]'); if (p) p.setAttribute('aria-expanded', 'false'); x.remove(); } }, true); }
+    if (rqFocus9) { const f = rqFocus9 === 'menu' ? R.querySelector('.rq9-menu button:not(:disabled)') : R.querySelector(`[data-atelier-poignee="${rqFocus9.slice(1)}"]`); rqFocus9 = ''; if (f) try { f.focus({ preventScroll: true }); } catch (_) {} }
   }
   function brancherGestes6(racine) {
     const R = racine;
@@ -8191,7 +8247,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     };
     const pc = R.querySelector('[data-prix-confirmer]'); if (pc) pc.addEventListener('click', confirmerPrix6);
     // Atelier
-    R.querySelectorAll('[data-atelier-haut],[data-atelier-bas]').forEach((b) => b.addEventListener('click', () => { const h = b.hasAttribute('data-atelier-haut'); const i = Number(b.getAttribute(h ? 'data-atelier-haut' : 'data-atelier-bas')); const j = h ? i - 1 : i + 1; const l = geste6.ids; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; rendre(); }));
+    try { brancherRq9(R); } catch (_) {}
     R.querySelectorAll('[data-atelier-choix]').forEach((b) => b.addEventListener('click', () => { if (!geste6) return; const k = b.getAttribute('data-atelier-choix'); if (!CHOIX_REPUB6.includes(k)) return; const o = Object.assign(optDefaut6(), geste6.opt || {}); o.publier = k !== 'brouillon'; o.delai = k === 'vite' ? 0 : k === 'delai' ? (Number(o.delai) > 0 ? Number(o.delai) : choixRepub6.d) : o.delai; geste6.opt = o; retenirChoix6(o); rendre(); }));
     R.querySelectorAll('[data-atelier-mode]').forEach((b) => b.addEventListener('click', () => { geste6.mode = b.getAttribute('data-atelier-mode'); if (geste6.mode === 'aleatoire' && !(geste6.max > geste6.min)) geste6.max = geste6.min + 3; rendre(); }));
     const am = R.querySelector('[data-atelier-min]'); if (am) am.addEventListener('change', () => { geste6.min = Math.max(1, Math.min(120, Math.round(Number(am.value)) || 1)); rendre(); });
@@ -8824,6 +8880,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // 5.817 (Julien : « pareil pour les ventes, je veux les litiges, les annulés ») : À expédier (= sans bordereau + prêt) · En route · Terminées · Litiges ·
   //   Retours · Annulées ; « À vérifier » seulement s'il y en a. « Sans bordereau » et « Bordereau prêt » : dans Bordereaux, et sous « À expédier ».
   const FILTRES_V9 = ['tous', 'a_expedier', 'sans_bord', 'bord_pret', 'en_route', 'terminees', 'litiges', 'retours', 'annulees', 'problemes'], SOUS_V9 = ['bord_pret', 'sans_bord'];
+  const aExp31 = () => venFiltre === 'a_expedier' || SOUS_V9.includes(venFiltre);   // 31 déc. : le contexte « À expédier » (l'ancien écran Bordereaux)
   // 5.545 : « à vérifier » (date limite passée, aucune preuve) reste dans les filtres « à expédier » — jamais caché ;
   //    « livrée » (prouvée par le transporteur) est rangée avec les terminées.
   const aEnvoyer9 = (x) => x.etat === 'a_expedier' || x.etat === 'a_verifier';
@@ -8880,7 +8937,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (listes.plateforme === 'vinted' && !rlEnVol && (!rlEtat || rlPour !== (Number(listesAt) || 0))) chargerRelances();
     const nRl = rlNbOk();
     const segV = `<div class="vu-seg seg6 ven6-seg" role="group" aria-label="${esc(TU('v9_filtres'))}">${FILTRES_V9.filter((k) => !SOUS_V9.includes(k) && (k !== 'problemes' || nF[k] || venFiltre === k) && (listes.plateforme === 'vinted' || !['litiges', 'retours'].includes(k))).map((k) => `<button type="button" data-ven-filtre="${k}" aria-pressed="${venFiltre === k || (k === 'a_expedier' && SOUS_V9.includes(venFiltre))}"><span>${esc(TU('v9_f_' + k))}</span> <b data-n="${nF[k]}">${nF[k]}</b></button>`).join('')}${listes.plateforme === 'vinted' ? `<button type="button" data-ven-filtre="relancer" aria-pressed="${venFiltre === 'relancer'}"><span>${esc(TU('rl_filtre'))}</span> <b data-n="${nRl == null ? '' : nRl}"${nRl ? ' data-ton="ambre"' : ''}>${nRl == null ? '—' : nRl}</b></button>` : ''}</div>`;
-  const aExp31 = () => venFiltre === 'a_expedier' || SOUS_V9.includes(venFiltre);   // 31 déc. : le contexte « À expédier » (l'ancien écran Bordereaux)
     // 5.583 : la liste lue est plus courte que le total ⇒ « n sur N montrées », jamais un total qui se dit complet.
     const sousV = nF.a_expedier > 0 && aExp31() ? `<div class="ven6-sous" role="group" aria-label="${esc(TU('v9_f_a_expedier'))}">${SOUS_V9.map((k) => `<button type="button" class="puce11" data-ven-filtre="${venFiltre === k ? 'a_expedier' : k}" data-ven-sous="${k}" aria-pressed="${venFiltre === k}">${esc(TU('v9_f_' + k))} <b>${nF[k]}</b></button>`).join('')}</div>` : '';
     const surV = v.partiel ? `<small data-ven-partiel="${v.liste.length}:${Number(v.total) || 0}">${esc(TU('ven_lues', { n: v.liste.length, m: Number(v.total) || 0 }))}</small>` : '';   // 5.813 : au pied de la liste, avec « Voir plus »
