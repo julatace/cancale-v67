@@ -150,7 +150,7 @@ async function ouvrirAvecCopie({ stock, search }) {
   if (!d || !d.uid) { try { window.__vrmApercuCopie = (d && d.raison) || 'non'; } catch (_) {} return false; }
   let minuteur = 0;
   const copie = await Promise.race([
-    prechargerCopie(d.uid, d.ecran, { largeur: Math.round(window.innerWidth || 0) }).catch(() => null),
+    prechargerCopie(d.uid, d.ecran, { ctx: d.ctx, largeur: Math.round(window.innerWidth || 0) }).catch(() => null),
     new Promise((r) => { minuteur = setTimeout(() => r(null), DELAI_COPIE_MS); }),
   ]);
   clearTimeout(minuteur);
