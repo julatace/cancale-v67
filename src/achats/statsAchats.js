@@ -36,10 +36,11 @@ const debutJour = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); retu
 // La ligne relue (forme publiée → objet). Une ligne abîmée ⇒ null (ignorée, comptée dans `abimees`).
 export function lireLigne(r) {
   if (!Array.isArray(r)) return null;
-  const [t, site, compte, c, devise, marque, annule, lue, seul] = r;
+  const [t, site, compte, c, devise, marque, annule, lue, seul, etat, articles] = r;
   if (!Number.isFinite(Number(t)) || Number(t) <= 0 || !SITES_ACHATS.includes(site)) return null;
   const cent = c == null || c === '' || !Number.isFinite(Number(c)) || Number(c) < 0 ? null : Math.round(Number(c));
-  return { t: Number(t), site, compte: str(compte), cent, devise: str(devise).toUpperCase(), marque: str(marque), annule: !!annule, marqueLue: lue === 1 && !!str(marque), articleSeul: seul === 1 && cent != null };
+  return { t: Number(t), site, compte: str(compte), cent, devise: str(devise).toUpperCase(), marque: str(marque), annule: !!annule, marqueLue: lue === 1 && !!str(marque), articleSeul: seul === 1 && cent != null,
+    etat: ['r', 'p', 'a', 'y'].includes(etat) ? etat : '', articles: Number.isInteger(articles) && articles >= 1 ? articles : 1 };
 }
 
 // LES BORNES d'une période (heure locale) : { de, a (exclu), pas: 'jour' | 'mois', cases: [{ cle, de, a }], jours, avant: { de, a } }.

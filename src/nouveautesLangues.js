@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Collega anche nell’estensione', 'Acquisti a sinistra, articoli a destra, poi «Sì».'],
     de: ['Auch in der Erweiterung verknüpfen', 'Einkäufe links, Artikel rechts, dann „Ja“.'],
   },
+  'stats-coup-doeil': {
+    en: ['All your accounts, at a glance', 'Picked up, to pick up, on the way, money coming, stock.'],
+    es: ['Todas tus cuentas, de un vistazo', 'Recogido, por recoger, en camino, dinero por llegar, stock.'],
+    it: ['Tutti i tuoi account, a colpo d’occhio', 'Ritirato, da ritirare, in viaggio, soldi in arrivo, stock.'],
+    de: ['Alle deine Konten auf einen Blick', 'Abgeholt, abzuholen, unterwegs, kommendes Geld, Bestand.'],
+  },
   'parametres-emails-lancement': {
     en: ['Settings: e-mails have their own place', 'Your inbox and your VRM address, in one place.'],
     es: ['Ajustes: los e-mails tienen su sitio', 'Tu buzón y tu dirección VRM, en el mismo lugar.'],

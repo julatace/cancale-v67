@@ -51587,8 +51587,9 @@ async function gestionLire(msg) {
     return r && r[0] ? { ok: true, m: Object.fromEntries(yms.map((k) => [k, r[0][k] || undefined])) } : { ok: false, code: 'lecture' };
   }
   if (msg.quoi === 'stats') {
-    const r = await sbGet('app_data?id=eq.vrm_gestion&select=at:data->at,s:data->s');
-    return r === null ? { ok: false, code: 'lecture' } : { ok: true, at: r[0] ? r[0].at : null, s: r[0] ? r[0].s || null : null };
+    // (31 déc., stats-simples) + `cg` : « Tous tes comptes » publié par l'app (src/coupDoeil.js `publicationCoupDoeil`) ; absent ⇒ null (« — »).
+    const r = await sbGet('app_data?id=eq.vrm_gestion&select=at:data->at,s:data->s,cg:data->cg');
+    return r === null ? { ok: false, code: 'lecture' } : { ok: true, at: r[0] ? r[0].at : null, s: r[0] ? r[0].s || null : null, cg: r[0] ? r[0].cg || null : null };
   }
   // (27 déc.) + le porte-monnaie LU de chaque compte (scalaires, jamais `data` entier) : « En attente » et « Disponible », comme dans l'app.
   const [main, p, e, pb, pc] = await Promise.all([lireMain(GESTION_MAIN), sbGet('app_data?id=eq.vrm_gestion&select=v:data->v,at:data->at,pays:data->pays,pc:data->pc,fe:data->fe'), sbGet('app_data?id=eq.vrm_gestion_ext&select=d:data->d,g:data->g'),

@@ -33,11 +33,17 @@ export function depuisPublication(maintenant = Date.now()) {
 // du nom écrit dans son titre — seule une marque LUE sert au coefficient par marque ([7] = 1).
 // (21 déc.) `articleSeul` : le coût connu est le prix de l'ANNONCE seul (ni reçu ni saisie : protection acheteur et port pas lus) —
 // un minimum, jamais présenté comme complet ([8] = 1).
-export function ligneStatsAchat({ t, site, compte = '', eur = null, devise = 'EUR', marque = '', annule = false, marqueLue = false, articleSeul = false } = {}) {
+// (31 déc., stats-simples — Julien : « la valeur du stock que j'ai retiré, combien ça a coûté, combien arrive ») + `etat` : l'ÉTAPE de
+// l'achat telle que l'écran Achats la range (`categorieAchat` sur `etapeAchat`, jamais une règle neuve) — 'r' en route · 'p' à retirer ·
+// 'a' arrivé · 'y' payé pas encore parti · '' pas su (un autre site : son étape n'est pas lue ici) ; + `articles` : le nombre d'articles
+// de CET achat (`nombreLot` : un lot de 5 = 5 ; sinon 1) — le coût d'un lot n'est JAMAIS divisé, il reste celui de l'achat ([9], [10]).
+export const ETATS_ACHAT_LIGNE = Object.freeze({ route: 'r', retirer: 'p', arrive: 'a', paye: 'y' });
+export function ligneStatsAchat({ t, site, compte = '', eur = null, devise = 'EUR', marque = '', annule = false, marqueLue = false, articleSeul = false, etat = '', articles = 1 } = {}) {
   const ts = Number(t);
   if (!Number.isFinite(ts) || ts <= 0 || !SITES_ACHATS.includes(site)) return null;
   const e = eur == null || eur === '' ? null : Number(eur);
   const c = e != null && Number.isFinite(e) && e >= 0 ? Math.round(e * 100) : null;
   const dev = str(devise).toUpperCase();
-  return [ts, site, str(compte).slice(0, 80), c, dev, str(marque).slice(0, 60), annule ? 1 : 0, marqueLue && str(marque) ? 1 : 0, articleSeul && c != null ? 1 : 0];
+  const et = Object.values(ETATS_ACHAT_LIGNE).includes(etat) ? etat : '', na = Number.isInteger(Number(articles)) && Number(articles) >= 1 ? Math.min(999, Number(articles)) : 1;
+  return [ts, site, str(compte).slice(0, 80), c, dev, str(marque).slice(0, 60), annule ? 1 : 0, marqueLue && str(marque) ? 1 : 0, articleSeul && c != null ? 1 : 0, et, na];
 }
