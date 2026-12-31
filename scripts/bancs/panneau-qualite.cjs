@@ -19,7 +19,7 @@ const os = require('os');
 
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
-const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT);
 const PUB = fs.existsSync(path.join(EXT, 'vrm-publier.js')) ? fs.readFileSync(path.join(EXT, 'vrm-publier.js'), 'utf8') : '';
 const UI = fs.existsSync(path.join(EXT, 'vrm-ui.js')) ? fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8') : '';
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));

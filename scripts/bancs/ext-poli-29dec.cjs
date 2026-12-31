@@ -96,7 +96,7 @@ const ombreTxt = () => {
     await t.fermer();
   }
   // ── P2-P4 · textes (source)
-  const ui = lire('vrm-ui.js'), badge = lire('vrm-badge.js'), depot = lire('vrm-depot.js');
+  const ui = lire('vrm-ui.js'), badge = require('./_badge-source.cjs')(EXT, lire('vrm-badge.js')), depot = lire('vrm-depot.js');
   dit(/section\('au6_delais', ligne\('au_attente_offre'/.test(badge) && /au_attente_offre: \{ fr: "Répondre à une offre après"/.test(ui), 'P2 · Offres : « Répondre à une offre après »');
   dit(/moteur && moteur\.k !== 'passu'/.test(ui), 'P3 · « Quelle IA : pas encore lu » jamais écrit (la bande le tait)');
   dit(!/brPrixMini: \{ fr: '[^']*paire/.test(depot), 'P4 · vrm-depot : « pour cet article »');

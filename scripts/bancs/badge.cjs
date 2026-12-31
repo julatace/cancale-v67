@@ -22,7 +22,7 @@ const path = require('path');
 const fs = require('fs');
 
 const EXT = path.join(__dirname, '..', '..', 'vinted-sync-extension');
-const JS = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+const JS = require('./_badge-source.cjs')(EXT);
 const LOGO = fs.readFileSync(path.join(EXT, 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES || path.join(__dirname, 'captures');
 

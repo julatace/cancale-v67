@@ -24,7 +24,7 @@ const ICI = path.join(__dirname, '..', '..');
 const RACINE = process.env.BANC_RACINE ? path.resolve(process.env.BANC_RACINE) : ICI;
 const EXT = path.join(RACINE, 'vinted-sync-extension');
 const lire = (f) => { try { return fs.readFileSync(path.join(EXT, f), 'utf8'); } catch (_) { return ''; } };
-const UI = lire('vrm-ui.js'), MOTS = lire('vrm-mots.js'), BADGE = lire('vrm-badge.js'), ACTION = lire('vrm-action.js');
+const UI = lire('vrm-ui.js'), MOTS = lire('vrm-mots.js'), BADGE = require('./_badge-source.cjs')(EXT, lire('vrm-badge.js')), ACTION = lire('vrm-action.js');
 const VERSION = JSON.parse(lire('manifest.json')).version;
 const SORTIE = process.env.BANC_CAPTURES ? path.resolve(process.env.BANC_CAPTURES) : path.join(__dirname, 'captures', 'favoris-reprendre');
 let ko = 0, ok = 0;

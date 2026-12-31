@@ -14,7 +14,7 @@ const path = require('path'), fs = require('fs');
 
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = path.join(RACINE, 'vinted-sync-extension');
-const BADGE = fs.readFileSync(process.env.BADGE_SRC ? path.resolve(process.env.BADGE_SRC) : path.join(EXT, 'vrm-badge.js'), 'utf8');
+const BADGE = require('./_badge-source.cjs')(EXT, fs.readFileSync(process.env.BADGE_SRC ? path.resolve(process.env.BADGE_SRC) : path.join(EXT, 'vrm-badge.js'), 'utf8'));
 const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
 const LOGO = fs.readFileSync(path.join(EXT, 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'panneau-reste-heure') : path.join(__dirname, 'captures', 'panneau-reste-heure');
