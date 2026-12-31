@@ -1,0 +1,22 @@
+// en · lancement (30 déc.) : Paramètres rangés, e-mails, Vinted Pro, démarrage — généré par le lot, une clé par texte
+export default {
+  "v4.pm.cat.emails": "Emails",
+  "v4.pm.g.reglagesSites": "Settings per site",
+  "v4.pm.g.emailsSites": "What arrives by email",
+  "v4.pm.l.factures-v4": "My invoices",
+  "lanc.d.factures-v4": "My invoice details, Pro invoices",
+  "v4.pm.l.vinted-pro-v4": "Vinted Pro",
+  "lanc.d.vinted-pro-v4": "The steps for a pro seller",
+  "lanc.relier.aToucher": "In your mail app, tap",
+  "lanc.relier.captureAlt": "{nom} screenshot: where to tap",
+  "lanc.pro.titre": "Vinted Pro",
+  "lanc.pro.pied": "VRM never guesses your status.",
+  "lanc.pro.pays": "Your country",
+  "lanc.pro.pays.d": "Where you declare",
+  "lanc.pro.statut": "Your status",
+  "lanc.pro.statut.d": "Micro, company… and the rate",
+  "lanc.pro.compte": "Your Pro account",
+  "lanc.pro.compte.d": "VRM reads it on your profile",
+  "lanc.pro.factures": "Your invoices",
+  "lanc.pro.factures.d": "SIRET, VAT, invoices to buyers",
+};

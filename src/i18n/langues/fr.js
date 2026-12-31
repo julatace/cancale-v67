@@ -472,6 +472,7 @@ import ecran_arret_visible from './fr/arretVisible.js';   // (23 déc., ext. 5.7
 import ecran_train_app7 from './fr/trainApp7.js';   // (24 déc.) textes des modules partagés (trOu)
 import ecran_brancher_claude from './fr/brancherClaude.js';   // (28 déc., lot v18-mcp) brancher Claude (lecture seule)
 import ecran_revue_achats29 from './fr/revueAchats29.js';
+import ecran_lancement30 from './fr/lancement30.js';   // (30 déc., lancement) Paramètres rangés, e-mails, Vinted Pro, démarrage
 import ecran_vente_lot29 from './fr/venteLot29.js';   // (29 déc.) vente en lot dépliée   // (29 déc.) revue des achats : textes passés par tr()
 export default {
   ...ecran_decisions,
@@ -3129,4 +3130,5 @@ export default {
   "base.lente": "VRM a du mal à répondre",
   ...ecran_revue_achats29,
   ...ecran_vente_lot29,
+  ...ecran_lancement30,
 };

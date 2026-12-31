@@ -11,7 +11,7 @@ export default {
   "ta17.inv.perdus": "Numerados, pero ni en venta, ni vendidos, ni en el Stock: seguramente extraviados.",
   "ta17.inv.aSortir": "Vendidos: sácalos del Stock.",
   "ta17.inv.pasRanges": "En venta, sin guardar: guárdalos.",
-  "ta17.recuPq": "Si VRM no recibe los emails de Vinted de una cuenta, reenvíalos a tu dirección VRM (Ajustes → Cuentas y sitios → Mi dirección VRM).",
+  "ta17.recuPq": "Si VRM no recibe los emails de Vinted de una cuenta, reenvíalos a tu dirección VRM (Ajustes → Correos → Mi dirección VRM).",
   "ta17.ebayMsgKo": "Mensajes de eBay no disponibles por ahora.",
   "ta17.vcFilKo": "Conversación no disponible. No se pierde nada.",
   "ta17.lbcFilKo": "Conversación no disponible por ahora.",

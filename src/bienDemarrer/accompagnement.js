@@ -38,7 +38,7 @@ const NOMS = { chrome: 'Chrome', edge: 'Edge', brave: 'Brave', opera: 'Opera', v
 export const nomSu = (nav, mobile = null) => (mobile === 'ios-orion' ? 'Orion' : NOMS[String(nav || '')] || '');
 
 // La scène de chaque étape (une animation SVG courte, src/bienDemarrer/Accompagnement.jsx) et son geste.
-export const SCENES = Object.freeze({ extension: 'piece', compte: 'liens', lecture: 'barres', numeros: 'etiquette', fiscal: 'document' });
+export const SCENES = Object.freeze({ extension: 'piece', compte: 'liens', lecture: 'barres', emails: 'document', numeros: 'etiquette', fiscal: 'document' });
 
 // L'étape sur laquelle la feuille s'ouvre : celle qu'il a touchée, sinon la première pas faite (la reprise).
 export function etapeDeReprise(etapes, voulue = null) {

@@ -175,4 +175,7 @@ export default {
   // (23 déc., parametres-coherence) « Prix et offres »
   "parametres.cat.prix": "Precios y ofertas",
   "parametres.cat.prix.desc": "Precio mínimo, regla general, ofertas solas",
+  // (30 déc., lancement) « E-mails » : sa catégorie
+  "parametres.cat.emails": "Correos",
+  "parametres.cat.emails.desc": "Tu buzón, tu dirección VRM",
 };

@@ -739,8 +739,10 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
     setOuvert('');
   };
   const filtreHorsSeg = aVerif && rubrique;
-  const NATURES_V4 = ['tout', 'colis', 'atraiter'];
-  const MOT_V4 = { tout: tr('v4.em.tous'), colis: tr('v4.em.colis'), atraiter: tr('v4.em.verifier') };
+  // (30 déc., lancement — « bien ranger les e-mails ») au téléphone, les MÊMES mots qu'à l'ordinateur (« À traiter », plus
+  // « À vérifier » d'un côté et « À traiter » de l'autre) et « Non lus » visible (il n'était que dans « ⋯ ») ; le reste dans « ⋯ ».
+  const NATURES_V4 = ['tout', 'nonlus', 'colis', 'atraiter'];
+  const MOT_V4 = { tout: tr('v4.em.tous'), nonlus: MOT_NATURE.nonlus, colis: tr('v4.em.colis'), atraiter: MOT_NATURE.atraiter };
   const relieeV4 = Array.isArray(adresses) ? adresses.length > 0 : null;
   const emailOuvert = ouvert && pages ? pages.emails.find((x) => x.id === ouvert) : null;
   // ⚠️ Deux volets SEULEMENT quand un e-mail est ouvert (Julien, 19 nov. : « quand je ne clique sur rien tout est regroupé à

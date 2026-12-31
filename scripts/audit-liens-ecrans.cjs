@@ -84,7 +84,9 @@ const sansCommentaires = (rel) => {
   dit(RANGEES.size > 80, `les rangées de Paramètres relues dans src/ecrans/Reglages.jsx (${RANGEES.size})`);
 
   // L'arbre affiché : catégorie ⇒ { rangées, sous-pages ⇒ rangées } ; « Tout va bien ? » ⇒ ses rangées sœurs.
-  const CAT_V4 = { compte: 'compte', plateformes: 'plateformes', extension: 'extension', prix: 'prix', ventes: 'ventes', rangement: 'rangement', argent: 'argent', notifications: 'notifications', apparence: 'apparence', 'securite-donnees': 'donnees', aide: 'aide' };
+  // (30 déc., lancement) Les catégories AFFICHÉES : « Mon compte » puis l'ordre v4 (ORDRE_V4) — plus une liste écrite ici, qui gardait
+  // une catégorie retirée (« Prix et offres ») et ignorait une nouvelle (« E-mails »). « Données et sécurité » = la catégorie `donnees`.
+  const CAT_V4 = Object.fromEntries(['compte', ...v4.ORDRE_V4].map((c4) => [c4, c4 === 'securite-donnees' ? 'donnees' : c4]));
   const nommes = new Set();
   for (const p of Object.values(v4.PAGES_V4)) for (const g of p) for (const id of g.items) { nommes.add(id.replace(/^@/, '')); const sp = id.startsWith('@') ? v4.SOUS_PAGES_V4[id.slice(1)] : null; if (sp) for (const g2 of sp.groupes) for (const x of g2.items) nommes.add(x); }
   for (const l of Object.values(v4.APRES_PANNEAU_V4)) for (const x of l) nommes.add(x);
@@ -219,7 +221,10 @@ const sansCommentaires = (rel) => {
   // EXACTE dans l'extension (vinted-sync-extension/background.js, audit-connexions-oauth R0) ; la corriger demande une
   // version d'extension (manifeste, zip, EXT_ATTENDUE), hors de ce lot. Le chemin reste DIT ici (⚠️), et l'exception se
   // retire d'elle-même : le jour où le texte change, elle ne correspond plus à rien et la ligne rougit.
-  const ATTENDU_EXTENSION = [{ f: 'src/auth/erreursOAuth.js', texte: 'Paramètres → Supprimer mon compte' }];
+  // (30 déc., lancement) « Ma boîte e-mail » est passée de Comptes et sites à la catégorie E-mails ; src/relierBoite.js est
+  // recopié dans l'extension (vinted-sync-extension/vrm-mails-regles.js, scripts/recopier-mails-extension.cjs) : son texte
+  // change avec la prochaine version de l'extension (hors de ce lot), dit ici jusque-là.
+  const ATTENDU_EXTENSION = [{ f: 'src/auth/erreursOAuth.js', texte: 'Paramètres → Supprimer mon compte' }, { f: 'src/relierBoite.js', texte: 'Paramètres → Comptes et sites → Ma boîte e-mail' }];
   const exceptionVue = new Set();
   for (const ch of chemins) {
     const e = juger(ch.segs); if (!e) continue;
