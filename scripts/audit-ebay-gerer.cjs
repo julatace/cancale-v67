@@ -192,6 +192,21 @@ async function juger(racine) {
   b = await A.passageGererEbay(dP);
   dit(decisions.length === 0 && recherches === 0, 'P4 règle de retour éteinte ⇒ aucun retour lu ni accepté', { decisions, recherches });
 
+  // P5-P7 (31 déc.) un vendeur en erreur n'arrête pas les suivants ; l'ordre tourne (sinon les derniers, coupés par le budget, ne passent jamais)
+  {
+    const A2 = await imp('api/_lib/ebay-automatismes.js'), noms = Array.from({ length: 8 }, (_, i) => 'vendeur-' + i);
+    const lance = async (heure, plus) => { let t = Date.parse('2026-12-31T22:00:00Z') + heure * 3600000; const vus = [];
+      const bb = await A.passageGererEbay({ ...dP, lire: async () => noms.map((owner) => ({ owner })), horloge: () => t, budgetMs: 25, comptesActifs: () => [], lireDonnee: async () => ({ comptes: {} }), lireComptes: async (o) => { vus.push(o); t += plus.pas || 0; if (plus.casse) { if (vus.length === 1) throw new Error('panne'); } return { comptes: [] }; } }).catch((e) => ({ leve: e.message }));
+      return { vus, bb }; };
+    const casse = await lance(0, { casse: true });
+    dit(casse.vus.length === 8 && casse.bb.echecs === 1, 'P5 Gérer : le premier vendeur en erreur ⇒ compté, les 7 autres passent', { vus: casse.vus.length, b: casse.bb });
+    const premiers = new Set(); for (let h = 0; h < 12; h++) premiers.add((await lance(h, { pas: 10 })).vus[0]);
+    dit(premiers.size > 2, 'P6 Gérer : l’ordre tourne d’une heure à l’autre (budget court : pas toujours les mêmes servis)', [...premiers]);
+    const vus = [];
+    const ra = await A2.passageAutomatismesEbay({ lire: async () => noms.map((owner) => ({ owner })), lireReglageVendeur: async () => null, lireComptes: async (o) => { vus.push(o); if (vus.length === 1) throw new Error('panne'); return { comptes: [] }; }, comptesActifs: () => [], lireDonnee: async () => null }).catch((e) => ({ leve: e.message }));
+    dit(vus.length === 8 && ra.echecs === 1, 'P7 automatismes : le premier vendeur en erreur ⇒ compté, les 7 autres passent', { vus: vus.length, ra });
+  }
+
   // ── S : les sommes de l'argent eBay, fermées à 9,99 € (grille de Julien : le détail oui, les sommes à 19,99 €) ──
   const corpsArgent = { ok: true, solde: { dispo: { v: 10, c: 'EUR' } }, versements: [{ id: 'p1', date: '2026-12-20', montant: 50 }], commandes: { '12-34567-89012': { net: 40, frais: 5, devise: 'EUR', sur: true } }, horsVente: { EUR: { total: 6.4, n: 3, types: { AD_FEE: 4.5, INSERTION_FEE: 1.9 } } } };
   const fa = A.fermerSommesArgent ? A.fermerSommesArgent(corpsArgent) : null;
