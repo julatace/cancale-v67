@@ -124,8 +124,7 @@ function BarreActifs({ facettes, tri = null, onTri = null, attrs = null, gauche 
       {gauche && !puces.length && !(Array.isArray(pastilles) && pastilles.length) ? gauche : null}
       {onTri ? <div className="n-af-ligne-tri"><button type="button" className="n-af-tri" onClick={onTri} aria-haspopup="dialog" aria-label={tr('v4a.f.trier') + ' · ' + tr('v4a.tri.' + tri)} data-ad-v4-tri={tri}>
         <IcoTri/><span className="n-af-tri-t">{tr('v4a.tri.' + tri)}</span></button>
-        {onVue ? <button type="button" className="ens-vue" onClick={onVue} aria-label={tr(vue === 'grille' ? 'va.vueListe' : 'va.vueGrille')} data-ad-vue-bascule={vue === 'grille' ? 'liste' : 'grille'}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={vue === 'grille' ? 'M4 6h16M4 12h16M4 18h16' : 'M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z'}/></svg></button> : null}</div> : null}
+        {onVue ? <BoutonIcone className="ens-vue" libelle={tr(vue === 'grille' ? 'va.vueListe' : 'va.vueGrille')} icone={<IcoV4 nom={vue === 'grille' ? 'lignes' : 'grille'} taille={20}/>} onClick={onVue} attrs={{ 'data-ad-vue-bascule': vue === 'grille' ? 'liste' : 'grille' }}/> : null}</div> : null}
     </div>
   );
 }   // (24 nov., visuel-annonces) les puces de filtre, natives
@@ -988,7 +987,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const vieuxBr = !A && filtre.etat === 'apublier' && brouillonDe ? listeVue.map(brouillonDe).filter((b) => b && b.ancien) : [];
   const nomsVieux = [...new Set(vieuxBr.map((b) => b.pseudo || ('#' + b.compte)))];
   const ligneVieux = vieuxBr.length ? <div className="ens-vieux" data-ens-vieux={String(vieuxBr.length)}><p>{tr('va.br.vieux', { n: vieuxBr.length, noms: nomsVieux.slice(0, 2).join(', ') + (nomsVieux.length > 2 ? ' +' + (nomsVieux.length - 2) : '') })}</p>
-    <button type="button" className="flt-lien" onClick={() => { try { window.open('https://www.vinted.fr/', '_blank', 'noopener'); } catch (_) {} }} data-ens-ouvrir-vinted=""><span>{tr('va.br.ouvrir')}</span></button></div> : null;
+    <Bouton variante="texte" onClick={() => { try { window.open('https://www.vinted.fr/', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-ens-ouvrir-vinted': '' }}>{tr('va.br.ouvrir')}</Bouton></div> : null;
   const pageV4 = (
     <Page titre={tr('egalite.titre')} plein={plein} attrs={{ 'data-eg-ecran': '', 'data-ad-v4': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste', 'data-carte-tel': formeCarteTel() || undefined }}
       recherche={<div className="n-eg-recherche n-af-rech"><ChampRecherche valeur={recherche} onChange={onRecherche} placeholder={tr('v4a.chercher')} libelle={tr('egalite.chercherNom')} micro={false} attrs={{ 'data-ad-v4-champ': '' }}/>

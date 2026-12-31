@@ -80,11 +80,12 @@
 
   /* Liste ⇄ grille, à côté du tri. */
   html:root:root:root body .ens-vue { appearance: none !important; position: relative !important; flex: none !important; display: grid !important; place-items: center !important; width: 40px !important; height: 44px !important; min-height: 0 !important; margin: 0 -10px 0 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: var(--n-v3-encre) !important; cursor: pointer !important; }
+  html:root:root:root body .ens-vue::before { content: none !important; }
   html:root:root:root body .ens-vue svg { width: 20px !important; height: 20px !important; fill: none !important; stroke: currentColor !important; stroke-width: 1.7 !important; stroke-linejoin: round !important; stroke-linecap: round !important; }
 }
 @layer vrm-ordi {
   html:root:root:root body .ens-regrouper { margin: 0 0 22px !important; }
   html:root:root:root body .ens-vieux { margin: 0 16px 10px !important; padding: 10px 12px 2px !important; border-radius: 12px !important; background: var(--n-v3-surface) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
   html:root:root:root body .ens-vieux > p { margin: 0 !important; color: var(--n-v3-encre) !important; font: 500 14px/19px var(--n-police) !important; }
-  html:root:root:root body .ens-vieux > .flt-lien { margin: 0 !important; }
+  html:root:root:root body .ens-vieux > .n-bouton { margin: 0 !important; }
 }
