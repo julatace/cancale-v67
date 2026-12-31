@@ -134,6 +134,13 @@ async function scenarioB(nav) {
     await shot(pg, `${c.nom}-achats-apres`);
     const apres = await pg.evaluate(() => ({ visite: !!document.querySelector('.vrm-visite[data-visite-ecran]:not([data-visite-mode])'), n: (document.querySelector('.vrm-main') || { innerText: '' }).innerText.replace(/\s+/g, ' ').trim().length }));
     dit(!apres.visite && apres.n > 20, `${c.nom}4 Achats ${c.quoi} : la visite finie, l’écran est lisible`, JSON.stringify(apres));
+    // Le rejeu (« Revoir la visite » du « ? ») : une visite d'UNE étape (le « ? » seul) n'a qu'UN bouton, « Terminer ».
+    await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:visite-ecran', { detail: { ecran: 'achats' } })));
+    await attendre(pg, () => { const v = document.querySelector('.vrm-visite[data-visite-ecran="achats"]:not([data-visite-mode]) .vrm-visite-bulle'); return !!(v && v.getAttribute('data-cote') !== 'mesure'); }, null, 8000);
+    await pg.waitForTimeout(600);
+    await shot(pg, `${c.nom}-achats-rejeu`);
+    const rj = await pg.evaluate(() => { const v = document.querySelector('.vrm-visite[data-visite-ecran="achats"]:not([data-visite-mode])'); const b = v && v.querySelector('.vrm-visite-bulle'); return b ? { total: Number(b.querySelector('[data-visite-total]').getAttribute('data-visite-total')), boutons: [...b.querySelectorAll('button')].map((x) => x.textContent.trim()), passer: !!b.querySelector('[data-visite-passer]') } : null; });
+    dit(!!rj && (rj.total > 1 ? rj.boutons.length === 2 : (rj.boutons.length === 1 && !rj.passer)), `${c.nom}7 Achats ${c.quoi} : « Revoir la visite » — une étape ⇒ UN bouton (pas « Passer » ET « Terminer »)`, JSON.stringify(rj));
     dit(erreurs.length === 0, `${c.nom}5 Achats ${c.quoi} : aucune erreur de page`, erreurs.slice(0, 3).join(' | '));
     await ctx.close();
   }
