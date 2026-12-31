@@ -11,14 +11,19 @@ const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'
   const W = Number(process.env.W || 390);
   const o = await P.ouvrir(nav, { W, sombre: process.env.THEME !== 'clair', b: fabriquerDemo(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: 1, ls: { vrm_design_v2: '1' }, video: process.env.VIDEO || '' });
   const s = await o.ctx.newCDPSession(o.pg);
+  await o.pg.addInitScript(() => { window.__ev = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (/click|pointer/.test(e.name)) window.__ev.push([e.name, Math.round(e.processingStart - e.startTime), Math.round(e.processingEnd - e.processingStart), Math.round(e.duration)]); }).observe({ type: 'event', durationThreshold: 16, buffered: true }); } catch (_) {} });
   await o.pg.goto(`http://localhost:${P.PORT}/?tab=${process.env.DEPART || 'journee'}`, { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(12000);
   await s.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU || 4) });
   const barre = W < 600 ? '[data-n-onglets]' : '[data-n-laterale]';
   for (const id of process.argv[3].split(',')) {
     const t0 = Date.now();
-    const clic = o.pg.locator(`${barre} [data-nav-entree="${id}"]`).first().click({ timeout: 5000 }).catch((e) => console.log('clic', id, e.message));
+    const tracer = process.env.TRACE && id === process.argv[3].split(',').slice(-1)[0];
+    if (tracer) await nav.startTracing(o.pg, { path: process.env.TRACE, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing'] });
+    const clic = (W < 600 ? o.pg.locator(`${barre} [data-nav-entree="${id}"]`).first().tap({ timeout: 5000 }) : o.pg.locator(`${barre} [data-nav-entree="${id}"]`).first().click({ timeout: 5000 })).catch((e) => console.log('clic', id, e.message));
     for (const ms of (process.env.INSTANTS || '30,120,300,600,1200,2500').split(',').map(Number)) { const r = ms - (Date.now() - t0); if (r > 0) await o.pg.waitForTimeout(r); await o.pg.screenshot({ path: path.join(process.argv[2], `${id}-${String(ms).padStart(4, '0')}.png`) }).catch(() => {}); }
     await clic; await o.pg.waitForTimeout(1500);
+    if (tracer) await nav.stopTracing();
+    console.log(id, JSON.stringify(await o.pg.evaluate(() => { const x = window.__ev; window.__ev = []; return x; })));
     if (process.env.EVAL) console.log(id, await o.pg.evaluate(process.env.EVAL).catch((e) => String(e)));
   }
   await s.send('Emulation.setCPUThrottlingRate', { rate: 1 });

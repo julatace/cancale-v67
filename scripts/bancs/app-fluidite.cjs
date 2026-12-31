@@ -135,12 +135,18 @@ function sonde() {
             tour.push(id);
             await o.pg.evaluate(() => {
               const sig = () => [...document.querySelectorAll('.vrm-main [data-attente-ecran]')].filter((e) => e.getClientRects().length && !e.closest('[hidden],[data-ecran-cache]')).map((e) => e.getAttribute('data-attente-ecran')).join(',') + '|' + ((document.querySelector('.vrm-main h1') || {}).textContent || '') + '|' + [...document.querySelectorAll('[data-apercu-instant]')].map((e) => e.getAttribute('data-apercu-instant')).join(',');
-              const S = window.__pa = { t0: null, ms: null, avant: sig() };
+              const S = window.__pa = { t0: null, ms: null, ev: 0, avant: sig() };
+              // L'image qui SUIT le toucher (Event Timing : du toucher à la peinture d'après ses gestionnaires) : un écran posé dans le
+              // gestionnaire n'est vu qu'à cette peinture (style, mise en page, peinture comprises, ce que rAF ne voit pas).
+              if (!window.__paObs) { window.__paObs = true; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (window.__pa && window.__pa.t0 != null && /^(pointerdown|pointerup|click|touchstart|touchend)$/.test(e.name) && e.startTime >= window.__pa.t0 - 2) window.__pa.ev = Math.max(window.__pa.ev, e.duration); }).observe({ type: 'event', durationThreshold: 16, buffered: false }); } catch (_) {} }
               addEventListener('pointerdown', (e) => { if (S.t0 == null) { S.t0 = e.timeStamp; const f = () => { if (sig() !== S.avant) { S.ms = performance.now() - S.t0; return; } if (performance.now() - S.t0 < 6000) requestAnimationFrame(f); }; requestAnimationFrame(f); } }, { capture: true, once: true });
             });
-            await o.pg.locator(`${barre} [data-nav-entree="${id}"]`).first().click({ timeout: 5000 }).catch(() => {});
+            // Au téléphone, un vrai toucher (`tap` : touchstart/touchend, aucun survol) ; à l'ordinateur, la souris (survol compris).
+            const cible = o.pg.locator(`${barre} [data-nav-entree="${id}"]`).first();
+            await (W < 600 ? cible.tap({ timeout: 5000 }) : cible.click({ timeout: 5000 })).catch(() => {});
             await o.pg.waitForTimeout(3000);
-            const ms = await o.pg.evaluate(() => window.__pa && window.__pa.ms);
+            // Premier rendu = la plus tardive de : l'image où l'écran montré change (rAF), la peinture qui suit le toucher.
+            const ms = await o.pg.evaluate(() => window.__pa && window.__pa.ms != null ? Math.max(window.__pa.ms, window.__pa.ev || 0) : null);
             temps.push(ms == null ? null : Math.round(ms));
           }
           await o.s.send('Emulation.setCPUThrottlingRate', { rate: 1 });

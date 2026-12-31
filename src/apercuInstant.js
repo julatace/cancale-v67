@@ -62,7 +62,10 @@ export function poserApercu(tab, site = '') {
     poserRegleTitre();
     const h1 = tete.querySelector('h1');
     if (h1) h1.setAttribute('data-apercu-titre', tr(TITRES[tab]));
-    main.appendChild(el);   // dans `.vrm-main` ; `fixed` la pose sur la zone de l'écran
+    // Posé sous `body`, HORS de `#root` : inséré dans `.vrm-main`, il relançait le style de ~1 300 éléments (les règles `:has()` de
+    // l'écran se réévaluent à chaque insertion sous elles : 145 ms à CPU ×4 avant la 1re image, trace du 31 déc.). `fixed` le pose
+    // sur la zone de l'écran.
+    document.body.appendChild(el);
     courant = { el, h1, tab, t0: performance.now(), minuteur: setTimeout(() => retirerApercu(), PLAFOND_MS) };
     return true;
   } catch (_) { retirerApercu(true); return false; }
