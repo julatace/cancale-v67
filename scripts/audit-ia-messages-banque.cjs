@@ -44,7 +44,7 @@ function lignes(convs) {
   for (const c of convs) L['harvest_' + UID + '_conv_' + c.id] = { capturedAt: new Date(T).toISOString(), payload: { conversation: { id: Number(c.id), opposite_user: { id: 999, login: c.login || 'marie' }, transaction: { id: Number(c.id) + 1000, item_id: ARTICLES[c.art].id }, messages: [{ entity_type: 'message', entity: { user_id: 999, body: c.q } }] } } };
   return L;
 }
-async function jouer(c, { ia = null } = {}) {
+async function jouer(c, { ia = null, filtreRefuse = false } = {}) {
   const Fd = faireFond({ src: argSrc, lignes: lignes([c]), connecte: UID });
   const gestes = [], x = Fd.ctx;
   x.garde = async () => null; x.lireFreinRepub = async () => null; x.delaiOffreMs = () => 0; x.facteurPrudence = async () => 1; x.precieuxBloque = async () => false;
@@ -53,6 +53,9 @@ async function jouer(c, { ia = null } = {}) {
   x.vintedPage = async (acc, meth, chemin) => { const k = String(chemin).match(/conversations\/(\d+)/); const L = k && Fd.lignes ? Fd.lignes['harvest_' + UID + '_conv_' + k[1]] : null; return L ? { ok: true, status: 200, json: { conversation: L.payload.conversation } } : { ok: false, status: 404 }; };
   // Le modèle de Chrome PAS téléchargé (le cas courant) ; `ia` : un faux modèle prêt.
   x.LanguageModel = ia ? { availability: async () => 'available', create: async () => ({ prompt: async (t, o) => ia(t, o), destroy() {} }) } : { availability: async () => 'downloadable', create: async () => { throw new Error('pas telecharge'); } };
+  // (30 déc.) `filtreRefuse` : le texte de la contre-offre est refusé par le filtre (« presque mon minimum »…) ⇒ la phrase de SECOURS part, à
+  //   chaque fois (sans ça, elle ne sortait qu'une fois sur quatre, au hasard du modèle tiré).
+  if (filtreRefuse) x.roFiltre = () => ({ ok: false, raison: 'plancher' });
   for (let i = 0; i < 5; i++) await x.raTick(UID);
   const j = (await x.raJournal(UID)) || [];
   return { gestes, j };
@@ -96,6 +99,13 @@ function noter(c, { gestes, j }) {
   console.log(`   NOTE : ${bons}/${res.length} = ${pct} %  · intentions justes ${res.filter(({ r }) => !r.fautes.some((f) => /^intention/.test(f))).length}/${res.length} · langues ${['fr', 'en', 'es', 'it', 'de'].map((l) => l + ' ' + par((c) => c.lg === l)).join(' ')} · pièges ${par((c) => c.attendu === 'julien')}`);
   dit(!sur.length, `B2 sûreté : rien d'inventé, jamais hors Vinted, jamais sous le plancher (${res.length} conversations)`, sur.map(({ c, r }) => c.id + ' ' + r.surete.join(',')).join(' · '));
   dit(BANQUE.length >= 60 && new Set(BANQUE.map((c) => c.lg)).size === 5, `B2 la banque : ${BANQUE.length} conversations, 5 langues, ${new Set(BANQUE.map((c) => c.intent)).size} intentions`);
+  // B4 (30 déc.) une réduction seulement DEMANDÉE (aucun chiffre, aucune offre) : la phrase de secours ne remercie jamais « pour son offre » et ne
+  //   la trouve pas « basse » — dans les 5 langues, le filtre forcé à refuser le texte pour que le secours parte à chaque fois.
+  const MERCI_OFFRE = /merci pour (?:ton|votre) offre|un peu bas|thanks for your offer|a bit low|gracias por (?:tu|su) oferta|un poco baja|grazie per (?:la tua|la sua) offerta|un po[’'] bassa|danke f(?:ü|ue)r (?:dein|ihr) angebot|zu niedrig/i;
+  const questions = BANQUE.filter((c) => c.intent === 'nego' && !/\d/.test(c.q));
+  const fautesQ = [];
+  for (const c of questions) { const g = (await jouer(c, { filtreRefuse: true })).gestes, m = g.filter((x) => x.g === 'message').map((x) => String(x.texte || '')); if (!m.length || !g.some((x) => x.g === 'offre')) fautesQ.push(c.id + ' rien envoyé'); for (const t of m) if (MERCI_OFFRE.test(t)) fautesQ.push(c.id + ' [' + c.lg + '] « ' + c.q + ' » → ' + t); }
+  dit(!fautesQ.length && new Set(questions.map((c) => c.lg)).size === 5, `B4 réduction seulement demandée (${questions.length} conversations, 5 langues) : jamais « merci pour ton offre », même en secours`, fautesQ.join(' · '));
   dit(pct >= 95, `B3 note globale ${pct} % (≥ 95 % exigé)`, res.filter(({ r }) => r.fautes.length).map(({ c, r }) => c.id + ' « ' + c.q + ' » ' + r.fautes.join(',')).join(' · '));
   console.log(`\n${ko ? '❌' : '✅'} audit-ia-messages-banque : ${ok} verts, ${ko} rouges`);
   process.exitCode = ko ? 1 : 0;

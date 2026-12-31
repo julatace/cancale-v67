@@ -13,7 +13,7 @@ import { sansPrixMini } from './plancherPrix.js';
 import { raType, raSait, raFiltre, raEuros } from './reponseAcheteur.js';
 import { rrNormaliser, rrContient } from './reponsesRapides.js';
 import { RO_BAS_BORNES, roRegle, roNormalise, RO_TOURS_DEFAUT, roReglageIA } from './regleOffresReglage.js';
-import { RO_VOUS, RO_TU, RO_INTERDITS, RO_SECOURS, roConsigne, roPrompt } from './ia/consignesOffres.js';
+import { RO_VOUS, RO_TU, RO_INTERDITS, RO_SECOURS, RO_SECOURS_QUESTION, roConsigne, roPrompt } from './ia/consignesOffres.js';
 // <regle-offres>
 // LES SEUILS D'UN ARTICLE, en centimes. `prixC` : le prix de référence (le plus haut vu, `prixReference`) ; `miniC` : le prix plancher posé sur
 // lui (il gagne) ; `refuseC` : l'ancien seuil de refus posé sur lui. { plancherC, de: 'mini' | 'regle' | null, basC, refuseC }.
@@ -82,7 +82,8 @@ function roFiltre(texte, { montantC = null, plancherC = null, quoi, faits, quest
   const plan = quoi === 'contre' ? { action: { geste: 'contre', prixC: montantC } } : { type: 'merci', montantC: montantC || 0 };
   return raFiltre(t, { faits: f, plan, question: montantC ? '' : question, pseudo });
 }
-// La phrase de secours (RO_SECOURS) quand l'IA n'a rien donné de sûr et qu'il n'a écrit aucun message.
-function roSecours(langue, registre, montantC) { const L = RO_SECOURS[langue] || RO_SECOURS.fr; return (L[registre || 'tu'] || L.tu).replace('{prix}', raEuros(montantC)); }
+// La phrase de secours (RO_SECOURS) quand l'IA n'a rien donné de sûr et qu'il n'a écrit aucun message. `question` (30 déc.) : l'acheteur a
+//   seulement DEMANDÉ une réduction, sans offre ni montant ⇒ RO_SECOURS_QUESTION (jamais « merci pour ton offre » à qui n'en a fait aucune).
+function roSecours(langue, registre, montantC, question) { const B = question === true ? RO_SECOURS_QUESTION : RO_SECOURS, L = B[langue] || B.fr; return (L[registre || 'tu'] || L.tu).replace('{prix}', raEuros(montantC)); }
 // </regle-offres>
 export { RO_BAS_BORNES, roRegle, roNormalise, roSeuils, roDecision, RO_TOURS_DEFAUT, roReglageIA, roPaliers, roArret, roRegistre, roFiltre, roConsigne, roPrompt, roSecours };

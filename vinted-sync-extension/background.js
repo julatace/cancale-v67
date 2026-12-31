@@ -63358,6 +63358,15 @@ const RO_SECOURS = {
   it: { tu: 'Grazie per la tua offerta, ma è un po’ bassa per me. Ti propongo {prix}.', vous: 'Grazie per la sua offerta, ma è un po’ bassa per me. Le propongo {prix}.' },
   de: { tu: 'Danke für dein Angebot, aber das ist mir etwas zu niedrig. Ich schlage dir {prix} vor.', vous: 'Danke für Ihr Angebot, aber das ist mir etwas zu niedrig. Ich schlage Ihnen {prix} vor.' },
 };
+// (30 déc.) Il a seulement DEMANDÉ une réduction (« Mi fai uno sconto? », « What’s your lowest price? ») : aucune offre n'existe, la phrase de
+//   secours ne le remercie JAMAIS « pour son offre » ni ne la trouve « basse » — elle propose le prix, c'est tout.
+const RO_SECOURS_QUESTION = {
+  fr: { tu: 'Je peux te le proposer à {prix}.', vous: 'Je peux vous le proposer à {prix}.' },
+  en: { tu: 'I can offer it to you at {prix}.' },
+  es: { tu: 'Te lo puedo dejar en {prix}.', vous: 'Se lo puedo dejar en {prix}.' },
+  it: { tu: 'Te lo posso lasciare a {prix}.', vous: 'Glielo posso lasciare a {prix}.' },
+  de: { tu: 'Ich kann es dir für {prix} anbieten.', vous: 'Ich kann es Ihnen für {prix} anbieten.' },
+};
 // </regle-offres-mots>
 // <regle-offres>
 // LES SEUILS D'UN ARTICLE, en centimes. `prixC` : le prix de référence (le plus haut vu, `prixReference`) ; `miniC` : le prix plancher posé sur
@@ -63427,8 +63436,9 @@ function roFiltre(texte, { montantC = null, plancherC = null, quoi, faits, quest
   const plan = quoi === 'contre' ? { action: { geste: 'contre', prixC: montantC } } : { type: 'merci', montantC: montantC || 0 };
   return raFiltre(t, { faits: f, plan, question: montantC ? '' : question, pseudo });
 }
-// La phrase de secours (RO_SECOURS) quand l'IA n'a rien donné de sûr et qu'il n'a écrit aucun message.
-function roSecours(langue, registre, montantC) { const L = RO_SECOURS[langue] || RO_SECOURS.fr; return (L[registre || 'tu'] || L.tu).replace('{prix}', raEuros(montantC)); }
+// La phrase de secours (RO_SECOURS) quand l'IA n'a rien donné de sûr et qu'il n'a écrit aucun message. `question` (30 déc.) : l'acheteur a
+//   seulement DEMANDÉ une réduction, sans offre ni montant ⇒ RO_SECOURS_QUESTION (jamais « merci pour ton offre » à qui n'en a fait aucune).
+function roSecours(langue, registre, montantC, question) { const B = question === true ? RO_SECOURS_QUESTION : RO_SECOURS, L = B[langue] || B.fr; return (L[registre || 'tu'] || L.tu).replace('{prix}', raEuros(montantC)); }
 // </regle-offres>
 // <ia-contexte-regle>
 const IAC_PROMPT_MAX = 4000;      // le contexte entier (faits + fil + mémoire + savoir), en caractères
@@ -65557,7 +65567,7 @@ async function raTick(uid) {
       const cx = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages, memoire: mem ? iamPrompt(mem, { type: plan.type, langue: plan.langue, question: plan.question }, moi, maintenant) : '' });
       const red = await raRediger({ plan, faits, messages: f.messages, pseudo: f.login, R, deja, auto: true, contexteTexte: cx.texte, regles, article: conv, generation: genIa, dit: ditIA });
       // (26 déc.) Jamais « mon minimum », « dernier prix », d'autres acheteurs ni une urgence à côté d'un prix : une phrase sûre à la place.
-      if (red.texte && plan.action) { const ff = roFiltre(red.texte, { montantC: plan.action.prixC, plancherC: ctx.plancherC, quoi: 'contre', faits, pseudo: f.login }); if (!ff.ok && ['plancher', 'acheteurs', 'urgence'].includes(ff.raison)) { red.texte = roSecours(plan.langue, roRegistre(f.messages), plan.action.prixC); red.source = 'secours'; } }
+      if (red.texte && plan.action) { const ff = roFiltre(red.texte, { montantC: plan.action.prixC, plancherC: ctx.plancherC, quoi: 'contre', faits, pseudo: f.login }); if (!ff.ok && ['plancher', 'acheteurs', 'urgence'].includes(ff.raison)) { red.texte = roSecours(plan.langue, roRegistre(f.messages), plan.action.prixC, plan.montantRetenu == null && !(plan.montantLu > 0)); red.source = 'secours'; } }
       if (red.raison === 'ia_injoignable' && patienter(e, 'ia_injoignable')) continue;
       // (27 déc.) L'IA en ligne n'a pas répondu à cet instant : le message reste à juger au passage suivant (30 min au plus), rien n'est noté.
       if (!red.texte && red.raison === 'ia_pas_su') { const dm = f.messages.length ? Number(f.messages[f.messages.length - 1].at) : 0; if (dm > 0 && maintenant - dm < 30 * 60000) continue; e.raison = 'ia_absente'; red.raison = 'ia_absente'; }

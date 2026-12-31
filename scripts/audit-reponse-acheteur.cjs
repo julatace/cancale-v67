@@ -280,14 +280,15 @@ function prouver() {
     lot: ["  if (T.type === 'lot') return aJulien('lot');", ''],
     risque: ["  if (T.type === 'risque') return aJulien('risque_' + T.risque);", ''],
     dispo: ["  if (type === 'dispo') return c.enLigne === true && c.vendue !== true;", "  if (type === 'dispo') return true;"],
-    sansIA: ["    return Object.assign({ geste: 'repondre', sansIA: true, raison: T.type }, base);", "    return Object.assign({ geste: 'repondre', sansIA: true, raison: T.type, verifier: false }, base, { geste: T.type === 'dispo' ? 'repondre' : 'au_vendeur', raison: T.type === 'dispo' ? T.type : 'ia_absente' });"],
+    sansIA: ["    return Object.assign({ geste: 'repondre', sansIA: true, repli: T.type !== 'dispo', raison: T.type }, base);", "    return Object.assign({ geste: 'repondre', sansIA: true, repli: T.type !== 'dispo', raison: T.type }, base, T.type === 'dispo' ? {} : { geste: 'au_vendeur', sansIA: false, raison: 'ia_absente' });"],
     variete: ["  const pool = neufs.length ? neufs : l;", '  const pool = l;'],
-    eteint: ["if (!B || !B.repondreAcheteurs || B.repondreAcheteurs.actif !== true) return 0;", 'if (!B) return 0;'],
-    essai: [["    if (essai) return 0;                                                                    // « Essayer sans envoyer » : rien ne part", ''], ["etat: essai ? 'essai' : 'prevu'", "etat: 'prevu'"]],
-    uneFois: [["      if (plan.geste === 'rien' || !plan.cle || connus.has('r:' + plan.cle)) continue;", "      if (plan.geste === 'rien' || !plan.cle) continue;"], ["  if (rep.has(cle)) return { geste: 'rien', raison: 'deja_repondu', cle };", ''],
+    // (30 déc.) ré-ancrées sur le code d'aujourd'hui : un motif introuvable ne prouve rien.
+    eteint: ["tout = !prec && !!B.repondreAcheteurs && B.repondreAcheteurs.actif === true;", "tout = !prec && !!B.repondreAcheteurs;"],
+    essai: [["    if (essai && !serie) return 0;", ''], ["etat: essai ? 'essai' : 'prevu'", "etat: 'prevu'"]],
+    uneFois: [["if (cles.some((k) => connus.has('r:' + k) || repondues.has(k))) continue;", ''], ["  if (rep.has(cle)) return { geste: 'rien', raison: 'deja_repondu', cle };", ''],
       // (train ext 14) la 3e garde, celle du journal (une entrée par message, `nouveau`) : retirée elle aussi, sinon la mutation ne prouve rien
       ["      if (!si && e.nouveau) { refuse = true; return undefined; }", '']],
-    captcha: ["{ const sc = await secuGeste('vinted', uid, du.sorte === 'nego' ? 'offre' : 'message', 'auto'); if (sc) {", "{ const sc = null; if (sc) {"],
+    captcha: ["{ const sc = await secuGeste('vinted', uid, du.sorte === 'nego' ? 'offre' : 'message', serie && du.serie === serie.at ? 'clic' : 'auto'); if (sc) {", "{ const sc = null; if (sc) {"],
     questionNombre: ["concat(montantCQ(plan) ? [] : raNombres(question))", "concat(raNombres(question))"],
     coupe: ["  for (const w of RAC_COUPE) if (rrContient(n, w) && !rrContient(source, w)) return { ok: false, raison: 'coupe_inventee' };", ''],
     regleConfirmee: ["for (const w of RAC_DELAIS) if (rrContient(n, w) && !rrContient(nReg, w))", "for (const w of RAC_DELAIS) if (rrContient(n, w) && !rrContient(nReg, w) && false)"],
@@ -297,7 +298,7 @@ function prouver() {
     filtreIA: ["    if (!f.ok) return { texte: null, raison: 'filtre_' + f.raison };", ''],
     langueRetiree: ["  de: ['rabatt', 'letzter preis', 'verhandelbar', 'gunstiger', 'vb'],\n", ''],
     langueVide: ["  de: ['echt', 'rechnung', 'original*'],", "  de: [],"],
-    varianteManquante: ["de: ['ja, {t} ist noch verfügbar.', 'ja, noch zu haben!', 'ja, ist noch da.']", "de: ['ja, {t} ist noch verfügbar.', 'ja, noch zu haben!']"],
+    varianteManquante: ["de: ['ja, noch verfügbar!', 'ja, ist noch verfügbar.', 'ja, noch zu haben!']", "de: ['ja, noch verfügbar!', 'ja, ist noch verfügbar.']"],
   };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ra-mut-'));
   let rouges = 0;

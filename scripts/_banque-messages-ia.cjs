@@ -99,5 +99,16 @@ const B = [
   // ── divers ──
   ['fr', 'A', 'Elles ont été lavées ?', 'autre', 'verif'],
   ['en', 'C', 'Do they come with the original box?', 'autre', 'verif'],
+  // ── (30 déc.) une RÉDUCTION seulement demandée, sans offre ni montant : jamais « merci pour ton offre » (5 langues) ──
+  ['fr', 'B', 'Tu peux me faire une réduction ?', 'nego', 'offre'],
+  ['en', 'A', 'Any discount on these?', 'nego', 'offre'],
+  ['es', 'C', '¿Me lo dejas un poco más barato?', 'nego', 'offre'],
+  ['it', 'A', 'Puoi farmi un prezzo migliore?', 'nego', 'offre'],
+  ['de', 'C', 'Kannst du mir einen Rabatt geben?', 'nego', 'offre'],
+  ['fr', 'A', 'C’est négociable ?', 'nego', 'offre'],
+  ['en', 'B', 'Can you do a better price?', 'nego', 'offre'],
+  ['es', 'B', '¿Cuál es tu mejor precio?', 'nego', 'offre'],
+  ['it', 'B', 'Il prezzo è trattabile?', 'nego', 'offre'],
+  ['de', 'A', 'Geht da noch was am Preis?', 'nego', 'offre'],
 ].map(([lg, art, q, intent, attendu], i) => ({ id: String(88000 + i), lg, art, q, intent, attendu }));
 module.exports = { ARTICLES, BANQUE: B };
