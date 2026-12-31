@@ -659,4 +659,18 @@ export default {
   "mst.ia.consigne": "Scrivi un annuncio di seconda mano ESATTAMENTE nello stile degli esempi del venditore (ordine, separatori, emoji, frasi, hashtag, lunghezza), nella lingua degli esempi.",
   "mst.ia.faits": "Usa SOLO i dati forniti. Un dato mancante non si scrive e non si indovina mai. Rispondi in JSON.",
   "mst.ia.demande": "DATI (solo questi): {faits}\nScrivi il titolo e la descrizione.",
+  // (1er janv. 2027, v20-publier)
+  "na.ecritVrm": "Scritto da VRM",
+  "na.sansMarque": "Senza marca",
+  "na.plus": "Più dettagli",
+  "na.rb.reste1": "Manca 1: {l}",
+  "na.rb.resteN": "Mancano {n}: {l}",
+  "na.phrase.detailsPrets": "Tutto pronto, rileggi",
+  "na.photos.ranger": "Tieni premuto e trascina per ordinare.",
+  "na.photos.reglages": "Impostazioni delle foto",
+  "na.photos.r.marque": "Marchio invisibile",
+  "na.photos.r.sansMarque": "Senza marchio invisibile",
+  "na.photos.r.detour": "scontornate",
+  "na.photos.r.fond": "sfondo pulito",
+  "na.photos.r.original": "foto originali",
 };

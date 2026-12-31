@@ -659,4 +659,18 @@ export default {
   "mst.ia.consigne": "Tu écris une annonce de vente d’occasion EXACTEMENT dans le style des exemples du vendeur (ordre, séparateurs, emoji, phrases, hashtags, longueur).",
   "mst.ia.faits": "Tu n’utilises QUE les faits donnés. Un fait absent n’est jamais écrit ni deviné. Réponds en JSON.",
   "mst.ia.demande": "FAITS (seulement ceux-ci) : {faits}\nÉcris le titre et la description.",
+  // (1er janv. 2027, v20-publier)
+  "na.ecritVrm": "Écrit par VRM",
+  "na.sansMarque": "Sans marque",
+  "na.plus": "Plus de détails",
+  "na.rb.reste1": "Encore 1 : {l}",
+  "na.rb.resteN": "Encore {n} : {l}",
+  "na.phrase.detailsPrets": "Tout est prêt, relis",
+  "na.photos.ranger": "Appui long et glisse pour ranger.",
+  "na.photos.reglages": "Réglages des photos",
+  "na.photos.r.marque": "Marque invisible",
+  "na.photos.r.sansMarque": "Sans marque invisible",
+  "na.photos.r.detour": "détourées",
+  "na.photos.r.fond": "fond propre",
+  "na.photos.r.original": "photos d’origine",
 };

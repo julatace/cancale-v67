@@ -659,4 +659,18 @@ export default {
   "mst.ia.consigne": "Du schreibst eine Second-Hand-Anzeige GENAU im Stil der Beispiele des Verkäufers (Reihenfolge, Trennzeichen, Emojis, Sätze, Hashtags, Länge), in der Sprache der Beispiele.",
   "mst.ia.faits": "Verwende NUR die gegebenen Fakten. Eine fehlende Angabe wird nie geschrieben oder geraten. Antworte in JSON.",
   "mst.ia.demande": "FAKTEN (nur diese): {faits}\nSchreibe Titel und Beschreibung.",
+  // (1er janv. 2027, v20-publier)
+  "na.ecritVrm": "Von VRM geschrieben",
+  "na.sansMarque": "Ohne Marke",
+  "na.plus": "Mehr Details",
+  "na.rb.reste1": "Noch 1: {l}",
+  "na.rb.resteN": "Noch {n}: {l}",
+  "na.phrase.detailsPrets": "Alles bereit, lies es durch",
+  "na.photos.ranger": "Gedrückt halten und ziehen zum Sortieren.",
+  "na.photos.reglages": "Foto-Einstellungen",
+  "na.photos.r.marque": "Unsichtbare Markierung",
+  "na.photos.r.sansMarque": "Ohne unsichtbare Markierung",
+  "na.photos.r.detour": "freigestellt",
+  "na.photos.r.fond": "sauberer Hintergrund",
+  "na.photos.r.original": "Originalfotos",
 };
