@@ -16,7 +16,7 @@ export default {
   "upc.refus": "Betrag unlesbar: nichts gespeichert.",
   "upc.enregistrer": "Speichern",
   "upc.annuler": "Abbrechen",
-  "upc.pourquoi": "Seit Januar 2027 behalten Vinted und eBay die Sozialbeiträge von Pro-Konten bei der Auszahlung ein, zum Satz der URSSAF, und führen sie ab. Diese Verkäufe sind schon gemeldet: melde sie nicht noch einmal. Sie zählen weiter zu deinem Jahresumsatz. „Kein Satz in diesem Monat“ oder „Betrifft mich nicht“: du meldest selbst. Ein geschätzter Betrag folgt deinem Satz; der echte steht in deiner Vinted-Verkaufsunterhaltung und in deinem Bereich autoentrepreneur.urssaf.fr: prüfe ihn dort. Wird ein Verkauf später erstattet, korrigiert die URSSAF.",
+  "upc.pourquoi": "Seit Januar 2027 behalten Vinted und eBay die Sozialbeiträge von Pro-Konten bei der Auszahlung ein, zum Satz der URSSAF, und führen sie ab. Diese Verkäufe sind schon gemeldet: melde sie nicht noch einmal. Sie zählen weiter zu deinem Jahresumsatz. „Kein Satz in diesem Monat“ oder „Betrifft mich nicht“: du meldest selbst. Ein geschätzter Betrag folgt deinem Satz; der echte steht in deiner Vinted-Verkaufsunterhaltung und in deinem Bereich autoentrepreneur.urssaf.fr: prüfe ihn dort. Wird ein Verkauf später erstattet, korrigiert die URSSAF. eBay zählt am Tag der Auszahlung: sein Monat kann von dem in VRM abweichen. Bleiben 0 €, sagt dir dein URSSAF-Bereich, ob eine Nullmeldung nötig ist.",
   "upc.horsPrecompte": "Ohne die bereits von den Plattformen gemeldeten Verkäufe.",
   "upc.horsPrecompteAuMoins": "Ohne die Verkäufe der Pro-Konten: mindestens dieser Betrag.",
   "upc.dejaEbay": "Bereits von der Plattform gemeldet",

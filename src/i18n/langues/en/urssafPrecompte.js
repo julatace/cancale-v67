@@ -16,7 +16,7 @@ export default {
   "upc.refus": "Unreadable amount: nothing saved.",
   "upc.enregistrer": "Save",
   "upc.annuler": "Cancel",
-  "upc.pourquoi": "Since January 2027, Vinted and eBay withhold the social contributions of pro accounts when they pay you, at the rate set by URSSAF, and pass them on. These sales are already declared: do not declare them again. They still count in your yearly turnover. “No rate this month” or “Not concerned”: you declare them yourself. An estimated amount follows your rate; the real one is in your Vinted sale conversation and in your autoentrepreneur.urssaf.fr space: check it there. If a sale is refunded later, URSSAF corrects it.",
+  "upc.pourquoi": "Since January 2027, Vinted and eBay withhold the social contributions of pro accounts when they pay you, at the rate set by URSSAF, and pass them on. These sales are already declared: do not declare them again. They still count in your yearly turnover. “No rate this month” or “Not concerned”: you declare them yourself. An estimated amount follows your rate; the real one is in your Vinted sale conversation and in your autoentrepreneur.urssaf.fr space: check it there. If a sale is refunded later, URSSAF corrects it. eBay counts on the day it pays you: its month can differ from VRM's. Nothing left: your URSSAF space says whether a zero declaration is expected.",
   "upc.horsPrecompte": "Without the sales already declared by the platforms.",
   "upc.horsPrecompteAuMoins": "Without pro account sales: at least this amount.",
   "upc.dejaEbay": "Already declared by the platform",

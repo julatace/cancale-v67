@@ -130,8 +130,9 @@ export function CartePrecompte({ ligne, yms = null, maintenant = new Date() }) {
       {P.concerne && P.aVerifierC > 0 ? <p className="upc-adire" data-precompte-averifier={P.aVerifierC}>{tr('upc.aVerifier', { x: eur(P.aVerifierC) })}</p> : null}
       {comptes.length ? <><p className="upc-q">{tr('upc.q')}</p><ul className="upc-comptes">{comptes.map((c) => <LigneCompte key={`${c.plateforme}:${c.ref}:${ym}`} c={c} nom={nomDe(c)} defaut={tauxUrssaf(ym)} poser={poser(c)}/>)}</ul></> : null}
       {E ? <div className="upc-ligne" data-precompte-entreprise={E.caC} data-precompte-entreprise-partiel={E.partiel ? '1' : undefined}><span>{tr('upc.entreprise')}</span><b>{E.partiel ? tr('upc.auMoins', { x: eur(E.caC) }) : eur(E.caC)}</b></div> : null}
-      {passes.length || S.cumulCotC != null ? <details className="upc-annee" data-precompte-stats=""><summary>{tr('upc.depuis', { annee })}</summary>
-        <div className="upc-ligne"><span>{tr('upc.cumul', { annee })}</span><b data-precompte-cumul={S.cumulCotC == null ? '' : S.cumulCotC}>{eur(S.cumulCotC)}</b></div>
+      {passes.length || Object.keys(releve).length ? <details className="upc-annee" data-precompte-stats=""><summary>{tr('upc.depuis', { annee })}</summary>
+        {/* Un seul mois : le cumul serait le nombre déjà écrit au-dessus. */}
+        {passes.length ? <div className="upc-ligne"><span>{tr('upc.cumul', { annee })}</span><b data-precompte-cumul={S.cumulCotC == null ? '' : S.cumulCotC}>{eur(S.cumulCotC)}</b></div> : null}
         {S.cumulEstimeC > 0 ? <div className="upc-ligne"><span>{tr('upc.cumulEstime')}</span><b data-precompte-cumul-estime={S.cumulEstimeC}>{`≈ ${eur(S.cumulEstimeC)}`}</b></div> : null}
         <div className="upc-ligne"><span>{tr('upc.part')}</span><b data-precompte-part={S.partCouverte == null ? '' : S.partCouverte.toFixed(4)}>{pct(S.partCouverte)}</b></div>
         {S.parMois.map((m) => { const rec = releve[m.ym] ? Object.keys(releve[m.ym]) : []; return <div key={m.ym} className="upc-ligne" data-precompte-mois={m.ym} data-precompte-mois-cot={m.cotC == null ? '' : m.cotC}>

@@ -16,7 +16,7 @@ export default {
   "upc.refus": "Montant illisible : rien n'est enregistré.",
   "upc.enregistrer": "Enregistrer",
   "upc.annuler": "Annuler",
-  "upc.pourquoi": "Depuis janvier 2027, Vinted et eBay prélèvent les cotisations des comptes pro quand ils te versent l'argent, au taux donné par l'URSSAF, et les lui reversent. Ces ventes sont déjà déclarées : ne les redéclare pas. Elles comptent toujours dans ton chiffre d'affaires de l'année. « Aucun taux ce mois-ci » ou « Pas concerné » : tu déclares toi-même. Un montant estimé suit ton taux ; le vrai est dans ta conversation de vente Vinted et dans ton espace autoentrepreneur.urssaf.fr : vérifie-le là-bas. Si une vente est remboursée après, l'URSSAF corrige.",
+  "upc.pourquoi": "Depuis janvier 2027, Vinted et eBay prélèvent les cotisations des comptes pro quand ils te versent l'argent, au taux donné par l'URSSAF, et les lui reversent. Ces ventes sont déjà déclarées : ne les redéclare pas. Elles comptent toujours dans ton chiffre d'affaires de l'année. « Aucun taux ce mois-ci » ou « Pas concerné » : tu déclares toi-même. Un montant estimé suit ton taux ; le vrai est dans ta conversation de vente Vinted et dans ton espace autoentrepreneur.urssaf.fr : vérifie-le là-bas. Si une vente est remboursée après, l'URSSAF corrige. eBay compte au jour où il te verse : son mois peut différer de celui de VRM. Reste 0 € : ton espace URSSAF dit si une déclaration à 0 est attendue.",
   "upc.horsPrecompte": "Sans les ventes déjà déclarées par les plateformes.",
   "upc.horsPrecompteAuMoins": "Sans les ventes des comptes pro : au moins ce montant.",
   "upc.dejaEbay": "Déjà déclaré par la plateforme",

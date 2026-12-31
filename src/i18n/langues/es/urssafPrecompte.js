@@ -16,7 +16,7 @@ export default {
   "upc.refus": "Importe ilegible: no se guarda nada.",
   "upc.enregistrer": "Guardar",
   "upc.annuler": "Cancelar",
-  "upc.pourquoi": "Desde enero de 2027, Vinted y eBay retienen las cotizaciones de las cuentas pro al pagarte, con la tasa fijada por la URSSAF, y se las entregan. Esas ventas ya están declaradas: no las declares otra vez. Siguen contando en tu facturación del año. «Sin tasa este mes» o «No me afecta»: las declaras tú. Un importe estimado sigue tu tasa; el real está en la conversación de tu venta en Vinted y en tu espacio autoentrepreneur.urssaf.fr: compruébalo allí. Si una venta se reembolsa después, la URSSAF lo corrige.",
+  "upc.pourquoi": "Desde enero de 2027, Vinted y eBay retienen las cotizaciones de las cuentas pro al pagarte, con la tasa fijada por la URSSAF, y se las entregan. Esas ventas ya están declaradas: no las declares otra vez. Siguen contando en tu facturación del año. «Sin tasa este mes» o «No me afecta»: las declaras tú. Un importe estimado sigue tu tasa; el real está en la conversación de tu venta en Vinted y en tu espacio autoentrepreneur.urssaf.fr: compruébalo allí. Si una venta se reembolsa después, la URSSAF lo corrige. eBay cuenta el día en que te paga: su mes puede ser distinto al de VRM. Si queda 0 €, tu espacio URSSAF dice si hay que declarar 0.",
   "upc.horsPrecompte": "Sin las ventas ya declaradas por las plataformas.",
   "upc.horsPrecompteAuMoins": "Sin las ventas de cuentas pro: al menos este importe.",
   "upc.dejaEbay": "Ya declarado por la plataforma",

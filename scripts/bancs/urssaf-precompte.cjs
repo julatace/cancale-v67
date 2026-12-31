@@ -72,7 +72,7 @@ async function rendre(b, vp, opts) {
   const ctx = await b.newContext({ viewport: vp, timezoneId: 'Europe/Paris', ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
-  await pg.clock.setFixedTime(new Date(MAINTENANT));
+  await pg.clock.setFixedTime(new Date(opts.maintenant || MAINTENANT));
   await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
   if (opts.clair) await pg.addInitScript(() => { try { localStorage.setItem('vrm_apparence', JSON.stringify('clair')); } catch (_) {} });   // sinon : sombre (le défaut)
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
@@ -113,6 +113,10 @@ const carte = (pg) => pg.evaluate(() => {
     partiel: a('[data-precompte-reste]', 'data-precompte-partiel'), aVerifier: a('[data-precompte-averifier]', 'data-precompte-averifier'),
     cumul: a('[data-precompte-cumul]', 'data-precompte-cumul'), moisCot: a('[data-precompte-mois="2027-01"]', 'data-precompte-mois-cot') };
 });
+// (31 déc., cotisations 2027) Le montant À DÉCLARER du guide, l'estimé, et l'état de chaque compte.
+const guide = (pg) => pg.evaluate(() => { const vis = (s) => [...document.querySelectorAll(s)].find((x) => (x.checkVisibility ? x.checkVisibility() : true)) || document.querySelector(s); const g = vis('[data-dg-ca]'), e = vis('[data-precompte]'), d = e && e.querySelector('[data-precompte-estime]');
+  return { ca: g && g.getAttribute('data-dg-ca'), cotis: (vis('[data-dg-cotis]') || { getAttribute: () => null }).getAttribute('data-dg-cotis'), ym: e && e.getAttribute('data-precompte-ym'), estime: d && d.getAttribute('data-precompte-estime'), deja: d && d.getAttribute('data-precompte-deja'),
+    comptes: e ? Object.fromEntries([...e.querySelectorAll('[data-retenue-compte]')].map((x) => [x.getAttribute('data-retenue-compte'), x.getAttribute('data-retenue-etat')])) : null, chips: e ? [...e.querySelectorAll('[data-precompte-choix-mois]')].map((x) => x.getAttribute('data-precompte-choix-mois')) : [] }; });
 const sain = async (pg, quoi, errs) => {
   const r = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, t: document.body.innerText }));
   dit(r.sw <= r.cw + 1, `${quoi} : aucun débordement horizontal`, `${r.sw} > ${r.cw}`);
@@ -210,6 +214,43 @@ const capture = async (pg, nom) => {
         await sain(pg, `P6 ${T}`, errs);
         await capture(pg, `p6-vinted-pas-su-${vp.width}`);
         await ctx.close();
+      });
+      // ── (31 déc.) L'HORLOGE DE 2027 : 31 déc., 1er janv., 1er févr., 1er avr. Vinted pro 222, Vinted particulier 111.
+      const PROS = [PROFIL('111', 'atelier_test', false), PROFIL('222', 'atelier_boutique', true)];
+      const M27 = (ym, pro, part) => ({ ym, ca: pro + part, n: 3, par: { Vinted: { n: 3, ca: pro + part } }, vinted: { 222: { n: 2, ca: pro }, 111: { n: 1, ca: part } } });
+      const L27 = (at, ...mois) => ({ at: Date.parse(at), mois, aDater: { n: 0, ca: 0, par: {} }, sources: { Vinted: 'lu', Leboncoin: 'nonRelie', eBay: 'nonRelie', Vestiaire: 'nonRelie' } });
+      const DEC = M27('2026-12', 400, 100), JAN = M27('2027-01', 600, 150), FEV = M27('2027-02', 300, 0), MAR = M27('2027-03', 200, 40);
+      const OUI = { 'Vinted:222': { '2027-01': { e: 'oui', taux: 6.5, at: 1 } } };
+      for (const [nom, at, attendu] of [['31 décembre', '2026-12-31T18:00:00+01:00', null], ['1er janvier', '2027-01-01T09:00:00+01:00', '2027-01']]) await essaie(`C ${nom} ${T}`, async () => {
+        const { ctx, pg, errs } = await rendre(b, vp, { maintenant: at, registre: [], profils: PROS, main: mainDe({ vinted_urssaf_mois: L27(at, DEC), vrm_urssaf_retenues: OUI }) });
+        await ouvrirDeclarer(pg); const g = await guide(pg);
+        dit(g.ca === '50000', `C ${nom} ${T} : décembre se déclare en entier (500 €), réponse posée ou non`, JSON.stringify(g));
+        dit(attendu ? g.ym === attendu && g.comptes && g.comptes['Vinted:222'] === 'oui' && !('Vinted:111' in g.comptes) : g.ym == null, `C ${nom} ${T} : ${attendu ? 'la carte est là, le compte pro seul y est' : 'aucune carte avant le 1er janvier 2027'}`, JSON.stringify(g));
+        await sain(pg, `C ${nom} ${T}`, errs); await capture(pg, `c-${attendu ? '01-janv' : '31-dec'}-${vp.width}`); await ctx.close();
+      });
+      await essaie(`C 1er février ${T}`, async () => {
+        const at = '2027-02-01T09:00:00+01:00', opts = { maintenant: at, registre: [], profils: PROS, main: mainDe({ vinted_urssaf_mois: L27(at, DEC, JAN), vrm_urssaf_declare: { '2026-12': { ids: ['x'], n: 3, ca: 500, regle: 'versement', at: Date.parse('2027-01-10T10:00:00Z') } } }) };
+        const { ctx, pg, errs } = await rendre(b, vp, opts);
+        await ouvrirDeclarer(pg); let g = await guide(pg);
+        dit(g.ca === '15000' && g.deja === '' && g.comptes['Vinted:222'] === '', `C 1er février ${T} : sans réponse, 150 € sûrs, le compte pro attend sa réponse`, JSON.stringify(g));
+        await capture(pg, `c-01-fevr-question-${vp.width}`);
+        await pg.locator('[data-retenue-compte="Vinted:222"] [data-retenue-choix]').filter({ visible: true }).first().selectOption('oui'); await pg.waitForTimeout(900);
+        g = await guide(pg); dit(g.ca === '15000' && g.estime === '7380' && g.deja === '' && g.cotis === '1845', `C 1er février ${T} : « il prélève » ⇒ reste 150 €, 73,80 € ESTIMÉS (jamais « lus »), 18,45 € à payer`, JSON.stringify(g));
+        const tx = pg.locator('[data-retenue-taux]').filter({ visible: true }).first(); await tx.fill('6,5'); await tx.press('Enter'); await pg.waitForTimeout(1500);
+        g = await guide(pg); dit(g.estime === '3900' && g.ca === '15000', `C 1er février ${T} : SON taux (6,5 %) ⇒ 39,00 €`, JSON.stringify(g));
+        const r = opts.main.vrm_urssaf_retenues && opts.main.vrm_urssaf_retenues['Vinted:222'] && opts.main.vrm_urssaf_retenues['Vinted:222']['2027-01']; dit(r && r.e === 'oui' && r.taux === 6.5, `C 1er février ${T} : la réponse est écrite dans SON compte`, JSON.stringify(r || null));
+        await sain(pg, `C 1er février ${T}`, errs); await capture(pg, `c-01-fevr-${vp.width}`);
+        await pg.locator('[data-retenue-compte="Vinted:222"] [data-retenue-choix]').filter({ visible: true }).first().selectOption('sans'); await pg.waitForTimeout(900);
+        g = await guide(pg); dit(g.ca === '75000' && g.estime === '0', `C 1er février ${T} : « aucun taux ce mois-ci » ⇒ les 750 € sont à déclarer`, JSON.stringify(g)); await ctx.close();
+      });
+      await essaie(`C 1er avril ${T}`, async () => {
+        const at = '2027-04-01T09:00:00+02:00', J = { ...JAN, vinted: { ...JAN.vinted, 222: { n: 2, ca: 600, ret: { n: 1, ca: 400, c: 2600 } } } };
+        const { ctx, pg, errs } = await rendre(b, vp, { maintenant: at, registre: [], profils: PROS, main: { ...mainDe({ vinted_urssaf_mois: L27(at, J, FEV, MAR), vrm_urssaf_retenues: OUI }), vinted_urssaf_freq: 'trimestriel' } });
+        await ouvrirDeclarer(pg); let g = await guide(pg);
+        dit(g.ca === '19000' && g.chips.length === 3, `C 1er avril ${T} : trimestre, 190 € à déclarer sur 1 290 € reçus, trois mois à voir`, JSON.stringify(g));
+        await pg.locator('[data-precompte-choix-mois="2027-01"]').filter({ visible: true }).first().click(); await pg.waitForTimeout(500);
+        g = await guide(pg); dit(g.deja === '2600' && g.estime === '1300' && g.comptes['Vinted:222'] === 'lu', `C 1er avril ${T} : janvier : 26 € LUS, 13 € estimés à part`, JSON.stringify(g));
+        await sain(pg, `C 1er avril ${T}`, errs); await capture(pg, `c-01-avr-${vp.width}`); await ctx.close();
       });
     }
   } catch (e) { dit(false, 'le banc a pu tourner', String(e && e.message).slice(0, 200)); }
