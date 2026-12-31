@@ -40,7 +40,7 @@ export default {
   "cg.manque": "Not read: {x}.",
   "cg.q.recupere": "Purchases from this period (purchase date) that the Purchases list shows as arrived. A bundle counts its items and its whole cost, never split.",
   "cg.q.retirer": "The parcel count is the one in “To pick up”. The cost is that of the purchases to pick up; a parcel with no linked purchase has no price.",
-  "cg.q.route": "Purchases shipped but not yet at the pickup point, from the Purchases list.",
+  "cg.q.route": "Purchases paid or shipped, not yet at the pickup point, from the Purchases list.",
   "cg.q.aVenir": "Sold, money not yet received: the “Money to come” rule.",
   "cg.q.stock": "Your live listings: their known purchase cost, and the listed price.",
   "cg.q.achats": "Purchases in this period, cancelled ones left out. An unknown price never counts as zero.",

@@ -10,6 +10,14 @@ import { moisVente, jourVente } from '../ventesJours.js';
 
 const cts = (x) => (x == null || !Number.isFinite(Number(x)) ? null : Math.round(Number(x) * 100));
 export const sommeC = (L) => (Array.isArray(L) ? L.reduce((t, l) => t + (l.c || 0), 0) : null);
+// (31 déc., v19-vrai) LE NOMBRE SOUS UN MONTANT VIENT DE LA MÊME SOURCE QUE LUI (§5). Le montant « Reçu » est la ligne publiée ; la liste est
+// recalculée pendant que les dates se lisent : « 1 746,40 € · 18 ventes » mêlait les deux (33 ventes font 1 746,40 €). La liste fait
+// exactement le montant ⇒ son nombre ; sinon le nombre publié avec lui ; sinon rien.
+export function nombreSousMontant(L, valeur, publie = null) {
+  if (valeur == null || !Array.isArray(L)) return null;
+  if (Math.round(Number(valeur) * 100) === sommeC(L)) return L.length;
+  return Number.isInteger(publie) && publie >= 0 ? publie : null;
+}
 const parDate = (a, b) => (b.ts || 0) - (a.ts || 0) || String(a.id).localeCompare(String(b.id));
 const identite = (l) => (l.plateforme === 'Vinted' && l.tx ? 'vinted:' + l.tx : String(l.tx || ''));
 

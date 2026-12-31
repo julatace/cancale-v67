@@ -111,7 +111,7 @@ export async function annoncerRetrait({ source, suivis = [], txs = [], at = null
   const fr = redigerRetire(donnees, 'fr');
   const un = [...new Set((txs || []).map(txPropre).filter(Boolean))];
   const ident = cles.ecrire[0];
-  const e = await sendPushToAll({ cat: CAT_RETRAIT, title: fr.title, body: fr.body, tag: ident, cle: ident, url: DESTINATIONS.achat({ tx: un.length === 1 ? un[0] : '' }), redaction: { sorte: 'retire', ...donnees } });
+  const e = await sendPushToAll({ cat: CAT_RETRAIT, faitAt: at || null, title: fr.title, body: fr.body, tag: ident, cle: ident, url: DESTINATIONS.achat({ tx: un.length === 1 ? un[0] : '' }), redaction: { sorte: 'retire', ...donnees } });
   if (e && e.coupe) return { envoye: false, raison: e.coupe };
   if (e && (e.attente || e.doublon || e.calme)) return { envoye: false, raison: e.calme ? 'heures-calmes' : e.attente ? 'dans-le-resume' : 'deja-dite' };
   if (!e || !(Number(e.sent) > 0)) return { envoye: false, raison: e && e.erreur ? 'envoi-impossible' : 'aucun-appareil' };

@@ -64,6 +64,7 @@
   .vrm-main .n-v4-journee .n-v4-case + .n-v4-case { border-left: 1px solid var(--ro-filet) !important; border-radius: 0 12px 12px 0 !important; }
   .vrm-main .n-v4-journee .n-v4-case:hover { background: var(--ro-1) !important; }
   .vrm-main .n-v4-journee .n-v4-case-v, .vrm-main .n-v4-journee .n-v4-case-v * { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
+  .vrm-main .n-v4-journee [data-pm-case] .n-v4-case-s { order: -1; }   /* (31 déc.) colonne inversée : la ligne du montant (« 2 comptes sur 3 ») reste SOUS lui */
   .vrm-main .n-v4-journee .n-v4-case-l, .vrm-main .n-v4-journee .n-v4-case-l * { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
   .vrm-main .n-v4-j-droite > .n-v4-lab-section { border: 1px solid var(--ro-filet) !important; border-bottom: 0 !important; border-radius: 12px 12px 0 0 !important; padding: 14px 18px 10px !important; margin: 0 !important; }
   .vrm-main .n-v4-j-droite > .n-v4-photos { border: solid var(--ro-filet) !important; border-width: 0 1px !important; padding: 0 18px !important; margin: 0 !important; gap: 10px !important; box-sizing: border-box !important; }

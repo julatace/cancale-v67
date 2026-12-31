@@ -7,8 +7,9 @@
 // plus grande n'est montrée qu'une fois chargée (préchargée à côté, jamais un trou) ; et quand le registre apprend plus
 // tard une plus grande taille (transaction, coffre lus après), la vignette la prend.
 import React from 'react';
-import { noterPhotos, photoPour, photoAssez, largeurPhoto, besoinAffiche, facteurEcran, ecouterTailles } from './photoTaille.js';
+import { noterPhotos, photoPour, photoAssez, largeurPhoto, largeurReelle, besoinAffiche, facteurEcran, ecouterTailles } from './photoTaille.js';
 
+export const CASE_LISTE = 96;   // (29 déc.) la plus grande case d'une liste dense, en points
 const CHARGEES = new Map();   // adresse reçue → la plus grande adresse déjà chargée pour elle (revenir sur l'écran : tout de suite)
 
 export function usePhotoNette(src, taille = 0, { reduire = false } = {}) {   // (22 déc.) `reduire` : la plus petite taille connue qui suffit (`photoAssez`)
@@ -16,18 +17,23 @@ export function usePhotoNette(src, taille = 0, { reduire = false } = {}) {   // 
   const vinted = !!largeurPhoto(s);
   if (vinted) noterPhotos(s);
   const besoinCase = vinted && taille > 0 ? Math.ceil(facteurEcran() * taille) : 0;
-  const depart = besoinCase > 0 ? (reduire ? photoAssez(photoPour(s, besoinCase), besoinCase) : photoPour(s, besoinCase)) : s;
+  // (29 déc., photos-nettes-29dec) Une petite case (≤ 96 pt : une liste) prend d'office la plus petite taille connue qui suffit —
+  // mesuré : la f800 (600 px) dans les vignettes de 44 pt du Stock et de 68 pt d'Annonces. Plus grande que prévu ⇒ la mesure au
+  // chargement reprend la bonne (jamais floue).
+  const petite = reduire || (taille > 0 && taille <= CASE_LISTE);
+  const depart = besoinCase > 0 ? (petite ? photoAssez(photoPour(s, besoinCase), besoinCase) : photoPour(s, besoinCase)) : s;
   const [mieux, setMieux] = React.useState(null);
   const vus = React.useRef({ de: null, set: new Set(), px: 0 });
   if (vus.current.de !== s) vus.current = { de: s, set: new Set(), px: 0 };
   const deja = CHARGEES.get(s);
-  const plus = mieux && mieux.de === s ? mieux.url : (deja && (largeurPhoto(deja) || 0) > (largeurPhoto(depart) || 0) ? deja : null);
+  // (29 déc.) une petite case ne reprend pas une grande déjà chargée ailleurs (une liste de 3 000 vignettes la décoderait en grand)
+  const plus = mieux && mieux.de === s ? mieux.url : (!petite && deja && (largeurReelle(deja) || 0) > (largeurReelle(depart) || 0) ? deja : null);
   const courant = plus || depart;
   const essayer = React.useRef(null);
   essayer.current = () => {
     if (!vinted || typeof Image === 'undefined') return;
     const besoin = Math.max(vus.current.px, besoinCase);
-    if (!(besoin > (largeurPhoto(courant) || 0))) return;
+    if (!(besoin > (largeurReelle(courant) || 0))) return;   // (29 déc.) la VRAIE largeur (f800 = 600)
     const cand = photoPour(courant, besoin);
     if (!cand || cand === courant || vus.current.set.has(cand)) return;
     vus.current.set.add(cand);

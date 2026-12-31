@@ -14,6 +14,7 @@ import { LogoSite } from '../SelecteurSites.jsx';
 import { comptesQuiAnnulent, SEUILS_ANNULATIONS, pctFr } from '../ventesEcran.js';   // (27 nov.) « un compte annule plus que les autres », la règle du 5 nov.
 import { modeleSur, classementRapporte, eclaterReleveLots } from '../ceQuiRapporte.js';
 import { classerSansConclureTropVite, compteQuiVendLeMieux, brutParCompte, cleBrutCompte, SEUIL_CONCLUSION } from '../vendrePlus.js';   // (9 nov., « vendre plus »)
+import { titrePeriodeStats } from '../titrePeriodeStats.js';
 import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, ventesPar, barresGrain } from '../statsVentes.js';
 import React, { useState, useMemo } from 'react';
 import { L } from '../libelles.js';
@@ -1398,13 +1399,6 @@ const SITE_COURT = { Leboncoin: 'Leboncoin', eBay: 'eBay', Vestiaire: 'Vestiaire
 // (9 nov.) Les axes de « Ce qui part vite » et la clé de groupe de chacun.
 const AXES_VITE = { modele: 'Modèle', marque: 'Marque', taille: 'Taille', compte: 'Compte' };
 const CLE_VITE = { modele: (l) => l.modele, marque: (l) => l.marqueLue, taille: (l) => l.taille, compte: (l) => l.compte };
-// Le titre de la période : « Octobre · comparé à septembre ».
-const titrePeriodeStats = (b) => {
-  const maj = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  if (b.type === 'semaine') return `Semaine du ${new Date(b.de).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' })} · comparée à la précédente`;
-  if (b.type === 'annee') return `${new Date(b.de).getFullYear()} · comparée à ${new Date(b.prevDe).getFullYear()}`;
-  return `${maj(new Date(b.de).toLocaleDateString(localeCourante(), { month: 'long' }))} · comparé à ${new Date(b.prevDe).toLocaleDateString(localeCourante(), { month: 'long' })}`;
-};
 // ── ANNULATIONS PAR COMPTE ET NOTES REÇUES (3 nov.) ─────────────────────────
 // Deux cartes de Statistiques, sur les règles pures `bilanAnnulees`
 // (src/ventesAnnulees.js, 22 nov. : toutes les plateformes, chacune par SA règle « annulée »,

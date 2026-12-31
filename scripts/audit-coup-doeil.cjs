@@ -8,7 +8,7 @@
 //   R4 rien de lu ⇒ « — » (passu, avec sa raison) ;
 //   R5 le total GLOBAL = la somme des comptes CHOISIS (un compte écarté n'est nulle part) ;
 //   R6 le panneau = l'app (la copie recopiée rend les mêmes tuiles) ; l'écran et le panneau ne calculent rien ;
-//   R7 la publication : l'étape de l'achat vient de `categorieAchat(etapeFraiche(achatStage…))`, ses articles de `nombreLot`.
+//   R7 la publication : l'étape de l'achat vient de `categorieAchat(etapeAchatListe(o).st)`, la MÊME fonction que la liste d'Achats (31 déc., v19-vrai), ses articles de `nombreLot`.
 //  node scripts/audit-coup-doeil.cjs [--mutation]   (les mutations rougissent chacune au moins un contrôle)
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -82,7 +82,7 @@ function controles(M, { app = lire('src/natif/CoupDoeil.jsx'), ext = lire('vinte
   dit(/ge_cg_titre/.test(coupExt) && /ge_cg_q_ext/.test(coupExt), 'R6 le panneau dit « Tous tes comptes » (et pourquoi : pas seulement le compte de l’onglet)');
   // R7
   const cp = sansCommentaires(compta);
-  dit(/categorieAchat\(etapeFraiche\(achatStage\(o, trackForBuy\(o\)\), fraicheurDe\(o\)\)\)/.test(cp) && /nombreLot\(o, \{ nArticlesTx, declares: lotsDeclares \}\)/.test(cp) && /etat: etatDe\(o\), articles: articlesDe\(o\)/.test(cp), 'R7 la publication : l’étape d’Achats et `nombreLot`, posés sur chaque achat Vinted');
+  dit(/\{ st, retraitA \} = etapeAchatListe\(o\); return st && st\.aVerifier && !retraitA \? '' : ETAT_L\[categorieAchat\(st\)\]/.test(cp) && /\{ st, tk, su, e, retraitA \} = etapeAchatListe\(o\)/.test(cp) && /etapeFraiche\(achatStage\(o, tk\), fraicheurDe\(o\)\)/.test(cp) && (cp.match(/etapeFraiche\(achatStage\(/g) || []).length === 1 && /nombreLot\(o, \{ nArticlesTx, declares: lotsDeclares \}\)/.test(cp) && /etat: etatDe\(o\), articles: articlesDe\(o\)/.test(cp), 'R7 la publication : l’étape d’Achats et `nombreLot`, posés sur chaque achat Vinted');
   return res;
 }
 
