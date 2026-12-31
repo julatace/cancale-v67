@@ -166,15 +166,17 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   }
   function noeudRendu(a, b, neufs) {
     if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
-    SUIVI.vider(a);   // comme un élément neuf : le code du rendu repose ses écouteurs
+    SUIVI.vider(a);
+    // 31 déc. <frappe-gardee-regle> : un champ QUI A LE CURSEUR garde ce qu'il tape tant que l'état du panneau n'a pas changé sa valeur.
+    const v0 = a.nodeName === 'TEXTAREA' ? a.textContent : a.getAttribute('value') || '', ici = a === a.getRootNode().activeElement;
     attributsRendu(a, b);
-    if (a.nodeName === 'TEXTAREA') { const t = b.textContent; if (a.textContent !== t) a.textContent = t; if (a.value !== t) a.value = t; return; }
+    if (a.nodeName === 'TEXTAREA') { const t = b.textContent; if (a.textContent !== t) a.textContent = t; if (a.value !== t && !(ici && t === v0)) a.value = t; return; }
     enfantsRendu(a, b, neufs);
     // La valeur d'un champ gardé est celle du rendu (comme un champ neuf) : jamais une valeur d'un rendu précédent.
     if (a.nodeName === 'INPUT') {
       const ty = String(a.type || '').toLowerCase();
       if (ty === 'checkbox' || ty === 'radio') { const c = a.hasAttribute('checked'); if (a.checked !== c) a.checked = c; }
-      else if (ty !== 'file') { const v = a.getAttribute('value') || ''; if (a.value !== v) a.value = v; }
+      else if (ty !== 'file') { const v = a.getAttribute('value') || ''; if (a.value !== v && !(ici && v === v0)) a.value = v; }
     } else if (a.nodeName === 'SELECT') {
       const o = Array.from(a.options);
       if (a.multiple) for (const x of o) { const c = x.hasAttribute('selected'); if (x.selected !== c) x.selected = c; }
@@ -235,6 +237,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     reconcilier(el, d.body, imgsAvant);   // 28 déc. (<rendu-garde-regle>) : les éléments de même place sont GARDÉS, seul ce qui change change
     // un volet gardé dont le rendu retire `open` est rouvert (même règle qu'avec l'ancien remplacement)
     pqRouvrir16(el, ouverts);
+    try { globalThis.VRM_FAVAUTO && VRM_FAVAUTO.apres(el); } catch (_) {}   // 31 déc. <bascule-tout-de-suite>
     if (!garde || garde.rang < 0) return;
     try {
       const n = memes(el, garde.cle, garde.tag)[garde.rang];
@@ -6919,11 +6922,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       + `<div id="ex6res" data-ex6-res>${exRes6Html()}</div></div>`;
     return `<section class="grp5" data-ex6-liste="${exclusP6 === null ? 'pas-su' : exclusP6.length}"><h3>${esc(TU('ex_titre'))}</h3>${cherche}${corps}<details class="pq6"><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c"><p class="note5">${esc(TU('ex_pq'))}</p></div></details></section>`;
   }
-  // La recherche « Exclure un membre » : l'état (`exQ6` tapé, `exRes6` lu au fond : undefined pas demandé · null pas su · [] rien).
-  // 30 déc. (Julien : « quand je tape un membre, une liste déroulante des personnes qui ont ajouté en favori récemment ; et on peut
-  //    mettre indéfiniment ou juste aujourd'hui ») : dès que le champ a le curseur, la liste (du plus récent au plus ancien, lue au fond
-  //    parmi SES favoris, par numéro de membre) ; taper la filtre ; toucher un membre ouvre DEUX choix — « Toujours » ou
-  //    « Aujourd'hui seulement » (jusqu'à minuit, heure de Paris : la fin posée par le serveur, respectée par chaque moteur).
   let exQ6 = '', exRes6, exRes6Vol = 0, exRes6Etat = null, exChoix6 = ''; const pseudos6 = {};   // pseudos lus dans la recherche
   const nomEx6 = (x) => { const p = x && (x.pseudo || pseudos6[String(x.id)]); return p ? '@' + p : TU('ex_membre', { id: x && x.id }); };
   const heureFin6 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LANGUE_P(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return '00:00'; } };
@@ -6931,7 +6929,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function exRes6Html() {
     if (exRes6Etat) return `<p class="note5 ex6-etat${exRes6Etat.ok ? '' : ' err6'}" role="status" data-ex6-res-etat="${exRes6Etat.ok ? 'ok' : 'ko'}">${esc(exRes6Etat.texte)}</p>`;
     if (exRes6 === undefined) return '';
-    if (exRes6 === null) return `<p class="note5" data-ex6-res-pas-su>${esc(TU('ex_cherche_pas_su'))}</p>`;
+    if (exRes6 === null) return `<p class="note5" data-ex6-res-pas-su>${esc(exRaison6 || TU('ex_cherche_pas_su'))}</p>`;
     if (!exRes6.length) return exQ6 ? `<p class="note5" data-ex6-res-vide>${esc(TU('ex_cherche_rien'))}</p>` : `<p class="note5" data-ex6-res-aucun>${esc(TU('ex_cherche_aucun'))}</p>`;
     const deja = new Map((exclusP6 || []).filter((x) => !x.compte).map((x) => [String(x.id), x]));
     for (const m of exRes6) if (m.pseudo) pseudos6[String(m.id)] = m.pseudo;
@@ -6948,9 +6946,14 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
           + '</li>'; }).join('') + '</ul>';
   }
   function majRes6(R) { const c = R && R.querySelector('[data-ex6-res]'); if (c) { c.innerHTML = exRes6Html(); brancherChoix6(R); } }
+  // 31 déc. : la liste est lue UNE fois (tous les membres), puis filtrée ICI à chaque lettre (avant : une lecture du fond par lettre).
+  let exTous6, exRaison6 = '';
   function chercher6(R, q) {
-    exQ6 = String(q || '').slice(0, 40); exRes6Etat = null; exChoix6 = ''; const v = ++exRes6Vol;
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisMembres', q: exQ6 }, (r) => { void chrome.runtime.lastError; if (v !== exRes6Vol) return; exRes6 = r && r.ok && Array.isArray(r.l) ? r.l : null; majRes6(R); }); } catch (_) { exRes6 = null; majRes6(R); }
+    exQ6 = String(q || '').slice(0, 40); exRes6Etat = null; exChoix6 = '';
+    const f = () => { const k = exQ6.trim().replace(/^@/, '').toLowerCase(); exRes6 = Array.isArray(exTous6) ? exTous6.filter((m) => !k || String(m.pseudo || '').toLowerCase().includes(k) || String(m.id) === k).slice(0, 12) : exTous6; majRes6(R); };
+    if (Array.isArray(exTous6)) return f();
+    const v = ++exRes6Vol; exRaison6 = '';
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisMembres', q: '', tous: true }, (r) => { void chrome.runtime.lastError; if (v !== exRes6Vol) return; exTous6 = r && r.ok && Array.isArray(r.l) ? r.l : null; exRaison6 = (r && r.raison) || ''; f(); }); } catch (_) { exTous6 = null; f(); }
   }
   function brancherChoix6(R) {
     R.querySelectorAll('[data-ex6-m]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => {
@@ -6963,18 +6966,22 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       ev.stopPropagation(); if (b.disabled || exclu6EnVol || !exChoix6) return;
       const id = exChoix6, duree = b.getAttribute('data-ex6-duree') === 'jour' ? 'jour' : 'toujours', m = (exRes6 || []).find((x) => String(x.id) === id);
       exclu6EnVol = true; R.querySelectorAll('[data-ex6-duree]').forEach((x) => { x.disabled = true; });
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'exclureMembre', portee: 'tous', confirme: true, source: 'membre', membre: id, duree }, (r) => {
+      try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action: 'exclureMembre', portee: 'tous', confirme: true, duree }, /^p:/.test(id) ? { source: 'pseudo', pseudo: id.slice(2) } : { source: 'membre', membre: id }), (r) => {
         void chrome.runtime.lastError; exclu6EnVol = false; exChoix6 = '';
         const qui = m && m.pseudo ? '@' + m.pseudo : id;
         exRes6Etat = { ok: !!(r && r.ok), texte: r && r.ok ? (duree === 'jour' ? TU('ex_cherche_fait_jour', { qui }) : TU('ex_cherche_fait', { qui })) : raisonIci(r) || TU('ra_ko') };
-        if (r && r.ok) { exclusP6 = undefined; exQ6 = ''; exRes6 = undefined; }
+        if (r && r.ok) { exclusP6 = undefined; exQ6 = ''; exRes6 = undefined; exTous6 = undefined; }
         rendre();
       }); } catch (_) { exclu6EnVol = false; }
     }); });
   }
   function brancherExclus6(R) {
     if (!R) return;
-    { const inp = R.querySelector('[data-ex6-q]'); if (inp && !inp.__ex6) { inp.__ex6 = true; let tm = 0; inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => chercher6(R, inp.value), 250); }); inp.addEventListener('focus', () => { if (exRes6 === undefined) chercher6(R, inp.value); }); } brancherChoix6(R); }
+    { const inp = R.querySelector('[data-ex6-q]'); if (inp && !inp.__ex6) { inp.__ex6 = true; inp.addEventListener('input', () => chercher6(R, inp.value)); inp.addEventListener('focus', () => { if (!exTous6) { exTous6 = undefined; chercher6(R, inp.value); } });
+      // Entrée : le membre de la liste s'il n'y en a qu'un, sinon le pseudo tapé (ses deux choix « Toujours » / « Aujourd'hui »).
+      inp.addEventListener('keydown', (ev) => { if (ev.key !== 'Enter') return; ev.preventDefault(); const p = inp.value.trim().replace(/^@/, ''); if (!p) return; const l = exRes6 || [];
+        if (l.length !== 1) { exRes6 = [{ id: 'p:' + p.toLowerCase(), pseudo: p, libre: 1 }].concat(l); } exChoix6 = String((l.length === 1 ? l[0] : exRes6[0]).id); majRes6(R); });
+      if (exRes6 === undefined) chercher6(R, inp.value); } brancherChoix6(R); }
     R.querySelectorAll('[data-ex6]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => { ev.stopPropagation(); exclu6 = { cle: ex6Cle(b.getAttribute('data-ex6'), b.getAttribute('data-ex6-k')), src: b.getAttribute('data-ex6'), k: b.getAttribute('data-ex6-k') }; exclu6Etat = null; rendre(); }); });
     R.querySelectorAll('[data-ex6-annuler]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => { ev.stopPropagation(); exclu6 = null; rendre(); }); });
     R.querySelectorAll('[data-ex6-portee]').forEach((b) => { if (b.__ex6) return; b.__ex6 = true; b.addEventListener('click', (ev) => {
@@ -10512,26 +10519,16 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const mini = exL.filter((x) => !PLUS17.includes(x.k)).map((x) => `<button type="button" class="pm17-m par6-r" data-par-sous-b="${esc(x.k)}">${ico17(ICO17[x.k])}<b>${nom17(x)}</b><small>${esc(ETX17.hasOwnProperty(x.k) ? (ETX17[x.k] == null ? '—' : TU(ETX17[x.k] ? 'acx_on' : 'acx_off')) : dit12(x.k))}</small></button>`).join('');
     const plus = exL.filter((x) => PLUS17.includes(x.k)).map((x) => `<button type="button" class="vu-btn par6-r" data-par-sous-b="${esc(x.k)}"><b>${titreDe(x)}</b></button>`).join('');
     const nom = listes && listes.compte && listes.compte.nom;
-    // 31 déc. (refonte « carré ») l'en-tête d'état : pour qui c'est réglé, puis l'état LU (pause, vacances, sinon « tout tourne » ; pas su ⇒ —).
     const ep = ETAT17.pausetout, ev = ETAT17.vacances, tete = `<header class="ux-tete pm31-t" data-pm31-etat="${ep ? 'pause' : ev ? 'vacances' : ep === false && ev === false ? 'tourne' : 'pas-su'}"><div><strong>${esc(nom ? TU('pm31_pour', { nom }) : TU('c_parametres'))}</strong><span class="ux-s">${esc(ep ? TU('pt_court') : ev ? TU('va_on') : ep === false && ev === false ? TU('pm31_tourne') : '—')}</span></div></header>`;
     return `<div class="par5 pm17" data-parametres data-par-menu>${tete}${gros ? `<div class="pm17-d" data-par-groupe="tete">${gros}</div>` : ''}${autoT ? `<div data-par-groupe="automatisations">${autoT}</div>` : ''}`
       + (compte ? `<section class="tu17-s" data-par-groupe="compte"><h3>${esc(TU('par6_compte'))}</h3><div class="pm17-c">${compte}</div></section>` : '')
       + (mini || plus ? `<section class="tu17-s" data-par-groupe="extension"><h3>${esc(TU('par6_extension'))}</h3>${mini ? `<div class="pm17-x">${mini}</div>` : ''}${plus ? `<div class="pm17-p"><span>${esc(TU('tu17_plus'))}</span>${plus}</div>` : ''}</section>` : '')
       + `${apres || ''}</div>`;
   }
-  // ══ 15 déc. (`robotfavoris`, `favorislot`, Julien : « il faut que ça prévienne… tout clair, net, précis ») ═══════════════
-  //  Ce que fait l'agent des favoris MAINTENANT : la même série que dit le robot de la page (`rfSerieDe` du fond, règle
-  //  src/robotFavoris.js), « Pause » / « Reprendre » (la pause vit chez VRM, `agentFavoris`) ; et « Proposer un lot » : une
-  //  personne qui aime plusieurs articles reçoit UN message (le lot), jamais un par article. Pas lu ⇒ « — ».
-  // 29 déc. : en tête de la page Favoris, l'état RÉEL de l'agent automatique (la même phrase que la série du fond, `rfTexte`) :
-  //    « marche » (une série en cours ou qui attend son heure), « pause » (pause, plafond, frein de Vinted), « arret », « passu ».
-  //    Rien quand l'automatique est éteint ET jamais lu (la page reste celle de l'envoi à la main).
   function etatAgentFavHtml8() {
     const ag = favAgent6; if (!ag || (ag.actif !== true && ag.actif !== null)) return '';
     const s = ag.serie && ag.serie.serie ? ag.serie.serie : null, e = String((s && s.etat) || '');
     const k = ag.actif === null ? 'passu' : ag.pause ? 'pause' : e === 'arret' ? (Number(s.jusqua) > Date.now() ? 'pause' : 'arret') : 'marche';
-    // 29 déc. (Julien : « on sait pas quand tu vas envoyer, si tu es en pause, si tu bugs ») : le DERNIER tour du moteur et sa raison
-    //    (c'est elle qui dit pourquoi rien ne part), le prochain tour, le compte du jour et les derniers envoyés — tout lu, rien deviné.
     const R8 = { fait: 'fv8_r_fait', pret: 'fv8_r_fait', rien: 'fv8_r_rien', '': 'fv8_r_rien', eteint: 'fv8_r_eteint', onglet: 'fv8_r_onglet', session_vinted: 'fv8_r_session', occupe: 'fv8_r_occupe', garde: 'fv8_r_garde', attente_garde: 'fv8_r_garde', vrm: 'fv8_r_vrm', lecture: 'fv8_r_vrm', reseau: 'fv8_r_reseau', precieux: 'fv8_r_precieux' };
     const h8 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LOC6(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
     const d = ag.dernier && Number(ag.dernier.at) > 0 ? ag.dernier : null;
@@ -10543,6 +10540,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       Number(ag.prochain) > Date.now() ? `<li data-fv8-prochain="${Number(ag.prochain)}">${esc(TU('fv8_prochain', { h: h8(ag.prochain) }))}</li>` : '',
       ag.actif === true ? `<li data-fv8-auj="${Number(ag.envoyes) || 0}">${esc(TU('fv8_auj', { n: Number(ag.envoyes) || 0 }))}${faits[0] && Number(faits[0].at) > 0 ? esc(' · ' + TU('fv8_dernier_il_y_a', { m: Math.max(0, Math.round((Date.now() - Number(faits[0].at)) / 60000)) })) : ''}</li>` : ''].join('');   // 29 déc. : « Envoyés aujourd’hui N · dernier il y a X min »
     const fait = ag.actif === true ? (faits.length ? `<div class="fv8-faits" data-fv8-faits="${faits.length}"><b>${esc(TU('fv8_faits'))}</b><ul>${faits.map((j) => `<li data-fv8-vu="${j.vu ? '1' : '0'}">${j.vu ? `<time>${esc(TU('fv8_envoye_vu', { h: h8(j.at) }))}</time>` : `<time>${esc(h8(j.at))}</time> <em>${esc(TU('fv8_a_verifier'))}</em>`} <span>${esc(String(j.p || j.pseudo || TU('fl_acheteur')))}</span>${j.px ? ` <small>${esc(euroTxt(j.px))}</small>` : ''}${j.t ? ` <small>${esc(String(j.t).slice(0, 60))}</small>` : ''}${j.c ? ` <a class="vu-lien" href="${esc(VINTED_ICI)}/inbox/${esc(String(j.c))}" target="_blank" rel="noopener" data-fv8-conv="${esc(String(j.c))}">${esc(TU('fv8_ouvrir'))}</a>` : ''}</li>`).join('')}</ul></div>` : `<p class="fv8-vide" data-fv8-faits="0">${esc(TU('fv8_jamais'))}</p>`) : '';
+    if (globalThis.VRM_FAVAUTO) return VRM_FAVAUTO.hero(ag, { apres: agentRobotHtml6() + fait });   // 31 déc. (vrm-fav-auto.js)
     return `<div class="fv8-etat" data-fv8="${k}" data-fv8-serie="${esc(e)}"><span class="fv8-diode" aria-hidden="true"></span><div class="fv8-c">${agentRobotHtml6()}${lignes ? `<ul class="fv8-l">${lignes}</ul>` : ''}${fait}</div></div>`;
   }
   function agentRobotHtml6() {
@@ -14405,14 +14403,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     window.addEventListener('blur', relacher16);
   } catch (_) {}
   function rendre() {
-    // 31 déc. (refonte « carré ») : le dessin des écrans refaits vit dans un fichier du panneau (vrm-pages.js, chargé à l'ouverture) — posé une fois.
     if (globalThis.VRM_PAGES && VRM_PAGES.css31 && !ombre.querySelector('style[data-rf31]')) { const st = document.createElement('style'); st.setAttribute('data-rf31', ''); st.textContent = VRM_PAGES.css31; ombre.appendChild(st); }
     if (appui16 && appui16.on) { appui16.differe = true; return; }
     if (appui16) appui16.differe = false;
-    // 5.579 (`nouveauxpanneau`) : après le rendu, la liste regardée est marquée vue ; un compteur changé ⇒ un rendu de plus.
     if (LISTES) { rendreListesSeules(); try { if (majVu8()) rendreListesSeules(); decorer8(); } catch (_) {} return; }
-    // (27 déc., audit panneau) Panneau FERMÉ : le logo suit l'état, le grand panneau n'est pas recomposé pour rien ; il l'est à l'instant
-    //    où il s'ouvre (`gardienCarte`). Un état d'une autre nature (connecté, compte, plateforme) le recompose toujours.
     const signe = signeCarte(etat);
     // 28 déc. (<panneau-a-la-demande>) : sans ses fichiers, le panneau n'est pas composé ; ouvert, il attend, caché, qu'ils arrivent.
     if (!panneauPret()) { carteARefaire = true; pt.classList.toggle('on', aFaire(etat) || perime); try { majVu8(); } catch (_) {} if (carte.classList.contains('on')) { try { carte.style.visibility = 'hidden'; } catch (_) {} chargerPanneau9(); } } else
@@ -14421,8 +14415,6 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       carteARefaire = false; rendreCarte(); carteFaite = signe;
       try { if (majVu8()) rendreCarte(); decorer8(); } catch (_) {}
     }
-    // 5.817 : sur un écran étroit, le filtre CHOISI reste visible dans sa ligne (elle repartait au début à chaque toucher).
-    // 28 déc. : on ne la fait défiler QUE si le filtre choisi est caché — déjà visible, la ligne ne glisse plus sous le doigt.
     try { for (const g of contenu.querySelectorAll('.ac9-seg, .ven6-seg')) { const b = g.scrollWidth > g.clientWidth ? g.querySelector('[aria-pressed="true"]') : null; if (!b) continue; const x = b.offsetLeft - g.offsetLeft; if (x >= g.scrollLeft && x + b.offsetWidth <= g.scrollLeft + g.clientWidth) continue; g.scrollLeft = Math.max(0, x - (g.clientWidth - b.offsetWidth) / 2); } } catch (_) {}
     poserFeuilleUpsell6();
     poserFeuilleOffres8(); retourOffres8(); poserEtq9();

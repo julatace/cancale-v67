@@ -44026,7 +44026,8 @@ async function agentFavorisPour(uid) {
     prochain: Number(st.prochain) || null, dernier: st.dernier && String(st.dernier.uid || '') === u ? { etat: String(st.dernier.etat || ''), at: Number(st.dernier.at) || 0, ...(st.dernier.jusqua ? { jusqua: Number(st.dernier.jusqua) } : {}), ...(st.dernier.raison ? { raison: String(st.dernier.raison).replace(/[^a-z_]/g, '').slice(0, 40) } : {}) } : null,   // 29 déc. : la raison en mots dans le panneau
     journal: st.journal && Array.isArray(st.journal[u]) ? st.journal[u].slice(0, 20) : [],
     // 15 déc. (`robotfavoris`) : la série que dit le robot, et l'interrupteur « Proposer un lot » (lu chez VRM ; null = pas su).
-    serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null, ecart: GARDES_APP.RF_ECART_MIN.slice(), plage: await plageAutoFavoris(u).then((x) => (x.plageAuto ? [x.plageAuto.min / 1000, x.plageAuto.max / 1000] : null)), premier: GARDES_APP.RF_PREMIER_S.slice() };
+    serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null, parHeure: Number(st.auto && st.auto[u] && st.auto[u].parHeure) || null,   // 31 déc. : SA limite de l'heure, lue chez VRM (la carte dit « cette heure n/limite »)
+    ecart: GARDES_APP.RF_ECART_MIN.slice(), plage: await plageAutoFavoris(u).then((x) => (x.plageAuto ? [x.plageAuto.min / 1000, x.plageAuto.max / 1000] : null)), premier: GARDES_APP.RF_PREMIER_S.slice() };
 }
 // « Pause » / « Reprendre » de l'agent (SON toucher, compte de l'onglet seulement).
 async function agentFavorisGeste(msg, sender) {
@@ -49532,7 +49533,7 @@ const FICHIERS_PDF = ['pdf-lib.min.js', 'pdf.min.js', 'pdf.worker.min.js', 'vrm-
 //  qui s'ouvre) ; ils sont injectés dans CET onglet, CE cadre, dans l'ordre du manifeste d'avant, une fois par page. Fichiers du
 //  paquet seulement (aucun code distant). Orion, Firefox, Safari les gardent déclarés (scripts/zip-extension.cjs).
 //  JSON strict, relu tel quel par scripts/zip-extension.cjs et scripts/audit-panneau-demande.cjs.
-const FICHIERS_PANNEAU = ["vrm-depot.js", "vrm-vrac-regles.js", "vrm-annonce-form.js", "vrm-vrac.js", "vrm-parrainage.js", "vrm-mails-regles.js", "vrm-mails.js", "vrm-pages.js", "vrm-relier.js", "vrm-gestion-regles.js", "vrm-gestion-mots.js", "vrm-gestion.js", "vrm-cloud.js", "vrm-tuto.js"];   // <fichiers-panneau>
+const FICHIERS_PANNEAU = ["vrm-depot.js", "vrm-vrac-regles.js", "vrm-annonce-form.js", "vrm-vrac.js", "vrm-parrainage.js", "vrm-mails-regles.js", "vrm-mails.js", "vrm-pages.js", "vrm-relier.js", "vrm-gestion-regles.js", "vrm-gestion-mots.js", "vrm-gestion.js", "vrm-cloud.js", "vrm-tuto.js", "vrm-fav-auto.js"];   // <fichiers-panneau>
 async function chargerPanneauOnglet(sender) {
   const tabId = sender && sender.tab && sender.tab.id;
   if (!Number.isInteger(tabId)) return { ok: false, code: 'sans-onglet' };
@@ -62777,14 +62778,20 @@ async function exclureMembrePanneau(msg, sender) {
     const vu = l.find((m) => m.id === String(msg.membre || ''));
     membre = vu ? String(msg.membre) : '';
     if (vu && pseudoVinted(vu.pseudo)) pseudoLu = pseudoVinted(vu.pseudo);   // (30 déc.) le pseudo LU avec lui : la liste le montre par son nom
+  } else if (msg.source === 'pseudo') {
+    // 31 déc. (Julien : « je pense qu'on peut faire beaucoup mieux ») : un pseudo TAPÉ (Entrée) qui n'est pas dans la liste — exclu par
+    //    SON pseudo (le serveur le garde tel quel ; chaque moteur le compare au pseudo du favori), jamais deviné en numéro.
+    pseudoLu = pseudoVinted(String(msg.pseudo || '').replace(/^@/, ''));
+    if (!pseudoLu) return { ok: false, code: 'identifiant', raison: 'Tape son pseudo Vinted : rien n’est enregistré.' };
   } else return { ok: false, code: 'source', raison: 'Geste inconnu.' };
-  if (!membre) return { ok: false, code: 'identite', raison: 'Je ne sais pas QUI est ce membre (son numéro n’est pas prouvé) : rien n’est enregistré.' };
+  if (!membre && !pseudoLu) return { ok: false, code: 'identite', raison: 'Je ne sais pas QUI est ce membre (son numéro n’est pas prouvé) : rien n’est enregistré.' };
   // (30 déc. — Julien : « on peut mettre indéfiniment ou juste aujourd'hui ») SON choix : « Toujours » ou « Aujourd'hui seulement »
   //    (jusqu'à minuit, heure de Paris : la fin est posée par le serveur). Depuis la recherche, le choix est exigé ; ailleurs, toujours.
-  const duree = msg.duree === 'jour' ? 'jour' : msg.duree === 'toujours' ? 'toujours' : msg.source === 'membre' ? null : 'toujours';
+  if (!membre && msg.source !== 'pseudo') return { ok: false, code: 'identite', raison: 'Je ne sais pas QUI est ce membre (son numéro n’est pas prouvé) : rien n’est enregistré.' };
+  const duree = msg.duree === 'jour' ? 'jour' : msg.duree === 'toujours' ? 'toujours' : ['membre', 'pseudo'].includes(msg.source) ? null : 'toujours';
   if (!duree) return { ok: false, code: 'duree', raison: 'Choisis : toujours, ou aujourd’hui seulement.' };
-  const r = await appelExclusApi({ action: 'crmexclure', site: 'vinted', id: membre, confirme: true, duree, ...(pseudoLu ? { pseudo: pseudoLu } : {}), ...(portee ? { portee } : {}) });
-  return r.ok ? { ok: true, membre, portee: portee ? 'compte' : 'tous' } : r;
+  const r = await appelExclusApi({ action: 'crmexclure', site: 'vinted', ...(membre ? { id: membre } : {}), confirme: true, duree, ...(pseudoLu ? { pseudo: pseudoLu } : {}), ...(portee ? { portee } : {}) });
+  return r.ok ? { ok: true, membre: membre || pseudoLu, portee: portee ? 'compte' : 'tous' } : r;
 }
 // 29 déc. : LES MEMBRES QUI ONT MIS UN DE SES ARTICLES EN FAVORI (identité prouvée par le lien natif de la notification, comme
 //   les lots et « Exclure ») : { id, pseudo, n (favoris), at (le plus récent) }, du plus récent au plus ancien. Lecture ratée ⇒ null.
@@ -62811,7 +62818,7 @@ async function favorisMembresPanneau(msg, sender) {
   const l = await membresFavoris(String(uid));
   if (!l) return { ok: false, code: 'lecture', raison: 'Les notifications de favoris n’ont pas pu être relues.' };
   const q = String((msg && msg.q) || '').trim().toLowerCase().slice(0, 40);
-  return { ok: true, l: (q ? l.filter((m) => m.pseudo.toLowerCase().includes(q) || m.id === q) : l).slice(0, 12), total: l.length };
+  return { ok: true, l: (q ? l.filter((m) => m.pseudo.toLowerCase().includes(q) || m.id === q) : l).slice(0, msg && msg.tous ? 300 : 12), total: l.length };   // 31 déc. : `tous` — le panneau filtre lui-même
 }
 // La liste du panneau (Paramètres → Membres exclus) : les membres Vinted, leur portée ; « Réintégrer » renvoie SA portée.
 // (28 déc., lot exclus) Un PSEUDO tapé dans l'app (numéro pas encore vu) : montré par son pseudo (la clé de sa ligne), et
