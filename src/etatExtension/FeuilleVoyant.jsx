@@ -38,9 +38,10 @@ const heureCourte = (ms) => { try { return new Date(ms).toLocaleTimeString(local
 export function quandVu(ms, maintenant) {
   if (!(Number(ms) > 0)) return '';
   const jour = (t) => { const d = new Date(t); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); };
-  const h = heureCourte(ms), v = new Date(maintenant); v.setDate(v.getDate() - 1);
+  const h = heureCourte(ms), v = new Date(maintenant), l = new Date(maintenant); v.setDate(v.getDate() - 1); l.setDate(l.getDate() + 1);
   if (jour(ms) === jour(maintenant)) return tr('voy.q.auj', { h });
   if (jour(ms) === jour(v.getTime())) return tr('voy.q.hier', { h });
+  if (jour(ms) === jour(l.getTime())) return tr('voy.q.demain', { h });
   let d = ''; try { d = new Date(ms).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }); } catch (_) {}
   return tr('voy.q.le', { d, h });
 }
@@ -69,7 +70,7 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
     relireEtatExtBientot();
   };
   const g = sit.geste;
-  const plein = (cle, onClick) => <Bouton variante="plein" onClick={onClick} attrs={{ 'data-voyant-geste': g }}>{tr(cle)}</Bouton>;
+  const plein = (cle, onClick) => <Bouton variante="plein" ajuste onClick={onClick} attrs={{ 'data-voyant-geste': g }}>{tr(cle)}</Bouton>;
   const bouton = g === 'reprendre' ? plein('voy.b.reprendre', reprendre)
     : g === 'brancher' ? plein('voy.b.brancher', () => { brancherExtensionApp(); relireEtatExtBientot(); })
       : g === 'recharger' ? plein('voy.b.recharger', () => { try { window.location.reload(); } catch (_) {} })
@@ -87,7 +88,7 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
         {sous ? <p className="n-fv-sous">{sous}</p> : null}
         {consigne ? <p className="n-fv-consigne" data-voyant-geste="ordinateur">{consigne}</p> : null}
         {bouton || sit.code === 'autre-vrm' ? <div className="n-fv-boutons">{bouton}
-          {sit.code === 'autre-vrm' ? <Bouton variante="texte" onClick={() => changerCompteVrm()} attrs={{ 'data-voyant-geste': 'changer-vrm' }}>{tr('voy.b.changer')}</Bouton> : null}
+          {sit.code === 'autre-vrm' ? <button type="button" className="n-fv-lien is-contour" data-voyant-geste="changer-vrm" onClick={() => changerCompteVrm()}>{tr('voy.b.changer')}</button> : null}
         </div> : null}
         {/* Un autre ordinateur est en marche, mais l'extension d'ICI a un souci : dit à part, jamais à la place. */}
         {sit.ici && sit.ici !== sit.code ? <p className="n-fv-sous" data-fv-ici-dit={sit.ici}>{tr('voy.s.ici', { quoi: tr('voy.s.' + sit.ici) })}</p> : null}
@@ -130,7 +131,7 @@ function Detail({ x, caps, presences, sit, maintenant, onMaj, Icon, aussiGestes 
   const g = gesteDeblocage(c), raison = c.raison ? texteCourt(c.raison) : '';
   return (
     <>
-      <p className="n-rc-lu" data-rc-lu="">{lu === undefined ? tr('voy.luPasSu') : lu ? tr('voy.lu', { quand: ageTraduit(lu, maintenant), date: quandRelu(lu, maintenant) }) : tr('voy.jamaisLu')}</p>
+      <p className="n-rc-lu" data-rc-lu="">{lu === undefined ? tr('voy.luPasSu') : lu ? tr('voy.d.lu', { date: quandRelu(lu, maintenant) }) : tr('voy.jamaisLu')}</p>
       {phraseRf ? <p className="n-rc-lu" data-voyant-relecture={rf.code || 'ok'}>{phraseRf}</p> : null}
       {L.length ? <table className="n-rc-table" data-voyant-capte="" data-voyant-sortes={Object.keys(q).join(',')}>
         <thead className="vrm-sr"><tr><th scope="col">{tr('voy.d.quoi')}</th><th scope="col">{tr('voy.d.nombre')}</th><th scope="col">{tr('voy.d.quand')}</th></tr></thead>
@@ -140,9 +141,9 @@ function Detail({ x, caps, presences, sit, maintenant, onMaj, Icon, aussiGestes 
       {aussiGestes ? <div className="n-fv-puces" role="list" aria-label={tr('voy.peut')} data-voyant-raison={c.raison ? c.raison.raison : ''}>{c.tuiles.map((t) => <Puce key={t.id} t={t} Icon={Icon}/>)}</div> : null}
       {aussiGestes && raison ? <p className="n-rc-lu">{raison}</p> : null}
       <div className="n-rc-gestes">
-        <Bouton variante="teinte" taille="compact" onClick={() => { demanderCompte(c.site, c.id); aller('?tab=adistance'); }} attrs={{ 'data-rc-ouvrir': c.site + ':' + c.id }}>{tr('voy.b.compte')}</Bouton>
-        {g === 'maj' && onMaj ? <Bouton variante="texte" taille="compact" onClick={onMaj} attrs={{ 'data-voyant-geste': 'maj' }}>{tr('voy.g.maj')}</Bouton>
-          : g === 'ouvrir' ? <a className="n-fv-lien" href={LIENS[c.site]} target="_blank" rel="noreferrer" data-voyant-geste="ouvrir">{tr('voy.b.ouvrirSite', { site: SITES[c.site] || c.site })}</a> : null}
+        <button type="button" className="n-fv-lien is-contour" data-rc-ouvrir={c.site + ':' + c.id} onClick={() => { demanderCompte(c.site, c.id); aller('?tab=adistance'); }}>{tr('voy.b.compte')}</button>
+        {g === 'maj' && onMaj ? <button type="button" className="n-fv-lien is-contour" data-voyant-geste="maj" onClick={onMaj}>{tr('voy.g.maj')}</button>
+          : g === 'ouvrir' ? <a className="n-fv-lien is-contour" href={LIENS[c.site]} target="_blank" rel="noreferrer" data-voyant-geste="ouvrir">{tr('voy.b.ouvrirSite', { site: SITES[c.site] || c.site })}</a> : null}
       </div>
     </>
   );
@@ -179,7 +180,7 @@ export default function FeuilleVoyant({ e, sit, F, caps, maintenant, Icon, onMaj
   const plusieursSites = new Set(e.comptes.map((c) => c.site)).size > 1;
   const sous = (c) => {
     const lu = dernierLu(c, relectureDuCompte(presences, c, maintenant));
-    return [c.ouvert === true ? tr('voy.c.ouvert') : '', lu === undefined ? tr('voy.luPasSu') : !lu ? tr('voy.jamaisLu') : maintenant - lu < A_JOUR_MS ? tr('voy.c.ajour') : tr('voy.relu', { quand: ageTraduit(lu, maintenant) })].filter(Boolean).join(' · ');
+    return [c.ouvert === true ? tr('voy.c.ouvert') : '', lu === undefined ? tr('voy.luPasSu') : !lu ? tr('voy.jamaisLu') : maintenant - lu < A_JOUR_MS ? tr('voy.c.ajour') : tr('voy.relu', { quand: ageTraduit(lu, maintenant) })].filter(Boolean).join(' · ').replace(/^./, (x) => x.toUpperCase());
   };
   return (
     <Feuille ouverte onFermer={onFermer} titre={tr('voy.titre')} attrs={{ 'data-voyant-feuille': e.niveau, 'data-fv-pret': pret ? '1' : '0' }}>

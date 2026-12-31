@@ -26,7 +26,6 @@ export default {
     "one": "{n} anuncio",
     "other": "{n} anuncios"
   },
-  "voy.lu": "Leído {quand} · {date}",
   "voy.jamaisLu": "Nunca leído",
   "voy.luPasSu": "Leído: no se sabe",
   "voy.g.maj": "Actualiza la extensión",
@@ -134,5 +133,7 @@ export default {
   "voy.nav.titre": "Tus navegadores",
   "voy.nav.marche": "en marcha",
   "voy.nav.sansNom": "Navegador",
-  "voy.disc.muets": "{n} cuentas: la extensión aún no ha dicho nada"
+  "voy.disc.muets": "{n} cuentas: la extensión aún no ha dicho nada",
+  "voy.q.demain": "mañana a las {h}",
+  "voy.d.lu": "Última lectura: {date}"
 };

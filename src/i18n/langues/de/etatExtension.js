@@ -26,7 +26,6 @@ export default {
     "one": "{n} Anzeige",
     "other": "{n} Anzeigen"
   },
-  "voy.lu": "Gelesen {quand} · {date}",
   "voy.jamaisLu": "Nie gelesen",
   "voy.luPasSu": "Gelesen: unbekannt",
   "voy.g.maj": "Erweiterung aktualisieren",
@@ -134,5 +133,7 @@ export default {
   "voy.nav.titre": "Deine Browser",
   "voy.nav.marche": "läuft",
   "voy.nav.sansNom": "Browser",
-  "voy.disc.muets": "{n} Konten: noch keine Angabe der Erweiterung"
+  "voy.disc.muets": "{n} Konten: noch keine Angabe der Erweiterung",
+  "voy.q.demain": "morgen um {h}",
+  "voy.d.lu": "Zuletzt gelesen: {date}"
 };

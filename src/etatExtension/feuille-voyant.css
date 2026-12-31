@@ -7,10 +7,17 @@
 :root:root body .n-fv-sous { margin: 2px 0 0 !important; font: var(--n-t-second) !important; color: var(--n-encre-2) !important; font-variant-numeric: tabular-nums; }
 :root:root body .n-fv-consigne { margin: 10px 0 0 !important; font: var(--n-t-corps-fort) !important; color: var(--n-encre) !important; }
 :root:root body .n-fv-boutons { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; margin-top: 12px !important; }
-:root:root body a.n-fv-lien { display: inline-flex !important; align-items: center !important; min-height: 44px !important; padding: 0 12px !important; font: var(--n-t-controle) !important; color: var(--n-encre) !important; text-decoration: none !important; border-radius: 10px !important; }
-:root:root body a.n-fv-lien.is-plein { padding: 0 18px !important; background: var(--n-plein, var(--n-encre)) !important; color: var(--n-sur-plein, var(--n-carte)) !important; }
-:root:root body a.n-fv-lien:focus-visible { outline: 2px solid var(--n-encre) !important; outline-offset: 2px !important; }
+:root:root body :is(a, button).n-fv-lien { display: inline-flex !important; align-items: center !important; min-height: 44px !important; padding: 0 12px !important; font: var(--n-t-controle) !important; color: var(--n-encre) !important; text-decoration: none !important; border-radius: 10px !important; }
+:root:root body :is(a, button).n-fv-lien.is-plein { padding: 0 18px !important; background: var(--n-plein, var(--n-encre)) !important; color: var(--n-sur-plein, var(--n-carte)) !important; }
+:root:root body :is(a, button).n-fv-lien:focus-visible { outline: 2px solid var(--n-encre) !important; outline-offset: 2px !important; }
 
+:root:root body .n-fv-sit-t > .n-pourquoi { margin: 2px 0 0 !important; padding: 0 !important; }
+:root:root body .n-fv-sit-t > .n-pourquoi > summary { margin: 0 !important; padding-inline: 0 !important; }
+:root:root body .n-rc { --n-retrait: 62px !important; }
+:root:root body .n-rc .n-rangee-corps { min-height: 56px !important; box-sizing: border-box !important; }
+:root:root body .n-rc.n-rc-replies { --n-retrait: 0px !important; }
+:root:root body .n-rc:not(.n-rc-replies) .n-rangee-titre { font-weight: 600 !important; }
+:root:root body .n-voyant-av.is-rangee .n-v4-av[data-v4-av="initiale"] { box-shadow: inset 0 0 0 1px var(--n-gris-bord) !important; }
 :root:root body .n-voyant-av.is-rangee { width: 36px !important; height: 36px !important; box-shadow: none !important; }
 :root:root body .n-voyant-av.is-rangee > .n-voyant-diode { width: 11px !important; height: 11px !important; right: -1px !important; bottom: -1px !important; }
 :root:root body .n-voyant-av.is-rangee[data-voyant-diode="vert"] > .n-voyant-diode, :root:root body .n-voyant-av.is-rangee[data-voyant-diode="ardoise"] > .n-voyant-diode { box-shadow: 0 0 0 2px var(--n-carte) !important; }
@@ -18,7 +25,7 @@
 :root:root body .n-voyant-av.is-rangee[data-voyant-diode="gris"] > .n-voyant-diode { display: none !important; }
 :root:root body .n-rc[aria-expanded="true"] .n-rangee-chevron, :root:root body .n-rc:has(> [aria-expanded="true"]) .n-rangee-chevron { transform: rotate(90deg) !important; }
 
-:root:root body .n-rc-detail { padding: 2px 16px 14px 68px !important; border-bottom: 1px solid var(--n-trait, var(--n-gris-bord)) !important; background: none !important; }
+:root:root body .n-rc-detail { padding: 2px 16px 14px 62px !important; border-bottom: 1px solid var(--n-trait, var(--n-gris-bord)) !important; background: none !important; }
 :root:root body .n-rc-detail:last-child { border-bottom: 0 !important; }
 :root:root body .n-rc-lu { margin: 0 0 4px !important; font: var(--n-t-second) !important; color: var(--n-encre-2) !important; }
 :root:root body .n-rc-table { width: 100% !important; border-collapse: collapse !important; margin: 6px 0 10px !important; font: var(--n-t-second) !important; font-variant-numeric: tabular-nums !important; background: none !important; }
@@ -26,6 +33,9 @@
 :root:root body .n-rc-table tbody th { text-align: left !important; }
 :root:root body .n-rc-table tbody td:nth-child(2) { color: var(--n-encre) !important; font-weight: 600 !important; padding-inline: 8px !important; }
 :root:root body .n-rc-gestes { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 4px 8px !important; margin-top: 8px !important; }
+
+:root:root body :is(a, button).n-fv-lien.is-contour { width: auto !important; min-width: 0 !important; margin: 0 !important; padding: 0 13px !important; background: none !important; border: 1px solid var(--n-encre-3) !important; box-shadow: none !important; cursor: pointer; }
+:root:root body :is(a, button).n-fv-lien:active { opacity: .7; }
 
 :root:root body .n-fv-ensemble { padding: 12px 16px 14px !important; }
 :root:root body .n-fv-puces { display: flex !important; flex-wrap: wrap !important; gap: 8px 16px !important; margin: 0 0 8px !important; }

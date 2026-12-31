@@ -26,7 +26,6 @@ export default {
     "one": "{n} annonce",
     "other": "{n} annonces"
   },
-  "voy.lu": "Relu {quand} · {date}",
   "voy.jamaisLu": "Jamais relu",
   "voy.luPasSu": "Relu : pas su",
   "voy.g.maj": "Mets l’extension à jour",
@@ -134,5 +133,7 @@ export default {
   "voy.nav.titre": "Tes navigateurs",
   "voy.nav.marche": "en marche",
   "voy.nav.sansNom": "Navigateur",
-  "voy.disc.muets": "{n} comptes : l’extension n’en a encore rien dit"
+  "voy.disc.muets": "{n} comptes : l’extension n’en a encore rien dit",
+  "voy.q.demain": "demain à {h}",
+  "voy.d.lu": "Dernière lecture : {date}"
 };

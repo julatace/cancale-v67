@@ -26,7 +26,6 @@ export default {
     "one": "{n} listing",
     "other": "{n} listings"
   },
-  "voy.lu": "Read {quand} · {date}",
   "voy.jamaisLu": "Never read",
   "voy.luPasSu": "Read: unknown",
   "voy.g.maj": "Update the extension",
@@ -134,5 +133,7 @@ export default {
   "voy.nav.titre": "Your browsers",
   "voy.nav.marche": "running",
   "voy.nav.sansNom": "Browser",
-  "voy.disc.muets": "{n} accounts: the extension has not reported yet"
+  "voy.disc.muets": "{n} accounts: the extension has not reported yet",
+  "voy.q.demain": "tomorrow at {h}",
+  "voy.d.lu": "Last read: {date}"
 };
