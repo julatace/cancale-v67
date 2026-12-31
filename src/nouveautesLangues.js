@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'favoris-iphone-fil': {
+    en: ['Favourites on iPhone: one person, one line', 'Latest on top, its status, your offers to decide.'],
+    es: ['Favoritos en iPhone: una persona, una línea', 'El último arriba, su estado, tus ofertas por decidir.'],
+    it: ['Preferiti su iPhone: una persona, una riga', 'L’ultimo in alto, il suo stato, le offerte da decidere.'],
+    de: ['Favoriten auf dem iPhone: eine Person, eine Zeile', 'Der letzte oben, sein Status, offene Angebote.'],
+  },
   'retrait-ouvrir-vinted': {
     en: ['Parcels to pick up: where, the QR', 'No QR received? “Open in Vinted” leads to yours.'],
     es: ['Paquetes por recoger: dónde, el QR', '¿Sin QR? «Abrir en Vinted» lleva al tuyo.'],
