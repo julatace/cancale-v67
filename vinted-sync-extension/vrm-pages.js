@@ -311,9 +311,9 @@
   /* (31 déc., relierpanneau) LE tableau « Relier » (vrm-relier.js) : deux colonnes, comme l'app ; noir #0B0B0D la nuit, accent sarcelle, 44 px. */
   .rl31-o { position: absolute; inset: 0; z-index: 72; }
   .rl31-voile { position: absolute; inset: 0; background: rgb(0 0 0 / .5); }
-  .rl31 { --rl-a: #0D6A6B; --rl-f: var(--n-carte, #FFFFFF); --rl-s: color-mix(in srgb, var(--n-encre) 4%, transparent); position: absolute; top: 24px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; box-sizing: border-box; width: min(960px, calc(100% - 32px)); max-height: calc(100% - 48px); border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 14px; background: var(--rl-f); color: var(--n-encre); box-shadow: 0 16px 48px rgb(0 0 0 / .28); overflow: hidden; }
-  :host([data-theme="sombre"]) .rl31 { --rl-a: #7CC9CE; --rl-f: #0B0B0D; --rl-s: #17171A; }
-  @media (prefers-color-scheme: dark) { :host([data-theme="auto"]) .rl31 { --rl-a: #7CC9CE; --rl-f: #0B0B0D; --rl-s: #17171A; } }
+  .rl31 { --rl-a: #7CC9CE; --rl-f: #0B0B0D; --rl-s: #17171A; position: absolute; top: 24px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; box-sizing: border-box; width: min(960px, calc(100% - 32px)); max-height: calc(100% - 48px); border: 1px solid color-mix(in srgb, var(--n-encre) 14%, transparent); border-radius: 14px; background: var(--rl-f); color: var(--n-encre); box-shadow: 0 16px 48px rgb(0 0 0 / .28); overflow: hidden; }
+  :host([data-theme="clair"]) .rl31 { --rl-a: #0D6A6B; --rl-f: #FFFFFF; --rl-s: #F1F3F6; }
+  @media (prefers-color-scheme: light) { :host([data-theme="auto"]) .rl31 { --rl-a: #0D6A6B; --rl-f: #FFFFFF; --rl-s: #F1F3F6; } }
   .rl31-h { display: flex; align-items: center; gap: 12px; padding: 10px 8px 10px 16px; border-bottom: 1px solid color-mix(in srgb, var(--n-encre) 10%, transparent); }
   .rl31-h > span { flex: 1; min-width: 0; display: grid; } .rl31-h h2 { margin: 0; font: 650 17px/22px var(--n-police, system-ui); } .rl31-h small { font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); }
   .rl31-x { width: 44px; height: 44px; flex: none; font-size: 20px; }
@@ -332,9 +332,10 @@
   .rl31 .vu-btn { min-height: 44px; } .rl31-d { flex: none; }
   .rl31-v { margin: 6px 4px 12px; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); } .rl31 > .rl31-v { padding: 24px 16px; }
   .rl31-f { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid color-mix(in srgb, var(--n-encre) 10%, transparent); }
-  .rl31-q { flex: 1; min-width: 0; margin: 0; font: 500 14px/19px var(--n-police, system-ui); }
-  .rl31-autres { display: flex; align-items: center; min-height: 44px; padding: 0 16px 6px; font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2); text-decoration: none; } .rl31-autres:hover { color: var(--rl-a); }
-  .rl31-ligne { display: flex; align-items: center; gap: 10px; padding: 8px 16px 12px; font: 600 13px/18px var(--n-police, system-ui); color: #0D6A6B; } :host([data-theme="sombre"]) .rl31-ligne { color: #7CC9CE; }
+  .rl31-q { flex: 1 1 auto; min-width: 0; margin: 0; font: 500 14px/19px var(--n-police, system-ui); }
+  .rl31-f > .vu-btn { flex: none !important; width: auto !important; min-width: 88px; }
+  .rl31-autres { display: flex; align-items: center; min-height: 44px; padding: 0 16px 6px; font: 400 12.5px/17px var(--n-police, system-ui); color: var(--n-encre-2) !important; text-decoration: none; } .rl31-autres:hover { color: var(--rl-a) !important; }
+  .rl31-ligne { display: flex; align-items: center; gap: 10px; padding: 8px 16px 12px; font: 600 13px/18px var(--n-police, system-ui); color: #7CC9CE; } :host([data-theme="clair"]) .rl31-ligne { color: #0D6A6B; } @media (prefers-color-scheme: light) { :host([data-theme="auto"]) .rl31-ligne { color: #0D6A6B; } }
   .rl31-e { margin-right: 6px; }
   @media (max-width: 760px) { .rl31 { top: 8px; width: calc(100% - 16px); max-height: calc(100% - 16px); } .rl31-c { grid-template-columns: minmax(0, 1fr); overflow: auto; } .rl31-col { overflow: visible; } .rl31-col + .rl31-col { border-left: 0; border-top: 1px solid color-mix(in srgb, var(--n-encre) 10%, transparent); } }
   :is(#z9, .vx6) .n6:not([data-n6-filtre]) > [data-ann-n] { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
