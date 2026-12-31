@@ -121,20 +121,25 @@ function sonde() {
       if (!SEUL || SEUL === 'F2') {
         const o = await ouvrir(W, { video: VIDEO ? path.join(VIDEO, String(W)) : '' });
         try {
-          await o.pg.goto(URL('journee'), { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7000);
+          await o.pg.goto(URL('journee'), { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(8000);
           const barre = W < 600 ? '[data-n-onglets]' : '[data-n-laterale]';
-          const ids = await o.pg.$$eval(`${barre} [data-nav-entree]`, (l) => [...new Set(l.filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-nav-entree')))]).catch(() => []);
-          const suite = ids.slice(0, 5); const tour = [...suite.slice(1), suite[0], ...suite.slice(1), suite[0]];
+          await o.pg.waitForTimeout(5000);
           await o.s.send('Emulation.setCPUThrottlingRate', { rate: cpu });
-          const temps = [];
-          for (const id of tour) {
+          const temps = [], tour = [];
+          // Chaque toucher vise l'entrée qui SUIT l'entrée allumée dans la barre montrée (le niveau 1, puis celle d'un espace) :
+          // les gestes de quelqu'un qui passe d'onglet en onglet. NB_PASSAGES touchers (défaut 10 : chaque écran vu deux fois).
+          for (let i = 0; i < Number(process.env.NB_PASSAGES || 10); i++) {
+            const id = await o.pg.evaluate((barre) => { const l = [...document.querySelectorAll(`${barre} [data-nav-entree]`)].filter((e) => e.getClientRects().length && !e.closest('[hidden]'));
+              const ids = [...new Set(l.map((e) => e.getAttribute('data-nav-entree')))]; const a = l.find((e) => e.getAttribute('aria-current') === 'page'); const k = a ? ids.indexOf(a.getAttribute('data-nav-entree')) : -1; return ids.length ? ids[(k + 1) % ids.length] : null; }, barre).catch(() => null);
+            if (!id) break;
+            tour.push(id);
             await o.pg.evaluate(() => {
-              const sig = () => [...document.querySelectorAll('.vrm-main [data-attente-ecran]')].filter((e) => e.getClientRects().length && !e.closest('[hidden],[data-ecran-cache]')).map((e) => e.getAttribute('data-attente-ecran')).join(',') + '|' + ((document.querySelector('.vrm-main h1') || {}).textContent || '');
+              const sig = () => [...document.querySelectorAll('.vrm-main [data-attente-ecran]')].filter((e) => e.getClientRects().length && !e.closest('[hidden],[data-ecran-cache]')).map((e) => e.getAttribute('data-attente-ecran')).join(',') + '|' + ((document.querySelector('.vrm-main h1') || {}).textContent || '') + '|' + [...document.querySelectorAll('[data-apercu-instant]')].map((e) => e.getAttribute('data-apercu-instant')).join(',');
               const S = window.__pa = { t0: null, ms: null, avant: sig() };
-              addEventListener('pointerdown', (e) => { if (S.t0 == null) { S.t0 = e.timeStamp; const f = () => { if (sig() !== S.avant) { S.ms = performance.now() - S.t0; return; } if (performance.now() - S.t0 < 4000) requestAnimationFrame(f); }; requestAnimationFrame(f); } }, { capture: true, once: true });
+              addEventListener('pointerdown', (e) => { if (S.t0 == null) { S.t0 = e.timeStamp; const f = () => { if (sig() !== S.avant) { S.ms = performance.now() - S.t0; return; } if (performance.now() - S.t0 < 6000) requestAnimationFrame(f); }; requestAnimationFrame(f); } }, { capture: true, once: true });
             });
             await o.pg.locator(`${barre} [data-nav-entree="${id}"]`).first().click({ timeout: 5000 }).catch(() => {});
-            await o.pg.waitForTimeout(2500);
+            await o.pg.waitForTimeout(3000);
             const ms = await o.pg.evaluate(() => window.__pa && window.__pa.ms);
             temps.push(ms == null ? null : Math.round(ms));
           }

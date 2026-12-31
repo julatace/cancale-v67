@@ -1254,6 +1254,7 @@ function prechargerOnglets(apresGeste) {
   // (24 déc., lot comptes-confiance) Économiseur de données du téléphone : aucun écran téléchargé d'avance (src/economieDonnees.js).
   if (economiseDonnees()) return;
   _ongletsPrecharges = true;
+  chargerApercu();   // (30 déc., v18-fluide) l'aperçu instantané des écrans (src/apercuInstant.js), après le premier geste
   const liste = [ARegler, VentesNatif, AchatsTableau, RetoursVentes, AnnoncesEgaliteLazy, RetraitsPoints, RienARetirer, ComptaPro, FilsTous];   // (22 nov.) + « À régler » (en tête de Ventes, Achats, Annonces)
   const repos = (f) => { try { (window.requestIdleCallback || ((g) => setTimeout(g, 200)))(f, { timeout: 4000 }); } catch (_) { setTimeout(f, 200); } };
   // (10 déc., quatre cases — budget-vitesse) Ventes s'ouvre sur « En cours » : le tableau et la liste de Terminées · Annulées ·
@@ -1280,6 +1281,12 @@ const MORCEAUX_ENTREE = {
   settings: () => [SettingsScreen], messages: () => [FilsTous], cat_msg: () => [FilsTous],
 };
 const _entreesDemandees = new Set();
+// L'aperçu instantané de l'écran visé (src/apercuInstant.js) : son petit morceau part au premier survol ou toucher d'une entrée,
+// jamais à l'ouverture ; pas encore là au toucher ⇒ rien (l'écran arrive comme avant).
+let _apercu = null, _apercuDemande = false;
+function chargerApercu() { if (_apercuDemande) return; _apercuDemande = true; import('./apercuInstant.js').then((m) => { _apercu = m; }, () => { _apercuDemande = false; }); }
+function poserApercuEcran(tab, site) { try { if (_apercu && tab && NAV_TACHE.montre && NAV_TACHE.montre !== tab) _apercu.poserApercu(tab, site); } catch (_) {} }
+function retirerApercuEcran() { try { if (_apercu) _apercu.retirerApercu(); } catch (_) {} }
 function prechargerEntree(cle) {
   if (!cle || _entreesDemandees.has(cle) || !MORCEAUX_ENTREE[cle]) return;
   if (economiseDonnees()) return;
@@ -1287,7 +1294,7 @@ function prechargerEntree(cle) {
   for (const c of MORCEAUX_ENTREE[cle]()) { try { if (c && c.prechargerSansStyle) c.prechargerSansStyle(); else if (c && c.precharger) c.precharger(); } catch (_) {} }
 }
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  const viser = (e) => { try { const el = e.target && e.target.closest ? e.target.closest('[data-nav-entree]') : null; if (el) prechargerEntree(el.getAttribute('data-nav-entree')); } catch (_) {} };
+  const viser = (e) => { try { const el = e.target && e.target.closest ? e.target.closest('[data-nav-entree]') : null; if (el) { prechargerEntree(el.getAttribute('data-nav-entree')); chargerApercu(); } } catch (_) {} };
   document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') viser(e); }, { capture: true, passive: true });
   for (const g of ['touchstart', 'pointerdown', 'focusin']) document.addEventListener(g, viser, { capture: true, passive: true });
 }
@@ -19145,15 +19152,16 @@ const NAV_TACHE = { jeton: 0, filet: 0, montre: '', demande: '' };
 // (30 déc., banc iphone-reprise B6) Le filet ne rejoue QUE la demande qui n'a jamais abouti : l'écran demandé une fois validé
 // (`montre`), la demande est close (`fermerDemandeEcran`) ; une navigation plus récente (l'onglet de la barre, `allerA`) l'annule.
 // Avant : E-mails ouvert du Menu, puis « Aujourd'hui » touché moins de 2 s après ⇒ Ma journée, puis E-mails rouvert par le filet.
-function fermerDemandeEcran() { ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet); NAV_TACHE.demande = ''; }
+function fermerDemandeEcran() { ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet); NAV_TACHE.demande = ''; retirerApercuEcran(); }
 function apresLImage(faire) {
   let fait = false; const partir = () => { if (!fait) { fait = true; faire(); } };
   try { requestAnimationFrame(() => setTimeout(partir, 0)); } catch (_) { partir(); return; }
   // Une image en retard n'est pas une image qui ne viendra pas : l'écran ne passe devant elle qu'onglet caché, ou après 700 ms.
   setTimeout(() => { let cache = false; try { cache = document.hidden; } catch (_) {} if (cache) partir(); else setTimeout(partir, 580); }, 120);
 }
-function demanderEcran(tab, faire) {
+function demanderEcran(tab, faire, site = '') {
   const jeton = ++NAV_TACHE.jeton; clearTimeout(NAV_TACHE.filet); NAV_TACHE.demande = tab;
+  poserApercuEcran(tab, site);   // (30 déc., v18-fluide) la forme de l'écran visé, dans l'image du toucher
   noterNavigationSimple(tab);
   // (29 déc., barre-achats A9) L'ENTRÉE D'HISTORIQUE EST POSÉE AU TOUCHER, pas au rendu : l'écran arrive après l'image (jusqu'à 700 ms) puis en
   // tâche interruptible ; un « retour » touché entre-temps retombait sur l'écran d'avant SANS entrée à retirer, puis l'écran demandé
@@ -20287,7 +20295,7 @@ function BarreCoqueMenu() { return null; }
 // (le retour du navigateur quand l'espace a été empilé depuis le niveau 1, sinon le dernier écran du niveau 1), ouvrir son « Plus ».
 // La barre du bas, la colonne de l'ordinateur et la tête de l'espace appellent les MÊMES gestes (une source).
 const NAV_ESPACE = { aller: null, retour: null, plus: null };
-const allerEspace = (site, onglet) => { if (NAV_ESPACE.aller) NAV_ESPACE.aller(site, onglet, demanderEcran); };   // SON toucher : l'image d'abord (`demanderEcran`)
+const allerEspace = (site, onglet) => { if (NAV_ESPACE.aller) NAV_ESPACE.aller(site, onglet, (tab, faire) => demanderEcran(tab, faire, site)); };   // SON toucher : l'image d'abord (`demanderEcran`)
 const retourNiveau1 = () => { if (NAV_ESPACE.retour) NAV_ESPACE.retour(); };
 // L'icône d'un site au niveau 1 (maquette validée : le sac pour Vinted, la vitrine pour eBay) ; sa pastille de couleur à côté du nom.
 const ICONE_SITE = { vinted: 'bag', ebay: 'shop', leboncoin: 'tag', vestiaire: 'cintre' };
@@ -20349,7 +20357,7 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
   // Maintenant le toucher allume l'onglet (mise à jour urgente, peinte), et l'écran est demandé juste APRÈS cette image
   // (rAF puis tâche : la tâche suivante court après la peinture) ; 120 ms au plus si aucune image ne vient (onglet caché).
   // Un second toucher pendant ce délai remplace le premier (le jeton) — rien d'autre ne change : le même `setTab`, le même filet.
-  const allerA=(id)=>{ fermerDemandeEcran(); noterNavigationSimple(id); const jeton=++attenteOngletRef.current; setVise(id); try{ window.__vrmTransitionOnglet={ id, t: Date.now() }; }catch(_){} noterSuspens('transition-partie', id);
+  const allerA=(id)=>{ fermerDemandeEcran(); noterNavigationSimple(id); poserApercuEcran(id); const jeton=++attenteOngletRef.current; setVise(id); try{ window.__vrmTransitionOnglet={ id, t: Date.now() }; }catch(_){} noterSuspens('transition-partie', id);
     let parti=false;
     const partir=()=>{ if(parti) return; parti=true; if(attenteOngletRef.current!==jeton) return; attenteOngletRef.current=0;
       demarrer(()=>setTab(id));
@@ -33439,7 +33447,7 @@ function AppCoeur() {
   // (`redirigerOnglet`, src/navigationTache.js). Même onglet ⇒ seule la section
   // (ou le filtre) change.
   const tabCourant=React.useRef(tab); tabCourant.current=tab;
-  React.useLayoutEffect(()=>{ NAV_TACHE.montre=tab; if(NAV_TACHE.demande && NAV_TACHE.demande===tab){ NAV_TACHE.demande=''; clearTimeout(NAV_TACHE.filet); } },[tab]);   // l'écran VALIDÉ (jamais celui d'un rendu abandonné) : le filet de `demanderEcran`
+  React.useLayoutEffect(()=>{ NAV_TACHE.montre=tab; retirerApercuEcran(); if(NAV_TACHE.demande && NAV_TACHE.demande===tab){ NAV_TACHE.demande=''; clearTimeout(NAV_TACHE.filet); } },[tab]);   // l'écran VALIDÉ (jamais celui d'un rendu abandonné) : le filet de `demanderEcran`
   // (28 déc., vitesse-reseau — Julien : « beaucoup trop lent ») CHANGER D'ÉCRAN N'EST PAS « ACTUALISER ». Le toucher de la barre vide le partage
   // (`finFond`) ; l'écran qui s'ouvre relisait alors tout ce qu'il venait de lire il y a quelques secondes (banc reseau-onglets). Pendant 8 s après
   // le changement validé, une lecture identique RÉUSSIE de moins de 30 s sert (src/lecturesPartagees.js `fondPendant`) : une écriture, un signal
