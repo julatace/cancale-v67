@@ -136,5 +136,8 @@ export const DRAPEAUX = [ { "m": "d1", "a": ".vrm-main", "s": ".vrm-sel-barre" }
  { "m": "d134", "a": ".n-groupe", "s": ".n-os" },
  { "m": "d135", "a": ".vrm-main", "s": "[data-scan-retrouver-bouton=\"achats\"]" },
  { "m": "d136", "a": "[data-achats-morceau=\"vinted\"]", "s": ".vrm-achats[data-achats-attente-ordi]" },
- { "m": "d137", "a": ".n-ar-texte", "s": "[data-ar-filigrane]" }
+ { "m": "d137", "a": ".n-ar-texte", "s": "[data-ar-filigrane]" },
+ { "m": "d138", "a": ".n-rp-qr", "s": ">img:not([data-vu])" },
+ { "m": "d139", "a": ".n-v4-journee", "s": ">.n-v4-pp [data-ms-lecture]" },
+ { "m": "d140", "a": "[data-fillbuy-feuille]>.vrm-feuille>div:last-child>div", "s": "[data-fillbuy]" }
 ];

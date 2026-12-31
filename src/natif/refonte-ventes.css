@@ -306,7 +306,9 @@
   [data-fillbuy-feuille] .vrm-avancement { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; box-shadow: none !important; margin-right: 8px !important; font-size: 13px !important; }
   [data-fillbuy-feuille] > .vrm-feuille > div:last-child { padding: 14px 20px 20px !important; }
   [data-fillbuy-feuille] > .vrm-feuille > div:last-child > div:has([data-fillbuy]) { background: transparent !important; border: 0 !important; border-inline: 1px solid var(--ro-filet) !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; margin: 0 !important; padding: 8px 14px !important; }
-  [data-fillbuy-feuille] > .vrm-feuille > div:last-child > div:has([data-fillbuy]):nth-child(1 of :has([data-fillbuy])) { border-top: 1px solid var(--ro-filet) !important; border-radius: 12px 12px 0 0 !important; }
+  /* (31 déc., vitesse ressentie) `div:has([data-fillbuy]):nth-child(1 of :has([data-fillbuy]))` en drapeau (src/drapeauxRacine.js `d140`, même
+     spécificité) : le `:nth-child(… of :has())` restylait la page à CHAQUE insertion, sur tous les écrans (~150 ms à 1512, CPU ×1). */
+  [data-fillbuy-feuille] > .vrm-feuille > div:last-child > div[data-vrm-d140]:nth-child(1 of [data-vrm-d140]) { border-top: 1px solid var(--ro-filet) !important; border-radius: 12px 12px 0 0 !important; }
   [data-fillbuy-feuille] > .vrm-feuille > div:last-child > div:has([data-fillbuy]):last-child { border-radius: 0 0 12px 12px !important; }
   [data-fillbuy-feuille] div:has(> input[data-fillbuy]) { background: transparent !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; box-shadow: none !important; padding: 3px 10px !important; }
   [data-fillbuy-feuille] input[data-fillbuy] { background: transparent !important; border: 0 !important; box-shadow: none !important; font-size: 13.5px !important; }

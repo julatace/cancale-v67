@@ -60,6 +60,11 @@ const MEMO = (id) => 'vrm_tableau_' + id;
 const lireMemo = (id) => { try { const v = JSON.parse(localStorage.getItem(MEMO(id)) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
 const ecrireMemo = (id, v) => { try { localStorage.setItem(MEMO(id), JSON.stringify(v)); } catch (_) { /* navigation privée : rien gardé */ } };
 const sansAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// (31 déc., vitesse ressentie) Le texte d'une ligne, sans accents, se calcule une fois par texte (pas à chaque lettre tapée) :
+// mesuré 123 ms de recherche pour « samba 42 » sur 3 000 ventes à 1512, CPU ×1 — chaque lettre renormalisait chaque ligne.
+// Même texte ⇒ même réponse ; la mémoire est bornée (vidée au-delà de 30 000 textes).
+const TEXTES_NUS = new Map();
+const texteNu = (t) => { if (typeof t !== 'string') return sansAccent(t); let v = TEXTES_NUS.get(t); if (v === undefined) { if (TEXTES_NUS.size > 30000) TEXTES_NUS.clear(); v = sansAccent(t); TEXTES_NUS.set(t, v); } return v; };
 // (28 déc., vitesse-listes) LE MÊME ORDRE que `a.localeCompare(b, 'fr', { numeric: true })`, sans refaire un comparateur à chaque
 // comparaison : trier 1 500 ventes par titre en appelait ~16 000 (chacun reconstruit les règles du français). Un seul, gardé.
 let _collateur = null;
@@ -283,7 +288,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // (28 déc., vitesse-listes) Recherche et filtre ne se refont que si la liste, le texte cherché ou les statuts changent (un menu
   // ouvert, une case cochée ne relisent plus les 1 500 lignes). Mêmes règles, mêmes lignes.
   const cherchees = React.useMemo(() => { const mots = sansAccent(q).split(/\s+/).filter(Boolean);
-    return mots.length ? liste.filter((l) => { const t = sansAccent(l.texte != null ? l.texte : [l.titre, l.sous].join(' ')); return mots.every((m) => t.includes(m)); }) : liste; }, [liste, q]);
+    return mots.length ? liste.filter((l) => { const t = texteNu(l.texte != null ? l.texte : [l.titre, l.sous].join(' ')); return mots.every((m) => t.includes(m)); }) : liste; }, [liste, q]);
   const comptes = React.useMemo(() => { const c = {}; for (const s of statuts) c[s.cle] = 0; for (const l of cherchees) if (l.statut in c) c[l.statut] += 1; return c; }, [cherchees, statuts]);
   const filtrees = React.useMemo(() => (statutsSel.size ? cherchees.filter((l) => statutsSel.has(l.statut)) : cherchees), [cherchees, statutsSel]);
   const colTri = tri ? colonnes.find((c) => c.cle === tri.cle) : null;
