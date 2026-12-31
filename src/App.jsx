@@ -29663,7 +29663,7 @@ const beneficePeriode = ({ jours, compta, ligneUrssaf, taux: tauxDit, periode, m
       return { cle, site: i < 0 ? 'Vinted' : cle.slice(0, i), compte: i < 0 ? cle : cle.slice(i + 1), n: r.n, nCout: r.nCout, ca: r.ca, caCouv: r.caCouvert, net, complet: r.nCout === r.n };
     }).filter((x) => x.n > 0).sort((a2, b2) => b2.ca - a2.ca || String(a2.cle).localeCompare(String(b2.cle)));
   })();
-  return { ...v, parSite: beneficeParSite(v, taux, urssaf), parCompte, libelle: auJour ? 'aujourd’hui' : libellePeriodeCa(de, periode), charges: Math.round(charges * 100) / 100, caDecl, cotis, netFinal, netConnu, raison, toutes, depenses: depensesEtat(compta), sansCotis: !urssaf, chargesAuMois: auJour && !(depJour && depJour.n > 0), depensesJour: depJour ? depJour.n : null };
+  return { ...v, parSite: beneficeParSite(v, taux, urssaf), parCompte, libelle: auJour ? 'aujourd’hui' : libellePeriodeCa(de, periode), charges: Math.round(charges * 100) / 100, caDecl, cotis, netFinal, netConnu, raison, toutes, depenses: depensesEtat(compta), sansCotis: !urssaf, ...(taux !== tauxDit ? { tauxCotis: Math.round(taux * 10) / 10 } : {}), chargesAuMois: auJour && !(depJour && depJour.n > 0), depensesJour: depJour ? depJour.n : null };
 };
 // (20 oct.) UNE lecture du bénéfice pour DEUX écrans (§11) : la carte de
 // Comptabilité et celle de Ma journée passent par ce crochet — mêmes entrées

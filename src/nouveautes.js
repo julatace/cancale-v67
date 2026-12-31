@@ -43,9 +43,6 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (31 déc., cotisations 2027 — Julien : « Vinted va prélever automatiquement à la source les cotisations sociales ») Argent → Déclarer : prélevé, reste à déclarer.
   { id: 'cotisations-prelevees-2027', date: '2027-01-01', titre: 'Vinted Pro prélève tes cotisations dès janvier', phrase: 'VRM te dit ce qui est prélevé et ce qui reste.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-precompte]' },
-  // (30 déc., lot studiofix — Julien : « quand je fais créer une nouvelle annonce, ça me ramène encore sur la dernière fois ») La feuille
-  // part toujours vide ; l'annonce commencée est proposée en une ligne (« Reprendre » · « Nouvelle »).
-  { id: 'creer-annonce-vide', date: '2026-12-30', titre: 'Nouvelle annonce : toujours une page vide', phrase: 'L’annonce commencée se reprend d’un toucher, si tu veux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (31 déc., v18-retrait — Julien : « juste le code… je ne savais pas où aller, pas de QR ») La carte à retirer : transporteur et article du colis réuni ; sinon « Transporteur pas su » et « Ouvrir dans Vinted ».
   { id: 'retrait-ouvrir-vinted', date: '2026-12-31', titre: 'Colis à retirer : où aller, le QR', phrase: 'Sans QR reçu, « Ouvrir dans Vinted » mène au tien.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-ouvrir-vinted]' },
   // (31 déc., v18-mails-app — Julien : « les mails peuvent être dans l'app pour tout le monde et pas dans l'extension ») L'onglet E-mails
@@ -57,6 +54,9 @@ export const NOUVEAUTES = Object.freeze([
   // dans Bien démarrer, le tuto aux libellés exacts (docs/passation/2026-12-30-lancement-structure.md).
   // (31 déc., stats-simples — Julien : « des statistiques simples… tous les comptes, c'est bien global ») La tête de Statistiques.
   { id: 'stats-coup-doeil', date: '2026-12-31', titre: 'Tous tes comptes, en un coup d’œil', phrase: 'Récupéré, à retirer, en route, argent qui arrive, stock.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-cg]' },
+  // (30 déc., lot studiofix — Julien : « quand je fais créer une nouvelle annonce, ça me ramène encore sur la dernière fois ») La feuille
+  // part toujours vide ; l'annonce commencée est proposée en une ligne (« Reprendre » · « Nouvelle »).
+  { id: 'creer-annonce-vide', date: '2026-12-30', titre: 'Nouvelle annonce : toujours une page vide', phrase: 'L’annonce commencée se reprend d’un toucher, si tu veux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'parametres-emails-lancement', date: '2026-12-30', titre: 'Paramètres : les e-mails ont leur place', phrase: 'Ta boîte, ton adresse VRM, au même endroit.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-categorie-ouvrir="emails"]' },
   { id: 'vinted-pro-parcours', date: '2026-12-30', titre: 'Vinted Pro : quatre étapes guidées', phrase: 'Pays, statut, compte, factures : un toucher chacune.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-reglage-vinted-pro]' },
   // (30 déc., v18-facture — Julien : « pour la facture, c'est top ») Le PDF de la facture au logo VRM : bandeau noir, vendeur

@@ -47,4 +47,6 @@ export default {
   "upc.cumulEstime": "Stimato, non ancora letto",
   "upc.pm.attente": "Account pro: prima dei contributi che Vinted tratterrà.",
   "upc.pm.dispo": "Account pro: contributi già trattenuti da Vinted.",
+  "upc.v.preleve": "Trattenuto da Vinted ({t}%)",
+  "upc.v.verse": "Versato sul tuo saldo",
 };

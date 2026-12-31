@@ -13,12 +13,24 @@ import { lireProfilsComptes } from './lectureProfils.js';
 import { MarqueSite } from './plateformes/MarqueSite.jsx';
 import { tr, localeCourante } from './i18n/index.js';
 import { CLE_COMPTES_PRO, caEntrepriseDuMois } from './comptesEntreprise.js';   // (22 déc.) les comptes pro reliés à SON entreprise
-import { CLE_RELEVE_PRECOMPTE, CLE_RETENUES, DEBUT_PRECOMPTE, PLATEFORMES_PRECOMPTE, typesEbayDuRegistre, lireReleve, poserReleve, retirerReleve, partageMois, statsPrecompte, poserRetenue, etatRetenue, precompteCommence, moisAParis } from './urssafPrecompte.js';
+import { CLE_RELEVE_PRECOMPTE, CLE_RETENUES, DEBUT_PRECOMPTE, PLATEFORMES_PRECOMPTE, typesEbayDuRegistre, lireReleve, poserReleve, retirerReleve, partageMois, statsPrecompte, poserRetenue, etatRetenue, retenueDeVente, precompteCommence, moisAParis } from './urssafPrecompte.js';
 
 const lireBrut = () => { const v = load(CLE_RELEVE_PRECOMPTE, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
 
 // Les comptes eBay (types LUS) et le relevé recopié — une lecture, pour la carte, la prévision et le registre.
 const lireRetenues = () => { const v = load(CLE_RETENUES, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
+// Sur UNE vente Vinted versée depuis 2027 : ce que Vinted a prélevé et ce qui arrive sur le solde. LU, ou « estimé » sur SA réponse ; sinon rien.
+export function RetenueVente({ prix, tx, uid, versements }) {
+  const verse = versements && tx != null ? versements[String(tx)] : null, t = verse ? Date.parse(verse) : NaN, ym = Number.isFinite(t) ? moisAParis(t) : '';
+  if (prix == null || !ym || ym < DEBUT_PRECOMPTE.Vinted) return null;
+  const lus = versements.__vrmRetenues, r = retenueDeVente({ prixC: Math.round(Number(prix) * 100), ym, plateforme: 'Vinted', lu: lus instanceof Map ? lus.get(String(tx)) || null : null, etat: etatRetenue(load(CLE_RETENUES, null), 'Vinted', uid == null ? null : String(uid), ym), tauxDefaut: tauxUrssaf(ym) });
+  if (!r || r.cotC == null) return null;
+  const e = r.source === 'estime' ? '≈ ' : '';
+  return <>
+    <div className="vrm-recap-ligne" data-retenue-vente={r.cotC} data-retenue-source={r.source}><dt>{tr('upc.v.preleve', { t: tauxTxt(r.taux) })}{e ? ` · ${tr('upc.estime')}` : ''}</dt><dd>{e}{eur(r.cotC)}</dd></div>
+    <div className="vrm-recap-ligne" data-retenue-net={r.netC}><dt>{tr('upc.v.verse')}</dt><dd>{e}{eur(r.netC)}</dd></div>
+  </>;
+}
 export function usePrecompte() {
   const comptes = useComptesEbay();
   const typesVinted = useTypesVinted();   // (22 déc., Vinted comme eBay) le type LU de chaque compte Vinted (src/comptePro.js)

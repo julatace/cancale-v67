@@ -27,7 +27,7 @@ import { contexteGestion, planifierGestion, reprendreGestion } from '../gestionE
 import { argentPerime, useComptesEbay, useTypesVinted, paysFiscal, clesVenteStats, compteEcarte as compteEcarteCg } from '../App.jsx';
 import { comptesHorsTotauxLus } from '../rolesComptes.js';   // (31 déc., stats-simples) les comptes des totaux, la règle de Statistiques
 import { lireSupprimes } from '../comptesSupprimes.js';
-import { usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) précompte eBay (comptes pro)
+import { usePrecompte, RetenueVente } from '../UrssafPrecompte.jsx';   // (22 déc.) précompte eBay (comptes pro)
 import { partageMois, entreeDeLignes, precompteDeDeclaration, montantAComparer , typesEbayDuRegistre } from '../urssafPrecompte.js';
 import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
 import { ModaleAccessible } from '../natif/modaleAccessible.js';
@@ -29807,6 +29807,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   {st !== 'cancelled' ? <BarreCoutVente c={cv}/> : null}
                   <dl>
                     <div className="vrm-recap-ligne"><dt>{tr('ventes.prixVente')}</dt><dd data-prix-vente={sell!=null?Math.round(sell*100):undefined}>{sell==null ? '—' : autreDevise ? `${String(sell).replace('.',',')} ${cur(devise)}` : eurosRecap(sell)}</dd></div>
+                    {/* (31 déc., cotisations 2027) prélevé par Vinted, versé sur le solde : à côté du prix, jamais retiré du net de la vente. */}
+                    {st === 'completed' && !autreDevise ? <RetenueVente prix={sell} tx={o.transaction_id} uid={o._acc && o._acc.vinted_user_id} versements={versements}/> : null}
                     {fraisConnus != null ? <span hidden data-recap-frais={fraisConnus.toFixed(2)}/> : null}
                     {st !== 'cancelled' && !autreDevise ? ['commission', 'boost'].map((k) => <LigneCoutReel key={k} l={ligneCr(k)} site="Vinted"/>) : null}
                     {st !== 'cancelled' && !autreDevise ? <div className="vrm-recap-ligne" data-cr-ligne="emballage" data-cr-src={(ligneCr('emballage') || {}).src || ''} data-recap-emballage={cv.emballage != null ? String(cv.emballage) : cv.emballageSaisi ? 'illisible' : 'non-saisi'}><dt><PointCout cle="emballage"/><span className="vrm-cr-lib">{tr('ventes.emballage')}{cv.emballageForfait ? <small>{tr('cr.src.forfait')}</small> : null}</span></dt><dd>{cv.emballage != null ? eurosRecap(-cv.emballage / 100) : (hidden || cv.emballageSaisi) ? '—' : <SaisieEmballage onSaisir={v=>setSaleOverride(o.transaction_id,{emballage:v})}/>}</dd></div> : null}

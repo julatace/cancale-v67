@@ -47,4 +47,6 @@ export default {
   "upc.cumulEstime": "Geschätzt, noch nicht gelesen",
   "upc.pm.attente": "Pro-Konto: vor den Beiträgen, die Vinted einbehält.",
   "upc.pm.dispo": "Pro-Konto: Beiträge schon von Vinted einbehalten.",
+  "upc.v.preleve": "Von Vinted einbehalten ({t} %)",
+  "upc.v.verse": "Auf dein Guthaben gezahlt",
 };
