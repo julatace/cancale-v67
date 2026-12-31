@@ -20263,8 +20263,8 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     // tête des onglets v4 au téléphone : cette tuile ouvrait encore la feuille « Préparer mes photos » d'avant l'atelier (9 déc.),
     // et le studio n'avait AUCUNE entrée à 390. La feuille reste joignable (Annonces → « ⋯ » → Préparer photos). Banc studio-photo.
     const photosMenuV4 = { ...preparer, libelle: tr('v4.menu.photos'), onChoisir: () => ouvrirAtelierVente({}),   /* (23 déc.) le Studio d'abord, l'appareil sur SON geste */ attrs: { ...preparer.attrs, 'data-atv-ouvrir': '', 'data-menu-studio': '' } };
-    // ⚠️⚠️ (31 déc., Julien : « le menu, il faut mieux trier, mieux ranger » ; « Brancher VRM, enlève ça, c'est horrible ») QUATRE GROUPES DE
-    // TROIS, par intention : Vendre · Gérer · VRM travaille · Aide et comptes. 14 tuiles ⇒ 12. « Brancher VRM » n'est plus au Menu : son
+    // ⚠️⚠️ (31 déc., Julien : « le menu, il faut mieux trier, mieux ranger » ; « Brancher VRM, enlève ça, c'est horrible ») QUATRE GROUPES,
+    // par intention, toujours par deux (la grille a deux colonnes : aucun trou) : Vendre · Gérer · VRM travaille · Aide et comptes. 14 tuiles ⇒ 12. « Brancher VRM » n'est plus au Menu : son
     // écran reste joint par « Mes sites », les Premiers pas, le voyant de l'extension et chaque bouton « Connecter » (?tab=extension) ;
     // les deux scanners sont derrière UNE tuile (src/navigation/ChoixMenu.jsx), comme les favoris quand il vend sur Vinted ET eBay.
     void ext;
@@ -20273,13 +20273,13 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
       onChoisir: () => ouvrirChoixMenu('scanner', [{ cle: 'colis', titre: tr('menu.scanner.colis'), sous: tr('menu.scanner.colis.sous'), icone: scannerColis.icone, faire: scannerColis.onChoisir, attrs: scannerColis.attrs },
         { cle: 'photo', titre: tr('menu.scanner.photo'), sous: tr('menu.scanner.photo.sous'), icone: scannerFiligrane.icone, faire: scannerFiligrane.onChoisir, attrs: scannerFiligrane.attrs }]) };
     const v4 = [
-      { titre: tr('menu.groupe.vendre'), cle: 'vendre', tuiles: [photosMenuV4, publications, favoris].filter(Boolean) },
-      { titre: tr('menu.groupe.gerer'), cle: 'gestion', tuiles: [vus.has('garage') || tab === 'garage' ? tuile('garage') : null, tuile('emails'), scanner].filter(Boolean) },
+      { titre: tr('menu.groupe.vendre'), cle: 'vendre', tuiles: [photosMenuV4, publications, favoris, scanner].filter(Boolean) },
+      { titre: tr('menu.groupe.gerer'), cle: 'gestion', tuiles: [vus.has('garage') || tab === 'garage' ? tuile('garage') : null, tuile('emails')].filter(Boolean) },
       { titre: tr('menu.groupe.auto'), cle: 'auto', tuiles: [
-        { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }, journalIa,
-        dist ? { ...dist, libelle: tr('v4.menu.adistance'), icone: <Icon name="ordi" size={taille}/> } : null].filter(Boolean) },
+        { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }, journalIa].filter(Boolean) },
       { titre: tr('menu.groupe.aideComptes'), cle: 'aide', tuiles: [mesSites,
         { cle: 'question', libelle: tr('question.tuile'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },   // (15 déc., revue-parfaite-c) un mot : « Une question ? » passait à la ligne dans la tuile à 390
+        dist ? { ...dist, libelle: tr('v4.menu.adistance'), icone: <Icon name="ordi" size={taille}/> } : null,
         vus.has('communaute') || tab === 'communaute' ? tuile('communaute') : null].filter(Boolean) },
     ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
     const deja = new Set(v4.flatMap((g) => g.tuiles.filter(Boolean).map((t) => t.cle)));

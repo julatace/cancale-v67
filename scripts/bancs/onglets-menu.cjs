@@ -108,9 +108,9 @@ async function telephone(nav, b, sombre, erreursTout) {
     return { cles: tuiles.map((x) => x.getAttribute('data-n-plus-entree')), groupes: [...m.querySelectorAll('[data-n-menu-groupe]')].map((g) => g.getAttribute('data-n-menu-groupe')),
       carte: !!m.querySelector('.n-carte-compte'), petites: tuiles.filter((x) => x.getBoundingClientRect().height < 56).length, cols: cols.size, deborde, coupes, docDeborde: document.documentElement.scrollWidth > innerWidth + 1 };
   });
-  // (31 déc., Julien : « mieux trier, mieux ranger » ; « Brancher VRM, enlève ça ») QUATRE GROUPES de trois : Vendre · Gérer · VRM travaille
+  // (31 déc., Julien : « mieux trier, mieux ranger » ; « Brancher VRM, enlève ça ») QUATRE GROUPES : Vendre · Gérer · VRM travaille
   // pour toi · Aide et comptes ; « Brancher VRM » n'y est plus, les deux scanners sont UNE tuile.
-  const CLES_V4 = ['preparer-photos', 'publications', 'favoris-ext', 'garage', 'emails', 'scanner', 'automatisations-ext', 'ia', 'adistance', 'messites', 'question', 'communaute'];
+  const CLES_V4 = ['preparer-photos', 'publications', 'favoris-ext', 'scanner', 'garage', 'emails', 'automatisations-ext', 'ia', 'messites', 'question', 'adistance', 'communaute'];
   dit(o4 && o4.carte && o4.groupes.join(',') === 'vendre,gestion,auto,aide' && JSON.stringify(o4.cles) === JSON.stringify(CLES_V4) && o4.cols === 3 && !o4.petites && !o4.deborde && !o4.docDeborde && !o4.coupes.length,
     `O4 ${t} : Menu = carte du compte + Vendre · Gérer · VRM travaille · Aide et comptes, trois colonnes, tuiles ≥ 56, rien ne déborde ni n’est coupé`, o4);
   if (!sombre) await pg.screenshot({ path: path.join(SHOTS, '390-menu.png') }); else await pg.screenshot({ path: path.join(SHOTS, '390-menu-sombre.png') });

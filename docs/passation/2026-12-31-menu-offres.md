@@ -19,8 +19,9 @@ Une offre qui se ferme efface une fois les copies d'écran prises avant (`efface
 Hors ligne, l'offre rangée porte maintenant le plan et les droits : un abonné Pro garde ses chiffres.
 
 ## 2. Menu
-Téléphone : quatre groupes — Vendre (Photos, Publications, Favoris) · Gérer (Stock, E-mails, Scanner) · VRM travaille pour toi
-(Automatisations, L'IA, À distance) · Aide et comptes (Mes sites, Questions, Communauté). « Scanner » propose colis ou photo.
+Téléphone : quatre groupes — Vendre (Photos, Publications, Favoris, Scanner) · Gérer (Stock, E-mails) · VRM travaille pour toi
+(Automatisations, L'IA) · Aide et comptes (Mes sites, Questions, À distance, Communauté). En tête : le compte, puis une carte
+(chercher, notifications), puis l'état de l'extension. « Scanner » propose colis ou photo.
 « Brancher VRM » n'est plus dans aucun menu ; son écran reste joint par Mes sites, Premiers pas, le voyant de l'extension et `?tab=extension`.
 
 ## 3. Favoris
