@@ -144,9 +144,12 @@ html:root:root:root:root:root:root:root:root body .dm .dm-pied .n-bouton[data-pn
 .dm .dm-pas-fait { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px; color: var(--n-encre); }
 .dm .dm-pas-fait b { font: 600 15px/20px var(--n-police, system-ui); }
 .dm .dm-pas-fait path { stroke-dasharray: 1; stroke-dashoffset: 0; }
-.dm .dm-pas-fait + .dm-pas { border-top: 0.5px solid var(--n-encre-3); }
+.dm .dm-pas-fait + .dm-pas, .dm .dm-pas-pris .dm-pas + .dm-pas { border-top: 1px solid var(--n-bord); }
+.dm .dm-pas-texte .dm-copier { display: flex; width: fit-content; margin-top: 8px; }
+/* Déjà téléchargé : le geste est dans les étapes, « Télécharger encore » n'est plus le bouton plein. */
+@layer vrm-v3 { html:root:root:root:root:root:root:root:root body .dm .dm-pied .n-bouton[data-pn-plein][data-n-variante="teinte"] { background: transparent !important; color: var(--n-encre) !important; border: 1px solid var(--n-bord-controle, var(--n-bord)) !important; } }
 .dm .dm-copier { display: inline-flex; align-items: center; min-height: 44px; margin: 6px 0 0; padding: 0 14px; border: 1px solid var(--n-bord); border-radius: 10px; background: transparent; color: var(--n-encre); font: 600 14px/18px var(--n-police, system-ui); cursor: pointer; }
-.dm .dm-attend { display: flex; align-items: center; gap: 8px; margin: 14px 16px 0; color: var(--n-encre-2); font: 400 15px/20px var(--n-police, system-ui); }
+.dm .dm-attend { display: flex; align-items: center; gap: 8px; margin: 14px 16px 24px; color: var(--n-encre-2); font: 400 15px/20px var(--n-police, system-ui); }
 @media (prefers-reduced-motion: no-preference) {
   .dm .dm-pas-pris { animation: dm-pas-ouvre 280ms cubic-bezier(.22, 1, .36, 1) both; }
   .dm .dm-pas-fait path { animation: dm-coche 320ms 120ms ease-out both; }
