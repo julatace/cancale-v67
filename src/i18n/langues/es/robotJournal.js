@@ -149,7 +149,7 @@ export default {
   "rj.r.session_vinted": "sesión de Vinted caducada",
   "rj.r.reseau": "Vinted no respondió",
   "rj.r.frein": "VRM espera tras un rechazo de Vinted",
-  "rj.r.bloque": "bloqueado por Vinted (403)",
+  "rj.r.bloque": "Vinted lo rechazó (403), se reanuda solo",
   "rj.r.annonce_absente": "anuncio ya no publicado",
   "rj.r.passu": "motivo desconocido",
   "rj.ui.titre": "El robot de VRM",
