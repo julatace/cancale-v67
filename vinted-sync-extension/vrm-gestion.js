@@ -138,9 +138,12 @@
     if (!p.mois) return B(T('ge_a_declarer'), `<div class="ge-gr">—</div>`);
     const j = p.daysLeft, delai = j <= 0 ? T('ge_auj') : j === 1 ? T('ge_demain') : T('ge_jours', { n: nb(j) });
     const r = (t, v, d, a) => `<li data-ge-v="${a}"><span>${esc(t)}</span><span class="ge-dr"><b>${esc(v)}</b>${d ? ` <small>${esc(d)}</small>` : ''}</span></li>`, nv = c.mois.concat(c.avant || []).filter((m) => p.mois.includes(m.ym)).reduce((x, m) => (m.n == null ? x : x + m.n), 0);
-    const corps = `<div class="ge-ha"><div><small>${esc(T('ge_a_declarer'))}</small><div class="ge-gr" data-ge-ca="${p.ca == null ? '' : p.ca}">${p.ca == null ? '—' : (p.partiel ? `<i>${esc(T('ge_au_moins', { v: '' }).trim())}</i>` : '') + esc(eur(p.ca))}</div></div>${bt('ge_declare', `data-plein data-ge-declarer="${esc(p.mois.filter((m) => !p.declares.includes(m)).join(','))}"${p.enCours || p.ca == null || S.geste ? ' disabled' : ''}${p.enCours ? ` title="${esc(T('ge_des_le', { d: jour(new Date(p.periodEnd).getTime() + 864e5) }))}"` : ''}`, IC.ok)}</div>`
-      + `<ul class="ge-li">${r(T('ge_avant_le'), jour(p.dueDate), delai, 'limite')}${r(T('ge_cotis'), p.apayer == null ? '—' : '≈ ' + eur(p.apayer), pct(p.taux != null ? p.taux : c.taux), 'cotis')}${p.ca == null ? '' : r(T('ge_k_ventes'), nb(nv), '', 'n')}</ul>${p.enCours ? `<small>${esc(T('ge_des_le', { d: jour(new Date(p.periodEnd).getTime() + 864e5) }))}</small>` : ''}` + dit();
-    return B(periode(p.mois), corps);
+    // 31 déc. (refonte « carré ») l'en-tête d'état de la page : « Novembre 2026 à déclarer », l'échéance dessous, « J'ai déclaré » à droite
+    //    (le même bouton) ; la carte garde le montant, les cotisations et les ventes (l'échéance ne se redit pas).
+    S.t31 = `<header class="ux-tete ge-tt31" data-ge-tete="declarer"><div><strong>${esc(T('ge31_a_declarer', { p: periode(p.mois) }))}</strong><span class="ux-s" data-ge-v="limite">${esc(T('ge_avant_le') + ' ' + jour(p.dueDate) + ' · ' + delai)}</span></div>${bt('ge_declare', `data-plein data-ge-declarer="${esc(p.mois.filter((m) => !p.declares.includes(m)).join(','))}"${p.enCours || p.ca == null || S.geste ? ' disabled' : ''}${p.enCours ? ` title="${esc(T('ge_des_le', { d: jour(new Date(p.periodEnd).getTime() + 864e5) }))}"` : ''}`, IC.ok)}</header>`;
+    const corps = `<div class="ge-ha"><div><div class="ge-gr" data-ge-ca="${p.ca == null ? '' : p.ca}">${p.ca == null ? '—' : (p.partiel ? `<i>${esc(T('ge_au_moins', { v: '' }).trim())}</i>` : '') + esc(eur(p.ca))}</div></div></div>`
+      + `<ul class="ge-li">${r(T('ge_cotis'), p.apayer == null ? '—' : '≈ ' + eur(p.apayer), pct(p.taux != null ? p.taux : c.taux), 'cotis')}${p.ca == null ? '' : r(T('ge_k_ventes'), nb(nv), '', 'n')}</ul>${p.enCours ? `<small>${esc(T('ge_des_le', { d: jour(new Date(p.periodEnd).getTime() + 864e5) }))}</small>` : ''}` + dit();
+    return B(T('ge_a_declarer'), corps);
   }
   function declarations(c) {
     const p = c.prevision, L = c.suivi && c.lu ? c.suivi.lignes.filter((l) => l.etat !== 'en_cours' && !(p.mois && l.yms[0] === p.mois[0] && l.etat === 'a_declarer')) : [];
@@ -210,9 +213,9 @@
     if (S.d === undefined) return `<p class="ge-gris" role="status">${esc(T('ge_lecture'))}</p>`;
     if (S.d === null) return bloc(T('pg9_comptabilite'), `<div class="ge-gr" data-ge-pas-lu>—</div><div class="ge-rg"><button type="button" class="ge-bt" data-ge-relire>${esc(T('ge_relire'))}</button></div>`);
     const c = G.modeleCompta({ main: S.d.main, pub: pubDe(), ext: S.d.ext, annee: S.an || null });
-    S.annee = c; const D = declarations(c), A = sansDate(c);
-    if (!c.lu) return calculer() + aDeclarer(c) + documents(c);   // rien de calculé : le geste et le statut, aucun cadre vide
-    return carres(String(c.annee)) + (D ? `<div class="ge-d2">${aDeclarer(c)}${D}</div>` : aDeclarer(c)) + annee(c) + `<div class="ge-d2 ge-l">${cascade(c)}${seuils(c)}</div>` + parMoisEtType(c) + (A ? `<div class="ge-d2">${A}${documents(c)}</div>` : documents(c));
+    S.annee = c; S.t31 = ''; const D = declarations(c), A = sansDate(c), aD = aDeclarer(c);
+    if (!c.lu) return S.t31 + calculer() + aD + documents(c);   // rien de calculé : le geste et le statut, aucun cadre vide
+    return S.t31 + carres(String(c.annee)) + (D ? `<div class="ge-d2">${aD}${D}</div>` : aD) + annee(c) + `<div class="ge-d2 ge-l">${cascade(c)}${seuils(c)}</div>` + parMoisEtType(c) + (A ? `<div class="ge-d2">${A}${documents(c)}</div>` : documents(c));
   }
 
   // ── LES GRAPHIQUES : un grand à gauche, la liste des sujets à droite (son petit dessin, sa valeur) — le choix de Julien pour l'app. ──
