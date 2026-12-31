@@ -39,9 +39,16 @@ const T1 = 'Polaire sherpa moutarde et écru – Femme M';
 const T2 = 'Jean droit bleu brut délavé taille 38 très bon état';
 const TS = 'Veste coupe-vent légère beige à capuche – Homme L';
 const LOT = [{ numero: '237', titre: T1 }, { numero: '273', titre: T2 }];
-const ABOS = { gratuit: { ok: true, plan: 'gratuit' }, starter: { ok: true, plan: 'extension' }, pro: { ok: true, plan: 'pro' }, elite: { ok: true, plan: 'illimite' } };
+// (31 déc., v18-tampon) + le PROPRIÉTAIRE (`proprietaire: true`, ce que le fond passe quand le serveur le dit — Julien) et l'accès OFFERT
+//   (`obligatoire: false` : VRM ouvert à tous) : les deux écrivent le N° de VRM comme Pro / Elite.
+const ABOS = { gratuit: { ok: true, plan: 'gratuit' }, starter: { ok: true, plan: 'extension' }, pro: { ok: true, plan: 'pro' }, elite: { ok: true, plan: 'illimite' }, proprio: { ok: true, proprietaire: true }, offert: { ok: true, obligatoire: false } };
+const AVEC_N = ['pro', 'elite', 'proprio', 'offert'];
 // Le réglage rangé par la question de l'extension quand il a touché « Le titre » (la forme de sa ligne `main`).
 const TAMPONS_TITRE = { v: 1, a4: { num: false, sku: false, titre: true, taille: false, mention: true }, th: { num: false, sku: false, titre: true, taille: false, mention: true }, place: 'auto', texte: 'M', types: {}, formes: {}, etiquetage: { vu: true, mots: 3, regle: 'titre', prefixe: '' }, placeMention: 'qr', texteMention: 'M' };
+// (31 déc.) « Le dernier mot de la description » (la question de l'extension, `mots_desc`, 1 mot) : à 9,99 €, SON repère écrit dans
+//   SON annonce s'imprime (jamais le N° de VRM) ; Pro et plus : le N° de VRM quand même.
+const TAMPONS_DESC = { ...TAMPONS_TITRE, a4: { num: false, sku: true, titre: false, taille: false, mention: true }, th: { num: false, sku: true, titre: false, taille: false, mention: true }, etiquetage: { vu: true, mots: 1, regle: 'mots_desc', prefixe: '' } };
+const DESC = 'Portée deux fois, très bon état. Rangée en K7';
 const fiches = { a: { numero: '237', accountId: '111', itemId: '9001' }, b: { numero: '273', accountId: '111', itemId: '9002' }, c: { numero: '41', accountId: '111', itemId: '9003' } };
 
 (async () => {
@@ -67,9 +74,9 @@ const fiches = { a: { numero: '237', accountId: '111', itemId: '9001' }, b: { nu
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: CHROME, args: ['--no-sandbox', '--use-angle=swiftshader'] });
   const LIRE = `window.__lire = async (u, png) => { const d = await pdfjsLib.getDocument({ data: u, isEvalSupported: false }).promise, out = [];
-    try { for (let i = 1; i <= d.numPages; i++) { const p = await d.getPage(i); const t = (await p.getTextContent()).items.map((it) => it.str).join(' ');
+    try { for (let i = 1; i <= d.numPages; i++) { const p = await d.getPage(i); const its = (await p.getTextContent()).items, t = its.map((it) => it.str).join(' '); const tn = Math.max(0, ...its.filter((it) => /N°/.test(it.str) && !/[?]/.test(it.str)).map((it) => Math.hypot(it.transform[0], it.transform[1])));
       let im = ''; if (png) { const v = p.getViewport({ scale: 1.2 }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await p.render({ canvasContext: x, viewport: v }).promise; im = c.toDataURL('image/png'); }
-      out.push({ t, im }); } } finally { await d.destroy(); } return out; };
+      out.push({ t, im, tn }); } } finally { await d.destroy(); } return out; };
     window.__b = (u) => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
     window.__o = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));`;
   const net = (s) => String(s || '').replace(/\s+/g, ' ');
@@ -85,15 +92,15 @@ const fiches = { a: { numero: '237', accountId: '111', itemId: '9001' }, b: { nu
     void extMoteur;
     await page.addScriptTag({ content: LIRE });
     const lot64 = b64(A['vinted-go']), seul64 = b64(A['mondial-relay']), et64 = b64(F['colissimo-10x15']);
-    const CAS = [];
-    for (const reglage of ['titre', 'origine']) for (const offre of Object.keys(ABOS)) CAS.push({ reglage, offre });
+    const CAS = [], tailles = {};
+    for (const reglage of ['titre', 'origine', 'desc']) for (const offre of Object.keys(ABOS)) CAS.push({ reglage, offre });
     for (const { reglage, offre } of CAS) {
-      const main = { vinted_annonce_numeros: fiches, ...(reglage === 'titre' ? { vrm_tampons: TAMPONS_TITRE } : {}) };
+      const main = { vinted_annonce_numeros: fiches, ...(reglage === 'titre' ? { vrm_tampons: TAMPONS_TITRE } : reglage === 'desc' ? { vrm_tampons: TAMPONS_DESC } : {}) };
       const contexte = { main, langue: 'fr', abonnement: ABOS[offre] };
-      const avecN = offre === 'pro' || offre === 'elite';
+      const avecN = AVEC_N.includes(offre);
       const ventes = [
         { tx: '1', b64: lot64, tampon: { numero: '237 · 273', title: 'Lot 2 articles', site: 'vinted', lot: LOT } },
-        { tx: '2', b64: seul64, tampon: { numero: '41', title: TS, itemId: '9003', site: 'vinted' } },
+        { tx: '2', b64: seul64, tampon: { numero: '41', title: TS, itemId: '9003', site: 'vinted', ...(reglage === 'desc' ? { description: DESC } : {}) } },
         { tx: '3', b64: et64, tampon: { numero: '', title: TS, site: 'vinted' } },
       ];
       for (const cote of ['app', 'extension']) {
@@ -104,7 +111,7 @@ const fiches = { a: { numero: '237', accountId: '111', itemId: '9001' }, b: { nu
             let octets = null;
             if (cote === 'app') {
               const T = window.__appMoteur; T.poserContexte(contexte); const t = v.tampon;
-              const x = await T.composerBordereaux([{ numero: t.numero, title: t.title, ...(t.itemId ? { itemId: t.itemId } : {}), ...(t.lot ? { lot: t.lot } : {}), site: 'vinted', pdfBuf: window.__o(v.b64), cle: v.tx }], null, { apercu: false });
+              const x = await T.composerBordereaux([{ numero: t.numero, title: t.title, ...(t.itemId ? { itemId: t.itemId } : {}), ...(typeof t.description === 'string' ? { description: t.description } : {}), ...(t.lot ? { lot: t.lot } : {}), site: 'vinted', pdfBuf: window.__o(v.b64), cle: v.tx }], null, { apercu: false });
               octets = x.bytes;
             } else {
               const x = await globalThis.__vrmAssemblerPdf([v], { contexte });
@@ -112,21 +119,29 @@ const fiches = { a: { numero: '237', accountId: '111', itemId: '9001' }, b: { nu
               octets = x.octets;
             }
             const pages = await window.__lire(octets, png);
-            textes.push({ t: pages.map((p) => p.t).join(' '), im: png ? pages[0].im : '' });
+            textes.push({ t: pages.map((p) => p.t).join(' '), im: png ? pages[0].im : '', tn: Math.max(0, ...pages.map((p) => p.tn || 0)) });
           }
           return textes;
         }, [ventes, contexte, cote, !!process.env.CAPTURES]).catch((e) => [{ erreur: String(e && e.message || e).slice(0, 200) }]);
-        const nom = `${offre} · réglage ${reglage === 'titre' ? '« Le titre » (case N° éteinte)' : 'd’origine'} · ${cote}`;
+        const nom = `${offre} · réglage ${reglage === 'titre' ? '« Le titre » (case N° éteinte)' : reglage === 'desc' ? '« dernier mot de la description »' : 'd’origine'} · ${cote}`;
         if (r.some((x) => x.erreur)) { dit(false, nom + ' : tamponné', r.map((x) => x.erreur || 'ok').join(' | ')); continue; }
         const [lot, seul, sans] = r.map((x) => net(x.t));
         if (CAPT) { fs.mkdirSync(CAPT, { recursive: true }); r.forEach((x, i) => { if (x.im) fs.writeFileSync(path.join(CAPT, `${offre}-${reglage}-${cote}-${['lot', 'seul', 'sans'][i]}.png`), Buffer.from(x.im.split(',')[1], 'base64')); }); }
         if (avecN) {
-          dit(/N° 237 · Polaire sherpa moutarde et écru – Femme M/.test(lot) && /N° 273 · Jean droit bleu brut délavé taille 38 très bon état/.test(lot), `${nom} — lot : une ligne par article, « N° · titre » entier`, lot.slice(-200));
-          dit(/N° 41\b/.test(seul) && seul.includes(TS.slice(0, 20)), `${nom} — article seul : « N° 41 » et son titre`, seul.slice(-160));
+          if (reglage === 'desc') dit(/N° 237\b/.test(lot) && /N° 273\b/.test(lot), `${nom} — lot : une ligne par article, son N° (titre éteint par SON réglage)`, lot.slice(-200));
+          else dit(/N° 237 · Polaire sherpa moutarde et écru – Femme M/.test(lot) && /N° 273 · Jean droit bleu brut délavé taille 38 très bon état/.test(lot), `${nom} — lot : une ligne par article, « N° · titre » entier`, lot.slice(-200));
+          // (31 déc.) La TAILLE du N° (imprimante classique, place automatique) : le N° lisible de l'app (50 pt ≈ 12 mm, `CARTOUCHES_LISIBLES`),
+          //   jamais le petit cartouche ; et l'extension = l'app au point près (même moteur).
+          dit(r[1].tn >= 40, `${nom} — article seul : le N° écrit en grand (${Math.round(r[1].tn)} pt ≥ 40)`);
+          if (cote === 'extension' && tailles[`${offre}-${reglage}`] != null) dit(Math.abs(tailles[`${offre}-${reglage}`] - r[1].tn) < 0.5, `${nom} — même taille de N° que l'app (${Math.round(tailles[`${offre}-${reglage}`])} pt)`);
+          if (cote === 'app') tailles[`${offre}-${reglage}`] = r[1].tn;
+          dit(/N° 41\b/.test(seul) && (reglage === 'desc' || seul.includes(TS.slice(0, 20))), `${nom} — article seul : « N° 41 »${reglage === 'desc' ? '' : ' et son titre'}`, seul.slice(-160));
           dit(/N° \?/.test(sans) && sans.includes('Veste coupe-vent'), `${nom} — sans N° sûr : « titre · N° ? »`, sans.slice(-160));
         } else {
           dit(!/N° 2[37]/.test(lot) && lot.includes('Polaire sherpa') && lot.includes('Jean droit bleu'), `${nom} — lot : les titres des articles, aucun N° de VRM`, lot.slice(-200));
-          dit(!/N° 41\b/.test(seul) && seul.includes('Veste coupe-vent'), `${nom} — article seul : le titre, aucun N° de VRM`, seul.slice(-160));
+          if (reglage === 'desc' && offre === 'starter') dit(!/N° 41\b/.test(seul) && /\bK7\b/.test(seul), `${nom} — article seul : le dernier mot de SA description (K7), aucun N° de VRM`, seul.slice(-160));
+          else dit(!/N° 41\b/.test(seul) && seul.includes('Veste coupe-vent'), `${nom} — article seul : le titre, aucun N° de VRM`, seul.slice(-160));
+          dit(!/N° \?/.test(sans), `${nom} — sans N° : jamais « N° ? » (pas de N° de VRM dans cette offre)`, sans.slice(-160));
         }
       }
     }
