@@ -108,6 +108,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Oggi: ogni cifra dice perché', 'Un «—» dà il suo motivo, l’account in ritardo è nominato.'],
     de: ['Heute: jede Zahl sagt, warum', 'Ein „—“ nennt seinen Grund, das verspätete Konto wird genannt.'],
   },
+  'ebay-comme-vinted': {
+    en: ['eBay: the same look as Vinted', 'Same rows, same corners, one group under the list.'],
+    es: ['eBay: el mismo aspecto que Vinted', 'Mismas filas, mismas esquinas, un grupo bajo la lista.'],
+    it: ['eBay: lo stesso aspetto di Vinted', 'Stesse righe, stessi angoli, un gruppo sotto l’elenco.'],
+    de: ['eBay: derselbe Look wie Vinted', 'Gleiche Zeilen, gleiche Ecken, eine Gruppe unter der Liste.'],
+  },
+  'aujourdhui-soldes-frais': {
+    en: ['Today: only today’s balances', 'An old balance is dimmed, with its date.'],
+    es: ['Hoy: solo los saldos del día', 'Un saldo antiguo aparece atenuado, con su fecha.'],
+    it: ['Oggi: solo i saldi del giorno', 'Un saldo vecchio è attenuato, con la sua data.'],
+    de: ['Heute: nur aktuelle Salden', 'Ein alter Saldo wird abgeblendet, mit Datum.'],
+  },
   'aujourdhui-chaque-site': {
     en: ['Today: each site opens its own list', 'A sale or “Online” opens the list of its site.'],
     es: ['Hoy: cada sitio abre su lista', 'Una venta o «En línea» abre la lista de su sitio.'],
@@ -191,6 +203,30 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['eBay ya solo muestra eBay', 'Mensajes, anuncios y ventas: solo eBay.'],
     it: ['eBay ora mostra solo eBay', 'Messaggi, annunci e vendite: solo eBay.'],
     de: ['eBay zeigt nur noch eBay', 'Nachrichten, Angebote und Verkäufe: nur eBay.'],
+  },
+  'favoris-par-article-3-semaines': {
+    en: ['Favourites: grouped by item', 'Over 3 weeks old: never an automatic message.'],
+    es: ['Favoritos: agrupados por artículo', 'Más de 3 semanas: nunca un envío automático.'],
+    it: ['Preferiti: raggruppati per articolo', 'Oltre 3 settimane: mai un invio automatico.'],
+    de: ['Favoriten: nach Artikel gruppiert', 'Älter als 3 Wochen: nie eine automatische Nachricht.'],
+  },
+  'actions-animees': {
+    en: ['Every action shows its progress', 'Step, rolling count, a tick at the end.'],
+    es: ['Cada acción muestra su avance', 'Paso, contador que gira, marca al final.'],
+    it: ['Ogni azione mostra il suo avanzamento', 'Passo, contatore che scorre, spunta alla fine.'],
+    de: ['Jede Aktion zeigt ihren Fortschritt', 'Schritt, rollender Zähler, Haken am Ende.'],
+  },
+  'qr-connexion-code': {
+    en: ['QR sign-in: one more code', 'The iPhone shows where the request comes from.'],
+    es: ['Conexión por QR: un código más', 'El iPhone muestra de dónde viene la solicitud.'],
+    it: ['Accesso con QR: un codice in più', 'L’iPhone mostra da dove arriva la richiesta.'],
+    de: ['QR-Anmeldung: ein Code mehr', 'Das iPhone zeigt, woher die Anfrage kommt.'],
+  },
+  'photos-nettes-partout': {
+    en: ['Sharp photos of your items everywhere', 'Stock, listings, item sheets: the right size for each box.'],
+    es: ['Fotos de tus artículos nítidas en todas partes', 'Stock, anuncios, fichas: el tamaño justo para cada casilla.'],
+    it: ['Foto dei tuoi articoli nitide ovunque', 'Magazzino, annunci, schede: la misura giusta per ogni riquadro.'],
+    de: ['Scharfe Fotos deiner Artikel überall', 'Lager, Anzeigen, Artikelblätter: die passende Größe für jedes Feld.'],
   },
   'ebay-categorie-un-toucher': {
     en: ['eBay: the category in one tap', 'Sell on eBay opens the list directly.'],

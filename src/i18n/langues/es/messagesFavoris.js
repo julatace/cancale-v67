@@ -84,4 +84,10 @@ export default {
   "mf.run.pq.vinted": "Vinted ha pedido una pausa",
   "mf.run.pq.verification": "Vinted pide una verificación",
   "mf.run.pq.rythme": "Un mensaje cada vez, al azar",
+  "mf.ancien": "Más de 3 semanas",
+  "mf.aConfirmer": "¿En línea? Por confirmar",
+  "mf.aConfirmerTous": "Anuncios leídos hace más de 24 h: en línea por confirmar.",
+  "mf.pers1": "1 persona",
+  "mf.persN": "{n} personas",
+  "mf.ancienPq": "No marcado de oficio: la extensión solo escribe sola a favoritos de menos de 3 semanas.",
 };

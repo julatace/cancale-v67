@@ -12,7 +12,7 @@ export default {
 
   "acc.raison.horsligne": "you are offline",
   "acc.raison.reseau": "the connection dropped",
-  "acc.raison.limite": "the site is asking to slow down",
+  "acc.raison.limite": "discretion pause, I resume on my own",
   "acc.raison.session": "your session has expired",
   "acc.raison.refus": "the site refused",
   "acc.raison.extension": "the extension is not answering in this browser",

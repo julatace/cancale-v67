@@ -115,7 +115,8 @@ export default function CapteNotif({ feuilleOuverte = () => false, abonnerFeuill
     const v = ileDeCapte(e);
     const compte = e.phrase ? {} : e.n ? e.n : { [e.s]: 1 };
     montrerIle({
-      cle: 'capte:' + e.k, sorte: 'capte', t0: v.t0, t1: v.t1, droite: v.droite, vert: v.vert, photo: v.photo, initiale: v.initiale, icone: v.icone,
+      // (29 déc., robot-anim) une lecture rangée dans VRM (un lot de nombres) : la coche se dessine dans le rond — ce qui vient d'être fait.
+      cle: 'capte:' + e.k, sorte: 'capte', t0: v.t0, t1: v.t1, droite: v.droite, vert: v.vert, photo: v.photo, initiale: v.initiale, icone: v.icone, coche: !!e.n && !v.photo,
       duree: dureeIle(v.t1),
       ouvrir: () => aller(e.id ? lienDe(e) : ecranCapte({ lot: e.lot, p: e.p, n: e.n || {} })),
       onFin: () => { if (e.n) delete lotsVus.current[e.k]; },

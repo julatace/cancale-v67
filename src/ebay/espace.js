@@ -121,3 +121,15 @@ export function recuParCommande(commandes, recu, ledger = null) {
   const c = (v) => Math.round(v * 100);
   return { lignes, ecartees, total: lignes.reduce((t, x) => t + c(x.eur), 0) / 100, frais: lignes.reduce((t, x) => t + c(x.frais || 0), 0) / 100, partiel: ecartees.length > 0 };
 }
+
+// (29 déc., coutures — « un toucher dans eBay reste dans eBay ») « Publier » d'un écran eBay rendu DANS l'onglet eBay (Ventes vide,
+// Gérer sans annonce) : l'onglet ouvre SON formulaire (Annonces · Brouillons, `vrm:ebe-publier`, src/ecrans/EspaceEbay.jsx) ;
+// ailleurs (Ventes · eBay, Paramètres), le chemin d'avant (`?tab=plat_ebay&section=annonces`). Avant, depuis l'onglet eBay, il
+// partait sur l'écran Annonces de tous les sites.
+export function publierEbayIci() {
+  try {
+    if (typeof document !== 'undefined' && document.querySelector('[data-espace-ebay]')) { window.dispatchEvent(new Event('vrm:ebe-publier')); return 'espace'; }
+    window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' }));
+    return 'annonces';
+  } catch (_) { return null; }
+}

@@ -48,6 +48,8 @@ const INSTALLEES_HORS_MAIN = [
 // ce chantier passe en 5.649.0 (les deux contenus). Aucun zip 5.648 de cette branche installé chez lui.
 // (15 déc.) Puis 5.649.0 de cette même branche n'a JAMAIS été servie : `main` a servi la 5.649.0 de #2069 (5.648 + 5.646 + point
 // des achats appris) ; ce chantier passe en 5.650.0 (les deux contenus). Aucun zip 5.649 de cette branche installé chez lui.
+// (29 déc., vague 2) 5.819.0 de `claude/v18-favoris-liste-29dec` n'a JAMAIS été servie : `main` servait la 5.818.0 ; son contenu
+// entre dans la 5.820.0 (avec `claude/v18-robot-anim-29dec`), la seule servie. Aucun zip 5.819 installé chez lui (branche jamais déployée).
 
 function git(depot, args, entree) {
   const r = spawnSync('git', ['-C', depot, ...args], { encoding: 'latin1', input: entree, maxBuffer: 1 << 30 });

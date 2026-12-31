@@ -12,7 +12,7 @@
 @layer vrm-ordi {
   /* le périmètre : l'espace eBay de l'app (liste, brouillons, formulaire, commandes) */
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] {
-    --ebs-r: 4px; --ebs-r-mini: 3px;
+    --ebs-r: 8px; --ebs-r-mini: 6px;   /* (29 déc., Julien : « en raccord avec VRM ») le rayon des touches d'Annonces · Vinted (8), plus le carré de 4 */
   }
   /* RIEN NE BOUGE AU CHARGEMENT */
   html:root:root:root:root:root:root:root:root:root:root:root:root:root:root body .vrm-main .vrm-tache[data-tache-site="ebay"] *,

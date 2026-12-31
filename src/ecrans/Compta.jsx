@@ -182,7 +182,7 @@ function RevisionMoisCompta({ onNav, ouvrirRepli }) {
   const [ym, setYm] = React.useState(() => moisPrecedent());
   const R = React.useMemo(() => revisionMois({ releve: !pret ? undefined : (releve && Array.isArray(releve.l) ? releve.l : null), ym }), [releve, pret, ym]);
   const P = portesMoisBoucle({ onNav, ouvrirRepli });
-  return <RevisionMoisCarte R={R} mois={moisRevision()} ym={ym} setYm={setYm} portes={{ achat: P.prix, versement: P.adater, relier: () => onNav && onNav('cat_ventes') }}/>;
+  return <RevisionMoisCarte R={R} mois={moisRevision()} ym={ym} setYm={setYm} portes={{ achat: P.prix, versement: P.adater, relier: () => onNav && onNav('ventes') }}/>;
 }
 import ClotureAnnee from '../ClotureAnnee.jsx';   // (11 nov.) « Clôturer l'année »
 import { DEMANDE_INVENTAIRE_ANNUEL } from '../inventaireAnnuel.js';
@@ -4967,7 +4967,7 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const mesure = P.etat === 'lu' || P.etat === 'passu';
   const ouverte = mesure && !P.enCours;
   const aNoter = ouverte && regPret ? mois.filter((ym) => !moisDeclare(regLu, ym)) : [];
-  const allerVentes = () => onNav && onNav('cat_ventes');
+  const allerVentes = () => onNav && onNav('ventes');
   // (26 déc., Julien : « applique exactement ça » devant la Comptabilité de l'extension) L'ANNÉE REÇUE mois par mois (la ligne publiée, datée
   // au versement), CE QU'IL TE RESTE (la règle du bénéfice, `beneficePeriode`) et LES SEUILS (`jaugeSeuils`). Aucune règle ici.
   const [pubB] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
@@ -5283,7 +5283,7 @@ function BeneficeCompta({ compta, onNav, onSansDepenses, onAjouterDepense, sansC
       <div className="vrm-compta-carte" data-fu-carte="">
         {!B ? (
           <p className="vrm-compta-phrase" data-compta-phrase="gagne" style={{ margin: 0 }}>
-            {etat === 'encours' ? tr('compta.jeLisBenefice') : sansCompte ? <span data-benefice-sans-compte="">{tr('compta.beneficeArriveraIci')}</span> : <>{tr('compta.beneficeCalculeDans')}{onNav ? <> (<a href="?tab=cat_ventes" onClick={(ev) => { ev.preventDefault(); onNav('cat_ventes'); }} style={{ color: C.accentTexte, fontWeight: 600, textDecoration: 'none' }}>{tr('historiqueSites.type.ventes')}</a>)</> : null}{tr('compta.arriveraIci')}</>}
+            {etat === 'encours' ? tr('compta.jeLisBenefice') : sansCompte ? <span data-benefice-sans-compte="">{tr('compta.beneficeArriveraIci')}</span> : <>{tr('compta.beneficeCalculeDans')}{onNav ? <> (<a href="?tab=ventes" onClick={(ev) => { ev.preventDefault(); onNav('ventes'); }} style={{ color: C.accentTexte, fontWeight: 600, textDecoration: 'none' }}>{tr('historiqueSites.type.ventes')}</a>)</> : null}{tr('compta.arriveraIci')}</>}
           </p>
         ) : (<>
           {/* (2 nov., 22 h, maquette FusionCompta « à l'identique ») « Ce que tu as gagné », le
@@ -5637,7 +5637,7 @@ const portesCloture = ({ onNav }) => ({
   // un autre statut ⇒ « Impôt » mène à SA carte de statut, « Seuils » à DAC7 (la seule chose qui le concerne).
   revenus: () => viserCompta(document.querySelector('[data-micro-repli]') ? '[data-micro-repli]' : ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-statut-carte]'),   // (9 déc., v4) la feuille du détail de Déclarer
   seuils: () => { if (document.querySelector('[data-micro-repli]')) viserCompta('[data-micro-repli]'); else ouvrirRepliCompta('compta-dac7'); },
-  ventes: () => { if (onNav) onNav('cat_ventes'); },   // (12 déc., argent-ecrans) « Ouvre Ventes une fois pour tout calculer », dit une fois
+  ventes: () => { if (onNav) onNav('ventes'); },   // (12 déc., argent-ecrans) « Ouvre Ventes une fois pour tout calculer », dit une fois
   export: (annee) => { DEMANDE_COMMANDE.export = Date.now(); DEMANDE_COMMANDE.exportPeriode = String(annee); try { window.dispatchEvent(new Event('vrm:export-comptable')); } catch (_) {} },
 });
 const CLES_PUB_ARGENT = ['vinted_urssaf_mois'];
@@ -6035,7 +6035,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <Bouton variante="discret" className="sb-lien" onClick={() => onNav && onNav('vintedaccounts')}>{tr('compta.relierMonCompte')}</Bouton>
         </>) : (<>
         <span style={{ flex: '1 1 220px' }}>{tr('stats.encoreCalcule')}</span>
-        <Bouton variante="discret" className="sb-lien" onClick={() => onNav && onNav('cat_ventes')}>{tr('compta.ouvrirVentes')}</Bouton>
+        <Bouton variante="discret" className="sb-lien" onClick={() => onNav && onNav('ventes')}>{tr('compta.ouvrirVentes')}</Bouton>
         </>)}
       </div>}
       <div className="vrm-argent-partie" data-argent-vue="resume" hidden={vue !== 'resume'}>
@@ -6368,7 +6368,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
                   <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, marginTop: 8 }}>
                     {etatCa === 'encours'
                       ? tr('compta.jeLisCa')
-                      : <>{tr('compta.caDeclareEncore2')} {lienBtn('Ventes', 'cat_ventes')} {tr('compta.fois')}</>}
+                      : <>{tr('compta.caDeclareEncore2')} {lienBtn('Ventes', 'ventes')} {tr('compta.fois')}</>}
                   </div>
                 </div>
               ) : (

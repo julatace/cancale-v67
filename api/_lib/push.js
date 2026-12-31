@@ -475,7 +475,7 @@ export async function sendPushToAll(payload) {
   //                `title`/`body` de l'émetteur (en français) n'est qu'un repli.
   //   `evt`, `site`: (17 déc., « Notifications au choix ») l'événement et le site de la notification —
   //                coupée si SON interrupteur « par site » est éteint (api/_lib/notif-sites.js) ; jamais envoyés.
-  const { cat: catBrute = null, _cat, evt: evtNotif = null, site: siteNotif = null, echeance = null, discret = false, photo = null, maj = false, cle: cleBrute = '', urgent: urgentBrut = false, image: _imageNue, redaction = null, ligne: _ligneNue, ...brut } = payload || {};
+  const { cat: catBrute = null, _cat, evt: evtNotif = null, site: siteNotif = null, quand: quandBrut = null, echeance = null, discret = false, photo = null, maj = false, cle: cleBrute = '', urgent: urgentBrut = false, image: _imageNue, redaction = null, ligne: _ligneNue, ...brut } = payload || {};
   const cat = catBrute || _cat || null;
   if (cat && CATS_SILENCIEUSES.has(cat)) return { sent: 0, total: null, coupe: 'controle-interne' };
   let prefs = null, rangee = null;
@@ -509,7 +509,9 @@ export async function sendPushToAll(payload) {
     try {
       // (7 déc.) `ech` : l'échéance de l'objet (ms) — le réveil ne refait pas sonner un rappel déjà échu.
       const ech = echeance == null ? NaN : (typeof echeance === 'number' ? echeance : Date.parse(String(echeance)));
-      return await rangerNotifGroupe({ cat, titre: notif.title, texte: notif.body, url: notif.url, etat, genre: genre ? genre.id : null, cle: cleIdem, ...(Number.isFinite(ech) ? { ech } : {}) },
+      // (29 déc.) `quand` : l'heure PROUVÉE de l'objet (la date de l'e-mail) — le réveil dit la vraie fenêtre (api/_lib/reveil-calme.js).
+      const quand = quandBrut == null ? NaN : (typeof quandBrut === 'number' ? quandBrut : Date.parse(String(quandBrut)));
+      return await rangerNotifGroupe({ cat, titre: notif.title, texte: notif.body, url: notif.url, etat, genre: genre ? genre.id : null, cle: cleIdem, ...(Number.isFinite(ech) ? { ech } : {}), ...(Number.isFinite(quand) && quand > 0 ? { quand: Math.round(quand) } : {}) },
         { fenetre, attendre: etat === 'envoyee' && attendre, maintenant: t });
     } catch (_) { return null; }
   };

@@ -1114,7 +1114,10 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
   } catch (_) {}
   // Une nouvelle route de Vinted (pushState, retour) : rien n'est redessiné, l'hôte reste.
   let url = location.href;
-  setInterval(() => { if (location.href !== url) { url = location.href; accrocher(); if (plein()) verrouiller(); } }, 250);
+  // (29 déc., revue vitesse) onglet masqué : rien à redessiner, le minuteur ne regarde pas (repris dès qu'il revient au premier plan).
+  const routeVue = () => { if (location.href !== url) { url = location.href; accrocher(); if (plein()) verrouiller(); } };
+  setInterval(() => { if (document.hidden) return; routeVue(); }, 250);
+  try { document.addEventListener('visibilitychange', () => { if (!document.hidden) routeVue(); }); } catch (_) {}
   window.addEventListener('popstate', () => { accrocher(); if (plein()) verrouiller(); });
   setInterval(() => { if (action && action.actif) lire(); if (plein()) gel(true); }, 15000);   // un état qui n'est plus rafraîchi s'éteint (fond mort)
   // Le voile de content.js (rechargement pendant une action) ne survit jamais seul : 4 s au plus sans confirmation.

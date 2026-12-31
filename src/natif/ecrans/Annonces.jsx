@@ -775,11 +775,16 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   // (21 nov., audit-design §11 + captures de Julien) « 22 prix d'achat à compléter » n'est plus en tête de CHAQUE compte : UNE rangée
   // « À régler » sous les segments, pour tout l'écran (point ambre). Un seul sujet ⇒ elle mène droit au geste ; deux ⇒ une feuille.
   const aRelTous = !A && (onRelier || liaison) ? liste.filter((x) => x.aRelier || (lienDe(x) && lienDe(x).etat === 'aRelier')) : [];
-  const sansAchatTous = !A && onCompleter ? liste.filter((x) => x.numero && x.achat == null && !seulementBloque(x)).length : 0;
+  const sansAchatListe = !A && onCompleter ? liste.filter((x) => x.numero && x.achat == null && !seulementBloque(x)).length : 0;
+  // (29 déc., coutures — « un chiffre qui résume une liste = cette liste ») « Prix d'achat N » ouvre l'atelier Compléter sur le prix
+  // d'achat : N est le nombre de SA file (règle `compteurs`, src/completer/regles.js, propriétaire), comme « Prix mini » (8 déc.).
+  // L'entrée garde sa place quand cette liste a des articles sans achat ; file pas sue ⇒ « — », jamais un autre nombre.
+  const nAchatCpl = cplCompteurs && Number.isFinite(cplCompteurs.achat) ? cplCompteurs.achat : null;
+  const sansAchatTous = !A && onCompleter && (nAchatCpl > 0 || (nAchatCpl == null && sansAchatListe > 0)) ? (nAchatCpl > 0 ? nAchatCpl : -1) : 0;   // -1 : à régler, nombre pas su
   const sujets = [];
   if (aRelTous.length) sujets.push({ cle: 'relier', n: aRelTous.length, libelle: tr('egalite.groupe.aRelier', { n: aRelTous.length }),
     go: () => { const l0 = lienDe(aRelTous[0]); if (l0 && liaison) liaison.autre(l0); else if (onRelier) onRelier(aRelTous[0]); } });
-  if (sansAchatTous) sujets.push({ cle: 'achat', n: sansAchatTous, libelle: tr('egalite.groupe.achats', { n: sansAchatTous }), go: () => onCompleter('achat') });
+  if (sansAchatTous > 0) sujets.push({ cle: 'achat', n: sansAchatTous, libelle: tr('egalite.groupe.achats', { n: sansAchatTous }), go: () => onCompleter('achat') });
   // (21 nov., 2e passe) « À régler » et « Mis à jour » sur UNE ligne fine : « Mis à jour il y a 18 min · ● 24 à régler › · ⟳ ».
   const nRegler = sujets.reduce((t, x) => t + x.n, 0);
   const nSansNum = liste.filter((a) => !a.numero).length, nAConf = liste.filter((a) => a.annonces.some((x) => x.etat === 'aconfirmer')).length;
@@ -903,7 +908,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   ];
   const sujetRelier = sujets.find((x) => x.cle === 'relier');
   const plusBas = [
-    sansAchatTous ? { cle: 'achat', ic: 'euro', t: tr('v4a.prixAchat'), val: nombreI18n(sansAchatTous), onClick: () => onCompleter('achat'), attrs: { 'data-eg-manque': 'achat', 'data-eg-manque-n': String(sansAchatTous) } } : null,
+    sansAchatTous ? { cle: 'achat', ic: 'euro', t: tr('v4a.prixAchat'), val: sansAchatTous > 0 ? nombreI18n(sansAchatTous) : '—', onClick: () => onCompleter('achat'), attrs: { 'data-eg-manque': 'achat', 'data-eg-manque-n': sansAchatTous > 0 ? String(sansAchatTous) : '' } } : null,
     nRetireesV ? { cle: 'retirees', ic: 'masquer', t: tr('v4a.retireesVinted'), val: nombreI18n(nRetireesV), onClick: () => { if (sc) sc.onSites(['vinted']); onFiltre({ ...filtre, etat: 'retirees' }); }, attrs: { 'data-ad-v4-retirees': String(nRetireesV) } } : null,
     sujetRelier ? { cle: 'relier', ic: 'lien', t: tr('v4a.aRelier'), val: nombreI18n(sujetRelier.n), onClick: sujetRelier.go, attrs: { 'data-eg-manque': 'relier', 'data-eg-manque-n': String(sujetRelier.n) } } : null,
     !A && onCompleter && nMiniCpl ? { cle: 'mini', ic: 'tag', t: tr('v4a.prixMini'), val: nombreI18n(nMiniCpl), onClick: () => ouvrirCompleter({ sujet: 'mini', serie: true }), attrs: { 'data-eg-prixmini': String(nMiniCpl) } } : null,

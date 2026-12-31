@@ -365,7 +365,7 @@ function clocheFavorisNative(activer=false,origine){
     return String(p == null ? '' : p)
       .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '{uuid}')
       .replace(/\/(?=[0-9a-f]*\d)[0-9a-f]{20,}(?=\/|$)/gi, '/{hex}')
-      .replace(/\/\d{3,}/g, '/{id}');
+      .replace(/\/\d{3,}[^/]*/g, '/{id}');   // (29 déc.) « /123-nike-air-max » : le titre qui suit l'identifiant part avec lui
   }
   // </chemin-regle>
   const chemin = (url) => {

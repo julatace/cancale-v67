@@ -19,7 +19,7 @@ require('./_porte-banc.cjs');
 //    F1 l'écart du grand chiffre DIT à quoi il se compare (`.n-v4-sous-suite` non vide à côté du « ±N % ») ;
 //    F2 les deux cases du porte-monnaie s'écrivent dans le MÊME format (les deux avec centimes, ou les deux sans) ;
 //    F3 un disponible à 0 LU dit d'où vient le 0 (sa ligne `.n-v4-case-s` non vide) ; les deux cases gardent la même hauteur ;
-//    F4 la courbe dit au repos la valeur du dernier jour connu (`[data-v4-val-defaut]` : un montant en €, à droite) ;
+//    F4 la courbe dit au repos la valeur du dernier jour connu (`[data-v4-val-defaut]` : un montant en €, alignée à gauche sur le héros, 29 déc.) ;
 //    F5 une copie de l'écran prise dans la MINUTE même ne dit pas « Vu à <l'heure du téléphone> » (« Mise à jour… ») ;
 //    F6 « Créer une nouvelle annonce » (sous LE bouton) a la largeur du bouton.
 //    F7 (24 déc., semaine-alignee) la courbe sous « Vendu cette semaine » est la SEMAINE DU CALENDRIER : ses 7 jours = lundi → dimanche de
@@ -74,7 +74,9 @@ const lire = (o) => o.pg.evaluate(() => {
     suite: suite ? suite.textContent.replace(/\s+/g, ' ').trim() : '',
     cases,
     creer: (() => { const c = R.querySelector('[data-na-creer]'), b = R.querySelector('.n-v4-plein'); if (!c || !b) return null; const g = c.closest('.n-groupe') || c; const x = g.getBoundingClientRect(), y = b.getBoundingClientRect(); return { g: [Math.round(x.left), Math.round(x.right)], b: [Math.round(y.left), Math.round(y.right)] }; })(),
-    defaut: d ? { txt: d.textContent.replace(/\s+/g, ' ').trim(), auPoint: !!(dr && px != null && px >= dr.left - 30 && px <= dr.right + 30), px: px == null ? null : Math.round(px), texte: dr ? [Math.round(dr.left), Math.round(dr.right)] : null } : null,
+    // (29 déc., capture de Julien : « 0 € aujourd’hui » flottait en retrait au-dessus du point du mardi) La valeur au repos part du BORD
+    // GAUCHE, alignée sur le texte du héros (`aligne`) — le point d'encre et la lettre allumée disent le jour. (Avant : « au-dessus de son point ».)
+    defaut: d ? { txt: d.textContent.replace(/\s+/g, ' ').trim(), aligne: !!(dr && g && Math.abs(dr.left - g.querySelector('.n-v4-lab').getBoundingClientRect().left) <= 2), px: px == null ? null : Math.round(px), texte: dr ? [Math.round(dr.left), Math.round(dr.right)] : null } : null,
   };
 });
 
@@ -165,7 +167,7 @@ if (process.env.BANC_F7_INSTANT) {
       const dispo = e.cases.find((c) => c.cle === 'dispo'), att = e.cases.find((c) => c.cle === 'attente');
       dire(!!dispo && !!dispo.s && /\p{L}/u.test(dispo.s) && !!att && att.h === dispo.h, `${v} · F3 le disponible à 0 dit d'où il vient, cases à la même hauteur (${JSON.stringify(e.cases)})`);
       // F4
-      dire(!!e.defaut && /\d/.test(e.defaut.txt) && /€/.test(e.defaut.txt) && e.defaut.auPoint, `${v} · F4 la courbe dit au repos la valeur du dernier jour connu, au-dessus de son point (${JSON.stringify(e.defaut)})`);
+      dire(!!e.defaut && /\d/.test(e.defaut.txt) && /€/.test(e.defaut.txt) && e.defaut.aligne, `${v} · F4 la courbe dit au repos la valeur du dernier jour connu, alignée sur le texte du héros (${JSON.stringify(e.defaut)})`);
       // F6
       dire(!!e.creer && Math.abs(e.creer.g[0] - e.creer.b[0]) <= 1 && Math.abs(e.creer.g[1] - e.creer.b[1]) <= 1, `${v} · F6 « Créer une nouvelle annonce » à la largeur du bouton (${JSON.stringify(e.creer)})`);
       await o.pg.evaluate(() => window.scrollTo(0, 0)); await o.pg.waitForTimeout(300); await cap(o, `${W}-${T}-aujourdhui`);

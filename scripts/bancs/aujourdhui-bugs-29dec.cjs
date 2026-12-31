@@ -142,6 +142,17 @@ const posePub = (o, centimes) => o.pg.evaluate((c) => {
         await o.ctx.close().catch(() => {});
       }
     }
+    // ── scénario 3 : B2 sur UN compte tout lu (la base v4 seule : l'écart existe, un total partiel n'en a pas par règle) ──
+    {
+      const { fabriquerDemo } = require('./_base-demo-v4.cjs');
+      const o = await P.ouvrir(nav, { W: 390, sombre: true, dsf: 2, b: fabriquerDemo(), url: '/manifest.webmanifest', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(390) });
+      await attendre(o);
+      const e = await lire(o);
+      if (e && e.ecart) dire(/heure|moment|time|hora|ora|zeit/i.test(e.suiteVue), `390 sombre, un compte · B2 l'écart (${e.ecart} %) dit à l'œil ce qui est comparé (« ${e.suiteVue} »)`);
+      else dire(false, `390 sombre, un compte · B2 aucun écart rendu (${e ? e.suiteVue : 'écran absent'})`);
+      await o.pg.evaluate(() => window.scrollTo(0, 0)); await o.pg.waitForTimeout(300); await cap(o, '390-sombre-un-compte');
+      await o.ctx.close().catch(() => {});
+    }
   } finally { await nav.close().catch(() => {}); P.srv.close(); }
   console.log(ko ? `\n${ko} contrôle(s) rouge(s)` : '\nTout est vert');
   process.exit(ko ? 1 : 0);

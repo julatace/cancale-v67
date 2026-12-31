@@ -3993,7 +3993,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!f) return null;
     const fa = f.auto || null;
     const taux = f.offre && f.offre.mode === 'pct' && Number(f.offre.pct) > 0 ? Number(f.offre.pct) : null;
-    return { on: fa ? fa.actif === true : null, ia: !(fa && fa.ia === false), taux, versions: Number(f.versions) || (Array.isArray(f.textes) ? f.textes.length : 0), parHeure: fa && Number(fa.parHeure) > 0 ? Number(fa.parHeure) : null, textes: Array.isArray(f.textes) ? f.textes : [], arrondi: !!(f.offre && f.offre.arrondi), style: f.style || null };
+    return { on: fa ? fa.actif === true : null, ia: !(fa && fa.ia === false), taux, versions: Number(f.versions) || (Array.isArray(f.textes) ? f.textes.length : 0), parHeure: fa && Number(fa.parHeure) > 0 ? Number(fa.parHeure) : null, anciens: fa && typeof fa.actif === 'boolean' ? fa.anciens === true : null, textes: Array.isArray(f.textes) ? f.textes : [], arrondi: !!(f.offre && f.offre.arrondi), style: f.style || null };
   }
   // ══ 5.459.1 (Julien, 28 nov. : « je veux un vrai agent autonome qui envoie des messages aux favoris ») — L'AGENT ═══════════
   //  UN interrupteur par compte, éteint tant qu'IL ne l'allume pas (son « Allumer » est l'autorisation) : il dit le message, le
@@ -7571,7 +7571,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       // Les bordereaux qui ne sont PAS dans le fichier unique : illisibles, ou tous si le fichier n'a pas pu être fait.
       const seuls = un ? new Set((un.illisibles || []).map(String)) : null;
       if (un && un.ok) {
-        const o = ouvrir(new Blob([un.octets], { type: 'application/pdf' }), un.inclus.length === 1 ? nomDe(String(un.inclus[0].tx)) : `bordereaux-${un.inclus.length}.pdf`);
+        const o = ouvrir(new Blob([un.octets], { type: 'application/pdf' }), un.inclus.length === 1 ? nomDe(String(un.inclus[0].tx)) : `bordereaux-${un.inclus.length}.pdf`); 
         if (o) { dansUn = un.inclus.length; pages = un.pages; unOuvert = o === 'ouvert'; }
       }
       for (const p of pdfs) {
@@ -7608,6 +7608,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
         try { void chrome.runtime.lastError; } catch (_) {}
         // (28 déc., lot tampon) Un N° douteux à tamponner : SA réponse d'abord ; « imprimer » relance le MÊME geste, N° vérifiés.
         if (r && r.ok === false && r.code === 'douteux' && r.douteux) { impEnVol = false; try { if (fen) fen.close(); } catch (_) {} impEtat = null; tpQ9 = { dt: r.douteux, etape: 'doubles', suite: () => imprimerTout9(ids, Object.assign({}, demande || { from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ids }, { numerosVerifies: true })) }; rendre(); poserQuestion9(); return; }
+        if (r && r.ok === false && r.code === 'abonnement') { impEnVol = false; try { if (fen) fen.close(); } catch (_) {} impEtat = { ton: 'ambre', texte: TU('imp_abonnement') }; rendre(); return; }   // (29 déc.) comme l'app
         if (!r || !r.ok) { impEnVol = false; try { if (fen) fen.close(); } catch (_) {} impEtat = { ton: 'ambre', texte: TU('imp_passu') }; rendre(); return; }
         if ((r.pdfs || []).length >= 1) unSeulPdf(r).then((un) => fini(r, un), () => fini(r, null));
         else fini(r, null);
@@ -13491,7 +13492,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     // sécurité garde sa phrase, sans second bouton du même nom.
     const enCoursFav = !!(e.site && e.site.favoris && e.site.favoris.file && e.site.favoris.file.actif);
     const ligneSecu = e.secu && e.secu.texte && v && v.connecte
-      ? `<div class="ligne secu" data-secu="${esc(e.secu.niveau || '')}"><div class="secu-t"><div class="lib">Sécurité du compte</div><div class="val${e.secu.niveau === 'robot' ? ' alerte' : (e.secu.niveau === 'ok' ? '' : ' gris')}">${esc(e.secu.texte)}</div></div>${enCoursFav && !e.secu.arrete ? '' : `<button class="touche secu-b" data-secu-arret="${e.secu.arrete ? 'relancer' : 'arreter'}">${e.secu.arrete ? esc(TU('c_reprendre')) : esc(TU('c_tout_arreter'))}</button>`}</div>`
+      ? `<div class="ligne secu" data-secu="${esc(e.secu.niveau || '')}"><div class="secu-t"><div class="lib">${esc(TU('secu_lib'))}</div><div class="val${e.secu.niveau === 'robot' ? ' alerte' : (e.secu.niveau === 'ok' ? '' : ' gris')}">${esc(e.secu.texte)}</div></div>${enCoursFav && !e.secu.arrete ? '' : `<button class="touche secu-b" data-secu-arret="${e.secu.arrete ? 'relancer' : 'arreter'}">${e.secu.arrete ? esc(TU('c_reprendre')) : esc(TU('c_tout_arreter'))}</button>`}</div>`
       : '';
     let bascule = '';
     if (e.bascule) {
@@ -14165,7 +14166,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     } else if (modeCx === 'mdp' && MDP_PERMIS) {
       corps = `${mail}
       <label class="lab" for="vrm-cx-mdp">${esc(TU('cx_mdp_lab'))}</label>
-      <input id="vrm-cx-mdp" name="vrm-carte-secret" type="password" autocomplete="off" enterkeyhint="go" placeholder="Mot de passe VRM" aria-label="${esc(TU('cx_mdp_lab'))}" data-1p-ignore data-lpignore="true">
+      <input id="vrm-cx-mdp" name="vrm-carte-secret" type="password" autocomplete="off" enterkeyhint="go" placeholder="${esc(TU('cx_mdp_lab'))}" aria-label="${esc(TU('cx_mdp_lab'))}" data-1p-ignore data-lpignore="true">
       <div class="aide">${esc(TU('cx_mdp_aide'))}</div>
       ${verif}
       <button type="submit" class="b" data-principal data-me-connecter>${esc(TU('cx_me_connecter'))}</button>

@@ -144,6 +144,10 @@ export const DEBITS_PUBLICS = {
 // (Les photos de profil publiques n'en ont pas besoin : adresse SIGNÉE, 10 min, refusée sans lire la base.)
 export const DEBITS_PUBLICS_ROUTE = {
   qr: { ip: { parMinute: 90, parHeure: 900 } },
+  // (29 déc., revue sécurité v18) `/api/push` « renouveler » SANS session (le service worker, app fermée) : un appareil se
+  // renouvelle quelques fois par mois ; un script qui essaie des points d'envoi en série est arrêté (par adresse, et par
+  // ancien point d'envoi présenté).
+  'push-renouveler': { ip: { parMinute: 5, parHeure: 20 }, jeton: { parMinute: 2, parHeure: 6 } },
 };
 export function ipDe(req) {
   const h = (req && req.headers) || {};

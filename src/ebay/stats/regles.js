@@ -22,9 +22,9 @@
 // Exécuté par scripts/audit-ebay-stats.cjs (jeu inventé recalculé à la main, `--mutation`).
 // ════════════════════════════════════════════════════════════════════════════
 import { stockQuiDort, rotationStock, tauxVenteMois, delaisPar, margesPar, minuitLocal } from '../../statsVentes.js';
+import { sansFormule } from '../../celluleCsv.js';
 import { heureJourParis } from '../commandesCompte.js';
 import { jourParis } from '../../dateParis.js';   // (22 déc. soir) le jour du CSV à l'heure de Paris (audit-dates-paris)
-import { sansFormule } from '../../celluleCsv.js';   // (29 déc., revue) aucune cellule d'export n'est une formule
 
 const J = 86400000;
 const str = (v) => String(v == null ? '' : v).trim();

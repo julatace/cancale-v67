@@ -202,7 +202,7 @@ function juger(t) {
 
   // A. les automatisations : plus d'écran dans l'app, UNE rangée dans Paramètres qui ouvre le panneau, l'état lu à droite
   const regl = sansCommentaires(t.src['src/ecrans/Reglages.jsx'] || '');
-  verif(/'data-vrm-panneau'\s*:\s*'automatisations'/.test(regl) && /ouvrirPanneau\(\{\s*site:\s*'vinted',\s*page:\s*'automatisations'\s*\}\)/.test(regl)   /* (5 déc., A4) la règle, pas l'espacement : la rangée vit dans « Automatismes et offres » */ && /automatisationsActives\(load\)/.test(regl),
+  verif(/'data-vrm-panneau'\s*:\s*'automatisations'/.test(regl) && /ouvrirPanneau\(\{\s*site:\s*'vinted',\s*page:\s*'automatisations'\s*\}\)/.test(regl)   /* (5 déc., A4) la règle, pas l'espacement : la rangée vit dans « Automatismes et offres » */ && /automatismesAllumes\(load,\s*bleamDeReglages\)/.test(regl)   /* (29 déc., coutures-compte-parametres) l'état lu à droite = LA règle de l'écran Automatismes (valeur ET attribut), plus l'ancien compte à trois réglages */,
     'A1 Paramètres : « Automatisations · dans l\'extension » ouvre le panneau (page automatisations), l\'état lu à droite');
   verif(!/automatisations\/Branchement|AutomatisationsLazy/.test(sansCommentaires(app)) && !/\?tab=automatisations/.test(sansCommentaires(t.src['src/ecrans/AnnoncesEgalite.jsx'] || '')),
     'A2 aucun écran Automatisations dans l\'app (ni Paramètres, ni Annonces)');

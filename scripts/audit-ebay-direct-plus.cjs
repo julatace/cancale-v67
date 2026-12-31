@@ -45,7 +45,11 @@ const EIAS = 'nY+sHZ2PrBmdj6wVnY+sEZ2PrA2dj6wFk4GlAJeEoQ2dj6x9nY+seQ==';
 const cleDe = (e) => crypto.createHash('sha256').update('vrm-ebay-compte|' + e).digest('hex').slice(0, 16);
 const CLE = cleDe(EIAS);
 
-function notification(evenement, interieur, ts = new Date().toISOString(), signature) {
+// (29 déc.) une notification d'eBay = un horodatage à la milliseconde : deux notifications du banc dans la même
+// milliseconde porteraient la même signature (la route refuse maintenant un autre corps sous une signature déjà vue).
+let _dernierTs = 0;
+const tsUnique = () => { _dernierTs = Math.max(Date.now(), _dernierTs + 1); return new Date(_dernierTs).toISOString(); };
+function notification(evenement, interieur, ts = tsUnique(), signature) {
   const sig = signature || crypto.createHash('md5').update(ts + DEV + APP + CERT).digest('base64');
   const corps = `<Resp xmlns="urn:ebay:apis:eBLBaseComponents"><Timestamp>${ts}</Timestamp><Ack>Success</Ack><NotificationEventName>${evenement}</NotificationEventName>`
     + `<RecipientUserID>vendeur_banc</RecipientUserID><EIASToken>${EIAS}</EIASToken>${interieur}</Resp>`;

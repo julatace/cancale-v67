@@ -1,6 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { lectureCompleteDe } from '../premiereLecture.js';   // (24 déc., arrivee-client — 54)
+import { sansFormule } from '../celluleCsv.js';
 import { coutRetoursMois } from '../coutRetours.js';   // (24 déc., compta-juste-2, 162)
 import { CoutRetoursCarte } from '../comptaJuste/ComptaJuste.jsx';
 import { date as dateLangueCR } from '../i18n/index.js';
@@ -23,7 +24,7 @@ import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) 
 import { numeroVendeurDe } from '../etiquetage/numeroVendeurApp.js';   // (22 déc., lot extension-etiquetage) SON N° tamponné
 import { achatHorsComptes, achatsRetenus, coutAchatRetenu, montantAchat } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
-import { contexteGestion, planifierGestion, reprendreGestion } from '../gestionExt/app.js';   // (26 déc., ro-gestion) le détail publié pour l'extension, son module à la demande
+import { contexteGestion, planifierGestion, reprendreGestion, REPRISE_RECENTE_MS } from '../gestionExt/app.js';   // (26 déc., ro-gestion) le détail publié pour l'extension, son module à la demande
 import { argentPerime, useComptesEbay, useTypesVinted, paysFiscal, clesVenteStats, compteEcarte as compteEcarteCg } from '../App.jsx';
 import { comptesHorsTotauxLus } from '../rolesComptes.js';   // (31 déc., stats-simples) les comptes des totaux, la règle de Statistiques
 import { lireSupprimes } from '../comptesSupprimes.js';
@@ -263,7 +264,7 @@ import SelecteurSites from '../SelecteurSites.jsx';
 import { CLE_FUSIONS, pairesFusionnees } from '../fusionFiches.js';
 import { lireRappels, rappelsDuJour } from '../../api/_lib/rappels-perso.js';
 import { CarteRappelsJour } from '../Rappels.jsx';
-import { estPropose, parmiProposes, PLATEFORMES_TOUTES_PO, estBientotIci, plateformesOuvertesIci } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
+import { estPropose, parmiProposes, PLATEFORMES_TOUTES_PO, estBientotIci, plateformesOuvertesIci, usePlateformesOuvertes } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { aussiSur, texteAussiSur } from '../publierPartout.js';
 import { optionsSelecteur, nomPlateforme, identiteCompteVente } from '../plateformes.js';
 import { noterLigne } from '../gestesHorsLigne.js';
@@ -419,7 +420,8 @@ const RetoursAVerifier = aLaDemandeDiscret(() => chargerRetours().then((m) => ({
 import { lireBordereauRetour, lireDemandeRetourAchat, estBordereauRetour, PREFIXE_DEMANDE_RETOUR } from '../../api/_lib/retour-email.js';   // (15 nov., lot retours) LA règle du serveur, relue ici
 import { pasAPasVente } from "../retourPasAPas.js";
 import { casRetoursLitiges } from "../retoursLitigesCas.js";   // (17 déc., retours-litiges) un cas par vente, tous sites
-import { litigesDesVentes, retoursParModele, preuvesVente, nombreLitigesPublie, litigesDuSite, NOM_SITE as NOM_SITE_LITIGE } from "../litigesEcran.js";
+import { litigesDesVentes, retoursParModele, preuvesVente, nombreLitigesPublie, nombreLitigesSite, litigesDuSite, NOM_SITE as NOM_SITE_LITIGE } from "../litigesEcran.js";
+import { LITIGES_PAR_SITE } from '../litiges/litigesParSite.js';
 // ⟦← App.jsx #28⟧
 import {centimes,coutsVente,beneficePaire,champsCharges,poserForfaitEmballage,forfaitEmballagePose} from "../beneficePaire.js";
 import { coutReelVente, netDeVenteRangee, ficheDeLaRegle } from "../coutReel.js";   // (21 nov., lot rentabilite) le coût réel de chaque vente
@@ -1009,7 +1011,6 @@ import { lireModele, numeroNeuf, retenuDepart, CLE_MODELE, CLE_DEPART } from '..
 import { annoncerFrappe } from '../natif/frappeNumero.js';   // (29 déc.) le N° neuf se grave une fois
 import { prochainSelonModele } from '../App.jsx';   // (24 déc., etiquetage-design) le N° neuf selon SON modèle, tous sites   // (24 déc.) modèles de N° et départ de l'étiquetage
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (22 déc. soir, regard revendeur) N° attendu seulement si VRM en donne
-import { sansFormule } from '../celluleCsv.js';   // (29 déc., revue Ventes n° 25-27) une cellule d'export n'est jamais une formule
 import { jourParisFr as dateExportParis, jourParis as jourParisVente, cleCalendrier, debutJourParisMs, jourDecale as jourDecaleParis } from '../dateParis.js';   // (29 déc., revue Ventes n° 8 et 34) les jours des exports et de la période : ceux de Paris
 import { allerVentesSite, cleDeSite } from '../aujourdhui/parSite.js';
 import { allerLien, LIEN_TOUTES_VENTES, lienOffresSansReponse } from '../aujourdhui/destinations.js';   // (29 déc., revue Aujourd'hui) un total de tous les sites ouvre tous les sites   // (29 déc., coutures-aujourdhui) une vente sans N° ouvre les ventes de SON site
@@ -6397,7 +6398,7 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, baseKO = false, ...reste }
     // Aujourd'hui ne somme que les soldes lus depuis moins de 24 h (la même somme, `resumePorteMonnaie`, sur ceux-là) et dit la couverture
     // (« À jour : 1 sur 7 », §5 : le manque nommé) ; aucun solde frais ⇒ le dernier lu, marqué `vieux` (estompé, « À relire · 19 nov. »).
     const maintenant = Date.now();
-    const frais = pc.filter((x) => x && Number(x.at) > 0 && maintenant - Number(x.at) >= 0 && maintenant - Number(x.at) < PM_FRAIS_MS);
+    const frais = pc.filter((x) => x && Number(x.at) > 0 && maintenant - Number(x.at) <= PM_FRAIS_MS);   // la règle « vieux » du porte-monnaie d'Argent (src/porteMonnaie.js)
     const F = frais.length ? resumePorteMonnaie(frais, choisis ? (u) => choisis.has(u) : null, null) : null;
     if (F) { const m = Math.max(R.m != null ? R.m : R.n, F.n); return { attente: F.attente, dispo: F.dispo, n: F.n, m, jours: F.jours, frais: true }; }
     return { attente: R.attente, dispo: R.dispo, n: R.n, m: R.m, jours: R.jours, vieux: true, at: R.at };
@@ -7297,6 +7298,9 @@ function PartageDesOnglets({ children }) {
   const p = usePartageAchats();
   return children((k, l) => (p && l.valeur != null ? { ...l, valeur: p[k], attrs: { ...l.attrs, 'data-n': String(p[k]) } } : l));
 }
+// (29 déc., coutures-sites-bientot) Ce que cet écran montre d'une plateforme FERMÉE à ce compte : lue, rien (des références stables).
+const LBC_FERME_C = { ventes: [], achats: [], inconnues: 0, inconnuesAnnulees: 0, maj: 0, inconnuesListe: [] };
+const VC_FERME_C = { ventes: {}, liens: {} };
 function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, onSaisieFermer = null, sectionsAutres = null, siteImpose = '' }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
   // rendus par moteur en 42 s, un par lecture qui arrive. Dans ce moteur, un `setState` appelé HORS d'un geste (réponse
@@ -7567,9 +7571,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // prouvées / côté pas encore su / achats (écartés). Le côté se résout tout
   // seul quand il ouvre la transaction sur Leboncoin (le détail est capté au
   // passage). Lecture ratée/vide ⇒ tout à zéro : jamais un faux « vendu ».
-  const [lbcVentes, setLbcVentes] = useState({ ventes: [], inconnues: 0 });
+  const [lbcVentesLu, setLbcVentes] = useState({ ventes: [], inconnues: 0 });
   // Trois états pour le CA déclaré : `undefined` en cours · `null` pas su · lu.
-  const [lbcLu, setLbcLu] = useState(undefined);
+  const [lbcLuBrut, setLbcLu] = useState(undefined);
+  // (29 déc., coutures-sites-bientot) LE PORTILLON des plateformes ouvertes, comme la coque (`lbcOuvertCoque`, src/App.jsx) : cet écran lit
+  // Leboncoin et Vestiaire LUI-MÊME ; un site fermé à ce compte (« Bientôt ») n'entre dans aucune de ses listes ni aucun de ses totaux
+  // (Argent, Ventes, Colis) — lu, rien à montrer, jamais nommé « pas lu ». Le propriétaire (les quatre ouverts) garde tout.
+  const poC = usePlateformesOuvertes();
+  const lbcOuvertC = !poC.estBientot('leboncoin'), vcOuvertC = !poC.estBientot('vestiaire');
+  const lbcVentes = lbcOuvertC ? lbcVentesLu : LBC_FERME_C;
+  const lbcLu = lbcOuvertC ? lbcLuBrut : true;
   // (29 déc., revue « vitesse ») La dernière lecture des commandes eBay de CE vendeur, gardée en mémoire de la page 5 min
   // (`_ebayCmdGarde`) : un retour sur Aujourd'hui montre tout de suite le nombre d'eBay au lieu de « 4 » puis « 7 » ; la relecture
   // part quand même et la remplace. Jamais sur l'appareil, jamais d'un autre vendeur.
@@ -7594,7 +7605,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (1er nov., audit A2) Les ventes Vestiaire entrent dans chaque total « toutes
   // plateformes » : comptées si leur argent est sûr, NOMMÉES sinon (§5). Posées
   // ICI, avant tout `useMemo` qui les lit (§4.6, piège TDZ).
-  const vcBrut = useVentesVestiaireBrut();
+  const vcBrutLu = useVentesVestiaireBrut();
+  const vcBrut = vcOuvertC ? vcBrutLu : VC_FERME_C;   // (29 déc.) Vestiaire fermé à ce compte : lu, aucune vente (le portillon `lbcOuvertC`)
   const ventesVc = ventesVcDeMemo(vcBrut);
   // (17 déc., stats-tous-sites) LES MARQUES LUES DES ANNONCES LEBONCOIN (attribut `brand`, ext. 5.677.0) : la petite carte
   // `marques` de `lbc_listings` seule (jamais la ligne entière, §4.4). Pas lue ⇒ {} (les ventes Leboncoin restent sans marque).
@@ -12714,7 +12726,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Ce que le panneau a posé (« J'ai déclaré », le statut, le rythme) entre dans le registre de l'app : à l'arrivée du nuage et au retour ici.
   useEffect(() => {
     // (31 déc., v18-relier-ext) … et les liens achat ↔ article posés dans le panneau (src/relierExt/app.js, à la demande).
-    const f = () => { if (document.visibilityState === 'visible') { reprendreGestion(); import('../relierExt/app.js').then((m) => m.reprendreLiensExt()).catch(() => {}); } }, off = onCloudReady(f);
+    // (29 déc.) Au montage : une reprise réussie de moins de 30 s suffit (src/gestionExt/app.js) ; au retour au premier plan, toujours relue.
+    const liens = () => import('../relierExt/app.js').then((m) => m.reprendreLiensExt()).catch(() => {});
+    const f = () => { if (document.visibilityState === 'visible') { reprendreGestion(); liens(); } }, off = onCloudReady(() => { if (document.visibilityState === 'visible') { reprendreGestion({ recente: REPRISE_RECENTE_MS }); liens(); } });
     document.addEventListener('visibilitychange', f);
     return () => { document.removeEventListener('visibilitychange', f); if (typeof off === 'function') off(); };
   }, []);
@@ -22915,6 +22929,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     } catch (_) { return 'passu'; }
   };
   useEffect(() => {
+    // (29 déc., coutures) l'entrée de Ventes dans l'espace d'un site compte CE site (src/litiges/litigesParSite.js)
+    LITIGES_PAR_SITE.n = litigesVentesEcran ? { vinted: nombreLitigesSite(litigesVentesEcran, 'vinted'), ebay: nombreLitigesSite(litigesVentesEcran, 'ebay') } : null;
     const n = nombreLitigesPublie(litigesVentesEcran);
     if (n == null) return;
     publierATrancher('litiges-en-cours', n, litigesVentesEcran.cartes.slice(0, 4).map((c) => ({ id: c.cle, num: c.num, photo: c.preuves && c.preuves.photo && c.preuves.photo.etat === 'ok' ? c.preuves.photo.src : '' })));
@@ -23281,15 +23297,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (28 déc., v18-defauts — banc ventes-email-sites C) Dans Ventes, un site FERMÉ à ce compte (« Bientôt », src/plateformesOuvertesApp.js)
   // n'a aucune vente ni sous « À expédier » ni sous « Toutes » : avant, « À expédier · 4 » (Vestiaire, Leboncoin, deux e-mails Leboncoin et
   // eBay) à côté de « Toutes · 2 » — la liste de Toutes suit les sites présents, À expédier montrait tout. Identité : le SITE de la vente.
-  // (29 déc.) … SAUF les ventes LUES d'un site qu'il UTILISE : « Bientôt » ferme les gestes et l'offre d'y publier, jamais ses vraies ventes
-  // (un colis caché est un colis perdu, §5). Leboncoin utilisé = au moins une vente Leboncoin LUE par l'extension (`lbcVentes`, lecture
-  // réussie) — « Toutes » les montre déjà (VentesToutes `voit('leboncoin') && lbcLu`) : À expédier et Toutes restent d'accord.
-  // Seules ses ventes LUES par l'extension restent (`voitCapte`) ; une vente connue par e-mail seulement d'un site fermé reste hors des listes.
-  const lbcUtiliseVentes = lbcLu === true && Array.isArray(lbcVentes && lbcVentes.ventes) && lbcVentes.ventes.length > 0;
+  // (29 déc., coutures-sites-bientot) UNE règle : un site fermé n'a rien ici, captée ou non — la coque ne passe d'ailleurs plus ses ventes
+  // (`lbcOuvertCoque`, src/App.jsx). Le propriétaire, qui utilise Leboncoin, l'a ouvert : ses vraies ventes restent toutes là.
   const ferme = (s) => colisDans === 'ventes' && estBientotIci(s);
-  const voitCapte = (s) => (siteColis === 'toutes' || siteColis === s) && (!ferme(s) || (s === 'leboncoin' && lbcUtiliseVentes));
   const voitSite = (s) => (siteColis === 'toutes' || siteColis === s) && !ferme(s);
-  const clePlateformes = colisDans === 'ventes' ? plateformesOuvertesIci().join(',') + (lbcUtiliseVentes ? '|lbc' : '') : '';
+  const voitCapte = (s) => voitSite(s);   // (vague 2) une flèche : audit-calcul-par-version suit ce qu’elle lit (siteColis, ferme ⇒ clePlateformes)
+  const clePlateformes = colisDans === 'ventes' ? plateformesOuvertesIci().join(',') : '';
   // (20 nov., bugs-terrain) Calculée UNE fois par rendu (comme `expeditions`) : appelée jusqu'à 4 fois dans le même rendu
   // (profil de Ventes au volume de sa base : ~1 à 2 s).
   // (24 nov., vitesse-lectures-toucher) PAR VERSION DES DONNÉES (`useCalculParVersion`, src/calculParesseux.js) : refaite
@@ -25035,7 +25048,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (profil de Ventes au volume de sa base : ~1 à 2 s). La mémoire tombe à la fin de la tâche (microtâche) : jamais d'un rendu à l'autre.
   // (24 nov., vitesse-lectures-toucher) Par version des données, comme `cartesColis` (liste vérifiée par
   // scripts/audit-calcul-par-version.cjs ; au plus 60 s).
-  const listeEnvoyes = useCalculParVersion(() => listeEnvoyesCalc(), () => [LIMITE_ENVOYES_J, bordLinks, bordParTx, bordsHidden, bordsParTxn, bordsPrinted, bordsShipped, bordsVenteEmailParTx, buyByNum, cochesNonPartis, colisEmailSources, ecranCalcul, emailBords, hiddenSales, labelsCaptes, lbcLu, lbcVentes, numeros, numerosByPhoto, numerosByPhotoDir, onlineAnnonceIds, ordSearchDiff, panelBordsDone, partisVinted, periode, saleOv, sales, shipDone, shippedSuivis, siteColis, clePlateformes, lbcUtiliseVentes, soldByTxn, tracking, transpMap, txnItem, txnLink, vcEtat, vcLoc0, venteMailItem, ventesEmailParTx, versements, ebayCmd, txnPret, labelsTentes, numPasPasseV, identitesBornees, doutesEnvoi, colisDans, reglesNumeros()], 'listeEnvoyes', ecranCalcul);
+  const listeEnvoyes = useCalculParVersion(() => listeEnvoyesCalc(), () => [LIMITE_ENVOYES_J, bordLinks, bordParTx, bordsHidden, bordsParTxn, bordsPrinted, bordsShipped, bordsVenteEmailParTx, buyByNum, cochesNonPartis, colisEmailSources, ecranCalcul, emailBords, hiddenSales, labelsCaptes, lbcLu, lbcVentes, numeros, numerosByPhoto, numerosByPhotoDir, onlineAnnonceIds, ordSearchDiff, panelBordsDone, partisVinted, periode, saleOv, sales, shipDone, shippedSuivis, siteColis, clePlateformes, soldByTxn, tracking, transpMap, txnItem, txnLink, vcEtat, vcLoc0, venteMailItem, ventesEmailParTx, versements, ebayCmd, txnPret, labelsTentes, numPasPasseV, identitesBornees, doutesEnvoi, colisDans, reglesNumeros()], 'listeEnvoyes', ecranCalcul);
   const listeEnvoyesCalc = () => { compterCalcul('listeEnvoyes', ecranCalcul);
     const out = [];
     try {
@@ -25384,7 +25397,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // gardées PAR VERSION DES DONNÉES (`useCalculParVersion`), comme `cartesColis` et `listeEnvoyes` — la liste `cle()` est vérifiée par
   // scripts/audit-calcul-par-version.cjs (une donnée lue absente ⇒ rouge). Le même calcul qu'avant, sur les MÊMES lignes du lot et cases.
   const rangsEnvoyerNatifCalc = () => { const Ltous = lignesLotTous(); const prets = new Map(); return { rangs: rangsEnvoyerNatifDe(Ltous, cochesEffectives(Ltous, cochesVentes), prets), prets }; };
-  const rangsEnvoyerGardes = useCalculParVersion(() => rangsEnvoyerNatifCalc(), () => [VENTE_LOT_MAX_J, accounts, ambigusFrise, bordLinks, bordParTx, bordsHidden, bordsParTxn, bordsPrinted, bordsSansNum, bordsShipped, bordsVenteEmailParTx, buyByNum, chargerAchats, cochesVentes, colisAutres, colisDans, colisEb, colisEmailSources, comptesM, comptesPersoS, conflitsNum, datesLbc, doutesEnvoi, ebayAchats, emailBords, emailBordsKO, envoisVinted, fillBuyAchats, formatLot, hiddenAccts, hiddenSales, identitesBornees, imprBusy, imprimante, labelsCaptes, labelsPrets, labelsTentes, lbcItemsBenef, lbcVentes, listings, lotLiens, lotsTx, numPasPasseV, numeros, numerosByPhoto, numerosByPhotoDir, offreKops, onColisLeboncoin, onlineAnnonceIds, ordSearchDiff, panelAcctOff, panelBordsDone, partisVinted, periode, photoVenteParTx, pickerFor, porteursNum, receptionAchatMs, rechargerLabels, registreLiens, retoursAchatRes, saleOv, sales, setBordResult, setBordsHidden, setBordsPrinted, setBordsSansNum, setChoixPapier, setGlisserOuvert, setImprBusy, setImprEtat, setLinkPickFor, setLinkSearch, setLotLiens, setPickerFor, setPickerQ, setPrepVu, setPurchasesPick, setSaleOv, shipDone, shippedSuivis, siteColis, clePlateformes, lbcUtiliseVentes, soldByTxn, stockPourModele, suggAnnul, tamponsPerso, tracking, transpMap, txnItem, txnLink, txnPret, vcBrut, vcEtat, vcLoc0, venteMailItem, ventesEmailParTx, versements, visiblesM, ecranCalcul, relierOuvert, setRelierDepuisEtat], 'rangsEnvoyerNatif', ecranCalcul);
+  const rangsEnvoyerGardes = useCalculParVersion(() => rangsEnvoyerNatifCalc(), () => [VENTE_LOT_MAX_J, accounts, ambigusFrise, bordLinks, bordParTx, bordsHidden, bordsParTxn, bordsPrinted, bordsSansNum, bordsShipped, bordsVenteEmailParTx, buyByNum, chargerAchats, cochesVentes, colisAutres, colisDans, colisEb, colisEmailSources, comptesM, comptesPersoS, conflitsNum, datesLbc, doutesEnvoi, ebayAchats, emailBords, emailBordsKO, envoisVinted, fillBuyAchats, formatLot, hiddenAccts, hiddenSales, identitesBornees, imprBusy, imprimante, labelsCaptes, labelsPrets, labelsTentes, lbcItemsBenef, lbcVentes, listings, lotLiens, lotsTx, numPasPasseV, numeros, numerosByPhoto, numerosByPhotoDir, offreKops, onColisLeboncoin, onlineAnnonceIds, ordSearchDiff, panelAcctOff, panelBordsDone, partisVinted, periode, photoVenteParTx, pickerFor, porteursNum, receptionAchatMs, rechargerLabels, registreLiens, retoursAchatRes, saleOv, sales, setBordResult, setBordsHidden, setBordsPrinted, setBordsSansNum, setChoixPapier, setGlisserOuvert, setImprBusy, setImprEtat, setLinkPickFor, setLinkSearch, setLotLiens, setPickerFor, setPickerQ, setPrepVu, setPurchasesPick, setSaleOv, shipDone, shippedSuivis, siteColis, clePlateformes, soldByTxn, stockPourModele, suggAnnul, tamponsPerso, tracking, transpMap, txnItem, txnLink, txnPret, vcBrut, vcEtat, vcLoc0, venteMailItem, ventesEmailParTx, versements, visiblesM, ecranCalcul, relierOuvert, setRelierDepuisEtat], 'rangsEnvoyerNatif', ecranCalcul);
   // « Son PDF prêt d'avance » (téléphone, 19 déc.) : la ligne du lot de la rangée (`lignePret`, la même règle qu'avant : la ligne d'une
   // vente Vinted sans facture pro, ou la ligne du lot d'une autre plateforme qui a son PDF), jugée à CHAQUE rendu — le PDF préparé vit
   // dans une `ref` (`prepsRef`) que la garde ne voit pas. Une rangée inchangée garde son identité.
@@ -25672,7 +25685,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   // (28 déc., vitesse-ventes) « En route » (la piste de chaque envoi, ~400 ms par rendu au volume d'un gros vendeur, processeur ×4) :
   // gardée par version des données, comme « À envoyer » (liste vérifiée par scripts/audit-calcul-par-version.cjs).
-  const routeNatif = useCalculParVersion(() => routeNatifCalc(), () => [LIMITE_ENVOYES_J, accounts, ambigusFrise, bordLinks, bordParTx, bordsHidden, bordsParTxn, bordsPrinted, bordsShipped, bordsVenteEmailParTx, buyByNum, chargerAchats, cochesNonPartis, colisDans, colisEmailSources, comptesM, datesLbc, doutesEnvoi, ebayAchats, ebayCmd, ecranCalcul, emailBords, emailsParSuiviFrise, fillBuyAchats, filtreEnvoyes, groupeEnvoi, hiddenAccts, hiddenSales, identitesBornees, imgMortes, labelsCaptes, labelsTentes, lbcLu, lbcVentes, litigesSuivis, numPasPasseV, numeros, numerosByPhoto, numerosByPhotoDir, offreKops, onlineAnnonceIds, ordSearchDiff, panelAcctOff, panelBordsDone, partisVinted, periode, photoVenteParTx, pickerFor, porteursNum, receptionAchatMs, recuesVentes, registreLiens, reglesNumeros(), retoursSuivis, saleOv, sales, setBordsShipped, setGlisserOuvert, setPickerFor, setPickerQ, setPurchasesPick, setSaleOv, setShipDone, shipDone, shippedSuivis, siteColis, clePlateformes, lbcUtiliseVentes, soldByTxn, tracking, transpMap, txnItem, txnLink, txnPret, vcBrut, vcEtat, vcLoc0, venteMailItem, ventesEmailParTx, versements, visiblesM, lotsTx, lotLiens, setLotLiens, relierOuvert, setRelierDepuisEtat], 'routeNatif', ecranCalcul);
+  const routeNatif = useCalculParVersion(() => routeNatifCalc(), () => [LIMITE_ENVOYES_J, accounts, ambigusFrise, bordLinks, bordParTx, bordsHidden, bordsParTxn, bordsPrinted, bordsShipped, bordsVenteEmailParTx, buyByNum, chargerAchats, cochesNonPartis, colisDans, colisEmailSources, comptesM, datesLbc, doutesEnvoi, ebayAchats, ebayCmd, ecranCalcul, emailBords, emailsParSuiviFrise, fillBuyAchats, filtreEnvoyes, groupeEnvoi, hiddenAccts, hiddenSales, identitesBornees, imgMortes, labelsCaptes, labelsTentes, lbcLu, lbcVentes, litigesSuivis, numPasPasseV, numeros, numerosByPhoto, numerosByPhotoDir, offreKops, onlineAnnonceIds, ordSearchDiff, panelAcctOff, panelBordsDone, partisVinted, periode, photoVenteParTx, pickerFor, porteursNum, receptionAchatMs, recuesVentes, registreLiens, reglesNumeros(), retoursSuivis, saleOv, sales, setBordsShipped, setGlisserOuvert, setPickerFor, setPickerQ, setPurchasesPick, setSaleOv, setShipDone, shipDone, shippedSuivis, siteColis, clePlateformes, soldByTxn, tracking, transpMap, txnItem, txnLink, txnPret, vcBrut, vcEtat, vcLoc0, venteMailItem, ventesEmailParTx, versements, visiblesM, lotsTx, lotLiens, setLotLiens, relierOuvert, setRelierDepuisEtat], 'routeNatif', ecranCalcul);
   // « En route » : la MÊME liste (`listeEnvoyes`, rangée par `rangerEnvoyes` : le plus récent en haut), ses étapes prouvées.
   const rangsRouteNatif = (LT, sousDe) => (LT || []).map((x) => {
     const o = x.o || null; const cle = String(x.cle); const tx = o && o.transaction_id != null ? String(o.transaction_id) : '';

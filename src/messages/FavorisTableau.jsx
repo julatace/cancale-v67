@@ -23,14 +23,14 @@ export function LigneTableau({ x, coche, onBasculer, programme, onSeul }) {
   const menu = React.useRef(null);
   const fermer = () => { if (menu.current) menu.current.open = false; };
   return <div className="vmf-entree vft-entree">
-    <Boite className={'vmf-rangee vft-rangee' + (cochable ? ' vmf-cochable' : '') + (coche ? ' is-coche' : '')} data-vmf-rangee={x.id} data-vmf-etat={etatTag} data-vmf-coche={cochable ? (coche ? 'oui' : 'non') : undefined}>
+    <Boite data-vmf-age={x.ancien ? 'ancien' : x.dateInconnue ? 'inconnu' : 'recent'} className={'vmf-rangee vft-rangee' + (cochable ? ' vmf-cochable' : '') + (coche ? ' is-coche' : '')} data-vmf-rangee={x.id} data-vmf-etat={etatTag} data-vmf-coche={cochable ? (coche ? 'oui' : 'non') : undefined}>
       {cochable ? <><input type="checkbox" className="vmf-case-in" checked={coche} onChange={onBasculer} aria-label={tr('mf.cocher', { p: nom })}/>
         <span className="vmf-case" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></span></> : <span className="vmf-case-place" aria-hidden="true"/>}
       <Vignette src={x.photo} taille={40} alt=""/>
       <span className="vft-quoi">
         {x.etat === 'choisir' ? <MarqueNouveau genre="favoris" id={x.cle} t={x.recu} hote="[data-vmf-rangee]"/> : x.etat === 'envoye' && x.heure ? <MarqueNouveau genre="favenvois" id={x.cle} t={x.heure} hote="[data-vmf-rangee]"/> : null}
         <span className="vft-phrase">{avant}<b className="vmf-pseudo vrm-sensible" data-stream-type="acheteur">{nom}</b>{milieu}<span className="vmf-titre">{x.titre || '—'}</span>{apres}</span>
-        <span className="vft-sous">{x.num ? <span className="vmf-num">N°{x.num}</span> : null}{x.prix != null ? <span className="vmf-prix">{euros(x.prix)}</span> : null}</span>
+        <span className="vft-sous">{x.num ? <span className="vmf-num">N°{x.num}</span> : null}{x.prix != null ? <span className="vmf-prix">{euros(x.prix)}</span> : null}{x.ancien ? <span className="vmf-tag vmf-ton-gris" data-vmf-ancien="">{tr('mf.ancien')}</span> : null}{x.aConfirmer ? <span className="vmf-tag vmf-ton-gris" data-vmf-aconfirmer="">{tr('mf.aConfirmer')}</span> : null}</span>
       </span>
       <span className="vft-statut" data-vmf-tag={etatTag === 'choisir' ? undefined : etatTag} data-vft-statut={etatTag}>{statut}</span>
       <span className="vft-quand">{jourHeure(x.recu)}</span>

@@ -18,7 +18,7 @@ import { ligneHtml, idHtml } from "./_lib/email-html.js";
 // On parse ici (ventes, factures, bordereaux) et on range dans Supabase, comme
 // le reste de l'app. Aucune dépendance à Google.
 //
-// Sécurité : on exige ?key=EMAIL_INBOUND_SECRET (variable d'env Vercel) pour que
+// Sécurité : on exige l'en-tête x-vrm-email-key = EMAIL_INBOUND_SECRET (plus jamais ?key=, 29 déc.) (variable d'env Vercel) pour que
 // personne d'autre ne puisse injecter de fausses données.
 //
 // Formats acceptés (normalisés) : Postmark, SendGrid, Mailgun, ou un JSON
@@ -107,7 +107,7 @@ import { classerEmailVente, idsVenteEmail, ligneVenteParIdentite, fusionVenteEma
 import { numeroParMarqueBorne, champsMarque, numeroDesSuites, MARQUE_EMAIL_DELAI_MS, MARQUE_EMAIL_OCTETS_MAX } from './_lib/vente-marque-email.js';
 // (22 déc., lot emails-ia) LA LECTURE DE SECOURS PAR L'IA (les règles d'abord, une proposition « lu par l'IA », jamais une
 // identité) et LA VÉRIFICATION DE COHÉRENCE (règles déterministes, dite une fois) : api/_lib/email-ia-secours.js, api/_lib/email-coherence.js.
-import { lireParIa, propositionIa, resumeIa, deciderPlafond, deciderConsigne, ID_GABARITS, ID_PLAFONDS } from './_lib/email-ia-secours.js';
+import { lireParIa, propositionIa, resumeIa, deciderPlafond, deciderConsigne, ID_GABARITS, ID_PLAFONDS, ID_CHOIX_IA_EMAILS } from './_lib/email-ia-secours.js';
 import { fournisseurGemini, cleIaEnLigne, palierIaEnLigne, modeleIaEnLigne, CACHE_IA } from './_lib/ia-en-ligne.js';
 import { lireVerdictsBanc } from './_lib/ia-ouverture.js';   // (22 déc., lot ia-banc-prod) éteinte tant que le banc n'a pas dit PRÊT
 import { incoherenceCode, incoherenceLieu, incoherenceLimiteTransporteur, incoherenceMontant, incoherenceSuiviDeuxVentes, incoherenceVenteAnnulee, incoherenceLimitePassee, phraseIncoherence, ajouterIncoherences, ID_INCOHERENCES } from './_lib/email-coherence.js';   // (11 déc., report de #1666) le N° d'une vente e-mail par la marque de sa photo
@@ -864,7 +864,9 @@ async function pushOnce(payload, categorie, alias = [], aussi = []) {
     if (!(await pushCategorieActive(cat))) return;
     // `_cat` est un marqueur interne : il ne part pas dans la notification.
     const { _cat, ...notif } = payload || {};
-    if (await shouldNotify(notif.tag ? [notif.tag, ...alias] : null, aussi)) { await sendPushToAll({ ...notif, cat }); return true; }
+    // (29 déc.) `quand` : l'heure de l'E-MAIL (sa date d'origine) — le réveil ne dit plus « cette nuit » d'un code arrivé l'après-midi.
+    const emailAt = (contexteVendeur.getStore() || {}).emailAt;
+    if (await shouldNotify(notif.tag ? [notif.tag, ...alias] : null, aussi)) { await sendPushToAll({ ...notif, cat, ...(emailAt && notif.quand == null ? { quand: emailAt } : {}) }); return true; }
     return false;
   } catch (_) { return false; }
 }
@@ -1080,6 +1082,13 @@ export const depsIaEmail = () => ({
   palier: palierIaEnLigne(),
   modele: modeleIaEnLigne(),
   verdictsBanc: () => lireVerdictsBanc(),
+  // (29 déc., RGPD art. 21) le choix du vendeur (sa ligne `vrm_ia_emails`, `allumee: true`) — absent ⇒ non ; lecture ratée ⇒ « pas su ».
+  async choixVendeur(owner) {
+    if (!UUID_IA.test(String(owner || ''))) return undefined;
+    const l = await lireJsonIa(`app_data?owner=eq.${owner}&id=eq.${ID_CHOIX_IA_EMAILS}&select=a:data->>allumee`);
+    if (l === undefined) return undefined;
+    return !!(l[0] && l[0].a === 'true');
+  },
   fournisseur: (d) => fournisseurGemini(d),
   cache: CACHE_IA,   // (24 déc., lot ia-jetons) le même e-mail rejoué : pas de 2e appel (mémoire de l'instance seulement)
   async lireAbonnement(owner) {
@@ -2311,7 +2320,7 @@ async function mettreEnQuarantaine(mail, adresses, raison, extra = null) {
         const rp = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, {
           method: 'POST',
           headers: { ...sbCle(SUPABASE_KEY), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify([{ owner: PROPRIETAIRE_NEUTRE, id: idPj, data: { quarantaine: id, i, filename: a.filename || '', contentType: a.contentType || '', contentB64: b64 } }]),
+          body: JSON.stringify([{ owner: PROPRIETAIRE_NEUTRE, id: idPj, data: { quarantaine: id, i, at: new Date().toISOString(), filename: a.filename || '', contentType: a.contentType || '', contentB64: b64 } }]),   // `at` : sa purge (api/_lib/purge-quarantaine.js)
         }).catch(() => null);
         if (!rp || !rp.ok) { marquerEcritureRatee(); return; }
         p.ligne = idPj; p.taille = b64.length;
@@ -2602,7 +2611,8 @@ export async function notifierRetraitConversation(tx) {
 // laisse deviner la clé caractère par caractère).
 function cleValide(req) {
   const secret = process.env.EMAIL_INBOUND_SECRET || '';
-  const key = String(req.headers?.['x-vrm-email-key'] || (req.query && req.query.key) || '');
+  // (29 déc., revue sécurité) La clé dans l'EN-TÊTE seulement : une adresse `?key=` finit dans les journaux (Vercel, Apps Script).
+  const key = String(req.headers?.['x-vrm-email-key'] || '');
   if (!secret) return null;                       // pas de clé posée sur le serveur
   const a = crypto.createHash('sha256').update(key).digest();
   const b = crypto.createHash('sha256').update(secret).digest();
@@ -2669,7 +2679,7 @@ export async function modeScript(mode, req, res) {
     // Le signe que le script Gmail a été mis à jour (il envoie une clé) alors
     // que le serveur n'en a pas encore : c'est le moment de poser la variable.
     // Jamais la clé elle-même dans le journal.
-    if (req.headers?.['x-vrm-email-key'] || (req.query && req.query.key)) console.log('[email-inbound] script Gmail à jour (clé fournie) — EMAIL_INBOUND_SECRET pas encore posée');
+    if (req.headers?.['x-vrm-email-key']) console.log('[email-inbound] script Gmail à jour (clé fournie) — EMAIL_INBOUND_SECRET pas encore posée');
     res.status(503).json({ ok: false, error: 'cle-non-configuree', message: "La clé EMAIL_INBOUND_SECRET n'est pas posée sur le serveur." }); return;
   }
   if (!ok) { res.status(401).json({ ok: false, error: 'clé invalide' }); return; }
@@ -3052,7 +3062,7 @@ export async function traiterEmail(req, res) {
     corpsBrut = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     if(!req.__ownerForce && ['gmail-shared','gmail-v2'].includes(corpsBrut?.source) && cleValide(req)===null){res.status(503).json({ok:false,error:'cle-non-configuree',message:'Configure la même clé de réception dans VRM et le script Gmail collectif.'});return;}
     mail = normalizeInbound(corpsBrut);
-    const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);}
+    const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);contexte.emailAt=dateDeLEmail(corpsBrut);}   // (29 déc.) `emailAt` : l'heure de l'e-mail, portée par sa notification (`quand`)
   }
   catch (_) {
     // Pas de rangement chez le propriétaire de l'installation si l'identité

@@ -15,7 +15,8 @@ import { Feuille } from '../natif/Feuille.jsx';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { QuandRelatif } from './QuandRelatif.jsx';
 import { MarqueNouveau, useNouveautes } from '../vu/Nouveaute.jsx';   // (21 déc., nouveautes-21dec) un favori capté pas encore vu : teinte + diode
-import { sectionsFavoris, PROGRAMME_MAX } from './favorisMessages.js';
+import { sectionsFavoris, PROGRAMME_MAX, groupesParArticle } from './favorisMessages.js';
+import { marquerAge, cochablesParDefaut } from '../favorisAge.js';
 import { useOrdinateur } from '../natif/Coque.jsx';
 import { FavorisChiffres } from './FavorisChiffres.jsx';   // (26 déc.) à écrire, par jour, les plus aimés
 import { LigneTableau, PERIODES } from './FavorisTableau.jsx';   // (26 déc.) à l'ordinateur : le tableau
@@ -84,32 +85,56 @@ export function etatEnvoiFile(envoi) {
   return { cle: 'prepare', pourquoi: '' };
 }
 
-function Rangee({ x, coche, onBasculer, porteOk, programme, reserve = false }) {
+// 29 déc. (capture de Julien : le même article répété rangée après rangée, la photo collée au bord, la case au bout) — UN ARTICLE,
+// SES PERSONNES. L'en-tête : la photo (44, arrondie, en retrait), le titre, la plaque du N°, le prix, « 4 personnes ». Dessous, une
+// rangée légère par personne : la case à gauche (cible 44), le pseudo, ce qui est su (« plus de 3 semaines », « en ligne ? à confirmer »,
+// l'état du message), la date. Les MÊMES données et les MÊMES gestes que les rangées d'avant (data-vmf-rangee, data-vmf-coche).
+function tonDe(etatTag) { return etatTag === 'envoye' ? 'encre' : etatTag === 'programme' || etatTag === 'cours' || etatTag === 'attente' ? 'teal' : etatTag === 'pas' || etatTag === 'verifier' ? 'ambre' : 'gris'; }
+const jourCourt = (ms) => (Number(ms) > 0 ? new Date(Number(ms)).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : '—');
+function Personne({ x, coche, onBasculer, programme, aConfTous }) {
   const etatTag = programme ? 'programme' : x.etat;
-  const tag = etatTag === 'choisir' ? null
-    : etatTag === 'envoye' ? tr('mf.etat.envoye', { heure: heure(x.heure) || '—' })
-    : tr('mf.etat.' + etatTag);
-  const ton = etatTag === 'envoye' ? 'encre' : etatTag === 'programme' || etatTag === 'cours' || etatTag === 'attente' ? 'teal' : etatTag === 'pas' || etatTag === 'verifier' ? 'ambre' : 'gris';
+  const tag = etatTag === 'choisir' ? null : etatTag === 'envoye' ? tr('mf.etat.envoye', { heure: heure(x.heure) || '—' }) : tr('mf.etat.' + etatTag);
   const cochable = x.cochable === true && !programme;
+  const nom = x.pseudo || tr('mf.quelquun');
+  const marques = [x.ancien ? <span key="a" className="vmf-tag vmf-ton-gris" data-vmf-ancien="">{tr('mf.ancien')}</span> : null,
+    x.aConfirmer && !aConfTous ? <span key="c" className="vmf-tag vmf-ton-gris" data-vmf-aconfirmer="">{tr('mf.aConfirmer')}</span> : null,
+    tag ? <span key="e" className={'vmf-tag vmf-ton-' + tonDe(etatTag)} data-vmf-tag={etatTag}>{tag}</span> : null].filter(Boolean);
   const corps = <>
-    <Vignette src={x.photo} taille={56} alt=""/>
-    <span className="vmf-texte">
-      <span className="vmf-l1">{x.etat === 'choisir' ? <MarqueNouveau genre="favoris" id={x.cle} t={x.recu} hote="[data-vmf-rangee]"/> : x.etat === 'envoye' && x.heure ? <MarqueNouveau genre="favenvois" id={x.cle} t={x.heure} hote="[data-vmf-rangee]"/> : null}<b className="vmf-pseudo vrm-sensible" data-stream-type="acheteur">{x.pseudo || tr('mf.quelquun')}</b>{x.recu ? <span className="vmf-quand"><QuandRelatif at={x.recu}/></span> : null}</span>
-      <span className="vmf-l2"><span className="vmf-titre">{x.titre || '—'}</span>{x.prix != null ? <span className="vmf-prix">{euros(x.prix)}</span> : null}{x.num ? <span className="vmf-num">N°{x.num}</span> : null}</span>
+    <span className="vmf-pers-texte">
+      <span className="vmf-pers-l1">{x.etat === 'choisir' ? <MarqueNouveau genre="favoris" id={x.cle} t={x.recu} hote="[data-vmf-rangee]"/> : x.etat === 'envoye' && x.heure ? <MarqueNouveau genre="favenvois" id={x.cle} t={x.heure} hote="[data-vmf-rangee]"/> : null}
+        <b className="vmf-pseudo vrm-sensible" data-stream-type="acheteur">{nom}</b><span className="vmf-quand" data-vmf-date={x.recu ? '' : 'inconnue'}>{x.recu ? jourCourt(x.recu) : '—'}</span></span>
+      {marques.length ? <span className="vmf-pers-l2">{marques}</span> : null}
     </span>
-    {tag ? <span className={'vmf-tag vmf-ton-' + ton} data-vmf-tag={etatTag}>{tag}</span> : null}
   </>;
-  if (!cochable) return <div className="vmf-rangee" data-vmf-rangee={x.id} data-vmf-etat={etatTag}>{reserve ? <span className="vmf-case-place" aria-hidden="true"/> : null}{corps}</div>;
-  return <label className={'vmf-rangee vmf-cochable' + (coche ? ' is-coche' : '') } data-vmf-rangee={x.id} data-vmf-etat={etatTag} data-vmf-coche={coche ? 'oui' : 'non'}>
-    <input type="checkbox" className="vmf-case-in" checked={coche} onChange={onBasculer} aria-label={tr('mf.cocher', { p: x.pseudo || tr('mf.quelquun') })}/>
+  const attrs = { 'data-vmf-rangee': x.id, 'data-vmf-etat': etatTag, 'data-vmf-age': x.ancien ? 'ancien' : x.dateInconnue ? 'inconnu' : 'recent' };
+  if (!cochable) return <li className="vmf-pers" {...attrs}><span className="vmf-case-place" aria-hidden="true"/>{corps}</li>;
+  return <li className="vmf-pers-li"><label className={'vmf-pers vmf-cochable' + (coche ? ' is-coche' : '')} {...attrs} data-vmf-coche={coche ? 'oui' : 'non'}>
+    <input type="checkbox" className="vmf-case-in" checked={coche} onChange={onBasculer} aria-label={tr('mf.cocher', { p: nom })}/>
     <span className="vmf-case" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
     {corps}
-  </label>;
+  </label></li>;
+}
+function GroupeArticle({ g, i = 0, choix, basculer, programmes, aConfTous }) {
+  const n = g.personnes.length;
+  return <section className="vmf-art vmf-entree" style={i < 12 ? { '--i': i } : undefined} data-vmf-article={g.itemId || g.cle} data-vmf-n={String(n)} aria-label={g.titre || '—'}>
+    <div className="vmf-art-tete">
+      <Vignette src={g.photo} taille={44} alt=""/>
+      <span className="vmf-art-noms">
+        <span className="vmf-art-titre">{g.titre || '—'}</span>
+        <span className="vmf-art-sous">{g.num ? <span className="sb-plaque vmf-plaque" data-vmf-num={g.num}>N°{g.num}</span> : null}{g.prix != null ? <span className="vmf-prix">{euros(g.prix)}</span> : null}<span className="vmf-art-n">{n === 1 ? tr('mf.pers1') : tr('mf.persN', { n })}</span></span>
+      </span>
+    </div>
+    <ul className="vmf-pers-liste">{g.personnes.map((x) => <Personne key={x.cle} x={x} coche={!!(choix && choix.has(x.cle))} onBasculer={() => basculer(x)} programme={programmes.has(x.id)} aConfTous={aConfTous}/>)}</ul>
+  </section>;
 }
 
 export default function FavorisMessages({ comptes = [], uid = '', setUid, personnes = [], lecture = false, pasSu = false, porte = '', choix, poserChoix,
   onEcrire, onEcrireSeul = null, envoi = null, programme = null, onProgrammer, onAnnulerProgramme, issue = null, onToutVoir, Icon }) {
-  const S = React.useMemo(() => sectionsFavoris(personnes), [personnes]);
+  const S = React.useMemo(() => sectionsFavoris(marquerAge(personnes, Date.now())), [personnes]);
+  const groupesNouveaux = React.useMemo(() => groupesParArticle(S.nouveaux), [S]);
+  const groupesEnvoyes = React.useMemo(() => groupesParArticle(S.envoyes), [S]);
+  // Toutes les annonces « à confirmer » (dernière lecture de plus de 24 h) : UNE phrase en tête, pas une étiquette sur chaque rangée.
+  const aConfNouveaux = S.nouveaux.length > 1 && S.nouveaux.every((x) => x.aConfirmer === true);
   // (23 déc.) Le nombre « Nouveau » du menu (src/vu/Nouveaute.jsx) : les favoris à choisir, et les messages aux favoris ENVOYÉS
   // (relus, `envoye`, avec leur heure) — « 10 messages partis » se voit en surbrillance sur l'autre appareil. Lecture ⇒ pas su.
   const pers = Array.isArray(personnes) && !lecture && !pasSu ? personnes : null;
@@ -122,7 +147,8 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
   // (28 déc., v18) La 16e case ne se coche pas : la limite, dite à côté du nombre (au téléphone aussi), s'affiche en gras.
   const [refusee, setRefusee] = React.useState(false);
   const basculer = (x) => { const s = new Set(choix || []); if (s.has(x.cle)) s.delete(x.cle); else if (n < PROGRAMME_MAX) s.add(x.cle); else { setRefusee(true); return; } setRefusee(false); poserChoix(s); };
-  const cochables = S.nouveaux.filter((x) => x.cochable && !programmes.has(x.id));
+  // 29 déc. : « Tout cocher » ne prend que les favoris de moins de 3 semaines dont l'annonce est sûre (`cochablesParDefaut`) ; les autres, par SON toucher.
+  const cochables = cochablesParDefaut(S.nouveaux, Date.now()).filter((x) => !programmes.has(x.id));
   const toutCoche = cochables.length > 0 && cochables.slice(0, PROGRAMME_MAX).every((x) => choix && choix.has(x.cle));
   // ── « Envoyé » relu : le nombre d'envoyés relus monte pendant que l'écran est ouvert ⇒ l'avion part du bouton.
   const nEnvoyes = S.envoyes.length;
@@ -166,7 +192,7 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
   const q = cherche.trim().toLowerCase(), jours = (PERIODES.find((p) => p[0] === periode) || [])[1];
   const garde = (x) => (!article || String(x.itemId || '') === article) && (!q || [x.pseudo, x.titre].some((v) => String(v || '').toLowerCase().includes(q)) || String(x.num || '').toLowerCase() === q) && (!jours || Number(x.recu) >= Date.now() - jours * 864e5);
   const nouveauxVus = statut === 'oui' ? [] : S.nouveaux.filter(garde), envoyesVus = statut === 'non' ? [] : S.envoyes.filter(garde);
-  const cochablesVus = nouveauxVus.filter((x) => x.cochable && !programmes.has(x.id)).slice(0, PROGRAMME_MAX);
+  const cochablesVus = cochablesParDefaut(nouveauxVus, Date.now()).filter((x) => !programmes.has(x.id)).slice(0, PROGRAMME_MAX);
   const toutVuCoche = cochablesVus.length > 0 && cochablesVus.every((x) => choix && choix.has(x.cle));
   const filtre = !!(q || jours || statut !== 'tous' || article);
   const articleTitre = article ? ((S.nouveaux.concat(S.envoyes).find((x) => String(x.itemId || '') === article) || {}).titre || '—') : '';
@@ -232,24 +258,26 @@ export default function FavorisMessages({ comptes = [], uid = '', setUid, person
       </> : <>
       <div className="vmf-section-tete">
         <h3 className="vmf-h">{tr('mf.nouveaux')}{S.cochables ? <span className="vmf-h-n">{S.cochables}</span> : null}</h3>
-        {cochables.length > 1 ? <button type="button" className="sb-lien vmf-tout" data-vmf-tout-cocher={toutCoche ? 'non' : 'oui'}
+        {cochables.length > 0 ? <button type="button" className="sb-lien vmf-tout" data-vmf-tout-cocher={toutCoche ? 'non' : 'oui'}
           onClick={() => { if (toutCoche) poserChoix(new Set()); else poserChoix(new Set(cochables.slice(0, PROGRAMME_MAX).map((x) => x.cle))); }}>{tr(toutCoche ? 'mf.rienCocher' : 'mf.toutCocher')}</button> : null}
       </div>
-      <div className="vmf-groupe" data-vmf-section="nouveaux">
+      <div className={S.nouveaux.length ? 'vmf-vide-place' : 'vmf-groupe'} data-vmf-section={S.nouveaux.length ? undefined : 'nouveaux'}>
         {lecture && !S.nouveaux.length ? [0, 1, 2].map((i) => <div key={i} className="vmf-rangee vmf-squelette" aria-hidden="true"><span className="vmf-sq-v"/><span className="vmf-texte"><span className="vmf-sq-l"/><span className="vmf-sq-l vmf-sq-court"/></span></div>)
           : pasSu && !S.nouveaux.length ? <p className="vmf-vide" data-vmf-passu="">{tr('mf.pasSu')}</p>
           : !S.nouveaux.length ? <p className="vmf-vide" data-vmf-vide="nouveaux">{tr('mf.vide.nouveaux')}</p>
-          : S.nouveaux.map((x, i) => <div key={x.cle} className="vmf-entree" style={i < 12 ? { '--i': i } : undefined}><Rangee x={x} coche={!!(choix && choix.has(x.cle))} onBasculer={() => basculer(x)} porteOk={porteOk} programme={programmes.has(x.id)} reserve/></div>)}
+          : null}
       </div>
+      {!(lecture && !S.nouveaux.length) && S.nouveaux.length ? <div className="vmf-arts" data-vmf-section="nouveaux" data-vmf-groupes="article">
+        {aConfNouveaux ? <p className="vmf-note vmf-note-tete" data-vmf-aconfirmer-tous="">{tr('mf.aConfirmerTous')}</p> : null}
+        {groupesNouveaux.map((g, i) => <GroupeArticle key={g.cle} g={g} i={i} choix={choix} basculer={basculer} programmes={programmes} aConfTous={aConfNouveaux}/>)}
+      </div> : null}
       {S.indispo ? <p className="vmf-note" data-vmf-indispo={S.indispo}>{tr('mf.indispo', { n: S.indispo })}</p> : null}
 
       <div className="vmf-section-tete">
         <h3 className="vmf-h">{tr('mf.envoyes')}{nEnvoyes ? <span className="vmf-h-n vmf-h-roule"><Roule n={nEnvoyes}/></span> : null}</h3>
       </div>
-      <div className="vmf-groupe" data-vmf-section="envoyes">
-        {!S.envoyes.length ? <p className="vmf-vide" data-vmf-vide="envoyes">{lecture ? '…' : tr('mf.vide.envoyes')}</p>
-          : S.envoyes.map((x) => <Rangee key={x.cle} x={x} coche={false} onBasculer={() => {}} porteOk={false} programme={false}/>)}
-      </div>
+      {!S.envoyes.length ? <div className="vmf-groupe" data-vmf-section="envoyes"><p className="vmf-vide" data-vmf-vide="envoyes">{lecture ? '…' : tr('mf.vide.envoyes')}</p></div>
+        : <div className="vmf-arts" data-vmf-section="envoyes" data-vmf-groupes="article">{groupesEnvoyes.map((g) => <GroupeArticle key={g.cle} g={g} choix={null} basculer={() => {}} programmes={new Set()} aConfTous={aConfNouveaux}/>)}</div>}
       {onToutVoir ? <button type="button" className="sb-lien vmf-tout-voir" data-vmf-tout-voir="" onClick={onToutVoir}>{tr('mf.toutVoir')}</button> : null}
       </>}
 

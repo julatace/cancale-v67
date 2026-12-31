@@ -53,6 +53,13 @@ export default {
   "confort.qr.refuseIci": "Refusé. Rien n’a été connecté.",
   "confort.qr.deja": "Ce QR a déjà servi.",
   "confort.qr.mfa": "Ton compte a la double vérification : entre ton code dans VRM sur cet iPhone, puis réessaie.",
+  "confort.qr.codeOrdi": "Code à taper sur l’iPhone : {code}",
+  "confort.qr.codeChamp": "Code affiché sur l’ordinateur",
+  "confort.qr.mauvaisCode": "Mauvais code. Rien n’a été connecté : refais un QR.",
+  "confort.qr.paysRefuse": "Demande venue d’un autre pays. Rien n’a été connecté.",
+  "confort.qr.lieu": "Demandé depuis {lieu}, à {heure}.",
+  "confort.qr.lieuInconnu": "Demandé à {heure}, lieu inconnu.",
+  "confort.qr.autrePays": "Autre pays que cet iPhone : refuse si ce n’est pas toi.",
   // 120 — lien d'aide
   "confort.aide.lib": "Lien pour ton aide",
   "confort.aide.desc": "24 h, colis seulement, sans compte.",

@@ -144,7 +144,7 @@ async function verifier(racine) {
     const appels = [];
     const cache = S.creerCacheIa ? S.creerCacheIa() : undefined;
     const deps = {
-      allumee: true, cle: 'AIzaCleDeTestJamaisReelle0000000000000', palier: 'payant', modele: 'gemini-2.5-flash', cache,
+      allumee: true, choixVendeur: async () => true, cle: 'AIzaCleDeTestJamaisReelle0000000000000', palier: 'payant', modele: 'gemini-2.5-flash', cache,
       verdictsBanc: async () => ({ 'gemini-2.5-flash': pret }),
       fournisseur: async (d) => { appels.push(d); return { ok: true, texte: JSON.stringify({ code: '', suivi: 'XY123456789FR', lieu: '', limite: '', transaction: '', montant: '' }) }; },
       lireAbonnement: async () => ({ plan: 'pro', statut: 'active', fin_periode: FIN }), prendrePlafond: async () => ({ ok: true }), lireGabarit: async () => null,

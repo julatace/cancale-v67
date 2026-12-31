@@ -88,7 +88,11 @@ async function faux() {
     journal.push({ chemin, url: u, apikey: h.apikey || '', auth: h.Authorization || h.authorization || '', corps });
     if (chemin === '/auth/v1/user') {
       const m = /^Bearer eyJh\.([0-9a-f-]{36})\.sig$/.exec(String(h.Authorization || h.authorization || ''));
-      const v = m && vendeurs.get(m[1]);
+      // (29 déc.) un jeton à la vraie forme (charge JSON en base64url : sub, iat) — Supabase le vérifie de la même façon.
+      const mj = !m && /^Bearer eyJh\.([A-Za-z0-9_-]+)\.sig$/.exec(String(h.Authorization || h.authorization || ''));
+      let sub = m ? m[1] : null;
+      if (mj) { try { sub = JSON.parse(Buffer.from(mj[1], 'base64url').toString('utf8')).sub || null; } catch (_) { sub = null; } }
+      const v = sub && vendeurs.get(sub);
       if (!v) return rep({ msg: 'invalid JWT' }, 401);
       return rep({ id: v.id, email: v.email, phone: v.email ? '' : '33600000000', email_confirmed_at: v.confirme && v.email ? '2026-10-01T00:00:00Z' : null, identities: [{ provider: 'email' }], ...(v.totp ? { factors: [{ factor_type: 'totp', status: 'verified' }] } : {}) });
     }
@@ -192,6 +196,17 @@ async function faux() {
     dit(o.code === 200 && o.verif.length === 1 && vf.apikey !== SERVICE && vf.corps && vf.corps.type === 'magiclink' && vf.corps.token_hash === `hache-secret-${v.id}`,
       'verify : clé PUBLIQUE (pas la clé de service), le hash du lien généré', vf ? `apikey ${vf.apikey}` : 'aucun appel');
     dit(o.code === 200 && o.journaux.every(sansSecret) && !o.journaux.some((l) => /rt-secret-|eyJh\.session-/.test(l)), 'rien de secret dans les journaux', o.journaux.join(' | ').slice(0, 160));
+  });
+
+  // (29 déc., revue sécurité v18) un jeton ANCIEN (émis il y a plus de 15 min) ne devient plus une session neuve et durable :
+  // 401 « jeton-ancien », aucun lien généré ; un jeton récent passe.
+  await essaie('jeton ancien', async () => {
+    const v = nouveauVendeur();
+    const charge = (iat) => 'eyJh.' + Buffer.from(JSON.stringify({ sub: v.id, iat: Math.floor(iat / 1000), aal: 'aal1' })).toString('base64url') + '.sig';
+    const vieux = await appeler({ jeton: charge(Date.now() - 20 * 60000) });
+    dit(vieux.code === 401 && vieux.corps && vieux.corps.erreur === 'jeton-ancien' && vieux.admin.length === 0 && vieux.verif.length === 0, 'un jeton émis il y a 20 min ⇒ 401 « jeton-ancien », aucune session fabriquée', `code ${vieux.code}, admin ${vieux.admin.length}`);
+    const frais = await appeler({ jeton: charge(Date.now() - 60000) });
+    dit(frais.code === 200 && frais.corps && frais.corps.ok === true, 'un jeton émis il y a 1 min ⇒ la session est fabriquée', `code ${frais.code}`);
   });
 
   // (29 déc., revue api) la règle de qr-connexion : double vérification sur le compte et jeton pas `aal2` ⇒ 403 « mfa »,

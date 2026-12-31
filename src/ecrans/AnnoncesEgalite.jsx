@@ -600,7 +600,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const S = new Set(sitesP), K = new Set(comptesP);
     const garde = (x) => (!S.size || S.has(x.site)) && (!K.size || K.has(x.site + ':' + String(x.compte || '')));
     const articles = [];
-    for (const a of modele.articles) { const ann = a.annonces.filter(garde); if (!ann.length) continue; articles.push(ann.length === a.annonces.length ? a : { ...a, annonces: ann, sites: [...new Set(ann.map((x) => x.site))] }); }
+    // (29 déc., coutures) `sitesTous` : les sites où l'article est VRAIMENT en annonce, avant la restriction — le filtre « Seulement sur
+    // Vinted / Aussi sur eBay » de l'espace (src/navigation/relie.js) le lit : restreint à Vinted, « Aussi sur eBay » valait toujours 0.
+    for (const a of modele.articles) { const ann = a.annonces.filter(garde); if (!ann.length) continue; articles.push(ann.length === a.annonces.length ? a : { ...a, annonces: ann, sites: [...new Set(ann.map((x) => x.site))], sitesTous: a.sites }); }
     return { ...modele, articles };
   }, [modele, filtreSC, sitesP.join(','), comptesP.join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
   // ── (17 déc., annonces-filtres — Julien : « filtrer par marque […] les marques qui figurent sur les annonces ; les tailles, les
@@ -696,6 +698,12 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (23 déc., navigation par espaces) Dans l'ESPACE d'un site, la plateforme EST l'espace : la rangée ne propose que CE site (une
   // pilule seule, cachée par `seulCache`) — les comptes restent. Hors espace, rien ne change.
   const sitesBarreVus = siteEspAE ? sitesBarre.filter((o) => o.cle === siteEspAE) : sitesBarre;
+  // (29 déc., coutures — Julien : « la vente eBay qui renvoyait sur Vinted… tout doit être irréprochable ») Dans l'ESPACE d'un site, le
+  // « ⋯ » d'Annonces ne propose JAMAIS l'écran d'un AUTRE site : « Écran eBay » / « Tout eBay » posaient l'espace eBay depuis
+  // Vinted · Annonces (un toucher qui atterrissait chez un autre site). Les outils d'un site restent dans SON espace ; hors espace
+  // (Annonces tous sites), rien ne change. Banc : scripts/bancs/coutures-vinted-annonces.cjs (E3).
+  const ecransReliesVus = siteEspAE ? (Array.isArray(ecransRelies) ? ecransRelies : []).filter((s) => s === siteEspAE) : ecransRelies;
+  const onEcranSiteVu = !onEcranSite ? null : siteEspAE ? (s) => { if (s === siteEspAE) onEcranSite(s); } : onEcranSite;
   const barreSC = modele ? <BarreSitesComptes ecran="annonces" seulCache plusieursFixe={ordiAE ? null : plusieursFixe} total={ordiAE ? nRangeesSite('tous') : nSeg(comptesTous && comptesTous.tous)} sites={sitesBarreVus} choixSites={sitesP} onSites={poserSites} comptes={optionsComptesA} choixComptes={comptesP} onComptes={poserComptes}/>
     // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant le modèle, la MÊME rangée (Toutes · Comptes, sans site ni
     // nombre) tient sa place : elle arrivait après la liste et poussait tout l'écran de 50 px.
@@ -1274,11 +1282,13 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       // d'hier qui le rendait (App.jsx, `rendreTache('annonces')`) est caché derrière cette liste — la question n'était montrée nulle part.
       // Un créneau à lui (pas `enAttente`, que la page v4 du téléphone ne pose que sous « À publier »).
       // (24 déc., proposition 113) « Prix à vérifier » vit dans CE créneau (posé au téléphone et à l'ordinateur, quel que soit le filtre).
-      aReglerV2={<><RangeePublications/>{cartePrixAVerifier}<ARegler onglet="annonces" Icon={Icon} Photo={PhotoVinted}/></>}
+      // (29 déc., coutures) `site` : dans l'espace d'un site, « À régler » tait les groupes d'un AUTRE site (src/designV2/aRegler.js
+      // `groupePourSite`, la règle d'Ventes et Achats) — un groupe eBay posé ici ouvrait l'espace eBay depuis Vinted · Annonces.
+      aReglerV2={<><RangeePublications/>{cartePrixAVerifier}<ARegler onglet="annonces" Icon={Icon} Photo={PhotoVinted} site={siteEspAE}/></>}
       enAttente={<>{carteBaisses}<BrouillonsAValider lireTout={lireTout} askConfirm={askConfirm} euros={(n) => fmt(n)}/><React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
       sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }} facettes={facettesVue}
       baisses={{ n: baisses.length, contenu: carteBaisses }} seuilDort={seuil}
-      onEcranSite={onEcranSite} ecransRelies={ecransRelies} limites={limites} manque={manque}
+      onEcranSite={onEcranSiteVu} ecransRelies={ecransReliesVus} limites={limites} manque={manque}
       euros={(n) => fmt(n)} depuisTexte={(ms) => tr('egalite.jours', { n: Math.max(0, Math.floor((Date.now() - ms) / JOUR)) })} nomSite={nomSite} Icon={Icon}/>
     <FeuillePairesDorment ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteCourt}
       Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}

@@ -1,4 +1,5 @@
 import { localeCourante, trOu } from '../i18n/index.js';
+import { lectureSeuleDe } from './lectureSeule.js';   // (29 déc.) la même règle dans l'extension
 // ═══════════════════════════════════════════════════════════════════════════
 // L'ABONNEMENT, LU DU SERVEUR — UNE règle d'affichage (8 nov., « abonnement
 // propre »). Julien : « des vendeurs vont payer — fais tout ».
@@ -64,7 +65,7 @@ export function pauseLue(p) {
 export function etatAbonnement(x, maintenant = Date.now()) {
   if (x === undefined) return { etat: 'chargement' };
   if (!x || typeof x !== 'object') return { etat: 'pas-su' };
-  const lectureSeule = x.acces === false && x.lecture === true;
+  const lectureSeule = lectureSeuleDe(x);   // (29 déc.) la règle partagée avec l’extension (le propriétaire : jamais en lecture seule)
   const prixAbo = x.prixAbonnement && typeof x.prixAbonnement.texte === 'string' && x.prixAbonnement.texte.trim() ? x.prixAbonnement.texte.trim() : null;
   // (7 déc., revue n° 48) Le prix en CHAMPS (montant, devise, rythme), tels que le serveur les rend : la coque les dit dans
   // la langue choisie (`texte` est en français, écrit par le serveur) ; illisibles ⇒ null (jamais un prix deviné).

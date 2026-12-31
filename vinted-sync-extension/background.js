@@ -1,17 +1,36 @@
-// background.js — service worker de l'extension. Deux missions :
+// background.js — service worker de l'extension VRM. Ce qu'il fait, et ce qu'il envoie (29 déc. : l'en-tête d'origine
+// disait « rien n'est envoyé à Vinted », ce n'est plus vrai depuis octobre) :
 //
-//  1) CAPTURE DES COMPTES : lit les cookies de session Vinted (access_token_web,
-//     refresh_token_web, anon_id) dans TON navigateur — jamais ton mot de passe —
-//     et les envoie dans la table Supabase "vinted_accounts". C'est ce qui permet
-//     a l'app de savoir quels comptes sont lies.
-//
-//  2) CAPTURE PASSIVE DES DONNEES : recoit de content.js/inject.js les reponses
-//     que Vinted a DEJA envoyees a ton navigateur pendant que tu navigues
-//     (annonces, ventes, messages, profil) et les range dans Supabase (table
-//     app_data, lignes "harvest_..."). Aucune requete supplementaire vers Vinted
-//     n'est faite : on ne fait que ranger ce que tu as deja chargé en naviguant.
-//
-// Rien n'est envoye a Vinted par l'extension : elle ne parle qu'a Supabase.
+//  1) CAPTURE DES COMPTES : lit les cookies de session Vinted dans TON navigateur (jamais ton mot de passe). Les jetons ne
+//     partent dans TON espace VRM (table `vinted_accounts`) que si tu as donné l'accord « Partager ta session »
+//     (`lignesSelonAccord`) ; sans accord, seuls l'identifiant et le pseudo du compte sont rangés.
+//  2) CAPTURE DES DONNÉES : range dans TON espace VRM (table `app_data`) ce que les pages de Vinted, Leboncoin, eBay et
+//     Vestiaire ont déjà chargé (annonces, ventes, achats, messages, bordereaux), plus des lectures de fond bornées
+//     (budget de lecture par compte, une requête à la fois, pause sur tout 403/429, arrêt à la vérification anti-robot).
+//  3) ÉCRITURES SUR LES SITES, SUR COMMANDE : seulement ce que TU commandes depuis VRM ou le panneau (republier, modifier,
+//     offres, messages, bordereaux), depuis l'onglet du site, au nom du compte connecté dans CET onglet (`garde`), par des
+//     listes blanches d'écritures (ECRITURES_MODIF, ECRITURES_REPUB, ECRITURES_FAVORI, ECRITURES_MESSAGE…), dans tes
+//     plafonds (50 actions/h et 15 favoris/h par défaut, réglables par toi). Les automatismes sont éteints par défaut.
+//  4) PAQUET DE LA BOUTIQUE (`PAQUET_BOUTIQUE`, ci-dessous) : dans la version du Chrome Web Store, aucun message ne part vers
+//     un tiers sans que tu en aies vu le texte et le destinataire — les envois AUTOMATIQUES de messages sont coupés.
+
+// ══ 29 déc. (revue Web Store, règle « Spam » : jamais un message envoyé pour l'utilisateur sans qu'il puisse confirmer le
+//    CONTENU et les DESTINATAIRES) ══════════════════════════════════════════════════════════════════════════════════════════
+// `false` dans la source et dans le zip installé à la main (les décisions de Julien du §3 : favoris auto, messages des offres,
+// absence, après-vente, relances) ; `true` dans le paquet du Chrome Web Store SEUL, posé par `scripts/zip-extension.cjs`
+// (`paquetWebStore` réécrit CETTE ligne, et rien d'autre : audit-extension-zip §8). Alors `messageAutoPermis` refuse chaque
+// envoi automatique de message (pilote des favoris, lot aux favoris, agent, réponses aux acheteurs, absence, relances,
+// après-vente) et le moteur d'offres ne joint plus aucun texte (ni modèle, ni IA) : il accepte, refuse ou contre-propose par
+// le geste natif seul. Les envois sur SON clic, après aperçu des destinataires et du texte, restent.
+const PAQUET_BOUTIQUE = false; // <paquet-boutique>
+const _boutiqueDit = new Set();
+function messageAutoPermis(quoi) {
+  if (PAQUET_BOUTIQUE !== true) return true;
+  const k = 'boutique_sans_' + String(quoi || 'message').replace(/\W+/g, '_').slice(0, 40);
+  if (!_boutiqueDit.has(k)) { _boutiqueDit.add(k); try { noterDiag(k); } catch (_) {} }   // une trace par réveil, pas une par passage
+  return false;
+}
+const RAISON_BOUTIQUE = 'Dans la version du Chrome Web Store, aucun message ne part tout seul : envoie-le depuis la liste, après l’avoir relu.';
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
@@ -8826,7 +8845,7 @@ async function noterStatutsOffres(parsed) {
     return String(p == null ? '' : p)
       .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '{uuid}')
       .replace(/\/(?=[0-9a-f]*\d)[0-9a-f]{20,}(?=\/|$)/gi, '/{hex}')
-      .replace(/\/\d{3,}/g, '/{id}');
+      .replace(/\/\d{3,}[^/]*/g, '/{id}');   // (29 déc.) « /123-nike-air-max » : le titre qui suit l'identifiant part avec lui
   }
   // </chemin-regle>
 
@@ -8929,9 +8948,18 @@ async function storeSeenUrls(domain, paths, reponses, conversation) {
   //    pro bloqué), écraser était fatal.
   // ⚠️ Et « rien lu » ne vaut pas « rien » : lecture ratée ⇒ on n'écrit pas,
   //    sinon on efface ce qu'on avait (la leçon des lire-fusionner-réécrire).
+  // (29 déc., revue vitesse, loi §4.4) AVANT TOUT RÉSEAU : ce lot apporte-t-il quelque chose de neuf depuis le dernier passage
+  //    de CE navigateur ? Sa signature (sans compteurs ni heures) est comparée à celle du dernier lot, gardée dans
+  //    `chrome.storage.local` : même signature et moins de `SEEN_RAFRAICHIR_MS` ⇒ ni lecture ni écriture (avant : un
+  //    `select=data` de la ligne entière, jusqu'à ~200 Ko, toutes les 20 s par onglet de messagerie ouvert).
+  let sigLot = null, memoSeen = null;
+  try { sigLot = signatureSeen(fusionnerSeen({}, paths, reponses, conversation)); } catch (_) { sigLot = null; }
+  try { memoSeen = (await chrome.storage.local.get(SEEN_SIG))[SEEN_SIG] || {}; } catch (_) { memoSeen = null; }
+  const m0 = memoSeen && memoSeen[uid];
+  if (sigLot && m0 && m0.sig === sigLot && Date.now() - Number(m0.at || 0) >= 0 && Date.now() - Number(m0.at || 0) < SEEN_RAFRAICHIR_MS) return;
   // ⚠️ 5.362 (revue, moyenne 71) : comparer-et-échanger sur `data.rev` — deux
   //    Chrome du même compte s'écrasaient la ligne (lire-fusionner-réécrire).
-  await modifierLigneCas(`harvest_${uid}_seen_urls`, (d) => {
+  const fait = await modifierLigneCas(`harvest_${uid}_seen_urls`, (d) => {
     const cur = d || {};
     // Bornes par construction : un diagnostic ne doit jamais grossir sans fin
     // (`fusionnerSeen` : les plus RÉCENTS gardés, les clés normalisées).
@@ -8948,7 +8976,14 @@ async function storeSeenUrls(domain, paths, reponses, conversation) {
     if (signatureSeen(f) === signatureSeen(cur) && Number.isFinite(vieux) && Date.now() - vieux >= 0 && Date.now() - vieux < SEEN_RAFRAICHIR_MS) return undefined;
     return Object.assign({ uid }, f, { capturedAt: new Date().toISOString(), ver: EXT_VERSION });
   });
+  // Le lot a été vu par la base (écrit, ou rien de neuf à écrire) : sa signature est gardée. Une lecture ratée ne garde rien.
+  if (sigLot && memoSeen && (fait === true || fait === false)) {   // vrai : écrit · faux : relu, rien de neuf · null : raté
+    memoSeen[uid] = { sig: sigLot, at: Date.now() };
+    const cles = Object.keys(memoSeen); if (cles.length > 30) for (const k of cles.sort((a, b) => memoSeen[a].at - memoSeen[b].at).slice(0, cles.length - 30)) delete memoSeen[k];
+    try { await chrome.storage.local.set({ [SEEN_SIG]: memoSeen }); } catch (_) {}
+  }
 }
+const SEEN_SIG = 'vrmSeenSig';
 
 // Range une requete d'ECRITURE observee (baisser prix, message...) dans une
 // ligne dediee, une par type d'action (regroupee par chemin). Pure observation :
@@ -11207,13 +11242,16 @@ const HOTE_TRANSP_BORD = /(^|\.)(mondialrelay\.(fr|be|com|es|nl)|chronopost\.fr|
 // Le PDF que Vinted fabrique est servi par CET hôte de stockage (mesuré, voir `recupererLabel`) : accepté si la page de départ est Vinted, ou si un
 // bordereau est attendu (`attendu`) ; aucun autre hôte de ce service.
 const HOTE_STOCKAGE_BORD = /^svc-shipping-labels\.s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com$/i;
+// (29 déc., revue boutique) Les hôtes EXACTS que le manifeste ouvre (plus `*.amazonaws.com` obligatoire) : un bordereau servi par une
+// autre région du même seau passe encore la règle ci-dessus, mais le manifeste ne l'ouvre pas — c'est noté, pour le mesurer.
+const HOTES_STOCKAGE_BORD_MANIFESTE = ['svc-shipping-labels.s3.amazonaws.com', 'svc-shipping-labels.s3.eu-central-1.amazonaws.com', 'svc-shipping-labels.s3-eu-central-1.amazonaws.com'];
 function origineTelechargementBordereau(url, ref, attendu = false) {
   let h = '', hr = '';
   try { const u = new URL(String(url || '')); if (u.protocol !== 'https:') return null; h = u.hostname; } catch (_) { return null; }
   try { hr = ref ? new URL(String(ref)).hostname : ''; } catch (_) { hr = ''; }
   if (HOTE_VINTED_BORD.test(h)) return 'vinted';
   if (hr && /(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hr) && HOTE_TRANSP_BORD.test(h)) return 'transporteur';
-  if (HOTE_STOCKAGE_BORD.test(h) && (attendu || HOTE_VINTED_BORD.test(hr))) return 'stockage';
+  if (HOTE_STOCKAGE_BORD.test(h) && (attendu || HOTE_VINTED_BORD.test(hr))) { if (!HOTES_STOCKAGE_BORD_MANIFESTE.includes(String(h).toLowerCase())) noterDiag('bordereau_hote_hors_manifeste'); return 'stockage'; }
   return null;
 }
 // Un téléchargement vient de démarrer. Est-ce un bordereau Vinted ?
@@ -11359,9 +11397,19 @@ function causePauseVinted(p) {
   const rq = p.req && typeof p.req === 'object' && p.req.c ? { m: String(p.req.m || '').slice(0, 7), h: String(p.req.h || '').slice(0, 12), c: String(p.req.c || '').slice(0, 90) } : null;
   return { statut, quoi, niveau, minutes: niveau ? PAUSE_PALIERS_MIN[niveau - 1] : 0, depuis: Number(p.depuis) || 0, ...(rq ? { req: rq } : {}) };
 }
+// 29 déc. (Julien : « le robot doit rassurer le client ») : la phrase dit ce qui s'est VRAIMENT passé (403 : une demande refusée ;
+//   429 : « ralentis »), que c'est une pause de discrétion, et quand ça reprend — jamais « bloqué ». Sans pause lue : « dans un moment ».
 function raisonPauseVinted(p) {
   const min = Math.max(1, Math.ceil(Number((p && p.resteMs) || 0) / 60000));
-  return `Vinted demande de ralentir — réessaie dans ${min} min`;
+  const st = p ? Number(p.statut) || 0 : 0;
+  const quoi = st === 403 ? 'Vinted a refusé une demande' : st === 429 ? 'Vinted a demandé de ralentir' : '';
+  return `Pause de discrétion${quoi ? ` (${quoi})` : ''} — rien n'est parti, je reprends ${p && p.resteMs ? `dans ${min} min` : 'dans un moment'}, rien à faire`;
+}
+// Le code d'une requête retenue AVANT de partir (`requeteVinted` rend `pause: true`) : la vérification anti-robot (`robot`), le sas
+//   des favoris (`sas` : VRM garde la main, ce n'est PAS Vinted), sinon la pause posée par un 403/429 de Vinted. '' = pas retenue.
+function codePauseRequete(r) {
+  if (!r || !r.pause) return '';
+  return r.robot ? 'verification' : r.sas ? 'en-cours' : 'vinted-pause';
 }
 // Sérialisé : deux réponses 429 arrivées l'une derrière l'autre ne montent pas
 // de deux paliers (la seconde trouve la pause déjà posée).
@@ -11385,8 +11433,22 @@ function poserPauseVinted(statut, quoi, retryMs = 0, req = null) {
     majTampon((buf) => { buf.rates.vinted_pause = { statut: Number(statut) || 0, niveau, minutes, quoi: famille, at: new Date(t).toISOString() }; });
     logActivity(`⏸ Vinted demande de ralentir (${statut}${rq ? ` sur ${rq.m} ${rq.h} ${rq.c}` : ''}) — plus aucune requête pendant ${minutes} min`);
     sansRejet(noterRobot('pause', { st: Number(statut) || 0, h: t + minutes * 60000 }, 'vinted', ''), 'robot_journal');   // 5.670 (`robotjournal`) : l'heure POSÉE
+    sansRejet(publierPauseServeur(null, { jusqua: t + minutes * 60000, niveau, statut: Number(statut) || 0, robot: false }), 'pause_serveur');   // 29 déc.
   }).catch(() => {});
   return _pauseChaine;
+}
+// ══ 29 déc. (revue des garde-fous) — LA PAUSE VUE PAR LE RELAIS DU SERVEUR ══════════════════════════════════════════════
+// `/api/vinted-proxy` et `/api/vinted-refresh` parlent à Vinted depuis l'adresse de VRM : ils lisent `vrm_pause_vinted_{uid}`
+// (api/_lib/pause-vinted-serveur.js) avant chaque appel. L'extension la publie quand ELLE pose une pause (tous les comptes de
+// ce navigateur : la pause d'ici est celle du navigateur) ou s'arrête sur une vérification anti-robot (ce compte). Une écriture
+// ratée ne change rien ici : la pause du navigateur reste la règle de l'extension.
+async function publierPauseServeur(uid, p) {
+  let uids = [];
+  if (uid != null) uids = [String(uid)];
+  else { const a = await getStoredAccounts({ ouNull: true }).catch(() => null); uids = (Array.isArray(a) ? a : []).map((x) => String(x && x.vinted_user_id || '')); }
+  const lignes = [...new Set(uids.filter((x) => /^\d{1,20}$/.test(x)))].slice(0, 20).map((u) => ({ id: 'vrm_pause_vinted_' + u, data: { jusqua: Number(p.jusqua) || 0, niveau: Number(p.niveau) || 0, statut: Number(p.statut) || 0, robot: p.robot === true, par: 'extension', at: new Date().toISOString() } }));
+  if (!lignes.length) return false;
+  return (await supabaseUpsert('app_data', lignes, 'id')) === true;
 }
 // ══ 5.568 (Julien, 7 déc. 18:34 : « Pause Vinted · 403 » dès le 1er favori, « la pause est pas normale ») — LE REFUS NOTÉ ══
 //  Mesuré dans sa base (lecture seule) : `actions_compte_3175765377_*` — la place d'UN favori prise à 17:34:47.604 (UTC), la
@@ -20837,7 +20899,7 @@ async function rappelerMiseAJourVinted() {
   } catch (_) {}
 }
 chrome.runtime.onInstalled.addListener((details) => { fullSync(); if (raisonReinjecte(details)){reinjecterPont();rappelerMiseAJourLbc();rappelerMiseAJourVinted();} });
-chrome.runtime.onStartup.addListener(() => { fullSync(); try { distanceReveil('demarrage').catch(() => {}); } catch (_) {} setTimeout(() => { sansRejet(santeTick('demarrage'), 'sante'); }, 90000); });   // 5.774 : un bilan en retard (ordinateur éteint) rattrapé   // 5.436 : Chrome relancé ⇒ présence et file à distance tout de suite
+chrome.runtime.onStartup.addListener(() => { fullSync(); try { distanceReveil('demarrage').catch(() => {}); } catch (_) {} santeDemarrageArmer(); });   // (29 déc.) une alarme, plus un minuteur : un worker tué à 30 s perdait le rattrapage   // 5.774 : un bilan en retard (ordinateur éteint) rattrapé   // 5.436 : Chrome relancé ⇒ présence et file à distance tout de suite
 
 // ⚠️ 11 octobre (mesuré au banc, dans un vrai Chromium) : `chrome.alarms.create`
 //    REMET À ZÉRO une alarme qui existe déjà. Refait à CHAQUE réveil du service
@@ -20910,7 +20972,8 @@ function surAlarme(a) {
   else if (a.name === 'vrm-import') { lance('import', () => tickImport()); lance('importsites', () => tickImportSites()); }   // 5.365 : et Leboncoin / Vestiaire
   // 5.358 : l'empreinte des photos de ses annonces (voir `tickEmpreintes`).
   else if (a.name === 'vrm-empreintes') { lance('empreintes', () => tickEmpreintes()); lance('numeroter', () => numeroterCaptees()); }
-  else if (a.name === 'vrm-sante') lance('sante', () => santeTick('alarme'));   // 5.774 : le bilan de santé quotidien
+  else if (a.name === 'vrm-sante') lance('sante', () => santeTick('alarme'));
+  else if (a.name === SANTE_ALARME_DEMARRAGE) lance('sante', () => santeTick('demarrage'));   // (29 déc.) le rattrapage du démarrage, 90 s après   // 5.774 : le bilan de santé quotidien
   // Le tampon de diagnostic survit au worker (chrome.storage.local) ; encore
   // faut-il qu'il PARTE un jour. Sans ce réveil, un tampon posé juste avant
   // une longue période calme attendrait la prochaine capture pour être écrit.
@@ -21355,10 +21418,31 @@ async function santeConstats() {
 let _santeEnCours = false;
 // Le réveil horaire ne fait rien dans la première minute du fond : au chargement (Orion sans `chrome.alarms` rattrape tous
 // les réveils d'un coup), c'est le passage « demarrage » (90 s) qui fait le premier tour — aucune requête dès l'ouverture.
+// (29 déc., revue robustesse, loi §4.9) L'heure de démarrage vit dans `chrome.storage.session` (elle survit au service worker,
+// pas au redémarrage du navigateur) : avant, une variable de module remise à zéro À CHAQUE réveil du worker faisait sauter
+// TOUS les réveils `vrm-sante` d'un worker mort entre deux alarmes (« demarrage »), et le bilan ne tournait jamais.
+// Sans `storage.session` (Orion) : la variable du module, comme avant.
 let _santeDemarre = Date.now();
+const SANTE_DEMARRE = 'vrmSanteDemarre';
+const SANTE_ALARME_DEMARRAGE = 'vrm-sante-demarrage';
+function santeDemarrageArmer() {
+  try { if (chrome.alarms && typeof chrome.alarms.create === 'function') { chrome.alarms.create(SANTE_ALARME_DEMARRAGE, { delayInMinutes: 1.5 }); return true; } } catch (_) {}
+  setTimeout(() => { sansRejet(santeTick('demarrage'), 'sante'); }, 90000);   // sans `chrome.alarms` (Orion) : le minuteur d'avant
+  return false;
+}
+async function santeDemarreA() {
+  try {
+    const ss = chrome.storage && chrome.storage.session;
+    if (!ss || typeof ss.get !== 'function') return _santeDemarre;
+    const v = Number((await ss.get(SANTE_DEMARRE))[SANTE_DEMARRE]);
+    if (Number.isFinite(v) && v > 0 && v <= Date.now() + 60000) return v;
+    await ss.set({ [SANTE_DEMARRE]: _santeDemarre });
+    return _santeDemarre;
+  } catch (_) { return _santeDemarre; }
+}
 async function santeTick(source) {
   if (_santeEnCours) return { saute: 'en-cours' };
-  if (source === 'alarme' && Date.now() - _santeDemarre < 60000) return { saute: 'demarrage' };
+  if (source === 'alarme' && Date.now() - (await santeDemarreA()) < 60000) return { saute: 'demarrage' };
   let memo = null; try { memo = (await chrome.storage.local.get(SANTE_STORE))[SANTE_STORE] || null; } catch (_) { return { saute: 'stockage' }; }
   const s0 = await loadSession().catch(() => null);
   if (!s0) return { saute: 'sans-session' };   // jamais connecté ici : rien à vérifier (pas de carte de reproche)
@@ -23361,7 +23445,8 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
     for (const k in st) if (!st[k] || st[k] < limite) delete st[k];
     let faites = 0;
     const nego = !!(reg.paliers && reg.paliers.actif) && await negociationPermise(uid);   // (26 déc.) 19,99 € et + (le serveur)
-    const ia = await iaOffres(uid);                                                          // l'IA écrit (son réglage, éteint par défaut)
+    const ia = messageAutoPermis('offres_ia') ? await iaOffres(uid) : null;                  // l'IA écrit (son réglage, éteint par défaut) ; 29 déc. : jamais dans le paquet de la boutique
+    const textesAuto = messageAutoPermis('offres_messages');                                 // 29 déc. : paquet de la boutique ⇒ le geste natif seul, aucun texte joint
     const pv = (await chrome.storage.local.get('vrmOffresPrevues')).vrmOffresPrevues || {};
     for (const k in pv) if (!pv[k] || st[k] || pv[k].at < Date.now() - 2 * 86400000) delete pv[k];
     let pvChange = false, lecturesNote = 0;
@@ -23533,7 +23618,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         for (const k in jt) if (!jt[k] || jt[k].at < Date.now() - 30 * 86400000) delete jt[k];
         st[o.oid] = Date.now(); delete pv[o.oid]; pvChange = true;
         await chrome.storage.local.set({ vrmContreOffres: jt, vrmOffresFaites: st, vrmOffresPrevues: pv });
-        const rc = await contreOffreAuto({ uid, acc, o: Object.assign({}, o, { par: "palier" }), prix: palier.prix, messages: redIA && redIA.texte ? [redIA.texte] : palier.finale && reg.paliers.msgFinale.length ? reg.paliers.msgFinale : reg.paliers.msgContre.length ? reg.paliers.msgContre : reg.paliers.messages });
+        const rc = await contreOffreAuto({ uid, acc, o: Object.assign({}, o, { par: "palier" }), prix: palier.prix, messages: !textesAuto ? [] : redIA && redIA.texte ? [redIA.texte] : palier.finale && reg.paliers.msgFinale.length ? reg.paliers.msgFinale : reg.paliers.msgContre.length ? reg.paliers.msgContre : reg.paliers.messages });
         if (rc && rc.ok) {
           faites += 1;
           if (redIA) await noterOffreIA(uid, o, quoi, 'fait', redIA, Math.round(palier.prix * 100), false);
@@ -23581,7 +23666,8 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       //    conversation n'a pas été engagée (son réglage, oui par défaut) ; engagée ou « pas su » ⇒ l'offre est acceptée, rien n'est écrit.
       //    Les messages de la négociation par paliers (5.410.4) gardent leur chemin, inchangé.
       let msgAccepte = null, eng = '';
-      if (quoi === 'accept' && redIA && redIA.source === 'ia') msgAccepte = [{ n: 1, texte: redIA.texte }];
+      if (!textesAuto) msgAccepte = null;
+      else if (quoi === 'accept' && redIA && redIA.source === 'ia') msgAccepte = [{ n: 1, texte: redIA.texte }];
       else if (quoi === 'accept') {
         if (reg.paliers && reg.paliers.actif && reg.paliers.msgAccepte.length) msgAccepte = reg.paliers.msgAccepte.map((t, i) => ({ n: i + 1, texte: t.replace(/\{price\}/g, '{prix}') }));
         else if (reg.accepte && reg.accepte.texte) {
@@ -23593,7 +23679,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
           else noterDiag('offre_auto_message_conv_' + (eng === 'non' ? 'engagee' : 'pas_su'));
         }
       }
-      const r = await repondreOffre({ uid, tx: o.tx, oid: o.oid, item: o.item, quoi, conv: o.conv, prix: o.prix, relue: true, pseudo: o.pseudo, article: o.article, msg: quoi === 'reject' ? (redIA && redIA.source === 'ia' ? redIA.texte : reg.refusVersions && reg.refusVersions.length ? reg.refusVersions : reg.msgRefus) : msgAccepte });
+      const r = await repondreOffre({ uid, tx: o.tx, oid: o.oid, item: o.item, quoi, conv: o.conv, prix: o.prix, relue: true, pseudo: o.pseudo, article: o.article, msg: !textesAuto ? null : quoi === 'reject' ? (redIA && redIA.source === 'ia' ? redIA.texte : reg.refusVersions && reg.refusVersions.length ? reg.refusVersions : reg.msgRefus) : msgAccepte });
       // (5.342) Rien n'est parti (pas d'onglet vinted.fr) : l'offre reste prévue, pas « faite ».
       if (r && r.sansPage) {
         const dits = (await chrome.storage.local.get('vrmOffresOngletDit')).vrmOffresOngletDit || {};
@@ -25199,7 +25285,7 @@ async function republierVinted(msg) {
     // 5.414 (`toutinterface`) : la modification par la page « Modifier » de Vinted (prix — et titre s'il l'a changé —
     //    tapés lettre à lettre, « Enregistrer ») ; la page envoie SA requête, VRM lit sa réponse.
     const r = await interfaceVinted(acc, 'prix', { id, prix: Number(built.nouveau), ...(msg.titre != null && built.nouveauTitre ? { titre: String(built.nouveauTitre) } : {}), corpsPage: built.corps, garde: gpR.ticket });
-    if (r && (r.sansPage || r.pause) && r.rienParti) { if (recuP.at) await rendreActions(uid, recuP.at, 1); return { accepte: false, code: r.pause ? 'verification' : 'onglet-vinted', raison: r.raison || raisonSansPage(r) }; }
+    if (r && (r.sansPage || r.pause) && r.rienParti) { if (recuP.at) await rendreActions(uid, recuP.at, 1); return { accepte: false, code: codePauseRequete(r) || 'onglet-vinted', raison: r.raison || raisonSansPage(r) }; }
     if (r && r.incertain) return { accepte: true, etape: 'incertain', raison: "Vinted n'a pas répondu clairement à la modification : regarde l'annonce sur Vinted (rien ne sera renvoyé).", ancien: built.ancien, nouveau: built.nouveau };
     // (29 déc., contresens #13) aucune réponse lue (statut 0) n'est PAS un refus : dit « n'a pas répondu », jamais « refusé (0) ».
     if (!r || !r.ok) { await poserFreinRepub(uid, r, 'modif'); return { accepte: true, etape: 'echec', ...(sansReponseVinted(r) ? { code: 'sans-reponse' } : { status: Number(r.status) }), raison: sansReponseVinted(r) ? cs29('modif_sans_reponse') : cs29('modif_refus', { st: stLuVinted(r) }), ancien: built.ancien, nouveau: built.nouveau }; }
@@ -28723,7 +28809,7 @@ async function apprendreRecetteVinted(acc, uid, id) {
   if (stop) return { raison: stop.error || 'la lecture n’est pas possible pour l’instant', code: String(stop.code || 'lecture-annonce'), ...(Number(stop.jusqua) > Date.now() ? { jusqua: Number(stop.jusqua) } : {}) };
   const r = await vintedPage(acc, 'GET', `/api/v2/item_upload/items/${id}`, null, { timeoutMs: 30000 });
   if (r && r.sansPage) return { raison: raisonSansPage(r), sansPage: true, code: 'onglet-vinted' };
-  if (r && r.pause) return { raison: r.raison || 'Vinted demande de ralentir', code: r.robot ? 'verification' : 'vinted-pause', status: 0 };
+  if (r && r.pause) return { raison: r.raison || raisonPauseVinted(null), code: codePauseRequete(r), status: 0 };
   if (!r || !r.ok) {
     const st = (r && Number(r.status)) || 0;
     noterDiag(`recette_lecture_refuse_${st}`);
@@ -32477,6 +32563,7 @@ async function relireEnLigneDepot(uid, itemId, attendu) {
 // un seul article au prix du lot (elle vendrait UN article au prix de plusieurs).
 const LOTS_AUTO_FAITS = 'vrmLotsAuto', LOTS_AUTO_PREVUS = 'vrmLotsAutoPrevus', LOTS_AUTO_VERROU = 'vrmLotsAutoVerrou', LOTS_AUTO_ESSAIS = 'vrmLotsAutoEssais';
 async function lotFavorisAuto(uid) {
+  if (!messageAutoPermis('lot_favoris')) return 0;   // 29 déc. : paquet de la boutique
   const verrou = await prendreVerrouStock(LOTS_AUTO_VERROU, OFFRES_VERROU_MS);
   if (!verrou) return 0;
   try {
@@ -32489,7 +32576,7 @@ async function lotFavorisAuto(uid) {
     if (await garde(uid, acc, { compter: false, sorte: 'favori', rythme: true })) return 0;
     if (await lireFreinRepub(uid)) { noterDiag('lot_auto_frein'); return 0; }
     let faits; try { faits = ((await chrome.storage.local.get(LOTS_AUTO_FAITS))[LOTS_AUTO_FAITS] || {})[String(uid)] || {}; } catch (_) { return 0; }   // mémoire illisible : jamais deux ⇒ rien
-    const L = await lotsFavorisDe(uid);
+    const L = await lotsFavorisDe(uid, { auto: true });   // 5.819 (`favoris3sem`) : jamais un favori de plus de 3 semaines (sauf SON accord)
     if (!L.ok) return 0;
     const prets = L.lots.filter((g) => g.offre && g.offre.ok && !g.deja && !faits[lrCleLot(g.receiver, g.items)]);
     if (!prets.length) return 0;
@@ -34222,6 +34309,7 @@ async function secuObserver(pf, compte, rep) {
       if (!c.robot) {
         c.robot = { depuis: t };
         if (c.robot) c.robot.prouve = true;   // <verif-prouvee-regle> : `secuDefi` ne dit « robot » que sur un défi PROUVÉ (sa page, x-dd-b…)
+        if (pf === 'vinted') sansRejet(publierPauseServeur(compte, { jusqua: t + 6 * 3600000, robot: true }), 'pause_serveur_robot');   // 29 déc. : le relais du serveur s'arrête aussi
         logActivity(`⛔ ${secuTexte(SECU_PHRASES, 'robot', secuMots(pf))} — tout s'arrête pour ce compte jusqu'à une lecture normale`);
       }
     } else if (pf === 'vinted') {
@@ -38028,6 +38116,9 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   let dit=null;
   const rep=(resultat,status=0,raison=resultat==='incertain'?'reponse_inconnue':resultat==='refuse'?raisonRefusFavori(status):'',cause='')=>(finRes=resultat,{ok:['envoye','ignore'].includes(resultat),status,json:{resultat,raison:frein&&!['envoye','ignore'].includes(resultat)?frein:raison,etape:etapeNom,...(causeDe(resultat,status,raison,cause)?{cause:causeDe(resultat,status,raison,cause)}:{}),ecrits,...(apresMs>0&&ecrits===0?{apresMs}:{}),...(resultat==='envoye'&&Number.isInteger(variante)?{variante}:{}),...(resultat==='envoye'&&dit?{dit}:{}),...(resultat==='refuse'&&offreFaiteRep?{offreFaite:true}:{})}});
   if(typeof body?.jeton!=='string'||!/^[0-9a-f-]{36}$/.test(body.jeton))return rep('refuse',400);
+  // (29 déc., règle Spam du Chrome Web Store) Dans le paquet de la boutique, un message AUTOMATIQUE aux favoris (destinataire choisi par la file,
+  //    jamais vu ni confirmé) ne part pas : seul l'envoi sur SON clic, la liste et le texte sous les yeux. Avant toute lecture ou écriture chez Vinted.
+  if(body&&body.auto===true&&!messageAutoPermis('favori_auto_envoi'))return rep('refuse',0,'boutique');
   const jeton=body.jeton;
   const session=await authToken();if(!session?.access_token)return rep('refuse',401,'session_extension');
   // Single-use server authorization. Two extensions or devices cannot consume
@@ -44484,6 +44575,7 @@ async function favorisAutoCarte(msg, sender) {
   const a = g.json.vue.auto && g.json.vue.auto.reglages ? g.json.vue.auto.reglages : {};
   const voulu = Object.assign({}, a, msg.reglages && typeof msg.reglages === 'object' ? msg.reglages : {}, { actif: typeof msg.actif === 'boolean' ? msg.actif : a.actif === true });   // 5.812 : un simple réglage (« L'IA écrit » / « Mon message ») n'allume ni n'éteint rien
   let v; try { v = GARDES_APP.validerAutoFavoris(voulu); } catch (e) { return { ok: false, code: 'regle', raison: String(e && e.message || 'réglages refusés').slice(0, 300) }; }
+  if (v.actif && !messageAutoPermis('favoris_auto_allumer')) return { ok: false, code: 'boutique', raison: RAISON_BOUTIQUE };   // 29 déc. : paquet de la boutique (l'éteindre reste permis)
   if (v.actif && a.actif !== true && msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme « Allumer ».' };
   const w = await apiFavorisCarte(String(uid), 'auto_regler', { reglages: v, confirme: msg.confirme === true });
   if (!w.ok) return { ok: false, code: 'serveur', raison: (w.json && w.json.message) || 'VRM a refusé : rien n’a changé.' };
@@ -44629,7 +44721,9 @@ function automatisationsAllumees(m, pilote) {
   // (9 déc.) Retirer partout est allumé par défaut, mais il ne garde l'ordinateur éveillé que s'il l'a allumé LUI-MÊME (`true`) :
   // sinon chaque ordinateur avec l'extension resterait éveillé.
   const rp = x.vrm_retirer_partout_reglage; if (rp && (rp.leboncoin === true || rp.vestiaire === true)) out.push('retirer');
-  const ma = x.vinted_masquer_ailleurs; if (ma && typeof ma === 'object' && (ma.actif === true || (Array.isArray(ma.items) && ma.items.length))) out.push('masquer');
+  // (29 déc., revue vitesse) « Masquer ailleurs » ne compte que s'il l'a ALLUMÉ (`actif === true`) : depuis le 27 déc. une annonce déjà
+  // masquée RESTE dans `items` tant que la vente ailleurs est prouvée, la liste ne se vidait presque jamais et l'ordinateur restait éveillé.
+  const ma = x.vinted_masquer_ailleurs; if (ma && typeof ma === 'object' && ma.actif === true) out.push('masquer');
   const pr = pilote && pilote.relu && typeof pilote.relu === 'object' ? Object.values(pilote.relu) : [];
   if (pr.some((r) => r && r.actif === true)) out.push('favoris');
   return out;
@@ -44640,7 +44734,12 @@ async function eveilTick(maintenant = Date.now()) {
   let st = {}; try { st = (await chrome.storage.local.get(EVEIL_CLE))[EVEIL_CLE] || {}; } catch (_) { st = {}; }
   // Relu toutes les 10 min au plus (une lecture projetée de `main` + la ligne des réglages), sinon l'état gardé.
   let liste = Array.isArray(st.liste) ? st.liste : [];
-  if (!(maintenant - Number(st.lu || 0) < 600000)) {
+  // (29 déc., revue robustesse) SANS SESSION VRM (déconnecté, session révoquée) aucun moteur ne peut tourner : l'éveil est relâché
+  // (avant : `lireMain` rendait null, la liste d'avant était gardée et l'éveil reposé toutes les 30 s, sans fin). Une lecture
+  // ratée AVEC session garde l'état d'avant, comme avant.
+  let s0 = null; try { s0 = await loadSession(); } catch (_) { s0 = null; }
+  if (!s0 || s0.mort || !(s0.access_token || s0.refresh_token)) { liste = []; st.lu = 0; }
+  else if (!(maintenant - Number(st.lu || 0) < 600000)) {
     let m = null; try { m = await lireMain(['vinted_offres_auto', 'vinted_offres_paliers', 'vinted_baisse_regle', 'vinted_bleam', 'vrm_retirer_partout_reglage', 'vinted_masquer_ailleurs']); } catch (_) { m = null; }
     let pilote = {}; try { pilote = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; } catch (_) { pilote = {}; }
     if (m !== null) { liste = automatisationsAllumees(m, pilote); st.lu = maintenant; }
@@ -44761,6 +44860,7 @@ async function signalerArretAuto(st, uid, code, jusqua, maintenant) {
   return !!(r && r.ok);
 }
 async function piloteFavorisTick(maintenant = Date.now()) {
+  if (!messageAutoPermis('pilote_favoris')) return { etat: 'boutique' };   // 29 déc. : paquet de la boutique
   if (_piloteEnVol) return { etat: 'en-vol' };
   _piloteEnVol = true;
   try {
@@ -49682,7 +49782,7 @@ async function masquerCoeur(dom, ids, voulu, opts = null) {
 //   propriétaire NEUTRE : lue en direct dans la base elle rend toujours RIEN (RLS), et l'interrupteur restait « éteint » alors qu'il était
 //   allumé. Il se lit donc par la route du serveur (la même que l'écriture), au plus une fois par minute ; pas lu ⇒ null (« pas su »).
 const _autoFavMemo = new Map();
-const autoFavNet = (a) => { const n = (v) => Number(v) || null, h = (v) => (Number.isFinite(Number(v)) && v != null ? Number(v) : null); return { actif: !!a && a.actif === true, attenteMin: n(a && a.attenteMin), attenteMax: n(a && a.attenteMax), parJour: n(a && a.parJour), parHeure: n(a && a.parHeure), heureDebut: h(a && a.heureDebut), heureFin: h(a && a.heureFin), lot: !a || a.lot !== false, ia: !a || a.ia !== false }; };
+const autoFavNet = (a) => { const n = (v) => Number(v) || null, h = (v) => (Number.isFinite(Number(v)) && v != null ? Number(v) : null); return { actif: !!a && a.actif === true, attenteMin: n(a && a.attenteMin), attenteMax: n(a && a.attenteMax), parJour: n(a && a.parJour), parHeure: n(a && a.parHeure), heureDebut: h(a && a.heureDebut), heureFin: h(a && a.heureFin), lot: !a || a.lot !== false, ia: !a || a.ia !== false, anciens: !!a && a.anciens === true }; };   // 5.819 : `anciens` — SON accord pour les favoris de plus de 3 semaines
 async function autoFavorisLu(u) {
   const k = String(u), m = _autoFavMemo.get(k); if (m && Date.now() - m.at < 60000) return m.v;
   const g = await apiFavorisCarte(k, null).catch(() => null);
@@ -50142,6 +50242,9 @@ async function noterImprimes(txs) {
   const o = Object.assign({}, (await chrome.storage.local.get('vrmBordImprimes')).vrmBordImprimes || {}), t = Date.now(); for (const k of l) o[k] = t;
   await chrome.storage.local.set({ vrmBordImprimes: Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 500)) });
 }
+// (29 déc., bordereaux pareils — Julien : « exactement pareils dans l'extension que dans l'application, en respectant les abonnements »)
+//   Abonnement fini (lecture seule, la règle de l'app `lectureSeuleDe`) ⇒ rien ne s'imprime, comme l'app arrête le clic. Pas su ⇒ rien n'est fermé.
+async function abonnementFini() { const o = await offrePanneau().catch(() => null); return !!o && o.lectureSeule === true && o.proprietaire !== true; }
 async function bordereauxUnPdf(msg, sender) {
   // (28 déc., lot tampon — Julien : « dans l'extension, il n'y a pas de tamponnage ») Le réglage LU suffit, comme dans l'app : jamais
   //   choisi ⇒ le réglage de l'app par défaut (« N° » et le titre ; à 9,99 € le titre). La feuille « Ce qui s'écrit » reste posée
@@ -50154,6 +50257,7 @@ async function bordereauxUnPdf(msg, sender) {
   if (!r || !r.ok) return r || { ok: false, code: 'erreur' };
   const pdfs = Array.isArray(r.pdfs) ? r.pdfs : [];
   // (26 déc.) Ce que LUI a choisi d'écrire, bordereau par bordereau (<etiquette-bordereau>). Réglage pas lu, ou jamais choisi ⇒ rien.
+  if (pdfs.length && await abonnementFini()) { try { noterDiag('bordereaux_abonnement_fini'); } catch (_) {} return { ok: false, code: 'abonnement' }; }
   if (pose && pdfs.length) {
     let txt = null, brut = null; try { const a = await etiquettesDesVentes(String(await compteConnecte(domOnglet(sender)) || ''), pdfs.map((p) => p.tx), ctx, true); if (a) { txt = a.texte; brut = a.brut; } } catch (_) { txt = null; brut = null; }
     if (txt) for (const p of pdfs) { const e = txt[p.tx]; if (e) p.etiquette = e; } else if (ctx.choix !== 'rien') r.etiquettePasLue = true;
@@ -51000,6 +51104,7 @@ async function bordereauRetour(msg, sender) {
     if (r[0] && typeof r[0].pdf === 'string' && r[0].pdf.length > 100 && r[0].pdf.startsWith('JVBERi0')) { b64 = r[0].pdf; break; }
   }
   if (!b64) return { ok: false, code: rate ? 'pas-su' : 'manque' };
+  if (await abonnementFini()) { noterDiag('bordereau_retour_abonnement_fini'); return { ok: false, code: 'abonnement' }; }
   // (28 déc., lot tampon — Julien : « et même pour les retours, il n'y a pas de tamponnage ») LE CARTOUCHE RETOUR DE L'APP : « RETOUR »,
   //   le N° de l'article relié à CET achat (`numerosParAchat` : SON n° de transaction, jamais le titre) selon la porte de l'offre, le
   //   titre, « Achat renvoyé · pas une vente ». Réglages pas lus ⇒ le bordereau tel quel, et c'est dit. Un N° douteux demande d'abord.
@@ -55602,7 +55707,9 @@ function distSens(r, plus) {
     if (r.frein || st === 429 || st === 403) code = 'vinted-pause';
     else if (r.session || st === 401) code = 'session';
     else if (r.rienParti && r.robot) code = 'verification';
-    else if (r.rienParti && r.pause) code = 'vinted-pause';
+    // 29 déc. (Julien : « le robot doit arrêter d'annoncer des blocages côté Vinted quand c'est pas vrai ») : le sas des favoris
+    //   (`r.sas`, VRM qui garde la main pendant un envoi aux favoris) est SA retenue, jamais une pause de Vinted.
+    else if (r.rienParti && r.pause) code = r.sas ? 'en-cours' : 'vinted-pause';
     else if (r.rienParti && r.sansPage === 'compte') code = 'vinted-autre';
     else if (r.rienParti && (r.sansPage === 'onglet' || r.sansPage === 'navigateur' || r.travailFerme)) code = 'onglet-vinted';
     else if (r.rienParti && r.sansPage === 'file') code = 'en-cours';
@@ -56047,7 +56154,7 @@ async function publierPresence(moi, force, ouvertsDeja) {
   const age = t - Number(pres.at || 0);
   if (pres.owner === moi && age < DIST_PRES_MS && (sig === pres.sig || age < (force === 'net' ? 0 : force ? 1500 : DIST_PRES_MIN_MS))) return false;   // 5.560 : 'net' — l'envoi aux favoris a changé, écrit sans attendre (déjà regroupé à 2 s)
   let ver = ''; try { ver = String(chrome.runtime.getManifest().version || ''); } catch (_) {}
-  const data = { v: 1, at: new Date(t).toISOString(), atMs: t, ver, code: CODE_VERSION, appareil: decrireAppareil(), comptes, retenues, enCours: _distEnCours, rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur,
+  const data = { v: 1, at: new Date(t).toISOString(), atMs: t, ver, code: CODE_VERSION, ...(PAQUET_BOUTIQUE === true ? { boutique: true } : {}), appareil: decrireAppareil(), comptes, retenues, enCours: _distEnCours, rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur,
     ...(favoris ? { favoris: Object.assign({}, favoris, { maj: t }) } : {}), ...(agentFavoris.length ? { agentFavoris } : {}), ...(robot ? { robot } : {}), ...(relecture ? { relecture } : {}), ...(heure ? { heure } : {}), ...(copie ? { copie } : {}), ...(pt ? { pt } : {}) };
   const ok = await supabaseUpsert('app_data', [{ id: `presence_${id}`, data }], 'id');
   if (ok) { try { await chrome.storage.local.set({ [DIST_PRES]: { at: t, sig, owner: moi } }); } catch (_) {} }
@@ -58025,7 +58132,7 @@ function offreDeReponse(j, at) {
   const voirComme = typeof j.voirComme === 'string' && VUES_VOIR_COMME_EXT.includes(j.voirComme) ? j.voirComme : null;
   // 5.802 (`apercuapp`) la portée de l'app et son aperçu neutre (à la portée `extension` seulement).
   const portee = porteeAppDe(j), apercuApp = portee === 'extension' ? apercuAppDe(j) : null;
-  return { etat: 'lu', plan, quotas, comptes, droits, prix, at, proprietaire: j.proprietaire === true, ouvertes, voirComme, portee, apercuApp };
+  return { etat: 'lu', plan, quotas, comptes, droits, prix, at, proprietaire: j.proprietaire === true, ouvertes, voirComme, portee, apercuApp, lectureSeule: GARDES_APP.lectureSeuleDe(j) };   // (29 déc., bordereaux pareils) `lectureSeule` : l'abonnement est fini, la règle de l'app
 }
 // (24 déc., train ext 18, `arrivebientot` — Julien : « si on la connecte à Vestiaire Collective ou Le Bon Coin, le robot met
 //    "J'arrive bientôt", qu'on puisse quand même se connecter ») Un site FERMÉ à ce compte : seulement si le serveur l'a DIT
@@ -61101,7 +61208,7 @@ async function importerHistoriqueUn(uid, opts) {
     if (!lot) {
       noterDiag(`import_refuse_${(rep && rep.status) || 0}`);
       if (p === 1 && rep && Number(rep.status) === 404) await noterCommandesAbsentes(k, 404);   // 5.485
-      if (rep && (rep.pause || freinVinted(Number(rep.status) || 0))) { const pv = await pauseVinted(); st.pause = { jusqua: pv ? Date.now() + pv.resteMs : Date.now() + 15 * 60000, cause: 'vinted' }; }
+      if (rep && (rep.pause || freinVinted(Number(rep.status) || 0))) { const pv = await pauseVinted(); st.pause = { jusqua: pv ? Date.now() + pv.resteMs : Date.now() + 15 * 60000, cause: pv || freinVinted(Number(rep.status) || 0) ? 'vinted' : 'menage' }; }   // 29 déc. : « Vinted » seulement sur SA pause posée (403/429), jamais sur le sas des favoris
       else st.souci = { cause: 'echec', at: Date.now() };
       break;
     }
@@ -61195,7 +61302,7 @@ async function importerAnnonces(uid, acc, st) {
     const lot = rep && rep.ok && rep.json && Array.isArray(rep.json.items) ? rep.json.items : null;
     if (!lot) {
       noterDiag(`import_annonces_refuse_${(rep && rep.status) || 0}`);
-      if (rep && (rep.pause || freinVinted(Number(rep.status) || 0))) { const pv = await pauseVinted(); st.pause = { jusqua: pv ? Date.now() + pv.resteMs : Date.now() + 15 * 60000, cause: 'vinted' }; }
+      if (rep && (rep.pause || freinVinted(Number(rep.status) || 0))) { const pv = await pauseVinted(); st.pause = { jusqua: pv ? Date.now() + pv.resteMs : Date.now() + 15 * 60000, cause: pv || freinVinted(Number(rep.status) || 0) ? 'vinted' : 'menage' }; }   // 29 déc. : « Vinted » seulement sur SA pause posée (403/429), jamais sur le sas des favoris
       else st.souci = { cause: 'echec', at: Date.now() };
       return n;
     }
@@ -64973,7 +65080,9 @@ async function liensFavorisNotif(uid) {
 }
 // LES LOTS du compte de l'onglet : l'aperçu des favoris (articles ENCORE en vente, vérifiés par VRM), la personne par
 // identité (receiver_id du lien natif), les planchers (prix mini, sinon ta règle générale), SON taux (`lotFavoris`).
-async function lotsFavorisDe(uid) {
+// 5.819 (`favoris3sem`) : un favori peut-il recevoir un message AUTOMATIQUE ? Moins de 21 jours de Paris (ou SON accord), date lue.
+function favoriAutoAgeOk(x, anciensOk) { return !!x && GARDES_APP.favoriAutoPermis(x.date, Date.now(), anciensOk === true); }
+async function lotsFavorisDe(uid, opts = {}) {
   const refsLf = await prixRefsOuvrir();   // (23 déc.) la base de SA règle générale : le prix de référence (`planchersRef`)
   const f = await apercuCarteFrais(uid);
   if (!f.ok) return { ok: false, code: 'serveur', raison: f.raison };
@@ -64984,9 +65093,15 @@ async function lotsFavorisDe(uid) {
   if (!reg) return { ok: false, code: 'lecture', raison: 'Tes prix mini n’ont pas pu être relus : aucun lot proposé.' };
   const B = await bleamCompte(uid).catch(() => null);
   const R = lrReglageLot(B && B.lotFavoris);
+  // 5.819 (29 déc., Julien : « je veux pas que l'extension envoie elle-même des messages aux favoris si ces derniers ont plus de 3 semaines »,
+  //    « sauf si la personne veut bien dans les paramètres de la programmation ») : un lot AUTOMATIQUE ne compte que les favoris de moins de
+  //    21 jours de Paris (`GARDES_APP.favoriAutoPermis`, la règle de l'app) ; date pas lue ⇒ écarté. SON réglage `anciens` (lu chez VRM,
+  //    réglages du mode automatique) lève la seule limite d'âge ; pas lu ⇒ éteint. Un lot qu'IL propose à la main : inchangé.
+  const anciensOk = opts && opts.auto === true ? await autoFavorisLu(uid).then((a) => !!(a && a.anciens === true)).catch(() => false) : true;
   const favs = [];
   for (const x of tous) {
     if (!x || !x.itemId) continue;
+    if (opts && opts.auto === true && !favoriAutoAgeOk(x, anciensOk)) continue;
     const lien = liens.get(String(x.id));
     // 5.563 : le lien d'APPLICATION des notifications (23 nov., `lienFavoriProfond`) porte les deux identités ; l'article doit être
     //    CELUI du favori. La page cherche alors la ligne par ces deux identités (aucun lien à suivre), comme le chemin principal.
@@ -65092,7 +65207,7 @@ async function lotAuLieuDuFavori(uid, acc, body) {
   if (!(body && body.auto === true && body.lotAuto === true)) return null;
   const qui = String(body.recipientId || ''), item = String(body.itemId || '');
   if (!/^\d{1,20}$/.test(qui) || !/^\d{1,20}$/.test(item)) return null;
-  let L = null; try { L = await lotsFavorisDe(String(uid)); } catch (_) { L = null; }
+  let L = null; try { L = await lotsFavorisDe(String(uid), { auto: true }); } catch (_) { L = null; }   // 5.819 : favoris de moins de 3 semaines seulement
   // « Pas su » ne vaut pas « non » : sans la liste, jamais un message seul à quelqu'un qui en aime peut-être plusieurs.
   if (!L || !L.ok || !Array.isArray(L.lots)) { noterDiag('favori_lot_pas_su'); return { resultat: 'refuse', raison: 'lot_pas_su', ecrits: 0 }; }
   const g = L.lots.find((x) => x && x.receiver === qui && Array.isArray(x.items) && x.items.some((i) => i && String(i.itemId) === item));
@@ -65353,6 +65468,7 @@ async function relancesCarte(msg, sender) {
 // `autoAccepterOffres` — verrou (un passage à la fois), compte de l'onglet + pause (`garde`), frein Vinted, prudence,
 // délai AU HASARD depuis la première fois que la relance est prête, une seule par passage, chaque relance une fois.
 async function relanceOffresAuto(uid) {
+  if (!messageAutoPermis('relance_offres')) return 0;   // 29 déc. : paquet de la boutique
   const verrou = await prendreVerrouStock(RELANCES_VERROU, OFFRES_VERROU_MS);
   if (!verrou) return 0;
   try {
@@ -65453,6 +65569,7 @@ const heureParisAgent = (t) => { try { return Number(new Intl.DateTimeFormat('fr
 const freinArret = (s) => (s && s.sas ? '' : s && (s.robot || s.code === 'robot' || s.code === 'vinted-robot') ? 'robot' : s && s.code === 'compte-bloque' ? 'compte-bloque' : s && (s.pause || s.code === 'pause' || s.status === 403 || s.status === 429) ? 'pause' : '');
 // UN passage de l'agent sur le compte de l'onglet : il décide tout ce qui est à décider (journal), et fait AU PLUS UN geste dû.
 async function agentTick(uid) {
+  if (!messageAutoPermis('agent')) return 0;   // 29 déc. : paquet de la boutique, l'agent n'écrit jamais seul
   const refsAg = await prixRefsOuvrir();   // (23 déc.) la base de SA règle générale : le prix de référence (`planchersRef`)
   const verrou = await prendreVerrouStock(OFFRES_VERROU, OFFRES_VERROU_MS);
   if (!verrou) return 0;
@@ -65675,6 +65792,7 @@ async function absenceSejourLu() {
   return absenceSejourActif(m.vrm_vacances_sejour, Date.now());
 }
 async function absenceTick(uid) {
+  if (!messageAutoPermis('absence')) return 0;   // 29 déc. : paquet de la boutique
   if (!/^\d{1,20}$/.test(String(uid || ''))) return 0;
   const verrou = await prendreVerrouStock(OFFRES_VERROU, OFFRES_VERROU_MS);
   if (!verrou) return 0;
@@ -66438,6 +66556,7 @@ function raSerieEtat(s, j) {
     prochaineAt: restent.length ? Math.max(Date.now(), Math.min(...restent.map((e) => Number(e.du) || Date.now()))) : null, rates: rates.concat(s.pas || []).slice(0, 40), attend: String((restent[0] && restent[0].attend) || '') };
 }
 async function raTick(uid) {
+  if (!messageAutoPermis('reponses')) return 0;   // 29 déc. : paquet de la boutique
   const refsRa = await prixRefsOuvrir();   // (23 déc.) la base de SA règle générale : le prix de référence (`planchersRef`)
   const verrou = await prendreVerrouStock(OFFRES_VERROU, OFFRES_VERROU_MS);
   if (!verrou) return 0;
@@ -68373,10 +68492,10 @@ ${desc}`);
       robotJournal_default2 = {
         "e_pause_429": "Safety pause until {h} · Vinted asked to slow down · it resumes by itself",
         "e_pause_403": "Safety pause until {h} · Vinted refused a request (403) · it resumes by itself",
-        "e_pause": "Safety pause until {h} · requested by Vinted · it resumes by itself",
+        "e_pause": "Discretion pause until {h} · I resume on my own",
         "e_pause_429_0": "Safety pause · Vinted asked to slow down",
         "e_pause_403_0": "Safety pause · Vinted refused a request (403)",
-        "e_pause_0": "Safety pause requested by Vinted",
+        "e_pause_0": "Discretion pause · I resume on my own",
         "e_prudence": "Caution: fewer actions until {h}",
         "e_prudence_0": "Caution for 24 h: fewer actions",
         "e_verification": "Vinted asks for a check",
@@ -68421,9 +68540,9 @@ ${desc}`);
         "m_verification": "Vinted asks for a check · do it on vinted.fr",
         "m_moderation": "Vinted moderated this account: check your listings on Vinted",
         "m_deconnecte": "Vinted session expired: reload your vinted.fr page, VRM resumes by itself",
-        "m_pause_429": "Safety pause until {h} · Vinted asked to slow down · nothing to do, it resumes by itself",
-        "m_pause_403": "Safety pause until {h} · Vinted refused a request · nothing to do, it resumes by itself",
-        "m_pause": "Safety pause until {h} · requested by Vinted · nothing to do, it resumes by itself",
+        "m_pause_429": "Discretion pause until {h} · Vinted asked to slow down, I’m letting a little time pass · nothing to do, I resume on my own",
+        "m_pause_403": "Discretion pause until {h} · Vinted refused one request, I’m letting a little time pass · nothing to do, I resume on my own",
+        "m_pause": "Discretion pause until {h} · nothing to do, I resume on my own",
         "m_plafond": "Hourly limit · resuming at {h}",
         "m_plafond_0": "Hourly limit · I’ll resume on my own",
         "m_plafond_jour": "Daily limit · resuming tomorrow",
@@ -68746,10 +68865,10 @@ ${desc}`);
       robotJournal_default3 = {
         "e_pause_429": "Pausa de prudencia hasta las {h} · Vinted pidió ir más despacio · se reanuda solo",
         "e_pause_403": "Pausa de prudencia hasta las {h} · Vinted rechazó una petición (403) · se reanuda solo",
-        "e_pause": "Pausa de prudencia hasta las {h} · pedida por Vinted · se reanuda solo",
+        "e_pause": "Pausa de discreción hasta las {h} · reanudo solo",
         "e_pause_429_0": "Pausa de prudencia · Vinted pidió ir más despacio",
         "e_pause_403_0": "Pausa de prudencia · Vinted rechazó una petición (403)",
-        "e_pause_0": "Pausa de prudencia pedida por Vinted",
+        "e_pause_0": "Pausa de discreción · reanudo solo",
         "e_prudence": "Prudencia: menos acciones hasta las {h}",
         "e_prudence_0": "Prudencia 24 h: menos acciones",
         "e_verification": "Vinted pide una verificación",
@@ -68794,9 +68913,9 @@ ${desc}`);
         "m_verification": "Vinted pide una verificación · hazla en vinted.fr",
         "m_moderation": "Vinted moderó esta cuenta: revisa tus anuncios en Vinted",
         "m_deconnecte": "Sesión de Vinted caducada: recarga tu página vinted.fr, VRM retoma solo",
-        "m_pause_429": "Pausa de prudencia hasta las {h} · Vinted pidió ir más despacio · nada que hacer, se reanuda solo",
-        "m_pause_403": "Pausa de prudencia hasta las {h} · Vinted rechazó una petición · nada que hacer, se reanuda solo",
-        "m_pause": "Pausa de prudencia hasta las {h} · pedida por Vinted · nada que hacer, se reanuda solo",
+        "m_pause_429": "Pausa de discreción hasta las {h} · Vinted pidió ir más despacio, dejo pasar un poco de tiempo · nada que hacer, reanudo solo",
+        "m_pause_403": "Pausa de discreción hasta las {h} · Vinted rechazó una petición, dejo pasar un poco de tiempo · nada que hacer, reanudo solo",
+        "m_pause": "Pausa de discreción hasta las {h} · nada que hacer, reanudo solo",
         "m_plafond": "Límite por hora · sigo a las {h}",
         "m_plafond_0": "Límite por hora · sigo solo",
         "m_plafond_jour": "Límite diario · sigo mañana",
@@ -69119,10 +69238,10 @@ ${desc}`);
       robotJournal_default4 = {
         "e_pause_429": "Pausa di prudenza fino alle {h} · Vinted ha chiesto di rallentare · riprende da solo",
         "e_pause_403": "Pausa di prudenza fino alle {h} · Vinted ha rifiutato una richiesta (403) · riprende da solo",
-        "e_pause": "Pausa di prudenza fino alle {h} · chiesta da Vinted · riprende da solo",
+        "e_pause": "Pausa di discrezione fino alle {h} · riprendo da solo",
         "e_pause_429_0": "Pausa di prudenza · Vinted ha chiesto di rallentare",
         "e_pause_403_0": "Pausa di prudenza · Vinted ha rifiutato una richiesta (403)",
-        "e_pause_0": "Pausa di prudenza chiesta da Vinted",
+        "e_pause_0": "Pausa di discrezione · riprendo da solo",
         "e_prudence": "Prudenza: meno azioni fino alle {h}",
         "e_prudence_0": "Prudenza 24 h: meno azioni",
         "e_verification": "Vinted chiede una verifica",
@@ -69167,9 +69286,9 @@ ${desc}`);
         "m_verification": "Vinted chiede una verifica · falla su vinted.fr",
         "m_moderation": "Vinted ha moderato l’account: controlla i tuoi annunci su Vinted",
         "m_deconnecte": "Sessione Vinted scaduta: ricarica la pagina vinted.fr, VRM riprende da solo",
-        "m_pause_429": "Pausa di prudenza fino alle {h} · Vinted ha chiesto di rallentare · niente da fare, riprende da solo",
-        "m_pause_403": "Pausa di prudenza fino alle {h} · Vinted ha rifiutato una richiesta · niente da fare, riprende da solo",
-        "m_pause": "Pausa di prudenza fino alle {h} · chiesta da Vinted · niente da fare, riprende da solo",
+        "m_pause_429": "Pausa di discrezione fino alle {h} · Vinted ha chiesto di rallentare, lascio passare un po’ di tempo · niente da fare, riprendo da solo",
+        "m_pause_403": "Pausa di discrezione fino alle {h} · Vinted ha rifiutato una richiesta, lascio passare un po’ di tempo · niente da fare, riprendo da solo",
+        "m_pause": "Pausa di discrezione fino alle {h} · niente da fare, riprendo da solo",
         "m_plafond": "Limite orario · riprendo alle {h}",
         "m_plafond_0": "Limite orario · riprendo da solo",
         "m_plafond_jour": "Limite giornaliero · riprendo domani",
@@ -69492,10 +69611,10 @@ ${desc}`);
       robotJournal_default5 = {
         "e_pause_429": "Vorsichtspause bis {h} · Vinted hat um langsameres Tempo gebeten · es geht von selbst weiter",
         "e_pause_403": "Vorsichtspause bis {h} · Vinted hat eine Anfrage abgelehnt (403) · es geht von selbst weiter",
-        "e_pause": "Vorsichtspause bis {h} · von Vinted erbeten · es geht von selbst weiter",
+        "e_pause": "Diskretionspause bis {h} · ich mache von selbst weiter",
         "e_pause_429_0": "Vorsichtspause · Vinted hat um langsameres Tempo gebeten",
         "e_pause_403_0": "Vorsichtspause · Vinted hat eine Anfrage abgelehnt (403)",
-        "e_pause_0": "Vorsichtspause, von Vinted erbeten",
+        "e_pause_0": "Diskretionspause · ich mache von selbst weiter",
         "e_prudence": "Vorsicht: weniger Aktionen bis {h}",
         "e_prudence_0": "Vorsicht 24 Std.: weniger Aktionen",
         "e_verification": "Vinted verlangt eine Prüfung",
@@ -69540,9 +69659,9 @@ ${desc}`);
         "m_verification": "Vinted verlangt eine Prüfung · mach sie auf vinted.fr",
         "m_moderation": "Vinted hat das Konto moderiert: schau dir deine Anzeigen auf Vinted an",
         "m_deconnecte": "Vinted-Sitzung abgelaufen: Lade deine vinted.fr-Seite neu, VRM macht selbst weiter",
-        "m_pause_429": "Vorsichtspause bis {h} · Vinted hat um langsameres Tempo gebeten · nichts zu tun, es geht von selbst weiter",
-        "m_pause_403": "Vorsichtspause bis {h} · Vinted hat eine Anfrage abgelehnt · nichts zu tun, es geht von selbst weiter",
-        "m_pause": "Vorsichtspause bis {h} · von Vinted erbeten · nichts zu tun, es geht von selbst weiter",
+        "m_pause_429": "Diskretionspause bis {h} · Vinted bat um langsameres Tempo, ich lasse etwas Zeit vergehen · nichts zu tun, ich mache von selbst weiter",
+        "m_pause_403": "Diskretionspause bis {h} · Vinted hat eine Anfrage abgelehnt, ich lasse etwas Zeit vergehen · nichts zu tun, ich mache von selbst weiter",
+        "m_pause": "Diskretionspause bis {h} · nichts zu tun, ich mache von selbst weiter",
         "m_plafond": "Stundenlimit · weiter um {h}",
         "m_plafond_0": "Stundenlimit · ich mache selbst weiter",
         "m_plafond_jour": "Tageslimit · weiter morgen",
@@ -69880,8 +69999,8 @@ ${desc}`);
         "robotfav.fini_rien_1": "Nothing sent: 1 already contacted or no longer for sale.",
         "robotfav.fini_rien": "Nothing sent: {s} favourites not sent. The reason is on each row, in Favourites.",
         "robotfav.sautes": "{s} not sent: the reason is on each row, in Favourites.",
-        "robotfav.arret_vinted": "Safety pause until {h}: Vinted asked to slow down. Nothing to do, VRM resumes on its own.",
-        "robotfav.arret_vinted_0": "Safety pause: Vinted asked to slow down. Nothing to do, VRM resumes on its own.",
+        "robotfav.arret_vinted": "Safety pause until {h}: after a refusal from Vinted, VRM lets this account rest. It’s a VRM precaution: nothing to do, VRM resumes on its own.",
+        "robotfav.arret_vinted_0": "Safety pause: after a refusal from Vinted, VRM lets this account rest. It’s a VRM precaution: nothing to do, VRM resumes on its own.",
         "robotfav.arret_captcha": "Waiting: Vinted asks for a check. Open vinted.fr, open a listing and answer it: VRM resumes on its own.",
         "robotfav.arret_tout": "Paused: you tapped “Stop all”. Tap “Resume” in the VRM panel.",
         "robotfav.arret_pause": "Paused (your choice). Tap “Resume” in the VRM panel.",
@@ -69940,8 +70059,8 @@ ${desc}`);
         "robotfav.fini_rien_1": "Nada enviado: 1 ya contactado o ya no en venta.",
         "robotfav.fini_rien": "Nada enviado: {s} favoritos sin enviar. El motivo está en cada línea, en Favoritos.",
         "robotfav.sautes": "{s} sin enviar: el motivo está en cada línea, en Favoritos.",
-        "robotfav.arret_vinted": "Pausa de prudencia hasta las {h}: Vinted pidió ir más despacio. Nada que hacer, VRM retoma solo.",
-        "robotfav.arret_vinted_0": "Pausa de prudencia: Vinted pidió ir más despacio. Nada que hacer, VRM retoma solo.",
+        "robotfav.arret_vinted": "Pausa de prudencia hasta las {h}: tras un rechazo de Vinted, VRM deja descansar esta cuenta. Es una precaución de VRM: nada que hacer, VRM reanuda solo.",
+        "robotfav.arret_vinted_0": "Pausa de prudencia: tras un rechazo de Vinted, VRM deja descansar esta cuenta. Es una precaución de VRM: nada que hacer, VRM reanuda solo.",
         "robotfav.arret_captcha": "En espera: Vinted pide una verificación. Abre vinted.fr, abre un anuncio y respóndela: VRM retoma solo.",
         "robotfav.arret_tout": "En pausa: tocaste «Detener todo». Toca «Reanudar» en el panel de VRM.",
         "robotfav.arret_pause": "En pausa (tu elección). Toca «Reanudar» en el panel de VRM.",
@@ -70000,8 +70119,8 @@ ${desc}`);
         "robotfav.fini_rien_1": "Niente inviato: 1 già contattato o non più in vendita.",
         "robotfav.fini_rien": "Niente inviato: {s} preferiti non inviati. Il motivo è su ogni riga, in Preferiti.",
         "robotfav.sautes": "{s} non inviati: il motivo è su ogni riga, in Preferiti.",
-        "robotfav.arret_vinted": "Pausa di prudenza fino alle {h}: Vinted ha chiesto di rallentare. Niente da fare, VRM riprende da solo.",
-        "robotfav.arret_vinted_0": "Pausa di prudenza: Vinted ha chiesto di rallentare. Niente da fare, VRM riprende da solo.",
+        "robotfav.arret_vinted": "Pausa di prudenza fino alle {h}: dopo un rifiuto di Vinted, VRM lascia riposare questo account. È una precauzione di VRM: niente da fare, VRM riprende da solo.",
+        "robotfav.arret_vinted_0": "Pausa di prudenza: dopo un rifiuto di Vinted, VRM lascia riposare questo account. È una precauzione di VRM: niente da fare, VRM riprende da solo.",
         "robotfav.arret_captcha": "In attesa: Vinted chiede una verifica. Apri vinted.fr, apri un annuncio e rispondi: VRM riprende da solo.",
         "robotfav.arret_tout": "In pausa: hai toccato «Ferma tutto». Tocca «Riprendi» nel pannello VRM.",
         "robotfav.arret_pause": "In pausa (tua scelta). Tocca «Riprendi» nel pannello VRM.",
@@ -70060,8 +70179,8 @@ ${desc}`);
         "robotfav.fini_rien_1": "Nichts gesendet: 1 schon kontaktiert oder nicht mehr im Verkauf.",
         "robotfav.fini_rien": "Nichts gesendet: {s} Favoriten nicht gesendet. Der Grund steht in jeder Zeile, unter Favoriten.",
         "robotfav.sautes": "{s} nicht gesendet: der Grund steht in jeder Zeile, unter Favoriten.",
-        "robotfav.arret_vinted": "Vorsichtspause bis {h}: Vinted hat um langsameres Tempo gebeten. Nichts zu tun, VRM macht selbst weiter.",
-        "robotfav.arret_vinted_0": "Vorsichtspause: Vinted hat um langsameres Tempo gebeten. Nichts zu tun, VRM macht selbst weiter.",
+        "robotfav.arret_vinted": "Vorsichtspause bis {h}: nach einer Ablehnung durch Vinted lässt VRM dieses Konto ruhen. Eine Vorsichtsmaßnahme von VRM: nichts zu tun, VRM macht von selbst weiter.",
+        "robotfav.arret_vinted_0": "Vorsichtspause: nach einer Ablehnung durch Vinted lässt VRM dieses Konto ruhen. Eine Vorsichtsmaßnahme von VRM: nichts zu tun, VRM macht von selbst weiter.",
         "robotfav.arret_captcha": "Wartet: Vinted möchte eine Prüfung. Öffne vinted.fr, öffne eine Anzeige und beantworte sie: VRM macht selbst weiter.",
         "robotfav.arret_tout": "Pausiert: Du hast „Alles stoppen“ getippt. Tippe im VRM-Panel auf „Fortsetzen“.",
         "robotfav.arret_pause": "Pausiert (deine Wahl). Tippe im VRM-Panel auf „Fortsetzen“.",
@@ -70127,6 +70246,7 @@ ${desc}`);
     COTE_QUALITE: () => COTE_QUALITE,
     COUPABLES: () => COUPABLES,
     FAMILLES_GARDE: () => FAMILLES_GARDE,
+    FAVORI_AUTO_JOURS_MAX: () => FAVORI_AUTO_JOURS_MAX,
     FORME_DEPENDANCES: () => FORME_DEPENDANCES,
     FROIDE: () => FROIDE,
     GESTES_PAR_REPUB: () => GESTES_PAR_REPUB,
@@ -70210,6 +70330,8 @@ ${desc}`);
     deuxFoisDuCompte: () => deuxFoisDuCompte,
     dossierReconnu: () => dossierReconnu,
     envoiPour: () => envoiPour,
+    favoriAutoPermis: () => favoriAutoPermis,
+    favoriTropAncien: () => favoriTropAncien,
     favorisAvance: () => favorisAvance,
     feuilleAussi: () => feuilleAussi,
     ficheArticle: () => ficheArticle,
@@ -70226,6 +70348,7 @@ ${desc}`);
     jugerConversation: () => jugerConversation,
     jugerTaille: () => jugerTaille,
     lancerPermis: () => lancerPermis,
+    lectureSeuleDe: () => lectureSeuleDe,
     lienAnnonce: () => lienAnnonce,
     lienVersion: () => lienVersion,
     ligneDePanne: () => ligneDePanne,
@@ -71558,6 +71681,8 @@ ${lettre[1]}`;
     if (er) return { message: "", pourcentage: p, erreur: er };
     return { message: base, pourcentage: p, erreur: "" };
   }
+  var SEL_NOTIFS = "owner,type:data->>type,uid:data->>uid,domain:data->>domain,capturedAt:data->>capturedAt,notifs:data->payload->notifications";
+  var SEL_ARCHIVE = SEL_NOTIFS + ",archiveVersion:data->archiveVersion,sync:data->sync,limite:data->limite";
 
   // src/variantesMessage.js
   var VARIANTES_MAX = 5;
@@ -72095,6 +72220,43 @@ ${lettre[1]}`;
     }
   })();
   var AUTO_DRESSING_MAX_MS = 24 * 3600 * 1e3;
+
+  // src/favorisAge.js
+  var FAVORI_AUTO_JOURS_MAX = 21;
+  var FMT_JOUR_PARIS = (() => {
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
+    } catch (_) {
+      return null;
+    }
+  })();
+  function jourParisNum(ms2) {
+    const t = Number(ms2);
+    if (!Number.isFinite(t) || t <= 0) return null;
+    if (!FMT_JOUR_PARIS) return Math.floor(t / 864e5);
+    const p = FMT_JOUR_PARIS.formatToParts(new Date(t));
+    const v2 = (k) => Number((p.find((x) => x.type === k) || {}).value);
+    const a = v2("year"), m = v2("month"), j = v2("day");
+    return Number.isInteger(a) && Number.isInteger(m) && Number.isInteger(j) ? Math.round(Date.UTC(a, m - 1, j) / 864e5) : null;
+  }
+  function instantFavori(v2) {
+    if (v2 == null || v2 === "") return null;
+    const t = typeof v2 === "number" ? v2 : Date.parse(String(v2));
+    return Number.isFinite(t) && t > 0 ? t : null;
+  }
+  function ageFavoriJours(v2, maintenant) {
+    const a = jourParisNum(instantFavori(v2)), b = jourParisNum(maintenant);
+    return a == null || b == null ? null : b - a;
+  }
+  function favoriTropAncien(v2, maintenant) {
+    const n = ageFavoriJours(v2, maintenant);
+    return n == null ? null : n > FAVORI_AUTO_JOURS_MAX;
+  }
+  function favoriAutoPermis(v2, maintenant, anciens = false) {
+    const vieux = favoriTropAncien(v2, maintenant);
+    if (vieux === null) return false;
+    return vieux === false || anciens === true;
+  }
 
   // src/dateParis.js
   var _fmt = null;
@@ -74884,10 +75046,10 @@ ${[...new Set(reste)].join("\n")}`;
   var robotJournal_default = {
     "e_pause_429": "Pause de prudence jusqu’à {h} · Vinted a demandé de ralentir · ça reprend seul",
     "e_pause_403": "Pause de prudence jusqu’à {h} · Vinted a refusé une demande (403) · ça reprend seul",
-    "e_pause": "Pause de prudence jusqu’à {h} · demandée par Vinted · ça reprend seul",
+    "e_pause": "Pause de discrétion jusqu’à {h} · je reprends seul",
     "e_pause_429_0": "Pause de prudence · Vinted a demandé de ralentir",
     "e_pause_403_0": "Pause de prudence · Vinted a refusé une demande (403)",
-    "e_pause_0": "Pause de prudence demandée par Vinted",
+    "e_pause_0": "Pause de discrétion · je reprends seul",
     "e_prudence": "Prudence : moins d’actions jusqu’à {h}",
     "e_prudence_0": "Prudence 24 h : moins d’actions",
     "e_verification": "Vinted demande une vérification",
@@ -74932,9 +75094,9 @@ ${[...new Set(reste)].join("\n")}`;
     "m_verification": "Vinted demande une vérification · fais-la sur vinted.fr",
     "m_moderation": "Vinted a modéré ce compte : regarde tes annonces sur vinted.fr",
     "m_deconnecte": "Session Vinted expirée : recharge ta page vinted.fr, VRM reprend seul",
-    "m_pause_429": "Pause de prudence jusqu’à {h} · Vinted a demandé de ralentir · rien à faire, ça reprend seul",
-    "m_pause_403": "Pause de prudence jusqu’à {h} · Vinted a refusé une demande · rien à faire, ça reprend seul",
-    "m_pause": "Pause de prudence jusqu’à {h} · demandée par Vinted · rien à faire, ça reprend seul",
+    "m_pause_429": "Pause de discrétion jusqu’à {h} · Vinted a demandé de ralentir, je laisse passer un peu de temps · rien à faire, je reprends seul",
+    "m_pause_403": "Pause de discrétion jusqu’à {h} · Vinted a refusé une demande, je laisse passer un peu de temps · rien à faire, je reprends seul",
+    "m_pause": "Pause de discrétion jusqu’à {h} · rien à faire, je reprends seul",
     "m_plafond": "Limite de l’heure · je reprends à {h}",
     "m_plafond_0": "Limite de l’heure · je reprends seul",
     "m_plafond_jour": "Limite du jour · je reprends demain",
@@ -75273,8 +75435,8 @@ ${[...new Set(reste)].join("\n")}`;
     "robotfav.fini_rien_1": "Rien envoyé : 1 déjà contacté ou plus en vente.",
     "robotfav.fini_rien": "Rien envoyé : {s} favoris non envoyés. La raison est sur chaque ligne, dans Favoris.",
     "robotfav.sautes": "{s} non envoyés : la raison est sur chaque ligne, dans Favoris.",
-    "robotfav.arret_vinted": "Pause de prudence jusqu’à {h} : Vinted a demandé de ralentir. Rien à faire, VRM reprend seul.",
-    "robotfav.arret_vinted_0": "Pause de prudence : Vinted a demandé de ralentir. Rien à faire, VRM reprend seul.",
+    "robotfav.arret_vinted": "Pause de prudence jusqu’à {h} : après un refus de Vinted, VRM laisse reposer ce compte. C’est une précaution de VRM : rien à faire, VRM reprend seul.",
+    "robotfav.arret_vinted_0": "Pause de prudence : après un refus de Vinted, VRM laisse reposer ce compte. C’est une précaution de VRM : rien à faire, VRM reprend seul.",
     "robotfav.arret_captcha": "En attente : Vinted demande une vérification. Ouvre vinted.fr, ouvre une annonce et réponds à la vérification : VRM reprend seul.",
     "robotfav.arret_tout": "En pause : tu as touché « Tout arrêter ». Touche « Reprendre » dans le panneau VRM.",
     "robotfav.arret_pause": "En pause (ton choix). Touche « Reprendre » dans le panneau VRM.",
@@ -75418,6 +75580,13 @@ ${[...new Set(reste)].join("\n")}`;
     const t0 = p.raison ? `rel.${p.raison}` : "rel.numero";
     return { t0, t1: p.conseil === "maj" ? "rel.maj" : p.conseil === "recharger" ? "rel.recharger" : "" };
   }
+
+  // src/celluleCsv.js
+  var NOMBRE = /^(?:[-+]?\d[\d\s\u00a0\u202f.,]*\s?%?|[-+])$/;
+  var sansFormule = (v2) => {
+    const s3 = String(v2 == null ? "" : v2);
+    return /^[=+\-@\t\r]/.test(s3) && !NOMBRE.test(s3) ? "'" + s3 : s3;
+  };
 
   // src/photoEnDouble.js
   var arr3 = (a) => Array.isArray(a) ? a : [];
@@ -75623,7 +75792,7 @@ ${[...new Set(reste)].join("\n")}`;
     };
   }
   var cellule = (v2) => {
-    const s3 = v2 == null ? "" : String(v2);
+    const s3 = sansFormule(v2 == null ? "" : String(v2));
     return /[";\n\r]/.test(s3) || /^\s|\s$/.test(s3) ? '"' + s3.replace(/"/g, '""') + '"' : s3;
   };
   function csvExport(lignes) {
@@ -75855,6 +76024,9 @@ ${[...new Set(reste)].join("\n")}`;
     });
     return { aRevoir, mesurees, pasSu, enCours };
   }
+
+  // src/abonnement/lectureSeule.js
+  var lectureSeuleDe = (x) => !!x && typeof x === "object" && !x.proprietaire && x.acces === false && x.lecture === true;
 
   // api/_lib/fetch-delai.js
   var ACHAT_ETIQUETTE_INTERDIT = Object.freeze([
@@ -79740,6 +79912,8 @@ GARDES_APP.poserSourceVend(() => (motsExt() === MOTS_ARTICLE.autre ? 'autre' : '
 //   · la version est lue AVANT la ligne : une écriture entre les deux se verra au tic suivant ;
 //   · une projection de plus de 2 Mo n’est pas rangée (elle est relue, comme avant).
 const LIGNES_TRAVAIL = Object.freeze(['main', 'vrm_repub_programme', 'vrm_reglages_auto']);
+const CACHE_LIGNES_IDX = 'vrmCacheLignesIdx';
+let _cacheLignesAncienneOtee = false;
 const CACHE_LIGNES = 'vrmCacheLignesTravail', CACHE_LIGNES_MS = 10 * 60000, CACHE_LIGNES_MAX = 2 * 1024 * 1024, VERSIONS_MEMO_MS = 3000;
 let _versionsMemo = null;   // { at, p } — seulement pour les tâches d'UN réveil (3 s), jamais un tampon
 // <recul-relecture-regle> (24 déc., prop. 40 « charge » — accord de Julien : « balance les 50 »)
@@ -79882,21 +80056,32 @@ async function avecVersionLigne(id, cle, lire) {
   // bloqué posé dans `main`) dans le même réveil ne doit jamais être masquée par « absente » (audit-compte-bloque E4).
   const ver = v && typeof v[id] === 'string' && v[id] !== 'absente' ? v[id] : null;
   const k = id + '|' + String(cle || '').slice(0, 400);
-  let tout = null; try { tout = (await chrome.storage.local.get(CACHE_LIGNES))[CACHE_LIGNES] || null; } catch (_) { tout = null; }
-  const c = tout && tout.owner === moi && tout.l ? tout.l[k] : null;
+  // (29 déc., revue vitesse) UNE CLÉ PAR ENTRÉE (`vrmCacheLignesTravail:<k>`) : avant, toutes les projections (jusqu'à 2 Mo chacune)
+  //    vivaient dans UNE clé relue en entier à chaque appel et réécrite en entier à chaque lecture — et chaque écriture était
+  //    diffusée (`storage.onChanged`, ancienne et nouvelle valeur) à chaque onglet ouvert. Un succès du cache n'écrit plus rien
+  //    (plus de `noterDiag` sur ce chemin). Mêmes règles : même compte VRM, même version, 10 min.
+  const kc = CACHE_LIGNES + ':' + k;
+  let c = null; try { c = (await chrome.storage.local.get(kc))[kc] || null; } catch (_) { c = null; }
+  if (c && c.owner !== moi) c = null;
   const t = Date.now();
-  if (moi && ver && c && c.ver === ver && Number(c.lu) <= t && t - Number(c.lu) < CACHE_LIGNES_MS) { noterDiag('ligne_travail_cache'); return c.val; }
+  if (moi && ver && c && c.ver === ver && Number(c.lu) <= t && t - Number(c.lu) < CACHE_LIGNES_MS) return c.val;
   const absente = !!(v && v[id] === 'absente');
-  if (moi && absente && c && c.ver === 'absente' && Number(c.lu) <= t && t - Number(c.lu) < CACHE_LIGNES_MS && versionsLuesA(v) > Number(c.lu)) { noterDiag('ligne_absente_cache'); return []; }
+  if (moi && absente && c && c.ver === 'absente' && Number(c.lu) <= t && t - Number(c.lu) < CACHE_LIGNES_MS && versionsLuesA(v) > Number(c.lu)) return [];
   const val = await lire();
   if (val === null) return null;
   try {
     const verRangee = ver || (absente && Array.isArray(val) && val.length === 0 ? 'absente' : null);
     if (moi && verRangee && JSON.stringify(val).length <= CACHE_LIGNES_MAX) {
-      const n = tout && tout.owner === moi && tout.l ? tout.l : {};
-      n[k] = { ver: verRangee, lu: Date.now(), val };
-      for (const x of Object.keys(n)) if (Date.now() - Number(n[x].lu) >= CACHE_LIGNES_MS) delete n[x];
-      await chrome.storage.local.set({ [CACHE_LIGNES]: { owner: moi, l: n } });
+      const lu = Date.now();
+      await chrome.storage.local.set({ [kc]: { owner: moi, ver: verRangee, lu, val } });
+      // L'index (petit : clé → heure) retire les entrées de plus de 10 min ; l'ancienne clé unique est effacée une fois.
+      let idx = {}; try { idx = (await chrome.storage.local.get(CACHE_LIGNES_IDX))[CACHE_LIGNES_IDX] || {}; } catch (_) { idx = {}; }
+      idx[kc] = lu;
+      const perimees = Object.keys(idx).filter((x) => !(lu - Number(idx[x]) < CACHE_LIGNES_MS));
+      for (const x of perimees) delete idx[x];
+      if (perimees.length) await chrome.storage.local.remove(perimees);
+      await chrome.storage.local.set({ [CACHE_LIGNES_IDX]: idx });
+      if (!_cacheLignesAncienneOtee) { _cacheLignesAncienneOtee = true; try { await chrome.storage.local.remove(CACHE_LIGNES); } catch (_) {} }
     }
   } catch (_) {}
   return val;
@@ -82124,11 +82309,16 @@ try { chrome.storage.local.remove(['vrmVcBrutIds', 'vrmVcBrutAutres']); } catch 
 // `bordereau: { id, at }`. Une adresse expirée ou illisible ⇒ rien rangé, dit.
 // 5.481 — la date de versement d'une vente Vestiaire, telle que Vestiaire l'écrit (≤ 40 car.) ; vide ou autre chose ⇒ ''.
 function verseLeVc(v) { const t = typeof v === 'string' ? v.trim() : ''; return t && t.length <= 40 ? t : ''; }
+// (29 déc.) L'adresse du bordereau Vestiaire : https, un seau S3 (`<seau>.s3[.-<région>].amazonaws.com`), un `.pdf` — rien d'autre
+//  d'AWS n'est jamais demandé, même avec l'accès Vestiaire accordé.
+const HOTE_PDF_VC = /^[a-z0-9][a-z0-9.-]{1,62}\.s3(?:[.-][a-z0-9-]+)*\.amazonaws\.com$/i;
+function HOTE_PDF_VC_OK(u) { try { const b = new URL(String(u)); return b.protocol === 'https:' && HOTE_PDF_VC.test(b.hostname) && /\.pdf$/i.test(b.pathname); } catch (_) { return false; } }
 async function rangerVcTimeline(m, compte) {
   const pid = String(m.productId || '');
   if (!/^\d{3,15}$/.test(pid)) return false;
   let bord = null;
-  if (m.bordereau) {
+  if (m.bordereau && !HOTE_PDF_VC_OK(m.bordereau)) noterDiag('vc_bordereau_hote_refuse');
+  else if (m.bordereau) {
     try {
       const r = await fetch(m.bordereau, { credentials: 'omit' });
       const buf = r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
@@ -88574,8 +88764,10 @@ async function handleLbcRaw(url, body, sessionPage,ownerAttendu=null) {
   try { walk(racine, 0); } catch (_) {}
   // Détection auto du quota d'annonces (offre Leboncoin) → la limite s'adapte.
   const quota = detectLbcQuota(data);
-  // Recon : un échantillon du corps (tronqué) + l'URL, pour inspecter la vraie forme.
-  await storeLbcRecon({ url, quota: quota || undefined, sample: { url, at: new Date().toISOString(), found: found.length, quota, body: String(body).slice(0, 9000) } },owner);
+  // Recon : la FORME de la réponse, jamais un morceau du corps (29 déc., revue vie privée : 9 000 caractères bruts partaient en base,
+  // téléphone, e-mail, ville, nom d'un acheteur compris — contraire à la règle de 5.362 `echantillonRate`). L'adresse sans sa requête.
+  const urlSans = String(url || '').split(/[?#]/)[0].slice(0, 200);
+  await storeLbcRecon({ url: urlSans, quota: quota || undefined, sample: { url: urlSans, at: new Date().toISOString(), found: found.length, quota, forme: formeEchantillon(body), taille: String(body == null ? '' : body).length } },owner);
   if (found.length) return await storeLbcListings(url, found,owner);
   if(listeMoi&&sessListe&&(Array.isArray(data?.ads)||Array.isArray(data?.data?.ads))&&racine.length===0)return {ok:true,etat:'liste-vide',nombre:0,photos:0};
   // (1er nov., 5.296) Le tableau de bord pro qui rend `Ads: []` (Total 0) est une
@@ -88933,6 +89125,7 @@ function corpsEvaluation(appris, tx, texte) {
 // LE GESTE d'après-vente (UN par passage) : message à l'acheteur, évaluation 5 étoiles, ou « stock auto ».
 let _avEnVol = null;
 function apresVenteTick(source) {
+  if (!messageAutoPermis('apres_vente')) return Promise.resolve({ saute: 'boutique' });   // 29 déc. : paquet de la boutique
   if (_avEnVol) return _avEnVol;
   _avEnVol = apresVenteTickUn(source).catch(() => ({ erreur: true })).finally(() => { _avEnVol = null; });
   return _avEnVol;
@@ -90364,7 +90557,7 @@ async function relancesLotTickUn() {
 // ── « Automatique » (éteint par défaut) : UNE relance par passage, au nom du compte de l'onglet, espacées au hasard.
 const RELANCES_RECUL = 'vrmRelancesRecul';   // { '{uid}:{tx}:{motif}': pas avant (ms) }
 let _rlAutoEnVol = null;
-function relancesAutoTick() { if (_rlAutoEnVol) return _rlAutoEnVol; _rlAutoEnVol = relancesAutoTickUn().catch(() => ({ erreur: true })).finally(() => { _rlAutoEnVol = null; }); return _rlAutoEnVol; }
+function relancesAutoTick() { if (!messageAutoPermis('relances_auto')) return Promise.resolve({ saute: 'boutique' }); if (_rlAutoEnVol) return _rlAutoEnVol; _rlAutoEnVol = relancesAutoTickUn().catch(() => ({ erreur: true })).finally(() => { _rlAutoEnVol = null; }); return _rlAutoEnVol; }
 async function relancesAutoTickUn() {
   if (!(await relaisSessionOwner())) return { saute: 'session' };
   const uid = await compteOngletPourAuto();
@@ -91321,6 +91514,7 @@ async function surConvTxLbc(msg, compteOnglet) {
 }
 let _apresLbcEnVol = null;
 function apresVenteLbcTick() {
+  if (!messageAutoPermis('apres_vente_lbc')) return Promise.resolve({ saute: 'boutique' });   // 29 déc. : paquet de la boutique
   if (_apresLbcEnVol) return _apresLbcEnVol;
   _apresLbcEnVol = apresVenteLbcTickUn().catch(() => ({ erreur: true })).finally(() => { _apresLbcEnVol = null; });
   return _apresLbcEnVol;
@@ -91934,8 +92128,9 @@ async function tiersInjecterOuverts() {
   for (const t of Array.isArray(onglets) ? onglets : []) {
     if (!t || !Number.isInteger(t.id)) continue;
     try {
-      await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['tiers-forme.js'], world: 'MAIN' });
+      // (29 déc.) le relais D'ABORD : il écoute avant que tiers-forme.js ne remette son canal privé (une seule remise).
       await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['tiers-relais.js', 'vrm-bilan.js', 'vrm-ui.js', 'vrm-accueil.js', 'vrm-capte.js'] });
+      await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['tiers-forme.js'], world: 'MAIN' });
       n++;
     } catch (_) {}
     tiersBadge(t.id, false);
@@ -92050,8 +92245,8 @@ async function tiersEnregistrer() {
   const TIERS_MOTIFS = await tiersMotifsLus();
   if (!TIERS_MOTIFS.length) return;
   await chrome.scripting.registerContentScripts([
+    { id: 'vrm-tiers-relais', matches: TIERS_MOTIFS, js: ['tiers-relais.js'], runAt: 'document_start', allFrames: false, persistAcrossSessions: true },   // (29 déc.) avant tiers-forme.js : il écoute le canal privé
     { id: 'vrm-tiers-forme', matches: TIERS_MOTIFS, js: ['tiers-forme.js'], runAt: 'document_start', world: 'MAIN', allFrames: false, persistAcrossSessions: true },
-    { id: 'vrm-tiers-relais', matches: TIERS_MOTIFS, js: ['tiers-relais.js'], runAt: 'document_start', allFrames: false, persistAcrossSessions: true },
     // 5.700 (18 déc., `kopsrequetes`) : le parcours « Tout lire » (tiers-parcours.js, qui cliquait dans l'outil) n'est PLUS
     // enregistré — Julien : « ça prend le contrôle de l'ordi […] je préférais que ça fasse des requêtes ». La lecture se fait
     // par les réponses de la page et la même requête rejouée (tiers-forme.js) ; son id reste dans TIERS_SCRIPTS pour être
@@ -95188,7 +95383,11 @@ try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (info && info
 //  enregistré ici (`sitesDeclares`), le manifeste décide seul.
 const SITES_FACULTATIFS = {
   leboncoin: { origines: ['https://*.leboncoin.fr/*'], code: 'autorisation-leboncoin', nom: 'Leboncoin' },
-  vestiaire: { origines: ['https://*.vestiairecollective.com/*'], code: 'autorisation-vestiaire', nom: 'Vestiaire' },
+  // (29 déc., revue Web Store) Vestiaire dépose ses bordereaux PDF sur un stockage Amazon S3 dont le seau n'est pas mesuré :
+  //  l'accès `*.amazonaws.com` n'est plus OBLIGATOIRE (il ouvrait tout AWS à chaque installation) ; il est demandé AVEC
+  //  Vestiaire, dans le même toucher (autoriser.js), et seulement pour un PDF signé `*.s3*.amazonaws.com` (vc-inject.js,
+  //  `HOTE_PDF_VC`). Les bordereaux Vinted n'en ont pas besoin : leurs hôtes exacts sont au manifeste (HOTE_STOCKAGE_BORD).
+  vestiaire: { origines: ['https://*.vestiairecollective.com/*', 'https://*.amazonaws.com/*'], code: 'autorisation-vestiaire', nom: 'Vestiaire' },
 };
 // Les blocs, au format du manifeste (JSON strict : relu tel quel par scripts/_sites-facultatifs.cjs pour Orion, Firefox,
 // Safari et les audits). Un bloc mêlé (le panneau) est découpé par site : la partie Vinted reste au manifeste.

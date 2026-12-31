@@ -155,3 +155,35 @@
   .vmf-barre .vmf-envoyer { flex: 1 1 auto; min-width: 0; }
   .vmf-barre .vmf-envoyer .n-bouton-bloc, .vmf-barre .vmf-envoyer .n-bouton { width: 100%; }
 }
+
+/* ── 29 déc. — UN ARTICLE, SES PERSONNES (capture de Julien : photo collée au bord, rangées de 105 px, case au bout) ─────────────
+   L'article : une carte (contour fin, rayon 12), en-tête 64 px (photo 44 arrondie EN RETRAIT de 12, titre, plaque du N°, prix,
+   « N personnes ») ; ses personnes : rangées légères de 52 px (case à gauche dessinée 22 dans une cible 44, pseudo, date), une
+   seconde ligne seulement quand il y a quelque chose à dire. Les règles plus anciennes sur `.vmf .vmf-rangee` ne s'y appliquent pas. */
+.vmf-arts { display: flex; flex-direction: column; gap: 10px; min-width: 0; contain: inline-size; }   /* un titre long ne fait jamais élargir la page (les cadres du haut restaient coupés à 390) */
+.vmf .vmf-art { background: var(--rg-carte, var(--n-carte)); border: 1px solid var(--rg-bord, var(--n-bord)); border-radius: 12px; overflow: hidden; min-width: 0; }
+.vmf .vmf-art-tete { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; box-sizing: border-box; }
+.vmf .vmf-art-tete .n-vignette { flex: none; width: 44px !important; height: 44px !important; border-radius: 10px !important; overflow: hidden; align-self: center !important; min-height: 0 !important; }
+.vmf .vmf-art-tete .n-vignette img { width: 100% !important; height: 100% !important; object-fit: cover; border-radius: 10px !important; }
+.vmf .vmf-art-noms { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.vmf .vmf-art-titre { font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vmf .vmf-art-sous { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+.vmf .vmf-art-sous .vmf-prix { color: var(--n-encre); }
+.vmf .vmf-art-n { margin-left: auto; flex: none; color: var(--n-encre-2); }
+.vmf .vmf-plaque { flex: none; font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 6px; line-height: 1.3; letter-spacing: .02em; }
+.vmf .vmf-pers-liste { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rg-bord, var(--n-bord)); }
+.vmf .vmf-pers-liste > li + li { border-top: 1px solid var(--rg-bord, var(--n-bord)); }
+.vmf .vmf-pers-liste > li.vmf-pers-li { display: block; }
+.vmf .vmf-pers { position: relative; display: flex; align-items: center; gap: 0; min-height: 52px; padding: 0 12px 0 0; box-sizing: border-box; color: var(--n-encre); background: transparent; }
+.vmf .vmf-pers .vmf-case, .vmf .vmf-pers .vmf-case-place { order: 0 !important; flex: none; margin: 0 11px; }
+.vmf .vmf-pers .vmf-case-place { display: block !important; width: 22px; }
+.vmf .vmf-pers.vmf-cochable { cursor: pointer; }
+.vmf .vmf-pers-texte { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 8px 0; }
+.vmf .vmf-pers-l1 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.vmf .vmf-pers-l1 .vmf-pseudo { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 500; }
+.vmf .vmf-pers-l1 .vmf-quand { flex: none; margin-left: auto; font-size: 12px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+.vmf .vmf-pers-l2 { display: flex; flex-wrap: wrap; gap: 6px; }
+.vmf .vmf-pers-l2 .vmf-tag { padding: 4px 7px; font-size: 11.5px; border-radius: 6px; }
+.vmf .vmf-note-tete { padding: 0 4px; }
+.vmf .vmf-vide-place:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .vmf .vmf-art.vmf-entree { animation: none; } }

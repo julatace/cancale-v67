@@ -76,6 +76,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'reponse-proposee-sure', date: '2026-12-29', titre: 'Messages : une réponse proposée plus sûre', phrase: 'Jamais sur tes achats ; l’IA en ligne sur ton toucher.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (29 déc., revue Aujourd'hui) Chaque chiffre touché ouvre le même chiffre ; « — » dit pourquoi.
   { id: 'aujourdhui-revue-chiffres', date: '2026-12-29', titre: 'Aujourd’hui : chaque chiffre dit pourquoi', phrase: 'Un « — » dit sa raison, le compte en retard est nommé.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (29 déc., v18-ebay-beau — Julien : « Fait plus beau et en raccord avec VRM pour eBay ») les rangées et les cadres d'Annonces · Vinted.
+  { id: 'ebay-comme-vinted', date: '2026-12-29', titre: 'eBay : le même look que Vinted', phrase: 'Mêmes rangées, mêmes coins, un seul groupe sous la liste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (29 déc., aujourdhui-bugs — capture de Julien « Corrige les bugs comme ça ») Les soldes de plus de 24 h ne sont plus présentés comme ceux du jour.
+  { id: 'aujourdhui-soldes-frais', date: '2026-12-29', titre: 'Aujourd’hui : soldes du jour seulement', phrase: 'Un solde ancien est estompé, avec sa date.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (29 déc., coutures-aujourdhui — Julien : « la vente eBay qui renvoyait sur Vinted ») Chaque toucher d'Aujourd'hui ouvre la liste de SON site.
   { id: 'aujourdhui-chaque-site', date: '2026-12-29', titre: 'Aujourd’hui : chaque site ouvre sa liste', phrase: 'Une vente ou « En ligne » ouvre la liste de son site.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., lot vente-lot — Julien : « une vente avec 2 articles … relier à 2 numéros pour bien faire la compta ») La ligne d'un
@@ -108,8 +112,15 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'stats-marque-choisie', date: '2026-12-29', titre: 'Statistiques : les chiffres d’une marque', phrase: 'Touche une marque : ventes, prix moyen, bénéfice.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (29 déc., v18-ebay-seul — Julien : « Arrête de faire du lien entre eBay et Vinted ») Les écrans eBay ne montrent plus qu'eBay.
   { id: 'ebay-que-ebay', date: '2026-12-29', titre: 'eBay ne montre plus que eBay', phrase: 'Messages, annonces et ventes : eBay seul.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (29 déc., v18-robot-anim — Julien : « plus d'animation pour qu'on comprenne à toutes les actions ») ; le robot rassure.
+  { id: 'actions-animees', date: '2026-12-29', titre: 'Chaque action se voit avancer', phrase: 'Étape, compte qui roule, coche à la fin.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (29 déc., v18-securite) Connexion par QR : l'iPhone montre le lieu constaté et demande le code de l'ordinateur.
+  { id: 'qr-connexion-code', date: '2026-12-29', titre: 'Connexion par QR : un code en plus', phrase: 'L’iPhone montre d’où vient la demande.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., v18-ebay-ui — Julien : « Moche et pas pratique ») Vendre sur eBay : la catégorie en un toucher ; Annonces eBay sans débordement.
   { id: 'favoris-ecrits-vrm', date: '2026-12-29', titre: 'Favoris : trente messages écrits par VRM', phrase: 'Courts, relus, sans IA. Modifiables un par un.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  { id: 'favoris-par-article-3-semaines', date: '2026-12-29', titre: 'Favoris : rangés par article', phrase: 'Plus de 3 semaines : jamais d’envoi automatique.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vmf-groupes="article"]' },
+  // (29 déc., photos-nettes-29dec) Julien : « les photos des articles que j'ai sont toutes floues » — chaque case prend la taille qu'il lui faut.
+  { id: 'photos-nettes-partout', date: '2026-12-29', titre: 'Photos de tes articles nettes partout', phrase: 'Stock, annonces, fiches : la bonne taille pour chaque case.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'ebay-categorie-un-toucher', date: '2026-12-29', titre: 'eBay : la catégorie en un toucher', phrase: 'Vendre sur eBay ouvre directement la liste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'retiree-partout-ebay', date: '2026-12-28', titre: 'Vendu ailleurs : retiré d’eBay aussi', phrase: 'Vinted et eBay, avec l’état réel d’eBay.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-auto-carte="retirerEbay"]' },
   { id: 'ia-activite-reponses', date: '2026-12-28', titre: 'L’IA : chaque réponse aux acheteurs, en clair', phrase: 'L’acheteur, l’article, envoyée ou pas, et pourquoi.', tab: 'ia', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'], cible: '[data-ia18="activite"]' },

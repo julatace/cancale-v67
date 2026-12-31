@@ -10,7 +10,7 @@ export default {
   "direct.arret.captcha": "Paused: Vinted verification",
   "direct.arret.moderation": "Paused: Vinted moderated this account",
   "direct.arret.deconnecte": "Paused: account signed out of vinted.fr",
-  "direct.pause": "Paused: Vinted asks to slow down, until {heure}",
+  "direct.pause": "Discretion pause until {heure}, I resume on my own",
   "direct.muette": "— · nothing from the extension since {heure}",
   "direct.republier.n": "Relisting {n}/{total}",
   "direct.republier.encours": "Relisting an item",

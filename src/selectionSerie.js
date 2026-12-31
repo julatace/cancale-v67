@@ -1,3 +1,4 @@
+import { sansFormule } from './celluleCsv.js';
 // ══════════════════════════════════════════════════════════════════════════════
 //  SÉLECTIONNER PLUSIEURS LIGNES, AGIR UNE FOIS (11 nov. 2026, lot actions-serie)
 // ══════════════════════════════════════════════════════════════════════════════
@@ -27,7 +28,6 @@
 export const PLAFOND_APP_HEURE = 45;   // 50 actions/h/compte − RESERVE_GESTES (5)
 export const APPUI_LONG_MS = 450;      // au doigt : le temps d'un appui long
 
-import { sansFormule } from './celluleCsv.js';   // (29 déc., revue Ventes n° 26) une cellule d'export n'est jamais une formule
 const S = (x) => String(x == null ? '' : x);
 
 // Coche ou décoche UNE ligne (la sélection est un tableau de clés, ordre gardé).

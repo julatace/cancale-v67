@@ -1170,7 +1170,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
               les jours de la courbe arrivent après (lundi lu, mardi et mercredi « pas su »). La valeur au repos attend la fin de la lecture —
               elle disait « 75 € lundi » puis « 0 € aujourd'hui », et la ligne glissait. */}
           {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe.semaine')} valeurDefaut={!enLectureV} semaine/>}
-          <LigneAEnvoyer pub={pubEnvoyer} memeQue={V && V.valeur != null && !manqueV ? Math.round(Number(V.valeur) * 100) : null}/>
+          <LigneAEnvoyer pub={pubEnvoyer} memeQue={V && V.valeur != null ? Math.round(Number(V.valeur) * 100) : null}/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
             attrs={{ 'data-v2-geste-jour': 'qr', 'data-v2-qr': String(envoisQr.length), 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': '1', 'aria-label': tr('envoiQr.montrer') + ' · ' + tr('envoiQr.rien', { n: envoisQr.length }) }}>

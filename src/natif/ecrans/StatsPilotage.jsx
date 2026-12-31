@@ -14,6 +14,7 @@ import { Choix } from './StatsBatons.jsx';
 import { useLarge } from './StatsGraphes.jsx';
 import { Colonnes, Colonne, Carte, Faits, Fait, Rangee, Courbe, Pourquoi } from '../index.js';
 import { FENETRES, SEGMENTS_STATS } from '../../aujourdhui/pilotage.js';
+import { ongletVentesSite } from '../../navigationTache.js';   // (29 déc., coutures) une rangée d'un site ouvre les ventes de CE site
 import { ilYaCourt } from './Aujourdhui.jsx';
 import StatsTransporteurs from './StatsTransporteurs.jsx';
 import StatsVendsMieux from './StatsVendsMieux.jsx';
@@ -38,7 +39,9 @@ export default function StatsPilotage({ venduLignes = undefined, apercu = undefi
   const raison = (k, x = '') => (lecture(k) ? tr('v2.jour.lecture') : (etats[k] === 'passu' ? tr(PAS_SU[k] || 'v2.jour.pasSu') : x));
   const sur = tr('v2.ps.fenetre.' + f);
   const C = M ? M.chiffres : null;
-  const ouvrirVentes = onNav ? () => onNav('cat_ventes') : null;
+  const ouvrirVentes = onNav ? () => onNav('ventes') : null;
+  // (29 déc., coutures) Une rangée « eBay · 1 200 € » ou « compte X » ouvre les ventes de SON site (avant : toutes, et avant encore Vinted).
+  const ventesDe = (site) => (onNav ? () => onNav(ongletVentesSite(site)) : null);
 
   // ── PILOTAGE ──
   const G = M && M.gestes, T = M && M.temps, Se = M && M.serie, Fv = M && M.favoris, D = M && M.dernier, FvR = M ? M.favorisVentes : undefined;
@@ -136,7 +139,7 @@ export default function StatsPilotage({ venduLignes = undefined, apercu = undefi
         <Carte titre={tr('v2.comptes.titre')} sousTitre={sur} attrs={{ 'data-ps-bloc': 'comptes', 'data-ps-comptes': M && M.comptes ? M.comptes.map((x) => x.cle + ':' + cents(x.v) + ':' + (x.n == null ? '' : x.n)).join(',') : '' }}>
           {M && M.comptes && M.comptes.length ? M.comptes.slice(0, 6).map((x) => (
             <Rangee key={x.cle} titre={x.nom} sousTitre={[x.site !== x.nom ? x.site : '', x.n != null ? tr('v2.comptes.ventes', { n: x.n }) : ''].filter(Boolean).join(' · ')}
-              valeur={x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)} valeurForte onClick={ouvrirVentes}/>
+              valeur={x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)} valeurForte onClick={ventesDe(x.site)} attrs={{ 'data-ps-compte-vers': ongletVentesSite(x.site) }}/>
           )) : <Rangee titre={M && M.comptes ? tr('v2.comptes.vide') : raison('ventes')}/>}
         </Carte>
       </Colonne>
@@ -189,7 +192,7 @@ export default function StatsPilotage({ venduLignes = undefined, apercu = undefi
       <Colonne pleine>
         <Carte titre={tr('v2.ps.sites.titre')} sousTitre={sur} attrs={{ 'data-ps-bloc': 'sites', 'data-ps-sites': M && M.plateformes ? M.plateformes.map((x) => x.cle + ':' + cents(x.v) + ':' + (x.n == null ? '' : x.n)).join(',') : '' }}>
           {M && M.plateformes && M.plateformes.length ? M.plateformes.map((x) => (
-            <Rangee key={x.cle} titre={x.nom} sousTitre={x.n != null ? tr('v2.comptes.ventes', { n: x.n }) : ''} valeur={x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)} valeurForte onClick={ouvrirVentes}/>
+            <Rangee key={x.cle} titre={x.nom} sousTitre={x.n != null ? tr('v2.comptes.ventes', { n: x.n }) : ''} valeur={x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)} valeurForte onClick={ventesDe(x.cle)} attrs={{ 'data-ps-site-vers': ongletVentesSite(x.cle) }}/>
           )) : <Rangee titre={M && M.plateformes ? tr('v2.comptes.vide') : raison('ventes')}/>}
         </Carte>
       </Colonne>

@@ -272,6 +272,19 @@ function preparerAchat(a, { marqueDe, couleursDe, couleursCle = couleursDe, rece
 // ── Préparer un article (annonce en vente, ou vente) ─────────────────────────
 // cible : { key, titre, marque?, taille?, couleur? (texte du champ), dateRef (mise en ligne, sinon
 //          vente), dateRefSource? ('en-ligne' | 'vente'), prix?, curTx?, empreinte? }
+// (29 déc., vitesse — Julien : « tout doit être plus fluide ») Le modèle d'un même titre d'article, gardé par règle (`modeleDe` : une
+// fonction PURE du titre, `extractModel` de l'app) : chaque calcul de l'affectation relisait le modèle de chaque article (mesuré : 120 ms
+// à la 1re visite d'Achats, 2 000 ventes, 390 px ×4). La même règle, la même réponse ; au plus 10 000 titres gardés par règle.
+const MODELES_GARDES = new WeakMap();
+function modeleGarde(modeleDe, titre) {
+  let m = MODELES_GARDES.get(modeleDe);
+  if (!m) { m = new Map(); MODELES_GARDES.set(modeleDe, m); }
+  if (m.has(titre)) return m.get(titre);
+  const v = modeleDe(titre);
+  if (m.size >= 10000) m.clear();
+  m.set(titre, v);
+  return v;
+}
 function preparerCible(c, { marqueDe, couleursDe, modeleDe, couleurPhotoDe }) {
   const titre = String(c.titre || '');
   const url = photoUrl(c.photo);
@@ -280,7 +293,7 @@ function preparerCible(c, { marqueDe, couleursDe, modeleDe, couleurPhotoDe }) {
   const taille = c.taille ? tailleNorm(c.taille) : tailleDuTitre(titre);
   return { c, key: String(c.key == null ? '' : c.key), titre, marque, mq: new Set(marque.split(' ').filter(Boolean)), mqArr: marque.split(' ').filter(Boolean), taille, couleurs: coul.c, couleurSource: coul.source, couleursPhoto: coul.photo,
     ref: dateMs(c.dateRef), refSource: c.dateRefSource === 'vente' ? 'vente' : 'en-ligne', prix: prixNum(c.prix), mots: marque ? motsCles(titre, marque, couleursDe) : new Set(),
-    modele: typeof modeleDe === 'function' ? modeleDe(titre) : null, motsArr: null };
+    modele: typeof modeleDe === 'function' ? modeleGarde(modeleDe, titre) : null, motsArr: null };
 }
 
 // Deux modèles reconnus : compatibles quand l'un prolonge l'autre (« dunk » / « dunk low »).

@@ -212,7 +212,7 @@ import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { ID_ABONNEMENT as ID_STATUT_ABO, routeStatutAbonnement, lireJetonDesabonnement } from './_lib/statut-abonnes.js';   // (24 déc.) être prévenu des pannes   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
 import { VERRE } from './_lib/mail-verre.js';   // (29 déc., revue api) le noir du kit pour la page de désinscription
-import { routeQrConnexion, depotPostgrest, cleSignature, aalDe, aDoubleVerif } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
+import { routeQrConnexion, depotPostgrest, cleSignature, aalDe, aDoubleVerif, lieuDeEntetes, emisDe } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
 import { routeLienAide, depotLienAide } from './_lib/lien-aide.js';   // (14 nov., lot 120) lien temporaire pour l'aide
 import { empreinte } from './_lib/empreinte.js';   // (11 nov.) clé d'idempotence avec les paramètres
 import { ESSAI_JOURS, ESSAI_METADONNEE, debutEssaiStripe } from './_lib/essai-regle.js';
@@ -856,13 +856,17 @@ async function vintedPris(req, res) {
   // (`pris:null`) ; l'app ne dit alors rien, et la base bloque de toute façon.
   const pasSu = () => repondre(res, 503, { ok: false, pris: null, raison: 'pas-su' });
   if (!SERVICE) return pasSu();
+  // ⚠️ (29 déc., revue sécurité v18 — oracle) La route ne lit PLUS `vinted_accounts` : elle répondait « relié ailleurs »
+  // pour N'IMPORTE QUEL identifiant Vinted (public sur chaque profil), donc à quiconque voulait savoir qui est client de
+  // VRM (plusieurs comptes gratuits contournaient le frein). Elle ne dit plus que ce que la PREUVE a établi pour CE
+  // vendeur : le refus que `vinted-connect` a noté chez lui quand SON extension a présenté le jeton de ce compte Vinted
+  // (`vrm_vinted_litige_{id}`, sa ligne). Rien sur les autres vendeurs ne se lit ici, ni ne se déduit.
   try {
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(id)}&select=owner`, { headers: sbCle(SERVICE) });
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${encodeURIComponent(u.id)}&id=eq.vrm_vinted_litige_${id}&select=id`, { headers: sbCle(SERVICE) });
     if (!r.ok) return pasSu();
     const j = await r.json();
     if (!Array.isArray(j)) return pasSu();
-    const pris = j.some((row) => row && row.owner && String(row.owner) !== String(u.id));
-    return repondre(res, 200, { ok: true, pris });
+    return repondre(res, 200, { ok: true, pris: j.length > 0 });
   } catch (_) { return pasSu(); }
 }
 
@@ -2517,6 +2521,7 @@ async function refuseSansDoubleVerif(req, res) {
   return false;
 }
 
+const SESSION_EXT_JETON_MAX_MS = 15 * 60 * 1000;
 async function sessionExtension(req, res) {
   const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
   // Sans clé de service, impossible de fabriquer quoi que ce soit : on le dit
@@ -2529,6 +2534,12 @@ async function sessionExtension(req, res) {
   if (!email) return repondre(res, 409, { erreur: 'sans-email', message: "Ton compte VRM n'a pas d'adresse email : connecte l'extension depuis sa fenêtre." });
   if (!u.emailConfirme) return repondre(res, 409, { erreur: 'email-non-confirme', message: "Ton adresse email n'est pas encore confirmée : clique le lien reçu par email, puis réessaie." });
   if (await refuseSansDoubleVerif(req, res)) return;
+  // ⚠️ (29 déc., revue sécurité v18) UN JETON RÉCENT SEULEMENT : cette route change un jeton d'accès en une session NEUVE
+  // et durable. Un jeton volé (journal, capture, extension curieuse) ne devait pas devenir un accès indéfini : il doit avoir
+  // été émis il y a moins de `SESSION_EXT_JETON_MAX_MS` (l'app renouvelle le sien juste avant de demander). Un jeton dont
+  // l'heure ne se lit pas a déjà été vérifié par Supabase (qui en émet toujours une) : il n'est pas refusé ici.
+  { const emis = emisDe(jetonDe(req));
+    if (emis !== null && Date.now() - emis > SESSION_EXT_JETON_MAX_MS) return repondre(res, 401, { ok: false, erreur: 'jeton-ancien', message: "Ta connexion doit être renouvelée : recharge la page, puis réessaie." }); }
   const attente = await freinFork({ uid: u.id, url: SUPABASE_URL, entetes: sbCle(SERVICE) });
   if (attente) {
     res.setHeader('Retry-After', String(attente));
@@ -2615,6 +2626,8 @@ async function qrConnexion(req, res) {
   if (!corps || typeof corps !== 'object' || Array.isArray(corps)) return repondre(res, 400, { erreur: 'corps-invalide' });
   const r = await routeQrConnexion({
     corps, jeton: jetonDe(req), cle: cleSignature('QR_CONNEXION_SECRET'),
+    // (29 déc., revue sécurité) Ce que le SERVEUR constate : User-Agent et lieu (en-têtes Vercel).
+    ua: String((req.headers && req.headers['user-agent']) || ''), lieu: lieuDeEntetes(req.headers || {}),
     depot: depotPostgrest({ url: SUPABASE_URL, entetes: sbCle(SERVICE), owner: PROPRIETAIRE_NEUTRE, fetcher: fetchAvecDelai }),
     auth: { utilisateur: utilisateurAvecFacteurs, session: sessionNeuvePour },
   });

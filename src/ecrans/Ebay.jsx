@@ -13,7 +13,9 @@ import FiabiliteVentes from '../FiabiliteVentes.jsx';
 import { libelleEtatEbay } from '../ebay/etatCommandeTexte.js';   // (29 déc., revue) l'état d'une commande dans la langue de l'app
 import { preuvesFriseEbay } from '../friseSites.js';
 import { ventesParPaysEbay, nomPays } from '../ebay/paysVentes.js';   // (23 déc., décision D) les ventes eBay par pays — un constat
-import { ETATS_VENTES_EBAY, rangerVentesEbay, etatVenteEbay, sousEtatEnCours, retenueEnCours } from '../ebay/ventesEtats.js';   // (10 déc.) l'onglet eBay : les ventes par état
+import { ETATS_VENTES_EBAY, rangerVentesEbay, etatVenteEbay, sousEtatEnCours, retenueEnCours } from '../ebay/ventesEtats.js';
+import { colisEbay } from '../../api/_lib/ebay-a-expedier.js';   // (29 déc., coutures) « À envoyer » ⇒ LA liste de son nombre
+import { ventesDuMoisEbayListe, cleVenteEbay } from '../ebay/bandeChiffres.js';   // (29 déc., coutures) « Ventes ce mois » ⇒ LA liste de son nombre   // (10 déc.) l'onglet eBay : les ventes par état
 import React from 'react';
 import { lazySur } from '../chargementSur.js';   // (15 nov.) un morceau qui rate : relancé, puis rechargement propre ou « Mettre à jour VRM »
 import { montant } from '../format.js';
@@ -26,7 +28,7 @@ import Frise from '../design/Frise.jsx';
 import { friseVenteFusion } from '../design/friseFusion.js';
 import { attrCible } from '../cibleNotif.js';
 import { champsFacultatifs, motsVendeur, motArticle, vendCourant } from '../profilVendeur.js';
-import { observateursAnnonce } from '../ebay/espace.js';   // (9 déc., lot espace-ebay)
+import { observateursAnnonce, publierEbayIci } from '../ebay/espace.js';   // (9 déc., lot espace-ebay)
 import { avecToutesPhotos, lireBaseRelue, achatDuNumeroLu, STUDIO_BASE, chargerPublie, modifierCle, AUTH, Bouton, BoutonBordereau, C, CompteVente, DEMANDE_EBAY_PAIRE, EBAY_SKIN, EXT_ATTENDUE, EbayCommande, Icon, KpiVentes, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, MOIS_COURTS, NUM_OK, PhotoVente, PhotoVinted, Pourquoi, SB_CONFLICT, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, SUPABASE_URL, ScreenHead, SheetShell, Skeleton, URL_ITEM_EBAY, _fichesEbayMemo, aExpedier, allerComptesEbay, appelEbay, askConfirm, askChoix, askText, caEbayPayees, centsR, cheminCatalogueVinted, clavierNum, cleNum, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, connexionExtensionVrm, corpsCompteEbay, dansVueEbay, descriptionDeFaits, descriptionEbayPropre, doublesVenteEbay, ebayTitre, enTeteSession, etatEnClair, etatRegleOffre, eurEbay, extSait, extractBrand, extractSize, familleArticle, fichesPourEbay, fmt, isCloudReady, jumellesParPhoto, lbcAnnoncesSession, lienEbay, lienItemEbay, lireEbayParCompte, lireEbayTous, lireFichesPage, lireObjet, lirePreuvesVenteVinted, lireReglesEbay, load, marcheEbayDeRef, marquerEbay, nomCompteEbay, numDeSkuEbay, numEbayLu, numLigneEbay, numerosDejaVendus, onCloudReady, onVmrExt, ouVenduesTexte, prixAchatDe, prixCompatibleRegle, raisonExtGlobale, regleEngage, reglesEngagees, resultatReviseEbay, retraitsEbayAutoPermis, save, sbAuth, seuilTropBas, signalerComptesEbay, siteCompteEbayTexte, skuEbayDe, texteReglesQuiRestent, toast, triNum, typeCompteEbayTexte, useEbayPaires, useEstProprietaire, useSansSouris, useStateCle, useVentesVestiaire, useVueSession, verifierAvantPublication, vmrCmd, vmrExtPresent, withOwner, vendActuel, exemplesActuels, dejaEnLigneEbay, optsNumeroVerif } from '../App.jsx';
 import { ChipsModeles, CoutAchatVente, FiltresVentes, LigneVente } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 
@@ -2868,7 +2870,7 @@ function DonneesArgentEbay({ partie = 'argent', data, syncing, syncResult, comma
 // (10 déc., onglet eBay — Julien : « ventes annulées, en cours, litige, retour. Du coup, retour va avec litige. ») `parEtat` : dans
 // l'onglet eBay, une pilule par état (En cours · Terminées · Annulées · Retours et litiges, src/ebay/ventesEtats.js), chaque
 // commande dans UNE case ; `retours` : les retours et litiges LUS chez eBay (la section `retours` de l'app), montrés dans leur case.
-function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=false,retours=null }) {
+function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=false,retours=null,filtreListe=null,onClearFiltre=null,garder=null }) {
   const E = EBAY_SKIN;
   const [filtre,setFiltre]=useVueSession('ebay-ventes-filtre','all');
   const [etatVu,setEtatVu]=useVueSession('ebay-ventes-etat','encours');
@@ -2929,6 +2931,21 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   // (10 déc.) L'onglet eBay : les pilules d'état d'abord, la liste de la case choisie dessous (« pas su » d'un compte : dit, jamais 0).
   const ranges = parEtat && !cible ? rangerVentesEbay(orders) : null;
   const etatCourant = ranges && ETATS_VENTES_EBAY.includes(etatVu) ? etatVu : 'encours';
+  // (29 déc., coutures — « chaque nombre égale sa liste ») « À envoyer » et « Ventes ce mois » de la bande ouvrent CETTE liste-ci : les
+  // commandes que LA règle du nombre retient, par identité (compte + n°) — `colisEbay` (à poster) · `ventesDuMoisEbayListe` (créées ce
+  // mois à Paris, payées et engagées). Le nombre n'est pas redit (la bande le porte) ; « ‹ Toutes les ventes » rend les pilules.
+  const cleFiltre = (o) => (o._compte || 'principal') + ':' + o.orderId;
+  const filtreCles = ranges && filtreListe ? (() => {
+    if (filtreListe === 'envoyer') { const c = colisEbay(orders); return c ? new Set(c.aPoster.map((e) => e.compte + ':' + e.orderId)) : null; }
+    if (filtreListe === 'mois') { const l = ventesDuMoisEbayListe(orders, garder); return Array.isArray(l) ? new Set(l.map(cleVenteEbay)) : null; }
+    return null;
+  })() : null;
+  const barreFiltre = filtreCles ? (
+    <div className="vrm-ebe-filtre" data-ebe-ventes-filtre={filtreListe} data-n={illisibles.length ? 'pas-su' : filtreCles.size}>
+      <button type="button" className="sb-lien" style={{ minHeight: 44 }} onClick={() => { if (onClearFiltre) onClearFiltre(); }} data-ebe-filtre-toutes="">{tr('ebe.v.toutes')}</button>
+      <h3 className="vrm-ebe-sous">{tr(filtreListe === 'envoyer' ? 'ebe.tuile.expedier' : 'journee.ventesMois')}</h3>
+    </div>
+  ) : null;
   // (10 déc., revue) Les quatre états en COMPTEURS (le nombre au-dessus, le libellé dessous : quatre cases égales, tous lisibles à 390).
   const pilulesEtat = ranges ? (
     <Natif.Compteurs libelle={tr('ebe.v.libelle')} valeur={etatCourant} onChange={setEtatVu} attrs={{ 'data-ebe-ventes-etats': etatCourant }}
@@ -2938,7 +2955,9 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   const noteIllisibles = parEtat && illisibles.length ? <p role="status" className="vrm-ebe-note" data-ebe-ventes-illisibles={illisibles.length}>{tr(illisibles.length > 1 ? 'ebm.ventes.illisiblesPl' : 'ebm.ventes.illisibles1', { comptes: illisibles.map(nomCompteEbay).join(', ') })}</p> : null;
   const listeRetours = parEtat && etatCourant === 'retours' && retours ? <div data-ebe-ventes-retours-lus="">{retours}</div> : null;
   // Un état vide dit une phrase utile et UN geste (publier quand rien n'est en cours ; sinon revenir aux ventes en cours).
-  if (ranges && !ranges[etatCourant].length) return wrap(<>{pilulesEtat}{noteIllisibles}
+  if (filtreCles && !filtreCles.size) return wrap(<>{barreFiltre}{noteIllisibles}
+    <div className="vrm-ebe-vide" data-ebe-ventes-vide={'filtre-' + filtreListe}><p>{tr('ebe.v.vide.encours')}</p></div></>);
+  if (ranges && !filtreCles && !ranges[etatCourant].length) return wrap(<>{pilulesEtat}{noteIllisibles}
     <div className="vrm-ebe-vide" data-ebe-ventes-vide={etatCourant}><p>{tr(etatCourant === 'retours' && listeRetours ? 'ebrv.vide.partiels' : 'ebe.v.vide.' + etatCourant)}</p>
       {etatCourant === 'retours' && listeRetours ? null : etatCourant === 'encours'
         ? <button type="button" className="sb-touche vrm-ebe-vide-geste" onClick={() => { try { window.dispatchEvent(new Event('vrm:ebe-publier')); } catch (_) {} }} data-ebe-vide-geste="publier">{tr('ebe.v.publier')}</button>
@@ -2958,11 +2977,12 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
     if(cible)return String(o.orderId)===cible.id && (o._compte || 'principal')===cible.compte;
     const termes=[o.orderId,o.buyer?.username,o._pseudo,...(o.lineItems || []).flatMap(li=>[li.title,li.sku,li.legacyItemId])].filter(Boolean).join(' ').toLocaleLowerCase('fr-FR');
     const etat=etatCommandeEbay(o);
+    if(filtreCles)return filtreCles.has(cleFiltre(o));
     if(ranges)return (!recherche.trim() || termes.includes(recherche.trim().toLocaleLowerCase('fr-FR'))) && etatVenteEbay(o)===etatCourant;
     return (!recherche.trim() || termes.includes(recherche.trim().toLocaleLowerCase('fr-FR'))) && (filtre==='all' || (filtre==='done'?etat.expedie:etat.peutExpedier));
   }), quandEbay);
   // En cours : à expédier d'abord, puis à vérifier, puis en route (l'ordre de la règle), chacun du plus récent au plus ancien.
-  if (ranges && etatCourant === 'encours') { const rg = { envoyer: 0, averifier: 1, enroute: 2 }; visibles.sort((a, b) => rg[sousEtatEnCours(a)] - rg[sousEtatEnCours(b)]); }
+  if (ranges && (filtreCles || etatCourant === 'encours')) { const rg = { envoyer: 0, averifier: 1, enroute: 2 }; visibles.sort((a, b) => rg[sousEtatEnCours(a)] - rg[sousEtatEnCours(b)]); }
   // ⚠️ (10 déc., revue — « le dessin d'avant la v4 ») L'ONGLET eBAY : chaque vente en rangée v4 (vignette 64, titre, N° · acheteur ·
   // date, montant reçu à droite, l'état en étiquette, la frise discrète Vendue · Envoyée · Argent libéré) ; à l'ordinateur, un TABLEAU
   // (Article · N° · Acheteur · Date · État · Tu reçois · ⋯), même rangée, mêmes données. Le détail (étiquette PRÉPAYÉE d'eBay, suivi,
@@ -2970,9 +2990,9 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
   if (ranges) {
     const vues = visibles.slice(0, voirN);
     return wrap(<>
-      {pilulesEtat}{noteIllisibles}
-      {etatCourant === 'retours' ? <h3 className="vrm-ebe-sous">{tr('ebe.v.partiels')}</h3> : null}
-      <div className="ebv-liste" aria-label={tr('ebe.v.' + etatCourant)} data-ebe-ventes-liste={etatCourant}>
+      {filtreCles ? barreFiltre : pilulesEtat}{noteIllisibles}
+      {!filtreCles && etatCourant === 'retours' ? <h3 className="vrm-ebe-sous">{tr('ebe.v.partiels')}</h3> : null}
+      <div className="ebv-liste" aria-label={filtreCles ? tr(filtreListe === 'envoyer' ? 'ebe.tuile.expedier' : 'journee.ventesMois') : tr('ebe.v.' + etatCourant)} data-ebe-ventes-liste={filtreCles ? 'filtre-' + filtreListe : etatCourant}>
         <div className="ebv-tete" aria-hidden="true">{['article', 'num', 'acheteur', 'date', 'etat', 'montant'].map((c) => <span key={c} className={'ebv-c-' + c}>{tr('ebe.col.' + c)}</span>)}<span className="ebv-c-plus" aria-hidden="true"/></div>
         {vues.map((o) => {
           const id = (o._compte || 'principal') + ':' + o.orderId;
@@ -3008,7 +3028,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
         })}
       </div>
       {visibles.length > vues.length ? <button type="button" className="sb-lien ebv-plus" onClick={() => setVoirN((n) => n + 60)} data-ebe-voir-plus="">{tr('ebe.voirPlus', { n: vues.length, total: visibles.length })}</button> : null}
-      {listeRetours}
+      {filtreCles ? null : listeRetours}
     </>);
   }
   return wrap(<>
@@ -3025,7 +3045,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
     {!cible && !ranges && <FiltresVentes plateforme="ebay" value={filtre} onChange={setFiltre} search={recherche} onSearch={setRecherche} count={visibles.length} doneLabel="Expédiées"/>}
     {/* (24 déc., ebay-finitions2, point 36) Aucune vente et aucun filtre : pas de consigne de recherche, mais où elles arriveront et « Publier ». */}
     {!cible && !visibles.length && (Array.isArray(orders) && !orders.length && !recherche.trim() && filtre==='all' && !ranges
-      ? <div className="vrm-ebay-empty" data-ebay-ventes-vide="premiere"><b>{tr('ebf2.ventes.vide')}</b><p>{tr('ebf2.ventes.vide.phrase')}</p><button type="button" className="sb-touche" style={{minHeight:44}} data-ebay-ventes-publier="" onClick={()=>{ try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' })); } catch (_) {} }}>{tr('ebf2.publier')}</button></div>
+      ? <div className="vrm-ebay-empty" data-ebay-ventes-vide="premiere"><b>{tr('ebf2.ventes.vide')}</b><p>{tr('ebf2.ventes.vide.phrase')}</p><button type="button" className="sb-touche" style={{minHeight:44}} data-ebay-ventes-publier="" onClick={()=>{ publierEbayIci(); }}>{tr('ebf2.publier')}</button></div>
       : <div className="vrm-ebay-empty"><b>{tr('ebx.aucuneCommandeCetteSelection')}</b><p>{tr('ebx.essaieTitreAcheteurReference')}</p></div>)}
     <div style={{ background: E.card, border: `1px solid ${E.border}`, borderRadius: 14, overflow: 'hidden' }}>
       {/* (29 déc., revue) paginé comme la vue par état : 60 lignes, puis « Voir plus » (chaque ligne monte EbayCommande et sa facture). */}
@@ -3497,7 +3517,7 @@ function EbayAnnonceCard({ v4 = false, ordi = false, it, first, onSaved, numero 
             <span className="vrm-eb-titre">{motsInsecables(it.title || tr('ebm.sansTitreParen'))}</span>
             <span className="vrm-eb-meta" data-relie={numero} data-sku-douteux={!numero && skuEbayDouteux(it) ? String(it.sku) : undefined}>
               {numero ? <Numero n={numero} taille="petit" /> : null}
-              <span className="vrm-eb-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}>{[supprimee ? motSupprimee : (j != null ? tr('ebe.a.jours', { n: j }) : tr('ebx.enligne')), nb ? tr('ebx.photos', { n: nb }) : ''].filter(Boolean).join(' · ')}{obs ? <><span className="ebt-obs-mots">{' · ' + tr('ebe.a.obs', { n: obs })}</span><span className="ebt-obs" hidden aria-hidden="true"><Icon name="eye" size={14}/>{obs}</span></> : null}{compteNom ? <span data-ebay-carte-compte="">{` · ${compteNom}`}</span> : null}</span>
+              <span className="vrm-eb-etat" data-ebay-etat={supprimee ? 'supprimee' : 'enligne'}>{/* (29 déc., « en raccord avec VRM ») la ligne grise d'Annonces · Vinted : « 74 j », le nombre de photos replié au téléphone (.ebv-photos) */}<span className="ebv-mot-enligne">{supprimee ? motSupprimee : (j != null ? tr('ebe.a.jours', { n: j }) : tr('ebx.enligne'))}</span>{nb ? <span className="ebv-photos">{' · ' + tr('ebx.photos', { n: nb })}</span> : null}{obs ? <><span className="ebt-obs-mots">{' · ' + tr('ebe.a.obs', { n: obs })}</span><span className="ebt-obs" hidden aria-hidden="true"><Icon name="eye" size={14}/>{obs}</span></> : null}{compteNom ? <span data-ebay-carte-compte="">{` · ${compteNom}`}</span> : null}</span>
             </span>
           </span>
         </button>
@@ -3879,7 +3899,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
         {liste.length > 1 && <button type="button" data-brouillons-tout="1" onClick={tout} style={{ ...btn, border: 'none', padding: '4px 0', color: E.accentSoft }}>{coches.length === ids.length ? tr('favoris.liste.rien') : tr('favoris.liste.tout')}</button>}
       </div>
       {etatListe === 'lu' && liste.length ? <PretsEbay plan={planPrets} total={liste.length} occupe={busy} connecte={connected === true} secondaire={autrePlein} onPublier={(lot) => publierBrouillons(lot)} /> : null}
-      {etatListe === 'charge' && <div style={{ fontSize: 13, color: E.muted }}>{tr('fpx.lectureEnCours')}</div>}
+      {etatListe === 'charge' && <span className="ebt-os ebv-os" role="status" data-lecture-os=""><span className="vrm-sr">{tr('fpx.lectureEnCours')}</span></span>}
       {etatListe === 'pas-su' && <div style={{ fontSize: 13, color: E.warn, lineHeight: 1.5 }}>{tr('ebx.lireBrouillonsRouvreMoment')}</div>}
       {liste.map((d, i) => {
         const b = itemDe(d);
@@ -3932,8 +3952,9 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
           </div>
         );
       })}
-      {liste.length > 0 && (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+      {/* (29 déc., Julien : « trop vibe codé ») les gestes de la sélection n'apparaissent qu'avec une sélection : une barre, pas trois boutons empilés. */}
+      {coches.length > 0 && (
+        <div className="ebv-selection" data-ebv-selection={coches.length} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
           <button type="button" data-brouillons-verifier={coches.length} disabled={busy || !coches.length || connected !== true} onClick={verifierSelection}
             style={{ ...btn, flex: '1 1 160px', maxWidth: 320, padding: '11px 14px', opacity: (busy || !coches.length || connected !== true) ? 0.5 : 1 }}>{busy ? tr('eba.verif') : tr('ebx.verifierSelection', { v: coches.length ? ` (${coches.length})` : '' })}</button>
           <button type="button" data-brouillons-programmer={coches.length} disabled={busy || !coches.length || connected !== true} onClick={() => onPlanifier && onPlanifier(coches)}
@@ -4511,8 +4532,8 @@ function EbayProgrammees({ programmees, brouillons, onRelire, onAnnule, vue = '*
         <span style={{ flex: '1 1 auto', fontSize: 17, fontWeight: 700, color: E.text }}>{tr('ebx.programmeesEbay', { v: lignes.length ? ` (${lignes.length})` : '' })}</span>
         {onRelire && <button type="button" data-prog-relire="1" onClick={onRelire} style={{ ...btn, border: 'none', padding: '4px 0', color: E.accentSoft }}>{tr('epubl.liv.relire')}</button>}
       </div>
-      {etat === 'charge' && <div style={{ fontSize: 13, color: E.muted }}>{tr('fpx.lectureEnCours')}</div>}
-      {etat === 'jamais' && <div style={{ fontSize: 13, color: E.muted }}>{tr('sp.lecture')}</div>}
+      {etat === 'charge' && <span className="ebt-os ebv-os" role="status" data-lecture-os=""><span className="vrm-sr">{tr('fpx.lectureEnCours')}</span></span>}
+      {etat === 'jamais' && <span className="ebt-os ebv-os" role="status" data-lecture-os=""><span className="vrm-sr">{tr('sp.lecture')}</span></span>}
       {etat === 'pas-su' && <div style={{ fontSize: 13, color: E.warn, lineHeight: 1.5 }}>{tr('ebx.lireAnnoncesProgrammeesRelire')}</div>}
       {groupes.map((g) => (
         <div key={g.date} data-prog-jour={g.date} style={{ marginTop: 6 }}>
@@ -4845,7 +4866,7 @@ function EbayInactives({ comptesEbay, tick, vue = '*', connected, ventes, dejaSu
         </div>
         {pasSuDitAilleurs && <span data-inactives-pastille="pas-lue" style={{ fontSize: 12, fontWeight: 700, color: E.muted, border: `1px solid ${E.border}`, borderRadius: 999, padding: '2px 8px' }}>{tr('rg.vide.marque')}</span>}
       </div>
-      {etat === 'charge' && <div style={{ fontSize: 13, color: E.muted }}>{tr('fpx.lectureEnCours')}</div>}
+      {etat === 'charge' && <span className="ebt-os ebv-os" role="status" data-lecture-os=""><span className="vrm-sr">{tr('fpx.lectureEnCours')}</span></span>}
       {etat === 'jamais' && <div data-inactives-note="jamais" style={{ fontSize: 13, color: E.muted, lineHeight: 1.5 }}>{sousEtatJamais === 'non-rendue'
         ? tr('ebx.encoreRendueEbayRedemandee', { v: plusieurs ? ` (${nomsDe(jamais)})` : '' })
         : tr('ebx.encoreLueLitRelecture')}</div>}
@@ -6293,11 +6314,11 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         </button>}
         {/* (9 déc., ebay-fiche-texte) Les titres composés depuis la fiche, avant/après ; rien ne part sans SON toucher. (11 déc.) Dans
             l'onglet eBay (v4) aucun bouton carré dans la barre : la porte y est la rangée « Titres eBay » sous la liste. */}
-        {partie ? null : <button type="button" className="vrm-icon-control" aria-label={tr('ebft.ouvrir')} title={tr('ebft.ouvrir')} data-ebft-ouvrir="" disabled={!pretes} onClick={() => setTitresOuvert(true)}>
+        {/* (29 déc., Julien : « plus beau, en raccord avec VRM ») au téléphone, la porte des titres est la rangée « Titres eBay » des réglages, comme l'onglet. */}
+        {partie || telAnn ? null : <button type="button" className="vrm-icon-control" aria-label={tr('ebft.ouvrir')} title={tr('ebft.ouvrir')} data-ebft-ouvrir="" disabled={!pretes} onClick={() => setTitresOuvert(true)}>
           <Icon name="pencil" size={20}/>
         </button>}
         {partie ? null : publier}
-        {telAnn && connected === true ? <EntreeImportVinted analyse={analyseImport} onOuvrir={() => setImportOuvert(true)} Icon={Icon} court /> : null}
         {ordiAnn ? <span className="n-tt-vues" role="group" aria-label={tr('tableau.vue')}>
           {[['liste', 'menu', 'tableau.vueListe'], ['grille', 'grid', 'tableau.vueGrille']].map(([v, ic, lib]) => <button key={v} type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vueAnn === v} aria-label={tr(lib)} title={tr(lib)} data-ebay-ann-vue={v} onClick={() => setVueAnn(v)}><Icon name={ic} size={18}/></button>)}
         </span> : null}
@@ -6631,7 +6652,8 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         // (14 nov.) Les petites capsules communes des listes (src/ui/Filtres) ; mêmes `data-ebay-filtre`.
         const cases = <Filtres label={tr('td.filtrerAnnoncesEbay')} valeur={filtreAnn} onChange={setFiltreAnn}
           options={chipsAnn.map(([k, label, n]) => ({ v: k, l: label, n, attrs: { 'data-ebay-filtre': k } }))}/>;
-        return telAnn ? <div className="ebt-vues" data-ebt-vues={nAFaireTel}>{aFaireEbay}{cases}</div> : cases;
+        // (29 déc.) « Importer » rejoint la rangée des cases : la barre garde une seule ligne (champ, micro, réglages, vendre).
+        return telAnn ? <div className="ebt-vues" data-ebt-vues={nAFaireTel}>{aFaireEbay}{cases}{connected === true ? <EntreeImportVinted analyse={analyseImport} onOuvrir={() => setImportOuvert(true)} Icon={Icon} court /> : null}</div> : cases;
       })()}
     </div>
     <div className={partie ? 'vrm-ebay-liste ebv-liste ebe-a-liste' : 'vrm-ebay-liste sb-liste'} data-sb-liste="" data-ebay-vue-liste={ordiAnn ? vueAnn : undefined} style={partie ? undefined : { background: E.card, border: `1px solid ${E.border}`, borderRadius: 14, overflow: 'hidden' }}>
@@ -6664,7 +6686,9 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     {annVus.length === 0 && (qnAnn || filtreAnn !== 'toutes') && (
       <div style={{ color: E.muted, fontSize: 13, textAlign: 'center', padding: '16px 0' }}>{tr('ebx.aucuneAnnonceCorrespond')}{qnAnn ? ' ' + tr('ebx.cetteRecherche') : ' ' + tr('ebx.filtre')}. <button type="button" onClick={() => { setQ(''); setFiltreAnn('toutes'); }} style={{ ...lienE, padding: '3px 9px', marginLeft: 6 }}>{tr('fsc.toutVoir')}</button></div>
     )}
-    <div className="vrm-ebay-suite">
+    {/* (29 déc., Julien : « plus beau, en raccord avec VRM ») au téléphone, ce qui suit la liste est UN groupe titré, comme « Réglages eBay ». */}
+    {telAnn ? <h3 className="vrm-ios-groupe-titre ebv-suite-titre">{tr('etel.suite.titre')}</h3> : null}
+    <div className={telAnn ? 'vrm-ebay-suite ebv-suite-groupe' : 'vrm-ebay-suite'}>
     {!partie && (compteUnique || melangeAnnonces) && <div className="vrm-plat-intro" style={{ color: E.muted, fontSize: 12, margin: '12px 2px 0' }}>{compteUnique ? tr('ebx.compteEbay3', { compteUnique }) : tr('ebx.comptesEbay2', { size: new Set(itemsVue.map((a) => a._compte)).size })}</div>}
     {/* (6 nov., v36-visuel — Julien : « des murs de texte ») UNE ligne chacune ;
         la phrase entière derrière le « ⓘ » (le sens ne change pas, il se lit au toucher). */}
@@ -6707,7 +6731,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     {retraitsVisibles}
     <GroupeIos className="vrm-ebay-reglages" titre={tr('plateformes.reglagesEbay')} data-ebay-reglages="">
       {rangeeRegle}
-      {partie ? <RangeeIos data-ebft-ouvrir="" icone={<Icon name="pencil" size={17}/>} titre={tr('ebft.ouvrir')} onClick={() => setTitresOuvert(true)} /> : null}
+      {partie || telAnn ? <RangeeIos data-ebft-ouvrir="" icone={<Icon name="pencil" size={17}/>} titre={tr('ebft.ouvrir')} onClick={() => setTitresOuvert(true)} /> : null}
       {reglageAuto}
       {rangeesRupture}
     </GroupeIos>
