@@ -7055,7 +7055,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     (async () => {
       let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
       if (!/(^|\.)(vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)|leboncoin\.fr|vestiairecollective\.com)$/i.test(hote)) return { ok: false, code: 'onglet' };
-      if (msg.action === 'fileLire') return { ok: true, file: await vueFile() };
+      if (msg.action === 'fileLire') return { ok: true, file: fileDuCompte(await vueFile(), await compteVintedDeLOnglet(sender).catch(() => null)) };   // <un-compte-regle>
       if (msg.action === 'apprisLire') return vueAppris();
       if (msg.action === 'apprisOublier') return msg.confirme === true ? oublierAppris() : { ok: false, code: 'confirmation' };
       if (!['retirer', 'monter', 'descendre', 'pause', 'reprendre'].includes(String(msg.quoi || ''))) return { ok: false, code: 'geste' };
@@ -7412,7 +7412,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierProgAnnuler') { atelierProgAnnuler(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierProgDecaler') { atelierProgDecaler(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 23 déc. (`repub30j`)
     if (msg && msg.from === 'vrm-badge' && msg.action === 'pauseTout') { poserPauseTout(msg.on === true, 'panneau').then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 23 déc. (`pausetout`)
-    if (msg && msg.from === 'vrm-badge' && msg.action === 'pauseToutVue') { pauseToutVue().then((v) => sendResponse({ ok: !!v, vue: v }), () => sendResponse({ ok: false })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'pauseToutVue') { Promise.all([pauseToutVue(), compteVintedDeLOnglet(sender).catch(() => null)]).then(([v, o]) => sendResponse({ ok: !!v, vue: pauseDuCompte(v, o) }), () => sendResponse({ ok: false })); return true; }   // <un-compte-regle>
     if (msg && msg.from === 'vrm-badge' && msg.action === 'pauseToutVu') { pauseToutVu().then(sendResponse, () => sendResponse({ ok: false })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'annulerGeste') { annulerGeste(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur', raison: 'Rien n’a changé.' })); return true; }   // 23 déc. (`annulergeste`)
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierProgRelancer') { atelierProgRelancer(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -7425,7 +7425,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'repubReprendre') { repubReprendrePanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.464
     if (msg && msg.from === 'vrm-badge' && msg.action === 'exclureMembre') { exclureMembrePanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur', raison: 'Rien n’est enregistré.' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'favorisMembres') { favorisMembresPanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 29 déc. : « Exclure un membre » (recherche)
-    if (msg && msg.from === 'vrm-badge' && msg.action === 'membresExclus') { membresExclusPanneau(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'membresExclus') { membresExclusPanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'offreCarte') { offreCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 5.424 — « Publier aussi sur… » (aperçu, lancer, état, arrêt) ; l'onglet de travail (vrm-depot-aussi.js) : ses photos, son arrêt.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'publierAussiApercu') { publierAussiApercu(msg, sender).then((r) => sendResponse(r && r._interne ? Object.assign({}, r, { _interne: undefined }) : r), () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -7593,7 +7593,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     }
     // (26 déc., ro-gestion) Les pages « Gestion » (Pro et plus, l'offre LUE au serveur) : lire projeté, noter SON geste, faire calculer VRM.
     if (msg && msg.from === 'vrm-badge' && ['gestionLire', 'gestionPoser', 'gestionCalculer', 'gestionFichier'].includes(msg.action)) {
-      (msg.action === 'gestionLire' ? gestionLire(msg) : msg.action === 'gestionPoser' ? gestionPoser(msg) : msg.action === 'gestionFichier' ? gestionFichier(msg) : gestionCalculer()).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true;
+      (msg.action === 'gestionLire' ? gestionLire(msg, sender) : msg.action === 'gestionPoser' ? gestionPoser(msg) : msg.action === 'gestionFichier' ? gestionFichier(msg) : gestionCalculer()).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true;
     }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'accueilChiffres') {
       accueilChiffres().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
@@ -7618,7 +7618,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     // 5.744 (`ongletachats`) : l'onglet Achats — les achats de TOUS ses comptes Vinted, lus dans VRM (lecture seule), et Kops dans Tout VRM (19,99 €).
-    if (msg && msg.from === 'vrm-badge' && (msg.action === 'iaJournal' || msg.action === 'iaJournalEffacer')) { (msg.action === 'iaJournal' ? iaJournalVue() : iaJournalEffacer(msg, sender)).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.808
+    if (msg && msg.from === 'vrm-badge' && (msg.action === 'iaJournal' || msg.action === 'iaJournalEffacer')) { (msg.action === 'iaJournal' ? iaJournalVue(sender) : iaJournalEffacer(msg, sender)).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.808
     if (msg && msg.from === 'vrm-badge' && msg.action === 'iaVue') { iaVue(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.818 (`iaclair`)
     if (msg && msg.from === 'vrm-badge' && msg.action === 'exempleFavoriIa') { exempleFavoriIa(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'recuAchat') { recuAchat(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -40073,6 +40073,11 @@ async function pauseToutVue() {
   const rp = f.reprise && Date.now() - Number(f.reprise.at || 0) < 24 * 3600000 ? f.reprise : null;
   return { on: false, ...(rp ? { reprise: { at: Number(rp.at), depuis: Number(rp.depuis) || 0, sautees: nettoie(rp.sautees), plus: Number(rp.plus) || 0, filePause: !!rp.filePause } } : {}) };
 }
+// <un-compte-regle> ce que le panneau montre de la file et de la pause : les gestes Vinted du compte de L'ONGLET seul (`o` :
+//   compteVintedDeLOnglet) ; ailleurs ou pas su ⇒ aucun geste Vinted. Les autres sites gardent les leurs.
+const gesteDuCompte = (o) => (x) => !x || x.site !== 'vinted' || !!(o && String(x.uid) === String(o.uid));
+function fileDuCompte(f, o) { if (!f || typeof f !== 'object') return f; const g = Object.assign({}, f); for (const k of Object.keys(g)) if (Array.isArray(g[k]) && g[k].some((x) => x && typeof x === 'object' && 'uid' in x)) g[k] = g[k].filter(gesteDuCompte(o)); return g; }
+function pauseDuCompte(v, o) { if (!v || typeof v !== 'object') return v; const g = Object.assign({}, v), f = gesteDuCompte(o); if (Array.isArray(g.sautees)) g.sautees = g.sautees.filter(f); if (g.reprise && Array.isArray(g.reprise.sautees)) g.reprise = Object.assign({}, g.reprise, { sautees: g.reprise.sautees.filter(f) }); return g; }
 // « Vu » : la liste de la reprise est effacée (SON toucher « OK »).
 async function pauseToutVu() { const r = await modifierFile((f) => { delete f.reprise; return 'ok'; }); return { ok: !(r && r.erreur) }; }
 // ══ 23 déc. (`annulergeste`, Julien : « Les 8 », idée 5) — « ANNULER » UN GESTE RÉVERSIBLE PENDANT 10 MINUTES ═════════════
@@ -46687,7 +46692,8 @@ async function santeCarte(msg, sender) {
   // 5.621 : le dernier refus des messages aux j'aime Vestiaire (diagnostic, sans aucune donnée personnelle) — dit même sans compte Vinted.
   let vcFavDiag = null; try { vcFavDiag = (await chrome.storage.local.get(VCF_DIAG))[VCF_DIAG] || null; } catch (_) {}
   if (!s) return vcFavDiag ? { ok: false, code: 'pas-su', vcFavDiag } : { ok: false, code: 'pas-su' };
-  return { ok: true, ici: ici ? String(ici) : '', ...s, vcFavDiag };
+  // <un-compte-regle> la santé du compte de L'ONGLET seul ; pas su ⇒ aucun compte.
+  return { ok: true, ici: ici ? String(ici) : '', ...s, comptes: ici ? (s.comptes || []).filter((c) => c && String(c.uid) === String(ici)) : [], vcFavDiag };
 }
 // ⚠️ 5.583 (Julien, 8 déc.) : l'arrêt « vérification » montré (panneau, santé, à distance, ordinateur serveur) est celui que la
 //    porte appliquerait : la vérification PASSÉE (la page de CE compte répond normalement depuis, `luNormalDepuis`) ou levée par
@@ -47429,7 +47435,9 @@ async function etatSite(url,tabId) {
   const lbc = plateforme === 'leboncoin' ? resumeCarteLbc({ vrm, transport, connu: local.vrmLbcCompte, lecture: lectureLbc, code: CODE_VERSION, maintenant: Date.now() }) : null;
   const oauthRevenu = await oauthRevenuPour(tabId).catch(() => null);
   // 5.354 : le mini-résumé du mois (connecté seulement ; compte de l'onglet prouvé).
-  const mois = vrm && vrm.connecte === true ? await L(moisPourCarte(plateforme, site, tabId)) : null;
+  // <un-compte-regle> (31 déc.) : ce résumé compte TOUS les comptes (`widget_stats` de l'app) — plus montré dans le panneau, plus lu
+  //   (moins de données). La règle `moisPourCarte` reste (audit-resume-carte l'exécute) pour l'app ou un retour en arrière.
+  const mois = null;
   // 5.370 : « Tout arrêter » (les gestes automatiques de TOUS les comptes) — l'état pour la carte.
   // 5.794 (`arretvisible`) : les AUTRES navigateurs du compte de l'onglet comptent aussi (avant : ce navigateur et l'app seuls —
   //    l'arrêt d'un vieux navigateur bloquait les favoris sans que la carte le dise) ; `arretTout` dit d'où il vient.
@@ -49232,7 +49240,7 @@ async function carteListesSite(plateforme, o, sender) {
   const notifications = n ? { vu: n.vu, liste: n.liste.filter((e) => e.p === plateforme && e.c === moi) } : null;
   // 5.410 : la baisse par règle de CE compte (Leboncoin `lbc:{id}`, Vestiaire `vc:{id}`), réglée dans le panneau.
   const automatisations = await (async () => { const m = await lireMain([REGLE_BAISSE_CLE]).catch(() => null); if (!m) return null; const cle = (plateforme === 'leboncoin' ? 'lbc:' : 'vc:') + moi; const c = m[REGLE_BAISSE_CLE] && m[REGLE_BAISSE_CLE].comptes && m[REGLE_BAISSE_CLE].comptes[cle]; const r = regleBaisseDe(m[REGLE_BAISSE_CLE], cle); return { site: plateforme, cle, baisse: r ? { actif: true, pct: r.pct, jours: r.jours } : { actif: false, pct: c && Number(c.pct) || null, jours: c && Number(c.jours) || null } }; })().catch(() => null);
-  const retraits = await retraitsPourPanneau(lireAfficheBase).catch(() => null);   // 5.426 : « Vendue → retirée sur »   // (28 déc.) une lecture par minute
+  const retraits = retraitsDuCompte(await retraitsPourPanneau(lireAfficheBase).catch(() => null), plateforme, annonces && Array.isArray(annonces.toutes) ? new Set(annonces.toutes.map((x) => String(x && x.id))) : null);   // <un-compte-regle>
   return { ok: true, plateforme, compte: { id: moi, nom }, annonces, ventes, messages, automatisations, notifications, retraits, autres: null, fenetre: o.fenetre };
 }
 // 5.409 — MASQUER / AFFICHER DEPUIS LE PANNEAU, sur SON clic (`confirme`), par le geste APPRIS de la règle « vendue
@@ -49629,7 +49637,7 @@ async function notificationsCarte(u) {
   const lim = Date.now() - 7 * 864e5, vus = new Map();
   for (const r of rows) for (const x of Array.isArray(r && r.e) ? r.e : []) {
     const e = entreeCapteJournal(x); if (!e || e.t < lim) continue;
-    if (e.p === 'vinted' && e.c !== u) continue;   // le compte de l'onglet seulement (Vinted)
+    if (e.c !== u) continue;   // <un-compte-regle> le compte de l'onglet seulement (son identifiant, sur son site)
     const k = e.p + '|' + e.c + '|' + e.s + '|' + e.id; const a = vus.get(k); if (!a || e.t < a.t) vus.set(k, e);
   }
   const m = await lireMain(['vrm_capte_vu']).catch(() => null);
@@ -50997,11 +51005,11 @@ async function carteAchats(msg, sender) {
   const o = ongletCarte(sender);
   let uidIci = '';
   if (o && !o.fenetre && plateformeDe(o.url) === 'vinted') { let dom = 'www.vinted.fr'; try { dom = new URL(o.url).hostname || dom; } catch (_) {} uidIci = String((await compteConnecte(dom)) || ''); }
-  // Ses comptes Vinted reliés (comptes d'achat compris) ; le compte de l'onglet en fait toujours partie.
-  const lus = await avecDelai(getStoredAccounts({ ouNull: true }), 8000, null).catch(() => null);
-  const comptes = [];
-  if (Array.isArray(lus)) for (const a of lus) { const id = String((a && a.vinted_user_id) || ''); if (/^\d{1,20}$/.test(id) && !comptes.some((c) => c.id === id)) comptes.push({ id, nom: achatTxt(a.login || '', 60) }); }
-  if (/^\d{1,20}$/.test(uidIci) && !comptes.some((c) => c.id === uidIci)) comptes.unshift({ id: uidIci, nom: '' });
+  // <un-compte-regle> (31 déc., Julien : « il n'y ait vraiment que les gens du compte Vinted connecté ») : les achats du compte de
+  //    L'ONGLET seul (par son identifiant) ; aucun autre compte n'est lu. Pas su (fenêtre, autre site, onglet pas lu) ⇒ rien de personnel.
+  if (!/^\d{1,20}$/.test(uidIci)) return { ok: true, connecte: true, ici: null, comptesPasSu: false, codesPasSu: false, groupes: [], kops: { etat: 'pas-su', seuls: [] }, retraits: null, retoursSeuls: [], compteInconnu: true, at: Date.now() };
+  const lus = [];
+  const comptes = [{ id: uidIci, nom: '' }];
   const liste = comptes.slice(0, ACHATS_COMPTES_MAX);
   for (const c of liste) if (!c.nom) c.nom = achatTxt((await loginVu(c.id).catch(() => '')) || '', 60);
   // UNE lecture pour toutes les listes d'achats (les ACHATS_CARTE_MAX premières lignes de chacune, projetées).
@@ -51096,7 +51104,7 @@ async function carteAchats(msg, sender) {
         g.achats.sort((a, b) => (Number(b.date) || 0) - (Number(a.date) || 0));
         g.total = g.achats.length; g.achats = g.achats.slice(0, ACHATS_KOPS_MAX);
         if (g.cle.startsWith('v:')) { const gv = groupes.find((x) => x.id === g.compteId); if (gv) { gv.kopsSeuls = g.achats; gv.kopsSeulsTotal = g.total; continue; } }
-        kops.seuls.push(g);
+        // <un-compte-regle> un achat Kops d'un autre compte (ou d'un compte pas su) n'est jamais montré ici.
       }
       kops.seuls.sort((a, b) => (Number((b.achats[0] || {}).date) || 0) - (Number((a.achats[0] || {}).date) || 0));
     }
@@ -51108,10 +51116,14 @@ async function carteAchats(msg, sender) {
   for (const g of groupes) for (const a of g.achats) { if (doutes.has(String(a.tx)) && ['paye', 'expedie', 'relais'].includes(a.etat)) a.etat = 'pas_su'; if (recus && recus.has(String(a.tx))) a.recu = 1; if (['paye', 'expedie'].includes(a.etat) && a.date && maintenant - a.date > 45 * 864e5) a.etat = 'pas_su'; else if (a.etat === 'livre' && a.date && maintenant - a.date > 21 * 864e5) a.etat = 'pas_su'; delete a._suivis; delete a._g; delete a.item; }
   poserCases(groupes, retraitsApp);
   if (retraitsApp) { delete retraitsApp.avec; delete retraitsApp.points; }
+  // <un-compte-regle> les colis à retirer : ceux d'un achat de CE compte (par n° de transaction ou de suivi, `v:{compte}:{tx}`) ; un
+  //    colis sans identité qui le relie à ce compte n'est pas montré ici (il reste dans VRM).
+  if (retraitsApp && Array.isArray(retraitsApp.liste)) { const aTx = new Set(groupes.flatMap((g) => (g.achats || []).map((a) => String(a.tx)))); retraitsApp.liste = retraitsApp.liste.filter((c) => c && ((/^v:(\d+):/.exec(String(c.id || '')) || [])[1] === uidIci || (c.tx && aTx.has(String(c.tx))))); }
   // Messages (12 nov.) : le compte de l'onglet d'abord, puis chaque autre compte (le plus récent achat d'abord, puis le nom).
   const dernier = (g) => Math.max(0, ...g.achats.map((a) => Number(a.date) || 0));
   groupes.sort((a, b) => (b.ici - a.ici) || (dernier(b) - dernier(a)) || String(a.nom).localeCompare(String(b.nom)));
-  return { ok: true, connecte: true, ici: uidIci || null, comptesPasSu: !Array.isArray(lus), codesPasSu, groupes, kops, retraits: retraitsApp, retoursSeuls: Array.isArray(retoursSeuls) ? retoursSeuls : [], at: maintenant };
+  // <un-compte-regle> un retour sans achat lu ne dit pas son compte par identifiant : pas montré ici (il reste dans VRM).
+  return { ok: true, connecte: true, ici: uidIci || null, comptesPasSu: false, codesPasSu, groupes, kops, retraits: retraitsApp, retoursSeuls: [], at: maintenant };
 }
 // ══════════════════════════════════════════════════════════════════════════════
 // 5.782 (23 déc., `exportannonces`) — EXPORTER MES ANNONCES (idée 7, validée par Julien : « vas-y fais tout »)
@@ -51788,22 +51800,8 @@ async function carteListes(msg, sender) {
     // (28 déc.) une conversation dont le dernier message est PROUVÉ le nôtre (`dernierDeMoi`) n'est pas « à lire » : hors du compte des non lues.
     { const reste = await nonLusSuite(u, nMsg, lm.cap).catch(() => null), ici = messages.liste.filter((x) => x.nonlu && x.dernierDeMoi !== true).length; messages.nonlus = ici + ((reste && reste.n) || 0); messages.nonlusAuMoins = reste === null; messages.total = messages.liste.length + ((reste && reste.total) || 0); messages.totalAuMoins = reste === null || messages.total >= BOITE_LUE_MAX; }   // toute la boîte ; la suite pas lue ⇒ « au moins »
   }
-  // ── les autres comptes (lecture seule)
-  let autres = null;
-  if (msg && msg.tous === true) {
-    const accts = await avecDelai(getStoredAccounts(), 8000, null).catch(() => null);
-    if (Array.isArray(accts)) {
-      autres = [];
-      for (const a of accts.filter((x) => x && String(x.vinted_user_id) !== u && x.owner === s.user_id).slice(0, CARTE_AUTRES_MAX)) {
-        const id = String(a.vinted_user_id);
-        if (!/^\d{1,20}$/.test(id)) continue;
-        const l = await lignesComptesCarte(id, CARTE_AUTRES_LIGNES);
-        autres.push({ id, nom: String(a.login || ''), lectureSeule: true,
-          annonces: l ? { n: isFinite(l.listings.n) ? l.listings.n : null, liste: l.listings.items.filter(ouverteSurVinted).map((it) => ({ titre: String(it.title || '').slice(0, 80), prix: prixCarte(it.price) })) } : null,
-          ventes: l ? { n: isFinite(l.ventes.n) ? l.ventes.n : null, liste: l.ventes.items.filter((x) => x && x.transaction_id != null).map((x) => ({ titre: String(x.title || '').slice(0, 80), prix: prixCarte(x.price), etat: etatVenteCarte(x) })) } : null });
-      }
-    }
-  }
+  // ── <un-compte-regle> (31 déc.) : plus jamais les autres comptes dans le panneau (`tous` ignoré : rien n'est lu pour eux).
+  const autres = null;
   // ── 5.409 : AUTOMATISATIONS — l'état LU des vrais réglages (jamais écrit d'ici : ils se changent dans VRM).
   const automatisations = await automatisationsCarte(u, s.user_id).catch(() => null);
   // ── 5.409 : NOTIFICATIONS — le journal capté (`capte_journal_*`, toutes les lignes de ce compte VRM), 7 jours.
@@ -51820,12 +51818,13 @@ async function carteListes(msg, sender) {
   const atelier = await atelierEtat().catch(() => null);
   if (plateforme === 'vinted' && !o.fenetre) sansRejet(relireRepubsAttente(u), 'repub_relu');   // <repub-relu-regle> ce qui attend, relu chez Vinted
   const atelierProg = await atelierProgPour(u).catch(() => null);   // 5.422 : la republication programmée de CE compte
-  const retraits = await retraitsPourPanneau(lireAfficheBase).catch(() => null);   // 5.426 : « Vendue → retirée sur »   // (28 déc.) une lecture par minute
+  const retraits = retraitsDuCompte(await retraitsPourPanneau(lireAfficheBase).catch(() => null), 'vinted', d ? new Set(Object.keys(d.parId || {}).map(String)) : null);   // 5.426 · <un-compte-regle> CE compte seul
   const progVerif = await progVerifPour(u).catch(() => null);   // 5.438 : la programmation d'avant en pause « en vérification »
   // 5.464 : les republications PAS FINIES de CE compte (hors celle qui tourne en ce moment), chacune avec SON « Reprendre ».
   let repubAFinir = plateforme === 'vinted' ? await repubsAFinir(u, lireAfficheBase).catch(() => null) : null;
   if (Array.isArray(repubAFinir)) { const ac = await lireActionEnCours().catch(() => null); const enCours = ac && ac.actif && ac.sorte === 'republier' && ac.item ? String(ac.item.id || '') : ''; const laisses = await repubLaisses(u); let attend = {}; try { attend = (await chrome.storage.local.get(REPUB_ATTENTE))[REPUB_ATTENTE] || {}; } catch (_) { attend = {}; } repubAFinir = repubAFinir.filter((x) => repubAFinirProuve(x) && !laisses.has(String(x.id)) && x.id !== enCours && !attend[String(x.id)]); }   // <session-attente-regle> sa mise en ligne est rangée (elle part seule) : pas un « à finir » de plus
-  const atelierE = atelier && atelier.etat === 'cours' && String(atelier.uid) === String(u) ? Object.assign({}, atelier, { eta: await etaAtelier(atelier).catch(() => null) }) : atelier;   // <repub-eta-regle>
+  // <un-compte-regle> l'atelier d'un AUTRE compte n'est jamais montré ici (ses annonces, ses titres) : null.
+  const atelierE = !atelier || (atelier.uid != null && String(atelier.uid) !== String(u)) ? null : atelier.etat === 'cours' ? Object.assign({}, atelier, { eta: await etaAtelier(atelier).catch(() => null) }) : atelier;   // <repub-eta-regle>
   return { ok: true, plateforme, compte: { id: u, nom }, annonces, ventes, messages, automatisations, notifications, offres, offresParties, atelier: atelierE, atelierProg, retraits, autres, progVerif, repubAFinir, fenetre: o.fenetre };
 }
 // (28 déc., Julien : « pour tous les messages qu'on envoie en favori, ne mets pas de surbrillance… sur des messages que c'est nous qui avons
@@ -52071,7 +52070,7 @@ async function accueilChiffres() {
 // dans `vrm_gestion_ext`, que l'app et le rappel du serveur superposent (src/gestionExt/deltas.js).
 const GESTION_MAIN = ['vinted_urssaf_mois', 'vrm_benefice_jours', 'vrm_urssaf_declare', 'vrm_compta', 'vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_micro_options', 'vrm_debut_activite', 'vrm_urssaf_precompte', 'vrm_gestion_ext_lu', 'vrm_pays', 'vinted_accounts_hidden', 'vrm_roles_comptes'];
 const gestionOuverte = async () => { const o = await offrePanneau().catch(() => null); return !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))); };
-async function gestionLire(msg) {
+async function gestionLire(msg, sender) {
   if (!(await gestionOuverte())) return { ok: false, code: 'offre' };
   if (msg.quoi === 'mois') {
     const yms = (Array.isArray(msg.mois) ? msg.mois : []).map(String).filter((x) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(x)).slice(0, 12).map((x) => 'm' + x.replace('-', '_'));
@@ -52085,8 +52084,10 @@ async function gestionLire(msg) {
     return r === null ? { ok: false, code: 'lecture' } : { ok: true, at: r[0] ? r[0].at : null, s: r[0] ? r[0].s || null : null, cg: r[0] ? r[0].cg || null : null };
   }
   // (27 déc.) + le porte-monnaie LU de chaque compte (scalaires, jamais `data` entier) : « En attente » et « Disponible », comme dans l'app.
+  // <un-compte-regle> le porte-monnaie du compte de L'ONGLET seul (filtré AVANT la lecture) ; pas su ⇒ aucun (« — »).
+  const ici = await compteVintedDeLOnglet(sender).catch(() => null);
   const [main, p, e, pb, pc] = await Promise.all([lireMain(GESTION_MAIN), sbGet('app_data?id=eq.vrm_gestion&select=v:data->v,at:data->at,pays:data->pays,pc:data->pc,fe:data->fe'), sbGet('app_data?id=eq.vrm_gestion_ext&select=d:data->d,g:data->g'),
-    sbGet('app_data?id=like.harvest_*_billing&select=id,cap:data->>capturedAt,main:data->payload->main,escrow:data->payload->escrow,balance:data->payload->balance,pending:data->payload->pending_balance').catch(() => null), sbGet('vinted_accounts?select=vinted_user_id,login').catch(() => null)]);
+    ici ? sbGet(`app_data?id=eq.harvest_${ici.uid}_billing&select=id,cap:data->>capturedAt,main:data->payload->main,escrow:data->payload->escrow,balance:data->payload->balance,pending:data->payload->pending_balance`).catch(() => null) : null, ici ? sbGet(`vinted_accounts?vinted_user_id=eq.${ici.uid}&select=vinted_user_id,login`).catch(() => null) : null]);
   if (main === null || p === null || e === null) return { ok: false, code: 'lecture' };
   return { ok: true, main, pub: p[0] || null, ext: e[0] || null, pm: Array.isArray(pb) && Array.isArray(pc) ? { lignes: pb, comptes: pc.map((c) => ({ uid: String(c.vinted_user_id), login: String(c.login || '') })) } : null };
 }
@@ -57630,6 +57631,20 @@ async function signalerRetraitsRetard() {
   } catch (_) { return false; }
 }
 // Le tableau « Vendue → retirée sur » du panneau (lecture seule : la liste, le registre, les masquées Vinted, le réglage).
+// ══ 31 déc. (Julien : « dans l'extension où le compte Vinted est connecté, il n'y ait vraiment que les gens du compte Vinted
+//    connecté. Pas les autres. ») <un-compte-regle> LE PANNEAU NE REÇOIT QUE LE COMPTE DE L'ONGLET : ses annonces, ventes, achats,
+//    messages, favoris, acheteurs, offres, colis, retraits, chiffres et lignes de journal — par l'IDENTIFIANT du compte (jamais un
+//    nom). Compte de l'onglet pas su ⇒ rien de personnel. L'app (vrm.center) garde tous les comptes ; la numérotation reste
+//    GLOBALE au compte VRM (le pool, `prochainLibre`, les doublons) : seul l'affichage est filtré. scripts/audit-un-compte.cjs.
+//    « Vendue → retirée sur » : une ligne n'est montrée que si une de SES annonces est sur CE site et dans le dressing de CE compte.
+function retraitsDuCompte(r, site, ids) {
+  if (!r || !Array.isArray(r.lignes)) return r;
+  const l = ids ? r.lignes.filter((x) => (x.sites || []).some((y) => y && y.site === site && ids.has(String(y.id)))) : [];
+  const enRetard = l.reduce((t, x) => t + (x.sites || []).filter((y) => y && y.retard).length, 0), attente = {};
+  for (const x of l) for (const y of x.sites || []) if (y && y.etat === 'attente' && RP_SITES_EXTENSION.includes(y.site)) attente[y.site] = (attente[y.site] || 0) + 1;
+  return Object.assign({}, r, { lignes: l.slice(0, 60), n: l.length, enRetard, attente });
+}
+// </un-compte-regle>
 async function retraitsPourPanneau(lire = sbGet) {   // `lire` : `lireAffiche` (le panneau ne fait que MONTRER ce tableau)
   const m = await lireMain([RP_LISTE_CLE, RP_REGLAGE_CLE, 'vrm_ebay_retrait_auto']);
   if (m === null) return null;
@@ -63314,17 +63329,22 @@ async function favorisMembresPanneau(msg, sender) {
 //    « Réintégrer » le retire par ce pseudo — jamais une ligne vide ni un bouton qui ne fait rien.
 // (30 déc.) une exclusion « aujourd'hui » passée n'est plus montrée (le cache peut la porter encore) ; `jusqua` dit sa fin.
 const exclusVusPanneau = (l) => l.filter((e) => e && e.site === 'vinted' && (e.id || e.pseudo) && exclusionActive(e, Date.now())).map((e) => (e.id ? e : Object.assign({}, e, { id: String(e.pseudo) }))).slice(0, 500);
-async function membresExclusPanneau(msg) {
+async function membresExclusPanneau(msg, sender) {
+  // <un-compte-regle> les exclusions « tous les comptes » et celles de CE compte ; celles d'un autre compte ne se montrent pas ici.
+  const ici = await compteVintedDeLOnglet(sender).catch(() => null);
+  if (!ici) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu.' };
+  const duCompte = (l) => l.filter((e) => !e || !e.compte || String(e.compte) === ici.uid);
+  if (msg && msg.reintegrer && msg.portee && String(msg.portee) !== ici.uid) return { ok: false, code: 'compte', raison: 'Cette exclusion est celle d’un autre compte.' };
   if (msg && msg.reintegrer) {
     const id = String(msg.id || ''), portee = exclusionCompte('vinted', msg.portee);
     const ps = /^\d{1,20}$/.test(id) ? '' : pseudoVinted(id);
     if (!/^\d{1,20}$/.test(id) && !ps) return { ok: false, code: 'identifiant', raison: 'Identifiant illisible.' };
     const r = await appelExclusApi({ action: 'crmreintegrer', site: 'vinted', ...(ps ? { pseudo: ps } : { id }), ...(portee ? { portee } : {}) });
     if (!r.ok) return r;
-    return { ok: true, l: exclusVusPanneau(r.exclus) };
+    return { ok: true, l: duCompte(exclusVusPanneau(r.exclus)) };
   }
   const l = await listeExclusMembres();
-  return Array.isArray(l) ? { ok: true, l: exclusVusPanneau(l) } : { ok: false, code: 'lecture', raison: 'Ta liste n’a pas pu être relue.' };
+  return Array.isArray(l) ? { ok: true, l: duCompte(exclusVusPanneau(l)) } : { ok: false, code: 'lecture', raison: 'Ta liste n’a pas pu être relue.' };
 }
 // <note-acheteur-regle> — la RÈGLE, recopiée telle quelle dans background.js (node scripts/audit-note-acheteur.cjs --recopie).
 const NA_SEUIL_DEFAUT = 1.5;
@@ -65954,10 +65974,16 @@ async function suiteFavoriIa(nid, parti) {
     if (!String(x.titre || '').trim()) { noterDiag('ia_journal_favori_sans_titre'); return; }
     iaDeposer({ sorte: 'favori', article: 'annonce:' + x.item, ...(texte ? { sortie: JSON.stringify({ message: texte.slice(0, 600) }) } : {}), issue: 'envoye', titre: x.titre || '', qui: x.pseudo || '' }); } catch (_) { /* rien */ }
 }
-async function iaJournalVue() {
+async function iaJournalVue(sender) {
+  // <un-compte-regle> le journal porte l'identifiant de l'ARTICLE (`a`), pas le compte : une ligne n'est montrée que si son article est
+  //   dans le dressing de CE compte (la copie de 2 min du panneau, `donneesInfosPage`) ; sans article, ou compte pas su ⇒ pas montrée.
+  const o = await compteVintedDeLOnglet(sender).catch(() => null);
+  if (!o) return { ok: true, l: [], depuis: '' };
   const rows = await sbGet('app_data?id=eq.vrm_ia_journal&select=l:data->l,depuis:data->>depuis');
   if (!Array.isArray(rows)) return { ok: false, code: 'lecture' };
-  return { ok: true, l: rows[0] && Array.isArray(rows[0].l) ? rows[0].l : [], depuis: (rows[0] && rows[0].depuis) || '' };
+  const d = await donneesInfosPage(o.uid).catch(() => null), ids = d ? new Set(Object.keys(d.parId || {}).map(String)) : null;
+  if (!ids) return { ok: false, code: 'lecture' };
+  return { ok: true, l: (rows[0] && Array.isArray(rows[0].l) ? rows[0].l : []).filter((e) => e && e.a && ids.has(String(e.a))), depuis: (rows[0] && rows[0].depuis) || '' };
 }
 async function iaJournalEffacer(msg, sender) {   // 5.810 : seulement SON toucher confirmé, depuis un site vendeur ou la fenêtre de l'extension
   const o = ongletCarte(sender); if (!o || !plateformeDe(o.url)) return { ok: false, code: 'origine' };
@@ -65990,13 +66016,7 @@ async function iaVue(msg, sender) {
   const o = await compteVintedDeLOnglet(sender).catch(() => null);
   const [porte, j, chromeTexte, img] = await Promise.all([iaDansOffre().catch(() => 'pas-su'), raAppelEnLigne({ action: 'etat' }), raEtatIA(langueFond(), { offre: false }).catch(() => 'absente'), raHorsEcran({ quoi: 'vrac-etat' }).catch(() => null)]);
   const base = { ok: true, uid: o ? String(o.uid) : '', porte, etat: etatIaVu(j), chrome: chromeTexte, chromePhotos: img && img.image === true ? 'disponible' : 'absente', comptes: null };
-  if (!(msg && msg.comptes === true)) return base;
-  const [accts, m] = await Promise.all([getStoredAccounts({ ouNull: true }).catch(() => null), lireMain([BLEAM_CLE, 'vinted_offres_auto', 'vinted_accounts_hidden', 'vinted_accounts_blocked']).catch(() => null)]);
-  if (!Array.isArray(accts) || !m) return base;
-  const off = new Set([...(m.vinted_accounts_hidden || []), ...(m.vinted_accounts_blocked || [])].map(String)), offres = m.vinted_offres_auto === true;
-  const l = accts.map((a) => ({ id: String((a && a.vinted_user_id) || ''), nom: String((a && a.login) || '').slice(0, 60) })).filter((a) => /^\d{1,20}$/.test(a.id) && !off.has(a.id) && a.id !== base.uid).slice(0, IA_VUE_COMPTES);
-  base.comptes = await Promise.all(l.map(async (a) => { const b = bleamDe(m[BLEAM_CLE], a.id), f = await autoFavorisLu(a.id).catch(() => null);
-    return { nom: a.nom || a.id, rep: !!(b.repondreAcheteurs && b.repondreAcheteurs.actif === true), off: offres && !!(b.offresIA && b.offresIA.actif === true && b.offresIA.essai !== true), fav: f ? f.actif === true && f.ia !== false : null }; }));
+  // <un-compte-regle> (31 déc.) : les AUTRES comptes ne se donnent plus au panneau (ni leurs noms ni leurs réglages) — rien n'est lu pour eux.
   return base;
 }
 // L'APERÇU AVANT D'ALLUMER : une vraie question reçue (rangée dans VRM), sinon la question d'exemple sur UNE de ses annonces ; la même décision et la
