@@ -121,7 +121,9 @@ async function lireSouk(F, ext, { chemin = '/app/transactions' } = {}) {
 // (24 déc., train ext 18, 5.793 `lbcvcoptionnel`) Leboncoin et Vestiaire s'enregistrent AUSSI par `registerContentScripts` (accès
 // accordé) : ils ne sont pas des outils d'achat. Seuls comptent ici les motifs des outils (Kops, Souk ; v-tools.com doit rester absent).
 const OUTIL_RE = /getkops\.com|v-tools\.com|kops\.gg|souk\.to/i;
-const motifsDe = (F) => F.enr.flatMap((s) => s.matches || []).filter((m) => OUTIL_RE.test(m));
+// 1er janv. 2027 : hors offre, Kops a UNE carte qui dit pourquoi rien n'est rangé (`vrm-tiers-dit`) : elle seule, jamais un script qui LIT.
+const carteSeule = (s) => s.id === 'vrm-tiers-dit' && JSON.stringify(s.js) === '["vrm-bilan.js"]' && s.world !== 'MAIN' && (s.matches || []).every((m) => /kops/.test(m));
+const motifsDe = (F) => F.enr.filter((s) => !carteSeule(s)).flatMap((s) => s.matches || []).filter((m) => OUTIL_RE.test(m));
 
 async function juger(ext, src) {
   const ko = [];
@@ -179,7 +181,9 @@ async function juger(ext, src) {
       await PK.win.fetch('https://kops.gg/api/buying/orders/scroll'); await attendre(30);
       const repK = [];
       for (const m of PK.envoisRelais) if (m.action === 'achats') repK.push(await G.envoyer(m, senderDe('https://kops.gg/purchases')));
-      ok(repK.length > 0 && !G.lignes[L_KOPS] && repK.every((x) => x && x.code === 'offre'), `C · ${plan} (serveur ${serveur}) : Kops lu hors de Tout VRM : ` + JSON.stringify(repK));
+      // Offre PAS SUE (serveur muet) : rien en base, gardé sur cet ordinateur seulement ; offre « non » : rien nulle part.
+      const gardeK = Object.keys((((G.store || {}).vrmTiersAchats || {}).t3 || {}).achats || {}).length;
+      ok(repK.length > 0 && !G.lignes[L_KOPS] && repK.every((x) => x && (plan === 'muet' ? x.garde === true && x.ecrit === false : x.code === 'offre')) && (plan === 'muet' ? gardeK > 0 : gardeK === 0), `C · ${plan} (serveur ${serveur}) : Kops lu hors de Tout VRM : ` + JSON.stringify(repK));
       const visK = await G.ctx.tiersVisite(51, 'https://kops.gg/purchases');
       ok(visK && /^offre/.test(String(visK.rien)), `C · ${plan} (serveur ${serveur}) : la visite de Kops ne dit pas « hors offre » : ` + JSON.stringify(visK));
     }

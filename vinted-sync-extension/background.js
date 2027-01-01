@@ -95086,7 +95086,12 @@ async function tiersRenvoyer(code) {
   const o = g[TIERS_ACHATS] && g[TIERS_ACHATS][code], v = g[TIERS_RENVOI] || {};
   if (!o || o.aEcrire !== true || g[TIERS_ACHATS].owner !== ownerDeSession(await loadSession())) return false;
   if (Date.now() - Number(v.at || 0) < (v.refus ? TIERS_RENVOI_REFUS_MS : TIERS_RENVOI_MS) && Date.now() >= Number(v.at || 0)) return false;
-  if (!(await tiersEnService(code)) || !(await tiersOuvertPourOutil(code)) || !(await tiersJeLis(code))) return false;
+  if (!(await tiersEnService(code))) return false;
+  if (!(await tiersOuvertPourOutil(code))) {   // l'offre dite « non » : rien n'est gardé (la règle de toujours) ; pas sue : on attend
+    if ((await tiersDansOffre()).etat === 'non') { const p0 = _tiersAchatsFil.then(async () => { const t = (await chrome.storage.local.get(TIERS_ACHATS))[TIERS_ACHATS]; if (t && t[code]) { delete t[code]; await chrome.storage.local.set({ [TIERS_ACHATS]: t }); } }); _tiersAchatsFil = p0.catch(() => {}); await _tiersAchatsFil; }
+    return false;
+  }
+  if (!(await tiersJeLis(code))) return false;
   const p = _tiersAchatsFil.then(() => tiersRangerAchats(code, { ...tiersPaquet({}), renvoi: true }));
   _tiersAchatsFil = p.catch(() => {});
   const r = await p;
@@ -95137,7 +95142,7 @@ async function tiersRaisonPage(msg, outil, tabId) {
 const TIERS_DIT = 'vrm-tiers-dit';
 async function tiersDitAccorder(retirer = false) {
   if (!tiersSait()) return;
-  const m = []; if (!retirer && (await tiersActif())) for (const o of TIERS_OUTILS) if (TIERS_OFFRE_20.includes(o.code) && (await tiersPermisOutil(o)) && (await tiersDansOffre()).etat === 'non') m.push(...o.motifs);
+  const m = []; if (!retirer && (await tiersActif())) for (const o of TIERS_OUTILS) if (o.nom === 'kops' && (await tiersPermisOutil(o)) && (await tiersDansOffre()).etat === 'non') m.push(...o.motifs);
   let la = []; try { la = await chrome.scripting.getRegisteredContentScripts({ ids: [TIERS_DIT] }); } catch (_) { la = []; }
   const ici = la && la[0] ? [...(la[0].matches || [])].sort().join(' ') : '';
   if (ici === [...m].sort().join(' ')) return;
@@ -95176,7 +95181,7 @@ async function tiersRecevoirAchatsUn(msg, sender) {
   // 5.753 (<tiers-offre>) : Souk hors de Tout VRM (19,99 €) (ou offre pas sue) ⇒ RIEN n'est gardé, rien n'est écrit.
   // 5.826 (<kops-range-ou-dit>) : l'offre PAS SUE (VRM injoignable) n'est pas un refus : ce qui est lu est gardé ici, rien ne part, et repart
   //   quand l'offre est sue (`tiersRenvoyer`) ; l'offre dite « non » ⇒ rien n'est gardé, comme avant.
-  if (!(await tiersOuvertPourOutil(outil.code))) { if ((await tiersDansOffre()).etat === 'pas-su') return tiersGarder(outil.code, msg, 'permis'); noterDiag('tiers_refuse_offre_' + tiersSiteDe(outil.code)); return { ok: false, code: 'offre' }; }
+  if (!(await tiersOuvertPourOutil(outil.code))) { if (outil.nom === 'kops' && (await tiersDansOffre()).etat === 'pas-su') return tiersGarder(outil.code, msg, 'permis'); noterDiag('tiers_refuse_offre_' + tiersSiteDe(outil.code)); return { ok: false, code: 'offre' }; }
   { const kp = await tiersKopsPermis(outil); if (kp) return kp.code === 'permis' && kp.raison === 'pas-su' ? tiersGarder(outil.code, msg, 'permis') : kp; }   // (21 déc.) Kops : l'offre Tout VRM seule
   // 7 déc. (« fait une intermediaire ») : la grande et la petite (« VRM Kops ») peuvent être là toutes les deux — UNE seule
   // range ce qu'elle lit (le tour `kops_lecteur`), l'autre se tait (et le dit dans sa fenêtre / son panneau).
