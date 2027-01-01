@@ -35,6 +35,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path'), fs = require('fs'), os = require('os');
 let RACINE = path.join(__dirname, '..');
+let PAGE_MAX = 200;
 const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
 
 if (MUT) {
@@ -152,9 +153,11 @@ global.fetch = async (url, opts = {}) => {
     const id = balise(corps, 'ItemID');
     if (appel === 'GetUser') return xmlRep(XML_OK('GetUser', '<User><UserID>julien_banc</UserID><EIASToken>EIAS-J-0000000001</EIASToken><Site>France</Site></User>'));
     if (appel === 'GetMyeBaySelling') {
-      const act = Object.entries(items).filter(([, a]) => a.statut === 'Active').map(([i, a]) => ITEM(i, a, false)).join('');
+      // (1er janv. 2027) `PAGE_MAX` : le faux eBay ne rend que tant d'annonces par page, comme le vrai (200), et la page demandée.
+      const toutes = Object.entries(items).filter(([, a]) => a.statut === 'Active'), pg = Number((/<PageNumber>(\d+)/.exec(corps) || [])[1] || 1);
+      const act = toutes.slice((pg - 1) * PAGE_MAX, pg * PAGE_MAX).map(([i, a]) => ITEM(i, a, false)).join('');
       const inv = Object.entries(items).filter(([, a]) => a.invendu).map(([i, a]) => ITEM(i, a, false)).join('');
-      return xmlRep(XML_OK('GetMyeBaySelling', `<ActiveList><ItemArray>${act}</ItemArray><PaginationResult><TotalNumberOfPages>1</TotalNumberOfPages></PaginationResult></ActiveList>` + (/UnsoldList/.test(corps) ? `<UnsoldList><ItemArray>${inv}</ItemArray><PaginationResult><TotalNumberOfPages>1</TotalNumberOfPages></PaginationResult></UnsoldList>` : '')));
+      return xmlRep(XML_OK('GetMyeBaySelling', `<ActiveList><ItemArray>${act}</ItemArray><PaginationResult><TotalNumberOfPages>${Math.max(1, Math.ceil(toutes.length / PAGE_MAX))}</TotalNumberOfPages><TotalNumberOfEntries>${toutes.length}</TotalNumberOfEntries></PaginationResult></ActiveList>` + (/UnsoldList/.test(corps) ? `<UnsoldList><ItemArray>${inv}</ItemArray><PaginationResult><TotalNumberOfPages>1</TotalNumberOfPages></PaginationResult></UnsoldList>` : '')));
     }
     if (appel === 'GetItem') { const a = items[id]; return xmlRep(XML_OK('GetItem', a ? ITEM(id, a.vuParGetItem ? { ...a, prix: a.vuParGetItem } : a) : '')); }
     if (appel === 'ReviseInventoryStatus') { const p = balise(corps, 'StartPrice'); if (items[id]) items[id].prix = Number(p).toFixed(2); return xmlRep(XML_OK('ReviseInventoryStatus', `<InventoryStatus><ItemID>${id}</ItemID></InventoryStatus>`)); }
@@ -452,6 +455,13 @@ const tousLesCorps = [];
     const l2 = (r.j.lignes || []).find((x) => x.itemId === '120000000002');
     dit(r.code === 200 && rev.length === 1 && /<StartPrice>90\.00<\/StartPrice>/.test(rev[0].corps), '−10 % sur deux annonces : 100 → 90 part (par `revise`, prix vu relu)', JSON.stringify(r.j.lignes));
     dit(l2 && l2.ok === false && l2.raison === 'sous-plancher', '85 → 76,50 est sous le plancher (80 €) : la ligne est REFUSÉE, jamais remontée en silence', JSON.stringify(l2));
+    remettreBase(); remettreEbay(); PAGE_MAX = 1;
+    const derniere = Object.entries(items).filter(([, x]) => x.statut === 'Active').pop()[0];
+    const rp = await app({ action: 'masse', op: 'pct', pct: 1, confirme: true, lignes: [{ itemId: derniere, prixVu: items[derniere].prix }] });
+    const al = await app({ action: 'autolire', annonces: true }); PAGE_MAX = 200;
+    dit(rp.j.lignes && rp.j.lignes[0] && rp.j.lignes[0].raison !== 'plus-en-ligne', 'une annonce de la dernière page (plus de 200 annonces) n’est jamais dite « plus en ligne »', JSON.stringify(rp.j.lignes));
+    dit((al.j.annonces || []).some((x) => x.itemId === derniere), 'la liste des automatismes porte aussi les annonces des pages suivantes', JSON.stringify((al.j.annonces || []).map((x) => x.itemId)));
+    remettreBase(); remettreEbay();
     items['120000000001'].prix = '90.00';
     const r2 = await app({ action: 'masse', op: 'prix', prix: '79', confirme: true, lignes: [{ itemId: '120000000001', prixVu: '95.00' }] });
     dit(!r2.journal.some((x) => x.appel === 'ReviseInventoryStatus') && r2.j.lignes[0].ok === false, 'nouveau prix 79 € (sous 80) ⇒ refusé ; et un prix vu périmé ne part jamais', JSON.stringify(r2.j.lignes));
