@@ -69,4 +69,6 @@ export default {
   "va.a.tout": "Listings, sales and purchases arrive",
   "va.e.ebay": "Connect your eBay account",
   "va.s.ebay": "Through eBay’s official sign-in",
+  "pays.moment.titre": "Where do you declare your sales?",
+  "pays.moment.ligne": "VRM adapts your figures to your country.",
 };

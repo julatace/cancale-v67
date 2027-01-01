@@ -26,6 +26,8 @@ export default {
   "partage.image.marge": "margin {p}",
   "partage.image.connus": "costs known {k}/{n}",
   "partage.image.pasSu": "costs unknown",
+  "partage.image.beneficeRecu": "Profit on money received",
+  "partage.image.parSiteRecu": "Money received, by site",
   "partage.image.parSite": "By site",
   "partage.image.jours": "Day by day",
   "partage.image.ailleurs": "Elsewhere"

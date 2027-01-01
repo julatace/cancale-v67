@@ -77,9 +77,10 @@ export default {
   "cot.passage": "am {date} als Pro gesehen, zu prüfen",
   "cot.zero": "Bestätige trotzdem 0 € bei der URSSAF",
   "cot.payes": "{x} Beiträge",
-  "cot.aideRegle": "Vinted-Pro-Konten: Ab Januar 2027 behält Vinted die Beiträge ein und meldet deine Verkäufe. Deine anderen Konten meldest du wie bisher. Ein Monat ohne bezahlten Verkauf: Melde 0 € bei der URSSAF. Mit einer weiteren Tätigkeit bestätige ebenfalls 0 €, wenn sie nichts eingebracht hat. Prüfe dein URSSAF-Konto.",
   "cot.apres": "≈ {x} nach Beiträgen",
   "cot.preleve": "Einbehalten von {site}",
   "cot.tauxLu": "Satz auf {site} gelesen: {t} %",
   "cot.sur": "auf {x}",
+  "cot.ebayPeut": "eBay hat vielleicht schon einbehalten: vor der Meldung prüfen",
+  "cot.aideRegle": "Vinted-Pro-Konten: Ab Januar 2027 behält Vinted die Beiträge ein und meldet deine Verkäufe. Deine anderen Konten meldest du wie bisher. Ein Monat ohne Verkauf, den diese Plattformen bezahlt haben: Melde 0 € (Regel aus den FAQ der URSSAF). Hat eine weitere Tätigkeit in dem Monat nichts eingebracht, sagen die FAQ nichts dazu: Wir wissen es nicht, bestätige vorsichtshalber 0 €. Prüfe dein URSSAF-Konto.",
 };

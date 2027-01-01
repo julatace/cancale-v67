@@ -183,8 +183,9 @@ async function partieR(nav, { W, sombre }) {
   const { pg } = o;
   await pg.waitForTimeout(1500);
   if (await pg.locator('[data-categorie-ouvrir="aide"]').count()) { await pg.locator('[data-categorie-ouvrir="aide"]').first().click(); await pg.waitForTimeout(600); }
-  if (await pg.locator('[data-sous-ouvrir="demos"]').count()) { await pg.locator('[data-sous-ouvrir="demos"]').first().click(); await pg.waitForTimeout(600); }
-  const n = await pg.locator('[data-demo-revoir]').count();
+  // (24 déc.) « Revoir les guides » porte les démos : sa page s'ouvre, puis les huit se VOIENT.
+  await pg.locator('[data-sous-ouvrir="aide-revoir"]').first().click({ timeout: 15000 }); await pg.waitForTimeout(600);
+  const n = await pg.evaluate(() => [...document.querySelectorAll('[data-demo-revoir]')].filter((x) => x.getBoundingClientRect().height > 0).length);
   dit(n === 8, `${T} Réglages → Aide : les 8 démos à rejouer`, n);
   if (n) { await pg.locator('[data-demo-revoir]').first().scrollIntoViewIfNeeded(); await capture(pg, `r-${vue}`); }
   await o.ctx.close();

@@ -218,17 +218,17 @@ async function partieOffre(nav, W, sombre) {
   base.abo = { status: 200, corps: { ok: true, proprietaire: false, plan: 'gratuit', actif: false } };
   dit(await attendre(pg, async () => (await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat')) === 'afaire', 15000), `${etq} lu Gratuit, rien choisi ⇒ « À faire », l'offre d'aujourd'hui dite`, await pg.getAttribute('[data-pl-offre-etat]', 'data-pl-offre-etat'));
   // (21 déc., décision de Julien) UN dessin : l'étape rend le composant des offres de l'Abonnement (tuiles, une carte par offre).
-  dit((await pg.locator('[data-pn-etape="offre"] [data-offres-vitrine]').count()) === 1 && (await pg.locator('[data-pn-etape="offre"] [data-tuile]').count()) === 3
-    && (await pg.locator('[data-pn-etape="offre"] [data-offre="pro"][data-recommandee]').count()) === 1, `${etq} le composant des offres de l'Abonnement, « Recommandé » sur Tout VRM`);
+  dit((await pg.locator('[data-pn-etape="offre"] [data-offres-vitrine]').count()) === 1 && (await pg.locator('[data-pn-etape="offre"] [role="radio"][data-co-choisir]').count()) === 3
+    && (await pg.locator('[data-pn-etape="offre"] [data-offre="gratuit"]').count()) === 1 && (await pg.locator('[data-pn-etape="offre"] [data-offre="pro"] [data-mention-pro]').count()) === 1, `${etq} le composant des offres de l'Abonnement (dessin du 26 déc.) : trois cartes, Gratuit dessous, la mention sur Pro`);
   dit((await pg.locator('[data-pn-etape="offre"] .dm-corps [data-n-famille="rangee"], [data-pn-etape="offre"] .dm-corps .n-groupe').count()) === 0, `${etq} aucune liste ni capsule à elle (« Ce que VRM voit » replié dans le composant)`);
   dit(await attendre(pg, async () => (await pg.locator('[data-offre-actuelle]').count()) === 1 && (await pg.locator('[data-offre="gratuit"] [data-offre-actuelle]').count()) === 1, 8000), `${etq} « Ton offre actuelle » marquée UNE fois, sur Gratuit`);
-  dit((await pg.getAttribute('[data-tuile="gratuit"]', 'aria-checked')) === 'true' && (await pg.locator('[data-offre="gratuit"][data-offre-choisie]').count()) === 1, `${etq} Gratuit coché par défaut (sans carte)`);
+  dit((await pg.getAttribute('[data-pl-choisir="gratuit"]', 'aria-pressed')) === 'true' && (await pg.locator('[role="radio"][data-co-choisir][aria-checked="true"]').count()) === 0, `${etq} Gratuit coché par défaut (sans carte)`);
   dit((await pg.locator('[data-pn-etape="offre"] [data-vf-plein]').count()) === 0, `${etq} le composant ne pose aucun plein : le seul est « Continuer en Gratuit »`);
   dit(/Gratuit/.test(await pg.locator('[data-pn-plein]').innerText()), `${etq} le plein : « Continuer en Gratuit »`);
   await juger(pg, etq, 'offre', tel); await shot(pg, `o-${W}${sombre ? '-sombre' : ''}-1-offre`);
-  await pg.click('[data-tuile="extension"]');
+  await pg.click('[data-co-choisir="extension"]');
   const lib = await pg.locator('[data-pn-plein]').innerText();
-  dit(/Extension/.test(lib), `${etq} Extension cochée ⇒ « Choisir Extension »`, lib);
+  dit(/Starter/.test(lib), `${etq} Starter coché ⇒ le plein nomme Starter`, lib);
   await pg.click('[data-pn-plein]');
   dit(await pg.waitForSelector('[data-parcours-nouveau]', { state: 'detached', timeout: 8000 }).then(() => true).catch(() => false), `${etq} payer ferme le parcours`);
   await attendre(pg, async () => !!(main(base).vrm_parcours_nouveau && main(base).vrm_parcours_nouveau.offre), 8000);

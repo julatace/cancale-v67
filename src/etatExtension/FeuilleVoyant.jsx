@@ -14,7 +14,7 @@ import { Pourquoi } from '../natif/Actions.jsx';
 import { texteCourt } from '../agir/Agir.jsx';
 import { ageTraduit } from '../fraicheurTextes.js';
 import { quandRelu } from '../fraicheurComptes.js';
-import { avecToutArrete, CLE_DISCRETION } from '../discretion.js';
+import { poserArretTout } from '../useArretTout.jsx';
 import { demanderCompte } from '../aDistance/demandeCompte.js';
 import { dire } from '../agir/porte.js';
 import { brancherExtensionApp, raisonBranchement, changerCompteVrm, relireEtatExtBientot, vmrCmd, load, save } from '../App.jsx';
@@ -25,6 +25,7 @@ import { rangerComptes } from './comptes.js';
 import { useDonneesFeuille } from './feuilleDonnees.js';
 import { RangeeCompte, ListeComptes } from './RangeeCompte.jsx';
 import { lazySur } from '../chargementSur.js';
+import { jourDecale as jourVoisin } from '../dateParis.js';
 
 // « Maintenant » (le robot, 5.670) : chargé seulement quand la feuille s'ouvre.
 const RobotMaintenant = lazySur(() => import('../robot/RobotMaintenant.jsx'));
@@ -37,7 +38,6 @@ const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', {
 const heureCourte = (ms) => { try { return new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 // « aujourd'hui à 12:57 » · « hier à 18:02 » · « le 16 déc. à 09:08 », jour et heure de PARIS (revue de l'accueil #31), quel que soit l'appareil.
 const jourParis = (t) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)); } catch (_) { return ''; } };
-const jourVoisin = (cle, n) => { const [a, m, j] = cle.split('-').map(Number); return a ? new Date(Date.UTC(a, m - 1, j + n)).toISOString().slice(0, 10) : ''; };
 export function quandVu(ms, maintenant) {
   if (!(Number(ms) > 0)) return '';
   const h = heureCourte(ms), jour = jourParis(ms), auj = jourParis(maintenant);
@@ -74,10 +74,9 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
     setRate('');
     let ok = true;
     try {
-      const brut = load(CLE_DISCRETION, null);
-      save(CLE_DISCRETION, avecToutArrete(brut && typeof brut === 'object' ? brut : {}, false, Date.now()));
+      const r = await poserArretTout(false);
       // Sans extension ici (téléphone), le réglage synchronisé suffit : l'ordinateur le lit. Ici, elle doit répondre.
-      if (F && F.ext && F.ext.present) { const r = await vmrCmd({ cmd: 'toutArreter', on: false }); ok = !!(r && r.ok); }
+      if (F && F.ext && F.ext.present) ok = !!(r && r.ok);
     } catch (_) { ok = false; }
     relireEtatExtBientot();
     if (!ok && monte.current) dire(tr('voy.k.reprise'));
@@ -112,7 +111,7 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
         {sous ? <p className="n-fv-sous">{sous}</p> : null}
         {consigne ? <p className="n-fv-consigne" data-voyant-geste="ordinateur">{consigne}</p> : null}
         {bouton || sit.code === 'autre-vrm' ? <div className="n-fv-boutons">{bouton}
-          {sit.code === 'autre-vrm' ? <button type="button" className="n-fv-lien is-contour" data-voyant-geste="changer-vrm" onClick={() => changerCompteVrm({ title: tr('voy.k.changer'), desc: tr('voy.k.changer.desc'), ok: tr('rt.deco.ok'), cancel: tr('rt.annuler') })}>{tr('voy.b.changer')}</button> : null}
+          {sit.code === 'autre-vrm' ? <button type="button" className="n-fv-lien is-contour" data-voyant-geste="changer-vrm" onClick={() => changerCompteVrm({ title: tr('voy.k.changer'), desc: tr('voy.k.changer.desc') })}>{tr('voy.b.changer')}</button> : null}
         </div> : null}
         {rate ? <p className="n-fv-sous" role="alert" data-fv-rate="">{rate}</p> : null}
         {/* Un autre ordinateur est en marche, mais l'extension d'ICI a un souci : dit à part, jamais à la place. */}
@@ -128,11 +127,14 @@ const NOMS_GESTES = new Set(['repondre', 'accepter', 'refuser', 'contreOffre', '
 function Gardes({ g, sit, maintenant }) {
   const retour = sit.code === 'eteint';
   if (!(g && g.n) && !retour) return null;   // rien en attente (ou pas su) : seule l'extension éteinte le dit
-  const quoi = g && g.n ? g.gestes.map((x) => `${tr(NOMS_GESTES.has(x.geste) ? 'adist.g.' + x.geste : 'voy.r.autre')}${x.n > 1 ? ' × ' + x.n : ''}`).join(' · ') : '';
+  // Le titre n'a rien à sa droite (« 4 gestes ga… » était coupé par l'heure) : l'heure ouvre la 2e ligne, la date seulement si ce n'est pas
+  // aujourd'hui ; au plus trois gestes nommés, le reste compté.
+  const l = g && g.n ? g.gestes : [], jourDit = g && g.fin && new Date(g.fin).getDate() === new Date(maintenant).getDate();
+  const quoi = [g && g.n && g.fin ? tr('voy.r.jusqua', { quand: jourDit ? heureCourte(g.fin) : quandVu(g.fin, maintenant) }).replace(/^./, (c) => c.toUpperCase()) : '',
+    ...l.slice(0, 3).map((x) => `${tr(NOMS_GESTES.has(x.geste) ? 'adist.g.' + x.geste : 'voy.r.autre')}${x.n > 1 ? ' × ' + x.n : ''}`), l.length > 3 ? '+ ' + l.slice(3).reduce((a, x) => a + x.n, 0) : ''].filter(Boolean).join(' · ');
   return (
     <Groupe titre={tr(retour ? 'voy.r.titre' : 'voy.r.attente')} attrs={{ 'data-fv-gardes': g ? String(g.n) : 'passu' }}>
-      <Rangee titre={g === null ? '—' : g.n ? tr('voy.r.n', { n: g.n }) : tr('voy.r.zero')} sousTitre={g === null ? tr('voy.r.passu') : g.n ? quoi : tr('voy.r.relit')} sousLignes={2}
-        valeur={g && g.n && g.fin ? tr('voy.r.jusqua', { quand: quandVu(g.fin, maintenant) }) : null}
+      <Rangee titre={g === null ? '—' : g.n ? tr('voy.r.n', { n: g.n }) : tr('voy.r.zero')} lignes={2} sousTitre={g === null ? tr('voy.r.passu') : g.n ? quoi : tr('voy.r.relit')} sousLignes={3}
         fin={g && g.n ? 'chevron' : null} onClick={g && g.n ? () => aller('?tab=adistance') : null}/>
     </Groupe>
   );

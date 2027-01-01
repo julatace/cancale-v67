@@ -472,6 +472,7 @@ export default {
   "cv.marques.pasAppris": "Tape une marque sur vinted.fr une fois : VRM apprend la recherche.",
   "cv.surVinted": "À remplir sur Vinted",
   "cv.champs.pasSu": "Champs de Vinted pas lus. Réessaie.",
+  "cv.champs.pasLus": "Champs propres à cette catégorie : pas encore lus.",
   "cv.champs.lecture": "VRM lit les champs de cette catégorie.",
   "cv.mes.longueur": "Longueur",
   "cv.mes.largeur": "Largeur",

@@ -193,7 +193,7 @@
   :root[data-vv-premiere] [data-ac-depuis="pas-su"] { display: none; }
   .vv-passer { padding: 0 12px; background: transparent; color: var(--n-encre-2); }
   .vv-suivant { padding: 0 20px; background: var(--n-carte-2); color: var(--n-encre); }
-  .vv-passer:active, .vv-suivant:active { transform: scale(.97); }
+  .vv-passer:active, .vv-suivant:active { filter: brightness(.93); }
   .vv-revoir { display: block; min-height: 44px; margin: 0 0 4px; padding: 0 4px; border: 0; background: transparent; color: var(--n-encre-2); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) {
     .vv, .vv[data-sortie], .vv-texte, .vv-in, .vv-pop { animation-name: vv-fondu !important; animation-duration: 200ms !important; animation-delay: 0ms !important; }

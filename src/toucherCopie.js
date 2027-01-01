@@ -12,7 +12,16 @@
 //  qui porte un identifiant). Zéro ou deux candidats ⇒ rien n'est touché. Un geste qui engage (supprimer, envoyer, accepter,
 //  payer, publier…) n'est JAMAIS refait : l'écran vrai s'ouvre, et c'est lui qui touche. Passé 15 s, s'il touche ailleurs ou change d'écran : oublié.
 // ════════════════════════════════════════════════════════════════════════════
+//
+//  (1er janv. 2027) L'APERÇU POSÉ AU TOUCHER D'UN ONGLET (src/apercuInstant.js) montre la copie de l'écran VISÉ par-dessus l'écran QUITTÉ, encore là
+//  dessous. Le doigt passait au travers : il touchait un bouton de l'ancien écran, qu'on ne voyait plus. Maintenant le toucher s'arrête à l'aperçu (sauf la
+//  vraie barre d'onglets), se retient comme sur toute copie, et n'est refait que sur l'écran visé, jamais sur celui qu'on quitte.
+// ════════════════════════════════════════════════════════════════════════════
 export const VIE_TOUCHER_MS = 15000;
+const APERCU = '[data-apercu-instant]', BARRES = '[data-n-onglets], [data-n-laterale], [aria-modal="true"]';
+const apercuSous = (x, y) => { const a = document.querySelector(APERCU); if (!a || a.parentElement !== document.body) return null; const r = a.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom ? a : null; };
+// Le doigt est-il sur l'aperçu, et non sur la vraie barre (elle reste vivante : il peut changer d'avis) ?
+export const surApercu = (cible, x, y) => { const a = (x > 0 || y > 0) ? apercuSous(x, y) : null; if (!a) return null; if (a.contains(cible)) return a; return cible && cible.closest && cible.closest(BARRES) ? null : a; };
 const TOUCHABLE = 'button, a[href], summary, [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="menuitem"]';
 // Dans les cinq langues, et par le repère des boutons rouges. Mieux vaut un toucher à refaire qu'un geste de trop.
 export const RE_ENGAGE = /supprim|envo[iy]|accept|refus|pa[iy]e|publi|republi|retir|annul|imprim|masqu|delet|remov|send|decline|\bpay|publish|print|hide|cancel|elimin|borrar|enviar|acepta|rechaz|pagar|imprim|ocult|invia|accett|rifiut|paga|stamp|nascond|lösch|entfern|senden|annehm|ablehn|zahl|veröff|druck|ausblend|storn/i;
@@ -48,12 +57,17 @@ function essayer() {
   if (Date.now() - a.at > VIE_TOUCHER_MS) { oublier(); return; }
   if (a.engage) { if (!a.copie.isConnected) oublier(); return; }   // l'écran vrai est là : à lui de toucher
   const app = document.querySelector('.vrm-app-shell') || document.getElementById('root'); if (!app) return;
+  // L'aperçu de l'onglet touché est encore là : dessous, c'est l'écran QUITTÉ. Puis la copie de l'écran visé prend sa place : elle apprend qu'on l'a touchée.
+  if (a.copie.isConnected && a.copie.closest(APERCU)) return;
+  if (a.ecran && !a.copie.isConnected) { const c = [...document.querySelectorAll(`[data-copie-ecran="${a.ecran}"]`)].find((x) => x.getClientRects().length); if (c) { if (!a.redit) { a.redit = true; annoncer(a.ecran); } return; } if (!document.querySelector(`[data-attente-ecran="${a.ecran}"]`)) return; }
   // L'écran vrai d'abord affiché : une feuille ouverte par un écran encore caché s'ouvrirait sur une copie.
   if (a.copie.isConnected && !a.copie.closest('#vrm-apercu')) return;
   if (document.getElementById('vrm-apercu') && a.copie.isConnected) { const d = document.getElementById('vrm-demarrage'); if (d && !d.hasAttribute('data-sortie')) return; }
-  const e = memeBouton(a.sig, app); if (!e || !e.getClientRects().length) return;
+  const ici = a.ecran ? [...document.querySelectorAll(`[data-attente-ecran="${a.ecran}"]`)].find((x) => x.getClientRects().length) : null;   // l'écran visé d'abord (les écrans gardés, cachés, ont leurs jumeaux)
+  const e = (ici && memeBouton(a.sig, ici)) || memeBouton(a.sig, app); if (!e || !e.getClientRects().length || e.closest('.vrm-attente-cache')) return;
   oublier(); try { e.click(); window.dispatchEvent(new CustomEvent('vrm:copie-toucher-refait')); } catch (_) { /* rien */ }
 }
+const annoncer = (ecran) => { try { window.dispatchEvent(new CustomEvent('vrm:copie-touchee', { detail: { ecran } })); } catch (_) { /* rien */ } };
 const COPIES = '[data-copie-ecran], [data-journee-instantane]';
 const copieSous = (x, y) => [...document.querySelectorAll(COPIES)].reverse().find((c) => { if (!c.getClientRects().length) return false; const r = c.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }) || null;
 // Ce que le doigt a visé dans la copie : { copie, vu (le bouton copié ou null), sig }. null : pas sur une copie, ou un vrai bouton était au-dessus.
@@ -61,7 +75,8 @@ function viser(cible, x, y) {
   if (!(x > 0 || y > 0)) return null;
   const copie = copieSous(x, y); if (!copie) return null;
   // Un vrai bouton est au-dessus de la copie (« Réessayer », la barre d'onglets, une feuille) : il reçoit le toucher lui-même.
-  const vrai = cible && cible.closest && cible.closest(TOUCHABLE + ', [aria-modal="true"]'); if (vrai && !copie.contains(vrai)) return null;
+  const ap = surApercu(cible, x, y); if (!ap && copie.closest(APERCU)) return null;   // la vraie barre, sous le dessin de la barre
+  const vrai = !ap && cible && cible.closest && cible.closest(TOUCHABLE + ', [aria-modal="true"]'); if (vrai && !copie.contains(vrai)) return null;
   const contenu = copie.classList.contains('vrm-ce-contenu') ? copie : copie.querySelector('.vrm-ce-contenu') || copie;
   const vu = sousLeDoigt(contenu, x, y);
   return { copie, contenu, vu: vu && !vu.hasAttribute('disabled') && vu.getAttribute('aria-disabled') !== 'true' ? vu : null, x, y, at: Date.now() };
@@ -71,10 +86,10 @@ export function toucherSurCopie(ev) {
   const d = doigt; doigt = null;
   const v = d && Date.now() - d.at < 2500 && Math.abs(d.x - ev.clientX) < 14 && Math.abs(d.y - ev.clientY) < 14 ? d : viser(ev.target, ev.clientX, ev.clientY);
   if (!v) return false;
-  try { window.dispatchEvent(new CustomEvent('vrm:copie-touchee', { detail: { ecran: v.copie.getAttribute('data-copie-ecran') || '' } })); } catch (_) { /* rien */ }
+  const ecran = v.copie.getAttribute('data-copie-ecran') || ''; annoncer(ecran);
   if (!v.vu) return true;
   oublier(); v.vu.setAttribute('data-touche', '');
-  attente = { copie: v.copie, vu: v.vu, sig: v.sig || signature(v.vu, v.contenu), engage: engage(v.vu), at: Date.now(), t: setInterval(essayer, 80) };
+  attente = { copie: v.copie, vu: v.vu, sig: v.sig || signature(v.vu, v.contenu), engage: engage(v.vu), ecran: v.copie.closest(APERCU) ? ecran : '', at: Date.now(), t: setInterval(essayer, 80) };
   return true;
 }
 function poserDoigt(e) {
@@ -85,6 +100,8 @@ function poserDoigt(e) {
 let pose = false;
 export function demarrerToucherCopie() {
   if (pose || typeof window === 'undefined') return; pose = true;
+  // Rien ne passe au travers de l'aperçu : ni l'appui, ni le relâchement, ni le clic (le doigt reste vu par les écoutes de la fenêtre).
+  for (const g of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click']) window.addEventListener(g, (e) => { const d = (e.changedTouches && e.changedTouches[0]) || e; if (!surApercu(e.target, d.clientX, d.clientY)) return; e.stopPropagation(); if (g === 'click' && e.cancelable) e.preventDefault(); }, { capture: true, passive: g.startsWith('touch') });
   window.addEventListener('click', (e) => { if (e.isTrusted === false && !window.__vrmBanc) return; toucherSurCopie(e); }, { capture: true, passive: true });
   window.addEventListener('pointerdown', poserDoigt, { capture: true, passive: true });
   window.addEventListener('pointercancel', () => { doigt = null; }, { capture: true, passive: true });   // il fait défiler : pas un toucher

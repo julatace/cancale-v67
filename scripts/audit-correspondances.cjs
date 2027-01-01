@@ -114,7 +114,7 @@ const VUES = {
       const t = txt != null ? txt : fs.readFileSync(path.join(RACINE, 'src', f), 'utf8');
       fs.mkdirSync(path.dirname(path.join(dir, 'src', f)), { recursive: true });
       fs.writeFileSync(path.join(dir, 'src', f), t);
-      for (const m of t.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'"]*?from\s+['"](\.\/[^'"]+\.js)['"]/g)) copier(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])));
+      for (const m of t.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'"]*?from\s+['"](\.\.?\/[^'"]+\.js)['"]/g)) copier(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])));
     };
     copier('correspondances.js', src.corr);
     if (src.regle) copier('publierPartout.js', src.regle);

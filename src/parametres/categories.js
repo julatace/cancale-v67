@@ -181,6 +181,10 @@ export const rangeeDuLien = (id) => { const k = String(id || ''); return ALIAS_L
 // n'en avaient pas — « Voir » ouvrait Paramètres à la racine (scripts/audit-liens-ecrans.cjs).
 export const rangeeDeSection = (section) => { const k = String(section || ''); if (!k) return null; if (SECTIONS_ANCIENNES[k]) return SECTIONS_ANCIENNES[k]; if (ALIAS_LIENS[k]) return ALIAS_LIENS[k]; return LIENS_PROFONDS.includes(k) ? k : null; };
 
+// (1er janv. 2027, v20-reglages) `?tab=settings&reglage=X` ouvre TOUTE rangée nommée ci-dessus. Avant, une liste à part (LIENS_PROFONDS)
+// décidait : 27 rangées sur 42 essayées (pays, langue, notifications…) laissaient le lien à la racine de Paramètres, sans rien dire.
+export const lienReglageConnu = (id) => { const k = rangeeDuLien(id); return !!ITEM_CAT[k] || LIENS_PROFONDS.includes(k); };
+
 // ── L'ÉTAT DIT À DROITE D'UNE CATÉGORIE ─────────────────────────────────────
 // La valeur d'UNE rangée de la catégorie, lue telle qu'elle est déjà dite sur sa ligne (§11 : une
 // source). `null` ⇒ rien d'écrit (jamais « — » ni « n/d »).

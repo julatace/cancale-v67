@@ -24,6 +24,9 @@
 //  Il RAPPORTE (médianes) ; il ne juge que l'absence d'erreur de page et un écran atteint.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+// ⚠️ (31 déc.) L'APP COMME SERVIE : sans ceci, la porte des bancs rend le DOM d'avant le 17 nov. (`vrm_banc_dom_ancien`, _garde-reseau.cjs) — ce banc mesurait un autre
+// écran que celui du vendeur.
+process.env.BANC_DESIGN_V2 = 'defaut';
 require('./_porte-banc.cjs');
 // Rien ne sort : ni le navigateur (règles de noms plus bas), ni un outil lancé d'ici — un mandataire hérité de la machine est remplacé par un port mort.
 for (const k of ['HTTPS_PROXY', 'HTTP_PROXY', 'https_proxy', 'http_proxy', 'ALL_PROXY', 'all_proxy']) if (process.env[k]) process.env[k] = 'http://127.0.0.1:9';
@@ -98,11 +101,6 @@ async function contexte(W) {
   // DRAPEAUX_VERIF=1 : chaque passe ciblée des drapeaux de racine est suivie de la passe complète (src/drapeauxRacine.js) ; ses écarts
   // sont rapportés (`drapeaux` : doit rester 0). Mesure de JUSTESSE seulement (le temps mesuré n'est plus celui de l'app).
   if (process.env.DRAPEAUX_VERIF) await ctx.addInitScript(() => { window.__VRM_DRAPEAUX_VERIF = true; });
-  // SONDE=1 : chaque `useMemo` du moteur (src/poseEgale.js, src/calculParesseux.js `__vrmSondeMemos`) : combien de fois, combien de temps, et combien
-  // de ce temps refait un calcul DÉJÀ fait aux mêmes entrées par un autre moteur monté (`double`). Imprimé par toucher.
-  if (process.env.SONDE) await ctx.addInitScript(() => { const T = window.__memos = new Map(); window.__vrmSondeMemos = (f, deps, ms, premier, nom) => { const k = nom ? 'P:' + nom : String(f).slice(0, 110); let e = T.get(k); if (!e) T.set(k, e = { n: 0, ms: 0, double: 0, msDouble: 0, D: [] }); e.n++; e.ms += ms;
-    if (e.D.some((d) => d.length === deps.length && d.every((x, i) => Object.is(x, deps[i])))) { e.double++; e.msDouble += ms; } else { e.D.unshift(deps.slice()); if (e.D.length > 6) e.D.pop(); } };
-    window.__memosLire = (n = 14) => { const L = [...T.entries()].map(([k, e]) => [k, e]); const tot = L.reduce((s, x) => s + x[1].ms, 0), dbl = L.reduce((s, x) => s + x[1].msDouble, 0); const o = [`total ${Math.round(tot)} ms, refait aux mêmes entrées ${Math.round(dbl)} ms`, ...L.sort((a, b) => b[1].ms - a[1].ms).slice(0, n).map(([k, e]) => `${Math.round(e.ms)} ms ×${e.n} (double ×${e.double} ${Math.round(e.msDouble)} ms) ${k.replace(/\s+/g, ' ')}`)]; T.clear(); return o; }; });
   await ctx.addInitScript(() => {
     try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); } catch (_) {}
     window.__lt = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
@@ -210,15 +208,15 @@ async function unTour(dist, port, W, R, erreurs) {
   const nom = path.basename(dist); await attendreMemoire(); const ctx = await contexte(W); const pg = ctx.pages()[0] || await ctx.newPage();
   pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 160))); pg.on('crash', () => { tuee = true; console.log('    (page tuée faute de mémoire)'); });
   const N = reseau(W); const cdp = await ctx.newCDPSession(pg); await cdp.send('Network.enable'); await cdp.send('Performance.enable', { timeDomain: 'threadTicks' });   // le temps du PROCESSEUR : une machine partagée ne le gonfle pas
-  await ouvrir(pg, port, 'journee'); await calme(pg, 3000, 40000); await attendre(18000);   // le service worker range l'app (15 s)
+  await ouvrir(pg, port, 'journee'); console.log('    design : ' + (await pg.evaluate(() => document.documentElement.getAttribute('data-design')).catch(() => '?'))); await calme(pg, 3000, 40000); await attendre(18000);   // le service worker range l'app (15 s)
   if (!process.env.TOUR) for (const e of TOUR_AVANT) { const r = await borne(toucher(pg, cdp, W, e, 'avant', 0, true).catch((x) => ({ err: String(x.message || x) })), 90000, { err: 'trop long' }); if (tuee) return casse(ctx); if (r.err || r.absent) console.log(`    (séance d'avant : ${e} ${r.absent ? 'absent' : r.err})`); await attendre(2500); }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: N.cpu }); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: N.rtt, downloadThroughput: N.debit, uploadThroughput: N.debit / 2 });
   const prof = async (quoi) => { if (!process.env.PROFIL) return; if (quoi) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); } else { const { profile } = await cdp.send('Profiler.stop'); fs.mkdirSync(process.env.PROFIL, { recursive: true }); fs.writeFileSync(path.join(process.env.PROFIL, `${nom}-${W}-ouverture.cpuprofile`), JSON.stringify(profile)); } };
-  await prof(1); const r0 = await ouvrir(pg, port, 'journee'); if (process.env.PROFIL) await calme(pg, 2000, 20000); await prof(0); if (process.env.SONDE) console.log((await pg.evaluate(() => window.__memosLire(25)).catch(() => [])).map((x) => '        ' + x).join('\n')); if (process.env.ARBRE) console.log(require('./_profil-arbre.cjs').arbre(path.join(process.env.PROFIL, `${nom}-${W}-ouverture.cpuprofile`), path.resolve(dist), +process.env.ARBRE)); console.log(`  ${nom} ${W} retour journee vu ${r0.vu} · copie ${r0.copie ?? '—'} · prêt ${r0.pret}`); await calme(pg, 3000, 40000); await attendre(4000);
+  await prof(1); const r0 = await ouvrir(pg, port, 'journee'); if (process.env.PROFIL) await calme(pg, 2000, 20000); await prof(0); if (process.env.ARBRE) console.log(require('./_profil-arbre.cjs').arbre(path.join(process.env.PROFIL, `${nom}-${W}-ouverture.cpuprofile`), path.resolve(dist), +process.env.ARBRE)); console.log(`  ${nom} ${W} retour journee vu ${r0.vu} · copie ${r0.copie ?? '—'} · prêt ${r0.pret}`); await calme(pg, 3000, 40000); await attendre(4000);
   for (let i = 0; i < TOUR.length; i++) { const r = await borne(toucher(pg, cdp, W, TOUR[i], nom, i).catch((e) => ({ nom: TOUR[i], err: String(e.message || e).slice(0, 120) })), 90000, { nom: TOUR[i], err: 'trop long' });
     if (tuee) return casse(ctx);
     (R[`${W}:tour:${i}:${TOUR[i]}`] = R[`${W}:tour:${i}:${TOUR[i]}`] || []).push(r);
-    console.log(`  ${nom} ${W} ${String(r.nom).padEnd(12)} ${r.absent ? 'ABSENT' : r.err ? 'ÉCHEC ' + r.err : `allumé ${r.allume} · données ${r.donnees} · image ${r.image} · prêt ${r.pret} · pire tâche ${r.pire} · longues ${r.longues} · script ${r.script} · style ${r.style} · page ${r.page} · lectures ${r.lectures}`}`); if (process.env.SONDE) console.log((await pg.evaluate(() => window.__memosLire()).catch(() => [])).map((x) => '        ' + x).join('\n')); }
+    console.log(`  ${nom} ${W} ${String(r.nom).padEnd(12)} ${r.absent ? 'ABSENT' : r.err ? 'ÉCHEC ' + r.err : `allumé ${r.allume} · données ${r.donnees} · image ${r.image} · prêt ${r.pret} · pire tâche ${r.pire} · longues ${r.longues} · script ${r.script} · style ${r.style} · page ${r.page} · lectures ${r.lectures}`}`); }
   if (process.env.EVAL) console.log('  EVAL', await pg.evaluate(process.env.EVAL).catch((e) => String(e)));
   await ctx.close().catch(() => {}); try { fs.rmSync(ctx.__dossier, { recursive: true, force: true }); } catch (_) {}
   return true;

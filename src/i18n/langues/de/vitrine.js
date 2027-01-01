@@ -95,7 +95,7 @@ export default {
   "vtr.cmp.q.essai": "Kann ich es ohne Bankkarte testen?",
   "vtr.cmp.r.essai": "Ja: {n} Tage Test, ohne Karte, einmal pro Konto.",
   "vtr.cmp.q.prix": "Was kostet es?",
-  "vtr.cmp.r.prix": "Kostenlos mit Grenzen, dann {ext} oder {pro} pro Monat. Genaue Preise: Seite Preise.",
+  "vtr.cmp.r.prix": "Kostenlos mit Grenzen, dann {ext}, {pro} oder {ill} pro Monat. Genaue Preise: Seite Preise.",
   "vtr.cmp.q.arret": "Kann ich einfach aufhören?",
   "vtr.cmp.r.arret": "Ja: Kündigung mit wenigen Fingertipps in der App, wirksam zum Ende des bezahlten Zeitraums.",
   "vtr.cmp.q.donnees": "Was passiert mit meinen Daten?",

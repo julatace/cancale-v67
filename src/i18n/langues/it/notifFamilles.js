@@ -30,7 +30,7 @@ export default {
   "notifFam.court.rappels": "La sera, cosa resta da fare.",
   "notifFam.court.comptes": "Un account collegato per la prima volta.",
   "notifFam.court.moderation": "Vinted nasconde un annuncio o limita un account.",
-  "notifFam.court.avis": "Una recensione di 3★ o meno.",
+  "notifFam.court.avis": "Una recensione ricevuta: tutte, o solo quelle negative.",
   "notifFam.court.alertesebay": "Un nuovo annuncio eBay per il tuo avviso.",
   "notifFam.court.communaute": "Un saluto dal tuo gruppo.",
   "notifFam.court.colisdanger": "Un pacco Vinted Go non ritirato.",

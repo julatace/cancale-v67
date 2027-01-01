@@ -129,7 +129,7 @@ async function contexte(b, T, J0, quand) {
     const lk = /[?&]id=like\.([^&]*)/.exec(u); if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(J0.rows.filter((r) => re.test(r.id)).map((r) => projette(r, S))); }
     return j([]);
   });
-  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: require('./_offre-servie.cjs').corpsApi(r2.request().url(), '{}') }));   // (1er janv. 2027) l'offre servie
   return { ctx, pg, errs };
 }
 const aller = async (pg, tab, repere, ms = 1500) => {

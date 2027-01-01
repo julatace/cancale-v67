@@ -817,7 +817,6 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     ve9_ia_epuise: { fr: "{a} sur {b} ce mois", en: "{a} of {b} this month", es: "{a} de {b} este mes", it: "{a} su {b} questo mese", de: "{a} von {b} diesen Monat" },
     or9_plus: { fr: "Autres gestes", en: "More actions", es: "Más acciones", it: "Altre azioni", de: "Weitere Aktionen" },
     ann9_mes: { fr: "Mes annonces", en: "My listings", es: "Mis anuncios", it: "I miei annunci", de: "Meine Anzeigen" },
-    pg9_achats_jamais: { fr: "Achats pas encore lus", en: "Purchases not read yet", es: "Compras aún no leídas", it: "Acquisti non ancora letti", de: "Käufe noch nicht gelesen" },
     ah9_achats: { fr: "Achats chez toi", en: "Bought from you", es: "Compras contigo", it: "Acquisti da te", de: "Käufe bei dir" },
     ah9_total: { fr: "Montant", en: "Amount", es: "Importe", it: "Importo", de: "Betrag" },
     ah9_dernier: { fr: "Dernier", en: "Latest", es: "Último", it: "Ultimo", de: "Letzter" },
@@ -2670,6 +2669,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     tu17b_sous: { fr: 'Au plus {h} gestes par heure', en: 'At most {h} actions per hour', es: 'Como mucho {h} acciones por hora', it: 'Al massimo {h} azioni all’ora', de: 'Höchstens {h} Aktionen pro Stunde' },
     tu17b_proch: { fr: 'prochain vers {h}', en: 'next around {h}', es: 'próxima hacia las {h}', it: 'prossima verso le {h}', de: 'nächste gegen {h}' },
     tu17b_auj: { fr: '{n} gestes aujourd’hui', en: '{n} actions today', es: '{n} acciones hoy', it: '{n} azioni oggi', de: '{n} Aktionen heute' },
+    tu17b_auj_1: { fr: '{n} geste aujourd’hui', en: '{n} action today', es: '{n} acción hoy', it: '{n} azione oggi', de: '{n} Aktion heute' },
     tu17b_tourne: { fr: 'Ce qui tourne', en: 'Running', es: 'En marcha', it: 'Attive', de: 'Läuft' },
     tu17b_eteint: { fr: 'Éteint', en: 'Off', es: 'Apagado', it: 'Spente', de: 'Aus' },
     tu17b_allumer: { fr: 'À allumer', en: 'Ready to turn on', es: 'Para activar', it: 'Da attivare', de: 'Zum Einschalten' },
@@ -2698,7 +2698,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     aide31_titre: { fr: "Une question ?", en: "A question?", es: "¿Una pregunta?", it: "Una domanda?", de: "Eine Frage?" },
     aide31_toutes: { fr: "Toutes les questions", en: "All questions", es: "Todas las preguntas", it: "Tutte le domande", de: "Alle Fragen" },
     pm31_pour: { fr: "Réglé pour {nom}", en: "Set for {nom}", es: "Ajustado para {nom}", it: "Impostato per {nom}", de: "Eingestellt für {nom}" },
-    pm31_tourne: { fr: "Tout tourne", en: "Everything is running", es: "Todo funciona", it: "Tutto è attivo", de: "Alles läuft" },
+    pm31_tourne: { fr: "Rien n’est en pause", en: "Nothing is paused", es: "Nada está en pausa", it: "Niente è in pausa", de: "Nichts ist pausiert" },
     tu17_compte_d: { fr: 'Réglé pour {nom} seulement', en: 'Set for {nom} only', es: 'Ajustado solo para {nom}', it: 'Impostato solo per {nom}', de: 'Nur für {nom} eingestellt' },
     tu17_v_gestes: { fr: 'gestes / h', en: 'actions / h', es: 'acciones / h', it: 'azioni / h', de: 'Aktionen / Std.' },
     tu17_v_exclus: { fr: 'exclus', en: 'excluded', es: 'excluidos', it: 'esclusi', de: 'ausgeschlossen' },
@@ -2726,6 +2726,8 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     acx_t_msgEvaluation: { fr: 'Demander une évaluation', en: 'Ask for a review', es: 'Pedir una valoración', it: 'Chiedere una valutazione', de: 'Um eine Bewertung bitten' },
     acx_c_msgEvaluation: { fr: 'Un petit mot après la livraison', en: 'A short note after delivery', es: 'Una nota tras la entrega', it: 'Due parole dopo la consegna', de: 'Ein kurzer Gruß nach der Lieferung' },
     acx_t_eval5: { fr: 'Évaluer l’acheteur', en: 'Review the buyer', es: 'Valorar al comprador', it: 'Valutare l’acquirente', de: 'Käufer bewerten' },
+    acx_c_msgFinalise: { fr: 'Un merci quand l’argent est reçu', en: 'A thank-you once the money is in', es: 'Un gracias cuando llega el dinero', it: 'Un grazie quando arriva il denaro', de: 'Ein Danke, wenn das Geld da ist' },
+    acx_c_msgRelais: { fr: 'Quand son colis l’attend', en: 'When the parcel is waiting', es: 'Cuando el paquete le espera', it: 'Quando il pacco è in attesa', de: 'Wenn das Paket bereitliegt' },
     acx_c_eval5: { fr: '5 étoiles quand tout s’est bien passé', en: '5 stars when all went well', es: '5 estrellas si todo fue bien', it: '5 stelle quando è andato tutto bene', de: '5 Sterne, wenn alles gut lief' },
     acx_regler: { fr: 'Régler', en: 'Adjust', es: 'Ajustar', it: 'Regola', de: 'Einstellen' },
     acx_fait_jour: { fr: 'Fait aujourd’hui : {n}', en: 'Done today: {n}', es: 'Hecho hoy: {n}', it: 'Fatto oggi: {n}', de: 'Heute erledigt: {n}' },
@@ -2737,7 +2739,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     acx_rr_n: { fr: '{n} réponses prêtes', en: '{n} replies ready', es: '{n} respuestas listas', it: '{n} risposte pronte', de: '{n} Antworten bereit' },
     acx_rr_aucune: { fr: 'Aucune réponse', en: 'No replies yet', es: 'Ninguna respuesta', it: 'Nessuna risposta', de: 'Noch keine Antwort' },
     par6_compte: { fr: 'Ce compte', en: 'This account', es: 'Esta cuenta', it: 'Questo account', de: 'Dieses Konto' },
-    par6_extension: { fr: "L'extension", en: 'The extension', es: 'La extensión', it: "L'estensione", de: 'Die Erweiterung' },
+    par6_extension: { fr: 'L’extension', en: 'The extension', es: 'La extensión', it: 'L’estensione', de: 'Die Erweiterung' },
     par6_affichage: { fr: 'Affichage', en: 'Display', es: 'Visualización', it: 'Visualizzazione', de: 'Anzeige' },
     s_tous: { fr: "Toutes", en: "All", es: "Todos", it: "Tutti", de: "Alle" },
     s_en_vente: { fr: "En vente", en: "For sale", es: "En venta", it: "In vendita", de: "Zum Verkauf" },
@@ -3321,6 +3323,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     cmd_pq_pas_de_bordereau: { fr: "Pas de bordereau", en: "No label", es: "Sin etiqueta", it: "Nessuna etichetta", de: "Kein Etikett" },
     cmd_pq_deja_pret: { fr: "Déjà prêt", en: "Already ready", es: "Ya listo", it: "Già pronto", de: "Schon bereit" },
     v9_f_problemes: { fr: "À vérifier", en: "To check", es: "Por verificar", it: "Da verificare", de: "Zu prüfen" },
+    v9_f_autres: { fr: "État pas lu", en: "Status not read", es: "Estado no leído", it: "Stato non letto", de: "Status nicht gelesen" },
     v9_f_terminees: { fr: "Terminées", en: "Finished", es: "Terminados", it: "Concluse", de: "Abgeschlossen" },
     v9_tout: { fr: "Tout sélectionner (commandes montrées)", en: "Select all (orders shown)", es: "Seleccionar todo (pedidos mostrados)", it: "Seleziona tutto (ordini mostrati)", de: "Alle auswählen (angezeigte Bestellungen)" },
     v9_choisir: { fr: "Choisir la commande {t}", en: "Select order {t}", es: "Elegir el pedido {t}", it: "Scegli l'ordine {t}", de: "Bestellung {t} wählen" },
@@ -5660,6 +5663,9 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     mz_rien_a_faire: { fr: "Rien à faire pour l’instant", en: "Nothing to do for now", es: "Nada por hacer por ahora", it: "Niente da fare per ora", de: "Im Moment nichts zu tun" },
     mz_aucune_vente: { fr: "Aucune vente lue", en: "No sale read", es: "Ninguna venta leída", it: "Nessuna vendita letta", de: "Kein Verkauf gelesen" },
     mz_benefice: { fr: "Bénéfice, 30 jours", en: "Profit, 30 days", es: "Beneficio, 30 días", it: "Utile, 30 giorni", de: "Gewinn, 30 Tage" },
+    mz_manque: { fr: 'Pas encore lu, ouvre pour lire', en: 'Not read yet, open to read', es: 'Aún sin leer, ábrelo para leerlo', it: 'Non ancora letto, apri per leggere', de: 'Noch nicht gelesen, zum Lesen öffnen' },
+    mz_relier: { fr: 'Relier', en: 'Link', es: 'Vincular', it: 'Collega', de: 'Verknüpfen' },
+    mz_benefice_sans: { fr: "Aucun prix d’achat connu", en: "No cost price known", es: "Ningún precio de compra conocido", it: "Nessun prezzo d’acquisto noto", de: "Kein Einkaufspreis bekannt" },
     mz_benefice_sur: { fr: "Avant cotisations, {n} ventes sur {m} avec prix d’achat", en: "Before contributions, {n} of {m} sales with a cost price", es: "Antes de cotizaciones, {n} de {m} ventas con precio de compra", it: "Prima dei contributi, {n} vendite su {m} con prezzo d’acquisto", de: "Vor Abgaben, {n} von {m} Verkäufen mit Einkaufspreis" },
     mz_stock: { fr: "Stock et numéros", en: "Stock and numbers", es: "Stock y números", it: "Magazzino e numeri", de: "Bestand und Nummern" },
     mz_stock_sous: { fr: "numérotés sur {m} en vente", en: "numbered out of {m} for sale", es: "numerados de {m} en venta", it: "numerati su {m} in vendita", de: "nummeriert von {m} im Verkauf" },
@@ -6014,6 +6020,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     of_l_favori: { fr: "Messages aux favoris restants ce mois : —", en: "Favourite messages left this month: —", es: "Mensajes a favoritos restantes este mes: —", it: "Messaggi ai preferiti rimasti questo mese: —", de: "Favoriten-Nachrichten übrig diesen Monat: —" },
     of_l_offre: { fr: "Offres auto restantes aujourd’hui : —", en: "Auto offers left today: —", es: "Ofertas automáticas restantes hoy: —", it: "Offerte automatiche rimaste oggi: —", de: "Automatische Angebote übrig heute: —" },
     of_repart: { fr: "Repart le {d}", en: "Resets on {d}", es: "Se renueva el {d}", it: "Riparte il {d}", de: "Wieder ab {d}" },
+    of12_pas_su: { fr: "Ton offre n’a pas été lue", en: "Your plan was not read", es: "Tu plan no se ha leído", it: "Il tuo piano non è stato letto", de: "Dein Tarif wurde nicht gelesen" },
     of_pas_su: { fr: "Offre pas lue : réessaie dans un moment", en: "Plan not read: try again in a moment", es: "Plan no leído: inténtalo en un momento", it: "Piano non letto: riprova tra poco", de: "Tarif nicht gelesen: versuch es gleich nochmal" },
     of_pas_relu: { fr: "Compteurs pas relus : réessaie dans un moment", en: "Counters not read: try again in a moment", es: "Contadores no leídos: inténtalo en un momento", it: "Contatori non letti: riprova tra poco", de: "Zähler nicht gelesen: versuch es gleich nochmal" },
     of_site: { fr: "Leboncoin et Vestiaire : bientôt", en: "Leboncoin and Vestiaire: coming soon", es: "Leboncoin y Vestiaire: pronto", it: "Leboncoin e Vestiaire: in arrivo", de: "Leboncoin und Vestiaire: bald" },
@@ -6801,9 +6808,11 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     return `<style data-pm-css>${PM_CSS}</style><section class="pm7-g" data-prix-mini="${l.length}"><h4>${esc(T('pm_titre'))}</h4><p class="note5">${esc(T('pm_note'))}</p>${rang}</section>`;
   }
   // Les champs tapés et « Passer » ⇒ l'état (sans redessiner) ; `apres` est rappelé pour un « Passer ».
-  function prixMiniLier(R, etat, apres) {
-    R.querySelectorAll('[data-pm-champ]').forEach((c) => c.addEventListener('input', () => { const k = c.getAttribute('data-pm-champ'); etat[k] = Object.assign({}, etat[k] || {}, { v: c.value }); }));
-    R.querySelectorAll('[data-pm-passer]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-pm-passer'); const e = etat[k] || {}; etat[k] = Object.assign({}, e, { passe: !e.passe }); if (apres) apres(); }));
+  // `hors` : la partie qui appartient à un autre (la feuille d'un geste n'est pas au dépôt) — branché deux fois, « Passer » basculait puis revenait.
+  function prixMiniLier(R, etat, apres, hors) {
+    const miens = (q) => Array.from(R.querySelectorAll(q)).filter((x) => !(hors && x.closest(hors)));
+    miens('[data-pm-champ]').forEach((c) => c.addEventListener('input', () => { const k = c.getAttribute('data-pm-champ'); etat[k] = Object.assign({}, etat[k] || {}, { v: c.value }); }));
+    miens('[data-pm-passer]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-pm-passer'); const e = etat[k] || {}; etat[k] = Object.assign({}, e, { passe: !e.passe }); if (apres) apres(); }));
   }
   // Ce qui part au fond : une réponse par article NON passé et rempli (vide ⇒ rien, comme « Passer »).
   function prixMiniReponses(articles, props, etat) {

@@ -42,6 +42,8 @@ export default {
   "loupe.num.range": "Guardado: {lieu}",
   "loupe.num.unMeuble": "un mueble",
   "loupe.num.toutSur": "Todo sobre el n.º {k}",
+  "loupe.num.cherche": "Busco el n.º {k}…",
+  "loupe.num.chercheAutre": "Buscando…",
   "loupe.num.ancienNumero": "Un número antiguo (de antes del reinicio): solo designa el historial.",
   "loupe.num.servi": "Este número ya se usó, pero ninguna ficha lo lleva hoy.",
   "loupe.num.jamaisServi": "El n.º {k} nunca se ha usado.",

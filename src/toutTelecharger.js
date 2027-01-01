@@ -62,7 +62,7 @@ const numDe = (f) => (estObjet(f) && f.numero != null && String(f.numero).trim()
 // { ok:false, raison } — jamais un fichier qui aurait l'air complet sans l'être.
 export function assemblerTout({ fichiers, maintenant = Date.now() }) {
   if (!Array.isArray(fichiers)) return { ok: false, raison: 'forme' };
-  const lignes = [], resumes = [];
+  const lignes = [], resumes = [], suites = {};
   let compte = null, lisezmoi = '';
   try {
     for (const f of fichiers) {
@@ -70,11 +70,13 @@ export function assemblerTout({ fichiers, maintenant = Date.now() }) {
       if (/^donnees\/.+\.json$/.test(nom)) { const o = lireJSON(f.texte); if (!o) return { ok: false, raison: 'forme' }; lignes.push({ id: o.id, modifie: o.modifie || null, donnees: o.donnees }); }
       else if (/^resumes\/.+\.json$/.test(nom)) { const l = lireJSON(f.texte); if (!Array.isArray(l)) return { ok: false, raison: 'forme' }; resumes.push(...l); }
       else if (nom === 'compte.json') { compte = lireJSON(f.texte); if (!compte) return { ok: false, raison: 'forme' }; }
+      else if (/^suite\/.+-\d+\.json$/.test(nom)) { const l = lireJSON(f.texte); if (!Array.isArray(l)) return { ok: false, raison: 'forme' }; const k = nom.slice(6).replace(/-\d+\.json$/, ''); suites[k] = (suites[k] || []).concat(l); }   // (31 déc.) la suite des listes de plus de 1 000 lignes
       else if (nom === 'LISEZMOI.txt') lisezmoi = String(f.texte || '');
       else if (/^pieces\//.test(nom)) return { ok: false, raison: 'pieces' };   // demandé sans pièces : un PDF ici est une erreur
     }
   } catch (_) { return { ok: false, raison: 'forme' }; }
   if (!compte) return { ok: false, raison: 'incomplet' };   // la page « compte » est la DERNIÈRE : sans elle, l'export n'est pas fini
+  if (Object.keys(suites).length) compte = { ...compte, suite: suites };
   return { ok: true, fichier: { format: FORMAT_TOUT, version: VERSION_TOUT, exporte_le: new Date(maintenant).toISOString(), a_lire: aLire(), sans_pdf: sansPdf(), lisezmoi, compte, lignes, resumes } };
 }
 export const nomTout = (maintenant = Date.now()) => 'VRM-tout-' + jourParis(maintenant) + '.json';

@@ -60,7 +60,9 @@ export const PLAFOND_TOUCHEE_MS = 4000;   // il a touché la copie : au bout de 
 export const PLAFOND_LECTURE_MS = 600;
 // Derrière une copie, les photos du premier écran retiennent l'écran vrai au plus ce temps (une photo lente, coupée ou en échec
 // ne le retient jamais jusqu'au plafond de 6 s).
-export const PLAFOND_PHOTOS_MS = 900;
+// (1er janv. 2027) 150 ms, 900 avant : la structure, les textes et les boutons suffisent — la copie, inerte, restait devant un écran vrai déjà prêt (Annonces).
+// Une photo déjà sur l'appareil est là dans ce temps ; les autres gardent leur place et se posent ensuite, sans rien déplacer.
+export const PLAFOND_PHOTOS_MS = 150;
 // Pendant ce temps, l'écran de démarrage s'efface : c'est le SQUELETTE de l'écran (sa forme) qui tient la place, pas le logo
 // (ses données sont là, seule sa première vue se complète) — l'ouverture ne s'allonge pas derrière le logo.
 // (29 nov., vitesse-4) Ce que la coque lit elle-même et que l'écran vrai, derrière sa copie, attend avant d'être MONTÉ.

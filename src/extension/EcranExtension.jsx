@@ -18,7 +18,8 @@ import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
 import React from 'react';
 import { tr, heure as heureLoc, dateRelative, date as dateLangue } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Bouton, Attente, poserIcone, iconePosee } from '../natif/index.js';
-import { avecReprise, avecToutArrete } from '../discretion.js';
+import { avecReprise } from '../discretion.js';
+import { poserArretTout } from '../useArretTout.jsx';
 import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., brancher-vrm) les lectures, partagées avec « Mes comptes »
 import { TeteBrancher, ChecklistBrancher, FeuilleOrdinateur, detailsBrancher, URLS_SITES } from '../brancher/Brancher.jsx';
 import { installerExtensionIci, pageExtensionsIci } from '../navigateurExtension.js';
@@ -212,7 +213,7 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
   }, [tetePosee, lectureTete]);
 
   const reprendre = (uid) => ecrire(avecReprise(brut && typeof brut === 'object' ? brut : {}, uid));
-  const reprendreTout = () => { ecrire(avecToutArrete(brut && typeof brut === 'object' ? brut : {}, false, Date.now())); try { vmrCmd({ cmd: 'toutArreter', on: false }); } catch (_) {} };
+  const reprendreTout = () => { poserArretTout(false); };
   const inst = installerExtensionIci();
   // LE geste d'un bouton (verdict ou étape) : chacun mène là où l'ancienne page menait — rien de neuf n'est écrit.
   const ouvrir = (u) => { try { window.open(u, '_blank', 'noopener'); } catch (_) {} };

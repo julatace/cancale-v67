@@ -124,7 +124,7 @@ export default {
   "partenaires.copierCode": "Code kopieren",
   "partenaires.codeCreateur.champ": "Creator-Code",
   "partenaires.codeCreateur.exemple": "z. B. LEO",
-  "partenaires.codeCreateur.ouvrir": "Ich habe einen Creator-Code",
+  "partenaires.codeCreateur.ouvrir": "Ich habe einen Code",
   "partenaires.codeCreateur.refus": "Dieser Creator-Code wurde nicht angenommen. Leere das Feld, um weiterzumachen.",
   "partenaires.connect.pret": "Empfangskonto bereit",
   "partenaires.connect.aFinir": "Empfangskonto fertigstellen",

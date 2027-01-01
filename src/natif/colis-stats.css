@@ -3,8 +3,9 @@
    Arrivés = `--gx-3` (teal), retirés = `--gx-4` (bleu nuit) : la paire de la palette vérifiée (daltonisme, contraste, clair et nuit). */
 
 /* ── L'entrée, en tête de « Retirés » ── */
+/* (1er janv.) Statistiques pas encore ouverte ⇒ ses couleurs `--gx-*` n'existent pas : celles du thème, jamais du blanc en nuit. */
 html body .cst-entree { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); min-height: 60px; margin: 4px 16px 14px; padding: 10px 14px;
-  border: 1px solid var(--gx-bord, #DCDCE0); border-radius: 12px; background: var(--gx-carte, #fff); color: var(--gx-encre, #111113); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  border: 1px solid var(--gx-bord, var(--n-bord, #DCDCE0)); border-radius: 12px; background: var(--gx-carte, var(--n-carte, #fff)); color: var(--gx-encre, var(--n-encre, #111113)); cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: transform 90ms ease, box-shadow 160ms ease; }
 html body .cst-entree:hover { box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 6px 18px rgb(0 0 0 / .06); }
 html body .cst-entree:active { transform: scale(.985); }
@@ -12,8 +13,8 @@ html body .cst-entree:focus-visible { outline: 2px solid var(--vrm-vif); outline
 html body .cst-entree-ic { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: var(--vrm-vif-fond); color: var(--vrm-vif); }
 html body .cst-entree-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 html body .cst-entree-t b { font: 600 15px/20px var(--n-police); }
-html body .cst-entree-t span { font: 400 13px/18px var(--n-police); color: var(--gx-second, #55585E); }
-html body .cst-entree-ch { flex: none; color: var(--gx-second, #55585E); }
+html body .cst-entree-t span { font: 400 13px/18px var(--n-police); color: var(--gx-second, var(--n-encre-2, #55585E)); }
+html body .cst-entree-ch { flex: none; color: var(--gx-second, var(--n-encre-2, #55585E)); }
 
 /* ── La feuille ── (chaque contrôle porte SA classe : le pont de src/coque-native.css renvoie un contrôle SANS classe d'une
    feuille native à ses couches, `all: revert-layer`) */

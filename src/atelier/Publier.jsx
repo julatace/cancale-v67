@@ -14,6 +14,7 @@
 //    blocage dit SON geste (« Catégorie à choisir · Choisir ») ; « Terminer plus tard » ferme, tout reste (la fiche garde
 //    `atelierPub`, la file garde ses tâches) et se reprend depuis l'article (« En attente »).
 import React from 'react';
+import { FermeAuRetourUi } from '../ui/retour.jsx';   // (1er janv.) le « retour » et le glisser la ferment aussi
 import { tr } from '../i18n/index.js';
 import { estIOS } from '../navigateurExtension.js';
 // (15 déc.) Julien : « l’extension sur iPhone ne permet pas de publier » ⇒ sur iPhone, jamais « le robot te demandera » : « depuis l’ordinateur ».
@@ -229,6 +230,9 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
       const qs = (S.questions || []).filter((q) => q.raison !== 'marques-vc-pas-lues');
       return S.etat === 'pret' || !qs.length ? null : { code: 'choisir', champs: qs.map((q) => q.champ), questions: qs };
     }
+    // (1er janv. 2027) eBay sans catégorie : « Catégorie à choisir » se dit AVANT (Vérifier affichait « Prêt », puis « Publier » la
+    // réclamait). La même lecture que `lancerEbay` : la fiche d'abord, sinon SA réponse d'ici.
+    if (site === 'ebay' && !(ebay && ebay.etat === 'en-ligne')) { const c = f && f.sites && f.sites.ebay && f.sites.ebay.categorie; if (!(c && c.id) && !((f || {}).atelierPub || {}).ebayCat) return { code: 'choisir', champs: ['categorie'] }; }
     return null;
   };
   const avants = pub.avant || {};   // retenus lors du dernier « Publier » (relus de la fiche)
@@ -332,7 +336,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
   // SA réponse dans la feuille « Choisir » : un champ de la fiche, ou une réponse à une question d'un site.
   const repondre = async (site, champ, valeur, sorte) => {
     setChoisir(null);
-    if (sorte === 'ebay') { ecrirePub({ ebayCat: valeur }); lancerEbay(); return; }
+    if (sorte === 'ebay') { ecrirePub({ ebayCat: valeur }); await relancer('ebay'); return; }
     if (sorte === 'fiche') { M.modifierArticleEnAttente(ficheId, champ === 'couleurs' ? { couleurs: [valeur] } : { [champ]: valeur }); maj(); }
     else {
       const rp = { ...((((M.load('vrm_fiches_neuves', {}) || {})[ficheId] || {}).atelierPub || {}).reponses || {}) }; rp[site] = { ...(rp[site] || {}), [champ]: String(valeur) };
@@ -458,7 +462,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
   const catAutre = (site) => {
     const c = fs0[site] && fs0[site].categorie;
     if (c && Array.isArray(c.noms)) return { m: 'fiche', valeur: cheminTexte(c, ' › ') };
-    if (site === 'ebay') return { m: 'manque', valeur: '' };
+    if (site === 'ebay') { const c0 = pub.ebayCat; return c0 && c0.id ? { m: 'fiche', valeur: c0.nom || String(c0.id) } : { m: 'manque', valeur: '' }; }
     const d = depuisVinted(fiche.catalogId);   // la table de VRM, par l'IDENTIFIANT de Vinted (jamais le titre)
     return d && d.cle ? { m: 'verifier', valeur: lisibleCle(d.cle) } : { m: 'manque', valeur: '' };
   };
@@ -564,7 +568,9 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
     onChoisir={(t) => { if (t) poserFiche({ taille: t }); setOuvre(''); }} onFermer={() => setOuvre('')}/> : null;
   const feuilleArbre = ouvre === 'arbre-vinted' ? <FeuilleArbre site="vinted" etat={arbreV} choisi={catV.choix} onFermer={() => setOuvre('')} onReessayer={relireArbreV}
     onChoisir={(id) => { const c = arbreVLu ? choixFeuille(arbreVLu, id, arbreV.at) : null; const vd = vintedDepuisChoix(c); if (vd) poserFiche({ categorie: vd.categorie, catalogId: vd.catalogId }); setOuvre(''); }}/> : null;
-  const feuilleSite = ouvre.startsWith('site:') ? <FeuilleSite M={M} site={ouvre.slice(5)} s={fs0[ouvre.slice(5)] || null}
+  // (1er janv. 2027) L'article va avec la feuille : la catégorie lui est PROPOSÉE (SON toucher la pose), comme dans sa fiche.
+  const articleFs = { titre: fiche.titre || [fiche.marque, fiche.modele].filter(Boolean).join(' '), marque: fiche.marque, modele: fiche.modele, description: fiche.description, taille: fiche.taille, etat: fiche.etat, photo: (fiche.photosOrigine && fiche.photosOrigine[0]) || '' };
+  const feuilleSite = ouvre.startsWith('site:') ? <FeuilleSite M={M} article={articleFs} site={ouvre.slice(5)} s={fs0[ouvre.slice(5)] || null}
     onChanger={(part) => poserFiche({ sites: { ...fs0, [ouvre.slice(5)]: part } })} onFermer={() => setOuvre('')}/> : null;
 
   if (vue !== 'publication') {
@@ -720,6 +726,7 @@ function FeuilleChoisir({ choisir, fiche, ebayCats, onFermer, onRepondre }) {
   } else corps = <p className="atv-note">{tr('atvp.surLeSite', { site: NOMS[site] })}</p>;
   return (
     <div className="atv-feuille-couche" data-atvp-feuille={site + ':' + champ}>
+      <FermeAuRetourUi fermer={onFermer}/>
       <div className="atv-voile" onClick={onFermer} aria-hidden="true"/>
       <div className="atv-feuille" role="dialog" aria-modal="true" aria-label={tr('atvp.choisirTitre', { champ: nomChamp(champ) })}>
         <span className="atv-poignee" aria-hidden="true"/>

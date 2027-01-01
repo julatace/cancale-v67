@@ -69,4 +69,6 @@ export default {
   "va.a.tout": "Anzeigen, Verkäufe und Einkäufe kommen an",
   "va.e.ebay": "Verbinde dein eBay-Konto",
   "va.s.ebay": "Über die offizielle eBay-Anmeldung",
+  "pays.moment.titre": "Wo meldest du deine Verkäufe?",
+  "pays.moment.ligne": "VRM passt die Berechnung deinem Land an.",
 };

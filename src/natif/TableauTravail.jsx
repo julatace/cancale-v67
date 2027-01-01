@@ -46,6 +46,7 @@ import { Bouton } from './Bouton.jsx';
 import { Puce } from './Puce.jsx';
 import { Feuille } from './Feuille.jsx';
 import { Vide } from './Vide.jsx';
+import { AttenteListe } from './panneau/AttenteListe.jsx';
 import { Attente } from './Attente.jsx';
 import { useOrdinateur } from './Coque.jsx';
 import { cx } from './outils.js';
@@ -816,7 +817,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const corps = lignes === undefined ? (ordinateur && vue === 'grille' && carteGrille && carteCorps
       ? <GrilleInventaire items={undefined} attente={12} corps={carteCorps} min={200} gap={16} className="n-tt-grille-ecran" attrs={{ 'data-tt-grille': '' }}/>
       : baseKOTT ? <p className="n-tt-pas-su" data-tt-pas-su="base"><b aria-hidden="true">—</b>{' '}{tr('ee.liste.pasLue')}</p>   /* (17 déc., audit F2) rien n'arrivera */
-      : <Attente forme="rangees" n={6} vignette={ordinateur ? 0 : 56} titre/>)
+      : ordinateur && tetiere ? <AttenteListe tete={false} photos={vue === 'grille'}/> : <Attente forme="rangees" n={6} vignette={ordinateur ? 0 : 56} titre/>)
     : lignes === null ? <Vide icone={ic('cloudOff', 40)} phrase={pasSu || tr('tableau.pasSu')} action={actionPasSu}/>
     // (16 déc., onboarding) AUCUNE ligne du tout : ce n'est pas la recherche ni le filtre (les statuts cochés par défaut
     // faisaient dire « Rien ne correspond à ta recherche ou à ton filtre » à un compte neuf). La phrase du tableau vide.

@@ -23,6 +23,7 @@ export function calculsDansOffreApp(x) {
   const e = etatAbonnement(x);
   if (e.etat === 'proprietaire') return { etat: 'oui', raison: null };
   if (x.droits && typeof x.droits === 'object' && typeof x.droits.calculs === 'boolean') return x.droits.calculs ? { etat: 'oui', raison: null } : { etat: 'non', raison: 'offre' };
+  if (!('plan' in x) && typeof x.sommes === 'boolean') return x.sommes ? { etat: 'oui', raison: null } : { etat: 'non', raison: 'offre' };   // (1er janv.) hors ligne : la dernière offre lue (src/porteHorsLigne.js)
   if (!('plan' in x)) return { etat: 'pas-su', raison: 'pas-lu' };
   const plan = typeof x.plan === 'string' ? x.plan : null;
   return calculsOuverts(plan) ? { etat: 'oui', raison: null } : { etat: 'non', raison: 'offre' };

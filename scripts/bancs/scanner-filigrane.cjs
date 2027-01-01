@@ -150,8 +150,10 @@ async function scanner(pg, liste, { capLecture = '' } = {}) {
       // E — l'entrée, rendue et visible.
       if (tel) { await pg.waitForSelector('[data-menu-choix="scanner"]', { state: 'visible', timeout: 20000 }).catch(() => {}); await pg.tap('[data-menu-choix="scanner"]').catch(() => {}); await pg.waitForTimeout(500); }   // (31 déc.) une tuile « Scanner », deux scanners
       const ent = await pg.waitForSelector('[data-fgs-menu]', { state: 'visible', timeout: 20000 }).then(() => true, () => false);
-      const boite = ent ? await pg.evaluate(() => { const r = document.querySelector('[data-fgs-menu]').getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), txt: document.querySelector('[data-fgs-menu]').innerText.trim() }; }) : null;
-      dire(ent && boite && boite.h >= 44, `${v} · E l'entrée « Scanner photo » est rendue, visible, ≥ 44 px (${tel ? 'Menu « Plus » › Outils' : 'colonne › Outils'})`, boite);
+      const boite = ent ? await pg.evaluate(() => { const r = document.querySelector('[data-fgs-menu]').getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width), txt: document.querySelector('[data-fgs-menu]').innerText.trim(), voisines: [...document.querySelectorAll('.n-laterale-groupe:not([data-n-rangee]) > .n-laterale-entree')].filter((x) => x.getClientRects().length).map((x) => Math.round(x.getBoundingClientRect().height)) }; }) : null;
+      // (1er janv.) À l'ordinateur, la colonne suit le dessin du panneau de l'extension (31 déc., src/natif/panneau/) : des entrées de 32 px à la SOURIS,
+      // toutes de la même hauteur. Au doigt, 44 px restent exigés (CLAUDE.md §7).
+      dire(ent && boite && (tel ? boite.h >= 44 : boite.h >= 32 && boite.voisines.length > 3 && boite.voisines.every((h) => h === boite.h)), `${v} · E l'entrée « Scanner photo » est rendue, visible, ${tel ? '≥ 44 px (Menu « Plus » › Outils)' : '≥ 32 px et de la hauteur de ses voisines (colonne › Outils)'}`, boite);
       if (ent) await cap(pg, `${W}-sombre-entree`);
       if (!ent) { await o.ctx.close().catch(() => {}); continue; }
       if (tel) await pg.tap('[data-fgs-menu]'); else await pg.click('[data-fgs-menu]');

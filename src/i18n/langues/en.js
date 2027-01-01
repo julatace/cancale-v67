@@ -206,6 +206,7 @@ import ecran_styleClarte from './en/styleClarte.js';
 import ecran_coqueRevue from './en/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
 import ecran_panneau from './en/panneau.js';
 import ecran_moinsTexte from './en/moinsTexte.js';
+import ecran_reglagesV20 from './en/reglagesV20.js';
 import ecran_revueUx from './en/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './en/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './en/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -581,15 +582,15 @@ export default {
   "oa.plafond.proche": "{n}/{max} this hour: slow down your clicks.",
   "oa.pause": { one: "Vinted asked to slow down: nothing goes out for {n} min.", other: "Vinted asked to slow down: nothing goes out for {n} min." },
   "oa.calme": "Vinted slowed you down at {heure}. A quiet day is advised.",
-  "oa.toutArreter": "Stop everything",
+  "oa.toutArreter": "Stop offers and favourites",
   "oa.annuler": "Cancel",
-  "oa.arret.titre": "Stop everything?",
+  "oa.arret.titre": "Stop offers and favourites?",
   "oa.arret.desc": "Automatic offers off. Automatic messages to favourites stopped on all your Vinted accounts.\n\nNothing else changes. Turn it back on any time.",
   "oa.arret.ko": "Not confirmed: {noms}. Try again.",
   "oa.arret.ok": "Stopped at {heure}.",
   "oa.arret.quoi": "Auto offers and favourites, at once.",
   "oa.arret.toastKo": { one: "Auto offers off · favourites: {n} account not confirmed", other: "Auto offers off · favourites: {n} accounts not confirmed" },
-  "oa.arret.toastOk": "Everything is stopped",
+  "oa.arret.toastOk": "Auto offers and favourites stopped",
   "oa.attente.titre": "Pending offers",
   "oa.attente.siAllume": "If you turn it on",
   "oa.attente.lecture": "Reading offers…",
@@ -894,8 +895,6 @@ export default {
   "reglages.mdp.codeDemande": "A code received by email is required. Tap “Get the code”.",
   "reglages.mdp.renvoyer": "Resend code",
   "reglages.mdp.renvoyerDans": "Resend in {n} s",
-  "auth.champ.prenom": "First name",
-  "auth.champ.prenomPlaceholder": "Your first name",
   "auth.confirmer.apres": " with an emailed code.",
   "auth.confirmer.avant": "Then, ",
   "auth.confirmer.gras": "confirm your address",
@@ -926,6 +925,7 @@ export default {
   "auth.err.mdpDoubleVerif": "Your account has two-step verification: request the “Forgot password” email again and open it, it will ask for your code.",
   "auth.err.demande": "The request couldn’t be confirmed. Try again in a moment.",
   "auth.err.email": "Enter your email.",
+  "auth.err.emailForme": "This email address is incomplete.",
   "auth.err.envoiLien": "Sending the link isn’t confirmed. Try again in a few minutes; if you already got an email, use the most recent link.",
   "auth.err.melange": "Mix letters and numbers — this password protects your accounting.",
   "auth.err.long": "Password too long: 72 characters at most.",
@@ -1280,6 +1280,7 @@ export default {
   "securite.phrase.repos": "Resting until {heure} · nothing automatic at night",
   "securite.phrase.calme": "Quiet day · nothing automatic today",
   "securite.phrase.rodage": "New account · VRM goes gently ({n}/h at most)",
+  "securite.rienDit": "— · the extension has not reported yet",
   "securite.phrase.ok": "Calm · {n} VRM actions today",
   "securite.phrase.okPlafond": "Calm · {n}/{max} VRM actions today",
   "securite.phrase.okPasSu": "Calm",
@@ -1660,6 +1661,7 @@ export default {
   "sante.etat.forme": "Healthy",
   "sante.etat.surveiller": "Watch",
   "sante.etat.passu": "Not enough data",
+  "sante.rienLu": "— · nothing read on this account",
   "sante.lus": "{n} of {sur} points read · none past its threshold",
   "sante.voir": "View",
   "sante.vu.titre": "Seen on Vinted",
@@ -2858,6 +2860,7 @@ export default {
   ...ecran_coqueRevue,
   ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,

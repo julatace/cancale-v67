@@ -78,7 +78,7 @@
 .vrm-plan-offres .vrm-plan-pf-logos .vrm-plan-pf-choix[data-coche] { background: var(--n-carte, transparent); color: inherit; border-color: var(--n-encre, #16181D); box-shadow: 0 0 0 1px var(--n-encre, #16181D); }
 
 /* (20 déc., vitrine) La valeur d'abord : une phrase, trois atouts, puis la phrase de l'essai. Largeur de lecture : 560 px. */
-.vrm-vitrine { max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
+.vrm-vitrine { max-width: 1120px; display: flex; flex-direction: column; gap: 14px; }
 /* La vitrine se pose sur la page : jamais la carte des Paramètres autour (carte dans la carte, liste rétrécie à 390).
    Dans la couche `vrm-v3` : une règle !important de la v4 (couche) passe sinon devant toute règle hors couche. */
 @layer vrm-v3 { html:root:root:root:root body .vrm-set-carte.vrm-set-carte:has(> [data-onglet-abonnement] > .vrm-vitrine) {

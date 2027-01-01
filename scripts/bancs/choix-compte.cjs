@@ -240,7 +240,7 @@ async function partieB(nav, viewport, tactile, sombre) {
           // la feuille Filtres (`data-af-comptes`, src/natif/ecrans/AnnoncesFacettes.jsx). Même garantie, jugée sur elles : montrées et
           // touchables, chaque compte une fois, aucun titre en adresse e-mail, et le toucher CHOISIT le compte (aria-pressed).
           if (ecran === 'annonces' && w < 600) {
-            const PUCES = '[data-af-comptes] button.n-af-puce';
+            const PUCES = '[data-af-comptes] button[data-af-compte]';
             const lireP = () => pg.evaluate((s) => [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length && getComputedStyle(x).visibility === 'visible' && !x.closest('[inert], [hidden]'))
               .map((x) => ({ t: ((x.querySelector('.n-af-puce-t') || x).childNodes[0] || {}).textContent || '', on: x.getAttribute('aria-pressed') })), PUCES);
             const attP = (ms) => pg.waitForFunction((s) => [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length).length >= 2, PUCES, { timeout: ms }).then(() => true).catch(() => false);

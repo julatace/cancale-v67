@@ -104,7 +104,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
     const P = await imp('src/prixAchatRecu.js');
     dit(typeof P.recuSigneVinted === 'function' && !P.recuSigneVinted({ expediteur: 'transfert' }) && !P.recuSigneVinted({ expediteur: 'domaine' }) && P.recuSigneVinted({ expediteur: 'authentifie' }),
       'D17 pose AUTOMATIQUE : « transfert » forgé et From Vinted sans DKIM refusés, seul « authentifie » / « relais » pose');
-    dit(/const ventilationSure = \(tx\) => \{ const r = indexRecusAchat\.get\(String\(tx\)\); return r && !recuSigneVinted\(r\) \? null/.test(CPT), 'D17b l’effet de pose lit la règle signée');
+    dit(/const ventilationSure = \(tx\) => \{ const r = indexRecusAchat\.get\(String\(tx\)\), v = ventilationDeTx\(tx\); return r && !recuPoseSeul\(r, /.test(CPT), 'D17b l’effet de pose lit la règle signée');
   });
 
   // ── n° 18, 21 : la série ne se ferme jamais sur un dépassement de temps ; un lien à la fois ──

@@ -22,7 +22,7 @@ import { numerosVrmPermis } from '../abonnement/numerosOffre.js';
 import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { lireReglageNumeroEcrit } from '../numeroEcrit.js';
 import { Pourquoi } from '../natif/Actions.jsx';
-import { lignesTrouve, carteTrouve, lireSansNumero, importPret, CLE_PUB_SANS_NUMERO } from './trouveChezToi.js';
+import { lignesTrouve, carteTrouve, lireSansNumero, importPret, CLE_PUB_SANS_NUMERO, aNumeroterDe } from './trouveChezToi.js';
 import { conseilDuJour, jourLocal } from './conseilDuJour.js';
 import { estMot, cleMot, cleDef, entreesGlossaire } from './glossaire.js';
 import { bilanEssai, SECONDES_PAR } from './essaiBilan.js';
@@ -221,7 +221,7 @@ export function DepartEtiquetageJournee() {
   const poolVide = !(Array.isArray(pool) && pool.length) && !avecN(fiches) && !avecN(ventes);
   const uid = typeof OUTILS.uid === 'function' ? OUTILS.uid() : '';
   const sansNum = uid ? lireSansNumero(localStorage, uid) : null;
-  const n = sansNum && Number.isInteger(Number(sansNum.n)) ? Number(sansNum.n) : null;
+  const n = aNumeroterDe(sansNum);
   const droit = (() => { try { return numerosVrmPermis((reglePlanCourante() || {}).plan); } catch (_) { return false; } })();
   const voir = !OUTILS.exemple() && departAPoser({ droit, depart: departBrut, poolVide, sansNumero: n, moi: lireReglageNumeroEcrit(reglageEcrit).actif });
   React.useEffect(() => { if (!voir) return; const a = arriveeDepart(OUTILS.load(CLE_DEPART, null)); if (a) OUTILS.save(CLE_DEPART, a); }, [voir]);
@@ -373,7 +373,7 @@ export function AccueilResteJournee({ apercu, poolVide, reprenable, porteurs, ui
   // (24 déc.) Le départ de l'étiquetage : la porte de l'offre (`numerosVrm`, plan `null` = tout), « je numérote moi-même » exclu.
   const departBrut = useCle(CLE_DEPART, null);
   const sansNum = lireSansNumero(localStorage, uid);
-  const nSansNum = sansNum && Number.isInteger(Number(sansNum.n)) ? Number(sansNum.n) : null;
+  const nSansNum = aNumeroterDe(sansNum);
   const droitNum = (() => { try { return numerosVrmPermis((reglePlanCourante() || {}).plan); } catch (_) { return false; } })();
   const voirDepart = !exemple && departAPoser({ droit: droitNum, depart: departBrut, poolVide, sansNumero: nSansNum, moi: lireReglageNumeroEcrit(reglageEcrit).actif });
   React.useEffect(() => { if (!voirDepart) return; const a = arriveeDepart(OUTILS.load(CLE_DEPART, null)); if (a) OUTILS.save(CLE_DEPART, a); }, [voirDepart]);

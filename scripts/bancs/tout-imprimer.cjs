@@ -22,7 +22,11 @@ const fs = require('fs'), http = require('http');
 const { pathToFileURL } = require('url');
 const NM = path.join(__dirname, '..', '..', 'node_modules');
 const PDFJS = fs.existsSync(path.join(NM, 'pdfjs-dist')) ? path.join(NM, 'pdfjs-dist') : '/opt/npm-tools/node_modules/pdfjs-dist';
-const DIST = path.join(__dirname, '..', '..', 'dist');
+// (31 déc.) Vestiaire est caché à l'écran depuis le 30 déc. : son bordereau dans le lot se juge site rouvert (_sites-rouverts.cjs) ; la version
+// livrée se juge à part (`livre` : les 5 bordereaux Vinted, et T — l'offre qui répond tard).
+const LIVRE = path.join(__dirname, '..', '..', 'dist');
+const ROUVERT = require('./_sites-rouverts.cjs').distRouvert(LIVRE);
+let DIST = ROUVERT;
 const PORT = Number(process.env.BANC_PORT || 4491);
 const SHOTS = process.env.SHOTS || '';
 const MAINTENANT = Date.now(), H = 3600000, J = 24 * H;
@@ -78,7 +82,8 @@ const projette = (row, sel) => {
   return out;
 };
 
-async function scenario(b, nom, vue, LIGNES) {
+async function scenario(b, nom, vue, LIGNES, { livre = false, offreTard = false } = {}) {
+  DIST = livre ? LIVRE : ROUVERT; const N = livre ? 5 : 6;
   const ctx = await b.newContext({ ...vue, acceptDownloads: true });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
@@ -125,6 +130,8 @@ async function scenario(b, nom, vue, LIGNES) {
   // (29 déc.) Vestiaire est « Bientôt » pour un client (décision du 22 déc., api/_lib/plateformes-ouvertes.js) : ce banc joue
   // Julien, le PROPRIÉTAIRE (il garde les quatre sites) — la réponse d'abonnement que son serveur rend, après la route générique.
   await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);
+  // T (31 déc., Julien : « toujours pas les numéros ») : la réponse de l'offre est TENUE ; elle arrive après l'écran, comme sur un téléphone.
+  let repondre = () => {}; if (offreTard) { const feu = new Promise((r) => { repondre = r; }); await pg.route(/\/api\/compte\?[^#]*mode=abonnement/, async (r) => { await feu; return r.fallback(); }); }
   ctx.on('page', (p) => { if (p !== pg) p.close().catch(() => {}); });
   await srvPret;
   await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });
@@ -133,13 +140,28 @@ async function scenario(b, nom, vue, LIGNES) {
   await pg.waitForSelector('button[data-lot-ouvrir="1"], [data-vn-plein]', { timeout: 20000 }).catch(() => {});
   // (11 nov., lot suivi-commandes) L'écran n'a plus de groupes par transporteur (9 nov., lot AJ : le plus récent en
   // haut, le transporteur en pastille) : on attend les cartes.
-  await pg.waitForFunction(() => document.querySelectorAll('[data-bord-card][data-tx-colis], [data-vc-colis], [data-vn-rang]').length >= 6, null, { timeout: 15000 }).catch(() => {});
+  await pg.waitForFunction(() => document.querySelectorAll('[data-bord-card][data-tx-colis], [data-vc-colis], [data-vn-rang]').length >= 5, null, { timeout: 15000 }).catch(() => {});
   // Les N° arrivent avec les transactions (identité tx → annonce → fiche) : on attend qu'ils soient écrits.
   // (Et le N° de la vente Vestiaire, donné à son passage : un N° qui change entre l'aperçu et l'impression
   // ARRÊTE le lot — « Un article, son numéro ou son état a changé », le garde-fou `verifierContexte`.)
   // ⚠️ Course de l'app (avant ce chantier, règle des ventes à poster) : une vente lue AVANT sa transaction reçoit
   // un N° auto (`autoAssigned`), remplacé par celui de son annonce dès que la transaction arrive. On attend la fin.
-  const nums = await pg.waitForFunction(() => { const vn = [...document.querySelectorAll('[data-vn-rang]')]; if (vn.length) { const n = vn.map((e) => e.getAttribute('data-vn-num') || ''); return ['21', '22', '23', '24', '25'].every((x) => n.includes(x)) && !['27', '28', '29', '30'].some((x) => n.includes(x)) && vn.some((e) => e.getAttribute('data-vn-num') && /Foxtrot/.test(e.innerText)); } const t = document.body.innerText; return ['N°21', 'N°22', 'N°23', 'N°24', 'N°25'].every((n) => t.includes(n)) && !['N°27', 'N°28', 'N°29', 'N°30'].some((n) => t.includes(n)) && /N°\d+\s+(· )?Foxtrot/.test(t); }, null, { timeout: 45000 }).then(() => true).catch(() => false);
+  if (offreTard) {
+    // Téléphone : VRM prépare le PDF d'avance. Offre pas lue ⇒ rien n'est préparé ; lue ⇒ le PDF préparé porte les cinq N°.
+    await pg.waitForTimeout(5000);
+    const avant = await pg.evaluate(() => window.__pdfs.length);
+    dit(avant === 0, `${nom} : T l'offre pas encore lue ⇒ aucun PDF préparé sans N°`, String(avant));
+    repondre();
+    await pg.waitForFunction((n) => window.__pdfs.length > n, avant, { timeout: 45000 }).catch(() => {});
+    await pg.waitForTimeout(1500);
+    const b64 = await pg.evaluate(async () => { const bl = window.__pdfs[window.__pdfs.length - 1]; if (!bl) return null; const u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); });
+    const t = b64 ? (await pagesDuPdf(b64)).join(' ').replace(/ETIQUETTE \S+/g, '') : '';
+    const vus = V.filter((v) => new RegExp(`N° ?${v.num}(\\D|$)`).test(t)).map((v) => v.num);
+    dit(vus.length === 5, `${nom} : T l'offre lue ⇒ le PDF préparé d'avance porte les cinq N°`, JSON.stringify({ vus, texte: t.slice(0, 200) }));
+    dit(errs.length === 0, `${nom} : T aucune erreur d'app`, errs.join(' | ').slice(0, 200));
+    await ctx.close(); return;
+  }
+  const nums = await pg.waitForFunction((livre) => { const vn = [...document.querySelectorAll('[data-vn-rang]')]; if (vn.length) { const n = vn.map((e) => e.getAttribute('data-vn-num') || ''); return ['21', '22', '23', '24', '25'].every((x) => n.includes(x)) && !['27', '28', '29', '30'].some((x) => n.includes(x)) && (livre || vn.some((e) => e.getAttribute('data-vn-num') && /Foxtrot/.test(e.innerText))); } const t = document.body.innerText; return ['N°21', 'N°22', 'N°23', 'N°24', 'N°25'].every((n) => t.includes(n)) && !['N°27', 'N°28', 'N°29', 'N°30'].some((n) => t.includes(n)) && (livre || /N°\d+\s+(· )?Foxtrot/.test(t)); }, livre, { timeout: 45000 }).then(() => true).catch(() => false);
   dit(nums, `${nom} : les N° des ventes Vinted sont lus (transaction → annonce → fiche) avant le lot`);
   await pg.waitForTimeout(800);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `tout-imprimer-${nom}-colis.png`) });
@@ -165,7 +187,7 @@ async function scenario(b, nom, vue, LIGNES) {
   // (11 nov., arbitrage c) L'emplacement de chaque paire, en petit sous sa ligne : lu par SON N° (jamais deviné).
   const emp = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-lot-ligne]')].map((e) => { const p = e.querySelector('[data-lot-emplacement]'); return [e.getAttribute('data-lot-ligne'), p ? p.getAttribute('data-lot-emplacement') : null]; })));
   dit(/Garage/.test(emp['9201'] || '') && /Étagère du fond/.test(emp['9201'] || '') && emp['9202'] === null, `${nom} : C l'emplacement est sous la paire (N°21 : Garage · Étagère du fond) ; dit seulement quand il est connu (N°22 : rien)`, JSON.stringify(emp));
-  dit(ap.length === 6 && ap.some((x) => x.site === 'vestiaire'), `${nom} : B l'aperçu porte les 6 bordereaux, Vestiaire compris`, JSON.stringify(ap.map((x) => x.cle + ':' + x.site)));
+  dit(ap.length === N && ap.some((x) => x.site === 'vestiaire') === !livre, `${nom} : B l'aperçu porte les ${N} bordereaux, ${livre ? 'Vestiaire caché' : 'Vestiaire compris'}`, JSON.stringify(ap.map((x) => x.cle + ':' + x.site)));
   // (11 nov., lot suivi-commandes, gardé à l'intégration) L'aperçu : trois groupes par transporteur, CHACUN dans l'ordre
   // de l'écran (les clés de colis lues ci-dessus ; la version « groupes de l'écran » comparait des transporteurs à des clés).
   const dansOrdre = grAp.every((g) => { const l = ap.filter((x) => x.tr === g).map((x) => ecran.indexOf(x.cle)); return l.every((v) => v >= 0) && l.every((v, i) => i === 0 || v > l[i - 1]); });
@@ -233,7 +255,7 @@ async function scenario(b, nom, vue, LIGNES) {
     const pages = await pagesDuPdf(b64);
     const ordre = [];
     pages.forEach((t, i) => { const m = /ETIQUETTE (\S+)/.exec(t); if (m) ordre.push({ code: m[1], i }); });
-    dit(ordre.length === 6, `${nom} : D les 6 bordereaux sont dans le PDF`, JSON.stringify(ordre.map((x) => x.code)));
+    dit(ordre.length === N, `${nom} : D les ${N} bordereaux sont dans le PDF`, JSON.stringify(ordre.map((x) => x.code)));
     dit(JSON.stringify(ordre.map((x) => x.code)) === JSON.stringify(ap.map((x) => x.cle.replace(/^vc:/, ''))), `${nom} : D l'ordre du PDF = l'ordre de l'aperçu (groupes de l'écran)`, JSON.stringify({ pdf: ordre.map((x) => x.code), apercu: ap.map((x) => x.cle) }));
     const trPdf = ordre.map((x) => TR[x.code]);
     const contiguPdf = trPdf.every((x, i) => i === 0 || x === trPdf[i - 1] || !trPdf.slice(0, i - 1).includes(x));
@@ -267,6 +289,8 @@ let srvPret;
     b = await lancer(PW_NAV, { executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
     await scenario(b, '390', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, LIGNES);
     await scenario(b, '1512', { viewport: { width: 1512, height: 950 } }, LIGNES);
+    await scenario(b, '390 livré', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, LIGNES, { livre: true });
+    await scenario(b, '390 iPhone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, userAgent: PW_NAV.devices['iPhone 13'].userAgent }, LIGNES, { livre: true, offreTard: true });
   } catch (e) { dit(false, 'le banc s’exécute', String(e.message || e).slice(0, 200)); }
   finally {
     if (b) await b.close(); srv.close();

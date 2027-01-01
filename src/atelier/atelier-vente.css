@@ -209,7 +209,8 @@
   .atvp-liste > .atvp-ligne + .atvp-ligne { border-top: 1px solid var(--n-bord); }
   .atvp-ligne-bouton { width: 100%; border: 0; background: transparent; font: inherit; cursor: pointer; }
   .atvp-ligne-bouton:focus-visible, .atvp-geste:focus-visible, .atvp-lien:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 12px; }
-  .atvp-ligne.is-eteint .n-v4-compte, .atvp-ligne.is-eteint .atvp-site { opacity: .45; }
+  /* (1er janv. 2027) seul un compte qu'on ne PEUT PAS choisir est grisé ; un compte éteint, choisissable, se lit en entier. */
+  .atvp-ligne.is-eteint:disabled .n-v4-compte, .atvp-ligne.is-eteint:disabled .atvp-site { opacity: .45; }
   .atvp-ligne-vide { min-height: 72px; }
   .atvp-site { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .atvp-site b { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -96,12 +96,13 @@ async function principal() {
   // (5 déc.) Le filtre Comptes de Ventes est la barre Plateformes · Comptes (src/natif/FiltrePlateformes.jsx), la même au téléphone
   // et à l'ordinateur : ses entrées viennent de `optionsComptes` (les comptes de `comptesDeLignes`, PAR IDENTITÉ), chaque case
   // coche la CLÉ du compte et montre son LIBELLÉ.
-  const fpj = sansCommentaires(lire('src/natif/FiltrePlateformes.jsx'));
+  const fpj = sansCommentaires(lire('src/natif/FiltrePlateformes.jsx')), piecesF = sansCommentaires(lire('src/filtres/pieces.jsx'));
   // La liste (App.jsx) PUBLIE ses comptes (`barre: { comptes: optionsC }`, src/ventes/nombresListeVentes.js) ; Ventes
   // (src/natif/ecrans/Ventes.jsx) pose la rangée tout en haut avec ces entrées (`comptes={BL.comptes …}`).
   const ventesJ = sansCommentaires(lire('src/natif/ecrans/Ventes.jsx'));
   dit(/const optionsC = React\.useMemo\(\(\) => optionsComptes\(/.test(app) && /barre: \{[^}]*comptes: optionsC/.test(app) && /comptes=\{BL\.comptes \|\| \[\]\}/.test(ventesJ)
-    && /onComptes\(basculer\(choixComptes, c\.cle\)\)/.test(fpj) && /titre=\{c\.libelle\}/.test(fpj) && /'data-fsc-compte': c\.cle/.test(fpj), 'B4 · téléphone et ordinateur : le menu prend la clé et le libellé');
+    // (31 déc.) un compte par ligne : la pièce partagée src/filtres/pieces.jsx dessine la ligne (LIBELLÉ) et rend la CLÉ au toucher.
+    && /onToucher=\{\(k\) => onComptes\(basculer\(choixComptes, k\)\)\}/.test(fpj) && /onClick=\{\(\) => onToucher\(c\.cle\)\}/.test(piecesF) && /\{c\.libelle\}<\/span>/.test(piecesF) && /'data-fsc-compte': c\.cle/.test(fpj), 'B4 · téléphone et ordinateur : le menu prend la clé et le libellé');
 }
 
 function prouver() {

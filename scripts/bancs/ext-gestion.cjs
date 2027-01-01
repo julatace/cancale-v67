@@ -6,6 +6,7 @@
 //   · rien ne déborde, 44 px au doigt, jamais « encaissé ».
 //  node scripts/bancs/ext-gestion.cjs   VUES=1440,1280,390,neuf,starter   SHOTS=<dossier>   --prouve : chaque mutation ⇒ rouge
 'use strict';
+const HEURE = require('./_horloge.cjs')('2026-12-26T18:00:00+01:00');   // la base inventée et la page vivent ce jour-là (un 1er janvier, l'année en cours est vide)
 require('./_garde-reseau.cjs');   // (27 déc.) la garde réseau posée par le banc LUI-MÊME : rien ne joint la vraie base ni le vrai site
 const path = require('path'), fs = require('fs'), { spawnSync } = require('child_process');
 const EXT = process.env.BANC_EXT || path.join(__dirname, '..', '..', 'vinted-sync-extension'), lire = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
@@ -28,6 +29,7 @@ let rouges = 0; const ok = (c, m, d) => { if (!c) rouges++; console.log(`${c ? '
 const cts = (x) => (x == null ? '' : String(Math.round(x * 100)));
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-dev-shm-usage'] });
+  for (const k of ['newContext', 'newPage']) { const f = nav[k].bind(nav); nav[k] = async (o) => { const c = await f(o); await c.addInitScript(HEURE.source); return c; }; }
   for (const vue of (process.env.VUES || '1440,1280,390,neuf,starter').split(',')) {
     const L = Number(vue) || 1440, tel = L < 600, plan = vue === 'starter' ? 'extension' : 'pro', B = base(vue === 'neuf' ? 'neuf' : 'moyen', vue === 'neuf' ? { regime: null, rythme: null } : {});
     const LI = JSON.parse(JSON.stringify(LISTES)), an = LI.annonces.toutes, modele = an[0]; LI.annonces.toutes = vue === 'neuf' ? [] : Array.from({ length: 200 }, (_, i) => ({ ...modele, id: String(7100 + i), titre: B.lib.T[i % 10], num: i % 11 === 0 ? '' : String(120 + i), jours: (i * 7) % 130, prix: 20 + i % 60, achat: i % 4 ? 8 + i % 20 : null, statut: 'en_vente', photos: Array(1 + i % 5).fill('x') }));

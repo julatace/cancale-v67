@@ -44,9 +44,9 @@ export default function ReglagesVenteEbay({ compte = 'principal', headers, confi
   const plancherApp = useMemo(() => {
     if (!load) return () => null;
     try {
-      const pub = planchersAPublier(load('vinted_annonce_numeros', {}) || {}, load('vinted_buyprice_by_num', {}) || {}, null);
+      const pub = planchersAPublier(load('vinted_annonce_numeros', {}) || {}, load('vinted_buyprice_by_num', {}) || {}, null, Date.now(), load('vrm_regle_prix', null));   // (31 déc.) SA règle générale aussi (elle manquait : « aucun plancher »)
       const maj = majorationDe(load(MAJORATION_CLE, null), compte);
-      return (num) => { const p = num ? plancherEbay(pub, num, maj) : null; return p ? p.c : null; };
+      return (num, prixC = null) => { const p = num ? plancherEbay(pub, num, maj, prixC) : null; return p ? p.c : null; };
     } catch (_) { return () => null; }
   }, [load, compte]);
 
@@ -130,7 +130,7 @@ export default function ReglagesVenteEbay({ compte = 'principal', headers, confi
       <Groupe titre={tr('evente.ench.titre')} pied={annonces ? tr('evente.ench.pied') : tr('evente.ench.pasLu')} attrs={{ 'data-evente-groupe': 'encheres' }}>
         {annonces && !annonces.length ? <Rangee titre={tr('evente.ench.aucune')}/> : null}
         {(annonces || []).slice(0, 200).map((a) => {
-          const pl = Math.max(a.plancherC || 0, plancherApp(a.num) || 0) || null;
+          const pl = Math.max(a.plancherC || 0, plancherApp(a.num, a.prixC) || 0) || null;
           return (
             <Rangee key={a.itemId} titre={a.titre || a.itemId} vignette={<Vignette src={a.photo} alt="" taille={44}/>} plaque={a.num ? <Plaque numero={a.num}/> : null}
               sousTitre={!a.num ? tr('evente.ench.sansSku') : pl ? tr('evente.ench.plancher', { p: eur(pl) }) : tr('evente.ench.sansPlancher')}

@@ -36,7 +36,7 @@ const { metaVersData } = require('./_meta.cjs');
 const { ouvrirAvanceCompta } = require('./_compta.cjs');
 const NM=fs.realpathSync(path.join(__dirname,'..','..','node_modules'));
 
-const DIST=path.join(__dirname,'..','..','dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT=Number(process.env.BANC_PORT)||4498;
 const maintenant=new Date();
 // (30 nov., bancs-minuit-morceau) « Il y a 1 h » le 1er avant 01:00 tombait le mois d'AVANT : jamais avant minuit du 1er.
@@ -162,7 +162,7 @@ async function page(b, T, opts={}){
     const lk=/id=like\.([^&]*)/.exec(u); if(lk){ const re=new RegExp('^'+lk[1].replace(/[.]/g,'\\.').replace(/[*%]/g,'.*')+'$'); return j(rows.filter(r=>re.test(r.id)).map(r=>projette(r,S))); }
     return j([]);
   });
-  await pg.route('**/api/**',r2=>r2.fulfill({status:200,contentType:'application/json',body:'{"pret":true,"devices":1}'}));
+  await pg.route('**/api/**',r2=>r2.fulfill({status:200,contentType:'application/json',body:require('./_offre-servie.cjs').corpsApi(r2.request().url(),'{"pret":true,"devices":1}')}));
   return { ctx, pg, errs };
 }
 const aller=async(pg,tab,repere,ms=1500)=>{

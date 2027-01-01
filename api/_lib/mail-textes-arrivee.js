@@ -37,7 +37,7 @@ export const TEXTES_ARRIVEE = {
     'lm.autres': 'Et {n} autres nouveautés.',
     'desinsc.lettreTitre': 'Ne plus recevoir les nouvelles de VRM ?',
     'desinsc.lettre': 'Un seul geste : le bouton ci-dessous. La lettre des nouveautés et les « préviens-moi » s’arrêtent.',
-    'desinsc.lettreFait': 'C’est fait : plus de lettre des nouveautés ni de « préviens-moi ». Tu peux les rallumer dans VRM : Réglages → Notifications.',
+    'desinsc.lettreFait': 'C’est fait : plus de lettre des nouveautés ni de « préviens-moi ». Tu peux les rallumer dans VRM : Paramètres → Notifications.',
   },
   en: {
     'b0.l1': 'Connect the extension: tap its icon, then “Sign in” with this VRM account.',

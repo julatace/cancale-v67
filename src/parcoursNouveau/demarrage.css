@@ -156,3 +156,11 @@ html:root:root:root:root:root:root:root:root body .dm .dm-pied .n-bouton[data-pn
 }
 @keyframes dm-pas-ouvre { from { opacity: 0; transform: translateY(8px); } }
 @keyframes dm-coche { from { stroke-dashoffset: 1; } }
+/* (1er janv.) « Ton premier résultat » : cinq chiffres (Vinted) ou quatre (eBay) remplissent leurs rangées — jamais un carré seul en bas. */
+.dm .n-tuiles[data-prr-chiffres] .n-tuiles-grille { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.dm .n-tuiles[data-prr-chiffres] .n-tuiles-grille > * { grid-column: span 3; }
+.dm .n-tuiles[data-prr-chiffres="vinted"] .n-tuiles-grille > :last-child { grid-column: 1 / -1; }
+@media (min-width: 700px) {
+  .dm .n-tuiles[data-prr-chiffres="vinted"] .n-tuiles-grille > :nth-child(-n+3) { grid-column: span 2; }
+  .dm .n-tuiles[data-prr-chiffres="vinted"] .n-tuiles-grille > :last-child { grid-column: span 3; }
+}

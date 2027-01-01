@@ -33,7 +33,7 @@ export function rangerComptes(comptes, infos, maintenant = Date.now()) {
 }
 
 // La vente la plus récente de chaque compte : les trois premières dates de sa liste (la plus récente y est), jamais la liste entière.
-export const REQUETE_VENTES_RECENTES = 'app_data?id=like.harvest_*_orders_sold&select=id,cap:meta->>capturedAt,a:data->payload->my_orders->0->>date,b:data->payload->my_orders->1->>date,c:data->payload->my_orders->2->>date&limit=200';
+export const REQUETE_VENTES_RECENTES = 'app_data?id=like.harvest_*_orders_sold&select=id,cap:meta->>capturedAt,a:data->payload->my_orders->0->>date,b:data->payload->my_orders->1->>date,c:data->payload->my_orders->2->>date&order=id.asc&limit=200';
 export function ventesRecentesDe(rows) {
   if (!Array.isArray(rows)) return null;
   const out = {};

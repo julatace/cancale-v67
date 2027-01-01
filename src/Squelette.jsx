@@ -12,6 +12,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import './styles-attente.css';
+import { AttenteListe } from './natif/panneau/AttenteListe.jsx';   // (1er janv.) la forme des listes à l'ordinateur : le grand chiffre, les onglets, les outils
 import { Attente } from './natif/Attente.jsx';
 import { tr } from './i18n/index.js';
 import { lireEspacePage } from './navigation/espaces.js';
@@ -80,7 +81,7 @@ const aDesRetraitsRanges = () => { try { const l = JSON.parse(localStorage.getIt
 // matin d'une mise en ligne, le service worker servait celui de la veille ; public/sw.js le relit maintenant). Le secours était une liste
 // posée tout en haut, là où l'écran montre déjà ses vrais onglets. Ses rangées commencent maintenant SOUS les parties fixes de l'écran
 // (places de `formes`, scripts/audit-demarrage-titres.cjs) : des cartes grises, aucun bouton, rien sous un onglet (banc attente-fixe, `version`).
-const SOUS_FIXE = { ventes: [160, 92, 84], annonces: [216, 76, 68], achats: [300, 356, 242], messages: [161, 83, 82], compta: [74, 372, 358], emails: [96, 133, 132] };   // [haut, pas, hauteur]
+const SOUS_FIXE = { ventes: [160, 92, 84], annonces: [302, 76, 68], achats: [300, 356, 242], messages: [161, 83, 82], compta: [74, 372, 358], emails: [96, 133, 132] };   // [haut, pas, hauteur]
 const secoursSite = (ecran) => { const [haut, pas, h] = SOUS_FIXE[ecran] || SOUS_FIXE.ventes; return <div aria-hidden="true" data-sq-secours="" style={{ position: 'relative', height: 700 }}>
   {Array.from({ length: Math.max(1, Math.ceil((700 - haut) / pas)) }, (_, k) => <span key={k} className="n-os" style={{ position: 'absolute', left: 16, right: 16, top: haut + k * pas, height: h, borderRadius: 10, margin: 0 }}/>)}
 </div>; };
@@ -141,10 +142,10 @@ export const FORMES = {
     <Attente forme="faits" n={3} colonnes={3}/>
     <Attente forme="rangees" n={4} vignette={44} titre/>
   </>),
-  ventes: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : formeSite('ventes')),
+  ventes: ({ ordi } = {}) => (ordi ? <AttenteListe geste={263}/> : formeSite('ventes')),
   // (8 déc., onglets v3) Au téléphone : les sites, les états (deux rangées de pilules de 32), puis la liste (vignette 48).
-  annonces: ({ ordi } = {}) => (ordi ? <>{recherche}{segmente}<Attente forme="rangees" n={8} vignette={56} titre/></> : formeSite('annonces')),
-  achats: ({ ordi } = {}) => (ordi ? <>{recherche}<Attente forme="rangees" n={8} vignette={56} titre/></> : formeSite('achats')),
+  annonces: ({ ordi } = {}) => (ordi ? <AttenteListe photos/> : formeSite('annonces')),
+  achats: ({ ordi } = {}) => (ordi ? <AttenteListe geste={250}/> : formeSite('achats')),
   messages: ({ ordi } = {}) => (!ordi ? formeSite('messages') : <>{recherche}{segmente}<Attente forme="rangees" n={9} vignette={44} titre/></>),
   cat_bord: () => <><Attente forme="rangees" n={6} vignette={56} titre/></>,
   garage: () => <>{segmente}<Attente forme="rangees" n={6} vignette={56} titre/></>,

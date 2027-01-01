@@ -32,6 +32,7 @@ export function MesModeles({ modeles, onChange, confirmer }) {
   };
   return (
     <div className="vrm-ao-modeles" data-mes-modeles={liste.length}>
+      {liste.length ? null : <p className="vrm-ao-note" style={{ font: '400 16px/22px var(--n-police)', margin: '0 0 12px' }} data-modeles-vide="">{tr('r20.modeles.vide')}</p>}
       {liste.map((m) => (
         <div key={m.id} className="vrm-ao-modele" data-modele={m.id}>
           {ouvert === m.id ? (
@@ -53,7 +54,7 @@ export function MesModeles({ modeles, onChange, confirmer }) {
               {modeleValide(m) && m.portee ? <p className="vrm-ao-note" data-modele-invalide={modeleValide(m)}>{tr('modeles.invalide.' + modeleValide(m))}</p> : null}
               <div className="vrm-ao-modele-pied">
                 <button type="button" className="vrm-ao-second" onClick={() => setOuvert(null)} data-modele-ok="">OK</button>
-                <button type="button" className="vrm-ao-second" onClick={() => retirer(m)} data-modele-retirer="">Supprimer</button>
+                <button type="button" className="vrm-ao-second" onClick={() => retirer(m)} data-modele-retirer="">{tr('r20.modeles.supprimer')}</button>
               </div>
             </>
           ) : (
