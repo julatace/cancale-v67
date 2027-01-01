@@ -1,8 +1,9 @@
 /* « Cotisations » (31 déc. 2026) — le dessin validé par Julien, à ses mesures. src/declare/EcranCotisations.jsx. Jetons `--n-*` ; teal seul. */
-:root { --cot-g0: #4FB3B8; --cot-g1: #0D6A6B; --cot-vinted: #007782;  }
+:root { --cot-g0: #4FB3B8; --cot-g1: #0D6A6B;  }
 [data-theme="dark"], [data-vrm-theme="dark"], .dark { --cot-g0: #A6E9EA; --cot-g1: #4FB3B8;  }
 .cot-tete { display: flex; align-items: center; gap: 10px; height: 52px; }
 .cot-tete h1 { margin: 0; font: 700 24px/30px var(--n-police); letter-spacing: -.02em; color: var(--n-v3-encre); white-space: nowrap; }
+@media (max-width: 999px) { .n-arg-v4dec > .cot-tete { padding: 0 var(--n-gouttiere, 16px); } }
 .cot-vide { flex: 1 1 auto; }
 html body .cot-tete :is(.cot-retour, .cot-aide) { all: unset; box-sizing: border-box; display: grid; place-items: center; flex: none; width: 44px; height: 44px; cursor: pointer; color: var(--n-v3-encre); border-radius: 12px; }
 html body .cot-tete .cot-retour { width: 34px; margin: 0 -5px; }
@@ -14,8 +15,7 @@ html body .cot-mois select { position: absolute; inset: -2px 0; width: 100%; hei
 
 .cot { color: var(--n-v3-encre); font-family: var(--n-police); display: flex; flex-direction: column; min-height: var(--cot-haut, calc(100dvh - 232px)); }
 .cot h2, .cot p { margin: 0; }
-.cot-logo { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12.32px; background: var(--cot-vinted); color: #fff; }
-.cot-logo[data-cot-logo="eBay"] { background: var(--n-v3-plaque); color: var(--n-v3-encre); }
+.cot-logo { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12.32px; background: var(--n-v3-plaque); color: var(--n-v3-encre); }
  .cot-logo[data-cot-logo="Vinted"] > * { transform: scale(1.18); }
 
 html body .cot .cot-h { margin: 2px 4px 8px; font: 600 14px/18px var(--n-police); letter-spacing: 0; color: var(--n-v3-gris); } html body .cot .cot-suite > .cot-h:first-child { margin-top: 0; }
@@ -61,11 +61,12 @@ html body .cot-feuille .cot-lien { all: unset; box-sizing: border-box; min-width
 
 /* À l'ordinateur : le même contenu, deux colonnes. */
 @media (min-width: 1000px) {
-  .cot { --cot-haut: 0; display: grid; grid-template-columns: minmax(280px, 5fr) minmax(0, 7fr); gap: 8px 40px; align-items: center; max-width: 920px; margin: 8px auto 28px; padding: 28px 32px; border-radius: 22px; border: 1px solid var(--n-v3-bord); box-sizing: border-box; }
-  .cot-tete { max-width: 920px; margin: 0 auto; }
+  .cot { --cot-haut: 0; display: grid; grid-template-columns: minmax(280px, 5fr) minmax(0, 7fr); gap: 8px 40px; align-items: center; margin: 8px 0 20px; padding: 28px 32px; border-radius: 22px; border: 1px solid var(--n-v3-bord); box-sizing: border-box; }
   .cot-anneau { margin: 0; } .cot-suite { justify-content: center; } html body .cot .cot-geste { margin-top: 4px; min-height: 48px; }
   .cot-groupe { background: transparent; padding: 0; } html body .cot .cot-suivante { padding: 0 16px; }
 }
+/* Sous l'écran « Cotisations », le reste (déclarations, reste, seuils, documents) remplit les deux colonnes. */
+@media (min-width: 1000px) { .n-dg .n-dg-tableau[data-dg-heros] { grid-template-rows: auto; align-items: start; } .n-dg .n-dg-tableau[data-dg-heros] > :not(.is-large):not(.n-dg-etape) { grid-column: auto; } }
 /* Les hauteurs du dessin : la règle générale des boutons (44 px, sans couche, !important) les écrasait ; une couche `!important` la dépasse. */
 @layer vrm-v3 {
   html body .cot :is(button, a).cot-r { min-height: 68px !important; } html body .cot .cot-suivante { min-height: 78px !important; } html body .cot .cot-manque { min-height: 52px !important; }
