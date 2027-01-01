@@ -56,7 +56,9 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         await pg.click('[data-ile-offre-app]').catch(() => {});
         const e3 = await pg.waitForSelector('[data-reglage-abonnement],[data-abonnement]', { timeout: 15000 }).then(() => true).catch(() => false);
         dit(e3, `E3 ${suf} le toucher de l'île ouvre Réglages → Abonnement`);
-        await aller(pg, '?tab=settings');
+        // (1er janv. 2027) La page rechargée : au téléphone, le panneau Abonnement ouvert par E3 couvrait la liste, et E4 jugeait une liste VIDE.
+        await pg.goto(new URL('/?tab=settings', pg.url()).href, { waitUntil: 'domcontentloaded' });
+        await pg.waitForSelector('[data-v2-pm-section],[data-pm-cat],[data-v2-pm-cat]', { timeout: 20000 }).catch(() => {});
         await attendre(1500);
         const e4 = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-pm-section],[data-pm-cat],[data-v2-pm-cat]')].map((x) => x.getAttribute('data-v2-pm-section') || x.getAttribute('data-pm-cat') || x.getAttribute('data-v2-pm-cat')));
         // (26 déc., refonte) À l'ordinateur, « Vue générale » ouvre la page d'accueil de Paramètres : ce n'est pas une catégorie, et ce qu'elle
