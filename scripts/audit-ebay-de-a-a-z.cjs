@@ -38,11 +38,19 @@ const { cmd, JEU } = require('./_vendeur-ebay-invente.cjs');
   dit(!!eb && eb.pct === 10 && eb.base === 500, 'G1 frais eBay : 10 % de 500 €, même quand le dû est déjà net', eb);
   const exact = V.montantRecuEbay(cmd(15, '2026-12-10T10:00:00Z', 93));
   dit(exact.eur === 83 && !exact.fraisDejaRetires, 'H1 un dû qui ne tombe pas juste n’est jamais dit « déjà net »', exact);
+  // I — l'année : trois ventes de décembre 2026 pas comptées ne rendent pas 2027 incomplète (revenus, seuils, DAC7).
+  const E = await mod('src/microEntreprise.js'), Q = await mod('src/declarationAnnuelle.js'), Z = await mod('src/seuilsAnnee.js');
+  const ligne = { at: Date.parse('2028-01-10T10:00:00Z'), sources: { eBay: 'lu' }, mois: [{ ym: '2026-12', ca: 580, n: 6, par: { eBay: { ca: 580, n: 6 } } }, { ym: '2027-01', ca: 200, n: 2, par: { eBay: { ca: 200, n: 2 } } }],
+    nonComptees: { n: 3, par: { 'eBay|partielle': 3 }, mois: { '2026-12': { par: { 'eBay|partielle': 3 } } } } };
+  const a26 = E.caAnnee(ligne, 2026), a27 = E.caAnnee(ligne, 2027), dr27 = Q.declarationAnnuelle({ ligne, now: new Date('2028-01-15T10:00:00Z'), regime: 'micro', liberatoire: 'non' });
+  const nNc = (an) => Z.dac7ParPlateforme({ ligne, annee: an }).plateformes.find((x) => x.plateforme === 'eBay').nNc;
+  dit(a26.partiel && a26.manques.nonComptees === 3 && nNc(2026) === 3, 'I1 2026 : 580 €, et ses 3 ventes pas comptées dites', a26);
+  dit(!a27.partiel && a27.ca === 200 && nNc(2027) === 0 && dr27.etat === 'pret' && dr27.ca === 200 && dr27.cases.join() === '5KO', 'I2 2027 : 200 € en case 5KO, complet', [a27, nNc(2027), dr27.etat, dr27.ca, dr27.cases]);
   console.log(`\n${ko ? '❌' : '✅'} audit-ebay-de-a-a-z : ${ok} verts, ${ko} rouge(s)`);
   if (process.argv.includes('--mutation')) {
     const os = require('os'), { spawnSync } = require('child_process');
     let rate = 0;
-    for (const [nom, f, a, b] of [['frais retirés deux fois', 'api/_lib/ventes-regle.js', 'of (fC > 0 ? [false, true] : [false])', 'of [false]'], ['date de la commande', 'api/_lib/ventes-regle.js', 'if (t0 && q > t', 'if (false && q > t'], ['« net » au plus proche', 'api/_lib/ventes-regle.js', '(n || t) && e > 2', 'false']]) {
+    for (const [nom, f, a, b] of [['ventes à part de toutes les années', 'src/microEntreprise.js', "ym !== '' && ym.slice(0, 4) !== String(annee)", 'false'], ['frais retirés deux fois', 'api/_lib/ventes-regle.js', 'of (fC > 0 ? [false, true] : [false])', 'of [false]'], ['date de la commande', 'api/_lib/ventes-regle.js', 'if (t0 && q > t', 'if (false && q > t'], ['« net » au plus proche', 'api/_lib/ventes-regle.js', '(n || t) && e > 2', 'false']]) {
       const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ebay-az-'));
       fs.cpSync(path.join(R, 'src'), path.join(d, 'src'), { recursive: true }); fs.cpSync(path.join(R, 'api'), path.join(d, 'api'), { recursive: true }); fs.copyFileSync(path.join(R, 'package.json'), path.join(d, 'package.json')); fs.symlinkSync(path.join(R, 'node_modules'), path.join(d, 'node_modules'));
       const t = fs.readFileSync(path.join(d, f), 'utf8'), pose = t.includes(a); fs.writeFileSync(path.join(d, f), t.replace(a, b));
