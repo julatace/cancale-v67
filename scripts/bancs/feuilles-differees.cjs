@@ -28,8 +28,9 @@ const VUE = process.env.VUE || 'tel-sombre';
   await pg.goto(`${ICI}/?tab=journee`, { waitUntil: 'domcontentloaded' });
   // le préchargement au repos part 1,5 s après l'écran prêt, morceau après morceau : on attend qu'il soit allé au bout (FilsTous est le dernier)
   const feuilles = () => pg.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => ({ href: (l.getAttribute('href') || '').replace(/^.*\/assets\//, ''), media: l.getAttribute('media') || '', differee: l.hasAttribute('data-vrm-differee'), regles: (() => { try { return l.sheet ? l.sheet.cssRules.length : -1; } catch (_) { return -2; } })() })));
+  // (11 déc., budget-stable) sans aucun geste, il ne part qu'une minute après l'écran prêt : deux minutes et demie au plus.
   let l = [];
-  for (let k = 0; k < 60; k++) { await pg.waitForTimeout(1000); l = await feuilles(); if (l.some((f) => /^FilsTous-/.test(f.href))) break; }
+  for (let k = 0; k < 150; k++) { await pg.waitForTimeout(1000); l = await feuilles(); if (l.some((f) => /^FilsTous-/.test(f.href))) break; }
   await pg.waitForTimeout(1500); l = await feuilles();
   const morceaux = l.filter((f) => /^(FilsTous|RetraitsPoints|RetoursLitiges|AchatsTableau|AnnoncesEgalite)-/.test(f.href));
   J.dit(VUE, 'F1 · les feuilles des morceaux préchargés au repos sont téléchargées', morceaux.length >= 2 && morceaux.every((f) => f.regles > 0), morceaux.map((f) => `${f.href} (${f.regles} règles)`).join(', ') || 'aucune');

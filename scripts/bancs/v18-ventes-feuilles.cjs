@@ -76,7 +76,13 @@ async function main() {
         const ok = await ouvrirFiche(pg, T);
         if (!ok) { dit('tel', nom + ' : la fiche s’ouvre', false, await pg.evaluate(() => (document.querySelector('.vrm-main') || document.body).innerText.slice(0, 200))); await pg.screenshot({ path: path.join(SORTIE, nom + '.png') }); return; }
         const sansConv = await pg.evaluate(() => !document.querySelector('[data-vn-v4-message]'));
-        const fait = await geste(pg); await pg.waitForTimeout(3500);
+        const fait = await geste(pg); await pg.waitForTimeout(900);
+        // « En cours » sur le bouton plein : la roue seule, jamais posée sur son mot (1er janv.).
+        if (nom === 'bordereau') { const o = await pg.evaluate(() => { const e = document.querySelector('[data-vn-v4-imprimer="1"][data-occupe]'); return e ? [...e.children].map((x) => getComputedStyle(x).opacity) : null; });
+          if (o) dit('tel', 'bordereau : pendant la préparation, la roue tourne seule (le mot s’efface)', o.every((x) => Number(x) < 0.05), JSON.stringify(o)); }
+        // L'écran demandé est attendu (20 s au plus : son morceau et le PDF se chargent), puis jugé une fois posé.
+        for (let i = 0; i < 40; i++) { const v = (await devant(pg)).v; if (v[0] === 'autre' && !v.includes('plus')) break; await pg.waitForTimeout(500); }
+        await pg.waitForTimeout(1500);
         const r = await devant(pg); await pg.screenshot({ path: path.join(SORTIE, nom + '.png') });
         dit('tel', `${nom} : le geste existe`, fait, String(fait));
         dit('tel', `${nom} : l’écran demandé est DEVANT la fiche et son « ⋯ »`, r.v[0] === 'autre' && !r.v.includes('plus'), JSON.stringify(r));
@@ -106,7 +112,9 @@ async function main() {
         const sel = `[data-vn-rang="v:${TX_NUL}"]`;
         await pg.waitForSelector(sel, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(800);
         const L = await pg.evaluate((q) => { const e = document.querySelector(q); if (!e) return null; e.scrollIntoView({ block: 'center' }); const t = (e.innerText || '').replace(/\s+/g, ' ');
-          return { t, dit: (t.match(/Bordereau pas encore généré|Sans bordereau/g) || []).length, attente: /En attente/.test(t), impr: !!e.querySelector('[data-vn-imprimer-ligne], [data-imprime]'), eteint: !!e.querySelector('button[disabled], [aria-disabled="true"]') }; }, sel);
+          return { t, dit: (t.match(/Bordereau pas encore généré|Sans bordereau/g) || []).length, attente: /En attente/.test(t), impr: !!e.querySelector('[data-vn-imprimer-ligne], [data-imprime]'), // (30 déc., lot genbord — Julien : « un bouton où on peut générer le bordereau ») « Générer » est sur la rangée ; sans extension (ce
+          // banc n'en a pas) il reste visible, éteint, et DIT pourquoi (règle du 24 nov.). Tout autre bouton éteint est refusé.
+          eteint: [...e.querySelectorAll('button[disabled], [aria-disabled="true"]')].some((x) => !(x.matches('[data-vn-generer-ligne]') && x.closest('[data-genbord="grise"]') && (x.getAttribute('title') || '').length > 8)) }; }, sel);
         await pg.waitForTimeout(500); await pg.screenshot({ path: path.join(SORTIE, `sans-bordereau-${prof}-liste.png`) });
         dit(prof, 'sans bordereau : la ligne le dit UNE fois, sans « En attente », sans « Imprimer » ni bouton éteint', !!L && L.dit === 1 && !L.attente && !L.impr && !L.eteint, JSON.stringify(L));
         if (prof.startsWith('tel')) {
