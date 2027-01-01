@@ -49,5 +49,5 @@
 .sr-places .is-choisi i { background: var(--n-accent); }
 .sr-places .is-haut-gauche { align-items: flex-start; justify-content: flex-start; } .sr-places .is-haut-droite { align-items: flex-start; justify-content: flex-end; }
 .sr-places .is-centre { align-items: center; justify-content: center; } .sr-places .is-bas-gauche { align-items: flex-end; justify-content: flex-start; } .sr-places .is-bas-droite { align-items: flex-end; justify-content: flex-end; }
-@media (min-width: 900px) { .sr-barre { margin-left: 0; margin-right: 0; } .sr-edit { grid-template-columns: 84px minmax(0, 1fr); } .sr-places { grid-template-columns: repeat(3, 40px); gap: 4px; } .sr-places button { width: 40px; height: 40px; } }
+@media (min-width: 900px) { .sr-barre { margin-left: 0; margin-right: 0; position: static; padding-top: 0; background: none; } .sr-edit { grid-template-columns: 84px minmax(0, 1fr); } .sr-places { grid-template-columns: repeat(3, 40px); gap: 4px; } .sr-places button { width: 40px; height: 40px; } }
 }

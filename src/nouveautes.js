@@ -58,6 +58,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'achats-onglets-fixes', date: '2027-01-01', titre: 'Achats : les onglets ne bougent plus', phrase: 'La carte des relais est juste en dessous.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'loupe-bon-numero', date: '2027-01-01', titre: 'La loupe attend le bon N°', phrase: 'Elle ne montre plus l’article du N° tapé juste avant.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'stock-doublons-dits', date: '2027-01-01', titre: 'Deux articles sous un N° : dit', phrase: 'Le Stock montre lequel, et « Régler » t’y mène.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stock-doublons]' },
+  // (1er janv. 2027, v25-publier) Publier en série : des règles sur des articles cochés ; les photos déjà filigranées reconnues ; filigrane vérifié avant l'envoi.
+  { id: 'publier-regles-article', date: '2027-01-01', titre: 'Publier en masse : tes règles, article par article', phrase: 'Coche des articles : prix, heure, compte, fond, filigrane.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
+  { id: 'vrac-filigrane-reconnu', date: '2027-01-01', titre: 'Photos en vrac : ton filigrane est reconnu', phrase: 'Un article déjà dans VRM n’est pas publié deux fois.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
   // (1er janv. 2027, v20-publier) Créer une annonce : ce qui manque est nommé, un toucher y mène ; un livre a son titre et pas de taille.
   { id: 'creer-ce-qui-manque', date: '2027-01-01', titre: 'Créer une annonce : ce qui manque', phrase: 'Touche « Encore 3 » : VRM mène au champ à remplir.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'ebay-champ-nomme', date: '2027-01-01', titre: 'eBay : le champ manquant, nommé', phrase: 'Avant de publier, touche « Choisir » : la question s’ouvre.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
