@@ -200,8 +200,8 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // onglets-v3 V1 : rien ne bouge à la lecture) et dit, en une phrase, ce que la pilule ouvre — plus de ligne vide.
   // (1er janv. 2027) La règle du 22 oct. : aucune dépense jamais notée ⇒ le bénéfice le dit LUI-MÊME. La rangée « Dépenses » ne le portait
   // plus depuis « aucune notée · ajouter ». Un bénéfice brut le dit déjà par son nom.
-  const avDep = lu && hv != null && H && H.avantDepenses && H.notion !== 'brut' ? <span data-arg-heros-avant-dep="">{tr('v2.stats.netAvantDepenses')}</span> : null;
-  const sous = !lu || rienEnHaut ? '' : pilEnHaut ? (marge || <span data-arg-manque-sous="">{tr('v4g.manqueSous')}</span>) : <>{marge}{marge && avDep ? ' · ' : ''}{avDep}{(marge || avDep) && (manque || raison) ? ' · ' : ''}
+  const avDep = lu && hv != null && H && H.avantDepenses && H.notion !== 'brut' ? <span data-arg-heros-avant-dep="">{marge ? '· ' : ''}{tr('v2.stats.netAvantDepenses')}</span> : null;
+  const sous = !lu || rienEnHaut ? '' : pilEnHaut ? (marge || <span data-arg-manque-sous="">{tr('v4g.manqueSous')}</span>) : <>{marge}{avDep}{(marge || avDep) && (manque || raison) ? ' · ' : ''}
     {pilManque}
     {raisonEl}</>;
   const R = V ? V.recu : null;
