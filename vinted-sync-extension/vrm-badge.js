@@ -918,6 +918,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .par5 { padding: 4px 16px 12px; }
   .grp5 + .grp5, .par5 > .detail { margin-top: 18px; }
   .grp5 h3 { margin: 8px 0 4px; font: 600 13px/18px -apple-system, Inter, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .02em; color: var(--n-encre-2); }
+  .note5[data-sans-auto] { margin: 16px 0 12px !important; font-size: 14px !important; } .note5[data-sans-auto] b { color: var(--n-encre); font-weight: 600; }
   .note5 { margin: 0 0 4px; font: 400 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
   .aide6-ch { display: grid; gap: 6px; margin: 4px 0 8px; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
   .aide6-ch input { min-height: 44px; padding: 0 12px; border-radius: 10px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: 400 16px/22px -apple-system, Inter, system-ui, sans-serif; }
@@ -4615,7 +4616,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     return pli29Html('exclus', IC29.exclus, TU('fv29_exclus'), n == null ? '—' : TU('fv29_exclus_n', { n }), corps);
   }
   function tete11(tous) {
-    const r = autoFavResume(); if (!r) return '';
+    const r = autoFavResume(); if (sansAuto9()) return ditSansAuto9(); if (!r) return '';
     const on = r.on === true, ag = favAgent6 || {}, l = Array.isArray(tous) ? tous : [], x = l.find((y) => cochable6(y)) || l[0] || null;
     const inter = `<button type="button" class="ag6-int" role="switch" aria-checked="${on}" aria-label="${esc(TU('fa11_t'))}" data-ag-switch="${on ? 'on' : 'off'}"${agEnVol ? ' disabled' : ''}><i class="ag6-i" aria-hidden="true"></i></button>`;
     const conf = !on && agConfirme ? `<div class="ag6-conf" data-ag-confirme role="alertdialog"><p>${esc(TU('afv_conf'))}</p><div class="ag6-b"><button type="button" class="vu-btn" data-ag-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-ag-oui${agEnVol ? ' disabled' : ''}>${esc(TU('afv_allumer'))}</button></div></div>` : '';
@@ -8866,6 +8867,12 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const autoGroupesDe6 = (items) => AUTO_GROUPES_ORDRE6.filter((g) => items.some((x) => AUTO_GROUPES6[g].includes(x.id)));
   // L'interrupteur d'une rangée : il porte l'attribut de l'ANCIEN bouton (`data-rf-auto`, `data-ra-bascule`, `data-bm-bascule`),
   //    donc le même chemin d'écriture et la même confirmation. État pas lu ⇒ « — » (jamais un interrupteur deviné).
+  // 1er janv. — PAQUET DU CHROME WEB STORE : le fond n'y envoie aucun message seul (`messageAutoPermis`). Ces automatisations n'y ont donc ni
+  //    rangée ni interrupteur (ils ne feraient rien) : UNE ligne dit pourquoi. L'envoi sur SON clic et le zip installé à la main ne changent pas.
+  const AUTO_COUPES9 = ['favoris', 'lot', 'relance', 'agent', 'ia-messages', 'stockauto', 'av-msgVente', 'av-msgFinalise', 'av-msgRelais', 'av-msgEvaluation', 'av-eval5'];
+  const sansAuto9 = () => !!(etat && etat.site && etat.site.boutique === true);
+  const coupe9 = (id) => sansAuto9() && AUTO_COUPES9.includes(id);
+  const ditSansAuto9 = () => `<p class="note5" data-sans-auto role="note"><b>${esc(TU('sa9_t'))}</b> ${esc(TU('sa9_d'))}</p>`;
   function autoSwitch6(x) {
     if (x.id === 'reponses' || x.id === 'retirer') return '';
     if (x.on == null) return `<span class="v6 au6-v" data-auto-pas-su>—</span>`;
@@ -9484,7 +9491,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     ];
     // 5.410 : sur Leboncoin / Vestiaire, la baisse par règle de CE compte seulement.
     if (au.site === 'leboncoin' || au.site === 'vestiaire') items.splice(0, items.length, ...items.filter((x) => x.id === 'baisse' || x.id === 'retirer'));
-    return items;
+    return items.filter((x) => !coupe9(x.id));
   }
   // ══ 12 déc. — PARAMÈTRES EN MENU : des rangées, chacune ouvre SA page. Les quatre groupes d'automatisations en tête.
   const lg9 = (attr, lib, fin) => `<button type="button" class="lg9" ${attr}><span>${esc(lib)}</span>${fin || ''}</button>`;
@@ -9677,7 +9684,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function tuiles17(tous, droite, feuille) {
     lireIaR9(false);
     const e = etatIaR9(), vinted = !(listes && listes.plateforme && listes.plateforme !== 'vinted'), pageOffres = pageMontree6('regleoffres', etat);
-    const L = [...(vinted ? [{ id: 'ia-messages', titre: 'ir9_titre', sous: 'm17_ia_sous', page: 'messages', on: e.on }] : []), ...tous].map((x) => (pageOffres && x.id === 'offres' ? Object.assign({}, x, { page: 'regleoffres' }) : x));
+    const L = [...(vinted && !sansAuto9() ? [{ id: 'ia-messages', titre: 'ir9_titre', sous: 'm17_ia_sous', page: 'messages', on: e.on }] : []), ...tous].map((x) => (pageOffres && x.id === 'offres' ? Object.assign({}, x, { page: 'regleoffres' }) : x));
     const etat17 = (x) => (x.id === 'ia-messages' ? { k: e.on ? 'on' : e.k === 'pas-su' || e.k === 'lecture' ? 'pas-su' : 'off', t: e.k === 'on' || e.k === 'off' ? TU(e.on ? 'acx_on' : 'acx_off') : e.t } : autoEtat8(x));
     const sw = (x) => (x.id === 'ia-messages' ? (e.k === 'pro' || !iaR9 ? '' : interIa9('messages', e.on === true, TU('ir9_titre'))) : autoSwitch6(x));
     const vit = (x) => x.on === true && x.id !== 'retirer' && x.id !== 'reponses' && etat17(x).k === 'on';
@@ -9698,7 +9705,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const titre = (k, n) => `<h3 class="ux-titre">${esc(TU(k))}<span>${n}</span></h3>`;
     const corps = (vives.length ? titre('tu17b_tourne', vives.length) + `<ul class="ux-vives">${vives.map((x) => vive17(x, etat17(x), sw(x))).join('')}</ul>` : '')
       + (toujours ? `<div class="ux-toujours" ${attrs17(toujours, etat17(toujours))} data-on>${ouvre17(toujours)}${ico17('partout')}<p><b>${esc(TU(toujours.titre))}</b>${toujours.sous ? ` <span>${esc(TU(toujours.sous))}</span>` : ''}</p><em>${ico17('cadenas')}${esc(TU('tu17b_toujours'))}</em></div>` : '')
-      + (G.length ? titre(vives.length ? 'tu17b_eteint' : 'tu17b_allumer', reste.length) + `<div class="ux-reste">${G.map(([g, l]) => `<section class="ux-bloc" data-tu17-groupe="${g}"><h4>${esc(TU('tu17_g_' + g))}</h4><ul class="ux-liste">${l.map((x) => ligne17(x, etat17(x), sw(x))).join('')}</ul></section>`).join('')}</div>` : '');
+      + (G.length ? titre(vives.length ? 'tu17b_eteint' : 'tu17b_allumer', reste.length) + `<div class="ux-reste">${G.map(([g, l]) => `<section class="ux-bloc" data-tu17-groupe="${g}"><h4>${esc(TU('tu17_g_' + g))}</h4><ul class="ux-liste">${l.map((x) => ligne17(x, etat17(x), sw(x))).join('')}</ul></section>`).join('')}</div>` : '') + (vinted && sansAuto9() ? ditSansAuto9() : '');
     const f = feuille ? L.find((x) => x.id === feuille) : null, fp = f ? phrase17(f) : null, nom = listes && listes.compte && listes.compte.nom;
     const sheet = f ? `<div class="tu17-fv" data-tu17-fermer></div><aside class="tu17-f ux-feuille" role="dialog" aria-modal="true" aria-label="${esc(TU(f.titre))}" data-tu17-feuille="${f.id}"><header class="tu17-fh">${ico17(TU17_I[f.id])}<h2${fp.n ? ' data-tu17-puce' : ''}>${fp.h}</h2>${f.id === 'retirer' ? '' : sw(f)}<button type="button" class="tu17-x" data-tu17-fermer aria-label="${esc(TU('c_fermer'))}">×</button></header>`
       + `<p class="ux-fs">${esc(fp.n && f.sous ? TU(f.sous) : nom ? TU('tu17_compte_d', { nom }) : f.sous ? TU(f.sous) : '')}</p>${apercu17(f)}<div class="tu17-fc" data-auto-groupe-page="tout"><div class="au6-d volet5">${droite}</div></div>${gardes17(f)}</aside>` : '';
@@ -12378,7 +12385,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // Sur l'Accueil : une ligne, un toucher, tout ce que l'IA fait.
   function ligneAccueil18() {
     // (28 déc.) Les listes pas encore lues : la MÊME ligne, à sa place, « — » partout (elle ne pousse plus l'Accueil quand elles arrivent).
-    if (!IC || LISTES || (listes ? listes.plateforme : etat && etat.plateforme) !== 'vinted') return ''; lireIaR9(false); lireIaJ9(false);
+    if (!IC || LISTES || (listes ? listes.plateforme : etat && etat.plateforme) !== 'vinted' || sansAuto9()) return ''; lireIaR9(false); lireIaJ9(false);
     const f = autoFavResume(), e = etatIaR9(), au = listes && listes.automatisations, onO = au && au.offres ? au.offres.actif === true || !!(au.paliers && au.paliers.actif === true) : null, on = [[f ? f.on : null, 'fav'], [e.k === 'lecture' || e.k === 'pas-su' ? null : e.on === true, 'rep'], [onO, 'off']], R = iaR9 && iaR9.decisions ? IC.ranger(iaR9.decisions, Date.now()) : null, d0 = new Date(); d0.setHours(0, 0, 0, 0);
     const l = on.filter((x) => x[0] === true).map((x) => icT('v.q.' + x[1])), su = on.every((x) => x[0] != null), c = iaJ9 ? comptesIa(iaJ9.l, d0.getTime()).envoyesJour : null, n = (v) => (v == null ? '—' : String(v));
     // (29 déc., revue #10) tout éteint, rien d'envoyé, rien de prévu, rien à toi : UNE ligne « Tout est éteint › », jamais trois zéros.
@@ -12577,6 +12584,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // </mm30>
   function iaMessagesHtml9() {
     if (LISTES || !carte.hasAttribute('data-grand') || !listes || listes.plateforme !== 'vinted') return '';
+    if (sansAuto9()) return '';   // la raison est écrite dans Automatisations, Favoris et Activité
     lireIaR9(false); const e = etatIaR9(), l = (iaR9 && iaR9.decisions) || [], d0 = new Date(); d0.setHours(0, 0, 0, 0);
     const n = (f) => l.filter(f).length, c = [['prevues', n((x) => x.etat === 'prevu')], ['faites', n((x) => x.etat === 'fait' && Number(x.finAt || x.at) >= d0.getTime())], ['atoi', n((x) => (x.etat === 'au_vendeur' || x.etat === 'refuse' || x.etat === 'incertain') && Number(x.at) >= d0.getTime())]].filter((x) => x[1] > 0);
     return `<section class="ir9" data-ir9-etat="${e.k}"><div class="ir9-l"><i class="ir9-p" aria-hidden="true"></i><span><b>${esc(TU('ir9_titre'))}</b><small role="status">${esc(iaR9Ko || e.t)}</small></span>${c.length ? `<span class="ir9-c">${c.map((x) => `<em data-ir9-n="${x[0]}">${esc(TU('ir9_' + x[0], { n: x[1] }))}</em>`).join('')}</span>` : ''}${e.k === 'pro' ? `<button type="button" class="vu-btn" data-ir9-pro>${esc(TU('of9_voir_offre'))}</button>` : `${e.k === 'arret' ? `<button type="button" class="vu-btn" data-ir9-reprendre>${esc(TU('ir9_reprendre'))}</button>` : ''}${e.k === 'essai' ? `<button type="button" class="vu-btn" data-ir9-brouillons>${esc(TU('mm30_voir'))}</button>` : ''}<button type="button" class="vu-btn vu-sec" data-ir9-voir>${esc(TU('ir9_voir'))}</button>${iaR9 ? interIa9('messages', e.on === true, TU('ir9_titre')) : ''}`}</div>${dernieresIa29(l)}${iaR9Conf ? avantAllumer18() : e.k === 'pro' ? '' /* (29 déc., revue #35) hors offre : ni « Éteinte » ni la règle redite ici — L'IA les dit ; la carte tient en une ligne + la série */ : bandeIa18('reponses', IC ? IC.mode('reponses', { actif: e.k === 'on' || e.k === 'arret' || e.k === 'absente' || e.k === 'essai', essai: e.k === 'essai' }) : '', { sans: 'fera' })}${serieHtml18()}</section>`;
@@ -12640,7 +12648,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (LISTES || !listes || listes.plateforme !== 'vinted') return ''; lireIaR9(false); lireIaO9(false); if (!listes.automatisations && Date.now() - iaL9 > 20000) { iaL9 = Date.now(); chargerListes(true); }
     const f = autoFavResume(), e = etatIaR9(), o = iaO9, pro = horsIa9(), rang = (k, on, t, sw, page) => `<li data-ir9-quoi="${k}" data-on="${on === true}"><i class="ir9-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">${IA31[k]}</svg></i><span><b>${esc(TU('ir9_' + k))}<small class="ir9-et" data-ir9-et="${on === true ? 'on' : on === false ? 'off' : 'pas-su'}">${esc(t)}</small></b>${IC ? `<small data-ia18-jamais>${esc(icT('l.' + { favoris: 'favoris', messages: 'reponses', offres: 'offres' }[k] + '.jamais'))}</small>` : ''}</span><button type="button" class="vu-btn vu-sec" data-ir9-page="${page}">${esc(TU('ir9_regler'))}</button>${sw}</li>`;
     const dit = (on, lu) => TU(on === true ? 'ir9_allumee' : on === false ? 'ir9_eteinte' : lu ? 'ir9_passu' : 'ir9_lecture');   // 5.813 : une lecture ratée se dit, jamais « Lecture… » sans fin
-    return `${coupOeil18()}<section class="ir9 ir9-3" data-ir9-trois><h3>${esc(TU('ir9_trois'))}</h3><ul>${rang('favoris', f && f.on != null ? f.on : null, iaF9Ko || dit(f ? f.on : null, !!listes), f && f.on != null ? interIa9('favoris', f.on, TU('ir9_favoris')) : '', 'favoris')}${iaF9Conf ? `<li class="ir9-lq">${confIa9('favoris', TU('afv_conf'))}</li>` : ''}${rang('messages', e.on === true, iaR9Ko || e.t, pro ? proIa29() : !iaR9 ? '' : interIa9('messages', e.on === true, TU('ir9_messages')), 'messages')}${iaR9Conf ? `<li class="ir9-lq">${avantAllumer18()}</li>` : ''}${rang('offres', o ? o.actif : null, iaO9Ko || dit(o ? !!o.actif : null, iaO9 !== undefined), o ? interIa9('offres', !!o.actif, TU('ir9_offres')) : '', 'regleoffres')}${iaO9Conf ? `<li class="ir9-lq">${confIa9('offres', TU('of9_conf'))}</li>` : ''}</ul></section>${autresComptes18()}`;
+    return `${coupOeil18()}<section class="ir9 ir9-3" data-ir9-trois><h3>${esc(TU('ir9_trois'))}</h3><ul>${sansAuto9() ? '' : rang('favoris', f && f.on != null ? f.on : null, iaF9Ko || dit(f ? f.on : null, !!listes), f && f.on != null ? interIa9('favoris', f.on, TU('ir9_favoris')) : '', 'favoris')}${!sansAuto9() && iaF9Conf ? `<li class="ir9-lq">${confIa9('favoris', TU('afv_conf'))}</li>` : ''}${sansAuto9() ? '' : rang('messages', e.on === true, iaR9Ko || e.t, pro ? proIa29() : !iaR9 ? '' : interIa9('messages', e.on === true, TU('ir9_messages')), 'messages')}${iaR9Conf ? `<li class="ir9-lq">${avantAllumer18()}</li>` : ''}${rang('offres', o ? o.actif : null, iaO9Ko || dit(o ? !!o.actif : null, iaO9 !== undefined), o ? interIa9('offres', !!o.actif, TU('ir9_offres')) : '', 'regleoffres')}${iaO9Conf ? `<li class="ir9-lq">${confIa9('offres', TU('of9_conf'))}</li>` : ''}</ul>${sansAuto9() ? ditSansAuto9() : ''}</section>${autresComptes18()}`;
   }
   function reglerIaR9(actif) {
     if (iaR9Vol) return; iaR9Vol = true; iaR9Conf = false; iaR9Ko = ''; const avant = iaR9; iaR9 = Object.assign({}, iaR9 || {}, { reglage: Object.assign({}, (iaR9 || {}).reglage || {}, { actif }), arrete: null }); rendre();

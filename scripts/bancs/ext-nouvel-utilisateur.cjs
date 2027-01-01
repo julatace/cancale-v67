@@ -12,6 +12,7 @@ require('./_porte-banc.cjs');
 //   --seul=refus     : 429, 403, vérification anti-robot, chacun dans un navigateur neuf, sur SON toucher « Mettre à jour ».
 //   --seul=langues   : le navigateur en anglais et en allemand, fenêtre étroite (360 px).
 //   --seul=acces     : clavier, noms des boutons, contrastes, onglet par onglet ; --seul=poids : la page Vinted avec et sans elle.
+//   --seul=coupes    : aucun interrupteur d'un envoi coupé dans le paquet de la boutique ; la raison est écrite ; l'envoi sur SON clic reste.
 //   --seul=injection : du code écrit dans un titre, un pseudo, un message ne devient ni balise ni script.
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : la preuve sur le code d'avant. `BANC_CAPTURE=<dossier>` : captures.
 // ════════════════════════════════════════════════════════════════════════════
@@ -25,7 +26,7 @@ const DIST = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist'));
 const PORT0 = Number(process.env.BANC_PORT) || 4860;
 const CAPT = process.env.BANC_CAPTURE || '';
 const arg = (n, d) => { const a = process.argv.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
-const SEULS = arg('seul', 'accord,ecrans,pannes,refus,langues,acces,poids,injection').split(',');
+const SEULS = arg('seul', 'accord,ecrans,pannes,refus,langues,acces,poids,injection,coupes').split(',');
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const attendreQue = async (fn, ms, pas = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn().catch(() => null); if (v) return v; await attendre(pas); } return null; };
 let ok = 0, ko = 0;
@@ -128,6 +129,28 @@ const chevauchements = (pg) => panneau(pg, async (R) => {
 async function tuerFond(t) { const cdp = await t.ctx.newCDPSession(t.pg); const { targetInfos } = await cdp.send('Target.getTargets'); const w = targetInfos.find((x) => x.type === 'service_worker' && x.url.includes(ID)); if (!w) return false; await cdp.send('Target.closeTarget', { targetId: w.targetId }).catch(() => {}); await attendre(400); return true; }
 
 const S = {
+  async coupes(i) {
+    console.log('\n— LES ENVOIS COUPÉS DANS LA BOUTIQUE : aucun interrupteur mort, la raison écrite');
+    const t = await ouvrir(i, { viewport: { width: 1512, height: 950 } }); try {
+      await promener(t); await attendre(3000); await repondre(t, 'oui', 'oui'); await promener(t); await attendre(5000); await ouvrirPanneau(t);
+      const MORTS = ['favoris', 'lot', 'relance', 'agent', 'stockauto', 'av-msgVente', 'av-msgFinalise', 'av-msgRelais', 'av-msgEvaluation', 'av-eval5'];
+      const lus = [];
+      for (const o of ['automatisations', 'messages', 'favoris', 'activite']) {
+        await toucher(t.pg, `[data-onglet-b="${o}"]`); await toucher(t.pg, `[data-ir9-page="${o}"]`); await attendre(2500);
+        if (o === 'favoris') dit(await panneau(t.pg, (R) => !!R.querySelector('[data-fav6], [data-onglet-b="favoris"][aria-pressed="true"], [data-onglet-b="favoris"][data-actif]')), 'C0 la page Favoris est bien ouverte');
+        const r = await panneau(t.pg, (R, M) => { const v = (e) => e.getClientRects().length > 0, c = R.querySelector('.carte.on') || R;
+          return { morts: [...c.querySelectorAll('[data-auto-sw], [data-ir9], [data-ag-switch], [data-sr18-lancer], [data-tu17]')].filter(v).map((e) => e.getAttribute('data-auto-sw') || (e.hasAttribute('data-ir9') && 'ir9:' + e.getAttribute('data-ir9')) || (e.hasAttribute('data-ag-switch') && 'ag-switch') || (e.hasAttribute('data-sr18-lancer') && 'serie') || 'rangee:' + e.getAttribute('data-tu17')).filter((k) => M.includes(k) || M.includes(k.replace('rangee:', '')) || ['ir9:favoris', 'ir9:messages', 'ag-switch', 'serie', 'rangee:ia-messages'].includes(k)),
+            vivants: [...c.querySelectorAll('[data-auto-sw]')].filter(v).map((e) => e.getAttribute('data-auto-sw')), dit: [...c.querySelectorAll('[data-sans-auto]')].filter(v).map((e) => e.innerText.replace(/\s+/g, ' ').trim()) }; }, MORTS);
+        await t.photo('coupes-' + o); lus.push([o, r]);
+        if (!r) { dit(false, `C1 ${o} : page lue`); continue; }
+        dit(!r.morts.length, `C1 ${o} : aucun interrupteur qui ne ferait rien`, [...new Set(r.morts)].join(', '));
+        if (o !== 'messages') dit(r.dit.length === 1 && /Chrome Web Store/.test(r.dit[0]), `C2 ${o} : la raison est écrite, une fois`, JSON.stringify(r.dit));
+      }
+      const au = (lus.find((x) => x[0] === 'automatisations') || [])[1];
+      dit(au && ['offres', 'baisse'].every((k) => au.vivants.includes(k)), 'C3 ce qui marche dans la boutique garde son interrupteur (offres, baisse)', JSON.stringify(au && au.vivants));
+      dit(!t.erreurs.length, 'C4 aucune erreur de console', t.erreurs.slice(0, 3).join(' | '));
+    } finally { await t.fermer(); }
+  },
   async accord(i) {
     console.log('\n— L’ACCORD AVANT TOUTE COLLECTE');
     const t = await ouvrir(i); try {
