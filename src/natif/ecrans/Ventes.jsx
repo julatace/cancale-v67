@@ -8,6 +8,7 @@
 // Cet écran ne CALCULE rien : `m` est le modèle assemblé par src/App.jsx (Comptabilite) avec les règles d'avant
 // (src/ventes/modeleVentes.js range, scripts/audit-ventes-modele.cjs juge) ; `g` porte les gestes, les fonctions d'avant.
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
+import { nomSecable } from '../../nomSecable.jsx';
 import React from 'react';
 import { observerTaille } from '../../tailleObservee.js';   // (1er janv., banc toucher-webkit W2) le rappel écrit la mise en page : à l'image suivante, sinon « ResizeObserver loop »
 // (23 déc., ebay-parite, chantier 1) Les bordereaux eBay « à la suite » : la feuille, chargée au toucher.
@@ -397,7 +398,7 @@ function RangeeV3Vente({ r, g = null, Photo, Generer = null, onOuvrir, route = f
       {placeRangee ? <span className="n-v4-place" data-vn-ou={`${r.place.nom || ''}|${r.place.rangee}|${r.place.colonne}`}>{placeRangee}</span> : null}</span>
     {/* (18 déc., rangees-articles — Kops) à droite, le compte qui a vendu (silhouette + pseudo), seulement s'il y en a plusieurs (§7) ;
         jamais le point relais sur une vente (décision du 13 déc.). */}
-    {plusieursComptes && r.compte ? <span className="n-tt-article-qui n-v4-qui" data-tt-compte-article={r.compte}><IconeCompte/><span className="n-tt-article-qui-nom">{r.compte}</span></span> : null}
+    {plusieursComptes && r.compte ? <span className="n-tt-article-qui n-v4-qui" data-tt-compte-article={r.compte}><IconeCompte/><span className="n-tt-article-qui-nom">{nomSecable(r.compte)}</span></span> : null}
   </span>;
   // (20 déc.) N° pas encore su (bloc caché, place gardée) : la place d'une PLAQUE, pas celle de « N° à poser » — la sous-ligne
   // passe à la ligne quand elle déborde ; un texte d'attente plus large la faisait passer sur deux lignes puis revenir (onglets-v3 V1).
@@ -1174,7 +1175,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const formeL = !ordinateur ? formeStatuts() : '';
   const fusionL = formeL === 'b' && barre ? React.cloneElement(barre, { fusion: true }) : null;
   const segListeTel = formeL ? <>
-    <StatutsChoix forme={formeL} ligneClasse="n-cases4 vq-une-ligne" attrs={{ 'data-attente-tot': '' }} libelle={tr('vv.seg.label')} valeur={m.onglet} onChange={g.onglet}
+    <StatutsChoix forme={formeL} ligneClasse="n-cases4 vq-une-ligne" attrs={{ 'data-attente-tot': '', 'data-vn-colle': '' }} libelle={tr('vv.seg.label')} valeur={m.onglet} onChange={g.onglet}
       avant={fusionL} principaux={['envoyer', 'envoyes', 'terminees']}
       options={[...CASES_V.map(([c, o, lib, n]) => ({ cle: o, libelle: lib, n: comptesPrets && n != null ? n : undefined, attrs: attrsCaseV(c, o, n) })),
         ...(formeL === 'b' ? [] : [{ cle: 'toutes', libelle: tr('vq.toutes'), n: comptesPrets && nToutesV != null && !auMoinsV ? nToutesV : undefined, attrs: { 'data-colis-onglet-choix': 'toutes', 'data-colis-onglet-n': nToutesV != null ? String(nToutesV) : '', 'data-vq-toutes': '', 'data-vq-au-moins': auMoinsV ? '1' : undefined } }])]}/>
@@ -1203,7 +1204,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     // statuts ; la rangée des sites au-dessus disparaît (src/natif/FiltrePlateformes.jsx `fusion`).
     const fusionSites = formeStc === 'b' && barre ? React.cloneElement(barre, { fusion: true }) : null;
     const segTel = formeStc ? <>
-      <StatutsChoix forme={formeStc} ligneClasse="n-cases4 vq-une-ligne" attrs={{ 'data-attente-tot': '' }} libelle={tr('vv.seg.label')} valeur={m.onglet} onChange={g.onglet}
+      <StatutsChoix forme={formeStc} ligneClasse="n-cases4 vq-une-ligne" attrs={{ 'data-attente-tot': '', 'data-vn-colle': '' }} libelle={tr('vv.seg.label')} valeur={m.onglet} onChange={g.onglet}
         avant={fusionSites}
         principaux={['envoyer', 'envoyes', 'terminees']}
         options={[...CASES_V.map(([c, o, lib, n]) => ({ cle: o, libelle: lib, n: comptesPrets && n != null ? n : undefined, attrs: attrsCaseV(c, o, n) })),
@@ -1238,7 +1239,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               et à l'ordinateur (elle n'était que dans « ⋯ ») : elle filtre la liste, les nombres et le plein. */}
           {barre && !fusionSites ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
           {momentVente}
-          <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets || baseKO || E.erreur ? undefined : 'true'}>{segTel}</div>
+          {/* (1er janv. 2027) `data-vn-colle` est sur la ligne des statuts (refonte-tel.css, « LA LIGNE DES ÉTATS RESTE EN HAUT ») : « Toutes » défile. */}
+          <div className="vq-cases-tel" aria-busy={comptesPrets || baseKO || E.erreur ? undefined : 'true'}>{segTel}</div>
           <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/>{autreSite ? null : <NoteAnnuleesParToi lieu="ventes"/>}
           {surEnvoyer && boutonImprimerVu ? <div className="n-v4-col">
             {/* (9 déc.) Le bouton est là dès la 1re image (rien ne saute) ; ses nombres n'existent qu'une fois Ventes lu (« pas su » ≠ 0). */}

@@ -61,7 +61,7 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
 
 // Un fond : le vrai service worker, avec ou sans fenêtres (Orion n'en a pas).
 function fond({ fenetres = false, orion = true, store = { __sansSession: true, vrmChoixComptes: { 111: { choix: 'oui', at: 1 } } } } = {}) {
-  const gt = fauxGoTrue({ codeOtp: CODE_BON });
+  const gt = fauxGoTrue({ codeOtp: CODE_BON, retardMs: Number(process.env.BANC_RETARD) || 0 });
   const f = faireFond({ src: SRC, store, onglets: [{ id: 7, url: URL_VINTED, status: 'complete' }] });
   gt.brancher(f.ctx);
   f.ouvertures = { tabs: [], fenetres: [], maj: [], fermes: [] };
@@ -151,6 +151,9 @@ async function onglet(nav, f, { scheme = 'light', mobile = true, autoriser = nul
 }
 async function allerVinted(o, url = URL_VINTED) { await o.pg.goto(url); await o.pg.waitForTimeout(400); }
 
+// (1er janv. 2027, CI : rouge une fois, vert au passage voisin) La carte répond APRÈS un aller-retour : on attend SA réponse (l'état voulu, 10 s au plus)
+// au lieu d'un délai fixe ; jamais venue ⇒ le dernier état lu, et le contrôle rougit comme avant.
+const lireQuand = async (pg, ok) => { let l = await lire(pg); for (const t0 = Date.now(); !ok(l) && Date.now() - t0 < 10000;) { await pg.waitForTimeout(100); l = await lire(pg); } return l; };
 const lire = (pg) => pg.evaluate(() => {
   const r = window.__racine, h = document.getElementById('vrm-badge');
   const q = (s) => (r ? r.querySelector(s) : null);
@@ -383,14 +386,14 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     await pg.tap('#vrm-badge'); await pg.waitForTimeout(600);
     // Adresse inconnue : rien ne part, aucun compte n'est créé.
     await taper(pg, '#vrm-cx-mail', 'inconnu@exemple.fr');
-    await pg.keyboard.press('Enter'); await pg.waitForTimeout(500);
-    let l = await lire(pg);
+    await pg.keyboard.press('Enter');
+    let l = await lireQuand(pg, (x) => !!x.erreur);
     dit(/Aucun compte VRM/.test(l.erreur) && l.mode === 'code' && !f.store.vrmSession && f.gt.j.otp.length === 1 && f.gt.j.otp[0].create_user === false,
       'adresse inconnue : « Aucun compte VRM… », create_user:false (aucun compte créé), rien rangé', JSON.stringify({ err: l.erreur, otp: f.gt.j.otp }));
     await vider(pg, '#vrm-cx-mail');
     await taper(pg, '#vrm-cx-mail', 'google@exemple.fr');
-    await toucher(pg, '[data-code-demander]'); await pg.waitForTimeout(600);
-    l = await lire(pg);
+    await toucher(pg, '[data-code-demander]');
+    l = await lireQuand(pg, (x) => x.mode === 'saisie' && x.cases.length === 6);
     dit(f.gt.j.otp.length === 2 && f.gt.j.otp[1].email === 'google@exemple.fr' && f.gt.j.otp[1].create_user === false, 'le code est demandé à Supabase (/otp, create_user:false)', JSON.stringify(f.gt.j.otp));
     dit(l.mode === 'saisie' && l.cases.length === 6 && l.codeAuto === 'one-time-code' && l.codeMode === 'numeric' && /google@exemple\.fr/.test(l.carte),
       'la carte montre 6 cases (champ chiffres, « one-time-code ») et nomme l’adresse', JSON.stringify({ mode: l.mode, cases: l.cases.length, a: l.codeAuto, m: l.codeMode }));
@@ -410,16 +413,16 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     dit(l.mode === 'saisie' && l.cases.length === 6 && /google@exemple\.fr/.test(l.carte), 'page rechargée (Mail ouvert entre-temps) : la carte reprend aux cases, sans redemander de code', JSON.stringify({ mode: l.mode, otp: f.gt.j.otp.length }));
     // Le mauvais code.
     await taper(pg, '#vrm-cx-code', '111111');
-    await pg.keyboard.press('Enter'); await pg.waitForTimeout(500);
-    l = await lire(pg);
+    await pg.keyboard.press('Enter');
+    l = await lireQuand(pg, (x) => !!x.erreur && x.codeValeur === '');
     dit(/pas le bon/.test(l.erreur) && !f.store.vrmSession && l.codeValeur === '' && l.cases.every((c) => c === ''), 'mauvais code : « n’est pas le bon » dit, rien rangé, cases vidées', JSON.stringify({ err: l.erreur, session: !!f.store.vrmSession, v: l.codeValeur }));
     // Le bon, tapé.
     await taper(pg, '#vrm-cx-code', CODE_BON);
     l = await lire(pg);
     dit(l.cases.join('') === CODE_BON, 'les chiffres tapés s’affichent dans les cases', JSON.stringify(l.cases));
     dit(l.entendu.length === 0, 'la page n’a rien entendu de ce qui est tapé dans la carte (clavier, saisie)', JSON.stringify(l.entendu.slice(0, 6)));
-    await toucher(pg, '[data-code-valider]'); await pg.waitForTimeout(800);
-    l = await lire(pg);
+    await toucher(pg, '[data-code-valider]');
+    l = await lireQuand(pg, () => !!f.store.vrmSession);
     const v = f.gt.j.verify;
     dit(v.length === 2 && v[1].type === 'email' && v[1].email === 'google@exemple.fr' && !!(f.store.vrmSession && f.store.vrmSession.refresh_token) && f.store.vrmSession.email === 'google@exemple.fr',
       '« Valider » : /verify type email, la session est rangée (comme le mot de passe)', JSON.stringify({ verify: v, session: !!f.store.vrmSession }));
@@ -449,13 +452,14 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     let l = await lire(pg);
     dit(l.form && l.mode === 'code' && !l.lierSecours, 'Orion : la carte s’ouvre sur le code par e-mail (pas sur « Se connecter avec VRM »)', JSON.stringify({ form: l.form, mode: l.mode, secours: l.lierSecours }));
     await taper(pg, '#vrm-cx-mail', 'julien@exemple.fr');
-    await toucher(pg, '[data-code-demander]'); await pg.waitForTimeout(700);
+    await toucher(pg, '[data-code-demander]'); await lireQuand(pg, (x) => x.mode === 'saisie');
     const faux = ['111111', '222222', '333333', '444444', '555555'];
     const erreurs = [];
     for (const c of faux) {
       await taper(pg, '#vrm-cx-code', c);
-      await pg.keyboard.press('Enter'); await pg.waitForTimeout(450);
-      erreurs.push((await lire(pg)).erreur);
+      const n = f.gt.j.verify.length;
+      await pg.keyboard.press('Enter');
+      erreurs.push((await lireQuand(pg, (x) => f.gt.j.verify.length > n && !!x.erreur && x.codeValeur === '')).erreur);
     }
     const verrou = await pg.evaluate(() => { const fm = window.__racine.querySelector('form[data-connexion-carte]'); const b = window.__racine.querySelector('[data-code-valider]'); return { v: fm ? fm.getAttribute('data-code-verrou') : null, off: !!(b && b.disabled) }; });
     dit(f.gt.j.verify.length === 5, 'les 5 codes faux sont partis chez Supabase, un par un', String(f.gt.j.verify.length));
@@ -486,14 +490,15 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     await taper(pg, '#vrm-cx-mail', 'julien@exemple.fr');
     let l = await lire(pg);
     dit(l.mode === 'code' && !l.mdpPresent && l.champsCarte === 1, 'e-mail tapé : toujours le code, aucun champ ni bouton « mot de passe » à déplier', JSON.stringify({ mode: l.mode, present: l.mdpPresent, champs: l.champsCarte }));
-    await pg.keyboard.press('Enter'); await pg.waitForTimeout(600);
-    l = await lire(pg);
+    await pg.keyboard.press('Enter');
+    l = await lireQuand(pg, (x) => x.mode === 'saisie');
     dit(f.gt.j.otp.length === 1 && f.gt.j.otp[0].email === 'julien@exemple.fr' && f.gt.j.otp[0].create_user === false && f.gt.j.login.length === 0,
       '« Entrée » demande un CODE (/otp, create_user:false) ; aucune connexion par mot de passe tentée', JSON.stringify({ otp: f.gt.j.otp, login: f.gt.j.login.length }));
     dit(l.mode === 'saisie' && !l.mdpPresent, 'les cases du code, toujours aucun mot de passe', JSON.stringify({ mode: l.mode, present: l.mdpPresent }));
     await taper(pg, '#vrm-cx-code', CODE_BON);
-    await toucher(pg, '[data-code-valider]'); await pg.waitForTimeout(800);
-    l = await lire(pg);
+    await toucher(pg, '[data-code-valider]');
+    l = await lireQuand(pg, () => !!f.store.vrmSession);
+    for (let i = 0; i < 100 && !(await lireVisible(pg)).accord; i++) await pg.waitForTimeout(100);
     const vz = await lireVisible(pg);
     dit(!!(f.store.vrmSession && f.store.vrmSession.refresh_token) && f.store.vrmSession.email === 'julien@exemple.fr' && !vz.formVisible && vz.mini && vz.accord && !vz.pasConnecte,
       'bon code : session rangée ; plus de formulaire, le tout petit panneau et la question d’accord', JSON.stringify(vz));
@@ -643,7 +648,7 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
       await fr.evaluate(() => window.__racine.querySelector('#vrm-cx-code').focus());
       await pg.keyboard.type(CODE_BON, { delay: 5 });
       await fr.evaluate(() => window.__racine.querySelector('[data-code-valider]').click());
-      await pg.waitForTimeout(700);
+      for (let i = 0; i < 100 && !f.store.vrmSession; i++) await pg.waitForTimeout(100);
       const entendu = await pg.evaluate(() => (window.__entendu || []).slice());
       dit(entendu.length === 0, 'la page du site n’a RIEN entendu — même son écouteur posé en capture AVANT la carte', JSON.stringify(entendu.slice(0, 6)));
       dit(!!(f.store.vrmSession && f.store.vrmSession.access_token) && nullePart(f, o, CODE_BON), 'bon code ⇒ session rangée par le service worker ; le code n’est rangé nulle part', JSON.stringify({ s: !!f.store.vrmSession }));

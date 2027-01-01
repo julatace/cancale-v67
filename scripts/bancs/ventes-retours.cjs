@@ -82,12 +82,14 @@ function tete() {
     const pts = [[r.left + 6, r.top + r.height / 2], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 6, r.top + r.height / 2]];
     for (const [x, y] of pts) { const h = document.elementFromPoint(x, y); if (!h || !(e === h || e.contains(h))) return { ok: false, pourquoi: 'recouvert', par: h ? (h.className || h.tagName) + '' : null, r: [r.left, r.top].map(Math.round) }; }
     return { ok: true }; };
-  // (1er janv. 2027) RIEN ne se colle sous la barre de titre : à l'ordinateur, décision de Julien du 13 déc. (« j'ai honte », v4-ordinateur.css) ;
-  // au téléphone, pareil sur Annonces, Ventes et Achats. La règle jugée reste la sienne du 20 nov. : aucune rangée au-dessus ou à travers l'en-tête.
+  // L'en-tête collant : au TÉLÉPHONE, la ligne des états (`data-vn-colle`), le contrôle d'origine du 20 nov. À l'ORDINATEUR, la barre de titre seule :
+  // « À L'ORDINATEUR, RIEN NE SE COLLE AU DÉFILEMENT […] le téléphone garde ses barres collées » (13 déc., Julien, captures d'Achats : « j'ai honte »,
+  // « c'est brouillon » — src/natif/v4-ordinateur.css).
   const barre = [...document.querySelectorAll('.n-barre-titre, .n-tb-tete, .vrm-barre-haut')].find((x) => x.getClientRects().length);
   // (5 déc.) Le compte : « Comptes » de la rangée Plateformes · Comptes, collée tout en haut (plus l'étiquette « Tous les comptes » du tableau).
   const compte = [...document.querySelectorAll('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]')].find((x) => x.getClientRects().length) || null;
-  const colle = barre && R(barre).height > 20 && Math.abs(R(barre).top) < 2 ? barre : null;
+  const colle = innerWidth < 744 ? [...document.querySelectorAll('[data-vn-colle]')].find((x) => x.getClientRects().length && getComputedStyle(x).position === 'sticky') || null
+    : barre && R(barre).height > 20 && Math.abs(R(barre).top) < 2 ? barre : null;
   const seg = [...document.querySelectorAll('[data-vn="ventes"] .n-segmente, .n-vt-segment .n-segmente, [data-vq-case="envoyer"]')].find((x) => x.getClientRects().length);
   let dessus = [];
   if (colle) { const b = R(colle).bottom; for (const x of [innerWidth * 0.35, innerWidth * 0.55, innerWidth * 0.75]) for (const y of [b - 4, Math.max(2, b - 30), 2, 8, 13]) { const h = document.elementFromPoint(x, y); if (h && h.closest('[data-tt-ligne], [data-vn-rang], [data-vn-route], [data-vr-rang]')) dessus.push(Math.round(y)); } }
@@ -196,9 +198,10 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
       await defiler(pg, 700);
       const t = await pg.evaluate(tete);
       await pg.screenshot({ path: path.join(SHOTS, `entete-${W}-${th}-defile.png`) });
-      dit(t.segBas != null && t.segBas <= t.barreBas, `après défilement, les onglets sont partis avec la page, jamais à moitié sous l’en-tête (${t.segBas} ≤ ${t.barreBas})`, t);
+      if (tel) dit(t.seg.ok && t.segHaut >= t.barreBas, `après défilement, le segmenté reste visible et non recouvert (${t.segHaut} px, sous le titre ${t.barreBas})`, t.seg);
+      else dit(t.segBas != null && t.segBas <= t.barreBas, `après défilement, les onglets sont partis avec la page, jamais à moitié sous l’en-tête (${t.segBas} ≤ ${t.barreBas})`, t);
       if (!tel) dit(t.compte && t.compte.ok, `après défilement, « Comptes » (la rangée du haut) reste visible et entier`, t.compte);
-      dit(t.colle && t.barreBas > 40 && !t.dessus.length && !t.hautNu, `aucune rangée visible au-dessus du bas de la barre de titre, qui reste en haut (haut non couvert : ${t.hautNu} px)`, t);
+      dit(t.colle && t.barreBas > 40 && !t.dessus.length && !t.hautNu, `aucune rangée visible au-dessus du bas de l’en-tête collant (haut non couvert : ${t.hautNu} px)`, t);
       await pg.evaluate(() => { for (const e of document.querySelectorAll('*')) if (e.scrollTop) e.scrollTop = 0; window.scrollTo(0, 0); }); await pg.waitForTimeout(500);
       const t0 = await pg.evaluate(tete); dit(t0.seg.ok, 'revenu en haut, les onglets sont entiers et rien ne les recouvre', t0.seg);
       // A : relier.
