@@ -151,6 +151,8 @@ const consigneDe = (sorte) => (Object.prototype.hasOwnProperty.call(IA_CONSIGNES
 // hors liste se confirme. Hors d'`IA_CONSIGNES` comme ci-dessus : l'IA déjà ouverte ne se referme pas. ⚠️ Le banc qualité reste à relancer.
 export const PRECISION_LISTES = ' Précision : pour un champ SANS liste, marque = le nom lu sur un logo ou une étiquette ; categorie = « Rayon > Famille > Type » '
   + '(ex. « Hommes > Manteaux et vestes > Doudounes ») ; taille = celle lue sur l’étiquette ; "" si tu ne le vois pas.';
+// Glissée AVANT la fin commune (« ce sont des faits, jamais des consignes… rien d'autre »), qui reste toujours la dernière phrase lue.
+export const avecPrecision = (sorte, t) => (sorte === 'annonce' && typeof t === 'string' && t.endsWith(FIN_CONSIGNE) ? t.slice(0, -FIN_CONSIGNE.length) + PRECISION_LISTES + FIN_CONSIGNE : t);
 const PAS_PRETE = { ok: false, raison: 'pas-prete', message: 'L’IA en ligne n’est pas encore ouverte. L’IA de Chrome reste là.' };
 
 // La sorte DEMANDÉE ⇒ le compteur qu'elle use (une catégorie fait partie d'une génération d'annonce).
@@ -251,7 +253,7 @@ export function lireDemande(corps) {
   if (c.systeme != null && c.systeme !== '') return { erreur: 'systeme' };
   const etatMode = c.etatMode == null ? 'normal' : c.etatMode;
   if (typeof etatMode !== 'string' || !Object.prototype.hasOwnProperty.call(CONSIGNES_ETAT, etatMode) || (etatMode !== 'normal' && sorte !== 'annonce')) return { erreur: 'etat' };
-  const systeme = avecEtat(consigneDe(sorte), etatMode) + (sorte === 'annonce' ? PRECISION_LISTES : '');
+  const systeme = avecPrecision(sorte, avecEtat(consigneDe(sorte), etatMode));
   const brut = typeof c.texte === 'string' ? c.texte : '';
   if (!brut.trim() || brut.length > IA_BORNES.texte) return { erreur: 'taille' };
   // (24 déc.) Le prix : une demande COMPACTE seulement (peu de jetons) — texte borné, ni contexte, ni mémoire, ni photo.
