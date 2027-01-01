@@ -89,6 +89,9 @@ const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><Vig
 // sa sorte LUE (consigne / point relais), ou « À domicile ». ⚠️ (26 déc., Julien : « pourquoi tu mets "détail pas encore lu" à chaque
 // fois sous chaque truc ? Ça, tu m'enlèves ça ») Rien de lu ⇒ rien d'écrit sur la rangée ; combien sont connus se dit UNE fois en tête
 // (`Couverture`), avec le geste ; la fiche de l'achat (« Arrive à ») garde sa raison. La sorte n'est jamais devinée du nom. Une seule règle pour la rangée Photos et la rangée Liste.
+const CLE_CARTE_ORDI = 'vrm_achats_carte_ordi';
+const carteOrdiAttendue = (vue) => { try { const v = (JSON.parse(localStorage.getItem(CLE_CARTE_ORDI) || 'null') || {})[vue]; return v === undefined ? vue === 'retirer' : v === 1; } catch (_) { return vue === 'retirer'; } };
+const noterCarteOrdi = (vue, la) => { try { const o = JSON.parse(localStorage.getItem(CLE_CARTE_ORDI) || 'null') || {}; if (o[vue] !== (la ? 1 : 0)) localStorage.setItem(CLE_CARTE_ORDI, JSON.stringify({ ...o, [vue]: la ? 1 : 0 })); } catch (_) { /* rien */ } };
 function ouVaAchat(t) {
   const l = (t && t.ligne) || null;
   // (la vitrine range un payé en `cat` « autre » / « relier » : c'est SON statut qui dit « payé » ou « en route » ; un achat que la règle
@@ -789,7 +792,11 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const allerPoint = (cle, sorte) => { const cible = sorte === 'enroute' ? 'route' : 'retirer', arrivee = /^(point|seul):/.test(String(cle)); if (vue !== cible) choisir(cible);
     setTimeout(() => { if (!arrivee) { versPoint(cle); return; } try { const el = document.querySelector(`[data-av-arrivee="${String(cle).replace(/["\\]/g, '')}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 40); };
   const carteGeo0 = pointsGeo.some((x) => x.p && (x.p.repere || x.p.geocode)) ? <React.Suspense fallback={<div className="apt-geo-place-gardee" aria-hidden="true">{typeof window !== "undefined" && window.__vrmCartePhoto ? <img className="n-cp-image" alt="" src={window.__vrmCartePhoto.getAttribute("src")}/> : null}</div>}><CarteRetraitsOrdi key={vue} trajet={vue === 'retirer'} suivre={actifGeo} onReperes={surReperes} points={pointsGeo} onPoint={allerPoint}/></React.Suspense>
-    : !ordi && (attente ? carteAchatsAttendue(vue) : geoTenue && vue === 'retirer' && pointsGeo.length > 0) ? <div className="apt-geo-place-gardee" aria-hidden="true"/> : null;   // (28 déc.) seulement si CETTE case l'avait (src/attente/formesVues.js)
+    : (ordi ? attente && !!vue && carteOrdiAttendue(vue) : attente ? carteAchatsAttendue(vue) : geoTenue && vue === 'retirer' && pointsGeo.length > 0) ? <div className="apt-geo-place-gardee" aria-hidden="true"/> : null;   // (28 déc.) seulement si CETTE case l'avait (src/attente/formesVues.js)
+  // (1er janv. 2027, banc cases-fixes) À l'ordinateur, la carte est À CÔTÉ de la liste : sa colonne est tenue pendant la lecture, sinon la liste passait de 1 216 à
+  // 800 px à son arrivée. Jamais vue sur cet appareil : tenue dans « À retirer » (aucune hauteur ne dépend d'elle).
+  const carteVue = pointsGeo.some((x) => x.p && (x.p.repere || x.p.geocode));
+  React.useEffect(() => { if (!ordi || attente || !vue) return undefined; const t = setTimeout(() => noterCarteOrdi(vue, carteVue), 1800); return () => clearTimeout(t); }, [vue, attente, ordi, carteVue]);
   const grillePoints = (x) => (ordi ? <div className="av3-points-grille" data-av3-grille-points="">{x}</div> : x);
   // (27 déc., « pas de photo, je sais pas ce qu'il y a dedans ») Un colis qu'aucun achat ne porte, et des achats au point dont le n° n'est pas encore lu : le geste, UNE fois.
   const direNumeros = !!(numerosALire || []).length && O.comptes.some((c) => c && !c.tx);
