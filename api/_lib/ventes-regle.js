@@ -417,7 +417,7 @@ export const ventesFaites = ({ vinted: vintedListe, lbc, ebay, vestiaire, cachee
     // (4 nov.) `tx` et `uid` : l'identité de la vente et de son compte, pour les statistiques des offres (src/statsOffres.js).
     // (16 nov. au soir, décision de Julien) Vente Pro à deux prix comptée au prix de l'article : l'écart suit la ligne, jamais compté.
     const ecartPro = o._prixPro && o._prixPro.compter === true && Number.isSafeInteger(o._prixPro.ecartC) && o._prixPro.ecartC > 0 ? { ecartC: o._prixPro.ecartC } : o._prixPro && o._prixPro.aVerifier === true ? { proAVerif: true } : null;   // (27 déc.) détail Pro pas lu : comptée, « à vérifier »
-    lignes.push({ plateforme: 'Vinted', ts: t, eur: eurV, compte: String((o._acc && (o._acc.login || o._acc.vinted_user_id)) || ''), uid: String((o._acc && o._acc.vinted_user_id) || ''), tx: tx != null ? String(tx) : '', ...ecartPro });
+    lignes.push({ plateforme: 'Vinted', ts: t, eur: eurV, compte: String((o._acc && (o._acc.login || o._acc.vinted_user_id)) || ''), uid: String((o._acc && o._acc.vinted_user_id) || ''), tx: tx != null ? String(tx) : '', ...(o.title ? { titre: String(o.title) } : {}), ...ecartPro });   // (1er janv. 2027) le titre de CETTE commande : la liste sous « Vendu » (Argent) dit quel article, pas seulement le compte
   }
   for (const v of (lbc || [])) {
     if (!v || v.isSeller !== true || !v.txId || lbcAnnulee(v)) continue;

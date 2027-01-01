@@ -87,6 +87,8 @@ export function etatAbonnement(x, maintenant = Date.now()) {
   // Absente ou illisible ⇒ rien (jamais une date devinée ici).
   const efT = x.effacement && typeof x.effacement === 'object' ? Date.parse(x.effacement.le || '') : NaN;
   base.effacement = Number.isFinite(efT) && efT > maintenant ? { le: new Date(efT).toISOString(), leTexte: dateAvecAnnee(efT) } : null;
+  // (1er janv.) L'ESSAI SANS CARTE TERMINÉ, jamais abonné ensuite : on dit « ton essai est terminé », jamais « ton abonnement a pris fin ».
+  base.essaiFini = !x.statut && !x.peutGerer && !!x.finAncien && !!x.essaiServeur && typeof x.essaiServeur === 'object' && Date.parse(x.essaiServeur.fin || '') <= maintenant;
   if (es) base.essaiSansCarte = { jours: joursAvant(es.fin, maintenant), finLe: dateCourte(es.fin), finIso: es.fin };
   if (x.proprietaire) return { ...base, etat: 'proprietaire', lectureSeule: false };
   const statut = String(x.statut || '');

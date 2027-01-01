@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Lo imposti una volta, VRM lo applica', 'Numeri, formato del pacco, suggerimenti: su ogni dispositivo.'],
     de: ['Einmal eingestellt, von VRM angewandt', 'Nummern, Paketgröße, Vorschläge: auf jedem Gerät.'],
   },
+  'feuille-tirer-contenu': {
+    en: ['iPhone: pull a sheet down to close', 'Pull its content down, wherever your finger is.'],
+    es: ['iPhone: cierra una hoja tirando de ella', 'Tira del contenido hacia abajo, desde cualquier punto.'],
+    it: ['iPhone: chiudi una scheda tirandola giù', 'Trascina il contenuto verso il basso, da qualsiasi punto.'],
+    de: ['iPhone: Blatt zum Schließen nach unten ziehen', 'Zieh den Inhalt nach unten, egal wo dein Finger ist.'],
+  },
   'mon-style': {
     en: ['My style: VRM writes like you', 'Title and description based on your best listings.'],
     es: ['Mi estilo: VRM escribe como tú', 'Título y descripción según tus mejores anuncios.'],
@@ -25,10 +31,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Favoriten auf dem iPhone: eine Person, eine Zeile', 'Der letzte oben, sein Status, offene Angebote.'],
   },
   'tailles-familles': {
-    en: ['Sizes: each type of item apart', 'Clothes, shoes, kids separated; books by category.'],
-    es: ['Tallas: cada tipo de artículo aparte', 'Ropa, calzado, niños separados; libros por categoría.'],
-    it: ['Taglie: ogni tipo di articolo a parte', 'Abiti, scarpe, bambini separati; libri per categoria.'],
-    de: ['Größen: jede Artikelart für sich', 'Kleidung, Schuhe, Kinder getrennt; Bücher nach Kategorie.'],
+    en: ['Sizes: each type of item apart', 'Clothes, kids, books: each in its own order.'],
+    es: ['Tallas: cada tipo de artículo aparte', 'Ropa, niños, libros: cada uno en su orden.'],
+    it: ['Taglie: ogni tipo di articolo a parte', 'Abiti, bambini, libri: ognuno nel suo ordine.'],
+    de: ['Größen: jede Artikelart für sich', 'Kleidung, Kinder, Bücher: jedes in seiner Reihenfolge.'],
   },
   'annonces-ensemble': {
     en: ['All your listings at a glance', 'Group them by brand, size or account, with their value.'],
@@ -54,11 +60,35 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Nuovo annuncio: sempre una pagina vuota', 'Riprendi l’annuncio iniziato con un tocco, se vuoi.'],
     de: ['Neue Anzeige: immer eine leere Seite', 'Setze die begonnene Anzeige mit einem Tipp fort, wenn du willst.'],
   },
+  'achats-onglets-fixes': {
+    en: ['Purchases: the tabs stay put', 'The pickup point map sits right below.'],
+    es: ['Compras: las pestañas ya no se mueven', 'El mapa de puntos está justo debajo.'],
+    it: ['Acquisti: le schede restano ferme', 'La mappa dei punti è subito sotto.'],
+    de: ['Käufe: Die Tabs bleiben stehen', 'Die Karte der Abholstellen liegt direkt darunter.'],
+  },
+  'loupe-bon-numero': {
+    en: ['Search waits for the right No.', 'It no longer shows the item from the number before.'],
+    es: ['La lupa espera el N.º correcto', 'Ya no muestra el artículo del N.º anterior.'],
+    it: ['La lente aspetta il N° giusto', 'Non mostra più l’articolo del N° precedente.'],
+    de: ['Die Suche wartet auf die richtige Nr.', 'Sie zeigt nicht mehr den Artikel der vorigen Nr.'],
+  },
   'stock-doublons-dits': {
     en: ['Two items under one No.: shown', 'Stock shows which one; “Fix” takes you there.'],
     es: ['Dos artículos con un N.º: se ve', 'Stock muestra cuál; «Arreglar» te lleva.'],
     it: ['Due articoli con un N.: si vede', 'Stock mostra quale; «Risolvi» ti ci porta.'],
     de: ['Zwei Artikel, eine Nr.: sichtbar', 'Der Bestand zeigt welche; der Knopf führt hin.'],
+  },
+  'ebay-champ-nomme': {
+    en: ['eBay: the missing field, named', 'Before publishing, tap “Choose”: the question opens.'],
+    es: ['eBay: el campo que falta, con su nombre', 'Antes de publicar, toca «Elegir»: se abre la pregunta.'],
+    it: ['eBay: il campo mancante, per nome', 'Prima di pubblicare, tocca «Scegli»: si apre la domanda.'],
+    de: ['eBay: das fehlende Feld beim Namen', 'Tippe vor dem Veröffentlichen auf „Wählen“: die Frage öffnet sich.'],
+  },
+  'creer-ce-qui-manque': {
+    en: ['Create a listing: what is missing', 'Tap “3 left”: VRM takes you to the field.'],
+    es: ['Crear un anuncio: lo que falta', 'Toca «Faltan 3»: VRM te lleva al campo.'],
+    it: ['Creare un annuncio: cosa manca', 'Tocca «Mancano 3»: VRM porta al campo.'],
+    de: ['Anzeige erstellen: was noch fehlt', 'Tippe auf „Noch 3“: VRM führt zum Feld.'],
   },
   'retrait-ouvrir-vinted': {
     en: ['Parcels to pick up: where, the QR', 'No QR received? “Open in Vinted” leads to yours.'],
@@ -325,10 +355,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['eBay zeigt nur noch eBay', 'Nachrichten, Angebote und Verkäufe: nur eBay.'],
   },
   'favoris-par-article-3-semaines': {
-    en: ['Favourites: grouped by item', 'Over 3 weeks old: never an automatic message.'],
-    es: ['Favoritos: agrupados por artículo', 'Más de 3 semanas: nunca un envío automático.'],
-    it: ['Preferiti: raggruppati per articolo', 'Oltre 3 settimane: mai un invio automatico.'],
-    de: ['Favoriten: nach Artikel gruppiert', 'Älter als 3 Wochen: nie eine automatische Nachricht.'],
+    en: ['Favourites: nothing to old ones', 'Over 3 weeks old: never an automatic message.'],
+    es: ['Favoritos: nada a los antiguos', 'Más de 3 semanas: nunca un envío automático.'],
+    it: ['Preferiti: niente ai più vecchi', 'Oltre 3 settimane: mai un invio automatico.'],
+    de: ['Favoriten: nichts an alte', 'Älter als 3 Wochen: nie eine automatische Nachricht.'],
   },
   'actions-animees': {
     en: ['Every action shows its progress', 'Step, rolling count, a tick at the end.'],

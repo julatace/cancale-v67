@@ -1,6 +1,6 @@
 // api/_lib/mail-essai.js
 // ════════════════════════════════════════════════════════════════════════════
-// « M'ENVOYER UN E-MAIL D'ESSAI » (8 nov., Réglages → Notifications)
+// « M'ENVOYER UN E-MAIL D'ESSAI » (8 nov., Paramètres → Notifications)
 // ════════════════════════════════════════════════════════════════════════════
 // Pour voir un VRAI e-mail de VRM dans sa boîte (Julien : « fais des beaux mails
 // à envoyer »), sans attendre le 1er du mois ni un essai gratuit.

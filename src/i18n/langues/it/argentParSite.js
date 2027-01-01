@@ -42,6 +42,7 @@ export default {
   "v4g.brutEn": "Utile lordo a {p}",
   "v4g.manqueSous": "Inseriscili per vedere il tuo guadagno.",
   "v4g.raison.rien": "nessuna vendita",
+  "v4g.raison.pasRelu": "Non riletto: apri Vinted",
   "v4g.raison.achats": "prezzi d’acquisto mancanti",
   "v4g.raison.frais": "commissioni non ancora lette",
   "v4g.raison.cotisations": "URSSAF non calcolata",
@@ -62,7 +63,7 @@ export default {
   "v4g.pasCalcule": "Non ancora calcolato",
   "v4g.pasLusNoms": "Non letti: {noms}.",
   "v4g.beneficeParMois": "Utile per mese",
-  "v4g.avantDep": "utile prima delle tue spese",
+  "v4g.avantDep": "nessuna annotata · aggiungi",
   "v4g.choixMois": "Scegli il mese",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Per account",

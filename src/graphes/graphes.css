@@ -57,7 +57,7 @@ html:root:root body .gx .gx-ligne-choix { margin: 0 !important; }
 html body .gx .gx-ligne-choix { all: unset; box-sizing: border-box; position: relative; width: 100%; height: 52px; padding: 0 14px; display: grid; grid-template-columns: minmax(0, 1fr) 68px 104px; align-items: center; gap: 6px; cursor: pointer; font: 400 15px/20px var(--n-police); color: var(--gx-encre); }
 html body .gx .gx-ligne-choix + .gx-ligne-choix { border-top: 1px solid var(--gx-trait); }
 .gx-ligne-choix > * { min-width: 0; }
-.gx-ligne-nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gx-ligne-nom { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 18px; }
 .gx-ligne-sous { display: block; font-size: 12px; line-height: 15px; color: var(--gx-second); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .gx-ligne-nom:has(.gx-ligne-sous) { line-height: 17px; }
 @media (max-width: 380px) { .gx-ligne-nom { font-size: 14px; letter-spacing: -.01em; } }
@@ -150,8 +150,8 @@ html body .gx .gx-ligne-choix:focus-visible { outline: 2px solid var(--vrm-vif);
 /* les barres couchées */
 .gx-barres { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 13px; }
 .gx-barres-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font: 400 14px/20px var(--n-police); }
-.gx-barres-nom { min-width: 0; overflow-wrap: anywhere; }
-.gx-barres-tete b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gx-barres-nom { flex: 1 1 auto; min-width: 4.5em; overflow-wrap: anywhere; }
+.gx-barres-tete b { flex: 0 1 auto; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .gx-barres-piste { display: block; height: 10px; margin-top: 5px; border-radius: 3px; background: var(--gx-trait); overflow: hidden; }
 .gx-barres-piste i { display: block; height: 100%; border-radius: 0 3px 3px 0; background: var(--gx-doux); }
 .gx-barres .is-premier .gx-barres-piste i { background: var(--vrm-vif); }
@@ -314,7 +314,7 @@ html body .gx .gx-nom { font: 500 13px/20px var(--n-police); letter-spacing: .00
 @keyframes gx-squelette { from { background-position: 100% 0; } to { background-position: 0 0; } }
 /* l'entrée : les cartes montent d'un souffle, l'une après l'autre (les huit premières seulement) */
 @keyframes gx-entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.gx-scene > .gx-carte, .gx-liste, .gx-grille > .gx-cadre > .gx-carte { animation: gx-entree .34s cubic-bezier(.2, .7, .2, 1) both; }
+.gx-scene > .gx-carte, .gx-liste, .gx-grille > .gx-cadre > .gx-carte { animation: gx-entree .28s cubic-bezier(.2, .7, .2, 1) both; }
 .gx-liste { animation-delay: .04s; }
 .gx-grille > .gx-cadre:nth-child(1) > .gx-carte { animation-delay: .06s; } .gx-grille > .gx-cadre:nth-child(2) > .gx-carte { animation-delay: .09s; }
 .gx-grille > .gx-cadre:nth-child(3) > .gx-carte { animation-delay: .12s; } .gx-grille > .gx-cadre:nth-child(4) > .gx-carte { animation-delay: .15s; }
@@ -373,3 +373,9 @@ html body .gx button.gx-dit-l.gx-dit-l:focus-visible { outline: 2px solid var(--
 /* (31 déc., revue, animation 8) Autre période : la nouvelle courbe apparaît à la même hauteur, sans se redessiner. */
 @media (prefers-reduced-motion: no-preference) { .gx-carte[data-gx-etat="lu"] .gx-corps { animation: gx-periode .18s ease-out both; } }
 @keyframes gx-periode { from { opacity: 0; } }
+.gx-ligne-vides { color: var(--gx-second) !important; } .gx-ligne-vides > b i { display: inline-block; width: 22px; margin-left: 4px; font-style: normal; color: var(--gx-second); }
+.gx-liste [data-gx-vides-liste][hidden] { display: none; } .gx-liste [data-gx-vides-liste] > .gx-ligne-choix { border-top: 1px solid var(--gx-trait) !important; }
+/* (1er janv. 2027) Le détail ouvert respire sous sa porte (« Vendu · ces 30 derniers jours » la touchait). */
+.vrm-stats-porte[aria-expanded="true"] { margin-bottom: 14px !important; }
+/* (1er janv. 2027) « 58 % · sur 575 ventes au prix d’achat… » se lit en entier : deux lignes au plus, jamais coupé à la première. */
+html body .gx .gx-tuile .gx-tuile-couv { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }

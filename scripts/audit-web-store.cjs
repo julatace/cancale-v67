@@ -50,13 +50,13 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
   const racines = [...new Set(nServi.map((n) => n.split('/')[0]))];
   const nStore = Object.keys(store).filter((n) => !n.endsWith('/'));
   const diff = [];
-  // (29 déc.) background.js : le paquet du Store = le zip servi avec SA SEULE ligne <paquet-boutique> à vrai (`boutiquer`).
-  const serviDe = (f, b) => (f === 'background.js' && b ? Buffer.from(Z.boutiquer(b.toString('utf8')), 'utf8') : b);
-  for (const n of nServi) { const f = n.slice(racines[0].length + 1); if (!store[f] || !servi[n] || Buffer.compare(store[f], serviDe(f, servi[n])) !== 0) diff.push(f); }
+  const PB = require('./_paquet-boutique.cjs');
+  for (const n of nServi) { const f = n.slice(racines[0].length + 1); const r = PB.comparer(f, servi[n], store[f] || null); if (r) diff.push(f + ' (' + r + ')'); }
   { const bS = store['background.js'] ? store['background.js'].toString('utf8') : '';
-    dit(/\nconst PAQUET_BOUTIQUE = true; \/\/ <paquet-boutique>\n/.test(bS), 'B le paquet du Store coupe les messages automatiques (PAQUET_BOUTIQUE = true)'); }
+    // Le commentaire part à la fabrication : la déclaration, une seule, à vrai.
+    dit(/^const PAQUET_BOUTIQUE = true;$/m.test(bS) && (bS.match(/\bPAQUET_BOUTIQUE\s*=(?!=)/g) || []).length === 1, 'B le paquet du Store coupe les messages automatiques (PAQUET_BOUTIQUE = true)'); }
   for (const f of nStore) if (!servi[racines[0] + '/' + f]) diff.push(f + ' (en trop)');
-  dit(racines.length === 1 && diff.length === 0 && nStore.length === nServi.length, `B même code que public/VRM-extension.zip (${nStore.length} fichiers, octet pour octet ; le zip servi garde son dossier « ${racines[0]} »)`, diff.slice(0, 8).join(', '));
+  dit(racines.length === 1 && diff.length === 0 && nStore.length === nServi.length, `B même code que public/VRM-extension.zip (${nStore.length} fichiers, même programme sans les commentaires ; le zip servi garde son dossier « ${racines[0]} »)`, diff.slice(0, 8).join(', '));
   let vServi = ''; try { vServi = JSON.parse(servi[racines[0] + '/manifest.json'].toString('utf8')).version; } catch (_) {}
   dit(vServi && vServi === infos.version, `B même version que le zip servi (${infos.version})`, `servi ${vServi}`);
 
@@ -68,6 +68,8 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
     fs.copyFileSync(path.join(RACINE, 'scripts', 'zip-extension.cjs'), path.join(arbre, 'scripts', 'zip-extension.cjs'));
     // (23 déc., 5.793) Orion, Firefox, Safari : le manifeste DÉCLARÉ (Leboncoin, Vestiaire) vient de `_sites-facultatifs.cjs`.
     fs.copyFileSync(path.join(RACINE, 'scripts', '_sites-facultatifs.cjs'), path.join(arbre, 'scripts', '_sites-facultatifs.cjs'));
+    fs.copyFileSync(path.join(RACINE, 'scripts', '_paquet-boutique.cjs'), path.join(arbre, 'scripts', '_paquet-boutique.cjs'));
+    fs.symlinkSync(path.join(RACINE, 'node_modules'), path.join(arbre, 'node_modules'));   // acorn et postcss
     const notice = path.join(RACINE, 'public', 'VRM-Orion-installation.txt');
     if (fs.existsSync(notice)) fs.copyFileSync(notice, path.join(arbre, 'public', 'VRM-Orion-installation.txt'));
     let sortie = '';
@@ -118,8 +120,10 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
       const avant = fs.readFileSync(path.join(RACINE, 'docs', 'web-store', 'fiche-en.md'), 'utf8');
       const vu = W.verifierPaquet(buf, { textesFiches: { 'fiche-en.md': avant.split('`power`').join('power') } }).erreurs.some((x) => /« power » sans justification dans fiche-en\.md/.test(x));
       dit(vu, 'D mutation « justification de power retirée de fiche-en.md » ⇒ la vérification rougit');
-      const vuH = W.verifierPaquet(buf, { textesFiches: { 'fiche-fr.md': fs.readFileSync(path.join(RACINE, 'docs', 'web-store', 'fiche-fr.md'), 'utf8').split('`https://kops.gg/*`').join('kops') } }).erreurs.some((x) => /kops\.gg\/\* sans justification dans fiche-fr\.md/.test(x));
-      dit(vuH, 'D mutation « site facultatif kops.gg non justifié dans fiche-fr.md » ⇒ la vérification rougit');
+      // Un site facultatif RÉELLEMENT demandé par le paquet vérifié (kops.gg sort du paquet de la boutique) ; aucun ⇒ un site obligatoire.
+      const mH = JSON.parse(W.lireZip(buf)['manifest.json'].toString('utf8')), cible = (mH.optional_host_permissions || [])[0] || mH.host_permissions[0];
+      const vuH = W.verifierPaquet(buf, { textesFiches: { 'fiche-fr.md': fs.readFileSync(path.join(RACINE, 'docs', 'web-store', 'fiche-fr.md'), 'utf8').split('`' + cible + '`').join('retiré') } }).erreurs.some((x) => x.includes(`${cible} sans justification dans fiche-fr.md`));
+      dit(vuH, `D mutation « ${cible} non justifié dans fiche-fr.md » ⇒ la vérification rougit`);
     }
   }
 
@@ -172,20 +176,67 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
     dit(page !== null && disque === page, 'H SOUMETTRE.md = ce que scripts/soumettre-web-store.cjs fabrique des fiches (aucun texte recopié à la main)', err || (disque === null ? 'fichier absent' : ''));
     dit(page !== null && !/ABSENTE/.test(page), 'H chaque image nommée dans SOUMETTRE.md existe');
     const fiches = Object.fromEntries(['fr', 'en', 'es', 'it', 'de'].map((l) => [l, fs.readFileSync(path.join(RACINE, 'docs', 'web-store', `fiche-${l}.md`), 'utf8')]));
-    const mDesc = (() => { try { return S.fabriquer({ fiches: { ...fiches, fr: fiches.fr.replace('VRM est l', 'VRM était l') } }) !== disque; } catch (_) { return true; } })();
+    const mDesc = (() => { try { return S.fabriquer({ fiches: { ...fiches, fr: fiches.fr.replace('VRM aide les', 'VRM aidait les') } }) !== disque; } catch (_) { return true; } })();
     dit(mDesc, 'H mutation « description française changée sans refaire SOUMETTRE.md » ⇒ la vérification rougit');
     const mObj = (() => { try { S.fabriquer({ fiches: { ...fiches, en: fiches.en.replace('<!-- objectif -->', '') } }); return false; } catch (_) { return true; } })();
     dit(mObj, 'H mutation « objectif unique absent de la fiche anglaise » ⇒ la fabrication refuse');
     // Les tailles que le Chrome Web Store exige (1280 × 800 pour une capture, 440 × 280, 1400 × 560, icône 128 × 128).
     const IM = path.join(RACINE, 'docs', 'web-store', 'images');
-    const attendu = { 'icone-128.png': [128, 128] };
-    for (const l of ['fr', 'en', 'es', 'it', 'de']) {
-      const x = l === 'fr' ? '' : l + '-';
-      for (const c of ['capture-1-journee', 'capture-2-ventes', 'capture-3-garage', 'capture-4-annonces', 'capture-5-extension']) attendu[`${x}${c}.png`] = [1280, 800];
-      attendu[`${x}tuile-440x280.png`] = [440, 280]; attendu[`${x}tuile-1400x560.png`] = [1400, 560];
-    }
+    const attendu = { 'icone-128.png': [128, 128], [S.TUILE]: [440, 280], [S.BANDEAU]: [1400, 560] };
+    for (const l of S.LANGUES) for (const c of S.CAPTURES) attendu[`${l}/${c}.png`] = [1280, 800];
     const fausses = Object.entries(attendu).filter(([f, [w, h]]) => { const t = S.taillePng(path.join(IM, f)); return !t || t[0] !== w || t[1] !== h; }).map(([f]) => f);
     dit(!fausses.length, `H les ${Object.keys(attendu).length} images de la boutique (5 langues) ont la taille exigée par le Chrome Web Store`, fausses.join(', '));
+
+    // (1er janv. 2027) AUCUN ÉCRAN VIDE dans les captures : avant, la boutique montrait « Aucun meuble », « Aucun bordereau à
+    // imprimer », « Bénéfice — ». captures.json porte les textes VISIBLES de chaque image, relevés par le fabricant au moment
+    // de la photo, et l'empreinte du PNG : une image changée sans lui ⇒ rouge.
+    const { trouverVides } = require('./_boutique-vides.cjs');
+    const empreinte = (f) => { try { return require('crypto').createHash('sha256').update(fs.readFileSync(path.join(IM, f))).digest('hex').slice(0, 16); } catch (_) { return null; } };
+    let releve = {}; try { releve = JSON.parse(fs.readFileSync(path.join(IM, 'captures.json'), 'utf8')); } catch (_) {}
+    const juger = (r) => S.LANGUES.flatMap((l) => S.CAPTURES.flatMap((c) => {
+      const k = `${l}/${c}.png`, x = r[k];
+      if (!x || !Array.isArray(x.textes) || x.textes.length < 10) return [`${k} : textes pas relevés`];
+      if (x.png !== empreinte(k)) return [`${k} : l'image n'est plus celle qui a été relevée`];
+      const v = trouverVides(x.textes);
+      if (String(x.titre || '').trim().split(/\s+/).length > 6) return [`${k} : titre trop long (${x.titre})`];
+      if (!(x.zoom >= 1.15)) return [`${k} : texte trop petit (agrandi ${x.zoom} fois)`];
+      return v.length ? [`${k} : écran vide (${v.join(' / ')})`] : [];
+    }));
+    const vides = juger(releve);
+    dit(!vides.length, 'H aucune capture de la boutique ne montre un écran vide ; titres courts, texte agrandi, image = celle relevée', vides.slice(0, 5).join(' · '));
+    const muter = (f) => { const r = JSON.parse(JSON.stringify(releve)); try { f(r['fr/' + S.CAPTURES[1] + '.png']); } catch (_) {} return juger(r).length > vides.length; };
+    dit(muter((x) => x.textes.push('Aucun bordereau à imprimer')) && muter((x) => x.textes.push('—')) && muter((x) => x.textes.push('0 €')), 'H mutation « un écran vide photographié » ⇒ la vérification rougit');
+    dit(muter((x) => { x.png = 'autre'; }) && muter((x) => { x.textes = []; }), 'H mutation « image remplacée sans relevé » ⇒ la vérification rougit');
+    // Les règles de texte de Google : 132 caractères pour le résumé, pas de mot-clé répété, pas plus de 5 marques, aucune affiliation laissée croire.
+    const MARQUES = ['Vinted', 'eBay', 'Leboncoin', 'Vestiaire Collective'];
+    const INDEPENDANT = { fr: /ni affilié à Vinted ou eBay/, en: /neither affiliated with Vinted or eBay/, es: /No está afiliada a Vinted ni a eBay/, it: /Non è affiliato a Vinted o eBay/, de: /weder mit Vinted oder eBay verbunden/ };
+    const FERMES = /leboncoin|vestiaire|\*\.amazonaws\.com/i;
+    const TOUJOURS = { fr: /CE QUI EST TOUJOURS ACTIF/, en: /WHAT IS ALWAYS ON/, es: /SIEMPRE ACTIVO/, it: /SEMPRE ATTIVO/, de: /IMMER AKTIV/ };
+    const jugerTexte = (F) => S.LANGUES.flatMap((l) => {
+      const r = S.bloc(F[l], 'resume') || '', d = S.bloc(F[l], 'description') || '', out = [];
+      if (!r || [...r].length > 132) out.push(`${l} : résumé ${[...r].length} caractères`);
+      for (const m of MARQUES) { const n = (r + '\n' + d).split(m).length - 1; if (n > 5) out.push(`${l} : « ${m} » ${n} fois`); }
+      if (FERMES.test(r + d)) out.push(`${l} : un site fermé est cité`);
+      if (!TOUJOURS[l].test(d)) out.push(`${l} : le masquage « vendue ailleurs », toujours actif, n'est pas dit`);
+      if (!INDEPENDANT[l].test(d)) out.push(`${l} : indépendance de Vinted et eBay pas dite`);
+      if (/vintex|bleam|vtools|clemz|resoled/i.test(r + d)) out.push(`${l} : un concurrent est nommé`);
+      return out;
+    });
+    const texteKo = jugerTexte(fiches);
+    dit(!texteKo.length, 'H textes des 5 langues : résumé ≤ 132, aucune marque répétée plus de 5 fois, aucun site fermé cité, ce qui est toujours actif dit, indépendance dite, aucun concurrent', texteKo.join(' · '));
+    // Ce que Julien colle (SOUMETTRE.md) et ce que le paquet demande disent la même chose, dans les deux sens.
+    const collable = (page || '').split('\n## 9. ')[0];   // les écrans de Google (étapes 1 à 8) ; l'étape 9 parle à Julien, rien ne s'y copie
+    dit(!FERMES.test(collable) && !FERMES.test(JSON.stringify(Object.values(releve).map((x) => [x.titre, x.textes]))), 'H ni SOUMETTRE.md ni les images ne citent Leboncoin, Vestiaire ou tout Amazon', (FERMES.exec(collable) || [''])[0]);
+    const OUTILS = /kops|souk/i, montres = (r) => Object.entries(r).filter(([, x]) => OUTILS.test(JSON.stringify([x.titre, x.textes]))).map(([n]) => n);
+    dit(!montres(releve).length, 'H aucune image ne montre Kops ni Souk', montres(releve).join(', '));
+    dit(montres({ x: { titre: '', textes: ['Kops'] } }).length === 1, 'H mutation « une image montre Kops » ⇒ la vérification rougit');
+    const tus = (m) => [...(m.host_permissions || []), ...(m.optional_host_permissions || [])].filter((h) => !collable.includes(h));
+    const manStore = JSON.parse(W.lireZip(buf)['manifest.json'].toString('utf8'));
+    dit(!tus(manStore).length, 'H chaque site demandé par le paquet de la boutique est justifié dans SOUMETTRE.md (sinon : le retirer du paquet)', tus(manStore).join(' '));
+    dit(tus({ optional_host_permissions: ['https://exemple.invalid/*'] }).length === 1, 'H mutation « un site demandé sans justification collable » ⇒ la vérification rougit');
+    dit(manStore.version !== S.ANCIEN_PAQUET, `H le paquet n'est pas l'ancien ${S.ANCIEN_PAQUET}, à ne jamais déposer`, manStore.version);
+    const mT = (f) => jugerTexte({ ...fiches, fr: f(fiches.fr) }).length > texteKo.length;
+    dit(mT((t) => t.replace('CE QUE TU VOIS', 'Vinted Vinted Vinted')) && mT((t) => t.replace('ni affilié à', 'partenaire de')) && mT((t) => t.replace('À SAVOIR AVANT', 'Leboncoin : bientôt\nÀ SAVOIR AVANT')) && mT((t) => t.replace('CE QUI EST TOUJOURS ACTIF', 'TOUT EST ÉTEINT')), 'H mutation « mot-clé répété, affiliation, site fermé cité, masquage tu » ⇒ la vérification rougit');
   }
 
   // ── G. Le paquet dézippé se charge dans Chromium ──

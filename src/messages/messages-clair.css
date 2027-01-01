@@ -80,7 +80,7 @@
   :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-3 { grid-area: marques !important; justify-self: end !important; align-self: center !important; gap: 6px !important; margin: 0 !important; }
   /* (31 déc., v19) Sans étiquette de compte (l'en-tête du groupe la dit), l'offre prend SA ligne : dans la colonne de l'heure, elle la gonflait
      et le pseudo se coupait en deux. */
-  :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-mid:not(:has(> .vrm-kr-1 > .vrm-kr-compte)) > .vrm-kr-3 { grid-column: 1 / -1 !important; justify-self: start !important; margin-top: 2px !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-mid:not([data-vrm-d143]):not(._) > .vrm-kr-3 { grid-column: 1 / -1 !important; justify-self: start !important; margin-top: 2px !important; }
   /* L'article : 48, rayon 10 ; le N° posé sur le bas de la vignette. */
   :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-art-ph, :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-art-ph img { border-radius: 10px !important; }
   :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-plaque { bottom: -6px !important; }

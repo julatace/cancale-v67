@@ -289,8 +289,11 @@ const moisDuTrim=(d)=>{ const t=Math.floor(d.getMonth()/3); return [0,1,2].map(i
           }
           if(CAP){ await pg.locator('[data-export-comptable]').scrollIntoViewIfNeeded(); await pg.locator('[data-export-comptable]').screenshot({path:path.join(CAP,`export-carte-${nomCap}${regime?'':'-sans-statut'}.png`)}).catch(()=>{}); }
           const cibles=await pg.evaluate(()=>[...document.querySelectorAll('[data-export-comptable] button,[data-export-comptable] select')].map(e=>Math.round(e.getBoundingClientRect().height)));
-          // Au doigt (tactile) : 44 px ; à la souris, le contrôle segmenté de l'app garde sa hauteur de bureau.
-          dit(cibles.every(h=>h>=(T.hasTouch?44:32)),`B · cibles ≥ ${T.hasTouch?'44 px au doigt':'32 px à la souris'}`,cibles.join(','));
+          // Au doigt (tactile) : 44 px. À la souris, le choix court porte la mesure du panneau de l'extension, 30 dans un cadre de 32 (Julien, 31 déc. :
+          // « les mêmes designs d'onglets que sur l'extension », docs/passation/2026-12-31-onglets-ordinateur.md) ; tout le RESTE garde 32.
+          const segs=await pg.evaluate(()=>[...document.querySelectorAll('[data-export-comptable] [role="radio"]')].map(e=>Math.round(e.getBoundingClientRect().height)));
+          const autres=await pg.evaluate(()=>[...document.querySelectorAll('[data-export-comptable] :is(button,select):not([role="radio"])')].map(e=>Math.round(e.getBoundingClientRect().height)));
+          dit(cibles.length>0&&autres.length>0&&segs.every(h=>h>=(T.hasTouch?44:30))&&autres.every(h=>h>=(T.hasTouch?44:32)),`B · cibles ≥ ${T.hasTouch?'44 px au doigt':'32 px à la souris (choix court : 30 dans 32)'}`,segs.join(',')+' | '+autres.join(','));
           const deb=await pg.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
           dit(deb<=1,'B · aucun débordement horizontal',`${deb}px`);
           dit(errs.length===0,'B · aucune erreur d’app',errs.join(' | ').slice(0,160));

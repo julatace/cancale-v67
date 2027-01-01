@@ -59,7 +59,9 @@ export function Viseur({ ouvert, etiquette, depart = null, reste = Infinity, onP
   const [etat, setEtat] = React.useState(directPossible ? 'demande' : 'absente');      // demande · pret · refus · absente · erreur
   const [image, setImage] = React.useState(false);              // la première image STABLE est là (src/imageStable.js) : d'une seule taille
   const [prises, setPrises] = React.useState(() => (Array.isArray(depart) ? depart.map((p) => ({ cle: p.cle, blob: p.blob, url: URL.createObjectURL(p.blob) })) : []));
-  const refPrises = React.useRef(prises); refPrises.current = prises;
+  // ⚠️ (31 déc., vu sous WebKit, le moteur de l'iPhone) LA LISTE FAIT FOI ICI, jamais recopiée de l'état pendant un rendu : un toucher du
+  // déclencheur rend l'écran AVANT la photo qui vient d'arriver (React sert le doigt d'abord) ; recopiée, la liste d'avant l'effaçait (12 touchers, 8 photos).
+  const refPrises = React.useRef(prises);
   const [eclairage, setEclairage] = React.useState(null);       // null | { type: 'flash'|'torche', auto }
   const [flash, setFlash] = React.useState('off');              // 'auto' | 'flash' | 'off'
   const [face, setFace] = React.useState('environment');
@@ -84,8 +86,8 @@ export function Viseur({ ouvert, etiquette, depart = null, reste = Infinity, onP
       try { navigator.mediaDevices.enumerateDevices().then((l) => { if (vivant) setDeuxCameras(l.filter((d) => d.kind === 'videoinput').length > 1); }, () => {}); } catch (_) {}
       const v = refVideo.current; if (!v) { setEtat('erreur'); return; }
       v.srcObject = flux; const p = v.play && v.play(); if (p && p.catch) p.catch(() => {});
-      // « Prêt » et montré quand l'image est là ET ne change plus de taille ; rien en 6 s ⇒ dit, « Réessayer ».
-      secours = setTimeout(() => { if (vivant) setEtat((x) => (x === 'pret' ? x : 'erreur')); }, 6000);
+      // « Prêt » et montré quand l'image est là ET ne change plus de taille ; rien en 10 s ⇒ dit, « Réessayer ».
+      secours = setTimeout(() => { if (vivant) setEtat((x) => (x === 'pret' ? x : 'erreur')); }, 10000);
       lacher = suivreImageStable(v, (stable) => { if (!vivant) return; setImage(stable); if (stable) { clearTimeout(secours); setEtat('pret'); } });
       // Un appel, une autre app qui prend la caméra : la piste finit ⇒ elle est redemandée au retour (une fois), les photos restent.
       const t = flux.getVideoTracks()[0]; if (t) t.addEventListener('ended', () => { if (vivant && refFlux.current === flux) { refFlux.current = null; setImage(false); if (document.visibilityState !== 'hidden') setEssai((x) => x + 1); } }, { once: true });
@@ -138,7 +140,7 @@ export function Viseur({ ouvert, etiquette, depart = null, reste = Infinity, onP
     const ratio = v.clientWidth && v.clientHeight ? v.clientWidth / v.clientHeight : RATIO_STUDIO, flux = refFlux.current;
     const capteur = refEnCours.current <= 2;
     refFile.current = refFile.current.then(() => capturerZone(v, flux, ratio, { photo: capteur, eclairage: eclairage && eclairage.type === 'flash' ? flash : 'off' })).catch(() => null)
-      .then((r) => (r && r.blob ? r : capturerZone(v, flux, ratio, { photo: false }))).catch(() => null).then((r) => {
+      .then((r) => (r && r.blob ? r : capturerZone(v, flux, ratio, { brut: true }))).catch(() => null).then((r) => {
       refEnCours.current -= 1; setOccupe(refEnCours.current);
       if (r && r.blob) { setSource(r.source || ''); poser([r.blob]); }
     });

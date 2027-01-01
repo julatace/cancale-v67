@@ -32,3 +32,8 @@ export function quandLu(at, maintenant = Date.now()) {
   const auj = jourParis(at) === jourParis(maintenant);
   return auj ? tr('hd.a', { heure: dateLangue(at, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) }) : tr('hd.le', { jour: dateLangue(at, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) });
 }
+// Un compte Vinted relié, lu sur l'appareil (Aujourd'hui, Achats) : sans lui, « Vinted lu … » n'a rien à dire.
+const comptesVintedIci = () => { try { const a = JSON.parse(localStorage.getItem('vinted_accounts') || 'null'); return Array.isArray(a) ? a.length : null; } catch (_) { return 0; } };
+export const vendSurVinted = () => comptesVintedIci() > 0;
+// (1er janv.) Achats : la place de l'heure. Jamais lu ici (appareil neuf) ⇒ « pas su », la place est tenue ; une liste lue VIDE ⇒ aucune place.
+export const vintedPeutDireLu = () => comptesVintedIci() !== 0;

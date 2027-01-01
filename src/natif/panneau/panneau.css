@@ -36,6 +36,7 @@
   .px-chercher:focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: -2px !important; }
   .px-chercher > span { flex: 1 1 auto; min-width: 0; }
   .px-chercher > kbd { flex: none; font: 500 12px/16px var(--n-police) !important; color: var(--ro-t2) !important; background: none !important; border: 0 !important; padding: 0 !important; }
+  .px-chercher > kbd::after { content: attr(data-px-touche); }   /* (1er janv.) le raccourci est un dessin : le nom du bouton reste « Chercher » (WCAG 2.5.3), le raccourci est dit par aria-keyshortcuts */
   nav.n-laterale[data-n-reduite] .px-chercher { order: 2 !important; flex: 0 0 40px !important; width: 40px !important; padding: 0 !important; justify-content: center !important; }
   nav.n-laterale[data-n-reduite] .px-chercher > :is(span, kbd) { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
 
@@ -43,12 +44,19 @@
   .vrm-main .vrm-ms-stock .sm-tete { position: sticky !important; top: 0 !important; z-index: 7 !important; background: var(--ro-page) !important; }
   .vrm-main .vrm-ms-stock .sr-ecran > .n-fsc-colle:not(._):not(._) { right: auto !important; }
   .vrm-main h1.n-grand-titre { font: var(--px-titre-t) !important; border-bottom: 1px solid var(--ro-filet) !important; }
-  .vrm-main :is(h1.n-grand-titre, .vrm-tache-tete, .vrm-screen-head, .vrm-ebe-titre-ordi) { position: sticky !important; top: 0 !important; z-index: 7 !important; background: var(--ro-page) !important; }
+  .vrm-main :is(h1.n-grand-titre, .vrm-tache-tete, .v2-tete-tache[data-tache-tete], .vrm-screen-head, .vrm-ebe-titre-ordi) { position: sticky !important; top: 0 !important; z-index: 7 !important; background: var(--ro-page) !important; }
   .vrm-main > .vrm-barre-haut { position: fixed !important; top: 0 !important; background: transparent !important; right: 24px !important; left: auto !important; z-index: 9 !important; width: auto !important; display: flex !important; gap: 8px !important; }
   .vrm-main :is(.vrm-tache-tete, .v2-tete-tache[data-tache-tete], .vrm-ms-stock .sm-tete, .v2-tete-argent > .v2-titre-ligne) { padding-right: calc(var(--px-droite, 290px) + 12px) !important; }
   .vrm-main.vrm-main .vrm-ms > .vrm-ms-nav { right: calc(var(--px-droite, 290px) + 12px) !important; }
   .vrm-main.vrm-main :is(.vrm-tache-tete, .v2-tete-tache) > .vrm-tache-retrouver { right: calc(var(--px-droite, 290px) + 12px) !important; }   /* « Retrouver », « Arrivée », « ⋯ » d'Achats : à gauche de la barre, jamais dessous */
   .vrm-main .n-fsc-colle { position: fixed !important; top: 0 !important; right: auto !important; left: calc(var(--n-l-laterale, 240px) + var(--px-titre-fin, 120px) + 12px) !important; z-index: 8 !important; }
+  /* (1er janv.) « Publier » d'eBay › Annonces est posé dans une tête sans marge (32 px plus courte que les autres) : il passait sous la cloche, que le flou d'avant teintait. */
+  .vrm-main.vrm-main .v2-tete-tache > .v2-titre-ligne[data-ann-titre-ligne] { right: calc(var(--px-droite, 290px) - 20px) !important; }
+  .vrm-main > .vrm-barre-haut { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  /* formulaire ouvert : LE plein est le sien (« Publier sur eBay »), celui de la tête se fait discret. */
+  .vrm-main .vrm-tache[data-vrm-d148] .v2-titre-ligne[data-ann-titre-ligne] .n-bouton.n-bouton { background: transparent !important; color: var(--ro-t) !important; border: 1px solid var(--ro-filet-2) !important; box-shadow: none !important; }
+  /* le formulaire « Vendre sur eBay » : ses groupes sont des lignes à filets dans SON cadre, jamais une carte dans la carte. */
+  .vrm-main .ebf .n-groupe > .n-groupe-carte.n-groupe-carte { background: transparent !important; border: 0 !important; border-radius: 0 !important; }
   .vrm-main .vrm-barre-haut-ronds { display: flex !important; align-items: center !important; gap: 4px !important; }
   .vrm-main :is(.vrm-barre-haut, .n-tb-droite) [data-tete-chercher] { display: none !important; }   /* « Chercher » est en tête de la colonne, dépliée ou réduite */
   .px-maj { display: flex; align-items: center; gap: 10px; margin-right: 4px; }
@@ -62,7 +70,7 @@
   .px-maj .px-rond[data-px-relire="1"] svg { animation: px-tour .9s linear infinite; }
   .vrm-main .n-tt-maj-bloc .n-tt-bouton[data-tt-rafraichir] svg { width: 16px !important; height: 16px !important; }
   .vrm-main.vrm-main.vrm-main .n-tt-maj-bloc .n-tt-bouton.n-tt-bouton[data-tt-rafraichir] { border-radius: 50% !important; background: var(--px-carte-fond) !important; }
-  .vrm-main .n-tt-maj-bloc { display: flex !important; align-items: center !important; gap: 10px !important; margin: 0 !important; }
+  .vrm-main .n-tt-maj-bloc { display: flex !important; align-items: center !important; justify-content: flex-end !important; gap: 10px !important; margin: 0 !important; }
   @media (max-width: 1279px) { :is(.px-maj .px-maj-t, .vrm-main .n-tt-maj-bloc .n-tt-maj) { display: none !important; } }
   /* la pastille du compte : 44, rayon 9, un filet, le nom en 600. */
   .vrm-main.vrm-main .n-fsc-colle .n-ad-puce[data-fsc-site] { height: 44px !important; min-height: 44px !important; border-radius: 9px !important; border-color: var(--ro-filet) !important; }
@@ -79,7 +87,7 @@
   .vrm-main .n-vt-segment .n-segmente-choix, .vrm-main .vrm-argent-nav .vrm-seg-btn { height: 44px !important; min-height: 44px !important; font: var(--px-pages-t) !important; color: var(--ro-t2) !important; border-bottom: 2px solid transparent !important; }
   .vrm-main .n-vt-segment .n-segmente-choix:hover, .vrm-main .vrm-argent-nav .vrm-seg-btn:hover { color: var(--ro-t) !important; }
   .vrm-main .n-vt-segment .n-segmente-choix:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [data-n-choisi]), .vrm-main .vrm-argent-nav .vrm-seg-btn:is([aria-current], .is-actif, [aria-selected="true"], [aria-pressed="true"]) { color: var(--vrm-vif) !important; border-bottom-color: var(--vrm-vif) !important; background: transparent !important; }
-  .vrm-main .n-vt-segment .n-segmente-n { font: inherit !important; color: inherit !important; margin-left: 6px !important; }
+  .vrm-main .n-vt-segment .n-segmente-n { font: inherit !important; color: inherit !important; margin-left: 6px !important; opacity: 1 !important; font-variant-numeric: tabular-nums !important; }   /* (1er janv.) plein : à .75, le nombre de l’onglet choisi tombait à 3,63:1 */
 
   /* ── 4 · LES BOUTONS : un contour ou un plein, 40 à la souris, rayon 8. Le plein est à la couleur de la barre, comme « Imprimer » du panneau. ── */
   :is(.vrm-main, .n-feuille, [role="dialog"]) :is(.n-bouton[data-n-variante="plein"], .sb-btn-plein, .n-af-publier-tete, .vrm-pub-plein) { border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; background-image: none !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; box-shadow: none !important; padding-inline: 20px !important; }
@@ -136,6 +144,7 @@
   .px-heros .px-heros-sur, .px-heros .px-heros-sous { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; min-height: 20px; }
   .px-heros .px-heros-n { display: flex; align-items: baseline; gap: 10px; min-height: 76px; white-space: nowrap; }
   .px-heros .px-heros-n > b { font: 700 68px/76px var(--n-police) !important; letter-spacing: -.045em !important; color: var(--ro-t) !important; font-variant-numeric: tabular-nums; }
+  .px-heros[data-px-heros="pas-su"] .px-heros-n > b { font-weight: 500 !important; font-size: 34px !important; letter-spacing: 0 !important; color: var(--ro-t2) !important; }   /* pas su : un tiret discret, pas une barre de 68 px ; la hauteur de ligne reste */
   .px-heros .px-heros-n > :is(span, small) { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--ro-t2) !important; }
   .px-heros .px-heros-os { display: inline-block; width: 92px; height: 48px; border-radius: 10px; }
   .px-heros-g { flex: none; padding-bottom: 4px; }
@@ -168,7 +177,7 @@
   .vrm-main [data-px] .n-ad-carte.n-inv { display: flex !important; flex-direction: column !important; height: 100% !important; padding: 0 !important; border: 0 !important; border-radius: var(--px-carte-r) !important; background: transparent !important; box-shadow: none !important; overflow: visible !important; }
   .vrm-main [data-px] .n-ad-carte.n-inv .n-inv-photo { flex: 1 1 0 !important; height: auto !important; min-height: 0 !important; border-radius: var(--px-carte-r) !important; overflow: hidden !important; background: var(--px-carte-fond) !important; }
   .vrm-main [data-px] .n-ad-carte.n-inv:hover .n-inv-photo { box-shadow: 0 0 0 2px var(--vrm-vif) !important; }
-  .vrm-main [data-px] .n-ad-carte.n-inv:focus-visible { outline: 2px solid var(--vrm-vif) !important; outline-offset: 3px !important; }
+  .vrm-main [data-px] .n-ad-carte.n-inv:is(:focus-visible, :has(> .n-ad-corps > .n-ad-titre:focus-visible)) { outline: 2px solid var(--vrm-vif) !important; outline-offset: 3px !important; }
   .vrm-main [data-px] .n-inv-bande { height: auto !important; left: 10px !important; right: 10px !important; bottom: 10px !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
   .vrm-main [data-px] .n-inv-bande > :is(.n-etiq, .n-inv-stats) { height: 24px !important; box-sizing: border-box !important; padding: 0 8px !important; border: 0 !important; border-radius: 7px !important; background: rgb(11 11 13 / .8) !important; color: #FFFFFF !important; box-shadow: none !important; font: 600 12px/24px var(--n-police) !important; }
   .vrm-main [data-px] .n-inv-bande :is(.n-etiq *, .n-inv-stat, .n-inv-stat svg) { color: #FFFFFF !important; background: transparent !important; }
@@ -188,9 +197,9 @@
   .px-carte-case { position: absolute; top: 0; left: 0; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; opacity: 0; transition: opacity 140ms ease-out; }
   .vrm-main .px-carte-case > .n-tt-coche.n-tt-coche { width: 22px !important; height: 22px !important; border-radius: 6px !important; }
   .vrm-main .px-carte-case > .n-tt-coche.n-tt-coche:not(:checked) { border: 2px solid #FFFFFF !important; background: rgb(11 11 13 / .55) !important; }
-  .n-ad-carte:hover .px-carte-case, .px-carte-case:focus-within, .n-ad-carte[aria-pressed] .px-carte-case { opacity: 1; }
+  .n-ad-carte:hover .px-carte-case, .px-carte-case:focus-within, .n-ad-carte[data-ad-cochee] .px-carte-case { opacity: 1; }
   @media (hover: none) { .px-carte-case { opacity: 1; } }
-  .vrm-main [data-px] .n-ad-carte.n-inv[aria-pressed="true"] .n-inv-photo { box-shadow: 0 0 0 3px var(--vrm-vif) !important; }
+  .vrm-main [data-px] .n-ad-carte.n-inv[data-ad-cochee="1"] .n-inv-photo { box-shadow: 0 0 0 3px var(--vrm-vif) !important; }
   .px-paquet { margin: 0 0 28px; }
   .vrm-main .px-paquet > .px-paquet-t { margin: 8px 0 12px !important; font: 600 16px/22px var(--n-police) !important; color: var(--ro-t) !important; }
   .px-paquet-t > span { color: var(--ro-t2); font-weight: 500; margin-left: 6px; }
@@ -222,9 +231,12 @@
   .vrm-main .n-v4-j-gauche > .n-v4-heros .n-v4-gros { font: 700 72px/80px var(--n-police) !important; letter-spacing: -.045em !important; height: 80px !important; min-height: 80px !important; color: var(--ro-t) !important; }
   .vrm-main.vrm-main .n-v4-j-gauche > .n-v4-heros .n-v4-gros > span:not(.n-v4-heros-coin), .vrm-main.vrm-main .n-v4-j-gauche > .n-v4-heros .n-v4-gros > span:not(.n-v4-heros-coin) * { font: 700 72px/80px var(--n-police) !important; letter-spacing: -.045em !important; }
   .vrm-main .n-v4-j-gauche > .n-v4-heros .n-v4-gros > small { font: 600 26px/32px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--ro-t2) !important; margin-left: 8px !important; }
-  .vrm-main .n-v4-j-gauche > .n-v4-heros .n-v4-sous { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; margin: 0 !important; }
+  .vrm-main .n-v4-j-gauche > .n-v4-heros .n-v4-sous { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; margin: 0 !important; min-height: 21px !important; }   /* (1er janv.) 21 : la hauteur de la phrase lue ; à 20 pendant l'attente, tout l'écran descendait de 1 px */
   .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein { width: 100% !important; height: 56px !important; min-height: 56px !important; border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; }
   .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein .n-v4-plein-txt { font: 600 17px/22px var(--n-police) !important; }
+  /* (1er janv.) Comme au téléphone, le libellé se centre hors du flux : « Imprimer les bordereaux » devient « Imprimer 6 bordereaux » sans glisser. */
+  html:not([data-grand-texte]) .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein { position: relative !important; }
+  html:not([data-grand-texte]) .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein .n-v4-plein-centre { position: absolute !important; left: 50% !important; top: 50% !important; translate: -50% -50% !important; max-width: calc(100% - 24px) !important; }
   .vrm-main[data-ecran="journee"] .n-v4-j-gauche > .n-v4-plein:is(.is-etat, .is-eteint) { background: var(--px-carte-fond) !important; color: var(--ro-t2) !important; }
   .vrm-main .n-v4-j-gauche > .n-v4-creer .n-groupe-carte { border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; }
   html:root:root:root:root:root:root body .vrm-main .n-groupe.n-v4-creer :is(.n-rangee, .n-rangee-corps) { height: 48px !important; min-height: 48px !important; }
@@ -260,6 +272,13 @@
   .vrm-main .n-v4-journee > .n-v4-rep.n-v4-rep { background: transparent !important; }
   .vrm-main .n-v4-lab.n-v4-lab-section:not(.n-v4-j-droite > *) { margin: 12px 0 8px !important; padding: 0 !important; border: 0 !important; background: transparent !important; font: 600 16px/22px var(--n-police) !important; color: var(--ro-t) !important; }
   .vrm-main .n-pourquoi > summary { color: var(--ro-t2) !important; }
+
+  /* fenêtre étroite : le nom d'un article va sur deux lignes, « Créer une nouvelle annonce » tient en entier. */
+  @media (max-width: 1279px) {
+    .vrm-main [data-px] .n-tt-table .n-tt-article-titre { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; }
+    .vrm-main .n-v4-creer .n-rangee-corps { padding-inline: 8px !important; gap: 8px !important; }
+    .vrm-main .n-v4-creer .n-rangee-titre { font-size: 14px !important; }
+  }
 
   /* les onglets d'Argent sur ses trois écrans (Mois, Statistiques, Déclarer, Factures) : les mêmes mots soulignés. */
   .vrm-main .n-v3-pilule[data-section] { height: 38px !important; padding: 0 !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font: var(--px-pages-t) !important; color: var(--ro-t2) !important; }
@@ -319,15 +338,21 @@
 
   /* Favoris : l'envoi, les comptes, les outils ; une raison ne se dit qu'une fois. */
   .vrm-main .vfp-sous-tete { border: 0 !important; padding: 0 !important; background: transparent !important; }
-  .vrm-main .vfp:has([data-fp-raison="connexion"]) .vmf-porte[data-vmf-raison="connexion"] { display: none !important; }
+  .vrm-main .vfp[data-vrm-d146] .vmf-porte[data-vmf-raison="connexion"] { display: none !important; }
   .vrm-main .vft .vft-groupe { background: transparent !important; }
 
   /* Mes comptes : chaque compte est une carte ; « Ajouter » est LE geste. */
   .vrm-main [data-v4-comptes] > .n-groupe-carte { background: transparent !important; }
   .vrm-main [data-v4-comptes] > .n-groupe-carte > .n-rangee { border: 0 !important; border-radius: var(--px-carte-r) !important; background: var(--px-carte-fond) !important; }
   .vrm-main .n-rangee-pied > .n-pourquoi > summary { padding-inline: 16px !important; box-sizing: border-box !important; }
-  .vrm-main.vrm-main.vrm-main .n-page-plein .n-bouton.n-bouton.n-bouton { height: 44px !important; border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; padding-inline: 24px !important; }
-  .vrm-main.vrm-main .n-page-plein .n-bouton :is(span, svg) { color: inherit !important; }
+  /* LE geste d'un écran qui n'avait que des contours : un compte à ajouter, un statut à choisir, une facture à créer. */
+  .vrm-main.vrm-main.vrm-main.vrm-main :is(.n-page-plein .n-bouton, .n-page-plein .n-v3-pilule, .n-bouton[data-fac-vide-geste], .n-dg-touche[data-dg-question-geste]) { height: 44px !important; border: 0 !important; border-radius: 12px !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; font: var(--px-plein-t) !important; padding-inline: 24px !important; }
+  .vrm-main.vrm-main.vrm-main.vrm-main :is(.n-page-plein .n-bouton, .n-page-plein .n-v3-pilule, .n-bouton[data-fac-vide-geste]) :is(span, svg) { color: inherit !important; }
+
+  .vrm-main [data-v4-comptes] > .n-groupe-carte > .n-pourquoi { border: 0 !important; background: transparent !important; }
+  .vrm-main [data-v4-comptes] > .n-groupe-carte > .n-pourquoi > summary { padding-inline: 0 !important; }
+  /* Ventes : ce qui manque se lit sans plisser les yeux. */
+  .vrm-main [data-px] [data-vn-prix-achat] .n-rangee-titre { font: 600 15px/20px var(--n-police) !important; color: var(--ro-t) !important; }
 
   /* Automatisations : la colonne est une liste nue ; les réglages, à droite, des blocs doux. */
   .vrm-main .n-auto-colonne .n-auto-carte > .n-groupe-carte { border: 0 !important; border-bottom: 1px solid var(--ro-filet) !important; border-radius: 0 !important; background-color: transparent !important; }

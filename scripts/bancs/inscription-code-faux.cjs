@@ -111,7 +111,9 @@ const TRAITS = (racine) => {
       if (!/\p{L}/u.test(t[i - 1] || '') || !/\p{L}/u.test(t[i + 1] || '')) continue;
       let d = i; while (d > 0 && /[\p{L}]/u.test(t[d - 1])) d--;
       let f = i + 1; while (f < t.length && /[\p{L}-]/u.test(t[f])) f++;
-      const r = document.createRange(); r.setStart(n, d); r.setEnd(n, f); const lu = r.getBoundingClientRect().width;
+      const r = document.createRange(); r.setStart(n, d); r.setEnd(n, f);
+      if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) continue;   // coupé en fin de ligne (« one-» / « click ») : sa largeur est celle du paragraphe
+      const lu = r.getBoundingClientRect().width;
       // la sonde vit DANS l'élément (même police, graisse, taille, espacement), sans aucun réglage de chiffres
       const s = document.createElement('span');
       s.textContent = t.slice(d, f); s.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;white-space:pre;font-feature-settings:"kern" 1,"cv11" 1 !important;font-variant-numeric:normal !important';
@@ -164,7 +166,8 @@ async function scenario(nav, { largeur, langue, sombre }) {
   dit(forme.etape && forme.cases === N && forme.adresse === EMAIL, `${v} A : une étape à part, ${N} cases, l'adresse en gras`, JSON.stringify(forme));
   dit(!forme.seConnecter && !forme.pleins.length, `${v} A : ni « Se connecter » ni bouton plein`, JSON.stringify(forme.pleins));
   const traits = [...(inscrire.traits || []), ...(await pg.evaluate(TRAITS, '[data-code-email]'))];
-  const larges = traits.filter((x) => Math.abs(x.ecart) > 1);
+  // Un ESPACE élargit : un écart négatif (crénage plus serré du texte réel, −1,2 px) n'en est pas un.
+  const larges = traits.filter((x) => x.ecart > 1);
   dit(traits.length > 0 && !larges.length || (langue === 'en' && !larges.length), `${v} A : « e-mail » sans espace autour du trait d'union (inscription et code)`, JSON.stringify(larges.length ? larges : traits.slice(0, 3)));
   // (16 déc.) L'indice de longueur vient de LA règle (src/auth/regleMotDePasse.js, MDP_MIN) dès qu'elle existe : aucun chiffre écrit en dur.
   { const f = path.join(__dirname, '..', '..', 'src', 'auth', 'regleMotDePasse.js');

@@ -9,3 +9,8 @@ export const TEXTES_SUPPORT = {
   'faq-secours': { q: 'L’extension s’est arrêtée : que faire ?', etapes: ['Lis la pastille en bas de l’écran : elle dit le geste.', 'Vérification ou session : ouvre vinted.fr et fais-la toi-même.', 'Sinon, rien à faire : tout reprend seul, tes données restent lisibles.'] },
   'faq-iphone': { q: 'Utiliser VRM sur mon iPhone', etapes: ['Ouvre vrm.center dans Safari, puis Partager → Sur l’écran d’accueil.', 'Pour lire Vinted sur l’iPhone, installe l’extension dans Orion.', 'Sinon, ton ordinateur lit Vinted et l’iPhone affiche tout.'] },
 };
+// (31 déc., ventes) Les deux questions de « Terminées » et de « en attente » : la source française, traduite phrase à phrase par aideContenu.js.
+export const QUESTIONS_VENTES = [
+  ['Que comptent les chiffres de « Terminées » ?', 'Les ventes terminées de la liste, à leur date de vente. Sur eBay, c’est ce que tu reçois après les frais. Le bénéfice compte seulement les ventes au prix d’achat connu. Le chiffre à déclarer est dans Argent.'],
+  ['L’argent « en attente », c’est quoi ?', 'Le montant des ventes en route. Il arrive quand l’acheteur valide sa commande : la vente passe alors dans Terminées.'],
+];

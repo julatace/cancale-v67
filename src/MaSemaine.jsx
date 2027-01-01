@@ -187,7 +187,7 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
         {M.temps ? <div className="vrm-ms-w" data-ms-chiffre="temps">
           <span className="vrm-ms-l">{tr('satisf.semaine.temps')}</span>
           <b className={'vrm-ms-v' + (M.temps.valeur == null ? ' is-vide' : '')} data-ms-valeur={M.temps.valeur == null ? '' : String(M.temps.valeur)} data-partiel={M.temps.partiel ? '1' : undefined}>
-            {M.temps.valeur == null ? '—' : (M.temps.partiel ? tr('satisf.semaine.auMoinsMin', { n: M.temps.valeur }) : tr('satisf.semaine.min', { n: M.temps.valeur }))}
+            {M.temps.valeur == null ? '—' : <>{M.temps.partiel ? <span className="vrm-ms-borne">{tr('ms17.auMoins')}</span> : null}{tr('satisf.semaine.min', { n: M.temps.valeur })}</>}
           </b>
           <small className="vrm-ms-sous">{tr('satisf.semaine.estimation')}</small>
         </div> : null}

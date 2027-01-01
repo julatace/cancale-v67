@@ -263,7 +263,7 @@ dit((APP.match(/VRM-extension\.zip/g) || []).length >= 2,
 
 // 8) LE PAQUET DU CHROME WEB STORE (15 déc., décision de Julien : « non répertoriée », mises à jour toutes seules ; le zip
 //    « un dossier » ci-dessus RESTE) : public/VRM-extension-webstore.zip, manifest.json À LA RACINE (la boutique l'exige),
-//    les MÊMES fichiers que la source — donc que le zip servi —, octet pour octet, README.md mis à part, même version.
+//    les MÊMES fichiers que la source — donc que le zip servi —, même code une fois les commentaires retirés, README.md à part, même version.
 //    Le reste (code distant, autorisations, fiches, chargement dans Chromium) : scripts/audit-web-store.cjs.
 {
   const ZW = path.join(RACINE, 'public/VRM-extension-webstore.zip');
@@ -273,14 +273,15 @@ dit((APP.match(/VRM-extension\.zip/g) || []).length >= 2,
     const nw = Object.keys(w).filter((n) => !n.endsWith('/'));
     const attendusW = attendus.filter((f) => f !== 'README.md');
     dit(nw.every((n) => !n.includes('/') || /^_locales\/[a-z]{2}\/messages\.json$/.test(n)) && !!w['manifest.json'], 'le paquet du Web Store a manifest.json À LA RACINE (aucun dossier autour)', nw.filter((n) => n.includes('/') && !/^_locales\/[a-z]{2}\/messages\.json$/.test(n)).slice(0, 3).join(', '));
-    // (29 déc.) background.js du paquet = la source avec la SEULE ligne <paquet-boutique> à `true` (zip-extension.cjs `boutiquer`).
-    const { boutiquer } = require('./zip-extension.cjs');
-    const attenduW = (f) => f === 'background.js' ? Buffer.from(boutiquer(fs.readFileSync(path.join(SRC, f), 'utf8'))) : fs.readFileSync(path.join(SRC, f));
-    const autres = attendusW.filter((f) => !w[f] || !w[f].contenu || !Buffer.from(w[f].contenu).equals(attenduW(f)));
+    // Le paquet = la source à trois différences près (ligne <paquet-boutique>, accès des sites fermés, commentaires) : `comparer`.
+    const { comparer, concurrents } = require('./_paquet-boutique.cjs');
+    const autres = attendusW.map((f) => { const r = comparer(f, fs.readFileSync(path.join(SRC, f)), w[f] && w[f].contenu ? Buffer.from(w[f].contenu) : null); return r && f + ' (' + r + ')'; }).filter(Boolean);
+    const nommes = nw.map((n) => [n, w[n].contenu ? concurrents(n, Buffer.from(w[n].contenu)) : []]).filter((x) => x[1].length);
+    dit(nommes.length === 0, 'aucun nom d’outil concurrent dans le paquet du Web Store (hors noms internes de la liste fermée)', nommes.map((x) => x[0] + ' : ' + x[1].slice(0, 4).join(', ')).join(' · '));
     const bgW = w['background.js'] && w['background.js'].contenu ? Buffer.from(w['background.js'].contenu).toString('utf8') : '';
-    dit(/^const PAQUET_BOUTIQUE = true; \/\/ <paquet-boutique>$/m.test(bgW) && /^const PAQUET_BOUTIQUE = false; \/\/ <paquet-boutique>$/m.test(fs.readFileSync(path.join(SRC, 'background.js'), 'utf8')), 'le paquet du Web Store coupe les messages automatiques (PAQUET_BOUTIQUE vrai), la source et le zip servi les gardent (faux)', bgW ? '' : 'background.js absent du paquet');
+    dit(/^const PAQUET_BOUTIQUE = true;$/m.test(bgW) && (bgW.match(/\bPAQUET_BOUTIQUE\s*=(?!=)/g) || []).length === 1 && /^const PAQUET_BOUTIQUE = false; \/\/ <paquet-boutique>$/m.test(fs.readFileSync(path.join(SRC, 'background.js'), 'utf8')), 'le paquet du Web Store coupe les messages automatiques (PAQUET_BOUTIQUE vrai), la source et le zip servi les gardent (faux)', bgW ? '' : 'background.js absent du paquet');
     const enTrop = nw.filter((n) => !attendusW.includes(n));
-    dit(autres.length === 0 && enTrop.length === 0, 'les deux paquets portent le même code (Web Store = source = zip servi, octet pour octet, sans README, la ligne <paquet-boutique> mise à part)', [...autres, ...enTrop.map((n) => n + ' (en trop)')].join(', ') + (autres.length || enTrop.length ? ' — node scripts/zip-extension.cjs' : ''));
+    dit(autres.length === 0 && enTrop.length === 0, 'les deux paquets portent le même code (Web Store = source = zip servi, une fois les commentaires retirés ; seuls la ligne <paquet-boutique> et les accès des sites fermés changent)', [...autres, ...enTrop.map((n) => n + ' (en trop)')].join(', ') + (autres.length || enTrop.length ? ' — node scripts/zip-extension.cjs' : ''));
     let vw = null; try { vw = JSON.parse(w['manifest.json'].contenu.toString('utf8')).version; } catch (_) {}
     dit(vw === vSrc && vw === vZip, 'le paquet du Web Store porte la même version que le zip servi', `web store ${vw || '?'} · zip ${vZip || '?'} · source ${vSrc}`);
   }

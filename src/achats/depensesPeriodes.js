@@ -9,6 +9,7 @@
 //  · un prix pas lu ne vaut jamais 0 : le total est ce qu'on connaît, `sansPrix` le nomme, et AUCUN écart n'est dit (il serait faux) ;
 //  · une période d'avant plus ancienne que la publication (`depuis`) n'est pas sue : `null`, jamais 0.
 // ════════════════════════════════════════════════════════════════════════════
+import { zeroPasSu } from '../periodeLue.js';
 import { achatsComptes, PERIODES_JOURNEE, SITES_HEURE_LUE } from './statsAchats.js';
 
 const debutJour = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -42,10 +43,12 @@ export function depensesPeriodes(pub, maintenant = Date.now()) {
   for (const p of PERIODES_JOURNEE) {
     const de = debutPeriode(p, maintenant), L = compter(pub, de, maintenant), S = somme(L);
     const A = avantPeriode(p, maintenant), su = !(Number.isFinite(depuis) && A.de < depuis), LA = su ? compter(pub, A.de, A.coupe) : null, SA = LA ? somme(LA) : null;
-    const raison = S.sansPrix || (SA && SA.sansPrix) ? 'prix' : SA ? '' : 'avant';
-    const jours = []; for (let d = debutJour(maintenant); d >= de; d = plusJours(d, -1)) { const fin = plusJours(d, 1), x = somme(L.filter((l) => l.t >= d && l.t < fin)); jours.push({ de: d, n: x.n, sansPrix: x.sansPrix, total: x.total }); }
+    // (1er janv. 2027) Rien de connu et la liste des achats pas relue depuis le début de la période : « — », jamais « 0 € » (src/periodeLue.js).
+    const pasLu = (n, d) => zeroPasSu({ valeur: n, luAt: pub.lu, de: d, maintenant }), relu = pasLu(S.n, de);
+    const raison = relu ? 'relu' : S.sansPrix || (SA && SA.sansPrix) ? 'prix' : SA ? '' : 'avant';
+    const jours = []; for (let d = debutJour(maintenant); d >= de; d = plusJours(d, -1)) { const fin = plusJours(d, 1), x = somme(L.filter((l) => l.t >= d && l.t < fin)); jours.push({ de: d, n: x.n, sansPrix: x.sansPrix, total: pasLu(x.n, d) ? null : x.total }); }
     const comptes = [...grouper(L, (l) => l.site + '\u0001' + l.compte)].map(([k, l]) => { const [site, compte] = k.split('\u0001'), x = somme(l); return { site, compte, n: x.n, sansPrix: x.sansPrix, total: x.total, cent: x.cent }; }).sort((a, b) => b.cent - a.cent || b.n - a.n);
-    out[p] = { de, n: S.n, sansPrix: S.sansPrix, total: S.total, avant: SA ? { de: A.de, coupe: A.coupe, n: SA.n, total: SA.total, sansPrix: SA.sansPrix } : null, ecart: raison ? null : (S.cent - SA.cent) / 100, raison, jours, comptes };
+    out[p] = { de, n: S.n, sansPrix: S.sansPrix, total: relu ? null : S.total, avant: SA ? { de: A.de, coupe: A.coupe, n: SA.n, total: SA.total, sansPrix: SA.sansPrix } : null, ecart: raison ? null : (S.cent - SA.cent) / 100, raison, jours, comptes };
   }
   return out;
 }

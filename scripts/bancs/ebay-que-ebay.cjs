@@ -57,7 +57,7 @@ const clic = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelec
 const montants = (pg) => pg.evaluate(() => {
   const z = [document.querySelector('.vrm-main'), ...document.querySelectorAll('[role="dialog"]')].filter(Boolean).map((x) => x.innerText || '').join('\n');
   const l = [...z.matchAll(/(\d{1,3}(?:[ \u202f\u00a0]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)[ \u202f\u00a0]*(k)?[ \u202f\u00a0]*€/gi)].map((m) => Number(m[1].replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')) * (m[2] ? 1000 : 1));
-  return { monte: !!document.querySelector('.vrm-main') && !document.querySelector('.vrm-attente-coque') && z.trim().length > 20, l, t: z.replace(/\s+/g, ' ').slice(0, 260), vinted: /ventes Vinted/i.test(z), objectif: !!document.querySelector('.vrm-main [data-objectif]'), q: location.search };
+  return { monte: !!document.querySelector('.vrm-main') && !document.querySelector('.vrm-attente-coque') && z.trim().length > 20, l, t: z.replace(/\s+/g, ' ').slice(0, 260), vinted: /ventes Vinted/i.test(z), objectif: [...document.querySelectorAll('.vrm-main [data-objectif]')].some((x) => x.checkVisibility())   /* une section repliée ne se voit pas */, q: location.search };
 });
 const PERMIS = new Set([0, 80, 62, 142, 71, 9.99, 19.99, 24.99]);   // rien · ses deux prix, leur somme, leur moyenne · les offres de VRM
 const cap = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
@@ -66,10 +66,13 @@ async function juger(pg, t, nom) {
   dit(v.monte && !autres.length && !v.objectif && !v.vinted, `A ${t} ${nom} : aucun montant qui ne vient pas d'eBay`, { monte: v.monte, autres, objectif: v.objectif, objOu, vinted: v.vinted, q: v.q, t: v.t });
   await cap(pg, `${t}-${nom}`); return v;
 }
+// PARTIES=commandes,ecrans,stats,argent,passage,pasLu (toutes par défaut) : chacune se rejoue seule sur une machine chargée.
+const P = (x) => !process.env.PARTIES || process.env.PARTIES.split(',').includes(x);
 async function largeur(nav, W, erreurs) {
   const tel = W < 700, t = String(W), o = await ouvrir(nav, { W, sombre: true, b: donnees(), url: '/?tab=journee', api, dsf: tel ? 2 : 1 });
   const pg = o.pg; pg.setDefaultTimeout(120000); await pret(pg);
   const aller = async (q) => { await pg.goto(`http://localhost:${PORT}${q}`, { waitUntil: 'domcontentloaded' }); await pret(pg); };
+  if (P('commandes')) {
   await aller('/?tab=plat_ebay&section=annonces'); await juger(pg, t, 'annonces');
   await aller('/?tab=plat_ebay&section=ventes'); await juger(pg, t, 'commandes');
   await pg.waitForFunction((q) => [...document.querySelectorAll(q)].some((x) => x.getClientRects().length), '[data-vq-case="annulees"]', { timeout: 90000 }).catch(() => {}); 
@@ -83,20 +86,26 @@ async function largeur(nav, W, erreurs) {
   await aller('/?tab=plat_ebay&section=agent');
   const ag = await pg.evaluate(() => { const e = document.querySelector('[data-vq-case="retours"]'); const d = document.querySelector('[data-ebay-detail-ouvrir="apres-vente"]'); return { retours: !!e && /true|page/.test(String(e.getAttribute('aria-pressed') || e.getAttribute('aria-selected') || e.getAttribute('aria-current') || e.getAttribute('aria-checked'))), d: d ? d.getAttribute('aria-expanded') : null, q: location.search }; });
   dit(ag.retours && ag.d === 'true', `B ${t} un ancien lien « À traiter » ouvre Commandes sur Retours, gestes dépliés`, ag); await juger(pg, t, 'lien-a-traiter');
-  for (const [nom, s] of [['messages', 'messages'], ['offres', 'offres'], ['tableau', 'tableau'], ['argent', 'argent'], ['chiffres', 'chiffres'], ['performances', 'sante']]) { await aller('/?tab=plat_ebay&section=' + s); await juger(pg, t, nom); }
+  }
+  if (P('ecrans')) for (const [nom, s] of [['messages', 'messages'], ['offres', 'offres'], ['tableau', 'tableau'], ['argent', 'argent'], ['chiffres', 'chiffres'], ['performances', 'sante']]) { await aller('/?tab=plat_ebay&section=' + s); await juger(pg, t, nom); }
+  if (P('stats')) {
   await aller('/?tab=ebay'); await juger(pg, t, 'onglet-ebay');
   await pg.evaluate(() => { try { window.dispatchEvent(new CustomEvent('vrm:ebe-ouvrir', { detail: 'stats' })); } catch (_) {} });
   if (!(await pg.$('[data-ebst]'))) { await clic(pg, '[data-ebe-reglages]'); await pg.waitForTimeout(1200); await clic(pg, '[data-ebe-rubrique="stats"]'); await pg.waitForTimeout(6000); }
   const st = await pg.evaluate(() => ({ la: !!document.querySelector('[data-ebst]'), mur: (document.querySelector('[data-ebst-mur]') || { getAttribute: () => '' }).getAttribute('data-ebst-mur'), site: (document.querySelector('[data-gx-mur]') || { getAttribute: () => '' }).getAttribute('data-gx-site'), n: (document.querySelector('[data-gx-mur]') || { getAttribute: () => '' }).getAttribute('data-gx-n'), vues: [...document.querySelectorAll('[data-ebst-vue]')].map((x) => x.getAttribute('data-ebst-vue')) }));
   dit(st.la && !st.mur && !st.n && !st.vues.includes('sites'), `A ${t} Statistiques eBay sans vente : aucun graphique plat, plus de vue « Vinted et eBay »`, st); await sansVente(pg, t, 'statistiques'); await juger(pg, t, 'statistiques');
+  }
   // C — Argent, côté eBay.
+  if (P('argent')) {
   await aller('/?tab=compta'); await pg.waitForTimeout(3000);
   await pg.waitForFunction((q) => [...document.querySelectorAll(q)].some((x) => x.getClientRects().length), '[data-arg-cote-choix="ebay"]', { timeout: 90000 }).catch(() => {}); 
   const aCote = await clic(pg, '[data-arg-cote-choix="ebay"]'); await pg.waitForTimeout(1500);
   const cote = await pg.evaluate(() => ({ c: (document.querySelector('[data-arg-cote]') || { getAttribute: () => null }).getAttribute('data-arg-cote'), cases: [...document.querySelectorAll('.q4-c, [data-q4]')].map((x) => (x.innerText || '').replace(/\s+/g, ' ')).slice(0, 4) }));
   dit(aCote && cote.c === 'ebay', `C ${t} Argent offre le côté eBay (relié, sans vente)`, cote); await sansVente(pg, t, 'argent-cote-ebay'); dit(await pg.evaluate(() => [...document.querySelectorAll('[data-q4-cle="attente"], [data-q4-cle="dispo"]')].every((x) => /—/.test(x.innerText) && !/0,00/.test(x.innerText))), `C ${t} versements et porte-monnaie eBay : « — », jamais 0 €`); await juger(pg, t, 'argent-cote-ebay');
   await clic(pg, '[data-arg-cote-choix="tous"]'); await pg.waitForTimeout(400);
+  }
   // D — eBay · Commandes · Litiges ⇒ Vinted.
+  if (P('passage')) {
   await aller('/?tab=plat_ebay&section=ventes'); await clic(pg, '[data-vq-case="litiges"]'); await pg.waitForTimeout(1200);
   if (tel) { await clic(pg, '[data-esp-retour]'); await pg.waitForTimeout(1200); await clic(pg, '[data-n-onglets] [data-n-onglet="vinted"]'); await pg.waitForTimeout(1800); await clic(pg, '[data-n-onglets] [data-n-onglet="ventes"]'); }
   else if (!(await clic(pg, 'nav.n-laterale [data-n-entree="ventes"]'))) { await clic(pg, 'nav.n-laterale [data-lat-pli="vinted"]'); await pg.waitForTimeout(800); await clic(pg, 'nav.n-laterale [data-n-entree="ventes"]'); }
@@ -108,7 +117,9 @@ async function largeur(nav, W, erreurs) {
   await pg.waitForSelector('[data-choix-paire], [data-choix-paire-etat="vide"]', { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(1500);
   const ch = await pg.evaluate(() => [...document.querySelectorAll('[data-choix-paire]')].map((x) => x.getAttribute('data-choix-paire')));
   dit(ch.length > 0 && !ch.includes(RESERVE) && !(await pg.$('[data-paire-vendue]')), `E ${t} « Vendre sur eBay » : ni vendu ni réservé (N°${RESERVE})`, { n: ch.length, reserve: ch.includes(RESERVE) }); await cap(pg, `${t}-vendre`);
+  }
   erreurs.push(...o.erreurs.map((e) => `${t} ${e}`)); await o.ctx.close();
+  if (!P('pasLu')) return;
   // C bis — eBay relié, ses ventes PAS lues : « — », jamais 0 ni Vinted.
   const o2 = await ouvrir(nav, { W, sombre: true, b: donnees({ ebayKO: true }), url: '/?tab=plat_ebay&section=ventes', api }); await pret(o2.pg); await juger(o2.pg, t, 'commandes-pas-lues'); erreurs.push(...o2.erreurs.map((e) => `${t} ${e}`)); await o2.pg.waitForFunction(() => /pas lu|pas pu être lu/i.test((document.querySelector('.vrm-main') || { innerText: '' }).innerText), null, { timeout: 90000 }).catch(() => {}); await cap(o2.pg, `${t}-commandes-pas-lues`); dit(await o2.pg.evaluate(() => { const m = (document.querySelector('.vrm-main') || { innerText: '' }).innerText; return /pas lu|pas pu être lu/i.test(m) && !/Aucune vente eBay/i.test(m) && ![...document.querySelectorAll('[data-vq-case]')].some((x) => x.getAttribute('data-colis-onglet-n') === '0'); }), `G ${t} compte relié, commandes jamais lues : « pas lu », ni « 0 » ni « Aucune vente »`, (await montants(o2.pg)).t); await o2.ctx.close();
 }
@@ -116,7 +127,7 @@ async function largeur(nav, W, erreurs) {
 async function sansVente(pg, t, nom) {
   await pg.waitForSelector('[data-ebsv-etat="lu"]', { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(600);
   const v = await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-ebsv]')].find((y) => y.getClientRects().length), q = (k) => { const y = x && x.querySelector(`[data-ebsv-tuile="${k}"]`); return y ? y.getAttribute('data-n') : null; }, m = (document.querySelector('.vrm-main') || { innerText: '' }).innerText;
-    return { la: !!x, n: q('enligne'), v: q('valeur'), o: q('observes'), p: x && (x.querySelector('[data-ebst-periode-lue]') || { getAttribute: () => '' }).getAttribute('data-ebst-periode-lue'), g: !!(x && x.querySelector('[data-ebsv-geste]')), debut: x ? /depuis le début/i.test((x.closest('.vrm-main') || x).innerText.replace(/Mois\s+Année\s+Depuis le début\s+Déclarer/i, '')) : false, coupe: /ne se lit plus/i.test(m), plat: [...document.querySelectorAll('.vrm-main [data-q4-jours], .vrm-main [data-gx-mur]')].some((y) => y.getClientRects().length) }; });
+    return { la: !!x, n: q('enligne'), v: q('valeur'), o: q('observes'), p: x && (x.querySelector('[data-ebst-periode-lue]') || { getAttribute: () => '' }).getAttribute('data-ebst-periode-lue'), g: !!(x && x.querySelector('[data-ebsv-geste]')), debut: [...document.querySelectorAll('.vrm-main *')].some((y) => !y.children.length && /depuis le début/i.test(y.textContent) && y.checkVisibility() && !y.closest('button, a, [role="tab"], select')), coupe: /ne se lit plus/i.test(m), plat: [...document.querySelectorAll('.vrm-main [data-q4-jours], .vrm-main [data-gx-mur]')].some((y) => y.getClientRects().length) }; });
   dit(v.la && v.n === '2' && v.v === '142' && v.o === '1' && v.p === '90j' && v.g && !v.debut && !v.coupe && !v.plat, `F ${t} ${nom} : 0 vente ⇒ période lue, 2 en ligne, 142 €, 1 observée, un geste ; ni courbe plate ni « Depuis le début »`, v);
 }
 const vuSite = (pg) => pg.evaluate(() => { const vis = (x) => x && x.getClientRects().length > 0, m = document.querySelector('.vrm-main'), tx = m ? m.innerText : ''; const h = [...document.querySelectorAll('[data-colis-hote="ventes"]')].find(vis) || document.querySelector('[data-tache]');

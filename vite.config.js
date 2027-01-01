@@ -327,14 +327,24 @@ const nomsCourts = () => ({
   async generateBundle(o, bundle) {
     // (28 nov., vitesse-fluide) `VRM_SANS_NOMS=1` (avec `--minify false`) : un build lisible pour les profils des bancs.
     if (process.env.VRM_SANS_NOMS === '1') return;
-    const { minify } = exiger('terser');
-    for (const c of Object.values(bundle)) {
+    // (1er janv. 2027) terser tourne dans un fil à part, avec SON tas : scripts/_noms-courts-ouvrier.cjs. Une erreur arrête la construction, comme avant.
+    const { Worker } = exiger('worker_threads');
+    const fil = new Worker(resoudreChemin(RACINE, 'scripts/_noms-courts-ouvrier.cjs'));
+    let n = 0;
+    const minify = (code, options) => new Promise((ok, ko) => {
+      const k = ++n, fin = (f, x) => { fil.off('message', recu); fil.off('error', casse); fil.off('exit', sorti); f(x); };
+      const recu = (m) => { if (m.n === k) { if (m.erreur) fin(ko, new Error('terser : ' + m.erreur)); else fin(ok, m); } };
+      const casse = (e) => fin(ko, e), sorti = (c) => fin(ko, new Error('terser : le fil s’est arrêté (' + c + ')'));
+      fil.on('message', recu); fil.on('error', casse); fil.on('exit', sorti);
+      fil.postMessage({ n: k, code, options });
+    });
+    try { for (const c of Object.values(bundle)) {
       if (c.type !== 'chunk' || c.code.length < 20000) continue;
       const ids = c.moduleIds || Object.keys(c.modules || {});
       if (!ids.some((m) => /[\\/]src[\\/]/.test(m) && !/node_modules/.test(m))) continue;
       const r = await minify(c.code, { module: c.fileName.endsWith('.js') && o.format === 'es', ecma: 2020, compress: false, mangle: true });
       if (r && typeof r.code === 'string' && r.code.length) c.code = r.code;
-    }
+    } } finally { await fil.terminate(); }
   },
 });
 // (20 nov., iphone-rapide) LES SÉLECTEURS RANGÉS : `X :is(.a, .b)` devient `X .a, X .b` dans chaque feuille (même
@@ -392,7 +402,7 @@ const prechargerApp = () => ({
       // (24 déc., vitesse) La page d'accueil publique (src/Accueil.jsx) est un morceau à part (main.jsx) : un visiteur sans session
       // la reçoit dès index.html (public/demarrage-app.js), sans attendre que main.jsx la demande.
       const accueil = Object.values(bundle).find((c) => c.type === 'chunk' && !c.isEntry && (c.moduleIds || Object.keys(c.modules || {})).some((m) => /[\\/]src[\\/]Accueil\.jsx$/.test(m)));
-      const jsAccueil = accueil ? [accueil.fileName, ...(accueil.imports || [])].filter((f) => !deja.has(f)) : [];
+      const jsAccueil = accueil ? [accueil.fileName, ...(accueil.imports || []), ...((accueil.viteMetadata && accueil.viteMetadata.importedCss) || [])].filter((f) => !deja.has(f)) : [];   // (1er janv. 2027) et ses feuilles, sorties de index.css
       const attrs = { src: '/demarrage-app.js', 'data-js': js.map(base).join(','), 'data-css': cssPoses.map(base).join(','), 'data-js-ensuite': ensuite.map(base).join(','), 'data-js-ouverture': ouverture, 'data-css-noms': cssNoms.join(','), 'data-js-accueil': jsAccueil.map(base).join(',') };
       // ⚠️ (8 nov., CI verte) JAMAIS avant `<meta name="referrer">` : posée en
       // `head-prepend`, cette balise (et les préchargements qu'elle pose) partait

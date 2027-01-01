@@ -35,10 +35,12 @@ function Compteur({ vers, moins, duree = 1400, format = (n) => String(n) }) {
 const euros = (n) => new Intl.NumberFormat(localeCourante(), { maximumFractionDigits: 0 }).format(n) + '\u00a0€';
 const Coche = () => <svg viewBox="0 0 16 16" aria-hidden="true" className="dm-coche"><path d="M3.5 8.5l3 3 6-7" /></svg>;
 
+// (1er janv.) Un nom de modèle et SA photo (public/exemple/, demandées avec ce morceau, paresseuses) : plus de carrés de couleur vides.
+const Vignette = ({ f, grande = false }) => <img className={`dm-vignette${grande ? ' dm-vignette-grande' : ''}`} src={`/exemple/${f}-120.webp`} alt="" width={grande ? 56 : 36} height={grande ? 56 : 36} loading="lazy" decoding="async" />;
 const ARTICLES = [
-  { t: 'Nike Air Max 90', p: 85, c: '#3A3A40' }, { t: 'Levi’s 501', p: 32, c: '#2F3A4A' },
-  { t: 'New Balance 550', p: 95, c: '#463C33' }, { t: 'Longchamp Pliage', p: 48, c: '#4A3A2A' },
-  { t: 'Adidas Samba', p: 70, c: '#2E3B33' }, { t: 'Carhartt Detroit', p: 64, c: '#3B3346' },
+  { t: 'Nike Air Max 90', p: 85, f: 'nike-air-max-90-blanche' }, { t: 'New Balance 574', p: 48, f: 'new-balance-574-grise' },
+  { t: 'New Balance 550', p: 95, f: 'new-balance-550-blanche-bordeaux' }, { t: 'Puma Suede', p: 38, f: 'puma-suede-noire' },
+  { t: 'Adidas Samba OG', p: 70, f: 'adidas-samba-og-blanche' }, { t: 'Nike Dunk Low', p: 80, f: 'nike-dunk-low-noire-blanche' },
 ];
 
 function SceneDressing({ moins }) {
@@ -48,7 +50,7 @@ function SceneDressing({ moins }) {
       <ul className="dm-liste">
         {ARTICLES.map((a, i) => (
           <li key={a.t} className="dm-rangee" style={{ '--i': i }}>
-            <span className="dm-vignette" style={{ background: a.c }} />
+            <Vignette f={a.f} />
             <span className="dm-titre">{a.t}</span>
             <span className="dm-num">N°&nbsp;{120 + i}</span>
             <span className="dm-prix">{euros(a.p)}</span>
@@ -77,12 +79,12 @@ function SceneChiffres({ moins }) {
 }
 
 const ETAPES_REPUB = ['coffre', 'brouillon', 'suppression', 'enligne'];
-const REPUB_EXEMPLE = { titre: 'Veste en jean Levi’s', num: 'N°\u00a0122' };   // une donnée d'exemple (un nom de modèle)
+const REPUB_EXEMPLE = { titre: ARTICLES[2].t, num: 'N°\u00a0122' };   // une donnée d'exemple (un nom de modèle)
 function SceneRepublier() {
   return (
     <div className="dm-ecran" data-demo-scene-corps="republier">
       <div className="dm-carte-annonce">
-        <span className="dm-vignette dm-vignette-grande" style={{ background: '#463C33' }} />
+        <Vignette f={ARTICLES[2].f} grande />
         <div><b>{REPUB_EXEMPLE.titre}</b><span className="dm-sous">{REPUB_EXEMPLE.num + ' · ' + euros(95)}</span></div>
       </div>
       <ol className="dm-etapes" data-demo-ordre={ETAPES_REPUB.join(',')}>

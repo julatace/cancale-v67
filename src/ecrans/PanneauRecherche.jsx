@@ -427,11 +427,18 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
               {colisE.length ? <div data-recherche-phrase-type="colis-envoyer" data-recherche-n={colisE.length}>{entete(tr('er.phrase.aEnvoyer'), colisE.length, 'phrase-colis-envoyer')}{lignesEnvoyer}</div> : null}
             </div>);
         }
+        // (1er janv. 2027, v20-stock — risque de mauvais article) Les résultats suivent le texte DIFFÉRÉ (`gsQLent`) : sur un appareil
+        // chargé, le champ disait « 40 » et le panneau montrait encore le N°128, qui se touchait. Tant que les deux diffèrent, l'ancien
+        // résultat ne se touche pas (`inert`), Entrée attend (App.jsx `clavierChamp`) ; dès qu'un N° est en jeu, il disparaît.
+        const perimee = fil.q.trim() !== qBrut.trim();
+        const numVoulu = perimee ? lireNumeroCherche(fil.q, { cleNum }, [prefixeNumeros(), archiveNumeros()]) : null;
+        const cacher = perimee && !!(numVoulu || kNumQ);
         return (
-        <div className="vrm-global-search vrm-recherche-panneau" id="vrm-recherche-resultats" data-recherche-panneau="" data-recherche-q={q} data-recherche-pret={gsData ? '1' : '0'} role="region" aria-label={tr('td.resultatsRecherche')}
+        <div className="vrm-global-search vrm-recherche-panneau" id="vrm-recherche-resultats" data-recherche-panneau="" data-recherche-q={q} data-recherche-perimee={perimee ? '1' : undefined} data-recherche-pret={gsData ? '1' : '0'} role="region" aria-label={tr('td.resultatsRecherche')}
           style={ordi?{background:C.bg,borderColor:C.border}:{top:hautRecherche,background:C.bg,borderColor:C.border}} onMouseDown={e=>{ if(e.target===e.currentTarget) e.preventDefault(); }} onKeyDown={clavierPanneau}>
           <FermeAuRetour fermer={()=>setGsOpen(false)}/>
-          <div className="vrm-recherche-corps">
+          {cacher && fil.q.trim() ? <p data-recherche-cherche="" role="status" style={{position:'absolute',left:0,right:0,zIndex:1,margin:0,padding:'16px 14px',fontSize:17,fontWeight:600,color:C.text}}>{numVoulu ? tr('loupe.num.cherche', { k: String(numVoulu) }) : tr('loupe.num.chercheAutre')}</p> : null}
+          <div className="vrm-recherche-corps" inert={perimee ? '' : undefined} style={cacher ? {visibility:'hidden'} : undefined}>
             {!q && <div data-recherche-vide="">
               {!streamOn && gsRecents.length > 0 && <div data-recherche-recents="">
                 <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>{entete('Récentes', null, 'recents')}<button type="button" className="vrm-lien-action" data-recherche-oublier="" onClick={()=>setGsRecents(oublierRecents())} style={{minHeight:44,border:0,background:'transparent',color:C.muted,fontFamily:'inherit',fontSize:12,cursor:'pointer'}}>Effacer</button></div>

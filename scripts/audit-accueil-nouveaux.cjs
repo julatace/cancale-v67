@@ -132,7 +132,7 @@ const stock = (init = {}) => { const m = new Map(Object.entries(init)); const ec
     dit(!Nm.estLienSuivi('https://www.vinted.fr/items/123') && !Nm.estLienSuivi('https://www.google.com/search?q=chaussures') && !Nm.estLienSuivi('/?tab=ventes'), 'N9 un autre lien ne déclenche rien');
     // Aucune demande au démarrage : les seuls appels à la permission sont dans des gestes.
     const appels = [];
-    for (const f of ['src/App.jsx', 'src/ecrans/Reglages.jsx', 'src/accueilNouveaux/AccueilNouveaux.jsx']) {
+    for (const f of ['src/App.jsx', 'src/ecrans/Reglages.jsx', 'src/accueilNouveaux/AccueilNouveaux.jsx', 'src/accueilNouveaux/CoqueNouveaux.jsx']) {
       const c = sansCommentaires(lire(f));
       for (const m of c.matchAll(/askNotifPermission\(\)|Notification\.requestPermission\(\)/g)) { const a = c.slice(Math.max(0, m.index - 1600), m.index); if (!/function $/.test(a)) appels.push({ f, a }); }
     }

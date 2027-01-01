@@ -137,7 +137,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
   // ── 5. Le tableau des informations ──
   // La taille et la date SUES sont des étiquettes de l'en-tête : le tableau ne les redit pas (pas sues, il dit pourquoi).
   const sitesRendus = !!(A && !A.double);
-  const lignesInfos = TABLEAU.map(fait).filter((f) => f && !((f.cle === 'taille' || f.cle === 'quand') && suDe(f, valeurDe(f))) && !(f.cle === 'interet' && sitesRendus));
+  // (1er janv. 2027) Le bénéfice prévu est une pastille à l'ordinateur ; au téléphone il n'était nulle part : sa ligne, dans Informations.
+  const lignesInfos = (ordi ? TABLEAU : ['achat', 'mini', 'si-vendue', ...TABLEAU.slice(2)]).map(fait).filter((f) => f && !((f.cle === 'taille' || f.cle === 'quand') && suDe(f, valeurDe(f))) && !(f.cle === 'interet' && sitesRendus));
 
   // ── 3 bis. LA FRISE (1er déc., lot frise) : tout ce qui est PROUVÉ, le plus récent EN HAUT (src/paireHistoire/friseFiche.js) ;
   // repliée aux plus récentes, « Tout voir » montre le reste et le détail d'avant. Une date pas sue est dite, jamais inventée.
@@ -218,7 +219,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
                   <dd className="nf-val"><span data-nf-saisie="" {...a}><Champ libelle={lib} depart={f.cents == null ? '' : String(f.cents / 100).replace('.', ',')} onValider={(t) => portes[porte](f, t)} onFin={() => setEdition(null)}/></span></dd>
                 </div>;
                 const valeur = prixSaisi ? <span className="nf-champ-faux" data-nf-champ={su ? 'plein' : 'vide'}>{su ? v : '— €'}</span>
-                  : su ? <span className="nf-valeur">{v}</span> : manque(f, porte);
+                  : su ? <span className="nf-valeur">{v}{f.cle === 'si-vendue' && f.partiel ? ' ' + T.auPlus : ''}</span> : manque(f, porte);
                 return <div key={f.cle} className="nf-ligne" data-nf-ligne-prix={prixSaisi || f.cle === 'achat' || f.cle === 'mini' ? f.cle : undefined}>
                   <dt className="nf-lib">{lib}</dt>
                   <dd className="nf-val">{porte ? <button type="button" className="nf-val-touche" data-n-famille="lien" onClick={() => toucherFait(f)} aria-label={lib + ' ' + (su ? v : T.ajouter)} {...a}>{valeur}</button> : <span {...a}>{valeur}</span>}</dd>
@@ -274,7 +275,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           {blocs.alerte || null}
           {blocs.noteLue ? <Herite nu attrs={{ 'data-fd-note-lue': '' }}>{blocs.noteLue}</Herite> : null}
           {blocs.sansPaire || null}
-          {blocs.facture ? <Herite nu attrs={{ 'data-fd-facture': '' }}>{blocs.facture}</Herite> : null}
+          {blocs.facture && !v4Tel ? <Herite nu attrs={{ 'data-fd-facture': '' }}>{blocs.facture}</Herite> : null}
+          {blocs.perso ? <Herite nu attrs={{ 'data-fd-perso': '' }}>{blocs.perso}</Herite> : null}
           {blocs.questions ? <Herite nu attrs={{ 'data-fd-questions': '' }}>{blocs.questions}</Herite> : null}
   </>;
   const blocSites = <>
@@ -367,7 +369,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     const rangees = A && !A.double && Array.isArray(A.rangeesSites) ? A.rangeesSites : [];
     const lienPartage = (rangees.find((r) => r.lien) || {}).lien || '';
     const partager = lienPartage ? () => { try { if (typeof navigator.share === 'function') navigator.share({ title: titreBrut, url: lienPartage }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(lienPartage).catch(() => {}); } catch (_) { /* rien */ } } : null;
-    const aReste = !!(proposition || blocs.noteLue || blocs.sansPaire || blocs.facture || blocs.questions || blocs.partout || blocs.retraits || blocs.modele || blocs.deCote || blocs.courbe || blocs.courbeAutre || blocs.lecture || blocs.vendueAilleurs || ligneSeule);
+    const aReste = !!(proposition || blocs.noteLue || blocs.sansPaire || blocs.perso || blocs.questions || blocs.partout || blocs.retraits || blocs.modele || blocs.deCote || blocs.courbe || blocs.courbeAutre || blocs.lecture || blocs.vendueAilleurs || ligneSeule);
     const ouvrirV4 = (f) => { setV4Plus(false); setV4F(f); };
     // (10 déc., bugs iPhone) UNE LIGNE SANS PAIRE (un achat « Sans N° ») : la fiche disait « — » sous Prix et Achat alors que la
     // liste touchée écrivait 28,00 €. Sans article, la case prend le prix de CETTE ligne (le même texte que la rangée, posé par
@@ -383,7 +385,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     // PagePoussee) ; le plein n'est plus répété dans la feuille « ⋯ » (un bouton, une place). Les mêmes fonctions, les mêmes
     // confirmations : rien n'est plus rapide ni plus risqué, seulement plus près du pouce.
     const rondsV4 = <span className="n-v4f-ronds">
-      <BoutonIcone className="n-v4f-rond" libelle={T.partager} icone={<IcoV4 nom="partager" taille={18}/>} onClick={partager} indisponible={!partager} attrs={{ 'data-fd-v4-partager': '' }}/>
+      <BoutonIcone className="n-v4f-rond" libelle={T.partager} icone={<IcoV4 nom="partager" taille={18}/>} onClick={partager} indisponible={!partager} raison={T.partagerRien || ''} attrs={{ 'data-fd-v4-partager': '' }}/>
     </span>;
     const pouceV4 = <div className="n-v4f-pouce" data-fd-pouce={plein ? 'plein' : 'gestes'}>
       {plein ? <Bouton variante="plein" className="n-v4f-pouce-plein" icone={plein.icone ? rendre.icone(plein.icone, 20) : null} onClick={plein.onClick} attrs={{ 'data-fd-plein': '', ...(plein.attrs || {}) }}>{plein.libelle}</Bouton> : null}
@@ -396,7 +398,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           <GaleriePhotos photos={photos} ordi={ordi} rayon={24} attrs={{ 'data-fd-photo-agrandir': photos.length, 'data-fiche-heros-photo': photos.length ? '1' : '0' , 'data-fd-galerie': photos.length }}/>
           <div className="n-v4f-tete">
             <div className="n-v4f-tete-t">
-              <h2 className="n-v4f-titre" data-fd-titre="">{modele}</h2>
+              <h2 className="n-v4f-titre" title={typeof modele === 'string' ? modele : undefined} data-fd-titre="">{modele}</h2>
               {sousT ? <p className="n-v4f-sous" data-fd-v4-sous="">{sousT}</p> : null}
               {/* (17 déc., argent-fiche-achats) La plaque à côté dit déjà le N° : la ligne « relié par … » ne le redit pas seul (`plaqueVisible`). */}
               {blocs.relie ? <div data-fd-relie-par="">{React.isValidElement(blocs.relie) ? React.cloneElement(blocs.relie, { plaqueVisible: true }) : blocs.relie}</div> : null}
@@ -412,6 +414,9 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
             { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : (achatLigne || (achatVente ? achatVente.prix : null)), ...(achatVente && achatVente.sous !== undefined ? { sous: achatVente.sous } : {}), onClick: achatF && relierAchatVide && !suDe(achatF, achatV) ? relierAchatVide : achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? { ...attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)), ...(relierAchatVide && !suDe(achatF, achatV) ? { 'data-fd-achat-relier': '' } : {}) } : null },
           ].filter((c) => !(achatSeul && c.cle === 'prix'));
             return <DuoCases attrs={{ 'data-fd-v4-cases': '', ...(cases.length === 1 ? { 'data-v4-un': '' } : {}) }} cases={cases}/>; })()}
+          {/* (1er janv. 2027) LA FACTURE DE CETTE VENTE SUR LA PAGE (compte Pro seulement, rien sinon) : au téléphone elle était derrière « ⋯ » puis
+              « Plus », introuvable. Une place : elle n'est plus répétée dans « Plus ». */}
+          {blocs.facture ? <Herite nu attrs={{ 'data-fd-facture': 'page' }}>{blocs.facture}</Herite> : null}
           {blocCarteAchat}
           {/* (26 déc., lot ro-relier) la chaîne figée : achat → annonce → vente → bénéfice (src/relier/ChaineLien.jsx) */}
           {achatRelie && achatRelie.chaine ? achatRelie.chaine : null}

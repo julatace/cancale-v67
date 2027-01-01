@@ -21,18 +21,22 @@ import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { celluleAchat } from './celluleAchat.jsx';
 import { PileLot, ArticlesLotLigne } from '../ArticlesLot.jsx';   // (29 déc., vente-lot)
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';
+import { allerOnglet } from '../../guides/premiereFois.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { NoteAnnuleesParToi } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule) « 1 vente annulée par toi »
 import HerosListe from '../panneau/HerosListe.jsx';   // (31 déc., v19-onglets) LE chiffre de l'écran, un geste
+import { useEspacePage } from '../../navigation/hooks.js';
 import { rangementsVentes } from '../panneau/ranger.jsx';
 import NoteVentesPasRelues from '../../ventes/NoteVentesPasRelues.jsx';   // (11 déc., urgence ventes)
-import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne, genererDeLigne, textePlace, marqueVente, attrsArrivee, ebaySansEtiquetteDe, texteAlerteEnvoi } from './Ventes.jsx';
+import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne, genererDeLigne, textePlace, marqueVente, attrsArrivee, ebaySansEtiquetteDe, texteAlerteEnvoi, videEnvoyer, pasLusDe, OuvrirVintedPasLu } from './Ventes.jsx';
 
 const STATUTS_ENVOYER = ['pret', 'attente', 'imprime', 'site'];
 const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente' || r.bordereau === 'imprime' ? r.bordereau : 'site');
 const rangLimite = (e) => (!e ? null : e.ambre ? 0 : e.sorte === 'lue' ? 1 : 2);
 
 export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantRoute, filtreEtape = null, apresListe, filtre, onOutils, fp, emailSites = null }) {
+  const { espace } = useEspacePage();
+  const espacePage = espace ? espace.site : '';
   const [choisie, setChoisie] = React.useState(null);
   const [feuilleBordEbay, setFeuilleBordEbay] = React.useState(false);   // (23 déc., ebay-parite) bordereaux eBay à la suite
   // (19 déc.) Un bordereau qui s'imprime (ligne ou volet, `imprimerLigne`) referme le volet : rien ne reste à côté du PDF.
@@ -118,10 +122,13 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
   const presses = surEnvoyer ? rangsVus.filter((r) => r.echeance && r.echeance.ambre).length : 0;
   const nAVerifier = surEnvoyer ? rangsVus.filter((r) => r.echeance && r.echeance.code === 'estimee-depassee').length : 0;
   const aVerifierPartout = nAVerifier >= 2;
-  const plusieursSites = new Set(rangs.map((r) => r.site).filter(Boolean)).size > 1;
+  // (1er janv.) Une vente Vestiaire ou eBay SEULE doit dire son site aussi (banc vestiaire-messages-comptes B) ; muet seulement quand
+  // tout est Vinted, ou déjà dit par l'onglet du site où l'on est.
+  const sitesRangs = [...new Set(rangs.map((r) => r.site).filter(Boolean))];
+  const siteADire = sitesRangs.length > 1 || (sitesRangs.length === 1 && sitesRangs[0] !== 'vinted' && sitesRangs[0] !== espacePage);
   const colonnes = [
     // (20 nov. soir) Tout est mélangé : une colonne « Site » ÉTROITE, le logo seul (le nom au survol).
-    { cle: 'site', defaut: plusieursSites, libelle: tr('tableau.col.site'), titreCourt: false,   /* (4 déc.) « Site » écrit : une colonne au titre vide (« ↕ » seul) ne se lit pas */ tri: (l) => l.r.site || null, rendu: (l) => (l.r.site ? <LogoSite site={l.r.site} taille={18} nom={Logo && Logo.nom ? Logo.nom(l.r.site) : l.r.site}/> : null) },
+    { cle: 'site', defaut: siteADire, libelle: tr('tableau.col.site'), titreCourt: false,   /* (4 déc.) « Site » écrit : une colonne au titre vide (« ↕ » seul) ne se lit pas */ tri: (l) => l.r.site || null, rendu: (l) => (l.r.site ? <LogoSite site={l.r.site} taille={18} nom={Logo && Logo.nom ? Logo.nom(l.r.site) : l.r.site}/> : null) },
     // (20 nov., Julien : « il y a la place pour mettre le bouton relier ») L'ACHAT : le bouton-icône « Relier » (les deux maillons) ouvre
     // l'atelier sur CETTE vente ; reliée : les maillons en gris et le prix d'achat. Hors Vinted : « — ». Jamais relié tout seul (§5).
     { cle: 'achat', libelle: tr('vt.col.achat'), tri: (l) => (l.r.achat ? (l.r.achat.relie ? 1 : 0) : null), rendu: (l) => celluleAchat(l.r.achat ? { ...l.r.achat, titre: l.r.achat.titre || l.r.titre } : null, Icon) },
@@ -210,8 +217,11 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
         unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<>{m.site && m.site !== 'vinted' ? null : <DonneesDu flux={['ventes', 'commandes']}/>}<NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/>{m.site && m.site !== 'vinted' ? null : <NoteAnnuleesParToi lieu="ventes"/>}{avant}{surEnvoyer && emailSites ? emailSites.noeud : null}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
         pied={surEnvoyer && E.bordsPasSu ? tr('vt.bordsPasSu') : ''} grille={false}
         /* ⚠️ (29 déc., Julien : « quand j'appuie sur les ventes eBay ça me ramène sur Vinted ») eBay · Commandes vide : SON vide et SON geste. */
-        vide={ebayIci(m) ? tr('ebm.ventes.aucunePourLInstant') : tr(surEnvoyer ? 'v2v.vide.envoyer' : 'v2v.vide.route')}
-        actionVide={ebayIci(m) ? <Bouton variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' })); } catch (_) {} }} attrs={{ 'data-vide-geste': 'annonces-ebay' }}>{tr('ebm.ventes.voirAnnoncesEbay')}</Bouton> : null} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
+        vide={ebayIci(m) ? tr('ebm.ventes.aucunePourLInstant') : surEnvoyer ? videEnvoyer(m) : tr('v2v.vide.route')}
+        actionVide={ebayIci(m) ? <Bouton variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' })); } catch (_) {} }} attrs={{ 'data-vide-geste': 'annonces-ebay' }}>{tr('ebm.ventes.voirAnnoncesEbay')}</Bouton>
+          /* (1er janv.) Vinted aussi, comme au téléphone : un écran vide mène au geste. */
+          : surEnvoyer && pasLusDe(m).length ? <OuvrirVintedPasLu/>
+          : <Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
         actionPasSu={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}
         enfants={<>{surEnvoyer ? fp.caches : null}{retours}{surEnvoyer ? apresListe : null}</>} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-liste': surEnvoyer ? 'envoyer' : 'route', 'data-vn-n': String(rangs.length), 'data-vn-affiche': surEnvoyer && m.nEnv != null ? String(m.nEnv) : '' }}/>
       {/* (22 nov., bugs-totale) Le volet du détail se ferme au geste « retour » (← du navigateur, glisser du trackpad) comme une

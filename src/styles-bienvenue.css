@@ -52,7 +52,7 @@
 .vrm-bienvenue-demo > div b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .vrm-bienvenue-exemple { position: absolute; top: -9px; right: 12px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--b-doux); background: var(--b-carte); border: 1px solid var(--b-filet); }
 .vrm-bienvenue-gestes { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-.vrm-bienvenue-principal, .vrm-bienvenue-second { min-height: 46px; padding: 0 18px; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform .12s ease, filter .15s ease; }
+.vrm-bienvenue-principal, .vrm-bienvenue-second { min-height: 46px; padding: 0 18px; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform .12s ease; }
 .vrm-bienvenue-principal { border: 0; background: var(--b-accent); color: #fff; margin-left: auto; }
 .vrm-bienvenue-principal:hover { filter: brightness(1.06); }
 .vrm-bienvenue-second { border: 1px solid var(--b-filet); background: transparent; color: var(--b-encre); }

@@ -15,7 +15,7 @@ export function useConversationFocus(selectedId,onClose){
   const locks=mobile?[document.body,document.querySelector('main')].filter(Boolean).map(el=>verrouillerDefilement(el)):[];
   if(mobile)node.setAttribute('aria-modal','true');else node.removeAttribute('aria-modal');
   const controls=()=>[...node.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')].filter(el=>!el.disabled && el.tabIndex>=0 && el.getClientRects().length>0);
-  const initial=node.querySelector('[aria-label="Fermer la conversation eBay"]');
+  const initial=node.querySelector('[aria-label="Fermer la conversation eBay"]')||controls()[0];   // (1er janv.) dans les 4 autres langues, le libellé change : la sortie est le premier bouton
   initial?.focus({preventScroll:true});
   let composition=false;
   const debutComposition=()=>{composition=true;},finComposition=()=>{composition=false;};

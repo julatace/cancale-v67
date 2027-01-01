@@ -41,10 +41,18 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
-  // (1er janv., v20-reglages) Un réglage posé suit l'appareil et agit : modèle de N°, format de colis, suggestions par site, prix plancher aux enchères.
-  { id: 'reglages-appliques', date: '2027-01-01', titre: 'Un réglage posé est un réglage appliqué', phrase: 'N°, format de colis, suggestions : partout, sur chaque appareil.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (1er janv., v20-iphone) Le contenu d'une feuille, liste en haut, se tire vers le bas ; la croix reste là ; la loupe tient sous l'encoche.
+  { id: 'feuille-tirer-contenu', date: '2027-01-01', titre: 'iPhone : ferme une feuille en la tirant', phrase: 'Tire son contenu vers le bas, où que soit ton doigt.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (31 déc., cotisations 2027 — Julien : « Vinted va prélever automatiquement à la source les cotisations sociales ») Argent → Déclarer : prélevé, reste à déclarer.
   { id: 'cotisations-prelevees-2027', date: '2027-01-01', titre: 'Vinted Pro peut prélever tes cotisations', phrase: 'VRM te dit ce qui est prélevé et ce qui reste.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-cot]' },
+  // (1er janv., v20-reglages) Un réglage posé suit l'appareil et agit : modèle de N°, format de colis, suggestions par site, prix plancher aux enchères.
+  { id: 'reglages-appliques', date: '2027-01-01', titre: 'Un réglage posé est un réglage appliqué', phrase: 'N°, format de colis, suggestions : partout, sur chaque appareil.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'achats-onglets-fixes', date: '2027-01-01', titre: 'Achats : les onglets ne bougent plus', phrase: 'La carte des relais est juste en dessous.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'loupe-bon-numero', date: '2027-01-01', titre: 'La loupe attend le bon N°', phrase: 'Elle ne montre plus l’article du N° tapé juste avant.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'stock-doublons-dits', date: '2027-01-01', titre: 'Deux articles sous un N° : dit', phrase: 'Le Stock montre lequel, et « Régler » t’y mène.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stock-doublons]' },
+  // (1er janv. 2027, v20-publier) Créer une annonce : ce qui manque est nommé, un toucher y mène ; un livre a son titre et pas de taille.
+  { id: 'creer-ce-qui-manque', date: '2027-01-01', titre: 'Créer une annonce : ce qui manque', phrase: 'Touche « Encore 3 » : VRM mène au champ à remplir.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'ebay-champ-nomme', date: '2027-01-01', titre: 'eBay : le champ manquant, nommé', phrase: 'Avant de publier, touche « Choisir » : la question s’ouvre.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (31 déc., v19-ebay — Julien : « vendu sur Vinted ⇒ retiré d'eBay… ou alors une notification urgente ») Le retrait croisé même VRM fermé ;
   // retours et litiges sous Commandes ; statistiques communes, sur eBay seul.
   { id: 'retrait-croise-ferme', date: '2026-12-31', titre: 'Vendu ailleurs : retiré même VRM fermé', phrase: 'Pas sûr ? Une notification te dit quoi retirer.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['ebay'] },
@@ -56,7 +64,6 @@ export const NOUVEAUTES = Object.freeze([
   // (31 déc., v18-retrait — Julien : « juste le code… je ne savais pas où aller, pas de QR ») La carte à retirer : transporteur et article du colis réuni ; sinon « Transporteur pas su » et « Ouvrir dans Vinted ».
   { id: 'favoris-iphone-fil', date: '2026-12-31', titre: 'Favoris sur iPhone : une personne, une ligne', phrase: 'Le dernier en haut, son état, tes offres à trancher.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vfi-etat]' },
   { id: 'ordinateur-en-photos', date: '2026-12-31', titre: 'À l’ordinateur : tes annonces en photos', phrase: 'Range-les par compte, marque ou taille ; la liste reste là.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  { id: 'stock-doublons-dits', date: '2027-01-01', titre: 'Deux articles sous un N° : dit', phrase: 'Le Stock montre lequel, et « Régler » t’y mène.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stock-doublons]' },
   { id: 'retrait-ouvrir-vinted', date: '2026-12-31', titre: 'Colis à retirer : où aller, le QR', phrase: 'Sans QR reçu, « Ouvrir dans Vinted » mène au tien.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-ouvrir-vinted]' },
   // (31 déc., v18-mails-app — Julien : « les mails peuvent être dans l'app pour tout le monde et pas dans l'extension ») L'onglet E-mails
   // du panneau est parti : la colonne ouvre cet écran ; « Litiges » reprend son rang « Remboursements et litiges ».
@@ -69,11 +76,11 @@ export const NOUVEAUTES = Object.freeze([
   // dans Bien démarrer, le tuto aux libellés exacts (docs/passation/2026-12-30-lancement-structure.md).
   // (31 déc., stats-simples — Julien : « des statistiques simples… tous les comptes, c'est bien global ») La tête de Statistiques.
   { id: 'stats-coup-doeil', date: '2026-12-31', titre: 'Tous tes comptes, en un coup d’œil', phrase: 'Récupéré, à retirer, en route, argent qui arrive, stock.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-cg]' },
-  { id: 'mon-style', date: '2026-12-30', titre: 'Mon style : VRM écrit comme toi', phrase: 'Titre et description d’après tes plus belles annonces.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (31 déc., v19-annonces) les tailles par famille : Annonces, Statistiques, Stock (src/famillesTaille.js).
-  { id: 'tailles-familles', date: '2026-12-31', titre: 'Tailles : chaque type d’article à part', phrase: 'Vêtements, chaussures, enfants séparés ; livres par catégorie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ens-detail]' },
+  { id: 'tailles-familles', date: '2026-12-31', titre: 'Tailles : chaque type d’article à part', phrase: 'Vêtements, enfants, livres : chacun dans son ordre.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ens-detail]' },
   // (31 déc., v19-annonces) la vue d'ensemble d'Annonces, les filtres refaits, le compte sur chaque annonce.
   { id: 'annonces-ensemble', date: '2026-12-31', titre: 'Toutes tes annonces en un coup d’œil', phrase: 'Range-les par marque, taille ou compte, avec leur valeur.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ens-bande]' },
+  { id: 'mon-style', date: '2026-12-30', titre: 'Mon style : VRM écrit comme toi', phrase: 'Titre et description d’après tes plus belles annonces.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (30 déc., lot studiofix — Julien : « quand je fais créer une nouvelle annonce, ça me ramène encore sur la dernière fois ») La feuille
   // part toujours vide ; l'annonce commencée est proposée en une ligne (« Reprendre » · « Nouvelle »).
   { id: 'creer-annonce-vide', date: '2026-12-30', titre: 'Nouvelle annonce : toujours une page vide', phrase: 'L’annonce commencée se reprend d’un toucher, si tu veux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
@@ -158,7 +165,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'qr-connexion-code', date: '2026-12-29', titre: 'Connexion par QR : un code en plus', phrase: 'L’iPhone montre d’où vient la demande.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (29 déc., v18-ebay-ui — Julien : « Moche et pas pratique ») Vendre sur eBay : la catégorie en un toucher ; Annonces eBay sans débordement.
   { id: 'favoris-ecrits-vrm', date: '2026-12-29', titre: 'Favoris : trente messages écrits par VRM', phrase: 'Courts, relus, sans IA. Modifiables un par un.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
-  { id: 'favoris-par-article-3-semaines', date: '2026-12-29', titre: 'Favoris : rangés par article', phrase: 'Plus de 3 semaines : jamais d’envoi automatique.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vmf-groupes="article"]' },
+  { id: 'favoris-par-article-3-semaines', date: '2026-12-29', titre: 'Favoris : rien aux plus anciens', phrase: 'Plus de 3 semaines : jamais d’envoi automatique.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vfi-etat]' },
   // (29 déc., photos-nettes-29dec) Julien : « les photos des articles que j'ai sont toutes floues » — chaque case prend la taille qu'il lui faut.
   { id: 'photos-nettes-partout', date: '2026-12-29', titre: 'Photos de tes articles nettes partout', phrase: 'Stock, annonces, fiches : la bonne taille pour chaque case.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'ebay-categorie-un-toucher', date: '2026-12-29', titre: 'eBay : la catégorie en un toucher', phrase: 'Vendre sur eBay ouvre directement la liste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },

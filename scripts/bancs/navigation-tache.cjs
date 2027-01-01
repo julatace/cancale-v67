@@ -213,6 +213,8 @@ const etat = (pg) => pg.evaluate(() => {
   return {
     ecran: m ? m.getAttribute('data-ecran') : '',
     section: t ? t.getAttribute('data-tache-section') : '',
+    // (1er janv.) « À traiter » d'eBay vit sous Commandes · Retours (Julien, 31 déc. : « Retours et litiges DANS Commandes ») : le volet déplié, avec son contenu.
+    apresVente: [...document.querySelectorAll('[data-ebay-detail="1"]')].some((x) => x.getClientRects().length && x.querySelector('[data-ebay-detail-ouvrir="apres-vente"][aria-expanded="true"]') && ((x.querySelector('.ro-ebay-detail-corps') || {}).innerText || '').trim().length > 10),
     sousActif: cur ? cur.getAttribute('data-section') : '',
     reglageOuvert: [...document.querySelectorAll('[data-sous-ecran]')].filter((x) => !x.hidden).map((x) => x.getAttribute('data-sous-ecran')).join(','),
     blanc: !m || (m.innerText || '').trim().length < 20,
@@ -408,20 +410,23 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         dit(!!fl && fl.choix === 'toutes' && fl.sites.join('|') === 'toutes|vinted|leboncoin|vestiaire|ebay', 'B. (rouvert) Ventes : Toutes · Vinted · Leboncoin · Vestiaire · eBay (ORDRE_FILTRE), sur « Toutes »', JSON.stringify(fl));
         await ctx.close();
       });
-      await essaie(`${qui} : filtre ventes`, async () => {
-        const { ctx, pg, errs } = await ouvrir(b, tel, 'ventes');
+      // (30 déc., Julien : « il n'y a rien de visuellement présent dans l'application pour l'instant ») Leboncoin et Vestiaire cachés :
+      // aucune pilule, même avec des ventes Leboncoin lues (elles restent dans « Toutes »). C et G se jugent sur eBay, et sur
+      // Leboncoin une fois rouvert.
+      for (const [rouvertF, siteF, nF] of tel ? [[false, 'ebay', 1], [true, 'leboncoin', 2]] : [[false, '', 0]]) await essaie(`${qui} : filtre ventes${rouvertF ? ' (rouvert, choisi)' : ''}`, async () => {
+        const { ctx, pg, errs } = await ouvrir(b, tel, 'ventes', rouvertF ? { rouvert: true } : undefined);
         await terminees(pg, tel);
         let fl = await filtre(pg, 'ventes');
-        dit(!!fl && fl.choix === 'toutes' && (!tel || fl.sites.join('|') === 'toutes|vinted|leboncoin|ebay'), 'B. Ventes : Toutes · Vinted · Leboncoin (ses ventes lues) · eBay, sans Vestiaire (caché), sur « Toutes » (rien de retenu)', JSON.stringify(fl));
+        if (!rouvertF) dit(!!fl && fl.choix === 'toutes' && (!tel || (fl.sites.join('|') === 'toutes|vinted|ebay' && fl.n.toutes === '6')), 'B. Ventes : Toutes (les 2 ventes Leboncoin comptées) · Vinted · eBay, sans Leboncoin ni Vestiaire (cachés), sur « Toutes » (rien de retenu)', JSON.stringify(fl));
         if (tel) {
-          await FSC.choisirSite(pg, tel, 'ventes', 'leboncoin');
+          await FSC.choisirSite(pg, tel, 'ventes', siteF);
           const rows = await lignesToutes(pg); fl = await filtre(pg, 'ventes');
-          dit(fl && fl.choix === 'leboncoin' && rows.length === 2 && rows.every((r) => r.site === 'leboncoin'), 'C. « Leboncoin » ne montre QUE ses ventes', JSON.stringify(rows.map((r) => r.site + ':' + r.id)));
+          dit(fl && fl.choix === siteF && rows.length === nF && rows.every((r) => r.site === siteF), `C. « ${siteF} » ne montre QUE ses ventes`, JSON.stringify(rows.map((r) => r.site + ':' + r.id)));
           await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="achats"]');
           await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
           await terminees(pg, tel);
           fl = await filtre(pg, 'ventes');
-          dit(!!fl && fl.choix === 'leboncoin', 'G. Ventes rouvre sur le dernier filtre choisi (Leboncoin)', JSON.stringify(fl));
+          dit(!!fl && fl.choix === siteF, `G. Ventes rouvre sur le dernier filtre choisi (${siteF})`, JSON.stringify(fl));
         }
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();
@@ -467,6 +472,8 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       console.log(`── ${qui} : K. À envoyer dans Ventes, À retirer dans Achats`);
       await essaie(`${qui} : colis à retirer`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, tel, 'cat_bord');
+        // (1er janv.) On attend le FAIT (les cases de Ventes posées), pas une durée fixe : sur une machine de CI chargée, l'écran était lu avant elles (choix vide).
+        await pg.locator('[data-colis-onglet-choix]:visible').first().waitFor({ timeout: 30000 }).catch(() => {});
         const f = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), choix: [...new Set([...document.querySelectorAll('[data-colis-onglet-choix]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-colis-onglet-choix')))].join('|') }));
         // (10 déc. après-midi — Julien : « des onglets pour chaque cas ») LES QUATRE CASES de Ventes, visibles d'emblée, au téléphone
         // comme à l'ordinateur : En cours (`envoyer`) · Terminées · Annulées · Retours et litiges ; « Toutes » (la somme) les suit ;
@@ -526,7 +533,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           // L'ESPACE eBay (Annonces · Commandes · Messages · Offres · Retours, banc navigation-sites E5) : au téléphone l'onglet de
           // l'espace s'allume ; à l'ordinateur la section est portée par `data-tache-section`. On juge donc que la section est la BONNE
           // (`data-tache-section`), l'écran rendu — plus l'ancienne sous-rangée allumée (retirée avec elle).
-          dit(e.ecran === tache && e.section === section && t > 10 && !e.tombe && errs.length === 0, `L. ${tache} · eBay · ${section} rendu (sa section, l’écran peint ; la surbrillance est l’onglet de l’espace, E5)`, JSON.stringify({ e, t }));
+          dit(e.ecran === tache && (section === 'agent' ? e.section === 'ventes' && e.apresVente : e.section === section) && t > 10 && !e.tombe && errs.length === 0, `L. ${tache} · eBay · ${section} rendu (sa section, l’écran peint ; la surbrillance est l’onglet de l’espace, E5)`, JSON.stringify({ e, t }));
           await ctx.close();
         });
       }
@@ -562,7 +569,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       const LIENS = [
         ['plat_vinted', { ecran: 'ventes' }], ['cat_ventes', { ecran: 'ventes' }], ['cat_annonces', { ecran: 'annonces' }], ['vinted_annonces', { ecran: 'annonces' }],
         ['plat_leboncoin', { ecran: 'journee' }], ['leboncoin', { ecran: 'journee' }], ['plat_leboncoin', { ecran: 'ventes' }, true], ['leboncoin', { ecran: 'annonces' }, true], ['plat_ebay', { ecran: 'ventes' }], ['ebay_annonces', { ecran: 'annonces' }],
-        ['cat_msg', { ecran: 'messages' }], ['ebay_messages', { ecran: 'messages' }], ['ebay_agent', { ecran: 'ventes', section: 'agent' }], ['plat_vestiaire', { ecran: 'journee' }], ['plat_vestiaire', { ecran: 'annonces' }, true],
+        ['cat_msg', { ecran: 'messages' }], ['ebay_messages', { ecran: 'messages' }], ['ebay_agent', { ecran: 'ventes', section: 'ventes', apresVente: true }], ['plat_vestiaire', { ecran: 'journee' }], ['plat_vestiaire', { ecran: 'annonces' }, true],
         ['plat_ebay&section=offres', { ecran: 'ventes', section: 'offres' }], ['plat_ebay&section=achats', { ecran: 'achats' }], ['plat_ebay&section=compte', { reglage: 'ebay' }],
         ['plat_leboncoin&section=achats', { ecran: 'journee' }], ['plat_leboncoin&section=achats', { ecran: 'achats' }, true], ['plat_vinted&section=achats', { ecran: 'achats' }],
         ['cat_achats', { ecran: 'achats' }], ['retraits', { ecran: 'achats' }], ['achats', { ecran: 'achats' }], ['cat_bord', { ecran: 'ventes' }],
@@ -580,7 +587,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           if (attendu.reglage) bon = e.ecran === 'settings' && !e.blanc && await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0; const r = document.querySelector('[data-parametres]'); if (!r) return false; const cat = r.getAttribute('data-categorie-ouverte') || ''; const o = r.getAttribute('data-sous-ecran-ouvert') || ''; const rangee = vis([...document.querySelectorAll('[data-sous-ouvrir="ebay"], [data-sous-ouvrir="reglages-ebay"]')].find(vis)); const sectionVue = vis([...document.querySelectorAll('[data-ebay-compte-section]')].find(vis)); const connexions = vis([...document.querySelectorAll('[data-pmc-connexions], [data-pf-set-afaire]')].find(vis)); return o === 'ebay' || sectionVue || rangee || ((cat === 'plateformes' || /^site-ebay/.test(cat)) && (rangee || connexions)); });
           // ⚠️ (23 déc.) La section propre d'un site (eBay : agent, offres…) n'a plus de sous-rangée allumée : la surbrillance est l'onglet
           // de l'espace (navigation-sites E5). On vérifie l'écran ET la section (`data-tache-section`), plus l'ancienne sous-rangée.
-          else bon = e.ecran === attendu.ecran && (!attendu.section || e.section === attendu.section);
+          else bon = e.ecran === attendu.ecran && (!attendu.section || e.section === attendu.section) && (!attendu.apresVente || e.apresVente);
           dit(bon && !e.blanc && !e.tombe && errs.length === 0, `F. ${rouvert ? '(rouvert) ' : ''}?tab=${id} → ${JSON.stringify(attendu)}`, JSON.stringify({ ...e, errs }));
           await ctx.close();
         });

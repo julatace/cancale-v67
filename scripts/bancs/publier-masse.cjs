@@ -229,6 +229,8 @@ async function parcours(browser, { nom, largeur, tactile, sombre, complet }) {
       await enHaut(page);
       await capture(page, `${nom}-7-reprise.png`, { animations: 'disabled' });
       const nCrees = await page.evaluate(() => window.__nFiches().length);
+      // (1er janv.) Il reste à les remettre en file ⇒ le compte Vinted qui les recevra se choisit encore (les réglages ne se cachent qu'une fois TOUT parti).
+      dit(await page.evaluate(() => { const x = document.querySelector('[data-se-compte-choix]'); return !!x && x.getBoundingClientRect().height > 0; }), `${nom} C : à remettre en file ⇒ le choix du compte reste là`);
       await toucher(page, tactile, '[data-se-publier]');
       await att(page, (n) => Object.keys(window.__file().jobs).length >= n, nArt, 60000).catch(() => {});
       const c2 = await page.evaluate(() => ({ crees: window.__nFiches().length, file: Object.keys(window.__file().jobs), nums: window.__nFiches(), prixVu: !!document.querySelector('[data-ms-prix]') }));
@@ -265,7 +267,8 @@ async function parcours(browser, { nom, largeur, tactile, sombre, complet }) {
     await toucher(page, tactile, '[data-ms-ouvrir-modeles]');
     await page.waitForSelector('[data-ms-modeles]', { timeout: 15000 });
     await toucher(page, tactile, '[data-ms-famille="chaussures"]');
-    await page.waitForTimeout(500);
+    // (1er janv.) L'aperçu suit la famille touchée : attendu sur la réponse, plus sur 500 ms (machine chargée ⇒ l'aperçu d'avant) ; jamais venue ⇒ rouge.
+    await page.waitForFunction(() => /Nike Air Max 90 - taille 42 - blanc/i.test((document.querySelector('[data-ms-apercu-titre]') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
     const ap = await page.evaluate(() => document.querySelector('[data-ms-apercu-titre]').textContent);
     dit(/Nike Air Max 90 - taille 42 - blanc/i.test(ap), `${nom} M : l'aperçu suit le modèle (« ${ap} »)`, ap);
     await capture(page, `${nom}-9-modeles.png`, { animations: 'disabled' });

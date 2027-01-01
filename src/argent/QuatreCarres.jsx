@@ -88,17 +88,24 @@ function ListeCarre({ x, montant, periode, fermer }) {
 // (28 déc., Julien : « des graphiques en points reliés ») deux courbes à points : Vendu à la couleur vive, Reçu en gris à tirets ; un jour
 // (un mois) pas encore arrivé est un TROU, jamais un zéro. La somme des points de chaque courbe = son carré (`J.sansMois` : le reçu sans
 // mois de versement, dit sous le dessin) — scripts/audit-courbes-points.cjs.
-export function BarresVenduRecu({ titre, J, montant, court, nomDe, libDe }) {
+export function BarresVenduRecu({ titre, J, montant, court, nomDe, libDe, incomplet = false }) {
   const [lu, setLu] = React.useState('');
   if (!Array.isArray(J) || !J.length) return null;
   const recu = J.some((x) => x.r != null), trou = (x) => !!x.futur;
   const series = [...(recu ? [{ k: 'r', nom: tr('q4.recu'), avant: true, v: J.map((x) => (trou(x) ? null : x.r || 0)) }] : []), { k: 'v', nom: tr('q4.vendu'), v: J.map((x) => (trou(x) ? null : x.v)) }];
+  // (1er janv. 2027) Rien vendu ni reçu : une phrase, jamais une grille « 0 € / 1 € » vide qui ressemble à une panne. Un reçu pas su ne dit que le vendu.
+  // `incomplet` (un compte pas lu, un montant illisible) : on ne SAIT pas qu'il n'y a rien ⇒ « Pas encore lu », jamais « Rien vendu ».
+  if (!J.sansMois && J.every((x) => !x.v && !x.r)) return (
+    <section className="q4-g gx" data-q4-jours={J.map((x) => x.v).join(',')} data-q4-recus={recu ? J.map((x) => x.r || 0).join(',') : ''} data-q4-rien={incomplet ? 'passu' : ''}>
+      <p className="q4-lu">{titre}</p><p className="q4-rien">{tr(incomplet ? 'q4.pasLu' : recu ? 'q4.rien' : 'q4.rienVendu')}</p>
+    </section>
+  );
   return (
     <LectureCtx.Provider value={setLu}><section className="q4-g gx" data-q4-jours={J.map((x) => x.v).join(',')} data-q4-recus={recu ? J.map((x) => x.r || 0).join(',') : ''} data-q4-sans-mois={J.sansMois ? String(J.sansMois) : undefined}>
       <p className="q4-lu" aria-live="polite">{lu || titre}</p>
       <Points h={220} exact={(c) => montant(c / 100)} court={court} aria={`${titre} · ${tr('q4.vendu')} ${montant(series[series.length - 1].v.reduce((t, x) => t + (x || 0), 0) / 100)}`} libs={J.map(libDe)} series={series}
         lire={(i) => { const x = J[i]; return trou(x) ? `${nomDe(x)} · —` : `${nomDe(x)} · ${tr('q4.vendu')} ${montant(x.v / 100)}${x.r == null ? '' : ` · ${tr('q4.recu')} ${montant(x.r / 100)}`}`; }}
-        legende={recu ? [{ k: 'v', nom: tr('q4.vendu'), couleur: 'var(--vrm-vif)' }, { k: 'r', nom: tr('q4.recu'), couleur: 'var(--gx-avant, #6B7280)', tirets: true }] : null}/>
+        legende={[{ k: 'v', nom: tr('q4.vendu'), couleur: 'var(--vrm-vif)' }, ...(recu ? [{ k: 'r', nom: tr('q4.recu'), couleur: 'var(--gx-avant, #6B7280)', tirets: true }] : [])]}/>{/* (1er janv. 2027) toujours là : elle arrivait avec le reçu et poussait la page de 30 px */}
       {J.sansMois ? <p className="q4-sans-mois" data-q4-sans-mois-dit="">{tr('q4.sansMoisN', { v: montant(J.sansMois / 100) })}</p> : null}
     </section></LectureCtx.Provider>
   );

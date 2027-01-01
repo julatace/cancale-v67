@@ -94,4 +94,41 @@
   :root:root:root .n-feuille[data-se] .ms-garde { grid-template-columns: auto minmax(0, 1fr) auto !important; } :root:root:root .n-feuille[data-se] .ms-garde .n-pourquoi { grid-column: 3 !important; } :root:root:root .n-feuille[data-se] .ms-garde .n-pourquoi[open] { grid-column: 1 / -1 !important; }
 }
 @media (prefers-reduced-motion: reduce) { .se-refaire .n-glyphe { animation: none !important; } }
+
+/* ── (1er janv. 2027) LE GROS CHIFFRE D'ABORD : combien sont prêts, combien à vérifier (qui se touche), puis où c'est gardé en une ligne. ── */
+:root:root:root .n-feuille[data-se] .ms-garde { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto !important; gap: 0 10px !important; padding: 0 14px !important; }
+.ms-cases { grid-column: 1 / -1 !important; display: grid !important; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)) !important; margin: 0 -14px !important; border-bottom: 1px solid var(--ms-f) !important; }
+.ms-case { box-sizing: border-box !important; margin: 0 !important; padding: 12px 14px !important; min-height: 72px !important; display: flex !important; flex-direction: column !important; justify-content: center !important; gap: 2px !important; border: 0 !important; background: transparent !important; color: var(--n-encre) !important; text-align: left !important; font: inherit !important; }
+.ms-case b { font: 700 28px/32px var(--n-police) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums !important; }
+.ms-case span { display: inline-flex !important; align-items: center !important; gap: 6px !important; font: 500 14px/18px var(--n-police) !important; color: var(--n-encre) !important; }
+.ms-case.is-geste { cursor: pointer !important; transition: background-color 160ms ease !important; } .ms-case.is-geste :is(b, span) { color: var(--ms-vif) !important; } .ms-case.is-geste span { font-weight: 600 !important; }
+.ms-case.is-geste:hover { background: var(--ms-2) !important; } .ms-case.is-geste:active { background: var(--ms-2) !important; } .ms-case.is-geste:focus-visible { outline: 2px solid var(--n-encre) !important; outline-offset: -2px !important; }
+:root:root:root .n-feuille[data-se] .ms-garde-ic { width: 20px !important; height: 44px !important; border: 0 !important; } :root:root:root .n-feuille[data-se] .ms-garde-txt b { font: 500 14px/20px var(--n-police) !important; }
+:root:root:root .n-feuille[data-se] .ms-garde .n-pourquoi { grid-column: 3 !important; } :root:root:root .n-feuille[data-se] .ms-garde .n-pourquoi[open] { grid-column: 1 / -1 !important; padding-bottom: 12px !important; }
+/* Les titres d'étape : le chiffre se lit d'un coup d'œil. */
+:root:root:root .n-feuille[data-se] .se-corps > .se-compte { font: 700 22px/28px var(--n-police) !important; letter-spacing: -.01em !important; }
+:root:root:root .n-feuille[data-se] .se-corps > .se-prog-form .se-compte, :root:root:root .n-feuille[data-se] .se-prog-form > .se-compte { font: 600 15px/20px var(--n-police) !important; letter-spacing: 0 !important; }
+:root:root:root .n-feuille[data-se] .se-aide { font: 400 14px/20px var(--n-police) !important; color: var(--n-encre) !important; }
+:root:root:root .n-feuille[data-se] .vr-phrase { font: 700 20px/26px var(--n-police) !important; letter-spacing: -.01em !important; } :root:root:root .n-feuille[data-se] .vr-compteur { font: 500 15px/20px var(--n-police) !important; } :root:root:root .n-feuille[data-se] .vr-compteur b { font-weight: 700 !important; color: var(--n-encre) !important; }
+:root:root:root .n-feuille[data-se] .se-prog-txt b { font: 700 20px/26px var(--n-police) !important; } :root:root:root .n-feuille[data-se] .se-prog-txt { font-size: 14px !important; }
+/* L'explication de l'IA s'aligne sur le reste de l'article (elle touchait le bord). */
+:root:root:root .n-feuille[data-se] [data-se-relu] > .iac { margin-inline: var(--n-marge) !important; }
+/* Tout est parti : les réglages du lot n'agissent plus sur rien, le bilan et les articles d'abord. */
+:root:root:root .n-feuille[data-se][data-se-vue="grille"][data-se-etape="ligne"] :is(.se-cote > *:not(.ms-garde, .ms-pourtous), .se-cote > .ms-pourtous > *:not(.ms-pourtous-tete), .se-cote > .ms-pourtous > .ms-pourtous-tete > span) { display: none !important; }
+@media (max-width: 743px) { :root:root:root .n-feuille[data-se] .se-avap { max-height: 38vh !important; aspect-ratio: 1 !important; } }
+/* La catégorie proposée : un toucher. */
+.se-cats { margin: 0 var(--n-marge) !important; display: grid !important; gap: 8px !important; } .se-cats > b { font: 600 15px/20px var(--n-police) !important; color: var(--n-encre) !important; }
+.se-cats button { min-height: 56px !important; padding: 8px 14px !important; display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; border: 1px solid var(--ms-vif) !important; border-radius: 12px !important; background: var(--ms-1) !important; color: var(--n-encre) !important; text-align: left !important; font: inherit !important; cursor: pointer !important; }
+.se-cats button:hover { background: var(--ms-2) !important; } .se-cats button:focus-visible { outline: 2px solid var(--n-encre) !important; outline-offset: 2px !important; } .se-cats button .se-cats-rond { flex: none !important; box-sizing: border-box !important; width: 22px !important; height: 22px !important; border: 1.5px solid var(--n-encre-2) !important; border-radius: 50% !important; }
+.se-cats button b { display: block !important; font: 600 16px/22px var(--n-police) !important; } .se-cats button small { display: block !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-encre-2) !important; }
+/* Ce qui manque à un article : lisible sur sa carte. */
+.se-question { font: 600 13px/18px var(--n-police) !important; color: var(--n-encre) !important; }
+:root:root:root .n-feuille[data-se] .se-dit { font: 500 14px/20px var(--n-police) !important; }
+/* Le pied à deux gestes : le plein n'est jamais écrasé (« Ranger par article » tenait sur trois lignes à 390). */
+.se-pied-duo.is-pile > * { flex: 1 1 auto !important; } .se-pied-duo .n-bouton { white-space: nowrap !important; }
+@media (max-width: 743px) { .se-pied-duo.is-pile { flex-direction: column-reverse !important; gap: 6px !important; }
+  :root:root:root .n-feuille[data-se] .vr-actions { display: grid !important; grid-template-columns: 1fr 1fr !important; } :root:root:root .n-feuille[data-se] .vr-actions .vr-geste { padding: 6px 10px !important; line-height: 18px !important; text-align: left !important; } }
+:root:root:root .n-feuille[data-se] .se-cote .ms-garde-txt { padding-block: 10px !important; }
+/* La raison d'un prix proposé se lit en entier (elle était coupée net). */
+.ms-prix-txt small { white-space: normal !important; display: flex !important; align-items: flex-start !important; font-size: 13px !important; } .ms-prix-txt small .n-glyphe { flex: none !important; margin-top: 2px !important; }
 }

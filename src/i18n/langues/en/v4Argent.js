@@ -20,6 +20,7 @@ export default {
   "v4a.fac.autres": "Other invoices",
   "v4a.fac.abonnement": "Subscription",
   "v4a.fac.pasLues": "not read",
+  "v4a.fac.pasLuesTitre": "Your invoices are not read",
   "v4a.fac.siret": "SIRET, VAT",
   "v4a.fac.nouvelle": "New invoice",
   "v4a.fac.recues": "Received invoices",

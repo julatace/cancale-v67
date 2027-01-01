@@ -39,6 +39,10 @@ const LS = { vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) }
 
 async function ouvrir(nav, W, sombre, tab) {
   const b = fabriquerDemo(); b.garderEcritures = true;
+  // (1er janv. 2027) Un meuble et huit articles EN LIGNE déjà rangés : sans eux « À ranger » valait « En ligne » par hasard (deux notions, un même nombre), et C22 ne jugeait rien.
+  const M = b.main[0].data, enL = new Set(b.rows.filter((l) => /^harvest_.*_listings$/.test(l.id)).flatMap((l) => (((l.data || {}).payload || {}).items || []).map((x) => String(x.id))));
+  M.vrm_meubles = [{ id: 'mA', name: 'Étagère', cols: 4, rows: 3, ordre: 0 }];
+  M.vrm_slots = Object.fromEntries(Object.entries(M.vinted_annonce_numeros).filter(([k]) => enL.has(k)).slice(0, 8).map(([, f], i) => [String(f.numero), { m: 'mA', i }]));
   const o = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=' + tab, dsf: 1, ls: LS });
   await P.pret(o.pg);
   return o;
@@ -72,34 +76,34 @@ const capture = (o, nom) => o.pg.screenshot({ path: path.join(CAPT, `chiffres-un
           const ouvert = await visible(o.pg, '#compta-porte-monnaie[open]', 15000);
           dit(ouvert, `${vue} C15 : toucher « ${pm.lib} » ouvre le porte-monnaie d'Argent`);
           await o.pg.goto(`http://localhost:${P.PORT}/?tab=compta`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
-          await visible(o.pg, '[data-arg-avenir="attente"]', 20000);
-          const av = await lireVisible(o.pg, '[data-arg-avenir="attente"]');
-          const libAv = av ? av.texte.replace(/[\d\s.,€−+\-]+$/u, '').trim() : '';
+          const AV = '[data-arg-avenir="attente"], [data-q4-cle="attente"]';   // (27 déc.) la rangée « À venir » est devenue le carré « En attente »
+          await visible(o.pg, AV, 20000);
+          const av = await lireVisible(o.pg, AV);
+          const libAv = av ? (av.texte.match(/^[^\d—€]+/u) || [''])[0].trim() : '';
           const centsAv = av ? av.attrs['data-v2-argent-valeur'] || '' : '';
           const centsPm = pm.parent['data-pm-attente'] || '';
-          dit(!!av, `${vue} C15 : Argent a sa rangée « À venir » (les ventes en cours)`);
+          dit(!!av && centsAv !== '', `${vue} C15 : Argent montre son argent en attente, avec un montant lu`, JSON.stringify(av && av.attrs));
           if (av) { juge('C15'); dit(libAv !== pm.lib || centsAv === centsPm, `${vue} C15 : « ${pm.lib} » (${centsPm}) et « ${libAv} » (${centsAv}) : un même nom ⇒ un même montant`); }
           await capture(o, `${vue}-argent`);
           // C16
           await o.pg.goto(`http://localhost:${P.PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
-          await visible(o.pg, '[data-v4-mois]', 20000);
-          const mois = await lireVisible(o.pg, '[data-v4-mois]');
-          const cM = mois ? mois.attrs['data-v4-mois'] : '';
-          if (!cM) dit(false, `${vue} C16 : la tuile « Ce mois » porte un montant lu`, JSON.stringify(mois && mois.attrs));
+          // Les tuiles « Ce mois » et « Bénéfice · semaine » sont devenues les indicateurs Jour · Semaine · Mois : le même chiffre, à la période touchée.
+          const indicateur = async (periode, cle) => { await visible(o.pg, `[data-v4-ind-p="${periode}"]`, 20000); await toucher(o.pg, `[data-v4-ind-p="${periode}"]`);
+            await visible(o.pg, `[data-v4-ind-periode="${periode}"] [data-v4-ind-cle="${cle}"]`, 15000); const e = await lireVisible(o.pg, `[data-v4-ind-periode="${periode}"] [data-v4-ind-cle="${cle}"]`); const v = e ? e.attrs['data-v4-ind-v'] : null; return v ? String(Math.round(Number(v) * 100)) : v; };   // l'attribut est en euros
+          const cM = await indicateur('mois', 'ca');
+          if (!cM) dit(false, `${vue} C16 : le CA du mois d'Aujourd'hui porte un montant lu`, String(cM));
           else {
-            await toucher(o.pg, '[data-v4-mois]');
+            await aller(o, 'compta');
             await visible(o.pg, '[data-arg-v4-vue]', 20000);
             const trouve = await visible(o.pg, `[data-arg-vendu="${cM}"]`, 15000);
-            juge('C16'); dit(trouve, `${vue} C16 : « Ce mois » (${cM} c) ouvre Argent, où le même montant est écrit`);
+            juge('C16'); dit(trouve, `${vue} C16 : le CA du mois (${cM} c) est écrit au même montant dans Argent`);
             const nEnCours = await o.pg.evaluate(() => { const e = document.querySelector('[data-arg-vendu]'); return e ? e.getAttribute('data-arg-en-cours') : null; });
             if (trouve) dit(nEnCours != null, `${vue} C16 : les ventes pas encore finalisées sont comptées à côté (${nEnCours})`);
           }
           // C17
           await o.pg.goto(`http://localhost:${P.PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
-          await visible(o.pg, '[data-v4-benefice]', 20000);
-          const be = await lireVisible(o.pg, '[data-v4-benefice]');
-          const cB = be ? be.attrs['data-v4-benefice'] || '' : null;
-          await toucher(o.pg, '[data-v4-benefice]');
+          const cB = await indicateur('semaine', 'benefice');
+          await toucher(o.pg, '[data-v4-ind-periode="semaine"] [data-v4-ind-cle="benefice"][data-v4-ind-ouvre="semaine"]');
           const ms = await visible(o.pg, '[data-ma-semaine]', 15000);
           dit(ms, `${vue} C17 : « Bénéfice · semaine » ouvre Ma semaine (la même semaine)`);
           if (!ms) { await o.pg.goto(`http://localhost:${P.PORT}/?tab=semaine`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await visible(o.pg, '[data-ma-semaine]', 15000); }

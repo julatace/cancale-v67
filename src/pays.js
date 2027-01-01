@@ -13,7 +13,7 @@
 // sait déjà (vendu, reçu, DAC7) et le dit.
 //
 // LE PAYS N'EST JAMAIS POSÉ EN SILENCE. Rangé dans `vrm_pays` (SYNC_KEYS : la ligne `main`, côté serveur) =
-// { pays: 'ES', at, source: 'inscription' | 'configuration' | 'parametres' }, écrit sur SA réponse seulement. Deviné
+// { pays: 'ES', at, source: 'inscription' | 'configuration' | 'parametres' | 'argent' }, écrit sur SA réponse seulement. Deviné
 // du navigateur (`paysDevine`) pour PRÉ-REMPLIR le champ, toujours montré et confirmé par lui. Sans réponse : la
 // France (tous les comptes d'avant le 22 déc. sont français ; c'est le défaut demandé par Julien).
 //
@@ -56,6 +56,15 @@ export function paysDevine(nav = (typeof navigator !== 'undefined' ? navigator :
     if (PAYS_DE_LANGUE[l]) return PAYS_DE_LANGUE[l];
   }
   return PAYS_DEFAUT;
+}
+
+// ── DEMANDÉ AU BON MOMENT (1er janv. 2027, Julien : « applique tout ») ───────
+// L'inscription ne demande plus le pays : au premier passage dans Argent, VRM le demande UNE fois (prérempli, confirmé par lui). Seulement à un
+// compte créé depuis ce jour et qui n'a RIEN répondu : les comptes d'avant gardent ce qu'ils ont (la France par défaut), sans carte neuve.
+export const PAYS_PLUS_TARD_DEPUIS = Date.parse('2027-01-01T00:00:00Z');
+export function paysADemander({ range = null, meta = null, creeLe = null } = {}) {
+  const t = Date.parse(creeLe || '');
+  return !paysLu(range) && !paysLu(meta) && Number.isFinite(t) && t >= PAYS_PLUS_TARD_DEPUIS;
 }
 
 // ── CE QUE LE PAYS CHANGE ────────────────────────────────────────────────────

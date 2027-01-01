@@ -15,6 +15,7 @@ import { Creer } from '../../src/enAttente/EnAttente.jsx';
 import Nouveau from '../../src/enAttente/Nouveau.jsx';
 import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU, EVT_NOUVEAU_ETAT, EVT_NOUVEAU_FERMER, basculerNouveau } from '../../src/enAttente/preparer.js';
 import { tr } from '../../src/i18n/index.js';
+import { publierAbonnement } from '../../src/abonnement/etatAbonnement.js';
 
 ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frClarte);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
@@ -22,6 +23,9 @@ const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) retu
 poserIcone(Icon);
 const P = new URLSearchParams(location.search);
 document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 'dark' : 'light');
+// (1er janv. 2027) ?plan=pro : l'abonnement Tout VRM SERVI au banc, comme outils/en-attente/preparer.jsx — depuis le 21 déc. la marque
+// est dans Tout VRM seul (src/abonnement/filigraneOffre.js) ; sans réponse de l'offre (« pas su ») aucune photo n'est marquée.
+if (P.get('plan') === 'pro') publierAbonnement({ ok: true, plan: 'pro', acces: true, statut: 'active', obligatoire: true });
 // Deux dossiers déjà préparés (inventés), pas encore publiés : « Mes N° en attente · 2 ».
 const store = { vrm_fiches_neuves: { e228: { id: 'e228', numero: '228', origine: 'en-attente', titre: 'Asics Gel 1130', creeAt: '2026-11-30T10:00:00Z' }, e229: { id: 'e229', numero: '229', origine: 'en-attente', titre: 'New Balance 530', creeAt: '2026-11-30T11:00:00Z' } },
   vinted_used_numeros: ['1', '2', '5', '228', '229', '230'], vrm_lbc_liens: {}, vrm_vc_liens: {} };

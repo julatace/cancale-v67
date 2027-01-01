@@ -56,7 +56,7 @@
 .h{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 16px 0 20px}
 .ex{padding:3px 8px;border:1px solid rgba(255,255,255,.22);border-radius:4px;font-weight:600;font-size:12px;line-height:16px;color:#C9CED6;background:#0B0B0D}
 .re{appearance:none;display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 6px;border:0;background:none;color:#5EC8CF;font:600 14px/20px Inter,-apple-system,system-ui,sans-serif;cursor:pointer;opacity:0;pointer-events:none;transition:opacity 200ms ease,transform 140ms ease-out}
-.t[data-fin="1"] .re{opacity:1;pointer-events:auto}.re:active{transform:scale(.97)}.re:focus-visible{outline:2px solid #5EC8CF;outline-offset:-4px;border-radius:8px}.t[data-calme="1"] .re{display:none}
+.t[data-fin="1"] .re{opacity:1;pointer-events:auto}.re:active{filter: brightness(.93)}.re:focus-visible{outline:2px solid #5EC8CF;outline-offset:-4px;border-radius:8px}.t[data-calme="1"] .re{display:none}
 .z{position:relative;min-width:0;min-height:0}.s{position:absolute;left:50%;top:50%;transform-origin:0 0}
 .s>*{position:absolute;left:0;top:0;transform-origin:0 0}
 .b{padding:8px 24px 24px;text-align:center}.p{display:grid;place-items:center;min-height:56px}.p>*{grid-area:1/1;font-weight:650;font-size:20px;line-height:28px;letter-spacing:-.012em;text-wrap:balance;opacity:0}

@@ -64,7 +64,6 @@
   .vrm-main .n-v4-journee .n-v4-case + .n-v4-case { border-left: 1px solid var(--ro-filet) !important; border-radius: 0 12px 12px 0 !important; }
   .vrm-main .n-v4-journee .n-v4-case:hover { background: var(--ro-1) !important; }
   .vrm-main .n-v4-journee .n-v4-case-v, .vrm-main .n-v4-journee .n-v4-case-v * { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; }
-  .vrm-main .n-v4-journee [data-pm-case] .n-v4-case-s { order: -1; }   /* (31 déc.) colonne inversée : la ligne du montant (« 2 comptes sur 3 ») reste SOUS lui */
   .vrm-main .n-v4-journee .n-v4-case-l, .vrm-main .n-v4-journee .n-v4-case-l * { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }
   .vrm-main .n-v4-j-droite > .n-v4-lab-section { border: 1px solid var(--ro-filet) !important; border-bottom: 0 !important; border-radius: 12px 12px 0 0 !important; padding: 14px 18px 10px !important; margin: 0 !important; }
   .vrm-main .n-v4-j-droite > .n-v4-photos { border: solid var(--ro-filet) !important; border-width: 0 1px !important; padding: 0 18px !important; margin: 0 !important; gap: 10px !important; box-sizing: border-box !important; }
@@ -203,9 +202,10 @@
   .vrm-main .n-v4a-tete2 > .n-v4-heros > .n-v4-lab { min-height: 18px !important; }
   /* (30 déc.) Les cases du haut portent déjà Vendu et Reçu (la liste à côté du bénéfice est vide) : le bénéfice prend toute la carte —
      dans son tiers, « — 36 prix manquants › » était coupé à « 36 prix manc ». */
-  .vrm-main .n-v4a-tete2:not(:has(> [data-arg-recu-liste])) > .n-v4-heros { grid-column: 1 / -1 !important; }
+  .vrm-main .n-v4a-tete2:not([data-vrm-d147]) > .n-v4-heros { grid-column: 1 / -1 !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-heros > .n-v4-sous { height: 18px !important; min-height: 18px !important; overflow: visible !important; }
-  .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros, .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros * { font-size: clamp(15px, 18cqi, 22px) !important; }
+  .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros, .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros * { font-size: clamp(15px, 18cqi, 34px) !important; line-height: 42px !important; }
+  .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros > .n-v4-os-gros { height: 42px !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-heros { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 14px 18px !important; margin: 0 !important; min-height: 0 !important; height: auto !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-rep { border: 0 !important; border-radius: 0 !important; display: grid !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-rep > .n-v4-r { display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: flex-start !important; text-align: left !important; gap: 4px !important; padding: 14px 18px !important; border: 0 !important; border-left: 1px solid var(--ro-filet) !important; }
@@ -766,7 +766,7 @@
   .vrm-main .n-arg-seuils > .n-carte-corps > .n-rangee { margin: 0 !important; padding: 0 16px !important; min-height: 48px !important; }
   .vrm-main .n-arg-seuils > .n-carte-corps { padding: 0 !important; margin: 0 !important; }
   .vrm-main .n-v4a-haut .n-v4a-b-sorties, .vrm-main .n-v4a-haut .n-v4a-b-annulees { margin: 0 !important; }
-  .vrm-main [data-arg-partage-slot] > button { margin-right: 0 !important; width: 100% !important; padding: 0 16px !important; }
+  .vrm-main [data-arg-partage-slot] > button { margin: 0 -16px !important; width: calc(100% + 32px) !important; padding: 0 16px !important; }
   .vrm-main .vrm-surface > [data-compta-resultat] { padding: 0 !important; }
   .vrm-main [data-compta-resultat] .vrm-display { letter-spacing: 0 !important; }
   .vrm-main .n-v4-j-droite > :is(.n-v4-photos, .n-v4-lab-section) { flex: none !important; }

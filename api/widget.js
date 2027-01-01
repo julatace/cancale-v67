@@ -1,4 +1,5 @@
 import './_lib/sans-bruit.js';
+import { zeroPasSuPeriode } from '../src/periodeLue.js';
 import { sbCle } from './_lib/cle.js';
 import { lireLignesLitiges, litigesParTransaction, txnAvecLitige, ventesAvecLitigesLues, litigeFilEtat } from './_lib/litige-fil.js';   // (28 déc.) le litige lu dans la conversation
 import { contexteVendeur, proprietaireCourant } from './_lib/owner.js';
@@ -890,6 +891,10 @@ async function main() {
 //    qu'un montant périmé. Le 1er du mois, une lecture neuve publie le mois
 //    courant absent de `recu` ⇒ un vrai 0 (« 0 € reçu »), pas un tiret.
 export const RECU_MAX_AGE_MS = 3 * 86400000;
+// (1er janv. 2027) LE SCRIPT DÉJÀ INSTALLÉ SUR L'IPHONE NE SE MET PAS À JOUR (il vit dans Scriptable, pas dans ce dépôt). Là où il
+// recevait un nombre, `null` s'y lirait « null € » ou, passé dans un calcul, « 0 € » — un faux zéro. Un TEXTE « — » s'affiche tel quel
+// et ne devient jamais 0 ; ce qu'on sait de plus part à côté (`venduPasSu`, `recuPasSu`).
+export const PAS_SU_WIDGET = '—';
 export function recuDuMoisPublie(publie, ym, maintenant = Date.now()) {
   const vide = (raison) => ({ received: null, receivedAuMoins: null, receivedManque: null, receivedADater: null, receivedAt: null, receivedRaison: raison });
   if (publie == null) return vide('absente');
@@ -904,6 +909,7 @@ export function recuDuMoisPublie(publie, ym, maintenant = Date.now()) {
   if (!publie.recu || typeof publie.recu !== 'object' || Array.isArray(publie.recu)) return vide('ancienne-app');
   const recu = publie.recu[ym] == null ? 0 : Number(publie.recu[ym]);
   if (!isFinite(recu) || recu < 0) return vide('illisible');
+  if (recu === 0 && /^\d{4}-\d{2}$/.test(String(publie.luDepuis || '')) && String(publie.luDepuis) < ym) return vide('pasRelu');   // (1er janv. 2027) un 0 se prouve : la règle de l'app (`recuPublie`, src/periodeLue.js), écrite ici comme le reste de cette lecture
   const src = (publie.sources && typeof publie.sources === 'object') ? publie.sources : null;
   if (!src) return vide('illisible');
   const manque = Object.entries(src).filter(([, v]) => v === 'pasSu').map(([k]) => k);
@@ -1188,6 +1194,9 @@ export default async function handler(req, res) {
     // (1er nov., audits A2/A10) Des ventes du mois dont l'argent ne se lit pas
     // (prix Vinted pas lu, montant Vestiaire pas sûr) : publiées par l'app à
     // côté du montant ⇒ « au moins » (jamais un total partiel présenté complet).
+    // (1er janv. 2027) « 0 € ce mois » se prouve (src/periodeLue.js) : photo d'avant toute lecture de ce mois, ou aucune photo de ce mois (les
+    // e-mails seuls ne prouvent pas « aucune vente ») ⇒ « — » (`PAS_SU_WIDGET`), et `venduPasSu: true`.
+    const venduPasSu = salesMonth === 0 && (moneySource !== 'app' || zeroPasSuPeriode(0, snap.luDepuis, ym));
     const moneyNonComptees = moneySource === 'app' ? (Number(snap.caMoisNonComptees) || 0) + sansPrixPhoto : (sansPrixEmails > 0 ? sansPrixEmails : null);
     // Argent REÇU ce mois : la ligne publiée par l'app (voir `recuDuMoisPublie`),
     // plus les emails de finalisation — une seule règle, celle de Ma journée.
@@ -1244,15 +1253,19 @@ export default async function handler(req, res) {
       // nombre est la photo de l'app à cette heure-là, pas une relecture.
       pickupSortis: pubRetirer ? pubRetirer.sortis : null,
       pickupPhoto: pubRetirer && pubRetirer.nonRelus > 0 && pubRetirer.at ? new Date(pubRetirer.at).toISOString() : null,
-      moneyMonth: Math.round(moneyMonth),
-      salesMonth,
+      moneyMonth: venduPasSu ? PAS_SU_WIDGET : Math.round(moneyMonth),
+      salesMonth: venduPasSu ? PAS_SU_WIDGET : salesMonth,
+      venduPasSu,   // (1er janv. 2027) l'information pour un script neuf ; l'ancien lit « — » dans les deux champs ci-dessus
       moneySource, // 'app' = identique à l'écran de l'app · 'emails' = repli
       // (17 déc., lot stats-tous-sites) Le repli sur les e-mails ne voit que les ventes VINTED : Leboncoin, eBay et Vestiaire
       // n'y sont pas ⇒ « au moins », les sites manquants NOMMÉS (jamais Vinted seul présenté comme le CA du mois).
       moneyAuMoins: moneyNonComptees > 0 || moneySource === 'emails' || photoVieille, moneyNonComptees,
       moneyManque: moneySource === 'emails' ? ['Leboncoin', 'eBay', 'Vestiaire'] : [],
 
+      ...(venduPasSu ? { moneyAuMoins: false } : {}),   // « — » n'est pas « au moins »
       ...recu,
+      ...(recu.receivedRaison === 'pasRelu' ? { received: PAS_SU_WIDGET } : {}),   // où l'ancien script recevait 0
+      recuPasSu: recu.receivedRaison === 'pasRelu',
       // (27 déc.) `pending` et `available` : le porte-monnaie LU (en attente, disponible) ; `aVenir` : les ventes en cours, tous sites.
       pending: snap && snap.enAttente != null ? snap.enAttente : null,
       available: snap && snap.disponible != null ? snap.disponible : null, walletAt: snap && snap.porteMonnaieAt ? snap.porteMonnaieAt : null,

@@ -10,6 +10,7 @@
 //    page « Vendre ») : { options: [{ id, t }], sansTaille }. Pas encore lue ⇒ null (la règle la DEMANDE : `tailleOk`).
 //  La même lecture que le panneau de l'extension (background.js `prGrillePour`) : même chemin ⇒ même identifiant.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import { estLivre } from './annonceVinted.js';
 import React from 'react';
 // L'app à la demande (comme les autres modules de l'atelier : jamais d'import circulaire au chargement).
 const app = () => import('../App.jsx');
@@ -95,6 +96,7 @@ export async function lireGrilles(ids) {
   } catch (_) { return null; }
 }
 
+const LIVRE_SANS_TAILLE = Object.freeze({ options: [], sansTaille: true });
 // Le crochet des écrans : les feuilles du catalogue, et la grille de chaque catégorie demandée.
 //   `grilleDe(chemin)` : undefined (en lecture) · null (pas encore lue, ou catégorie hors catalogue) · { options, sansTaille }.
 //   `feuilleDe(chemin)` : la catégorie finale de Vinted (son identifiant), ou null.
@@ -116,7 +118,8 @@ export function useCategoriesVinted(chemins) {
     if (feuilles === undefined) return undefined;
     const f = feuilles ? feuilleDe(feuilles, chemin) : null;
     if (!f) return null;
-    return f.id in grilles ? grilles[f.id] : undefined;
+    // (1er janv. 2027) Un livre n'a pas de taille, même quand sa grille n'a pas encore été lue chez Vinted.
+    return f.id in grilles ? grilles[f.id] || (estLivre(chemin) ? LIVRE_SANS_TAILLE : null) : undefined;
   }, [feuilles, grilles]);
   return { feuilles, feuilleDe: feuilleIci, grilleDe };
 }

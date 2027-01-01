@@ -72,6 +72,7 @@
 
   .n-tb-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1360px; box-sizing: border-box; padding: 6px calc(var(--n-marge) + 8px) 18px 8px; }
   .n-tb-gauche { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .n-tb-titre-l { display: flex; align-items: center; gap: 4px; min-width: 0; }
   .n-tb-titre { margin: 0; font: 700 28px/34px var(--n-police); letter-spacing: -.025em; color: var(--n-encre); }
   .n-tb-date { font: var(--n-t-second); color: var(--n-encre-2); }
   .n-tb-droite { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }

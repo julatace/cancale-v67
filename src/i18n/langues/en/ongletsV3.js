@@ -245,8 +245,6 @@ export default {
   "v4.pm.zeroLu": "Balance read on Vinted",
   "v4.pm.zeroIlYa": {"one": "Balance read {n} day ago", "other": "Balance read {n} days ago"},
   "v4.courbe.auj": "today",
-  "v4.courbe.jourPasse": "{v} last week",
-  "v4.courbe.jourPasseCourt": "{v} last wk",
   "v4.courbe.semaine": "Sold per day, this week, Monday to Sunday",
   // (26 déc.) Achats au téléphone : cartes En route, Retirés, « Prêts, d’après Vinted »
   "atel.h.ouvert": "Open · closes at {h}",

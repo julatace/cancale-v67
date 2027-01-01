@@ -139,5 +139,15 @@ export const DRAPEAUX = [ { "m": "d1", "a": ".vrm-main", "s": ".vrm-sel-barre" }
  { "m": "d137", "a": ".n-ar-texte", "s": "[data-ar-filigrane]" },
  { "m": "d138", "a": ".n-rp-qr", "s": ">img:not([data-vu])" },
  { "m": "d139", "a": ".n-v4-journee", "s": ">.n-v4-pp [data-ms-lecture]" },
- { "m": "d140", "a": "[data-fillbuy-feuille]>.vrm-feuille>div:last-child>div", "s": "[data-fillbuy]" }
+ { "m": "d140", "a": "[data-fillbuy-feuille]>.vrm-feuille>div:last-child>div", "s": "[data-fillbuy]" },
+ { "m": "d141", "a": ".ebf", "s": "[data-publier-garde=\"photos-partielles\"]" },
+ { "m": "d142", "a": ".n-rc", "s": ">[aria-expanded=\"true\"]" },
+ { "m": "d143", "a": ".vrm-kr-mid", "s": ">.vrm-kr-1>.vrm-kr-compte" },
+ { "m": "d144", "a": ".n-arg-recu-ligne", "s": ">.n-agv-obj" },
+ { "m": "d145", "a": ".n-vide", "s": ">.n-vide-action" },
+ { "m": "d146", "a": ".vfp", "s": "[data-fp-raison=\"connexion\"]" },
+ { "m": "d147", "a": ".n-v4a-tete2", "s": ">[data-arg-recu-liste]" },
+ { "m": "d148", "a": ".vrm-tache", "s": ".ebf" },
+ { "m": "d149", "a": ".v4st", "s": "[data-v4-vide=\"stock\"]" },
+ { "m": "d150", "a": ".v4st", "s": ".n-v4-os" }
 ];

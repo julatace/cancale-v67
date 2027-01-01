@@ -29,8 +29,6 @@ export default {
   "notifIci.ok": "Este dispositivo recibe tus notificaciones",
   "notifIci.prets": {"one": "{n} tipo listo · aquí no llega nada", "other": "{n} tipos listos · aquí no llega nada"},
   "notifIci.activer": "Activar aquí",
-  "se.validerSuivant": "Validar, siguiente artículo",
-  "se.rang": "{n} de {total}",
   "ac.tete": {"one": "{n} automatización en marcha", "other": "{n} automatizaciones en marcha"},
   "ac.teteSous": "Toca una línea para ajustarla",
   "ac.teteComptes": "En {n} cuentas, dentro de tus límites",
@@ -69,4 +67,6 @@ export default {
   "va.a.tout": "Llegan anuncios, ventas y compras",
   "va.e.ebay": "Conecta tu cuenta de eBay",
   "va.s.ebay": "Con la conexión oficial de eBay",
+  "pays.moment.titre": "¿Dónde declaras tus ventas?",
+  "pays.moment.ligne": "VRM adapta tus cálculos a tu país.",
 };

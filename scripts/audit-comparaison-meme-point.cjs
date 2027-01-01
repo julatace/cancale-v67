@@ -44,6 +44,7 @@ async function juger(mod) {
   ok(C({ ...base, cur: { valeur: 1180, partiel: true } }).pct == null, 'reçu en cours partiel : un pourcentage est dit');
   ok(C({ ...base, cur: { valeur: null } }).pct == null, 'reçu en cours pas su : un pourcentage est dit');
   ok(C({ ...base, cur: { valeur: 1180 }, recuEntre: recuDe({ '2026-11-02': 1000 }, true) }).pct == null, 'reçu d’avant partiel : un pourcentage est dit');
+  ok(C({ ...base, cur: { valeur: 0 } }).pct == null && C({ ...base, cur: { valeur: 0 } }).raison === 'rien', 'rien encore dans la période en cours : « ▼ 100 % » est dit');
   ok(C({ ...base, cur: { valeur: 1180 }, aDaterEntre: (de) => (de >= jour(2026, 11, 1, 0) ? 2 : 0) }).pct == null, 'ventes à dater ce mois : un pourcentage est dit');
   ok(C({ ...base, cur: { valeur: 1180 }, aDaterEntre: (de) => (de < jour(2026, 11, 1, 0) ? 3 : 0) }).pct == null, 'ventes à dater le mois d’avant : un pourcentage est dit');
   ok(C({ ...base, cur: { valeur: 1180 }, aDaterEntre: () => null }).pct == null, 'ventes à dater pas sues : un pourcentage est dit');

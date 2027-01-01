@@ -20,7 +20,7 @@ import { MarqueNouveau } from '../vu/Nouveaute.jsx';
 import AvanceFavoris, { resumeAvance } from '../favorisPilote/AvanceFavoris.jsx';
 import { raisonTexte, gesteTexte } from '../favorisPilote/Centre.jsx';
 import { gesteRaison } from '../favorisPilote/centre.js';
-import { LigneAlertes } from '../aujourdhui/AlertesGroupees.jsx';
+import { LigneAlertesPied } from '../aujourdhui/AlertesGroupees.jsx';
 import { observateursAnnonce, observateursDe } from '../ebay/espace.js';
 import { LogoSite } from '../natif/LogoSite.jsx';
 import { ExclureMembre } from '../exclusion/ExclureMembre.jsx';
@@ -121,6 +121,9 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
   const [source, setSource] = React.useState('');   // '' : Vinted (le compte `uid`) · 'ebay:<réf>' : SES annonces eBay
   const comptesE = ebay === null ? [{ id: 'ebay:', nom: 'eBay', site: 'ebay', sousTitre: tr('vfi.eb.passu') }] : (ebay && Array.isArray(ebay.comptes) ? ebay.comptes : []).map((c) => ({ id: 'ebay:' + String(c.ref || 'principal'), nom: c.pseudo || 'eBay', site: 'ebay' }));
   const choixComptes = [...comptes.map((c) => ({ id: String(c.uid), nom: c.nom || String(c.uid), site: 'vinted' })), ...comptesE];
+  // (1er janv.) Un choix de compte à côté de la recherche, la dernière fois : la forme d'attente lui garde sa place (scripts/audit-demarrage-titres.cjs).
+  const deuxCases = choixComptes.length > 1;
+  React.useEffect(() => { try { localStorage.setItem('vrm_favoris_choix', deuxCases ? '1' : '0'); } catch (_) { /* rien */ } }, [deuxCases]);
   const surEbay = source && comptesE.some((c) => c.id === source) ? source.slice(5) || 'principal' : '';
   const choisirCompte = (v) => { if (!v) return; quitterMode(); if (String(v).startsWith('ebay:')) setSource(String(v)); else { setSource(''); setUid(String(v)); } };
   const enMarche = !!(avance && avance.etat === 'marche');
@@ -149,7 +152,10 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
   React.useEffect(() => { if (nLues != null) try { localStorage.setItem('vrm_favoris_offres_n', String(nLues)); } catch (_) { /* rien */ } }, [nLues]);
   // La ligne « À vérifier » de Messages, quand elle ne compte RIEN, passe du haut au pied de l'écran (`vfi-alertes`).
   const racine = React.useRef(null);
-  React.useLayoutEffect(() => { const e = racine.current && racine.current.closest('.vrm-main'); if (!e) return undefined; e.setAttribute('data-vfi-ecran', ''); return () => e.removeAttribute('data-vfi-ecran'); }, []);
+  React.useLayoutEffect(() => { const e = racine.current && racine.current.closest('.vrm-main'); if (!e) return undefined; e.setAttribute('data-vfi-ecran', '');
+    // (1er janv.) Une alerte y était la dernière fois : la ligne garde sa place en haut dès l'ouverture (elle arrivait après et descendait tout de 54 px).
+    try { if (localStorage.getItem('vrm_alertes_vue') === '1') e.setAttribute('data-vfi-alerte-haut', ''); } catch (_) { /* rien */ }
+    return () => { e.removeAttribute('data-vfi-ecran'); e.removeAttribute('data-vfi-alerte-haut'); }; }, []);
 
   const rangee = (g) => {
     const x = g.tete, plus = g.articles.length - 1, prise = choisie(g, choix), nom = g.pseudo || tr('mf.quelquun');
@@ -201,7 +207,7 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
       {onToutVoir ? <button type="button" className="vfi-lien vfi-autres" data-vmf-tout-voir="" onClick={onToutVoir}>{tr('mf.toutVoir')}</button> : null}
       </>}
       {/* La ligne « À vérifier » / « Tout va bien » de Messages, au pied tant qu'elle ne compte rien ; une vraie alerte reste en haut. */}
-      <div className="vfi-alertes"><LigneAlertes Icon={Icon}/></div>
+      <div className="vfi-alertes"><LigneAlertesPied Icon={Icon}/></div>
 
       <Feuille ouverte={etatOuvert} onFermer={() => setEtatOuvert(false)} titre={tr('favav.titre')} detente="auto" attrs={{ 'data-vfi-feuille-etat': '' }}>
         <div className="vfi-feuille">

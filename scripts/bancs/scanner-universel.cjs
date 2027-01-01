@@ -14,6 +14,9 @@ require('./_porte-banc.cjs');
 //   D 1512 sombre · un Code 128 « 230 » ⇒ les DEUX (230 et B230, remise à zéro du 11 oct.) : le choix, rien d'ouvert ;
 //   E 390 clair · la RAFALE : trois codes à la suite (suivi, n° de transaction, code de retrait en QR) ⇒ trois lignes
 //     (SA vente, SA vente, SON achat), la caméra reste ouverte, rien ne s'ouvre seul.
+//   F 390 sombre · un VRAI carton (1er janv. 2027) : kraft, étiquette petite et de travers, en perspective, ombre, flou, grain
+//     et traits de feutre autour du QR « VRM-124 » ⇒ la même fiche N°124 ;
+//   G 390 clair · un carton SANS étiquette (kraft et feutre seulement) ⇒ rien lu, rien ouvert, la saisie à la main offerte.
 //  Partout : cibles ≥ 44 px, rien ne déborde, aucune erreur d'app, aucune image envoyée.
 //  Lancer : BANC_DIST=<dist> BANC_MODULES=<dossier>/node_modules node scripts/bancs/scanner-universel.cjs
 //           (bwip-js : npm i --prefix <dossier> bwip-js) ; SHOTS=<dossier> pour les captures.
@@ -84,6 +87,8 @@ const CODES = {
   B: [{ bcid: 'qrcode', text: 'VRM-124', l: 2 }],
   C: [{ bcid: 'ean13', text: EAN.slice(0, 12), l: 1 }],
   D: [{ bcid: 'code128', text: '230', l: 1 }],
+  F: [{ bcid: 'qrcode', text: 'VRM-124', l: 2, carton: true }],
+  G: [{ carton: true }],
   E: [{ bcid: 'code128', text: MR(5), l: 1 }, { bcid: 'code128', text: TX(7), l: 1 }, { bcid: 'qrcode', text: CODE_RETRAIT, l: 2 }],
 };
 
@@ -131,10 +136,35 @@ async function imageDuCode(code) {
   for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) Y[(iy + y) * W + ix + x] = im.gris[y * im.w + x] < 128 ? 22 : 246;
   return Y;
 }
+// Le carton tel qu'une main le filme : l'étiquette échantillonnée à travers une rotation (11°) et une perspective, sur du kraft
+// strié ; une ombre en travers, un flou 3×3, du grain (tirage FIXE : la même image à chaque passage), des traits de feutre.
+async function imageDuCarton(code) {
+  const Y = Buffer.alloc(W * H); let g = 12345; const alea = () => (g = (g * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const im = code.text ? lirePng(await bwipjs.toBuffer({ bcid: code.bcid, text: code.text, includetext: false, paddingwidth: 0, paddingheight: 0, scale: 8 })) : null;
+  const a = 11 * Math.PI / 180, cx = W * 0.51, cy = H * 0.42, cote = 170, marge = 22;
+  const feutre = [[120, 120, 300, 90], [300, 90, 260, 260], [150, 250, 340, 300], [960, 480, 1180, 430], [1010, 560, 1160, 600]];
+  const loin = (x, y, [x1, y1, x2, y2]) => { const dx = x2 - x1, dy = y2 - y1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - x1 - t * dx, y - y1 - t * dy); };
+  const net = new Float64Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let v = 148 + 7 * Math.sin(x / 5) + 4 * Math.sin(y / 31);
+    for (const f of feutre) if (loin(x, y, f) < 7) v = 38;
+    if (im) {
+      const dx = x - cx, dy = y - cy, z = 1 + dx * 0.00045 + dy * 0.0003;   // la perspective : un bord plus loin que l'autre
+      const u = (dx * Math.cos(a) + dy * Math.sin(a)) / z, w = (-dx * Math.sin(a) + dy * Math.cos(a)) / z, m = cote / 2;
+      if (Math.abs(u) < m + marge && Math.abs(w) < m + marge) { v = 226; if (Math.abs(u) < m && Math.abs(w) < m) { const px = Math.floor((u + m) / cote * im.w), py = Math.floor((w + m) / cote * im.h); if (im.gris[py * im.w + px] < 128) v = 46; } }
+    }
+    net[y * W + x] = v * (1 - 0.38 / (1 + Math.exp((x - y * 0.5 - 560) / 60)));   // l'ombre de la main, à gauche
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let t = 0, n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = x + i, Z = y + j; if (X >= 0 && Z >= 0 && X < W && Z < H) { t += net[Z * W + X]; n++; } }
+    Y[y * W + x] = Math.max(0, Math.min(255, Math.round(t / n + (alea() - 0.5) * 22)));
+  }
+  return Y;
+}
 async function videoDesCodes(codes, fichier) {
   const UV = Buffer.alloc((W / 2) * (H / 2), 128);
   const parts = [Buffer.from(`YUV4MPEG2 W${W} H${H} F2:1 Ip A1:1 C420jpeg\n`)];
-  for (const c of codes) { const Y = await imageDuCode(c); const im = Buffer.concat([Buffer.from('FRAME\n'), Y, UV, UV]); for (let i = 0; i < 4; i++) parts.push(im); }
+  for (const c of codes) { const Y = await (c.carton ? imageDuCarton(c) : imageDuCode(c)); const im = Buffer.concat([Buffer.from('FRAME\n'), Y, UV, UV]); for (let i = 0; i < 4; i++) parts.push(im); }
   fs.writeFileSync(fichier, Buffer.concat(parts));
 }
 
@@ -316,6 +346,24 @@ async function scene(lettre, nom, vp, sombre, debut, fn) {
       const f = await etat(pg);
       dit(ouverte && /124/.test(f.fichePaire || ''), 'B : la fiche de la paire N°124 ouverte, sans un toucher', JSON.stringify(f.fichePaire));
       await pg.waitForTimeout(800); await shot(pg, '2-fiche');
+    });
+
+    // F — un vrai carton, filmé de travers ⇒ la même fiche.
+    await scene('F', '390-sombre', TEL, true, 'journee', async ({ pg }, shot) => {
+      await ouvrirScanner(pg, true); await pg.waitForTimeout(400); await shot(pg, '0-vise');
+      dit(await attendreResultat(pg), 'F : un carton de travers, à l’ombre et flou ⇒ un résultat');
+      const e = await etat(pg); await shot(pg, '1-lu');
+      dit(e.resultat === 'un' && e.fiche === 'paire:n:124' && e.par === 'numero', 'F : SON étiquette « VRM-124 » ⇒ LE N°124', JSON.stringify(e));
+      const ouverte = await pg.waitForFunction(() => !document.querySelector('[data-scan-r]') && !!document.querySelector('[data-fiche-paire]'), null, { timeout: 9000 }).then(() => true, () => false);
+      const f = await etat(pg); dit(ouverte && /124/.test(f.fichePaire || ''), 'F : la fiche du N°124 ouverte', JSON.stringify(f.fichePaire));
+    });
+    // G — un carton sans étiquette ⇒ rien d'inventé, et une sortie.
+    await scene('G', '390-clair', TEL, false, 'journee', async ({ pg }, shot) => {
+      await ouvrirScanner(pg, true);
+      dit(!(await attendreResultat(pg, 9000)), 'G : rien à lire ⇒ aucun résultat');
+      const e = await etat(pg); dit(e.ouvert && !e.fiche && !e.auto && !e.fichePaire, 'G : rien ne s’ouvre', JSON.stringify(e));
+      const main = await pg.evaluate(() => [...document.querySelectorAll('[data-scan-r] input, [data-scan-r] button')].filter((x) => x.getBoundingClientRect().height > 0).map((x) => (x.getAttribute('aria-label') || x.innerText || x.placeholder || '').trim()).filter(Boolean));
+      dit(main.some((t) => /N°|main|taper/i.test(t)), 'G : le N° peut se taper à la main', main.join(' · ')); await communs(pg, 'G'); await shot(pg, '1-rien');
     });
 
     // C — la boîte (EAN-13) ⇒ « Chercher » seulement, jamais une paire ouverte.

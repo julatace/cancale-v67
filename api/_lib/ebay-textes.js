@@ -185,7 +185,7 @@ export const CODES_TEXTE_EBAY = Object.freeze({
  "Confirme ta réponse publique.": "confirmeReponsePublique",
  "Confirme le retrait : rien n'a été envoyé à eBay.": "confirmeRetraitEnvoye",
  "Confirme le retrait : rien n'a été envoyé.": "confirmeRetraitEnvoye2",
- "VRM ne connaît pas encore l'identité de ce compte eBay : rouvre Paramètres → Comptes et sites → Comptes eBay, puis réessaie. Rien n'a changé.": "connaitEncoreIdentiteCompte",
+ "VRM ne connaît pas encore l'identité de ce compte eBay : rouvre Paramètres → Comptes et sites → eBay, puis réessaie. Rien n'a changé.": "connaitEncoreIdentiteCompte",
  "Ta connexion eBay est chiffrée et le serveur n'a plus la clé pour l'ouvrir — rien n'a été envoyé à eBay. C'est un réglage du serveur de VRM (variable EBAY_JETON_CLE), pas un geste de ta part.": "connexionChiffreeServeurPlus",
  "Connexion eBay pas lue : rien n’a été envoyé.": "connexionLueEnvoye",
  "Connexion eBay à refaire.": "connexionRefaire",

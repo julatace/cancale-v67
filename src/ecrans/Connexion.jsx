@@ -11,7 +11,7 @@ import { codePartenaireGarde } from '../partenaires/lien.js';
 import { langueNavigateur, LANGUES_COMPTE, langueDesMails } from '../langueCompte.js';
 import { lazySur } from '../chargementSur.js';
 import { tr, langueCourante, localeCourante, langueChoisie, choixLangueOuvert } from '../i18n/index.js';
-import { CLE_PAYS, paysDevine, paysLu, paysOrdonnes, nomPays, valeurPays } from '../pays.js';   // (22 déc., international-22dec)
+import { paysLu } from '../pays.js';   // (22 déc., international-22dec)
 import { noterLienDemande } from '../lienEmail.js';
 // (16 déc., securite-connexion) UNE règle du mot de passe (10 signes, lettres et chiffres, pas un des plus courants).
 import { MDP_MIN, raisonMotDePasse, CLE_RAISON, REGLES_AFFICHEES } from '../auth/regleMotDePasse.js';
@@ -21,6 +21,7 @@ import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTING
 // ⟦← App.jsx #1⟧
 // (11 nov., lot traduction) Les textes visibles passent par `tr()` (src/i18n/index.js) :
 // `t` est pris partout dans ce fichier comme nom de variable, d'où l'alias `tr`.
+import { estIphone } from '../aideInstallation.js';
 import ChoixLangue from "../i18n/ChoixLangue.jsx";
 import { Pourquoi } from '../natif/Actions.jsx';
 import './connexion-encre.css';
@@ -462,15 +463,9 @@ function AuthScreen() {
     : /[?&]mot-de-passe-oublie(=|&|$)/.test(window.location.search || '') ? 'reset' : 'in')); // in · up · reset · newpw
   // (18 déc.) Arrivé par un lien de confirmation ouvert dans un autre navigateur : l'adresse du compte, déjà tapée.
   const [email, setEmail] = React.useState(() => (AUTH_REDIRECT && typeof AUTH_REDIRECT.email === 'string' && AUTH_REDIRECT.email) || '');
-  // Le prénom demandé à l'inscription : il sert au bonjour de l'accueil, rien
-  // d'autre. Rangé dans le même réglage synchronisé que le champ de Réglages
-  // (§11) — un seul propriétaire, `vrm_prenom`.
-  const [prenom, setPrenom] = React.useState('');
   // (22 déc.) « Code créateur » : facultatif, tapé à la main (marche sans aucun traceur).
   const [codeCreateur, setCodeCreateur] = React.useState(() => { try { return codePartenaireGarde(localStorage); } catch (_) { return ''; } });
   const [voirCode, setVoirCode] = React.useState(() => !!codeCreateur);
-  // (22 déc., international-22dec) Le pays : deviné du navigateur pour PRÉ-REMPLIR, toujours montré, confirmé par l'envoi du formulaire.
-  const [paysInscr, setPaysInscr] = React.useState(() => paysDevine());
   // (22 déc., audit-legal) « J'ai 18 ans ou plus » : une DÉCLARATION exigée pour créer un compte (CGU art. 2 : service
   // réservé aux majeurs). Pas une preuve d'âge ; décochée à chaque ouverture de l'écran.
   const [majeur, setMajeur] = React.useState(false);
@@ -649,6 +644,7 @@ function AuthScreen() {
     if (enAttenteEmail && (mode === 'up' || mode === 'reset')) return;
     setErr(''); setInfo('');
     if (mode !== 'newpw' && !email.trim()) { setErr(tr('auth.err.email')); return; }
+    if (mode !== 'newpw' && !/^\S+@\S+\.\S{2,}$/.test(email.trim())) { setErr(tr('auth.err.emailForme')); return; }   // (1er janv. 2027) dit par VRM, dans SA langue (plus la bulle du navigateur)
     if (mode !== 'reset' && !pw) {setErr(tr('auth.err.motDePasse'));return;}
     // Un mot de passe qui protège une comptabilité mérite mieux que « 12345678 » (16 déc. : 10 signes, src/auth/regleMotDePasse.js).
     if (mode === 'up' && !majeur) { setErr(tr('auth.majeur.requis')); return; }
@@ -676,13 +672,9 @@ function AuthScreen() {
         // nuage suivra à la première synchro. Écrit seulement s'il l'a donné —
         // on n'invente pas un prénom vide (§5 : mieux vaut un blanc qu'un faux).
         // (7 déc.) Rangé TOUT DE SUITE (la sauvegarde différée de `save` est annulée quand la session arrive).
-        try { if (prenom.trim()) { localStorage.setItem('vrm_prenom', JSON.stringify(prenom.trim())); save('vrm_prenom', prenom.trim()); } } catch (_) {}
         // (22 déc.) Le code tapé part avec le compte s'il est valide (ou pas su) ; inconnu, fermé, pas fini : rien.
         try { if (CODE_PARRAIN_RE.test(codeParrain) && !['inconnu', 'ferme'].includes(etatCodeParrain)) localStorage.setItem(CLE_PARRAIN, codeParrain); else localStorage.removeItem(CLE_PARRAIN); } catch (_) {}
-        // (22 déc., international-22dec) Le pays CONFIRMÉ sur le formulaire : rangé tout de suite ici, et sur le compte
-        // (`user_metadata.pays`, repris par `adopterPaysDuCompte` si le lien de confirmation s'ouvre ailleurs).
-        try { const v = valeurPays(paysInscr, 'inscription'); if (v) { localStorage.setItem(CLE_PAYS, JSON.stringify(v)); save(CLE_PAYS, v); } } catch (_) {}
-        const r = await authSignUp(email, pw, prenom, paysInscr, majeur, codeCreateur);
+        const r = await authSignUp(email, pw, '', null, majeur, codeCreateur);
         if (!r.ok) { if(attendreEmail(r)){} else if(r.incertain){setMode('in');setInfo(r.error);}else setErr(r.error); }
         else if (r.needsConfirm) { setNeedConfirm(true); setVientDeCreer(true); setMode('in'); setInfo(''); setFinRenvoi(Date.now() + 60 * 1000); }
         else location.reload();
@@ -847,7 +839,7 @@ function AuthScreen() {
       </aside>
       <main className="vrm-cx-main">
       <div className="vrm-cx-boite">
-        <form onSubmit={submit} className="vrm-cx-form" aria-busy={busy} aria-labelledby="vrm-cx-titre-formulaire">
+        <form onSubmit={submit} noValidate className="vrm-cx-form" aria-busy={busy} aria-labelledby="vrm-cx-titre-formulaire">
           <h2 id="vrm-cx-titre-formulaire" style={{fontSize:20,fontWeight:700,color:C.text,letterSpacing:-0.4,margin:'0 0 4px'}}>
             {mode==='up' ? tr('auth.titre.up') : mode==='reset' ? tr('auth.titre.reset') : mode==='newpw' ? tr('auth.titre.newpw') : tr('auth.titre.in')}
           </h2>
@@ -912,28 +904,9 @@ function AuthScreen() {
           {/* (22 déc., parcours-inconnu) Prévenu AVANT d'envoyer, mais SOUS le bouton (voir après le plein) : au-dessus, la boîte
               poussait « Créer mon compte » hors de l'écran du téléphone dès qu'un lien de parrainage s'affichait. */}
 
-          {/* ⚠️ LE PRÉNOM SE DEMANDE ICI, ET NULLE PART AILLEURS. L'accueil dit
-              « Bonjour » tout court tant qu'on ne le connaît pas — c'est honnête
-              mais froid, et aller le chercher dans Réglages, personne ne le
-              fait. À la création du compte, c'est la question la plus naturelle
-              du monde. Facultatif : un champ obligatoire de plus pour un
-              bonjour serait un péage. */}
-          {/* (23 déc., train 6) Prénom et pays CÔTE À CÔTE : avec le pays et la case 18 ans, « Créer mon compte » reste visible
-              sans défiler à 390 × 844 (banc parcours-inconnu D3) ; l'aide du pays dessous, une fois. */}
-          {mode==='up' && (
-            <div className="vrm-cx-duo">
-              <label className="vrm-cx-champ"><span>{tr('auth.champ.prenom')} <span style={{fontWeight:400,color:C.muted}}>{tr('auth.champ.facultatif')}</span></span>
-                <input type="text" autoComplete="given-name" placeholder={tr('auth.champ.prenomPlaceholder')}
-                  disabled={busy} value={prenom} onChange={e=>setPrenom(e.target.value.slice(0,24))} style={field}/>
-              </label>
-              <label className="vrm-cx-champ" data-inscription-pays={paysInscr}><span>{tr('pays.lib')}</span>
-                <select autoComplete="country" disabled={busy} value={paysInscr} onChange={e=>setPaysInscr(e.target.value)} style={field} aria-describedby="vrm-cx-pays-aide">
-                  {paysOrdonnes(localeCourante()).map((p) => <option key={p} value={p}>{nomPays(p, localeCourante())}</option>)}
-                </select>
-              </label>
-              <small id="vrm-cx-pays-aide" className="vrm-cx-duo-aide" style={{color:C.muted}}>{tr('pays.inscription.aide')}</small>
-            </div>
-          )}
+          {/* (1er janv. 2027, Julien : « applique tout », revue n° 33) L'INSCRIPTION NE DEMANDE QUE CE QU'ELLE UTILISE : e-mail, mot de passe,
+              18 ans, conditions. Le pays se demande au premier passage dans Argent (src/PaysVendeur.jsx `PaysAuBonMoment`), prérempli et
+              confirmé, jamais posé en silence ; le prénom là où il sert (Parrainage, avis, Paramètres → Mon compte) ; les codes sous « J'ai un code ». */}
           {mode!=='newpw' && (
             <label className="vrm-cx-champ"><span>{tr('auth.champ.email')}</span>
               <input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={tr('auth.champ.emailPlaceholder')} required
@@ -959,16 +932,6 @@ function AuthScreen() {
             {REGLES_AFFICHEES.map(r=><li key={r.id} data-regle={r.id} data-valide={r.ok(pw)}>{tr(r.cle, { n: MDP_MIN })}</li>)}
           </ul>}
 
-          {/* (22 déc.) Le code de parrainage, facultatif, tapé ou prérempli par le lien. */}
-          {mode==='up' && !codeDansCarte && (
-            <label className="vrm-cx-champ" data-cx-code-parrain={etatCodeParrain}><span>{tr('auth.parrain.code')} <span style={{fontWeight:400,color:C.muted}}>{tr('auth.champ.facultatif')}</span>{/* (23 déc.) le verdict du code sur la ligne du libellé (l'inscription tient sans défiler) */}{etatCodeParrain && etatCodeParrain !== 'court' && <span id="vrm-cx-code-parrain" role="status" aria-live="polite" data-cx-code-parrain-phrase={etatCodeParrain} style={{display:'inline',marginLeft:6,fontWeight:etatCodeParrain==='ok'?600:400,color:C.muted,lineHeight:1.4,overflowWrap:'anywhere'}}>{tr('auth.parrain.code.' + etatCodeParrain)}</span>}</span>
-              <input type="text" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={12} inputMode="text"
-                aria-describedby={etatCodeParrain && etatCodeParrain !== 'court' ? 'vrm-cx-code-parrain' : undefined}
-                aria-invalid={etatCodeParrain === 'inconnu' || etatCodeParrain === 'ferme' ? 'true' : undefined}
-                placeholder={tr('auth.parrain.codePlaceholder')} disabled={busy} value={codeParrain}
-                onChange={e=>setCodeParrain(codeParrainSaisi(e.target.value))} style={{...field,letterSpacing:'.08em'}}/>
-            </label>
-          )}
           {mode==='up' && <CaseMajeur coche={majeur} onChange={(v)=>{setMajeur(v);setErr('');}} disabled={busy}/>}
           {mode!=='newpw' && <CaptchaConnexion etat={captcha}/>}
           {err  && <div role="alert" id="vrm-cx-erreur" style={{fontSize:13,color:C.danger,background:`${C.danger}12`,border:`1px solid ${C.danger}44`,borderRadius:12,padding:'9px 11px',marginBottom:10,lineHeight:1.4}}>{err}</div>}
@@ -989,6 +952,16 @@ function AuthScreen() {
             borderRadius:999,padding:'13px',minHeight:50,fontSize:15,fontWeight:600,cursor:bloque?'default':'pointer',fontFamily:'inherit'}}>
             {busy ? (fournisseurEnCours?tr('auth.bouton.ouverture'):mode==='up'?tr('auth.bouton.creation'):mode==='reset'?tr('auth.bouton.envoiLien'):mode==='newpw'?tr('auth.bouton.enregistrement'):tr('auth.bouton.connexion')) : (enAttenteEmail && mode==='reset' && resetEnvoye) ? tr('auth.renvoyerDans', { s: resteAttente }) : (enAttenteEmail && (mode==='up'||mode==='reset')) ? tr('auth.reessaieDans', { s: resteAttente }) : attendCaptcha ? (captcha.statut==='erreur' ? tr('auth.captcha.indisponible') : captcha.statut==='interactif' ? tr('auth.captcha.coche') : tr('auth.captcha.enCours')) : mode==='up' ? tr('auth.bouton.creer') : mode==='reset' ? (resetEnvoye ? tr('auth.bouton.renvoyer') : tr('auth.bouton.envoyerLien')) : mode==='newpw' ? tr('commun.enregistrer') : tr('auth.titre.in')}
           </button>);})()}
+          {/* (22 déc.) Le code de parrainage, facultatif, tapé ou prérempli par le lien. */}
+          {mode==='up' && !codeDansCarte && (voirCode || changerCode || !!codeParrain) && (
+            <label className="vrm-cx-champ" data-cx-code-parrain={etatCodeParrain}><span>{tr('auth.parrain.code')} <span style={{fontWeight:400,color:C.muted}}>{tr('auth.champ.facultatif')}</span>{/* (23 déc.) le verdict du code sur la ligne du libellé (l'inscription tient sans défiler) */}{etatCodeParrain && etatCodeParrain !== 'court' && <span id="vrm-cx-code-parrain" role="status" aria-live="polite" data-cx-code-parrain-phrase={etatCodeParrain} style={{display:'inline',marginLeft:6,fontWeight:etatCodeParrain==='ok'?600:400,color:C.muted,lineHeight:1.4,overflowWrap:'anywhere'}}>{tr('auth.parrain.code.' + etatCodeParrain)}</span>}</span>
+              <input type="text" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={12} inputMode="text"
+                aria-describedby={etatCodeParrain && etatCodeParrain !== 'court' ? 'vrm-cx-code-parrain' : undefined}
+                aria-invalid={etatCodeParrain === 'inconnu' || etatCodeParrain === 'ferme' ? 'true' : undefined}
+                placeholder={tr('auth.parrain.codePlaceholder')} disabled={busy} value={codeParrain}
+                onChange={e=>setCodeParrain(codeParrainSaisi(e.target.value))} style={{...field,letterSpacing:'.08em'}}/>
+            </label>
+          )}
           {/* (23 déc., train app 6) « J'ai un code créateur » SOUS le bouton (comme « mot de passe oublié ») : « Créer mon compte »
               reste visible sans défiler à 390 × 844 et 1512 × 945 (banc parcours-inconnu D3) ; le code tapé part avec l'inscription. */}
           {mode==='up' && (voirCode ? (
@@ -997,7 +970,7 @@ function AuthScreen() {
                 disabled={busy} value={codeCreateur} onChange={e=>setCodeCreateur(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16))} style={field}/>
             </label>
           ) : (
-            <button type="button" className="sb-lien" style={{alignSelf:'flex-start',minHeight:44}} onClick={()=>setVoirCode(true)} data-code-createur-ouvrir="">{tr('partenaires.codeCreateur.ouvrir')}</button>
+            <button type="button" className="sb-lien" style={{alignSelf:'flex-start',minHeight:44}} onClick={()=>setVoirCode(true)} data-cx-jai-un-code="" data-code-createur-ouvrir="">{tr('partenaires.codeCreateur.ouvrir')}</button>
           ))}
           {mode==='up' && confirmRequired() && (
             <p data-cx-confirmer-avant="" style={{fontSize:13,color:C.muted,margin:'10px 0 0',lineHeight:1.45,textAlign:'center'}}>
@@ -1032,8 +1005,8 @@ function AuthScreen() {
               collecte). */}
           {mode==='up' && (
             <div style={{fontSize:12,color:C.muted,lineHeight:1.5,marginTop:10,textAlign:'center'}}>
-              {tr('auth.cgu.1')}<a href="/legal/cgu.html" target="_blank" rel="noopener" style={{color:C.accentTexte}}>{tr('auth.cgu.2')}</a>{tr('auth.cgu.3')}
-              <a href="/legal/confidentialite.html" target="_blank" rel="noopener" style={{color:C.accentTexte}}>{tr('auth.cgu.4')}</a>.
+              {tr('auth.cgu.1')}<a href="/legal/cgu.html" target="_blank" rel="noopener" style={{color:C.accentTexte,paddingBlock:15}}>{tr('auth.cgu.2')}</a>{tr('auth.cgu.3')}
+              <a href="/legal/confidentialite.html" target="_blank" rel="noopener" style={{color:C.accentTexte,paddingBlock:15}}>{tr('auth.cgu.4')}</a>.
               {/* (22 déc., audit-legal) Le droit de s'opposer aux e-mails de conseils, dit AU MOMENT de la collecte (art. L34-5 CPCE). */}
               <span data-cx-mails-info=""> {tr('auth.cgu.mails')}</span>
             </div>
@@ -1065,7 +1038,8 @@ function AuthScreen() {
         {/* (13 nov., lot 48) VRM rempli de données INVENTÉES, sans compte (src/modeExemple.js) :
             un vrai lien, rien n'est enregistré ni envoyé ; le bandeau propose « Créer mon compte ». */}
         {/* (14 nov., lot 119) Se connecter avec l'iPhone déjà connecté : un QR, son clic, une session neuve (api/_lib/qr-connexion.js). */}
-        {mode==='in' && !__lier && <details className="vrm-cx-qr" data-cx-qr="" style={{maxWidth:420,margin:'0 auto 16px',width:'100%'}}>
+        {/* (1er janv. 2027) Jamais SUR l'iPhone : on ne scanne pas son propre écran. */}
+        {mode==='in' && !__lier && !estIphone() && <details className="vrm-cx-qr" data-cx-qr="" style={{maxWidth:420,margin:'0 auto 16px',width:'100%'}}>
           <summary style={{cursor:'pointer',fontSize:15,fontWeight:600,color:C.accentTexte||C.accent,minHeight:44,display:'flex',alignItems:'center',justifyContent:'center'}}>{tr('confort.qr.ouvrir')}</summary>
           <QrOrdinateur onSession={(j)=>{ writeSession(sessionFrom(j)); }}/>
         </details>}

@@ -1,6 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
+import { observerTaille } from '../tailleObservee.js';
 import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
 import { quandLectureLbc } from '../enLigneLbc.js';
 import { useEssentiel } from '../AttenteEcran.jsx';
@@ -124,7 +125,7 @@ function suivreDebord(el) {
   };
   el.__vrmDebord = maj;
   el.addEventListener('scroll', maj, { passive: true });
-  try { const ro = new ResizeObserver(maj); ro.observe(el); if (el.firstElementChild) ro.observe(el.firstElementChild); } catch (_) { window.addEventListener('resize', maj); }
+  if (typeof ResizeObserver === 'function') observerTaille([el, el.firstElementChild], maj); else window.addEventListener('resize', maj);
   maj();
 }
 // (15 nov., étagères) `tasserMeuble` (28 oct.) ne comptait que les paires MONTRÉES : une paire d'un compte écarté, ou
@@ -2079,8 +2080,12 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     caseInfo: (mid, i) => {
       // (1er déc., lot etagere-plusieurs) Une case peut porter PLUSIEURS articles côte à côte : `articles` (chacun SON N°, sa
       // photo, son état), `places` (combien la case tient, src/caseCapacite.js). Les champs d'hier décrivent le premier.
+      // (1er janv. 2027) DEUX articles sous ce N°, aux photos différentes : la case n'en montre aucune. Avant, celle du premier lu s'affichait —
+      // elle affirmait lequel des deux est dans la case (§5 : mieux vaut un blanc qu'un faux).
+      const photoCase = (k, o) => { const ph = doublonsStock.has(k) ? new Set((fichesParCle[k] || []).map((x) => (x && x.photo ? photoKey(x.photo) || x.photo : '')).filter(Boolean)) : null;
+        return ph && ph.size > 1 ? { photo: null, photoDouteuse: true } : { photo: o.photo || null }; };
       const decrire = (k0) => { const o = ficheParCle[k0]; if (!o) return { num: String(k0), cle: String(k0), etat: '', double: false, notee: true, photo: null };
-        const k = cleDeFiche(o); const e = rangeeEtat(o); return { num: String(o.numero), cle: k, etat: estVendu(o) ? 'vendue' : e === 'plusenligne' ? 'plusenligne' : e === 'aposter' || (o.aPoster && !o.actuelle) ? 'aposter' : '', double: doublonsStock.has(k), photo: o.photo || null, titre: o.title || '',
+        const k = cleDeFiche(o); const e = rangeeEtat(o); return { num: String(o.numero), cle: k, etat: estVendu(o) ? 'vendue' : e === 'plusenligne' ? 'plusenligne' : e === 'aposter' || (o.aPoster && !o.actuelle) ? 'aposter' : '', double: doublonsStock.has(k), ...photoCase(k, o), titre: o.title || '',
           statut: statutDe(k) }; };
       const kc = String(mid) + ':' + Number(i);
       if (cacheCases.has(kc)) return cacheCases.get(kc);

@@ -2598,7 +2598,7 @@ function ComparerMoisCarte({ liveStats, panelOff = null }) {
     return estLotAchat(a, { nArticlesTx, declares }) ? nombreLot(a, { nArticlesTx, declares }) : 1;
   };
   const vendu = liveStats && !liveStats.venduPasSu && Array.isArray(liveStats.venduLignes)
-    ? { lignes: liveStats.venduLignes, manque: [...(liveStats.venduManque || []), ...(liveStats.venduEnAttente ? ['lecture en cours'] : [])], nonComptees: liveStats.venduNonComptees || [] } : null;
+    ? { lignes: liveStats.venduLignes, manque: [...(liveStats.venduManque || []), ...(liveStats.venduEnAttente ? ['lecture en cours'] : [])], nonComptees: liveStats.venduNonComptees || [], luAt: liveStats.venduLuAt, lus: liveStats.venduLus } : null;
   const K = comparerDeuxMois({ ymA: choix.a, ymB: choix.b, maintenant, vendu,
     recuDe: (b) => recuAvecADater(recuPublieEntre(ligneUrssaf, b, maintenant), ligneUrssaf),
     beneficeDe: ({ ym, jusqua }) => { const B = beneficeDuMoisPub({ pub, compta, ligneUrssaf, regime }, ym, jusqua); return B ? chiffreBenefice(B, 'lu') : { valeur: null, raison: pub ? tr('stats.moisCouvert') : 'publication' }; },

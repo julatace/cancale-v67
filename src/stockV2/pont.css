@@ -13,7 +13,7 @@
 }
 /* « Où est… » ne colle plus en haut dans le Stock natif : collé, il passait sur le segmenté Meubles · Articles et sur la
    tête du meuble zoomé (capture du banc). Le champ reste en tête de l'écran ; « ⋯ » et la barre restent joignables. */
-:is(#vrm-contenu, html) .sm-ecran .sr-cherche-ligne { position: static; }
+:is(#vrm-contenu, html) .sm-ecran .sr-cherche-ligne { position: static; z-index: auto; }   /* (1er janv. 2027) 25 restait : enfant d'une colonne flexible, le champ passait par-dessus la barre du haut et prenait ses touchers */
 /* À l'ordinateur, la coque range l'écran en colonne flexible alignée au début : un écran au texte qui passe à la ligne s'y
    rétrécit à sa largeur de contenu (mesuré : 535 px sur 1 272 pour le Stock). Le Stock prend toute la largeur qu'on lui
    donne — c'est ce que Julien demande (« qu'il occupe toute la largeur de l'écran »). Seulement l'onglet Stock. */

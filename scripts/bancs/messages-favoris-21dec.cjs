@@ -186,14 +186,17 @@ function boite(lueIlYa, convs) {
       await cocher(pg, 'n3'); await cocher(pg, 'n6'); await attendre(400);
       v = await pg.evaluate(LIRE).catch(() => null);
       await photo(pg, `choisis-${nom}`);
-      const barre = await pg.evaluate(() => [...document.querySelectorAll('[data-vmf-barre] .n-bouton')].map((b) => ({ h: Math.round(b.getBoundingClientRect().height), sw: b.scrollWidth, cw: b.clientWidth })));
-      dit(barre.length === 2 && barre.every((b) => b.h >= 44 && b.h <= 56 && b.sw <= b.cw + 1), 'M3 la barre du bas : deux boutons sur une ligne, 44 px, aucun libellé coupé', JSON.stringify(barre));
+      const barre = await pg.evaluate(() => [...document.querySelectorAll('[data-vmf-barre] .n-bouton')].map((b) => ({ h: Math.round(b.getBoundingClientRect().height), y: Math.round(b.getBoundingClientRect().top), sw: b.scrollWidth, cw: b.clientWidth })));
+      // Au doigt : deux boutons, 44 px. À la souris, la barre flottante (src/natif/refonte-modifier.css) porte aussi « Tout décocher » et ses
+      // boutons font 36 px, comme les autres outils de l'ordinateur (docs/passation/2026-12-10-v4-ordinateur.md, D6).
+      const [nbB, hMin] = mobile ? [2, 44] : [3, 36]; const ligneB = new Set(barre.map((b) => b.y)).size === 1;
+      dit(barre.length === nbB && ligneB && barre.every((b) => b.h >= hMin && b.h <= 56 && b.sw <= b.cw + 1), `M3 la barre du bas : ${nbB} boutons sur une ligne, ${hMin} px, aucun libellé coupé`, JSON.stringify(barre));
       dit(v && v.envoyer && v.envoyer.n === '2' && v.envoyer.permis === 'oui' && /2/.test(v.envoyer.txt) && v.pleins === 1, 'M3 deux choisis ⇒ « Envoyer à 2 personnes », le SEUL plein de l\'écran', JSON.stringify(v && { envoyer: v.envoyer, pleins: v.pleins }));
       await cliquer(pg, '[data-vmf-envoyer]');
       const F = await attendreQue(pg, () => document.querySelector('[data-fc-feuille-ecrire] [data-fc-envoyer]') ? true : null, null, 8000);
       await attendre(500); if (plein) await photo(pg, `feuille-${nom}`);
       dit(!!F, 'M3 « Envoyer » ouvre la feuille « Écrire » (rythme, plafonds, offre au plancher)', '');
-      await cliquer(pg, '[data-fc-feuille-ecrire] [data-fc-envoyer]'); await attendre(2000);
+      await cliquer(pg, '[data-fc-feuille-ecrire] [data-fc-envoyer]'); for (let k = 0; k < 24 && !commandes().some((c) => c.geste === 'favoris'); k++) await attendre(500); await attendre(1500);
       const fav = commandes().filter((c) => c.geste === 'favoris');
       const ids = fav[0] && fav[0].args && fav[0].args.ids ? [...fav[0].args.ids].sort().join() : '';
       dit(fav.length === 1 && fav[0].confirme === true && fav[0].compte === A && ids === 'n3,n6', 'M3 UNE commande `favoris` confirmée, au nom du compte, ces deux-là', JSON.stringify(fav));
@@ -229,7 +232,7 @@ function boite(lueIlYa, convs) {
       await attendreQue(pg, () => document.querySelector('[data-vmf-prog-texte]') ? true : null, null, 6000);
       await pg.fill('[data-vmf-prog-texte]', 'Bonjour {prenom}, je te fais un prix ?').catch(() => {});
       await attendre(300); await photo(pg, `programmer-${nom}`);
-      await cliquer(pg, '[data-vmf-prog-confirmer]'); await attendre(800);
+      await cliquer(pg, '[data-vmf-prog-confirmer]'); await attendreQue(pg, () => localStorage.getItem('vrm_favoris_programme') && document.querySelector('[data-vmf-programme]') ? 1 : null, null, 12000); await attendre(300);
       const rangé = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_favoris_programme') || 'null'); } catch (_) { return null; } });
       const P = rangé && rangé[A];
       v = await pg.evaluate(LIRE).catch(() => null);

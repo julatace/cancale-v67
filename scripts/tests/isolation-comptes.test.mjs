@@ -22,8 +22,9 @@ test('liste des comptes : filtre obligatoire, rejet d’un propriétaire étrang
 test('les sauvegardes différées du vendeur A ne sont pas écrites après une bascule vers B dans un autre onglet',()=>{
  // (26 nov.) Le bloc porte une ligne `export { lireComptaPourEcrire };` (module ES, lue par Argent) : un script vm ne l'accepte pas.
  // On retire SEULEMENT les lignes `export { … };` (aucun code exécuté) ; tout le reste du bloc tourne tel quel.
+ // (1er janv.) Une ligne `export { … };` peut finir par un commentaire (`SYNC_KEYS`, 30 déc.) : seule l'instruction est retirée, le commentaire reste.
  // (24 déc.) Et le seul mot `export` devant `export const questionPosee` (questions posées une fois) : la déclaration reste exécutée.
- const brut=extraire(app,'let _saveTimers = {}','// ── « ANNULER » PARTOUT'),code=brut.replace(/^export \{[\w\s,]+\};$/gm,'').replace(/^export (const|let|function) /gm,'$1 ');let travail,ecrit=0;
+ const brut=extraire(app,'let _saveTimers = {}','// ── « ANNULER » PARTOUT'),code=brut.replace(/^export \{[\w\s,]+\};/gm,'').replace(/^export (const|let|function) /gm,'$1 ');let travail,ecrit=0;
  assert.ok(code.length>brut.length-200&&!/^\s*export\b/m.test(code),'seules les lignes export ont été retirées');
  const c=vm.createContext({AUTH:auth(),readSession:()=>({user:{id:B}}),setTimeout:fn=>(travail=fn,1),clearTimeout(){},localStorage:{setItem(){ecrit++;}},SYNC_KEYS:[],window:{dispatchEvent(){},addEventListener(){}},document:{addEventListener(){},visibilityState:'visible'},CustomEvent:class{},cloudPush(){throw Error('Interdit');},fabriquerModifierCle,chargerPublie:()=>null,brancherLiens,noterEcritureLiens,synchroniserLiens,liensAEnvoyer,onCloudReady:()=>{},SUPABASE_URL:'https://base.test'});
  vm.runInContext(code+';globalThis.sauver=save;',c);c.sauver('vinted_sales',[{id:'vente-a'}]);travail();assert.equal(ecrit,0);
@@ -68,10 +69,12 @@ test('extension : l’upsert exige une session même si le schéma manque ; le c
  // (19 déc., train 2, ext. 5.706 `accordjetons`) l'upsert de `vinted_accounts` passe par la porte de SON accord : la VRAIE
  // porte (accordJetons, lignesSelonAccord) est chargée avec, sur un stockage sans réponse (« pas répondu » : aucun jeton ne part).
  const accord=source.includes('const ACCORD_JETONS')?extraire(source,'const ACCORD_JETONS','const CHOIX_COMPTES'):'';
- for(const session of [null,{user_id:A,access_token:'token-a'}]){
-  let appels=0;
-  const c=vm.createContext({authToken:async()=>session,isCloisonne:async()=>false,SUPABASE_URL:'https://base.test',SUPABASE_KEY:'anon',RE_LIGNE_CAPTURE:/^harvest_/,noterDiag(){},familleEcriture:()=>'',chrome:{storage:{local:{get:async()=>({}),set:async()=>{}}}},fetch:async(url,opts)=>{appels++;assert.equal(new URL(url).searchParams.get('on_conflict'),'owner,vinted_user_id');assert.equal(opts.headers.Authorization,'Bearer token-a');assert.equal(JSON.parse(opts.body)[0].owner,A);return {ok:true};}});
-  vm.runInContext(accord+code,c);assert.equal(await c.supabaseUpsert('vinted_accounts',[{vinted_user_id:'42',owner:B}],'vinted_user_id'),!!session);assert.equal(appels,session?1:0);
+ // (1er janv. 2027) Le paquet de la boutique (`PAQUET_BOUTIQUE`) : rien d'un compte ne part sans SON accord — la VRAIE porte est chargée avec.
+ const porte=extraire(source,'async function compteSansAccord(','async function comptesRefuses()');
+ for(const [paquet,choix] of [[false,null],[true,null],[true,'oui']]) for(const session of [null,{user_id:A,access_token:'token-a'}]){
+  let appels=0;const bloque=paquet&&choix!=='oui';   // pas d'accord ⇒ aucune requête, et l'appel rend « fait » (rien à renvoyer plus tard)
+  const c=vm.createContext({PAQUET_BOUTIQUE:paquet,choixCompte:async()=>choix,authToken:async()=>session,isCloisonne:async()=>false,SUPABASE_URL:'https://base.test',SUPABASE_KEY:'anon',RE_LIGNE_CAPTURE:/^harvest_/,noterDiag(){},familleEcriture:()=>'',chrome:{storage:{local:{get:async()=>({}),set:async()=>{}}}},fetch:async(url,opts)=>{appels++;assert.equal(new URL(url).searchParams.get('on_conflict'),'owner,vinted_user_id');assert.equal(opts.headers.Authorization,'Bearer token-a');assert.equal(JSON.parse(opts.body)[0].owner,A);return {ok:true};}});
+  vm.runInContext(porte+accord+code,c);assert.equal(await c.supabaseUpsert('vinted_accounts',[{vinted_user_id:'42',owner:B}],'vinted_user_id'),bloque||!!session);assert.equal(appels,!bloque&&session?1:0);
  }
 });
 test('eBay : aucun repli vers les jetons de l’installation, un owner du corps ne remplace pas la session',async()=>{

@@ -186,6 +186,8 @@ function sourceAppCode(racine) {
   // (2 déc., budget-demarrage) Une FONCTION partie dans un écran et appelée d'un geste (`const f = async (…) => (await
   // import('./ecrans/x.js')).f(…);`) : sa vraie déclaration est recollée à sa place, la ligne d'appel à la demande part.
   out = out.replace(/^const (\w+) = async \(([^)]*)\) => \(await import\('\.\/ecrans\/[^']+'\)\)\.\1\(\2\);\n/gm, '');
+  // (1er janv. 2027) Le même relais, protégé : hors ligne il rend un refus (`try { m = await import(…) } catch … return m.f(…)`).
+  out = out.replace(/^const (\w+) = async \(([^)]*)\) => \{ let m; try \{ m = await import\('\.\/ecrans\/[^']+'\); \} catch[^\n]*return m\.\1\(\2\); \};\n/gm, '');
   // Chaque balise `// ⟦→ ecrans/X.jsx #k⟧` reprend le morceau qui était là.
   // (Une balise peut voyager DANS un morceau parti plus tard vers un autre écran : on recommence
   // tant qu'une balise trouve son morceau.)

@@ -124,6 +124,10 @@ const SMTP = { RELANCES_SMTP_HOTE: 'smtp.exemple.test', RELANCES_SMTP_PORT: '465
     const migrPurge = migr.split('\n').filter((f) => f && /inactif|telecharger_tout|effacement_prevu|clients_partis/i.test(f + fs.readFileSync(path.join(__dirname, '..', f), 'utf8')));
     dit(!migrPurge.length, 'aucune migration ajoutée par la purge (rien à appliquer)', migrPurge.join(' '));
     dit(typeof mod.JOURS_GARDE === 'number' && mod.JOURS_GARDE === 183 && mod.JOURS_PREVENANCE === 30 && mod.DELAI_APRES_AVIS_JOURS === 30, '183 jours de garde, avis 30 jours avant, effacement au moins 30 jours après l’avis', [mod.JOURS_GARDE, mod.JOURS_PREVENANCE, mod.DELAI_APRES_AVIS_JOURS]);
+    // (1er janv. 2027) La page de confidentialité promettait encore 12 mois quand le code effaçait à 6 : la promesse suit le code.
+    { const page = require('fs').readFileSync(require('path').join(__dirname, '..', 'public/legal/confidentialite.html'), 'utf8');
+      const m = /<b>Abonnement terminé<\/b>[^\n]*?<b>(\d+) mois<\/b>/.exec(page), mois = Math.round(mod.JOURS_GARDE / 30.44);
+      dit(!!m && Number(m[1]) === mois, 'la page de confidentialité promet la même durée que le code (' + mois + ' mois)', m && m[1]); }
   });
 
   console.log('\n── (a) ACCES_OFFERT : aujourd’hui, rien n’est jamais effacé');
@@ -353,16 +357,16 @@ const SMTP = { RELANCES_SMTP_HOTE: 'smtp.exemple.test', RELANCES_SMTP_PORT: '465
   const groupe = (s) => s.split(',').map((t) => { const m = /^([a-z_>-]+)\.(not\.like|like|eq|gt)\.(.*)$/.exec(t); if (!m) throw new Error('groupe ' + t); return [m[1], m[2], m[3]]; });
   const servir = (u) => {
     const url = new URL(u), table = url.pathname.split('/').pop();
-    let l = (baseExport[table] || []).slice(); let select = null, order = null, limit = null;
+    let l = (baseExport[table] || []).slice(); let select = null, order = null, limit = null, offset = 0;
     for (const [k, v] of url.searchParams) {
-      if (k === 'select') { select = v; continue; } if (k === 'order') { order = v; continue; } if (k === 'limit') { limit = Number(v); continue; }
+      if (k === 'select') { select = v; continue; } if (k === 'order') { order = v; continue; } if (k === 'limit') { limit = Number(v); continue; } if (k === 'offset') { offset = Number(v); continue; }
       if (k === 'and') { const g = groupe(v.slice(1, -1)); l = l.filter((x) => g.every(([c, o, w]) => cond(x, c, o, w))); continue; }
       if (k === 'or') { const g = groupe(v.slice(1, -1)); l = l.filter((x) => g.some(([c, o, w]) => cond(x, c, o, w))); continue; }
       const m = /^(eq|gt|like|not\.like)\.(.*)$/.exec(v); if (!m) throw new Error('filtre ' + k + '=' + v);
       l = l.filter((x) => cond(x, k, m[1], m[2]));
     }
     if (order === 'id.asc') l.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    if (limit != null) l = l.slice(0, limit);
+    l = l.slice(offset, offset + Math.min(limit == null ? 1000 : limit, 1000));   // comme Supabase : 1 000 lignes au plus par réponse
     if (select) { const ch = select.split(',').map((s) => { const m = /^([a-z_]+):(.+)$/.exec(s); return m ? [m[1], m[2]] : [s, s]; }); l = l.map((x) => Object.fromEntries(ch.map(([n, c]) => [n, /^data->>/.test(c) ? valeur(x, c) : x[c] === undefined ? null : x[c]]))); }
     return l;
   };

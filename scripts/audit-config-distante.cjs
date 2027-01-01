@@ -187,16 +187,16 @@ async function lancer(src, { bavard = true } = {}) {
     await G.ctx.chargerConfig();
     dit(G.g('_config') === null && !connu(G, '/orders/api/v3/xx/orders'), 'A5 une configuration RANGÉE dont la signature ne tient plus ⇒ valeurs intégrées');
   }
-  // A6 — l'auto-diagnostic.
+  // A6 — l'auto-diagnostic.  (Identifiant long : « 98765 » se lisait dans l'heure elle-même, 1798765…, le 1er janv. vers 1 h 15.)
   {
     const F = fond();
-    for (let i = 0; i < 2; i++) await F.ctx.noterPanneLecture('commandes_sold', 404, 'https://www.vinted.fr/api/v2/my_orders?type=sold&page=1&user=98765');
+    for (let i = 0; i < 2; i++) await F.ctx.noterPanneLecture('commandes_sold', 404, 'https://www.vinted.fr/api/v2/my_orders?type=sold&page=1&user=40400404998');
     let l = F.ctx.pannesPourFiche(F.store.vrmPannesLecture);
     dit(Array.isArray(l) && l.length === 0, 'A6 deux échecs ⇒ rien de signalé', l);
-    await F.ctx.noterPanneLecture('commandes_sold', 404, 'https://www.vinted.fr/api/v2/my_orders?type=sold&page=2&user=98765');
+    await F.ctx.noterPanneLecture('commandes_sold', 404, 'https://www.vinted.fr/api/v2/my_orders?type=sold&page=2&user=40400404998');
     l = F.ctx.pannesPourFiche(F.store.vrmPannesLecture);
     dit(l.length === 1 && l[0].c === 'commandes_sold' && l[0].s === '404' && l[0].p === '/api/v2/my_orders' && l[0].n === 3, 'A6 la 3e fois en 24 h ⇒ signalée : clé, code, chemin', l);
-    dit(l.length === 1 && Object.keys(l[0]).sort().join(',') === 'at,c,d,n,p,s,v' && !/98765|sold&|user/.test(JSON.stringify(l)), 'A6 aucune valeur : ni paramètre, ni identifiant', l);
+    dit(l.length === 1 && Object.keys(l[0]).sort().join(',') === 'at,c,d,n,p,s,v' && !/40400404998|sold&|user/.test(JSON.stringify(l)), 'A6 aucune valeur : ni paramètre, ni identifiant', l);
     await F.ctx.noterPanneLecture('commandes_liste_sold', 404, '/escrow-orders/api/v2/escrow-orders/123456789/x');
     const p = F.ctx.cheminSansValeur('/escrow-orders/api/v2/escrow-orders/123456789/x');
     dit(p === '/escrow-orders/api/v2/escrow-orders/{n}/x', 'A6 un nombre dans le chemin devient « {n} »', p);

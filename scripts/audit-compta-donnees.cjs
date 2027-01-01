@@ -246,7 +246,7 @@ function stockageApp() {
     // Comme l'app : le français de l'app est posé (`ajouterSourceApp`, App.jsx) avant l'écran.
     const entree = path.join(dir, `entree${n}.jsx`);
     fs.writeFileSync(entree, `import { ajouterSourceApp } from ${JSON.stringify(path.join(R, 'src', 'i18n', 'index.js'))};\nimport fr from ${JSON.stringify(path.join(R, 'src', 'i18n', 'langues', 'fr.js'))};\najouterSourceApp(fr);\nexport * from ${JSON.stringify(path.join(R, 'src', 'FacturePro.jsx'))};\n`);
-    await esbuild.build({ entryPoints: [entree], bundle: true, format: 'esm', platform: 'node', outfile: out, loader: { '.css': 'empty', '.js': 'jsx' }, logLevel: 'silent', define: { 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true' } });
+    await esbuild.build({ entryPoints: [entree], bundle: true, format: 'esm', platform: 'node', outfile: out, loader: { '.css': 'empty', '.js': 'jsx', '.woff2': 'empty', '.sql': 'text' }, logLevel: 'silent', define: { 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true' } });
     return import('file://' + out);
   };
   if (!esbuild) dit(false, 'C0 esbuild se charge');

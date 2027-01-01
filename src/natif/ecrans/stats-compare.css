@@ -70,7 +70,7 @@
   .n-st2-tuile { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .n-st2-tuile-lib { font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .n-st2-tuile-v { font: 600 22px/1.15 var(--n-police, system-ui); color: var(--n-encre); font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; }
-  .n-st2-tuile-v[data-n-vide] { color: var(--n-encre-3); }
+  .n-st2-tuile-v[data-n-vide] { color: var(--n-encre-2); }
   .n-st2-tuile-note { font: var(--n-t-legende); color: var(--n-encre-2); min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
   /* ── les bâtons ── */

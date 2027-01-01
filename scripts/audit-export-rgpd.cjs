@@ -19,6 +19,8 @@
 //   R7 sans session : 401 ; un `owner` glissé dans l'adresse ne change rien ;
 //   R8 compte.json : ses comptes, son abonnement, son parrainage EN NOMBRES (pas
 //      l'identifiant des autres), ses signalements sans `de`, ses adresses prouvées ;
+//   R10 (31 déc.) la fausse base rend 1 000 lignes AU PLUS par réponse, comme Supabase (§4.5) : une liste plus longue
+//      (journal de l'agent, commandes, IA, messages, gains, filleuls) sort ENTIÈRE, sans doublon, une page ratée ⇒ incomplet ;
 //   R9 le zip se relit (CRC) ; l'écran branche l'export sans le fermer quand
 //      l'abonnement a pris fin ; la politique de confidentialité le dit.
 // Données inventées (le dépôt est public).
@@ -35,13 +37,15 @@ if (process.argv.includes('--prouve')) {
     'jeton des liens publics laissé (29 déc., revue api-sécurité)': [['api/_lib/export-rgpd.js', '|api_key|apiKey|token|jeton)$/i;', '|api_key|apiKey|token)$/i;']],
     'clé du widget laissée dans main (29 déc.)': [['api/_lib/export-rgpd.js', 'if (!CLE_SECRETE.test(k) && !CLE_SECRETE_LIGNE.test(k)) o[k]', 'if (!CLE_SECRETE.test(k)) o[k]']],
     'lourds en entier': [['api/_lib/export-rgpd.js', "&and=(${pas(SECRETS)},${pas(LOURDS)})", "&and=(${pas(SECRETS)})"]],
-    'PDF sautés (22 déc.)': [['api/_lib/export-rgpd.js', "const suite = lignes.length < 500 ? { p: 'pieces', a: '', m: 0 }", "const suite = lignes.length < 500 ? { p: 'compte', a: '', m: 0 }"]],
+    'PDF sautés (22 déc.)': [['api/_lib/export-rgpd.js', "const suite = lignes.length < 500 ? { p: pieces ? 'pieces' : 'compte', a: '', m: 0 }", "const suite = lignes.length < 500 ? { p: 'compte', a: '', m: 0 }"]],
     'PDF sans filtre owner (22 déc.)': [['api/_lib/export-rgpd.js', "app_data?${ou}&owner=eq.${o}&and=", "app_data?${ou}&and="], ['api/_lib/export-rgpd.js', "if (l.owner && l.owner !== utilisateur.id) return pasSu;", ""]],
     'PDF coupé sans reprise (22 déc.)': [['api/_lib/export-rgpd.js', "suite = { p: 'pieces', a: c.a, cur: l.id, m: depuis + MORCEAU }", "suite = { p: 'pieces', a: l.id, m: 0 }"]],
     'morceau trop grand': [['api/_lib/export-rgpd.js', 'export const MORCEAU = 1500000;', 'export const MORCEAU = 9000000;']],
     'lecture ratée = vide': [['api/_lib/export-rgpd.js', "    if (!r.ok) return null;\n    const j = await r.json();\n    return Array.isArray(j) ? j : null;", "    if (!r.ok) return [];\n    const j = await r.json();\n    return Array.isArray(j) ? j : [];"]],
-    'identité des filleuls': [['api/_lib/export-rgpd.js', "lire(url, service, `parrainages?parrain=eq.${o}&select=paye_le,credit_parrain_le`, fetcher)", "lire(url, service, `parrainages?parrain=eq.${o}&select=filleul,paye_le,credit_parrain_le`, fetcher)"], ['api/_lib/export-rgpd.js', "tes_filleuls: { inscrits: parrain.length,", "tes_filleuls: { liste: parrain, inscrits: parrain.length,"]],
+    'identité des filleuls': [['api/_lib/export-rgpd.js', "lireListe(url, service, `parrainages?parrain=eq.${o}&select=paye_le,credit_parrain_le&order=inscrit.asc,filleul.asc`, fetcher)", "lireListe(url, service, `parrainages?parrain=eq.${o}&select=filleul,paye_le,credit_parrain_le&order=inscrit.asc,filleul.asc`, fetcher)"], ['api/_lib/export-rgpd.js', "tes_filleuls: { inscrits: parrain.length,", "tes_filleuls: { liste: parrain, inscrits: parrain.length,"]],
     'assembleur qui ignore une page ratée': [['src/exportRgpd.js', "if (!j || j.ok !== true || !Array.isArray(j.morceaux)) return { ok: false, raison: 'page', pages };", "if (!j || j.ok !== true || !Array.isArray(j.morceaux)) return { ok: true, pages, fichiers: [...fichiers].map(([nom, texte]) => ({ nom, texte })) };"]],
+    'suite des longues listes oubliée (31 déc.)': [['api/_lib/export-rgpd.js', "const longue = [iaGen, agentJournal, agentCommandes, commuMessages].findIndex((l) => l.length >= PAGE_BASE);", 'const longue = -1;']],
+    'gains lus sur une seule page (31 déc.)': [['api/_lib/export-rgpd.js', 'lireListe(url, service, `parrainage_gains?', 'lire(url, service, `parrainage_gains?']],
   }, ['public']);
   return;
 }
@@ -117,9 +121,9 @@ function servir(u, h) {
   const url = new URL(u), table = url.pathname.split('/').pop();
   if (!String(h.apikey || '') === SERVICE) return { status: 401, body: [] };
   let l = (base[table] || []).slice();
-  let select = null, order = null, limit = null;
+  let select = null, order = null, limit = null, offset = 0;
   for (const [k, v] of url.searchParams) {
-    if (k === 'select') { select = v; continue; } if (k === 'order') { order = v; continue; } if (k === 'limit') { limit = Number(v); continue; }
+    if (k === 'select') { select = v; continue; } if (k === 'order') { order = v; continue; } if (k === 'limit') { limit = Number(v); continue; } if (k === 'offset') { offset = Number(v); continue; }
     if (k === 'and') { const g = groupe(v.slice(1, -1)); l = l.filter((x) => g.every(([c, o, w]) => cond(x, c, o, w))); continue; }
     if (k === 'or') { const g = groupe(v.slice(1, -1)); l = l.filter((x) => g.some(([c, o, w]) => cond(x, c, o, w))); continue; }
     const m = /^(not\.is|is|eq|gt|gte|like|not\.like)\.(.*)$/.exec(v);
@@ -127,7 +131,8 @@ function servir(u, h) {
     l = l.filter((x) => cond(x, k, m[1], m[2]));
   }
   if (order === 'id.asc') l.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  if (limit != null) l = l.slice(0, limit);
+  else if (order) { const cles = order.split(',').map((c) => c.split('.')[0]); l.sort((a, b) => { for (const c of cles) { const x = a[c], y = b[c]; if (x < y) return -1; if (x > y) return 1; } return 0; }); }
+  l = l.slice(offset, offset + Math.min(limit == null ? 1000 : limit, 1000));   // le plafond muet de Supabase : 1 000 lignes par réponse
   if (select) {
     const champs = select.split(',').map((s) => { const m = /^([a-z_]+):(.+)$/.exec(s); return m ? [m[1], m[2]] : [s, s]; });
     l = l.map((x) => Object.fromEntries(champs.map(([n, c]) => [n, /^data->>/.test(c) ? valeur(x, c) : x[c] === undefined ? null : x[c]])));
@@ -246,6 +251,33 @@ global.fetch = async (u, o = {}) => {
     dit(r3.code === 400, '  un curseur forgé : refusé', `HTTP ${r3.code}`);
     const r4 = await appeler(compte, { method: 'POST', query: { mode: 'mes-donnees' }, headers: { authorization: 'Bearer aa.bb.A' } });
     dit(r4.code === 405, '  lecture seule : POST refusé', `HTTP ${r4.code}`);
+  });
+  await essaie('R10', async () => {
+    const N = 2300, at = (i) => new Date(Date.UTC(2026, 0, 1) + Math.floor(i / 3) * 60000).toISOString();   // trois lignes par minute : l'ordre par date seul n'est pas stable
+    const serie = (f, n = N) => Array.from({ length: n }, (_, i) => f(i)).reverse();
+    base = reset();
+    base.vrm_agent_journal.push(...serie((i) => ({ owner: A, id: i, at: at(i), geste: 'message', resultat: 'ok', texte: `AAA-jl-${i}-` + 'x'.repeat(700) })));
+    base.vrm_agent_commandes.push(...serie((i) => ({ owner: A, plateforme: 'ebay', compte: 'aaa_ebay', commande: 'AAA-cd-' + String(i).padStart(5, '0') })));
+    base.vrm_communaute_messages.push(...serie((i) => ({ de: A, id: i, texte: `AAA-ms-${i}-`, envoye_le: at(i) })));
+    base.ia_generations.push(...serie((i) => ({ owner: A, generation: `AAA-ia-${i}-`, periode: '2026-01', sorte: 'annonce', cree: at(i) }), 1000));
+    base.parrainages.push(...serie((i) => ({ parrain: A, filleul: 'f' + String(i).padStart(6, '0'), inscrit: at(i) })));
+    base.parrainage_gains = serie((i) => ({ parrain: A, facture: 'in_' + String(i).padStart(6, '0'), filleul: 'f' + String(i).padStart(6, '0'), montant_centimes: 100, facture_centimes: 500, paye_le: at(i), mois: '2026-01', due_le: at(i) }));
+    reponses = [];
+    const r = await tirer('aa.bb.A');
+    const tout = (r.fichiers || []).map((f) => f.texte).join('\n');
+    const manque = (re, n = N) => { const v = (tout.match(re) || []); return `${new Set(v).size}/${n}${v.length !== new Set(v).size ? ' avec doublons' : ''}`; };
+    const vus = { journal: manque(/AAA-jl-\d+-/g), commandes: manque(/AAA-cd-\d+/g), messages: manque(/AAA-ms-\d+-/g) };
+    dit(r.ok === true && Object.values(vus).every((x) => x === `${N}/${N}`) && manque(/AAA-ia-\d+-/g, 1000) === '1000/1000', 'R10 · une liste de plus de 1 000 lignes sort entière, une fois chacune', JSON.stringify({ ...vus, ia: manque(/AAA-ia-\d+-/g, 1000) }));
+    const c = JSON.parse(r.fichiers.find((f) => /\/compte\.json$/.test(f.nom)).texte);
+    dit(c.parrainage.tes_filleuls.inscrits === N + 1 && c.parrainage.tes_gains.total_centimes === N * 100, '  filleuls et gains comptés jusqu’au bout', JSON.stringify([c.parrainage.tes_filleuls.inscrits, c.parrainage.tes_gains.total_centimes]));
+    dit(!/BBB|bbb_/.test(tout) && Math.max(...reponses) < 4.5e6, `  rien de B, chaque réponse sous 4,5 Mo (${(Math.max(...reponses) / 1e6).toFixed(2)} Mo)`);
+    const T = await import('file://' + path.join(R, 'src', 'toutTelecharger.js'));
+    const a = T.assemblerTout({ fichiers: r.fichiers.filter((f) => !/\/pieces\//.test(f.nom)) });
+    dit(a.ok && (JSON.stringify(a.fichier).match(/AAA-jl-\d+-/g) || []).length === N, '  « Tout télécharger » garde la suite aussi', a.raison);
+    const n0 = requetes.length; await tirer('aa.bb.A'); const n = requetes.length - n0;
+    panne = n; const r2 = await tirer('aa.bb.A'); panne = 0;
+    dit(r2.ok === false, '  la dernière page de la suite ratée : pas donné pour complet', JSON.stringify({ ok: r2.ok, raison: r2.raison }));
+    base = reset();
   });
   await essaie('R9', async () => {
     const z = zip.zipStocke(res.fichiers);
