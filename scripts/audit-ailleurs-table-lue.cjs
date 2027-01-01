@@ -97,7 +97,9 @@ else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); 
       if (n.type === 'VariableDeclarator' && n.init && n.init.type === 'CallExpression' && n.init.callee.type === 'Identifier' && n.init.callee.name === 'useTxnItemVer' && n.id.type === 'Identifier') nomsVer.add(n.id.name);
       if (n.type === 'CallExpression') {
         const c = n.callee; const nom = c.type === 'Identifier' ? c.name : (c.type === 'MemberExpression' && c.property ? c.property.name : '');
-        if (nom === 'useMemo' && n.arguments.length >= 2 && /\bventesAilleursDe\(/.test(s.slice(n.arguments[0].start, n.arguments[0].end))) memos.push({ ligne: n.loc.start.line, deps: n.arguments[1].type === 'ArrayExpression' ? n.arguments[1].elements.filter((e) => e && e.type === 'Identifier').map((e) => e.name) : [] });
+        // (1er janv.) `siOuvert(ouvert, [deps])` (src/siOuvert.js) : les mêmes dépendances, neutres tant que l'écran est fermé.
+        const _d = n.arguments[1]; const aDeps = _d && _d.type === 'CallExpression' && _d.callee.name === 'siOuvert' ? _d.arguments[1] : _d;
+        if (nom === 'useMemo' && n.arguments.length >= 2 && /\bventesAilleursDe\(/.test(s.slice(n.arguments[0].start, n.arguments[0].end))) memos.push({ ligne: n.loc.start.line, deps: aDeps.type === 'ArrayExpression' ? aDeps.elements.filter((e) => e && e.type === 'Identifier').map((e) => e.name) : [] });
       }
       for (const k of Object.keys(n)) { if (k === 'loc') continue; const v = n[k]; if (Array.isArray(v)) v.forEach(marche); else if (v && typeof v.type === 'string') marche(v); }
     })(a.program);
