@@ -1,39 +1,31 @@
-/* Le graphique d'Aujourd'hui (src/natif/GrapheSemaine.jsx). Bloc : 8 + 18 + 6 + 84 + 5 + 15 + 10 = 146 px (133 avant). Une teinte, deux forces ; la semaine passée est neutre. */
+/* Le dessin de la semaine (src/natif/GrapheSemaine.jsx). Bloc : 2 + 18 (la phrase du jour touché) + 2 + 86 + 4 + 15 + 6 = 133 px, comme avant lui. */
 @layer vrm-ordi {
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe.gs { margin: 8px 0 0 !important; height: 138px !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-val { position: static !important; display: block !important; height: 18px !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font: 600 13px/18px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important; font-variant-numeric: tabular-nums !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours { top: 5px !important; margin-top: 0 !important; height: 15px !important; font: 500 12px/15px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe.gs { margin: 2px 0 0 !important; height: 131px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-val { position: static !important; display: block !important; height: 18px !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font: 600 var(--gs-fs, 13px)/18px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important; font-variant-numeric: tabular-nums !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours { top: 4px !important; margin: 0 var(--gs-bord) !important; height: 15px !important; font: 500 12px/15px var(--n-police) !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span.is-choisi { color: var(--n-v3-encre, var(--n-encre)) !important; font-weight: 650 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span.is-avenir { opacity: .55 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .n-v4-point { background: none !important; box-shadow: none !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-trait { position: absolute !important; inset: 0 2px !important; width: auto !important; height: auto !important; margin: 0 !important; border-radius: 8px 8px 0 0 !important; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 6%, transparent) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-piste { position: absolute !important; inset: 0 auto 0 50% !important; width: var(--gs-l) !important; height: auto !important; margin: 0 0 0 calc(var(--gs-l) / -2) !important; border-radius: 13px !important; background: var(--gs-piste) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .is-choisi > .gs-piste { background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 15%, transparent) !important; }
 }
-.gs { --gs-auj: var(--vrm-vif); --gs-autre: #A9CBCB; --gs-passe: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 12%, transparent); }
-:root[data-theme="dark"] .gs { --gs-auj: #8FE3E8; --gs-autre: #2F7F88; }
-.gs-tete { display: flex; align-items: center; height: 18px; margin-bottom: 6px; white-space: nowrap; }
-.gs-legende { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); }
-.gs-teinte { width: 9px; height: 9px; border-radius: 3px; background: var(--gs-autre); }
-.gs-teinte.is-avant { margin-left: 8px; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 22%, transparent); }
-.gs-zone { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+/* --gs-bord : la première et la dernière colonne touchent les marges de l'écran (sept colonnes de 36 px, écarts égaux). */
+.gs { --gs-bord: min(0px, calc((252px - 100%) / 12)); --gs-l: min(36px, calc(100% - 5px)); --gs-piste: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 6%, transparent); --gs-auj: linear-gradient(#2F8F96, #1B6B72); --gs-auj-encre: #fff; --gs-lueur: #2F8F96; --gs-autre: linear-gradient(#B3DADC, #8FC4C8); --gs-autre-encre: #0B2A2D; }
+:root[data-theme="dark"] .gs { --gs-auj: linear-gradient(#C5F7F7, #55B4BA); --gs-auj-encre: #0B1213; --gs-lueur: #7CC9CE; --gs-autre: linear-gradient(#377F85, #1F5257); --gs-autre-encre: #fff; }
+.gs-tete { height: 18px; margin-bottom: 2px; }
+.gs-zone { margin: 0 var(--gs-bord); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .gs-jour { position: relative; min-width: 0; transition: opacity 140ms; }
-.gs-jour > :is(.gs-colonne, .gs-avant, .gs-base, .gs-passu) { position: absolute; bottom: 0; left: 50%; transform-origin: 50% 100%; }
-.gs-avant { width: 40px; margin-left: -20px; border-radius: 9px 9px 0 0; background: var(--gs-passe); }
-.gs-colonne { width: 26px; margin-left: -13px; border-radius: 7px 7px 0 0; background: var(--gs-autre); transition: height 260ms cubic-bezier(.2, 0, 0, 1); }
-.is-auj > .gs-colonne { background: var(--gs-auj); box-shadow: 0 0 18px color-mix(in srgb, var(--gs-auj) 38%, transparent); }
-.gs-colonne.is-zero { border-radius: 2px 2px 0 0; box-shadow: none; }
-.gs-base { width: 26px; margin-left: -13px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 14%, transparent); }
-.gs-passu { width: 10px; margin-left: -5px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 40%, transparent); }
-.gs-montant { position: absolute; left: -8px; right: -8px; text-align: center; font: 600 11px/14px var(--n-police); letter-spacing: -.01em; color: var(--n-v3-gris, var(--n-encre-2)); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
-.is-auj > .gs-montant { color: var(--n-v3-encre, var(--n-encre)); font-weight: 700; font-size: 12px; }
-.gs-avant ~ .gs-montant { color: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 78%, transparent); }
-.is-auj > .gs-avant ~ .gs-montant { color: var(--n-v3-encre, var(--n-encre)); }
-.gs-jour.is-pale { opacity: .42; }
-/* La variante : la semaine passée à gauche, cette semaine à droite. */
-.is-duo .gs-avant { width: 13px; margin-left: -15px; border-radius: 5px 5px 0 0; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 24%, transparent); }
-.is-duo .gs-colonne { width: 18px; margin-left: 0; border-radius: 6px 6px 0 0; }
-.is-duo .gs-colonne.is-zero { border-radius: 2px 2px 0 0; }
-.is-duo .gs-montant { left: -4px; right: -14px; }
-.is-entree :is(.gs-colonne, .gs-avant) { animation: gs-monte 380ms cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--r) * 28ms); }
+.gs-jour.is-pale { opacity: .45; }
+.gs-colonne { position: absolute; bottom: 0; left: 50%; width: var(--gs-l); margin-left: calc(var(--gs-l) / -2); border-radius: 13px; background: var(--gs-autre); transform-origin: 50% 100%; transition: height 260ms cubic-bezier(.2, 0, 0, 1); }
+.is-auj > .gs-colonne { background: var(--gs-auj); box-shadow: 0 0 16px color-mix(in srgb, var(--gs-lueur) 50%, transparent); }
+.gs-colonne.is-zero { width: 18px; margin-left: -9px; border-radius: 2px; box-shadow: none; }
+.gs-montant { position: absolute; left: -4px; right: -4px; text-align: center; font: 700 12.5px/14px var(--n-police); letter-spacing: -.01em; color: var(--n-v3-encre, var(--n-encre)); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.gs-montant.is-dedans { color: var(--gs-autre-encre); }
+.is-auj > .gs-montant.is-dedans { color: var(--gs-auj-encre); }
+.gs-montant.is-long { font-size: 11px; letter-spacing: -.03em; }
+.gs-montant[data-gs-passu] { color: var(--n-v3-gris, var(--n-encre-2)); }
+.gs-unite { font-size: 0; }
+.is-entree .gs-colonne { animation: gs-monte 380ms cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--r) * 28ms); }
 .is-entree .gs-montant { animation: gs-parait 200ms ease-out both; animation-delay: calc(var(--r) * 28ms + 260ms); }
 @keyframes gs-monte { from { transform: scaleY(0); } }
 @keyframes gs-parait { from { opacity: 0; } }

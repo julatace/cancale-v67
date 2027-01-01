@@ -245,8 +245,6 @@ export default {
   "v4.pm.zeroLu": "Solde lu chez Vinted",
   "v4.pm.zeroIlYa": {"one": "Solde lu il y a {n} j", "other": "Solde lu il y a {n} j"},
   "v4.courbe.auj": "aujourd’hui",
-  "v4.courbe.cette": "Cette semaine",
-  "v4.courbe.passee": "Semaine passée",
   "v4.courbe.jourPasse": "{v} la semaine passée",
   "v4.courbe.jourPasseCourt": "{v} sem. passée",
   "v4.courbe.semaine": "Vendu par jour, cette semaine, du lundi au dimanche",
