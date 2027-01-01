@@ -47,6 +47,15 @@ amené sur un écran blanc ». Puis, le scanner : « ça fait un petit carré, a
 - Les images décodées ne sont pas mesurées de façon fiable (le banc sert des photos de 800 × 1060 partout, le vrai site des tailles variées).
 - **Démarrage** : 211 lectures sur la copie réelle, 21 identiques ; 232 sur la base inventée, 49 identiques. Liste donnée au lot vitesse.
 
+## Trouvé en passant le banc sous WebKit (1er janv.)
+
+- **Des photos prises à la suite se perdaient** (12 touchers, 8 photos) : la liste était recopiée de l'état pendant un rendu, et un toucher rend
+  l'écran avant la photo qui vient d'arriver. La référence fait foi (Studio, Rafale, Atelier). Après : 12 sur 12 sous WebKit.
+- Les prises sont gardées en octets, plus en Blob : WebKit annule l'écriture d'un Blob en navigation privée (sonde hors de l'app).
+- Une prise dont le capteur et l'image de la caméra ratent est refaite sur la vidéo ; l'attente de la première image passe de 6 à 10 s (précaution).
+- Limite des bancs : leur WebKit ne rend plus d'image d'un 2e flux de canvas dans la même page, même hors de l'app. Rouvrir la caméra deux fois
+  n'est donc prouvé que sous Chromium. À essayer sur l'iPhone.
+
 ## Reste
 
 - À essayer sur l'iPhone de Julien : c'est la seule preuve qui manque.

@@ -387,7 +387,7 @@ jobs:
           BANCS_PARALLELE: '3'
           # (18 déc., B5) + parcours-iphone : la journée au doigt sur le VRAI design du téléphone. Pas en part Chromium bloquante :
           # en CI, 3 bancs à la fois, son P10 (visible < 1 s, strict) mesure 1,5 à 2,2 s — rapporté ici, jamais assoupli.
-        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit scanner-plein-ecran relier-colonnes feuille-intacte iphone-stabilite appareil-suite
+        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit scanner-plein-ecran relier-colonnes feuille-intacte iphone-stabilite appareil-suite@SCENES=AUHBE
 
   bancs-ebay:
     # (31 déc., v19-ebay — Julien : « ça me montre mon chiffre d'affaires Vinted alors que j'ai fait 0 € sur eBay ») eBay ne montre que de
