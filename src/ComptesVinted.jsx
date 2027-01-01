@@ -6,6 +6,7 @@
 //  Les offres : la lecture de Statistiques (`offresBrut`, lue quand la carte paraît),
 //  comptée par `statsOffres` sur les bornes de CE tableau. Rien n'est écrit en base.
 // ════════════════════════════════════════════════════════════════════════════
+import { nomSecable } from './nomSecable.jsx';   // (1er janv.) un pseudo long se lit en entier, replié à ses « _ »
 import React from 'react';
 import { tr, localeCourante } from './i18n/index.js';
 import { statsOffres } from './statsOffres.js';
@@ -76,7 +77,7 @@ export default function ComptesVinted({ vendu, manque = [], nonComptees = [], re
                 <tr key={l.uid} data-cv-compte={l.uid} data-cv-n={l.n == null ? '' : l.n} data-cv-eur={l.eur == null ? '' : String(Math.round(l.eur * 100))}
                   data-cv-prix={l.prix == null ? '' : String(Math.round(l.prix * 100))} data-cv-delai={l.delai == null ? '' : l.delai} data-cv-delai-raison={l.delaiRaison || undefined}
                   data-cv-offres={l.offres == null ? '' : l.offres} data-cv-offres-raison={l.offresRaison || undefined} data-cv-paslu={l.pasLu ? '1' : undefined}>
-                  <th scope="row" title={l.nom} data-cv-site={SITE_DE[l.site] || 'vinted'}><span className="vrm-cv-nom"><LogoSite site={SITE_DE[l.site] || 'vinted'} taille={14}/><span>{l.nom}</span></span></th>
+                  <th scope="row" title={l.nom} data-cv-site={SITE_DE[l.site] || 'vinted'}><span className="vrm-cv-nom"><LogoSite site={SITE_DE[l.site] || 'vinted'} taille={14}/><span>{nomSecable(l.nom)}</span></span></th>
                   {cell(H.ventes, l.n == null ? '—' : String(l.n))}
                   {cell(H.delai, jr(l.delai), l.delai != null ? { title: tr('stats.cv.delaiTitre', { n: l.nDelai }) } : undefined)}
                   {cell(H.prix, l.prix == null ? '—' : fmt(l.prix))}

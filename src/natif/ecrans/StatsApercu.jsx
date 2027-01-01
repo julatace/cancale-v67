@@ -16,6 +16,7 @@
 //  sélectionnés, annulés écartés, un lot compté une fois) ; les marques de `marquesVendues` (les mêmes ventes que « Ventes ») / `partsMarques` ; les pays de
 //  `lieuxVentes`. Pas su ⇒ « — » et sa raison ; un total partiel dit sa couverture ; un même nombre n'est écrit qu'une fois.
 // ════════════════════════════════════════════════════════════════════════════
+import { nomSecable } from '../../nomSecable.jsx';   // (1er janv.) un pseudo long se lit en entier, replié à ses « _ »
 import React from 'react';
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
 import { detailMarge } from './margeCouverture.js';
@@ -75,7 +76,7 @@ function Parts({ lignes, attrItem, valeurDe, attrs = {} }) {
       {P.map((x) => (
         <li key={x.cle} className="n-st2-part" {...attrItem(x)}>
           <span className="n-st2-part-tete">
-            <span className="n-st2-part-nom">{x.icone || null}<span translate={x.brut ? 'no' : undefined}>{x.nom}</span></span>
+            <span className="n-st2-part-nom">{x.icone || null}<span translate={x.brut ? 'no' : undefined}>{x.brut ? nomSecable(x.nom) : x.nom}</span></span>
             <span className="n-st2-part-d"><b>{valeurDe(x)}</b><span className="n-st2-part-pct">{x.pct} %</span></span>
           </span>
           <span className="n-st2-part-piste" aria-hidden="true"><span className="n-st2-part-barre" data-sa-largeur="" style={{ width: (total > 0 ? (x.v / total) * 100 : 0).toFixed(2) + '%' }}/></span>

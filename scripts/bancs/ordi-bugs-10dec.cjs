@@ -47,6 +47,7 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS || '';
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // (1er janv.) l'écran que voit Julien, pas le DOM d'avant le 17 nov.
 const VERIFS = String(process.env.VERIFS || 'N1,N2,S1,M1,V1,E1,A1,L1,P1,I1,C1,K1,X1,X2,D1,H1,R1,E2').split(',').filter(Boolean);
 // La base de 1 000 articles (3 comptes, 1 000 annonces, 1 000 ventes, 600 achats), inventée (`_base-volume.cjs`).
 function baseMille() {
@@ -94,7 +95,9 @@ function juger({ quoi }) {
   if (quoi === 'N1' || quoi === 'N2') {
     const PAL = [[11, 11, 13], [23, 23, 26], [32, 32, 36], [38, 38, 43], [42, 42, 48], [245, 245, 247], [0, 0, 0],
       // (31 déc., Julien : « les mêmes designs d'onglets que sur l'extension ») les trois surfaces du panneau : --ro-1, --ro-2, --ro-3 (src/natif/panneau/panneau.css)
-      [20, 20, 23], [28, 28, 31], [38, 38, 40]];
+      [20, 20, 23], [28, 28, 31], [38, 38, 40],
+      // le fond du plan des points relais (--apt-plan, carte-retraits-ordi.css) et le gris des barres des graphiques (--rg-gris, refonte-onglets.css)
+      [16, 17, 19], [107, 110, 118]];
     for (const el of document.querySelectorAll('body *')) {
       if (out.length > 10) break;
       if (!vis(el) || el.closest('img,canvas,video,svg')) continue;
@@ -153,7 +156,8 @@ function juger({ quoi }) {
     const t = document.querySelector('.n-laterale-tete'), r = document.querySelector('.n-laterale-tete .n-laterale-reduire'), col = document.querySelector('.n-laterale');
     if (!t || !r || !col) out.push('tête de la colonne latérale introuvable');
     else {
-      if (t.scrollWidth > t.clientWidth + 1) out.push(`la tête déborde (${t.scrollWidth} > ${t.clientWidth})`);
+      // (1er janv.) ce qui est DESSINÉ hors de la tête : la zone de toucher agrandie du « + » (un ::after à inset négatif) élargit scrollWidth sans rien peindre.
+      const bt = t.getBoundingClientRect(); for (const e of t.querySelectorAll('*')) { if (!vis(e) || (e.closest('svg') && e.tagName !== 'svg')) continue; const q = e.getBoundingClientRect(); if (q.right > bt.right + 1 || q.left < bt.left - 1) out.push(`la tête déborde : ${nom(e)} (${Math.round(q.right)} > ${Math.round(bt.right)})`); }
       const a = r.getBoundingClientRect(), b = col.getBoundingClientRect();
       if (a.right > b.right - 2) out.push(`« Réduire » coupé par le bord de la colonne (${Math.round(a.right)} > ${Math.round(b.right)})`);
     }

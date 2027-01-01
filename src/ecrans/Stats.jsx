@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { nomSecable } from '../nomSecable.jsx';   // (1er janv.) un pseudo long se lit en entier, replié à ses « _ »
 import { regrouperCachees } from '../plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés : fondus en « Autres sites »
 import { comptesHorsTotauxLus, CLES_HORS_TOTAUX } from '../rolesComptes.js';   // (12 déc., lot chiffres-alignes) la population des totaux
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov., phase 2)
@@ -1538,7 +1539,7 @@ function AnnulationsEtNotes({ b, panelOff, autres = null, sansNotes = false }) {
           {lignesA.map((g) => (
             <details key={g.cle} className="vrm-sv-annul-compte" data-sv-annul-compte={g.uid} data-sv-annul-site={SITE_A[g.plateforme]} data-n={g.n} data-annulees={g.annulees} data-retours={g.retours} data-taux={g.taux == null ? '' : g.taux}>
               <summary className="vrm-sv-annul-ligne">
-                <span className="vrm-sv-nom vrm-sv-annul-nom" title={g.compte || undefined}><LogoSite site={SITE_A[g.plateforme]}/><span>{g.compte}</span></span>
+                <span className="vrm-sv-nom vrm-sv-annul-nom vrm-sv-pseudo" title={g.compte || undefined}><LogoSite site={SITE_A[g.plateforme]}/><span>{nomSecable(g.compte)}</span></span>
                 <span className="vrm-sv-piste"><span style={{ width: `${g.taux ? Math.max(3, g.taux / maxT * 100) : 0}%` }}/></span>
                 <span className="vrm-sv-chiffre">{g.annulees}/{g.n} · {pctTxt(g.taux)}</span>
               </summary>
@@ -1579,7 +1580,7 @@ function AnnulationsEtNotes({ b, panelOff, autres = null, sansNotes = false }) {
         : (<div className="vrm-sv-lignes" data-sv-notes={N.etat}>
           {N.comptes.map((c) => (
             <div key={c.uid} className="vrm-sv-note-ligne" data-sv-notes-compte={c.uid} data-etat={c.etat} data-note={c.note == null ? '' : c.note} data-n={c.n == null ? '' : c.n} data-neg={c.neg == null ? '' : c.neg} data-vieux={c.vieux ? '1' : ''}>
-              <span className="vrm-sv-nom" title={c.nom || undefined}>{c.nom}</span>
+              <span className="vrm-sv-nom vrm-sv-pseudo" title={c.nom || undefined}>{nomSecable(c.nom)}</span>
               <span className="vrm-sv-chiffre vrm-sv-note-detail">{c.etat !== 'lu' ? tr('journee.lu') : <>{pl(c.n, 'avis', 'avis')}{c.neg > 0 ? tr('stats.negatifs', { n: String(c.neg) }) : ''}{c.neu > 0 ? tr('stats.neutres', { n: String(c.neu) }) : ''}{c.vieux && c.at ? tr('stats.lu2', { jour: String(jour(c.at)) }) : ''}</>}</span>
               <span className="vrm-display vrm-sv-note-val">{c.etat !== 'lu' ? '—' : note(c.note)}</span>
             </div>
@@ -2374,7 +2375,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
                   return comptes.length > 1 ? <p className="vrm-sv-note" data-sv-pas-conclu-compte="">{trj('stats.moinsVentesEgalite', { SEUIL_CONCLUSION: SEUIL_CONCLUSION })}</p> : null; })()}
                 {comptes.slice(0, 6).map((c) => (
                   <div key={c.k} className="vrm-sv-ligne-compte" data-sv-compte={c.k} data-n={c.n} data-mediane={c.mediane == null ? '' : c.mediane}>
-                    <span className="vrm-sv-nom" title={c.nom || undefined}>{c.nom}{c.site && c.site !== c.nom ? <span className="vrm-sv-site"> ({c.site})</span> : null}</span>
+                    <span className="vrm-sv-nom vrm-sv-pseudo" title={c.nom || undefined}>{nomSecable(c.nom)}{c.site && c.site !== c.nom ? <span className="vrm-sv-site"> ({c.site})</span> : null}</span>
                     <span className="vrm-sv-n">{pl(c.n, 'vente')}{(() => {
                       // Un site à plusieurs comptes (deux Leboncoin) n'a qu'un brut commun : rien n'est
                       // attribué à un compte qui ne le porte pas (aucune ligne plutôt qu'un faux).
