@@ -66,6 +66,7 @@ const api = (u, req) => {
     // Argent, côté eBay : le mois et l'année.
     await aller('/?tab=compta'); await pg.waitForTimeout(3000); await pg.waitForFunction((q) => [...document.querySelectorAll(q)].some((x) => x.getClientRects().length), '[data-arg-cote-choix="ebay"]', { timeout: 90000 }).catch(() => {}); await clic('[data-arg-cote-choix="ebay"]'); await pg.waitForTimeout(1500);
     const q4 = () => pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-q4-cle]')].filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-q4-cle'), x.getAttribute('data-q4-c')])));
+    await pg.waitForFunction(() => { const v = (k) => { const x = [...document.querySelectorAll(`[data-q4-cle="${k}"]`)].find((y) => y.getClientRects().length); return x && x.getAttribute('data-q4-c'); }; return v('vendu') && v('recu'); }, null, { timeout: 60000 }).catch(() => {});
     const Vm = vraiDe((ym) => ym === moisParis(T0)), m1 = await q4();
     ligne(`${W} Argent · eBay · Vendu du mois (après frais)`, m1.vendu ? m1.vendu / 100 : null, Vm.recu); ligne(`${W} Argent · eBay · Reçu du mois (après frais)`, m1.recu ? m1.recu / 100 : null, Vm.recu); await cap('argent');
     dit(!m1.attente && !m1.dispo, `${W} Argent · eBay · En attente et Disponible : pas lus, jamais 0`, m1);

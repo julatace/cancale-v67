@@ -57,7 +57,7 @@ const clic = (pg, sel) => pg.evaluate((s) => { const e = [...document.querySelec
 const montants = (pg) => pg.evaluate(() => {
   const z = [document.querySelector('.vrm-main'), ...document.querySelectorAll('[role="dialog"]')].filter(Boolean).map((x) => x.innerText || '').join('\n');
   const l = [...z.matchAll(/(\d{1,3}(?:[ \u202f\u00a0]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)[ \u202f\u00a0]*(k)?[ \u202f\u00a0]*€/gi)].map((m) => Number(m[1].replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')) * (m[2] ? 1000 : 1));
-  return { monte: !!document.querySelector('.vrm-main') && !document.querySelector('.vrm-attente-coque') && z.trim().length > 20, l, t: z.replace(/\s+/g, ' ').slice(0, 260), vinted: /ventes Vinted/i.test(z), objectif: !!document.querySelector('.vrm-main [data-objectif]'), q: location.search };
+  return { monte: !!document.querySelector('.vrm-main') && !document.querySelector('.vrm-attente-coque') && z.trim().length > 20, l, t: z.replace(/\s+/g, ' ').slice(0, 260), vinted: /ventes Vinted/i.test(z), objectif: [...document.querySelectorAll('.vrm-main [data-objectif]')].some((x) => x.getClientRects().length), q: location.search };
 });
 const PERMIS = new Set([0, 80, 62, 142, 71, 9.99, 19.99, 24.99]);   // rien · ses deux prix, leur somme, leur moyenne · les offres de VRM
 const cap = async (pg, nom) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
