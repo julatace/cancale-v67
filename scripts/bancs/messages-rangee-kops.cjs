@@ -185,7 +185,7 @@ function lireRangees() {
       await ctx.route(/images1\.vinted\.net\/t\/\d+\/f800\/photo/, (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#D9D4CC"/><path d="M14 62 Q30 40 52 46 L80 52 Q86 60 80 66 L18 68 Z" fill="#2B2B2E"/><rect x="14" y="66" width="68" height="6" rx="3" fill="#F4F4F5"/></svg>' }));
       const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
       await pg.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' });
-      await attendreQue(pg, () => document.querySelectorAll('[data-fils-tous] button[data-fil]').length >= 5 ? true : null);
+      await attendreQue(pg, () => document.querySelectorAll('[data-fils-tous] button[data-fil]').length >= 4 ? true : null);
       await attendreQue(pg, () => { const s = document.querySelector('[data-msg-statut]'); return !s || s.getAttribute('data-msg-statut') === 'ok' ? true : null; }, null, 20000);
       await attendreQue(pg, () => document.querySelector('[data-fil-article="photo"] img') ? true : null, null, 15000);
       await attendre(1500);
@@ -194,15 +194,17 @@ function lireRangees() {
       const par = Object.fromEntries(L.rows.map((r) => [r.fil, r]));
       const r1 = par[`vinted:${A}:${C1}`], r2 = par[`vinted:${A}:${C2}`], r3 = par[`vinted:${A}:${C3}`], rb = par[`vinted:${B}:${CB}`];
       const rl = L.rows.find((r) => /^leboncoin:/.test(r.fil));
-      dit(L.rows.length >= 5 && r1 && r2 && r3 && rb && rl, `${nom} : les cinq conversations sont là`, JSON.stringify(L.rows.map((r) => r.fil)));
-      if (!(r1 && r2 && r3 && rb && rl)) { await ctx.close(); continue; }
+      // (v25) Décision du 30 déc. (« rien de visuellement présent […] hormis le fait que ça arrive », src/plateformesVisibles.js) : Leboncoin fermé, son fil
+      // est GARDÉ dans la base mais jamais montré, propriétaire compris. Il est semé exprès : il ne doit pas sortir.
+      dit(L.rows.length === 4 && r1 && r2 && r3 && rb && !rl, `${nom} : les quatre conversations Vinted sont là, celle de Leboncoin (fermé) n'est pas montrée`, JSON.stringify(L.rows.map((r) => r.fil)));
+      if (!(r1 && r2 && r3 && rb)) { await ctx.close(); continue; }
       const geo = L.rows.filter((r) => !(r.av && r.art && r.mid && r.av.r <= r.mid.l + 1 && r.mid.r <= r.art.l + 1 && r.art.r <= r.row.r + 1));
       dit(!geo.length, `${nom} : chaque rangée = la personne à gauche, le texte, l'article en vignette à DROITE`, JSON.stringify(geo.map((r) => ({ f: r.fil, av: r.av, mid: r.mid, art: r.art }))));
       dit(r1.article === 'photo' && r1.artImg && r1.plaque === '124', `${nom} : l'article de Léa (par sa transaction) en vignette, son N°124 dessous`, JSON.stringify(r1));
-      dit([r2, r3, rb, rl].every((r) => r.article === 'aucune' && !r.plaque), `${nom} : sans article relié ⇒ le carré neutre, aucun N° deviné`, JSON.stringify([r2, r3, rb, rl].map((r) => [r.article, r.plaque])));
+      dit([r2, r3, rb].every((r) => r.article === 'aucune' && !r.plaque), `${nom} : sans article relié ⇒ le carré neutre, aucun N° deviné`, JSON.stringify([r2, r3, rb].map((r) => [r.article, r.plaque])));
       dit(r1.offreCoupee === false, `${nom} : l'offre de Léa se lit en entier (badge pas rogné)`, JSON.stringify(r1.offreCoupee));
-      dit(r1.tuile === 'avatar' && r2.tuile === 'initiale' && rl.tuile === 'site' && rl.logo, `${nom} : la personne (photo, sinon initiales) ; pas nommée (Leboncoin) ⇒ le logo du site`, JSON.stringify([r1.tuile, r2.tuile, rl.tuile, rl.logo]));
-      dit(/boutique_a/.test(r1.compte || '') && /boutique_a/.test(r3.compte || '') && /atelier_b/.test(rb.compte || '') && /Julie/.test(rl.compte || ''), `${nom} : l'étiquette du compte VRM concerné sur chaque rangée`, JSON.stringify([r1.compte, rb.compte, rl.compte]));
+      dit(r1.tuile === 'avatar' && r2.tuile === 'initiale' && r3.tuile === 'initiale', `${nom} : la personne (photo, sinon initiales)`, JSON.stringify([r1.tuile, r2.tuile, r3.tuile]));
+      dit(/boutique_a/.test(r1.compte || '') && /boutique_a/.test(r3.compte || '') && /atelier_b/.test(rb.compte || ''), `${nom} : l'étiquette du compte VRM concerné sur chaque rangée`, JSON.stringify([r1.compte, rb.compte]));
       // À l'ordinateur : pseudo · compte · heure sur UNE ligne. Au téléphone : pseudo · heure en haut (le pseudo garde sa place),
       // l'étiquette du compte en bas de la rangée, sous l'aperçu.
       if (!mobile) dit([r1, rb].every((r) => r.compteBx && r.nomBx && r.quandBx && Math.abs(r.compteBx.t - r.nomBx.t) < 12 && Math.abs(r.quandBx.t - r.nomBx.t) < 12 && r.compteBx.l >= r.nomBx.r - 1 && r.quandBx.l >= r.compteBx.r - 1),
