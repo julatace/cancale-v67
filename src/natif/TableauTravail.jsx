@@ -124,7 +124,8 @@ function poserFlottant(el) {
   const r = b.getBoundingClientRect(), W = document.documentElement.clientWidth, H = window.innerHeight, s = el.style;
   const bas = H - r.bottom - 14, haut = r.top - 14;
   s.maxHeight = ''; const h = el.scrollHeight + 12, dessous = h <= bas || bas >= haut;
-  s.left = 'auto'; s.right = Math.max(8, Math.min(W - r.right, W - el.offsetWidth - 8)) + 'px';
+  const zone = el.closest('.vrm-main'), bord = (zone ? Math.max(0, zone.getBoundingClientRect().left) : 0) + 8;   // jamais sur la colonne de gauche
+  s.left = 'auto'; s.right = Math.max(8, Math.min(W - r.right, W - el.offsetWidth - bord)) + 'px';
   s.top = dessous ? r.bottom + 6 + 'px' : 'auto'; s.bottom = dessous ? 'auto' : H - r.top + 6 + 'px';
   s.maxHeight = Math.max(120, dessous ? bas : haut) + 'px';
 }
