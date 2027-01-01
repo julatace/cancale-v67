@@ -14,40 +14,48 @@
 
 **Riepilogo** (letto dal pacchetto, `_locales/it/messages.json`, 100 caratteri su 132):
 <!-- resume -->
-Collega i tuoi account Vinted, Leboncoin, eBay e Vestiaire Collective a VRM: annunci, vendite, pacchi ed etichette.
+Collega i tuoi account Vinted ed eBay a VRM: annunci, vendite, pacchi ed etichette, dal tuo browser.
 <!-- /resume -->
 
 **Descrizione**:
 <!-- description -->
-VRM è lo strumento di gestione per i rivenditori dell'usato (https://vrm.center). Questa estensione collega l'app VRM ai tuoi account Vinted, dal tuo browser: niente più da ricopiare a mano.
+VRM aiuta chi rivende articoli di seconda mano a gestire la propria attività in un solo posto. L'estensione aggiunge un pannello su Vinted e salva annunci, vendite e pacchi nel tuo account VRM. Non devi più ricopiare nulla a mano.
 
-Per chi: i venditori dell'usato che gestiscono uno o più account su questi siti e vogliono vendite, pacchi e numeri in un unico posto.
+COSA VEDI
+• Le tue vendite e il tuo guadagno, calcolato con i tuoi prezzi di acquisto.
+• I tuoi annunci, con visualizzazioni, preferiti e il tuo numero di magazzino.
+• I tuoi messaggi, le tue offerte e gli acquirenti che hanno messo un articolo tra i preferiti.
+• I tuoi pacchi: dove sono, e i codici di ritiro di quelli che ti aspettano.
 
-Cosa fa per te
-• Salva nel tuo spazio VRM ciò che questi siti mostrano già sulla tua attività quando li apri: annunci, vendite, acquisti, messaggi, offerte, saldi, etichette di spedizione.
-• Recupera le etichette di spedizione delle tue vendite, pronte da stampare con il numero di magazzino dell'articolo.
-• Legge i codici di ritiro dei tuoi pacchi e il loro stato presso il corriere.
-• Con il tuo clic in VRM: ripubblicare o modificare un annuncio Vinted, abbassare o ripristinare un prezzo, nascondere o mostrare un annuncio, attivare la modalità vacanza, rispondere a un messaggio, accettare, rifiutare o fare un'offerta, generare un'etichetta di spedizione.
-• Solo se le attivi in VRM (spente di default): accettare le offerte Vinted sopra il prezzo minimo che hai fissato, rispondere alle offerte a scaglioni senza mai scendere sotto la tua soglia, abbassare un prezzo secondo la TUA regola dopo qualche giorno senza vendite, nascondere su Vinted un annuncio la cui vendita è provata su un altro sito, inviare il tuo messaggio a chi mette il tuo annuncio tra i preferiti.
-• Per alcune azioni (ripubblicare, compilare il modulo di un annuncio), clicca lei stessa nella pagina del sito, su tua richiesta e sotto i tuoi occhi. Mentre agisce per te sul sito, una schermata lo indica, con « Ferma tutto ».
-• Con l'IA, se il tuo piano la include e la chiedi o l'attivi: scrivere un annuncio, proporre una risposta, scrivere un messaggio ai preferiti. Prima l'IA integrata in Chrome, sul tuo dispositivo; altrimenti l'IA online di VRM, che invia a Google (API Gemini) la foto, l'annuncio o la conversazione interessata.
+COSA FAI, CON UN CLIC
+• Stampare le etichette di spedizione delle tue vendite, con il numero di magazzino dell'articolo.
+• Ripubblicare uno o più annunci, nell'ordine che scegli tu.
+• Modificare un annuncio, cambiare un prezzo, nascondere un articolo.
+• Rispondere a un messaggio, accettare, rifiutare o fare un'offerta.
+• Per eBay, se lo autorizzi: preparare un annuncio e recuperare l'etichetta di una vendita.
 
-Le sue protezioni
-• Agisce solo per l'account collegato nella scheda, mai per un altro.
-• Al massimo 50 azioni all'ora per account (impostazione predefinita), una richiesta alla volta; si ferma quando il sito chiede una pausa, e subito al primo controllo anti-robot.
-• Non legge mai la password dei tuoi account di rivendita né la tua cronologia di navigazione.
-• Ciò che legge va nel TUO account VRM; l'IA online, solo se la usi, invia a Google l'estratto utile. Niente viene venduto, niente serve alla pubblicità.
+COSA PUÒ FUNZIONARE DA SOLO, SE LO ATTIVI
+All'inizio è tutto spento. Puoi far accettare le offerte sopra il tuo prezzo minimo, o abbassare un prezzo secondo la tua regola. Nessun messaggio parte senza che tu abbia visto il testo e il destinatario.
 
-Vinted ed eBay sono aperti a tutti; Leboncoin e Vestiaire Collective arriveranno presto. Serve un account VRM (vrm.center); un piano gratuito permette di usare l'estensione su un account Vinted, e i piani a pagamento, cosa includono e i loro prezzi sono su https://vrm.center/tarifs; per ora l'app VRM è in francese. Cosa legge e invia l'estensione: https://vrm.center/legal/extension.html
+DECIDI SEMPRE TU
+• VRM agisce solo per l'account aperto nella scheda.
+• Al massimo 50 azioni all'ora, salvo che tu cambi questa impostazione. Una richiesta di verifica del sito ferma tutto.
+• Mentre lavora sulla pagina, una schermata lo dice, con un pulsante per fermare tutto.
 
-Le condizioni di Vinted non consentono strumenti esterni senza il suo accordo: Vinted può limitare o sospendere un account. Attivi tu gli automatismi e accetti questo rischio.
+I TUOI DATI
+L'estensione non legge né la password dei tuoi account di vendita né la tua cronologia di navigazione. Quello che legge va nel tuo account VRM. Nulla viene venduto, nulla serve alla pubblicità. Se usi l'IA online, l'annuncio o la conversazione interessata viene inviata a Google per preparare il testo. Dettagli: https://vrm.center/legal/extension.html
 
-VRM è uno strumento indipendente, né affiliato né approvato da Vinted, eBay, Leboncoin o Vestiaire Collective.
+PRIMA DI INSTALLARE
+• Serve un account VRM. C'è un piano gratuito, con dei limiti; i piani a pagamento e i prezzi sono su https://vrm.center/tarifs
+• L'estensione è in italiano; l'app web VRM per ora è in francese.
+• Le condizioni di Vinted non consentono strumenti esterni senza il suo accordo: il sito può limitare o sospendere un account.
+• Leboncoin e Vestiaire Collective: in arrivo.
+
+VRM è uno strumento indipendente. Non è affiliato a Vinted o eBay, né approvato da loro.
 <!-- /description -->
 
 **Categoria**: Produttività → **Strumenti** (oppure *Flusso di lavoro e pianificazione*). Mai « Shopping ».
-**Immagini** (in `docs/web-store/images/`, dati inventati): `icone-128.png`; schermate `it-capture-1-journee.png` …
-`it-capture-5-extension.png` (1280 × 800); `it-tuile-440x280.png`; `it-tuile-1400x560.png`.
+**Immagini** (in `docs/web-store/images/`, dati inventati): `icone-128.png`; schermate, in questo ordine: `it/capture-1-accueil.png`, `it/capture-2-ventes.png`, `it/capture-3-annonces.png`, `it/capture-4-republication.png`, `it/capture-5-acheteurs.png` (1280 × 800). I riquadri sono comuni a tutte le lingue: `tuile-440x280.png`, `bandeau-1400x560.png`.
 
 ---
 
