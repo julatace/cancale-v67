@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'annonce-gros-plans': {
+    en: ['Photos: close-ups stay untouched', 'The white background only applies to the whole item.'],
+    es: ['Fotos: los primeros planos quedan intactos', 'El fondo blanco solo se aplica al artículo entero.'],
+    it: ['Foto: i primi piani restano intatti', 'Lo sfondo bianco si applica solo all’articolo intero.'],
+    de: ['Fotos: Nahaufnahmen bleiben unverändert', 'Der weiße Hintergrund gilt nur für den ganzen Artikel.'],
+  },
   'inventaire-sans-reseau': {
     en: ['Offline stock count: sent when back online', 'Count in the garage; VRM sends it once you reconnect.'],
     es: ['Inventario sin red: se envía al volver', 'Cuenta en el garaje; VRM lo envía al recuperar la red.'],
