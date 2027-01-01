@@ -135,7 +135,7 @@ async function capturer(nav, e, theme) {
   // (1er déc., accueil-public) Une HORLOGE FIXE (milieu de mois) : les données d'exemple sont datées depuis
   // « maintenant » ; un 1er du mois laissait Argent presque vide (« rien à compter »). Mêmes données
   // inventées, seulement un autre jour. HORLOGE=non : l'heure réelle ; HORLOGE=2026-11-20T09:00:00+01:00 : une autre.
-  if (process.env.HORLOGE !== 'non') await ctx.clock.setFixedTime(new Date(process.env.HORLOGE || e.horloge || HORLOGE_DEFAUT));
+  if (process.env.HORLOGE !== 'non') await ctx.clock.install({ time: new Date(process.env.HORLOGE || e.horloge || HORLOGE_DEFAUT) });
   const pg = await ctx.newPage();
   const erreurs = [];
   pg.on('pageerror', (x) => erreurs.push(String(x.message || x).slice(0, 200)));

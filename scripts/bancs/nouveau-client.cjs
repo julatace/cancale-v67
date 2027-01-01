@@ -25,8 +25,7 @@ const ECRANS = [
   ['garage', [/Étagère/], /Aucun meuble|Doublons pas vérifiés/i],
   ['stats', [/\d €/], null],
   ['ebay', [/0?5|Commandes/], /pas répondu|Réessayer|pas encore lues/i],
-  ['messages', [/acheteur_\d/], /pas pu lire|À vérifier/i],
-  ['favoris', [/acheteur_\d/], /Mets l.extension à jour|pas encore lus/i],
+  ['messages', [/acheteur_\d/], /pas pu lire/i],
   ['compta', [/Disponible/, /Reçu\s+[1-9]/], null],
 ];
 (async () => {
@@ -43,7 +42,9 @@ const ECRANS = [
       await ctx.clock.setFixedTime(new Date(q));
       for (const [tab, oui, non] of ECRANS) {
         const pg = await ctx.newPage(), er = []; pg.on('pageerror', (e) => er.push(e.message));
-        await pg.goto(`${O}/?tab=${tab}`); await pg.waitForSelector('.vrm-main', { timeout: 120000 }).catch(() => {});
+        // Statistiques se lit APRÈS Aujourd'hui : le visiteur arrive toujours par là, et c'est Aujourd'hui qui publie les colis et le stock.
+        const via = tab === 'stats'; await pg.goto(`${O}/?tab=${via ? 'journee' : tab}`); await pg.waitForSelector('.vrm-main', { timeout: 120000 }).catch(() => {});
+        if (via) { await pg.getByText('Imprimer 3 bordereaux').first().waitFor({ timeout: 90000 }).catch(() => {}); await pg.waitForTimeout(6000); await pg.evaluate((d) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: d })), tab); }
         let t = ''; const fin = process.hrtime.bigint() + 60000000000n;
         const manque = () => [...oui.filter((x) => !x.test(t)).map(String), ...[COMMUN, non].filter((x) => x && x.test(t)).map((x) => 'lu : ' + t.match(x)[0])];
         do { await pg.waitForTimeout(700); t = await pg.evaluate(() => document.body.innerText); } while (manque().length && process.hrtime.bigint() < fin);

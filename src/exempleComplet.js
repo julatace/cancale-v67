@@ -164,6 +164,7 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
     { id: 'panel_colis_relais', data: { [txEnCours[0]]: { code: 'K48291', lieu: LIEU_EXEMPLE.join(', ') + ', France', transporteur: 'mondialrelay', at: iso(jour(1, 11)) } } },
     { ...colis, data: { ...colis.data, receivedAt: iso(jour(1, 9)), arriveLe: iso(jour(1, 9)), dateLimite: iso(minuit(-5)) } },
     { id: 'ext_appareil_e0e0e0e0e0e0e0e0', data: { get atMs() { return Date.now() - 20000; }, get ver() { return globalThis.__vrmExtAttendue || ''; }, get code() { return globalThis.__vrmExtAttendue || ''; }, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, flux: {}, vus: { vinted: { get [U1]() { return Date.now() - 60000; }, get [U2]() { return Date.now() - 60000; } } } } },
+    { id: 'presence_e0e0e0e0e0e0e0e0', data: { get atMs() { return Date.now() - 20000; }, get ver() { return globalThis.__vrmExtAttendue || ''; }, appareil: { nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'vinted', id: U1, nom: LOGIN[U1] }, { site: 'vinted', id: U2, nom: LOGIN[U2] }] } },
     { id: 'panel_comptes_etat', data: { comptes: { [U1]: { etat: 'actif', at: lu }, [U2]: { etat: 'actif', at: lu } } } },
     // Le conseil « déclaration URSSAF » est déjà dit ce jour : il ne tombe pas sur le premier écran du visiteur (Argent le montre).
     { id: 'vrm_robot_conseils', data: { v: 1, rev: 1, ecartes: { urssaf: { f: '', at: now } } } },
