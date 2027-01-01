@@ -20,6 +20,7 @@ const NOMS = { fr: 'Français', en: 'Anglais', es: 'Espagnol', it: 'Italien', de
 // Les captures (un dossier par langue) et les tuiles, communes à toutes : Google ne traduit pas les tuiles.
 const CAPTURES = ['capture-1-accueil', 'capture-2-ventes', 'capture-3-annonces', 'capture-4-republication', 'capture-5-acheteurs'];
 const TUILE = 'tuile-440x280.png', BANDEAU = 'bandeau-1400x560.png';
+const ANCIEN_PAQUET = '5.823.3';   // sans la coupure des messages automatiques ni l'accord d'avant collecte : à ne jamais déposer
 const VERSION = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'manifest.json'), 'utf8')).version;
 
 const lireFiche = (l) => fs.readFileSync(path.join(DOSSIER, `fiche-${l}.md`), 'utf8');
@@ -76,11 +77,16 @@ function fabriquer({ fiches } = {}) {
     '**Si Google t\'affiche autre chose que ce qui est écrit ici, arrête-toi et envoie une capture à Claude.** Les noms des',
     'boutons peuvent changer un peu (le nom anglais est entre parenthèses).',
     '',
+    `> ## ⛔ Ne dépose jamais l'ancien paquet ${ANCIEN_PAQUET}`,
+    '> Dépose **seulement le fichier que Claude te donne** pour ce dépôt. L\'ancien n\'a pas les protections demandées par Google.',
+    ...(VERSION === ANCIEN_PAQUET ? ['>', '> **Ce guide n\'est pas encore prêt : le nouveau paquet n\'est pas fait.** Attends le message de Claude.'] : []),
+    '',
     '**Aie sous la main :**',
     '',
+    '- le **nouveau paquet** donné par Claude ;',
     '- une carte bancaire, pour les **5 $** de Google (une seule fois) ;',
     '- ton compte Google avec la **validation en deux étapes** activée : https://myaccount.google.com/security ;',
-    '- l\'e-mail et le mot de passe du **compte de test** (étape 1) ;',
+    '- **deux comptes de démonstration** pour l\'examinateur : un compte VRM et un compte Vinted (étape 1) ;',
     '- ton adresse professionnelle et ton téléphone.',
     '',
     '---',
@@ -88,16 +94,21 @@ function fabriquer({ fiches } = {}) {
     '## 1. Prépare tes affaires (5 min)',
     '',
     `- [ ] Claude t'a confirmé que la version **${VERSION}** est en ligne.`,
-    '- [ ] Télécharge **https://vrm.center/VRM-extension-webstore.zip**. Ne l\'ouvre pas. (Jamais `VRM-extension.zip` : Google le refuse.)',
+    '- [ ] Enregistre le paquet `VRM-extension-webstore.zip` que Claude t\'a donné. Ne l\'ouvre pas. (Jamais `VRM-extension.zip` : Google le refuse.)',
     '- [ ] Ouvre **https://vrm.center/legal/extension.html** : ton nom et ton e-mail y sont, et rien n\'est « à compléter ».',
     '- [ ] Télécharge les images :',
     `  - ${image('icone-128.png')} · ${image(TUILE)} · ${image(BANDEAU)}`,
     ...LANGUES.map((l) => `  - ${NOMS[l]} : ${CAPTURES.map((c) => image(`${l}/${c}.png`)).join(' · ')}`),
     '  - Range chaque langue dans son dossier : les noms sont les mêmes d\'une langue à l\'autre.',
     '',
-    '**Le compte de test pour Google.** Sur https://vrm.center, crée un compte avec une adresse à toi réservée à ça et un mot',
-    'de passe neuf. Confirme l\'e-mail. N\'y relie aucun de tes vrais comptes. N\'active pas la double vérification dessus.',
-    'Garde le mot de passe pour toi : tu le taperas seulement chez Google, jamais dans une conversation ni dans un fichier du projet.',
+    '**Les deux comptes de démonstration.** Sans eux, l\'examinateur ne voit que l\'écran de connexion et peut refuser.',
+    '',
+    '1. **Un compte VRM** : crée-le sur https://vrm.center avec une adresse à toi réservée à ça et un mot de passe neuf. Confirme l\'e-mail.',
+    '   N\'y relie aucun de tes vrais comptes. N\'active pas la double vérification dessus.',
+    '2. **Un compte Vinted** : pas un de tes comptes de vente, puisque tu donnes son mot de passe. Mets-y deux ou trois annonces, sinon',
+    '   tout paraît vide. Vinted peut demander un code par e-mail ou SMS à l\'examinateur : surveille cette adresse pendant l\'examen.',
+    '',
+    'Garde ces mots de passe pour toi : tu les taperas seulement chez Google, jamais dans une conversation ni dans un fichier du projet.',
     '',
     '## 2. Écran « Compte » (Account)',
     '',
@@ -120,7 +131,7 @@ function fabriquer({ fiches } = {}) {
     '## 3. Écran « Nouvel élément » (New item)',
     '',
     '1. **+ Nouvel élément** → choisis `VRM-extension-webstore.zip` → **Importer**.',
-    `2. Vérifie : **${nom.fr}**, version **${VERSION}**. Un message rouge ? Arrête-toi et copie-le à Claude.`,
+    `2. Vérifie : **${nom.fr}**, version **${VERSION === ANCIEN_PAQUET ? 'celle que Claude t\'a donnée' : VERSION}**. Si c\'est écrit ${ANCIEN_PAQUET}, ce n\'est pas le bon fichier : supprime l\'élément. Un message rouge ? Arrête-toi et copie-le à Claude.`,
     '',
     '## 4. Écran « Fiche » (Store listing)',
     '',
@@ -172,9 +183,9 @@ function fabriquer({ fiches } = {}) {
     '',
     '### Données utilisées (Data usage)',
     '',
-    '| case | coche ? |',
-    '|---|---|',
-    ...donnees.map(([cat, coche]) => `| ${cat} | ${/✅/.test(coche) ? '**oui** ✅' : 'non ❌'} |`),
+    '| case | coche ? | pourquoi |',
+    '|---|---|---|',
+    ...donnees.map(([cat, coche, quoi]) => `| ${cat} | ${/✅/.test(coche) ? '**oui** ✅' : 'non ❌'} | ${quoi} |`),
     '',
     'Si une case dit « Je ne collecte aucune donnée » : **ne la coche pas**.',
     'Si la case « Autres données utilisateur » (Other user data) demande une explication, colle :');
@@ -187,8 +198,8 @@ function fabriquer({ fiches } = {}) {
     '',
     '## 6. Écran « Instructions de test » (Test instructions)',
     '',
-    '- Identifiant : l\'e-mail du compte de test. Mot de passe : **tape-le toi-même ici**.',
-    '- Instructions :');
+    '- Identifiant et mot de passe : ceux du **compte VRM** de démonstration. Tape-les toi-même.',
+    '- Instructions : colle le cadre, puis ajoute dessous, à la main, une ligne `Vinted demo account:` avec l\'e-mail et le mot de passe du **compte Vinted** de démonstration.');
   cadre(test);
   p('→ **Enregistrer le brouillon**.',
     '',
@@ -239,7 +250,7 @@ function fabriquer({ fiches } = {}) {
   return out.join('\n');
 }
 
-module.exports = { fabriquer, SORTIE, taillePng, bloc, tableau, LANGUES, CAPTURES, TUILE, BANDEAU };
+module.exports = { ANCIEN_PAQUET, fabriquer, SORTIE, taillePng, bloc, tableau, LANGUES, CAPTURES, TUILE, BANDEAU };
 if (require.main === module) {
   const page = fabriquer();
   if (process.argv.includes('--verifier')) {
