@@ -5497,7 +5497,7 @@ function MonAbonnement() {
     return (<>
       <div data-abonnement="expire" data-abonnement-etat="expire" data-lecture-seule={et.lectureSeule ? '' : undefined}>
         {noteRetour}
-        <Tete etat={tr('ab29.expire.etat')} titre={tr(et.impaye ? 'ab29.expire.impaye' : 'ab29.expire.fin')}
+        <Tete etat={tr('ab29.expire.etat')} titre={tr(et.impaye ? 'ab29.expire.impaye' : et.essaiFini ? 'ab29.essaiFini.titre' : 'ab29.expire.fin')}
           phrase={et.effacement ? tr('purge.phrase') : tr('ab29.expire.' + (e.lecture === true ? 'apercu' : 'intact') + (et.impaye ? 'Carte' : portePaiementFerme ? 'Reprendre' : 'ReprendreSans'))}>
           {et.impaye
             ? <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={() => agir('portail')}>{occupe ? tr('ab29.ouverture') : tr('ab29.majCarte')}</Bouton></div>

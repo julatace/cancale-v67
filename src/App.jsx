@@ -21303,11 +21303,11 @@ function ApercuSansAbonnement({ tab, setTab }) {
   };
   return createPortal(<React.Suspense fallback={null}>
     <ProposerOffre key={signe} raison="apercu" cible={e.nouveau ? 'pro' : cibleReprise} className="po-flottante" devant
-      titre={tr(e.nouveau ? 'ab29.apercu.nouveau.titre' : e.impaye ? 'ab29.expire.impaye' : 'ab29.expire.fin')}
+      titre={tr(e.nouveau ? 'ab29.apercu.nouveau.titre' : e.impaye ? 'ab29.expire.impaye' : e.essaiFini ? 'ab29.essaiFini.titre' : 'ab29.expire.fin')}
       titreAttrs={{ id: 'vrm-apercu-titre', 'data-apercu-nouveau': e.nouveau ? '' : undefined }}
-      phrase={!e.nouveau && e.effacement ? tr('purge.phrase') : tr(e.nouveau ? 'ab29.apercu.nouveau.phrase' : e.impaye ? 'ab29.apercu.impaye.phrase' : 'ab29.apercu.fin.phrase')}
+      phrase={!e.nouveau && e.effacement ? tr('purge.phrase') : tr(e.nouveau ? 'ab29.apercu.nouveau.phrase' : e.impaye ? 'ab29.apercu.impaye.phrase' : e.essaiFini ? 'ab29.essaiFini.phrase' : 'ab29.apercu.fin.phrase')}
       attrs={attrsCarte}
-      action={{ libelle: tr(occupe ? 'ab29.ouverture' : e.nouveau ? 'ab29.apercu.voirOffre' : e.impaye ? 'ab29.majCarte' : 'ab29.reprendre'), onClick: reprendre, disabled: occupe, attrs: { 'data-apercu-reprendre': '' } }}
+      action={{ libelle: tr(occupe ? 'ab29.ouverture' : e.nouveau || e.essaiFini ? 'ab29.apercu.voirOffre' : e.impaye ? 'ab29.majCarte' : 'ab29.reprendre'), onClick: reprendre, disabled: occupe, attrs: { 'data-apercu-reprendre': '' } }}
       pied={ap.raison === 'ancien' || e.effacement ? <>
         {/* (30 déc.) la date d'effacement, rendue par le serveur seulement quand elle tiendra */}
         <React.Suspense fallback={null}><EffacementPrevu effacement={e.effacement} telecharger={toutTelechargerIci}/></React.Suspense>
