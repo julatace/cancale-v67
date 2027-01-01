@@ -154,6 +154,10 @@ const mesurer = (pg) => pg.evaluate((F) => {
         const pr = [...f.querySelectorAll('[data-epn-premiere="1"] .n-rangee-corps')]; return { bas: Math.round(r.bottom), haut: innerHeight, dessus: !!e && b.contains(e), ronds: pr.filter((x) => { const s = getComputedStyle(x, '::before'); return s.width === '20px' && s.borderTopStyle === 'solid'; }).length, rangs: pr.length,
           bandes: [...f.querySelectorAll('.n-groupe .n-rangee-corps')].filter((x) => !/rgba\(.*, 0\)|transparent/.test(getComputedStyle(x).backgroundColor)).length }; }, F);
       dit(h.dessus && h.bas <= h.haut, `${nom} · H. « Publier sur eBay » est sous le pouce dès l'ouverture`, JSON.stringify(h));
+      // … et elle touche le bas de la fenêtre : rien du formulaire ne repasse SOUS la barre collée.
+      const sous = await pg.evaluate((F) => { const f = document.querySelector(F), fin = f.querySelector('.ebf-fin'), r = fin.getBoundingClientRect(); let p = fin.parentElement; const an = []; while (p) { const c = getComputedStyle(p); if (/auto|scroll/.test(c.overflowY)) an.push(p.className.toString().slice(0, 40) + ' pb=' + c.paddingBottom + ' b=' + Math.round(p.getBoundingClientRect().bottom)); p = p.parentElement; }
+        const vus = []; for (let y = Math.round(r.bottom) + 4; y < innerHeight; y += 8) { const e = document.elementFromPoint(r.left + 40, y); if (e && f.contains(e) && !fin.contains(e)) vus.push(y); } return { bas: Math.round(r.bottom), haut: innerHeight, vus: vus.length, an }; }, F);
+      dit(!sous.vus, `${nom} · H. rien du formulaire ne passe sous la barre « Publier »`, JSON.stringify(sous));
       dit(h.rangs === 4 && h.ronds === 4 && !h.bandes, `${nom} · H. le choix du prix se lit comme un choix, sans bande pleine`, JSON.stringify(h));
       await captures(pg, nom, W);
       // E. Un champ tapé n'est jamais réécrit (une nouvelle lecture d'eBay, « Compléter »).
