@@ -19,7 +19,7 @@ const VENTES = [
   { qui: UID, prix: 110.15, vendu: T('2027-01-04T10:00:00Z'), verse: T('2027-01-11T10:00:00Z'), achat: 50 },
   { qui: UID, prix: 21.25, vendu: T('2027-01-31T22:50:00Z'), verse: null, achat: 8 },                          // vendue le 31 janv. 23 h 50
 ];
-function monde({ muet = false, maintenant = Date.now() } = {}) {
+function monde({ muet = false, sansType = false, maintenant = Date.now() } = {}) {
   const V = VENTES.filter((v) => v.vendu <= maintenant).map((v) => ({ ...v, frais: 0, verse: v.verse != null && v.verse <= maintenant ? v.verse : null }));
   const b = deVentes(V, { main: { vinted_urssaf_freq: 'mensuel', vinted_regime: 'micro', vinted_urssaf_taux: 12.3, vinted_urssaf_taux_at: '2026-12-01T10:00:00.000Z' } });
   const D = b.main[0].data, frais = new Date(maintenant - 120000).toISOString();
@@ -35,12 +35,17 @@ function monde({ muet = false, maintenant = Date.now() } = {}) {
     Object.assign(p.data.payload.user, { id: Number(uid), login, business: pro, business_account: pro ? { id: 9 } : null, business_account_id: pro ? 9 : null }); return p; };
   const login = modele.data.payload.user.login; b.rows = b.rows.filter((r) => r !== modele);
   b.rows.push(profil(UID, login, false), profil(PRO, 'atelier_pro', true));
-  for (const uid of [PRO]) b.rows.push({ id: `harvest_${uid}_listings`, data: { capturedAt: frais, nItems: 0, payload: { items: [], pagination: { total_entries: 0 } } } }, { id: `harvest_${uid}_enligne`, data: { capturedAt: frais, complet: true, n: 0, ids: [], items: [] } });
+  // Le stock : le compte Pro a deux articles en ligne, inventés (40 € et 62,50 €), à côté de ceux du premier compte.
+  const lst = b.rows.find((r) => r.id === `harvest_${UID}_listings`).data.payload.items, duPro = [40, 62.5].map((px, i) => ({ ...JSON.parse(JSON.stringify(lst[i])), id: 7990000000 + i, title: `Article du compte Pro ${i + 1}`, photo: { url: `https://images1.vinted.net/t/${7990000000 + i}/f800/p.jpeg?s=demo`, high_resolution: { timestamp: 1799654400 - i } }, price: { amount: String(px), currency_code: 'EUR' } }));   // chacun SA photo : la même photo = le même article
+  b.rows.push({ id: `harvest_${PRO}_listings`, data: { capturedAt: frais, nItems: 2, payload: { items: duPro, pagination: { total_entries: 2 } } } }, { id: `harvest_${PRO}_enligne`, data: { capturedAt: frais, complet: true, n: 2, ids: duPro.map((x) => x.id), items: duPro } });
   b.accounts.push({ ...b.accounts[0], id: 1001, vinted_user_id: PRO, login: 'atelier_pro' });
   if (muet) { b.accounts.push({ ...b.accounts[0], id: 1002, vinted_user_id: MUET, login: 'compte_muet' }); b.rows.push(profil(MUET, 'compte_muet', false)); }
   D.vrm_comptes_pro = { vus: { [PRO]: { at: '2026-06-01T10:00:00.000Z' } } };
+  if (sansType) { b.rows = b.rows.filter((r) => !/_profile$/.test(r.id)); delete D.vrm_comptes_pro; }   // VRM n'a jamais lu si ces comptes sont Pro
+  const enLigne = [...lst, ...duPro];
   const s = (f) => V.reduce((t, v) => t + (f(v) ? c(v.prix) : 0), 0), mv = (v, k) => jourParis(v.vendu).startsWith(k), mr = (v, k) => v.verse != null && jourParis(v.verse).startsWith(k);
   const vrai = {
+    nEnLigne: enLigne.length, valeurEnLigne: enLigne.reduce((t, x) => t + c(Number(x.price.amount)), 0),
     vendu: (k) => s((v) => mv(v, k)), nVendu: (k) => V.filter((v) => mv(v, k)).length,
     recu: (k) => s((v) => mr(v, k)), nRecu: (k) => V.filter((v) => mr(v, k)).length,
     marge: (k) => V.filter((v) => mr(v, k)).reduce((t, v) => t + c(v.prix) - c(v.achat), 0),
