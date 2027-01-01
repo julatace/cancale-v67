@@ -495,7 +495,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
           </div>
         </section>}
         meubles={lit ? [] : s.meubles.map((m) => ({ id: String(m.id), nom: nomMeuble(s.meubles, m, lettres), ...mesureMeuble(s, m) }))}
-        ouvrirMeuble={(id) => setVue({ m: id })} tailles={lit ? [] : tailles} setTaille={ouvrirTaille}/>
+        ouvrirMeuble={(id) => setVue({ m: id })} tailles={lit ? [] : tailles} attendTailles={lit || litVentes} setTaille={ouvrirTaille}/>
       {/* (19 déc., stock-sans-vendus) Depuis la dernière visite : UNE ligne. */}
       <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/><DoublonsPasVerifies s={s}/>
       <ArriveesStock cles={s.arrivants}/>

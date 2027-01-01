@@ -36,7 +36,7 @@ export function PlaceTableauStock() {
 const MEUBLES_MONTRES = 5;
 const pc = (n, t) => (t > 0 ? Math.min(100, (n / t) * 100) : 0).toFixed(2) + '%';
 
-export function TableauStock({ statuts = [], n = {}, statut = 'tout', setStatut = null, meubles = [], ouvrirMeuble, tailles = [], taille = '', setTaille = null, tete = null }) {
+export function TableauStock({ statuts = [], n = {}, statut = 'tout', setStatut = null, meubles = [], ouvrirMeuble, tailles = [], taille = '', setTaille = null, tete = null, attendTailles = false }) {
   const [tousMeubles, setTousMeubles] = React.useState(false);   // (v20-stock) à l'ordinateur : cinq meubles, puis « Voir les N autres »
   const court = meubles.length > MEUBLES_MONTRES + 1 && !tousMeubles;
   const total = Number(n.tout) || 0;
@@ -79,7 +79,9 @@ export function TableauStock({ statuts = [], n = {}, statut = 'tout', setStatut 
               </div> : null}
               {cats.length ? <div className="ro-barres">{cats.map((g) => <button key={g.cle} type="button" className="ro-barre" {...geste(g)}><span className="ro-barre-nom">{nomValeur(g)}</span><span className="ro-barre-fond" aria-hidden="true"><i style={{ width: pc(g.n, max) }}/></span><b>{nombre(g.n)}</b></button>)}</div> : null}
             </div>; })}
-        </section>) : null}
+        </section>)
+        // (1er janv. 2027, banc cases-fixes) Les tailles se lisent encore : leur cadre tient sa place, sinon « Articles » prenait toute la largeur puis se rétrécissait.
+        : attendTailles ? <section className="ro-c ro-ts-tai" data-ro-tailles-attente="" aria-hidden="true"><span className="n-os" style={{ display: 'block', width: 64, height: 14 }}/></section> : null}
     </div>
   );
 }

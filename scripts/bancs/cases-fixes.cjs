@@ -90,7 +90,8 @@ function sonde() {
   const nom = (el) => { const d = [...el.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 1).map((a) => '[' + a.name + ']').join(''); const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + d + (txt ? ' « ' + txt + ' »' : ''); };
   // (8 déc., cases-fixes-2) `section.achv` est la PAGE d'Achats (la vitrine entière, comme `.n-page-contenu`) : ses rangées d'attente
   // laissent la place à la barre et aux rangées quand « À retirer » est lu — elle s'allonge par le bas ; ses cases restent jugées une à une.
-  const CONTENEURS = 'section.vrm-tache[data-tache], section.vrm-market-space, section.vrm-colis-section[data-colis-hote], section.achv[data-av], .n-page-contenu, .vrm-main';
+  // (1er janv. 2027) `section.v4st[data-v4st-vue]` est de même la PAGE du Stock au téléphone : elle s'allonge par le bas quand les tailles sont lues.
+  const CONTENEURS = 'section.vrm-tache[data-tache], section.vrm-market-space, section.vrm-colis-section[data-colis-hote], section.achv[data-av], section.v4st[data-v4st-vue], .n-page-contenu, .vrm-main';
   const boites = new WeakMap();
   const conteneur = (el) => { let v = boites.get(el); if (v === undefined) { v = el.matches(CONTENEURS) || ((el.localName === 'div' || el.localName === 'ul') && !el.matches(SEL_CASES)); boites.set(el, v); } return v; };
   const releve = () => {
@@ -238,7 +239,10 @@ function sonde() {
       if (!finales.some((b) => b.every((v, i) => Math.abs(v - a[i]) <= px))) formes.push({ el: nom(el).slice(0, 60), x: Math.round(a[0]), y: Math.round(a[1]), w: Math.round(a[2]), h: Math.round(a[3]) });
     }
     const t0 = S.t0 == null ? Infinity : (S.depuis != null ? S.depuis : S.t0 - 1);
-    const vus = S.shifts.filter((s) => s.t >= t0);
+    // (1er janv. 2027) « onglet » : le banc change d'écran par un événement, sans vrai doigt ; le REMPLACEMENT d'un écran par l'autre (sa seule image, 34 ms au
+    // plus après qu'il est posé) n'est pas un saut au chargement — après un vrai toucher, le navigateur l'écarte lui-même (500 ms). Tout ce qui bouge après compte,
+    // et C2b / C2c jugent dès cette image, case par case.
+    const vus = S.shifts.filter((s) => s.t >= t0 && !(S.depuis != null && S.t0 != null && s.t <= S.t0 + 34));
     return { depuis: S.depuis, dbg: { d: window.__vrmDemarrage || null, el: !!document.getElementById('vrm-demarrage'), main: !!document.querySelector('.vrm-main') }, t0: S.t0, premiere: S.premiere, nCases: S.cases ? S.cases.size : 0, cls: Math.round(vus.reduce((a, s) => a + s.v, 0) * 1e6) / 1e6, clsMesurable: typeof PerformanceObserver !== 'undefined' && (PerformanceObserver.supportedEntryTypes || []).includes('layout-shift'), sauts: vus.filter((s) => s.v > 0).map((s) => ({ t: s.t, v: Math.round(s.v * 1e6) / 1e6, src: s.src })), bouges, formes, images: S.images, journee: journee() };
   };
 }

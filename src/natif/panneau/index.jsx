@@ -93,7 +93,10 @@ export function suivreTitre(barre) {
     const v = Math.ceil((m.right - b.left) / z) + 'px'; if (main.style.getPropertyValue('--px-droite') !== v) main.style.setProperty('--px-droite', v); };
   const arreter = observerTaille([barre], droite); droite();
   const force = () => { poser(true); droite(); };
-  let im = 0; const mo = new MutationObserver(() => { if (!im) im = requestAnimationFrame(() => { im = 0; poser(); }); });
+  // (1er janv. 2027, banc cases-fixes) Ce qui suit le titre (ou le titre) vient de NAÎTRE : la place est relue avant que l'image soit peinte ; à l'image suivante,
+  // « Comptes » se montrait une image à sa place d'avant, puis sautait de 129 px (Achats).
+  const NEUF = 'h1, .n-fsc-colle, ' + SUITE, neuf = (ms) => ms.some((m) => [...(m.addedNodes || [])].some((n) => n.nodeType === 1 && (n.matches(NEUF) || (n.childElementCount && n.querySelector(NEUF)))));
+  let im = 0; const mo = new MutationObserver((ms) => { if (neuf(ms)) { poser(true); return; } if (!im) im = requestAnimationFrame(() => { im = 0; poser(); }); });
   mo.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ecran'] }); poser(true);
   window.addEventListener('resize', force); if (document.fonts && document.fonts.ready) document.fonts.ready.then(force).catch(() => {});
   return () => { mo.disconnect(); if (roS) roS.disconnect(); if (imS) cancelAnimationFrame(imS); arreter(); window.removeEventListener('resize', force); if (im) cancelAnimationFrame(im); };

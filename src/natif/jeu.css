@@ -31,6 +31,10 @@
   .n-tuile-paire[data-n-tuile="m"] { --n-tuile-t: 56px; border-radius: 12px; }
   .n-tuile-paire[data-n-tuile="xl"] { --n-tuile-t: 96px; border-radius: 16px; }
   .n-tuile-img, .n-tuile-vide { grid-area: 1 / 1; width: 100%; height: 100%; border-radius: inherit; }
+  /* (1er janv. 2027, banc cases-fixes) La photo tient dans SA case : sans rangée bornée, une photo 3:4 débordait (230 × 307 dans 230 × 230), montrait le haut au
+     lieu du centre et changeait de taille en arrivant. */
+  .n-tuile-paire { grid-template-rows: minmax(0, 1fr); }
+  .n-tuile-img { min-height: 0; }
   .n-tuile-img { object-fit: cover; background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-trait); -webkit-user-drag: none; user-select: none; }
   .n-tuile-vide { display: grid; place-items: center; color: var(--n-accent);
     background: linear-gradient(150deg, color-mix(in srgb, var(--n-carte) 70%, var(--n-teinte)) 0%, var(--n-carte-2) 100%); box-shadow: inset 0 0 0 1px var(--n-trait); }

@@ -174,15 +174,19 @@ const propreJournal = (journal, site, id) => { const e = journal && journal['pro
 export const BORNE_LECTURE_MS = 8000;
 export const EVT_RELIRE_ANNONCES = 'vrm:annonces-relire';
 let _relireTardAt = 0;
+// (1er janv. 2027, banc cases-fixes) Les lectures passées « pas su » par leur borne et TOUJOURS en route : leur réponse peut encore arriver.
+let _enRetard = 0;
+export const TENUE_RETARD_MS = 12000;
 export const borneLecture = (p, ms = BORNE_LECTURE_MS, repli = null) => new Promise((ok) => {
   let passe = false;
-  const t = setTimeout(() => { passe = true; ok(repli); }, ms);
+  const t = setTimeout(() => { passe = true; _enRetard++; ok(repli); }, ms);
   Promise.resolve(p).then((v) => {
     clearTimeout(t);
     if (!passe) { ok(v); return; }
+    _enRetard--;
     // Une fois par minute au plus : une lecture toujours plus lente que sa borne ne relance pas l'écran en boucle.
     if (v != null && Date.now() - _relireTardAt > 60000) { _relireTardAt = Date.now(); try { window.dispatchEvent(new CustomEvent(EVT_RELIRE_ANNONCES)); } catch (_) {} }
-  }, () => { clearTimeout(t); if (!passe) ok(repli); });
+  }, () => { clearTimeout(t); if (passe) _enRetard--; else ok(repli); });
 });
 // (21 nov., Julien : « quand un compte est ban je veux quand même pouvoir voir les annonces qu'il y avait dessus »)
 // Mesuré sur la base (lecture seule, 21 nov.) : deux comptes en pause ; le dressing de l'un, recapté APRÈS le blocage, ne porte
@@ -406,6 +410,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (intégration 21 nov.) La mémoire de la dernière lecture tient aussi compte des comptes bloqués (une pause change la liste).
   const memo = _derniereLecture.cle && _derniereLecture.cle === cleLecture(cleComptes + '|' + cleBloques) ? _derniereLecture : null;
   const [lu, setLu] = React.useState(() => (memo ? memo.lu : undefined));            // undefined lecture · null pas su · { annonces, manque }
+  const luRef = React.useRef(lu); luRef.current = lu;
   const [tic, setTic] = React.useState(0);
   // (29 déc., revue vinted-annonces) `tic` RELIT le réseau (⟳, extension, enregistrements) ; `majLocal` ne fait que RECALCULER ce que
   // l'écran montre après SON geste (« Ne plus proposer », « Ce n'est pas un doublon », « C'est voulu », un fait noté) — un geste ne
@@ -447,12 +452,18 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const [seulesMail, setSeulesMail] = React.useState([]);   // (18 déc.) les ventes vues par e-mail sans annonce reliée
   const [groupe, setGroupe] = React.useState(null);         // (17 déc., actions-groupees) { action, articles } — la feuille Baisser · Masquer
   React.useEffect(() => {
-    let vivant = true;
+    let vivant = true, tenue = 0;
     const cleMemo = cleLecture(cleComptes + '|' + cleBloques);
     lireAnnoncesEgalite(accounts, { pause: pauseCB || new Set(), bannis: bannisCB || new Set() }).then((r) => {
-      if (r) { _derniereLecture.cle = cleMemo; _derniereLecture.lu = r; _derniereLecture.le = Date.now(); }
+      // (1er janv. 2027, banc cases-fixes ; loi 1 : une liste vide n'est jamais une réponse) Première lecture, RIEN à montrer, et une lecture encore
+      // en route (passée sa borne) : l'attente reste à l'écran, 12 s de plus au plus, et la relecture la remplace. Avant, l'écran disait
+      // « Aucune annonce » une seconde, puis les 84 arrivaient.
+      const tenir = !!r && r.annonces.length === 0 && r.manque.length > 0 && _enRetard > 0;
+      if (r && !tenir) { _derniereLecture.cle = cleMemo; _derniereLecture.lu = r; _derniereLecture.le = Date.now(); }
       if (!vivant) return;
-      setLu(r); setMajLe(r ? Date.now() : null); setRelit(false);
+      const poser = () => { setLu(r); setMajLe(r ? Date.now() : null); setRelit(false); };
+      if (tenir && luRef.current === undefined) { tenue = setTimeout(poser, TENUE_RETARD_MS); return; }
+      poser();
       // (21 nov.) Un compte bloqué : ses fiches arrivent en second temps, après les preuves de vente (la liste ne les attend pas).
       // (22 nov., Julien : « j'ai fait 3 ventes mais pas que sur Leboncoin ») … et les annonces Vinted VENDUES : prouvées
       // (<preuve-vente-regle>), reliées à leur vente par le n° de transaction (jamais le titre) — `annoncesVintedVendues`.
@@ -483,7 +494,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         if (vivant) setLu((x) => (x === r ? complet : x));
       });
     }).catch(() => { if (vivant) { setLu(null); setMajLe(null); setRelit(false); } });
-    return () => { vivant = false; };
+    return () => { vivant = false; clearTimeout(tenue); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cleComptes, cleBloques, tic]);
   React.useEffect(() => {

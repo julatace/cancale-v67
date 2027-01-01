@@ -33491,7 +33491,8 @@ function ongletLienSimple(search) {
     if (t === 'favoris') { window.__vrmMsgZone = 'favoris'; window.__vrmMsgZoneEspace = 'favoris'; return 'messages'; }
     // (1er janv. 2027) Un ancien nom d'écran (`paires`, `inventory`…) montait aussi Aujourd'hui d'abord : son squelette passait devant la copie d'Annonces.
     const d = ONGLETS_DEPLACES[t], v = t === ID_PAIRES ? dernierePaire() : d && d[1] == null && !ongletColisLien(search) ? d[0] : t;
-    return ECRANS_COPIE.includes(v) || ECRANS_SANS_COMPTA.includes(v) ? v : null; } catch (_) { return null; }
+    // (1er janv. 2027, banc cases-fixes) Paramètres aussi : son lien montrait l'en-tête de Ma journée 100 ms, puis le sien.
+    return ECRANS_COPIE.includes(v) || ECRANS_SANS_COMPTA.includes(v) || v === 'settings' ? v : null; } catch (_) { return null; }
 }
 const ESSENTIELS_ECRAN = {
   // (21 nov., lot journee-stats — captures de Julien : « Mis à jour il y a 2 h » et la roue, longtemps) Ma journée n'attend

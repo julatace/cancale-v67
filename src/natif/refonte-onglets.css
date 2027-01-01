@@ -482,6 +482,7 @@
     @media (pointer: coarse) { .v4st .ro-ts-tai .ro-cols { grid-template-columns: repeat(var(--ro-n), 44px); gap: 0; } }
     .v4st .ro-ts-art { display: flex; flex-direction: column; } .v4st .ro-ts-art .ro-legende { margin: auto -14px -12px; border-top: 1px solid var(--rg-trait); }
     .v4st .ro-ts-art .ro-leg { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; padding: 12px 14px !important; border-radius: 0 0 10px 10px !important; } .v4st .ro-ts-art .ro-leg > i { display: none; }
+    .v4st .ro-ts-art .ro-leg[data-v4-case="paires"] { min-height: 80px !important; }   /* (1er janv. 2027) la hauteur de « À ranger » : la même case, avant et après la lecture */
     .v4st .ro-ts-art .ro-leg > span { font: 500 14px/20px var(--n-police); } .v4st .ro-ts-art .ro-leg > b { font: 650 28px/36px var(--n-police); letter-spacing: -.025em; } .v4st button.ro-leg { min-height: 44px !important; }
     .v4st .ro-barres { max-height: 132px; overflow-y: auto; } .v4st .ro-barre { min-height: 44px !important; }
     .v4st .ro-cols { height: 160px; }

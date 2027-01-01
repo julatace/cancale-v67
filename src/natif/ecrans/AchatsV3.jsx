@@ -49,6 +49,7 @@ import { envoyerRetrait, maPosition, positionConnue, dernierePosition } from '..
 import { noterDepart } from '../Guichet.jsx';
 import { groupesArrivee, couperGroupes, couverturePoints } from '../../achats/arriveeAchat.js';
 import './achats-v3.css';
+import './carte-retraits-ordi.css';   // (1er janv. 2027, banc cases-fixes) avec l'écran : chargée avec la carte, elle changeait la largeur des colonnes et la hauteur des colis (220 → 308) une fois la liste montrée
 import './achats-design.css';   // (21 déc., achats-design) la carte de retrait, le talon, la tête en une rangée
 import { Lab, VignetteV4, titreTaille, titreTailleColle } from '../v4.jsx';
 import { Attente } from '../Attente.jsx';

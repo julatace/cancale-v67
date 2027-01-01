@@ -473,7 +473,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // 104 px sous la souris. Tant que rien n'est lu, les onglets vus la dernière fois sur cet appareil (jamais vus : les courants) tiennent leur place, sans nombre.
   const cleOnglets = 'vrm_tt_onglets:' + id;
   const lusOnglets = Array.isArray(lignes) && !!ongletsStatut;
-  const ongletsAttendus = React.useMemo(() => { if (lusOnglets) return new Set(); let v = null; try { v = JSON.parse(localStorage.getItem(cleOnglets) || 'null'); } catch (_) {} return new Set(Array.isArray(v) ? v : ['enligne', 'vendues', 'toutes']); }, [lusOnglets, cleOnglets]);
+  const ongletsAttendus = React.useMemo(() => { if (lusOnglets) return new Set(); let v = null; try { v = JSON.parse(localStorage.getItem(cleOnglets) || 'null'); } catch (_) {} return new Set(Array.isArray(v) ? v : ['enligne', 'vendues', 'retirees', 'toutes'])   /* (1er janv. 2027) + « Retirées » : lue après coup, elle poussait « Toutes » de 110 px la première fois */; }, [lusOnglets, cleOnglets]);
   // Un onglet montré le reste tant que l'écran est ouvert : quitter « Vendues » (0) ne fait plus glisser « Toutes » qu'on vient de toucher.
   const ongletsMontres = React.useRef(new Set());
   if (ongletsStatut) ongletsStatut.forEach((o) => { if (ongletsAttendus.has(o.cle) || nDe(o) > 0 || memeStatuts(statutsSel, o.statuts)) ongletsMontres.current.add(o.cle); });
