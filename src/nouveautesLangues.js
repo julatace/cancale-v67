@@ -48,6 +48,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Nuovo annuncio: sempre una pagina vuota', 'Riprendi l’annuncio iniziato con un tocco, se vuoi.'],
     de: ['Neue Anzeige: immer eine leere Seite', 'Setze die begonnene Anzeige mit einem Tipp fort, wenn du willst.'],
   },
+  'loupe-bon-numero': {
+    en: ['Search waits for the right No.', 'It no longer shows the item from the number before.'],
+    es: ['La lupa espera el N.º correcto', 'Ya no muestra el artículo del N.º anterior.'],
+    it: ['La lente aspetta il N° giusto', 'Non mostra più l’articolo del N° precedente.'],
+    de: ['Die Suche wartet auf die richtige Nr.', 'Sie zeigt nicht mehr den Artikel der vorigen Nr.'],
+  },
   'stock-doublons-dits': {
     en: ['Two items under one No.: shown', 'Stock shows which one; “Fix” takes you there.'],
     es: ['Dos artículos con un N.º: se ve', 'Stock muestra cuál; «Arreglar» te lleva.'],
