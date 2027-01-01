@@ -12058,8 +12058,6 @@ const ventesAuVersement = (ventes, versements) => {
 };
 // </finalisee-versement-regle>
 const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee, exclu, excluAutre, versements, declare, importees, main, perso } = {}) => {
-  // (11 déc.) Une vente dont l'argent est VERSÉ est finalisée, quoi que dise une liste plus ancienne (`ventesAuVersement`).
-  const vinted = ventesAuVersement(vintedListe, versements);
   // (1er janv. 2027, eBay de A à Z) LE JOUR D'UNE VENTE eBAY DANS LE CA : celui où l'acheteur l'a PAYÉE (`payments[].paymentDate`) —
   // commandée le 31 décembre et payée le 2 janvier, elle est de janvier. Jamais avant la commande ; pas lu ⇒ le jour de la commande.
   const dateePayeeEbay = (e) => {
@@ -12071,6 +12069,8 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
     }
     return t;
   };
+  // (11 déc.) Une vente dont l'argent est VERSÉ est finalisée, quoi que dise une liste plus ancienne (`ventesAuVersement`).
+  const vinted = ventesAuVersement(vintedListe, versements);
   const lignes = [], aDater = [], ecartees = [], vus = new Set();
   // (31 déc., cotisations 2027) Les retenues LUES (`__vrmRetenues`, tx → { c }). Une vente remboursée APRÈS sa retenue sort du CA : elle est
   // rendue à part (`retenuesRendues`), l'URSSAF régularise. Avant le 1er janvier 2027, la carte est vide : rien ne change.
