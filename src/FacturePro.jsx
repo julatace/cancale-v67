@@ -826,7 +826,7 @@ export function FactureCellule({ vente, deps, forme = 'cellule' }) {
   const stop = (ev) => { try { ev.stopPropagation(); } catch (_) {} };
   const attrs = { 'data-fa-cellule': forme, 'data-fa-site': 'vinted', 'data-fa-tx': tx, 'data-fiche-ligne-ignore': '', 'data-sans-glisse': '',
     // Les clics et touches DANS la feuille (un portail) remontent l'arbre React : ils ne doivent pas ouvrir la rangée.
-    onClick: (ev) => { try { ev.stopPropagation(); } catch (_) {} }, onKeyDown: (ev) => { try { ev.stopPropagation(); } catch (_) {} } };
+    onClick: (ev) => { try { ev.stopPropagation(); } catch (_) {} }, onKeyDown: (ev) => { try { if (ev.key !== 'Escape') ev.stopPropagation(); } catch (_) {} } };   // (1er janv. 2027) Échap passe : il ferme la fiche
   let corps;
   if (emise) {
     const e = etatEnvoiFacture(f, { avoir: av, vue: vues ? vues[`email_invoice_tx${tx}`] : null, lien: f.lienExp ? { exp: Number(f.lienExp) } : null });
