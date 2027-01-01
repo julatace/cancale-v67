@@ -34,7 +34,7 @@ const RAISON_BOUTIQUE = 'Dans la version du Chrome Web Store, aucun message ne p
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.826.0';
+const CODE_VERSION = '5.827.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -80652,6 +80652,7 @@ ${[...new Set(reste)].join("\n")}`;
           portC = p;
         }
       }
+      if (ecart > 2) return { eur: null, raison: "montant pas sûr" };
     }
     const eurC = dC - portC - taxeC - (net ? 0 : fC);
     return { eur: eurC / 100, raison: "", brut: (eurC + fC) / 100, ...portC ? { portRetire: portC / 100 } : {}, ...taxeC ? { taxeRetiree: taxeC / 100 } : {}, ...net ? { fraisDejaRetires: true } : {} };

@@ -26,6 +26,6 @@ function monde(code) {
     m.liens[0].dire('load'); await tours(); dit(r.sort().join() === 'A,B', 'la feuille arrivée : les deux se rendent'); m.un('C', r); await tours(); dit(r.includes('C'), 'demandée plus tard : aucune attente'); }
   { const m = monde(code), r = []; m.un('A', r); m.un('B', r); await tours(); m.liens[0].dire('error'); await tours(); dit(r.includes('B') && r.includes('A en échec'), 'la feuille en échec : le second se rend sans elle, comme avant'); }
   let dite = false; try { corriger('autre chose'); } catch (_) { dite = true; } dit(dite, 'un chargeur de Vite différent arrête la construction');
-  dit(/plugins: \[feuillePartagee\(\)/.test(fs.readFileSync(path.join(RACINE, 'vite.config.js'), 'utf8')), 'vite.config.js pose la correction');
+  dit(/\n  plugins: \[[^\n]*\bfeuillePartagee\(\),/.test(fs.readFileSync(path.join(RACINE, 'vite.config.js'), 'utf8')), 'vite.config.js pose la correction');
   console.log(ko ? `❌ audit-feuille-partagee : ${ko} défaut(s)` : '✅ audit-feuille-partagee'); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack)); process.exit(1); });
