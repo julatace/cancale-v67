@@ -140,6 +140,7 @@ import { lireVuesFavoris, EVT_VUES_FAVORIS } from '../vuesFavoris.js';
 import { EcartPuce, JaugeCouverture, EvolutionCarte, RepartitionCarte } from '../natif/ecrans/StatsPanorama.jsx';   // (1er déc.) « plus visuel »
 import { serieEvolution, repartitionSites, ecartSur, GRAINS, serieTuile } from '../statsPanorama.js';   // (13 nov., lot 36-27) « Tes comptes Vinted » sur 30 j / 90 j / année
 import { Etincelle } from '../natif/Graphe.jsx';   // (17 déc., stats-tous-sites) la petite courbe des tuiles
+import '../stats-vitrine.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 // Les fenêtres de l'Aperçu (la liste de src/aujourdhui/pilotage.js `FENETRES`, recopiée pour ne pas charger tout le pilotage ici).
 const FENETRES = ['7', '30', '90', '365'];
 

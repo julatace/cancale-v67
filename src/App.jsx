@@ -184,9 +184,7 @@ import './styles-compta-claire.css'; // (8 nov.) style de ./RepubProgramme.jsx, 
 import './design/fusion.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/favoris.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/outils-stats.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/quoi-republier.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/argent-offres.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/dac7.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/jetons.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-bureau.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/mode-stream.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -204,7 +202,6 @@ import './designV2/argent-v2.css'; // (8 nov.) style de ./RepubProgramme.jsx, ga
 import './natif/jetons.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/natif.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './bilanSynchronisation.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './retirer-ailleurs.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './ui/accompagne.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './a-retirer-ailleurs.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-confort.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -228,7 +225,6 @@ import './styles-selecteur-sites.css'; // (8 nov.) style de ./RepubProgramme.jsx
 import './copie-ecran.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/suivi-ligne.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './notif-reglages.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/guide-iphone.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/sms-colis.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/studio-ventes.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './reception-emails.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -242,14 +238,11 @@ import './styles-avenir.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé 
 import './ventes-e2.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-faits-achat.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-annonces-outils.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-baisse-prix.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-reprise-ecrans.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-achats-outils.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-relier-tout.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-saisie-rapide.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './raccourcis-clavier.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/tableau.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './stats-vitrine.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './accueilReste/accueil-reste.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-conseils.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './guide-demarrage.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -263,7 +256,6 @@ import './styles-tampons.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé
 import './comptes-lies.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './centre-notifs.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './comptes-securite.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './ebay-interface.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './facture-pro.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-copie.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-temps-reel.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -275,7 +267,6 @@ import './styles-tournee.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé
 import './styles-ventes-ligne.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/scanner.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-photo-carton.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-frise-vente.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-vitesse-avis.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-jauge-journal.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-discretion.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -294,7 +285,6 @@ import './styles-vendre-plus.css'; // (8 nov.) style de ./RepubProgramme.jsx, ga
 import './argent-plus-2.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-emballage.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-preparer-relais.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-mode-depot.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-fiche-paire.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './quoi-de-neuf.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-stock-2d.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -316,7 +306,6 @@ import './styles-beaute.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé 
 import './styles-premium.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-journee-v2.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-journee-perso.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-avis-bas.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-nav-v2.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-widgets-ios.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-argent.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -324,8 +313,6 @@ import './styles-popups.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé 
 import './styles-atelier-photos.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-rappels.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-note-paire.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-corbeille.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-restauration.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './pilule-annuler.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-annonces-grille.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-profil.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -360,11 +347,8 @@ import './design/verre-restes.css'; // (8 nov.) style de ./RepubProgramme.jsx, g
 import './design/verre-argent.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/achats-v2.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './designV2/retraits-liste.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/messages-v2.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/accessibilite.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/arnaque.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
-import './paireHistoire/idees.css'; // (8 nov.) style de ./RepubProgramme.jsx, gardé à sa place (son écran est chargé à la demande)
 import { useJournalRepub, BlocHistoriqueRepub } from './HistoriqueRepub.jsx';
 import { premiereMiseEnLigne } from './premiereMiseEnLigne.js';
 // ⟦→ ecrans/PiecesEcrans.jsx #4⟧
@@ -425,7 +409,6 @@ import './design/suivi-ligne.css'; // (8 nov.) style de ./SuiviCommande.jsx, gar
 // ⟦→ ecrans/Reglages.jsx #4⟧
 import './notif-reglages.css';
 // ⟦→ ecrans/Reglages.jsx #5⟧
-import './design/guide-iphone.css'; // (8 nov.) style de ./GuideIphone.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/sms-colis.css'; // (8 nov.) style de ./SmsColis.jsx, gardé à sa place (son écran est chargé à la demande)
 // (14 nov., Studio bleu clair) Ventes · À expédier et Achats · À retirer : l'habit « Studio » (src/design/StudioVentes.jsx).
 import './design/studio-ventes.css';
@@ -530,9 +513,7 @@ import './styles-faits-achat.css'; // (8 nov.) style de ./FaitsAchat.jsx, gardé
 import { cibleVente, venteDeLaPaire } from "./ficheProduit.js";   // (15 nov.) la fiche d'un article, direction D : la cible de l'achat proposé
 // (6 nov., vitesse 2) AchatsOutils : à la demande ; ses feuilles de style restent ICI, à la même place (même ordre).
 import './styles-annonces-outils.css';
-import './styles-baisse-prix.css';
 import './styles-reprise-ecrans.css'; // (11 nov.) le bandeau « Affiché avec … · Effacer » (src/repriseSynchro.js)
-import './styles-achats-outils.css';
 import './styles-relier-tout.css';
 // ⟦→ ecrans/GestesDifferes.js #4⟧
 import { lotDeLArticle } from "./lotsAchetes.js";   // (17 déc., lot lots-achetes) « Fait partie du lot … » dans la fiche
@@ -1845,7 +1826,6 @@ import "./styles-photo-carton.css";   // (10 nov., lot AZ) « Photo du carton »
 import { brancherPhotoCarton, venteDuColis, aPhotoCarton, photoCartonDe } from "./photoCarton.js";
 // ⟦→ ecrans/Plateformes.jsx #7⟧
 // ⟦→ ecrans/Comptabilite.jsx #74⟧
-import './styles-frise-vente.css';
 // ⟦→ ecrans/MaSemaine.jsx #2⟧
 import './styles-vitesse-avis.css'; // (8 nov.) style de ./VitesseEnvoi.jsx, gardé à sa place (son écran est chargé à la demande)
 // ⟦→ ecrans/Comptabilite.jsx #75⟧
@@ -1881,9 +1861,7 @@ import './styles-compta-claire.css'; // (8 nov.) style de ./SanteComptes.jsx, ga
 import './design/fusion.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/favoris.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/outils-stats.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/quoi-republier.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/argent-offres.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/dac7.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/jetons.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-bureau.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/mode-stream.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -1901,12 +1879,10 @@ import './designV2/argent-v2.css'; // (8 nov.) style de ./SanteComptes.jsx, gard
 import './natif/jetons.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/natif.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './bilanSynchronisation.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './retirer-ailleurs.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './ui/accompagne.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './a-retirer-ailleurs.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-confort.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './capteNotif/capte.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './paireHistoire/idees.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-jauge-journal.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-discretion.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './repub-programme.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -1928,7 +1904,6 @@ import './styles-selecteur-sites.css'; // (8 nov.) style de ./SanteComptes.jsx, 
 import './copie-ecran.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/suivi-ligne.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './notif-reglages.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/guide-iphone.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/sms-colis.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/studio-ventes.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './reception-emails.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -1942,14 +1917,11 @@ import './styles-avenir.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à
 import './ventes-e2.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-faits-achat.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-annonces-outils.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-baisse-prix.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-reprise-ecrans.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-achats-outils.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-relier-tout.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-saisie-rapide.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './raccourcis-clavier.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/tableau.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './stats-vitrine.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './accueilReste/accueil-reste.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-conseils.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './guide-demarrage.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -1959,7 +1931,6 @@ import './styles-tampons.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé �
 import './comptes-lies.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './centre-notifs.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './comptes-securite.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './ebay-interface.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './facture-pro.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-copie.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-temps-reel.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -1971,7 +1942,6 @@ import './styles-tournee.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé �
 import './styles-ventes-ligne.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/scanner.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-photo-carton.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-frise-vente.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-vitesse-avis.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './fiabilite/fiabilite.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-onglets-b.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -1987,7 +1957,6 @@ import './styles-vendre-plus.css'; // (8 nov.) style de ./SanteComptes.jsx, gard
 import './argent-plus-2.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-emballage.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-preparer-relais.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-mode-depot.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-fiche-paire.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './quoi-de-neuf.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-stock-2d.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2009,7 +1978,6 @@ import './styles-beaute.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à
 import './styles-premium.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-journee-v2.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-journee-perso.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-avis-bas.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-nav-v2.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-widgets-ios.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-argent.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2017,8 +1985,6 @@ import './styles-popups.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à
 import './styles-atelier-photos.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-rappels.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-note-paire.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-corbeille.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-restauration.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './pilule-annuler.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-annonces-grille.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-profil.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2053,10 +2019,8 @@ import './design/verre-restes.css'; // (8 nov.) style de ./SanteComptes.jsx, gar
 import './design/verre-argent.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/achats-v2.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './designV2/retraits-liste.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/messages-v2.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/accessibilite.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/arnaque.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-sante-comptes.css'; // (8 nov.) style de ./SanteComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-mineral.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-reglages.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2090,9 +2054,7 @@ import './styles-compta-claire.css'; // (8 nov.) style de ./fiabilite/Fiabilite.
 import './design/fusion.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/favoris.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/outils-stats.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/quoi-republier.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/argent-offres.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/dac7.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/jetons.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-bureau.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/mode-stream.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2110,12 +2072,10 @@ import './designV2/argent-v2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.js
 import './natif/jetons.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/natif.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './bilanSynchronisation.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './retirer-ailleurs.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './ui/accompagne.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './a-retirer-ailleurs.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-confort.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './capteNotif/capte.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './paireHistoire/idees.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './repub-programme.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './annonces-leboncoin.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './ebay-annonces.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2135,7 +2095,6 @@ import './styles-selecteur-sites.css'; // (8 nov.) style de ./fiabilite/Fiabilit
 import './copie-ecran.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/suivi-ligne.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './notif-reglages.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/guide-iphone.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/sms-colis.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/studio-ventes.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './reception-emails.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2149,14 +2108,11 @@ import './styles-avenir.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, ga
 import './ventes-e2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-faits-achat.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-annonces-outils.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-baisse-prix.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-reprise-ecrans.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-achats-outils.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-relier-tout.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-saisie-rapide.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './raccourcis-clavier.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/tableau.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './stats-vitrine.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './accueilReste/accueil-reste.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-conseils.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './guide-demarrage.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2166,7 +2122,6 @@ import './styles-tampons.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, g
 import './comptes-lies.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './centre-notifs.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './comptes-securite.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './ebay-interface.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './facture-pro.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-copie.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-temps-reel.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2178,7 +2133,6 @@ import './styles-tournee.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, g
 import './styles-ventes-ligne.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/scanner.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-photo-carton.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-frise-vente.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-vitesse-avis.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-sante-comptes.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-onglets-b.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2194,7 +2148,6 @@ import './styles-vendre-plus.css'; // (8 nov.) style de ./fiabilite/Fiabilite.js
 import './argent-plus-2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-emballage.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-preparer-relais.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-mode-depot.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-fiche-paire.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './quoi-de-neuf.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-stock-2d.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2216,7 +2169,6 @@ import './styles-beaute.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, ga
 import './styles-premium.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-journee-v2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-journee-perso.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-avis-bas.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-nav-v2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-widgets-ios.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-argent.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2224,8 +2176,6 @@ import './styles-popups.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, ga
 import './styles-atelier-photos.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-rappels.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-note-paire.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-corbeille.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-restauration.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './pilule-annuler.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-annonces-grille.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-profil.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2260,10 +2210,8 @@ import './design/verre-restes.css'; // (8 nov.) style de ./fiabilite/Fiabilite.j
 import './design/verre-argent.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/achats-v2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/signature.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './designV2/retraits-liste.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './designV2/messages-v2.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/accessibilite.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
-import './design/arnaque.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-jauge-journal.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-discretion.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
 import './fiabilite/fiabilite.css'; // (8 nov.) style de ./fiabilite/Fiabilite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -2335,7 +2283,6 @@ const ModeRelais = aLaDemandeFeuille(() => import("./ModeRelais.jsx"));
 // ⟦→ ecrans/Comptabilite.jsx #86⟧
 import './styles-photo-carton.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé à sa place (son écran est chargé à la demande)
 import './design/scanner.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé à sa place (son écran est chargé à la demande)
-import './styles-mode-depot.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé à sa place (son écran est chargé à la demande)
 // (6 nov., vitesse 2) FichePaire : à la demande ; ses feuilles de style restent ICI (même ordre).
 import "./styles-fiche-paire.css";
 import { CLE_NOUVEAUTES_VUES, CLE_NOUVEAU_FEUILLE } from './nouveautesCle.js';
@@ -2681,7 +2628,6 @@ import { detenteursAchat, quiDetient, patchDelier, ecrituresDeplacer, avantDelie
 // ⟦→ ecrans/Comptabilite.jsx #114⟧   // (16 nov.) achats Leboncoin et Vestiaire dans « Relier »
 import { appliquerPrixPro, relevesParTx as relevesProParTx, SELECT_TXN_PRO, SELECT_PROFIL_PRO, lectureProDeLignes } from "./vintedPro.js";
 // ⟦→ ecrans/Comptabilite.jsx #115⟧
-import './design/arnaque.css'; // (8 nov.) style de ./AlerteArnaque.jsx, gardé à sa place (son écran est chargé à la demande)
 import { noterLienDemande, oublierLienDemande, lienDemandeIci, adopterJetonsDuLien, recuperationProuvee, MSG_LIEN_PAS_DEMANDE, MSG_LIEN_AUTRE_COMPTE } from "./lienEmail.js";
 // ⟦→ ecrans/Comptabilite.jsx #116⟧
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : AutresVersions (était importé en statique)
