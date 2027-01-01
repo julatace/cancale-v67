@@ -25,6 +25,7 @@ import { allerOnglet } from '../../guides/premiereFois.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { NoteAnnuleesParToi } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule) « 1 vente annulée par toi »
 import HerosListe from '../panneau/HerosListe.jsx';   // (31 déc., v19-onglets) LE chiffre de l'écran, un geste
+import { useEspacePage } from '../../navigation/hooks.js';
 import { rangementsVentes } from '../panneau/ranger.jsx';
 import NoteVentesPasRelues from '../../ventes/NoteVentesPasRelues.jsx';   // (11 déc., urgence ventes)
 import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne, genererDeLigne, textePlace, marqueVente, attrsArrivee, ebaySansEtiquetteDe, texteAlerteEnvoi } from './Ventes.jsx';
@@ -34,6 +35,8 @@ const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente
 const rangLimite = (e) => (!e ? null : e.ambre ? 0 : e.sorte === 'lue' ? 1 : 2);
 
 export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantRoute, filtreEtape = null, apresListe, filtre, onOutils, fp, emailSites = null }) {
+  const { espace } = useEspacePage();
+  const espacePage = espace ? espace.site : '';
   const [choisie, setChoisie] = React.useState(null);
   const [feuilleBordEbay, setFeuilleBordEbay] = React.useState(false);   // (23 déc., ebay-parite) bordereaux eBay à la suite
   // (19 déc.) Un bordereau qui s'imprime (ligne ou volet, `imprimerLigne`) referme le volet : rien ne reste à côté du PDF.
@@ -119,10 +122,13 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
   const presses = surEnvoyer ? rangsVus.filter((r) => r.echeance && r.echeance.ambre).length : 0;
   const nAVerifier = surEnvoyer ? rangsVus.filter((r) => r.echeance && r.echeance.code === 'estimee-depassee').length : 0;
   const aVerifierPartout = nAVerifier >= 2;
-  const plusieursSites = new Set(rangs.map((r) => r.site).filter(Boolean)).size > 1;
+  // (1er janv.) Une vente Vestiaire ou eBay SEULE doit dire son site aussi (banc vestiaire-messages-comptes B) ; muet seulement quand
+  // tout est Vinted, ou déjà dit par l'onglet du site où l'on est.
+  const sitesRangs = [...new Set(rangs.map((r) => r.site).filter(Boolean))];
+  const siteADire = sitesRangs.length > 1 || (sitesRangs.length === 1 && sitesRangs[0] !== 'vinted' && sitesRangs[0] !== espacePage);
   const colonnes = [
     // (20 nov. soir) Tout est mélangé : une colonne « Site » ÉTROITE, le logo seul (le nom au survol).
-    { cle: 'site', defaut: plusieursSites, libelle: tr('tableau.col.site'), titreCourt: false,   /* (4 déc.) « Site » écrit : une colonne au titre vide (« ↕ » seul) ne se lit pas */ tri: (l) => l.r.site || null, rendu: (l) => (l.r.site ? <LogoSite site={l.r.site} taille={18} nom={Logo && Logo.nom ? Logo.nom(l.r.site) : l.r.site}/> : null) },
+    { cle: 'site', defaut: siteADire, libelle: tr('tableau.col.site'), titreCourt: false,   /* (4 déc.) « Site » écrit : une colonne au titre vide (« ↕ » seul) ne se lit pas */ tri: (l) => l.r.site || null, rendu: (l) => (l.r.site ? <LogoSite site={l.r.site} taille={18} nom={Logo && Logo.nom ? Logo.nom(l.r.site) : l.r.site}/> : null) },
     // (20 nov., Julien : « il y a la place pour mettre le bouton relier ») L'ACHAT : le bouton-icône « Relier » (les deux maillons) ouvre
     // l'atelier sur CETTE vente ; reliée : les maillons en gris et le prix d'achat. Hors Vinted : « — ». Jamais relié tout seul (§5).
     { cle: 'achat', libelle: tr('vt.col.achat'), tri: (l) => (l.r.achat ? (l.r.achat.relie ? 1 : 0) : null), rendu: (l) => celluleAchat(l.r.achat ? { ...l.r.achat, titre: l.r.achat.titre || l.r.titre } : null, Icon) },
