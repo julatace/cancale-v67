@@ -27,8 +27,12 @@
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os');
 const { pathToFileURL } = require('url');
-const R = path.join(__dirname, '..');
-const FICHIERS = ['src/mesuresTerrain.js', 'src/mesuresCollecte.js', 'src/plantages.js', 'src/demarrage.js', 'api/_lib/mesures-terrain.js', 'api/_lib/signalement.js', 'api/_lib/cle.js', 'api/_lib/veille-plantages.js'];
+const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
+// (1er janv. 2027) Les modules jugés ET tout ce qu'ils importent, suivi dans le code : la liste tapée à la main oubliait les modules ajoutés depuis — chaque
+// mutant ne se CHARGEAIT plus, et ce plantage passait pour « mutation attrapée ». Un mutant qui ne se charge pas est maintenant un échec de la preuve.
+const FICHIERS = (() => { const vus = new Set(), file = ['src/mesuresTerrain.js', 'src/mesuresCollecte.js', 'api/_lib/mesures-terrain.js', 'api/_lib/veille-plantages.js'];
+  while (file.length) { const f = path.posix.normalize(file.pop()); if (vus.has(f) || !fs.existsSync(path.join(R, f))) continue; vus.add(f); const t = fs.readFileSync(path.join(R, f), 'utf8'); for (const m of t.matchAll(/(?:from\s*|import\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) file.push(path.posix.join(path.posix.dirname(f), m[1])); }
+  return [...vus]; })();
 
 // Ce qui ne doit JAMAIS sortir de l'appareil ni être rangé.
 const PERSO = ['jean.dupont@gmail.com', 'vendeurx_c', '7200000001', 'FR7630006000011234567890189', '120,00', 'https://www.vinted.fr/items/7200000001', '0612345678',
@@ -91,6 +95,14 @@ async function verifier(racine, tag) {
   dit(T.percentile(new Array(n('peu')).fill(0), T.BORNES_MS, 0.75) === null, 'R12 aucun mesure ⇒ quantile null (jamais 0)');
   const f = T.fusionnerHisto({ 'cat_bord|telephone|peu': [1, 2, ...new Array(n('peu') - 2).fill(0)] }, { h: { 'cat_bord|telephone|peu': [4, 0, ...new Array(n('peu') - 2).fill(0)], 'journee|telephone|morceau': [1, 0] } });
   dit(f['cat_bord|telephone|peu'][0] === 5 && f['cat_bord|telephone|peu'][1] === 2 && f['journee|telephone|morceau'][0] === 1, 'R13 la fusion additionne case à case', JSON.stringify(f).slice(0, 120));
+
+  // (1er janv. 2027) La version de l'app dans la clé : fermée, comme le reste.
+  const nv = new Array(n('vrai')).fill(0); nv[3] = 2;
+  const lv = T.normaliserLot({ h: { 'ventes|telephone|vrai|b2701010130': nv, 'ventes|telephone|vrai': nv, 'ventes|telephone|vrai|jean': nv, 'ventes|telephone|vrai|b27010101301': nv, 'ventes|telephone|vrai|b2701010130|x': nv } });
+  dit(!!lv && Object.keys(lv.h).sort().join(' ') === 'ventes|telephone|vrai ventes|telephone|vrai|b2701010130', 'R14 une version de l\'app (bAAMMJJHHMM) peut suivre la clé, rien d\'autre', lv ? Object.keys(lv.h).join(' ') : 'null');
+  const rv = T.resumeJour({ 'ventes|telephone|peu|b2701010130': nv, 'ventes|telephone|peu|b2701020130': nv, 'ventes|telephone|peu': nv });
+  dit(rv.length === 1 && rv[0].n === 6 && T.resumeJour({ 'ventes|telephone|peu|b2701010130': nv, 'ventes|telephone|peu': nv }, { parVersion: true }).length === 2, 'R15 le panneau et la veille additionnent les versions ; séparées seulement à la demande', JSON.stringify(rv));
+  dit(T.versionDe('2027-01-01T01:30:15.123Z') === 'b2701010130' && T.versionDe('') === '' && T.versionDe('v83/00') === '', 'R16 la version vient de l\'heure de construction, sinon rien');
 
   // ── C. la collecte, dans un faux navigateur ────────────────────────────────
   const C = await collecte(racine, tag, dit);
@@ -190,6 +202,7 @@ async function collecte(racine, tag, dit) {
       dit(env.envois.length === 1, 'C13 le réseau et la session revenus, le lot gardé part', `${env.envois.length} envoi(s)`);
     } finally { remettre(); }
   }
+  await ecranCalcule(racine, tag, dit, { fabriquer, installer, dormir });
   // 3. L'ouverture sans session au chargement (connexion tapée) : pas de premier écran mesuré.
   {
     const env = fabriquer();
@@ -202,6 +215,28 @@ async function collecte(racine, tag, dit) {
       dit(!Object.keys(lot.h || {}).some((k) => /\|peu$/.test(k)), 'C14 une ouverture où il a fallu se connecter ne compte pas la saisie du mot de passe comme « premier écran »', Object.keys(lot.h || {}).join(' ') || 'aucune mesure');
     } finally { remettre(); }
   }
+}
+
+// (1er janv. 2027) L'ÉCRAN CALCULÉ : une copie montrée n'est pas lui ; le toucher d'avant est compté à part ; quitté avant ⇒ compté aussi.
+async function ecranCalcule(racine, tag, dit, { fabriquer, installer, dormir }) {
+  const imp = (f, q) => import(pathToFileURL(path.join(racine, f)).href + '?c=' + tag + q + Math.random());
+  const env = fabriquer(); let etat = { compta: 'instantane' };
+  const el = (id, a, copie) => ({ getAttribute: () => a, getClientRects: () => [1], closest: (s) => (copie && /copie/.test(s) ? {} : null) });
+  env.g.document.querySelectorAll = (s) => { const id = (/data-attente-ecran="(\w+)"/.exec(s) || [])[1]; const a = etat[id]; return a === undefined ? [] : a === 'copie' ? [el(id, 'pret', true)] : [el(id, a)]; };
+  const q0 = env.g.document.querySelector; env.g.document.querySelector = (s) => (/apercu-instant/.test(s) ? null : q0(s));
+  env.g.window.__vrmEcranMesure = 'compta'; const remettre = installer(env); const lot = () => { const x = JSON.parse(env.stock.get('vrm_mesures_lot') || '{}').h || {}; const o = {}; for (const [k, l] of Object.entries(x)) o[k.split('|').filter((y, i) => i !== 1).join('|')] = l; return o; };
+  try {
+    const M = await imp('src/mesuresCollecte.js', 'v'); M.demarrerMesures({ jeton: () => '', ouverture: true }); await dormir(80);
+    const a = lot(); dit(!!a['compta|peu'] && !a['compta|lance'] && !a['compta|froid'] && !a['compta|vrai'], 'E1 la copie montrée compte comme « premier écran utile », jamais comme écran calculé', Object.keys(a).join(' '));
+    env.obs.event({ getEntries: () => [{ interactionId: 1, startTime: 1250, duration: 900 }] }); env.avance(2000); etat = { compta: 'pret' }; await dormir(80);
+    const b = lot(); const i = (b['compta|froid'] || []).findIndex((x) => x > 0); dit(i >= 0 && !b['compta|lance'] && !b['compta|vrai'], 'E2 l\'ouverture sans rien de gardé (aucun service worker) est « froid », une fois l\'écran calculé', Object.keys(b).join(' '));
+    env.obs.event({ getEntries: () => [{ interactionId: 2, startTime: 99999, duration: 4000 }] }); env.avance(1500); etat = { garage: 'attente' }; M.mesuresEcran('garage'); await dormir(70);
+    const c = lot(); const ic = (c['compta|inpc'] || []).findIndex((x) => x > 0), ii = (c['compta|inp'] || []).findIndex((x) => x > 0); dit(ic === 10 && ii === 16, 'E3 le toucher d\'avant l\'écran calculé (900 ms) à part ; le plus lent de la visite (4 s) n\'y entre pas', `inpc ${ic} inp ${ii}`);
+    env.avance(5000); etat = { garage: 'attente', menu: undefined }; M.mesuresEcran('menu'); await dormir(70); const d = lot();
+    dit(!d['garage|vrai'] && (d['garage|parti'] || []).some((x) => x > 0), 'E4 quitté avant d\'être calculé : compté (« parti »), jamais comme un écran prêt', Object.keys(d).join(' '));
+    env.avance(3000); etat = { garage: 'copie' }; M.mesuresEcran('garage'); await dormir(70); const e0 = lot()['garage|vrai']; etat = { garage: 'pret' }; await dormir(80); const e = lot();
+    dit(!e0 && (e['garage|vrai'] || []).some((x) => x > 0) && !Object.keys(e).some((k) => /^menu\|(vrai|parti|inpc)/.test(k)), 'E5 un changement d\'écran est « vrai » quand l\'écran vrai est prêt (pas sa copie) ; un écran sans attente n\'envoie rien', Object.keys(e).join(' '));
+  } finally { remettre(); }
 }
 
 // Une base à état (la ligne du jour), et un vérificateur de jeton.
@@ -337,7 +372,7 @@ async function veille(V, T, dit) {
 }
 
 const MUTATIONS = {
-  'filtre-laisse-passer': ['src/mesuresTerrain.js', "    if (!c || !Array.isArray(l) || l.length !== nbCases(c.metrique)) continue;\n    const propre", "    if (!Array.isArray(l)) continue;\n    const propre", 'out[cleCase(c.ecran, c.appareil, c.metrique)] = propre;', 'out[k] = propre;'],
+  'filtre-laisse-passer': ['src/mesuresTerrain.js', "    if (!c || !Array.isArray(l) || l.length !== nbCases(c.metrique)) continue;\n    const propre", "    if (!Array.isArray(l)) continue;\n    const propre", 'out[cleCase(c.ecran, c.appareil, c.metrique, c.version)] = propre;', 'out[k] = propre;'],
   'plafond-minute-retire': ['src/mesuresCollecte.js', 'if (Date.now() - dernier < ENVOI_MIN_MS) return false;', ''],
   'quantile-faux': ['src/mesuresTerrain.js', 'const rang = q * n;', 'const rang = q * n * 0.8;'],
   'serveur-sans-minute': ['api/_lib/mesures-terrain.js', "if (c.m === minute) return { refus: 'minute' };", ''],
@@ -345,6 +380,11 @@ const MUTATIONS = {
   // « lecture KO, écriture OK » : une lecture ratée prise pour « pas encore de ligne ».
   'lecture-ratee-ecrit': ['api/_lib/mesures-terrain.js', "    if (!r.ok) return undefined;\n    const j = await r.json().catch(() => null);\n    if (!Array.isArray(j)) return undefined;", "    if (!r.ok) return null;\n    const j = await r.json().catch(() => null);\n    if (!Array.isArray(j)) return undefined;"],
   'veille-seuil-zero': ['src/mesuresTerrain.js', 'if (hausse > seuil) out.push', 'if (hausse > 0) out.push'],
+  'version-libre': ['src/mesuresTerrain.js', "(/^b\\d{10}$/.test(String(v || '')) ? String(v) : '')", "String(v || '')"],
+  'versions-melangees-perdues': ['src/mesuresTerrain.js', 'if (!parVersion && h0', 'if (false && h0'],
+  'copie-prise-pour-vraie': ['src/mesuresCollecte.js', "e.getAttribute('data-attente') === 'pret'", 'true'],
+  'quitte-avant-oublie': ['src/mesuresCollecte.js', "if (v.attenteVue && !v.vraiFait && !v.cachee)", 'if (false)'],
+  'toucher-apres-compte-avant': ['src/mesuresCollecte.js', 'if (x.startTime < E.visite.vraiA)', 'if (true)'],
   'zero-invente': ['src/mesuresCollecte.js', 'if (E.saitInp && v.inp > 0) noter', 'if (v.inp >= 0) noter'],
   'une-seule-ligne-par-jour': ['api/_lib/mesures-terrain.js', 'const id = idEclat(jour, eclatDe(emp));', 'const id = idJour(jour);'],
   'eclat-au-hasard': ['api/_lib/mesures-terrain.js', 'const id = idEclat(jour, eclatDe(emp));', 'const id = idEclat(jour, Math.floor(Math.random() * ECLATS));'],
@@ -360,15 +400,18 @@ const MUTATIONS = {
   if (process.argv.includes('--prouve')) {
     for (const [nom, [fichier, ...paires]] of Object.entries(MUTATIONS)) {
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mesures-'));
-      for (const f of FICHIERS) { fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true }); fs.copyFileSync(path.join(R, f), path.join(tmp, f)); }
+      for (const f of FICHIERS) { fs.mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true }); fs.copyFileSync(path.join(R, f), path.join(tmp, f)); } fs.symlinkSync(fs.realpathSync(path.join(R, 'node_modules')), path.join(tmp, 'node_modules'));
       fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
       let code = fs.readFileSync(path.join(tmp, fichier), 'utf8'); let manque = false;
       for (let i = 0; i < paires.length; i += 2) { if (!code.includes(paires[i])) manque = true; code = code.replace(paires[i], paires[i + 1]); }
       if (manque) { console.log(`KO  mutation ${nom} : ancre introuvable`); rouges++; continue; }
       fs.writeFileSync(path.join(tmp, fichier), code);
       let m;
-      try { m = await verifier(tmp, nom); } catch (e) { m = { ko: 1, out: ['KO  plante : ' + String(e && e.message).slice(0, 80)] }; }
-      console.log(m.ko ? `OK  mutation ${nom} : ${m.ko} rouge(s) — ${m.out.filter((l) => l.startsWith('KO')).map((l) => l.slice(4, 8).trim()).join(' ')}` : `KO  mutation ${nom} : reste verte`);
+      // Chacun dans SON processus : les minuteries de la collecte jugée juste avant tournaient encore, leurs envois rougissaient le mutant suivant.
+      const x = require('child_process').spawnSync(process.execPath, [__filename], { env: { ...process.env, AUDIT_RACINE: tmp }, encoding: 'utf8' }); const out = String(x.stdout || '').split('\n').filter((l) => /^(OK|KO)  /.test(l)); m = { ko: out.filter((l) => l.startsWith('KO')).length, out: out.length ? out : ['KO  les modules se chargent — ' + String(x.stderr || '').slice(0, 120)] };
+      fs.rmSync(tmp, { recursive: true, force: true });
+      if (m.out.some((l) => l.startsWith('KO  les modules se chargent'))) { console.log(`KO  mutation ${nom} : ne se charge pas — ${m.out[0].slice(0, 160)}`); rouges++; continue; }
+      console.log(m.ko ? `OK  mutation ${nom} : ${m.ko} rouge(s) — ${m.out.filter((l) => l.startsWith('KO')).map((l) => l.slice(4, 130).trim()).join(' ')}` : `KO  mutation ${nom} : reste verte`);
       if (!m.ko) rouges++;
     }
   }

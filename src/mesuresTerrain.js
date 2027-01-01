@@ -13,6 +13,15 @@
 //   · `cls`     — le décalage de mise en page de la visite (fenêtres de session,
 //                 la définition des Web Vitals) ;
 //   · `morceau` — un morceau de l'app qui n'a pas pu se charger (un compte).
+//   · (1er janv. 2027) `vrai` — du même départ que `peu`, jusqu'à l'ÉCRAN CALCULÉ (ses données lues, sa copie partie :
+//                 `data-attente="pret"`) — `peu` se contente d'une copie de la dernière visite ;
+//     `lance`   — la même chose pour l'app ROUVERTE : du début du chargement de la page à son premier écran calculé ;
+//     `froid`   — `lance` quand rien de l'app n'était gardé sur l'appareil (aucun service worker en charge) ;
+//     `parti`   — le temps attendu quand il a quitté l'écran AVANT qu'il soit calculé (sinon les visites les plus lentes
+//                 disparaîtraient des mesures) ;
+//     `inpc`    — l'interaction la plus lente AVANT l'écran calculé (`inp` les compte toutes) ;
+//   · LA VERSION de l'app peut suivre la clé (`|bAAMMJJHHMM`, l'heure de sa construction) : l'avant et l'après d'une
+//     mise en ligne se comparent chez de vrais gens. Ce n'est pas une donnée du vendeur : la même pour tous.
 // Un navigateur qui ne sait pas mesurer (`inp` et `cls` sur Safari) n'envoie
 // RIEN pour cette mesure — jamais un 0 (« pas su » ≠ « rien », §5).
 //
@@ -35,7 +44,7 @@ import { jourParis as jourParisRegle } from './dateParis.js';
 
 export { ECRANS };
 export const VERSION_LOT = 1;
-export const METRIQUES = ['peu', 'inp', 'cls', 'morceau'];
+export const METRIQUES = ['peu', 'inp', 'cls', 'morceau', 'vrai', 'lance', 'froid', 'parti', 'inpc'];
 export const APPAREILS = ['telephone', 'tablette', 'ordinateur'];
 // Les cases (bornes HAUTES, la dernière est ouverte). Des temps en ms ; le CLS
 // sans unité. Les seuils des Web Vitals (INP 200/500 ms, CLS 0,1/0,25, un
@@ -59,12 +68,15 @@ export const MESURES_MIN_VEILLE = 20;
 export const ecranValide = (v) => (ECRANS.includes(String(v || '')) ? String(v) : '');
 export const appareilValide = (v) => (APPAREILS.includes(String(v || '')) ? String(v) : '');
 export const metriqueValide = (v) => (METRIQUES.includes(String(v || '')) ? String(v) : '');
-export const cleCase = (ecran, appareil, metrique) => `${ecran}|${appareil}|${metrique}`;
+export const versionValide = (v) => (/^b\d{10}$/.test(String(v || '')) ? String(v) : '');
+// L'heure de construction de l'app (ISO, `__BUILD__`) ⇒ « bAAMMJJHHMM » ; autre chose ⇒ ''.
+export const versionDe = (iso) => { const m = /^20(\d\d)-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(String(iso || '')); return m ? 'b' + m.slice(1, 6).join('') : ''; };
+export const cleCase = (ecran, appareil, metrique, version = '') => `${ecran}|${appareil}|${metrique}${version ? '|' + version : ''}`;
 export function lireCle(k) {
   const p = String(k || '').split('|');
-  if (p.length !== 3) return null;
-  const [e, a, m] = p;
-  return ecranValide(e) && appareilValide(a) && metriqueValide(m) ? { ecran: e, appareil: a, metrique: m } : null;
+  if (p.length !== 3 && !(p.length === 4 && versionValide(p[3]))) return null;
+  const [e, a, m, v] = p;
+  return ecranValide(e) && appareilValide(a) && metriqueValide(m) ? { ecran: e, appareil: a, metrique: m, ...(v ? { version: v } : {}) } : null;
 }
 
 // Le type d'appareil, en trois mots : la largeur de l'écran et le doigt.
@@ -92,7 +104,7 @@ export const lotVide = () => ({ v: VERSION_LOT, h: {} });
 export const totalLot = (lot) => Object.values((lot && lot.h) || {}).reduce((s, l) => s + (Array.isArray(l) ? l.reduce((a, b) => a + (Number(b) || 0), 0) : 0), 0);
 // Ajoute une mesure (le lot est modifié et rendu). Une clé inconnue, une valeur
 // absurde ou un lot plein ⇒ rien.
-export function ajouterMesure(lot, ecran, appareil, metrique, valeur) {
+export function ajouterMesure(lot, ecran, appareil, metrique, valeur, version = '') {
   if (!lot || typeof lot !== 'object') return lot;
   const e = ecranValide(ecran), a = appareilValide(appareil), m = metriqueValide(metrique);
   if (!e || !a || !m) return lot;
@@ -100,7 +112,7 @@ export function ajouterMesure(lot, ecran, appareil, metrique, valeur) {
   if (i < 0) return lot;
   if (totalLot(lot) >= MESURES_MAX_PAR_LOT) return lot;
   if (!lot.h || typeof lot.h !== 'object') lot.h = {};
-  const k = cleCase(e, a, m);
+  const k = cleCase(e, a, m, versionValide(version));
   const l = Array.isArray(lot.h[k]) && lot.h[k].length === nbCases(m) ? lot.h[k] : new Array(nbCases(m)).fill(0);
   l[i] = Math.min(COMPTE_MAX_PAR_CASE, (Number(l[i]) || 0) + 1);
   lot.h[k] = l;
@@ -145,7 +157,7 @@ export function normaliserLot(corps) {
     if (!s) continue;
     if (total + s > MESURES_MAX_PAR_LOT) break;
     total += s;
-    out[cleCase(c.ecran, c.appareil, c.metrique)] = propre;
+    out[cleCase(c.ecran, c.appareil, c.metrique, c.version)] = propre;
   }
   const b = normaliserBoutons(corps.b);
   if (!Object.keys(out).length && !Object.keys(b).length) return null;
@@ -192,8 +204,10 @@ export function percentile(comptes, bornes, q) {
 
 // Les agrégats d'un jour, ligne par ligne : { ecran, appareil, metrique, n,
 // p50, p75, p95 } (un `morceau` porte seulement `n`). Triés écran puis appareil.
-export function resumeJour(h) {
-  const L = [];
+// Les versions de l'app sont additionnées (un écran, une ligne) ; `parVersion` les garde séparées (comparer avant / après une mise en ligne).
+export function resumeJour(h0, { parVersion = false } = {}) {
+  const L = []; let h = h0;
+  if (!parVersion && h0 && typeof h0 === 'object') { h = {}; for (const [k, l] of Object.entries(h0)) { const c = lireCle(k); if (!c || !Array.isArray(l)) continue; const b = cleCase(c.ecran, c.appareil, c.metrique); h[b] = h[b] ? h[b].map((x, i) => (Number(x) || 0) + (Number(l[i]) || 0)) : l; } }
   for (const [k, l] of Object.entries(h && typeof h === 'object' ? h : {})) {
     const c = lireCle(k); if (!c || !Array.isArray(l)) continue;
     const n = l.reduce((a, b) => a + (Number(b) || 0), 0);
@@ -232,7 +246,7 @@ export function degradations(hAvant, hHier, { seuil = SEUIL_DEGRADATION, nMin = 
 }
 
 export const NOM_APPAREIL = { telephone: 'téléphone', tablette: 'tablette', ordinateur: 'ordinateur' };
-export const NOM_METRIQUE = { peu: 'premier écran utile', inp: 'réponse au toucher', cls: 'décalage', morceau: 'morceaux pas chargés' };
+export const NOM_METRIQUE = { peu: 'premier écran utile', inp: 'réponse au toucher', cls: 'décalage', morceau: 'morceaux pas chargés', vrai: 'écran calculé', lance: 'app rouverte', froid: 'app ouverte à froid', parti: 'quitté avant', inpc: 'réponse pendant le chargement' };
 const secondes = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(1).replace('.', ',')} s` : `${Math.round(ms)} ms`);
 // « VRM : Colis plus lent sur téléphone (premier écran utile p75 1,2 s → 1,8 s, +50 %). »
 export function texteLenteurs(liste, nomEcran = (e) => e) {

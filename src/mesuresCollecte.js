@@ -19,7 +19,7 @@
 // passe d'abord par `normaliserLot` (la règle du serveur) : ce qui n'est pas un
 // compte dans une case fermée ne part pas. Hors réseau, il attend (gardé sur
 // l'appareil, `vrm_mesures_lot`). Sans session, rien ne part.
-import { lotVide, ajouterMesure, normaliserLot, typeAppareil, ENVOI_MIN_MS, ecranValide, BOUTONS } from './mesuresTerrain.js';
+import { lotVide, ajouterMesure, normaliserLot, typeAppareil, ENVOI_MIN_MS, ecranValide, BOUTONS, versionDe } from './mesuresTerrain.js';
 import { estMorceauPerime, brancherAlertes } from './plantages.js';
 // (8 nov.) L'alerte de plantage pour le propriétaire (src/alertesPlantages.js) :
 // comptée ici, partie avec le lot (`p`), anonyme.
@@ -32,6 +32,7 @@ export const CLE_ENVOI = 'vrm_mesures_envoi_at';
 export const ROUTE_MESURES = '/api/compte?mode=mesures';
 const PEU_MAX_MS = 30000;
 const PAS_MS = 50;
+const VERSION = versionDe(typeof __BUILD__ !== 'undefined' ? __BUILD__ : '');
 
 const lireJson = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (_) { return d; } };
 const ecrireJson = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
@@ -51,7 +52,7 @@ const sait = (type) => { try { return typeof PerformanceObserver !== 'undefined'
 function noter(ecran, metrique, valeur) {
   if (!E || !ecranValide(ecran)) return;
   const lot = lireJson(CLE_LOT, null) || lotVide();
-  ajouterMesure(lot, ecran, E.appareil, metrique, valeur);
+  ajouterMesure(lot, ecran, E.appareil, metrique, valeur, VERSION);
   ecrireJson(CLE_LOT, normaliserLot(lot) || null);
 }
 
@@ -82,18 +83,44 @@ function suivrePremierEcran(ecran, debut) {
   tour();
 }
 
+// (1er janv. 2027) L'écran CALCULÉ : l'attente de CET écran finie (`data-attente="pret"`, src/AttenteEcran.jsx), montrée, hors copie et hors aperçu.
+// `undefined` : cet écran n'a pas d'attente (Menu…) — rien n'est mesuré, jamais un 0.
+export function ecranVrai(ecran, doc = document) {
+  try {
+    const L = doc.querySelectorAll ? [...doc.querySelectorAll(`[data-attente-ecran="${ecran}"]`)].filter((e) => !e.closest('[data-copie-ecran]')) : [];
+    if (!L.length) return undefined;
+    if (doc.querySelector('[data-apercu-instant]:not([data-part])')) return false;
+    return L.some((e) => e.getAttribute('data-attente') === 'pret' && e.getClientRects().length > 0 && !e.closest('[hidden],.vrm-attente-cache'));
+  } catch (_) { return undefined; }
+}
+function suivreEcranVrai(ecran, debut, ouverture) {
+  const visite = E.visite; let attendu = false;
+  const tour = () => {
+    if (!E || E.visite !== visite || visite.cachee || visite.finie) return;
+    const ecoule = performance.now() - debut; const v = ecranVrai(ecran); if (v !== undefined) { attendu = true; visite.attenteVue = true; }
+    const note = (ms) => { visite.vraiFait = true; visite.vraiA = performance.now(); noter(ecran, ouverture ? (E.froid ? 'froid' : 'lance') : 'vrai', ms); };
+    if (v === true) { note(Math.max(0, ecoule)); return; }
+    if (ecoule > PEU_MAX_MS) { if (attendu) note(PEU_MAX_MS + 1); return; }
+    visite.minuteurVrai = setTimeout(tour, PAS_MS);
+  };
+  tour();
+}
+
 function finirVisite() {
   const v = E && E.visite;
   if (!v || v.finie) return;
   v.finie = true;
   if (v.minuteur) clearTimeout(v.minuteur);
+  if (v.minuteurVrai) clearTimeout(v.minuteurVrai);
+  if (v.attenteVue && !v.vraiFait && !v.cachee) noter(v.ecran, 'parti', Math.max(0, performance.now() - v.depart));
+  if (E.saitInp && v.attenteVue && v.inpc > 0) noter(v.ecran, 'inpc', v.inpc);
   if (E.saitInp && v.inp > 0) noter(v.ecran, 'inp', v.inp);
   if (E.saitCls && performance.now() - v.debut >= 1000) noter(v.ecran, 'cls', v.cls);
 }
 
-function nouvelleVisite(ecran, debut, avecPeu) {
-  E.visite = { ecran, debut: performance.now(), inp: 0, cls: 0, fenetre: 0, dernierDecalage: 0, debutFenetre: 0, finie: false, cachee: document.visibilityState === 'hidden', peuFait: !avecPeu };
-  if (avecPeu && !E.visite.cachee) suivrePremierEcran(ecran, debut);
+function nouvelleVisite(ecran, debut, avecPeu, ouverture = false) {
+  E.visite = { ecran, debut: performance.now(), inp: 0, cls: 0, fenetre: 0, dernierDecalage: 0, debutFenetre: 0, finie: false, cachee: document.visibilityState === 'hidden', peuFait: !avecPeu, vraiFait: !avecPeu, vraiA: avecPeu ? Infinity : 0, attenteVue: false, inpc: 0, depart: debut };
+  if (avecPeu && !E.visite.cachee) { suivrePremierEcran(ecran, debut); suivreEcranVrai(ecran, debut, ouverture); }
 }
 
 // Appelé par l'app à chaque rendu avec l'écran ouvert (`tab`) ; ne fait rien si
@@ -137,7 +164,8 @@ export function envoyerMesures() {
 // taper son mot de passe, et il n'est pas mesuré.
 export function demarrerMesures({ jeton, url = ROUTE_MESURES, ouverture = true } = {}) {
   if (E || typeof window === 'undefined' || typeof performance === 'undefined') return;
-  E = { jeton: typeof jeton === 'function' ? jeton : () => '', url, appareil: appareil(), saitInp: sait('event'), saitCls: sait('layout-shift'), visite: null, dernierToucher: 0 };
+  E = { jeton: typeof jeton === 'function' ? jeton : () => '', url, appareil: appareil(), saitInp: sait('event'), saitCls: sait('layout-shift'), visite: null, dernierToucher: 0,
+    froid: (() => { try { return !navigator.serviceWorker || !navigator.serviceWorker.controller; } catch (_) { return false; } })() };
   try { window.addEventListener('pointerdown', (e) => { E.dernierToucher = e.timeStamp || performance.now(); }, { capture: true, passive: true }); } catch (_) {}
   // (5 déc., Administration lot 2) Les gestes touchés : la clé `data-geste` si elle est dans la liste
   // FERMÉE (`BOUTONS`), un compte de plus — rien d'autre n'est lu de l'élément.
@@ -145,7 +173,7 @@ export function demarrerMesures({ jeton, url = ROUTE_MESURES, ouverture = true }
   if (E.saitInp) {
     try {
       new PerformanceObserver((liste) => {
-        for (const x of liste.getEntries()) if (x.interactionId && E.visite && !E.visite.finie && x.startTime >= E.visite.debut - 50) E.visite.inp = Math.max(E.visite.inp, x.duration);
+        for (const x of liste.getEntries()) if (x.interactionId && E.visite && !E.visite.finie && x.startTime >= E.visite.debut - 50) { E.visite.inp = Math.max(E.visite.inp, x.duration); if (x.startTime < E.visite.vraiA) E.visite.inpc = Math.max(E.visite.inpc, x.duration); }
       }).observe({ type: 'event', durationThreshold: 16, buffered: false });
     } catch (_) { E.saitInp = false; }
   }
@@ -175,7 +203,7 @@ export function demarrerMesures({ jeton, url = ROUTE_MESURES, ouverture = true }
   E.minuteur = setInterval(() => envoyerMesures(), 15000);
   // L'écran ouvert au démarrage : mesuré depuis le début du chargement de la page.
   const tab = ecranValide(window.__vrmEcranMesure);
-  if (tab) nouvelleVisite(tab, 0, !!ouverture && document.visibilityState !== 'hidden' && performance.now() < PEU_MAX_MS);
+  if (tab) nouvelleVisite(tab, 0, !!ouverture && document.visibilityState !== 'hidden' && performance.now() < PEU_MAX_MS, true);
 }
 // Pour les bancs : l'état de la collecte, sans rien envoyer.
 export const etatMesures = () => (E ? { appareil: E.appareil, saitInp: E.saitInp, saitCls: E.saitCls, ecran: E.visite && E.visite.ecran } : null);
