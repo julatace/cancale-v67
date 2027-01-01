@@ -100,5 +100,10 @@ html[data-grand-texte="tres"] body .vrm-app-shell .vrm-fu-pile { zoom: .7; }
   html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .gx-val > .gx-couv { flex-wrap: wrap !important; max-width: 100% !important; row-gap: 4px !important; }
   html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .gx-couv > .gx-periode { margin-left: 0 !important; }
   html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .n-vt-rang .n-v3-ligne-titre > :is(.n-titre-debut, .n-titre-fin) { display: inline !important; white-space: normal !important; overflow: visible !important; }
+  /* Deux longs choix (« Dernière photo | Toutes ») passent à la ligne ; les 4 étapes de l'extension et les 3 dépenses d'Achats tiennent entières. */
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .n-segmente-choix > .n-segmente-libelle { white-space: normal !important; font-size: 12px !important; line-height: 16px !important; text-align: center !important; }
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .n-br-pas-libelle { font-size: 10px !important; line-height: 14px !important; overflow-wrap: normal !important; }
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .n-br-pas-etat { font-size: 10px !important; line-height: 13px !important; }
+  html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .dpb .dpb-lib { font-size: 11px !important; line-height: 14px !important; white-space: normal !important; }
   html:root:root:root:root:root:root:root:root:root:root[data-grand-texte="tres"] body .n-grille-menu-tuiles { grid-template-columns: minmax(0, 1fr) !important; }
 }
