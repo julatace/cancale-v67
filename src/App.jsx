@@ -32209,8 +32209,11 @@ function AppCoeur() {
     if (ordi || !cleTeteEsp || (!espace && (!Array.isArray(sitesN1) || ebayPasSu))) return undefined;
     noterTete(stTete, cleTeteEsp, espace ? espace.site : '');
     // L'écran posé (la place de ses premières rangées, src/attente/formesVues.js), au repos : jamais sur le chemin d'un toucher.
-    const id = [3500, 9000].map((ms) => setTimeout(() => { try { noterFormeVue(tab, stTete); } catch (_) {} }, ms));
-    return () => id.forEach(clearTimeout);
+    // (1er janv.) « Au repos » se VÉRIFIE : un toucher vient d'avoir lieu, ou un écran est demandé ⇒ remis à plus tard (5 fois au plus).
+    let touche = 0; const noterTouche = () => { touche = Date.now(); }; window.addEventListener('pointerdown', noterTouche, { capture: true, passive: true });
+    const id = []; const noter = (reste) => { if ((NAV_TACHE.demande || Date.now() - touche < 1200) && reste > 0) { id.push(setTimeout(() => noter(reste - 1), 1300)); return; } try { noterFormeVue(tab, stTete); } catch (_) {} };
+    for (const ms of [3500, 9000]) id.push(setTimeout(() => noter(5), ms));
+    return () => { id.forEach(clearTimeout); window.removeEventListener('pointerdown', noterTouche, { capture: true }); };
   }, [ordi, cleTeteEsp, espace && espace.site, Array.isArray(sitesN1), ebayPasSu, tab, tab === 'ventes' ? ongletColis : '']);   // eslint-disable-line react-hooks/exhaustive-deps
   // (28 déc., v18-visuel2) Les sites sus : la tête de CHAQUE écran d'un site est notée (src/navigation/tetesVues.js `noterTetesSues`) — la
   // première visite de Ventes ne pose plus la tête d'un espace qu'il n'aura pas. La même règle que `espace` ci-dessus (eBay ajouté au

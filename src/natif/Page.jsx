@@ -248,12 +248,14 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
       for (const p of paliers) { if (Number(p) <= serre) continue; if (h.scrollWidth <= h.clientWidth + 1) break; h.setAttribute('data-v3-serre', p); if (tete) tete.setAttribute('data-v3-serre-tete', p); }
       vuTitre.current = h.isConnected ? vu(tete) : '';
     };
-    ajuster();
+    // (1er janv. 2027) AVANT L'IMAGE, plus dans la pose : ici, la mesure forçait la mise en page de tout l'écran, refaite juste après par la pose
+    // suivante (Ventes : 365 + 260 ms, ×4). L'image d'animation passe avant la peinture : le titre n'est jamais peint non resserré.
+    let image = 0; try { image = requestAnimationFrame(() => { image = 0; ajuster(); }); } catch (_) { ajuster(); }
     // Resserrer le titre change la hauteur de sa boîte, celle qu'on observe : à l'image suivante (src/tailleObservee.js). Tout `ajuster` tient dans
     // une image (retirer, mesurer, poser) : le titre ne clignote pas.
     const arreter = observerTaille([h.parentElement], ajuster);
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajuster, () => {}); } catch (_) { /* rien */ }
-    return arreter;
+    return () => { if (image) cancelAnimationFrame(image); if (typeof arreter === 'function') arreter(); };
   }, [titre, v3, titreDessous, serre]);
   if (v3) {
     const barre = (

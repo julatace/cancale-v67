@@ -78,13 +78,19 @@ export function StatutsChoix({ forme = formeStatuts(), options = [], valeur, onC
   // quand elle est déjà visible).
   const defile = React.useRef(null);
   React.useLayoutEffect(() => {
-    const d = defile.current; if (forme !== 'b' || !d) return;
+    if (forme !== 'b' || !defile.current) return undefined;
+    // (1er janv. 2027) Mesuré juste avant l'image, avec le titre (src/natif/Page.jsx) : une seule mise en page au lieu d'une par pose.
+    const caler = () => {
+    const d = defile.current; if (!d || !d.isConnected) return;
     const b = d.querySelector('[aria-checked="true"]'); if (!b) return;
     const marge = parseFloat(getComputedStyle(d).paddingLeft) || 0;
     const rd = d.getBoundingClientRect(), rb = b.getBoundingClientRect(), x = rb.left - rd.left + d.scrollLeft;
     const g = x - marge, dr = x + rb.width + marge - d.clientWidth;
     if (d.scrollLeft > g) d.scrollLeft = Math.max(0, g);
     else if (d.scrollLeft < dr) d.scrollLeft = dr;
+    };
+    let image = 0; try { image = requestAnimationFrame(caler); } catch (_) { caler(); }
+    return () => { if (image) cancelAnimationFrame(image); };
   }, [forme, valeur, lus]);
   const choisir = (cle) => { setFeuille(false); if (cle !== valeur && onChange) onChange(cle); };
   const choisi = options.find((o) => o.cle === valeur) || options[0] || null;
