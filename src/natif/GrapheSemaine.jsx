@@ -62,7 +62,7 @@ export function DessinSemaine({ jours, vals, avenir, auj, choisi, mots = null })
           <path className="gs-ligne" data-gs-ligne="" d={ligne} stroke={`url(#${id}l)`}/>
         </svg>
       </div> : null}
-      {vals.map((v, i) => (avenir[i] || !jours[i].cle ? null : <span key={i} className="n-v4-point" data-v4-point={i} data-v4-point-etat={v == null ? 'passu' : 'lu'} style={{ left: pct(i), top: BAS }}/>))}
+      {vals.map((v, i) => (avenir[i] || !jours[i].cle ? null : <span key={jours[i].cle} className="n-v4-point" data-v4-point={i} data-v4-point-etat={v == null ? 'passu' : 'lu'} style={{ left: pct(i), top: BAS }}/>))}
       {fin >= 0 ? <span className="gs-point" data-v4-dernier={fin} aria-hidden="true" style={{ transform: `translate(${((X(rang)) / 700) * 100}%, ${r1(hauteurA(M, X(rang)))}px)` }}><i/></span> : null}
       {mots && (fin >= 0 || choisi != null) ? <span ref={lib} className="n-v4-touche-val gs-mots" aria-hidden="true" data-v4-val-defaut={choisi == null ? '' : undefined}>{mots.avant ? <span>{mots.avant}</span> : null}{mots.fort ? <b>{mots.fort}</b> : null}{mots.suite ? <span>{mots.suite}</span> : null}</span> : null}
     </div>

@@ -8,6 +8,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr, localeCourante } from './i18n/index.js';
+import { observerTaille } from './tailleObservee.js';
 import { vuHorsLigne } from './horsLigneRegle.js';
 import './ligne-reseau.css';
 
@@ -30,8 +31,8 @@ export function LigneReseau({ uid = '', etat = 'hors', texte = '', action = null
     const f = () => setX(gauche()); f();   // (la copie d'avant l'app aussi : sa zone d'écran n'est dans la page qu'après ce rendu)
     if (dansLaCopie) return undefined;
     const root = document.documentElement; root.setAttribute('data-ligne-reseau', ''); window.addEventListener('resize', f);
-    let ro = null; try { const m = document.querySelector('.vrm-main'); if (m) { ro = new ResizeObserver(f); ro.observe(m); } } catch (_) {}
-    return () => { root.removeAttribute('data-ligne-reseau'); window.removeEventListener('resize', f); try { if (ro) ro.disconnect(); } catch (_) {} };
+    const arreter = observerTaille([document.querySelector('.vrm-main')], f);
+    return () => { root.removeAttribute('data-ligne-reseau'); window.removeEventListener('resize', f); arreter(); };
   }, [dansLaCopie]);
   if (typeof document === 'undefined' || !document.body) return null;
   const d = hors ? texteDonnees(uid) : null;
