@@ -411,8 +411,9 @@ import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latenc
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
 import { copieDAutreCase } from './achats/caseAchats.js';
 import { ongletVentesDepart, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
+import { parMorceaux } from './calculMorceaux.js';
 import { contexteCopie, ctxAPrendre } from './cleCopie.js';   // (31 déc.) la clé d'une copie d'écran : site, onglet, comptes, filtres, offre
-import { capturerCopie, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
+import { capturerCopie, capturerParPas, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
 // ⟦→ ecrans/PiecesEcrans.jsx #5⟧
 import { SqLignes, SqBarre, Squelette } from './Squelette.jsx';
@@ -33669,13 +33670,13 @@ function CaptureCopie({ uid, ecran, ctx = '', lireCtx = null, site = '' }) {   /
   const montre = useEcranMontre();
   React.useEffect(() => {
     if (!complet || !montre || !uid || typeof document === 'undefined') return undefined;
-    let t = null, mort = false, ctxVu = null;
+    let t = null, mort = false, ctxVu = null, changements = 0, enPrise = false;
     const racine = () => { try { const a = document.querySelector(`[data-attente-ecran="${ecran}"][data-attente="pret"]`); const r = a && a.lastElementChild; return r && !r.classList.contains('vrm-attente-cache') && !r.closest('[data-copie-ecran]') ? r : null; } catch (_) { return null; } };
     // La largeur de la fenêtre quand l'écran s'est ouvert : une page qui se ferme (ou cachée) peut annoncer une fenêtre
     // de 0 px — rien n'est alors relu (une copie mesurée dans une fenêtre fausse serait coupée n'importe où).
     const largeur0 = window.innerWidth || 0;
     const prendre = (sortie) => {
-      t = null; if (mort || perimee) return;
+      t = null; if (mort || perimee || (enPrise && sortie !== true)) return;
       if (sortie === true && Date.now() - DERNIER_GESTE < 1700) return;   // (31 déc.) un choix touché à l'instant n'est pas encore rangé : on ne saurait pas dire ce que la copie montre
       if (sortie !== true && Date.now() - DERNIER_GESTE < GESTE_CALME_MS) { t = setTimeout(auRepos, GESTE_CALME_MS); return; }
       // (31 déc.) L'écran a rangé un choix sur l'appareil SANS que la coque se redessine : `ctx` restait l'ancien et la copie n'était JAMAIS prise. La même clé relue
@@ -33689,8 +33690,14 @@ function CaptureCopie({ uid, ecran, ctx = '', lireCtx = null, site = '' }) {   /
       if (!largeur0 || Math.abs((window.innerWidth || 0) - largeur0) > 2 || (window.innerHeight || 0) < 200) return;
       const theme = document.documentElement.getAttribute('data-theme') || '';
       const coque = document.visibilityState === 'visible' ? (r.closest('.vrm-app-shell') || r.closest('[data-n-coque]')) : null;
-      const c = capturerCopie(r, { owner: uid, ecran, ctx: ctxPris, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque });
-      if (c && !copieDAutreCase(c, ecran)) { ecrireCopie({ ...c, site: siteRef.current }); COPIES_FRAICHES.add(ecran + '|' + ctxPris); }   // (27 déc., vitesse) l'écran quitté sur un AUTRE onglet n'écrase pas la bonne copie : elle ne serait jamais montrée
+      const moi = { owner: uid, ecran, ctx: ctxPris, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque };
+      const ranger = (c) => { if (c && !copieDAutreCase(c, ecran)) { ecrireCopie({ ...c, site: siteRef.current }); COPIES_FRAICHES.add(ecran + '|' + ctxPris); } };   // (27 déc., vitesse) l'écran quitté sur un AUTRE onglet n'écrase pas la bonne copie : elle ne serait jamais montrée
+      if (sortie === true) { ranger(capturerCopie(r, moi)); return; }   // la page s'en va : d'un trait
+      // (1er janv. 2027) PAR PETITS PAS, jamais sur un toucher : un doigt posé, un écran qui change ou quitté ⇒ tout est abandonné (les morceaux sont toujours du
+      // même instant) et la prise repart plus tard.
+      const n0 = changements, g0 = DERNIER_GESTE, sur = () => !mort && !perimee && changements === n0 && DERNIER_GESTE === g0 && racine() === r;
+      enPrise = true;
+      parMorceaux(capturerParPas(r, moi), { budgetMs: 6, encore: sur }).then((c) => { enPrise = false; if (c !== undefined && sur()) { ranger(c); return; } if (!mort && !perimee && !t) t = setTimeout(auRepos, GESTE_CALME_MS); }, () => { enPrise = false; });
     };
     // (8 déc., cases-fixes-2) Une ligne d'état gardée pour la prochaine ouverture (src/EtatLecture.jsx) : la copie part, et
     // rien n'est recopié pendant cette visite (l'écran montré n'a pas la ligne que la prochaine ouverture aura).
@@ -33711,7 +33718,7 @@ function CaptureCopie({ uid, ecran, ctx = '', lireCtx = null, site = '' }) {   /
     // écran n'a encore aucune copie ; sinon 4 s, comme avant.
     bientot(copieEnMemoire(uid, ecran, ctx) ? 4000 : 1500);   // (31 déc., v19) 1,5 s après l'écran montré (4 s avant : un onglet regardé 5 s n'avait AUCUNE copie, l'aperçu du toucher suivant était gris) — (30 nov., copie fraîche) avant, 4 s après l'écran montré, puis 2,5 s de calme : pas au milieu de son remplissage
     let obs = null;
-    try { const r = racine(); if (r) { obs = new MutationObserver(() => bientot()); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
+    try { const r = racine(); if (r) { obs = new MutationObserver(() => { changements++; bientot(); }); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
     const cache = () => { if (document.visibilityState === 'hidden') prendre(true); };
     const quitte = () => prendre(true);
     window.addEventListener('pagehide', quitte); document.addEventListener('visibilitychange', cache);
