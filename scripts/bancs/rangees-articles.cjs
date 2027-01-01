@@ -6,8 +6,9 @@
 //
 //  Vrai `dist/`, base de démonstration INVENTÉE (`_base-demo-v4`, UN compte). Jugé par les attributs et les boîtes, jamais un libellé :
 //    A1 · Achats (1512), « En livraison » et « Vente finalisée » : la rangée unique du 30 déc. (`[data-ra]`) — une par achat, ni tableau ni
-//         carte par point ; photo de 48 px, titre sur UNE ligne, taille et date entières, état écrit, tout aligné d'une rangée à l'autre ;
-//    A2 · Ventes (1512, le tableau de travail) : le titre sur une ligne, la date par `data-tt-quand`, AUCUN point relais (13 déc.) ;
+//         carte par point ; photo de 56 px (31 déc., « trois lignes qui respirent », 86 px, docs/passation/2026-12-31-relier-achats.md), titre sur UNE ligne, taille et date entières, état écrit, tout aligné d'une rangée à l'autre ;
+//    A2 · Ventes (1512, le tableau de travail) : le titre sur une ligne, la date par `data-tt-quand` sur « En route » (31 déc., v19-onglets :
+//         sur « À envoyer » la date de vente est repliée d'office, c'est la date LIMITE qui est écrite), AUCUN point relais (13 déc.) ;
 //    A3 · Annonces (1512) : le titre sur une ligne (jugé quand la base en montre) ;
 //    B1 · Achats au téléphone (390), « En livraison » : la même rangée, mêmes règles ;
 //    C  · partout : UN seul compte ⇒ le compte ne s'écrit sur AUCUNE rangée (la même phrase sur chaque ligne, CLAUDE.md §7).
@@ -41,7 +42,7 @@ function jugerRangees(L, nom) {
   const R = L.rangs;
   dire(R.length > 0 && new Set(R.map((x) => x.cle)).size === R.length && L.enfants === R.length && L.autres === 0, `${nom} : une rangée par achat, ni tableau ni carte (${R.length} rangées, ${L.enfants} blocs, ${L.autres} autres)`);
   dire(R.length > 0 && R.every((x) => x.texte && x.titre <= 22), `${nom} : le titre sur une ligne (max ${Math.max(0, ...R.map((x) => x.titre))} px)`);
-  dire(R.length > 0 && R.every((x) => x.photo && x.photo.h === 48 && x.photo.d - x.photo.g === 48), `${nom} : la photo de 48 px sur chaque rangée`);
+  dire(R.length > 0 && R.every((x) => x.photo && x.photo.h === 56 && x.photo.d - x.photo.g === 56), `${nom} : la photo de 56 px sur chaque rangée`);
   dire(R.length > 0 && R.every((x) => !x.coupe), `${nom} : la taille et la date jamais coupées (${R.filter((x) => x.coupe).length} coupées)`);
   dire(R.length > 0 && R.every((x) => x.etat), `${nom} : l’état écrit sur chaque rangée (${R.filter((x) => !x.etat).length} sans)`);
   dire(R.length > 0 && R.some((x) => x.date != null) && [R.map((x) => x.g), R.map((x) => x.d), R.map((x) => x.titreG), R.map((x) => x.date), R.map((x) => x.etatD)].every(memes), `${nom} : titres, dates et états alignés d’une rangée à l’autre`);
@@ -91,16 +92,23 @@ function jugerRangees(L, nom) {
           const lignes = [...document.querySelectorAll('[data-tt-tableau] [data-tt-ligne]')].filter((r) => r.getClientRects().length);
           return { n: lignes.length, hMax: Math.max(0, ...lignes.map((l) => { const t = l.querySelector('.n-tt-article-titre'); return t ? Math.round(t.getBoundingClientRect().height) : 99; })),
             dates: lignes.map((l) => { const c = l.querySelector('[data-tt-col="date"]'); return !c ? 'sans' : c.querySelector('[data-tt-quand]') ? 'quand' : /^—$/.test(c.textContent.trim()) ? 'vide' : 'autre'; }),
+            limites: lignes.filter((l) => l.querySelector('[data-tt-col="limite"]')).length,
             point: document.querySelectorAll('[data-vn="ventes"] [data-av-relais], [data-vn="ventes"] [data-vr-relais]').length,
             prixLus: lignes.filter((l) => { const c = l.querySelector('[data-tt-col="prix"]'); return c && /\d/.test(c.textContent); }).length,
             numsLus: lignes.filter((l) => l.querySelector('[data-tt-col="numero"] .n-plaque')).length };
         });
         dire(V.n > 0 && V.hMax <= 22, `${vue} · A2 Ventes : le titre sur une ligne (${V.n} rangées, max ${V.hMax} px)`);
-        dire(V.n > 0 && V.dates.every((d) => d === 'quand' || d === 'vide'), `${vue} · A2 la date de vente écrite comme un moment, « — » si pas sue (${[...new Set(V.dates)].join(',')})`);
+        dire(V.n > 0 && V.limites === V.n, `${vue} · A2 « À envoyer » : la date limite a sa case sur chaque rangée (${V.limites}/${V.n})`);
         // Le reste de la ligne n'est pas perdu (18 déc. : un commentaire collé au milieu de l'objet de la ligne avait effacé N°, prix, date).
         dire(V.prixLus > 0 && V.numsLus > 0, `${vue} · A2 le N° et le prix de chaque vente restent écrits (${V.numsLus} N°, ${V.prixLus} prix sur ${V.n})`);
         dire(V.point === 0, `${vue} · A2 aucun point relais sur une vente (${V.point})`);
         const cv = await sansCompte(o);
+        { await o.pg.locator('.vrm-main [role="radio"]').filter({ hasText: /En route/ }).filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
+          const lire = () => [...document.querySelectorAll('[data-tt-tableau] [data-tt-ligne]')].filter((r) => r.getClientRects().length).map((l) => { const c = l.querySelector('[data-tt-col="date"]'); return !c ? 'sans' : c.querySelector('[data-tt-quand]') ? 'quand' : /^—$/.test(c.textContent.trim()) ? 'vide' : 'autre'; });
+          await o.pg.waitForFunction(() => [...document.querySelectorAll('[data-tt-tableau] [data-tt-ligne] [data-tt-col="date"]')].some((r) => r.getClientRects().length), null, { timeout: 15000 }).catch(() => {});
+          await photo(o, `rangees-ventes-route-${vue}`);
+          const D = await o.pg.evaluate(lire);
+          dire(D.length > 0 && D.every((d) => d === 'quand' || d === 'vide') && D.includes('quand'), `${vue} · A2 « En route » : la date de vente écrite comme un moment, « — » si pas sue (${D.length} : ${[...new Set(D)].join(',')})`); }
         dire(cv === 0, `${vue} · C Ventes : un seul compte ⇒ aucun compte écrit (${cv})`);
         // ── A3 · Annonces
         await aller(o, 'annonces'); await photo(o, `rangees-annonces-${vue}`);

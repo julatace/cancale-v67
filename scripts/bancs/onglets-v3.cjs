@@ -337,7 +337,10 @@ function juger({ W, sombre, onglet }) {
         // et jamais coupé. Mesuré sur le titre lui-même, à chaque taille (style posé puis retiré) : un titre resserré alors que 32 tenait
         // est ROUGE, un titre coupé aussi.
         const tient = (px, ls) => { const av = h1.getAttribute('data-v3-serre'); h1.removeAttribute('data-v3-serre'); h1.style.setProperty('font-size', px + 'px', 'important'); h1.style.setProperty('letter-spacing', ls, 'important'); const ok = h1.scrollWidth <= h1.clientWidth + 1; h1.style.removeProperty('font-size'); h1.style.removeProperty('letter-spacing'); if (av != null) h1.setAttribute('data-v3-serre', av); return ok; };
-        const attendu = tient(34, '-.85px') ? 34 : tient(28, '-.6px') ? 28 : 22;   // (9 déc., v4) 34 s'il tient, sinon 28 puis 22
+        // (1er janv.) Aujourd'hui garde SA mise en page (31 déc., Julien) : son titre était à 28 à côté du rond Messages ; le rond retiré
+        // (« enlève le logo avec les messages en haut »), il ne grossit pas (Page.jsx `serre`, 97fb2a25) : 28 exactement, coupé = rouge.
+        const plafond = document.querySelector('.vrm-main[data-ecran="journee"]') ? 28 : 34;
+        const attendu = plafond === 34 && tient(34, '-.85px') ? 34 : tient(28, '-.6px') ? 28 : 22;   // (9 déc., v4) 34 s'il tient, sinon 28 puis 22
         ecart('titre : taille (34 s’il tient, sinon le palier où il tient)', parseFloat(getComputedStyle(h1).fontSize), attendu, 0.1); ecart('titre : graisse', Number(cs.fontWeight), 700, 0);
         if (h1.scrollWidth > h1.clientWidth + 1) out.geo.push(`titre coupé (${h1.scrollWidth} > ${h1.clientWidth})`);
         ecart('titre : gauche', tx.left, G4, 1.5);
@@ -733,7 +736,7 @@ async function allerRetirer(pg) {
       const ecranCopie = URL_ONGLET[onglet];
       let rangee = false;
       for (let i = 0; i < 30 && !rangee; i++) { await o.pg.waitForTimeout(1000);
-        rangee = await o.pg.evaluate((ec) => new Promise((ok) => { try { const rq = indexedDB.open('vrm-copies-ecrans', 1); rq.onsuccess = () => { try { const t = rq.result.transaction('copies', 'readonly').objectStore('copies').getAll(); t.onsuccess = () => ok((t.result || []).some((c) => c.ecran === ec)); t.onerror = () => ok(false); } catch (_) { ok(false); } }; rq.onerror = () => ok(false); } catch (_) { ok(false); } }), ecranCopie); }
+        rangee = await o.pg.evaluate((ec) => new Promise((ok) => { try { const rq = indexedDB.open('vrm-copies-ecrans', 1); rq.onupgradeneeded = () => { try { rq.transaction.abort(); } catch (_) {} };   /* (1er janv.) ouverte AVANT l'app, la base naissait vide, sans son magasin : l'app n'y rangeait plus jamais rien */ rq.onsuccess = () => { try { const t = rq.result.transaction('copies', 'readonly').objectStore('copies').getAll(); t.onsuccess = () => ok((t.result || []).some((c) => c.ecran === ec)); t.onerror = () => ok(false); } catch (_) { ok(false); } }; rq.onerror = () => ok(false); } catch (_) { ok(false); } }), ecranCopie); }
       // … et cette copie devient celle d'une VERSION D'AVANT : son schéma d'alors (1), un autre build, et une autre disposition (les
       // blocs d'hier en tête : « À envoyer », « N° à écrire »).
       const vieillie = rangee && await o.pg.evaluate((ec) => new Promise((ok) => { try { const rq = indexedDB.open('vrm-copies-ecrans', 1); rq.onsuccess = () => { try {

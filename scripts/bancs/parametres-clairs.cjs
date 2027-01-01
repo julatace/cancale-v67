@@ -4,6 +4,8 @@
 //  chaque rangée relevée (`data-reglage-id`) :
 //   C1 aucun nom de réglage en double (deux « Mes comptes » qui ne faisaient pas la même chose) ;
 //   C2 au téléphone, la ligne d'un réglage (`.vrm-set-desc`) se VOIT (elle était coupée au milieu d'un mot, donc cachée) ;
+//      (26 déc., refonte — Julien : « pas beaucoup de phrases ») les phrases se rangent derrière le « Pourquoi ? » de la page
+//      (`data-pr-aide`) : UN toucher les montre TOUTES, entières ; au repos, jamais une ligne à moitié (visible et coupée) ;
 //   C3 chaque ligne visible tient en 8 mots au plus (CLAUDE.md §7) — sauf une ligne qui dit un ÉTAT (`data-reglage-phrase="alerte"`)
 //      et « Dire ce que l'extension capte », dont la ligne est un état (« pas encore répondu ») ;
 //   C4 chaque icône de rangée dessine quelque chose (un nom absent d'ICON_PATHS ne dessine rien, sans erreur).
@@ -30,12 +32,20 @@ const ETAT = new Set(['capte']);
       for (const c of cats) {
         await racine();
         if (!(await toucher(pg.locator(`[data-categorie-ouvrir="${c}"]:visible`).first()))) { J.dit(vue, `catégorie « ${c} » touchable`, false); continue; }
-        const rs = await pg.evaluate(() => [...document.querySelectorAll('[data-parametres] [data-reglage-id]')].filter((e) => e.getClientRects().length && !e.closest('[hidden]')).map((e) => {
+        const relever = () => pg.evaluate(() => [...document.querySelectorAll('[data-parametres] [data-reglage-id]')].filter((e) => e.getClientRects().length && !e.closest('[hidden]')).map((e) => {
           const d = e.querySelector('small.vrm-set-desc');
           const vis = (x) => { if (!x) return false; const r = x.getBoundingClientRect(); const cs = getComputedStyle(x); return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && !/rect\(0(px)?,? 0(px)?/.test(cs.clip); };
           const ic = e.querySelector('.vrm-set-ic svg') || (e.querySelector('.vrm-set-ic') ? document.createElement('svg') : null);
-          return { id: e.getAttribute('data-reglage-id'), lib: ((e.querySelector('.vrm-set-lib b') || {}).textContent || '').trim(), desc: d ? d.textContent.trim() : null, phrase: d ? d.getAttribute('data-reglage-phrase') : null, descVue: vis(d), icone: ic ? ic.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse').length : null };
+          return { id: e.getAttribute('data-reglage-id'), lib: ((e.querySelector('.vrm-set-lib b') || {}).textContent || '').trim(), desc: d ? d.textContent.trim() : null, phrase: d ? d.getAttribute('data-reglage-phrase') : null, descVue: vis(d), coupee: vis(d) && (d.scrollWidth > d.clientWidth + 1 || d.scrollHeight > d.clientHeight + 2), icone: ic ? ic.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse').length : null };
         }));
+        const rs = await relever();
+        // Le geste du vendeur : « Pourquoi ? » (un seul par page), puis la même lecture — chaque phrase doit y être, entière.
+        const aide = pg.locator('[data-pr-aide]:visible').first();
+        if (tel && await aide.count() && await toucher(aide)) {
+          const apres = new Map((await relever()).map((r) => [r.id, r]));
+          for (const r of rs) { const x = apres.get(r.id); r.apres = x ? { desc: x.desc, descVue: x.descVue, coupee: x.coupee } : null; }
+          await pg.screenshot({ path: path.join(SORTIE, `${vue}-${c}-pourquoi.png`) }).catch(() => {});
+        }
         for (const r of rs) if (!R[r.id]) R[r.id] = { ...r, cat: c };
         if (tel) await pg.screenshot({ path: path.join(SORTIE, `${vue}-${c}.png`) }).catch(() => {});
       }
@@ -44,8 +54,9 @@ const ETAT = new Set(['capte']);
       const doublons = [...parNom].filter(([, ids]) => ids.length > 1);
       J.dit(vue, `C1 aucun nom de réglage en double (${tous.length} réglages)`, doublons.length === 0, doublons.map(([n, ids]) => `« ${n} » : ${ids.join(', ')}`).join(' · '));
       if (tel) {
-        const cachees = tous.filter((r) => r.desc && r.phrase !== 'alerte' && !ETAT.has(r.id) && !r.descVue);
-        J.dit(vue, `C2 au téléphone, la ligne de chaque réglage se voit (${tous.filter((r) => r.desc).length} lignes)`, cachees.length === 0, cachees.slice(0, 8).map((r) => r.id).join(', '));
+        const lue = (r) => (r.descVue && !r.coupee) || !!(r.apres && r.apres.descVue && !r.apres.coupee);
+        const cachees = tous.filter((r) => (r.desc || (r.apres && r.apres.desc)) && r.phrase !== 'alerte' && !ETAT.has(r.id) && (!lue(r) || r.coupee));
+        J.dit(vue, `C2 au téléphone, la ligne de chaque réglage se voit, entière, en un toucher au plus (${tous.filter((r) => r.desc || (r.apres && r.apres.desc)).length} lignes)`, cachees.length === 0, cachees.slice(0, 8).map((r) => r.id).join(', '));
       }
       const longues = tous.filter((r) => r.desc && r.descVue && r.phrase !== 'alerte' && !ETAT.has(r.id) && r.desc.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length > 8);
       J.dit(vue, 'C3 chaque ligne visible tient en 8 mots au plus', longues.length === 0, longues.slice(0, 8).map((r) => `${r.id} « ${r.desc.slice(0, 50)}… »`).join(' · '));

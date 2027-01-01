@@ -46,7 +46,9 @@ const api = (u, req) => {
     const aller = async (q) => { await pg.goto(`http://localhost:${PORT}${q}`, { waitUntil: 'domcontentloaded' }); await pret(); };
     const clic = (s) => pg.evaluate((x) => { const e = [...document.querySelectorAll(x)].find((y) => y.getClientRects().length); if (!e) return false; e.click(); return true; }, s);
     const cap = async (n) => { if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `${W}-verite-${n}.png`) }).catch(() => {}); };
+    const P = (x) => !process.env.PARTIES || process.env.PARTIES.split(',').includes(x);   // commandes, stats, argent
     await pret();
+    if (P('commandes')) {
     // Commandes : les nombres des onglets, l'argent de chaque ligne.
     await aller('/?tab=plat_ebay&section=ventes');
     await pg.waitForFunction(() => { const x = document.querySelector('[data-vq-case="annulees"]'), y = document.querySelector('[data-vq-case="envoyer"]'); return x && y && x.getAttribute('data-colis-onglet-n') && y.getAttribute('data-colis-onglet-n'); }, null, { timeout: 90000 }).catch(() => {});
@@ -54,6 +56,8 @@ const api = (u, req) => {
     ligne(`${W} Commandes · À expédier`, cases.envoyer === '' ? null : cases.envoyer, B.NOMBRES.envoyer); ligne(`${W} Commandes · Annulées`, cases.annulees === '' ? null : cases.annulees, B.NOMBRES.annulees); await cap('commandes');
     await aller('/?tab=plat_ebay&section=annonces');
     const an = await pg.evaluate(() => ((document.querySelector('.vrm-main') || {}).innerText || '')); ligne(`${W} Annonces eBay · nombre`, nb((/Toutes\s*(\d+)/.exec(an) || [])[1]), 3);
+    }
+    if (P('stats')) {
     // Statistiques eBay : le mur (depuis le début), puis la vue Argent sur chaque période.
     await aller('/?tab=ebay'); await pg.waitForFunction((q) => [...document.querySelectorAll(q)].some((x) => x.getClientRects().length), '[data-ebe-reglages]', { timeout: 90000 }).catch(() => {}); await clic('[data-ebe-reglages]'); await pg.waitForTimeout(1000); await clic('[data-ebe-rubrique="stats"]');
     await pg.waitForSelector('[data-gx-mur]', { timeout: 40000 }).catch(() => {}); await clic('[data-gx-p="tout"]'); await pg.waitForTimeout(1500);
@@ -63,12 +67,16 @@ const api = (u, req) => {
     for (const j of [7, 30, 90, 365]) { await clic(`[data-ebst-periode="${j}"]`); await pg.waitForTimeout(900); const v = B.vrai(T0, j), t = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-ebst-tuile]')].map((x) => [x.getAttribute('data-ebst-tuile'), (x.querySelector('.ebst-tuile-v') || {}).textContent])));
       ligne(`${W} Statistiques · Prix de vente, ${j} j`, nb(t.ca), v.ca); ligne(`${W} Statistiques · Reçu après frais, ${j} j`, nb(t.recu), v.recu); ligne(`${W} Statistiques · Commandes, ${j} j`, nb(t.commandes), v.n); }
     dit(/^—/.test(((await pg.evaluate(() => (document.querySelector('[data-ebst-tuile="benefice"] .ebst-tuile-v') || {}).textContent)) || '').trim()), `${W} Bénéfice sans prix d'achat : « — », jamais 0`); await cap('stats-argent');
-    // Argent, côté eBay : le mois et l'année.
+    }
+    if (P('argent')) {
+    // Argent, côté eBay : le mois en cours.
     await aller('/?tab=compta'); await pg.waitForTimeout(3000); await pg.waitForFunction((q) => [...document.querySelectorAll(q)].some((x) => x.getClientRects().length), '[data-arg-cote-choix="ebay"]', { timeout: 90000 }).catch(() => {}); await clic('[data-arg-cote-choix="ebay"]'); await pg.waitForTimeout(1500);
     const q4 = () => pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-q4-cle]')].filter((x) => x.getClientRects().length).map((x) => [x.getAttribute('data-q4-cle'), x.getAttribute('data-q4-c')])));
+    await pg.waitForFunction(() => { const v = (k) => { const x = [...document.querySelectorAll(`[data-q4-cle="${k}"]`)].find((y) => y.getClientRects().length); return x && x.getAttribute('data-q4-c'); }; return v('vendu') && v('recu'); }, null, { timeout: 60000 }).catch(() => {});
     const Vm = vraiDe((ym) => ym === moisParis(T0)), m1 = await q4();
     ligne(`${W} Argent · eBay · Vendu du mois (après frais)`, m1.vendu ? m1.vendu / 100 : null, Vm.recu); ligne(`${W} Argent · eBay · Reçu du mois (après frais)`, m1.recu ? m1.recu / 100 : null, Vm.recu); await cap('argent');
     dit(!m1.attente && !m1.dispo, `${W} Argent · eBay · En attente et Disponible : pas lus, jamais 0`, m1);
+    }
     dit(!o.erreurs.length, `${W} aucune erreur de page`, o.erreurs.slice(0, 3)); await o.ctx.close();
   } } catch (e) { dit(false, 'le banc va au bout', String(e && e.stack || e)); }
   await nav.close(); try { srv.close(); } catch (_) {}

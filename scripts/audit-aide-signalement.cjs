@@ -91,7 +91,10 @@ const SECRETS = {
     dit(!sans.length, `chaque écran à phrase a son « ? » (${Object.keys(PHRASES_ECRAN).length})`, sans);
     const mauvais = [];
     for (const [k, a] of Object.entries(AIDE_ECRANS)) {
-      if (!Array.isArray(a.questions) || a.questions.length !== 3) mauvais.push(k + ' : pas 3 questions');
+      // (1er janv.) Ventes : 5. Ses deux phrases d'écran (ce que comptent « Terminées », l'argent « en attente ») sont passées sous le « ? »
+      // (Ventes allégé, 073b884b ; Julien : « trop de texte », §7 « le reste sous Pourquoi ? »). Partout ailleurs, 3 exactement.
+      const voulu = k === 'ventes' ? 5 : 3;
+      if (!Array.isArray(a.questions) || a.questions.length !== voulu) mauvais.push(k + ` : pas ${voulu} questions`);
       for (const [q, r] of a.questions || []) {
         const mots = String(r).split(/\s+/).filter(Boolean).length;
         if (mots > MOTS_MAX_REPONSE) mauvais.push(`${k} : réponse de ${mots} mots`);

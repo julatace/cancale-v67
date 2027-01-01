@@ -68,10 +68,10 @@ const MESURE = () => {
   const tete = document.querySelector('[data-tete-native]');
   const grand = document.querySelector('.vrm-main .n-grand-titre, [data-tete-native] ~ .n-grand-titre, .n-grand-titre');
   const grandVu = !!grand && vu(grand) && grand.getBoundingClientRect().top < 260;
-  const pleins = [...main.querySelectorAll('.n-bouton[data-n-variante="plein"], .v2-plein, [data-n-plein] button')].filter(vu).filter((e, i, a) => !a.some((f) => f !== e && f.contains(e)));
+  const pleins = [...main.querySelectorAll('.n-bouton[data-n-variante="plein"], .v2-plein, .sb-btn-plein, [data-n-plein] button')].filter(vu).filter((e, i, a) => !a.some((f) => f !== e && f.contains(e)));
   const soulignes = [...main.querySelectorAll('a, button, [role="button"]')].filter(vu).filter((e) => /underline/.test(getComputedStyle(e).textDecorationLine)).map((e) => e.innerText.trim().slice(0, 30));
   const W = document.documentElement.clientWidth;
-  const largeurs = [...main.querySelectorAll('button')].filter(vu).filter((e) => !e.closest('[data-n-plein], .n-rangee, .n-segmente, .v2-seg, [role="tablist"], .n-tuile, .vrm-seg, details > summary, .n-groupe-repli, [data-arg-rangee]') && !/plein/.test(e.getAttribute('data-n-variante') || '') && !e.classList.contains('v2-plein'))
+  const largeurs = [...main.querySelectorAll('button')].filter(vu).filter((e) => !e.closest('[data-n-plein], .n-rangee, .n-segmente, .v2-seg, [role="tablist"], .n-tuile, .vrm-seg, details > summary, .n-groupe-repli, [data-arg-rangee]') && !/plein/.test(e.getAttribute('data-n-variante') || '') && !e.classList.contains('v2-plein') && !e.classList.contains('sb-btn-plein'))
     .filter((e) => { const t = (e.innerText || '').trim(); return t && !/\n/.test(t) && t.split(/\s+/).length <= 4 && !/›$/.test(t) && e.getBoundingClientRect().width > W * 0.8 && e.getBoundingClientRect().height < 70; })
     .map((e) => e.innerText.trim().slice(0, 30) + ' ' + (e.className || '').toString().split(' ')[0]);
   const coupes = [];

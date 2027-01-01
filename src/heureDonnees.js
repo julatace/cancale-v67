@@ -32,3 +32,5 @@ export function quandLu(at, maintenant = Date.now()) {
   const auj = jourParis(at) === jourParis(maintenant);
   return auj ? tr('hd.a', { heure: dateLangue(at, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) }) : tr('hd.le', { jour: dateLangue(at, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) });
 }
+// Un compte Vinted relié, lu sur l'appareil (Aujourd'hui, Achats) : sans lui, « Vinted lu … » n'a rien à dire.
+export const vendSurVinted = () => { try { const a = JSON.parse(localStorage.getItem('vinted_accounts') || 'null'); return Array.isArray(a) && a.length > 0; } catch (_) { return false; } };

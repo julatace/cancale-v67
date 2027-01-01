@@ -36,6 +36,7 @@
 //    Exemple :
 //      <ChampRecherche valeur={q} onChange={setQ} placeholder="N°, titre, acheteur" onScanner={ouvrirScanner}/>
 import React from 'react';
+import { observerTaille } from '../tailleObservee.js';   // (1er janv., banc toucher-webkit W2) le rappel écrit la mise en page : à l'image suivante, sinon « ResizeObserver loop »
 import { MQ_ORDINATEUR } from '../coque.js';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
@@ -248,15 +249,17 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
       vuTitre.current = h.isConnected ? vu(tete) : '';
     };
     ajuster();
-    let ro = null; try { ro = new ResizeObserver(() => ajuster()); ro.observe(h.parentElement); } catch (_) { ro = null; }
+    // Resserrer le titre change la hauteur de sa boîte, celle qu'on observe : à l'image suivante (src/tailleObservee.js). Tout `ajuster` tient dans
+    // une image (retirer, mesurer, poser) : le titre ne clignote pas.
+    const arreter = observerTaille([h.parentElement], ajuster);
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajuster, () => {}); } catch (_) { /* rien */ }
-    return () => { if (ro) ro.disconnect(); };
+    return arreter;
   }, [titre, v3, titreDessous, serre]);
   if (v3) {
     const barre = (
       <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" data-v3-titre-dessous={titreDessous ? '' : undefined} {...(attrs || {})}>
         <div className="n-barre-gauche">{gauche}{titreDessous ? null : <h1 className="n-v3-titre" ref={refH1}>{titreInsecable(titre)}</h1>}{!titreDessous && aide ? <span className="n-v3-aide" data-v3-aide="">{aide}</span> : null}</div>
-        <div className="n-barre-droite">{actions}</div>
+        <div className="n-barre-droite">{titreDessous && aide ? <span className="n-v3-aide" data-v3-aide="">{aide}</span> : null}{actions}</div>
       </header>
     );
     // ⚠️ (11 déc., entete-fixe — Julien : « à chaque fois où il y a le titre, ne bouge pas ») Le titre posé SOUS la barre (pages

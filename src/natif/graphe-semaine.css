@@ -1,40 +1,37 @@
-/* Le graphique d'Aujourd'hui (src/natif/GrapheSemaine.jsx). Bloc : 8 + 18 + 6 + 84 + 5 + 15 + 10 = 146 px (133 avant). Une teinte, deux forces ; la semaine passée est neutre. */
+/* La ligne de la semaine (src/natif/GrapheSemaine.jsx), de bord à bord. Bloc : 2 + 102 + 4 + 15 + 10 = 133 px ; la ligne suivante est à 16 px des jours (plus bas). */
 @layer vrm-ordi {
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe.gs { margin: 8px 0 0 !important; height: 138px !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-val { position: static !important; display: block !important; height: 18px !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font: 600 13px/18px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important; font-variant-numeric: tabular-nums !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours { top: 5px !important; margin-top: 0 !important; height: 15px !important; font: 500 12px/15px var(--n-police) !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span.is-choisi { color: var(--n-v3-encre, var(--n-encre)) !important; font-weight: 650 !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span.is-avenir { opacity: .55 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe.gs { margin: 2px calc(-1 * var(--gs-gout)) 0 !important; width: auto !important; max-width: none !important; flex: 0 0 calc(100% + 2 * var(--gs-gout)) !important; height: 131px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-zone svg { position: absolute !important; inset: 30px 0 auto !important; width: 100% !important; height: 102px !important; overflow: visible !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-mots { position: absolute !important; top: 0 !important; left: 0 !important; right: auto !important; display: inline-flex !important; align-items: baseline !important; gap: 6px !important; width: max-content !important; height: auto !important; min-width: 0 !important; max-width: none !important; overflow: visible !important; white-space: nowrap !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; font-variant-numeric: tabular-nums !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-mots > b { font-size: 15px !important; font-weight: 700 !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours { top: 4px !important; margin: 0 !important; height: 15px !important; font: 400 12px/15px var(--n-police) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span { white-space: nowrap !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span.on { color: var(--n-v3-encre, var(--n-encre)) !important; font-weight: 700 !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-jours span.is-avenir { opacity: .5 !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .n-v4-point { background: none !important; box-shadow: none !important; }
-  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .gs .gs-trait { position: absolute !important; inset: 0 2px !important; width: auto !important; height: auto !important; margin: 0 !important; border-radius: 8px 8px 0 0 !important; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 6%, transparent) !important; }
 }
-.gs { --gs-auj: var(--vrm-vif); --gs-autre: #A9CBCB; --gs-passe: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 12%, transparent); }
-:root[data-theme="dark"] .gs { --gs-auj: #8FE3E8; --gs-autre: #2F7F88; }
-.gs-tete { display: flex; align-items: center; height: 18px; margin-bottom: 6px; white-space: nowrap; }
-.gs-legende { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/18px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); }
-.gs-teinte { width: 9px; height: 9px; border-radius: 3px; background: var(--gs-autre); }
-.gs-teinte.is-avant { margin-left: 8px; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 22%, transparent); }
-.gs-zone { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.gs-jour { position: relative; min-width: 0; transition: opacity 140ms; }
-.gs-jour > :is(.gs-colonne, .gs-avant, .gs-base, .gs-passu) { position: absolute; bottom: 0; left: 50%; transform-origin: 50% 100%; }
-.gs-avant { width: 40px; margin-left: -20px; border-radius: 9px 9px 0 0; background: var(--gs-passe); }
-.gs-colonne { width: 26px; margin-left: -13px; border-radius: 7px 7px 0 0; background: var(--gs-autre); transition: height 260ms cubic-bezier(.2, 0, 0, 1); }
-.is-auj > .gs-colonne { background: var(--gs-auj); box-shadow: 0 0 18px color-mix(in srgb, var(--gs-auj) 38%, transparent); }
-.gs-colonne.is-zero { border-radius: 2px 2px 0 0; box-shadow: none; }
-.gs-base { width: 26px; margin-left: -13px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 14%, transparent); }
-.gs-passu { width: 10px; margin-left: -5px; height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 40%, transparent); }
-.gs-montant { position: absolute; left: -8px; right: -8px; text-align: center; font: 600 11px/14px var(--n-police); letter-spacing: -.01em; color: var(--n-v3-gris, var(--n-encre-2)); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
-.is-auj > .gs-montant { color: var(--n-v3-encre, var(--n-encre)); font-weight: 700; font-size: 12px; }
-.gs-avant ~ .gs-montant { color: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 78%, transparent); }
-.is-auj > .gs-avant ~ .gs-montant { color: var(--n-v3-encre, var(--n-encre)); }
-.gs-jour.is-pale { opacity: .42; }
-/* La variante : la semaine passée à gauche, cette semaine à droite. */
-.is-duo .gs-avant { width: 13px; margin-left: -15px; border-radius: 5px 5px 0 0; background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 24%, transparent); }
-.is-duo .gs-colonne { width: 18px; margin-left: 0; border-radius: 6px 6px 0 0; }
-.is-duo .gs-colonne.is-zero { border-radius: 2px 2px 0 0; }
-.is-duo .gs-montant { left: -4px; right: -14px; }
-.is-entree :is(.gs-colonne, .gs-avant) { animation: gs-monte 380ms cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--r) * 28ms); }
-.is-entree .gs-montant { animation: gs-parait 200ms ease-out both; animation-delay: calc(var(--r) * 28ms + 260ms); }
-@keyframes gs-monte { from { transform: scaleY(0); } }
+.gs { --gs-gout: 22px; --gs-l0: #8CC9CD; --gs-l1: #4FA3A9; --gs-l2: #176A71; --gs-lueur: #4FA3A9; --gs-halo: #2F8F96; --gs-rond: #0E5A61; --gs-tour: #fff; --gs-force: .28; --gs-voile: .2; }
+:root[data-theme="dark"] .gs { --gs-l0: #7CC9CE; --gs-l1: #4FA9AF; --gs-l2: #D5FBFB; --gs-lueur: #7CC9CE; --gs-halo: #B9F2F3; --gs-rond: #fff; --gs-tour: transparent; --gs-force: .55; --gs-voile: .3; }
+@media (min-width: 768px) { .gs { --gs-gout: 17px; } }
+.gs-zone { position: relative; }
+/* La ligne naît du bord : elle s'efface vers la gauche, sans arête (le masque coupe aussi ce qui dépasse, à l'ordinateur). */
+.gs-trace { position: absolute; inset: -30px 0; -webkit-mask: linear-gradient(90deg, transparent, #000 9%); mask: linear-gradient(90deg, transparent, #000 9%); }
+.gs-ligne, .gs-lueur path { fill: none; stroke-width: 3px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.gs-lueur { filter: blur(8px); opacity: var(--gs-force); }
+.gs-lueur path { stroke: var(--gs-lueur); stroke-width: 6px; }
+.gs-l0 { stop-color: var(--gs-l0); } .gs-l1 { stop-color: var(--gs-l1); } .gs-l2 { stop-color: var(--gs-l2); }
+.gs-v0, .gs-v1, .gs-v2 { stop-color: var(--gs-lueur); } .gs-v0 { stop-opacity: var(--gs-voile); } .gs-v1 { stop-opacity: calc(var(--gs-voile) * .3); } .gs-v2 { stop-opacity: 0; }
+.gs-point { position: absolute; top: 0; left: 0; width: 100%; height: 0; pointer-events: none; transition: transform 180ms cubic-bezier(.2, 0, 0, 1); }
+.gs-point::before { content: ''; position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--gs-halo) var(--gs-halo-f, 55%), transparent), transparent); }
+.gs-point > i { position: absolute; left: -5.5px; top: -5.5px; width: 11px; height: 11px; border-radius: 50%; background: var(--gs-rond); box-shadow: 0 0 0 2px var(--gs-tour); }
+/* L'entrée : la ligne se trace (500 ms), puis le point et ses mots arrivent. */
+.is-entree .gs-trace { animation: gs-trace 500ms cubic-bezier(.3, 0, .2, 1) backwards; }
+.is-entree .gs-point, .is-entree .gs-mots { animation: gs-parait 180ms ease-out 400ms backwards; }
+@keyframes gs-trace { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 calc(var(--gs-reste) - 2%) 0 0); } }
 @keyframes gs-parait { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .gs-colonne, .gs-jour { transition: none; } .is-entree * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .gs-point { transition: none; } .is-entree * { animation: none !important; } }
+/* 16 px sous les jours : « Montant des articles à envoyer » descend de 6 px, pris sur l'espace au-dessus du bouton (le bouton ne bouge pas). */
+@layer vrm-ordi { @media (max-width: 767px) {
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe.gs + .n-v4-a-envoyer { box-sizing: border-box !important; align-items: flex-start !important; height: 34px !important; padding-top: 6px !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body .n-v4-journee .n-v4-graphe.gs + .n-v4-a-envoyer + .n-v4-espace-geste { height: 22px !important; }
+} }

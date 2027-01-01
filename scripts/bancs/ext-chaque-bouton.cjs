@@ -16,7 +16,10 @@
 //     (`t.forcer`) et seulement NOTÉES — le message parti est l'effet ; une confirmation montrée l'est aussi.
 //  Verdicts : MORT (aucun effet), COUVERT (un autre élément reçoit le pointeur à son centre), MUET (le fond n'a pas
 //  répondu), LEVÉ (le fond ou la page a levé). Le banc ne meurt pas, il rapporte (§6.4) : le relevé est écrit en JSON.
-//  Usage : node scripts/bancs/ext-chaque-bouton.cjs [--ecrans=accueil,annonces] [--taille=1512|390] [--profondeur=2]
+//  Le panneau est chargé EN ENTIER (Statistiques, Comptabilité, Stock, Mon compte… compris) ; « --complet » au téléphone = le panneau complet
+//  (sans lui, celui que l'iPhone montre).
+//  « --donnees » : les ventes, achats, statistiques et la comptabilité inventées d'`ext-tour-complet` (sans elles, Gestion n'a presque rien à toucher).
+//  Usage : node scripts/bancs/ext-chaque-bouton.cjs [--complet] [--donnees] [--ecrans=accueil,annonces] [--taille=1512|390] [--profondeur=2]
 //  `BANC_EXT=<arbre d'avant>/vinted-sync-extension` : la preuve sur le code d'avant (§6.1). `BANC_SUIVI=1` : chaque toucher.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -125,12 +128,13 @@ async function calme(pg, max = 3500) {
 
 // Un monde neuf : le fond, la page, le panneau ouvert ; `chemin` = les touchers qui mènent à l'écran.
 // Le fond (vm) est fait UNE fois : chaque monde neuf repart de SON stockage de départ (une écriture d'un toucher ne fuit pas au suivant).
-let FOND = null, STOCK0 = null;
+let FOND = null, STOCK0 = null, LIGNES0 = null, ABO = null;
 async function monde(nav, chemin) {
-  if (!FOND) { FOND = await P.monde({ store: { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } }); STOCK0 = JSON.stringify(FOND.f.store); }
-  else { const st = FOND.f.store; for (const k of Object.keys(st)) delete st[k]; Object.assign(st, JSON.parse(STOCK0)); }
+  if (!ABO && process.argv.includes('--donnees')) ABO = await require('./ext-tour-complet.cjs').vrmDe('plein');
+  if (!FOND) { FOND = await P.monde({ ...(process.argv.includes('--donnees') ? { lignes: require('./ext-tour-complet.cjs').lignesDe('plein', Date.now()), vrm: async (q) => (q.mode === 'abonnement' ? ABO : FOND ? FOND.sv.vrm(q) : null) } : {}), store: { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } }); STOCK0 = JSON.stringify(FOND.f.store); LIGNES0 = JSON.stringify(FOND.base.lignes); }
+  else { const st = FOND.f.store; for (const k of Object.keys(st)) delete st[k]; Object.assign(st, JSON.parse(STOCK0)); const L = FOND.base.lignes; for (const k of Object.keys(L)) delete L[k]; Object.assign(L, JSON.parse(LIGNES0)); }   // la base aussi (une déclaration annulée ne fuit pas au suivant)
   const m = FOND;
-  const t = await P.ouvrir(nav, m, MOBILE ? { largeur: 390, hauteur: 844, mobile: true, orion: true } : { largeur: TAILLE, hauteur: 900 });
+  const t = await P.ouvrir(nav, m, MOBILE ? { largeur: 390, hauteur: 844, mobile: true, orion: !process.argv.includes('--complet'), complet: true } : { largeur: TAILLE, hauteur: 900, complet: true });
   for (const a of DESTRUCTIF) t.forcer[a] = ARRET;
   t.pages = []; t.ctx.on('page', (p) => t.pages.push(p.url()));
   await t.pg.evaluate(DANS_PAGE);
@@ -230,6 +234,14 @@ async function parcourir(nav, ecran, releve, ecransVus, fileEcrans) {
     const ecransVus = new Set(), fileEcrans = [{ nom: 'accueil', chemin: [] }];
     ecransVus.add('accueil');
     for (const c of barre) { const k = c.onglet || c.texte || c.s; if (ecransVus.has(k)) continue; ecransVus.add(k); fileEcrans.push({ nom: k, chemin: [c.s], barre: true }); }
+    // Au téléphone, les écrans rangés sous « Plus » sont des écrans comme les autres (« Plus » n'est qu'une feuille : son parcours ne les ouvrait pas).
+    const plus = MOBILE && barre.find((c) => (c.onglet || c.texte) === 'Plus');
+    if (plus) { const t1 = await monde(nav, [plus.s]); const l = (await t1.pg.evaluate(() => window.__banc.lister())).filter((c) => c.onglet), dans = await t1.pg.evaluate(() => Array.from(document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-vx-plus-feuille] [data-onglet-b]')).map((x) => x.getAttribute('data-onglet-b'))); await t1.fermer();   // la feuille seule : l'Accueil, derrière, porte aussi des onglets
+      l.splice(0, l.length, ...l.filter((c) => dans.includes(c.onglet)));
+      // « Automatisations » n'est pas dans la feuille (12 déc.) : Plus → Paramètres → sa rangée.
+      const par = l.find((c) => c.onglet === 'parametres');
+      if (par && !dans.includes('automatisations')) { const t2 = await monde(nav, [plus.s, par.s]); const a = t2 && (await t2.pg.evaluate(() => window.__banc.lister())).find((c) => c.onglet === 'automatisations' || /^Automatisations/.test(c.texte || '')); if (t2) await t2.fermer(); if (a) { ecransVus.add('automatisations'); fileEcrans.push({ nom: 'automatisations', chemin: [plus.s, par.s, a.s], barre: true }); } }
+      for (const c of l) if (!ecransVus.has(c.onglet)) { ecransVus.add(c.onglet); fileEcrans.push({ nom: c.onglet, chemin: [plus.s, c.s], barre: true }); } }
     while (fileEcrans.length) {
       const e = fileEcrans.shift();
       if (SEULS.length && !SEULS.includes(e.nom)) continue;

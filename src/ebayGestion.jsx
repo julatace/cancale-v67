@@ -1,4 +1,5 @@
 import {formaterMontantEbay as montant} from './montantsEbay.js';
+import { pucesAffichees, suggLuIci } from './messages/suggestionsSites.js';   // (31 déc.) « Réponses suggérées » d'eBay
 import { tr as trEbt, trOu as trOuEbt, monnaie as monnaieTr, localeCourante } from './i18n/index.js';
 import { planchersAPublier, seuilMiniEbay, majorationDe } from './ebay/automatismes.js';   // (9 déc., lot espace-ebay) les repères d'une offre
 import { reperesOffre } from './ebay/espace.js';
@@ -228,7 +229,7 @@ export function EbayMessages({compte='principal',owner,cible,onClearCible,header
     {selected.itemId && estQuestion(selected) ? <div className="vrm-chat-foot" style={{borderTop:`1px solid ${C.border}`,background:C.card}}>
      <Erreur message={message}/>{body && <small style={{display:'block',color:C.muted,marginBottom:6}}>{draftOK?trEbt('ebcmd.brouillonGarde'):trEbt('ebmsg.brouillonNon')}</small>}
      <React.Suspense fallback={null}><ReponsesQuestion paire={paireSel} question={corpsLisible(selected.body || '')} onChoisir={modifierBody}/></React.Suspense>
-     <React.Suspense fallback={null}><ReponsesRapidesEbay question={corpsLisible(selected.body || '')} reponses={(selected.responses || []).map(corpsLisible)} acheteur={selected.sender || ''} article={selected.titre || ''} onChoisir={modifierBody}/></React.Suspense>
+     {pucesAffichees(suggLuIci(), 'ebay', compte) ? <React.Suspense fallback={null}><ReponsesRapidesEbay question={corpsLisible(selected.body || '')} reponses={(selected.responses || []).map(corpsLisible)} acheteur={selected.sender || ''} article={selected.titre || ''} onChoisir={modifierBody}/></React.Suspense> : null}
      <ModelesReponse headers={headers} compte={compte} vars={{acheteur:selected.sender || '',article:selected.titre || '',suivi:null}} onChoisir={modifierBody}/>
      <RapidesConv liste={rapides()} onChoisir={modifierBody} desactive={busy}/>
      <ComposeConv site="ebay" valeur={body} onChange={v=>modifierBody(String(v).slice(0,2000))} onEnvoyer={envoyer} etiquette="Réponse au message eBay" libelleEnvoyer="Envoyer la réponse" placeholder={tr('td.ecrisReponse')}

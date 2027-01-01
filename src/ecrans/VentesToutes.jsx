@@ -43,6 +43,7 @@ import { usePasLus, useFiltreSites, useFiltreComptes, CachesParFiltre } from '..
 import { TOUTES as TOUTES_PLATEFORMES, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from '../filtrePlateforme.js';
 import { tr, date as dateLoc, localeCourante } from '../i18n/index.js';
 import { useMontreesVentes } from '../litiges/montresVentes.js';
+import { useSommes } from '../abonnement/ChiffreFerme.jsx';
 import { DEPS_COMPTA_ART, BoutonImprimerVc, AUTH, etatTxn, Bouton, C, CelluleFactureVente, DEPS_FACTURE, Icon, LigneSansDate, NET_VENTES, PhotoVinted, RELIER_VENTES, SUPABASE_URL, VentesTableau, aLaDemande, aLaDemandeDiscret, classifyOrderStatus, commandeEbayEngagee, compteEcarte, compteVenteEbay, compteVenteLbc, departsCarte, etapeVente, extractBrand, fetchEmailBordereaux, ilYaCourt, lbcAnnulee, lbcFinalisee, lireDatesLbc, load, marcheEbayDeRef, montantCommandeLu, montantRecuEbay, nomCompteEbay, numLigneEbay, numeroLbcIdentite, numerosVcEffectifs, sbAuth, useAnnuaireLbc, useVcLocal, useVueSession, useVentesVestiaireBrut, ventesVcDeMemo } from '../App.jsx';
 import { ParcoursAuthenticite } from '../ebay/AuthenticiteEbay.jsx';
 import { VentePerso } from '../comptaJuste/ComptaJuste.jsx';   // (24 déc., compta-restes, 165) « Affaire personnelle » aussi pour eBay et Leboncoin   // (9 déc., ebay-europe) vendue → authentificateur → acheteur, lu dans la commande
@@ -125,12 +126,16 @@ function LiensDansFiche({ l }) {
 // Le transporteur d'une vente de la liste : celui que Colis dit pour SA transaction (toutes ses sources), sinon le bordereau de la ligne. Jamais deviné.
 const transporteurLigne = (l) => (l && l.site === 'vinted' && NET_VENTES.transporteur && NET_VENTES.transporteur(l.id)) || (l && l.tr && l.tr.cle ? l.tr : null);
 // (31 déc., v19-ventes) LA PISTE DE LA VENTE OUVERTE (du dépôt à l'argent reçu, avec les dates lues) dans SA fiche, au téléphone et à l'ordinateur.
-// Calculée pour la seule fiche ouverte ; rien de lu que l'argent ⇒ pas de piste vide (la fiche dit déjà la date de l'argent).
+// Calculée pour la seule fiche ouverte.
 function PisteVenteOuverte() {
   const x = React.useSyncExternalStore(abonner, ligneOuverte, ligneOuverte);
   if (!x || x.contexte !== 'vente' || x.site !== 'vinted' || !x.tx || !NET_VENTES.parcours) return null;
   const p = NET_VENTES.parcours(x.tx);
-  if (!p || p.parcours.etapes.filter((e) => e.etat === 'fait').length < 2) return null;
+  const faits = p ? p.parcours.etapes.filter((e) => e.etat === 'fait') : [];
+  if (!faits.length) return null;
+  // Rien de lu que l'argent (un vieux colis) : UNE ligne, pas quatre étapes « pas encore su ».
+  if (faits.length === 1 && faits[0].cle === 'argent') return <DansFiche cle={x.cle} place="actions" seulementFiche><div data-vn-parcours={'v:' + x.tx}><div data-envoi-parcours={x.tx} data-envoi-groupe="argent"><div data-envoi-etape="argent" data-envoi-etat="fait" data-envoi-t={faits[0].t != null ? String(faits[0].t) : ''}>
+    <Natif.Groupe><Natif.Rangee titre={tr('fd.h.verse')} valeur={faits[0].t != null ? dateLoc(faits[0].t, { day: 'numeric', month: 'long', year: 'numeric' }) : ''}/></Natif.Groupe></div></div></div></DansFiche>;
   return <DansFiche cle={x.cle} place="actions" seulementFiche><div data-vn-parcours={'v:' + x.tx}><ParcoursEnvoi parcours={p.parcours} transporteur={p.transporteur} lien={p.lien} cle={x.tx}/></div></DansFiche>;
 }
 function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null, compteSeul = false }) {
@@ -152,6 +157,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (`transporteurDeVente`, src/colisEnvoyes.js) — le transporteur nommé dans l'e-mail du bordereau, puis
   // la forme propre de son n°. Jamais par titre ; rien lu ⇒ rien posé. Les bordereaux : ceux que Colis
   // vient de lire (mémoire de l'écran), sinon la même lecture légère (métadonnées seules, jamais le PDF).
+  const sommesV = useSommes(AUTH.user?.id || '') === 'oui';   // (1er janv.) le NET d'une vente est un calcul : hors offre, la colonne n'existe pas
   const [bordsT, setBordsT] = React.useState(() => souvenir('emailBords', AUTH.user?.id) || null);
   React.useEffect(() => {
     if (!voit('vinted') || bordsT) return undefined;
@@ -610,7 +616,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         {resumeVc ? <div style={{ padding: '12px 16px 0' }}>{resumeVc}</div> : null}
         {bande}
         {videPeriode}
-        <VentesTableau transporteurDe={transporteurLigne} achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={lueVinted && majLeT != null ? lueVinted : majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
+        <VentesTableau transporteurDe={transporteurLigne} achatDe={achatToutes} netDe={sommesV ? (l) => (NET_VENTES.de ? NET_VENTES.de(l) : null) : null} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={lueVinted && majLeT != null ? lueVinted : majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
           compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={nomSiteT} logoSite={(x) => <LogoSiteN site={x} taille={18} nom={NOM[x] || x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
           factureDe={factureDe} statutsVue={caseL ? [] : statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}

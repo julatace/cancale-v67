@@ -1,5 +1,6 @@
 require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));   // heures calmes : midi (Paris)
 process.env.BANC_REGLAGES_SANS_AIDE = '1';   // ce banc juge le chemin du vendeur À LA MAIN (pas l'aide des bancs d'avant)
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // (1er janv., v20) l'écran que voit le vendeur, pas le DOM d'échafaudage
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 //  PARAMÈTRES EN DIX CATÉGORIES (15 nov.) — ce qu'on MESURE, sur l'app RENDUE.
@@ -21,6 +22,11 @@ require('./_porte-banc.cjs');
 //                   toucher l'ouvre ; un mot sans réponse le dit ;
 //    A alerte     — « Tout va bien ? » en tête quand l'extension est en retard (base du banc :
 //                   5.375 < attendue), UN geste, qui ouvre le panneau « Tout va bien ? ».
+//  ⚠️ (1er janv., v20) Ce banc jugeait le DOM d'AVANT le 17 nov. (l'échafaudage, src/designV2/reglage.js), que personne ne voit. Les mêmes
+//  exigences, sur l'écran servi : Mon compte + DIX catégories (21 et 30 déc.) ; 390 : trois cadres, l'expert dans le dernier ; 1512 : la vue
+//  générale (26 déc.) = dix cartes, puis CHAQUE catégorie ouverte au sommaire (D et V la jugent) ; A : la case « À régler » en tête, et la rangée
+//  d'alerte en haut d'Aide (9 déc.) ; C descend aussi dans les sous-pages ; R : un résultat mène à SA rangée, vue et surlignée, un toucher
+//  l'ouvre, et « ‹ » revient aux résultats.
 //  390 tactile ET 1512, clair ET sombre (C et L : 390 clair, le plus long). Base INVENTÉE
 //  (`design-passe.cjs`), garde réseau. `BANC_DIST=` (avant/après), `SHOTS=`, `LARGEURS=`, `THEMES=`,
 //  `PARTIES=S,C,D,V,T,L,R,A`. Un banc ne meurt pas, il rapporte.
@@ -57,14 +63,15 @@ function mesurerEcran() {
     let p = e.parentElement, defile = false; while (p && p !== racine) { const o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden' || o === 'clip') { defile = true; break; } p = p.parentElement; }
     if (!defile && (r.right > W + 1 || r.left < -1)) out.deborde.push(`${nom(e)} ${Math.round(r.left)}→${Math.round(r.right)}`);
   }
-  for (const l of racine.querySelectorAll('.vrm-set-ligne')) {
+  const RANG = '.vrm-set-ligne, .v2-pm-rangee';
+  for (const l of racine.querySelectorAll(RANG)) {
     if (!vis(l)) continue;
-    const lib = l.querySelector('.vrm-set-lib'), val = l.querySelector('.vrm-set-val');
+    const lib = l.querySelector('.vrm-set-lib, .v2-pm-lib'), val = l.querySelector('.vrm-set-val, .v2-pm-val');
     if (lib && val && vis(val)) { const a = lib.getBoundingClientRect(), b = val.getBoundingClientRect(); if (a.right > b.left + 1 && a.bottom > b.top && b.bottom > a.top) out.chevauche.push(`nom/valeur ${nom(l)}`); }
-    const s = l.nextElementSibling; if (s && s.classList.contains('vrm-set-ligne') && vis(s)) { const a = l.getBoundingClientRect(), b = s.getBoundingClientRect(); if (b.top < a.bottom - 1) out.chevauche.push(`rangées ${nom(l)} / ${nom(s)}`); }
+    const s = l.nextElementSibling; if (s && s.matches(RANG) && vis(s)) { const a = l.getBoundingClientRect(), b = s.getBoundingClientRect(); /* (1er janv.) à l'ordinateur une catégorie seule est sur DEUX colonnes (26 déc.) : deux rangées côte à côte ne se recouvrent que si leurs rectangles se croisent */ if (b.top < a.bottom - 1 && a.top < b.bottom - 1 && b.left < a.right - 1 && a.left < b.right - 1) out.chevauche.push(`rangées ${nom(l)} / ${nom(s)}`); }
   }
   // Les cibles de la STRUCTURE (rangées, retours, champ de recherche) — pas l'intérieur des panneaux d'avant.
-  for (const e of racine.querySelectorAll('.vrm-set-ligne, [data-sous-retour], [data-categorie-retour], [data-recherche-reglages] input')) {
+  for (const e of racine.querySelectorAll('.vrm-set-ligne, .v2-pm-rangee, .pr-etat, [data-sous-retour], [data-categorie-retour], [data-recherche-reglages] input')) {
     if (!vis(e) || e.closest('[data-sous-ecran]')) continue;
     const r = e.getBoundingClientRect(); if (r.height < 43.5) out.petites.push(`${nom(e)} ${Math.round(r.height)} px`);
   }
@@ -82,6 +89,10 @@ const etat = (pg) => pg.evaluate(() => {
     panneaux: [...document.querySelectorAll('[data-sous-ouvrir][aria-haspopup="true"]')].filter(vis).map((e) => e.getAttribute('data-sous-ouvrir')),
     basDerniereCat: (() => { const l = [...document.querySelectorAll("[data-categorie-ouvrir]")].filter(vis).pop(); return l ? Math.round(l.getBoundingClientRect().bottom) : null; })(),
     alerte: (() => { const a = [...document.querySelectorAll('[data-reglages-alerte]')].find(vis); return a ? a.getAttribute('data-reglages-alerte') : null; })(),
+    cadres: [...document.querySelectorAll('[data-pm-section]')].filter(vis).map((s) => [...s.querySelectorAll('[data-categorie-ouvrir]')].map((e) => e.getAttribute('data-categorie-ouvrir'))),
+    cartes: [...document.querySelectorAll('[data-pr-carte]')].filter(vis).map((e) => [e.getAttribute('data-pr-carte'), [...e.querySelectorAll('[data-reglage-id]')].filter(vis).length]),
+    regler: [...document.querySelectorAll('[data-pr-etat="regler"]')].filter(vis).map((e) => ({ n: Number((e.querySelector('.pr-etat-val') || {}).textContent), vif: e.hasAttribute('data-pr-vif'), haut: Math.round(e.getBoundingClientRect().bottom), avantListe: (() => { const c = [...document.querySelectorAll('[data-pm-section], [data-pr-carte]')].find(vis); return !!c && e.getBoundingClientRect().bottom <= c.getBoundingClientRect().top + 1; })() })),
+    resultats: [...document.querySelectorAll('[data-v2-pm-resultat]')].filter(vis).map((e) => e.getAttribute('data-v2-pm-resultat')),
     trouves: (() => { const t = [...document.querySelectorAll('[data-recherche-trouves]')].find(vis); return t ? Number(t.getAttribute('data-recherche-trouves')) : null; })(),
   };
 });
@@ -101,22 +112,30 @@ const remonter = async (pg) => { for (let i = 0; i < 3; i++) { const b = pg.loca
       const e0 = await etat(pg);
       // ── S. La structure ──
       if (PARTIES.has('S')) {
+        const DIX = e0.cats.filter((c) => c !== 'compte');
         if (W < 600) {
-          dit(e0.cats.length === 10 && new Set(e0.cats).size === 10, `S ${tag} : le premier écran porte les dix catégories`, e0.cats);
+          dit(e0.cats[0] === 'compte' && DIX.length === 10 && new Set(e0.cats).size === 11, `S ${tag} : le premier écran porte Mon compte et les dix catégories`, e0.cats);
           dit(!e0.rangees.length, `S ${tag} : aucune rangée de réglage sur le premier écran (elles vivent dans leur catégorie)`, e0.rangees.slice(0, 12));
           dit(e0.basDerniereCat != null && e0.basDerniereCat <= 844 * 1.25, `S ${tag} : le premier écran est court (la dernière catégorie finit à ${e0.basDerniereCat} px ≤ ${Math.round(844 * 1.25)})`, e0.basDerniereCat);
-          dit(e0.cats[e0.cats.length - 1] === 'donnees', `S ${tag} : « Sécurité des données » (l’expert) est à part, en dernier`, e0.cats);
+          dit(e0.cadres.length >= 2 && e0.cadres[e0.cadres.length - 1].includes('securite-donnees') && !e0.cadres.slice(0, -1).flat().includes('securite-donnees'), `S ${tag} : « Sécurité des données » (l’expert) est à part, dans le dernier cadre`, e0.cadres);
         } else {
-          dit(e0.cats.length === 10, `S ${tag} : le sommaire porte les dix catégories`, e0.cats);
-          dit(e0.sections.length === 10, `S ${tag} : les dix catégories sont dépliées à droite`, e0.sections);
+          dit(e0.cats[0] === 'compte' && DIX.length === 10 && new Set(e0.cats).size === 11, `S ${tag} : le sommaire porte Mon compte et les dix catégories`, e0.cats);
+          dit(JSON.stringify(e0.cartes.map((c) => c[0])) === JSON.stringify(DIX) && e0.cartes.every((c) => c[1] >= 1), `S ${tag} : les dix catégories sont à droite, chacune avec ses réglages`, e0.cartes);
         }
       }
-      // ── A. « Tout va bien ? » en tête ──
+      // ── A. Ce qui ne va pas, en tête ──
       if (PARTIES.has('A') && !e0.cat) {
-        dit(e0.alerte && /extension/.test(e0.alerte), `A ${tag} : « Tout va bien ? » en tête quand l’extension est en retard`, e0.alerte);
-        const nGestes = await pg.locator('[data-reglages-alerte]:visible').count();
-        dit(nGestes === 1, `A ${tag} : UNE rangée, un geste`, nGestes);
-        if (e0.alerte) { await pg.locator('[data-reglages-alerte]').first().click(); await att(pg, 700); const e = await etat(pg); dit(e.sous === 'toutvabien', `A ${tag} : le geste ouvre « Tout va bien ? »`, e); await remonter(pg); }
+        const g = e0.regler[0];
+        dit(!!g && g.n >= 1 && g.vif && g.avantListe, `A ${tag} : « À régler » en tête, allumé et compté, quand l’extension est en retard`, e0.regler);
+        dit(e0.regler.length === 1, `A ${tag} : UNE case, un geste`, e0.regler);
+        if (g) { await pg.locator('[data-pr-etat="regler"]:visible').first().click(); await att(pg, 700); const e = await etat(pg); dit(e.sous === 'toutvabien', `A ${tag} : le geste ouvre « Tout va bien ? »`, e); await remonter(pg); }
+        // En haut d'Aide, la rangée qui dit QUOI regarder (une seule), et le même panneau derrière.
+        await pg.locator('[data-categorie-ouvrir="aide"]:visible').first().click(); await att(pg, 600);
+        const ea = await etat(pg), nGestes = await pg.locator('[data-reglages-alerte]:visible').count();
+        dit(ea.alerte && /extension/.test(ea.alerte) && nGestes === 1, `A ${tag} : Aide s’ouvre sur UNE rangée d’alerte, qui nomme l’extension`, { alerte: ea.alerte, nGestes });
+        if (ea.alerte) { await pg.locator('[data-reglages-alerte]:visible').first().click(); await att(pg, 700); const e = await etat(pg); dit(e.sous === 'toutvabien', `A ${tag} : cette rangée ouvre « Tout va bien ? »`, e); }
+        await remonter(pg);
+        if (W >= 600) { await pg.locator('[data-pr-accueil-ouvrir]:visible').first().click().catch(() => {}); await att(pg, 400); }
       }
       // ── D / V / T sur le premier écran ──
       const juger = async (ou) => {
@@ -137,24 +156,38 @@ const remonter = async (pg) => { for (let i = 0; i < 3; i++) { const b = pg.loca
           dit(e.cat === c && e.rangees.length >= 1, `C ${tag} : « ${c} » s’ouvre au doigt (${e.rangees.length} rangées)`, e);
           await pg.screenshot({ path: path.join(SHOTS, `cat-${c}-${W}-${t}.png`), fullPage: false });
           await juger(`catégorie ${c}`);
-          if (t === 'clair' && PARTIES.has('C')) for (const id of e.panneaux) {
-            { const ok = await pg.locator(`[data-sous-ouvrir="${id}"]`).first().click({ timeout: 15000 }).then(() => true, (e) => { dit(false, `C ${tag} : toucher ${c} › ${id}`, String(e.message).split('\n')[0]); return false; }); if (!ok) continue; }
+          // Un panneau, et s'il est une SOUS-PAGE (`data-v4-sous-page`), les panneaux qu'elle range : « ‹ » ramène à celui d'où l'on vient.
+          const ouvrirPanneau = async (id, parent) => {
+            { const ok = await pg.locator(`[data-sous-ouvrir="${id}"]:visible`).first().click({ timeout: 15000 }).then(() => true, (e) => { dit(false, `C ${tag} : toucher ${c} › ${id}`, String(e.message).split('\n')[0]); return false; }); if (!ok) return; }
             await att(pg, 550);
             const s = await etat(pg);
             const visible = await pg.locator(`[data-sous-ecran="${id}"]`).first().isVisible().catch(() => false);
-            dit(s.sous === id && visible, `C ${tag} : ${c} › ${id} s’ouvre`, s);
+            dit(s.sous === id && visible, `C ${tag} : ${c} › ${parent ? parent + ' › ' : ''}${id} s’ouvre`, s);
             const m = await pg.evaluate(mesurerEcran);
             if (m.deborde.length) dit(false, `D ${tag} · panneau ${id} : rien ne dépasse l’écran`, m.deborde.slice(0, 4));
-            await pg.locator('[data-sous-retour]').first().click().catch(() => {});
+            if (!parent) for (const x of s.panneaux.filter((y) => y !== id)) await ouvrirPanneau(x, id);
+            await pg.locator('[data-sous-retour]:visible').first().click().catch(() => {});
             await att(pg, 350);
             const r = await etat(pg);
-            dit(r.cat === c && !r.sous, `C ${tag} : « ‹ » ramène de ${id} à « ${c} »`, r);
-          }
+            dit(r.cat === c && r.sous === (parent || ''), `C ${tag} : « ‹ » ramène de ${id} à « ${parent || c} »`, r);
+          };
+          if (t === 'clair' && PARTIES.has('C')) for (const id of e.panneaux) await ouvrirPanneau(id, '');
           await pg.locator('[data-categorie-retour]').first().click().catch(() => {});
           await att(pg, 350);
           const r = await etat(pg);
-          dit(!r.cat && r.cats.length === 10, `C ${tag} : « ‹ Paramètres » ramène de « ${c} » au premier écran`, r);
+          dit(!r.cat && !r.sous && r.cats.length === e0.cats.length && r.cats.length === 11, `C ${tag} : « ‹ Paramètres » ramène de « ${c} » au premier écran`, r);
         }
+      }
+      // (1512) Une seule catégorie à droite depuis le 26 déc. : chacune s'ouvre au sommaire, et D / V la jugent (avant : toutes dépliées).
+      if (W >= 600 && (PARTIES.has('C') || PARTIES.has('D') || PARTIES.has('V'))) {
+        for (const c of e0.cats) {
+          await pg.locator(`.vrm-pm-sommaire [data-categorie-ouvrir="${c}"]:visible`).first().click({ timeout: 15000 }).catch(() => {}); await att(pg, 500);
+          const e = await etat(pg);
+          dit(e.sections.length === 1 && e.sections[0] === c && e.rangees.length >= 1, `C ${tag} : « ${c} » s’ouvre au sommaire (${e.rangees.length} rangées)`, { sections: e.sections, rangees: e.rangees });
+          await pg.screenshot({ path: path.join(SHOTS, `cat-${c}-${W}-${t}.png`) });
+          await juger(`catégorie ${c}`);
+        }
+        await pg.locator('[data-pr-accueil-ouvrir]:visible').first().click().catch(() => {}); await att(pg, 400);
       }
       // ── R. La recherche ──
       if (PARTIES.has('R') && t === 'clair') {
@@ -165,17 +198,23 @@ const remonter = async (pg) => { for (let i = 0; i < 3; i++) { const b = pg.loca
           if (MUTATION && id === 'motdepasse') { await champ.fill('zzz-mutation'); } else await champ.fill(q);
           await att(pg, 300);
           const e = await etat(pg);
-          const vu = await pg.locator(`[data-reglage-id="${id}"]:visible`).count();
+          const vu = e.resultats.filter((x) => x === id).length;
           if (vu && e.trouves >= 1) trouves++;
-          dit(vu > 0 && e.trouves >= 1, `R ${tag} : « ${q} » trouve « ${id} » (${e.trouves} réglage(s))`, { trouves: e.trouves, rangees: e.rangees.slice(0, 8) });
+          dit(vu > 0 && e.trouves >= 1, `R ${tag} : « ${q} » trouve « ${id} » (${e.trouves} réglage(s))`, { trouves: e.trouves, resultats: e.resultats.slice(0, 12) });
         }
-        // Le toucher ouvre le réglage trouvé, et « ‹ » revient à la recherche.
+        // (17 nov. et 29 déc., src/ecrans/Reglages.jsx `allerARangee`) Toucher un résultat MÈNE à sa rangée : sa catégorie ouverte, la rangée
+        // à l'écran et surlignée ; un toucher l'ouvre ; « ‹ » revient aux résultats, le mot gardé.
         await champ.fill('papier'); await att(pg, 300);
-        await pg.locator('[data-sous-ouvrir="imprimante"]').first().click().catch(() => {}); await att(pg, 600);
+        await pg.locator('[data-v2-pm-resultat="imprimante"]:visible').first().click().catch(() => {}); await att(pg, 900);
+        const ici = await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-sous-ouvrir="imprimante"]')].find((e) => e.getClientRects().length); if (!l) return null; const r = l.getBoundingClientRect(); return { vue: r.top >= 0 && r.bottom <= innerHeight, surligne: l.classList.contains('v2-pm-surligne') || !!l.closest('.v2-pm-surligne') }; });
+        dit(!!ici && ici.vue && ici.surligne, `R ${tag} : toucher le réglage trouvé mène à SA rangée, à l’écran et surlignée`, ici);
+        await pg.locator('[data-sous-ouvrir="imprimante"]:visible').first().click().catch(() => {}); await att(pg, 600);
         const e1 = await etat(pg);
-        dit(e1.sous === 'imprimante', `R ${tag} : toucher le réglage trouvé l’ouvre`, e1);
-        await pg.locator('[data-sous-retour]').first().click().catch(() => {}); await att(pg, 400);
-        dit(await pg.locator('[data-sous-ouvrir="imprimante"]:visible').count() > 0, `R ${tag} : « ‹ » revient aux résultats`);
+        dit(e1.sous === 'imprimante', `R ${tag} : un toucher de plus l’ouvre`, e1);
+        await pg.locator('[data-sous-retour]:visible').first().click().catch(() => {}); await att(pg, 400);
+        if (W < 600) { await pg.locator('[data-categorie-retour]:visible').first().click().catch(() => {}); await att(pg, 400); }
+        const e3 = await etat(pg), mot = await champ.inputValue().catch(() => '');
+        dit(e3.resultats.includes('imprimante') && mot === 'papier', `R ${tag} : « ‹ » revient aux résultats, le mot gardé`, { resultats: e3.resultats, mot });
         await champ.fill('xyzzy introuvable'); await att(pg, 300);
         const e2 = await etat(pg);
         dit(e2.trouves === 0, `R ${tag} : un mot sans réponse le dit`, e2.trouves);

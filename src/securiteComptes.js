@@ -422,6 +422,18 @@ export function etatDuCompte(rows, cle, maintenant = Date.now()) {
   }
   return vu ? { robot, prudence, dernier: dernier || null, jours } : { robot: null, prudence: null, dernier: null, jours: {} };
 }
+// Les gestes de VRM ce `jour` sur UN compte. `undefined` on lit · `null` pas su : ni journal ni état pour CE compte, l'extension n'en a
+// rien dit (« rien dit » n'est pas « zéro », §5) · un nombre dès qu'elle en a parlé (0 compris).
+export function gestesDuJour({ tableau, rowsEtat, cle, jour }) {
+  if (tableau === undefined || rowsEtat === undefined) return undefined;
+  if (!tableau) return null;
+  const t = tableau[cle];
+  if (t && t.jours && Number.isFinite(t.jours[jour])) return t.jours[jour];
+  const parle = (Array.isArray(rowsEtat) ? rowsEtat : []).some((r) => r && /^securite_etat_[0-9a-f]{16}$/.test(String(r.id || '')) && r.c && typeof r.c === 'object' && r.c[cle] && typeof r.c[cle] === 'object');
+  return parle ? 0 : null;
+}
+// La phrase d'une rangée calme dont le nombre n'est pas su : « — » et sa raison, jamais « 0 gestes » ni « Calme » tout seul.
+export const rienDit = (ph, n) => n === null && !!ph && ph.niveau === 'ok';
 // Les 7 derniers jours (Paris), du plus ancien au plus récent.
 export function septJours(maintenant = Date.now()) {
   const out = [];

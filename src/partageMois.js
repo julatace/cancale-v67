@@ -54,6 +54,9 @@ export function donneesPartage(V, mode = 'montants') {
     mode: pourcents ? 'pourcents' : 'montants', periode: String(V.periode || ''), cle: String(V.cle || ''),
     vendu: { c: pourcents ? null : c(venduEur), connu: venduEur != null, couverture: venduCouverture }, n,
     benefice, sites, jours: jours.some((x) => x > 0) ? jours : [],
+    // (1er janv. 2027) Le bénéfice et la part des sites se comptent sur l'argent REÇU ; quand il diffère du Vendu écrit au-dessus
+    // (un 1er janvier : 141 € vendus, 1 284 € reçus), l'image le DIT — sinon un bénéfice plus grand que le vendu n'a aucun sens.
+    surRecu: !!(R && num(R.ca) != null && venduEur != null && c(num(R.ca)) !== c(venduEur)),
   };
 }
 

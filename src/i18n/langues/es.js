@@ -204,7 +204,9 @@ import tout_supprimer from './es/toutSupprimer.js';   // (1er déc.) « Tout sup
 import ecran_apresFinale from './es/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './es/styleClarte.js';
 import ecran_coqueRevue from './es/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
+import ecran_panneau from './es/panneau.js';
 import ecran_moinsTexte from './es/moinsTexte.js';
+import ecran_reglagesV20 from './es/reglagesV20.js';
 import ecran_revueUx from './es/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './es/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './es/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -580,15 +582,15 @@ export default {
   "oa.plafond.proche": "{n}/{max} esta hora: ve más despacio.",
   "oa.pause": { one: "Vinted pidió ir más despacio: nada sale durante {n} min.", other: "Vinted pidió ir más despacio: nada sale durante {n} min." },
   "oa.calme": "Vinted frenó a las {heure}. Se aconseja un día tranquilo.",
-  "oa.toutArreter": "Pararlo todo",
+  "oa.toutArreter": "Parar ofertas y favoritos",
   "oa.annuler": "Cancelar",
-  "oa.arret.titre": "¿Pararlo todo?",
+  "oa.arret.titre": "¿Parar ofertas y favoritos?",
   "oa.arret.desc": "Ofertas automáticas desactivadas. Mensajes automáticos a favoritos parados en todas tus cuentas Vinted.\n\nNada más cambia. Lo reactivas cuando quieras.",
   "oa.arret.ko": "Sin confirmar: {noms}. Reinténtalo.",
   "oa.arret.ok": "Parado a las {heure}.",
   "oa.arret.quoi": "Ofertas y favoritos auto, de una vez.",
   "oa.arret.toastKo": { one: "Ofertas auto desactivadas · favoritos: {n} cuenta sin confirmar", other: "Ofertas auto desactivadas · favoritos: {n} cuentas sin confirmar" },
-  "oa.arret.toastOk": "Todo está parado",
+  "oa.arret.toastOk": "Ofertas y favoritos auto parados",
   "oa.attente.titre": "Ofertas pendientes",
   "oa.attente.siAllume": "Si lo activas",
   "oa.attente.lecture": "Leyendo ofertas…",
@@ -893,8 +895,6 @@ export default {
   "reglages.mdp.codeDemande": "Se necesita un código recibido por correo. Toca «Recibir el código».",
   "reglages.mdp.renvoyer": "Reenviar el código",
   "reglages.mdp.renvoyerDans": "Reenviar en {n} s",
-  "auth.champ.prenom": "Nombre",
-  "auth.champ.prenomPlaceholder": "Tu nombre",
   "auth.confirmer.apres": " con un código por e-mail.",
   "auth.confirmer.avant": "Después, ",
   "auth.confirmer.gras": "confirma tu dirección",
@@ -925,6 +925,7 @@ export default {
   "auth.err.mdpDoubleVerif": "Tu cuenta tiene la verificación en dos pasos: vuelve a pedir el correo «He olvidado mi contraseña» y ábrelo, te pedirá tu código.",
   "auth.err.demande": "No se pudo confirmar la solicitud. Inténtalo de nuevo en un momento.",
   "auth.err.email": "Indica tu email.",
+  "auth.err.emailForme": "Esta dirección de correo está incompleta.",
   "auth.err.envoiLien": "El envío del enlace no está confirmado. Inténtalo en unos minutos; si ya recibiste un e-mail, usa el enlace más reciente.",
   "auth.err.melange": "Mezcla letras y números — esta contraseña protege tu contabilidad.",
   "auth.err.long": "Contraseña demasiado larga: 72 caracteres como máximo.",
@@ -1279,6 +1280,7 @@ export default {
   "securite.phrase.repos": "Descanso hasta las {heure} · nada automático de noche",
   "securite.phrase.calme": "Día tranquilo · nada automático hoy",
   "securite.phrase.rodage": "Cuenta reciente · VRM va despacio ({n}/h como máximo)",
+  "securite.rienDit": "— · la extensión aún no ha dicho nada",
   "securite.phrase.ok": "Tranquilo · {n} acciones de VRM hoy",
   "securite.phrase.okPlafond": "Tranquilo · {n}/{max} acciones de VRM hoy",
   "securite.phrase.okPasSu": "Tranquilo",
@@ -1659,7 +1661,8 @@ export default {
   "sante.etat.forme": "En forma",
   "sante.etat.surveiller": "A vigilar",
   "sante.etat.passu": "Datos insuficientes",
-  "sante.lus": "{n} puntos leídos de {sur} · ninguno supera su umbral",
+  "sante.rienLu": "— · nada leído en esta cuenta",
+  "sante.lus": {one: "{n} punto leído de {sur} · ninguno supera su umbral", other: "{n} puntos leídos de {sur} · ninguno supera su umbral"},
   "sante.voir": "Ver",
   "sante.vu.titre": "Visto en Vinted",
   "sante.vu.avis": "Valoraciones captadas",
@@ -2855,7 +2858,9 @@ export default {
   ...ecran_apresFinale,
   ...ecran_styleClarte,
   ...ecran_coqueRevue,
+  ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,

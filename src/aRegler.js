@@ -20,6 +20,8 @@ export function lireARegler(maintenant = Date.now()) {
 }
 
 export function publierARegler(n, maintenant = Date.now()) {
+  // (31 déc., v20) `null` = « Tout va bien ? » n'a pas pu lire : le nombre d'avant ne vaut plus, la case dit « — », jamais « 0 ».
+  if (n === null) { try { if (localStorage.getItem(CLE) != null) { localStorage.removeItem(CLE); for (const f of abonnes) { try { f(); } catch (_) {} } } } catch (_) {} return; }
   if (!Number.isFinite(n) || n < 0) return;
   try {
     const avant = lireARegler(maintenant);

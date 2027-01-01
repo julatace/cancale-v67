@@ -24,6 +24,7 @@ function visibleIci(sel) {
   try { liste = document.querySelectorAll(sel); } catch (_) { return false; }
   for (const el of liste) {
     if (el.closest('[hidden], [inert], [aria-hidden="true"], .vrm-visite')) continue;
+    if (el.matches(':disabled, [aria-disabled="true"]')) continue;   // (1er janv.) « Un toucher, VRM publie pour toi » sur un bouton éteint ne serait pas vrai : le guide attend qu'il s'allume
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.right < 0 || r.top > window.innerHeight || r.left > window.innerWidth) continue;
     const cs = window.getComputedStyle(el);
@@ -33,7 +34,7 @@ function visibleIci(sel) {
   return false;
 }
 // Une autre visite ou bulle d'accueil est ouverte : le guide attend.
-const autreVisite = () => { try { return !!document.querySelector('.vrm-visite:not([data-visite-mode="guide"]), .pps-visite'); } catch (_) { return false; } };
+const autreVisite = () => { try { return !!document.querySelector('.vrm-visite:not([data-visite-mode="guide"]), .pps-visite, .n-ca, .vrm-cr, [data-demo-offre]'); } catch (_) { return false; } };
 
 const lireIci = () => lireGuides(OUTILS.load(CLE_GUIDES, null));
 const ctxIci = () => ({ creeLe: OUTILS.creeLe(), exemple: OUTILS.exemple() });

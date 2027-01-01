@@ -98,7 +98,7 @@ export default {
   "voy.s.ici": "In this browser: {quoi}",
   "voy.g.ouvrirOrdi": "Open Vinted on your computer",
   "voy.g.ouvrirNav": "Open Vinted in {nav}",
-  "voy.g.installerOrdi": "Install it in Chrome, on your computer",
+  "voy.g.installerOrdi": "Install it on your computer",
   "voy.b.reprendre": "Resume",
   "voy.b.brancher": "Connect it to this account",
   "voy.b.changer": "Switch VRM account",
@@ -139,5 +139,9 @@ export default {
   "voy.nav.sansNom": "Browser",
   "voy.disc.muets": "{n} accounts: the extension has not reported yet",
   "voy.q.demain": "tomorrow at {h}",
-  "voy.d.lu": "Last read: {date}"
+  "voy.d.lu": "Last read: {date}",
+  "voy.k.brancher": "Not connected. Keep this page in front and try again.",
+  "voy.k.reprise": "Resume saved, but the extension here did not answer. Reload the page.",
+  "voy.k.changer": "Switch VRM account?",
+  "voy.k.changer.desc": "You leave this account on this device. Then sign in with the one where the extension is open."
 };

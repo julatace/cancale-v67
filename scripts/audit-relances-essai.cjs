@@ -239,7 +239,7 @@ const decoder = (brut) => {
     const m3 = decoder(recus[0] ? recus[0].brut : '');
     dit(/pas encore relié/.test(m3.sujet) && /compte de vente/.test(m3.texte) && !/Vinted/.test(m3.texte) && /notifications/i.test(m3.texte) && !/Tes e-mails de vente/.test(m3.texte), 'S4 j3 : nomme ce qui n’est PAS relié (compte de vente — sans dire Vinted, §2.11 —, notifications), pas ce qui l’est (e-mails)', m3.texte.slice(0, 300));
     const t = RE.texteRelance('j3', { fin: new Date(maintenant + 4 * JOUR).toISOString(), relie: { vinted: null, emails: true, notifications: null }, lien: 'https://vrm.center/x' });
-    dit(!/compte Vinted :/.test(t.texte) && /Comptes liés/.test(t.texte), 'S5 « pas su » n’est jamais écrit « pas relié » (renvoi vers Comptes liés)');
+    dit(!/compte Vinted :/.test(t.texte) && /Paramètres → Comptes et sites/.test(t.texte), 'S5 « pas su » n’est jamais écrit « pas relié » (renvoi vers Paramètres → Comptes et sites)');
     monde(); configurer(true);
     abonnements = [essai(A, 1 * JOUR + 2 * 3600e3)];
     base.set(k(A, 'relances_essai'), { envois: { j1: { issue: 'envoye' }, j3: { issue: 'envoye' } } });

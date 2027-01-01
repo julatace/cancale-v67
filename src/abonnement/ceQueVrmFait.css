@@ -14,7 +14,7 @@
 .cf-page { height: 100%; padding: 6px 16px 0; border: 1px solid var(--cf-trait); border-width: 1px 0 0 1px; border-radius: 9px 0 0 0; background: var(--cf-page); overflow: hidden; }
 .cf-r { display: flex; align-items: center; gap: 11px; min-height: 50px; border-bottom: 1px solid var(--cf-trait); }
 .cf-r[data-pale] { opacity: .5; }
-.cf-v { flex: none; width: 32px; height: 32px; border-radius: 6px; background: linear-gradient(150deg, color-mix(in srgb, var(--cf-encre) 20%, transparent), color-mix(in srgb, var(--cf-encre) 7%, transparent)); }
+.cf-v { flex: none; width: 32px; height: 32px; border-radius: 6px; object-fit: cover; background: color-mix(in srgb, var(--cf-encre) 10%, transparent); }
 .cf-l { flex: 1; min-width: 0; display: grid; }
 .cf-l b { font-size: 13.5px; line-height: 18px; font-weight: 600; color: var(--cf-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cf-l i, .cf-h { font-size: 12.5px; line-height: 17px; color: var(--cf-gris); }

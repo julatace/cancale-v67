@@ -23,6 +23,7 @@ import { appelTrading } from './ebay-crm.js';
 import { avecMarche, marcheCourant } from './ebay-marches.js';
 import { marcheDuCompte } from './ebay-marches-table.js';
 import { sendPushToAll } from './push.js';
+import { ordreDuJour, creneauPassage } from './cron-lots.js';
 import {
   enCentimes, paliersDegressifs, corpsPromotionVolume, historiqueOffres, refusDepuisPlancher, xmlRefus, xmlOffresActives,
   offreQuestion, suivisAEnvoyer, politiqueParPays, corpsSansGratuit, encheresBientotFinies, aNotifierEncheres,
@@ -503,12 +504,18 @@ export async function passageGererEbay(d) {
   if (!Array.isArray(rows)) return { fait: false, raison: 'pas-su' };
   const b = { fait: true, vendeurs: rows.length, retours: 0, suivis: 0, encheres: 0, annulations: 0, encheresFixe: 0, notifies: 0, echecs: 0, budgetAtteint: false };
   const pousser = d.pousser || ((owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)));
-  for (const row of rows) {
+  // (31 déc.) L'ordre TOURNE à chaque passage (jamais les mêmes vendeurs coupés par le budget), et un vendeur en erreur n'arrête
+  // pas les suivants — les deux règles de `passageAutomatismesEbay`.
+  const vendeurs = ordreDuJour(rows.map((x) => x && x.owner).filter((o) => typeof o === 'string'), 'ebaygerer|' + creneauPassage(debut, 3600000));
+  for (const owner of vendeurs) {
     if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
-    const owner = row && row.owner; if (typeof owner !== 'string') continue;
-    if (d.acces && (await d.acces(owner)) === false) continue;
+    try { await passerVendeurGerer(owner); } catch (_) { b.echecs++; }
+  }
+  return b;
+  async function passerVendeurGerer(owner) {
+    if (d.acces && (await d.acces(owner)) === false) return;
     const [reg, regl] = await Promise.all([d.lireComptes(owner), d.lireDonnee(LIGNE_GERER, owner)]);
-    if (reg === undefined || regl === undefined) { b.echecs++; continue; }
+    if (reg === undefined || regl === undefined) { b.echecs++; return; }
     // (24 déc., ebay-lancement) Ce que les règles ont fait SEULES chez ce vendeur : son journal, puis UNE notification « fait seul »
     // (le registre `vrm_auto_dit`, api/_lib/gestes-auto-notif.js — chaque geste une fois).
     const faits = [];
@@ -594,7 +601,6 @@ export async function passageGererEbay(d) {
       if (typeof d.notifierGestes === 'function') { try { const nv = await d.notifierGestes(owner, faits); if (nv && nv.envoye) b.notifies++; } catch (_) { /* une notification ratée ne défait rien */ } }
     }
   }
-  return b;
 }
 // Le N° d'un SKU VRM (`VRM-12` ⇒ « 12 ») — une identité, pour la notification ; sinon rien.
 const numSku = (s) => { const m = /^VRM-([A-Za-z0-9]{1,12})$/i.exec(String(s || '')); return m ? m[1] : ''; };

@@ -236,8 +236,9 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   // (src/ecrans/ObjectifDuMois.jsx) : la même règle y est exigée, et Mois doit bien le monter.
   const STATS = sansCommentaires(lire('src/ecrans/ObjectifDuMois.jsx'));
   const COMPTA = sansCommentaires(lire('src/ecrans/Compta.jsx'));
+  // (1er janv.) Deux ajouts du 31 déc. : rien sous le côté d'UN seul site (l'objectif est celui de tous), et `dejaDit` (jamais deux fois le même nombre, §7).
   dit(/objectifAEnregistrer\(brut, \{ type, valeur: v \}\)/.test(STATS) && /valeurObjectifMois\(obj\.type, sources, REGLES_CARTE, b\)/.test(STATS) && /<PropositionObjectif/.test(STATS)
-    && /reglageObjectif=\{<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats=\{liveStats\}\/><\/div>\}/.test(COMPTA), 'Argent : le détail par la même règle, et « Viser … »');
+    && /reglageObjectif=\{coteSeul \? null\s*: <div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats=\{liveStats\}(?: dejaDit=\{[^<>]*\})?\/><\/div>\}/.test(COMPTA), 'Argent : le détail par la même règle, et « Viser … »');
   const REG = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
   dit(/objectifAEnregistrer\(brut, \{ type, valeur: lu \}\)/.test(REG) && !/type: 'ca', valeur: lu/.test(REG), 'Réglages garde le type et l’histoire');
   } catch (e) { dit(false, 'les règles du 11 nov. s’exécutent', e.message); }

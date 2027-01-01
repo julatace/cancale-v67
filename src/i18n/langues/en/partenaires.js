@@ -124,7 +124,7 @@ export default {
   "partenaires.copierCode": "Copy code",
   "partenaires.codeCreateur.champ": "Creator code",
   "partenaires.codeCreateur.exemple": "e.g. LEO",
-  "partenaires.codeCreateur.ouvrir": "I have a creator code",
+  "partenaires.codeCreateur.ouvrir": "I have a code",
   "partenaires.codeCreateur.refus": "This creator code was not accepted. Clear the field to continue.",
   "partenaires.connect.pret": "Transfer account ready",
   "partenaires.connect.aFinir": "Transfer account to finish",

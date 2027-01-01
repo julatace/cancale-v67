@@ -22,8 +22,9 @@ test('liste des comptes : filtre obligatoire, rejet d’un propriétaire étrang
 test('les sauvegardes différées du vendeur A ne sont pas écrites après une bascule vers B dans un autre onglet',()=>{
  // (26 nov.) Le bloc porte une ligne `export { lireComptaPourEcrire };` (module ES, lue par Argent) : un script vm ne l'accepte pas.
  // On retire SEULEMENT les lignes `export { … };` (aucun code exécuté) ; tout le reste du bloc tourne tel quel.
+ // (1er janv.) Une ligne `export { … };` peut finir par un commentaire (`SYNC_KEYS`, 30 déc.) : seule l'instruction est retirée, le commentaire reste.
  // (24 déc.) Et le seul mot `export` devant `export const questionPosee` (questions posées une fois) : la déclaration reste exécutée.
- const brut=extraire(app,'let _saveTimers = {}','// ── « ANNULER » PARTOUT'),code=brut.replace(/^export \{[\w\s,]+\};$/gm,'').replace(/^export (const|let|function) /gm,'$1 ');let travail,ecrit=0;
+ const brut=extraire(app,'let _saveTimers = {}','// ── « ANNULER » PARTOUT'),code=brut.replace(/^export \{[\w\s,]+\};/gm,'').replace(/^export (const|let|function) /gm,'$1 ');let travail,ecrit=0;
  assert.ok(code.length>brut.length-200&&!/^\s*export\b/m.test(code),'seules les lignes export ont été retirées');
  const c=vm.createContext({AUTH:auth(),readSession:()=>({user:{id:B}}),setTimeout:fn=>(travail=fn,1),clearTimeout(){},localStorage:{setItem(){ecrit++;}},SYNC_KEYS:[],window:{dispatchEvent(){},addEventListener(){}},document:{addEventListener(){},visibilityState:'visible'},CustomEvent:class{},cloudPush(){throw Error('Interdit');},fabriquerModifierCle,chargerPublie:()=>null,brancherLiens,noterEcritureLiens,synchroniserLiens,liensAEnvoyer,onCloudReady:()=>{},SUPABASE_URL:'https://base.test'});
  vm.runInContext(code+';globalThis.sauver=save;',c);c.sauver('vinted_sales',[{id:'vente-a'}]);travail();assert.equal(ecrit,0);

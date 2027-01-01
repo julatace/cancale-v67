@@ -146,7 +146,12 @@ function poser(pw) {
   // serveur (`proprietaire: false`) garde le dessus. Rien ne change dans l'app ; la vue d'un client est jugée par
   // audit-plateformes-bientot.
   const proprio = () => (process.env.BANC_PROPRIETAIRE !== '1' ? '' : ";(()=>{try{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){const v=g.call(this,k);return v==null&&typeof k==='string'&&k.indexOf('vrm_proprio_vu_')===0?'1':v;};}catch(_){}})();");
-  const sansConseils = () => (process.env.BANC_CONSEILS === '1' ? '' : ';window.__vrmBancSansConseils = true;') + langues() + proprio();
+  // (1er janv.) Les sommes d'Aujourd'hui et de Ventes ne se montrent plus tant que l'offre n'est pas LUE (un Gratuit ne les voit
+  // jamais). Un banc qui ne répond rien à « mode=abonnement » joue un ABONNÉ dont le serveur se tait : la dernière offre lue
+  // sur l'appareil (src/porteHorsLigne.js) dit Elite. Un banc qui parle d'abonnement ou du hors ligne n'est pas touché.
+  const sansOffre = (() => { try { return !/mode=abonnement|vrm_abo_|plan: *['"]|porteHorsLigne|BANC_OFFRE/.test(require('fs').readFileSync(process.argv[1], 'utf8')); } catch (_) { return false; } })();
+  const offre = () => (!sansOffre ? '' : ";(()=>{try{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){const v=g.call(this,k);return v==null&&typeof k==='string'&&k.indexOf('vrm_abo_dernier_')===0?JSON.stringify({uid:k.slice(16),at:Date.now(),x:{ok:true,plan:'illimite',actif:true,acces:true,sommes:true}}):v;};}catch(_){}})();");
+  const sansConseils = () => (process.env.BANC_CONSEILS === '1' ? '' : ';window.__vrmBancSansConseils = true;') + langues() + proprio() + offre();
   const surContexte = (ctx) => { try { ctx.addInitScript(script() + sansConseils()); tracer(ctx); } catch (_) {} return ctx; };
   // Un banc écrit sur une autre machine vise parfois /usr/bin/chromium : absent,
   // on prend le Chromium installé ici (même moteur, rien d'autre ne change).

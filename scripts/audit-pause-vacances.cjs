@@ -100,8 +100,9 @@ else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); 
   dit(/<PorteBandeauVacances tab=\{tab\}\/>/.test(app) && /import\('\.\/vacances\/PauseVacances\.jsx'\)/.test(app), 'la ligne « Mode vacances » est montée dans la coque (chaque écran)');
   dit(/<InterrupteurVacances\/>/.test(sansCom(lire('src/vacances/VacancesPartout.jsx'))), 'l’interrupteur est en tête de Réglages → Mode vacances');
   const pv = sansCom(PV);
-  const cmds = [...pv.matchAll(/vmrCmd\(\{\s*cmd:\s*'(\w+)'/g)].map((m) => m[1]);
-  dit(cmds.length >= 1 && cmds.every((c) => c === 'toutArreter') && !/envoyerGeste|masquer|vacances_lbc|vacancespartir/.test(pv), 'aucune annonce touchée : seule la commande « toutArreter » part', JSON.stringify(cmds));
+  // (1er janv.) La commande part de LA règle commune (src/useArretTout.jsx) : l'écran ne parle plus lui-même à l'extension.
+  const cmds = [...(pv + sansCom(lire('src/useArretTout.jsx')) + sansCom(lire('src/PorteArret.jsx'))).matchAll(/vmrCmd\(\{\s*cmd:\s*'(\w+)'/g)].map((m) => m[1]);
+  dit(cmds.length >= 1 && cmds.every((c) => c === 'toutArreter') && !/envoyerGeste|masquer|vacances_lbc|vacancespartir/.test(pv + lire('src/useArretTout.jsx')), 'aucune annonce touchée : seule la commande « toutArreter » part', JSON.stringify(cmds));
   dit(/toutArreteDepuis/.test(lire('vinted-sync-extension/background.js')) && /reg\.tout/.test(lire('vinted-sync-extension/background.js')), 'l’extension lit déjà `vinted_discretion.tout` (aucune version neuve nécessaire)');
   fin();
 })().catch((e) => { dit(false, 'exécution', e && e.stack); fin(); });

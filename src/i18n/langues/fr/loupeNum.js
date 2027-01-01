@@ -42,6 +42,8 @@ export default {
   "loupe.num.range": "Rangé : {lieu}",
   "loupe.num.unMeuble": "un meuble",
   "loupe.num.toutSur": "Tout sur le N°{k}",
+  "loupe.num.cherche": "Je cherche le N°{k}…",
+  "loupe.num.chercheAutre": "Je cherche…",
   "loupe.num.ancienNumero": "Un ancien numéro (d’avant la remise à zéro) : il ne désigne que l’histoire.",
   "loupe.num.servi": "Ce numéro a déjà servi, mais aucune fiche ne le porte aujourd’hui.",
   "loupe.num.jamaisServi": "Le N°{k} n’a jamais servi.",

@@ -57,6 +57,11 @@ const elastique = (depasse, dim, k = 0.55) => (depasse * dim * k) / (dim + k * M
 
 export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre, sousTitre, croix, lumineuse = false,
   FermeAuRetour, className = '', bloque = '', ...rest }) {
+  // (1er janv. 2027, lot v20-publier-ebay) UNE FEUILLE OUVERTE DEPUIS UNE PAGE POUSSÉE PASSE DEVANT ELLE. « Vendre sur eBay » est une page
+  // poussée au téléphone depuis le 27 déc. (z 18000) : la question d'eBay (« Il manque Département »), les réglages et le guide de la
+  // première publication s'ouvraient DERRIÈRE (z 2000) — « Publier » semblait ne rien faire. Lu à l'ouverture, une fois ; même étage que
+  // les feuilles natives (19000), toujours sous une confirmation (20000). Banc : ebay-un-clic (B).
+  const [zVu] = React.useState(() => { try { return typeof document !== 'undefined' && document.querySelector('.n-poussee:not([data-n-volet])') ? Math.max(z, 19000) : z; } catch (_) { return z; } });
   const refFeuille = React.useRef(null);
   const refVoile = React.useRef(null);
   const refAnim = React.useRef(null);
@@ -243,7 +248,7 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
 
   const cls = `vrm-fs${lumineuse ? ' vrm-fs-lumineuse' : ''}${className ? ' ' + className : ''}`;
   const contenu = (
-    <div ref={refCadre} className="vrm-fs-cadre" data-feuille-cadre="" style={{ zIndex: z }}>
+    <div ref={refCadre} className="vrm-fs-cadre" data-feuille-cadre="" style={{ zIndex: zVu }}>
       <div ref={refVoile} className="vrm-fs-voile" data-feuille-voile="" onClick={() => { if (refBloque.current) return; const f = refFermer.current; if (f) f(); }} aria-hidden="true"/>
       {FermeAuRetour ? <FermeAuRetour fermer={onClose}/> : null}
       <div ref={refFeuille} className={cls} role="dialog" aria-modal="true" tabIndex={-1}

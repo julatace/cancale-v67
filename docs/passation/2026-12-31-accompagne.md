@@ -28,3 +28,16 @@ Exécution de `2026-12-31-revue-critique.md`. Rien n'est en ligne : captures ava
 `scripts/audit-accompagne.cjs --mutation`, `scripts/bancs/ext-revue-31dec.cjs`, `scripts/bancs/coup-doeil-app.cjs`. Les contrôles d'archive sont rouges tant que le zip et la version ne sont pas refaits (à l'intégration).
 
 ⚠️ 1er janv. 2027 : plusieurs contrôles écrits avec l'année en dur rougissent depuis minuit (factures « FA-2026-… », date courte « ven. 12 nov. », limite de l'heure), sans rapport avec cette branche.
+
+## 1er janv. 2027 · Les trois questions (« applique tout », réversibles)
+1. **L'IA de l'extension** lit, Automatisations règle. Avant → après :
+   - « Écrire aux favoris », interrupteur et « Régler » → Automatisations › « Messages auto aux favoris » (même réglage, sa confirmation) ; la page Favoris garde le sien.
+   - « Répondre aux messages », interrupteur, essai avant d'allumer → Automatisations › « Réponses de l'IA » (le même interrupteur, le même essai) ; un refus s'y dit aussi.
+   - « Répondre aux offres » → Automatisations › « Accepter les offres » et « Négocier par paliers », et la page Offres (règle, IA).
+   - Restent dans L'IA : l'état des trois, ce qui part, ce qui t'attend, le journal, les autres comptes, UN « Régler ».
+2. **Inscription** : e-mail, mot de passe, 18 ans, conditions. Pays : une carte en tête d'Argent, une fois, comptes créés depuis le 1er janv. 2027 sans réponse (`paysADemander`, `src/pays.js`) ; prérempli, confirmé par lui. Prénom : Parrainage, avis, Paramètres → Mon compte. Parrainage et code créateur : « J'ai un code » ; un lien de parrainage garde sa carte.
+3. **Statistiques de l'extension pas publiées** : une phrase et « Calculer », plus six « — » (un chiffre manquant seul garde son « — »).
+
+« Créer une annonce » : l'état et « Marquer mes photos » apparaissent sous les photos dès la première (étape 1). Sans photo, ils n'ont rien à faire.
+
+Rouges expliqués : « Vendu aujourd'hui » et `charge-navigateur` couraient autour de minuit (la vente « il y a une heure » était hier ; le widget se redate une fois par jour) ; contrôles rendus indépendants de l'heure, aucun défaut de l'app. `compte-pro-siret` : l'année, corrigé sur `claude/v19-livraison-3`.

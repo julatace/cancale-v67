@@ -36,6 +36,8 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 
 const MUTATIONS = [
   ['une ligne d’automatisme promise au Gratuit (baisse lue comme une republication sous quota)', 'src/abonnement/catalogueOffres.js', "L('baisse', 'annonces', 'automatismes',", "L('baisse', 'annonces', 'republier',"],
+  ['Starter : une coche pleine sur un automatisme fermé sur eBay', 'src/abonnement/catalogueOffres.js', "=== true ? true : Object.freeze({ siteSeul: 'vinted' })", "=== true ? true : true"],
+  ['Gratuit : la durée des ventes gardées fausse', 'src/abonnement/catalogueOffres.js', '{ recentes: JOURS_VENTE_RECENTE }', '{ recentes: 90 }'],
   ['les bots d’achat affichés dès 9,99 €', 'src/abonnement/catalogueOffres.js', "bots: (p) => droitsDuPlan(p).kops === true,", "bots: (p) => droitsDuPlan(p).automatismes === true,"],
   ['une case « compris » sans décision serveur (ligne sans `serveur`)', 'src/abonnement/catalogueOffres.js', "L('fiche', 'crm', 'crm', { offre: 'crm' }),", "L('fiche', 'crm', 'crm', {}),"],
   ['un automatisme livré absent du détail (évaluation 5 étoiles)', 'src/abonnement/catalogueOffres.js', "autos: ['av_msg_evaluation', 'av_eval5']", "autos: ['av_msg_evaluation']"],
@@ -76,25 +78,32 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
 async function dico(rel) { try { return (await imp(rel)).default || {}; } catch (_) { return null; } }
 
 (async () => {
-  let C, R, I, A;
-  try { C = await imp('src/abonnement/catalogueOffres.js'); R = await imp('api/_lib/plan-regle.js'); I = await imp('src/abonnement/offresInclus.js'); A = await imp('src/automatisations/cles.js'); }
+  let C, R, I, A, G;
+  try { C = await imp('src/abonnement/catalogueOffres.js'); R = await imp('api/_lib/plan-regle.js'); I = await imp('src/abonnement/offresInclus.js'); A = await imp('src/automatisations/cles.js'); G = await imp('api/_lib/gratuits-legers.js'); }
   catch (e) { dit(false, 'A0 les modules se chargent', e.message); console.log(`\n${ok} ✅ · ${ko} ❌`); process.exit(1); }
   const OFFRES = C.OFFRES_VENDUES;
   const forme = (v) => C.formeValeur(v);
 
   // ── A1 : chaque case = la décision du serveur ─────────────────────────────
+  // (1er janv.) La durée des ventes que le serveur GARDE à ce plan, lue en la jouant (famillePermise de gratuits-legers.js), jamais recopiée.
+  const recentesDe = (plan) => {
+    const T = Date.parse('2026-12-31T12:00:00Z'), ok = (j) => G.famillePermise(plan, 'vente', { payload: { transaction: { status_updated_at: new Date(T - j * 864e5 + 6e4).toISOString() } } }, T);
+    let n = 0; while (n < 400 && ok(n + 1)) n++; return n > 0 && n < 400 ? `recentes:${n}` : null;
+  };
   const verdict = (l, plan) => {
     const s = l.serveur || {};
     if (s.sorte) {
       const d = R.decisionGeste(R.regleVentes({ plan }), 'vinted', s.sorte, { cle: s.cle || null });
       if (!d.ok) return 'non';
+      // (1er janv.) 9,99 € : automatismes ouverts sur Vinted, fermés sur eBay — la case doit le DIRE (« Vinted »), comme la carte.
+      if (l.droit === 'automatismes' && R.droitsDuPlan(plan, 'ebay').automatismes !== true) return 'site:vinted';
       if (d.quota) { const q = R.QUOTAS_GRATUIT[d.quota]; return `quota:${q.plafond}/${q.periode}`; }
       return 'oui';
     }
     if (s.iaEnLigne) return R.iaEnLigneDuPlan(plan) ? 'oui' : 'non';   // (23 déc.) la porte de la route (droitsIa : iaPermise ou iaOfferte)
     if (s.offre) return (s.offre === 'ia' ? R.iaPermise(plan) : R.offreOuvre(plan, s.offre)) ? 'oui' : 'non';
     // (26 déc.) 9,99 € Vinted : le détail se lit dans l'extension (portée `porteeApp`) ; rédiger : les annonces de test du mois.
-    if (s.detail) return R.droitsDuPlan(plan).detailApp === true ? 'oui' : R.droitsDuPlan(plan).historique === true && R.porteeApp(plan, 'vinted') === 'extension' ? 'extension' : 'non';
+    if (s.detail) return R.droitsDuPlan(plan).detailApp === true ? 'oui' : R.droitsDuPlan(plan).historique === true && R.porteeApp(plan, 'vinted') === 'extension' ? 'extension' : s.recentes && recentesDe(plan) || 'non';
     if (s.iaAnnonce) return R.iaPermise(plan) ? 'oui' : R.iaOfferte(plan) ? `test:${R.iaEnLigneDuPlan(plan).annonces}` : 'non';
     if (s.droit) return R.droitsDuPlan(plan)[s.droit] === true ? 'oui' : 'non';
     if (s.comptes) { const max = R.droitsDuPlan(plan).comptesVinted; return max == null ? (R.decisionCompte(plan, 999) === 'ok' ? 'comptes:illimite' : '?') : (R.decisionCompte(plan, max) === 'ok' && R.decisionCompte(plan, max + 1) === 'comptes' ? `comptes:${max}` : '?'); }

@@ -1477,6 +1477,8 @@
   // <croix-bulle-regle> (30 déc.) : la phrase qu'il disait SOUS la carte est coupée (avant : la « × » de la carte la faisait
   //   réapparaître, le message semblait refuser de partir) — une seule bulle à l'écran, et rien ne ressort après la fermeture.
   const robotDuCoin = (montre) => { try { if (!montre && coin.hasAttribute('data-parle')) { coupe = true; survol = false; taire(); } coin.hidden = !montre; } catch (_) {} };   // [hidden] : display none (sa bulle aussi)
+  window.__vrmRobotCache = () => { try { const c = window.__vrmQuestion === true; if (c && coin.hasAttribute('data-parle')) { coupe = true; survol = false; taire(); } coin.style.opacity = c ? '0' : ''; coin.style.pointerEvents = c ? 'none' : ''; coin.inert = c; } catch (_) {} };
+  window.__vrmRobotCache();
   function finirR(ids) {
     const l = ids || ITEMS.map((y) => y.x.id);
     ITEMS = ITEMS.filter((y) => !l.includes(y.x.id));

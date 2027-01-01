@@ -141,7 +141,9 @@ async function voyant() {
     'index.js': "import React from 'react'; export const tr = (k) => k; export const localeCourante = () => 'fr'; const boite = ({ children, attrs }) => React.createElement('div', attrs, children); export const Feuille = boite, Groupe = boite, Rangee = () => null, Attente = () => null; export const Bouton = ({ children, attrs }) => React.createElement('button', attrs, children);",
     'Actions.jsx': 'export const Pourquoi = () => null;', 'Agir.jsx': 'export const texteCourt = (x) => String(x);', 'fraicheurTextes.js': 'export const ageTraduit = () => "";', 'fraicheurComptes.js': 'export const quandRelu = () => "";',
     'discretion.js': 'export const avecToutArrete = (x) => x, CLE_DISCRETION = "d";', 'demandeCompte.js': 'export const demanderCompte = () => {};',
-    'App.jsx': 'export const brancherExtensionApp = () => {}, changerCompteVrm = () => {}, relireEtatExtBientot = () => {}, vmrCmd = () => {}, load = () => null, save = () => {};',
+    'App.jsx': 'export const brancherExtensionApp = () => {}, raisonBranchement = () => null, changerCompteVrm = () => {}, relireEtatExtBientot = () => {}, vmrCmd = () => {}, load = () => null, save = () => {};',
+    'useArretTout.jsx': 'export const poserArretTout = async () => null;',
+    'porte.js': 'export const dire = () => {};',
     'captures.js': 'export const detailCapturesVoyant = () => null;', 'relecture.js': 'export const relectureDuCompte = () => null;', 'comptes.js': 'export const rangerComptes = () => ({ visibles: [], replies: [] });',
     'feuilleDonnees.js': 'export const useDonneesFeuille = () => ({ infos: null, gardes: null, fini: true });', 'RangeeCompte.jsx': 'export const RangeeCompte = () => null, ListeComptes = () => null;', 'chargementSur.js': 'export const lazySur = () => () => null;',
   } });

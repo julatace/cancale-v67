@@ -204,7 +204,9 @@ import tout_supprimer from './it/toutSupprimer.js';   // (1er déc.) « Tout sup
 import ecran_apresFinale from './it/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './it/styleClarte.js';
 import ecran_coqueRevue from './it/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
+import ecran_panneau from './it/panneau.js';
 import ecran_moinsTexte from './it/moinsTexte.js';
+import ecran_reglagesV20 from './it/reglagesV20.js';
 import ecran_revueUx from './it/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './it/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './it/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -580,15 +582,15 @@ export default {
   "oa.plafond.proche": "{n}/{max} quest’ora: rallenta i clic.",
   "oa.pause": { one: "Vinted ha chiesto di rallentare: niente parte per {n} min.", other: "Vinted ha chiesto di rallentare: niente parte per {n} min." },
   "oa.calme": "Vinted ha frenato alle {heure}. Meglio una giornata calma.",
-  "oa.toutArreter": "Ferma tutto",
+  "oa.toutArreter": "Ferma offerte e preferiti",
   "oa.annuler": "Annulla",
-  "oa.arret.titre": "Fermare tutto?",
+  "oa.arret.titre": "Fermare offerte e preferiti?",
   "oa.arret.desc": "Offerte automatiche disattivate. Messaggi automatici ai preferiti fermati su tutti i tuoi account Vinted.\n\nNient’altro cambia. Riattivi quando vuoi.",
   "oa.arret.ko": "Non confermato: {noms}. Riprova.",
   "oa.arret.ok": "Fermato alle {heure}.",
   "oa.arret.quoi": "Offerte e preferiti auto, in un colpo.",
   "oa.arret.toastKo": { one: "Offerte auto spente · preferiti: {n} account non confermato", other: "Offerte auto spente · preferiti: {n} account non confermati" },
-  "oa.arret.toastOk": "Tutto è fermo",
+  "oa.arret.toastOk": "Offerte e preferiti auto fermati",
   "oa.attente.titre": "Offerte in attesa",
   "oa.attente.siAllume": "Se lo attivi",
   "oa.attente.lecture": "Lettura delle offerte…",
@@ -893,8 +895,6 @@ export default {
   "reglages.mdp.codeDemande": "Serve un codice ricevuto per e-mail. Tocca «Ricevi il codice».",
   "reglages.mdp.renvoyer": "Invia di nuovo il codice",
   "reglages.mdp.renvoyerDans": "Invia di nuovo tra {n} s",
-  "auth.champ.prenom": "Nome",
-  "auth.champ.prenomPlaceholder": "Il tuo nome",
   "auth.confirmer.apres": " con un codice via e-mail.",
   "auth.confirmer.avant": "Poi, ",
   "auth.confirmer.gras": "conferma il tuo indirizzo",
@@ -925,6 +925,7 @@ export default {
   "auth.err.mdpDoubleVerif": "Il tuo account ha la verifica in due passaggi: richiedi di nuovo l’e-mail «Password dimenticata» e aprila, ti chiederà il codice.",
   "auth.err.demande": "Non è stato possibile confermare la richiesta. Riprova tra un attimo.",
   "auth.err.email": "Inserisci la tua email.",
+  "auth.err.emailForme": "Questo indirizzo e-mail è incompleto.",
   "auth.err.envoiLien": "L’invio del link non è confermato. Riprova tra qualche minuto; se hai già ricevuto un’e-mail, usa il link più recente.",
   "auth.err.melange": "Mescola lettere e numeri — questa password protegge la tua contabilità.",
   "auth.err.long": "Password troppo lunga: al massimo 72 caratteri.",
@@ -1279,6 +1280,7 @@ export default {
   "securite.phrase.repos": "Riposo fino alle {heure} · niente di automatico di notte",
   "securite.phrase.calme": "Giornata calma · niente di automatico oggi",
   "securite.phrase.rodage": "Account recente · VRM va piano ({n}/h al massimo)",
+  "securite.rienDit": "— · l’estensione non ha ancora detto nulla",
   "securite.phrase.ok": "Tranquillo · {n} azioni di VRM oggi",
   "securite.phrase.okPlafond": "Tranquillo · {n}/{max} azioni di VRM oggi",
   "securite.phrase.okPasSu": "Tranquillo",
@@ -1659,7 +1661,8 @@ export default {
   "sante.etat.forme": "In forma",
   "sante.etat.surveiller": "Da tenere d’occhio",
   "sante.etat.passu": "Dati insufficienti",
-  "sante.lus": "{n} punti letti su {sur} · nessuno supera la soglia",
+  "sante.rienLu": "— · nulla di letto su questo account",
+  "sante.lus": {one: "{n} punto letto su {sur} · nessuno supera la soglia", other: "{n} punti letti su {sur} · nessuno supera la soglia"},
   "sante.voir": "Vedi",
   "sante.vu.titre": "Visto su Vinted",
   "sante.vu.avis": "Valutazioni acquisite",
@@ -2855,7 +2858,9 @@ export default {
   ...ecran_apresFinale,
   ...ecran_styleClarte,
   ...ecran_coqueRevue,
+  ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,

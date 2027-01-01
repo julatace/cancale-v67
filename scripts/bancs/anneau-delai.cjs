@@ -22,6 +22,9 @@
 // qui ne peut pas échouer ne s'écrit pas). Ses rangées d'envoi d'avant (`data-v2-colis`) portent le même anneau si elles reviennent.
 // `BANC_DIST=<dist d'avant>` : rouge (l'anneau d'avant se vidait).
 'use strict';
+// (31 déc.) Deux horloges posées, à l'heure de Paris : un jour ordinaire et le 1er janvier à 0 h 30 (la veille, en UTC). `jour()` est un jour de PARIS,
+// comme la limite d'un vrai colis : à l'heure de la machine (UTC), « J+3 » n'était plus que J+2 à Paris entre 23 h et minuit.
+require('./_deux-horloges.cjs')(__filename, { LARGEURS: '390' });
 process.env.BANC_PORT = process.env.BANC_PORT || '10811';
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 const path = require('path'), fs = require('fs');
