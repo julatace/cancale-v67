@@ -671,7 +671,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   return (
     <>
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={vue === 'article' && a ? tr('se.articleSur', { n: ici + 1, t: articles.length }) : vue === 'programmer' ? tr('se.prog.titre') : vue === 'file' ? tr('se.prog.fileTitre') : tr('pmasse.titre')} detente="pleine" pied={pied}
-      attrs={{ 'data-se': '', 'data-se-vue': vue, 'data-se-etape': etapeIci, 'data-se-calme': calme ? '1' : undefined }}>
+      attrs={{ 'data-se': '', 'data-se-vue': vue, 'data-se-etape': etapeIci === 'ligne' && aEnvoyer + aRemettre ? 'remettre' : etapeIci, 'data-se-calme': calme ? '1' : undefined }}>
       <span ref={refHaut} className="se-haut" aria-hidden="true"/>
       {vue === 'photos' || vue === 'vrac' || vue === 'grille' || vue === 'file' ? <div className="ms-haut"><Frise ici={etapeIci} n={nFrise}/></div> : null}
       {vue === 'vrac' && vrac ? <div className="se-etat-vrac">{choixEtat({ 'data-se-etat-ia': 'vrac' })}</div> : null}
