@@ -131,7 +131,7 @@ function Gardes({ g, sit, maintenant }) {
   return (
     <Groupe titre={tr(retour ? 'voy.r.titre' : 'voy.r.attente')} attrs={{ 'data-fv-gardes': g ? String(g.n) : 'passu' }}>
       <Rangee titre={g === null ? '—' : g.n ? tr('voy.r.n', { n: g.n }) : tr('voy.r.zero')} sousTitre={g === null ? tr('voy.r.passu') : g.n ? quoi : tr('voy.r.relit')} sousLignes={2}
-        valeur={g && g.n && g.fin ? tr('voy.r.jusqua', { quand: quandVu(g.fin, maintenant) }) : null}
+        valeur={g && g.n && g.fin ? tr('voy.r.jusqua', { quand: new Date(g.fin).getDate() === new Date(maintenant).getDate() ? heureCourte(g.fin) : quandVu(g.fin, maintenant) }) : null}
         fin={g && g.n ? 'chevron' : null} onClick={g && g.n ? () => aller('?tab=adistance') : null}/>
     </Groupe>
   );
