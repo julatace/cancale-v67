@@ -20,7 +20,7 @@ import { useHorsLigneEtat } from './horsLigneEtat.js';
 import { LigneHorsLigne } from './LigneHorsLigne.jsx';   // (9 déc., hors ligne propre) un point gris, une ligne, aucun bandeau
 import './centre-notifs-panneau.css';   // (1er déc.) le panneau de droite et la feuille allégée, chargés avec le centre
 
-const nomType = (f) => (TYPES_CENTRE.find((t) => t.id === f) || {}).titre || (f === 'test' ? 'Essai' : 'Autre');
+const nomType = (f) => (TYPES_CENTRE.find((t) => t.id === f) || {}).titre || (f === 'test' ? 'Essai' : f === 'comptes' ? tr('adist.groupe.comptes') : 'Autre');
 // (8 nov.) Une ligne de la cloche : l'icône de la famille, le fait, le texte, le
 // geste (ce que fait le toucher) et l'heure dite comme un téléphone.
 function LigneNotif({ e, nl, onOuvrir, Icon, retrait = false }) {
