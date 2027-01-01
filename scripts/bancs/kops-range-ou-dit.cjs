@@ -94,7 +94,11 @@ if (!process.env.BANC_SEUL) (async () => {   // trois à la fois, chacun son por
       await w.evaluate(async () => { await tiersAccorder(); }); await kp.goto('https://kops.gg/home'); await attendre(70000);
       dit(!T.app_data.some((x) => x.id === 'kops_lecteur') && n(U) === 0 && K.demandes <= 1, 'sans l’accès à Kops : aucun battement, rien lu', { d: K.demandes });
       const b = await w.evaluate(async () => { const t = (await chrome.tabs.query({})).find((x) => /kops/.test(x.url || '') ) || (await chrome.tabs.query({ active: true }))[0]; return t ? { texte: await chrome.action.getBadgeText({ tabId: t.id }), fenetre: await chrome.action.getPopup({ tabId: t.id }) } : null; });
-      dit(b && b.texte && /tiers\.html/.test(b.fenetre), 'l’icône de VRM le signale et ouvre « Autoriser »', b); await ctx.close(); await M.fermer(); process.exit(ko ? 1 : 0);
+      dit(b && b.texte && /tiers\.html/.test(b.fenetre), 'l’icône de VRM le signale et ouvre « Autoriser »', b); const fe = await ctx.newPage(); await fe.goto('chrome-extension://' + new URL(w.url()).host + '/tiers.html?outil=kops'); const tx = await fe.evaluate(() => [document.getElementById('titre').textContent, document.getElementById('autoriser').textContent]);
+      dit(/Kops n’est pas autorisé/.test(tx[0]) && tx[1] === 'Autoriser', 'la fenêtre de l’icône dit « Kops n’est pas autorisé » et « Autoriser »', tx);
+      if (process.env.BANC_CAPTURE) { await fe.setViewportSize({ width: 380, height: 560 }); await fe.screenshot({ path: process.env.BANC_CAPTURE + '/sansdroit.png' }); }
+      const ici = await w.evaluate(async () => (await etatIciPourApp('')).kops).catch((e) => String(e)); dit(ici === false, 'l’état envoyé à l’app dit Kops fermé', ici);
+      await ctx.close(); await M.fermer(); process.exit(ko ? 1 : 0);
     }
     if (SC === 'battement') {   // Kops jamais ouvert : l'extension seule, droit donné ⇒ son battement d'une minute s'écrit chez le compte relié
       await w.evaluate(async () => { await chrome.storage.local.remove('vrmTiersTour'); }); T.app_data = T.app_data.filter((x) => x.id !== 'kops_lecteur'); const t0 = Date.now();

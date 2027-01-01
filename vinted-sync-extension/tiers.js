@@ -25,8 +25,8 @@
   document.body.setAttribute('data-tiers-outil', outil);
   if (horsOffre) document.body.setAttribute('data-tiers-offre', 'non');
   $('initiale').textContent = OUTILS[outil].initiale;
-  $('titre').textContent = T(horsOffre ? 'tt3_offre_titre' : 'tt2_titre', { o: NOM });
-  $('texte').textContent = horsOffre ? T('tt3_offre_texte') : T('tt2_texte', { o: NOM });
+  $('titre').textContent = T(horsOffre ? 'tt3_offre_titre' : 'tt2_ferme', { o: NOM });
+  $('texte').textContent = horsOffre ? T('tt3_offre_texte') : T('tt2_geste', { o: NOM });
   $('l_comptes').textContent = T('tt2_comptes');
   $('l_achats').textContent = T('tt2_achats');
   $('l_messages').textContent = T('tt2_messages');
