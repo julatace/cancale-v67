@@ -21,7 +21,7 @@
 
 // Les RAISONS sont des codes (jamais affichés tels quels) : l'écran les traduit (`raisonRecuDevise`, App.jsx ; `ebe.raison.*`).
 // « devise XXX » garde la forme de `montantRecuEbay` (une commande dans une autre devise que celle du compte).
-export const RAISON = Object.freeze({ deviseCompte: 'devise-compte', montant: 'montant-recu', frais: 'frais', rembourse: 'rembourse-partiel', pasDatee: 'pas-datee' });
+export const RAISON = Object.freeze({ deviseCompte: 'devise-compte', montant: 'montant-recu', frais: 'frais', pasSur: 'montant pas sûr', rembourse: 'rembourse-partiel', pasDatee: 'pas-datee' });
 
 const lu = (m) => (m && typeof m === 'object' && m.value != null && String(m.value).trim() !== '' && isFinite(Number(m.value))) ? m : null;
 const centimes = (m) => Math.round(Number(m.value) * 100);
@@ -38,7 +38,7 @@ export function recuEbayEn(o, devise) {
   if (!f) return { montant: null, devise: dev, raison: RAISON.frais };
   if (f.currency !== dev) return { montant: null, devise: dev, raison: 'devise ' + (f.currency || 'inconnue') };
   // §2.8 : le port payé par l'acheteur à eBay n'est pas une recette (même comparaison que `montantRecuEbay`).
-  // (1er janv. 2027) Le dû peut contenir le port, une taxe collectée par eBay, ou être DÉJÀ net de frais : la forme la plus proche des
+  // (1er janv. 2027) Le dû peut contenir le port, une taxe collectée par eBay, ou être DÉJÀ net de frais : la forme qui tombe juste avec les
   // montants de la même commande (le récit : `montantRecuEbay`, App.jsx — audit-ebay-devise exige les deux règles égales).
   const cD = (m) => (m && m.currency === dev ? centimes(m) : 0);
   const ps = o && o.pricingSummary, sous = lu(ps && ps.priceSubtotal), port = lu(ps && ps.deliveryCost), remise = lu(ps && ps.deliveryDiscount);
@@ -54,6 +54,7 @@ export function recuEbayEn(o, devise) {
       if ((n || t) && e > 2) continue;   // « déjà net » et « taxe dedans » ne se concluent qu'à 2 centimes près, jamais au plus proche
       if (e < ecart) { ecart = e; net = n; taxeC = t; portC = p; }
     }
+    if (ecart > 2) return { montant: null, devise: dev, raison: RAISON.pasSur };   // rien ne tombe juste ⇒ pas sûr, dit (`montantRecuEbay`)
   }
   const nC = dC - portC - taxeC - (net ? 0 : fC);
   return { montant: nC / 100, devise: dev, raison: '', brut: (nC + fC) / 100, ...(portC ? { portRetire: portC / 100 } : {}), ...(taxeC ? { taxeRetiree: taxeC / 100 } : {}), ...(net ? { fraisDejaRetires: true } : {}) };

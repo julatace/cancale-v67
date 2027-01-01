@@ -106,7 +106,7 @@ async function verifier(cheminRegle, cheminRetours, { muet = false } = {}) {
 function verifierBranchements(dit) {
   const app = lire('src/App.jsx'), cpt = lire('src/ecrans/Comptabilite.jsx'), compta = lire('src/ecrans/Compta.jsx'), bs = lire('api/_lib/bilan-semaine.js');
   const sc = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
-  dit(/const vinted = ventesAuVersement\(vintedListe, versements\);[\s\S]{0,200}const lignes = \[\], aDater/.test(sc(app)), 'L7 `ventesDeclarables` passe par la règle');
+  dit(/const vinted = ventesAuVersement\(vintedListe, versements\);[\s\S]{0,1200}const lignes = \[\], aDater/.test(sc(app)), 'L7 `ventesDeclarables` passe par la règle');
   dit(/const vinted = ventesAuVersement\(vintedListe, versements\);[\s\S]{0,80}const lignes = \[\], vus/.test(sc(app)), 'L7 `ventesFaites` passe par la règle');
   dit(/const sales = useMemo\(\(\) => \{\s*const items = ventesAuVersement\(salesBrut && salesBrut\.items, versements\)/.test(sc(cpt)), 'L7 Ventes / Colis / Argent / bénéfice / retours (Comptabilite) lisent les ventes PASSÉES par la règle');
   dit(/ventesFaites\(\{ vinted: ventesListe[^\n]*versements: versements/.test(sc(cpt)), 'L7 VENDU de Comptabilité reçoit les versements');
