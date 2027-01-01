@@ -31,10 +31,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Favoriten auf dem iPhone: eine Person, eine Zeile', 'Der letzte oben, sein Status, offene Angebote.'],
   },
   'tailles-familles': {
-    en: ['Sizes: each type of item apart', 'Clothes, shoes, kids separated; books by category.'],
-    es: ['Tallas: cada tipo de artículo aparte', 'Ropa, calzado, niños separados; libros por categoría.'],
-    it: ['Taglie: ogni tipo di articolo a parte', 'Abiti, scarpe, bambini separati; libri per categoria.'],
-    de: ['Größen: jede Artikelart für sich', 'Kleidung, Schuhe, Kinder getrennt; Bücher nach Kategorie.'],
+    en: ['Sizes: each type of item apart', 'Clothes, kids, books: each in its own order.'],
+    es: ['Tallas: cada tipo de artículo aparte', 'Ropa, niños, libros: cada uno en su orden.'],
+    it: ['Taglie: ogni tipo di articolo a parte', 'Abiti, bambini, libri: ognuno nel suo ordine.'],
+    de: ['Größen: jede Artikelart für sich', 'Kleidung, Kinder, Bücher: jedes in seiner Reihenfolge.'],
   },
   'annonces-ensemble': {
     en: ['All your listings at a glance', 'Group them by brand, size or account, with their value.'],

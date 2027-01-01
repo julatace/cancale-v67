@@ -75,7 +75,7 @@ export const NOUVEAUTES = Object.freeze([
   // (31 déc., stats-simples — Julien : « des statistiques simples… tous les comptes, c'est bien global ») La tête de Statistiques.
   { id: 'stats-coup-doeil', date: '2026-12-31', titre: 'Tous tes comptes, en un coup d’œil', phrase: 'Récupéré, à retirer, en route, argent qui arrive, stock.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-cg]' },
   // (31 déc., v19-annonces) les tailles par famille : Annonces, Statistiques, Stock (src/famillesTaille.js).
-  { id: 'tailles-familles', date: '2026-12-31', titre: 'Tailles : chaque type d’article à part', phrase: 'Vêtements, chaussures, enfants séparés ; livres par catégorie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ens-detail]' },
+  { id: 'tailles-familles', date: '2026-12-31', titre: 'Tailles : chaque type d’article à part', phrase: 'Vêtements, enfants, livres : chacun dans son ordre.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ens-detail]' },
   // (31 déc., v19-annonces) la vue d'ensemble d'Annonces, les filtres refaits, le compte sur chaque annonce.
   { id: 'annonces-ensemble', date: '2026-12-31', titre: 'Toutes tes annonces en un coup d’œil', phrase: 'Range-les par marque, taille ou compte, avec leur valeur.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ens-bande]' },
   { id: 'mon-style', date: '2026-12-30', titre: 'Mon style : VRM écrit comme toi', phrase: 'Titre et description d’après tes plus belles annonces.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },

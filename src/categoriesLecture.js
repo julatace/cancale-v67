@@ -24,7 +24,7 @@ const lireCorpsCatalogue = (at) => {
     const r2 = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_catalogue&select=c:data->>corps`, { headers: sbAuth() });
     const j2 = r2.ok ? await r2.json() : null;
     const c = Array.isArray(j2) && j2[0] && j2[0].c;
-    const o = c ? JSON.parse(c) : null;
+    let o = null; try { o = c ? JSON.parse(c) : null; } catch (_) { o = null; }   // illisible ⇒ pas su, jamais un écran blanc
     const t = o ? tableTailles(o) : null;
     if (t) { try { localStorage.setItem(CLE_TABLE_TAILLES, JSON.stringify({ at, table: t })); } catch (_) {} }
     return o;
