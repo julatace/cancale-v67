@@ -10,7 +10,7 @@ const fs=require('fs'), http=require('http'), path=require('path');
 // d'avant, et sortait VERT sur le défaut. Un banc qui ne peut pas échouer est
 // pire qu'absent — il rassure (même leçon qu'audit-coherence.cjs, qui sortait
 // toujours en 0). Le dist se déduit de l'emplacement DU BANC.
-const DIST=require('path').join(__dirname,'..','..','dist'), SC=__dirname;
+const DIST=process.env.BANC_DIST||require('path').join(__dirname,'..','..','dist'), SC=__dirname;
 const sc=require('./_scenario-colis.cjs');
 const FX=f=>JSON.parse(fs.readFileSync(path.join(SC,'fx',f+'.json'),'utf8'));
 const FXok=f=>{try{return FX(f);}catch(_){return [];}};
@@ -46,21 +46,18 @@ let ko=0; const dit=(c,m,d)=>{if(!c)ko++;console.log((c?'OK  ':'KO  ')+m+(d?' �
     const m=/id=like\.([^&]*)/.exec(u); if(m){const pat=decodeURIComponent(m[1]).replace(/[*%]/g,'.*');const re=new RegExp('^'+pat+'$');return j(rows.filter(r=>re.test(r.id)));}
     return j([]);});
   await pg.route('**/api/**',r2=>r2.fulfill({status:200,contentType:'application/json',body:'{"pret":true,"devices":1}'}));
-  await pg.goto(`http://localhost:${PORT_BANC}/?tab=cat_ventes`,{waitUntil:'domcontentloaded'});
+  await pg.goto(`http://localhost:${PORT_BANC}/?tab=ventes`,{waitUntil:'domcontentloaded'});
   await pg.waitForTimeout(4000);
-  // (30 sept.) Sans aucun prix d'achat, la case « Coût d'achat » se tait et c'est
-  // « Bénéfice estimé — » qui ouvre la saisie : une absence, une case (§7).
-  // (20 oct.) La case s'appelle « Bénéfice » (« — ») depuis la carte brut/net du 19 octobre ; on la reconnaît à
-  // ce qu'elle FAIT (son titre « … prix d'achat, paire par paire »), pas à son seul libellé.
-  const PORTE=/Coût d'achat|Bénéfice/i;
-  // Les totaux vivent dans « Analyse de tes ventes » (repliée par défaut).
-  await pg.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>/Analyse de tes ventes/.test(x.textContent)&&/voir/.test(x.textContent)); if(b) b.click();});
-  await pg.waitForTimeout(600);
-  const n=await pg.evaluate((src)=>{const re=new RegExp(src,'i');return [...document.querySelectorAll('button')].filter(b=>re.test(b.textContent)&&/prix d'achat/i.test(b.title||'')).length;}, PORTE.source);
-  dit(n>0, 'la case qui ouvre la saisie des prix d\'achat (« Coût d\'achat » ou « Bénéfice estimé ») est cliquable sur l\'écran Ventes', n+' trouvée(s)');
+  // (1er janv.) La porte de l'écran Ventes natif : la rangée « Coût d'achat · N/M renseignés » (`data-saisie-serie-ouvrir`).
+  // L'ancienne case « Coût d'achat / Bénéfice » d'« Analyse de tes ventes » n'est plus rendue : ce banc la cherchait encore et
+  // s'arrêtait là, sans plus rien juger de la feuille. On reconnaît la porte à ce qu'elle FAIT, VISIBLE, jamais à son libellé.
+  const PORTE='[data-saisie-serie-ouvrir="ventes"]';
+  const vues=()=>pg.evaluate((s)=>[...document.querySelectorAll(s)].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&!e.closest('.v2-cache,[hidden]');}).length,PORTE);
+  let n=0; for(let i=0;i<100&&!n;i++){ n=await vues(); if(!n) await pg.waitForTimeout(200); }
+  dit(n>0, 'la rangée qui ouvre la saisie des prix d\'achat est visible sur l\'écran Ventes', n+' trouvée(s)');
   if(!n){ await pg.screenshot({path:SC+'/s-ventes.png'}); await b.close(); srv.close(); process.exit(1); }
   const t0=Date.now();
-  await pg.evaluate((src)=>{const re=new RegExp(src,'i');[...document.querySelectorAll('button')].find(b=>re.test(b.textContent)&&/prix d'achat/i.test(b.title||'')).click();}, PORTE.source);
+  await pg.locator(PORTE).first().click();
   for(let i=0;i<300;i++){ const ok=await pg.evaluate(()=>/Prix d'achat à compléter|prix d'achat/i.test(document.body.innerText||'')&&document.querySelectorAll('input').length>20); if(ok) break; await pg.waitForTimeout(20); }
   // ⚠️ PLANCHER MESURÉ. Avant `prepAchat`, la modale comparait 288 paires ×
   // 544 achats en ré-épluchant le titre à chaque fois — **3 530 ms** pour
@@ -129,13 +126,29 @@ let ko=0; const dit=(c,m,d)=>{if(!c)ko++;console.log((c?'OK  ':'KO  ')+m+(d?' �
     //    une suggestion. On ne prend qu'un bouton « C'est ça » rendu DANS une ligne de la saisie en série.
     const ligne=inp=>{ let n=inp; while(n.parentElement && n.parentElement.querySelectorAll('[data-fillbuy]').length===1) n=n.parentElement; return n; };
     const b=[...document.querySelectorAll('[data-fillbuy]')].map(ligne).flatMap(n=>[...n.querySelectorAll('button')]).filter(x=>/C'est [çc]a/i.test(x.innerText||''));
-    if(!b.length) return null; const t=b[0].textContent.trim().slice(0,70); b[0].click(); return t;
+    // La ligne touchée : son texte à elle (l'article), sans celui de la suggestion — pour juger que LE MÊME article est désigné ensuite.
+    if(!b.length) return null; const t=b[0].textContent.trim().slice(0,70), L=b[0].closest('[data-fillbuy-feuille]')?ligne([...document.querySelectorAll('[data-fillbuy]')].find(x=>ligne(x).contains(b[0]))):null;
+    window.__article=L?(L.innerText||'').replace(b[0].innerText||'','').replace(/\s+/g,' ').trim():''; b[0].click(); return t;
   });
-  await pg.waitForTimeout(3000);
   dit(!!sugg, 'une suggestion d\'achat est proposée et cliquable', sugg||'aucune');
-  const local=await pg.evaluate(()=>{ try{const n=JSON.parse(localStorage.getItem('vinted_annonce_numeros')||'{}');
-    const k=Object.keys(n).filter(k=>n[k]&&n[k].buyFromId); return k.length?`${k[0]} -> ${n[k[0]].buyPrice} €`:null; }catch(_){return null;} });
-  dit(!!local, 'le prix d\'achat est écrit sur la paire', local||'rien écrit');
+  // (1er janv.) Depuis le 30 déc. (v18-relier-unique), une proposition touchée n'écrit plus rien seule : elle ouvre LE tableau
+  // « Relier un achat », l'achat déjà choisi à gauche, SON article désigné en face ; il touche l'article puis « Oui ». Les quatre
+  // temps sont jugés : rien d'écrit avant son « Oui », le bon article désigné, la question sur CE couple, puis l'achat sur CETTE fiche.
+  const lie=()=>pg.evaluate(()=>{ try{const n=JSON.parse(localStorage.getItem('vinted_annonce_numeros')||'{}');
+    return Object.keys(n).filter(k=>n[k]&&n[k].buyFromId).map(k=>({k,achat:String(n[k].buyFromId),prix:String(n[k].buyPrice||''),titre:n[k].title||''})); }catch(_){return [];} });
+  const attends=async(f,a)=>{ for(let i=0;i<75;i++){ const v=await pg.evaluate(f,a).catch(()=>null); if(v) return v; await pg.waitForTimeout(200); } return null; };
+  const face=await attends(()=>{ const l=document.querySelector('[data-glisser-focus="1"] [data-glisser-ici]'); return l?{cle:l.getAttribute('data-glisser-ici'),texte:(l.innerText||'').replace(/\s+/g,' ').slice(0,80)}:null; });
+  dit(!!face, '« C\'est ça » ouvre le tableau, l\'article désigné en face de l\'achat choisi', face?face.cle+' · '+face.texte:'aucun');
+  const touche=await pg.evaluate(()=>window.__article||''), numT=(/N°\s?(\w+)/.exec(touche)||[])[1]||'', numF=(/N°\s?(\d+)/.exec(face?face.texte:'')||[])[1]||'';
+  dit(!!numT && numT===numF, 'c\'est le MÊME article que la ligne touchée (par son N°)', `touché N°${numT||'?'} · désigné N°${numF||'?'}`);
+  dit((await lie()).length===0, 'rien n\'est encore écrit avant son « Oui »');
+  if(face) await pg.locator(`[data-glisser-ici="${face.cle}"]`).first().click({timeout:8000}).catch(()=>{});
+  const q=await attends(()=>{ const e=document.querySelector('[data-glisser-question]'); return e&&e.getAttribute('data-glisser-question'); });
+  dit(!!q && !!face && q.endsWith('>'+face.cle), 'la question porte sur CET achat et CET article', q||'aucune question');
+  if(q) await pg.locator('[data-glisser-oui]').first().click({timeout:8000}).catch(()=>{});
+  let ecrit=[]; for(let i=0;i<50&&!ecrit.length;i++){ ecrit=await lie(); if(!ecrit.length) await pg.waitForTimeout(200); }
+  const e0=ecrit[0];
+  dit(ecrit.length===1 && !!q && q===e0.achat+'>a:'+e0.k && parseFloat(e0.prix.replace(',','.'))>0, 'le prix d\'achat est écrit sur la paire, et sur elle seule', e0?`${e0.k} (${e0.titre}) ← ${e0.achat} · ${e0.prix} €`:'rien écrit');
   // ⚠️ PLUS DE CONTRÔLE « poussé dans le cloud » ICI. Depuis le durcissement du
   //    4 octobre, `cloudPush` sort d'emblée sans une VRAIE session cloisonnée
   //    (`if (!owner || !AUTH.session?.access_token || !CLOISONNE) return`). Ce

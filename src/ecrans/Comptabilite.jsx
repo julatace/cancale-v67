@@ -37220,7 +37220,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                              <span style={{flex:1,minWidth:0}}>
                                <span style={{display:'block',fontSize:11,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{p.title||'(sans titre)'}</span>
                                <span style={{display:'block',fontSize:11,color:C.muted}}>
-                                 {pr!=null?`payé ${pr.toFixed(2).replace('.',',')}\u00a0€`:'prix inconnu'}{d&&!isNaN(d)?` · ${d.toLocaleDateString(localeCourante())}`:''}{p._acc?` · ${accNameOf(p._acc)}`:''}
+                                 {/* (1er janv.) SA devise : 50 livres ne s'écrivent pas « 50,00 € » */}{pr!=null?`payé ${pr.toFixed(2).replace('.',',')}\u00a0${(x=>x==='EUR'?'€':x)(String(p.price?.currency_code||'EUR').toUpperCase())}`:'prix inconnu'}{d&&!isNaN(d)?` · ${d.toLocaleDateString(localeCourante())}`:''}{p._acc?` · ${accNameOf(p._acc)}`:''}
                                </span>
                              </span>
                              <span style={{flexShrink:0,fontSize:11,fontWeight:700,color:sur?C.accent:C.muted,border:`1px solid ${sur?C.accent:C.border}`,borderRadius:12,padding:'3px 9px'}}>{sur?"C'est ça":'à vérifier'}</span>

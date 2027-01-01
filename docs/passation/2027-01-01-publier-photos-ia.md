@@ -17,3 +17,14 @@ Julien, captures iPhone : « Tout pu la merde ici ». Branche `claude/v21-publie
 - ⚠️ `PRECISION_LISTES` vit hors d'`IA_CONSIGNES` (même règle que les favoris) : l'IA ouverte ne se referme pas. Le **banc qualité de l'IA** (Administration) reste à relancer par Julien.
 - L'extension a reçu la copie de ces règles (`vrm-vrac-ia.js`) ; AUCUNE version montée, zip pas régénéré : à faire à la réunion.
 - Banc `publier-photos-justes` (avant : 20 rouges sur 22), audit `audit-masque-fiable`.
+
+## Le banc `serie` trié (rouge avant et après)
+
+- **Banc périmé, pas l'app** : il cherchait la case « Coût d'achat » d'« Analyse de tes ventes », plus rendue. La porte est Ventes ▸
+  « Coût d'achat · N/M renseignés ». Et depuis le 30 déc. « C'est ça » ouvre le tableau « Relier un achat » (rien d'écrit avant « Oui ») :
+  le banc suit maintenant le geste entier, et exige que l'article désigné soit celui de la ligne touchée.
+- Ses n° inventés (« ac0 ») n'étaient pas des n° Vinted : « Oui » ne reliait rien. Scénario remis en chiffres.
+- Mutations rouges : porte muette, « C'est ça » muet, article suivant désigné.
+- `prixachat` (même porte, pistes « marque + taille » que la règle écarte) et `saisie-serie-prix` (rouge chaque 1er du mois ; clic sur le
+  champ « Payé » à l'ordinateur) remis d'équerre aussi.
+- **Un vrai défaut trouvé** : la piste d'un achat en livres disait « payé 50,00 € ». Elle dit sa devise (« 50,00 GBP »).

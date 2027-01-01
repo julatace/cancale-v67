@@ -131,17 +131,21 @@ function achatsScenario() {
   const paires = [], achats = [], soldOrders = [], num = {};
   for (let i = 0; i < 60; i++) {
     const brand = BRANDS[i % 6], model = MODELS[i % 6], size = 36 + Math.floor(i / 6), color = COLORS[i % 5];
-    const id = 'pa' + i, titre = `${brand} ${model} ${color} ${size}`;
+    // (1er janv.) Des n° en CHIFFRES, comme Vinted : « ac0 » n'existe pas, et la règle du prix (`txAchat`, 6 chiffres au moins)
+    // l'écartait — « Oui » ne reliait rien, sur une forme de fiction (§6.3).
+    const id = String(9100000 + i), titre = `${brand} ${model} ${color} ${size}`;
     paires.push(annonce({ id, titre, prix: 60 + (i % 10), taille: size, marque: brand }));
     // ⚠️ L'entrée `vinted_annonce_numeros` PORTE le titre et le prix : c'est elle
     // que le barème lit (`refAchat({title:e.title, price:e.price})`), pas
     // l'annonce. Sans eux, la référence est vide → aucune suggestion.
     num[id] = { numero: String(i + 1), title: titre, price: 60 + (i % 10) };
-    if (i % 10 < 3) achats.push(ordre({ tx: 'ac' + i, titre, prix: 50, statut: STATUT_FINAL, dateMs: NOW - 30 * 86400e3 }));      // fort : titre identique → « C'est ça »
-    else achats.push(ordre({ tx: 'ac' + i, titre: `${brand} baskets ${size}`, prix: 40, statut: STATUT_FINAL, dateMs: NOW - 30 * 86400e3 })); // faible : marque+taille → « à vérifier »
+    if (i % 10 < 3) achats.push(ordre({ tx: String(7100000 + i), titre, prix: 50, statut: STATUT_FINAL, dateMs: NOW - 30 * 86400e3 }));      // fort : titre identique → « C'est ça »
+    // (1er janv.) « marque + taille » seules ne sont plus une piste (aucun mot de modèle commun ⇒ écartée, src/suggestionsAchat.js) :
+    // la piste « à vérifier » est le même modèle, même taille, couleur pas écrite ; une sur dix garde l'ancienne forme, qui doit être écartée.
+    else achats.push(ordre({ tx: String(7100000 + i), titre: i % 10 === 9 ? `${brand} baskets ${size}` : `${brand} ${model} ${size}`, prix: 40, statut: STATUT_FINAL, dateMs: NOW - 30 * 86400e3 })); // faible : marque+taille → « à vérifier »
     // Les 20 premières sont AUSSI vendues (identité item_id → la paire), pour que
     // l'écran Ventes ait du contenu et sa case « Bénéfice/Coût d'achat ».
-    if (i < 20) { const o = ordre({ tx: 've' + i, titre, prix: 60 + (i % 10), statut: STATUT_FINAL, dateMs: NOW - 10 * 86400e3 }); o.item_id = id; soldOrders.push(o); }
+    if (i < 20) { const o = ordre({ tx: String(8100000 + i), titre, prix: 60 + (i % 10), statut: STATUT_FINAL, dateMs: NOW - 10 * 86400e3 }); o.item_id = id; soldOrders.push(o); }
   }
   return {
     accounts: comptes(), main: ligneMain({ vinted_annonce_numeros: num }),
