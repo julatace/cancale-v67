@@ -22,7 +22,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const VUES = (process.env.VUES || 'tel,tel-sombre,ordi,ordi-sombre').split(',');
 const CAS = (process.env.CAS || 'jeu,vide,gros').split(',');
 const LONG = 'Nike Air Max 90 Essential édition très très longue « Triple White » avec boîte d’origine, lacets de rechange et facture';
-const ORDRE = ['envoyer', 'route', 'terminees', 'litiges', 'retours', 'annulees'];   // (27 déc. soir) six onglets, les noms de l'extension
+const ORDRE = ['envoyer', 'route', 'terminees', 'retours', 'annulees'];   // (1er janv.) retours et litiges : un onglet
 
 function base(cas) {
   const b = B.fabriquer({});
@@ -60,12 +60,12 @@ function base(cas) {
       const cases = () => pg.evaluate(() => [...document.querySelectorAll('[data-vq-case]')].filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); const l = x.querySelector('.n-v3-tuile-libelle, .n-segmente-libelle') || x;
         return { c: x.getAttribute('data-vq-case'), n: x.getAttribute('data-colis-onglet-n'), h: Math.round(r.height), droite: r.right <= window.innerWidth + 1, t: (l.textContent || '').trim(), coupe: l.scrollWidth > l.clientWidth + 1 }; }));
       const c0 = await cases();
-      J.dit(nom, 'Q1 six onglets : À expédier · En route · Terminées · Litiges · Retours · Annulées', c0.map((x) => x.c).join() === ORDRE.join(), JSON.stringify(c0));
+      J.dit(nom, 'Q1 cinq onglets : À expédier · En route · Terminées · Retours et litiges · Annulées', c0.map((x) => x.c).join() === ORDRE.join(), JSON.stringify(c0));
       J.dit(nom, 'Q1 le nom entier de chaque case, rien ne déborde, ≥ 44 px au doigt (≥ 32 à la souris)', c0.every((x, i) => !x.coupe && x.t && (x.droite || (tel && i > 1)) && x.h >= (tel ? 44 : 32)), JSON.stringify(c0));
       const vues = await pg.evaluate(() => window.__vqVues || []);
       J.dit(nom, 'Q2 « À expédier » dès la première image, jamais une autre case toute seule', vues.length >= 1 && vues.every((x) => x.v === 'envoyer'), JSON.stringify(vues));
       const N = await pg.evaluate(() => window.__vrmVq || null);
-      J.dit(nom, 'Q3 la somme des quatre cases = « Toutes »', !!N && N.toutes != null && N.cours + N.terminees + N.annulees + N.retours + N.litiges === N.toutes, JSON.stringify(N));
+      J.dit(nom, 'Q3 la somme des quatre cases = « Toutes »', !!N && N.toutes != null && N.cours + N.terminees + N.annulees + N.retours === N.toutes, JSON.stringify(N));
       const nCase = (c) => Number((c0.find((x) => x.c === c) || {}).n);
       // (27 déc. soir) À expédier et En route : chacun compte ce qu'il montre (ses rangées + ses « autres »), jamais les deux listes ensemble.
       const montre = (sel) => pg.evaluate((sel) => { const n = (q, a) => { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length); return e ? Number(e.getAttribute(a)) || 0 : 0; }; return { rangs: n(sel, 'data-vn-n'), autres: n('[data-vq-autres]', 'data-vq-autres') }; }, sel);
@@ -85,7 +85,7 @@ function base(cas) {
         const logos = lignesV.filter((x) => x.getClientRects().length).slice(0, 40).map((x) => { const g = x.querySelector('.n-logo-site, [data-logo-site]'); if (!g) return false; const r = g.getBoundingClientRect(); return r.width >= 12 && r.height >= 12; });   // le logo VU (≥ 12 px), pas seulement présent
         return { cas: l.getAttribute('data-ventes-liste'), n: Number(l.getAttribute('data-n')), txs, rangs: rangs.length, logos }; });
       const listes = {};
-      for (const c of ['litiges', 'terminees', 'annulees', 'retours']) {
+      for (const c of ['terminees', 'annulees', 'retours']) {
         await choisir(c);
         const L = await liste();
         listes[c] = L;

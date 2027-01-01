@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’estensione: tutto a colpo d’occhio', 'In quale browser, quale account e cosa puoi fare.'],
     de: ['Die Erweiterung: alles auf einen Blick', 'Welcher Browser, welches Konto und was du tun kannst.'],
   },
+  'ventes-retours-litiges': {
+    en: ['Sales: returns and disputes together', 'A single tab, with deadlines and proof.'],
+    es: ['Ventas: devoluciones y disputas juntas', 'Una sola pestaña, con plazos y pruebas.'],
+    it: ['Vendite: resi e controversie insieme', 'Una sola scheda, con scadenze e prove.'],
+    de: ['Verkäufe: Rücksendungen und Streitfälle vereint', 'Ein einziger Reiter, mit Fristen und Nachweisen.'],
+  },
   'lots-favoris-photos': {
     en: ['Favourites: bundles with their photos', 'Each item on its line, the price and “Send” below.'],
     es: ['Favoritos: los lotes con sus fotos', 'Cada artículo en su línea, el precio y «Enviar» debajo.'],
@@ -23,6 +29,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Escáner: Chronopost y Colissimo reconocidos', 'Aunque esté torcido y el paquete ya haya salido.'],
     it: ['Scanner: Chronopost e Colissimo riconosciuti', 'Anche di traverso, anche se il pacco è già partito.'],
     de: ['Scanner: Chronopost und Colissimo erkannt', 'Auch schräg, auch wenn das Paket schon weg ist.'],
+  },
+  'ebay-comptes-justes': {
+    en: ['eBay: fees, tax and month corrected', 'A sale left out of the month is now shown.'],
+    es: ['eBay: gastos, impuestos y mes corregidos', 'Una venta fuera del mes ahora se indica.'],
+    it: ['eBay: spese, tasse e mese corretti', 'Una vendita fuori dal mese ora è indicata.'],
+    de: ['eBay: Gebühren, Steuer und Monat korrigiert', 'Ein nicht gezählter Verkauf wird jetzt genannt.'],
   },
   'vers-ebay-categories': {
     en: ['From Vinted to eBay: every category', 'The eBay category is suggested; you confirm or change it.'],

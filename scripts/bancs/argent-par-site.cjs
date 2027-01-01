@@ -68,6 +68,8 @@ for (const v of VENTES) rows.push({ id: `harvest_${v[0]}_txn_${v[1]}`, data: { c
 const money = (v) => ({ value: v.toFixed(2), currency: 'EUR' });
 const EBAY = [[150, ceMois(3), '34'], [90, ceMois(3, 15), '35']].map(([du, d, n], i) => ({ orderId: `27-5000${i}-6000${i}`, creationDate: iso(d), orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'FULFILLED',
   paymentSummary: { totalDueSeller: money(du) }, totalMarketplaceFee: money(Math.round(du * 13) / 100), pricingSummary: { priceSubtotal: money(du), total: money(du + 7.9), deliveryCost: money(7.9) }, lineItems: [{ title: 'Paire inventée eBay ' + n, sku: 'VRM-' + n, legacyItemId: '77' + n }] }));
+// (1er janv. 2027) La date de publication de ses annonces vendues (`ebay_marques.depuis`) : sans elle, aucun N° donc aucun prix d'achat (règle voulue, App.jsx `numEbayLu`).
+rows.push({ id: 'ebay_marques', data: { marques: {}, depuis: { 7734: iso(avant(4, 5)), 7735: iso(avant(4, 5)) } } });
 rows.push({ id: 'ebay_comptes', data: { rev: 1, comptes: [{ cle: 'aaaaaaaaaaaaaaa1', pseudo: 'ma_boutique_ebay', principal: true, deconnecteLe: null }] } });
 rows.push({ id: 'ebay_orders', data: { rev: 1, orders: EBAY, total: EBAY.length, complet: true, capturedAt: iso(new Date(maintenant.getTime() - 60000)) } });
 rows.push({ id: 'lbc_ventes', data: { ventes: { L71: { txId: 'L71', itemId: '701', isSeller: true, title: 'Paire inventée Leboncoin', price: 4700, parcelColor: 'finished', dateVente: iso(ceMois(2, 16)) } }, capturedAt: iso(maintenant) } });

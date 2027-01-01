@@ -413,7 +413,7 @@ import { trierARefaire } from "../brouillonsARefaire.js";
 import { CLE_SANTE, publierSante } from "../santeDonnees.js";
 // ⟦← App.jsx #26⟧
 import { litigesEtRetours } from '../litigesTousSites.js';   // (23 nov., lot litiges-retours)
-import { litigesDuSiteSens, fichesDeCase } from '../litiges/litigesSite.js';   // (24 déc., lot litiges-sites) « Retours et litiges » par site, ventes et achats
+import { litigesDuSiteSens } from '../litiges/litigesSite.js';   // (24 déc., lot litiges-sites) « Retours et litiges » par site, ventes et achats
 import LitigesSite from '../litiges/LitigesSite.jsx';
 import { lireEspacePage } from '../navigation/espaces.js';   // (24 déc., litiges-sites) le site de l'espace montré (Vinted · Ventes ⇒ « vinted »)
 // (28 nov., main-vert — budget-vitesse) Les blocs « Retours et litiges » (src/RetoursLitiges.jsx, ~15 Ko compressés et sa
@@ -16373,8 +16373,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // des chiffres restait « en lecture » et l'écran ne s'ouvrait qu'au PLAFOND de 2,5 s, 1,7 s après ses données. Banc attente-levee.
   usePreparation('vrm_colis_retirer', litRetraits && accounts.length > 0, repondue(buys));
   // (27 déc.) Leboncoin ou eBay ILLISIBLE (`null`) : aucun bénéfice ne sera publié (§5) — « pas su » tout de suite, jamais « lecture… » sans fin.
-  usePreparation('vrm_benefice_jours', accounts.length > 0, repondue(sales), !!(sales && sales.error) || !!baseKO || lbcLu === null || ebayCmd === null);
-  usePreparation('vinted_urssaf_mois', accounts.length > 0, repondue(sales), !!(sales && sales.error) || !!baseKO);
+  usePreparation('vrm_benefice_jours', accounts.length > 0 || vintedHorsProfil, repondue(sales), !!(sales && sales.error) || !!baseKO || lbcLu === null || ebayCmd === null);
+  usePreparation('vinted_urssaf_mois', accounts.length > 0 || vintedHorsProfil, repondue(sales), !!(sales && sales.error) || !!baseKO);
   const prepCompta = useEnPreparation(CLES_PREPAREES);
   // Les résumés : seulement sur Messages, relus quand la liste change, au plus une
   // fois par minute (une lecture de ~1 400 lignes, en scalaires).
@@ -23210,7 +23210,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // Le côté de CE sens pour le site montré (son espace), ou chaque site qui a quelque chose sous « Tous les sites ».
   const blocLitigesSites = (sens, siteMontre, laCase = '') => {
     const sites = siteMontre && siteMontre !== 'toutes' ? [siteMontre] : ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
-    const L = sites.map((s) => [s, sens === 'achat' && s === 'vinted' && curSub === 'achats' ? litigesDuCompte(litigesSiteSens(s, sens)) : litigesSiteSens(s, sens)]).map(([s, r]) => [s, laCase && r && Array.isArray(r.fiches) ? { ...r, fiches: fichesDeCase(r.fiches, laCase), nPresses: fichesDeCase(r.fiches, laCase).filter((f) => f.presse).length, nDejaMontres: r.fiches.length + (r.nDejaMontres || 0) } : r]).filter(([s, r]) => (sites.length === 1 && !(laCase && r && r.etat === 'lu')) || (r && r.fiches && r.fiches.length));   // une case lue et vide : la phrase de la case suffit
+    const L = sites.map((s) => [s, sens === 'achat' && s === 'vinted' && curSub === 'achats' ? litigesDuCompte(litigesSiteSens(s, sens)) : litigesSiteSens(s, sens)]).filter(([s, r]) => (sites.length === 1 && !(laCase && r && r.etat === 'lu')) || (r && r.fiches && r.fiches.length));   // une case lue et vide : la phrase de la case suffit
     if (!L.length) return null;
     const blocs = (LL, avecCompte = false) => (LL.length ? <div className="lsi-blocs" data-lsi-blocs={sens}>{LL.map(([s, r]) => <LitigesSite key={s} r={r} site={s} sens={sens} laCase={laCase} avecCompte={avecCompte} Icon={Icon} Photo={PhotoVinted}
       onBordereau={sens === 'achat' ? (c) => imprimerRetourAchat(c) : null} onDossier={sens === 'vente' ? (c) => fabriquerDossierLitige(c) : null}/>)}</div> : null);
@@ -35057,7 +35057,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                     // La marge couvre la barre (comme l'ancre d'Achats) ; en tête d'écran, le défilement s'arrête simplement en haut.
                     return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet} style={{ scrollMarginTop: 160 }}>
                       <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, ebayGestes: ebayGestesDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
-                        Generer={BoutonGenererNatif} emailSites={!baseKO && (vemSite === undefined ? placeVemTenue(ordiCompta) > 0 : !!vemSite && vemSite.nMontrer > 0) ? { n: vemSite ? vemSite.nMontrer : 1, sures: vemSite && Array.isArray(vemSite.sures) ? vemSite.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={vemSite} ordi={!!ordiCompta}/> } : null} retoursBloc={<>{!baseKO ? blocLitigesSites('vente', siteDeLEspace() || siteColis, ongletColis === 'litiges' ? 'litiges' : 'retours') : null}{ongletColis === 'litiges' ? null : retoursN}</>} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta} site={siteImpose || (siteColis === 'toutes' ? '' : siteColis)}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
+                        Generer={BoutonGenererNatif} emailSites={!baseKO && (vemSite === undefined ? placeVemTenue(ordiCompta) > 0 : !!vemSite && vemSite.nMontrer > 0) ? { n: vemSite ? vemSite.nMontrer : 1, sures: vemSite && Array.isArray(vemSite.sures) ? vemSite.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={vemSite} ordi={!!ordiCompta}/> } : null} retoursBloc={<>{!baseKO ? blocLitigesSites('vente', siteDeLEspace() || siteColis, 'retours') : null}{retoursN}</>} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta} site={siteImpose || (siteColis === 'toutes' ? '' : siteColis)}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
                       <ChiffreConseil cle="colis.imprimer" valeur={baseKO ? null : { nLot, presse: !!gesteEnvoi({ aImprimer: bordereauxAImprimer(lignesImpr).map((l) => ({ jours: l.e && Number.isFinite(l.e.dl) ? l.e.dl : null })) }, { urgentSeul: true }) }}/>
                     </div>);
                   }

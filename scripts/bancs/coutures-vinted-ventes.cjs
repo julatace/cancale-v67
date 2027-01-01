@@ -47,7 +47,7 @@ function base() {
   return b;
 }
 
-const CASES = [['envoyer', 'envoyer'], ['route', 'envoyes'], ['terminees', 'terminees'], ['litiges', 'litiges'], ['retours', 'retours'], ['annulees', 'annulees'], ['toutes', 'toutes']];
+const CASES = [['envoyer', 'envoyer'], ['route', 'envoyes'], ['terminees', 'terminees'], ['retours', 'retours'], ['annulees', 'annulees'], ['toutes', 'toutes']];
 const AUTRES_SITES = ['ebay', 'leboncoin', 'vestiaire'];
 
 // Ce que la page montre : la place (écran, espace, onglet), les rangées et leurs sites.
@@ -114,12 +114,12 @@ async function ventes(pg, ICI, vue) {
     if (c === 'route' || c === 'envoyer' || c === 'terminees') await photo(pg, `${vue}-${c}`);
   }
   // La somme des cases = Toutes (les six cases partagent Toutes, jamais une vente dans deux cases ni dans aucune).
-  const somme = ['envoyer', 'route', 'terminees', 'litiges', 'retours', 'annulees'].reduce((s, k) => (s == null || N[k] == null ? null : s + N[k]), 0);
+  const somme = ['envoyer', 'route', 'terminees', 'retours', 'annulees'].reduce((s, k) => (s == null || N[k] == null ? null : s + N[k]), 0);
   J.dit(vue, 'C2 · la somme des six cases = Toutes', somme != null && somme === N.toutes, `somme ${somme} · Toutes ${N.toutes}`);
 
   // C1 · Sous la case « Litiges », l'entrée « Litiges et retours en cours » : l'écran des litiges de VINTED, sans quitter l'espace (avant :
   // l'écran de tous les sites, eBay compris, et la barre du niveau 1).
-  await cliquer(pg, '[data-vq-case="litiges"]'); await pg.waitForTimeout(1500);
+  await cliquer(pg, '[data-vq-case="retours"]'); await pg.waitForTimeout(1500);
   const lit = await cliquer(pg, '[data-entree-litiges]');
   if (!lit) J.dit(vue, 'C1 · « Litiges et retours en cours » présent sous la case Litiges', false, 'absent');
   else {

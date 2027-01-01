@@ -62,7 +62,7 @@ const juger = (t, m, er) => {
   dit(m && m.deborde <= 0 && !er.length, `Z ${t} aucun débordement, aucune erreur de page`, [m && m.deborde, er.slice(0, 2)]);
 };
 const caseRetours = (pg) => pg.evaluate(() => { const vu = (e) => e.getClientRects().length > 0, q = (s) => [...document.querySelectorAll(s)].filter(vu), b = q('[data-vq-case="retours"]')[0];
-  const nb = (e) => Number(e.getAttribute('data-colis-onglet-n') || 0), cs = ['envoyer', 'route', 'terminees', 'litiges', 'retours', 'annulees'].map((c) => q(`[data-vq-case="${c}"]`)[0]).filter(Boolean);
+  const nb = (e) => Number(e.getAttribute('data-colis-onglet-n') || 0), cs = ['envoyer', 'route', 'terminees', 'retours', 'annulees'].map((c) => q(`[data-vq-case="${c}"]`)[0]).filter(Boolean);
   return { n: b ? b.getAttribute('data-colis-onglet-n') : null, texte: b ? b.textContent.trim() : '', cartes: q('[data-vr-rang]').length, liste: q('[data-toutes-vente]').length, somme: cs.reduce((a, e) => a + nb(e), 0), toutes: ((window.__vrmVq || {}).toutes) }; });
 (async () => {
   await new Promise((r) => B.srv.listen(B.PORT, r)); const nav = await B.naviguer();

@@ -70,7 +70,7 @@ async function auditer() {
   const diff = [];
   for (const o of jeu) {
     const a = montantRecuEbay ? montantRecuEbay(o) : null, b = A.recuEbayEn(o, 'EUR');
-    const bb = { eur: b.montant, raison: b.raison === A.RAISON.montant ? 'montant reçu inconnu' : b.raison === A.RAISON.frais ? 'frais eBay inconnus' : b.raison, ...(b.portRetire ? { portRetire: b.portRetire } : {}) };
+    const bb = { eur: b.montant, raison: b.raison === A.RAISON.montant ? 'montant reçu inconnu' : b.raison === A.RAISON.frais ? 'frais eBay inconnus' : b.raison, ...(b.brut != null ? { brut: b.brut } : {}), ...(b.portRetire ? { portRetire: b.portRetire } : {}), ...(b.taxeRetiree ? { taxeRetiree: b.taxeRetiree } : {}), ...(b.fraisDejaRetires ? { fraisDejaRetires: true } : {}) };
     if (!a || JSON.stringify(a) !== JSON.stringify(bb)) diff.push({ id: o.orderId, app: a, devise: bb });
   }
   dit(!!montantRecuEbay && diff.length === 0, 'D1 en euros, recuEbayEn = montantRecuEbay sur 8 commandes (montant, raison, port retiré)', diff);

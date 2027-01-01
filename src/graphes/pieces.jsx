@@ -4,6 +4,7 @@
 //  dans une ligne à hauteur fixe au-dessus du dessin ; textes ≥ 12 px, à l'encre (jamais dans la couleur d'une série) ; un filet
 //  pour les axes. Couleurs : `--vrm-vif` pour une série seule, `--gx-1…6` pour les sites et les comptes, gris pour « l'année d'avant ».
 // ════════════════════════════════════════════════════════════════════════════
+import { nomSecable } from '../nomSecable.jsx';   // (1er janv.) un pseudo long se lit en entier, replié à ses « _ »
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { gradues } from './calculs.js';
@@ -190,7 +191,7 @@ export function Anneau({ parts, centre, sousCentre, aria, valeurDe, taille = 184
       </div>
       <ul className="gx-parts">{parts.map((p) => (
         <li key={p.k} className={cx(sel && sel !== p.k && 'is-eteint')} onClick={() => bascule(p.k)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSel(p.k); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setSel(''); }}>
-          <i className="gx-carre" style={{ '--gx-c': p.couleur }} aria-hidden="true"/><span className="gx-parts-nom" title={p.nom}>{p.nom}</span><b>{valeurDe(p)}</b><span className="gx-parts-pct">{p.pct}&nbsp;%</span>
+          <i className="gx-carre" style={{ '--gx-c': p.couleur }} aria-hidden="true"/><span className="gx-parts-nom" title={p.nom}>{nomSecable(p.nom)}</span><b>{valeurDe(p)}</b><span className="gx-parts-pct">{p.pct}&nbsp;%</span>
         </li>))}
       </ul>
     </div>

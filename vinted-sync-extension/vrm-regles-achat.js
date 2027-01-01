@@ -109,6 +109,43 @@ var __vrmReglesAchat = (() => {
     return { ...base, etat: b.complet ? "ok" : "partiel", benefice: b.vente - b.achat - b.cents };
   }
 
+  // src/ebay/argentDevise.js
+  var RAISON = Object.freeze({ deviseCompte: "devise-compte", montant: "montant-recu", frais: "frais", rembourse: "rembourse-partiel", pasDatee: "pas-datee" });
+  var lu = (m) => m && typeof m === "object" && m.value != null && String(m.value).trim() !== "" && isFinite(Number(m.value)) ? m : null;
+  var centimes2 = (m) => Math.round(Number(m.value) * 100);
+  function recuEbayEn(o, devise) {
+    const dev = String(devise || "").toUpperCase();
+    const d = lu(o && o.paymentSummary && o.paymentSummary.totalDueSeller);
+    const f = lu(o && o.totalMarketplaceFee);
+    if (!dev) return { montant: null, devise: "", raison: RAISON.deviseCompte };
+    if (!d) return { montant: null, devise: dev, raison: RAISON.montant };
+    if (d.currency !== dev) return { montant: null, devise: dev, raison: "devise " + (d.currency || "inconnue") };
+    if (!f) return { montant: null, devise: dev, raison: RAISON.frais };
+    if (f.currency !== dev) return { montant: null, devise: dev, raison: "devise " + (f.currency || "inconnue") };
+    const cD = (m) => m && m.currency === dev ? centimes2(m) : 0;
+    const ps = o && o.pricingSummary, sous = lu(ps && ps.priceSubtotal), port = lu(ps && ps.deliveryCost), remise = lu(ps && ps.deliveryDiscount);
+    const dC = cD(d), fC = cD(f);
+    let portC = 0, taxeC = 0, net = false;
+    if (sous && sous.currency === dev) {
+      const sC = cD(sous) - Math.abs(cD(lu(ps.priceDiscount))), pC = Math.max(0, cD(port) - Math.abs(cD(remise)));
+      let tC = 0;
+      for (const l of Array.isArray(o.lineItems) ? o.lineItems : []) for (const t of l && Array.isArray(l.ebayCollectAndRemitTaxes) ? l.ebayCollectAndRemitTaxes : []) tC += Math.max(0, cD(lu(t && t.amount)));
+      let ecart = Infinity;
+      for (const n of fC > 0 ? [false, true] : [false]) for (const t of tC > 0 ? [0, tC] : [0]) for (const p of pC > 0 ? [0, pC] : [0]) {
+        const e = Math.abs(dC - (sC + p + t - (n ? fC : 0)));
+        if ((n || t) && e > 2) continue;
+        if (e < ecart) {
+          ecart = e;
+          net = n;
+          taxeC = t;
+          portC = p;
+        }
+      }
+    }
+    const nC = dC - portC - taxeC - (net ? 0 : fC);
+    return { montant: nC / 100, devise: dev, raison: "", brut: (nC + fC) / 100, ...portC ? { portRetire: portC / 100 } : {}, ...taxeC ? { taxeRetiree: taxeC / 100 } : {}, ...net ? { fraisDejaRetires: true } : {} };
+  }
+
   // src/fraisPlateformes.js
   var ORDRE = ["Vinted", "eBay", "Vestiaire", "Leboncoin"];
   var c = (x) => Math.round(Number(x) * 100);
@@ -164,7 +201,7 @@ var __vrmReglesAchat = (() => {
         }
         if (du == null || f == null) continue;
         S.nLus += 1;
-        S.cBase += c(du);
+        S.cBase += c(recuEbayEn(o, "EUR").brut);
         S.cFrais += c(f);
       }
     } else site("eBay").passu = true;

@@ -239,7 +239,7 @@ export function parcoursPaire(rn, d = {}, o = {}) {
     // passe par la MÊME règle que Vinted (achat ET frais saisis — avant, seul l'achat était déduit ici,
     // alors que le bénéfice de Ventes et de la compta retirait aussi les frais saisis).
     const du = venteE.paymentSummary && venteE.paymentSummary.totalDueSeller;
-    detailBenef = beneficeArticle({ plateforme: 'eBay', vente: du && du.currency === 'EUR' ? du.value : null, recu: r.eur, raisonRecu: r.raison, entree: entree || {} });
+    detailBenef = beneficeArticle({ plateforme: 'eBay', vente: r.brut != null ? r.brut : du && du.currency === 'EUR' ? du.value : null, recu: r.eur, raisonRecu: r.raison, entree: entree || {} });
     if (r.eur != null) {
       venteC = Math.round(r.eur * 100);
       if (detailBenef.benefice != null) { benefice = detailBenef.benefice; benefPartiel = detailBenef.etat === 'partiel'; }
