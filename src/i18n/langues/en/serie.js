@@ -182,4 +182,5 @@ export default {
   "se.vrac.astuce": "Tip: a blank sheet between two items separates them.",
   "se.prixGrille": "Price of item {n}",
   "se.vrac.unParUn": "One photo = one item",
+  "se.validerSuivant": "Confirm, next item",
 };

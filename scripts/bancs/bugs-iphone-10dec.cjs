@@ -108,16 +108,20 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       // Chaque réponse de la base tenue 6 s (`BANC_LENT`, relu à chaque requête par design-passe) : on regarde l'attente.
       process.env.BANC_LENT = '6000';
       await o.pg.goto(`${URL()}/?tab=achats`, { waitUntil: 'domcontentloaded' });
-      await o.pg.waitForSelector('[data-av-attente] .n-groupe-carte', { timeout: 20000 }).catch(() => {});
-      const sq = await o.pg.evaluate(() => { const e = document.querySelector('[data-av-attente] .n-groupe-carte'); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; });
+      // (1er janv.) L'attente d'Achats est celle de ses cartes (`AttenteCartes`, 26 déc.) et la gouttière du téléphone 16 : la RÈGLE (l'attente
+      // à la gouttière où la liste arrive) se juge contre la bande « Dépensé », le 1er bloc vrai de l'écran, jamais contre un nombre figé.
+      await o.pg.waitForSelector('[data-av-attente] .apt-attente-point', { timeout: 20000 }).catch(() => {});
+      const bordsVrais = await o.pg.evaluate(() => { const e = document.querySelector('.av3-tel > .dpb'); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; });
+      const sq = await o.pg.evaluate(() => { const e = document.querySelector('[data-av-attente] .apt-attente-point'); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; });
       await cap(o, theme, 'achats-attente');
       delete process.env.BANC_LENT;
-      dire(!!sq && sq[0] === 22 && sq[1] === 368, `${v} · B3 Achats · squelette à la gouttière de 22 (${sq ? sq.join('..') : 'pas vu'})`);
+      dire(!!sq && !!bordsVrais && sq[0] === bordsVrais[0] && sq[1] === bordsVrais[1], `${v} · B3 Achats · squelette à la gouttière de l'écran (${sq ? sq.join('..') : 'pas vu'} pour ${bordsVrais ? bordsVrais.join('..') : 'pas vu'})`);
       // B6 — la fiche d'un achat finalisé
       await aller(o, 'achats');
-      await o.pg.getByText('Finalisés', { exact: true }).first().click({ timeout: 8000 }).catch(() => {});
+      // (30 déc.) « Finalisés » est devenu l'onglet « Vente finalisée » : par sa clé.
+      await o.pg.locator('[data-av3-tuile="termines"]').first().click({ timeout: 8000 }).catch(() => {});
       await att(o.pg, 1200);
-      const rangA = o.pg.locator('[data-av-rangee], .av3 .n-v3-liste button, .av3 .n-liste-groupee button').first();
+      const rangA = o.pg.locator('.av3-tel .ra-zone, [data-av-rangee], .av3 .n-v3-liste button, .av3 .n-liste-groupee button').first();
       const prixListe = ([...(await rangA.innerText({ timeout: 8000 }).catch(() => '')).matchAll(/(?<![\d,])\d{1,3}(?:[\u202f\u00a0 ]\d{3})*,\d\d[\u202f\u00a0 ]?€/g)].pop() || [''])[0].replace(/[\s\u202f\u00a0]/g, '');
       await rangA.click({ timeout: 8000 }).catch(() => {});
       await o.pg.waitForSelector('.n-poussee.n-fiche', { timeout: 15000 }).catch(() => {});

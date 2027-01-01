@@ -137,6 +137,7 @@
   .px-heros .px-heros-sur, .px-heros .px-heros-sous { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; min-height: 20px; }
   .px-heros .px-heros-n { display: flex; align-items: baseline; gap: 10px; min-height: 76px; white-space: nowrap; }
   .px-heros .px-heros-n > b { font: 700 68px/76px var(--n-police) !important; letter-spacing: -.045em !important; color: var(--ro-t) !important; font-variant-numeric: tabular-nums; }
+  .px-heros[data-px-heros="pas-su"] .px-heros-n > b { font-weight: 500 !important; font-size: 34px !important; letter-spacing: 0 !important; color: var(--ro-t2) !important; }   /* pas su : un tiret discret, pas une barre de 68 px ; la hauteur de ligne reste */
   .px-heros .px-heros-n > :is(span, small) { font: 600 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--ro-t2) !important; }
   .px-heros .px-heros-os { display: inline-block; width: 92px; height: 48px; border-radius: 10px; }
   .px-heros-g { flex: none; padding-bottom: 4px; }

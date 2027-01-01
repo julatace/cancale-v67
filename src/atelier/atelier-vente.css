@@ -270,7 +270,7 @@
   .atv-grande-vide small { max-width: 260px; font: 400 14px/19px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); }
   .atv-grande[data-atv-grande-etat="file"] img { filter: saturate(.6) brightness(.8); transition: filter .2s cubic-bezier(.23, 1, .32, 1); }
   .atv-grande-gestes { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: flex-end; gap: 8px; pointer-events: none; }
-  .atv-grande-geste { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;
+  .atv-grande-geste { pointer-events: auto; position: relative; display: flex; align-items: center; gap: 6px; min-height: 44px !important; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;   /* !important : la base de l'app (hors couche) pose 34 px à tout bouton */
     background: rgb(11 11 13 / .72); color: #F5F5F7; font: 600 14px/1 var(--n-police); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: transform .1s cubic-bezier(.23, 1, .32, 1);
     user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .atv-grande-geste:active { transform: scale(.97); }

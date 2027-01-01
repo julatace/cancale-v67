@@ -136,7 +136,8 @@ async function jouer(nav, { nom, largeur, tactile, sombre }, jeu) {
     await page.evaluate(() => window.__rater()); await preparer();
     await toucher('[data-se-ouvrir="0"]'); await page.waitForSelector('[data-se-relu]'); await page.fill('[data-se-relu] [data-na-saisie="prix"]', '12');
     if (!(await page.$('[data-se-relu] [data-na-choix="taille"][aria-checked="true"]'))) await toucher('[data-se-relu] [data-na-choix="taille"]');
-    await toucher('[data-se-valider]'); await page.waitForSelector('[data-se-vue="grille"]'); await toucher('[data-se-publier]'); await page.waitForFunction(() => window.__crees.length === 1, null, { timeout: 20000 }).catch(() => {});
+    // (31 déc., constat 16) Valider mène à l'article suivant à vérifier (ici l'autre photo) : on revient à la grille, elle n'a que celui-ci de prêt.
+    await toucher('[data-se-valider]'); await page.waitForSelector('[data-se-relu="1"]'); await toucher('[data-se-retour]'); await page.waitForSelector('[data-se-vue="grille"]'); await toucher('[data-se-publier]'); await page.waitForFunction(() => window.__crees.length === 1, null, { timeout: 20000 }).catch(() => {});
     const cr = await page.evaluate(() => window.__crees); dit(cr.length === 1 && cr[0].photos === 1, `${nom} P : retouche ratée ⇒ la photo d'origine part`, cr);
   } catch (e) { dit(false, `${nom} : interrompu`, String((e && e.message) || e).slice(0, 400)); await cap('echec'); }
   dit(!erreurs.length, `${nom} : aucune erreur de page`, erreurs); await ctx.close();
