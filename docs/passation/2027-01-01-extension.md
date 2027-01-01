@@ -65,7 +65,9 @@ sous-feuilles que le banc ne retrouve pas par son chemin (ouverts et vus à la m
   plusieurs comptes, ou d'anciens écrans. À remettre à jour : `grand-panneau`, `grand-panneau-sites`, `ext-offres-panneau`, `offres-panneau`,
   `extension-surfaces`, `favoris-*`, `panneau-vestiaire-jaime`, `retirer-partout-panneau`, `verre-extension-site`, `popup*`, `repub-relie`…
 - `extension-stable` : 15 rouges avant, 2 maintenant (l'ouverture de l'Accueil au téléphone, voir plus bas).
-- @GESTES@
+- `extension-gestes` (republication, file, messages) : 107 verts, lancé seul. Lancé à côté d'autres bancs, il a rougi une fois : la machine chargée
+  déclenchait l'attente de discrétion après l'ouverture de Vinted.
+- `favoris-envoi-direct`, `panneau-persistant`, `panneau-telephone` : mêmes rouges qu'avant.
 
 ## Reste à faire ou à décider
 - **À décider par Julien** : la tuile « Tous tes comptes » de Statistiques et l'autre compte listé dans Mon compte (l'extension ne doit
