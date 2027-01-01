@@ -33863,7 +33863,9 @@ function AppCoeur() {
   // la porte `enTest` et `extSait` (capacités en test) le lisent ; pas lu ⇒ comportement public. Aucun nouveau rendu ici.
   const uidCanal = (AUTH.user && AUTH.user.id) || '';
   React.useEffect(() => { if (uidCanal) lireCanal({ entetes: enTeteSession }); }, [uidCanal]);
-  React.useEffect(() => { brancherARegler({ uid: (AUTH.user && AUTH.user.id) || '', naviguer: (ecran) => { if (setTabRegler.current) setTabRegler.current(ecran); } }); });
+  React.useEffect(() => { brancherARegler({ uid: (AUTH.user && AUTH.user.id) || '', naviguer: (ecran, id) => { if (setTabRegler.current) setTabRegler.current(ecran);
+    // (1er janv. 2027) « Inventaire en cours » touché depuis le Stock même : changer d'écran ne faisait rien. La demande, et l'événement pour l'écran déjà monté.
+    if (id === 'inventaire-en-cours') { DEMANDE_STOCK_INVENTAIRE.at = Date.now(); try { window.dispatchEvent(new Event('vrm:inventaire-ouvrir')); } catch (_) {} } } }); });
   // En mode solo (MULTI_USER=false) `authState.ready` est vrai d'emblée et
   // l'app démarre directement : rien ne change pour un usage à un seul vendeur.
   const [authState,setAuthState]=useState(AUTH);

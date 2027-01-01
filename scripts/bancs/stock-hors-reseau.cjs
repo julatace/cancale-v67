@@ -328,8 +328,6 @@ async function main() {
       // ── C. ce qui ne peut pas attendre ────────────────────────────────────
       if (joue('C')) await essaie(`${T} C`, async () => {
         console.log(`\n── ${T} · C. ce qui demande le réseau`);
-        const v = await vue(pg);
-        dit(v.refus.length === 1 && /N°/.test(v.refus[0]) && /(publi|mettre en ligne)/i.test(v.refus[0]), `${T} C : changer un N°, publier : dit UNE fois`, JSON.stringify(v.refus));
         const gris = await pg.evaluate(() => [...document.querySelectorAll('main button[disabled], main [aria-disabled="true"]')].filter((e) => e.getClientRects().length && !e.closest('[data-inventaire]')).map((e) => (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 40))).catch(() => ['?']);
         dit(!gris.length, `${T} C : aucun bouton grisé en silence`, JSON.stringify(gris));
         // RANGER n'attend plus le réseau (17 déc., « exactement pareil » hors ligne) : la N°4 prend SA case tout de suite, sur
@@ -344,6 +342,15 @@ async function main() {
         await pg.screenshot({ path: path.join(CAPT, `C-ranger-${T}.png`) });
         if (tel) await toucher(pg, tel, '[data-v4st-retour]'); else await pg.keyboard.press('Escape');
         await pg.waitForTimeout(700);
+        // PUBLIER attend le réseau (1er janv. 2027) : le geste le DIT quand on le touche, il ne mène pas à un écran vide. (La phrase fixe du
+        // Stock est partie le 31 déc. : un changement de N°, lui, est noté et part au retour.)
+        await toucher(pg, tel, tel ? '[data-v4st-nums="3"]' : '[data-et-etagere] [data-case-num="3"]');
+        await pg.waitForSelector('[data-fiche-publier-sur="ebay"]', { timeout: 10000 });
+        await toucher(pg, tel, '[data-fiche-publier-sur="ebay"]');
+        const ditHl = await attendre(() => pg.evaluate(() => /Hors ligne : la publication attend le réseau/.test(document.body.innerText)), 6000);
+        await pg.screenshot({ path: path.join(CAPT, `C-publier-${T}.png`) });
+        dit(!!ditHl, `${T} C : publier sans réseau : le geste dit qu'il attend le réseau`, '');
+        for (let k = 0; k < 4 && await pg.evaluate(() => [...document.querySelectorAll('[role="dialog"], .n-poussee')].some((x) => x.getClientRects().length)); k++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(600); }
       });
 
       // ── D. l'inventaire hors réseau ───────────────────────────────────────

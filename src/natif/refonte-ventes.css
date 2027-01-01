@@ -104,7 +104,7 @@
   .vrm-main .n-ad-carte.n-inv .n-etiq { background: rgb(10 10 11 / .82) !important; border: 1px solid rgb(255 255 255 / .18) !important; border-radius: 5px !important; clip-path: none !important; box-shadow: none !important; padding: 0 6px !important; height: 20px !important; min-height: 0 !important; color: #F4F4F5 !important; }
   .vrm-main .n-ad-carte.n-inv .n-etiq::before, .vrm-main .n-ad-carte.n-inv .n-etiq::after, .vrm-main .n-ad-carte.n-inv .n-etiq-trou { display: none !important; }
   .vrm-main .n-ad-carte.n-inv :is(.n-etiq-n, .n-etiq-pre) { color: inherit !important; font: 600 12px/18px var(--n-police) !important; }
-  .vrm-main .n-ad-carte.n-inv .n-inv-plaque .n-plaque { background: rgb(10 10 11 / .85) !important; }
+  .vrm-main .n-ad-carte.n-inv .n-inv-plaque .n-plaque:not([data-n-doublon]) { background: rgb(10 10 11 / .85) !important; }
   .vrm-main .n-ad-carte.n-inv .n-inv-stat { color: #F4F4F5 !important; }
 
   /* ── 5 · LES MENUS DÉROULANTS ── */
@@ -147,8 +147,8 @@
   .n-poussee.n-fiche .nf .nf-cadre { grid-column: 1 !important; grid-row: 1 !important; width: 124px !important; height: 124px !important; border-radius: 10px !important; overflow: hidden !important; background: var(--ro-2) !important; }
   .n-poussee.n-fiche .nf .nf-defile { width: 124px !important; height: 124px !important; max-height: none !important; aspect-ratio: 1 / 1 !important; border-radius: 10px !important; }
   .n-poussee.n-fiche .nf .nf-plaque { left: 6px !important; bottom: 6px !important; filter: none !important; }
-  .n-poussee.n-fiche .nf .nf-plaque .n-plaque { background: rgb(10 10 11 / .82) !important; border-color: rgb(255 255 255 / .18) !important; color: #F4F4F5 !important; }
-  .n-poussee.n-fiche .nf .nf-plaque .n-plaque[data-n-doublon] { border-color: var(--n-doublon) !important; color: var(--n-doublon) !important; }
+  .n-poussee.n-fiche .nf .nf-plaque .n-plaque:not([data-n-doublon]) { background: rgb(10 10 11 / .82) !important; border-color: rgb(255 255 255 / .18) !important; color: #F4F4F5 !important; }
+  .n-poussee.n-fiche .nf .nf-plaque .n-plaque[data-n-doublon] { border-color: var(--n-doublon) !important; background: var(--n-doublon) !important; color: var(--n-sur-doublon) !important; }
   .n-poussee.n-fiche .nf .nf-miniatures { grid-row: 2; margin: 10px 0 0 !important; padding: 0 !important; display: flex !important; gap: 6px !important; overflow-x: auto !important; scrollbar-width: none; }
   .n-poussee.n-fiche .nf .nf-miniature { width: 44px !important; height: 44px !important; flex: 0 0 44px !important; border-radius: 7px !important; }
   .n-poussee.n-fiche .nf .nf-tete { grid-column: 2 !important; grid-row: 1 !important; min-width: 0; padding: 0 !important; margin: 0 !important; }

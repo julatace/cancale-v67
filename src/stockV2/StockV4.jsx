@@ -299,7 +299,7 @@ function Ranger({ s, file, lettres, fermer, publierTitre }) {
     if (!cle || !prop || enCours) return;
     setEnCours(true);
     let ok = false;
-    try { ok = await s.poser(cle, String(prop.meubleId), prop.i, { muet: true }); } finally { setEnCours(false); }
+    try { ok = await s.poser(cle, String(prop.meubleId), prop.i);   /* (1er janv. 2027) plus muet : rien ne disait où l'article venait d'être posé */ } finally { setEnCours(false); }
     if (ok === false) return;
     setDerniere(String(prop.meubleId)); setFaits((x) => (x.includes(cle) ? x : [...x, cle]));
   };
