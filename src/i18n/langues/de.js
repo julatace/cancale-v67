@@ -1642,7 +1642,7 @@ export default {
   "sante.etat.surveiller": "Im Blick behalten",
   "sante.etat.passu": "Zu wenig gelesen",
   "sante.rienLu": "— · bei diesem Konto nichts gelesen",
-  "sante.lus": "{n} von {sur} Punkten gelesen · keiner über seiner Schwelle",
+  "sante.lus": {one: "{n} von {sur} Punkten gelesen · keiner über seiner Schwelle", other: "{n} von {sur} Punkten gelesen · keiner über seiner Schwelle"},
   "sante.voir": "Ansehen",
   "sante.vu.titre": "Auf Vinted gesehen",
   "sante.vu.avis": "Erfasste Bewertungen",
