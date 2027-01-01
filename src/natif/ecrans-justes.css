@@ -12,6 +12,8 @@
   html:root body .n-segmente[data-n-seg-serre="2"] { flex-wrap: wrap !important; height: auto !important; row-gap: 0 !important; }
   html:root body .n-segmente[data-n-seg-serre="2"] > .n-segmente-choix { margin-block: 0 !important; }
 
+  html:root body .vrm-main .vrm-surface:has(> [data-stats-pas-assez]) { padding-inline: 16px !important; }
+
   /* ── Un champ : le fond du champ va jusqu'à son suffixe (« % »), un seul contour autour de la loupe. */
   html:root body .n-champ-ligne > .n-champ-saisie:has(+ .n-champ-suffixe) { background: transparent !important; box-shadow: none !important; }
   html:root body .n-recherche > .n-recherche-champ, html:root body .vrm-champ-recherche > .vrm-champ-recherche-saisie { border: 0 !important; background: transparent !important; box-shadow: none !important; }
@@ -21,13 +23,15 @@
   html:root body .vrm-main .vrm-connexion-source { padding: 0 14px !important; }
   html:root body .vrm-main .sm-ar > details.n-pourquoi > summary { padding-inline: 12px !important; }
 
+  html:root body .vrm-main section[data-ebay-remises] { background: var(--n-carte) !important; }
+
   /* ── Réglages : un texte posé dans une carte garde la marge de la carte. */
   html:root body .vrm-main [data-copie-annonces] { padding: 12px 16px 4px !important; box-sizing: border-box !important; }
   html:root body .vrm-main .vrm-set-panneau > .vrm-imp > .vrm-imp-note { padding: 12px 12px 8px !important; }
-  html:root body .vrm-main .vrm-verif-cadre .vrm-verif { display: block !important; }
+  html:root body .vrm-main .vrm-verif-cadre .vrm-verif { display: block !important; padding: 2px 12px !important; }
   html:root body .vrm-main .vrm-set-ligne[data-stream-cat] .vrm-set-lib, html:root body .vrm-main .vrm-set-ligne[data-stream-cat] .vrm-set-lib > b { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
   html:root body .vrm-main .vrm-secu-table :is(th, td) { padding-inline: 5px !important; }
-  html:root body .vrm-main .vrm-settings-help summary::after { border-width: 2px 2px 0 0 !important; }
+  html:root body .vrm-main .vrm-settings-help summary::after { border-width: 0 2px 2px 0 !important; }
   html:root body .vrm-main [data-sous-ecran="depannage"] .vrm-settings-help summary { padding-inline: 0 !important; }
   html:root body .vrm-main [data-sous-ecran="depannage"] .vrm-settings-help summary::after { margin-inline-start: auto !important; }
 
@@ -47,6 +51,8 @@
     html:root body .vrm-main .n-v4-sites[data-v4-enligne-sites] > .n-v4-site { padding-inline: 4px !important; gap: 4px !important; }
     /* Argent : une seule liste, une seule colonne de flèches. */
     html:root body .vrm-main .vrm-compta-replis :is(.vrm-compta-repli > summary, .vrm-compta-repli-bouton)::after { right: 0 !important; }
+    /* Clair : une carte a le fond des cartes (Argent et L'IA mêlaient des cartes blanches et des cadres gris). */
+    html:root body .vrm-main .n-v4a-haut :is([data-arg-heros], .n-v4-rep, .n-v4a-b-annulees > *), html:root body .vrm-main .iav-c { background: var(--n-carte) !important; }
     html:root body .vrm-main .ens-v[data-ens-long] { font-size: 14px !important; letter-spacing: -.02em !important; }   /* « 1 217 240 € » entier */
     html:root body .vrm-main .ens-case { padding-inline-start: 10px !important; }
   }
@@ -56,7 +62,21 @@
     html:root body .vrm-main .vrm-set .vrm-ios-groupe > .vrm-ios-groupe-pied { margin: 0 !important; padding: 8px 16px 12px !important; }
     html:root body .vrm-main .vrm-ebay-panneau .n-groupe.n-groupe > .n-groupe-tete { padding-inline: 16px !important; }
     html:root body .vrm-main .vrm-ebay-panneau > section[data-ebay-remises] { padding: 14px 16px !important; margin: 0 0 16px !important; }
-    html:root body .vrm-main .vrm-tache[data-tache-site="ebay"] > .v2-tete-tache[data-tache-tete="annonces"] { padding-right: 0 !important; }
+    /* eBay : « Publier » est sur la ligne des parties, SOUS la barre du haut : il va jusqu'au bord (290 px de vide à sa droite). */
+    html:root:root body .vrm-main.vrm-main .vrm-tache[data-tache-site="ebay"] .v2-tete-tache > .v2-titre-ligne[data-ann-titre-ligne] { right: 0 !important; }
+    /* Premiers pas : la bulle du robot est encadrée, son texte touchait le trait. */
+    html:root body .vrm-main .pp-courante .pp-bulle { padding: 10px 14px !important; }
+    /* eBay, retours : le titre du groupe collé au bord de sa carte, la rangée en gélule dans un cadre ; les tâches et les évaluations sans marge. */
+    html:root body .vrm-main .n-groupe[data-lsi] { background: transparent !important; }
+    html:root body .vrm-main .n-groupe[data-lsi] > .n-groupe-carte, html:root body .vrm-main .n-groupe-carte:has(> [data-vrm-panneau="automatisations"]) { border-radius: 12px !important; box-shadow: none !important; }
+    html:root body .vrm-main .vrm-ebay-panneau > :is(.vrm-ebay-tasks, .vrm-ebay-evaluations) { padding: 12px 16px 14px !important; margin: 0 0 12px !important; }
+    html:root body .vrm-main .vrm-set-carte details.n-pourquoi > summary, html:root body .vrm-main [data-imprimante-reglage] details:not(.vrm-settings-guide) > summary { padding-inline: 12px !important; }
+    html:root body .vrm-main .vrm-verif-rangee .n-bouton, html:root body .vrm-main .vrm-verif-rangee button { margin-top: 8px !important; }
+    html:root body .vrm-main .v2-argent-nav.n-arg-nav[data-v2-argent-nav]:not([data-v2-argent-nav="resume"]) { padding-right: 32px !important; }
+    /* Paramètres, « Supprimer mon compte » : une carte dans la carte (deux traits l'un sur l'autre). */
+    html:root body .vrm-main .vrm-set-panneau > [data-fermer-compte] { border: 0 !important; margin: 0 !important; }
+    /* La colonne de gauche : le rond « Réglages » d'un site mordait de 2 px sur l'onglet du dessous. */
+    html:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-fin { height: 22px !important; transform: translateY(-32%) !important; }
     html:root body .vrm-main .vrm-inbox-column > .vrm-ebay-q-vue { margin-top: 12px !important; }
     html:root body .vrm-main .vrm-inbox-column > [data-fil-illisible] { padding-inline: 16px !important; }
     /* Argent : « Aucune vente » a la hauteur de son texte (18 px le coupaient en haut et en bas). */

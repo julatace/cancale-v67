@@ -35,7 +35,7 @@
      Elle couvrait toute la tête (374 × 60 au téléphone) : la croix (« Fermer ») était posée DANS une autre cible
      « Fermer ». Elle garde le centre de la tête (le trait, le glissement, le toucher du milieu) et laisse les deux
      coins aux boutons de la barre (44 + 4 de marge, + 4 d'air). */
-  html:root:root:root body .n-feuille-tete > .n-feuille-poignee { left: 52px !important; right: 52px !important; width: auto !important; inset-inline: 52px !important; }
+  html:root:root:root body .n-feuille-tete > .n-feuille-poignee { left: 64px !important; right: 64px !important; width: auto !important; inset-inline: 64px !important; }
   html:root:root:root body .n-feuille-poignee:not(:disabled):active .n-feuille-poignee-trait { background: var(--n-encre-2, currentColor) !important; }
 
   /* ── B1 · Stock à l'ordinateur : la pilule « Comptes » sous les icônes du titre ─

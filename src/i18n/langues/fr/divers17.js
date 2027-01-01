@@ -53,7 +53,7 @@ export default {
   "dv17.sante.numeros-double.nom": "Deux articles sous le même N°",
   "dv17.sante.numeros-double.phrase": {"one": "{n} N° porté par deux articles : au moment d’expédier, le mauvais peut partir", "other": "{n} N° portés par deux articles : au moment d’expédier, le mauvais peut partir"},
   "dv17.sante.numeros-double.geste": "Corriger",
-  "dv17.sante.colis-a-confirmer.nom": "Colis à confirmer (« Tout est OK »)",
+  "dv17.sante.colis-a-confirmer.nom": "Colis à confirmer (« Tout est OK »)",
   "dv17.sante.colis-a-confirmer.phrase": {"one": "{n} colis à confirmer sur Vinted avant la date limite — passé la date, Vinted conclut sans toi", "other": "{n} colis à confirmer sur Vinted avant la date limite — passé la date, Vinted conclut sans toi"},
   "dv17.sante.colis-a-confirmer.geste": "Voir",
   "dv17.sante.colis-postes.nom": "Colis « posté » pas vus partir",

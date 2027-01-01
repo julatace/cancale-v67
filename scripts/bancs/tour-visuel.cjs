@@ -44,7 +44,9 @@ const ECRANS = [
   ...['route', 'retirer', 'confirmer', 'termines', 'retours', 'annules'].map((c) => ['achats-' + c, 'achats', toucher(`[data-av3-tuile="${c}"]`), 'charge']),
   ['fiche-article', 'journee', async (o) => { await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '1203' }))); await o.pg.locator('[data-fiche-paire]').first().waitFor({ timeout: 12000 }); await o.pg.waitForTimeout(1200); }, 'charge'],
 ];
-const ADMIS = [];
+const ADMIS = [
+  [/span\.dpb-e « [+−-]/, 'Achats au téléphone : « vs avant » passe exprès à la ligne cachée, l’écart (+12 325 €) reste entier (bande-montants)'],
+];
 // K : une ligne de texte rognée par une boîte qui cache (overflow hidden/clip), sans points de suspension ni coupe à N lignes.
 const coupesNettes = () => {
   const out = []; const vh = innerHeight;
@@ -53,7 +55,7 @@ const coupesNettes = () => {
     if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
     if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
     const g = document.createRange(); g.selectNodeContents(e); const l = [...g.getClientRects()].filter((q) => q.width > 1 && q.height > 1); if (!l.length) continue;
-    const L = Math.min(...l.map((q) => q.left)), R = Math.max(...l.map((q) => q.right)), T = Math.min(...l.map((q) => q.top)), B = Math.max(...l.map((q) => q.bottom));
+    const L = Math.min(...l.map((q) => q.left)), R = Math.max(...l.map((q) => q.right)), f = parseFloat(getComputedStyle(e).fontSize), gros = f >= 28 ? f * 0.18 : 0, T = Math.min(...l.map((q) => q.top)) + gros, B = Math.max(...l.map((q) => q.bottom)) - gros;   // (un grand chiffre : son encre, pas l'interligne de sa police)
     if (B < 0 || T > vh) continue;
     for (let p = e; p && p !== document.body; p = p.parentElement) {
       const c = getComputedStyle(p), q = p.getBoundingClientRect(); if (c.position === 'fixed') break;
@@ -71,6 +73,7 @@ const coupesNettes = () => {
 const colles = () => {
   const out = [], vw = innerWidth, vh = innerHeight;
   const peint = (c) => c && !/rgba\(\d+, \d+, \d+, 0\)|transparent|\/ 0\)/.test(c);
+  const dessous = (p) => { for (let q = p.parentElement; q; q = q.parentElement) { const b = getComputedStyle(q).backgroundColor; if (peint(b)) return b; } return ''; };   // (une ligne de la couleur de sa carte n'est pas un cadre)
   for (const e of document.querySelectorAll('.vrm-main *, [role=dialog] *')) {
     if (e.closest('svg, [aria-hidden="true"], .sr-only, .vrm-sr, [inert], td, th')) continue;
     const t = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()); if (!t.length) continue;
@@ -83,7 +86,7 @@ const colles = () => {
       if (/auto|scroll/.test(c.overflowX)) break;
       if (c.display === 'inline' || q.width < 90 || q.height < 26 || parseFloat(c.borderTopLeftRadius) < 4) continue;
       const cadre = parseFloat(c.borderLeftWidth) > 0 && peint(c.borderLeftColor) && parseFloat(c.borderTopWidth) > 0;
-      const fond = peint(c.backgroundColor) && c.backgroundColor !== getComputedStyle(p.parentElement).backgroundColor;
+      const fond = peint(c.backgroundColor) && c.backgroundColor !== dessous(p);
       if (!cadre && !fond) continue;
       const g1 = r.left - q.left, d1 = q.right - r.right;
       if ((g1 > -4 && g1 < 4) || (d1 > -4 && d1 < 4)) out.push(`« ${e.textContent.trim().slice(0, 36)} » à ${Math.round(Math.min(g1 > -4 ? g1 : 99, d1 > -4 ? d1 : 99))} px du bord de ${p.tagName.toLowerCase()}.${String(p.className).split(' ').slice(0, 2).join('.')}`);
