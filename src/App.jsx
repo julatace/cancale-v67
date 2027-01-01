@@ -1515,6 +1515,8 @@ import { sitesBarreOffre, sitesAutres } from './navigation/espaces.js';   // (24
 import { sitesDeLOffreIci } from './abonnement/plateformeOffre.js';
 import { plateformesOuvertesIci } from './plateformesOuvertesApp.js';
 import { plateformeCachee, filtrerVisibles, PLATEFORMES_BIENTOT, nomsAffiches, groupesAffiches } from './plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
+import { HoteChoixMenu, ouvrirChoixMenu } from './navigation/ChoixMenu.jsx';
+import { favorisParSite } from './navigation/favorisSites.js';
 import { HoteMonteeSite, ouvrirMonteeSite } from './navigation/MonteeSite.jsx';
 import { catalogueBarre, sectionsSousOnglet, siteImpose, sitesColonne, SITES_HORS_COLONNE, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES, idsNiveau1, horsBarreNiveau1, barreColonne } from "./navigation/espaces.js";
 import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord, FeuilleModifierBarre, useArcPublication } from "./navigation/EspaceUI.jsx";
@@ -1765,6 +1767,9 @@ import { useCalculsOuverts, useCalculsEtat, OffrePasLue, EcranCalculsFerme } fro
 const PassageCalculs = lazySur(() => import("./robot/PassageCalculs.jsx"));   // (24 déc., passage-1999) au passage à l'offre des calculs, le robot refait tout
 import { generationCalculs, suivreGeneration } from "./robot/passage/relance.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 import { useStockOuvert, EcranStockFerme } from "./abonnement/StockFerme.jsx";   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM (gratuit et 9,99 € : fermé, rien de monté)
+import { poserConfirmation } from "./confirmer.js";
+import { cleVue, vueSansCopie } from "./abonnement/voirComme.js";
+import { effacerCopiesSiFerme } from "./abonnement/calculsVite.js";   // (31 déc.) offre redescendue : les copies de ses sommes partent
 import { usePorteeApp } from "./abonnement/usePorteeApp.js";   // (24 déc.) 9,99 € Vinted = l'extension seule ; 9,99 € eBay = app restreinte (porteeApp, plan-regle.js)
 import { porteEcranApp, ongletDeRepli, gesteEmailMontre } from "./abonnement/porteApp.js";
 import { EcranOffreExtension } from "./abonnement/OffreExtensionSeule.jsx";
@@ -5695,6 +5700,7 @@ const askConfirm = (opts) => new Promise((resolve)=>{
   if (!_askListener) { resolve(window.confirm(o.desc || o.title || tr('td.confirmerQ'))); return; }
   _askListener({ ...o, resolve });
 });
+poserConfirmation(askConfirm);   // (31 déc.) la même feuille pour la communauté, le parrainage, l'affiliation (src/confirmer.js)
 // (10 déc., lot « Pop-ups v4 ») Le banc popups-v4 ouvre une confirmation INVENTÉE par la vraie porte (jamais une donnée, jamais un geste).
 if (typeof window !== 'undefined') { try { window.__vrmDemanderConfirmation = askConfirm; } catch (_) {} }
 
@@ -20092,7 +20098,6 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
         </button>
         <MenuCompteLateral ouvert={menu} ancre={carteRef} reduite={reduite} onFermer={fermerMenu} libelle={tr('menu.ouvrirCompte')}>
           {ligneNav('vintedaccounts', tr('v4.pm.l.mes-comptes'), <Icon name="users" size={20}/>)}
-          {ligneNav('extension')}
           {/* (15 déc., premier-jour) « Premiers pas » : la liste de démarrage, cochée sur des preuves (src/premiersPas/). */}
           <LigneMenuLat icone={<Icon name="check" size={20}/>} libelle={tr('pp.titre')} onClick={() => { revenirSurOnglet(); setTab('premierspas'); }}
             attrs={{ 'data-nav-entree': 'premierspas', 'data-pp-menu': '', 'aria-current': tab === 'premierspas' ? 'page' : undefined }}/>
@@ -20506,7 +20511,19 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     if (v && v.ok) { ouvrirPanneau({ site: 'vinted', page: 'favoris' }); return; }
     try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=favoris' })); } catch (_) {}
   };
-  const favoris = !aFavoris ? null : { cle: 'favoris-ext', libelle: tr('menu.favorisCourt'), icone: <Icon name="heart" size={taille}/>, onChoisir: ouvrirFavorisMenu, attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris', 'data-n-favoris': '' } };
+  // (31 déc., Julien : « ça ouvre Vinted seul alors qu'on a Vinted et eBay ») Deux sites qui ont des favoris ⇒ le choix, avec le nombre LU de
+  // chacun ; un seul ⇒ droit chez lui, comme avant. eBay : ses annonces, où chaque fiche fait l'offre aux observateurs (eBay choisit à qui, §3).
+  // Ses sites : PROUVÉS, ou déjà dans SA barre (la même preuve) ; jamais un site hors de son offre.
+  const sitesFavoris = ['vinted', 'ebay'].filter((x) => (idsN1.includes(x) || (Array.isArray(contexteOnglets().sites) && contexteOnglets().sites.includes(x))) && !sitesAutres({ offre: sitesDeLOffreIci(), ouverts: plateformesOuvertesIci() }).some((y) => y.site === x && (y.etat === 'offre' || !idsN1.includes(x))));
+  const ouvrirFavoris = () => {
+    if (sitesFavoris.length < 2) { ouvrirFavorisMenu(); return; }
+    const uid = (AUTH.user && AUTH.user.id) || '';
+    const lignes = favorisParSite(lireVuesFavoris(uid));
+    ouvrirChoixMenu('favoris', [
+      { cle: 'vinted', site: 'vinted', titre: 'Vinted', sous: tr('menu.fav.vinted'), valeur: lignes.vinted, faire: ouvrirFavorisMenu, attrs: { 'data-favoris-site': 'vinted' } },
+      { cle: 'ebay', site: 'ebay', titre: 'eBay', sous: tr('menu.fav.ebay'), valeur: lignes.ebay, faire: () => allerEspace('ebay', 'annonces'), attrs: { 'data-favoris-site': 'ebay' } }]);
+  };
+  const favoris = !aFavoris ? null : { cle: 'favoris-ext', libelle: tr('menu.favorisCourt'), icone: <Icon name="heart" size={taille}/>, onChoisir: ouvrirFavoris, attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris', 'data-n-favoris': '' } };
   // ⚠️⚠️ (9 déc., maquette v4 23 VALIDÉE par Julien) LE MENU DU TÉLÉPHONE : « Outils » (Photos · Stock · Favoris · E-mails ·
   // Automatismes · Extension) et « Aide » (Une question · À distance · Communauté), trois par rangée, rien d'autre. Ce qui en sort
   // reste joignable : Messages (rond d'Aujourd'hui), le « + » (ses gestes : Photos ici, Publier ailleurs dans Annonces, le scanner sur
@@ -20554,14 +20571,21 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
     // tête des onglets v4 au téléphone : cette tuile ouvrait encore la feuille « Préparer mes photos » d'avant l'atelier (9 déc.),
     // et le studio n'avait AUCUNE entrée à 390. La feuille reste joignable (Annonces → « ⋯ » → Préparer photos). Banc studio-photo.
     const photosMenuV4 = { ...preparer, libelle: tr('v4.menu.photos'), onChoisir: () => ouvrirAtelierVente({}),   /* (23 déc.) le Studio d'abord, l'appareil sur SON geste */ attrs: { ...preparer.attrs, 'data-atv-ouvrir': '', 'data-menu-studio': '' } };
+    // ⚠️⚠️ (31 déc., Julien : « le menu, il faut mieux trier, mieux ranger » ; « Brancher VRM, enlève ça, c'est horrible ») QUATRE GROUPES,
+    // par intention, toujours par deux (la grille a deux colonnes : aucun trou) : Vendre · Gérer · VRM travaille · Aide et comptes. 14 tuiles ⇒ 12. « Brancher VRM » n'est plus au Menu : son
+    // écran reste joint par « Mes sites », les Premiers pas, le voyant de l'extension et chaque bouton « Connecter » (?tab=extension) ;
+    // les deux scanners sont derrière UNE tuile (src/navigation/ChoixMenu.jsx), comme les favoris quand il vend sur Vinted ET eBay.
+    void ext;
+    const mesSites = { cle: 'messites', libelle: tr('ms.titre'), icone: <Icon name="sites" size={taille}/>, onChoisir: () => { revenirSurOnglet(); ouvrirEcranMenu('messites', setTab); }, attrs: { 'data-n-plus-entree': 'messites', 'data-ms-menu': '' } };
+    const scanner = { cle: 'scanner', sansPage: true, libelle: tr('menu.scanner'), icone: <Icon name="scan" size={taille}/>, attrs: { 'data-n-plus-entree': 'scanner', 'data-menu-choix': 'scanner', 'aria-haspopup': 'dialog' },
+      onChoisir: () => ouvrirChoixMenu('scanner', [{ cle: 'colis', titre: tr('menu.scanner.colis'), sous: tr('menu.scanner.colis.sous'), icone: scannerColis.icone, faire: scannerColis.onChoisir, attrs: scannerColis.attrs },
+        { cle: 'photo', titre: tr('menu.scanner.photo'), sous: tr('menu.scanner.photo.sous'), icone: scannerFiligrane.icone, faire: scannerFiligrane.onChoisir, attrs: scannerFiligrane.attrs }]) };
     const v4 = [
-      { titre: tr('v4.menu.outils'), cle: 'gestion', tuiles: [photosMenuV4, publications, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails'),
-        { cle: 'automatisations-ext', sansPage: true, libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': n == null ? 'pas-su' : String(n) } }, journalIa,
-        ext,   // (12 déc., parametres-propres) UN nom : celui de la colonne (« Brancher VRM »), plus « Extension » ici
-        // (17 déc., brancher-sites) « Mes sites » : où relier Leboncoin, Vestiaire, eBay (Julien : « comment vont-ils savoir ? »).
-        { cle: 'messites', libelle: tr('ms.titre'), icone: <Icon name="sites" size={taille}/>, onChoisir: () => { revenirSurOnglet(); ouvrirEcranMenu('messites', setTab); }, attrs: { 'data-n-plus-entree': 'messites', 'data-ms-menu': '' } },
-        scannerColis, scannerFiligrane].filter(Boolean) },
-      { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
+      { titre: tr('menu.groupe.vendre'), cle: 'vendre', tuiles: [photosMenuV4, publications, favoris, scanner].filter(Boolean) },
+      { titre: tr('menu.groupe.gerer'), cle: 'gestion', tuiles: [vus.has('garage') || tab === 'garage' ? tuile('garage') : null, tuile('emails')].filter(Boolean) },
+      { titre: tr('menu.groupe.auto'), cle: 'auto', tuiles: [
+        { cle: 'automatisations-ext', sansPage: true, libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': n == null ? 'pas-su' : String(n) } }, journalIa].filter(Boolean) },
+      { titre: tr('menu.groupe.aideComptes'), cle: 'aide', tuiles: [mesSites,
         { cle: 'question', sansPage: true, libelle: tr('question.tuile'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },   // (15 déc., revue-parfaite-c) un mot : « Une question ? » passait à la ligne dans la tuile à 390
         dist ? { ...dist, libelle: tr('v4.menu.adistance'), icone: <Icon name="ordi" size={taille}/> } : null,
         vus.has('communaute') || tab === 'communaute' ? tuile('communaute') : null].filter(Boolean) },
@@ -32538,7 +32562,7 @@ poserOutilsAccueil({ load, save, onCloudReady, lireTout: (q) => lireTout(q), lir
 // (dépôt public), elles sont seulement inutiles et trompeuses pour un autre.
 // Rien de connu ⇒ `false` à l'écran (la phrase neutre « VRM est momentanément
 // indisponible » est vraie pour tout le monde).
-const cleProprioVu = (uid) => 'vrm_proprio_vu_' + String(uid || '');
+const cleProprioVu = (uid) => 'vrm_proprio_vu_' + cleVue(uid);   // (31 déc.) « Voir comme » ne touche pas à ce que CE compte est vraiment
 const PROPRIO_ETAT = { uid: null, v: undefined, p: null };
 function proprietaireMemorise(uid) { try { const v = localStorage.getItem(cleProprioVu(uid)); return v === '1' ? true : v === '0' ? false : null; } catch (_) { return null; } }
 // ⚠️ (22 déc., admin-visible — Julien ne voyait ni « Administration » ni la section « Propriétaire », la base disant bien
@@ -32816,7 +32840,7 @@ function PorteAbonnement({ uid, children }) {
     // l'appareil (src/porteHorsLigne.js) — « sans abonnement » reste un aperçu ;
     // rien n'est réécrit sur l'appareil depuis une supposition.
     const hl = horsLigneActif() ? etatHorsLigne() : null;
-    if (hl && hl.uid === uid && hl.abo) {
+    if (hl && hl.uid === uid && hl.abo && !vueSansCopie()) {   // (31 déc.) pendant « Voir comme », jamais l'offre rangée du propriétaire
       publierAbonnement(hl.abo);
       setBloque(hl.abo.acces === false && hl.abo.lecture !== true); setInfo(hl.abo);
       return () => { mort = true; };
@@ -32838,6 +32862,7 @@ function PorteAbonnement({ uid, children }) {
   // l'appareil (`cleAbo`, `noterAbonnement`) et la publication suivent TOUTES les lectures, plus seulement la première.
   const appliquerPorte = (x) => {
     publierAbonnement(x);
+    effacerCopiesSiFerme(uid, x);
     try { noterAbonnement(localStorage, uid, x); } catch (_) {}
     const b = x.acces === false && x.lecture !== true;
     setBloque(b); setInfo(x);
@@ -39161,6 +39186,7 @@ function AppCoeur() {
         {espace ? <FeuillePlusEspace site={espace.site} ouverte={plusEspOuvert} onFermer={() => setPlusEspOuvert(false)} Icone={Icon}
           horsBarre={ongletsEspace(espace.site).map((o) => o.id).filter((id) => !idsBarreCourante.includes(id))} plus={(PLUS_ESPACE[espace.site] || []).map((o) => o.id)}
           onOuvrir={(o) => { revenirSurOnglet(); allerEspace(espace.site, o.id); }} onModifier={() => { setPlusEspOuvert(false); setModBarre(espace.site); }} onMenu={() => { setPlusEspOuvert(false); revenirSurOnglet(); setTab('menu'); }}/> : null}
+        <HoteChoixMenu/>{/* (31 déc.) le choix derrière une tuile du Menu : favoris de quel site, scanner quoi */}
         <HoteMonteeSite/>{/* (24 déc., barre-sites) un site hors de SON offre touché au Menu : « Passer à l'offre supérieure » */}
         {modBarre ? (() => { const b = modBarre; const cour = barreEspaceDe(barresEsp.brut, { appareil: appareilBarre, barre: b, sites: sitesN1 });
           const lib = (id) => { if (b === 'n1') { const e = entreeNiveau1(id); return e ? e.label : id; } const o = ongletEspace(b, id); return o ? tr(o.cle) : id; };
@@ -39212,7 +39238,7 @@ function AppCoeur() {
             ouvrirNumero={(n)=>{ setRpOuvert(false); try{ window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:String(n)})); }catch(_){} }}
             ouvrirAnnonces={()=>{ setRpOuvert(false); setTab('cat_annonces'); }} onClose={()=>setRpOuvert(false)}/>
         </React.Suspense>}
-        {statsAchatsOuverte && <GardeEcran nom="stats-achats" feuille onFermer={()=>setStatsAchatsOuverte(false)}><StatsAchatsFeuille Feuille={SheetShell} onClose={()=>setStatsAchatsOuverte(false)} owner={AUTH.user?.id||''} outils={OUTILS_STATS_ACHATS} periode={statsAchatsOuverte}/></GardeEcran>}
+        {statsAchatsOuverte && calculsCoque === true && <GardeEcran nom="stats-achats" feuille onFermer={()=>setStatsAchatsOuverte(false)}><StatsAchatsFeuille Feuille={SheetShell} onClose={()=>setStatsAchatsOuverte(false)} owner={AUTH.user?.id||''} outils={OUTILS_STATS_ACHATS} periode={statsAchatsOuverte}/></GardeEcran>}
         {calcOuverte && <GardeEcran nom="calculette" feuille onFermer={()=>setCalcOuverte(false)}><CalculetteAchat Feuille={SheetShell} onClose={()=>setCalcOuverte(false)} contexte={ctxCalculette} emballages={load(CLE_EMBALLAGES, null)} load={load}/></GardeEcran>}
         {snkOuverte && <GardeEcran nom="sneakers" feuille onFermer={()=>setSnkOuverte(null)}><FeuilleSneakers ouverte vue={snkOuverte} onFermer={()=>setSnkOuverte(null)} load={load} save={save}
           confirmer={({n})=>askConfirm({ title: tr('snk.masse.appliquer',{n}), desc: tr('snk.masse.notePrix'), ok: tr('snk.masse.appliquer',{n}) })}/></GardeEcran>}

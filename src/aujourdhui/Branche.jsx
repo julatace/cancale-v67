@@ -16,6 +16,7 @@ import { AlerteGroupee } from './AlertesGroupees.jsx';   // (30 nov.) les alerte
 import { poserIcone, iconePosee } from '../natif/index.js';   // les glyphes des composants = les tracés de l'app (posés ici : le morceau natif part à la demande)
 import { beneficeBrutFenetre, chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, joursSemaine, pointFenetre, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
 import { sansMontantSemaine } from './parSite.js';   // (29 déc., semaine-site) une ligne « à vérifier » n'est pas une vente
+import { useCalculsVite } from '../abonnement/calculsVite.js';   // (31 déc.) les sommes suivent l'offre
 import { useCartes } from './cartes.js';
 import { fusionner } from '../capteNotif/arrivee.js';
 import { useLectures, lignesReleve } from './lectures.js';   // (21 nov.) partagées avec Statistiques
@@ -193,6 +194,7 @@ const Mo = Object.freeze({ chiffresAujourdhui, statsPeriodes, dernieresVentes, a
 export default function AujourdhuiBranche({ calculer = null, alerte = null, ventes = null, outils = null, ...reste }) {
   if (reste.Icon && !iconePosee()) poserIcone(reste.Icon);
   const cartes = useCartes(outils);
+  const calculs = useCalculsVite();   // true · false (hors offre) · undefined (l'offre arrive) · null (pas su)
   // Une publication neuve d'Annonces (valeur au prix affiché, vues et favoris) redessine la carte, sans relire.
   const [nPublie, publie] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => { window.addEventListener(EVT_STOCK_VALEUR, publie); window.addEventListener(EVT_VUES_FAVORIS, publie); window.addEventListener(EVT_REPUB_PRIORITE, publie);
@@ -206,6 +208,14 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
   const gesteRienLu = useGesteRienLu(reste.onNav || null);
   let plus = {};
   try { plus = typeof calculer === 'function' ? (calculer(Mo) || {}) : {}; } catch (_) { plus = {}; /* pas su ⇒ l'écran dit « — » */ }
+  // ⚠️ (31 déc., Julien : « voir comme Gratuit : je vois mon chiffre d'affaires, mes bénéfices ») HORS OFFRE, AUCUNE SOMME N'EST CALCULÉE
+  // NI PASSÉE à l'écran (jamais un flou posé sur le vrai chiffre) : reste le détail (annonces en ligne, colis, chaque vente).
+  if (calculs !== true) {
+    let enLigne = null;
+    try { const E = plus.plus && plus.plus.valeurSel ? plus.plus.valeurSel('enligne', null, SEL_TOUT) : null; enLigne = E && E.valeur != null ? E.valeur : null; } catch (_) { enLigne = null; }
+    const c = plus.chiffres || {};
+    plus = { chiffres: { etat: calculs === undefined ? 'encours' : calculs === false ? 'ferme' : 'passu', montant: c.montant, mois: c.mois }, courbe: null, comptes: null, objectif: null, aVenir: null, stats2: { stock: { enLigne } } };
+  }
   // (29 déc., revue « vitesse ») LES CARTES EN PLUS ne se recalculent que si LEURS sources changent : ~300 demandes au propriétaire
   // (chacune parcourt toutes les ventes) refaites à CHAQUE rendu du grand écran parent pendant le chargement. La clé : les sources
   // de la carte (`cle`, stables, posées par l'appelant), la coque, le relevé, les publications d'Annonces et la MINUTE.
@@ -232,7 +242,7 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
     {/* (11 déc., lot coherence-donnees) Des données qui se contredisent : UNE ligne « N données à vérifier » dans la même feuille. */}
     <AlerteGroupee cle="coherence"><LigneAVerifier famille={FAMILLES_COHERENCE} Icon={reste.Icon}/></AlerteGroupee>
     <RappelSiParti load={outils && outils.load} onOuvrir={reste.onReglage || null} Icon={reste.Icon}/>
-    <Aujourdhui {...reste} {...plus} rienLu={rienLu} gesteRienLu={gesteRienLu} suggestion={jourRappelBilan() && reste.onNav ? <>{reste.suggestion || null}<React.Suspense fallback={null}><RappelBilanMois onNav={reste.onNav} Icon={reste.Icon}/></React.Suspense></> : (reste.suggestion || null)} semaine={outils && typeof outils.load === 'function' ? { ouvrir: () => setSemaine(true) } : null} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<EnDirect lieu="journee"/>} ligneOrdi={null} ligneLecture={null} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
+    <Aujourdhui {...reste} {...plus} calculs={calculs} porteMonnaie={calculs === true || reste.porteMonnaie === false ? reste.porteMonnaie : calculs === undefined ? undefined : null} rienLu={rienLu} gesteRienLu={gesteRienLu} suggestion={jourRappelBilan() && calculs === true && reste.onNav ? <>{reste.suggestion || null}<React.Suspense fallback={null}><RappelBilanMois onNav={reste.onNav} Icon={reste.Icon}/></React.Suspense></> : (reste.suggestion || null)} semaine={outils && typeof outils.load === 'function' ? { ouvrir: () => setSemaine(true) } : null} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<EnDirect lieu="journee"/>} ligneOrdi={null} ligneLecture={null} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
     onDorment={outils && outils.vue ? () => { outils.vue('dorment'); if (reste.onNav) reste.onNav('cat_annonces'); } : null}
     aRepublier={(() => { const r = outils && outils.uid ? rangeeAujourdhui(lirePriorite(outils.uid())) : null;
       return r && outils.vue ? { ...r, ouvrir: () => { outils.vue('arepublier'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'arepublier' })); } catch (_) {} if (reste.onNav) reste.onNav('cat_annonces'); } } : null; })()}

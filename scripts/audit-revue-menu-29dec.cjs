@@ -211,7 +211,9 @@ function regles() {
   // M1
   ok('M1 réglages : un groupe seulement s\'il a des rangées, sans attendre les sites', /\{rangeesReglages\.length \? <Natif\.Groupe attrs=\{\{ 'data-n-menu-reglages': '' \}\}>/.test(menu) && !/menuEnAttente \? null : <Natif\.Groupe attrs=\{\{ 'data-n-menu-reglages'/.test(menu));
   ok('M1b l\'attente des sites se paie une fois (état du module)', /const ATTENTE_MENU = \{ debut: 0, finie: false \};/.test(menu) && /React\.useState\(\(\) => ATTENTE_MENU\.finie\)/.test(menu));
-  ok('M1c Notifications et Recherche dans UN groupe', /<Natif\.Groupe attrs=\{\{ 'data-n-menu-notifs'[^}]*'data-n-menu-recherche': '' \}\}>\s*<Natif\.Rangee[\s\S]{0,600}?<Natif\.Rangee titre=\{tr\('rechu\.menu'\)\}[\s\S]{0,400}?<\/Natif\.Groupe>/.test(menu));
+  // (31 déc., menu mieux rangé) chercher d'abord, puis les notifications : toujours les deux dans LA même carte, et chacune une seule fois.
+  const carteM1 = (/<Natif\.Groupe attrs=\{\{ 'data-n-menu-notifs'[^}]*'data-n-menu-recherche': '' \}\}>([\s\S]{0,1400}?)<\/Natif\.Groupe>/.exec(menu) || [, ''])[1];
+  ok('M1c Notifications et Recherche dans UN groupe', carteM1.split("tr('rechu.menu')").length === 2 && /data-menu-ouvrir-centre/.test(carteM1) && menu.split("titre={tr('rechu.menu')}").length === 2);
   // S1
   const tel = (css.match(/@media \(max-width: 743px\) \{\s*\.vrm-main \.n-menu\.n-menu-v4 \{[\s\S]*?\n  \}/) || [''])[0];
   ok('S1 téléphone : une dernière tuile seule prend la ligne', /\.n-grille-menu-tuiles > \.n-tuile-menu:last-child:nth-child\(odd\) \{ grid-column: 1 \/ -1 !important; \}/.test(tel));

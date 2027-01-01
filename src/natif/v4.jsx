@@ -48,7 +48,7 @@ export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecar
     <section className="n-v4-heros" aria-busy={lecture ? 'true' : undefined} {...(attrs || {})}>
       <p className="n-v4-lab">{libelle}</p>
       <div className="n-v4-gros" data-v4-gros="">
-        {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? <span className="n-v4-inconnu" data-v4-inconnu="">—</span> : <Roule>{valeur}</Roule>}{valeur != null && unite ? <small>{unite}</small> : null}</>}
+        {lecture ? <span className="n-v4-os n-v4-os-gros" aria-hidden="true"/> : <>{valeur == null ? <span className="n-v4-inconnu" data-v4-inconnu="">—</span> : React.isValidElement(valeur) ? valeur : <Roule>{valeur}</Roule>}{valeur != null && unite ? <small>{unite}</small> : null}</>}
         {coin ? <span className="n-v4-heros-coin">{coin}</span> : null}
       </div>
       <div className="n-v4-sous">
@@ -239,7 +239,7 @@ export function DuoCases({ cases = [], attrs = null }) {
         const Tag = c.onClick ? 'button' : 'div';
         return (
           <Tag key={c.cle} type={c.onClick ? 'button' : undefined} className="n-v4-case" onClick={c.onClick || undefined} data-v4-case={c.cle || undefined} {...(c.attrs || {})}>
-            <span className="n-v4-case-v">{c.valeur === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : c.valeur == null ? '—' : <Roule>{c.valeur}</Roule>}</span>
+            <span className="n-v4-case-v">{c.valeur === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : c.valeur == null ? '—' : React.isValidElement(c.valeur) ? c.valeur : <Roule>{c.valeur}</Roule>}</span>
             <span className="n-v4-case-l">{c.libelle}</span>
             {/* (10 déc., onglet eBay) Une ligne de sens sous le libellé (« avant 17 h », « 12 observateurs »), place gardée quand `sous` vaut '' : rien ne bouge. */}
             {c.sous !== undefined ? <span className="n-v4-case-s">{c.sous || '\u00a0'}</span> : null}

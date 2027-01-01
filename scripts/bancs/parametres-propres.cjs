@@ -242,8 +242,9 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
         const u = await pg.evaluate(() => ({ montants: document.querySelectorAll('[data-bouton-montants]').length, presentation: document.querySelectorAll('[data-bouton-presentation]').length,
           ext: ((document.querySelector('[data-n-plus-entree="extension"]') || {}).innerText || '').trim() }));
         await cap('menu');
+        // (31 déc., Julien : « Brancher VRM, enlève ça, c'est horrible ») l'entrée n'est plus au Menu ; son écran s'ouvre toujours (Mes sites, Premiers pas, ?tab=extension).
+        J.dit(vue, 'U Menu : « Brancher VRM » n’y est plus', !u.ext, u.ext);
         J.dit(vue, 'U Menu : « Cacher les montants » et « Mode présentation » éteints ne s’y montrent pas (Paramètres → Quand tu filmes)', u.montants === 0 && u.presentation === 0, JSON.stringify(u));
-        fs.writeFileSync(path.join(SORTIE, 'nom-extension-tel.txt'), u.ext);
       } else {
         await racine('journee');
         // (16 déc.) main a rangé « Brancher VRM » dans le menu de la carte du compte (tête de la colonne) : on l'ouvre pour lire le nom.
@@ -255,8 +256,7 @@ const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parame
           const x = l.find((b) => b.getAttribute('data-menu-entree') === 'extension'); return x ? x.innerText.trim() : '';
         });
         await pg.keyboard.press('Escape').catch(() => {});
-        let nomTel = ''; try { nomTel = fs.readFileSync(path.join(SORTIE, 'nom-extension-tel.txt'), 'utf8'); } catch (_) {}
-        if (nomTel) J.dit(vue, 'U l’extension porte le même nom au Menu du téléphone et dans la colonne', nomTel.split('\n')[0] === nomOrdi.split('\n')[0], JSON.stringify({ nomTel, nomOrdi }));
+        J.dit(vue, 'U « Brancher VRM » n’est plus dans le menu du compte', !nomOrdi, nomOrdi);
       }
       await ctx.close();
     }

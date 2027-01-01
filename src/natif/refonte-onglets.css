@@ -224,7 +224,7 @@
     .vrm-main .n-menu.n-menu-v4 { display: flex !important; flex-direction: column !important; gap: 10px !important; padding: 12px 16px 28px !important; }
     .ro-menu-cote, .ro-menu-ecrans { display: contents; }
     .vrm-main .n-menu.n-menu-v4 :is(.ro-menu-cote, .ro-menu-ecrans) > * { order: 1; flex: none; width: 100% !important; margin: 0 !important; box-sizing: border-box !important; }
-    .vrm-main .n-menu.n-menu-v4 .ro-menu-cote > .n-carte-compte { order: 2; }
+    .vrm-main .n-menu.n-menu-v4 .ro-menu-cote > .n-carte-compte { order: 0; }
     .vrm-main .n-menu.n-menu-v4 .ro-menu-cote > .n-voyant-menu { order: 2; }   /* (29 déc., revue Menu n° 8) sous la carte du compte */
     .vrm-main .n-menu.n-menu-v4 .ro-menu-ecrans > .n-grille-menu { order: 3; margin-top: 8px !important; }
     .vrm-main .n-menu.n-menu-v4 .ro-menu-cote > [data-n-menu-reglages] { order: 4; }

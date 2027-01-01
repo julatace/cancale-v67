@@ -14,6 +14,7 @@
 import React from 'react';
 import { QrLien as QrLienCommun } from '../qr/QrLien.jsx';   // (24 déc.) le QR, une seule pièce avec le kit du créateur
 import { tr, monnaie, date as dateLoc } from '../i18n/index.js';
+import { confirmer } from '../confirmer.js';   // (31 déc.) la feuille de VRM, jamais la boîte du navigateur
 import { useLangue } from '../i18n/react.js';
 import { Page, Groupe, Rangee, Bouton, Segmente, Feuille, Heros, ActionsRondes, Tuiles, Tuile, Barres, Vide, Pourquoi } from '../natif/index.js';
 import { Icon, enTeteSession, useEstProprietaire, load, toast } from '../App.jsx';
@@ -272,7 +273,7 @@ export function ParrainsAVerser({ fetcher = fetch, onChange = null }) {
   };
   const verse = async (p) => {
     if (envoi[p.parrain]) return;
-    if (p.recentMemeMontant && typeof window !== 'undefined' && !window.confirm(tr('parrain.admin.recent', { m: eur(p.centimes), date: jour(p.recentMemeMontant) }))) { setConfirme(''); return; }
+    if (p.recentMemeMontant && !(await confirmer(tr('parrain.admin.recent', { m: eur(p.centimes), date: jour(p.recentMemeMontant) }), { ok: tr('conf.oui') }))) { setConfirme(''); return; }
     setEnvoi((x) => ({ ...x, [p.parrain]: 'envoi' }));
     const d = new Date(); const le = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     let fait = false;
