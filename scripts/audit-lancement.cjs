@@ -24,6 +24,7 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 //     et le vrai editeur.js, exécuté, écrit « à compléter » pour ce qui manque —
 //     jamais « null », jamais une valeur inventée.
 // Aucune donnée réelle : tout est inventé ici.
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = path.join(__dirname, '..');
 let ko = 0, ok = 0;

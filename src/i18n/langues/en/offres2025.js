@@ -74,7 +74,7 @@ export default {
   "vitrine.formule": "Billing",
   "op.cgv.gratuit": "the Free plan and its quotas",
   "op.caisse.titre": "Checkout switch",
-  "op.caisse.geste": "Everything may be ready: the checkout stays closed until you say so. Write to Claude: “ouvre les paiements”.",
+  "op.caisse.geste": "Write to Claude: “ouvre les paiements”.",
   "op.caisse.ou": "Or yourself: Vercel → the VRM project → Settings → Environment Variables → add {v} with the value 1 (Production) → Save, then Deployments → Redeploy. To close it again: delete it and redeploy.",
   "op.prix.extension": "Starter price €{p} / month",
   "forfait.titre": "Choose your {mot}",

@@ -23,6 +23,7 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 //   6. la vraie table de l'éditeur : chaque champ obligatoire existe.
 // Aucune donnée réelle : les valeurs remplies ici sont inventées et ne sont
 // jamais écrites dans le dépôt.
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const path = require('path'), fs = require('fs'), os = require('os');
 const RACINE_DEPOT = path.join(__dirname, '..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';

@@ -62,7 +62,7 @@ Aucun autre vendeur ne voit ta boutique. Double vérification possible.
 ## Pages
 
 - [Accueil](https://vrm.center/) : Pour les revendeurs Vinted ou eBay : colis et bordereaux, numéros de rangement, compta URSSAF et messages aux favoris au même endroit.
-- [Tarifs](https://vrm.center/tarifs) : Les offres de VRM : Gratuit (0 €), Starter à 9,99 € par mois et Pro à 19,99 € par mois, ou à l’année. Essai gratuit dès l’ouverture des abonnements, sans engagement au mois.
+- [Tarifs](https://vrm.center/tarifs) : Les offres de VRM : Gratuit (0 €), Starter à 9,99 € par mois et Pro à 19,99 € par mois, ou à l’année. Essai gratuit à l’ouverture, sans engagement.
 - [Combien je déclare ?](https://vrm.center/combien-je-declare) : Ventes sur Vinted, Leboncoin, eBay ou Vestiaire : ce que tu touches, les seuils DAC7, l’URSSAF en micro-entreprise. Gratuit, sans compte.
 - [Aide](https://vrm.center/aide) : les fiches d'aide de VRM.
 - [Nouveautés](https://vrm.center/nouveautes) : ce qui change dans VRM, jour par jour.

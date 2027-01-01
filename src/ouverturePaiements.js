@@ -90,7 +90,7 @@ export function etapesPaiement({ serveur, cgv = null, proAccueil = false, propri
     // (1er janv. 2027) EN DERNIER : l'interrupteur de la caisse (api/_lib/ouverture-paiements.js `paiementsOuverts`). Un serveur
     // d'avant qui ne le dit pas ⇒ « pas su », jamais « ouvert ».
     { cle: 'caisse', titre: trOu('op.caisse.titre', 'Ouverture de la caisse'), etat: e('caisse'),
-      geste: trOu('op.caisse.geste', 'Tout peut être prêt : la caisse reste fermée jusqu’à ton mot. Écris à Claude : « ouvre les paiements ».'),
+      geste: trOu('op.caisse.geste', 'Écris à Claude : « ouvre les paiements ».'),
       ou: trOu('op.caisse.ou', 'Ou toi-même : Vercel → le projet VRM → Settings → Environment Variables → ajoute {v} avec la valeur 1 (Production) → Save, puis Deployments → Redeploy. Pour refermer : supprime-la et redéploie.', { v: (s && s.caisse && s.caisse.variable) || 'VRM_PAIEMENTS_OUVERTS' }) },
   ];
   const ok = liste.filter((x) => x.etat === 'ok').length;

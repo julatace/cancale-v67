@@ -74,7 +74,7 @@ export default {
   "vitrine.formule": "Zahlung",
   "op.cgv.gratuit": "der Gratis-Tarif und seine Kontingente",
   "op.caisse.titre": "Kasse öffnen",
-  "op.caisse.geste": "Alles kann bereit sein: Die Kasse bleibt zu, bis du es sagst. Schreib an Claude: „ouvre les paiements“.",
+  "op.caisse.geste": "Schreib an Claude: „ouvre les paiements“.",
   "op.caisse.ou": "Oder selbst: Vercel → Projekt VRM → Settings → Environment Variables → {v} mit dem Wert 1 hinzufügen (Production) → Save, dann Deployments → Redeploy. Zum Schließen: löschen und neu bereitstellen.",
   "op.prix.extension": "Preis Starter {p} € / Monat",
   "forfait.titre": "Wähle deinen {mot}",

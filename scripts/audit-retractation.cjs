@@ -24,6 +24,7 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 //   G. les CGV : version montée (= date de mise à jour = CGV_VERSION), article 5 « Rétractation et résiliation »,
 //      formulaire toujours là, essai de 3 jours sur les trois offres et sans paiement.
 //  --prouve : chaque garde affaiblie (en place, restaurée ensuite) ⇒ au moins un rouge.
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const fs = require('fs'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
 const R = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE) : path.join(__dirname, '..');
 // (28 déc., decoupe) App.jsx découpé (src/ecrans/*.jsx) : « src/App.jsx » se lit en entier, chaque morceau recollé à sa place (tel qu'écrit).

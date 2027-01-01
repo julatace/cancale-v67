@@ -18,6 +18,7 @@
 //   81  l'annuel après DEUX factures payées, une fois ;
 //   84  la prolongation : une fois, extension qui n'a rien lu, dernières 24 h, migration 080 (sinon jamais proposée).
 'use strict';
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const ICI = path.join(__dirname, '..');
 const argv = process.argv.slice(2);

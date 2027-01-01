@@ -3546,7 +3546,7 @@ async function configPourProprietaire(req) {
   if (!proprio || String(u.id).toLowerCase() !== proprio) return undefined;
   // (24 déc., lot ebay-europe-24dec, n° 71) Le jeton eBay est-il chiffré dans la base ? 'actif' · 'absente' · 'mal-formee'
   // (le NOM de la variable seulement, jamais sa valeur ; le propriétaire seul le voit, dans « Tout va bien ? »).
-  return { stripe: stripePret(), paiementsOuverts: paiementsOuverts(), stripeWebhook: !!process.env.STRIPE_WEBHOOK_SECRET, relancesEssai: configurationRelances().pret, jetonEbay: etatChiffrement() };
+  return { stripe: stripePret(), stripeWebhook: !!process.env.STRIPE_WEBHOOK_SECRET, relancesEssai: configurationRelances().pret, jetonEbay: etatChiffrement() };
 }
 async function sante(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer');

@@ -14,6 +14,7 @@
 //    node scripts/audit-acces-matrice.cjs --tableau    imprime le tableau lu (Markdown)
 //    node scripts/audit-acces-matrice.cjs --mutation   chaque règle réaffaiblie doit rendre l'audit ROUGE
 'use strict';
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const path = require('path');
 const RACINE = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 const B = require('./_banc-abonnements.cjs');

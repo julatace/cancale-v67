@@ -9,6 +9,7 @@
 //   W7 `ins-j1` (même geste que J+0) ne part pas quand la bienvenue J+0 est partie ;
 //   W8 le passage du matin la lance (api/ship-reminders.js), sans variable à poser.
 // `--prouve` : mutations (chacune doit rendre du rouge).
+process.env.VRM_PAIEMENTS_OUVERTS = '1';   // (1er janv. 2027) ce contrôle juge la caisse OUVERTE ; fermée : audit-interrupteur-paiements.cjs
 const path = require('path'), fs = require('fs'), os = require('os');
 const RACINE = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE) : path.join(__dirname, '..');
 const PROUVE = process.argv.includes('--prouve');
