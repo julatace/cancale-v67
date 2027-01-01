@@ -21,7 +21,9 @@ import { tr, heure as heureLoc, localeCourante, dateRelative } from './i18n/inde
 import { Pourquoi } from './natif/Actions.jsx';
 import { Glyphe } from './natif/icones.jsx';
 import { useLignesActions } from './JaugeActions.jsx';
-import { jaugeDuCompte, texteJauge, heureFr, toutArreteDe, arretToutDetail, heureReprise } from './jaugeActions.js';
+import { jaugeDuCompte, texteJauge, heureFr, arretToutDetail } from './jaugeActions.js';
+import { useArretTout, poserArretTout, etatArretLu } from './useArretTout.jsx';   // (1er janv.) un seul état, un seul geste
+import { PorteArret } from './PorteArret.jsx';
 import { useComptesFeuille } from './moderationFeuille.js';
 import { CLE_DISCRETION, PAR_JOUR_DEFAUT, PAR_JOUR_MIN, PAR_JOUR_MAX, PAR_HEURE_SORTE_DEFAUT, PAR_HEURE_FAVORI_MAX, reglageDiscretion, parJourTape, parHeureTape, verificationEnCours, avecReprise, avecToutArrete, phraseArretCompte, carnetDuCompte } from './discretion.js';
 import './styles-discretion.css';
@@ -103,16 +105,11 @@ function DetailArret({ d }) {
   );
 }
 // (27 déc.) « Reprendre » touché ailleurs que sur l'interrupteur (la barre des favoris) : la même levée, datée après l'arrêt vu.
-export function reprendreTout(at) {
-  const t = heureReprise({ on: true, at: Number(at) || 0 });
-  save(CLE_DISCRETION, avecToutArrete(brutDiscretion(), false, t));
-  try { vmrCmd({ cmd: 'toutArreter', on: false }); } catch (_) {}
-}
+export function reprendreTout() { poserArretTout(false); }
 export function ToutArreter({ rows, variante = 'panneau' }) {
-  const [reg, ecrire] = useReglageDiscretion();
-  const [local, setLocal] = React.useState(null);   // son geste, avant que les lignes ne le relisent
+  const [, poserTout] = useArretTout();
   const [relance, setRelance] = React.useState(0);  // Aujourd'hui : « relancés » dit un instant après SON geste
-  const etat = toutArreteDe(rows, local && (!reg.tout || local.at > reg.tout.at) ? local : reg.tout);
+  const etat = etatArretLu(rows);
   const on = !!(etat && etat.on);
   const detail = on ? arretToutDetail(etat, { versionServie: EXT_ATTENDUE }) : null;
   React.useEffect(() => {
@@ -121,12 +118,7 @@ export function ToutArreter({ rows, variante = 'panneau' }) {
     return () => clearTimeout(t);
   }, [relance]);
   if (variante === 'alerte' && !on && !relance) return null;
-  const poser = (v) => {
-    const at = v ? Date.now() : heureReprise(etat);   // 5.794 : une reprise gagne sur l'arrêt vu, d'où qu'il vienne
-    ecrire(avecToutArrete(brutDiscretion(), v, at));
-    setLocal({ on: v, at });
-    try { vmrCmd({ cmd: 'toutArreter', on: v }); } catch (_) {}
-  };
+  const poser = (v) => { poserTout(v, { rows }); };
   if (variante === 'alerte') {
     const depuis = on && Number(etat.at) > 0 ? heureLoc(Number(etat.at), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : '';
     return (
@@ -146,14 +138,9 @@ export function ToutArreter({ rows, variante = 'panneau' }) {
       </section>
     );
   }
-  return (
-    <div className="vrm-gestes-auto is-panneau" data-tout-etat={on ? 'arrete' : 'marche'} data-gestes-etat={on ? 'arrete' : 'marche'}>
-      <BasculeGestes arrete={on} onBasculer={() => poser(!on)} attrs={{ 'data-tout-bouton': on ? 'reprendre' : 'arreter' }}
-        titre={<b className="vrm-ga-titre">{tr(on ? 'disc.tout.titre' : 'disc.tout.interrupteur')}</b>}
-        ligne={<span className="vrm-ga-ligne">{tr(on ? 'disc.tout.arreteLigne' : 'disc.tout.marche')}</span>}/>
-      {on ? <DetailArret d={detail}/> : null}
-    </div>
-  );
+  return <div data-tout-etat={on ? 'arrete' : 'marche'} data-gestes-etat={on ? 'arrete' : 'marche'}>
+    <PorteArret porte="discretion" detail={<DetailArret d={detail}/>} attrsBouton={(x) => ({ 'data-tout-bouton': x ? 'reprendre' : 'arreter' })}/>
+  </div>;
 }
 
 const MOTS_CARNET = [['n403', 'refus 403', 'refus 403'], ['n429', 'refus 429', 'refus 429'], ['pauses', 'pause', 'pauses'], ['captchas', 'vérification', 'vérifications'], ['prudences', 'prudence', 'prudences']];

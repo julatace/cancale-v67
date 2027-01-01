@@ -35139,7 +35139,8 @@ async function secuPourCarte(pf, compte) {
     const s = (await secuLire()) || {};
     let tout = {};
     try { const c = (await chrome.storage.local.get('vrmSecuReglages')).vrmSecuReglages; if (c && c.tout) tout = c.tout; } catch (_) {}
-    const arret = secuArretEffectif([...(Array.isArray(tout.evts) ? tout.evts : []), ...(Array.isArray(s.evts) ? s.evts : [])]);
+    // 1er janv. : le même état que toutes les portes (le plus récent gagne) — un arrêt levé depuis le téléphone ne se lit plus « arrêté » ici.
+    const taDepuis = await toutArreteDepuis(null); const arret = { arrete: taDepuis > 0, at: taDepuis || null };
     let cle = secuCle(pf, compte);
     if (!cle && pf === 'vestiaire') cle = Object.keys(s.comptes || {}).find((k) => /^vestiaire:/.test(k) && (s.comptes[k].robot || Number(s.comptes[k].prudence && s.comptes[k].prudence.jusqua) > Date.now())) || '';
     const c = (cle && s.comptes && s.comptes[cle]) || {};
@@ -35652,7 +35653,6 @@ async function robotDeLaRequete(qui) {
 async function arretPendantEcriture(uid, mode) {
   if (mode !== 'clic') {
     try { if ((await toutArreteDepuis(null)) > 0) return { code: 'tout-arrete', error: "« Tout arrêter » pendant l'écriture — rien n'est parti" }; } catch (_) {}
-    try { const s = await secuLire(); if (s && secuArretEffectif(s.evts).arrete) return { code: 'tout-arrete', error: "« Tout arrêter » pendant l'écriture — rien n'est parti" }; } catch (_) {}
   }
   const rb = await robotDeLaRequete(String(uid));
   if (rb) return { code: 'secu-robot', error: rb };
@@ -47067,7 +47067,6 @@ async function poserAttenteFavori(jeton, e) {
 // Un « non » avant le message : la raison que le serveur comprend, sinon ''.
 async function arretAvantMessageFavori(uid, acc) {
   try { if ((await toutArreteDepuis(null)) > 0) return 'tout_arrete'; } catch (_) {}
-  try { const s = await secuLire(); if (s && secuArretEffectif(s.evts).arrete) return 'tout_arrete'; } catch (_) {}
   // 5.690 (17 déc., Julien : « Vinted n'a rien refusé ») : seul un VRAI captcha dit « vérification de Vinted » ; l'arrêt
   //    « déconnecté » (un 401 d'une requête de la page) ou une autre attente de VRM se nomme « VRM attend » + le geste.
   try { const c = (await lireLocal('vrmCaptcha'))[String(uid)]; if (c && Number(c.depuis) > 0) return (c.quoi || 'captcha') === 'captcha' ? 'vinted_robot' : 'vrm_attend'; } catch (_) {}
@@ -85496,7 +85495,6 @@ async function poserFileAimesVc(f) { try { if (f) await chrome.storage.local.set
 // Un « non » avant une offre Vestiaire : la raison dite, sinon ''.
 async function arretAvantOffreAimeVc(compte) {
   try { if ((await toutArreteDepuis(null)) > 0) return phraseArret('tout'); } catch (_) {}
-  try { const sa = await secuLire(); if (sa && secuArretEffectif(sa.evts).arrete) return phraseArret('tout'); } catch (_) {}
   const rb = await secuRobotDit('vestiaire', compte); if (rb) return rb.error;
   const pz = await pauseVc(); if (pz) return `Vestiaire a demandé de ralentir (${pz.statut || 'refus'}) — rien n'est parti`;
   const ot = await ongletVestiaire(compte);
@@ -87090,7 +87088,6 @@ function exclusionLbc(conv, ex) {
 // Un « non » avant un message de la série : la raison dite, sinon ''.
 async function arretAvantMessageLbc(compte) {
   try { if ((await toutArreteDepuis(null)) > 0) return phraseArret('tout'); } catch (_) {}
-  try { const sa = await secuLire(); if (sa && secuArretEffectif(sa.evts).arrete) return phraseArret('tout'); } catch (_) {}
   const rb = await secuRobotDit('leboncoin', compte); if (rb) return rb.error;
   const pz = await pauseLbcMsg(); if (pz) return `Leboncoin a demandé de ralentir (${pz.statut || 'refus'}) — rien n'est parti`;
   const o = await ongletLbcDuCompte(compte);

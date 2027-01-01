@@ -2712,7 +2712,7 @@ import { publierAnnulations, poserGestesAnnulee, annulationsPubliees } from './v
 import { statutFr, commandesStatutFr } from './statutVinted.js';   // (11 déc., urgence ventes) le statut Vinted lu dans n'importe quelle langue
 import { useCoherence } from './coherence/useCoherence.js';   // (11 déc., lot coherence-donnees) la garde avant l'affichage
 import { FAMILLES as FAMILLES_COHERENCE } from './coherence/invariants.js';
-import { etatPause as etatPauseVacances, CLE_PAUSE as CLE_PAUSE_VACANCES } from './pauseVacances.js';
+import { etatArret, lignesArret } from './arretTout.js';   // (1er janv.) « Tout arrêter » : un seul état
 import { numerosDouteux } from './impression/numerosDouteux.js';   // (28 déc., lot tampon) la règle des N° qui demandent, partagée avec l'extension
 import { repriseDue as repriseDueVacances, normaliserSejour as normaliserSejourVacances, relancesAFaire as relancesAFaireVacances, CLE_SEJOUR as CLE_SEJOUR_VACANCES } from './vacancesPartout.js';   // (22 déc., bilan-vacances) mode vacances « tout en pause »
 // ⟦→ ecrans/Reglages.jsx #16⟧
@@ -21216,11 +21216,8 @@ function PorteRetourVacances({ comptes }) {
 // ⟦→ ecrans/FeuillesRares.jsx #8⟧
 const nouveauPourCommunaute = (u) => { const t = Date.parse((u && u.created_at) || ''); let lien = false; try { lien = !!localStorage.getItem('vrm_groupe_lien'); } catch (_) {} return lien || !!(u && u.user_metadata && u.user_metadata.groupe) || (Number.isFinite(t) && t >= Date.parse(COMMUNAUTE_DEPUIS)); };
 function PorteBandeauVacances({ tab }) {
-  const lirePause = () => etatPauseVacances(load(CLE_PAUSE_VACANCES, null)).on;
-  const [on, setOn] = React.useState(lirePause);
-  React.useEffect(() => { const f = (e) => { if (!e || !e.detail || e.detail.k === CLE_PAUSE_VACANCES) setOn(lirePause()); }; window.addEventListener('vrm:save', f); const fin = onCloudReady(() => setOn(lirePause())); return () => { window.removeEventListener('vrm:save', f); fin(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!on || tab === 'journee') return null;
-  return <Suspense fallback={null}><BandeauVacances/></Suspense>;
+  // (1er janv. 2027) Toujours montée : elle lit l'état COMMUN (src/arretTout.js), y compris un arrêt posé depuis l'extension.
+  return <Suspense fallback={null}><BandeauVacances cache={tab === 'journee'}/></Suspense>;
 }
 function BandeauAbonnement({ setTab }) {
   const [x, setX] = React.useState(() => abonnementPublie());
@@ -24235,12 +24232,14 @@ function SourceAgir({ comptesVinted }) {
     const off = onVmrExt(() => { let sg = null; try { sg = String(signatureExt()).replace(/,\d+\]$/, ']'); } catch (_) { sg = null; } if (sg !== null && sg === sigVue) return; sigVue = sg; lire(); });
     const fe = () => { setTimeout(lire, 4000); };
     window.addEventListener('vrm:agir-envoye', fe);
+    const fa = (e) => { const k = e && e.detail && e.detail.k; if (e.type === 'vrm:arret' || k === CLE_DISCRETION_AGIR || k === 'vrm_securite_comptes') setTic((t) => t + 1); };
+    window.addEventListener('vrm:arret', fa); window.addEventListener('vrm:save', fa);
     // Un geste refusé par la porte (le panneau, le pont) : la raison et le geste, dits — rien n'est parti.
     const fr = (e) => { const t = texteRaisonAgir(e && e.detail); if (t) { try { toast(t); } catch (_) {} } };
     window.addEventListener('vrm:agir-refus', fr);
     const fd = (e) => { const t = e && e.detail && e.detail.texte; if (t) { try { toast(String(t)); } catch (_) {} } };
     window.addEventListener('vrm:agir-dire', fd);
-    return () => { mort = true; m1(); m2(); clearInterval(m3); if (typeof off === 'function') off(); window.removeEventListener('vrm:agir-envoye', fe); window.removeEventListener('vrm:agir-refus', fr); window.removeEventListener('vrm:agir-dire', fd); };
+    return () => { mort = true; m1(); m2(); clearInterval(m3); if (typeof off === 'function') off(); window.removeEventListener('vrm:agir-envoye', fe); window.removeEventListener('vrm:arret', fa); window.removeEventListener('vrm:save', fa); window.removeEventListener('vrm:agir-refus', fr); window.removeEventListener('vrm:agir-dire', fd); };
   }, []);
   useEffect(() => {
     const noms = { vinted: {}, leboncoin: {}, vestiaire: {}, ebay: { ...nomsEbayAgir } };
@@ -24249,8 +24248,7 @@ function SourceAgir({ comptesVinted }) {
     // (24 nov., lot agir-tout) eBay : l'ÉTAT DU JETON lu chez la route (`status` : relié, jeton ok · bientôt · expiré), jamais
     // le jeton. true = gestes permis · 'expire' = lecture seule + « Reconnecter eBay » · false = pas relié · absent = pas su.
     const ebay = ebayJetons === undefined ? undefined : ebayJetons === null ? {} : ebayJetons;
-    const brut = load(CLE_DISCRETION_AGIR, null);
-    const tout = brut && typeof brut === 'object' && brut.tout && typeof brut.tout === 'object' ? brut.tout : null;
+    const tout = etatArret({ discretion: load(CLE_DISCRETION_AGIR, null), securite: load('vrm_securite_comptes', null), rows: lignesArret() });
     const restrictions = {};
     for (const [u, e] of Object.entries(restrictionsEnCours(etatsCR))) restrictions[u] = { ...e, date: e.jusqua ? dateLangueCR(e.jusqua + 'T12:00:00', { day: 'numeric', month: 'long' }) : '' };
     // (30 déc., banc onglets-v3 V1 à 1512) `nomsSus` : la liste des comptes est-elle LUE (Vinted, Leboncoin, Vestiaire) ? Le voyant de la

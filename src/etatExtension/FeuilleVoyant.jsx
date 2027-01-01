@@ -14,7 +14,7 @@ import { Pourquoi } from '../natif/Actions.jsx';
 import { texteCourt } from '../agir/Agir.jsx';
 import { ageTraduit } from '../fraicheurTextes.js';
 import { quandRelu } from '../fraicheurComptes.js';
-import { avecToutArrete, CLE_DISCRETION } from '../discretion.js';
+import { poserArretTout } from '../useArretTout.jsx';
 import { demanderCompte } from '../aDistance/demandeCompte.js';
 import { dire } from '../agir/porte.js';
 import { brancherExtensionApp, raisonBranchement, changerCompteVrm, relireEtatExtBientot, vmrCmd, load, save } from '../App.jsx';
@@ -74,10 +74,9 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
     setRate('');
     let ok = true;
     try {
-      const brut = load(CLE_DISCRETION, null);
-      save(CLE_DISCRETION, avecToutArrete(brut && typeof brut === 'object' ? brut : {}, false, Date.now()));
+      const r = await poserArretTout(false);
       // Sans extension ici (téléphone), le réglage synchronisé suffit : l'ordinateur le lit. Ici, elle doit répondre.
-      if (F && F.ext && F.ext.present) { const r = await vmrCmd({ cmd: 'toutArreter', on: false }); ok = !!(r && r.ok); }
+      if (F && F.ext && F.ext.present) ok = !!(r && r.ok);
     } catch (_) { ok = false; }
     relireEtatExtBientot();
     if (!ok && monte.current) dire(tr('voy.k.reprise'));
