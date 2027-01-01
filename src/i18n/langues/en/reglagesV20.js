@@ -27,4 +27,7 @@ export default {
   'r20.gi.notifications.t': "Turn on notifications",
   'r20.gi.notifications.x': "Open VRM from its icon, then Settings → Notifications: “Turn on for this device”, then “Allow”.",
   'r20.sante.rien': "Nothing read yet",
+  'r20.stream.ecris': "First type what to hide.",
+  'r20.stream.photos': "Those with your brands or words.",
+  'r20.stream.toutes': "All of them, whatever your words.",
 };

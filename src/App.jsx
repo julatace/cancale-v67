@@ -24254,7 +24254,7 @@ function SourceAgir({ comptesVinted }) {
     // (30 déc., banc onglets-v3 V1 à 1512) `nomsSus` : la liste des comptes est-elle LUE (Vinted, Leboncoin, Vestiaire) ? Le voyant de la
     // colonne ne resserre sa pile (« aucun compte ») qu'une fois la liste lue : pendant la lecture, la place des trois comptes reste tenue.
     const nomsSus = Array.isArray(comptesVinted) && !!autres && autres.leboncoin !== undefined && autres.vestiaire !== undefined;
-    poserFaitsAgir({ ...faitsExtensionApp(sansSouris), presences, appareils, toutArrete: tout && tout.on === true ? { on: true, at: Number(tout.at) || 0 } : null, ebay, noms, nomsSus, restrictions });
+    poserFaitsAgir({ ...faitsExtensionApp(sansSouris), presences, appareils, toutArrete: tout && tout.on === true ? { on: true, at: Number(tout.at) || 0, vacances: tout.vacances === true } : null, ebay, noms, nomsSus, restrictions });
   });
   void tic;
   return null;

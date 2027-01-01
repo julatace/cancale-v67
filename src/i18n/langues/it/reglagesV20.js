@@ -27,4 +27,7 @@ export default {
   'r20.gi.notifications.t': "Attiva le notifiche",
   'r20.gi.notifications.x': "Apri VRM dalla sua icona, poi Impostazioni → Notifiche: «Attiva su questo dispositivo» e «Consenti».",
   'r20.sante.rien': "Ancora nulla di letto",
+  'r20.stream.ecris': "Scrivi prima cosa nascondere.",
+  'r20.stream.photos': "Quelle con le tue marche o parole.",
+  'r20.stream.toutes': "Tutte, qualunque siano le tue parole.",
 };
