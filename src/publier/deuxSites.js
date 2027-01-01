@@ -74,6 +74,9 @@ export function titrePourEbay(t) {
   if (s.length <= TITRE_MAX_EBAY) return { titre: s, tronque: false };
   const coupe = s.slice(0, TITRE_MAX_EBAY + 1);
   const i = coupe.lastIndexOf(' ');
+  // (1er janv. 2027) … coupé à la dernière virgule quand il en reste assez : « …, portée deux » (sans « fois ») disait autre chose.
+  const v = coupe.slice(0, TITRE_MAX_EBAY).lastIndexOf(',');
+  if (v >= 50) return { titre: s.slice(0, v).trim(), tronque: true };
   return { titre: (i > 40 ? coupe.slice(0, i) : s.slice(0, TITRE_MAX_EBAY)).trim(), tronque: true };
 }
 // Les champs du côté Vinted qui ont un attribut eBay de même sens (par le NOM de l'attribut d'eBay, jamais deviné).
