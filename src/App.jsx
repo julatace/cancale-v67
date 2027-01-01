@@ -929,7 +929,7 @@ const RetoursVentes = aLaDemande(() => import('./natif/ecrans/RetoursVentes.jsx'
 const ClientsEbay = aLaDemande(() => import('./crm/ClientsEbay.jsx'));
 const HoteFicheAcheteur = aLaDemandeDiscret(() => import('./crm/HoteFicheAcheteur.jsx'));
 const PremiereVenteEbayLazy = aLaDemandeDiscret(() => import('./ebay/PremiereVenteEbay.jsx'));
-const AccueilNouveauxCoque = aLaDemandeDiscret(() => import('./accueilNouveaux/AccueilNouveaux.jsx').then((m) => ({ default: m.AccueilNouveauxCoque })));
+const AccueilNouveauxCoque = aLaDemandeDiscret(() => import('./accueilNouveaux/CoqueNouveaux.jsx').then((m) => ({ default: m.AccueilNouveauxCoque })));
 // (16 déc., lot compte-pro-siret) « Bravo, ton compte Vinted est un compte pro » → SIRET → registre officiel : chargé à la demande.
 const CompteProSiretHote = aLaDemandeDiscret(() => import('./CompteProSiret.jsx'));
 const MomentProHote = aLaDemandeDiscret(() => import('./vu/MomentPro.jsx'));   // (22 déc.) « compte pro détecté », une fois
@@ -2581,7 +2581,7 @@ import { CaseRisques, avecRisques } from './abonnement/risques.jsx';
 import './abonnement/plans.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)
 import './natif/logo-site.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)
 import './plateformes/marque-site.css'; // (8 nov.) style de ./abonnement/RecapPaiement.jsx, gardé à sa place (son écran est chargé à la demande)   // (23 déc.) le prix payé, dit avant « S'abonner » (porte comprise)
-import { tr, trOu, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelativeLangue, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle, langueChoisie, choixLangueOuvert } from "./i18n/index.js";
+import { tr, trOu, langueDetectee, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelativeLangue, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle, langueChoisie, choixLangueOuvert } from "./i18n/index.js";
 // ⟦→ ecrans/Comptabilite.jsx #113⟧
 // La partie « app » du dictionnaire français arrive AVEC l'app (le fichier d'entrée reste léger).
 // (24 déc.) src/ebay/erreurServeur.js n'est chargé qu'à un ÉCHEC de la route eBay (import à la demande plus bas) : ses 568 phrases
@@ -22551,7 +22551,7 @@ function GuideDemarrageApp(props) {
   // geste chacune) ; la liste « Relie tes comptes » ne reste que pour les sites qui restent
   // une fois ce parcours fini (eBay à côté de Leboncoin, par exemple).
   const relierListe = sansVinted && aRelier.length > 0 ? <section className="vrm-choix-plateformes" data-guide-sites="" aria-label={tr('td.relierMesPlateformes')}><h2 style={{fontSize:17,margin:'0 0 8px'}}>Relie tes comptes</h2><p className="vrm-cp-note">Tes plateformes sont prêtes. Voici comment faire arriver tes données.</p><ul style={{fontSize:13,lineHeight:1.6,paddingLeft:18}}>{aRelier.map(id => <li key={id}><b>{nomPlateforme(id)}</b> : {id === 'ebay' ? 'Paramètres → Comptes et sites → Comptes eBay → Relier un compte.' : `ouvre ton compte sur ${id === 'leboncoin' ? 'leboncoin.fr' : 'vestiairecollective.com'} dans le navigateur avec l’extension VRM.`}</li>)}</ul><Bouton variante="secondaire" onClick={()=>props.onNav?.('settings')}>Ouvrir les paramètres</Bouton></section> : null;
-  return <><LangueDetecteeCarte save={save}/><AlerteDejaRelie lire={lireLitigesVinted} comptes={props.comptes} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="journee"/>
+  return <>{langueDetectee() && !langueDetectee().vu && !langueChoisie() ? <LangueDetecteeCarte save={save}/> : null}<AlerteDejaRelie lire={lireLitigesVinted} comptes={props.comptes} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="journee"/>
     <CarteParcoursApp comptes={props.comptes} plein={!!props.plein} sinon={relierListe}/></>;
 }
 // (21 nov., ux-reglages — Julien : « Bien démarrer 3/5 avec barre, comme Bleam ») LA CARTE D'AUJOURD'HUI (src/bienDemarrer/) :
