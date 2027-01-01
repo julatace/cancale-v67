@@ -6,7 +6,7 @@
 @media (max-width: 999px) { .n-arg-v4dec > .cot-tete { padding: 0 var(--n-gouttiere, 16px); } }
 .cot-vide { flex: 1 1 auto; }
 html body .cot-tete :is(.cot-retour, .cot-aide) { all: unset; box-sizing: border-box; display: grid; place-items: center; flex: none; width: 44px; height: 44px; cursor: pointer; color: var(--n-v3-encre); border-radius: 12px; }
-html body .cot-tete .cot-retour { width: 34px; margin: 0 -5px; }
+html body .cot-tete .cot-retour { width: 44px; margin: 0 -10px 0 0; position: relative; z-index: 1; }
 html body .cot-tete .cot-aide { margin: 0 -14px; color: var(--n-v3-gris); font: 600 16px/20px var(--n-police); }
 .cot-mois { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 12px; background: var(--n-v3-surface); color: var(--n-v3-encre); font: 600 15px/20px var(--n-police); white-space: nowrap; }
 .cot-mois svg { color: var(--n-v3-gris); }
@@ -73,7 +73,7 @@ html body .cot-feuille .cot-lien { all: unset; box-sizing: border-box; min-width
 @layer vrm-v3 {
   html body .cot :is(button, a).cot-r { min-height: 68px !important; } html body .cot .cot-suivante { min-height: 78px !important; } html body .cot .cot-manque { min-height: 52px !important; }
   html body :is(.cot, .cot-feuille) .cot-b { min-height: 56px !important; } html body .cot .cot-b.is-texte { min-height: 44px !important; }
-  html body .cot-tete .cot-retour { min-width: 34px !important; }
+  html body .cot-tete .cot-retour { min-width: 44px !important; }
   @media (min-width: 1000px) { html body .cot .cot-b { min-height: 48px !important; } html body .cot .cot-b.is-texte { min-height: 44px !important; } }
   /* Les champs : le pont des contrôles natifs (src/coque-native.css, `all: revert-layer`) efface une règle hors couche. */
   html body .cot-feuille :is(input, select) { box-sizing: border-box !important; width: 112px !important; min-width: 0 !important; height: 44px !important; min-height: 44px !important; border: 1px solid var(--n-v3-trait) !important; border-radius: 12px !important; background: var(--n-v3-plaque) !important; color: var(--n-v3-encre) !important; font: 500 16px/20px var(--n-police) !important; padding: 0 12px !important; text-align: right !important; }

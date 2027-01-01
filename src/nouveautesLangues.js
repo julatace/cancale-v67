@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Lo imposti una volta, VRM lo applica', 'Numeri, formato del pacco, suggerimenti: su ogni dispositivo.'],
     de: ['Einmal eingestellt, von VRM angewandt', 'Nummern, Paketgröße, Vorschläge: auf jedem Gerät.'],
   },
+  'feuille-tirer-contenu': {
+    en: ['iPhone: pull a sheet down to close', 'Pull its content down, wherever your finger is.'],
+    es: ['iPhone: cierra una hoja tirando de ella', 'Tira del contenido hacia abajo, desde cualquier punto.'],
+    it: ['iPhone: chiudi una scheda tirandola giù', 'Trascina il contenuto verso il basso, da qualsiasi punto.'],
+    de: ['iPhone: Blatt zum Schließen nach unten ziehen', 'Zieh den Inhalt nach unten, egal wo dein Finger ist.'],
+  },
   'mon-style': {
     en: ['My style: VRM writes like you', 'Title and description based on your best listings.'],
     es: ['Mi estilo: VRM escribe como tú', 'Título y descripción según tus mejores anuncios.'],

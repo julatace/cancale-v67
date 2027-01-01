@@ -2649,6 +2649,7 @@ import { EcransGardes, noterNavigationSimple, useVivant, estCache, ecouteRattrap
 import { numDataGardable, numDataFrais } from "./histoireGardee.js";   // (17 nov., lot vitesse-cache) l'histoire des N° gardée entre deux fiches
 import { fonduEntree } from "./passageOnglet.js";
 import { echelleTexte, marquerGrandTexte } from "./grandTexte.js";
+import { adopterFeuille } from './composants/gesteFeuille.js';
 import { echelleTotale, lireTailleTexte } from "./tailleTexte.js";   // (15 nov.) Paramètres → Taille du texte
 import { langueNavigateur, poserLangueUneFois, alignerLangueCompte, langueDesMails } from "./langueCompte.js";
 // ⟦→ ecrans/Connexion.jsx #1⟧
@@ -5857,7 +5858,9 @@ function FermeAuRetour({ fermer }) {
     _installerRetourFeuilles();
     const f = { id: 'f' + (++_idFeuille) + '_' + Date.now().toString(36), fermer: ref, monte: true, consommee: false };
     _feuillesOuvertes.push(f); _poserFeuille(f); _notifierFeuilles();
+    const lacherGeste = adopterFeuille(() => { try { ref.current && ref.current(); } catch (_) {} });   // (1er janv.) une feuille faite à la main se tire aussi vers le bas
     return () => {
+      lacherGeste();
       f.monte = false;
       const j = _feuillesOuvertes.indexOf(f); if (j >= 0) _feuillesOuvertes.splice(j, 1);
       _notifierFeuilles();
@@ -34743,7 +34746,7 @@ function AppCoeur() {
   // (26 nov.) L'app revenue au premier plan après 10 min ou plus : la loupe laissée ouverte est fermée et vidée (src/rechercheEcran.js, loupeAFermerAuRetour).
   const gsOpenRef=useRef(gsOpen); gsOpenRef.current=gsOpen;
   useEffect(()=>{ let cacheeA=0; const f=()=>{ if(document.visibilityState==='hidden'){ cacheeA=Date.now(); return; } if(loupeAFermerAuRetour({ ouverte: gsOpenRef.current, cacheeA })){ setGsQ(''); fermerRecherche(); } cacheeA=0; }; document.addEventListener('visibilitychange',f); window.addEventListener('pagehide',f); return ()=>{ document.removeEventListener('visibilitychange',f); window.removeEventListener('pagehide',f); }; },[fermerRecherche]);
-  React.useLayoutEffect(()=>{ if(!gsOpen) return; const h=document.querySelector('.vrm-app-header'); if(h){ const b=h.getBoundingClientRect().bottom; if(b>0) setHautRecherche(Math.round(b)); } },[gsOpen]);
+  React.useLayoutEffect(()=>{ if(!gsOpen) return; const h=document.querySelector('.vrm-hdr-recherche')||document.querySelector('.vrm-app-header'); /* (1er janv.) sous le CHAMP, encoche comprise : sinon les résultats le couvraient sur iPhone */ if(h){ const b=h.getBoundingClientRect().bottom/(parseFloat(document.documentElement.style.zoom)||1); /* la place est reprise par le zoom de la page (texte agrandi) */ if(b>0) setHautRecherche(Math.round(b)); } },[gsOpen]);
   // Échap ou un toucher hors du champ et du panneau referment ; rien d'autre ne
   // bouge (la page derrière garde sa place). Une feuille ouverte par-dessus (un
   // tiroir de vente) n'est pas « dehors ».
@@ -39141,7 +39144,7 @@ function AppCoeur() {
           actions restent montés pour que « Plus » et les notifications les ouvrent.
           ⚠️ (19 nov.) À l'ordinateur, plus d'île flottante en haut à droite (logo, état, œil, cloche) : la barre latérale porte
           la cloche (« Notifications »), l'état des actions et, en pied, la synchronisation, l'œil / Stream et le profil. */}
-      {!ordi && gsOpen ? <header className="vrm-app-header is-defile" data-n-recherche-ouverte="" style={{position:'sticky',top:0,zIndex:50}}>{champRechercheMobile}</header> : null}
+      {!ordi && gsOpen ? <header className="vrm-app-header is-defile" data-n-recherche-ouverte="" style={{position:'sticky',top:0,zIndex:76}}>{champRechercheMobile}</header> : null}
       {AUTH.user ? <CentreNotifsCoque sansBouton onReglages={()=>setTab('settings')} enTete={(fermer)=>!baseKO && !horsLigne ? <Suspense fallback={null}><LigneFraicheurParesseuse baseKO={baseKO} comptes={vintedAccounts} publier={false} onNav={(t)=>{ fermer(); setTab(t); }}/></Suspense> : null}/> : null}
       {MULTI_USER ? <span data-n-etat-muet="" style={{display:'none'}}><EtatActions onNav={setTab} ordi={false} sombre={dark} comptes={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts}/></span> : null}
       {/* (31 oct.) Sur téléphone, les résultats de la recherche tombent sous l'en-tête (pas d'écran plein). */}
@@ -39876,7 +39879,7 @@ function AppCoeur() {
           la gardent ») Paramètres, ses pages et Mes comptes GARDENT la barre du bas, comme Messages, E-mails, Stock ou Brancher VRM.
           ⚠️ (13 déc., revue navigation n° 3, 4 ; onglets-au-choix du 9 déc.) Le Menu : quand SA barre porte « Plus », il EST cet onglet
           (comme « Plus » d'iPhone) — la barre reste, « Plus » allumé (`BarreCoqueMenu`) ; sans « Plus », il reste sans barre (fermé par sa croix). */}
-      {ordi ? null : tab === 'menu' ? <BarreCoqueMenu><BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1)} idsBarre={idsBarreCourante.join(',')}/></BarreCoqueMenu> : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1)} idsBarre={idsBarreCourante.join(',')}/>}
+      {ordi ? null : tab === 'menu' ? <BarreCoqueMenu><BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1) && !baseKO /* (1er janv.) base en panne : la barre se montre tout de suite, pas après 12 s */} idsBarre={idsBarreCourante.join(',')}/></BarreCoqueMenu> : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1) && !baseKO /* (1er janv.) base en panne : la barre se montre tout de suite, pas après 12 s */} idsBarre={idsBarreCourante.join(',')}/>}
       <HotePreparerPhotos/>
       <HoteMonStyle/>
       <HoteSerie/>

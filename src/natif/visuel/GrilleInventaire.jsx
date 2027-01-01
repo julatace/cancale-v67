@@ -63,10 +63,13 @@ export default function GrilleInventaire({ items, cle = (x) => x && x.cle, rendu
   const calculer = React.useCallback(() => {
     const el = ref.current; if (!el) return;
     const r = el.getBoundingClientRect(); const h = window.innerHeight || 800;
-    let a = Math.floor(-r.top / g.pas) - DEBORD, b = Math.ceil((h - r.top) / g.pas) + DEBORD;
+    // (1er janv.) Texte agrandi ou densité : la page est zoomée, `r` est en pixels d'ÉCRAN et `pas` en pixels de page. Sans cette échelle,
+    // la liste montait les mauvaises rangées et finissait presque VIDE en bas (262 annonces, « Très grand » : une seule visible).
+    const e = hauteur > 0 && r.height > 0 ? r.height / hauteur : 1;
+    let a = Math.floor(-r.top / e / g.pas) - DEBORD, b = Math.ceil((h - r.top) / e / g.pas) + DEBORD;
     a = Math.max(0, Math.min(a, rangees - 1)); b = Math.max(a, Math.min(b, rangees - 1));
     setFenetre((f) => (f.a === a && f.b === b ? f : { a, b }));
-  }, [g.pas, rangees]);
+  }, [g.pas, rangees, hauteur]);
   React.useLayoutEffect(() => { calculer(); }, [calculer, n]);
   React.useEffect(() => {
     let image = 0;

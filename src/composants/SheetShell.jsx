@@ -32,9 +32,10 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { IconeComposant } from './icones.jsx';
 import { tr } from '../i18n/index.js';
+import { gesteFeuille, sortieFeuille } from './gesteFeuille.js';   // (1er janv.) glisser depuis le contenu, sortie qui glisse
 
 const EASE_FEUILLE = 'cubic-bezier(.32,.72,0,1)';   // la courbe des tiroirs d'iOS
-const DUREE_ENTREE = 320;
+const DUREE_ENTREE = 280;   // (1er janv.) 200 à 300 ms, comme la feuille native
 
 let _idTitre = 0;
 
@@ -75,6 +76,11 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
   // enfant le prend avant les effets).
   const [focusAvant] = React.useState(() => { try { return typeof document !== 'undefined' ? document.activeElement : null; } catch (_) { return null; } });
   React.useEffect(() => () => { refMonte.current = false; }, []);
+  // (1er janv., v20-iphone) Le contenu en haut, on tire vers le bas : la feuille suit et se ferme, comme sur iPhone. Et quelle que soit la
+  // fermeture (croix, bouton, retour), elle GLISSE vers le bas au lieu de disparaître d'un coup (une image d'elle : `onClose` n'attend rien).
+  const refCadre = React.useRef(null);
+  React.useEffect(() => gesteFeuille(refFeuille.current, { fermer: () => { const f = refFermer.current; if (f) f(); }, permis: () => !refBloque.current && !refGeste.current }), []);
+  React.useLayoutEffect(() => { const c = refCadre.current, f = refFeuille.current, v = refVoile.current; return () => { if (!refMonte.current || !(c && c.isConnected)) return; sortieFeuille(c, f, v); }; }, []);
   const [idTitre] = React.useState(() => 'vrm-fs-titre-' + (++_idTitre));
   const avecCroix = croix != null ? !!croix : titre != null;
 
@@ -215,7 +221,7 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
     const v = a && b && b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0;   // px/ms, positif = vers le bas
     const projete = g.y + (v * 0.998) / (1 - 0.998);             // la projection d'Apple (déc. 0,998)
     const aBouge = Math.abs(g.y - g.y0) >= 6;                     // un simple toucher ne décide rien
-    const part = !refBloque.current && aBouge && g.y > 0 && (projete > h * 0.5 || v > 0.6);
+    const part = !refBloque.current && aBouge && g.y > 0 && (projete > h * 0.5 || g.y > Math.min(h * 0.35, 220) || v > 0.6);
     el.setAttribute('data-feuille-geste', part ? 'part' : 'revient');
     if (!aBouge) { if (g.y !== 0) animer(g.y, 0, 300, EASE_FEUILLE); return; }
     if (part) {
@@ -242,7 +248,7 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
 
   const cls = `vrm-fs${lumineuse ? ' vrm-fs-lumineuse' : ''}${className ? ' ' + className : ''}`;
   const contenu = (
-    <div className="vrm-fs-cadre" data-feuille-cadre="" style={{ zIndex: zVu }}>
+    <div ref={refCadre} className="vrm-fs-cadre" data-feuille-cadre="" style={{ zIndex: zVu }}>
       <div ref={refVoile} className="vrm-fs-voile" data-feuille-voile="" onClick={() => { if (refBloque.current) return; const f = refFermer.current; if (f) f(); }} aria-hidden="true"/>
       {FermeAuRetour ? <FermeAuRetour fermer={onClose}/> : null}
       <div ref={refFeuille} className={cls} role="dialog" aria-modal="true" tabIndex={-1}

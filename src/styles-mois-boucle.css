@@ -45,6 +45,7 @@
   background-position: calc(100% - 17px) 19px, calc(100% - 12px) 19px !important; background-size: 5px 5px, 5px 5px !important; background-repeat: no-repeat !important;
   max-width: 100% !important;
 }
+@media (max-width: 1023px) { :root:root body .vrm-mb .vrm-mb-mois, :root:root body .vrm-cm .vrm-cm-mois { font-size: 16px !important; } }   /* sous 16 px, Safari zoome sur la page au toucher */
 :root:root body .vrm-mb .vrm-mb-mois:focus-visible, :root:root body .vrm-cm .vrm-cm-mois:focus-visible, :root:root body .vrm-mb .vrm-mb-porte:focus-visible { outline: 3px solid var(--mb-accent) !important; outline-offset: 2px !important; }
 
 :root:root body .vrm-mb .vrm-mb-etat { display: flex !important; flex-direction: column !important; gap: 4px !important; }
