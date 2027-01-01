@@ -586,15 +586,20 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const vendus = ev.vendus;
   // (1er janv., v20-stock) Deux articles PRÉSENTS sous un N°, jugés ici par la règle unique (`conflitsDeNumeros`) sur ce que le Stock
   // vient de lire — sans attendre qu'Annonces ait tourné sur cet appareil. Un même article en ligne deux fois (photo exacte, §5) : dispensé.
+  // (1er janv.) `enCours` : ce qu'il juge se lit encore — « pas vérifiés » n'est dit qu'une fois la lecture finie (ou au bout de 20 s) ; dit pendant,
+  // la ligne poussait le Stock de 68 px puis repartait (banc reperes-fixes, retour).
+  const [lectureLongue, setLectureLongue] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setLectureLongue(true), 20000); return () => clearTimeout(t); }, []);
   const doublonsLus = React.useMemo(() => {
     const lectures = lecture && Array.isArray(lecture.vinted) ? lecture.vinted : null, ventes = coqueVentes.ventes;
-    if (!lectures) return { cles: [], complet: false };
+    const enCours = !lectureLongue && (!lectures || !comptesLus || preuvesStock === undefined || (!Array.isArray(ventes) && !(Array.isArray(coqueVentes.ko) && coqueVentes.ko.length)));
+    if (!lectures) return { cles: [], complet: false, enCours };
     const porteurs = porteursDuStock({ lectures, fiches: numeros, preuves: preuvesStock, ventes, cle: cleNum, aExpedier: aExpedierVente, annulee: (o) => classifyOrderStatus(String((o && o.status) || '')) === 'cancelled' });
     const memes = enLigneDeuxFois({ vinted: lectures, fiches: numeros, clePhoto: photoKey, cle: cleNum, memes: pairesFusionnees(load(CLE_FUSIONS, {}) || {}) }).vinted.map((g) => (g.annonces || []).map((a) => String(a.id)));
-    return { cles: conflitsDeNumeros(porteurs, memes).map((c) => cleNum(c.numero)),
+    return { enCours, cles: conflitsDeNumeros(porteurs, memes).map((c) => cleNum(c.numero)),
       complet: !!comptesLus && porteursComplets({ lectures, nComptes: (accounts || []).filter((a) => a && a.vinted_user_id != null).length, preuves: preuvesStock, ventes, ko: coqueVentes.ko }) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lecture, numeros, preuvesStock, coqueVentes.ventes, coqueVentes.ko, comptesLus, cleComptesStock]);
+  }, [lecture, numeros, preuvesStock, coqueVentes.ventes, coqueVentes.ko, comptesLus, cleComptesStock, lectureLongue]);
   // (29 déc., revue Stock n° 2) `null` = la lecture des preuves a RATÉ : « pas su », jamais « lu ». Le repli `vrm_stock_vendus` est une
   // clé de l'appareil, sans fraîcheur (le défaut du 19 déc.) : « À ranger » dit « — » plutôt que proposer un article vendu.
   const preuvesLues = preuvesStock !== undefined && preuvesStock !== null;
@@ -748,7 +753,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   for (const k of doublonsLus.cles) if (k) doublonsStock.add(k);
   // (29 déc., revue Stock n° 3) Le seul rouge (deux articles sous un N°) vient de la publication d'Annonces (`vrm_num_doublons`, clé de
   // l'APPAREIL). Absente ou relue il y a plus de 24 h ⇒ « doublons pas vérifiés », DIT — jamais un ensemble vide présenté comme « aucun ».
-  const doublonsVerifies = doublonsLus.complet || doublonsPublicationFraiche(dblSigStock);
+  const doublonsVerifies = doublonsLus.complet || doublonsPublicationFraiche(dblSigStock) ? true : doublonsLus.enCours ? null : false;
   // « À ranger » : les annonces actuelles SANS case (et les paires remises à la main).
   // (13 nov., point 29) « Retour du 2 oct. — à vérifier et remettre en ligne » : la date LUE, sinon rien.
   const libelleRetour = (a) => { const t = Date.parse((a && a.date) || ''); const d = isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : ''; return d ? tr('stock.retourDu', { date: d }) : tr('stock.retourSansDate'); };   // (29 déc., revue Stock n° 24) traduit
