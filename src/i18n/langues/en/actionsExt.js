@@ -30,7 +30,7 @@ export default {
   "actionsExt.paliers": "Step negotiation: set up in the extension",
   "actionsExt.favoris.titre": "Messages to favourites",
   "actionsExt.favoris.pied": "Choosing, writing and sending happen in the extension panel, on vinted.fr.",
-  "actionsExt.favoris.auto": "Automatic favourites mode",
+  "actionsExt.favoris.auto": "Automatic sending settings",
   "prixPartout.appliquerEbay": "Apply on eBay",
   "actionsExt.autoRangee": "Automations · in the extension",
   "actionsExt.autoRangeeIci": "Automations",

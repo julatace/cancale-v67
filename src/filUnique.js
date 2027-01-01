@@ -140,6 +140,14 @@ export function ordreARepondre(fils) {
   avec.sort((a, b) => attenteARepondre(a) - attenteARepondre(b) || String(a.cle).localeCompare(String(b.cle)));
   return [...avec, ...sans];
 }
+// (1er janv. 2027) LE COMPTE D'UN FIL. Dans l'espace d'UN site (`site`), celui de sa dernière conversation SUR CE SITE : un fil relié entre
+// Vinted et eBay n'y amène jamais un compte eBay. Vue commune (`site` vide) : la dernière conversation, comme avant.
+export function compteDuFil(f, site = '') {
+  const L = (f && f.convs) || [];
+  const ici = site ? L.filter((c) => c && c.plateforme === site) : null;
+  if (ici && ici.length) return ici.filter((c) => c.at != null).slice(-1)[0] || ici[ici.length - 1];
+  return (f && f.dernier) || L[L.length - 1] || {};
+}
 // Les identités de paire d'une conversation (vide ⇒ aucune).
 export const identitesPaire = (e) => [e.annonce && 'a:' + e.annonce, e.tx && 't:' + e.tx, e.num && 'n:' + e.num].filter(Boolean);
 // La clé d'un lien posé par lui : les deux conversations, dans l'ordre.

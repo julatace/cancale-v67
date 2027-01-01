@@ -60,6 +60,7 @@ import ecran_agent_favoris_14dec from './it/agentFavoris14dec.js';   // (14 déc
 import ecran_vendre_partout_17dec from './it/vendrePartout.js';   // (17 déc.) « Vendre partout, 1 fiche »
 import ecran_bilan_dimanche from './it/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './it/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
+import ecran_envoi_auto from './it/envoiAuto.js';   // (1er janv. 2027) l'envoi automatique aux favoris et son suivi
 import ecran_favoris_avance from './it/favorisAvance.js';   // (27 déc.) la barre des favoris automatiques
 import ecran_robot_journal from './it/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_automatismes_clairs from './it/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
@@ -3052,7 +3053,7 @@ export default {
   ...ecran_maSemaine17,
   ...ecran_republier_simple,
   ...ecran_retouche_photos,
-  ...ecran_robot_favoris_15dec, ...ecran_favoris_avance,
+  ...ecran_robot_favoris_15dec, ...ecran_favoris_avance, ...ecran_envoi_auto,
   ...ecran_robot_journal,
   ...ecran_ext_pratique,
   ...ecran_etats_erreur_17dec,

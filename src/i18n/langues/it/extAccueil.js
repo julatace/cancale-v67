@@ -21,6 +21,7 @@ export default {
   "rart.base": "Il database VRM non ha risposto: niente salvato",
   "rart.pourquoi": "Salvate per QUESTO annuncio (il suo numero), nel tuo account. La risposta automatica le usa per prime, parola per parola; se l’acquirente chiede altro, la conversazione resta a te. Il pannello dell’estensione te le propone nella conversazione di questo articolo.",
   "lotg.titre": "Lotti da proporre",
+  "lotg.aime": {"one": "{n} articolo tra i preferiti", "other": "{n} articoli tra i preferiti"},
   "lotg.n": { one: "{n} articolo", other: "{n} articoli" },
   "lotg.suite": { one: "e un altro articolo ({n})", other: "e altri {n} articoli" },
   "lotg.sous": "{n} articoli · {prix} invece di {somme}",

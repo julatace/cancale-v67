@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Aggiungere un account: basta aprirlo', 'Vinted con l’estensione, eBay con l’accesso ufficiale.'],
     de: ['Konto hinzufügen: einfach öffnen', 'Vinted mit der Erweiterung, eBay mit offizieller Anmeldung.'],
   },
+  'favoris-envoi-auto': {
+    en: ['Favourites: turn on automatic sending here', 'And follow each message: waiting, sent, replied, failed.'],
+    es: ['Favoritos: activa aquí el envío automático', 'Y sigue cada mensaje: en espera, enviado, respondido, fallido.'],
+    it: ['Preferiti: attiva qui l’invio automatico', 'E segui ogni messaggio: in attesa, inviato, risposto, fallito.'],
+    de: ['Favoriten: automatischen Versand hier einschalten', 'Und jede Nachricht verfolgen: wartend, gesendet, beantwortet, fehlgeschlagen.'],
+  },
   'extension-en-clair': {
     en: ['The extension: everything at a glance', 'Which browser, which account, and what you can do.'],
     es: ['La extensión: todo de un vistazo', 'En qué navegador, qué cuenta y qué puedes hacer.'],
@@ -67,10 +73,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Verkäufe: ein Paket in einer Zeile', 'Die Fotos überlappen sich, die Artikel ersetzen den Titel.'],
   },
   'lots-favoris-photos': {
-    en: ['Favourites: bundles with their photos', 'Each item on its line, the price and “Send” below.'],
-    es: ['Favoritos: los lotes con sus fotos', 'Cada artículo en su línea, el precio y «Enviar» debajo.'],
-    it: ['Preferiti: i lotti con le loro foto', 'Ogni articolo sulla sua riga, prezzo e «Invia» sotto.'],
-    de: ['Favoriten: Pakete mit ihren Fotos', 'Jeder Artikel in seiner Zeile, Preis und „Senden“ darunter.'],
+    en: ['Favourites: bundles with their photos', 'One card per person: photos, price, discount and “Send”.'],
+    es: ['Favoritos: los lotes con sus fotos', 'Una tarjeta por persona: fotos, precio, descuento y «Enviar».'],
+    it: ['Preferiti: i lotti con le loro foto', 'Una scheda per persona: foto, prezzo, sconto e «Invia».'],
+    de: ['Favoriten: Pakete mit ihren Fotos', 'Eine Karte pro Person: Fotos, Preis, Rabatt und „Senden“.'],
   },
   'scan-bordereaux-tous': {
     en: ['Scanner: Chronopost and Colissimo recognised', 'Even at an angle, even once the parcel has left.'],
