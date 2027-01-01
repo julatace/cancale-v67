@@ -4,9 +4,9 @@
 // contre un faux eBay (Trading) et une fausse base. Données inventées.
 //   node scripts/bancs/ebay-photo-route.cjs
 // On exige :
-//   1. une photo JPEG ⇒ UN appel UploadSiteHostedPictures, en multipart (la
+//   1. une photo JPEG ⇒ UN appel createImageFromFile (Media API), en multipart (la
 //      requête XML d'abord, puis les OCTETS exacts de la photo), et la route
-//      rend l'adresse i.ebayimg.com lue dans <FullURL> ;
+//      rend l'adresse i.ebayimg.com lue dans `imageUrl` ;
 //   2. des octets qui ne sont pas une image ⇒ 400, eBay n'est PAS appelé ;
 //   3. pas de photo, ou une photo trop lourde ⇒ 400, eBay pas appelé ;
 //   4. eBay refuse (Ack Failure) ⇒ ok:false avec SON message, jamais d'adresse ;
@@ -36,14 +36,25 @@ global.fetch = async (url, opts = {}) => {
     if (opts.method === 'POST') return new Response('', { status: 201 });
     return new Response(JSON.stringify([{ refresh_token: 'RT' }]), { status: 200 });
   }
+  // La Media API (spécification OpenAPI d'eBay, v1_beta) : 201 + { imageUrl, expirationDate, maxDimensionImageUrl } + Location.
+  if (u.startsWith('https://apim.ebay.com/commerce/media/v1_beta/image')) {
+    const js = (o, st, loc) => new Response(o == null ? '' : JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json', ...(loc ? { location: loc } : {}) } });
+    const adr = mode === 'ailleurs' ? 'https://exemple.test/photo.jpg' : 'https://i.ebayimg.com/00/s/MTYwMFgxMjAw/z/bancAAA/$_1.JPG?set_id=880000500F';
+    const img = { imageUrl: adr, expirationDate: '2027-02-01T00:00:00.000Z', maxDimensionImageUrl: adr };
+    if (opts.method !== 'POST') { appels.push({ nom: 'getImage', url: u }); return js(img, 200); }
+    appels.push({ nom: 'createImageFromFile', url: u, auth: h.Authorization || '', ct: h['Content-Type'] || '', corps: Buffer.isBuffer(opts.body) ? opts.body : Buffer.from(String(opts.body || '')) });
+    if (mode === 'refus') return js({ errors: [{ errorId: 190204, message: 'Image', longMessage: 'L\'image est trop petite (message inventé).' }] }, 400);
+    if (mode === 'droit') return js({ errors: [{ errorId: 1100, message: 'Access denied' }] }, 403);
+    const loc = 'https://apim.ebay.com/commerce/media/v1_beta/image/v1|banc|1'.replace(/\|/g, '%7C');
+    if (mode === 'vide') return js(null, 201, loc);
+    if (mode === 'location-ailleurs') return js(null, 201, 'https://exemple.test/commerce/media/v1_beta/image/1');
+    return js(img, 201, loc);
+  }
   if (u.includes('/ws/api.dll')) {
     const nom = h['X-EBAY-API-CALL-NAME'] || '';
     appels.push({ nom, ct: h['Content-Type'] || '', corps: Buffer.isBuffer(opts.body) ? opts.body : Buffer.from(String(opts.body || '')) });
-    if (nom === 'UploadSiteHostedPictures') {
-      if (mode === 'refus') return new Response('<?xml version="1.0"?><UploadSiteHostedPicturesResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack><Errors><ShortMessage>Image</ShortMessage><LongMessage>L\'image est trop petite (message inventé).</LongMessage><SeverityCode>Error</SeverityCode><ErrorClassification>RequestError</ErrorClassification></Errors></UploadSiteHostedPicturesResponse>', { status: 200 });
-      const adr = mode === 'ailleurs' ? 'https://exemple.test/photo.jpg' : 'https://i.ebayimg.com/00/s/MTYwMFgxMjAw/z/bancAAA/$_1.JPG?set_id=880000500F';
-      return new Response(`<?xml version="1.0"?><UploadSiteHostedPicturesResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><SiteHostedPictureDetails><PictureName>VRM</PictureName><PictureSet>Supersize</PictureSet><FullURL>${adr}</FullURL></SiteHostedPictureDetails></UploadSiteHostedPicturesResponse>`, { status: 200 });
-    }
+    // (1er janv. 2027) eBay a ARRÊTÉ cet appel le 30 septembre 2026 : il ne rend plus jamais une adresse.
+    if (nom === 'UploadSiteHostedPictures') return new Response('<?xml version="1.0"?><r xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Failure</Ack><Errors><LongMessage>This API call has been decommissioned.</LongMessage></Errors></r>', { status: 200 });
     if (/^AddFixedPriceItem/.test(nom)) return new Response('<?xml version="1.0"?><r xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><ItemID>110555000222</ItemID></r>', { status: 200 });
     return new Response('<?xml version="1.0"?><r xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></r>', { status: 200 });
   }
@@ -59,16 +70,26 @@ async function verifier(fRoute, fPur) {
   try { mod = await import('file://' + fRoute + '?t=' + Math.random()); } catch (e) { dit(false, 'api/ebay.js se charge', String((e && e.message) || e).slice(0, 160)); }
   try { P = await import('file://' + fPur + '?t=' + Math.random()); } catch (e) { dit(false, 'src/photosEbayAjout.js se charge', String((e && e.message) || e).slice(0, 160)); }
   const handler = (body) => { const res = faireRes(); return mod.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer eyJh.banc-proprio.sig' }, body }, res).then(() => res); };
-  const nUpload = () => appels.filter((a) => a.nom === 'UploadSiteHostedPictures').length;
+  const nUpload = () => appels.filter((a) => a.nom === 'createImageFromFile').length;
 
   await essaie('1', async () => {
     mode = 'ok'; appels.length = 0;
     const r = await handler({ action: 'photo', image: JPEG.toString('base64') });
-    const a = appels.find((x) => x.nom === 'UploadSiteHostedPictures');
-    dit(r.code === 200 && r.corps && r.corps.ok === true && /^https:\/\/i\.ebayimg\.com\//.test(r.corps.url || ''), '1. une photo JPEG ⇒ l\'adresse i.ebayimg.com lue dans <FullURL>', `HTTP ${r.code} ${r.corps && (r.corps.url || r.corps.error)}`);
-    dit(nUpload() === 1 && /^multipart\/form-data; boundary=/.test(a && a.ct), '   UN appel UploadSiteHostedPictures, en multipart', a ? a.ct : 'aucun');
-    const c = a ? a.corps : Buffer.alloc(0), iX = c.indexOf('<UploadSiteHostedPicturesRequest'), iO = c.indexOf(JPEG);
-    dit(iX > 0 && iO > iX, '   la requête XML d\'abord, puis les octets EXACTS de la photo', `xml@${iX} octets@${iO}`);
+    const a = appels.find((x) => x.nom === 'createImageFromFile');
+    dit(r.code === 200 && r.corps && r.corps.ok === true && /^https:\/\/i\.ebayimg\.com\//.test(r.corps.url || ''), '1. une photo JPEG ⇒ l\'adresse i.ebayimg.com lue dans `imageUrl`', `HTTP ${r.code} ${r.corps && (r.corps.url || r.corps.error)}`);
+    dit(nUpload() === 1 && /^multipart\/form-data; boundary=/.test(a && a.ct), '   UN appel createImageFromFile (Media API), en multipart', a ? a.ct : 'aucun');
+    const c = a ? a.corps : Buffer.alloc(0), iX = c.indexOf('name="image"'), iO = c.indexOf(JPEG);
+    dit(iX > 0 && iO > iX && c.indexOf('image/jpeg') > 0 && c.indexOf('<?xml') < 0, '   la partie `image`, puis les octets EXACTS de la photo', `partie@${iX} octets@${iO}`);
+    dit(!!a && /^Bearer AT$/.test(a.auth) && !appels.some((x) => x.nom === 'UploadSiteHostedPictures'), '   avec le jeton du compte, et jamais l\'appel qu\'eBay a arrêté', a ? a.auth : 'aucun');
+    mode = 'vide'; appels.length = 0;
+    const r2 = await handler({ action: 'photo', image: JPEG.toString('base64') });
+    dit(r2.code === 200 && /^https:\/\/i\.ebayimg\.com\//.test((r2.corps && r2.corps.url) || '') && appels.filter((x) => x.nom === 'getImage').length === 1, '1b. une réponse sans corps ⇒ la photo relue par son n° (Location), une fois', `HTTP ${r2.code}`);
+    mode = 'location-ailleurs'; appels.length = 0;
+    const r3 = await handler({ action: 'photo', image: JPEG.toString('base64') });
+    dit(r3.code >= 400 && r3.corps && r3.corps.ok === false && !appels.some((x) => x.nom === 'getImage'), '1c. un Location hors d\'eBay n\'est jamais suivi', `HTTP ${r3.code}`);
+    mode = 'droit'; appels.length = 0;
+    const r4 = await handler({ action: 'photo', image: JPEG.toString('base64') });
+    dit(r4.code === 403 && r4.corps && r4.corps.reason === 'scope' && /Reconnecte/.test(r4.corps.error || ''), '1d. un droit refusé ⇒ le geste « Reconnecte ton compte eBay »', `HTTP ${r4.code}`);
   });
   await essaie('2', async () => {
     appels.length = 0;
@@ -120,7 +141,9 @@ async function verifier(fRoute, fPur) {
 const MUTATIONS = {
   'pas-une-image': ['api/_lib/ebay-photo.js', "  if (!estUneImage(buf)) return { err:", "  if (false) return { err:"],
   'adresse-ailleurs': ['api/_lib/ebay-photo.js', '  return URL_PHOTO_EBAY.test(u) ? u : \'\';', '  return u;'],
-  'xml-apres': ['api/_lib/ebay-photo.js', 'return Buffer.concat([Buffer.from(avant, \'utf8\'), octets, Buffer.from(apres, \'utf8\')]);', 'return Buffer.concat([Buffer.from(avant.split(\'<?xml\')[0], \'utf8\'), octets, Buffer.from(apres, \'utf8\')]);'],
+  'ancien-appel': ['api/_lib/ebay-photo.js', "https://apim.ebay.com/commerce/media/v1_beta/image';", "https://api.ebay.com/ws/api.dll';"],
+  'location-partout': ['api/_lib/ebay-photo.js', "/^https:\\/\\/apim\\.ebay\\.com\\/commerce", "/^https:\\/\\/[^/]+\\/commerce"],
+  'droit-tu': ['api/_lib/ebay-photo.js', "if (r.status === 401 || r.status === 403) return", "if (false) return"],
   'agent-publie': ['api/ebay.js', "    if (action === 'publish' && b.agent === true) {", "    if (action === 'publish' && b.agent === 'jamais') {"],
   'places-12': ['src/photosEbayAjout.js', 'PHOTOS_AJOUT_MAX - ajoutees', 'PHOTOS_AJOUT_MAX + 99 - ajoutees'],
   'places-24': ['src/photosEbayAjout.js', 'PHOTOS_EBAY_MAX - total', '99 - total'],
