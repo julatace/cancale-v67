@@ -150,7 +150,6 @@ function PastilleNeuf() {
     const off = ecouterNeuf((x) => {
       const maintenant = Date.now();
       if (maintenant - dernier < SILENCE_MS) return;
-      dernier = maintenant;
       const h = heureVu(x); if (!h || ileCouvreLeHaut()) return;
       // L'en-tête d'Aujourd'hui dit déjà l'heure (src/aujourdhui/TeteDroite.jsx) : l'île se tait là, comme la pastille d'avant.
       try { const r = document.documentElement; if (r.hasAttribute('data-tete-lu') || r.hasAttribute('data-sb-eventail')) return; } catch (_) {}
@@ -170,6 +169,9 @@ function PastilleNeuf() {
       // (14 déc., simplifier 2 — « un seul état discret, jamais les deux ») Une ligne d'état de lecture se voit (« Favoris en cours de
       // lecture · Pourquoi ») : « Mis à jour à 13:36 » la contredirait à côté. L'île se tait ; les données se rafraîchissent quand même.
       try { if ([...document.querySelectorAll('[data-etat-lecture]')].some((e) => e.getClientRects().length)) return; } catch (_) {}
+      // (31 déc.) La minute de silence part de l'île MONTRÉE : avant, un « neuf » arrivé pendant qu'une ligne « en cours de lecture » la taisait
+      // faisait taire aussi le suivant, lecture finie (elle ne se voyait que sur un écran sur huit, par chance).
+      dernier = maintenant;
       montrerIle({ cle: 'temps-reel-neuf', sorte: 'info', compact: true, icone: 'check', t1: trj('coque.misAJour', { h }), duree: AFFICHAGE_MS - 200, attrs: { 'data-temps-reel-neuf': String(x) } });
     });
     return () => { off(); };
