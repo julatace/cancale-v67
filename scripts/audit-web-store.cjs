@@ -172,7 +172,7 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
     dit(page !== null && disque === page, 'H SOUMETTRE.md = ce que scripts/soumettre-web-store.cjs fabrique des fiches (aucun texte recopié à la main)', err || (disque === null ? 'fichier absent' : ''));
     dit(page !== null && !/ABSENTE/.test(page), 'H chaque image nommée dans SOUMETTRE.md existe');
     const fiches = Object.fromEntries(['fr', 'en', 'es', 'it', 'de'].map((l) => [l, fs.readFileSync(path.join(RACINE, 'docs', 'web-store', `fiche-${l}.md`), 'utf8')]));
-    const mDesc = (() => { try { return S.fabriquer({ fiches: { ...fiches, fr: fiches.fr.replace('VRM est l', 'VRM était l') } }) !== disque; } catch (_) { return true; } })();
+    const mDesc = (() => { try { return S.fabriquer({ fiches: { ...fiches, fr: fiches.fr.replace('VRM aide les', 'VRM aidait les') } }) !== disque; } catch (_) { return true; } })();
     dit(mDesc, 'H mutation « description française changée sans refaire SOUMETTRE.md » ⇒ la vérification rougit');
     const mObj = (() => { try { S.fabriquer({ fiches: { ...fiches, en: fiches.en.replace('<!-- objectif -->', '') } }); return false; } catch (_) { return true; } })();
     dit(mObj, 'H mutation « objectif unique absent de la fiche anglaise » ⇒ la fabrication refuse');

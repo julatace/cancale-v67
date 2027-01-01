@@ -464,6 +464,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **1er janv. · Panneau vérifié** · `2027-01-01-extension.md`
+- **1er janv. · Fiche Chrome Web Store refaite (images, textes, pas à pas)** · `2027-01-01-boutique.md` · geste : suivre `docs/web-store/SOUMETTRE.md`
 - **31 déc. nuit · 5.823.3** : série de republication coupée ⇒ reprend seule, au même article et à la même étape ; VRM recharge SON onglet de travail (jamais le sien, aucun onglet Vinted ouvert à froid) ; « Tout arrêter » tient (`2026-12-31-republication-tient.md`) ; ⚠️ une étiquette n'imprime JAMAIS un N° pas sûr (ni sans attendre les N°) : elle attend puis demande (`src/impression/lecturesTampon.js`, `audit-tampon-attend`) ; seuils et dates 2027.
 - **31 déc. 20 h · 5.823.2 EN LIGNE (PR #2439)** ; une copie d'écran est celle d'UN site (`src/copieSite.js`) ; ses demandes du soir et leur état : `2026-12-31-demandes-soir.md`.
 - **31 déc. · Montée en douceur des comptes neufs RETIRÉE (Julien : « même pour les nouveaux »)** : SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`) ; restent réserve 5, prudence 20/h, captcha, 403/429 ; « démarrer doucement » éteint par défaut · audits `plafond-dit`, `discretion`, `robot-limites` ; détail : `historique-divers.md`, fin.
