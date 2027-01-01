@@ -1,3 +1,4 @@
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // (1er janv. 2027) l'écran des vendeurs
 require('./_porte-banc.cjs');
 // Build réel, comptes fictifs : aucune connexion ni écriture de production.
 const assert = require('node:assert/strict');
@@ -14,34 +15,29 @@ const TB = require('./tous-boutons.cjs');
         await pg.goto(`http://localhost:${TB.PORT}/?tab=${tab}`,{waitUntil:'domcontentloaded'});
         await TB.attendreCoque(pg);
         if(process.env.BUREAU_MUTATION==='fil-etroit') await pg.addStyleTag({content:'html body .vrm-message-workspace{grid-template-columns:300px minmax(0,1fr) 280px!important}html body .vrm-message-workspace>.vrm-msg-fiche{display:flex!important}'});
+        if(process.env.BUREAU_MUTATION==='journee-etroite') await pg.addStyleTag({content:'html body .vrm-main [data-v3-journee]{max-width:700px!important}'});
+        if(process.env.BUREAU_MUTATION==='geste-sur-chiffre') await pg.addStyleTag({content:'html body .vrm-main [data-v2-geste-jour]{position:relative!important;left:-700px!important}'});
         await pg.waitForTimeout(450);
         const box = await pg.evaluate(() => {
           const main=document.querySelector('.vrm-main');
-          const day=document.querySelector('.vrm-day-layout');
           const rect=s=>{const r=document.querySelector(s)?.getBoundingClientRect();return r?{left:r.left,right:r.right,top:r.top,width:r.width}:null};
-          return {overflow:document.documentElement.scrollWidth>innerWidth+1,main:main?.getBoundingClientRect().width,day:day?.getBoundingClientRect().width,hero:rect('.vrm-fu-tete'),tasks:rect('.vrm-fu-afaire'),chat:rect('.vrm-chat-column'),fiche:rect('.vrm-msg-fiche'),recherche:rect('.vrm-barre-recherche'),filtres:rect('.vrm-barre-haut-droite')};
+          return {overflow:document.documentElement.scrollWidth>innerWidth+1,main:main?.getBoundingClientRect().width,chat:rect('.vrm-chat-column'),fiche:rect('.vrm-msg-fiche'),recherche:rect('.vrm-barre-recherche'),filtres:rect('.vrm-barre-haut-droite')};
         });
         assert.equal(box.overflow,false,`${width} ${tab} : pas de défilement horizontal de page`);
-        // (16 nov., parcours-vert) La maquette ordinateur validée (15 nov., studio-journee.css §10) tient Ma journée dans
-        // 1 180 px, centrée : au-delà, la règle est « toute la largeur de la maquette, au milieu » (avant : 1 300 px).
+        // (1er janv. 2027) « Aujourd'hui » n'a plus `.vrm-day-layout` ni ses trois colonnes (16 nov.) : depuis décembre, l'écran est le
+        // chiffre à gauche, LE geste du jour à droite, puis le graphe, l'argent et les dernières ventes sur toute la largeur. Les règles
+        // jugées sont les mêmes : la largeur du bureau sert, le geste est à côté du résumé sans chevauchement, tout se voit en haut.
         if(tab==='journee' && width>=1024) {
-          const centre=await pg.evaluate(()=>{const e=document.querySelector('.vrm-main'),m=e?.getBoundingClientRect(),d=document.querySelector('.vrm-day-layout')?.getBoundingClientRect();if(!m||!d)return 999;const cs=getComputedStyle(e);return Math.abs((d.left-m.left-parseFloat(cs.paddingLeft))-(m.right-parseFloat(cs.paddingRight)-d.right));});
-          assert.ok(box.day>=Math.min(box.main*.85,1180)-1&&(box.day>box.main-100||centre<24),`${width} : la journée utilise la largeur du bureau (${Math.round(box.day)} sur ${Math.round(box.main)}, écart au centre ${Math.round(centre)})`);
-        }
-        if(tab==='journee' && width>=1280) {
-          // (16 nov., parcours-vert) Ma journée à l'ordinateur (15 nov., 8e7b78080, maquette validée) : la tête est une
-          // bande de titre sur toute la largeur, puis TROIS colonnes (`data-sj-col` c1 le chiffre du jour et le mois ·
-          // c2 À envoyer… · c3 À retirer, Messages, À faire). Les règles jugées restent : les gestes à côté du résumé,
-          // sans chevauchement, et visibles en haut (sous la tête, dans le premier écran).
-          const col=await pg.evaluate(()=>['c1','c2','c3'].map(c=>{const r=document.querySelector(`[data-sj-col="${c}"]`)?.getBoundingClientRect();return r?{left:r.left,right:r.right,top:r.top}:null}));
-          assert.ok(col.every(Boolean),`${width} : les trois colonnes de Ma journée sont rendues`);
-          assert.ok(col[0].right<=col[1].left+1&&col[1].right<=col[2].left+1,`${width} : tâches à côté du résumé, sans chevauchement`);
-          if(!(col[0].top<475) && process.env.BANC_CAPTURES) await pg.screenshot({path:require('path').join(process.env.BANC_CAPTURES,`bureau-${width}-journee.png`)}).catch(()=>{});
-          // (24 déc.) « Créer une nouvelle annonce » (23 déc., Julien : « je vois pas où est l'endroit pour publier ») est une ligne
-          // posée AU-DESSUS des colonnes : sa hauteur rendue (+ ses marges) s'ajoute au plafond, rien d'autre.
-          const creer=await pg.evaluate(()=>{const e=document.querySelector('.vrm-main .n-creer-ligne');if(!e)return 0;const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return r.height?r.height+parseFloat(cs.marginBottom||'0')+parseFloat(cs.marginTop||'0'):0;});
-          assert.ok(Math.abs(col[1].top-col[0].top)<35&&Math.abs(col[2].top-col[0].top)<35&&col[0].top-(box.hero.top)<120+creer&&col[0].top<475,`${width} : actions visibles en haut (${JSON.stringify({col,hero:box.hero})})`);
-          if(box.tasks) assert.ok(box.tasks.left>=col[2].left-1,`${width} : « À faire » dans la colonne des gestes`);
+          const j=await pg.waitForFunction(()=>{const q=s=>{const e=[...document.querySelectorAll('.vrm-main '+s)].find(x=>x.getClientRects().length);if(!e)return null;const r=e.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width}};
+            const o={page:q('[data-v3-journee]'),chiffre:q('[data-v2-chiffres]'),gros:q('[data-v4-gros]'),geste:q('[data-v2-geste-jour]'),graphe:q('[data-v4-courbe]'),argent:q('[data-v2-bloc-attente]'),photos:q('[data-v2-dernieres]')};return Object.values(o).every(Boolean)?o:null;},null,{timeout:15000}).then(h=>h.jsonValue(),()=>null);
+          if(process.env.BANC_CAPTURES) await pg.screenshot({path:require('path').join(process.env.BANC_CAPTURES,`bureau-${width}-journee.png`)}).catch(()=>{});
+          assert.ok(j,`${width} : le chiffre, le geste du jour, le graphe, l'argent et les dernières ventes sont rendus`);
+          const g=j.page.left-(await pg.evaluate(()=>document.querySelector('.vrm-main').getBoundingClientRect().left)),d=width-j.page.right;
+          assert.ok(j.page.width>=box.main*.85&&Math.abs(g-d)<=24,`${width} : la journée utilise la largeur du bureau (${Math.round(j.page.width)} sur ${Math.round(box.main)}, marges ${Math.round(g)} et ${Math.round(d)})`);
+          assert.ok(j.graphe.width>=j.page.width-2&&j.photos.width>=j.page.width-2,`${width} : le graphe et les dernières ventes prennent toute la largeur`);
+          assert.ok(j.chiffre.right<=j.geste.left+1&&j.geste.right<=j.page.right+1,`${width} : le geste à côté du chiffre, sans chevauchement (${JSON.stringify(j)})`);
+          assert.ok(Math.abs(j.geste.top-j.chiffre.top)<35&&j.gros.bottom<475&&j.geste.bottom<475,`${width} : le chiffre et le geste se voient en haut (${JSON.stringify(j)})`);
+          assert.ok(j.chiffre.bottom<=j.graphe.top+1&&j.graphe.bottom<=j.argent.top+1&&j.argent.bottom<=j.photos.top+1,`${width} : les blocs se suivent, aucun sur un autre`);
         }
         if(tab==='messages' && width>=1024 && box.chat) {
           assert.ok(box.chat.width>=400,`${width} : le fil garde une largeur lisible`);
