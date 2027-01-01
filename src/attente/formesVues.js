@@ -32,10 +32,12 @@ export function lireFormeVue(tab) {
   // (28 déc., v18-defauts — banc reperes-fixes, Ventes « retour ») Les rangées qui commencent JUSTE sous le bas de l'écran sont notées aussi :
   // la forme d'attente en dessine jusqu'à ~760 px du haut, et une rangée devinée au pas des précédentes tombait 35 px trop haut quand un
   // en-tête de groupe (« En route ») la précédait. Des nombres de pixels seulement, comme avant.
-  const vus = (s) => [...main.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).filter((r) => r.height > 4 && r.top < innerHeight + 200);
-  const r = vus(sel).slice(0, 7).map((b) => [Math.round(b.top / k - haut), Math.round(b.height / k)]).filter(([y, h]) => y >= 0 && h > 20 && h < 600);
+  // (1er janv. 2027) On s'ARRÊTE à la première rangée trop basse, et à `max` rangées : mesurer TOUTES les conversations de Messages forçait la mise en
+  // page des groupes que le navigateur n'avait pas dessinés (`content-visibility`) — 680 ms (×4), souvent sous le toucher suivant.
+  const vus = (s, max) => { const L = []; for (const e of main.querySelectorAll(s)) { if (L.length >= max) break; const b = e.getBoundingClientRect(); if (!(b.height > 4) || !(b.width > 0)) continue; if (b.top >= innerHeight + 200) break; L.push(b); } return L; };
+  const r = vus(sel, 7).map((b) => [Math.round(b.top / k - haut), Math.round(b.height / k)]).filter(([y, h]) => y >= 0 && h > 20 && h < 600);
   if (!r.length) return null;
-  const l = vus('.n-v4-lab').map((b) => Math.round(b.top / k - haut)).filter((y) => y >= 0).slice(0, 3);
+  const l = vus('.n-v4-lab', 12).map((b) => Math.round(b.top / k - haut)).filter((y) => y >= 0).slice(0, 3);
   return { r, l };
 }
 export function noterFormeVue(tab, stockage = (typeof localStorage !== 'undefined' ? localStorage : null)) {

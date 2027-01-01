@@ -26,7 +26,7 @@ import { motsVendeur } from '../profilVendeur.js';
 import { BarreHautSlot, AUTH, C, Icon, PhotoVinted, Bouton, SUPABASE_URL, lireBaseRelue, lireProfilsVestiaire, load, save, onCloudReady, cleNum, urlPhotoVc, appelEbay, corpsCompteEbay, lireComptesEbay, lireEbayTous, numEbayLu, askConfirm, verifierMessageAvantEnvoi, useCompteVcOuvert } from '../App.jsx';
 import { LigneConv, CadreFil, TeteFil, BulleConv, PiedSansEnvoi } from './PiecesEcrans.jsx';   // (28 déc., decoupe) sorties d'App.jsx, chargées avec cet écran
 import { risquesMessage, phraseRisqueMessage } from '../messageSur.js';
-import { tr } from '../i18n/index.js';
+import { tr, langueCourante } from '../i18n/index.js';
 import { nomsAffiches } from '../plateformesVisibles.js';
 import { Vide } from '../natif/Vide.jsx';
 import { useGesteRienLu } from '../rienLu.js';   // (27 déc., v18) aucun message lu : LE geste (ouvrir Vinted, ou brancher l'extension)
@@ -355,7 +355,8 @@ function MessagesPasLus() {
     action={g.cle === 'ebay' ? null : <BoutonNatif variante="teinte" onClick={g.faire} attrs={{ 'data-fils-vide-geste': g.cle }}>{tr(g.cle === 'ouvrir' ? 'v4.vide.rienLu.ouvrir' : 'v4.vide.rienLu.brancher')}</BoutonNatif>}/>;
 }
 
-export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null, site = '', masquees = 0, vientDeMasquer = false, onAnnulerMasquer = null, onRemettre = null }) {
+const FilsTousVue = React.memo(function FilsTousVue({ vintedGarde, sigVinted, vintedOuvert, ouvrirVinted, fermerVinted, rendreVinted, lireVinted, compteOnglet = '', pairesLues = true, onFavoris = null, site = '', masquees = 0, vientDeMasquer = false, onAnnulerMasquer = null, onRemettre = null }) {
+  const vinted = vintedGarde;
   const baseKOFils = useBaseKO();   // (17 déc., etats-erreur #2176 — audit F4) « pas pu lire » se tait sous le bloc de panne
   React.useEffect(() => { chargerCssConversationV4(); }, []);   // (10 déc.) la feuille d'une conversation, demandée d'avance
   const autres = useAutresSites();
@@ -375,13 +376,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // (14 nov., refonte — AJOUT 2) Les fils se regroupent UNE fois par lecture (et par lien posé), pas à
   // chaque lettre tapée dans la recherche : à 1 000 conversations, c'était le coût de chaque frappe.
   // Même règle (src/filUnique.js), mêmes entrées : seul le moment du calcul change.
-  // La signature des conversations Vinted (la liste peut être complétée SUR PLACE — sa paire arrive après) :
-  // le regroupement se refait dès qu'une conversation, son aperçu ou sa paire change.
-  const sigVinted = Array.isArray(vinted) ? vinted.map((x) => { const c = x.c || {}; let p = ''; try { p = JSON.stringify(x.paire || null); } catch (_) {} const u = c.opposite_user || {}; return [c.id, c.updated_at, c.unread, c.description, u.id, u.login, u.photo && u.photo.url, Array.isArray(c.item_photos) && c.item_photos[0] ? c.item_photos[0].url : '', c._acc && c._acc.vinted_user_id, x.compte, x.offre ? x.offre.prix : '', x.attend ? 1 : 0, x.deMoi === true ? 1 : 0, p, x.dernier ? JSON.stringify(x.dernier) : '', c.titre].join("§"); }).join('¶') : String(vinted);
-  // (28 déc., lot fluidite) Messages refaisait la liste de ses conversations Vinted à CHAQUE rendu (un tableau neuf, mêmes
-  // conversations) : le regroupement repartait à chaque rendu et à chaque visite. La liste d'avant est gardée tant que chaque
-  // conversation est la même (`stableListe`) ; le regroupement, tant que ses entrées sont les mêmes (`useMemoPartage`).
-  const vintedGarde = stableListe(gardeFils('vinted'), vinted);
+  // Le regroupement est gardé tant que ses entrées sont les mêmes (`useMemoPartage`) ; la liste stable et sa signature : `FilsTous`, plus bas.
   const { parCle, fils, propositions } = useMemoPartage(gardeFils('groupes'), () => {
     const parCle = new Map();
     const entrees = [];
@@ -636,7 +631,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     // (28 déc., vitesse-ventes) Au téléphone (< 1000 px) les volets n'ont pas de hauteur posée : rien n'est mesuré ni surveillé. Avant, chaque
     // pose d'un bloc dans l'écran relançait le calage, qui lisait `innerWidth` (une mise en page forcée de tout l'écran) pour… retirer une
     // variable absente : 1,7 à 4,4 s de processeur (×4) à la 1re visite de Messages. La largeur est lue au montage et à chaque redimension.
-    let large = window.innerWidth >= 1000;
+    // (1er janv.) Par la requête de média : `innerWidth` lu ici, au montage, forçait la mise en page de toutes les rangées (370 ms, ×4).
+    const lireLarge = () => { try { return window.matchMedia('(min-width: 1000px)').matches; } catch (_) { return window.innerWidth >= 1000; } };
+    let large = lireLarge();
     const brancher = (el, m) => {
       if (m === main && el === surEl) return;
       if (ro) ro.disconnect(); if (mo) mo.disconnect(); ro = null; mo = null; main = m; surEl = el;
@@ -692,7 +689,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
       });
     }
     caler();
-    const redim = () => { large = window.innerWidth >= 1000; caler(); };
+    const redim = () => { large = lireLarge(); caler(); };
     window.addEventListener('resize', redim);
     const tard = [500, 1500, 4000].map((ms) => setTimeout(caler, ms));
     return () => { cancelAnimationFrame(raf); cancelAnimationFrame(raf2); tard.forEach(clearTimeout); window.removeEventListener('resize', redim); if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
@@ -914,4 +911,26 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
       </Feuille> : null}
     </div>
   );
+});
+
+// ⚠️ (1er janv. 2027, toucher Ventes pendant que Messages se rouvre) L'ÉCRAN DES CONVERSATIONS NE SUIT PLUS CHAQUE RENDU DE LA COQUE. L'écran qui
+// l'héberge se redessine à chaque lecture finie (une dizaine de fois à l'ouverture) et lui passait des fonctions neuves : TOUTES les
+// rangées étaient refaites à chaque fois (mesuré, 390 ×4 : 250 à 380 ms par passage), devant le toucher qui attendait.
+// Il ne se redessine que si ce qu'il montre a changé :
+//   · la liste (`stableListe`, mêmes conversations ⇒ même liste) ET sa signature (une conversation peut être complétée SUR PLACE, sa paire arrive après) ;
+//   · une conversation Vinted OUVERTE est dessinée par l'hôte (`rendreVinted` lit SON état) : tant qu'elle l'est, chaque rendu passe, comme avant ;
+//   · la langue, et la minute qui passe (7 jours, « à répondre » lisent l'heure).
+// Les gestes appellent toujours la DERNIÈRE fonction de l'hôte (`hote.current`), jamais celle d'un rendu passé.
+export function FilsTous(props) {
+  const { vinted, vintedOuvert } = props;
+  const hote = React.useRef(props);
+  React.useLayoutEffect(() => { hote.current = props; });
+  const gestes = React.useMemo(() => Object.fromEntries(['ouvrirVinted', 'fermerVinted', 'rendreVinted', 'lireVinted', 'onFavoris', 'onAnnulerMasquer', 'onRemettre']
+    .map((k) => [k, (...a) => { const f = hote.current[k]; return typeof f === 'function' ? f(...a) : undefined; }])), []);
+  // La signature des conversations Vinted : le regroupement se refait dès qu'une conversation, son aperçu ou sa paire change.
+  const sigVinted = Array.isArray(vinted) ? vinted.map((x) => { const c = x.c || {}; let p = ''; try { p = JSON.stringify(x.paire || null); } catch (_) {} const u = c.opposite_user || {}; return [c.id, c.updated_at, c.unread, c.description, u.id, u.login, u.photo && u.photo.url, Array.isArray(c.item_photos) && c.item_photos[0] ? c.item_photos[0].url : '', c._acc && c._acc.vinted_user_id, x.compte, x.offre ? x.offre.prix : '', x.attend ? 1 : 0, x.deMoi === true ? 1 : 0, p, x.dernier ? JSON.stringify(x.dernier) : '', c.titre].join("§"); }).join('¶') : String(vinted);
+  const vintedGarde = stableListe(gardeFils('vinted'), vinted);
+  const siPose = (k) => (props[k] ? gestes[k] : null);
+  return <FilsTousVue {...props} {...gestes} vinted={undefined} vintedGarde={vintedGarde} sigVinted={sigVinted} onFavoris={siPose('onFavoris')} onAnnulerMasquer={siPose('onAnnulerMasquer')} onRemettre={siPose('onRemettre')}
+    rendreVinted={vintedOuvert ? props.rendreVinted : gestes.rendreVinted} langue={langueCourante()} minute={Math.floor(Date.now() / 60000)}/>;
 }
