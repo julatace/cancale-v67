@@ -28,13 +28,13 @@ La PR #2437 (`claude/v18-iphone-30dec`) est bien dans `v19-pub` (ancêtre vérif
 **durée égale** (`src/achats/depensesPeriodes.js`) : hier à la même heure, la semaine passée au même jour, le mois passé au même jour. Un prix manquant : « 2 sans prix », pas d'écart ;
 lecture en cours : « pas tout lu ». Au toucher : la phrase entière, jour par jour, par compte. Même règle et même source que « Dépensé » ailleurs.
 
-## 4. Le graphique d'Aujourd'hui (rien d'autre n'a changé sur l'écran, hauteur comprise : 133 px)
-`src/natif/GrapheSemaine.jsx` + `graphe-semaine.css`, et **eux seuls** : le dessin n° 2 des trois montrés à Julien (1er janv., posé avant son choix). Les jets d'avant (barres fines, courbe, silhouette,
-côte à côte) sont retirés. Passer au n° 1 ou au n° 3 = réécrire `DessinSemaine`, les mêmes entrées (la semaine passée y arrive déjà : `avant`, `avecAvant`).
-- Une colonne pleine par jour (36 px, rayon 13, sa piste) ; le montant arrondi dedans, au-dessus si elle est courte ; « 12,5k » dès 10 000 €. Aujourd'hui en lumière ; à venir : la piste seule ;
-  0 € lu : un trait et « 0 » ; pas lu : « — ». Au toucher : « mardi 29 · 37,50 € · 212 € la semaine passée », au centime, toujours entière.
-- La semaine vient de `joursSemaine` (lundi → dimanche) : à cheval sur deux années elle garde ses jours de décembre, et la somme des colonnes est le grand chiffre.
-- « € » est dans le texte sans être dessiné : sans lui, le mode présentation laissait les montants lisibles. Banc : `scripts/bancs/graphe-semaine.cjs`.
+## 4. Le graphique d'Aujourd'hui (1er janv. 2027 : le dessin CHOISI par Julien)
+« J'aime bien celui de gauche avec le graphique. Je te demande juste un graphique simple. » Refusés avant lui, retirés : barres fines, courbe, silhouette, côte à côte, colonnes pleines (« Moche »).
+Ne pas y revenir. `src/natif/GrapheSemaine.jsx` + `graphe-semaine.css`, et eux seuls :
+- UNE ligne de 3 px, de bord à bord, le total depuis lundi ; sa fin est le grand chiffre, au centime. Un voile, un point à aujourd'hui, « +96 € aujourd'hui » à côté, sept jours. Rien d'autre.
+- Lundi : un départ court. Semaine à 0 : plate et basse, sans montant. Un jour pas lu : la ligne s'arrête avant lui. Au toucher, le point glisse : « mardi 29 · 37,50 € ».
+- Le libellé ne sort pas de l'écran et ne touche pas la ligne (`placeLibelle`, jugé par l'audit sur 4 largeurs et 8 semaines). 133 px comme avant ; 16 px sous les jours, pris au-dessus du bouton.
+- `joursSemaine` ne lit plus la semaine passée (le dessin ne la montre plus). Banc : `scripts/bancs/graphe-semaine.cjs`.
 
 ## 5. Argent (deux captures)
 - Le rond « 71 % » sur le « € » : le montant ne rétrécit plus, le rond passe dessous. Même famille corrigée : « Modifier » coupé et « Tu en es à » en colonne à 320 px.

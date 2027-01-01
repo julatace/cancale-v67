@@ -155,7 +155,7 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
         const cx = (e) => { const q = e.getBoundingClientRect(); return Math.round((q.left + q.width / 2) * 10) / 10; };
         const jours = [...fig.querySelectorAll('[data-v4-jour]')].map(cx), pts = [...fig.querySelectorAll('[data-v4-point]')];
         const px = pts.map(cx), etats = pts.map((e) => e.getAttribute('data-v4-point-etat'));
-        const der = fig.querySelector('[data-v4-dernier]'), bout = der ? cx(der) : null;   // (31 déc.) des colonnes : le bout du tracé = la dernière colonne
+        const der = fig.querySelector('[data-v4-dernier] > i'), bout = der ? cx(der) : null;   // (1er janv.) une ligne : son bout porte le point
         let dernierLu = -1; etats.forEach((e, i) => { if (e === 'lu') dernierLu = i; });
         const ca = document.querySelector('[data-v4-journee] [data-v4-ind-cle="ca"]');
         // un jour à venir n'a pas de point (aujourdhui-finitions F7c) : 7 points le dimanche, 4 le jeudi
