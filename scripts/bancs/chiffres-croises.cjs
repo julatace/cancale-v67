@@ -429,7 +429,9 @@ const attendrePublie=(pg)=>pg.waitForFunction(()=>{ try{ const v=JSON.parse(loca
     const FICHES={ ann7:{ numero:'7', buyPrice:'25', title:'Samba inventée' }, ann12:{ numero:'12', buyPrice:'30', title:'Air Max inventée' }, ann9:{ numero:'9', buyPrice:'18', title:'XT-6 inventée' } };
     const venteLbc={ txId:'L1', itemId:'501', isSeller:true, price:6000, stepStatus:'done', dateVente:iso(ceMois(1,14)), title:'Samba inventée' };
     const cmdEbay=(orderId,sku,titre,frais)=>({ orderId, orderPaymentStatus:'PAID', creationDate:iso(ceMois(1,15)), pricingSummary:{ total:{ value:'86.50', currency:'EUR' } }, paymentSummary:{ totalDueSeller:{ value:'80.00', currency:'EUR' } }, lineItems:[{ sku, legacyItemId:'9'+orderId.replace(/\D/g,''), title:titre }], ...(frais!=null?{ totalMarketplaceFee:{ value:String(frais), currency:'EUR' } }:{}) });
-    const lignesE=(cmds)=>({ lbc_ventes:{ ventes:{ L1:venteLbc } }, lbc_listings:{ items:{ '501':{ id:'501', subject:'Samba inventée', customRef:'VRM-7' } } }, ebay_orders:{ orders:cmds } });
+    // (1er janv., f5173fcf52) Une annonce eBay VENDUE garde sa date de publication (`ebay_marques.depuis`, n° d'annonce → ms, posée par la
+    // synchro) : sans elle, son SKU ne prouve aucun N°, donc aucun prix d'achat. `sansDate` joue ce cas (E3b).
+    const lignesE=(cmds,sansDate)=>({ ...(sansDate?{}:{ ebay_marques:{ marques:{}, depuis:Object.fromEntries(cmds.map(c=>[String(c.lineItems[0].legacyItemId), ceMois(1,8).getTime()-3*864e5])) } }), lbc_ventes:{ ventes:{ L1:venteLbc } }, lbc_listings:{ items:{ '501':{ id:'501', subject:'Samba inventée', customRef:'VRM-7' } } }, ebay_orders:{ orders:cmds } });
     const vintedBrut=verseesCeMois().reduce((t,x)=>t+cents(x[2])-cents(OV3[x[1]].buyPrice),0);
     const vintedFrais=verseesCeMois().reduce((t,x)=>t+cents(OV3[x[1]].fees||0),0);
     await essaie('E3',async()=>{
@@ -447,6 +449,25 @@ const attendrePublie=(pg)=>pg.waitForFunction(()=>{ try{ const v=JSON.parse(loca
       dit(/Leboncoin 1\/1/.test(c.couverture||'') && /eBay 1\/1/.test(c.couverture||'') && c.plateformes==='toutes','la couverture se dit par plateforme dans Comptabilité',`${c.couverture} · ${c.plateformes}`);
       const txt=await pg.evaluate(()=>{ const e=document.querySelector('[data-benef-etat]'); return e?e.innerText:''; });
       dit(!/Leboncoin et eBay n.ont pas de prix d.achat reliés/.test(txt),'la phrase « Leboncoin et eBay n’ont pas de prix d’achat reliés » a disparu');
+      dit(errs.length===0,'aucune erreur d’app',errs.join(' | ').slice(0,160));
+      await ctx.close();
+    });
+    await essaie('E3b',async()=>{
+      // La MÊME commande, date de publication jamais lue : comptée, sans prix d'achat, le manque NOMMÉ — jamais le prix de la fiche « 12 ».
+      const { ctx, pg, errs }=await page(b,{ main:{ vinted_sale_overrides:OV3, vinted_annonce_numeros:FICHES }, lignes:lignesE([cmdEbay('E1','VRM-12','Air Max inventée',9.6)],true) });
+      await publier(pg);
+      const c=await lireComptaBenef(pg);
+      dit(Number(c.n)===5 && Number(c.ncout)===4 && /eBay 0\/1/.test(c.couverture||'') && c.net==='' && c.raison==='achats','eBay, date de publication inconnue : comptée sans prix d’achat, le net « — » (raison achats), jamais deviné',`${c.ncout}/${c.n} · ${c.couverture} · net ${c.net} · ${c.raison}`);
+      dit(errs.length===0,'aucune erreur d’app',errs.join(' | ').slice(0,160));
+      await ctx.close();
+    });
+    // … et un LIEN posé (publiée par VRM ou « Relier ») n'a besoin d'aucune date : le client garde son prix d'achat.
+    await essaie('E3c',async()=>{
+      const cmd=cmdEbay('330000000012','VRM-12','Air Max inventée',9.6);
+      const { ctx, pg, errs }=await page(b,{ main:{ vinted_sale_overrides:OV3, vinted_annonce_numeros:FICHES, vrm_ebay_liens:{ [cmd.lineItems[0].legacyItemId]:{ pairId:'ann12', numero:'12' } } }, lignes:lignesE([cmd],true) });
+      await publier(pg);
+      const c=await lireComptaBenef(pg);
+      dit(Number(c.n)===5 && Number(c.ncout)===5 && /eBay 1\/1/.test(c.couverture||''),'eBay publiée par VRM (lien posé), sans date ni remise à zéro : le prix d’achat de SA fiche est gardé',`${c.ncout}/${c.n} · ${c.couverture}`);
       dit(errs.length===0,'aucune erreur d’app',errs.join(' | ').slice(0,160));
       await ctx.close();
     });
