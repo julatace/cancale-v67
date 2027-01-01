@@ -2521,11 +2521,35 @@ async function compteRefuse(uid) { return (await choixCompte(uid)) === 'non'; }
 // la main garde la règle de la 5.191 (pas répondu ⇒ la capture continue). La porte est au bout de l'envoi aussi
 // (`sansLignesNonAccordees`) : un chemin qui l'oublierait n'envoie rien quand même.
 async function compteSansAccord(uid) { return PAQUET_BOUTIQUE === true && uid != null && (await choixCompte(uid)) !== 'oui'; }
+// Les lignes d'un compte Vinted (son n° est dans leur nom), et celles de CE navigateur qui nomment le compte de l'onglet
+// (« ce Chrome est allumé ») : les premières ne partent pas, les secondes partent sans lui.
+const LIGNE_DU_COMPTE = /^(?:harvest|photo_emprunte|photo_vrm|vinted_suivi|courbes_annonces|ext_dates|import_vinted|vrm_semaine|refus_vinted|repub_trace|journal_vrm)_(\d{1,20})(?:_|$)/;
+const LIGNE_DU_NAVIGATEUR = /^(?:relais_ext$|presence_|ext_appareil_|panel_diag_capture$)/;
+function sansComptes(v, uids, noms) {
+  const tait = (x) => uids.has(String(x)) || noms.has(String(x));
+  if (Array.isArray(v)) return v.filter((x) => !(x && typeof x === 'object' ? ['id', 'uid', 'c', 'compte'].some((k) => uids.has(String(x[k]))) : tait(x))).map((x) => sansComptes(x, uids, noms));
+  if (!v || typeof v !== 'object') return (typeof v === 'string' || typeof v === 'number') && tait(v) ? '' : v;
+  return Object.fromEntries(Object.entries(v).filter(([k]) => !k.split(':').some((m) => uids.has(m))).map(([k, x]) => [k, sansComptes(x, uids, noms)]));
+}
+async function comptesSansAccord() {   // ceux que ce Chrome connaît et qui n'ont pas dit oui, avec leur pseudo
+  const uids = new Set(), noms = new Set();
+  let l = {}; try { l = await chrome.storage.local.get([CHOIX_COMPTES, LOGINS_VUS, 'vrmLogins', 'vrmComptesVus']); } catch (_) {}
+  const carnets = [l[LOGINS_VUS] || {}, (l.vrmLogins && l.vrmLogins.map) || {}], ici = await avecDelai(compteConnecte(), 1500, null).catch(() => null);
+  for (const u of new Set([...Object.keys(l[CHOIX_COMPTES] || {}), ...Object.keys(l[LOGINS_VUS] || {}), ...Object.keys((l.vrmComptesVus || {}).vinted || {}), ...(ici ? [String(ici)] : [])])) {
+    if (!/^\d{1,20}$/.test(u) || !(await compteSansAccord(u))) continue;
+    uids.add(u); for (const m of carnets) { const n = m[u], nom = typeof n === 'string' ? n : n && (n.login || n.nom); if (nom) noms.add(String(nom)); }
+  }
+  return { uids, noms };
+}
 async function sansLignesNonAccordees(table, list) {
   if (PAQUET_BOUTIQUE !== true || (table !== 'app_data' && table !== 'vinted_accounts')) return list;
-  const vu = new Map(), garde = [];
+  const vu = new Map(), garde = []; let tus = null;
   for (const r of list) {
-    const u = table === 'vinted_accounts' ? r && r.vinted_user_id : (/^harvest_(\d{1,20})_/.exec(String((r && r.id) || '')) || [])[1];
+    const u = table === 'vinted_accounts' ? r && r.vinted_user_id : (LIGNE_DU_COMPTE.exec(String((r && r.id) || '')) || [])[1];
+    if (u == null && table === 'app_data' && LIGNE_DU_NAVIGATEUR.test(String((r && r.id) || ''))) {
+      tus = tus || await comptesSansAccord();
+      garde.push(tus.uids.size ? Object.assign({}, r, { data: sansComptes(r.data, tus.uids, tus.noms) }) : r); continue;
+    }
     if (u == null) { garde.push(r); continue; }
     if (!vu.has(String(u))) vu.set(String(u), await compteSansAccord(u));
     if (!vu.get(String(u))) garde.push(r);

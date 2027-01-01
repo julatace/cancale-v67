@@ -72,7 +72,8 @@ async function ouvrir(i, { lang = 'fr-FR', viewport = { width: 1400, height: 900
     photo: async (nom) => { if (CAPT) { fs.mkdirSync(CAPT, { recursive: true }); await t.pg.screenshot({ path: path.join(CAPT, nom + '.png') }).catch(() => {}); } },
     vinted: async (c = '/') => { await t.pg.bringToFront(); await t.pg.goto('https://www.vinted.fr' + c, { waitUntil: 'domcontentloaded' }); },
     // Ce que VRM a reçu de VINTED : lignes de capture et comptes (jamais les réglages ni les relevés de fonctionnement).
-    recu: () => [...M.lignes('app_data').filter((r) => /^(harvest_|lbc_|label_)/.test(r.id)).map((r) => r.id), ...M.lignes('vinted_accounts').map((r) => 'compte ' + r.vinted_user_id + (r.access_token ? ' + JETON' : ''))],
+    // Toute ligne de capture, et toute ligne QUELCONQUE qui porte son n° de compte, son pseudo ou une de ses annonces.
+    recu: () => [...M.lignes('app_data').filter((r) => /^(harvest_|lbc_|label_)/.test(r.id) || /\b111\b|_111(_|$)|vendeur_a|9101000|7001001|7002001|Cortez|Samba/.test(r.id + ' ' + JSON.stringify(r.data || ''))).map((r) => r.id), ...M.lignes('vinted_accounts').map((r) => 'compte ' + r.vinted_user_id + (r.access_token ? ' + JETON' : ''))],
     fermer: async () => { await ctx.close().catch(() => {}); await M.fermer(); } };
   if (connecteVrm) await connecterVrm(t);
   if (connecteVinted) await t.vinted('/banc/connexion?uid=111');
