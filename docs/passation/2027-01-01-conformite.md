@@ -21,6 +21,21 @@ recherche limitée à ce site, pas des pages entières. À relire une fois depui
 | Vérification anti-robot au premier « Mettre à jour » : le panneau parlait d'une « pause » | « Vinted demande une vérification » | banc `refus` P4c, rouge puis vert |
 | Page de confidentialité : ne disait ni l'accord d'avant collecte, ni le nom et l'adresse des acheteurs, et rangeait le masquage « vendue ailleurs » parmi les automatismes éteints alors qu'il est toujours actif | `public/legal/extension.html` | relu contre le code |
 
+## Deuxième passe (v20-extension 80129ae4 fusionnée)
+
+| défaut prouvé | correction | preuve |
+|---|---|---|
+| Le résumé du paquet nommait Leboncoin et Vestiaire, fermés | résumé de `claude/v19-livraison-3`, cinq langues | `audit-resume-plateformes` : 5 rouges puis 0 |
+| Dans le paquet de la boutique, 11 automatisations gardaient une rangée et un interrupteur alors que l'envoi y est coupé | ni rangée ni interrupteur ; une phrase dit pourquoi (Automatisations, Favoris, L'IA) ; ce qui marche garde le sien | banc `coupes` : 5 rouges puis 11 verts |
+| Icône 128 sans marge | 16 px transparents (16, 32, 48 inchangées), générateur aligné | `audit-logo-vrm` : rouge sur l'ancienne |
+| Question d'accord : un pavé, et « Rien n'est vendu » ambigu chez un vendeur | deux paragraphes, « Tes données ne sont jamais vendues », « tu peux changer d'avis quand tu veux » (« Délier » existe) | relu à l'image, banc `accord` 17 verts |
+
+**Où et pourquoi l'envoi est coupé** : `messageAutoPermis` (background.js:27), sur `PAQUET_BOUTIQUE` (:25). Relecture Web Store du
+29 décembre, règle « Spam » : pas de message envoyé pour l'utilisateur sans qu'il puisse confirmer le contenu et les destinataires. Écrit
+dans le code et dans `rapports-29-31dec/store-checklist-julien.md` (« À savoir ») ; **aucune décision de Julien mot pour mot trouvée**.
+Rien n'a changé dans l'envoi. L'envoi sur clic passe cette porte comme dans la source (`audit-boutique-messages` B7, mutation rouge).
+⚠️ Le « stock automatique » est coupé par ricochet (il vit dans `apresVenteTick`, :90931) alors que ce n'est pas un message : à décider.
+
 ## Chaque autorisation
 
 Toutes servent ; **aucune ajoutée, aucune retirée**. Lignes de `background.js` sauf mention.
