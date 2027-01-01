@@ -6870,7 +6870,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     box-shadow: 0 14px 34px -10px rgb(0 0 0 / .62), 0 0 0 .5px rgb(255 255 255 / .07);
     transition: width var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), height var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), margin-left var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), border-radius .45s ease, box-shadow .4s, opacity .18s linear, transform .3s ease; }
   .vrm-ile[data-phase="parti"] { opacity: 0; transform: scale(.85); }
-  .vrm-ile[data-place="logo"] { position: absolute; left: auto; margin-left: 0 !important; }
+  .vrm-ile[data-place="logo"] { position: absolute; top: auto; left: auto; margin-left: 0 !important; }
   .vrm-ile .vrm-ile-c { position: absolute; top: 0; left: 50%; width: var(--l, 300px); margin-left: calc(var(--l, 300px) / -2); box-sizing: border-box; display: flex; align-items: center; gap: 12px;
     min-height: 44px; padding: 12px 18px 12px 12px; opacity: 0; transform: scale(.9); filter: blur(3px); transition: opacity .12s, transform .2s, filter .12s; }
   .vrm-ile[data-place="logo"] .vrm-ile-c { left: 0; margin-left: 0; }

@@ -15661,7 +15661,8 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       { place: 'logo', css: Object.assign(gauche ? { left: t + 'px' } : { right: t + 'px' }, haut ? { top: '0px' } : { bottom: '0px' }) },
       { place: 'logo', css: haut ? { bottom: t + 'px' } : { top: t + 'px' } },
     ];
-    capteEl.style.transition = 'none';
+    // (v25) mesurée à sa VRAIE taille : sans « animation: none », l'île naît à 80 % et le bouton voisin passait pour libre.
+    capteEl.style.transition = 'none'; capteEl.style.animation = 'none';
     for (let i = 0; i < places.length; i++) {
       const p = places[i];
       for (const k of ['top', 'bottom', 'left', 'right']) capteEl.style.removeProperty(k);
@@ -15671,11 +15672,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       if (p.place === 'haut' && d.l > W - 16) continue;
       if (!couvreUnBouton(capteEl.getBoundingClientRect())) {
         capteEl.setAttribute('data-capte-place', String(i));
-        capteEl.removeAttribute('data-phase'); void capteEl.offsetWidth; capteEl.style.transition = ''; capteEl.style.visibility = '';
+        capteEl.removeAttribute('data-phase'); void capteEl.offsetWidth; capteEl.style.transition = ''; capteEl.style.animation = ''; capteEl.style.visibility = '';
         return true;
       }
     }
-    capteEl.removeAttribute('data-phase'); capteEl.style.transition = '';
+    capteEl.removeAttribute('data-phase'); capteEl.style.transition = ''; capteEl.style.animation = '';
     capteEl.hidden = true; capteEl.style.visibility = '';
     return false;
   }
