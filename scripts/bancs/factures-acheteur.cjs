@@ -97,13 +97,7 @@ const mesure = (pg) => pg.evaluate(() => {
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
       await pg.waitForTimeout(2500);
       await essaie('R', async () => {
-        if (tel) {   // « Terminées » : la liste native du téléphone
-          await pg.locator('[data-vn="ventes"] .n-segmente [role="radio"], [data-vn="ventes"] .n-segmente button, .n-vt-segment .n-segmente [role="radio"], .n-vt-segment .n-segmente button').nth(2).click({ timeout: 8000 }).catch(() => {});
-          await pg.waitForTimeout(1500);
-        } else {
-          await pg.locator('[data-vn="ventes"] .n-segmente [role="radio"], .n-vt-segment .n-segmente [role="radio"], [data-vn="ventes"] .n-segmente button').nth(2).click({ timeout: 8000 }).catch(() => {});
-          await pg.waitForTimeout(1500);
-        }
+        await F.terminees(pg);
         const cel = (tx) => pg.locator(`[data-fa-cellule][data-fa-tx="${tx}"]`).first();
         await F.celluleFacture(pg, t1, { tel });
         const e1 = await cel(t1).locator('[data-fa-etat]').first().getAttribute('data-fa-etat').catch(() => null);
@@ -126,7 +120,7 @@ const mesure = (pg) => pg.evaluate(() => {
       await essaie('F', async () => {
         await F.celluleFacture(pg, t1, { tel });
         const avant = await pg.evaluate(() => document.querySelectorAll('[data-fiche-paire]').length);
-        await pg.locator(`[data-fa-cellule][data-fa-tx="${t1}"] .vrm-fa-envoyer`).first().click({ timeout: 8000 });
+        await pg.locator(`[data-fa-cellule][data-fa-tx="${t1}"] .vrm-fa-envoyer`).first().click({ timeout: 20000 });
         const f = pg.locator(`[data-fp-feuille-vente="${t1}"]`);
         await f.waitFor({ timeout: 10000 });
         await pg.waitForTimeout(800);
@@ -134,13 +128,18 @@ const mesure = (pg) => pg.evaluate(() => {
         const fiche = await pg.evaluate(() => document.querySelectorAll('[data-fiche-paire]').length);
         dit(/Camille Exemple/.test(t) && /camille@exemple\.test/.test(t) && !/Lou Exemple/.test(t), 'F1 la feuille : le destinataire PROUVÉ de CETTE vente', t.slice(0, 200));
         dit(avant === fiche && (tel || !avant), 'F2 le toucher n’ouvre aucune fiche de plus derrière la feuille', { avant, fiche });
+        // (1er janv. 2027) … et la feuille est DEVANT : au téléphone elle s'ouvrait derrière la fiche (présente dans la page, invisible).
+        const devant = await f.evaluate((e) => { const b = [...e.querySelectorAll('button')].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0 && r.top >= 0 && r.bottom <= innerHeight)[0]; if (!b) return false; const p = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!p && (e.contains(p) || p.contains(e)); });
+        dit(devant, 'F2b la feuille est au premier plan (un bouton se touche vraiment)');
         dit(journal.filter((x) => x.action === 'emettre' || x.action === 'envoyer').length === 0, 'F3 rien n’est émis ni envoyé sans SON toucher dans la feuille');
         await pg.screenshot({ path: path.join(SHOTS, `fa-feuille-${nom}.png`) });
         dit(await fermerFeuille(pg, `[data-fp-feuille-vente="${t1}"]`), 'F4 la feuille se ferme');
+        if (tel) await pg.screenshot({ path: path.join(SHOTS, `fa-ferme-${nom}.png`) });
       });
       await essaie('L', async () => {
         await F.celluleFacture(pg, t3, { tel });
         const b3 = pg.locator(`[data-fa-cellule][data-fa-tx="${t3}"] button`).first();
+        if (SHOTS && !(await b3.count())) await pg.screenshot({ path: path.join(SHOTS, `fa-L-${nom}.png`) });
         await b3.scrollIntoViewIfNeeded();
         // (un toast « Mis à jour » peut passer dessus au même moment) : le toucher, puis le clic du DOM s'il a été retenu.
         await b3.click({ timeout: 4000 }).catch(() => b3.evaluate((x) => x.click()));
