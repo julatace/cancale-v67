@@ -43,6 +43,7 @@
 //     désormais seulement à un moment SÛR (`momentSur`) ; sinon (et pour un préchargement de fond),
 //     il attend que la page soit CACHÉE (invisible), et l'écran demandé dit « Mettre à jour VRM ».
 import { noterSuspens } from './journalSuspens.js';
+import { apresFeuilles } from './feuillesEnRoute.js';
 import { estSaisie } from './miseAJour.js';
 import React from 'react';
 
@@ -353,7 +354,7 @@ export function sansAppliquerStyle(fn) {
 export function lazySur(charger, options) {
   let module = null, encours = null, dejaRendu = false;
   const garder = (m) => { if (moduleValide(m)) module = m; noterSuspens('morceau-arrive', String(charger).slice(0, 90)); return m; };
-  const L = React.lazy(() => { if (!encours) { encours = chargerSur(charger, options).then(garder, (e) => { encours = null; throw e; }); try { encours.__vrmAttente = 'morceau ' + String(charger).slice(0, 90); } catch (_) {} } return encours; });
+  const L = React.lazy(() => { if (!encours) { encours = chargerSur(charger, options).then(apresFeuilles).then(garder, (e) => { encours = null; throw e; }); try { encours.__vrmAttente = 'morceau ' + String(charger).slice(0, 90); } catch (_) {} } return encours; });
   function MorceauSur(props) {
     // un morceau se rend pour la PREMIÈRE fois (un écran, une feuille, une carte qui apparaît) : les feuilles préchargées au
     // repos s'appliquent, avant la peinture. Toutes : une feuille peut servir à plusieurs morceaux, et Vite ne la repose pas.
