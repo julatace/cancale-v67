@@ -1,5 +1,5 @@
 /* Les lots à proposer (Favoris) — src/lotsGroupes/LotsGroupes.jsx. Photos et titres, puis le prix et « Envoyer » sur une ligne. */
-.lotg { margin: 20px var(--n-gouttiere, 16px) 8px; }
+.lotg { margin: 20px 0 8px; }
 .lotg .lotg-titre { margin: 0 0 4px; font: 600 17px/22px var(--n-police); color: var(--n-encre); }
 .lotg .lotg-raison { margin: 0; padding: 0 0 10px; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
 .lotg .lotg-bas { padding: 10px 0 0; }

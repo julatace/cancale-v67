@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'extension-en-clair': {
+    en: ['The extension: everything at a glance', 'Which browser, which account, and what you can do.'],
+    es: ['La extensión: todo de un vistazo', 'En qué navegador, qué cuenta y qué puedes hacer.'],
+    it: ['L’estensione: tutto a colpo d’occhio', 'In quale browser, quale account e cosa puoi fare.'],
+    de: ['Die Erweiterung: alles auf einen Blick', 'Welcher Browser, welches Konto und was du tun kannst.'],
+  },
+  'lots-favoris-photos': {
+    en: ['Favourites: bundles with their photos', 'Each item on its line, the price and “Send” below.'],
+    es: ['Favoritos: los lotes con sus fotos', 'Cada artículo en su línea, el precio y «Enviar» debajo.'],
+    it: ['Preferiti: i lotti con le loro foto', 'Ogni articolo sulla sua riga, prezzo e «Invia» sotto.'],
+    de: ['Favoriten: Pakete mit ihren Fotos', 'Jeder Artikel in seiner Zeile, Preis und „Senden“ darunter.'],
+  },
   'scan-bordereaux-tous': {
     en: ['Scanner: Chronopost and Colissimo recognised', 'Even at an angle, even once the parcel has left.'],
     es: ['Escáner: Chronopost y Colissimo reconocidos', 'Aunque esté torcido y el paquete ya haya salido.'],
