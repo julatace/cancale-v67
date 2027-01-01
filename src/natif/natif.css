@@ -234,6 +234,10 @@
   .n-segmente-choix[aria-checked="true"] { font: var(--n-t-second-fort); }
   .n-segmente-choix:active .n-segmente-libelle { opacity: .6; }
   .n-segmente-libelle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-segmente-n[data-n-seg-cale] { display: inline-grid !important; font-variant-numeric: tabular-nums !important; }
+  .n-segmente-n[data-n-seg-cale]::before { content: attr(data-n-seg-cale); visibility: hidden; grid-area: 1 / 1; }
+  .n-segmente-n[data-n-seg-cale] > span { grid-area: 1 / 1; }
+  .n-segmente-n[data-n-seg-place]::before { content: attr(data-n-seg-place); visibility: hidden; }
   .n-segmente-n { flex: 0 0 auto; font: var(--n-t-second); font-variant-numeric: tabular-nums; color: var(--n-encre); }
   .n-segmente[data-n-seg-attente] .n-segmente-choix > * { visibility: hidden; }   /* (8 déc.) les comptes pas encore sus : le rail tient la place */
   /* (22 nov., bugs-totale) Quatre choix ou plus au téléphone : des colonnes de 84–88 px. « En ligne 264 » y était coupé en

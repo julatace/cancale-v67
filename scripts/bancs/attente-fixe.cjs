@@ -91,8 +91,11 @@ function sonde() {
       const v1 = [...document.querySelectorAll(RANG)].filter((e) => dans(e) && !sq(e)).map(vu).filter(Boolean)[0];
       if (v1 && !defile) S.vrai = [Math.round(v1.top), Math.round(v1.height)];
     } catch (e) { S.erreur = String(e); }
-    requestAnimationFrame(tour);
+    // (1er janv.) La sonde mesure en DERNIER dans l'image : ce qui est PEINT. Redemandée d'ici, elle passait avant les recalages de l'écran (le rappel
+    // d'image d'`AttenteSuite`) et lisait une place que personne ne voit. Aucune image n'est sautée : le message arrive avant l'image suivante.
+    canal.port2.postMessage(0);
   };
+  const canal = new MessageChannel(); canal.port1.onmessage = () => requestAnimationFrame(tour);
   requestAnimationFrame(tour);
 }
 // Les segments d'un écran posé : tout choix du haut de la page, dans l'ordre.

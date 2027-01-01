@@ -339,7 +339,7 @@ function copierElague(src, coupe, marquer = null) {
     if (coupe(c)) {
       // (31 déc., v19) Un bloc CACHÉ (`display: none`) laisse son ombre, vide : des règles visent son frère (`.vrm-achats-pr ~ .av3-v4`,
       // 12 px au lieu de 28) — retiré, la copie d'Achats était 16 px plus basse que l'écran, qui remontait en prenant sa place.
-      if (c.localName !== 'img' && estCache(c)) { const o = c.cloneNode(false); o.removeAttribute('src'); o.setAttribute('style', 'display:none'); dst.appendChild(o); }
+      if (c.localName !== 'img' && estCache(c)) { const o = c.cloneNode(false); o.removeAttribute('src'); o.setAttribute('style', 'display:none !important');   /* (1er janv.) une règle d'écran en `!important` la rallumait : Messages, 8 px de trop */ dst.appendChild(o); }
       continue;
     }
     // `data-copie-vide` : la BOÎTE est gardée (rien ne bouge), pas son texte — une heure relative (« Mis à jour à l'instant »)
