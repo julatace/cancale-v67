@@ -978,7 +978,7 @@ import { kopsDansOffreApp } from '../abonnement/kopsOffre.js';
 import { FeuilleOffre } from '../abonnement/ProposerOffre.jsx';
 import { achatsReliesDansOffreApp, OFFRE_CIBLE_ACHATS } from '../abonnement/achatsReliesOffre.js';   // (26 déc., lot ro-relier) relier un achat : Pro et Elite
 import { BotsHorsOffre } from '../abonnement/BotsHorsOffre.jsx';
-import { useCalculsOuverts, useSommes, ChiffreFerme } from '../abonnement/ChiffreFerme.jsx';   // (23 déc.) Kops, Souk hors offre : visibles, menant à l'offre
+import { useSommesEtat, useSommes, ChiffreFerme } from '../abonnement/ChiffreFerme.jsx';   // (23 déc.) Kops, Souk hors offre : visibles, menant à l'offre
 import { abonnementPublie, suivreAbonnement } from '../abonnement/etatAbonnement.js';   // (3 déc., lot import-achats-csv)
 import { fusionAchatsImportes, ventilationImport, relaisOutilDeAchat, relaisAvecOutil } from '../importAchatsCsv.js';
 // (20 déc., suite-trains) La feuille « Importer un fichier » ne s'ouvre que sur SON toucher : chargée à la demande (son français part
@@ -9038,7 +9038,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // `kopsDansOffreApp` (src/abonnement/kopsOffre.js) sur la réponse du serveur ; hors offre ou pas lue, les achats seulement dans Kops
   // quittent la feuille « Relier » et c'est dit (`achatsPick.caches`, sa raison).
   const sommesC = useSommes(AUTH.user?.id || '') === 'oui';   // (1er janv.) une somme posée hors des écrans de calcul (valeur des annonces, URSSAF)
-  const calculsOuvertsC = useCalculsOuverts();   // (23 déc.) gratuit et 9,99 € : aucune somme ni analyse (src/abonnement/calculsOffre.js)
+  const calculsOuvertsC = useSommesEtat() === true;   // (23 déc.) gratuit et 9,99 € : aucune somme ni analyse (src/abonnement/calculsOffre.js)
   const [aboKops, setAboKops] = useState(() => abonnementPublie());
   useEffect(() => suivreAbonnement(setAboKops), []);
   const offreKops = useMemo(() => kopsDansOffreApp(aboKops), [aboKops]);

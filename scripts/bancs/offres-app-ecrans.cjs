@@ -4,6 +4,7 @@
 //    B  une base eBay (ventes, annonces, argent) : Starter eBay ne lit aucune somme, ouvre ses ventes et ses messages sans qu'on lui
 //       propose Pro, et « Clients » montre l'offre ; Pro eBay lit tout (rien de retiré à qui paie) ;
 //    V  une base Vinted : Gratuit et Pro Vinted — la valeur des annonces, les cartes, « Relier eBay » hors offre, les retours par modèle.
+//    M  le serveur ne répond pas, et le propriétaire : jamais « fermé » à qui paie.
 //  BANC_DIST=<build> (le build d'avant ⇒ rouge) · TAILLES=390,1512 · PARTIES=B,V · SHOTS=<dossier>
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -11,7 +12,7 @@ process.env.BANC_PORT = process.env.BANC_PORT || '5437';
 const path = require('path'), fs = require('fs'), os = require('os');
 const E = require('./_ebay-telephone-base.cjs');
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-offres-app'); fs.mkdirSync(SHOTS, { recursive: true });
-const PARTIES = (process.env.PARTIES || 'B,V').split(','), TAILLES = (process.env.TAILLES || '390,1512').split(',').map(Number);
+const PARTIES = (process.env.PARTIES || 'B,V,M').split(','), TAILLES = (process.env.TAILLES || '390,1512').split(',').map(Number);
 let ok = 0, ko = 0;
 const dit = (c, m, d = '') => { if (c) ok++; else ko++; console.log(`  ${c ? '✅' : '❌'} ${m}${c ? '' : ' — ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 500)}`); };
 const json = (r, o, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(o) });
@@ -124,6 +125,23 @@ const json = (r, o, status = 200) => r.fulfill({ status, contentType: 'applicati
         dit(erreurs.length === 0, `${T} : aucune erreur de page`, erreurs);
         await ctx.close();
       }
+    }
+    // M : LE SERVEUR MUET (l'offre ne se lit pas). Un Pro dont l'offre a été lue une fois garde ses chiffres ; sans offre gardée, « — ». Jamais un cadenas,
+    //     jamais « Inclus dans Pro ». Le propriétaire LU : tout est ouvert.
+    if (PARTIES.includes('M')) for (const W of TAILLES) for (const cas of ['proprietaire', 'muet', 'muet-apres-pro']) {
+      const o = await E.ouvrir(nav, { W, H: W < 600 ? 844 : 950, section: 'ventes' }), pg = o.pg; let muet = cas === 'muet';
+      await pg.addInitScript(([u]) => { try { localStorage.removeItem('vrm_acces_direct'); localStorage.setItem('vrm_session', JSON.stringify({ access_token: 'j', refresh_token: 'r', expires_at: Date.now() + 36e5, user: { id: u, email: 'v@exemple.test' } })); localStorage.setItem('vrm_mfa_plus_tard_' + u, String(Date.now())); localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 })); } catch (_) {} }, [EXD.UID_EXEMPLE]);
+      await pg.route('**/auth/v1/**', (r) => json(r, { access_token: 'j', refresh_token: 'r', expires_in: 3600, user: { id: EXD.UID_EXEMPLE, email: 'v@exemple.test' } }));
+      await pg.route(/mode=abonnement/, (r) => (muet ? json(r, { erreur: 'base-injoignable' }, 503) : json(r, cas === 'proprietaire' ? { ...abo('illimite'), proprietaire: true } : abo('pro', 'ebay'))));
+      if (cas === 'muet-apres-pro') { await aller(pg, '?tab=journee', 5000); muet = true; }
+      const faux = [];
+      for (const q of ['?tab=journee', '?tab=ventes', '?tab=annonces', '?tab=plat_ebay&section=ventes', '?tab=plat_ebay&section=argent']) {
+        await aller(pg, q, cas === 'muet' ? 13500 : 4500); await photo(pg, `M-${cas}-${W}-${q.replace(/\W+/g, '_')}`);
+        const f = await pg.evaluate(() => [...document.querySelectorAll('[data-calcul-ferme],[data-calcul-offre],[data-calculs-ferme],[data-ebg-sommes-fermees],[data-n="ferme"],[data-eif-total="ferme"],[data-rangee-verrou="calculs"],[data-retours-modeles="ferme"],[data-ens-v="ferme"]')].map((e) => e.outerHTML.slice(0, 90)));
+        if (f.length) faux.push(q + ' ⇒ ' + f[0]);
+      }
+      dit(faux.length === 0, `${{ proprietaire: 'Propriétaire', muet: 'Serveur muet, aucune offre gardée', 'muet-apres-pro': 'Serveur muet, Pro déjà lu' }[cas]} ${W} : aucun cadenas de somme nulle part`, faux);
+      await o.ctx.close();
     }
   } catch (e) { dit(false, 'le banc s’est arrêté', String(e && e.stack || e)); }
   await nav.close().catch(() => {}); E.srv.close();
