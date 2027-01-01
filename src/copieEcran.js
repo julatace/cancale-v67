@@ -208,7 +208,9 @@ const BALISES = new Set(['bdi', 'div', 'span', 'section', 'header', 'footer', 'm
 // L'`id` est GARDÉ (des feuilles le visent : `#vrm-achats-retirer-corps`, sans lui Achats se décalait de 16 px) : la copie est
 // posée APRÈS l'écran vrai caché dans l'attente (src/AttenteEcran.jsx), donc `getElementById` rend toujours l'écran vrai
 // dès qu'il est monté ; un `id` qui n'est pas un nom simple (`:r1:` de React) part.
-const ATTRS = new Set(['id', 'class', 'style', 'role', 'width', 'height', 'alt', 'title', 'src', 'srcset', 'sizes', 'loading', 'decoding', 'type', 'placeholder', 'value', 'checked', 'disabled', 'readonly',
+// (1er janv. 2027) `hidden` est GARDÉ : l'ombre d'un bloc caché (`copierElague`) le perdait, et la règle « les factures sont montrées ⇒ la page d'Argent se tait »
+// (`[data-argent-vue="factures"]:not([hidden])`, argent-v2.css) cachait toute la copie d'Argent à l'ordinateur : 0 px au lieu de l'écran.
+const ATTRS = new Set(['id', 'class', 'style', 'hidden', 'role', 'width', 'height', 'alt', 'title', 'src', 'srcset', 'sizes', 'loading', 'decoding', 'type', 'placeholder', 'value', 'checked', 'disabled', 'readonly',
   'colspan', 'rowspan', 'dir', 'lang', 'datetime', 'open', 'max', 'min', 'low', 'high', 'optimum',
   // SVG
   'viewbox', 'd', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'stroke-dashoffset', 'fill-rule', 'clip-rule', 'cx', 'cy', 'r', 'rx', 'ry',
