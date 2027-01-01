@@ -11410,15 +11410,15 @@ const vintedApiCall = async (account, endpoint, opts = {}) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...enTeteSession() },
       body: JSON.stringify({ uid: String(account.vinted_user_id || ''), host, endpoint }),
+      // (1er janv. 2027) Ce relais LIT Vinted ; il n'écrit en base que son frein, son bail et les jetons (api/vinted-proxy.js), jamais une ligne
+      // que l'app relit : sans cette déclaration, chaque appel faisait oublier TOUTES les lectures déjà faites.
+      vrmEcritLignes: ['vrm_frein_relais_', 'vinted_renouv_', 'vrm_pause_vinted_', 'ext_fork_frein'],
     });
     const json = await res.json();
     // Le serveur tient la réserve du COMPTE (tous appareils) : freiné ⇒ un échec dit.
     if (json && json.erreur === 'frein') return { ok: false, error: 'frein', frein: true };
     // Le proxy a du rafraichir le token expire : on persiste les nouveaux tokens.
     if (json && json.refreshed) await persistRefreshedTokens(account, json.refreshed);
-      // (1er janv. 2027) Ce relais LIT Vinted ; il n'écrit en base que son frein, son bail et les jetons (api/vinted-proxy.js), jamais une ligne
-      // que l'app relit : sans cette déclaration, chaque appel faisait oublier TOUTES les lectures déjà faites.
-      vrmEcritLignes: ['vrm_frein_relais_', 'vinted_renouv_', 'vrm_pause_vinted_', 'ext_fork_frein'],
     return json; // { status, ok, data, refreshed? }
   } catch (err) {
     return { ok: false, error: String(err) };
