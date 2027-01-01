@@ -1037,9 +1037,9 @@
 
 /* (1er janv. 2027) FENÊTRE ÉTROITE ou tablette debout (colonne ouverte, ≤ 1000 px) : les quatre carrés tenaient sur une ligne, « 212,00 € »
    sortait du sien, et les onglets passaient sous le choix du mois. Deux par deux (panneau.css) ; le mois et « ⋯ » passent à la ligne sous les onglets. */
-@layer vrm-ordi { @media (min-width: 744px) and (max-width: 1000px) {
+@layer vrm-ordi { @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { @media (max-width: 1000px) {
   html:root:root:root:root:root:root body .vrm-main:not(#ro):not(#rp) .n-v4a-barre { flex-wrap: wrap !important; row-gap: 8px !important; }
   html:root:root:root:root:root:root body .vrm-main:not(#ro):not(#rp) .n-v4a-barre > .n-v3-pilules { flex: 1 1 100% !important; }
   html:root:root:root:root:root:root body .vrm-main:not(#ro):not(#rp) .n-v4a-barre > :not(.n-v3-pilules) { margin-left: auto !important; }
   html:root:root:root:root:root:root body .vrm-main:not(#ro):not(#rp) .n-v4a-choix.is-q4 { top: 37px !important; }
-} }
+} } }
