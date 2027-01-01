@@ -11,7 +11,7 @@
 //   B  ensuite un achat nouveau et un colis qui arrive au point sont annoncés UNE fois, par identité, avec titre et photo ; montrés ⇒
 //      plus jamais (autre onglet, autre ouverture) ; pas montrés ⇒ rendus à la page suivante
 //   C  « en livraison vers le point relais », « livrée », « retirée », « annulée » ne sont pas une arrivée
-//   D  session expirée (401 sur ses listes, ou 401 ailleurs sans qu'aucune liste ne réponde) : dite une fois, rien d'effacé ; une route
+//   D  session expirée (401 à la lecture de ses listes) : dite une fois, rien d'effacé ; une route
 //      annexe qui refuse pendant que les listes répondent ne dit rien ; reconnecté ⇒ levée, et la lecture REPREND (le tour est rendu)
 //   E  un onglet laissé ouvert continue de transmettre après 2000 messages (le plafond est par heure)
 //   F  une écriture ratée ⇒ rien n'est annoncé ; réussie ensuite ⇒ annoncé alors
@@ -45,19 +45,18 @@ function page(dir, F, K0, { chemin = '/home', tab = 51 } = {}) {
   };
   const H = F.ctx.Date;   // l'horloge du fond : la même pour la page
   const loc = new URL('https://kops.gg' + chemin);
-  const minuteurs = [];
   const win = { location: loc, fetch: async (u) => { if (ferme) return new Promise(() => {}); return repondre(String(u)); },
     postMessage: (d) => { posts.push(JSON.parse(JSON.stringify(d))); for (const e of ecoutes) e.f({ source: e.monde === 'page' ? interne : win, data: d }); }, addEventListener: (t, f) => { if (t === 'message') ecoutes.push({ f, monde }); } };
   let monde = 'page', interne = null; win.window = win; win.self = win;
-  const vite = (f, ms) => { if (ms === 20000) { minuteurs.push(f); return minuteurs.length; } return setTimeout(() => { if (!ferme) f(); }, ms >= 60000 ? 2147483647 : 0); };
-  const ctx = vm.createContext(Object.assign(win, { URL, JSON, Object, Array, Set, Map, Math, Number, String, Promise, Date: H, RegExp, setTimeout: vite, clearTimeout: (x) => { if (Number.isInteger(x)) minuteurs[x - 1] = null; else clearTimeout(x); }, btoa, encodeURIComponent, decodeURIComponent, console: { log() {} } }));
+  const vite = (f, ms) => { return setTimeout(() => { if (!ferme) f(); }, ms >= 60000 ? 2147483647 : 0); };
+  const ctx = vm.createContext(Object.assign(win, { URL, JSON, Object, Array, Set, Map, Math, Number, String, Promise, Date: H, RegExp, setTimeout: vite, clearTimeout, btoa, encodeURIComponent, decodeURIComponent, console: { log() {} } }));
   vm.runInContext(fs.readFileSync(path.join(dir, 'tiers-forme.js'), 'utf8'), ctx); interne = vm.runInContext('window', ctx); monde = 'relais';
   const enVol = []; let recus = 0;
   const sender = { id: 'x', tab: { id: tab, url: loc.href }, frameId: 0, url: loc.href };
   const envoyer = (m, cb) => { recus++; const p = F.envoyer(JSON.parse(JSON.stringify(m)), sender).then((r) => { if (cb) cb(r); return r; }, () => { if (cb) cb(null); }); enVol.push(p); return p; };
   vm.runInContext(fs.readFileSync(path.join(dir, 'tiers-relais.js'), 'utf8'), vm.createContext({ window: win, chrome: { runtime: { id: 'x', lastError: null, sendMessage: envoyer } }, location: loc, JSON, Array, Number, String, Object, Date: H, console: { log() {} } }));
   const calme = async () => { let stable = 0, n = -1; for (let i = 0; i < 4000 && stable < 8; i++) { await attendre(2); await Promise.all(enVol.splice(0)); const l = win.__vrmTiersLecture(); if ((ferme || l.file === 0) && posts.length === n) stable++; else stable = 0; n = posts.length; } await Promise.all(enVol.splice(0)); await attendre(15); };
-  return { win, calme, envoyer, posts, tic20: () => minuteurs.splice(0).forEach((f) => f && f()), recus: () => recus };
+  return { win, calme, envoyer, posts, recus: () => recus };
 }
 async function fond(dir) {
   let decal = 0;
@@ -95,7 +94,7 @@ async function juger(ext, src) {
   await P.envoyer({ from: 'vrm-tiers', action: 'arrivees-vues', cles: a1.map((x) => x.k) });
   // ── B ──
   F.arrivees.length = 0; F.avancer(2 * 3600000);
-  KA.cmds = [cmd(9, { etat: 'Colis en route', titre: 'Banc achat neuf' }), ...KA.cmds.map((c) => (c.transaction_id === 9720000007 ? cmd(7, { etat: 'Le colis est disponible au point relais' }) : c.transaction_id === 9720000008 ? cmd(8, { etat: 'Colis en livraison vers le point relais' }) : c))];
+  KA.cmds = [cmd(9, { etat: 'Colis en route', titre: 'Banc achat neuf' }), ...KA.cmds.map((c) => (c.transaction_id === 9720000007 ? cmd(7, { etat: 'Le colis est disponible au point relais' }) : c.transaction_id === 9720000008 ? cmd(8, { etat: 'Arrivé à l’agence, en livraison vers le point relais' }) : c))];
   P = page(ext, F, KA, { tab: 52 }); await lireMoi(P); await P.calme();
   let b = annonces(F);
   const na = b.find((x) => x.sorte === 'achat'), co = b.find((x) => x.sorte === 'colis');
@@ -114,9 +113,9 @@ async function juger(ext, src) {
   const ach = F.lignes[L].achats; ok(/annul/i.test(JSON.stringify(ach[K(8)])) && /livr/i.test(JSON.stringify(ach[K(9)])), 'C · l’état annulé ou livré pas rangé', [ach[K(8)], ach[K(9)]]);
   // ── D ──
   const avantD = JSON.stringify(F.lignes[L].achats); F.arrivees.length = 0;
-  P = page(ext, F, KA); await lireMoi(P); await P.win.fetch('https://api.kops.gg/api/annexe'); await P.calme(); P.tic20(); await P.calme();
+  P = page(ext, F, KA); await lireMoi(P); await P.win.fetch('https://api.kops.gg/api/annexe'); await P.calme();
   ok(!(await local(F, 'vrmTiersDeco')) && !annonces(F).length, 'D · une route annexe refuse, les listes répondent : « session expirée » dit à tort', annonces(F));
-  KA.deconnecte = true; P = page(ext, F, KA); await P.win.fetch('https://api.kops.gg/api/moi'); await P.calme(); P.tic20(); await P.calme();
+  KA.deconnecte = true; P = page(ext, F, KA); await P.win.fetch('https://api.kops.gg/api/moi'); await P.calme();
   ok(!!(await local(F, 'vrmTiersDeco')), 'D · tout répond 401 : la session expirée n’est pas notée'); ok(annonces(F).filter((x) => x.sorte === 'deco').length === 1, 'D · la session expirée n’est pas dite (une fois)', annonces(F));
   await P.envoyer({ from: 'vrm-tiers', action: 'arrivees-vues', cles: annonces(F).map((x) => x.k) }); F.arrivees.length = 0;
   P = page(ext, F, KA); await P.win.fetch('https://api.kops.gg/api/buying/orders/scroll?limit=50'); await P.calme(); ok(!annonces(F).length, 'D · redite à chaque page', annonces(F));
@@ -150,8 +149,8 @@ const MUTATIONS = [
   ['« vers le point relais » = arrivé', 'background.js', '|en route|en livraison|vers le|achemin|transit/', '|en route/'],
   ['une arrivée jamais vue', 'background.js', "if (avant && tiersAuRelais(neuf) && !tiersAuRelais(avant)) montre('colis');", ''],
   ['annoncé sans écriture', 'background.js', 'if (r && r.ok && r.arrivees && r.arrivees.length) return', 'if (r && r.ok) return tiersArriveesPoser(OWNERX, outil.code, [], 1); if (0) return'],
-  ['le 401 tu', 'tiers-forme.js', 'if (statut !== 401) return;', 'return;'],
-  ['la route annexe suffit', 'tiers-forme.js', 'if (liste) direSession(); else if', 'direSession(); if (0); else if'],
+  ['le 401 tu', 'tiers-forme.js', 'if (rep && rep.status === 401) direSession();', ''],
+  ['n’importe quel 401 de la page suffit', 'tiers-forme.js', '              if (!r || !r.ok) return;\n', '              if (r && r.status === 401) direSession();\n              if (!r || !r.ok) return;\n'],
   ['la levée après le tour', 'background.js', "if (d && (d.code || 't3') === outil.code) { await chrome.storage.local.remove(TIERS_DECO);", "if (0) { await chrome.storage.local.remove(TIERS_DECO);"],
   ['le plafond à vie', 'tiers-relais.js', 'if (Date.now() - naDepuis >= 3600000) { na = 0; naDepuis = Date.now(); }', ''],
   ['la veille aveugle', 'tempsReel.js', "  [/^harvest_[0-9a-f-]{36}_(?:achats_tiers_t[134]|achats_liens)$/, 'achatstiers'],", ''],

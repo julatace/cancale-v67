@@ -80,7 +80,7 @@
     'ar_colis-1': { fr: '1 colis arrivé', en: '1 parcel arrived', es: '1 paquete ha llegado', it: '1 pacco arrivato', de: '1 Paket angekommen' },
     ar_premier: { fr: '{n} achats dans VRM', en: '{n} purchases in VRM', es: '{n} compras en VRM', it: '{n} acquisti in VRM', de: '{n} Käufe in VRM' },
     'ar_premier-1': { fr: '1 achat dans VRM', en: '1 purchase in VRM', es: '1 compra en VRM', it: '1 acquisto in VRM', de: '1 Kauf in VRM' },
-    ar_deco: { fr: 'Session expirée', en: 'Session expired', es: 'Sesión caducada', it: 'Sessione scaduta', de: 'Sitzung abgelaufen' },
+    ar_deco: { fr: 'Session {o} expirée', en: '{o} session expired', es: 'Sesión de {o} caducada', it: 'Sessione {o} scaduta', de: '{o}-Sitzung abgelaufen' },
     ar_deco2: { fr: 'Reconnecte-toi, VRM reprend seul', en: 'Sign in again, VRM resumes by itself', es: 'Vuelve a entrar, VRM sigue solo', it: 'Riaccedi, VRM riprende da solo', de: 'Melde dich neu an, VRM macht weiter' },
     rien: { fr: 'Rien de nouveau, tout est à jour', en: 'Nothing new, all up to date', es: 'Nada nuevo, todo al día', it: 'Niente di nuovo, tutto aggiornato', de: 'Nichts Neues, alles aktuell' },
     'r-vente': { fr: 'une vente, pas un achat', en: 'a sale, not a purchase', es: 'una venta, no una compra', it: 'una vendita, non un acquisto', de: 'ein Verkauf, kein Kauf' },
@@ -190,11 +190,11 @@
       font: 700 10px/16px var(--pol); text-align: center; font-variant-numeric: tabular-nums; }
     /* 5.826 (1er janv., Julien : « on a quand même les animations pour montrer ce qui est arrivé ») CE QUI VIENT D'ARRIVER : une petite carte
        à côté du logo, les photos puis deux lignes ; 6 s, jamais deux fois ; elle ne se touche pas (un clic passe à la page). */
-    .ar { position: fixed; z-index: 4; pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 12px; height: 60px; max-width: min(300px, calc(100vw - 88px)); padding: 0 16px 0 10px;
+    .ar { position: fixed; z-index: 4; pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 12px; height: 52px; max-width: min(300px, calc(100vw - 88px)); padding: 0 16px 0 7px;
       background: #0B0B0D; color: #F5F5F7; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; box-shadow: 0 8px 24px -6px rgba(0,0,0,.4); font: 600 14px/18px var(--pol);
       opacity: 0; transform: translateX(var(--d, -8px)); transition: opacity 180ms var(--doux-m), transform 180ms var(--doux-m); }
     .ar.on { opacity: 1; transform: none; transition-duration: 260ms; }
-    .ar-ph { display: flex; flex: none; } .ar-ph img { display: block; width: 40px; height: 40px; border-radius: 9px; object-fit: cover; background: #26262B; border: 2px solid #0B0B0D; box-sizing: border-box; margin-left: -14px;
+    .ar-ph { display: flex; flex: none; } .ar-ph img { display: block; width: 36px; height: 36px; border-radius: 8px; object-fit: cover; background: #26262B; border: 2px solid #0B0B0D; box-sizing: border-box; margin-left: -14px;
       opacity: 0; transform: scale(.85); transition: opacity 220ms var(--doux-m), transform 220ms var(--doux-m); } .ar-ph img:first-child { margin-left: 0; }
     .ar.on .ar-ph img { opacity: 1; transform: none; } .ar.on .ar-ph img:nth-child(2) { transition-delay: 70ms; } .ar.on .ar-ph img:nth-child(3) { transition-delay: 140ms; }
     .ar-t { min-width: 0; } .ar-t > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ar-t > div + div { font-weight: 400; font-size: 13px; color: #C2C2C9; } .ar-sans { padding-left: 16px; }
@@ -526,7 +526,7 @@
   }
   function texteArrivees(l) {
     const a = l.filter((x) => x.sorte === 'achat'), c = l.filter((x) => x.sorte === 'colis'), p = l.find((x) => x.sorte === 'premier'), d = l.find((x) => x.sorte === 'deco');
-    if (d) return [T('ar_deco'), T('ar_deco2')];
+    if (d) return [T('ar_deco', { o: /souk/i.test(location.hostname) ? 'Souk' : 'Kops' }), T('ar_deco2')];
     const lignes = [];
     if (p && Number.isSafeInteger(p.n) && p.n > 0) lignes.push(N('ar_premier', p.n));
     if (a.length) lignes.push(N('ar_achats', a.length));
@@ -540,7 +540,7 @@
     const cache = [logo, e, ombre.querySelector('.boite')].filter(Boolean), v = cache.map((x) => x.style.visibility); cache.forEach((x) => { x.style.visibility = 'hidden'; });
     let trouve = null;
     for (const c of coin ? [coin, ...COINS.filter((x) => x !== coin)] : COINS) {
-      const r = rectCoin(c), x = c[1] === 'd' ? r.x - 8 - w : r.x + r.w + 8, y = c[0] === 'h' ? r.y : r.y + r.h - h;
+      const r = rectCoin(c), x = c[1] === 'd' ? r.x - 8 - w : r.x + r.w + 8, y = r.y + (r.h - h) / 2;
       if (x < 8 || x + w > innerWidth - 8 || genes(c)) continue;
       let n = 0;
       for (let px = x - 8; px <= x + w + 8 && !n; px += 12) for (const py of [y - 8, y + 4, y + h / 2, y + h - 4, y + h + 8]) if (px >= 0 && py >= 0 && px < innerWidth && py < innerHeight && actionSous(px, py)) { n = 1; break; }

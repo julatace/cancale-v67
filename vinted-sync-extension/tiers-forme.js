@@ -1462,21 +1462,10 @@
     direListes();
   }
   // 5.826 (1er janv., `kopsdirect`) LA SESSION DE L'OUTIL EXPIRÉE SE DIT. Avant, un 401 arrêtait la lecture sans un mot : VRM paraissait
-  //   « à jour » alors qu'il ne lisait plus rien. Un 401 sur SES listes d'achats (ou à notre lecture) ⇒ dit tout de suite ; un 401
-  //   ailleurs sur l'API de l'outil ⇒ seulement si aucune de ses listes n'a répondu dans les 20 s (une route annexe peut refuser seule).
-  //   Une fois par page ; la prochaine lecture réussie la lève (le fond, sur la preuve : des achats ou des comptes lus).
-  let sessionDite = false, tSession = 0;
+  //   « à jour » alors qu'il ne lisait plus rien. C'est NOTRE lecture de ses listes qui le prouve (une route annexe de la page peut
+  //   refuser seule) ; une fois par déconnexion ; la lecture réussie suivante la lève (le fond, sur la preuve : des achats ou des comptes lus).
+  let sessionDite = false;
   function direSession() { if (sessionDite) return; sessionDite = true; try { versRelais({ [ETIQ_A]: 1, session: 'expiree' }, location.origin); } catch (_) {} }
-  function noterReponsePage(adresse, statut) {
-    try {
-      const u = new URL(String(adresse), location.href);
-      if (!memeOutil(u.hostname) || !/^\/api\//.test(u.pathname)) return;
-      const liste = !!(LM && LM.espace.test(u.pathname));
-      if (statut >= 200 && statut < 300) { if (liste) { clearTimeout(tSession); tSession = 0; sessionDite = false; } return; }
-      if (statut !== 401) return;
-      if (liste) direSession(); else if (LM && !tSession && !sessionDite) tSession = setTimeout(direSession, 20000);
-    } catch (_) {}
-  }
   async function pomper() {
     if (lecture.enCours) return;
     lecture.enCours = true;
@@ -1493,7 +1482,7 @@
         if (t.doux && rep && (rep.status === 400 || rep.status === 404 || rep.status === 422)) { const s = series.get(cleSerie(t.cle, t.adr)); if (s && s.etat === 'en-cours' && finir(s, 'partielle', 'onglet-inconnu')) direListes(); continue; }   // un onglet que l'outil ne connaît pas : il se tait, le reste continue
         if (r.essai && rep && (rep.status === 401 || rep.status === 403)) { routes.delete(t.cle); versRelais({ [ETIQ_A]: 1, adresse: { u: r.essai, s: 'xhr', c: 'same-origin', refus: true } }, location.origin); continue; }   // 5.817 : pas la session du navigateur
         if (!rep || !rep.ok) { if (rep && rep.status === 401) direSession(); arreter('refus-' + (rep ? rep.status : 0), rep); break; }
-        noterReponsePage(t.adr, rep.status);
+        sessionDite = false;
         lecture.palier = 0;
         let texte = ''; try { texte = await rep.text(); } catch (_) { texte = ''; }
         relever(t.adr, 'GET', rep.status, texte, '', t.suite);
@@ -1532,7 +1521,6 @@
           if (String(methode).toUpperCase() === 'GET') noterRoute(f0, entree, init, url);
           p.then((r) => {
             try {
-              if (r) noterReponsePage(r.url || url, r.status);
               if (!r || !r.ok) return;
               if (lecture.arret && memeOutil(new URL(String(r.url || url), location.href).hostname)) lecture.pageOk = true;   // une réponse obtenue par la PAGE
               const ct = String((r.headers && r.headers.get && r.headers.get('content-type')) || '');
@@ -1577,7 +1565,6 @@
             const op = operation(corps);
             this.addEventListener('load', () => {
               try {
-                noterReponsePage(this.responseURL || i.url, this.status);
                 if (this.status < 200 || this.status >= 300) return;
                 if (lecture.arret && memeOutil(new URL(String(this.responseURL || i.url), location.href).hostname)) lecture.pageOk = true;
                 const rt = this.responseType;
