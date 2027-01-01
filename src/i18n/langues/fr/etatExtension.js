@@ -98,7 +98,7 @@ export default {
   "voy.s.ici": "Dans ce navigateur : {quoi}",
   "voy.g.ouvrirOrdi": "Ouvre Vinted sur ton ordinateur",
   "voy.g.ouvrirNav": "Ouvre Vinted dans {nav}",
-  "voy.g.installerOrdi": "Installe-la dans Chrome, sur ton ordinateur",
+  "voy.g.installerOrdi": "Installe-la sur ton ordinateur",
   "voy.b.reprendre": "Reprendre",
   "voy.b.brancher": "La connecter à ce compte",
   "voy.b.changer": "Changer de compte VRM",
@@ -139,5 +139,9 @@ export default {
   "voy.nav.sansNom": "Navigateur",
   "voy.disc.muets": "{n} comptes : l’extension n’en a encore rien dit",
   "voy.q.demain": "demain à {h}",
-  "voy.d.lu": "Dernière lecture : {date}"
+  "voy.d.lu": "Dernière lecture : {date}",
+  "voy.k.brancher": "Pas connectée. Garde cette page devant toi et réessaie.",
+  "voy.k.reprise": "Reprise notée, mais l’extension d’ici n’a pas répondu. Recharge la page.",
+  "voy.k.changer": "Changer de compte VRM ?",
+  "voy.k.changer.desc": "Tu quittes ce compte sur cet appareil. Connecte-toi ensuite avec celui où l’extension est ouverte."
 };

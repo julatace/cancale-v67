@@ -2,6 +2,7 @@
 import ecran_ebayInnov from './it/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
 import ecran_coupDoeil from './it/coupDoeil.js';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
 import ecran_revue_ebay_annonces from './it/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
+import ecran_accompagne from './it/accompagne.js';   // (31 déc., revue critique)
 import ecran_propositions101 from './it/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './it/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './it/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -203,7 +204,9 @@ import tout_supprimer from './it/toutSupprimer.js';   // (1er déc.) « Tout sup
 import ecran_apresFinale from './it/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './it/styleClarte.js';
 import ecran_coqueRevue from './it/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
+import ecran_panneau from './it/panneau.js';
 import ecran_moinsTexte from './it/moinsTexte.js';
+import ecran_reglagesV20 from './it/reglagesV20.js';
 import ecran_revueUx from './it/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './it/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './it/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -236,6 +239,7 @@ import ecran_kops_capte from './it/kops.js';   // (7 déc.) Kops : comptes et ac
 import ecran_venteArrivee from './it/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_vestiaireTout from './it/vestiaireTout.js';   // (11 déc.) le compte Vestiaire en entier
 import ecran_ventesEmailSites from './it/ventesEmailSites.js';   // (10 déc.) les ventes des autres sites reçues par e-mail
+import ecran_ventesCoherentes from './it/ventesCoherentes.js';   // (31 déc.) Ventes : En route, Terminées
 import ecran_outils_suivi from './it/outils.js';   // (7 déc.) Kops : suivi de connexion, e-mails reliés
 import ecran_mails_cycle from './it/mailsCycle.js';   // (7 déc.) conseils par e-mail, adresses de réception neutres
 import ecran_verre2 from './it/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
@@ -430,6 +434,7 @@ import ecran_objectif_reste from './it/objectifReste.js';   // (23 nov.) Objecti
 import ecran_ebayHeureDelai from './it/ebayHeureDelai.js';   // (9 déc., lot ebay-heure-delai) eBay : bonne heure et délai d'envoi
 import ecran_ebay_lot_details from './it/ebayLotDetails.js';   // (9 déc.) eBay : lot, boîte et accessoires, défauts
 import ecran_ongletsV3 from './it/ongletsV3.js';
+import ecran_annoncesEnsemble from './it/annoncesEnsemble.js';   // (31 déc.) la vue d'ensemble d'Annonces
 import ecran_annoncesV4 from './it/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
 import ecran_galerie from './it/galerie.js';   // (23 déc.) toutes les photos d’une annonce
 import ecran_stockV4 from './it/stockV4.js';
@@ -483,6 +488,7 @@ import ecran_abonnement_revue29 from './it/abonnementRevue29.js';   // (29 déc.
 import ecran_revue_parametres29 from './it/revueParametres29.js';   // (29 déc.) revue de Paramètres : textes passés par tr()
 import ecran_revue_achats29 from './it/revueAchats29.js';
 import ecran_lancement30 from './it/lancement30.js';   // (30 déc., lancement) Paramètres rangés, e-mails, Vinted Pro, démarrage
+import ecran_ebay_v19 from './it/ebayV19.js';   // (31 déc., v19-ebay) eBay : ce qui est proposé, Commandes
 import ecran_vente_lot29 from './it/venteLot29.js';   // (29 déc.) vente en lot dépliée   // (29 déc.) revue des achats : textes passés par tr()
 import ecran_revue_ventes29 from './it/revueVentes29.js';   // (29 déc.) revue de Ventes · Vinted : textes passés par tr()   // (29 déc.) revue des achats : textes passés par tr()
 import ecran_numeros_accord30 from './it/numerosAccord30.js';   // (30 déc.) VRM propose le N°
@@ -576,15 +582,15 @@ export default {
   "oa.plafond.proche": "{n}/{max} quest’ora: rallenta i clic.",
   "oa.pause": { one: "Vinted ha chiesto di rallentare: niente parte per {n} min.", other: "Vinted ha chiesto di rallentare: niente parte per {n} min." },
   "oa.calme": "Vinted ha frenato alle {heure}. Meglio una giornata calma.",
-  "oa.toutArreter": "Ferma tutto",
+  "oa.toutArreter": "Ferma offerte e preferiti",
   "oa.annuler": "Annulla",
-  "oa.arret.titre": "Fermare tutto?",
+  "oa.arret.titre": "Fermare offerte e preferiti?",
   "oa.arret.desc": "Offerte automatiche disattivate. Messaggi automatici ai preferiti fermati su tutti i tuoi account Vinted.\n\nNient’altro cambia. Riattivi quando vuoi.",
   "oa.arret.ko": "Non confermato: {noms}. Riprova.",
   "oa.arret.ok": "Fermato alle {heure}.",
   "oa.arret.quoi": "Offerte e preferiti auto, in un colpo.",
   "oa.arret.toastKo": { one: "Offerte auto spente · preferiti: {n} account non confermato", other: "Offerte auto spente · preferiti: {n} account non confermati" },
-  "oa.arret.toastOk": "Tutto è fermo",
+  "oa.arret.toastOk": "Offerte e preferiti auto fermati",
   "oa.attente.titre": "Offerte in attesa",
   "oa.attente.siAllume": "Se lo attivi",
   "oa.attente.lecture": "Lettura delle offerte…",
@@ -889,8 +895,6 @@ export default {
   "reglages.mdp.codeDemande": "Serve un codice ricevuto per e-mail. Tocca «Ricevi il codice».",
   "reglages.mdp.renvoyer": "Invia di nuovo il codice",
   "reglages.mdp.renvoyerDans": "Invia di nuovo tra {n} s",
-  "auth.champ.prenom": "Nome",
-  "auth.champ.prenomPlaceholder": "Il tuo nome",
   "auth.confirmer.apres": " con un codice via e-mail.",
   "auth.confirmer.avant": "Poi, ",
   "auth.confirmer.gras": "conferma il tuo indirizzo",
@@ -921,6 +925,7 @@ export default {
   "auth.err.mdpDoubleVerif": "Il tuo account ha la verifica in due passaggi: richiedi di nuovo l’e-mail «Password dimenticata» e aprila, ti chiederà il codice.",
   "auth.err.demande": "Non è stato possibile confermare la richiesta. Riprova tra un attimo.",
   "auth.err.email": "Inserisci la tua email.",
+  "auth.err.emailForme": "Questo indirizzo e-mail è incompleto.",
   "auth.err.envoiLien": "L’invio del link non è confermato. Riprova tra qualche minuto; se hai già ricevuto un’e-mail, usa il link più recente.",
   "auth.err.melange": "Mescola lettere e numeri — questa password protegge la tua contabilità.",
   "auth.err.long": "Password troppo lunga: al massimo 72 caratteri.",
@@ -1275,6 +1280,7 @@ export default {
   "securite.phrase.repos": "Riposo fino alle {heure} · niente di automatico di notte",
   "securite.phrase.calme": "Giornata calma · niente di automatico oggi",
   "securite.phrase.rodage": "Account recente · VRM va piano ({n}/h al massimo)",
+  "securite.rienDit": "— · l’estensione non ha ancora detto nulla",
   "securite.phrase.ok": "Tranquillo · {n} azioni di VRM oggi",
   "securite.phrase.okPlafond": "Tranquillo · {n}/{max} azioni di VRM oggi",
   "securite.phrase.okPasSu": "Tranquillo",
@@ -1655,7 +1661,8 @@ export default {
   "sante.etat.forme": "In forma",
   "sante.etat.surveiller": "Da tenere d’occhio",
   "sante.etat.passu": "Dati insufficienti",
-  "sante.lus": "{n} punti letti su {sur} · nessuno supera la soglia",
+  "sante.rienLu": "— · nulla di letto su questo account",
+  "sante.lus": {one: "{n} punto letto su {sur} · nessuno supera la soglia", other: "{n} punti letti su {sur} · nessuno supera la soglia"},
   "sante.voir": "Vedi",
   "sante.vu.titre": "Visto su Vinted",
   "sante.vu.avis": "Valutazioni acquisite",
@@ -1733,7 +1740,7 @@ export default {
   "sante.ps.etat": "Stato dell’account non ancora letto.",
   "sante.ps.encours": "Caricamento…",
   "reglages.santecomptes.lib": "Salute degli account",
-  "reglages.santecomptes.desc": "Per ogni account Vinted: valutazione, spedizioni, annullamenti, moderazione.",
+  "reglages.santecomptes.desc": "Per ogni account Vinted: valutazione, spedizioni, annullamenti.",
   // ── photosComptes (11 nov., lot photos-comptes)
   "photosComptes.titre": "Foto doppie tra account",
   "photosComptes.outil": "Foto doppie",
@@ -2222,10 +2229,7 @@ export default {
   "delai.aria.retraitEstime": {"one": "Circa {n} giorno per ritirarlo (stima), verso il {date}", "other": "Circa {n} giorni per ritirarlo (stima), verso il {date}"},
   "delai.aria.envoi": {"one": "Ancora {n} giorno per spedirlo, fino al {date}", "other": "Ancora {n} giorni per spedirlo, fino al {date}"},
   "delai.aria.envoiEstime": {"one": "Circa {n} giorno per spedirlo (stima), verso il {date}", "other": "Circa {n} giorni per spedirlo (stima), verso il {date}"},
-  "horsligne.badge": "Offline",
   "horsligne.badge.vuA": "Ultime informazioni acquisite alle {heure}",
-  "horsligne.badge.donnees": "dati delle {heure}",
-  "horsligne.badge.donneesJour": "dati del {jour} alle {heure}",
   "horsligne.coque.vuInconnu": "Offline · ultimo stato salvato su questo dispositivo",
   "horsligne.coque.envoi": { one: "Invio di {n} azione…", other: "Invio di {n} azioni…" },
   "horsligne.coque.envoyes": "Inviati ✓",
@@ -2854,7 +2858,9 @@ export default {
   ...ecran_apresFinale,
   ...ecran_styleClarte,
   ...ecran_coqueRevue,
+  ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,
@@ -2940,6 +2946,7 @@ export default {
   ...ecran_venteArrivee,
   ...ecran_vestiaireTout,
   ...ecran_ventesEmailSites,
+  ...ecran_ventesCoherentes,
   ...ecran_outils_suivi,
   ...ecran_mails_cycle,
   ...ecran_import_achats_csv,
@@ -2979,6 +2986,7 @@ export default {
   ...ecran_assistant_litige,
   ...ecran_ongletsV3,
   ...ecran_annoncesV4,
+  ...ecran_annoncesEnsemble,
   ...ecran_galerie,
   ...ecran_stockV4,
   ...ecran_stockSansVendus,
@@ -3075,6 +3083,7 @@ export default {
   ...ecran_parametresRefaits,
   ...ecran_ebayInnov,
   ...ecran_coupDoeil,
+  ...ecran_accompagne,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,
@@ -3132,4 +3141,5 @@ export default {
   ...ecran_revue_ventes29,
   ...ecran_mouvement29,
   ...ecran_numeros_accord30,
+  ...ecran_ebay_v19,
 };

@@ -35,7 +35,7 @@ function juger(src) {
   dit(hook, 'R2b · une seule source du nombre (notifsCompte), 0 si rien ou pas su');
   const g = /const rondGrille = [\s\S]{0,900}?\/>;/.exec(a);
   dit(g && /pastille=\{nbNotifsV4 \? <span className="n-tb-rond-n"/.test(g[0]) && /'data-tete-cloche': String\(nbNotifsV4\)/.test(g[0]) && /const nbNotifsV4 = useNbNotifsNonLues\(\)/.test(a), 'R2b · le rond grille porte la pastille, rien à 0');
-  dit(/data-n-menu-notifs[\s\S]{0,500}onClick=\{ouvrirCentreNotifs\}/.test(a) && /const nbNotifsMenu = useNbNotifsNonLues\(\)/.test(a) && /function RondsBarreHaut[\s\S]{0,200}useNbNotifsNonLues\(\)/.test(a), 'R2b · le Menu ouvre le centre ; la cloche de l’ordinateur lit la même source');
+  dit(/data-n-menu-notifs(?:(?!<\/Natif\.Groupe>)[\s\S])*?onClick=\{ouvrirCentreNotifs\}/.test(a) && /const nbNotifsMenu = useNbNotifsNonLues\(\)/.test(a) && /function RondsBarreHaut[\s\S]{0,200}useNbNotifsNonLues\(\)/.test(a), 'R2b · le Menu ouvre le centre ; la cloche de l’ordinateur lit la même source');
   for (const l of ['fr', 'en', 'es', 'it', 'de']) {
     const t = src.i18n[l];
     dit(/"fin22\.colis\.anciens":\s*\{"one":\s*"[^"]+",\s*"other":\s*"[^"]+"\}/.test(t) && /"fin22\.colis\.anciensGeste":\s*"[^"]+"/.test(t), `R8 · textes en ${l}`);

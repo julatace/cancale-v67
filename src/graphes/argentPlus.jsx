@@ -43,7 +43,7 @@ export function sujetsArgent({ lu, passu, lecture, nomDe, mC, court, pc, sur, li
       const L = (semaines.length ? semaines.map(([k, g]) => ({ k, nom: tr('gx.s.' + k), g })) : E.map((e) => ({ k: e.k, nom: tr('gx.e.' + e.k), g: e.g })));
       return lu('avenir', { nom: nomDe('avenir', x), val: mC(Math.round(T.valeur * 100)), couv: lie(nV(T.n), T.partiel ? tr('gx.partielC') : ''), aide: [tr('gx.avenir.aide'), T.partiel ? T.manque.join(', ') : ''], mini: { t: 'barres', v: E.map((e) => e.g.eur), i: E.findIndex((e) => e.g.eur === Math.max(...E.map((q) => q.g.eur))) },
         table: { tetes: [tr('gx.t.article'), tr('gx.t.etape'), tr('gx.t.montant')], lignes: [...A.lignes].sort((p, q) => ETAPES.indexOf(q.etape) - ETAPES.indexOf(p.etape) || q.eur - p.eur).map((l) => ({ k: l.id, c: [l.titre || '—', lie(tr('gx.e.' + (ETAPES.includes(l.etape) ? l.etape : 'autre')), l.prevu ? moisJour(l.prevu) : ''), mC(Math.round(l.eur * 100))] })) },
-        corps: () => <Barres aria={tr('gx.n.avenir')} attrs={{ 'data-gx-avenir': String(Math.round(T.valeur * 100)) }} L={L.map((e) => ({ k: e.k, nom: e.nom, v: e.g.eur, ecrit: lie(mC(Math.round(e.g.eur * 100)), tr('gx.avenir.n', { n: e.g.n }), L.length > 1 ? tr('gx.avenir.part', { p: pc((e.g.eur / total) * 100) }) : '') }))}/> });
+        corps: () => <Barres aria={tr('gx.n.avenir')} attrs={{ 'data-gx-avenir': String(Math.round(T.valeur * 100)) }} L={L.map((e) => ({ k: e.k, nom: e.nom, v: e.g.eur, ecrit: mC(Math.round(e.g.eur * 100)), sous: lie(tr('gx.avenir.n', { n: e.g.n }), L.length > 1 ? tr('gx.avenir.part', { p: pc((e.g.eur / total) * 100) }) : '') }))}/> });
     },
     finMois(x) {
       const P = previsionMois({ vendu: x.V, manque: x.manqueV, nonComptees: x.nonCompteesV, maintenant: x.now });

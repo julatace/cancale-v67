@@ -22,10 +22,14 @@ import { stockDe } from '../argent/analyses.js';
 import { objectifDuMoisYm, lireObjectif, CLE_OBJECTIF, ymDe } from '../objectifMois.js';
 import { datePremiereMiseEnLigneMs, enTeteSession, load } from '../App.jsx';
 import { lireTableFamilles } from '../categoriesLecture.js';
+import { comparerRangees } from '../famillesTaille.js';
+import { useTableTailles, rangerVentes } from '../famillesTailleLecture.js';
+import { nomFamille, nomValeur } from '../famillesTailleNoms.js';
 import { createPortal } from 'react-dom';
 import { sujetsArgent } from './argentPlus.jsx';
 import { LogoSite } from '../natif/LogoSite.jsx';
 import * as K from './calculs.js';
+import { conclusionsStats } from './conclusions.js';   // (31 déc., revue) « Ce que tes chiffres disent » : trois au plus
 import ChoixDates, { nomPlage } from './ChoixDates.jsx';
 import { Cadre, Mini, useLargeur, Courbe, Colonnes, Points, Anneau, Barres, Cascade, Entonnoir, Piles } from './pieces.jsx';
 import './graphes.css';
@@ -69,7 +73,7 @@ const lu = (id, d) => ({ id, etat: 'lu', ...d });
 const passu = (id, x, texte = '', geste = null) => ({ id, etat: 'passu', nom: nomDe(id, x), aide: [texte || tr('gx.aucune')], geste });
 // (27 déc., chiffres) Les ventes sont LUES et la période n'en a aucune (le 1er du mois, le 1er janvier) : « 0,00 € · 0 vente »,
 // comme la carte du dessous — jamais un grand « — » qui veut dire « pas su ». Lecture partielle, ou aucune vente depuis toujours (aucun compte relié ?) ⇒ « — », comme avant.
-const aucune = (id, x) => (x.partiel || !(Array.isArray(x.V) && x.V.length) ? { ...passu(id, x), couv: x.partiel ? '' : tr('gx.aucune') } : { ...passu(id, x), val: mC(0), couv: nV(0) });
+const aucune = (id, x) => (x.partiel || !(Array.isArray(x.V) && x.V.length) ? { ...passu(id, x), couv: x.partiel ? '' : tr('gx.aucune'), rienDuTout: !x.partiel && !x.site } : { ...passu(id, x), val: mC(0), couv: nV(0) });
 const lecture = (id, x) => ({ id, etat: 'lecture', nom: nomDe(id, x) });
 
 const BLOCS = {
@@ -161,7 +165,8 @@ const BLOCS = {
   },
   categorie(x) {
     if (x.E === undefined || x.familles === undefined) return lecture('categorie', x);
-    const de = (a) => { const it = a.item && x.items ? x.items[a.item] : null, f = it && it.cat && x.familles ? x.familles[String(it.cat)] : ''; return f ? tr(f === 'chaussures' ? 'pmasse.mod.f.chaussures' : 'gx.f.' + f) : ''; };
+    const de = (a) => { const it = a.item && x.items ? x.items[a.item] : null, c = a.cat || (it && it.cat), f = c && x.familles ? x.familles[String(c)] : '';   // (31 déc.) la catégorie de SA commande d'abord (lue sur toutes les ventes mesurées)
+      return f ? tr(f === 'chaussures' ? 'pmasse.mod.f.chaussures' : 'gx.f.' + f) : ''; };
     const R = x.Ep && x.familles ? K.rangs(x.Ep, de, 5) : null; if (!R || !R.L.length) return passu('categorie', x, tr(R ? 'gx.categorie.rien' : 'gx.passu'));
     return parCamembert('categorie', x, R, (k) => k, tr('gx.n.categorie'), tr('gx.n.categorie'));
   },
@@ -199,15 +204,25 @@ const BLOCS = {
         { k: 'moyen', nom: tr('gx.marque.moyen'), v: 0, ecrit: F.moyen == null ? '—' : mC(F.moyen), neutre: true },
         { k: 'brut', nom: tr('gx.n.cascade'), v: 0, ecrit: brut, sous: F.kb ? tr('gx.marque.surPrix', { k: nombre(F.kb), n: nombre(F.nReleve == null ? F.n : F.nReleve) }) : tr('gx.marque.aucunPrix'), neutre: true }]}/> };
   },
+  // (31 déc., Julien : « pour les stats de taille, adapte s'il y a des livres ou des vêtements ») UNE famille à la fois (src/famillesTaille.js) :
+  // la plus vendue d'abord, les autres d'un toucher ; un 38 de pantalon n'est jamais sous le 38 des chaussures ; un livre dit sa catégorie.
   taille(x) {
     if (x.E === undefined) return lecture('taille', x);
-    const R = x.Ep && K.rangs(x.Ep, (a) => a.taille, 12); if (!R || !R.L.length) return passu('taille', x, tr(R ? 'gx.taille.rien' : 'gx.passu'));
-    const L = K.ordreTailles(R.L), f = R.fort;
+    if (!x.Ep) return passu('taille', x, tr('gx.passu'));
+    const F = rangerVentes(x.Ep, x.tableT), nF = new Map(); for (const r of F.de.values()) if (!r.non) nF.set(r.sec, (nF.get(r.sec) || 0) + 1);
+    const T = F.sections.slice().sort((a, b) => nF.get(b) - nF.get(a)), sec = T.includes(x.famT) ? x.famT : T[0];
+    if (!sec) return passu('taille', x, tr('gx.taille.rien'));
+    const D = x.Ep.map((a, i) => ({ a, r: F.de.get(i) })).filter((y) => y.r && y.r.sec === sec && !y.r.non), info = new Map(D.map((y) => [y.r.cle, y.r])), cats = D.every((y) => y.r.categorie);
+    const R = K.rangs(D.map((y) => ({ ...y.a, k: y.r.cle })), (a) => a.k, 12), nomV = (k) => nomValeur(info.get(k)), sans = [...F.de.values()].filter((r) => r.non).length;
+    const L = R.L.slice().sort((p, q) => comparerRangees({ ...info.get(p.k), n: p.n }, { ...info.get(q.k), n: q.n })), f = R.fort, plus = T.length > 1 ? nomFamille(sec) : '';
+    const choix = T.length > 1 && x.setFamT ? <div className="gx-annee-choix" role="group" aria-label={tr('gx.n.categorie')}>{T.map((t) => <button key={t} type="button" className="gx-choix" aria-pressed={t === sec ? 'true' : 'false'} data-gx-famille={t} data-gx-famille-n={String(nF.get(t))} onClick={() => x.setFamT(t)}>{nomFamille(t)}</button>)}</div> : null;
+    const tete = tr(cats ? 'gx.n.categorie' : 'gx.t.taille'), aide = [f || cats ? '' : tr('gx.taille.egal'), R.autres && !cats ? tr('gx.taille.autres', { n: R.autres.n }) : '', sans ? tr('gx.taille.sans', { n: sans }) : '', sec === 'chaussures' && F.nonLues ? tr('va.fam.nonLues', { n: F.nonLues }) : ''];
     // (29 déc., chiffres) la taille LA PLUS vendue, seule en tête (la règle `fort`) ; sinon « — » (jamais la première d'une égalité).
-    return lu('taille', { nom: nomDe('taille', x), val: f ? f.k : '—', couv: lie(f ? nV(f.n) : '', sur(R.n - R.sans, R.n)), aide: [f ? '' : tr('gx.taille.egal'), R.autres ? tr('gx.taille.autres', { n: R.autres.n }) : '', R.sans ? tr('gx.taille.sans', { n: R.sans }) : ''], mini: { t: 'barres', v: L.map((g) => g.n), i: f ? L.findIndex((g) => g.k === f.k) : -1 },
-      table: { tetes: [tr('gx.t.taille'), tr('gx.t.ventes'), tr('gx.t.vendu')], lignes: L.map((g) => ({ k: g.k, c: [g.k, nombre(g.n), g.lus ? mC(g.c) : '—'] })) },
-      corps: (h) => <Colonnes h={h} axeEntier unite={tr('gx.u.ventes')} aria={tr('gx.taille.titre')} court={(v) => nombre(v)} lire={(g) => lie(tr('gx.taille.de', { k: g.k }), nV(g.g.n), g.g.lus ? mC(g.g.c) : '')}
-        groupes={L.map((g) => ({ k: g.k, lib: g.k.length > 6 ? g.k.slice(0, 5) + '…' : g.k, g, barres: [{ v: g.n, couleur: f && f.k === g.k ? VIF : DOUX }] }))}/> });
+    return lu('taille', { nom: cats ? lie(tete, plus) : lie(nomDe('taille', x), plus), val: f ? nomV(f.k) : '—', couv: lie(f ? nV(f.n) : '', T.length > 1 ? nV(R.n) : sur(R.n, R.n + sans)), aide, choix, mini: { t: 'barres', v: L.map((g) => g.n), i: f ? L.findIndex((g) => g.k === f.k) : -1 },
+      table: { tetes: [tete, tr('gx.t.ventes'), tr('gx.t.vendu')], lignes: L.map((g) => ({ k: g.k, c: [nomV(g.k), nombre(g.n), g.lus ? mC(g.c) : '—'] })) },
+      corps: (h) => (cats ? <Barres aria={lie(tete, plus)} attrs={{ 'data-gx-tailles': sec }} L={L.map((g, i) => ({ k: g.k, nom: nomV(g.k), v: g.n, ecrit: nV(g.n), couleur: i ? DOUX : VIF }))}/>
+        : <Colonnes h={h} axeEntier unite={tr('gx.u.ventes')} aria={lie(tr('gx.taille.titre'), plus)} attrs={{ 'data-gx-tailles': sec }} court={(v) => nombre(v)} lire={(g) => lie(tr('gx.taille.de', { k: nomV(g.k) }), nV(g.g.n), g.g.lus ? mC(g.g.c) : '')}
+          groupes={L.map((g) => ({ k: g.k, lib: nomV(g.k).length > 6 ? nomV(g.k).split('/')[0].trim().slice(0, 6) : nomV(g.k), g, barres: [{ v: g.n, couleur: f && f.k === g.k ? VIF : DOUX }] }))}/>) });
   },
   pays(x) {
     if (x.E === undefined) return lecture('pays', x);
@@ -351,20 +366,23 @@ const lireP = () => { try { const v = localStorage.getItem(CLE_P); return K.VUES
 
 function AvecReleve(props) {
   const R = useReleveStats();
-  const A = React.useMemo(() => articlesVendus(R.lignes), [R.lignes]);
-  return <Mur {...props} A={A} extras={R.extras} stockPub={R.stock}/>;
+  const A = React.useMemo(() => articlesVendus(R.brutes), [R.brutes]);   // la taille nue : le graphique range lui-même par famille
+  const dit = React.useMemo(() => (!props.dire ? null : R.extras === undefined || !Array.isArray(R.lignes) ? undefined : conclusionsStats({ lignes: R.lignes, arts: A, dort: R.stock && R.stock.dort })), [props.dire, R.lignes, A, R.stock, R.extras]);
+  return <Mur {...props} A={A} extras={R.extras} stockPub={R.stock} dit={dit}/>;
 }
 export default function Graphes(props) {
   const blocs = props.blocs || BLOCS_STATS;
   return blocs.some((k) => AVEC_RELEVE.has(k)) ? <AvecReleve {...props} blocs={blocs}/> : <Mur {...props} blocs={blocs} A={null} extras={null}/>;
 }
 
-function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = null, owner = '', onAchats = null, onPrix = null, avant = null, benefice = null, groupes = null, recu = null, aVenir = undefined, manqueV = [], nonCompteesV = [], stockPub = null, suite = undefined }) {
+function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = null, owner = '', onAchats = null, onPrix = null, avant = null, benefice = null, groupes = null, seulSite = '', recu = null, aVenir = undefined, manqueV = [], nonCompteesV = [], stockPub = null, suite = undefined, dit = null, onDorment = null }) {
   const now = React.useMemo(() => Date.now(), [V]);   // eslint-disable-line react-hooks/exhaustive-deps
   const d0 = new Date(now);
   const [type, setType] = React.useState(lireP);
   const [quand, setQuand] = React.useState({ annee: d0.getFullYear(), mois: d0.getMonth() });
-  const [site, setSite] = React.useState(''), [mq, setMq] = React.useState(''), [anC, setAnC] = React.useState(0), [choisi, setChoisi] = React.useState(''), [ordre, setOrdre] = React.useState('haut');
+  // (31 déc., Julien : « eBay : les mêmes statistiques et les mêmes graphiques que Vinted ») `seulSite` : le mur d'UN site (l'espace eBay) — ses
+  // lignes seulement, partout ; le choix du site disparaît (une vente d'un autre site n'y entre par aucun graphique).
+  const [siteChoisi, setSite] = React.useState(''), site = seulSite || siteChoisi, [mq, setMq] = React.useState(''), [anC, setAnC] = React.useState(0), [famT, setFamT] = React.useState(''), [choisi, setChoisi] = React.useState(''), [ordre, setOrdre] = React.useState('haut');
   const journal = useJournal(blocs.includes('vrm')), valeurStock = useValeurStock(owner), stock = React.useMemo(() => stockDe(valeurStock, stockPub), [valeurStock, stockPub]);
   const avecCat = blocs.includes('categorie'), [familles, setFamilles] = React.useState(undefined);
   React.useEffect(() => { if (!avecCat) return undefined; let vivant = true; lireTableFamilles().then((t) => { if (vivant) setFamilles(t || null); }, () => { if (vivant) setFamilles(null); }); return () => { vivant = false; }; }, [avecCat]);
@@ -388,28 +406,50 @@ function Mur({ V, A, extras, blocs, periode = null, partiel = false, ecarte = nu
     const nomP = P.type === 'plage' ? nomPlage(P) : P.type === 'tout' ? tr('gx.depuisDebut') : P.type === 'annee' ? String(P.annee) : maj(nomMois(new Date(P.annee, P.mois, 1).getTime()));
     return { V: Vs, Vp: K.dansG(Vs, b), A: As, Ap: Array.isArray(As) ? K.dansG(As, b) : As, E: Es, Ep: Array.isArray(Es) ? K.dansG(Es, b) : Es, items: extras === undefined ? undefined : (extras && extras.items) || null, P, b, periode: nomP, now, partiel, ecarte, owner, onAchats: onAchatsS, onPrix: onPrixS, site, benefice };
   }, [V, A, extras, P.type, P.annee, P.mois, P.de, P.a, site, now, partiel, ecarte, owner, onAchatsS, onPrixS, cleBenef]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const tableT = useTableTailles(x ? x.E : null, blocs.includes('taille'));
   const tete = React.useRef(null);
   React.useEffect(() => { const t = tete.current, q = t && t.querySelector('.gx-quand'); if (!t || t.scrollWidth <= t.clientWidth) return; t.scrollLeft = P.type === 'tout' || !q ? 0 : Math.max(0, q.offsetLeft + q.offsetWidth - t.offsetLeft - t.clientWidth); }, [P.type]);
-  const vus = blocs.filter((k) => BLOCS[k] && !(k === 'annees' && P.type !== 'tout') && !(k === 'finMois' && !(P.type === 'mois' && P.annee === d0.getFullYear() && P.mois === d0.getMonth())));
+  // (31 déc., revue) Une seule année de ventes : « Meilleure année » et l'année comparée répéteraient le total — elles arrivent à la deuxième.
+  const uneAnnee = React.useMemo(() => { const Y = Array.isArray(V) ? K.annees(V, now) : []; return Y.length === 1; }, [V, now]);
+  const vus = blocs.filter((k) => BLOCS[k] && !(uneAnnee && groupes == null && (k === 'annees' || (k === 'comparer' && P.type !== 'mois'))) && !(k === 'annees' && P.type !== 'tout') && !(k === 'finMois' && !(P.type === 'mois' && P.annee === d0.getFullYear() && P.mois === d0.getMonth())));
   const ouvrirDates = React.useCallback(() => setDates(true), []);
-  const D = React.useMemo(() => (V === undefined ? vus.map((k) => lecture(k, { P, argent: !!groupes })) : V === null ? vus.map((k) => passu(k, { P, argent: !!groupes }, tr('gx.passuVentes'))) : vus.map((k) => avecDates(k, BLOCS[k]({ ...x, pub, anC, setAnC, mq, setMq, ordre, setOrdre, journal, stock, objectif, recu, aVenir, manqueV, nonCompteesV, familles, argent: !!groupes }), x.periode, ouvrirDates))),
-    [x, V, pub, anC, mq, ordre, journal, stock, objectif, aVenir, familles, recu && recu.valeur, recu && recu.points && recu.points.length, vus.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const D = React.useMemo(() => (V === undefined ? vus.map((k) => lecture(k, { P, argent: !!groupes })) : V === null ? vus.map((k) => passu(k, { P, argent: !!groupes }, tr('gx.passuVentes'))) : vus.map((k) => avecDates(k, BLOCS[k]({ ...x, pub, anC, setAnC, famT, setFamT, tableT, mq, setMq, ordre, setOrdre, journal, stock, objectif, recu, aVenir, manqueV, nonCompteesV, familles, argent: !!groupes }), x.periode, ouvrirDates))),
+    [x, V, pub, anC, famT, tableT, mq, ordre, journal, stock, objectif, aVenir, familles, recu && recu.valeur, recu && recu.points && recu.points.length, vus.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
   const choisirDates = (q) => { setDates(false); if (!q) return; if (q.type === 'plage') { setPlageP(q); return; } setPlageP(null); if (!periode) choisir(q.type); };
   const choisir = (t) => { setPlageP(null); setType(t); try { localStorage.setItem(CLE_P, t); } catch (_) { /* une commodité */ } };
   const aller = (s) => { const n = K.voisine(P, s, V, now); if (n) setQuand((q) => ({ ...q, annee: n.annee, ...(n.mois != null ? { mois: n.mois } : {}) })); };
   const fleche = (s) => { const n = Array.isArray(V) ? K.voisine(P, s, V, now) : null; return <button type="button" className="gx-fleche" disabled={!n} onClick={() => aller(s)} aria-label={tr(s < 0 ? 'gx.avant' : 'gx.apres')} data-gx-aller={s}><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d={s < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></button>; };
   return (
     <div className="gx" data-gx-mur="" data-gx-periode={P.type} data-gx-total={x ? String(K.somme(x.Vp).c) : ''} data-gx-n={x ? String(K.somme(x.Vp).n) : ''} data-gx-site={site}>
+      {dit === undefined || (dit && dit.length) ? <Conclusions L={dit} onChoisir={(id) => { setChoisi(id); const m = document.querySelector('[data-gx-poste]'); if (m) m.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }} onDorment={onDorment}/> : null}
       {periode ? null : <div className="gx-tete" ref={tete}>
         <div className="gx-seg" role="radiogroup" aria-label={tr('gx.periode')}>{K.VUES_G.map((t) => <button key={t} type="button" role="radio" aria-checked={!plageP && t === type ? 'true' : 'false'} className="gx-choix" onClick={() => choisir(t)} data-gx-p={t}>{tr('gx.p.' + t)}</button>)}<button type="button" role="radio" aria-checked={plageP ? 'true' : 'false'} aria-haspopup="dialog" className="gx-choix" onClick={() => setDates(true)} data-gx-p="plage">{ICONE_DATES}<span>{tr('gx.dates.bouton')}</span></button></div>
         <div className={P.type === 'tout' ? 'gx-quand is-vide' : 'gx-quand'}>{P.type === 'tout' ? null : P.type === 'plage' ? <b data-gx-plage="">{x ? x.periode : ''}</b> : <>{fleche(-1)}<b>{x ? x.periode : ''}</b>{fleche(1)}</>}</div>
-        {sites.length > 1 ? <div className="gx-seg gx-sites" role="radiogroup" aria-label={tr('gx.t.site')}>{['', ...sites].map((s) => <button key={s || '_'} type="button" role="radio" aria-checked={s === site ? 'true' : 'false'} className="gx-choix" onClick={() => setSite(s)} data-gx-site-choix={s}>{LOGO[s] ? <LogoSite site={LOGO[s]} taille={16}/> : null}<span>{s ? nomSite(s) : tr('gx.tousSites')}</span></button>)}</div> : null}
+        {sites.length > 1 && !seulSite ? <div className="gx-seg gx-sites" role="radiogroup" aria-label={tr('gx.t.site')}>{['', ...sites].map((s) => <button key={s || '_'} type="button" role="radio" aria-checked={s === site ? 'true' : 'false'} className="gx-choix" onClick={() => setSite(s)} data-gx-site-choix={s}>{LOGO[s] ? <LogoSite site={LOGO[s]} taille={16}/> : null}<span>{s ? nomSite(s) : tr('gx.tousSites')}</span></button>)}</div> : null}
       </div>}
-      {avant}
+      {typeof avant === 'function' ? avant(P.type === 'tout' ? { type: 'tout', de: 0, a: K.bornesG(P, [], now).a } : K.bornesG(P, [], now)) : avant}
       {dates ? <ChoixDates P={P} now={now} large={!!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia(MQ_ORDINATEUR).matches)} onChoisir={choisirDates} onFermer={() => setDates(false)}/> : null}
       <Poste D={D} choisi={choisi} setChoisi={setChoisi} groupes={blocs === BLOCS_STATS ? GROUPES_STATS : groupes} suite={suite}/>
     </div>
   );
+}
+
+// ── (31 déc., revue) CE QUE TES CHIFFRES DISENT : trois phrases au plus, chacune avec son nombre, sa base et son geste (la preuve : le
+// graphique de l'écran, ou les annonces). Rien de prouvé ⇒ rien. La place est tenue pendant la lecture (le nombre de la dernière fois).
+const CLE_N_DIT = 'vrm_gx_conclusions';
+function Conclusions({ L, onChoisir, onDorment }) {
+  const [ouvert, setOuvert] = React.useState(false);
+  React.useEffect(() => { if (L) try { localStorage.setItem(CLE_N_DIT, String(L.length)); } catch (_) { /* une commodité */ } }, [L]);
+  if (!L) { let n = 0; try { n = Math.min(3, Number(localStorage.getItem(CLE_N_DIT)) || 0); } catch (_) { n = 0; } return n ? <div className="gx-dit" aria-busy="true" data-gx-dit="lecture" style={{ minHeight: 40 + n * 62 }}/> : null; }
+  const texte = { racheter: (c) => [tr('gx.dit.racheter', { x: c.nom }), lie(tr('gx.dit.vendu', { n: nombre(Math.max(1, Math.round(c.jours))) }), tr('gx.dit.sur', { n: c.n })), `+${mC(c.c)}`, tr('gx.dit.parArticle')],
+    dort: (c) => [tr('gx.dit.dort', { n: c.n }), c.k ? lie(tr('gx.dit.bloque', { v: mC(c.c) }), c.k < c.n ? tr('gx.dit.prixConnus', { k: nombre(c.k), n: nombre(c.n) }) : '') : tr('gx.dit.sansPrix'), nombre(c.n), tr('gx.dit.plusDe', { n: c.jours })],
+    reste: (c) => [tr('gx.dit.reste'), tr('gx.dit.sur', { n: c.k }), mC(c.sur100 * 100), tr('gx.dit.pour100')] };
+  const va = { racheter: () => setOuvert((o) => !o), dort: onDorment, reste: () => onChoisir('cascade') };
+  return <section className="gx-dit" data-gx-dit={L.map((c) => c.id).join(',')} aria-label={tr('gx.dit.titre')}><h2>{tr('gx.dit.titre')}</h2>
+    {L.map((c) => { const [t, base, v, u] = texte[c.id](c), f = va[c.id]; const In = <><span className="gx-dit-t"><b>{t}</b><small>{base}</small></span><span className="gx-dit-v"><b>{v}</b><small>{u}</small></span><i aria-hidden="true">{f ? '›' : ''}</i></>;
+      const deplie = c.id === 'racheter';
+      return <React.Fragment key={c.id}>{f ? <button type="button" className="gx-dit-l" onClick={f} aria-expanded={deplie ? ouvert : undefined} data-gx-dit-l={c.id} data-gx-dit-v={String(c.v)}>{In}</button> : <div className="gx-dit-l" data-gx-dit-l={c.id} data-gx-dit-v={String(c.v)}>{In}</div>}
+        {deplie && ouvert ? <ol className="gx-dit-liste" data-gx-dit-liste="">{c.liste.map((g) => <li key={g.k} data-gx-dit-groupe={g.k}><span>{g.nom}</span><small>{lie(tr('gx.dit.vendu', { n: nombre(Math.max(1, Math.round(g.jours))) }), nV(g.n))}</small><b>+{mC(g.c)}</b></li>)}</ol> : null}</React.Fragment>; })}</section>;
 }
 
 // ── LA COMPOSITION : le grand graphique et sa liste. Sa hauteur suit la liste (rien ne bouge quand on change de graphique). ──
@@ -426,13 +466,22 @@ function Tuiles({ L, prendre }) {
       <span className="gx-tuile-couv">{q.etat === 'lu' ? couv || '\u00a0' : '\u00a0'}</span></button>; })}</div>;
 }
 function Poste({ D, choisi, setChoisi, groupes, suite }) {
-  const [ref, w] = useLargeur(), haut = React.useRef(null), large = w >= 760;
-  const d = D.find((q) => q.id === choisi) || D[0]; if (!d) return null;
-  const G = (groupes || [['', D.map((q) => q.id)]]).map(([g, L]) => [g, L.map((k) => D.find((q) => q.id === k)).filter(Boolean)]).filter(([, L]) => L.length);
-  const liste = D.length * H_LIGNE + (groupes ? G.length * H_GROUPE : 0) + 2, table = !!(d.table && large && liste > 560);
-  const tuiles = d.id === 'cumul' ? TUILES.map((k) => D.find((q) => q.id === k)).filter(Boolean) : [], enTuile = new Set(tuiles.map((q) => q.id));
+  const [ref, w] = useLargeur(), haut = React.useRef(null), large = w >= 760, [vides, setVides] = React.useState(false);
+  const d0 = D.find((q) => q.id === choisi) || D[0]; if (!d0) return null;
+  // (1er janv. 2027) Rien de vendu : « Aucune vente » en grand et ce qui va se passer, jamais un « — » géant. Les sujets sans donnée se
+  // rangent sous une seule ligne (« Pas encore de données · 12 »), un toucher les montre : jamais un mur de tirets.
+  const d = d0.id === 'cumul' && d0.etat === 'passu' && !d0.val && d0.couv ? { ...d0, val: tr('gx.rien.titre'), couv: d0.rienDuTout ? tr('gx.rien.suite') : d0.couv } : d0, rien = d !== d0;
+  const plie = (q) => q.etat === 'passu' && q.id !== d.id, nPlies = D.filter(plie).length, plier = nPlies >= 3;
+  const G = (groupes || [['', D.map((q) => q.id)]]).map(([g, L]) => [g, L.map((k) => D.find((q) => q.id === k)).filter(Boolean)]).filter(([, L]) => L.length), Gv = plier ? G.map(([g, L]) => [g, L.filter((q) => !plie(q))]).filter(([, L]) => L.length) : G;
+  const liste = (D.length - (plier && !vides ? nPlies - 1 : plier ? -1 : 0)) * H_LIGNE + (groupes ? Gv.length * H_GROUPE : 0) + 2, table = !!(d.table && large && liste > 560);
+  const tuiles = d.id === 'cumul' ? TUILES.map((k) => D.find((q) => q.id === k)).filter((q) => q && !(rien && q.etat === 'passu')) : [], enTuile = new Set(tuiles.map((q) => q.id));
   const h = !w ? 260 : tuiles.length ? (large ? 260 : 200) : large ? Math.max(280, liste - 142 - (table ? 250 : 0) - (d.choix ? 46 : 0) - (d.geste ? 48 : 0) - (d.legende ? 28 : 0)) : 208 - (d.choix ? 54 : 0) - (d.legende ? 28 : 0) - (d.geste ? 40 : 0);
   const prendre = (id) => { setChoisi(id); if (!large && haut.current) { const y = haut.current.getBoundingClientRect().top; if (y < 60) haut.current.scrollIntoView({ block: 'start', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } };
+  const rangee = (q) => (
+        <button key={q.id} type="button" role="tab" aria-selected={q.id === d.id ? 'true' : 'false'} className="gx-ligne-choix" onClick={() => prendre(q.id)} data-gx-choix={q.id} data-gx-choix-etat={q.etat} data-gx-choix-val={q.etat === 'lecture' ? '' : q.val || '—'}>
+          {/* (29 déc., revue argent n° 8) Un nombre ne s'écrit qu'une fois : la ligne choisie le laisse à la grande carte, la grille des autres ne le répète pas. */}
+          {/* (29 déc., chiffres) ce qui précise le nombre (« · déc. 2024 », « · marque connue ») se lit sur sa propre ligne, jamais coupé par « … ». */}
+          <span className="gx-ligne-nom">{String(q.nom || '').split(' · ')[0]}{String(q.nom || '').includes(' · ') ? <small className="gx-ligne-sous">{String(q.nom).split(' · ').slice(1).join(' · ')}</small> : null}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' || (q.id === d.id && (q.etat === 'lu' || rien)) || enTuile.has(q.id) ? '\u00a0' : q.val || '—'}</b></button>);
   // LA GRILLE : tous les autres sujets, dans le même dessin, visibles en défilant ; un cadre touché passe en grand, en haut. Un sujet sans rien
   // de lu reste dans la liste seulement (jamais un mur de tirets).
   const autres = D.filter((q) => q.id !== d.id && q.etat === 'lu'), monter = (id) => { setChoisi(id); if (haut.current) haut.current.scrollIntoView({ block: 'start', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
@@ -440,14 +489,13 @@ function Poste({ D, choisi, setChoisi, groupes, suite }) {
     <Cadre d={{ ...q, choix: null, geste: null }} h={large ? 200 : 180} agrandir={() => monter(q.id)} sansVal/></div>)}</div></div> : null;
   return (<>
     <div className="gx-poste" ref={ref} data-gx-poste={d.id}>
-      <div className="gx-scene" ref={haut} style={large ? { minHeight: liste } : undefined}><Cadre d={d} h={h} grand tableVue={table} entre={tuiles.length ? <Tuiles L={tuiles} prendre={prendre}/> : null}/></div>
-      <div className="gx-liste" role="tablist" aria-orientation="vertical" aria-label={tr('gx.listeAria')}>{G.map(([g, L]) => <React.Fragment key={g || '_'}>
+      <div className="gx-scene" ref={haut} style={large ? { minHeight: liste } : undefined}><Cadre d={d} h={rien ? 0 : h} grand tableVue={table} entre={tuiles.length ? <Tuiles L={tuiles} prendre={prendre}/> : null}/></div>
+      <div className="gx-liste" role="tablist" aria-orientation="vertical" aria-label={tr('gx.listeAria')}>{Gv.map(([g, L]) => <React.Fragment key={g || '_'}>
         {g && groupes ? <p className="gx-liste-groupe">{tr('gx.g.' + g)}</p> : null}
-        {L.map((q) => <button key={q.id} type="button" role="tab" aria-selected={q.id === d.id ? 'true' : 'false'} className="gx-ligne-choix" onClick={() => prendre(q.id)} data-gx-choix={q.id} data-gx-choix-etat={q.etat} data-gx-choix-val={q.etat === 'lecture' ? '' : q.val || '—'}>
-          {/* (29 déc., revue argent n° 8) Un nombre ne s'écrit qu'une fois : la ligne choisie le laisse à la grande carte, la grille des autres ne le répète pas. */}
-          {/* (29 déc., chiffres) ce qui précise le nombre (« · déc. 2024 », « · marque connue ») se lit sur sa propre ligne, jamais coupé par « … ». */}
-          <span className="gx-ligne-nom">{String(q.nom || '').split(' · ')[0]}{String(q.nom || '').includes(' · ') ? <small className="gx-ligne-sous">{String(q.nom).split(' · ').slice(1).join(' · ')}</small> : null}</span>{q.mini ? <Mini m={q.mini}/> : <span/>}<b>{q.etat === 'lecture' || (q.id === d.id && q.etat === 'lu') || enTuile.has(q.id) ? '\u00a0' : q.val || '—'}</b></button>)}
-      </React.Fragment>)}</div>
+        {L.map(rangee)}
+      </React.Fragment>)}
+        {plier ? <><button type="button" className="gx-ligne-choix gx-ligne-vides" aria-expanded={vides ? 'true' : 'false'} onClick={() => setVides((v) => !v)} data-gx-vides={String(nPlies)}><span className="gx-ligne-nom">{tr('gx.vides')}</span><span/><b>{nPlies}<i aria-hidden="true">{vides ? '−' : '+'}</i></b></button>
+          <div hidden={!vides} className="gx-vides-liste" data-gx-vides-liste="">{D.filter(plie).map(rangee)}</div></> : null}</div>
     </div>
     {suite === undefined ? grille : suite ? createPortal(grille, suite) : null}</>
   );

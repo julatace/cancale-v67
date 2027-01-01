@@ -282,6 +282,8 @@ function indicFraicheur(c, maintenant) {
 // etats : `panel_comptes_etat.comptes` ({ uid: { etat, at } }) · moderation : { uid: { e } }
 // envois : `lireEnvois` (null = pas publié) · ventes : les ventes Vinted (`useVentesCoque`)
 // ko : comptes dont la lecture des ventes a raté (aucun chiffre de ventes pour eux)
+// La ligne d'un compte sans alerte : rien de lu ⇒ « — » et sa raison, jamais « 0 points lus · aucun ne passe son seuil » (rassurant à tort).
+export const cleSousSante = (c) => (c && c.lus > 0 ? 'sante.lus' : 'sante.rienLu');
 // avisArrives : les alertes de `vrm_avis_bas` (tableau) · `null` lecture ratée · absent (pas lu)
 export function santeComptes({ comptes = [], profils, etats, moderation, envois, ventes, ko = [], estAnnulee = () => false, maintenant = Date.now(), freins, avisArrives } = {}) {
   const N = notesParCompte({ profils, comptes, maintenant, nDernieres: 20 });

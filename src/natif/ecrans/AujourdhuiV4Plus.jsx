@@ -18,7 +18,7 @@ const ObjectifMoisAnneau = lazySur(() => import('./ObjectifMoisAnneau.jsx'), { r
 
 const SITES_V4 = [['Vinted', 'vinted'], ['Leboncoin', 'leboncoin'], ['eBay', 'ebay'], ['Vestiaire', 'vestiaire']];
 
-export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif = null, comptes = null, stats2 = null, offresSR = null, pret = true, n = null, nRet = null, nGeste = null,
+export default function AujourdhuiV4Plus({ calculs = true, chiffres = null, lu = false, objectif = null, comptes = null, stats2 = null, offresSR = null, pret = true, n = null, nRet = null, nGeste = null,
   montant = (x) => String(x), Icon, onVentes = null, onNav = null, onColis = null, onRetraits = null, bornes = null, courbe = null }) {
   const SM = lu || (chiffres && chiffres.stats && chiffres.stats.mois) ? ((chiffres && chiffres.stats) || {}) : null;
   const enCours = !!chiffres && chiffres.etat === 'encours' && !lu;
@@ -77,8 +77,10 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
       {objectif && objectif.etat && objectif.etat !== 'aucun' && objectif.cible != null
         ? <React.Suspense fallback={<div className="n-oma-place" aria-hidden="true" style={{ height: 120, marginTop: 14, marginBottom: 34 }}/>}><ObjectifMoisAnneau objectif={objectif} montant={montant}/></React.Suspense> : null}
       {/* (13 déc.) Les indicateurs par période remplacent « Ce mois · Bénéfice semaine » (les mêmes chiffres, dedans). */}
-      <IndicateursPeriodes ind={ind} series={series} montant={montant} onNav={onNav}/>
-      {parSiteUtile.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSiteUtile.map((s) => s.cle + ':' + (s.n == null ? '' : s.n)).join(','), 'data-v4-sites-ordre': ordre.source }}
+      {/* (31 déc.) Hors offre : ni CA, ni panier, ni bénéfice, ni objectif, ni « Par site » (src/aujourdhui/Branche.jsx ne les passe pas) ;
+          le bloc « Avec Pro » (./ChiffresFermesJournee.jsx) les nomme. L'essentiel en liste reste. */}
+      {calculs === false ? null : <IndicateursPeriodes ind={ind} series={series} montant={montant} onNav={onNav}/>}
+      {parSiteUtile.length && calculs === true ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSiteUtile.map((s) => s.cle + ':' + (s.n == null ? '' : s.n)).join(','), 'data-v4-sites-ordre': ordre.source }}
         sites={parSiteUtile.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + (s.n == null ? '—' : tr('v4.ventes', { n: s.n })), icone: <LogoSite site={s.cle} taille={18}/>, texte: s.n == null ? '—' : nombre(s.n) }))}/></> : null}
       {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}
       {pret && elSites && elSites.length > 1 ? <><Lab>{tr('v4.aj.enLigne')}</Lab><RangeeSites libelle={tr('v4.aj.enLigne')} onChoisir={versAnnoncesSite}

@@ -24,7 +24,7 @@ const AUTH={user:{id:'a'}},DEMANDE_ADRESSES={on:false},Icon=()=> <span aria-hidd
 const PREUVE_LIGNE={prouvee:{t:'Confirmée'},attente:{t:'À confirmer',geste:'Confirmer'}};
 window.q={emails:Array.from({length:13},(_,i)=>({id:'q'+i,sujet:'Colis à retirer '+i,raison:i===12?'Motif exceptionnel':'Adresse à confirmer'})),cloisonnee:true};
 const useMisDeCote=()=>window.q,lireMisDeCote=async()=>window.q,lireReglage=async()=>({adresses:{'boutique@example.test':{},'seconde@example.test':{}}}),lireAdressesVues=async()=>[],lirePreuvesAdresses=async()=>({cloisonnee:true,installation:false,adresses:{'boutique@example.test':{etat:'prouvee',retenue:true}}}),sbAuth=()=>({Authorization:'Bearer fictif'}),estRelaisApple=()=>false,toast=()=>{},askConfirm=async()=>false;
-window.lectures=0;window.ecritures=0;window.fetch=async(url,o={})=>{if(o.method&&o.method!=='GET'){window.ecritures++;throw Error('Aucune écriture attendue');}window.lectures++;return{ok:true,json:async()=>({ok:true,emails:[{id:'e1',subject:'Bordereau de ta vente',adresses:['boutique@example.test'],compte:{id:'11',nom:'Ma boutique'},etat:'integre',type:'bordereau',at:new Date().toISOString()}],adresses:[{adresse:'boutique@example.test',declaree:true,comptes:[{id:'11',nom:'Ma boutique'}],derniereReception:new Date().toISOString()},{adresse:'seconde@example.test',declaree:true,comptes:[{id:'12',nom:'Seconde boutique'}]}],collecteur:{dernierSucces:new Date().toISOString()}})};};
+window.lectures=0;window.ecritures=0;window.fetch=async(url,o={})=>{if(o.method&&o.method!=='GET'){window.ecritures++;throw Error('Aucune écriture attendue');}window.lectures++;return{ok:true,json:async()=>({ok:true,emails:[{id:'e1',subject:'Bordereau de ta vente',adresses:['boutique@example.test'],compte:{id:'11',nom:'Ma boutique'},etat:'integre',type:'bordereau',at:new Date().toISOString()}],adresses:[{adresse:'boutique@example.test',declaree:true,comptes:[{id:'11',nom:'Ma boutique'}],derniereReception:new Date().toISOString()},{adresse:'seconde@example.test',declaree:true,comptes:[{id:'12',nom:'Seconde boutique'}]}],dernierEmail:new Date().toISOString(),/* (1er janv.) « Oui, tes e-mails arrivent » exige depuis le 29 déc. un e-mail de CE vendeur (src/emailsApercu.js) : le serveur envoie ce champ */collecteur:{dernierSucces:new Date().toISOString()}})};};
 ${s.slice(a, b)}
 const root=createRoot(document.getElementById('root'));window.afficher=()=>root.render(<EmailsSetting key={window.vue||'normal'} onComptes={()=>{}}/>);window.afficher();`,
     },
@@ -82,7 +82,7 @@ const root=createRoot(document.getElementById('root'));window.afficher=()=>root.
       );
       await p
         .getByRole("button", {
-          name: "Configurer le transfert de boutique@example.test",
+          name: "Régler le transfert de boutique@example.test",
           exact: true,
         })
         .click();
@@ -104,7 +104,7 @@ const root=createRoot(document.getElementById('root'));window.afficher=()=>root.
         "le bouton ouvre directement la bonne adresse",
       );
       await p.getByRole('combobox',{name:'Compte et adresse',exact:true}).selectOption('seconde@example.test');
-      await p.getByRole('button',{name:'Configurer le transfert de boutique@example.test',exact:true}).click();
+      await p.getByRole('button',{name:'Régler le transfert de boutique@example.test',exact:true}).click();
       await p.waitForFunction(()=>document.querySelector('.vrm-reception-parcours select')?.value==='boutique@example.test');
       check(await p.getByRole('combobox',{name:'Compte et adresse',exact:true}).inputValue()==='boutique@example.test','configurer depuis une ligne ne conserve pas le mauvais compte');
       await p.getByRole("button", { name: /4\. Activer le transfert/ }).click();

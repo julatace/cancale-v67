@@ -148,6 +148,17 @@ const mesurer = (pg) => pg.evaluate((F) => {
       dit(m.pleins === 1 && !m.deborde && !m.dehors.length, `${nom} · F. un seul bouton plein, rien ne déborde`, JSON.stringify([m.pleins, m.deborde]));
       if (W < 700) dit(!m.petits.length, `${nom} · F. 44 px au doigt`, m.petits.join(' · '));
       if (W < 700) console.log('   hauteur du formulaire : ' + m.hauteur + ' px');
+      // (1er janv. 2027) H. « Publier sur eBay » est à l'écran dès l'ouverture (le formulaire fait 4 à 5 écrans de téléphone) ; le choix du prix se lit
+      //  comme un choix (un rond par façon) et aucune rangée n'est une bande pleine posée sur le fond.
+      const h = await pg.evaluate((F) => { const f = document.querySelector(F), b = f.querySelector('[data-publier-ebay]'), r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const pr = [...f.querySelectorAll('[data-epn-premiere="1"] .n-rangee-corps')]; return { bas: Math.round(r.bottom), haut: innerHeight, dessus: !!e && b.contains(e), ronds: pr.filter((x) => { const s = getComputedStyle(x, '::before'); return s.width === '20px' && s.borderTopStyle === 'solid'; }).length, rangs: pr.length,
+          bandes: [...f.querySelectorAll('.n-groupe .n-rangee-corps')].filter((x) => !/rgba\(.*, 0\)|transparent/.test(getComputedStyle(x).backgroundColor)).length }; }, F);
+      dit(h.dessus && h.bas <= h.haut, `${nom} · H. « Publier sur eBay » est sous le pouce dès l'ouverture`, JSON.stringify(h));
+      // … et elle touche le bas de la fenêtre : rien du formulaire ne repasse SOUS la barre collée.
+      const sous = await pg.evaluate((F) => { const f = document.querySelector(F), fin = f.querySelector('.ebf-fin'), r = fin.getBoundingClientRect(); let p = fin.parentElement; const an = []; while (p) { const c = getComputedStyle(p); if (/auto|scroll/.test(c.overflowY)) an.push(p.className.toString().slice(0, 40) + ' pb=' + c.paddingBottom + ' b=' + Math.round(p.getBoundingClientRect().bottom)); p = p.parentElement; }
+        const vus = []; for (let y = Math.round(r.bottom) + 4; y < innerHeight; y += 8) { const e = document.elementFromPoint(r.left + 40, y); if (e && f.contains(e) && !fin.contains(e)) vus.push(y); } return { bas: Math.round(r.bottom), haut: innerHeight, vus: vus.length, an }; }, F);
+      dit(!sous.vus, `${nom} · H. rien du formulaire ne passe sous la barre « Publier »`, JSON.stringify(sous));
+      dit(h.rangs === 4 && h.ronds === 4 && !h.bandes, `${nom} · H. le choix du prix se lit comme un choix, sans bande pleine`, JSON.stringify(h));
       await captures(pg, nom, W);
       // E. Un champ tapé n'est jamais réécrit (une nouvelle lecture d'eBay, « Compléter »).
       const t = pg.locator(`${F} [data-ebay-aspect="requis"] input`).first(); await t.fill('Ma marque');

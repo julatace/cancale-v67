@@ -209,7 +209,8 @@
   .atvp-liste > .atvp-ligne + .atvp-ligne { border-top: 1px solid var(--n-bord); }
   .atvp-ligne-bouton { width: 100%; border: 0; background: transparent; font: inherit; cursor: pointer; }
   .atvp-ligne-bouton:focus-visible, .atvp-geste:focus-visible, .atvp-lien:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 12px; }
-  .atvp-ligne.is-eteint .n-v4-compte, .atvp-ligne.is-eteint .atvp-site { opacity: .45; }
+  /* (1er janv. 2027) seul un compte qu'on ne PEUT PAS choisir est grisé ; un compte éteint, choisissable, se lit en entier. */
+  .atvp-ligne.is-eteint:disabled .n-v4-compte, .atvp-ligne.is-eteint:disabled .atvp-site { opacity: .45; }
   .atvp-ligne-vide { min-height: 72px; }
   .atvp-site { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .atvp-site b { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -306,14 +307,17 @@
      cover et la prise coupe la même zone (src/atelier/camera.js). Rien n'est posé par-dessus l'image (aucun guide). */
   .stu-scene { position: relative; min-height: 0; display: grid; grid-template-rows: auto auto; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; row-gap: 12px; container-type: size; overflow: hidden; }
   /* Le viseur prend la plus grande boîte 3:4 qui laisse la place de la bande (48 px + 12 px) sous lui. */
-  .stu-cadre { position: relative; width: min(100cqw, calc((100cqh - 60px) * .75)); aspect-ratio: 3 / 4; overflow: hidden; background: #111113; }
-  .stu-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .stu-cadre { position: relative; width: min(100cqw, calc((100cqh - 60px) * .75)); aspect-ratio: 3 / 4; overflow: hidden; background: #000; }
+  /* (31 déc.) Montrée seulement quand l'image est là et ne change plus de taille (src/imageStable.js) : noir avant, un fondu court,
+     jamais un petit carré qui grandit. Cachée d'un coup (aucun fondu de sortie). */
+  .stu-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #000; opacity: 0; }
+  .stu-video.is-la { opacity: 1; transition: opacity .18s ease-out; }
+  .vrm-mini-attente { display: block; width: 100%; height: 100%; }
   .stu-eclair { position: absolute; inset: 0; background: #fff; opacity: 0; animation: stu-eclair .26s ease-out; pointer-events: none; }
   .stu-attente { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; font-size: 15px; color: rgb(255 255 255 / .8); }
   .stu-attente i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .3); border-top-color: #fff; animation: stu-tourne .8s linear infinite; }
   .stu-repli { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; font-size: 17px; }
   .stu-repli-ic { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: rgb(255 255 255 / .12); }
-  .stu-derniere-natif { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; -webkit-user-drag: none; }
   .stu-repli-sous { max-width: 30ch; font-size: 15px; line-height: 1.35; color: rgb(255 255 255 / .72); }
   .stu-compte { align-self: center; font: 600 15px var(--n-police); color: #fff; font-variant-numeric: tabular-nums; }
   .stu-pilule { position: relative; min-height: 48px; border-radius: 24px; border: 1px solid rgb(255 255 255 / .35); background: transparent; color: #fff; padding: 0 20px; display: flex; align-items: center; gap: 8px; font: 600 16px var(--n-police); cursor: pointer; }
@@ -362,7 +366,7 @@
   .stu-pilule:has(.atv-fichier:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; }
   .stu-pilule { position: relative; }
   .stu-viseur .atv-fichier { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-  @media (prefers-reduced-motion: reduce) { .stu-fente, .stu-revoir { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .stu-fente, .stu-revoir { animation: none; } .stu-video.is-la { transition: none; } }
   /* L'écran Studio de l'atelier */
   .stu-puce-article { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px var(--n-police); padding: 6px 12px; border-radius: 14px; background: var(--n-carte); color: var(--n-encre-2); }
   .atv-haut:has(.stu-puce-article) { grid-template-columns: 44px 1fr auto; }

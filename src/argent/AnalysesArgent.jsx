@@ -219,7 +219,7 @@ function CarteStock({ S, onNav }) {
 
 function CarteRotation({ A, axe, setAxe }) {
   const R = A.rotation;
-  const nomGroupe = (k) => (axe === 'prix' ? (rangTranche(k) >= 0 ? tr('argan.prix.' + rangTranche(k)) : k) : axe === 'taille' ? tr('argan.taille', { t: k }) : k);
+  const nomGroupe = (k) => (axe === 'prix' ? (rangTranche(k) >= 0 ? tr('argan.prix.' + rangTranche(k)) : k) : axe === 'taille' && /^\d+([.,]\d+)?$/.test(k) ? tr('argan.taille', { t: k }) : k);
   const versLigne = (g) => ({ cle: g.k, nom: nomGroupe(g.k), v: g.mediane, texte: tr('argan.jours', { n: jours(g.mediane) }) });
   return (
     <Carte id="rotation" question={tr('argan.rot.q')}

@@ -166,16 +166,47 @@ export function dernierMessageConfirme(c, r) {
   return Math.floor(a / 1000) >= Math.floor(b / 1000);
 }
 
+// (31 déc., v19 — Julien : « dernier message pas encore lu, ça ne me convient pas ; ça doit être comme dans Vinted ») LE DERNIER
+// MESSAGE QUE LA BOÎTE DONNE ELLE-MÊME. Depuis la nouvelle messagerie, chaque conversation de la boîte porte son `last_message` ;
+// l'extension n'en gardait que le texte d'un message écrit : une offre ou une étape de commande (trois derniers messages sur quatre)
+// repartait vide. Elle le range maintenant en `dm`, des scalaires aux MÊMES noms que le résumé d'un fil (dt, db, dti, dp, dpo, dst,
+// dstt, dcur, der) : une seule règle les lit (`apercuDernierMessage`). Il arrive DANS la conversation : c'est le sien par construction.
+export function resumeDeLaBoite(c, uid = null) {
+  const d = c && c.dm;
+  if (!d || typeof d !== 'object' || !d.dt) return null;
+  const opp = c.opposite_user && c.opposite_user.id != null ? c.opposite_user.id : null;
+  // Un auteur qui n'est ni l'autre personne ni ce compte (un identifiant d'une autre sorte) n'est pas su : jamais « ton offre » par défaut.
+  const der = d.der != null && [opp, uid].some((v) => v != null && String(v) === String(d.der)) ? d.der : null;
+  return { ...d, der, opp };
+}
+
 // L'extrait d'UNE ligne de la liste : le dernier message réel quand le fil capté
-// le confirme ; sinon ce que la boîte en dit, sans jamais présenter le titre de
-// la paire comme un message ni un montant nu comme du texte.
+// le confirme, sinon celui que la boîte donne ; sinon ce que la boîte en dit, sans jamais présenter
+// le titre de la paire comme un message ni un montant nu comme du texte.
 export function extraitConversation(c, r, titrePaire, norm) {
+  const uid = c && c._acc ? c._acc.vinted_user_id : null;
   if (r && dernierMessageConfirme(c, r)) {
-    const a = apercuDernierMessage(r, c && c._acc ? c._acc.vinted_user_id : null);
+    const a = apercuDernierMessage(r, uid);
     if (a) return { ...a, source: 'fil' };
   }
-  const d = descriptionBoite(c && c.description, titrePaire, norm);
+  const b = apercuDernierMessage(resumeDeLaBoite(c, uid), uid);
+  if (b) return { ...b, source: 'fil' };
+  const d = descriptionBoite(c && c.description, titrePaire || (c && c.titre), norm);
   if (d.kind === 'montant') return { kind: 'offer', offre: { montant: d.montant, devise: 'EUR', sens: 'inconnu', etat: null }, source: 'boite' };
   if (d.kind === 'texte') return { kind: 'message', texte: d.texte, source: 'boite' };
   return { kind: 'aucun', source: 'boite' };
 }
+
+// Ce que la rangée d'un fil montre de son dernier message, et QUI l'a écrit (`deMoi` : true · false · null pas su). Avant, seul un
+// message écrit passait : une offre ou une étape de commande, pourtant lue dans le fil, se disait « pas encore lu ».
+//   { genre: 'message'|'vinted'|'evenement'|'offre', texte, offre?, deMoi }   · null : rien de lu (la rangée montre l'article).
+export function dernierDuFil(ex) {
+  if (!ex || ex.source !== 'fil') return null;
+  if (ex.kind === 'offer' && ex.offre) return { genre: 'offre', texte: '', offre: ex.offre, deMoi: ex.offre.sens === 'recue' ? false : ex.offre.sens === 'envoyee' ? true : null };
+  if (!ex.texte) return null;
+  if (ex.kind === 'event') return { genre: 'evenement', texte: ex.texte, deMoi: null };
+  if (ex.kind === 'message') return { genre: ex.vinted ? 'vinted' : 'message', texte: ex.texte, deMoi: ex.vinted ? null : ex.de === 'toi' ? true : ex.de === 'eux' ? false : null };
+  return null;
+}
+// Une offre qui n'attend plus rien (acceptée, refusée, annulée, remplacée) ne demande pas de réponse ; état pas lu ⇒ false.
+export const offreFinie = (ex) => !!ex && ex.kind === 'offer' && !!ex.offre && !!ex.offre.etat && ex.offre.etat !== 'attente';

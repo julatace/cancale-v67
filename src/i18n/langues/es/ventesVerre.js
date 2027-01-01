@@ -116,6 +116,7 @@ export default {
   "vn.g.relier": "Elegir la venta de esta etiqueta",
   "vn.g.poserNum": "Poner el N.º",
   "vn.numAPoser": "N.º por poner",   // (7 déc.) une vente à envoyer sans N° : le geste
+  "vn.numAVerifier": "N.º por comprobar",
   "vn.numAPoserPourquoi": "Vinted aún no ha dado el anuncio de esta venta: VRM no sabe qué artículo sale. Pon su N.º (el de su caja) antes de enviar: elige la venta de la etiqueta o escribe el N.º. Nunca se adivina por el título.",
   "vn.g.fiche": "La ficha del artículo",
   "vn.g.saisieSerie": "Todos los precios de compra por completar",

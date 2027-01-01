@@ -52,9 +52,21 @@ export function prixDuRecu({ achat = null, ventilation = null, lot = null } = {}
 export const recuDeVinted = (r) => !!r && !['imite', 'autre-site', 'inconnu'].includes(String(r.expediteur == null ? '' : r.expediteur));
 // (29 déc., revue vinted-achats n° 17) La pose AUTOMATIQUE (sans son clic) exige un reçu SIGNÉ : DKIM/DMARC « pass » du domaine de Vinted
 // (« authentifie ») ou l'alias Apple exact (« relais »). Un From Vinted sans signature (« domaine »), un transfert lu dans le corps
-// (« transfert »), une ligne d'avant sans verdict : montrés et proposés, écrits seulement sur SON clic — « pas su » ne vaut pas « oui ».
+// (« transfert »), une ligne d'avant sans verdict que rien ne
+// prouve (`recuPoseSeul`) : montrés et proposés, écrits seulement sur SON clic — « pas su » ne vaut pas « oui ».
 export const RECU_SIGNE = Object.freeze(['authentifie', 'relais']);
 export const recuSigneVinted = (r) => !!r && RECU_SIGNE.includes(String(r.expediteur == null ? '' : r.expediteur));
+// (1er janv. 2027, coordination — sa décision du 19 nov.) Un reçu RANGÉ AVANT que le serveur note l'expéditeur (champ absent, jamais un
+// verdict défavorable) pose seul lui aussi quand Vinted le PROUVE : son n° de transaction est celui d'un achat de SA liste Vinted, et le
+// montant payé est, au centime, celui de cet achat. Prix de la liste pas lu ou différent ⇒ proposé, sur son clic.
+// Mesuré (copie du 27 déc.) : 336 reçus sans verdict, 219 avec un n°, 210 dans la liste, 210 sur 210 au même centime.
+export const centimesListe = (achat) => { const t = String((achat && achat.price && achat.price.amount) ?? '').trim().replace(',', '.'); const c = /^\d+(\.\d+)?$/.test(t) ? Math.round(Number(t) * 100) : null; return Number.isSafeInteger(c) && c > 0 ? c : null; };
+export function recuPoseSeul(r, { tx = '', achat = null, paye = null } = {}) {
+  if (recuSigneVinted(r)) return true;
+  if (!r || r.expediteur != null) return false;
+  const t = txDe(tx);
+  return !!t && !!achat && txDe(achat.transaction_id) === t && Number.isSafeInteger(paye) && paye === centimesListe(achat);
+}
 
 // Les prix à poser. fiches / ventes : les objets LUS (sinon rien) ; achatDe(tx) → l'achat lu
 // ou null ; ventilationDe(tx) → la ventilation de SON reçu ou null ; estLot(achat) → true / false / null.

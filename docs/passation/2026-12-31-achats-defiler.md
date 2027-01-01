@@ -28,11 +28,13 @@ La PR #2437 (`claude/v18-iphone-30dec`) est bien dans `v19-pub` (ancêtre vérif
 **durée égale** (`src/achats/depensesPeriodes.js`) : hier à la même heure, la semaine passée au même jour, le mois passé au même jour. Un prix manquant : « 2 sans prix », pas d'écart ;
 lecture en cours : « pas tout lu ». Au toucher : la phrase entière, jour par jour, par compte. Même règle et même source que « Dépensé » ailleurs.
 
-## 4. Le graphique d'Aujourd'hui (rien d'autre n'a changé sur l'écran)
-`src/natif/GrapheSemaine.jsx`, 3e jet (les barres fines et la courbe adoucie du premier jet sont refusées, retirées) : **sept colonnes**, aujourd'hui en teal lumineux, les autres en teal
-profond, le montant au-dessus ; la semaine passée est une silhouette derrière la même colonne ; à venir = une fine base ; 0 € lu = un socle et « 0 € » ; pas su = un tiret. Le doigt posé ou
-glissé : « mardi 29 · 37,50 € · 212 € la semaine passée » à la place de la légende (lisible 1,8 s après le lever). Bloc de 146 px (133 avant, +9,8 %). L'entrée ne se joue qu'une fois par
-ouverture, jamais en mouvement réduit. ⚠️ Julien ne valide pas ce dessin (31 déc. au soir) : trois autres lui sont proposés, son choix le remplacera. Un montant de plus de 8 signes ne s'écrit pas au-dessus, il se lit au toucher.
+## 4. Le graphique d'Aujourd'hui (1er janv. 2027 : le dessin CHOISI par Julien)
+« J'aime bien celui de gauche avec le graphique. Je te demande juste un graphique simple. » Refusés avant lui, retirés : barres fines, courbe, silhouette, côte à côte, colonnes pleines (« Moche »).
+Ne pas y revenir. `src/natif/GrapheSemaine.jsx` + `graphe-semaine.css`, et eux seuls :
+- UNE ligne de 3 px, de bord à bord, le total depuis lundi ; sa fin est le grand chiffre, au centime. Un voile, un point à aujourd'hui, « +96 € aujourd'hui » à côté, sept jours. Rien d'autre.
+- Lundi : un départ court. Semaine à 0 : plate et basse, sans montant. Un jour pas lu : la ligne s'arrête avant lui. Au toucher, le point glisse : « mardi 29 · 37,50 € ».
+- Le libellé ne sort pas de l'écran et ne touche pas la ligne (`placeLibelle`, jugé par l'audit sur 4 largeurs et 8 semaines). 133 px comme avant ; 16 px sous les jours, pris au-dessus du bouton.
+- `joursSemaine` ne lit plus la semaine passée (le dessin ne la montre plus). Banc : `scripts/bancs/graphe-semaine.cjs`.
 
 ## 5. Argent (deux captures)
 - Le rond « 71 % » sur le « € » : le montant ne rétrécit plus, le rond passe dessous. Même famille corrigée : « Modifier » coupé et « Tu en es à » en colonne à 320 px.
@@ -43,6 +45,12 @@ ouverture, jamais en mouvement réduit. ⚠️ Julien ne valide pas ce dessin (3
 - « Objectif du mois », sous Vendu : « Encore 913 € » en grand, une phrase de rythme, « Modifier » ; le détail sous « ? ».
 - Argent · Vendu : « Décembre » porte son montant ; le montant et l'objectif ne se disent qu'une fois (l'anneau, `dejaDit`) ; les mois d'avant l'historique tiennent en une phrase.
 
+## 6. Au comptoir, après « Retiré »
+- La suite (« Mettre en vente », « Tout est bon ») disparaissait pour un colis relié par sa conversation ou son code : une fois retiré, il sort de `pickupUnion` et le lien avec lui. L'achat déjà
+  porté par sa carte (`contenu.tx`) est repris par son n° de transaction (`apresRetrait`, `src/ecrans/Comptabilite.jsx`).
+- « Tout est bon » et « Un problème » restent liés à l'extension sur CE compte (décision du 27 déc.) ; sinon la raison est écrite, et ils apparaissent dès que l'ordinateur est vu.
+- Trajet, position refusée : l'app l'ouvrait déjà (28 déc.) ; le banc G4 lisait l'ancienne façon d'ouvrir la fenêtre.
+
 ## Preuves
 - `node scripts/audit-colis-defiler-carte.cjs --mutation` (21 contrôles, et ses mutations) · `node scripts/audit-depenses-periodes.cjs --mutation` (13, 7 mutations).
 - `scripts/bancs/achats-defiler-carte.cjs` (colis + carte) · `scripts/bancs/argent-rond-detail.cjs` (320, 375, 390, 430 px, 4 et 6 chiffres, texte agrandi).
@@ -52,7 +60,7 @@ ouverture, jamais en mouvement réduit. ⚠️ Julien ne valide pas ce dessin (3
 - Cartes construites à l'ouverture d'Achats : 16 avant, 1 après. Le défilement de la page n'a PAS gagné : 34 à 44 images/s avant, 39 à 40 après (même paquet rapide). Carte glissée 17 → 22 images/s, pincée 31 → 57 : une seule mesure, et deux paquets différents (complet avant, rapide après), donc indicatif.
 
 ## Rouges hérités, pareils sur `v19-pub` avant ce travail (laissés tels quels)
-- `achats-gestes-retrait` : G10 (`apt-geo-loin` 36 px, sa zone fait 44), G7 « pas prouvé » (la photo vient d'« Aussi à ce point, d'après Vinted »), G1 dernier retiré, G4 position refusée.
+- `achats-gestes-retrait` : G10 (`apt-geo-loin` 36 px, sa zone fait 44), G7 « pas prouvé » (la photo vient d'« Aussi à ce point, d'après Vinted »).
 - `v18-achats-iphone` P2 ; `vinted-menu-journee` V1, V2, V4, J5 ; `aujourdhui-finitions` F6 à 1512.
 
 ## Pas prouvé

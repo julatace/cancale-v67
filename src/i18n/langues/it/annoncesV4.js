@@ -38,6 +38,7 @@ export default {
   "v4a.tri.anciennes": "Meno recenti",
   "v4a.lAnnonce": "Annuncio",
   "v4a.lVente": "Vendita",
+  "v4a.partagerRien": "Nessun annuncio online da condividere",
   "v4a.partager": "Condividi",
   "v4a.prix": "Prezzo",
   "v4a.achat": "Acquisto",

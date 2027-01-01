@@ -36,7 +36,8 @@ export function pctTape(t) {
   return n >= REGLE_PRIX_BORNES[0] && n <= REGLE_PRIX_BORNES[1] ? n : null;
 }
 
-export default function ProtegerPrix({ load, save, onPoserMini = null }) {
+// `sansTitre` : la page qui l'ouvre porte déjà ce titre (Paramètres → « Comment protéger tes prix ? ») — jamais écrit deux fois (§7).
+export default function ProtegerPrix({ load, save, onPoserMini = null, sansTitre = false }) {
   const lire = React.useCallback(() => protectionLue(typeof load === 'function' ? load(REGLE_PRIX_CLE, null) : null), [load]);
   const [etat, setEtat] = React.useState(lire);
   const [saisie, setSaisie] = React.useState(() => (etat.pct != null ? String(etat.pct) : ''));
@@ -58,7 +59,7 @@ export default function ProtegerPrix({ load, save, onPoserMini = null }) {
   const exemple = lu != null ? lu : null;   // sur 100 € affichés, le plancher est « lu » €
   return (
     <div className="vrm-protp" data-proteger-prix="" data-pp-choix={etat.choix || ''} data-pp-pct={etat.pct == null ? '' : etat.pct}>
-      <Groupe titre={tr('protp.titre')}>
+      <Groupe titre={sansTitre ? undefined : tr('protp.titre')}>
         <div className="vrm-protp-corps">
           <Segmente libelle={tr('protp.titre')} valeur={etat.choix} onChange={choisir}
             options={[{ cle: 'regle', libelle: tr('protp.choix.regle') }, { cle: 'mini', libelle: tr('protp.choix.mini') }]}/>

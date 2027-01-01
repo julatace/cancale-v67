@@ -6,7 +6,6 @@ export default {
   "etqv.bord.titre": "Bordereaux à imprimer",
   "etqv.bord.pied": "Chaque bordereau porte ton N°.",
   "etqv.bord.pasSu": "Pas encore lu",
-  "etqv.bord.pasSuSous": "Ouvre Ventes une fois",
   "etqv.bord.aucun": "Aucun bordereau à imprimer",
   "etqv.sansTitre": "Annonce sans titre",
   "etqv.imprimer": "Imprimer les bordereaux",

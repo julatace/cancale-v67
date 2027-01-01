@@ -129,7 +129,7 @@ export default {
   "accueil.cta.essayer": "Prova VRM gratis",
   "accueil.cta.court": "Provalo gratis",
   "accueil.cta.exemple": "Scopri con degli esempi",
-  "accueil.hero.pour": "Per chi rivende: ogni articolo, uno o più account.",
+  "accueil.hero.pour": "Per chi rivende: ogni\u00a0articolo, uno o più account.",
   "accueil.offres.chapo": "Gratis; 9,99 € Starter, Vinted o eBay a scelta; 19,99 € Pro, Vinted o eBay a scelta; 24,99 € Vinted ed eBay (in arrivo).",
   "accueil.offres.chapo@ebayOuvert": "Gratis; 9,99 € Starter, Vinted o eBay a scelta; 19,99 € Pro, Vinted o eBay a scelta; 24,99 € Vinted ed eBay.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offres.gratuitLong": "Gratis per ora: finché l’abbonamento non è richiesto, VRM non costa nulla.",
@@ -182,6 +182,11 @@ export default {
   // (20 nov., affichage instantané) La mention de la copie d’un écran, peinte AVANT l’app (src/CopieEcran.jsx).
   "natif.copie.misAJour": "Aggiornato {age}",
   "natif.copie.vuA": "Visto alle {heure}",
+  // (31 déc., v19) La ligne du réseau, peinte avec la copie AVANT l’app (src/LigneReseau.jsx).
+  "horsligne.badge": "Offline",
+  "horsligne.badge.donnees": "dati delle {heure}",
+  "horsligne.badge.donneesJour": "dati del {jour} alle {heure}",
+  "popups.panne.recharger": "Ricarica",
   "fraicheur.verification": "Verifica dei tuoi dati",
   "fraicheur.boiteGeste": "Apri Vinted: VRM rilegge i tuoi messaggi da solo.",
   "natif.copie.relecture": "Aggiornamento in corso, un attimo",
@@ -208,7 +213,7 @@ export default {
   "accueil.risque.resiliable": "Disdici dall’app",
   "accueil.prix.puisMois": "poi {prix}/mese, senza impegno",
   "accueil.assure.compte.titre": "Il tuo account resta tuo",
-  "accueil.assure.compte.texte": "Nessuna cancellazione senza il tuo consenso, 50 azioni l’ora al massimo.",
+  "accueil.assure.compte.texte": "Nessuna cancellazione senza il tuo consenso, 50 azioni l’ora di base.",
   "accueil.assure.donnees.titre": "I tuoi dati restano privati",
   "accueil.assure.donnees.texte": "Nessun altro venditore li vede. VRM non vende nulla.",
   "accueil.assure.appareils.titre": "Su iPhone e computer",
@@ -470,6 +475,7 @@ export default {
   "accueil.demo.colis.pied": "Codici di ritiro e tracciamento, in un unico posto.",
   "accueil.comment.ext.titre": "Installa l’estensione",
   "accueil.comment.ext": "Sul tuo computer ({navs}), in un clic. Legge il tuo guardaroba.",
+  "accueil.comment.ext.guide": "Sul tuo computer ({navs}). VRM ti guida passo passo.",
   "accueil.comment.reste.titre": "VRM fa il resto",
   "accueil.comment.reste": "Numeri, ripubblicazioni, preferiti e pacchi, ordinati per te.",
   "accueil.confiance.donnees.titre": "I tuoi dati restano tuoi",

@@ -70,16 +70,15 @@
 .n-v4a-cote-attente > i { flex: 1 1 0; border-radius: 8px; border: 1px solid rgb(127 127 127 / .3); }
 /* (29 déc., v18-statsdesign) Les quatre carrés dans la langue des graphiques : même carte, même rayon, chiffre en affiche ; l'écart ne se
    montre que s'il compare vraiment (« pas de comparaison » garde sa place, invisible : rien ne saute). */
-.q4 .q4-c { border-radius: 12px; border-color: var(--gx-bord, rgb(127 127 127 / .3)); background: var(--gx-carte, transparent); animation: gx-entree .34s cubic-bezier(.2, .7, .2, 1) both; }
-.q4 .q4-c:nth-child(2) { animation-delay: .03s; } .q4 .q4-c:nth-child(3) { animation-delay: .06s; } .q4 .q4-c:nth-child(4) { animation-delay: .09s; }
+.q4 .q4-c { border-radius: 12px; border-color: var(--gx-bord, rgb(127 127 127 / .3)); background: var(--gx-carte, transparent); }
+/* (1er janv., banc reperes-fixes) Aucune entrée animée : au retour dans l'app, la copie d'écran montre déjà les quatre carrés ; partir de
+   l'opacité 0 les effaçait puis les refaisait apparaître. Le contenu est lisible dès la 1re image (mouvement-v5.css). */
 .q4 .q4-n { font-weight: 650; letter-spacing: -.03em; font-feature-settings: "tnum" 1; }
 .q4 .q4-ev[data-q4-ecart=""] { visibility: hidden; }
 .q4 .q4-ev[data-signe="+"] { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--n-vert, #17744A) 14%, transparent); }
 .q4-g { border-radius: 12px; border-color: var(--gx-bord, rgb(127 127 127 / .3)); background: var(--gx-carte, transparent); }
-@media (prefers-reduced-motion: reduce) { .q4 .q4-c { animation: gx-fondu .2s ease-out both; } }
-@keyframes gx-entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes gx-fondu { from { opacity: 0; } to { opacity: 1; } }
 /* (2e regard) les chiffres des quatre carrés sur une même ligne, le bas du carré en bas ; l'écart ne sort jamais de son carré */
 .q4 .q4-c { justify-content: flex-start; }
 .q4 .q4-c > .q4-s { margin-top: auto; }
 .q4 .q4-ev[data-signe="+"] { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; }
+.q4-rien { margin: 0; padding: 12px 0 16px; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; }

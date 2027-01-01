@@ -98,7 +98,7 @@ export default {
   "voy.s.ici": "In diesem Browser: {quoi}",
   "voy.g.ouvrirOrdi": "Öffne Vinted auf deinem Computer",
   "voy.g.ouvrirNav": "Öffne Vinted in {nav}",
-  "voy.g.installerOrdi": "Installiere sie in Chrome, auf deinem Computer",
+  "voy.g.installerOrdi": "Installiere sie auf deinem Computer",
   "voy.b.reprendre": "Fortsetzen",
   "voy.b.brancher": "Mit diesem Konto verbinden",
   "voy.b.changer": "VRM-Konto wechseln",
@@ -139,5 +139,9 @@ export default {
   "voy.nav.sansNom": "Browser",
   "voy.disc.muets": "{n} Konten: noch keine Angabe der Erweiterung",
   "voy.q.demain": "morgen um {h}",
-  "voy.d.lu": "Zuletzt gelesen: {date}"
+  "voy.d.lu": "Zuletzt gelesen: {date}",
+  "voy.k.brancher": "Nicht verbunden. Lass diese Seite offen und versuch es erneut.",
+  "voy.k.reprise": "Gespeichert, aber die Erweiterung hier hat nicht geantwortet. Lade die Seite neu.",
+  "voy.k.changer": "VRM-Konto wechseln?",
+  "voy.k.changer.desc": "Du verlässt dieses Konto auf diesem Gerät. Melde dich dann mit dem an, bei dem die Erweiterung läuft."
 };

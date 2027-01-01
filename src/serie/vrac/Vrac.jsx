@@ -150,6 +150,8 @@ export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = 
   const pv = peutValider(groupes);
   const nDouteux = douteux(groupes).length;
 
+  const voirDoute = () => { setChoisie(-1); const el = document.querySelector('[data-vrac] [data-vrac-doute="1"]'); if (el) el.scrollIntoView({ block: 'center', behavior: calme ? 'auto' : 'smooth' }); };
+
   // ── LE PIED ──
   const lus = items.filter((x) => x.etat === 'lu' || x.etat === 'erreur').length;
   React.useEffect(() => {
@@ -158,9 +160,11 @@ export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = 
       onPied(<Bouton variante="teinte" large icone={<Glyphe nom={pause ? 'play' : 'sleep'} taille={18}/>} onClick={basculerPause} attrs={{ 'data-vrac-pause-btn': pause ? '1' : '0' }}>{tr(pause ? 'se.vrac.reprendre' : 'se.vrac.pause')}</Bouton>);
       return;
     }
-    onPied(<Bouton variante="plein" large indisponible={!pv.ok} raison={tr(pv.raison === 'douteux' ? 'se.vrac.raison.douteux' : pv.raison === 'trop' ? 'se.vrac.raison.trop' : 'se.vrac.raison.vide', { n: pv.n || 0 })} icone={<Glyphe nom="check" taille={18}/>}
+    // (1er janv.) Un article à vérifier ⇒ LE geste plein y mène (avec 40 articles, il fallait le chercher) ; « Valider » reste à côté, éteint.
+    const douteuxIci = pv.raison === 'douteux';
+    onPied(<div className={'se-pied-duo' + (douteuxIci ? ' is-pile' : '')}><Bouton variante={douteuxIci ? 'teinte' : 'plein'} large indisponible={!pv.ok} raison={tr(pv.raison === 'douteux' ? 'se.vrac.raison.douteux' : pv.raison === 'trop' ? 'se.vrac.raison.trop' : 'se.vrac.raison.vide', { n: pv.n || 0 })} icone={<Glyphe nom="check" taille={18}/>}
       onClick={() => { if (!pv.ok) return; const { ordre, liens } = versSerie(groupes); refTransmis.current = true; onValider && onValider({ photos: ordre.map((i) => ({ cle: items[i].cle, fichier: items[i].fichier, vig: items[i].vig })), liens, groupes: groupes.length }); }}
-      attrs={{ 'data-vrac-valider': String(groupes.length), 'data-vrac-valider-ok': pv.ok ? '1' : '0' }}>{tr('se.vrac.valider', { n: groupes.length })}</Bouton>);
+      attrs={{ 'data-vrac-valider': String(groupes.length), 'data-vrac-valider-ok': pv.ok ? '1' : '0' }}>{tr('se.vrac.valider', { n: groupes.length })}</Bouton>{douteuxIci ? <Bouton variante="plein" large icone={<Glyphe nom="search" taille={18}/>} onClick={voirDoute} attrs={{ 'data-vrac-voir-doute': String(pv.n) }}>{tr('se.vrac.voirDoute', { n: pv.n })}</Bouton> : null}</div>);
   }, [phase, pause, groupes, pv.ok]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── LE RENDU ──
@@ -201,7 +205,7 @@ export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = 
         <Robot attitude={attitude} taille={40} className="vr-robot"/>
         <div className="vr-tete-txt">
           <p className="vr-phrase" role="status" aria-live="polite" data-vrac-phrase={pause ? 'pause' : phase === 'regroupe' ? dit : phase}>{phrase}</p>
-          {phase !== 'groupes' ? <p className="vr-compteur" data-vrac-compteur={lus + '/' + total}>{tr('se.vrac.compteur', { fait: lus, total })}</p> : null}
+          {phase !== 'groupes' ? <p className="vr-compteur" data-vrac-compteur={lus + '/' + total} aria-label={tr('se.vrac.compteur', { fait: lus, total })}><b>{lus}</b> / {total}</p> : null}
         </div>
       </div>
       {phase !== 'groupes' ? <div className="vr-barre" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={lus} aria-label={tr('se.vrac.progLib')}><span style={{ width: (total ? (100 * (phase === 'lecture' ? lus : total)) / total : 0) + '%' }}/></div> : null}

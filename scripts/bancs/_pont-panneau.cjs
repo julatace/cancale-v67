@@ -126,8 +126,19 @@ async function monde(o = {}) {
   return { f, sv, base, T0 };
 }
 
+// (1er janv. 2027) `complet: true` : TOUS les fichiers de l'extension sur vinted.fr — ceux du manifeste (monde isolé, après la page)
+// et ceux du panneau à la demande (FICHIERS_PANNEAU), une fois chacun. Sans eux, un écran sort sans SA feuille (Annonces : l'en-tête
+// et « À regarder » sont mis en forme par vrm-pages.js) et le banc juge un panneau que personne n'a.
+function fichiersComplets() {
+  const mf = JSON.parse(lireExt('manifest.json'));
+  const m = /const FICHIERS_PANNEAU = (\[[^\]]*\])/.exec(lireExt('background.js')), fp = m ? JSON.parse(m[1]) : [];
+  const page = [].concat(...(mf.content_scripts || []).filter((c) => c.run_at === 'document_idle' && (c.matches || []).some((x) => /vinted\.fr/.test(x))).map((c) => c.js));
+  const badge = page.indexOf('vrm-badge.js'), ordre = page.slice(0, badge).concat(fp, page.slice(badge));
+  return Array.from(new Set(ordre)).filter((x) => x !== 'vinted-capture.js').map(lireExt);
+}
+
 // ── La page : le vrai panneau, `chrome` relié au fond.
-async function ouvrir(nav, m, { largeur = 1512, hauteur = 900, mobile = false, orion = false, scheme = 'light', langue = 'fr', url = 'https://www.vinted.fr/catalog', corps = '', robot = false, telephone = false, vcf = false } = {}) {
+async function ouvrir(nav, m, { largeur = 1512, hauteur = 900, mobile = false, orion = false, scheme = 'light', langue = 'fr', url = 'https://www.vinted.fr/catalog', corps = '', robot = false, telephone = false, vcf = false, complet = false, images = null } = {}) {
   const UA_ORION = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1 Orion/1.0';
   const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, locale: ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[langue] || 'fr-FR', viewport: { width: largeur, height: hauteur } }, mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}, orion ? { userAgent: UA_ORION } : {}));
   const pg = await ctx.newPage();
@@ -137,6 +148,7 @@ async function ouvrir(nav, m, { largeur = 1512, hauteur = 900, mobile = false, o
   await ctx.route('**/*', (r) => {   // au niveau du contexte : un onglet ouvert par un lien est servi par le banc lui aussi (jamais le réseau réel)
     const u = r.request().url();
     if (/logo-vrm(-96)?\.png|icon-\d+\.png/.test(u)) return r.fulfill({ status: 200, contentType: 'image/png', body: LOGO });
+    if (images && /vinted\.net\//.test(u)) return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: images(u) });   // `images(u)` (1er janv.) : une photo dessinée par article
     if (/\.(png|jpe?g|webp|gif|svg)(\?|$)/.test(u) || /vinted\.net\//.test(u)) return r.fulfill({ status: 200, contentType: 'image/png', body: PIXEL });
     if (r.request().resourceType() !== 'document') return r.fulfill({ status: 404, body: '' });
     return r.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><html lang="${langue}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page du site</title></head><body style="margin:0;background:#fff;font-family:sans-serif"><header style="height:64px;border-bottom:1px solid #ddd;padding:20px">Une page du site</header><main style="padding:20px;height:2000px">${corps}</main></body></html>` });
@@ -194,7 +206,7 @@ async function ouvrir(nav, m, { largeur = 1512, hauteur = 900, mobile = false, o
       tabs: { create(o) { window.__ouverts.push('tabs.create:' + (o && o.url)); } },
     };
     for (const js of fichiers) { if (!js) continue; const s = document.createElement('script'); s.textContent = js; document.documentElement.appendChild(s); }
-  }, { telephone, version: (JSON.parse(lireExt('manifest.json')) || {}).version, fichiers: [lireExt('vrm-ui.js'), lireExt('vrm-mots.js'), lireExt('vrm-depot.js'), lireExt('vrm-publier.js'), lireExt('vrm-accueil.js'), robot ? lireExt('vrm-capte.js') : '', vcf ? lireExt('vc-favoris-panneau.js') : '', require('./_badge-source.cjs')(EXT, lireExt('vrm-badge.js'))] });   // `vcf` (12 déc.) : le tableau « J’aime » de Vestiaire, comme l’extension le charge
+  }, { telephone, version: (JSON.parse(lireExt('manifest.json')) || {}).version, fichiers: complet ? fichiersComplets() : [lireExt('vrm-ui.js'), lireExt('vrm-mots.js'), lireExt('vrm-depot.js'), lireExt('vrm-publier.js'), lireExt('vrm-accueil.js'), robot ? lireExt('vrm-capte.js') : '', vcf ? lireExt('vc-favoris-panneau.js') : '', require('./_badge-source.cjs')(EXT, lireExt('vrm-badge.js'))] });   // `vcf` (12 déc.) : le tableau « J’aime » de Vestiaire, comme l’extension le charge
   await pg.waitForTimeout(350);
   t.montrer = async () => {
     const b = await pg.evaluate(() => { const h = document.getElementById('vrm-badge'); const x = h && h.shadowRoot && h.shadowRoot.querySelector('.btn'); if (!x) return null; const r = x.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });

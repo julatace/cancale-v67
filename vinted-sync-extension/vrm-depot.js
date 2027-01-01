@@ -278,7 +278,7 @@
     }
     function lier(R) {
       const q = (s) => R.querySelector(s);
-      if (UI && UI.PRIX_MINI) UI.PRIX_MINI.lier(R, pm, rendre);
+      if (UI && UI.PRIX_MINI) UI.PRIX_MINI.lier(R, pm, rendre, '[data-geste]');
       const b = q('[data-depot-ouvrir]'); if (b) b.addEventListener('click', () => { ouvert = !ouvert; if (ouvert) charger(true); rendre(); });
       R.querySelectorAll('[data-depot-cocher]').forEach((c) => c.addEventListener('change', () => { const id = c.getAttribute('data-depot-cocher'); if (c.checked) sel.add(id); else sel.delete(id); refus = null; rendre(); }));
       R.querySelectorAll('[data-depot-mode]').forEach((x) => x.addEventListener('click', () => { mode = x.getAttribute('data-depot-mode') === 'publier' ? 'publier' : 'brouillon'; refus = null; rendre(); }));

@@ -74,7 +74,7 @@ function monter({ onglets } = {}) {
 const lireStore = (f, k) => JSON.parse(JSON.stringify(f.store[k] === undefined ? null : f.store[k]));
 // 23 déc. (`repub30j`) : les créneaux du compte (v2), le plus proche d'abord.
 const creneaux = (f) => { const v = lireStore(f, 'vrmAtelierProg'); return v && v.v === 2 ? Object.values(v.slots).filter((s) => s.uid === UID).sort((a, b) => a.at - b.at) : []; };
-const sansDates = (a) => { const x = JSON.parse(JSON.stringify(a || {})); for (const k of ['prochain', 'lanceLe', 'programme', 'paires']) delete x[k]; return x; };
+const sansDates = (a) => { const x = JSON.parse(JSON.stringify(a || {})); for (const k of ['prochain', 'lanceLe', 'programme', 'paires', 'finVers']) delete x[k]; return x; };
 // Déroule l'atelier jusqu'au bout (l'espacement est sauté : `prochain` remis à 0 à chaque tour).
 async function derouler(m) {
   for (let i = 0; i < 10; i++) {

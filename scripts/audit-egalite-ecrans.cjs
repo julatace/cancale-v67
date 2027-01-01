@@ -147,6 +147,8 @@ const MUTATIONS = [
     process.exit(tus ? 1 : 0);
   }
   dit((await fabriquer()) === fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'vrm-gestion-regles.js'), 'utf8'), 'le panneau porte les règles de l’app, à jour');
+  { const t = fs.readFileSync(path.join(RACINE, 'src/ecrans/Comptabilite.jsx'), 'utf8'), i = t.indexOf("const memeChose = avant && (avant.luDepuis || '') === luDepuis && JSON.stringify("), j = t.indexOf('if (luDepuis) charge.luDepuis = luDepuis;');
+    dit(i > 0 && j > i, 'la ligne publiée n’est réécrite que si elle change (le mois de lecture est comparé à part)'); }
   await charger(null); await controles();
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ une notion, une valeur, partout'); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e.stack || e)); process.exit(2); });

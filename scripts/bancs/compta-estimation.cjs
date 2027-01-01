@@ -118,6 +118,7 @@ const ETATS = [['rien', 0], ['partiel', 12], ['tout', 67]];
         const sel = `[data-v2-argent-nav] [data-section="declarer"]:visible, [data-arg-pages-v3] [data-section="declarer"]:visible, [data-arg-pilules] [data-section="declarer"]:visible`;
         if (await pg.locator('[data-arg-v4-feuille]:visible, [data-arg-v4-detail]:visible').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); }
         await pg.locator(sel).first().click({ timeout: 20000 }).catch(() => {});
+        await require('./_cotisations.cjs').ouvrirPas(pg);
         await pg.waitForSelector('[data-arg-v4-estime-c], [data-urssaf-estime-c]', { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(600);
         const u = await pg.evaluate(() => {

@@ -36,6 +36,8 @@ const SEL_TOT = '.n-fsc-colle, [data-attente-tot]';
 import { rafraichirDrapeaux } from './drapeauxRacine.js';
 import { MUTATION_COPIE } from './copieEcran.js';
 import { noterEcranPret } from './lecturesEcran.js';
+import { useHorsLigneEtat } from './horsLigneEtat.js';
+import { quandCalme, PLAFOND_CALME_MS } from './horsLigneRegle.js';
 import { useBaseKO } from './baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : on n'attend plus ce qui ne viendra pas
 
 export const PLAFOND_ATTENTE_MS = 2500;
@@ -58,7 +60,9 @@ export const PLAFOND_TOUCHEE_MS = 4000;   // il a touché la copie : au bout de 
 export const PLAFOND_LECTURE_MS = 600;
 // Derrière une copie, les photos du premier écran retiennent l'écran vrai au plus ce temps (une photo lente, coupée ou en échec
 // ne le retient jamais jusqu'au plafond de 6 s).
-export const PLAFOND_PHOTOS_MS = 900;
+// (1er janv. 2027) 150 ms, 900 avant : la structure, les textes et les boutons suffisent — la copie, inerte, restait devant un écran vrai déjà prêt (Annonces).
+// Une photo déjà sur l'appareil est là dans ce temps ; les autres gardent leur place et se posent ensuite, sans rien déplacer.
+export const PLAFOND_PHOTOS_MS = 150;
 // Pendant ce temps, l'écran de démarrage s'efface : c'est le SQUELETTE de l'écran (sa forme) qui tient la place, pas le logo
 // (ses données sont là, seule sa première vue se complète) — l'ouverture ne s'allonge pas derrière le logo.
 // (29 nov., vitesse-4) Ce que la coque lit elle-même et que l'écran vrai, derrière sa copie, attend avant d'être MONTÉ.
@@ -100,6 +104,8 @@ export function photosEnRoute(el) {
   } catch (_) {}
   return false;
 }
+// (31 déc., v19) Un compteur d'onglet encore SANS nombre (« À retirer » puis « À retirer 3 ») : l'écran n'est pas posé.
+export const compteurVide = (el) => { try { return [...el.querySelectorAll('.n-v3-compteur-n, .stc-puce-n')].some((b) => !b.textContent.trim() && b.getClientRects().length > 0); } catch (_) { return false; } };
 // (29 nov., vitesse-4) Un hôte VIDE (l'écran vrai pas encore rendu : monté à l'instant, ou son morceau de code encore en
 // route) n'est pas « peint » : rien n'y attend, mais rien n'y est encore. Sa hauteur de contenu le dit (l'hôte caché a une
 // hauteur nulle, `scrollHeight` mesure ce qu'il porte).
@@ -264,7 +270,18 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
       if (!vieille && !t) t = setTimeout(() => setTouchee(2), PLAFOND_TOUCHEE_MS);
     };
     window.addEventListener('vrm:copie-touchee', f); return () => { window.removeEventListener('vrm:copie-touchee', f); clearTimeout(t); }; }, [ouvert, !!instantane]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const visible = !garde && enfants && (ouvert || (touchee > 0 && hotePlein && (tout || touchee > 1)) || (baseKO && !instantane && hotePlein) || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein));
+  // ⚠️ (31 déc., v19 — src/horsLigneRegle.js §3) HORS LIGNE : ce qui est peint (la copie, sinon la forme) reste jusqu'à ce que l'écran vrai
+  // soit POSÉ (ses lectures servies par l'appareil, plus rien qui change dedans). Avant : ouvert au bout de 2,5 s quoi qu'il en soit —
+  // pastilles vides puis pleines, tuiles qui se décalent (« il bouge dans tous les sens »). Un toucher sur la copie l'ouvre toujours.
+  const horsLigne = useHorsLigneEtat();
+  const [calme, setCalme] = React.useState(false);
+  React.useEffect(() => {
+    if (!horsLigne || ouvert || calme || !enfants) return undefined;
+    const el = hoteVrai.current; if (!el) { setCalme(true); return undefined; }
+    return quandCalme(el, () => setCalme(true), { plafondMs: PLAFOND_CALME_MS, pret: (x) => hoteMontrable(x) && !attenteDansPremierEcran(x) && !compteurVide(x) });
+  }, [horsLigne, ouvert, calme, enfants]);
+  const pose = horsLigne ? calme : null;
+  const visible = !garde && enfants && (ouvert || (pose !== null ? pose || (touchee > 0 && hotePlein) : false) || (pose === null && ((touchee > 0 && hotePlein && (tout || touchee > 1)) || (baseKO && !instantane && hotePlein) || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein))));
   // Une fois ouvert, il le reste.
   React.useLayoutEffect(() => { if (visible && !ouvert) setOuvert(true); }, [visible, ouvert]);
   // (17 déc., squelette-entete — coordination : « les parties fixes doivent être TOUCHABLES, pas seulement dessinées ») Pendant
@@ -273,15 +290,18 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   // attend. L'hôte n'est plus `aria-hidden` alors (`visibility` cache le reste aux lecteurs d'écran ; un bouton montré sous
   // `aria-hidden` serait muet). Banc scripts/bancs/parties-fixes-touchables.cjs.
   const [tot, setTot] = React.useState(false);
+  const avecCopieRef = React.useRef(false); avecCopieRef.current = !!instantane && !ouvert;
   React.useLayoutEffect(() => {
     if (visible) return undefined;
     const el = hoteVrai.current; if (!el) return undefined;
     let image = 0, obs = null;
-    const voir = () => { image = 0; const a = !!el.querySelector(SEL_TOT); setTot((v) => (v === a ? v : a)); };
+    // (31 déc., v19) Derrière une COPIE, la vraie rangée ne prend la place de la sienne qu'avec ses NOMBRES : montrée vide, « À retirer 3 »
+    // devenait « À retirer », puis « 3 » revenait. Hors ligne, jamais : l'écran vrai entier arrive dans la seconde.
+    const voir = () => { image = 0; const a = !!el.querySelector(SEL_TOT) && !(avecCopieRef.current && (horsLigne || compteurVide(el))); setTot((v) => (v === a ? v : a)); };
     voir();
     try { obs = new MutationObserver(() => { if (!image) { try { image = requestAnimationFrame(voir); } catch (_) { voir(); } } }); obs.observe(el, { subtree: true, childList: true }); } catch (_) {}
     return () => { try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} };
-  }, [visible]);
+  }, [visible, horsLigne]);
   // (10 déc., chargement-rapide) Montré : les lectures des autres écrans, retenues jusque-là, partent au prochain repos.
   React.useEffect(() => { if (visible) noterEcranPret(ecran); }, [visible, ecran]);
   // Ouvert par ses données (pas par le plafond) : la prochaine fois, il revient sans squelette.

@@ -13,7 +13,7 @@
 //   4. UN bouton bleu (44 px de haut) — un seul lien d'action dans le corps ;
 //   5. sous un filet (`<hr`), en petit : le lien en clair si le bouton ne
 //      marche pas, pourquoi on reçoit ce message, « ne plus recevoir », et
-//      « Gérer mes e-mails » (Réglages → Notifications) pour un e-mail
+//      « Gérer mes e-mails » (Paramètres → Notifications) pour un e-mail
 //      FACULTATIF ; puis l'identité de l'éditeur SI elle est remplie dans
 //      public/legal/editeur.js (sinon rien : jamais une mention inventée).
 // Le texte brut est fabriqué du MÊME contenu, dans le même ordre (multipart).
@@ -74,7 +74,7 @@ import { VERRE, teteVerre, phraseVerre, paraVerre, noteVerre, boutonVerre, ecran
 import { tg as tm, langueMail } from './mail-textes-gabarit.js';   // (24 déc.) ses neuf phrases seules : plus tous les e-mails dans l'app (écran Argent)
 
 export const SITE = 'https://vrm.center';
-// Réglages → Notifications (là où vivent le bilan du mois et les e-mails de l'essai).
+// Paramètres → Notifications (là où vivent le bilan du mois et les e-mails de l'essai).
 export const LIEN_GERER = `${SITE}/?tab=settings&section=notifications`;
 
 export const echapperHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

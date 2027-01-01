@@ -21,7 +21,7 @@ export const SUB_PUBLIER = 'espace:publier';
 export const MODES = Object.freeze(['simple', 'expert']);
 export const MODE_DEFAUT = 'simple';
 // Les rubriques du mode simple : à expédier (Commandes), offres, messages, argent — « Publier » est la rangée du haut.
-export const RUBRIQUES_SIMPLES = Object.freeze(['commandes', 'offres', 'messages', 'argent']);
+export const RUBRIQUES_SIMPLES = Object.freeze(['commandes', 'offres', 'messages', 'argent', 'stats']);   // (31 déc., Julien : « les mêmes statistiques que Vinted ») + Statistiques, introuvable en mode simple
 // Ce que SES réglages rangent ⇒ { mode, vues } ; toute forme inattendue retombe sur le défaut (jamais une valeur inventée).
 export function reglagesLus(v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
@@ -30,7 +30,7 @@ export function reglagesLus(v) {
   if (o.vues && typeof o.vues === 'object' && !Array.isArray(o.vues)) for (const [k, x] of Object.entries(o.vues)) if (x === true && ECRANS.includes(k)) vues[k] = true;
   return { mode, vues };
 }
-// Les rubriques montrées : simple ⇒ les quatre essentielles, dans l'ordre de RUBRIQUES ; expert ⇒ toutes.
+// Les rubriques montrées : simple ⇒ les cinq essentielles, dans l'ordre de RUBRIQUES ; expert ⇒ toutes.
 export function rubriquesVisibles(rubriques, mode) {
   const L = Array.isArray(rubriques) ? rubriques : [];
   return mode === 'expert' ? L.slice() : L.filter((r) => r && RUBRIQUES_SIMPLES.includes(r.cle));

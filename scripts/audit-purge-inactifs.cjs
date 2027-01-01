@@ -353,16 +353,16 @@ const SMTP = { RELANCES_SMTP_HOTE: 'smtp.exemple.test', RELANCES_SMTP_PORT: '465
   const groupe = (s) => s.split(',').map((t) => { const m = /^([a-z_>-]+)\.(not\.like|like|eq|gt)\.(.*)$/.exec(t); if (!m) throw new Error('groupe ' + t); return [m[1], m[2], m[3]]; });
   const servir = (u) => {
     const url = new URL(u), table = url.pathname.split('/').pop();
-    let l = (baseExport[table] || []).slice(); let select = null, order = null, limit = null;
+    let l = (baseExport[table] || []).slice(); let select = null, order = null, limit = null, offset = 0;
     for (const [k, v] of url.searchParams) {
-      if (k === 'select') { select = v; continue; } if (k === 'order') { order = v; continue; } if (k === 'limit') { limit = Number(v); continue; }
+      if (k === 'select') { select = v; continue; } if (k === 'order') { order = v; continue; } if (k === 'limit') { limit = Number(v); continue; } if (k === 'offset') { offset = Number(v); continue; }
       if (k === 'and') { const g = groupe(v.slice(1, -1)); l = l.filter((x) => g.every(([c, o, w]) => cond(x, c, o, w))); continue; }
       if (k === 'or') { const g = groupe(v.slice(1, -1)); l = l.filter((x) => g.some(([c, o, w]) => cond(x, c, o, w))); continue; }
       const m = /^(eq|gt|like|not\.like)\.(.*)$/.exec(v); if (!m) throw new Error('filtre ' + k + '=' + v);
       l = l.filter((x) => cond(x, k, m[1], m[2]));
     }
     if (order === 'id.asc') l.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    if (limit != null) l = l.slice(0, limit);
+    l = l.slice(offset, offset + Math.min(limit == null ? 1000 : limit, 1000));   // comme Supabase : 1 000 lignes au plus par réponse
     if (select) { const ch = select.split(',').map((s) => { const m = /^([a-z_]+):(.+)$/.exec(s); return m ? [m[1], m[2]] : [s, s]; }); l = l.map((x) => Object.fromEntries(ch.map(([n, c]) => [n, /^data->>/.test(c) ? valeur(x, c) : x[c] === undefined ? null : x[c]]))); }
     return l;
   };

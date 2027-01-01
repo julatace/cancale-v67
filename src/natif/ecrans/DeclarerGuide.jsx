@@ -179,7 +179,9 @@ export default function DeclarerGuide({ D, montant }) {
   );
   return (
     <div className="n-dg" data-dg={D.etat} data-prevision-ca-v4={cts(D.ca)} data-arg-partiel={D.partiel ? '1' : undefined} {...(D.racine || {})}>
-      <div className="n-dg-tableau gx"><div className="n-dg-cadre is-declarer">
+      {/* (31 déc., dessin validé par Julien) UN écran d'abord : la question, l'anneau ou « Tout est en règle ». Les cinq étapes s'ouvrent par « Déclarer ». */}
+      {D.heros || null}
+      <div className="n-dg-tableau gx" data-dg-heros={D.heros ? '' : undefined}>{D.heros ? null : <div className="n-dg-cadre is-declarer">
       {/* La période et sa date limite, une ligne. */}
       <header className="n-dg-periode" data-dg-periode={D.yms ? D.yms.join(',') : ''}>
         <p className="n-dg-periode-nom">{D.periodeTitre}</p>
@@ -189,7 +191,7 @@ export default function DeclarerGuide({ D, montant }) {
       </header>
 
       {/* 1 · LE MONTANT À DÉCLARER */}
-      <Etape n={num()} cle="montant" titre={tr('dg.e1.titre')} phrase={enCours ? tr('dg.e1.phraseEnCours') : tr('dg.e1.phrase')} garde={enCours || !D.copier} pourquoi={D.pqMontant}>
+      <Etape n={num()} cle="montant" titre={D.auMoins || (D.precompte && D.precompte.couvertC > 0) ? tr('upc.reste') : tr('dg.e1.titre')} phrase={enCours ? tr('dg.e1.phraseEnCours') : tr('dg.e1.phrase')} garde={enCours || !D.copier} pourquoi={D.pqMontant}>
         <p className="n-dg-case" data-dg-case="">{D.caseNom}</p>
         <div className="n-dg-ligne-montant" data-dg-ca={cts(D.ca)} data-urssaf-ligne="ca" data-eur={D.ca == null ? '' : String(D.ca)}>
           <Montant valeur={D.ca} montant={montant} attrs={{ 'data-dg-ca-val': '' }}/>
@@ -204,8 +206,8 @@ export default function DeclarerGuide({ D, montant }) {
             onClick={(e) => { const t = document.getElementById(`dg-t-${D.couvertureVers}`); if (t) { e.preventDefault(); t.scrollIntoView({ block: 'center', behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }}>{D.couverture}</a>
           : D.couverture}</p> : null}
         {/* (24 déc., report dans le train) Précompte eBay : ce que la plateforme a déjà déclaré, dit à côté du montant (jamais dedans). */}
-        {D.precompte ? <p className="n-dg-couv n-dg-precompte" data-urssaf-ligne="precompte" data-precompte-couvert={String(D.precompte.couvertC)} data-precompte-averifier={String(D.precompte.aVerifierC)}>
-          <span>{tr('upc.dejaEbay')}</span><span aria-hidden="true">{' · '}</span><b>{montant(D.precompte.couvertC / 100)}</b><span aria-hidden="true">{' · '}</span>
+        {D.precompte && (D.precompte.couvertC > 0 || D.precompte.aVerifierC > 0) ? <p className="n-dg-couv n-dg-precompte" data-urssaf-ligne="precompte" data-precompte-couvert={String(D.precompte.couvertC)} data-precompte-averifier={String(D.precompte.aVerifierC)}>
+          {D.precompte.couvertC > 0 ? <><span>{tr('upc.dejaEbay')}</span><span aria-hidden="true">{' · '}</span><b>{montant(D.precompte.couvertC / 100)}</b><span aria-hidden="true">{' · '}</span></> : null}
           <span>{D.precompte.aVerifierC > 0 ? tr('upc.aVerifier', { x: montant(D.precompte.aVerifierC / 100) }) : tr('upc.pasRedeclarer')}</span>
         </p> : null}
         {/* Par site : un seul site ⇒ sa ligne tout de suite (« Vinted · 3 ventes », sans redire le total) ; plusieurs ⇒ replié, leurs logos à la place d'un compte. */}
@@ -236,7 +238,7 @@ export default function DeclarerGuide({ D, montant }) {
       {ordi ? null : blocManque()}
       <Etape n={num()} cle="cotis" titre={tr('dg.e3.titre')} phrase={tr('dg.e3.phrase')} pourquoi={D.pqCotis}>
         <div className="n-dg-ligne-cotis" data-dg-cotis={cts(D.cotis)}>
-          <span className="n-dg-moyen">{D.cotis == null ? '—' : montant(D.cotis)}</span>
+          <span className="n-dg-moyen">{D.cotis == null || D.auMoins ? '—' : montant(D.cotis)}</span>
           <span className="n-dg-taux-bloc"><span className="n-dg-taux" data-dg-taux="">{tr('dg.e3.taux', { taux: D.taux })}</span><span className="n-dg-regime" data-dg-regime="">{D.regimeNom}</span></span>
         </div>
         {/* (29 déc., revue) Montant partiel ⇒ les cotisations aussi, marquées partielles (sans « ≥ » ; le manque est NOMMÉ sous le montant,
@@ -260,7 +262,7 @@ export default function DeclarerGuide({ D, montant }) {
           attrs={{ 'data-dg-declare': D.declarer.ym, 'data-urssaf-cest-declare': D.declarer.ym, 'data-fu-geste': '' }}>{D.declarer.libelle}</BoutonBlanc></div> : null}
       </Etape>
 
-      </div>
+      </div>}
       <CadreT titre={tr('dg.t.declarations')} classe="is-declarations" droite={T && declares > 0 ? <span className="gx-couv">{tr('dg.t.declares', { m: montant(declares / 100), a: String(T.an) })}</span> : null}>
         {Array.isArray(D.historique) && D.historique.length ? <ul className="n-dg-hist" data-dg-historique={String(D.historique.length)}>
           {D.historique.map((h) => <li key={h.ym} data-dg-hist={h.ym}><span>{h.libelle}</span><span className="n-dg-hist-val">{h.ca == null ? '—' : montant(h.ca)}</span><span className="n-dg-hist-coche" aria-hidden="true"><IconeV3 nom="coche" taille={14}/></span></li>)}
@@ -270,7 +272,7 @@ export default function DeclarerGuide({ D, montant }) {
       {T ? <Reste T={T} montant={montant}/> : null}
       {T ? <Seuils T={T} montant={montant}/> : null}
       {/* 2 · CE QUI MANQUE, à l'ordinateur : sous le tableau, sur toute la largeur. */}
-      {ordi ? blocManque() : null}
+      {ordi && !D.heros ? blocManque() : null}
 
       <div className="n-dg-docs"><Plus D={D}/></div>
       </div>

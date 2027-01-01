@@ -17,7 +17,7 @@ export default {
   "scan.r.ok": "OK",
   "scan.r.okRaison": "First type the tracking number",
   "scan.r.attente": "Reading your sales and purchases…",
-  "scan.r.autre": "Scan another parcel",
+  "scan.r.autre": "Scan another code",
   "scan.r.sansTitre": "Untitled",
   "scan.r.taille": "Size {t}",
   "scan.r.code": "Pickup code",

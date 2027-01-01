@@ -27,7 +27,8 @@
 // photo du téléphone (champ fichier), recadré au même format, et on le DIT.
 import { ModaleAccessible } from './natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ouvrirFlux, arreterFlux, cameraNative } from './atelier/camera.js';
+import { ouvrirFlux, arreterFlux } from './atelier/camera.js';
+import { suivreImageStable } from './imageStable.js';
 import { RATIO_CADRE, PHOTOS_MAX_PAR_PAIRE, recadrer, recadrerFichier, lireStudio, modifierStudio, detourerSurFond } from './studioPhoto.js';
 import { lireReglage, modifierReglage, familleStudio, descriptionFond, reglageNet, REGLAGE_DEFAUT, FONDS_PRETS } from './studioDetourage.js';
 import StudioTuto from './StudioTuto.jsx';
@@ -72,6 +73,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
   const [msg, setMsg] = useState('');
   const [occupe, setOccupe] = useState('');
   const [reglagesGeste, setReglagesGeste] = useState(lireReglagesGeste);   // UN réglage pour toutes les photos (cet appareil)
+  const [image, setImage] = useState(false);
   const videoRef = useRef(null), fluxRef = useRef(null), fichierRef = useRef(null);
   const galerieRef = useRef(null);
   // (18 déc.) SON réglage de détourage : trois états (undefined lecture · null pas su · objet lu). Le tuto s'ouvre seul
@@ -127,8 +129,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
 
   const ouvrirCamera = async () => {
     setMsg(''); setCamRaison('');
-    // (12 déc. soir) Téléphone ou tablette : l'appareil photo DU TÉLÉPHONE (`<input capture>`), jamais de flux (src/atelier/camera.js).
-    if (cameraNative()) { if (fichierRef.current) fichierRef.current.click(); return; }
+    // (31 déc.) Téléphone compris : la caméra DANS VRM, photo après photo (src/atelier/camera.js) ; refusée ⇒ la photothèque.
     const md = typeof navigator !== 'undefined' && navigator.mediaDevices;
     if (!md || !md.getUserMedia) { setCamRaison('absente'); setMode('fichier'); return; }
     try {
@@ -141,6 +142,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
   useEffect(() => {
     if (mode !== 'camera' || !videoRef.current || !fluxRef.current) return;
     const v = videoRef.current; v.srcObject = fluxRef.current; v.play().catch(() => {});
+    return suivreImageStable(v, setImage);   // montrée d'une seule taille, jamais un petit carré qui grandit
   }, [mode]);
 
   const ranger = async (img) => {
@@ -275,7 +277,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
         {sel && (<>
           {mode === 'camera' ? (
             <div style={{ position: 'relative', width: '100%', maxWidth: 420, margin: '0 auto 10px', aspectRatio: `${RATIO_CADRE}`, borderRadius: 12, overflow: 'hidden', background: '#000' }}>
-              <video ref={videoRef} data-studio-video playsInline muted autoPlay style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+              <video ref={videoRef} data-studio-video playsInline muted autoPlay style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: image ? 1 : 0 }} />
               <Cadre C={C} />
             </div>
           ) : null}
@@ -286,7 +288,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
                 : tr('sp.camAbsente')}
             </div>
           )}
-          <input ref={fichierRef} type="file" accept="image/*" capture="environment" data-studio-fichier onChange={surFichier} style={{ display: 'none' }} />
+          <input ref={fichierRef} type="file" accept="image/*" multiple data-studio-fichier onChange={surFichier} style={{ display: 'none' }} />
           {/* (28 déc., v18) Les photos DÉJÀ prises : sans `capture` (qui impose l'appareil photo sur iPhone), plusieurs à la fois. */}
           <input ref={galerieRef} type="file" accept="image/*" multiple data-studio-galerie-fichier onChange={surFichier} style={{ display: 'none' }} />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginBottom: 10 }}>

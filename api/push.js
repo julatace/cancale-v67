@@ -69,6 +69,7 @@ import { notifierBaissesDuVendeur } from './_lib/baisse-notif.js';
 import { notifierDortDuVendeur } from './_lib/dort-notif.js';   // (22 déc.) « Un article dort »   // (1er déc.) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? »
 import { notifierPrixAchat } from './_lib/prix-achat-demande.js';
 import { notifierCapte } from './_lib/push-capte.js';
+import { retirerEbayApresCapture } from './_lib/ebay-encore-capture.js';   // (31 déc., v19-ebay) une vente Vinted captée ⇒ son annonce eBay retirée tout de suite
 import { notifierRetraitsEnRetard, notifierRetraitsBilan } from './_lib/retraits-retard-notif.js';
 import { notifierDistance } from './_lib/distance-notif.js';
 import { notifierEnLigneDuVendeur } from './_lib/enligne-notif.js';
@@ -307,6 +308,7 @@ async function traiter(req, res) {
     // le corps ne porte que des identités ; tout est relu ici, au nom de CE vendeur (api/_lib/push-capte.js).
     if (body.action === 'capte') {
       const r = await notifierCapte(body);
+      await retirerEbayApresCapture(body, contexteVendeur.getStore()?.owner);
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n || 0, ...(r.deja ? { deja: r.deja } : {}), ...(r.anciennes ? { anciennes: r.anciennes } : {}), ...(r.coupe ? { coupe: r.coupe } : {}), ...(r.rien ? { rien: r.rien } : {}), ...(r.calme ? { calme: true } : {}) } : { erreur: r.raison });
       return;
     }

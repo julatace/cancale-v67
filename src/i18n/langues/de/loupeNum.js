@@ -42,6 +42,8 @@ export default {
   "loupe.num.range": "Eingeräumt: {lieu}",
   "loupe.num.unMeuble": "ein Möbel",
   "loupe.num.toutSur": "Alles zu Nr. {k}",
+  "loupe.num.cherche": "Suche Nr. {k}…",
+  "loupe.num.chercheAutre": "Suche…",
   "loupe.num.ancienNumero": "Eine alte Nummer (von vor dem Zurücksetzen): sie bezeichnet nur die Geschichte.",
   "loupe.num.servi": "Diese Nummer wurde schon benutzt, aber kein Datensatz trägt sie heute.",
   "loupe.num.jamaisServi": "Nr. {k} wurde nie benutzt.",

@@ -63,7 +63,7 @@ export default {
   "v4g.pasCalcule": "Non ancora calcolato",
   "v4g.pasLusNoms": "Non letti: {noms}.",
   "v4g.beneficeParMois": "Utile per mese",
-  "v4g.avantDep": "utile prima delle tue spese",
+  "v4g.avantDep": "nessuna annotata · aggiungi",
   "v4g.choixMois": "Scegli il mese",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Per account",

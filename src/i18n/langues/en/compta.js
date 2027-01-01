@@ -278,7 +278,7 @@ export default {
   "compta.acre": "ACRE",
   "compta.taux": "Your rate",
   "compta.poseMainDans": "Set by hand in “Your business”: VRM doesn’t change it when you answer above.",
-  "compta.tauxOfficiels2026": "Official 2026 rates",
+  "compta.tauxOfficiels2026": "Official rates checked in 2026",
   "compta.prestationsServicesBic": "for services (BIC)",
   "compta.achatRevente2": "for buying and reselling",
   "compta.verifierEspaceUrssaf": ", to check on your URSSAF account. VRM doesn’t replace an accountant.",

@@ -66,7 +66,7 @@ export const SUJET_PROBLEME = new RegExp(TETE + String.raw`Action requise\s*:\s*
 // suspend la vente et donne 48 h. L'échéance est ÉCRITE (mois en toutes lettres AVANT le jour, puis l'heure de Paris).
 export const SUJET_SIGNALE = new RegExp(TETE + String.raw`L['’]acheteur a signal[ée] un probl[èe]me avec (?:la|ta) commande\s+(.+?)(?:\s*:\s*r[ée]ponds d['’]ici (?:le\s+)?(.+?))?\s*$`, 'i');
 export const SUJET_ANNULATION = new RegExp(TETE + String.raw`L['’]acheteur souhaite annuler son achat`, 'i');
-export const SUJET_RETOUR_ACHAT = new RegExp(TETE + String.raw`Retourne ta commande d['’]ici le\s+(\d{1,2})\s+([a-zéèûô]+)\.?\s*:\s*(.+?)\s*$`, 'i');
+export const SUJET_RETOUR_ACHAT = new RegExp(TETE + String.raw`Retourne ta commande d['’]ici le\s+(\d{1,2})(?:er)?\s+([a-zéèûô]+)\.?\s*:\s*(.+?)\s*$`, 'i');
 
 // ── Le mois écrit par Vinted (« janv. », « févr. », « juil. », « sept. »…) ──
 const sansAccents = (s) => str(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -113,7 +113,7 @@ export function limiteDuJour(jour, mois, recuLe) {
 export function limiteDuSignalement(texte, recuLe) {
   const t = espaces(texte).replace(/\.$/, '');
   const m = /^([a-zéèûô]+)\.?\s+(\d{1,2})(?:\s*,?\s*(\d{1,2})\s*[:h]\s*(\d{2}))?$/i.exec(t) || null;
-  const n = m ? null : /^(\d{1,2})\s+([a-zéèûô]+)\.?(?:\s*,?\s*(?:à\s*)?(\d{1,2})\s*[:h]\s*(\d{2}))?$/i.exec(t);
+  const n = m ? null : /^(\d{1,2})(?:er)?\s+([a-zéèûô]+)\.?(?:\s*,?\s*(?:à\s*)?(\d{1,2})\s*[:h]\s*(\d{2}))?$/i.exec(t);
   const jour = m ? m[2] : n ? n[1] : null, mois = m ? m[1] : n ? n[2] : null;
   const hh = m ? m[3] : n ? n[3] : null, mi = m ? m[4] : n ? n[4] : null;
   if (!jour || !mois) return null;

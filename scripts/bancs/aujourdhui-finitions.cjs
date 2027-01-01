@@ -68,14 +68,14 @@ const lire = (o) => o.pg.evaluate(() => {
   if (d) { const rg = document.createRange(); rg.selectNodeContents(d); dr = rg.getBoundingClientRect(); }
   // (24 déc., semaine-alignee) le point d'encre du dernier jour connu : la valeur au repos se pose AU-DESSUS de lui (milieu de semaine
   // compris), plus forcément au bord droit.
-  // (31 déc.) des colonnes : le repère du dernier jour connu est SA colonne (`data-v4-dernier`), la valeur est centrée dessus.
-  const pd = fig ? fig.querySelector('[data-v4-dernier]') : null; const pq = pd ? pd.getBoundingClientRect() : null, px = pq ? pq.left + pq.width / 2 : null;
+  // (1er janv.) une ligne : le repère du dernier jour connu est SON point (`data-v4-dernier`), la valeur est écrite juste à côté, sans le toucher.
+  const pd = fig ? fig.querySelector('[data-v4-dernier] > i') : null; const pq = pd ? pd.getBoundingClientRect() : null, px = pq ? pq.left + pq.width / 2 : null;
   return {
     ecart: g ? g.getAttribute('data-v4-ecart') : null, sous: g ? (g.querySelector('.n-v4-sous') || {}).textContent : '',
     suite: suite ? suite.textContent.replace(/\s+/g, ' ').trim() : '',
     cases,
     creer: (() => { const c = R.querySelector('[data-na-creer]'), b = R.querySelector('.n-v4-plein'); if (!c || !b) return null; const g = c.closest('.n-groupe') || c; const x = g.getBoundingClientRect(), y = b.getBoundingClientRect(); return { g: [Math.round(x.left), Math.round(x.right)], b: [Math.round(y.left), Math.round(y.right)] }; })(),
-    defaut: d ? { txt: d.textContent.replace(/\s+/g, ' ').trim(), auPoint: !!(dr && px != null && px >= dr.left && px <= dr.right && dr.bottom <= pq.top + 1), px: px == null ? null : Math.round(px), texte: dr ? [Math.round(dr.left), Math.round(dr.right)] : null } : null,
+    defaut: d ? { txt: d.textContent.replace(/\s+/g, ' ').trim(), auPoint: !!(dr && pq && Math.max(dr.left - pq.right, pq.left - dr.right, 0) <= 24 && dr.bottom <= pq.bottom && dr.bottom >= pq.top - 24 && !(dr.left < pq.right && dr.right > pq.left && dr.top < pq.bottom && dr.bottom > pq.top)), px: px == null ? null : Math.round(px), texte: dr ? [Math.round(dr.left), Math.round(dr.right)] : null } : null,
   };
 });
 
@@ -84,9 +84,9 @@ const lireSemaine = (o) => o.pg.evaluate(() => {
   const R = document.querySelector('[data-v4-journee]'); if (!R) return null;
   const g = R.querySelector('[data-v2-bloc="chiffres"]'), f = R.querySelector('.n-v4-graphe'); if (!f) return { sansCourbe: true };
   const W = f.getBoundingClientRect();
-  // (31 déc.) sept colonnes : ce qui est DESSINÉ (colonne du jour, silhouette de la semaine passée), par son rang mesuré à l'écran.
-  const rang = (e) => { const q = e.getBoundingClientRect(); return Math.round(((q.left + q.width / 2 - W.left) / W.width) * 7 - 0.5); };
-  const xs = [...f.querySelectorAll('[data-gs-colonne]')].map(rang), tous = [...f.querySelectorAll('[data-gs-colonne], [data-gs-avant]')].map((e) => (rang(e) * 346) / 6);
+  // (1er janv.) une ligne : ce qui est DESSINÉ, mesuré à l'écran — ses points lus et le bout du tracé, en rang de jour (0 = lundi).
+  const ligne = f.querySelector('[data-gs-ligne]'), bout = ligne && ligne.getTotalLength() > 0 ? (() => { const q = ligne.getPointAtLength(ligne.getTotalLength()), m = ligne.getScreenCTM(); return ((q.x * m.a + m.e - W.left) / W.width) * 7 - 0.5; })() : null;
+  const xs = bout == null ? [] : Array.from({ length: Math.round(bout) + 1 }, (_, i) => i), tous = bout == null ? [] : [(bout * 346) / 6];
   const fr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const dow = new Date().getDay();
   const d = f.querySelector('[data-v4-val-defaut]');
@@ -167,7 +167,7 @@ if (process.env.BANC_F7_INSTANT) {
       const dispo = e.cases.find((c) => c.cle === 'dispo'), att = e.cases.find((c) => c.cle === 'attente');
       dire(!!dispo && !!dispo.s && /\p{L}/u.test(dispo.s) && !!att && att.h === dispo.h, `${v} · F3 le disponible à 0 dit d'où il vient, cases à la même hauteur (${JSON.stringify(e.cases)})`);
       // F4
-      dire(!!e.defaut && /\d/.test(e.defaut.txt) && /€/.test(e.defaut.txt) && e.defaut.aligne, `${v} · F4 la courbe dit au repos la valeur du dernier jour connu, alignée sur le texte du héros (${JSON.stringify(e.defaut)})`);
+      dire(!!e.defaut && /\d/.test(e.defaut.txt) && /€/.test(e.defaut.txt) && e.defaut.auPoint, `${v} · F4 la courbe dit au repos la valeur du dernier jour connu, à côté de son point, sans le toucher (${JSON.stringify(e.defaut)})`);
       // F6
       dire(!!e.creer && Math.abs(e.creer.g[0] - e.creer.b[0]) <= 1 && Math.abs(e.creer.g[1] - e.creer.b[1]) <= 1, `${v} · F6 « Créer une nouvelle annonce » à la largeur du bouton (${JSON.stringify(e.creer)})`);
       await o.pg.evaluate(() => window.scrollTo(0, 0)); await o.pg.waitForTimeout(300); await cap(o, `${W}-${T}-aujourdhui`);

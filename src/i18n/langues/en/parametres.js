@@ -75,7 +75,7 @@ export default {
   "pm6.d.securite-comptes": "Like a person, never in bursts",
   "pm6.d.discretion": "Daily cap, account by account",
   "pm6.d.vacances": "Pause your accounts, then reopen",
-  "pm6.d.santecomptes": "Rating, shipping, cancellations, moderation",
+  "pm6.d.santecomptes": "Rating, shipping, cancellations",
   "pm6.d.imprimante": "The paper, for the right size",
   "pm6.d.carte-merci": "To slip into the parcel",
   "pm6.d.numeros": "The format of the next numbers",

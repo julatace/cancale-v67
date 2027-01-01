@@ -168,7 +168,7 @@ export function lireQuand(v, maintenant = Date.now()) {
     if (!(d >= 1 && d <= 31 && mo >= 1 && mo <= 12)) return null;
     let y = m[3] ? +m[3] : NaN;
     if (m[3] && m[3].length === 2) y += 2000;
-    if (!m[3]) { const p = partsParis(maintenant); if (!p) return null; y = p.y; const essai = instantParis(y, mo, d); if (essai < maintenant - 60 * 864e5) y += 1; }
+    if (!m[3]) { const p = partsParis(maintenant); if (!p) return null; y = p.y; const essai = instantParis(y, mo, d); if (essai < maintenant - 60 * 864e5) y += 1; else if (essai > maintenant + 300 * 864e5) y -= 1; }   // (31 déc.) « 30/12 » lu en janvier = le mois passé
     const heure = m[4] != null;
     const t = instantParis(y, mo, d, heure ? +m[4] : 12, heure && m[5] ? +m[5] : 0);
     const verif = partsParis(t);
@@ -257,8 +257,8 @@ export const TXT = {
     envoiRetire: 'Colis retiré par l’acheteur',
     envoiRetireCorps: 'L’argent arrive quand il confirme que tout va bien.',
     // (11 déc., ebay-vendue-ailleurs-serveur) Vendue ailleurs, encore achetable sur eBay (api/_lib/ebay-encore-serveur.js).
-    ebayEncore: (f) => (f === 'pause' ? 'Article en pause sur eBay' : f === 'fin' ? 'Article retiré d’eBay' : 'Encore en vente sur eBay'),
-    ebayEncoreCorps: (site, f) => joindre(site ? `vendu sur ${site}` : 'vendu ailleurs', f ? 'plus achetable' : 'retire-le d’eBay'),
+    ebayEncore: (f) => (f === 'pause' ? 'Article en pause sur eBay' : f === 'fin' ? 'Article retiré d’eBay' : f === 'pasSur' ? 'Peut-être vendu, encore sur eBay' : f === 'pasLu' ? 'eBay pas relu : à vérifier' : 'Encore en vente sur eBay'),
+    ebayEncoreCorps: (site, f) => f === 'pasSur' ? joindre(site ? `peut-être vendu sur ${site}` : 'peut-être vendu', 'vérifie, puis retire-le d’eBay') : f === 'pasLu' ? joindre(site ? `vendu sur ${site}` : 'vendu ailleurs', 'ouvre eBay et retire-le') : joindre(site ? `vendu sur ${site}` : 'vendu ailleurs', f ? 'plus achetable' : 'retire-le d’eBay'),
     // (18 déc., vendue-retirer-partout) Vendu sur un site ⇒ à retirer sur les autres (api/_lib/vendu-retirer.js).
     vr: (n) => `Vendu : ${n}`,
     vrRetirer: (s) => `à retirer sur ${s}`,
@@ -324,8 +324,8 @@ export const TXT = {
     envoiPointCorps: (l) => (l ? `It is waiting for your buyer · ${l}` : 'It is waiting for your buyer'),
     envoiRetire: 'Parcel picked up by the buyer',
     envoiRetireCorps: 'The money comes once they confirm all is well.',
-    ebayEncore: (f) => (f === 'pause' ? 'Paused on eBay' : f === 'fin' ? 'Ended on eBay' : 'Still for sale on eBay'),
-    ebayEncoreCorps: (site, f) => joindre(site ? `sold on ${site}` : 'sold elsewhere', f ? 'no longer buyable' : 'take it off eBay'),
+    ebayEncore: (f) => (f === 'pause' ? 'Paused on eBay' : f === 'fin' ? 'Ended on eBay' : f === 'pasSur' ? 'Maybe sold, still on eBay' : f === 'pasLu' ? 'eBay not read: check it' : 'Still for sale on eBay'),
+    ebayEncoreCorps: (site, f) => f === 'pasSur' ? joindre(site ? `maybe sold on ${site}` : 'maybe sold', 'check, then take it off eBay') : f === 'pasLu' ? joindre(site ? `sold on ${site}` : 'sold elsewhere', 'open eBay and take it off') : joindre(site ? `sold on ${site}` : 'sold elsewhere', f ? 'no longer buyable' : 'take it off eBay'),
     vr: (n) => `Sold: ${n}`,
     vrRetirer: (s) => `remove it from ${s}`,
     vrRetire: (s) => `removed from ${s} ✓`,
@@ -389,8 +389,8 @@ export const TXT = {
     envoiPointCorps: (l) => (l ? `Espera a tu comprador · ${l}` : 'Espera a tu comprador'),
     envoiRetire: 'Paquete recogido por el comprador',
     envoiRetireCorps: 'El dinero llega cuando confirme que todo está bien.',
-    ebayEncore: (f) => (f === 'pause' ? 'En pausa en eBay' : f === 'fin' ? 'Retirado de eBay' : 'Aún en venta en eBay'),
-    ebayEncoreCorps: (site, f) => joindre(site ? `vendido en ${site}` : 'vendido en otro sitio', f ? 'ya no se puede comprar' : 'retíralo de eBay'),
+    ebayEncore: (f) => (f === 'pause' ? 'En pausa en eBay' : f === 'fin' ? 'Retirado de eBay' : f === 'pasSur' ? 'Quizá vendido, aún en eBay' : f === 'pasLu' ? 'eBay sin leer: compruébalo' : 'Aún en venta en eBay'),
+    ebayEncoreCorps: (site, f) => f === 'pasSur' ? joindre(site ? `quizá vendido en ${site}` : 'quizá vendido', 'compruébalo y retíralo de eBay') : f === 'pasLu' ? joindre(site ? `vendido en ${site}` : 'vendido en otro sitio', 'abre eBay y retíralo') : joindre(site ? `vendido en ${site}` : 'vendido en otro sitio', f ? 'ya no se puede comprar' : 'retíralo de eBay'),
     vr: (n) => `Vendido: ${n}`,
     vrRetirer: (s) => `retíralo de ${s}`,
     vrRetire: (s) => `retirado de ${s} ✓`,
@@ -454,8 +454,8 @@ export const TXT = {
     envoiPointCorps: (l) => (l ? `Aspetta il tuo acquirente · ${l}` : 'Aspetta il tuo acquirente'),
     envoiRetire: 'Pacco ritirato dall’acquirente',
     envoiRetireCorps: 'Il denaro arriva quando conferma che va tutto bene.',
-    ebayEncore: (f) => (f === 'pause' ? 'In pausa su eBay' : f === 'fin' ? 'Ritirato da eBay' : 'Ancora in vendita su eBay'),
-    ebayEncoreCorps: (site, f) => joindre(site ? `venduto su ${site}` : 'venduto altrove', f ? 'non più acquistabile' : 'ritiralo da eBay'),
+    ebayEncore: (f) => (f === 'pause' ? 'In pausa su eBay' : f === 'fin' ? 'Ritirato da eBay' : f === 'pasSur' ? 'Forse venduto, ancora su eBay' : f === 'pasLu' ? 'eBay non letto: controlla' : 'Ancora in vendita su eBay'),
+    ebayEncoreCorps: (site, f) => f === 'pasSur' ? joindre(site ? `forse venduto su ${site}` : 'forse venduto', 'controlla, poi ritiralo da eBay') : f === 'pasLu' ? joindre(site ? `venduto su ${site}` : 'venduto altrove', 'apri eBay e ritiralo') : joindre(site ? `venduto su ${site}` : 'venduto altrove', f ? 'non più acquistabile' : 'ritiralo da eBay'),
     vr: (n) => `Venduto: ${n}`,
     vrRetirer: (s) => `ritiralo da ${s}`,
     vrRetire: (s) => `ritirato da ${s} ✓`,
@@ -519,8 +519,8 @@ export const TXT = {
     envoiPointCorps: (l) => (l ? `Es wartet auf deinen Käufer · ${l}` : 'Es wartet auf deinen Käufer'),
     envoiRetire: 'Paket vom Käufer abgeholt',
     envoiRetireCorps: 'Das Geld kommt, sobald er bestätigt, dass alles passt.',
-    ebayEncore: (f) => (f === 'pause' ? 'Auf eBay pausiert' : f === 'fin' ? 'Von eBay genommen' : 'Noch auf eBay im Verkauf'),
-    ebayEncoreCorps: (site, f) => joindre(site ? `verkauft auf ${site}` : 'woanders verkauft', f ? 'nicht mehr kaufbar' : 'nimm ihn von eBay'),
+    ebayEncore: (f) => (f === 'pause' ? 'Auf eBay pausiert' : f === 'fin' ? 'Von eBay genommen' : f === 'pasSur' ? 'Vielleicht verkauft, noch auf eBay' : f === 'pasLu' ? 'eBay nicht gelesen: prüfen' : 'Noch auf eBay im Verkauf'),
+    ebayEncoreCorps: (site, f) => f === 'pasSur' ? joindre(site ? `vielleicht verkauft auf ${site}` : 'vielleicht verkauft', 'prüfen, dann von eBay nehmen') : f === 'pasLu' ? joindre(site ? `verkauft auf ${site}` : 'woanders verkauft', 'öffne eBay und nimm ihn heraus') : joindre(site ? `verkauft auf ${site}` : 'woanders verkauft', f ? 'nicht mehr kaufbar' : 'nimm ihn von eBay'),
     vr: (n) => `Verkauft: ${n}`,
     vrRetirer: (s) => `nimm ihn von ${s}`,
     vrRetire: (s) => `von ${s} entfernt ✓`,

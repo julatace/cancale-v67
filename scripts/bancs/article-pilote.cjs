@@ -190,6 +190,7 @@ async function passe(nav, p) {
   if (ia) for (let i = 0; i < 80 && !nIA; i++) await page.waitForTimeout(100);
   await page.waitForTimeout(300);
   // H. PENDANT : le détourage, puis SES trois champs.
+  await page.locator('[data-na-detour-pli] [data-na-pli-ouvrir]').first().click({ timeout: 4000 }).catch(() => {});   // (1er janv. 2027) sous « Réglages des photos »
   await page.locator('[data-na-detour] input[type="checkbox"], [data-na-detour] [role="switch"]').first().click({ timeout: 5000 }).catch(() => {});
   await page.waitForFunction(() => { const d = document.querySelector('[data-na-detour]'); return d && Number(d.getAttribute('data-na-detourees')) >= 3; }, null, { timeout: 10000 }).catch(() => {});
   let e = await etat();

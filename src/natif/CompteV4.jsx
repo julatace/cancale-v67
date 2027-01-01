@@ -160,7 +160,8 @@ export function AvatarCompte({ compte = null, taille = 28, site = true, horsPhot
   const marque = site ? SITES[String(c.site || 'vinted').toLowerCase()] || '' : '';
   // Un petit avatar sans photo (≤ 22 px) : la marque du site AU CENTRE, à la place de l'initiale — un badge
   // de 12 px y recouvrirait l'initiale (vu au banc rendu-sites, Messages).
-  const petitSansPhoto = !!marque && taille <= 22 && !(url && !ko);
+  // (1er janv., banc reperes-fixes) Sauf quand la marque se pose À CÔTÉ : elle y est tout de suite — la photo qui arrivait poussait le pseudo de 25 px.
+  const petitSansPhoto = !!marque && taille <= 22 && !horsPhoto && !(url && !ko);
   const pro = useComptePro(c);
   const connecte = useComptesConnectes().has(cleAvatar(c));
   // (27 déc., Julien : « la pastille est coupée, posée sur l'avatar ») Sur une photo de 22 px, un badge de 18 px la cachait : la marque se pose À CÔTÉ.

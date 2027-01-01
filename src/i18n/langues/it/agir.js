@@ -4,6 +4,7 @@ export default {
   "agir.raison.site": "Azione non consentita qui",
   "agir.raison.geste": "Azione non consentita qui",
   "agir.raison.compte": "Account sconosciuto: non parte nulla",
+  "agir.raison.hors-ligne": "Offline: torna disponibile con la rete",
   "agir.raison.tout-arrete": "Tutto è fermo: tocca Riprendi",
   "agir.raison.ebay-jeton": "eBay non collegato: collega {compte} in Impostazioni",
   "agir.raison.ebay-passu": "Connessione eBay da verificare: azioni disattivate",

@@ -99,22 +99,31 @@ function calmer(t, garder = []) {
 }
 const sansEmoji = (t) => t.replace(EMOJIS, '').replace(/#\S+/g, '').replace(/[!]{2,}/g, '!').replace(/\s+/g, ' ').trim();
 const contient = (texte, mot) => mot && new RegExp('(^|[^a-z0-9])' + echapper(norm(mot)) + '($|[^a-z0-9])').test(norm(texte));
+// (1er janv. 2027) « Sans marque » est une VALEUR du formulaire de Vinted, pas un nom : jamais dans le titre, la description ni les mots-clés.
+export const SANS_MARQUE = 'Sans marque';
+export const nomMarque = (m) => (norm(m) === 'sans marque' ? '' : s(m));
 export function modeleSansMarque(marque, modele) {
   const m = s(modele), b = s(marque);
   if (b && norm(m).startsWith(norm(b) + ' ')) return m.slice(b.length).trim();
   if (b && norm(m) === norm(b)) return '';
   return m;
 }
+// (1er janv. 2027) UN LIVRE se vend par SON titre (le champ « Modèle », dit « Titre du livre ») : sans lui, rien n'est écrit et « le titre »
+// est demandé — jamais « Littérature et fiction bleu ». Sa couleur n'est pas dans son titre.
+export const estLivre = (categorie) => s(categorie).split(/\s*[>›]\s*/).some((x) => /^(livres|books|libros|libri|bücher)\b/i.test(x));
 // v : { marque, modele, categorie, taille, couleur }. Rend le titre (≤ TITRE_MAX) ou ''.
 export function titreVinted(v) {
   const x = v || {};
-  const marque = s(x.marque), modele = modeleSansMarque(marque, x.modele);
+  const marque = nomMarque(x.marque), modele = modeleSansMarque(marque, x.modele);
   let type = typeDe(x.categorie);
   if (type && (contient(modele, type) || contient(modele, type.replace(/s$/, '')))) type = '';
   const taille = s(x.taille), couleur = s(x.couleur);
+  const livre = estLivre(x.categorie);
+  if (livre && !modele) return '';
+  if (livre) type = '';   // un livre porte SON titre, rien d'accroché derrière
   if (!marque && !modele && !type) return '';
   const tLong = taille ? tr('av.titre.taille', { t: taille }) : '', tCourt = taille ? tr('av.titre.tailleCourt', { t: taille }) : '';
-  const coul = couleur && !contient(modele, couleur) ? couleur.toLowerCase() : '';
+  const coul = couleur && !livre && !contient(modele, couleur) ? couleur.toLowerCase() : '';
   const essais = [[type, tLong, coul], [type, tCourt, coul], [type, tCourt, ''], ['', tCourt, ''], ['', '', '']];
   for (const [ty, ta, co] of essais) {
     const t = calmer(sansEmoji([marque, modele, ty, ta, co].filter(Boolean).join(' ')), [marque]);
@@ -145,11 +154,12 @@ export function problemesTitre(t, { garder = [] } = {}) {
 // v : { marque, modele, categorie, taille, couleur, couleur2, etat, matiere, defauts, mesures }. Rend le texte ('' sans marque ni type).
 export function descriptionVinted(v) {
   const x = v || {};
-  const marque = s(x.marque), modele = modeleSansMarque(marque, x.modele);
+  const marque = nomMarque(x.marque), modele = modeleSansMarque(marque, x.modele);
   const type = typeDe(x.categorie);
-  const quoi = [type ? type.charAt(0).toUpperCase() + type.slice(1) : '', marque, modele].filter(Boolean).join(' ');
+  const quoi = estLivre(x.categorie) ? modele : [type ? type.charAt(0).toUpperCase() + type.slice(1) : '', marque, modele].filter(Boolean).join(' ');
   if (!marque && !type && !modele) return '';
-  const couleurs = [x.couleur, x.couleur2].map(s).filter((c, i, l) => c && l.indexOf(c) === i).map((c) => c.toLowerCase());
+  if (estLivre(x.categorie) && !modele) return '';
+  const couleurs = (estLivre(x.categorie) ? [] : [x.couleur, x.couleur2]).map(s).filter((c, i, l) => c && l.indexOf(c) === i).map((c) => c.toLowerCase());
   const lignes = [];
   lignes.push((couleurs.length ? tr('av.d.ouvertureCouleur', { quoi, c: couleurs.join(tr('av.d.et')) }) : tr('av.d.ouverture', { quoi })));
   if (s(x.taille)) lignes.push(tr('av.d.taille', { t: s(x.taille) }));
@@ -207,7 +217,7 @@ export function problemesDescription(desc, v, ctx = null) {
 // ── L'IA DU NAVIGATEUR RÉÉCRIT, LE CONTRÔLE TRANCHE ──────────────────────────────────────────────────────────────────
 export function faitsPourIA(v) {
   const x = v || {};
-  return [['Type', typeDe(x.categorie)], ['Marque', x.marque], ['Modèle', modeleSansMarque(x.marque, x.modele)], ['Couleur', [x.couleur, x.couleur2].map(s).filter(Boolean).join(', ')],
+  return [['Type', typeDe(x.categorie)], ['Marque', nomMarque(x.marque)], ['Modèle', modeleSansMarque(x.marque, x.modele)], ['Couleur', [x.couleur, x.couleur2].map(s).filter(Boolean).join(', ')],
     ['Taille', x.taille], ['État', x.etat], ['Défauts visibles', x.defauts], ['Matière', x.matiere], ['Mesures', x.mesures], ['Détails vus', x.details]]
     .filter(([, y]) => s(y)).map(([k, y]) => k + ' : ' + s(y)).join('\n');
 }
@@ -342,7 +352,7 @@ const MOTS_LIENS = new Set(['a', 'à', 'en', 'de', 'du', 'des', 'et', 'le', 'la'
 const detailsVrais = (l) => (Array.isArray(l) ? l : String(l || '').split(/[,;\n]/)).map((x) => norm(x)).map((x) => DETAILS_VUS.find((d) => norm(d) === x)).filter(Boolean);
 
 // La marque de l'article est-elle VALIDÉE ? (saisie par lui, ou proposée « sûre », ou confirmée d'un toucher.)
-const marqueValidee = (fiche, marqueSure) => (marqueSure ? s(fiche && fiche.marque) : '');
+const marqueValidee = (fiche, marqueSure) => (marqueSure ? nomMarque(fiche && fiche.marque) : '');
 
 // Rend les mots-clés (≤ 10, minuscules) : chacun fait de mots VRAIS ; `gagnants` (motsQuiMarchent) ne fait que les ranger.
 export function motsCles({ fiche = {}, details = [], marqueSure = false, gagnants = [] } = {}) {

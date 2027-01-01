@@ -10,6 +10,7 @@
 import React from 'react';
 import { AUTH, load, lireReleveVentes, lireBeneficeJours, lireExtrasRepartition, clesVenteStats, datePremiereMiseEnLigneMs } from '../App.jsx';
 import { lignesDuReleve } from '../lignesReleve.js';
+import { useTableTailles, nommerTailles } from '../famillesTailleLecture.js';
 import { lireAutresSitesStats } from '../lectureAutresSites.js';
 
 // (29 déc., revue argent n° 11) LES AUTRES SITES, LUS UNE FOIS : `useReleveStats` est monté par plusieurs cartes (et remonté à chaque
@@ -42,6 +43,9 @@ export function useReleveStats() {
   const [autres, setAutres] = React.useState(() => { const m = autresFrais(); return m ? m.v : undefined; });
   React.useEffect(() => { let mort = false; lireAutresMemo().then((x) => { if (!mort) setAutres(x); }, () => { if (!mort) setAutres({ dates: { lbc: null, vc: null }, enLigne: { Leboncoin: null, Vestiaire: null } }); }); return () => { mort = true; }; }, []);
   // (9 déc., lot ebay-chiffres) La règle vit dans src/lignesReleve.js (pure) : « Ce qui part vite sur eBay » la lit aussi.
-  const lignes = React.useMemo(() => lignesDuReleve(releve, extras, autres, { clesVenteStats, dateMiseEnLigneMs: datePremiereMiseEnLigneMs }), [releve, extras, autres]);
-  return { releve, stock, benef, extras, lignes, autres };
+  const brutes = React.useMemo(() => lignesDuReleve(releve, extras, autres, { clesVenteStats, dateMiseEnLigneMs: datePremiereMiseEnLigneMs }), [releve, extras, autres]);
+  // (31 déc., Julien : « adapte s'il y a des livres ou des vêtements ») une taille dit sa famille dès que le vendeur en a plusieurs.
+  const tableT = useTableTailles(brutes);
+  const lignes = React.useMemo(() => nommerTailles(brutes, tableT), [brutes, tableT]);
+  return { releve, stock, benef, extras, lignes, brutes, autres };
 }

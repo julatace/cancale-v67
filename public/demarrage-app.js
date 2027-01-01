@@ -60,6 +60,19 @@ try {
     // (28 nov.) les anciens noms qui ouvrent Ventes ou Achats (src/App.jsx, table des onglets déplacés : cat_bord, colis…)
     var ALIAS = { cat_bord: 'ventes', colis: 'ventes', cat_expedition: 'ventes', cat_achats: 'achats', retraits: 'achats' };
     if (ALIAS[ecran]) ecran = ALIAS[ecran];
+    // (31 déc., v19) LA COPIE DE CET ÉCRAN EST ANNONCÉE (index de src/copieEcran.js, lu tel quel) : la zone des données de la forme grise se
+    // tait en l'attendant (~0,3 s). Filmé : « À expédier » dessiné par la forme, puis 80 px plus à droite par la copie. La tête et la barre,
+    // justes toutes les deux, restent. Pas venue au bout de 900 ms : la forme revient.
+    try {
+      var se = JSON.parse(localStorage.getItem('vrm_session') || 'null'), ui = se && se.user && se.user.id;
+      var ix = ui && JSON.parse(localStorage.getItem('vrm_copie_index:' + ui) || 'null'), co = ix && ix.ecrans && ix.ecrans[ecran];
+      var j = new Date(), jour = j.getFullYear() + '-' + ('0' + (j.getMonth() + 1)).slice(-2) + '-' + ('0' + j.getDate()).slice(-2);
+      if (co && co.coque && co.jour === jour && (Math.abs((co.largeur || 0) - window.innerWidth) <= 2 || Math.abs((co.largeur || 0) - screen.width) <= 2))   // lu avant la balise `viewport` : la fenêtre peut encore se dire large de 980
+        {
+        var tait = document.createElement('style'); tait.textContent = '.vrm-boot-sq .bs-ecran{visibility:hidden}';
+        document.head.appendChild(tait); setTimeout(function () { tait.remove(); }, 900);
+      }
+    } catch (e) {}
     (s.getAttribute('data-js-ouverture') || '').split(';').forEach(function (bloc) {
       var i = bloc.indexOf('=');
       if (i > 0 && bloc.slice(0, i) === ecran) bloc.slice(i + 1).split(',').forEach(function (u) { plusTard(function () { poser('modulepreload', u, null, true); }); });

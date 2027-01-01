@@ -146,7 +146,7 @@ const dit = (c, m) => { if (c) { verts++; console.log('  ✓ ' + m); } else { ro
   // src/parametres/categories.js (`LIENS_PROFONDS`) ; Réglages ouvre la catégorie du réglage puis son panneau
   // (`allerAuReglage`), l'abonnement et les panneaux de « Compte » rangés dans la catégorie « compte ».
   const cats = lire('src/parametres/categories.js');
-  dit(/const rg=p\.get\('reglage'\); if\(t==='settings'&&rg&&\(REGLAGES_AIDE\.includes\(rg\)\|\|LIENS_REGLAGES\.includes\(rg\)\)\)\{ DEMANDE_REGLAGE_SOUS\.id=rg;/.test(app) && /export const LIENS_PROFONDS = \[/.test(cats), 'la coque ouvre le panneau `reglage=` (liste fermée)');
+  dit(/const rg=p\.get\('reglage'\); if\(t==='settings'&&rg&&\(REGLAGES_AIDE\.includes\(rg\)\|\|lienReglageConnu\(rg\)\)\)\{ DEMANDE_REGLAGE_SOUS\.id=rg;/.test(app) && /export const LIENS_PROFONDS = \[/.test(cats), 'la coque ouvre le panneau `reglage=` (liste fermée)');
   const compteCat = (/\{ id: 'compte', ic: '[a-zA-Z0-9]+', groupes: \[([\s\S]*?)\n  \] \},/.exec(cats) || [])[1] || '';
   // (6 déc., Julien : « réorganise ») L'abonnement est rentré dans « Mon compte », avec les autres panneaux du compte.
   dit(/const r=allerAuReglage\(id\);/.test(reg) && ['abonnement', 'appareils', 'double', 'equipe', 'fermer'].every((x) => compteCat.includes(`'${x}'`)), 'Réglages sert l’abonnement et les panneaux de « Mon compte »');

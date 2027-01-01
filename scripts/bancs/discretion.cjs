@@ -144,9 +144,10 @@ const ambre = (c) => { const [r, g, bb] = (/rgba?\(([^)]+)\)/.exec(c || '') || [
           // « Tout arrêter » : posé, rangé, dit.
           await pg.click('[data-tout-bouton="arreter"]');
           await pg.waitForTimeout(1500);
-          const t2 = await pg.evaluate(() => { let v = null; try { v = JSON.parse(localStorage.getItem('vinted_discretion') || 'null'); } catch (_) {} const x = document.querySelector('[data-tout-etat]'); const sw = x && x.querySelector('[role="switch"]'); return { tout: v && v.tout, etat: x && x.getAttribute('data-tout-etat'), coche: sw && sw.getAttribute('aria-checked'), bouton: sw && sw.getAttribute('data-tout-bouton'), fond: sw && getComputedStyle(sw).backgroundColor }; });
-          // (30 nov., chargements-aujourdhui) « Tout arrêter » est un INTERRUPTEUR (role="switch") : éteint = arrêté, sans ambre.
-          dit(t2.tout && t2.tout.on === true && t2.etat === 'arrete' && t2.coche === 'false' && t2.bouton === 'reprendre' && !ambre(t2.fond), 'Tout arrêter : rangé (vinted_discretion.tout), l’interrupteur s’éteint (aria-checked=false), sans ambre', JSON.stringify(t2));
+          const t2 = await pg.evaluate(() => { let v = null; try { v = JSON.parse(localStorage.getItem('vinted_discretion') || 'null'); } catch (_) {} const x = document.querySelector('[data-tout-etat]'); const p = x && x.querySelector('[data-porte-arret]'), bt = p && p.querySelector('[data-arret-bouton]'), ti = p && p.querySelector('[data-arret-titre]'); return { tout: v && v.tout, etat: x && x.getAttribute('data-tout-etat'), porte: p && p.getAttribute('data-arret'), titre: ti && ti.getClientRects().length ? ti.innerText.trim() : '', bouton: bt && bt.getAttribute('data-tout-bouton'), geste: bt && bt.getAttribute('data-arret-bouton'), libre: !!bt && !bt.disabled, h: bt && bt.getBoundingClientRect().height, fond: bt && getComputedStyle(bt).backgroundColor }; });
+          // (1er janv. 2027) « Tout arrêter » est LA porte commune (src/PorteArret.jsx) : l'état en grand (son titre change), UN bouton
+          // « Reprendre » actif de 44 px — l'interrupteur du 30 nov. est remplacé ; toujours sans ambre.
+          dit(t2.tout && t2.tout.on === true && t2.etat === 'arrete' && t2.porte === 'arrete' && /arrêté/i.test(t2.titre) && t2.bouton === 'reprendre' && t2.geste === 'reprendre' && t2.libre && t2.h >= 44 && !!t2.fond && !ambre(t2.fond), 'Tout arrêter : rangé (vinted_discretion.tout), la porte dit « arrêté » et propose « Reprendre » (44 px), sans ambre', JSON.stringify(t2));
           const p2 = await pg.$('[data-discretion]'); if (p2) await p2.screenshot({ path: path.join(SHOTS, `panneau-arrete-${suf}.png`) });
         });
         await essaie('journee', async () => {

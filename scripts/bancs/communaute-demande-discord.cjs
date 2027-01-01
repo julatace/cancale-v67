@@ -310,7 +310,7 @@ async function ouvrir(nav, { qui, largeur = 1512, sombre = false, chemin = '/?ta
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://localhost:${PORT}` }).catch(() => {});
   const pg = await ctx.newPage();
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
-  pg.on('dialog', (d) => d.accept());
+  pg.on('dialog', (d) => d.accept()); await pg.addInitScript(() => setInterval(() => { const b = document.querySelector('[data-confirmation] [data-confirmer-ok]'); if (b) b.click(); }, 300));   // (31 déc.) la feuille de VRM remplace la boîte du navigateur
   await pg.addInitScript(({ s, sombre, partage }) => {
     try { localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_bascule_mineral_v1', '1'); localStorage.setItem('vrm_session', JSON.stringify(s)); } catch (_) {}
     // Un vendeur déjà installé : ni Bienvenue, ni parcours, ni « Tu vends quoi ? » par-dessus l'écran.

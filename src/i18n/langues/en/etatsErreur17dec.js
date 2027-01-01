@@ -9,6 +9,8 @@ export default {
   "ee.panne.quotaProprio": "The database quota is reached: reloading won’t help.",
   "ee.panne.ouvrirUsage": "Open Supabase › Usage",
   "ee.panne.quotaVendeur": "VRM is unavailable for now. Nothing to do on your side.",
+  "ee.journee.pasLue": "Your day couldn’t be read",
+  "ee.journee.rienPerdu": "Nothing is lost. Try again in a moment.",
   "ee.liste.pasLue": "List not read. Nothing is lost, reload the page.",
   "ee.delai.pasLu": "Payment delay: — · not read",
   "v4g.raison.base": "not read: the database isn’t answering",

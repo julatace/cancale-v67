@@ -25,7 +25,7 @@
 'use strict';
 const PROD = /(^|\.)(supabase\.co|supabase\.in|vrm\.center)$/i;
 const LOCAL = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|::1|0\.0\.0\.0)$/i;
-const REGLES = 'MAP lgonxzrzjcqthjtbdpzo.supabase.co ~NOTFOUND, MAP *.supabase.co ~NOTFOUND, MAP *.supabase.in ~NOTFOUND, MAP vrm.center ~NOTFOUND, MAP *.vrm.center ~NOTFOUND';
+const REGLES = 'MAP lgonxzrzjcqthjtbdpzo.supabase.co ~NOTFOUND, MAP *.supabase.co ~NOTFOUND, MAP *.supabase.in ~NOTFOUND, MAP vrm.center ~NOTFOUND, MAP *.vrm.center ~NOTFOUND, MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1';   // (31 déc.) TOUT nom, pas seulement la production : aucun vrai site (Vinted compris)
 const notes = [];
 const hote = (u) => { try { const x = new URL(u); return /^(https?|wss?):$/.test(x.protocol) ? x.hostname : ''; } catch (_) { return ''; } };
 const noter = (quoi, u) => { if (notes.length < 50) notes.push(`${quoi} ${String(u).slice(0, 160)}`); };
@@ -156,6 +156,10 @@ function argsAvecRegles(o) {
   const opts = Object.assign({}, o || {});
   const args = Array.isArray(opts.args) ? opts.args.slice() : [];
   if (!args.some((a) => /^--host-resolver-rules=/.test(String(a)))) args.push(`--host-resolver-rules=${REGLES}`);
+  // (31 déc.) Derrière un proxy (HTTPS_PROXY), c'est LUI qui résout les noms : la règle ci-dessus ne valait plus rien, et le
+  // service worker d'une VRAIE extension chargée par un banc (hors des routes de Playwright) demandait www.vinted.fr et la base.
+  // Un banc n'a jamais de proxy, sauf celui qu'il pose lui-même.
+  if (!opts.proxy && !args.some((a) => /^--(no-proxy-server|proxy-server=)/.test(String(a)))) args.push('--no-proxy-server');
   opts.args = args;
   return opts;
 }

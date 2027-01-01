@@ -33,6 +33,8 @@ async function fermerFeuillesV4(pg) {
 }
 async function allerSegmentV4(pg, seg, { electronique = false } = {}) {
   await fermerFeuillesV4(pg);
+  // (31 déc., dessin de Julien) « ‹ Cotisations » remplace les pilules sur Déclarer : on revient à Argent par sa flèche (deux fois depuis le pas-à-pas).
+  for (let i = 0; i < 2 && await pg.locator('[data-cot-retour]:visible').count(); i++) { await pg.locator('[data-cot-retour]:visible').first().click({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(500); }
   if (seg === 'declarer') {
     await toucherVisible(pg, `${V4_PILULES} [data-section="declarer"]`);
     await pg.waitForSelector('[data-arg-v4dec]', { state: 'visible', timeout: 15000 }).catch(() => {});

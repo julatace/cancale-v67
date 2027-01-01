@@ -51,3 +51,8 @@
 :root[data-theme="dark"] .vrm-nc-corps { color: #E2E2E6; }
 :root[data-theme="dark"] .vrm-nc-quand { color: #A1A1A8; }
 :root[data-theme="dark"] .vrm-nc-ecran { background: linear-gradient(160deg, #46566A 0%, #2A323C 55%, #15181C 100%); }
+
+/* (31 déc., revue) Cet appareil ne reçoit rien : dit en tête, avec le geste. */
+.vrm-nc-rien { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 12px 12px 16px; border: 1px solid var(--n-bord); border-radius: 14px; background: var(--n-carte); color: var(--n-encre); }
+.vrm-nc-rien b { flex: 1; min-width: 0; font: 600 15px/20px var(--n-police, system-ui); }
+.vrm-nc-rien button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--n-plein, var(--n-encre)); color: var(--n-plein-encre, var(--n-carte)); font: 600 15px/20px var(--n-police, system-ui); cursor: pointer; }

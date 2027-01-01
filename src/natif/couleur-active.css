@@ -42,6 +42,7 @@
   html:root:root:root:root:root:root:root:root:root:root:root body :is(.sb-btn-plein, .n-bouton[data-n-variante="plein"]):not(:disabled):not([aria-disabled="true"]):not([data-n-ton="rouge"]):not([data-n-ton="danger"]):active * { color: inherit !important; }
   html:root:root:root:root:root:root:root:root:root:root:root body :is(.sb-touche, .sb-rond, .n-bouton:not([data-n-variante="plein"]), .n-bouton-icone-seule, .n-contour, .n-v3-pilule, .stc-puce, .n-segmente-choix, .n-laterale-entree):not(:disabled):not([aria-disabled="true"]):not([data-n-ton="rouge"]):not([data-n-ton="danger"]):active {
     background-color: var(--vrm-vif-fond) !important; color: var(--vrm-vif) !important; box-shadow: inset 0 0 0 1px var(--vrm-vif-trait) !important; }
+  html:root:root:root:root:root:root:root:root:root:root:root body :is(.stc-puce, .n-segmente-choix)[aria-checked="true"]:active { opacity: .7 !important; }   /* déjà teal : l'appui se voit quand même (1er janv.) */
   html:root:root:root:root:root:root body .n-onglets .n-onglet:active :is(.n-onglet-icone, .n-onglet-libelle) { color: var(--vrm-vif) !important; }
 }
 

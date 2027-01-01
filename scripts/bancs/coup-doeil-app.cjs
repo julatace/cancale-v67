@@ -36,7 +36,7 @@ function publications() {
   try {
     for (const v of (process.env.VUES || '390:sombre,1512:sombre,390:clair,1512:clair').split(',')) {
       const [w, th] = v.split(':'), W = Number(w), tel = W < 600, sombre = th !== 'clair', nom = `${W}-${sombre ? 'sombre' : 'clair'}`; console.log('── ' + nom);
-      const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b: base(false), url: '/?tab=dashboard', ls: { vrm_design_v2: '1', vrm_banc_dom_ancien: '0', vrm_gx_periode: 'annee', ...publications() } });
+      const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b: base(false), url: '/?tab=dashboard', ls: { vrm_design_v2: '1', vrm_banc_dom_ancien: '0', vrm_gx_periode: 'tout' /* (1er janv.) jamais « cette année » : des achats d'il y a deux jours y sont l'an dernier */, ...publications() } });
       try {
         await P.pret(pg);
         await pg.waitForSelector('[data-cg] [data-cg-tuile]', { timeout: 60000 }).catch(() => {});

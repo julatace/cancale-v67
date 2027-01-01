@@ -42,3 +42,13 @@ esbuild seul (mêmes sources, sans la découpe de Vite). À rejouer sur la const
 
 Déjà rouges avant ce chantier, laissés tels quels : `extension-claire` (7), `voyant-extension` V4 (le Menu depuis Ventes),
 `audit-quoi-de-neuf` (ordre de « retrait-ouvrir-vinted »), `audit-politique-hotes` (AchatsV3.jsx).
+
+## 1er janv. — les trois gestes touchés, photos, réglages qui ne s'ouvraient pas
+- Banc `scripts/bancs/voyant-gestes.cjs` (390 et 1440) : « La connecter à ce compte » (une session remise, « En marche » ensuite ; refus ⇒
+  phrase et bouton encore vivant), « Reprendre » (un ordre reçu malgré deux touchers ; extension muette ⇒ dit), « Changer de compte VRM »
+  (question d'abord, « Annuler », puis l'écran de connexion). Avant, un branchement raté ne disait rien.
+- Des changements pas encore envoyés ⇒ la question est « N changements pas encore envoyés » (règle existante de la déconnexion, gardée).
+- La photo d'un compte vient de SON profil lu (`harvest_{uid}_profile`) ; l'initiale seulement sans photo. Connexions : la même, et les
+  comptes les plus fraîchement relus d'abord.
+- ⚠️ Trouvé en route : dans « Réglages Vinted », « Rythme des comptes », « Discrétion » et « Santé des comptes » n'ouvraient RIEN
+  (`panneaux` était construit sans les réglages de site). Corrigé et jugé par le même banc.

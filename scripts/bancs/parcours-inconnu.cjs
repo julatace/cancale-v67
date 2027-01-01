@@ -355,7 +355,7 @@ async function apresCompte(pg, etq, base, journal, tel) {
   if (await etape() === 'comptes') {
     await ecran(pg, etq, '07-vinted-attente', '[data-parcours-nouveau]', { attente: 900 });
     // Un compte Vinted capté par l'extension (vinted_accounts), puis ses ventes lues.
-    base.comptes.push({ id: VINTED_UID, owner: UID, username: PSEUDO, vinted_user_id: VINTED_UID, updated_at: new Date().toISOString() });
+    base.comptes.push({ id: VINTED_UID, owner: UID, login: PSEUDO, username: PSEUDO, vinted_user_id: VINTED_UID, updated_at: new Date().toISOString() });
     await attendre(pg, async () => (await pg.locator('[data-parcours-nouveau]').innerText()).includes(PSEUDO), 20000);
     await ecran(pg, etq, '07-vinted-relie', '[data-parcours-nouveau]');
     // 8. Les premières ventes lues : la page de vinted.fr ouverte, l'extension écrit ses lignes (forme réelle, harvest_*).

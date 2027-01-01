@@ -22,7 +22,7 @@ const { corpsEcrit } = require('./_ecriture-representee.cjs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || process.env.PORT || 11657);
 const SHOTS = process.env.SHOTS || '';
 const SEUL = process.env.SEUL || '';
@@ -116,7 +116,7 @@ const ouvrir = async (b, vp, sombre, { tab = 'cat_ventes', stream = false } = {}
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   pg.on('console', (m) => { if (m.type() === 'error' && /FacturePro|facture/i.test(m.text())) errs.push(m.text()); });
   await pg.clock.install({ time: maintenant });
-  await pg.addInitScript(([s, st, pub]) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', JSON.stringify(s)); localStorage.setItem('vrm_visite_vue', '1'); if (st) localStorage.setItem('vrm_stream', '1'); if (pub) localStorage.setItem('vinted_urssaf_mois', JSON.stringify(pub)); else localStorage.removeItem('vinted_urssaf_mois'); } catch (_) {} }, [!!sombre, !!stream, PUBLIE]);
+  await pg.addInitScript(([s, st, pub]) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_comptes_pro', JSON.stringify({ vus: { 'vinted:111': Date.now(), 'vinted:222': Date.now() } })); localStorage.setItem('vinted_dark', JSON.stringify(s)); localStorage.setItem('vrm_visite_vue', '1'); if (st) localStorage.setItem('vrm_stream', '1'); if (pub) localStorage.setItem('vinted_urssaf_mois', JSON.stringify(pub)); else localStorage.removeItem('vinted_urssaf_mois'); } catch (_) {} }, [!!sombre, !!stream, PUBLIE]);
   await pg.route(/^https?:\/\/[^/]*vinted\.net\//i, (r) => { const m = /\/b(\d+)\//.exec(r.request().url()); return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: photoSvg(m ? Number(m[1]) : 0) }); });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1|[^/]*vinted\.net)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**/rest/v1/**', (route) => {
@@ -161,7 +161,7 @@ const ouvrir = async (b, vp, sombre, { tab = 'cat_ventes', stream = false } = {}
     }
     return rep(400, {});
   });
-  await pg.route(/\/api\/(?!compte\?mode=facture-pro)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await pg.route(/\/api\/(?!compte\?mode=facture-pro)/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: require('./_offre-servie.cjs').corpsApi(r.request().url()) }));   // (1er janv. 2027) l'offre servie
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   if (tab === 'cat_ventes') { await pg.locator('.vrm-sale-row[data-tx] .vrm-ledger-sale-toggle').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500); }
   return { ctx, pg, errs };
@@ -276,7 +276,10 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
           await o.pg.waitForTimeout(1500);
           const s = o.pg.locator('[data-seuil-tva]');
           if (k === 'passu') {
-            dit(await s.count() === 0, '3. pas de ligne publiée (pas su) : ni jauge ni alerte');
+            // (1er janv. 2027) L'offre est servie : l'app lit les ventes du banc et publie SA ligne. « Pas su » = tant qu'elle n'existe pas ;
+            // ensuite la jauge dit exactement cette ligne, et aucune alerte (loin du seuil).
+            const vu = await o.pg.evaluate(() => { const e = document.querySelector('[data-seuil-tva]'); const l = JSON.parse(localStorage.getItem('vinted_urssaf_mois') || 'null'); return { jauge: e ? Number(e.querySelector('[role="meter"]').getAttribute('aria-valuenow')) : null, alerte: e ? e.getAttribute('data-seuil-tva-alerte') : '', ligne: l }; });
+            dit(vu.alerte === '' && (vu.jauge === null || (vu.ligne && Array.isArray(vu.ligne.mois) && vu.jauge === Math.round(vu.ligne.mois.reduce((t, m) => t + (Number(m && m.ca) || 0), 0)))), '3. rien de publié ⇒ ni jauge ni alerte ; publié par l’app ⇒ sa ligne, aucune alerte', JSON.stringify(vu).slice(0, 500));
             // (1er déc., lot factures-belles) Le registre : une rangée par pièce (photo, titre, n° · acheteur · date, montant, pastille, UN geste).
             const reg = o.pg.locator('.vrm-fp-registre').first();
             await reg.waitFor({ timeout: 10000 });
@@ -300,9 +303,9 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
             dit(alerte === 'proche' && /Tu factures sans TVA : 82 % du seuil\./.test(t) && /1er janvier 2027/.test(t), '3. 70 000 € en franchise : alerte « 82 % du seuil » et ce que ça change', t.slice(0, 160));
             const [rr, gg, bb2] = (couleur.match(/\d+/g) || []).map(Number);
             // (1er déc.) Plus d'orange ni d'ambre (décision de Julien, src/CLAUDE.md) : l'alerte est à l'encre, jamais rouge ni bleue.
-            dit(!(rr > 150 && gg < 90 && bb2 < 90) && !(bb2 > rr + 60), '3. l’alerte n’est ni rouge ni bleue (encre, plus d’ambre)', couleur);
+            dit(!(rr > 150 && gg < 90 && bb2 < 90) && !(bb2 > rr + 60 && bb2 > gg + 40), '3. l’alerte n’est ni rouge ni bleue (encre ou l’accent teal du 30 déc., plus d’ambre)', couleur);
             if (SHOTS) { await s.scrollIntoViewIfNeeded(); await o.pg.screenshot({ path: path.join(SHOTS, `t-seuil-proche-${nf}.png`) }); }
-            const fond = await s.evaluate((e) => getComputedStyle(e).backgroundColor);
+            const fond = await s.evaluate((e) => { for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; if (!/rgba\([^)]*, 0\)|transparent/.test(c)) return c; } return ''; });   // (1er janv. 2027) la carte n'a plus de fond à elle : celui qu'on VOIT derrière
             const lum = ((fond.match(/\d+/g) || []).slice(0, 3).map(Number).reduce((x, y) => x + y, 0)) / 3;
             dit(sombre ? lum < 90 : lum > 200, '4. la carte suit le thème (sombre ⇒ fond sombre, jamais un blanc sous un texte clair)', fond);
             const porte = s.locator('[data-seuil-tva-porte="tva_regime"]');
@@ -318,7 +321,7 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
             dit(alerte === 'depasse' && /Seuil de TVA de 85\s000\s€ dépassé\./.test(t) && /93\s500/.test(t), '3. 88 000 € : « dépassé », TVA au 1er janvier, le seuil majoré dit', t.slice(0, 160));
             if (SHOTS) { await s.scrollIntoViewIfNeeded(); await o.pg.screenshot({ path: path.join(SHOTS, `t-seuil-depasse-${nf}.png`) }); }
           } else {
-            dit(alerte === '' && /Tu factures déjà la TVA\./.test(t) && await s.locator('.vrm-stva-alerte').count() === 0, '3. TVA classique : la jauge, aucune alerte', t.slice(0, 120));
+            dit(alerte === '' && /TVA déjà facturée/.test(t) && await s.locator('.vrm-stva-alerte').count() === 0, '3. TVA classique : la jauge, aucune alerte', t.slice(0, 120));
           }
         });
         dit(!o.errs.length, `4. aucune erreur d’app (Factures, ${k})`, o.errs.join(' | ').slice(0, 300));

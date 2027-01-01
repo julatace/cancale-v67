@@ -49,6 +49,20 @@ export function couleurDominante(rgba, w, h) {
   if (!rgba || !(w > 2) || !(h > 2) || rgba.length < w * h * 4) return null;
   const bord = new Map(), dedans = new Map(); let nb = 0, nd = 0;
   const bx = Math.max(1, Math.round(w * 0.12)), by = Math.max(1, Math.round(h * 0.12));
+  // (1er janv. 2027, v20-publier) LE FOND PAR SA TEINTE, plus seulement par son nom : un mur clair se lit « Blanc » au bord et « Gris » dans
+  // l'ombre, et une basket marron était dite « Gris ». Bord UNI (90 % à moins de 60 de sa moyenne) ⇒ tout pixel proche est du fond.
+  const enBord = (x, y) => x < bx || x >= w - bx || y < by || y >= h - by, loin = (i, m) => Math.hypot(rgba[i] - m[0], rgba[i + 1] - m[1], rgba[i + 2] - m[2]);
+  let m = [0, 0, 0], k = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (!enBord(x, y) || rgba[i + 3] < 128) continue; m[0] += rgba[i]; m[1] += rgba[i + 1]; m[2] += rgba[i + 2]; k++; }
+  if (k) {
+    m = m.map((v) => v / k); let pres = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; if (enBord(x, y) && rgba[i + 3] >= 128 && loin(i, m) < 60) pres++; }
+    if (pres / k >= 0.9) {
+      const reste = new Map(); let n = 0, tous = 0;
+      for (let y = by; y < h - by; y++) for (let x = bx; x < w - bx; x++) { const i = (y * w + x) * 4; if (rgba[i + 3] < 128) continue; tous++; if (loin(i, m) < 60) continue; const c = nomCouleur(rgba[i], rgba[i + 1], rgba[i + 2]); reste.set(c, (reste.get(c) || 0) + 1); n++; }
+      if (tous && n / tous >= 0.12) { const l = [...reste.entries()].sort((a, b) => b[1] - a[1]); if (l[0][1] / n >= 0.5) return l[0][0]; }
+    }
+  }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = (y * w + x) * 4; if (rgba[i + 3] < 128) continue;
     const c = nomCouleur(rgba[i], rgba[i + 1], rgba[i + 2]);

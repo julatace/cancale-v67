@@ -41,11 +41,11 @@ export function DepensesBande({ lecture = null, cases = PERIODES_JOURNEE }) {
   return (
     <section className="dpb" data-dpb={D ? 'lu' : 'passu'} aria-label={tr('dpb.titre')}>
       <div className="dpb-cases" style={{ '--dpb-n': cases.length }}>
+        {/* (1er janv.) Le nom lu EST le texte vu (axe « label-content-name-mismatch ») ; la phrase entière (« 12 € de plus. Hier à 18 h 40 : 30 €. ») suit, pour le lecteur d'écran. */}
         {cases.map((p) => { const x = D && D[p], sous = !x ? '' : partielle ? tr('dpb.pasTout') : x.raison === 'relu' ? tr('dpb.pasRelu') : x.sansPrix ? tr('sa.sansPrixCourt', { n: x.sansPrix }) : x.ecart != null ? texteEcart(x.ecart) : '';
           return (
-            <button key={p} type="button" className="sb-touche dpb-case" disabled={!D} onClick={() => setOuverte(p)} data-dpb-case={p} data-dpb-total={x ? cents(x.total) : ''} data-dpb-ecart={x && x.ecart != null ? cents(x.ecart) : ''} data-dpb-sans-prix={x ? String(x.sansPrix) : ''}
-              aria-label={tr('dpb.p.' + p) + ' : ' + (x ? eur(x.total) : '—') + (sous ? ' · ' + (partielle || x.sansPrix || x.raison === 'relu' ? sous : phraseEcart(p, x)) : '')}>
-              <span className="dpb-lib">{tr('dpb.p.' + p)}</span><b className="dpb-v">{x ? eurCase(x.total) : '—'}</b><span className="dpb-e">{sous || '\u00a0'}</span>
+            <button key={p} type="button" className="sb-touche dpb-case" disabled={!D} onClick={() => setOuverte(p)} data-dpb-case={p} data-dpb-total={x ? cents(x.total) : ''} data-dpb-ecart={x && x.ecart != null ? cents(x.ecart) : ''} data-dpb-sans-prix={x ? String(x.sansPrix) : ''}>
+              <span className="dpb-lib">{tr('dpb.p.' + p)}</span><b className="dpb-v">{x ? eurCase(x.total) : '—'}</b><span className="dpb-e">{sous || '\u00a0'}</span>{sous && !partielle && !x.sansPrix && x.raison !== 'relu' ? <span className="vrm-sr">{phraseEcart(p, x)}</span> : null}
             </button>); })}
       </div>
       {ouverte && D ? <FeuilleDepenses D={D} depart={ouverte} partielle={partielle} onFermer={() => setOuverte('')}/> : null}
