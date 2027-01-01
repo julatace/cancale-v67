@@ -109,7 +109,8 @@ function interfaceFil(fetch) {
       "openConv",
       extraire(
         "  const actualiserConversation=async()=>{",
-        "  // Envoi d'une réponse",
+        // (1er janv.) La fonction jugée s'arrête avant `openConvRef` (30 déc.), un crochet React posé entre elle et l'envoi.
+        "  const openConvRef = React.useRef",
       ) + ";return actualiserConversation;",
     )(...Object.values(d), state.value)();
   return { state, d, lecture };

@@ -43,8 +43,21 @@ const nu = (t) => String(t || '').replace(/\s+/g, ' ').trim();
         await pg.waitForTimeout(3500);
         if (!tel) {
           await pg.waitForSelector('[data-tt-plus]', { timeout: 30000 }).catch(() => {});
+          // (1er janv.) Depuis le 31 déc. (v19-onglets, src/natif/TableauTravail.jsx `menuCarte`), En ligne s'ouvre en GRILLE : le « ⋯ » est
+          // sur la carte. On lit d'abord celui de la carte, puis on passe en liste (le bouton de l'écran) : G0 exige les mêmes gestes des deux côtés.
+          const lireCarte = async () => {
+            const b = pg.locator('.px-carte-plus [data-tt-plus]').filter({ visible: true }).first(); if (!await b.count()) return null;
+            const cle = await b.getAttribute('data-tt-plus'); await b.click(); await pg.waitForTimeout(500);
+            const gestes = await pg.evaluate(() => [...document.querySelectorAll('[data-tt-plus-choix^="geste:"]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-tt-plus-choix').slice(6) + (e.getAttribute('data-tt-plus-permis') !== 'non' ? '' : ' (refusé)')));
+            await pg.screenshot({ path: path.join(CAPT, `annonces-gestes-ligne-${vue}-carte.png`) });
+            await pg.keyboard.press('Escape'); await pg.waitForTimeout(300); return { cle, gestes };
+          };
+          const carte = await lireCarte();
+          dit(!!carte, `${vue} G0 : une carte de la grille avec son « ⋯ »`);
+          await pg.locator('button[data-tt-vue="liste"]').filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
+          await pg.waitForSelector('tr[data-tt-ligne] [data-tt-plus]', { timeout: 15000 }).catch(() => {});
           // La 1re ligne « En ligne » et son « ⋯ ».
-          const ligne = await pg.evaluate(() => { const l = [...document.querySelectorAll('tr[data-tt-ligne]')].find((e) => e.getClientRects().length && e.querySelector('[data-tt-plus]')); return l ? l.getAttribute('data-tt-ligne') : null; });
+          const ligne = await pg.evaluate((c) => { const ls = [...document.querySelectorAll('tr[data-tt-ligne]')].filter((e) => e.getClientRects().length && e.querySelector('[data-tt-plus]')); const l = ls.find((e) => e.getAttribute('data-tt-ligne') === c) || ls[0]; return l ? l.getAttribute('data-tt-ligne') : null; }, carte && carte.cle);
           dit(!!ligne, `${vue} : une ligne avec son « ⋯ »`);
           if (!ligne) continue;
           await pg.locator(`tr[data-tt-ligne="${ligne}"] [data-tt-plus]`).first().click();
@@ -53,6 +66,7 @@ const nu = (t) => String(t || '').replace(/\s+/g, ' ').trim();
             libelle: (e.querySelector('.n-tt-choix-libelle') ? e.querySelector('.n-tt-choix-libelle').firstChild.textContent : e.innerText), permis: e.getAttribute('data-tt-plus-permis') !== 'non', raison: e.getAttribute('title') || '' })));
           await pg.screenshot({ path: path.join(CAPT, `annonces-gestes-ligne-${vue}-menu.png`) });
           await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
+          if (carte) { const deLigne = menuLigne.map((x) => x.cle + (x.permis ? '' : ' (refusé)')); dit(carte.cle === ligne && carte.gestes.join() === deLigne.join(), `${vue} G0 : la carte et la ligne du même article portent les mêmes gestes`, JSON.stringify({ carte, ligne, deLigne })); }
           for (const g of GESTES) dit(menuLigne.some((x) => x.cle === g), `${vue} G1 : le « ⋯ » de la ligne porte « ${g} »`, JSON.stringify(menuLigne.map((x) => x.cle)));
           // La même ligne, cochée seule, et « Choisir une action » sur ce qui est coché.
           await pg.locator(`tr[data-tt-ligne="${ligne}"] input[type=checkbox]`).first().check({ timeout: 5000 }).catch(() => {});
