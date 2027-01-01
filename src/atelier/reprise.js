@@ -33,13 +33,16 @@ const enOrdre = (f) => { const p = suite.then(f, f); suite = p.catch(() => {}); 
 const ecrites = new Map();      // cle -> Set des photos déjà rangées par cette page
 const bornes = (cle) => IDBKeyRange.bound(cle + '/', cle + '/\uffff');
 // `photos` : [{ cle, blob, vue }] dans l'ordre de la bande. Rend true · null (pas gardé).
+// ⚠️ Les OCTETS, jamais le Blob : WebKit refuse un Blob dans cette base en navigation privée (toute l'écriture est annulée, sans erreur).
 export const garderPrises = (photos, cle = CLE) => enOrdre(async () => {
   const l = (photos || []).filter((p) => p && p.blob).map((p) => ({ cle: String(p.cle), blob: p.blob, vue: p.vue || '' }));
   const deja = ecrites.get(cle) || new Set(), voulues = new Set(l.map((p) => p.cle));
+  const neuves = [];
+  for (const p of l) if (!deja.has(p.cle)) { try { neuves.push([p.cle, { type: p.blob.type || 'image/jpeg', octets: await p.blob.arrayBuffer() }]); } catch (_) { voulues.delete(p.cle); } }
   const r = await faire('readwrite', (s) => {
     if (!deja.size) s.delete(bornes(cle));
     for (const k of deja) if (!voulues.has(k)) s.delete(cle + '/' + k);
-    for (const p of l) if (!deja.has(p.cle)) s.put(p.blob, cle + '/' + p.cle);
+    for (const [k, v] of neuves) s.put(v, cle + '/' + k);
     return s.put({ at: Date.now(), v: 2, ordre: l.map((p) => ({ cle: p.cle, vue: p.vue })) }, cle);
   });
   if (r === null) { ecrites.delete(cle); return null; }
@@ -55,7 +58,7 @@ export async function lirePrises(cle = CLE) {
   if (Array.isArray(x.photos)) return x.photos.filter((p) => p && p.blob instanceof Blob);
   if (!Array.isArray(x.ordre)) return [];
   const out = [];
-  for (const p of x.ordre) { const b = await faire('readonly', (s) => s.get(cle + '/' + p.cle)); if (b === null) return null; if (b instanceof Blob) out.push({ cle: p.cle, blob: b, vue: p.vue || '' }); }
+  for (const p of x.ordre) { const b = await faire('readonly', (s) => s.get(cle + '/' + p.cle)); if (b === null) return null; const photo = b instanceof Blob ? b : b && b.octets ? new Blob([b.octets], { type: b.type }) : null; if (photo) out.push({ cle: p.cle, blob: photo, vue: p.vue || '' }); }
   return out;
 }
 export const effacerPrises = (cle = CLE) => enOrdre(() => { ecrites.delete(cle); return faire('readwrite', (s) => { s.delete(bornes(cle)); return s.delete(cle); }); });
