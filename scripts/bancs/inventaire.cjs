@@ -257,7 +257,8 @@ async function ouvrirParPlus(pg, tel, timeout = 30000) {
 const dejaOuvert = (pg, ms = 4000) => pg.waitForSelector('[data-inventaire] [data-inv-vue]', { timeout: ms }).then(() => true, () => false);
 async function ouvrirInventaire(pg, tel) {
   await pg.waitForSelector('[data-sr-ecran]', { timeout: 30000 });
-  if (!(await dejaOuvert(pg))) await ouvrirParPlus(pg, tel);
+  // … et elle peut se rouvrir APRÈS ces 4 s (machine chargée) : un toucher arrêté par la feuille ouverte n'est pas un défaut, elle est là.
+  if (!(await dejaOuvert(pg))) await ouvrirParPlus(pg, tel).catch(async (e) => { if (!(await dejaOuvert(pg))) throw e; });
   await pg.waitForSelector('[data-inventaire]', { timeout: 10000 });
 }
 
