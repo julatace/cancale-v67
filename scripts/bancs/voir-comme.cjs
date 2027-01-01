@@ -82,6 +82,11 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
     let sommes = [];
     for (let i = 0; i < 45; i++) { await o.pg.waitForTimeout(1000); sommes = [...new Set(await o.pg.evaluate(SOMMES_J))]; if (i >= 2 && sommes.filter((x) => !seuls.has(x)).length >= 2) break; }
     const ref = await o.pg.evaluate(() => { const e = document.querySelector('[data-v4-vendu]'); return e ? e.getAttribute('data-v4-vendu') : null; });
+    // (1er janv. 2027) Les totaux d'ACHATS (« Dépensé » aujourd'hui, cette semaine, ce mois) : lisibles au Gratuit, et jamais cherchés ici.
+    await allerA(o, 'achats'); await attendre(o.pg, () => [...document.querySelectorAll('[data-dpb-total]')].some((e) => Number(e.getAttribute('data-dpb-total')) > 0), 20000);
+    const achats = await o.pg.evaluate(() => [...document.querySelectorAll('[data-dpb-total]')].map((e) => e.getAttribute('data-dpb-total')).filter((x) => Number(x) > 0));
+    dit(achats.length > 0, 'R propriétaire : ses totaux d’Achats sont lus', achats); sommes = [...new Set([...sommes, ...achats])];
+    await allerA(o, 'journee');
     const retenues = sommes.filter((x) => !seuls.has(x));
     dit(retenues.length >= 2, 'R au moins deux sommes qui ne sont le prix d’aucune vente', { sommes, retenues });
     const interdits = [...new Set(retenues.flatMap(formes))].filter((x) => x.replace(/\D/g, '').length >= 3);   // « 46 € » seul ne prouverait rien
