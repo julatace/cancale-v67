@@ -219,12 +219,13 @@ const MESURE_BRUTE = (pg, { tel, sombre }) => pg.evaluate(({ tel, sombre }) => {
   const plusN = (/(\d+)/.exec(plus) || [])[1] || '';
   const ttNombre = (document.querySelector('[data-ventes-tableau] [data-tt-nombre], [data-tt-nombre]') || { getAttribute: () => null }).getAttribute('data-tt-nombre');
   const debord = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 || [...document.querySelectorAll('[data-tache="ventes"] *')].some((e) => vis(e) && e.getBoundingClientRect().right > innerWidth + 1 && !(() => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(p).overflowX)) return true; return false; })());
-  const videEl = [...document.querySelectorAll('[data-toutes-vide], [data-tache="ventes"] .n-vide, [data-tache="ventes"] [data-tt-vide]')].find(vis);
+  const videEl = [...document.querySelectorAll('[data-toutes-vide], [data-tache="ventes"] .n-vide, [data-tache="ventes"] [data-tt-vide], .va[data-va="ventes"]')].find(vis);   // (1er janv. 2027) + l'écran guidé d'un vendeur sans compte (src/premiersPas/VideAccompagne.jsx)
   const videTxt = ((videEl || {}).innerText || '').trim();
   // (10 déc., train-10dec-b, lot nouveau-vendeur) L'état vide v4 dit le geste par SON bouton (une ligne courte + un plein blanc) :
   // « Relier un site » ⇒ Mes comptes (où l'extension se relie), ou « Publier ma première annonce » — jugé sur le geste, pas sur un mot.
   const geste = videEl ? videEl.closest('[data-ux-vide-ecran], [data-toutes-vide], [data-tache="ventes"]') : null;
-  const videGeste = geste ? ([...geste.querySelectorAll('[data-vide-geste] [data-colis-relier], [data-vide-geste] [data-vide-publier]')].find(vis) ? (geste.querySelector('[data-vide-geste]').getAttribute('data-vide-geste')) : '') : '';
+  const guide = videEl && videEl.matches('.va') ? videEl.querySelector('[data-vide-geste="relier"]') : null;
+  const videGeste = guide ? (vis(guide) && [guide, ...guide.querySelectorAll('button')].some((b) => b.tagName === 'BUTTON' && vis(b)) ? 'relier' : '') : geste ? ([...geste.querySelectorAll('[data-vide-geste] [data-colis-relier], [data-vide-geste] [data-vide-publier]')].find(vis) ? (geste.querySelector('[data-vide-geste]').getAttribute('data-vide-geste')) : '') : '';
   // (1er janv.) Un N° donné d'office à un article pas prouvé ne se montre plus (Julien, 31 déc. : jamais un N° pas sûr) : « N° à vérifier » à sa place.
   const numsAVerifier = [...document.querySelectorAll('[data-tache="ventes"] [data-vl-attente-vinted]')].filter((e) => vis(e) && e.textContent.trim()).length;
   return { numsAVerifier, rangsVn: [...document.querySelectorAll('[data-tache="ventes"] [data-vn-rang]')].filter(vis).length, aVenir, etats, jamaisOuverts, replis, resultats: resultats ? resultats[0] : '', pied, mots, zeros, sansPhoto: sansPhoto.length, sansPhotoVide, pastillesMain, nums: nums.length, numsBlancs, bleus, rouges, ambres, petits, alertes, lignesToutes, plus, plusN, ttNombre, debord, videTxt, videGeste };
