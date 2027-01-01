@@ -28,11 +28,13 @@ const _prises = new WeakSet();   // les feuilles qui ont déjà leur geste
 
 // Une feuille faite à la main (sans SheetShell ni Feuille) : `FermeAuRetour` l'annonce, elle reçoit le même geste. Rend le retrait.
 export function adopterFeuille(fermer) {
-  let retirer = null;
-  const t = requestAnimationFrame(() => {
+  let retirer = null, t = 0, essais = 0;
+  // Pas encore montrée à la première image (son style se charge, un grand écran se redessine) : on la cherche encore, une demi-seconde au plus.
+  const chercher = () => {
     const el = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].filter((x) => !_prises.has(x) && x.getClientRects().length).pop();
-    if (el) retirer = gesteFeuille(el, { fermer });
-  });
+    if (el) retirer = gesteFeuille(el, { fermer }); else if (++essais < 30) t = requestAnimationFrame(chercher);
+  };
+  t = requestAnimationFrame(chercher);
   return () => { cancelAnimationFrame(t); if (retirer) retirer(); };
 }
 
