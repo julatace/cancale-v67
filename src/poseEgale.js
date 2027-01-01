@@ -98,15 +98,19 @@ export function poseEgale(set) {
 // rendus d'Aujourd'hui, dont une trentaine n'apportaient rien. `useEtatEgal(init)` tient la dernière valeur POSÉE : une fonction est calculée
 // tout de suite, dans l'ordre des poses, sur cette valeur ; même contenu ⇒ React n'est pas appelé. Même valeur finale que React (un seul
 // poseur par état, les poses dans l'ordre) ; hors d'un rendu seulement, comme tout poseur.
+// (1er janv. 2027) « Égal » se juge sur la valeur AFFICHÉE, pas seulement sur la dernière demandée. Un onglet demandé en transition peut attendre
+// derrière les lectures de l'ouverture ; le filet qui le redemande d'un bloc au bout de 1,5 s (src/App.jsx `allerA`) posait la MÊME valeur et
+// n'était donc jamais transmis à React : l'écran restait jusqu'à 14 s (390, ×4) sur Ma journée, l'onglet « Argent » déjà allumé.
 const AUCUNE = {};
 export function useEtatEgal(init) {
   const [v, set] = React.useState(init);
   const der = React.useRef(AUCUNE);
-  if (der.current === AUCUNE) der.current = { v };
+  if (der.current === AUCUNE) der.current = { v, vu: v };
+  React.useLayoutEffect(() => { der.current.vu = v; }, [v]);
   const poser = React.useCallback((x) => {
     const p = der.current.v;
     const n = garderSiEgal(p, typeof x === 'function' ? x(p) : x);
-    if (Object.is(n, p)) return;
+    if (Object.is(n, p) && Object.is(der.current.vu, p)) return;
     der.current.v = n;
     set(() => n);
   }, []);
