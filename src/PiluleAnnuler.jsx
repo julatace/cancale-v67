@@ -67,6 +67,8 @@ export function PiluleAnnuler({ gestes, enHaut = false }) {
     const t = setTimeout(() => setSortante(null), 180);
     return () => clearTimeout(t);
   }, [v && v.id, v && v.etat, v && v.peutAnnuler]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // En haut, elle partage la bande de l'île : l'île se range dessous (src/natif/Ile.jsx).
+  React.useLayoutEffect(() => { if (v && enHaut) { try { window.dispatchEvent(new Event('vrm:pilule-haut')); } catch (_) {} } }, [v && v.id, enHaut]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (typeof document === 'undefined') return null;
   const montree = v || sortante;
   const t = montree ? (TEXTES[montree.etat] || TEXTES.envoi)(montree) : null;
