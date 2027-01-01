@@ -9,7 +9,7 @@ import { Plaque } from '../natif/Plaque.jsx';
 import { IconeCompte } from '../natif/RangeeArticle.jsx';
 import { useOrdinateur } from '../natif/Coque.jsx';
 import { FeuilleLitige, sousTitreLitige, libelleCas } from '../litiges/LitigesSite.jsx';
-import { FeuilleRetour, Geste } from '../natif/ecrans/RetoursVentes.jsx';
+import { FeuilleRetour, CorpsRetour, Geste } from '../natif/ecrans/RetoursVentes.jsx';
 import { usePublierMontrees } from '../litiges/montresVentes.js';
 import { useNouveautes, MarqueNouveau } from '../vu/Nouveaute.jsx';
 import { genreLitige } from '../vu/nouveaute.js';
@@ -75,6 +75,7 @@ export default function RetoursAssembles({ rangs = [], litiges = [], passSu = ''
       </div>)}
       <Feuille ouverte={!!(ouverte && ouverte.f)} onFermer={fermer} titre={ouverte && ouverte.f ? libelleCas(ouverte.f) : ''} detente="moitie" attrs={{ 'data-lsi-feuille-hote': ouverte && ouverte.f ? ouverte.f.cle : '' }}>
         {ouverte && ouverte.f ? <FeuilleLitige f={ouverte.f} onFermer={fermer} Icon={Icon} Photo={Photo} onDossier={onDossier}/> : null}
+        {ouverte && ouverte.f && ouverte.retour ? <CorpsRetour r={ouverte.retour} onFermer={fermer}/> : null}
       </Feuille>
       <FeuilleRetour r={ouverte && ouverte.r ? ouverte.r : null} onFermer={fermer}/>
     </section>

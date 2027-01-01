@@ -20,6 +20,8 @@ export function assembler({ retours = [], litiges = [] } = {}) {
   for (const x of litiges || []) {
     const f = x && x.f; if (!f) continue;
     const r = f.identite && f.identite.sorte === 'transaction' ? parTx.get(String(f.identite.valeur)) || null : null;
+    // « Retour demandé » et son colis suivi : la même chose, et c'est le colis qui dit où ça en est, avec SES gestes (« Remettre en ligne »).
+    if (r && f.cas === 'retour') continue;
     if (r) pris.add(r.cle);
     const e = etapeDuLitige(f);
     out.push({ cle: 'l:' + f.cle, sorte: 'litige', site: x.site, f, retour: r, etape: e === 'fini' && r ? etapeDuRetour(r) : e, t: Number(f.t) || 0, presse: !!f.presse });

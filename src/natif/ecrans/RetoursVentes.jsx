@@ -79,9 +79,10 @@ function Plus({ r, Icon }) {
 const vignette = (r, Photo, taille) => <Vignette src={r.photo || ''} alt="" taille={taille} image={r.photo && Photo ? <Photo src={r.photo} alt="" loading="lazy" decoding="async"/> : null}/>;
 
 // La feuille d'un retour : son trajet, son suivi, ses gestes (partagée avec src/ventes/RetoursAssembles.jsx).
-export function FeuilleRetour({ r, onFermer }) {
+// (1er janv. 2027) Le corps est partagé : une réclamation qui a aussi un colis retour montre son suivi et SES gestes sous les siens.
+export function CorpsRetour({ r, onFermer }) {
   return (
-    <Feuille ouverte={!!r} onFermer={onFermer} titre={r ? (r.titre || tr('vr.titre')) : ''} detente="moitie" attrs={{ 'data-vr-feuille': r ? r.cle : '' }}>
+    <>
         {r && r.suivi ? <Groupe attrs={{ 'data-vr-colis': r.cle }}>
           <div className="n-vr-colis">
             <Frise sv={r.suivi}/>
@@ -95,6 +96,13 @@ export function FeuilleRetour({ r, onFermer }) {
           {[r.action, ...(r.menu || [])].filter(Boolean).map((g) => <Rangee key={g.cle} titre={g.libelle} href={g.href || ''} fin={g.href ? 'chevron' : null}
             onClick={g.href ? null : () => { onFermer(); g.onClick(); }} attrs={{ 'data-vr-geste': g.cle }}/>)}
         </Groupe> : null}
+    </>
+  );
+}
+export function FeuilleRetour({ r, onFermer }) {
+  return (
+    <Feuille ouverte={!!r} onFermer={onFermer} titre={r ? (r.titre || tr('vr.titre')) : ''} detente="moitie" attrs={{ 'data-vr-feuille': r ? r.cle : '' }}>
+        <CorpsRetour r={r} onFermer={onFermer}/>
     </Feuille>
   );
 }
