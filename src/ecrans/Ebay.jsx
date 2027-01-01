@@ -6000,6 +6000,10 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   // (23 octobre, revue) Une FONCTION de ce que l'écran a déjà dit d'une panne
   // (`dits`, les sources de `lignePasSu` et du bloc des règles) : les inactives
   // ne la redisent pas (§7). Appelée là où ces lignes sont calculées.
+  // (1er janv. 2027) AU TÉLÉPHONE SANS AUCUNE ANNONCE eBAY — le vendeur qui débute : pas de rangée de cases, donc pas d'entrée « Importer ».
+  // Elle se montre alors en entier, avec le nombre prêt ; le bouton du bloc « Aucun brouillon », qui ouvre la MÊME feuille, lui laisse la place.
+  const importTelVide = telAnn && connected === true && Array.isArray(items) && !items.some((a) => dansVue(a)) && analyseImport.etat === 'lu'
+    && (analyseImport.liste.length > 0 || Number(analyseImport.ecartees['photos-manquent']) > 0);
   const outilsSuite = (dits) => (partie === 'enligne' ? null : <>
     {partie === 'terminees' ? null : <>
     {/* (28 déc., v18-ebay2) Vinted et eBay différents : par identité, une correction par toucher, dans SON sens. */}
@@ -6010,7 +6014,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     <EbayBrouillons brouillons={brouillons} connected={connected} paires={paires} vue={vueSeule ? vue : '*'} comptesPub={comptesPub}
       ventes={ventesConnues} dejaSurEbay={dejaSurEbay} vendusVinted={vendusVinted}
       autrePlein={!!(planif && brouillonsChoisis.length) || formOrdiOuvert}
-      planchers={planchersImport} compteDefaut={compteDefautPub} onPublie={() => resync()} onImporter={() => setImportOuvert(true)}
+      planchers={planchersImport} compteDefaut={compteDefautPub} onPublie={() => resync()} onImporter={importTelVide ? null : () => setImportOuvert(true)}
       onModifier={(d, ancre) => { setOuvrirBrouillon({ ...d }); if (ancre) setTimeout(() => { try { const n = document.querySelector(`[data-ebay-bloc="${ancre}"]`); if (n) n.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 350); }}
       onPlanifier={(ids) => setPlanif(ids)}
       onBrouillons={(b) => setBrouillons(b)} />
@@ -6435,7 +6439,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   // ⚠️ Une paire VENDUE sur eBay sort de cette liste (l'annonce est terminée) :
   //    c'est justement quand il n'en reste aucune que « retire-la de Vinted »
   //    compte le plus. Les alertes passent donc AVANT ce cas.
-  if (telAnn && !itemsVue.length) return wrap(<>{head(0)}{outilsTel(null)}{alertes}{importer}{ligneComptesIllisibles}
+  if (telAnn && !itemsVue.length) return wrap(<>{head(0)}{outilsTel(null)}{alertes}{importer}{/* (1er janv. 2027) « Importer » vit dans la rangée des cases (29 déc.), absente quand il n'a AUCUNE annonce eBay : l'entrée entière ici */}{importTelVide ? <div style={{ marginTop: 8 }}><EntreeImportVinted analyse={analyseImport} onOuvrir={() => setImportOuvert(true)} Icon={Icon}/></div> : null}{ligneComptesIllisibles}
     <p className="ebt-vide" data-ebay-annonces-vide="">{vueSeule ? tr('ebx.aucuneAnnonceCompte') : tr('ebx.aucuneAnnonceEbay')}</p>
     {connected === true ? null : <Bouton variante="primaire" data-vers-comptes-ebay="" onClick={allerComptesEbay} style={{ minHeight: 44 }}>{tr('rg.nom.relier-ebay')}</Bouton>}
     {relier}{lignePasSu}{ligneSansPreuve}{outilsSuite(pasSu)}{resume}</>);

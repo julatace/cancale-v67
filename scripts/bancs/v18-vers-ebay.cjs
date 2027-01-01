@@ -67,6 +67,13 @@ const envois = []; let lectures = [];
     await ouvrir();
     const imp = await pg.waitForSelector('[data-ebay-import-entree]', { timeout: 40000 }).then((e) => e.getAttribute('data-ebay-import-entree'), () => null);
     dit(imp === '1', 'I 1 annonce prête sur 2 (l’autre n’a que sa couverture)', imp);
+    // (1er janv. 2027) Aucune annonce eBay : UNE entrée (pas deux boutons vers la même feuille), détachée de la barre du dessus, et elle ouvre la feuille.
+    const ent = await pg.evaluate(() => { const v = (q) => [...document.querySelectorAll(q)].filter((x) => x.getClientRects().length); const e = v('[data-ebay-import-entree]')[0], b = v('[data-ebay-recherche]')[0]; const r = e && e.getBoundingClientRect();
+      return { n: v('[data-ebay-import-entree], [data-ebay-brouillons-importer]').length, h: r ? Math.round(r.height) : 0, ecart: r && b ? Math.round(r.top - b.getBoundingClientRect().bottom) : null }; });
+    dit(ent.n === 1 && ent.h >= 44 && ent.ecart >= 4, 'I une seule entrée « Importer », au doigt, détachée de la recherche', ent);
+    await pg.locator('[data-ebay-import-entree]:visible').first().tap().catch(() => {});
+    dit(await pg.waitForSelector('[data-ebay-import-feuille], [data-eimp-feuille], [data-ebay-import]', { timeout: 8000 }).then(() => true, () => false), 'I toucher l’entrée ouvre la feuille d’import');
+    await ouvrir();
     await formulaire(); await pg.click('[data-choix-paire="801"]'); await pg.waitForSelector('[data-ebay-aspect="requis"]'); await pg.waitForTimeout(2500);
     let e = await etat(); dit(e && e.n === 14 && !e.partielles, 'P les 14 photos de l’annonce sont là', e);
     await pg.screenshot({ path: path.join(SHOTS, 'p-14-photos.png') });

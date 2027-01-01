@@ -217,26 +217,36 @@ const cases = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-pp-
           await o.pg.waitForFunction(() => !document.querySelector('[data-pp-lecture]'), null, { timeout: 15000 }).catch(() => {}); await o.pg.waitForTimeout(500);
           const c = await cases(o.pg); const offertes = c.filter((x) => x.deja !== '1');
           dit(offertes.length === 2 && offertes.every((x) => x.site === 'ebay'), `${nomVp} · J · une case par article, eBay seul`, JSON.stringify(c.map((x) => [x.cle, x.deja])));
-          dit(c.filter((x) => x.site !== 'ebay').every((x) => x.deja === '1' && x.cochable === '0') && c.some((x) => x.site === 'vestiaire'), `${nomVp} · J · l'article DÉJÀ sur Vestiaire garde « déjà en ligne », rien à cocher`, JSON.stringify(c));
-          const t = await o.pg.evaluate(() => ({ h: (document.querySelector('[data-publier-partout] h2') || {}).textContent || '', r: [...document.querySelectorAll('[data-pp-reglage-site]')].map((x) => x.getAttribute('data-pp-reglage-site')), tout: (document.querySelector('[data-publier-partout]') || {}).textContent || '' }));
-          dit(/Publier sur eBay/.test(t.h) && !/partout|Leboncoin/i.test(t.tout), `${nomVp} · J · « Publier sur eBay », ni « partout » ni Leboncoin`, t.h);
+          // (30 déc., décision de Julien : « rien de visuellement présent […] hormis le fait que ça arrive ») Un site « Bientôt » n'a AUCUNE case, même déjà en ligne là-bas.
+          dit(c.length > 0 && c.every((x) => x.site === 'ebay'), `${nomVp} · J · aucune case Leboncoin ni Vestiaire, même pour l'article déjà sur Vestiaire`, JSON.stringify(c));
+          const t = await o.pg.evaluate(() => ({ h: (document.querySelector('[data-publier-partout] h2') || {}).textContent || '', r: [...document.querySelectorAll('[data-pp-reglage-site]')].map((x) => x.getAttribute('data-pp-reglage-site')), tout: (() => { const f = document.querySelector('[data-publier-partout]'); if (!f) return 'Leboncoin : feuille absente'; const k = f.cloneNode(true); k.querySelectorAll('[data-pf-bientot-ligne]').forEach((x) => x.remove()); return k.textContent || ''; })(), bientot: [...document.querySelectorAll('[data-publier-partout] [data-pf-bientot-ligne]')].filter((x) => !x.querySelector('button, input')).map((x) => x.textContent.trim()) }));
+          dit(/Publier sur eBay/.test(t.h) && !/partout|Leboncoin|Vestiaire/i.test(t.tout) && t.bientot.length === 1, `${nomVp} · J · « Publier sur eBay » ; les autres sites dans UNE ligne « Bientôt », sans geste`, JSON.stringify({ h: t.h, bientot: t.bientot, tout: t.tout.slice(0, 400) }));
           dit(t.r.join() === 'ebay', `${nomVp} · J · le prix ne se règle que pour eBay`, t.r.join());
           await capture(o.pg, `partout-jour-${nomVp}`); await sain(o.pg, `${nomVp} · J`);
           dit(!o.errs.length, `${nomVp} · J · aucune erreur`, o.errs.join(' | '));
         } finally { await o.ctx.close(); }
       });
       LIGNES = lignesDe(); POSTS.length = 0; ACTIONS_EBAY.length = 0;
-      await essaie('A. La fiche d’une annonce Vinted → Publier partout', async () => {
-        // (15 nov.) Le chemin d'aujourd'hui (Studio, 14 nov.) : toucher la rangée de l'annonce ⇒ au téléphone
-        // elle monte, son « ⋯ » ouvre LA fiche ; à l'ordinateur la fiche s'ouvre en plan ; puis son menu « ⋯ ».
+      await essaie('A. Annonces → « Publier ailleurs » → la feuille', async () => {
+        // (1er janv. 2027) Le chemin d'aujourd'hui. Téléphone : « ⋯ » d'Annonces → « Publier ailleurs » → toucher l'article → le bouton du bas.
+        // Ordinateur : cocher l'article dans le tableau → « Actions » → « Publier ailleurs ».
         await aller(pg, 'tab=annonces');
-        await pg.waitForSelector('[data-sb-avant-cle="111_9012"] [data-titre]', { timeout: 25000 });
-        await pg.locator('[data-sb-avant-cle="111_9012"] [data-titre]').click({ force: true, noWaitAfter: true });
-        if (doigt) { await pg.waitForSelector('[data-sb-avant="1"] [data-sb-avant-plus]', { timeout: 8000 }); await pg.locator('[data-sb-avant-plus]').click({ force: true, noWaitAfter: true }); }
-        await pg.waitForSelector('.vrm-fp [data-fiche-menu-ouvrir]', { timeout: 15000 });
-        await pg.locator('.vrm-fp [data-fiche-menu-ouvrir]').first().click({ force: true, noWaitAfter: true });
-        await pg.waitForSelector('[data-fiche-partout="12"]', { timeout: 8000 });
-        await pg.click('[data-fiche-partout="12"]');
+        const vis = (q) => pg.locator(q + ':visible').first();
+        await vis('[data-eg-article="vinted#9012"]').waitFor({ timeout: 25000 });
+        if (doigt) {
+          await vis('[data-v4-rond="menu"]').tap(); await vis('[data-ad-v4-geste="partout"]').tap({ timeout: 10000 });
+          await pg.waitForSelector('[data-eg-ecran][data-eg-selection="partout"]', { timeout: 8000 });
+          // Un toucher pendant l'arrivée de l'écran de choix peut se perdre (§6.5) : attendu, un 2ᵉ au plus.
+          const choisi = () => pg.waitForSelector('[data-eg-article="vinted#9012"][data-eg-coche="1"]', { timeout: 3000 }).then(() => true, () => false);
+          await vis('[data-eg-article="vinted#9012"] .n-ar-ouvrir').tap(); if (!(await choisi())) { await vis('[data-eg-article="vinted#9012"] .n-ar-ouvrir').tap(); await choisi(); }
+          await vis('[data-eg-lancer="partout"][data-eg-n="1"]').tap({ timeout: 8000 });
+        } else {
+          // L'action d'abord, puis l'article : « Choisir une action » → « Publier ailleurs », toucher la carte, le bouton de la barre.
+          await vis('[data-tt-ouvre="action"]').click({ timeout: 8000 }); await vis('[data-tt-action="partout"]').click({ timeout: 8000 });
+          await vis('[data-tt-ligne][data-eg-article="vinted#9012"]').click({ timeout: 8000 });
+          await pg.waitForSelector('[data-eg-article="vinted#9012"][data-tt-coche="1"]', { timeout: 8000 });
+          await vis('[data-tt-lancer="partout"][data-tt-lancer-n="1"]').click({ timeout: 8000 });
+        }
         await pg.waitForSelector('[data-publier-partout="1"] [data-pp-case]', { timeout: 25000 });
         await pg.waitForFunction(() => !document.querySelector('[data-pp-lecture]'), null, { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(400);
