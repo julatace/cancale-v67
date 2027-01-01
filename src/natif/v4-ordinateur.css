@@ -519,4 +519,8 @@ html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-tete :
    le bandeau d'essai passait SOUS la cloche (banc premiers-pas, G2). */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   html:root body .vrm-app-shell .vrm-main .vrm-bandeau-abo:is([data-bandeau-abonnement], [data-bandeau-suppression], [data-bandeau-compte-vendeur]) { margin-right: 112px !important; }
+  /* (1er janv., v25 nouveau client) Sur les écrans dont la barre du haut est FIXE (« Comptes », « Mis à jour », « Installer », 60 px de haut), le bandeau
+     passe DESSOUS : ses mots et « Gérer » se lisaient par-dessus les boutons. Aujourd'hui et les écrans à titre au-dessus n'ont pas ce recouvrement. */
+  html:root body .vrm-app-shell .vrm-main:not([data-vrm-d129]):not([data-ecran="journee"]):not([data-ecran="publications"]) > .vrm-bandeau-abo:is([data-bandeau-abonnement], [data-bandeau-suppression], [data-bandeau-compte-vendeur]) { margin-top: 64px !important; }
+  html:root body .vrm-app-shell .vrm-main[data-ecran="ventes"] > .vrm-bandeau-abo[data-bandeau-abonnement] { margin-bottom: 12px !important; }
 }

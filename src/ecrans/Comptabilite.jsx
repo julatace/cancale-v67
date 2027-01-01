@@ -780,7 +780,8 @@ import { SqueletteRangees as SqueletteRangeesV2, QuandLu as QuandLuV2 } from "..
 import { offresVestiaire, offresJourneeVc, euros as eurosOffre, resteAvant as resteAvantOffre } from '../offresVestiaire.js';
 // ⟦← App.jsx #114⟧
 import { achatsAutresPourRelier, achatsAutresVisiblesPourRelier, siteDeAchat, EBAY_ANNULE } from "../achatsAutresRelier.js";
-import { VideAccompagne, EtapesVide } from '../premiersPas/VideAccompagne.jsx';   // (31 déc., revue) l'écran vide d'un compte neuf
+import { VideRienLu } from '../premiersPas/VideRienLu.jsx';   // (1er janv., v25)
+import { VideAccompagne } from '../premiersPas/VideAccompagne.jsx';   // (31 déc., revue) l'écran vide d'un compte neuf
 import { CLE_STATS_ACHATS, EVT_STATS_ACHATS, ligneStatsAchat, depuisPublication } from '../achats/statsAchatsLigne.js';   // (17 déc., budget-ventes) la ligne seule, pas les calculs   // (13 déc., lot stats-achats) la publication des Statistiques d'achats
 import { numerosVendusSites, stockVendusPublie } from "../stockVendus.js";
 const NOM_SITE_ACHAT = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };   // (1er déc., tout-compter-2) le site d'un achat dans « Relier un achat »   // (1er déc., tout-compter-2) halo « vendue » sur chaque site
@@ -32233,7 +32234,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         {/* (la barre d'outils est remontée sous le titre, comme sur Ventes) */}
         {/* (17 nov.) Nouveau design : l'attente d'Achats est celle de son bloc (rien de posé puis retiré, banc design-v2-chargement). */}
         {buys.loading && !buys.items && !designV2 && <Skeleton variant="row" count={5}/>}
-        {buys.error && <LoadError onRetry={()=>loadOrders('purchased',setBuys,true)}/>}
+        {buys.error && <VideRienLu ecran="achats" rate={<LoadError onRetry={()=>loadOrders('purchased',setBuys,true)}/>}/>}
         {!modeRetraits && buys.items && !buys.error && buysBase.length===0 && (buys.items.length>0
           // (5 nov.) Des achats existent, mais tous sur des comptes écartés : « aucun achat » serait faux.
           ? <div data-achats-vide="ecartes"><EmptyState icon="bag" title={tr('achats.achatsSontComptes')}
@@ -34620,6 +34621,10 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
           if (colisSansCompte && colisDans === 'ventes') {
             const sitesV = plateformesAffichees(load(CLE_PLATEFORMES, null), {});
             const publier = sitesV.includes('ebay') && !sitesV.includes('vinted');
+            // (1er janv., v25) AUCUN compte relié : la MÊME carte qu'Annonces, Achats et Messages (titre à gauche, même bouton, mêmes étapes) ; Ventes seule
+            // centrait la sienne avec un bouton d'une autre taille (banc vendeur-neuf).
+            if (aucunCompteNeuf() === true && !publier && !ecranEnApercu('ventes')) return <div data-colis-sans-compte=""><VideAccompagne ecran="ventes" ligne={tr('pc.vide.ventes')}
+              onRelier={onNav ? () => onNav('messites') : null} attrsGeste={{ 'data-colis-relier': '' }}/></div>;
             return (
               <div data-colis-sans-compte="" data-ux-vide-ecran="ventes" {...(sitesV.includes('vinted') ? {} : { 'data-vide-sans-vinted': '' })}>
                 {/* (17 déc., vendeur-neuf — revue du coordinateur) AUCUN compte relié (prouvé) : le MÊME texte que les autres écrans
@@ -34635,7 +34640,6 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                       onClick={publier ? () => { try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} } : (onNav ? () => onNav('messites') : null)}>
                       {/* (12 déc., premier-contact — revue) Le MÊME mot sur les cinq écrans vides : « Relier un compte ». */}
                       {tr(publier ? 'vide.ventesSites.publierPremiere' : 'commun.relierCompte')}</Natif.BoutonBlanc></div>}/>
-                {aucunCompteNeuf() === true && !publier && !ecranEnApercu('ventes') ? <EtapesVide/> : null}
               </div>);
           }
           if (colisSansCompte) return colisDans ? null : (<>

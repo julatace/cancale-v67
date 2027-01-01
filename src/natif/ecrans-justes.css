@@ -50,7 +50,13 @@
   @media (max-width: 743px) {
     /* Un compte neuf : sur Ventes les étapes allaient d'un bord à l'autre ; « Relier un compte » s'arrêtait 38 px avant la carte du dessous (Aujourd'hui garde la sienne). */
     html:root:root:root body .vrm-main [data-colis-sans-compte] > .va-suite { margin-inline: 16px !important; }
-    html:root:root:root:root body .vrm-main :is(.va, .n-arg, [data-ms-sans-compte]) [data-v4-vide="sans-compte"] .n-v4-plein { width: 100% !important; }
+    html:root:root:root:root body .vrm-main :is(.va, .n-arg, [data-ms-sans-compte]) [data-v4-vide="sans-compte"] .n-v4-plein { width: 100% !important; height: 54px !important; }
+    /* (v25) « 1 demain » sous les ventes touchait les deux bords ; « Ventes en cours de lecture » avait une case dans sa case. */
+    html:root:root:root body .vrm-main[data-ecran="ventes"] [data-colis-recap] { margin-inline: 16px !important; }
+    html:root:root:root:root:root:root body .vrm-main[data-ecran="ventes"] .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+    /* (v25) Mes comptes : le bandeau de l'essai collait à la carte du dessous. Aujourd'hui garde sa mise en page. */
+    html:root body .vrm-app-shell .vrm-main:is([data-ecran="vintedaccounts"], [data-ecran="comptes"]) > .vrm-bandeau-abo[data-bandeau-abonnement] { margin-bottom: 12px !important; }
+    html:root:root:root body .vrm-main [data-colis-sans-compte] > .va { margin-inline: 16px !important; }
     html:root body .vrm-main [data-ecran-ia] .iav-n { background: var(--n-carte) !important; }
     html:root body .vrm-main .vrm-stream-ajout { flex-wrap: wrap !important; align-items: flex-start !important; }
     html:root body .vrm-main .vrm-stream-ajout > input { flex: 1 1 100% !important; height: 48px !important; }

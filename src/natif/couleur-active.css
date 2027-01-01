@@ -5,7 +5,7 @@
    Au repos rien ne change (un bouton blanc reste blanc). Jamais sur un nombre, un texte ni une carte. Couche `vrm-ordi` : la première
    nommée, donc la plus forte pour un `!important`. */
 :root { --vrm-vif: #0D6A6B; --vrm-vif-fond: rgb(13 106 107 / .12); --vrm-vif-trait: rgb(13 106 107 / .45); --vrm-sur-vif: #FFFFFF; }
-:root[data-theme="dark"] { --vrm-vif: #7CC9CE; --vrm-vif-fond: rgb(124 201 206 / .14); --vrm-vif-trait: rgb(124 201 206 / .42); --vrm-sur-vif: #08181A; }
+:root[data-theme="dark"] { --vrm-vif: #7CC9CE; --vrm-vif-fond: rgb(124 201 206 / .14); --vrm-vif-trait: rgb(124 201 206 / .42); --vrm-sur-vif: #0B0B0D; }   /* (1er janv., v25) la même encre que le plein au repos (--n-sur-plein) : elle changeait au survol */
 
 @layer vrm-ordi {
   /* 1 · L'onglet où l'on est : la barre du bas (téléphone), la colonne (ordinateur). */

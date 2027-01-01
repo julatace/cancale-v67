@@ -154,6 +154,7 @@
 /* (23 déc.) la règle de coque (src/coque.js MQ_ORDINATEUR), recopiée mot pour mot */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   .oc-entete-r, .oc-ligne { grid-template-columns: minmax(0, 1fr) repeat(4, minmax(120px, 160px)); column-gap: 0; padding: 0 24px; }
+  .oc-case { padding-inline: 10px; }   /* (1er janv., v25) « Vinted ou eBay, au choix » touchait la colonne voisine */
   .oc-col .oc-prix small { display: inline; }
   .oc-lib-b { padding-right: 20px; }
   .oc-coin { display: flex; align-items: flex-end; padding: 0 4px 12px; }

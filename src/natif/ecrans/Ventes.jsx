@@ -20,6 +20,7 @@ import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'en
 import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { montant } from '../../format.js';
 import { useBaseKO } from '../../baseJoignable.js';   // (17 déc., etats-erreur) base injoignable ⇒ « — », jamais un squelette sans fin
+import { VideRienLu } from '../../premiersPas/VideRienLu.jsx';   // (1er janv., v25) relié mais rien de lu ≠ lecture ratée
 import { tr, localeCourante, date as dateLangue } from '../../i18n/index.js';
 import { lienConvVente } from '../../ventes/modeleVentes.js';
 import { cibleRangVente } from '../../cibleNotif.js';   // (31 déc., v19) une notification ouvre SA vente
@@ -1148,8 +1149,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       {/* (10 déc.) Le tableau arrive avec son morceau (./VentesBureau.jsx) : la même forme d'attente pendant ce temps (rien ne saute). */}
       {/* (17 déc., etats-erreur — audit F2) Base injoignable ou lecture ratée : « — » et la raison, jamais l'attente sans fin. */}
       {!comptesPrets && !E.rangs.length && baseKO ? <>{segment ? <div className="n-vt-segment">{segment}</div> : null}{pasLuBase}</>
-      : !comptesPrets && !E.rangs.length && E.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
-          action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
+      : !comptesPrets && !E.rangs.length && E.erreur ? <VideRienLu ecran="ventes" rate={<Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
+          action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>}/>
       : !comptesPrets ? attenteBureau
       : <React.Suspense fallback={attenteBureau}><VentesBureau m={m} g={g} Icon={Icon} Logo={Logo} Photo={Photo} Generer={Generer} segment={<div className="n-vt-segment">{segment}</div>} avant={notePrixAchat || blocQr || avantA ? <>{notePrixAchat}{blocQr}{avantA}</> : null} avantRoute={teteRoute} filtreEtape={etapeE ? () => rRangsE : null} apresListe={apresListe} emailSites={emailSites}
         filtre={filtre} onOutils={() => setFeuilleGestes(true)} fp={fp}/>
@@ -1276,8 +1277,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           })() : null}
           {surEnvoyer ? <>
             {baseKO && !E.rangs.length ? pasLuBase
-              : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
-                  action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
+              : E.erreur && !E.rangs.length ? <VideRienLu ecran="ventes" rate={<Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
+                  action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>}/>
               : !E.lu && !E.rangs.length ? <AttenteSuite ecran="ventes" secours={<Attente forme="rangees" n={5} vignette={50} titre/>}/>
               : !E.rangs.length ? (nEmailSites || autresV.length ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={videEnvoyer(m)} action={pasLusDe(m).length ? <OuvrirVintedPasLu/> : <Bouton variante="teinte" onClick={videAller} attrs={{ 'data-vide-geste': dansEbay() ? 'annonces-ebay' : 'annonces' }}>{videGeste()}</Bouton>}/>)
               : <>
@@ -1311,7 +1312,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           </> : null}
           {surRoute ? <>
             {teteRoute}
-            {!R || !R.lu ? (baseKO ? pasLuBase : R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <AttenteSuite ecran="ventes" secours={<Attente forme="rangees" n={5} vignette={50} titre/>}/>)
+            {!R || !R.lu ? (baseKO ? pasLuBase : R && R.erreur ? <VideRienLu ecran="ventes" rate={<Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/>}/> : <AttenteSuite ecran="ventes" secours={<Attente forme="rangees" n={5} vignette={50} titre/>}/>)
               : !R.rangs.length ? autresV.length ? null : <Vide icone={<Icon name="truck" size={40}/>} phrase={videPhrase('v2v.vide.route')} action={<Bouton variante="teinte" onClick={videAller} attrs={{ 'data-vide-geste': dansEbay() ? 'annonces-ebay' : 'annonces' }}>{videGeste()}</Bouton>}/>
               : <ListeGroupee attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
                   <ParPaquets items={rangs} rendre={(r) => <RangeeV3Vente key={r.cle} r={r} Photo={Photo} onOuvrir={setChoisie} route plusieursComptes={plusieursComptes}/>}/>
@@ -1405,8 +1406,8 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           </Feuille> : null}
         {surEnvoyer ? <>
           {baseKO && !E.rangs.length ? pasLuBase
-            : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
-                action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>
+            : E.erreur && !E.rangs.length ? <VideRienLu ecran="ventes" rate={<Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
+                action={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}/>}/>
             : !E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={56} titre/>
             : !E.rangs.length ? autresV.length ? null : <Vide icone={<Icon name="box" size={40}/>} phrase={videEnvoyer(m)} action={pasLusDe(m).length ? <OuvrirVintedPasLu/> : <Bouton variante="teinte" onClick={videAller} attrs={{ 'data-vide-geste': dansEbay() ? 'annonces-ebay' : 'annonces' }}>{videGeste()}</Bouton>}/>
             : <>
@@ -1425,7 +1426,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         </> : null}
         {surRoute ? <>
           {teteRoute}
-          {!R || !R.lu ? (baseKO ? pasLuBase : R && R.erreur ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/> : <Attente forme="rangees" n={5} vignette={56} titre/>)
+          {!R || !R.lu ? (baseKO ? pasLuBase : R && R.erreur ? <VideRienLu ecran="ventes" rate={<Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}/>}/> : <Attente forme="rangees" n={5} vignette={56} titre/>)
             : !R.rangs.length ? autresV.length ? null : <Vide icone={<Icon name="truck" size={40}/>} phrase={videPhrase('v2v.vide.route')} action={<Bouton variante="teinte" onClick={videAller} attrs={{ 'data-vide-geste': dansEbay() ? 'annonces-ebay' : 'annonces' }}>{videGeste()}</Bouton>}/>
             : <Groupe titre={joint(tr('vv.seg.route'), phraseP)} action={actionPlateforme} attrs={{ 'data-vn-liste': 'route', 'data-vn-n': String(rRangsP ? rRangsP.length : R.rangs.length), 'data-fp-filtre': filtreP ? effP : undefined }}>
                 <ParPaquets items={rangs} rendre={(r) => <RangeeRoute key={r.cle} r={r} Icon={Icon} Photo={Photo} choisie={!!ouverte && ouverte.cle === r.cle} onOuvrir={setChoisie}/>}/>

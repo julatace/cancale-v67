@@ -889,7 +889,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
               : onRemettre ? <BoutonNatif variante="texte" ajuste onClick={onRemettre} attrs={{ 'data-conv-remettre': '' }}>{tr('ms.msg.remettre')}</BoutonNatif> : null}
           </div> : null}
           {fils.length && lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : null}
-          {pasLus.length && !baseKOFils && !(chargement && !fils.length) ? <p data-fils-pas-lus={pasLus.join(',')} style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{trj('messages.puLireRien', { x: nomsPasLus })}</p> : null}
+          {pasLus.length && !aucunSite && !baseKOFils && !(chargement && !fils.length) ? <p data-fils-pas-lus={pasLus.join(',')} style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{trj('messages.puLireRien', { x: nomsPasLus })}</p> : null}
           {ebayTous === undefined ? <p data-fils-ebay="charge" style={{ ...muted, marginTop: 8, paddingInline: 16 }}>{tr('ebay.fil.lecture')}</p> : null}
           </div>
         </div>

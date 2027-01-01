@@ -892,7 +892,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       {comptesV4 ? <NoteVentesVieilles lieu="comptes"/> : null}
       {/* (23 déc., ext. 5.779 `bilansemaine`) « Cette semaine : N republications, M messages aux favoris, V ventes, dont X après… » :
           les lignes `vrm_semaine_{uid}` de l'extension, additionnées pour les comptes SÉLECTIONNÉS (src/semaine/BilanSemaine.jsx). */}
-      {comptesV4 && Array.isArray(comptesVinted) ? <React.Suspense fallback={null}><BilanSemaine lireTout={lireTout} Icon={Icon} useSignal={useSignal}
+      {comptesV4 && Array.isArray(comptesVinted) && comptesVinted.length ? <React.Suspense fallback={null}><BilanSemaine lireTout={lireTout} Icon={Icon} useSignal={useSignal}
         comptes={comptesVinted.filter((a) => a && a.vinted_user_id != null && !ecarte(String(a.vinted_user_id))).map((a) => String(a.vinted_user_id))}/></React.Suspense> : null}
       {restreint ? <Groupe titre={tr('adist.groupe.comptes')} attrs={{ 'data-adist-groupe': 'comptes-agir' }}>
         {comptesVinted === undefined ? <Attente forme="rangees" n={2}/>
