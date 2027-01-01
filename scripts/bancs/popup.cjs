@@ -52,6 +52,8 @@ async function rendre(nav, etat, { mode = '', q = '', geste = null, faux = {}, s
     // fenêtre ; sans lui, « Me connecter » attend jusqu'à 12 s. Le banc sert un faux cadre qui rend un jeton inventé (le
     // service worker, faux lui aussi, ne le vérifie pas) — la fenêtre est jugée telle qu'elle marche avec vrm.center.
     if (/^https:\/\/vrm\.center\/verif-extension\.html/.test(u)) return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><script>const n=new URLSearchParams(location.search).get("n");parent.postMessage({__vrmVerif:"jeton",n,jeton:"banc-jeton-inventé-0123456789abcdef"},"*");</script>' });
+    // (v25) tout autre script de popup.html est servi TEL QUEL (sinon la page lit du HTML à la place : « Unexpected token '<' »).
+    { const j = /\/([\w-]+\.js)(?:\?|$)/.exec(u); if (j && fs.existsSync(path.join(EXT, j[1]))) return r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(EXT, j[1]), 'utf8') }); }
     return r.fulfill({ status: 200, contentType: 'text/html', body: html });
   });
   await pg.goto('https://ext.test/popup.html' + (mode ? '?mode=' + mode + (q ? '&' + q : '') : q ? '?' + q : ''));
