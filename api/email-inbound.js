@@ -143,15 +143,32 @@ const MONTANT_EUR = String.raw`(?:(?<!\d)\d{1,3}(?:[\u00A0\u202F.]\d{3})+|(?<!\d
 const sansMilliers = (x) => String(x || '').replace(/[\s\u00A0\u202F]/g, '').replace(/[.,](?=.*[.,])/g, '');
 const reMontant = (avant, apres, flags = '') => new RegExp(avant + '(' + MONTANT_EUR + ')' + apres, 'u' + flags);
 
+// (31 déc.) Le même résultat que `<style…</style>`, `<!--…-->` et `<…>` en expressions régulières, lu en UNE passe.
+function sansBlocs(s, debut, fin) {
+  let out = '', i = 0;
+  for (;;) {
+    debut.lastIndex = i; const a = debut.exec(s);
+    if (!a) return out + s.slice(i);
+    fin.lastIndex = a.index + a[0].length; const b = fin.exec(s);
+    if (!b) return out + s.slice(i);
+    out += s.slice(i, a.index) + ' '; i = b.index + b[0].length;
+  }
+}
+function sansBalises(s) {
+  const out = []; let i = 0;
+  for (;;) {
+    const a = s.indexOf('<', i), b = a < 0 ? -1 : s.indexOf('>', a + 1);
+    if (b < 0) { out.push(s.slice(i)); return out.join(''); }
+    if (b === a + 1) { out.push(s.slice(i, b + 1)); i = b + 1; continue; }   // « <> » n'est pas une balise
+    out.push(s.slice(i, a), ' '); i = b + 1;
+  }
+}
 function htmlToText(html) {
   if (!html) return '';
-  const t = String(html)
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<!--[\s\S]*?-->/g, ' ')
+  const sansCode = sansBlocs(sansBlocs(sansBlocs(String(html), /<style/gi, /<\/style>/gi), /<script/gi, /<\/script>/gi), /<!--/g, /-->/g);
+  const t = sansBalises(sansCode
     .replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<\/div>/gi, '\n')
-    .replace(/<\/li>/gi, '\n').replace(/<\/tr>/gi, '\n').replace(/<\/td>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
+    .replace(/<\/li>/gi, '\n').replace(/<\/tr>/gi, '\n').replace(/<\/td>/gi, ' '))
     // (23 oct.) Les entités (accents, apostrophes) se DÉCODENT au lieu de
     // devenir une espace — une règle partagée avec l'app (api/_lib/entites-html.js).
     // (29 déc.) « 1&nbsp;250,00 € » : l'insécable ENTRE chiffres reste insécable (séparateur de milliers, voir MONTANT_EUR).
@@ -164,13 +181,25 @@ function htmlToText(html) {
 // de style (ou qui est plus pauvre que le HTML nettoyé) est écarté au profit du
 // HTML. Sans ça, l'email « Votre colis est entre de bonnes mains » n'était que
 // du CSS : ni statut, ni lieu, ni code.
-const RESSEMBLE_A_DU_CSS = /!important|mso-[a-z-]+\s*:|@media\s+screen|-webkit-text-size-adjust|\{[^{}]*:[^{}]*;[^{}]*\}/i;
-function texteUtile(mail) {
+const MARQUE_CSS = /!important|mso-[a-z-]{1,60}\s{0,20}:|@media\s+screen|-webkit-text-size-adjust/i;
+// Une marque de feuille de style, ou un bloc « { … : … ; … } » (lu bloc par bloc : jamais deux fois le même texte).
+const ressembleADuCss = (t) => {
+  if (MARQUE_CSS.test(t)) return true;
+  for (const [bloc] of t.matchAll(/\{[^{}]*\}/g)) { const i = bloc.indexOf(':'); if (i > 0 && bloc.indexOf(';', i) > 0) return true; }
+  return false;
+};
+// (31 déc.) Un texte très long est borné avant l'analyse. Un texte ordinaire ne change pas ;
+// ce qui a été reçu reste conservé entier (`garderInconnu`).
+const TEXTE_LONG = 20000, TEXTE_ANALYSE_MAX = 200000;
+const sansSuitesLongues = (t) => (t.length <= TEXTE_LONG ? t
+  : t.slice(0, TEXTE_ANALYSE_MAX).replace(/(\s{40})\s+/g, '$1').replace(/(\d{40})\d+/g, '$1').replace(/(\S{2000})\S+/g, '$1'));
+function texteUtile(mail) { return sansSuitesLongues(texteComplet(mail)); }
+function texteComplet(mail) {
   const brut = String((mail && mail.text) || '');
   const duHtml = htmlToText((mail && mail.html) || '');
-  const propre = brut && !RESSEMBLE_A_DU_CSS.test(brut) ? brut : '';
+  const propre = brut && !ressembleADuCss(brut) ? brut : '';
   if (propre) return propre;
-  if (duHtml && !RESSEMBLE_A_DU_CSS.test(duHtml)) return duHtml;
+  if (duHtml && !ressembleADuCss(duHtml)) return duHtml;
   // Les deux sont pollués : on garde le plus long des deux nettoyés grossièrement.
   const netto = (x) => String(x).replace(/\{[^{}]*\}/g, ' ').replace(/[.#@][\w-]+\s*(?=\{)/g, ' ');
   const a = netto(brut), b = netto(duHtml);
@@ -538,12 +567,12 @@ export function photoVenteEmail(html) {
   return '';
 }
 function parseSaleEmail({ subject, text, html, attachments }) {
-  let body = text || '';
+  let body = sansSuitesLongues(String(text || ''));
   // ⚠️ On ne REMPLACE le texte par la version HTML que si elle apporte
   // vraiment plus. Avant, un email court en texte brut (moins de 100
   // caractères) était écrasé par un HTML vide → le message était pourtant
   // parfaitement lisible, mais l'analyse échouait et la vente était perdue.
-  if (body.length < 100) { const alt = htmlToText(html); if (alt.length > body.length) body = alt; }
+  if (body.length < 100) { const alt = sansSuitesLongues(htmlToText(html)); if (alt.length > body.length) body = alt; }
   const cleanBody = body.replace(/\t/g, ' ').replace(/ {2,}/g, ' ');
   const data = { pseudo: '', designation: '', prix: '', numero: '', nomComplet: '', adresse: '', email: '', pro: false, transaction: '' };
   const stripBrackets = s => s.replace(/^\[.*?\]\s*/, '').trim();
@@ -859,7 +888,7 @@ async function pushOnce(payload, categorie, alias = [], aussi = []) {
     if (!(await pushCategorieActive(cat))) return;
     // `_cat` est un marqueur interne : il ne part pas dans la notification.
     const { _cat, ...notif } = payload || {};
-    if (await shouldNotify(notif.tag ? [notif.tag, ...alias] : null, aussi)) { await sendPushToAll({ faitAt: (contexteVendeur.getStore() || {}).emailAt || null, ...notif, cat }); return true; }
+    if (await shouldNotify(notif.tag ? [notif.tag, ...alias] : null, aussi)) { await sendPushToAll({ faitAt: dateDeLEmail((contexteVendeur.getStore() || {}).corps), ...notif, cat }); return true; }
     return false;
   } catch (_) { return false; }
 }
@@ -2227,7 +2256,7 @@ async function adresseUniqueDe(corpsBrut, mail) {
   const v = await vendeurDeJeton({ url: SUPABASE_URL, headers: { ...sbCle(SUPABASE_KEY) }, jeton: jetons[0] });
   if (v === undefined) return { repondu: true, code: 503, corps: { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu savoir à qui est cette adresse VRM : le serveur de données ne répond pas. Ne le supprime pas, renvoie-le." } };
   if (v.etat !== 'trouve') return isoler(v.etat);
-  return { owner: v.owner, adresse: adresseDeJeton(jetons[0], domaine) };
+  return { owner: v.owner, adresse: adresseDeJeton(jetons[0], domaine), parEntetes: !enveloppe.length };   // lue sans enveloppe : la vérification de la boîte collective reste due
 }
 async function noterVuAdresse(owner, mail) {
   try {
@@ -2997,6 +3026,14 @@ async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
   return true;
 }
 
+// Cet e-mail vient-il de la BOÎTE COLLECTIVE ? Une seule règle, pour le rangement et pour la quarantaine.
+function passeParLaBoiteCollective(corpsBrut) {
+  const source = corpsBrut && corpsBrut.source;
+  if (source === 'gmail-shared') return true;
+  const env = enveloppeDeLivraison(corpsBrut);
+  return env.length ? env.every(estAdresseCollectrice) : source === 'gmail-v2';
+}
+
 export async function traiterEmail(req, res) {
   // ⚠️ Appelée directement (rejeu depuis `email-rattacher`), il n'y a pas encore
   // de contexte : sans ça le propriétaire imposé se perdait en silence et les
@@ -3013,7 +3050,7 @@ export async function traiterEmail(req, res) {
     corpsBrut = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     if(!req.__ownerForce && ['gmail-shared','gmail-v2'].includes(corpsBrut?.source) && cleValide(req)===null){res.status(503).json({ok:false,error:'cle-non-configuree',message:'Configure la même clé de réception dans VRM et le script Gmail collectif.'});return;}
     mail = normalizeInbound(corpsBrut);
-    const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);contexte.emailAt=dateDeLEmail(corpsBrut);}
+    const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);contexte.corps=corpsBrut;}
   }
   catch (_) {
     // Pas de rangement chez le propriétaire de l'installation si l'identité
@@ -3075,9 +3112,8 @@ export async function traiterEmail(req, res) {
   //   (5 déc., incident) Ses adresses candidates sont GARDÉES avec la marque `nonAuthentifie` : seul le
   //   vendeur qui a PROUVÉ l'adresse peut la réclamer, après un avertissement, sur SON clic confirmé
   //   (api/email-rattacher.js refuse sans `confirmeNonAuthentifie`) ; le rattrapage automatique la saute.
-  if (!unique && !req.__ownerForce && proprio.owner) {
-    const env = enveloppeDeLivraison(corpsBrut);
-    const collective = env.length ? env.every(estAdresseCollectrice) : ['gmail-shared', 'gmail-v2'].includes(corpsBrut && corpsBrut.source);
+  if ((!unique || unique.parEntetes) && !req.__ownerForce && proprio.owner) {
+    const collective = passeParLaBoiteCollective(corpsBrut);
     if (collective) {
       const verdict = verdictExpediteur(enteteAuthentification(corpsBrut), mail.from);
       // (22 déc., incident « panne sur la réception » de 16 h 09) « absent » ne veut dire « ancien script »
@@ -3139,9 +3175,8 @@ export async function traiterEmail(req, res) {
     // arrivé une minute après la preuve. Avant, la marque dépendait du moment d'arrivée : un faux « Ton article
     // s'est vendu » reçu AVANT la preuve se réclamait d'un simple « C'est à moi » et se rangeait comme authentique.
     let horsSignature = null;
-    if (!unique && !req.__ownerForce) {
-      const env = enveloppeDeLivraison(corpsBrut);
-      const collective = env.length ? env.every(estAdresseCollectrice) : ['gmail-shared', 'gmail-v2'].includes(corpsBrut && corpsBrut.source);
+    if ((!unique || unique.parEntetes) && !req.__ownerForce) {
+      const collective = passeParLaBoiteCollective(corpsBrut);
       if (collective && verdictExpediteur(enteteAuthentification(corpsBrut), mail.from) !== 'ok') {
         horsSignature = { nonAuthentifie: true, authentification: resumeAuthentification(enteteAuthentification(corpsBrut)), domaineExpediteur: domaineDe(mail.from) };
       }

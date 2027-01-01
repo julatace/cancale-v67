@@ -9518,7 +9518,13 @@ async function lireNumerosPourAffichage(owner) {
   const index = await indexVentes(owner);
   const txCompte = {};
   for (const [tx, u, item] of index.txs) { txCompte[tx] = u; if (item && parItem[item]) { parTx[tx] = parItem[item]; cTx[tx] = u; } }
-  for (const [tx, e] of Object.entries(main.vinted_sale_overrides || {})) { const n = e && String(e.numero == null ? '' : e.numero).trim(); if (n && /^\d+$/.test(tx)) { parTx[tx] = n; if (txCompte[tx]) cTx[tx] = txCompte[tx]; else delete cTx[tx]; } }
+  // (1er janv.) UN N° DONNÉ D'OFFICE N'EST PAS SÛR tant que sa vente n'est reliée à aucune annonce (transaction pas lue) : 27 se montrait sur Vinted
+  // alors que le carton porte 24. Même règle que l'app (src/impression/lecturesTampon.js `numeroPasSur`) : l'annonce a SON N° ⇒ c'est lui ;
+  // annonce connue sans N° ⇒ le N° donné est le bon ; annonce inconnue ⇒ rien. Un N° posé par lui se montre toujours.
+  const txItem = {}; for (const [tx, , item] of index.txs) if (item) txItem[tx] = item;
+  for (const [tx, e] of Object.entries(main.vinted_sale_overrides || {})) { const n = e && String(e.numero == null ? '' : e.numero).trim();
+    if (e && e.autoAssigned === true && (!txItem[tx] || parItem[txItem[tx]])) continue;
+    if (n && /^\d+$/.test(tx)) { parTx[tx] = n; if (txCompte[tx]) cTx[tx] = txCompte[tx]; else delete cTx[tx]; } }
   for (const [cv, tx, u] of index.convs) if (parTx[tx]) { parConv[cv] = parTx[tx]; if (u) cConv[cv] = u; }
   if (String((await loadSession())?.user_id || '') !== owner) return null;
   _numsAffichage = { owner, at: Date.now(), parItem, parTx, parConv, cItem, cTx, cConv };
@@ -41498,7 +41504,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
 // <serie-tient-regle> ══ 31 déc. (Julien, écrit : « l'extension fait que de couper pendant les republications, c'est pas possible ») ══
 //  Une série ne s'arrête plus que sur un arrêt VOULU. Tout le reste attend et reprend seul, de l'étape prouvée.
 const SERIE_EMPECHEE_MAX_MS = 24 * 3600000, SERIE_DE_COTE_MAX = 2;   // 2 de côté de suite, le 3ᵉ arrête la série
-const ARRETS_DE_SERIE = new Set(['tout-arrete', 'verification', 'secu-robot', 'captcha', 'vinted-autre', 'autre-compte', 'compte', 'absente', 'compte-absent', 'precieux', 'offre', 'quota', 'compte-bloque', 'version', 'forme', 'coupee', 'navigateur', 'session', 'session-vinted', 'vinted-pause', 'pause', 'confirmation', 'copie-retrait', 'plafond-trop-bas', 'compte-pas-lu', 'vinted-absent']);
+const ARRETS_DE_SERIE = new Set(['tout-arrete', 'verification', 'secu-robot', 'captcha', 'vinted-autre', 'autre-compte', 'compte', 'absente', 'compte-absent', 'precieux', 'offre', 'quota', 'compte-bloque', 'version', 'forme', 'coupee', 'navigateur', 'session', 'session-vinted', 'vinted-pause', 'pause', 'confirmation', 'copie-retrait', 'plafond-trop-bas', 'compte-pas-lu', 'vinted-absent', 'frein-refus']);   // « frein-refus » DATÉ attend son heure (plus haut) ; sans heure lisible ⇒ arrêt, jamais l'article suivant
 const _reprisesAtelier = new Set();   // les articles repris PAR CE fond (« Reprendre ») : pas des interruptions
 async function atelierInterrompue(a, id, maintenant) {
   const p0 = a.paires[id];

@@ -102,7 +102,7 @@ function ui(lang = 'fr') {
     const G = vm.runInContext('GARDES_APP', c);
     const ph = f && G.rjPhrase({ id: 'x1', at: Date.now(), k: 'plafond', p: 'vinted', c: UID, v: f.v });
     const t = ph && c.rjEnTexte(ph, 'fr', Date.now());
-    dit(/^Limite de l’heure : 45\/45 \(ton réglage : 50\/h\) · 45 republication · reprise à \d\d:\d\d$/.test(t || ''), 'L1j … journal (fr) : « Limite de l’heure : 45/45 (ton réglage : 50/h) · 45 republication · reprise à … »', t);
+    dit(/^Limite de l’heure : 45\/45 \(ton réglage : 50\/h\) · 45 republication · reprise à (?:(?:lun|mar|mer|jeu|ven|sam|dim)\. )?\d\d:\d\d$/.test(t || ''), 'L1j … journal (fr) : « Limite de l’heure : 45/45 (ton réglage : 50/h) · 45 republication · reprise à … »', t);
     const te = ph && c.rjEnTexte(ph, 'en', Date.now());
     dit(/^Hourly limit: 45\/45 \(your setting: 50\/h\) · 45 relist/i.test(te || '') && !/new to VRM|this week/i.test(te || ''), 'L1k … journal (en)', te);
     // Témoin : un compte relié il y a longtemps prend 45 places automatiques, la règle d'avant.
@@ -186,8 +186,8 @@ function ui(lang = 'fr') {
     const ve = Ue.limiteDite ? Ue.limiteDite(lim) : '';
     dit(/^Hourly limit: 44\/45, this action needs 3 \(your setting: 50\/h, 5 kept for your taps\) · 42 relist, 2 favourites$/.test(ve), 'L5c en anglais', ve);
     const vp = U.limiteDite ? U.limiteDite(cb.limiteRangee({ n: 18, max: 20, k: 3, cap: 50, reserve: 5, cause: 'prudence', prudence: t + 5 * H, so: { republier: 12, favori: 6, ailleurs: 2, bidon: 4 } })) : '';
-    // Fin à t + 5 h : après minuit (Paris), l'heure porte son jour (« ven. 03:02 ») — sinon elle ne le porte jamais.
-    const jourDe = (x) => new Date(x).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }), autreJour = jourDe(t) !== jourDe(t + 5 * H);
+    // Fin à t + 5 h : après minuit (heure de l'appareil), l'heure porte son jour (« ven. 03:02 ») — sinon elle ne le porte jamais.
+    const jourDe = (x) => new Date(x).toLocaleDateString('fr-FR'), autreJour = jourDe(t) !== jourDe(t + 5 * H);
     dit((autreJour ? /prudence jusqu’à [a-zé]{3}\. \d\d:\d\d après/ : /prudence jusqu’à \d\d:\d\d après/).test(vp) && /^Limite de l’heure : 18\/20, ce geste en prend 3 \(prudence jusqu’à (?:[a-zé]{3}\. )?\d\d:\d\d après un refus de Vinted, 5 gardées pour tes clics\) · 12 republication, 6 favoris, 2 autre navigateur$/.test(vp), 'L5d prudence + sortes (une sorte inconnue écartée)', vp);
     const ld = cb.limiteRangee({ n: 44, max: 45, k: 3, cap: 50, reserve: 5, cause: null, so: { republier: 42, favori: 2 } });
     dit(ld && ld.t && ['fr', 'en', 'es', 'it', 'de'].every((g) => typeof ld.t[g] === 'string' && /44\/45/.test(ld.t[g]) && !/rj\.|\{/.test(ld.t[g])), 'L5e la phrase rangée dans les 5 langues, sans clé ni trou', ld && ld.t);

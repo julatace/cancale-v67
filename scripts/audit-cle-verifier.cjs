@@ -67,6 +67,7 @@ const EXEMPTS = {
 // Les fichiers IMPORTÉS que le calcul atteint : un état de module (`let`, table vide remplie en place, `new …`)
 // n'y est admis qu'ici, avec sa raison (sinon il serait lu figé). Clé : « fichier:nom ».
 const MODULES_ADMIS = {
+  'impression/lecturesTampon.js:accepteLe': 'lu au moment d’imprimer (il a répondu « Imprimer sans numéro », une minute), jamais par le rendu d’une rangée',
   // (28 déc., v18-defauts) Ventes ne montre plus les ventes d'un site fermé (« Bientôt ») : `estBientotIci` lit l'état du module ;
   // la liste ouverte est DANS la clé (`clePlateformes` = plateformesOuvertesIci()), `ecoutes` n'est que l'ensemble des écouteurs.
   'plateformesOuvertesApp.js:ecoutes': 'ensemble des écouteurs, jamais lu par le calcul ; les plateformes ouvertes sont dans la clé (`clePlateformes`)',
