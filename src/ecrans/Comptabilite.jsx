@@ -10550,11 +10550,13 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     // code ni QR : ni comptés (Ma journée, widget, cloche), ni présentés « à retirer » — ils passent dans « À
     // vérifier » avec la raison et le geste (§5 : jamais cachés en silence). Les fins prouvées, elles, sont déjà
     // sorties plus haut (rien n'est montré).
+    const sansCodeTx = new Set(sansCodeList.map((o) => String(o.transaction_id)));   // par identité : la règle des numéros rend d'autres objets
     for (const o of sansCodeList) aVerifier.push({ kind: 'vinted', o, e: { ...etatColisVinted(o, maintenant, tpm), etat: 'sans_code' } });
     // Un e-mail sans code dont la conversation de SA commande (par identité : `cmdParColis`, `commandeDuColis`)
     // donne le code reste à retirer : la carte montre ce code (source « message », banc retraits-irreprochables R5).
     const codeDeSaCommande = (t) => { let o = null; try { o = (cmdParColis && cmdParColis.get(colisKey(t))) || commandeDuColis(t); } catch (_) { o = null; } const r = o ? relaisDe(o) : null; return !!(r && codeRetrait(r.code)); };
     const emailSansCode = emailList.filter(t => !codeRetrait(t.code) && !qrImage(t) && !codeDeSaCommande(t));
+    const sansCodeK = new Set(emailSansCode.map((t) => colisKey(t)));
     for (const t of emailSansCode) aVerifier.push({ kind: 'email', t, o: commandeDuColis(t), e: { ...etatColisEmail(t, maintenant), etat: 'sans_code' } });
     if (sansCodeList.length) { const sv = new Set(sansCodeList); extra.splice(0, extra.length, ...extra.filter((o) => !sv.has(o))); }
     if (emailSansCode.length) { const se = new Set(emailSansCode); emailList.splice(0, emailList.length, ...emailList.filter((t) => !se.has(t))); }
@@ -10724,6 +10726,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         return { o, tx: String(o.transaction_id), uid: o._acc ? String(o._acc.vinted_user_id) : '', nom: o.title || '', lieu: (m && m.lieu) || '', achatMs: quandCommandeVinted(o) || null, arriveeMs: e.arriveeSure || (m && Date.parse(m.arriveLe || m.emailAt || '')) || null, borneMs: e.borneMs, luMs: e.capMs }; }),
       orphelins: [...emailList.filter((t) => !achatDe21(t) && !relierColis.has(colisKey(t))), ...cochesSeuls].map((t) => ({ uid: uidDuColisEmail(t) || '', lieu: t.lieu || '', nom: t.artTitle || '', coche: cochesSeuls.includes(t), cle: normaliserSuivi(t.suivi) ? 'e:' + normaliserSuivi(t.suivi) : 'k:' + colisKey(t) })) });
     for (const x of prets21.prets) txAVerifier.delete(x.tx);
+    // (1er janv. 2027, lot kops-direct) Compté « à retirer » sur la preuve de l'outil (Kops le dit au point, n° de suivi lu) : la liste le dit aussi —
+    // sans code écrit, elle affichait « À vérifier » sous une section qui disait « À retirer » pour le même colis.
+    for (const o of extra) if (o && relaisOutilDeAchat(o)) txAVerifier.delete(String(o.transaction_id));
     for (const x of prets21.vieux) if (x.coche) txDoutes.add(x.tx);
     for (const tx of montres21) txDoutes.delete(tx);   // une carte prouvée gagne sur un doute
     for (const tx of txFinis) txDoutes.delete(String(tx));
@@ -10731,7 +10736,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const lieux21 = [...new Set(emailList.map(t => (cleanLieu(t.lieu).nom || '').trim()).filter(Boolean))];
     return { emailList, extra, aConfirmer, attente, attenteMail, aVerifier, txAVerifier, txDoutes, fantomes, enDouble, repartis, txRepartis, txRepartisAt, sortis, horsDelai, urgents: urgents21, sansCode: prets21.n, sansCodeEmail, pretsVinted: prets21, cochesSeuls, comptesSansCode, lieux: lieux21, cmdParColis, txFinis, finis: [...finis].sort().slice(0, 300),
              relierColis, ecartes21: regle21.ecartes.length, finis21: regle21.finis.length,
-             prets: (emailList.length - sansCodeEmail) + (extra.length - sansCode),
+             // (1er janv. 2027, lot kops-direct) « N avec code » : la règle des numéros (ci-dessus) remet des colis SANS code écrit ; ils étaient
+             // comptés « avec code » à côté d'un « 1 code à venir » pour le même colis.
+             prets: emailList.filter((t) => !sansCodeK.has(colisKey(t))).length + extra.filter((o) => !sansCodeTx.has(String(o.transaction_id))).length,
              total: emailList.length + extra.length + prets21.n };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackingRetrait, transp, collected, collectedAt, vintedToPickup, buysBase, pickupDone, colisRelais, indexSuivisAchats, suivisVinted, suivisEnvoyes, txSuivisColis, suivisManuels, txRetourAchat], 'pickupUnion', ecranCalcul);

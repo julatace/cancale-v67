@@ -243,10 +243,10 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
       // (3 déc., lot import-achats-csv) un achat venu d'un fichier importé le dit, discrètement, au bout de la ligne.
       // (18 déc., rangees-articles — Kops) le prix et le compte forment la ligne sous le titre (`prixArticle`, `compteArticle`, dessinés
       // par le tableau : prix à l'encre, silhouette + pseudo) ; le reste suit en gris.
-      prixArticle: l.prix || '', compteArticle: l.compte || '',
+      prixArticle: l.prix || '', compteArticle: l.compte || '', compteToujours: true,   // (1er janv. 2027, lot kops-direct) les intertitres d'Achats disent l'étape ou le point, jamais le compte : il se taisait partout
       // (1er janv. 2027, lot kops-direct) Lu sur l'outil de ses comptes d'achat : SON logo (comme la rangée du téléphone), plus
       // « importé · via un autre outil » — rien n'a été importé, VRM l'a lu.
-      marqueArticle: l.via === 'kops' || l.via === 'souk' ? <span className="n-tt-article-outil" data-achat-logo={l.via}><LogoSite site={l.via} taille={13} nom={l.via === 'kops' ? tr('kops.pastille') : pastilleSouk()}/></span> : null,
+      marqueArticle: l.via === 'kops' || l.via === 'souk' ? <span className="n-tt-article-outil" data-achat-logo={l.via}><LogoSite site={l.via} taille={17} nom={l.via === 'kops' ? tr('kops.pastille') : pastilleSouk()}/></span> : null,
       sous: [mentionRecu(l.recuEtat, l.t) || '', l.vendeur ? '@' + l.vendeur : '', lotDe ? lotDe(l) : '', suiviLotDe ? suiviLotDe(l) : '', l.importe && !l.via ? tr('aic.pastille') : ''].filter(Boolean).join(' · '),   // (15 déc., mentor) « Pas de reçu » juste après le prix : un long nom de compte ne la coupe jamais
       delai: statut === 'retirer' ? delaiRetrait({ limite: l.limite || '', limiteAt: l.limiteAt || null, arriveeMs: l.arriveeMs || null, transporteur: (l.transporteur && l.transporteur.cle) || '' }, maintenant) : null,
       texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num : '', l.compte, l.transporteur && l.transporteur.nom, l.suivi && l.suivi.n, l.code, l.point && l.point.nom, l.point && l.point.adresse, l.destination && l.destination.connu ? [l.destination.nom, l.destination.adresse].join(' ') : '', l.champs && l.champs.vendeur, l.cle].filter(Boolean).join(' '),

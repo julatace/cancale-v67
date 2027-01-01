@@ -155,7 +155,7 @@ const MUTATIONS = [
   ['la première lecture annoncée', 'background.js', 'const tiersPremiere = (o) => !!(o.debut', 'const tiersPremiere = (o) => !!(0 && o.debut'],
   ['la première lecture bornée à 45 min', 'background.js', 'const TIERS_PREMIERE_MAX_MS = 24 * 3600000;', 'const TIERS_PREMIERE_MAX_MS = 45 * 60000;'],
   ['montrées, elles reviennent', 'background.js', 'for (const k of ks) v.vus[k] = t;', ''],
-  ['« vers le point relais » = arrivé', 'background.js', '|en route|en livraison|vers le|achemin|transit/', '|en route/'],
+  ['« vers le point relais » = arrivé', 'background.js', '|en route|en livraison|vers le|achemin|transit|', '|en route|'],
   ['une arrivée jamais vue', 'background.js', "if (avant && tiersAuRelais(neuf) && !tiersAuRelais(avant)) montre('colis');", ''],
   ['annoncé sans écriture', 'background.js', 'if (r && r.ok && r.arrivees && r.arrivees.length) return', 'if (r && r.ok) return tiersArriveesPoser(OWNERX, outil.code, [], 1); if (0) return'],
   ['le 401 tu', 'tiers-forme.js', 'if (rep && rep.status === 401) direSession();', ''],

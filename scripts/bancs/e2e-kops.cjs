@@ -27,7 +27,7 @@ const DIST0 = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist')), 
 const CAPT = process.env.BANC_CAPTURE || '';
 const MUT = (() => { const i = process.argv.indexOf('--mutation'); return i > 0 ? process.argv[i + 1] : ''; })();
 const MUTATIONS = {
-  lecture: { ext: ['tiers-forme.js', "const DEPARTS = ", "const DEPARTS = [] && "] },
+  lecture: { ext: ['tiers-forme.js', 'const GARDE_SERIE = 1000;', 'const GARDE_SERIE = 1;'] },
   relais: { ext: ['tiers-relais.js', "action: 'achats'", "action: 'achatsX'"] },
   ecriture: { ext: ['background.js', "const TIERS_LIGNES_API = 'https://vrm.center/api/compte?mode=lignes-tiers'", "const TIERS_LIGNES_API = 'https://vrm.center/api/compte?mode=ailleurs'"] },
   arrivees: { ext: ['background.js', "if (avant && tiersAuRelais(neuf) && !tiersAuRelais(avant)) montre('colis');", ''] },
@@ -160,7 +160,12 @@ const carte = (pg) => pg.evaluate(() => { const h = document.querySelector('vrm-
     dit(A(1).statut === 'retirer' && A(2).statut === 'route' && A(5).statut === 'route' && /annul/.test(A(4).statut) && A(3).statut === 'arrive', 'E2 : chacun dans sa case (à retirer, en route, terminée, annulée)', [1, 2, 3, 4, 5].map((i) => A(i).statut));
     dit([1, 3, 4, 5].every((i) => A(i).via === 'kops'), 'E2 : marqués Kops', [1, 2, 3, 4, 5].map((i) => A(i).via));
     dit(/31,00/.test(A(1).t) && /kops_a/.test(A(1).t) && /kops_a/.test(A(5).t) && !/import|autre outil/.test(A(1).t), 'E2 : le prix, le compte d’achat, aucun « importé »', [A(1).t, A(2).t]);
-    dit(/RELAIS DU BANC/i.test(A(1).t), 'E2 : le point relais', A(1).t);
+    const tete = await app.evaluate(() => { const r = [...document.querySelectorAll('[data-achat-logo]')].map((x) => x.closest('tr,[role="row"],li') || x).find((x) => /Banc Dunk noire/.test(x.innerText)); let e = r; while (e && (e = e.previousElementSibling)) if (/Relais|En route|Historique/i.test(e.innerText)) return e.innerText.replace(/\s+/g, ' '); return ''; });
+    dit(/Relais du Banc/i.test(tete), 'E2 : rangé sous son point relais', tete);
+    await app.evaluate(() => { const r = document.querySelector('[data-achat-logo]'); if (r) r.scrollIntoView({ block: 'center' }); }); await attendre(500); await shot(app, '2b-app-tableau');
+    if (process.env.BANC_HTML) require('fs').writeFileSync(process.env.BANC_HTML, await app.evaluate(() => { let n = document.querySelector('[data-achat-logo]'); for (let i = 0; i < 12 && n && n.parentElement; i++) n = n.parentElement; return n ? n.outerHTML : ''; }));
+    const sec = await app.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
+    dit(/1 colis à retirer|À retirer · ?1\b/.test(sec) && /Relais du Banc/i.test(sec) && !/\d+ avec code/.test(sec.replace(/\b0 avec code/, '')), 'E2 : « À retirer » le compte, à son point, sans prétendre avoir un code', sec.slice(sec.indexOf('À retirer'), sec.indexOf('À retirer') + 260));
     dit(!T.app_data.some((r) => /achats_liens$/.test(r.id) && JSON.stringify(r.data).includes('91220001')), 'E3 : même titre, mais aucune identité commune ⇒ rien n’est relié tout seul');
     dit(await app.evaluate(() => window.__memePage === 1), 'E2 : c’est bien la même page, jamais rechargée');
 
@@ -176,7 +181,9 @@ const carte = (pg) => pg.evaluate(() => { const h = document.querySelector('vrm-
     dit(vus.some((x) => /^1 nouvel achat/.test(x)) && vus.some((x) => /1 colis arrivé/.test(x)) && c2 && Number(c2.cartes) <= 2 && Number(c2.cartes) <= vus.length, 'E4 : la page Kops montre 1 nouvel achat et 1 colis arrivé, chacun une fois', { vus, c2 });
     const neuf = await attendreQue(async () => { const l = await lire(app); return l[TX + 6] && l[TX + 5] && l[TX + 5][0].statut === 'retirer' ? l : null; }, 75000);
     await app.bringToFront(); await attendre(600); await shot(app, '4-app-neuf');
-    dit(!!neuf && neuf[TX + 6].length === 1 && /TABAC DU BANC/i.test(neuf[TX + 5][0].t) && await app.evaluate(() => window.__memePage === 1), 'E5 : l’achat neuf et le colis à retirer entrent dans l’app ouverte', { l: await lire(app).then((l) => [l[TX + 5], l[TX + 6]]) });
+    const deux = await attendreQue(async () => app.evaluate(() => { const t = document.body.innerText.replace(/\s+/g, ' '); return /2 colis à retirer/.test(t) && /Tabac du Banc/i.test(t) && !/\d+ avec code/.test(t); }), 12000);
+    dit(!!deux, 'E5 : « À retirer » passe à 2, chacun à son point', await app.evaluate(() => { const t = document.body.innerText.replace(/\s+/g, ' '); return t.slice(t.indexOf('À retirer'), t.indexOf('À retirer') + 300); }));
+    dit(!!neuf && neuf[TX + 6].length === 1 && /24,00/.test(neuf[TX + 5][0].t) && await app.evaluate(() => window.__memePage === 1), 'E5 : l’achat neuf et le colis à retirer entrent dans l’app ouverte', { l: await lire(app).then((l) => [l[TX + 5], l[TX + 6]]) });
     await kp.bringToFront(); await kp.goto('https://kops.gg/home'); await attendre(9000);
     const c3 = await carte(kp); dit(!c3 || !c3.n, 'E4 : rouverte sans nouveauté, la page ne redit rien', c3);
     dit(K.ecritures.length === 0, 'E1 : aucune écriture chez Kops', K.ecritures); dit(K.maxEnVol <= 1, 'E1 : jamais deux requêtes à la fois chez Kops', K.maxEnVol);
