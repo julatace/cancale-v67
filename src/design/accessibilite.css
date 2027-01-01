@@ -135,7 +135,9 @@
    système. Banc accessibilite partie R. */
 @layer vrm-mouvement {
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+    /* (1er janv. 2027) Sauf le mot du démarrage lent (index.html) : son délai n'est pas un mouvement mais le TEMPS au bout duquel
+       « Ça prend plus de temps que d'habitude » devient vrai. Remis à 0, il s'affichait dès la première image. */
+    *:not(.vrm-boot-lent), *::before, *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       animation-delay: 0s !important;

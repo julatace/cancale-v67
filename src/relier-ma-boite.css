@@ -165,7 +165,7 @@
 .n-tuto-lib { margin: 0; font: var(--n-t-second-fort); color: var(--n-encre); }
 .n-tuto-saisie { display: flex; align-items: center; min-height: 40px; width: 100%; padding: 8px 12px; border: 1px solid var(--n-trait); border-radius: 8px; font: var(--n-t-second); color: var(--n-encre); overflow-wrap: anywhere; transition: box-shadow .2s; }
 .n-tuto-curseur { display: inline-block; width: 1.5px; height: 18px; margin-left: 1px; background: var(--n-encre); vertical-align: middle; animation: n-relier-clignote 1s steps(1) infinite; }
-.n-tuto-btn { display: flex; width: fit-content; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 8px; background: var(--n-encre); color: var(--n-carte); font: var(--n-t-second-fort); transition: transform .12s, filter .12s; }
+.n-tuto-btn { display: flex; width: fit-content; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 8px; background: var(--n-encre); color: var(--n-carte); font: var(--n-t-second-fort); transition: transform .12s; }
 .n-tuto-btn[data-appuie="1"] { transform: scale(.94); filter: brightness(.85); }
 .n-tuto-cases { display: flex; gap: 6px; padding: 4px; border-radius: 8px; }
 .n-tuto-cases i { display: grid; place-items: center; width: 30px; height: 36px; border-radius: 6px; border: 1px solid var(--n-trait); background: var(--n-carte-2); font: 600 17px/1 var(--n-police); font-style: normal; color: var(--n-encre); }

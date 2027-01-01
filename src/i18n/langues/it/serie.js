@@ -182,4 +182,5 @@ export default {
   "se.vrac.astuce": "Consiglio: un foglio bianco tra due articoli li separa.",
   "se.prixGrille": "Prezzo dell'articolo {n}",
   "se.vrac.unParUn": "Una foto = un articolo",
+  "se.validerSuivant": "Conferma, articolo successivo",
 };

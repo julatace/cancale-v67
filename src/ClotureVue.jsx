@@ -267,7 +267,8 @@ export default function ClotureVue({ K, portes = {}, Icon = null, onFinir = null
   const parRaison = new Map();
   for (const e of rendues) { if (e.etat !== 'passu') continue; const s = contenu(e, K).sous; if (!s) continue; const x = parRaison.get(s) || { n: 0, raison: e.raison }; x.n += 1; parRaison.set(s, x); }
   const communs = new Map([...parRaison].filter(([, x]) => x.n >= 2));
-  const phraseCommune = (s, x) => (x.raison === 'publication' ? tr('clo.communPublication') : x.raison === 'statut' ? tr('clo.communStatut') : s.charAt(0).toLocaleUpperCase() + s.slice(1));
+  const pasLus = Array.isArray(portes.pasLus) ? portes.pasLus : [];   // (1er janv. 2027) un compte pas lu bloque le calcul : le nommer, « ouvre Ventes » n'y change rien
+  const phraseCommune = (s, x) => (x.raison === 'publication' ? (pasLus.length ? tr('dg.comptes.titre', { n: pasLus.length, comptes: pasLus.join(', ') }) : tr('clo.communPublication')) : x.raison === 'statut' ? tr('clo.communStatut') : s.charAt(0).toLocaleUpperCase() + s.slice(1));
   return (
     <section ref={sectionRef} className="vrm-mb vrm-ca-cloture vrm-cl" id="compta-cloture" data-cloture-annee={K.annee} data-cloture-etat={K.etat}
       data-cloture-faites={K.faites} data-cloture-sur={K.sur} aria-label={tr('clo.titre', { annee: String(K.annee) })} style={{ scrollMarginTop: 72 }}>
@@ -291,7 +292,7 @@ export default function ClotureVue({ K, portes = {}, Icon = null, onFinir = null
             {[...communs].map(([s, x]) => (
               <li key={s} className="vrm-cl-commun" data-cloture-commun={x.raison || ''} data-n={x.n}>
                 <span>{phraseCommune(s, x)}</span>
-                {x.raison === 'publication' && typeof portes.ventes === 'function' ? <button type="button" className="vrm-cl-verbe" data-cloture-porte="ventes" onClick={() => portes.ventes()}>{tr('clo.communOuvrir')}</button> : null}
+                {x.raison === 'publication' && pasLus.length ? <a className="vrm-cl-verbe" data-cloture-porte="vinted" href="https://www.vinted.fr" target="_blank" rel="noopener noreferrer">{tr('dg.g.ouvrirVinted')}</a> : x.raison === 'publication' && typeof portes.ventes === 'function' ? <button type="button" className="vrm-cl-verbe" data-cloture-porte="ventes" onClick={() => portes.ventes()}>{tr('clo.communOuvrir')}</button> : null}
               </li>
             ))}
           </ul>

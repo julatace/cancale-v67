@@ -7,6 +7,7 @@
 //  Neutre : aucune couleur (§7) — l'encre, le point de la dernière étape porte la diode.
 //  Deux paires sous ce N° : aucune ligne de temps (on ne mélange pas deux histoires, §5) — c'est dit.
 // ════════════════════════════════════════════════════════════════════════════
+import { nommeCachee } from '../plateformesVisibles.js';
 import React from 'react';
 import { tr, date as dateLoc, monnaie } from '../i18n/index.js';
 import { ligneDeTemps, studioDe, rangementDuNumero } from './ligneDeTemps.js';
@@ -15,10 +16,12 @@ import './idees.css';
 const quand = (iso) => dateLoc(iso, { day: 'numeric', month: 'short', year: 'numeric' });
 const PREUVE_CLE = { clic: 'lt.src.clic', livraison: 'lt.src.livraison', studio: 'lt.src.studio', moderation: 'lt.src.moderation', clicRetour: 'lt.src.clicRetour', rangement: 'lt.src.rangement', journal: 'lt.src.journal', repubJournal: 'lt.src.repubJournal' };
 
+// (1er janv. 2027) Un site caché (Leboncoin, Vestiaire : 30 déc.) ne se nomme pas : l'événement reste, « un autre site ».
+const siteMontre = (s) => (s && nommeCachee(s) ? tr('je.q.autreSite') : s || '');
 export function libelle(e) {
   if (e.quoi === 'photographiee') return tr('lt.photos', { n: e.n || 1 });
   // (15 nov.) Une offre dit son état lu (acceptée, refusée…) ; une republication, qu'elle garde le N°.
-  const base = tr('lt.quoi.' + e.quoi, { site: e.site || '' });
+  const base = tr('lt.quoi.' + e.quoi, { site: siteMontre(e.site) });
   // (29 nov., lot parcours-recherche) un geste fait SEUL par l'extension (règle allumée par lui) le dit.
   if (e.auto && e.statut) return `${base} · ${tr('lt.offre.' + e.statut)} · ${tr('lt.auto')}`;
   if (e.auto) return `${base} · ${tr('lt.auto')}`;
@@ -64,7 +67,7 @@ export function sourceLisible(reste) {
 export function lignesFrise(frise, dateCourte) {
   if (!frise) return { lignes: [], pasSu: '' };
   const lignes = frise.lignes.map((e) => ({ cle: e.quoi + ':' + e.ordre, quoi: e.quoi, titre: libelle(e) + (e.place ? ' · ' + e.place : ''), date: e.sue ? dateCourte(Date.parse(e.at)) : '', at: e.sue ? e.at : '',
-    montant: montant(e), reste: [e.site && !SITE_DANS_TITRE.includes(e.quoi) ? e.site : '', preuve(e)].filter(Boolean).join(' · '), sue: e.sue }))
+    montant: montant(e), reste: [e.site && !SITE_DANS_TITRE.includes(e.quoi) ? siteMontre(e.site) : '', preuve(e)].filter(Boolean).join(' · '), sue: e.sue }))
     .map((l) => { const src = sourceLisible(l.reste); return { ...l, resteTexte: src.texte, resteIds: src.ids, resteBulle: src.ids ? tr('fd.src.ids', { ids: src.ids }) : '' }; });
   const pasSu = frise.pasSu.length ? tr('fd.frise.pasLu', { quoi: frise.pasSu.map((r) => (PAS_SU_FRISE[r] ? tr(PAS_SU_FRISE[r]) : r)).join(', ') }) : '';
   return { lignes, pasSu };
@@ -73,7 +76,7 @@ export function lignesFrise(frise, dateCourte) {
 // La clé d'un événement : son identité (sorte, date, annonce ou transaction), le rang seulement pour départager.
 const cleEv = (e, i) => `${e.quoi}|${e.at || ''}|${e.id || ''}|${e.preuve || ''}|${i}`;
 const Ev = ({ e, dernier, double }) => (
-  <li className={'vrm-lt-ev' + (dernier ? ' is-dernier' : '')} data-lt-quoi={e.quoi} data-lt-auto={e.auto ? '1' : undefined} data-lt-transporteur={e.transporteur ? '1' : undefined} data-lt-date={e.at || ''} data-lt-site={e.site || undefined} data-lt-id={e.id || undefined} data-lt-statut={e.statut || undefined}>
+  <li className={'vrm-lt-ev' + (dernier ? ' is-dernier' : '')} data-lt-quoi={e.quoi} data-lt-auto={e.auto ? '1' : undefined} data-lt-transporteur={e.transporteur ? '1' : undefined} data-lt-date={e.at || ''} data-lt-site={siteMontre(e.site) || undefined} data-lt-id={e.id || undefined} data-lt-statut={e.statut || undefined}>
     <span className="vrm-lt-point" aria-hidden="true"/>
     <span className="vrm-lt-corps">
       {e.at ? <time className="vrm-lt-date" dateTime={e.at}>{quand(e.at)}</time> : null}

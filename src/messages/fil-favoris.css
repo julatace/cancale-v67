@@ -4,7 +4,7 @@
    Chargée avec FilFavoris.jsx ; rien ici ne touche l'ordinateur (`.vfi` n'y est pas rendu). */
 @layer vrm-ordi {
   .vmf.vmf-tel { display: block !important; min-width: 0 !important; max-width: 100% !important; padding: 0 0 24px !important; }
-  .vrm-main[data-vfi-ecran] [data-alertes-ligne="0"]:not(.vfi-alertes > *), .vfi-alertes > :not([data-alertes-ligne="0"]) { display: none !important; }
+  .vrm-main[data-vfi-ecran]:not([data-vfi-alerte-haut]) [data-alertes-ligne="0"]:not(.vfi-alertes > *), .vrm-main[data-vfi-alerte-haut] .vfi-alertes > *, .vfi-alertes > :not([data-alertes-ligne="0"]) { display: none !important; }
   .vfi-alertes { margin-top: 12px; }
   .vrm-main[data-vfi-ecran][data-ecran] .vfi-alertes > .n-groupe[data-alertes-ligne] { margin: 0 !important; }
   .vfi { --vfi-haut: calc(env(safe-area-inset-top, 0px) + 60px); min-width: 0; max-width: 100%; --vfi-t: 600 15px/20px var(--n-police); color: var(--ro-t); font: 400 15px/20px var(--n-police); overflow-anchor: none; }
@@ -118,3 +118,8 @@
 }
 /* La limite de 15 se dit aussi au téléphone (la phrase de la barre y est cachée sans raison à dire). */
 @media (max-width: 520px) { .vmf-barre { flex-wrap: wrap; } .vmf-barre .vmf-barre-sel[data-vmf-plein] { display: block; flex: 1 0 100%; } }
+
+/* La place de l'alerte de tête, sur Favoris seulement (src/aujourdhui/AlertesGroupees.jsx `PlaceAlerteFavoris`). */
+.vfi-place-alerte { display: none; }
+.vrm-main[data-vfi-ecran] .vfi-place-alerte { display: block; height: 54px; }
+.vfi-place-alerte > .n-os { display: block; height: 46px; margin: 0 16px; border-radius: 10px; }

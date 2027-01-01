@@ -236,7 +236,9 @@ async function executer(src, { dit }, { styles }) {
     // (src/lisibleParLaPage.js, garde de `fetch` posée par main.jsx). Ce qui ne doit pas y être : MapLibre et les
     // adresses de STYLE de src/fondCarte.js (`tiles.openfreemap.org/styles/…`).
     const refs = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.js)"/g)].map((m) => m[1]);
-    const lourds = refs.filter((r) => { try { return /maplibre|tiles\.openfreemap\.org\/styles/.test(fs.readFileSync(path.join(dist, r), 'utf8')); } catch (_) { return false; } });
+    // (1er janv.) La seule classe CSS `.maplibregl-map` (une feuille ne se tire pas depuis une carte : src/composants/gesteFeuille.js) n'est
+    // pas la bibliothèque : ce mot exact est retiré avant de chercher ; tout autre « maplibre » reste interdit.
+    const lourds = refs.filter((r) => { try { return /maplibre|tiles\.openfreemap\.org\/styles/.test(fs.readFileSync(path.join(dist, r), 'utf8').replace(/\.maplibregl-map\b(?!-)/g, '')); } catch (_) { return false; } });
     dit(refs.length > 0 && lourds.length === 0, 'aucun morceau chargé au démarrage ne contient MapLibre', lourds.join(' '));
   } else console.log('(dist/ absent : le contrôle du build est sauté)');
 

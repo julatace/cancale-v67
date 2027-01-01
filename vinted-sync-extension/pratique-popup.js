@@ -23,6 +23,8 @@
     g_version_boutique: { fr: 'Chrome la met à jour seul (Chrome Web Store).', en: 'Chrome updates it on its own (Chrome Web Store).', es: 'Chrome la actualiza solo (Chrome Web Store).', it: 'Chrome la aggiorna da solo (Chrome Web Store).', de: 'Chrome aktualisiert sie selbst (Chrome Web Store).' },
     g_version_main: { fr: 'Installe la {v} : vrm.center/VRM-extension.zip, puis ⟳ dans chrome://extensions.', en: 'Install {v}: vrm.center/VRM-extension.zip, then ⟳ in chrome://extensions.', es: 'Instala la {v}: vrm.center/VRM-extension.zip y luego ⟳ en chrome://extensions.', it: 'Installa la {v}: vrm.center/VRM-extension.zip, poi ⟳ in chrome://extensions.', de: 'Installiere {v}: vrm.center/VRM-extension.zip, dann ⟳ in chrome://extensions.' },
     g_seule: { fr: 'Une autre VRM ({o}, {v}) agit ici : celle-ci ne fait rien. Supprime l’une des deux dans chrome://extensions.', en: 'Another VRM ({o}, {v}) acts here: this one does nothing. Remove one of them in chrome://extensions.', es: 'Otra VRM ({o}, {v}) actúa aquí: esta no hace nada. Elimina una de las dos en chrome://extensions.', it: 'Un’altra VRM ({o}, {v}) agisce qui: questa non fa nulla. Rimuovine una in chrome://extensions.', de: 'Eine andere VRM ({o}, {v}) arbeitet hier: Diese tut nichts. Entferne eine der beiden in chrome://extensions.' },
+    g_seule_agit: { fr: 'L’autre VRM ({o}, {v}) est en pause. Retire-la.', en: 'The other VRM ({o}, {v}) is paused. Remove it.', es: 'La otra VRM ({o}, {v}) está en pausa. Quítala.', it: 'L’altra VRM ({o}, {v}) è in pausa. Rimuovila.', de: 'Die andere VRM ({o}, {v}) pausiert. Entferne sie.' },
+    g_seule_b: { fr: 'Ouvrir les extensions', en: 'Open extensions', es: 'Abrir las extensiones', it: 'Apri le estensioni', de: 'Erweiterungen öffnen' },
     o_boutique: { fr: 'Chrome Web Store', en: 'Chrome Web Store', es: 'Chrome Web Store', it: 'Chrome Web Store', de: 'Chrome Web Store' },
     o_main: { fr: 'installée à la main', en: 'installed by hand', es: 'instalada a mano', it: 'installata a mano', de: 'manuell installiert' },
     // Le navigateur : ce qui marche, d'après ce qui a été MESURÉ.
@@ -85,7 +87,7 @@
     if (p.k === 'compte') return v.quoi === 'connexion' ? T('g_compte_connexion') : T('g_compte_recharger');
     if (p.k === 'version') return v.origine === 'boutique' ? T('g_version_boutique') : T('g_version_main', { v: v.servie || '' });
     if (p.k === 'navigateur') return conseilNavigateur(v);
-    if (p.k === 'seule') return T('g_seule', { o: T(v.origine === 'boutique' ? 'o_boutique' : 'o_main'), v: v.version || '' });
+    if (p.k === 'seule') return T(v.agit ? 'g_seule_agit' : 'g_seule', { o: T(v.origine === 'boutique' ? 'o_boutique' : 'o_main'), v: v.version || '' });
     return '';
   }
   function conseilNavigateur(nc) {
@@ -104,9 +106,11 @@
       const g = gestePoint(p);
       const marque = p.e === 'ok' ? '✓' : p.e === 'geste' ? '!' : '—';
       const nav = p.k === 'navigateur' && p.v && Array.isArray(p.v.items) ? `<details class="pr-nav"><summary>${esc(T('n_titre'))}</summary><ul>${p.v.items.map((x) => `<li data-nav-item="${esc(x.k)}" data-nav-etat="${esc(x.e)}"><span>${esc(T('n_' + x.k))}</span><b>${esc(T('e_' + x.e))}</b></li>`).join('')}</ul></details>` : '';
-      return `<li class="pr-p" data-point="${esc(p.k)}" data-point-etat="${esc(p.e)}"><span class="pr-m" aria-hidden="true">${marque}</span><span class="pr-x"><span>${esc(nom)}</span>${g ? `<small data-point-geste>${esc(g)}</small>` : ''}${nav}</span></li>`;
+      return `<li class="pr-p" data-point="${esc(p.k)}" data-point-etat="${esc(p.e)}"><span class="pr-m" aria-hidden="true">${marque}</span><span class="pr-x"><span>${esc(nom)}</span>${g ? `<small data-point-geste>${esc(g)}</small>${p.k === 'seule' ? `<button type="button" class="contour" data-copie-ouvrir>${esc(T('g_seule_b'))}</button>` : ''}` : ''}${nav}</span></li>`;
     }).join('');
     box.innerHTML = `<h2 class="pr-t" data-prete-titre>${esc(titre)}</h2><ul class="pr-l">${lignes}</ul>`;
+    const bc = box.querySelector('[data-copie-ouvrir]');
+    if (bc) bc.addEventListener('click', () => { try { chrome.runtime.sendMessage({ from: 'vrm-copie', action: 'extensions' }, () => { void chrome.runtime.lastError; }); } catch (_) {} });
   }
   function phraseHeure(h) {
     if (!h || h.aucun) return '';

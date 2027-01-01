@@ -70,8 +70,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // 5.410.2 (Julien, 20 nov. : « parfois l'extension se ferme toute seule sur Vinted ») : une carte déjà posée (double
   // injection, ou la carte ORPHELINE d'une extension rechargée) — on attend qu'elle parte, puis on se pose. Absente
   // 1,5 s de suite (la carte vivante se replace en moins d'une seconde quand la page la retire) ⇒ on démarre.
-  if (document.getElementById('vrm-badge')) {
-    try { let t = null; const mo = new MutationObserver(() => { if (document.getElementById('vrm-badge')) { clearTimeout(t); t = null; return; } if (!t) t = setTimeout(() => { if (!document.getElementById('vrm-badge')) { mo.disconnect(); demarrerBadge(); } else t = null; }, 1500); }); mo.observe(document.documentElement, { childList: true, subtree: true }); } catch (_) {}
+  // 1er janv. (<copie-dite-regle>) : la carte posée est celle d'une AUTRE extension VRM (le zip à côté de la boutique), et c'est NOUS qui
+  // travaillons ⇒ la sienne se cache et la nôtre se pose (sinon il touchait les boutons d'une copie en pause). Le fond dit qui agit.
+  const poseeVrm = () => document.getElementById('vrm-badge');
+  if (poseeVrm()) {
+    let pris = false;
+    try { let n = 0; const voir = () => { try { const h = poseeVrm(); if (pris || ++n > 20 || !h || h.getAttribute('data-vrm-id') === chrome.runtime.id) return;
+      chrome.runtime.sendMessage({ from: 'vrm-copie', action: 'autre' }, (r) => { void chrome.runtime.lastError; const c = r && r.ok && r.autre; if (!c) { setTimeout(voir, 3000); return; } if (!c.agit || pris || poseeVrm() !== h) return; pris = true;
+        const st = document.createElement('style'); st.textContent = '#vrm-badge-retrait{display:none!important}'; document.documentElement.appendChild(st); h.id = 'vrm-badge-retrait'; demarrerBadge(); }); } catch (_) {} }; setTimeout(voir, 1500); } catch (_) {}
+    try { let t = null; const mo = new MutationObserver(() => { if (pris) { mo.disconnect(); return; } if (poseeVrm()) { clearTimeout(t); t = null; return; } if (!t) t = setTimeout(() => { if (!pris && !poseeVrm()) { mo.disconnect(); demarrerBadge(); } else t = null; }, 1500); }); mo.observe(document.documentElement, { childList: true, subtree: true }); } catch (_) {}
     return;
   }
   const vivant = () => { try { return !!(chrome.runtime && chrome.runtime.id); } catch (_) { return false; } };
@@ -268,7 +275,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
 
   const hote = document.createElement('div');
-  hote.id = 'vrm-badge';
+  hote.id = 'vrm-badge'; try { hote.setAttribute('data-vrm-id', chrome.runtime.id); } catch (_) {}
   hote.style.cssText = CADRE || LISTES ? 'all:initial;display:block;' : 'all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;';
   const ombre = hote.attachShadow({ mode: 'closed' });
   // 30 déc. (mouvement fondu) : l'écran qui CHANGE (data-page) ⇒ son contenu porte `data-m-arrive` le temps du fondu (CSS de
@@ -13641,6 +13648,17 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       + `<a class="vu-btn" data-maj-telecharger href="${esc(m.lien)}" target="_blank" rel="noopener" download>${esc(TU('c_maj_b'))}</a></div>`
       + `<details data-maj-comment><summary>${esc(TU('c_maj_comment'))}</summary><ol data-maj-etapes="${etapes.length}">${etapes.map((x) => `<li>${esc(TU(x))}</li>`).join('')}</ol></details></div>`;
   }
+  // 1er janv. (<copie-dite-regle>) : deux VRM dans ce navigateur ⇒ dit en tête du panneau, avec le geste. Une seule ⇒ rien.
+  let copieV = null;
+  function copieHtml() {
+    const c = copieV; if (!c) return '';
+    const v = { o: c.origine === 'boutique' ? 'Chrome Web Store' : TU('cp_main'), v: c.version };
+    return `<div class="maj5" role="status" data-copie-autre="${c.agit ? 'retirer-l-autre' : 'en-pause'}"><div class="vu-bandeau"><span><b>${esc(TU(c.agit ? 'cp_deux' : 'cp_retrait'))}</b><br>${esc(TU(c.agit ? 'cp_deux_s' : 'cp_retrait_s', v))}</span><a class="vu-btn" role="button" tabindex="0" data-copie-extensions>${esc(TU('cp_b'))}</a></div></div>`;
+  }
+  const lireCopie = () => { try { if (document.visibilityState !== 'visible' || !vivant()) return; chrome.runtime.sendMessage({ from: 'vrm-copie', action: 'autre' }, (r) => { void chrome.runtime.lastError; if (!r || !r.ok) return; const a = JSON.stringify(copieV); copieV = r.autre || null; if (JSON.stringify(copieV) !== a) rendre(); }); } catch (_) {} };
+  if (!CADRE && !LISTES) { setTimeout(lireCopie, 3000); setInterval(lireCopie, 60000);
+    const versExt = (ev) => { if (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ') return; if (!ev.target.closest || !ev.target.closest('[data-copie-extensions]')) return; ev.preventDefault(); try { chrome.runtime.sendMessage({ from: 'vrm-copie', action: 'extensions' }, () => { void chrome.runtime.lastError; }); } catch (_) {} };
+    ombre.addEventListener('click', versExt); ombre.addEventListener('keydown', versExt); }
   // « Réparer » : seulement quand l'extension a MESURÉ un état cassé (session perdue,
   // commande bloquée, canal de la page absent) — ou ne répond plus du tout.
   let repTexte = '', repEtat = '';
@@ -14149,7 +14167,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       // 5.410 : le panneau « comme Vintex ». Ce qui se passe maintenant (envoi en cours, version, réparation, lecture de
       // l'historique, alertes du site) reste AU-DESSUS de la page ; les listes sont la page.
       if (e.plateforme === 'vinted') lireCommeBleam(false);   // 5.410.3 : l'onglet qui travaille, nommé en haut du panneau
-      const extras = [arret6, etatPanneauHtml6(e, resume), (ongletListe === 'favoris' || ongletListe === 'ventes') && e.plateforme === 'vinted' ? '' : principal,   /* 5.583 : jamais le bandeau des favoris sur Commandes (capture de Julien, 8 déc.) */ majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : '', repHtml(), historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
+      const extras = [arret6, etatPanneauHtml6(e, resume), (ongletListe === 'favoris' || ongletListe === 'ventes') && e.plateforme === 'vinted' ? '' : principal,   /* 5.583 : jamais le bandeau des favoris sur Commandes (capture de Julien, 8 déc.) */ copieHtml(), copieV && !copieV.agit ? '' : majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : '', repHtml(), historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
       const extrasFile6 = fileBandeHtml();   // 5.622 : la file d'actions, une bande en tête de page, seulement pendant qu'elle travaille
       // 5.746 (`offresplan`) : Leboncoin / Vestiaire hors de SON offre (ou offre pas lue) — la page est UNE ligne calme et le bouton.
       const horsOffre6 = siteHorsOffre(e);
@@ -14165,7 +14183,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       ${lbcVisible ? `<div class="lbc5"><div class="ligne lbc-tete"><div class="lib">Compte ${esc(nomSite)}</div>${compteSite}</div>${lbcLignes}${ligneCapture(e)}</div>` : ''}
       ${arret6}${principal}
       ${sous5}
-      ${majHtml(e.maj)}
+      ${copieHtml()}${copieV && !copieV.agit ? '' : majHtml(e.maj)}
       ${Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : ''}${repHtml()}
       ${historique}
       ${lignePerime}

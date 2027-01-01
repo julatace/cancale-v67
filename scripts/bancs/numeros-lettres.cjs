@@ -50,16 +50,16 @@ const projette = (row, sel) => {
   return out;
 };
 
-async function rendre(b, main) {
+async function rendre(b, main, largeur = 1512, items = ITEMS) {
   // (5 nov.) `main` à la VRAIE forme (`routeMain`) sur une base CLOISONNÉE (la
   // production) : avant, la sonde répondait 400 (base non cloisonnée) — l'app
   // n'écrit alors jamais `main`, et « B125 reste dans le pool de ce qui repart
   // au nuage » ne jugeait aucune écriture.
   const base = { main, maj: new Date(Date.now() - 86400e3).toISOString(), ecritures: [] };
   const rows = [
-    { id: 'harvest_111_listings', data: { capturedAt: auj.toISOString(), payload: { items: ITEMS } } },
+    { id: 'harvest_111_listings', data: { capturedAt: auj.toISOString(), payload: { items } } },
   ];
-  const ctx = await b.newContext({ viewport: { width: 1512, height: 950 } });
+  const ctx = await b.newContext(largeur < 700 ? { viewport: { width: largeur, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: largeur, height: 950 } });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
@@ -92,6 +92,56 @@ async function rendre(b, main) {
 }
 const local = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }, k);
 
+// « b125 » TAPÉ sur 9202 (N°7) alors que 9201, en ligne, porte « B125 » : la même boîte (§5, `cleNum`).
+// (24 déc., etiquetage-design — Julien : « il faut directement cliquer dessus et tu peux directement modifier ») Plus de carte
+// `data-edition="numero"` ni de fenêtre « déjà pris » : la plaque du N° devient un champ SUR PLACE (src/etiquetage/NumeroEnPlace.jsx),
+// le refus se dit juste dessous (`data-nep-refus`), et RIEN n'est écrit. Le même geste, avec un N° libre, écrit : le refus vient
+// donc bien de la règle, pas d'un champ qui n'écrit jamais.
+// « B » est aussi la lettre de l'ARCHIVE (11 oct., migration 013) : « b125 » est refusé avant même de chercher son porteur
+// (`numeroManuel`, src/etiquetage/modeles.js). Le doublon écrit dans une autre CASSE se prouve donc avec C125 (article 9204).
+async function numeroTape(b, largeur) {
+  console.log(`\n── « b125 » tapé sur la plaque du N°7, B125 étant en ligne (${largeur})`);
+  const main = { vinted_annonce_numeros: { '9201': { numero: 'B125' }, '9202': { numero: '7' }, '9204': { numero: 'C125' } }, vinted_used_numeros: [...POOL, 'C125'] };
+  const { pg, ctx, errs, base } = await rendre(b, main, largeur, [...ITEMS, ann(9204, 'Puma Suede rouge taille 43')]);
+  const tel = largeur < 700;
+  const un = (f, id) => String(((f || {})[id] || {}).numero || '');
+  const taper = async (texte) => {
+    if (!(await pg.locator('input[data-nep-champ]').count())) {
+      // (31 déc.) À l'ordinateur Annonces s'ouvre en grille ; le N° se change dans la vue liste.
+      const enListe = pg.locator('[data-tt-vue="liste"]:visible').first();
+      if (!tel && await enListe.count()) { await enListe.click(); await pg.waitForTimeout(600); }
+      const plaque = pg.locator('[data-tt-ligne]:visible, [data-eg-article]:visible').filter({ hasText: /XT-6/ }).locator('[data-ar-emplacement]:visible, [data-eg-modifier="numero"]:visible').first();
+      await plaque.waitFor({ state: 'visible', timeout: 15000 });
+      if (tel) await plaque.tap(); else await plaque.click();
+      await pg.waitForSelector('input[data-nep-champ]', { timeout: 5000 });
+    }
+    await pg.keyboard.press('Control+A'); await pg.keyboard.type(texte); await pg.keyboard.press('Enter');
+    await pg.waitForFunction(() => document.querySelector('[data-nep-refus]') || !document.querySelector('input[data-nep-champ]'), null, { timeout: 10000 }).catch(() => {});
+    await pg.waitForTimeout(1500);
+    return pg.evaluate(() => { const r = document.querySelector('[data-nep-refus]'); return { refus: r ? r.getAttribute('data-nep-refus') : '', texte: r && r.getClientRects().length ? r.innerText : '', champ: !!document.querySelector('input[data-nep-champ]') }; });
+  };
+  const portent = (f, n = 'B125') => Object.keys(f || {}).filter((k) => String(f[k] && f[k].numero || '').toUpperCase() === n).join();
+  const juste = (f) => portent(f) === '9201' && portent(f, 'C125') === '9204';
+  try {
+    const r1 = await taper('b125');
+    if (process.env.SHOTS) await pg.screenshot({ path: path.join(process.env.SHOTS, `numeros-lettres-${largeur}-refus.png`) });
+    dit(['archive', 'doublon'].includes(r1.refus) && !!r1.texte.trim(), '« b125 » est REFUSÉ quand un autre article présent porte « B125 » (même carton), et le refus se lit', JSON.stringify(r1));
+    const rc = await taper('c125');
+    dit(rc.refus === 'doublon' && !!rc.texte.trim(), '« c125 » est REFUSÉ comme doublon quand un autre article présent porte « C125 » (la casse ne change pas le carton)', JSON.stringify(rc));
+    const ici = await local(pg, 'vinted_annonce_numeros'), nuage = (base.main && base.main.vinted_annonce_numeros) || {};
+    dit(un(ici, '9202') === '7' && un(nuage, '9202') === '7' && juste(ici) && juste(nuage) && !ecritesMain(base).some((d) => d.vinted_annonce_numeros && !juste(d.vinted_annonce_numeros)), 'rien n\'est écrit : 9202 garde le N°7, B125 n\'est qu\'à 9201 et C125 à 9204 (appareil, nuage, chaque écriture)', `9202 = ${un(ici, '9202')} / ${un(nuage, '9202')} · B125 : ${portent(ici)} / ${portent(nuage)} · C125 : ${portent(ici, 'C125')} / ${portent(nuage, 'C125')}`);
+    const r2 = await taper('5');
+    dit(r2.refus === 'servi' && un(await local(pg, 'vinted_annonce_numeros'), '9202') === '7', 'un N° déjà servi (5, brûlé, sans porteur) est refusé aussi : jamais redonné', JSON.stringify(r2));
+    const r3 = await taper('c41');
+    const f3 = await local(pg, 'vinted_annonce_numeros');
+    await attendre(() => un((base.main || {}).vinted_annonce_numeros, '9202') === 'C41', 10000);
+    const pool = ((base.main || {}).vinted_used_numeros || []).map(String);
+    dit(!r3.champ && un(f3, '9202') === 'C41' && un(base.main.vinted_annonce_numeros, '9202') === 'C41' && ['7', 'B125', 'C41'].every((x) => pool.includes(x)), 'le MÊME geste avec un N° libre (c41) écrit : C41 sur 9202, au nuage ; 7 et B125 restent brûlés', `${un(f3, '9202')} · pool ${pool.join(',')} · ${JSON.stringify(r3)}`);
+  } catch (e) { if (process.env.SHOTS) { await pg.screenshot({ path: path.join(process.env.SHOTS, `numeros-lettres-${largeur}-erreur.png`) }); } dit(false, 'le geste a pu être joué', String(e && e.message).split('\n')[0].slice(0, 160)); }
+  dit(errs.length === 0, 'aucune erreur d\'app', errs.join(' | '));
+  await ctx.close();
+}
+
 (async () => {
   let b;
   try {
@@ -107,22 +157,10 @@ const local = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStora
       const pools = [await local(pg, 'vinted_used_numeros'), ...ecrits.map((d) => d.vinted_used_numeros).filter(Array.isArray)];
       const perdu = pools.filter((p) => Array.isArray(p) && !p.map(String).includes('B125'));
       dit(perdu.length === 0, 'B125 reste dans le pool quand la numérotation automatique le réécrit', `${perdu.length} pool(s) sans B125 : ${JSON.stringify(perdu[0] || null)}`);
-      // « b125 » sur 9202 : la même boîte que la B125 de 9201, encore en ligne.
-      let refuse = false, titre = '';
-      try {
-        await pg.click('[data-carte-annonce="9202"] [data-edition="numero"]', { timeout: 4000 });
-        await pg.keyboard.press('Control+A'); await pg.keyboard.type('b125'); await pg.keyboard.press('Enter');
-        await pg.waitForTimeout(1200);
-        titre = await pg.evaluate(() => { const t = [...document.querySelectorAll('div,h2,h3')].map((e) => e.textContent || '').find((t) => /déjà pris/i.test(t)); return t ? t.slice(0, 80) : ''; });
-        refuse = /déjà pris/i.test(titre);
-        if (refuse) { const bt = pg.getByRole('button', { name: /Annuler/ }).first(); await bt.click({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(800); }
-      } catch (e) { titre = 'clic impossible : ' + String(e.message).slice(0, 80); }
-      const apres = (await local(pg, 'vinted_annonce_numeros')) || {};
-      const n2 = String((apres['9202'] || {}).numero || '');
-      dit(refuse && n2.toUpperCase() !== 'B125', '« b125 » est REFUSÉ quand une autre paire présente porte « B125 » (même carton)', `alerte : « ${titre} » · 9202 = ${n2}`);
-      dit(errs.length === 0, 'aucune erreur d\'app', errs.join(' | '));
       await ctx.close();
+      dit(errs.length === 0, 'aucune erreur d\'app', errs.join(' | '));
     }
+    for (const largeur of [1512, 390]) await numeroTape(b, largeur);
     console.log('\n── Série « B » choisie dans Réglages');
     {
       const main = { vinted_annonce_numeros: { '9201': { numero: 'B125' }, '9202': { numero: '7' } }, vinted_used_numeros: POOL, vrm_num_prefixe: 'B' };

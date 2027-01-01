@@ -51,10 +51,8 @@ import { pushCoupeIci } from './pushAppareil.js';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 // (24 déc., vitesse) La page d'accueil publique est un morceau à part : l'app (une session) ne la télécharge plus à chaque
-// ouverture. Ses deux feuilles restent importées ICI, à sa place d'avant : la feuille d'entrée (index.css) ne bouge pas, octet
-// pour octet (la cascade est la même). Un visiteur la reçoit dès index.html (public/demarrage-app.js, `data-js-accueil`).
-import './accueil/accueil.css';
-import './abonnement/choixForfait.css';
+// ouverture, ni ses deux feuilles (1er janv. 2027 : ≈ 22 Ko de moins sur chaque écran ; Accueil, Tarifs et les écrans des offres les
+// importent eux-mêmes). Un visiteur la reçoit dès index.html (public/demarrage-app.js, `data-js-accueil`).
 import { lienEntree } from './accueil/lienEntree.js';
 // (11 nov., lot traduction) La langue est prête AVANT le premier rendu (src/i18n/index.js) ;
 // la racine se redessine quand elle change (Paramètres → Langue, ou relue du nuage).

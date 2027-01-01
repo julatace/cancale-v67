@@ -91,8 +91,11 @@ function sonde() {
       const v1 = [...document.querySelectorAll(RANG)].filter((e) => dans(e) && !sq(e)).map(vu).filter(Boolean)[0];
       if (v1 && !defile) S.vrai = [Math.round(v1.top), Math.round(v1.height)];
     } catch (e) { S.erreur = String(e); }
-    requestAnimationFrame(tour);
+    // (1er janv.) La sonde mesure en DERNIER dans l'image : ce qui est PEINT. Redemandée d'ici, elle passait avant les recalages de l'écran (le rappel
+    // d'image d'`AttenteSuite`) et lisait une place que personne ne voit. Aucune image n'est sautée : le message arrive avant l'image suivante.
+    canal.port2.postMessage(0);
   };
+  const canal = new MessageChannel(); canal.port1.onmessage = () => requestAnimationFrame(tour);
   requestAnimationFrame(tour);
 }
 // Les segments d'un écran posé : tout choix du haut de la page, dans l'ordre.
@@ -171,7 +174,11 @@ const toucher = (pg, n) => pg.evaluate((n) => {
       if (MOMENTS.includes('copie')) await rouvrir('copie', '');
       let souvenir = true, version = MOMENTS.includes('version') && W < 600;
       for (const s of liste) {
-        if (s.n) { tenir = tout; if (!(await toucher(pg, s.n))) { lacher(); defauts++; sorties.push(`❌ ${W} ${ecran} › ${s.n} · segment introuvable (écran pas posé ?)`); continue; } await pendant(s.n + '-segment'); await pose(); if (MOMENTS.includes('segment')) await lire('segment', s.n); }
+        if (s.n) { tenir = tout;
+          let touche = await toucher(pg, s.n);
+          // (1er janv.) « Déclarer » (Argent) est une PAGE, « ‹ » à la place des pilules (31 déc.) : revenu à l'écran de départ, le segment doit y être.
+          if (!touche) { lacher(); await pg.goto(`http://localhost:${P.PORT}/?tab=${ecran}`, { waitUntil: 'domcontentloaded' }); await pose(); tenir = tout; touche = await toucher(pg, s.n); }
+          if (!touche) { lacher(); defauts++; sorties.push(`❌ ${W} ${ecran} › ${s.n} · segment introuvable (écran pas posé ?)`); continue; } await pendant(s.n + '-segment'); await pose(); if (MOMENTS.includes('segment')) await lire('segment', s.n); }
         if (souvenir && MOMENTS.includes('rouvert')) souvenir = await rouvrir('rouvert', s.n);
         if (version) { version = false; await rouvrir('version', s.n); }
       }
