@@ -5,7 +5,6 @@ import { estBientotIci } from '../plateformesOuvertesApp.js';   // (23 déc.) eB
 import { CLE_PLATEFORMES, lirePlateformes } from '../plateformesAffichage.js';
 import { refusPanneau } from '../actionsExtension.js';
 import { champsFacultatifs } from '../profilVendeur.js';
-import { motTaille } from '../vocabulaireVendeur.js';
 import { poserLienVc, vcReliable, suggestionsLienVc } from '../lienVestiaire.js';
 import React, { useState, useEffect, Suspense } from 'react';
 import { createPortal } from 'react-dom';
@@ -31,7 +30,7 @@ import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, noterEtape as noterEtapeDemarr
 import { bacASableEtape } from '../modeExemple.js';
 import { lireAbonnement, voirAbonnement, lirePremierResultat, lirePremierResultatEbay } from '../App.jsx';   // (21 déc., premier lancement) l'étape « offre » ; (22 déc.) le premier résultat
 import { etatResultat, premierResultat } from '../premierResultat/regle.js';   // (22 déc.) « Ton premier résultat », avant l'offre
-import { AUTH, Bouton, C, CARTOUCHES, EXT_CAPACITES, FURN_TYPES, FermeAuRetour, Icon, LBC_ETATS, NAV, PhotoVc, PhotoVinted, SUPABASE_URL, SheetShell, Z_CONFIRMATION, __prixSuivis, __relais, __vmrJobs, _gestesHL, aLaDemande, aLaDemandeFeuille, appelEbay, archiveNumeros, askConfirm, brancherExtensionApp, cartoucheLibre, categorieLbcDe, chercherPlaceTampon, choixTamponValide, cleNum, cmpVersion, corpsCompteEbay, depPrixAttente, descriptionDeFaits, descriptionLbcDe, dessinerPdf, ebayTitre, echelleMiniTampon, ecrireCartouche, ecrireCopieLocale, extSait, extractBrand, extractColors, extractModel, faitsExtensionApp, familleArticle, fetchVintedAccounts, fmt, groupesGestesHL, isCloudReady, lbcListingsSession, lbcTitre, lireBaseRelue, lireRelais, lireTout, load, mpChoisi, numsCase, onCloudReady, oublierLbcSession, ouvrirPageExtension, placeLibreTampon, poserLocalHL, prixAchatDe, rafraichirGestesHL, raisonExtGlobale, rechercheParNumero, rejouerGestesBientot, relaisVivant, rendrePremierePage, resultatReviseEbay, save, sbAuth, sitesPrixDe, stockGestes, tailleAffichee, toast, useComptesAutresSites, useEbayPaires, useExtVivante, useParcoursArrivee, useSansSouris, useVcLocal, vcCarte, vcPoser, vendActuel, vmrCmd, vmrExtPresent, zonesCodesTampon } from '../App.jsx';
+import { AUTH, Bouton, C, CARTOUCHES, EXT_CAPACITES, FermeAuRetour, LBC_ETATS, NAV, PhotoVc, PhotoVinted, SUPABASE_URL, SheetShell, Z_CONFIRMATION, __prixSuivis, __relais, __vmrJobs, _gestesHL, aLaDemande, aLaDemandeFeuille, appelEbay, archiveNumeros, askConfirm, brancherExtensionApp, cartoucheLibre, categorieLbcDe, chercherPlaceTampon, choixTamponValide, cleNum, cmpVersion, corpsCompteEbay, depPrixAttente, descriptionDeFaits, descriptionLbcDe, dessinerPdf, ebayTitre, echelleMiniTampon, ecrireCartouche, ecrireCopieLocale, extSait, extractBrand, extractColors, extractModel, faitsExtensionApp, familleArticle, fetchVintedAccounts, fmt, groupesGestesHL, isCloudReady, lbcListingsSession, lbcTitre, lireBaseRelue, lireRelais, lireTout, load, mpChoisi, onCloudReady, oublierLbcSession, ouvrirPageExtension, placeLibreTampon, poserLocalHL, prixAchatDe, rafraichirGestesHL, raisonExtGlobale, rechercheParNumero, rejouerGestesBientot, relaisVivant, rendrePremierePage, resultatReviseEbay, save, sbAuth, sitesPrixDe, stockGestes, tailleAffichee, toast, useComptesAutresSites, useEbayPaires, useExtVivante, useParcoursArrivee, useSansSouris, useVcLocal, vcCarte, vcPoser, vendActuel, vmrCmd, vmrExtPresent, zonesCodesTampon } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 // (19 nov., décisions « 1 oui, 3 oui », ext. 5.409) La baisse par règle (éteinte par défaut) et « vendue ailleurs ⇒ masquée ».
@@ -56,109 +55,6 @@ const PrixPartout = aLaDemande(() => import('../PrixPartout.jsx'), true);
 const PublierPartout = aLaDemande(() => import('../PublierPartout.jsx'), true);
 // ⟦← App.jsx #7⟧
 
-// ── RANGER UNE VRAIE PAIRE (feuille du garage 3D) ──────────────────────────
-// Julien : « tu peux sélectionner lesquels tu ranges ici, la taille… vraiment
-// tu peux tout faire avec l'application ». Avant, ranger une paire demandait de
-// TAPER son numéro de mémoire : rien ne vérifiait qu'elle existe, ni qu'elle
-// n'est pas déjà rangée ailleurs. On choisit désormais dans la liste de ses
-// paires réellement présentes — photo, N°, titre, pointure.
-// ⚠️ La saisie libre reste possible (une paire hors app, un carton de matériel),
-// mais elle n'est plus le chemin par défaut.
-// ── L'APERÇU DU MEUBLE OÙ L'ON RANGE (17 oct.) ─────────────────────────────
-// Julien : « quand il met par exemple table et l'endroit où l'on peut mettre une
-// paire à ranger, que ça fasse un petit carré sur le côté avec une vue du meuble
-// ou de l'endroit où on range ». Un dessin vu de FACE, tiré des données du
-// meuble (ses cases, ce qu'elles portent) — la case visée en couleur d'accent.
-function ApercuMeuble({ it, cellKey, mode, cap, size = 132 }) {
-  const nr = Math.max(1, it.rows || 1), nc = Math.max(1, it.cols || 1);
-  const ft = FURN_TYPES[it.type] || {};
-  const table = ft.build === 'table', portant = mode === 'cintre';
-  const W = 120, H = table ? 80 : 120, pad = 8;
-  const iw = W - pad * 2, ih = (table ? 30 : H - pad * 2);
-  const cw = iw / nc, ch = table ? ih : ih / nr;
-  const [rk, ck] = String(cellKey).split('_').map(Number);
-  const cases = [];
-  for (let r = 0; r < (table ? 1 : nr); r++) for (let c = 0; c < nc; c++) {
-    const key = r + '_' + c; const a = numsCase((it.slots || {})[key]); const vise = r === rk && c === ck;
-    const x = pad + c * cw, y = table ? pad + 6 : pad + r * ch;
-    const n = Math.min(a.length, Math.max(1, cap || 1));
-    cases.push(
-      <g key={key}>
-        <rect x={x + 1.5} y={y + 1.5} width={cw - 3} height={ch - 3} rx="2.5" fill={vise ? C.accent : 'transparent'} fillOpacity={vise ? 0.18 : 0} stroke={vise ? C.accent : C.border} strokeWidth={vise ? 2 : 1} strokeDasharray={a.length || vise ? '' : '3 2'} />
-        {portant
-          ? (a.length ? <text x={x + cw / 2} y={y + ch / 2 + 3} textAnchor="middle" fontSize="8.5" fontWeight="700" fill={C.text}>{a[0]}</text> : null)
-          : Array.from({ length: n }, (_, i) => { const bh = Math.min(10, (ch - 6) / Math.max(1, cap || 1)); return <rect key={i} x={x + cw * 0.2} y={y + ch - 3 - (i + 1) * (bh + 1)} width={cw * 0.6} height={bh} rx="1.5" fill={C.muted} fillOpacity="0.45" />; })}
-      </g>
-    );
-  }
-  return (
-    <svg data-apercu-meuble={it.id} data-apercu-case={cellKey} role="img" aria-label={`${it.name || ft.label || 'Meuble'} vu de face, la case où ranger en couleur`} viewBox={`0 0 ${W} ${H}`} width={size} height={size * H / W} style={{ flexShrink: 0, background: C.bg, border: `1px solid ${C.border}`, borderRadius: 10 }}>
-      {portant && Array.from({ length: nr }, (_, r) => <line key={'b' + r} x1={pad} x2={W - pad} y1={pad + r * ch + 2} y2={pad + r * ch + 2} stroke={C.muted} strokeWidth="2" />)}
-      {table && <><rect x={pad} y={pad + 6 + ch} width={iw} height="5" rx="1.5" fill={C.muted} fillOpacity="0.7" /><rect x={pad + 4} y={pad + 11 + ch} width="4" height={H - pad - 11 - ch - 4} fill={C.muted} fillOpacity="0.55" /><rect x={W - pad - 8} y={pad + 11 + ch} width="4" height={H - pad - 11 - ch - 4} fill={C.muted} fillOpacity="0.55" /></>}
-      {!table && !portant && <rect x={pad} y={pad} width={iw} height={ih} fill="none" stroke={C.muted} strokeOpacity="0.6" strokeWidth="1.5" rx="2" />}
-      {cases}
-    </svg>
-  );
-}
-
-function RangerSheet({ paires, cellNom, onPick, onLibre, onClose, apercu }) {
-  const [q, setQ] = React.useState('');
-  const f = q.trim().toLowerCase();
-  const liste = !f ? paires : paires.filter(p =>
-    String(p.numero).includes(f) || (p.title || '').toLowerCase().includes(f) || String(p.taille || '').toLowerCase().includes(f));
-  return (
-    <SheetShell onClose={onClose}>
-      <div style={{display:'flex',gap:12,alignItems:'flex-start',marginBottom:apercu?6:0}}>
-        {apercu && <ApercuMeuble {...apercu} />}
-        <div style={{flex:1,minWidth:0}}>
-      <div className="vrm-display" style={{fontSize:20,fontWeight:700,color:C.text,marginBottom:2}}>Ranger un article</div>
-      <div style={{fontSize:12,color:C.muted,marginBottom:12,lineHeight:1.45}}>
-        {cellNom ? <>Case <b style={{color:C.text}}>{cellNom}</b> · </> : null}
-        {paires.length} article{paires.length>1?'s':''} pas encore rangé{paires.length>1?'s':''}
-        {/* ⚠️ On ne fait pas semblant de savoir : quand l'écran Annonces n'a
-            pas encore publié la liste des paires présentes, cette liste
-            contient tout l'historique. On l'écrit, et on met les plus
-            récentes en tête plutôt que de trier par numéro. */}
-        {paires.length > 0 && !paires[0].sur && (
-          <><br/><span style={{color:C.warn}}>Ouvre Annonces une fois pour ne garder que ton stock.</span></>
-        )}
-      </div>
-        </div>
-      </div>
-      {paires.length > 6 && (
-        <input value={q} onChange={e=>setQ(e.target.value)} placeholder={`N°, marque, ${motTaille(vendActuel()).toLowerCase()}…`} inputMode="search"
-          style={{width:'100%',boxSizing:'border-box',border:`1px solid ${C.border}`,borderRadius:12,padding:'10px 12px',fontSize:15,background:C.card,color:C.text,outline:'none',fontFamily:'inherit',marginBottom:10}}/>
-      )}
-      {liste.length === 0 && (
-        <div style={{fontSize:13,color:C.muted,padding:'14px 2px',lineHeight:1.5}}>
-          {paires.length === 0
-            ? "Tout ton stock est déjà rangé."
-            : "Rien ne correspond à cette recherche."}
-        </div>
-      )}
-      <div style={{display:'flex',flexDirection:'column',gap:7,maxHeight:'46vh',overflowY:'auto'}}>
-        {liste.slice(0, 200).map(p => (
-          <button type="button" key={p.numero} onClick={()=>onPick(p)}
-            style={{display:'flex',alignItems:'center',gap:11,textAlign:'left',border:`1px solid ${C.border}`,borderRadius:12,background:C.card,padding:'9px 11px',cursor:'pointer',fontFamily:'inherit',boxShadow:C.shadow}}>
-            {p.photo
-              ? <PhotoVinted src={p.photo} alt="" style={{width:44,height:44,borderRadius:12,objectFit:'cover',flexShrink:0,background:C.card2}}/>
-              : <span style={{width:44,height:44,borderRadius:12,background:C.card2,display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0}}><Icon name="image" size={20} style={{color:C.muted,opacity:.55}}/></span>}
-            <span style={{flex:'1 1 120px',minWidth:0}}>
-              <span className="vrm-display" style={{display:'block',fontSize:15,fontWeight:700,color:C.accentTexte}}>N°{p.numero}</span>
-              <span style={{display:'block',fontSize:12,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{p.title || '—'}</span>
-              {p.taille ? <span className="vrm-label" style={{color:C.muted}}>{motTaille(vendActuel())} {p.taille}</span> : null}
-            </span>
-            <span style={{flexShrink:0,color:C.muted}}><Icon name="home" size={17}/></span>
-          </button>
-        ))}
-      </div>
-      <div style={{display:'flex',gap:8,marginTop:12}}>
-        <Bouton variante="discret" onClick={onClose} style={{flex:1}}>Annuler</Bouton>
-        <Bouton variante="secondaire" onClick={onLibre} style={{flex:1}}>Autre numéro…</Bouton>
-      </div>
-    </SheetShell>
-  );
-}
 // ⟦← App.jsx #8⟧
 const trancherGesteHL = async (ids, choix) => {
   const owner = AUTH.user?.id; if (!owner) return;
@@ -892,4 +788,4 @@ function PlaceurTamponFeuille({ q, fin }) {
     </div>
   </div>, document.body);
 }
-export { HotePublierPartout, HotePrixPartout, ParcoursNouveauApp, RangerSheet, FeuilleGestesHL, PlaceurTamponFeuille, LienVcOuvert };
+export { HotePublierPartout, HotePrixPartout, ParcoursNouveauApp, FeuilleGestesHL, PlaceurTamponFeuille, LienVcOuvert };

@@ -162,7 +162,7 @@ const pagesPubliques = () => ({
     }
   },
 });
-const EXCLU_HORS_LIGNE = /maplibre|three\.module|Room3D|OrbitControls|AccueilFilm|\/(?:AdminTechnique|AdminActivite|PilotageUsage|EspaceDemo|AccueilVideo|Tarifs|AccueilNouveaux|Communaute|ConnexionEbayBelle|CarteParrainage)-[A-Za-z0-9_-]{8}\.(?:js|css)$/;
+const EXCLU_HORS_LIGNE = /maplibre|AccueilFilm|\/(?:AdminTechnique|AdminActivite|PilotageUsage|EspaceDemo|AccueilVideo|Tarifs|AccueilNouveaux|Communaute|ConnexionEbayBelle|CarteParrainage)-[A-Za-z0-9_-]{8}\.(?:js|css)$/;
 const listeHorsLigne = () => ({
   name: 'vrm-liste-hors-ligne',
   apply: 'build',
@@ -320,7 +320,7 @@ const piecesEclatees = () => {
 // mais nomme les variables locales sans regarder leur usage ; terser (`mangle` SEUL : aucune
 // réécriture du code, seulement les noms locaux) les nomme par fréquence, ce que gzip compresse
 // mieux. Mesuré sur le morceau App : 1 640 → 1 589 Ko compressés (−3 %). Seuls les morceaux de
-// l'app (src/) ; les bibliothèques déjà minifiées (maplibre, three…) ne sont pas touchées.
+// l'app (src/) ; les bibliothèques déjà minifiées (maplibre…) ne sont pas touchées.
 const nomsCourts = () => ({
   name: 'vrm-noms-courts',
   apply: 'build',

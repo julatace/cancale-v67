@@ -404,7 +404,7 @@ const DOUBLONS_MAX = 8;
 // que le retour du défaut (un écran à la demande réimporté en statique).
 const JS_JOURNEE_MAX = 1340 * 1024;
 // Les morceaux chargés À LA DEMANDE : aucun ne doit partir à l'ouverture de Ma journée.
-const MORCEAUX_A_LA_DEMANDE = /\/assets\/(FavorisVinted|FacturePro|AchatsOutils|ebayGestion|ebayRecherche|FichePaire|ModeEmballage|PublierAilleurs|Dac7Comptes|ScannerColis|OffresVestiaire|PrixPartout|ReceptionEmails|JournalEmails|qrcode|Room3D|StudioPhoto|Communaute|BoiteEmails|Operations|three\.module|maplibre-gl|jsQR)-/;
+const MORCEAUX_A_LA_DEMANDE = /\/assets\/(FavorisVinted|FacturePro|AchatsOutils|ebayGestion|ebayRecherche|FichePaire|ModeEmballage|PublierAilleurs|Dac7Comptes|ScannerColis|OffresVestiaire|PrixPartout|ReceptionEmails|JournalEmails|qrcode|StudioPhoto|Communaute|BoiteEmails|Operations|maplibre-gl|jsQR)-/;
 // Rendus de Ma journée au démarrage, téléphone ×4 (médiane de trois ouvertures
 // à froid) : 14 à 19 avant le 17 octobre, 11 à 12 après (`BoutonSync`, lectures de la fin
 // lancées avec les ventes). Le plafond ne bloque que le retour du défaut.
