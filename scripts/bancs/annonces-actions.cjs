@@ -486,13 +486,14 @@ const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], 
           } else {
             // A (ordinateur) — le tableau : la sélection, puis les actions directes du bas (`data-tt-action-directe`).
             // S — « en vérification par Vinted » : cochée seule, aucune action Vinted ne la prend (« Republier » éteint, rien compté).
-            {
+            // (1er janv. 2027) elle a son propre statut : il est coché dans « Filtres » le temps du contrôle.
+            await voirVerification(pg, tel, async () => {
               const L0 = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
               await cocher(pg, tel, '9104');
               const l0 = await lancer(pg, tel, 'recreer');
               dit(!!L0['9104'] && !!l0 && l0.off && l0.n !== '1', `S ${T} « en vérification par Vinted » : là, et « Republier » ne la prend pas`, JSON.stringify({ vue: !!L0['9104'], l0 }));
               await cocher(pg, tel, '9104');
-            }
+            });
             await cocher(pg, tel, '9102'); await cocher(pg, tel, '9301');
             let l = await lancer(pg, tel, 'recreer');
             dit(!!l && !l.off && l.n === '2', `A ${T} deux comptes mélangés ⇒ « Republier » ouvre le choix`, JSON.stringify(l));
