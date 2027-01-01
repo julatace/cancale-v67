@@ -27,9 +27,9 @@ const RACCOURCI = (() => { try { return /Mac/.test(String(navigator.platform || 
 // Le champ « Chercher » du panneau : un bouton, il ouvre LA recherche de la coque (⌘K et « / » inchangés).
 export function ChercherColonne() {
   return (
-    <button type="button" className="px-chercher" data-px-chercher="" data-recherche-zone="" data-bulle={tr('menu.chercher')} aria-label={tr('menu.chercher')} aria-haspopup="dialog"
+    <button type="button" className="px-chercher" data-px-chercher="" data-recherche-zone="" data-bulle={tr('menu.chercher')} aria-label={tr('menu.chercher')} aria-keyshortcuts={RACCOURCI === '⌘ K' ? 'Meta+K' : 'Control+K'} aria-haspopup="dialog"
       onClick={() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) { /* rien */ } }}>
-      <IconePanneau nom="chercher"/><span>{tr('menu.chercher')}</span><kbd aria-hidden="true">{RACCOURCI}</kbd>
+      <IconePanneau nom="chercher"/><span>{tr('menu.chercher')}</span><kbd aria-hidden="true" data-px-touche={RACCOURCI}/>
     </button>
   );
 }
