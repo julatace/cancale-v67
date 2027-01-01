@@ -399,13 +399,13 @@
 .av-vrm{color:#8E8E95}
 .av-marque-site{color:var(--gris);font-size:16px;font-weight:700;letter-spacing:-.015em;line-height:22px;height:22px;opacity:.9}
 .av-marque-site i{display:inline-block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
-.av-marque-vinted i{--m:url(/marques/vinted.svg);width:12px;height:18px;margin-right:4px}
+.av-marque-vinted i{--m:url(/marques/vinted-mot.svg);width:68px;height:22px}
 .av-marque-site.av-marque-ebay i{background:url(/marques/ebay.svg) center/contain no-repeat;-webkit-mask:none;mask:none;width:52px;height:21px}   /* (31 déc.) le logo officiel, dans ses couleurs */
 /* (28 déc., Julien : « les titres Vinted et eBay en gris plein ») Les sites OUVERTS à l'encre de la page (monochromes toujours) ; le gris
    reste aux sites « Bientôt » : un site qu'on peut prendre aujourd'hui ne se lit plus comme éteint. */
 .av-marques>.av-marque-site[data-plateforme-ouverte]{color:var(--encre);opacity:1}
 /* (10 déc., nouveau-vendeur) Au téléphone : les quatre sites sur UNE ligne (texte 13,5 px, eBay réduit d’autant). */
-@media (max-width:759px){.av .av-marque-site{font-size:13.5px;letter-spacing:-.02em}.av .av-marque-vinted i{width:10px;height:15px;margin-right:3px}.av .av-marque-ebay i{width:40px;height:16px}.av .av-marques{column-gap:11px}}
+@media (max-width:759px){.av .av-marque-site{font-size:13.5px;letter-spacing:-.02em}.av .av-marque-vinted i{width:62px;height:20px}.av .av-marque-ebay i{width:50px;height:20px}.av .av-marques{column-gap:11px}}
 .av-hero{padding-top:24px}
 @media (min-width:1024px){.av-hero-grille{min-height:0;align-items:center;padding-top:8px}}
 .av-droite .av-btn:not(.la){display:none}
@@ -850,3 +850,5 @@
 .av .av-fin-plaque{position:relative;isolation:isolate;overflow:hidden;border-radius:12px;border:1px solid var(--filet);background:#111113}
 .av .av-fin-plaque:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(circle,rgb(255 255 255 / .14) 1px,transparent 1.4px) 50% 0/22px 22px;-webkit-mask-image:radial-gradient(60% 90% at 50% 40%,#000,transparent);mask-image:radial-gradient(60% 90% at 50% 40%,#000,transparent)}
 @media (max-width:759px){.av .av-etapes li{padding:20px;grid-template-columns:38px minmax(0,1fr);gap:4px 16px}.av .av-etapes h3{margin-top:6px}.av .cf{margin-top:28px}}
+/* (1er janv. 2027) Au téléphone, les quatre prix deux par deux : « Elite » restait seul sous les trois autres. */
+@media (max-width:759px){.av .av-prix-puis{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;gap:6px 24px}.av .av-prix-puis>:not([data-prix-ligne-offre]){grid-column:1/-1}}
