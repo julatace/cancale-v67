@@ -95027,12 +95027,18 @@ const TIERS_PREMIERE_MAX_MS = 24 * 3600000;
 const tiersPremiere = (o) => !!(o.debut && !o.premierDit && Date.now() - o.debut < TIERS_PREMIERE_MAX_MS);
 function tiersPremierFini(code, o) {
   if (!tiersPremiere(o) || o.aEcrire || !o.ecrit || tiersCouverture(o).complet !== true) return [];
+  // « Tout lu » veut dire : la liste des COMMANDES elle-même, récente (ses comptes ou ses messages finissent souvent avant elle).
+  if (code === 't3' && !Object.entries(o.listes || {}).some(([c, x]) => /\/orders\b/.test(c) && x.etat === 'complete' && Date.now() - Number(x.at) < TIERS_LISTES_RECENT_MS)) return [];
   o.premierDit = Date.now(); o.aMontrer = [];
   return [{ k: 'premier:' + code + ':' + o.debut, sorte: 'premier', n: Object.keys(o.achats || {}).length }];
 }
 // </kops-direct>
 let _tiersAchatsFil = Promise.resolve();
-async function tiersRecevoirAchats(msg, sender) {
+// ⚠️ 5.826 : les messages d'une page sont traités DANS L'ORDRE où elle les envoie. Un message court (« tout est lu ») doublait celui des
+//   achats de la dernière page, encore en contrôle : la lecture se disait complète avant d'être rangée.
+let _tiersEntreeFil = Promise.resolve();
+function tiersRecevoirAchats(msg, sender) { const p = _tiersEntreeFil.then(() => tiersRecevoirAchatsUn(msg, sender)); _tiersEntreeFil = p.catch(() => {}); return p; }
+async function tiersRecevoirAchatsUn(msg, sender) {
   if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
   let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
   const outil = tiersOutilDe(hote);

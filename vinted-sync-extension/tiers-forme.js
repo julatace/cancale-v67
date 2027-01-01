@@ -1395,7 +1395,8 @@
   function finir(s, etat, raison = '') { const ch = s.etat !== etat || s.raison !== raison; s.etat = etat; s.raison = raison; s.connue = true; return ch; }
   // L'état des listes, pour le fond (jamais une valeur : un chemin réduit, un nombre de pages, un mot).
   function listesEtat() { return [...series.values()].filter((s) => s.connue).slice(-20).map((s) => ({ chemin: s.chemin, pages: s.pages, etat: s.etat, ...(s.raison ? { raison: s.raison } : {}) })); }
-  function direListes() { try { versRelais({ [ETIQ_A]: 1, listes: listesEtat() }, location.origin); } catch (_) {} }
+  // ⚠️ 5.826 : APRÈS les achats de la même réponse — « tout est lu » partait juste avant la dernière page, encore à ranger.
+  function direListes() { Promise.resolve().then(() => { try { versRelais({ [ETIQ_A]: 1, listes: listesEtat() }, location.origin); } catch (_) {} }); }
   function suivre(url, d, suite = false) {
     try {
       const u = new URL(String(url), location.href);
