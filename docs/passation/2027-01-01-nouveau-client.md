@@ -125,8 +125,19 @@ Partie de `54143a0e24`. Contient les chemins de l'aide (les 2 derniers commits d
 - **Fuite corrigée** : au Gratuit, Achats montrait « dépensé aujourd'hui / cette semaine / ce mois » en clair ⇒ cadenas (`DepensesBande.jsx`). Aucun banc ne
   cherchait ces trois totaux : `voir-comme` les apprend maintenant, et juge aussi **hors ligne** et **un vrai changement d'offre**.
 - Premier résultat au Gratuit : « Vendu ce mois-ci » et « Argent en attente » sous cadenas (`premier-resultat` : 141 verts, montants en Pro, cadenas au Gratuit).
-- Premiers pas : plus de « Commence ton essai gratuit » quand le serveur dit toutes les offres fermées (pas vu à l'écran).
+- Premiers pas : plus de « Commence ton essai gratuit » quand le serveur dit toutes les offres fermées (vu à l'écran, `premiers-pas` partie F, rouge sur l'ancien code).
 - Parcours d'un inconnu, 390 et 1512 : vert. Voir comme, 12 écrans à 390 et 1440 : Gratuit et Starter sans aucune somme ; Pro et Elite parcourus, ils voient leurs sommes.
 - **Reste** : à la 1re ouverture après une baisse vers Gratuit, l'ancien montant peut paraître un instant, avant la réponse du serveur (la dernière offre lue fait foi).
 - Déjà rouges sur la réunion sans ces corrections : `premier-resultat` parties K (« Ma configuration » dans Aujourd'hui) et E (eBay seul). `demarrage-parcours` : 1 rouge, non comparé.
 - Vu en Pro sur Vinted : ouvrir l'écran eBay directement propose « Relier mon compte eBay », alors que le menu le range dans « Avec l'offre supérieure ». À vérifier avec le vrai serveur.
+
+### Suite, 3 h 35 – 4 h 10 UTC (sur `claude/v20-correctifs`)
+
+- **Essai** : `mode=places-lancement` rend `paiementOuvert` (la règle de `offres.*.ouvert`) ; l'accueil, /tarifs et la calculette ne disent « 3 jours gratuits » et
+  « Essayer … » que s'il vaut `true`, sinon « à l'ouverture des abonnements » et « Choisir … ». Pages fixes (aide, FAQ, llms.txt, comparatif, kit créateur,
+  parrainage) : une phrase vraie dans les deux cas. Banc `essai-selon-paiement` (5 langues, 390 et 1440).
+- **Deuxième fuite corrigée** : la fiche d'un article montrait son bénéfice au Gratuit (`FichePaire.jsx`, `useSommes`) ; `rentabilite` V6 le garde.
+- **CGV** : `2027-01-01-cgv-a-valider.md`, rien de modifié dans la page.
+- **Bancs** : `tarifs-versions` et `rentabilite` remis à jour, verts. `site-public`, `accueil-design`, `accueil` décrivent surtout une ancienne page d'accueil : non
+  réécrits, pas tout départagé. À regarder : 1,5 Mo avant de défiler au téléphone (limite du banc 520 Ko), fichier d'entrée 98 Ko compressés (limite 26) ; déjà ainsi avant.
+- Encore rouges, sans rapport avec ces textes : `premiers-pas` D (déjà rouge avant), `parrainage-ecran` (4), `parrainage-lot54` (2) ; `compte-neuf` coupé par le temps.
