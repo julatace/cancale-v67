@@ -38,7 +38,7 @@ export default {
   "vra.court.chemin": "En chemin",
   "vra.court.attente": "Sans suivi",
   "vra.court.fini": "Terminés",
-  "vra.etape.regler": "Une réponse est attendue",
+  "vra.etape.regler": "Litiges à régler",
   "vra.etape.arrive": "Arrivés : à récupérer ou vérifier",
   "vra.etape.chemin": "En chemin vers toi",
   "vra.etape.attente": "Sans suivi pour l’instant",

@@ -1,7 +1,7 @@
 /* « Retours et litiges » en une liste (src/ventes/RetoursAssembles.jsx, 1er janv. 2027). Neutre ; l'accent = ce qui avance et ce qui est choisi. */
-.vra { --v-t: var(--ro-t, var(--n-encre)); --v-t2: var(--ro-t2, var(--n-encre-2)); --v-f: var(--ro-filet-2, var(--n-bord)); --v-c: var(--ro-1, var(--n-carte)); --v-vif: var(--vrm-vif, var(--n-accent)); margin: 4px var(--n-gouttiere, 16px) 20px; font-family: var(--n-police); color: var(--v-t); }
+.vra { --v-t: var(--ro-t, var(--n-encre)); --v-t2: var(--ro-t2, var(--n-encre-2)); --v-f: var(--ro-filet-2, var(--n-bord)); --v-c: var(--ro-1, var(--n-carte)); --v-vif: var(--vrm-vif, var(--n-accent)); margin: 4px 0 20px; font-family: var(--n-police); color: var(--v-t); }
 .vra-note { margin: 0 0 10px; font: 400 13px/18px var(--n-police); color: var(--v-t2); }
-.vra-puces { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--n-gouttiere, 16px)) 8px; padding: 0 var(--n-gouttiere, 16px); }
+.vra-puces { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 8px; }
 .vra-puces::-webkit-scrollbar { display: none; }
 .vra .vra-puce { appearance: none; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--v-f); border-radius: 10px; background: transparent; color: var(--v-t2); font: 500 13px/18px var(--n-police); cursor: pointer; }
 .vra .vra-puce b { font-weight: 700; color: var(--v-t); font-variant-numeric: tabular-nums; }
@@ -25,5 +25,5 @@
 .vra-rang > .n-vr-geste { flex: none; margin-inline-end: 12px; }
 .vra .vra-puce:focus-visible, .vra .vra-corps:focus-visible, .vra .vra-repli:focus-visible { outline: 2px solid var(--v-vif); outline-offset: -2px; }
 @media (hover: hover) { .vra .vra-corps:hover, .vra .vra-puce:hover { background: var(--ro-2, var(--n-carte-2)); } }
-@media (min-width: 900px) { .vra { margin: 12px 16px 24px; } .vra-puces { margin: 0 0 8px; padding: 0; } .vra .vra-puce { min-height: 36px; } }
+@media (min-width: 900px) { .vra { margin: 12px 16px 24px; } .vra .vra-puce { min-height: 36px; } }
 @media (prefers-reduced-motion: reduce) { .vra-repli > svg { transition: none; } }

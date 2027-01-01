@@ -38,7 +38,7 @@ export default {
   "vra.court.chemin": "On the way",
   "vra.court.attente": "No tracking",
   "vra.court.fini": "Done",
-  "vra.etape.regler": "A reply is expected",
+  "vra.etape.regler": "Disputes to settle",
   "vra.etape.arrive": "Arrived: collect or check",
   "vra.etape.chemin": "On the way to you",
   "vra.etape.attente": "No tracking yet",

@@ -38,7 +38,7 @@ export default {
   "vra.court.chemin": "In arrivo",
   "vra.court.attente": "Senza tracking",
   "vra.court.fini": "Conclusi",
-  "vra.etape.regler": "È attesa una risposta",
+  "vra.etape.regler": "Controversie da risolvere",
   "vra.etape.arrive": "Arrivati: da ritirare o controllare",
   "vra.etape.chemin": "In arrivo da te",
   "vra.etape.attente": "Nessun tracking per ora",

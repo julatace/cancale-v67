@@ -447,13 +447,13 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     else if (vc === null) etats.push(['vestiaire', 'pas-su', 'Vestiaire : ventes pas lues — rien n’est perdu, réessaie dans un moment.']);
     else if (!vc.ventes) etats.push(['vestiaire', 'jamais', 'Vestiaire : jamais lu — ouvre tes ventes sur Vestiaire avec l’extension.']);
   }
-  // « aujourd'hui », « hier », sinon le jour (l'année seulement si ce n'est pas celle-ci).
+  // « aujourd'hui », « hier », sinon le jour (l'année seulement si elle manque : en janvier, « 30 déc. » suffit).
   const jour = (t) => {
     if (t == null) return 'date pas lue';
     const d = new Date(t), h = new Date(); const j0 = new Date(h.getFullYear(), h.getMonth(), h.getDate()).getTime();
     if (t >= j0 && t < j0 + 86400000) return 'aujourd’hui';
     if (t >= j0 - 86400000 && t < j0) return 'hier';
-    return d.toLocaleDateString(localeCourante(), d.getFullYear() === h.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+    return d.toLocaleDateString(localeCourante(), d.getFullYear() === h.getFullYear() || (t < h.getTime() && h.getTime() - t < 300 * 86400000) ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
   };
   // Une devise étrangère est DITE (« 12,50 £ » sur un compte eBay en livres), jamais convertie ; l'euro par `montant()`.
   const dit = (n, d) => (d && d !== 'EUR' ? formaterMontantEbay(Number(n).toFixed(2), d) : montant(n, { devise: 'EUR' }));

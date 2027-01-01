@@ -38,7 +38,7 @@ export default {
   "vra.court.chemin": "Unterwegs",
   "vra.court.attente": "Ohne Sendungsinfo",
   "vra.court.fini": "Erledigt",
-  "vra.etape.regler": "Eine Antwort wird erwartet",
+  "vra.etape.regler": "Offene Streitfälle",
   "vra.etape.arrive": "Angekommen: abholen oder prüfen",
   "vra.etape.chemin": "Unterwegs zu dir",
   "vra.etape.attente": "Noch keine Sendungsinfo",
