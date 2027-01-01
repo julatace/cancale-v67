@@ -35,18 +35,16 @@ function serie({ T0, d }) {
 const onglet = (e) => `[data-onglet-b="${e}"]`;
 // haut / bas : le premier et le dernier élément montrés (la coupe tombe entre deux blocs, jamais dans une ligne).
 const SCENES = [
-  { nom: 'capture-1-accueil', largeur: 880, hauteur: 464, aller: [onglet('accueil')], haut: ['h3.mz-t', 0], marge: 16, bas: ['[data-mz-pro="benefice"]', 0], apres: 10,
+  { nom: 'capture-1-accueil', largeur: 900, hauteur: 502, aller: [onglet('accueil')], haut: ['h3.mz-t', 0], marge: 16, bas: ['[data-mz-pro="benefice"]', 0], apres: 10,
     titre: { fr: 'Ventes et bénéfice, en clair', en: 'Your sales and profit, made clear', es: 'Ventas y beneficio, de un vistazo', it: 'Vendite e guadagno, in chiaro', de: 'Verkäufe und Gewinn auf einen Blick' } },
-  { nom: 'capture-2-ventes', largeur: 988, hauteur: 660, aller: [onglet('ventes')], haut: ['.barre6', 0], marge: 12, bas: ['ul.rangs[data-gv9="a_expedier"] > li', 2], apres: 12,
+  { nom: 'capture-2-ventes', largeur: 1060, hauteur: 620, aller: [onglet('ventes')], haut: ['.barre6', 0], marge: 12, bas: ['ul.rangs[data-gv9="a_expedier"] > li', 2], apres: 12,
     titre: { fr: 'Tous tes bordereaux en un clic', en: 'All your labels in one click', es: 'Todas tus etiquetas en un clic', it: 'Tutte le etichette in un clic', de: 'Alle Versandetiketten mit einem Klick' } },
   { nom: 'capture-3-annonces', largeur: 946, hauteur: 620, aller: [onglet('annonces')], haut: ['.barre6', 0], marge: -1, bas: ['ul.rangs > li', 4], statut: 'en_vente',
     titre: { fr: 'Un numéro pour chaque article', en: 'A number for every item', es: 'Un número para cada artículo', it: 'Un numero per ogni articolo', de: 'Eine Nummer für jeden Artikel' } },
   { nom: 'capture-4-republication', largeur: 1240, store: serie, aller: [onglet('annonces'), '[data-pl-b]'], detail: '[data-sr18-carte]', dessous: true,
     titre: { fr: 'Republie tes annonces en série', en: 'Relist your items in one go', es: 'Republica tus anuncios en serie', it: 'Ripubblica gli annunci in serie', de: 'Anzeigen der Reihe nach neu einstellen' } },
-  // ⚠️ En allemand et en italien, la colonne Prix des favoris (112 px, fixe) coupe « Angebot 81 € » : défaut du panneau signalé
-  //    le 1er janv. Ces deux langues montrent la messagerie, qui se lit entièrement.
-  { nom: 'capture-5-acheteurs', autre: { langues: ['de', 'it'], largeur: 880, hauteur: 560, aller: [onglet('messages')], cocher: null, haut: ['.tc6-seg', 0], marge: 8, bas: ['ul.rangs[data-messages] > li', 3], apres: 0 }, largeur: 980, hauteur: 512, aller: [onglet('messages'), onglet('favoris')], cocher: ['[data-fav-liste] > li input[type=checkbox]', 3], haut: ['.fav6-table', 0], marge: 10, bas: ['.carte', 0],
-    titre: { fr: 'Une offre à tes favoris', en: 'Make an offer to interested buyers', es: 'Una oferta a cada interesado', it: 'Tutti i messaggi in un posto', de: 'Alle Nachrichten an einem Ort' } },
+  { nom: 'capture-5-acheteurs', largeur: 1060, hauteur: 548, aller: [onglet('messages'), onglet('favoris')], cocher: ['[data-fav-liste] > li input[type=checkbox]', 3], haut: ['.fav6-table', 0], marge: 10, bas: ['.carte', 0],
+    titre: { fr: 'Une offre à tes favoris', en: 'Make an offer to interested buyers', es: 'Una oferta a cada interesado', it: 'Un’offerta a chi è interessato', de: 'Ein Angebot für Interessenten' } },
 ];
 const EXEMPLE = { fr: 'Données d’exemple', en: 'Sample data', es: 'Datos de ejemplo', it: 'Dati di esempio', de: 'Beispieldaten' };
 
@@ -62,8 +60,7 @@ async function composer(nav, l, h, html, sortie, fond = false) {
 const src = (b) => `data:image/png;base64,${b.toString('base64')}`;
 
 /** Cadre la scène dans le panneau et rend { image, largeur, hauteur, texte } à `zoom` points par pixel. */
-async function photographier(nav, scene0, langue, zoom, { boite = null } = {}) {
-  const scene = scene0.autre && scene0.autre.langues.includes(langue) ? { ...scene0, ...scene0.autre } : scene0;
+async function photographier(nav, scene, langue, zoom, { boite = null } = {}) {
   const ouvrir = (z) => S.panneau(nav, { langue, largeur: scene.largeur, hauteur: scene.hauteur || 900, zoom: z, store: scene.store || { vrmPanneauReduit: true } });
   const mesurer = async (t) => {
     for (const s of scene.aller) if (!(await t.touche(s))) throw new Error(`${scene.nom} (${langue}) : ${s} introuvable`);

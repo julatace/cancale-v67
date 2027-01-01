@@ -22,8 +22,12 @@
     leboncoin: { origines: [LBC], lettre: 'L', titre: 'as_titre_lbc', texte: 'as_texte', lignes: ['as_lire', 'as_gestes', 'as_rien'], bouton: 'as_autoriser_lbc', ok: 'as_ok', refus: 'as_refus' },
     vestiaire: { origines: [VC, S3], lettre: 'V', titre: 'as_titre_vc', texte: 'as_texte', lignes: ['as_lire', 'as_gestes', 'as_rien'], bouton: 'as_autoriser_vc', ok: 'as_ok', refus: 'as_refus' },
   };
+  // (1er janv. 2027) Une carte n'est proposée que si CE paquet déclare ses accès (le paquet de la boutique n'a ni Leboncoin ni Vestiaire :
+  // Chrome refuserait la demande). Manifeste illisible ⇒ comme avant.
+  const declares = (() => { try { const m = chrome.runtime.getManifest(); return [].concat(m.optional_host_permissions || [], m.host_permissions || [], m.optional_permissions || [], m.permissions || []); } catch (_) { return null; } })();
+  const offerte = (s) => !declares || CARTES[s].origines.every((o) => declares.includes(o));
   let site = 'ebay';
-  try { const s = new URLSearchParams(location.search).get('site'); if (s && CARTES[s]) site = s; } catch (_) {}
+  try { const s = new URLSearchParams(location.search).get('site'); if (s && CARTES[s] && offerte(s)) site = s; } catch (_) {}
   const C = CARTES[site];
   const $ = (id) => document.getElementById(id);
   try { document.body.setAttribute('data-autoriser-carte', site); } catch (_) {}

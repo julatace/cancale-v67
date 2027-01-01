@@ -110,7 +110,10 @@ async function preparer(b, vp, M, { pointKo = false } = {}) {
       if (!ex || !corps || corps.data === undefined) return j([]);
       const cur = ex.data && Number.isSafeInteger(ex.data.rev) ? ex.data.rev : null;
       if ((rev && Number(rev[1]) !== cur) || (revNul && cur != null)) return j([]);   // devancé
-      ecrits.push({ m: 'PATCH', id, data: C(corps.data) }); ex.data = C(corps.data);
+      { const p = ex.data || {}, q = corps.data || {}; const ch = [...new Set([...Object.keys(p), ...Object.keys(q)])].filter((k) => k !== 'rev' && JSON.stringify(p[k]) !== JSON.stringify(q[k])); const vide = (v) => v == null || (typeof v === 'object' ? !Object.keys(v).length : false);
+        // les marques que la coque pose seule à l'ouverture (écrans vus, visite, jeton du widget) ne sont pas une restauration ; un tableau de données n'est ignoré que VIDE.
+        const SEULES = /^vrm_(robot_guide|reprise_ecrans|je_vends|bienvenue_vue|visite_vue|ecrans_vus|captes?_vus?|widget_token|ventes_fetees)$/, TABLES = /^vinted_(sales|garage_grid|accounts)$/;
+        if (id !== 'main' || ch.some((k) => !SEULES.test(k) && !(TABLES.test(k) && vide(q[k])))) ecrits.push({ m: 'PATCH', id, data: C(corps.data) }); ex.data = C(corps.data); }
       return j([{ id }]);
     }
     if (req.method() !== 'GET') return j([]);
@@ -149,7 +152,7 @@ async function main() {
       const T = vp.width < 600 ? '📱' : '🖥️';
       const tap = async (pg, sel) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); if (vp.width < 600) await l.tap(); else await l.click(); };
       const ouvrirPanneau = async (pg) => {
-        await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
+        await pg.goto(`http://localhost:${PORT}/?tab=settings&reglage=export`, { waitUntil: 'domcontentloaded' });
         await pg.locator('[data-reglage-revenir]').first().waitFor({ timeout: 15000 });
         await pg.waitForTimeout(1200);   // le nuage lu (les points ne se posent pas avant)
         await pg.locator('[data-reglage-revenir]').first().scrollIntoViewIfNeeded().catch(() => {});
@@ -239,7 +242,7 @@ async function main() {
 
       if (vp.width > 600 && !SANS_JOUR) await essaie(`${T} point du jour`, async () => {
         const { ctx, pg, ecrits } = await preparer(b, vp, M);
-        await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
+        await pg.goto(`http://localhost:${PORT}/?tab=settings&reglage=export`, { waitUntil: 'domcontentloaded' });
         await pg.locator('[data-reglage-revenir]').first().waitFor({ timeout: 15000 });
         const ok = await attendre(pg, async () => ecrits.some((e) => /^restore_/.test(e.id) && e.data && e.data.raison === 'jour'), 45000);
         const e = ecrits.find((x) => /^restore_/.test(x.id) && x.data && x.data.raison === 'jour');

@@ -3,6 +3,7 @@
 // (src/fichePaire.js) l'a lu PAR IDENTITÉ. Une étape lue : à l'encre, pastille
 // pleine. Pas su : « — » et la raison. Pas (encore) arrivée : grisée — jamais
 // inventée. Aucune couleur (§7) sauf le rouge de deux paires sous ce N° (§5).
+import { filtrerVisibles, plateformeCachee } from './plateformesVisibles.js';
 import { useCalculsOuverts, ChiffreFerme } from './abonnement/ChiffreFerme.jsx';   // (23 déc.) « ni les analyses » : la courbe hors offre
 import React from 'react';
 import { MQ_ORDINATEUR } from './coque.js';   // (17 déc., tablette) LA règle de coque, src/coque.js
@@ -237,6 +238,9 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     peut: { achat: !!portes.achat, relier: !!portes.relier, prix: !!portes.prix, mini: !!portes.mini, place: !!portes.place },
     action: { proposition: relier ? relier.proposition : undefined, peutRelier: !!(relier && (relier.onRelier || relier.onAutre)), peutBordereau: !!onBordereau, peutBaisser: !!onPrix && !neuve, peutSaisir: !!saisir },
     dispo: { neuve, note: !!((plus && plus.note) || note), atelier: !!(plus && plus.atelier), onPrix, onPublierAilleurs, onRepublier, onDupliquer, outilsIdees, onBordereau: ctx === 'colis' ? null : onBordereau, histoNum } }) : null;
+  // (1er janv. 2027) Un site caché (Leboncoin, Vestiaire : 30 déc.) n'a pas de rangée ; la situation de l'article, elle, le compte toujours
+  // (vendu là-bas ⇒ jamais « Publier » ailleurs).
+  if (A) A.rangeesSites = filtrerVisibles(A.rangeesSites);
   const r = A ? A.p.resume : null;
   const r0 = r;
   const faits = A ? A.faits : [];
@@ -463,7 +467,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         deCote: p && !double && p.num ? <BlocDeCote num={p.num} load={chargerCle} save={ecrireCle}/> : null,
         courbe: !calculsOuverts ? <ChiffreFerme type="n" attrs={{ 'data-analyse-fermee': 'courbe' }}/> : (() => { const v = lignesSites.find((x) => x && x.site === 'vinted' && x.etat === 'en-ligne' && /^\d{4,15}$/.test(String(x.id || ''))); return v ? <CourbeAnnonce id={String(v.id)} lire={lireCourbe}/> : null; })(),
         // (4 déc., lot parite-app) Leboncoin et Vestiaire EN LIGNE : à la place de la courbe, ce qui a été relevé (jamais inventé).
-        courbeAutre: (() => { const l = lignesSites.filter((x) => x && (x.site === 'leboncoin' || x.site === 'vestiaire') && x.etat === 'en-ligne' && x.id != null && String(x.id).trim() !== '').slice(0, 2);
+        courbeAutre: (() => { const l = lignesSites.filter((x) => x && (x.site === 'leboncoin' || x.site === 'vestiaire') && !plateformeCachee(x.site) && x.etat === 'en-ligne' && x.id != null && String(x.id).trim() !== '').slice(0, 2);
           return l.length ? <>{l.map((x) => <CourbeAutreSite key={x.site + ':' + x.id} site={x.site} id={String(x.id)} lire={lireAutreAnnonce}/>)}</> : null; })(),
         lecture: p && lecture ? <Herite nu attrs={{ 'data-fiche-lecture': '' }}>{tr('fpx.lectureEnCours')}</Herite> : null,
         miniAuto: miniAuto ? miniAuto.groupe : null, miniAutoV4: miniAuto ? miniAuto.v4 : null,

@@ -11,6 +11,8 @@
 //  B3. « Allumer » l'envoi automatique des favoris est refusé (code `boutique`) avant toute écriture ; l'éteindre reste permis ;
 //  B4. le moteur d'offres ne joint aucun texte (ni modèle ni IA) : `textesAuto` coupe le message de l'acceptation, du refus
 //      et de la contre-offre, et l'IA n'est pas demandée ;
+//  B8. « Stock automatique » n'écrit à personne (1er janv., décision transmise par la session principale) : il marche dans la boutique, pendant que
+//      les messages d'après-vente et l'évaluation, TOUS allumés, n'y partent jamais (la source, elle, les envoie) ;
 //  B6. un message AUTOMATIQUE aux favoris venu de la file serveur est refusé (« boutique ») avant toute requête ;
 //  B5. `boutiquer` ne change QUE la ligne <paquet-boutique> (une ligne, et une seule).
 // `--src chemin` : une autre copie de background.js (preuve sur le code d'avant, §6.1). Données inventées (dépôt public).
@@ -63,7 +65,6 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
       ['relanceOffresAuto', () => C.relanceOffresAuto('111'), (r) => r === 0],
       ['lotFavorisAuto', () => C.lotFavorisAuto('111'), (r) => r === 0],
       ['piloteFavorisTick', () => C.piloteFavorisTick(), (r) => r && r.etat === 'boutique'],
-      ['apresVenteTick', () => C.apresVenteTick('alarme'), (r) => r && r.saute === 'boutique'],
       ['apresVenteLbcTick', () => C.apresVenteLbcTick(), (r) => r && r.saute === 'boutique'],
       ['relancesAutoTick', () => C.relancesAutoTick(), (r) => r && r.saute === 'boutique'],
     ];
@@ -89,6 +90,29 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
     }
     dit(j.vinted === 0, 'B2 aucune requête Vinted', j.vinted + ' requêtes');
     dit(JSON.stringify(f.lignes || {}) === sbAvant, 'B2 aucune écriture en base');
+  }
+  // B8 — l'après-vente entière allumée, une vente d'avant puis une vente finalisée d'une annonce en 3 exemplaires.
+  {
+    const UID = '111', T0 = Date.now(), iso = (t) => new Date(t).toISOString(), T = ['Merci pour ton achat.'];
+    const det = (item, fin) => ({ capturedAt: iso(T0 - 6e4), payload: { transaction: { id: 1, status: fin ? 450 : 200, status_title: fin ? 'Commande finalisée' : 'Le paiement a été validé', item_id: item } } });
+    const vente = (tx) => ({ transaction_id: tx, conversation_id: Number('9' + tx), status: 'Commande finalisée', date: iso(T0 - 36e5), title: 'Article ' + tx });
+    const jouer = async (src) => {
+      const conv = (c) => ({ id: Number(c), transaction: { id: Number(String(c).slice(1)) }, opposite_user: { id: 8102, feedback_reputation: 1, feedback_count: 10 }, messages: [] });
+      const lignes = { main: { vinted_annonce_numeros: { 4242: { numero: '12', accountId: UID } }, vinted_bleam: { v: 1, comptes: { [UID]: { msgVente: { actif: true, textes: T }, msgFinalise: { actif: true, textes: T }, msgEvaluation: { actif: true, textes: T, heures: 0 }, eval5: { actif: true, textes: T }, stockAuto: { actif: true, stock: { 12: 3 } } } } } },
+        [`harvest_${UID}_orders_sold`]: { capturedAt: iso(T0 - 6e4), nItems: 1, payload: { my_orders: [vente(1101)] } }, [`harvest_${UID}_txn_1101`]: det(4300, true), [`harvest_${UID}_conv_91102`]: { capturedAt: iso(T0), payload: { conversation: conv('91102') } } };
+      const f = faireFond({ src, lignes, store: { vrmCloisonne: true, vrmChoixComptes: { [UID]: { choix: 'oui', at: T0 } } }, connecte: UID, vinted: (q) => { const c = /\/conversations\/(9\d+)$/.exec(String((q && q.chemin) || '')); return { status: 200, body: c ? { code: 0, conversation: conv(c[1]) } : { code: 0 } }; } });
+      const C = f.ctx, gestes = []; C.attendreEcriture = async () => ({ ok: true }); C.porteDiscretion = async () => null; C.secuGeste = async () => null; C.executerCommande = async (m) => { gestes.push(m); return { accepte: true, etape: 'fait' }; };
+      const ecrits = []; if (typeof C.interfaceVinted === 'function') C.interfaceVinted = async (acc, quoi) => { ecrits.push(quoi); return { ok: true }; };
+      const passe = async () => { const r = await C.apresVenteTick('banc'); await C.chrome.storage.local.set({ vrmBleamProchain: {} }); return r; };
+      const L = f.lignes[`harvest_${UID}_orders_sold`], rs = [await passe()];
+      L.payload.my_orders.unshift(vente(1102)); L.capturedAt = iso(T0 - 5e4); f.lignes[`harvest_${UID}_txn_1102`] = det(4242, true);
+      for (let i = 0; i < 6; i++) rs.push(await passe());
+      return { gestes, ecrits: ecrits.concat(f.j.vinted.filter((x) => String(x.methode || '').toUpperCase() !== 'GET').map((x) => x.chemin)), rs };
+    };
+    const s = await jouer(F_BG), b = await jouer(fBout);
+    dit(s.ecrits.length > 0 && s.gestes.length === 1, 'B8 (le banc mord) la source envoie les messages d’après-vente allumés ET remet l’article en ligne', JSON.stringify(s).slice(0, 600));
+    dit(b.gestes.length === 1 && b.gestes[0].cmd === 'recreerVinted' && b.gestes[0].id === '4242', 'B8 « Stock automatique » marche dans le paquet de la boutique (une remise en ligne, la bonne annonce)', JSON.stringify(b).slice(0, 600));
+    dit(b.ecrits.length === 0, 'B8 aucun message, aucune évaluation ne part à côté, même tous allumés', JSON.stringify(b.ecrits));
   }
   // B3 — « Allumer » les favoris automatiques : refusé avant l'écriture (le serveur de banc répond, on compte les appels).
   {

@@ -112,6 +112,10 @@ const HEROS = () => {
       } else {
         dit(!!e && !e.pub, `${nom} : Ma journée jamais ouverte ⇒ aucune publication du bénéfice (précondition)`, e);
         dit(!!e && e.raison === 'comptes' && e.pasLus === '1' && e.comptePasLu, `${nom} : un compte VRAIMENT pas lu ⇒ « 1 compte pas lu » reste`, e);
+        // (1er janv. 2027) Le graphique non plus n'affirme pas « Rien vendu ni reçu » d'un mois dont un compte n'est pas lu (data-q4-rien="passu").
+        await pg.waitForSelector('[data-q4-jours]', { timeout: 20000 }).catch(() => {});
+        const g = await pg.evaluate(() => { const x = document.querySelector('[data-q4-jours]'); return x ? { rien: x.getAttribute('data-q4-rien'), v: x.getAttribute('data-q4-jours').split(',').some((n) => Number(n) > 0), t: x.innerText.slice(0, 80) } : null; });
+        dit(!!g && (g.v || g.rien === 'passu'), `${nom} : le graphique ne dit jamais « rien vendu » quand un compte manque`, g);
         dit(!!e && !e.calculer, `${nom} : pas de porte « calculer » quand un compte manque`, e);
       }
       dit(!erreurs.length, `${nom} : aucune erreur de page`, erreurs.slice(0, 3));

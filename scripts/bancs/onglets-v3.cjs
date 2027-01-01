@@ -39,6 +39,7 @@
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_milieu-de-mois.cjs');   // (1er janv.) le 1er du mois, Argent n'a aucune vente : « Aucune vente », pas de graphique à juger (V16)
 const path = require('path'), fs = require('fs');
 require('./_porte-banc.cjs');
 if (!process.env.VIGNETTES_V4) process.env.VIGNETTES_V4 = '1';   // (9 déc.) les photos inventées de la maquette v4
@@ -66,6 +67,12 @@ function sonde() {
       // (11 déc., decisions-expliquees) L'ÎLE du haut (position fixe, elle ne pousse rien) s'ouvre en grandissant : comme ses rectangles
       // (V1, `.n-ile-zone` écartée plus bas), ses décalages se comptent À PART (`clsIle`) ; un décalage qui touche AUSSI autre chose compte.
       const src = e.sources || []; if (src.length && src.every((x) => x.node && x.node.nodeType === 1 && x.node.closest && x.node.closest('.n-ile-zone'))) { S.clsIle = (S.clsIle || 0) + e.value; continue; }
+      // (1er janv.) Artefact de Chrome, pas un mouvement : quand l'ancêtre d'une barre FIXE passe de caché à montré, il donne le rectangle
+      // « d'avant » dans le repère de la barre elle-même (« Comptes » 8,8 → 468,8 alors que, relevé à CHAQUE image, il est resté à 468).
+      // Écarté seulement si le rectangle d'avant est EXACTEMENT la place du nœud dans SA barre fixe ; un vrai glissement ne l'est pas.
+      const dansFixe = (x) => { let f = x.node && x.node.nodeType === 1 ? x.node : null; while (f && getComputedStyle(f).position !== 'fixed') f = f.parentElement; if (!f) return false;
+        const b = f.getBoundingClientRect(); if (b.x < 24 && b.y < 24) return false; return Math.abs(x.previousRect.x - (x.currentRect.x - b.x)) < 1 && Math.abs(x.previousRect.y - (x.currentRect.y - b.y)) < 1 && x.previousRect.width === x.currentRect.width; };
+      if (src.length && src.every(dansFixe)) { S.clsFixe = (S.clsFixe || 0) + e.value; continue; }
       S.cls += e.value;
       if (S.sources.length < 8) for (const s of e.sources || []) { const n = s.node; S.sources.push((n && n.nodeType === 1 ? (n.className && typeof n.className === 'string' ? n.tagName.toLowerCase() + '.' + n.className.split(' ')[0] : n.tagName.toLowerCase()) : n ? '#texte' : '?') + ` ${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)}` + (Math.round(s.previousRect.x) !== Math.round(s.currentRect.x) || Math.round(s.previousRect.width) !== Math.round(s.currentRect.width) ? ` (x ${Math.round(s.previousRect.x)}→${Math.round(s.currentRect.x)}, l ${Math.round(s.previousRect.width)}→${Math.round(s.currentRect.width)})` : '') + (n && n.nodeType === 1 && n.textContent ? ` « ${n.textContent.trim().slice(0, 20)} »` : '') + ` @${Math.round(e.startTime)} ms`); } } })
       .observe({ type: 'layout-shift', buffered: true });

@@ -21,7 +21,6 @@ process.env.TZ = 'Europe/Paris';
 const path = require('path'), fs = require('fs'), os = require('os');
 // (1er janv.) La porte se juge sur le MOIS d'Argent : le 1er du mois, aucune vente « du mois », donc aucun prix manquant (juste) et rien à
 // toucher. Le jeu se pose au 15 décembre, node et navigateur ensemble, comme voir-comme ; FAUSSE_HEURE rejoue une autre date.
-require('./_milieu-de-mois.cjs');
 const P = require('./design-passe.cjs');
 const { baseCapture, ouvrir } = require('./aujourdhui-moins-texte.cjs');
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-aujourdhui-portes');

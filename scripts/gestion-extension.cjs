@@ -69,7 +69,7 @@ async function fondAvec(texte) {
   if (!BLOC.test(texte)) throw new Error('balises <gestion-deltas> absentes de background.js');
   return texte.replace(BLOC, (_, a, _b, c) => a + r.outputFiles[0].text + c);
 }
-module.exports = { fabriquer, reglesApp, SORTIE, RACINE };
+module.exports = { RACINES, fabriquer, reglesApp, SORTIE, RACINE };
 if (require.main === module) (async () => {
   let texte; try { texte = await fabriquer(); } catch (e) { console.log('❌ ' + (e && (e.stack || e.message))); process.exit(1); }
   if (process.argv.includes('--recopie')) { fs.writeFileSync(SORTIE, texte); fs.writeFileSync(FOND, await fondAvec(fs.readFileSync(FOND, 'utf8'))); console.log('✅ vrm-gestion-regles.js refabriqué (' + Math.round(texte.length / 1024) + ' Ko)'); return; }

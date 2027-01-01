@@ -1090,7 +1090,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     const nbV = S && S.ventes && S.ventes.valeur != null ? S.ventes.valeur : null;
     // (17 déc., finitions — Julien : « fais pas le inférieur ou égal ») Un vendu partiel : la somme CONNUE en grand, le libellé
     // inchangé, et ce qui manque NOMMÉ dessous (« 3 ventes sans montant », « second_compte pas lu ») — plus « pas tout lu » (§5).
-    const manqueV = V && V.partiel ? texteManque(V.manque) : '';
+    const manqueV = V && V.partiel ? texteManque(V.manque) : V && V.valeur == null && V.note ? V.note : '';   // (1er janv. 2027) un « — » dit sa raison
     const enLectureV = !!(V && V.partiel && V.manque && (V.manque.attente || (Array.isArray(V.manque.pasLus) && V.manque.pasLus.includes('lecture en cours'))));
     const signe = (x) => (x > 0 ? '+' : x < 0 ? '\u2212' : '\u00b1') + nombre(Math.abs(x)) + ' %';
     // (24 déc., aujourdhui-finitions — capture de Julien : « 6 ventes · −59 % », −59 % par rapport à quoi ?) L'écart DIT à quoi il
@@ -1107,7 +1107,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     // format : la règle des montants d'Aujourd'hui (`chiffres.montant`, Comptabilite.jsx : sans centimes dès 1 000 €) décide pour la
     // PAIRE — une case à 1 000 € ou plus ⇒ les deux sans centimes (« 2 447 € · 0 € »), sinon les deux avec.
     const pmEntier = !!pm && [pm.attente, pm.dispo].some((v) => v != null && Math.abs(Number(v)) >= 1000);
-    const valPm = (v) => (!pret && !pm ? undefined : !pm || v == null ? null : montant(v, pmEntier ? { entier: true } : undefined));
+    const valPm = (v) => (porteMonnaie === undefined || (!pret && !pm) ? undefined : !pm || v == null ? null : montant(v, pmEntier ? { entier: true } : undefined));
     // (17 déc., finitions) Le libellé reste COURT (« En attente », « Disponible ») et la couverture passe en 2ᵉ ligne, discrète
     // (« 1 compte sur 2 ») : à 390 px, « En attente · 1/2 comptes » sur une ligne était coupé (« 1/2 co… »). La case garde sa
     // hauteur (97 px) : rien ne bouge en dessous quand la ligne arrive.

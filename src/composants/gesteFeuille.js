@@ -10,7 +10,7 @@
 const COURBE = 'cubic-bezier(.32,.72,0,1)', DUREE = 200;
 const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 const telephone = () => { try { return window.matchMedia('(max-width: 767.98px)').matches; } catch (_) { return false; } };
-const A_LUI = 'canvas, .maplibregl-map, input, textarea, select, [contenteditable="true"], [draggable="true"], [data-sans-glisser], iframe, video[controls]';
+const A_LUI = ['canvas', '.maplibregl-map', 'input', 'textarea', 'select', '[contenteditable="true"]', '[draggable="true"]', '[data-sans-glisser]', 'iframe', 'video[controls]'].join(', ');
 
 // Le doigt posé ici peut-il tirer la feuille ? (rien entre lui et la feuille n'est défilé, ni ne se glisse lui-même)
 export function peutTirer(cible, el) {
