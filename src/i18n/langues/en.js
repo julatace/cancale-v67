@@ -1662,7 +1662,7 @@ export default {
   "sante.etat.surveiller": "Watch",
   "sante.etat.passu": "Not enough data",
   "sante.rienLu": "— · nothing read on this account",
-  "sante.lus": "{n} of {sur} points read · none past its threshold",
+  "sante.lus": {one: "{n} of {sur} points read · none past its threshold", other: "{n} of {sur} points read · none past its threshold"},
   "sante.voir": "View",
   "sante.vu.titre": "Seen on Vinted",
   "sante.vu.avis": "Reviews captured",

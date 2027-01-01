@@ -77,7 +77,7 @@ export default {
   "impr.nums.pasSurDesc": "This sale has not been read on Vinted yet: VRM does not know which item is leaving.",
   "impr.nums.choisir": "Choose the item",
   "impr.nums.choisirTitre": "Which item did you sell?",
-  "impr.nums.choisirDesc": "Read the number written on its box.",
+  "impr.nums.choisirDesc": "Read the number where the item is stored.",
   "impr.nums.autre": "Another number…",
   "impr.perim.titre": "The label says {a}, the item is {b}",
   "impr.perim.geste": "Check the box and print again before sending.",
