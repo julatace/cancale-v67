@@ -132,10 +132,13 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
   const contient = !!caseCarte || (!selection && !!(onGestes || plus));
   const bouton = { role: 'button', tabIndex: 0, 'aria-pressed': selection ? (selection.cochee ? 'true' : 'false') : undefined, 'aria-disabled': grise ? 'true' : undefined,
     onKeyDown: (e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clic(); } } };
+  // Toucher la photo ouvre aussi la fiche : le focus se pose d'abord sur le titre (le bouton), pour y revenir à la fermeture.
+  const titreRef = React.useRef(null);
+  const clicCarte = () => { if (contient && titreRef.current) try { titreRef.current.focus({ preventScroll: true }); } catch (_) {} clic(); };
   return (
     <div {...(revele || {})} className={cx('n-ad-carte n-inv', revele && revele.className)} style={revele ? revele.style : undefined} {...(contient ? {} : bouton)} data-ad-cochee={selection ? (selection.cochee ? '1' : '0') : undefined}
       data-ad-carte="" data-ad-sites={Array.isArray(a.sites) ? a.sites.join(',') : undefined} data-carte-annonce={idCarteAnnonce(a)} data-ad-etat={a.etat} data-ad-grise={grise ? '1' : undefined} data-inv-photo={a.photo || ''} data-inv-trace={trace ? '1' : undefined}
-      onClick={clic} {...(attrs || {})}>
+      onClick={clicCarte} {...(attrs || {})}>
       <span className="n-ad-photo n-inv-photo">
         <PontPhoto.Provider value={Photo}><TaillePhoto.Provider value={taillePhoto}>
           <TuilePaire photo={a.photo || ''} numero='' Photo={PhotoPont} Icon={IconeGlyphe} icone={a.photo ? '' : 'image'} taille="xl"
@@ -159,7 +162,7 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
         {selection && !caseCarte ? <span className="n-ad-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={18}/> : null}</span> : (groupe || caseCarte ? null : <AvatarsComptes comptes={comptes}/>)}
       </span>
       <span className="n-ad-corps">
-        <span className="n-ad-titre" {...(contient ? bouton : {})}><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre || tr('egalite.sansTitre')}</span>
+        <span className="n-ad-titre" ref={titreRef} {...(contient ? bouton : {})}><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre || tr('egalite.sansTitre')}</span>
         {trace ? <span className="n-ad-trace" data-ad-trace={trace.par}>{texteTrace(trace)}</span> : null}
         {grise && selection.raison ? <span className="n-ad-trace" data-ad-raison="">{selection.raison}</span> : null}
         <span className="n-ad-ligne">
