@@ -178,7 +178,7 @@ const telecharge=async(pg,sel)=>{ const [dl]=await Promise.all([pg.waitForEvent(
           await pg.waitForSelector('#compta-rapport',{state:'attached',timeout:15000}).catch(()=>{});
           dit(await pg.locator('#compta-rapport').count()===1,`${regime?'micro':'statut pas choisi'} · Argent : un repli « Rapport du mois »`);
           if(!(await pg.locator('#compta-rapport').count())){ await ctx.close(); continue; }
-          /* (1er déc., argent-simple) la carte est rangée dans le groupe « Rapports à partager » : ses replis s'ouvrent comme Julien */ await require('./_compta.cjs').ouvrirCarte(pg,'[data-rapport-mois]');
+          /* (1er déc., argent-simple) la carte est rangée dans le groupe « Rapports à partager » : ses replis s'ouvrent comme Julien */ await require('./_compta.cjs').ouvrirCarte(pg,'#compta-rapport'); await pg.click('#compta-rapport > summary',{timeout:20000});
           await pg.waitForSelector('[data-rapport-creer]',{timeout:15000}).catch(()=>{});
           const choisi=await pg.getAttribute('[data-rapport-mois]','data-rapport-mois').catch(()=>null);
           dit(choisi===ymPasse,'le mois proposé est le dernier bouclé',`${choisi} / ${ymPasse}`);

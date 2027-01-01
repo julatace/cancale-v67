@@ -163,7 +163,9 @@ export function champsRangee(t, mode) {
   if (lot && nLot > arts.length) arts.push({ titre: arts.length ? tr('ra.aRelier', { n: nLot - arts.length }) : tr('ra.lotARelier', { n: nLot }), taille: '', aRelier: true });
   const seul = lot ? null : tt(t.titre || tr('av.sansTitre'), t.taille || '');
   return { photos: lot ? (lot.photos.length ? lot.photos : ['']) : [t.photo || ''], titre: lot ? arts.map((a) => [a.titre, a.taille].filter(Boolean).join(' · ')).join(' + ') : seul.titre,
-    taille: lot ? '' : seul.taille, articles: lot ? arts : null, transp: trOk, point, num: t.num ? String(t.num) : '', etat, date, prix: t.prix || '', quand, transpPasLu: !trOk && mode === 'confirmer' && !!l, outil: t.outil || '',
+    taille: lot ? '' : seul.taille, articles: lot ? arts : null, transp: trOk, point,
+    num: !lot && t.num ? String(t.num) : '',   // (1er janv. 2027) un lot porte PLUSIEURS N° : celui d'un seul de ses articles trompait ; chacun est dans la feuille du lot
+    etat, date, prix: t.prix || '', quand, transpPasLu: !trOk && mode === 'confirmer' && !!l, outil: t.outil || '',
     // (31 déc., v19-relier) la date DIT ce qu'elle est : acheté, retiré ou arrivé le… (jamais un « il y a 8 h » dont on ne sait pas de quoi).
     dateDite: date ? tr('ra.d.' + sorteDate, { date }) : '' };
 }
