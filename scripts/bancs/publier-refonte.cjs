@@ -325,7 +325,9 @@ async function passe(nav, L) {
     await page.waitForTimeout(400);
     const fr0 = await frise(page, 'vinted');
     const mA = await m6(page);
-    dit(mA.anneau && /^\d+\/\d+$/.test(mA.anneau) && !mA.cartes.length, `${nom} M6. l'anneau gradué suit les étapes prouvées ; aucune carte « en ligne » avant la relecture`, mA);
+    // (1er janv. 2027) eBay part du même toucher, sa catégorie étant proposée : SA carte ne vient qu'avec l'ItemID rendu par l'API ; celle de Vinted, jamais avant la relecture.
+    const sansPreuve = (m) => m.cartes.every((c) => c.s === 'ebay' && /\/itm\/\d{9,}$/.test(c.href));
+    dit(mA.anneau && /^\d+\/\d+$/.test(mA.anneau) && sansPreuve(mA), `${nom} M6. l'anneau gradué suit les étapes prouvées ; aucune carte « en ligne » avant la relecture`, mA);
     dit(fond.S.demandes.some((d) => d.site === 'vinted' && d.compte === '111') && fr0.envoi === 'cours' && fr0.enligne === 'attente', `${nom} P. publié ⇒ la frise Vinted : « Envoi » en cours`, { d: fond.S.demandes, fr0 });
     const pTick = fond.api.tick();
     const tenu = await jusqua(async () => fond.S.photosPosees === true);
@@ -341,7 +343,7 @@ async function passe(nav, L) {
     await signal(page);
     const fr2 = await frise(page, 'vinted'); const s2 = await suivi(page);
     const mB = await m6(page);
-    dit(!mB.cartes.length && mB.anneau !== 'fini', `${nom} M6. publiée mais pas relue : ni carte « en ligne » ni anneau coché`, mB);
+    dit(sansPreuve(mB) && mB.anneau !== 'fini', `${nom} M6. publiée mais pas relue : ni carte « en ligne » ni anneau coché`, mB);
     const j2 = await fond.api.lire();
     dit(j2['vinted:214'] && j2['vinted:214'].etat === 'fait' && fr2.brouillon === 'fait' && fr2.enligne === 'cours' && s2.vinted && s2.vinted.etat !== 'enligne', `${nom} P. publiée par le fond mais PAS encore relue ⇒ « En ligne » reste en cours (jamais dit sans relecture)`, { j: j2['vinted:214'] && j2['vinted:214'].etat, fr2, s: s2.vinted });
     const act2 = fond.S.actions.filter((a) => a.sorte === 'deposer' && a.depot).pop();
@@ -352,7 +354,7 @@ async function passe(nav, L) {
     dit(Object.values(fr3).every((x) => x === 'fait') && s3.vinted.etat === 'enligne' && /\/items\/7000000214$/.test(s3.vinted.voir), `${nom} P. relue dans le dressing ⇒ « En ligne » fait + « Voir » (le lien de CETTE annonce)`, { fr3, s: s3.vinted });
     await page.waitForTimeout(700);
     const mC = await m6(page);
-    dit(mC.cartes.length === 1 && mC.cartes[0].s === 'vinted' && /\/items\/7000000214$/.test(mC.cartes[0].href), `${nom} M6. relue ⇒ la carte de CETTE annonce se retourne, avec son lien`, mC);
+    const cV = mC.cartes.filter((c) => c.s !== 'ebay'); dit(cV.length === 1 && cV[0].s === 'vinted' && /\/items\/7000000214$/.test(cV[0].href), `${nom} M6. relue ⇒ la carte de CETTE annonce se retourne, avec son lien`, mC);
     const fn = await fin(page);
     dit(fn && fn.vu && !fn.off && Object.values(s3).every((x) => x.suite), `${nom} P. jamais une impasse : chaque site dit sa suite, un bouton plein ferme`, { fn, s3 });
     await shot('6-fin');

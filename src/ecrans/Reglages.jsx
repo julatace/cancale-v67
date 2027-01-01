@@ -4797,7 +4797,7 @@ function FermerCompte({ onExporter }) {
   return (
     <div data-fermer-compte="" data-supprimer-compte="" style={{ padding: '13px 16px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.card, marginBottom: 8 }}>
       <button type="button" onClick={() => setOuvert((o) => !o)} aria-expanded={ouvert}
-        style={{ display: 'flex', width: '100%', minHeight: 44, alignItems: 'center', gap: 10, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
+        style={{ display: 'flex', width: '100%', minHeight: 44, alignItems: 'center', gap: 10, border: 'none', background: 'transparent', padding: '12px 0', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left' }}>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: C.danger }}>{tr('sup.titre')}</span>
           <span style={{ display: 'block', fontSize: 13, color: C.muted, marginTop: 2 }} data-acc-avant="compte.supprimer">{tr('sup.sous')}</span>

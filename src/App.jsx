@@ -513,6 +513,7 @@ import './styles-faits-achat.css'; // (8 nov.) style de ./FaitsAchat.jsx, gardé
 import { cibleVente, venteDeLaPaire } from "./ficheProduit.js";   // (15 nov.) la fiche d'un article, direction D : la cible de l'achat proposé
 // (6 nov., vitesse 2) AchatsOutils : à la demande ; ses feuilles de style restent ICI, à la même place (même ordre).
 import './styles-annonces-outils.css';
+import './natif/ecrans-justes.css'; // (1er janv. 2027) la tournée des écrans : ce qui se chevauchait, débordait ou touchait le bord
 import './styles-reprise-ecrans.css'; // (11 nov.) le bandeau « Affiché avec … · Effacer » (src/repriseSynchro.js)
 import './styles-relier-tout.css';
 // ⟦→ ecrans/GestesDifferes.js #4⟧
@@ -5250,6 +5251,7 @@ const SYNC_KEYS = [
   'vrm_soldes',
   // (11 nov. soir) … et TOUS les paramètres de publication par défaut, par site (src/publierPartout.js).
   'vrm_partout_params',
+  'vrm_ebay_reponses',     // (1er janv. 2027, v22-vers-ebay) SES réponses aux caractéristiques d'eBay, par catégorie eBay et valeur Vinted (src/ebay/versEbay.js)
   'vrm_correspondances',   // (15 nov.) SES réponses « quelle catégorie chez Leboncoin / Vestiaire / eBay ? », par catégorie Vinted
   'vrm_agent_publier',     // (19 nov.) l'agent « Publier sur… » : SES réponses (par article, catégorie VRM, marque) et les envois à relire (src/publier/agent.js)
   'vinted_accounts','vinted_account_labels','vinted_account_emails','vinted_account_phones',
@@ -22930,9 +22932,10 @@ function CarteFeteEbay({ onNav }) {
   const [v, setV] = useState(_feteEbay);
   useEffect(() => { _feteEbayEcoutes.add(setV); setV(_feteEbay); return () => { _feteEbayEcoutes.delete(setV); }; }, []);
   if (!v) return null;
+  if (!v.vue && load(CLE_PREMIERE_VENTE_EBAY, null)) return null;   // vue entre-temps sur un autre appareil
   // (10 déc. soir) Une bande flottante d'une ligne en bas de l'écran (src/ebay/espace-ebay.css) : elle ne pousse plus Aujourd'hui.
   // Par un portail sur <body> : posée sur l'écran (position fixe), aucune colonne d'Aujourd'hui ne passe dessus.
-  return createPortal(<div className="sj-alertes" data-ebay-fete-place=""><PremiereVenteEbayLazy montant={v.montant} Icon={Icon} onFermer={() => poserFeteEbay(null)} onEtiquette={() => { poserFeteEbay(null); if (onNav) onNav('ventes'); }}/></div>, document.body);
+  return createPortal(<div className="sj-alertes" data-ebay-fete-place=""><PremiereVenteEbayLazy montant={v.montant} onVue={() => { if (v.vue) return; v.vue = true; save(CLE_PREMIERE_VENTE_EBAY, marqueurPremiereVente({ tx: v.tx }, Date.now())); }} Icon={Icon} onFermer={() => poserFeteEbay(null)} onEtiquette={() => { poserFeteEbay(null); if (onNav) onNav('ventes'); }}/></div>, document.body);
 }
 function GuideDemarrageApp(props) {
   const profil = useProfilVendeur();
@@ -23768,6 +23771,13 @@ function VintedResume({ liveStats, baseKO, siAJour = true, sauf = null, sansMont
 // un autre appareil (ou plus tard), un écran peut montrer moins que tout : la ligne le dit,
 // sous la barre du haut, et un toucher remet le défaut. « Réinitialiser l'écran » remet tout
 // (filtres, tri, recherche, compte choisi). Rien n'est caché en silence.
+// (1er janv. 2027) Achats à l'ordinateur : la ligne du titre est DANS l'écran et « Comptes » y est posé en fixe. Le bandeau, rendu au-dessus de
+// l'écran, recouvrait ce bouton et poussait le titre de 48 px. L'écran lui garde une place SOUS son titre : il s'y range.
+const _placesReprise = new Map();
+function PlaceReprise({ tab }) {
+  const poser = React.useCallback((el) => { if (el) _placesReprise.set(tab, el); else _placesReprise.delete(tab); signalerVuesMontees(); }, [tab]);
+  return <div className="vrm-reprise-place" ref={poser}/>;
+}
 function RepriseRetenue({ tab, compteChoisi, effacerCompte }) {
   const [, maj] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => { window.addEventListener('vrm:vues-montees', maj); return () => window.removeEventListener('vrm:vues-montees', maj); }, []);
@@ -23775,7 +23785,8 @@ function RepriseRetenue({ tab, compteChoisi, effacerCompte }) {
   if (!liste.length) return null;
   const effacer = (nom) => { for (const m of _vuesMontees.values()) if (m.nom === nom) m.poser(m.initial); };
   const reinitialiser = () => { for (const x of liste) effacer(x.nom); if (compteChoisi && effacerCompte) effacerCompte(); };
-  return (
+  const place = _placesReprise.get(tab);
+  const bandeau = (
     <div className="vrm-reprise-retenue" role="status" data-reprise-retenue={liste.map((x) => x.nom).join(' ')}>
       <span className="vrm-reprise-titre">Affiché avec</span>
       {liste.map((x) => (
@@ -23787,6 +23798,7 @@ function RepriseRetenue({ tab, compteChoisi, effacerCompte }) {
       {liste.length > 1 ? <button type="button" className="vrm-reprise-effacer" data-reinitialiser-ecran="" onClick={reinitialiser}>Réinitialiser l’écran</button> : null}
     </div>
   );
+  return place && place.isConnected ? createPortal(bandeau, place) : bandeau;
 }
 function useVueSession(nom, initial) {
   const owner=readSession()?.user?.id||'';
@@ -36980,9 +36992,11 @@ function AppCoeur() {
     if (feteEbayDecidee || !nuagePret || !Array.isArray(ebayCommandes) || !liveStatsVus || liveStatsVus.venduPasSu) return;
     const r = premiereVenteEbay({ lignes: liveStatsVus.venduLignes, nonComptees: liveStatsVus.venduNonComptees, marqueur: load(CLE_PREMIERE_VENTE_EBAY, null),
       pret: isCloudReady(), exemple: exempleActif() });
-    if (r.montrer || r.marquer) save(CLE_PREMIERE_VENTE_EBAY, marqueurPremiereVente(r, Date.now()));
+    // (1er janv. 2027) Plusieurs ventes déjà là ⇒ notée en silence. Une seule ⇒ la carte est posée, et c'est ELLE qui note « vue »,
+    // quand elle est vraiment à l'écran (`CarteFeteEbay`, `onVue`) : elle était notée ici, et jamais montrée.
+    if (r.marquer) save(CLE_PREMIERE_VENTE_EBAY, marqueurPremiereVente(r, Date.now()));
     if (r.montrer || r.marquer) feteEbayDecidee = true;
-    if (r.montrer) poserFeteEbay({ montant: r.montant });
+    if (r.montrer) poserFeteEbay({ montant: r.montant, tx: r.tx, vue: false });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveStatsVus, nuagePret, ebayCommandes]);
   // (24 déc., fin-essai — Julien : « l'argent gagné, c'est plus intéressant ») LA VEILLE OU LE JOUR DE LA FIN DE L'ESSAI, une île
@@ -38339,6 +38353,7 @@ function AppCoeur() {
           </span> : null}
           {t === 'ventes' && !designV2App && !baseKO ? <span className="vv-tete-place" data-vv-tete-place="ventes"/> : null}
         </header>}
+        {ordi && designV2App && t === 'achats' && !natifV && !lbcNatif && !sansEbay ? <PlaceReprise tab={t}/> : null}
         {natifV || lbcNatif || !ECRANS_ROBOT.includes(t) ? null : <PlaceRobot ecran={t}/>}
         {/* (20 nov., « même squelette ») Le compte Vinted et l'aide SOUS le sélecteur : le sélecteur est à la même hauteur sur
             chaque site (Vinted ajoutait sa ligne de compte au-dessus). */}
@@ -38646,7 +38661,7 @@ function AppCoeur() {
           {sec==='auto'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><AutomatismesEbay key={'ea-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} lectureVinted={LECTURE_VINTED_APP}/>}</EbayActionCompte></div>}
           {/* (22 déc., lot ebay-complet) eBay → Stock et outils : rupture estimée, masse par CSV, niveau, plafond de pub, seconde chance, colis, boutique. */}
           {sec==='outils'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayComplet key={'ecomp-'+ref} appel={appelEbay} corpsCompte={()=>corpsCompteEbay(ref)} confirmer={askConfirm}/>}</EbayActionCompte></div>}
-          {sec==='promo'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><PasLuUneFois key={'plu-'+ref}><MarketingEbay key={'mk-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} onReconnecter={allerComptesEbay}/><div style={{margin:'0 -16px 8px'}}><PubEbay key={'pub-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} achatDe={achatPubEbay}/></div><EbayPromotion key={'pr-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/><EbayRemises key={'rm-'+ref} compte={ref}/><EbayOuf key={'ouf-'+ref} compte={ref}/></PasLuUneFois>}</EbayActionCompte></div>}
+          {sec==='promo'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><PasLuUneFois key={'plu-'+ref}><MarketingEbay key={'mk-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} onReconnecter={allerComptesEbay}/><div style={{margin:'0 0 8px'}}><PubEbay key={'pub-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} achatDe={achatPubEbay}/></div><EbayPromotion key={'pr-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/><EbayRemises key={'rm-'+ref} compte={ref}/><EbayOuf key={'ouf-'+ref} compte={ref}/></PasLuUneFois>}</EbayActionCompte></div>}
           {/* (20 nov., « même squelette ») Achats · eBay : les achats gagnés sous « En route » (la disposition de Vinted) ; les
               recherches et alertes eBay vivent dans « Plus › eBay » (`vrm:ebay-recherches`). */}
           {sec==='achats'&&<Natif.Groupe titre={tr('achats.site.enRoute')} nu attrs={{ 'data-achats-site': 'ebay' }}><div className="vrm-ebay-achats-natif"><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayAchats key={'ac-'+ref} headers={enTeteSession} theme={C} compte={ref} sansTitre/>}</EbayActionCompte></div></Natif.Groupe>}

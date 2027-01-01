@@ -53,3 +53,9 @@ lignes d'avant la fin nettes. Pas su : la dernière offre lue sur l'appareil ; s
 
 ## Piège
 Un évènement lancé sur `window` appelle ses écouteurs dans l'ordre de pose, même avec `capture` (mesuré) : `garderFeuilles` se pose au chargement.
+
+## Suite : les bancs laissés rouges
+Défauts de l'app, corrigés : serveur muet ⇒ un abonné Pro lisait « fermé » (stats, fiche, compta, impayés eBay : `useSommesEtat`, trois états) ;
+« Publier un article » d'eBay ne se cliquait pas à l'ordinateur (les ronds du haut prenaient le clic autour d'eux) ; au téléphone, « Retour » rouvrait
+le formulaire eBay ; Premiers pas sautait sous le doigt ; le bandeau d'essai passait sous la cloche ; eBay pas relié : deux largeurs.
+Bancs périmés, réalignés avec une mutation : `ebay-tableau` N1 N3, `ebay-crm` C3, `espace-ebay` A et J8, `premiers-pas` D S9, `essentiel-extension` E4.

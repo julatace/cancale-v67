@@ -217,7 +217,7 @@ export default {
   "vr.g.annulerRemise": "Annulla il ritorno in magazzino",
   "vr.voirAnciens": {"one": "Vedi {n} vecchio", "other": "Vedi i {n} vecchi"},
   "vr.masquerAnciens": "Nascondi i vecchi",
-  "vr.note.livree": "consegnato secondo Vinted",
+  "vr.note.livree": "consegnato secondo {site}",
   "vr.note.nonReclamee": "non ritirato",
   "vr.note.sansNum": "non collegato a un N°",
   "vr.note.aNumeroter": "da numerare",

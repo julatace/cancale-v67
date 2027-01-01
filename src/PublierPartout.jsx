@@ -28,6 +28,9 @@ import { Glyphe as GlypheNatif } from './natif/icones.jsx';
 const eur = (n) => (n == null ? '—' : `${(Math.round(n * 100) / 100).toFixed(Number.isInteger(n) ? 0 : 2).replace('.', ',')} €`);
 const ETAT_CLE = { envoi: 'partout.etat.envoi', attente: 'partout.etat.attente', publie: 'partout.etat.publie', 'publie-relu': 'partout.etat.relu', 'a-finir': 'partout.etat.aFinir', refuse: 'partout.etat.refuse', 'pas-envoye': 'partout.etat.pasEnvoye' };
 
+// (1er janv. 2027) eBay : d'ici ne part qu'un brouillon — l'état le dit (« Brouillon eBay »), plus « à finir sur le site ».
+const ETAT_EBAY = { envoi: 'partout.etat.prepare', 'a-finir': 'partout.etat.brouillon' };
+
 // `presents` : les sites fermés où un de ces articles est DÉJÀ en ligne — leur écart de prix (lu par « Changer le prix ») reste réglable.
 function ReglagePrix({ reglage, onReglage, bloque, presents = [] }) {
   const sites = parmiProposes(SITES_PARTOUT, (s) => PRIX_REGLABLE[s] && (presents.includes(s) || !!(reglage && reglage[s] && reglage[s].mode !== 'egal')));
@@ -184,12 +187,12 @@ function CaseSite({ l, x, coche, onCoche, resultat, vu, enCours, seul, saisie, o
         <span className="vrm-pp-resume" data-pp-prix={ap.prix == null ? '' : String(ap.prix)}>{eur(ap.prix)}</span>
         {aff ? (
           <span className={'vrm-pp-etat is-' + aff} data-pp-etat={aff} role="status">
-            {tr(ETAT_CLE[aff] || 'partout.etat.envoi')}
+            {tr(x.site === 'ebay' && ETAT_EBAY[aff] ? ETAT_EBAY[aff] : ETAT_CLE[aff] || 'partout.etat.envoi')}
             {resultat && resultat.raison ? <small data-pp-etat-raison="">{resultat.raison}</small> : null}
           </span>
         ) : null}
       </div>
-      {x.raison !== 'deja' && x.raison !== 'hors' ? <CorrespondanceSite l={l} x={x} enCours={enCours} onRepondre={onRepondre} onChercherEbay={onChercherEbay} nomSite={NOM_PARTOUT[x.site]}/> : null}
+      {x.raison !== 'deja' && x.raison !== 'hors' ? <CorrespondanceSite l={l} x={x} enCours={enCours} onRepondre={onRepondre} onChercherEbay={onChercherEbay} catVerifier={!!((((saisie || {}).corr || {}).ebay || {}).categorie || {}).aVerifier} nomSite={NOM_PARTOUT[x.site]}/> : null}
       {raisonCase && !aff ? <p className={'vrm-pp-raison' + (x.raison && x.raison !== 'deja' ? ' is-geste' : '')} data-pp-raison-texte="">{raisonCase}</p> : null}
       {x.manques.length && x.raison !== 'deja' ? (
         <ul className="vrm-pp-manques" data-pp-manques={x.manques.length}>
@@ -297,6 +300,11 @@ export default function PublierPartout({ lignes: toutes, lecture = false, exclue
     finally { setEnCours(false); setFini(true); if (onRelire) onRelire(); }
   };
   const resume = resumePartout(res);
+  // (1er janv. 2027) Seul eBay se coche ici (20 nov.) et il n'y va qu'un BROUILLON : le bilan le compte comme tel, jamais « publié ».
+  const nRefus = resume.refuse + resume['pas-envoye'], nBrouillons = Object.values(res).filter((r) => r && r.brouillon).length;
+  const bilan = nBrouillons === resume.publie + resume['a-finir']
+    ? [nBrouillons ? tr('partout.bilan.brouillons', { n: nBrouillons }) : '', nRefus ? tr('partout.bilan.refuses', { n: nRefus }) : ''].filter(Boolean).join(' · ')
+    : tr('partout.bilan', { publies: resume.publie, aFinir: resume['a-finir'], refuses: nRefus });
   return createPortal(
     <div className="vrm-ao-voile" data-publier-partout={liste.length} data-pp-en-cours={enCours ? '1' : '0'} onClick={(e) => { if (e.target === e.currentTarget && !enCours) onFermer(); }}>
       {Retour ? <Retour key={rearme} fermer={fermer}/> : null}
@@ -349,8 +357,8 @@ export default function PublierPartout({ lignes: toutes, lecture = false, exclue
               <div className="vrm-pp-bilan" data-pp-bilan="" data-pp-publies={resume.publie} data-pp-a-finir={resume['a-finir']} data-pp-refuses={resume.refuse + resume['pas-envoye']}>
                 {/* (14 nov.) Le bilan + la suite ; rien de publié ⇒ la raison (du premier refus) et le geste. */}
                 {resume.publie + resume['a-finir'] > 0
-                  ? <AccApres geste="publier.partout" texte={tr('partout.bilan', { publies: resume.publie, aFinir: resume['a-finir'], refuses: resume.refuse + resume['pas-envoye'] })} onEnsuite={(suite) => { onFermer(); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: suite.lien })); } catch (_) {} }}/>
-                  : <AccEchec geste="publier.partout" erreur={(Object.values(res).find((r) => r && r.raison) || {}).raison || tr('partout.bilan', { publies: resume.publie, aFinir: resume['a-finir'], refuses: resume.refuse + resume['pas-envoye'] })}/>}
+                  ? <AccApres geste="publier.partout" texte={bilan} onEnsuite={(suite) => { onFermer(); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: suite.lien })); } catch (_) {} }}/>
+                  : <AccEchec geste="publier.partout" erreur={(Object.values(res).find((r) => r && r.raison) || {}).raison || bilan}/>}
               </div>
             ) : null}
             <BientotLigne/>

@@ -12,6 +12,7 @@
 //  · eBay : son API (brouillon `VRM-{N°}` puis mise en ligne), jamais par la file ; livraison gérée par eBay, payée par
 //    l'acheteur (§2.8 : jamais gratuite, jamais d'étiquette achetée par VRM).
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import { etatPourCategorie } from '../ebay/versEbay.js';   // (1er janv. 2027, v22-vers-ebay) un état que CETTE catégorie accepte, jamais meilleur que le vrai
 import { manquesDepot, ETATS_DEPOT } from '../depot/regles.js';
 
 export const SITES_DEUX = Object.freeze(['vinted', 'ebay']);
@@ -38,7 +39,7 @@ export function formDepuisFiche(fiche) {
     vinted: { titre: str(f.titre), categorie: str(f.categorie), catalogId: str(f.catalogId), marque: str(f.marque), taille: str(f.taille), etat: str(f.etat),
       couleur: str(coul[0]), colis: str(f.colis), description: String(f.description == null ? '' : f.description), prix },
     ebay: { titre: str(e.titre), prix: e.prix == null ? '' : String(e.prix).replace('.', ','), etat: str(e.etat),
-      categorie: e.categorie && /^\d{1,9}$/.test(str(e.categorie.id)) ? { id: str(e.categorie.id), nom: str((e.categorie.noms || [])[(e.categorie.noms || []).length - 1] || e.categorie.nom) } : null,
+      categorie: e.categorie && /^\d{1,9}$/.test(str(e.categorie.id)) ? { id: str(e.categorie.id), nom: str((e.categorie.noms || [])[(e.categorie.noms || []).length - 1] || e.categorie.nom), ...(str(e.categorie.chemin) ? { chemin: str(e.categorie.chemin) } : {}), ...(e.categorie.aVerifier ? { aVerifier: true } : {}) } : null,
       aspects: e.attributs && typeof e.attributs === 'object' ? { ...e.attributs } : {} },
   };
 }
@@ -52,7 +53,7 @@ export function ficheDepuisForm(F, ficheAvant = {}) {
   if (str(v.catalogId)) out.catalogId = str(v.catalogId);
   const pv = prixN(v.prix); if (pv != null) out.prix = pv;
   out.sites = { ...sitesAvant, ebay: { ...(sitesAvant.ebay || {}), titre: str(e.titre), prix: prixN(e.prix), etat: str(e.etat),
-    categorie: e.categorie && e.categorie.id ? { id: str(e.categorie.id), noms: [str(e.categorie.nom) || str(e.categorie.id)] } : null, attributs: { ...(e.aspects || {}) } } };
+    categorie: e.categorie && e.categorie.id ? { id: str(e.categorie.id), noms: [str(e.categorie.nom) || str(e.categorie.id)], ...(str(e.categorie.chemin) ? { chemin: str(e.categorie.chemin) } : {}), ...(e.categorie.aVerifier ? { aVerifier: true } : {}) } : null, attributs: { ...(e.aspects || {}) } } };
   return out;
 }
 
@@ -98,8 +99,7 @@ export function appliquerAussi(F, champ, vers, { champsEbay = null, conditions =
   }
   if (champ === 'etat') {
     if (vers === 'ebay') {
-      const id = etatEbayDeVinted(G.vinted.etat); if (!id) return { F: G, ok: false, raison: str(G.vinted.etat) ? 'sansEquivalent' : 'vide' };
-      if (Array.isArray(conditions) && conditions.length && !conditions.some((c) => str(c && c.id) === id)) return { F: G, ok: false, raison: 'pasDansCategorie' };
+      const id = (etatPourCategorie(G.vinted.etat, conditions) || {}).id || ''; if (!id) return { F: G, ok: false, raison: str(G.vinted.etat) ? 'sansEquivalent' : 'vide' };
       G.ebay.etat = id; return { F: G, ok: true, raison: '' };
     }
     const e = etatVintedDeEbay(G.ebay.etat); if (!e) return { F: G, ok: false, raison: str(G.ebay.etat) ? 'sansEquivalent' : 'vide' };
@@ -123,7 +123,7 @@ export function appliquerAussi(F, champ, vers, { champsEbay = null, conditions =
 // Rend [{ champ, etape }] — un champ nommé, et l'étape où il se remplit. eBay : « pas su » (attributs pas encore lus) n'est
 // jamais « prêt » : 'champs' manque.
 const ETAPE_DE = { photos: 'photos', titre: 'titre', description: 'titre', prix: 'prix' };
-export function manquesSite(site, F, { nPhotos = 0, champsEbay, grille = null } = {}) {
+export function manquesSite(site, F, { nPhotos = 0, champsEbay, etatsEbay = null, grille = null } = {}) {
   if (site === 'vinted') {
     const v = (F && F.vinted) || {};
     const m = manquesDepot({ ...v, couleurs: str(v.couleur) ? [str(v.couleur)] : [], prix: str(v.prix).replace(',', '.') }, nPhotos, 'publier', grille);
@@ -137,7 +137,8 @@ export function manquesSite(site, F, { nPhotos = 0, champsEbay, grille = null } 
   if (!t) out.push({ champ: 'titre', etape: 'titre' });
   else if (t.length > TITRE_MAX_EBAY) out.push({ champ: 'titreLong', etape: 'titre' });
   if (!e.categorie || !/^\d{1,9}$/.test(str(e.categorie.id))) out.push({ champ: 'categorieEbay', etape: 'specificites' });
-  if (!ETATS_EBAY.some((x) => x.id === str(e.etat))) out.push({ champ: 'etatEbay', etape: 'specificites' });
+  // (1er janv. 2027) Les états de SA catégorie quand eBay les a donnés (elles n'ont pas toutes les mêmes) ; sinon les trois généraux.
+  if (!(Array.isArray(etatsEbay) && etatsEbay.length ? etatsEbay : ETATS_EBAY).some((x) => str(x.id) === str(e.etat))) out.push({ champ: 'etatEbay', etape: 'specificites' });
   if (e.categorie && e.categorie.id) {
     if (champsEbay === null || champsEbay === undefined) out.push({ champ: 'champs', etape: 'specificites' });
     else for (const c of champsEbay) if (c && c.requis && !str((e.aspects || {})[c.nom])) out.push({ champ: 'aspect', nom: c.nom, etape: 'specificites' });

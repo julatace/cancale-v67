@@ -528,7 +528,7 @@ async function pasRelie(b, vp, sombre, nom) {
       const titres = [...document.querySelectorAll('h1')].filter((h) => vis(h) && tete && h.getBoundingClientRect().bottom <= tete.getBoundingClientRect().top + 1);
       const basTitre = titres.length ? Math.max(...titres.map((h) => h.getBoundingClientRect().bottom)) : null;
       const chaussures = [...(zone ? zone.querySelectorAll('svg path') : [])].filter((x) => /^M3 17\.5V12l3\.2/.test(x.getAttribute('d') || '')).length;
-      const blocs = bloc ? [...bloc.children].filter((x) => vis(x) && !x.matches('.vrm-ebe-titre-ordi') && x.getBoundingClientRect().height > 1).map((x) => Math.round(x.getBoundingClientRect().width)) : [];
+      const blocs = bloc ? [...bloc.children].filter((x) => vis(x) && !x.matches('.vrm-ebe-titre-ordi, .n-pourquoi, details') && x.getBoundingClientRect().height > 1).map((x) => Math.round(x.getBoundingClientRect().width)) : [];
       const min = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)').matches ? 36 : 44;   // 44 px au doigt ; à la souris, la cible du design (36)
       return { min, blocs, largeurBloc: blocs.length ? Math.max(...blocs) : 0, largeurPlein: r ? Math.round(r.width) : 0, ecart: basTitre == null || !tete ? null : Math.round(tete.getBoundingClientRect().top - basTitre), chaussures, coupees, points: zone ? zone.querySelectorAll('[data-ebe-apport]').length : 0, pleins: pleins.length, plein: !!plein, h: r ? Math.round(r.height) : 0, longs };
     });
@@ -545,7 +545,7 @@ async function pasRelie(b, vp, sombre, nom) {
       // « Comptes et sites » où il fallait encore toucher « Connecter ».
       const avantAuth = envois.filter((e) => e && e.action === 'authurl').length;
       await o.pg.click('[data-ebe-relier-plein]');
-      const ok = await o.pg.waitForFunction((n) => true, avantAuth, { timeout: 100 }).then(async () => { for (let k = 0; k < 30; k++) { if (envois.filter((e) => e && e.action === 'authurl').length === avantAuth + 1) return true; await o.pg.waitForTimeout(300); } return false; }, () => false);
+      const ok = await (async () => { for (let k = 0; k < 30; k++) { if (envois.filter((e) => e && e.action === 'authurl').length === avantAuth + 1) return true; await o.pg.waitForTimeout(300); } return false; })();   // (1er janv. 2027) attendait d'abord la page 100 ms au plus : une machine chargée rendait rouge sans rien juger
       if (!ok) await capt(o.pg, nom + '-pas-relie-apres-toucher');   // un banc rapporte : où le toucher a mené
       dit(ok, `P4 ${nom} : le toucher mène à la connexion eBay`, ok ? '' : await o.pg.evaluate(() => location.search + ' · ' + document.body.innerText.slice(0, 160).replace(/\s+/g, ' ')));
     } else dit(false, `P4 ${nom} : le toucher mène à la connexion eBay`, 'aucun plein');

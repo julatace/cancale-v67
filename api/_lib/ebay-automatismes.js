@@ -34,6 +34,7 @@
 // ⚠️ NON MESURÉ : aucun appel réel à eBay d'ici — les formes viennent de la documentation d'eBay (Trading, Negotiation)
 //    et des modules déjà en place (ebay-relance, ebay-offre, ebay-gestion), servies par un faux eBay au banc.
 // ════════════════════════════════════════════════════════════════════════════
+import { lireCategories, lireConditions } from './ebay-parametres.js';
 import { choixPrixEbay } from '../../src/ebay/prixMemeNet.js';   // (22 déc., ebay-plus-22dec) SON choix de prix eBay, lu par la publication automatique
 import { lireItemRelance, jugerRelance, xmlRelance, numDeSkuRelance, centimes, ID_ANNONCE_EBAY } from './ebay-relance.js';
 import { jugerOffre, offreEnCours, noterOffre } from './ebay-offre.js';
@@ -57,7 +58,7 @@ import { reglagesCompte, avecReglages, allumes, unAllume, regleBaissePour, regla
 import { ordreDuJour, creneauPassage } from './cron-lots.js';
 import { etapeVintedVersEbay, lectureVinted } from './ebay-vinted-auto.js';
 import { lireExpeditions } from '../../src/ebay/livraisonEbay.js';   // (11 déc.) ses règles d'expédition, lues   // (9 déc., lot vinted-vers-ebay) E8
-import { vveNormal, apercuStockVve, cleNumVve } from '../../src/ebay/vintedVersEbay.js';
+import { vveNormal, apercuStockVve, cleNumVve, questionsDites } from '../../src/ebay/vintedVersEbay.js';
 import { randomUUID } from 'node:crypto';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { avecAppelsEbay, bilanAppels } from './ebay-appels.js';   // (22 déc., ebay-poli) le passage du cron aussi : délai ET appels comptés par vendeur (ebay-appels.js)
@@ -148,14 +149,24 @@ export function clientEbay({ fetcher = (...a) => fetchAvecDelai(...a), token, ma
     if (id) arbre = id;
     return id;
   }
-  // La PREMIÈRE catégorie qu'eBay propose pour une recherche : { id, nom } | null (rien, ou pas su).
-  async function suggestion(q) {
+  // (1er janv. 2027, v22-vers-ebay) TOUTES les catégories qu'eBay propose pour une recherche, avec leur chemin :
+  // [{ id, nom, chemin }] · [] (eBay n'en a aucune : 204) · null (pas su). La règle qui choisit : src/ebay/versEbay.js.
+  async function suggestions(q) {
     const texte = String(q || '').trim().slice(0, 80);
     const id = texte ? await arbreId() : '';
     if (!id) return null;
     const r = await taxo(`category_tree/${id}/get_category_suggestions?q=${encodeURIComponent(texte)}`);
-    const c = r.ok && r.data && Array.isArray(r.data.categorySuggestions) && r.data.categorySuggestions[0] && r.data.categorySuggestions[0].category;
-    return c && /^\d{1,9}$/.test(String(c.categoryId || '')) ? { id: String(c.categoryId), nom: String(c.categoryName || '') } : null;
+    return r.status === 204 ? [] : r.ok ? lireCategories(r.data) : null;
+  }
+  // Les ÉTATS que cette catégorie accepte (Sell Metadata) : [{ id, label }] · [] (eBay n'en dit aucun) · null (pas su).
+  async function etats(categorie) {
+    if (!/^\d{1,9}$/.test(String(categorie || ''))) return null;
+    try {
+      const r = await fetcher(`${origine}/sell/metadata/v1/marketplace/${encodeURIComponent(marche.marketplace)}/get_item_condition_policies?filter=categoryIds:%7B${categorie}%7D`, { method: 'GET', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Accept-Language': marche.langue || 'fr-FR' }, signal: AbortSignal.timeout(DELAI_LECTURE_MS) });
+      if (!r.ok) return null;
+      const c = lireConditions(JSON.parse(await r.text()));
+      return c && Array.isArray(c.etats) ? c.etats : null;
+    } catch (_) { return null; }
   }
   // Les caractéristiques d'une catégorie (la forme brute d'eBay ; `lireAspects` la lit) : objet, ou null (pas su).
   async function aspects(categorie) {
@@ -169,7 +180,7 @@ export function clientEbay({ fetcher = (...a) => fetchAvecDelai(...a), token, ma
     const r = await televerserPhotoEbay({ image: Buffer.from(octets).toString('base64') }, { jeton: async () => ({ ok: true, token }), siteId: marche.siteId, api: origine, fetchImpl: fetcher });
     return r && r.body && r.body.ok ? { ok: true, url: r.body.url } : { ok: false };
   }
-  return { trading, nego, politiquesExpedition, suggestion, aspects, televerser };
+  return { trading, nego, politiquesExpedition, suggestions, etats, aspects, televerser };
 }
 
 // ── CE QU'eBAY REND ────────────────────────────────────────────────────────
@@ -846,7 +857,8 @@ export function creerAutomatismesEbay(d) {
   const clientDe = async (ctx) => { const at = await d.accessToken(ctx.owner, ctx.compte.suffixe || ''); return at && at.ok ? { client: clientEbay({ fetcher: d.fetcher, token: at.token, marche: d.marche() }) } : { ko: at || {} }; };
   const vue = (e, ref) => {
     const c = e.comptes[ref];
-    return { reglages: reglagesCompte(c && c.reglages), dernier: (c && c.dernier) || null, journal: e.journal.filter((x) => x.compte === ref).slice(0, 80) };
+    return { reglages: reglagesCompte(c && c.reglages), dernier: (c && c.dernier) || null, journal: e.journal.filter((x) => x.compte === ref).slice(0, 80),
+      questionsVinted: questionsDites(c && c.vve) };   // (1er janv. 2027) ce qui attend SA réponse
   };
 
   // LIRE : les réglages de CE compte, son journal, la fraîcheur du plancher, et ses annonces en ligne (avec leur N°

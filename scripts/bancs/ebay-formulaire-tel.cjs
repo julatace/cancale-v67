@@ -137,7 +137,9 @@ const mesurer = (pg) => pg.evaluate((F) => {
       dit(v['Marque'] === 'Paraboot', `${nom} · D. la marque de Vinted est écrite, même hors des 200 marques lues`, JSON.stringify(v));
       dit(v['Pointure EU'] === '43' && v['Département'] === 'Homme' && v['Couleur'] === 'Marron', `${nom} · D. pointure, département et couleur lus sur Vinted, sans « à vérifier »`, JSON.stringify(v));
       dit(/^Derby( \(à vérifier\))$/.test(v['Style'] || '') && v['Matière de la couche extérieure'] === 'Cuir (à vérifier)', `${nom} · D. ce qui vient du titre est dit « à vérifier » (style, matière)`, JSON.stringify(v));
-      dit(v['Type'] === '' && v['Pointure UK'] === '' && v['Vintage'] === '', `${nom} · D. ce qui n'est pas su reste vide`, JSON.stringify(v));
+      // (1er janv. 2027) « Type » : SA catégorie Vinted (« Chaussures habillées ») est mot pour mot dans la liste d'eBay ⇒ rempli ; le reste n'est pas su.
+      dit(v['Type'] === 'Chaussures habillées', `${nom} · D. le type est celui de SA catégorie Vinted, quand eBay a la même valeur`, JSON.stringify(v));
+      dit(v['Pointure UK'] === '' && v['Pointure US'] === '' && v['Modèle'] === '' && v['Vintage'] === '', `${nom} · D. ce qui n'est pas su reste vide`, JSON.stringify(v));
       const m = await mesurer(pg);
       dit(!m.emojis.length, `${nom} · A. aucun caractère dessiné en émoji sur iPhone`, m.emojis.join(' '));
       dit(!m.coupes.length, `${nom} · B. aucun texte coupé`, m.coupes.join(' · '));

@@ -630,6 +630,9 @@ function attendreFinJob(jobId, ms = ATTENTE_DEPOT_MS) {
   });
 }
 // ⟦← App.jsx #18⟧
+// (1er janv. 2027) Ce qu'il reste à faire d'un brouillon eBay, dans la langue — la même phrase dans la feuille et dans le suivi.
+const direBrouillon = (e) => (e && e.brouillon ? { ...e, raison: e.complet ? tr(e.deja ? 'partout.brouillon.deja' : 'partout.brouillon.pret')
+  : e.manque && e.manque.length ? tr('partout.brouillon.choisir', { liste: e.manque.join(', ') }) : tr('partout.brouillon.finir') } : e);
 function HotePublierPartout({ comptes, nums, numData, onFermer }) {
   const { paires, pret } = useEbayPaires(comptes);
   useExtVivante();
@@ -698,7 +701,7 @@ function HotePublierPartout({ comptes, nums, numData, onFermer }) {
       const p = parId.get(e.id); if (!p) return { accepte: false, code: 'absente', raison: 'annonce plus en ligne sur Vinted' };
       // (15 nov.) LA catégorie eBay qu'il a choisie (parmi celles qu'eBay propose) ; sans elle, aucune n'est devinée.
       const cat = e.corr && e.corr.valeurs && e.corr.valeurs.categorie ? e.corr.valeurs.categorie : null;
-      try { const m = await import('./Ebay.jsx'); return await m.preparerBrouillonPartout(p, { prix: e.apercu.prix, titre: e.apercu.titre, categorie: cat }); }
+      try { const m = await import('./Ebay.jsx'); return await m.preparerBrouillonPartout(p, { prix: e.apercu.prix, titre: e.apercu.titre, categorie: cat && ((((saisies[e.id] || {}).corr || {}).ebay || {}).categorie || {}).aVerifier ? { ...cat, aVerifier: true } : cat }); }
       catch (_) { return { accepte: false, code: 'charge', raison: 'l’écran eBay n’a pas pu se charger — réessaie' }; }
     },
   };
@@ -708,9 +711,11 @@ function HotePublierPartout({ comptes, nums, numData, onFermer }) {
   const lancer = async ({ coches, surEtat, surTotal }) => {
     const plan = planPartout(lignes || [], coches);
     if (typeof surTotal === 'function') surTotal(plan.length);
-    const sv = suiviPourPartout(await chargerSuivi(), plan, { uid: String(vendActuel() || '') });
+    const sv = suiviPourPartout(await chargerSuivi(), plan, { uid: String(vendActuel() || ''),
+      // (1er janv. 2027) Rien que des brouillons eBay ⇒ le suivi dit « Préparer tes brouillons eBay », sans étape « Dépôt sur le site ».
+      ...(plan.every((e) => e.site === 'ebay') ? { titre: tr('partout.suivi.titre'), etapes: [['envoi', tr('partout.etat.prepare')]] } : {}) });
     const res = await executerPartout({ plan, envoyer, attendre: (j) => attendreFinJob(j),
-      surEtat: (cle, e) => { surEtat(cle, e); if (sv) sv.surEtat(cle, e); }, doitSArreter: sv ? sv.doitSArreter : undefined });
+      surEtat: (cle, e0) => { const e = direBrouillon(e0); surEtat(cle, e); if (sv) sv.surEtat(cle, e); }, doitSArreter: sv ? sv.doitSArreter : undefined });
     if (sv) sv.terminer();
     return res;
   };
@@ -727,7 +732,7 @@ function HotePublierPartout({ comptes, nums, numData, onFermer }) {
     onRepondre={(id, site, champ, val) => {
       setSaisies((x) => { const a = x[id] || {}; const c = a.corr || {}; return { ...x, [id]: { ...a, corr: { ...c, [site]: { ...(c[site] || {}), [champ]: val } } } }; });
       const p = parId.get(String(id));
-      if (p && champ !== 'marque' && p.catalogId != null && p.catalogId !== '' && isCloudReady()) {
+      if (p && champ !== 'marque' && !(val && val.aVerifier) && p.catalogId != null && p.catalogId !== '' && isCloudReady()) {
         const n = retenirCorrespondance(load(CLE_CORRESPONDANCES, null), p.catalogId, site, champ, val);
         save(CLE_CORRESPONDANCES, n); setMemoire(n);
       }

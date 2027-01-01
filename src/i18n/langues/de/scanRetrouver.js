@@ -49,6 +49,7 @@ export default {
   "scan.r.etat.aExpedier": "Zu versenden · Etikett noch nicht da",
   "scan.r.etat.aExpedierPret": "Zu versenden · Etikett bereit",
   "scan.r.etat.colisFait": "Gepackt · wartet auf den Versanddienst",
+  "scan.r.etat.ventePasLue": "Verkauf auf Vinted noch nicht gelesen",
   "scan.r.etat.aRetirer": "Abzuholen",
   "scan.r.etat.retire": "Abgeholt",
   "scan.r.etat.limite": "Bis {date}",

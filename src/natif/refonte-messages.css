@@ -346,7 +346,7 @@
 
   /* Retours et litiges, tâches, évaluations : chaque partie dans son cadre. */
   .vrm-main .vrm-ebay-atraiter-tete { margin: 0 0 12px !important; }
-  .vrm-main .vrm-ebay-panneau > section { padding: 0 !important; margin: 0 !important; }
+  .vrm-main .vrm-ebay-panneau > section:not([data-ebay-remises]) { padding: 0 !important; margin: 0 !important; }
   .vrm-main .vrm-ebay-panneau > section > .n-groupe { margin-inline: 0 !important; }
   .vrm-main :is(.vrm-ebay-panneau > .vrm-ebay-tasks, .vrm-ebay-panneau > .vrm-ebay-evaluations) { display: flow-root !important; padding: 0 16px 16px !important; margin: 0 0 16px !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; background: transparent !important; }
   .vrm-main .vrm-ebay-panneau :is(.vrm-ebay-tasks, .vrm-ebay-evaluations) h3 { font: 600 14px/20px var(--n-police) !important; color: var(--ro-t) !important; }

@@ -219,7 +219,9 @@ const verifier = async (pg, nom, attenduLampe) => {
   }
   dit(d.length > 0 && ecran.some((z) => egal(z, f)), `${nom} P3 : la fenêtre à l’écran = la zone que le lecteur découpe (±3 px)`, JSON.stringify({ fenetre: f, zones: ecran.slice(0, 4).map((z) => Object.fromEntries(Object.entries(z).map(([a, b]) => [a, Math.round(b)]))) }));
   // Et aucune zone découpée ne déborde de ce qu'il voit (ce qu'on lit est à l'écran).
-  dit(ecran.length > 0 && ecran.every((z) => z.l >= -3 && z.t >= -3 && z.l + z.w <= m.vw + 3 && z.t + z.h <= m.vh + 3), `${nom} P3b : rien n’est lu hors de l’écran`, JSON.stringify(ecran.slice(0, 4)));
+  dit(ecran.length > 0 && ecran.every((z) => (z.l >= -3 && z.t >= -3 && z.l + z.w <= m.vw + 3 && z.t + z.h <= m.vh + 3)
+    // (1er janv. 2027) sauf la bande de la fenêtre, sur toute la largeur de l'image : un long code-barres qui la traverse et dépasse de l'écran.
+    || (Math.abs(z.t - f.t) <= 3 && Math.abs(z.h - f.h) <= 3)), `${nom} P3b : rien n’est lu hors de l’écran, sauf ce qui traverse la fenêtre`, JSON.stringify(ecran.slice(0, 4)));
   dit(!m.dessus.length && !m.etrangers.length, `${nom} P4 : aucun logo, image ni titre au-dessus de la caméra`, JSON.stringify({ dessus: m.dessus, etrangers: m.etrangers }));
   dit(m.mots.length <= 6, `${nom} P5 : mots visibles ≤ 6`, `${m.mots.length} : ${m.mots.join(' ')}`);
   dit(m.boutons.length > 0 && m.boutons.every((x) => x.w >= 44 && x.h >= 44), `${nom} P6 : chaque bouton ≥ 44 px`, JSON.stringify(m.boutons.filter((x) => x.w < 44 || x.h < 44)));

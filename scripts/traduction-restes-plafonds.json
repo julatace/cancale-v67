@@ -103,6 +103,8 @@
   "src/conversationsRetirees.js": 1,
   "src/copieAnnonces.js": 6,
   "src/corbeille.js": 2,
+  "src/ebay/arbreVinted.js": 1,
+  "src/ebay/versEbay.js": 3,
   "src/correspondances.js": 19,
   "src/coutPlateformes.js": 2,
   "src/coutReel.js": 1,

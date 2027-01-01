@@ -285,6 +285,9 @@ export function retenusAffiches(montees, tab) {
   for (const m of montees || []) {
     if (!m || vus.has(m.nom) || !vueSynchronisee(m.nom) || !ecransDeVue(m.nom).includes(tab)) continue;
     if (memeValeur(m.valeur, m.initial)) continue;
+    // (1er janv. 2027) « Tout » ne cache rien : ce n'est pas un filtre à rappeler (Achats ouvert par un lien `vue=achats` disait
+    // « Affiché avec Filtre : Tout · Effacer »).
+    if (/-filtre$/.test(m.nom) && m.valeur === 'all') continue;
     if (estRecherche(m.nom) && !(typeof m.valeur === 'string' && m.valeur.trim())) continue;
     // (12 nov., finitions) Un choix fait ICI, à l'instant (un toucher, un lien du menu), se voit déjà à
     // l'écran (la pastille choisie) : le redire dans le bandeau le dirait deux fois. Le bandeau parle de

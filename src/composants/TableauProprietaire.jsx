@@ -161,7 +161,7 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
       )}
       {/* (22 déc.) Pilotage et Technique et statistiques, joignables d'ici (deux rubriques voisines de Paramètres). */}
       {ouvrirReglage ? (
-        <nav aria-label={tr('vig.aller')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }} data-adm-aller="">
+        <nav aria-label={tr('vig.aller')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '12px 0 16px' }} data-adm-aller="">
           {[['pilotage-usage', 'reglages.pilotageUsage.lib'], ['admin-technique', 'reglages.technique.lib']].map(([id, cle]) => (
             <button key={id} type="button" className="sb-touche" data-adm-aller-vers={id} onClick={() => ouvrirReglage(id)} style={{ minHeight: 44 }}>{tr(cle)}</button>
           ))}

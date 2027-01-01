@@ -462,6 +462,7 @@ import ecran_ext_accueil from './es/extAccueil.js';
 import ecran_ebay_plus_22 from './es/ebayPlus22.js';
 import ecran_ebay_controle from './es/ebayControle.js';   // (28 déc., v18-ebay2) le contrôle eBay
 import ecran_publier_deux from './es/publierDeux.js';   // (23 déc., publier-deux-sites)
+import ecran_vers_ebay from './es/versEbay.js';   // (1er janv. 2027, v22-vers-ebay)
 import ecran_fiche_ebay_23 from './es/ficheEbay23.js';   // (23 déc., fiche eBay)
 import ecran_ebay_finitions2 from './es/ebayFinitions2.js';   // (24 déc., ebay-finitions2) offres, premier article, première connexion, textes
 import ecran_ebay_finitions3 from './es/ebayFinitions3.js';   // (24 déc., ebay-finitions3) prix mini du premier article, remise en vente à un autre prix
@@ -1370,11 +1371,20 @@ export default {
   "partout.etat.refuse": "Rechazado",
   "partout.etat.pasEnvoye": "No enviado",
   "partout.bilan": "{publies} publicado(s) · {aFinir} para terminar en el sitio · {refuses} rechazado(s)",
+  "partout.etat.prepare": "Preparando…",
+  "partout.etat.brouillon": "Borrador de eBay",
+  "partout.brouillon.pret": "listo: publícalo desde tus borradores de eBay",
+  "partout.brouillon.choisir": "por completar: {liste}",
+  "partout.brouillon.finir": "por completar en tus borradores de eBay",
+  "partout.brouillon.deja": "ya está en tus borradores de eBay",
+  "partout.bilan.brouillons": {"one": "{n} borrador de eBay preparado", "other": "{n} borradores de eBay preparados"},
+  "partout.bilan.refuses": {"one": "{n} rechazado", "other": "{n} rechazados"},
+  "partout.suivi.titre": "Preparar tus borradores de eBay",
   "partout.garde": "Un sitio tras otro, por sus vías habituales: cuenta conectada en la pestaña, 50 acciones por hora, un anuncio a la vez. eBay: un borrador, publicado desde tus borradores; el comprador paga el envío.",
   "partout.garde@unSite": "Un anuncio a la vez. {seul}: un borrador, publicado desde tus borradores; el comprador paga el envío.",
-  "partout.enCours": "Enviando…",
-  "partout.lancer": {"one": "Publicar · {n} casilla en {sites} sitio", "other": "Publicar · {n} casillas en {sites} sitio(s)"},
-  "partout.lancer@unSite": {"one": "Publicar {n} artículo en {seul}", "other": "Publicar {n} artículos en {seul}"},
+  "partout.enCours": "Preparando…",
+  "partout.lancer": {"one": "Preparar {n} borrador de eBay", "other": "Preparar {n} borradores de eBay"},
+  "partout.lancer@unSite": {"one": "Preparar {n} borrador de {seul}", "other": "Preparar {n} borradores de {seul}"},
   "partout.rienCoche": "Marca al menos un sitio",
   "partout.rienCoche@unSite": "Marca al menos una casilla",
   "partout.entree": "Publicar en todas partes",
@@ -3103,6 +3113,7 @@ export default {
   ...ecran_ebay_finitions2,
   ...ecran_ebay_finitions3,
   ...ecran_publier_deux,
+  ...ecran_vers_ebay,
   ...ecran_ebay_controle,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,

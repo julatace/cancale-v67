@@ -523,6 +523,7 @@ import { ordreDesGroupes, ordonnerLot } from "../lotTransporteurs.js";
 import { trouverParScan, candidatsRetrait, lireCodeColis } from "../scanColis.js";
 import { suiteAchatScan, numerosDeLAchat, numerosVendus } from '../scanAchatSuite.js';
 import { chercherCodeDansEtiquettes } from "../etiquettesScan.js";
+import { lireCodesRanges, rangerCodes, ventesDuCode, aIndexer, codesGardables } from "../codesEtiquettes.js";   // (1er janv. 2027) les codes de chaque bordereau, gardés après le retrait du PDF
 // ⟦← App.jsx #66⟧
 import { entreeEnvoiQr, CLE_ENVOIS_QR, classerEnvoi } from "../envoiDepot.js";   // (9 déc., envois sans impression)
 import { ligneLotAutre, cochesParDefaut, selectionImprimable, texteSansBordereau, resumeLot, nombreAImprimer, libelleImprimer, texteExclus, limiteLigneLot } from "../lotSelection.js";
@@ -4699,6 +4700,7 @@ const DEMANDE_RELIER = { d: null, at: 0 };
 // lecteur sans IA du serveur (api/_lib/texte-pdf.js, chargé à la demande), gardé en mémoire pour la séance.
 // `null` = pas su (lecture ratée, PDF illisible) ; jamais rangé nulle part (il porte une adresse).
 const TEXTES_ETIQUETTES = new Map();
+let _codesIndexEnCours = false;   // (1er janv. 2027) une seule lecture des codes de bordereaux à la fois, toutes instances confondues
 async function texteEtiquetteScan(capteRow, mailRow, { codes: avecCodes = false } = {}) {
   const k = `${capteRow || ''}|${mailRow || ''}|${avecCodes ? 'c' : ''}`;
   if (TEXTES_ETIQUETTES.has(k)) return TEXTES_ETIQUETTES.get(k);
@@ -24113,11 +24115,33 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     return { sorte: 'vente', site: 'vinted', cle: 'v:' + tx, suivis: [...new Set([b && b.suivi, b && b.suiviPdf, sEt].filter(Boolean))], titre: titreLotDe(o) || o.title || '', num: numeroVente(o, b), photo: orderPhoto(o) || null,
       taille: titreLotDe(o) ? '' : (e.taille ? String(e.taille) : '') || String(o.size_title || o.size || ''), compte: o && o._acc && typeof o._acc === 'object' ? accName(o._acc) : '', etat, aFaire, lien: `?tab=ventes&site=vinted&cible=vente&tx=${encodeURIComponent(tx)}` };
   };
+  // (1er janv. 2027, lot v22-scan) Un bordereau reçu par e-mail dont la VENTE n'est pas encore lue chez Vinted : le scan le
+  // reconnaît quand même, par SON n° (celui de l'e-mail ou de l'étiquette). Le titre est celui de l'e-mail ; ni photo ni N° devinés (§5).
+  const enregBordSeul = (tx, b) => ({ sorte: 'vente', site: 'vinted', cle: 'v:' + tx, suivis: [...new Set([b.suivi, b.suiviPdf].filter(Boolean))], titre: b.modele || b.article || '', num: '', photo: null,
+    taille: b.taille ? String(b.taille) : '', compte: '', etat: tr('scan.r.etat.ventePasLue'), aFaire: false, lien: `?tab=ventes&site=vinted&cible=vente&tx=${encodeURIComponent(tx)}` });
+  // Les codes-barres de chaque bordereau, gardés (src/codesEtiquettes.js) : undefined = pas encore lu · null = pas su.
+  const codesRanges = React.useRef(undefined);
+  const baseCodes = () => ({ base: SUPABASE_URL, entetes: (x) => sbAuth(x), filtre: AUTH.user && AUTH.user.id ? `&owner=eq.${encodeURIComponent(AUTH.user.id)}` : '', estampille: withOwner });
+  const lireCodes = async () => { if (codesRanges.current === undefined || codesRanges.current === null) codesRanges.current = await lireCodesRanges(baseCodes()); return codesRanges.current; };
+  const candidatsEtiquettes = () => {
+    const parTx = new Map((Array.isArray(sales.items) ? sales.items : []).filter((o) => o && o.transaction_id != null).map((o) => [String(o.transaction_id), o]));
+    return [...new Set([...Object.keys(bordsParTxn), ...Object.keys(labelsCaptes || {})])].map((tx) => {
+      const b = bordsParTxn[tx], capte = labelsCaptes[tx], o = parTx.get(tx) || null;
+      return { tx, o, pdfMail: b && b.hasPdf ? b._row : null, pdfCapte: capte && capte.row ? capte.row : null, aFaire: !!(o && aExpedier(o) && !isShipDone(o)), t: Date.parse((b && b.receivedAt) || (capte && capte.capturedAt) || (o && o.date) || '') || 0 };
+    });
+  };
   // Les étiquettes candidates : d'abord les ventes à expédier, puis les plus récentes (21 jours) ; une étiquette
   // = le PDF capté par l'extension (`harvest_{uid}_label_{tx}`) ou celui de l'e-mail (`email_bord_{tx}`).
   // Le texte de chaque étiquette lue est gardé en mémoire pour la séance (par ligne) : un second scan ne relit rien.
   const chercherVenteParEtiquette = async (code, opts = {}) => {
     const ventes = Array.isArray(sales.items) ? sales.items : [];
+    const optsCode = { brut: opts && opts.brut, suivi: opts && opts.suivi, extraire: lireCodeColis };
+    // (1er janv. 2027) D'abord les codes GARDÉS : toutes les ventes, même parties, même PDF retiré — une lecture, aucune image.
+    const gardes = ventesDuCode(await lireCodes(), code, optsCode);
+    if (gardes.length) {
+      const L = gardes.map((tx) => { const o = ventes.find((x) => x && String(x.transaction_id) === tx); return o ? enregVenteScan(o) : bordsParTxn[tx] ? enregBordSeul(tx, bordsParTxn[tx]) : null; }).filter(Boolean);
+      if (L.length) return { etat: L.length > 1 ? 'plusieurs' : 'un', enregistrements: L, pasLus: 0 };
+    }
     const recent = Date.now() - 21 * 864e5;
     const cands = [];
     for (const o of ventes) {
@@ -24131,7 +24155,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       cands.push({ o, tx, pdfMail, pdfCapte, aFaire, t: Number.isFinite(t) ? t : 0 });
     }
     cands.sort((a, b) => (b.aFaire - a.aFaire) || (b.t - a.t));
-    const r = await chercherCodeDansEtiquettes(code, cands, (c) => texteEtiquetteScan(c.pdfCapte, c.pdfMail, { codes: c.aFaire }), { brut: opts && opts.brut, suivi: opts && opts.suivi, extraire: lireCodeColis });
+    const r = await chercherCodeDansEtiquettes(code, cands, (c) => texteEtiquetteScan(c.pdfCapte, c.pdfMail, { codes: true }), optsCode);
     return { etat: r.etat, enregistrements: r.trouves.map((c) => enregVenteScan(c.o)), pasLus: r.pasLus };
   };
   const sourceRetrouver = React.useRef(null);
@@ -24189,6 +24213,11 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         if (!x.suivis.length) continue;
         E.push(x);
       }
+      // (1er janv. 2027) Les bordereaux dont la vente n'est pas encore lue.
+      if (ventesLues && bordsLus) {
+        const lues = new Set(sales.items.filter((o) => o && o.transaction_id != null).map((o) => String(o.transaction_id)));
+        for (const [tx, b] of Object.entries(bordsParTxn)) { if (lues.has(tx)) continue; const x = enregBordSeul(tx, b); if (x.suivis.length) E.push(x); }
+      }
       // Vestiaire (ventes) : son n° de suivi lu.
       for (const c of colisScannables()) {
         if (c.site !== 'vestiaire' || !c.v || !c.suivis.length) continue;
@@ -24241,6 +24270,38 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       // étiquettes de SES ventes (src/etiquettesScan.js) — une identité exacte, l'étiquette de CETTE transaction.
       chercher: ventesLues ? (code, opts) => chercherVenteParEtiquette(code, opts) : null };
   };
+  // (1er janv. 2027, lot v22-scan) AU REPOS, quelques bordereaux par passage : leurs codes sont lus et gardés tant que le PDF existe.
+  // Une instance seule, app visible et en ligne ; un PDF illisible n'est pas noté (relu une autre fois), un PDF sans code l'est.
+  const indexerCodes = React.useRef(null);
+  indexerCodes.current = async () => {
+    if (!CLOISONNE && !(AUTH.user && AUTH.user.id)) return 0;
+    const ix = await lireCodes(); if (!ix) return 0;
+    const lot = aIndexer(candidatsEtiquettes(), ix); if (!lot.length) return 0;
+    const neufs = {};
+    for (const c of lot) {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') break;
+      const l = await texteEtiquetteScan(c.pdfCapte, c.pdfMail, { codes: true });
+      if (l === '') neufs[c.tx] = [];   // lu, plus de PDF (retiré) : noté une fois, jamais redemandé
+      else if (l && Array.isArray(l.codes)) neufs[c.tx] = codesGardables(l.codes);
+    }
+    if (!Object.keys(neufs).length) return 0;
+    const r = await rangerCodes(baseCodes(), neufs);
+    if (r && r.ok && r.data && r.data.c) codesRanges.current = r.data.c;
+    return r && r.ok ? Object.keys(neufs).length : 0;
+  };
+  const codesAIndexer = only === 'bordereaux' && emailBords !== null && Array.isArray(sales.items);
+  useEffect(() => {
+    if (!codesAIndexer) return undefined;
+    let vivant2 = true, t = null;
+    const passer = async () => {
+      if (!vivant2) return;
+      let n = 0;
+      if (!_codesIndexEnCours && document.visibilityState !== 'hidden' && navigator.onLine !== false) { _codesIndexEnCours = true; try { n = await indexerCodes.current(); } catch (_) { n = 0; } finally { _codesIndexEnCours = false; } }
+      if (vivant2) t = setTimeout(passer, n ? 20000 : 300000);
+    };
+    t = setTimeout(passer, 25000);
+    return () => { vivant2 = false; clearTimeout(t); };
+  }, [codesAIndexer]);
   useEffect(() => {
     if (only !== 'bordereaux') return undefined;
     return enregistrerSourceColis('comptabilite:' + (colisDans || 'colis'), () => sourceRetrouver.current());
@@ -25902,7 +25963,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       const menu = [site(l), l.recu ? { cle: 'pas-recu', libelle: tr('vr.g.pasRecu'), onClick: () => basculerRetourRecu(l.cle) } : null, { cle: 'ignorer', libelle: tr('vr.g.ignorer'), onClick: () => masquerRetour(l.cle) }].filter(Boolean);
       const pt = sv && sv.point ? sv.point : null;
       const sous = [phraseSuivi(sv, l), pt && pt.code ? tr('vr.suivi.code', { code: pt.code }) : '', pseudoAcheteur(l.vente), compte(l), pt && pt.nom ? pt.nom : '',
-        l.livreeSelonVinted && !l.recu && !(sv && sv.suivi) ? tr('vr.note.livree') : '', l.origine === 'non-reclamee' ? tr('vr.note.nonReclamee') : '', !l.num ? tr('vr.note.sansNum') : ''].filter(Boolean).join(' · ');
+        l.livreeSelonVinted && !l.recu && !(sv && sv.suivi) ? tr('vr.note.livree', { site: l.plateforme === 'ebay' ? 'eBay' : 'Vinted' }) : '', l.origine === 'non-reclamee' ? tr('vr.note.nonReclamee') : '', !l.num ? tr('vr.note.sansNum') : ''].filter(Boolean).join(' · ');
       out.push({ cle: l.cle, tx: l.plateforme === 'ebay' ? '' : String(l.tx || ''), site: l.plateforme || 'vinted', compte: typeof l.compte === 'string' ? l.compte : '', compteCle: l.compte && l.compte.vinted_user_id != null ? 'vinted:' + String(l.compte.vinted_user_id) : '', num: l.num || '', titre: l.titre || '', photo: l.vente ? (orderPhoto(l.vente) || '') : '', sous, etape, ancien: !!l.ancien, action, menu,
         suivi: sv && l.plateforme === 'vinted' ? { etapes: sv.etapes, suivi: sv.suivi, transporteur: sv.transporteur, point: pt, lien: sv.suivi ? trackUrl(carrierKey(sv.transporteur || '') || '', sv.suivi) : '' } : null,
         attrs: { 'data-retour': l.cle, 'data-retour-etape': l.etape, 'data-retour-num': l.num || '', 'data-retour-plateforme': l.plateforme,
@@ -29423,6 +29484,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
             } catch (_) { return { etat: 'passu', lignes: [] }; }
           };
           return (<>
+            {/* (1er janv. 2027) « Ta première vente eBay ! » : la bande flottante (portail sur <body>, rien ne bouge dans l'écran). Elle n'était
+                rendue que par l'ancien dessin, plus bas, que plus personne ne voit. */}
+            {!baseKO ? <CarteFeteEbay onNav={onNav}/> : null}
             {/* (20 nov.) LE sélecteur de plateforme en tête d'Aujourd'hui : les chiffres suivent le site choisi. */}
             <AujourdhuiAvecChiffresV2 liveStats={liveStats} onNav={onNav} titre={tr('nav.journee.court')} Photo={PhotoVinted} Icon={Icon} aide={<AideEcran cle="journee"/>}
               bas={!baseKO ? <><QuestionAvisApp/><CarteParrainageApp onNav={onNav} masquable/></> : null}
