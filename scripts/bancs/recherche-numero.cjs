@@ -269,8 +269,8 @@ async function chercher(pg, q) {
         await pg.waitForTimeout(600);
         dit(!(await pg.$('.vrm-global-search')), 'H : toucher la vente eBay ferme la recherche');
         // (1er janv. 2027) l'adresse ne porte plus l'onglet : l'écran ouvert s'appelle « Commandes » (eBay ; « Ventes » chez Vinted) et montre la commande du N° touché.
-        const lu = () => pg.evaluate(() => { const t = document.body.innerText; return { titre: /^Commandes$/m.test(t), n70: /N° ?\s*70\b/.test(t), t: t.slice(0, 4000) }; });
-        await pg.waitForFunction(() => { const t = document.body.innerText; return /^Commandes$/m.test(t) && /N° ?\s*70\b/.test(t); }, null, { timeout: 15000 }).catch(() => {});
+        const lu = () => pg.evaluate(() => { const t = document.body.innerText; return { titre: /^Commandes$/m.test(t), n70: /^\s*(N° ?)?\s*70\s*$/m.test(t), t: t.slice(0, 4000) }; });
+        await pg.waitForFunction(() => { const t = document.body.innerText; return /^Commandes$/m.test(t) && /^\s*(N° ?)?\s*70\s*$/m.test(t); }, null, { timeout: 15000 }).catch(() => {});
         const ec = await lu();
         dit(ec.titre && ec.n70 && !/n['’]a pas pu s['’]afficher|Cannot access|is not defined/.test(ec.t), 'H : et ouvre les commandes eBay, sur celle du N°70', JSON.stringify([ec.titre, ec.n70]));
         await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(2500);
