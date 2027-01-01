@@ -365,6 +365,7 @@ async function partieDemo(nav, W) {
   const base = nouvelleBase();
   const { ctx, pg, journal } = await ouvrir(nav, { W, base });
   await pg.goto(ORIGINE + '/?tab=journee', { waitUntil: 'domcontentloaded' });
+  await passerBienvenueRobot(pg, dit, etq);
   const ok = await pg.waitForSelector('[data-dm-exemple]', { timeout: 30000 }).then(() => true).catch(() => false);
   dit(ok, `${etq} le sommaire propose l'exemple`);
   if (!ok) { await ctx.close(); return; }
