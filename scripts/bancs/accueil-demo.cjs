@@ -15,7 +15,7 @@ require('./_porte-banc.cjs');
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const RACINE = path.join(__dirname, '..', '..');
-const DIST = path.join(RACINE, 'dist');
+const DIST = process.env.BANC_DIST || path.join(RACINE, 'dist');
 const SORTIE = path.join(__dirname, 'captures', 'accueil-demo');
 const PORT = Number(process.env.PORT) || 4531;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };

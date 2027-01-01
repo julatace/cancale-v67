@@ -129,7 +129,8 @@ async function scenarioC(nav, W, sombre, suffixe) { await unGuide({ nav, W, somb
 async function scenarioD(nav, W, sombre, suffixe) {
   // « Revoir les guides » : tout vu ⇒ Paramètres ⇒ le guide du bordereau revient, une fois.
   const base = baseSauf([]);
-  const o = await ouvrir(nav, { W, sombre, base, tab: 'settings', chemin: '/?tab=settings&reglage=guides-revoir' });
+  const o = await ouvrir(nav, { W, sombre, base, tab: 'settings', chemin: '/?tab=settings' });
+  for (const s of ['[data-categorie-ouvrir="aide"]', '[data-sous-ouvrir="aide-revoir"]']) await o.pg.click(s, { timeout: 15000 }).catch(() => {});
   const r = await attendre(o.pg, () => o.pg.$('[data-reglage-guides-revoir]'), 20000);
   dit(r, `D1 ${suffixe} « Revoir les guides » est dans Paramètres → Aide`);
   if (r) {
@@ -172,10 +173,13 @@ async function scenarioF(nav, W, sombre, suffixe) {
   base.lignes = base.lignes.filter((l) => !/^email_(bord|track)_/.test(l.id));
   for (const [tab, geste, nom] of [['annonces', 'publier', 'F1'], ['ventes', 'annonces', 'F2']]) {
     const o = await ouvrir(nav, { W, sombre, base, tab });
-    const ok = await attendre(o.pg, () => o.pg.evaluate((g) => { const b = [...document.querySelectorAll(`[data-vide-geste="${g}"]`)].find((x) => x.getBoundingClientRect().height > 0); if (!b) return false; const v = b.closest('.n-vide'); return !!(v && v.querySelector('.n-vide-phrase') && v.querySelector('.n-vide-phrase').textContent.trim()); }, geste), 25000);
+    const ok = await attendre(o.pg, () => o.pg.evaluate((g) => { const b = [...document.querySelectorAll(`[data-vide-geste="${g}"]`)].find((x) => x.getBoundingClientRect().height > 0);
+      // À l'ordinateur, Annonces porte déjà « Créer une nouvelle annonce » dans sa barre : pas de doublon dans le vide.
+      if (!b && g === 'publier' && innerWidth > 1180) { const c = [...document.querySelectorAll('.vrm-main button')].find((x) => x.getBoundingClientRect().height > 0 && x.textContent.trim() === 'Créer une nouvelle annonce'); return !!c && [...document.querySelectorAll('.n-vide-phrase')].some((x) => x.getBoundingClientRect().height > 0 && x.textContent.trim()); }
+      if (!b) return false; const v = b.closest('.n-vide'); return !!(v && v.querySelector('.n-vide-phrase') && v.querySelector('.n-vide-phrase').textContent.trim()); }, geste), 25000);
     dit(ok, `${nom} ${suffixe} ${tab} vide : une ligne + un bouton (${geste})`);
-    if (ok) { await o.pg.evaluate((g) => document.querySelector(`[data-vide-geste="${g}"]`).scrollIntoView({ block: 'center' }), geste); await capture(o.pg, `F-${tab}-vide-${suffixe}`); }
-    const h = ok ? await o.pg.evaluate((g) => document.querySelector(`[data-vide-geste="${g}"]`).getBoundingClientRect().height, geste) : 0;
+    if (ok) { await o.pg.evaluate((g) => { const x = document.querySelector(`[data-vide-geste="${g}"]`); if (x) x.scrollIntoView({ block: 'center' }); }, geste); await capture(o.pg, `F-${tab}-vide-${suffixe}`); }
+    const h = ok && W < 600 ? await o.pg.evaluate((g) => document.querySelector(`[data-vide-geste="${g}"]`).getBoundingClientRect().height, geste) : 0;
     if (ok && W < 600) dit(h >= 43.5, `${nom}b ${suffixe} le bouton fait 44 px au doigt`, h);
     dit(!o.journal.erreurs.length, `${nom}c ${suffixe} aucune erreur JS`, o.journal.erreurs);
     await o.ctx.close();

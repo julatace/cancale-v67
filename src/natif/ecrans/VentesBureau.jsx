@@ -19,6 +19,7 @@ import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { celluleAchat } from './celluleAchat.jsx';
 import { PileLot, ArticlesLotLigne } from '../ArticlesLot.jsx';   // (29 déc., vente-lot)
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';
+import { allerOnglet } from '../../guides/premiereFois.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { NoteAnnuleesParToi } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule) « 1 vente annulée par toi »
 import NoteVentesPasRelues from '../../ventes/NoteVentesPasRelues.jsx';   // (11 déc., urgence ventes)
@@ -198,7 +199,9 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
         pied={surEnvoyer && E.bordsPasSu ? tr('vt.bordsPasSu') : ''} grille={false}
         /* ⚠️ (29 déc., Julien : « quand j'appuie sur les ventes eBay ça me ramène sur Vinted ») eBay · Commandes vide : SON vide et SON geste. */
         vide={ebayIci(m) ? tr('ebm.ventes.aucunePourLInstant') : tr(surEnvoyer ? 'v2v.vide.envoyer' : 'v2v.vide.route')}
-        actionVide={ebayIci(m) ? <Bouton variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' })); } catch (_) {} }} attrs={{ 'data-vide-geste': 'annonces-ebay' }}>{tr('ebm.ventes.voirAnnoncesEbay')}</Bouton> : null} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
+        actionVide={ebayIci(m) ? <Bouton variante="teinte" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=annonces' })); } catch (_) {} }} attrs={{ 'data-vide-geste': 'annonces-ebay' }}>{tr('ebm.ventes.voirAnnoncesEbay')}</Bouton>
+          /* (1er janv.) Vinted aussi, comme au téléphone : un écran vide mène au geste. */
+          : <Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
         actionPasSu={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}
         enfants={<>{surEnvoyer ? fp.caches : null}{retours}{surEnvoyer ? apresListe : null}</>} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-liste': surEnvoyer ? 'envoyer' : 'route', 'data-vn-n': String(rangs.length), 'data-vn-affiche': surEnvoyer && m.nEnv != null ? String(m.nEnv) : '' }}/>
       {/* (22 nov., bugs-totale) Le volet du détail se ferme au geste « retour » (← du navigateur, glisser du trackpad) comme une
