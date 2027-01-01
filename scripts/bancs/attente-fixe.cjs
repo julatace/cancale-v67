@@ -171,7 +171,11 @@ const toucher = (pg, n) => pg.evaluate((n) => {
       if (MOMENTS.includes('copie')) await rouvrir('copie', '');
       let souvenir = true, version = MOMENTS.includes('version') && W < 600;
       for (const s of liste) {
-        if (s.n) { tenir = tout; if (!(await toucher(pg, s.n))) { lacher(); defauts++; sorties.push(`❌ ${W} ${ecran} › ${s.n} · segment introuvable (écran pas posé ?)`); continue; } await pendant(s.n + '-segment'); await pose(); if (MOMENTS.includes('segment')) await lire('segment', s.n); }
+        if (s.n) { tenir = tout;
+          let touche = await toucher(pg, s.n);
+          // (1er janv.) « Déclarer » (Argent) est une PAGE, « ‹ » à la place des pilules (31 déc.) : revenu à l'écran de départ, le segment doit y être.
+          if (!touche) { lacher(); await pg.goto(`http://localhost:${P.PORT}/?tab=${ecran}`, { waitUntil: 'domcontentloaded' }); await pose(); tenir = tout; touche = await toucher(pg, s.n); }
+          if (!touche) { lacher(); defauts++; sorties.push(`❌ ${W} ${ecran} › ${s.n} · segment introuvable (écran pas posé ?)`); continue; } await pendant(s.n + '-segment'); await pose(); if (MOMENTS.includes('segment')) await lire('segment', s.n); }
         if (souvenir && MOMENTS.includes('rouvert')) souvenir = await rouvrir('rouvert', s.n);
         if (version) { version = false; await rouvrir('version', s.n); }
       }
