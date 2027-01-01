@@ -49,13 +49,14 @@ const MUTS = {
   'article-seul': [MOD, "  if (!v || !v.trouve || v.somme !== 'juste' || !Number.isSafeInteger(v.paye) || v.paye <= 0) return null;",
     "  if (!v || !v.trouve || v.somme !== 'juste' || !Number.isSafeInteger(v.paye) || v.paye <= 0) { const c = Math.round(Number(achat.price && achat.price.amount) * 100); return c > 0 ? { tx, centimes: c, valeur: (c / 100).toFixed(2).replace('.', ','), texte: '', source: 'achat' } : null; }"],
   'devise': [MOD, "  if (devise !== 'EUR') return null;\n", ''],
-  'rembourse': [MOD, "  if (ACHAT_SANS_COUT.test(String((achat && achat.status) || ''))) return null;\n", ''],
+  // (1er janv.) deux gardes se suivent (le statut, puis LA règle publiée `achatRembourse`) : la mutation retire les deux.
+  'rembourse': [MOD, /  if \(ACHAT_SANS_COUT\.test[^\n]*\n  if \(achatRembourse\(achat\)\) return null;[^\n]*\n/, ''],
   'fiches-pas-lues': [MOD, "  if (!estObjet(fiches) || !estObjet(ventes)) return [];", "  fiches = fiches || {}; ventes = ventes || {};"],
   'ecriture-sans-condition': [MOD, "type: 'champsSiVide', garde: 'buyPrice',", "type: 'champs', garde: 'buyPrice',"],
   'moteur-sans-garde': [GA, "    if (!estObjet(f) || !videV(f[op.garde || 'buyPrice'])) return valeur;", "    if (!estObjet(f)) return valeur;"],
   'moteur-cle-sans-garde': [GA, "    if (op.type === 'cleSiVide') return videV(base[id]) ? { ...base, [id]: cible } : valeur;", "    if (op.type === 'cleSiVide') return { ...base, [id]: cible };"],
   'lecture-ratee-ecrit': [GA, "    if (v === undefined) return { ok: false, definitif: true, ecrit: false, raison: 'lecture' };", "    if (v === undefined) v = {};"],
-  'app-avant-le-nuage': [APP, "if (prixRecuEnCours.current || !isCloudReady() || ", "if (prixRecuEnCours.current || "],
+  'app-avant-le-nuage': [APP, "if (!isCloudReady() || !Array.isArray(achatsIdentite)", "if (!Array.isArray(achatsIdentite)"],
   'app-lots-pas-su': [APP, " || infosAchatsLues === undefined) return;\n    const fiches = _ecrivainVrm.lire", ") return;\n    const fiches = _ecrivainVrm.lire"],
 };
 if (process.argv.includes('--prouve')) {
@@ -75,11 +76,11 @@ if (MUT) {
   TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-prix-recu-'));
   for (const rel of [MOD, GA, APP, 'src/prixAchatPropose.js']) { fs.mkdirSync(path.dirname(path.join(TMP, rel)), { recursive: true }); fs.copyFileSync(path.join(R, rel), path.join(TMP, rel)); }
   // (29 déc.) Les modules seulement LUS par la règle : liés (leurs propres imports se résolvent dans le dépôt).
-  for (const rel of ['src/fichePaire.js', 'api/_lib/numerotation.js']) { fs.mkdirSync(path.dirname(path.join(TMP, rel)), { recursive: true }); fs.symlinkSync(path.join(R, rel), path.join(TMP, rel)); }
+  for (const rel of ['src/fichePaire.js', 'src/argentARevenir.js', 'api/_lib/numerotation.js']) { fs.mkdirSync(path.dirname(path.join(TMP, rel)), { recursive: true }); fs.symlinkSync(path.join(R, rel), path.join(TMP, rel)); }
   // (29 déc.) L'effet vit dans src/ecrans/Comptabilite.jsx (découpe du 22 nov.) : les écrans copiés, recollés par _source-app.
   fs.cpSync(path.join(R, 'src/ecrans'), path.join(TMP, 'src/ecrans'), { recursive: true });
   const [f0, de, vers] = MUTS[MUT]; const f = f0 === APP ? ECRAN : f0; const p = path.join(TMP, f); const s = fs.readFileSync(p, 'utf8');
-  if (!s.includes(de)) { console.log(`mutation « ${MUT} » : le texte visé n'est plus dans ${f}`); fs.rmSync(TMP, { recursive: true, force: true }); process.exit(3); }
+  if (!(de instanceof RegExp ? de.test(s) : s.includes(de))) { console.log(`mutation « ${MUT} » : le texte visé n'est plus dans ${f}`); fs.rmSync(TMP, { recursive: true, force: true }); process.exit(3); }
   fs.writeFileSync(p, s.replace(de, vers));
   BASE = TMP;
 }
