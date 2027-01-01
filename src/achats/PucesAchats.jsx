@@ -11,7 +11,7 @@ import { tr, date as dateLangue } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe, Rangee } from '../natif/index.js';
-import { useHeureDonnees, quandLu, vendSurVinted } from '../heureDonnees.js';
+import { useHeureDonnees, quandLu, vintedPeutDireLu } from '../heureDonnees.js';
 import { useIncidentsFraicheur } from '../DonneesDu.jsx';
 import { dateDonneesDu } from '../fraicheurIncidents.js';
 import { jourParis } from '../dateParis.js';
@@ -33,7 +33,7 @@ export default function PucesAchats({ ordi = false }) {
     <div className={'av3-puces' + (ordi ? ' av3-puces-ordi' : '')} data-av3-puces="" data-av3-puces-n={String((heure ? 1 : 0) + (jour ? 1 : 0))}>
       {heure ? <span className="av3-puce" data-av3-a-jour={String(lue)}><span className="av3-puce-point" aria-hidden="true"/>{tr('hd.vinted', { quand: heure })}</span>
         /* (1er janv.) À l'ordinateur, la pastille « Comptes » se pose après cette phrase : pas encore lue, elle tient sa place, invisible (« Comptes » glissait de 128 px). */
-        : ordi && !jour && vendSurVinted() ? <span className="av3-puce" aria-hidden="true" data-av3-place="" style={{ visibility: 'hidden' }}><span className="av3-puce-point"/>{tr('hd.vinted', { quand: quandLu(Date.now()) })}</span> : null}
+        : ordi && !jour && vintedPeutDireLu() ? <span className="av3-puce" aria-hidden="true" data-av3-place="" style={{ visibility: 'hidden' }}><span className="av3-puce-point"/>{tr('hd.vinted', { quand: quandLu(Date.now()) })}</span> : null}
       {jour ? (
         <button type="button" className="av3-puce av3-puce-forte" data-donnees-du={jourParis(t)} aria-haspopup="dialog" aria-expanded={ouverte ? 'true' : 'false'}
           aria-label={tr('av3.donneesDu.pourquoi', { date: jour })} onClick={() => setOuverte(true)}>

@@ -84,6 +84,10 @@ const relever = () => {
       const avant = await o.pg.evaluate(relever);
       lacher();
       await P.pret(o.pg); await o.pg.waitForTimeout(2500);
+      // (1er janv., §6.5) l'état LU se juge, pas un délai : sur une machine chargée, le CA de la semaine n'était pas encore posé
+      // (« … €  · 76700 c »). 20 s au plus ; jamais là ⇒ I2 rougit comme avant.
+      await o.pg.waitForFunction(() => { const t = document.querySelector('[data-v4-ind-valeurs]'); if (!t) return true; try { const v = JSON.parse(t.getAttribute('data-v4-ind-valeurs') || '{}'); return !!(v.semaine && v.semaine.ca && v.semaine.ca.v != null && v.semaine.ca.v !== ''); } catch (_) { return false; } }, null, { timeout: 20000 }).catch(() => {});
+      await o.pg.waitForTimeout(400);
       const R = await o.pg.evaluate(relever);
       const tag = vue;
       // (14 déc., ordi-sobre — Julien : « pareil que l'iPhone ») à l'ordinateur, Aujourd'hui prend la composition du téléphone
