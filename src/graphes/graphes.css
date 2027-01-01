@@ -358,3 +358,5 @@ html body .gx .gx-tuile:focus-visible { outline: 2px solid var(--vrm-vif); outli
 .gx-liste [data-gx-vides-liste][hidden] { display: none; } .gx-liste [data-gx-vides-liste] > .gx-ligne-choix { border-top: 1px solid var(--gx-trait) !important; }
 /* (1er janv. 2027) Le détail ouvert respire sous sa porte (« Vendu · ces 30 derniers jours » la touchait). */
 .vrm-stats-porte[aria-expanded="true"] { margin-bottom: 14px !important; }
+/* (1er janv. 2027) « 58 % · sur 575 ventes au prix d’achat… » se lit en entier : deux lignes au plus, jamais coupé à la première. */
+html body .gx .gx-tuile .gx-tuile-couv { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
