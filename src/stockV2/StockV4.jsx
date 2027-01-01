@@ -33,6 +33,8 @@ import { ReglesMeuble } from './ReglesMeuble.jsx';
 import { EtagerePhotos, nomMeuble, CartonMeuble } from './EtagerePhotos.jsx';   // (26 déc.) l'étagère en photos, 4 par ligne
 import { AExpedierStock, AVerifierStock, DepuisVisite, DoublonsPasVerifies, ArriveesStock, CarteRail } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)
 import { compterStatuts } from '../etagereStatut.js';
+import { useAucunCompte } from '../aucunCompte.js';
+import { VideAccompagne } from '../premiersPas/VideAccompagne.jsx';   // (31 déc., revue) le Stock d'un compte neuf
 
 const RES_PAR_PAGE = 30;
 // La teinte d'une paire : stable pour SON N° (une distinction entre les articles, jamais une information).
@@ -136,7 +138,7 @@ function MeubleFace({ s, m, lettre, taille = 'compact', choisie = null, vise = n
     }
     return (
       <Tag className={cx('v4st-case', 'is-' + etat, dbl && 'is-doublon')} {...attrs}>
-        {etat === 'vise' ? <span className="v4st-vise-txt">{lib}</span>
+        {etat === 'vise' ? <span className="v4st-vise-txt" style={{ '--v4st-l': lib.length }}>{lib}</span>
           : taille === 'grand' && arts.length ? <span className="v4st-cartons" style={{ '--mf-k': Math.min(3, arts.length) }}>{arts.slice(0, 3).map((a) => <CartonMeuble key={a.cle || a.num} s={s} a={a} pas={54} Forme={Silhouette}/>)}</span>
             : <span className="v4st-sils" data-n={String(Math.min(3, arts.length))}>{sils}</span>}
       </Tag>
@@ -307,6 +309,8 @@ function Ranger({ s, file, lettres, fermer, publierTitre }) {
       <div className="v4st-sec"><Lab>{m ? String(m.name || '') : ''}</Lab></div>
       {m ? <MeubleFace s={s} m={m} lettre={lettre} taille="grand" vise={prop ? prop.i : null}
         onCase={(i) => setChoix({ meubleId: String(m.id), i })}/> : <div className="v4st-meuble-vide" aria-hidden="true"/>}
+      {/* (1er janv., v20-stock) Les deux gestes restent SOUS LE POUCE : un meuble de 10 rangées les poussait hors de l'écran. */}
+      <div className="v4st-ranger-bas" data-v4st-ranger-bas="">
       <BoutonBlanc icone={<IconeV3 nom="coche" taille={19}/>} onClick={prop && !enCours ? poser : null} attrs={{ 'data-v4st-poser': lib || '' }}>
         {lib ? tr('v4st.posee', { c: lib }) : tr('v4st.poser')}
       </BoutonBlanc>
@@ -315,6 +319,7 @@ function Ranger({ s, file, lettres, fermer, publierTitre }) {
       <p className="v4st-autre-l">{!prop && typeof s.creerMeuble === 'function'
         ? <button type="button" className="v4st-autre" onClick={s.creerMeuble} data-v4st-creer-meuble="">{tr('v4st.vide.creer')}</button>
         : <button type="button" className="v4st-autre" onClick={autre} disabled={!prop} data-v4st-autre="">{tr('v4st.autre')}</button>}</p>
+      </div>
     </div>
   );
 }
@@ -325,6 +330,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   const [vue, setVue] = React.useState(null);            // null = vue d'ensemble · { m: id } = un meuble ouvert · { ranger: [...] }
   const [choisie, setChoisie] = React.useState(null);    // la case touchée du meuble ouvert
   const [siteFiltre, setSiteFiltre] = React.useState('');   // (24 déc.) le filtre par site (« Tous » par défaut)
+  const sansCompte = useAucunCompte();   // true = prouvé, aucun compte relié sur aucun site
   const lettres = React.useMemo(() => lettresMeubles(s.meubles), [s.meubles]);
   React.useEffect(() => { if (vueDemandee) setVue(vueDemandee); }, [vueDemandee]);
   // Le titre, le retour et le « ⋯ » de la tête du téléphone (src/App.jsx `TeteNative`, onglet garage).
@@ -389,7 +395,8 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
                 plaque={adr || (dbl ? tr('v4st.num', { num: String(f.numero) }) : '')} doublon={dbl} onClick={() => montrerPaire(f)} attrs={{ 'data-v4st-res-paire': k, 'data-v4st-res-case': adr || 'aranger', 'data-v4st-res-doublon': dbl ? '' : undefined }}/>; })}
           </ListeGroupee>) : null}
         {s.q.trim() && reste > 0 ? <p className="v4st-autre-l"><button type="button" className="v4st-autre" onClick={() => setNRes((n) => n + RES_PAR_PAGE)} data-v4st-res-plus={String(reste)}>{tr('sr.liste.plus', { n: nombre(Math.min(RES_PAR_PAGE, reste)) })}</button></p> : null}
-        {s.q.trim() && !L.length ? <Lab attrs={{ 'data-v4st-rien': '' }}>{tr('v4st.rien')}</Lab> : null}
+        {s.q.trim() && !L.length ? <VideV4 titre={tr('v4st.rien')} ligne={s.qEstNum ? tr('sr.cherche.rienNum', { num: s.q.trim() }) : tr('sr.cherche.rien', { q: s.q.trim() })}
+          bouton={voisin ? '' : tr('reglages.recherche.effacer')} onClick={() => s.setQ('')} attrs={{ 'data-v4st-rien': '' }}/> : null}
         {/* (12 déc., stock-suite) « 7 » introuvable mais « B7 » au stock (ou l'inverse) : deux articles différents (§5), SON toucher cherche l'autre. */}
         {voisin ? <><Lab attrs={{ 'data-v4st-voisin': voisin }}>{tr('v4st.voisin.ligne', { a: s.q.trim().toUpperCase(), b: voisin })}</Lab>
           <p className="v4st-autre-l"><button type="button" className="v4st-autre" onClick={() => s.setQ(voisin)} data-v4st-voisin-voir={voisin}>{tr('v4st.voisin.voir', { n: voisin })}</button></p></> : null}
@@ -458,6 +465,13 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
   const nTotal = nAffiche == null ? null : Math.max(nAffiche, s.lignes.length);
   const nEnLigne = nAffiche == null ? null : compterStatuts(s.lignes).enligne;   // (27 déc., chiffres) le nombre de l'ordinateur : un article vendu, à envoyer, n'est plus « en ligne »
   const memeNombre = !lit && !litVentes && !arPasSu && !(ar && ar.auMoins) && nTotal != null && nTotal > 0 && nTotal === aRangerCles.length;
+  // (31 déc., revue, constat 15) « À ranger 103 » à côté de « 15 places libres » : VRM fait la soustraction et propose le geste. Seulement quand
+  // les deux nombres sont SUS (jamais sur un « au moins » ni pendant une lecture).
+  const libresTotal = lit ? null : s.meubles.reduce((t, m) => { const p = placesMeuble(s, m); return t + Math.max(0, p.t - p.n); }, 0);
+  const manquePlaces = !lit && !litVentes && !arPasSu && !(ar && (ar.auMoins || ar.attente)) && s.meubles.length ? Math.max(0, aRangerCles.length - libresTotal) : 0;
+  // Rien de lu, aucun compte relié (prouvé) : « Articles 0 · À ranger 0 » et une demi-carte vide ne disaient rien de vrai.
+  const compteNeuf = sansCompte === true && !s.meubles.length && !(nTotal > 0);
+  if (compteNeuf) return <section className="v4st" data-v4st-vue="neuf"><VideAccompagne ecran="stock" ligne={tr('va.l.stock')} arrive={tr('va.a.stock')}/>{typeof s.creerMeuble === 'function' ? <button type="button" className="va-exemple" onClick={s.creerMeuble} data-creer-meuble="">{tr('v4st.vide.creer')}</button> : null}</section>;
   const rangerDepuis = (k) => setVue({ ranger: [k, ...aRangerCles.filter((x) => x !== k)] });
   const sitesFiltre = sitesFiltreStock();
   return (
@@ -472,7 +486,7 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
           {!lit && !memeNombre && nTotal > 0 && !arPasSu && !litVentes ? <span className="ro-pile" aria-hidden="true"><i data-ton="enligne" style={{ width: (Math.max(0, nTotal - aRangerCles.length) / nTotal * 100).toFixed(2) + '%' }}/>{aRangerCles.length ? <i style={{ width: (Math.min(nTotal, aRangerCles.length) / nTotal * 100).toFixed(2) + '%' }}/> : null}</span> : null}
           <div className="ro-legende">
             {!lit && nAffiche != null && nAffiche !== nTotal ? <span className="ro-leg" data-v4st-en-ligne={String(nEnLigne)}><i data-ton="enligne" aria-hidden="true"/><span>{tr('et.statut.enligne')}</span><b>{nombre(nEnLigne)}</b></span> : null}
-            {memeNombre ? <button type="button" className="ro-leg" onClick={lancerRanger} data-v4-case="paires"><i aria-hidden="true"/><span>{tr('v4st.aucunRange')}</span><b aria-hidden="true">›</b></button>
+            {memeNombre ? <button type="button" className="ro-leg" onClick={lancerRanger} data-v4-case="paires"><i aria-hidden="true"/><span>{tr('v4st.aucunRange')}</span><em className="v4st-aller">{tr('v4st.ranger')}</em></button>
               : <button type="button" className="ro-leg" onClick={aRangerCles.length ? lancerRanger : undefined} disabled={!aRangerCles.length} title={aRangerCles.length ? undefined : tr(lit || litVentes || arPasSu || (ar && ar.attente) ? 'v4st.aRangerPasSu' : 'v4st.aRangerRien')} data-v4-case="aranger" data-v4st-a-ranger={lit ? '' : arAttr}><i aria-hidden="true"/><span>{tr('v4st.aRanger')}</span><b>{lit || litVentes ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : arValeur == null ? '—' : arValeur}</b></button>}
           </div>
         </section>}
@@ -481,9 +495,10 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
       {/* (19 déc., stock-sans-vendus) Depuis la dernière visite : UNE ligne. */}
       <DepuisVisite d={s.depuisVisite} oublier={s.oublierDepuis}/><DoublonsPasVerifies s={s}/>
       <ArriveesStock cles={s.arrivants}/>
+      {manquePlaces > 0 && typeof s.creerMeuble === 'function' ? <button type="button" className="v4st-manque" onClick={s.creerMeuble} data-v4st-manque={String(manquePlaces)} data-creer-meuble=""><span><b>{tr('v4st.manque', { n: manquePlaces })}</b><small>{tr('v4st.manqueSous')}</small></span><i aria-hidden="true">+</i></button> : null}
       {s.meubles.length ? <EtagerePhotos s={s} lettres={lettres} ouvrirMeuble={(m, i) => setVue(i == null ? { m } : { m, choisie: i })} ouvrirFiche={ouvrirFiche} Forme={Silhouette} regler={regler}/> : null}
       {/* (10 déc., bugs iPhone) Aucun meuble : rien sous les cadres (ni phrase ni geste). L'état vide v4 et SON geste. */}
-      {!s.meubles.length && typeof s.creerMeuble === 'function' ? <VideV4 titre={tr('v4st.vide.titre')} ligne={tr('v4st.vide.ligne')} bouton={tr('v4st.vide.creer')}
+      {s.meublesPasLus ? <VideV4 titre={tr('stock.meublesPasLus')} ligne={tr('stock.meublesPasLusLigne')} attrs={{ 'data-stock-meubles-pas-lus': '' }}/> : !s.meubles.length && typeof s.creerMeuble === 'function' ? <VideV4 titre={tr('v4st.vide.titre')} ligne={tr('v4st.vide.ligne')} bouton={tr('v4st.vide.creer')}
         icone={<IconeV3 nom="plus" taille={18}/>} onClick={s.creerMeuble} attrs={{ 'data-v4-vide': 'stock', 'data-creer-meuble': '' }}/> : null}
       <AExpedierStock lignes={s.aExpedier} meubles={s.meubles} onVoir={(l) => { const f = { numero: l.numero, title: l.titre }; if (s.ouEst(f)) montrerPaire(f); }}/>
       {!lit && !litVentes ? <ARangerGroupes s={s} ar={ar} pasSu={arPasSu} onRanger={rangerDepuis} site={siteFiltre} filtre={sitesFiltre.length ? (

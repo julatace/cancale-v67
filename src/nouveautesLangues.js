@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'reglages-appliques': {
+    en: ['Set it once, VRM applies it', 'Numbers, parcel size, suggestions: everywhere, on every device.'],
+    es: ['Lo ajustas una vez, VRM lo aplica', 'N.º, tamaño de paquete, sugerencias: en todos tus dispositivos.'],
+    it: ['Lo imposti una volta, VRM lo applica', 'Numeri, formato del pacco, suggerimenti: su ogni dispositivo.'],
+    de: ['Einmal eingestellt, von VRM angewandt', 'Nummern, Paketgröße, Vorschläge: auf jedem Gerät.'],
+  },
   'mon-style': {
     en: ['My style: VRM writes like you', 'Title and description based on your best listings.'],
     es: ['Mi estilo: VRM escribe como tú', 'Título y descripción según tus mejores anuncios.'],
@@ -30,11 +36,29 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Tutti i tuoi annunci a colpo d’occhio', 'Raggruppali per marca, taglia o account, con il valore.'],
     de: ['Alle deine Anzeigen auf einen Blick', 'Nach Marke, Größe oder Konto gruppiert, mit ihrem Wert.'],
   },
+  'stats-conclusions': {
+    en: ['What your numbers say', 'What to buy again, what is stuck, what you keep.'],
+    es: ['Lo que dicen tus cifras', 'Qué volver a comprar, qué no se vende, qué te queda.'],
+    it: ['Cosa dicono i tuoi numeri', 'Cosa ricomprare, cosa è fermo, cosa ti resta.'],
+    de: ['Was deine Zahlen sagen', 'Was nachkaufen, was liegen bleibt, was dir bleibt.'],
+  },
+  'ordinateur-en-photos': {
+    en: ['On your computer: listings as photos', 'Sort them by account, brand or size; the list stays.'],
+    es: ['En el ordenador: tus anuncios en fotos', 'Ordénalos por cuenta, marca o talla; la lista sigue ahí.'],
+    it: ['Al computer: i tuoi annunci in foto', 'Ordinali per account, marca o taglia; la lista resta lì.'],
+    de: ['Am Computer: deine Anzeigen als Fotos', 'Nach Konto, Marke oder Größe ordnen; die Liste bleibt.'],
+  },
   'creer-annonce-vide': {
     en: ['New listing: always a blank page', 'Resume the listing in progress in one tap, if you want.'],
     es: ['Nuevo anuncio: siempre una página vacía', 'Retoma el anuncio empezado con un toque, si quieres.'],
     it: ['Nuovo annuncio: sempre una pagina vuota', 'Riprendi l’annuncio iniziato con un tocco, se vuoi.'],
     de: ['Neue Anzeige: immer eine leere Seite', 'Setze die begonnene Anzeige mit einem Tipp fort, wenn du willst.'],
+  },
+  'stock-doublons-dits': {
+    en: ['Two items under one No.: shown', 'Stock shows which one; “Fix” takes you there.'],
+    es: ['Dos artículos con un N.º: se ve', 'Stock muestra cuál; «Arreglar» te lleva.'],
+    it: ['Due articoli con un N.: si vede', 'Stock mostra quale; «Risolvi» ti ci porta.'],
+    de: ['Zwei Artikel, eine Nr.: sichtbar', 'Der Bestand zeigt welche; der Knopf führt hin.'],
   },
   'retrait-ouvrir-vinted': {
     en: ['Parcels to pick up: where, the QR', 'No QR received? “Open in Vinted” leads to yours.'],
@@ -301,10 +325,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['eBay zeigt nur noch eBay', 'Nachrichten, Angebote und Verkäufe: nur eBay.'],
   },
   'favoris-par-article-3-semaines': {
-    en: ['Favourites: grouped by item', 'Over 3 weeks old: never an automatic message.'],
-    es: ['Favoritos: agrupados por artículo', 'Más de 3 semanas: nunca un envío automático.'],
-    it: ['Preferiti: raggruppati per articolo', 'Oltre 3 settimane: mai un invio automatico.'],
-    de: ['Favoriten: nach Artikel gruppiert', 'Älter als 3 Wochen: nie eine automatische Nachricht.'],
+    en: ['Favourites: nothing to old ones', 'Over 3 weeks old: never an automatic message.'],
+    es: ['Favoritos: nada a los antiguos', 'Más de 3 semanas: nunca un envío automático.'],
+    it: ['Preferiti: niente ai più vecchi', 'Oltre 3 settimane: mai un invio automatico.'],
+    de: ['Favoriten: nichts an alte', 'Älter als 3 Wochen: nie eine automatische Nachricht.'],
   },
   'actions-animees': {
     en: ['Every action shows its progress', 'Step, rolling count, a tick at the end.'],

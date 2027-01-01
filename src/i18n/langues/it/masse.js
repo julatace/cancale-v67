@@ -62,8 +62,6 @@ export default {
   "pmasse.fond.lin": "Lino",
   "pmasse.studio.titre": "Scontorno e sfondo",
   "pmasse.studio.sous": "Gratis, sul tuo dispositivo. L'originale è conservato.",
-  "pmasse.studio.avant": "Prima",
-  "pmasse.studio.apres": "Dopo",
   "pmasse.studio.cetArticle": "Questo articolo",
   "pmasse.studio.tous": "Tutti gli articoli",
   "pmasse.studio.rate": "Scontorno non netto: l'originale è conservato.",

@@ -666,7 +666,7 @@ const ModeDepot = (props) => <Suspense fallback={null}><ModeDepotParesseux {...p
 // plateforme : tout est mélangé, chaque rangée porte le logo de son site. `vrm_site_courant` n'est plus lu (sa valeur reste rangée).
 import { carteJournee as carteJourneeCloture, CLE_CLOTURE, CLE_CLOTURE_VUE, DEMANDE_CLOTURE } from "../clotureAnnee.js";
 // ⟦← App.jsx #89⟧
-import { prixAPoser, opsPrixRecu, texteRepris, recuSigneVinted } from "../prixAchatRecu.js";
+import { prixAPoser, opsPrixRecu, texteRepris, recuPoseSeul } from "../prixAchatRecu.js";
 // ⟦→ ecrans/Compta.jsx #7⟧
 import { livreDesRecettes, registreDesAchats, csvRegistre, pdfRegistre, nomFichierRegistre, achatAnnule } from "../registres.js";
 import { achatsHorsRelier, publierHorsRelier, achatHorsRelier } from "../achatsHorsRelier.js";
@@ -768,6 +768,7 @@ import { SqueletteRangees as SqueletteRangeesV2, QuandLu as QuandLuV2 } from "..
 import { offresVestiaire, offresJourneeVc, euros as eurosOffre, resteAvant as resteAvantOffre } from '../offresVestiaire.js';
 // ⟦← App.jsx #114⟧
 import { achatsAutresPourRelier, achatsAutresVisiblesPourRelier, siteDeAchat, EBAY_ANNULE } from "../achatsAutresRelier.js";
+import { VideAccompagne, EtapesVide } from '../premiersPas/VideAccompagne.jsx';   // (31 déc., revue) l'écran vide d'un compte neuf
 import { CLE_STATS_ACHATS, EVT_STATS_ACHATS, ligneStatsAchat, depuisPublication } from '../achats/statsAchatsLigne.js';   // (17 déc., budget-ventes) la ligne seule, pas les calculs   // (13 déc., lot stats-achats) la publication des Statistiques d'achats
 import { numerosVendusSites, stockVendusPublie } from "../stockVendus.js";
 const NOM_SITE_ACHAT = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };   // (1er déc., tout-compter-2) le site d'un achat dans « Relier un achat »   // (1er déc., tout-compter-2) halo « vendue » sur chaque site
@@ -7301,7 +7302,7 @@ function PartageDesOnglets({ children }) {
 // (29 déc., coutures-sites-bientot) Ce que cet écran montre d'une plateforme FERMÉE à ce compte : lue, rien (des références stables).
 const LBC_FERME_C = { ventes: [], achats: [], inconnues: 0, inconnuesAnnulees: 0, maj: 0, inconnuesListe: [] };
 const VC_FERME_C = { ventes: {}, liens: {} };
-function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, onSaisieFermer = null, sectionsAutres = null, siteImpose = '' }) {
+function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, onSaisieFermer = null, sectionsAutres = null, siteImpose = '' }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
   // rendus par moteur en 42 s, un par lecture qui arrive. Dans ce moteur, un `setState` appelé HORS d'un geste (réponse
   // d'une lecture, minuterie) part en transition (`useStateVague`) : React regroupe les mises à jour arrivées avant son
@@ -19004,6 +19005,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
 
   // Pour le taux d'écoulement, on s'assure que les annonces en ligne sont
   // chargées même en étant sur l'onglet Ventes (harvest-first, donc gratuit).
+  // (31 déc., revue) L'instance cachée `calculs` lit aussi ce que l'écran OUVERT attend (src/calculs/fond.js `BESOINS_ECRAN`) : le stock en
+  // ligne et les achats, par les lectures de leurs écrans. Aucun geste, aucun dessin.
+  useEffect(() => { if (only !== 'calculs' || !accounts.length || !Array.isArray(besoins)) return;
+    if (besoins.includes('stock') && listings.items === null && !listings.loading) loadListings();
+    if (besoins.includes('achats') && buys.items === null && !buys.loading) loadOrders('purchased', setBuys);
+  /* eslint-disable-next-line */ }, [only, cleComptes, besoins]);
   useEffect(() => { if (curSub==='ventes' && accounts.length && (listings.items===null || (listings.comptes && listings.comptes!==cleComptes))) loadListings(); /* eslint-disable-next-line */ }, [sub, cleComptes]);
 
   // Tendance sur 6 mois (CA finalisé + bénéfice net) pour le mini-graphique.
@@ -19846,7 +19853,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (buyByNum === undefined || eaLu === undefined || sitesLu === undefined) return;
     const eaFiches = eaLu && typeof eaLu === 'object' ? eaLu : {}, faitsSites = sitesLu && typeof sitesLu === 'object' ? sitesLu : {};
     // (29 déc., revue vinted-achats n° 17) seul un reçu SIGNÉ de Vinted pose un prix seul ; un reçu importé (sans e-mail) garde sa règle
-    const ventilationSure = (tx) => { const r = indexRecusAchat.get(String(tx)); return r && !recuSigneVinted(r) ? null : ventilationDeTx(tx); };   // un reçu pas signé par Vinted : jamais seul
+    const ventilationSure = (tx) => { const r = indexRecusAchat.get(String(tx)), v = ventilationDeTx(tx); return r && !recuPoseSeul(r, { tx, achat: parTx.get(String(tx)) || null, paye: v && v.paye }) ? null : v; };   // ni signé par Vinted, ni prouvé par SA liste d'achats : jamais seul
     const aPoser = prixAPoser({ fiches: fiches || {}, ventes: ventes || {}, achatDe: (tx) => parTx.get(String(tx)) || null, ventilationDe: ventilationSure,
       buyByNum: buyByNum || {}, autres: [eaFiches, faitsSites],
       estLot: (a) => { if (estLotPropose(a)) return true; const nb = Number(nArticlesTx[String(a && a.transaction_id)]); return nb === 1 ? false : null; } });
@@ -26130,8 +26137,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // lié · installe l'extension, puis ouvre vinted.fr connecté » (des mots qu'un nouveau ne connaît pas) — UNE ligne et LE plein
     // blanc « Relier un site », comme Ventes.
     : aucunCompteNeuf() === true
-    ? <div className="vrm-noacc" data-ux-vide-ecran={curSub || 'compte'} data-vide-premier-site="" style={{marginBottom:12}}><EmptyState icon="link" title={tr('v4.vide.compte.titre')} desc={tr(curSub === 'messages' ? (zoneMessages === 'favoris' ? 'pc.vide.favoris' : 'pc.vide.messages') : curSub === 'achats' ? 'pc.vide.achats' : 'pc.vide.tout')}
-        action={onNav ? <div className="vrm-vide-plein" data-vide-geste="relier"><Natif.BoutonBlanc attrs={{ 'data-colis-relier': '' }} onClick={() => onNav('messites')}>{tr('commun.relierCompte')}</Natif.BoutonBlanc></div> : null}/></div>
+    ? <div className="vrm-noacc" style={{marginBottom:12}}><VideAccompagne ecran={curSub || 'compte'} ligne={tr(curSub === 'messages' ? (zoneMessages === 'favoris' ? 'pc.vide.favoris' : 'pc.vide.messages') : curSub === 'achats' ? 'pc.vide.achats' : 'pc.vide.tout')} arrive={curSub === 'messages' && zoneMessages !== 'favoris' ? tr('va.a.messages') : curSub === 'achats' ? tr('va.a.achats') : ''} onRelier={onNav ? () => onNav('messites') : null} attrsGeste={{ 'data-colis-relier': '' }}/></div>
     : <div className="vrm-noacc" style={{marginBottom:12}}>{/* (2 nov.) la carte touchait le sélecteur posé dessous (Messages, Achats) */}<EmptyState icon="link" title={tr('commun.aucunCompteVinted')} vide="comptes"
         action={onNav && <Bouton variante="secondaire" icone="link" onClick={()=>onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton>}/></div>
   );
@@ -29226,7 +29232,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               };
               // (29 déc., revue « vitesse ») UN tri des ventes : les 5 dernières sont le début des 60 (la même règle, `dernieresVentes`).
               const brutes60 = Mo.dernieresVentes(liveStats.venduLignes, 60) || [];
-              const lignes = brutes60.slice(0, 5).map(versLigne);
+              const lignes = brutes60.slice(0, 6).map(versLigne);
               // (17 déc. soir, onglet-vinted-mieux) « DERNIÈRES VENTES » EST PUBLIÉE PAR SITE pour l'onglet d'un site : les 4 plus récentes
               // de CHAQUE site (Vinted, Leboncoin, Vestiaire), les MÊMES lignes (photo, N°, prix : `versLigne`), sans la fonction
               // `ouvrir` ; écrite après le rendu et seulement si elle change (`publierSiNeuf`). Lecture pas finie ⇒ rien écrit.
@@ -34371,6 +34377,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       onClick={publier ? () => { try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} } : (onNav ? () => onNav('messites') : null)}>
                       {/* (12 déc., premier-contact — revue) Le MÊME mot sur les cinq écrans vides : « Relier un compte ». */}
                       {tr(publier ? 'vide.ventesSites.publierPremiere' : 'commun.relierCompte')}</Natif.BoutonBlanc></div>}/>
+                {aucunCompteNeuf() === true && !publier && !ecranEnApercu('ventes') ? <EtapesVide/> : null}
               </div>);
           }
           if (colisSansCompte) return colisDans ? null : (<>
@@ -35084,7 +35091,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         // (26 déc.) Glissé sur sa carte : « Annuler » 6 s, et l'atelier d'arrivée ne s'ouvre pas par-dessus la liste (l'achat attend dans Ma journée).
                         retirer: (x) => { poserDureeProchainGeste(6000); if (window.__vrmComptoir) return retirerRelais(x); sansAtelier.current = true; try { return retirerRelais(x); } finally { sansAtelier.current = false; } }, retirerTous: (xs) => retirerTousRelais(xs),
                         // (26 déc.) Après « Retiré » : la commande sur Vinted (tout est bon, un problème) et l'atelier (mettre en vente), seulement pour un achat RELIÉ.
-                        apresRetrait: (x) => { const t = (x && x.src && x.src.t) || null, o = (x && x.src && x.src.o) || (t ? commandeRetrait(t) : null); if (!o) return null;
+                        // (31 déc.) Une fois « Retiré », le colis sort de `pickupUnion` et sa jonction avec lui : la suite disparaissait pour un colis relié par sa conversation ou son
+                        // code. L'achat que SA carte portait déjà (`contenu.tx`, relié par identité) reste le même : retrouvé par son n° de transaction.
+                        apresRetrait: (x) => { const t = (x && x.src && x.src.t) || null, c = x && x.contenu, tx = c && c.etat === 'relie' && c.tx ? String(c.tx) : '', o = (x && x.src && x.src.o) || (t ? commandeRetrait(t) : null) || (tx ? (buysBase || []).find((b) => b && String(b.transaction_id) === tx) : null) || null; if (!o) return null;
                           return { lien: compteConnecteIci('vinted', o._acc && o._acc.vinted_user_id) ? lienConv(o) || '' : '', attend: !!lienConv(o), /* (27 déc., Julien) « Tout est bon », « Un problème » : seulement si l'extension est connectée à CE compte */ vendre: () => { retraitsANumeroter.current = retraitsANumeroter.current.filter((e) => String(e.tx) !== String(o.transaction_id)); ouvrirAtelierArrivee([entreeAvecPaye(o)]); } }; },
                         annuler: (id, x) => { try { const ok = _gestes.annuler(id) || remettreRelais(x); if (ok) defaireApresRetrait(x); return ok; } catch (_) { return false; } },   // passé le délai : l'inverse est écrit
                         details: (x) => { const t = (x.src && x.src.t) || null, o = (x.src && x.src.o) || null; if (!t && !o) return null;

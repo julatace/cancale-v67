@@ -10,7 +10,6 @@ export default {
   "pays.enregistre": "Land gespeichert: {pays}.",
   "pays.pasEnregistre": "Nicht gespeichert. Versuch es noch einmal.",
   "pays.pourquoi": "Frankreich hat die URSSAF und das Kleinstunternehmen. Anderswo zeigt VRM deine Zahlen und DAC7, ohne erfundene Berechnung.",
-  "pays.inscription.aide": "Für deine Buchhaltung. In den Einstellungen änderbar.",
   "pays.declarer.titre": "Steuern in: {pays}",
   "pays.declarer.sous": "Deine Zahlen, ohne erfundene Berechnung.",
   "pays.declarer.statut": "Dein Status: {statut}",

@@ -24,6 +24,7 @@
   .n-v4f .n-v4f-titre { margin: 0 !important; font: 700 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--ro-t) !important; }
   .n-v4f .n-v4f-sous { margin: 2px 0 0 !important; font: 400 14px/20px var(--n-police) !important; color: var(--ro-t2) !important; }
   .n-v4f .n-v4f-plaque .n-plaque { height: 48px !important; min-width: 56px !important; padding: 0 12px !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; background: var(--ro-1) !important; box-shadow: none !important; }
+  .n-v4f .n-v4f-plaque .n-plaque[data-n-doublon] { border-color: var(--n-doublon) !important; background: var(--n-doublon) !important; color: var(--n-sur-doublon) !important; }
   .n-v4f .n-v4f-plaque .n-plaque-numero { font: 700 22px/46px var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
   .n-v4f .n-v4-duo { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; margin: 16px 16px 0 !important; padding: 0 !important; width: auto !important; }
   .n-v4f .n-v4-case { height: auto !important; min-height: 72px !important; padding: 12px 14px !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; display: flex !important; flex-direction: column-reverse !important; align-items: flex-start !important; justify-content: center !important; gap: 2px !important; }

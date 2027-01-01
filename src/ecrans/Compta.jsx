@@ -81,7 +81,8 @@ import { reserverNumeroFacture, accesCompteurFactures } from '../factureNumeroCa
 import { achatVenteManuelle, beneficeVenteManuelle, totauxVentesManuelles } from '../venteManuelle.js';   // (11 nov.) achat inconnu = pas su, jamais 0
 // (9 nov.) Le profil fiscal (src/profilFiscal.js) : le statut, l'activité du micro, la TVA d'une société.
 import { useProfilFiscal, vendActuel, exemplesActuels, useProfilVendeur, usePaysFiscal } from '../App.jsx';
-import { horsFrance } from '../pays.js';   // (22 déc., international-22dec) hors de France : aucun écran URSSAF
+import { horsFrance, CLE_PAYS, paysDevine } from '../pays.js';
+import { PaysAuBonMoment } from '../PaysVendeur.jsx';   // (1er janv. 2027) le pays, demandé ici et plus à l'inscription   // (22 déc., international-22dec) hors de France : aucun écran URSSAF
 import { DeclarerPays, FicheEntreprisePays } from '../PaysVendeur.jsx';
 import { ventesEbayHorsEuro } from '../ebay/argentDevise.js';   // (23 déc., international-ebay)
 import { marcheEbayDeRef, commandeEbayEngagee } from '../App.jsx';   // (11 nov., lot DJ2) l'exemple suit ce qu'il vend
@@ -6067,6 +6068,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           « Argent » et ses quatre segments. Chaque segment montre SES cartes ; les autres restent
           montées (`hidden` : mêmes lectures, mêmes états, mêmes data-*), jamais supprimées. */}
       {vue !== 'factures' ? <ScreenHead titreCoque icon="euro" title={L.argent} phrase="compta" sous={argentNav} desc={tr('ta17.argentDesc')} /> : null}
+      {vue !== 'factures' ? <PaysAuBonMoment range={load(CLE_PAYS, null)} meta={AUTH.user && AUTH.user.user_metadata ? AUTH.user.user_metadata.pays : null} creeLe={AUTH.user ? AUTH.user.created_at : null} devine={paysDevine()} poser={(v) => (v ? save(CLE_PAYS, v) : false)}/> : null}
       {vue !== 'factures' ? <PlaceRobot ecran="compta"/> : null}
       {/* (23 nov., revue UX #15) Sur « Mois », la carte du reçu dit elle-même « Reçu en novembre : ouvre Ventes › » (une ligne ambre) : pas deux fois. */}
       {/* (12 déc., revue d'Argent) Au téléphone, Déclarer dit lui-même pourquoi et porte LE geste (DeclarerV4) : pas deux fois. */}

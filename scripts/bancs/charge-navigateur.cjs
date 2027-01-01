@@ -228,8 +228,14 @@ async function main() {
       await cacher(pg, true);
       await pg.waitForTimeout(300);
       journal.phase = 'cache';
+      // (1er janv.) Le jour change PENDANT les dix minutes simulées : la photo du widget iPhone est redatée UNE fois (App.jsx, `jourParis`) — une
+      // lecture et une écriture de `widget_stats`, les seules permises ; tout autre appel reste un rouge.
+      const jourDe = () => pg.evaluate(() => [new Date().toDateString(), new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })].join());
+      const j0 = await jourDe();
       await jouer(pg, 10 * 60e3);
-      const caches = journal.req.filter((e) => e.phase === 'cache');
+      const change = (await jourDe()) !== j0, tous = journal.req.filter((e) => e.phase === 'cache');
+      const iw = change ? tous.findIndex((e) => /id=eq\.widget_stats/.test(e.cle)) : -1, ip = change && iw >= 0 ? tous.findIndex((e, k) => k > iw && /^POST .*app_data\?on_conflict=owner,id/.test(e.cle)) : -1;
+      const caches = tous.filter((_, k) => k !== iw && k !== ip);
       // Retour : la page redevient visible ⇒ elle doit relire.
       journal.phase = 'retour';
       await cacher(pg, false);

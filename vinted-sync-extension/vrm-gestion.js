@@ -290,8 +290,15 @@
   // panneau vit sur UN compte (celui de l'onglet) : ces tuiles comptent TOUS les comptes choisis dans VRM, et le disent. Pas publié ⇒ « — ».
   const CGT = ['recupere', 'retirer', 'route', 'aVenir', 'stock', 'achats'], CGL = { recupere: 'achats', retirer: 'achats', route: 'achats', aVenir: 'sales', stock: 'vinted_annonces', achats: 'achats' };
   const pl = (k, n) => T('ge_cg_n_' + k + (Number(n) === 1 ? '_1' : '_n'), { n: nb(n) });
+  // (1er janv., Julien : « applique tout », question 3) PAS PUBLIÉ (ou pas encore lu) : une phrase et un bouton, plus six « — ». Rien n'est su ⇒
+  // aucun chiffre, donc jamais un 0. Un chiffre qui manque SEUL garde sa case et son « — ».
+  function coupVide() {
+    const lit = ST.cg === undefined;
+    return `<section class="ge-b ge-cg" data-ge-cg="" data-ge-cg-vide="${lit ? 'lecture' : 'pas-publie'}"><header><h2>${esc(T('ge_cg_titre'))}</h2>${aide('ge_cg_q_ext')}</header><p class="ge-gris" role="status" data-ge-cg-raison="">${esc(T(lit ? 'ge_cg_r_enCours' : 'ge_calc_dit'))}</p>${lit ? '' : `<div class="ge-rg">${bt(S.geste === 'calcul' ? 'ge_calc_encours' : 'ge_calc', `data-plein data-ge-calculer${S.geste === 'calcul' ? ' disabled' : ''}`)}</div>`}</section>`;
+  }
   function coup(P) {
-    const X = ST.cg ? G.coupDoeilPanneau({ cg: ST.cg, P }) : null, Tl = X ? X.tuiles : CGT.map((k) => ({ cle: k, etat: 'passu', raison: ST.cg === undefined ? 'enCours' : 'pasPublie' }));
+    if (!ST.cg) return coupVide();
+    const X = G.coupDoeilPanneau({ cg: ST.cg, P }) || { tuiles: CGT.map((k) => ({ cle: k, etat: 'passu', raison: 'pasPublie' })), comptes: [] }, Tl = X.tuiles;
     const un = (t, n) => pl(t === 'retirer' ? 'colis' : t === 'aVenir' ? 'ventes' : t === 'achats' ? 'achats' : 'articles', n);
     const ra = (t) => (t.raison === 'pasPublie' ? T('ge_cg_pas_publie') : T('ge_cg_r_' + t.raison));
     const sous = (t) => (t.etat !== 'lu' ? (X ? ra(t) : '') : [un(t.cle, t.n || 0), t.k < t.m && t.n > 0 ? T('ge_cg_avecPrix', { k: nb(t.k), m: nb(t.m) }) : '', t.cle === 'stock' && t.prix != null ? T('ge_cg_affiche', { v: (t.prixAuMoins ? T('ge_cg_auMoins') + ' ' : '') + eurC(t.prix) }) : ''].filter(Boolean).join(' · '));
@@ -460,7 +467,7 @@
     s('[data-ge-declarer]', (b) => { const yms = a(b, 'declarer').split(',').filter(Boolean); lireMois(yms, () => { const n = G.noterDeclares({ main: S.d.main, pub: pubDe(), ext: S.d.ext, mois: yms }); if (!n.ok) { S.dit = n.code; O.rendre(); return; } geste({ action: 'gestionPoser', declare: n.declare }, 'declare'); }); });
     s('[data-ge-annuler]', (b) => geste({ action: 'gestionPoser', annuler: a(b, 'annuler').split(',').filter(Boolean) }, 'annuler'));
     s('[data-ge-csv]', (b) => { const p = a(b, 'csv'); S.dit = ''; lireMois(mdeN(p), () => { const x = G.exporter({ main: S.d.main, pub: pubDe(), ext: S.d.ext, periode: p }); if (x) fichier(x.nom, x.csv); else { S.dit = 'csv-non'; O.rendre(); } }); });
-    s('[data-ge-calculer]', () => geste({ action: 'gestionCalculer' }, 'calcul', () => { S.d = undefined; S.at = 0; lire(true); }));
+    s('[data-ge-calculer]', () => geste({ action: 'gestionCalculer' }, 'calcul', () => { S.d = undefined; S.at = 0; ST.at = 0; lire(true); }));
     const tip = R.querySelector('.ge9 .ge-tip'); if (tip) R.querySelectorAll('.ge9 [data-tip]').forEach((x) => { x.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'touch') return; tip.textContent = x.getAttribute('data-tip'); tip.hidden = false; const w = tip.offsetWidth, W = innerWidth; tip.style.left = Math.max(8, Math.min(W - w - 8, ev.clientX + 14)) + 'px'; tip.style.top = Math.max(8, ev.clientY - tip.offsetHeight - 12) + 'px'; }); x.addEventListener('pointerleave', () => { tip.hidden = true; }); });
   }
   const PAGES = { comptabilite, statistiques, stock: stockage };

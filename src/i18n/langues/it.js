@@ -2,6 +2,7 @@
 import ecran_ebayInnov from './it/ebayInnov.js';   // (30 déc., v18-allege) eBay : envoi hors UE, qualité, vendre en Europe — avec sa langue (plus les cinq dans le morceau d'eBay)
 import ecran_coupDoeil from './it/coupDoeil.js';   // (31 déc., stats-simples) Tous tes comptes — en un coup d'œil
 import ecran_revue_ebay_annonces from './it/revueEbayAnnonces.js';   // (29 déc.) revue eBay · Annonces
+import ecran_accompagne from './it/accompagne.js';   // (31 déc., revue critique)
 import ecran_propositions101 from './it/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './it/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './it/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
@@ -203,7 +204,9 @@ import tout_supprimer from './it/toutSupprimer.js';   // (1er déc.) « Tout sup
 import ecran_apresFinale from './it/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './it/styleClarte.js';
 import ecran_coqueRevue from './it/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
+import ecran_panneau from './it/panneau.js';
 import ecran_moinsTexte from './it/moinsTexte.js';
+import ecran_reglagesV20 from './it/reglagesV20.js';
 import ecran_revueUx from './it/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './it/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './it/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -892,8 +895,6 @@ export default {
   "reglages.mdp.codeDemande": "Serve un codice ricevuto per e-mail. Tocca «Ricevi il codice».",
   "reglages.mdp.renvoyer": "Invia di nuovo il codice",
   "reglages.mdp.renvoyerDans": "Invia di nuovo tra {n} s",
-  "auth.champ.prenom": "Nome",
-  "auth.champ.prenomPlaceholder": "Il tuo nome",
   "auth.confirmer.apres": " con un codice via e-mail.",
   "auth.confirmer.avant": "Poi, ",
   "auth.confirmer.gras": "conferma il tuo indirizzo",
@@ -1658,7 +1659,7 @@ export default {
   "sante.etat.forme": "In forma",
   "sante.etat.surveiller": "Da tenere d’occhio",
   "sante.etat.passu": "Dati insufficienti",
-  "sante.lus": "{n} punti letti su {sur} · nessuno supera la soglia",
+  "sante.lus": "{n} su {sur} punti letti · nessuno supera la soglia",
   "sante.voir": "Vedi",
   "sante.vu.titre": "Visto su Vinted",
   "sante.vu.avis": "Valutazioni acquisite",
@@ -1736,7 +1737,7 @@ export default {
   "sante.ps.etat": "Stato dell’account non ancora letto.",
   "sante.ps.encours": "Caricamento…",
   "reglages.santecomptes.lib": "Salute degli account",
-  "reglages.santecomptes.desc": "Per ogni account Vinted: valutazione, spedizioni, annullamenti, moderazione.",
+  "reglages.santecomptes.desc": "Per ogni account Vinted: valutazione, spedizioni, annullamenti.",
   // ── photosComptes (11 nov., lot photos-comptes)
   "photosComptes.titre": "Foto doppie tra account",
   "photosComptes.outil": "Foto doppie",
@@ -2225,10 +2226,7 @@ export default {
   "delai.aria.retraitEstime": {"one": "Circa {n} giorno per ritirarlo (stima), verso il {date}", "other": "Circa {n} giorni per ritirarlo (stima), verso il {date}"},
   "delai.aria.envoi": {"one": "Ancora {n} giorno per spedirlo, fino al {date}", "other": "Ancora {n} giorni per spedirlo, fino al {date}"},
   "delai.aria.envoiEstime": {"one": "Circa {n} giorno per spedirlo (stima), verso il {date}", "other": "Circa {n} giorni per spedirlo (stima), verso il {date}"},
-  "horsligne.badge": "Offline",
   "horsligne.badge.vuA": "Ultime informazioni acquisite alle {heure}",
-  "horsligne.badge.donnees": "dati delle {heure}",
-  "horsligne.badge.donneesJour": "dati del {jour} alle {heure}",
   "horsligne.coque.vuInconnu": "Offline · ultimo stato salvato su questo dispositivo",
   "horsligne.coque.envoi": { one: "Invio di {n} azione…", other: "Invio di {n} azioni…" },
   "horsligne.coque.envoyes": "Inviati ✓",
@@ -2857,7 +2855,9 @@ export default {
   ...ecran_apresFinale,
   ...ecran_styleClarte,
   ...ecran_coqueRevue,
+  ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,
@@ -3080,6 +3080,7 @@ export default {
   ...ecran_parametresRefaits,
   ...ecran_ebayInnov,
   ...ecran_coupDoeil,
+  ...ecran_accompagne,
   ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,

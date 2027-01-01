@@ -23,6 +23,8 @@ import { PileLot, ArticlesLotLigne } from '../ArticlesLot.jsx';   // (29 déc., 
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { NoteAnnuleesParToi } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule) « 1 vente annulée par toi »
+import HerosListe from '../panneau/HerosListe.jsx';   // (31 déc., v19-onglets) LE chiffre de l'écran, un geste
+import { rangementsVentes } from '../panneau/ranger.jsx';
 import NoteVentesPasRelues from '../../ventes/NoteVentesPasRelues.jsx';   // (11 déc., urgence ventes)
 import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne, genererDeLigne, textePlace, marqueVente, attrsArrivee, ebaySansEtiquetteDe, texteAlerteEnvoi } from './Ventes.jsx';
 
@@ -116,9 +118,10 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
   const presses = surEnvoyer ? rangsVus.filter((r) => r.echeance && r.echeance.ambre).length : 0;
   const nAVerifier = surEnvoyer ? rangsVus.filter((r) => r.echeance && r.echeance.code === 'estimee-depassee').length : 0;
   const aVerifierPartout = nAVerifier >= 2;
+  const plusieursSites = new Set(rangs.map((r) => r.site).filter(Boolean)).size > 1;
   const colonnes = [
     // (20 nov. soir) Tout est mélangé : une colonne « Site » ÉTROITE, le logo seul (le nom au survol).
-    { cle: 'site', libelle: tr('tableau.col.site'), titreCourt: false,   /* (4 déc.) « Site » écrit : une colonne au titre vide (« ↕ » seul) ne se lit pas */ tri: (l) => l.r.site || null, rendu: (l) => (l.r.site ? <LogoSite site={l.r.site} taille={18} nom={Logo && Logo.nom ? Logo.nom(l.r.site) : l.r.site}/> : null) },
+    { cle: 'site', defaut: plusieursSites, libelle: tr('tableau.col.site'), titreCourt: false,   /* (4 déc.) « Site » écrit : une colonne au titre vide (« ↕ » seul) ne se lit pas */ tri: (l) => l.r.site || null, rendu: (l) => (l.r.site ? <LogoSite site={l.r.site} taille={18} nom={Logo && Logo.nom ? Logo.nom(l.r.site) : l.r.site}/> : null) },
     // (20 nov., Julien : « il y a la place pour mettre le bouton relier ») L'ACHAT : le bouton-icône « Relier » (les deux maillons) ouvre
     // l'atelier sur CETTE vente ; reliée : les maillons en gris et le prix d'achat. Hors Vinted : « — ». Jamais relié tout seul (§5).
     { cle: 'achat', libelle: tr('vt.col.achat'), tri: (l) => (l.r.achat ? (l.r.achat.relie ? 1 : 0) : null), rendu: (l) => celluleAchat(l.r.achat ? { ...l.r.achat, titre: l.r.achat.titre || l.r.titre } : null, Icon) },
@@ -130,7 +133,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => { const n = parseFloat(String(l.prix || '').replace(/[^\d,.-]/g, '').replace(',', '.')); return Number.isFinite(n) ? n : null; }, rendu: (l) => l.prix || null },
     // (20 nov.) Tableau étroit (1280 px, Site + Achat en plus) : la date de vente se replie (src/natif/tableau.css, requête de conteneur)
     // pour que le titre garde ≥ 200 px ; la date LIMITE reste.
-    { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => quandOuRien(l.t) },   // (18 déc.) « il y a 4 h », comme Kops
+    { cle: 'date', defaut: !surEnvoyer, libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => quandOuRien(l.t) },   // (18 déc.) « il y a 4 h », comme Kops
     // (23 nov.) Une colonne vide sur TOUTES les rangées montrées (aucun transporteur lu) ne se montre pas (`replieVide`).
     { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), replieVide: true, tri: (l) => l.r.transporteur || null,
       rendu: (l) => (l.r.transporteur ? <span className="n-tt-transporteur" data-transporteur={l.r.transporteurCle || ''} title={l.r.transporteur}>{logoTr(l.r)}<span className="n-tt-transporteur-nom">{l.r.transporteur}</span></span> : null) },
@@ -167,9 +170,9 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
   const coches = React.useMemo(() => new Set(rangs.filter((r) => r.coche && r.coche.on).map((r) => r.cle)), [rangs]);
   const cocher = (cles, on) => { const k = new Set(cles); for (const r of rangs) if (k.has(r.cle) && r.coche && r.coche.possible && !!r.coche.on !== !!on) g.basculer(r.coche.cle); };
   const { liste: ebaySansEtiquette, lien: lienEbaySansEtiquette } = ebaySansEtiquetteDe(surEnvoyer ? rangsVus : []);
+  const imprimerTout = surEnvoyer ? (P.n > 0 || P.occupe ? <Bouton variante="plein" ajuste icone={<Icon name="printer" size={18}/>} chargement={P.occupe} onClick={fp.imprimer || g.imprimer}
+      attrs={{ 'data-vn-plein': String(P.n), 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': P.nVentes, 'data-impr-lot': P.nVentes, 'data-impr-pret': P.pret ? '1' : '0', 'data-impr-retours-coches': P.nRetours, 'data-fsc-imprimer': fp.filtre ? fp.texte : undefined }}>{fp.filtre ? tr('fsc.imprimer', { texte: tr('vt.imprimerN', { n: P.n }), filtre: fp.texte }) : tr('vt.imprimerN', { n: P.n })}</Bouton> : null) : null;
   const outilsPlus = surEnvoyer ? <>
-    {P.n > 0 || P.occupe ? <Bouton variante="plein" ajuste icone={<Icon name="printer" size={18}/>} chargement={P.occupe} onClick={fp.imprimer || g.imprimer}
-      attrs={{ 'data-vn-plein': String(P.n), 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': P.nVentes, 'data-impr-lot': P.nVentes, 'data-impr-pret': P.pret ? '1' : '0', 'data-impr-retours-coches': P.nRetours, 'data-fsc-imprimer': fp.filtre ? fp.texte : undefined }}>{fp.filtre ? tr('fsc.imprimer', { texte: tr('vt.imprimerN', { n: P.n }), filtre: fp.texte }) : tr('vt.imprimerN', { n: P.n })}</Bouton> : null}
     {/* (22 déc. soir, regard revendeur) rien à imprimer ici, des ventes eBay sans étiquette : le chemin chez eBay (règle du téléphone, Ventes.jsx). */}
     {ebaySansEtiquette.length ? <Bouton variante="teinte" ajuste icone={<Icon name="printer" size={18}/>} onClick={() => (ebaySansEtiquette.length > 1 ? setFeuilleBordEbay(true) : (() => { try { window.open(lienEbaySansEtiquette, '_blank', 'noopener'); } catch (_) {} })())}
       attrs={{ 'data-vn-ebay-etiquettes': String(ebaySansEtiquette.length), 'data-href': lienEbaySansEtiquette }}>{tr('vn.ebayEtiquettesN', { n: ebaySansEtiquette.length })}</Bouton> : null}
@@ -189,9 +192,16 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
       selection={{ cochee: l.on, libelle: tr('impr.retour.caseAria', { qui: l.num ? tr('retours.numero', { n: l.num }) : (l.titre || tr('retours.article')) }), onChange: () => g.basculerRetour(l.cle), attrs: { 'data-retour-coche': l.cle } }}
       attrs={{ 'data-lot-retour': l.tx }}/>)}
   </Groupe> : null;
+  // (31 déc., v19-onglets) LE CHIFFRE : ce qu'il y a à expédier (ou en route), la date LUE la plus proche, et LE geste, « Imprimer N ».
+  for (const c of colonnes) if (['prix', 'date', 'numero', 'limite', 'transporteur'].includes(c.cle)) c.trierMenu = true;
+  const lues = surEnvoyer ? rangsVus.map((r) => r.echeance).filter((e) => e && e.code === 'date' && e.sorte === 'lue' && e.jours != null && e.jours >= 0).sort((a, b) => a.jours - b.jours) : [];
+  const sansBord = surEnvoyer ? rangsVus.filter((r) => statutEnvoyer(r) === 'attente').length : 0;
+  const tetiere = () => <HerosListe surtitre={lues.length ? tr('px.ve.premier', { date: lues[0].texte }) : tr(surEnvoyer ? 'px.ve.sur' : 'px.ve.surRoute')} valeur={erreur ? null : !lu ? undefined : rangsVus.length} plancher={m.auMoins && surEnvoyer && rangsVus.length ? tr('px.auMoins') : ''}
+    unite={tr(surEnvoyer ? 'px.ve.unite' : 'px.ve.uniteRoute')} sous={sansBord ? tr('px.ve.sansBord', { n: sansBord }) : surEnvoyer && lu && !erreur && rangsVus.length && !E.bordsPasSu && rangsVus.every((r) => ['pret', 'imprime'].includes(statutEnvoyer(r))) ? tr('px.ve.tousPrets') : ''} geste={imprimerTout} attrs={{ 'data-px-heros-de': 'ventes-' + m.onglet }}/>;
+  const rangements = React.useMemo(() => rangementsVentes(), []);
   return (
     <div className="n-vt" data-vt={m.onglet} data-vt-detail={ouverte ? '1' : '0'}>
-      <TableauTravail key={m.onglet} id={'ventes-' + m.onglet} titre={tr('vn.titre')} compte={null} cases={surEnvoyer} coches={surEnvoyer ? coches : null} onCocher={surEnvoyer ? cocher : null} majLe={majLe} onRafraichir={() => { setMajLe(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} lignes={lignes} filtres={filtresSite} statuts={statuts} colonnes={colonnes}
+      <TableauTravail key={m.onglet} id={'ventes-' + m.onglet} tetiere={tetiere} rangements={rangements} menuTri cacheesAvant={[]} titre={tr('vn.titre')} compte={null} cases={surEnvoyer} coches={surEnvoyer ? coches : null} onCocher={surEnvoyer ? cocher : null} majLe={majLe} onRafraichir={() => { setMajLe(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} lignes={lignes} filtres={filtresSite} statuts={statuts} colonnes={colonnes}
         onOuvrir={(l) => setChoisie((c) => (c === l.cle ? null : l.cle))} ligneChoisie={ouverte ? ouverte.cle : ''}
         menuLigne={(l) => [{ cle: 'ouvrir', libelle: tr('tableau.ouvrirVente'), onClick: () => setChoisie(l.cle) },
           // (9 déc., lot photo-preuve) le geste facultatif de la ligne, comme le balayage au téléphone

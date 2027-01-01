@@ -20,7 +20,7 @@ import { tr, localeCourante, monnaie, date as dateLoc } from '../i18n/index.js';
 import { cx } from './outils.js';
 import { vendReel } from '../profilVendeur.js';   // (12 déc., lot stock) la silhouette d'un article sans photo : selon ce qu'il vend
 import { LogoSite } from './LogoSite.jsx';
-import { DessinSemaine } from './GrapheSemaine.jsx';   // (31 déc.) le dessin de la semaine
+import { DessinSemaine, totaux } from './GrapheSemaine.jsx';   // (1er janv.) la ligne de la semaine
 import { usePhotoNette } from '../photoNette.js';   // (19 déc., photos-nettes-ventes) la bonne taille connue du même fichier
 import { photoParApp } from './Rangee.jsx';   // (29 déc., photos-nettes-29dec) la photo Vinted dessinée par l'app (son secours)
 import * as photosVinted from '../photosVinted.js';
@@ -98,41 +98,38 @@ export function EmplacementValeur({ valeur = '', date = '', defaut = false, ancr
   return <span className={cx('n-v4-touche-val', defaut && 'is-defaut', ancre && 'is-ancre', ancre && ancre['--v4-val-d'] === '0px' && 'is-ancre-g')} style={ancre || undefined} aria-hidden="true" data-v4-val-defaut={defaut && valeur ? '' : undefined}>{valeur ? <><b>{valeur}</b>{date ? <span>{date}</span> : null}</> : null}</span>;
 }
 
-// LA COURBE DES 7 JOURS : une ligne blanche de 2 px, un dégradé à 14 % dessous ; un jour pas su (v null) coupe la ligne.
-// La boîte (90 + 8 + 15) est la même, lue ou pas : rien ne bouge quand la série arrive.
+// LA SEMAINE EN UNE LIGNE : le dessin est dans src/natif/GrapheSemaine.jsx (1er janv. 2027) ; ici, les jours, les nombres, le toucher et les mots du point.
+// La boîte est la même, lue ou pas : rien ne bouge quand la série arrive.
 // (24 déc., aujourdhui-finitions — capture de Julien : « V S D L M M J » et une ligne, aucune valeur lisible sans toucher) `valeurDefaut` :
 // au repos, l'emplacement de la valeur (déjà réservé au-dessus du graphique : rien ne bouge) dit le DERNIER JOUR CONNU, à droite,
 // au-dessus de son point (« 30 € aujourd’hui ») ; un toucher le remplace par le jour touché. Aucun jour connu ⇒ rien.
 // (24 déc., semaine-alignee) `semaine` : les 7 jours sont ceux de la SEMAINE DU CALENDRIER (lundi → dimanche, `joursSemaine`,
 // src/aujourdhui/modele.js), comme « Vendu cette semaine » au-dessus. Un jour À VENIR (`avenir`) a SA lettre mais ni point, ni trait
 // « pas su », ni morceau de ligne (un 0 dessiné y dirait « aucune vente ») ; la lettre allumée est AUJOURD'HUI ; le toucher s'arrête à
-// aujourd'hui ; la valeur au repos se pose au-dessus du point du jour (pas au bord droit). `va` (le même jour de la semaine passée) :
-// un trait pointillé discret, seulement s'il a au moins deux jours lus. Le lundi matin, un seul point : voulu (le point d'encre).
-export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDefaut = false, semaine = false }) {
+// aujourd'hui. `lecture` : les ventes se lisent encore, rien n'est dit à côté du point.
+export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDefaut = false, semaine = false, lecture = false }) {
   const L = Array.isArray(jours) ? jours.slice(-7) : [];
   const avenir = L.map((j) => !!(semaine && j && j.avenir));
   const vals = L.map((j, i) => (!avenir[i] && j && j.v != null && Number.isFinite(Number(j.v)) ? Number(j.v) : null));
-  const valsA = semaine ? L.map((j) => (j && j.va != null && Number.isFinite(Number(j.va)) ? Number(j.va) : null)) : [];
-  const avecAvant = valsA.filter((v) => v != null).length >= 2;
   const iAuj = semaine ? (() => { const k = L.findIndex((j) => j && j.auj); if (k >= 0) return k; let d = -1; avenir.forEach((a, i) => { if (!a) d = i; }); return d; })() : L.length - 1;
-  const jourLettre = (j) => { try { return new Date(j.de).toLocaleDateString(localeCourante(), { weekday: 'narrow' }).toLocaleUpperCase(localeCourante()); } catch (_) { return ''; } };
+  const jourLettre = (j) => { try { return new Date(j.de).toLocaleDateString(localeCourante(), { weekday: 'short' }).replace(/\.$/, ''); } catch (_) { return ''; } };
   const { i: ti0, attrs: tAttrs } = useToucheGraphe(L.length, true, 1800);
   // Le toucher s'arrête à aujourd'hui (rien n'est vendu demain).
   const ti = ti0 != null && semaine ? (iAuj >= 0 ? Math.min(ti0, iAuj) : null) : ti0;
   const tj = ti != null ? L[ti] : null;
-  // (31 déc.) La phrase du jour sous le doigt, à la place fixe de la légende. Trop longue pour le téléphone : « sem. passée ».
-  const passee = tj && avecAvant ? valeurTexte(valsA[ti]) : '', jourDit = tj ? dateLoc(tj.de, { weekday: 'long', day: 'numeric' }) : '';
-  const phraser = (c) => [jourDit, valeurTexte(vals[ti]), passee ? tr(c ? 'v4.courbe.jourPasseCourt' : 'v4.courbe.jourPasse', { v: passee }) : ''].filter(Boolean).join(' · ');
-  const lire = !tj ? '' : phraser(false).length > 46 ? phraser(true) : phraser(false);
-  const courtV = (v) => (v >= 1000 ? monnaie(Math.round(v), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : valeurTexte(v));
+  // (1er janv.) Les mots du point : au repos « +96 € aujourd'hui » (le dernier jour lu s'il n'est pas lu), touché « mardi 29 · 37,50 € ». Semaine à 0 : rien au repos.
+  const iFin = totaux(vals, avenir).length - 1, somme = vals.reduce((t, v) => t + (v || 0), 0), iDit = ti != null ? ti : iFin;
+  const jourDe = (j) => (new Date(j.de).toDateString() === new Date().toDateString() ? tr('v4.courbe.auj') : dateLoc(j.de, { weekday: 'long' }));
+  const mots = tj ? { avant: dateLoc(tj.de, { weekday: 'long', day: 'numeric' }) + ' ·', fort: valeurTexte(vals[ti]) } : valeurDefaut && !lecture && iDit >= 0 && somme > 0 ? { fort: (vals[iDit] > 0 ? '+' : '') + valeurTexte(vals[iDit]), suite: jourDe(L[iDit]) } : null;
+  const lire = tj ? mots.avant + ' ' + mots.fort : '';
   const iDer = (() => { for (let k = vals.length - 1; k >= 0; k--) if (vals[k] != null) return k; return -1; })();
   const repos = valeurDefaut && iDer >= 0 ? ' · ' + valeurTexte(vals[iDer]) + ' · ' + (new Date(L[iDer].de).toDateString() === new Date().toDateString() ? tr('v4.courbe.auj') : dateLoc(L[iDer].de, { weekday: 'long' })) : '';
   const cases = (L.length ? L : Array.from({ length: 7 }, () => null)).map((j) => ({ cle: j ? j.cle || String(j.de) : '', lettre: j ? jourLettre(j) : ' ' }));
   return (
     <figure className={cx('n-v4-graphe', 'gs', tj && 'is-touche')} role="img" aria-label={libelle + (tj ? ' · ' + lire : repos)} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')}
       data-v4-courbe-jours={semaine ? L.map((j) => (j ? j.cle : '')).join(',') : undefined} data-v4-courbe-avenir={semaine ? avenir.map((a) => (a ? '1' : '0')).join(',') : undefined}
-      data-v4-courbe-auj={semaine ? String(iAuj) : undefined} data-v4-courbe-avant={avecAvant ? valsA.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',') : undefined} {...(attrs || {})}>
-      <DessinSemaine jours={cases} vals={L.length ? vals : cases.map(() => null)} avant={valsA} avecAvant={avecAvant} avenir={L.length ? avenir : cases.map(() => true)} auj={L.length ? iAuj : -1} choisi={ti != null ? ti : null} lire={lire} ecrire={courtV}/>
+      data-v4-courbe-auj={semaine ? String(iAuj) : undefined} {...(attrs || {})}>
+      <DessinSemaine jours={cases} vals={L.length ? vals : cases.map(() => null)} avenir={L.length ? avenir : cases.map(() => true)} auj={L.length ? iAuj : -1} choisi={ti != null ? ti : null} mots={mots}/>
     </figure>
   );
 }
@@ -207,14 +204,14 @@ export function BoutonBlanc({ icone = null, onClick = null, attrs = null, etat =
 
 // (10 déc., bugs iPhone) L'ÉTAT VIDE v4 : un titre, UNE ligne grise (≤ 8 mots), LE bouton blanc. Pour un écran qui n'a rien à
 // montrer et le SAIT (jamais pendant une lecture : c'est le squelette) — ex. aucun compte relié sur aucun site.
-export function VideV4({ titre, ligne = '', bouton = '', icone = null, onClick = null, attrs = null }) {
+export function VideV4({ titre, ligne = '', bouton = '', icone = null, onClick = null, attrs = null, attrsGeste = null }) {
   return (
     <div className="n-v4-vide" {...(attrs || {})}>
       {/* (22 déc., accessibilite-22dec) Un <div>, pas un <p> grossi (axe « p-as-heading », Stock au téléphone) : l'état vide n'ouvre
           aucune section, il ne prend pas de niveau de titre (le plan des titres de l'écran reste celui de son h1). */}
       {titre ? <div className="n-v4-vide-titre">{titre}</div> : null}
       {ligne ? <p className="n-v4-vide-ligne">{ligne}</p> : null}
-      {bouton ? <BoutonBlanc icone={icone} onClick={onClick} attrs={{ 'data-v4-vide-geste': '' }}>{bouton}</BoutonBlanc> : null}
+      {bouton ? <BoutonBlanc icone={icone} onClick={onClick} attrs={{ 'data-v4-vide-geste': '', ...(attrsGeste || {}) }}>{bouton}</BoutonBlanc> : null}
     </div>
   );
 }
@@ -260,16 +257,18 @@ export function Lab({ children, attrs = null }) { return <p className="n-v4-lab 
 
 // QUATRE PHOTOS : la rangée est réservée dès la première image. (9 déc., capture de Julien : des carrés gris vides) Une case sans
 // vente n'est dessinée qu'en lecture (`attente` : le squelette) ; lue, elle n'existe pas (17 déc.) — jamais un carré vide.
-export function PhotosQuatre({ children, attrs = null, attente = false, pied = null }) {
-  const enfants = React.Children.toArray(children).slice(0, 4);
+// (31 déc.) `n` : six photos à l'ordinateur ; quatre ailleurs, comme avant.
+export function PhotosQuatre({ children, attrs = null, attente = false, pied = null, n = 4 }) {
+  const places = Array.from({ length: n }, (_, k) => k);
+  const enfants = React.Children.toArray(children).slice(0, n);
   return (
     <>
       <div className="n-v4-photos" role="group" {...(attrs || {})}>
         {/* (17 déc., revue du coordinateur : un 4e carré gris vide à côté de 3 ventes) Lue, une case sans vente n'est PAS rendue : 3 ventes
             = 3 cases (la grille garde ses 4 pistes, les cases leur taille) ; le squelette (`attente`) seul tient les 4 places. */}
-        {attente ? [0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className="n-v4-ph n-v4-ph-vide" aria-hidden="true"/>) : enfants}
+        {attente ? places.map((k) => enfants[k] || <span key={'v' + k} className="n-v4-ph n-v4-ph-vide" aria-hidden="true"/>) : enfants}
       </div>
-      {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{[0, 1, 2, 3].map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
+      {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{places.map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
     </>
   );
 }

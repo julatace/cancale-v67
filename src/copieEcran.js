@@ -48,7 +48,7 @@ export const heureCopie = (t) => { const d = new Date(Number(t) || 0); return Nu
 // une version où l'écran avait D'AUTRES blocs (Aujourd'hui d'avant : « À envoyer », « N° à écrire », Ce matin, le graphique) se
 // peignait, puis l'écran vrai la remplaçait — tout l'écran sautait. Toute version qui change les blocs d'un écran MONTE ce
 // numéro : une copie d'une autre disposition n'est jamais montrée (l'écran vrai, seul, à sa place). 2 = la v3 du téléphone. 3 = Achats en trois cases (10 déc.).
-export const SCHEMA_COPIE = 6;   // 6 (31 déc.) : la copie porte son contexte (`ctx`, src/cleCopie.js) — une copie d'avant ne dit pas de quel site elle est
+export const SCHEMA_COPIE = 6;   // 6 (31 déc.) : la copie porte son contexte (`ctx`, src/cleCopie.js) — une copie d'avant ne dit pas de quel site elle est ; et la barre de l'espace (« ‹ Achats ») y est (v19-horsligne)
                                  // 4 (26 déc.) : `data-tot-double` — une copie d'avant ne sait pas taire sa rangée fixe
 // La MUTATION des bancs (scripts/bancs/copie-ecran.cjs, scripts/tests/copie-ecran.test.mjs) : `compte` affaiblit la règle
 // « une copie par compte » (clé sans owner, owner non vérifié, rien d'effacé) ; `panne` ne garde plus la copie sur une
@@ -63,7 +63,7 @@ const NOM_BASE = 'vrm-copies-ecrans';
 const MAGASIN = 'copies';
 export const PREFIXE_INDEX = 'vrm_copie_index:';
 // Les écrans qui ont une copie. `fiche:<id>` pour une fiche (même règle).
-export const ECRANS_COPIE = Object.freeze(['journee', 'annonces', 'ventes', 'achats', 'compta', 'messages', 'garage']);
+export const ECRANS_COPIE = Object.freeze(['journee', 'annonces', 'ventes', 'achats', 'compta', 'messages', 'garage']);   // garage (Stock) : 31 déc., v19 — il s'ouvrait seul sur des blocs gris
 export const ecranCopiable = (e) => ECRANS_COPIE.includes(e) || /^fiche:[\w.:-]{1,80}$/.test(String(e || ''));
 
 const propreOwner = (o) => String(o || '').replace(/[^\w-]/g, '').slice(0, 64);
@@ -96,7 +96,9 @@ export const MAX_FEUILLES = 400;
 // d'hier disait) : posés par l'app, ils manquaient à la copie peinte AVANT elle (mesuré à 1512 sur Argent : le titre et les
 // rangées 8 à 12 px plus serrés, puis tout descendait de 21 px à l'arrivée de l'app, CLS 0,054). La copie les retient ;
 // `poserDrapeauxCopie` les pose avant de peindre (l'app les réévalue ensuite d'elle-même).
-const RE_DRAPEAU = /^data-vrm-[\w-]{1,40}$/;
+// (31 déc., v19) `data-design` aussi : posé par l'app, il manquait à la copie peinte avant elle — des règles entières (src/designV2/*.css) ne
+// s'appliquaient pas encore (« Saint-Malo · Casier Gare » 7 px trop bas, puis remis en place à l'arrivée de l'app).
+const RE_DRAPEAU = /^data-(vrm-(?!boot|clavier|preparations)[\w-]{1,40}|design)$/;
 export function drapeauxRacineDe(doc = (typeof document !== 'undefined' ? document : null)) {
   const lire = (el) => { const o = {}; try { for (const a of el ? el.attributes : []) if (RE_DRAPEAU.test(a.name) && String(a.value).length <= 40) o[a.name] = a.value; } catch (_) {} return o; };
   return doc ? { html: lire(doc.documentElement), body: lire(doc.body) } : null;
@@ -334,7 +336,12 @@ function copierElague(src, coupe, marquer = null) {
     // (25 nov., régressions — captures iPhone de Julien) `vrm-skeleton` : l'attente d'un morceau (src/Chargement.jsx, trois rangées
     // grises) n'est pas une brique `.n-os` : la copie la gardait, et la rouvrait ensuite sous « Personnaliser » à chaque ouverture.
     if (c.hasAttribute('data-copie-exclure') || c.hasAttribute('data-copie-ecran') || c.classList.contains('vrm-sq-barre') || c.classList.contains('n-os') || c.classList.contains('vrm-skeleton')) continue;
-    if (coupe(c)) continue;
+    if (coupe(c)) {
+      // (31 déc., v19) Un bloc CACHÉ (`display: none`) laisse son ombre, vide : des règles visent son frère (`.vrm-achats-pr ~ .av3-v4`,
+      // 12 px au lieu de 28) — retiré, la copie d'Achats était 16 px plus basse que l'écran, qui remontait en prenant sa place.
+      if (c.localName !== 'img' && estCache(c)) { const o = c.cloneNode(false); o.removeAttribute('src'); o.setAttribute('style', 'display:none'); dst.appendChild(o); }
+      continue;
+    }
     // `data-copie-vide` : la BOÎTE est gardée (rien ne bouge), pas son texte — une heure relative (« Mis à jour à l'instant »)
     // copiée il y a 5 h se contredisait avec la mention de la copie (« Mis à jour il y a 5 h »), capture de Julien, Annonces.
     if (c.hasAttribute('data-copie-vide')) { dst.appendChild(c.cloneNode(false)); continue; }
@@ -345,6 +352,7 @@ function copierElague(src, coupe, marquer = null) {
 export function remettreDefilements(racine) {
   try { for (const e of racine.querySelectorAll('[data-defile-x]')) { const x = Number(e.getAttribute('data-defile-x')); if (x > 0) e.scrollLeft = x; } } catch (_) {}
 }
+const estCache = (el) => { try { return getComputedStyle(el).display === 'none'; } catch (_) { return false; } };
 const cacheParStyle = (el, r) => r.width === 0 && r.height === 0 && getComputedStyle(el).display === 'none';
 // La page est-elle tout en haut ? (la copie de la COQUE n'est prise qu'ainsi : peinte avant l'app, elle l'est en haut)
 export function pageEnHaut(racine) {
@@ -387,7 +395,9 @@ export function capturerCopie(racine, { owner, ecran, ctx = '', maintenant = Dat
     try {
       // Dans la zone des écrans, seuls la barre du haut, le grand titre et l'écran lui-même : les bandeaux PASSAGERS
       // posés entre eux (fraîcheur, photos, statut, nouveautés) ne sont pas copiés — ils décaleraient la copie.
-      const passager = (el) => { const p = el.parentElement; return !!p && p.classList.contains('vrm-main') && !el.contains(racine) && /(fraicheur|sous-ile|bandeau|neuf-hote|compte-bloque|liaison)/.test(String(el.className || '')); };
+      // ⚠️ (31 déc., v19) `vrm-esp-bandeau` n'est PAS un bandeau passager : c'est la barre du site (« ‹ Achats »). Écartée par le mot
+      // « bandeau », elle manquait à la copie peinte avant l'app : le titre 60 px plus bas, puis tout remontait.
+      const passager = (el) => { const p = el.parentElement; return !!p && !el.classList.contains('vrm-esp-bandeau') && p.classList.contains('vrm-main') && !el.contains(racine) && /(fraicheur|sous-ile|bandeau|neuf-hote|compte-bloque|liaison)/.test(String(el.className || '')); };
       const cc = copierElague(coque, (el) => { if (passager(el)) return true; const r = el.getBoundingClientRect(); if (cacheParStyle(el, r)) return true; if (r.width === 0 && r.height === 0) return false; return r.top >= vh || r.bottom <= 0 || r.left >= vw || r.right <= 0; },
         (src, dst) => { if (src === racine) dst.classList.add('vrm-ce-zone'); });
       nettoyer(cc);

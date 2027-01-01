@@ -1,4 +1,5 @@
 import { ouvrirCompleter as ouvrirCompleterMini } from '../completer/porte.js';   // (29 déc., revue automatisations n° 16) « Articles sans prix mini »
+import { poserPushIci, usePushIci, recoitRien, avecDelai } from '../notifications/iciEtat.js';   // (31 déc., revue)
 import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
 import { plateformeCachee, filtrerVisibles } from '../plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 import { useBaseKO } from '../baseJoignable.js';   // (25 déc., etats-erreur) sous la panne globale, le bloc « N réglages n'ont pas pu être lus » se tait (la carte le dit déjà, §7 une fois)
@@ -124,6 +125,7 @@ const ReglagesPublier = lazySur(() => import('../publier/ReglagesPublier.jsx'));
 import { nomFormatImpression } from '../impression/nomFormat.js';   // (12 déc., lot parametres-propres) un seul nom par format
 import { formatRetenu } from '../impression/lotSimple.js';
 import { lireSitesPresents } from '../importSites.js';   // (12 déc., parametres-propres) « Mon historique » : seulement s'il y a un autre site
+import { lireModele as lireModeleNumeros, ecrituresModele as ecrituresModeleNumeros, exempleModele as exempleModeleNumeros, CLE_MODELE as CLE_MODELE_NUMEROS } from '../etiquetage/modeles.js';
 import EtiquetageReglage from '../etiquetage/EtiquetageReglage.jsx';   // (19 nov., lot stock-etiquetage) la méthode d'étiquetage
 import { CLE_ETIQUETAGE, CLE_PREFIXE, CLE_QUI, CLES_METHODE, methodeDe } from '../etiquetage/methode.js';
 import { lireNombreComptes, EVT_COMPTES_TOTAL } from '../aDistance/comptesTotal.js';   // (13 déc., constat 30)
@@ -209,13 +211,14 @@ import { reglageOuvertIci } from '../abonnement/porteApp.js';
 // (23 déc., navigation « comme Boursorama ») Les réglages PAR SITE : une rangée de site sort du général et vit dans « Réglages Vinted »
 // / « Réglages eBay » (src/navigation/reglagesSites.js, scripts/audit-reglages-sites.cjs) ; les réponses suggérées, un interrupteur par site.
 import { estReglageDeSite, idsDuSite, SITES_REGLAGES, EVT_REGLAGES_SITE, demandeReglagesSite } from '../navigation/reglagesSites.js';
-import { SUGG_CLE, suggestionsAllumees, poserSuggestions } from '../messages/suggestionsSites.js';
+import { SUGG_CLE, pucesAffichees, poserSuggestions } from '../messages/suggestionsSites.js';
 import { contexteOnglets } from '../ongletsChoix.js';
 import { sitesNiveau1 } from '../navigation/espaces.js';
 import { ORDRE_V4, VALEUR_V4, APERCU_V4, ACCUEIL_LIGNES, SOUS_PAGES_V4, APRES_PANNEAU_V4, PARENT_V4, NOMS_V4, dispositionV4, groupesSousPageV4 } from '../parametres/categoriesV4.js';
 import { Etats, CarteCategorie, BoutonAide } from '../parametres/Apercu.jsx';   // (26 déc.) la page d'accueil de Paramètres
 import '../natif/parametres-refaits.css';   // (10 déc., budget de vitesse) hors du démarrage
 import '../natif/v4-parametres.css';
+import '../parametres/reglages-v20.css';   // (31 déc., v20) marges, choix longs, état choisi
 import { Puce } from '../natif/Puce.jsx';   // (11 déc., intégration) la période du journal : une puce native   // (9 déc., maquettes v4 25–45 validées) le dessin des Paramètres au téléphone et à l'ordinateur
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (15 nov., verre 2) « Pro » sur la carte Mon compte
 import { AlerteParametresVue, useChosesARegarder } from '../parametres/AlerteParametres.jsx';
@@ -921,7 +924,7 @@ const ImprimanteSetting = ({ nu = false }) => {
           ? <span data-imprimante-planche="">{tr('cp.planche.phrase')} <Pourquoi label={tr('cp.planche.detail')}>{tr('cp.planche.pourquoi')}</Pourquoi></span>
           : mode === 'thermique'
           ? <>Une étiquette par page, <b style={{color:C.text}}>{nomPapier(papier)}</b>, ton N° dessus ; étiquette pas repérée ⇒ page <b style={{color:C.text}}>entière</b>. <Pourquoi label={tr('pg.vue.detail')}>Chaque étiquette sort seule, tournée à l’endroit et entière (sans la fiche destinataire ni la pub), ton N° dans un espace blanc vérifié. Quand l’app ne sait pas repérer l’étiquette sur un bordereau, la page part entière et l’écran le dit — jamais un code-barres coupé.</Pourquoi></>
-          : <>A4, <b style={{color:C.text}}>une feuille par bordereau</b>, ton N° dans un blanc du PDF. <Pourquoi label={tr('td.rectoVerso')}>{tr('recto.reglages')}</Pourquoi> <button type="button" className="vrm-recto-lien" data-aide-recto-revoir="" onClick={revoirAideRecto}>{tr('recto.revoir')}</button></>}
+          : <>A4, <b style={{color:C.text}}>une feuille par bordereau</b>, ton N° dans un blanc du PDF. <Pourquoi label={tr('td.rectoVerso')}>{tr('recto.reglages')}</Pourquoi> <button type="button" className="sb-lien rv20-lien" data-aide-recto-revoir="" onClick={revoirAideRecto}>{tr('recto.revoir')}</button></>}
       </div>
       <ImpressionBordereaux mode={mode} reg={reg} changer={changerReg}/>
       <TamponsBordereaux mode={mode} papier={papier}/>
@@ -2221,6 +2224,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
   const totalChoix = famillesChoix().length;
   const nChoix = prefs ? nombreActivesChoix(prefs) : 0;
   const n = nChoix;
+  const ici = usePushIci();   // abonné ici ? sinon rien n'est « activé » (31 déc., revue)
   return (
     <>
     <details style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'10px 14px'}} onToggle={(e) => setOuvert(e.currentTarget.open)}>
@@ -2230,7 +2234,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
           <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.4}}>
             {enCours ? tr('l13.np.chargement')
               : pasLu ? <span style={{display:'inline-block',fontSize:11,fontWeight:600,color:C.muted,background:C.bg,border:`1px solid ${C.border}`,borderRadius:999,padding:'2px 9px'}}>{REGLAGE_PAS_LU}</span>
-              : tr('l13.np.nSur', { n, total: totalChoix })}
+              : recoitRien(ici) ? tr('notifIci.prets', { n }) : tr('l13.np.nSur', { n, total: totalChoix })}
             {/* §7 (revue du 11 oct.) : déplié, le bloc dessous dit tout — le résumé se tait. */}
             {muets && muets.length > 0 && !ouvert && (
               <div style={{color:C.warn,fontWeight:600,marginTop:3}} data-resume-muets={muets.length}>
@@ -2254,7 +2258,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
           <Icon name="bell2" size={17}/>
           <span style={{flex:1,minWidth:0}}>
             <b style={{display:'block',fontSize:14,fontWeight:600}}>{tr('notifChoix.reglage.lib')}</b>
-            <small style={{display:'block',fontSize:12,color:C.muted}} data-notif-choix-compte={prefs ? nChoix : ''}>{prefs ? tr('notifChoix.nSur', { n: nChoix, total: totalChoix }) : tr('notifChoix.reglage.desc')}</small>
+            <small style={{display:'block',fontSize:12,color:C.muted}} data-notif-choix-compte={prefs ? nChoix : ''}>{prefs ? (recoitRien(ici) ? tr('notifIci.prets', { n: nChoix }) : tr('notifChoix.nSur', { n: nChoix, total: totalChoix })) : tr('notifChoix.reglage.desc')}</small>
           </span>
           <Icon name="chevron" size={16}/>
         </button>
@@ -2788,7 +2792,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   React.useEffect(() => () => { RETOUR_ABONNEMENT = ''; RETOUR_VUE = ''; }, []);   // (29 déc.) le retour de Stripe est pris une fois
   // (23 déc., navigation « comme Boursorama ») Les réglages d'UN site (`site-<site>`) : ouverts par le « ⋯ » de son espace (la demande
   // `demandeReglagesSite`, lue au montage et sur `vrm:reglages-site`) ou par sa rangée du général.
-  const [suggReglage, setSuggReglage] = React.useState(() => load(SUGG_CLE, null));
+  const [suggReglage, setSuggReglage] = useStateCle(SUGG_CLE, () => load(SUGG_CLE, null));
   const [sitesReglages, setSitesReglages] = React.useState(() => contexteOnglets().sites);
   React.useEffect(() => { const f = () => setSitesReglages(contexteOnglets().sites); window.addEventListener('vrm:onglets-contexte', f); return () => window.removeEventListener('vrm:onglets-contexte', f); }, []);
   // (29 déc., revue-parametres #48) L'état de la double vérification LU par son panneau (activée, retirée, un appareil de plus) :
@@ -2941,7 +2945,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const derniereSauvegarde = (() => { const t = Number(load('vinted_last_backup', 0)) || 0; const days = t ? Math.floor((Date.now() - t) / 86400000) : null; return { t, days, old: days === null || days >= 30 }; })();
   // (17 déc., securite-serveur, S3-2) La clé du widget peut se RENOUVELER (avant : jamais) : l'ancienne adresse cesse
   // aussitôt (le serveur re-compare la clé à celle de `main`), il recolle la nouvelle dans Scriptable.
-  const [tokWidget, setTokWidget] = useState(() => load('vrm_widget_token', ''));
+  const [tokWidget, setTokWidget] = useStateCle('vrm_widget_token', () => load('vrm_widget_token', ''));   // (1er janv., v20) la clé créée APRÈS l'ouverture de l'écran : la rangée apparaît
   const [confWidget, setConfWidget] = useState(false);
   const nouvelleCleWidget = () => {
     try {
@@ -3127,7 +3131,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (23 déc., navigation « comme Boursorama ») Les RÉPONSES SUGGÉRÉES, un interrupteur PAR SITE (Julien : « l'agent IA seulement sur les
       // messages eBay et pas sur Vinted ») — la clé et le défaut d'avant (src/messages/suggestionsSites.js : Vinted allumé, eBay éteint).
       // Rangées des réglages de leur site (src/navigation/reglagesSites.js) : jamais rendues dans le général.
-      ...['vinted', 'ebay'].map((site) => { const on = suggestionsAllumees(suggReglage, site); return { id:'suggestions-' + site, type:'switch', ic:'messages', lib:tr('esp.r.sugg.lib'), desc:tr(on ? 'esp.r.sugg.on' : 'esp.r.sugg.off'), on,
+      ...['vinted', 'ebay'].map((site) => { const on = pucesAffichees(suggReglage, site); return { id:'suggestions-' + site, type:'switch', ic:'messages', lib:tr('esp.r.sugg.lib'), desc:tr(on ? 'esp.r.sugg.on' : 'esp.r.sugg.off'), on,
         onClick:() => { const r = poserSuggestions(suggReglage, { site, allume: !on }); setSuggReglage(r); save(SUGG_CLE, r); }, data:{ 'data-reglage-suggestions': site, 'data-reglage-on': on ? 'on' : 'off' } }; }),
       // Le lien du général vers les réglages de chaque site PROUVÉ (« Réglages Vinted ›, Réglages eBay › »).
       ...sitesNiveau1(sitesReglages).filter((site) => !plateformeCachee(site)).map((site) => ({ id:'reglages-' + site, type:'nav', ic:'reglagesSite', lib:tr('esp.p.reglages.' + site), desc:tr('esp.r.lien.desc'), onClick:() => ouvrirReglagesSite(site), data:{ 'data-reglages-site-lien': site } })),
@@ -6236,11 +6240,15 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
 // tapé à la main peut toujours être « 125 » ou « C40 ».
 function NumerosSetting({ nu = false, onStock, onAnnonces }) {
   const [p, setP] = React.useState(() => prefixeNumeros());
-  const [mode, setMode] = React.useState(() => (prefixeNumeros() ? 'lettre' : 'chiffres'));
+  // (31 déc., v20-reglages) UN seul format : le modèle de « Méthode d'étiquetage » (src/etiquetage/modeles.js). Ici, chiffres ou lettre
+  //   écrivent CE modèle ; un autre modèle en service (année, bac, catégorie…) est dit tel quel, aucune pilule enfoncée à tort.
+  const modeleLu = () => lireModeleNumeros(load(CLE_MODELE_NUMEROS, null), prefixeNumeros());
+  const modeDuModele = () => { const m = modeleLu(); return m.id === 'lettre' ? 'lettre' : m.id === 'simple' ? 'chiffres' : 'autre'; };
+  const [mode, setMode] = React.useState(modeDuModele);
   const touche = React.useRef(false);
   React.useEffect(() => onCloudReady(() => {
     if (touche.current) return;                            // §5.49 : ne remplacer que le vide
-    const v=prefixeNumeros();setP(v||'');setMode(v?'lettre':'chiffres');
+    setP(prefixeNumeros()||'');setMode(modeDuModele());
   }), []);
   // La lettre des ANCIENS numéros (remise à zéro, migration 013) ne peut pas
   // être celle des nouveaux : « B12 » désignerait deux paires. La base le
@@ -6261,8 +6269,10 @@ function NumerosSetting({ nu = false, onStock, onAnnonces }) {
     setP(n);
     // La copie locale tout de suite (`save` écrit 500 ms plus tard) : les champs
     // N° et la numérotation automatique la lisent dès le prochain rendu.
-    if (ecrireCopieLocale('vrm_num_prefixe', n)) setErreurLocal(''); else {setErreurLocal(tr('l13.nu.erreurLocal'));setP(prefixeNumeros());setMode(prefixeNumeros()?'lettre':'chiffres');return;}
-    save('vrm_num_prefixe', n);
+    const { ecritures } = ecrituresModeleNumeros(n ? { id: 'lettre', lettre: n } : { id: 'simple' }, { archive: arch || 'B' });
+    if (!ecritures.length) { setRefusee(n); setP(prefixeNumeros()); return; }
+    if (ecritures.every((w) => ecrireCopieLocale(w.cle, w.valeur))) setErreurLocal(''); else {setErreurLocal(tr('l13.nu.erreurLocal'));setP(prefixeNumeros());setMode(modeDuModele());return;}
+    for (const w of ecritures) save(w.cle, w.valeur);
     try { window.dispatchEvent(new Event('vrm-prefixe')); } catch (_) {}
   };
   const defaut = arch === 'B' ? 'C' : 'B';
@@ -6270,6 +6280,8 @@ function NumerosSetting({ nu = false, onStock, onAnnonces }) {
   const choix = (m) => { setMode(m); setRefusee(''); if (m === 'chiffres') poser(''); };
   const ex = p && p !== arch ? p : defaut;
   const enregistree = prefixeNumeros();
+  const mEnService = modeleLu();
+  const exEnService = mode === 'autre' ? (exempleModeleNumeros(mEnService, { archive: arch || 'B' }).exemples || []).join(', ') : '';
   // Les exemples ne citent JAMAIS la lettre des anciens numéros (l'app la refuse).
   const lettreEx = arch ? (arch === 'C' ? 'D' : 'C') : 'B';
   const lettreEx2 = ['C', 'D', 'E'].find((x) => x !== arch && x !== lettreEx);
@@ -6300,8 +6312,8 @@ function NumerosSetting({ nu = false, onStock, onAnnonces }) {
           {/* (30 oct.) Le format ENREGISTRÉ, en une ligne (une carte à quatre cases
               redisait le choix du dessus). Il peut différer du choix tant qu'aucune
               lettre n'est tapée : c'est lui qui fait foi. */}
-          <div data-numeros-applique={enregistree || 'chiffres'} style={{fontSize:13,color:C.muted,marginTop:10}}>
-            {tr('l13.nu.formatEnregistre')} <b style={{color:C.text,fontVariantNumeric:'tabular-nums'}}>{enregistree?tr('l13.nu.formatLettre', { p: enregistree }):tr('l13.nu.formatChiffres')}</b>
+          <div data-numeros-applique={exEnService ? mEnService.id : enregistree || 'chiffres'} style={{fontSize:13,color:C.muted,marginTop:10}}>
+            {tr('l13.nu.formatEnregistre')} <b style={{color:C.text,fontVariantNumeric:'tabular-nums'}}>{exEnService ? tr('edp.ex', { ex: exEnService + '…' }) : enregistree?tr('l13.nu.formatLettre', { p: enregistree }):tr('l13.nu.formatChiffres')}</b>
           </div>
           {mode === 'lettre' && (
             <label style={{display:'flex',alignItems:'center',gap:8,marginTop:10,fontSize:13,color:C.text}}>
@@ -6826,6 +6838,7 @@ function PushSetting() {
   // (1er nov.) Les consignes Vercel/VAPID : au propriétaire de l'installation seul.
   const proprio = useEstProprietaire();
   const [state, setState] = useState('checking'); // checking | unsupported | off | on | busy
+  useEffect(() => { poserPushIci(state); }, [state]);   // (31 déc.) ce que CE téléphone reçoit, dit partout pareil
   const [msg, setMsg] = useState(null);
   const [srv, setSrv] = useState(null);   // ce que le SERVEUR dit de lui-même
   // (5 nov.) « Installer VRM sur l'iPhone » : iPhone + Safari + pas installée + pas fermé (src/guideIphone.js).
@@ -6853,7 +6866,7 @@ function PushSetting() {
   useEffect(() => { (async () => {
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') { setState('unsupported'); return; }
     try {
-      const reg = await navigator.serviceWorker.ready;
+      const reg = await avecDelai(navigator.serviceWorker.ready);   // (31 déc.) jamais un bouton gris sans fin
       let sub = await reg.pushManager.getSubscription();
       if (sub && !memeCle(sub)) {
         // Abonnement périmé : on le remplace tout seul, sans rien demander.
@@ -6950,7 +6963,7 @@ function PushSetting() {
 
   return (
     <div style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'12px 14px'}}>
-      <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:4}}>{tr('l13.ps.titre')}</div>
+      <div style={{fontSize:state==='off'?16:13,fontWeight:600,color:C.text,marginBottom:4}} data-push-ici={state}>{tr(state==='off' ? 'notifIci.rien' : state==='on' ? 'notifIci.ok' : 'l13.ps.titre')}</div>
       <div style={{fontSize:12,color:C.muted,marginBottom:10,lineHeight:1.4}}>
         {tr('l13.ps.sous')}
         {/* (5 nov.) Sur un iPhone dans Safari, le guide illustré le dit (une phrase, une fois — §7). */}
@@ -7833,14 +7846,14 @@ function RegimeSetting({ nu = false }) {
         {/* (1er nov.) La ligne courte (« Je vends mes propres affaires », « SAS, SASU… »)
             aide à se reconnaître : elle n'était dite que dans Comptabilité. */}
         {regimesFiscaux().map(([id,t,qui,d])=>(
-          <button type="button" key={id} onClick={()=>pick(id)} style={{textAlign:'left',display:'flex',gap:10,alignItems:'flex-start',padding:'10px 12px',borderRadius:12,cursor:'pointer',
+          <button type="button" key={id} aria-pressed={regime===id} data-regime-choix={id} onClick={()=>pick(id)} style={{textAlign:'left',display:'flex',gap:10,alignItems:'flex-start',padding:'10px 12px',borderRadius:12,cursor:'pointer',
             border:`1px solid ${regime===id?C.accent:C.border}`,background:regime===id?`${C.accent}12`:'transparent'}}>
             <span style={{flexShrink:0,width:18,height:18,marginTop:1,borderRadius:12,border:`2px solid ${regime===id?C.accent:C.border}`,display:'flex',alignItems:'center',justifyContent:'center'}}>
               {regime===id && <span style={{width:9,height:9,borderRadius:12,background:C.accent}}/>}
             </span>
             <span style={{minWidth:0}}>
-              <span style={{fontSize:13,fontWeight:600,color:C.text,display:'block'}}>{t} <span data-regime-qui="" style={{fontWeight:400,color:C.muted}}>· {qui}</span></span>
-              <span style={{fontSize:12,color:C.muted,lineHeight:1.4}}>{d}</span>
+              <span style={{fontSize:16,lineHeight:'22px',fontWeight:600,color:C.text,display:'block'}}>{t} <span data-regime-qui="" style={{fontWeight:400,color:C.muted}}>· {qui}</span></span>
+              <span style={{fontSize:14,color:C.muted,lineHeight:1.4}}>{d}</span>
             </span>
           </button>
         ))}

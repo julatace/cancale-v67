@@ -40,6 +40,7 @@ import {lireBordereauVestiaire} from './bordereauVestiaire.js';
 import {lireParcours,garderParcours,noterChangements,viderParcours,motifRecherche,restaurerVue} from './parcoursQuotidien.js';
 import {stockageParcours,garderReprise,lienRecu} from './repriseEcran.js';
 // (11 nov., reprise-ecrans) La reprise SYNCHRONISÉE, par compte VRM (src/repriseSynchro.js).
+import { ECRANS_CALCULS, calculMonte, aRefaire as besoinsARefaire, manquants as besoinsManquants, poserEtatCalcul, EVT_CALCUL_DEMANDE } from './calculs/fond.js';   // (31 déc., revue) ce que l'écran ouvert attend, calculé seul
 import { demoOuverte as pageDemoOuverte, surFinDemo } from './demos/enCours.js';   // (30 déc.) page démo ouverte ⇒ les publications de l'app attendent
 import { filtreSiteReprise, cleFiltreSite, filtreVentesVersStatuts, statutsVersFiltreVentes, FILTRE_VENTES_DEFAUT } from './repriseSynchro.js';   // (4 déc.) les vues des écrans natifs
 import { CLE_REPRISE_ECRANS, DELAI_ECRITURE as DELAI_REPRISE, DUREE_RECHERCHE as DUREE_RECHERCHE_REPRISE, lireCarte as lireCarteReprise, poserCarte as poserCarteReprise, cumulerPatch as cumulerPatchReprise, vueReprise, compteReprise, siteReprise, repriseLocale, ecranAOuvrir, vueSynchronisee, estRecherche as estRechercheVue, ecransDeVue, retenusAffiches, positionReprise } from './repriseSynchro.js';
@@ -63,6 +64,7 @@ import { photosAnnonce, completerPhotosFiches } from './photosAnnonce.js';
 import { lirePresences as lirePresencesAgir, nouvelleCommandeDistance as commandeDistanceAgir, deposerCommandeDistance as deposerDistanceAgir, lireUneCommande as lireUneCommandeAgir } from './aDistance.js';
 import { CLE_DISCRETION as CLE_DISCRETION_AGIR } from './discretion.js';
 // ⟦→ ecrans/EcransRares.jsx #1⟧
+import * as Panneau from './natif/panneau/index.jsx';   // (31 déc., v19-onglets) le dessin du panneau de l'extension, à l'ordinateur
 import './natif/icones.css';
 // ⟦→ ecrans/PiecesEcrans.jsx #1⟧   // (10 déc., budget de vitesse) la feuille d'une conversation, à son ouverture
 import { chargerCssArgentV4, chargerCssMenuV4, cssMenuV4Pret } from './natif/cssArgentV4.js';
@@ -398,7 +400,7 @@ import PorteSansCompte from './auth/PorteSansCompte.jsx';
 import MenuProfil,{PastilleProfil,useNomCoque} from './profil/MenuProfil.jsx';
 import {poserLecteurFiche} from './profil/AvatarPersonnel.jsx';
 import { SqueletteChargement } from "./Chargement.jsx";
-import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre, useLectureEcran, PLAFOND_ATTENTE_MS } from './AttenteEcran.jsx';
+import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre, useLectureEcran } from './AttenteEcran.jsx';
 import { PlaceGardee } from './natif/PlaceGardee.jsx';   // (25 nov., chargement propre) la place d'un bloc qui arrive tard
 // (9 nov.) Ma journée tout de suite : les derniers chiffres rendus sur CET appareil (src/journeeInstantanee.js).
 import { JourneeInstantanee } from './JourneeInstantanee.jsx';
@@ -445,6 +447,8 @@ import { AlerteDejaRelie } from './AlerteDejaRelie.jsx';
 import { REQUETE_LITIGES, requetePseudos, litigesDeLignes, pseudosDeLignes } from './vintedDejaRelie.js';
 import { installerGardeHorsLigne, horsLigneActif, etatHorsLigne, noterAbonnement, effacerLaissezPasser, suivreHorsLigne } from './porteHorsLigne.js';
 import * as MEMOIRE_LECTURES from './memoireLectures.js';   // (17 déc., hors-ligne-pareil) src/memoireLectures.js
+import { LigneReseau } from './LigneReseau.jsx';
+import { EVT_RETOUR, CLE_VU_NUAGE, PLAFOND_CALME_MS } from './horsLigneRegle.js';   // (31 déc., v19) LA règle du hors ligne
 import { useHorsLigneEtat } from './horsLigneEtat.js';   // (9 déc., hors ligne propre)
 import { installerLectureBornee } from './lectureBornee.js';
 import { installerJetonFrais } from './jetonFrais.js';   // (14 nov., fiabilité prod) jamais une requête avec un jeton déjà expiré
@@ -1608,7 +1612,7 @@ import { instantaneEcran } from "./signalementContexte.js";
 import { lecturesRecentes } from "./lecturesRecentes.js";
 import { AideEcran as AideEcranBase, CentreAide as CentreAideBase } from "./composants/AideEcran.jsx";
 import { REGLAGES_AIDE } from "./aideEcrans.js";   // (10 déc., main-vert) la liste seule : src/aideFiches.js arrive avec la feuille du « ? »
-import { LIENS_PROFONDS as LIENS_REGLAGES, rangeeDeSection } from "./parametres/categories.js";
+import { lienReglageConnu, rangeeDeSection } from "./parametres/categories.js";
 import { ecranActuel, vueDuSite, ecranRedirige } from "./liensEcrans.js";
 import { siteMessagesDuLien, demanderConversation, demanderSiteMessages, leverSiteMessages } from "./messagesSiteLien.js";   // (19 déc., clic partout) le site d'un lien vers Messages   // (13 déc., fix-liens-13dec) jamais un lien vers un écran d'avant ; `site=` ⇒ la vue du site   // (15 nov.) chaque réglage nommé a son lien `?tab=settings&reglage=X`
 import { notifRecue, prendreNotif } from './notifEnAttente.js';   // (31 déc., v19) une notification touchée n'est jamais perdue
@@ -5306,6 +5310,9 @@ const SYNC_KEYS = [
   'vrm_numero_ecrit',
   // (19 nov., lot stock-etiquetage) L'étiquette choisie (écrite à la main ou imprimée, son format) : src/etiquetage/methode.js.
   'vrm_etiquetage',
+  // (31 déc., v20-reglages) Quatre réglages restaient sur UN appareil : le modèle des N° neufs et la réponse « Plus tard » (deux appareils
+  //   donnaient deux séries différentes, écrites sur des cartons), la date de début d'activité, les réponses suggérées par site.
+  'vrm_modele_numeros','vrm_etiquetage_depart','vrm_debut_activite','vrm_suggestions_sites',
   // (22 déc., lot extension-etiquetage) SON N° à lui (src/etiquetage/numeroVendeur.js) : le réglage, et les N° reconnus par
   // annonce (« site:id ») — un champ À PART, jamais le pool des N° de VRM.
   'vrm_numero_vendeur','vrm_numeros_vendeur',
@@ -6248,7 +6255,9 @@ const lireStatutBouton = () => _statutBouton;
 const SYNC_PROBLEME = new Set(['error', 'refus']);
 function BoutonSync({ ouvert, onBasculer }) {
   const syncStatus = React.useSyncExternalStore(abonnerStatutBouton, lireStatutBouton);
+  const horsLigneSync = useHorsLigneEtat();   // (31 déc., v19) hors ligne, « Pas enregistré » serait une 2e mention (et poussait le pied de la colonne de 40 px)
   if (!SYNC_PROBLEME.has(syncStatus) && !ouvert) return null;
+  if (horsLigneSync && syncStatus === 'error' && !ouvert) return null;
   // (27 déc.) Gratuit / sans abonnement : la base n'écrit rien par règle, ce n'est pas une panne — un nouveau lisait « Pas enregistré »
   // en permanence dans sa colonne (la pastille d'envoi se tait déjà pareil).
   if (lectureSeuleActive() && !ouvert) return null;
@@ -6826,7 +6835,14 @@ const fileNonVideHL = () => { const f = lireFile(localStorage, AUTH.user?.id); r
 if (typeof window !== 'undefined') {
   window.addEventListener('online', () => rejouerGestesBientot(1500));
   // La porte « hors ligne à froid » se lève (vérifiée au retour du réseau) : les gestes partent.
-  try { suivreHorsLigne((v) => { if (!v) rejouerGestesBientot(800); signalerGestesHL(); }); } catch (_) {}
+  let enPanneBase = false;   // la panne finit quand LA BASE répond (src/PorteConfidentialite.jsx), pas à chaque vérification réussie
+  try { suivreHorsLigne((v) => { if (!v) rejouerGestesBientot(800); signalerGestesHL(); if (v && v.cause === 'base') { enPanneBase = true; noterPanneBase(true); } else if (!v && enPanneBase) { enPanneBase = false; noterPanneBase(false); } }); } catch (_) {}
+  // (31 déc., v19) LE RETOUR DU RÉSEAU, EN PLACE (src/horsLigneRegle.js §5) : les mêmes relectures qu'un retour au premier plan (la
+  // ligne `main`, la veille des lignes changées, les sites, la file d'envoi) — l'écran n'est ni rechargé ni remonté.
+  window.addEventListener(EVT_RETOUR, () => {
+    try { window.dispatchEvent(new CustomEvent('vrm:actualiser', { detail: { attendre: [] } })); } catch (_) {}
+    try { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); } catch (_) {}
+  });
   window.addEventListener('offline', () => signalerGestesHL());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && _gestesHL.attente) rejouerGestesBientot(500); });
 }
@@ -13117,6 +13133,8 @@ function faitsExtensionApp(sansSouris) {
 // « Brancher à mon compte » : l'app lui transmet sa connexion (le même chemin que d'elle-même, `assurerSessionExtension`).
 // (21 nov., ext. 5.415) « Brancher à mon compte » est SON geste : il passe outre « déconnectée par toi » (`force`).
 function brancherExtensionApp() { try { return assurerSessionExtension({ geste: true }); } catch (_) { return null; } }
+// (31 déc.) Pourquoi le dernier branchement n'a pas pris : le geste ou la phrase du serveur ; '' = pas su.
+const raisonBranchement = () => { try { return texteGesteSessExt() || (__sessExtErreur && String(__sessExtErreur.message || '')) || ''; } catch (_) { return ''; } };
 // Aller à la page « Extension » depuis n'importe où (la pastille, le menu du profil).
 const ouvrirPageExtension = () => { try { window.dispatchEvent(new Event('vrm:extension-ouvrir')); } catch (_) {} };
 // Qui est connecté DANS l'extension ? L'app ne peut pas lire son stockage
@@ -18894,7 +18912,8 @@ function BarreHaut({ champ, poserSlot, ronds = null }) {
     if (!el || !el.parentElement || typeof ResizeObserver === 'undefined') return undefined;
     let arret = null, fini = false;
     import('./barreHautIle.js').then((m) => { if (!fini) arret = m.suivreIle(el); }).catch(() => {});
-    return () => { fini = true; if (arret) arret(); };
+    const arretTitre = Panneau.suivreTitre(el);   // (31 déc.) la pastille du compte se pose juste après le titre
+    return () => { fini = true; if (arret) arret(); arretTitre(); };
   }, []);
   return (
     <div className="vrm-barre-haut" data-barre-haut="" ref={ref}>
@@ -18922,6 +18941,8 @@ function RondsBarreHaut({ onChercher, sansLoupe = false }) {
   const nb = useNbNotifsNonLues();
   return (
     <div className="vrm-barre-haut-ronds" data-barre-haut-ronds="">
+      <Panneau.MajTete/>
+      {/* (31 déc., v19-onglets) La recherche est en tête de la colonne (« Chercher »), comme dans le panneau : la loupe ne reste que sans colonne dépliée (panneau.css). */}
       {sansLoupe ? null : <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={18}/>} onClick={onChercher} className="n-tb-rond" attrs={{ 'data-tete-chercher': '', 'data-recherche-zone': '' }}/>}
       <Natif.BoutonIcone libelle={tr('menu.notifications') + (hl ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Icon name="bell2" size={18}/>} onClick={ouvrirCentreNotifs} className="n-tb-rond"
         pastille={<>{nb ? <span className="n-tb-rond-n" aria-hidden="true">{nb > 9 ? '9+' : String(nb)}</span> : null}{hl ? <span className="vrm-cn-hl" data-coin-hors-ligne="" aria-hidden="true"/> : null}</>} attrs={{ 'data-tete-cloche': String(nb), 'data-hors-ligne-point': hl ? '' : undefined }}/>
@@ -19109,7 +19130,10 @@ function CibleNotif({ tab, sub }) {
       // terminés), une à la fois, jamais après un geste de sa part.
       if (sel.cases && !fini) {
         if (!casesDepuis && vrai(sel.liste)) casesDepuis = Date.now();
-        if (iCase < sel.cases.length && (casesDepuis ? Date.now() - casesDepuis > 1500 : Date.now() - t0 > 8000) && Date.now() - derniereCase > 1800) { derniereCase = Date.now(); deplierUn([...document.querySelectorAll(sel.cases[iCase++])].find(vu)); }
+        if (iCase < sel.cases.length && (casesDepuis ? Date.now() - casesDepuis > 1500 : Date.now() - t0 > 8000) && Date.now() - derniereCase > 1800) {
+          const b = [...document.querySelectorAll(sel.cases[iCase])].find((x) => vu(x) && !x.closest(COPIES_ECRAN));   // pas encore dessinée : on l'attend (10 s), sans la sauter
+          if (b) { derniereCase = Date.now(); iCase++; deplierUn(b); } else if (casesDepuis && Date.now() - casesDepuis > 10000) iCase++;
+        }
       }
       // (31 déc., v19) La liste des conversations est là et celle-ci n'y est pas : le dire au bout de 5 s, avec le geste — pas 12. Dit, on
       // regarde encore une minute (les comptes arrivent l'un après l'autre) : trouvée, la phrase s'en va et elle s'ouvre — sauf s'il a
@@ -20061,6 +20085,8 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
     if (outilsLat && !toutes.some((e) => e.cle === 'vintedaccounts')) outilsLat.entrees = [...outilsLat.entrees, { cle: 'vintedaccounts', libelle: tr('v4.pm.l.mes-comptes'), icone: <Icon name="users" size={18}/>, onChoisir: () => { revenirSurOnglet(); setTab('vintedaccounts'); }, attrs: { 'data-lat-comptes': '' } }];
     return [{ titre: tr('ro.general'), cle: 'general', entrees: general }, ...parSite, ...reste.filter((g) => g.titre)];
   })();
+  // (31 déc., Julien : « les mêmes designs d'onglets que sur l'extension ») Chaque onglet porte l'icône de l'onglet du panneau (fabriquée depuis lui).
+  if (groupesRefonte) for (const g of groupesRefonte) g.entrees = g.entrees.map((e) => { const a = e.attrs || {}; return { ...e, icone: Panneau.iconePanneau(a['data-espace-onglet'] || a['data-nav-entree'] || e.cle, Panneau.iconePanneau(e.cle, e.icone)) }; });
   const actifRefonte = espSite ? 'esp-' + espSite + '-' + espOnglet : actif;
   const [menu, poserMenu] = React.useState(false);
   const carteRef = React.useRef(null);
@@ -20095,7 +20121,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
         <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" aria-label={tr('nv.nouveau')} data-bulle={tr('nv.nouveau')} onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button>
         {/* (23 déc., créer-une-annonce — Julien : « je vois pas où est l'endroit pour publier ») À l'ordinateur, en tête de la colonne :
             « Créer une nouvelle annonce », nommé, sur sa ligne (réduite : la colonne garde le « + » seul). */}
-        {!reduite ? <button type="button" className="n-laterale-creer" onClick={() => ouvrirPreparerPhotos()} data-na-creer="colonne" data-bulle={tr('ea.nouveau')}><Icon name="camera" size={16}/><span>{tr('ea.nouveau')}</span></button> : null}</div></>}
+        {!reduite ? <button type="button" className="n-laterale-creer" onClick={() => ouvrirPreparerPhotos()} data-na-creer="colonne" data-bulle={tr('ea.nouveau')}><Icon name="camera" size={16}/><span>{tr('ea.nouveau')}</span></button> : null}<Panneau.ChercherColonne/></div></>}
       pied={uid ? (<div className="n-laterale-carte" data-n-carte-compte="">
         {etat}
         <button ref={carteRef} type="button" className="n-laterale-compte" data-nav-compte="" data-nav-compte-ouvre="menu" aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} aria-controls={menu ? 'vrm-menu-compte' : undefined}
@@ -20319,7 +20345,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
       if (pris) return; menu(); };
   // (29 déc., revue coque) Le « ⋯ » d'Annonces, de Ventes et d'Achats ouvre la feuille d'ACTIONS de l'écran (Sélectionner, Republier,
   // Choisir les bordereaux…) : il porte ce nom-là, plus « Menu et compte » (le Menu a son propre rond, la grille, ou le ☰ de l'espace).
-  const libelleRondMenu = ongletV4 === 'annonces' ? tr('cq.tete.actions.annonces') : ongletV4 === 'ventes' ? tr('cq.tete.actions.ventes') : ongletV4 === 'achats' ? tr('cq.tete.actions.achats') : tr('menu.ouvrirCompte');
+  const libelleRondMenu = ongletV4 === 'annonces' ? tr('cq.tete.actions.annonces') : ongletV4 === 'ventes' ? tr('cq.tete.actions.ventes') : ongletV4 === 'achats' ? tr('cq.tete.actions.achats') : ongletV4 === 'garage' ? tr('cq.tete.actions.garage') : tr('menu.ouvrirCompte');
   const rondMenu = <Natif.BoutonIcone libelle={libelleRondMenu + (horsLigneTete ? ' · ' + tr('fluide.horsLigne') : '')} icone={<Natif.IconeV3 nom="points" taille={18}/>} onClick={ouvrirPlusV4}
     attrs={{ 'data-n-coque-plus': '', 'data-n-coque-compte': '', 'data-v4-rond': 'menu', 'data-hors-ligne-point': horsLigneTete ? '' : undefined }} pastille={etat && etat.ton === 'ambre' ? <><span className="n-coin-point" aria-hidden="true"/>{pointHL}</> : pointHL}/>;
   // (23 déc., finitions) Au téléphone, aucun rond ne disait les notifications non lues : le rond grille porte leur nombre (pastille
@@ -20418,7 +20444,8 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // (17 déc., accompagnement-app #2158, reporté le 24 déc.) Le « ? » des onglets au téléphone, juste après le grand titre : la feuille
   // d'aide de l'écran (src/composants/AideEcranFeuille.jsx, chargée à la demande). Rien ne s'ouvre seul ; aucun rond de plus dans la barre.
   const CLE_AIDE_V4 = { journee: 'journee', annonces: 'annonces', ventes: 'ventes', achats: 'achats', argent: 'compta' };
-  const aideV4 = !sousV4 && !pageArg && CLE_AIDE_V4[ongletV4] && AIDE_ECRANS[CLE_AIDE_V4[ongletV4]] ? <AideEcran cle={CLE_AIDE_V4[ongletV4]}/> : null;
+  // (1er janv.) E-mails est une page à titre dessous : son « ? » va dans la barre, à gauche du « ⋯ » (il tenait seul une rangée).
+  const aideV4 = tab === 'emails' && !pageArg ? <AideEcran cle="emails"/> : !sousV4 && !pageArg && CLE_AIDE_V4[ongletV4] && AIDE_ECRANS[CLE_AIDE_V4[ongletV4]] ? <AideEcran cle={CLE_AIDE_V4[ongletV4]}/> : null;
   // (23 nov., audit démo) À l'ordinateur, Aujourd'hui pose SON titre (date et ronds, src/natif/ecrans/Aujourdhui.jsx ;
   // `sj-titre` pour un compte neuf) : la coque n'en ajoute pas un second (banc titre-unique).
   return (
@@ -21566,6 +21593,8 @@ function BlocCodesHorsLigne() {
           </div>
         );
 }
+// (31 déc., v19) La base en panne depuis plus d'une heure : le vrai geste se dit (Julien, 9 sept.), sous la même ligne « Hors ligne ».
+const panneLongueIci = (horsLigne) => { if (!horsLigne) return false; const e = etatHorsLigne(); const h = e && e.cause === 'base' ? dureePanne() : null; return h != null && h >= 1; };
 function BaseInjoignable({ avecCopie = false }) {
   // (1er nov.) Les consignes Supabase ne parlent qu'au PROPRIÉTAIRE de
   // l'installation : un autre vendeur lit que VRM est indisponible, pas qu'il
@@ -21794,24 +21823,8 @@ function EnAttenteEnvoi() {
 // (« vu à hh:mm », jamais « tout est à jour ») ou le nombre de gestes en attente ;
 // au retour « Envoi de 3 gestes… » puis « Envoyés ✓ » ; un conflit ⇒ « 1 geste à
 // trancher » (ambre : un geste à faire, §7), qui ouvre la feuille des deux versions.
-const CLE_VU_NUAGE = 'vrm_vu_nuage';
-onSyncChange((st) => { if (st === 'synced' && AUTH.user?.id) { try { localStorage.setItem(CLE_VU_NUAGE, JSON.stringify({ uid: AUTH.user.id, at: Date.now() })); } catch (_) {} } });
-const heureVuHorsLigne = () => {
-  const uid = AUTH.user?.id; const ts = [];
-  for (const k of [CLE_VU_NUAGE, 'vrm_copies_vu']) { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o.uid === uid && Number.isFinite(o.at)) ts.push(o.at); } catch (_) {} }
-  if (!ts.length) return null;
-  try { return new Date(Math.min(...ts)).toLocaleTimeString(langueCourante() === 'fr' ? 'fr-FR' : langueCourante(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return null; }
-};
-// (22 déc., hors-ligne-22dec — conversation B : « Hors ligne · données de <heure> ») Le jour, quand les dernières données lues ne
-// sont pas d'aujourd'hui (« 21/12 »), sinon null : l'heure seule mentirait (des données d'avant-hier à « 18:02 »).
-const jourVuHorsLigne = () => {
-  const uid = AUTH.user?.id; const ts = [];
-  for (const k of [CLE_VU_NUAGE, 'vrm_copies_vu']) { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o.uid === uid && Number.isFinite(o.at)) ts.push(o.at); } catch (_) {} }
-  if (!ts.length) return null;
-  const d = new Date(Math.min(...ts)), n = new Date();
-  if (d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()) return null;
-  try { return d.toLocaleDateString(langueCourante() === 'fr' ? 'fr-FR' : langueCourante(), { day: '2-digit', month: '2-digit' }); } catch (_) { return null; }
-};
+// (31 déc., v19) L'heure des données : `vuHorsLigne` (src/horsLigneRegle.js). Une lecture servie par l'appareil, hors ligne, ne la rajeunit JAMAIS.
+onSyncChange((st) => { if (st === 'synced' && AUTH.user?.id && !horsLigneMaintenant()) { try { localStorage.setItem(CLE_VU_NUAGE, JSON.stringify({ uid: AUTH.user.id, at: Date.now() })); } catch (_) {} } });
 function useHorsLigneTout() {
   const nav = useHorsLigne();
   const [porte, setPorte] = React.useState(() => horsLigneActif());
@@ -21826,13 +21839,6 @@ function useBadgeHorsLigne() {
   const baseKOIci = useBaseKO(), sessionKOIci = useSessionRefusee();
   const hPanne = baseKOIci ? dureePanne() : null;
   return horsLigneMesure || (baseKOIci && !sessionKOIci && !(hPanne != null && hPanne >= 1));
-}
-// (17 déc., revue — le badge flottant recouvrait la carte « À retirer ») La page garde en bas la hauteur du badge (52 px + son
-// écart) : défilée jusqu'en bas, rien d'important ne reste dessous. Posée APRÈS les écrans, dans le flux de la page.
-const RESERVE_BADGE_HL_PX = 64;
-function ReserveBadgeHorsLigne() {
-  const montre = useBadgeHorsLigne();
-  return montre ? <div aria-hidden="true" data-hors-ligne-reserve="" style={{ height: RESERVE_BADGE_HL_PX, flex: 'none', pointerEvents: 'none' }}/> : null;
 }
 // ⟦→ ecrans/Feuilles.jsx #13⟧
 function GestesHorsLigneCoque({ tab, ongletDedie }) {
@@ -21849,47 +21855,18 @@ function GestesHorsLigneCoque({ tab, ongletDedie }) {
   React.useEffect(() => { if (!recent) return undefined; const t = setTimeout(maj, 4100 - (Date.now() - _gestesHL.envoyesAt)); return () => clearTimeout(t); }, [recent, _gestesHL.envoyesAt]);
   const moi = _gestesHL.owner === AUTH.user?.id;
   const attente = moi ? _gestesHL.attente : 0, atrancher = moi ? _gestesHL.atrancher : 0;
-  let etat = '', texte = '';
-  // ⚠️ (17 déc., Julien : « un petit logo Wi-Fi barré, et c'est tout. Tu n'as pas besoin de faire d'état ») Hors ligne : UN badge
-  // flottant (la pastille v4, hors de la page : rien ne bouge), « Hors ligne » et le Wi-Fi barré. Ni heure, ni compte de gestes :
-  // les gestes attendent sur l'appareil et repartent seuls au retour (src/gestesHorsLigne.js). Seul un conflit (une action à
-  // faire) garde son bouton.
-  if (horsLigne) {
-    // Le « pourquoi » du badge : l'heure des dernières informations captées (au survol, au lecteur d'écran) — rien d'écrit en plus.
-    const heureVu = heureVuHorsLigne();
-    // (22 déc., hors-ligne-22dec) L'heure des données se LIT sur le badge, une fois (« Hors ligne · données de 14:32 ») : sans elle,
-    // le vendeur au relais ne sait pas si le code affiché date de ce matin ou d'avant-hier. Pas d'heure connue ⇒ rien (jamais « à jour »).
-    const jourVu = heureVu ? jourVuHorsLigne() : null;
-    const sousHL = heureVu ? (jourVu ? tr('horsligne.badge.donneesJour', { jour: jourVu, heure: heureVu }) : tr('horsligne.badge.donnees', { heure: heureVu })) : '';
-    return (
-      <>
-        {/* (17 déc., Julien : « avec un bouton pour recharger l'application pour voir si les données se captent à nouveau, comme sur
-            les applications classiques ») « Recharger » relance l'app : la coquille gardée par le service worker s'ouvre même sans
-            réseau, et tout se relit si la connexion est revenue. */}
-        <PastilleEtat icone={<Icon name="wifiOff" size={16}/>} texte={tr('horsligne.badge')} sous={sousHL} sousLigne
-          action={{ libelle: tr('popups.panne.recharger'), onClick: () => { try { window.location.reload(); } catch (_) {} }, attrs: { 'data-hors-ligne-recharger': '' } }}
-          attrs={{ 'data-hors-ligne-badge': '', 'data-gestes-hl': 'hors', 'data-gestes-attente': attente, 'data-gestes-atrancher': atrancher, ...(heureVu ? { title: tr('horsligne.badge.vuA', { heure: heureVu }), 'aria-label': tr('horsligne.badge') + ' · ' + tr('horsligne.badge.vuA', { heure: heureVu }), 'data-hors-ligne-vu': heureVu } : {}) }}/>
-        {atrancher ? <div className="vrm-gestes-hl" style={{ display: 'flex', marginBottom: 12 }}><button type="button" data-gestes-hl-trancher={atrancher} onClick={() => setOuvert(true)}
-          style={{ minHeight: 44, fontSize: 13, fontWeight: 600, color: C.text, border: `1px solid ${C.border}`, background: C.card, borderRadius: 999, padding: '0 14px', cursor: 'pointer', fontFamily: 'inherit' }}>
-          {tr('horsligne.coque.atrancher', { n: atrancher })} · {tr('horsligne.coque.voir')}</button></div> : null}
-        {ouvert ? <FeuilleGestesHL onFermer={() => setOuvert(false)}/> : null}
-      </>
-    );
-  } else if (attente && _gestesHL.enCours) { etat = 'envoi'; texte = tr('horsligne.coque.envoi', { n: attente }); }
-  else if (attente) { etat = 'attente'; texte = tr('horsligne.coque.attenteEnLigne', { n: attente }); }
-  else if (recent) { etat = 'envoyes'; texte = tr('horsligne.coque.envoyes'); }
-  if (!texte && !atrancher) return null;
+  // ⚠️ (31 déc., v19) UNE ligne, une place (src/LigneReseau.jsx) : hors ligne, l'heure des données et « Recharger » (17 déc., Julien : « un
+  // bouton pour recharger l'application, comme sur les applications classiques ») ; au retour, l'envoi des gestes. Avant : un badge
+  // flottant posé sur les codes, puis une rangée DANS la page qui la poussait de 56 px. Un conflit (une action à faire) y porte son bouton.
+  const voir = atrancher || attente ? { libelle: atrancher ? tr('horsligne.coque.atrancher', { n: atrancher }) : tr('horsligne.coque.voir'), onClick: () => setOuvert(true), attrs: atrancher ? { 'data-gestes-hl-trancher': atrancher } : { 'data-gestes-hl-voir': '' } } : null;
+  const recharger = { libelle: tr('popups.panne.recharger'), onClick: () => { try { window.location.reload(); } catch (_) {} }, attrs: { 'data-hors-ligne-recharger': '' } };
+  const etat = horsLigne ? 'hors' : attente && _gestesHL.enCours ? 'envoi' : attente ? 'attente' : recent ? 'envoyes' : atrancher ? 'trancher' : '';
+  if (!etat && !ouvert) return null;
+  const texte = etat === 'envoi' ? tr('horsligne.coque.envoi', { n: attente }) : etat === 'attente' ? tr('horsligne.coque.attenteEnLigne', { n: attente }) : etat === 'envoyes' ? tr('horsligne.coque.envoyes') : '';
   return (
     <>
-      <div className="vrm-gestes-hl" role="status" aria-live="polite" data-gestes-hl={etat || 'trancher'} data-gestes-attente={attente} data-gestes-atrancher={atrancher}
-        style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12, minHeight: 32 }}>
-        {texte ? <span data-gestes-hl-texte="" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: etat === 'envoyes' ? C.text : C.muted, border: `1px solid ${C.border}`, background: C.card, borderRadius: 999, padding: '6px 12px' }}>
-          <Icon name={horsLigne ? 'cloudOff' : 'sync'} size={14}/>{texte}</span> : null}
-        {atrancher ? <button type="button" data-gestes-hl-trancher={atrancher} onClick={() => setOuvert(true)}
-          style={{ minHeight: 44, fontSize: 13, fontWeight: 600, color: C.text, border: `1px solid ${C.warn || 'var(--n-ambre)'}`, background: C.card, borderRadius: 999, padding: '0 14px', cursor: 'pointer', fontFamily: 'inherit' }}>
-          {tr('horsligne.coque.atrancher', { n: atrancher })} · {tr('horsligne.coque.voir')}</button>
-          : attente ? <button type="button" data-gestes-hl-voir="" onClick={() => setOuvert(true)} style={{ minHeight: 44, fontSize: 13, color: C.muted, border: 'none', background: 'transparent', padding: '0 6px', cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline' }}>{tr('horsligne.coque.voir')}</button> : null}
-      </div>
+      {etat ? <LigneReseau uid={AUTH.user?.id || ''} etat={etat} texte={texte} action={horsLigne ? (atrancher ? voir : recharger) : voir}
+        attrs={{ 'data-gestes-hl': etat, 'data-gestes-attente': attente, 'data-gestes-atrancher': atrancher }}/> : null}
       {ouvert ? <FeuilleGestesHL onFermer={() => setOuvert(false)}/> : null}
     </>
   );
@@ -22874,8 +22851,8 @@ async function lireLitigesVinted() {
     return { litiges, pseudos };
   } catch (_) { return null; }
 }
-async function changerCompteVrm() {
-  await seDeconnecter({ question: { title: 'Changer de compte VRM ?', desc: 'Tu seras déconnecté de ce compte sur cet appareil, puis tu pourras te connecter avec le compte VRM qui porte ce compte Vinted.', ok: 'Me déconnecter', cancel: 'Annuler' } });
+async function changerCompteVrm(question = null) {   // `question` : SES mots, selon l'écran d'où vient le toucher (la feuille « L'extension »)
+  await seDeconnecter({ question: question && question.title ? question : { title: 'Changer de compte VRM ?', desc: 'Tu seras déconnecté de ce compte sur cet appareil, puis tu pourras te connecter avec le compte VRM qui porte ce compte Vinted.', ok: 'Me déconnecter', cancel: 'Annuler' } });
 }
 // (9 déc., lot ebay-import-reussite) La carte « Ta première vente eBay ! » : décidée UNE fois par la coque (marqueur
 // synchronisé posé à la décision), gardée ici pour la session, montrée en tête d'Aujourd'hui (src/ecrans/Comptabilite.jsx, avant les alertes) jusqu'à « Plus tard ».
@@ -32588,6 +32565,10 @@ const PROPRIO_ESSAIS_MS = [0, 1500, 4000];
 const _ecoutesProprio = new Set();
 function _annoncerProprio() { [..._ecoutesProprio].forEach((f) => { try { f(); } catch (_) {} }); }
 async function lireProprietaireServeur() {
+  // (31 déc., v19) HORS LIGNE, trois essais ne servent à rien : la DERNIÈRE réponse lue de CE compte tout de suite (affichage seul, aucune
+  // écriture ne part), relue au retour. Avant : la colonne de l'ordinateur restait vide 5,5 s, puis « eBay » et « Propriétaire » partaient.
+  if (horsLigneMaintenant()) { PROPRIO_ETAT.horsLigne = true; const uid = (AUTH.user && AUTH.user.id) || ''; let m = proprietaireMemorise(uid);
+    if (m === null) { const e = etatHorsLigne(), a = e && e.uid === uid && e.abo; if (a && typeof a.proprietaire === 'boolean') m = a.proprietaire; } return m === null ? false : m; }
   try {
     const r = await fetch('/api/compte?mode=proprietaire', { headers: enTeteSession(), cache: 'no-store' });
     if (r.ok) { const j = await r.json().catch(() => null); if (j && j.ok === true && typeof j.proprietaire === 'boolean') return j.proprietaire; }
@@ -32609,7 +32590,7 @@ function lireProprietaire() {
       if (PROPRIO_ETAT.uid !== uid) return proprietaireMemorise(uid);
       if (typeof v === 'boolean') {
         PROPRIO_ETAT.v = v;
-        try { localStorage.setItem(cleProprioVu(uid), v ? '1' : '0'); } catch (_) {}
+        if (!horsLigneMaintenant()) { try { localStorage.setItem(cleProprioVu(uid), v ? '1' : '0'); } catch (_) {} }   // seule une réponse du serveur s'écrit
         return v;
       }
     }
@@ -32630,6 +32611,8 @@ function relireProprietaire() {
 // La lecture repart quand le réseau revient ou que l'app revient au premier plan, si rien n'a été LU.
 if (typeof window !== 'undefined') {
   const relire = () => { const uid = (AUTH.user && AUTH.user.id) || ''; if (uid && !(PROPRIO_ETAT.uid === uid && typeof PROPRIO_ETAT.v === 'boolean') && _ecoutesProprio.size) lireProprietaire(); };
+  // (v19) Le réseau revient : la réponse de l'appareil est remplacée par celle du serveur, en place.
+  try { window.addEventListener(EVT_RETOUR, () => { if (!PROPRIO_ETAT.horsLigne) return; PROPRIO_ETAT.horsLigne = false; const uid = PROPRIO_ETAT.uid; lireProprietaireServeur().then((v) => { if (typeof v === 'boolean' && PROPRIO_ETAT.uid === uid) { PROPRIO_ETAT.v = v; try { localStorage.setItem(cleProprioVu(uid), v ? '1' : '0'); } catch (_) {} _annoncerProprio(); } }).catch(() => {}); }); } catch (_) {}
   try { window.addEventListener('online', relire); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') relire(); }); } catch (_) {}
 }
 // Trois états, pour un écran qui doit dire « je vérifie » : `true` / `false` lus · `undefined` en cours · `null` pas su.
@@ -33273,7 +33256,7 @@ export default function App() {
   // L'équipe AVANT l'abonnement : un aide ne paie pas (c'est l'abonnement du
   // vendeur que la base vérifie). Sans invitation acceptée, rien ne change.
   return <>{(MULTI_USER && authState.user)
-    ? <PorteConfidentialite key={authState.user.id} session={authState.session} theme={C} onDeconnexion={authSignOut} onRafraichir={()=>authRefresh()} onVerifier={uid=>{_confidentialiteUid=uid; prechargerMagasinApresPorte(uid);}}><PorteEquipe key={authState.user.id} uid={authState.user.id}><PorteAbonnement uid={authState.user.id}>{coeur}</PorteAbonnement></PorteEquipe></PorteConfidentialite>
+    ? <PorteConfidentialite key={authState.user.id} session={authState.session} theme={C} onDeconnexion={authSignOut} urlBase={SUPABASE_URL} cleApi={SUPABASE_KEY} onRafraichir={()=>authRefresh()} onVerifier={uid=>{_confidentialiteUid=uid; prechargerMagasinApresPorte(uid);}}><PorteEquipe key={authState.user.id} uid={authState.user.id}><PorteAbonnement uid={authState.user.id}>{coeur}</PorteAbonnement></PorteEquipe></PorteConfidentialite>
     : coeur}<VisionneusePdf/><AideRectoSiOuverte/><PlaceurTampon/><ApercuUnCoque/>{authState.user && authState.user.id ? <ConfortCoque uid={authState.user.id} entetes={enTeteSession} onDeconnexion={authSignOut} ticketQr={QR_A_APPROUVER}/> : null}{authState.user && authState.user.id ? <CapteNotif feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles} lireCopie={lireCopieArrivee}/> : null}{authState.user && authState.user.id ? <HoteFicheAcheteur headers={enTeteSession} confirm={askConfirm}/> : null}{authState.user && authState.user.id ? <FeuilleArrivee pret lire={(q)=>(MULTI_USER&&(!AUTH.user||_confidentialiteUid!==AUTH.user.id))?Promise.resolve(null):lireTout(q,{strict:true})} load={load} save={save} onCloudReady={onCloudReady} nomCompte={(p,c)=>p==='vinted'?String((load('vinted_account_labels',{})||{})[c]||''):''} exclu={(p,c)=>p==='vinted'&&!!lireComptesExclus()[c]} lireCopie={lireCopieArrivee} feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles}/> : null}</>;
 }
 
@@ -33725,8 +33708,16 @@ const signalerArgentPerime = () => {
   return true;
 };
 const calculArgentDu = () => { if (_argentPerime) return true; const u = chargerPublie('vinted_urssaf_mois', null), b = chargerPublie('vrm_benefice_jours', null); return !b || !u || !(Date.now() - Number(u.at) < CALCUL_ARGENT_AGE_MS); };
-function CalculArgentSeul({ children }) {
+function CalculArgentSeul({ ecran = '', children }) {
   const [etat, setEtat] = React.useState('attente');   // attente · calcul · fini
+  const lirePub = React.useCallback((k) => chargerPublie(k, null), []);
+  // (31 déc., revue) L'écran ouvert (Statistiques, Étiquetage) attend aussi le stock, les achats ou les colis à envoyer : mêmes lectures, même
+  // instance. Il est dit partout où en est le calcul (src/calculs/fond.js) ; « Réessayer » le relance.
+  const etiquette = ecran === 'etiquetage';
+  const du = React.useCallback(() => (etiquette ? false : calculArgentDu()) || besoinsARefaire(ecran, lirePub).length > 0, [ecran, etiquette, lirePub]);
+  React.useEffect(() => { poserEtatCalcul(etat); }, [etat]);
+  React.useEffect(() => { poserEtatCalcul('attente'); setEtat((e) => (e === 'calcul' ? e : 'attente')); const f = () => { _calculArgentAt = Date.now(); setEtat('calcul'); }; window.addEventListener(EVT_CALCUL_DEMANDE, f);
+    return () => { window.removeEventListener(EVT_CALCUL_DEMANDE, f); poserEtatCalcul('fini'); }; }, [ecran]);
   React.useEffect(() => {
     const libre = () => { if (!_argentPerime) return; _argentPerime = false; try { window.dispatchEvent(new Event(EVT_ARGENT_PERIME + '-fini')); } catch (_) {} };
     const demande = () => { _argentPerime = 'pris'; _calculArgentAt = Date.now(); setEtat('calcul'); };
@@ -33737,20 +33728,21 @@ function CalculArgentSeul({ children }) {
   React.useEffect(() => {
     if (etat === 'fini') { if (_argentPerime) { _argentPerime = false; try { window.dispatchEvent(new Event(EVT_ARGENT_PERIME + '-fini')); } catch (_) {} } return undefined; }
     if (etat === 'attente') {
-      if (Date.now() - _calculArgentAt < CALCUL_ARGENT_REPOS_MS) { setEtat('fini'); return undefined; }
-      const t = setTimeout(() => { if (calculArgentDu()) { _calculArgentAt = Date.now(); setEtat('calcul'); } else setEtat('fini'); }, 1200);
+      if (Date.now() - _calculArgentAt < CALCUL_ARGENT_REPOS_MS && !besoinsManquants(ecran, lirePub).length) { setEtat('fini'); return undefined; }
+      const t = setTimeout(() => { if (du()) { _calculArgentAt = Date.now(); setEtat('calcul'); } else setEtat('fini'); }, 1200);
       return () => clearTimeout(t);
     }
     const debut = Date.now(); let pretAt = 0;
     const i = setInterval(() => {
-      if (!pretAt && !calculArgentDu()) pretAt = Date.now();
+      if (!pretAt && !du()) pretAt = Date.now();
       if ((pretAt && Date.now() - pretAt > 3000) || Date.now() - debut > 120000) setEtat('fini');
     }, 1000);
     return () => clearInterval(i);
-  }, [etat]);
-  return etat === 'calcul' ? <div hidden data-calcul-argent=""><GardeEcran nom="calculs-argent" feuille onFermer={() => setEtat('fini')}>{children()}</GardeEcran></div> : null;
+  }, [etat, ecran, du, lirePub]);
+  // Seulement ce qui manque ou a vieilli, figé à l'entrée du calcul : un stock ou des achats publiés il y a moins de six heures ne sont pas relus.
+  const besoins = React.useMemo(() => (etat === 'calcul' ? besoinsARefaire(ecran, lirePub) : []), [etat, ecran, lirePub]);
+  return etat === 'calcul' ? <div hidden data-calcul-argent=""><GardeEcran nom="calculs-argent" feuille onFermer={() => setEtat('fini')}>{children(besoins)}</GardeEcran></div> : null;
 }
-const ECRANS_CALCULS = new Set(['dashboard', 'semaine', 'compta', 'comptabilite']);
 function AppCoeur() {
   const calculsCoque = useCalculsEtat();   // (23 déc.) true · false · undefined (pas su : ni l'écran ni sa porte fermée)
   const stockCoque = useStockOuvert();   // 'oui' · 'non' · 'attente'
@@ -34557,7 +34549,7 @@ function AppCoeur() {
       // (26 déc.) Les e-mails d'abonnement disent `vue=abonnement` : la page Abonnement, plus la racine des Paramètres.
       if(t==='settings'&&vue==='abonnement'&&!p.get('reglage')) p.set('reglage', 'abonnement');
       if(t==='settings'&&p.get('reglage')==='abonnement'&&p.get('resilier')==='1') demanderResiliation();   // l'avis annuel : la confirmation s'ouvre, rien n'est résilié sans elle
-      { const rg=p.get('reglage'); if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||LIENS_REGLAGES.includes(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
+      { const rg=p.get('reglage'); if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||lienReglageConnu(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
       // (11 nov., lot suppression-oauth) Retour de « Me reconnecter avec … » : Supprimer mon compte.
       // (8 nov.) « Gérer mes e-mails » au pied des e-mails de VRM (api/_lib/mail-gabarit.js) : Paramètres → Notifications.
       if(vue==='achats'){ demanderVue('achats'); } else if(vue==='retraits'){ demanderVue('retraits'); } else if(vue==='favoris') demanderVue('favoris'); else if(vue==='republier') demanderVue('republier'); else if(vue==='arepublier') demanderVue('arepublier'); else if(vue==='dorment') demanderVue('dorment'); else if(vue==='ebaydormantes') setTimeout(()=>{ try{ window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes',{detail:{vue:'dormantes'}})); }catch(_){} },400);   /* (22 déc.) la notification « Un article dort » (src/articleDort.js `vueDort`) */   /* (28 nov.) la notification « s'essoufflent » */
@@ -35335,12 +35327,6 @@ function AppCoeur() {
   // (17 déc., hors-ligne-pareil) Le réseau mesuré OU la porte (une connexion morte que l'iPhone croit vivante : la porte l'a
   // constatée, src/PorteConfidentialite.jsx) : dans les deux cas, les écrans se lisent depuis la copie de l'appareil.
   const horsLigne = useHorsLigneTout();
-  const baseKORef = React.useRef(false); baseKORef.current = baseKO;
-  const etaitHorsLigne = React.useRef(horsLigne);
-  React.useEffect(() => {
-    if (etaitHorsLigne.current && !horsLigne && baseKORef.current) { try { window.location.reload(); } catch (_) {} }
-    etaitHorsLigne.current = horsLigne;
-  }, [horsLigne]);
   // ⚠️ §11 : « c'est son premier jour » est UNE notion. Trois écrans s'en
   //    servent (Ma journée, le tableau de bord, l'onboarding) — elle se décide
   //    ICI, une fois. Et elle exige les TROIS états : la lecture est revenue
@@ -35862,9 +35848,10 @@ function AppCoeur() {
     // (12 déc., lot « pannes ») La base revient ⇒ l'app aussi, SANS recharger : le bandeau « Je n'arrive pas à joindre
     // tes données » restait jusqu'au rechargement, la liste des comptes vide (banc pannes-balayage, partie RETOUR).
     const poser=(list)=>{
+      // (31 déc., v19) Hors ligne, la liste vient de l'appareil : elle ne dit rien de la base (ni « elle répond », ni « elle est en panne »).
+      if(!horsLigneMaintenant()) noterPanneBase(list===null);
       setBaseKO(list===null);                  // `null` = pas de réponse, pas « zéro compte »
       poserBaseKO(list===null);                // la même vérité pour les lignes sans prop (« Tout va bien »)
-      noterPanneBase(list===null);             // depuis quand ? (pour dire le bon geste au 3ᵉ jour)
       // (17 déc., hors-ligne-pareil) La base ne répond pas : la porte vérifie TOUT DE SUITE si c'est le réseau (aucune réponse ⇒
       // mode hors ligne, les écrans lus depuis l'appareil). Une réponse du serveur ne change rien ici (src/PorteConfidentialite.jsx).
       if(list===null){ try{ window.dispatchEvent(new Event('vrm:sonde-reseau')); }catch(_){} }
@@ -35921,10 +35908,11 @@ function AppCoeur() {
       for(const q of d.quoi){ if(!q||q.quoi!=='comptes') continue;
         if(q.uid==null||q.uid==='') return relire(0);
         if(!(comptesVintedRef.current||[]).some(a=>String(a&&a.vinted_user_id)===String(q.uid))) return relire(RELIRE_COMPTES_INCONNU_MS); } };
-    window.addEventListener('vrm:ext',surExt);
+    const surRetour=()=>relire(0);   // (31 déc., v19) le réseau est revenu : relu en place (src/horsLigneRegle.js §5)
+    window.addEventListener('vrm:ext',surExt); window.addEventListener(EVT_RETOUR,surRetour);
     window.addEventListener('vrm:neuf',surNeuf);
     document.addEventListener('visibilitychange',surVue);
-    return ()=>{ stop=true; stopT(); window.removeEventListener('vrm:ext',surExt); window.removeEventListener('vrm:neuf',surNeuf); document.removeEventListener('visibilitychange',surVue); };
+    return ()=>{ stop=true; stopT(); window.removeEventListener(EVT_RETOUR,surRetour); window.removeEventListener('vrm:ext',surExt); window.removeEventListener('vrm:neuf',surNeuf); document.removeEventListener('visibilitychange',surVue); };
   },[]);
 
   // Au démarrage : charger depuis le cloud Supabase (synchro Mac <-> iPhone)
@@ -35939,7 +35927,8 @@ function AppCoeur() {
   // Déjà accordée : l'interrupteur local suit, rien n'est demandé.
   useEffect(()=>{
     if(typeof Notification==='undefined') return;
-    if(Notification.permission==='granted' && !notifEnabled){ setNotifEnabled(true); save('vinted_notif_enabled',true); }
+    if(Notification.permission==='granted' && !notifEnabled && load('vinted_notif_enabled',null)==null){   // (31 déc.) éteint par LUI reste éteint : seulement si jamais réglé
+      setNotifEnabled(true); save('vinted_notif_enabled',true); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[]);
 
@@ -39284,7 +39273,7 @@ function AppCoeur() {
           accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/></GardeEcran></div> : null}
         {/* (26 déc., Julien : « ouvrir quoi que ce soit… tout doit être lu ») Argent ouvert sans calcul frais : VRM le fait SEUL. L'écran
             propriétaire (Ventes) tourne caché (`only="calculs"` : ses lectures et ses publications, aucun dessin), puis se retire. */}
-        {ECRANS_CALCULS.has(tab)&&calculsCoque&&accountsLoaded&&!baseKO&&vintedAccounts.length ? <CalculArgentSeul>{() => <Comptabilite key="calculs" only="calculs" accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/>}</CalculArgentSeul> : null}
+        {calculMonte(tab, calculsCoque)&&accountsLoaded&&!baseKO&&vintedAccounts.length ? <CalculArgentSeul ecran={tab}>{(besoins) => <Comptabilite key="calculs" only="calculs" besoins={besoins} accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/>}</CalculArgentSeul> : null}
         <GardeEcran nom="lienvc" feuille><HoteLienVc comptes={vintedAccounts}/></GardeEcran>
         {visuels && <GardeEcran nom="visuels" feuille onFermer={()=>setVisuels(null)}>
           {/* (11 nov., lot visuels-reseaux) Carré 1080 et story 1080 × 1920, dessinés dans le navigateur ; rien n'est publié. */}
@@ -39354,7 +39343,7 @@ function AppCoeur() {
         {/* (13 nov., point 45) Le Stock se dessine hors réseau avec son dernier état (et son propre inventaire) : ce bloc ne
             sert plus qu'à un appareil où le Stock n'a pas encore été gardé (la liste de l'inventaire du 9 nov. suffit). */}
         {horsLigne && tab === 'garage' && !lireStockHl((authState.user && authState.user.id) || (MULTI_USER ? '' : 'local'), localStorage) ? <div data-hors-ligne="stock-inventaire"><BlocInventaireHorsLigne uid={(authState.user && authState.user.id) || (MULTI_USER ? '' : 'local')}/></div> : null}
-        {(baseKO || sessionKO) && !horsLigne && <BaseInjoignable avecCopie={!!(copieIci || snapJourneeArret)}/>}
+        {((baseKO || sessionKO) && !horsLigne || panneLongueIci(horsLigne)) && <BaseInjoignable avecCopie={!!(copieIci || snapJourneeArret)}/>}
         {baseKO && !horsLigne && snapJourneeArret}
         {!baseKO && !horsLigne && <MentionCopie/>}   {/* (11 nov.) hors ligne, la pastille dit déjà « vu à hh:mm » */}
         {/* (11 nov., temps réel) La veille des lignes écrites par l'extension (src/tempsReel.js) : ce qui
@@ -39405,7 +39394,7 @@ function AppCoeur() {
         /* (24 déc.) 9,99 € : un écran fermé (lien direct, reprise, accueil) n'est PAS monté — la carte « Passer à 19,99 € » à sa place. */
         porteEcranApp(porteeCoque, tab)==='ferme' ? <GardeEcran nom="offre-app-ferme"><EcranOffreExtension ecran={tab} portee={porteeCoque}/></GardeEcran> :
         <EcransGardes ecran={tab} cle={(authState.user && authState.user.id) || ''} pret={subPose===tab}>
-        <AttenteEcran key={tab} ecran={tab} memoire={((authState.user && authState.user.id) || '') + ':' + tab} ordi={ordi} attendus={ESSENTIELS_ECRAN[tab] || []} donnees={essentielsCoque} instantane={instantaneEcranIci} garderInstantane={copieEnPanne} plafondInstantaneMs={horsLigne ? PLAFOND_ATTENTE_MS : undefined}>
+        <AttenteEcran key={tab} ecran={tab} memoire={((authState.user && authState.user.id) || '') + ':' + tab} ordi={ordi} attendus={ESSENTIELS_ECRAN[tab] || []} donnees={essentielsCoque} instantane={instantaneEcranIci} garderInstantane={copieEnPanne} plafondMs={horsLigne ? PLAFOND_CALME_MS : undefined} plafondInstantaneMs={horsLigne ? PLAFOND_CALME_MS : undefined}>
         {ECRANS_COPIE.includes(tab)&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-copie"><CaptureCopie uid={uidInstantane} ecran={tab} site={siteDeCopie(tab, platSub)} ctx={ctxCopie(tab)} lireCtx={()=>ctxCopie(tab)}/></GardeEcran>}
         {/* (14 nov., ouverture instantanée) Jamais de capture pendant une panne ou hors ligne : un écran lu à moitié
             (« — » partout) remplacerait le dernier instantané COMPLET (§4.2). */}
@@ -39786,7 +39775,6 @@ function AppCoeur() {
         {tab==='vintedaccounts'&&<GardeEcran nom="vintedaccounts"><Suspense fallback={<Squelette ecran="adistance"/>}><EcranADistance comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} setComptesVinted={setVintedAccounts} baseKO={baseKO} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onNav={(x, quoi) => { setTab(x); if (x === 'ventes' && quoi) choisirOngletColis(quoi); }} vue="comptes"/></Suspense></GardeEcran>}
         </AttenteEcran>
         </EcransGardes>}
-        <ReserveBadgeHorsLigne/>
         </>)}
         </GardeEcran>
         </BarreHautSlot.Provider>
@@ -39918,7 +39906,7 @@ function relireEtatExtBientot() {
   const att = Math.max(0, 1500 - (Date.now() - __relireDirectAt));
   __relireDirectMin = setTimeout(() => { __relireDirectMin = null; __relireDirectAt = Date.now(); try { battementExt(); } catch (_) {} }, att);
 }
-export { faitsExtensionApp, brancherExtensionApp, ouvrirPageExtension, relireEtatExtBientot };
+export { faitsExtensionApp, brancherExtensionApp, raisonBranchement, ouvrirPageExtension, relireEtatExtBientot };
 export { avecRafaleEtiquettes };   // (22 nov., défaut « Argent bloqué ») la composition d'un lot : un signal d'étiquette à la fin   // (19 nov., demande H) la page « Extension »
 // 
 export { lireLitigesVinted, changerCompteVrm, lireAnnoncesParCompte };

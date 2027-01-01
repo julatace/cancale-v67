@@ -182,6 +182,11 @@ export default {
   // (20 nov., affichage instantané) La mention de la copie d’un écran, peinte AVANT l’app (src/CopieEcran.jsx).
   "natif.copie.misAJour": "Aggiornato {age}",
   "natif.copie.vuA": "Visto alle {heure}",
+  // (31 déc., v19) La ligne du réseau, peinte avec la copie AVANT l’app (src/LigneReseau.jsx).
+  "horsligne.badge": "Offline",
+  "horsligne.badge.donnees": "dati delle {heure}",
+  "horsligne.badge.donneesJour": "dati del {jour} alle {heure}",
+  "popups.panne.recharger": "Ricarica",
   "fraicheur.verification": "Verifica dei tuoi dati",
   "fraicheur.boiteGeste": "Apri Vinted: VRM rilegge i tuoi messaggi da solo.",
   "natif.copie.relecture": "Aggiornamento in corso, un attimo",

@@ -142,7 +142,8 @@ async function relireAVerifier(page, tactile) {
     if ((await page.getAttribute(`[data-se-art="${i}"]`, 'data-se-etat')) !== 'verifier') continue;
     await toucher(page, tactile, `[data-se-ouvrir="${i}"]`); await page.waitForSelector('[data-se-relu]');
     for (const q of ['taille-autre', 'taille']) { const t = page.locator(`[data-se-relu] [data-na-saisie="${q}"]`); if (await t.count()) { if ((await t.inputValue()) === '') await t.fill('42'); break; } }
-    await toucher(page, tactile, '[data-se-valider]'); await page.waitForSelector('[data-se-vue="grille"]');
+    await toucher(page, tactile, '[data-se-valider]'); await page.waitForTimeout(400); if (await page.$('[data-se-vue="article"]')) await toucher(page, tactile, '[data-se-retour]');   // (31 déc.) valider mène au suivant à vérifier : retour à la grille
+    await page.waitForSelector('[data-se-vue="grille"]');
   }
 }
 const enHaut = (page) => page.evaluate(() => { const e = document.querySelector('[data-ms-frise]'); if (e) e.scrollIntoView({ block: 'start' }); });

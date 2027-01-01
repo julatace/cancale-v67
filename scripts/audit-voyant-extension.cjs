@@ -138,7 +138,7 @@ async function charger() {
   // ── V12–V14. L'écran rend la règle, rien d'autre ; aucune couleur interdite ─────────────────────────────────
   {
     const jsx = ['VoyantExtension.jsx', 'FeuilleVoyant.jsx', 'RangeeCompte.jsx'].map((f) => fs.readFileSync(path.join(DIR, f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
-    dit(/data-voyant-ok=\{t\.ok \?/.test(jsx) && !/peutAgir\s*\(/.test(jsx) && !/\bok\s*:/.test(jsx), 'V12 l’écran affiche `t.ok` de la règle et ne juge rien lui-même (aucun peutAgir, aucun `ok:` à part)');
+    dit(/data-voyant-ok=\{t\.ok \?/.test(jsx) && !/peutAgir\s*\(/.test(jsx) && !/\bok\s*:(?!\s*tr\()/.test(jsx) /* `ok: tr(…)` : le mot du bouton d'une confirmation, pas un verdict */, 'V12 l’écran affiche `t.ok` de la règle et ne juge rien lui-même (aucun peutAgir, aucun `ok:` à part)');
     const css = ['voyant.css', 'feuille-voyant.css'].map((f) => fs.readFileSync(path.join(DIR, f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
     const couleurs = css.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|\b(?:red|orange|purple|violet)\b/gi) || [];
     dit(couleurs.length === 0, 'V13 voyant.css et feuille-voyant.css : aucune couleur en dur (jetons --n-* seulement : ni rouge, ni orange, ni violet)', couleurs.join(' '));

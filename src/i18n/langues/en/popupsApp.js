@@ -58,7 +58,6 @@ export default {
   "popups.panne.proprio.allerRestart": "go straight to the Restart button",
   "popups.panne.proprio.emails": "Until it’s fixed, incoming Vinted emails can’t be filed.",
   "popups.panne.courte": "Check your connection, then reload the page.",
-  "popups.panne.recharger": "Reload",
   "popups.session.titre": "Your session has expired",
   "popups.session.texte": "Sign in again: nothing is lost.",
   "popups.session.reconnecter": "Sign in again",

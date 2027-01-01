@@ -6,6 +6,7 @@
 // ⚠️ Rien n'est deviné : la description proposée ne remplace JAMAIS un texte qu'il a écrit (seulement un champ vide, ou
 // sur SON toucher « Utiliser ce modèle ») ; une variable sans valeur reste écrite « {taille} » et est nommée.
 // Règles : src/depot/regles.js. Composants natifs ; tout texte par tr().
+import { useFormatColis } from '../iaCinq/useFormatColis.js';   // (31 déc.) le réglage « Format de colis » posé quand le colis est vide
 import React from 'react';
 import { Feuille, Groupe, Rangee, Bouton, ListeOrdonnee, Champ } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
@@ -44,6 +45,7 @@ export default function PreparerFiche({ fiche, lireStudio, modeles = [], onEnreg
   const CV = useCategoriesVinted([v.categorie]);
   React.useEffect(() => { let mort = false; Promise.resolve(lireStudio ? lireStudio() : null).then((r) => { if (mort) return; setStudio(r && Array.isArray(r.photos) ? r.photos.filter((p) => p && p.id && typeof p.img === 'string') : null); }).catch(() => { if (!mort) setStudio(null); }); return () => { mort = true; }; }, [lireStudio]);
   const poser = (k) => (x) => setV((o) => ({ ...o, [k]: typeof x === 'string' ? x : (x && x.target ? x.target.value : '') }));
+  useFormatColis({ categorie: v.categorie, colis: v.colis, poser: (x) => setV((o) => ({ ...o, colis: x })) });
   // L'ordre : SON ordre s'il l'a posé, sinon celui du studio ; une photo retirée du studio sort de la liste (jamais remplacée).
   const ids = Array.isArray(studio) ? studio.map((p) => p.id) : [];
   const dans = (ordre || ids).filter((id) => ids.includes(id));

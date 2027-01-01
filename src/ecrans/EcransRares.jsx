@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { VideAccompagne } from '../premiersPas/VideAccompagne.jsx';
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { chargerCssMenuV4, cssMenuV4Pret } from '../natif/cssArgentV4.js';
 import { automatismesAllumes, GROUPES_AUTOMATISMES } from '../automatisationsEtat.js';
@@ -162,8 +163,7 @@ function StatsNouveau({ etat, onNav, sousNav = null }) {
       {etat === 'attente' ? <Natif.Attente forme="faits" n={4} colonnes={2}/>
         : etat === 'pasSu' ? <div className="ux-vide-hote" data-ux-vide=""><Natif.Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('af.stats.pasSu')} detail={tr('af.stats.pasSuDetail')}
             action={<Bouton variante="secondaire" icone="sync" data-stats-reessayer="" onClick={() => { try { window.location.reload(); } catch (_) {} }}>{tr('af.stats.reessayer')}</Bouton>}/></div>
-        : <div className="ux-vide-hote" data-ux-vide="" data-ux-vide-ecran="stats"><Natif.Vide icone={<Icon name="chart" size={40}/>} phrase={tr('af.stats.vide')} detail={tr('af.stats.videDetail')}
-            action={onNav ? <Bouton variante="secondaire" icone="link" data-stats-relier="" onClick={() => onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton> : null}/></div>}
+        : <div data-ux-vide=""><VideAccompagne ecran="stats" attrsGeste={{ 'data-stats-relier': '' }} ligne={tr('va.l.stats')} arrive={tr('va.a.stats')} onRelier={onNav ? () => onNav('messites') : null}/></div>}
     </div>
   );
 }

@@ -10,6 +10,7 @@ const ICI = path.join(__dirname, '..');
 const mut = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 let src = fs.readFileSync(path.join(ICI, 'src', 'microEntreprise.js'), 'utf8');
 const muter = (a, b) => { if (!src.includes(a)) { console.error('ancre absente :', a); process.exit(2); } src = src.replace(a, b); };
+if (mut === 'sans-2027') muter('  2027: {', '  1999: {');
 if (mut === 'ancien-plafond') muter('plafondVente: 203100', 'plafondVente: 188700');
 if (mut === 'tva-sans-majore') muter("else if (cur.ca > s.tvaMajore) tvaEtat = 'majore_depasse';\n", '');
 if (mut === 'partiel-ignore') muter('return { ca: r2(ca), mois, partiel: raisons.length > 0, raisons,', 'return { ca: r2(ca), mois, partiel: false, raisons,');
@@ -30,6 +31,11 @@ const dit = (ok, l, d) => { n++; if (!ok) ko++; console.log(`${ok ? '✅' : '❌
   const M = await import(tmp);
   const s = M.seuilsDe(2026);
   dit(s && s.plafondVente === 203100 && s.tvaBase === 85000 && s.tvaMajore === 93500, 'seuils officiels 2026 (203 100 · 85 000 · 93 500)', JSON.stringify(s));
+  // (31 déc. 2026) Le passage d'année : la jauge et l'alerte de TVA vivent encore le 1er janvier 2027.
+  const s27 = M.seuilsDe(2027), v27 = M.seuilsDe(2027, 'services');
+  dit(s27 && s27.plafondVente === 203100 && s27.tvaBase === 85000 && s27.tvaMajore === 93500 && v27 && v27.plafondVente === 83600 && v27.tvaBase === 37500, 'seuils 2027 connus (vente et services)', JSON.stringify(s27));
+  const j27 = M.jaugeSeuils({ ligne: { mois: [{ ym: '2026-11', ca: 86000 }], sources: { Vinted: 'lu' } }, now: new Date(2027, 0, 1, 0, 30) });
+  dit(j27 && j27.annee === 2027 && j27.ca === 0 && j27.tva.etat === 'due_depuis_janvier', '1er janvier 2027, 86 000 € en 2026 ⇒ TVA due depuis janvier (jamais le silence)', JSON.stringify(j27 && j27.tva));
   dit(M.seuilsDe(2031) === null, 'année sans chiffres vérifiés ⇒ aucun seuil (jamais un plafond périmé)');
   const L = (mois, extra = {}) => ({ mois: mois.map(([ym, ca]) => ({ ym, ca })), sources: { Vinted: 'lu', Leboncoin: 'lu', eBay: 'lu' }, ...extra });
   const now = new Date(2026, 9, 29, 12);
