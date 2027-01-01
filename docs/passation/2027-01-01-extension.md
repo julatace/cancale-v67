@@ -57,6 +57,18 @@ Banc `scripts/bancs/ext-verite-panneau.cjs`, V1 à V20 : **41 verts** ; sur l'ex
 12. **L'Accueil bougeait à l'ouverture au téléphone** : ce qui suit « À faire » se montre d'un coup, à sa place, quand ventes et achats sont lus
     (4 s au plus pour les achats ; tout de suite si une lecture échoue).
 
+### Dernière série (avant le dépôt), banc neuf `ext-largeurs` : 360, 390, 768, 940, 1012, 1280, 1512 × 5 langues × toutes les pages, avec une republication en cours
+13. **Portée** : « Tous tes comptes VRM » en tête de Statistiques et de Comptabilité (V22). Aucun calcul changé.
+14. **Favoris** : la colonne Prix tient l'offre la plus longue (« −10 % Angebot 1.124,96 € ») ; sous 1024 px, les colonnes passent sous l'article.
+15. **Tête sous 1360 px** : la pastille de republication recouvrait « Relier » et « Mis à jour », sa fenêtre sortait de l'écran, la croix aussi à 768.
+    Sous 1181 px, « Relier » et la relecture passent sur une seconde ligne (comme au téléphone) ; la fenêtre s'aligne à droite.
+16. **Ventes sous 1360 px** : prix et date, transporteur et statut l'un sous l'autre, le bordereau au bout ; plus d'en-tête ni de bouton coupé.
+17. **Accueil au téléphone** : « 7 jours / 30 jours » a 10 px au-dessus et au-dessous. **« Automatisations » est dans « Plus »** (V23).
+18. **Achats lus en plus de 4 s** : leur rangée est déjà dans « À faire » (« Lecture en cours… »), puis dit le résultat à la même place, ou « Aucun colis à
+    retirer » : rien ne bouge dessous (V21).
+19. Trouvés par le balayage : explications des automatisations coupées même à 1512 ; titres d'annonces réduits à « N.. » à 768 ; « À faire » illisible à 768 ;
+    onglets d'Achats hors du panneau ; « Verkauf storniert » coupé ; « 7 jours » sur deux lignes.
+
 ## Chiffres égaux à l'app
 `audit-gestion-egalite` : mêmes centimes que `src/App.jsx` (à déclarer, cotisations, mois, année, seuils, export). Cet audit et le banc
 `ext-gestion` tombaient depuis minuit : leur base s'arrête au 26 décembre. Ils vivent maintenant à cette date (`_horloge.cjs`) ;
@@ -83,12 +95,8 @@ sous-feuilles que le banc ne retrouve pas par son chemin (ouverts et vus à la m
 - Hors zone, déjà cassés dans `v19-reunion` : `audit-masquees-numeros` et `audit-recherche-numero` (un import `i18n` que leur copie ne trouve pas).
 
 ## Reste à faire ou à décider
-- **À décider par Julien** : Statistiques et Comptabilité du panneau comptent TOUS ses comptes (vendu, reçu, bénéfice, graphiques : ce que l'app publie,
-  `vrm_gestion.s`, `vinted_urssaf_mois`), sous une tête qui nomme le seul compte de l'onglet, et rien ne le dit. Chaque vente publiée porte son compte :
-  le vendu et les graphiques se filtreraient ; le reçu et l'URSSAF (une personne, tous comptes) non. Pas changé.
+- Statistiques et Comptabilité comptent TOUS ses comptes (ce que l'app publie) : c'est maintenant écrit sous le titre (13).
 - Accord de session : texte long (obligation légale), pas raccourci.
-- **Au téléphone, « Automatisations » n'est pas dans « Plus »** : il faut Plus → Paramètres → Automatisations (ou « Régler » sur l'Accueil).
-  C'est une décision du 12 décembre, pas changée ; l'y remettre ferait gagner un toucher.
 - Annonces vides : « Créer une annonce » est proposé deux fois.
 - Un code transporteur `pickup` seul devient « Chronopost » dans le panneau ; l'app le dit ambigu.
 - Les jours du graphique de l'Accueil suivent le fuseau du navigateur, pas celui de Paris (identique en France).

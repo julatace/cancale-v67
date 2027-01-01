@@ -278,7 +278,9 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
   // (23 déc., 5.793 `lbcvcoptionnel`) Leboncoin et Vestiaire sont des accès FACULTATIFS (scripts enregistrés à la demande) : ce banc
   // juge la CAPTURE, pas l'autorisation — la copie porte le manifeste « accès donné » (déclaré + `SCRIPTS_SITES`, la même liste,
   // audit-lbcvc-optionnel A5). L'autorisation et la mise à jour dans un vrai Chromium : bancs lbcvc-mise-a-jour, extension-leboncoin-installee.
-  fs.writeFileSync(path.join(EXT, 'manifest.json'), JSON.stringify(require('../_sites-facultatifs.cjs').manifesteComplet(EXT0), null, 2));
+  // (1er janv. 2027) BANC_EXT = le paquet du Chrome Web Store décompressé : SON manifeste, tel quel (ces accès n'y existent pas).
+  const BOUTIQUE = /^const PAQUET_BOUTIQUE = true;/m.test(fs.readFileSync(path.join(EXT0, 'background.js'), 'utf8'));
+  if (!BOUTIQUE) fs.writeFileSync(path.join(EXT, 'manifest.json'), JSON.stringify(require('../_sites-facultatifs.cjs').manifesteComplet(EXT0), null, 2));
   ID = extId(EXT);
   console.log(`extension ${JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).version} · ${EXT0}`);
   const ctxs = [];
@@ -291,7 +293,7 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
       const d = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 800; c.height = 800; const x = c.getContext('2d'); x.fillStyle = '#d8d2c4'; x.fillRect(0, 0, 800, 800); x.fillStyle = '#334'; x.fillRect(150, 300, 500, 200); return c.toDataURL('image/jpeg', 0.8); });
       M.st.photo = Buffer.from(d.split(',')[1], 'base64'); await pg.close(); }
     const s = M.ouvrir(M.USERS.get(U.email));
-    await dansSW(ctx, async (s) => { await saveSession({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user_id: s.user.id, email: s.user.email, user: s.user }); if (typeof noterAccordJetons === 'function') await noterAccordJetons(s.accord || 'oui'); }, { access_token: s.access_token, refresh_token: s.refresh_token, user: s.user, accord: process.env.BANC_ACCORD === 'non' ? 'non' : 'oui' });
+    await dansSW(ctx, async (s) => { await saveSession({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user_id: s.user.id, email: s.user.email, user: s.user }); if (typeof noterAccordJetons === 'function') await noterAccordJetons(s.accord || 'oui'); if (s.boutique) for (const u of ['401', '402']) await noterChoixCompte(u, 'oui', ''); }, { boutique: BOUTIQUE, access_token: s.access_token, refresh_token: s.refresh_token, user: s.user, accord: process.env.BANC_ACCORD === 'non' ? 'non' : 'oui' });
     // Il ouvre son dressing (la visite range le compte, le dressing et apprend la page), répond « Oui » à la question.
     let vt = await ctx.newPage();
     await vt.goto('https://www.vinted.fr/banc/connexion?uid=401');
@@ -707,6 +709,7 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
           { list_id: 2700000002, subject: 'Vans Old Skool (banc)', price: [35], images: { urls: ['https://img.leboncoin.fr/api/v1/lbcpb1/images/banc-2.jpg'] }, status: 'active' }] } : {}); }],
       ], [{ url: 'https://www.leboncoin.fr/mes-annonces', lire: async () => { await fetch(`https://api.leboncoin.fr/api/messaging/proxy/api/hal/bbbb3333-0000-4000-8000-000000000003/counter`); await fetch('https://api.leboncoin.fr/api/account/v1/members/me/account'); await fetch('https://api.leboncoin.fr/api/adfinder/v2/myads'); } }]);
       const siennes = await attendreQue(async () => { const l = lignesDe(U3.id); return l.some((x) => /lbc/i.test(x) && /listing|annonce/i.test(x)) ? l : null; }, 30000, 1000) || lignesDe(U3.id);
+      if (BOUTIQUE) { dit(!siennes.some((x) => /lbc/i.test(x)) && siennes.length > 0, 'L : paquet de la boutique — Leboncoin est fermé, rien de ce site n’est rangé', siennes.join(', ')); return; }
       dit(siennes.some((x) => /lbc/i.test(x)), `L : ses annonces Leboncoin rangées chez ELLE (${siennes.filter((x) => /lbc/i.test(x)).join(', ')})`, siennes.join(', '));
       const ll = M.lignes().find((r) => r.owner === U3.id && /lbc_listings/.test(r.id));
       const ids = ll ? Object.keys((ll.data && (ll.data.items || ll.data)) || {}) : [];
@@ -731,6 +734,7 @@ const publierMaintenant = (ctx) => dansSW(ctx, async () => {
           : /notification-feed-counter/.test(u.pathname) ? { data: { unseen: { messages: 2 } } } : { data: [] }); }],
       ], [{ url: 'https://fr.vestiairecollective.com/members/profile/', lire: async () => { const A = 'https://apiv2.vestiairecollective.com'; for (const x of ['/users/me', '/users/me/product-listings?offset=0&limit=48', '/users/me/awaiting-shipping-items', '/notification-feed-counter/v2']) await fetch(A + x, { credentials: 'include' }); } }]);
       const siennes = await attendreQue(async () => { const l = lignesDe(U4.id); return l.some((x) => /vc|vestiaire/i.test(x)) ? l : null; }, 30000, 1000) || lignesDe(U4.id);
+      if (BOUTIQUE) { dit(!siennes.some((x) => /vc|vestiaire/i.test(x)) && siennes.length > 0, 'C : paquet de la boutique — Vestiaire est fermé, rien de ce site n’est rangé', siennes.join(', ')); return; }
       dit(siennes.some((x) => /vc|vestiaire/i.test(x)), `C : ses données Vestiaire rangées chez ELLE (${siennes.filter((x) => /vc|vestiaire/i.test(x)).join(', ')})`, siennes.join(', '));
       const txt = JSON.stringify(M.lignes().filter((r) => r.owner === U4.id).map((r) => r.data));
       constat(/P4401/.test(txt) && /P4402/.test(txt), 'C : ses 2 annonces par leur n° Vestiaire', txt.slice(0, 300));

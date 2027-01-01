@@ -2,7 +2,7 @@ require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC « LE NOUVEL UTILISATEUR DE LA BOUTIQUE » (1er janv. 2027, avant le dépôt au Chrome Web Store)
 //
-//  Le VRAI paquet de la boutique (`boutiquer`, scripts/zip-extension.cjs) dans un vrai Chromium, face au monde local de
+//  Le VRAI paquet de la boutique (`paquetWebStore`, fabriqué puis décompressé) dans un vrai Chromium, face au monde local de
 //  `_e2e-monde.cjs` (faux Vinted, faux VRM, rien ne sort, données inventées). Il ne connaît rien, il touche ce qu'il voit.
 //   --seul=accord    : RIEN de Vinted n'est rangé dans VRM avant « Oui » (ni ligne de capture, ni compte, ni jeton) ; la
 //                      question est posée, même quand le pseudo n'est pas encore lu ; « Plus tard » ⇒ toujours rien, et le logo
@@ -13,29 +13,33 @@ require('./_porte-banc.cjs');
 //   --seul=langues   : le navigateur en anglais et en allemand, fenêtre étroite (360 px).
 //   --seul=acces     : clavier, noms des boutons, contrastes, onglet par onglet ; --seul=poids : la page Vinted avec et sans elle.
 //   --seul=coupes    : aucun interrupteur d'un envoi coupé dans le paquet de la boutique ; la raison est écrite ; l'envoi sur SON clic reste.
+//   --seul=fermes    : aucun écran ne propose Leboncoin ni Vestiaire, et Chrome n'en connaît plus l'accès (manifeste du paquet).
+//   --seul=maj       : la 5.823.2 installée, utilisée, puis remplacée par le paquet : numéros, réglages, accord et session gardés.
+//                      `BANC_AVANT=<dossier>` : une autre version d'avant (par défaut : relue dans l'historique du dépôt).
 //   --seul=injection : du code écrit dans un titre, un pseudo, un message ne devient ni balise ni script.
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : la preuve sur le code d'avant. `BANC_CAPTURE=<dossier>` : captures.
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 const pw = require('playwright');
 const { monde, certificat, HOTES } = require('./_e2e-monde.cjs');
-const { boutiquer } = require('../zip-extension.cjs');
+const { paquetWebStore } = require('../zip-extension.cjs');
 const RACINE = path.join(__dirname, '..', '..');
 const EXT0 = path.resolve(process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension'));
 const DIST = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist'));
 const PORT0 = Number(process.env.BANC_PORT) || 4860;
 const CAPT = process.env.BANC_CAPTURE || '';
 const arg = (n, d) => { const a = process.argv.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
-const SEULS = arg('seul', 'accord,ecrans,pannes,refus,langues,acces,poids,injection,coupes').split(',');
+const SEULS = arg('seul', 'accord,ecrans,pannes,refus,langues,acces,poids,injection,coupes,fermes,maj').split(',');
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const attendreQue = async (fn, ms, pas = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn().catch(() => null); if (v) return v; await attendre(pas); } return null; };
 let ok = 0, ko = 0;
 const dit = (b, q, d) => { if (b) { ok++; console.log('  ✅ ' + q); } else { ko++; console.log('  ❌ ' + q + (d ? ' — ' + String(d).slice(0, 700) : '')); } };
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-nouveau-'));
 const EXT = path.join(TMP, 'ext');
-fs.cpSync(EXT0, EXT, { recursive: true });
-fs.writeFileSync(path.join(EXT, 'background.js'), boutiquer(fs.readFileSync(path.join(EXT, 'background.js'), 'utf8')));
-const ID = crypto.createHash('sha256').update(EXT).digest('hex').slice(0, 32).split('').map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
+// EXT0 est la source (le paquet en est fabriqué) ou déjà un paquet de la boutique décompressé (pris tel quel).
+if (/^const PAQUET_BOUTIQUE = true;/m.test(fs.readFileSync(path.join(EXT0, 'background.js'), 'utf8'))) fs.cpSync(EXT0, EXT, { recursive: true });
+else { const z = path.join(TMP, 'boutique.zip'); paquetWebStore(EXT0, z); fs.mkdirSync(EXT); require('child_process').execFileSync('unzip', ['-q', z, '-d', EXT]); }
+const idDe = (d) => crypto.createHash('sha256').update(d).digest('hex').slice(0, 32).split('').map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
 const U = { id: 'aaaaaaaa-0000-4000-8000-000000000009', email: 'nouveau@exemple.test', mdp: 'bon-mot-de-passe' };
 const ilYa = (j) => Math.floor((Date.now() - j * 86400e3) / 1000);
 const COMPTES = () => ({ 111: { login: 'vendeur_a', annonces: [{ id: 91010001, titre: 'Nike Cortez blanche', prix: 60, cree: ilYa(9) }, { id: 91010002, titre: 'Adidas Samba noire', prix: 75, cree: ilYa(3) }],
@@ -58,20 +62,20 @@ const texte = (pg) => panneau(pg, (R) => { const v = (e) => e && e.getClientRect
 const question = (pg) => panneau(pg, (R) => { const q = R.querySelector('.question.on'); if (!q || !q.getClientRects().length) return null; return { capte: !!q.querySelector('[data-choix="oui"]'), jetons: !!q.querySelector('[data-jetons="oui"]'), texte: q.innerText.replace(/\s+/g, ' ') }; });
 const toucher = (pg, sel) => panneau(pg, (R, s) => { const b = [...R.querySelectorAll(s)].find((x) => x.getClientRects().length); if (!b || b.disabled) return false; b.click(); return true; }, sel);
 
-async function ouvrir(i, { lang = 'fr-FR', viewport = { width: 1400, height: 900 }, comptes, connecteVrm = true, connecteVinted = true } = {}) {
+async function ouvrir(i, { lang = 'fr-FR', viewport = { width: 1400, height: 900 }, comptes, connecteVrm = true, connecteVinted = true, ext = EXT, preparer } = {}) {
   const port = PORT0 + i, journal = [], dos = fs.mkdtempSync(path.join(TMP, 'p'));
   const M = monde({ tls: certificat(dos), port, dist: DIST, comptes: comptes || COMPTES(), journal, bearer: true });
-  M.USERS.set(U.email, U); await M.ecouter();
+  M.USERS.set(U.email, U); if (preparer) preparer(M); await M.ecouter();
   const regles = [...HOTES, 'api.vinted.fr', 'api.www.vinted.fr'].map((h) => `MAP ${h} 127.0.0.1:${port}`).concat(['MAP * ~NOTFOUND']).join(', ');
   const ctx = await pw.chromium.launchPersistentContext(path.join(dos, 'udd'), { executablePath: '/opt/pw-browsers/chromium', headless: true, ignoreDefaultArgs: ['--disable-extensions'], viewport, locale: lang,
-    args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles}`, '--use-angle=swiftshader', `--lang=${lang}`, `--accept-lang=${lang}`, '--enable-unsafe-extension-debugging', `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`] });
+    args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles}`, '--use-angle=swiftshader', `--lang=${lang}`, `--accept-lang=${lang}`, '--enable-unsafe-extension-debugging', `--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
   const erreurs = [];
   const suivre = (p) => { p.on('pageerror', (e) => erreurs.push('page ' + p.url().slice(0, 60) + ' : ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR_/.test(m.text())) erreurs.push('console ' + p.url().slice(0, 60) + ' : ' + m.text().slice(0, 300)); }); };
   ctx.on('page', suivre); ctx.pages().forEach(suivre); ctx.on('serviceworker', (s) => s.on('console', (m) => { if (m.type() === 'error') erreurs.push('fond : ' + m.text().slice(0, 300)); }));
   const sw = async () => { for (let k = 0; k < 60; k++) { for (const s of ctx.serviceWorkers()) { const p = await Promise.race([s.evaluate(() => typeof authToken === 'function' && !!chrome.storage).catch(() => false), attendre(1000).then(() => false)]); if (p) return s; } await attendre(200); } return null; };
   await sw();
   const pg = ctx.pages()[0] || await ctx.newPage();
-  const t = { port, M, ctx, pg, erreurs, sw, journal,
+  const t = { port, M, ctx, id: idDe(ext), pg, erreurs, sw, journal,
     photo: async (nom) => { if (CAPT) { fs.mkdirSync(CAPT, { recursive: true }); await t.pg.screenshot({ path: path.join(CAPT, nom + '.png') }).catch(() => {}); } },
     vinted: async (c = '/') => { await t.pg.bringToFront(); await t.pg.goto('https://www.vinted.fr' + c, { waitUntil: 'domcontentloaded' }); },
     // Ce que VRM a reçu de VINTED : lignes de capture et comptes (jamais les réglages ni les relevés de fonctionnement).
@@ -85,7 +89,7 @@ async function ouvrir(i, { lang = 'fr-FR', viewport = { width: 1400, height: 900
 }
 // La fenêtre de l'icône : il tape son e-mail et son mot de passe VRM.
 async function connecterVrm(t) {
-  const p = await t.ctx.newPage(); await p.goto(`chrome-extension://${ID}/popup.html`); await attendre(800);
+  const p = await t.ctx.newPage(); await p.goto(`chrome-extension://${t.id}/popup.html`); await attendre(800);
   await p.locator('summary, button').filter({ hasText: /e-mail|email|correo|E-Mail/i }).first().click({ timeout: 3000 }).catch(() => {});
   const mdp = p.locator('input[type=password]').first();
   await p.locator('input[type=email], input[autocomplete~=username]').first().fill(U.email, { timeout: 3000 }).catch(() => {}); await mdp.fill(U.mdp, { timeout: 3000 }).catch(() => {}); await mdp.press('Enter', { timeout: 3000 }).catch(() => {});
@@ -126,14 +130,73 @@ const chevauchements = (pg) => panneau(pg, async (R) => {
       if (d - g < 6 || b - h < 6) continue; for (const x of [g + 2, (g + d) / 2, d - 3]) { const t = R.elementFromPoint(x, (h + b) / 2), B = t && t.closest && t.closest('button, a, input, select'); if (!B || B.contains(e) || e.contains(B)) continue; let c = B; while (c && !c.contains(e)) c = c.parentElement; if (flotte(t, c) || flotte(e, c)) continue; out.add((B.textContent || B.tagName).trim().slice(0, 30) + ' sur « ' + n.data.trim().slice(0, 30) + ' »'); } } } };
   for (let y = 0, k = 0; k < 15; k++, y += D.clientHeight * 0.7) { D.scrollTop = y; await new Promise((f) => requestAnimationFrame(() => f())); passe(); if (D.scrollTop + D.clientHeight >= D.scrollHeight - 2) break; } D.scrollTop = 0;
   return [...out]; }, null);
-async function tuerFond(t) { const cdp = await t.ctx.newCDPSession(t.pg); const { targetInfos } = await cdp.send('Target.getTargets'); const w = targetInfos.find((x) => x.type === 'service_worker' && x.url.includes(ID)); if (!w) return false; await cdp.send('Target.closeTarget', { targetId: w.targetId }).catch(() => {}); await attendre(400); return true; }
+async function tuerFond(t) { const cdp = await t.ctx.newCDPSession(t.pg); const { targetInfos } = await cdp.send('Target.getTargets'); const w = targetInfos.find((x) => x.type === 'service_worker' && x.url.includes(t.id)); if (!w) return false; await cdp.send('Target.closeTarget', { targetId: w.targetId }).catch(() => {}); await attendre(400); return true; }
 
 const S = {
+  async fermes(i) {
+    console.log('\n— LEBONCOIN ET VESTIAIRE, FERMÉS : rien ne les propose dans le paquet de la boutique');
+    const t = await ouvrir(i, { viewport: { width: 1512, height: 950 } }); try {
+      const s = await t.sw(), FERMES = /leboncoin|vestiaire|amazonaws/i;
+      const m = await s.evaluate(() => chrome.runtime.getManifest()), acces = [...(m.host_permissions || []), ...(m.optional_host_permissions || [])];
+      dit(!(m.optional_host_permissions || []).some((h) => FERMES.test(h)) && !acces.some((h) => /leboncoin|vestiaire/i.test(h)), 'F1 le manifeste ne demande aucun accès à ces sites, pas même facultatif', acces.filter((h) => FERMES.test(h)).join(', '));
+      dit(acces.filter((h) => /amazonaws/.test(h)).length === 3 && !acces.includes('https://*.amazonaws.com/*'), 'F2 les trois hôtes exacts des bordereaux Vinted restent, et eux seuls');
+      await repondre(t, 'oui', 'oui'); await promener(t); await attendre(5000); await ouvrirPanneau(t);
+      const vus = []; let pages = 0;
+      for (const o of [...new Set([...(await lireOnglets(t.pg)), 'moncompte', 'parametres', 'automatisations', 'messages', 'favoris', 'activite'])]) {
+        await toucher(t.pg, `[data-onglet-b="${o}"]`); await toucher(t.pg, `[data-ir9-page="${o}"]`); await attendre(1200); pages++;
+        const r = await panneau(t.pg, (R) => [...(R.querySelector('.carte.on') || R).querySelectorAll('button, a, label, select, option, input, [role="button"], [data-ac-autoriser]')].filter((e) => e.getClientRects().length && /leboncoin|vestiaire/i.test((e.innerText || e.textContent || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('href') || ''))).map((e) => e.outerHTML.slice(0, 120)));
+        for (const x of r || ['page illisible']) vus.push(o + ' : ' + x);
+      }
+      dit(pages > 5 && !vus.length, `F3 aucun bouton ni lien de ces sites (${pages} pages du panneau)`, vus.slice(0, 4).join(' | '));
+      // Le propriétaire de l'installation (ailleurs, ces captures tournent encore chez lui) : ici, fermé pour lui aussi.
+      const r = await s.evaluate(async () => { const g = self.proprietaireExt; try { self.proprietaireExt = async () => true; return { l: await eteinteIci('leboncoin'), v: await eteinteIci('vestiaire'), carte: await ouvrirAutorisationSites('leboncoin'), enreg: (await chrome.scripting.getRegisteredContentScripts()).map((x) => x.id) }; } finally { self.proprietaireExt = g; } });
+      dit(r.l === true && r.v === true && r.carte && r.carte.code === 'bientot' && !r.enreg.length, 'F4 même le propriétaire : aucune carte d’autorisation, aucun script sur ces sites', JSON.stringify(r));
+      const p = await t.ctx.newPage(); for (const x of ['leboncoin', 'vestiaire', 'sites']) { await p.goto(`chrome-extension://${t.id}/autoriser.html?site=${x}`); const v = await p.evaluate(() => document.body.innerText); dit(!/leboncoin|vestiaire/i.test(v), `F5 la page d’autorisation (?site=${x}) ne les propose pas`, v.slice(0, 160)); }
+      await p.goto(`chrome-extension://${t.id}/popup.html`); await attendre(1500); const v = await p.evaluate(() => document.body.innerText); dit(!/leboncoin|vestiaire/i.test(v), 'F6 la fenêtre de l’icône non plus', v.slice(0, 200)); await p.close();
+      dit(!t.erreurs.length, 'F7 aucune erreur de console', t.erreurs.slice(0, 3).join(' | '));
+    } finally { await t.fermer(); }
+  },
+  async maj(i) {
+    console.log('\n— LA MISE À JOUR DEPUIS LA VERSION INSTALLÉE');
+    const D = path.join(TMP, 'installee'); let avant = process.env.BANC_AVANT || '';
+    if (!avant) { try { const z = path.join(TMP, 'avant.zip'); fs.writeFileSync(z, require('child_process').execFileSync('git', ['show', 'b760dee7:public/VRM-extension.zip'], { cwd: RACINE, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] })); require('child_process').execFileSync('unzip', ['-q', z, '-d', path.join(TMP, 'avant')]); avant = path.join(TMP, 'avant', 'VRM-extension'); } catch (_) {} }
+    if (!avant) { console.log('  ⚪ NON JOUÉ : la 5.823.2 n’est pas dans cette copie du dépôt (historique partiel) — BANC_AVANT=<dossier>'); return; }
+    fs.cpSync(avant, D, { recursive: true });
+    const NUMS = { 91010001: { numero: '41', accountId: '111' }, 91010002: { numero: 'B42', accountId: '111' } }, CAD = { v: 1, comptes: { 111: { actionsHeure: 30, favorisHeure: 8 } } };
+    const t = await ouvrir(i, { ext: D, preparer: (M) => M.st.tables.app_data.push({ id: 'main', owner: U.id, data: { capturedAt: new Date().toISOString(), vinted_annonce_numeros: NUMS, vinted_cadence: CAD } }) }); try {
+      const lire = async () => (await t.sw()).evaluate(async () => { const n = await lireNumerosPourAffichage((await loadSession()).user_id); return { version: chrome.runtime.getManifest().version, code: CODE_VERSION, boutique: typeof PAQUET_BOUTIQUE !== 'undefined' && PAQUET_BOUTIQUE === true, relie: !!((await authToken()) || {}).access_token, capter: await choixCompte('111'), session: await accordJetons(), cadence: await cadenceCompte('111'), nums: n && n.parItem, cles: Object.keys(await chrome.storage.local.get(null)).sort() }; });
+      await repondre(t, 'oui', 'oui'); await promener(t); await attendre(6000);
+      const a = await lire(), main = JSON.stringify(t.M.lignes('app_data').find((r) => r.id === 'main').data);
+      dit(a.version === '5.823.2' || !!process.env.BANC_AVANT, `U0 la version d’avant tourne (${a.version})`); dit(a.relie && a.capter === 'oui' && a.session === 'oui' && a.nums && a.nums['91010001'] === '41', 'U1 avant : reliée, accord donné, numéros lus', JSON.stringify(a).slice(0, 500));
+      // Chrome remplace les fichiers et recharge, même identifiant.
+      fs.rmSync(D, { recursive: true }); fs.cpSync(EXT, D, { recursive: true });
+      const cdp = await t.ctx.browser().newBrowserCDPSession(); const l = await cdp.send('Extensions.loadUnpacked', { path: D }); dit(l.id === t.id, 'U2 même extension (une mise à jour, pas une seconde installation)'); await attendre(3000);
+      const b = await attendreQue(async () => { const x = await lire(); return x.boutique ? x : null; }, 20000, 1000);
+      dit(!!b && b.version === b.code, 'U3 le paquet de la boutique tourne à sa place', JSON.stringify(b && [b.version, b.code, b.boutique])); if (!b) return;
+      dit(b.relie, 'U4 toujours reliée à VRM : rien à retaper'); dit(b.capter === 'oui' && b.session === 'oui', 'U5 son accord est gardé (annonces et session)', b.capter + ' ' + b.session);
+      dit(JSON.stringify(b.nums) === JSON.stringify(a.nums), 'U6 ses numéros sont les mêmes', JSON.stringify([a.nums, b.nums])); dit(JSON.stringify(b.cadence) === JSON.stringify(a.cadence) && /30/.test(JSON.stringify(b.cadence)), 'U7 sa cadence est gardée', JSON.stringify([a.cadence, b.cadence]));
+      const perdues = a.cles.filter((k) => !b.cles.includes(k)); console.log('     clés du navigateur : ' + a.cles.length + ' avant, ' + b.cles.length + ' après ; absentes après : ' + (perdues.join(', ') || 'aucune'));
+      dit(!perdues.some((k) => /Accord|Choix|Session|Reglage|Cadence|Num|Resa|Comptes/i.test(k)), 'U8 aucun réglage, compte ni numéro du navigateur n’a disparu', perdues.join(', '));
+      const n0 = t.M.lignes('app_data').filter((r) => /^harvest_111/.test(r.id)).length; await promener(t); await attendre(6000);
+      dit(!(await question(t.pg)), 'U9 aucune question posée une seconde fois', JSON.stringify(await question(t.pg)));
+      dit(t.M.lignes('app_data').filter((r) => /^harvest_111/.test(r.id)).length >= n0 && n0 > 0, 'U10 la lecture continue'); dit(JSON.stringify(t.M.lignes('app_data').find((r) => r.id === 'main').data) === main, 'U11 la ligne des numéros n’a pas été réécrite');
+      await ouvrirPanneau(t); await attendre(2000); await t.photo('maj-apres'); const x = await visibles(t.pg); dit(x.texte.length > 60, 'U12 le panneau s’ouvre après la mise à jour', x.texte.slice(0, 200));
+      dit(!t.erreurs.filter((e) => !/context invalidated/i.test(e)).length, 'U13 aucune erreur de console', t.erreurs.slice(0, 3).join(' | '));
+    } finally { await t.fermer(); }
+    // Celui qui n'avait JAMAIS répondu (la version installée à la main lisait quand même) : la boutique redemande, et ne range plus rien d'ici là.
+    fs.rmSync(D, { recursive: true }); fs.cpSync(avant, D, { recursive: true });
+    const s = await ouvrir(i + 20, { ext: D }); try {
+      await promener(s); await attendre(5000); fs.rmSync(D, { recursive: true }); fs.cpSync(EXT, D, { recursive: true });
+      await (await s.ctx.browser().newBrowserCDPSession()).send('Extensions.loadUnpacked', { path: D }); await attendre(4000); const k = s.M.st.api.length; await promener(s); await attendre(5000);
+      const q = await attendreQue(() => question(s.pg), 9000); dit(!!q && q.capte, 'U14 jamais répondu avant : la question est posée après la mise à jour', JSON.stringify(q));
+      const parti = s.M.st.api.slice(k).filter((x) => x.src !== 'app' && x.m !== 'GET' && /harvest_111/.test(x.q + ' ' + x.corps)).map((x) => x.p + x.q); dit(!parti.length, 'U15 et rien de Vinted n’est rangé avant sa réponse', parti.slice(0, 3).join(' | '));
+    } finally { await s.fermer(); }
+  },
   async coupes(i) {
     console.log('\n— LES ENVOIS COUPÉS DANS LA BOUTIQUE : aucun interrupteur mort, la raison écrite');
     const t = await ouvrir(i, { viewport: { width: 1512, height: 950 } }); try {
       await promener(t); await attendre(3000); await repondre(t, 'oui', 'oui'); await promener(t); await attendre(5000); await ouvrirPanneau(t);
-      const MORTS = ['favoris', 'lot', 'relance', 'agent', 'stockauto', 'av-msgVente', 'av-msgFinalise', 'av-msgRelais', 'av-msgEvaluation', 'av-eval5'];
+      const MORTS = ['favoris', 'lot', 'relance', 'agent', 'av-msgVente', 'av-msgFinalise', 'av-msgRelais', 'av-msgEvaluation', 'av-eval5'];
       const lus = [];
       for (const o of ['automatisations', 'messages', 'favoris', 'activite']) {
         await toucher(t.pg, `[data-onglet-b="${o}"]`); await toucher(t.pg, `[data-ir9-page="${o}"]`); await attendre(2500);
@@ -148,7 +211,7 @@ const S = {
         if (o !== 'messages') dit(r.dit.length === 1 && /Chrome Web Store/.test(r.dit[0]), `C2 ${o} : la raison est écrite, une fois`, JSON.stringify(r.dit));
       }
       const au = (lus.find((x) => x[0] === 'automatisations') || [])[1];
-      dit(au && ['offres', 'baisse'].every((k) => au.vivants.includes(k)), 'C3 ce qui marche dans la boutique garde son interrupteur (offres, baisse)', JSON.stringify(au && au.vivants));
+      dit(au && ['offres', 'baisse', 'stockauto'].every((k) => au.vivants.includes(k)), 'C3 ce qui marche dans la boutique garde son interrupteur (offres, baisse, stock automatique)', JSON.stringify(au && au.vivants));
       dit(!t.erreurs.length, 'C4 aucune erreur de console', t.erreurs.slice(0, 3).join(' | '));
     } finally { await t.fermer(); }
   },

@@ -1201,10 +1201,11 @@ export async function envoyerFacturesSerie(deps, txs, ventes) {
 // lecture en cours ou pas su compris (« pas su » ne vaut pas « oui », CLAUDE.md §5). Aucune règle neuve : les MÊMES lectures
 // que « À envoyer » (`useFactures`). Un attribut `data-fac-ventes-pro` dit ce qui a été lu (vide = pas su).
 export const nVentesPro = (d) => (!d ? null : new Set([...(d.ventesPro ? d.ventesPro.keys() : []), ...(d.factures ? d.factures.keys() : [])]).size);
-export function SiVentePro({ deps, oui = null, non = null }) {
+// (1er janv. 2027) `passu` : lecture ratée — jamais « Rien à facturer » quand rien n'a été lu (§5).
+export function SiVentePro({ deps, oui = null, non = null, passu = undefined }) {
   const d = useFactures(deps);
   const n = nVentesPro(d);
-  return <>{n > 0 ? oui : non}<span hidden data-fac-ventes-pro={n == null ? '' : String(n)}/></>;
+  return <>{n > 0 ? oui : d === null && passu !== undefined ? passu : non}<span hidden data-fac-ventes-pro={n == null ? '' : String(n)}/></>;
 }
 // (11 déc., lot factures-pro-11dec) LA MÊME LISTE pour le pop-up « Envoyer la facture à l'acheteur ? » (src/facturePro/DemandeFactures.jsx)
 // et « Factures à envoyer » : aucune règle de plus, celle de `listeAEnvoyer` sur les mêmes lectures.

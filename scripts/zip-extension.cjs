@@ -214,19 +214,16 @@ const WEBSTORE_DATE = new Date('2026-01-01T00:00:00Z');
 // (29 déc., revue Web Store, règle « Spam ») LA SEULE DIFFÉRENCE DU PAQUET DE LA BOUTIQUE : la ligne `<paquet-boutique>` de
 // background.js passe à `true` (les envois AUTOMATIQUES de messages y sont coupés, `messageAutoPermis`). Tout autre fichier,
 // et tout le reste de background.js, reste octet pour octet celui de la source (audit-extension-zip §8).
-const LIGNE_BOUTIQUE = /^const PAQUET_BOUTIQUE = false; \/\/ <paquet-boutique>$/m;
-function boutiquer(bg) {
-  const s = String(bg);
-  if ((s.match(new RegExp(LIGNE_BOUTIQUE.source, 'gm')) || []).length !== 1) throw new Error('background.js : la ligne <paquet-boutique> (PAQUET_BOUTIQUE = false) est introuvable ou en double');
-  return s.replace(LIGNE_BOUTIQUE, 'const PAQUET_BOUTIQUE = true; // <paquet-boutique>');
-}
+// (1er janv. 2027) Avec elle : le manifeste sans les accès facultatifs aux sites fermés, et nos fichiers sans leurs commentaires — les trois
+// différences, leur fabrication et leur preuve (`comparer`) sont dans scripts/_paquet-boutique.cjs, nulle part ailleurs.
+const { boutiquer, versBoutique } = require('./_paquet-boutique.cjs');
 function paquetWebStore(source, sortieZip) {
   const t = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-webstore-'));
   try {
     const d = path.join(t, 'paquet');
     fs.cpSync(source, d, { recursive: true });
     for (const f of WEBSTORE_HORS) fs.rmSync(path.join(d, f), { force: true });
-    { const fb = path.join(d, 'background.js'); fs.writeFileSync(fb, boutiquer(fs.readFileSync(fb, 'utf8'))); }
+    for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isFile()) { const av = fs.readFileSync(p), ap = versBoutique(f, av); if (ap !== av) fs.writeFileSync(p, ap); } }
     preparerArchive(d);
     const dater = (x) => { for (const e of fs.readdirSync(x, { withFileTypes: true })) { const f = path.join(x, e.name); if (e.isDirectory()) dater(f); fs.utimesSync(f, WEBSTORE_DATE, WEBSTORE_DATE); } fs.utimesSync(x, WEBSTORE_DATE, WEBSTORE_DATE); };
     dater(d);

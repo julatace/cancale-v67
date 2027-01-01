@@ -29,6 +29,7 @@ export default {
   "cc.raison.statut": "regime da scegliere",
   "cc.raison.absente": "apri Vendite",
   "cc.raison.ventesPasLues": "vendite non ancora lette",
+  "cc.raison.pasRelu": "Non riletto: apri Vinted",
   "cc.raison.ancienne": "da rileggere",
   "cc.raison.ancienne-app": "da rileggere",
   "cc.raison.illisible": "non letto",

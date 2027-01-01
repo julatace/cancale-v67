@@ -88,12 +88,34 @@
     .carte[data-grand] .vx6 .tete6.tete6 > .rl31-e { padding: 0 11px; }
     .carte[data-grand] .vx6 .tete6.tete6:has(> .rl31-e) > .maj6[data-court] > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
     .carte[data-grand] .vx6 .tete6.tete6:has(> .rl31-e) > .maj6[data-court]::after { content: attr(data-court) / ""; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .maj6:not([data-court]) > span { white-space: normal; line-height: 15px; text-align: left; }
+    .carte[data-grand] .vx6 .tete6.tete6 .pl-b { padding: 0 6px; gap: 6px; } .carte[data-grand] .vx6 .tete6.tete6:has(> .pl) > h1 { max-width: calc(100% - 206px) !important; }
     .carte[data-grand] .vx6 .tete6.tete6 > .fermer { margin-left: auto; }
     /* La pastille d'activité (vrm-pilule.js) reste sur la ligne du titre, ramenée à son anneau et sa photo (le texte : son aria-label et sa
        fenêtre) ; le titre se coupe en « … » plutôt que de pousser la croix sur une autre ligne. */
     .carte[data-grand] .vx6 .tete6.tete6 > h1 { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 184px) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .carte[data-grand] .vx6 .tete6.tete6 > .pl { flex: none; } .carte[data-grand] .vx6 .tete6.tete6 > .pl :is(.pl-t, .pl-eta-c) { display: none; }
   }
+  /* (1er janv. 2027) ENTRE 761 ET 1359 px, la tête ne se recouvre plus : la pastille d'activité sans sa durée, « il y a 20 min » au lieu de
+     « Mis à jour il y a 20 min » (la phrase entière reste lue à voix haute) ; sous 1181 px, « Relier » et la relecture passent dessous, comme au
+     téléphone. La fenêtre de la pastille s'aligne sur la droite de la tête : elle tient toujours dans le panneau. */
+  @media (min-width: 761px) and (max-width: 1359px) {
+    .carte[data-grand] .vx6 .tete6.tete6 > .pl { position: static; flex: none; } .carte[data-grand] .vx6 .tete6.tete6 .pl-eta-c { display: none; }
+    .carte[data-grand] .vx6 .tete6.tete6 .pl-pop { left: auto; right: 12px; top: 60px; max-width: calc(100% - 24px); }
+    .carte[data-grand] .vx6 .tete6.tete6 > :is(.rond6, .rl31-e, .maj6) { flex: none; } .carte[data-grand] .vx6 .tete6.tete6 > .maj6 > span { min-width: 0; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .maj6[data-court] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .carte[data-grand] .vx6 .tete6.tete6 > .maj6[data-court]::before { content: attr(data-court) / ""; white-space: nowrap; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .maj6:not([data-court]) > span { max-width: 150px; white-space: normal; line-height: 16px; text-align: right; }
+  }
+  @media (min-width: 761px) and (max-width: 1180px) {
+    .carte[data-grand] .vx6 .tete6.tete6 { flex-wrap: wrap; height: auto; row-gap: 0; }
+    .carte[data-grand] .vx6 .tete6.tete6 > h1 { flex: none; } .carte[data-grand] .vx6 .tete6.tete6 > .pc9 { flex: 0 1 auto; min-width: 0; margin-right: 0; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .fermer { margin-left: auto; } .carte[data-grand] .vx6 .tete6.tete6 > .esp6 { order: 5; flex: 1 1 100%; height: 0; }
+    .carte[data-grand] .vx6 .tete6.tete6 > :is(.vj6-t, .rl31-e, .maj6) { order: 6; } .carte[data-grand] .vx6 .tete6.tete6 > .maj6 { margin-left: auto; }
+  }
+  @media (min-width: 761px) and (max-width: 860px) { .carte[data-grand] .vx6 .tete6.tete6 > .pc9 > b { display: none; } }
+  @media (min-width: 761px) and (max-width: 940px) { .carte[data-grand] .vx6 .tete6.tete6 > .pl .pl-t { display: none; } }
+  @media (max-width: 400px) { .carte[data-grand] .vx6 .tete6.tete6:has(> .pl) { & > h1 { font-size: 16px !important; max-width: calc(100% - 184px) !important; } & > .pc9 > svg { display: none; } } .vx6[data-page="automatisations"] .tete6.tete6.tete6.tete6:has(> .pl) > h1 { font-size: 15px !important; letter-spacing: -.02em; } }
   /* 31 déc. (audit #6) la carte de l'Accueil ne sort plus du cadre : son texte se coupe (« Bonjour, elle est toujours dispo… »). */
   .mz-fc { min-width: 0; } .mz-fc > span > small { display: block; overflow: hidden; text-overflow: ellipsis; }
   /* 31 déc. (audit #5) la dernière action d'une carte (journal) et la suite qui attend ; (audit #1) le vendu du jour pas su tient en UNE ligne. */
@@ -234,7 +256,7 @@
     & .art6 > .ti { align-self: end; display: block !important; -webkit-line-clamp: unset !important; overflow: hidden !important; text-overflow: ellipsis; white-space: nowrap !important; font: 600 14px/19px var(--n-police) !important; padding: 0 !important; }
     & .cel6 { width: auto !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; justify-content: flex-end !important; text-align: right; }
     & .cel6[data-col="favoris"] { width: 48px !important; color: var(--n-encre-2); } & .cel6[data-col="prix"] { width: 72px !important; & b { font: 700 14px/19px var(--n-police); } }
-    & .cel6[data-col="statut"] { width: 96px !important; & .et6[data-statut="en_vente"] { visibility: hidden; } & .et6:not([data-statut="en_vente"]) { padding: 3px 10px; border-radius: 8px; background: color-mix(in srgb, var(--n-encre) 8%, transparent); font: 600 12px/16px var(--n-police); } } }
+    & .cel6[data-col="statut"] { width: 124px !important; & .et6[data-statut="en_vente"] { visibility: hidden; } & .et6:not([data-statut="en_vente"]) { padding: 3px 10px; border-radius: 8px; background: color-mix(in srgb, var(--n-encre) 8%, transparent); font: 600 12px/16px var(--n-police); } } }
   :is(#z9, .vx6)[data-page="annonces"] .barre6 { & > .act9 { order: 9; } & > .n6-d { order: 8; margin-left: auto; display: inline-flex; align-items: center; gap: 8px; } }
   @media (max-width: 760px) {
     .table6:is(#z9, [data-compact9]) { border: 1px solid var(--ro-f, var(--n-trait)) !important; background: var(--n-carte) !important; overflow: hidden; padding: 0 !important;
@@ -371,7 +393,36 @@
   @keyframes rq9-menu-f { from { opacity: 0; } }
   /* (1er janv. 2027) la rangée du bas de Statistiques : « Tous tes comptes dans VRM » (vrm-gestion.js, tousVrm). */
   .ge9 .ge-vrm:is(#z9, *) { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: space-between !important; gap: 12px; min-height: 52px; padding: 0 16px; color: var(--n-encre); text-decoration: none; } .ge9 .ge-vrm b { font: 600 14px/20px var(--po); } .ge9 .ge-vrm svg { flex: none; width: 16px; height: 16px; } .ge9 .ge-vrm:hover { border-color: var(--f2); }
-  :is(#z9, .vx6) .n6:not([data-n6-filtre]) > [data-ann-n] { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+  :is(#z9, .vx6) .n6:not([data-n6-filtre]) > [data-ann-n] { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* (1er janv. 2027) Statistiques et Comptabilité : la portée, sous le titre — ces chiffres sont ceux de TOUS ses comptes. */
+  .ge9 .ge-tc:is(#z9, *) { margin: 0 0 2px; font: 600 14px/20px var(--n-police, system-ui); color: var(--n-encre); }
+  /* (1er janv. 2027) TOUTES LES LARGEURS : ce qu'un réglage fait se lit en entier (deux lignes s'il le faut) ; l'âge et les vues d'une annonce aussi. */
+  :is(#z9, .vx6) .ux-ligne[data-tu17] > p { white-space: normal !important; text-overflow: clip !important; padding-block: 6px; }
+  @media (max-width: 1180px) { .ti9s:is(#z9, *) { white-space: normal; & > span { overflow: visible; } } }
+  @media (min-width: 761px) and (max-width: 1180px) { .mz-f li:not([data-mz-faire="messages"]) small { white-space: normal !important; } }
+  @media (min-width: 761px) and (max-width: 860px) { .mz-af .mz-f { grid-template-columns: minmax(0, 1fr) !important; } .mz > :is(.mz-8, .mz-4, .mz-3) { grid-column: 1 / -1 !important; } }
+  /* un titre d'annonce serré par son état prend deux lignes ; les onglets d'Achats passent à la ligne au lieu de sortir du panneau. */
+  @media (max-width: 400px) { .table6:is(#z9, [data-compact9]) .art6 > .ti { white-space: normal !important; max-height: 38px; } }
+  @media (min-width: 761px) and (max-width: 1180px) { :is(#z9, .vx6)[data-page="achats"] .ac9-seg.ac9-seg { flex-wrap: wrap !important; } .fav6-table .cel6[data-col="etat"] .et6:is(#z9, *) { white-space: normal !important; } }
+  /* FAVORIS : la colonne Prix est à la taille de l'offre la plus longue (« −10 % Angebot 1.124,96 € »). */
+  @media (min-width: 761px) { :is(#z9, .vx6)[data-page="favoris"] .fav6-table :is(.th6r, .rangs > li > .tr6) { --g6: 176px 168px 104px !important; } }
+  /* Tableaux sous 1360 px. VENTES : trois colonnes sur deux lignes (prix · date, transporteur · statut, bordereau). Sous 1024 px, pour
+     Ventes et Favoris, et sous 861 px pour Annonces : ces colonnes passent SOUS l'article, qui garde toute la largeur. */
+  @media (min-width: 761px) and (max-width: 1359px) {
+    :is(#z9, .vx6)[data-page="ventes"] .table6[data-ventes] :is(.th6r, .rangs > li > .tr6) { --g6: 84px 176px 124px !important; grid-template-columns: 44px minmax(0, 1fr) max-content 44px !important; }
+    :is(#z9, .vx6)[data-page="ventes"] .table6[data-ventes] .cels6 { grid-template-columns: var(--g6) !important; grid-auto-flow: column !important; grid-template-rows: auto auto !important; gap: 4px 12px !important;
+      & > * { width: auto !important; min-width: 0 !important; justify-content: flex-start !important; text-align: left !important; } & > :nth-child(5) { grid-row: 1 / 3; grid-column: 3; align-self: center; } }
+    :is(#z9, .vx6)[data-page="ventes"] .table6[data-ventes] .th6r .cels6 { row-gap: 0 !important; & > * { min-height: 28px !important; } }
+  }
+  @media (min-width: 761px) and (max-width: 1023px) {
+    :is(#z9, .vx6)[data-page="ventes"] .table6[data-ventes] :is(.th6r, .rangs > li > .tr6), :is(#z9, .vx6)[data-page="favoris"] .fav6-table :is(.th6r, .rangs > li > .tr6) { grid-template-columns: 44px minmax(0, 1fr) 44px !important; row-gap: 6px !important; padding-block: 8px !important;
+      & > :nth-child(1) { grid-area: 1 / 1 !important; } & > :nth-child(2) { grid-area: 1 / 2 !important; } & > .cels6 { grid-area: 2 / 2 / 3 / 4 !important; justify-content: start !important; } & > :nth-child(4) { grid-area: 1 / 3 !important; } }
+    :is(#z9, .vx6)[data-page="favoris"] .fav6-table { & :is(.th6r, .rangs > li > .tr6) { --g6: max-content 1fr max-content !important; } & .cels6 { gap: 0 16px !important; width: 100%; & > * { justify-content: flex-start !important; text-align: left !important; } }
+      & .th6r { --g6: max-content max-content max-content !important; } }
+  }
+  @media (min-width: 761px) and (max-width: 860px) {
+    .table6:is(#z9, [data-compact9]) { & .tr6 { grid-template-rows: auto auto auto !important; row-gap: 2px !important; } & .tr6 > .cels6 { grid-area: 3 / 2 / 4 / 4 !important; justify-content: flex-start !important; padding-left: 66px !important; } & .cel6:is([data-col="prix"], [data-col="favoris"]) { width: auto !important; } }
+  } }
 `;
   globalThis.VRM_PAGES = Object.freeze({ moncompte, abonnement, css31 });
 })();

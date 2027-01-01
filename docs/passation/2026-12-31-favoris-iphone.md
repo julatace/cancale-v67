@@ -38,3 +38,6 @@ plusieurs pour la même. Moteur, rythme, offre et plafonds : inchangés.
 à la déconnexion) ; elle ne promet rien (ni envoi, ni prochain) et l'écran dit son heure si la lecture échoue.
 
 **Preuves** : `scripts/audit-favoris-fil.cjs --mutation`, `scripts/bancs/favoris-iphone.cjs` (390).
+
+**Rouges d'avant ce lot, retrouvés à l'identique sur `main` (52734254b6)** : `favoris-centre` C3 et C5 (il attend encore le plancher retiré
+le 29 déc.), `messages-favoris-21dec` M3 à l'ordinateur (barre refaite le 26 déc.), `favoris-depuis-vrm` P2, `onglets-refaits` I. À aligner à part.

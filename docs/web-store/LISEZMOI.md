@@ -129,7 +129,7 @@ l'étape 4.
 | `storage` | Needed to keep safety state (hourly action counters, pauses, pending commands) across service-worker restarts; MV3 workers are killed after 30 s, so in-memory state would be lost. |
 | `unlimitedStorage` | A write refused because local storage is full would drop a safety pause or cap. Nothing extra is collected or sent because of it. |
 | `alarms` | Periodic reading of the user's own accounts (every 10–20 min), retrying pending photos, renewing the VRM session. |
-| `scripting` | Runs package functions in a Vinted / Leboncoin / Vestiaire Collective tab the user opened, so requests use the page's own origin and cookies. No remote or string code is ever executed (no eval, no Function, no remote script). |
+| `scripting` | Runs package functions in a Vinted tab the user opened, so requests use the page's own origin and cookies. No remote or string code is ever executed (no eval, no Function, no remote script). |
 | `tabs` | Finds an already-open seller tab or VRM tab and opens the page the user asks for. Tab URLs are never stored nor sent; VRM only learns "a Vinted tab is open: yes/no". |
 | `downloads` | Recognises the shipping-label PDF the user downloads from Vinted to attach it to the sale, and saves files the user asks for (labels, settings backup). Other downloads are ignored. |
 | `contextMenus` | Two entries on the extension icon's right-click menu: "Connect to VRM", "Extension status". |
@@ -137,10 +137,10 @@ l'étape 4.
 | `notifications` | Tells the user about events on their own accounts (a listing approved or rejected, an account paused for safety). No marketing. |
 | `offscreen` | Opens an invisible extension page to use Chrome's built-in on-device language model to draft a buyer reply when the user enabled it. No web page is loaded, nothing is sent to a third party. |
 | hôtes Vinted | The user's own Vinted seller accounts: reading their activity and carrying out the actions they order. Only the Vinted countries that use the euro (plus vinted.com); another currency is never read or converted. |
-| `*.vinted.net`, `svc-shipping-labels.s3*.amazonaws.com` (optional: `*.amazonaws.com`, with Vestiaire Collective) | Vinted's image server (photos of the user's own listings) and the Amazon S3 bucket from which Vinted serves shipping-label PDFs; the wider S3 access is optional and requested only with Vestiaire Collective, which also serves label PDFs from S3. |
+| `*.vinted.net`, `svc-shipping-labels.s3*.amazonaws.com` | Vinted's image server (photos of the user's own listings) and the Amazon S3 bucket from which Vinted serves shipping-label PDFs. No other AWS storage. |
 | transporteurs | Public parcel status for tracking numbers the user is waiting for, at most 12 reads per hour per carrier, only when VRM's server cannot read it. |
 | `vrm.center`, base Supabase | The VRM app that drives the extension and the database where the user's own space is stored (EU). |
-| facultatifs (Leboncoin, Vestiaire, eBay, outils d'achat) | Optional host permissions, not requested at install: requested at runtime only when the user taps “Allow” in the extension (Leboncoin and Vestiaire Collective page scripts are registered with `chrome.scripting.registerContentScripts` only once granted). Without them, nothing is read or done on those sites. eBay.de, eBay.it and eBay.es only serve to fetch the shipping label the buyer already paid for a sale on that site (never a label purchase). (5.793, 23 déc. ; 5.800, 24 déc.) |
+| facultatif (eBay) | Optional host permissions, not requested at install: requested at runtime only when the user taps “Allow” in the extension. Without them, nothing is read or done on those sites. eBay.de, eBay.it and eBay.es only serve to fetch the shipping label the buyer already paid for a sale on that site (never a label purchase). (5.793, 23 déc. ; 5.800, 24 déc.) |
 
 ### L'automatisation (le vrai risque, la réponse honnête)
 

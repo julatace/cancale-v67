@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { zeroPasSu } from '../periodeLue.js';   // (1er janv. 2027) un 0 se prouve
 import { chargeDesEcheances, tarifsLus, avecNouveauTarif } from '../tarifsAbonnements.js';   // (24 déc., compta-juste-2, 154)
 import { chargesFaceAbattement } from '../abattementCharges.js';   // (24 déc., compta-juste-2, 157)
 import { AbattementCarte, NoteVentesPerso, PertesSortiesCarte } from '../comptaJuste/ComptaJuste.jsx';   // (24 déc., compta-juste-2, 157, 165)
@@ -1218,6 +1219,8 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
           s'il n'y a aucune vente Pro — le plein reste au titre quand il y en a une). */}
       {list.length === 0 && !search.trim() && zone === 'attente'
         ? <SiVentePro deps={DEPS_FACTURE}
+            passu={<div className="v2-fac-vide v2-fac-vide-beau ars-fac-heros" data-factures-passu=""><b className="ars-fac-heros-titre">{tr('v4a.fac.pasLuesTitre')}</b>
+              <Bouton variante="secondaire" icone="sync" disabled={fetching} onClick={relireFacturesClic} data-fac-passu-geste="">{tr('beau.reessayer')}</Bouton></div>}
             oui={facAucune ? null : <div className="v2-fac-vide" data-factures-vide={zone}><span className="v2-fac-vide-ic" aria-hidden="true"><Icon name="receipt" size={24}/></span><b>{tr('compta.aucuneFactureAttente')}</b></div>}
             non={<div className="v2-fac-vide v2-fac-vide-beau ars-fac-heros" data-factures-vide={zone} data-fac-vide-beau="">
               {/* (2 déc., lot argent-v2 — « je ne veux plus de texte ») l'état principal : une grande icône, trois mots, UN geste ; la phrase sous « Pourquoi ? ». */}
@@ -4892,17 +4895,25 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         // (§5 « la phrase qui explique un chiffre vient de la même source que lui ») ; il ne s'écrit que sous un montant lu.
         // (29 déc., revue argent n° 30) Les petites courbes AVANT les carrés qui les demandent (`mini`) : avant, `V.jours` était posé après.
         if (coteAttend) V.jours = null;
-        else if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle);
+        else if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle, Date.now(), S.vendu && S.vendu.luAt);
         else V.jours = parMois(vendu, recu, yNow);   // (28 déc.) le reçu au mois du VERSEMENT, les mois à venir en trou (src/argent/quatre.js)
         // (29 déc., revue argent n° 19) Un MOIS PASSÉ n'a pas `V.vendu` : la couverture de SA période (`venduEntre`, la règle de la carte),
         // jamais « complet » faute de l'avoir lue (un compte pas lu ⇒ « au moins », comme le mois en cours et l'année).
         const partielV = V.vendu ? !!V.vendu.partiel : (() => { const x = venduEntre(de, a); return !!(x && x.partiel); })();
         const pubR = !unCote && V.mode === 'mois' && S.ligneUrssaf && Array.isArray(S.ligneUrssaf.mois) ? S.ligneUrssaf.mois.find((m) => m && m.ym === V.cle) : null;
         const nR = nombreSousMontant(recu, vR, pubR && Math.round(Number(pubR.ca) * 100) === Math.round(Number(vR) * 100) ? pubR.n : null), nV = nombreSousMontant(vendu, vV);
+        // (1er janv. 2027) « — » d'une période pas relue depuis son début : sa raison, la même que sur Aujourd'hui (src/periodeLue.js).
+        const pasRelu = S.vendu && zeroPasSu({ valeur: 0, luAt: S.vendu.luAt, de }) ? tr('cc.raison.pasRelu') : '';
+        // « Aucune vente », « 0,00 € d'achats », « 0 annulée » : pas su non plus tant que les ventes sont en lecture, ou pas relues depuis.
+        if (pasRelu || S.vendu === undefined) {
+          if (V.heros && V.heros.valeur == null && (!V.heros.raison || V.heros.raison === 'rien')) V.heros = pasRelu ? { ...V.heros, raison: 'pasRelu' } : undefined;
+          if (vV == null && V.sorties && Array.isArray(V.sorties.lignes)) V.sorties = { ...V.sorties, lignes: V.sorties.lignes.map((l) => (['achats', 'frais', 'urssaf'].includes(l.cle) ? { ...l, valeur: null } : l)) };
+          if (V.annulees && !V.annulees.passu && !(Number(V.annulees.n) > 0)) V.annulees = { passu: true };
+        }
         const platE = cote === 'ebay' && Array.isArray(V.jours) && !V.jours.some((x) => x.v || x.r);   // (31 déc.) eBay sans vente : pas de trait plat
         V.quatre = [
-          { cle: 'vendu', valeur: vV, auMoins: partielV, sous: nV != null ? tr('q4.nVentes', { n: nV }) : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours && !platE ? 'v' : '' },
-          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: nR != null ? tr('q4.nVentes', { n: nR }) : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours && !platE ? 'r' : '' },
+          { cle: 'vendu', valeur: vV, auMoins: partielV, sous: nV != null ? tr('q4.nVentes', { n: nV }) : vV === null ? pasRelu : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours && !platE ? 'v' : '' },
+          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: nR != null ? tr('q4.nVentes', { n: nR }) : vR === null ? pasRelu : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours && !platE ? 'r' : '' },
           ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
         V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, attente: coteAttend, benefice: coteAttend ? undefined : unCote ? beneficeDuCote(V.R, cote, { aucune: !!vendu && !vendu.length && !!recu && !recu.length }) : null } : null;
         V.joursAttente = !V.jours && (S.vendu === undefined || coteAttend);   // (28 déc., v18-visuel2) en lecture : la place des points est tenue (ArgentV4 `BarresAttente`)
