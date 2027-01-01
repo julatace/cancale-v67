@@ -16,6 +16,8 @@ with tempfile.TemporaryDirectory(prefix='vrm-paquet-portable-') as tmp:
     shutil.copy2(ROOT / 'scripts/zip-extension.cjs', root / 'scripts/zip-extension.cjs')
     # (24 déc., train ext 18) le fabricant lit les scripts de Leboncoin et Vestiaire (accès facultatifs, `lbcvcoptionnel`).
     shutil.copy2(ROOT / 'scripts/_sites-facultatifs.cjs', root / 'scripts/_sites-facultatifs.cjs')
+    # (1er janv. 2027) ce qui distingue le paquet de la boutique (accès fermés retirés, sans commentaires).
+    shutil.copy2(ROOT / 'scripts/_paquet-boutique.cjs', root / 'scripts/_paquet-boutique.cjs')
     # La petite « VRM Kops » (public/VRM-Kops.zip, 8 déc. : le copieur vrm-kops-copieur/) est fabriquée par le même script.
     (root / 'node_modules').symlink_to(ROOT / 'node_modules')
     (root / 'public').mkdir()

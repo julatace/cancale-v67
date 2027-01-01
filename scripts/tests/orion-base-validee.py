@@ -132,10 +132,12 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     # seule (Julien, 31 déc. : « pas dans l'extension ») : `vrm-mails.js` et `vrm-mails-regles.js` ne doivent plus être là.
     membres_attendus |= {'vrm-badge-css.js', 'vrm-fav-auto.js', 'vrm-pilule.js', 'vrm-relier.js'}
     membres_attendus -= {'vrm-mails.js', 'vrm-mails-regles.js'}
+    # 5.824 (lot filigrane du 30 déc., réuni le 1er janv.) : le filigrane visible dessiné sur les photos qui partent, éteint par défaut ; chargé par le fond.
+    membres_attendus |= {'vrm-filigrane.js'}
     BLOC_5823 = ['vrm-depot.js', 'vrm-publier.js', 'vrm-badge-css.js', 'vrm-vrac-regles.js', 'vrm-annonce-form.js', 'vrm-vrac.js', 'vrm-parrainage.js',
-                 'vrm-pages.js', 'vrm-relier.js', 'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-fav-auto.js',
-                 'vrm-pilule.js', 'vrm-offres.js']   # l'ordre EXACT du bloc du panneau (5.823)
-    assert set(BLOC_5823) == (set(PAGES_5806) - {'vrm-mails.js', 'vrm-mails-regles.js'}) | {'vrm-depot.js', 'vrm-publier.js', 'vrm-badge-css.js', 'vrm-relier.js', 'vrm-fav-auto.js', 'vrm-pilule.js'}
+                 'vrm-pages.js', 'vrm-relier.js', 'vrm-gestion-regles.js', 'vrm-gestion-mots.js', 'vrm-gestion.js', 'vrm-cloud.js', 'vrm-filigrane.js', 'vrm-fav-auto.js',
+                 'vrm-pilule.js', 'vrm-offres.js']   # l'ordre EXACT du bloc du panneau (5.823 ; 5.824 : + vrm-filigrane.js)
+    assert set(BLOC_5823) == (set(PAGES_5806) - {'vrm-mails.js', 'vrm-mails-regles.js'}) | {'vrm-depot.js', 'vrm-publier.js', 'vrm-badge-css.js', 'vrm-relier.js', 'vrm-fav-auto.js', 'vrm-pilule.js', 'vrm-filigrane.js'}
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']

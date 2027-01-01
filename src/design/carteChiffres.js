@@ -607,10 +607,11 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
 // §5 : un chiffre qu'on ne connaît pas s'écrit « — » AVEC la raison. La case la
 // dit sous son libellé (la phrase longue reste dans son titre) ; un montant daté
 // qui laisse des ventes « à dater » le dit aussi (le manque nommé, jamais caché).
+const STATUT_A_CHOISIR = 'statut à choisir';   // une phrase, deux raisons
 export const RAISON_COURTE = {
   pasSu: 'pas lu', encours: 'lecture…', publication: 'pas calculé', achats: 'prix d’achat manquants',
-  frais: 'frais pas lus', cotisations: 'statut à choisir', rien: 'rien à compter', aucune: 'aucune vente',
-  statut: 'statut à choisir', absente: 'ouvre Ventes',
+  frais: 'frais pas lus', cotisations: STATUT_A_CHOISIR, rien: 'rien à compter', aucune: 'aucune vente',
+  statut: STATUT_A_CHOISIR, absente: 'ouvre Ventes',
   // (1er déc., un client sans aucune commande lue — Vinted répond 404 sur la liste) : rien à ouvrir, la vraie raison.
   ventesPasLues: 'ventes pas encore lues', ancienne: 'à relire', 'ancienne-app': 'à relire', illisible: 'pas lu',
   // (6 nov., onglets A) des envois sans geste « Colis fait » : le nombre n'est pas su.
