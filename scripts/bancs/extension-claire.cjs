@@ -74,7 +74,7 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extens
 function etatPont(sc, t) {
   if (sc === 'aucune') return null;
   const ici = { v: 1, appareil: 'aaaaaaaaaaaaaaaa', onglets: { vinted: sc === 'freins' ? 2 : 1, leboncoin: 0, vestiaire: 0 }, comptesOnglets: sc === 'freins' ? [B, A] : [A],
-    vus: { vinted: sc === 'freins' ? { [B]: t - 2 * 60000, [A]: t - 50 * 60000 } : { [A]: t - 3 * 60000 } }, verrou: null, ouverture: null };
+    vus: { vinted: sc === 'freins' ? { [B]: t - 2 * 60000, [A]: t - 50 * 60000 } : { [A]: t - 3 * 60000 } }, verrou: null, ouverture: null, kops: sc === 'freins' ? false : true };
   return { ok: true, version: VERSION, code: VERSION, ext: 'abcdefghijklmnopabcdefghijklmnop', vrm: { ok: true, connecte: true, expiree: false, email: U.email, user_id: U.id, cloisonne: true },
     vinted: sc === 'freins' ? { uid: B, login: 'atelier_b' } : { uid: A, login: 'boutique_a' }, cmds: {}, ici, fileReseau: [], rapport: true, origine: 'zip', capte: { coupe: false } };
 }
@@ -107,6 +107,7 @@ function semer(sc) {
   const jour = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
   const heures = (n) => Array.from({ length: n }, (_, i) => t - (50 - i) * 60000);
   const ligne = (uid, n, plus = {}) => ({ id: `actions_compte_${uid}_aaaaaaaaaaaaaaaa`, owner: U.id, updated_at: new Date(t).toISOString(), data: Object.assign({ v: 2, uid, nav: 'aaaaaaaaaaaaaaaa', at: new Date(t).toISOString(), ts: heures(n), max: 50, reserve: 5, jour: { d: jour, n: n + 20 }, maxJour: 190, parJour: 200 }, plus) });
+  app.push({ id: `harvest_${U.id}_tiers_suivi_aaaaaaaaaaaaaaaa`, owner: U.id, updated_at: new Date(t).toISOString(), data: { type: 'tiers_suivi', v: 1, autorise: t - 3 * 86400000, eteint: 0, outils: { t3: { pageLue: t - 3 * 86400000, range: t - 3 * 86400000, comptes: 1, achats: 3, erreur: '', parcours: null } }, maj: new Date(t - 3 * 86400000).toISOString() } });
   if (sc === 'freins') { app.push(ligne(A, 45)); app.push(ligne(B, 6, { prudence: t + 5 * 3600000, maxPrudence: 20 })); }
   else { app.push(ligne(A, 12)); app.push(ligne(B, 0)); }
   app.push({ id: 'ext_appareil_bbbbbbbbbbbbbbbb', owner: U.id, updated_at: new Date(t).toISOString(), data: { v: 1, appareil: { paquet: 'orion', nav: 'orion', systeme: 'iphone' }, ver: '5.393.0', code: '5.393.0', at: new Date(t - 3 * 3600000).toISOString(), atMs: t - 3 * 3600000, flux: {}, vus: { vinted: { [B]: t - 3 * 3600000 } } } });
@@ -155,6 +156,7 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       const ca = e && e.comptes.find((c) => c.id === 'vinted:' + A), cb = e && e.comptes.find((c) => c.id === 'vinted:' + B);
       dit(!!e && e.nav === 'ok', 'la page est là, extension « à jour et branchée »', JSON.stringify(e && { nav: e.nav }));
       dit(!!ca && ca.ouverture === 'ici' && ca.gestes.length === 9 && ca.gestes.every((g) => g.oui) && ca.jauge === '12/50', 'boutique_a : « ouvert dans ce navigateur », 9 gestes sur 9, 12/50 cette heure', JSON.stringify(ca));
+      dit(!!e && !e.avert.includes('kops-ferme'), 'Kops autorisé : aucun avertissement');
       dit(!!cb && cb.ouverture === 'autre-ici' && cb.gestes.length === 9 && cb.gestes.every((g) => !g.oui && g.raison === 'autre-ouvert'), 'atelier_b : chaque geste « non, c’est boutique_a qui est ouvert »', JSON.stringify(cb));
       dit(!!e && e.global === 'pret' && e.etapes.slice(0, 3).every((x) => x[1] === 'fait'), 'tout branché : « Prêt », les trois étapes requises cochées', JSON.stringify(e && [e.global, e.etapes]));
       dit(!!e && e.appareils === 1 && !e.plein, 'l’autre navigateur est listé ; aucun bouton plein (rien à faire)', JSON.stringify(e && { app: e.appareils, plein: e.plein }));
@@ -189,6 +191,7 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       await attendre(600); await photo(pg, nom);
       const ca = e && e.comptes.find((c) => c.id === 'vinted:' + A), cb = e && e.comptes.find((c) => c.id === 'vinted:' + B);
       dit(!!e && e.avert.includes('deux-comptes'), '« deux comptes ouverts dans ce navigateur » dit une fois, en tête', JSON.stringify(e && e.avert));
+      { const k = await attendreEcran(pg, (x) => x.avert.includes('kops-ferme'), 8000); dit(!!k && k.avert.includes('kops-ferme') && /Kops n’est pas autorisé dans ce Chrome/.test(k.texte), 'Kops fermé dans ce Chrome (déjà lu) : dit, avec le geste', JSON.stringify(k && k.avert)); }
       dit(!!cb && cb.ouverture === 'ici' && ['baisser', 'favoris', 'offres'].every((k) => { const g = cb.gestes.find((x) => x.cle === k); return g && g.oui && g.note === 'prudence'; }), 'atelier_b (ouvert, en prudence) : « oui, au ralenti jusqu’à … »', JSON.stringify(cb && cb.gestes));
       dit(!!ca && ca.gestes.length === 9 && ca.gestes.every((g) => !g.oui && g.raison === 'autre-ouvert') && ca.jauge === '45/50', 'boutique_a (pas ouvert, 45/50) : « non, c’est atelier_b qui est ouvert », jauge 45/50', JSON.stringify(ca));
       dit(!!e && !e.coupes.length, 'freins : aucune phrase coupée en « … »', JSON.stringify(e && e.coupes.slice(0, 4)));

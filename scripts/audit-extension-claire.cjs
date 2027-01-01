@@ -188,6 +188,13 @@ const lire = (rel) => { try { return fs.readFileSync(path.join(arbre, rel), 'utf
   // 12. Deux comptes dans ce navigateur
   p = garder(page((f) => { f.ext.etat.ici.comptesOnglets = [A, B]; }));
   dit(p.avertissements.some((a) => a.code === 'deux-comptes' && a.vars.compte === 'boutique_a') && tous(p, A, (g) => g.oui), 'deux comptes ouverts : dit une fois (« VRM n’agit que pour boutique_a »), A agit toujours');
+  // 12b. (1er janv. 2027) Kops fermé dans ce Chrome : dit à qui l'a déjà lu dans VRM, à personne d'autre
+  {
+    const av = (kops, suivi) => { let v = null; page((f) => { f.ext.etat.ici.kops = kops; v = R.avertKops ? R.avertKops(f, suivi) : null; }); return v; };
+    const dejaLu = { outils: { t3: { pageLue: T0 - 86400000 } } };
+    dit(!!av(false, dejaLu) && av(false, dejaLu).geste === 'ouvrir-kops', 'Kops fermé dans ce Chrome et déjà lu : dit, avec son geste');
+    dit([[true, dejaLu], [null, dejaLu], [undefined, dejaLu], [false, null], [false, { outils: {} }]].every(([k, s]) => av(k, s) === null), 'Kops ouvert, pas su, extension d’avant ou jamais lu : rien');
+  }
   // 13. Tout arrêter
   p = garder(page((f) => { f.toutArrete = { on: true, at: T0 - 60000 }; }));
   dit(AUTO.every((k) => !geste(p, A, k).oui && geste(p, A, k).raison === 'tout-arrete') && geste(p, A, 'repondre').oui && geste(p, A, 'lire').oui, '« Tout arrêter » : l’automatique s’arrête, ses clics et la lecture passent');
