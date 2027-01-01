@@ -123,7 +123,7 @@ export function rangeeEnvoyer(f = {}) {
     // (22 déc. soir, regard revendeur — friction 3 : une vendeuse eBay seule voyait « N° à poser » sur chaque commande) Le N° n'est
     // ATTENDU que si VRM en donne un à ce vendeur (offre avec les numéros de VRM, ou « je numérote moi-même ») : l'écran le dit par
     // `numAttendu: false` ; sinon aucune invitation à écrire un N° (décision du 11 déc.). Absent = comme avant.
-    num: str(f.num), numDouble: !!f.numDouble, numAttendu: !str(f.num) && f.numAttendu !== false,
+    num: str(f.num), numDouble: !!f.numDouble, numAttendu: !str(f.num) && f.numAttendu !== false, numAVerifier: !str(f.num) && f.numAVerifier === true,   // (1er janv.) une référence VRM, sans preuve de l'article : « N° à vérifier »
     // (8 déc., cases-fixes-2) N° PAS SU (les N° du nuage pas encore lus) : la deuxième ligne attend, non peinte (src/natif/ecrans/
     // rangeeVente.jsx `enAttente`) — le N° qui arrivait poussait la taille et la date limite sous le doigt.
     numPasSu: !str(f.num) && f.numPasSu === true,

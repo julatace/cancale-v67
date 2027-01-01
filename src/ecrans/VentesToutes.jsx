@@ -368,7 +368,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const [filtreT, setFiltreT] = React.useState({ site: 'tous', compte: '', periode: 'tout' });
   const [majLeT, setMajLeT] = React.useState(undefined);
   const lueVinted = useHeureDonnees('ventes');   // (31 déc., v19-vrai) « Mis à jour il y a … » : l'heure où Vinted a été LU, pas celle de la relecture par l'app
-  React.useEffect(() => { if (Array.isArray(ventesVinted)) setMajLeT(Date.now()); else if (ventesVinted === null) setMajLeT(null); }, [ventesVinted, lbcVentes, ebayTous]);
+  React.useEffect(() => { if (Array.isArray(ventesVinted)) setMajLeT(Date.now()); else if (ventesVinted === null) { const c = seulSite == null && sitesTous && sitesTous.size === 1 && sitesTous.has('ebay') && ebayTous && Array.isArray(ebayTous.lignes) ? ebayTous.lignes.map((x) => Number(x.ligne && x.ligne.capturedAt) || Date.parse((x.ligne && x.ligne.capturedAt) || '')).filter((t) => t > 0) : []; setMajLeT(c.length ? Math.min(...c) : null); /* (1er janv.) l'espace eBay : l'heure de SA lecture, plus « Pas encore lu » */ } }, [ventesVinted, lbcVentes, ebayTous]);
   const NOM = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
   // Ce que chaque site a pu lire : dit UNE fois, en tête (jamais un « 0 » inventé).
   const etats = [];
