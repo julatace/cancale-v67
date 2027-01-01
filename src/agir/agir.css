@@ -247,4 +247,4 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 /* (1er janv. 2027) Un mot qui fait bannir, dit pendant la saisie : gras et encre (23 nov. : pas d'orange). */
 .vrm-message-risque { margin: 0 0 6px; padding: 0 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--n-encre); }
 /* (1er janv. 2027) « Corriger » / « Envoyer quand même » : 44 px à l'ordinateur aussi (ils tombaient à 36) — un geste qui peut coûter le compte. */
-@layer vrm-ordi { .vrm-confirmation [data-verif-sheet] .vrm-b { min-height: 44px !important; } }
+@layer vrm-ordi { html:root:root:root:root:root:root body .vrm-confirmation [data-verif-sheet] .vrm-b.vrm-b { min-height: 44px !important; } }
