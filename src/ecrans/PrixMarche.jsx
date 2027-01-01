@@ -12,6 +12,7 @@ import { tr, localeCourante } from '../i18n/index.js';
 import { Groupe, Rangee, Carte, Pourquoi, Anneau } from '../natif/index.js';
 import { ChampRecherche } from '../composants/ChampRecherche.jsx';   // (2 déc.) la recherche de Factures, la même forme   // (28 nov., lot sneakers-cote) l'entrée de la feuille « Sneakers »
 import '../natif/ecrans/stats.css';   // (1er déc., lot argent-simple) le chiffre et sa ligne (.n-pm-*)
+import '../stats-vitrine.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 
 // (18 déc., chasse-defauts) Les milliers séparés comme partout ailleurs (« 21 634,60 », jamais « 21634,60 ») ; mêmes décimales.
 const eur2 = (n) => { const d = n % 1 ? 2 : 0; try { return n.toLocaleString(localeCourante() || 'fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }); } catch (_) { return n.toFixed(d).replace('.', ','); } };
