@@ -7921,6 +7921,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, []);
   // transaction → id d'annonce, tel que Vinted le dit (cf. fetchTxnItemIds).
   const [txnItem, setTxnItem] = useState({});
+  const poserTxnItemRef = useRef(null); poserTxnItemRef.current = (x) => setTxnItem((a) => ({ ...a, ...x }));   // (1er janv.) lu au moment d'un geste (l'attente avant d'imprimer)
   const [photosVentesArchivees,setPhotosVentesArchivees]=useState({});
   const [photosVentesTransactions,setPhotosVentesTransactions]=useState({});
   const [photosVentesForcees,setPhotosVentesForcees]=useState(()=>new Set());
@@ -22525,7 +22526,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   const venteNumPasSurRef = React.useRef(() => false); venteNumPasSurRef.current = (o) => venteNumPasSur(o);
   // L'attente, qui redemande la transaction de CES ventes toutes les 2,5 s quand c'est l'identité qui manque (la table gardée n'en saurait rien).
-  const attendreTamponLu = (manque, ventes) => { let le = 0; return attendreLectures(() => { const m = manque(); if (m === 'identite' && Date.now() - le > 2500) { le = Date.now(); relireTxnItemDe(ventes()).then((x) => { if (Object.keys(x).length) setTxnItem((a) => ({ ...a, ...x })); }); } return m; }); };
+  const attendreTamponLu = (manque, ventes) => { let le = 0; return attendreLectures(() => { const m = manque(); if (m === 'identite' && Date.now() - le > 2500) { le = Date.now(); relireTxnItemDe(ventes()).then((x) => { if (Object.keys(x).length) poserTxnItemRef.current(x); }); } return m; }); };
   const manqueVenteRef = React.useRef(() => '');
   manqueVenteRef.current = (o) => manqueAuTampon({ plan: (reglePlanCourante() || {}).plan, reponse: abonnementPublie(), identitesLues: !identitesPasLues(), lignes: [{ site: 'vinted', num: numeroVente(o), pasSur: !lotLuDe(o) && venteNumPasSur(o) }] });
   const lotLuDe = (o) => { const l = o ? lotDeVente(o) : null; return !!(l && l.lu); };
@@ -23019,6 +23020,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // quel article elle envoie. Tant qu'elle est À ENVOYER, aucun écran, aucune publication (widget, notifications) ni aucune étiquette ne le dit :
   // un blanc, « N° à vérifier ». Une vente déjà partie garde l'affichage d'avant.
   const venteNumPasSur = (o) => { if (!o || o.transaction_id == null) return false; const ov = saleOv[String(o.transaction_id)]; if (!ov || ov.autoAssigned !== true) return false;
+    if (!isCloudReady()) return true;   // les N° du nuage pas lus : l'annonce prouvée peut porter SON N° sans qu'on le sache encore
     const id = identiteAnnonce(o) || itemDuBordereau(o); return numeroPasSur(ov, id, id && numeros[id] ? numeros[id].numero : null, cleNum); };
   const numTu = (o) => (needsBordereau(o && o.status) || aExpedier(o)) && venteNumPasSur(o);
   const numForBord = (b) => {
