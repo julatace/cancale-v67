@@ -95270,6 +95270,8 @@ function tiersAdressesApprises(msg, sender) {
     let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
     const outil = tiersOutilDe(hote); if (!outil) return { ok: false, code: 'hote' };
     if (!(await tiersEnService(outil.code))) return { ok: false, code: 'eteint' };
+    // 5.826 (<kops-range-ou-dit>) : ce compte VRM n'a pas Kops ⇒ la page n'est pas lue pour rien (« pas su » : lue et gardée ici).
+    if (msg.action === 'adresses' && TIERS_OFFRE_20.includes(outil.code) && (await tiersDansOffre()).etat === 'non') return { ok: true, adresses: [], stop: true };
     const dom = hote.split('.').slice(-2).join('.'), m = (await chrome.storage.local.get(TIERS_ADRESSES))[TIERS_ADRESSES] || {}, l = Array.isArray(m[dom]) ? m[dom] : [], t = Date.now();
     if (msg.action === 'adresses') return { ok: true, adresses: l.filter((x) => x && !x.refus && t - Number(x.at) < TIERS_ADRESSES_MS).map((x) => tiersAdresseNette(x, dom)).filter(Boolean) };
     const a = tiersAdresseNette(msg.adresse, dom); if (!a) return { ok: false, code: 'forme' };

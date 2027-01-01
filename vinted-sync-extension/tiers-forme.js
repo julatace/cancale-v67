@@ -1263,6 +1263,7 @@
   }
   let f0Page = null, adressesRecues = false;
   const surAdresses = (dA) => {
+    if (dA && dA.__vrmTiersStop1 === 1) { if (!lecture.interdit) { lecture.interdit = true; arreter('offre'); } return; }   // 5.826 : hors offre, plus aucune demande d'ici
     if (adressesRecues || !dA || dA.__vrmTiersAdresses1 !== 1 || !Array.isArray(dA.adresses)) return;
     adressesRecues = true;
     const l = dA.adresses.slice(0, 5).filter((a) => { try { return a && ['simple', 'jeton', 'xhr'].includes(a.s) && ['include', 'same-origin', 'omit'].includes(a.c) && routeLisible(new URL(a.u)); } catch (_) { return false; } }).map((a) => ({ u: String(a.u), s: a.s, c: a.c, ...(a.d === 'tx' || a.d === 'ido' ? { d: a.d } : {}) }));
@@ -1448,7 +1449,7 @@
     } catch (_) {}
   }
   function enfiler(cle, adr, suite = false, doux = false) {
-    if (lecture.arret || lecture.enFile.has(adr) || lecture.file.length > 200) return false;
+    if (lecture.interdit || lecture.arret || lecture.enFile.has(adr) || lecture.file.length > 200) return false;
     lecture.enFile.add(adr); lecture.file.push({ cle, adr, suite, doux });
     pomper(); return true;
   }
@@ -1476,6 +1477,7 @@
         // Le budget : les PREMIÈRES pages seulement (une liste commencée se lit jusqu'au bout).
         if (!t.suite) { if (lecture.budget <= 0) { const s = series.get(cleSerie(t.cle, t.adr)); if (s && finir(s, 'partielle', 'budget')) direListes(); continue; } lecture.budget--; }
         await attendreMs(1500 + Math.floor(Math.random() * 2500));
+        if (lecture.interdit) break;
         lecture.rejouees++;
         let rep = null;
         try { rep = await r.faire(t.adr); } catch (_) { arreter('reseau'); break; }

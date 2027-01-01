@@ -18,7 +18,7 @@ const pw = (() => { for (const p of [RACINE, process.cwd()]) { try { return requ
 const { monde, certificat, HOTES } = require('./_e2e-monde.cjs');
 const CHROME = process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', PORT0 = Number(process.env.BANC_PORT) || 4860;
 const EXT0 = path.resolve(process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension')), CAPT = process.env.BANC_CAPTURE || '';
-const TOUS = ['temoin', 'gratuit', 'solo', 'autre', 'arret', 'deco', 'panne', 'offrepanne', 'tropgros', 'sanssession', 'deuxordis'];
+const TOUS = ['temoin', 'gratuit', 'solo', 'autre', 'arret', 'deco', 'panne', 'offrepanne', 'tropgros', 'sanssession', 'deuxordis', 'battement', 'sansdroit'];
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const attendreQue = async (fn, ms, pas = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await Promise.resolve().then(fn).catch(() => null); if (v) return v; await attendre(pas); } return null; };
 const voulus = process.argv.slice(2).filter((x) => TOUS.includes(x));
@@ -35,7 +35,7 @@ if (!process.env.BANC_SEUL) (async () => {   // trois à la fois, chacun son por
   const ext = path.join(TMP, 'ext'); fs.cpSync(EXT0, ext, { recursive: true });
   { // L'ombre de la carte est fermée (Kops ne lit jamais l'e-mail du vendeur) : ouverte dans la COPIE du banc, pour lire ce que LUI voit.
     const vb = path.join(ext, 'vrm-bilan.js'), t = fs.readFileSync(vb, 'utf8'); fs.writeFileSync(vb, t.replace(/mode: 'closed'/g, "mode: 'open'"));
-    const mf = path.join(ext, 'manifest.json'), j = JSON.parse(fs.readFileSync(mf, 'utf8')), k = j.optional_host_permissions.filter((x) => /kops\.gg/.test(x)); j.host_permissions.push(...k); j.optional_host_permissions = j.optional_host_permissions.filter((x) => !k.includes(x)); fs.writeFileSync(mf, JSON.stringify(j)); }
+    const mf = path.join(ext, 'manifest.json'), j = JSON.parse(fs.readFileSync(mf, 'utf8')), k = SC === 'sansdroit' ? [] : j.optional_host_permissions.filter((x) => /kops\.gg/.test(x)); j.host_permissions.push(...k); j.optional_host_permissions = j.optional_host_permissions.filter((x) => !k.includes(x)); fs.writeFileSync(mf, JSON.stringify(j)); }
   const dist = path.join(TMP, 'dist'); fs.mkdirSync(dist); fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>VRM</title>');
   const E = { offre: { [U.id]: 'pro', [V.id]: 'pro' }, permis: 'ok', ecrire: 'ok', routes: 0 }, K = { demandes: 0, n: 3, connecte: true };
   const cmd = (i) => ({ id: `${String(i).padStart(8, '0')}-aaaa-4bbb-8ccc-${String(i).padStart(12, '0')}`, transaction_id: 99610000 + i, item_id: 8820000000 + i, title: 'Banc ' + i, price_amount: '20.00', price_currency: 'EUR', photo_url: `https://images1.vinted.net/t/k${i}/f800/1.jpeg`, created_at: iso(-3 * 864e5), account_name: 'kops_a', account_vinted_user_id: '71000001', status_title: 'Colis en route', shipping: { carrier_code: 'mondial_relay', tracking_code: '9861000' + i } });
@@ -90,6 +90,17 @@ if (!process.env.BANC_SEUL) (async () => {   // trois à la fois, chacun son por
     if (SC === 'offrepanne') await w.evaluate(async () => { await chrome.storage.local.remove('vrmPermisGeste'); _tiersOffreMemo = null; });   // le « oui » d'avant est oublié : pas su
     if (SC === 'deuxordis') { const bat = () => { const r = T.app_data.find((x) => x.id === 'kops_lecteur' && x.owner === U.id), d = (r && r.data) || { rev: 1 }; if (d.tenant && d.tenant.inst !== 'f'.repeat(24) && Number(d.tenant.bat) > Date.now() - 240000) return; const data = { ...d, rev: (d.rev || 0) + 1, tenant: { inst: 'f'.repeat(24), qui: 'grande', bat: Date.now(), depuis: Date.now() } }; if (r) r.data = data; else T.app_data.push({ id: 'kops_lecteur', owner: U.id, updated_at: iso(0), data }); };
       const r = T.app_data.find((x) => x.id === 'kops_lecteur'); if (r) r.data.tenant = null; bat(); setInterval(bat, 1000).unref(); await w.evaluate(async () => { await chrome.storage.local.remove('vrmTiersTour'); }); }
+    if (SC === 'sansdroit') {   // Chrome n'a pas (ou plus : dossier déplacé = nouvelle extension) l'accès à Kops ⇒ aucun battement, rien lu ; l'icône le dit sur la page Kops
+      await w.evaluate(async () => { await tiersAccorder(); }); await kp.goto('https://kops.gg/home'); await attendre(70000);
+      dit(!T.app_data.some((x) => x.id === 'kops_lecteur') && n(U) === 0 && K.demandes <= 1, 'sans l’accès à Kops : aucun battement, rien lu', { d: K.demandes });
+      const b = await w.evaluate(async () => { const t = (await chrome.tabs.query({})).find((x) => /kops/.test(x.url || '') ) || (await chrome.tabs.query({ active: true }))[0]; return t ? { texte: await chrome.action.getBadgeText({ tabId: t.id }), fenetre: await chrome.action.getPopup({ tabId: t.id }) } : null; });
+      dit(b && b.texte && /tiers\.html/.test(b.fenetre), 'l’icône de VRM le signale et ouvre « Autoriser »', b); await ctx.close(); await M.fermer(); process.exit(ko ? 1 : 0);
+    }
+    if (SC === 'battement') {   // Kops jamais ouvert : l'extension seule, droit donné ⇒ son battement d'une minute s'écrit chez le compte relié
+      await w.evaluate(async () => { await chrome.storage.local.remove('vrmTiersTour'); }); T.app_data = T.app_data.filter((x) => x.id !== 'kops_lecteur'); const t0 = Date.now();
+      const b = await attendreQue(() => T.app_data.find((x) => x.id === 'kops_lecteur' && x.owner === U.id && x.data.tenant && Number(x.data.tenant.bat) >= t0), 80000, 1000);
+      dit(b, 'sans Kops ouvert, le battement s’écrit dans kops_lecteur', await w.evaluate(async () => (await chrome.alarms.getAll()).map((a) => a.name))); await ctx.close(); await M.fermer(); process.exit(ko ? 1 : 0);
+    }
     await kp.goto('https://kops.gg/home');
     const bon = ['temoin', 'arret', 'deco', 'deuxordis'].includes(SC);
     if (bon) {
@@ -103,6 +114,7 @@ if (!process.env.BANC_SEUL) (async () => {   // trois à la fois, chacun son por
       const qui = SC === 'sanssession' ? null : ['gratuit', 'solo', 'autre'].includes(SC) ? V : U;
       dit(p && p.code === code && p.dit && !p.fuite && (!qui || p.dit.includes(qui.email)), `la page dit « ${code} » et le compte VRM relié`, { p: p || await page(kp), demandes: K.demandes });
       dit(n(U) === 0 && n(V) === 0 && !(await page(kp)).range, 'rien en base, et la page ne dit jamais « dans VRM »', { u: n(U), v: n(V), p: await page(kp) });
+      if (code === 'offre') { await attendre(4500); dit(K.demandes <= 1, 'hors offre : Kops n’est pas lu pour rien (la demande de la page, aucune d’ici)', K.demandes); }
       if (['panne', 'offrepanne', 'tropgros'].includes(SC)) {
         const g = await attendreQue(async () => { const x = await garde(); return x.n === 3 && x.attend ? x : null; }, 15000); dit(g, 'ce qui a été lu est gardé ici', await garde());
         E.ecrire = 'ok'; E.permis = 'ok'; await kp.goto('about:blank'); await w.evaluate(async () => { await chrome.storage.local.remove('vrmPermisGeste'); }).catch(() => {});

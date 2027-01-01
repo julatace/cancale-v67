@@ -119,7 +119,7 @@
     } catch (_) {}
   });
   if (!SANS_CANAL) { try { const t = setTimeout(() => { try { if (!canal) window.postMessage({ __vrmTiersPret1: 1 }, location.origin); } catch (_) {} }, 1500); void t; } catch (_) {} }
-  try { chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'adresses' }, (r) => { try { void chrome.runtime.lastError; if (r && Array.isArray(r.adresses) && r.adresses.length) versForme({ __vrmTiersAdresses1: 1, adresses: r.adresses.slice(0, 5) }, location.origin); } catch (_) {} }); } catch (_) {}
+  try { chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'adresses' }, (r) => { try { void chrome.runtime.lastError; if (r && r.stop) versForme({ __vrmTiersStop1: 1 }); else if (r && Array.isArray(r.adresses) && r.adresses.length) versForme({ __vrmTiersAdresses1: 1, adresses: r.adresses.slice(0, 5) }, location.origin); } catch (_) {} }); } catch (_) {}
   routes.push((ev) => {
     try {
       if (Date.now() - naDepuis >= 3600000) { na = 0; naDepuis = Date.now(); }
@@ -163,7 +163,7 @@
         .map((x) => ({ chemin: String(x.chemin), pages: x.pages, etat: x.etat, ...(typeof x.raison === 'string' && /^[a-z0-9-]{2,20}$/.test(x.raison) ? { raison: x.raison } : {}) }));
       if (!achats.length && !complements.length && !comptes.length && !Object.keys(ecartes).length && !inconnue && !listes.length) return;
       na++;
-      chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'achats', achats, complements, comptes, ecartes, ecartesIds, inconnue, listes }, () => { try { void chrome.runtime.lastError; } catch (_) {} });
+      chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'achats', achats, complements, comptes, ecartes, ecartesIds, inconnue, listes }, (r) => { try { void chrome.runtime.lastError; if (r && (r.code === 'offre' || r.code === 'offre-kops')) versForme({ __vrmTiersStop1: 1 }); } catch (_) {} });
     } catch (_) {}
   });
   routes.push((ev) => {
