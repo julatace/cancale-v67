@@ -154,10 +154,12 @@ async function scenario(b, nom, vue, LIGNES, { livre = false, offreTard = false 
     repondre();
     await pg.waitForFunction((n) => window.__pdfs.length > n, avant, { timeout: 45000 }).catch(() => {});
     await pg.waitForTimeout(1500);
-    const b64 = await pg.evaluate(async () => { const bl = window.__pdfs[window.__pdfs.length - 1]; if (!bl) return null; const u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); });
-    const t = b64 ? (await pagesDuPdf(b64)).join(' ').replace(/ETIQUETTE \S+/g, '') : '';
-    const vus = V.filter((v) => new RegExp(`N° ?${v.num}(\\D|$)`).test(t)).map((v) => v.num);
-    dit(vus.length === 5, `${nom} : T l'offre lue ⇒ le PDF préparé d'avance porte les cinq N°`, JSON.stringify({ vus, texte: t.slice(0, 200) }));
+    // (1er janv.) TOUS les PDF préparés : le lot, puis la page de chaque rangée, qui en est extraite. Le banc lisait le DERNIER — sous WebKit, plus
+    // lent à l'aperçu, c'était déjà une page de rangée (« 24 » seul) et il rougissait sans défaut. Jugé maintenant : un PDF porte les cinq, et aucun n'a de page muette.
+    const prep = await pg.evaluate(async () => { const o = []; for (const bl of window.__pdfs) { const u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); o.push(btoa(s)); } return o; });
+    const lus = []; for (const b64 of prep) lus.push((await pagesDuPdf(b64)).map((x) => x.replace(/ETIQUETTE \S+/g, '')));
+    const numsDe = (pages) => V.filter((v) => new RegExp(`N° ?${v.num}(\\D|$)`).test(pages.join(' '))).map((v) => v.num), vus = lus.map(numsDe), muettes = lus.flat().filter((t) => !/N° ?\d/.test(t));
+    dit(vus.some((l) => l.length === 5) && !muettes.length, `${nom} : T l'offre lue ⇒ le PDF préparé d'avance porte les cinq N°`, JSON.stringify({ vus, muettes: muettes.map((t) => t.slice(0, 80)) }));
     dit(errs.length === 0, `${nom} : T aucune erreur d'app`, errs.join(' | ').slice(0, 200));
     await ctx.close(); return;
   }
