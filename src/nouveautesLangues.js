@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'annonces-etat-visible': {
+    en: ['Listings: hidden or under review, at a glance', 'The status is on every listing. “Under review” has its own filter.'],
+    es: ['Anuncios: oculto o en revisión, a la vista', 'El estado está en cada anuncio. «En revisión» tiene su filtro.'],
+    it: ['Annunci: nascosto o in verifica, a colpo d’occhio', 'Lo stato è su ogni annuncio. «In verifica» ha il suo filtro.'],
+    de: ['Anzeigen: verborgen oder in Prüfung, sofort sichtbar', 'Der Status steht auf jeder Anzeige. „In Prüfung“ hat einen Filter.'],
+  },
+  'compte-choisi-photo': {
+    en: ['The chosen account, with its photo', 'Listings, Sales, Purchases and Stock show which account you are viewing.'],
+    es: ['La cuenta elegida, con su foto', 'Anuncios, Ventas, Compras y Stock muestran qué cuenta estás viendo.'],
+    it: ['L’account scelto, con la sua foto', 'Annunci, Vendite, Acquisti e Stock mostrano quale account stai guardando.'],
+    de: ['Das gewählte Konto, mit Foto', 'Anzeigen, Verkäufe, Käufe und Lager zeigen, welches Konto du ansiehst.'],
+  },
+  'classement-medailles': {
+    en: ['Ranking: a podium and medals', 'The top three on their steps, the rest in a list.'],
+    es: ['Clasificación: un podio y medallas', 'Los tres primeros en su escalón, el resto en lista.'],
+    it: ['Classifica: un podio e medaglie', 'I primi tre sul loro gradino, gli altri in elenco.'],
+    de: ['Rangliste: ein Podest und Medaillen', 'Die ersten drei auf ihren Stufen, der Rest als Liste.'],
+  },
   'extension-en-clair': {
     en: ['The extension: everything at a glance', 'Which browser, which account, and what you can do.'],
     es: ['La extensión: todo de un vistazo', 'En qué navegador, qué cuenta y qué puedes hacer.'],

@@ -8,7 +8,8 @@
 // Aucun geste de plateforme ici : le « ⋯ » ouvre la feuille des gestes EXISTANTS de l'écran (les mêmes que « Actions »).
 import NumeroEnPlace from '../../etiquetage/NumeroEnPlace.jsx';
 import { annonceVintedDe } from '../../etiquetage/numeroManuelApp.js';   // (24 déc.) l'identité du lien de la tuile   // (24 déc., etiquetage-design) le N° se tape en place
-import { IconeCompte } from '../RangeeArticle.jsx';   // (31 déc.) la silhouette du compte, la même que dans les tableaux
+import { BadgeCompte } from '../BadgeCompte.jsx';   // (1er janv. 2027) le compte d'une carte : sa photo, son nom
+import { etatAMontrer, SigneEtat, MotEtat } from '../EtatAnnonce.jsx';   // (1er janv. 2027) l'état d'une annonce, d'un coup d'œil
 import React from 'react';
 import { VignetteV4, titreSansTaille } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
 import { tr, localeCourante } from '../../i18n/index.js';
@@ -119,9 +120,10 @@ export function EmplacementN({ a, selection = null, onNumero = null, enSaisie, o
   if (!onNumero || typeof onNumero !== 'object' || selection) return vide && selection ? null : corps;
   return <NumeroEnPlace a={a} action={onNumero} repos={corps} variante="rangee" enSaisie={enSaisie} onSaisie={onSaisie}/>;
 }
-export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, euros, nomSite, dort = null, plusVue = null, Photo = null, attrs = null, Icon = null, revele = null, taillePhoto = 360, groupe = false, etatDit = null, plus = null, compte = '', case: caseCarte = null }) {   // (31 déc.) plus : le « ⋯ » du tableau de l'ordinateur ; compte : son nom, quand plusieurs sont mêlés   // (22 nov., choix 27) plusVue : jours mesurés (src/plusVue.js) ou null
+export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, euros, nomSite, dort = null, plusVue = null, Photo = null, attrs = null, Icon = null, revele = null, taillePhoto = 360, groupe = false, etatDit = null, plus = null, compte = '', qui = null, case: caseCarte = null }) {   // (31 déc.) plus : le « ⋯ » du tableau de l'ordinateur ; compte : son nom, quand plusieurs sont mêlés   // (22 nov., choix 27) plusVue : jours mesurés (src/plusVue.js) ou null
   // (25 nov.) `etatDit` : l'état déjà dit par l'en-tête du groupe — la carte ne le répète pas (src/natif/ecrans/Annonces.jsx `etatGroupe`).
-  const bandeau = etatDit && bandeauDe(a) === etatDit.cle ? '' : bandeauDe(a);
+  const etatVu = etatAMontrer(a), dit = !!etatDit && etatVu === etatDit.cle;
+  const bandeau = dit ? '' : etatVu;
   const trace = a.etat === 'bloque' ? traceDe(a) : null;
   const grise = selection && !selection.cochable;
   const clic = () => { if (selection) { if (selection.cochable) selection.onBascule(); return; } onOuvrir(a); };
@@ -156,7 +158,7 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
             {a.vues != null ? <span className="n-inv-stat" data-ad-stat="vues" role="img" aria-label={tr('egalite.vues', { n: a.vues })}>{ic('eye')}<span aria-hidden="true">{a.vues}</span></span> : null}
           </span> : null}
         </span> : null}
-        {bandeau ? <span className="n-ad-bandeau" data-ad-bandeau={bandeau} title={bandeau === 'verification' ? tr('egalite.verif.pourquoi') : undefined}>{tr('tableau.etat.' + bandeau)}</span> : null}
+        {bandeau ? <><SigneEtat etat={bandeau} voile/><MotEtat etat={bandeau} className="n-ad-bandeau n-etat-photo"/></> : etatVu ? <SigneEtat etat={etatVu} seul/> : null}
         {plusVue != null && !bandeau ? <span className="n-ad-conseil" data-ad-conseil="plusvue" data-ad-plusvue={String(plusVue)}><span className="n-ad-point" aria-hidden="true"/>{tr('af.pv.etiquette', { n: plusVue })}</span> : null}
         {dort != null && plusVue == null && !bandeau ? <span className="n-ad-conseil" data-ad-conseil="dort"><span className="n-ad-point" aria-hidden="true"/>{tr('egalite.d.conseil.dort', { n: dort })}</span> : null}
         {/* (31 déc., v19-onglets) à l'ordinateur, la case de la carte (la même que celle de la liste) : cocher plusieurs annonces sans quitter les photos. */}
@@ -174,7 +176,7 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
           {onGestes && !selection ? <BoutonPlus a={a} onGestes={onGestes} className="n-ad-plus"/> : null}
           {plus && !selection ? plus : null}
         </span>
-        {compte ? <span className="px-carte-compte" data-px-compte={compte} title={compte}><IconeCompte/><span>{compte}</span></span> : null}
+        {compte ? <span className="px-carte-compte" data-px-compte={compte} title={compte}><BadgeCompte comptes={[qui || { login: compte }]} taille={18}/></span> : null}
       </span>
     </div>
   );
@@ -195,7 +197,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
   // `rapides` : [{ cle, libelle, icone, onClick }] — glisser la rangée vers la gauche les montre (≥ 44 px), sans quitter la liste.
   // (25 nov.) `etatDit` : l'état déjà dit UNE fois par l'en-tête du groupe (src/natif/ecrans/Annonces.jsx `etatGroupe`) — la rangée
   // n'en garde qu'un point discret, jamais la phrase répétée.
-  const b0 = bandeauDe(a);
+  const b0 = etatAMontrer(a);
   const dejaDit = !!b0 && !!etatDit && b0 === etatDit.cle;
   const signe = dejaDit && !etatDit.tous;   // toutes les rangées du compte le portent : l'en-tête suffit, aucun point
   const b = dejaDit ? '' : b0;
@@ -280,7 +282,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
           {saisieN ? null : <button type="button" className="n-ar-ouvrir" aria-labelledby={idRangee + 't ' + idRangee + 'p'}
             aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}/>}
           {selection ? <span className="n-ar-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={16}/> : null}</span> : null}
-          <span className="n-ar-photo">{v4 ? <VignetteV4 src={a.photo || ''} taille={50} rayon={14}/> : <PhotoCadre a={a} Photo={Photo} taille={20}/>}</span>
+          <span className="n-ar-photo">{v4 ? <VignetteV4 src={a.photo || ''} taille={50} rayon={14}/> : <PhotoCadre a={a} Photo={Photo} taille={20}/>}<SigneEtat etat={b0} seul={!b || !!brouillon}/></span>
           {/* (9 déc., maquette v4 02) « Modèle · taille » ; dessous la plaque N° puis « Site · 3 j » ; à droite le prix et « ♡ 4 ». Aucune
               étiquette d'état sur la rangée (Julien : « enlève les textes de merde ») ; la raison d'une case grisée reste (sélection). */}
           {v4 ? <>
@@ -299,9 +301,9 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                 {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
                     d'écran), puis l'âge : « 295 [logo] 13 j » — moins de mots, la même information. */}
                 {grise && selection.raison ? <span className="n-ar-v4-lieu" data-ad-raison="">{selection.raison}</span> : trace ? <span className="n-ar-v4-lieu">{texteTrace(trace)}</span>
-                  : <>{/* (1er janv.) « En vérification » se dit aussi dans la liste (23 déc., Julien : « pas la même chose que masqué ») : le seul
-                        état qu'aucun filtre ne nomme ; les autres restent sans étiquette. */}
-                    {b === 'verification' ? <span className="n-ar-v4-lieu" data-ad-bandeau="verification" title={tr('egalite.verif.pourquoi')}>{tr('tableau.etat.verification')}</span> : null}
+                  : <>{/* (1er janv. 2027, Julien : « je peux pas voir si elles sont masquées d'un coup d'œil ») L'état se dit sur la rangée, sauf si le
+                        filtre le dit déjà (`etatDit`) ; un brouillon a sa 2e ligne (d'où il vient). Remplace « aucune étiquette » du 9 déc. */}
+                    {b && !brouillon ? <MotEtat etat={b}/> : null}
                     {!brouillon && comptes ? <MotCompte comptes={comptes} sites={sitesMeles}/> : null}
                     {/* (31 déc.) dans l'espace d'un site, SA marque seule ne dit rien de plus : la place va au nom du compte */}
                     {/* … ; plusieurs sites mêlés : la marque est sur l'avatar de chaque compte (un site sans compte lu garde son logo) */}
@@ -326,7 +328,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               {/* (8 déc., onglets v3) La plaque N° de la v3 (le chiffre seul, sans l'étiquette à encoche — « le crochet bizarre »). */}
               <EmplacementN a={a} selection={selection} onNumero={onNumero} enSaisie={saisieN} onSaisie={setSaisieN}/>
               <MotFiligrane f={a.filigrane}/>
-              {b && b !== 'bloque' ? <span className="n-ad-etiquette" data-ad-bandeau={b} title={b === 'verification' ? tr('egalite.verif.pourquoi') : undefined}>{tr('tableau.etat.' + b)}</span> : null}
+              {b && b !== 'bloque' ? <MotEtat etat={b} className="n-ad-etiquette"/> : null}
               {grise && selection.raison ? <span className="n-ad-etiquette" data-ad-raison="">{selection.raison}</span> : null}
               {signe ? <span className="n-ad-point" data-ad-signe={b0} role="img" aria-label={tr('tableau.etat.' + b0)}/> : null}
               {plusVue != null ? <span className="n-ad-etiquette" data-ad-conseil="plusvue" data-ad-plusvue={String(plusVue)}>{tr('af.pv.etiquette', { n: plusVue })}</span> : null}
