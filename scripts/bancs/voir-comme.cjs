@@ -15,6 +15,10 @@ require('./_porte-banc.cjs');
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
+// Vu au passage du 1er janvier : plus aucune vente « du mois », donc plus de somme à chercher. Le jeu se pose au 15 décembre (14 h UTC),
+// node et navigateur ensemble ; FAUSSE_HEURE rejoue une autre date.
+process.env.FAUSSE_HEURE = process.env.FAUSSE_HEURE || '2026-12-15T14:00:00Z';
+require('./_horloge-fausse.cjs');
 const P = require('./design-passe.cjs');
 const { ouvrir, base, srv, chromium, UID, PORT } = P;
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-voir-comme');

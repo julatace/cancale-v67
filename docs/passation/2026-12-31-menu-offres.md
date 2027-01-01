@@ -41,3 +41,8 @@ La photo de l'article quand elle est connue, l'heure en face du titre, dessous l
 ## 7. Confirmations de la communauté (revue du 31 déc.)
 Quitter, fermer un groupe, retirer un membre, changer le code, se retirer de la carte, entrer au classement, partager ses montants, noter un
 versement : la feuille de VRM (`src/confirmer.js`), plus jamais la boîte du navigateur. Même prudence : seul « oui » agit.
+
+## 8. Vu dans l'app entière, corrigé
+Classement : l'habit général des boutons effaçait l'état choisi (règles en première couche) ; l'inscription et le partage, une fois faits,
+passent en une ligne tout en bas : le podium est sur le premier écran. Banc `voir-comme` : jeu posé au 15 décembre (le 1er janvier, le mois
+n'a plus aucune vente : il n'y avait plus de somme à chercher).
