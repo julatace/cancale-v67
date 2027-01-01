@@ -43,6 +43,7 @@ export default {
   "dm.ext.repond": "Sie antwortet",
   "dm.ext.verif": "Wird geprüft…",
   "dm.ext.absente": "Noch nicht da",
+  "dm.ext.aBrancher": "Noch verbinden",
   "dm.ext.besoin.groupe": "Sie liest deine Seiten",
   "dm.ext.besoin.val": "Nötig",
   "dm.ext.besoin.pret": "Bereit",
