@@ -70,7 +70,7 @@ async function principal(mutation) {
   dit(cles, 'B3 Mes chiffres : la marque = le champ de l\'annonce, sinon extractBrand (jamais un premier mot)');
 
   // A. Les facettes d'Annonces (module pur, copié avec la mutation éventuelle).
-  fs.writeFileSync(path.join(dir, 'facettes.js'), texte('fac', mutation));
+  fs.writeFileSync(path.join(dir, 'facettes.js'), texte('fac', mutation).replace("'../famillesTaille.js'", `'${pathToFileURL(path.join(__dirname, '..', 'src', 'famillesTaille.js')).href}'`));
   const F = await import(pathToFileURL(path.join(dir, 'facettes.js')).href);
   const art = (titre, marque) => ({ cle: titre, titre, sites: ['vinted'], annonces: [{ site: 'vinted', compte: 'c1', marque, taille: '42', couleurs: [] }] });
   dit(F.valeursArticle(art('New Balance 550 crème', 'New Balance')).marque === 'New Balance', 'A1 facette : champ « New Balance » ⇒ « New Balance »');

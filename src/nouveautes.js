@@ -58,6 +58,10 @@ export const NOUVEAUTES = Object.freeze([
   // (31 déc., stats-simples — Julien : « des statistiques simples… tous les comptes, c'est bien global ») La tête de Statistiques.
   { id: 'stats-coup-doeil', date: '2026-12-31', titre: 'Tous tes comptes, en un coup d’œil', phrase: 'Récupéré, à retirer, en route, argent qui arrive, stock.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-cg]' },
   { id: 'mon-style', date: '2026-12-30', titre: 'Mon style : VRM écrit comme toi', phrase: 'Titre et description d’après tes plus belles annonces.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (31 déc., v19-annonces) les tailles par famille : Annonces, Statistiques, Stock (src/famillesTaille.js).
+  { id: 'tailles-familles', date: '2026-12-31', titre: 'Tailles : chaque type d’article à part', phrase: 'Vêtements, chaussures, enfants séparés ; livres par catégorie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ens-detail]' },
+  // (31 déc., v19-annonces) la vue d'ensemble d'Annonces, les filtres refaits, le compte sur chaque annonce.
+  { id: 'annonces-ensemble', date: '2026-12-31', titre: 'Toutes tes annonces en un coup d’œil', phrase: 'Range-les par marque, taille ou compte, avec leur valeur.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ens-bande]' },
   // (30 déc., lot studiofix — Julien : « quand je fais créer une nouvelle annonce, ça me ramène encore sur la dernière fois ») La feuille
   // part toujours vide ; l'annonce commencée est proposée en une ligne (« Reprendre » · « Nouvelle »).
   { id: 'creer-annonce-vide', date: '2026-12-30', titre: 'Nouvelle annonce : toujours une page vide', phrase: 'L’annonce commencée se reprend d’un toucher, si tu veux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },

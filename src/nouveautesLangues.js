@@ -18,6 +18,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preferiti su iPhone: una persona, una riga', 'L’ultimo in alto, il suo stato, le offerte da decidere.'],
     de: ['Favoriten auf dem iPhone: eine Person, eine Zeile', 'Der letzte oben, sein Status, offene Angebote.'],
   },
+  'tailles-familles': {
+    en: ['Sizes: each type of item apart', 'Clothes, shoes, kids separated; books by category.'],
+    es: ['Tallas: cada tipo de artículo aparte', 'Ropa, calzado, niños separados; libros por categoría.'],
+    it: ['Taglie: ogni tipo di articolo a parte', 'Abiti, scarpe, bambini separati; libri per categoria.'],
+    de: ['Größen: jede Artikelart für sich', 'Kleidung, Schuhe, Kinder getrennt; Bücher nach Kategorie.'],
+  },
+  'annonces-ensemble': {
+    en: ['All your listings at a glance', 'Group them by brand, size or account, with their value.'],
+    es: ['Todos tus anuncios de un vistazo', 'Agrúpalos por marca, talla o cuenta, con su valor.'],
+    it: ['Tutti i tuoi annunci a colpo d’occhio', 'Raggruppali per marca, taglia o account, con il valore.'],
+    de: ['Alle deine Anzeigen auf einen Blick', 'Nach Marke, Größe oder Konto gruppiert, mit ihrem Wert.'],
+  },
   'creer-annonce-vide': {
     en: ['New listing: always a blank page', 'Resume the listing in progress in one tap, if you want.'],
     es: ['Nuevo anuncio: siempre una página vacía', 'Retoma el anuncio empezado con un toque, si quieres.'],

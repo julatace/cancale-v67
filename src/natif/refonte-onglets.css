@@ -41,6 +41,12 @@
   /* des colonnes : une par taille */
   .ro-cols { display: grid; grid-template-columns: repeat(var(--ro-n), minmax(0, 1fr)); gap: 6px; height: 148px; margin-top: 10px; align-items: end; }
   .ro-cols .ro-col { all: unset; border: 0 !important; background: transparent !important; box-shadow: none !important; margin: 0 !important; box-sizing: border-box; display: grid !important; grid-template-rows: 18px minmax(0, 1fr) 20px; justify-items: center; align-items: end; height: 100%; min-width: 0; border-radius: 6px; color: var(--rg-t2) !important; }
+  .ro-ts-tai[data-ro-fams] .ro-cols { height: 104px; margin-top: 6px; }
+  .v4st .ro-fam .ro-barres { max-height: none; }
+  .ro-fam .ro-barre { grid-template-columns: minmax(0, 1fr) 72px auto; }
+  .ro-fam + .ro-fam { margin-top: 14px; }
+  .ro-fam-t { display: flex; justify-content: space-between; margin: 10px 0 0; font: 500 13px/20px var(--n-police); color: var(--rg-t2); }
+  .ro-fam-t > b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--rg-t); }
   .ro-col > b { font: 600 12px/18px var(--n-police); font-variant-numeric: tabular-nums; color: var(--rg-t); align-self: end; }
   .ro-col > i { display: block; width: 100%; max-width: 30px; min-height: 2px; background: var(--rg-gris); border-radius: 3px 3px 0 0; transition: background .15s; }
   .ro-col > span { font: 400 12px/20px var(--n-police); font-variant-numeric: tabular-nums; white-space: nowrap; }
