@@ -157,7 +157,7 @@ function regleApp() {
   // (les mêmes noms que le miroir — voir NOMS dans scripts/audit-bilan-semaine.cjs)
   // (1er nov.) + `montantCommandeLu` (un prix illisible n'est jamais 0 €). Les règles
   // Vestiaire (api/_lib/vestiaire-regle.js, un propriétaire) : aucune vente ici.
-  const noms = ['classifyOrderStatus', 'tsCommande', 'montantCommande', 'montantCommandeLu', 'lbcAnnulee', 'lbcFinalisee', 'venteFinalisee', 'commandeEbayEngagee', 'montantRecuEbay', 'ymDeTs', 'indexDeclarations', 'moisDeclare', 'ventesFaites', 'ventesDeclarables'];
+  const noms = ['classifyOrderStatus', 'tsCommande', 'montantCommande', 'montantCommandeLu', 'lbcAnnulee', 'lbcFinalisee', 'lbcExpediee', 'venteFinalisee', 'commandeEbayEngagee', 'montantRecuEbay', 'ymDeTs', 'indexDeclarations', 'moisDeclare', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables', 'ventesFaites', 'compteEcarteChoix', 'compteEcarteRegle', 'datesDeVersement', 'typeCompteVinted'];   // la liste d'audit-bilan-semaine (les règles dont `ventesFaites` dépend)
   const ctx = vm.createContext({});
   for (const n of ast.program.body) if (n.type === 'VariableDeclaration') for (const d of n.declarations) if (d.id && noms.includes(d.id.name)) vm.runInContext('const ' + src.slice(d.start, d.end) + `;\nthis.${d.id.name} = ${d.id.name};`, ctx);
   return ctx;
@@ -176,7 +176,8 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
   const lancerQ = async (t, q) => { Date.now = () => t; try { const r = res(); await cron({ method: 'GET', headers: { authorization: 'Bearer cle-banc-cron' }, query: q }, r); return r; } finally { Date.now = vraiNow; } };
   const lancer = (t) => lancerQ(t, {});
   const lancerSoir = (t) => lancerQ(t, { moment: 'soir' });
-  const bilansDe = (o) => pushes.filter((p) => /^bilan-/.test(p.tag || '') && p.endpoint.includes('/' + o));
+  // (1er janv.) `bilan-mois-…` part le même matin : ce n'est pas le bilan de la SEMAINE. Les espaces insécables du texte sont lues comme des espaces.
+  const bilansDe = (o) => pushes.filter((p) => /^bilan-\d/.test(p.tag || '') && p.endpoint.includes('/' + o)).map((p) => ({ ...p, body: String(p.body || '').replace(/[ \t\u00a0\u202f]+/g, ' ') }));
   const ctx = regleApp();
   const attendu = (o) => {
     const v = V[o], vinted = [];
@@ -204,7 +205,7 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     dit(ca.includes(`${ea.n} vente`) && ca.includes(euros(ea.eur)), `A : ${ea.n} ventes · ${euros(ea.eur)} — les nombres de la règle de l’APP (ventesFaites), hors semaine écartée, la vente « masquée » d'avant COMPTÉE`, ca.split('\n')[0]);
     dit(cb.includes(`${eb.n} vente`) && cb.includes(euros(eb.eur)), `B : ${eb.n} ventes · ${euros(eb.eur)} (Vinted + eBay)`, cb.split('\n')[0]);
     dit(!ca.includes('777') && !ca.includes('88') && !cb.includes('41'), 'jamais les montants de l’autre vendeur');
-    dit(ca.includes(`Reçu : ${euros(ea.recu)}`) && cb.includes(`Reçu : ${euros(eb.recu)}`), `reçu : ${euros(ea.recu)} pour A, ${euros(eb.recu)} pour B — la règle de l’APP (ventesDeclarables, date de VERSEMENT)`, (ca.split('\n')[1] || '') + ' / ' + (cb.split('\n')[1] || ''));
+    dit(ca.includes(`reçu ${euros(ea.recu)}`) && cb.includes(`reçu ${euros(eb.recu)}`), `reçu : ${euros(ea.recu)} pour A, ${euros(eb.recu)} pour B — la règle de l’APP (ventesDeclarables, date de VERSEMENT)`, (ca.split('\n')[1] || '') + ' / ' + (cb.split('\n')[1] || ''));
     const lecturesBilan = lus.filter((u) => /orders_sold|_txn_|lbc_ventes|ebay_orders|vinted_accounts|panel_accounts_off|bilan_semaine_dedup/.test(u));
     dit(lecturesBilan.length > 0 && lecturesBilan.every((u) => /owner=eq\./.test(u)), 'toutes les lectures du bilan portent owner=eq.<vendeur> (aucune lecture globale)', `${lecturesBilan.length} lectures`);
     const memA = (memos.A || {}).bilan_semaine_dedup, memB = (memos.B || {}).bilan_semaine_dedup;
@@ -312,10 +313,10 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
   await essaie('doublon', async () => {
     reset();
     await lancer(LUNDI);
-    const avant = pushes.filter((p) => /^bilan-/.test(p.tag || '')).length;
+    const avant = pushes.filter((p) => /^bilan-\d/.test(p.tag || '')).length;
     await lancer(LUNDI + 3600000);
     await lancer(LUNDI + J);              // le mardi (rattrapage) : déjà envoyé
-    const apres = pushes.filter((p) => /^bilan-/.test(p.tag || '')).length;
+    const apres = pushes.filter((p) => /^bilan-\d/.test(p.tag || '')).length;
     dit(avant === 2 && apres === 2, 'relancé le jour même puis le mardi : aucun second bilan', `${avant} puis ${apres}`);
   });
   await essaie('mémo non écrit', async () => {
@@ -331,7 +332,7 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
   await essaie('jeudi', async () => {
     reset();
     await lancer(JEUDI);
-    dit(pushes.filter((p) => /^bilan-/.test(p.tag || '')).length === 0 && !ecrits.some((e) => e.id === 'bilan_semaine_dedup'), 'un jeudi : aucun bilan, aucun mémo');
+    dit(pushes.filter((p) => /^bilan-\d/.test(p.tag || '')).length === 0 && !ecrits.some((e) => e.id === 'bilan_semaine_dedup'), 'un jeudi : aucun bilan, aucun mémo');
   });
   await essaie('mardi rattrapage', async () => {
     reset();
