@@ -273,6 +273,7 @@ export default {
   "pa.verbe.ebay": "Prepare on eBay",
   "pa.verbe.vestiaire": "Publish on Vestiaire",
   "pa.etapesSur": "Steps on {nom}",
+  "pa.horsLigne": "Offline: publishing waits for the network.",
   "pa.rienNeManque": "Nothing missing",
   "pa.cePart": "What goes out",
   "pa.aucunePhoto": "None",
