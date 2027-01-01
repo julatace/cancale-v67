@@ -1,7 +1,7 @@
 // it · « Scanner une photo » (20 déc., scanner-filigrane) — src/scanner/ScannerFiligrane.jsx
 export default {
   "fgs.titre": "Scansiona una foto",
-  "fgs.menu": "Scansiona",
+  "fgs.menu": "Scansiona foto",
   "fgs.intro": "VRM legge la filigrana invisibile.",
   "fgs.choisir": "Scegli una foto",
   "fgs.autre": "Un’altra foto",

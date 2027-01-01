@@ -221,6 +221,21 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
     dit(w.corps && w.corps.ship && bil && bil.n === w.corps.ship.total, 'le soir annonce exactement les colis « à expédier » du widget', `soir=${bil && bil.n} widget=${w.corps && w.corps.ship && w.corps.ship.total}`);
   });
 
+  // (29 déc., revue api-sécurité) Une vente Leboncoin connue SEULEMENT par e-mail : le soir la compte comme le widget et le bilan
+  // (avant : « n = vinted + ebay + leboncoin + vestiaire », sans les ventes par e-mail).
+  await essaie('vente par e-mail', async () => {
+    const mail = { id: 'vente_email_leboncoin_c4440001', data: { site: 'leboncoin', commande: '4440001', vente: true, issue: 'sure', venduLe: iso(SOIR - 86400000), titre: 'Article inventé', montant: { prix: { valeur: '25', devise: 'EUR' } } } };
+    reset(); V.A.tracks = [...(V.A.tracks || []), mail];
+    Date.now = () => SOIR;
+    const w = res();
+    try { await widget({ method: 'GET', headers: {}, query: { k: 'tokA' } }, w); } finally { Date.now = vraiNow; }
+    const avec = w.corps && w.corps.ship ? w.corps.ship.total : null;
+    reset(); V.A.tracks = [...(V.A.tracks || []), mail];
+    const r = await lancer(SOIR);
+    const bil = r.corps && Array.isArray(r.corps.bilans) ? r.corps.bilans.find((x) => x.owner === 'A') : null;
+    dit(Number.isInteger(avec) && w.corps.ship.parEmail && w.corps.ship.parEmail.total === 1 && bil && bil.n === avec, 'une vente Leboncoin connue par e-mail : le soir dit le même nombre que le widget (e-mail compris)', `soir=${bil && bil.n} widget=${avec}`);
+  });
+
   console.log('\n── Rien demain ⇒ rien ne sonne');
   await essaie('rien demain', async () => {
     reset();

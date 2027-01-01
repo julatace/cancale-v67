@@ -24,5 +24,8 @@ export default {
   "lectAnc.compris": "Compris",
   "adist.jour.eteintSous": "Rien ne part tant qu’il est éteint",
   "adist.jour.pqManque": "Pendant ce temps, les gestes « À distance » (messages, offres, prix, bordereaux) attendent ton ordinateur 24 h au plus, et Vinted n’est plus relu : tes ventes, offres et messages arrivent dans VRM en retard.",
-  "adist.jour.pqGeste": "Allume ton ordinateur et ouvre le navigateur où est l’extension VRM, connecté à Vinted : tout repart tout seul."
+  "adist.jour.pqGeste": "Allume ton ordinateur et ouvre le navigateur où est l’extension VRM, connecté à Vinted : tout repart tout seul.",
+  "lectAnc.gesteCompte": "Ouvre-le sur le compte {nom}, dans le navigateur de l’extension",
+  "lectAnc.autreSansNom": {"one": "{site} ({n} jour)", "other": "{site} ({n} jours)"},
+  "lectAnc.pourquoiSansNom": "Ton compte {site} n’a pas été relu depuis le {date}. Ses ventes, annonces et messages peuvent être anciens ; ses annonces en ligne sont « à confirmer ». Ouvre {site}, dans le navigateur où est l’extension VRM : elle le relit toute seule."
 };

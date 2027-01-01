@@ -272,6 +272,19 @@ function preparerAchat(a, { marqueDe, couleursDe, couleursCle = couleursDe, rece
 // ── Préparer un article (annonce en vente, ou vente) ─────────────────────────
 // cible : { key, titre, marque?, taille?, couleur? (texte du champ), dateRef (mise en ligne, sinon
 //          vente), dateRefSource? ('en-ligne' | 'vente'), prix?, curTx?, empreinte? }
+// (29 déc., vitesse — Julien : « tout doit être plus fluide ») Le modèle d'un même titre d'article, gardé par règle (`modeleDe` : une
+// fonction PURE du titre, `extractModel` de l'app) : chaque calcul de l'affectation relisait le modèle de chaque article (mesuré : 120 ms
+// à la 1re visite d'Achats, 2 000 ventes, 390 px ×4). La même règle, la même réponse ; au plus 10 000 titres gardés par règle.
+const MODELES_GARDES = new WeakMap();
+function modeleGarde(modeleDe, titre) {
+  let m = MODELES_GARDES.get(modeleDe);
+  if (!m) { m = new Map(); MODELES_GARDES.set(modeleDe, m); }
+  if (m.has(titre)) return m.get(titre);
+  const v = modeleDe(titre);
+  if (m.size >= 10000) m.clear();
+  m.set(titre, v);
+  return v;
+}
 function preparerCible(c, { marqueDe, couleursDe, modeleDe, couleurPhotoDe }) {
   const titre = String(c.titre || '');
   const url = photoUrl(c.photo);
@@ -280,7 +293,7 @@ function preparerCible(c, { marqueDe, couleursDe, modeleDe, couleurPhotoDe }) {
   const taille = c.taille ? tailleNorm(c.taille) : tailleDuTitre(titre);
   return { c, key: String(c.key == null ? '' : c.key), titre, marque, mq: new Set(marque.split(' ').filter(Boolean)), mqArr: marque.split(' ').filter(Boolean), taille, couleurs: coul.c, couleurSource: coul.source, couleursPhoto: coul.photo,
     ref: dateMs(c.dateRef), refSource: c.dateRefSource === 'vente' ? 'vente' : 'en-ligne', prix: prixNum(c.prix), mots: marque ? motsCles(titre, marque, couleursDe) : new Set(),
-    modele: typeof modeleDe === 'function' ? modeleDe(titre) : null, motsArr: null };
+    modele: typeof modeleDe === 'function' ? modeleGarde(modeleDe, titre) : null, motsArr: null };
 }
 
 // Deux modèles reconnus : compatibles quand l'un prolonge l'autre (« dunk » / « dunk low »).
@@ -485,16 +498,23 @@ export function* affecterParMorceaux({ cibles, achats, liens = null, refus = nul
 // écran qui juge UN article seul (le numérotage, le récap d'une vente, la feuille « Relier un achat ») la lit :
 // un achat déjà retenu pour un AUTRE article ne lui est jamais proposé, et un article de l'affectation reçoit
 // exactement ce qu'elle dit. Rien n'est écrit en base.
+// (29 déc., revue vinted-achats n° 2 et 19) La publication garde l'IDENTITÉ des liens et des refus qui l'ont produite (`avec`) : un
+// appel qui passe d'autres liens ou d'autres refus (un lien posé ailleurs, un « Ce n'est pas lui » depuis la fiche) ne reçoit
+// JAMAIS la copie figée — il recalcule sur SES liens et refus (un achat déjà relié n'est pas reproposé, un couple refusé ne revient pas).
 let _publiee = null;
-export function publierAffectation(r, cles = null) { _publiee = r && r.parArticle ? { ...r, cles: new Set(cles || Object.keys(r.parArticle)) } : null; }
+export function publierAffectation(r, cles = null, avec = null) {
+  _publiee = r && r.parArticle ? { ...r, cles: new Set(cles || Object.keys(r.parArticle)), avec: avec && typeof avec === 'object' ? { liens: avec.liens, refus: avec.refus } : null } : null;
+}
 export const lireAffectation = () => _publiee;
+// La copie publiée vaut pour CET appel : mêmes liens et mêmes refus (par identité) que ceux qui l'ont produite.
+const publieeFraiche = (pub, o) => !pub.avec || ((o.liens === undefined || o.liens === pub.avec.liens) && (o.refus === undefined || o.refus === pub.avec.refus));
 
 // Un article seul : la MÊME règle. Rend [] ou [la « très probable »] (ce qui se montre en ligne).
 export function propositionsArticle({ cible, ...o } = {}) {
   if (!cible) return [];
   const key = cible.key == null ? '_' : String(cible.key);
   const pub = _publiee;
-  if (pub && pub.cles.has(key)) return pub.parArticle[key] || [];
+  if (pub && pub.cles.has(key) && publieeFraiche(pub, o)) return pub.parArticle[key] || [];
   const r = affecterPropositions({ ...o, cibles: [{ ...cible, key }] });
   const l = r.parArticle[key] || [];
   return pub ? l.filter((p) => !(pub.parAchat[txDe(p.achat)] && pub.parAchat[txDe(p.achat)][0].key !== key)) : l;
@@ -505,7 +525,7 @@ export function pistesArticle({ cible, ...o } = {}) {
   if (!cible) return [];
   const key = cible.key == null ? '_' : String(cible.key);
   const pub = _publiee;
-  if (pub && pub.cles.has(key)) return (pub.pistes && pub.pistes[key]) || [];
+  if (pub && pub.cles.has(key) && publieeFraiche(pub, o)) return (pub.pistes && pub.pistes[key]) || [];
   const r = affecterPropositions({ ...o, cibles: [{ ...cible, key }] });
   const l = r.pistes[key] || [];
   return pub ? l.filter((p) => !(pub.parAchat[txDe(p.achat)] && pub.parAchat[txDe(p.achat)][0].key !== key)) : l;

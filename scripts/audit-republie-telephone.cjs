@@ -123,8 +123,12 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(
     // (19 nov., mesuré : 4 annonces en ligne depuis 6 à 10 jours attendaient 24 h à cause d'une disparue vue APRÈS leur mise en ligne.)
     const vieille = P({ ...base(), items: [ann('10700000042', 'adidas spezial bleu marine 42,5', { t: MAINT - 10 * 86400e3 }), ann('10800000001', 'Autre en ligne')], empreintes: { [`vinted:${A}`]: {} } });
     dit(num(vieille, '10700000042') === '217' && !(vieille.attente && vieille.attente['10700000042']), 'annonce mise en ligne AVANT la dernière vue de la disparue (elles ont coexisté) ⇒ N° neuf tout de suite, aucune attente', JSON.stringify({ f: vieille.fiches['10700000042'], a: vieille.attente }));
-    const pasCapte = P({ ...base(), empreintes: { [`vinted:${A}`]: {} } });
-    dit(!num(pasCapte, '10700000042') && (pasCapte.attente || []).includes('10700000042'), 'empreinte de la nouvelle pas encore captée ⇒ elle ATTEND (pas de N° neuf)');
+    // (30 déc.) L'attente se compte depuis la MISE EN LIGNE, 6 h au plus (ATTENTE_REPUB_MS) : une annonce de 2 h attend, une de 7 h a son N°.
+    const recente = (h) => { const b = base(); return { ...b, items: b.items.map((x) => (x.id === '10700000042' ? { ...x, t: MAINT - h * 3600e3 } : x)), empreintes: { [`vinted:${A}`]: {} } }; };
+    const pasCapte = P(recente(2));
+    dit(!num(pasCapte, '10700000042') && (pasCapte.attente || []).includes('10700000042'), 'empreinte de la nouvelle pas encore captée (en ligne depuis 2 h) ⇒ elle ATTEND (pas de N° neuf)');
+    const tard = P(recente(7));
+    dit(num(tard, '10700000042') === '217', 'empreinte toujours pas captée 7 h après sa mise en ligne ⇒ N° neuf (jamais un article un jour sans N°)', JSON.stringify(tard.fiches['10700000042']));
     const fini = P(base({ hNouvelle: '', store: { vrm_republie_attente: { 10700000042: iso(MAINT - 25 * 3600e3) } } }));
     dit(num(fini, '10700000042') === '217', '… au-delà de 24 h d’attente ⇒ N° neuf (la règle normale)', JSON.stringify(fini.fiches['10700000042']));
     const autreCompte = P({ ...base(), items: [ann('10700000042', 'x', { _acc: { vinted_user_id: '111' } })], complets: { 111: true }, lues: { 111: lu } });

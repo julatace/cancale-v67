@@ -49,6 +49,9 @@ global.fetch = async (url, o = {}) => {
     const id = (q.get('id') || '').replace(/^eq\./, ''), owner = (q.get('owner') || '').replace(/^eq\./, '');
     if (owner !== moi) return rep([]);
     const k = moi + '|' + id;
+    // (29 déc.) la ligne de PAUSE du compte (api/_lib/pause-vinted-serveur.js), lue avant la réserve : aucune pause posée
+    //  dans ce banc (audit-proxy-pause juge la pause) ; projetée en scalaires, jamais `select=data`.
+    if (m === 'GET' && /^vrm_pause_vinted_\d+$/.test(id)) { if (panne.lire) return rep({ message: 'panne' }, 522); return q.get('select') === 'j:data->>jusqua,r:data->>robot' ? rep([]) : rep({ message: 'select=data interdit ici' }, 400); }
     if (m === 'GET') {
       if (panne.lire) return rep({ message: 'panne' }, 522);
       if (q.get('select') !== 'rev:data->>rev,t:data->t') return rep({ message: 'select=data interdit ici' }, 400);

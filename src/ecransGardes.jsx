@@ -290,8 +290,14 @@ function feuilleOuverte(conteneur) {
     const hors = [...document.body.children];
     const coque = document.querySelector('.vrm-app-shell');
     if (coque) hors.push(...coque.children);
-    for (const n of hors) {
+    for (let i = 0; i < hors.length; i++) {
+      const n = hors[i];
       if (n.id === 'root' || n.hidden || n.contains(conteneur)) continue;
+      // ⚠️ (29 déc., revue coque) Le conteneur des feuilles natives (`portailNatif()`, src/natif/outils.js : <div data-n-portail>
+      // créé à la main) ne porte AUCUNE fibre : React n'en pose que sur ses enfants. Il était sauté, et une `Feuille` ou une
+      // `PagePoussee` ouverte (la fiche d'une vente) n'était jamais vue : l'écran était gelé, la fiche restait devant l'écran suivant.
+      // On regarde donc chacun de SES enfants.
+      if (n.hasAttribute && n.hasAttribute('data-n-portail')) { hors.push(...n.children); continue; }
       const cle = Object.keys(n).find((k) => k.startsWith('__reactFiber'));
       for (let f = cle ? n[cle] : null; f; f = f.return) {
         if (f.tag === 4 && f.stateNode && f.stateNode.containerInfo === conteneur) return true;
@@ -386,7 +392,13 @@ export function EcransGardes({ ecran, cle = '', pret = true, children }) {
   return (
     <>
       <div ref={hote} className="vrm-ecrans-gardes" data-ecrans-gardes={e.liste.map((x) => x.tab).join(' ')}/>
-      {e.liste.map((x) => <Vivant key={x.cle} tab={x.tab} actif={x.tab === montre} hote={hote} evincer={() => evincer(x.cle)} fiche={x}>{x.tab === montre ? children : null}</Vivant>)}
+      {/* (29 déc., vitesse — Julien : « tout doit être plus fluide ») L'écran MONTRÉ est rendu en dernier : les écrans qu'on quitte sortent
+          de la page (leur `Attacheur`) AVANT que l'écran qui revient se mesure (ses effets de mise en page, `DrapeauxAvantMesure` en tête) —
+          les drapeaux de racine (src/drapeauxRacine.js) sont alors posés une fois, justes, avant la première mesure. Avant, quand l'écran
+          qui revient précédait dans la liste celui qu'on quittait, les deux étaient dans la page pendant sa mesure : les drapeaux changeaient
+          encore juste après, et tout le style de la page était refait une seconde fois (mesuré, 390 px ×4 : deux restylages de 90 à 160 ms).
+          Les clés ne changent pas : React déplace les écrans, il ne les remonte pas ; aucun n'a de nœud à cette place (portails). */}
+      {[...e.liste.filter((x) => x.tab !== montre), ...e.liste.filter((x) => x.tab === montre)].map((x) => <Vivant key={x.cle} tab={x.tab} actif={x.tab === montre} hote={hote} evincer={() => evincer(x.cle)} fiche={x}>{x.tab === montre ? children : null}</Vivant>)}
       {!gardable && children}
     </>
   );

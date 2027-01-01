@@ -169,6 +169,9 @@ export const texteMontantSaisie = (c) => (c == null ? '' : `${Math.floor(c / 100
 
 // ── La lecture, dans la page (jamais un service distant) ─────────────────────
 const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/';
+// (30 déc., revue colis n° 2) L'EMPREINTE de tesseract.min.js (paquet npm tesseract.js@5.1.1, servi tel quel par jsDelivr) : un
+// contenu changé est refusé par le navigateur, la lecture se tait (« pas su »). Worker et cœur sont lancés par Tesseract lui-même.
+const TESS_SRI = 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F';
 const TESS_CORE = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1';
 const TESS_LANGUE = 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/fra@1.0.0/4.0.0_best_int';
 let chargement = null;
@@ -178,7 +181,7 @@ const chargerTesseract = () => {
   if (chargement) return chargement;
   chargement = new Promise((ok, ko) => {
     const s = document.createElement('script');
-    s.src = TESS + 'tesseract.min.js'; s.async = true; s.crossOrigin = 'anonymous';
+    s.src = TESS + 'tesseract.min.js'; s.async = true; s.crossOrigin = 'anonymous'; s.integrity = TESS_SRI;
     s.onload = () => (window.Tesseract ? ok(window.Tesseract) : ko(new Error('absent')));
     s.onerror = () => { chargement = null; ko(new Error('chargement')); };
     document.head.appendChild(s);

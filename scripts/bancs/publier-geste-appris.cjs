@@ -16,6 +16,7 @@
 //   G3  un repère appris qui désigne DEUX éléments est écarté (jamais « le premier ») ⇒ arrêt nommé, 0 publication
 //   G4  son bouton final introuvable (repère faux) ⇒ arrêt AVANT, « Publier » nommé, 0 publication, rien de noté
 //   G5  les repères gardés : ni la fenêtre de dialogue (mot de passe), ni une option de liste, ni une valeur
+//   G6  chez un CLIENT (Leboncoin caché, 30 déc. : « rien de leurs pages n'est capté ni fait ») : 0 publication, rien de noté
 //  `--prouve` : chaque règle réaffaiblie doit rougir le banc.  Captures : SHOTS=dossier.
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 require('./_porte-banc.cjs');
@@ -31,6 +32,7 @@ if (process.argv.includes('--prouve')) {
     ['apprisIgnore', 'depot', "      if (msg.appris && typeof msg.appris === 'object') appris = msg.appris;", ''],
     ['apprisPremier', 'depot', "      if (l.length !== 1) continue;\n      if (accepte && !accepte(l[0])) continue;", "      if (!l.length) continue;\n      if (accepte && !accepte(l[0])) continue;"],
     ['apprisPasLu', 'src', "    const appris = await lireGesteAppris(site);", "    const appris = null;"],
+    ['clientOuvert', 'src', "(sp && plateformeCachee(sp) ? eteinteIci(sp) : Promise.resolve(false))", "Promise.resolve(false)"],
     ['apprisDialogue', 'src', "    if (!sig || sig.dialogue === true) return;", "    if (!sig) return;"],
   ];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-geste-'));
@@ -179,6 +181,16 @@ try { ({ chromium } = require('playwright')); } catch (_) { ({ chromium } = requ
       const pL = await publ(pg);
       await shot(pg, 'geste-4-publier-introuvable');
       dit(!!s && s.etat === 'arrete' && /Publier/.test(s.raison) && pL.n === 0 && !(B.store.vrmAussiFaits || {})['leboncoin:' + NUMS[10]], 'G4 — son bouton final introuvable : arrêt AVANT, « Publier » nommé, 0 publication, rien de noté', JSON.stringify({ s, n: pL.n }));
+      await B.fermer();
+    }
+    // ── G6 : le même geste, chez un client ──
+    {
+      const B = await scenario(nav, { inconnu: true, geste: geste(), client: true });
+      await B.lancer({ ids: [IDS[6]], sites: ['leboncoin'], pct: { leboncoin: 0 } });
+      const job = await B.finJob();
+      const s = job && job.articles[0].sites.leboncoin;
+      const pL = await publ(B.pages.get(B.ouverts[0] && B.ouverts[0].id));
+      dit((!s || s.etat !== 'publiee') && pL.n === 0 && !(B.store.vrmAussiFaits || {})['leboncoin:' + NUMS[6]], 'G6 — chez un client, Leboncoin est « Bientôt » : la page ne reçoit rien, 0 publication, rien de noté', JSON.stringify({ s, n: pL.n }));
       await B.fermer();
     }
   } finally { await nav.close(); }

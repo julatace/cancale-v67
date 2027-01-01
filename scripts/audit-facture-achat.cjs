@@ -227,7 +227,7 @@ if (sel) {
   dit(parts.includes('pdf:meta->>_pdf'), 'la présence d’un PDF se lit en scalaire (meta->>_pdf)', sel);
   dit(parts.includes('texte:data->>texte') && parts.includes('transaction:meta->>transaction'), 'le texte et le n° rangé sont projetés (la règle lit l’un puis l’autre)', sel);
 }
-dit(/data-achat-facture=\{rc\._pdf \|\| rc\.pdfB64 \? 'pdf' : 'email'\}[\s\S]{0,400}onClick=\{\(\)=>setReceiptView\(rc\)\}[\s\S]{0,700}\{NOM_RECU_ACHAT\}/.test(app), 'la pastille de la ligne (« Reçu d’achat ») ouvre CE reçu (setReceiptView(rc))');
+dit(/data-achat-facture=\{rc\._pdf \|\| rc\.pdfB64 \? 'pdf' : 'email'\}[\s\S]{0,400}onClick=\{\(\)=>setReceiptView\(rc\)\}[\s\S]{0,700}\{nomRecuAchat\(\)\}/.test(app), 'la pastille de la ligne (« Reçu d’achat ») ouvre CE reçu (setReceiptView(rc))');
 dit(/const rc = receiptFor\(o\);/.test(app) && /\{rc && \(\s*<(?:div|span) className="vrm-buy-facture">/.test(app)   /* (11 nov., lot AN) la pastille est un <span> dans la rangée DA6 */, 'la pastille n’existe que quand receiptFor a relié un reçu');
 dit(/lirePdfLigne\(recu\._emailId\)/.test(app), 'le PDF joint ne se lit qu’au clic, par le lecteur unique (lirePdfLigne)');
 dit(!/receiptFor[\s\S]{0,300}normTitle\(r\.article/.test(app), 'aucun repli par titre ne subsiste autour de receiptFor');
@@ -246,7 +246,12 @@ dit(/data-recus-passu/.test(recusJsx) && /nomsKo/.test(recusJsx), 'l’archive N
 const nom = (app.match(/const NOM_RECU_ACHAT = "([^"]*)";/) || [])[1];
 dit(nom && !/factur/i.test(nom), 'le document porte UN nom, et ce n’est pas « facture » (§5)', String(nom));
 dit(!/Facture reçue par email|Reçu d\\'achat \(Vinted\)/.test(appCode), 'aucun autre nom ne subsiste (« Facture reçue par email », « Reçu d’achat (Vinted) »)');
-dit((app.match(/NOM_RECU_ACHAT/g) || []).length >= 6, 'la ligne, le menu, la feuille et la visionneuse lisent ce nom', String((app.match(/NOM_RECU_ACHAT/g) || []).length));
+// (29 déc., revue vinted-achats n° 11) À l'écran, ce nom passe par tr() (`nomRecuAchat()` = `ventes.recuAchat`, cinq langues) : la
+// même règle — UN nom, jamais « facture » — dans chaque langue.
+// (la lecture recollée d'App.jsx rend chaque tr() par son français : les deux formes disent la même clé)
+dit(/const nomRecuAchat = \(\) => (?:tr\('ventes\.recuAchat'\)|'Reçu d\\'achat');/.test(app) && ['fr', 'en', 'es', 'it', 'de'].every((L) => { const m = /"ventes\.recuAchat": "([^"]*)"/.exec(lire('src', 'i18n', 'langues', L, 'ventes.js') || ''); return m && !/factur|invoice|factura|fattura|rechnung/i.test(m[1]); }),
+  'à l’écran le nom passe par tr() et n’est « facture » dans aucune langue');
+dit((app.match(/nomRecuAchat\(\)/g) || []).length >= 6, 'la ligne, le menu, la feuille et la visionneuse lisent ce nom', String((app.match(/nomRecuAchat\(\)/g) || []).length));
 
 // ── 2 bis. Le serveur ─────────────────────────────────────────────────────
 dit(/import \{ transactionDuRecu \} from '\.\/_lib\/recu-achat\.js';/.test(route), 'la route importe la règle partagée');

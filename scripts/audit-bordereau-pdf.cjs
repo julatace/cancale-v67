@@ -212,7 +212,7 @@ const essai = async (nom, reponses, attenduOk, attenduEssais) => {
   //    conversation de la vente quand on la connaît). On suit la variable
   //    jusqu'à sa définition et on exige une adresse vinted.fr.
   const lienVinted = (() => {
-    const m = /genere_sans_pdf[\s\S]{0,400}?<a[^>]*href=\{([^}]+)\}/.exec(APP);
+    const m = /genere_sans_pdf[\s\S]{0,400}?<a[^>]*href=\{([^}]+)\}/.exec(APP) || (/const sansPdf = ko && !!job && job\.etape === 'genere_sans_pdf';/.test(APP) && /\{sansPdf && \(\s*<a[^>]*href=\{([^}]+)\}/.exec(APP));   // (29 déc.) nommé `sansPdf`
     if (!m) return false;
     const expr = m[1].trim();
     if (/vinted\.fr\/(member\/transactions|inbox)\//.test(expr)) return true;

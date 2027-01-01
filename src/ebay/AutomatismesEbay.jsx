@@ -16,10 +16,10 @@
 // Tout texte par tr() (eauto.*).
 // ════════════════════════════════════════════════════════════════════════════
 import { avecRisques } from '../abonnement/risques.jsx';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { tr, monnaie, date as dateTr, heure as heureTr, nombre } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
-import { Groupe, Rangee, Segmente, Bouton, Feuille, Vignette, Plaque } from '../natif/index.js';
+import { Groupe, Rangee, Segmente, Bouton, Feuille, Vignette, Plaque, Pourquoi } from '../natif/index.js';
 import { ChoixPrixEbay } from './ChoixPrixEbay.jsx';   // (22 déc., ebay-plus-22dec) SON choix de prix eBay
 import { reglagesCompte, avecReglages, BAISSE_PCT, BAISSE_JOURS, OFFRE_PCT, OFFRE_HEURES, OFFRE_PERIODE_JOURS, PALIERS_PRESETS, RELANCE_PAR_JOUR,
   MAJORATION_PCT, MASSE_PCT, MASSE_MAX, majorationDe, avecMajoration, MAJORATION_CLE, ligneMasse, unAllume, VINTED_PCT } from './automatismes.js';
@@ -42,8 +42,25 @@ function phraseJournal(e) {
   const num = e.num ? tr('eauto.j.num', { num: e.num }) : '';
   // (9 déc., E8) Un « rien publié » qui ne vise aucune annonce (lecture pas sue, plafond) : sa phrase à lui.
   const k = 'eauto.j.' + (e.moteur || 'autre') + '.' + (e.etat || 'fait') + (e.moteur === 'vinted' && e.etat === 'saute' && !e.num ? 'Tout' : '');
-  const v = { num, avant: eur(e.avantC), apres: eur(e.apresC), pct: String(e.pct || ''), palier: String(e.palier || ''), raison: e.raison ? trOu('eauto.raison.' + e.raison, { p: eur(e.plancherC) }, String(e.raison).slice(0, 80)) : '' };
+  const v = { num, avant: eur(e.avantC), apres: eur(e.apresC), pct: String(e.pct || ''), palier: String(e.palier || ''), raison: e.raison ? trOu('eauto.raison.' + e.raison, { p: eur(e.plancherC) }, tr('eauto.raison.pas-su')) : '' };
   return trOu(k, v, tr('eauto.j.autre', v));
+}
+
+// ⚠️ (29 déc., revue) « Un automatisme est allumé » est rangé PAR COMPTE eBay (`vrm_ebay_auto_actif_comptes`, { ref: bool }) ;
+// la clé de toujours (`vrm_ebay_auto_actif`, lue par l'accueil, Paramètres et la publication des planchers) = un OU de tous les
+// comptes. Avant, ouvrir un compte tout éteint disait « Éteints » et coupait les planchers d'un autre compte qui tournait.
+export function poserAutoActif(load, save, ref, allume) {
+  if (!save) return null;
+  let m = {};
+  try { m = (load && load('vrm_ebay_auto_actif_comptes', {})) || {}; } catch (_) { m = {}; }
+  if (!m || typeof m !== 'object' || Array.isArray(m)) m = {};
+  const cle = String(ref || 'principal');
+  const n = { ...m, [cle]: allume === true };
+  if (m[cle] !== n[cle]) save('vrm_ebay_auto_actif_comptes', n);
+  const ou = Object.values(n).some((x) => x === true);
+  let avant = null; try { avant = load ? load('vrm_ebay_auto_actif', null) : null; } catch (_) { avant = null; }
+  if (avant !== ou) save('vrm_ebay_auto_actif', ou);
+  return ou;
 }
 
 // Les pseudos de ses comptes Vinted (rangés par l'app), { uid: pseudo }.
@@ -67,18 +84,26 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
   const [apercuUid, setApercuUid] = useState('');
   // (28 déc.) Les annonces qui attendent leur description ou leurs photos de Vinted : VRM les fait lire par l'extension.
   const lecturesV = useLectureVinted(etat && etat.ok ? aCompleterEbay(etat.journal) : [], lectureVinted);
-  const lire = useCallback(async (apercu) => {
+  // ⚠️ (29 déc., revue) `apresEcriture` : la relecture qui suit SON geste (masse, similaire, lancer, réglage incertain). Ratée, elle
+  // GARDE l'écran lu et son compte rendu (`recap`, `resultat`) et le dit — une lecture ratée n'efface jamais ce qui vient d'être fait.
+  const lire = useCallback(async (apercu, { apresEcriture = false } = {}) => {
     let r;
     const ap = typeof apercu === 'string' ? apercu : '';
     try { r = await appelerEbay('autolire', { ...corpsCompte, annonces: true, sources: true, ...(ap ? { apercu: ap } : {}) }, headers); }
     catch (e) { r = { ok: false, ko: { raison: e.reason || 'pas-su', erreur: e.message } }; }
+    if (!(r && r.ok) && apresEcriture) { setMessage(tr('eauto.relecture.ko')); return r; }
     setEtat(r);
     if (r && r.ok) {
       setReglages(reglagesCompte(r.reglages));
       // « Un automatisme est allumé » (sur tous ses appareils) : alors seulement l'app publie le plancher (src/App.jsx).
-      if (save && load && load('vrm_ebay_auto_actif', false) !== unAllume(r.reglages)) save('vrm_ebay_auto_actif', unAllume(r.reglages));
+      poserAutoActif(load, save, compte, unAllume(r.reglages));
     }
+    return r;
   }, [compte, headers]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const relireApres = () => lire('', { apresEcriture: true });
+  // (29 déc., revue) Les réglages : UN numéro par geste ; seule la réponse du DERNIER geste envoyé pose l'écran (une réponse plus
+  // ancienne arrivée après ne rallume plus un interrupteur éteint entre-temps).
+  const numReglage = useRef(0);
   useEffect(() => { setEtat(undefined); setCoches(new Set()); lire(); }, [lire]);
 
   // SON geste sur un réglage : allumer DEMANDE (la route l'exige aussi) ; éteindre ou changer un palier ne demande rien.
@@ -92,14 +117,17 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
     }
     if (allume && !await avecRisques(headers)) return;   // (27 déc.) le risque lié aux plateformes, accepté une fois
     setReglages(apres);
+    const num = ++numReglage.current;
     try {
       const r = await appelerEbay('autoregler', { ...corpsCompte, reglages: { [moteur]: champs }, confirme: allume ? true : undefined }, headers, { write: true });
+      if (num !== numReglage.current) return;   // un geste plus récent est parti : SA réponse décidera
       setReglages(reglagesCompte(r.reglages));
-      if (save) { save('vrm_ebay_auto_actif', unAllume(r.reglages)); if (unAllume(r.reglages)) { try { window.dispatchEvent(new Event('vrm:planchers-ebay')); } catch (_) {} } }
+      if (save) { if (poserAutoActif(load, save, compte, unAllume(r.reglages)) && unAllume(r.reglages)) { try { window.dispatchEvent(new Event('vrm:planchers-ebay')); } catch (_) {} } }
       setMessage('');
     } catch (e) {
+      if (num !== numReglage.current) return;
       // (29 déc., revue eBay) incertain : le serveur a peut-être enregistré ⇒ l'état RELU, jamais l'ancien supposé.
-      if (e && e.reason === 'incertain') { setMessage(tr('eauto.relisReglages')); await lire(); return; }
+      if (e && e.reason === 'incertain') { setMessage(tr('eauto.relisReglages')); await relireApres(); return; }
       setReglages(avant); setMessage(e.message || tr('eauto.erreur'));
     }
   };
@@ -126,11 +154,13 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
     vinted: (() => { const p = R.vinted.pct ? tr('eauto.vinted.resume.plus', { pct: String(R.vinted.pct) }) : tr('eauto.vinted.resume.meme'); return R.vinted.gratuitSeul ? tr('eauto.vinted.resume.gratuit', { prix: p }) : p; })(),
   };
   const moteur = (m, enfants) => (
-    <Groupe titre={tr('eauto.' + m + '.titre')} pied={tr('eauto.' + m + '.pied')} attrs={{ 'data-eauto-groupe': m }}>
+    <Groupe titre={tr('eauto.' + m + '.titre')} attrs={{ 'data-eauto-groupe': m }}>
       <Rangee titre={tr('eauto.' + m + '.lib')} sousTitre={R[m].actif ? resume[m] : tr('eauto.eteint')} sousLignes={2} lignes={2}
         interrupteur={{ actif: R[m].actif, onChange: (v) => regler(m, { actif: !!v }), libelle: tr('eauto.' + m + '.lib') }}
         attrs={{ 'data-eauto-moteur': m, 'data-eauto-actif': R[m].actif ? '1' : '0' }}/>
       <div className="eauto-choix" data-eauto-reglages={m}>{enfants}</div>
+      {/* (29 déc., revue — « une phrase visible par bloc, le reste sous Pourquoi ? ») l'explication de 20 à 35 mots, repliée */}
+      <Pourquoi attrs={{ 'data-eauto-pourquoi': m }}>{tr('eauto.' + m + '.pied')}</Pourquoi>
     </Groupe>
   );
   const seg = (m, champ, liste, fmt) => <Segmente libelle={tr('eauto.' + m + '.' + champ)} valeur={String(R[m][champ])} onChange={(v) => regler(m, { [champ]: champ === 'preset' ? v : Number(v) })} options={choix(liste, fmt)}/>;
@@ -148,16 +178,19 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
   const appliquer = async () => {
     const ok = recap.lignes.filter((l) => l.ok);
     if (!ok.length) return '';
-    const r = await appelerEbay('masse', { ...corpsCompte, op: recap.op, pct: recap.pct, prix: recap.prix, confirme: true, lignes: ok.map((l) => ({ itemId: l.a.itemId, prixVu: (l.a.prixC / 100).toFixed(2) })) }, headers, { write: true, timeoutMs: 55000 });
+    let r;
+    // (29 déc., revue) Une réponse perdue (504, coupure) : « pas su » dit, les coches vidées — jamais un second envoi en croyant que rien n'est parti.
+    try { r = await appelerEbay('masse', { ...corpsCompte, op: recap.op, pct: recap.pct, prix: recap.prix, confirme: true, lignes: ok.map((l) => ({ itemId: l.a.itemId, prixVu: (l.a.prixC / 100).toFixed(2) })) }, headers, { write: true, timeoutMs: 55000 }); }
+    catch (e) { setResultat({ incertain: true, faites: null }); setCoches(new Set()); setMessage(tr('eauto.masse.incertain')); await relireApres(); return tr('eauto.masse.incertain'); }
     setResultat(r); setCoches(new Set());
-    await lire();
-    return tr('eauto.masse.fait', { n: String(r.faites || 0), total: String(ok.length) });
+    await relireApres();
+    return tr('eauto.masse.fait', { n: Number(r.faites) || 0, total: String(ok.length) });
   };
   const similaire = async (a) => {
     try {
       await appelerEbay('similaire', { ...corpsCompte, itemId: a.itemId }, headers, { write: true });
       setMessage(tr('eauto.similaire.fait', { titre: a.titre }));
-      await lire();
+      await relireApres();
     } catch (e) { setMessage(e.message || tr('eauto.erreur')); }
   };
 
@@ -170,10 +203,11 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
         <Rangee titre={tr('eauto.grp.titre')} sousTitre={tr('eauto.grp.desc')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:ebay-dormantes', { detail: { vue: 'groupe' } })); } catch (_) {} }} attrs={{ 'data-eauto-outil': 'groupe' }}/>
       </Groupe>
       {/* Le plancher : la règle qui ne se franchit jamais, et sa fraîcheur. */}
-      <Groupe titre={tr('eauto.plancher.titre')} pied={tr('eauto.plancher.pied')} attrs={{ 'data-eauto-groupe': 'plancher' }}>
-        <Rangee titre={tr(plOk ? 'eauto.plancher.ok' : 'eauto.plancher.' + (pl.etat === 'absent' ? 'absent' : pl.etat === 'perime' ? 'perime' : 'passu'), { n: nombre(pl.n || 0) })}
+      <Groupe titre={tr('eauto.plancher.titre')} attrs={{ 'data-eauto-groupe': 'plancher' }}>
+        <Rangee titre={tr(plOk ? 'eauto.plancher.ok' : 'eauto.plancher.' + (pl.etat === 'absent' ? 'absent' : pl.etat === 'perime' ? 'perime' : 'passu'), { n: Number(pl.n) || 0 /* (29 déc., revue) un NOMBRE : le pluriel lit Number(n) (« 1 234 » formaté donnait 0) */ })}
           sousTitre={pl.at ? tr('eauto.plancher.at', { quand: quand(pl.at) }) : ''} ton={plOk ? 'neutre' : 'ambre'} attrs={{ 'data-eauto-plancher': pl.etat || 'passu' }}
           onClick={plOk ? null : () => { try { window.dispatchEvent(new Event('vrm:planchers-ebay')); } catch (_) {} setTimeout(lire, 4000); }} fin={plOk ? null : 'chevron'}/>
+        <Pourquoi attrs={{ 'data-eauto-pourquoi': 'plancher' }}>{tr('eauto.plancher.pied')}</Pourquoi>
       </Groupe>
 
       {/* (22 déc. soir) LES COMPTES SOURCES : une rangée par compte Vinted, éteinte par défaut ; le stock sur SA confirmation. */}
@@ -191,7 +225,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
       {(() => { const l = aCompleterEbay(etat.journal); return l.length ? (
         <Groupe titre={tr('epubl.completer.titre', { n: String(l.length) })} pied={tr('epubl.completer.pied')} attrs={{ 'data-eauto-groupe': 'completer', 'data-eauto-completer': String(l.length) }}>
           {l.slice(0, 20).map((x) => (
-            <Rangee key={x.vinted} titre={tr('epubl.completer.ligne', { num: x.num, raison: x.texte || trOu('eauto.raison.' + x.raison, { p: eur(x.plancherC) }, x.raison) })} lignes={2} ton="ambre"
+            <Rangee key={x.vinted} titre={tr('epubl.completer.ligne', { num: x.num, raison: x.texte || trOu('eauto.raison.' + x.raison, { p: eur(x.plancherC) }, tr('eauto.raison.pas-su')) })} lignes={2} ton="ambre"
               sousTitre={RAISONS_A_LIRE.includes(x.raison) ? texteLecture(lecturesV[x.vinted], tr) : undefined} sousLignes={2}
               fin={onCompleter ? 'chevron' : null} onClick={onCompleter ? () => onCompleter(x.vinted) : null} attrs={{ 'data-eauto-completer-ligne': x.num }}/>
           ))}
@@ -234,14 +268,14 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
         </div>
       ) : null}
 
-      <Groupe titre={tr('eauto.journal.titre')} pied={etat.dernier && etat.dernier.at ? (etat.dernier.raison && !etat.dernier.lu ? tr('eauto.journal.rien', { quand: quand(etat.dernier.at), raison: trOu('eauto.raison.' + etat.dernier.raison, {}, etat.dernier.raison) }) : tr('eauto.journal.dernier', { quand: quand(etat.dernier.at), n: String(etat.dernier.gestes || 0) })) : tr('eauto.journal.jamais')} attrs={{ 'data-eauto-groupe': 'journal' }}>
+      <Groupe titre={tr('eauto.journal.titre')} pied={etat.dernier && etat.dernier.at ? (etat.dernier.raison && !etat.dernier.lu ? tr('eauto.journal.rien', { quand: quand(etat.dernier.at), raison: trOu('eauto.raison.' + etat.dernier.raison, {}, tr('eauto.raison.pas-su')) }) : tr('eauto.journal.dernier', { quand: quand(etat.dernier.at), n: String(etat.dernier.gestes || 0) })) : tr('eauto.journal.jamais')} attrs={{ 'data-eauto-groupe': 'journal' }}>
         {(etat.journal || []).filter((e) => e.moteur !== 'reglage').slice(0, 30).map((e) => (
           <Rangee key={[e.at, e.moteur, e.itemId, e.n].join('|')} titre={phraseJournal(e)} sousLignes={2} sousTitre={quand(e.at)} ton={e.etat === 'incertain' ? 'ambre' : 'neutre'} attrs={{ 'data-eauto-journal': e.moteur, 'data-eauto-etat': e.etat }}/>
         ))}
         {!(etat.journal || []).some((e) => e.moteur !== 'reglage') ? <Rangee titre={tr('eauto.journal.vide')}/> : null}
       </Groupe>
       <Bouton variante="texte" indisponible={!unAllume(R)} raison={!unAllume(R) ? tr('eauto.lancer.rien') : ''} attrs={{ 'data-eauto-lancer': '' }}
-        onClick={async () => { const r = await appelerEbay('autolancer', corpsCompte, headers, { write: true, timeoutMs: 55000 }); await lire(); return tr('eauto.lancer.fait', { n: String((r.bilan && r.bilan.gestes) || 0) }); }}>{tr('eauto.lancer')}</Bouton>
+        onClick={async () => { const r = await appelerEbay('autolancer', corpsCompte, headers, { write: true, timeoutMs: 55000 }); await relireApres(); return tr('eauto.lancer.fait', { n: String((r.bilan && r.bilan.gestes) || 0) }); }}>{tr('eauto.lancer')}</Bouton>
       {onBrouillons ? <Bouton variante="texte" onClick={onBrouillons} attrs={{ 'data-eauto-brouillons': '' }}>{tr('eauto.brouillons')}</Bouton> : null}
 
       {recap ? (
@@ -249,12 +283,12 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
           <Groupe pied={tr('eauto.recap.pied.' + recap.op)}>
             {recap.lignes.map((l) => (
               <Rangee key={l.a.itemId} titre={l.a.titre || l.a.itemId} plaque={l.a.num ? <Plaque numero={l.a.num}/> : null}
-                sousTitre={l.ok ? (recap.op === 'fin' ? tr('eauto.recap.fin') : tr('eauto.recap.ligne', { avant: eur(l.a.prixC, l.a.devise), apres: eur(l.apresC, l.a.devise) })) : trOu('eauto.raison.' + l.raison, { p: eur(l.plancherC, l.a.devise) }, l.raison)}
+                sousTitre={l.ok ? (recap.op === 'fin' ? tr('eauto.recap.fin') : tr('eauto.recap.ligne', { avant: eur(l.a.prixC, l.a.devise), apres: eur(l.apresC, l.a.devise) })) : trOu('eauto.raison.' + l.raison, { p: eur(l.plancherC, l.a.devise) }, tr('eauto.raison.pas-su'))}
                 ton={l.ok ? 'neutre' : 'ambre'} attrs={{ 'data-eauto-ligne': l.a.itemId, 'data-eauto-ligne-ok': l.ok ? '1' : '0', 'data-eauto-apres-c': l.apresC != null ? String(l.apresC) : '' }}/>
             ))}
           </Groupe>
           <div className="eauto-pied-feuille">
-          {resultat ? <p className="eauto-message" role="status" data-eauto-resultat={String(resultat.faites || 0)}>{tr('eauto.masse.fait', { n: String(resultat.faites || 0), total: String((resultat.lignes || []).length) })}</p> : null}
+          {resultat ? <p className="eauto-message" role="status" data-eauto-resultat={resultat.incertain ? 'pas-su' : String(resultat.faites || 0)}>{resultat.incertain ? tr('eauto.masse.incertain') : tr('eauto.masse.fait', { n: String(resultat.faites || 0), total: String((resultat.lignes || []).length) })}</p> : null}
           <Bouton variante={recap.op === 'fin' ? 'destructif' : 'plein'} confirmation={recap.op === 'fin' ? tr('eauto.recap.finConfirmer', { n: String(recap.lignes.filter((l) => l.ok).length) }) : ''}
             indisponible={!recap.lignes.some((l) => l.ok) || !!resultat} raison={!recap.lignes.some((l) => l.ok) ? tr('eauto.recap.aucune') : ''} onClick={appliquer} attrs={{ 'data-eauto-appliquer': String(recap.lignes.filter((l) => l.ok).length) }}>
             {tr('eauto.recap.appliquer.' + recap.op, { n: String(recap.lignes.filter((l) => l.ok).length) })}

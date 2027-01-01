@@ -127,7 +127,7 @@ async function controles(T, ok) {
   const fausses = ['installe l’extension VRM sur ton ordinateur', "Installer l'extension sur ton ordinateur et", 'Elle vit sur ton ordinateur', "Ouvre l'annonce sur Vinted, sur ton ordinateur", "à relier depuis ton ordinateur", "l'extension, sur ton ordinateur,", 'Ouvre l\'annonce Vinted une fois sur ton ordinateur'];
   const restent = fausses.filter((x) => toutSrc.includes(x));
   ok(restent.length === 0, 'D4 le parcours iPhone ne dit plus « ordinateur » là où l’extension peut être sur le téléphone', restent.join(' | '));
-  ok(/pont\.telephone && !pont\.ici/.test(T.guide || '') && /ici: \['ios-orion', 'firefox-android'\]\.includes\(mobileIci\(\)\)/.test(app), 'D5 « Vérifier mon installation » : sur Orion, l’extension s’installe ICI (pas « sur ton ordinateur »)');
+  ok(/pont\.telephone && !pont\.ici/.test(T.guide || '') && /const ici = \['ios-orion', 'firefox-android'\]\.includes\(mobileIci\(\)\)/.test(app) && /telephone: sansSouris, ici, ou: ouExtensionIci\(\)/.test(app), 'D5 « Vérifier mon installation » : sur Orion, l’extension s’installe ICI (pas « sur ton ordinateur »)');
   // ── E ────────────────────────────────────────────────────────────────────
   const reg = T.reglages || '';
   const i = reg.indexOf('if (lu.nonInstalle) return (');

@@ -1,13 +1,14 @@
 // ════════════════════════════════════════════════════════════════════════════
 // eBAY › STATISTIQUES (22 déc. 2026, lot ebay-stats ; étude docs/etudes/stats-ebay.md ; règles src/ebay/stats/regles.js)
 // ════════════════════════════════════════════════════════════════════════════
-// Julien : « des statistiques de ouf sur eBay », puis « pareil, mais en mieux ». Neuf vues, LECTURE SEULE :
-// Ensemble · Trafic · Ventes · Argent · Stock · Acheteurs · Service · Offres · Vinted et eBay.
+// Julien : « des statistiques de ouf sur eBay », puis « pareil, mais en mieux ». Huit vues, LECTURE SEULE :
+// Ensemble · Trafic · Ventes · Argent · Stock · Acheteurs · Service · Offres.
+// ⚠️ (31 déc., Julien : « eBay ne montre que de l'eBay », « les mêmes statistiques et les mêmes graphiques que Vinted ») L'Ensemble est LE mur de
+// Statistiques (src/graphes/Graphes.jsx, `seulSite: 'eBay'`), sur les ventes eBay seules ; la vue « Vinted et eBay » est retirée (Argent les compare).
 // Ce qui les rend MEILLEURES que les outils du marché (étude §2) :
 //   · chaque chiffre a SA phrase, tirée de la même règle, et son toucher mène AU geste (Annonces, Analyse, Promotion…) ;
 //   · la couverture est dite à côté (« sur 12 commandes ») ; « — » et sa raison, jamais un 0 qui veut dire « pas su » ;
 //   · le bénéfice VRAI : reçu − pub de CETTE commande − prix d'achat (par identité) ; remboursée ⇒ hors bénéfice ;
-//   · Vinted et eBay sur la même vue, avec les règles de Statistiques ;
 //   · une colonne à 390 px, gros chiffres, graphiques fins avec leur tableau (lecteur d'écran) ; export CSV.
 // Données : les commandes rangées (`cmdTous`, App), `ventesDeclarables` (LE propriétaire du reçu, du CA et des frais),
 // les lignes rangées `ebay_versements` (pub par commande, remboursements, frais hors vente) et `ebay_listings` (stock,
@@ -24,21 +25,22 @@ import { appelerEbay } from '../../ebayRequetes.js';
 import { RangeePilules, Pilule, PiluleMenu } from '../../natif/v3.jsx';
 import { Pourquoi } from '../../natif/Actions.jsx';
 import { debutsEbay } from '../chiffres.js';
-import { lignesDuReleve } from '../../lignesReleve.js';
+import SansVente, { PeriodeLue } from './SansVente.jsx';
+import { PorteGraphes } from '../../graphes/Porte.jsx';   // (31 déc.) le mur de Statistiques, réduit à eBay
 import {
-  ventesDeclarables, useExcluAutre, lireEbayParCompte, lireEbayTous, lireReleveVentes, lireExtrasRepartition,
-  clesVenteStats, datePremiereMiseEnLigneMs, telechargerFichier, load, nomCompteEbay, voirAbonnement, SEL_EBAY_ANNONCES,
+  ventesDeclarables, ventesFaites, useExcluAutre, lireEbayParCompte, lireEbayTous, lireExtrasRepartition,
+  telechargerFichier, load, nomCompteEbay, voirAbonnement, SEL_EBAY_ANNONCES,
 } from '../../App.jsx';
 import {
   PERIODES_STATS, MIN_TAUX, bornes, lignesStats, filtrer, resume, variation, serie, parAxe, grilleHeures, delaiAvantVente,
   stock as stockStats, acheteurs as acheteursStats, totalTrafic, sourcesTrafic, annoncesTrafic, sponsorisation, fraisHorsVente,
-  retoursStats, offresStats, comparerSites, csvStats,
+  retoursStats, offresStats, csvStats,
 } from './regles.js';
 import { symboleDevise } from '../justesse.js';   // (24 déc., ebay-p0) l'en-tête du CSV : la devise des chiffres (VRM compte en euros, §3)
 import '../espace-ebay.css';
 import './stats-ebay.css';
 
-export const VUES = Object.freeze(['ensemble', 'trafic', 'ventes', 'argent', 'stock', 'acheteurs', 'service', 'offres', 'sites']);
+export const VUES = Object.freeze(['ensemble', 'trafic', 'ventes', 'argent', 'stock', 'acheteurs', 'service', 'offres']);
 const SERVEUR_VUES = new Set(['trafic', 'ventes', 'argent', 'service', 'offres']);
 const eurs = (x) => (x == null ? '—' : monnaie(x));
 const nb = (x) => (x == null ? '—' : nombre(x));
@@ -183,7 +185,7 @@ function Chaleur({ g }) {
 }
 
 // ── L'ÉCRAN ──────────────────────────────────────────────────────────────────
-export default function StatsEbay({ cmdTous, comptes = null, headers = null, achatDe = null, onAller = null, onReconnecter = null, maintenant: maintenantDonne = null, donnees = null }) {
+export default function StatsEbay({ cmdTous, comptes = null, headers = null, achatDe = null, onAller = null, onReconnecter = null, owner = '', maintenant: maintenantDonne = null, donnees = null }) {
   useLangue();
   const excluAutre = useExcluAutre();
   const [vue, setVue] = React.useState('ensemble');
@@ -223,6 +225,9 @@ export default function StatsEbay({ cmdTous, comptes = null, headers = null, ach
 
   const commandes = cmdTous === undefined ? undefined : cmdTous && Array.isArray(cmdTous.items) && !(cmdTous.illisibles || []).length ? cmdTous.items : null;
   const decl = React.useMemo(() => (commandes === undefined ? undefined : commandes === null ? null : ventesDeclarables({ ebay: commandes, excluAutre })), [commandes, excluAutre]);
+  // (31 déc., v19-ebay) LE VENDU D'eBAY, par la règle commune (`ventesFaites`) sur SES commandes seules : avant, le mur attendait les ventes de
+  // tous les sites et affichait « 0 vente » tant que Vinted n'était pas lu, alors que six commandes étaient sous les yeux.
+  const vendu = React.useMemo(() => (commandes === undefined || commandes === null ? commandes : ventesFaites({ ebay: commandes, excluAutre })), [commandes, excluAutre]);
   const categories = React.useMemo(() => {
     const m = new Map();
     for (const a of (Array.isArray(annonces) ? annonces : [])) { const id = a && /^\d{1,10}$/.test(String(a.categorie || '')) ? String(a.categorie) : ''; if (id) m.set(String(a.itemId), { id, nom: String(a.categorieNom || '') }); }
@@ -253,16 +258,6 @@ export default function StatsEbay({ cmdTous, comptes = null, headers = null, ach
   const LI = useServeur('litiges', compteServeur, headers, null, !donnees && !ferme && vue === 'service');
   const srv = (k, h) => (donnees ? donnees[k] : h.data);
 
-  const releve = React.useMemo(() => {
-    if (vue !== 'sites') return undefined;
-    if (donnees) return donnees.releve;
-    if (extras === undefined) return undefined;
-    const r = lireReleveVentes();
-    if (!r || !extras || extras.items == null || extras.txn == null) return null;
-    // (29 déc.) le délai depuis la PREMIÈRE mise en ligne, comme Statistiques (b2189f340d) : les MÊMES lignes, une règle.
-    return lignesDuReleve(r, extras, null, { clesVenteStats, dateMiseEnLigneMs: datePremiereMiseEnLigneMs });
-  }, [vue, extras, donnees]);
-
   const sites = [...new Set((Array.isArray(tout) ? tout : []).map((l) => l.site).filter(Boolean))];
   const csv = () => telechargerFichier(csvStats(L, B.de, B.a, ['date', 'commande', 'compte', 'article', 'pays', 'vente', 'recu', 'frais', 'pub', 'achat', 'benefice', 'rembourse'].map((k) => tr('ebst.csv.' + k, { devise: symboleDevise('EUR') }))), `vrm-ebay-stats-${jours}j.csv`, 'text/csv;charset=utf-8');
   const aller = (x) => (onAller ? () => onAller(x) : null);
@@ -271,7 +266,7 @@ export default function StatsEbay({ cmdTous, comptes = null, headers = null, ach
   const filtres = (
     <div className="ebst-filtres" data-ebst-filtres="">
       <RangeePilules defile libelle={tr('ebst.periode')}>
-        {PERIODES_STATS.map((j) => <Pilule key={j} actif={j === jours} onClick={() => setJours(j)} attrs={{ 'data-ebst-periode': j }}>{tr('ebst.p.' + j)}</Pilule>)}
+        {vue === 'ensemble' ? null : PERIODES_STATS.map((j) => <Pilule key={j} actif={j === jours} onClick={() => setJours(j)} attrs={{ 'data-ebst-periode': j }}>{tr('ebst.p.' + j)}</Pilule>)}
         {refs.length >= 2 ? <PiluleMenu libelle={compte ? (() => { const c = comptes.find((x) => x.ref === compte); try { return nomCompteEbay(c); } catch (_) { return compte; } })() : tr('ebst.tousComptes')} valeur={compte || '*'} onChoisir={(v) => setCompte(v === '*' ? '' : v)}
           options={[{ cle: '*', libelle: tr('ebst.tousComptes') }, ...comptes.map((c) => ({ cle: c.ref, libelle: (() => { try { return nomCompteEbay(c); } catch (_) { return c.ref; } })() }))]} attrs={{ 'data-ebst-filtre': 'compte' }}/> : null}
         {sites.length >= 2 ? <PiluleMenu libelle={site ? nomSite(site) : tr('ebst.tousSites')} valeur={site || '*'} onChoisir={(v) => setSite(v === '*' ? '' : v)}
@@ -289,16 +284,18 @@ export default function StatsEbay({ cmdTous, comptes = null, headers = null, ach
   let corps;
   if (tout === undefined) corps = <Attente/>;
   else if (tout === null) corps = <Bloc><PasSu d={{ reason: 'pas-su' }}/><p className="ebst-vide">{tr('ebst.commandesPasLues')}</p></Bloc>;
+  // (31 déc.) Aucune vente eBay lue : ni graphique plat ni statistiques vides. Trafic, Stock, Service et Offres gardent leurs chiffres.
+  else if (!tout.length && !(decl && (decl.ecartees || []).length) && ['ensemble', 'ventes', 'argent', 'acheteurs'].includes(vue)) corps = <><SansVente annonces={annonces}/>{ferme ? <BlocOffre onVoir={() => voirAbonnement()}/> : null}</>;
+  else if (ferme && vue === 'argent') corps = <><ArgentDeLaPeriode R={R} Rp={Rp} aller={aller}/><BlocOffre onVoir={() => voirAbonnement()}/></>;
   else if (ferme && vue !== 'ensemble') corps = <BlocOffre onVoir={() => voirAbonnement()}/>;
-  else if (vue === 'ensemble') corps = <VueEnsemble R={R} Rp={Rp} L={L} B={B} pas={pas} setPas={setPas} ferme={ferme} aller={aller}/>;
+  else if (vue === 'ensemble') corps = <VueEnsemble R={R} vendu={vendu ? vendu.lignes : vendu} partiel={!!(vendu && (vendu.nonComptees || []).length)} owner={owner} ferme={ferme} aller={aller}/>;
   else if (vue === 'trafic') corps = <VueTrafic stats={stats} S={S} onReconnecter={onReconnecter} aller={aller}/>;
   else if (vue === 'ventes') corps = <VueVentes L={L} B={B} pas={pas} setPas={setPas} annonces={annonces} stats={stats} categories={categories} aller={aller}/>;
-  else if (vue === 'argent') corps = <VueArgent R={R} L={L} B={B} pub={srv('pub', P)} relirePub={P.relire} hors={fin === undefined ? undefined : fin ? fin.hors : null} onReconnecter={onReconnecter} aller={aller}/>;
+  else if (vue === 'argent') corps = <VueArgent R={R} Rp={Rp} L={L} B={B} pub={srv('pub', P)} relirePub={P.relire} hors={fin === undefined ? undefined : fin ? fin.hors : null} onReconnecter={onReconnecter} aller={aller}/>;
   else if (vue === 'stock') corps = <VueStock annonces={annonces} L={L} B={B} achatDe={achatDe} maintenant={maintenant} aller={aller}/>;
   else if (vue === 'acheteurs') corps = <VueAcheteurs L={L} B={B} aller={aller}/>;
   else if (vue === 'service') corps = <VueService L={L} B={B} retours={srv('retours', RT)} sante={srv('sante', SA)} evaluations={srv('evaluations', EV)} litiges={srv('litiges', LI)} onReconnecter={onReconnecter} aller={aller}/>;
-  else if (vue === 'offres') corps = <VueOffres stats={stats} L={L} B={B} onReconnecter={onReconnecter} aller={aller}/>;
-  else corps = <VueSites releve={releve} B={B}/>;
+  else corps = <VueOffres stats={stats} L={L} B={B} onReconnecter={onReconnecter} aller={aller}/>;
 
   const source = stats && stats.ok !== false && stats.at ? tr('ebst.luA', { h: heureTr(stats.at) }) : '';
   return (
@@ -328,9 +325,28 @@ function BlocOffre({ onVoir }) {
 }
 
 // ── 1. ENSEMBLE ──────────────────────────────────────────────────────────────
-function VueEnsemble({ R, Rp, L, B, pas, setPas, ferme, aller }) {
+// LE MUR DE STATISTIQUES (src/graphes/Graphes.jsx), réduit à eBay : la courbe, les périodes (mois, année, depuis le début, dates), les
+// marques, tailles, prix, délais, pays… `vendu` : les lignes « vendu » de la coque (la source de Statistiques) ; `undefined` en lecture ·
+// `null` pas su (« — ») · `[]` lu : aucune vente eBay ⇒ 0 €.
+const GROUPES_EBAY = [['ventes', ['cumul', 'colonnes', 'comparer', 'semaine', 'chaleur', 'annees']], ['articles', ['marque', 'categorie', 'prix', 'delai', 'taille', 'entonnoir', 'cascade']], ['ou', ['pays', 'transporteurs']]];
+const BLOCS_EBAY = GROUPES_EBAY.flatMap(([, l]) => l);
+function VueEnsemble({ R, vendu, partiel, owner, ferme, aller }) {
+  const V = React.useMemo(() => (Array.isArray(vendu) ? vendu.filter((l) => l && l.plateforme === 'eBay') : vendu), [vendu]);
+  return (
+    <>
+      <div className="ebst-mur" data-ebst-mur={V === undefined ? 'lecture' : V === null ? 'pas-su' : String(V.length)}>
+        <PorteGraphes place={900} V={V} partiel={partiel} owner={owner} seulSite="eBay" blocs={BLOCS_EBAY} groupes={GROUPES_EBAY} onPrix={aller('ventes')}/>
+      </div>
+      <PeriodeLue/>
+      {R && R.ecartees ? <Conseil cle="ecartees" texte={tr('ebst.c.ecartees', { n: R.ecartees, r: R.raisons.join(', ') })}/> : null}
+      {ferme ? <BlocOffre onVoir={() => voirAbonnement()}/> : null}
+    </>
+  );
+}
+
+// Vendu, reçu, bénéfice, commandes et panier de la période (les pilules), puis ce qui manque pour les compter.
+function ArgentDeLaPeriode({ R, Rp, aller }) {
   if (!R) return <Attente/>;
-  const pts = (serie(L, B.de, B.a, B.jours > 90 ? 'mois' : pas, 'ca') || []).map((c) => ({ cle: String(c.de), lib: jourCourt(c.de), v: c.v }));
   const sansAchat = R.n - R.benefice.k - R.rembourses;
   return (
     <>
@@ -346,11 +362,6 @@ function VueEnsemble({ R, Rp, L, B, pas, setPas, ferme, aller }) {
       {R.rembourses ? <Conseil cle="rembourse" texte={tr('ebst.c.rembourse', { n: R.rembourses })} geste={tr('ebst.g.retours')} onClick={aller('retours')}/> : null}
       {R.ecartees ? <Conseil cle="ecartees" texte={tr('ebst.c.ecartees', { n: R.ecartees, r: R.raisons.join(', ') })}/> : null}
       {R.pub.k < R.n && R.n ? <Conseil cle="versements" texte={tr('ebst.c.versements', { n: R.n - R.pub.k })} geste={tr('ebst.g.argent')} onClick={aller('argent')}/> : null}
-      <Bloc titre={tr('ebst.evolution')} cle="evolution" pied={<Pourquoi libelle={tr('ebst.pourquoi')}>{tr('ebst.pq.ensemble')}</Pourquoi>}>
-        {B.jours <= 90 ? <RangeePilules libelle={tr('ebst.pas')}>{['jour', 'semaine', 'mois'].map((p) => <Pilule key={p} actif={p === pas} onClick={() => setPas(p)} attrs={{ 'data-ebst-pas': p }}>{tr('ebst.pas.' + p)}</Pilule>)}</RangeePilules> : null}
-        {R.n ? <Histo cle="ca" points={pts} format={eurs} libelle={tr('ebst.ca')}/> : <p className="ebst-vide">{tr('ebst.aucuneVente')}</p>}
-      </Bloc>
-      {ferme ? <BlocOffre onVoir={() => voirAbonnement()}/> : null}
     </>
   );
 }
@@ -429,13 +440,14 @@ function VueVentes({ L, B, pas, setPas, annonces, stats, categories, aller }) {
 }
 
 // ── 4. ARGENT ────────────────────────────────────────────────────────────────
-function VueArgent({ R, L, B, pub, relirePub, hors, onReconnecter, aller }) {
+function VueArgent({ R, Rp, L, B, pub, relirePub, hors, onReconnecter, aller }) {
   const sp = sponsorisation(pub, L);
   const fh = fraisHorsVente(hors);
   const parArt = (parAxe(L, 'article', B.de, B.a) || []).filter((g) => g.cle && g.benefice != null).sort((x, y) => y.benefice - x.benefice).slice(0, 10);
   const partFrais = R && R.ca > 0 ? Math.round((R.frais / R.ca) * 1000) / 10 : null;
   return (
     <>
+      {R ? <ArgentDeLaPeriode R={R} Rp={Rp} aller={aller}/> : null}
       <Tuiles>
         <Tuile cle="frais" n={R ? R.frais : null} valeur={eurs(R ? R.frais : null)} libelle={tr('ebst.a.frais')} sous={partFrais != null ? tr('ebst.a.fraisPart', { p: pct(partFrais) }) : ''}/>
         <Tuile cle="pub" n={R ? R.pub.v : null} valeur={eurs(R ? R.pub.v : null)} libelle={tr('ebst.a.pubCmd')} sous={R ? tr('ebst.surK', { k: R.pub.k, n: R.n }) : ''}/>
@@ -555,27 +567,5 @@ function VueOffres({ stats, L, B, onReconnecter, aller }) {
       {!o.lu ? <Bloc><PasSu d={stats && stats.ok !== false ? stats.offres : stats} onReconnecter={onReconnecter}/></Bloc> : null}
       <Conseil cle="offres" texte={o.remise != null && o.remise > 15 ? tr('ebst.c.remiseHaute', { p: pct(o.remise) }) : tr('ebst.c.offres')} geste={tr('ebst.g.auto')} onClick={aller('auto')}/>
     </>
-  );
-}
-
-// ── 9. VINTED ET eBAY ────────────────────────────────────────────────────────
-function VueSites({ releve, B }) {
-  const c = comparerSites(releve, B.de, B.a);
-  if (c === undefined) return <Attente/>;
-  if (!c) return <Bloc><PasSu d={{ reason: 'pas-su' }}/><p className="ebst-vide">{tr('ebst.releveAbsent')}</p></Bloc>;
-  const lignes = [
-    ['ventes', (s) => nb(s.n)],
-    ['montant', (s) => eurs(s.montant)],
-    ['panier', (s) => eurs(s.panier)],
-    ['benefice', (s) => (s.benefice == null ? '—' : eurs(s.benefice) + ' · ' + tr('ebst.surK', { k: s.kBenefice, n: s.n }))],
-    ['delai', (s) => (s.delai == null ? '— · ' + tr('ebst.peu', { k: s.nDelai, min: MIN_TAUX }) : tr('ebst.jours', { n: nombre(s.delai, { maximumFractionDigits: 1 }) }))],
-  ];
-  return (
-    <Bloc titre={tr('ebst.si.titre')} cle="sites" pied={<Pourquoi libelle={tr('ebst.pourquoi')}>{tr('ebst.pq.sites')}</Pourquoi>}>
-      <table className="ebst-table ebst-table-sites" data-ebst-sites="">
-        <thead><tr><th scope="col"/>{c.map((s) => <th key={s.site} scope="col">{s.site}</th>)}</tr></thead>
-        <tbody>{lignes.map(([k, f]) => <tr key={k} data-ebst-ligne={k}><th scope="row">{tr('ebst.si.' + k)}</th>{c.map((s) => <td key={s.site} data-ebst-site={s.site}>{f(s)}</td>)}</tr>)}</tbody>
-      </table>
-    </Bloc>
   );
 }

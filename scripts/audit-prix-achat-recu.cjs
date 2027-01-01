@@ -35,7 +35,10 @@ const MUTS = {
   'autres-cartes-oubliees': [MOD, "  autres.forEach((carte, i) => {", "  [].forEach((carte, i) => {"],
   'app-lot-pas-su-devient-non': [APP, "return nb === 1 ? false : null; }", "return false; }"],
   'recu-pas-de-vinted': [MOD, "!['imite', 'autre-site', 'inconnu'].includes(", "![].includes("],
-  'app-recu-pas-filtre': [APP, "return r && !recuDeVinted(r) ? null : ventilationDeTx(tx);", "return ventilationDeTx(tx);"],
+  'app-recu-pas-filtre': [APP, "return r && !recuSigneVinted(r) ? null : ventilationDeTx(tx);", "return ventilationDeTx(tx);"],
+  // (29 déc., revue vinted-achats n° 17) la pose seule exige un reçu SIGNÉ (« domaine », « transfert », vide : sur SON clic)
+  'app-recu-non-signe-accepte': [APP, "return r && !recuSigneVinted(r) ? null : ventilationDeTx(tx);", "return r && !recuDeVinted(r) ? null : ventilationDeTx(tx);"],
+  'recu-signe-elargi': [MOD, "export const RECU_SIGNE = Object.freeze(['authentifie', 'relais']);", "export const RECU_SIGNE = Object.freeze(['authentifie', 'relais', 'domaine', 'transfert', '']);"],
   'app-saisie-num-pas-passee': [APP, "      buyByNum: buyByNum || {}, autres: [eaFiches, faitsSites],\n", ''],
   'autre-achat': [MOD, "    if (!a || txDe(a.transaction_id) !== tx) continue;", "    if (!a) continue;"],
   'recu-faux': [MOD, "v.somme !== 'juste' || ", ''],
@@ -153,6 +156,9 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   // (29 déc., revue achats) un reçu forgé (pas venu de Vinted) ne pose jamais seul ; une ligne d'avant (sans le champ) : comme avant.
   dit(M.recuDeVinted({ expediteur: 'authentifie' }) && M.recuDeVinted({ expediteur: 'relais' }) && M.recuDeVinted({ expediteur: 'domaine' }) && M.recuDeVinted({}) && !M.recuDeVinted({ expediteur: 'inconnu' }) && !M.recuDeVinted({ expediteur: 'imite' }) && !M.recuDeVinted({ expediteur: 'autre-site' }) && !M.recuDeVinted(null),
     'P5 un reçu d’un expéditeur qui n’est pas Vinted (gmail.com, imité, autre site) : jamais posé seul');
+  // (29 déc., revue vinted-achats n° 17) Seul un reçu SIGNÉ pose seul : un From Vinted sans DKIM, un « TR: » forgé, une ligne sans verdict, non.
+  dit(M.recuSigneVinted({ expediteur: 'authentifie' }) && M.recuSigneVinted({ expediteur: 'relais' }) && !M.recuSigneVinted({ expediteur: 'domaine' }) && !M.recuSigneVinted({ expediteur: 'transfert' }) && !M.recuSigneVinted({}) && !M.recuSigneVinted({ expediteur: 'imite' }) && !M.recuSigneVinted(null),
+    'P5b un « transfert » forgé ou un From Vinted sans signature : jamais posé seul (proposé, sur SON clic)');
 
   console.log('\n── E. l’écriture, par le vrai moteur');
   const ops = M.opsPrixRecu(lu);
@@ -179,7 +185,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(/!isCloudReady\(\)/.test(bloc) && /!Array\.isArray\(achatsIdentite\)/.test(bloc) && /!Array\.isArray\(recusAchat\)/.test(bloc) && /infosAchatsLues === undefined/.test(bloc), 'B1 l’app n’écrit qu’après le nuage, sur des achats, des reçus et des lots LUS');
   dit(/ecrireOps\(\{ ops, sens: 'apres', lire: _ecrivainVrm\.lire, ecrire: _ecrivainVrm\.ecrire \}\)/.test(bloc) && /opsPrixRecu\(aPoser\)/.test(bloc), 'B2 par le chemin d’écriture des gestes (relire, puis écrire), les écritures de la règle');
   dit(/estLot: \(a\) => \{ if \(estLotPropose\(a\)\) return true; const nb = Number\(nArticlesTx\[/.test(bloc) && /return nb === 1 \? false : null; \}/.test(bloc) && !/!!estLotPropose/.test(bloc), 'B5 « pas un lot » seulement sur le nombre d’articles LU (sinon pas su ⇒ rien)');
-  dit(/return r && !recuDeVinted\(r\) \? null : ventilationDeTx\(tx\);/.test(bloc) && /ventilationDe: ventilationSure,/.test(bloc), 'B7 l’effet ne pose que depuis un reçu venu de Vinted');
+  dit(/return r && !recuSigneVinted\(r\) \? null : ventilationDeTx\(tx\);/.test(bloc) && /ventilationDe: ventilationSure,/.test(bloc), 'B7 l’effet ne pose que depuis un reçu SIGNÉ par Vinted (29 déc. : « domaine » et « transfert » sur son clic)');
   const srv = fs.readFileSync(path.join(R, 'api/email-inbound.js'), 'utf8'), iA = srv.indexOf("const key = idAchat.slice('email_achat_'.length);"), blocA = iA >= 0 ? srv.slice(iA, iA + 1600) : '';
   dit(/verdictExpediteurSite\(mail\.from, enteteAuthentification\(corpsBrut\)/.test(blocA) && /transaction, expediteur: expediteurAchat,/.test(blocA) && /expediteur:data->>expediteur/.test(fs.readFileSync(path.join(R, 'src/App.jsx'), 'utf8')), 'B8 le serveur range l’authenticité du reçu, l’app la lit');
   dit(/buyByNum: buyByNum \|\| \{\}, autres: \[eaFiches, faitsSites\]/.test(bloc), 'B6 la saisie par N° et les autres cartes passées à la règle');

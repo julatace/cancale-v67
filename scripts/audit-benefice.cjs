@@ -141,7 +141,7 @@ const charger = () => {
   for (let essai = 0; essai < 60; essai++) {
     const ordre = [...decl.keys()].filter((k) => noms.has(k));
     const code = ordre.map((k) => decl.get(k)).join('\n') + `\n;({ ${VOULUS.join(', ')} })`;
-    const ctx = vm.createContext({ console, Date, Math, Number, String, Object, Array, JSON, isFinite, isNaN, parseFloat, parseInt, RegExp, Set, Map, localStorage: FAUX_LS, tr: (k) => (k === 'compta.couvertureAilleurs' ? 'vendu ailleurs' : k) });
+    const ctx = vm.createContext({ console, Date, Math, Number, String, Object, Array, JSON, isFinite, isNaN, parseFloat, parseInt, RegExp, Set, Map, localStorage: FAUX_LS, localeCourante: () => 'fr-FR', tr: (k, v) => (k === 'compta.couvertureAilleurs' ? 'vendu ailleurs' : k === 'rvr.semDu' ? 'sem. du ' + (v && v.d) : k) });
     try {
       const out = vm.runInContext(code, ctx);
       // Un appel « à blanc » pour faire lever ce qui manque à l'exécution.

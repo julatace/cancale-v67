@@ -1,7 +1,7 @@
 // ── LES MARQUES DES PLATEFORMES : UNE SEULE SOURCE (15 nov.) ─────────────────
 // Julien (capture d'Annonces · Vestiaire) : « fais de meilleurs logos pour les
 // plateformes ». Un « V » penché, un carré, le mot « ebay » gris et « VC » n'avaient
-// ni la même hauteur ni le même poids. Ici, les quatre marques, MONOCHROMES (elles
+// ni la même hauteur ni le même poids. Ici, les marques ; un logo officiel garde SES couleurs (`couleur`), les autres sont MONOCHROMES (elles
 // prennent la couleur du texte, `currentColor` : aucune couleur de marque, §7 — l'accent
 // reste rare), dessinées pour se lire nettes de 14 à 24 px, chacune dans SON cadre
 // (`vb`, serré autour du dessin) et avec sa hauteur optique (`echelle`, 1 = la hauteur
@@ -9,8 +9,9 @@
 //
 // Origine et licence de chaque tracé (rien n'est chargé au moment de l'exécution : la
 // CSP n'autorise que 'self' ; les tracés sont ICI, recopiés tels quels) :
-//  · Vinted et eBay : Simple Icons 16.37.0 (paquet npm `simple-icons`, icons/vinted.svg
-//    et icons/ebay.svg), licence CC0-1.0, https://github.com/simple-icons/simple-icons.
+//  · eBay : le logo OFFICIEL, publié par eBay (paquet npm `@ebay/skin`), en couleurs (31 déc.).
+//  · Vinted : Simple Icons 16.37.0 (paquet npm `simple-icons`, icons/vinted.svg), licence CC0-1.0,
+//    https://github.com/simple-icons/simple-icons. À remplacer par le fichier de Vinted dès qu'il est fourni.
 //  · Leboncoin : Simple Icons n'a pas de Leboncoin. Mot « lbc » DESSINÉ pour VRM (23 déc.),
 //    au trait. Ce n'est pas le logo officiel.
 //  · Vestiaire Collective : absent de Simple Icons. Monogramme « VC » DESSINÉ pour VRM
@@ -24,7 +25,7 @@
 //
 // Module PUR (aucun React, aucune lecture) : l'app, le script et l'audit le lisent.
 
-// Chaque élément : { d, plein } (plein = rempli de la couleur du texte) ou
+// Chaque élément : { d, plein } (plein = rempli de la couleur du texte), { d, plein, couleur } (la couleur du logo officiel) ou
 // { d, trait } (dessiné au trait, épaisseur `trait` dans les unités du cadre).
 export const MARQUES = Object.freeze({
   vinted: Object.freeze({
@@ -53,11 +54,16 @@ export const MARQUES = Object.freeze({
   }),
   ebay: Object.freeze({
     nom: 'eBay',
-    // Le mot « ebay » (Simple Icons, CC0). Cadre serré sur les lettres : le mot est la marque.
-    vb: [0, 7.21, 24, 9.58],
+    // (31 déc., Julien : « mets les vrais logos à chaque fois ») LE LOGO OFFICIEL D'EBAY, dans SES couleurs : le symbole
+    // `icon-ebay-logo-16-colored` du système de design qu'eBay publie lui-même (paquet npm `@ebay/skin` 19.41.0, dépôt eBay/evo-web,
+    // licence MIT), recopié tel quel — tracés, cadre et couleurs. Ne rien retoucher à la main : une nouvelle version se recopie.
+    vb: [0, 0, 40, 16],
     echelle: 0.86,
     elements: Object.freeze([
-      { plein: true, d: 'M6.056 12.132v-4.92h1.2v3.026c.59-.703 1.402-.906 2.202-.906 1.34 0 2.828.904 2.828 2.855 0 .233-.015.457-.06.668.24-.953 1.274-1.305 2.896-1.344.51-.018 1.095-.018 1.56-.018v-.135c0-.885-.556-1.244-1.53-1.244-.72 0-1.245.3-1.305.81h-1.275c.136-1.29 1.5-1.62 2.686-1.62 1.064 0 1.995.27 2.415 1.02l-.436-.84h1.41l2.055 4.125 2.055-4.126H24l-3.72 7.305h-1.346l1.07-2.04-2.33-4.38c.13.255.2.555.2.93v2.46c0 .346.01.69.04 1.005H16.8a6.543 6.543 0 01-.046-.765c-.603.734-1.32.96-2.32.96-1.48 0-2.272-.78-2.272-1.695 0-.15.015-.284.037-.405-.3 1.246-1.36 2.086-2.767 2.086-.87 0-1.694-.315-2.2-.93 0 .24-.015.494-.04.734h-1.18c.02-.39.04-.855.04-1.245v-1.05h-4.83c.065 1.095.818 1.74 1.853 1.74.718 0 1.355-.3 1.568-.93h1.24c-.24 1.29-1.61 1.725-2.79 1.725C.95 15.009 0 13.822 0 12.232c0-1.754.982-2.91 3.116-2.91 1.688 0 2.93.886 2.94 2.806v.005zm9.137.183c-1.095.034-1.77.233-1.77.95 0 .465.36.97 1.305.97 1.26 0 1.935-.69 1.935-1.814v-.13c-.45 0-.99.006-1.484.022h.012zm-6.06 1.875c1.11 0 1.876-.806 1.876-2.02s-.768-2.02-1.893-2.02c-1.11 0-1.89.806-1.89 2.02s.765 2.02 1.875 2.02h.03zm-4.35-2.514c-.044-1.125-.854-1.546-1.725-1.546-.944 0-1.694.474-1.815 1.546z' },
+      { plein: true, couleur: '#92C821', d: 'M39.925 3.85 33.74 16H31.5l1.779-3.374-4.656-8.775h2.34l3.427 6.856 3.416-6.856h2.12Z' },   // logo-marque
+      { plein: true, couleur: '#FFBD14', d: 'M25.276 8.486c-1.814.06-2.941.387-2.941 1.582 0 .773.616 1.612 2.182 1.612 2.1 0 3.22-1.144 3.22-3.021v-.207c-.736 0-1.643.007-2.46.034Zm4.462 2.48c0 .581.017 1.156.067 1.674h-1.86a10.89 10.89 0 0 1-.068-1.26c-1.007 1.236-2.203 1.592-3.864 1.592-2.462 0-3.78-1.302-3.78-2.807 0-2.18 1.793-2.95 4.906-3.02.851-.02 1.807-.023 2.598-.023v-.213c0-1.46-.936-2.06-2.558-2.06-1.204 0-2.092.498-2.183 1.36h-2.102c.222-2.147 2.478-2.69 4.461-2.69 2.376 0 4.383.845 4.383 3.358v4.088Z' },   // logo-marque
+      { plein: true, couleur: '#0968F6', d: 'M15.205 11.603c1.86 0 3.132-1.338 3.132-3.358s-1.272-3.358-3.132-3.358c-1.849 0-3.132 1.339-3.132 3.358 0 2.02 1.283 3.358 3.132 3.358ZM10.073 0h2v5.026c.98-1.169 2.331-1.508 3.66-1.508 2.23 0 4.706 1.505 4.706 4.753 0 2.72-1.97 4.7-4.742 4.7-1.452 0-2.818-.52-3.66-1.552 0 .412-.024.827-.069 1.22h-1.963a41.61 41.61 0 0 0 .068-2.066V0Z' },   // logo-marque
+      { plein: true, couleur: '#F02D2D', d: 'M7.97 7.421c-.077-1.872-1.428-2.572-2.872-2.572-1.557 0-2.8.788-3.017 2.572h5.89Zm-5.932 1.33c.108 1.817 1.36 2.89 3.082 2.89 1.193 0 2.254-.486 2.61-1.543h2.063c-.402 2.145-2.681 2.874-4.644 2.874C1.581 12.972 0 11.007 0 8.357 0 5.44 1.636 3.519 5.182 3.519c2.822 0 4.89 1.477 4.89 4.701v.532H2.039Z' },   // logo-marque
     ]),
   }),
   vestiaire: Object.freeze({
@@ -97,11 +103,12 @@ export function cadreCarre(m) {
 }
 
 // Le SVG en texte (fichier `public/brands/<id>.svg`) : noir sur transparent, cadre carré.
-export function svgTexte(id) {
+// `couleurs` : dans les couleurs du logo officiel, cadre serré (une image, `public/marques/ebay.svg`) ; sinon noir (un masque).
+export function svgTexte(id, { couleurs = false } = {}) {
   const m = marque(id); if (!m) return '';
-  const vb = cadreCarre(m).join(' ');
+  const vb = (couleurs ? m.vb : cadreCarre(m)).join(' ');
   const corps = m.elements.map((e) => e.trait
     ? `<path d="${e.d}" fill="${e.plein ? '#000' : 'none'}" stroke="#000" stroke-width="${e.trait}" stroke-linecap="round" stroke-linejoin="round"/>`
-    : `<path d="${e.d}" fill="#000"/>`).join('');
+    : `<path d="${e.d}" fill="${couleurs && e.couleur ? e.couleur : '#000'}"/>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img"><title>${m.nom}</title>${corps}</svg>\n`;
 }

@@ -42,6 +42,7 @@
 
 import { DRAPEAUX } from './drapeauxRacine.table.js';
 // (1er déc.) L'heure « hh:mm » d'une copie ou d'un instantané (« Vu à 14:05 ») ; '' si l'instant n'est pas su.
+import { vueSansCopie } from './abonnement/voirComme.js';   // (31 déc.) « Voir comme » : ni montrée, ni prise
 export const heureCopie = (t) => { const d = new Date(Number(t) || 0); return Number.isFinite(d.getTime()) && Number(t) > 0 ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ''; };
 // ⚠️ (8 déc., onglets v3 — vidéo de l'iPhone de Julien) LA DISPOSITION DES ÉCRANS fait partie du schéma : une copie prise par
 // une version où l'écran avait D'AUTRES blocs (Aujourd'hui d'avant : « À envoyer », « N° à écrire », Ce matin, le graphique) se
@@ -240,7 +241,7 @@ export function nettoyer(el) {
       if (tag === 'style' && /url\s*\(|@import|expression\s*\(/i.test(c.textContent || '')) { c.remove(); retires++; continue; }
       for (const a of [...c.attributes]) {
         const nom = a.name.toLowerCase();
-        let garde = ATTRS.has(nom) || ARIA_OK.test(nom) || (nom.startsWith('data-') && !DATA_INTERDITS.test(nom));
+        let garde = ATTRS.has(nom) || ARIA_OK.test(nom) || (nom.startsWith('data-') && !DATA_INTERDITS.test(nom) && !/^data-cible-(notif|eclaire)/.test(nom));   // (31 déc.) la mise en évidence d'une notification n'est pas copiée : elle désignait encore l'élément d'hier
         if (garde && nom === 'id' && !/^[A-Za-z][\w-]{0,80}$/.test(a.value)) garde = false;
         if (garde && (nom === 'src')) { const s = srcSur(a.value); if (s == null) garde = false; }
         if (garde && nom === 'srcset' && !String(a.value).split(',').every((p) => srcSur(p.trim().split(/\s+/)[0]) != null)) garde = false;
@@ -387,11 +388,7 @@ export function capturerCopie(racine, { owner, ecran, ctx = '', maintenant = Dat
       // Dans la zone des écrans, seuls la barre du haut, le grand titre et l'écran lui-même : les bandeaux PASSAGERS
       // posés entre eux (fraîcheur, photos, statut, nouveautés) ne sont pas copiés — ils décaleraient la copie.
       const passager = (el) => { const p = el.parentElement; return !!p && p.classList.contains('vrm-main') && !el.contains(racine) && /(fraicheur|sous-ile|bandeau|neuf-hote|compte-bloque|liaison)/.test(String(el.className || '')); };
-      // (30 nov., copie fraîche) La pastille de la bulle Messages (en haut) n'est pas copiée : la coque montée la relit plus tard
-      // que la copie ne part — elle montrait « 21 », disparaissait à l'arrivée de l'app, puis revenait (un nombre qui clignote).
-      // Sans elle, elle apparaît UNE fois, avec sa valeur relue.
-      const pastilleMessages = (el) => !!(el.classList && el.classList.contains('n-coin-pastille') && el.closest && el.closest('[data-n-coque-messages]'));
-      const cc = copierElague(coque, (el) => { if (passager(el) || pastilleMessages(el)) return true; const r = el.getBoundingClientRect(); if (cacheParStyle(el, r)) return true; if (r.width === 0 && r.height === 0) return false; return r.top >= vh || r.bottom <= 0 || r.left >= vw || r.right <= 0; },
+      const cc = copierElague(coque, (el) => { if (passager(el)) return true; const r = el.getBoundingClientRect(); if (cacheParStyle(el, r)) return true; if (r.width === 0 && r.height === 0) return false; return r.top >= vh || r.bottom <= 0 || r.left >= vw || r.right <= 0; },
         (src, dst) => { if (src === racine) dst.classList.add('vrm-ce-zone'); });
       nettoyer(cc);
       const h = cc.outerHTML;
@@ -502,7 +499,7 @@ export function poserStockageCopies(s) { _stock = s; }
 // ── L'INDEX SYNCHRONE (localStorage) : quels écrans ont une copie, et leur cadre ──
 const lsDe = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (_) { return null; } };
 export function lireIndexCopies(owner, ls = lsDe()) {
-  if (!ls || !owner) return {};
+  if (!ls || !owner || vueSansCopie()) return {};
   try { const j = JSON.parse(ls.getItem(PREFIXE_INDEX + (MUT_COMPTE ? '' : propreOwner(owner))) || 'null'); return j && typeof j === 'object' && (MUT_COMPTE || j.owner === String(owner)) ? (j.ecrans || {}) : {}; } catch (_) { return {}; }
 }
 // Ce que l'index sait de la copie de CE contexte (`ctxs` : une entrée par contexte, la plus récente d'abord).
@@ -553,7 +550,7 @@ export function coqueAvecEcran(coqueHtml, html) {
 }
 const _derniere = new Map();
 export async function ecrireCopie(c, stock = stockageCopies()) {
-  if (!c || !c.owner || !ecranCopiable(c.ecran) || c.v !== SCHEMA_COPIE) return false;
+  if (!c || !c.owner || !ecranCopiable(c.ecran) || c.v !== SCHEMA_COPIE || vueSansCopie()) return false;
   const cle = cleCopie(c.owner, c.ecran, c.ctx);
   const empreinte = empreinteTexte(c.html) + '|' + (c.coque ? empreinteTexte(c.coque.html) : '-') + '|' + String(c.build || '');
   if (_derniere.get(cle) === empreinte + c.jour) return true;
@@ -566,7 +563,7 @@ export async function ecrireCopie(c, stock = stockageCopies()) {
 }
 // Lire la copie montrable (null si aucune, d'un autre owner, d'un autre jour, d'une autre largeur).
 export async function lireCopie(owner, ecran, { ctx = '', maintenant = Date.now(), largeur = 0, stock = stockageCopies() } = {}) {
-  if (!owner || !ecranCopiable(ecran)) return null;
+  if (!owner || !ecranCopiable(ecran) || vueSansCopie()) return null;
   const c = await stock.lire(owner, ecran, ctx).catch(() => null);
   return copieMontrable(c, { owner, ecran, ctx, maintenant, largeur });
 }

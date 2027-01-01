@@ -46,6 +46,25 @@ export function evenementsNumeros(journal) {
   return out;
 }
 
+// (30 déc. soir, Julien : « Donner le N° tout seul ») LES N° DONNÉS TOUT SEULS : une ligne discrète « N° 42 donné à <titre> ».
+// Lus sur les FICHES (`vinted_annonce_numeros`), le registre du N° lui-même — qu'il ait été donné par l'app ou par le serveur à la
+// capture (`poseParServeur`) : un N° NEUF de VRM (`auto`), jamais une reprise, un N° écrit, une saisie ou un doublon (ils ont leur
+// ligne). Les 7 derniers jours seulement (`depuis`) : le journal ne se remplit pas de tout l'historique. Fiches pas lues ⇒ null.
+export function evenementsNumerosDonnes(fiches, { depuis = Date.now() - 7 * 86400000 } = {}) {
+  if (!fiches || typeof fiches !== 'object' || Array.isArray(fiches)) return null;
+  const out = [];
+  for (const [id, f] of Object.entries(fiches)) {
+    if (!f || typeof f !== 'object' || !txt(f.numero) || !/^\d{1,20}$/.test(id)) continue;
+    if (!(f.auto === true || txt(f.poseParServeur))) continue;
+    if (txt(f.manuelAt) || txt(f.repriseAt) || txt(f.recreeAt) || txt(f.ecritAt) || (f.reattribue && typeof f.reattribue === 'object')) continue;
+    const at = ms(f.poseParServeur) ?? ms(f.numberedAt);
+    if (at == null || at < depuis) continue;
+    out.push({ at, type: 'numero_donne', auto: true, resultat: 'ok', compte: txt(f.accountId) || null, cle: {}, item: id,   // cle vide : le N° est déjà dans la phrase (jamais deux fois)
+      num: txt(f.numero), titre: txt(f.title).slice(0, 80), preuve: 'numeros', source: 'numeros' });
+  }
+  return out;
+}
+
 // Les e-mails rangés (état « integre ») COMPTÉS par jour de Paris : une ligne par jour, à l'heure du dernier.
 export function evenementsEmails(rows) {
   if (!Array.isArray(rows)) return null;
@@ -84,7 +103,17 @@ export function filtrerPeriode(evts, periode = 'tout', maintenant = Date.now()) 
 }
 
 // Le seuil de lecture des e-mails (7 jours) : un ISO à passer au filtre `data->>at=gte.`.
-export const depuisSeptJours = (maintenant = Date.now()) => new Date(maintenant - 7 * 86400000).toISOString();
+// (29 déc., revue-parametres #35) La borne part de MINUIT (heure de Paris) du plus ancien jour de « 7 jours » (aujourd'hui + les 6 d'avant,
+// la fenêtre de `filtrerPeriode`) : jamais un jour compté à moitié. « Tout » ne lit pas plus loin : l'écran nomme la limite.
+export const debutJourParis = (j) => {
+  const g = Date.parse(String(j || '') + 'T00:00:00Z'); if (!Number.isFinite(g)) return null;
+  for (const h of [2, 1, 0]) { const c = g - h * 3600e3; if (jourParis(c) === j && jourParis(c - 1) !== j) return c; }
+  return null;
+};
+export const depuisSeptJours = (maintenant = Date.now()) => {
+  const t = debutJourParis(jourParis(maintenant - 6 * 86400000));
+  return new Date(t == null ? maintenant - 7 * 86400000 : t).toISOString();
+};
 
 // ── (11 déc., lot decisions-expliquees) DEUX DÉCISIONS DE PLUS, LUES DANS LEUR SOURCE (aucun second registre) ────────────
 // · Les colis PARTIS : la règle unique du départ (`partisVinted`, publiée par Colis), src/colisPartis/regle.js — un événement

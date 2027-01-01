@@ -57,16 +57,20 @@ async function verifierJeton(jeton) {
 // fait échouer la lecture ; ne PAS filtrer mélangerait les boutiques).
 // (12 nov., B137) Pendant une panne, la sonde n'est refaite qu'au bout de 10 s
 // (avant : à CHAQUE requête). La réponse pendant la panne reste « cloisonnée ».
+// ⚠️ (29 déc., revue api-sécurité) Seul le OUI est gardé pour la vie de l'instance ; un NON (400) n'est gardé que
+// `NON_GARDE_MS` (un 400 passager pendant une migration ne vaut pas « une seule boutique » jusqu'au démarrage à froid).
 let _cloisonnee = null;
-let _sondeEnPanneJusqua = 0;
+let _sondeEnPanneJusqua = 0, _nonJusqua = 0;
 export const SONDE_PANNE_MS = 10000;
+export const NON_GARDE_MS = 60000;
 export async function baseCloisonnee() {
-  if (_cloisonnee !== null) return _cloisonnee;
+  if (_cloisonnee === true) return true;
+  if (_cloisonnee === false && Date.now() < _nonJusqua) return false;
   if (Date.now() < _sondeEnPanneJusqua) return true;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?select=owner&limit=1`, { headers: { apikey: ANON, Authorization: `Bearer ${ANON}` } });
     if (r.ok) _cloisonnee = true;
-    else if (r.status === 400) _cloisonnee = false;
+    else if (r.status === 400) { _cloisonnee = false; _nonJusqua = Date.now() + NON_GARDE_MS; }
     else { _sondeEnPanneJusqua = Date.now() + SONDE_PANNE_MS; return true; }
   } catch (_) { _sondeEnPanneJusqua = Date.now() + SONDE_PANNE_MS; return true; }
   return _cloisonnee;

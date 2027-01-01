@@ -74,8 +74,8 @@ async function juger(src, opts = {}) {
   {
     const v = monde(src);
     const fe = v.ctx.fetch;
-    v.ctx.fetch = (url, o) => (/stockage\.banc/.test(String(url)) ? Promise.resolve({ ok: true, status: 200, headers: { get: () => 'application/pdf' }, arrayBuffer: async () => { const b = Buffer.concat([Buffer.from('%PDF-1.4 '), Buffer.alloc(200, 32)]); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } }) : fe(url, o));
-    const m = { productId: '12345678', bordereau: 'https://stockage.banc/b.pdf', suivi: 'X1', transporteur: 'Banc' };
+    v.ctx.fetch = (url, o) => (/banc-vc\.s3\.eu-west-1\.amazonaws\.com/.test(String(url)) ? Promise.resolve({ ok: true, status: 200, headers: { get: () => 'application/pdf' }, arrayBuffer: async () => { const b = Buffer.concat([Buffer.from('%PDF-1.4 '), Buffer.alloc(200, 32)]); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } }) : fe(url, o));
+    const m = { productId: '12345678', bordereau: 'https://banc-vc.s3.eu-west-1.amazonaws.com/b.pdf'   /* (29 déc.) un seau S3 : seul hôte de bordereau Vestiaire demandé */, suivi: 'X1', transporteur: 'Banc' };
     await sans(() => v.ctx.rangerVcTimeline(m, 'vc77')); await sans(() => v.ctx.rangerVcTimeline(m, 'vc77'));
     const cv = (await captes(v)).filter((x) => x.p === 'vestiaire');
     dit(cv.length === 1 && nb(cv) === 1 && cv[0].fiches[0].id === '12345678', 'C6 Vestiaire : rangé deux fois ⇒ dit une fois (identité du produit)', cv);

@@ -54,7 +54,10 @@ export function datesFavorisParAnnonce(lignes) {
 //   relances     : { [plateforme:id]: ms de la dernière relance envoyée } | null
 //   vendus       : Set des `plateforme:id` vendus (preuve partagée) — par identité
 // → { cartes, n, ecartees: { pasLu, peu, recent, sansDate, vendue }, seuil }
-export function cartesRelance({ annonces, datesFavoris = null, relances = null, vendus = null, seuil = RELANCE_MIN_DEFAUT, calme = CALME_J, maintenant = Date.now(), max = MAX_CARTES } = {}) {
+//   clochesLues  : (29 déc., revue favoris) Set des comptes Vinted dont la cloche (les favoris datés) a été LUE, ou null (non
+//                  précisé : comme avant). Une annonce Vinted d'un compte dont la cloche n'est pas lue est écartée (`pasLu`) : son
+//                  « depuis N j » serait calculé sans ses favoris — jamais un calme affirmé sans l'avoir lu.
+export function cartesRelance({ annonces, datesFavoris = null, relances = null, vendus = null, seuil = RELANCE_MIN_DEFAUT, calme = CALME_J, maintenant = Date.now(), max = MAX_CARTES, clochesLues = null } = {}) {
   if (!Array.isArray(annonces)) return null;
   const s = seuilRelance(seuil);
   const ecartees = { pasLu: 0, peu: 0, recent: 0, sansDate: 0, vendue: 0 };
@@ -71,6 +74,7 @@ export function cartesRelance({ annonces, datesFavoris = null, relances = null, 
     const f = compteur(a.favoris);
     if (f == null) { ecartees.pasLu++; continue; }
     if (f < s) { ecartees.peu++; continue; }
+    if (plat === 'vinted' && clochesLues && typeof clochesLues.has === 'function' && !(datesFavoris && clochesLues.has(str(a.uid)))) { ecartees.pasLu++; continue; }
     const age = a.age == null || a.age === '' ? NaN : Number(a.age);
     const dates = [];
     if (Number.isFinite(age) && age >= 0) dates.push(maintenant - age * JOUR);

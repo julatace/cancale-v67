@@ -1,6 +1,8 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { useHeureDonnees } from '../heureDonnees.js';
 import { tsLigne } from '../abonnement/offresApp.js';   // (20 déc.) la date d'une vente, pour l'aperçu d'un ancien abonné (nette avant sa fin)
+import { cibleRangVente } from '../cibleNotif.js';   // (31 déc., v19) une notification ouvre SA vente
 import { filtreVentesVersStatuts, statutsVersFiltreVentes, FILTRE_VENTES_DEFAUT } from '../repriseSynchro.js';
 import { souvenir, retenir } from '../memoireEcrans.js';
 import { motEtatVente, categorieVente } from '../ventesEcran.js';
@@ -29,7 +31,8 @@ import { VentesAutresHorsPlan } from '../abonnement/PlansSoloPro.jsx';
 import { LogoTransporteur } from '../PastilleTransporteur.jsx';
 import { transporteurDuColis } from '../transporteursVisuels.js';
 import { ordreRecent, nbSansDate, debutSansDate } from '../ordreRecent.js';
-import { ouvrirLigne, fermerLigne, lireLigne, attrsFicheLigne } from '../ficheLigne.js';
+import { ouvrirLigne, fermerLigne, lireLigne, attrsFicheLigne, abonner, ligneOuverte } from '../ficheLigne.js';
+import { ParcoursEnvoi } from '../SuiviEnvoi.jsx';   // (31 déc., v19-ventes)
 import DansFiche from '../DansFiche.jsx';
 import { LiensVente } from '../natif/ecrans/liensVente.jsx';   // (31 déc.) « Annonce » et « Achat » dans la fiche d'une vente de « Toutes »
 import { LogoSite } from '../SelecteurSites.jsx';
@@ -57,6 +60,10 @@ import { transporteurDeVente, quandEnvoye, rangerEnvoyes, filtresTransporteurs, 
 import { ventesAnnulees } from "../ventesAnnulees.js";   // (22 nov.) les ventes annulées, toutes plateformes : UNE règle
 import { etatCommandeEbay } from "../../api/_lib/ebay-etat-commande.js";
 // ⟦← App.jsx #5⟧
+import BandeTerminees from "../ventes/BandeTerminees.jsx";   // (31 déc., v19-ventes) les chiffres de « Terminées »
+import { calculerBande, debutPeriode, dansPeriode } from "../ventes/bandeTerminees.js";
+import { usePeriodeVue, choisirPeriode } from "../ventes/periodeVue.js";
+import SousVente, { TitreVente } from "../ventes/SousVente.jsx";
 import { publierNombresListeVentes } from "../ventes/nombresListeVentes.js";
 import { quatreCases, caseVente } from "../ventes/quatreCases.js";   // (10 déc. après-midi) les quatre cases de Ventes : UNE règle
 
@@ -115,6 +122,17 @@ function LiensDansFiche({ l }) {
   const a = a0 ? { ...a0, ouvrir: sortir(a0.ouvrir), voir: sortir(a0.voir) } : null;
   return <LiensVente r={{ cle: l.cle, titre: l.titre || '', annonce: an, achat: a }} Icon={Icon}/>;
 }
+// Le transporteur d'une vente de la liste : celui que Colis dit pour SA transaction (toutes ses sources), sinon le bordereau de la ligne. Jamais deviné.
+const transporteurLigne = (l) => (l && l.site === 'vinted' && NET_VENTES.transporteur && NET_VENTES.transporteur(l.id)) || (l && l.tr && l.tr.cle ? l.tr : null);
+// (31 déc., v19-ventes) LA PISTE DE LA VENTE OUVERTE (du dépôt à l'argent reçu, avec les dates lues) dans SA fiche, au téléphone et à l'ordinateur.
+// Calculée pour la seule fiche ouverte ; rien de lu que l'argent ⇒ pas de piste vide (la fiche dit déjà la date de l'argent).
+function PisteVenteOuverte() {
+  const x = React.useSyncExternalStore(abonner, ligneOuverte, ligneOuverte);
+  if (!x || x.contexte !== 'vente' || x.site !== 'vinted' || !x.tx || !NET_VENTES.parcours) return null;
+  const p = NET_VENTES.parcours(x.tx);
+  if (!p || p.parcours.etapes.filter((e) => e.etat === 'fait').length < 2) return null;
+  return <DansFiche cle={x.cle} place="actions" seulementFiche><div data-vn-parcours={'v:' + x.tx}><ParcoursEnvoi parcours={p.parcours} transporteur={p.transporteur} lien={p.lien} cle={x.tx}/></div></DansFiche>;
+}
 function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro, seulesAnnulees = false, caseListe = '', ventesEmail = null, onGererEbay = null, compteSeul = false }) {
   // (10 déc. après-midi — Julien : « ventes annulées, en cours, litige, retour ; retour va avec litige ») `caseListe` : la liste
   // réduite à UNE case (src/ventes/quatreCases.js) — 'terminees' · 'annulees' · 'retours' ; '' : toutes. `seulesAnnulees` : l'ancien nom.
@@ -122,7 +140,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   const sites = seulSite || sitesTous;   // (26 déc.) l'espace d'un site n'en montre qu'un (`seulSite`) ; ailleurs, tous les sites présents
   const dansCase = (l) => !caseL || caseVente(l) === caseL;
   const EPV = useEbayPariteVentes();
-  const [, majRelier] = React.useReducer((n) => n + 1, 0);
+  const [versionRelier, majRelier] = React.useReducer((n) => n + 1, 0);
   const ventesVcResume = ventesVcDeMemo(useVentesVestiaireBrut());   // (1er déc.) la liste partagée (N° par identité), pour le tout Vestiaire
   React.useEffect(() => { window.addEventListener('vrm:relier-ventes', majRelier); return () => window.removeEventListener('vrm:relier-ventes', majRelier); }, []);
   // (19 nov., Ventes « comme avant ») La liste d'avant pour tout le monde (les rangées A du 17 nov. sont retirées).
@@ -256,7 +274,8 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     // Une vente Vestiaire déjà dans `vc_ventes` n'est jamais parmi les sûres (la capture gagne) : pas de double. Identité :
     // `site:n° de commande` lu dans l'e-mail (sinon la clé de la ligne e-mail) — jamais le titre.
     if (ventesEmail && Array.isArray(ventesEmail.sures)) {
-      for (const x of ventesEmail.sures) {
+      // (29 déc., revue e-mails #0) + les sûres de plus de 60 jours : VENDU les compte, la liste les montre (« En cours », jamais « à envoyer »).
+      for (const x of [...ventesEmail.sures, ...(Array.isArray(ventesEmail.anciennes) ? ventesEmail.anciennes : [])]) {
         if (!x || x.issue !== 'sure') continue;   // pas `voit` : une vente reçue par e-mail rend son site présent (eBay sans compte relié, par ex.)
         // (28 déc., v18-defauts) … sauf un site FERMÉ à ce compte (« Bientôt ») : ni ici ni sous « À expédier » (Comptabilite `voitSite`).
         if (estBientotIci(x.site)) continue;
@@ -326,7 +345,13 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   } : null;
   const lignesF = React.useMemo(() => filtrerComptes(lignesP, comptesP), [lignesP, comptesP.join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (5 déc.) « Annulées » : la MÊME liste réduite aux commandes annulées (règle src/ventesAnnulees.js, jamais une absence).
-  const lignes = React.useMemo(() => (caseL ? lignesF.filter(dansCase) : lignesF), [lignesF, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (31 déc., v19-ventes) « Terminées » : la période choisie filtre la liste ET sa bande (src/ventes/bandeTerminees.js) — les nombres se vérifient dessous.
+  const periodeV = usePeriodeVue();
+  const surTerminees = caseL === 'terminees';
+  const depuisV = surTerminees ? debutPeriode(periodeV) : null;
+  const jourV = new Date().toDateString();   // la période suit le jour, pas chaque rendu
+  const lignesCase = React.useMemo(() => (caseL ? lignesF.filter(dansCase) : lignesF), [lignesF, caseL]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lignes = React.useMemo(() => (depuisV == null ? lignesCase : lignesCase.filter((l) => dansPeriode(l, depuisV))), [lignesCase, periodeV, surTerminees, jourV]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (5 déc.) La barre Plateformes · Comptes n'est plus posée ici : Ventes (src/natif/ecrans/Ventes.jsx) la pose TOUT EN HAUT de l'écran,
   // avec les entrées que cette liste publie (src/ventes/nombresListeVentes.js).
   // Au téléphone : la liste d'abord (sans les annulées), puis le groupe « Annulées » (les annulations, pas les retours :
@@ -366,7 +391,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (19 nov. soir) Le tableau de l'ordinateur : ses filtres et l'heure de la dernière lecture des ventes reçue.
   const [filtreT, setFiltreT] = React.useState({ site: 'tous', compte: '', periode: 'tout' });
   const [majLeT, setMajLeT] = React.useState(undefined);
+  const lueVinted = useHeureDonnees('ventes');   // (31 déc., v19-vrai) « Mis à jour il y a … » : l'heure où Vinted a été LU, pas celle de la relecture par l'app
   React.useEffect(() => { if (Array.isArray(ventesVinted)) setMajLeT(Date.now()); else if (ventesVinted === null) setMajLeT(null); }, [ventesVinted, lbcVentes, ebayTous]);
+  const bandeV = React.useMemo(() => (surTerminees ? calculerBande(lignes.filter((l) => !(NET_VENTES.horsTotaux && NET_VENTES.horsTotaux(l))), (l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)) : null), [lignes, surTerminees, versionRelier, versionMemoire()]);   // eslint-disable-line react-hooks/exhaustive-deps
   const NOM = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
   // Ce que chaque site a pu lire : dit UNE fois, en tête (jamais un « 0 » inventé).
   const etats = [];
@@ -424,7 +451,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // vente « Livrée » (catégorie route) absente des rangées En route n'était ni montrée ni comptée : la somme des cases (168) ne
   // faisait pas « Toutes » (180) — banc ventes-tableau Q. `emailBloc` : la vente SÛRE reçue par e-mail, montrée dans son groupe.
   const autresTousSC = React.useMemo(() => Q.cours
-    .map((l) => ({ cle: l.cle, site: l.site, titre: l.titre || '', photo: typeof l.photo === 'string' && l.photo ? l.photo : null, etat: l.etat ? motEtatVente(l.etat) : '', prix: prix(l), t: l.t, aVerifier: Q.aVerifier.includes(l),
+    .map((l) => ({ cle: l.cle, site: l.site, titre: l.titre || '', photo: typeof l.photo === 'string' && l.photo ? l.photo : null, etat: l.etat ? motEtatVente(l.etat) : '', prix: prix(l), eur: l.devise === 'EUR' ? l.prix : null, autreDevise: l.prix != null && l.devise !== 'EUR' ? { v: l.prix, devise: l.devise } : null, horsTotaux: !!(NET_VENTES.horsTotaux && NET_VENTES.horsTotaux(l)), t: l.t, aVerifier: Q.aVerifier.includes(l),
       emailBloc: !!l.parEmail && l.etat === L.aEnvoyer })), [Q]);   // eslint-disable-line react-hooks/exhaustive-deps
   const autresSC = enCours ? null : autresTousSC;
   // (11 déc., ventes-vide — capture de Julien : les quatre cases à « — » alors que des ventes, dont celles connues par e-mail, étaient
@@ -551,10 +578,14 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : le TABLEAU DE TRAVAIL (src/natif/ecrans/VentesTableau.jsx) — les MÊMES
   // lignes, la même étiquette d'état, le même ordre ; ce qui change : Statut à compteurs, colonnes, tri, sélection, et
   // « Imprimer les bordereaux » des ventes cochées (le chemin `imprimerLot` des colis, `vrm:imprimer-choix`).
+  const bande = surTerminees ? <BandeTerminees b={lignesF.length || !enCours ? bandeV : null} enCours={enCours} periode={periodeV} ordinateur={ordiT} onCompleter={NET_VENTES.completer ? () => NET_VENTES.completer() : null}/> : null;
+  // Une période vide le dit, et rend tout d'un toucher.
+  const videPeriode = surTerminees && !enCours && depuisV != null && !lignes.length && lignesCase.length > 0
+    ? <div className="vrm-toutes-vide" data-vco-vide=""><p className="vrm-toutes-vide-titre">{tr('vco.vide')}</p><Bouton variante="secondaire" onClick={() => choisirPeriode('tout')}>{tr('vco.toutVoir')}</Bouton></div> : null;
   const pasSuT = visibles.some((e) => e[1] === 'pas-su');
   const lignesT = React.useMemo(() => {
     if (!ordiT) return undefined;
-    const depuisT = { tout: null, j7: 7, j30: 30 }[filtreT.periode];
+    const depuisT = surTerminees ? null : { tout: null, j7: 7, j30: 30 }[filtreT.periode];
     return enCours && !lignes.length ? undefined : (pasSuT && !lignes.length ? null
       : lignes.filter((l) => (depuisT == null || (l.t != null && Date.now() - l.t <= depuisT * 86400000)) && (vFiltre !== 'averifier' || !!l.doute)));
   }, [ordiT, filtreT.periode, enCours, lignes, pasSuT, vFiltre]);
@@ -567,8 +598,8 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     // (`douteEnvoi`), et le filtre est DIT dans la barre (« À vérifier », retirable) — jamais un filtre caché.
     // (5 déc.) Le site et le compte : la barre Plateformes · Comptes au-dessus du tableau (plus une entrée cachée du menu).
     const filtresT = [
-      { cle: 'periode', libelle: tr('tableau.filtre.periode'), valeur: filtreT.periode, onChange: (v) => setFiltreT((f) => ({ ...f, periode: v })),
-        options: [{ cle: 'tout', libelle: tr('tableau.filtre.toutePeriode') }, { cle: 'j7', libelle: tr('tableau.filtre.jours', { n: 7 }) }, { cle: 'j30', libelle: tr('tableau.filtre.jours', { n: 30 }) }] },
+      ...(surTerminees ? [] : [{ cle: 'periode', libelle: tr('tableau.filtre.periode'), valeur: filtreT.periode, onChange: (v) => setFiltreT((f) => ({ ...f, periode: v })),
+        options: [{ cle: 'tout', libelle: tr('tableau.filtre.toutePeriode') }, { cle: 'j7', libelle: tr('tableau.filtre.jours', { n: 7 }) }, { cle: 'j30', libelle: tr('tableau.filtre.jours', { n: 30 }) }] }]),
       ...(vFiltre === 'averifier' ? [{ cle: 'averifier', libelle: tr('envoi.doute.label'), valeur: 'averifier', onChange: (v) => { if (v !== 'averifier') setVFiltre(FILTRE_VENTES_DEFAUT); },
         options: [{ cle: 'averifier', libelle: tr('envoi.doute.label') }, { cle: 'tous', libelle: tr('tableau.tousStatuts') }] }] : []),
     ];
@@ -577,7 +608,9 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
       <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} data-ventes-liste={caseL || 'toutes'}>
         {repliJamais && !enBas ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
         {resumeVc ? <div style={{ padding: '12px 16px 0' }}>{resumeVc}</div> : null}
-        <VentesTableau achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
+        {bande}
+        {videPeriode}
+        <VentesTableau transporteurDe={transporteurLigne} achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={lueVinted && majLeT != null ? lueVinted : majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
           compte={null} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={nomSiteT} logoSite={(x) => <LogoSiteN site={x} taille={18} nom={NOM[x] || x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
           factureDe={factureDe} statutsVue={caseL ? [] : statutsV} onStatutsVue={(liste) => setVFiltre(statutsVersFiltreVentes(liste))}
@@ -587,7 +620,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         {cachesSC}
         {repliJamais && enBas ? <div style={{ padding: '12px 16px 0' }}>{repliJamais}</div> : null}
         <VentesAutresHorsPlan lignes={lignesHorsPlan.map((l) => ({ cle: l.cle, site: l.site, compteId: l.hp, compte: l.compte, titre: l.titre, prix: prix(l), aEnvoyer: geste(l) }))} onPro={onPro}/>
-        {feuilleEbay}
+        {feuilleEbay}<PisteVenteOuverte/>
       </div>
     );
   }
@@ -595,6 +628,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
     <div className="vrm-ventes-toutes vt-v4-tel" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} data-ventes-liste={caseL || 'toutes'}>
       {/* (5 déc.) « Statut » sous la barre Plateformes · Comptes (rien sous « Annulées » : la liste n'a qu'un statut). */}
       {resumeVc}
+      {bande}
       {caseL ? null : <div className="n-vt-compte-tel" data-ventes-statut-tel={vFiltre}><FiltreSeulVentes filtre={filtreStatutTel}/></div>}
       {visiblesHaut.length > 0 && (
         <div className="vrm-toutes-etats" style={{ display: 'flex', flexDirection: 'column', gap: 2, margin: '4px 0 10px', fontSize: 13, color: C.muted, lineHeight: 1.45 }}>
@@ -602,10 +636,12 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         </div>
       )}
       {enBas ? null : repliJamais}
-      {lignes.length === 0 && enCours ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}>{visiblesHaut.length
+      {videPeriode ? videPeriode : lignes.length === 0 && enCours ? <div data-toutes-attente="" role="status" aria-busy="true" aria-label={PAS_SU.enCours}>{visiblesHaut.length
         ? <div aria-hidden="true" style={{ display: 'grid', gap: 8, padding: '0 16px' }}>{[0, 1, 2, 3, 4].map((k) => <span key={k} className="n-os" style={{ height: 84, borderRadius: 10, margin: 0 }}/>)}</div>
         : <AttenteSuite ecran="ventes"/>}</div>
-        : lignesTel.length === 0 && lignesAnnul.length > 0 ? null : lignes.length === 0
+        : lignesTel.length === 0 && lignesAnnul.length > 0 ? null
+        : lignes.length === 0 && sitesTous && sitesTous.size === 1 && sitesTous.has('ebay') && ebayTous && Array.isArray(ebayTous.items) && !(ebayTous.illisibles || []).length ? null   /* (31 déc.) eBay sans vente : le bloc de src/ebay/stats/SansVente.jsx, jamais « sur tous tes sites » */
+        : lignes.length === 0
         ? <div data-toutes-vide="" className="vrm-toutes-vide" data-acc-vide="ventes">
             {enCours ? <p>{PAS_SU.enCours}</p>
               : caseL && lignesF.length ? <p className="vrm-toutes-vide-titre" data-toutes-vide-annulees={caseL === 'annulees' ? '' : undefined} data-toutes-vide-case={caseL}>{tr(caseL === 'annulees' ? 'fsc.annulees.vide' : caseL === 'retours' ? 'vq.vide.retours' : caseL === 'litiges' ? 'vq.vide.litiges' : 'vq.vide.terminees')}</p>
@@ -626,7 +662,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
                 « état · date ». Avant : la rangée de l'ancien design (« taille 43 », le lien bleu, une carte dans la carte). L'achat
                 (Relier, prix d'achat) et la facture restent dans SA fiche (le même toucher, `ficheToutes`). */}
             <ListeGroupee attrs={{ 'data-vt-liste-tel': String(Math.min(n, lignesTel.length)), 'data-vt-v4': '' }}>
-              {lignesTel.slice(0, n).map((l) => <RangeeToutesV4 key={l.cle} l={l} caseL={caseL} prix={prix} jour={jour} onOuvrir={ouvrirToutes}
+              {lignesTel.slice(0, n).map((l) => <RangeeToutesV4 key={l.cle} l={l} plusieurs={tousComptesT.length > 1} caseL={caseL} prix={prix} jour={jour} onOuvrir={ouvrirToutes}
                 attrs={{ ...ficheToutes(l), 'data-annul-motif': l.annul ? l.annul.motif : undefined }}/>)}
             </ListeGroupee>
             {lignesTel.slice(0, n).map((l) => (ficheToutes(l)['data-fiche-ligne'] ? <DansFiche key={'df:' + l.cle} cle={ficheToutes(l)['data-fiche-ligne']} place="actions" seulementFiche>
@@ -644,7 +680,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
           <summary className="vrm-toutes-repli-tete"><span className="vrm-toutes-repli-txt">{tr('annul.groupeN', { n: lignesAnnul.length })}</span><span className="vrm-toutes-repli-chevron" aria-hidden="true">›</span></summary>
           <div className="vrm-toutes-liste vrm-toutes-annulees-liste">
             <ListeGroupee attrs={{ 'data-vt-liste-tel': String(Math.min(nAnnul, lignesAnnul.length)), 'data-vt-v4': '' }}>
-              {lignesAnnul.slice(0, nAnnul).map((l) => <RangeeToutesV4 key={l.cle} l={l} prix={prix} jour={jour} onOuvrir={ouvrirToutes}
+              {lignesAnnul.slice(0, nAnnul).map((l) => <RangeeToutesV4 key={l.cle} l={l} plusieurs={tousComptesT.length > 1} prix={prix} jour={jour} onOuvrir={ouvrirToutes}
                 attrs={{ ...ficheToutes(l), 'data-annul-motif': l.annul.motif }}/>)}
             </ListeGroupee>
             {lignesAnnul.length > nAnnul && <Bouton variante="secondaire" plein data-toutes-annulees-plus="" onClick={() => React.startTransition(() => setNAnnul((x) => x + 30))} style={{ marginTop: 12 }}>{tr('annul.voirPlus', { n: Math.min(30, lignesAnnul.length - nAnnul) })}</Bouton>}
@@ -657,7 +693,7 @@ function VentesToutes({ sites: sitesTous, seulSite = null, ventesVinted, ventesK
         {visiblesBas.map(([s, k, txt]) => <div key={s} data-toutes-etat-site={s} data-etat={k}>{txt}</div>)}
       </div> : null}
       {enBas ? repliJamais : null}
-      {feuilleEbay}
+      {feuilleEbay}<PisteVenteOuverte/>
     </div>
   );
 }
@@ -667,7 +703,7 @@ const NOMS_SITE_RANGEE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay
 // pas sur chaque rangée (§7 : la même phrase sur chaque ligne est UNE phrase — ici, le nom de la case) ; un autre état (« Suspendue »,
 // « Retour en cours » sous Retours et litiges) reste écrit.
 const CAT_DE_CASE = { terminees: 'terminee', annulees: 'annulee' };
-function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs }) {
+function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs, plusieurs = false }) {
   const photo = typeof l.photo === 'string' ? l.photo : '';
   const motLu = l.etat ? motEtatVente(l.etat) : '';
   const mot = motLu && CAT_DE_CASE[caseL] && categorieVente(motLu) === CAT_DE_CASE[caseL] ? '' : motLu;
@@ -675,17 +711,23 @@ function RangeeToutesV4({ l, caseL = '', prix, jour, onOuvrir, attrs }) {
   // date puis l'état (le compte, le moins utile, se tait) plutôt que « 11 déc. · Suspen… ».
   const motDeux = !!(caseL && mot);
   const p = prix(l);
+  // (31 déc., v19-ventes — « je voudrais aussi voir les transporteurs » ; « il faudrait afficher le compte ») UNE seconde ligne
+  // (src/ventes/SousVente.jsx) : N° · date · logo du transporteur LU par l'identité de SA vente · compte. « Annulées » garde sa rangée (« c'est pas mal »).
+  const uneLigne = caseL !== 'annulees';
+  const plaque = l.num ? <span className="n-v3-n" data-vn-plaque="" data-vt-num={l.num}>{l.num}</span> : !l.numPasSu ? <span className="n-v3-n n-vt-num-inconnu" data-vn-plaque="" data-vt-num="?" role="img" aria-label={tr('vq.numInconnuAria')}>{tr('vq.numInconnu')}</span> : <span className="n-v3-n" data-vn-plaque-attente="" aria-hidden="true" style={{ visibility: 'hidden' }}>00</span>;
   return (
     <LigneListe image={<Natif.Vignette src={photo} alt="" taille={50} image={photo ? <PhotoVinted src={photo} alt="" loading="lazy" decoding="async"/> : null}/>}
-      titre={titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className="n-vt-rang"
+      titre={uneLigne ? <TitreVente titre={l.titre} taille={l.taille}/> : titreTaille(l.titre, l.taille)} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} onClick={() => onOuvrir(l)} className={'n-vt-rang' + (uneLigne ? ' vco-rang' : '')}
       // (11 déc., banc vestiaire-messages-comptes B) « Toutes » mélange les sites : chaque rangée porte le logo de SON site (§2.11,
       // src/natif/LogoSite.jsx), Vinted compris, comme la rangée d'avant 709d815c9d (`MetaVente`) — nommé pour le lecteur d'écran.
       // (15 déc., ventes-iphone — captures iPhone de Julien : « Vendue · arthuror2 · 26 n… », la date coupée) LA DATE D'ABORD, puis l'état,
       // puis le compte : à 390 px c'est le compte (le moins utile) que la ligne coupe, jamais la date. Et UN N° PARTOUT (« numéros
       // partout ») : le N° de SA vente (identité), sinon « N° ? » une fois ses sources lues (`numPasSu` : rien, jamais un « ? » d'attente).
-      sous={<span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.site ? <span className="n-vt-site-tel" data-vt-logo-site={l.site}><LogoSiteN site={l.site} taille={16} nom={NOMS_SITE_RANGEE[l.site] || l.site}/></span> : null}{l.num ? <span className="n-v3-n" data-vn-plaque="" data-vt-num={l.num}>{l.num}</span> : !l.numPasSu ? <span className="n-v3-n n-vt-num-inconnu" data-vn-plaque="" data-vt-num="?" role="img" aria-label={tr('vq.numInconnuAria')}>{tr('vq.numInconnu')}</span> : <span className="n-v3-n" data-vn-plaque-attente="" aria-hidden="true" style={{ visibility: 'hidden' }}>00</span>}<span className={'n-v3-sous-texte' + (motDeux ? ' n-vt-meta-deux' : '')} data-vt-meta="" data-vt-meta-deux={motDeux ? '' : undefined}>{jour(l.t) ? <span className="n-vt-jour" data-vt-jour="">{jour(l.t)}</span> : null}{mot ? <>{jour(l.t) ? (motDeux ? <br/> : ' · ') : ''}<span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span></> : null}{l.compte && !motDeux ? ((jour(l.t) || mot) ? ' · ' : '') + l.compte : ''}</span></span>}
+      sous={uneLigne ? <SousVente site={l.site} nomSite={NOMS_SITE_RANGEE[l.site] || l.site} num={plaque} tr={transporteurLigne(l)} compte={plusieurs || motDeux ? l.compte : ''}
+        attrsTexte={{ 'data-vt-meta': '' }} texte={<>{jour(l.t) && !motDeux ? <span className="n-vt-jour" data-vt-jour="">{jour(l.t)}</span> : null}{mot ? <>{jour(l.t) && !motDeux ? ' · ' : ''}<span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span></> : null}</>}/>
+        : <span className="n-v3-sous-bloc" style={{ display: 'contents' }}>{l.site ? <span className="n-vt-site-tel" data-vt-logo-site={l.site}><LogoSiteN site={l.site} taille={16} nom={NOMS_SITE_RANGEE[l.site] || l.site}/></span> : null}{plaque}<span className={'n-v3-sous-texte' + (motDeux ? ' n-vt-meta-deux' : '')} data-vt-meta="" data-vt-meta-deux={motDeux ? '' : undefined}>{jour(l.t) ? <span className="n-vt-jour" data-vt-jour="">{jour(l.t)}</span> : null}{mot ? <>{jour(l.t) ? (motDeux ? <br/> : ' · ') : ''}<span className="n-vr-etat" data-vr-etat={categorieVente(mot)}><span className="n-vr-mot">{mot}</span></span></> : null}{l.compte && !motDeux ? ((jour(l.t) || mot) ? ' · ' : '') + l.compte : ''}</span></span>}
       // L'IDENTITÉ de SA vente sur la rangée, comme la rangée d'avant (VentesTableau `LigneTermineeTel`) : site, id, date, statut.
-      attrs={{ 'data-vt-rang': l.cle, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': categorieVente(motLu), 'data-vt-mot': motLu || undefined, ...(attrs || {}) }}/>
+      attrs={{ 'data-cible': cibleRangVente({ site: l.site, id: l.id }), 'data-vt-rang': l.cle, 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-vrm-ts': tsLigne(l.t), 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': categorieVente(motLu), 'data-vt-mot': motLu || undefined, ...(attrs || {}) }}/>
   );
 }
 export { VentesToutes };

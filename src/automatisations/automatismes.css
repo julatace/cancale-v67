@@ -50,3 +50,5 @@
 .n-auto-vivant .n-rangee-valeur { color: var(--n-encre); font-weight: 600; }
 .n-auto-carte[data-auto-ferme] .n-rangee-titre { color: var(--n-encre-2); }
 .n-auto-protection { margin: 0 0 24px; }
+/* (29 déc., revue automatisations n° 36) Le bloc « ce que fait l'IA » d'une feuille : la gouttière de la liste (plus de style en ligne). */
+.n-auto-ia { padding: 4px var(--n-marge, 16px); }

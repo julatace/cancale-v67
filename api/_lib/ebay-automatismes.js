@@ -891,38 +891,52 @@ export function creerAutomatismesEbay(d) {
     if (!obj(b.reglages)) return refus(400, 'reglages', 'Réglages illisibles — rien n\'a changé.');
     const e = await etatDe(ctx.owner);
     if (e === undefined) return refus(503, 'pas-su', 'Je n\'ai pas pu relire tes automatisations eBay — rien n\'a changé.');
-    const avant = e.comptes[ref] ? e.comptes[ref].reglages : reglagesCompte(null);
-    const apres = avecReglages(avant, b.reglages);
-    const neufs = allumes(avant, apres);
-    if (neufs.length && b.confirme !== true) return refus(400, 'confirmation', 'Confirme pour allumer cette automatisation — rien n\'a changé.', { allumes: neufs });
-    // (9 déc., E8) Allumé : l'heure de l'allumage est posée ICI (seules les annonces Vinted mises en ligne après comptent)
-    // et la photographie des annonces déjà là est refaite au prochain passage. Ce qui a déjà été tenté reste noté.
-    const allumeVinted = neufs.includes('vinted');
-    if (allumeVinted) apres.vinted = { ...apres.vinted, depuis: Date.now() };
-    // (22 déc. soir) LES COMPTES SOURCES. Allumer un compte = SA confirmation ; son heure est posée ICI (seules ses annonces
-    // mises en ligne après sont « nouvelles ») et il est re-photographié au prochain passage. Un compte Vinted ne publie que
-    // vers UN compte eBay : allumé ici, il est éteint sur ses autres comptes eBay (même écriture).
-    // `b.stock` (un uid) : « Mettre aussi ses articles déjà en ligne » — SA confirmation, sur un compte ALLUMÉ seulement.
+    // ⚠️ (29 déc., revue) Le calcul se refait SUR LE DOCUMENT RELU dans le compare-et-échange : deux gestes rapprochés (éteindre la
+    // baisse, puis « 48 h ») ne se réécrasent plus — avant, le second réécrivait son `apres` calculé sur l'ancienne lecture.
     const tN = Date.now();
-    const srcNeufs = sourcesAllumees(avant, apres);
-    if (srcNeufs.length && b.confirme !== true) return refus(400, 'confirmation', 'Confirme pour mettre les articles de ce compte sur eBay — rien n\'a changé.', { sources: srcNeufs });
-    const stockUid = b.stock != null ? String(b.stock) : '';
-    if (stockUid && (!/^\d{1,15}$/.test(stockUid) || !apres.vinted.sources[stockUid])) return refus(400, 'stock', 'Allume d\'abord ce compte — rien n\'a changé.');
-    if (stockUid && b.confirme !== true) return refus(400, 'confirmation', 'Confirme pour mettre aussi les articles déjà en ligne — rien n\'a été envoyé.');
-    const sd = { ...apres.vinted.sourcesDepuis }; for (const u of srcNeufs) sd[u] = tN;
-    const st = { ...apres.vinted.stock }; for (const u of Object.keys(st)) if (!apres.vinted.sources[u]) delete st[u];
-    if (stockUid) st[stockUid] = tN;
-    apres.vinted = { ...apres.vinted, sourcesDepuis: sd, stock: st };
-    if (Object.keys(apres.vinted.sources).length && !apres.vinted.actif) { apres.vinted.actif = true; if (!apres.vinted.depuis) apres.vinted.depuis = tN; }
-    if (!Object.keys(apres.vinted.sources).length && avant.vinted && Object.keys((avant.vinted.sources) || {}).length) apres.vinted.actif = false;
+    const calculer = (avant) => {
+      const apres = avecReglages(avant, b.reglages);
+      const neufs = allumes(avant, apres);
+      if (neufs.length && b.confirme !== true) return { refus: refus(400, 'confirmation', 'Confirme pour allumer cette automatisation — rien n\'a changé.', { allumes: neufs }) };
+      // (9 déc., E8) Allumé : l'heure de l'allumage est posée ICI (seules les annonces Vinted mises en ligne après comptent)
+      // et la photographie des annonces déjà là est refaite au prochain passage. Ce qui a déjà été tenté reste noté.
+      const allumeVinted = neufs.includes('vinted');
+      if (allumeVinted) apres.vinted = { ...apres.vinted, depuis: Date.now() };
+      // (22 déc. soir) LES COMPTES SOURCES. Allumer un compte = SA confirmation ; son heure est posée ICI (seules ses annonces
+      // mises en ligne après sont « nouvelles ») et il est re-photographié au prochain passage. Un compte Vinted ne publie que
+      // vers UN compte eBay : allumé ici, il est éteint sur ses autres comptes eBay (même écriture).
+      // `b.stock` (un uid) : « Mettre aussi ses articles déjà en ligne » — SA confirmation, sur un compte ALLUMÉ seulement.
+      const srcNeufs = sourcesAllumees(avant, apres);
+      if (srcNeufs.length && b.confirme !== true) return { refus: refus(400, 'confirmation', 'Confirme pour mettre les articles de ce compte sur eBay — rien n\'a changé.', { sources: srcNeufs }) };
+      const stockUid = b.stock != null ? String(b.stock) : '';
+      if (stockUid && (!/^\d{1,15}$/.test(stockUid) || !apres.vinted.sources[stockUid])) return { refus: refus(400, 'stock', 'Allume d\'abord ce compte — rien n\'a changé.') };
+      if (stockUid && b.confirme !== true) return { refus: refus(400, 'confirmation', 'Confirme pour mettre aussi les articles déjà en ligne — rien n\'a été envoyé.') };
+      const sd = { ...apres.vinted.sourcesDepuis }; for (const u of srcNeufs) sd[u] = tN;
+      const st = { ...apres.vinted.stock }; for (const u of Object.keys(st)) if (!apres.vinted.sources[u]) delete st[u];
+      if (stockUid) st[stockUid] = tN;
+      apres.vinted = { ...apres.vinted, sourcesDepuis: sd, stock: st };
+      if (Object.keys(apres.vinted.sources).length && !apres.vinted.actif) { apres.vinted.actif = true; if (!apres.vinted.depuis) apres.vinted.depuis = tN; }
+      if (!Object.keys(apres.vinted.sources).length && avant.vinted && Object.keys((avant.vinted.sources) || {}).length) apres.vinted.actif = false;
+      return { avant, apres, neufs, allumeVinted, srcNeufs, stockUid };
+    };
+    const avant0 = e.comptes[ref] ? e.comptes[ref].reglages : reglagesCompte(null);
+    const k0 = calculer(avant0);
+    if (k0.refus) return k0.refus;
+    let k = k0, refusTardif = null;
     const w = await d.modifierDonnee(ID_AUTO, ctx.owner, (doc) => {
+      refusTardif = null;   // chaque essai du compare-et-échange juge SA relecture
       const x = surCompte(ref, (c, j) => {
+        const kr = calculer(reglagesCompte(c.reglages));   // relu : le réglage d'un autre geste arrivé entre-temps est gardé
+        if (kr.refus) { refusTardif = kr.refus; return false; }
+        k = kr;
+        const { avant, apres, neufs, allumeVinted, srcNeufs, stockUid } = kr;
         c.reglages = apres;
         if (allumeVinted) c.vve = { ...vveNormal(c.vve), base: null };
         else if (srcNeufs.length) { const v = vveNormal(c.vve); if (v.base) c.vve = { ...v, base: { ...v.base, uids: v.base.uids.filter((u) => !srcNeufs.includes(u)) } }; }
         j({ at: tN, moteur: 'reglage', etat: 'fait', allumes: neufs, eteints: allumes(apres, avant), ...(srcNeufs.length ? { sources: srcNeufs } : {}), ...(stockUid ? { stock: stockUid } : {}) });
       })(doc);
-      if (!x || !srcNeufs.length) return x;
+      if (!x || !k.srcNeufs.length) return x;
+      const srcNeufs = k.srcNeufs;
       for (const [r2, c2] of Object.entries(x.comptes || {})) {
         if (r2 === ref || !c2 || !c2.reglages) continue;
         const r = reglagesCompte(c2.reglages), so = { ...r.vinted.sources };
@@ -931,8 +945,9 @@ export function creerAutomatismesEbay(d) {
       }
       return x;
     });
+    if (refusTardif) return refusTardif;
     if (w !== true) return refus(503, 'note', 'Je n\'ai pas pu ranger ce réglage — rien n\'a changé. Réessaie dans un moment.');
-    return { status: 200, body: { ok: true, reglages: apres, allumes: neufs } };
+    return { status: 200, body: { ok: true, reglages: k.apres, allumes: k.neufs } };
   }
 
   // LANCER MAINTENANT : le même passage que l'heure, sur SON clic, pour CE compte.

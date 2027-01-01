@@ -110,6 +110,60 @@ async function verifier({ R: REG, sources, fond, textes }) {
   }
   dit(!plEcarts.length, 'A5 le plancher dit par l’écran = `plancherBaisse` du vrai background.js (2 000 fiches)', plEcarts.slice(0, 3));
 
+  // ── A6–A9 (29 déc., revue automatisations n° 0, 3, 5, 7, 8, 28) LES ENTRÉES DU MOTEUR : SA règle générale sur le prix de référence
+  //    (`sansDe(m, refs.de(cle, prixC))` de regleBaisseTick), les annonces sans fiche, les baisses rangées, « vendue ailleurs ».
+  {
+    const ecartsR = []; let prevR = 0, sansFicheBaisse = 0;
+    for (let tour = 0; tour < 30; tour++) {
+      const uid = String(200000 + tour);
+      const regle = { pct: [5, 10, 15][tour % 3], jours: [7, 14, 30][tour % 3] };
+      const regleG = X() < 0.8 ? { v: 1, pct: 50 + Math.floor(X() * 50) } : null;
+      const items = [], fiches = {}, refs = {};
+      for (let i = 0; i < 80; i++) {
+        const id = String(5000000 + tour * 1000 + i);
+        const prix = Math.round((2 + X() * 300) * 100) / 100;
+        items.push({ id, price: { amount: prix, currency_code: 'EUR' }, created_at_ts: Math.floor((T0 - X() * 60 * 864e5) / 1000) });
+        if (X() < 0.3) refs['vinted:' + id] = Math.round(prix * 100 * (1 + X()));
+        const t = X();
+        if (t < 0.25) continue;   // sans fiche : SA règle générale vaut (27 déc.)
+        fiches[id] = t < 0.45 ? { numero: 'R' + i, min: (prix * (0.3 + X())).toFixed(2) } : { numero: 'R' + i };
+      }
+      const lignes = REG.baissesPrevues({ items, fiches, cmds: [], regle, uid, maintenant: T0, regleGenerale: regleG, prixRefs: refs });
+      for (const it of items) {
+        const l = lignes.find((y) => y.id === it.id); const fiche = fiches[it.id] || {};
+        const prixC = ctx.centimesPoses(it.price.amount);
+        const pl = ctx.plancherBaisse(fiche, ctx.sansDe({ vrm_regle_prix: regleG }, ctx.prixReferenceDe(refs, 'vinted:' + it.id, prixC)));
+        const vrai = ctx.baisseDue({ prixC, depuis: ctx.miseEnLigneMs(it), regle, plancher: pl, maintenant: T0 });
+        // Trop tôt pour le moteur : l'app montre ce qu'il fera PLUS TARD (baisse à venir, ou au plancher alors) — « pas maintenant » pour les deux.
+        const app = !l ? { absente: true } : l.due ? { vouluC: l.vouluC } : vrai.non === 'trop-tot' ? { non: 'trop-tot' } : l.non ? { non: l.non } : { non: 'trop-tot' };
+        const attendu = vrai.vouluC != null ? { vouluC: vrai.vouluC } : { non: vrai.non };
+        if (JSON.stringify(app) !== JSON.stringify(attendu)) ecartsR.push({ id: it.id, app, attendu });
+        if (l && Number.isInteger(l.vouluC)) { prevR++; if (!fiches[it.id]) sansFicheBaisse++; }
+      }
+    }
+    dit(!ecartsR.length && prevR > 200 && sansFicheBaisse > 10, `A6 SA règle générale posée, sans prix mini (et sans fiche) : l’aperçu = le vrai moteur (plancher sur le prix de référence) — ${prevR} baisses prévues dont ${sansFicheBaisse} sans fiche`, ecartsR.slice(0, 3));
+    // Une règle générale, aucun prix mini : « des baisses prévues », jamais « aucune » (le scénario de la revue).
+    const items1 = Array.from({ length: 40 }, (_, i) => ({ id: String(6000000 + i), price: { amount: 100, currency_code: 'EUR' }, created_at_ts: Math.floor((T0 - 20 * 864e5) / 1000) }));
+    const r1 = REG.resumeBaisse(REG.baissesPrevues({ items: items1, fiches: {}, cmds: [], regle: { pct: 10, jours: 14 }, uid: '1', maintenant: T0, regleGenerale: { v: 1, pct: 80 }, prixRefs: null }));
+    dit(r1.prevues === 40 && r1.maintenant === 40 && r1.sansPlancher === 0 && r1.sousPlancher === 0, 'A7 règle générale 80 %, aucun prix mini, 40 annonces de 20 j : 40 baisses dès aujourd’hui (pas « aucune », pas « sans plancher »)', r1);
+    const rien = REG.resumeBaisse(REG.baissesPrevues({ items: items1, fiches: {}, cmds: [], regle: { pct: 10, jours: 14 }, uid: '1', maintenant: T0, regleGenerale: null, prixRefs: null }));
+    dit(rien.prevues === 0 && rien.sansPlancher === 40, 'A7 ni règle générale ni prix mini : aucune baisse, 40 « sans plancher »', rien);
+    // Les baisses rangées et « vendue ailleurs » (le moteur : `cmdPrixBloque`, `derniereBaissePrix`, `idsVenduesAilleurs`).
+    const it8 = [{ id: '7000001', price: { amount: 100, currency_code: 'EUR' }, created_at_ts: Math.floor((T0 - 40 * 864e5) / 1000) }, { id: '7000002', price: { amount: 100, currency_code: 'EUR' }, created_at_ts: Math.floor((T0 - 40 * 864e5) / 1000) }, { id: '7000003', price: { amount: 100, currency_code: 'EUR' }, created_at_ts: Math.floor((T0 - 40 * 864e5) / 1000) }];
+    const cm8 = [{ cle: 'vinted:7000001', etat: 'attente', demandeLe: String(T0 - 3600000) }, { cle: 'vinted:7000002', etat: 'fait', demandeLe: String(T0 - 2 * 864e5) }];
+    const l8 = REG.baissesPrevues({ items: it8, fiches: {}, cmds: cm8, regle: { pct: 10, jours: 14 }, uid: '1', maintenant: T0, regleGenerale: { v: 1, pct: 50 }, venduesAilleurs: new Set(['7000003']) });
+    const by = (id) => l8.find((x) => x.id === id) || {};
+    dit(by('7000001').non === 'attente' && by('7000002').due === false && Number.isInteger(by('7000002').vouluC) && by('7000003').non === 'vendue-ailleurs',
+      'A8 une baisse en attente bloque, une baisse faite il y a 2 j relance le délai, une annonce vendue ailleurs n’est jamais prévue', l8);
+    // L'effet en chiffres et l'aperçu des offres : le plancher du moteur (règle générale), « Vendu ailleurs » sans liste complète ⇒ pas su.
+    const st = { vinted_annonce_numeros: { 8000001: { numero: '1', price: 50 }, 8000002: { numero: '2', price: 40 } }, vrm_regle_prix: { v: 1, pct: 70 }, vinted_masquer_ailleurs: { v: 1, at: T0, items: [{ id: '1', uid: '1' }] } };
+    const ld = (k, d) => (k in st ? st[k] : d);
+    const efB = REG.effetAutomatisme(REG.automatisme('baisse'), { load: ld });
+    const ofA = REG.apercuOffres(st.vinted_annonce_numeros, { regle: st.vrm_regle_prix, refs: null });
+    const efM = REG.effetAutomatisme(REG.automatisme('masquer'), { load: ld });
+    dit(efB && efB.n === 2 && ofA.acceptent === 2 && ofA.sans === 0 && efM && efM.pasSu === true, 'A9 règle générale posée : 2 articles avec plancher, 2 accepteraient une offre ; une liste « vendu ailleurs » pas complète ⇒ « pas su »', { efB, ofA, efM });
+  }
+
   // ── B. Allumer = SA confirmation, par la règle d'écriture ──────────────────────────────────────────────────
   const uids = ['111', '222'];
   const comptes = uids.map((u) => ({ vinted_user_id: u }));
@@ -321,9 +375,12 @@ async function partieTrace(racine) {
   dit(!/transition|animation|@keyframes|animate\(|requestAnimationFrame/i.test(ecran), 'J1 aucune animation sur l’écran');
   const enDur = (ecran.replace(/=>|>=|\s>\s/g, ' ').match(/>\s*[A-Za-zÀ-ÿ][^<>{}]{2,}</g) || []).filter((x) => !/^>\s*$/.test(x));
   dit(!enDur.length, 'J2 aucun texte visible en dur (tout passe par tr())', enDur);
-  dit(/import\('\.\.\/ecrans\/Reglages\.jsx'\)[\s\S]*JournalVrm/.test(ecran) && /<JournalVrm auto=\{ouvert\}/.test(ecran), 'J3 le journal filtré est LE journal (`JournalVrm` de Réglages), pas un second');
+  dit(/import\('\.\.\/ecrans\/Reglages\.jsx'\)[\s\S]*JournalVrm/.test(ecran) && /<JournalVrm auto=\{ouvert\.cle\}/.test(ecran), 'J3 le journal filtré est LE journal (`JournalVrm` de Réglages), pas un second');
   const reglages = fs.readFileSync(path.join(RACINE_T, 'src/ecrans/Reglages.jsx'), 'utf8');
-  dit(/export function JournalVrm\(\{ auto = null \}/.test(reglages) && /filtrerJournal\(tousEv, \{ compte, type, auto \}\)/.test(reglages), 'J4 `JournalVrm` filtre sur la clé de l’automatisme');
+  dit(/export function JournalVrm\(\{ auto = null[,}]/.test(reglages) && /filtrerJournal\(tousEv, \{ compte, type, auto \}\)/.test(reglages), 'J4 `JournalVrm` filtre sur la clé de l’automatisme');
+  // (29 déc., revue n° 10) Ouvert depuis « Aujourd'hui : N » : la période du jour et les gestes FAITS seulement (la règle de resumeDuJour).
+  dit(/<ResumeJour jour=\{jour\} ouvrir=\{\(k\) => setOuvert\(\{ cle: k, jour: true \}\)\}/.test(ecran) && /periode=\{ouvert\.jour \? 'jour' : 'semaine'\} faitSeul=\{ouvert\.jour === true\}/.test(ecran)
+    && /\.filter\(\(e\) => !faitSeul \|\| \(e && e\.resultat === 'ok' && e\.type !== 'auto_arret'\)\)/.test(reglages), 'J5 « Aujourd’hui : N » ouvre le journal DU JOUR, gestes faits seulement (la liste = le chiffre)');
 
 
   // ── X. la fusion (17 déc.) : la trace de chaque automatisme de l'écran, par UNE clé de la liste fermée ──
@@ -364,7 +421,13 @@ async function partieTrace(racine) {
     const src = fs.readFileSync(fichier, 'utf8');
     const mutations = [
       { nom: 'la baisse prévue sans le plancher', de: 'out.push({ id, num, prixC, vouluC: due.vouluC,', vers: 'out.push({ id, num, prixC, vouluC: Math.floor(prixC * (100 - regle.pct) / 100 / 100) * 100,', attend: /^A[12]/ },
-      { nom: 'le plancher pris sans le prix d’achat', de: 'const plancher = plancherBaisse(fiche, achatParNum);', vers: 'const plancher = plancherBaisse(fiche, null);', attend: /^A1/ },
+      { nom: 'le plancher pris sans le prix d’achat', de: 'const plancher = plancherBaisse(fiche, avecRegle ?', vers: 'const plancher = plancherBaisse(fiche, false ?', attend: /^A[67]/ },
+      { nom: '(29 déc.) le plancher pris sur la table des achats (avant la revue)', de: '{ prixC: prixReferenceDe(refs, cle, prixC), regle: regleGenerale || null } : achatParNum', vers: 'achatParNum : achatParNum', attend: /^A[67]/ },
+      { nom: '(29 déc.) une annonce sans fiche jamais baissée (avant la revue)', de: "if ((!fiche0 || typeof fiche0 !== 'object') && !avecRegle)", vers: "if ((!fiche0 || typeof fiche0 !== 'object'))", attend: /^A[67]/ },
+      { nom: '(29 déc.) vendue ailleurs oubliée', de: "if (vendues && vendues.has(id))", vers: "if (false)", attend: /^A8/ },
+      { nom: '(29 déc.) baisses rangées ignorées', de: "const lies = cs.filter((c) => c && c.cle === cle);", vers: "const lies = [];", attend: /^A8/ },
+      { nom: '(29 déc.) effet sans la règle générale', de: "return plancherBaisse(f, { prixC: prixReferenceDe(", vers: "return plancherBaisse(f, null) && ({ prixC: prixReferenceDe(", attend: /^A9/ },
+      { nom: '(29 déc.) « vendu ailleurs » sans couverture', de: "const manque = (l) => (couverte(l) ?", vers: "const manque = (l) => (true ?", attend: /^A9/ },
       { nom: 'la confirmation sautée', de: 'const r = reglageAutoNormalise(d.cle, dem, actuelle, confirme === true, maintenant);', vers: 'const r = reglageAutoNormalise(d.cle, dem, actuelle, true, maintenant);', attend: /^B1/ },
       { nom: 'une écriture partielle sur refus', de: "    if (!r.ok) return r.code || 'refus';", vers: "    if (!r.ok) { save(d.cle, actuelle); return r.code || 'refus'; }", attend: /^B2/ },
       { nom: 'les offres allumées par défaut', de: "const v = lireSur(load, a.reglage, a.reglage === 'vinted_offres_auto' ? false : null);", vers: "const v = lireSur(load, a.reglage, a.reglage === 'vinted_offres_auto' ? true : null);", attend: /^C1/ },

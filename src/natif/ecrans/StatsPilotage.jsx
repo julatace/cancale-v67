@@ -14,6 +14,7 @@ import { Choix } from './StatsBatons.jsx';
 import { useLarge } from './StatsGraphes.jsx';
 import { Colonnes, Colonne, Carte, Faits, Fait, Rangee, Courbe, Pourquoi } from '../index.js';
 import { FENETRES, SEGMENTS_STATS } from '../../aujourdhui/pilotage.js';
+import { ongletVentesSite } from '../../navigationTache.js';   // (29 déc., coutures) une rangée d'un site ouvre les ventes de CE site
 import { ilYaCourt } from './Aujourdhui.jsx';
 import StatsTransporteurs from './StatsTransporteurs.jsx';
 import StatsVendsMieux from './StatsVendsMieux.jsx';
@@ -38,7 +39,9 @@ export default function StatsPilotage({ venduLignes = undefined, apercu = undefi
   const raison = (k, x = '') => (lecture(k) ? tr('v2.jour.lecture') : (etats[k] === 'passu' ? tr(PAS_SU[k] || 'v2.jour.pasSu') : x));
   const sur = tr('v2.ps.fenetre.' + f);
   const C = M ? M.chiffres : null;
-  const ouvrirVentes = onNav ? () => onNav('cat_ventes') : null;
+  const ouvrirVentes = onNav ? () => onNav('ventes') : null;
+  // (29 déc., coutures) Une rangée « eBay · 1 200 € » ou « compte X » ouvre les ventes de SON site (avant : toutes, et avant encore Vinted).
+  const ventesDe = (site) => (onNav ? () => onNav(ongletVentesSite(site)) : null);
 
   // ── PILOTAGE ──
   const G = M && M.gestes, T = M && M.temps, Se = M && M.serie, Fv = M && M.favoris, D = M && M.dernier, FvR = M ? M.favorisVentes : undefined;
@@ -102,17 +105,19 @@ export default function StatsPilotage({ venduLignes = undefined, apercu = undefi
           <Rangee icone={<Icon name="heart" size={22}/>} titre={tr('v2.ps.favoris.envoyes')} valeur={env == null ? '—' : nombre(env)} valeurForte
             sousTitre={env == null ? raison('journal') : tr('v2.ps.favoris.offre', { n: nombre(off || 0) })} attrs={{ 'data-ps-fav-envoyes': env == null ? '' : String(env), 'data-ps-fav-source': T0 ? 'relus' : Fv ? 'journal' : '' }}/>
           <Rangee icone={<Icon name="target" size={22}/>} titre={tr('v2.ps.favoris.taux')} valeur={FvR && FvR.tauxVente != null ? (FvR.attribuees && FvR.attribuees.auMoins ? tr('v2.ps.favoris.auMoins', { v: FvR.tauxVente + ' %' }) : FvR.tauxVente + ' %') : '—'} valeurForte
-            sousTitre={FvR && FvR.tauxVente != null ? tr('v2.ps.favoris.tauxRegle', { j: FvR.attribuees ? FvR.attribuees.fenetreJours : 14 }) : FvR && FvR.repartition ? (FvR.total && FvR.total.contactes ? tr('v2.ps.favoris.tauxRegle', { j: FvR.attribuees ? FvR.attribuees.fenetreJours : 14 }) : tr('v2.ps.favoris.aucun')) : raison('ventes', tr('v2.ps.favoris.pasRelie'))} attrs={{ 'data-ps-fav-taux': FvR && FvR.tauxVente != null ? String(FvR.tauxVente) : '' }}/>
+            sousTitre={FvR && FvR.tauxVente != null ? tr('v2.ps.favoris.tauxRegle', { j: FvR.attribuees ? FvR.attribuees.fenetreJours : 14 }) + (FvR.anterieures ? ' · ' + tr('v2.ps.favoris.anterieures', { n: nombre(FvR.anterieures) }) : '') : FvR && FvR.repartition ? (FvR.total && FvR.total.contactes ? tr('v2.ps.favoris.tauxRegle', { j: FvR.attribuees ? FvR.attribuees.fenetreJours : 14 }) : tr('v2.ps.favoris.aucun')) : raison('ventes', tr('v2.ps.favoris.pasRelie'))} attrs={{ 'data-ps-fav-taux': FvR && FvR.tauxVente != null ? String(FvR.tauxVente) : '' }}/>
           </>; })()}
           {/* (21 nov., ext. 5.420) Le taux de réponse (« à capter » jusqu'ici) et les ventes obtenues : la règle unique
               src/favorisVentes.js, sur les lignes publiées par l'extension. Moins de 3 cas ⇒ « — » ; « pas su » ⇒ « — » et la raison. */}
           <Rangee icone={<Icon name="chat" size={22}/>} titre={tr('v2.ps.favoris.reponse')} valeur={FvR && FvR.tauxReponse != null ? FvR.tauxReponse + ' %' : '—'} valeurForte
             sousTitre={FvR === undefined ? '—' : !FvR ? tr('v2.ps.favoris.reponsePasSu') : FvR.total.relues ? tr('v2.ps.favoris.reponseSous', { r: nombre(FvR.total.reponses), l: nombre(FvR.total.relues) }) + (FvR.total.auto ? ' · ' + tr('v2.ps.favoris.auto', { n: nombre(FvR.total.auto) }) : '') : tr('v2.ps.favoris.reponsePasRelu')}
             attrs={{ 'data-ps-fav-reponse': FvR && FvR.tauxReponse != null ? String(FvR.tauxReponse) : '', 'data-ps-fav-reponses': FvR ? String(FvR.total.reponses) : '', 'data-ps-fav-relues': FvR ? String(FvR.total.relues) : '' }}/>
-          <Rangee icone={<Icon name="check" size={22}/>} titre={tr('v2.ps.favoris.offres')} valeur={FvR ? nombre(FvR.total.offresAcceptees) : '—'} valeurForte sousTitre={tr('v2.ps.favoris.offresSous')} attrs={{ 'data-ps-fav-offres': FvR ? String(FvR.total.offresAcceptees) : '' }}/>
+          <Rangee icone={<Icon name="check" size={22}/>} titre={tr('v2.ps.favoris.offres')} valeur={FvR ? ((FvR.total.offresRelues || 0) < FvR.total.offres ? tr('v2.ps.favoris.auMoins', { v: nombre(FvR.total.offresAcceptees) }) : nombre(FvR.total.offresAcceptees)) : '—'} valeurForte
+            sousTitre={FvR && (FvR.total.offresRelues || 0) < FvR.total.offres ? tr('v2.ps.favoris.offresCouverture', { r: nombre(FvR.total.offresRelues || 0), o: nombre(FvR.total.offres) }) : tr('v2.ps.favoris.offresSous')}
+            attrs={{ 'data-ps-fav-offres': FvR ? String(FvR.total.offresAcceptees) : '', 'data-ps-fav-offres-au-moins': FvR && (FvR.total.offresRelues || 0) < FvR.total.offres ? '1' : '' }}/>
           <Rangee icone={<Icon name="bag" size={22}/>} titre={tr('v2.ps.favoris.obtenues')} valeur={FvR && FvR.repartition ? (FvR.attribuees.auMoins ? tr('v2.ps.favoris.auMoins', { v: nombre(FvR.attribuees.n) }) : nombre(FvR.attribuees.n)) : '—'} valeurForte lignes={2}
-            sousTitre={!(FvR && FvR.repartition) ? (FvR ? raison('ventes', tr('v2.ps.favoris.pasRelie')) : '—') : tr('v2.ps.favoris.obtenuesSous', { a: nombre(FvR.repartition.message_seul), b: nombre(FvR.repartition.message_offre), c: nombre(FvR.repartition.offre_acheteur), d: nombre(FvR.repartition.sans_contact) }) + (FvR.aVerifier ? ' ' + tr('v2.ps.favoris.aVerifier', { n: nombre(FvR.aVerifier) }) : '') + (FvR.incertaines ? ' ' + tr('v2.ps.favoris.incertaines', { n: nombre(FvR.incertaines) }) : '')}
-            attrs={{ 'data-ps-fav-obtenues': FvR && FvR.repartition ? String(FvR.attribuees.n) : '', 'data-ps-fav-a-verifier': FvR && FvR.repartition ? String(FvR.aVerifier || 0) : '', 'data-ps-fav-au-moins': FvR && FvR.attribuees && FvR.attribuees.auMoins ? '1' : '', 'data-ps-fav-repartition': FvR && FvR.repartition ? ['message_seul', 'message_offre', 'offre_acheteur', 'sans_contact'].map((k) => FvR.repartition[k]).join(',') : '' }}/>
+            sousTitre={!(FvR && FvR.repartition) ? (FvR ? raison('ventes', tr('v2.ps.favoris.pasRelie')) : '—') : tr('v2.ps.favoris.obtenuesSous', { a: nombre(FvR.repartition.message_seul), b: nombre(FvR.repartition.message_offre), c: nombre(FvR.repartition.offre_acheteur), d: nombre(FvR.repartition.sans_contact) }) + (FvR.aVerifier ? ' ' + tr('v2.ps.favoris.aVerifier', { n: nombre(FvR.aVerifier) }) : '') + (FvR.incertaines ? ' ' + tr('v2.ps.favoris.incertaines', { n: nombre(FvR.incertaines) }) : '') + (FvR.nonJugees ? ' ' + tr('v2.ps.favoris.nonJugees', { n: nombre(FvR.nonJugees) }) : '')}
+            attrs={{ 'data-ps-fav-obtenues': FvR && FvR.repartition ? String(FvR.attribuees.n) : '', 'data-ps-fav-a-verifier': FvR && FvR.repartition ? String(FvR.aVerifier || 0) : '', 'data-ps-fav-non-jugees': FvR && FvR.repartition ? String(FvR.nonJugees || 0) : '', 'data-ps-fav-au-moins': FvR && FvR.attribuees && FvR.attribuees.auMoins ? '1' : '', 'data-ps-fav-repartition': FvR && FvR.repartition ? ['message_seul', 'message_offre', 'offre_acheteur', 'sans_contact'].map((k) => FvR.repartition[k]).join(',') : '' }}/>
           {(() => { const At = FvR && FvR.attribuees && FvR.attribuees.n ? FvR.attribuees : null; return <>
           <Rangee icone={<Icon name="chart" size={22}/>} titre={tr('v2.ps.favoris.ca')} valeur={!At || At.ca == null ? '—' : (At.caPartiel ? tr('v2.ps.favoris.auMoins', { v: montant(At.ca) }) : montant(At.ca))} valeurForte
             sousTitre={!At || At.benefice == null ? '—' : At.beneficePartiel ? tr('v2.ps.favoris.beneficeAuMoins', { b: montant(At.benefice), k: nombre(At.beneficeN), n: nombre(At.n) }) : tr('v2.ps.favoris.benefice', { b: montant(At.benefice) })}
@@ -134,7 +139,7 @@ export default function StatsPilotage({ venduLignes = undefined, apercu = undefi
         <Carte titre={tr('v2.comptes.titre')} sousTitre={sur} attrs={{ 'data-ps-bloc': 'comptes', 'data-ps-comptes': M && M.comptes ? M.comptes.map((x) => x.cle + ':' + cents(x.v) + ':' + (x.n == null ? '' : x.n)).join(',') : '' }}>
           {M && M.comptes && M.comptes.length ? M.comptes.slice(0, 6).map((x) => (
             <Rangee key={x.cle} titre={x.nom} sousTitre={[x.site !== x.nom ? x.site : '', x.n != null ? tr('v2.comptes.ventes', { n: x.n }) : ''].filter(Boolean).join(' · ')}
-              valeur={x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)} valeurForte onClick={ouvrirVentes}/>
+              valeur={x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)} valeurForte onClick={ventesDe(x.site)} attrs={{ 'data-ps-compte-vers': ongletVentesSite(x.site) }}/>
           )) : <Rangee titre={M && M.comptes ? tr('v2.comptes.vide') : raison('ventes')}/>}
         </Carte>
       </Colonne>
@@ -187,7 +192,7 @@ export default function StatsPilotage({ venduLignes = undefined, apercu = undefi
       <Colonne pleine>
         <Carte titre={tr('v2.ps.sites.titre')} sousTitre={sur} attrs={{ 'data-ps-bloc': 'sites', 'data-ps-sites': M && M.plateformes ? M.plateformes.map((x) => x.cle + ':' + cents(x.v) + ':' + (x.n == null ? '' : x.n)).join(',') : '' }}>
           {M && M.plateformes && M.plateformes.length ? M.plateformes.map((x) => (
-            <Rangee key={x.cle} titre={x.nom} sousTitre={x.n != null ? tr('v2.comptes.ventes', { n: x.n }) : ''} valeur={x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)} valeurForte onClick={ouvrirVentes}/>
+            <Rangee key={x.cle} titre={x.nom} sousTitre={x.n != null ? tr('v2.comptes.ventes', { n: x.n }) : ''} valeur={x.v == null ? '—' : (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v)} valeurForte onClick={ventesDe(x.cle)} attrs={{ 'data-ps-site-vers': ongletVentesSite(x.cle) }}/>
           )) : <Rangee titre={M && M.plateformes ? tr('v2.comptes.vide') : raison('ventes')}/>}
         </Carte>
       </Colonne>

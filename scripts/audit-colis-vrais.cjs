@@ -112,7 +112,7 @@ const mod = (f) => import(pathToFileURL(path.join(RACINE, f)).href);
     dit(etapeFraiche(route, { achatMs: T - 3 * J, douteux: true, maintenant: T }).aVerifier === true, '3 colis fini au même point ⇒ « à vérifier »');
     dit(etapeFraiche(route, { maintenant: T }) === route, '3 date pas lue ⇒ rien ne change');
     for (const st of [{ step: 4 }, { step: 3 }, { step: 0 }, { step: 1, retour: true }, { step: 1, litige: true }]) dit(etapeFraiche(st, { achatMs: T - 90 * J, douteux: true, maintenant: T }) === st, '3 inchangé : ' + JSON.stringify(st));
-    dit((lire('src/ecrans/Comptabilite.jsx').match(/etapeFraiche\(achatStage\(o, tk\), fraicheurDe\(o\)\)/g) || []).length === 3, '3 les listes d’Achats la lisent');
+    dit((lire('src/ecrans/Comptabilite.jsx').match(/etapeFraiche\(achatStage\(o, tk\), fraicheurDe\(o\)\)/g) || []).length === 1 && (lire('src/ecrans/Comptabilite.jsx').match(/[=(] ?etapeAchatListe\(o\)/g) || []).length === 4, '3 les listes d’Achats la lisent (31 déc. : par UNE fonction, `etapeAchatListe` ; les tuiles de Statistiques aussi)');
   });
 
   console.log('— 4 · « Tous »');

@@ -10,7 +10,8 @@
 // CE QUI PART : toutes ses lignes `app_data` (ventes, achats, annonces captées,
 // e-mails rangés, réglages, factures Pro…), ses comptes de revente (identifiant,
 // pseudo, site), son abonnement, son parrainage (son code, des NOMBRES), les
-// signalements qu'il a envoyés, ses adresses prouvées, son e-mail de connexion.
+// signalements qu'il a envoyés, ses adresses prouvées, son e-mail de connexion ; (29 déc.) l'historique de l'IA, ses N° gardés,
+// le journal et les commandes de l'agent eBay, son profil et ses messages envoyés dans la communauté.
 // CE QUI NE PART PAS, et le fichier LISEZMOI le dit :
 //   · les HTML bruts, transactions brutes, relevés techniques (lourds) : leur RÉSUMÉ
 //     part (id, date, `meta`) ; (22 déc.) les PDF et pièces jointes, eux, partent EN
@@ -38,7 +39,10 @@ export const PIECES = ['harvest_*_label_*', 'email_bord_*', 'email_qpj_*', 'emai
 // Lignes SECRÈTES : rien ne part (ni contenu, ni résumé).
 export const SECRETS = ['ebay_tokens*', 'push_subs', 'vrm_photoroom_cle', 'photoroom_cle', 'vrm_widget_token', 'vrm_sms_token', 'jeton_*', 'vrm_coffre*'];
 // Un champ de jeton, où qu'il soit dans une ligne, est retiré.
-const CLE_SECRETE = /^(access_token|refresh_token|csrf_token|id_token|client_secret|password|mot_de_passe|motDePasse|p256dh|auth|secret|cle_api|api_key|apiKey|token)$/i;
+// ⚠️ (29 déc., revue api-sécurité) `jeton` aussi : les liens publics VIVANTS du vendeur y sont rangés en clair
+// (`vrm_comptable.data.jeton`, `vrm_agenda.data.jeton`, `vrm_aidant.data.liens[].jeton`, `vrm_catalogue_*.data.jeton`,
+// `lien.jeton` d'une facture) : un fichier exporté ne doit jamais pouvoir ouvrir la compta, les colis ou les codes de retrait.
+const CLE_SECRETE = /^(access_token|refresh_token|csrf_token|id_token|client_secret|password|mot_de_passe|motDePasse|p256dh|auth|secret|cle_api|api_key|apiKey|token|jeton)$/i;
 // Les clés secrètes rangées COMME CHAMP (la ligne `main` porte `vrm_widget_token` et
 // `vrm_sms_token` : api/widget.js les y lit) partent aussi — les mêmes noms que `SECRETS`.
 const CLE_SECRETE_LIGNE = /^(ebay_tokens.*|push_subs|vrm_widget_token|vrm_sms_token|jeton_.*|vrm_coffre.*)$/i;
@@ -78,7 +82,9 @@ async function lire(url, service, chemin, fetcher) {
 
 // Une page de l'export. `utilisateur` : { id, email, created_at } LU dans le jeton
 // (jamais un champ envoyé par le navigateur). Rend { code, corps }.
-export async function pageExport({ utilisateur, curseur, url, service, proprio = '', fetcher = fetchAvecDelai, maintenant = Date.now() }) {
+// (30 déc., « Tout télécharger ») `pieces: false` : les PDF et pièces jointes ne partent PAS (leur résumé, oui — `resumes`) ;
+// le fichier unique que l'app assemble (src/toutTelecharger.js) le DIT. Tout le reste est identique.
+export async function pageExport({ utilisateur, curseur, url, service, proprio = '', fetcher = fetchAvecDelai, maintenant = Date.now(), pieces = true }) {
   if (!utilisateur || !UUID.test(String(utilisateur.id || ''))) return { code: 401, corps: { ok: false, erreur: 'session' } };
   if (!service) return { code: 503, corps: { ok: false, erreur: 'pas-su', message: "Export pas prêt sur ce serveur. Réessaie plus tard." } };
   const c = lireCurseur(curseur);
@@ -131,10 +137,10 @@ export async function pageExport({ utilisateur, curseur, url, service, proprio =
     const lignes = await lire(url, service, `app_data?owner=eq.${o}&${ou}${filtreA}&select=id,updated_at,meta&order=id.asc&limit=500`, fetcher);
     if (!lignes) return pasSu;
     if (lignes.length) morceaux.push({ nom: `${dossier}/resumes/${String(c.m + 1).padStart(3, '0')}.json`, texte: JSON.stringify(lignes.filter((l) => !l.owner || l.owner === utilisateur.id).map((l) => ({ id: l.id, modifie: l.updated_at || null, resume: sansSecrets(l.meta || null) })), null, 2) });
-    const suite = lignes.length < 500 ? { p: 'pieces', a: '', m: 0 } : { p: 'resumes', a: lignes[lignes.length - 1].id, m: c.m + 1 };
+    const suite = lignes.length < 500 ? { p: pieces ? 'pieces' : 'compte', a: '', m: 0 } : { p: 'resumes', a: lignes[lignes.length - 1].id, m: c.m + 1 };
     return { code: 200, corps: { ok: true, morceaux, suite: enc(suite), fini: false, etape: 'resumes', lues: lignes.length } };
   }
-  if (c.p === 'pieces') {
+  if (c.p === 'pieces' && pieces) {
     // Curseur : `a` = dernière pièce ENTIÈREMENT sortie ; `cur` + `m` = la pièce en cours (ses `m` premiers caractères partis).
     // Une seule ligne lue par appel : une pièce pèse jusqu'à quelques Mo (jamais un lot de `data` lourdes).
     const ou = `or=(${PIECES.map((x) => `id.like.${x}`).join(',')})`;
@@ -176,6 +182,20 @@ export async function pageExport({ utilisateur, curseur, url, service, proprio =
     lire(url, service, `parrainages?parrain=eq.${o}&select=filleul,inscrit`, fetcher),
     lire(url, service, `app_data?owner=eq.${o}&id=eq.vrm_parrainage_montrer&select=montrer:data->>montrer,nom:data->>nom,le:data->>le`, fetcher),
   ]);
+  // (29 déc., revue sécurité v18 — RGPD art. 15/20) Ce que VRM garde EN SON NOM hors de app_data : l'historique de l'IA
+  // (ia_generations, 067), ses N° gardés (numeros_gardes, 068), le journal de l'agent eBay (le texte EXACT de ce qui est
+  // parti en son nom, 014) et les commandes que l'agent a suivies, son profil et les messages qu'IL a envoyés dans la
+  // communauté (018). Chaque lecture porte `owner=eq.<lui>` (ou `de=eq.<lui>`) ; une table absente ⇒ [] (rien à exporter) ;
+  // le coffre de l'agent (ses accès chiffrés) ne part jamais.
+  const [iaGen, numGardes, agentJournal, agentCommandes, commuProfil, commuMessages] = await Promise.all([
+    lire(url, service, `ia_generations?owner=eq.${o}&select=generation,periode,sorte,article,rang,credit,demandes,cree&order=cree.asc&limit=10000`, fetcher),
+    lire(url, service, `numeros_gardes?owner=eq.${o}&select=numeros,garde_le`, fetcher),
+    lire(url, service, `vrm_agent_journal?owner=eq.${o}&select=at,compte,geste,cible,numero,resultat,centimes,texte,ref,source&order=at.asc&limit=20000`, fetcher),
+    lire(url, service, `vrm_agent_commandes?owner=eq.${o}&select=plateforme,compte,commande,etape,rang,branche,numero,voie&limit=20000`, fetcher),
+    lire(url, service, `vrm_communaute_profils?owner=eq.${o}&select=pseudo,ville,pays,lat,lon,cree_le,maj_le`, fetcher),
+    lire(url, service, `vrm_communaute_messages?de=eq.${o}&select=texte,envoye_le,lu_le,masque&order=envoye_le.asc&limit=20000`, fetcher),
+  ]);
+  if ([iaGen, numGardes, agentJournal, agentCommandes, commuProfil, commuMessages].some((x) => x === null)) return pasSu;
   // (27 déc., pf-serveur) L'IBAN posé aujourd'hui vit dans `affiliation_iban` (072, chiffré) : dit masqué, comme à l'écran.
   const iban2 = await lire(url, service, `affiliation_iban?beneficiaire=eq.pr-${o}&select=pays,fin4,maj`, fetcher);
   if (iban2 === null) return pasSu;
@@ -202,6 +222,10 @@ export async function pageExport({ utilisateur, curseur, url, service, proprio =
     },
     adresses_prouvees: preuves.map((p) => ({ adresse: p.adresse || null, le: p.updated_at || null })),
     signalements_envoyes: signalements.map((s) => { const d = sansSecrets(s.data || {}); delete d.de; return { id: s.id, le: s.updated_at || null, ...d }; }),
+    historique_ia: iaGen,
+    numeros_gardes: numGardes[0] || null,
+    agent_ebay: { journal: agentJournal.map((x) => sansSecrets(x)), commandes_suivies: agentCommandes },
+    communaute: { profil: commuProfil[0] || null, messages_envoyes: commuMessages },
   };
   morceaux.push({ nom: `${dossier}/compte.json`, texte: JSON.stringify(compte, null, 2) });
   morceaux.push({ nom: `${dossier}/LISEZMOI.txt`, texte: lisezMoi(maintenant) });
@@ -213,7 +237,8 @@ export function lisezMoi(maintenant = Date.now()) {
   return [
     `Tes données VRM — exportées le ${jour}`,
     '',
-    'compte.json      : ton e-mail de connexion, tes comptes de revente, ton abonnement, ton parrainage (des nombres), tes adresses prouvées, tes signalements.',
+    'compte.json      : ton e-mail de connexion, tes comptes de revente, ton abonnement, ton parrainage (des nombres), tes adresses prouvées, tes signalements,',
+    '                   l’historique de l’IA, tes N° gardés, le journal de l’agent eBay (ce qui est parti en ton nom), ton profil et tes messages de la communauté.',
     'donnees/         : un fichier par ligne de tes données (ventes, achats, annonces, e-mails rangés, réglages, factures…), au format JSON.',
     'resumes/         : le résumé des éléments lourds (bordereaux PDF, pièces jointes, transactions brutes) : identifiant, date, résumé.',
     'pieces/          : les PDF et pièces jointes EN ENTIER (bordereaux, factures, pièces des e-mails), au format JSON (le PDF y est en base64).',

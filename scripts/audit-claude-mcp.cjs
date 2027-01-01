@@ -16,7 +16,7 @@
 //   C9 renouvellement tournant : un ancien jeton rejoué coupe la connexion ; Paramètres → couper ⇒ 401 ;
 //   C10 l'offre : gratuit ⇒ ni ventes ni argent (colis oui) ; 9,99 € Vinted ⇒ rien ; abonnement coupé ⇒ rien ;
 //   C11 une panne ne fuit pas (message générique, pas de pile) ; au plus 12 fonctions dans api/.
-//  Mutations (doivent être ROUGES) : --mutation=signature | empreinte | pkce | zero | offre | args | proprietaire
+//  Mutations (doivent être ROUGES) : --mutation=signature | empreinte | pkce | zero | offre | args | proprietaire | graceSansBorne | sansGrace
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_source-app.cjs').brancher();
@@ -154,7 +154,11 @@ global.fetch = async (url, opts = {}) => {
 // ── Les modules, mutés au besoin (copies voisines, retirées à la fin) ───────
 const MUTATIONS = {
   signature: ['api/_lib/claude-acces.js', "if (s.length !== attendu.length || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(attendu))) return null;", ''],
-  empreinte: ['api/_lib/claude-acces.js', "if (!c || !(Number(c.aExp) > D.maintenant) || !memeEmpreinte(c.aH, empreinte(t))) return { ok: false, status: 401 };", "if (!c) return { ok: false, status: 401 };"],
+  empreinte: ['api/_lib/claude-acces.js', "if (!c || !accesValable(c, empreinte(t), D.maintenant)) return { ok: false, status: 401 };", "if (!c) return { ok: false, status: 401 };"],
+  // (29 déc., revue api-sécurité) le délai de grâce sans borne : un ancien jeton rejoué bien plus tard ne coupe plus.
+  graceSansBorne: ['api/_lib/claude-acces.js', "D.maintenant - Number(ci.prec.le) <= GRACE_RENOUV_MS", "D.maintenant - Number(ci.prec.le) <= 9e15"],
+  // … et sans délai de grâce : deux renouvellements simultanés coupent la connexion.
+  sansGrace: ['api/_lib/claude-acces.js', "if (!courant && !grace) { refus", "if (!courant) { refus"],
   pkce: ['api/_lib/claude-acces.js', "if (!RE_VERIF.test(v) || crypto.createHash('sha256').update(v).digest('base64url') !== k.ch) return err(400, 'invalid_grant', 'vérificateur PKCE faux');", ''],
   zero: ['api/_lib/claude-mcp.js', ": etat === 'partiel' && !(Number(v) > 0) ? null : Number(v));", ': Number(v));'],
   offre: ['api/_lib/claude-mcp.js', 'calculs: plan == null ? null : calculsOuverts(plan),', 'calculs: true,'],
@@ -344,6 +348,15 @@ async function regleApp() {
   const acA2 = rf.corps && rf.corps.access_token;
   dit(rf.code === 200 && acA2 && acA2 !== acA, 'renouvellement ⇒ une nouvelle paire', rf.code);
   { const r = await MCP(acA, { jsonrpc: '2.0', id: 3, method: 'tools/list' }); dit(r.code === 401, 'l’ancien jeton d’accès ne sert plus', r.code); }
+  // (29 déc., revue api-sécurité) Deux outils en parallèle à l'expiration : le même jeton renouvelé deux fois en quelques
+  // secondes (ou une réponse perdue rejouée) ⇒ une paire SŒUR, la connexion survit, les deux jetons d'accès servent.
+  maintenant += 5000;
+  { const r = await C('jeton', { method: 'POST', headers: FORM, body: form({ grant_type: 'refresh_token', refresh_token: rfA, client_id: clientId }) });
+    const acSoeur = r.corps && r.corps.access_token;
+    const m1 = await MCP(acA2, { jsonrpc: '2.0', id: 31, method: 'tools/list' }), m2 = acSoeur ? await MCP(acSoeur, { jsonrpc: '2.0', id: 32, method: 'tools/list' }) : { code: 0 };
+    dit(r.code === 200 && acSoeur && acSoeur !== acA2 && m1.code === 200 && m2.code === 200, 'C9 renouvellement rejoué dans les 60 s ⇒ paire sœur, la connexion survit (les deux jetons d’accès servent)', `${r.code} ${m1.code} ${m2.code}`);
+  }
+  maintenant += 61000;   // au-delà du délai de grâce : le jeton qui a servi, rejoué = un vol
   { const r = await C('jeton', { method: 'POST', headers: FORM, body: form({ grant_type: 'refresh_token', refresh_token: rfA, client_id: clientId }) });
     const r2 = await MCP(acA2, { jsonrpc: '2.0', id: 4, method: 'tools/list' });
     dit(r.code === 400 && r2.code === 401, 'ancien renouvellement rejoué ⇒ refusé ET la connexion coupée', `${r.code} ${r2.code}`); }
@@ -353,7 +366,18 @@ async function regleApp() {
   const ac2 = await C('accord', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer x.sessA.y' }, body: { demande: d2, decision: 'oui' } });
   const code2 = new URL((ac2.corps && ac2.corps.redirection) || 'https://x/').searchParams.get('code');
   const tj2 = await C('jeton', { method: 'POST', headers: FORM, body: form({ grant_type: 'authorization_code', code: code2, client_id: clientId, code_verifier: verif }) });
-  const acA3 = tj2.corps && tj2.corps.access_token;
+  let acA3 = tj2.corps && tj2.corps.access_token;
+  // (29 déc., revue api-sécurité) La sœur se renouvelle normalement, et son nouveau jeton d'accès sert.
+  { const rf2 = tj2.corps && tj2.corps.refresh_token;
+    const n1 = await C('jeton', { method: 'POST', headers: FORM, body: form({ grant_type: 'refresh_token', refresh_token: rf2, client_id: clientId }) });
+    maintenant += 3000;
+    const so = await C('jeton', { method: 'POST', headers: FORM, body: form({ grant_type: 'refresh_token', refresh_token: rf2, client_id: clientId }) });
+    const rS = so.corps && so.corps.refresh_token;
+    const r3 = rS ? await C('jeton', { method: 'POST', headers: FORM, body: form({ grant_type: 'refresh_token', refresh_token: rS, client_id: clientId }) }) : { code: 0 };
+    const acA4 = r3.corps && r3.corps.access_token;
+    const m = acA4 ? await MCP(acA4, { jsonrpc: '2.0', id: 33, method: 'tools/list' }) : { code: 0 };
+    dit(n1.code === 200 && so.code === 200 && r3.code === 200 && m.code === 200, 'C9 le jeton de renouvellement de la sœur se renouvelle normalement, et son jeton d’accès sert', `${n1.code} ${so.code} ${r3.code} ${m.code}`);
+    if (acA4) acA3 = acA4; }
   const liste = await C('connexions', { headers: { authorization: 'Bearer x.sessA.y' } });
   const listeB = await C('connexions', { headers: { authorization: 'Bearer x.sessB.y' } });
   dit(liste.code === 200 && liste.corps.connexions.length === 1 && listeB.corps.connexions.length === 0 && !JSON.stringify(liste.corps).includes(acA3), 'Paramètres : A voit SA connexion (sans jeton), B n’en voit aucune', JSON.stringify(liste.corps).slice(0, 160));

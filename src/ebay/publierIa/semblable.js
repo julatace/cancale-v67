@@ -11,7 +11,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 export const JAMAIS_REPRIS = Object.freeze(['id', 'photos', 'numero', 'pairId', 'itemId', 'programme', 'envoi', 'verif', 'etatBrouillon',
-  'lot', 'lotTitres', 'offreAccepte', 'offreRefuse', 'offreSousMoitie', 'creeLe', 'majLe', 'publieLe', 'url', 'uuid']);
+  'lot', 'lotTitres', 'offreAccepte', 'offreRefuse', 'offreSousMoitie', 'creeLe', 'majLe', 'publieLe', 'url', 'uuid', 'variantesEnvoi']);   // (29 déc.) l'identifiant d'envoi d'une annonce à variantes ne se recopie jamais
 const VARIE = /taille|pointure|size|couleur|color|colour|tour de|longueur|largeur|entrejambe/i;
 
 export function brouillonSemblable(d, { nouvelId = '' } = {}) {

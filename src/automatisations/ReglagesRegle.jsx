@@ -104,7 +104,7 @@ function Messages({ ed, sec, ecrire, exemple }) {
       ))}
       {ed.messages.vars.length && brouillon.length ? (
         <div className="n-acr-vars" role="group" aria-label={tr('acr.vars')}>
-          {ed.messages.vars.map((v) => <button key={v} type="button" className="n-acr-var" onMouseDown={(e) => e.preventDefault()} onClick={() => inserer(v)} data-acr-var={v}>{'{' + v + '}'}</button>)}
+          {ed.messages.vars.map((v) => <Bouton key={v} variante="teinte" taille="compact" onClick={() => inserer(v)} attrs={{ 'data-acr-var': v, onMouseDown: (e) => e.preventDefault() }}>{'{' + v + '}'}</Bouton>)}
         </div>
       ) : null}
       {apercu.trim() ? (
@@ -130,7 +130,7 @@ export default function ReglagesRegle({ a, load, save, uids = [], nomDe = (u) =>
   const [, relu] = React.useState(0);
   if (!ed || !uids.length) return null;
   let bleam = null; try { bleam = load('vinted_bleam', null); } catch (_) { bleam = undefined; }
-  if (bleam === undefined) return <Groupe attrs={{ 'data-acr': 'passu' }}><Rangee titre={tr('ac.refus.lecture')}/></Groupe>;
+  if (bleam === undefined) return <Groupe attrs={{ 'data-acr': 'passu' }}><Rangee titre={tr('ac.reglages.pasLus')} sousTitre={tr('ac.reglages.pasLusSous')} lignes={2}/></Groupe>;
   const B = bleamDe(bleam, uid);
   const sec = B[a.section] || {};
   const ecrire = (quoi, valeur, section = a.section, base = sec) => {
@@ -143,9 +143,15 @@ export default function ReglagesRegle({ a, load, save, uids = [], nomDe = (u) =>
   const contre = ed.contre ? B[ed.contre.section] : null;
   return (
     <div className="n-acr" data-acr={a.cle} data-acr-compte={uid}>
-      {uids.length > 1 ? (
+      {/* (29 déc., revue automatisations n° 17) Le segmenté est fait pour 2 à 3 comptes ; au-delà, des RANGÉES lisibles (le rendu du groupe
+          « Comptes » de la feuille guidée), une coche sur le compte réglé — plus de colonnes coupées par une ellipse. */}
+      {uids.length > 1 && uids.length <= 3 ? (
         <Groupe titre={tr('acr.compte')} nu attrs={{ 'data-acr-bloc': 'compte' }}>
           <Segmente libelle={tr('acr.compte')} valeur={uid} onChange={setUid} options={uids.map((u) => ({ cle: u, libelle: nomDe(u), attrs: { 'data-acr-uid': u } }))}/>
+        </Groupe>
+      ) : uids.length > 3 ? (
+        <Groupe titre={tr('acr.compte')} attrs={{ 'data-acr-bloc': 'compte', 'data-acr-comptes': 'rangees' }}>
+          {uids.map((u) => <Rangee key={u} titre={nomDe(u)} fin={u === uid ? 'coche' : null} selectionnee={u === uid} onClick={() => setUid(u)} attrs={{ 'data-acr-uid': u, 'aria-pressed': u === uid ? 'true' : 'false' }}/>)}
         </Groupe>
       ) : null}
       {ed.delai ? (

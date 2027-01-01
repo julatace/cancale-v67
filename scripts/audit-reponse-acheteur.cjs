@@ -39,6 +39,15 @@ const argSrc = (() => { const i = process.argv.indexOf('--src'); return i > 0 ? 
 const BG = fs.readFileSync(argSrc, 'utf8');
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d ? '  → ' + String(d).slice(0, 500) : '')); } };
+// R1b/R1c (31 déc., poids du démarrage) : le plancher et le rôle lus AU DÉMARRAGE (src/plancherReponse.js, src/roleConv.js) = ceux de la règle.
+{ const lire = (f) => fs.readFileSync(path.join(R, f), 'utf8'), src = lire('src/reponseAcheteur.js');
+  const A = '// <ra-role-regle>', B = '// </ra-role-regle>'; dit(!!bloc(src, A, B) && bloc(src, A, B) === bloc(lire('src/roleConv.js'), A, B), 'R1c src/roleConv.js porte le bloc <ra-role-regle> de la règle, mot pour mot');
+  const nu = (t) => t.replace(/^import [^\n]*\n/gm, '').replace(/^export (?=function|const)/gm, '').replace(/^export \{[^}]*\};?.*$/gm, '');
+  const prix = nu(lire('src/plancherPrix.js')), rp = src.slice(src.indexOf('function raPlancher('), src.indexOf('\n}\n', src.indexOf('function raPlancher(')) + 3), rc = (/^const raC = [^\n]*$/m.exec(src) || [''])[0];
+  const M = new Function(prix + '\n' + rc + '\n' + rp + '\n' + nu(lire('src/plancherReponse.js')) + '\nreturn { raPlancher, plancherDe };')();
+  const faux = []; for (const min of [undefined, '', '0', '35', '35,5', 40, 'x']) for (const regle of [null, {}, { v: 1, pct: 80 }, { v: 1, pct: 20 }, [], 'x']) for (const p of [null, 0, 12.5, 50, '99,90']) {
+    const f = { min }, a = M.plancherDe(f, regle, p), m = Number(String(min == null ? '' : min).replace(',', '.')), b = M.raPlancher(Number.isFinite(m) && m > 0 ? m : null, regle && typeof regle === 'object' && !Array.isArray(regle) ? regle : null, p); if (a !== b) faux.push([min, regle, p, a, b]); }
+  dit(!faux.length, 'R1b `plancherDe` (démarrage) rend exactement `raPlancher` (la règle)', JSON.stringify(faux.slice(0, 4))); }
 const ctx0 = {};
 try {
   vm.runInNewContext([bloc(BG, '// <plancher-prix-regle>', '// </plancher-prix-regle>'), bloc(BG, '// <reponses-rapides-mots>', '// </reponses-rapides-mots>'), bloc(BG, '// <reponses-rapides-regle>', '// </reponses-rapides-regle>'), bloc(BG, '// <lot-relance-regle>', '// </lot-relance-regle>'), bloc(BG, '// <agent-vrm-regle>', '// </agent-vrm-regle>'), bloc(BG, DEB_L, FIN_L), bloc(BG, DEB_G, FIN_G), bloc(BG),

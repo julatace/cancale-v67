@@ -88,12 +88,15 @@ export function annoncesAImporter(o) {
   const cle = typeof x.cle === 'function' ? x.cle : (v) => String(v == null ? '' : v).trim().toUpperCase();
   if (x.paires === undefined || x.enLigne === undefined || x.ventes === undefined || x.ebayLu === undefined || x.brouillons === undefined) return { etat: 'en-cours' };
   if (x.ventes && x.ventes.enCours) return { etat: 'en-cours' };
+  // (29 déc., revue) les prix mini : `undefined` = pas encore lus (nuage pas prêt), `null` = calcul raté — jamais « aucun prix mini ».
+  if (x.planchers === undefined && 'planchers' in x) return { etat: 'en-cours' };
   const pasSu = [];
   if (!Array.isArray(x.paires)) pasSu.push('annonces');
   if (!estSet(x.enLigne)) pasSu.push('vinted');
   if (!x.ventes || !estMap(x.ventes.vendus) || (Array.isArray(x.ventes.pasSu) && x.ventes.pasSu.length)) pasSu.push('ventes');
   if (x.ebayLu !== true || !estMap(x.dejaSurEbay)) pasSu.push('ebay');
   if (!obj(x.brouillons)) pasSu.push('brouillons');
+  if (x.planchers === null) pasSu.push('planchers');
   if (pasSu.length) return { etat: 'pas-su', pasSu };
 
   // Ce qui est déjà en brouillon : par l'IDENTITÉ de l'annonce Vinted (`pairId`) et par N° (un brouillon pas encore parti).

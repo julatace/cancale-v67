@@ -52,7 +52,9 @@ export function rangerPropositions({ tres = [], pistes = [], montrable = () => t
 // ── POURQUOI, en morceaux (l'écran les traduit : clés `la.r.*`) ───────────────
 // Les morceaux de la règle (`morceauxPourquoi`) rendus plus courts, puis ce que la feuille sait en plus :
 // la date d'arrivée LUE (livraison ou retrait), le prix payé sous le prix de vente.
-export function raisonsProposition(p, { prixVente = null, prixAchat = null } = {}) {
+// (29 déc., revue vinted-achats n° 30) genre : 'annonce' ⇒ le prix est celui AFFICHÉ (« payé moins que le prix affiché ») — jamais « vendu »
+// pour un article encore en ligne ; 'vente' (ou absent, comme avant) ⇒ « payé moins que vendu ».
+export function raisonsProposition(p, { prixVente = null, prixAchat = null, genre = 'vente' } = {}) {
   const out = [];
   for (const m of morceauxPourquoi(p)) {
     if (m.cle === 'mots' && m.vars.mots) out.push({ cle: 'modele', vars: { mots: m.vars.mots } });
@@ -63,7 +65,7 @@ export function raisonsProposition(p, { prixVente = null, prixAchat = null } = {
   }
   if (p && p.recu && Number.isFinite(Number(p.recu.ms))) out.push({ cle: p.recu.source === 'clic' ? 'retire' : 'arrive', vars: { ms: Number(p.recu.ms) } });
   const pv = prixNum(prixVente), pa = prixAchat != null ? prixNum(prixAchat) : prixNum(p && p.achat && p.achat.price);
-  if (pv != null && pa != null && pa < pv && !(p && lotDe(p.achat).lot)) out.push({ cle: 'prix', vars: {} });
+  if (pv != null && pa != null && pa < pv && !(p && lotDe(p.achat).lot)) out.push({ cle: genre === 'annonce' ? 'prixAffiche' : 'prix', vars: {} });
   return out;
 }
 

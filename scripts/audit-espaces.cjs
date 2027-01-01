@@ -7,7 +7,7 @@
 //   A4 eBay · Ventes : chaque section allume SON onglet ; Messages · zone favoris ⇒ Vinted · Favoris et offres ;
 //   A5 historique : même espace ⇒ remplacer ; niveau 1 → espace ⇒ empiler ; espace → niveau 1 ⇒ la règle d'avant ;
 //   A6 SA barre : 3 à 5 places, un site prouvé après le choix entre, un site perdu sort, téléphone ≠ ordinateur, « Rétablir » ;
-//   A7 le rond Messages : retiré seulement si un onglet Messages est dans la barre en cours ;
+//   A7 (31 déc., Julien : « enlève le logo avec les messages en haut ») plus de rond Messages en tête ; chaque site porte SON onglet Messages ;
 //   A8 le dernier onglet : celui de SA barre, sinon le premier.
 //   A9 « Admin » dans SA barre : le propriétaire seul (catalogue ET barre rangée).
 //   A10 la colonne de l'ordinateur : SA barre + « Admin » posé par le propriétaire au téléphone (jamais pour un autre compte).
@@ -34,9 +34,10 @@ async function juger(fichier) {
   dit(eq(E.espaceCourant({ tab: 'ventes', sub: 'toutes', sites: ['vinted'] }), { site: 'vinted', onglet: 'ventes' }), 'A2 Toutes les ventes, Vinted seul : l’espace Vinted');
   dit(E.espaceCourant({ tab: 'ventes', sub: 'toutes', sites: ['vinted', 'ebay'] }) === null, 'A2 Toutes les ventes, deux sites : le niveau 1');
   dit(eq(E.barreEspaceDefaut('vinted'), ['annonces', 'ventes', 'achats', 'messages', 'favoris']), 'A3 Vinted : ses cinq onglets');
-  dit(eq(E.barreEspaceDefaut('ebay'), ['annonces', 'commandes', 'messages', 'offres', 'retours']), 'A3 eBay : ses cinq onglets');
+  dit(eq(E.barreEspaceDefaut('ebay'), ['annonces', 'commandes', 'messages', 'offres']), 'A3 eBay : quatre onglets (31 déc. : retours et litiges sous Commandes, plus d’onglet à part)');
   dit(eq(E.espaceCourant({ tab: 'ventes', sub: 'ebay.offres', sites: ['ebay'] }), { site: 'ebay', onglet: 'offres' }), 'A4 eBay · offres ⇒ Offres');
-  dit(eq(E.espaceCourant({ tab: 'ventes', sub: 'ebay.agent', sites: ['ebay'] }), { site: 'ebay', onglet: 'retours' }), 'A4 eBay · à traiter ⇒ Retours et litiges');
+  dit(eq(E.espaceCourant({ tab: 'ventes', sub: 'ebay.agent', sites: ['ebay'] }), { site: 'ebay', onglet: 'commandes' }), 'A4 eBay · à traiter ⇒ Commandes');
+  dit(!(E.sectionsSousOnglet('ebay', 'commandes', [['ventes'], ['tableau'], ['agent'], ['argent']]) || []).some(([k]) => k === 'agent'), 'A4b « À traiter » n’est pas une rubrique de plus sous Commandes');
   dit(eq(E.espaceCourant({ tab: 'messages', sub: 'vinted', zone: 'favoris', sites: ['vinted'] }), { site: 'vinted', onglet: 'favoris' }), 'A4 Messages · favoris ⇒ Vinted · Favoris et offres');
   dit(E.entreeEspace('espace:vinted', 'espace:vinted') === 'remplacer', 'A5 même espace : remplacer');
   dit(E.entreeEspace('n1', 'espace:ebay') === 'empiler', 'A5 niveau 1 → espace : empiler');
@@ -51,10 +52,7 @@ async function juger(fichier) {
   const six = E.poserBarre(null, { appareil: 'tel', barre: 'n1', ids: ['journee', 'vinted', 'ebay', 'garage', 'compta', 'messages'], sites: ['vinted', 'ebay'] });
   dit(E.barreDe(six, { appareil: 'tel', barre: 'n1', sites: ['vinted', 'ebay'] }).ids.length <= E.PLACES_MAX, 'A6 jamais plus de 5 places');
   dit(eq(E.barreDe(E.poserBarre(pose, { appareil: 'tel', barre: 'n1', ids: [] }), { appareil: 'tel', barre: 'n1', sites: ['vinted'] }).ids, E.barreN1Defaut(['vinted'])), 'A6 « Rétablir » : la barre par défaut');
-  E.poserEspacePage({ site: 'vinted', onglet: 'ventes' }, E.barreEspaceDefaut('vinted'));
-  dit(E.ongletMessagesVisible() === true, 'A7 espace Vinted (onglet Messages) : le rond se retire');
-  E.poserEspacePage(null, E.barreN1Defaut(['vinted']));
-  dit(E.ongletMessagesVisible() === false, 'A7 niveau 1 sans Messages : le rond reste');
+  dit(E.SITES_ESPACE.every((s) => E.barreEspaceDefaut(s).includes('messages')), 'A7 chaque site porte l’onglet Messages dans sa barre');
   dit(E.ongletEntree('vinted', ['annonces', 'ventes', 'achats'], 'ventes') === 'ventes', 'A8 le dernier onglet ouvert, s’il est dans la barre');
   dit(E.ongletEntree('vinted', ['annonces', 'ventes', 'achats'], 'favoris') === 'annonces', 'A8 sinon le premier de SA barre');
   // A9 · « Admin » dans SA barre : le PROPRIÉTAIRE seul (décidé par le serveur, posé par la coque) ; un autre compte ne l'a ni dans le
@@ -113,8 +111,9 @@ const MUTATIONS = [
   ['A2 « Toutes » devient un espace', "    if (s.length !== 1) return null;", "    if (s.length < 1) return null;"],
   ['A5 l’espace empile entre ses onglets', "if (zoneApres !== 'n1' && zoneAvant === zoneApres) return 'remplacer';", "if (zoneApres !== 'n1' && zoneAvant === zoneApres) return 'empiler';"],
   ['A6 la barre sans plancher', "  for (const id of defaut) { if (l.length >= PLACES_MIN) break; if (!l.includes(id)) l.push(id); }", ""],
-  ['A7 le rond toujours retiré', "export function ongletMessagesVisible() { return messagesDansBarre(page.ids); }", "export function ongletMessagesVisible() { return true; }"],
-  ['A4 eBay · à traiter mal rangé', "agent: 'retours'", "agent: 'commandes'"],
+  ['A7 eBay sans son onglet Messages', "    O('messages', 'esp.o.messages', 'chat', 'plat_ebay', 'messages'),\n", ''],
+  ['A4 eBay · à traiter mal rangé', "agent: 'commandes'", "agent: 'offres'"],
+  ['A3 l’onglet Retours revient', "    O('offres', 'esp.o.offres', 'sync', 'plat_ebay', 'offres'),\n", "    O('offres', 'esp.o.offres', 'sync', 'plat_ebay', 'offres'),\n    O('retours', 'esp.o.retours', 'undo', 'plat_ebay', 'agent'),\n"],
 ];
 
 (async () => {
@@ -128,7 +127,7 @@ const MUTATIONS = [
     for (const [nom, a, b] of MUTATIONS) {
       if (!src.includes(a)) { console.log('❌ mutation « ' + nom + ' » : texte introuvable'); ko++; continue; }
       const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'audit-espaces-')), 'espaces.js');
-      fs.writeFileSync(f, src.replace(a, b));
+      fs.writeFileSync(f, src.replace(a, b).replace(/from '\.\.\//g, "from 'file://" + path.join(__dirname, '..', 'src') + '/'));   // la copie vit ailleurs : ses imports en absolu
       const rm = await juger(f);
       const rouge = rm.some((x) => !x.c);
       console.log((rouge ? '✅' : '❌') + ' mutation « ' + nom + ' » ⇒ ' + (rouge ? 'rouge' : 'RESTÉE VERTE'));

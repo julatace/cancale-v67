@@ -48,6 +48,7 @@
 // « encaissé » (§5).
 // ─────────────────────────────────────────────────────────────────────────────
 import { motsVendeur } from './profilVendeur.js';
+import { sansFormule } from './celluleCsv.js';
 import { montantAchat } from './prixAchatPropose.js';
 // Le règlement d'un achat Vinted selon SON reçu (le texte du registre, tel qu'il est exporté) ; pas lu ⇒ « Paiement Vinted ».
 const REGLEMENT_VINTED = { porteMonnaie: 'Porte-monnaie Vinted', carte: 'Carte (paiement Vinted)', mixte: 'Porte-monnaie Vinted et carte', get autre() { return dit('t7.reg.autre', 'Autre moyen (paiement Vinted)'); } };
@@ -327,7 +328,7 @@ const cellule = (l, k, tableur) => {
   return String(l[k] == null ? '' : l[k]);
 };
 export function csvRegistre(R, { entreprise = null, maintenant = Date.now() } = {}) {
-  const e = (v) => { const s = String(v == null ? '' : v); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const e = (v) => { const s = sansFormule(String(v == null ? '' : v)); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const L = [];
   L.push([titreRegistre(R)]);
   if (entreprise && entreprise.nom) { L.push([entreprise.nom]); if (entreprise.siret) L.push([`SIRET ${entreprise.siret}`]); }

@@ -46,7 +46,7 @@ const MUTATIONS = {
   'serveur-sourd': ['api/_lib/ia-en-ligne.js', 'avecEtat(consigneDe(sorte), etatMode)', 'consigneDe(sorte)'],
   'serveur-cache': ['api/_lib/ia-en-ligne.js', "(d.etatMode && d.etatMode !== 'normal' ? ':' + d.etatMode : '')", "''"],
   'chrome-sourd': ['src/atelier/iaFiche.js', "(CONSIGNE_ETAT[etatMode] || '')", "''"],
-  'derniere-photo': ['src/iaEnLigne.js', 'if (l.length > n) annonce.defautsVus', 'if (false) annonce.defautsVus'],
+  'derniere-photo': ['src/iaEnLigneAnnonce.js', 'if (l.length > n) annonce.defautsVus', 'if (false) annonce.defautsVus'],
   'choix-reecrit': ['src/publier/etatTolerant.js', "  if (s(choisi)) return { valeur: s(choisi), sur: true, par: 'saisi', raison: 'choisi' };\n", ''],
 };
 

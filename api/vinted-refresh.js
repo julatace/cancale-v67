@@ -5,6 +5,7 @@ import { repondreSansCleService } from './_lib/cle-service.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { hoteSiteVinted } from './_lib/pays-vinted.js';
 import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (18 déc., anti-abus)
+import { pauseServeurEnCours } from './_lib/pause-vinted-serveur.js';   // (29 déc.) la pause 403/429 et la vérification anti-robot du compte
 import { renouvelerSousBail, bailRenouv } from './_lib/renouvellement-vinted.js';   // (16 nov., H21/H22)   // (11 nov.) chaque appel sortant a un délai
 // api/vinted-refresh.js
 //
@@ -142,12 +143,16 @@ export default async function handler(req, res) {
   if (repondreSansCleService(res)) return;
   const filtre = `&owner=eq.${encodeURIComponent(u.id)}`;
   try {
-    const listRes = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=*${filtre}`, {
+    const listRes = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=*${filtre}&order=vinted_user_id.asc`, {
       headers: { ...sbCle(SUPABASE_KEY) },
     });
     if (!listRes.ok) { res.status(502).json({ error: 'Lecture Supabase impossible' }); return; }
     const accounts = await listRes.json();
     if (!Array.isArray(accounts) || accounts.some(a => a.owner !== u.id)) { res.status(503).json({ error: "Propriété des comptes non confirmée. Aucun renouvellement effectué." }); return; }
+    // (29 déc., revue api-sécurité) Au-delà de REFRESH_MAX_COMPTES, ce sont TOUJOURS les jetons qui expirent le plus tôt
+    // qui passent (puis le n° du compte) : un ordre total, jamais l'ordre au hasard de la base — un compte ne peut plus
+    // être sauté à chaque ouverture pendant que son jeton expire.
+    accounts.sort((a, b) => ((a.access_token ? jwtExp(a.access_token) : 0) - (b.access_token ? jwtExp(b.access_token) : 0)) || String(a.vinted_user_id).localeCompare(String(b.vinted_user_id)));
     const now = Math.floor(Date.now() / 1000);
     const summary = [];
     // (11 nov., M39) Plusieurs comptes : REFRESH_PARALLELE à la fois (jamais tous
@@ -160,6 +165,10 @@ export default async function handler(req, res) {
       const exp = jwtExp(acc.access_token);
       if (exp && exp - now > REFRESH_MARGIN_S) return { id: acc.vinted_user_id, action: 'still_valid' };
       if (Date.now() - debut > REFRESH_BUDGET_MS) return { id: acc.vinted_user_id, action: 'skip_budget' };
+      // (29 déc., revue des garde-fous) Compte en pause (403/429 reçu par l'extension ou le relais) ou en vérification
+      // anti-robot : aucun renouvellement depuis le serveur. Ligne illisible ⇒ rien non plus (« pas su » ne vaut pas « oui »).
+      { const pz = await pauseServeurEnCours(async (chemin) => { try { const r0 = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/${chemin}`, { headers: { ...sbCle(SUPABASE_KEY) } }); if (!r0.ok) return null; const j0 = await r0.json(); return Array.isArray(j0) ? j0 : null; } catch (_) { return null; } }, u.id, acc.vinted_user_id, Date.now());
+        if (!pz.ok) return { id: acc.vinted_user_id, action: pz.raison === 'base' ? 'skip_pause_illisible' : 'skip_pause' }; }
       // (16 nov., H21/H22) Sous un BAIL par compte, base relue juste avant, écriture conditionnelle.
       const r = await renouvelerSousBail({
         ancien: acc,

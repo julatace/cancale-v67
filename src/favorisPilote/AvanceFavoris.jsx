@@ -5,7 +5,8 @@ import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { reprendreTout } from '../Discretion.jsx';
 
-const h = (t) => { try { const x = new Intl.DateTimeFormat(localeCourante(), { hour: '2-digit', minute: '2-digit' }).format(new Date(t)); return String(localeCourante()).startsWith('fr') ? x.replace(':', '\u00a0h\u00a0') : x; } catch (_) { return ''; } };
+// (31 déc.) UN seul format d'heure dans l'écran des favoris : « 21:53 » (la rangée, la ligne d'état, les derniers envois).
+const h = (t) => { try { return new Intl.DateTimeFormat(localeCourante(), { hour: '2-digit', minute: '2-digit' }).format(new Date(t)); } catch (_) { return ''; } };
 const aH = (t, m) => { if (!(Number(t) > 0)) return ''; const d = new Date(Number(t)); if (d.toDateString() === new Date(m).toDateString()) return tr('favav.a_h', { h: h(t) });
   return tr('favav.a_hj', { j: new Intl.DateTimeFormat(localeCourante(), Math.abs(m - d) < 6 * 864e5 ? { weekday: 'long' } : { day: 'numeric', month: 'short' }).format(d), h: h(t) }); };
 const dans = (ms) => { const s = Math.max(1, Math.round(ms / 1000)); if (s < 60) return s + ' s'; const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
@@ -16,6 +17,14 @@ function motsArret(a, m) {
   const c = a.code, quand = c === 'endormi' ? (a.depuis ? h(a.depuis) : '') : aH(a.depuis, m);
   if ((c === 'heure' || c === 'jour') && a.max > 0) return { t: mot(`a_${c}_${a.sur === 'actions' ? 'actions' : 'favoris'}`, { n: a.max }), g: a.jusqua ? tr('favav.g_h', { h: aH(a.jusqua, m) }) : tr('favav.g_seul') };
   return { t: mot(['tout', 'pause', 'endormi'].includes(c) && quand ? `a_${c}_h` : `a_${c}`, { h: quand }), g: SEULS.includes(c) ? (a.jusqua ? tr('favav.g_h', { h: aH(a.jusqua, m) }) : tr('favav.g_seul')) : c === 'passu' ? '' : mot('g_' + c) };
+}
+// (31 déc., favoris-iphone) LA MÊME réponse en une ligne, pour le haut de l'onglet Favoris au téléphone : le verdict et l'heure, ou la
+// raison de l'arrêt. `geste(onReprendre)` : ce que fait « Reprendre » (null : rien à toucher ici).
+export function resumeAvance(a, maintenant) {
+  const m = Math.max(Number(maintenant) || 0, Date.now());
+  if (a.etat === 'arret' || a.etat === 'passu') return { texte: motsArret(a, m).t, geste: a.geste === 'reprendre' ? (f) => f : a.geste === 'reprendre_tout' ? () => () => reprendreTout(a.depuis) : null };
+  const at = a.prochain && a.prochain.at > m ? a.prochain.at : 0;
+  return { texte: a.prochain ? (at ? tr('vfi.auto.part', { quand: aH(at, m) }) : tr('vfi.auto.maintenant')) : tr(a.code === 'tri' ? 'vfi.auto.tri' : a.code === 'occupe' ? 'vfi.auto.occupe' : 'vfi.auto.veille'), geste: null };
 }
 export default function AvanceFavoris({ avance: a, maintenant, onReprendre }) {
   const [vol, setVol] = React.useState(false);

@@ -18,12 +18,7 @@ import { rrQuestionEnAttente } from './reponsesRapides.js';
 
 const c100 = (v) => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 
-// Le plancher d'un article (centimes) : prix mini de SA fiche, sinon SA règle générale (`regle`, sur le prix affiché `prix` en
-// euros), sinon null. (23 déc., Julien) L'achat + 10 % est RETIRÉ.
-export function plancherDe(fiche, regle, prix) {
-  const f = fiche && typeof fiche === 'object' ? fiche : {};
-  return raPlancher(c100(f.min) != null ? c100(f.min) / 100 : null, regle && typeof regle === 'object' && !Array.isArray(regle) ? regle : null, prix);
-}
+export { plancherDe } from './plancherReponse.js';   // (31 déc.) lu au démarrage par le fil : à part
 
 // Une session de l'IA, seulement si elle est DÉJÀ prête (jamais un téléchargement sans SON toucher). `ia` remplaçable (bancs).
 export const objetIA = (r) => (r && typeof r === 'object' && typeof r.ok === 'boolean' && ('objet' in r || 'raison' in r) ? (r.ok && r.objet && typeof r.objet === 'object' ? r.objet : null) : (r && typeof r === 'object' && !Array.isArray(r) ? r : null));
@@ -71,9 +66,21 @@ export async function langueDetecteeDe(texte, w = (typeof window !== 'undefined'
     return b && Number(b.confidence) >= 0.8 && ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : null;
   } catch (_) { return null; }
 }
+// (29 déc., revue messages n° 42) L'ÉTAT lu une fois pour plusieurs conversations : gardé 3 min, une seule lecture en vol partagée
+// (30 conversations parcourues = 1 appel, plus 30). Une lecture ratée n'est pas gardée (la suivante relit).
+const ETAT_IA_MS = 3 * 60000;
+let etatIaGarde = null;   // { cle, at, promesse }
 export async function iaEnLigneDe(entetes, fetcher) {
-  const j = await etatEnLigne({ entetes, fetcher }).catch(() => null);
-  return { actif: etatIaEnLigne(j, 'reponse') === 'credit', entetes, fetcher };
+  let cle = ''; try { cle = JSON.stringify(entetes || null); } catch (_) { cle = String(Math.random()); }
+  const g = etatIaGarde;
+  if (!fetcher && g && g.cle === cle && Date.now() - g.at < ETAT_IA_MS) return g.promesse;
+  const garde = { cle, at: Date.now(), promesse: null };
+  garde.promesse = etatEnLigne({ entetes, fetcher }).catch(() => null).then((j) => {
+    if (j == null && etatIaGarde === garde) etatIaGarde = null;
+    return { actif: etatIaEnLigne(j, 'reponse') === 'credit', entetes, fetcher };
+  });
+  if (!fetcher) etatIaGarde = garde;
+  return garde.promesse;
 }
 
 // LA PROPOSITION pour une conversation (rien n'est envoyé).

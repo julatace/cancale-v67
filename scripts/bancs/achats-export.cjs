@@ -78,7 +78,7 @@ for(const a of accounts){
   rows.push({ id:`harvest_${uid}_orders_purchased`, data:{ capturedAt:iso(maintenant), payload:{ my_orders:ACHATS.filter(x=>x[0]===uid).map(x=>({ transaction_id:Number(x[1]), title:x[5], price:{amount:String(x[2]),currency_code:'EUR'}, status:x[3], date:iso(x[4]), conversation_id:null, transaction_user_status:'completed' })) } } });
 }
 // Le reçu Vinted de l'achat 7100001 (par SON n° de transaction) : 80 + 3,40 + 2,00 = 85,40.
-rows.push({ id:'email_achat_banc1', data:{ subject:'Ton reçu pour la commande « Nike Dunk inventée A »', article:'Nike Dunk inventée A', prix:'85,40 €', transaction:'7100001', account:'atelier_sneak', receivedAt:iso(ceMois(1,10)),
+rows.push({ id:'email_achat_banc1', data:{ subject:'Ton reçu pour la commande « Nike Dunk inventée A »', article:'Nike Dunk inventée A', prix:'85,40 €', transaction:'7100001', expediteur:'authentifie' /* (29 déc.) la pose seule exige un reçu SIGNÉ par Vinted */, account:'atelier_sneak', receivedAt:iso(ceMois(1,10)),
   texte:'Merci pour ton achat\nMontant payé 85,40 €\nArticle 80,00 €\nFrais de port 3,40 €\nFrais Vinted 2,00 €\nMode de paiement Carte\nN° de transaction 7100001' } });
 // (29 déc.) Le DÉTAIL de la transaction d'achat 7100001, tel que l'extension le range (la forme de achats-lot : `user_side`,
 // `items_count`) : depuis la revue achats (df7a9f93e2) « pas un lot » se PROUVE par le nombre d'articles LU (1) — un lot « pas su »

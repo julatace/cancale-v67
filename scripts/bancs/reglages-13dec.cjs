@@ -7,7 +7,8 @@
 //    24 « Qui numérote ? » jamais choisi ⇒ AUCUN choix coché, et Étiquetage dit la même chose (« aucun ») ;
 //    27 l'interrupteur dit « Montrer ce que l’extension lit » (plus « Ce que l’extension lit ») ;
 //    28 au téléphone (aucune extension possible), jamais « Installer VRM Kops » ; à l'ordinateur, il reste ;
-//    29 au téléphone, « Automatismes » est une rangée d'info (data-auto-ici="non"), pas un chevron qui n'ouvre rien ;
+//    29 au téléphone, « Automatismes » ouvre l'écran des automatisations (data-auto-ici="ecran", 29 déc. : avant une info qui grisait
+//       au toucher sans rien ouvrir), jamais un chevron qui n'ouvre rien (banc reglages-sites-ouvrent) ;
 //    30 Paramètres dit le MÊME nombre de comptes que la liste « Mes comptes » (Vinted + Leboncoin) ;
 //    31 l'onglet Classement de Communauté a pour titre « Classement » (data-cm-titre) ;
 //    32 en anglais : Notifications, Numéros, Communauté n'ont plus de phrase française ;
@@ -142,7 +143,7 @@ async function ouvrirCategorie(pg, rangee) {
         const r = a.closest('.vrm-set-ligne') || a; return { texte: document.body.innerText, ici: a.getAttribute('data-auto-ici') || '', bouton: r.tagName === 'BUTTON' || r.getAttribute('role') === 'button' || !!r.querySelector('.vrm-set-chev') || a.hasAttribute('data-auto-ouvrir') }; });
       await attendre(400); await photo(pg, `extension-${cas}`);
       dit(cat && !!ext && /Montrer ce que l’extension lit/.test(ext.texte), `27 ${cas} : l’interrupteur dit « Montrer ce que l’extension lit »`, ext && (ext.texte.match(/[^\n]*extension lit[^\n]*/) || [''])[0]);
-      dit(!!ext && (mobile ? ext.ici === 'non' && !ext.bouton : ext.bouton), `29 ${cas} : « Automatismes » ${mobile ? 'est une info au téléphone (aucun chevron qui n’ouvre rien)' : 'ouvre le panneau à l’ordinateur'}`, ext && { ici: ext.ici, bouton: ext.bouton });
+      dit(!!ext && (mobile ? ext.ici === 'ecran' && ext.bouton : ext.bouton), `29 ${cas} : « Automatismes » ${mobile ? 'ouvre l’écran des automatisations au téléphone (jamais une rangée morte)' : 'se touche à l’ordinateur'}`, ext && { ici: ext.ici, bouton: ext.bouton });
       dit(!ext || !/Extension · 0 active|0 actives?\b/.test(ext.texte.replace(/\s+/g, ' ')), `29 ${cas} : jamais « Extension · 0 active »`, ext && (ext.texte.match(/[^\n]*0 active[^\n]*/) || [''])[0]);
 
       // ── 33 « Recevoir tes ventes par e-mail » : l'adresse pas lue.

@@ -13,6 +13,7 @@
 //   · l'agent de publication (src/publier/agent.js : ficheArticle, planSite, envoiPour, retenirReponses) ;
 //   · les brouillons préparés (src/depot/regles.js : manquesDepot, photosDepot, payloadDepot, ordreRelu — 5.429) ;
 //   · « Publier aussi sur… » (5.424, src/publier/aussi.js : feuilleAussi, relireFormulaire, dejaAussi, friseAussi…) ;
+//   · favoriAutoPermis (src/favorisAge.js, 29 déc.) — pas de message automatique à un favori de plus de 3 semaines ;
 //   · validerReglagesFavoris (src/reglagesFavoris.js) et validerAutoFavoris (src/favorisAuto.js) — les réglages des
 //     messages aux favoris écrits depuis le panneau passent par la règle de l'app (le serveur la reprend à l'envoi) ;
 //   · poserSourceVend (src/profilVendeur.js, 5.455.2) — la copie dit « article » hors Sneakers, comme l'extension ;
@@ -43,6 +44,7 @@ export { rendreRetouche, appliquerPlanPhotos, bornerRetouche } from './src/repub
 export { apercuRepub, photoNeutre, reechantillonnerNet } from './src/republierReglages.js';   // (16 déc.) + la rotation et le zoom nets (Lanczos)   // (1er déc.) la « lettre au hasard » est RETIRÉE
 export { validerReglagesFavoris } from './src/reglagesFavoris.js';
 export { validerAutoFavoris, AUTO_ATTENTES } from './src/favorisAuto.js';
+export { favoriAutoPermis, favoriTropAncien, FAVORI_AUTO_JOURS_MAX } from './src/favorisAge.js';   // (29 déc., 5.819 favoris3sem) aucun message automatique à un favori de plus de 3 semaines
 export { favorisAvance, avanceJour, avanceDerniers, AVANCE_FRAIS_MS } from './src/favorisAvance.js';   // (27 déc.) la barre des favoris automatiques
 export { ficheArticle, planSite, envoiPour, retenirReponses } from './src/publier/agent.js';
 export { feuilleAussi, relireFormulaire, relireEnLigneAussi, annonceEnLigneAussi, dejaAussi, friseAussi, lienAnnonce, reponsesAgent, pointureExacte, prixAussi, PCT_AUSSI, NOM_SITE_AUSSI, SITES_AUSSI } from './src/publier/aussi.js';
@@ -77,6 +79,7 @@ export { dossierReconnu, aDire as aDireReconnu } from './src/reconnu/ancienne.js
 export { pourquoiAnnonce, clesPourquoi } from './src/reconnu/pourquoi.js';   // (16 déc.) « N° 117 · relié par … » (5.667)
 export { annoncesFroides, deuxFoisDuCompte, lignesExport, lignesFinales, bilanExport, csvExport, zipStocke, decouperParties, LISEZMOI_EXPORT, FROIDE } from './src/qualite/annonces.js';   // (23 déc., ext-qualite 5.782) ne plaisent pas, publiée deux fois, export
 export { qualiteDePixels, jugerTaille, avisPhotos, COTE_QUALITE } from './src/qualitePhoto.js';   // (23 déc., ext-qualite 5.782) photos sombres, floues, petites
+export { lectureSeuleDe } from './src/abonnement/lectureSeule.js';   // (29 déc., bordereaux pareils) sans abonnement : l'impression s'arrête comme dans l'app
 export { ventesFaites, classifyOrderStatus, montantCommandeLu, compteEcarteChoix } from './api/_lib/ventes-regle.js';   // (28 déc., v18-stats) VENDU d'un compte au panneau = la règle de l'app (miroir d'App.jsx, audit-bilan-semaine)
 export { comptesHorsTotaux } from './src/rolesComptes.js';   // (28 déc., v18-stats) les comptes hors des totaux : écartés ET personnels
 export { annoncesStagnantes, selectionStagnantes, PLAFOND_UN_COUP as STAGNANTES_PLAFOND } from './src/republier/stagnantes.js';   // (24 déc., train ext 19, stagpanneau) « Ces N annonces stagnent » : la règle de l'app (quoiRepublier)

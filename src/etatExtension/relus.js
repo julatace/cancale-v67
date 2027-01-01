@@ -14,8 +14,8 @@ const comptesVinted = (F) => {
   const n = F && F.noms && typeof F.noms === 'object' ? F.noms : {};
   return Object.entries(n.vinted || {}).filter(([id]) => id).map(([id, nom]) => ({ site: 'vinted', id, nom: String(nom || '') }));
 };
-// Rend Map(uid → « Relu il y a 12 min ») des comptes Vinted LUS ; vide tant que rien n'est su.
-export function useRelusVinted() {
+// (31 déc.) Rend Map(uid → heure de lecture en ms) des comptes Vinted LUS (la feuille « Filtres » ne dit que les lectures ANCIENNES).
+export function useHeuresVinted() {
   const F = useFaitsAgir();
   const comptes = React.useMemo(() => comptesVinted(F), [F]);
   const caps = useCapturesVoyant({ base: '', comptes });
@@ -25,7 +25,13 @@ export function useRelusVinted() {
     const m = new Map();
     if (!comptes.length) return m;
     const e = etatVoyant(F, { comptes, captures: caps === undefined ? undefined : caps ? caps.lus : null, maintenant });
-    for (const c of e.comptes) if (Number(c.lu) > 0) m.set(String(c.id), tr('voy.relu', { quand: ageTraduit(c.lu, maintenant) }));
+    for (const c of e.comptes) if (Number(c.lu) > 0) m.set(String(c.id), Number(c.lu));
     return m;
   }, [F, comptes, caps, maintenant]);
+}
+
+// Rend Map(uid → « Relu il y a 12 min ») des comptes Vinted LUS ; vide tant que rien n'est su.
+export function useRelusVinted() {
+  const h = useHeuresVinted();
+  return React.useMemo(() => new Map([...h].map(([id, lu]) => [id, tr('voy.relu', { quand: ageTraduit(lu, Date.now()) })])), [h]);
 }

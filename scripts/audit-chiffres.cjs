@@ -398,9 +398,24 @@ nBenef === 2 ? ok('Rapports mensuel ET annuel : bénéfice sur le coût connu')
     const corps = app.slice(k, fin < 0 ? k + 2000 : fin).replace(/^\s*\/\/.*$/gm, '');
     return /return\s+null|\?\s*null|:\s*null/.test(corps);
   };
+  // (29 déc., revue-parametres #46) Les sondes partent ENSEMBLE : `const sondeX = (async () => { … })();` puis
+  //    `out.x = await sondeX;`. On suit la promesse jusqu'à SA définition (dans la fenêtre du panneau) et on lui
+  //    applique la même règle : elle sait rendre `null`, elle-même ou par la sonde partagée qu'elle appelle.
+  const suitLaPromesse = (expr) => {
+    const m = /\bawait\s+(sonde[A-Za-z0-9_]*)\s*$/.exec(String(expr).trim());
+    if (!m) return false;
+    const k = S.indexOf(`const ${m[1]} = `);
+    if (k < 0) return false;
+    const finIife = S.indexOf('})();', k);
+    const finLigne = S.indexOf(';\n', k);
+    const fin = /^const \w+ = \(async/.test(S.slice(k, k + 80)) ? finIife : finLigne;
+    const def = S.slice(k + m[1].length + 9, fin < 0 ? k + 2000 : fin);
+    return /\bnull\b/.test(def) || suitLaDefinition(def);
+  };
   const aveugles = [...S.matchAll(/out\.(\w+)\s*=\s*([\s\S]*?);/g)].filter(([tout, , expr]) => {
     if (/\bnull\b/.test(expr)) return false;                  // sait rendre « je ne sais pas »
     if (suitLaDefinition(expr)) return false;                 // la fonction appelée le sait
+    if (suitLaPromesse(expr)) return false;                   // (29 déc.) la sonde lancée d'avance (`await sondeX`) le sait
     // Une affectation à l'intérieur d'un `if (r.ok)` est déjà une mesure : on
     // n'y entre que quand la base a VRAIMENT répondu.
     return !/if\s*\(\s*r\.ok\s*\)\s*\{[^{}]*$/.test(S.slice(0, S.indexOf(tout)));

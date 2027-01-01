@@ -20,7 +20,7 @@
 /* … et cette règle-là vit dans une couche (`@layer`) : son !important passe devant tout !important hors couche. Les encres
    qu'elle lit sont donc redéfinies sur la barre de l'éditeur (héritées par ses boutons) : le blanc gagne quelle que soit la règle. */
 .vrm-rq-barre { --n-v3-encre: #f4f4f5; --n-encre: #f4f4f5; }
-.vrm-rq .n-bouton[data-n-variante="plein"] { min-height: 36px; padding: 0 18px; border-radius: 12px; }   /* (21 déc.) le bouton plein : UN rayon, 12 px partout (audit-bouton-plein) */
+.vrm-rq .n-bouton[data-n-variante="plein"] { min-height: 44px; padding: 0 18px; border-radius: 12px; }   /* (21 déc.) le bouton plein : UN rayon, 12 px partout (audit-bouton-plein) */   /* (29 déc., revue) 44 px au doigt (§7) */
 .vrm-rq-scene { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; padding: 12px 16px; touch-action: none; }
 .vrm-rq-cadre { position: relative; flex: none; overflow: hidden; border-radius: 2px; background: #141416; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab;
   box-shadow: 0 0 0 1px rgb(255 255 255 / .14); transition: width .22s cubic-bezier(.2,.8,.2,1), height .22s cubic-bezier(.2,.8,.2,1); }
@@ -42,9 +42,10 @@
 .vrm-rq-fleche:disabled, .vrm-rq-geste:disabled, .vrm-rq-tour:disabled, .vrm-rq-puce:disabled, .vrm-rq-rond:disabled { opacity: .32; cursor: default; }
 .vrm-rq-outils { display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 16px; overflow: hidden; }
 .vrm-rq-cadres { display: flex; align-items: center; justify-content: center; gap: 6px; }
-.vrm-rq-tour { width: 40px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #f4f4f5; box-shadow: inset 0 0 0 1px #3a3a3f; }
-.vrm-rq-puce { min-width: 52px; height: 32px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #c9c9cf; font-variant-numeric: tabular-nums; }
-.vrm-rq-puce[aria-checked="true"] { background: #f4f4f5; color: #0b0b0d; }
+.vrm-rq-tour { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #f4f4f5; box-shadow: inset 0 0 0 1px #3a3a3f; }
+.vrm-rq-puce { min-width: 52px; height: 44px; padding: 0 10px; border-radius: 12px; font-size: 13px; font-weight: 600; color: #c9c9cf; font-variant-numeric: tabular-nums; }
+/* (29 déc., revue) Le choix : la touche ENFONCÉE de l'app (anneau clair, encre blanche) — plus de capsule pleine blanche (§7, 4 formes). */
+.vrm-rq-puce[aria-checked="true"] { box-shadow: inset 0 0 0 1.5px #f4f4f5; color: #f4f4f5; }
 .vrm-rq-reglages { display: flex; justify-content: center; gap: 22px; }
 .vrm-rq-rond { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 64px; }
 .vrm-rq-rond-cercle { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1.5px #5a5a60; color: #c9c9cf; font-variant-numeric: tabular-nums; }

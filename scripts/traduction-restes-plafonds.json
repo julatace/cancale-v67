@@ -1,12 +1,12 @@
 {
  "props": {
   "src/accueil-carte.jsx": 5,
-  "src/App.jsx": 3,
+  "src/App.jsx": 2,
   "src/CascadeVente.jsx": 1,
   "src/composants/SignalerProbleme.jsx": 1,
   "src/design/CarteStats.jsx": 2,
   "src/ebayGestion.jsx": 1,
-  "src/ecrans/Compta.jsx": 2,
+  "src/ecrans/Compta.jsx": 1,
   "src/ecrans/Comptabilite.jsx": 26,
   "src/ecrans/Plateformes.jsx": 1,
   "src/ecrans/Reglages.jsx": 4,
@@ -52,7 +52,7 @@
   "src/annuleesChezToi.js": 3,
   "src/annulerCommandes.js": 72,
   "src/apparence.js": 4,
-  "src/argent.js": 14,
+  "src/argent.js": 13,
   "src/argentAVenir.js": 3,
   "src/aTrancher.js": 56,
   "src/auth/delierOAuth.js": 10,

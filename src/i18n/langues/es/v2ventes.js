@@ -41,7 +41,7 @@ export default {
   "v2v.vendue": {"one": "vendida hace {n} día", "other": "vendida hace {n} días"},
   "v2v.vendueAujourdhui": "vendida hoy",
   "v2v.vendueHier": "vendida ayer",
-  "v2v.erreur": "No se pudieron leer tus ventas de Vinted: no se pierde nada, inténtalo de nuevo en un momento.",
+  "v2v.erreur": "No se pudieron leer tus ventas: no se pierde nada, inténtalo de nuevo en un momento.",
   "v2s.n": {"one": "{n} seleccionada", "other": "{n} seleccionadas"},
   "v2s.tout": "Todo · {n}",
   "v2s.autres": "Más acciones",

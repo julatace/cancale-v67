@@ -16,7 +16,7 @@ export const ACCUEIL_LIGNES = 3;
 export const APERCU_V4 = {
   plateformes: ['messites', 'liens', 'mes-plateformes', 'historique'],
   emails: ['adresses', 'adresse-vrm', 'ventes-email', 'sms-colis'],
-  extension: ['automatisations-ext', 'automatismes-ecran', 'proteger-prix', 'adistance', 'connexionsext'],
+  extension: ['automatismes-ecran', 'proteger-prix', 'adistance', 'connexionsext'],
   ventes: ['imprimante', 'format-colis', 'carte-merci'],
   rangement: ['numeros', 'etiquetage', 'modeles', 'publier-reglages'],
   argent: ['regime', 'factures-v4', 'vinted-pro-v4', 'objectif-mois'],
@@ -26,7 +26,7 @@ export const APERCU_V4 = {
   aide: ['toutvabien', 'aide-extension', 'quoi-de-neuf', 'version'],
 };
 // La valeur dite à droite d'une catégorie sur le premier écran v4 (maquette 25) : celle d'UNE rangée, telle qu'elle est dite sur sa ligne.
-export const VALEUR_V4 = { extension: 'automatisations-ext', apparence: 'apparence' };
+export const VALEUR_V4 = { extension: 'automatismes-ecran', apparence: 'apparence' };   // (29 déc., revue-parametres #12) une rangée qui existe dans le général
 // (14 déc., simplifier-reglages — Julien : « vraiment tout le nécessaire ») Plus de rangée SEULE dans sa carte en bas de page
 // (« Comptes eBay », « Recevoir tes ventes par e-mail », « Réglages de vente », « Partager le stock avec un aidant », « Onglets de la
 // barre », « Me dire ce que VRM décide », « Mesure du démarrage ») : chacune est nommée dans le groupe de ce qu'elle fait.
@@ -79,7 +79,7 @@ export const PAGES_V4 = {
   ],
   'securite-donnees': [
     { items: ['securite'] },
-    { titre: 'v4.pm.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille'] },
+    { titre: 'v4.pm.g.sauvegarde', items: ['export', 'tout-telecharger', 'restaurer', 'restaurer-tout', 'revenir', 'corbeille'] },
     { titre: 'v4.pm.g.fichiers', items: ['donnees', 'sheets', 'copieannonces', 'importer', 'tes-donnees', 'journal-vrm', 'mesure-demarrage', 'usage-aide', 'conditions'] },
   ],
   aide: [

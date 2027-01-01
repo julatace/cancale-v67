@@ -22,7 +22,7 @@ export const ETAPES_PARCOURS = Object.freeze(['compte', 'extension', 'dressing',
 // L'écran où se fait chaque geste (un toucher mène au geste ; jamais un geste fait à sa place).
 export const GESTE_ETAPE = Object.freeze({
   compte: null, extension: 'premierspas', dressing: 'premierspas', numeros: 'annonces', benefice: 'ventes',
-  colis: 'journee', republier: 'annonces', favoris: 'favoris',
+  colis: 'journee', republier: 'republier', favoris: 'favoris',   // (30 déc., revue onboarding) republier ⇒ l'atelier Republier, pas la liste
 });
 const AVEC_EXTENSION = new Set(['dressing', 'numeros', 'republier', 'favoris']);
 const nb = (v) => (v === undefined ? undefined : v === null ? null : (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.floor(Number(v)) : null));

@@ -286,6 +286,17 @@ const nVinted = (f) => { const j = f.j || {}; for (const k of ['vinted', 'requet
     dit(app.length === 3 && app.map((x) => x.parti).sort().join(',') === 'non,oui,passu', 'C5 l’app relit la présence : les MÊMES trois comptes rendus', app.map((x) => [x.n, x.parti, x.geste]));
   }
 
+  { // 31 déc. (<cr-vrai-regle>, « 6 actions n'ont pas abouti ») : le COMPTE VRAI, un cas par règle.
+    const ES = await import(pathToFileURL(REGLE_SRC).href); let n = 0;
+    const F = (v, k = 'action') => ({ id: 'f' + (++n), at: 1e12 - n * 1000, k, p: 'vinted', c: '1', v });
+    const l = [F({ s: 'republier', a: '11', i: 'faite' }), F({ s: 'republier', a: '11', i: 'erreur', r: 'refus-vinted' }), F({ s: 'republier', a: '12', i: 'pas-partie', r: 'tout-arrete' }),
+      F({ s: 'baisse', a: '13', i: 'pas-partie', r: 'plafond' }), F({ s: 'masquer', a: '14', i: 'erreur', r: 'refus-vinted' }), F({ s: 'masquer', a: '14', i: 'erreur', r: 'refus-vinted' }),
+      F({ s: 'baisse', a: '15', i: 'erreur', r: 'refus-vinted' }), F({ s: 'republier', a: '16', i: 'erreur', r: 'refus-vinted' }), F({ s: 'baisse', a: '11', i: 'erreur', r: 'refus-vinted' })];
+    const t = (o) => ES.crListe(l, '', '', o).map((x) => x.s + x.a).join(' ');
+    dit(t() === 'masquer14 baisse15 republier16 baisse11', 'C6 comptées : une ligne par action et par article ; ni la réussie depuis, ni l’arrêt voulu, ni ce qui repart seul', t());
+    dit(t({ ignores: [l[6].id], regle: (c) => c.a === '16' }) === 'masquer14 baisse11', 'C7 « Ignorer » et l’article vu en ligne depuis quittent la liste', t({ ignores: [l[6].id], regle: (c) => c.a === '16' }));
+  }
+
   console.log('\nH1–H7. le bilan de santé quotidien');
   const santeFond = (o = {}) => {
     const f = monter(Object.assign({ onglets: [] }, o));

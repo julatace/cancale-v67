@@ -65,7 +65,7 @@ built-in data consent »). Ce que ces pages ne disent pas est marqué « à vér
 | mises à jour | chaque version repasse l'examen ; un nouvel avertissement d'autorisation **désactive** l'extension chez chacun jusqu'à accord | idem | idem ; une nouvelle donnée requise est montrée à la mise à jour |
 
 **Les autorisations larges, à justifier une par une** : `cookies` (session Vinted), `tabs`, `scripting`,
-`downloads`, et les hôtes `*.amazonaws.com` (les bordereaux de Vinted sont sur S3 — le plus surprenant
+`downloads`, et les hôtes du seau S3 des bordereaux Vinted (`svc-shipping-labels…`, `*.amazonaws.com` seulement facultatif avec Vestiaire depuis le 29 déc.) (les bordereaux de Vinted sont sur S3 — le plus surprenant
 pour un relecteur, d'où la phrase précise) et `*.vinted.net`. Aucune `<all_urls>`. Les tableaux des fiches
 sont la seule source ; l'audit vérifie qu'aucune autorisation ni aucun site du manifeste n'y manque.
 

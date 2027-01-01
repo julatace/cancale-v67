@@ -37,7 +37,7 @@ const ECRANS = (tel) => [
   ...(tel ? [{ nom: 'menu', url: '/?tab=journee', prep: clic('[data-v4-grille-menu]') }] : []),
   { nom: 'loupe', url: '/?tab=journee', prep: clic('[data-n-tete-loupe]:visible'), facultatif: true },
   { nom: 'cloche', url: '/?tab=journee', prep: clic('[data-tete-cloche]:visible, [data-centre-cloche]:visible'), facultatif: true },
-  { nom: 'messages-coque', url: '/?tab=journee', prep: clic('[data-n-coque-messages]:visible'), facultatif: true },
+  { nom: 'messages-coque', url: '/?tab=messages&site=vinted' },
   ...['vinted', 'leboncoin', 'ebay', 'vestiaire'].map((s) => ({ nom: 'annonces.' + s, url: '/?tab=annonces&site=' + s })),
   { nom: 'fiche-annonce', url: '/?tab=annonces&site=vinted', prep: clic('.n-ar-corps:visible') },
   { nom: 'republier', url: '/?tab=republier' },

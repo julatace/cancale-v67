@@ -6,7 +6,9 @@
 //  défauts éteints ; la confirmation d'avant reste ».
 //  Ce banc sert au VRAI panneau et au VRAI fond (scripts/bancs/_pont-panneau.cjs) des réglages POSÉS (inventés) dans
 //  la ligne `main` de la base, puis vérifie :
-//    R1. chaque automatisation d'avant a SA rangée dans un des 4 groupes de Paramètres ;
+//  (30 déc., Julien : « pas visuel, pas pratique, c'est atroce » puis « ok applique tout ») Les groupes de Paramètres sont devenus UNE
+//  porte « Automatisations » (`data-auto-groupe="tout"`) et une TUILE par automatisation ; ses réglages s'ouvrent dans une feuille.
+//    R1. Paramètres mène à l'écran unique, et chaque automatisation d'avant y a UNE rangée (une seule), qui ouvre SES réglages ;
 //    R2. l'interrupteur de chaque rangée dit l'état ENREGISTRÉ (allumé / éteint), sans exception ;
 //    R3. un texte changé s'enregistre seul (sans « Enregistrer ») — et RIEN d'autre ne bouge : l'état allumé/éteint de
 //        la section reste le sien, chaque autre section garde chacune de ses valeurs ;
@@ -41,7 +43,7 @@ const ATTENDU = { agent: true, relance: false, lot: true, brouillons: false, off
   stockauto: true, cycle: false, favfiltres: true, sauvegarde: false, dressing: true };
 // Les automatisations d'avant (la liste de gauche de la page « Automatisations » de la 5.620).
 const AVANT = ['agent', 'favoris', 'reponses', 'relance', 'lot', 'brouillons', 'offres', 'paliers', 'baisse', 'apresvente', 'stockauto', 'cycle', 'favfiltres', 'sauvegarde', 'dressing', 'retirer'];
-const GROUPES = ['favoris', 'offres', 'baisse', 'ailleurs', 'apresvente'];   // (23 déc., train ext 18, ext-design) « Vendu ailleurs » (retirer) a SON groupe, comme l'app
+const MUTANT = process.env.BANC_MUTANT || '';   // `perdue` : une tuile retirée · `inverse` : un interrupteur menteur ⇒ rouge
 
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
@@ -56,37 +58,38 @@ const GROUPES = ['favoris', 'offres', 'baisse', 'ailleurs', 'apresvente'];   // 
     { const g = m.f.store.vrmCarteOnglet; const page = await R(() => { const v = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-vx]'); return v ? v.getAttribute('data-page') : null; });
       dit(g === 'accueil' && page === 'accueil', 'R5 · « file » rangé ⇒ réécrit « accueil », la page montrée est l’Accueil', { rangé: g, page }); }
 
-    const allerGroupe = async (g) => {
+    const allerTuiles = async () => {
+      await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const f = r.querySelector('button[data-tu17-fermer]'); if (f) f.click(); });
       await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = Array.from(r.querySelectorAll('[data-onglet-b="parametres"]')).find((x) => x.getClientRects().length); if (b) b.click(); });
       await t.pg.waitForTimeout(900);
-      const vu = await R((g) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(`[data-auto-groupe="${g}"]`); if (!b) return false; b.click(); return true; }, g);
+      const vu = await R(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-auto-groupe="tout"]'); if (!b || !b.getClientRects().length) return false; b.click(); return true; });
       await t.pg.waitForTimeout(1300);
+      if (MUTANT) await R((m) => { const r = document.getElementById('vrm-badge').shadowRoot; const l = r.querySelector('[data-auto-rangee="cycle"]'); if (m === 'perdue') l.remove(); else l.querySelector('[data-auto-sw]').setAttribute('aria-checked', 'true'); }, MUTANT);
       return vu;
     };
-    const lireRangees = () => R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return Array.from(r.querySelectorAll('[data-auto-choix]')).filter((x) => x.getClientRects().length).map((b) => { const li = b.closest('[data-auto-rangee]') || b.parentElement; const sw = li && li.querySelector('[data-auto-sw]'); return { id: b.getAttribute('data-auto-choix'), sw: sw ? sw.getAttribute('aria-checked') : null, role: sw ? sw.getAttribute('role') : null }; }); });
+    const ouvrir = async (id) => { const vu = await R((id) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(`[data-auto-rangee="${id}"] [data-tu17-ouvrir="${id}"]`); if (!b) return false; b.click(); return true; }, id); await t.pg.waitForTimeout(900); return vu; };
+    const lireRangees = () => R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return Array.from(r.querySelectorAll('[data-auto-rangee]')).filter((x) => x.getClientRects().length).map((li) => { const sw = li.querySelector('[data-auto-sw]'); const o = li.querySelector('[data-tu17-ouvrir], [data-ar17-page]'); return { id: li.getAttribute('data-auto-rangee'), ouvre: !!o && o.getClientRects().length > 0, sw: sw ? sw.getAttribute('aria-checked') : null, role: sw ? sw.getAttribute('role') : null }; }); });
 
-    console.log('R1/R2. Les quatre groupes de Paramètres');
-    const vues = {};
-    for (const g of GROUPES) {
-      const vu = await allerGroupe(g);
-      dit(vu, `groupe « ${g} » joignable depuis Paramètres`);
-      for (const x of vu ? await lireRangees() : []) vues[x.id] = x;
-    }
+    console.log('R1/R2. Paramètres → Automatisations : une rangée par automatisation');
+    dit(await allerTuiles(), 'R1 · « Automatisations » se touche depuis Paramètres');
+    const lues = await lireRangees(), vues = {};
+    for (const x of lues) vues[x.id] = x;
+    dit(lues.length === new Set(lues.map((x) => x.id)).size, 'R1 · aucune automatisation montrée deux fois', lues.map((x) => x.id));
+    if (process.env.SHOTS) { require('fs').mkdirSync(process.env.SHOTS, { recursive: true }); await t.pg.screenshot({ path: path.join(process.env.SHOTS, 'reglages-tuiles.png') }); }
     const ids = Object.keys(vues);
     for (const a of AVANT) { const ici = a === 'apresvente' ? ids.filter((i) => i.startsWith('av-')) : ids.filter((i) => i === a);
-      dit(ici.length > 0, `R1 · « ${a} » a sa rangée dans un groupe`, ids); }
+      dit(ici.length > 0 && ici.every((i) => vues[i].ouvre), `R1 · « ${a} » a sa rangée, qui ouvre ses réglages`, ids); }
     for (const [id, on] of Object.entries(ATTENDU)) { const v = vues[id];
       dit(!!v && v.role === 'switch' && v.sw === String(on), `R2 · « ${id} » : interrupteur ${on ? 'allumé' : 'éteint'}, comme enregistré`, v || 'rangée absente'); }
 
     console.log('R3. Un texte changé s’enregistre seul, rien d’autre ne bouge');
-    await allerGroupe('apresvente');
-    await R(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-auto-choix="av-msgVente"]'); if (b) b.click(); });
-    await t.pg.waitForTimeout(900);
+    dit(await ouvrir('av-msgVente'), 'R3 · toucher la rangée ouvre la feuille de ses réglages');
+    if (process.env.SHOTS) await t.pg.screenshot({ path: path.join(process.env.SHOTS, 'reglages-feuille.png') });
     const NEUF = 'Merci {pseudo}, colis parti demain (banc).';
     const pose = await R((txt) => { const r = document.getElementById('vrm-badge').shadowRoot; const ta = Array.from(r.querySelectorAll('.au6-d textarea, [data-automatisations] textarea')).find((x) => x.getClientRects().length); if (!ta) return false; ta.value = txt; ta.dispatchEvent(new Event('input', { bubbles: true })); ta.dispatchEvent(new Event('change', { bubbles: true })); return true; }, NEUF);
     dit(pose, 'R3 · un champ de texte du message après vente est là');
     const enreg = await R(() => Array.from(document.getElementById('vrm-badge').shadowRoot.querySelectorAll('button')).filter((b) => b.getClientRects().length && /^(Enregistrer|Réinitialiser|Démarrer)$/.test((b.innerText || '').trim())).map((b) => b.innerText.trim()));
-    dit(enreg.length === 0, 'R3 · aucun « Enregistrer / Réinitialiser / Démarrer » sur la page du groupe', enreg);
+    dit(enreg.length === 0, 'R3 · aucun « Enregistrer / Réinitialiser / Démarrer » dans la feuille', enreg);
     // Le fond écrit dans SA ligne de réglages (`vrm_reglages_auto.cles`, superposée à `main` à la lecture), jamais dans `main`.
     const compte = () => { const r = m.f.lignes.vrm_reglages_auto; const b = (r && r.cles && r.cles.vinted_bleam) || (m.f.lignes.main || {}).vinted_bleam || {}; return (b.comptes && b.comptes[P.UID]) || {}; };
     let apres = null;
@@ -100,6 +103,7 @@ const GROUPES = ['favoris', 'offres', 'baisse', 'ailleurs', 'apresvente'];   // 
     }
 
     console.log('R4. Allumer demande « Oui, allumer », comme avant');
+    await R(() => { const f = document.getElementById('vrm-badge').shadowRoot.querySelector('button[data-tu17-fermer]'); if (f) f.click(); }); await t.pg.waitForTimeout(700);
     const avantR4 = JSON.stringify(compte().msgRelais);
     await R(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-auto-sw="av-msgRelais"]'); if (s) s.click(); });
     await t.pg.waitForTimeout(1500);

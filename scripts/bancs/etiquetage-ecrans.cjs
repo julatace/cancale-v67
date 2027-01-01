@@ -13,7 +13,7 @@
 //     écrit à leur place ;
 //  G4 Réglages → Imprimante : la section Étiquetage, ses 3 cases, l'aperçu en direct sur SES 3 dernières annonces
 //     (description lue par identité) ; « Après un préfixe » + « Réf » ⇒ la référence de la description lue.
-//  G5 case N° éteinte : SA référence sur la GRANDE ligne de l'aperçu (jamais « N° … ») ; pas trouvée ⇒ rien en grand ;
+//  G5 case N° éteinte : offre avec N° ⇒ le N° s'écrit toujours (30 déc.) ; Starter ⇒ SA référence sur la GRANDE ligne (jamais « N° … ») ;
 //  G2/G4 : chaque règle de la référence ENTIÈRE dans la feuille / la section (aucune coupée ni défilement de côté).
 // SHOTS=dossier : captures. SCENARIOS=G1,G4 : un morceau. AB_VUES=390,1512,390c,1512s (390 = iPhone tactile sombre « comme Julien », 1512 = souris clair ; 390c / 1512s = l'autre apparence, G2 et G4 seulement : les tuiles).
 'use strict';
@@ -74,7 +74,7 @@ async function donnees() {
 }
 let srvPret;
 // `tampons` : le réglage posé (null = aucun, comme Julien) ; `imprimes` : bordereaux déjà imprimés (0 = vendeur neuf).
-async function ouvrir(b, { tactile, sombre = tactile, LIGNES, tampons = null, imprimes = 3, papier = 'normale', url = '/?tab=cat_bord' }) {
+async function ouvrir(b, { tactile, sombre = tactile, LIGNES, tampons = null, imprimes = 3, papier = 'normale', url = '/?tab=cat_bord', abo = {} }) {
   const vue = tactile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3, userAgent: IPHONE } : { viewport: { width: 1512, height: 950 } };
   const ctx = await b.newContext({ ...vue, locale: 'fr-FR' });
   const pg = await ctx.newPage();
@@ -129,7 +129,7 @@ async function ouvrir(b, { tactile, sombre = tactile, LIGNES, tampons = null, im
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
   // (29 déc.) « Offre pas lue : titre seul, sans N° » : le N° sur le bordereau dépend de l'offre LUE (abonnement). Ce banc joue
   // Julien, le PROPRIÉTAIRE abonné — la réponse d'abonnement que son serveur rend, après la route générique.
-  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg, abo);
   ctx.on('page', (p) => { if (p !== pg) p.close().catch(() => {}); });
   await srvPret;
   await pg.goto(`http://localhost:${PORT}${url}`, { waitUntil: 'domcontentloaded' });
@@ -261,20 +261,23 @@ async function scenario(b, vue) {
   } catch (e) { dit(false, `${nom} : G3 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g3-erreur`); }
   await o.ctx.close();
   }
-  if (SC.includes('G5')) {
-  // G5 — case N° éteinte (référence + titre) : SA référence prend la GRANDE ligne de l'aperçu, jamais « N° … », le titre dessous.
-  const T5 = { ...T3, a4: { ...T3.a4, num: false }, th: { ...T3.th, num: false } };
-  o = await ouvrir(b, { tactile, sombre, LIGNES, tampons: T5, imprimes: 3 });
+  // G5 — case N° éteinte (référence + titre). (30 déc., 2ab1669c65 — Julien : « il n'y a même plus les numéros d'étiquetage ») une offre
+  // AVEC les N° de VRM écrit toujours le N° : la case éteinte ne vaut plus que pour l'offre sans N° (Starter, 9,99 €), où SA référence
+  // prend la GRANDE ligne, jamais « N° … » — cette offre n'imprime pas de lot dans l'app : jugé par audit-tampon-offres (vrai fond de l'extension)
+  // et par audit-colis-plus C1 (la grande ligne du cartouche).
+  if (SC.includes('G5')) for (const [offre, abo] of [['avec N°', {}]]) {
+  const T5 = { ...T3, a4: { ...T3.a4, num: false }, th: { ...T3.th, num: false } }, q = `${nom} : G5 (${offre})`;
+  o = await ouvrir(b, { tactile, sombre, LIGNES, tampons: T5, imprimes: 3, abo });
   try {
     await lancerLot(o);
     const vu = await attendre(o.pg, toutPret, null, 60000);
     const L = await o.pg.evaluate(() => [...document.querySelectorAll('[data-impr-apercu-item]')].map((e) => ({ num: e.getAttribute('data-cartouche-num'), grand: e.getAttribute('data-cartouche-grand'), titre: e.getAttribute('data-cartouche-titre'), sku: e.getAttribute('data-sku') })));
     const a = L.find((d) => d.titre && d.titre.includes('Veste')) || null, c = L.find((d) => d.titre && d.titre.includes('Baskets')) || null;
-    dit(vu && a && a.num === '' && a.grand === '1047' && a.titre === 'Veste en jean bleue 1047', `${nom} : G5 N° éteint ⇒ « 1047 » sur la GRANDE ligne, le titre dessous (jamais « N° 1047 »)`, JSON.stringify(a));
-    dit(c && !c.grand && c.titre === 'Baskets blanches AF1' && c.sku === 'rien', `${nom} : G5 référence pas trouvée ⇒ rien en grand, rien deviné (le titre seul, « pas trouvée » dit)`, JSON.stringify(c));
-    await shot(o.pg, `${vue}-g5-reference-en-grand`);
-    dit(o.errs.length === 0, `${nom} : G5 aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
-  } catch (e) { dit(false, `${nom} : G5 s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g5-erreur`); }
+    dit(vu && a && a.num === '12' && !a.grand && a.titre === '1047 · Veste en jean bleue 1047', `${q} N° éteint ⇒ le N° 12 s'écrit quand même, SA référence avec le titre`, JSON.stringify(a));
+    dit(c && c.num === '14' && !c.grand && c.titre === 'Baskets blanches AF1' && c.sku === 'rien', `${q} référence pas trouvée ⇒ le N° et le titre, rien deviné (« pas trouvée » dit)`, JSON.stringify(c));
+    await shot(o.pg, `${vue}-g5-numero-garde`);
+    dit(o.errs.length === 0, `${q} aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
+  } catch (e) { dit(false, `${q} s'exécute`, String(e.message).slice(0, 300)); await shot(o.pg, `${vue}-g5-erreur`); }
   await o.ctx.close();
   }
   if (SC.includes('G4')) {

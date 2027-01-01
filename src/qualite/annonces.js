@@ -30,6 +30,7 @@
 //    JPEG). Ce qui manque est COMPTÉ (`photos_manquantes`, description « pas lue ») — jamais un champ inventé.
 // ══════════════════════════════════════════════════════════════════════════════
 import { jourParis } from '../dateParis.js';
+import { sansFormule } from '../celluleCsv.js';
 import { photosEnDouble, numerosEnExemplaires } from '../photoEnDouble.js';
 import { clePhoto as clePhotoFichier } from '../visionneuse.js';
 
@@ -121,7 +122,8 @@ export function bilanExport(lignes) {
     photosManquantes: L.reduce((s, l) => s + (Number(l.photos_manquantes) || 0), 0), sansDescription: L.filter((l) => l.description == null).length,
     sansPhoto: L.filter((l) => !(Number(l.photos) > 0)).length };
 }
-const cellule = (v) => { const s = v == null ? '' : String(v); return /[";\n\r]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const cellule = (v) => { const s = sansFormule(v == null ? '' : String(v));   // (29 déc.) jamais une formule
+  return /[";\n\r]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 // Le CSV : BOM, « ; », une ligne d'en-tête ; un champ pas lu est VIDE (jamais « 0 »).
 export function csvExport(lignes) {
   return '\uFEFF' + [COLONNES_EXPORT.join(';'), ...arr(lignes).map((l) => COLONNES_EXPORT.map((c) => cellule(l[c] == null ? '' : typeof l[c] === 'number' ? String(l[c]).replace('.', ',') : l[c])).join(';'))].join('\r\n') + '\r\n';

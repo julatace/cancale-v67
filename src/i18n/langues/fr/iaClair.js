@@ -148,6 +148,8 @@ export default {
   "iaC.r.rate.f": "Rien n’est parti. Réessaie plus tard.",
   "iaC.r.role": "Pas sûr que ce soit ton annonce.",
   "iaC.r.role.f": "Si c’est ta vente, réponds toi-même.",
+  "iaC.r.question": "Pas de vraie question : rien n’est parti.",
+  "iaC.r.question.f": "Lis-le, réponds si besoin.",
   "iaC.act.titre": "Réponses aux acheteurs",
   "iaC.act.g.avenir": "Va partir",
   "iaC.act.g.envoyee": "Envoyées",

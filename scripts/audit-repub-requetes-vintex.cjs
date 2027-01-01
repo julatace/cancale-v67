@@ -169,7 +169,9 @@ const pauses = (f) => (f.ctx.__vrmPausesVues || []).filter((p) => /^repubpage_/.
   { const g = monter({ dressing: { status: 500, body: {} } }); await republier(g); const fn = await publierMaintenant(g);
     dit(fn && fn.etape !== 'fait', 'Q5 dressing pas lu ⇒ jamais « fait » (« pas su » ne vaut pas « oui »)', JSON.stringify(fn)); }
   { const g = monter({ dressing: { status: 200, body: { items: [{ id: 77 }] } }, completion: { status: 200, body: { code: 0 } } }); await republier(g); const fn = await publierMaintenant(g);
-    dit(fn && fn.etape === 'incertain', 'Q5 Vinted n’a rendu AUCUN identifiant et l’annonce n’est pas vue ⇒ « incertain » (rien à suivre)', JSON.stringify(fn)); }
+    // 31 déc. (<serie-tient-regle>) : rien n'est dit « fait » ni redit « à reprendre » — le MÊME brouillon est relu dans 2 min, aucune 2ᵉ mise en ligne à ce tour.
+    const j5 = Object.values(g.store.vrmRepubAttente || {})[0];
+    dit((!fn || fn.etape === 'incertain') && j5 && j5.phase === 'envoi' && seq(g).split('M').length === 2, 'Q5 Vinted n’a rendu AUCUN identifiant et l’annonce n’est pas vue ⇒ jamais « fait » : le brouillon sera relu, rien n’est renvoyé', JSON.stringify({ fn, j5: j5 && j5.phase, s: seq(g) })); }
   console.log('Q6 · jamais de suppression sans brouillon prouvé');
   { const g = monter({ brouillon: { status: 422, body: { code: 99, message: 'refus' } } }); const rr = await republier(g);
     dit(!/S/.test(seq(g)) && rr.etape === 'echec', 'Q6 brouillon refusé ⇒ aucune suppression, l’annonce reste en ligne', `${seq(g)} ${rr.etape}`); }

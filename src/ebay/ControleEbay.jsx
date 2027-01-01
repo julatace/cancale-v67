@@ -123,7 +123,8 @@ export function AspectsAvantEnvoi({ controle }) {
 }
 
 // ── e. les brouillons prêts ───────────────────────────────────────────────────────────────────────────────────────
-export function PretsEbay({ plan, total, onPublier, occupe = false, connecte = true }) {
+// (29 déc., revue) `secondaire` : un autre plein est à l'écran (le planificateur, le formulaire à l'ordinateur) ⇒ touche à filet.
+export function PretsEbay({ plan, total, onPublier, occupe = false, connecte = true, secondaire = false }) {
   if (!plan || !total) return null;
   const n = plan.lot.length;
   return (
@@ -135,7 +136,7 @@ export function PretsEbay({ plan, total, onPublier, occupe = false, connecte = t
         <Pourquoi libelle={tr('ebq.pourquoi')}>{tr('ebq.br.pourquoi')}</Pourquoi>
       </div>
       {n > 0 ? (
-        <button type="button" className="ebc-touche est-plein ebc-large" data-ebay-publier-prets={n} disabled={occupe || !connecte} onClick={() => onPublier && onPublier(plan.lot)}>
+        <button type="button" className={secondaire ? 'ebc-touche ebc-large' : 'ebc-touche est-plein ebc-large'} data-ebay-publier-prets={n} data-plein={secondaire ? 'non' : 'oui'} disabled={occupe || !connecte} onClick={() => onPublier && onPublier(plan.lot)}>
           {n === plan.prets.length ? tr('ebq.br.publierLesPrets') : tr('ebq.br.publierPrets', { n: String(n) })}   {/* (29 déc.) le nombre une fois : dans le titre, sauf si la limite le change */}
         </button>
       ) : null}

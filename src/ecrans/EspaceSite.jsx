@@ -18,6 +18,7 @@
 // Chaque nombre vient de SON propriétaire (`nombresEspace`, ./espaceNombres.js, pur) ; trois états : undefined on lit (la place
 // gardée) · null pas su (« — » et sa raison) · le nombre. Rien ne se compte dans ce fichier (audit-espace-carre E16).
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import { demanderReglagesSite } from '../navigation/reglagesSites.js';
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
@@ -123,7 +124,9 @@ export default function EspaceSite({ site, onAller, vivants = null }) {
     ? [{ cle: 'republier', icone: <IconeV3 nom="repub" taille={18}/>, libelle: tr('esc2.g.republier'), onClick: vers('republier') },
       { cle: 'favoris', icone: <IconeV3 nom="coeur" taille={18}/>, libelle: tr('esc2.g.favoris'), onClick: vers('favoris') },
       { cle: 'reglages', icone: <IconeV3 nom="action" taille={18}/>, libelle: tr('esc2.g.reglages'), onClick: vers('automatisations') }]
-    : [{ cle: 'reglages', icone: <IconeV3 nom="action" taille={18}/>, libelle: tr('esc2.g.reglages'), onClick: vers('automatisations') }];
+    // (29 déc., revue automatisations n° 15) Hors Vinted, « Réglages » ouvre les réglages DE CE SITE (Paramètres posé sur lui, le chemin
+    //    de « Plus › Réglages » de l'espace, src/navigation/reglagesSites.js) — plus l'écran Automatismes, surtout fait de réglages Vinted.
+    : [{ cle: 'reglages', icone: <IconeV3 nom="action" taille={18}/>, libelle: tr('esc2.g.reglages'), onClick: () => { try { demanderReglagesSite(site); window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings' })); } catch (_) {} } }];
   return (
     <Page titre={nomSite} attrs={{ 'data-espace-site': site, 'data-esc-identite': dir || undefined, 'data-esc-v': '3' }}>
       {heros ? <IdentiteSite site={site} direction={dir} ligne={pc ? tr(pc.cle, pc.vars) : ''} enLigne={n.annonces} aConfirmer={n.aconfirmer} comptes={site === 'vinted' && Array.isArray(comptes) ? comptes : null}/> : null}

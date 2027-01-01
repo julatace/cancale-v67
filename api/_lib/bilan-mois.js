@@ -73,7 +73,7 @@ import { incoherenceVentes, raisonRetenue } from './bilan-coherence.js';
 import { notificationUrssaf, MAIN_URSSAF } from './rappel-urssaf.js';
 import { retirerPublie } from './retrait-colis.js';
 // Les clés de `main` que le résumé lit (projetées, jamais `select=data`, §4.4).
-export const MAIN_RESUME = [...MAIN_URSSAF, 'vrm_colis_retirer', 'vrm_colis_collected', 'vinted_pickup_done'];   // (7 déc.) + ce qui relit la photo
+export const MAIN_RESUME = [...MAIN_URSSAF, 'vrm_colis_retirer', 'vrm_colis_collected', 'vinted_pickup_done', 'vinted_accounts_hidden'];   // (29 déc.) + comptes masqués (colis arrivés)   // (7 déc.) + ce qui relit la photo
 // (13 nov., lot 53) La règle du temps gagné (page d'accueil) : un module pur, la MÊME.
 import { GESTES as GESTES_TEMPS } from '../../src/accueil/tempsGagne.js';
 
@@ -203,8 +203,12 @@ export function colisDuResume(main, maintenant = Date.now(), relecture = null) {
   const r = retirerPublie(main.vrm_colis_retirer, maintenant, dateParis(maintenant), sorti, leve);
   if (!r) return { etat: 'pas-su' };
   const at = Number.isFinite(r.at) ? r.at : null;
-  const partiel = sorti ? r.nonRelus > 0 : !(at != null && maintenant - at < RETRAIT_FRAIS_MS);
-  return { etat: partiel ? 'partiel' : 'su', n: r.n, aVerifier: r.aVerifier + (r.enVerification || 0), at };
+  // ⚠️ (29 déc., revue api-sécurité) + les colis ARRIVÉS depuis la photo (`relecture.nouveaux`, la composition du widget) ;
+  // illisibles (`null`) ou peut-être en double (`nouveauxDouteux`) ⇒ « au moins », jamais « complet ».
+  const avecNouveaux = !!sorti && relecture && 'nouveaux' in relecture;
+  const nouveaux = avecNouveaux && Number.isInteger(relecture.nouveaux) ? relecture.nouveaux : 0;
+  const partiel = (sorti ? r.nonRelus > 0 : !(at != null && maintenant - at < RETRAIT_FRAIS_MS)) || (avecNouveaux && (relecture.nouveaux === null || !!relecture.nouveauxDouteux)) || (r.enVerification || 0) > 0;
+  return { etat: partiel ? 'partiel' : 'su', n: r.n + nouveaux, aVerifier: r.aVerifier + (r.enVerification || 0), at };
 }
 // (22 nov.) LE MONTANT À DÉCLARER À L'URSSAF : la notification du 1er (`notificationUrssaf`), la MÊME règle et le
 // même montant. null ⇒ la ligne n'existe pas (pas micro-entrepreneur, rien à déclarer ce mois-ci) ;
@@ -403,7 +407,7 @@ export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireCho
   // (7 déc.) LE GARDE-FOU : ventes « — » à côté de colis à envoyer ou d'e-mails de vente du mois ⇒ rien ne part, le mois
   // n'est PAS réservé (il repart au passage suivant), l'écart est noté pour le contrôle de nuit.
   let co = null; try { co = await colis(); } catch (_) { co = null; }
-  const inc = incoherenceVentes({ vendu: b.vendu, colis: co && Number.isInteger(co.n) ? co.n : null });
+  const inc = incoherenceVentes({ vendu: b.vendu, colis: co && Number.isInteger(co.n) ? co.n + (co.aVerifier || 0) : null });
   if (inc) {
     const base0 = { ...((envois && envois.mois) || {}) };
     await ecrireEnvois({ mois: { ...base0, [mois.ym]: { at: new Date(maintenant).toISOString(), issue: 'retenu', raison: inc.raison } } });

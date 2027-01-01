@@ -286,35 +286,48 @@
     //    information utile — et la seule honnête quand c'est le cas.
     // (28 déc., lot v18-ebay2 — « sur eBay, j'aime pas trop le design ») Sobre comme l'espace eBay de l'app : carré,
     // encadré, une ligne courte à l'écran (le chiffre), le reste sous « Pourquoi ? ».
+    // 29 déc. (revue boutique) : dans la langue de l'écran (VRM_UI.T, clés `eb29_*`), comme lbc.js et vc-depot.js ; ni orange
+    //   ni couleurs sombres fixes (le bandeau suit l'apparence posée par `habiller`).
+    const UIe = globalThis.VRM_UI, FRe = !UIe || typeof UIe.langue !== 'function' || UIe.langue() === 'fr';
+    const FR_EB = { eb29_ph_1: '{n} photo attachée', eb29_ph_n: '{n} photos attachées', eb29_ill: '{n} illisible(s)', eb29_ph_aucune: 'aucune photo attachée',
+      eb29_ph_etape: 'photos à l’étape photo', eb29_ph_raison: ' Photos : {r}.', eb29_r_inconnue: 'raison inconnue', eb29_r_aucune: 'aucune photo à attacher',
+      eb29_r_lues: 'les photos n’ont pas pu être lues', eb29_r_lisible: 'aucune photo lisible', eb29_arrete: 'Arrêté · à chaque étape, touche « Re-remplir »',
+      eb29_relis: 'Relis tout, choisis la catégorie proposée par le site, puis publie.', eb29_colle: 'Le texte complet est dans ton presse-papier, colle-le.',
+      eb29_fini: ' Je ne remplis plus tout seul (c’est fini après 1 min 30) : la mise en vente se fait en plusieurs étapes.',
+      eb29_jamais: ' VRM ne met jamais en vente à ta place : relis et clique toi-même.', eb29_champ_1: '{n} champ rempli', eb29_champ_n: '{n} champs remplis',
+      eb29_aucun: 'aucun champ reconnu · texte dans le presse-papier', eb29_refill: 'Re-remplir', eb29_cdesc: 'Copier la description', eb29_fermer: 'Fermer', eb29_pourquoi: 'Pourquoi ?' };
+    const TE = (k, v) => { if (!FRe && UIe.MOTS && UIe.MOTS[k]) return UIe.T(k, v); let t = FR_EB[k] || k; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
+    const RAISONS_PH = { 'aucune photo à attacher': 'eb29_r_aucune', 'les photos n\'ont pas pu être lues': 'eb29_r_lues', 'aucune photo lisible': 'eb29_r_lisible' };
     const photos = photosEtat
       ? (photosEtat.n > 0
-          ? `<b>${photosEtat.n} photo${photosEtat.n > 1 ? 's' : ''} attachée${photosEtat.n > 1 ? 's' : ''}</b>${photosEtat.rates ? ` · ${photosEtat.rates} illisible${photosEtat.rates > 1 ? 's' : ''}` : ''}`
-          : `aucune photo attachée`)
-      : `photos à l'étape photo`;
-    const photosDetail = photosEtat && !(photosEtat.n > 0) ? ` Photos : ${esc(photosEtat.raison || 'raison inconnue')}.` : '';
+          ? `<b>${esc(TE(photosEtat.n > 1 ? 'eb29_ph_n' : 'eb29_ph_1', { n: photosEtat.n }))}</b>${photosEtat.rates ? ` · ${esc(TE('eb29_ill', { n: photosEtat.rates }))}` : ''}`
+          : esc(TE('eb29_ph_aucune')))
+      : esc(TE('eb29_ph_etape'));
+    const raisonPh = photosEtat && (RAISONS_PH[photosEtat.raison] ? TE(RAISONS_PH[photosEtat.raison]) : (photosEtat.raison || TE('eb29_r_inconnue')));
+    const photosDetail = photosEtat && !(photosEtat.n > 0) ? esc(TE('eb29_ph_raison', { r: raisonPh })) : '';
     // ⚠️ L'ARRÊT AU BOUT DE 90 s SE DISAIT EN SILENCE. La mise en vente eBay se
     //    fait en étapes : passé ce délai, le remplissage attendait des champs
     //    qu'il ne surveillait plus, et rien ne le disait. Même défaut mesuré et
     //    corrigé sur Leboncoin — « Re-remplir » RELANCE la surveillance, sans
     //    quoi il ne servirait qu'une fois.
     const fini = arrete
-      ? `<div style="color:#F5A524;margin-top:6px">Arrêté · à chaque étape, <b>Re-remplir</b></div>`
+      ? `<div style="font-weight:600;margin-top:6px">${esc(TE('eb29_arrete'))}</div>`
       : '';
-    const pourquoi = (n > 0 ? 'Relis tout, choisis la catégorie proposée par eBay, puis publie.' : 'Le texte complet est dans ton presse-papier, colle-le.')
+    const pourquoi = esc(TE(n > 0 ? 'eb29_relis' : 'eb29_colle'))
       + photosDetail
-      + (arrete ? ' Je ne remplis plus tout seul (c\'est fini après 1 min 30) : la mise en vente se fait en plusieurs étapes.' : '')
-      + ' VRM ne met jamais en vente à ta place : relis et clique toi-même.';
-    const touche = 'min-height:44px;border:1px solid #303036;background:transparent;color:#E8ECF2;border-radius:4px;padding:0 12px;font:600 13px system-ui,sans-serif;cursor:pointer';
+      + (arrete ? esc(TE('eb29_fini')) : '')
+      + esc(TE('eb29_jamais'));
+    const touche = 'min-height:44px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;border-radius:4px;padding:0 12px;font:600 13px system-ui,sans-serif;cursor:pointer';
     poserHtml(el, (n > 0
-      ? `<b>N°${esc(ad.numero)}</b> — ${n} champ${n > 1 ? 's' : ''} rempli${n > 1 ? 's' : ''} · ${photos}`
-      : `<b>N°${esc(ad.numero)}</b> — aucun champ reconnu · texte dans le presse-papier`)
+      ? `<b>N°${esc(ad.numero)}</b> — ${esc(TE(n > 1 ? 'eb29_champ_n' : 'eb29_champ_1', { n }))} · ${photos}`
+      : `<b>N°${esc(ad.numero)}</b> — ${esc(TE('eb29_aucun'))}`)
       + fini
       + `<div style="display:flex;gap:6px;margin-top:10px">
-           <button id="vrm-eb-refill" style="flex:1;${touche}">Re-remplir</button>
-           <button id="vrm-eb-cdesc" style="flex:1;${touche}">Copier la description</button>
-           <button id="vrm-eb-close" title="Fermer" aria-label="Fermer" style="${touche};min-width:44px;padding:0;color:#8A93A3">✕</button>
+           <button id="vrm-eb-refill" style="flex:1;${touche}">${esc(TE('eb29_refill'))}</button>
+           <button id="vrm-eb-cdesc" style="flex:1;${touche}">${esc(TE('eb29_cdesc'))}</button>
+           <button id="vrm-eb-close" title="${esc(TE('eb29_fermer'))}" aria-label="${esc(TE('eb29_fermer'))}" style="${touche};min-width:44px;padding:0;opacity:.72">✕</button>
          </div>
-         <details data-vrm-eb-pourquoi style="margin-top:8px;color:#8A93A3;font-size:12px"><summary style="min-height:32px;display:flex;align-items:center;cursor:pointer;font-weight:600">Pourquoi ?</summary>${pourquoi}</details>`);
+         <details data-vrm-eb-pourquoi style="margin-top:8px;opacity:.72;font-size:12px"><summary style="min-height:32px;display:flex;align-items:center;cursor:pointer;font-weight:600">${esc(TE('eb29_pourquoi'))}</summary>${pourquoi}</details>`);
     el.querySelector('#vrm-eb-refill').onclick = () => { relancer(ad); };
     el.querySelector('#vrm-eb-cdesc').onclick = () => { copyDire(ad.description || '', 'Description'); };
     el.querySelector('#vrm-eb-close').onclick = () => { clearInterval(minuteur); el.remove(); send({ action: 'setPending', ad: null }); };

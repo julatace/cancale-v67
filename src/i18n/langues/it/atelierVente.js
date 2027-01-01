@@ -11,7 +11,7 @@ export default {
   "atv.galerie": "Galleria",
   "atv.galerieSous": "Più insieme",
   "atv.appareil": "Fotocamera",
-  "atv.appareilSous": "Una alla volta, senza spia",
+  "atv.appareilSous": "Una dopo l’altra, in VRM",
   "atv.importer": "Importa",
   "atv.ajouter": "Aggiungi foto",
   "atv.couverture": "Copertina",

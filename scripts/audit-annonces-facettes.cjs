@@ -123,7 +123,7 @@ async function principal(mutation) {
   dit(ok && X.choixVide(X.lireChoix(casse)) && X.choixVide(X.lireChoix({ getItem: () => '{pas du json' })), 'S1 stockage bloqué ou illisible ⇒ rien de coché, aucune erreur');
   const m = new Map(); const st = { getItem: (k) => m.get(k) || null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
   X.ecrireChoix({ marque: ['nike', 'nike', 3], taille: ['42'] }, st);
-  dit(JSON.stringify(X.lireChoix(st)) === JSON.stringify({ marque: ['nike'], taille: ['42'], couleur: [] }), 'S2 le choix revient nettoyé (doublons, types)', X.lireChoix(st));
+  dit(JSON.stringify(X.lireChoix(st)) === JSON.stringify({ marque: ['nike'], taille: ['42'], couleur: [], etat: [] }), 'S2 le choix revient nettoyé (doublons, types)', X.lireChoix(st));
   // ── V : 2 000 articles, 150 marques ──
   const G = []; for (let i = 0; i < 2000; i++) G.push(art('g' + i, { marque: i % 13 === 0 ? '' : 'Marque très longue numéro ' + (i % 150), taille: String(36 + (i % 12)), couleurs: i % 7 ? ['Noir'] : [], prix: i % 9 ? 20 + (i % 100) : null }));
   const t0 = Date.now(); const iG = X.indexer(G); const oG = X.optionsFacettes(G, { taille: ['40'] }, iG); X.filtrerFacettes(G, { marque: ['marque très longue numéro 7'], taille: ['40', '41'] }, iG); const ms = Date.now() - t0;

@@ -61,8 +61,8 @@ async function juger(racine) {
     'B2 une rangée « Bientôt » : un div inerte (ni bouton, ni onClick, ni panneau, ni chevron), aria-disabled, badge traduit', blocB.slice(0, 200));
   const iL = reg.indexOf('const ligne = (it) => {');
   dit(iL >= 0 && iB > iL && iB < reg.indexOf("const ouvre = it.type === 'panneau';", iL), 'B2 la branche « Bientôt » passe AVANT le bouton de la rangée');
-  // B3 — aucun panneau
-  dit(/const panneaux = \[\.\.\.groupes\.flatMap\(\(g\) => g\.items\.filter\(\(it\) => it\.type === 'panneau' && !it\.bientot\)\)/.test(reg), 'B3 une rangée « Bientôt » n’ouvre aucun panneau (lien ?reglage=, recherche)');
+  // B3 — aucun panneau (29 déc., vague 2 : la liste lue est `groupesTous` depuis reglages-vinted, « panneaux lus dans toutes les rangées » ; même règle `!it.bientot`)
+  dit(/const panneaux = \[\.\.\.groupes(?:Tous)?\.flatMap\(\(g\) => g\.items\.filter\(\(it\) => it\.type === 'panneau' && !it\.bientot\)\)/.test(reg), 'B3 une rangée « Bientôt » n’ouvre aucun panneau (lien ?reglage=, recherche)');
   // B4 — la porte
   const porte = corps(app, 'function PorteEquipe(props) {');
   const fermee = corps(app, 'function PorteEquipeFermee(');

@@ -113,8 +113,23 @@ test('déconnexion : le cache des ventes de l’onglet (sessionStorage) et sa co
   assert.equal(ls.getItem('autre'), '2', 'une clé qui n’est pas de VRM est partie');
 });
 
+// (29 déc., revue coque) Un jeton dont l'`amr` (signé par Supabase) dit COMMENT il a été obtenu : `type=recovery` seul ne prouve rien.
+const jwt = (amr) => 'h.' + Buffer.from(JSON.stringify({ sub: 'x', amr })).toString('base64url') + '.s';
+const maintenantS = () => Math.floor(Date.now() / 1000);
+test('lien de récupération FABRIQUÉ : un jeton de mot de passe avec `type=recovery` n’ouvre rien (connexion forcée)', async () => {
+  const R = '#access_token=' + jwt([{ method: 'password', timestamp: maintenantS() }]) + '&refresh_token=r&expires_in=3600&type=recovery';
+  const b = banc({ hash: R, jetonDe: 'tiers' });
+  const r = await b.run();
+  assert.equal(b.ecrite, undefined, 'la session du tiers a été écrite par un faux lien de récupération');
+  assert.ok(r && r.error && !r.ok);
+  // un jeton de récupération VIEUX (plus de 15 min) non plus
+  const V = '#access_token=' + jwt([{ method: 'recovery', timestamp: maintenantS() - 3600 }]) + '&refresh_token=r&expires_in=3600&type=recovery';
+  const v = banc({ hash: V, jetonDe: 'tiers' });
+  await v.run();
+  assert.equal(v.ecrite, undefined, 'un jeton de récupération d’il y a une heure a été adopté');
+});
 test('lien de récupération : accepté sans marque (autre appareil), jamais par-dessus un autre compte', async () => {
-  const R = '#access_token=a.b.c&refresh_token=r&expires_in=3600&type=recovery';
+  const R = '#access_token=' + jwt([{ method: 'recovery', timestamp: maintenantS() - 30 }]) + '&refresh_token=r&expires_in=3600&type=recovery';
   const b = banc({ hash: R, jetonDe: 'moi' });
   const r = await b.run();
   assert.equal(r && r.ok, true);

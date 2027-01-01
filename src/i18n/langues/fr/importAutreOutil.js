@@ -10,8 +10,8 @@ export default {
   "imps.ouDescription": " ou « Description »",
   "imps.neuf": "N° neuf",
   "imps.neufs": {"one": "{n} avec un N° neuf", "other": "{n} avec un N° neuf"},
-  "imps.neufsToast1": "N°{n} : à noter sur ton article",
-  "imps.neufsToast": "N°{de} à {a} : à noter sur tes articles",
+  "imps.neufsToast1": "N°{n} donné au nouvel article",
+  "imps.neufsToast": "N°{de} à {a} donnés aux nouveaux articles",
   // (11 déc., accueil-vendeurs)
   "imps.colle.ouvrir": "Coller depuis mon tableur",
   "imps.colle.lib": "Colle tes lignes, titres de colonnes compris",

@@ -1,0 +1,22 @@
+// fr · « Combien j'ai dépensé » en tête d'Achats (31 déc.) — src/natif/ecrans/DepensesBande.jsx
+export default {
+  "dpb.titre": "Dépensé en achats",
+  "dpb.p.jour": "Aujourd’hui",
+  "dpb.p.semaine": "Cette semaine",
+  "dpb.p.mois": "Ce mois",
+  "dpb.vsAvant": "{m} vs avant",
+  "dpb.pareil": "autant qu’avant",
+  "dpb.pasTout": "pas tout lu",
+  "dpb.enLecture": "Lecture en cours : pas encore tout lu.",
+  "dpb.q.jour": "Hier à {h}",
+  "dpb.q.semaine": "La semaine passée, jusqu’à {j}",
+  "dpb.q.mois": "Le mois passé, jusqu’à {j}",
+  "dpb.plus": "{m} de plus. {quand}\u00a0: {a}.",
+  "dpb.moins": "{m} de moins. {quand}\u00a0: {a}.",
+  "dpb.egal": "Autant. {quand}\u00a0: {a}.",
+  "dpb.pasComparable": "Des prix manquent : pas de comparaison.",
+  "dpb.avantPasLu": "Période d’avant pas lue : pas de comparaison.",
+  "dpb.parJour": "Jour par jour",
+  "dpb.rien": "aucun achat",
+  "dpb.stats": "Toutes mes statistiques d’achats",
+};

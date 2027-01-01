@@ -15,7 +15,10 @@
 const fs = require('fs'), path = require('path');
 const EXT = path.join(__dirname, '..', 'vinted-sync-extension');
 // L'accès, et la place qu'il avait dans `host_permissions` (après tel hôte) — la forme que l'Orion de Julien a installée.
+// (29 déc.) `*.amazonaws.com` n'est plus obligatoire dans le manifeste commun (les seaux exacts des bordereaux Vinted le
+//  remplacent) ; il part AVEC Vestiaire. Orion, Firefox, Safari le gardent obligatoire, à sa place d'avant (après vinted.net).
 const HOTES_SITES = [
+  { site: 'vestiaire', hote: 'https://*.amazonaws.com/*', apres: 'https://*.vinted.net/*' },
   { site: 'leboncoin', hote: 'https://*.leboncoin.fr/*', apres: 'https://*.amazonaws.com/*' },
   { site: 'vestiaire', hote: 'https://*.vestiairecollective.com/*', apres: 'https://vrm.center/*' },
 ];
@@ -81,6 +84,8 @@ function manifesteAvecSitesSeuls(man, defs) {
     const i = hp.indexOf(h.apres);
     hp.splice(i >= 0 ? i + 1 : hp.length, 0, h.hote);
   }
+  // L'accès large rendu obligatoire couvre les seaux exacts des bordereaux Vinted : le manifeste redevient celui d'avant.
+  if (hp.includes('https://*.amazonaws.com/*')) m.host_permissions = hp.filter((h) => !/^https:\/\/[^*/]+\.amazonaws\.com\/\*$/.test(h));
   if (Array.isArray(m.optional_host_permissions)) {
     const hotes = new Set(HOTES_SITES.filter((x) => sites.has(x.site)).map((x) => x.hote));
     m.optional_host_permissions = m.optional_host_permissions.filter((h) => !hotes.has(h));

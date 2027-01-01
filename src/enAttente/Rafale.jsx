@@ -1,7 +1,7 @@
 // ── LA RAFALE ET LA GRILLE DES PHOTOS (1er déc., lot rafale-plus) ───────────────────────────────────────────────────
 // Julien : « Quand je fais une photo depuis VRM, je ne peux en faire qu'une et je dois toucher "Utiliser". Je veux faire une
 // rafale de 15 photos d'affilée, et après "Utiliser". Pouvoir les mettre dans l'ordre. »
-//   · `Appareil` : l'appareil photo DANS VRM (à l'ordinateur : getUserMedia ; au téléphone : SON appareil photo, voir plus bas) en plein écran, par le portail des feuilles. Chaque
+//   · `Appareil` : l'appareil photo DANS VRM (getUserMedia, téléphone compris depuis le 31 déc.) en plein écran, par le portail des feuilles. Chaque
 //     toucher du déclencheur ajoute une photo à la bande sans quitter l'appareil ; « Terminer (7) » rend les photos (Blob) dans
 //     l'ordre. La fermeture GARDE les photos prises (comme l'appareil d'iPhone : une photo prise n'est jamais jetée en silence).
 //     Pas d'appareil, ou pas autorisé : il le DIT, et propose la photothèque (sélection multiple) — jamais un écran noir.
@@ -20,20 +20,21 @@ import { Plaque as PlaqueN } from '../natif/Plaque.jsx';
 
 const LONG_APPUI = 320;        // ms : l'appui long qui soulève une photo au doigt (iOS : ~300)
 // (12 déc., studio-qualite) La prise : src/atelier/camera.js — la plus haute définition, sans micro, et EXACTEMENT la zone montrée.
-// ⚠️ (12 déc. soir, Julien : « Toujours le même pb de merde », la pastille rouge de la caméra en direct sur iPhone) : sur un
-// appareil TACTILE, JAMAIS de flux — le déclencheur ouvre l'appareil photo DU TÉLÉPHONE (`<input capture="environment">`),
-// une photo par ouverture, retour ici ; « Importer » prend plusieurs photos de la galerie. Le flux reste à l'ordinateur.
+// ⚠️ (31 déc., écran blanc de Julien après l'appareil du téléphone) TÉLÉPHONE COMPRIS : toutes les photos à la suite dans la page,
+// jamais « Utiliser la photo » à chaque prise (src/atelier/camera.js dit pourquoi). Refusée ou absente ⇒ la photothèque.
 // Et plus aucune vue imposée (face, côté… : RETIRÉES le 12 déc., « arrête de supposer des chaussures ») : « N photos »,
 // la 1re = la couverture.
-import { ouvrirFlux, arreterFlux, capturerZone, cameraNative, cameraDirectPossible } from '../atelier/camera.js';
-export const cameraPossible = () => cameraNative() || cameraDirectPossible();
+import { ouvrirFlux, arreterFlux, capturerZone, cameraDirectPossible } from '../atelier/camera.js';
+import { suivreImageStable } from '../imageStable.js';
+import { Miniature } from '../atelier/miniature.jsx';
 const vibrer = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
 
 // ── L'APPAREIL ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity }) {
   const [monte, setMonte] = React.useState(ouvert);
   const [sortie, setSortie] = React.useState(false);
-  const [etat, setEtat] = React.useState(() => (cameraNative() ? 'natif' : 'demande'));     // demande · pret · natif · refus · absente · erreur
+  const [etat, setEtat] = React.useState('demande');     // demande · pret · refus · absente · erreur
+  const [image, setImage] = React.useState(false);       // la première image STABLE est là (src/imageStable.js)
   const [prises, setPrises] = React.useState([]);        // [{ cle, blob, url }]
   const [flash, setFlash] = React.useState(0);
   const refVideo = React.useRef(null), refFlux = React.useRef(null), refBoite = React.useRef(null), refDeclencheur = React.useRef(null), refBande = React.useRef(null);
@@ -49,13 +50,13 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity }) {
     return () => clearTimeout(t);
   }, [ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Le flux de la caméra arrière (ordinateur seulement) : ouvert à l'ouverture, ARRÊTÉ à la fermeture.
+  // Le flux de la caméra arrière : ouvert à l'ouverture, ARRÊTÉ à la fermeture et quand l'app passe derrière (repris au retour).
   React.useEffect(() => {
     if (!ouvert) return undefined;
     let vivant = true;
-    if (cameraNative()) { setEtat('natif'); return undefined; }
     if (!cameraDirectPossible()) { setEtat('absente'); return undefined; }
-    setEtat('demande');
+    let lacher = () => {}; let secours = 0;
+    setEtat('demande'); setImage(false);
     ouvrirFlux()
       .then((flux) => {
         if (!vivant) { arreterFlux(flux); return; }
@@ -64,13 +65,12 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity }) {
         const v = refVideo.current;
         if (!v) { setEtat('erreur'); return; }
         v.srcObject = flux; const p = v.play && v.play(); if (p && p.catch) p.catch(() => {});
-        if (v.videoWidth) { setEtat('pret'); return; }
-        const fin = (ok) => { v.removeEventListener('loadeddata', bon); clearTimeout(t); if (vivant) setEtat(ok ? 'pret' : 'erreur'); };
-        const bon = () => fin(true);
-        const t = setTimeout(() => fin(!!v.videoWidth), 6000);
-        v.addEventListener('loadeddata', bon);
+        secours = setTimeout(() => { if (vivant) setEtat((x) => (x === 'pret' ? x : 'erreur')); }, 6000);
+        lacher = suivreImageStable(v, (stable) => { if (!vivant) return; setImage(stable); if (stable) { clearTimeout(secours); setEtat('pret'); } });
       }, (e) => { if (!vivant) return; const n = e && e.name; setEtat(n === 'NotAllowedError' || n === 'SecurityError' ? 'refus' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'absente' : 'erreur'); });
-    return () => { vivant = false; const f = refFlux.current; refFlux.current = null; arreterFlux(f); if (refVideo.current) refVideo.current.srcObject = null; };
+    const vis = () => { if (document.visibilityState === 'hidden') { const f = refFlux.current; refFlux.current = null; setImage(false); arreterFlux(f); } else if (!refFlux.current) setEssai((x) => x + 1); };
+    document.addEventListener('visibilitychange', vis);
+    return () => { vivant = false; lacher(); clearTimeout(secours); document.removeEventListener('visibilitychange', vis); const f = refFlux.current; refFlux.current = null; arreterFlux(f); if (refVideo.current) refVideo.current.srcObject = null; };
   }, [ouvert, essai]);
 
   // Les aperçus de la bande sont libérés au démontage (les Blob restent : ils sont rendus à l'écran qui les traite).
@@ -83,28 +83,31 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity }) {
   const plein = n + enVol.current >= reste;
   // Les photos rendues, dans l'ordre de prise (la 1re = la couverture).
   const blobsRendus = () => refPrises.current.map((p) => p.blob);
-  const terminer = (l = blobsRendus()) => { onTerminer(l); };
-  const fermer = () => { if (refPrises.current.length) terminer(); else onFermer(); };
+  const terminer = (plus = []) => { refFile.current.then(() => onTerminer([...blobsRendus(), ...plus])); };
+  const fermer = () => { refFile.current.then(() => { if (refPrises.current.length) terminer(); else onFermer(); }); };
   const ajouterBlobs = (l) => {
     const place = Math.max(0, reste - refPrises.current.length - enVol.current);
     const neuves = l.slice(0, place).map((b, i) => ({ cle: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + i, blob: b, url: URL.createObjectURL(b) }));
-    if (neuves.length) setPrises((o) => [...o, ...neuves]);
+    if (neuves.length) { refPrises.current = [...refPrises.current, ...neuves]; setPrises(refPrises.current); }
   };
+  const refFile = React.useRef(Promise.resolve());
   const prendre = () => {
     const v = refVideo.current;
-    if (etat !== 'pret' || !v || !v.videoWidth || refPrises.current.length + enVol.current >= reste) return;
+    if (etat !== 'pret' || !image || !v || !v.videoWidth || refPrises.current.length + enVol.current >= reste) return;
     enVol.current += 1; setFlash((x) => x + 1); vibrer(8);
     // La photo = la zone que l'écran MONTRE (vidéo en cover dans son élément), à la pleine définition du flux, JPEG 0,95 sRGB.
-    capturerZone(v, refFlux.current, v.clientWidth && v.clientHeight ? v.clientWidth / v.clientHeight : 0).catch(() => null).then((r) => {
+    // Une à la fois, dans l'ordre des touchers (la photo du capteur met une demi-seconde) ; aucun toucher n'est perdu.
+    const flux = refFlux.current, ratio = v.clientWidth && v.clientHeight ? v.clientWidth / v.clientHeight : 0;
+    refFile.current = refFile.current.then(() => capturerZone(v, flux, ratio)).catch(() => null).then((r) => {
       const b = r && r.blob;
       enVol.current = Math.max(0, enVol.current - 1);
       if (b) ajouterBlobs([b]);
     });
   };
-  // L'appareil du téléphone (une photo par ouverture) et la galerie (plusieurs) : chaque fichier rejoint la bande, on reste ici.
-  const natif = (e) => {
+  // La photothèque (plusieurs) : chaque photo rejoint la bande, on reste ici.
+  const importer = (e) => {
     const l = [...((e.target && e.target.files) || [])].filter((f) => f && /^image\//.test(f.type || 'image/')); e.target.value = '';
-    if (l.length) { vibrer(8); setFlash((x) => x + 1); ajouterBlobs(l); }
+    if (l.length) { vibrer(8); ajouterBlobs(l); }
   };
   const clavier = (e) => {
     if (e.key === 'Escape' && !retourDisponible()) { e.stopPropagation(); fermer(); return; }
@@ -115,30 +118,20 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity }) {
   };
   const choisirFichiers = (e) => {
     const l = [...((e.target && e.target.files) || [])]; e.target.value = '';
-    if (l.length) terminer([...blobsRendus(), ...l]);
+    if (l.length) terminer(l);
   };
 
   if (!monte) return null;
   const cible = portailNatif(); if (!cible) return null;
-  const estNatif = etat === 'natif';
   const repli = etat === 'refus' || etat === 'absente' || etat === 'erreur';
-  const derniere = n ? prises[n - 1] : null;
   return createPortal(
     <div ref={refBoite} className="ea-raf" role="dialog" aria-modal="true" aria-label={tr('ea.raf.titre')} tabIndex={-1} onKeyDown={clavier}
-      data-ea-rafale="" data-etat={etat} data-ea-raf-mode={estNatif ? 'natif' : 'direct'} data-ea-prises={String(n)} data-sortie={sortie ? '' : undefined} data-reduit={mouvementReduit() ? '' : undefined}>
+      data-ea-rafale="" data-etat={etat} data-ea-raf-mode={repli ? 'galerie' : 'direct'} data-ea-raf-image={image ? '' : undefined} data-ea-prises={String(n)} data-sortie={sortie ? '' : undefined} data-reduit={mouvementReduit() ? '' : undefined}>
       {ouvert ? <FermeAuRetourUi fermer={fermer}/> : null}
       <div className="ea-raf-vue">
-        {!estNatif ? <video ref={refVideo} className="ea-raf-video" playsInline muted autoPlay aria-hidden="true"/> : null}
-        {estNatif && derniere ? <img key={derniere.cle} src={derniere.url} alt={tr('ea.photoN', { n })} className="ea-raf-derniere" draggable="false" data-ea-raf-derniere={String(n)}/> : null}
+        {!repli ? <video ref={refVideo} className={'ea-raf-video' + (image ? ' is-la' : '')} playsInline muted autoPlay disablePictureInPicture aria-hidden="true"/> : null}
         {flash ? <span key={flash} className="ea-raf-flash" aria-hidden="true"/> : null}
-        {etat === 'demande' ? <p className="ea-raf-attente" role="status">{tr('ea.raf.ouverture')}</p> : null}
-        {estNatif && !derniere ? (
-          <div className="ea-raf-repli" role="status" data-ea-raf-repli="natif">
-            <span className="ea-raf-repli-icone" aria-hidden="true"><Glyphe nom="camera" taille={28}/></span>
-            <p className="ea-raf-repli-titre">{tr('ea.raf.natif')}</p>
-            <p className="ea-raf-repli-sous">{tr('ea.raf.natifSous')}</p>
-          </div>
-        ) : null}
+        {!repli && (etat === 'demande' || !image) ? <p className="ea-raf-attente" role="status">{tr('ea.raf.ouverture')}</p> : null}
         {repli ? (
           <div className="ea-raf-repli" role="status" data-ea-raf-repli={etat}>
             <span className="ea-raf-repli-icone" aria-hidden="true"><Glyphe nom="camera" taille={28}/></span>
@@ -159,24 +152,16 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity }) {
       </div>
       <div className="ea-raf-bas">
         <div ref={refBande} className="ea-raf-bande" role="list" aria-label={tr('ea.raf.bande')} data-ea-raf-bande="">
-          {prises.map((p, i) => <img key={p.cle} role="listitem" src={p.url} alt={tr('ea.photoN', { n: i + 1 })} className="ea-raf-vignette" draggable="false" data-ea-raf-vignette={String(i + 1)}/>)}
+          {prises.map((p, i) => <span key={p.cle} role="listitem" aria-label={tr('ea.photoN', { n: i + 1 })} className="ea-raf-vignette" data-ea-raf-vignette={String(i + 1)}><Miniature blob={p.blob} secours={p.url}/></span>)}
         </div>
         {plein ? <p className="ea-raf-plafond" role="status" data-ea-raf-plafond="">{tr('ea.raf.plafond', { n: reste })}</p> : null}
         <div className="ea-raf-commandes">
-          {estNatif ? (
-            <label className="ea-raf-rond ea-raf-importer" aria-label={tr('ea.raf.choisir')} data-ea-raf-importer="">
-              <Glyphe nom="image" taille={22}/>
-              <input type="file" accept="image/*" multiple className="ea-raf-fichier" onChange={natif} disabled={plein} data-ea-raf-importer-input=""/>
-            </label>
-          ) : <span className="ea-raf-cale-g" aria-hidden="true"/>}
-          {estNatif ? (
-            <label ref={refDeclencheur} className="ea-raf-declencheur" aria-label={tr('ea.raf.declencher')} data-ea-raf-declencheur="" data-ea-raf-natif="" aria-disabled={plein ? 'true' : undefined}>
-              <span className="ea-raf-declencheur-coeur" aria-hidden="true"/>
-              <input type="file" accept="image/*" capture="environment" className="ea-raf-fichier" onChange={natif} disabled={plein} data-ea-raf-natif-input=""/>
-            </label>
-          ) : (
-            <button ref={refDeclencheur} type="button" className="ea-raf-declencheur" onClick={prendre} disabled={etat !== 'pret' || plein}
-              aria-label={tr('ea.raf.declencher')} data-ea-raf-declencheur=""><span className="ea-raf-declencheur-coeur" aria-hidden="true"/></button>)}
+          <label className="ea-raf-rond ea-raf-importer" aria-label={tr('ea.raf.choisir')} data-ea-raf-importer="">
+            <Glyphe nom="image" taille={22}/>
+            <input type="file" accept="image/*" multiple className="ea-raf-fichier" onChange={importer} disabled={plein} data-ea-raf-importer-input=""/>
+          </label>
+          <button ref={refDeclencheur} type="button" className="ea-raf-declencheur" onClick={prendre} disabled={etat !== 'pret' || !image || plein}
+            aria-label={tr('ea.raf.declencher')} data-ea-raf-declencheur=""><span className="ea-raf-declencheur-coeur" aria-hidden="true"/></button>
           <button type="button" className="ea-raf-terminer" onClick={() => terminer()} disabled={!n} title={n ? undefined : tr('ea.raf.terminerVide')} data-ea-raf-terminer={String(n)}>
             {n ? tr('ea.raf.terminerN', { n }) : tr('ea.raf.terminer')}
           </button>
@@ -275,7 +260,7 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
             onPointerDown={bas(k)} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut} onContextMenu={(e) => e.preventDefault()}
             onClick={onOuvrir ? (e) => { if (!(e.target && e.target.closest && e.target.closest('button'))) ouvrir(k)(); } : undefined}>
             <div className="ea-tuile-cadre" role="button" tabIndex={0} aria-label={libelle} aria-roledescription={tr('ea.grille.role')} onKeyDown={clavier(k)}>
-              <img className="ea-tuile-avant" src={p.apercu || p.img} alt="" draggable="false" decoding="async"/>
+              {p.source instanceof Blob ? <Miniature blob={p.source} secours={p.apercu || p.img} className="ea-tuile-avant"/> : <img className="ea-tuile-avant" src={p.apercu || p.img} alt="" draggable="false" decoding="async"/>}
               {p.img && p.apercu && p.img !== p.apercu ? <img className="ea-tuile-apres" src={p.img} alt="" draggable="false" decoding="async" data-ea-apres=""/> : null}
               {EN_COURS.has(etat) ? <span className="ea-tuile-balayage" aria-hidden="true"/> : null}
               {etat === 'file' ? <span className="ea-tuile-attente" aria-hidden="true"/> : null}

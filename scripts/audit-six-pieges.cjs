@@ -188,7 +188,7 @@ function controles() {
     dit(!manqueR.length, 'P5f les mots du récapitulatif en 5 langues', manqueR.join(', '));
     const app = sansCommentaires(lire('src/App.jsx'));
     dit(/const casesCgvCochees = \(c\) => !!\(c && c\.cgv && c\.acces\);/.test(app) && /href="\/legal\/retractation\.html"/.test(app), 'P5g deux cases avant de payer : CGV, et accès immédiat avec la rétractation de 14 jours (L221-25, L221-28)');
-    dit(/data-rangee-resilier=""/.test(reg) && /mode=\$\{reprendre \? 'reprendre' : 'resilier'\}/.test(reg) && /ok: 'Résilier', cancel: 'Garder mon abonnement'/.test(reg), 'P5h « Résilier » : une rangée, une confirmation, la route résilie (L215-1-1)');
+    dit(/data-rangee-resilier=""/.test(reg) && /mode=\$\{reprendre \? 'reprendre' : 'resilier'\}/.test(reg) && /ok: tr\('ab29\.resil\.ok'\), cancel: tr\('ab29\.resil\.garder'\)/.test(lire('src/ecrans/Reglages.jsx')) && /\"ab29\.resil\.ok\": \"Résilier\"/.test(lire('src/i18n/langues/fr/abonnementRevue29.js')) && /\"ab29\.resil\.garder\": \"Garder mon abonnement\"/.test(lire('src/i18n/langues/fr/abonnementRevue29.js')), 'P5h « Résilier » : une rangée, une confirmation, la route résilie (L215-1-1)');
     // P5j « Résilier » en TROIS touchers au plus depuis n'importe quel écran (L215-1-1) : compté sur le code.
     //   1 Menu (téléphone) / carte du compte (ordinateur) · 1 « Résilier mon abonnement » · [1 rangée « Résilier » si la
     //   confirmation ne s'ouvre pas seule] · 1 la confirmation.

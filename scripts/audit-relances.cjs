@@ -35,13 +35,17 @@ const REGLE0 = path.join(RACINE, 'src', 'relancesAcheteurs.js');
 const DEB = '// <relances-regle>', FIN = '// </relances-regle>';
 const args = process.argv.slice(2);
 const bloc = (s) => { const a = s.indexOf(DEB), b = s.indexOf(FIN); return a >= 0 && b > a ? s.slice(a, b + FIN.length) : null; };
+// (31 déc.) les tournures de Vinted par langue : bloc <relances-langues> (src/i18n/), recopié lui aussi.
+const LANGUES = path.join(RACINE, 'src', 'i18n', 'relancesLangues.js');
+const blocL = (s) => { const a = s.indexOf('// <relances-langues>'), f = '// </relances-langues>', b = s.indexOf(f); return a >= 0 && b > a ? s.slice(a, b + f.length) : null; };
 const { faireFond, cheminSource } = require('./_fond-vm.cjs');
 const BG0 = cheminSource();
 
 if (args.includes('--recopie')) {
   const s = bloc(fs.readFileSync(REGLE0, 'utf8')); const bg = fs.readFileSync(BG0, 'utf8'); const b = bloc(bg);
   if (!s || !b) { console.error('balises introuvables'); process.exit(1); }
-  fs.writeFileSync(BG0, bg.replace(b, () => s)); console.log('✅ bloc <relances-regle> recopié dans background.js'); process.exit(0);
+  const L = blocL(fs.readFileSync(LANGUES, 'utf8')), vL = blocL(bg); if (!L || !vL) { console.error('bloc <relances-langues> introuvable'); process.exit(1); }
+  fs.writeFileSync(BG0, bg.replace(b, () => s).replace(vL, () => L)); console.log('✅ bloc <relances-regle> recopié dans background.js'); process.exit(0);
 }
 // Les mutations : [fichier, avant, après]. 'R' = la règle (src ET sa copie), 'B' = le fond seul.
 const MUTATIONS = {
@@ -101,6 +105,9 @@ const AT_RELAY = (() => { const s = fs.readFileSync(BG0, 'utf8'); const m = /^co
 async function regle() {
   console.log('\nC · une seule règle');
   const bs = bloc(fs.readFileSync(REGLE, 'utf8')), bb = bloc(fs.readFileSync(BG, 'utf8'));
+  if (!mut) { const a = blocL(fs.readFileSync(LANGUES, 'utf8')), b = blocL(fs.readFileSync(BG, 'utf8')), T = a ? new Function(a + '\nreturn RL_SYSTEME_L;')() : {};
+    dit(!!a && a === b, 'C1b le bloc <relances-langues> de background.js est la copie exacte de src/i18n/relancesLangues.js');
+    dit(['fr', 'en', 'es', 'it', 'de'].every((l) => Array.isArray(T[l]) && T[l].length >= 8 && T[l].every((x) => String(x).trim())), 'C1c les tournures de Vinted : 5 langues, chacune complète'); }
   if (!mut) dit(!!bs && bs === bb, 'C1 le bloc <relances-regle> de background.js est la copie exacte de src/relancesAcheteurs.js (--recopie)');
   const rc = fs.readFileSync(path.join(RACINE, 'api', '_lib', 'retrait-colis.js'), 'utf8');
   const g = /export const GARDE_PAR_TRANSPORTEUR = (\{[^}]*\})/.exec(rc);

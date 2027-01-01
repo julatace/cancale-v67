@@ -26,7 +26,9 @@ async function passer(regleSrc, ecranSrc) {
   if (on({ sites: { vinted: 'non', ebay: 1 } }, 'vinted', '') !== true || on({ sites: { ebay: 1 } }, 'ebay', '') !== false || on(poser(null, { site: 'zzz', allume: true }), 'zzz', '') !== false) fautes.push('S3 valeurs non booléennes ignorées');
   // S4 : les deux rendus de la conversation Vinted gardés
   const sans = ecranSrc.replace(/\/\/[^\n]*/g, '');
-  for (const comp of ['<ReponseProposee conv=', '<ReponsesRapidesAppP puces']) {
+  // (30 déc.) `<ReponseProposee {...propFil}/>` : ses entrées sont faites par `proposeeDuFil`, qui rend null si l'interrupteur est éteint.
+  if (!/const proposeeDuFil=\([^)]*\)=>\{[\s\S]{0,400}if\(!suggestionsAllumees\(load\(SUGG_CLE, null\), 'vinted', uidP\)\) return null;/.test(ecranSrc) || !/\{propFil \? <ReponseProposee \{\.\.\.propFil\}\/> : null\}/.test(ecranSrc) || !/const propFil = proposeeDuFil\(/.test(ecranSrc) || (ecranSrc.match(/<ReponseProposee /g) || []).length !== 1) fautes.push('S4 <ReponseProposee pas gardé par suggestionsAllumees(…vinted…)');
+  for (const comp of ['<ReponsesRapidesAppP puces']) {
     const i = sans.indexOf(comp); if (i < 0) { fautes.push('S4 ' + comp + ' introuvable'); continue; }
     const avant = sans.slice(Math.max(0, i - 600), i);
     if (!/if \(!suggestionsAllumees\(load\(SUGG_CLE, null\), 'vinted', [^)]*\)\)\) return null;\s*return\s*$/.test(avant)) fautes.push('S4 ' + comp + ' pas gardé par suggestionsAllumees(…vinted…)');
@@ -40,7 +42,7 @@ async function passer(regleSrc, ecranSrc) {
   let ok = !f.length;
   if (process.argv.includes('--prouve')) {
     const MUT = [
-      ['garde-proposee-retiree', regle, ecran.replace(/if \(!suggestionsAllumees\(load\(SUGG_CLE, null\), 'vinted', [^\n]*\n(\s*return <ReponseProposee)/, '$1')],
+      ['garde-proposee-retiree', regle, ecran.replace(" if(!suggestionsAllumees(load(SUGG_CLE, null), 'vinted', uidP)) return null;", '')],
       ['garde-puces-retiree', regle, ecran.replace(/if \(!suggestionsAllumees\(load\(SUGG_CLE, null\), 'vinted', [^\n]*\n(\s*return <ReponsesRapidesAppP)/, '$1')],
       ['ebay-allume-defaut', regle.replace('ebay: false,', 'ebay: true,'), ecran],
       ['compte-ignore', regle.replace("if (compte && typeof R.comptes[k] === 'boolean') return R.comptes[k];", ''), ecran],

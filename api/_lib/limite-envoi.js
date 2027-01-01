@@ -84,6 +84,16 @@ function instantParis(jour, h, mi) {
 const finDuJour = (jour) => instantParis(jourDecale(jour, 1), 0, 0) - 1;
 // (7 déc., lot notifs-serveur) La même, pour l'échéance d'un rappel de retrait daté sans heure. `null` si illisible.
 export const finDuJourParis = (jour) => (/^\d{4}-\d{2}-\d{2}$/.test(String(jour || '')) ? finDuJour(String(jour)) : null);
+// (30 déc., revue colis n° 2) LA FIN d'une limite de retrait, UNE règle (la barre de Ma journée, src/delaiRetrait.js, et le
+// tableau des achats, src/achatsKops.js) : l'heure LUE (`limiteAt`) quand elle tombe le jour limite (à Paris), sinon la fin de ce
+// jour à Paris. Illisible ⇒ null. Ici (module pur, sans i18n) pour que les deux l'importent sans rien tirer d'autre.
+export function finLimiteRetraitMs(jour, limiteAt = null) {
+  const j = /^\d{4}-\d{2}-\d{2}$/.test(String(jour || '').slice(0, 10)) ? String(jour).slice(0, 10) : '';
+  const at = limiteAt == null || limiteAt === '' ? null : (typeof limiteAt === 'number' ? limiteAt : Date.parse(String(limiteAt)));
+  const atOk = Number.isFinite(at) ? at : null;
+  if (!j) return atOk;
+  return atOk != null && jourParis(atOk) === j ? atOk : finDuJourParis(j);
+}
 
 // « 23/10/2026 10 h 00 » → { jour: '2026-10-23', heure: '10:00', at }.
 // Heure illisible ⇒ { jour, heure: null, at: fin de ce jour }. Pas de date ⇒ null.

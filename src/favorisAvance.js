@@ -19,9 +19,10 @@ const AV_ARRETS = { 'tout-arrete': 'tout', tout_arrete: 'tout', pause_agent: 'pa
 const AV_GARDES = { jour: 'jour', heure: 'heure', sorte: 'heure', 'file-pause': 'file' };
 // Le geste qui relance, quand il y en a un : `reprendre` (SA pause) · `reprendre_tout` (« Tout arrêter ») · `vinted` (ouvrir Vinted)…
 const AV_GESTES = { pause: 'reprendre', tout: 'reprendre_tout', session: 'vinted', compte: 'vinted', captcha: 'vinted', onglet: 'vinted', cloche: 'cloche', message: 'message', vrm: 'vrm', offre: 'offre' };
-// Les raisons d'un favori écarté, regroupées par ce qu'elles veulent dire (un seul mot par sens).
+// Les raisons d'un favori écarté, regroupées par ce qu'elles veulent dire (un seul mot par sens). 29 déc. (revue favoris, §5 « Vendue
+// se PROUVE ») : en pause, fermée, absente du dressing lu ⇒ 'hors_ligne', jamais « vendu ».
 const AV_ECARTS = { contacte_30j: 'contacte_30j', conversation_existante: 'conversation_existante', conversation_deja_contactee: 'conversation_existante', historique_non_verifie: 'conversation_existante', acheteur_a_repondu: 'conversation_existante',
-  vendue: 'vendu', vendue_ailleurs: 'vendu', vendueailleurs: 'vendu', fermee: 'vendu', reservee: 'vendu', en_pause: 'vendu', annonce_absente: 'vendu', article_vendu: 'vendu', annonce_indisponible: 'vendu', expire: 'expire',
+  vendue: 'vendu', vendue_ailleurs: 'vendu', vendueailleurs: 'vendu', fermee: 'hors_ligne', reservee: 'vendu', en_pause: 'hors_ligne', annonce_absente: 'hors_ligne', article_vendu: 'vendu', annonce_indisponible: 'vendu', expire: 'expire',
   destinataire_non_prouve: 'destinataire_non_prouve', identite_non_confirmee: 'destinataire_non_prouve', offre_sous_plancher: 'mini', sous_prix_mini: 'mini', offre_garde_prix: 'mini', offre_sans_plancher: 'sans_mini', filtre: 'filtre', exclu: 'filtre', conversation_refusee: 'refus', offre_refusee: 'refus', texte_refuse: 'refus' };
 export const avanceRaison = (c) => AV_ECARTS[String(c || '').replace(/-/g, '_')] || 'autre';
 const avEnt = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; };

@@ -253,3 +253,10 @@ export function nombreLitigesPublie(r) {
   if (r.plateformes.some((p) => (p.site === 'vinted' || p.site === 'ebay') && (p.etat === 'passu' || p.etat === 'encours'))) return null;
   return r.cartes.length;
 }
+
+// (29 déc., coutures — banc coutures-vinted-ventes) LE MÊME NOMBRE, POUR UN SITE. Dans l'espace d'un site (Ventes · Vinted, case
+// « Litiges »), l'entrée « Litiges et retours en cours » comptait TOUS les sites (les retours eBay compris) et ouvrait l'écran de tous
+// les sites : la règle d'à côté, réduite au site par `litigesDuSite` (jamais une seconde règle). `null` = pas su (rien n'est dit).
+export function nombreLitigesSite(r, site) {
+  return r && site ? nombreLitigesPublie(litigesDuSite(r, site)) : null;
+}

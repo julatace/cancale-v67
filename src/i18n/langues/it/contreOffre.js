@@ -9,7 +9,7 @@ export default {
   "contre.sousPlancher": "È sotto il tuo minimo ({plancher}).",
   "contre.chute": "È il {n} % sotto il prezzo esposto.",
   "contre.frappe": "Controlla la cifra: {prix}, è giusta?",
-  "contre.sansPlancher": "Nessun prezzo minimo né d’acquisto noto per questo articolo.",
+  "contre.sansPlancher": "Nessuna soglia: imposta un prezzo minimo o la tua regola generale.",
   "contre.acheteurPeut": "L’acquirente potrà accettarla.",
   "contre.faitPar.vinted": "VRM apre la conversazione su Vinted, scrive il tuo prezzo, tocca «Proponi» e verifica che sia partita.",
   "contre.faitPar.leboncoin": "VRM apre la conversazione su Leboncoin, scrive il tuo prezzo, la invia e verifica che sia partita.",

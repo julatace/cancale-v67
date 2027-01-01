@@ -4,7 +4,7 @@ export default {
   "ebp0.etat.choisir": "Scegli le condizioni",
   "ebp0.etat.manque": "Scegli le condizioni dell'articolo.",
   "ebp0.gerer.chercher": "N° o titolo",
-  "ebp0.gerer.compte": "{vues} di {n} inserzioni",
+  "ebp0.gerer.compte": {"one": "{vues} di {n} inserzione", "other": "{vues} di {n} inserzioni"},
   "ebp0.gerer.rien": "Nessuna inserzione trovata.",
   "ebp0.gerer.suite": "Mostra altre {n}",
   "ebp0.hors.titre": "eBay sanziona queste parole",

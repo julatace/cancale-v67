@@ -20,16 +20,20 @@ export const MASQUE = '•••';
 // « N°12 45 € » ne devient jamais « 12 45 ».
 const NUM = String.raw`(?:\d{1,3}(?:[   ]\d{3})+|\d+)(?:[.,]\d+)?`;
 const SIGNE = String.raw`(?:[+\-−]\s?)?`;
-const EURO = String.raw`(?:[   ]?[kM])?[   ]?€`;
+// (29 déc., revue Aujourd'hui) Les devises que VRM AFFICHE (les ventes eBay en livres ou en dollars, src/montantsEbay.js `SYMBOLES`, et
+// leur code) : « 612 € + 45,00 £ » laissait les 45 £ lisibles sous la pastille « Montants cachés » (et dans le Stream).
+const DEV = String.raw`(?:€|£|\$|EUR\b|GBP\b|USD\b)`;
+const RE_A_DEVISE = /[€£$]|EUR|GBP|USD/;
+const EURO = String.raw`(?:[   ]?[kM])?[   ]?` + DEV;
 const RE_MONTANT = new RegExp(SIGNE + NUM + EURO, 'g');
-const RE_EURO_DEVANT = new RegExp(String.raw`€[   ]?` + SIGNE + NUM, 'g');
+const RE_EURO_DEVANT = new RegExp(String.raw`[€£$][   ]?` + SIGNE + NUM, 'g');
 const RE_FIN_NOMBRE = new RegExp(SIGNE + NUM + String.raw`(?:[   ]?[kM])?[   ]*$`);
-const RE_DEBUT_EURO = /^[   ]*(?:[kM][   ]?)?€/;
+const RE_DEBUT_EURO = /^[   ]*(?:[kM][   ]?)?(?:€|£|\$|EUR\b|GBP\b|USD\b)/;
 
 // Un texte seul : chaque montant devient « ••• ».
 export function masquerTexte(t) {
   const s = String(t == null ? '' : t);
-  if (!s.includes('€')) return s;
+  if (!RE_A_DEVISE.test(s)) return s;
   return s.replace(RE_MONTANT, MASQUE).replace(RE_EURO_DEVANT, MASQUE);
 }
 

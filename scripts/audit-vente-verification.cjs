@@ -138,7 +138,7 @@ const TEXTE = (acheteur, titre) => [
     const recapProuve = /friseProuvee\(\{ preuves, bifurcation: bif, geste, verification: !bif && auCentreDeVerification\(o\) \}\)/.test(APP) && /<FriseVente frise=\{pre\.frisePv\.frise\}/.test(APP)
       && /if \(verification === true\) liste\.splice\([^\n]*ETAPE_CENTRE\.cle/.test(fs.readFileSync(path.join(R, 'src/friseProuvee.js'), 'utf8'));
     dit(recapAvant || recapProuve, 'V4 le récapitulatif porte l’étape');
-    dit(/phraseVente\(\{[^}]*verification: preuvesFrise\.verification \}\)/.test(APP), 'V4 la phrase d’état le dit');
+    dit(/phraseVente\(\{[^}]*verification: preuvesFrise\.verification(?:, mot: motEtatVente)? \}\)/.test(APP), 'V4 la phrase d’état le dit');
     const FR = fs.readFileSync(path.join(R, 'src/design/Frise.jsx'), 'utf8');
     // (intégration g1) Frise fine (lot ventes-achats-visuel) : le mot court dans la légende, le nom entier lu (vrm-fu-sr).
     dit(/const nom = e\.court \|\| e\.label/.test(FR) && /vrm-fu-sr"[^>]*>\{e\.label\}/.test(FR), 'V4 la frise écrit le mot court sous le trait et garde le nom entier pour la lecture d’écran');

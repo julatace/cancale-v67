@@ -26,6 +26,7 @@
 // Une lecture ratée ⇒ 503 (jamais une page vide servie pour « rien »).
 // Tenu par scripts/audit-messages-achats-plus.cjs (EXÉCUTE cette route).
 // ═══════════════════════════════════════════════════════════════════════════
+import { VERRE } from './mail-verre.js';   // (29 déc., revue api-sécurité) le noir du kit
 import crypto from 'node:crypto';
 import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
 import { fetchAvecDelai } from './fetch-delai.js';
@@ -79,11 +80,11 @@ export function projectionPublique(paires, montrerNumero) {
 
 // ── LA PAGE (aucun script ; la langue du visiteur parmi les cinq) ───────────
 const TEXTES = {
-  fr: { titre: 'Sélection privée', sous: 'Pour une remise en main propre', jusque: 'Lien valable jusqu’au {d}', taille: 'Taille', n: '{n} articles', un: '1 article', vide: 'Aucun article', pied: 'Page en lecture seule, partagée par le vendeur.' , absent: 'Ce lien n’existe pas, a expiré ou a été retiré.' },
-  en: { titre: 'Private selection', sous: 'For an in-person handover', jusque: 'Link valid until {d}', taille: 'Size', n: '{n} items', un: '1 item', vide: 'No items', pied: 'Read-only page, shared by the seller.', absent: 'This link does not exist, has expired or was removed.' },
-  es: { titre: 'Selección privada', sous: 'Para una entrega en mano', jusque: 'Enlace válido hasta el {d}', taille: 'Talla', n: '{n} artículos', un: '1 artículo', vide: 'Ningún artículo', pied: 'Página de solo lectura, compartida por el vendedor.', absent: 'Este enlace no existe, ha caducado o se ha retirado.' },
-  it: { titre: 'Selezione privata', sous: 'Per una consegna a mano', jusque: 'Link valido fino al {d}', taille: 'Taglia', n: '{n} articoli', un: '1 articolo', vide: 'Nessun articolo', pied: 'Pagina in sola lettura, condivisa dal venditore.', absent: 'Questo link non esiste, è scaduto o è stato rimosso.' },
-  de: { titre: 'Private Auswahl', sous: 'Für eine persönliche Übergabe', jusque: 'Link gültig bis {d}', taille: 'Größe', n: '{n} Artikel', un: '1 Artikel', vide: 'Keine Artikel', pied: 'Nur-Lesen-Seite, vom Verkäufer geteilt.', absent: 'Dieser Link existiert nicht, ist abgelaufen oder wurde entfernt.' },
+  fr: { titre: 'Sélection privée', sous: 'Pour une remise en main propre', jusque: 'jusqu’au {d}', indispo: 'Page momentanément indisponible.', reessaie: 'Réessaie dans un instant.', tropVite: 'Trop de visites d’un coup.', reessaieDans: 'Réessaie dans {n} min.', taille: 'Taille', n: '{n} articles', un: '1 article', vide: 'Aucun article', pied: 'Page en lecture seule, partagée par le vendeur.' , absent: 'Ce lien n’existe pas, a expiré ou a été retiré.' },
+  en: { titre: 'Private selection', sous: 'For an in-person handover', jusque: 'until {d}', indispo: 'Page temporarily unavailable.', reessaie: 'Try again in a moment.', tropVite: 'Too many visits at once.', reessaieDans: 'Try again in {n} min.', taille: 'Size', n: '{n} items', un: '1 item', vide: 'No items', pied: 'Read-only page, shared by the seller.', absent: 'This link does not exist, has expired or was removed.' },
+  es: { titre: 'Selección privada', sous: 'Para una entrega en mano', jusque: 'hasta el {d}', indispo: 'Página no disponible por ahora.', reessaie: 'Vuelve a intentarlo en un momento.', tropVite: 'Demasiadas visitas a la vez.', reessaieDans: 'Vuelve a intentarlo en {n} min.', taille: 'Talla', n: '{n} artículos', un: '1 artículo', vide: 'Ningún artículo', pied: 'Página de solo lectura, compartida por el vendedor.', absent: 'Este enlace no existe, ha caducado o se ha retirado.' },
+  it: { titre: 'Selezione privata', sous: 'Per una consegna a mano', jusque: 'fino al {d}', indispo: 'Pagina momentaneamente non disponibile.', reessaie: 'Riprova tra un momento.', tropVite: 'Troppe visite in una volta.', reessaieDans: 'Riprova tra {n} min.', taille: 'Taglia', n: '{n} articoli', un: '1 articolo', vide: 'Nessun articolo', pied: 'Pagina in sola lettura, condivisa dal venditore.', absent: 'Questo link non esiste, è scaduto o è stato rimosso.' },
+  de: { titre: 'Private Auswahl', sous: 'Für eine persönliche Übergabe', jusque: 'bis {d}', indispo: 'Seite vorübergehend nicht verfügbar.', reessaie: 'Versuche es gleich noch einmal.', tropVite: 'Zu viele Aufrufe auf einmal.', reessaieDans: 'Versuche es in {n} Min. erneut.', taille: 'Größe', n: '{n} Artikel', un: '1 Artikel', vide: 'Keine Artikel', pied: 'Nur-Lesen-Seite, vom Verkäufer geteilt.', absent: 'Dieser Link existiert nicht, ist abgelaufen oder wurde entfernt.' },
 };
 const LOC = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' };
 export function langueVisiteur(entete) {
@@ -91,14 +92,16 @@ export function langueVisiteur(entete) {
   return 'fr';
 }
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-const STYLE = `:root{color-scheme:light dark;--fond:#F5F5F7;--carte:#fff;--encre:#1D1D1F;--gris:#6E6E73;--filet:rgba(0,0,0,.08)}
-@media (prefers-color-scheme:dark){:root{--fond:#000;--carte:#1C1C1E;--encre:#F5F5F7;--gris:#98989D;--filet:rgba(255,255,255,.12)}}
-*{box-sizing:border-box;margin:0}body{background:var(--fond);color:var(--encre);font:400 17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:960px;margin:0 auto;padding:32px 16px 48px}h1{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+// (29 déc., revue api-sécurité) LE NOIR DU KIT, comme la page de désinscription et celle de Discord (api/_lib/mail-verre.js `VERRE`) :
+// une seule surface #0d0d0f, plaques graphite séparées d'un filet, aucune ombre portée, aucune bascule claire. Un titre ou un mot
+// long sans espace se coupe (`overflow-wrap`) : jamais de défilement en largeur sur le téléphone de l'acheteur.
+const STYLE = `:root{color-scheme:dark;--fond:${VERRE.toile};--carte:${VERRE.graphite};--encre:${VERRE.titre};--texte:${VERRE.texte};--gris:${VERRE.gris};--filet:${VERRE.filet}}
+*{box-sizing:border-box;margin:0}body{background:var(--fond);color:var(--texte);font:400 17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:960px;margin:0 auto;padding:32px 16px 48px}h1{color:var(--encre);font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;overflow-wrap:anywhere}
 .sous{color:var(--gris);font-size:15px;margin-top:6px}.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;margin-top:24px;padding:0;list-style:none}
-.carte{background:var(--carte);border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgb(0 0 0/.04),0 8px 24px rgb(0 0 0/.06)}@media (prefers-color-scheme:dark){.carte{box-shadow:none}}
-.ph{aspect-ratio:1;background:var(--filet);display:block;width:100%;object-fit:cover}.txt{padding:12px 12px 14px}.t{font-size:15px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.m{color:var(--gris);font-size:13px;margin-top:4px}.p{font-size:20px;font-weight:700;margin-top:8px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.n{float:right;font-size:12px;font-weight:700;color:var(--gris);border:1px solid var(--filet);border-radius:8px;padding:1px 6px;margin-top:10px}
+.carte{background:var(--carte);border:1px solid var(--filet);border-radius:18px;overflow:hidden}
+.ph{aspect-ratio:1;background:var(--filet);display:block;width:100%;object-fit:cover}.txt{padding:12px 12px 14px}.t{color:var(--encre);font-size:15px;font-weight:600;line-height:1.3;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.m{color:var(--gris);font-size:13px;margin-top:4px;overflow-wrap:anywhere}.p{color:var(--encre);font-size:20px;font-weight:700;margin-top:8px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.n{float:right;font-size:12px;font-weight:700;color:var(--texte);background:var(--fond);border:1px solid var(--filet);border-radius:8px;padding:1px 6px;margin-top:10px}
 footer{color:var(--gris);font-size:13px;margin-top:32px;text-align:center}`;
 export const CSP_CATALOGUE = "default-src 'none'; img-src https:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 export function pageCatalogue({ paires = [], expire = '', titre = '', langue = 'fr' } = {}) {
@@ -108,12 +111,19 @@ export function pageCatalogue({ paires = [], expire = '', titre = '', langue = '
   const jusque = Number.isFinite(d) ? T.jusque.replace('{d}', new Intl.DateTimeFormat(LOC[langue] || 'fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).format(new Date(d))) : '';
   const n = paires.length;
   const cartes = paires.map((p) => `<li class="carte">${p.photo ? `<img class="ph" src="${esc(p.photo)}" alt="" loading="lazy" decoding="async" width="320" height="320" referrerpolicy="no-referrer">` : '<span class="ph"></span>'}<div class="txt"><p class="t">${esc(p.titre)}</p><p class="m">${esc([p.marque, p.taille ? `${T.taille} ${p.taille}` : ''].filter(Boolean).join(' · '))}</p>${p.numero ? `<span class="n">N°${esc(p.numero)}</span>` : ''}${p.prix != null ? `<p class="p">${esc(fmtPrix.format(p.prix))}</p>` : ''}</div></li>`).join('');
-  return `<!doctype html><html lang="${langue}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>${esc(titre || T.titre)}</title><style>${STYLE}</style></head><body><main><h1>${esc(titre || T.titre)}</h1><p class="sous">${esc(T.sous)} · ${esc(n === 1 ? T.un : n ? T.n.replace('{n}', n) : T.vide)}${jusque ? ' · ' + esc(jusque) : ''}</p><ul class="grille">${cartes}</ul><footer>${esc(T.pied)}</footer></main></body></html>`;
+  return `<!doctype html><html lang="${langue}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>${esc(titre || T.titre)}</title><style>${STYLE}</style></head><body><main><h1>${esc(titre || T.titre)}</h1><p class="sous">${esc(n === 1 ? T.un : n ? T.n.replace('{n}', n) : T.vide)}${jusque ? ' · ' + esc(jusque) : ''}</p><ul class="grille">${cartes}</ul><footer>${esc(T.sous)} · ${esc(T.pied)}</footer></main></body></html>`;
 }
-export function pageAbsente(langue = 'fr') {
+const pageTexte = (langue, phrases) => {
   const T = TEXTES[langue] || TEXTES.fr;
-  return `<!doctype html><html lang="${langue}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(T.titre)}</title><style>${STYLE}</style></head><body><main><h1>${esc(T.titre)}</h1><p class="sous">${esc(T.absent)}</p></main></body></html>`;
-}
+  return `<!doctype html><html lang="${TEXTES[langue] ? langue : 'fr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(T.titre)}</title><style>${STYLE}</style></head><body><main><h1>${esc(T.titre)}</h1>${phrases.map((x) => `<p class="sous">${esc(x)}</p>`).join('')}</main></body></html>`;
+};
+// Le lien n'existe pas (404) : une fin, dite comme telle.
+export function pageAbsente(langue = 'fr') { const T = TEXTES[langue] || TEXTES.fr; return pageTexte(langue, [T.absent]); }
+// ⚠️ (29 déc., revue api-sécurité) « PAS SU » NE VAUT PAS « N'EXISTE PAS » (§5) : une base lente ou une clé absente (503) dit
+// « momentanément indisponible, réessaie » — jamais « ce lien a expiré » à l'acheteur d'un lien valide.
+export function pageIndisponible(langue = 'fr') { const T = TEXTES[langue] || TEXTES.fr; return pageTexte(langue, [T.indispo, T.reessaie]); }
+// Trop de visites d'un coup (429) : une page dans SA langue, pas le JSON adressé au vendeur.
+export function pageTropVite(langue = 'fr', secondes = 60) { const T = TEXTES[langue] || TEXTES.fr; return pageTexte(langue, [T.tropVite, T.reessaieDans.replace('{n}', String(Math.max(1, Math.ceil(Number(secondes) / 60) || 1)))]); }
 
 // ── LA ROUTE ────────────────────────────────────────────────────────────────
 // deps : { base, cle (service), fetch, methode, jeton (public) | user + corps + lireVendeur(chemin),
@@ -126,7 +136,7 @@ export async function traiterCatalogue(deps) {
   const langue = deps.langue || 'fr';
   const origine = deps.origine || 'https://vrm.center';
   const absent = () => ({ status: 404, type: 'html', body: pageAbsente(langue) });
-  if (!cle) return deps.jeton != null ? { status: 503, type: 'html', body: pageAbsente(langue) } : { status: 503, type: 'json', body: { erreur: 'non-configure', message: 'Le catalogue n’est pas encore branché sur le serveur.' } };
+  if (!cle) return deps.jeton != null ? { status: 503, type: 'html', body: pageIndisponible(langue) } : { status: 503, type: 'json', body: { erreur: 'non-configure', message: 'Le catalogue n’est pas encore branché sur le serveur.' } };
   const headers = { apikey: cle, Authorization: `Bearer ${cle}` };
   const lire = async (chemin) => { try { const r = await f(`${base}/rest/v1/${chemin}`, { headers }); if (!r || !r.ok) return undefined; const j = await r.json(); return Array.isArray(j) ? j : undefined; } catch (_) { return undefined; } };
   const ecrire = async (lignes) => { try { const r = await f(`${base}/rest/v1/app_data?on_conflict=owner,id`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(lignes) }); return !!(r && r.ok); } catch (_) { return false; } };
@@ -138,14 +148,14 @@ export async function traiterCatalogue(deps) {
     const jeton = str(deps.jeton);
     if (!RE_JETON_CATALOGUE.test(jeton)) return absent();
     const ix = await lire(`app_data?owner=eq.${PROPRIETAIRE_NEUTRE}&id=eq.${idIndex(jeton)}&select=o:data->>owner,c:data->>cid,e:data->>expire&limit=1`);
-    if (ix === undefined) return { status: 503, type: 'html', body: pageAbsente(langue) };
+    if (ix === undefined) return { status: 503, type: 'html', body: pageIndisponible(langue) };
     const i = ix[0];
     if (!i || !RE_UUID.test(str(i.o)) || !RE_ID_CATALOGUE.test(str(i.c))) return absent();
     const exp = Date.parse(i.e || '');
     if (!Number.isFinite(exp) || exp <= maintenant) { await retirerIndex(jeton); return absent(); }
     if (deps.acces && (await deps.acces(i.o)) === false) return absent();
     const rows = await lire(`app_data?owner=eq.${encodeURIComponent(i.o)}&id=eq.${PREFIXE_CATALOGUE}${i.c}&select=j:data->>jeton,r:data->>revoque,t:data->>titre,num:data->>numero,p:data->paires&limit=1`);
-    if (rows === undefined) return { status: 503, type: 'html', body: pageAbsente(langue) };
+    if (rows === undefined) return { status: 503, type: 'html', body: pageIndisponible(langue) };
     const c = rows[0];
     if (!c || !memeJeton(jeton, c.j) || String(c.r) === 'true') return absent();
     const paires = projectionPublique(c.p, String(c.num) === 'true');

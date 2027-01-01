@@ -55,12 +55,14 @@ export function OffreDessus({ x, comptes, Groupe, Rangee, confirmer, dire, entet
   );
 }
 
-export function AnnuelPropose({ x, factures, annuel, Groupe, Rangee, onPasser }) {
+// (29 déc., revue abonnement) `sinon` : ce qui s'affiche quand la proposition ne se montre pas (le groupe « Formule » de l'écran).
+// Les deux proposaient « passer à l'année » au même prix, l'un sous l'autre : quand celle-ci se montre, elle le REMPLACE.
+export function AnnuelPropose({ x, factures, annuel, Groupe, Rangee, onPasser, sinon = null }) {
   const intervalle = x && x.prixAbonnement && x.prixAbonnement.intervalle;
   const [vu] = React.useState(() => annuelDejaPropose());
   const montrer = !vu && annuelAProposer({ statut: x && x.statut, intervalle, annuelOuvert: !!(annuel && annuel.texte), factures: factures && Array.isArray(factures.factures) ? factures.factures : null });
   React.useEffect(() => { if (montrer) noterAnnuelPropose(); }, [montrer]);
-  if (!montrer) return null;
+  if (!montrer) return sinon;
   return (
     <Groupe titre={tr('montee.annuel.titre')} data-annuel-propose="">
       <Rangee titre={<>{tr('montee.annuel.ligne', { prix: annuel.texte })} <MentionTva x={x}/></>} detail={Number.isInteger(annuel.moisOfferts) && annuel.moisOfferts > 0 ? tr('montee.annuel.offerts', { n: annuel.moisOfferts }) : undefined} onClick={onPasser} data-annuel-passer=""/>

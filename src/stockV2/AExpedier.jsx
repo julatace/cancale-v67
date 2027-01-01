@@ -27,6 +27,18 @@ export function adresseDe(ou, lettres) {
   return { adr: l ? libelleCase(l, ou.i) : '', mots: tr(estPortant(ou.meuble) ? 'v4st.crochetX' : 'v4st.caseX', { m: String(ou.meuble.name || ''), n: nombre(Number(ou.i) + 1) }) };
 }
 
+// (29 déc., revue Stock n° 3) Le rouge des N° en double vient de la publication d'Annonces : absente ou vieille, c'est DIT (jamais
+// « aucun doublon » en silence), avec le geste qui la refait (ouvrir Annonces).
+export function DoublonsPasVerifies({ s }) {
+  if (!s || s.doublonsVerifies !== false) return null;
+  return (
+    <p className="stx-depuis stx-dbl" role="status" data-stock-doublons-pas-verifies="">
+      <span className="stx-depuis-txt">{tr('stock.dblPasVerifies')}</span>
+      {typeof s.verifierDoublons === 'function' ? <button type="button" className="sb-lien" onClick={s.verifierDoublons} data-stock-doublons-verifier="">{tr('stock.dblVerifier')}</button> : null}
+    </p>
+  );
+}
+
 export function DepuisVisite({ d, oublier }) {
   if (!d || (!d.retires.length && !d.revenus.length)) return null;
   const morceaux = [

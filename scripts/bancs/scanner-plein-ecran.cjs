@@ -22,6 +22,7 @@ require('./_porte-banc.cjs');
 //   P11 les zones sûres : la tête suit `safe-area-inset-top`, le bas `safe-area-inset-bottom` (règle lue dans le CSSOM) ;
 //   P9b la maquette v3 validée : pilule visible 34 px, ronde, filet 1 px discret, texte 13 px, zone de toucher 44 px ;
 //   P12 aucun décalage : vidéo, fenêtre, croix et pilules gardent leur boîte (1,5 s après, et lampe + 2× allumés).
+//   P13 (31 déc.) la caméra change de taille en s'allumant ⇒ une seule taille VUE, noir avant, jamais la pastille « Ouverture… ».
 //  Moteur : `NAVIGATEUR=webkit` (l'iPhone ; la CI, job « Bancs sous WebKit ») ou Chromium (défaut, ce conteneur
 //  ne peut pas télécharger WebKit).
 //  Lancer : BANC_DIST=<dist> node scripts/bancs/scanner-plein-ecran.cjs ; SHOTS=<dossier> pour les captures.
@@ -35,7 +36,7 @@ const { lancer } = require('./_navigateur.cjs');
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 4743);
 const SHOTS = process.env.SHOTS || '';
-const SCENES = process.env.SCENES || 'ABC';
+const SCENES = process.env.SCENES || 'ABCD';
 const MS = Date.now();
 const iso = (t) => new Date(t).toISOString();
 
@@ -59,7 +60,15 @@ const FICHES = { it124: { numero: '124', title: 'Nike Dunk Low panda', accountId
 // La fausse caméra : `getUserMedia` rend le flux d'un canvas (une table, une étiquette blanche, des barres noires),
 // en portrait (l'iPhone) ou en paysage — le même chemin sous WebKit et sous Chromium. La piste dit les capacités
 // voulues (lampe, zoom) ; chaque découpe de la vidéo par le lecteur (`createImageBitmap`, `drawImage`) est notée.
-function camera({ cw, ch, lampe, zoom, detecteur, rafale }) {
+// `saute` : elle s'allume en 320 × 320 puis passe à sa vraie taille 420 ms plus tard (ce que fait l'iPhone).
+function camera({ cw, ch, lampe, zoom, detecteur, rafale, saute }) {
+  // P13 : chaque image de l'écran, la taille de la vidéo et sa boîte TANT QU'ELLE EST VUE ; et ce qui attend le scanner.
+  window.__vues = []; window.__attentes = [];
+  const relever = () => { const v = document.querySelector('[data-scan-r-video]');
+    if (v && v.videoWidth && Number(getComputedStyle(v).opacity) > 0.01) { const b = v.getBoundingClientRect(); window.__vues.push(v.videoWidth + 'x' + v.videoHeight + '@' + [b.left, b.top, b.width, b.height].map(Math.round).join(',')); }
+    const p = document.querySelector('.vrm-morceau-pastille'); if (p) window.__attentes.push('pastille'); const n = document.querySelector('[data-attente-noire]'); if (n) window.__attentes.push('noir:' + Math.round(n.getBoundingClientRect().width) + 'x' + Math.round(n.getBoundingClientRect().height));
+    requestAnimationFrame(relever); };
+  requestAnimationFrame(relever);
   if (rafale) { try { localStorage.setItem('vrm_scan_rafale', '1'); } catch (_) {} }
   window.__decoupes = []; window.__vibre = [];
   try { navigator.vibrate = (m) => { window.__vibre.push(m); return true; }; } catch (_) {}
@@ -75,7 +84,7 @@ function camera({ cw, ch, lampe, zoom, detecteur, rafale }) {
   // Le flux : un canvas redessiné 10 fois par seconde (un flux de canvas n'émet que quand il change).
   let toile = null, tic = 0;
   const peindre = () => {
-    const c = toile.getContext('2d');
+    const c = toile.getContext('2d'); c.setTransform(toile.width / cw, 0, 0, toile.height / ch, 0, 0);
     const g = c.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, '#5f5f5f'); g.addColorStop(1, '#323232');
     c.fillStyle = g; c.fillRect(0, 0, cw, ch);
     const ew = Math.round(Math.min(cw, ch) * 0.6), eh = Math.round(ew * 0.62), ex = (cw - ew) >> 1, ey = (ch - eh) >> 1;
@@ -86,8 +95,8 @@ function camera({ cw, ch, lampe, zoom, detecteur, rafale }) {
     c.fillStyle = (tic++ % 2) ? '#323233' : '#323232'; c.fillRect(0, ch - 2, 2, 2);   // un pixel qui change : une image neuve
   };
   const flux = () => {
-    if (!toile) { toile = document.createElement('canvas'); toile.width = cw; toile.height = ch; peindre(); setInterval(peindre, 100); }
-    return toile.captureStream(10);
+    if (!toile) { toile = document.createElement('canvas'); toile.width = saute ? 320 : cw; toile.height = saute ? 320 : ch; peindre(); setInterval(peindre, saute ? 40 : 100); if (saute) setTimeout(() => { toile.width = cw; toile.height = ch; peindre(); }, 420); }
+    return toile.captureStream(saute ? 25 : 10);
   };
   const md = navigator.mediaDevices || {};
   if (!navigator.mediaDevices) { try { Object.defineProperty(navigator, 'mediaDevices', { value: md, configurable: true }); } catch (_) {} }
@@ -301,6 +310,16 @@ const shot = async (pg, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: tr
       const v = await pg.evaluate(() => window.__vibre.slice());
       dit(vu, 'C P8 : la fenêtre s’allume au code trouvé');
       dit(v.length >= 1 && (typeof v[0] === 'number' ? v[0] <= 60 : false), 'C P8 : une vibration courte', JSON.stringify(v));
+    });
+    // D — (31 déc., Julien : « ça fait un petit carré, après ça zoome, ça fait un gros carré dégueulasse ») la caméra change de taille en
+    // s'allumant : à l'écran, UNE seule taille et UNE seule boîte, dès la première image vue ; rien d'autre que du noir avant.
+    await scene('D · 390 sombre · la caméra change de taille en s’allumant', true, { cw: 720, ch: 1280, lampe: false, zoom: false, saute: true }, async ({ pg }) => {
+      await pg.waitForFunction(() => window.__vues.length > 8, null, { timeout: 8000 }).catch(() => {});
+      await pg.waitForTimeout(700);
+      const d = await pg.evaluate(() => ({ vues: [...new Set(window.__vues)], n: window.__vues.length, attentes: [...new Set(window.__attentes)], fond: getComputedStyle(document.querySelector('.vrm-rtv-vue')).backgroundColor }));
+      dit(d.n > 8 && d.vues.length === 1 && /^720x1280@/.test(d.vues[0]), 'D P13 : une seule taille vue, dès la première image', JSON.stringify(d));
+      dit(d.fond === 'rgb(0, 0, 0)' && !d.attentes.includes('pastille'), 'D P13 : du noir pendant l’allumage, jamais la petite pastille « Ouverture… »', JSON.stringify(d));
+      await shot(pg, 'scanner-390-allumage-fini');
     });
   } catch (e) { dit(false, 'banc', String(e.message || e)); }
   console.log(`\n${ok} ✅  ${ko} ❌`);

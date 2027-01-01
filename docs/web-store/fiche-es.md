@@ -14,7 +14,7 @@
 
 **Resumen** (leído del paquete, `_locales/es/messages.json`, 103 caracteres de 132):
 <!-- resume -->
-Conecta tus cuentas de Vinted y eBay a VRM: anuncios, ventas, paquetes y etiquetas, desde tu navegador.
+Conecta tus cuentas de Vinted, Leboncoin, eBay y Vestiaire Collective a VRM: anuncios, ventas, paquetes y etiquetas.
 <!-- /resume -->
 
 **Descripción**:
@@ -83,7 +83,7 @@ Conectar las propias cuentas de reventa del usuario (Vinted y eBay; Leboncoin y 
 |---|---|
 | `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*` | Las cuentas de Vinted del usuario: leer su actividad, ejecutar sus acciones. Solo los países de Vinted con euro (más vinted.com): otra moneda nunca se lee ni se convierte. |
 | `https://*.vinted.net/*` | Las fotos de sus anuncios de Vinted (servidor de imágenes de Vinted), para adjuntarlas al mismo anuncio en otro sitio. |
-| `https://*.amazonaws.com/*` | Vinted y Vestiaire Collective sirven los PDF de las etiquetas desde un almacenamiento Amazon S3; la extensión los descarga para guardarlos con la venta. |
+| `https://svc-shipping-labels.s3.amazonaws.com/*`, `https://svc-shipping-labels.s3.eu-central-1.amazonaws.com/*`, `https://svc-shipping-labels.s3-eu-central-1.amazonaws.com/*` ; opcional, pedido con Vestiaire : `https://*.amazonaws.com/*` | Vinted y Vestiaire Collective sirven los PDF de las etiquetas desde un almacenamiento Amazon S3; la extensión los descarga para guardarlos con la venta. |
 | opcional (`optional_host_permissions`): `https://*.leboncoin.fr/*` | Las cuentas de Leboncoin del usuario. No se pide al instalar: solo cuando el usuario toca «Autorizar» en la extensión; sin este acceso, no se lee ni se hace nada en este sitio. |
 | opcional (`optional_host_permissions`): `https://*.ebay.fr/*`, `https://*.ebay.com/*`, `https://*.ebay.de/*`, `https://*.ebay.it/*`, `https://*.ebay.es/*` | Las cuentas de eBay del usuario: preparar un anuncio desde VRM, recuperar la etiqueta de una venta. eBay.de, eBay.it y eBay.es: solo recuperar la etiqueta de envío ya pagada por el comprador de una venta en ese sitio (nunca una compra de etiqueta). No se pide al instalar: solo cuando el usuario toca «Autorizar» en la extensión; sin este acceso, no se lee ni se hace nada en este sitio. |
 | opcional (`optional_host_permissions`): `https://i.ebayimg.com/*` | Las fotos públicas de SUS anuncios de eBay: solo la huella de una foto (nunca la imagen, sin cookie), para reconocer la misma foto que un anuncio de Vinted. No se pide al instalar: solo cuando el usuario toca «Autorizar» en la extensión; sin este acceso, no se lee ni se hace nada en este sitio. |

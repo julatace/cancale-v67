@@ -49,7 +49,7 @@ import './_lib/sans-bruit.js';
 import {nettoyerAbonnementPush} from './_lib/abonnement-push.js';
 import { loadSubs, modifierSubs, retirerAppareilAilleurs, sendPushToAll, pushConfigure, PUSH_MAX_APPAREILS, vendeurDeLAppareil } from './_lib/push.js';
 import { contexteVendeur } from './_lib/owner.js';
-import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (18 déc., anti-abus)
+import { prendreDebit, prendreDebitPublic, refuserTropVite } from './_lib/debit-vendeur.js';   // (18 déc., anti-abus)
 import { utilisateurDe } from './_lib/session.js';
 import { notifierRetraitConversation } from './email-inbound.js';
 import { notifierSuiviVinted } from './_lib/suivi-vinted.js';
@@ -69,6 +69,7 @@ import { notifierBaissesDuVendeur } from './_lib/baisse-notif.js';
 import { notifierDortDuVendeur } from './_lib/dort-notif.js';   // (22 déc.) « Un article dort »   // (1er déc.) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? »
 import { notifierPrixAchat } from './_lib/prix-achat-demande.js';
 import { notifierCapte } from './_lib/push-capte.js';
+import { retirerEbayApresCapture } from './_lib/ebay-encore-capture.js';   // (31 déc., v19-ebay) une vente Vinted captée ⇒ son annonce eBay retirée tout de suite
 import { notifierRetraitsEnRetard, notifierRetraitsBilan } from './_lib/retraits-retard-notif.js';
 import { notifierDistance } from './_lib/distance-notif.js';
 import { notifierEnLigneDuVendeur } from './_lib/enligne-notif.js';
@@ -99,7 +100,12 @@ export default async function handler(req, res) {
     // (29 déc., revue coque) Sans session, UN seul geste : le renouvellement d'un appareil par le service worker (app fermée),
     // prouvé par son ANCIEN point d'envoi déjà inscrit chez UN vendeur. Rien d'autre n'est lu ni écrit.
     let b = null; try { b = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || null); } catch (_) {}
-    if (req.method === 'POST' && b && b.action === 'renouveler') { await renouveler(res, b); return; }
+    if (req.method === 'POST' && b && b.action === 'renouveler') {
+      // (29 déc., revue sécurité v18) freiné par adresse et par ancien point d'envoi, AVANT toute lecture de base.
+      const d = prendreDebitPublic('push-renouveler', req, typeof b.ancien === 'string' ? b.ancien : '');
+      if (!d.ok) return refuserTropVite(res, d);
+      await renouveler(res, b); return;
+    }
     res.status(401).json(SANS_SESSION); return;
   }
   const owner = u.id;
@@ -302,6 +308,7 @@ async function traiter(req, res) {
     // le corps ne porte que des identités ; tout est relu ici, au nom de CE vendeur (api/_lib/push-capte.js).
     if (body.action === 'capte') {
       const r = await notifierCapte(body);
+      await retirerEbayApresCapture(body, contexteVendeur.getStore()?.owner);
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n || 0, ...(r.deja ? { deja: r.deja } : {}), ...(r.anciennes ? { anciennes: r.anciennes } : {}), ...(r.coupe ? { coupe: r.coupe } : {}), ...(r.rien ? { rien: r.rien } : {}), ...(r.calme ? { calme: true } : {}) } : { erreur: r.raison });
       return;
     }

@@ -35,7 +35,12 @@ function usePortePublier(site) {
 
 const eur = (n) => (n == null ? '—' : `${(Math.round(n * 100) / 100).toFixed(Number.isInteger(n) ? 0 : 2).replace('.', ',')}\u00a0€`);
 const MAX_TITRE = { leboncoin: TITRE_MAX.lbc, ebay: TITRE_MAX.ebay, vestiaire: null };
-const VERBE = { leboncoin: 'Publier sur Leboncoin', ebay: 'Préparer sur eBay', vestiaire: 'Publier sur Vestiaire' };
+// (29 déc., revue vinted-annonces) Chaque texte visible par `tr()` (5 langues) : la règle (src/publierAilleurs.js) rend des CODES
+// (site, état, étape, manque), traduits ici ; un manque d'une autre règle (src/verifAnnonce.js) garde son texte.
+const verbe = (site) => tr('pa.verbe.' + site);
+const MANQUES_TR = new Set(['numero', 'retire', 'hors-vinted', 'prix-absent']);
+const etatMot = (etat) => (ETATS_PUBLIER[etat] ? tr('pa.etat.' + etat) : '');
+const texteManque = (m, ap) => (MANQUES_TR.has(m.code) ? { texte: tr('pa.manque.' + m.code), geste: tr('pa.manque.' + m.code + '.geste', { ref: (ap && ap.ref) || 'VRM-{n°}' }) } : { texte: m.texte, geste: m.geste });
 
 function CarteSite({ c, ouvertDefaut, onPublier, Photo }) {
   const [ouvert, setOuvert] = React.useState(!!ouvertDefaut);
@@ -53,28 +58,28 @@ function CarteSite({ c, ouvertDefaut, onPublier, Photo }) {
     <section className="vrm-pa-site" data-pa-site={c.site} data-pa-etat={c.etat} data-pa-etape={ici} aria-label={nom}>
       <header className="vrm-pa-site-tete">
         <span className="vrm-pa-site-nom"><LogoSite site={c.site}/>{nom}</span>
-        <span className="vrm-pa-etat" data-pa-etat-libelle={c.etat} data-ton={bloque && !fini ? 'geste' : undefined}>{etatVisuelSite(c.etat) && !(bloque && !fini) ? <EtatSite site={c.site} etat={c.etat} mot={ETATS_PUBLIER[c.etat] || ''} avecMarque={false}/> : ETATS_PUBLIER[c.etat] || ''}</span>
+        <span className="vrm-pa-etat" data-pa-etat-libelle={c.etat} data-ton={bloque && !fini ? 'geste' : undefined}>{etatVisuelSite(c.etat) && !(bloque && !fini) ? <EtatSite site={c.site} etat={c.etat} mot={etatMot(c.etat)} avecMarque={false}/> : etatMot(c.etat)}</span>
       </header>
-      <ol className="vrm-pa-frise" aria-label={`Étapes sur ${nom}`}>
+      <ol className="vrm-pa-frise" aria-label={tr('pa.etapesSur', { nom })}>
         {frise.map((e, i) => (
           <li key={e.cle} data-pa-etape-cle={e.cle} data-pa-etape-etat={e.etat} aria-current={e.etat === 'ici' ? 'step' : undefined}>
             <span className="vrm-pa-pastille" aria-hidden="true">{e.etat === 'fait' ? '✓' : e.etat === 'a-corriger' ? '!' : i + 1}</span>
-            <span className="vrm-pa-etape-nom">{e.label}</span>
+            <span className="vrm-pa-etape-nom">{tr('pa.etape.' + e.cle)}</span>
           </li>
         ))}
       </ol>
       {c.manques.length
         ? <ul className="vrm-pa-manques" data-pa-manques={c.manques.length}>
-            {c.manques.map((m) => (
+            {c.manques.map((m) => { const t = texteManque(m, ap); return (
               <li key={m.code} data-pa-manque={m.code} data-bloque={m.bloque ? '1' : '0'}>
-                <b>{m.texte}</b><small>{m.geste}</small>
+                <b>{t.texte}</b><small>{t.geste}</small>
               </li>
-            ))}
+            ); })}
           </ul>
-        : <p className="vrm-pa-rien" data-pa-rien-ne-manque="">Rien ne manque</p>}
+        : <p className="vrm-pa-rien" data-pa-rien-ne-manque="">{tr('pa.rienNeManque')}</p>}
       <div className="vrm-pa-apercu" data-pa-apercu={ouvert ? 'ouvert' : 'ferme'}>
         <button type="button" className="vrm-pa-apercu-bouton" aria-expanded={ouvert} data-pa-apercu-bouton={c.site} onClick={() => setOuvert((v) => !v)}>
-          <span>Ce qui part</span><span aria-hidden="true">{ouvert ? '−' : '+'}</span>
+          <span>{tr('pa.cePart')}</span><span aria-hidden="true">{ouvert ? '−' : '+'}</span>
         </button>
         {ouvert ? (
           <>
@@ -84,23 +89,23 @@ function CarteSite({ c, ouvertDefaut, onPublier, Photo }) {
           <dl className="vrm-pa-dl">
             {max && ap.titre ? <div><dt>{tr('site.apercu.longueur')}</dt><dd><small data-pa-titre-long={ap.titre.length}>{ap.titre.length}/{max}</small></dd></div> : null}
             {ap.nPhotos > 1 || ap.photosEcartees > 0 ? <div><dt>{tr('site.apercu.photosCourt')}</dt><dd>
-              {ap.nPhotos ? <span className="vrm-pa-vignettes">{ap.photos.slice(0, 6).map((u) => <span key={u} className="vrm-pa-vignette">{Photo ? Photo(u) : null}</span>)}{ap.nPhotos > 6 ? <span className="vrm-pa-plus">+{ap.nPhotos - 6}</span> : null}</span> : 'Aucune'}
-              {ap.photosEcartees > 0 ? <small> · {ap.photosEcartees} de trop, pas envoyées</small> : null}
+              {ap.nPhotos ? <span className="vrm-pa-vignettes">{ap.photos.slice(0, 6).map((u) => <span key={u} className="vrm-pa-vignette">{Photo ? Photo(u) : null}</span>)}{ap.nPhotos > 6 ? <span className="vrm-pa-plus">+{ap.nPhotos - 6}</span> : null}</span> : tr('pa.aucunePhoto')}
+              {ap.photosEcartees > 0 ? <small> · {tr('pa.deTrop', { n: ap.photosEcartees })}</small> : null}
             </dd></div> : null}
             <div><dt>N°</dt><dd data-pa-identite={ap.identite ? ap.identite.valeur : ''}>{ap.identite ? <><b>{ap.identite.valeur}</b> <small>{ap.identite.quoi.toLowerCase()} {ap.identite.ou}</small></> : '—'}</dd></div>
-            <div className="vrm-pa-desc"><dt>Description</dt><dd data-pa-description="">{ap.description || '—'}</dd></div>
+            <div className="vrm-pa-desc"><dt>{tr('pa.description')}</dt><dd data-pa-description="">{ap.description || '—'}</dd></div>
           </dl>
           </>
         ) : null}
       </div>
       <div className="vrm-pa-actions">
         {fini
-          ? (c.lien ? <a className="vrm-ao-ouvrir" href={c.lien} target="_blank" rel="noopener noreferrer" data-pa-voir={c.site}>Voir l’annonce ↗</a> : <span className="vrm-pa-rien">En ligne</span>)
+          ? (c.lien ? <a className="vrm-ao-ouvrir" href={c.lien} target="_blank" rel="noopener noreferrer" data-pa-voir={c.site}>{tr('pa.voirAnnonce')}</a> : <span className="vrm-pa-rien">{tr('pa.enLigne')}</span>)
           : <><button type="button" className={ici === 'publier' ? 'vrm-ao-principal' : 'vrm-ao-second'} data-pa-publier={c.site} disabled={bloque} aria-disabled={bloque ? 'true' : undefined} {...(vP.ok ? {} : attrsPorte(vP, c.site, 'publier'))}
               onClick={() => { if (!bloque) onPublier(c.site); }}>
-              {c.site !== 'ebay' && c.etat !== 'publiee' ? tr('actionsExt.publier') : c.etat === 'preparee' ? `Reprendre sur ${nom}` : c.etat === 'publiee' ? `Voir dans ${nom}` : VERBE[c.site]}
+              {c.site !== 'ebay' && c.etat !== 'publiee' ? tr('actionsExt.publier') : c.etat === 'preparee' ? tr('pa.reprendreSur', { nom }) : c.etat === 'publiee' ? tr('pa.voirDans', { nom }) : verbe(c.site)}
             </button>{c.enFile ? <small className="vrm-pa-note" data-pa-en-file={c.enFile}>{tr(c.enFile === 'pris' ? 'fd.enFile.pris' : 'fd.enFile.attente')}</small> : vP.ok ? null : <PasConnectee verdict={vP}/>}</>}
-        {c.etat === 'publiee' ? <small className="vrm-pa-note" data-pa-attente="">Vue en ligne à la prochaine lecture de tes annonces {nom}.</small> : null}
+        {c.etat === 'publiee' ? <small className="vrm-pa-note" data-pa-attente="">{tr('pa.vueProchaine', { nom })}</small> : null}
         {c.etat === 'pas-su' ? <small className="vrm-pa-note" data-pa-passu="">{tr(c.site === 'ebay' ? 'partout.raison.passuVerifie' : 'partout.raison.passuSite', { site: nom })}</small> : null}
       </div>
     </section>

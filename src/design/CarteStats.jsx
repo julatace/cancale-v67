@@ -180,7 +180,10 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
     return () => onNav(t);
   };
   const g = V.g;
-  const prog = !calculsFermes && objectifSurPage(objectif, page) ? progressionObjectif(objectif, valeurObjectif(objectif, sources, regles)) : null;
+  // ⚠️ (31 déc., Julien : « ça me montre mon chiffre d'affaires Vinted alors que j'ai fait 0 € sur eBay ») L'objectif se mesure sur TOUS les
+  // sites et TOUS les comptes (`SEL_OBJECTIF`) : sur la carte d'un site ou d'un compte, sa barre écrivait les ventes des autres.
+  const objectifIci = !horsSelection('objectif', sel);
+  const prog = !calculsFermes && objectifIci && objectifSurPage(objectif, page) ? progressionObjectif(objectif, valeurObjectif(objectif, sources, regles)) : null;
   // Le bilan du mois passé : sur Ma journée seulement (une fois, puis « OK »).
   const bilan = !calculsFermes && page === 'journee' && poserObjectif ? bilanObjectif(objectifBrut, sources, regles) : null;
   const courbe = !g.ferme && g.place.id === 'vendu' && !g.hors ? courbeVendu(sources, sel, g.p, regles) : null;
@@ -340,7 +343,7 @@ function FeuilleCarte({ owner = '', page, sel, sources, regles, reglage, poser, 
               );
             })}
           </ul>
-          {poserObjectif ? <ObjectifFeuille page={page} objectif={objectif} objectifBrut={objectifBrut} poserObjectif={poserObjectif} ouvertDepart={objectifOuvert} sources={sources} regles={regles} /> : null}
+          {poserObjectif && !horsSelection('objectif', sel) ? <ObjectifFeuille page={page} objectif={objectif} objectifBrut={objectifBrut} poserObjectif={poserObjectif} ouvertDepart={objectifOuvert} sources={sources} regles={regles} /> : null}
           <button type="button" className="vrm-carte-defaut" data-carte-defaut-remettre="" onClick={() => { poser(reglageAEnregistrer(reglage, page, null)); setPlace(0); }}>Par défaut</button>
         </div>
     </SheetShell>

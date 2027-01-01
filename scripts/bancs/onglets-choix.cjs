@@ -198,7 +198,7 @@ async function navigation(nav, b, sombre, erreursTout) {
     // (24 déc., Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre ») Une barre RANGÉE d'avant qui portait
     // Messages (tous sites) le perd : la barre racine n'a pas d'onglet Messages, le rond Messages de la tête reste (il est joignable).
     const m = { ...(await barre(pg) || {}), ...(await tete(pg)) };
-    dit(Array.isArray(m.ordre) && !m.ordre.includes('messages') && m.ordre.includes('vinted') && m.ordre[m.ordre.length - 1] === 'compta' && m.rondMessages, `N3 ${t} : Messages rangé dans SA barre d'avant — retiré de la barre racine (mélangé), le rond Messages reste`, m);
+    dit(Array.isArray(m.ordre) && !m.ordre.includes('messages') && m.ordre.includes('vinted') && m.ordre[m.ordre.length - 1] === 'compta' && !m.rondMessages, `N3 ${t} : Messages rangé dans SA barre d'avant — retiré de la barre racine (mélangé) ; il vit dans chaque site, plus de rond en tête (31 déc.)`, m);
     await pg.screenshot({ path: path.join(SHOTS, `390-${th}-n3-messages.png`) });
     erreursTout.push(...erreurs); await ctx.close(); }
   { const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre, b, url: '/?tab=journee', dsf: DSF });

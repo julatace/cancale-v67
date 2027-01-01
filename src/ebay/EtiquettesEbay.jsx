@@ -37,7 +37,8 @@ export default function EtiquettesEbay({ compte = 'principal', headers, confirm,
   useEffect(() => { setEtat(undefined); lire(); }, [lire]);
 
   if (etat === undefined) return <div className="eauto" data-efi-etq="lecture"><Groupe titre={tr('efi.etq.titre')}><Rangee titre={tr('evente.lecture')}/></Groupe></div>;
-  if (!etat || !etat.ok) return (
+  // (29 déc., reglages-vinted) Une réponse « ok » sans réglage (route d'une autre version) est un « pas su », jamais un écran en erreur.
+  if (!etat || !etat.ok || !etat.reglage) return (
     <div className="eauto" data-efi-etq="panne">
       <Groupe titre={tr('efi.etq.titre')}><Rangee titre={tr('efi.etq.passu')} sousTitre={(etat && etat.error) || ''} sousLignes={2}/></Groupe>
       <Bouton variante="teinte" onClick={() => { setEtat(undefined); return lire(); }} attrs={{ 'data-efi-etq-reessayer': '' }}>{tr('evente.reessayer')}</Bouton>

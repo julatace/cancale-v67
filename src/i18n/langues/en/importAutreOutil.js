@@ -10,8 +10,8 @@ export default {
   "imps.ouDescription": " or “Description”",
   "imps.neuf": "New no.",
   "imps.neufs": {"one": "{n} with a new number", "other": "{n} with a new number"},
-  "imps.neufsToast1": "No. {n}: note it on your item",
-  "imps.neufsToast": "No. {de} to {a}: note them on your items",
+  "imps.neufsToast1": "No. {n} given to the new item",
+  "imps.neufsToast": "No. {de} to {a} given to the new items",
   // (11 déc., accueil-vendeurs)
   "imps.colle.ouvrir": "Paste from my spreadsheet",
   "imps.colle.lib": "Paste your rows, column headers included",

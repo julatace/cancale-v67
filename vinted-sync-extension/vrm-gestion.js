@@ -128,6 +128,8 @@
   }
   const REFUS = { 'pas-lu': 'ge_r_lu', incomplet: 'ge_r_incomplet', vieux: 'ge_r_vieux', detail: 'ge_r_vieux', precompte: 'ge_r_precompte', 'pas-fini': 'ge_r_fini' };
   const dit = () => (S.dit ? `<p class="ge-gris" role="status" data-ge-dit="${esc(S.dit)}">${esc(T(REFUS[S.dit] || 'ge_r_ecrit'))}</p>` : '');
+  // 31 déc. (cotisations 2027) ce que Vinted ou eBay a déjà prélevé : lu, puis estimé, jamais additionnés ; un compte dont on ne sait rien est dit.
+  const prel = (q, r) => (!q || !q.concerne || q.etat === 'encours' || q.etat === 'incoherent' ? '' : (q.dejaPayeC != null ? r(T('ge_preleve'), eur(q.dejaPayeC / 100), '', 'preleve') : '') + (q.estimeC > 0 ? r(T('ge_preleve'), '≈ ' + eur(q.estimeC / 100), T('ge_estime'), 'preleve-estime') : '') + (q.aVerifierC > 0 ? r(T('ge_prel_dire'), eur(q.aVerifierC / 100), '', 'preleve-averifier') : ''));
   function aDeclarer(c) {
     const p = c.prevision, regler = c.regime != null ? `<button type="button" class="ge-bt ge-p" data-ge-regler aria-expanded="${!!S.choix}">${IC.reg}${esc(T('ge_reg_' + c.regime))}${c.micro && c.rythme ? ' · ' + esc(T('ge_ry_' + c.rythme)) : ''}</button>` : '';
     const tete = (t) => ({ droite: regler, attrs: `data-ge-bloc="declarer" data-ge-etat="${esc(p.etat)}"`, titre: t });
@@ -143,7 +145,7 @@
     //    (le même bouton) ; la carte garde le montant, les cotisations et les ventes (l'échéance ne se redit pas).
     S.t31 = `<header class="ux-tete ge-tt31" data-ge-tete="declarer"><div><strong>${esc(T('ge31_a_declarer', { p: periode(p.mois) }))}</strong><span class="ux-s" data-ge-v="limite">${esc(T('ge_avant_le') + ' ' + jour(p.dueDate) + ' · ' + delai)}</span></div>${bt('ge_declare', `data-plein data-ge-declarer="${esc(p.mois.filter((m) => !p.declares.includes(m)).join(','))}"${p.enCours || p.ca == null || S.geste ? ' disabled' : ''}${p.enCours ? ` title="${esc(T('ge_des_le', { d: jour(new Date(p.periodEnd).getTime() + 864e5) }))}"` : ''}`, IC.ok)}</header>`;
     const corps = `<div class="ge-ha"><div><div class="ge-gr" data-ge-ca="${p.ca == null ? '' : p.ca}">${p.ca == null ? '—' : (p.partiel ? `<i>${esc(T('ge_au_moins', { v: '' }).trim())}</i>` : '') + esc(eur(p.ca))}</div></div></div>`
-      + `<ul class="ge-li">${r(T('ge_cotis'), p.apayer == null ? '—' : '≈ ' + eur(p.apayer), pct(p.taux != null ? p.taux : c.taux), 'cotis')}${p.ca == null ? '' : r(T('ge_k_ventes'), nb(nv), '', 'n')}</ul>${p.enCours ? `<small>${esc(T('ge_des_le', { d: jour(new Date(p.periodEnd).getTime() + 864e5) }))}</small>` : ''}` + dit();
+      + `<ul class="ge-li">${r(T('ge_cotis'), p.apayer == null ? '—' : '≈ ' + eur(p.apayer), pct(p.taux != null ? p.taux : c.taux), 'cotis')}${prel(p.precompte, r)}${p.ca == null ? '' : r(T('ge_k_ventes'), nb(nv), '', 'n')}</ul>${p.enCours ? `<small>${esc(T('ge_des_le', { d: jour(new Date(p.periodEnd).getTime() + 864e5) }))}</small>` : ''}` + dit();
     return B(T('ge_a_declarer'), corps);
   }
   function declarations(c) {

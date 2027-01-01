@@ -86,3 +86,16 @@ export function surVintedDuNumero({ enLigne, fiches, numero, cleNum = (x) => s(x
   }
   return 'non';
 }
+
+// (29 déc., revue) LA MÊME règle pour toute une liste : les N° en vente sur Vinted, rangés UNE fois (clé du N° → 'oui'), au lieu
+// d'une copie des fiches et d'un tour de toutes les fiches par carte et par rendu. Rend une fonction numero → 'oui' | 'non' | null
+// (null : pas su — annonces Vinted en ligne pas lues, fiches illisibles, ou pas de N°), le même verdict que `surVintedDuNumero`.
+export function carteSurVinted({ enLigne, fiches, cleNum = (x) => s(x).toUpperCase() }) {
+  const pasSu = !enLigne || typeof enLigne.has !== 'function' || !fiches || typeof fiches !== 'object';
+  const oui = new Set();
+  if (!pasSu) for (const id of Object.keys(fiches)) {
+    const n = fiches[id] && fiches[id].numero != null ? s(fiches[id].numero) : '';
+    if (n && enLigne.has(String(id))) oui.add(cleNum(n));
+  }
+  return (numero) => { const k = cleNum(s(numero)); if (!k || pasSu) return null; return oui.has(k) ? 'oui' : 'non'; };
+}

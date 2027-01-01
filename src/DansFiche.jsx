@@ -30,9 +30,12 @@ const placeDe = (cle, place) => { const l = ligneOuverte(); return cle && l && l
 export default function DansFiche({ cle, place = 'actions', seulementFiche = false, aussiIci = false, children }) {
   const lireIci = React.useCallback(() => placeDe(cle, place), [cle, place]);
   const slot = React.useSyncExternalStore(abonner, lireIci, lireIci);
-  if (slot) { const p = createPortal(<div className="vrm-fp-depuis-ligne" data-fiche-depuis-ligne={cle} data-fl-place={place}>{children}</div>, slot); return aussiIci ? <>{children}{p}</> : p; }
+  // (29 déc., revue Ventes n° 31) `children` peut être une FONCTION : elle n'est appelée que si le contenu est rendu (un enfant JSX,
+  // lui, est évalué avant que `DansFiche` rende `null` — le récapitulatif complet de chaque vente tournait à chaque rendu de chaque ligne).
+  const contenu = () => (typeof children === 'function' ? children() : children);
+  if (slot) { const c = contenu(); const p = createPortal(<div className="vrm-fp-depuis-ligne" data-fiche-depuis-ligne={cle} data-fl-place={place}>{c}</div>, slot); return aussiIci ? <>{c}{p}</> : p; }
   if (seulementFiche) return null;
-  return <>{children}</>;
+  return <>{contenu()}</>;
 }
 
 // Vrai quand la fiche est ouverte DEPUIS cette ligne (seule la rangée concernée se redessine).

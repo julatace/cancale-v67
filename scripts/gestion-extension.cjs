@@ -22,8 +22,9 @@ export const poserDonnees = (d) => { DONNEES = d && typeof d === 'object' ? d : 
 const load = (k, d) => (DONNEES[k] === undefined || DONNEES[k] === null ? d : DONNEES[k]);
 const AUTH = { user: null };
 const tr = () => '';
+const localeCourante = () => 'fr-FR';   // (31 déc.) jamais src/i18n ici : il embarquait les cinq langues (124 Ko ⇒ 9,5 Mo dans le panneau)
 `;
-const SHIMES = new Set(['load', 'AUTH', 'tr']);
+const SHIMES = new Set(['load', 'AUTH', 'tr', 'localeCourante']);
 
 function reglesApp(RACINES_APP = RACINES) {
   const parser = require(path.join(NM, '@babel/parser')), traverse = require(path.join(NM, '@babel/traverse')).default;

@@ -277,11 +277,12 @@ function fauxStripeBase() {
     const UIDw = '199000001', TXw = '23800000002';
     const achat = { transaction_id: Number(TXw), conversation_id: 'conv-' + TXw, title: 'Baskets au point', status: "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais", transaction_user_status: 'needs_action', date: '2026-11-03T10:00:00Z', price: { amount: '32.28' } };
     const pub = { at: NOW_W - 5 * 3600e3, total: 0, prets: 0, sansCode: 0, aVerifier: 0, urgents: 0, enVerification: 0, colis: [], verif: [], vus: [], vusTx: [], finis: [] };
-    const base = ({ email = true, vinted = true } = {}) => {
+    const base = ({ email = true, vinted = true, suivi = { suivi: '38239999', transporteur: 'Mondial Relay', etapes: [{ code: 'available_for_pickup', at: isoW(NOW_W - 2 * 3600e3) }] } } = {}) => {
       V = { lectures: [], main: { vrm_widget_token: 'tokA', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vinted_accounts_hidden: [], vrm_colis_collected: [], vrm_colis_retirer: pub },
         lignes: [
           { id: `harvest_${UIDw}_orders_purchased`, data: { capturedAt: isoW(NOW_W - 3600e3), payload: { my_orders: vinted ? [achat] : [] }, resume: { txns: vinted ? [TXw] : [], at: NOW_W - 3600e3 } } },
           { id: `harvest_${UIDw}_orders_sold`, data: { capturedAt: isoW(NOW_W - 3600e3), payload: { my_orders: [] }, resume: { txns: [], at: NOW_W - 3600e3 } } },
+          ...(vinted && suivi ? [{ id: `harvest_${UIDw}_suivi_${TXw}`, data: { capturedAt: isoW(NOW_W - 3600e3), ...suivi } }] : []),   // (31 déc.) SA ligne de suivi, comme l'extension la range
           ...(email ? [{ id: 'email_track_mondialrelay_38230009', data: { suivi: '38230009', status: 'available', subject: 'Votre colis 38230009 est disponible', receivedAt: isoW(NOW_W - 2 * 3600e3), limite: '2099-01-01', carrier: 'mondialrelay' } }] : []),
         ] };
     };
@@ -291,6 +292,13 @@ function fauxStripeBase() {
     base({ email: false, vinted: true });
     r = await appelerWidget(widget);
     dit(r.corps && r.corps.pickup === 1 && r.corps.pickupNouveaux === 1, 'achat Vinted seul : 1 à retirer (inchangé)', JSON.stringify(r.corps && { p: r.corps.pickup, n: r.corps.pickupNouveaux }));
+    // (31 déc., v19-vrai) Le widget disait « au moins 8 » quand l'app en comptait 6 : sans n° de suivi (décision du 21 déc.) ou au point depuis plus longtemps que la garde.
+    base({ email: false, vinted: true, suivi: null }); r = await appelerWidget(widget);
+    dit(r.corps && r.corps.pickup === 0 && r.corps.pickupAuMoins === true, 'achat Vinted sans n° de suivi : pas compté, « au moins »', JSON.stringify(r.corps && { p: r.corps.pickup, a: r.corps.pickupAuMoins }));
+    base({ email: false, vinted: true, suivi: { suivi: 'XW123456789TS', transporteur: 'Chronopost', etapes: [{ code: 'available_for_pickup', at: isoW(NOW_W - 9 * 864e5) }] } }); r = await appelerWidget(widget);
+    dit(r.corps && r.corps.pickup === 0, 'achat Vinted au point depuis 9 jours chez Chronopost (garde de 4) : pas compté comme neuf', JSON.stringify(r.corps && { p: r.corps.pickup }));
+    base({ email: false, vinted: true, suivi: { suivi: 'XW123456789TS', transporteur: 'Chronopost', etapes: [{ code: 'delivered', at: isoW(NOW_W - 3600e3) }, { code: 'available_for_pickup', at: isoW(NOW_W - 864e5) }] } }); r = await appelerWidget(widget);
+    dit(r.corps && r.corps.pickup === 0, 'achat Vinted que SA dernière étape dit remis : pas compté', JSON.stringify(r.corps && { p: r.corps.pickup }));
     base({ email: true, vinted: true });
     r = await appelerWidget(widget);
     dit(r.corps && r.corps.pickup === 1 && r.corps.pickupAuMoins === true && r.corps.pickupNouveaux === null,

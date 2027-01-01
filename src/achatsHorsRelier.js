@@ -39,7 +39,7 @@ const RE_FIN_SANS_PAIRE = /annul|cancel|rembours|retour|refus|[ée]chou|failed/i
 export function raisonStatut(o) {
   const st = str(o && o.status);
   if (!st) return '';
-  if (/rembours/i.test(st)) return 'rembourse';
+  if (/rembours|auto-?refund/i.test(st)) return 'rembourse';   // (31 déc.) « Auto-refund completed. » (Vinted en anglais) passait pour un achat « pas encore reçu »
   if (/annul|cancel|refus|[ée]chou|failed/i.test(st)) return 'annule';
   if (/retour/i.test(st)) return 'retour';
   if (/suspend/i.test(st) || RE_LITIGE_STATUT.test(st)) return 'litige';

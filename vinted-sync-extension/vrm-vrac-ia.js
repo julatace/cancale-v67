@@ -1443,9 +1443,14 @@ var __VRM_VRAC_IA = (() => {
                 direTemoin(entree, s1, temoin);
                 return s1;
               } catch (e) {
-                if (!repliOk) throw e;
+                if (!repliOk || estAbandon(e, o)) throw e;
                 passe = true;
               }
+            }
+            if (estAbandon(null, o)) {
+              const e = new Error("abandon");
+              e.name = "AbortError";
+              throw e;
             }
             const s22 = await enLigne();
             if (!s22) throw new Error("aucun-moteur");
@@ -1465,7 +1470,7 @@ var __VRM_VRAC_IA = (() => {
       }
     };
   }
-  var _porteIA, iaPermiseParOffre, _temoin, texteEntree, imagesEntree, LANGUES_MODELE, optionsLangue, ETATS, CHROME_DE, etatChromeCourt;
+  var _porteIA, iaPermiseParOffre, _temoin, texteEntree, imagesEntree, LANGUES_MODELE, optionsLangue, ETATS, CHROME_DE, etatChromeCourt, estAbandon;
   var init_iaNavigateur = __esm({
     "src/iaNavigateur.js"() {
       init_iaEnLigne();
@@ -1488,6 +1493,7 @@ var __VRM_VRAC_IA = (() => {
       ETATS = { available: "disponible", readily: "disponible", downloadable: "telechargeable", "after-download": "telechargeable", downloading: "telechargement" };
       CHROME_DE = { disponible: "pret", telechargeable: "telechargeable", telechargement: "telechargement", absente: "absent" };
       etatChromeCourt = (etat) => CHROME_DE[etat] || (["pret", "absent"].includes(etat) ? etat : "absent");
+      estAbandon = (e, o) => !!(o && o.signal && o.signal.aborted || e && (e.name === "AbortError" || e.name === "TimeoutError"));
     }
   });
 

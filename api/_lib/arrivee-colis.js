@@ -57,6 +57,16 @@ export function arriveeColisEmail(t) {
 // message : ce n'est qu'une borne (le colis était déjà là). Rien d'autre ne date
 // l'arrivée (mesuré : la commande ne porte que la date d'achat, la transaction
 // la date du paiement). Sans `at` : inconnue.
+// (31 déc., v19-vrai) L'ARRIVÉE LUE d'un colis d'e-mail, pour l'écrire (« Arrivé il y a 5 j ») : l'e-mail d'arrivée ; sinon l'instant où le
+// transporteur de SON n° l'a dit disponible ; sinon `null`. La date d'un RAPPEL (« récupère ton colis avant le… ») n'est qu'une borne :
+// écrite, elle disait « Arrivé il y a 3 j » d'un colis au point depuis 5 jours. `transp` : la ligne `transp_` du MÊME n° de suivi.
+export function arriveeLueColis(t, transp = null) {
+  const a = arriveeColisEmail(t);
+  if (a && a.sur === 'oui') return a.ms;
+  const d = transp && transp.etat === 'disponible' ? isoValide(transp.etatAt) : null;
+  return d && (!a || d <= a.ms) ? d : null;
+}
+
 export function arriveeColisVinted(rel) {
   if (!rel) return null;
   const a = isoValide(rel.arriveLe);

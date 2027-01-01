@@ -172,7 +172,9 @@ function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEb
             valeur={tr(ext.etat === 'fait' ? 'dm.ext.besoin.pret' : 'dm.ext.besoin.val')} valeurForte={ext.etat === 'fait'} attrs={{ 'data-dm-ext-site': x }}/>)}
         </Groupe>
       ) : null}
-      {ext.etat !== 'fait' ? <SansExtension onEbay={onEbay} onImporter={onImporter}/> : null}
+      {/* (30 déc., Julien : « un pop-up pour voir comment vendre sur eBay, alors que j'ai pas sélectionné eBay ») eBay n'est proposé
+          ici QUE s'il l'a coché : un site qu'il n'a pas choisi n'apparaît nulle part dans son démarrage. */}
+      {ext.etat !== 'fait' ? <SansExtension onEbay={(sites || []).includes('ebay') ? onEbay : null} onImporter={onImporter}/> : null}
     </>
   );
 }
