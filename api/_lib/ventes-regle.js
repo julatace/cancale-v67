@@ -147,16 +147,6 @@ export const montantRecuEbay = (o) => {
   return { eur: eurC / 100, raison: '', brut: (eurC + fC) / 100, ...(portC ? { portRetire: portC / 100 } : {}), ...(taxeC ? { taxeRetiree: taxeC / 100 } : {}), ...(net ? { fraisDejaRetires: true } : {}) };
 };
 
-export const dateePayeeEbay = (e) => {
-  const t0 = Date.parse((e && e.creationDate) || '');
-  let t = t0;
-  for (const p of (e && e.paymentSummary && Array.isArray(e.paymentSummary.payments) ? e.paymentSummary.payments : [])) {
-    const q = Date.parse((p && p.paymentDate) || '');
-    if (t0 && q > t && !/FAILED/i.test(String(p.paymentStatus || ''))) t = q;
-  }
-  return t;
-};
-
 export const ymDeTs = (t) => { try { return (ymDeTs._f || (ymDeTs._f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }))).format(new Date(t)).slice(0, 7); } catch (_) { return ''; } };
 
 export const indexDeclarations = (reg) => {
@@ -213,6 +203,17 @@ export const ventesAuVersement = (ventes, versements) => {
 export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee, exclu, excluAutre, versements, declare, importees, main, perso } = {}) => {
   // (11 déc.) Une vente dont l'argent est VERSÉ est finalisée, quoi que dise une liste plus ancienne (`ventesAuVersement`).
   const vinted = ventesAuVersement(vintedListe, versements);
+  // (1er janv. 2027, eBay de A à Z) LE JOUR D'UNE VENTE eBAY DANS LE CA : celui où l'acheteur l'a PAYÉE (`payments[].paymentDate`) —
+  // commandée le 31 décembre et payée le 2 janvier, elle est de janvier. Jamais avant la commande ; pas lu ⇒ le jour de la commande.
+  const dateePayeeEbay = (e) => {
+    const t0 = Date.parse((e && e.creationDate) || '');
+    let t = t0;
+    for (const p of (e && e.paymentSummary && Array.isArray(e.paymentSummary.payments) ? e.paymentSummary.payments : [])) {
+      const q = Date.parse((p && p.paymentDate) || '');
+      if (t0 && q > t && !/FAILED/i.test(String(p.paymentStatus || ''))) t = q;
+    }
+    return t;
+  };
   const lignes = [], aDater = [], ecartees = [], vus = new Set();
   // (31 déc., cotisations 2027) Les retenues LUES (`__vrmRetenues`, tx → { c }). Une vente remboursée APRÈS sa retenue sort du CA : elle est
   // rendue à part (`retenuesRendues`), l'URSSAF régularise. Avant le 1er janvier 2027, la carte est vide : rien ne change.
@@ -330,7 +331,7 @@ export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, m
     const titre = (Array.isArray(e.lineItems) && e.lineItems[0] && e.lineItems[0].title) || '';
     // (22 déc., précompte eBay) `compteEbay` : la réf. du compte (son identité, 'principal' ou sa clé) — le précompte
     // ne couvre que les comptes PRO (src/urssafPrecompte.js), le CA du mois est donc aussi publié par compte.
-    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, ca: caE, frais, titre, masquee: false, dateeAu: 'commande', tsVente: tsVenteE, compteEbay: (e._compte ? String(e._compte) : (e.orderId || e.id ? 'principal' : '')) || null /* = identiteCompteVente('ebay', e) (src/identiteCompteVente.js), écrit ici pour que la règle recopiée côté serveur reste autonome */ };
+    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, ca: caE, frais, titre, masquee: false, dateeAu: tsVenteE && t > tsVenteE && ymDeTs(t) !== ymDeTs(tsVenteE) ? 'paiement' : 'commande', tsVente: tsVenteE, compteEbay: (e._compte ? String(e._compte) : (e.orderId || e.id ? 'principal' : '')) || null /* = identiteCompteVente('ebay', e) (src/identiteCompteVente.js), écrit ici pour que la règle recopiée côté serveur reste autonome */ };
     if (garde(l)) lignes.push(place(l));
   }
   // (1er nov., audit A2) VESTIAIRE : une vente compte si son montant REÇU est

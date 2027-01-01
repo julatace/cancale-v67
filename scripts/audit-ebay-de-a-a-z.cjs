@@ -50,6 +50,7 @@ const JEU = () => [
   dit(jan.total === 200 && jan.n === 2 && jan.horsPeriode.length === 0, 'D2 registre de janvier : 200 €, aucune vente de décembre à part', [jan.total, jan.n, jan.horsPeriode.length]);
   const l7 = jan.lignes.find((l) => n(l) === 7);
   dit(!!l7 && l7.date === '02/01/2027' && new Date(l7.tsVente).toISOString().slice(0, 10) === '2026-12-31', 'D3 la vente à cheval : encaissée le 2 janvier, vendue le 31 décembre', l7 && [l7.date, l7.tsVente]);
+  dit(decl.lignes.find((x) => n(x) === 7).dateeAu === 'paiement' && decl.lignes.find((x) => n(x) === 1).dateeAu === 'commande', 'D4 la ligne dit « payée le » quand le paiement change le mois');
   const idx = D.indexComptesVentes({ ebay: jeu }), dac = (annee) => D.dac7ParCompte({ decl, annee, compteDe: (id) => idx.get(id) || null, etats: { eBay: 'lu' }, maintenant: Date.parse('2027-01-10T10:00:00Z') });
   const c26 = (dac(2026).cartes || []).find((c) => c.plateforme === 'eBay'), c27 = (dac(2027).cartes || []).find((c) => c.plateforme === 'eBay');
   dit(!!c26 && c26.n === 6 && !!c27 && c27.n === 2, 'E1 DAC7 : 6 ventes en 2026, 2 en 2027', [c26 && c26.n, c27 && c27.n]);
