@@ -27,4 +27,8 @@ export default {
   'r20.gi.notifications.t': "Activa las notificaciones",
   'r20.gi.notifications.x': "Abre VRM desde su icono, luego Ajustes → Notificaciones: «Activar en este dispositivo» y «Permitir».",
   'r20.sante.rien': "Nada leído por ahora",
+  "r20.rest.titre": "¿Restaurar esta copia?",
+  "r20.rest.contenu": "Catálogo: {cat} · ventas introducidas: {sal} · números: {num} · {n} apartados de ajustes y datos.",
+  "r20.rest.gardes": "Tus ventas, compras y mensajes captados no se reemplazan. Los números, precios de compra, notas y meses declarados añadidos después se conservan.",
+  "r20.rest.remplace": "Tus demás ajustes se reemplazarán y la app se recargará.",
 };
