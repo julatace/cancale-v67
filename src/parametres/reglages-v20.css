@@ -60,6 +60,9 @@
   /* Arrêter, reprendre, partir, rentrer : des gestes rares et lourds — 44 px partout, à la souris aussi (36 px dans refonte-ordi.css). */
   html:root:root:root body .vrm-main :is(.vrm-porte-arret, .vrm-vacp) :is(.n-bouton, .vrm-b, .sb-touche) { min-height: 44px !important; height: auto !important; }
 
+  /* Rythme des comptes : ce qui attend SON geste (la vérification de Vinted) se détache — gras et encre, jamais d'orange (23 nov.). */
+  html:root:root:root body .vrm-secu .vrm-ios-detail[data-ton="geste"] { color: var(--n-encre) !important; font-weight: 600 !important; }
+
   html:root:root:root body .vrm-porte-arret > .n-pourquoi { margin: 4px 0 -8px !important; padding: 0 !important; }
   html:root:root:root body .vrm-set .vrm-disc .vrm-porte-arret { padding: 0 0 12px; border-radius: 0; background: transparent; border-bottom: 1px solid var(--n-trait); }
 

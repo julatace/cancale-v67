@@ -156,6 +156,10 @@ const PHRASES = [
   const ft = lire('src/ecrans/FilsTous.jsx');
   const fe = ft.slice(ft.indexOf('function FilEbay('), ft.indexOf('export function FilsTous'));
   dit(fe.indexOf("verifierMessageAvantEnvoi(body, 'ebay')") > 0 && fe.indexOf("verifierMessageAvantEnvoi(body, 'ebay')") < fe.indexOf("action: 'repondre'"), 'S2 la réponse eBay vérifie avant d’appeler la route');
+  // (1er janv. 2027) La réponse depuis l'app (Vinted, Leboncoin, Vestiaire : `ComposerReponse`, revenue le 24 nov.) était partie SANS cette garde.
+  const ag = sansCommentaires(lire('src/agir/Agir.jsx')); const cr = ag.slice(ag.indexOf('export function ComposerReponse('), ag.indexOf('export const eur'));
+  const ev = (/const envoyer = async[^\n]*/.exec(cr) || [''])[0];
+  dit(ev.indexOf('messagePermis(t, site)') > 0 && ev.indexOf('messagePermis(t, site)') < ev.indexOf('deposer') && /data-message-risque/.test(cr) && /brancherFeuilleMessage\(verifierMessageAvantEnvoi\)/.test(app), 'S6 la réponse depuis l’app (texte et photos) est vérifiée avant de partir, et dite pendant la saisie');
   const vm = app.slice(app.indexOf('const verifierMessageAvantEnvoi'), app.indexOf('const askText'));
   dit(/rt\.verif\.envoyerQuandMeme/.test(vm) && /kind: 'verif'/.test(vm), 'S3 la feuille dit « Envoyer quand même »');
   // (20 nov.) Le message du refus automatique se règle dans l'extension : l'app ne le range plus (audit-actions-app E1).

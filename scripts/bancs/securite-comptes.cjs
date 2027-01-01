@@ -69,7 +69,7 @@ const PONT = ({ version }) => {
     const d = e.data; if (e.source !== window || !d || typeof d !== 'object') return;
     if (d.__vmr === 'ping') post({ __vmr: 'ready', version });
     if (d.__vmr === 'etat') post({ __vmr: 'etat:result', reqId: d.reqId, resp: { ok: true, version, code: version, vrm: { ok: true, connecte: true, email: '' }, vinted: { uid: '111', login: 'x' }, cmds: {} } });
-    if (d.__vmr === 'cmd') { window.__cmds.push({ cmd: d.cmd, arret: d.arret }); post({ __vmr: 'cmd:result', reqId: d.reqId, resp: d.cmd === 'secuArret' ? { accepte: true, etape: 'fait', arrete: d.arret === true } : { accepte: false, code: 'banc', raison: 'banc' } }); }
+    if (d.__vmr === 'cmd') { window.__cmds.push({ cmd: d.cmd, arret: d.arret, on: d.on }); post({ __vmr: 'cmd:result', reqId: d.reqId, resp: (d.cmd === 'secuArret' || d.cmd === 'toutArreter') ? { accepte: true, etape: 'fait', arrete: d.arret === true || d.on === true } : { accepte: false, code: 'banc', raison: 'banc' } }); }
   });
   post({ __vmr: 'ready', version });
 };
@@ -109,14 +109,21 @@ async function page(b, T, { sombre = false, version = '5.366.0' } = {}) {
 }
 const ouvrir = async (pg) => {
   await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
-  await pg.locator('[data-securite-comptes]:visible, [data-sous-ouvrir="securite-comptes"]:visible').first().waitFor({ timeout: 30000 }).catch(() => {});
-  if (!(await pg.locator('[data-securite-comptes]').first().isVisible().catch(() => false))) await pg.locator('[data-sous-ouvrir="securite-comptes"]').first().click().catch(() => {});
+  await pg.locator('[data-securite-comptes]:visible, [data-sous-ouvrir="securite-comptes"]:visible').or(pg.locator('[data-categorie-ouvrir="plateformes"]:visible')).first().waitFor({ timeout: 30000 }).catch(() => {});
+  // (23 déc., « un réglage à un seul endroit ») « Rythme des comptes » vit dans « Réglages Vinted » (src/navigation/reglagesSites.js),
+  // ouvert depuis « Mes sites » : les touchers du vendeur, dans l'ordre.
+  const vu = () => pg.locator('[data-securite-comptes]').first().isVisible().catch(() => false);
+  for (const sel of ['[data-sous-ouvrir="securite-comptes"]', '[data-categorie-ouvrir="plateformes"]', '[data-sous-ouvrir="reglages-vinted"]', '[data-reglages-site-lien="vinted"]', '[data-sous-ouvrir="securite-comptes"]']) {
+    if (await vu()) break;
+    const l = pg.locator(sel + ':visible').first();
+    if (await l.count()) { await l.click({ timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(600); }
+  }
   await pg.waitForFunction(() => document.querySelectorAll('[data-secu-compte][data-secu-niveau]:not([data-secu-niveau="lecture"])').length >= 4, null, { timeout: 20000 }).catch(() => {});
   await pg.waitForFunction(() => { const t = document.querySelector('[data-secu-tableau]'); return t && t.getAttribute('data-secu-tableau') === 'lu'; }, null, { timeout: 15000 }).catch(() => {});
   await pg.waitForTimeout(400);
 };
 const lire = (pg) => pg.evaluate(() => { const s = document.querySelector('[data-securite-comptes]'); if (!s) return null;
-  const L = {}; for (const e of s.querySelectorAll('[data-secu-compte]')) { const ph = e.querySelector('[data-secu-phrase]'); L[e.getAttribute('data-secu-compte')] = { niveau: e.getAttribute('data-secu-niveau'), phrase: ph ? ph.innerText : '', ton: ph ? ph.getAttribute('data-ton') : null, couleur: ph ? getComputedStyle(ph).color : null }; }
+  const L = {}; for (const e of s.querySelectorAll('[data-secu-compte]')) { const ph = e.querySelector('[data-secu-phrase]'); L[e.getAttribute('data-secu-compte')] = { niveau: e.getAttribute('data-secu-niveau'), phrase: ph ? ph.innerText : '', ton: ph ? ph.getAttribute('data-ton') : null, couleur: ph ? getComputedStyle(ph).color : null, gras: ph ? Number(getComputedStyle(ph).fontWeight) : null }; }
   const T = {}; for (const r of s.querySelectorAll('[data-secu-ligne]')) T[r.getAttribute('data-secu-ligne')] = [...r.querySelectorAll('[data-secu-jour-n]')].map((x) => x.getAttribute('data-secu-jour-n'));
   return { L, T, arret: s.getAttribute('data-secu-arret'), groupes: [...s.querySelectorAll('[data-secu-groupe]')].map((g) => g.getAttribute('data-secu-groupe')),
     deb: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -145,8 +152,12 @@ const capture = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { rec
           dit(L['vinted:333'] && ['ok', 'repos'].includes(L['vinted:333'].niveau), 'A3 troisieme : calme (ou repos si le banc tourne la nuit)', s && JSON.stringify(L['vinted:333']));
           dit(L['vestiaire:4242'] && s.groupes.includes('vestiaire') && s.groupes.includes('vinted'), 'A4 Vestiaire a son groupe, le compte vu par l’extension y est', s && JSON.stringify(s.groupes));
           const amb = L['vinted:111'] && L['vinted:111'].couleur, gris = L['vinted:222'] && L['vinted:222'].couleur;
-          const chaud = (c) => { const m = /rgb\((\d+), (\d+), (\d+)/.exec(c || ''); return !!m && +m[1] - +m[3] > 60 && +m[2] > 50; };
-          dit(L['vinted:111'] && L['vinted:111'].ton === 'geste' && chaud(amb) && !chaud(gris), 'A5 l’ambre pour la vérification seulement (geste à faire), la prudence reste neutre', `${amb} / ${gris}`);
+          // (23 nov., « pas d'orange ») Un geste à faire = gras et encre, plus jamais l'ambre : la même exigence — seule la vérification
+          // se détache, la prudence reste neutre — et aucune des deux n'est orange.
+          const canaux = (c) => { const n = (String(c || '').match(/[\d.]+/g) || []).slice(0, 3).map(Number); return /^color\(/.test(String(c)) ? n.map((x) => x * 255) : n; };
+          const chaud = (c) => { const n = canaux(c); return n.length < 3 || (n[0] - n[2] > 60 && n[1] > 50); };
+          const g1 = L['vinted:111'] && L['vinted:111'].gras, g2 = L['vinted:222'] && L['vinted:222'].gras;
+          dit(L['vinted:111'] && L['vinted:111'].ton === 'geste' && g1 >= 600 && g2 < 600 && amb !== gris && !chaud(amb) && !chaud(gris), 'A5 la vérification seule se détache (gras, encre : geste à faire), la prudence reste neutre, aucun orange', `${amb} ${g1} / ${gris} ${g2}`);
           const t111 = s && s.T['vinted:111'], t4242 = s && s.T['vestiaire:4242'];
           dit(t111 && t111[6] === '2' && t111.filter((x) => x === '1').length === 1 && t4242 && t4242[6] === '3', 'A6 le tableau compte le journal par jour : 2 aujourd’hui (Vinted), 3 (Vestiaire)', s && JSON.stringify(s.T));
           dit(s && s.deb <= 0 && s.petites === 0, 'A7 pas de défilement de côté, cibles ≥ 44 px', s && `deb=${s.deb} petites=${s.petites}`);
@@ -158,12 +169,14 @@ const capture = async (pg, nom) => { if (!CAPT) return; fs.mkdirSync(CAPT, { rec
           const k1 = await attendreCle(pg, (k) => Array.isArray(k.evts) && k.evts.length > 0);
           const cmds = await pg.evaluate(() => window.__cmds.slice());
           const ev = k1 && Array.isArray(k1.evts) ? k1.evts[k1.evts.length - 1] : null;
-          dit(s && s.arret === '1' && ev && ev.s === 'arret' && cmds.some((c) => c.cmd === 'secuArret' && c.arret === true), 'B1 « Tout arrêter » : sa clé porte l’arrêt, l’extension reçoit l’ordre tout de suite', JSON.stringify({ ev, cmds }));
-          const nArret = await pg.locator('[data-secu-arrete]').count();
+          dit(s && s.arret === '1' && ev && ev.s === 'arret' && cmds.some((c) => c.cmd === 'toutArreter' && c.on === true), 'B1 « Tout arrêter » : sa clé porte l’arrêt, l’extension reçoit l’ordre tout de suite', JSON.stringify({ ev, cmds }));
+          // (1er janv. 2027) « Tout arrêter » : la porte commune (src/PorteArret.jsx), l'ordre `toutArreter` de l'extension ; l'arrêt se dit dans
+          // la porte, et nulle part ailleurs dans le panneau.
+          const nArret = await pg.evaluate(() => { const p = document.querySelector('[data-securite-comptes]'), q = p.querySelector('[data-porte-arret][data-arret="arrete"]'), t = q && q.querySelector('[data-arret-titre]'); const mot = t ? t.innerText.trim() : ''; return mot && t.getClientRects().length ? p.innerText.split(mot).length - 1 : 0; });
           dit(s && nArret === 1 && !Object.values(s.L).some((x) => x.niveau === 'arret') && s.L['vinted:111'].niveau === 'robot', 'B2 « Tout est arrêté » dit UNE fois, en tête (§7) ; chaque compte garde son état (la vérification reste dite)', s && JSON.stringify({ nArret, n: Object.values(s.L).map((x) => x.niveau) }));
           await capture(pg, `securite-comptes-arret-${suf}`);
           await pg.locator('[data-secu-relancer]').click();
-          await pg.waitForTimeout(400);
+          await pg.waitForFunction(() => document.querySelector('[data-securite-comptes]').getAttribute('data-secu-arret') === '0', null, { timeout: 8000 }).catch(() => {});   // l'état, jamais un délai fixe
           s = await lire(pg);
           const k2 = await attendreCle(pg, (k) => Array.isArray(k.evts) && k.evts.length > 1);
           dit(s && s.arret === '0' && k2 && k2.evts[k2.evts.length - 1].s === 'relance', 'B3 « Relancer » : le dernier geste fait foi', JSON.stringify(k2));
