@@ -95,7 +95,7 @@ async function dictionnaires() {
 // (26 déc., chargement à sa place) + les boutons des écrans d'un site : LEURS clés, dessinés pour de vrai par `formes` (plus bas).
 const ONGLETS_ETAT = ['vq.expedier', 'vv.seg.route', 'vq.terminees', 'vq.litiges', 'vq.retours', 'vq.annulees', 'vq.toutes', 'vv.seg.label', 'v4.imprimer', 'a3.o.retirer', 'a3.o.route', 'a3.o.confirmer',
   'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'v4a.chercher', 'ea.nouveau', 'v4a.tri.recent', 'va.regrouperCourt', 'fsc.toutesCourt', 'onglets.site.vinted', 'onglets.site.ebay',
-  'verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.nonLues'];
+  'esp.o.commandes', 'verre2.msg.toutes', 'verre2.msg.aRepondre', 'verre2.msg.nonLues'];
 function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...ONGLETS_ETAT])].sort(); }
 
 // (26 déc., Julien : « Au chargement, c'est pas possible, les boutons ont une place précise ») LA FORME DES ÉCRANS D'UN SITE (Annonces,
@@ -232,7 +232,18 @@ function formes() {
     return s;
   };
   // Favoris : ce qui suit dépend de l'extension (branchée ou pas) — le fond gris seulement, aucun bouton promis.
-  F.favoris = function () { return alertes + os('', 16, 68, 200, 26, 8) + os('', 16, 120, 125, 12, 4) + bloc('fe-c', '', { top: 144, height: 51 }) + os('', 16, 216, 136, 12, 4) + bloc('fe-c', '', { top: 240, height: 51 }); };
+  // (1er janv., banc squelette-a-sa-place) L'écran du 31 déc. (src/messages/FilFavoris.jsx) : la ligne d'état, « lecture seule », la recherche, les cinq filtres,
+  // puis les personnes par jour. La ligne des alertes n'est EN HAUT que si elle en comptait la dernière fois (`vrm_alertes_vue`) ; sinon elle est au pied.
+  F.favoris = function () {
+    var haut = lire('vrm_alertes_vue') === '1', y = haut ? 58 : 4, s = haut ? alertes : '';
+    s += bloc('fe-c', 'fetat', { top: y, height: 48 }) + os('', 31, y + 20, 8, 8, 4) + os('', 49, y + 18, 190, 12, 4) + os('', 40, y + 64, 210, 11, 4);
+    y += 96; if (Number(lire('vrm_favoris_offres_n')) > 0) { s += os('', 16, y - 2, 70, 12, 4) + bloc('fe-c', '', { top: y + 24, height: 152 }); y += 200; }
+    s += bloc('fe-ch', 'fcherche', { top: y, left: 16, right: plusieurs() ? 207 : 16, height: 44 }, svg('loupe', 17, 1.6)) + (plusieurs() ? bloc('fe-c', '', { top: y, left: 191, right: 16, height: 44 }) : '');
+    for (var f = 0; f < 5; f++) s += '<i style="' + px({ left: 'calc(16px + ' + f + ' * (100% - 26px) / 5)', top: y + 52, width: 'calc((100% - 56px) / 5)', height: 48, 'border-radius': 8 }) + '"></i>';
+    s += os('', 16, y + 120, 80, 12, 4) + bloc('fe-c', '', { top: y + 148, height: 360 });
+    for (var g = 0; g < 5; g++) { var gy = y + 148 + 72 * g; s += os('', 31, gy + 8, 56, 56, 8) + os('', 99, gy + 20, 120, 12, 4) + os('', 99, gy + 42, 190, 10, 4); }
+    return s;
+  };
   return function (tab, site) { try { return Object.prototype.hasOwnProperty.call(F, tab) ? '<div class="fe">' + F[tab](site || '') + '</div>' : ''; } catch (e) { return ''; } };
 }
 
@@ -269,7 +280,10 @@ function corps() {
   tete.className = 'bs-entete';
   var titre = document.createElement('span');
   titre.className = 'bs-t';
-  titre.textContent = D[E.k] || TEXTES.fr[E.k];
+  // (1er janv.) Ventes ouvertes SUR eBay s'appellent « Commandes », sans « ⋯ » (src/navigation/espaces.js `titreOngletEspace`) : dès la première image.
+  var surEbay = tab === 'ventes' && /^ebay($|\.(ventes|tableau|clients|argent|chiffres|agent)$)/.test(h.getAttribute('data-vrm-boot-sub') || '');
+  var cleTitre = surEbay ? 'esp.o.commandes' : E.k;
+  titre.textContent = D[cleTitre] || TEXTES.fr[cleTitre];
   if (mm('(max-width: 759px)')) {
     // (26 déc., chargement à sa place) DANS L'ESPACE D'UN SITE, la tête « ‹ … ⋯ » (60 px, src/navigation/espaces.css) est AU-DESSUS du
     // titre : la dernière tête vue de CET écran sur cet appareil (src/navigation/tetesVues.js) ; jamais vue ⇒ sa place et ses ronds, sans
@@ -290,7 +304,8 @@ function corps() {
     if (esp) html += '<span class="bs-egauche" data-sq-repere="espretour"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bs-edroite" data-sq-repere="espplus">' + '<svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' + '</span><span class="bs-efilet" data-bs-site="' + (esp === '?' ? '' : esp) + '"></span>';
     var rond = function (pos, nom) { return '<span class="bs-rond" data-sq-repere="rond" style="' + pos + '">' + (une ? svg(nom === 'plus' ? 'points' : nom, nom === 'retour' ? 15 : 20, 1.5) : nom === 'plus' ? svg('points', 34, 1.5) : svg(nom, nom === 'retour' ? 15 : 18, 1.5)) + '</span>'; };
     if (E.d && !esp) html += rond(une ? 'left:8px' : 'left:19px', 'retour');
-    var ronds = esp ? E.e : E.b;
+    if (surEbay && !esp) titre.textContent = D[E.k] || TEXTES.fr[E.k];   // pas d'espace eBay la dernière fois : « Ventes »
+    var ronds = esp ? (surEbay ? ['loupe'] : E.e) : E.b;
     for (var j = 0; j < ronds.length; j++) html += rond('right:' + (une ? (esp ? 52 : 6) + 44 * (ronds.length - 1 - j) : 19 + 48 * (ronds.length - 1 - j)) + 'px', ronds[j]);
     tete.innerHTML = html;
     if (une) { titre.style.top = '16px'; titre.style.left = (esp || E.d ? 54 : 16) + 'px'; h.setAttribute('data-vrm-boot-une', ''); } else titre.style.top = (E.d ? E.d : 21) + 'px';

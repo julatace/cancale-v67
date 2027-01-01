@@ -309,6 +309,11 @@ export function entreeEspace(zoneAvant, zoneApres) {
 // l'ordinateur, le Menu et l'onglet allumé la lisent ici ; il n'y a plus d'autre catalogue (src/ongletsChoix.js n'en exporte plus).
 let page = Object.freeze({ espace: null, ids: [], n1: [], collant: null });
 export const lireEspacePage = () => page;
+// (1er janv., banc attente-fixe — Annonces au premier lancement) L'espace est ATTENDU : sa tête est dessinée, les sites se lisent encore (`attenteEsp`, la
+// coque). Un écran ne pose rien qu'il retirerait à l'arrivée de l'espace (la puce « Tous » poussait « En ligne » de 125 px, puis partait).
+let espaceAttendu = false;
+export const espaceAttenduPage = () => espaceAttendu;
+export function poserEspaceAttendu(oui) { espaceAttendu = oui === true; }
 export function poserEspacePage(espace, ids, n1) {
   const e = espace && espace.site ? Object.freeze({ site: espace.site, onglet: espace.onglet || '' }) : null;
   const l = Object.freeze(Array.isArray(ids) ? ids.slice() : []);

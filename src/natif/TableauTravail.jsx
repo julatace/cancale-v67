@@ -476,6 +476,13 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // Un onglet montré le reste tant que l'écran est ouvert : quitter « Vendues » (0) ne fait plus glisser « Toutes » qu'on vient de toucher.
   const ongletsMontres = React.useRef(new Set());
   if (ongletsStatut) ongletsStatut.forEach((o) => { if (ongletsAttendus.has(o.cle) || nDe(o) > 0 || memeStatuts(statutsSel, o.statuts)) ongletsMontres.current.add(o.cle); });
+  // La case de chaque nombre : autant de chiffres que le plus long déjà vu (ici, puis la dernière fois), deux au moins — un nombre qui arrive ou qui change
+  // (les lectures se complètent) ne déplace plus l'onglet d'à côté.
+  const [chiffresAvant] = React.useState(() => { try { const v = JSON.parse(localStorage.getItem(cleOnglets + ':n') || 'null'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } });
+  const chiffresVus = React.useRef({});
+  const chiffresDe = (cle, n) => { const k = Math.min(6, Math.max(2, Number(chiffresAvant[cle]) || 0, chiffresVus.current[cle] || 0, lusOnglets ? String(n).length : 0)); chiffresVus.current[cle] = k; return k; };
+  const chiffresPoses = lusOnglets && lignes.length ? ongletsStatut.map((o) => o.cle + ':' + String(o.statuts.length ? lignes.filter((l) => o.statuts.includes(l.statut)).length : lignes.length).length).join(',') : '';
+  React.useEffect(() => { if (chiffresPoses) { try { localStorage.setItem(cleOnglets + ':n', JSON.stringify(Object.fromEntries(chiffresPoses.split(',').map((x) => [x.split(':')[0], Number(x.split(':')[1])])))); } catch (_) {} } }, [chiffresPoses, cleOnglets]);
   const clesOnglets = lusOnglets && lignes.length ? ongletsStatut.filter((o) => !o.statuts.length || lignes.some((l) => o.statuts.includes(l.statut))).map((o) => o.cle).join(',') : '';
   React.useEffect(() => { if (clesOnglets) { try { localStorage.setItem(cleOnglets, JSON.stringify(clesOnglets.split(','))); } catch (_) {} } }, [clesOnglets, cleOnglets]);
   const aucunSite = useAucunCompte() === true;
@@ -873,7 +880,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
           {tete}
           {ordinateur && ongletsStatut ? <div className="n-vt-segment px-onglets" data-px-onglets=""><div className="n-segmente" role="tablist" aria-label={tr('tableau.statut')}>
             {ongletsStatut.map((o) => ({ o, n: nDe(o), on: memeStatuts(statutsSel, o.statuts) })).filter((x, i) => x.on || i === 0 || x.n > 0 || ongletsAttendus.has(x.o.cle) || ongletsMontres.current.has(x.o.cle)).map(({ o, n, on }) => <button key={o.cle} type="button" role="tab" className="n-segmente-choix" aria-selected={on ? 'true' : 'false'}
-              data-px-onglet={o.cle} data-px-onglet-n={Array.isArray(lignes) && (n || !zeroPasSu) ? String(n) : ''} onClick={() => setStatutsSel(new Set(o.statuts))}><span className="n-segmente-libelle">{o.libelle}</span>{Array.isArray(lignes) ? <span className="n-segmente-n">{!n && zeroPasSu ? '—' : n}</span> : null}</button>)}
+              data-px-onglet={o.cle} data-px-onglet-n={Array.isArray(lignes) && (n || !zeroPasSu) ? String(n) : ''} onClick={() => setStatutsSel(new Set(o.statuts))}><span className="n-segmente-libelle">{o.libelle}</span><span className="n-segmente-n" data-n-seg-cale={'0'.repeat(chiffresDe(o.cle, n))} aria-hidden={lusOnglets ? undefined : 'true'}><span>{lusOnglets ? (!n && zeroPasSu ? '—' : n) : ''}</span></span></button>)}
           </div></div> : null}
           {avantOutils}
           {outils}
