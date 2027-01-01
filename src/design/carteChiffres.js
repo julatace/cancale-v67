@@ -612,7 +612,7 @@ export const RAISON_COURTE = {
   frais: 'frais pas lus', cotisations: 'statut à choisir', rien: 'rien à compter', aucune: 'aucune vente',
   statut: 'statut à choisir', absente: 'ouvre Ventes',
   // (1er déc., un client sans aucune commande lue — Vinted répond 404 sur la liste) : rien à ouvrir, la vraie raison.
-  ventesPasLues: 'ventes pas encore lues', pasRelu: 'Pas relu : ouvre Vinted', ancienne: 'à relire', 'ancienne-app': 'à relire', illisible: 'pas lu',
+  ventesPasLues: 'ventes pas encore lues', ancienne: 'à relire', 'ancienne-app': 'à relire', illisible: 'pas lu',
   // (6 nov., onglets A) des envois sans geste « Colis fait » : le nombre n'est pas su.
   nonNotes: 'envois pas notés',
   // (11 nov., états vides) aucun compte relié, prouvé : rien ne sera lu tant qu'il n'y en a pas.
@@ -643,6 +643,7 @@ export const raisonCourte = (x) => {
   // Une case PROPRE à la page dit sa raison elle-même (Compta : « À déclarer » sans statut).
   if (x.raison === 'sansCompte') return rc('sansCompte');
   if (x.def && x.def.local && x.def.raisonCourte) return x.def.raisonCourte;
+  if (x.raison === 'pasRelu') return trOu('cc.raison.pasRelu', RAISON_COURTE.pasSu);   // (1er janv. 2027) le texte vit dans les 5 langues
   if (x.raison === 'a-dater') return rc('a-dater');
   if (x.raison === 'partiel') return x.manque && x.manque.length ? trOu('cc.sans', 'sans {x}', { x: x.manque[0] }) : trOu('cc.pasToutLu', 'pas tout lu');
   return rc(x.raison) || trOu('cc.raison.pasSu', 'pas lu');
