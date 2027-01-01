@@ -116,6 +116,12 @@ for (const f of ['icon-16.png', 'icon-32.png', 'icon-48.png', 'icon-128.png', 'l
   dit(a && a.autre === 0 && a.noir > 0.55 && a.blanc > 0.04, `C ${f} : noir pur et blanc, sans couleur (${a ? Math.round(a.noir * 100) : '?'} % noir)`, a ? `${a.autre} pixels colorés` : 'illisible');
 }
 
+{ // 1er janv. : l'icône 128 de la boutique garde 16 px transparents tout autour (règle de Google) ; les petites remplissent leur carré.
+  const { w, h, px } = png(fs.readFileSync(path.join(R, 'vinted-sync-extension/icon-128.png')));
+  let bord = 0, opaque = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = px[(y * w + x) * 4 + 3] > 0; if (o && (x < 16 || y < 16 || x >= w - 16 || y >= h - 16)) bord++; if (o) opaque++; }
+  dit(w === 128 && h === 128 && bord === 0 && opaque > 7000, 'C icon-128.png : 16 px transparents tout autour, dessin de 96 px', `${bord} pixels dans la marge, ${opaque} opaques`);
+}
+
 // ── D : chaque PNG v7 ──
 const PLEIN = /apple-touch|maskable/;
 const v7 = fs.readdirSync(path.join(R, 'public')).filter(f => /^vrm-.*-v7.*\.png$/.test(f));
