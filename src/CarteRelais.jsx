@@ -117,6 +117,9 @@ async function chercherRepereReseau(p) {
 const BUDGET_RESEAU = 40;
 export function useReperes(groupes, actif) {
   const [reperes, setReperes] = React.useState({});
+  // (31 déc.) Ouvert hors ligne, les adresses n'étaient plus jamais cherchées : elles se redemandent au retour du réseau.
+  const [tour, setTour] = React.useState(0);
+  React.useEffect(() => { const f = () => setTour((n) => n + 1); window.addEventListener('online', f); return () => window.removeEventListener('online', f); }, []);
   const cle = groupes.map((g) => g.cle + '=' + (g.geocode || '')).join('|');
   React.useEffect(() => {
     if (!actif) return undefined;
@@ -141,7 +144,7 @@ export function useReperes(groupes, actif) {
     })();
     return () => { vivant = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actif, cle]);
+  }, [actif, cle, tour]);
   return reperes;
 }
 export const repereDe = (g, reperes) => (g.repere ? g.repere : (reperes[g.cle] && reperes[g.cle].lat != null ? reperes[g.cle] : null));

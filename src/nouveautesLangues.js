@@ -12,6 +12,36 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il mio stile: VRM scrive come te', 'Titolo e descrizione dai tuoi annunci migliori.'],
     de: ['Mein Stil: VRM schreibt wie du', 'Titel und Beschreibung nach deinen besten Anzeigen.'],
   },
+  'favoris-iphone-fil': {
+    en: ['Favourites on iPhone: one person, one line', 'Latest on top, its status, your offers to decide.'],
+    es: ['Favoritos en iPhone: una persona, una línea', 'El último arriba, su estado, tus ofertas por decidir.'],
+    it: ['Preferiti su iPhone: una persona, una riga', 'L’ultimo in alto, il suo stato, le offerte da decidere.'],
+    de: ['Favoriten auf dem iPhone: eine Person, eine Zeile', 'Der letzte oben, sein Status, offene Angebote.'],
+  },
+  'tailles-familles': {
+    en: ['Sizes: each type of item apart', 'Clothes, shoes, kids separated; books by category.'],
+    es: ['Tallas: cada tipo de artículo aparte', 'Ropa, calzado, niños separados; libros por categoría.'],
+    it: ['Taglie: ogni tipo di articolo a parte', 'Abiti, scarpe, bambini separati; libri per categoria.'],
+    de: ['Größen: jede Artikelart für sich', 'Kleidung, Schuhe, Kinder getrennt; Bücher nach Kategorie.'],
+  },
+  'annonces-ensemble': {
+    en: ['All your listings at a glance', 'Group them by brand, size or account, with their value.'],
+    es: ['Todos tus anuncios de un vistazo', 'Agrúpalos por marca, talla o cuenta, con su valor.'],
+    it: ['Tutti i tuoi annunci a colpo d’occhio', 'Raggruppali per marca, taglia o account, con il valore.'],
+    de: ['Alle deine Anzeigen auf einen Blick', 'Nach Marke, Größe oder Konto gruppiert, mit ihrem Wert.'],
+  },
+  'stats-conclusions': {
+    en: ['What your numbers say', 'What to buy again, what is stuck, what you keep.'],
+    es: ['Lo que dicen tus cifras', 'Qué volver a comprar, qué no se vende, qué te queda.'],
+    it: ['Cosa dicono i tuoi numeri', 'Cosa ricomprare, cosa è fermo, cosa ti resta.'],
+    de: ['Was deine Zahlen sagen', 'Was nachkaufen, was liegen bleibt, was dir bleibt.'],
+  },
+  'ordinateur-en-photos': {
+    en: ['On your computer: listings as photos', 'Sort them by account, brand or size; the list stays.'],
+    es: ['En el ordenador: tus anuncios en fotos', 'Ordénalos por cuenta, marca o talla; la lista sigue ahí.'],
+    it: ['Al computer: i tuoi annunci in foto', 'Ordinali per account, marca o taglia; la lista resta lì.'],
+    de: ['Am Computer: deine Anzeigen als Fotos', 'Nach Konto, Marke oder Größe ordnen; die Liste bleibt.'],
+  },
   'creer-annonce-vide': {
     en: ['New listing: always a blank page', 'Resume the listing in progress in one tap, if you want.'],
     es: ['Nuevo anuncio: siempre una página vacía', 'Retoma el anuncio empezado con un toque, si quieres.'],
@@ -41,6 +71,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tu extensión, clara de un vistazo', 'Toca su círculo: estado, qué hacer, tus cuentas.'],
     it: ['La tua estensione, chiara a colpo d’occhio', 'Tocca il suo cerchio: stato, cosa fare, i tuoi account.'],
     de: ['Deine Erweiterung auf einen Blick', 'Tippe auf ihren Kreis: Status, Schritt, deine Konten.'],
+  },
+  'messages-dernier-mot': {
+    en: ['Messages: always the last word', 'Offer, step or message: each line says it.'],
+    es: ['Mensajes: siempre lo último', 'Oferta, etapa o mensaje: cada línea lo dice.'],
+    it: ['Messaggi: sempre l’ultima parola', 'Offerta, tappa o messaggio: ogni riga lo dice.'],
+    de: ['Nachrichten: immer der letzte Stand', 'Angebot, Schritt oder Nachricht: jede Zeile sagt es.'],
   },
   'relier-panneau-extension': {
     en: ['Link in the extension too', 'Purchases on the left, items on the right, then “Yes”.'],
@@ -263,6 +299,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Estadísticas: las cifras de una marca', 'Toca una marca: ventas, precio medio, beneficio.'],
     it: ['Statistiche: i numeri di un marchio', 'Tocca un marchio: vendite, prezzo medio, utile.'],
     de: ['Statistiken: die Zahlen einer Marke', 'Tippe auf eine Marke: Verkäufe, Durchschnittspreis, Gewinn.'],
+  },
+  'retrait-croise-ferme': {
+    en: ['Sold elsewhere: removed even with VRM closed', 'Not sure? A notification tells you what to remove.'],
+    es: ['Vendido en otro sitio: retirado con VRM cerrado', '¿Duda? Una notificación te dice qué retirar.'],
+    it: ['Venduto altrove: ritirato anche a VRM chiuso', 'Un dubbio? Una notifica ti dice cosa ritirare.'],
+    de: ['Woanders verkauft: entfernt, auch wenn VRM zu ist', 'Unsicher? Eine Mitteilung sagt dir, was raus muss.'],
+  },
+  'ebay-commandes-comme-vinted': {
+    en: ['eBay: orders and returns, like Vinted', 'Disputes and returns are in Orders.'],
+    es: ['eBay: pedidos y devoluciones como Vinted', 'Los litigios y devoluciones están en Pedidos.'],
+    it: ['eBay: ordini e resi come Vinted', 'Controversie e resi sono in Ordini.'],
+    de: ['eBay: Bestellungen und Rückgaben wie Vinted', 'Streitfälle und Rückgaben sind in Bestellungen.'],
   },
   'ebay-que-ebay': {
     en: ['eBay now shows only eBay', 'Messages, listings and sales: eBay only.'],
@@ -1979,6 +2027,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Cuentas pro vinculadas a tu empresa', 'Un toque vincula cada cuenta pro.'],
     it: ['Account pro collegati alla tua impresa', 'Un tocco collega ogni account pro.'],
     de: ['Pro-Konten mit deinem Unternehmen verknüpft', 'Ein Tippen verknüpft jedes Pro-Konto.'],
+  },
+  'cotisations-prelevees-2027': {
+    en: ['Vinted Pro may withhold your contributions', 'VRM tells you what is withheld and what is left.'],
+    es: ['Vinted Pro puede retener tus cotizaciones', 'VRM te dice lo retenido y lo que queda.'],
+    it: ['Vinted Pro può trattenere i tuoi contributi', 'VRM ti dice cosa è trattenuto e cosa resta.'],
+    de: ['Vinted Pro kann deine Beiträge einbehalten', 'VRM zeigt, was einbehalten ist und was bleibt.'],
   },
   'urssaf-precompte-ebay': {
     en: ['URSSAF: what eBay already paid', 'eBay business account: already paid, and left to declare.'],

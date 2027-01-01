@@ -16,7 +16,8 @@ import { ageTraduit } from '../fraicheurTextes.js';
 import { quandRelu } from '../fraicheurComptes.js';
 import { avecToutArrete, CLE_DISCRETION } from '../discretion.js';
 import { demanderCompte } from '../aDistance/demandeCompte.js';
-import { brancherExtensionApp, changerCompteVrm, relireEtatExtBientot, vmrCmd, load, save } from '../App.jsx';
+import { dire } from '../agir/porte.js';
+import { brancherExtensionApp, raisonBranchement, changerCompteVrm, relireEtatExtBientot, vmrCmd, load, save } from '../App.jsx';
 import { gesteDeblocage, gestesEnsemble, VOYANT_ALLUME_MS } from './regle.js';
 import { detailCapturesVoyant } from './captures.js';
 import { relectureDuCompte } from './relecture.js';
@@ -64,16 +65,38 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
   const sous = sit.code === 'eteint' ? (ou ? tr('voy.s.vueSur', { quand: vu, nav: ou }) : tr('voy.s.vue', { quand: vu }))
     : sit.code === 'marche' || sit.code === 'retard' ? [ou, version, sit.ouverts && sit.code === 'marche' ? tr('voy.s.ouverts', { n: sit.ouverts }) : ''].filter(Boolean).join(' · ')
       : sit.code === 'lecture' ? '\u00a0' : tr('voy.s.' + sit.code + '.sous');
+  // (1er janv.) Chaque geste dit son issue : la situation change (la feuille le montre), ou UNE phrase dit que ça n'a pas pris.
+  const [rate, setRate] = React.useState('');
+  const vivante = React.useRef(sit); vivante.current = sit;
+  const monte = React.useRef(true); React.useEffect(() => { monte.current = true; return () => { monte.current = false; }; }, []);
+  React.useEffect(() => { setRate(''); }, [sit.code]);
   const reprendre = async () => {
-    const brut = load(CLE_DISCRETION, null);
-    save(CLE_DISCRETION, avecToutArrete(brut && typeof brut === 'object' ? brut : {}, false, Date.now()));
-    try { await vmrCmd({ cmd: 'toutArreter', on: false }); } catch (_) {}
+    setRate('');
+    let ok = true;
+    try {
+      const brut = load(CLE_DISCRETION, null);
+      save(CLE_DISCRETION, avecToutArrete(brut && typeof brut === 'object' ? brut : {}, false, Date.now()));
+      // Sans extension ici (téléphone), le réglage synchronisé suffit : l'ordinateur le lit. Ici, elle doit répondre.
+      if (F && F.ext && F.ext.present) { const r = await vmrCmd({ cmd: 'toutArreter', on: false }); ok = !!(r && r.ok); }
+    } catch (_) { ok = false; }
     relireEtatExtBientot();
+    if (!ok && monte.current) dire(tr('voy.k.reprise'));
+  };
+  const brancher = async () => {
+    setRate('');
+    try { await brancherExtensionApp(); } catch (_) {}
+    // « Connectée » se VOIT dans l'état que l'extension redonne (8 s au plus), jamais supposé après l'envoi.
+    for (let i = 0; i < 8 && monte.current; i++) {
+      if (!['autre-vrm', 'sans-vrm'].includes(vivante.current.code)) return;
+      relireEtatExtBientot();
+      await new Promise((ok) => setTimeout(ok, 1000));
+    }
+    if (monte.current && ['autre-vrm', 'sans-vrm'].includes(vivante.current.code)) setRate(raisonBranchement() || tr('voy.k.brancher'));
   };
   const g = sit.geste;
-  const plein = (cle, onClick) => <Bouton variante="plein" ajuste onClick={onClick} attrs={{ 'data-voyant-geste': g }}>{tr(cle)}</Bouton>;
+  const plein = (cle, onClick) => <Bouton variante="plein" ajuste chargement={g === 'brancher' && !!(F && F.brancheEnCours)} onClick={onClick} attrs={{ 'data-voyant-geste': g }}>{tr(cle)}</Bouton>;
   const bouton = g === 'reprendre' ? plein('voy.b.reprendre', reprendre)
-    : g === 'brancher' ? plein('voy.b.brancher', () => { brancherExtensionApp(); relireEtatExtBientot(); })
+    : g === 'brancher' ? plein('voy.b.brancher', brancher)
       : g === 'recharger' ? plein('voy.b.recharger', () => { try { window.location.reload(); } catch (_) {} })
         : g === 'maj' && onMaj ? plein('voy.b.maj', onMaj)
           : g === 'page' && onMaj ? plein('voy.b.page', onMaj)
@@ -89,8 +112,9 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
         {sous ? <p className="n-fv-sous">{sous}</p> : null}
         {consigne ? <p className="n-fv-consigne" data-voyant-geste="ordinateur">{consigne}</p> : null}
         {bouton || sit.code === 'autre-vrm' ? <div className="n-fv-boutons">{bouton}
-          {sit.code === 'autre-vrm' ? <button type="button" className="n-fv-lien is-contour" data-voyant-geste="changer-vrm" onClick={() => changerCompteVrm()}>{tr('voy.b.changer')}</button> : null}
+          {sit.code === 'autre-vrm' ? <button type="button" className="n-fv-lien is-contour" data-voyant-geste="changer-vrm" onClick={() => changerCompteVrm({ title: tr('voy.k.changer'), desc: tr('voy.k.changer.desc'), ok: tr('rt.deco.ok'), cancel: tr('rt.annuler') })}>{tr('voy.b.changer')}</button> : null}
         </div> : null}
+        {rate ? <p className="n-fv-sous" role="alert" data-fv-rate="">{rate}</p> : null}
         {/* Un autre ordinateur est en marche, mais l'extension d'ICI a un souci : dit à part, jamais à la place. */}
         {sit.ici && sit.ici !== sit.code ? <p className="n-fv-sous" data-fv-ici-dit={sit.ici}>{tr('voy.s.ici', { quoi: tr('voy.s.' + sit.ici) })}</p> : null}
         {sit.code === 'eteint' ? <Pourquoi libelle={tr('voy.pq.titre')} attrs={{ 'data-fv-pourquoi': '' }}><p>{tr('voy.pq.compte')}</p><p>{tr('voy.pq.onglet')}</p></Pourquoi> : null}

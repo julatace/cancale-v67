@@ -4,7 +4,7 @@
 //  la publication `vrm_gestion.cg` bâtie par la fonction même de l'app (src/coupDoeil.js `publicationCoupDoeil`) :
 //   · le bloc est le PREMIER de la page, titre « Tous tes comptes », N comptes (le compte écarté n'y est pas) ;
 //   · chaque tuile = la règle (la copie recopiée), « au moins » + « k/m avec prix » quand un prix manque, « — » quand rien n'est lu ;
-//   · toucher une tuile ouvre la part de CHAQUE compte, et la somme des parts = la tuile ; sans publication ⇒ six « — » et la raison.
+//   · toucher une tuile ouvre la part de CHAQUE compte, et la somme des parts = la tuile ; sans publication ⇒ une phrase et un bouton, jamais un 0.
 //  node scripts/bancs/coup-doeil-ext.cjs   VUES=1440:dark,1440:light,390:dark   SHOTS=<dossier>
 'use strict';
 require('./_garde-reseau.cjs');
@@ -55,23 +55,28 @@ const J = 864e5;
     const b0 = await R(() => { const x = document.getElementById('vrm-badge').shadowRoot.querySelector('.btn').getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; });
     await t.pg.mouse.move(...b0); await t.pg.mouse.click(...b0); await w(700); await clicJs('[data-vx-maj]'); await w(400);
     await onglet('statistiques'); await w(400);
+    if (!vide) { await clicJs('[data-ge-p="tout"]'); await w(300); }   // (1er janv.) jamais « cette année » : les achats d'il y a deux jours peuvent être de l'an dernier
     const shot = async (nom) => { if (!process.env.SHOTS) return; fs.mkdirSync(process.env.SHOTS, { recursive: true }); await t.pg.screenshot({ timeout: 120000, animations: 'disabled', path: path.join(process.env.SHOTS, `stats-simples-ext-${vue}${nom ? '-' + nom : ''}.png`) }); };
     const lu = () => R(() => { const r = document.getElementById('vrm-badge').shadowRoot, g = r.querySelector('.ge9[data-ge9="statistiques"]'); if (!g) return null;
       const s = g.querySelector('[data-ge-cg]'), premier = g.querySelector('.ge-b'); const T = [...(s ? s.querySelectorAll('[data-ge-cg-t]') : [])].map((e) => { const b = e.getBoundingClientRect(); return { k: e.getAttribute('data-ge-cg-t'), etat: e.getAttribute('data-ge-cg-etat'), c: e.getAttribute('data-ge-cg-c'), n: e.getAttribute('data-ge-cg-n'), am: e.getAttribute('data-ge-cg-au-moins'), t: e.innerText.replace(/\s+/g, ' '), w: b.width, h: b.height, x: b.left, y: b.top }; });
       const d = s && s.querySelector('[data-ge-cg-detail]');
-      return { s: !!s, premier: premier === s, titre: s ? s.querySelector('h2').textContent : '', comptes: s ? Number(s.querySelector('[data-ge-cg-comptes]').getAttribute('data-ge-cg-comptes')) : null, texte: s ? s.innerText.replace(/\s+/g, ' ') : '', T,
+      return { s: !!s, premier: premier === s, titre: s ? s.querySelector('h2').textContent : '', comptes: s && s.querySelector('[data-ge-cg-comptes]') ? Number(s.querySelector('[data-ge-cg-comptes]').getAttribute('data-ge-cg-comptes')) : null, texte: s ? s.innerText.replace(/\s+/g, ' ') : '', T,
         det: d ? { k: d.getAttribute('data-ge-cg-detail'), parts: [...d.querySelectorAll('[data-ge-cg-part]')].map((p) => ({ k: p.getAttribute('data-ge-cg-part'), c: p.getAttribute('data-ge-cg-part-c'), t: p.innerText.replace(/\s+/g, ' ') })) } : null }; });
     let x = await lu();
     ok(x && x.s && x.premier, `${vue} : « Tous tes comptes » est le PREMIER bloc de Statistiques`, x && { s: x.s, premier: x.premier });
     ok(x && x.titre === 'Tous tes comptes', `${vue} : le titre dit « Tous tes comptes »`, x && x.titre);
+    if (vide) {
+      // (1er janv., décision : « une phrase et un bouton ») Rien de publié : ni case, ni « — » répété, ni 0 — « pas su » n'est jamais un chiffre.
+      ok(x.T.length === 0, `${vue} : rien de publié ⇒ aucune case vide`, x.T.map((q) => q.t));
+      ok(!/\d+\s*€|(^|\s)0(\s|$)/.test(x.texte), `${vue} : « pas su » n'est jamais écrit 0 ni en euros`, x.texte.slice(0, 300));
+      ok((x.texte.match(/Ouvre VRM une fois/g) || []).length === 1, `${vue} : la raison dit le geste (ouvrir VRM), UNE fois`, x.texte.slice(0, 300));
+      const bo = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot, l = [...r.querySelectorAll('[data-ge-cg] button[data-ge-calculer]')].filter((e) => e.getClientRects().length); return l.map((e) => Math.round(e.getBoundingClientRect().height)); });
+      ok(bo.length === 1 && bo[0] >= (tel ? 44 : 32), `${vue} : UN bouton, qui calcule`, bo);
+      ok(x.comptes === null || x.comptes === 0, `${vue} : aucun compte compté sans publication`);
+    } else {
     ok(x && x.T.length >= 6 && x.T.every((q) => q.w >= 44 && q.h >= 44), `${vue} : six tuiles, cibles ≥ 44 px`, x && x.T.map((q) => [q.k, Math.round(q.w), Math.round(q.h)]));
     const col = x ? new Set(x.T.map((q) => Math.round(q.x))).size : 0;
     ok(tel ? col === 2 : col >= 3 && col <= 4, `${vue} : la grille a ${col} colonnes (${tel ? '2 au téléphone' : '3–4 à l’ordinateur'})`);
-    if (vide) {
-      ok(x.T.every((q) => q.etat === 'passu' && q.c === '' && /—/.test(q.t)), `${vue} : rien de publié ⇒ six « — »`, x.T.map((q) => q.t));
-      ok((x.texte.match(/Ouvre VRM une fois/g) || []).length === 1, `${vue} : la raison dit le geste (ouvrir VRM), UNE fois`, x.texte.slice(0, 300));
-      ok(x.comptes === 0, `${vue} : aucun compte compté sans publication`);
-    } else {
       ok(x.comptes === 2 && !/compte_ecarte/.test(x.texte) && /2 comptes Vinted/.test(x.texte), `${vue} : 2 comptes Vinted comptés (l'écarté n'y est pas)`, [x.comptes, x.texte.slice(0, 200)]);
       const t = (k) => x.T.find((q) => q.k === k) || {};
       ok(t('recupere').c === '16500' && t('recupere').am === '1' && /2\/3 avec prix/.test(t('recupere').t) && t('recupere').n === '6', `${vue} : récupéré = au moins 165 € · 6 articles · 2/3 avec prix (le lot de 4 entier)`, t('recupere'));

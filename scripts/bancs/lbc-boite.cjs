@@ -135,10 +135,11 @@ const SEL_LIGNE = (c) => `button[data-fil^="leboncoin:"][data-fil$=":${c}"]`;
       DIST = LIVRE;
       for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 900 }]) {
         const { ctx, pg, errs } = await ouvrir(b, vp, {});
-        await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === 'messages' && m.innerText.trim().length > 20; }, null, { timeout: 20000 }).catch(() => {});
+        await pg.waitForFunction(() => { const m = document.querySelector('.vrm-main'); return m && m.innerText.trim().length > 20; }, null, { timeout: 45000 }).catch(() => {});
         await pg.waitForTimeout(4000);
-        const v = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return { ecran: m ? m.getAttribute('data-ecran') : '', n: m ? m.innerText.trim().length : 0, fils: document.querySelectorAll('button[data-fil^="leboncoin:"]').length, nomme: /leboncoin|la veste est-elle encore dispo/i.test(document.body.innerText) }; });
-        dit(v.ecran === 'messages' && v.n > 20 && v.fils === 0, `${vp.width} px, version livrée : le lien « Messages · Leboncoin » n’ouvre plus l’espace de ce site, Messages s’affiche`, JSON.stringify(v));
+        // (30 déc.) Un lien vers un site caché ramène à Ma journée (App.jsx `plateformeCachee(siteBientot)`), jamais à un écran de ce site.
+        const v = await pg.evaluate(() => { const m = document.querySelector('.vrm-main'), t = document.body.innerText, k = t.search(/leboncoin/i); return { ecran: m ? m.getAttribute('data-ecran') : '', n: m ? m.innerText.trim().length : 0, fils: document.querySelectorAll('button[data-fil^="leboncoin:"]').length, nomme: k < 0 ? '' : t.slice(Math.max(0, k - 60), k + 60) }; });
+        dit(v.ecran === 'journee' && v.n > 20 && v.fils === 0, `${vp.width} px, version livrée : l’ancien lien « Messages · Leboncoin » ramène à Ma journée, aucune de ses conversations`, JSON.stringify(v));
         await pg.screenshot({ path: path.join(CAP, `lbc-boite-livre-${vp.width}.png`), fullPage: false });
         dit(errs.length === 0, `${vp.width} px, version livrée : aucune erreur d’app`, errs.join(' | ').slice(0, 160));
         await ctx.close();

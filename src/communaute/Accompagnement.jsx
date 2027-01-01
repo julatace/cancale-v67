@@ -37,6 +37,7 @@ import qrcode from 'qrcode-generator';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import Pourquoi from '../composants/PourquoiReplie.jsx';
 import { tr, date as dateLoc, heure as heureLoc, monnaie, dateRelative } from '../i18n/index.js';
+import { confirmer } from '../confirmer.js';   // (31 déc.) la feuille de VRM, jamais la boîte du navigateur
 import { useLangue } from '../i18n/react.js';
 import { codeLisible, codeTape, CODE_RE, lienInvitation, serieVue, etatVue, noterNiveau, publierPartage } from './accompagnement.js';
 import { coucousLus, etatCoucou, lienDiscordGroupe, photoCarree } from './coucou.js';
@@ -327,7 +328,7 @@ function Adhesion({ api, a, h, cc, onFait, onVoir, outils = null }) {
     onFait(r.ok ? (p === 'rien' ? tr('grp.partageRienFait', { nom: a.createur }) : tr('grp.partageFait', { nom: a.createur, niveau: libNiveau(p).toLowerCase() })) : (r.message || pasSu()), r.ok ? r.niveau : undefined);
   };
   const quitter = async () => {
-    if (!window.confirm(tr('grp.quitterConfirmer', { nom: a.nom, createur: a.createur }))) return;
+    if (!(await confirmer(tr('grp.quitterConfirmer', { nom: a.nom, createur: a.createur }), { ok: tr('grp.quitter'), danger: true }))) return;
     const r = await api({ action: 'accomp-quitter', adhesion: a.id });
     onFait(r.ok ? tr('grp.quitteFait', { nom: a.nom }) : (r.message || pasSu()));
   };
@@ -520,7 +521,7 @@ export default function Accompagnement({ api, headers, prenom = '', codeLien = '
 function FeuilleMembre({ api, g, m, h, cc, onFerme, onFait, FermeAuRetour }) {
   const cible = h ? h.cibles.find((c) => c.cible === m.id) : null;
   const retirer = async () => {
-    if (!window.confirm(tr('grp.retirerConfirmer', { nom: m.nom }))) return;
+    if (!(await confirmer(tr('grp.retirerConfirmer', { nom: m.nom }), { ok: tr('grp.retirer'), danger: true }))) return;
     const r = await api({ action: 'accomp-retirer', membre: m.id });
     onFait(r.ok ? tr('grp.retireFait', { nom: m.nom }) : (r.message || pasSu()), r.ok);
   };
@@ -544,12 +545,12 @@ function Reglages({ api, g, h, coucouPret, onFerme, onFait, FermeAuRetour }) {
     if (r.ok) onFait(tr('grp.photoPosee')); else setMsg(r.message || pasSu());
   };
   const nouveauCode = async () => {
-    if (!window.confirm(tr('grp.nouveauCodeConfirmer'))) return;
+    if (!(await confirmer(tr('grp.nouveauCodeConfirmer'), { ok: tr('grp.nouveauCode') }))) return;
     const r = await api({ action: 'accomp-code', groupe: g.id });
     onFait(r.ok ? tr('grp.nouveauCodeFait') : (r.message || pasSu()));
   };
   const fermerGroupe = async () => {
-    if (!window.confirm(tr('grp.fermerConfirmer', { nom: g.nom }))) return;
+    if (!(await confirmer(tr('grp.fermerConfirmer', { nom: g.nom }), { ok: tr('grp.fermer'), danger: true }))) return;
     const r = await api({ action: 'accomp-fermer', groupe: g.id });
     onFait(r.ok ? tr('grp.fermeFait', { nom: g.nom }) : (r.message || pasSu()));
   };

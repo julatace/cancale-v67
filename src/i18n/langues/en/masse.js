@@ -62,8 +62,6 @@ export default {
   "pmasse.fond.lin": "Linen",
   "pmasse.studio.titre": "Cut-out and background",
   "pmasse.studio.sous": "Free, on your device. The original is kept.",
-  "pmasse.studio.avant": "Before",
-  "pmasse.studio.apres": "After",
   "pmasse.studio.cetArticle": "This item",
   "pmasse.studio.tous": "All items",
   "pmasse.studio.rate": "Cut-out not clean: the original is kept.",

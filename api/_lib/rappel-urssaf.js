@@ -24,15 +24,15 @@ import { tauxDuMois } from '../../src/acre.js';
 const tauxDate = (mm) => (ym) => tauxDuMois({ tauxBrut: mm.vinted_urssaf_taux, options: mm.vrm_micro_options || null, debut: mm.vrm_debut_activite || null }, ym);
 import { previsionUrssaf, RYTHMES } from '../../src/previsionUrssaf.js';
 // (22 déc.) LE PRÉCOMPTE eBAY : la règle de l'app, importée TELLE QUELLE (module pur, comme previsionUrssaf).
-import { precomptePour, typesEbayDuRegistre, lireReleve, CLE_RELEVE_PRECOMPTE } from '../../src/urssafPrecompte.js';
+import { precomptePour, typesEbayDuRegistre, lireReleve, CLE_RELEVE_PRECOMPTE, CLE_RETENUES } from '../../src/urssafPrecompte.js';
 import { typesVintedDesProfils } from '../../src/comptePro.js';   // (22 déc.) Vinted comme eBay : le type LU du profil
 
 // Les seules clés de `main` qu'elle lit (§4.4 : `main` pèse ~200 Ko).
-export const MAIN_URSSAF = ['vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_urssaf_declare', 'vinted_urssaf_mois', CLE_RELEVE_PRECOMPTE, CLE_PAYS_MAIN, 'vrm_micro_options', 'vrm_debut_activite'];   // (24 déc.) + l'ACRE et la date de début (taux daté)   // (22 déc.) + le relevé du précompte, + le pays
+export const MAIN_URSSAF = ['vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_urssaf_declare', 'vinted_urssaf_mois', CLE_RELEVE_PRECOMPTE, CLE_RETENUES, CLE_PAYS_MAIN, 'vrm_micro_options', 'vrm_debut_activite'];   // (24 déc.) + l'ACRE et la date de début (taux daté)   // (22 déc.) + le relevé du précompte, + le pays
 // `comptesEbay` : la ligne `ebay_comptes` (registre : `type` LU par compte) ; non passée ⇒ types pas sus ⇒ un mois concerné
 // par le précompte eBay part SANS montant (jamais un total qui recompterait ce qu'eBay a déjà déclaré).
 // `profilsVinted` : les profils projetés (src/lectureProfils.js SELECT_PROFILS) ; non passés ⇒ types pas sus ⇒ « à vérifier ».
-const precompteDe = (mm, ligne, comptesEbay, profilsVinted) => precomptePour({ ligne, types: typesEbayDuRegistre(comptesEbay), typesVinted: typesVintedDesProfils(profilsVinted), releve: lireReleve(mm[CLE_RELEVE_PRECOMPTE]) });
+export const precompteDe = (mm, ligne, comptesEbay, profilsVinted) => precomptePour({ ligne, types: typesEbayDuRegistre(comptesEbay), typesVinted: typesVintedDesProfils(profilsVinted), releve: lireReleve(mm[CLE_RELEVE_PRECOMPTE]), reglage: mm[CLE_RETENUES] || null, taux: tauxDate(mm) });
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 export const TITRE_URSSAF = '🧾 Déclaration URSSAF';
 export const RAPPEL_SANS_MONTANT = 'Nouveau mois : pense à déclarer ton chiffre d\'affaires sur autoentrepreneur.urssaf.fr.';

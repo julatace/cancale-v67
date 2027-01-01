@@ -21,7 +21,8 @@ import { Groupe } from './Groupe.jsx';
 import { Rangee } from './Rangee.jsx';
 import BientotLigne from './BientotLigne.jsx';   // (31 déc.) la feuille « Plateformes » annonce une fois les sites cachés
 import './visuel/inventaire.css';
-import { useRelusVinted } from '../etatExtension/relus.js';   // (21 déc., niveau Revolut) « Relu il y a … » sous chaque compte Vinted
+import { ListeComptesFiltre } from '../filtres/pieces.jsx';
+import { useHeuresVinted } from '../etatExtension/relus.js';   // (21 déc., niveau Revolut) « Relu il y a … » sous chaque compte Vinted
 import { observerTaille } from '../tailleObservee.js';
 
 const EVT = 'vrm:filtre-plateforme';
@@ -356,7 +357,8 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     return (
       <>
         <Puce className={'n-ad-puce n-fsc-fusion' + (filtre ? ' is-actif' : '')} onClick={() => setOuverte('sites')}
-          attrs={{ 'data-fsc': ecran, 'data-fp': ecran, 'data-fsc-fusion': '', 'data-fsc-ouvrir': 'sites', 'data-fp-choix': choixDesSites(choixSites), 'data-fsc-sites': choixSites.join(','), 'data-fsc-comptes': choixComptes.join(','),
+          attrs={{ ref,   /* (31 déc.) sans repère, « Tous les comptes » posé ailleurs (`ouvrirFiltreSitesComptes`) n'ouvrait rien dans cette forme */
+            'data-fsc': ecran, 'data-fp': ecran, 'data-fsc-fusion': '', 'data-fsc-ouvrir': 'sites', 'data-fp-choix': choixDesSites(choixSites), 'data-fsc-sites': choixSites.join(','), 'data-fsc-comptes': choixComptes.join(','),
             'data-fsc-options': ['toutes:' + (nT == null ? '' : nT), ...vusSites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|'), 'aria-haspopup': 'dialog', 'aria-label': tr('fsc.libelle') + ' : ' + lib + (choixComptes.length ? ' · ' + valComptes : '') }}>
           <span className="n-ad-puce-pilule">
             {choixSites.length === 1 ? <LogoSite site={choixSites[0]} taille={16} serree/> : null}
@@ -470,18 +472,21 @@ export default FiltrePlateformes;
 // « Lecture en cours… » (jamais « aucun compte » : rien lu ne vaut pas rien, §5). Partagée par la rangée de pilules et `RangeeComptes`.
 function FeuilleComptes({ ouverte, onFermer, comptes = [], choixComptes = [], onComptes, attente = false, logos = true }) {
   // (21 déc., niveau Revolut) Sous chaque compte Vinted, discrète, l'heure de sa dernière lecture (la ligne d'Annonces qui le disait est partie).
-  const relus = useRelusVinted();
+  const lus = useHeuresVinted();
   const ordinateur = useOrdinateur(), connectes = useComptesConnectes();   // (26 déc.) la photo carrée, le compte connecté en surbrillance
   const compteDe = (c) => ({ uid: String(c.uid != null ? c.uid : String(c.cle || '').split(':').pop()).replace(/^nom:/, ''), login: c.libelle, site: c.site });
   // `logos` : une seule plateforme cochée ⇒ ses comptes sans sa marque répétée sur chaque rangée (elle est dite au-dessus).
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('fsc.comptes')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'comptes' }}>
-      <Groupe>
-        <Rangee titre={tr('fsc.tousComptes')} fin={!choixComptes.length ? 'coche' : null} onClick={() => onComptes([])} attrs={{ 'data-fsc-choix': 'tous', 'aria-pressed': !choixComptes.length ? 'true' : 'false' }}/>
-        {comptes.map((c) => <Rangee key={c.cle} icone={ordinateur && c.site ? <AvatarCompte compte={compteDe(c)} taille={32}/> : c.avatar || (c.site && logos ? <LogoSite site={c.site} taille={22}/> : null)} titre={c.libelle} sousTitre={[ordinateur && connectes.has(cleAvatar(compteDe(c))) ? tr('aj.co.connecte') : '', c.site === 'vinted' ? relus.get(String(c.uid != null ? c.uid : String(c.cle || '').split(':').pop())) || '' : ''].filter(Boolean).join(' · ')} valeur={nFr(c.n)} fin={choixComptes.includes(c.cle) ? 'coche' : null}
-          onClick={() => onComptes(basculer(choixComptes, c.cle))} attrs={{ 'data-fsc-compte': c.cle, 'data-compte-connecte': ordinateur && connectes.has(cleAvatar(compteDe(c))) ? '1' : undefined, 'data-fsc-n': String(c.n), 'aria-pressed': choixComptes.includes(c.cle) ? 'true' : 'false' }}/>)}
-        {!comptes.length ? (attente ? <Rangee titre={tr('panne.enCours')} indisponible attrs={{ 'data-fsc-lecture': '' }}/> : <Rangee titre={tr('fsc.aucunCompte')} indisponible attrs={{ 'data-fsc-aucun': '' }}/>) : null}
-      </Groupe>
+      {/* (31 déc., Julien : « ces filtres ne sont vraiment pas beaux du tout ») LA liste de comptes partagée (src/filtres/pieces.jsx) :
+          Ventes, Achats, Messages, Stock et Annonces ont la même — le plus fourni d'abord, ceux à 0 repliés, la date si elle est ancienne. */}
+      <div className="flt-dans-feuille">
+        {comptes.length ? <ListeComptesFiltre comptes={comptes} choisis={choixComptes} onToucher={(k) => onComptes(basculer(choixComptes, k))} lus={lus} avecSite={logos}
+          sousDe={(c) => (ordinateur && connectes.has(cleAvatar(compteDe(c))) ? tr('aj.co.connecte') : '')}
+          tous={{ libelle: tr('fsc.tousComptes'), onClick: () => onComptes([]), attrs: { 'data-fsc-choix': 'tous' } }}
+          attrsDe={(c) => ({ 'data-fsc-compte': c.cle, 'data-compte-connecte': ordinateur && connectes.has(cleAvatar(compteDe(c))) ? '1' : undefined, 'data-fsc-n': String(c.n) })}/>
+          : <p className="flt-note" {...(attente ? { 'data-fsc-lecture': '' } : { 'data-fsc-aucun': '' })}>{tr(attente ? 'panne.enCours' : 'fsc.aucunCompte')}</p>}
+      </div>
     </Feuille>
   );
 }

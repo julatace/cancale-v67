@@ -22,7 +22,7 @@ import { poserGardeConnexion } from './lisibleParLaPage.js';
 poserGardeConnexion();
 // (23 déc., « Voir comme ») Le propriétaire regarde VRM comme un client : la vue part dans l'en-tête de nos appels /api/
 // (src/abonnement/voirComme.js), le serveur décide (api/_lib/voir-comme.js).
-import { installerVoirComme } from './abonnement/voirComme.js';
+import { installerVoirComme, vueSansCopie } from './abonnement/voirComme.js';
 installerVoirComme();
 import { BandeVoirComme } from './abonnement/VoirComme.jsx';
 import { poserFormatsRapides } from './formatsRapides.js';
@@ -199,6 +199,10 @@ function PorteInstallation({ children }) {
   const installee = installeeIci();
   return children({ maj, aide: !installee && (iphoneIci() || invite), installee });
 }
+import { suivrePage } from './pageMorte.js';   // (31 déc., écran blanc) une page tuée par iOS se compte au démarrage suivant
+try { suivrePage({ installee: installeeIci(), ecran: ecranCourant, noter: (e, c) => plantages.noter(e, { ...c, version: typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : '' }) }); } catch (_) {}
+import { poserAppareilPartout } from './atelier/appareilPartout.js';   // (31 déc.) au téléphone, toute photo passe par la caméra de VRM
+poserAppareilPartout();
 import { decisionMaj, estSaisie, CLE_MAJ_REFUSEE, doitPrechauffer } from './miseAJour.js';
 import { reserverMaVersion } from './reserveMorceaux.js';
 // Android (Chrome, Edge, Samsung) offre l'installation : gardée pour l'aide,
@@ -371,6 +375,7 @@ const apercuPossible = (() => {
     const q = window.location.search || '';
     const tab = /[?&]tab=([^&]*)/.exec(q);
     const ls = window.localStorage;
+    if (vueSansCopie()) return false;   // (31 déc.) « Voir comme » : jamais la copie du propriétaire
     if (!uid || !['vrm_porte_ok_', 'vrm_abo_dernier_', 'vrm_equipe_cache_'].every((p) => !!ls.getItem(p + uid))) return false;
     // (20 nov., affichage instantané) La copie d'un écran (src/copieEcran.js), quel que soit l'écran qui s'ouvre.
     if (ls.getItem('vrm_copie_index:' + uid.replace(/[^\w-]/g, '').slice(0, 64))) return true;

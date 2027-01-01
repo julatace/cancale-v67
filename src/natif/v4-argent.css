@@ -987,6 +987,7 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
     :root:root body .n-dg-etape { padding: 20px 24px 8px !important; }
     :root:root body .n-dg-corps { margin-left: 38px !important; }
     :root:root body .n-dg .n-pourquoi { margin-left: 38px !important; }
+    :root:root body .n-dg .upc > .n-pourquoi { margin-left: 0 !important; }   /* (31 déc.) la carte « Prélevé par tes sites » n'a pas de numéro d'étape */
     :root:root body .n-dg-periode-nom { font-size: 26px !important; line-height: 32px !important; }
   }
 }

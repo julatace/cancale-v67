@@ -22,6 +22,7 @@ import { lireTableFamilles, lireCategoriesFiches, fabriqueFamDe } from '../../ca
 import { CLE_CATEGORIES_MAIN } from '../../statsCategories.js';
 import { memo as memoGuide, poserMemo as poserGuide } from '../memoire.js';
 import Robot from '../Robot.jsx';
+import { useCalculsVite } from '../../abonnement/calculsVite.js';
 import { choisirConseil, repondreConseil, carteLundi, lireCarteLundi, estLundi } from '../conseils/jour.js';
 import { memoireJour, poserMemoireJour, abonnerMemoireJour } from '../conseils/memoireJour.js';
 import { saisonDe } from '../conseils/saison.js';
@@ -188,6 +189,7 @@ export default function ZoneRobot() {
   useLangue();
   const liveStats = React.useContext(LiveStatsCarte);
   const { conseil, memoire } = useConseilJour();
+  const calculs = useCalculsVite();   // (31 déc.) le bilan du lundi est fait de sommes : hors offre, il ne vient pas
   const lundi = memoire !== undefined && estLundi(Date.now());
   return (
     <section className="rbia-zone" data-robot-ia-zone="" aria-label={tr('rbia.titre')}>
@@ -195,7 +197,7 @@ export default function ZoneRobot() {
         <Robot attitude="pose" taille={36}/>
         <span className="rbia-demander-texte"><b>{tr('rbia.titre')}</b><span>{tr('rbia.zone.dis')}</span></span>
       </button>
-      {lundi ? <CarteLundi liveStats={liveStats} memoire={memoire}/> : null}
+      {lundi && calculs === true ? <CarteLundi liveStats={liveStats} memoire={memoire}/> : null}
       {conseil ? <BulleConseil conseil={conseil} memoire={memoire}/> : null}
     </section>
   );

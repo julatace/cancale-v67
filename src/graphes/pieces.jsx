@@ -352,7 +352,7 @@ export function Cadre({ d, h = 220, grand = false, tableVue = false, agrandir = 
       {d.choix || null}
       {entre}
       <LectureCtx.Provider value={setLu}>
-        <div className="gx-corps" style={{ minHeight: vide ? Math.min(h, 260) : undefined }}>{d.etat === 'lu' ? d.corps(h) : null}</div>
+        <div key={d.periode || '_'} className="gx-corps" style={{ minHeight: vide ? Math.min(h, 260) : undefined }}>{d.etat === 'lu' ? d.corps(h) : null}</div>
       </LectureCtx.Provider>
       {d.geste ? <div className="gx-geste">{d.geste}</div> : null}
       {sous || (table && plus === 'table') ? <Tableau table={table} remplit={sous}/> : null}

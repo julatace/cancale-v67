@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { VideAccompagne } from '../premiersPas/VideAccompagne.jsx';
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { chargerCssMenuV4, cssMenuV4Pret } from '../natif/cssArgentV4.js';
 import { automatismesAllumes, GROUPES_AUTOMATISMES } from '../automatisationsEtat.js';
@@ -125,20 +126,17 @@ function EcranMenu({ tab, setTab, badges, sites, entreprise, streamVisible = fal
       <h1 className="ro-menu-titre">{nomDuMenu()}</h1>
       {/* (26 déc.) Deux colonnes à l'ordinateur (les écrans · le compte et l'état) ; au téléphone, l'ordre d'avant (CSS `order`). */}
       <div className="ro-menu-cote">
-      {/* (23 déc., finitions — décision réversible) Le centre de notifications en tête du Menu : 2 touchers au téléphone (rond grille,
-          puis cette rangée) au lieu de 3 par Paramètres. Le nombre vient de la même source que la cloche ; rien à 0 ni pas su.
-          (22 déc., recherche-unique) LA recherche de VRM, atteignable de chaque onglet au téléphone (le rond du Menu est partout ;
-          Aujourd'hui n'a pas de place pour une 4e icône — banc onglets-v3, 3 ronds au plus) : la même loupe que ⌘K.
-          (29 déc., revue Menu n° 8) Les deux rangées de même nature dans UNE liste groupée (filet intérieur) : avant, deux cartes d'une
-          ligne séparées par le voyant (trois boîtes empilées). Le voyant passe sous la carte du compte. */}
-      <Natif.Groupe attrs={{ 'data-n-menu-notifs': String(nbNotifsMenu), 'data-n-menu-recherche': '' }}>
-        <Natif.Rangee titre={nbNotifsMenu ? tr('menu.notifications') + ' · ' + (nbNotifsMenu > 99 ? '99+' : String(nbNotifsMenu)) : tr('menu.notifications')} icone={<Icon name="bell2" size={22}/>} fin="chevron"
-          onClick={ouvrirCentreNotifs} attrs={{ 'data-n-plus-entree': 'notifications', 'data-menu-ouvrir-centre': '' }}/>
-        <Natif.Rangee titre={tr('rechu.menu')} sousTitre={tr('rechu.menuSous')} icone={<Icon name="search" size={22}/>} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) {} }} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '' }}/>
-      </Natif.Groupe>
+      {/* (31 déc., Julien : « mieux trier, mieux ranger ») LE COMPTE d'abord, puis UNE carte : chercher, les notifications (la même source que la
+          cloche ; rien à 0 ni pas su) ; l'état de l'extension dessous. Avant : quatre cartes séparées, le compte en dernier. */}
       <CarteCompte avatar={uid ? <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={40} className="vrm-sensible"/> : <Natif.Avatar compte={{ initiales: 'V' }} taille={40}/>}
         nom={<span className="vrm-sensible">{uid ? nomCoque.texte : tr('menu.compte')}</span>} sousTitre={tr('menu.parametres')}
         onChoisir={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }} attrs={{ 'data-n-plus-entree': 'settings', 'data-nav-entree': 'settings', 'data-profil-tete': '' }}/>
+      <Natif.Groupe attrs={{ 'data-n-menu-notifs': String(nbNotifsMenu), 'data-n-menu-recherche': '' }}>
+        {/* (22 déc., recherche-unique) LA recherche de VRM, atteignable de chaque onglet au téléphone : la même loupe que ⌘K. */}
+        <Natif.Rangee titre={tr('rechu.menu')} sousTitre={tr('rechu.menuSous')} icone={<Icon name="search" size={22}/>} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event('vrm:recherche-ouvrir')); } catch (_) {} }} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '' }}/>
+        <Natif.Rangee titre={nbNotifsMenu ? tr('menu.notifications') + ' · ' + (nbNotifsMenu > 99 ? '99+' : String(nbNotifsMenu)) : tr('menu.notifications')} icone={<Icon name="bell2" size={22}/>} fin="chevron"
+          onClick={ouvrirCentreNotifs} attrs={{ 'data-n-plus-entree': 'notifications', 'data-menu-ouvrir-centre': '' }}/>
+      </Natif.Groupe>
       {/* (19 déc., extension-etat-visible) l'état de l'extension, atteignable de chaque onglet : un toucher ⇒ sa feuille. */}
       <div className="n-voyant-menu" data-voyant-menu="">{voyantApp('pied')}</div>
       {/* (9 déc., maquette v4 23) Les interrupteurs ; le thème, la langue et la déconnexion sont dans Paramètres (Apparence, Mon
@@ -165,8 +163,7 @@ function StatsNouveau({ etat, onNav, sousNav = null }) {
       {etat === 'attente' ? <Natif.Attente forme="faits" n={4} colonnes={2}/>
         : etat === 'pasSu' ? <div className="ux-vide-hote" data-ux-vide=""><Natif.Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('af.stats.pasSu')} detail={tr('af.stats.pasSuDetail')}
             action={<Bouton variante="secondaire" icone="sync" data-stats-reessayer="" onClick={() => { try { window.location.reload(); } catch (_) {} }}>{tr('af.stats.reessayer')}</Bouton>}/></div>
-        : <div className="ux-vide-hote" data-ux-vide="" data-ux-vide-ecran="stats"><Natif.Vide icone={<Icon name="chart" size={40}/>} phrase={tr('af.stats.vide')} detail={tr('af.stats.videDetail')}
-            action={onNav ? <Bouton variante="secondaire" icone="link" data-stats-relier="" onClick={() => onNav('vintedaccounts')}>{tr('uxr.vide.relier')}</Bouton> : null}/></div>}
+        : <div data-ux-vide=""><VideAccompagne ecran="stats" attrsGeste={{ 'data-stats-relier': '' }} ligne={tr('va.l.stats')} arrive={tr('va.a.stats')} onRelier={onNav ? () => onNav('messites') : null}/></div>}
     </div>
   );
 }

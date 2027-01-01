@@ -27,7 +27,10 @@ import { reponsesQuestion } from '../../uneQuestion.js';
 import { etatModele, ouvrirSession, demanderJSON, fermerSession } from '../../iaNavigateur.js';
 import Robot from '../Robot.jsx';
 import { comprendreMots, consigneIA, schemaIA, validerChoixIA } from './comprendre.js';
-import { repondre, phraseReponse, QUESTIONS_PROPOSEES } from './outils.js';
+import { repondre, phraseReponse, QUESTIONS_PROPOSEES, UNITE } from './outils.js';
+import { useCalculsVite } from '../../abonnement/calculsVite.js';
+import { OFFRE_CIBLE_CALCULS } from '../../abonnement/calculsOffre.js';
+import { cleNomOffre } from '../../abonnement/offresInclus.js';
 import { etatMoteurRobot } from '../ia/moteur.js';
 import { lireJournalIA, abonnerJournalIA } from '../ia/robotDit.js';
 import { useConseilJour, BulleConseil } from './ZoneRobot.jsx';
@@ -139,11 +142,14 @@ export default function DemanderRobot({ ouverte, onFermer, vend = null }) {
     etatMoteurRobot({ lireChrome: () => etatModele({ langue: langue() }), lireEnLigne: async () => null }).then((m) => { if (!mort) setMoteur(m); }).catch(() => {});
     return () => { mort = true; };
   }, [ouverte]);
+  const calculs = useCalculsVite();
+  const ferme = React.useMemo(() => new Set(calculs === true ? [] : [...Object.keys(UNITE), 'ventes']), [calculs]);
   const sources = React.useMemo(() => ({
-    lire: (id, p) => sansCompteSur(valeurChiffre(id, { id, p: p || 'mois' }, S, SEL, REGLES_CARTE), S),
+    // (31 déc.) Hors offre, le robot ne dit aucune somme (ni le nombre de ventes d'une période) : il dit où elles sont.
+    lire: (id, p) => ferme.has(id) ? { valeur: null, hors: tr('calculs.inclusCourt', { offre: tr(cleNomOffre(OFFRE_CIBLE_CALCULS)) }) } : sansCompteSur(valeurChiffre(id, { id, p: p || 'mois' }, S, SEL, REGLES_CARTE), S),
     colisPub: lireLocal('vrm_colis_aposter'), stockPub: lireLocal('vrm_stats_stock'),
     aide: (texte) => reponsesQuestion({ fiches, AIDE_ECRANS, q: texte }),
-  }), [S, fiches]);
+  }), [S, fiches, ferme]);
   const demander = async (texte) => {
     const t = String(texte || '').trim();
     if (!t) return;

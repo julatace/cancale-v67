@@ -4,6 +4,7 @@ export default {
   "agir.raison.site": "Geste pas permis ici",
   "agir.raison.geste": "Geste pas permis ici",
   "agir.raison.compte": "Compte inconnu : rien ne part",
+  "agir.raison.hors-ligne": "Hors ligne : ça se rallume au retour du réseau",
   "agir.raison.tout-arrete": "Tout est arrêté : touche Reprendre",
   "agir.raison.ebay-jeton": "eBay pas relié : relie {compte} dans Paramètres",
   "agir.raison.ebay-passu": "Connexion eBay à vérifier : actions coupées",

@@ -150,6 +150,8 @@ const ombreTxt = () => {
     const msg = ia.lignes.find((x) => x.k === 'messages');
     dit(!!msg && msg.pro, `P10 ${w} · L'IA : « Répondre aux messages » hors offre porte le cadenas « Pro »`, JSON.stringify(ia.lignes));
     dit(ia.lignes.length === 3 && ia.lignes.every((x) => x.et), `P10 ${w} · L'IA : l'état de chaque ligne en étiquette`, JSON.stringify(ia.lignes));
+    const rg = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { regler: r.querySelectorAll('[data-ir9-trois] [data-ir9-page="automatisations"]').length, autres: r.querySelectorAll('[data-ir9-trois] button').length }; });
+    dit(ia.lignes.every((x) => !x.sw) && rg.regler === 1 && rg.autres === 1, `P10 ${w} · L'IA se lit ici et se règle à un seul endroit : aucun interrupteur, UN « Régler » vers Automatisations (1er janv.)`, JSON.stringify({ rg, l: ia.lignes }));
     dit(ia.calme && !ia.n, `P11 ${w} · L'IA à l'arrêt sans rien : pas de compteurs vides`, JSON.stringify(ia));
     await t.pg.screenshot({ path: path.join(SORTIE, `ia-${w}.jpg`), type: 'jpeg', quality: 55 });
     // (31 déc., Julien : « les mails peuvent être dans l'app pour tout le monde ») P12 : plus de page E-mails dans le panneau (son état de

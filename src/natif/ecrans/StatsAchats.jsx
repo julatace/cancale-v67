@@ -16,8 +16,9 @@ import { ListeGroupee, LigneListe, BoutonTexteV3 } from '../v3.jsx';
 import { Pourquoi } from '../Actions.jsx';
 import { LogoSite } from '../LogoSite.jsx';
 import { cx } from '../outils.js';
+import { usePubStatsAchats } from '../../achats/usePubStatsAchats.js';
 import { nomPlateforme } from '../../plateformes.js';
-import { statsAchats, lirePubStatsAchats, EVT_STATS_ACHATS, PERIODES_JOURNEE, bornesPeriode } from '../../achats/statsAchats.js';
+import { statsAchats, PERIODES_JOURNEE, bornesPeriode } from '../../achats/statsAchats.js';
 import { coefficientAchats, venteCoef, debutReleve, delaiAchatVente, NIVEAUX_COEF, CLE_NIVEAU_COEF, MIN_COEF } from '../../achats/coefficientAchats.js';   // (15 déc.) le coefficient moyen
 import { lireMeilleures, EVT_MEILLEURES } from '../../meilleuresSources.js';   // (15 déc.) le délai achat → vente (par identité)
 import { margesPar } from '../../statsVentes.js';
@@ -39,18 +40,7 @@ const eur = (x) => (x == null ? '—' : monnaie(Number(x), 'EUR', deci(x)));
 export const TITRE_PERIODE = Object.freeze({ jour: 'v4.ind.jour', semaine: 'v4.ind.semaine', mois: 'v4.aj.ceMois' });
 const nomSite = (s) => (s === 'hors' ? tr('sa.hors') : nomPlateforme(s) || s);
 
-// La publication, relue quand l'écran Achats la réécrit (signal, puis une fois l'écriture faite : `save` écrit après un délai).
-export function usePubStatsAchats(owner) {
-  const [P, setP] = React.useState(() => lirePubStatsAchats(owner));
-  React.useEffect(() => {
-    let minuteurs = [];
-    const lire = () => setP(lirePubStatsAchats(owner));
-    const relire = () => { lire(); minuteurs.forEach(clearTimeout); minuteurs = [400, 1500].map((ms) => setTimeout(lire, ms)); };
-    relire(); window.addEventListener(EVT_STATS_ACHATS, relire); window.addEventListener('storage', relire);
-    return () => { minuteurs.forEach(clearTimeout); window.removeEventListener(EVT_STATS_ACHATS, relire); window.removeEventListener('storage', relire); };
-  }, [owner]);
-  return P;
-}
+export { usePubStatsAchats } from '../../achats/usePubStatsAchats.js';
 
 // LA COURBE (le dessin de `CourbeSept`, Ma journée) sur 7, 30 jours ou 12 mois : ligne d'encre 2 px, léger dégradé dessous ;
 // une case pas sue (v null) coupe la ligne. Toucher ou glisser : la valeur et sa date au-dessus (`useToucheGraphe`).

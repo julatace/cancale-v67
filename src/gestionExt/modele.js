@@ -8,7 +8,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { poserDonnees, beneficeDe, beneficeDuMoisPub, beneficePeriode, joursAuVersement, tauxUrssaf, regimeFiscal, comptaChargesAnnee, urssafConcerne, montantPeriodeUrssaf, nextUrssafDeadline, moisPeriodeUrssaf, moisDeclare, aPayerUrssaf, suiviUrssaf } from 'app-regles';
 import { previsionUrssaf } from '../previsionUrssaf.js';
-import { precomptePour, lireReleve } from '../urssafPrecompte.js';
+import { precomptePour, lireReleve, CLE_RETENUES, precompteDeDeclaration } from '../urssafPrecompte.js';
 import { jaugeSeuils, caAnnee, cotisationsAnnee } from '../microEntreprise.js';
 import { dac7ParPlateforme, DAC7 } from '../seuilsAnnee.js';
 import { ligneDatesVersement } from '../versementRaisons.js';
@@ -38,7 +38,7 @@ const REGLE = { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moi
 export function preparer({ main, pub, ext } = {}) {
   const m = superposerDeltas(main || {}, ext);
   const p = pub && typeof pub === 'object' ? pub : null;
-  poserDonnees({ ...m, [CLE_PAYS]: p && p.pays ? p.pays : m[CLE_PAYS] });
+  poserDonnees({ ...m, __vrm_types_comptes: p && p.pc ? p.pc : {}, [CLE_PAYS]: p && p.pays ? p.pays : m[CLE_PAYS] });
   const fe = p && p.fe && Array.isArray(p.fe.lus) ? p.fe : null;
   poserFraisHorsVente(fe ? fe.lus.map((x) => (x ? { ligne: { m: x.mois } } : null)) : []);
   return m;
@@ -65,9 +65,9 @@ export function modeleCompta({ main, pub, ext, maintenant = Date.now(), annee = 
   const regime = regimeFiscal(), rythmeBrut = m.vinted_urssaf_freq, rythme = rythmeBrut === 'mensuel' || rythmeBrut === 'trimestriel' ? rythmeBrut : null;
   const declare = m.vrm_urssaf_declare && typeof m.vrm_urssaf_declare === 'object' && !Array.isArray(m.vrm_urssaf_declare) ? m.vrm_urssaf_declare : {};
   const pc = pub && pub.pc ? pub.pc : {}, an = Number(annee) || now.getFullYear(), micro = urssafConcerne(regime);
-  const precompte = precomptePour({ ligne, types: pc.types, typesVinted: pc.typesVinted, releve: lireReleve(m.vrm_urssaf_precompte || null) });
+  const precompte = precomptePour({ ligne, types: pc.types, typesVinted: pc.typesVinted, releve: lireReleve(m.vrm_urssaf_precompte || null), reglage: m[CLE_RETENUES] || null, taux: tauxUrssaf });
   const prev = previsionUrssaf({ regime, rythme, now, ligne, declare, taux: tauxUrssaf, regle: REGLE, precompte });
-  const suivi = micro && rythme ? suiviUrssaf({ freq: rythme, now, declare, ligne, taux: tauxUrssaf }) : null;
+  const suivi = micro && rythme ? suiviUrssaf({ freq: rythme, now, declare, ligne, taux: tauxUrssaf, precompte }) : null;
   const ad = ligne && ligne.aDater ? ligne.aDater : null, courant = `${now.getFullYear()}-${deuxChiffres(now.getMonth() + 1)}`;
   const min = !!(ligne && ((ligne.nonComptees && Number(ligne.nonComptees.n) > 0) || Object.values(ligne.sources || {}).some((x) => x === 'pasSu')));
   const mois = (y) => Array.from({ length: 12 }, (_, i) => {
@@ -142,8 +142,12 @@ export function noterDeclares({ main, pub, ext, mois, maintenant = Date.now() } 
     const D = declDuMois(pub, ym), ids = vide ? [] : D.lignes.map((l) => String(l.id));
     out[ym] = { ids, n: ids.length, ca: vide ? 0 : Math.round(x.ca * 100) / 100, montant: null, paye: null, regle: 'versement', at: maintenant };
   }
-  const pcp = precomptePour({ ligne, types: pub && pub.pc ? pub.pc.types : undefined, typesVinted: pub && pub.pc ? pub.pc.typesVinted : undefined, releve: lireReleve(m.vrm_urssaf_precompte || null) })(Object.keys(out));
-  if (pcp && pcp.concerne) return { ok: false, code: 'precompte' };
+  const pcpDe = precomptePour({ ligne, types: pub && pub.pc ? pub.pc.types : undefined, typesVinted: pub && pub.pc ? pub.pc.typesVinted : undefined, releve: lireReleve(m.vrm_urssaf_precompte || null), reglage: m[CLE_RETENUES] || null, taux: tauxUrssaf }), pcp = pcpDe(Object.keys(out));
+  // (31 déc., cotisations 2027) Tout est su ⇒ la déclaration garde le reste, mois par mois, comme l'app ; un compte « à vérifier » ⇒ refusé.
+  if (pcp && pcp.concerne) {
+    if (pcp.etat !== 'lu') return { ok: false, code: 'precompte' };
+    for (const ym of Object.keys(out)) { const p = precompteDeDeclaration(pcpDe([ym])); if (p) out[ym].precompte = p; }
+  }
   return { ok: true, declare: out };
 }
 

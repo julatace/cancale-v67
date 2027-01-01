@@ -8,6 +8,7 @@
 // Aucun geste de plateforme ici : le « ⋯ » ouvre la feuille des gestes EXISTANTS de l'écran (les mêmes que « Actions »).
 import NumeroEnPlace from '../../etiquetage/NumeroEnPlace.jsx';
 import { annonceVintedDe } from '../../etiquetage/numeroManuelApp.js';   // (24 déc.) l'identité du lien de la tuile   // (24 déc., etiquetage-design) le N° se tape en place
+import { IconeCompte } from '../RangeeArticle.jsx';   // (31 déc.) la silhouette du compte, la même que dans les tableaux
 import React from 'react';
 import { VignetteV4, titreSansTaille } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
 import { tr, localeCourante } from '../../i18n/index.js';
@@ -16,6 +17,7 @@ import { useFrappe } from '../frappeNumero.js';   // (29 déc.) le N° donné to
 import { LogoSite } from '../LogoSite.jsx';
 import { Glyphe } from '../icones.jsx';
 import { cx, mouvementReduit } from '../outils.js';
+import { MotCompte, LignesBrouillon } from './AnnoncesCase.jsx';   // (31 déc.) le compte de l'annonce, l'origine d'un brouillon
 import { departPermis, sensGeste, xVisuel, baseReprise, relache } from '../balayage.js';   // (22 déc., finitions) la même règle que les rangées natives
 import { MarqueNouveau } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une annonce lue pas encore vue
 // (20 déc., repub-reconnu-20dec — src/filigraneAttente.js) Ce que la numérotation tient, dit sur la rangée (jamais muette).
@@ -117,7 +119,7 @@ export function EmplacementN({ a, selection = null, onNumero = null, enSaisie, o
   if (!onNumero || typeof onNumero !== 'object' || selection) return vide && selection ? null : corps;
   return <NumeroEnPlace a={a} action={onNumero} repos={corps} variante="rangee" enSaisie={enSaisie} onSaisie={onSaisie}/>;
 }
-export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, euros, nomSite, dort = null, plusVue = null, Photo = null, attrs = null, Icon = null, revele = null, taillePhoto = 360, groupe = false, etatDit = null }) {   // (22 nov., choix 27) plusVue : jours mesurés (src/plusVue.js) ou null
+export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, euros, nomSite, dort = null, plusVue = null, Photo = null, attrs = null, Icon = null, revele = null, taillePhoto = 360, groupe = false, etatDit = null, plus = null, compte = '', case: caseCarte = null }) {   // (31 déc.) plus : le « ⋯ » du tableau de l'ordinateur ; compte : son nom, quand plusieurs sont mêlés   // (22 nov., choix 27) plusVue : jours mesurés (src/plusVue.js) ou null
   // (25 nov.) `etatDit` : l'état déjà dit par l'en-tête du groupe — la carte ne le répète pas (src/natif/ecrans/Annonces.jsx `etatGroupe`).
   const bandeau = etatDit && bandeauDe(a) === etatDit.cle ? '' : bandeauDe(a);
   const trace = a.etat === 'bloque' ? traceDe(a) : null;
@@ -147,7 +149,9 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
         {bandeau ? <span className="n-ad-bandeau" data-ad-bandeau={bandeau} title={bandeau === 'verification' ? tr('egalite.verif.pourquoi') : undefined}>{tr('tableau.etat.' + bandeau)}</span> : null}
         {plusVue != null && !bandeau ? <span className="n-ad-conseil" data-ad-conseil="plusvue" data-ad-plusvue={String(plusVue)}><span className="n-ad-point" aria-hidden="true"/>{tr('af.pv.etiquette', { n: plusVue })}</span> : null}
         {dort != null && plusVue == null && !bandeau ? <span className="n-ad-conseil" data-ad-conseil="dort"><span className="n-ad-point" aria-hidden="true"/>{tr('egalite.d.conseil.dort', { n: dort })}</span> : null}
-        {selection ? <span className="n-ad-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={18}/> : null}</span> : (groupe ? null : <AvatarsComptes comptes={comptes}/>)}
+        {/* (31 déc., v19-onglets) à l'ordinateur, la case de la carte (la même que celle de la liste) : cocher plusieurs annonces sans quitter les photos. */}
+        {caseCarte}
+        {selection && !caseCarte ? <span className="n-ad-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={18}/> : null}</span> : (groupe || caseCarte ? null : <AvatarsComptes comptes={comptes}/>)}
       </span>
       <span className="n-ad-corps">
         <span className="n-ad-titre"><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre || tr('egalite.sansTitre')}</span>
@@ -158,7 +162,9 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
           <span className="n-ad-prix" data-ad-prix={a.prix != null ? '1' : '0'} data-ad-prix-v={a.prix != null ? String(a.prix) : ''}>{a.prix != null ? euros(a.prix) : '—'}</span>
           <span className="n-ad-espace"/>
           {onGestes && !selection ? <BoutonPlus a={a} onGestes={onGestes} className="n-ad-plus"/> : null}
+          {plus && !selection ? plus : null}
         </span>
+        {compte ? <span className="px-carte-compte" data-px-compte={compte} title={compte}><IconeCompte/><span>{compte}</span></span> : null}
       </span>
     </div>
   );
@@ -170,7 +176,7 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
 // dessous) ; 'b' = le prix en gras DANS la méta, le titre a toute la largeur. L'état n'est dit (étiquette douce) que s'il n'est pas
 // « en ligne » et pas déjà dit par l'en-tête du compte (« Compte bloqué »).
 // « Modèle long · 42 » : le dernier mot, « · » et la taille ne se séparent pas (une boîte `nowrap`), le texte est inchangé.
-export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false, v4 = false, sitesVendeur = null, onNumero = null }) {
+export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false, v4 = false, sitesVendeur = null, onNumero = null, comptes = null, brouillon = null, siteFixe = '', sitesMeles = false }) {
   // (8 déc., maquette v3) `plusAuGlisse` : la maquette de Julien n'a pas de « ⋯ » sur la rangée — les gestes de l'article passent
   // dans le glissement (« Plus », à côté de Baisser et Republier) et par un appui long ; la feuille des gestes est la même.
   // (24 nov., lot visuel-annonces — Julien : « améliore le design et la praticité ») Une rangée plus nette : photo 60 (par identité),
@@ -259,7 +265,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
           onClick={(e) => { e.stopPropagation(); if (x.porte) return; setOuvert(false); x.onClick(); }}>{Icon && x.icone ? <Icon name={x.icone} size={20}/> : null}<span>{x.libelle}</span>{x.porte ? <small className="vrm-agir-pc" data-agir-pc="">{x.porte.raison}</small> : null}</button>)}
       </span> : null}
       <span className="n-ar-glisse" data-nouveau-hote="" ref={corpsRef} style={rap ? { touchAction: 'pan-y' } : undefined} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
-        <div {...(saisieN ? { role: 'group', 'data-ar-saisie': '' } : { onClick: clic })} className="n-ar-corps" data-n-famille="rangee" data-ar-cochee={selection ? (selection.cochee ? '1' : '0') : undefined}
+        <div {...(saisieN ? { role: 'group', 'data-ar-saisie': '' } : { onClick: clic })} className="n-ar-corps" data-n-famille="rangee" data-ar-brouillon={brouillon ? '1' : undefined} data-ar-cochee={selection ? (selection.cochee ? '1' : '0') : undefined}
           onContextMenu={plusG ? (e) => { e.preventDefault(); setOuvert(false); onGestes(a); } : undefined}>
           {saisieN ? null : <button type="button" className="n-ar-ouvrir" aria-labelledby={idRangee + 't ' + idRangee + 'p'}
             aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}/>}
@@ -273,21 +279,26 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                   nouveau-vendeur), par une boîte insécable ; le TEXTE reste le même, espaces ordinaires (banc studio-photo) */}
               {/* (17 déc., revue des actions groupées) En sélection, le titre prend toute la largeur ; la taille descend en ligne 2, après la plaque
                   (« Adidas Samba blanche ·… » coupait la taille). */}
-              <span className="n-ar-titre" id={idRangee + 't'}><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre ? titreSansTaille(a.titre, a.taille) : tr('egalite.sansTitre')}</span>
-              <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
+              <span className="n-ar-titre" id={idRangee + 't'}><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre ? titreSansTaille(a.titre, a.taille) : tr(brouillon ? (a.photo ? 'va.br.sansTitre' : 'va.br.vide') : 'egalite.sansTitre')}</span>
+              <span className="n-ar-meta" data-ar-attente={a.numPasSu && !brouillon ? '' : undefined} style={a.numPasSu && !brouillon ? { visibility: 'hidden' } : undefined}>
                 <EmplacementN a={a} selection={selection} onNumero={onNumero} enSaisie={saisieN} onSaisie={setSaisieN}/>
                 {/* (23 déc., offres-v3 — Julien : « le 37 jours, j'aime pas », « le 47 favoris, mets-le en filtre ») La petite carte dit
                     « N° · taille · logos » ; l'âge et les favoris sont des filtres et des tris (et la fiche, « Statistiques »). */}
+                {brouillon && comptes ? <MotCompte comptes={comptes} sites={sitesMeles}/> : null}
                 {a.taille ? <span className="n-ar-v4-lieu" data-ar-taille={String(a.taille)}>{tr('listes.phrase.taille', { v: a.taille })}</span> : null}
                 {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
                     d'écran), puis l'âge : « 295 [logo] 13 j » — moins de mots, la même information. */}
                 {grise && selection.raison ? <span className="n-ar-v4-lieu" data-ad-raison="">{selection.raison}</span> : trace ? <span className="n-ar-v4-lieu">{texteTrace(trace)}</span>
-                  : <>{/* (29 déc., coutures) les sites VRAIS de l'article (`sitesTous`, avant la restriction de l'espace d'un site) : dans
-                       l'espace Vinted, un article aussi sur eBay montrait eBay « creux » (« pas sur eBay ») — faux. */}
-                    {(Array.isArray(a.sitesTous) ? a.sitesTous : a.sites).map((x) => <span key={x} className="n-ar-site-plein" data-site-pastille={x + ':plein'} style={{ display: 'contents' }}><LogoSite site={x} taille={16} nom={nomSite(x)}/></span>)}
+                  : <>{!brouillon && comptes ? <MotCompte comptes={comptes} sites={sitesMeles}/> : null}
+                    {/* (31 déc.) dans l'espace d'un site, SA marque seule ne dit rien de plus : la place va au nom du compte */}
+                    {/* … ; plusieurs sites mêlés : la marque est sur l'avatar de chaque compte (un site sans compte lu garde son logo) */}
+                    {/* (29 déc., coutures) les sites VRAIS de l'article (`sitesTous`, avant la restriction de l'espace d'un site) */}
+                    {((vrais) => (siteFixe && vrais.length === 1 && vrais[0] === siteFixe && comptes ? [] : sitesMeles && comptes ? vrais.filter((x) => !comptes.some((c) => c.site === x)) : vrais))(Array.isArray(a.sitesTous) ? a.sitesTous : a.sites).map((x) => <span key={x} className="n-ar-site-plein" data-site-pastille={x + ':plein'} style={{ display: 'contents' }}><LogoSite site={x} taille={16} nom={nomSite(x)}/></span>)}
                     {/* (23 déc.) pastille CREUSE : un site du vendeur où cet article n'est pas (encore) — la pleine dit « en ligne là-bas » */}
                     {Array.isArray(sitesVendeur) ? sitesVendeur.filter((x) => !(Array.isArray(a.sitesTous) ? a.sitesTous : a.sites).includes(x)).map((x) => <span key={'creux-' + x} className="n-ar-site-creux" data-ar-site-creux={x} data-site-pastille={x + (Array.isArray(a.sitesEnCours) && a.sitesEnCours.includes(x) ? ':encours' : ':creux')} role="img" aria-label={tr('carteTel.pasSur', { site: nomSite(x) })}><LogoSite site={x} taille={16} nom=""/></span>) : null}
                     {a.filigrane ? <MotFiligrane f={a.filigrane}/> : null}</>}
+                {/* (31 déc.) d'où vient ce brouillon et quand il a été vu : sa 2e ligne */}
+                {brouillon ? <LignesBrouillon b={brouillon}/> : null}
               </span>
             </span>
             <span className="n-ar-v4-droite" id={idRangee + 'p'}>{prix}</span>

@@ -307,13 +307,24 @@ export function DiodeNouveaux({ ecran, dejaN = null, place = '' }) {
 }
 
 // (24 déc.) La diode d'un SITE (tête de la colonne) ou d'un onglet de son espace (src/navigation/espaces.js).
+// (31 déc., v19) L'onglet Messages d'un site porte ses conversations À LIRE (la règle de l'écran, src/messagesNonLus.js) : le nombre que la
+// bulle du haut disait pour tous les sites réunis. Posé par la coque ; pas su ⇒ les nouveautés, comme les autres onglets.
+let aLire = {};
+export function poserMessagesALire(o) {
+  const n = {}; for (const [s, v] of Object.entries(o || {})) if (Number.isFinite(v)) n[s] = Math.max(0, v);
+  if (JSON.stringify(n) === JSON.stringify(aLire)) return;
+  aLire = n; signaler();
+}
 export function DiodeEspace({ site, onglet = null, place = '' }) {
   useTick();
-  const n = compteEspace(comptesNouveaux(), site, onglet);
+  const lire = onglet === 'messages' && Number.isFinite(aLire[site]) ? aLire[site] : null;
+  const nv = compteEspace(comptesNouveaux(), site, onglet);
+  // eBay : ses questions sans réponse ne sont dans aucun registre de nouveautés, elles comptent telles quelles sur l'onglet du site.
+  const n = lire != null ? lire : !onglet && site === 'ebay' && aLire.ebay > 0 ? (nv || 0) + aLire.ebay : nv;
   if (!(n > 0)) return null;
   const cle = onglet ? site + ':' + onglet : site;
   return <><span className={'vrm-nav-nouveaux' + (place ? ' vrm-nav-nouveaux-' + place : '')} data-nav-nouveaux={cle} data-n={String(n)} aria-hidden="true">
-    <span className="vrm-nouveau-diode"/>{n > (place === 'barre' || place === 'lat' ? 9 : 99) ? (place === 'barre' || place === 'lat' ? '9+' : '99+') : String(n)}</span><span className="vrm-sr-seul"> · {tr('vu.nouveauxN', { n })}</span></>;
+    <span className="vrm-nouveau-diode"/>{n > (place === 'barre' || place === 'lat' ? 9 : 99) ? (place === 'barre' || place === 'lat' ? '9+' : '99+') : String(n)}</span><span className="vrm-sr-seul"> · {lire != null ? tr('messages.messagesNonLus', { n }) : tr('vu.nouveauxN', { n })}</span></>;
 }
 
 // Les marques déjà vues, pour un audit qui lit l'état sans rien écrire.

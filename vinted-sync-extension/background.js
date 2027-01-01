@@ -3762,6 +3762,28 @@ function enFaceBoite(c) {
   return null;
 }
 function personneBoite(c) { return !!enFaceBoite(c); }
+// Le dernier message en UNE ligne (le panneau) : le texte, le titre d'une étape de commande, sinon le montant d'une offre. '' = rien de lisible.
+function texteDeDernier(d) {
+  if (!d) return '';
+  const t = [d.db, d.dti].find((v) => typeof v === 'string' && v.trim());
+  if (t) return t.replace(/<[^>]{0,200}>/g, ' ').replace(/\s+/g, ' ').trim();
+  const n = Number(String(d.dp == null ? '' : d.dp).replace(',', '.'));
+  return n > 0 ? n.toFixed(2).replace('.', ',') + ' €' : '';
+}
+// <boite-dernier-regle> { dt, db, dti, dp, dpo, dst, dstt, dcur, der } du `last_message` · null (forme pas reconnue, notée).
+function dernierDeBoite(lm, ent) {
+  if (!lm) return null;
+  const data = lm.data && typeof lm.data === 'object' ? lm.data : {};
+  const dt = typeof data.entity_type === 'string' && /^[a-z_]{3,40}$/.test(data.entity_type) ? data.entity_type : '';
+  if (!dt || !ent) { noterDiag('boite_dernier_forme'); return null; }
+  const mot = (v, n) => (typeof v === 'string' && v.trim() ? v.slice(0, n) : undefined);
+  const scal = (v) => (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && v !== '') ? v : undefined);
+  const prix = (v) => scal(v && typeof v === 'object' ? v.amount : v);
+  const o = { dt, db: mot(ent.body, 600), dti: mot(ent.title, 200), dp: prix(ent.price), dpo: prix(ent.original_price), dst: scal(ent.status), dstt: mot(ent.status_title, 80),
+    dcur: typeof ent.current === 'boolean' ? ent.current : undefined, der: [ent.user_id, lm.sender_id].map(scal).find((v) => v !== undefined && RE_N_BOITE.test(String(v))) };
+  for (const k of Object.keys(o)) if (o[k] === undefined) delete o[k];
+  return o;
+}
 // Une conversation de la nouvelle messagerie ramenée aux champs que VRM lit (`unread`, `updated_at`, `description`,
 //    `opposite_user`, `item_photos`, `tx`). Un champ déjà là n'est jamais remplacé ; un champ pas lu reste absent (jamais inventé).
 function champsConvBoite(c, o) {
@@ -3782,6 +3804,15 @@ function champsConvBoite(c, o) {
   if (o.description === undefined) {
     const x = [ent && ent.body, ent && ent.title, lm && lm.body, lm && lm.content, lm && lm.text].find((v) => typeof v === 'string' && v.trim());
     if (x) o.description = x.slice(0, 600);
+  }
+  // 31 déc. (Julien : « dernier message pas encore lu, ça ne me convient pas ») <boite-dernier-regle> : le DERNIER message que la boîte
+  //    donne, quel que soit son genre. `description` n'est qu'un texte écrit : une offre ou une étape de commande repartait vide. Rangé en
+  //    scalaires, aux mêmes noms que le résumé d'un fil (l'app les lit par la même règle, src/messagesLisibles.js) ; un champ pas lu est absent.
+  if (o.dm === undefined) { const dm = dernierDeBoite(lm, ent); if (dm) o.dm = dm; }
+  if (o.titre === undefined) {
+    const it = Array.isArray(d.items) && d.items.length === 1 && d.items[0] ? d.items[0].title : '';
+    const t = [it, d.subject].find((v) => typeof v === 'string' && v.trim());
+    if (t) o.titre = t.trim().slice(0, 200);
   }
   if (o.item_photos === undefined && Array.isArray(d.items)) {
     const ph = d.items.map((i) => i && Array.isArray(i.photos) && i.photos[0]).find((q) => q && typeof q.url === 'string');
@@ -6769,6 +6800,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   // peut porter les mouvements sans porter de solde, et il n'y a qu'une ligne
   // `billing` par compte — c'est elle qui écrasait le relevé (§5.91).
   if (type === 'billing') { try { await storeReleve(uid, parsed, domain, sourceUrl); } catch (_) {} }
+  if (type === 'billing') { try { await rangerCotisationsVinted(uid, RETENUE.cotisationsDansJson(parsed), domain, { source: sourceUrl, brut: parsed }); } catch (_) {} }
   if (type === 'billing' && !estPorteMonnaie(parsed)) {
     noterDiag('ignore_billing_hors_sujet');
     // ⚠️ LES BOOSTS (3 octobre) : « les boosts, c'est à toi de les capter ».
@@ -6828,6 +6860,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   if (ecrit !== false && dressingAssemble) { noterDiag('lecture_dressing_pages_range'); await noterCaptureComplete(uid); }   // 5.648 : une lecture COMPLÈTE rangée
   if (ecrit !== false && !identique && (type === 'inbox' || type === 'conversation')) notifierApp({ type: 'maj', quoi: 'messages', uid: String(uid), ...(type === 'conversation' ? {conv:String(id), ...(parsed && parsed.conversation && RE_UUID_BOITE.test(String(parsed.conversation.uuid || '')) ? { uuid: String(parsed.conversation.uuid).toLowerCase() } : {})} : {}) });
 
+  if (type === 'transaction' && ecrit !== false) await retenueAuPassage(uid, brut, domain);   // (31 déc., cotisations 2027)
   // Apprentissage passif des codes de statut d'offre (voir noterStatutsOffres).
   if (type === 'conversation') { try { await noterStatutsOffres(parsed); } catch (_) {} }
   // Une conversation vient d'arriver → si elle porte le message « ton colis est
@@ -6842,6 +6875,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
     // 5.376 (14 nov.) : et, si c'est une de SES ventes finalisée, la date du versement
     // (« Ta vente est finalisée. », par le n° de transaction que la conversation porte).
     if (ecrit !== false) { try { const v = versementDeConversation(brut); if (v) await rangerVersementConversation(uid, v, domain); } catch (_) {} }
+    if (ecrit !== false) { try { const x = retenueDeConversation(brut); if (x) await rangerRetenue(uid, x, 'conversation', domain); } catch (_) {} }   // (31 déc.) la cotisation retenue
     // 5.818 (28 déc.) : et, si Vinted y a signalé un problème (lien `/issue_details/{n°}`), le LITIGE de cette vente.
     if (ecrit !== false) { try { const l = litigeDuFil(brut); if (l) await rangerLitigeConversation(uid, l, domain); } catch (_) {} }
   }
@@ -7073,6 +7107,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
   }
   // 5.366 : il est LÀ — un vrai geste (isTrusted) dans un onglet du site (content.js, vc.js).
   // La plateforme vient de l'ADRESSE de l'onglet, jamais du message.
+  if (msg && msg.from === 'vrm-cotisations' && typeof msg.texte === 'string') { cotisationsDePage(msg, sender).then(sendResponse, () => sendResponse({ ok: false })); return true; }
   if (msg && msg.from === 'vrm-presence' && msg.action === 'la') {
     let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
     const pf = /(^|\.)vinted\.[a-z.]+$/i.test(hote) ? 'vinted' : /(^|\.)vestiairecollective\.com$/i.test(hote) ? 'vestiaire' : /(^|\.)leboncoin\.fr$/i.test(hote) ? 'leboncoin' : '';
@@ -9575,7 +9610,13 @@ async function lireNumerosPourAffichage(owner) {
   const index = await indexVentes(owner);
   const txCompte = {};
   for (const [tx, u, item] of index.txs) { txCompte[tx] = u; if (item && parItem[item]) { parTx[tx] = parItem[item]; cTx[tx] = u; } }
-  for (const [tx, e] of Object.entries(main.vinted_sale_overrides || {})) { const n = e && String(e.numero == null ? '' : e.numero).trim(); if (n && /^\d+$/.test(tx)) { parTx[tx] = n; if (txCompte[tx]) cTx[tx] = txCompte[tx]; else delete cTx[tx]; } }
+  // (1er janv.) UN N° DONNÉ D'OFFICE N'EST PAS SÛR tant que sa vente n'est reliée à aucune annonce (transaction pas lue) : 27 se montrait sur Vinted
+  // alors que le carton porte 24. Même règle que l'app (src/impression/lecturesTampon.js `numeroPasSur`) : l'annonce a SON N° ⇒ c'est lui ;
+  // annonce connue sans N° ⇒ le N° donné est le bon ; annonce inconnue ⇒ rien. Un N° posé par lui se montre toujours.
+  const txItem = {}; for (const [tx, , item] of index.txs) if (item) txItem[tx] = item;
+  for (const [tx, e] of Object.entries(main.vinted_sale_overrides || {})) { const n = e && String(e.numero == null ? '' : e.numero).trim();
+    if (e && e.autoAssigned === true && (!txItem[tx] || parItem[txItem[tx]])) continue;
+    if (n && /^\d+$/.test(tx)) { parTx[tx] = n; if (txCompte[tx]) cTx[tx] = txCompte[tx]; else delete cTx[tx]; } }
   for (const [cv, tx, u] of index.convs) if (parTx[tx]) { parConv[cv] = parTx[tx]; if (u) cConv[cv] = u; }
   if (String((await loadSession())?.user_id || '') !== owner) return null;
   _numsAffichage = { owner, at: Date.now(), parItem, parTx, parConv, cItem, cTx, cConv };
@@ -12496,7 +12537,7 @@ function alleger(type, payload) {
       //    (`opposite_users[]`) est gardée sous la forme que tout le reste lit (`opposite_user`), jamais devinée.
       const enFace = (c) => c.opposite_user || (Array.isArray(c.opposite_users) ? c.opposite_users.find((p) => p && typeof p === 'object' && p.id != null) : null) || null;
       return { ...(payload.__tete === true ? { __tete: true } : {}), pagination: payload.pagination, conversations: payload.conversations.map(c => ({
-        id: c.id, ...(typeof c.uuid === 'string' ? { uuid: c.uuid } : {}), ...(typeof c.tx === 'string' ? { tx: c.tx } : {}), description: c.description, unread: c.unread, updated_at: c.updated_at,
+        id: c.id, ...(typeof c.uuid === 'string' ? { uuid: c.uuid } : {}), ...(typeof c.tx === 'string' ? { tx: c.tx } : {}), description: c.description, ...(c.dm && typeof c.dm === 'object' ? { dm: c.dm } : {}), ...(typeof c.titre === 'string' && c.titre ? { titre: c.titre } : {}), unread: c.unread, updated_at: c.updated_at,
         opposite_user: enFace(c) ? { id: enFace(c).id, login: enFace(c).login, photo:
           (enFace(c).photo && { url: enFace(c).photo.url }) || null } : null,
         item_photos: Array.isArray(c.item_photos) ? c.item_photos.slice(0, 1).map(p => ({ url: p && p.url })) : null,
@@ -12633,6 +12674,8 @@ function ligneReleve(l) {
     ref: l.entity_id != null && /^[\w-]{1,40}$/.test(String(l.entity_id)) ? String(l.entity_id) : undefined,
     tx: txDeLigneReleve(l),
     attente: l.pending === true ? true : undefined,
+    // (31 déc., cotisations 2027) La cotisation retenue que CETTE ligne porte (vente ou virement) — seulement depuis 2027, jamais devinée.
+    ret: d && String(d) >= RETENUE.RET_DEBUT ? RETENUE.retenueDansJson(l) || undefined : undefined,
   };
 }
 // Où vivent les mouvements ? `invoice_lines` à la racine (l'ancienne réponse de
@@ -12795,6 +12838,27 @@ async function noterEtatReleve(uid, e) {
   } catch (_) {}
 }
 
+// (31 déc., cotisations 2027) LA PAGE « COTISATIONS SOCIALES (URSSAF) » DU PORTE-MONNAIE, par compte : un bloc par mois (src/retenueLue.js).
+// Lecture PASSIVE seule (la réponse que la page charge, sinon son texte) : aucune requête, aucune adresse devinée. Les mois lus s'ajoutent
+// aux mois connus ; une relecture ratée n'écrit rien. Forme inconnue ⇒ les noms de clés seulement, une fois par jour, jamais une valeur.
+async function rangerCotisationsVinted(uid, mois, domain, { source = '', brut = null } = {}) {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return false;
+  if (!mois) { if (brut && /social|urssaf|cotis|withh/i.test(String(source || ''))) { noterDiag('cotisations_forme_inconnue'); await noterFormeReleve(`${uid}`, brut, source); } return false; }
+  const id = `harvest_${uid}_releve_cotisations`; let avant = null;
+  try { const r = await sbGet(`app_data?id=eq.${encodeURIComponent(id)}&select=cm:data->cotisMois`); if (!Array.isArray(r)) return false; avant = (r[0] && r[0].cm) || {}; } catch (_) { return false; }
+  const apres = { ...avant, ...mois }; if (JSON.stringify(apres) === JSON.stringify(avant)) { noterDiag('cotisations_inchangees'); return true; }
+  const ok = await supabaseUpsert('app_data', [{ id, data: { type: 'cotisations_vinted', uid: String(uid), domain: domain || 'www.vinted.fr', capturedAt: new Date().toISOString(), cotisMois: apres } }], 'id');
+  noterDiag(ok === false ? 'cotisations_ecriture_ratee' : 'cotisations_ecrites'); return ok !== false;
+}
+// Le repli : le texte de la page ouverte (content.js), compte de l'onglet, une fois par jour et par texte.
+async function cotisationsDePage(msg, sender) {
+  let h = ''; try { h = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
+  if (!/(^|\.)vinted\.[a-z.]+$/i.test(h)) return { ok: false };
+  const mois = RETENUE.cotisationsDansTexte(msg.texte); if (!mois) { noterDiag('cotisations_page_illisible'); return { ok: false }; }
+  const uid = await compteConnecte(h); if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false };
+  return { ok: await rangerCotisationsVinted(String(uid), mois, h) };
+}
+
 // Range le relevé dans SA ligne, une par compte et par mois. Appelé depuis les
 // deux voies d'écriture (§5.27 : un garde-fou vit dans la fonction qui écrit).
 // Aucune requête Vinted ajoutée : c'est la réponse qu'on a déjà sous la main.
@@ -12856,6 +12920,8 @@ async function storeReleve(uid, payload, domain, sourceUrl) {
         type: 'releve', uid: String(uid), mois, domain: domain || 'www.vinted.fr',
         capturedAt: new Date().toISOString(),
         nLignes: propres.length,
+        // (31 déc., cotisations 2027) Le total du mois, quand le porte-monnaie l'écrit hors des lignes : gardé tel quel (src/retenueLue.js).
+        retMois: mois >= RETENUE.RET_DEBUT.slice(0, 7) ? RETENUE.retenueDansJson(Object.assign({}, porteur, { invoice_lines: null, history: null })) || undefined : undefined,
         // 5.323 : combien de mouvements portent l'identité d'une vente (`tx`), et la
         // FORME des mouvements (noms de clés + types, jamais une valeur) — c'est ce
         // qui dira la forme réelle d'une ligne de VENTE la première fois qu'elle passe.
@@ -19465,6 +19531,7 @@ async function storeHarvestRowBrut(uid, type, payload, domain, opts) {
   // Idem côté moisson active — depuis le payload BRUT : l'allègement ne touche
   // pas `billing` aujourd'hui, mais un relevé ne doit pas dépendre de ça.
   if (type === 'billing') { try { await storeReleve(uid, brut, domain, opts && opts.source); } catch (_) {} }
+  if (type === 'billing') { try { await rangerCotisationsVinted(uid, RETENUE.cotisationsDansJson(brut), domain, { source: opts && opts.source, brut }); } catch (_) {} }
   if (type === 'billing' && !estPorteMonnaie(payload)) return 'hors-sujet';
   let capturePrevue = false, fenetreCmd = null;
   const maintenant = new Date().toISOString();
@@ -22336,6 +22403,7 @@ async function relireVentesParDetail(uid, acc) {
     const data = { type: 'transaction', uid: String(uid), domain: (acc && acc.domain) || 'www.vinted.fr', capturedAt: new Date().toISOString(), payload: alleger('transaction', rep.json) };
     const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${tx}`, data }], 'id'); _indexVieilli = true;
     if (ok === false) { noterDiag('ventes_detail_ecriture_ratee'); break; }
+    await retenueAuPassage(uid, rep.json, acc && acc.domain);
     ecrits++; noterDiag('ventes_detail_ecrit');
   }
   if (ecrits) notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
@@ -42669,7 +42737,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
 // <serie-tient-regle> ══ 31 déc. (Julien, écrit : « l'extension fait que de couper pendant les republications, c'est pas possible ») ══
 //  Une série ne s'arrête plus que sur un arrêt VOULU. Tout le reste attend et reprend seul, de l'étape prouvée.
 const SERIE_EMPECHEE_MAX_MS = 24 * 3600000, SERIE_DE_COTE_MAX = 2;   // 2 de côté de suite, le 3ᵉ arrête la série
-const ARRETS_DE_SERIE = new Set(['tout-arrete', 'verification', 'secu-robot', 'captcha', 'vinted-autre', 'autre-compte', 'compte', 'absente', 'compte-absent', 'precieux', 'offre', 'quota', 'compte-bloque', 'version', 'forme', 'coupee', 'navigateur', 'session', 'session-vinted', 'vinted-pause', 'pause', 'confirmation', 'copie-retrait', 'plafond-trop-bas', 'compte-pas-lu', 'vinted-absent']);
+const ARRETS_DE_SERIE = new Set(['tout-arrete', 'verification', 'secu-robot', 'captcha', 'vinted-autre', 'autre-compte', 'compte', 'absente', 'compte-absent', 'precieux', 'offre', 'quota', 'compte-bloque', 'version', 'forme', 'coupee', 'navigateur', 'session', 'session-vinted', 'vinted-pause', 'pause', 'confirmation', 'copie-retrait', 'plafond-trop-bas', 'compte-pas-lu', 'vinted-absent', 'frein-refus']);   // « frein-refus » DATÉ attend son heure (plus haut) ; sans heure lisible ⇒ arrêt, jamais l'article suivant
 const _reprisesAtelier = new Set();   // les articles repris PAR CE fond (« Reprendre ») : pas des interruptions
 async function atelierInterrompue(a, id, maintenant) {
   const p0 = a.paires[id];
@@ -53464,7 +53532,7 @@ async function carteListes(msg, sender) {
     const cs = lm.convs.sort((a, b) => (Date.parse(b.updated_at || '') || 0) - (Date.parse(a.updated_at || '') || 0));
     await completerConvs(u, cs);   // 5.807 : le texte et la photo que la nouvelle boîte ne donne pas, depuis le fil rangé
     const ph = (x) => { const v = String((x && Array.isArray(x.item_photos) && x.item_photos[0] && x.item_photos[0].url) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(v) ? v : ''; };
-    messages = { lu: Date.parse(r0.cap || '') || null, suite: lm.suite, n: nMsg, liste: cs.map((x) => ({ conv: String(x.id), ...(RE_UUID_BOITE.test(String(x.uuid || '')) ? { uuid: String(x.uuid).toLowerCase() } : {}), avatar: (() => { const p = x.opposite_user && x.opposite_user.photo; const u = String((p && (p.url || (p.thumbnails && p.thumbnails[0] && p.thumbnails[0].url))) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(u) ? u : ''; })(), qui: String((x.opposite_user && x.opposite_user.login) || '').slice(0, 40), texte: String(x.description || '').slice(0, 160), ...(rlTexteSysteme(x.description) ? { systeme: true } : {}), at: Date.parse(x.updated_at || '') || null, nonlu: x.unread === true, photo: ph(x) })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)) };
+    messages = { lu: Date.parse(r0.cap || '') || null, suite: lm.suite, n: nMsg, liste: cs.map((x) => ({ conv: String(x.id), ...(RE_UUID_BOITE.test(String(x.uuid || '')) ? { uuid: String(x.uuid).toLowerCase() } : {}), avatar: (() => { const p = x.opposite_user && x.opposite_user.photo; const u = String((p && (p.url || (p.thumbnails && p.thumbnails[0] && p.thumbnails[0].url))) || ''); return /^https:\/\/[\w.-]*vinted\.net\//.test(u) ? u : ''; })(), qui: String((x.opposite_user && x.opposite_user.login) || '').slice(0, 40), texte: String(x.description || texteDeDernier(x.dm) || x.titre || '').slice(0, 160), ...(rlTexteSysteme(x.description) ? { systeme: true } : {}), at: Date.parse(x.updated_at || '') || null, nonlu: x.unread === true, photo: ph(x) })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)) };
     const majConv = new Map(cs.map((x) => [String(x.id), x.updated_at]));   // (28 déc.) la date de la boîte, pour `dernierDeMoiFil`
     // 5.430 : la note de chaque acheteur (étiquette), depuis ce qui est DÉJÀ su — le mémo de ce navigateur ou la
     //    conversation RANGÉE (projections scalaires, par lots de 40) ; aucune requête Vinted ici.
@@ -53738,7 +53806,7 @@ async function accueilChiffres() {
 // sont celles de l'app (vrm-gestion-regles.js). `main` par clé, la ligne `vrm_gestion` (le détail que l'app publie) morceau par morceau :
 // un mois à la fois, jamais la ligne entière. Hors de l'offre ⇒ refusé, aucune lecture. L'extension n'écrit pas `main` : SES gestes vont
 // dans `vrm_gestion_ext`, que l'app et le rappel du serveur superposent (src/gestionExt/deltas.js).
-const GESTION_MAIN = ['vinted_urssaf_mois', 'vrm_benefice_jours', 'vrm_urssaf_declare', 'vrm_compta', 'vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_micro_options', 'vrm_debut_activite', 'vrm_urssaf_precompte', 'vrm_gestion_ext_lu', 'vrm_pays', 'vinted_accounts_hidden', 'vrm_roles_comptes'];
+const GESTION_MAIN = ['vinted_urssaf_mois', 'vrm_benefice_jours', 'vrm_urssaf_declare', 'vrm_compta', 'vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_micro_options', 'vrm_debut_activite', 'vrm_urssaf_precompte', 'vrm_urssaf_retenues', 'vrm_gestion_ext_lu', 'vrm_pays', 'vinted_accounts_hidden', 'vrm_roles_comptes'];
 const gestionOuverte = async () => { const o = await offrePanneau().catch(() => null); return !!(o && (o.etat === 'libre' || o.proprietaire === true || (o.etat === 'lu' && planTout(o.plan)))); };
 async function gestionLire(msg, sender) {
   if (!(await gestionOuverte())) return { ok: false, code: 'offre' };
@@ -58920,6 +58988,27 @@ function robotMasqueAilleurs(uid, voulu, num, site, it) {
     sansRejet(noterRobot('auto', { s: 'masquer', i: 'faite', pq: voulu ? 'ailleurs' : 'ailleurs_annulee', n: String(num || ''), t: String((it && it.title) || ''), ...(w ? { w } : {}) }, 'vinted', String(uid)), 'robot_journal');
   } catch (_) {}
 }
+// La ligne du serveur `vrm_vendu_ebay` (api/_lib/ebay-direct-route.js) : les annonces Vinted d'articles VENDUS sur eBay — commande relue
+// chez eBay, article par identité (jamais un titre). Lignes `[{ masquer:[{ id, uid, num, o, at }] }]`, `null` = pas su.
+//   · une entrée de plus de 48 h ou d'une autre forme est ignorée ;
+//   · l'app a republié sa liste COMPLÈTE après la vente (10 min de marge) ⇒ SA liste fait foi (une vente annulée ne masque plus) ;
+//   · pas su ⇒ la liste de l'app, INCOMPLÈTE : rien n'est démasqué.
+const VENDU_EBAY_LIGNE = 'vrm_vendu_ebay';
+function listeAvecVenduEbay(liste, rows, t) {
+  const bonne = masquerListeDit(liste, t) === null;
+  if (!Array.isArray(rows)) return bonne ? Object.assign({}, liste, { complet: false }) : liste;
+  const l = rows[0] && Array.isArray(rows[0].masquer) ? rows[0].masquer : [];
+  const vus = new Set(bonne ? liste.items.map((e) => String(e && e.id)) : []), neufs = [];
+  for (const e of l) {
+    if (!e || typeof e !== 'object' || !/^\d{4,15}$/.test(String(e.id)) || !/^\d{1,20}$/.test(String(e.uid || '')) || vus.has(String(e.id))) continue;
+    const at = Number(e.at);
+    if (!(at > 0) || t - at > 48 * 3600000 || at > t + 120000) continue;
+    if (bonne && liste.complet === true && Number(liste.at) > at + 10 * 60000) continue;
+    vus.add(String(e.id)); neufs.push({ id: String(e.id), uid: String(e.uid), num: String(e.num || '').slice(0, 12), site: 'eBay' });
+  }
+  if (!neufs.length) return liste;
+  return bonne ? Object.assign({}, liste, { items: [...liste.items, ...neufs] }) : { v: MASQ_V, at: t, complet: false, items: neufs };
+}
 async function masquerAilleursTickUn() {
   const moi = await relaisSessionOwner();
   if (!moi) return { saute: 'session' };
@@ -58931,7 +59020,9 @@ async function masquerAilleursTickUn() {
   if (p > t) return { saute: 'espace' };
   const m = await lireMain([MASQ_LISTE_CLE]);
   if (m === null) return { lu: false };
-  const liste = m[MASQ_LISTE_CLE];
+  // 31 déc. (Julien : « vendu sur eBay ⇒ retiré de Vinted ») VRM fermé, une vente eBay relue par le serveur est jointe ici (aucun appel à eBay).
+  const ve = await sbGet(`app_data?id=eq.${VENDU_EBAY_LIGNE}&select=masquer:data->masquer`);
+  const liste = listeAvecVenduEbay(m[MASQ_LISTE_CLE], ve, t);
   const dit = masquerListeDit(liste, t);
   if (dit) return { saute: 'liste-' + dit };
   const reg0 = await sbGet(`app_data?id=eq.${MASQ_REGISTRE}&select=data`);
@@ -61417,6 +61508,155 @@ function versementDeConversation(json) {
   const cid = c.id != null && /^\d{1,20}$/.test(String(c.id)) ? String(c.id) : '';
   return { tx, at: at.slice(0, 40), cid };
 }
+// (31 déc., cotisations 2027) LA COTISATION RETENUE PAR VINTED SUR UNE VENTE PRO, LUE quand Vinted l'écrit (dans le détail de la vente ou dans le
+// message SYSTÈME de sa conversation, jamais dans ce qu'un acheteur écrit). Aucune requête de plus. Le nom du champ n'est pas connu : voir la règle.
+// <retenue-regle> — COPIE FABRIQUÉE de src/retenueLue.js par scripts/recopier-retenue-extension.cjs (ne pas modifier à la main)
+const RETENUE = (() => {
+const RET_DEBUT = '2027-01-01';
+const RET_CLE = /social|cotis|urssaf|contribution/i;
+const RET_CLE_BIS = /withh|retenu|precompt/i;
+const RET_CLE_NON = /income|vat|tva|url|locale|currency|title|text|label|description/i;
+const RET_TAUX = /rate|taux|percent/i;
+const retNombre = (v) => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  const s = String(v == null ? '' : v).trim().replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
+  return /^-?\d+(?:\.\d+)?$/.test(s) ? Number(s) : null;
+};
+// Le verdict : des montants (centimes) et des taux (%) trouvés, le prix de l'article (centimes) quand il est su.
+function retJuger(montants, taux, prixC) {
+  const M = [...new Set(montants.map((c) => Math.abs(c)))], T = [...new Set(taux)];
+  if (M.length !== 1 || T.length > 1) return null;
+  const c = M[0], t = T.length ? T[0] : null;
+  if (c === 0 && t !== 0) return null;   // « rien retenu » sans taux écrit = aucun taux ce mois-là, pas « 0 % » : il doit peut-être déclarer lui-même
+  if (!Number.isSafeInteger(c) || (t != null && !(t >= 0 && t <= 35))) return null;
+  if (prixC != null) {
+    if (!(prixC > 0) || c > prixC * 0.35) return null;
+    if (t != null && Math.abs(c - (prixC * t) / 100) > 1.5) return null;
+  } else if (t === 0 && c !== 0) return null;
+  return { c, taux: t };
+}
+// Dans une réponse de Vinted (transaction, conversation) : les champs dont le NOM parle de cotisations.
+function retenueDansJson(racine, prixC = null) {
+  const montants = [], taux = []; let autreDevise = false, vus = 0;
+  const marche = (v, chemin, prof) => {
+    if (prof > 8 || v == null || vus > 6000) return;
+    vus += 1;
+    const dedans = RET_CLE.test(chemin) || (RET_CLE_BIS.test(chemin) && !/tax/i.test(chemin));
+    if (Array.isArray(v)) { for (const x of v.slice(0, 60)) marche(x, chemin, prof + 1); return; }
+    if (typeof v === 'object') {
+      const d = dedans && v.amount != null && typeof v.amount !== 'object' ? v.currency_code || v.currency : null;
+      if (d && String(d).toUpperCase() !== 'EUR') { autreDevise = true; return; }
+      for (const k of Object.keys(v).slice(0, 120)) marche(v[k], chemin ? `${chemin}.${k}` : k, prof + 1);
+      return;
+    }
+    if (!dedans || typeof v === 'boolean') return;
+    const cle = chemin.split('.').pop();
+    if (RET_CLE_NON.test(cle) || /(^|_)id$|_at$|status|state/i.test(cle)) return;
+    const n = retNombre(v); if (n == null) return;
+    if (RET_TAUX.test(cle)) taux.push(n); else if (/amount|montant|total|withh|retenu/i.test(cle)) montants.push(Math.round(n * 100));
+  };
+  marche(racine, '', 0);
+  return autreDevise ? null : retJuger(montants, taux, prixC);
+}
+// Dans un texte (message système de la commande, e-mail de fin de commande) : la phrase qui parle de cotisations sociales.
+function retenueDansTexte(texte, prixC = null) {
+  const t = String(texte == null ? '' : texte).replace(/<[^>]*>/g, ' ').replace(/&nbsp;|[\u00a0\u202f]/g, ' ').replace(/&euro;/g, '€').replace(/[ \t]+/g, ' ');
+  const montants = [], taux = [], re = /cotisations? sociales?|social (?:security )?contributions?|urssaf/gi;
+  let m, fin = -1;
+  while ((m = re.exec(t))) {
+    if (m.index < fin) continue;
+    // De ce mot à la fin de la phrase (120 signes au plus), jamais ce qui est écrit AVANT : le prix de l'article est au-dessus.
+    const bout = t.slice(m.index, m.index + 120).split(/\n\s*\n|[.!?](?=\s|$)/)[0];
+    fin = m.index + bout.length;
+    for (const x of bout.matchAll(/(\d{1,3}(?: \d{3})+|\d+)(?:[.,](\d{1,2}))?\s*(?:€|EUR\b)|€\s*(\d+)(?:[.,](\d{1,2}))?/gi)) {
+      const e = (x[1] || x[3]).replace(/ /g, ''), d = (x[2] || x[4] || '').padEnd(2, '0');
+      montants.push(Number(e) * 100 + Number(d));
+    }
+    for (const x of bout.matchAll(/(\d{1,2}(?:[.,]\d{1,3})?)\s*%/g)) taux.push(Number(x[1].replace(',', '.')));
+  }
+  return retJuger(montants, taux, prixC);
+}
+// ── LA PAGE « COTISATIONS SOCIALES (URSSAF) » DU PORTE-MONNAIE (31 déc. 2026, montrée par Julien) : LA SOURCE DE VÉRITÉ ───────────────
+// Un bloc par mois : le taux de prélèvement (trois décimales, propre au vendeur), le chiffre d'affaires, les cotisations ; ou « Aucun taux
+// de prélèvement ». L'adresse et les noms des champs ne sont pas connus : on reconnaît la FORME. Rend { 'AAAA-MM': { t, ca, c } | { sans: true } }
+// (t en %, ca et c en centimes), ou null. Un bloc qui se contredit (cotisations ≠ CA × taux) n'est pas gardé.
+const RET_PAGE = /urssaf|cotisations? sociales?|social (?:security )?contributions?|(?:contribuciones|cotizaciones) sociales|contributi (?:sociali|previdenziali)|sozial(?:versicherungs)?beitr/i;
+const RET_MOIS = [['janvier', 'january', 'enero', 'gennaio', 'januar'], ['fevrier', 'february', 'febrero', 'febbraio', 'februar'], ['mars', 'march', 'marzo', 'maerz', 'marz'], ['avril', 'april', 'abril', 'aprile'], ['mai', 'may', 'mayo', 'maggio'], ['juin', 'june', 'junio', 'giugno', 'juni'],
+  ['juillet', 'july', 'julio', 'luglio', 'juli'], ['aout', 'august', 'agosto'], ['septembre', 'september', 'septiembre', 'settembre'], ['octobre', 'october', 'octubre', 'ottobre', 'oktober'], ['novembre', 'november', 'noviembre'], ['decembre', 'december', 'diciembre', 'dicembre', 'dezember']];
+const RET_SANS = /aucun taux|no (?:withholding |deduction |contribution )?rate|sin (?:tipo|tasa|porcentaje)|ning[uú]n (?:tipo|porcentaje)|ningun[ao] tasa|nessun[ao]? (?:aliquota|tasso)|nessun['’]aliquota|kein(?:en?)? (?:\S+ )?(?:satz|\S*satz)/i;
+function retBloc(t, ca, c) {
+  if (!Number.isSafeInteger(ca) || !Number.isSafeInteger(c) || ca < 0 || c < 0 || !(t >= 0 && t <= 35)) return null;
+  // Vinted arrondit vente par vente : un écart d'un centime par vente se voit, jamais un autre taux.
+  return Math.abs(c - (ca * t) / 100) <= Math.max(3, ca * 0.002) ? { t, ca, c } : null;
+}
+function cotisationsDansJson(racine) {
+  const out = {}; let vus = 0, doute = false;
+  const feuilles = (o, pre, prof, L) => { for (const k of Object.keys(o).slice(0, 60)) { const v = o[k], ch = pre ? `${pre}.${k}` : k; if (v && typeof v === 'object' && !Array.isArray(v)) { if (v.amount != null && typeof v.amount !== 'object') L.push([ch, v.amount, v.currency_code || v.currency || 'EUR']); else if (prof < 3) feuilles(v, ch, prof + 1, L); } else if (!Array.isArray(v)) L.push([ch, v, null]); } return L; };
+  const moisDe = (L) => { const y = L.find(([k, v]) => /(?:^|[._])year$|annee/i.test(k) && /^20\d\d$/.test(String(v))), m = L.find(([k, v]) => /(?:^|[._])month$|mois/i.test(k) && /^(?:0?[1-9]|1[0-2])$/.test(String(v))); if (y && m) return `${y[1]}-${String(m[1]).padStart(2, '0')}`;
+    const s = L.find(([k, v]) => /month|period|date|mois|start/i.test(k) && /^20\d\d-(?:0[1-9]|1[0-2])(?:-|$)/.test(String(v))); return s ? String(s[1]).slice(0, 7) : ''; };
+  const marche = (v, contexte, prof) => {
+    if (prof > 8 || v == null || typeof v !== 'object' || vus > 4000) return; vus += 1;
+    if (Array.isArray(v)) { for (const x of v.slice(0, 60)) marche(x, contexte, prof + 1); return; }
+    const L = feuilles(v, '', 0, []), ym = moisDe(L), ici = contexte || L.some(([k]) => /social|cotis|urssaf|contribution/i.test(k));
+    if (ym && ici) {
+      const de = (re, non) => L.filter(([k]) => re.test(k) && !(non && non.test(k))), T = de(/rate|taux|percent/i), CA = de(/turnover|revenue|sales|chiffre|earning|income|base/i, /rate|taux|percent|count|number/i), C = de(/social|contribution|cotis|urssaf|withh|deduct/i, /rate|taux|percent|turnover|revenue|sales|chiffre|base|count|number|title|text|label|url|(?:^|_)id$/i);
+      if (T.length === 1 && [...CA, ...C].every((x) => !x[2] || String(x[2]).toUpperCase() === 'EUR')) {
+        const vide = (X) => X.every((x) => x[1] == null || x[1] === '' || retNombre(x[1]) === 0), t0 = T[0][1] == null || T[0][1] === '' ? null : retNombre(T[0][1]);
+        const b = t0 == null && (T[0][1] == null || T[0][1] === '') && vide(CA) && vide(C) ? { sans: true } : t0 != null && CA.length === 1 && C.length === 1 && retNombre(CA[0][1]) != null && retNombre(C[0][1]) != null ? retBloc(t0 > 0 && t0 < 1 ? Math.round(t0 * 1e5) / 1e3 : t0, Math.round(retNombre(CA[0][1]) * 100), Math.round(retNombre(C[0][1]) * 100)) : null;
+        if (b) { if (out[ym] && JSON.stringify(out[ym]) !== JSON.stringify(b)) doute = true; out[ym] = b; }
+        return;
+      }
+    }
+    for (const k of Object.keys(v).slice(0, 120)) marche(v[k], contexte || RET_CLE.test(k), prof + 1);
+  };
+  marche(racine, false, 0);
+  return doute || !Object.keys(out).length ? null : out;
+}
+// La page elle-même (repli) : son texte, dans les cinq langues. Le titre doit parler de cotisations sociales.
+function cotisationsDansTexte(texte) {
+  const t = String(texte == null ? '' : texte).slice(0, 12000).replace(/[\u00a0\u202f\u2009]/g, ' '); if (!RET_PAGE.test(t)) return null;
+  const plat = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const noms = RET_MOIS.map((l, i) => l.map((n) => [n, i + 1])).flat().sort((a, b) => b[0].length - a[0].length), re = new RegExp(`(?:^|[^a-z])(${noms.map((x) => x[0]).join('|')})(?: de| del)? (20\\d\\d)(?!\\d)`, 'g'), T = []; let m;
+  while ((m = re.exec(plat))) T.push({ ym: `${m[2]}-${String(noms.find((x) => x[0] === m[1])[1]).padStart(2, '0')}`, a: m.index + m[0].length, d: m.index });
+  const out = {};
+  for (let i = 0; i < T.length; i++) {
+    const b = plat.slice(T[i].a, i + 1 < T.length ? T[i + 1].d : T[i].a + 260), tx = [...b.matchAll(/(\d{1,2}(?:[.,]\d{1,3})?) ?%/g)].map((x) => Number(x[1].replace(',', '.'))), eu = [...b.matchAll(/(?:€ ?)?(\d{1,3}(?:[ .,]\d{3})*|\d+)[.,](\d{2})(?!\d)(?! ?%)/g)].map((x) => Number(x[1].replace(/\D/g, '')) * 100 + Number(x[2]));
+    const x = tx.length === 1 && eu.length === 2 ? retBloc(tx[0], eu[0], eu[1]) : !tx.length && !eu.length && RET_SANS.test(b.slice(0, 90)) ? { sans: true } : null;
+    if (!x) continue; if (out[T[i].ym]) return null; out[T[i].ym] = x;
+  }
+  return Object.keys(out).length ? out : null;
+}
+return { RET_DEBUT, retenueDansJson, retenueDansTexte, cotisationsDansJson, cotisationsDansTexte, RET_PAGE };
+})();
+// </retenue-regle>
+const prixVenteC = (t) => { const o = t && t.offer && t.offer.price, n = o && (!o.currency_code || o.currency_code === 'EUR') ? Number(String(o.amount == null ? '' : o.amount).replace(',', '.')) : NaN; return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
+// Dans le détail d'une transaction : une de SES ventes finalisée, versée depuis le 1er janvier 2027 (jour de Paris).
+function retenueDeTransaction(json) {
+  const t = json && typeof json === 'object' ? json.transaction : null;
+  if (!t || String(t.status) !== '450' || !/^\d{1,20}$/.test(String(t.id == null ? '' : t.id)) || (t.user_side && t.user_side !== 'seller')) return null;
+  const at = Date.parse(t.status_updated_at || ''); if (!Number.isFinite(at) || jourParisIso(at) < RETENUE.RET_DEBUT) return null;
+  const r = RETENUE.retenueDansJson(t, prixVenteC(t));
+  return r ? { tx: String(t.id), at: String(t.status_updated_at).slice(0, 40), r } : null;
+}
+function retenueDeConversation(json) {
+  const v = versementDeConversation(json); if (!v || !(jourParisIso(Date.parse(v.at)) >= RETENUE.RET_DEBUT)) return null;
+  const c = json.conversation, t = c.transaction, prix = prixVenteC(t), dits = [];
+  for (const m of (Array.isArray(c.messages) ? c.messages : [])) {
+    if (!m || !/^(?:action|status)_message$/.test(String(m.entity_type || '')) || !m.entity || typeof m.entity !== 'object') continue;
+    for (const k of ['title', 'subtitle', 'body', 'message', 'text']) if (typeof m.entity[k] === 'string') dits.push(m.entity[k]);
+  }
+  const r = RETENUE.retenueDansJson(t, prix) || RETENUE.retenueDansTexte(dits.join('\n\n'), prix);
+  return r ? { tx: v.tx, at: v.at, r } : null;
+}
+const jourParisIso = (ms) => { try { return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
+// Une petite ligne par vente, de la famille `_versement_` (mêmes règles d'offre, d'effacement et de lecture que la date de versement).
+async function rangerRetenue(uid, x, source, domain) {
+  if (!uid || !x) return false;
+  const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_versement_retenue_${x.tx}`, data: { type: 'versement', uid: String(uid), domain: domain || 'www.vinted.fr', capturedAt: new Date().toISOString(), tx: x.tx, at: x.at, source: `retenue-${source}`, ret: x.r } }], 'id');
+  noterDiag(ok === false ? 'retenue_ecriture_ratee' : 'retenue_lue');
+  return ok !== false;
+}
+const retenueAuPassage = async (uid, json, domain) => { try { const x = retenueDeTransaction(json); if (x) await rangerRetenue(uid, x, 'transaction', domain); } catch (_) {} };
 // 5.818 (28 déc., Julien : « le manteau est un litige […] ne doit pas être considéré comme une vente ») LE LITIGE LU DANS LA
 // CONVERSATION. Mesuré : la transaction relue n'en dit rien (230, « Commande livrée ! », aucun champ de litige) ; seul le message
 // système « Problème signalé » / « Problème après la livraison » le dit, par le lien de Vinted `/issue_details/{n°}` (une
@@ -61816,6 +62056,7 @@ async function capterDatesVersementUn(uid, opts) {
       // Notre base refuse : la date n'est PAS rangée — relue à la visite suivante
       // (pas dans 24 h), et on s'arrête (la suivante échouerait aussi).
       if (ok === false) { noterDiag('versement_ecriture_ratee'); delete memo[tx]; arret = 'base'; break; }
+      await retenueAuPassage(uid, rep.json, acc.domain);
       if (String(t.status) === '450' && t.status_updated_at) { ecrites++; datees.add(tx); noterDiag('versement_date_ecrit'); }
       else noterDiag(`versement_statut_${String(t.status).slice(0, 8)}`);
     }
@@ -62192,7 +62433,7 @@ async function commandesBoiteUn() {
       const t = j.transaction;
       if (!t || typeof t !== 'object' || String(t.id) !== String(it.tx)) { noterDiag('cmd_boite_detail_autre'); e.file.shift(); continue; }
       const data = { type: 'transaction', uid: String(uid), domain: acc.domain || 'www.vinted.fr', capturedAt: new Date().toISOString(), payload: alleger('transaction', j) };
-      if ((await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${it.tx}`, data }], 'id')) === false) { noterDiag('cmd_boite_detail_ecriture_ratee'); break; } _indexVieilli = true;
+      if ((await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${it.tx}`, data }], 'id')) === false) { noterDiag('cmd_boite_detail_ecriture_ratee'); break; } _indexVieilli = true; await retenueAuPassage(uid, j, acc.domain);
       e.file.shift();
       // 5.764 (<declencheurs>) : le détail est RANGÉ ⇒ ce que son changement d'état demande de relire (champs machine seuls).
       const ssT = t.shipment && typeof t.shipment === 'object' && t.shipment.status != null ? String(t.shipment.status) : '';
@@ -63423,6 +63664,7 @@ async function rangerTransaction(uid, acc, tx, json, quoi) {
     const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${tx}`, data }], 'id'); _indexVieilli = true;
     if (ok === false) { await noterDiag(`${quoi}_txn_ecriture_ratee`); return null; }
     await noterDiag(`${quoi}_txn_rangee`);
+    await retenueAuPassage(uid, json, acc && acc.domain);
     // 5.377 : une date de versement rangée (« Commande finalisée », 450) — « L'extension a capté ».
     if (ok === true && String(t.status) === '450' && t.status_updated_at) await annoncerCapte('vinted', String(uid), 'versements', [String(tx)]).catch(() => null);
     return true;
@@ -66542,7 +66784,7 @@ const _filsEnVol = new Map();
 // 5.807 : une conversation de la boîte SANS texte (nouvelle messagerie : ni `description` ni photo d'article) les reçoit du fil RANGÉ de CETTE
 //   conversation (son uuid). Fil pas rangé ⇒ rien (jamais inventé) ; aucune requête Vinted ici.
 async function completerConvs(uid, cs) {   // 5.810 : TOUTES celles sans texte, par lots de 40 (40 en tout avant)
-  const tous = cs.filter((c) => !c.description && RE_UUID_BOITE.test(String(c.uuid || c.id))), lots = [];
+  const tous = cs.filter((c) => !(c.description || (texteDeDernier(c.dm) && Array.isArray(c.item_photos) && c.item_photos.length)) && RE_UUID_BOITE.test(String(c.uuid || c.id))), lots = [];
   for (let i = 0; i < tous.length; i += 40) lots.push(tous.slice(i, i + 40));
   await Promise.all(lots.map((l) => completerLotConvs(uid, l)));
 }
@@ -66554,8 +66796,8 @@ async function completerLotConvs(uid, l) {
   for (const c of l) {
     const r = par.get(cle(c)); if (!r) continue;
     const ms = (Array.isArray(r.msgs) ? r.msgs : []).filter((m) => m && m.entity).sort((a, b) => (Number(b.created_at_ts) || 0) - (Number(a.created_at_ts) || 0));
-    const t = ms.map((m) => [m.entity.body, m.entity.title, m.entity.price_label].find((v) => typeof v === 'string' && v.trim())).find(Boolean) || r.it || '';
-    if (t) c.description = String(t).replace(/<[^>]{0,200}>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+    const t = ms.map((m) => texteDeDernier(dernierDeBoite({ data: m }, m.entity))).find(Boolean) || r.it || '';   // 31 déc. : une offre en dernier se dit par son montant (avant : le message d'avant l'offre passait pour le dernier)
+    if (t && !texteDeDernier(c.dm)) c.description = String(t).replace(/<[^>]{0,200}>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
     if (!(Array.isArray(c.item_photos) && c.item_photos.length) && Array.isArray(r.ph)) c.item_photos = r.ph;
   }
 }
@@ -79069,7 +79311,7 @@ ${[...new Set(reste)].join("\n")}`;
     // (11 déc., ebay-vendue-ailleurs-serveur) Un article vendu ailleurs, encore achetable sur eBay : `fait` 'pause' | 'fin' (VRM l'a
     // retiré, eBay l'a confirmé) ou '' (rien fait : son geste). Le N° et l'article ; jamais un identifiant d'annonce.
     ebayEncore: (d, T3) => {
-      const f = ["pause", "fin"].includes(str13(d.fait)) ? str13(d.fait) : "";
+      const f = ["pause", "fin", "pasSur", "pasLu"].includes(str13(d.fait)) ? str13(d.fait) : "";
       const site = PLATEFORME_COURTE[str13(d.venduSur).toLowerCase()] || "", n = num2(d.numero), a = nomCourt(d.titre);
       return { title: T3.ebayEncore(f), body: joindre(n, a, T3.ebayEncoreCorps(site, f)), ligne: joindre(n, a) };
     },

@@ -17,6 +17,7 @@ import { Actions } from './natif/Actions.jsx';
 import { LigneAlerte } from './natif/v3.jsx';   // (8 déc.) la ligne d'alerte des onglets v3
 import { Glyphe } from './natif/icones.jsx';
 import { SUFFIXES, TYPES_ECRAN, lusDeLignes, etatEcran } from './etatLecture.js';
+import { useHorsLigneEtat } from './horsLigneEtat.js';
 import { useVivant, estCache } from './ecransGardes.jsx';
 
 const GARDE_MS = 60e3;
@@ -151,6 +152,7 @@ function useEspaceFlottant(ref, actif) {
   }, [ref, actif]);
 }
 export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typeof fetch === 'function' ? fetch.bind(globalThis) : null) }) {
+  const horsLigne = useHorsLigneEtat();   // (31 déc., v19) hors ligne, aucune lecture n'est « en cours » : la ligne se tait (src/horsLigneRegle.js §4)
   const cleComptes = (Array.isArray(comptes) ? comptes : []).map((c) => c && c.uid).join(',');
   const comptesPasLus = comptes == null;   // les comptes pas encore lus : la dernière ligne de l'écran, rien de relu
   const cleVu = ecran + '|' + (comptesPasLus ? '*' : cleComptes);
@@ -195,7 +197,7 @@ export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typ
   // (24 déc., nouvel-utilisateur) Sur Argent, RIEN n'est encore lu (src/rienLu.js, PROUVÉ) : l'écran le dit déjà en grand, avec LE
   // geste (« Rien n'est encore lu · Brancher l'extension ») — « Ventes en cours de lecture » au-dessus le redisait.
   const rienLu = useRienLu(ecran === 'compta');
-  if (!etat || (ecran === 'compta' && rienLu === true && etat.cle === 'jamais')) return null;
+  if (horsLigne || !etat || (ecran === 'compta' && rienLu === true && etat.cle === 'jamais')) return null;
   // (8 déc., onglets v3 validés par Julien) UNE ligne cerclée : l'icône, la raison (« Pas relues depuis le 23 nov. ») et
   // « Pourquoi › » (src/natif/v3.jsx `LigneAlerte`). Le toucher déplie la phrase entière (les comptes nommés) et le geste
   // « Ouvrir Vinted » quand il y en a un — rien n'est perdu de l'ancienne carte, rien n'est écrit en plus.

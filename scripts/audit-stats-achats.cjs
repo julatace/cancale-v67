@@ -147,7 +147,7 @@ async function main() {
   dit(/annule: achatAnnule\(o\)/.test(bloc) && /coutAchatLu\(o\)/.test(bloc), 'B Achats publie la règle de « Dépensé » (annulé par `achatAnnule`, coût du registre par `coutAchatLu`, chiffres-alignes A8)');
   dit(/annule: !!lbcAnnulee\(o\)/.test(bloc) && /EBAY_ANNULE\.test/.test(bloc) && /owner, depuis, L/.test(bloc), 'B Leboncoin et eBay : leurs annulations ; la publication porte SON compte VRM et SA couverture');
   const ecran = lire('src/natif/ecrans/StatsAchats.jsx');
-  dit(/statsAchats\(P, \{ periode/.test(ecran) && /lirePubStatsAchats\(owner\)/.test(ecran), 'B l’écran lit LA règle sur LA publication (aucun calcul à lui)');
+  dit(/statsAchats\(P, \{ periode/.test(ecran) && /usePubStatsAchats\(owner\)/.test(ecran) && /lirePubStatsAchats\(owner\)/.test(lire('src/achats/usePubStatsAchats.js')), 'B l’écran lit LA règle sur LA publication (aucun calcul à lui)');
   const app = lire('src/App.jsx'), argent = lire('src/natif/ecrans/ArgentV4.jsx'), stats = lire('src/ecrans/Stats.jsx');
   const journee = lire('src/natif/ecrans/Aujourdhui.jsx'), section = lire('src/natif/ecrans/AchatsJournee.jsx'), place = lire('src/natif/ecrans/AchatsJourneePlace.jsx');
   const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');

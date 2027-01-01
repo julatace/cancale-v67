@@ -116,16 +116,22 @@ const ouvrir = async (b, vp, sombre) => {
   return { ctx, pg, errs };
 };
 
-// Ventes natif → En route : un groupe de « Mes envois » (ou aucun), puis la rangée de la vente (par SA transaction) ; la fiche.
+// (31 déc., v19-ventes — Julien : « En route, on a “38 argent reçu” : je vois pas du tout le rapport ») les étapes sont les puces de la tête d'« En route »
+// (src/ventes/TeteRoute.jsx) ; une vente PAYÉE est sous « Terminées » : sa piste s'ouvre dans sa fiche, la même lecture.
+// Ventes natif → En route : une étape (ou aucune), puis la rangée de la vente (par SA transaction) ; la fiche.
 const choisirGroupe = async (pg, g) => {
   // (9 déc., maquette v4 07) au téléphone, les étapes, la piste et les gestes de la fiche sont derrière son « ⋯ » : on l'ouvre (rien n'est relâché, la même lecture) ; le retour est le rond de la fiche.
   if (await pg.locator('[data-vn-v4-plus-feuille]').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); }
   const retour = pg.locator('.n-poussee .n-barre-retour:visible, [data-vn-v4-retour]:visible').first();
   if (await retour.count()) { await retour.click().catch(() => {}); await pg.waitForTimeout(500); }
-  const cur = await pg.evaluate(() => { const t = document.querySelector('[data-mes-envois-groupe][aria-pressed="true"]'); return t ? t.getAttribute('data-mes-envois-groupe') : 'tous'; });
+  const surTerminees = await pg.evaluate(() => !!document.querySelector('[data-vq-case="terminees"][aria-checked="true"]'));
+  if ((g === 'argent') !== surTerminees) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); await pg.locator(`[data-vq-case="${g === 'argent' ? 'terminees' : 'route'}"]`).first().click(); await pg.waitForTimeout(1200); }
+  if (g === 'argent') return;
+  if (g === 'retire') g = 'livre';   // (31 déc.) « Retiré » et « Livré » : une seule puce
+  const cur = await pg.evaluate(() => { const t = document.querySelector('[data-vco-etape][aria-pressed="true"]'); return t ? t.getAttribute('data-vco-etape') : 'tous'; });
   if (cur === g) return;
-  if (cur !== 'tous') { await pg.click(`[data-mes-envois-groupe="${cur}"]`); await pg.waitForTimeout(300); }
-  if (g !== 'tous') { await pg.click(`[data-mes-envois-groupe="${g}"]`); await pg.waitForTimeout(500); }
+  if (cur !== 'tous') { await pg.click(`[data-vco-etape="${cur}"]`); await pg.waitForTimeout(300); }
+  if (g !== 'tous') { await pg.click(`[data-vco-etape="${g}"]`); await pg.waitForTimeout(500); }
 };
 const ouvrirVente = async (pg, tx, groupe = 'tous') => {
   // (9 déc., maquette v4 07) au téléphone, les étapes, la piste et les gestes de la fiche sont derrière son « ⋯ » : on l'ouvre (rien n'est relâché, la même lecture) ; le retour est le rond de la fiche.
@@ -133,7 +139,7 @@ const ouvrirVente = async (pg, tx, groupe = 'tous') => {
   const retour = pg.locator('.n-poussee .n-barre-retour:visible, [data-vn-v4-retour]:visible').first();
   if (await retour.count()) { await retour.click().catch(() => {}); await pg.waitForTimeout(500); }
   await choisirGroupe(pg, groupe);
-  const l = pg.locator(`[data-vn-route="v:${tx}"]`).first();
+  const l = pg.locator(groupe === 'argent' ? `[data-toutes-id="${tx}"]:visible` : `[data-vn-route="v:${tx}"]`).first();
   await l.waitFor({ timeout: 10000 });
   await l.scrollIntoViewIfNeeded();
   await l.click();

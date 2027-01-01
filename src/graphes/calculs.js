@@ -202,16 +202,6 @@ export function rangs(A, cle, max = 8) {
   const tete = L.slice(0, max), reste = L.slice(max);
   return { L: tete, autres: reste.length ? { groupes: reste.length, n: reste.reduce((s, x) => s + x.n, 0), c: reste.reduce((s, x) => s + x.c, 0), lus: reste.reduce((s, x) => s + x.lus, 0) } : null, sans, n: A.length, fort: A.length - sans >= MIN_PHRASE && L.length && (L.length === 1 || L[0].n > L[1].n) ? L[0] : null };
 }
-// Les tailles en ordre de taille (36, 37, 37,5…) quand toutes se lisent comme des nombres, sinon XS → XXL, sinon par nombre de ventes.
-const LETTRES = ['XXXS', 'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
-export function ordreTailles(L) {
-  const num = (k) => { const m = /^(?:EU\s*)?(\d{1,3}(?:[.,]\d)?)$/i.exec(String(k).trim()); return m ? Number(m[1].replace(',', '.')) : null; };
-  if (L.every((x) => num(x.k) != null)) return L.slice().sort((x, y) => num(x.k) - num(y.k));
-  const let_ = (k) => LETTRES.indexOf(String(k).trim().toUpperCase());
-  if (L.every((x) => let_(x.k) >= 0)) return L.slice().sort((x, y) => let_(x.k) - let_(y.k));
-  return L;
-}
-
 // ── CE QUE PORTE CHAQUE VENTE, DEPUIS LE DÉBUT ──────────────────────────────
 // Le relevé de Ventes ne garde que l'année en cours et l'année d'avant. La marque, la taille, le pays et la date de mise en ligne se
 // lisent donc sur les lignes VENDU elles-mêmes, par IDENTITÉ : SA transaction → SON annonce (`extras.txn[tx].item` → `extras.items`),
@@ -225,7 +215,7 @@ export function articlesDuVendu(V, A, extras, miseEnLigne = () => null) {
     const tx = l.tx ? String(l.tx) : '', R = tx ? parId.get(l.plateforme + '|' + tx) || [] : [], lot = R.length > 1 || R.some((a) => a.lot);
     const t = l.plateforme === 'Vinted' && tx && X.txn ? X.txn[tx] || null : null, it = !lot && t && t.item && X.items ? X.items[t.item] || null : null, a = !lot && R.length === 1 ? R[0] : null;
     return { plateforme: l.plateforme, ts: Number(l.ts), eur: Number(l.eur), item: lot ? '' : (t && t.item ? String(t.item) : ''),
-      marque: String((it && it.brand) || (!lot && t && t.marque) || (a && a.marque) || '').trim(), taille: String((it && it.size) || (a && a.taille) || '').trim(),
+      marque: String((it && it.brand) || (!lot && t && t.marque) || (a && a.marque) || '').trim(), taille: String((it && it.size) || (!lot && t && t.taille) || (a && a.taille) || '').trim(), cat: lot ? '' : String((t && t.cat) || (it && it.cat) || ''),
       pays: t && t.cc ? String(t.cc) : (a && a.pays) || '', enLigne: it ? miseEnLigne(it, X.dates || null, X.items || null) : (a && a.enLigne) || null };   // (29 déc.) l'annonce reliée et pas datée (ou sa chaîne) : « pas su », jamais la date d'une autre source
   });
 }

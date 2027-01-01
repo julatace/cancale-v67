@@ -44,7 +44,7 @@ const COMPTES = [[A, 'boutique_alpha606']];
 //  Ce banc remplace l'en-tête ci-dessus pour SON sujet : la capture de Julien du 29 déc. (iPhone, sombre, Messages → Favoris) —
 //  des favoris de novembre, le même article répété rangée après rangée (N°175 quatre fois, dont « acheteuse_a » deux fois, le 19 et le
 //  20 nov.), la photo collée au bord de la carte, des rangées de ~105 px, la case au bout. Il mesure, sur ce qui est RENDU :
-//   A1 (téléphone) les favoris sont rangés PAR ARTICLE : un article = un cadre (`data-vmf-article`), ses personnes dedans ;
+//   A1 (téléphone, 31 déc.) une personne = une rangée, le dernier favori d'abord ;
 //   A2 une personne + un article = UNE rangée (acheteuse_a une seule fois sur N°175) ;
 //   A3 un favori de plus de 3 semaines est DIT (`data-vmf-ancien`) et « Tout cocher » ne le coche pas ; un récent, si ;
 //   A4 (téléphone) la photo de l'article est EN RETRAIT dans son cadre (≥ 8 px du bord), arrondie, 44 px ; rangée de personne ≤ 64 px ;
@@ -101,18 +101,16 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
 const attendreQue = async (pg, f, a, ms = 40000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { presenceFraiche(); const v = await pg.evaluate(f, a).catch(() => null); if (v) return v; await attendre(500); } return null; };
 
 
-const MESURER = (W) => {
+// (31 déc., favoris-iphone) Au téléphone : UNE PERSONNE = UNE RANGÉE (src/messages/FilFavoris.jsx) ; à l'ordinateur, le tableau.
+const RANGS = { tel: '.vfi [data-vfi-rangee]', ordi: '[data-vmf-section="nouveaux"] [data-vmf-rangee]' };
+const MESURER = (SEL) => {
   const R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, h: r.height, w: r.width }; };
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const rangs = [...document.querySelectorAll('[data-vmf-section="nouveaux"] [data-vmf-rangee]')].filter(vis);
+  const rangs = [...document.querySelectorAll(SEL)].filter(vis);
   const ids = rangs.map((x) => x.getAttribute('data-vmf-rangee'));
-  const arts = [...document.querySelectorAll('[data-vmf-section="nouveaux"] [data-vmf-article]')].filter(vis).map((a) => {
-    const ca = R(a), v = a.querySelector('.n-vignette'), rv = v ? R(v) : null, rad = v ? parseFloat(getComputedStyle(v).borderTopLeftRadius) || 0 : 0;
-    const pers = [...a.querySelectorAll('[data-vmf-rangee]')].map((p) => { const rp = R(p), c = p.querySelector('.vmf-case, .vmf-case-place'), ps = p.querySelector('.vmf-pseudo');
-      return { id: p.getAttribute('data-vmf-rangee'), h: Math.round(rp.h), caseG: c && ps ? R(c).r <= R(ps).l + 0.5 : null, dehors: [...p.querySelectorAll('*')].some((e) => vis(e) && R(e).r > ca.r + 0.5) }; });
-    return { id: a.getAttribute('data-vmf-article'), n: pers.length, retrait: rv ? Math.round(rv.l - ca.l) : null, vign: rv ? Math.round(rv.w) : null, rad, pers, coupe: ca.r > innerWidth + 0.5 };
-  });
-  return { ids, arts, anciens: [...document.querySelectorAll('[data-vmf-section="nouveaux"] [data-vmf-rangee] [data-vmf-ancien], [data-vmf-section="nouveaux"] [data-vmf-rangee][data-vmf-age="ancien"]')].length,
+  const pers = rangs.map((p) => { const v = p.querySelector('.n-vignette'), rv = v ? R(v) : null, rp = R(p), carte = p.closest('.vfi-carte'), ca = carte ? R(carte) : rp;
+    return { cle: p.getAttribute('data-vfi-rangee'), h: Math.round(rp.h), vign: rv ? Math.round(rv.w) : null, retrait: rv ? Math.round(rv.l - ca.l) : null, dehors: ca.r > innerWidth + 0.5 || [...p.querySelectorAll('*')].some((e) => vis(e) && !e.closest('.vrm-sr') && R(e).r > ca.r + 0.5) }; });
+  return { ids, pers, anciens: rangs.filter((x) => x.querySelector('[data-vmf-ancien]') || x.getAttribute('data-vmf-age') === 'ancien').length,
     deb: document.documentElement.scrollWidth - document.documentElement.clientWidth };
 };
 
@@ -125,7 +123,7 @@ const MESURER = (W) => {
   const nav = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles()}`, '--use-angle=swiftshader'] });
   console.log(`app ${DIST0}`);
   const ouvrir = async (ctx) => { const pg = await ctx.newPage(); if (process.env.DEBUG) pg.on('pageerror', (e) => console.log('   PAGEERROR', String(e).slice(0, 300))); await pg.goto('https://vrm.center/?tab=favoris', { waitUntil: 'domcontentloaded' }); return pg; };
-  const pret = (pg) => attendreQue(pg, () => { const r = document.querySelector('[data-vmf]'); return r && r.getAttribute('data-vmf-lecture') === 'non' && document.querySelector('[data-vmf-section="nouveaux"] [data-vmf-rangee]') ? true : null; });
+  const pret = (pg) => attendreQue(pg, () => { const r = document.querySelector('[data-vmf]'); return r && r.getAttribute('data-vmf-lecture') === 'non' && document.querySelector('[data-vmf-section="nouveaux"] [data-vmf-rangee], .vfi [data-vfi-rangee]') ? true : null; });
   try {
     const formes = [[true, true], [true, false], [false, false], [false, true]].filter(([m]) => !process.env.BANC_FORMES || process.env.BANC_FORMES === (m ? '390' : '1512'));
     for (const [mobile, sombre] of formes) {
@@ -135,22 +133,23 @@ const MESURER = (W) => {
       const ctx = await contexte(nav, { mobile, sombre }); const pg = await ouvrir(ctx);
       const p0 = await pret(pg); await attendre(1500);
       dit(!!p0, 'l\'écran Favoris s\'ouvre avec ses favoris', '');
-      const v = await pg.evaluate(MESURER).catch((e) => ({ err: String(e) }));
+      const v = await pg.evaluate(MESURER, mobile ? RANGS.tel : RANGS.ordi).catch((e) => ({ err: String(e) }));
       await photo(pg, `favoris-${nom}`);
       if (mobile) { await pg.evaluate(() => { const e = document.querySelector('[data-vmf-article="' + 93000175 + '"]') || document.querySelector('[data-vmf-rangee="o4"]'); if (e) e.scrollIntoView({ block: 'center' }); }).catch(() => {}); await attendre(500); await photo(pg, `favoris-${nom}-novembre`); }
       const hele = (v.ids || []).filter((id) => id === 'o4' || id === 'o6');
       dit(hele.length === 1, 'A2 « acheteuse_a » sur N°175 : UNE rangée (la plus récente)', JSON.stringify(v.ids));
       dit(v.anciens >= 4, 'A3 les favoris de plus de 3 semaines sont dits (« plus de 3 semaines »)', String(v.anciens));
       if (mobile) {
-        const a175 = (v.arts || []).find((a) => a.id === '93000175');
-        dit(a175 && a175.n === 3 && (v.arts || []).length === 6, 'A1 rangés par article : 6 cadres, N°175 porte ses 3 personnes', JSON.stringify((v.arts || []).map((a) => [a.id, a.n])));
-        dit((v.arts || []).length && v.arts.every((a) => a.retrait >= 8 && a.vign >= 40 && a.vign <= 48 && a.rad >= 6), 'A4 la photo est en retrait (≥ 8 px), 44 px, arrondie', JSON.stringify((v.arts || []).map((a) => [a.retrait, a.vign, a.rad])));
-        dit((v.arts || []).length && v.arts.every((a) => a.pers.every((p) => p.h <= 64 && p.caseG !== false && !p.dehors) && !a.coupe), 'A4 rangée de personne ≤ 64 px, case à gauche, rien hors du cadre', JSON.stringify((v.arts || []).map((a) => a.pers.map((p) => [p.id, p.h, p.caseG, p.dehors]))));
+        const cles = (v.pers || []).map((p) => p.cle);
+        dit(cles.length > 0 && new Set(cles).size === cles.length, 'A1 une personne = une rangée (son numéro de membre), jamais deux', JSON.stringify(cles));
+        dit((v.pers || []).length && v.pers.every((p) => p.retrait >= 8 && p.vign >= 40 && p.vign <= 60), 'A4 la photo est en retrait (≥ 8 px) et de la taille des rangées', JSON.stringify(v.pers.map((p) => [p.retrait, p.vign])));
+        dit((v.pers || []).length && v.pers.every((p) => p.h <= 110 && !p.dehors), 'A4 rangée ≤ 110 px, rien hors du cadre', JSON.stringify(v.pers.map((p) => [p.cle, p.h, p.dehors])));
       }
       // A3 bis : « Tout cocher » prend les récents, jamais un de plus de 3 semaines ni sans date.
+      if (mobile) { await pg.evaluate(() => { const b = document.querySelector('[data-vfi-choisir="non"]'); if (b) b.click(); }).catch(() => null); await attendre(500); }
       const ok3 = await pg.evaluate(() => { const b = document.querySelector('[data-vmf-tout-cocher="oui"]'); if (!b) return null; b.click(); return true; }).catch(() => null);
       await attendre(500);
-      const coches = await pg.evaluate(() => [...document.querySelectorAll('[data-vmf-section="nouveaux"] [data-vmf-coche="oui"]')].map((x) => x.getAttribute('data-vmf-rangee'))).catch(() => []);
+      const coches = await pg.evaluate((SEL) => [...document.querySelectorAll(SEL)].filter((x) => x.getAttribute('data-vmf-coche') === 'oui').map((x) => x.getAttribute('data-vmf-rangee')), mobile ? RANGS.tel : RANGS.ordi).catch(() => []);
       dit(ok3 && coches.length === 4 && coches.every((id) => /^r/.test(id)), 'A3 « Tout cocher » : les 4 récents, aucun de plus de 3 semaines ni sans date', JSON.stringify(coches));
       await photo(pg, `coches-${nom}`);
       dit(v.deb <= 0, 'A5 aucun débordement horizontal', v.deb);

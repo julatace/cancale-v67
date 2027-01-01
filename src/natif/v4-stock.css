@@ -166,3 +166,10 @@
   :root:root body .vrm-etag-editeur .vrm-etag-choix:not(.vrm-etag-defile) { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px !important; }
   :root:root body .vrm-etag-editeur .vrm-etag-choix:not(.vrm-etag-defile) .sb-touche { padding: 0 2px !important; font-size: 14px !important; }
 }
+
+/* (31 déc., revue) « Il te manque 88 places » : une ligne, toute la ligne ajoute un meuble. */
+.v4st-manque { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 12px 0; padding: 10px 16px; border: 1px solid var(--n-bord); border-radius: 14px; background: var(--n-carte); color: var(--n-encre); font: inherit; text-align: left; cursor: pointer; }
+.v4st-manque > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.v4st-manque b { font: 600 15px/20px var(--n-police, system-ui); }
+.v4st-manque small { font: 400 13px/17px var(--n-police, system-ui); color: var(--n-encre-2); }
+.v4st-manque i { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--n-encre); color: var(--n-carte); font: 600 18px/1 var(--n-police, system-ui); }

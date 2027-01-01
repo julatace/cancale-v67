@@ -35,6 +35,7 @@
 // (exécute la vraie route avec des e-mails INVENTÉS).
 // ─────────────────────────────────────────────────────────────────────────────
 import { lireAuthentification, relaisAppleAutorise } from './expediteur-authentifie.js';
+import { anneeProche } from './vestiaire-email.js';
 
 const str = (v) => String(v == null ? '' : v);
 
@@ -407,7 +408,7 @@ export function limiteEnvoi(texte, emailAt) {
   const base = Number.isFinite(at) ? partsParis(at) : null;
   if (!base) return '';
   const jours = '(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica|lunes|martes|miercoles|jueves|viernes|sabado|domingo)?,?\\s*';
-  const cible = new RegExp('(?:expedi|envoy|ship|send|post|versend|sped|envi|depos)[^.\\n]{0,80}?' + AVANT_LE + '\\s*' + jours + '(?:(\\d{1,2})(?:er|st|nd|rd|th)?\\.?\\s+([a-z]{3,10})\\.?(?:\\s+(\\d{4}))?|([a-z]{3,10})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?(?:\\s+(\\d{4}))?|(\\d{1,2})[./](\\d{1,2})(?:[./](\\d{2,4}))?|(\\d{4})-(\\d{2})-(\\d{2}))', 'i');
+  const cible = new RegExp('(?:expedi|envoy|ship|send|post|versend|sped|envi|depos)[^.\\n]{0,80}?' + AVANT_LE + '\\s*' + jours + '(?:(\\d{1,2})(?:er|st|nd|rd|th|o|º|°)?\\.?\\s+(?:de\\s+)?([a-z]{3,10})\\.?(?:\\s+(?:de\\s+)?(\\d{4}))?|([a-z]{3,10})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?(?:\\s+(\\d{4}))?|(\\d{1,2})[./](\\d{1,2})(?:[./](\\d{2,4}))?|(\\d{4})-(\\d{2})-(\\d{2}))', 'i');
   const m = cible.exec(t);
   if (!m) return '';
   let j, mo, a;
@@ -416,7 +417,7 @@ export function limiteEnvoi(texte, emailAt) {
   else if (m[7]) { j = +m[7]; mo = +m[8]; a = m[9] ? (m[9].length === 2 ? 2000 + +m[9] : +m[9]) : 0; }
   else { a = +m[10]; mo = +m[11]; j = +m[12]; }
   if (!mo || !j) return '';
-  if (!a) { a = base.a; if (mo < base.m) a += 1; }
+  if (!a) a = anneeProche(mo, j, base);   // (31 déc.) dans les deux sens : décembre relu en janvier
   if (!jourValide(a, mo, j)) return '';
   // Une limite plus de 60 jours avant ou après l'e-mail n'est pas une limite d'envoi.
   const ms = Date.UTC(a, mo - 1, j);
