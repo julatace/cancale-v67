@@ -194,7 +194,7 @@ const MESSAGE = "Le paiement n'est pas encore ouvert : VRM reste gratuit pour l'
     ouvrir('1'); const o = await jouer('abonnement', { qui: P, method: 'GET' }); ouvrir(undefined);
     dit(o.j.ouverture.etapes.caisse.etat === 'ok' && o.j.ouverture.ouvertClients === true, "  '1' ⇒ ✓ et « ouvert aux clients »", o.j.ouverture);
     const reg = lire('src/ecrans/Reglages.jsx');
-    dit(/caisseFermee \? \{ k: 'caisse', l: tr\('plateformes\.proprio\.caisse'\) \} : e\.offres/.test(reg) && /data-caisse-fermee/.test(reg), 'carte « Mon compte » : l’étape est la caisse, pas « Ouvrir l’offre Pro »');
+    dit(/caisseFermee \? \{ k: 'caisse', l: <>\{tr\('plateformes\.proprio\.caisse'\)\}[^\n]*tr\('op\.caisse\.geste'\)[^\n]* : e\.offres/.test(reg) && /data-caisse-fermee/.test(reg), 'carte « Mon compte » : l’étape est la caisse, pas « Ouvrir l’offre Pro »');
   });
 
   console.log('── I7 · l’app et l’extension publiée');

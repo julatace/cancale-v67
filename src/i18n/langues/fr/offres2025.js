@@ -75,7 +75,7 @@ export default {
   "op.cgv.gratuit": "l’offre Gratuit et ses quotas",
   "op.caisse.titre": "Ouverture de la caisse",
   "op.caisse.geste": "Écris à Claude : « ouvre les paiements ».",
-  "op.caisse.ou": "Ou toi-même : Vercel → le projet VRM → Settings → Environment Variables → ajoute {v} avec la valeur 1 (Production) → Save, puis Deployments → Redeploy. Pour refermer : supprime-la et redéploie.",
+  "op.caisse.ou": "Vercel → le projet VRM → Settings → Environment Variables → ajoute {v} avec la valeur 1 (Production) → Save, puis Deployments → Redeploy. Pour refermer : supprime-la et redéploie.",
   "op.prix.extension": "Prix Starter {p} € / mois",
   "forfait.titre": "Choisis ton {mot}",
   "forfait.mot": "offre",

@@ -6,7 +6,8 @@ rendait `paiementOuvert: true` : un visiteur pouvait payer. `ACCES_OFFERT` dit q
 
 **L'interrupteur** : `paiementsOuverts(env)` dans `api/_lib/ouverture-paiements.js`, vrai seulement si `VRM_PAIEMENTS_OUVERTS` vaut `1`
 (Vercel, Production, puis Redeploy). Absent ou autre ⇒ fermé. Refus : code `ferme`, « Le paiement n'est pas encore ouvert : VRM reste
-gratuit pour l'instant, rien n'a été prélevé. » (5 langues). Preuve : `scripts/audit-interrupteur-paiements.cjs [--prouve]`.
+gratuit pour l'instant, rien n'a été prélevé. » (5 langues). Preuves : `scripts/audit-interrupteur-paiements.cjs [--prouve]` (28 mutations) et, à l'écran,
+`scripts/bancs/caisse-fermee.cjs`. Un contrôle qui juge la caisse OUVERTE pose `VRM_PAIEMENTS_OUVERTS = '1'` dans son environnement.
 
 | fonction | visiteur / Gratuit | Starter Vinted | Starter eBay | Pro | Elite | où c'est tenu | caisse fermée |
 |---|---|---|---|---|---|---|---|
@@ -31,3 +32,9 @@ Réglages → Mon compte disent que c'est cet interrupteur, avec le geste.
 
 **Ouvrir** : voir `docs/ouvrir-aux-clients.md`, « 4z ». Une page de paiement Stripe ouverte AVANT la fermeture reste payable jusqu'à
 24 h : si elle est payée, le webhook range l'abonnement normalement.
+
+**Textes sans interrupteur** (parrainage, aide « Combien coûte VRM ? », description de /tarifs) : écrits pour être vrais dans les deux
+états (« dès l'ouverture », « premier mois payé »). Les e-mails n3 et n7 gardent leurs mots : ils ne partent que caisse ouverte.
+
+**À trancher par Julien** : un créateur partenaire perd son accès offert s'il n'amène aucun client PAYANT dans le mois — impossible
+tant que la caisse est fermée. Conseil : suspendre ce délai jusqu'à l'ouverture (rien n'est changé ici).

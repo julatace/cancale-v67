@@ -5332,7 +5332,7 @@ function MonAbonnement() {
       e.mentionsCompletes === null && { k: 'mentions-pas-su', l: tr('plateformes.proprio.mentionsPasSu') },
       prixAcorriger && { k: 'prix', l: tr('plateformes.proprio.prix') },
       // (1er janv. 2027) Caisse fermée par l'interrupteur : ce n'est pas l'offre Pro qui manque, c'est son mot.
-      caisseFermee ? { k: 'caisse', l: tr('plateformes.proprio.caisse') } : e.offres && e.offres.pro && !e.offres.pro.ouvert && { k: 'pro', l: tr('plateformes.proprio.pro') },
+      caisseFermee ? { k: 'caisse', l: <>{tr('plateformes.proprio.caisse')}{'. '}{tr('op.caisse.geste')}</> } : e.offres && e.offres.pro && !e.offres.pro.ouvert && { k: 'pro', l: tr('plateformes.proprio.pro') },
     ].filter(Boolean);
     return (<>
       <div data-abonnement="proprietaire" data-abonnement-etat="proprietaire">
