@@ -700,7 +700,7 @@
 .fl-ecran{position:relative;height:100%;overflow:hidden;border-radius:35px;background:var(--fond2);padding:12px 12px 0;contain:paint}
 .fl-statut{display:flex;justify-content:space-between;align-items:center;padding:2px 10px 0;height:22px;font-size:12px;font-weight:600;color:var(--encre)}
 .fl-statut i{width:22px;height:10px;border-radius:3px;box-shadow:0 0 0 1px var(--gris) inset;position:relative}
-.fl-titre-app{margin:44px 6px 10px;font-size:26px;font-weight:700;letter-spacing:-.03em;color:var(--encre)}
+.fl-titre-app{margin:60px 6px 10px;font-size:26px;font-weight:700;letter-spacing:-.03em;color:var(--encre)}
 .fl-liste{display:grid;gap:2px;border-radius:16px;overflow:hidden}
 .fl-rangee{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 10px;background:var(--carte2)}
 .fl-photo{flex:none;width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--filet)}

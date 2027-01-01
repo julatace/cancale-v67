@@ -26,7 +26,7 @@ const INSTANTS = ['2027-01-01T00:05:00+01:00', '2027-01-01T18:00:00+01:00', '202
   const pb = Object.fromEntries('ABCDEF'.split('').map((k) => [k, []]));
   const cts = (v) => Math.round(Number(String(v).replace(',', '.')) * 100);
   for (const q of INSTANTS) {
-    const now = Date.parse(q), { lignes } = faire(now, { origine: 'https://x' });
+    const now = Date.parse(q), { lignes, publications } = faire(now, { origine: 'https://x' });
     const de = (id) => (lignes.find((l) => l.id === id) || {}).data || null, dire = (k, ...x) => pb[k].push([q.slice(0, 16), ...x]);
     const ordres = (u, s) => ((de(`harvest_${u}_orders_${s}`) || {}).payload || {}).my_orders || [];
     const V = [], fiches = de('main').vinted_annonce_numeros || {};
@@ -60,6 +60,12 @@ const INSTANTS = ['2027-01-01T00:05:00+01:00', '2027-01-01T18:00:00+01:00', '202
     const parPhoto = {}; for (const { v } of V) if (v.photo) (parPhoto[v.photo.url] = parPhoto[v.photo.url] || new Set()).add(v.title);
     for (const u of ['111', '222']) for (const x of [...(((de(`harvest_${u}_listings`) || {}).payload || {}).items || []), ...ordres(u, 'purchased')]) if (x.photo) (parPhoto[x.photo.url] = parPhoto[x.photo.url] || new Set()).add(x.title);
     for (const [u, t] of Object.entries(parPhoto)) if (t.size !== 1) dire('F', u, [...t]);
+    // Ce que les écrans auraient déjà publié dit la même chose que les lignes : les achats au centime des reçus, les annonces au compte près.
+    const P = publications || {}, pa = P.vrm_achats_stats, pv = P.vrm_vues_favoris, cents = (t) => Math.round(Number(String(t).replace(',', '.')) * 100);
+    const recus = lignes.filter((l) => /^email_achat_/.test(l.id)).reduce((n, l) => n + cents(l.data.prix), 0);
+    if (!pa || pa.L.reduce((n, x) => n + x[3], 0) !== recus) dire('D', 'achats publiés ≠ reçus', pa && pa.L.reduce((n, x) => n + x[3], 0), recus);
+    const nEnLigne = lignes.filter((l) => /^harvest_\d+_listings$/.test(l.id)).reduce((n, l) => n + l.data.payload.items.length, 0) + (de('ebay_listings') ? de('ebay_listings').items.length : 0);
+    if (!pv || pv.nAnnonces !== nEnLigne) dire('D', 'en ligne publié ≠ annonces', pv && pv.nAnnonces, nEnLigne);
     for (const l of lignes) if (ligneDUnSiteFerme(l.id)) dire('F', 'site fermé', l.id);
   }
   dit(!pb.A.length, 'A les deux comptes lus en entier', pb.A); dit(!pb.B.length, 'B des ventes chaque jour, en hausse, jamais dans le futur', pb.B);

@@ -23,7 +23,7 @@ export function lectureEbayExemple(corps, now = Date.now()) {
     case 'messages': return { ok: true, messages: [], page: 1, totalPages: 1 };
     case 'offresrecues': return { ok: true, offres: [], page: 1, totalPages: 1 };
     case 'argent': return { ok: true, solde, versements, complet: true, depuis: iso(90), commandes: {}, horsVente: {} };
-    case 'parametres': return { ok: true, compte: { activees: true, paiement: [{ id: '1', nom: 'eBay' }], retour: [{ id: '2', nom: '14 jours' }], expedition: [{ id: '3', nom: 'Mondial Relay' }] } };
+    case 'parametres': return { ok: true, compte: { politiquesActivees: true, paiement: [{ id: '1', nom: 'eBay' }], retour: [{ id: '2', nom: '14 jours' }], expedition: [{ id: '3', nom: 'Mondial Relay' }] } };
     default: return null;
   }
 }

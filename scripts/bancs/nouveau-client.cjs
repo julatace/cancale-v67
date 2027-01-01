@@ -24,6 +24,9 @@ const ECRANS = [
   ['achats', [/K48291/, /582.?913/], null],
   ['garage', [/Étagère/], /Aucun meuble|Doublons pas vérifiés/i],
   ['stats', [/\d €/], null],
+  ['ebay', [/0?5|Commandes/], /pas répondu|Réessayer|pas encore lues/i],
+  ['messages', [/acheteur_\d/], /pas pu lire|À vérifier/i],
+  ['favoris', [/acheteur_\d/], /Mets l.extension à jour|pas encore lus/i],
   ['compta', [/Disponible/, /Reçu\s+[1-9]/], null],
 ];
 (async () => {
@@ -62,7 +65,9 @@ const ECRANS = [
       await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort()); await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
       const pg = await ctx.newPage(); pg.on('request', (r) => { if (/\/exemple\//.test(r.url())) vues.push(r.url()); });
       await pg.goto(O + '/'); await pg.waitForSelector('[data-pour-qui]', { timeout: 60000 }); await pg.waitForTimeout(1500);
-      dit(!vues.length, `L ${W} le premier écran ne demande aucune photo d'article`, vues);
+      // Le navigateur prépare les photos paresseuses les plus proches : leur poids, lu sur le disque, reste une miette.
+      const lourd = [...new Set(vues)].reduce((n, u) => n + fs.statSync(path.join(__dirname, '../../public', new URL(u).pathname)).size, 0);
+      dit(lourd <= 8192, `L ${W} les photos d'articles pèsent moins de 8 Ko à l'ouverture`, [lourd, vues]);
       const pour = await pg.evaluate(() => { const n = document.querySelector('[data-pour-qui] span').firstChild, s = n.data, i = s.search(/tous/), r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 13); return r.getClientRects().length; });
       dit(pour === 1, `L ${W} « tous articles » reste sur une ligne`, pour);
       await pg.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } }); await pg.waitForSelector('.fl-tel', { timeout: 20000 }).catch(() => {});

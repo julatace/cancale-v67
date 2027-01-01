@@ -12,6 +12,7 @@
 import { jeuExemple, ligneDUnSiteFerme, LIEU_EXEMPLE } from './exempleDonnees.js';
 import { photoDeLaPaire, descriptionDeLaPaire } from './exemplePhotos.js';
 import { UID_EXEMPLE } from './exempleIdentite.js';
+import { CLE_STATS_ACHATS, depuisPublication, ligneStatsAchat } from './achats/statsAchatsLigne.js';
 import { vuesFavorisEnLigne, CLE_VUES_FAVORIS } from './vuesFavoris.js';
 
 const U1 = '111', U2 = '222';
@@ -66,11 +67,12 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
   };
 
   const fiches = {}, ventes = { [U1]: [], [U2]: [] }, achats = { [U1]: [], [U2]: [] }, details = [], bordereaux = [], suivis = [], recus = [], declare = {};
-  let nAchat = 0;
+  let nAchat = 0; const pubAchats = [];   // la publication de l'écran Achats (sa forme : `ligneStatsAchat`)
   const acheter = (uid, { titre, marque, taille, prix, t, statut = FINAL, tus = 'completed', ph = null }) => {
     const n = nAchat++, tx = TX_ACHAT - n;
     achats[uid].push({ transaction_id: tx, conversation_id: 84999 - n, title: titre, brand_title: marque, size_title: String(taille), price: { amount: prix.toFixed(2), currency_code: 'EUR' }, status: statut, transaction_user_status: tus, date: iso(t), photo: ph });
     const c = Math.round(prix * 100), p = paye(prix);
+    pubAchats.push(ligneStatsAchat({ t, site: 'vinted', compte: LOGIN[uid], eur: p / 100, marque, marqueLue: true, etat: statut === FINAL ? 'a' : statut === RELAIS_ST ? 'p' : 'r' }));
     recus.push({ id: `email_achat_${tx}`, data: { transaction: String(tx), type: 'vinted', subject: `Ton reçu pour la commande « ${titre} »`, article: titre, prix: virgule(p), account: LOGIN[uid], uid, receivedAt: iso(Math.min(now, t + 120000)), expediteur: 'authentifie',
       texte: `Montant payé ${eur(p)}\nArticle ${eur(c)}\nFrais de port ${eur(PORT)}\nFrais Vinted ${eur(frais(c))}\nMode de paiement : Porte-monnaie\nN° de transaction ${tx}` } });
     return tx;
@@ -173,5 +175,6 @@ export function jeuExempleComplet(now = Date.now(), options = {}) {
   // « En ligne » de chaque site, par LA règle de l'écran Annonces.
   const annonces = [...enLigne.map((x) => ({ site: 'vinted', id: String(x.id), etat: 'enligne', vues: x.view_count, favoris: x.favourite_count })), ...surEbay.map((x, i) => ({ site: 'ebay', id: String(910000001 + i), etat: 'enligne', vues: null, favoris: 3 + i }))];
   const publications = { [CLE_VUES_FAVORIS]: { ...vuesFavorisEnLigne(annonces.map((a) => ({ annonces: [a] })), null, { maintenant: now }), owner: UID_EXEMPLE, at: now } };
+  publications[CLE_STATS_ACHATS] = { v: 1, owner: UID_EXEMPLE, depuis: depuisPublication(now), L: pubAchats.filter(Boolean).sort((a, b) => b[0] - a[0]), at: now };
   return { publications, lignes: [...neuves, ...base.lignes.filter((l) => !refaites.has(l.id))], comptes: base.comptes };
 }
