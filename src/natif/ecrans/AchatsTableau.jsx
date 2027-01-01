@@ -16,6 +16,7 @@
 // etape, statut, limite 'AAAA-MM-JJ', manque, point { cle, nom, adresse, pointId, horaires, consigne, conflit }, groupe, champs }]
 // · undefined · null ; filtres ; menusPlus ; actions ; onAction ; compte ; majLe ; onRafraichir ; onOuvrir(l) ; onCode(l) ; haut ;
 // pied ; Icon ; peutRelier/onRelier ; lotDe/libelleDiviser/onDiviser ; suiviLotDe/onSuiviLot (17 déc., le suivi d'un lot acheté).
+import { nomSecable } from '../../nomSecable.jsx';
 import React from 'react';
 import { pastilleSouk } from '../../achats/pastilleSouk.js';
 import { tr, localeCourante } from '../../i18n/index.js';
@@ -204,7 +205,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
         <span className="ak-ct-texte">
           <button type="button" className="n-ct-ouvrir ak-ct-titre ak-ct-ouvrir" onClick={() => x.ouvrir(l)} aria-pressed={x.selection ? (x.coche ? 'true' : 'false') : undefined}>{l.titre || tr('tableau.sansTitre')}</button>
           {/* (18 déc., rangees-articles) au téléphone aussi : « 32 € · 👤 compte · le reste » (le compte : plusieurs comptes seulement) */}
-          <span className="ak-ct-sous" data-tt-meta="">{l.prixArticle ? <b className="n-tt-article-prix" data-tt-prix-article="">{l.prixArticle}</b> : null}{x.plusieursComptes && l.compteArticle ? <span className="n-tt-article-qui" data-tt-compte-article={l.compteArticle}><IconeCompte/><span className="n-tt-article-qui-nom">{l.compteArticle}</span></span> : null}{l.sous ? <span className="n-tt-article-reste">{l.sous}</span> : null}</span>
+          <span className="ak-ct-sous" data-tt-meta="">{l.prixArticle ? <b className="n-tt-article-prix" data-tt-prix-article="">{l.prixArticle}</b> : null}{x.plusieursComptes && l.compteArticle ? <span className="n-tt-article-qui" data-tt-compte-article={l.compteArticle}><IconeCompte/><span className="n-tt-article-qui-nom">{nomSecable(l.compteArticle)}</span></span> : null}{l.sous ? <span className="n-tt-article-reste">{l.sous}</span> : null}</span>
         </span>
         {x.selection ? <span className="n-tt-rond" data-coche={x.coche ? '1' : undefined} aria-hidden="true"/> : <BoutonIcone libelle={tr('ak.suivi.titre')} icone={ic('truck')} onClick={(e) => { if (e) e.stopPropagation(); onSuivi(l); }} attrs={{ 'data-ak-geste': 'suivi' }}/>}
       </span>

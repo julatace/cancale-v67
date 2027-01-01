@@ -1,7 +1,7 @@
 // ── eBAY COMPLET 3 : DE LA LECTURE AUX GESTES (15 nov., 2e tour) ─────────────────
 // Julien : « tu peux encore faire mieux pour eBay ». Ce module ajoute :
 //   · `diagnostic` (LECTURE) : pour chaque annonce qui ne se voit pas, les raisons MESURÉES —
-//     caractéristiques manquantes (Compliance), peu de photos (GetItem), prix au-dessus des
+//     caractéristiques manquantes (Taxonomy, `ebay-caracteristiques.js`), peu de photos (GetItem), prix au-dessus des
 //     annonces actives COMPARABLES (Browse API publique, jeton d'application : même produit par
 //     son ePID, sinon mêmes caractéristiques Marque + Modèle + Pointure dans la même catégorie,
 //     même état). C'est un CONSTAT sur une annonce existante, jamais un « prix conseillé » à la
@@ -10,7 +10,7 @@
 //     par eBay pour CETTE annonce (relue chez eBay juste avant), jamais une caractéristique déjà
 //     remplie écrasée ; toutes les autres caractéristiques renvoyées telles quelles ; RELU après ;
 //   · `lierproduit` (ÉCRITURE) : relie l'annonce au produit du catalogue eBay (ePID) que eBay
-//     PROPOSE pour elle (Compliance PRODUCT_ADOPTION, relu) — sans photo ni texte du catalogue ;
+//     PROPOSAIT (Compliance, arrêtée le 30 mars 2026) : refuse depuis, rien n'est deviné ;
 //   · `ajouterphotos` (ÉCRITURE) : ajoute des photos (adresses https de SA fiche) ; le nombre de
 //     photos vu dans l'aperçu doit être celui d'eBay au moment d'écrire ; RELU après.
 //   · `photosannonce` (ÉCRITURE, 4 déc., lot ebay-complet F2) : les photos d'une annonce EN LIGNE
@@ -22,12 +22,13 @@
 // écrit si l'annonce a changé depuis l'aperçu), relu APRÈS (« fait » seulement si eBay le
 // montre), journalisée par la route (« Ce que VRM a fait »). Rien de payant : une révision
 // d'annonce est gratuite sur eBay ; aucune étiquette, aucune livraison touchée (§2.8).
-// ⚠️ NON MESURÉ : GetItem/ReviseItem (Trading), getListingViolations (`listing_id`), Browse
+// ⚠️ NON MESURÉ : GetItem/ReviseItem (Trading), get_item_aspects_for_category (Taxonomy), Browse
 // `item_summary/search` (`epid`, `aspect_filter`) : formes de la documentation officielle :
 // developer.ebay.com/devzone/xml/docs/reference/ebay/ReviseItem.html, …/GetItem.html,
-// developer.ebay.com/api-docs/sell/compliance/resources/listing_violation/methods/getListingViolations,
+// developer.ebay.com/api-docs/commerce/taxonomy/resources/category_tree/methods/getItemAspectsForCategory,
 // developer.ebay.com/api-docs/buy/browse/resources/item_summary/methods/search.
 import { fetchAvecDelai } from './fetch-delai.js';
+import { creerAspects, manquesAnnonce } from './ebay-caracteristiques.js';
 import { URL_PHOTO_EBAY } from '../../src/photosEbayAjout.js';
 import { ordreSeulChange } from '../../src/ebay/ordrePhotos.js';
 
@@ -82,24 +83,7 @@ export function annonceLue(root) {
 // Les caractéristiques (valeurs) en XML, TOUTES : ReviseItem remplace l'ensemble fourni.
 export const xmlSpecs = (specs) => '<ItemSpecifics>' + Object.entries(specs).map(([n, vs]) => `<NameValueList><Name>${xml(n)}</Name>${liste(vs).map((v) => `<Value>${xml(v)}</Value>`).join('')}</NameValueList>`).join('') + '</ItemSpecifics>';
 
-// ── Ce que eBay propose pour UNE annonce (Compliance relue) : caractéristiques et ePID.
-export function propositions(violations, itemId) {
-  const out = { manque: [], suggestions: {}, epid: '' };
-  for (const l of liste(violations && violations.listingViolations)) {
-    if (String((l && l.listingId) || '') !== String(itemId)) continue;
-    for (const v of liste(l.violations)) {
-      for (const x of liste(v && v.violationData)) { const n = String((x && (x.value || x.name)) || '').trim(); if (n && !/^MISSING/i.test(n)) out.manque.push(n); }
-      const rec = (v && v.correctiveRecommendations) || {};
-      for (const a of liste(rec.aspectRecommendations)) { const n = String((a && a.localizedAspectName) || '').trim(); if (n) out.suggestions[n] = liste(a.suggestedValues).map((s) => String(s).trim()).filter(Boolean); }
-      const e = String((rec.productRecommendation && rec.productRecommendation.epid) || '').trim();
-      if (/^\d{1,20}$/.test(e)) out.epid = e;
-    }
-  }
-  for (const n of Object.keys(out.suggestions)) if (!out.manque.includes(n)) out.manque.push(n);
-  out.manque = [...new Set(out.manque)];
-  return out;
-}
-// « Évidente » : une caractéristique pour laquelle eBay ne propose QU'UNE valeur.
+// « Évidente » : une caractéristique manquante dont UNE SEULE valeur de la liste d'eBay est écrite dans le titre.
 export const evidentes = (p) => Object.fromEntries(Object.entries((p && p.suggestions) || {}).filter(([, vs]) => vs.length === 1).map(([n, vs]) => [n, vs[0]]));
 
 // ── Les comparables (Browse) : prix en euros des annonces actives à prix fixe, hors la sienne.
@@ -145,11 +129,9 @@ export function creerGestesEbay({ accessToken, tradingCall, lireXml, jetonApplic
     if (!r || !r.ok) return null;
     return annonceLue(lireXml(r.xml, 'GetItem'));
   };
-  const lireViolations = async (token, itemId, type) => {
-    const r = await json(`${apiOrigin}/sell/compliance/v1/listing_violation?compliance_type=${type}&listing_id=${itemId}&limit=50`, token);
-    if (r.status === 204) return {};
-    return r.ok ? r.data : null;
-  };
+  // (1er janv. 2027) Ce qui manque : Taxonomy comparée à l'annonce (api/_lib/ebay-caracteristiques.js) — la Compliance API est arrêtée.
+  const aspectsDe = creerAspects({ json, apiOrigin, marketplace });
+  const manquesDe = async (token, ann) => manquesAnnonce(ann, await aspectsDe(token, ann.categorie));
   const revise = async (token, inner) => {
     const r = await tradingCall(token, 'ReviseItem', `<Item>${inner}</Item>`);
     if (!r || r.status === 0 || !r.ack) return { incertain: true };
@@ -168,8 +150,7 @@ export function creerGestesEbay({ accessToken, tradingCall, lireXml, jetonApplic
     for (const id of ids) {
       const ann = await getItem(a.token, id);
       if (!ann) { out.push({ itemId: id, ko: 'annonce' }); continue; }
-      const [va, vp] = await Promise.all([lireViolations(a.token, id, 'ASPECTS_ADOPTION'), lireViolations(a.token, id, 'PRODUCT_ADOPTION')]);
-      const p = va == null && vp == null ? null : propositions({ listingViolations: [...liste(va && va.listingViolations), ...liste(vp && vp.listingViolations)] }, id);
+      const p = await manquesDe(a.token, ann);
       // (9 déc., ebay-photos-sante) La santé d'une annonce ne compare JAMAIS aux annonces des autres : `sansComparables`.
       let comp = null; const q = b.sansComparables === true ? null : requeteComparables(ann, mk());
       if (q && app) { const r = await json(apiOrigin + q.url, app); comp = r.ok ? { ...prixComparables(r.data, id, ann.devise || 'EUR'), base: q.base } : null; }
@@ -185,19 +166,18 @@ export function creerGestesEbay({ accessToken, tradingCall, lireXml, jetonApplic
     const voulu = b.aspects && typeof b.aspects === 'object' ? Object.entries(b.aspects).filter(([n, v]) => typeof n === 'string' && n.trim() && typeof v === 'string' && v.trim()).slice(0, 15) : [];
     if (!ID.test(itemId) || !voulu.length) return echec('Annonce ou caractéristiques invalides.');
     const a = await jeton(ctx); if (a.ko) return a.ko;
-    const v = await lireViolations(a.token, itemId, 'ASPECTS_ADOPTION');
-    if (v == null) return echec("eBay n'a pas rendu ce qui manque à cette annonce — rien n'a été envoyé.", 503, 'pas-su');
-    const p = propositions(v, itemId);
-    for (const [n, val] of voulu) {
-      const vs = p.suggestions[n];
-      if (!vs || !vs.some((x) => norm(x) === norm(val))) return echec(`« ${val} » n'est pas une valeur proposée par eBay pour ${n} sur cette annonce — rien n'a été envoyé.`, 409, 'hors-proposition');
-    }
     const avant = await getItem(a.token, itemId);
     if (!avant) return echec("eBay n'a pas rendu l'annonce — rien n'a été envoyé.", 503, 'pas-su');
     if (avant.statut && avant.statut !== 'Active') return echec("Cette annonce n'est plus en ligne — rien n'a été envoyé.", 409, 'pas-en-ligne');
     if (avant.variantes) return echec('Annonce à variantes : à compléter sur eBay.', 409, 'variantes');
     const deja = voulu.filter(([n]) => avant.specs[n] && avant.specs[n].length);
     if (deja.length) return echec(`${deja.map(([n]) => n).join(', ')} est déjà rempli sur eBay — VRM n'écrase rien. Actualise.`, 409, 'deja-rempli');
+    const p = await manquesDe(a.token, avant);
+    if (p == null) return echec("eBay n'a pas rendu ce qui manque à cette annonce — rien n'a été envoyé.", 503, 'pas-su');
+    for (const [n, val] of voulu) {
+      const vs = p.suggestions[n];
+      if (!vs || !vs.some((x) => norm(x) === norm(val))) return echec(`« ${val} » n'est pas une valeur proposée par eBay pour ${n} sur cette annonce — rien n'a été envoyé.`, 409, 'hors-proposition');
+    }
     const specs = { ...avant.specs };
     for (const [n, val] of voulu) specs[n] = [p.suggestions[n].find((x) => norm(x) === norm(val))];
     const w = await revise(a.token, `<ItemID>${itemId}</ItemID>${xmlSpecs(specs)}`);
@@ -214,21 +194,9 @@ export function creerGestesEbay({ accessToken, tradingCall, lireXml, jetonApplic
     if (b.confirme !== true) return echec("Confirme le lien avec le produit eBay : rien n'a été envoyé.", 400, 'confirmation');
     const itemId = String(b.itemId || ''), epid = String(b.epid || '');
     if (!ID.test(itemId) || !/^\d{1,20}$/.test(epid)) return echec('Annonce ou produit invalide.');
-    const a = await jeton(ctx); if (a.ko) return a.ko;
-    const v = await lireViolations(a.token, itemId, 'PRODUCT_ADOPTION');
-    if (v == null) return echec("eBay n'a pas rendu sa proposition de produit — rien n'a été envoyé.", 503, 'pas-su');
-    const p = propositions(v, itemId);
-    if (p.epid !== epid) return echec("eBay ne propose plus ce produit pour cette annonce — rien n'a été envoyé. Actualise.", 409, 'hors-proposition');
-    const avant = await getItem(a.token, itemId);
-    if (!avant) return echec("eBay n'a pas rendu l'annonce — rien n'a été envoyé.", 503, 'pas-su');
-    if (avant.epid) return echec('Cette annonce est déjà reliée à un produit eBay.', 409, 'deja-relie');
-    // Sans les photos ni la description du catalogue : l'annonce garde SES photos, SON texte.
-    const w = await revise(a.token, `<ItemID>${itemId}</ItemID><ProductListingDetails><ProductReferenceID>${epid}</ProductReferenceID><IncludeStockPhotoURL>false</IncludeStockPhotoURL><UseStockPhotoURLAsGallery>false</UseStockPhotoURLAsGallery><IncludeeBayProductDetails>false</IncludeeBayProductDetails></ProductListingDetails>`);
-    if (!w.ok) return issueEcriture(w, "l'annonce a été reliée");
-    const apres = await getItem(a.token, itemId);
-    if (!apres || apres.epid !== epid) return { status: 200, body: { ok: false, reason: 'pas-relu', error: "eBay a accepté, mais l'annonce relue ne porte pas ce produit — regarde-la sur eBay." } };
-    if (apres.photos.length < avant.photos.length) return { status: 200, body: { ok: false, reason: 'photos-changees', error: "L'annonce relue a perdu des photos — regarde-la sur eBay." } };
-    return { status: 200, body: { ok: true, itemId, epid, relu: true } };
+    // (1er janv. 2027) eBay ne propose plus de produit par une API ouverte (la Compliance API, PRODUCT_ADOPTION, est arrêtée depuis le
+    // 30 mars 2026) : VRM n'en devine aucun (§5), donc n'en relie aucun. Aucun appel. L'écran ne montre le geste que si `epid` est lu.
+    return echec("eBay ne propose plus ce produit pour cette annonce — rien n'a été envoyé. Actualise.", 409, 'hors-proposition');
   }
 
   // ── ÉCRITURE : ajouter des photos (adresses https de sa fiche), le nombre vu à l'aperçu exigé.

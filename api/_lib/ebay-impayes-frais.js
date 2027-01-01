@@ -225,7 +225,7 @@ export function creerImpayesFraisEbay({ accessToken, apiOrigin = 'https://api.eb
     const debut = Date.UTC(an, m - 1, 1) - JOUR, fin = Math.min(Date.UTC(an, m, 1) + JOUR, maintenant());
     if (fin <= debut) return { status: 200, body: { ok: true, mois, lignes: [], complet: true } };
     const plage = `[${new Date(debut).toISOString()}..${new Date(fin).toISOString()}]`;
-    let url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionDate:' + plage)}&limit=200`;
+    let url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionDate:' + plage)}&limit=1000`;
     const tout = [];
     for (let page = 0; page < 10 && url; page++) {
       const r = await json(url, a.token, { signer: true });

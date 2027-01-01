@@ -175,9 +175,9 @@ export function clientEbay({ fetcher = (...a) => fetchAvecDelai(...a), token, ma
     const r = await taxo(`category_tree/${id}/get_item_aspects_for_category?category_id=${encodeURIComponent(String(categorie))}`);
     return r.ok ? r.data : null;
   }
-  // UNE photo envoyée chez eBay (UploadSiteHostedPictures) : { ok, url } — la copie marquée (api/_lib/ebay-copie-marquee.js).
+  // UNE photo envoyée chez eBay (Media API `createImageFromFile`) : { ok, url } — la copie marquée (api/_lib/ebay-copie-marquee.js).
   async function televerser(octets) {
-    const r = await televerserPhotoEbay({ image: Buffer.from(octets).toString('base64') }, { jeton: async () => ({ ok: true, token }), siteId: marche.siteId, api: origine, fetchImpl: fetcher });
+    const r = await televerserPhotoEbay({ image: Buffer.from(octets).toString('base64') }, { jeton: async () => ({ ok: true, token }), fetchImpl: fetcher });
     return r && r.body && r.body.ok ? { ok: true, url: r.body.url } : { ok: false };
   }
   return { trading, nego, politiquesExpedition, suggestions, etats, aspects, televerser };

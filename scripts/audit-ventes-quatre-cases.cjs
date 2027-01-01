@@ -100,7 +100,7 @@ async function main() {
   {
     const VT = sans(lire('src/ecrans/VentesToutes.jsx')), VN = sans(lire('src/natif/ecrans/Ventes.jsx')), AP = sans(lire('src/App.jsx')), CO = sans(lire('src/ecrans/Comptabilite.jsx'));
     dit(/const dansCase = \(l\) => !caseL \|\| caseVente\(l\) === caseL;/.test(VT) && /caseL \? lignesF\.filter\(dansCase\) : lignesF/.test(VT), 'B1 la liste d’une case = les ventes que `caseVente` y range (une règle)');
-    dit(/const Q = React\.useMemo\(\(\) => quatreCases\(lignesF\)/.test(VT) && /cours: enCours \? null : Q\.n\.cours, terminees: enCours \? null : Q\.n\.terminees, retours: enCours \? null : Q\.n\.retours/.test(VT) && /nToutesSC = enCours \? null : Q\.total/.test(VT), 'B2 la liste publie les quatre nombres de LA règle (lecture en cours ⇒ pas su), « Toutes » = leur somme');
+    dit(/const Q = React\.useMemo\(\(\) => quatreCases\(lignesF\)/.test(VT) && /cours: enCours \? null : Q\.n\.cours, terminees: enCours \? null : Q\.n\.terminees, retours: enCours \? null : nRetoursSC/.test(VT) && /nToutesSC = enCours \? null : Q\.total/.test(VT), 'B2 la liste publie les quatre nombres de LA règle (lecture en cours ⇒ pas su), « Toutes » = leur somme');
     // (11 déc., ventes-vide) Les cases lisent `nbV` (le nombre complet, sinon — un site en lecture — le provisoire dit « au moins ») et
     // `plancherV` (« au moins 0 » ne se dit jamais) ; « autres » vient de la liste complète, sinon du provisoire (`autresPub`).
     dit(/CASES_V = \[\['envoyer', 'envoyer', tr\('vq\.expedier'\), plancherV\(nExpedierV\)\], \['route', 'envoyes'/.test(VN) && /\['litiges', 'litiges', tr\('vq\.litiges'\), plancherV\(nbV\('litiges'\)\)\]/.test(VN) && /\['retours', 'retours', tr\('vq\.retours'\), plancherV\(nbV\('retours'\)\)\]/.test(VN) && /const nbV = \(k\) => \(NL\[k\] != null \? NL\[k\] : provV \? provV\[k\] : null\)/.test(VN) && /CASES_V\.map/.test(VN), 'B3 Ventes dessine les quatre cases (téléphone et ordinateur)');
@@ -112,6 +112,14 @@ async function main() {
     dit(/useState\(\(\)=>\(reprise0&&reprise0\.colis\)\|\|ongletVentesDepart\(\)\)/.test(AP) && /ecrireCaseVentes\(caseDOnglet\(v\)\)/.test(AP) && !/ongletVentesDepart\(\)[^;]*nEnv/.test(AP), 'B6 la case de départ = SON choix ou « En cours » ; aucun nombre ne la choisit');
     // (24 déc., litiges-sites) le bloc des retours est précédé des litiges du site (côté vente), mêmes gestes.
     dit(/route: routeNatif\(\)[,}]/.test(CO) && /retoursBloc=\{(?:retoursN|<>\{!baseKO \? blocLitigesSites\('vente', [^}]*, ongletColis === 'litiges' \? 'litiges' : 'retours'\) : null\}\{ongletColis === 'litiges' \? null : retoursN\}<\/>)\}/.test(CO), 'B7 En cours reçoit les ventes en route ; Retours et litiges reçoit le bloc des retours (mêmes gestes)');
+    // (1er janv. 2027) « Retours 0 » au-dessus de deux retours eBay : le chiffre et les cartes lisent la même liste, par n° de commande.
+    dit(/nRetoursSC = nombreRetours\(Q\.retours, suivisVus, gardeFiltre\(sitesP, comptesP, tousComptesT\)\)/.test(VT) && /usePublierRetoursSuivis\(only === 'bordereaux' \? retoursSuivisDe\(retoursSuivis, retoursEbayLus\) : null\)/.test(CO), 'B11 la case « Retours » compte les retours que les cartes suivent');
+    { const RS = await imp('src/ventes/retoursSuivisSites.js'), e = (id) => ({ plateforme: 'ebay', cle: 'ebay:r' + id, orderId: id }), v = (id) => ({ site: 'ebay', id, cle: 'ebay:' + id });
+      const lu = RS.retoursSuivisDe({ etat: 'lu', lignes: [e('12-1'), e('12-2'), { plateforme: 'vinted', cle: '9', tx: '9' }], remises: [] }, []);
+      dit(lu.su && lu.rangs.length === 2 && RS.nombreRetours([], lu) === 2 && RS.nombreRetours([v('12-1'), v('12-9')], lu) === 3, 'B12 deux retours suivis ⇒ 2 ; une vente déjà montrée par sa carte ne compte pas deux fois');
+      const pas = [RS.retoursSuivisDe({ etat: 'lu', lignes: [], remises: [] }, null), RS.retoursSuivisDe({ etat: 'lu', lignes: [], remises: [] }, undefined), RS.retoursSuivisDe({ etat: 'passu', lignes: [], remises: [] }, [])];
+      dit(pas.every((x) => RS.nombreRetours([], x) === null) && RS.nombreRetours([v('1')], pas[0]) === 1 && RS.nombreRetours([], { su: true, rangs: [] }) === 0 && RS.nombreRetours([], undefined) === 0, 'B13 retours pas lus ou pas sus ⇒ « — », jamais 0 ; lus et vides ⇒ 0');
+      dit(Q.caseVente({ cle: 'ebay:1', etat: 'Livrée', retourSuivi: true }) === 'retours', 'B14 la commande dont le retour est lu est dans Retours, et là seulement'); }
     const argent = ['src/registres.js', 'api/_lib/urssaf-regle.js', 'api/_lib/ventes-regle.js'].map(lire).join('\n');
     dit(!/quatreCases|caseVente/.test(argent), 'B8 l’argent (vendu, reçu, URSSAF) ne lit PAS ces cases : sa règle des annulées reste la sienne');
     { const mem = { vrm_ventes_case: 'retours' }; global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: () => {} };
@@ -124,6 +132,9 @@ async function main() {
 
 function prouver() {
   const MUT = [
+    ['src/ventes/retoursSuivisSites.js', 'return n || suivis.su ? n : null;', 'return n;'],
+    ['src/ventes/retoursSuivisSites.js', '!couvertes.has(l.site + \':\' + l.id)', 'true'],
+    ['src/ventes/quatreCases.js', 'if (l.retourSuivi === true)', 'if (false)'],
     ['src/ventes/quatreCases.js', "  if (cat === 'litige') return { c: /litige|suspend|disput|controvers|streit/i.test(String(l.etat || '')) ? 'litiges' : 'retours', aVerifier: false };\n", ''],
     ['src/ventes/quatreCases.js', "a.sorte === 'retour' || MOTIFS_RETOUR.includes(a.motif) ? 'retours' : 'annulees'", "'annulees'"],
     ['src/ventes/quatreCases.js', "a.motif === MOTIF_SUSPENDUE || a.motif === 'litige' ? 'litiges' :", "a.motif === 'litige' ? 'litiges' :"],

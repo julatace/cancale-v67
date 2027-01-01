@@ -122,6 +122,7 @@ function fauxGoTrue({ maintenant = () => Date.now(), retardMs = 0, comptes = { '
       if (/\/auth\/v1\/(token\?|otp$|verify$)/.test(String(url))) {
         let c = {}; try { c = JSON.parse(opts.body || '{}'); } catch (_) {}
         j.corps.push(String(url) + ' ' + String(opts.body || ''));
+        if (retardMs && /\/(otp|verify)$/.test(String(url))) await new Promise((ok) => setTimeout(ok, retardMs));   // comme /token
         const r = /\/otp$/.test(String(url)) ? await otp(c) : /\/verify$/.test(String(url)) ? await verify(c) : await token(String(url), c);
         return repondre(r.status, r.body);
       }

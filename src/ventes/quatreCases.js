@@ -27,6 +27,7 @@ export const MOTIF_SUSPENDUE = 'suspendue';
 // Rend { c: la case, aVerifier: le mot dit « annulée » sans la preuve }.
 export function caseDeVente(l) {
   if (!l) return null;
+  if (l.retourSuivi === true) return { c: 'retours', aVerifier: false };   // (1er janv. 2027) un retour lu chez le site pour CETTE commande (src/ventes/retoursSuivisSites.js)
   const a = l.annul || null;
   // (15 déc., ventes-iphone — capture de Julien : « Suspendue » sous « Annulées ») Une transaction SUSPENDUE n'est pas annulée : Vinted
   // la suspend le temps d'un signalement (430 « Transaction suspendue - en attente », src/litiges.js : un litige, « attends sa

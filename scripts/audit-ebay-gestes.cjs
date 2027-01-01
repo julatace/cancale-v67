@@ -39,7 +39,7 @@ const remettre = () => {
     ebay_tokens: { refresh_token: 'RT', saved_at: MAINTENANT - 10 * JOUR, refresh_expires_days: 548 },
   };
   ITEMS = {
-    '110000000001': { titre: 'Nike Air Max 90 blanche', specs: { Marque: ['Nike'], 'Modèle': ['Air Max 90'] }, photos: ['https://i.ebayimg.com/a1.jpg', 'https://i.ebayimg.com/a2.jpg'], prix: '120.00', cat: '15709', etat: '3000', epid: '' },
+    '110000000001': { titre: 'Nike Air Max 90 blanc gris taille 42', specs: { Marque: ['Nike'], 'Modèle': ['Air Max 90'] }, photos: ['https://i.ebayimg.com/a1.jpg', 'https://i.ebayimg.com/a2.jpg'], prix: '120.00', cat: '15709', etat: '3000', epid: '' },
     '110000000002': { titre: 'Adidas Samba', specs: { Marque: ['Adidas'], 'Modèle': ['Samba'], Pointure: ['42'] }, photos: ['https://i.ebayimg.com/b1.jpg', 'https://i.ebayimg.com/b2.jpg', 'https://i.ebayimg.com/b3.jpg', 'https://i.ebayimg.com/b4.jpg', 'https://i.ebayimg.com/b5.jpg'], prix: '80.00', cat: '15709', etat: '3000', epid: '' },
   };
   OFFRES = { '7001': { itemId: '110000000002', prix: '70.00', status: 'Pending' } };
@@ -51,8 +51,9 @@ const xml = (s) => new Response('<?xml version="1.0" encoding="utf-8"?>' + s, { 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const dexml = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 const itemXml = (id) => { const it = ITEMS[id]; if (!it) return ''; return `<Item><ItemID>${id}</ItemID><Title>${esc(it.titre)}</Title><ListingType>FixedPriceItem</ListingType><PrimaryCategory><CategoryID>${it.cat}</CategoryID></PrimaryCategory><ConditionID>${it.etat}</ConditionID><SellingStatus><CurrentPrice currencyID="EUR">${it.prix}</CurrentPrice><ListingStatus>Active</ListingStatus></SellingStatus><PictureDetails>${it.photos.map((u) => `<PictureURL>${esc(u)}</PictureURL>`).join('')}</PictureDetails>${it.epid ? `<ProductListingDetails><ProductReferenceID>${it.epid}</ProductReferenceID></ProductListingDetails>` : ''}<ItemSpecifics>${Object.entries(it.specs).map(([n, vs]) => `<NameValueList><Name>${esc(n)}</Name>${vs.map((v) => `<Value>${esc(v)}</Value>`).join('')}</NameValueList>`).join('')}</ItemSpecifics></Item>`; };
-const VIOL = { ASPECTS_ADOPTION: { listingViolations: [{ complianceType: 'ASPECTS_ADOPTION', listingId: '110000000001', violations: [{ reasonCode: 'MISSING_OR_INVALID_REQUIRED_ASPECTS', violationData: [{ name: 'MISSING_ASPECT', value: 'Pointure' }, { name: 'MISSING_ASPECT', value: 'Couleur' }], correctiveRecommendations: { aspectRecommendations: [{ localizedAspectName: 'Pointure', suggestedValues: ['42'] }, { localizedAspectName: 'Couleur', suggestedValues: ['Blanc', 'Gris'] }] } }] }] },
-  PRODUCT_ADOPTION: { listingViolations: [{ complianceType: 'PRODUCT_ADOPTION', listingId: '110000000001', violations: [{ reasonCode: 'PRODUCT_ADOPTION', correctiveRecommendations: { productRecommendation: { epid: '2254990123' } } }] }] } };
+// (1er janv. 2027) Taxonomy `get_item_aspects_for_category` : ce qu'eBay EXIGE (la Compliance API est arrêtée depuis le 30 mars 2026).
+const ASPECT = (nom, valeurs, exige = true) => ({ localizedAspectName: nom, aspectConstraint: { aspectRequired: exige, aspectMode: 'SELECTION_ONLY', aspectUsage: 'RECOMMENDED' }, aspectValues: valeurs.map((v) => ({ localizedValue: v })) });
+const TAXO = { ok: true, aspects: [ASPECT('Marque', ['Nike', 'Adidas']), ASPECT('Pointure', ['41', '42', '43', '90']), ASPECT('Couleur', ['Blanc', 'Gris', 'Noir']), ASPECT('Style', ['Basket'], false)] };
 const COMP = (n, prix) => ({ total: n + 2, itemSummaries: [
   ...Array.from({ length: n }, (_, i) => ({ itemId: `v1|1200000000${i}|0`, legacyItemId: `1200000000${i}`, price: { value: String(prix[i % prix.length]), currency: 'EUR' } })),
   { itemId: 'v1|110000000002|0', legacyItemId: '110000000002', price: { value: '120.00', currency: 'EUR' } },   // la sienne : exclue
@@ -111,11 +112,8 @@ global.fetch = async (url, opts = {}) => {
   }
   if (/^https:\/\/apiz?\.ebay\.com\//.test(u)) {
     APPELS.push({ hote: new URL(u).host, chemin: new URL(u).pathname, requete: ud.split('?')[1] || '', methode: opts.method || 'GET', jeton: String(h.Authorization || '') });
-    if (u.includes('/sell/compliance/v1/listing_violation?')) {
-      const t = (/compliance_type=(\w+)/.exec(u) || [])[1], lid = (/listing_id=(\d+)/.exec(u) || [])[1];
-      const v = VIOL[t]; const l = v ? v.listingViolations.filter((x) => !lid || x.listingId === lid) : [];
-      return l.length ? json({ total: l.length, listingViolations: l }) : new Response(null, { status: 204 });
-    }
+    if (u.includes('/get_default_category_tree_id')) return json({ categoryTreeId: '71' });
+    if (u.includes('/get_item_aspects_for_category')) return TAXO.ok ? json({ aspects: TAXO.aspects }) : json({}, 500);
     if (u.includes('/buy/browse/v1/item_summary/search')) {
       if (EB.comparables === 'peu') return json(COMP(3, [60, 62, 64]));
       return json(COMP(8, [70, 72, 75, 78, 80, 82, 85, 90]));
@@ -145,7 +143,12 @@ async function verifier(racine) {
     dit(r.corps && r.corps.ok === true && cles.includes('caracteristiques') && a.propositions && a.propositions.manque.join() === 'Pointure,Couleur', 'D1. caractéristiques manquantes lues chez eBay : Pointure, Couleur', JSON.stringify(a.propositions));
     dit(a.evidentes && JSON.stringify(a.evidentes) === '{"Pointure":"42"}', 'D2. « évidente » = une seule valeur proposée (Pointure 42, pas Couleur)', JSON.stringify(a.evidentes));
     dit(cles.includes('photos') && a.photos === 2, 'D3. peu de photos : 2', JSON.stringify(a.photos));
-    dit(cles.includes('catalogue') && a.propositions.epid === '2254990123', 'D4. produit du catalogue proposé par eBay (ePID)', JSON.stringify(a.propositions && a.propositions.epid));
+    dit(!cles.includes('catalogue') && a.propositions && a.propositions.epid === '', 'D4. eBay ne propose plus de produit du catalogue (Compliance arrêtée) : aucun n’est deviné', JSON.stringify(a.propositions && a.propositions.epid));
+    dit(a.propositions && JSON.stringify(a.propositions.suggestions) === '{"Pointure":["42"],"Couleur":["Blanc","Gris"]}' && !a.propositions.manque.includes('Style'), 'D4b. suggestions = les valeurs d’eBay écrites dans le titre (« 90 » n’est pas une pointure) ; une caractéristique seulement conseillée n’est pas dite manquante', JSON.stringify(a.propositions));
+    dit(!APPELS.some((x) => /\/sell\/compliance\//.test(x.chemin || '')), 'D4c. plus aucun appel à la Compliance API');
+    TAXO.ok = false; ITEMS['110000000001'].cat = '15710';
+    const rz = await route({ action: 'diagnostic', itemIds: ['110000000001'] }); TAXO.ok = true; ITEMS['110000000001'].cat = '15709';
+    dit(rz.corps.annonces[0].conformiteLue === false && rz.corps.annonces[0].propositions === null, 'D4d. eBay ne répond pas : « pas lu », jamais « rien ne manque »', JSON.stringify(rz.corps.annonces[0]));
     const b = ((r.corps && r.corps.annonces) || []).find((x) => x.itemId === '110000000002') || {};
     const rp = (b.raisons || []).find((x) => x.cle === 'prix');
     dit(b.comparables && b.comparables.n === 8 && b.comparables.mediane === 79 && !rp && b.comparablesBase === 'caracteristiques', 'D5. 80 € pour une médiane de 79 € (8 comparables, la sienne et la livre exclues) : PAS plus cher', JSON.stringify([b.comparables, b.raisons]));
@@ -181,9 +184,7 @@ async function verifier(racine) {
     dit(j && j.action === 'corrigeraspects' && j.etat === 'reussi', 'C5. journalisé dans « Ce que VRM a fait »', JSON.stringify(j));
     const n = revisions().length;
     // Déjà remplie : jamais écrasée (la proposition est là, mais l'annonce porte déjà une valeur).
-    VIOL.ASPECTS_ADOPTION.listingViolations[0].violations[0].correctiveRecommendations.aspectRecommendations.push({ localizedAspectName: 'Marque', suggestedValues: ['Adidas'] });
     const r3 = await route({ action: 'corrigeraspects', itemId: '110000000001', aspects: { Marque: 'Adidas' }, confirme: true });
-    VIOL.ASPECTS_ADOPTION.listingViolations[0].violations[0].correctiveRecommendations.aspectRecommendations.pop();
     dit(r3.corps && r3.corps.reason === 'deja-rempli' && revisions().length === n && it.specs.Marque.join() === 'Nike', 'C6. une caractéristique déjà remplie n’est JAMAIS écrasée', JSON.stringify(r3.corps));
     remettre(); EB.applique = false;
     const r4 = await route({ action: 'corrigeraspects', itemId: '110000000001', aspects: { Pointure: '42' }, confirme: true });
@@ -199,9 +200,7 @@ async function verifier(racine) {
     const r1 = await route({ action: 'lierproduit', itemId: '110000000001', epid: '1111111', confirme: true });
     dit(r1.corps.reason === 'hors-proposition' && revisions().length === 0, 'P2. un ePID que eBay ne propose pas : rien', JSON.stringify(r1.corps));
     const r2 = await route({ action: 'lierproduit', itemId: '110000000001', epid: '2254990123', confirme: true });
-    const x = (revisions()[0] || {}).corps || '';
-    dit(r2.corps.ok === true && r2.corps.relu === true && ITEMS['110000000001'].epid === '2254990123', 'P3. relié au produit proposé, RELU', JSON.stringify(r2.corps));
-    dit(/<IncludeStockPhotoURL>false<\/IncludeStockPhotoURL>/.test(x) && /<IncludeeBayProductDetails>false<\/IncludeeBayProductDetails>/.test(x) && ITEMS['110000000001'].photos.length === 2, 'P4. sans les photos ni le texte du catalogue : ses photos restent', x.slice(0, 300));
+    dit(r2.corps.ok === false && r2.corps.reason === 'hors-proposition' && revisions().length === 0 && ITEMS['110000000001'].epid === '', 'P3. même un ancien ePID proposé : rien n’est relié (eBay ne le propose plus)', JSON.stringify(r2.corps));
   });
 
   await essai('F', async () => {
@@ -237,8 +236,9 @@ const MUTATIONS = {
   'ecrase': ['api/_lib/ebay-gestes.js', '    if (deja.length) return echec(', '    if (false) return echec('],
   'specs-perdues': ['api/_lib/ebay-gestes.js', '    const specs = { ...avant.specs };', '    const specs = {};'],
   'sans-relecture': ['api/_lib/ebay-gestes.js', "    const apres = await getItem(a.token, itemId);\n    const manquent", "    const apres = { ...avant, specs };\n    const manquent"],
-  'epid-non-propose': ['api/_lib/ebay-gestes.js', '    if (p.epid !== epid) return', '    if (false) return'],
-  'catalogue-photos': ['api/_lib/ebay-gestes.js', '<IncludeStockPhotoURL>false</IncludeStockPhotoURL>', '<IncludeStockPhotoURL>true</IncludeStockPhotoURL>'],
+  'pointure-sans-contexte': ['api/_lib/ebay-caracteristiques.js', 'const re = court ?', 'const re = false ?'],
+  'conseillee-dite-manquante': ['api/_lib/ebay-caracteristiques.js', '(c.aspectRequired !== true && !c.expectedRequiredByDate)', 'false'],
+  'pas-su-dit-rien': ['api/_lib/ebay-caracteristiques.js', "if (!annonce || !annonce.specs || !data || !Array.isArray(data.aspects)) return null;", "if (!data) return { manque: [], suggestions: {}, epid: '' };"],
   'photos-nombre-vu': ['api/_lib/ebay-gestes.js', '    if (avant.photos.length !== b.nVu) return', '    if (false) return'],
   'photos-remplacees': ['api/_lib/ebay-gestes.js', '    const toutes = [...avant.photos, ...neuves', '    const toutes = [...neuves'],
   'comparables-sans-minimum': ['api/_lib/ebay-gestes.js', 'export const COMPARABLES_MIN = 5;', 'export const COMPARABLES_MIN = 1;'],

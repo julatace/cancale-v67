@@ -13,6 +13,7 @@
 // message dans son propre fil (règles d'envoi de ce site, recettes APPRISES, 50/h).
 // Deux conversations sans identité commune ne sont JAMAIS fusionnées : VRM
 // demande (« Peut-être la même paire ? »), SON clic relie, « Délier » défait.
+import { nomSecable } from '../nomSecable.jsx';
 import { AttenteMessages } from '../natif/panneau/AttenteListe.jsx';   // (1er janv.) à l'ordinateur : l'en-tête du compte et les rangées de 88, à leur place
 import { AttenteSuite } from '../Squelette.jsx';   // (27 déc.) la liste qui se lit garde la forme du démarrage, à sa place
 import React from 'react';
@@ -845,7 +846,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                             </span>
                             <span className="vrm-kr-mid">
                               <span className="vrm-kr-1">
-                                <MarqueNouveau genre="messages" id={f.cle} t={f.at}/><b className={'vrm-kr-nom' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible ? 'acheteur' : undefined} data-plein={nomF}>{nomF}</b>
+                                <MarqueNouveau genre="messages" id={f.cle} t={f.at}/><b className={'vrm-kr-nom' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible ? 'acheteur' : undefined} data-plein={nomF}>{nomSecable(nomF)}</b>
                                 {/* (27 déc.) au téléphone, l'en-tête du groupe dit déjà le compte et le site : la rangée ne les répète que si elle en réunit plusieurs. */}
                                 {(!telV4 || f.plateformes.length > 1) && (g.nom || NOM_SITE[g.plateforme]) ? <span className="vrm-kr-compte" data-fil-compte={g.compte != null ? String(g.compte).replace(/^lbc-account:/, '') : g.plateforme} data-plein={g.nom || NOM_SITE[g.plateforme]}>
                                   {f.plateformes.length > 1 ? <Marques plateformes={f.plateformes}/> : <LogoSite site={g.plateforme || f.plateformes[0]} taille={13}/>}
