@@ -94,7 +94,7 @@ export default {
   "parrain.gainsNonInstalle": "Tes gains s’afficheront ici.",
   "parrain.pourquoi": "Ton filleul s’inscrit avec ton lien (compte VRM neuf, compte Vinted jamais vu dans VRM, pas toi). Il a 3 jours d’essai gratuit, puis −{remise} % sur son premier mois payé. Et tu touches {pct} % de chaque mois qu’il paie, tant qu’il paie. Chaque gain est dû {j} jours après le paiement ; un remboursement le réduit ou l’annule tant qu’il n’est pas encore crédité ou payé ; ce qui est réglé reste à toi.",
   "parrain.filleul.titre": "Offert par {nom}",
-  "parrain.filleul.offre": "3 jours d’essai à l’ouverture, puis −{remise} % sur ton premier mois",
+  "parrain.filleul.offre": "À l’ouverture : 3 jours d’essai, 1er mois −{remise} %",
   "parrain.filleul.fait": "Ton parrainage est validé.",
   "parrain.filleul.attendVinted": "Relie ton compte Vinted pour valider ton parrainage.",
   "parrain.filleul.auPaiement": "La remise s’applique au paiement.",

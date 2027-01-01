@@ -94,7 +94,7 @@ export default {
   "parrain.gainsNonInstalle": "Tus ganancias aparecerán aquí.",
   "parrain.pourquoi": "Tu ahijado se registra con tu enlace (cuenta VRM nueva, cuenta de Vinted nunca vista en VRM, no tú). Tiene 3 días de prueba gratis y luego −{remise} % en su primer mes pagado. Y cobras el {pct} % de cada mes que paga, mientras pague. Cada ganancia vence {j} días después del pago; un reembolso la reduce o la anula mientras no esté abonada o transferida; lo pagado es tuyo.",
   "parrain.filleul.titre": "Ofrecido por {nom}",
-  "parrain.filleul.offre": "3 días de prueba en la apertura y luego −{remise} % en tu primer mes",
+  "parrain.filleul.offre": "Al abrir: 3 días gratis, primer mes −{remise} %",
   "parrain.filleul.fait": "Tu apadrinamiento está validado.",
   "parrain.filleul.attendVinted": "Vincula tu cuenta de Vinted para validar tu apadrinamiento.",
   "parrain.filleul.auPaiement": "El descuento se aplica al pagar.",

@@ -94,7 +94,7 @@ export default {
   "parrain.gainsNonInstalle": "Deine Einnahmen erscheinen hier.",
   "parrain.pourquoi": "Geworbene melden sich mit deinem Link an (neues VRM-Konto, Vinted-Konto nie in VRM gesehen, nicht du). Sie haben 3 Tage Gratis-Test, dann −{remise} % im ersten bezahlten Monat. Und du bekommst {pct} % jedes bezahlten Monats, solange gezahlt wird. Jede Einnahme ist {j} Tage nach der Zahlung fällig; eine Erstattung kürzt oder storniert sie, solange sie nicht gutgeschrieben oder überwiesen ist; Abgerechnetes bleibt dir.",
   "parrain.filleul.titre": "Geschenkt von {nom}",
-  "parrain.filleul.offre": "3 Tage Test zum Start der Abos, dann −{remise} % im ersten Monat",
+  "parrain.filleul.offre": "Zum Start: 3 Testtage, erster Monat −{remise} %",
   "parrain.filleul.fait": "Deine Empfehlung ist bestätigt.",
   "parrain.filleul.attendVinted": "Verbinde dein Vinted-Konto, um deine Empfehlung zu bestätigen.",
   "parrain.filleul.auPaiement": "Der Rabatt gilt beim Bezahlen.",
