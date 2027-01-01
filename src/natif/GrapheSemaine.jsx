@@ -2,7 +2,7 @@
 // ⚠️ TOUT le dessin est ICI (et sa feuille graphe-semaine.css) : changer de dessin = réécrire `DessinSemaine`, avec les mêmes entrées. Les jours, les nombres, le toucher
 // et la phrase viennent de `CourbeSept` (src/natif/v4.jsx) ; la semaine de `joursSemaine` (src/aujourdhui/modele.js). Rien d'autre ne connaît le dessin.
 //   entrées : `jours` [{ cle, lettre }] (7) · `vals` / `avant` (euros, null = pas su) · `avecAvant` · `avenir` [bool] · `auj` (rang, -1) · `choisi` (rang touché ou null)
-//             · `lire` (la phrase du jour touché, au centime) ; hauteur totale : 133 px, fixe, lue ou pas.
+//             · `lire` (la phrase du jour touché, au centime) · `lecture` (les ventes se lisent encore : la piste seule, le « — » n'est dit qu'une fois la lecture finie) ; hauteur totale : 133 px, fixe, lue ou pas.
 //   repères des bancs, à garder d'un dessin à l'autre : `data-v4-jour`, `data-v4-point` + `-etat`, `data-v4-dernier`, `data-v4-val-defaut`.
 // (31 déc., choix n° 2) UNE COLONNE PLEINE PAR JOUR : 36 px, rayon 13, sur sa piste ; le montant arrondi écrit dedans, au-dessus si la colonne est courte ; aujourd'hui en
 // lumière. À venir : la piste seule. 0 € LU : un trait et « 0 ». Pas lu : « — », jamais 0. La semaine passée se lit au toucher.
@@ -23,7 +23,7 @@ export const montantCourt = (v) => {
 let DEJA = false;   // l'entrée ne se joue qu'une fois par ouverture de l'app
 const calme = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 
-export function DessinSemaine({ jours, vals, avenir, auj, choisi, lire }) {
+export function DessinSemaine({ jours, vals, avenir, auj, choisi, lire, lecture = false }) {
   const n = jours.length || 7, prets = vals.some((v) => v != null), max = Math.max(0, ...vals.filter((v) => v != null));
   const dernier = (() => { for (let k = vals.length - 1; k >= 0; k--) if (vals[k] != null) return k; return -1; })();
   const entree = React.useRef(null); if (prets && entree.current == null) entree.current = !DEJA && !calme();
@@ -42,7 +42,7 @@ export function DessinSemaine({ jours, vals, avenir, auj, choisi, lire }) {
           {vide ? null : <span className="n-v4-point" data-v4-point={i} data-v4-point-etat={lu ? 'lu' : 'passu'} style={{ left: '50%', top: lu ? H - h : H - 2 }}/>}
           {/* « € » est écrit pour qui n'a que le texte (lecteur d'écran, montants cachés : src/montantsCaches.js ne reconnaît un montant qu'à son unité), jamais dessiné */}
           {vide ? null : lu ? <b className={cx('gs-montant', dedans && 'is-dedans', t.length > 4 && 'is-long')} data-gs-montant={i} data-v4-val-defaut={i === dernier && choisi == null ? '' : undefined} style={{ bottom: dedans ? h - 21 : h + 3 }}>{t.replace('k', '')}<span className="gs-unite">{' €'}</span>{t.endsWith('k') ? 'k' : null}</b>
-            : <b className="gs-montant" data-gs-passu={i} style={{ bottom: 4 }}>—</b>}
+            : lecture ? null : <b className="gs-montant" data-gs-passu={i} style={{ bottom: 4 }}>—</b>}
         </div>; })}
     </div>
     <div className="n-v4-jours gs-jours" aria-hidden="true">{jours.map((j, i) => <span key={j.cle ? 'j' + j.cle : 'case' + i} className={cx(i === auj && 'on', i === choisi && 'is-choisi', avenir[i] && 'is-avenir') || undefined} data-v4-jour={i} data-v4-jour-avenir={avenir[i] ? '' : undefined} style={{ left: ((i + 0.5) / n) * 100 + '%' }}>{j.lettre}</span>)}</div>
