@@ -23,6 +23,13 @@ Deux défauts, tous deux sur une machine lente :
 La liste elle-même ne perd pas sa place quand on ouvre une vente puis revient : 260 → 260, processeur ×1 et ×6, base et morceaux retenus 1,5 à 5 s.
 Non prouvé sous WebKit : que le rouge de la CI suive exactement cette séquence (les valeurs concordent).
 
+## « Relancer » introuvable au ralenti (`favoris-depuis-vrm`, processeur ×5)
+Le défaut est dans le banc, pas dans l'app. Après Échap, la feuille « ⋯ » reste dans la page le temps de sa sortie (430 ms au ralenti) ; le banc la croyait
+ouverte et ne touchait jamais « ⋯ » (aucun clic dans la trace). Il ignore maintenant une feuille en sortie. `BANC_CPU=5` : 1 rouge avant, 24 verts après.
+La piste du retour d'historique en retard est écartée : vrai toucher sur « ⋯ » pendant la sortie, processeur ×1 et ×5, avec ou sans fil bloqué 1,5 s
+juste après `history.back()` ⇒ la feuille s'ouvre et reste ouverte (4 cas sur 4, Chromium). L'app n'est donc pas changée.
+Le premier passage attend aussi des rangées peintes (texte visible), plus seulement présentes.
+
 ## Pas corrigé
 - **« arrière-plan » 300 → 354** : pas reproduit. Même départ trop tôt du banc, corrigé aussi ; si le rouge revient, le banc nomme le bloc de 54 px.
 - Défiler pendant la demi-seconde où l'image d'attente d'un écran est montrée : ce défilement est perdu, l'écran s'ouvre en haut.
