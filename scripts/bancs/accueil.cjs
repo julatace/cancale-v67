@@ -78,8 +78,10 @@ const srv = http.createServer((q, r) => {
   if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(DIST, f);
   if (!p.startsWith(DIST) || !fs.existsSync(p)) { r.writeHead(404); return r.end('nope'); }
-  r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' });
-  r.end(fs.readFileSync(p));
+  // (1er janv.) Compressé comme chez Vercel (gzip, plus lourd que son brotli) : sans ça, le poids et le délai en 4G mesurés étaient faux.
+  const texte = /\.(js|css|html|svg|json)$/.test(p);
+  r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream', ...(texte ? { 'content-encoding': 'gzip' } : {}) });
+  r.end(texte ? require('zlib').gzipSync(fs.readFileSync(p)) : fs.readFileSync(p));
 });
 const ecouter = () => new Promise((res, rej) => {
   srv.once('error', (e) => rej(e.code === 'EADDRINUSE' ? new Error(`le port ${PORT} est déjà pris — relance ce banc seul, ou avec PORT=…`) : e));
@@ -496,7 +498,7 @@ async function controlesRendu(nav, nom, opt, S) {
         const lcp = await pg.evaluate(() => window.__lcp);
         console.log(`     chargement complet ${charge} ms · LCP ${Math.round(lcp)} ms · ${Math.round(octets / 1024)} Ko transférés avant tout défilement`);
         dit(lcp > 0 && lcp < 4000, 'sur 4G lente, le plus grand élément s’affiche en moins de 4 s', `${Math.round(lcp)} ms`);
-        dit(octets > 0 && octets < 400 * 1024, 'avant tout défilement, moins de 400 Ko transférés (compression du serveur de banc : aucune ; Vercel compresse)', `${Math.round(octets / 1024)} Ko`);
+        dit(octets > 0 && octets < 400 * 1024, 'avant tout défilement, moins de 400 Ko transférés (compressé, comme chez Vercel)', `${Math.round(octets / 1024)} Ko`);
         await ctx.close();
       });
     }
