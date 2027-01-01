@@ -364,8 +364,10 @@ export function lazySur(charger, options) {
     if (voie.current === 'lazy' && !module) noterSuspens('morceau-attendu', String(charger).slice(0, 90));
     return React.createElement(voie.current === 'direct' ? module.default : L, props);
   }
+  // (1er janv. 2027, WebKit — Achats : les trois tuiles passaient de deux rangées à une) préchargé, il attend AUSSI la feuille que la copie a
+  // demandée : sinon il se rendait « direct », prêt sans sa mise en page.
   // Précharger au repos : un échec ne dit rien (le rendu, lui, passera par `chargerSur` et sa relance).
-  MorceauSur.precharger = () => { if (module || encours) return encours || Promise.resolve(module); try { return Promise.resolve(charger()).then(garder, () => null); } catch (_) { return Promise.resolve(null); } };
+  MorceauSur.precharger = () => { if (module || encours) return encours || Promise.resolve(module); try { return Promise.resolve(charger()).then(apresFeuilles).then(garder, () => null); } catch (_) { return Promise.resolve(null); } };
   // (10 déc.) au repos : le morceau arrive, sa feuille est téléchargée mais pas appliquée (voir `sansAppliquerStyle`).
   MorceauSur.prechargerSansStyle = () => sansAppliquerStyle(() => MorceauSur.precharger());
   return MorceauSur;

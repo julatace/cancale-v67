@@ -76,9 +76,21 @@ export function noterEcranPret(ecran) {
   noter('pret', e || etat.courant);
   // (19 déc., ventes-rapide) Les lectures apprises pour la prochaine ouverture s'arrêtent ici (src/lecturesAvance.js).
   try { if (typeof window !== 'undefined' && window.__vrmLecturesAvance) window.__vrmLecturesAvance.ecranPret(); } catch (_) {}
-  const go = () => liberer(() => true);
+  const go = () => { liberer(() => true); premierMontre(); };
   try { if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') { window.requestIdleCallback(go, { timeout: REPOS_MS }); return; } } catch (_) {}
   setTimeout(go, 0);
+}
+
+// (1er janv. 2027, première ouverture) LE PREMIER ÉCRAN DE LA PAGE EST MONTRÉ (une fois pour toutes) : ce que la coque monte sans rien montrer (les
+// portes « compte relié », « VRM a décidé », factures, la fête d'une vente, les écoutes) téléchargeait son code AVANT lui. Il part juste après, au
+// même repos que les lectures retenues ; `PLAFOND_MS` au plus si aucun écran ne se dit prêt (base en panne).
+let _premier = false, _premierT = 0; const _premierAttend = new Set();
+function premierMontre() { if (_premier) return; _premier = true; clearTimeout(_premierT); noter('premier', etat.courant); for (const f of [..._premierAttend]) { try { f(); } catch (_) {} } _premierAttend.clear(); }
+export const premierEcranEstMontre = () => _premier;
+export function apresPremierEcran(f) {
+  if (_premier) { f(); return () => {}; }
+  if (!_premierT) _premierT = setTimeout(premierMontre, PLAFOND_MS);
+  _premierAttend.add(f); return () => { _premierAttend.delete(f); };
 }
 
 // Une promesse qui se tient quand le lot peut partir. Un lot que l'écran montré montre (ou un lot inconnu) : tout de suite.
@@ -95,7 +107,7 @@ export function apresEcran(lot, opts = {}) {   // opts.plafondMs : borne propre 
 
 // Pour les audits : l'état (lecture seule) et une remise à zéro.
 export const etatLecturesEcran = () => ({ ...etat, enAttente: attentes.size });
-export function _reinitialiser() { etat.courant = ''; etat.pret = false; etat.depuis = 0; for (const a of attentes) clearTimeout(a.t); attentes.clear(); }
+export function _reinitialiser() { etat.courant = ''; etat.pret = false; etat.depuis = 0; _premier = false; clearTimeout(_premierT); _premierT = 0; _premierAttend.clear(); for (const a of attentes) clearTimeout(a.t); attentes.clear(); }
 
 // ── LA PORTE, POSÉE SUR `fetch` (comme les autres gardes) ──────────────────────
 // Certaines lignes ne sont lues QUE pour un écran (ou une feuille) précis, par plusieurs appelants dispersés : plutôt que

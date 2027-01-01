@@ -375,7 +375,9 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     voir();
     return () => { fini = true; clearTimeout(plafondPeint); clearTimeout(borneVide); clearTimeout(borneOs); clearTimeout(revoirPhotos); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} try { el.removeEventListener('load', bientot, true); el.removeEventListener('error', bientot, true); } catch (_) {} };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ouvert, peint, enfants, tout]);
+  // (1er janv. 2027) + `avecInstantane` : sur un réseau lent la copie arrive APRÈS (elle attend ses feuilles) ; le plafond restait celui de l'écran
+  // SANS copie (1,8 s, os permis) et la copie était remplacée par des blocs gris.
+  }, [ouvert, peint, enfants, tout, avecInstantane]);
   // La lecture finie, l'écran est revu (sans attendre une mutation).
   React.useEffect(() => { if (!lectureRetient && revoirPeint.current) revoirPeint.current(); }, [lectureRetient]);
   React.useEffect(() => {
