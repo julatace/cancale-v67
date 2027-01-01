@@ -138,7 +138,7 @@ let dernierUidLu = { pour: '', uid: '' };   // 29 déc. (revue favoris) le compt
 const cleDernier = (uid) => String((AUTH && AUTH.user && AUTH.user.id) || '') + ':' + String(uid || '');
 const moi = () => String((AUTH && AUTH.user && AUTH.user.id) || '');
 // (31 déc.) Rien en mémoire (app rouverte) ⇒ la copie de l'appareil, avec l'heure de SA lecture (`at`).
-const dernierDe = (uid) => { const k = cleDernier(uid); if (!DERNIER.has(k) && uid) { const c = lireCopie(moi(), uid); if (c) DERNIER.set(k, { apercu: c.apercu, vue: c.vue, reponses: c.reponses, at: c.at }); } return DERNIER.get(k) || {}; };
+const dernierDe = (uid) => { const k = cleDernier(uid); if (!DERNIER.has(k) && uid) { const c = lireCopie(moi(), uid); if (c) DERNIER.set(k, { apercu: c.apercu, vue: c.vue || undefined, reponses: c.reponses, at: c.at }); } return DERNIER.get(k) || {}; };
 const aEcrire = new Map();
 const garder = (uid, k, v) => {
   if (!uid || v == null) return;
