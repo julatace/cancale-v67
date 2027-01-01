@@ -37,7 +37,7 @@ import { rafraichirDrapeaux } from './drapeauxRacine.js';
 import { MUTATION_COPIE } from './copieEcran.js';
 import { noterEcranPret } from './lecturesEcran.js';
 import { useHorsLigneEtat } from './horsLigneEtat.js';
-import { quandCalme, PLAFOND_CALME_MS } from './horsLigneRegle.js';
+import { quandCalme, PLAFOND_CALME_MS, lecturesEnVol } from './horsLigneRegle.js';
 import { useBaseKO } from './baseJoignable.js';   // (17 déc., etats-erreur) base injoignable : on n'attend plus ce qui ne viendra pas
 
 export const PLAFOND_ATTENTE_MS = 2500;
@@ -280,6 +280,15 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     const el = hoteVrai.current; if (!el) { setCalme(true); return undefined; }
     return quandCalme(el, () => setCalme(true), { plafondMs: PLAFOND_CALME_MS, pret: (x) => hoteMontrable(x) && !attenteDansPremierEcran(x) && !compteurVide(x) });
   }, [horsLigne, ouvert, calme, enfants]);
+  // (1er janv. 2027) Base en panne, aucune copie à garder, et l'écran vrai VIDE sans lecture en vol : il n'y a rien à « poser ». Il restait en
+  // blocs gris 8 s (`PLAFOND_CALME_MS`) sous le bloc qui dit la panne ; la règle du 27 déc. (`PLAFOND_HOTE_VIDE_PANNE_MS`) vaut ici aussi.
+  React.useEffect(() => {
+    if (!horsLigne || !baseKO || instantane || ouvert || calme || !enfants) return undefined;
+    let t = 0;
+    const voir = () => { const el = hoteVrai.current; if (el && !hoteMontrable(el) && !lecturesEnVol()) setCalme(true); else t = setTimeout(voir, 500); };
+    t = setTimeout(voir, PLAFOND_HOTE_VIDE_PANNE_MS);
+    return () => clearTimeout(t);
+  }, [horsLigne, baseKO, !!instantane, ouvert, calme, enfants]);   // eslint-disable-line react-hooks/exhaustive-deps
   const pose = horsLigne ? calme : null;
   const visible = !garde && enfants && (ouvert || (pose !== null ? pose || (touchee > 0 && hotePlein) : false) || (pose === null && ((touchee > 0 && hotePlein && (tout || touchee > 1)) || (baseKO && !instantane && hotePlein) || (tout && peint) || (plafond && (!enLecture || plafondLong) && hotePlein))));
   // Une fois ouvert, il le reste.
