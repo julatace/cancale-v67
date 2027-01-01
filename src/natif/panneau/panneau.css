@@ -50,6 +50,13 @@
   .vrm-main.vrm-main .vrm-ms > .vrm-ms-nav { right: calc(var(--px-droite, 290px) + 12px) !important; }
   .vrm-main.vrm-main :is(.vrm-tache-tete, .v2-tete-tache) > .vrm-tache-retrouver { right: calc(var(--px-droite, 290px) + 12px) !important; }   /* « Retrouver », « Arrivée », « ⋯ » d'Achats : à gauche de la barre, jamais dessous */
   .vrm-main .n-fsc-colle { position: fixed !important; top: 0 !important; right: auto !important; left: calc(var(--n-l-laterale, 240px) + var(--px-titre-fin, 120px) + 12px) !important; z-index: 8 !important; }
+  /* (1er janv.) « Publier » d'eBay › Annonces est posé dans une tête sans marge (32 px plus courte que les autres) : il passait sous la cloche, que le flou d'avant teintait. */
+  .vrm-main.vrm-main .v2-tete-tache > .v2-titre-ligne[data-ann-titre-ligne] { right: calc(var(--px-droite, 290px) - 20px) !important; }
+  .vrm-main > .vrm-barre-haut { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  /* formulaire ouvert : LE plein est le sien (« Publier sur eBay »), celui de la tête se fait discret. */
+  .vrm-main .vrm-tache:has(.ebf) .v2-titre-ligne[data-ann-titre-ligne] .n-bouton.n-bouton { background: transparent !important; color: var(--ro-t) !important; border: 1px solid var(--ro-filet-2) !important; box-shadow: none !important; }
+  /* le formulaire « Vendre sur eBay » : ses groupes sont des lignes à filets dans SON cadre, jamais une carte dans la carte. */
+  .vrm-main .ebf .n-groupe > .n-groupe-carte.n-groupe-carte { background: transparent !important; border: 0 !important; border-radius: 0 !important; }
   .vrm-main .vrm-barre-haut-ronds { display: flex !important; align-items: center !important; gap: 4px !important; }
   .vrm-main :is(.vrm-barre-haut, .n-tb-droite) [data-tete-chercher] { display: none !important; }   /* « Chercher » est en tête de la colonne, dépliée ou réduite */
   .px-maj { display: flex; align-items: center; gap: 10px; margin-right: 4px; }

@@ -60,6 +60,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Nuovo annuncio: sempre una pagina vuota', 'Riprendi l’annuncio iniziato con un tocco, se vuoi.'],
     de: ['Neue Anzeige: immer eine leere Seite', 'Setze die begonnene Anzeige mit einem Tipp fort, wenn du willst.'],
   },
+  'achats-onglets-fixes': {
+    en: ['Purchases: the tabs stay put', 'The pickup point map sits right below.'],
+    es: ['Compras: las pestañas ya no se mueven', 'El mapa de puntos está justo debajo.'],
+    it: ['Acquisti: le schede restano ferme', 'La mappa dei punti è subito sotto.'],
+    de: ['Käufe: Die Tabs bleiben stehen', 'Die Karte der Abholstellen liegt direkt darunter.'],
+  },
   'loupe-bon-numero': {
     en: ['Search waits for the right No.', 'It no longer shows the item from the number before.'],
     es: ['La lupa espera el N.º correcto', 'Ya no muestra el artículo del N.º anterior.'],
