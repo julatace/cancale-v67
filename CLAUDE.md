@@ -464,7 +464,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **1er janv. · Extension 5.824.0 (lots v19 et v20 réunis, rien de retiré)** : paquet de la boutique à part (aucun message automatique, rien de Vinted ne part avant SON « Oui » : `2027-01-01-conformite.md`) ; lots et choix : `2026-12-31-branches-oubliees.md` §6 ; la 5.823.3 ne se dépose jamais sur le Web Store · geste : installer 5.824.0, déposer `public/VRM-extension-webstore.zip` en suivant `docs/web-store/SOUMETTRE.md`.
-- **1er janv. · Zones v20** : `2027-01-01-*.md` · geste : laquelle des 3 portes « tout arrêter » garder
+- **1er janv. · Zones v20** : `2027-01-01-*.md` · Stock 3D retiré · geste : laquelle des 3 portes « tout arrêter » garder
 - **31 déc. nuit · 5.823.3** : série de republication coupée ⇒ reprend seule, au même article et à la même étape ; VRM recharge SON onglet de travail (jamais le sien) ; « Tout arrêter » tient (`2026-12-31-republication-tient.md`) ; chiffres vérifiés un par un (`2026-12-31-verite.md`) ; ⚠️ une étiquette n'imprime JAMAIS un N° pas sûr : elle attend puis demande (`audit-tampon-attend`).
 - **31 déc. 20 h 11 · 5.823.2 EN LIGNE (PR #2439)** ; une copie d'écran est celle d'UN site (`src/copieSite.js`) ; ses demandes du soir et leur état : `2026-12-31-demandes-soir.md`.
 - **31 déc. · Montée en douceur des comptes neufs RETIRÉE (Julien : « même pour les nouveaux »)** : SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`) ; restent réserve 5, prudence 20/h, captcha, 403/429 ; « démarrer doucement » éteint par défaut · audits `plafond-dit`, `discretion`, `robot-limites` ; détail : `historique-divers.md`, fin.
