@@ -1,0 +1,104 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « TOUR VISUEL » (1er janv. 2027) — Julien veut l'affichage sans défaut : TOUS les écrans, à 390 tactile et 1512, clair et
+//  sombre, avec un monde CHARGÉ (celui de clic-partout, INVENTÉ, plus des titres de 100 signes, un pseudo de 31 signes, des montants à
+//  cinq chiffres) et un monde VIDE (rien de relié). À chaque écran, en haut puis plus bas (mesure de finition-ecrans) :
+//    D rien ne déborde de côté · C aucun chevauchement (boutons, textes) · T cibles ≥ 44 px au doigt ;
+//    K (coupé) aucun texte rogné SANS points de suspension : une ligne de texte dépasse la boîte qui la cache ;
+//    X aucune erreur de page, aucun « NaN », « undefined », « null », « [object Object] » écrit.
+//  `SHOTS=dossier` : une capture haute par écran (à REGARDER). `ECRANS=regex` `LARGEURS=390` `THEMES=sombre` `MONDES=charge` `BANC_DIST=…`
+//  `BANC_SHARD=1/3`. Les défauts ACCEPTÉS (expliqués) sont dans `ADMIS`.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const fs = require('fs'), path = require('path');
+const P = require('./design-passe.cjs'), C = require('./clic-partout.cjs'), F = require('./finition-ecrans.cjs');
+const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
+const LARGEURS = liste('LARGEURS', '390,1512').map(Number), THEMES = liste('THEMES', 'clair,sombre'), MONDES = liste('MONDES', 'charge,vide');
+const FILTRE = process.env.ECRANS ? new RegExp(process.env.ECRANS) : null, OUT = process.env.SHOTS || '';
+const [PART, SUR] = (process.env.BANC_SHARD || '1/1').split('/').map(Number);
+const LONG = 'Baskets montantes en cuir retourné beige, édition limitée, semelle gomme, avec boîte, lacets, facture';
+const PSEUDO = 'atelier_vintage_de_marie_claire';
+// Le monde chargé : la même base, des valeurs LONGUES (un titre sur sept, un prix sur onze, un des trois comptes).
+function charger(b0) {
+  const b = { ...b0, accounts: JSON.parse(JSON.stringify(b0.accounts)), main: JSON.parse(JSON.stringify(b0.main)), rows: JSON.parse(JSON.stringify(b0.rows)) };
+  const ancien = b.accounts[1] && b.accounts[1].login; let t = 0, p = 0;
+  const voir = (o) => { if (!o || typeof o !== 'object') return; for (const [k, v] of Object.entries(o)) {
+    if (typeof v === 'string') { if (ancien && v === ancien) o[k] = PSEUDO; else if ((k === 'title' || k === 'titre') && v.length > 12 && ++t % 7 === 3) o[k] = LONG; else if (k === 'amount' && Number(v) > 0 && ++p % 11 === 5) o[k] = '12345.67'; } else voir(v); } };
+  voir(b.accounts); voir(b.main); voir(b.rows);
+  return b;
+}
+const toucher = (sel) => async (o) => { const l = o.pg.locator(sel + ':visible').first(); await l.waitFor({ timeout: 12000 }); await (o.tel ? l.tap() : l.click()); await o.pg.waitForTimeout(1200); };
+// Chaque rangée de Paramètres, lue dans la source (src/parametres/categories.js) : une rangée ajoutée demain est regardée aussi.
+const REGLAGES = (() => { const t = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'parametres', 'categories.js'), 'utf8'); const l = (/LIENS_PROFONDS = \[([\s\S]*?)\n\];/.exec(t) || [])[1] || ''; return [...new Set([...l.replace(/\/\/.*$/gm, '').matchAll(/'([a-z-]+)'/g)].map((m) => m[1]))]; })();
+// [nom, adresse, geste facultatif, mondes]
+const ECRANS = [
+  ['journee', 'journee'], ['menu', 'menu'], ['annonces', 'annonces'], ['annonces-ebay', 'annonces&site=ebay'], ['annonces-lbc', 'annonces&site=leboncoin'], ['annonces-vc', 'annonces&site=vestiaire'],
+  ['republier', 'republier'], ['ventes', 'ventes'], ['ventes-vinted', 'ventes&site=vinted'], ['ventes-ebay', 'ventes&site=ebay'], ['ventes-lbc', 'ventes&site=leboncoin'], ['ventes-vc', 'ventes&site=vestiaire'],
+  ['ebay-agent', 'plat_ebay&section=agent'], ['ebay-offres', 'plat_ebay&section=offres'], ['ebay-promo', 'plat_ebay&section=promo'], ['messages', 'messages'], ['messages-ebay', 'messages&site=ebay'],
+  ['favoris', 'messages&site=vinted&vue=favoris'], ['achats', 'achats'], ['stock', 'garage'], ['stats', 'dashboard'], ['stats-prix', 'dashboard&section=prix'], ['argent', 'argent'], ['argent-declarer', 'argent_declarer'],
+  ['compta', 'compta'], ['factures', 'compta&section=factures'], ['communaute', 'communaute'], ['comptes', 'vintedaccounts'], ['achats-masques', 'masques'], ['organisation', 'organisation'], ['emails', 'emails'],
+  ['semaine', 'semaine'], ['automatisations', 'automatisations'], ['messites', 'messites'], ['premierspas', 'premierspas'], ['parrainage', 'parrainage'], ['extension', 'extension'], ['connexions', 'connexions'],
+  ['serveur', 'serveur'], ['adistance', 'adistance'], ['ia', 'ia'], ['etiquetage', 'etiquetage'], ['administration', 'administration'], ['cloud', 'cloud'], ['stockvinted', 'stockvinted'], ['litiges', 'litiges'], ['trancher', 'trancher'], ['catalog', 'catalog'], ['sales', 'sales'],
+  ['espace-vinted', 'espace_vinted'], ['espace-ebay', 'espace_ebay'],
+  ['settings', 'settings'],
+...REGLAGES.map((c) => ['reglage-' + c, 'settings&reglage=' + c, null, 'charge']),
+  ...['route', 'retirer', 'confirmer', 'termines', 'retours', 'annules'].map((c) => ['achats-' + c, 'achats', toucher(`[data-av3-tuile="${c}"]`), 'charge']),
+  ['fiche-article', 'journee', async (o) => { await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '1203' }))); await o.pg.locator('[data-fiche-paire]').first().waitFor({ timeout: 12000 }); await o.pg.waitForTimeout(1200); }, 'charge'],
+];
+const ADMIS = [];
+// K : une ligne de texte rognée par une boîte qui cache (overflow hidden/clip), sans points de suspension ni coupe à N lignes.
+const coupesNettes = () => {
+  const out = []; const vh = innerHeight;
+  for (const e of document.querySelectorAll('.vrm-main *, [role=dialog] *, nav *')) {
+    if (e.closest('svg, [aria-hidden="true"], [inert], .vrm-sr-seul, .sr-only, .vrm-sr-only')) continue;
+    if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const g = document.createRange(); g.selectNodeContents(e); const l = [...g.getClientRects()].filter((q) => q.width > 1 && q.height > 1); if (!l.length) continue;
+    const L = Math.min(...l.map((q) => q.left)), R = Math.max(...l.map((q) => q.right)), T = Math.min(...l.map((q) => q.top)), B = Math.max(...l.map((q) => q.bottom));
+    if (B < 0 || T > vh) continue;
+    for (let p = e; p && p !== document.body; p = p.parentElement) {
+      const c = getComputedStyle(p), q = p.getBoundingClientRect(); if (c.position === 'fixed') break;
+      if (c.textOverflow === 'ellipsis' || (c.webkitLineClamp && c.webkitLineClamp !== 'none')) break;
+      if (q.width < 3 || q.height < 3) break;   // (repli fermé, texte de lecteur d'écran)
+      const x = /hidden|clip/.test(c.overflowX) && (L < q.left - 2 || R > q.right + 2), y = /hidden|clip/.test(c.overflowY) && (T < q.top - 4 || B > q.bottom + 4) && T < q.bottom && B > q.top;
+      if (/auto|scroll/.test(c.overflowX + c.overflowY)) break;
+      if (x || y) { out.push(`${e.tagName.toLowerCase()}.${String(e.className).split(' ').slice(0, 2).join('.')} « ${e.textContent.trim().slice(0, 40)} » par .${String(p.className).split(' ').slice(0, 2).join('.')} (${x ? 'x ' + Math.round(Math.max(q.left - L, R - q.right)) : 'y ' + Math.round(Math.max(q.top - T, B - q.bottom))} px)`); break; }
+    }
+  }
+  return [...new Set(out)];
+};
+const motsInterdits = () => { const t = [...document.querySelectorAll('.vrm-main, [role=dialog]')].map((e) => e.innerText).join('\n'); return [...new Set(t.match(/.{0,25}(\bNaN\b|\bundefined\b|\[object Object\]|Invalid Date|\bnull\b).{0,15}/g) || [])]; };
+const defiler = (pg, y) => pg.evaluate((y) => { const l = [document.scrollingElement, ...document.querySelectorAll('.vrm-main, .vrm-main *, [role=dialog] *')].filter((e) => e && e.scrollHeight > e.clientHeight + 40 && e.clientHeight > innerHeight * 0.5 && (e === document.scrollingElement || /auto|scroll/.test(getComputedStyle(e).overflowY))); const d = l[l.length - 1]; if (!d) return false; const a = d.scrollTop; d.scrollTop = y; return Math.abs(d.scrollTop - a) > 20; }, y);
+
+(async () => {
+  if (OUT) fs.mkdirSync(OUT, { recursive: true });
+  await new Promise((ok) => P.srv.listen(P.PORT, ok));
+  const lancer = () => P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server', '--disable-dev-shm-usage'] });
+  let nav = await lancer(), v = 0, r = 0, k = 0; const rouges = [];
+  const BASES = {}; const baseDe = (m) => BASES[m] || (BASES[m] = m === 'vide' ? C.base('vide') : charger(C.base('')));
+  const dit = (ok, quoi, d) => { if (ok) { v++; return; } r++; rouges.push(quoi); console.log('❌', quoi, '—', (Array.isArray(d) ? d.slice(0, 6).join(' · ') : String(d)).slice(0, 900)); };
+  for (const monde of MONDES) for (const W of LARGEURS) for (const t of THEMES) for (const [nom, tab, geste, seul] of ECRANS) {
+    if (FILTRE && !FILTRE.test(nom)) continue; if (seul && seul !== monde) continue; if (k++ % SUR !== PART - 1) continue;
+    const tag = `${nom}-${monde}-${W}-${t}`; let o;
+    try {
+      if (!nav.isConnected()) nav = await lancer();
+      o = await P.ouvrir(nav, { W, sombre: t === 'sombre', b: baseDe(monde), url: '/?tab=' + tab, api: require('./_base-messages-stock.cjs').apiVolume });
+      await P.pret(o.pg); await C.attendreCharge(o.pg);
+      if (geste) await geste(o);
+      const vu = { D: new Set(), C: new Set(), T: new Set(), K: new Set(), X: new Set() };
+      for (let pas = 0; pas < 3; pas++) {
+        if (pas) { if (!(await defiler(o.pg, pas === 1 ? 620 : 1e6))) break; await o.pg.waitForTimeout(600); }
+        const m = await o.pg.evaluate(F.mesurerPage, { tactile: o.tel, zone: ['.vrm-main', '[role=dialog]', '.vrm-hdr', 'nav[data-n-onglets]', '[data-n-laterale]'], surveilles: [] });
+        if (!pas) dit(m.racines > 0, `${tag} : l'écran est rendu`, 'rien');
+        if (m.debordePage) vu.D.add(m.debordePage); m.deborde.forEach((x) => vu.D.add(x)); m.chevauche.forEach((x) => vu.C.add(x)); if (o.tel) m.cibles.forEach((x) => vu.T.add(x));
+        (await o.pg.evaluate(coupesNettes)).forEach((x) => vu.K.add(x)); (await o.pg.evaluate(motsInterdits)).forEach((x) => vu.X.add(x));
+      }
+      o.erreurs.filter((e) => !/ResizeObserver|WebSocket/.test(e)).forEach((x) => vu.X.add(x));
+      const net = (s) => [...s].filter((x) => !ADMIS.some(([re]) => re.test(tag + ' ' + x)));
+      dit(!net(vu.D).length, `${tag} D déborde`, net(vu.D)); dit(!net(vu.C).length, `${tag} C se chevauche`, net(vu.C)); if (o.tel) dit(!net(vu.T).length, `${tag} T cible < 44`, net(vu.T));
+      dit(!net(vu.K).length, `${tag} K texte rogné`, net(vu.K)); dit(!net(vu.X).length, `${tag} X erreur`, net(vu.X));
+      if (OUT) { await defiler(o.pg, 0); await o.pg.setViewportSize({ width: W, height: W < 600 ? 1900 : 1500 }); await o.pg.waitForTimeout(700); await o.pg.screenshot({ path: path.join(OUT, tag + '.png') }); }
+    } catch (e) { dit(false, `${tag} : l'écran s'ouvre`, String(e && e.message || e).split('\n')[0]); } finally { if (o) await o.ctx.close().catch(() => {}); }
+  }
+  await nav.close().catch(() => {}); P.srv.close();
+  console.log(`\n${v} ✅ · ${r} ❌`); process.exitCode = r ? 1 : 0;
+})();
