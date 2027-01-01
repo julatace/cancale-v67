@@ -62,9 +62,19 @@ export function vveNormal(v) {
     if (!ID_VINTED.test(id) || !e || !['categorie', 'aspect'].includes(e.champ) || faits[id]) continue;
     questions[id] = { num: cleNumVve(e.num), at: Number(e.at) || 0, champ: e.champ, titre: String(e.titre || '').slice(0, 80),
       candidats: arr(e.candidats).filter((c) => obj(c) && /^\d{1,9}$/.test(String(c.id))).slice(0, 3).map((c) => ({ id: String(c.id), nom: String(c.nom || '').slice(0, 120) })),
-      manquants: arr(e.manquants).map((m) => String(m).slice(0, 60)).filter(Boolean).slice(0, 6) };
+      manquants: arr(e.manquants).map((m) => String(m).slice(0, 65)).filter(Boolean).slice(0, 6),
+      // (1er janv. 2027, v22-vers-ebay) UNE question par CATÉGORIE Vinted : son identifiant, son chemin, et les AUTRES annonces qui
+      // attendent la même réponse. Une caractéristique : la catégorie eBay, et la clé sous laquelle la réponse se retient.
+      ...(/^\d{1,7}$/.test(String(e.catalogId || '')) ? { catalogId: String(e.catalogId) } : {}), ...(e.chemin ? { chemin: String(e.chemin).slice(0, 200) } : {}),
+      autres: arr(e.autres).map(String).filter((i) => ID_VINTED.test(i) && i !== id).slice(0, 200),
+      ...(obj(e.ebay) && /^\d{1,9}$/.test(String(e.ebay.id)) ? { ebay: { id: String(e.ebay.id), nom: String(e.ebay.nom || '').slice(0, 120) } } : {}),
+      cles: obj(e.cles) ? Object.fromEntries(Object.entries(e.cles).slice(0, 6).map(([k, v]) => [String(k).slice(0, 65), String(v || '').slice(0, 65)])) : {} };
   }
   return { base, faits, questions };
+}
+// Ce que l'écran montre (eBay › Automatismes) : les questions, la plus récente d'abord, avec le nombre d'articles qui l'attendent.
+export function questionsDites(v) {
+  return Object.entries(vveNormal(v).questions).map(([vinted, q]) => ({ vinted, num: q.num, champ: q.champ, titre: q.titre, catalogId: q.catalogId || '', chemin: q.chemin || '', candidats: q.candidats, manquants: q.manquants, ebay: q.ebay || null, cles: q.cles, n: 1 + q.autres.length, at: q.at })).sort((a, b) => b.at - a.at);
 }
 export const VVE_QUESTIONS_MAX = 30;
 

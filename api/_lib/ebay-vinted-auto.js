@@ -17,8 +17,9 @@
 //   · LE PLANCHER n'est jamais franchi (`prixPourEbay` : garde commune) ; sans plancher, rien ;
 //   · §2.8 : AUCUN bloc de livraison (`ShippingDetails`) — livraison gérée par eBay, l'acheteur paie le port ; aucune
 //     politique d'expédition, jamais « livraison gratuite », aucune étiquette achetée ;
-//   · la catégorie eBay vient de SES réponses passées (mémoire de « Publier », `vrm_agent_publier`), jamais devinée ; un
-//     article sans catégorie sûre, sans état, sans description lue ou sans photo est SAUTÉ, avec le geste ;
+//   · la catégorie eBay vient de SES réponses passées, sinon de CE QU'eBAY PROPOSE pour la catégorie Vinted et pour le titre
+//     (1er janv. 2027, src/ebay/versEbay.js : accord, ou la plus proche dans la même famille ; sinon UNE question par catégorie) —
+//     jamais un identifiant inventé ; un article sans état, sans description lue ou sans photo est SAUTÉ, avec le geste ;
 //   · VÉRIFIÉ À BLANC chez eBay d'abord (VerifyAddFixedPriceItem) ; refus ⇒ dit, rien n'est créé ; frais > 0 ⇒ rien
 //     (réglage « seulement sans frais », allumé par défaut) ;
 //   · PLAFONDS : `VVE_PAR_PASSAGE` par compte et par passage, `VVE_PAR_JOUR` sur 24 h, dans le temps du passage ;
@@ -30,10 +31,15 @@ import { enLigneDesLignes } from './enligne-regle.js';
 import { venduDepuis } from './ventes-serveur.js';
 import { optionsPublication, xmlOptions } from './ebay-parametres.js';
 import { choisirVve, prixPourEbay, publieesDuJour, VVE_PAR_PASSAGE, VVE_PAR_JOUR } from '../../src/ebay/vintedVersEbay.js';
-import { ficheArticle, planSite, envoiPour, lireMemoireAgent } from '../../src/publier/agent.js';
+import { ficheArticle, lireMemoireAgent } from '../../src/publier/agent.js';
 import { parametresServeur, defautsDepuis } from '../../src/ebay/parametres.js';
 import { livraisonCompte, livraisonAuto } from '../../src/ebay/livraisonEbay.js';
-import { categorieDouble, aspectsDepuisFiche, titreRobotVve } from '../../src/ebay/vintedVersEbay.js';   // (22 déc., lot ebay-poli)
+import { titreRobotVve, vveNormal } from '../../src/ebay/vintedVersEbay.js';   // (22 déc., lot ebay-poli)
+// (1er janv. 2027, v22-vers-ebay) TOUTE catégorie Vinted : la recherche, le choix, les caractéristiques, l'état — les mêmes règles que l'app.
+import { trouverCategorieEbay, completerAspects, etatPourCategorie, lireReponses, cleReponse, plat, cheminDuCatalogue } from '../../src/ebay/versEbay.js';
+import { planEbay, envoiEbay } from '../../src/ebay/planVersEbay.js';
+import { cheminArbreVinted } from '../../src/ebay/arbreVinted.js';
+import { lireMemoire as lireCorrespondances } from '../../src/correspondances.js';
 import { photosAnnonce, completerPhotosFiches } from '../../src/photosAnnonce.js';   // (27 déc., vers-ebay)
 import { lireAspects } from './ebay-parametres.js';
 import { copiesMarqueesEbay, lecteurPhotos } from './ebay-copie-marquee.js';
@@ -54,7 +60,7 @@ export async function lectureVinted(lireP, maintenant = Date.now()) {
     lireP('app_data?id=like.harvest_%25_listings&select=id,cap:data->>capturedAt,items:data->payload->items'),
     lireP('app_data?id=like.harvest_%25_enligne&select=id,cap:data->>capturedAt,complet:data->complet,ids:data->ids,items:data->items'),
     lireP('app_data?id=like.harvest_%25_supprimees&select=id,ids:data->ids'),
-    lireP('app_data?id=eq.main&select=fiches:data->vinted_annonce_numeros,masques:data->vinted_accounts_hidden,agent:data->vrm_agent_publier,corr:data->vrm_correspondances,defaut:data->vrm_ebay_publication_defaut,liv:data->vrm_ebay_livraison,cleMarque:data->vrm_cle_marque->>cle'),
+    lireP('app_data?id=eq.main&select=fiches:data->vinted_annonce_numeros,masques:data->vinted_accounts_hidden,agent:data->vrm_agent_publier,corr:data->vrm_correspondances,rep:data->vrm_ebay_reponses,defaut:data->vrm_ebay_publication_defaut,liv:data->vrm_ebay_livraison,cleMarque:data->vrm_cle_marque->>cle'),
     Promise.resolve().then(() => lireP('app_data?id=eq.vrm_prix_ref&select=refs:data->refs')).catch(() => null),   // (23 déc.) le prix de référence (base de SA règle générale)
   ]);
   if (!Array.isArray(L) || !Array.isArray(S) || !Array.isArray(M)) return undefined;
@@ -75,6 +81,7 @@ export async function lectureVinted(lireP, maintenant = Date.now()) {
   for (const r of S) { const k = /^harvest_(\d+)_supprimees$/.exec(String((r && r.id) || '')); const ids = obj(json(r && r.ids)); if (k && ids) supp.set(k[1], ids); }
   const { parCompte } = enLigneDesLignes(lignesL, lignesP, supp, maintenant);
   const masques = json(m0.masques);
+  let catalogue;
   return {
     comptes: [...parCompte.entries()].map(([uid, res]) => ({ uid, res })),
     prixRefs: Array.isArray(RF) && RF[0] && RF[0].refs && typeof RF[0].refs === 'object' ? json(RF[0].refs) : null,
@@ -82,6 +89,14 @@ export async function lectureVinted(lireP, maintenant = Date.now()) {
     masques: Array.isArray(masques) ? masques.map(String) : [],
     agent: m0.agent == null ? null : json(m0.agent),
     corr: m0.corr == null ? null : json(m0.corr),
+    reponses: m0.rep == null ? null : json(m0.rep),          // SES réponses aux caractéristiques d'eBay (src/ebay/versEbay.js)
+    // Le chemin d'une catégorie Vinted : l'arbre embarqué, sinon (une catégorie plus récente que lui) celui que l'extension a rangé.
+    chemin: async (id) => {
+      const c = cheminArbreVinted(id);
+      if (c || !/^\d{1,7}$/.test(String(id || ''))) return c;
+      if (catalogue === undefined) { const l = await Promise.resolve().then(() => lireP('app_data?id=eq.vinted_catalogue&select=c:data->>corps')).catch(() => null); catalogue = Array.isArray(l) && l[0] && l[0].c ? json(l[0].c) || null : null; }
+      return catalogue ? cheminDuCatalogue(catalogue, id) : '';
+    },
     defaut: m0.defaut == null ? null : json(m0.defaut),
     // (11 déc., lot ebay-publier) SON choix de livraison par compte eBay (`vrm_ebay_livraison`) ; absent = livraison gérée.
     livraison: m0.liv == null ? null : json(m0.liv),
@@ -195,7 +210,7 @@ export async function etapeVintedVersEbay(k, h) {
   if (!(presEbay instanceof Set)) { await saute('vinted', '', '', 'presence-ebay-pas-sue'); return; }
   const ventes = typeof k.lireVentesServeur === 'function' ? await k.lireVentesServeur() : undefined;
   if (ventes === undefined) { await saute('vinted', '', '', 'ventes-pas-sues'); return; }
-  if (lu.agent === undefined || lu.corr === undefined || lu.defaut === undefined) { await saute('vinted', '', '', 'memoire-pas-sue'); return; }
+  if (lu.agent === undefined || lu.corr === undefined || lu.reponses === undefined || lu.defaut === undefined) { await saute('vinted', '', '', 'memoire-pas-sue'); return; }
   const details = await lu.details(ch.candidats.map((c) => c.id));
   if (details === undefined) { await saute('vinted', '', '', 'fiches-pas-sues'); return; }
   // (11 déc., lot ebay-publier) SA livraison par défaut sur CE compte. Livraison gérée par eBay : rien de plus.
@@ -211,7 +226,16 @@ export async function etapeVintedVersEbay(k, h) {
     if (!la.ok || la.mode !== 'politique' || !la.politique) { await saute('vinted', '', '', la.raison || 'livraison-politique'); return; }
     expedition = la.politique;
   }
-  const memoire = lireMemoireAgent(lu.agent);
+  const memoire = lireMemoireAgent(lu.agent), corr = lireCorrespondances(lu.corr), reponses = lireReponses(lu.reponses);
+  // Les questions qui attendent encore : une catégorie RÉPONDUE, ou une annonce qui n'est plus en ligne, sort de la liste.
+  const present = new Set(lu.comptes.flatMap((c) => (c.res ? [...(c.res.enLigne || []), ...(c.res.aConfirmer || [])] : []).map((x) => String(x && x.id))));
+  const attente = new Map(Object.entries(vveNormal(vve).questions));
+  for (const [id, q] of [...attente]) {
+    const restent = [id, ...q.autres].filter((i) => present.has(i));
+    const repondue = q.champ === 'categorie' ? !!(q.catalogId && corr.cat[q.catalogId] && corr.cat[q.catalogId].ebay)
+      : !!q.ebay && q.manquants.length > 0 && q.manquants.every((n) => { const k = q.cles[n]; const c = reponses.asp[q.ebay.id] || {}; return !!((reponses.art[id] || {})[n] || (k && (c[plat(n)] || {})[k])); });
+    if (!restent.length || repondue) { attente.delete(id); if (!(await noter((c) => { const x = { ...((c.vve && c.vve.questions) || {}) }; delete x[id]; c.vve = { ...(c.vve || {}), questions: x }; }))) return; }
+  }
   const luDe = new Map(lu.comptes.map((c) => [String(c.uid), c.res && c.res.lu]));
   for (const cand of ch.candidats) {
     if (reste <= 0 || !peut('vinted')) break;
@@ -233,34 +257,43 @@ export async function etapeVintedVersEbay(k, h) {
     const fiche = ficheArticle({ cle: 'vinted:' + id, numero: num, prix: px.prixC / 100,
       annonces: [{ site: 'vinted', id, etat: 'enligne', titre: item.title || '', marque: item.brand_title || (typeof item.brand === 'string' ? item.brand : ''), taille: item.size_title || (typeof item.size === 'string' ? item.size : ''), condition: item.status || '', photo: photoDe(item) }] },
     { vinted: { [id]: { ...det, codes } } }, memoire);
-    let plan = planSite(fiche, 'ebay', memoire, { corr: lu.corr });
+    // (1er janv. 2027, v22-vers-ebay) TOUTE catégorie que Vinted connaît passe : le chemin de la catégorie dit quoi chercher chez eBay.
+    const idCat = codes.catalog_id == null ? '' : String(codes.catalog_id);
+    const chemin = String((await lu.chemin(idCat)) || det.chemin || '');
+    let plan = planEbay(fiche, memoire, { corr: lu.corr }, { catalogId: idCat, chemin });
     const titreV = String(item.title || '').slice(0, 80);
-    // (22 déc., lot ebay-poli) LA CATÉGORIE PAR DOUBLE VÉRIFICATION (`categorieDouble`) : SA réponse passée ⇒ sûre ; sinon la
-    // RÈGLE (la recherche de la table Vinted → eBay) et le SECOND avis (l'IA branchée `k.iaCategorie`, sinon la proposition
-    // d'eBay pour le TITRE) doivent désigner la MÊME catégorie. Pas d'accord ⇒ UNE question à Julien, l'annonce attend.
     const qCat = plan.etat !== 'refus' && (plan.questions || []).find((q) => q.champ === 'categorieEbay');
-    // Une question déjà posée ATTEND sa réponse : aucune nouvelle lecture chez eBay à chaque passage. Une catégorie
-    // répondue (la mémoire de « Publier » la porte désormais) fait partir l'annonce ; une caractéristique se complète
-    // dans « À compléter pour eBay » (son toucher).
-    const qAvant = k.etat && k.etat.vve && k.etat.vve.questions && k.etat.vve.questions[id];
-    if (qAvant && (qAvant.champ === 'aspect' || qCat)) { await saute('vinted', id, num, 'question-en-attente'); continue; }
+    // Une question déjà posée ATTEND sa réponse : aucune nouvelle lecture chez eBay à chaque passage. UNE question par catégorie
+    // Vinted : les autres annonces de cette catégorie s'y ajoutent, et sa réponse (`vrm_correspondances`) les fait toutes partir.
+    const memeCat = qCat && plan.catalogId ? [...attente].find(([, q]) => q.champ === 'categorie' && q.catalogId === plan.catalogId) : null;
+    const qAvant = attente.get(id);
+    if (memeCat && memeCat[0] !== id && !memeCat[1].autres.includes(id)) {
+      const q = { ...memeCat[1], autres: [...memeCat[1].autres, id] }; attente.set(memeCat[0], q);
+      if (!(await noter((c) => { c.vve = { ...(c.vve || {}), questions: { ...((c.vve && c.vve.questions) || {}), [memeCat[0]]: q } }; }))) return;
+    }
+    if (memeCat || (qAvant && (qAvant.champ === 'aspect' || qCat))) { await saute('vinted', id, num, 'question-en-attente'); continue; }
+    let proche = null;
     if (qCat) {
       tente('vinted');
       const autres = (plan.questions || []).filter((q) => q !== qCat && q.bloque);
       if (autres.length) { await saute('vinted', id, num, 'a-completer'); continue; }
-      const regle = plan.requete && k.client && typeof k.client.suggestion === 'function' ? await k.client.suggestion(plan.requete) : null;
-      let second = null;
-      if (typeof k.iaCategorie === 'function') { try { second = await k.iaCategorie({ titre: titreV, chemin: plan.chemin || '', regle }); } catch (_) { second = null; } }
-      else if (k.client && typeof k.client.suggestion === 'function') second = await k.client.suggestion(titreV);
-      const dc = categorieDouble({ memoire: null, regle, second });
-      if (!dc.sure) {
-        await noterQuestion(noter, id, { num, champ: 'categorie', titre: titreV, candidats: dc.question.candidats }, t);
+      // Accord des deux avis (la catégorie Vinted, le titre) ⇒ sûre ; deux catégories de la même famille ⇒ la plus proche, dite au
+      // journal ; familles différentes, ou un avis muet ⇒ UNE question, l'annonce attend (src/ebay/versEbay.js `jugerCategories`).
+      const chercher = k.client && typeof k.client.suggestions === 'function' ? (q) => k.client.suggestions(q) : async () => null;
+      const t0 = await trouverCategorieEbay({ catalogId: plan.catalogId, chemin: plan.chemin, titre: titreV, chercher,
+        ...(typeof k.iaCategorie === 'function' ? { second: (regle) => k.iaCategorie({ titre: titreV, chemin: plan.chemin || '', regle }) } : {}) });
+      if (t0.etat === 'passu') { await saute('vinted', id, num, 'categorie-pas-lue'); continue; }
+      if (t0.etat !== 'exact' && t0.etat !== 'proche') {
+        const q = { num, champ: 'categorie', titre: titreV, catalogId: plan.catalogId, chemin: plan.chemin, autres: [], candidats: [t0.choix, ...t0.candidats].filter(Boolean).slice(0, 3) };
+        attente.set(id, { ...q, cles: {}, manquants: [] });
+        await noterQuestion(noter, id, q, t);
         await saute('vinted', id, num, 'question-categorie'); continue;
       }
-      plan = { ...plan, valeurs: { ...plan.valeurs, categorie: { id: dc.sure.id, nom: dc.sure.nom, chemin: '' } }, origine: { ...(plan.origine || {}), categorie: dc.sure.origine }, questions: (plan.questions || []).filter((q) => q !== qCat), etat: 'pret' };
+      if (t0.etat === 'proche') proche = { id: t0.choix.id, nom: t0.choix.nom };
+      plan = { ...plan, valeurs: { ...plan.valeurs, categorie: t0.choix }, origine: { ...(plan.origine || {}), categorie: t0.etat }, questions: (plan.questions || []).filter((q) => q !== qCat), etat: 'pret' };
     }
-    const env = plan.etat === 'pret' ? envoiPour(fiche, plan) : null;
-    if (!env || env.voie !== 'ebay-brouillon' || !env.categorie || !/^\d{1,9}$/.test(String(env.categorie.id || '')) || !/^\d{3,5}$/.test(String(plan.valeurs.etat || ''))) {
+    const env = plan.etat === 'pret' ? envoiEbay(fiche, plan) : null;
+    if (!env || !/^\d{1,9}$/.test(String(env.categorie.id || ''))) {
       await saute('vinted', id, num, plan.etat === 'refus' && plan.refus ? 'agent-' + plan.refus.code : 'a-completer'); continue;
     }
     const photosV = (env.p.photos || []).filter((u) => /^https:\/\//.test(String(u)));
@@ -271,13 +304,17 @@ export async function etapeVintedVersEbay(k, h) {
     // Pas lues ⇒ rien ne part (pas su) ; une obligatoire sans fait ⇒ UNE question, l'annonce attend.
     const brutAsp = k.client && typeof k.client.aspects === 'function' ? await k.client.aspects(env.categorie.id) : null;
     if (!brutAsp) { await saute('vinted', id, num, 'aspects-pas-lus'); continue; }
-    const genre = (fiche.champs && fiche.champs.genre && fiche.champs.genre.v) || '';
-    const ax = aspectsDepuisFiche(lireAspects(brutAsp), { marque: env.p.marque, taille: env.p.taille, couleur: env.p.couleur, genre });
-    if (ax.manquants.length) {
-      await noterQuestion(noter, id, { num, champ: 'aspect', titre: titreV, manquants: ax.manquants }, t);
+    const faits = { marque: env.p.marque, taille: env.p.taille, couleur: env.p.couleur, couleurs: env.p.couleurs, matiere: env.p.matiere || det.matiere || '', genre: (fiche.champs && fiche.champs.genre && fiche.champs.genre.v) || '' };
+    const ax = completerAspects(lireAspects(brutAsp), { faits, chemin: plan.chemin, categorie: env.categorie.id, memoire: lu.reponses, articles: reponses.art[id] });
+    if (ax.questions.length) {
+      const noms = ax.questions.map((x) => x.nom);
+      await noterQuestion(noter, id, { num, champ: 'aspect', titre: titreV, manquants: noms, ebay: { id: env.categorie.id, nom: env.categorie.nom }, cles: Object.fromEntries(noms.map((n) => [n, cleReponse(n, faits)])) }, t);
       await saute('vinted', id, num, 'question-aspect'); continue;
     }
     const aspects = ax.aspects;
+    // L'état : un de ceux que CETTE catégorie accepte, jamais meilleur que le vrai (liste pas lue ⇒ l'état général, eBay vérifie).
+    const et = etatPourCategorie((fiche.champs.etat && fiche.champs.etat.v) || '', k.client && typeof k.client.etats === 'function' ? await k.client.etats(env.categorie.id) : null);
+    if (!et) { await saute('vinted', id, num, 'etat-pas-accepte'); continue; }
     // (22 déc., lot ebay-poli) LES PHOTOS : une COPIE marquée de chaque photo Vinted, envoyée chez eBay, dans l'ordre. Une
     // seule ratée ⇒ rien ne part ; jamais l'adresse Vinted d'origine en repli.
     const fv = obj(lu.fiches[id]) || {};
@@ -287,7 +324,7 @@ export async function etapeVintedVersEbay(k, h) {
     const photos = cm.urls;
     const op = optionsVve(lu.defaut, k.compte, env.categorie.id, px.prixC, expedition);
     if (op.err) { await saute('vinted', id, num, 'parametres'); continue; }
-    const it = { title: env.p.title, description: env.p.desc, categoryId: String(env.categorie.id), conditionId: String(plan.valeurs.etat), prixC: px.prixC, sku: 'VRM-' + num, photos, aspects };
+    const it = { title: env.p.title, description: env.p.desc, categoryId: String(env.categorie.id), conditionId: et.id, prixC: px.prixC, sku: 'VRM-' + num, photos, aspects };
     tente('vinted');
     const v = await k.client.trading('VerifyAddFixedPriceItem', itemXmlVve(it, k.marche, op.options, ''));
     if (!v.ok) {
@@ -319,7 +356,7 @@ export async function etapeVintedVersEbay(k, h) {
     }
     await noter((c, j) => {
       c.vve = { ...(c.vve || {}), faits: { ...((c.vve && c.vve.faits) || {}), [id]: { num, etat, at: t, ...(itemId ? { itemId } : {}), ...(raison ? { raison } : {}) } } };
-      j({ at: t, moteur: 'vinted', vinted: id, itemId: itemId || null, num, avantC: px.vintedC, apresC: px.prixC, plancherC: px.plancherC, sku: it.sku, etat, raison, titre: titreRobotVve(titreV, num), marque: cm.marque });
+      j({ at: t, moteur: 'vinted', vinted: id, itemId: itemId || null, num, avantC: px.vintedC, apresC: px.prixC, plancherC: px.plancherC, sku: it.sku, etat, raison, titre: titreRobotVve(titreV, num), marque: cm.marque, ...(proche ? { proche, catalogId: plan.catalogId || '' } : {}) });
       if (c.vve && c.vve.questions && c.vve.questions[id]) { const q = { ...c.vve.questions }; delete q[id]; c.vve = { ...c.vve, questions: q }; }
     });
     await fin('vinted', id, num, etat, raison);
