@@ -200,6 +200,8 @@ async function suivre(pg, segs) {
     // Une page neuve (aussi après un plantage de l'onglet : machine partagée, mémoire juste — un banc ne meurt pas).
     let ctx = null, pg = null;
     const nouvellePage = async () => {
+      // L'app est quittée AVANT de fermer : une requête lancée pendant la fermeture échapperait aux réponses du banc (refusée par la garde, mais rouge).
+      if (pg) await pg.goto('about:blank').catch(() => {});
       if (ctx) await ctx.close().catch(() => {});
       if (!nav.isConnected()) { console.log('   (le navigateur s’est fermé : relancé)'); nav = await lancer(); }
       ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });

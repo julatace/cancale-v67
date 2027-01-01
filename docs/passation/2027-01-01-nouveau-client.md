@@ -69,7 +69,7 @@ le serveur se tait (la dernière offre lue) ; sinon les sommes restent cachées,
 
 ## Résultats des contrôles
 
-**Verts sur la dernière compilation** : `parcours-inconnu`, `compte-relie`, `demos`, `mode-exemple`, `premieres-minutes`.
+La version finale se compile. **Verts sur la compilation juste avant les derniers textes d'aide** : `parcours-inconnu`, `compte-relie`, `demos`, `mode-exemple`, `premieres-minutes`.
 **Verts sur une compilation de la même nuit, avant les deux ou trois dernières corrections** : `premier-contact`, `inscription-parcours`,
 `demarrage-parcours`, `premier-lancement`, `compte-ajoute`, `recuperation-auth`, `connexion-claire`, `parcours-essai`, `tarifs-prix`,
 `accueil-demo`, `accueil-installation`, `apercu-net`, `guides-premiere-fois`.
@@ -98,6 +98,10 @@ l'ancienne grande carte ; une panne courte se dit par la pastille depuis le 17 d
 Annonces, Ventes, Achats, Messages sont maintenant SOUS l'onglet du site : l'aide écrit « Achats → À retirer », il faut lire
 « Vinted → Achats → À retirer ». Non réécrit (des dizaines de textes, 5 langues, et d'autres sessions refont ces écrans).
 « Étiquettes » et les chemins « eBay → … » n'existent qu'une fois eBay relié. « Annonces → Republier » : pas prouvé (le banc n'a aucune annonce).
+« Argent → Déclarer → Registres » et « → Pour mon comptable » : pas trouvés sous ces noms (écran d'une autre session).
+Derniers relevés : chemins « Paramètres » 49 verts, 9 rouges (Windows, Gmail, extension, ou eBay à relier) ; « Argent » 9 verts, 2 rouges.
+Le banc entier n'a pas été rejoué jusqu'au bout sur la version finale. Ses requêtes vers la vraie base ont été refusées dans le navigateur
+par la garde : rien n'est sorti ; il quitte maintenant la page avant de la fermer (pas rejoué depuis).
 `chemins-aide` ouvre maintenant une page neuve par chemin, et y entre par l'onglet du site.
 
 ## Vu hors de ma zone, non corrigé
