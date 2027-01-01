@@ -13130,6 +13130,8 @@ function faitsExtensionApp(sansSouris) {
 // « Brancher à mon compte » : l'app lui transmet sa connexion (le même chemin que d'elle-même, `assurerSessionExtension`).
 // (21 nov., ext. 5.415) « Brancher à mon compte » est SON geste : il passe outre « déconnectée par toi » (`force`).
 function brancherExtensionApp() { try { return assurerSessionExtension({ geste: true }); } catch (_) { return null; } }
+// (31 déc.) Pourquoi le dernier branchement n'a pas pris : le geste ou la phrase du serveur ; '' = pas su.
+const raisonBranchement = () => { try { return texteGesteSessExt() || (__sessExtErreur && String(__sessExtErreur.message || '')) || ''; } catch (_) { return ''; } };
 // Aller à la page « Extension » depuis n'importe où (la pastille, le menu du profil).
 const ouvrirPageExtension = () => { try { window.dispatchEvent(new Event('vrm:extension-ouvrir')); } catch (_) {} };
 // Qui est connecté DANS l'extension ? L'app ne peut pas lire son stockage
@@ -22842,8 +22844,8 @@ async function lireLitigesVinted() {
     return { litiges, pseudos };
   } catch (_) { return null; }
 }
-async function changerCompteVrm() {
-  await seDeconnecter({ question: { title: 'Changer de compte VRM ?', desc: 'Tu seras déconnecté de ce compte sur cet appareil, puis tu pourras te connecter avec le compte VRM qui porte ce compte Vinted.', ok: 'Me déconnecter', cancel: 'Annuler' } });
+async function changerCompteVrm(question = null) {   // `question` : SES mots, selon l'écran d'où vient le toucher (la feuille « L'extension »)
+  await seDeconnecter({ question: question && question.title ? question : { title: 'Changer de compte VRM ?', desc: 'Tu seras déconnecté de ce compte sur cet appareil, puis tu pourras te connecter avec le compte VRM qui porte ce compte Vinted.', ok: 'Me déconnecter', cancel: 'Annuler' } });
 }
 // (9 déc., lot ebay-import-reussite) La carte « Ta première vente eBay ! » : décidée UNE fois par la coque (marqueur
 // synchronisé posé à la décision), gardée ici pour la session, montrée en tête d'Aujourd'hui (src/ecrans/Comptabilite.jsx, avant les alertes) jusqu'à « Plus tard ».
@@ -39890,7 +39892,7 @@ function relireEtatExtBientot() {
   const att = Math.max(0, 1500 - (Date.now() - __relireDirectAt));
   __relireDirectMin = setTimeout(() => { __relireDirectMin = null; __relireDirectAt = Date.now(); try { battementExt(); } catch (_) {} }, att);
 }
-export { faitsExtensionApp, brancherExtensionApp, ouvrirPageExtension, relireEtatExtBientot };
+export { faitsExtensionApp, brancherExtensionApp, raisonBranchement, ouvrirPageExtension, relireEtatExtBientot };
 export { avecRafaleEtiquettes };   // (22 nov., défaut « Argent bloqué ») la composition d'un lot : un signal d'étiquette à la fin   // (19 nov., demande H) la page « Extension »
 // 
 export { lireLitigesVinted, changerCompteVrm, lireAnnoncesParCompte };

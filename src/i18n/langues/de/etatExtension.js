@@ -139,5 +139,9 @@ export default {
   "voy.nav.sansNom": "Browser",
   "voy.disc.muets": "{n} Konten: noch keine Angabe der Erweiterung",
   "voy.q.demain": "morgen um {h}",
-  "voy.d.lu": "Zuletzt gelesen: {date}"
+  "voy.d.lu": "Zuletzt gelesen: {date}",
+  "voy.k.brancher": "Nicht verbunden. Lass diese Seite offen und versuch es erneut.",
+  "voy.k.reprise": "Gespeichert, aber die Erweiterung hier hat nicht geantwortet. Lade die Seite neu.",
+  "voy.k.changer": "VRM-Konto wechseln?",
+  "voy.k.changer.desc": "Du verlässt dieses Konto auf diesem Gerät. Melde dich dann mit dem an, bei dem die Erweiterung läuft."
 };
