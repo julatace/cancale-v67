@@ -210,7 +210,8 @@ const importer = (f) => import('file://' + path.join(RACINE, f));
   manque(new Set(ship.MOMENTS_CONNUS), CLASSE_MOMENTS, 'chaque passage planifié a son offre écrite');
   // Toute SOMME du widget passe par la liste fermée : un champ neuf lu du porte-monnaie ou d'un « à venir » y est aussi.
   const regle = await importer('api/_lib/plan-regle.js');
-  dit(['moneyMonth', 'received', 'pending', 'available', 'aVenir'].every((k) => regle.CHAMPS_CALCULS_WIDGET.includes(k)), 'le solde et « à venir » du widget sont des sommes');
+  // (le solde et « à venir » sont retirés par api/widget.js lui-même : la ligne « widget : sommes » ci-dessus le juge sur la VRAIE réponse)
+  dit(['moneyMonth', 'received', 'pending'].every((k) => regle.CHAMPS_CALCULS_WIDGET.includes(k)) && /json\(sansSommesDuSolde\(masquerCalculs\(/.test(src('api/widget.js')), 'le solde et « à venir » du widget sont des sommes');
   // Starter : le nombre de ventes d'un essai, jamais la somme, dans un e-mail.
   const cy = await importer('api/_lib/cycle-mails.js'), ch = { debut: Date.now() - 3 * JOUR, comptes: 1, ventes: { etat: 'su', n: 4, eur: 321.5 } };
   dit(/321/.test(JSON.stringify(cy.lignesChiffres(ch, 'fr'))) && !/321/.test(JSON.stringify(cy.lignesChiffres(ch, 'fr', { sansMontants: true }))) && /4/.test(JSON.stringify(cy.lignesChiffres(ch, 'fr', { sansMontants: true })[0])), 'e-mails de l’essai : à 9,99 €, le nombre de ventes sans la somme');
@@ -231,7 +232,7 @@ function muter() {
     ['lien du comptable créé sans abonnement', 'api/compte.js', r("if (req.method === 'POST' && (await accesVendeur(user.id)) === false) return", 'if (false) return')],
     ['lien du comptable impossible à couper', 'api/compte.js', r("if (user && !(corps && corps.action === 'couper')) {", 'if (user) {')],
     ['URSSAF au calendrier de tous', 'api/compte.js', r("horsOffre: (o) => fonctionFermee(o, 'compta'), ", '')],
-    ['widget : solde et à venir', 'api/_lib/plan-regle.js', r(", 'available', 'aVenir']", ']')],
+    ['widget : solde et à venir', 'api/widget.js', r("c && c.calculs && c.calculs.ferme ?", 'false ?')],
     ['rappel URSSAF pour tous', 'api/ship-reminders.js', r("if (sansCompta) urssaf = 'offre sans compta — rien envoyé';\n      else if", 'if')],
     ['rappel fiscal pour tous', 'api/ship-reminders.js', r('const n = sansCompta ? {', 'const n = false ? {')],
     ['prix d’achat demandé à tous', 'api/_lib/prix-achat-demande.js', (s) => s.split("if (await fonctionFermee(proprietaireCourant(), 'achatsRelies')) return HORS_OFFRE;").join('')],

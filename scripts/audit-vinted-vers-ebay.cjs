@@ -183,7 +183,7 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
   };
   const COMPTE = { principal: true, cle: '', suffixe: '', site: 'FR', pseudo: 'banc' };
   const deps = () => ({ owner: OWNER, compte: COMPTE, suffixe: '', lireDonnee, modifierDonnee, lireReglageVendeur, lireProjection, accessToken: async () => ({ ok: true, token: 'at-banc' }),
-    lireComptes: async () => [COMPTE], comptesActifs: (r) => r, fetcher, maintenant: Date.now() });
+    lireComptes: async () => [COMPTE], comptesActifs: (r) => r, fetcher, maintenant: Date.now(), deuxSites: async () => true });   // l'offre n'est pas lue sur le vrai réseau (C6 la joue)
   const passer = () => A.passerUnCompte(deps());
   const adds = () => appels.filter((a) => a.appel === 'AddFixedPriceItem');
   const route = A.creerAutomatismesEbay({ lireDonnee, modifierDonnee, lireReglageVendeur, lireProjection, accessToken: async () => ({ ok: true, token: 'at-banc' }), lireComptes: async () => [COMPTE], comptesActifs: (r) => r, fetcher, marche: () => ({ siteId: '71', marketplace: 'EBAY_FR', devise: 'EUR', pays: 'FR', lieu: 'France', langue: 'fr-FR' }) });
