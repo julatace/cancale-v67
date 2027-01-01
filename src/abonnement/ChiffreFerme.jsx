@@ -15,6 +15,7 @@ import { ouvrirOffres } from './ouvrirOffres.js';
 import { cleNomOffre, PRIX_OFFRES_CENTIMES } from './offresInclus.js';
 import { Cadenas } from './Cadenas.jsx';
 import { Bouton } from '../natif/Bouton.jsx';
+import { useOrdinateur } from '../natif/Coque.jsx';
 import { dernieresSommes } from '../porteHorsLigne.js';
 import { tr, monnaie } from '../i18n/index.js';
 
@@ -64,7 +65,7 @@ export function useSommesEtat() {
 export function OffrePasLue({ muet = false }) {
   const [tard, setTard] = React.useState(false), [essai, setEssai] = React.useState(0);
   // (1er janv. 2027) À l'ordinateur, « ↻ » et la cloche flottent en haut à droite de l'écran : sans titre au-dessus, la carte passait dessous.
-  const ordi = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(min-width: 768px)').matches;
+  const ordi = useOrdinateur();
   React.useEffect(() => { setTard(false); const t = setTimeout(() => setTard(true), 2500); return () => clearTimeout(t); }, [essai]);
   if (muet || !tard) return null;
   return (

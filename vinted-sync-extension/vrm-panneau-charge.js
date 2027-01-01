@@ -1,4 +1,4 @@
-// ═════════════════════════════════════════════════════════════════════════════
+// ════════
 //  LE PANNEAU À LA DEMANDE (28 déc., `panneaudemande`) — le petit chargeur, injecté dans chaque page.
 //
 //  Mesuré le 27 déc. (audit du panneau) : 4,2 Mo de scripts injectés dans CHAQUE page Vinted, panneau ouvert ou non.
@@ -14,7 +14,7 @@
 //    VRM_PANNEAU_CHARGE.pret()     → true si les fichiers du panneau sont là
 //    VRM_PANNEAU_CHARGE.charger()  → Promise<bool> (une seule demande à la fois ; false = refusée ou muette)
 //  Règle tenue par scripts/audit-panneau-demande.cjs et le banc scripts/bancs/panneau-a-la-demande.cjs.
-// ═════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_PANNEAU_CHARGE) return;
   // <panneau-modules> Ce que posent les fichiers de FICHIERS_PANNEAU : tous là ⇒ le panneau est complet.

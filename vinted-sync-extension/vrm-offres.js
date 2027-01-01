@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  « OFFRES » — LA PAGE DU PANNEAU OÙ SE RÈGLE LE PRIX PLANCHER (26 déc. — Julien : « comment on applique la règle prix plancher, offre
 //  acceptée… je veux que ça soit mis dans l'extension »). La règle se lit comme une phrase et se règle sur place ; ce que VRM fera de
 //  chaque offre et quand ; le plancher de chaque article ; ce qui a été fait. Rien n'est décidé ici : le fond (`offresPage`) juge avec la
@@ -6,7 +6,7 @@
 //  laisser ou refuser — ni paliers ni IA. À 19,99 € et plus : « négocier par paliers » OU « accepter ou refuser », l'IA écrit.
 //  Les réglages : `reglageAuto` (la même clé que l'app) et `offresPage · regler` ; les planchers : `prixMiniCarte` ; les gestes sur une
 //  offre : ceux du panneau (`gestes`, toutes les gardes). UN point de montage : VRM_OFFRES.creer(…) ⇒ { html, lier }. Textes : `of9_*`.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_OFFRES) return;
   const U = globalThis.VRM_UI; if (!U) return; const T = (k, x) => U.T(k, x), esc = U.esc;

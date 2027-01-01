@@ -133,7 +133,7 @@
     chevron: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
   };
 
-  // ── LE DESSIN ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+  // ── LE DESSIN ────────
   function lienHtml(e) {
     const l = e && e.lien;
     if (!l) return `<section class="ac-lien" data-ac-lien="pas-su"><div class="ac-lien-t"><i class="ac-point" data-ton="gris"></i><b>${esc(T('lien_passu'))}</b></div></section>`;
@@ -327,7 +327,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
   G.VRM_ACCUEIL = { html, lien, apres, peux, CSS, T, MOTS, LOGOS, SITES };
 })();
 
-// ══ (26 déc.) LA PAGE D'ACCUEIL DU GRAND PANNEAU ═══════════════════════════════════════════════════════════════════════
+// ══ (26 déc.) LA PAGE D'ACCUEIL DU GRAND PANNEAU ════════
 // Julien (26 déc.) : « améliore aussi l'accueil de l'extension, c'est beaucoup trop moche » ; une version pour 9,99 €, une pour
 // 19,99 €. DESSIN SEUL : tout arrive du panneau (vrm-badge.js), rien n'est lu ni calculé ailleurs qu'ici ; pas lu ⇒ « — ».
 // Une grille de 12 colonnes, chaque carreau encadré, bord à bord : les six nombres du jour · les ventes et ce qu'il y a à faire ·

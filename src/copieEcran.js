@@ -125,10 +125,23 @@ export function chargerFeuillesCopie(copie, ms = 1500, doc = (typeof document !=
     if (deja) { if (deja.sheet) ok(); else { deja.addEventListener('load', ok, { once: true }); deja.addEventListener('error', ok, { once: true }); } return; }
     const l = doc.createElement('link');
     l.rel = 'stylesheet'; l.crossOrigin = ''; l.href = href;
-    l.addEventListener('load', ok, { once: true }); l.addEventListener('error', () => { try { l.remove(); } catch (_) {} ok(); }, { once: true });
+    l.addEventListener('load', ok, { once: true }); l.addEventListener('error', () => { FEUILLES_ABSENTES.add(href); try { l.remove(); } catch (_) {} ok(); }, { once: true });
     doc.head.appendChild(l);
   });
   return Promise.race([Promise.all(L.map(une)).then(() => true), new Promise((r) => setTimeout(() => r(false), ms))]);
+}
+// (1er janv. 2027, WebKit — Achats : « Saint Malo · Casier Gare » et « Trajet » en vrac puis recomposés) LES FEUILLES D'UNE COPIE SONT-ELLES LÀ ? La
+// copie se montre aussi DANS l'app, dès son premier rendu : sur un réseau lent elle se peignait avant la feuille de son écran. Elle attend (la
+// forme de l'écran tient la place) ; une feuille que le serveur n'a pas ne l'empêche jamais (comme `chargerFeuillesCopie`).
+const FEUILLES_ABSENTES = new Set(), FEUILLES_VUES = new WeakSet();   // vues une fois : plus relu (l'app se rend souvent)
+export function feuillesPosees(copie, doc = (typeof document !== 'undefined' ? document : null)) {
+  try {
+    if (!doc || !copie || FEUILLES_VUES.has(copie)) return true;
+    const L = (feuillesIci(copie, doc) || []).filter((h) => RE_FEUILLE.test(String(h)) && !FEUILLES_ABSENTES.has(h)); if (!L.length) return true;
+    const la = new Set(); for (const l of doc.querySelectorAll('link[rel="stylesheet"][href]')) if (l.sheet) la.add(l.getAttribute('href'));
+    if (!L.every((h) => la.has(h))) return false;
+    FEUILLES_VUES.add(copie); return true;
+  } catch (_) { return true; }
 }
 // (30 nov., copie fraîche — « installe la 5.465.0 » montré par la copie, puis « 5.467.0 » par l'écran vrai) LA VERSION DU CODE.
 // Une copie retient le build qui l'a prise (`build`). Prise par un AUTRE build, ce qui vient du code (la version d'extension

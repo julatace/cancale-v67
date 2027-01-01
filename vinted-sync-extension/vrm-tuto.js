@@ -79,7 +79,7 @@
 .t[data-format="bas"] .b{padding:4px 12px 10px}.t[data-format="bas"] .p{min-height:20px}.t[data-format="bas"] .p>*{font-size:14px;line-height:20px;letter-spacing:0}.t[data-format="bas"] .j{margin-top:6px;max-width:160px}
 .t[data-format="bas"] .c .x{display:grid;align-items:center;height:42px;padding:0 9px}.t[data-format="bas"] .et{margin:0;font-size:12px}.t[data-format="bas"] .ac{display:block;padding:0}.t[data-format="bas"] .ac .f{border-radius:6px 6px 0 0}.t[data-format="bas"] .ac .m{display:grid;align-items:center;height:42px;padding:0 9px}.t[data-format="bas"] .ac .m b{font-size:12px;line-height:18px}.t[data-format="bas"] .bt{font-size:13px}`;
 
-  // ── Le sujet « stock » : le numéro, de la publication à l'achat relié. ────────────────────────────────────────────────────
+  // ── Le sujet « stock » : le numéro, de la publication à l'achat relié. ────────
   const COCHE = '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="#5EC8CF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 6.4 2.7 2.7L10 3.4"/></svg>';
   function dessinStock(nom, F, art) {
     const bas = nom === 'bas', [cw, ch] = F.carte, [aw, ah] = F.achat, ph = bas ? 88 : 158, vig = bas ? [96, 88] : [68, 68];

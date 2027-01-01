@@ -34,14 +34,14 @@ export function groupeARanger(f, { filtreActif = false } = {}) {
 // fiches : les fiches du Stock ; su / auMoins : la lecture des annonces actuelles ; posee(f) : l'article a une case ;
 // estVendu(f) : vente prouvée ; correspond(f) : le filtre sites/comptes ; cle : `cleNum` ; clePhoto : la clé de FICHIER exacte.
 // Rend { su, n, auMoins, liste, groupes: { enligne, aposter } } — chaque élément de `liste` porte `groupeARanger`.
-export function regleARanger({ fiches, su, auMoins = false, lectureManque = false, posee = () => false, estVendu = () => false, correspond = () => true, filtreActif = false, cle, clePhoto } = {}) {
+export function regleARanger({ fiches, su, auMoins = false, lectureManque = false, posee = () => false, estVendu = () => false, correspond = () => true, filtreActif = false, cle, clePhoto, exemplaires = null, refus = null } = {}) {
   const vide = { enligne: [], aposter: [] };
   if (!su) return { su: false, n: null, auMoins: false, liste: [], groupes: vide };
   const candidates = (Array.isArray(fiches) ? fiches : [])
     .map((f) => [f, groupeARanger(f, { filtreActif })])
     .filter(([f, g]) => g && !(g === 'aposter' && lectureManque) && !estVendu(f) && correspond(f))
     .map(([f, g]) => ({ ...f, groupeARanger: g }));
-  const liste = unParArticle(candidates, { cle, clePhoto, estRangee: posee });
+  const liste = unParArticle(candidates, { cle, clePhoto, estRangee: posee, exemplaires, refus });
   if (!liste.length && (auMoins || lectureManque)) return { su: false, n: null, auMoins: false, liste: [], groupes: vide };
   const groupes = { enligne: [], aposter: [] };
   for (const f of liste) groupes[f.groupeARanger].push(f);

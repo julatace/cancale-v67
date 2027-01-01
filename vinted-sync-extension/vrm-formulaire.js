@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  LE FORMULAIRE DE VINTED, REMPLI PAR VRM (ext. 5.410.3, 20 nov. — `repubformulaire`)
 //
 //  Julien, 20 nov. au soir, après avoir observé l'outil concurrent sur son compte :
@@ -23,7 +23,7 @@
 //     juste après : le fond la relit par l'étape `reponse`).
 //  Aucune donnée n'est rangée ailleurs que dans la page ; rien n'est lu d'autre que le
 //  formulaire et la réponse attendue.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.__vrmFormulaire && globalThis.__vrmFormulaireV === 7.9) return;
   const SEL = Object.freeze({
@@ -74,7 +74,7 @@
     const d = Object.getOwnPropertyDescriptor(proto, 'value');
     return (v) => { if (d && d.set) d.set.call(el, v); else el.value = v; };
   }
-  // ══ 5.437 (Julien, 22 nov.) — LE RYTHME DE LA SAISIE ═══════════════════════════════════════════════════════════
+  // ══ 5.437 (Julien, 22 nov.) — LE RYTHME DE LA SAISIE ════════
   //  Les VALEURS ne changent jamais (exactement la fiche) ; seul le TEMPS entre deux lettres varie, borné : 45 à 140 ms,
   //  un peu plus après une espace ou une ponctuation, parfois une courte hésitation (250 à 700 ms, 1 fois sur 20). Les
   //  attentes passent par `ceder` (aucune minuterie : l'onglet de travail est en arrière-plan, ses minuteries sont
@@ -222,7 +222,7 @@
     }
     return null;
   }
-  // ══ 5.433 (`apprisclic`, Julien, 21 nov., choix n° 102) — LES BOUTONS APPRIS DE SON VRAI CLIC ══════════════════════════
+  // ══ 5.433 (`apprisclic`, Julien, 21 nov., choix n° 102) — LES BOUTONS APPRIS DE SON VRAI CLIC ════════
   //  Un élément attendu absent (Vinted a changé sa page) : le fond lui a fait TOUCHER le bon bouton une fois (vrm-appris.js,
   //  son clic `isTrusted`), et passe ici la SIGNATURE retenue (`d.appris[nom]`, jamais un texte saisi ni un prix). La règle :
   //   · le sélecteur deviné d'abord ; l'élément appris seulement s'il manque, et seulement UNIQUE et VISIBLE (deux ⇒ ambigu,
@@ -264,7 +264,7 @@
     try { el.scrollIntoView({ block: 'center' }); } catch (_) {} el.click();
   };
   // ══ 5.453 (`favorishumains`, Julien, 25 nov. : « tu dois faire tous les gestes que je fais pour faire les favoris »,
-  //    « ça doit être humain ») — LES GESTES D'UN FAVORI COMME UNE PERSONNE ATTENTIVE ═══════════════════════════════════
+  //    « ça doit être humain ») — LES GESTES D'UN FAVORI COMME UNE PERSONNE ATTENTIVE ════════
   //  Dans les règles déjà VALIDÉES (CLAUDE.md §3 « Discrétion », 12 nov. ; 5.437 `formulairerythme`), pour les étapes d'un
   //  favori seulement (`d.favori` / `d.humain`) :
   //   · `regarder(k)` : un temps de lecture quand l'écran vient de changer (0,4 à 1,4 s) ;
@@ -359,7 +359,7 @@
     return !dialogueOffre();
   }
 
-  // ── 5.414 : les aides des gestes par l'interface (messagerie, offre, annonce) ─────────────────────────────
+  // ── 5.414 : les aides des gestes par l'interface (messagerie, offre, annonce) ────────
   // Un nom accessible (la règle de la cloche des favoris, 5.356) : aria-labelledby, aria-label, texte, title.
   const nomAcc = (b) => {
     try {
@@ -555,7 +555,7 @@
     const fin = Date.now() + ms;
     for (;;) { if (captcha()) return { captcha: true }; if (r.test(location.pathname)) return { ok: true }; if (Date.now() > fin) return { ok: false }; await nap(150); }
   }
-  // ══ 5.440 (23 nov., mesuré en production) — LA NOUVELLE MESSAGERIE DE VINTED ══════════════════════════════════════
+  // ══ 5.440 (23 nov., mesuré en production) — LA NOUVELLE MESSAGERIE DE VINTED ════════
   //  Relevé passif du 23 nov. 06:33 (compte de Julien, `harvest_*_seen_urls`, formes seulement) : la conversation ouverte
   //  depuis la cloche n'est plus `POST /api/v2/conversations` mais `POST api.vinted.fr/messaging/main/inquiries` (201 :
   //  `conversation_id` texte, `transaction_id`) ; la page vit sur `/inbox/{uuid}` et relit
@@ -609,11 +609,11 @@
   const TROUVES = [];
   let MEMOIRE = {};
   function noterTrouve(nom, r) { try { if (!r) return; TROUVES.push({ nom, s: r.el ? String(r.strategie || '') : '', ambigu: !!r.ambigu, essais: (r.essais || []).map((e) => ({ s: e.s, n: e.n })).slice(0, 8) }); if (TROUVES.length > 12) TROUVES.shift(); } catch (_) {} }
-  // ══ 5.476 (`favorispage`, Julien, 1er déc. : « VRM ne fait plus AUCUNE requête directe à Vinted ») ═══════════════════════
+  // ══ 5.476 (`favorispage`, Julien, 1er déc. : « VRM ne fait plus AUCUNE requête directe à Vinted ») ════════
   //  Ce que la page de Vinted a REÇU elle-même (jamais une requête de VRM) : inject.js le garde en mémoire de la page
   //  (`__vrmLuPage` : conversation, transaction, commande, liste des notifications), borné, sans rien envoyer ni stocker.
   const luPage = () => { const L = globalThis.__vrmLuPage; return L && typeof L === 'object' ? L : null; };
-  // ══ 5.483 — UN REFUS DE VINTED REÇU PAR LA PAGE ARRÊTE TOUT, AVANT LE GESTE (§3 : la pause sur TOUT 403/429) ══════════════
+  // ══ 5.483 — UN REFUS DE VINTED REÇU PAR LA PAGE ARRÊTE TOUT, AVANT LE GESTE (§3 : la pause sur TOUT 403/429) ════════
   //  Avant : seule `lireConversation` lisait `__vrmLuPage.refus` ; un 429 sur la liste de la cloche laissait `favoriOuvrir`
   //  chercher la ligne jusqu'au bout et finir « bouton introuvable », sans pause. Désormais, toute étape (sauf la relecture d'une
   //  réponse déjà rangée) : un 429/403 que la page a reçu (cloche, page des notifications, conversation, transaction, commande —
@@ -811,7 +811,7 @@
       const r = await att;
       return r ? (r.captcha ? Object.assign(vuCaptcha(), { parti: true }) : { ok: true, rep: r }) : { ok: false, code: 'sans-reponse', parti: true };
     },
-    // ══ 5.414 (`toutinterface`, Julien, 21 nov. : « on ne fait plus les requêtes ») ══════════════════════════
+    // ══ 5.414 (`toutinterface`, Julien, 21 nov. : « on ne fait plus les requêtes ») ════════
     // Les gestes de la messagerie, de l'annonce et du formulaire de prix, PAR L'INTERFACE : VRM clique et tape, la
     // PAGE de Vinted envoie SA requête, VRM lit sa réponse puis VÉRIFIE à l'écran (message apparu, offre affichée).
     // Avant chaque geste : la page montrée est la BONNE (identifiants dans l'adresse, jamais un titre) ; un élément

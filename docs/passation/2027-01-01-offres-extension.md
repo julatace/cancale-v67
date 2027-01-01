@@ -44,7 +44,7 @@ Q = quota du mois ou du jour. « refusé » pour Starter eBay : Vinted n'est pas
 | IA : réponses, offres | non | non | non | oui | oui | `iaDansOffre` | juste |
 | E-mails | non | oui | oui | oui | oui | serveur, `par=extension` | juste |
 | Acheteurs, Statistiques, Comptabilité | non | non | non | oui | oui | le fond refuse avant de lire | corrigé (ancien 15 €) |
-| Cloud photos, « Tout enregistrer » | oui | oui | oui | oui | oui | aucune ligne de la règle ; au Gratuit et à Starter, le serveur écrit (`lignes-geste`) | corrigé (échouait au-delà de 40 annonces, G12) ; à ranger |
+| Cloud photos, « Tout enregistrer » | oui | oui | oui | oui | oui | aucune ligne de la règle ; au Gratuit, le serveur écrit (`lignes-geste`) | corrigé (échouait au-delà de 40 annonces, G12) ; à ranger |
 | Filtres des favoris, « Dressing amélioré » | oui | oui | oui | oui | oui | aucune ligne de la règle ; au Gratuit, le serveur écrit (`automatismes`, prouvé X4) | à ranger |
 | Kops, Souk | non | non | non | oui | oui | `kops` | corrigé (rien d'exigé) |
 | Comptes Vinted | 1 | 5 | — | sans limite | sans limite | serveur, place par compte | juste |

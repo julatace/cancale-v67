@@ -5,6 +5,7 @@ import { join, resolve as resoudreChemin } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const exiger = createRequire(import.meta.url);
+const { morceaux } = exiger('./scripts/_morceaux-reunis.cjs');
 const RACINE = fileURLToPath(new URL('.', import.meta.url));
 // __BUILD__ = horodatage du build, injecté à la compilation. Sert de « version »
 // visible dans l'app pour diagnostiquer les problèmes de cache/mise à jour.
@@ -439,7 +440,10 @@ export default defineConfig({
         // le navigateur le garde en cache d'un déploiement à l'autre. À chaque
         // mise à jour de l'app (rechargements fréquents), seul le code applicatif
         // est re-téléchargé, pas les ~130 Ko de React.
-        manualChunks: { react: ['react', 'react-dom'] },
+        // (1er janv. 2027) … et les petits morceaux qui partent toujours ensemble, réunis en deux (scripts/_morceaux-reunis.cjs). `onlyExplicit…` :
+        // seuls les modules nommés y vont, jamais ce qu'ils importent (sinon une boucle entre morceaux : essayé, l'app chargée deux fois).
+        onlyExplicitManualChunks: true,
+        manualChunks: morceaux(process.cwd()),
       },
     },
   },

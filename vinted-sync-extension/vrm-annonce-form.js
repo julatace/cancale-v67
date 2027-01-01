@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  LE FORMULAIRE D'UNE ANNONCE (26 déc. — Julien : « le même rendu, avec les catégories et tout ça, quand on modifie une annonce »)
 //
 //  UN formulaire pour créer (« Photos en vrac », vrm-vrac.js) et modifier (le tiroir du panneau) : photos en grille (glisser,
@@ -7,7 +7,7 @@
 //  marque, état, couleur, et c'est dit. Un champ qui disparaît garde sa valeur en mémoire et ne part pas.
 //  Ce fichier est une VUE : il montre `v` (la fiche) et prévient (`surChange`) ; rien n'est lu ni envoyé d'ici hors catégories,
 //  marques et champs de Vinted (messages du fond). Aucun texte ici : vrm-ui.js, clés `fo9_*`, 5 langues.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_FORMULAIRE) return;
   const U = globalThis.VRM_UI, R = globalThis.VRM_VRAC_REGLES; if (!U || !R) return;

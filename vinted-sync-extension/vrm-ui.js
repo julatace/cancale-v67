@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  VRM-UI — LA FEUILLE ET LES PIÈCES COMMUNES DE L'EXTENSION (5.406, 17 nov.)
 //
 //  Julien : « fait tout mieux sur l'extension déjà parce qu'elle est horrible ».
@@ -19,7 +19,7 @@
 //  exige les cinq langues et les mêmes {variables} pour chaque clé.
 //  Contraste ≥ 4,5:1 mesuré (scripts/bancs/extension-surfaces.cjs), cibles ≥ 44 px.
 //  Aucune lecture de la page, aucune requête : des styles et du texte.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_UI) return;
   // (30 déc., lancement) Leboncoin et Vestiaire cachés : COPIE de src/plateformesVisibles.js (scripts/audit-plateformes-bientot.cjs --recopie).
@@ -5797,7 +5797,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     tp_douteOk: {"fr":"J'ai vérifié, imprimer","en":"I’ve checked, print","es":"Lo he revisado, imprimir","it":"Ho verificato, stampa","de":"Geprüft, drucken"},
     // </tampon-question>
     // (28 déc., lot tampon) l'offre n'a pas été lue : le tampon n'écrit aucun N°, et le panneau le dit.
-    et_offre_passu: { fr: "Offre pas lue : titre seul, sans N°", en: "Plan not read: title only, no number", es: "Plan no leído: solo el título, sin número", it: "Piano non letto: solo il titolo, senza numero", de: "Abo nicht gelesen: nur der Titel, ohne Nummer" },
+    et_offre_passu: { fr: "Abonnement pas encore chargé : titre seul, sans numéro", en: "Subscription still loading: title only, no number", es: "Suscripción aún sin cargar: solo el título, sin número", it: "Abbonamento non ancora caricato: solo il titolo, senza numero", de: "Abo noch nicht geladen: nur der Titel, ohne Nummer" },
     et_replis: { fr: "{n} avec le titre de la vente à la place", en: "{n} with the sale title instead", es: "{n} con el título de la venta en su lugar", it: "{n} con il titolo della vendita al suo posto", de: "{n} mit dem Verkaufstitel stattdessen" },
     et_sans_texte: { fr: "Imprimé sans ton texte : pas lu", en: "Printed without your text: not read", es: "Impreso sin tu texto: no leído", it: "Stampato senza il tuo testo: non letto", de: "Ohne deinen Text gedruckt: nicht gelesen" },
     gb_titre: { fr: "Les mots qui arrêtent", en: "The words that stop it", es: "Las palabras que lo detienen", it: "Le parole che la fermano", de: "Die Wörter, die stoppen" },
@@ -6088,7 +6088,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
   const duree = (ms) => { const s = Math.max(0, Math.round(Number(ms) / 1000)); if (s < 60) return s + ' s'; const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  // ══ LA FEUILLE ══════════════════════════════════════════════════════════
+  // ══ LA FEUILLE ════════
   // Les jetons vivent sur `:host` (une shadow root) ET sur `.vu-racine` (un élément de page) :
   // la même feuille sert les deux. Le JOUR par défaut ; la NUIT par le système, ou par le choix
   // fait dans VRM (`data-theme` « sombre » / « clair » posé sur l'hôte, 5.351).
@@ -6272,7 +6272,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
   .vu-toast { border-radius: 10px; font: 500 14px/1.4 var(--vu-police); }
   /* ══ fin 5.427 (feuille commune) ══ */
   `;
-  // ══ 9 déc. (Julien : le design v4 « sobre, minimaliste », validé dans l'app) — LES JETONS DE LA v4 ═══════════════════════
+  // ══ 9 déc. (Julien : le design v4 « sobre, minimaliste », validé dans l'app) — LES JETONS DE LA v4 ════════
   //  Recopiés de src/natif/v3.css (`--n-v3-*`, sombre = `:root[data-theme="dark"]`, clair = `:root`) : page #0B0B0D, cartes
   //  #17171A SANS bordure, surface 2 #202024, filet #26262B, encre #F5F5F7, gris #8E8E95, gris faible #5C5C63 ; LE plein est
   //  BLANC, texte noir (clair : l'encre #16181D, texte blanc). `audit-couleurs-app.cjs` et `audit-extension-v4.cjs` les
@@ -6408,7 +6408,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     background-image: radial-gradient(circle at 3px 50%, currentColor 0 3px, transparent 3.6px) !important; background-repeat: no-repeat !important; }
   /* ══ fin v4 ══ */
   `;
-  // ══ 23 déc. (ext-design, Julien : « améliore le design de l'extension, de beaux boutons, en accord avec VRM ») ═══════════════
+  // ══ 23 déc. (ext-design, Julien : « améliore le design de l'extension, de beaux boutons, en accord avec VRM ») ════════
   //  LES TOUCHES DE COULEUR ET LE MOUVEMENT DE L'APP (src/natif/touches-couleur.css, src/natif/mouvement-v5.css), posés APRÈS
   //  les couleurs de l'app, dans chaque racine. Trois teintes OKLCH de même clarté, chacune UN sens, JAMAIS en aplat (un point,
   //  une diode, un chiffre) :  sauge = fait / gagné · glacier = bouge seul · sable = geste à faire (valeurs :
@@ -6668,7 +6668,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
     const es = m.essai && !m.fin && essaiTxt(m.essai) ? `<p class="vu-fr-essai" role="status" data-frise-essai="${esc(m.essai.quoi)}">${esc(essaiTxt(m.essai))}</p>` : '';
     return es + `<ol class="vu-frise" data-frise="${esc(m.sorte)}" aria-label="${esc(T('r_etapes'))}">${f.map((e) => `<li data-etape="${e.k}" data-etat="${e.etat}" data-preuve="${e.at ? Math.round(e.at) : ''}"><span class="vu-fr-i">${e.etat === 'faite' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 12.5l4 4L18 8"/></svg>' : icone(e.k)}</span><span class="vu-fr-t"><b>${esc(nomEtape(m.sorte, e.k))}</b><small>${e.etat === 'faite' ? esc(heure(e.at)) : e.etat === 'encours' ? esc(T('m3_en_cours')) : e.etat === 'erreur' ? esc(T('m3_a_reprendre')) : e.etat === 'verif' ? esc(T('m3_verif')) : '&nbsp;'}</small></span></li>`).join('')}</ol>`;
   }
-  // ── AVANT | APRÈS ─────────────────────────────────────────────────────────────────────────────────────────────
+  // ── AVANT | APRÈS ────────
   const euro = (n) => (Number(n) > 0 ? (Math.round(Number(n) * 100) % 100 ? (Math.round(Number(n) * 100) / 100).toLocaleString(LANGUE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : String(Math.round(Number(n)))) + ' €' : '');
   const STATUTS_MODIF = ['en_vente', 'masque', 'brouillon', 'reserve', 'vendu', 'ferme', 'a_confirmer'];
   const statutTxt = (s) => (STATUTS_MODIF.includes(s) ? T('m3_s_' + s) : '');
@@ -6854,7 +6854,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
   }
   const PM_CSS = '.pm7-g{margin:10px 0;padding:0}.pm7-g h4{margin:0 0 4px;font-size:13px}.pm7{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--vu-filet,rgba(0,0,0,.08));padding:4px 0}.pm7-t{flex:1;min-width:0;display:flex;flex-direction:column}.pm7-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}.pm7-t small{color:var(--vu-gris,#6b6b70)}.pm7 .prix6{width:72px;min-height:36px}.pm7 .vu-btn{min-height:44px}';
   // ══ 5.519 (3 déc., popups-beaux — Julien, devant la galerie des douze styles : « Île dynamique je veux que des pop up
-  //    comme ça donc applique à tout ») L'ÎLE DYNAMIQUE : LE SEUL MESSAGE PASSAGER DE L'EXTENSION ═════════════════════════
+  //    comme ça donc applique à tout ») L'ÎLE DYNAMIQUE : LE SEUL MESSAGE PASSAGER DE L'EXTENSION ════════
   //  La même île que l'app (src/natif/Ile.jsx) : une pilule NOIRE, une capsule 100 × 30 qui s'ouvre sur un ressort à la taille
   //  mesurée de son contenu, le contenu posé 0,15 s après ; [rond : photo · initiale · icône] petite ligne grise / ligne forte
   //  blanche [montant — vert seulement pour l'argent d'une vente]. Elle se referme en capsule et s'efface. Mouvement réduit :
@@ -6919,7 +6919,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
   let ILE_COURBES = null;
   const ileReduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
   // Mesure le contenu (`--l`, `--h`, `--r` posés sur l'île) ; rend { l, h }.
-  // ══ 29 déc. (Julien : « j'ai rien arrêté ») — UN ARRÊT NE PART QUE D'UN GESTE VOULU <geste-delibere> ═══════════════════
+  // ══ 29 déc. (Julien : « j'ai rien arrêté ») — UN ARRÊT NE PART QUE D'UN GESTE VOULU <geste-delibere> ════════
   //  Mesuré : « Tout arrêter » posé à 14:09, la minute où la page Vinted gelait (5.818.0). Trois chemins sans SA volonté :
   //  le bouton « Tout arrêter » de l'écran d'action recevait le FOCUS à chaque rendu (Entrée ou Espace n'importe quand =
   //  « Tout arrêter ») ; un clic gardé par une page gelée était livré plus tard sur le bouton dessiné entre-temps ; un bouton
@@ -7279,7 +7279,7 @@ function plateformeCachee(site) { const p = plateformeBientotDe(site); return !!
   }
   globalThis.VRM_UI = Object.freeze({ plateformeCachee, PLATEFORMES_BIENTOT, etapeRepub: etapeRepubUne, resteSerie, serieVoix, gardeSerie, limiteDite, armerDelibere, gesteDelibere, boutonArret, arretEnVol: () => _arretVol, iaClair, aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, cleTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
-// ══ 29 déc. (v18-extnum) — LA FRAPPE DU N° (comme l'app : src/natif/frappeNumero.js, src/natif/frappe.css) ══════════════════
+// ══ 29 déc. (v18-extnum) — LA FRAPPE DU N° (comme l'app : src/natif/frappeNumero.js, src/natif/frappe.css) ════════
 //  Un N° que VRM vient de donner SEUL est « frappé » UNE fois par N° et par endroit (`vrmNumFrappes` dans chrome.storage.local :
 //  { "<N°>": ts } pour l'île du panneau, { "page:<N°>": ts } pour la pastille sur Vinted ; 400 au plus, oubliées après 48 h).
 //  Rouvrir le panneau, recharger la page : rien ne rejoue. `prefers-reduced-motion` ⇒ un fondu. Rien n'est envoyé nulle part.

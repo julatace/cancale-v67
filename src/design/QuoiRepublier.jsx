@@ -11,6 +11,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { SegmenteBase } from '../composants/Bouton.jsx';
 import { SEUILS_JOURS, SEUILS_FAVORIS_MAX, SEUILS_VUES_MAX, raisonRepublier } from '../quoiRepublier.js';
+import './quoi-republier.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 
 const MONTRES = 5;
 

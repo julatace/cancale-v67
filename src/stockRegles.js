@@ -1,3 +1,4 @@
+import { clesMemeArticle } from './articles/memeArticle.js';   // (1er janv. 2027) UNE règle : Stock, Annonces, Aujourd'hui
 // ── STOCK : RÈGLES PURES DE LA PIÈCE (17 octobre) ───────────────────────────
 // Julien : « je veux avoir la possibilité quand on crée la pièce de la créer
 // avec une vue du dessus… on doit pouvoir faire la forme que l'on veut à notre
@@ -450,20 +451,11 @@ export const articlesAutresPlateformes = ({ ebay, lbc, cle, vendusPartis }) => {
 // sous deux numéros : elle n'apparaît qu'une fois, avec les autres N° dans
 // `aussi`, et si l'un d'eux est déjà rangé (`estRangee`), aucun n'est proposé.
 // L'ordre d'entrée est gardé ; le premier de chaque groupe représente l'article.
-export const unParArticle = (liste, { cle, clePhoto, estRangee } = {}) => {
+export const unParArticle = (liste, { cle, clePhoto, estRangee, exemplaires = null, refus = null } = {}) => {
   const l = arr(liste).filter((f) => f && cle(f.numero));
-  const parent = l.map((_, i) => i);
-  const racine = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
-  const lie = (i, j) => { parent[racine(i)] = racine(j); };
-  const parCle = new Map(), parPhoto = new Map();
-  l.forEach((f, i) => {
-    const k = cle(f.numero);
-    if (parCle.has(k)) lie(i, parCle.get(k)); else parCle.set(k, i);
-    const p = clePhoto ? clePhoto(f.photo) : '';
-    if (p) { if (parPhoto.has(p)) lie(i, parPhoto.get(p)); else parPhoto.set(p, i); }
-  });
+  const cles = clesMemeArticle(l.map((f) => ({ id: f.id, ids: f.ids, numero: f.numero, photos: clePhoto ? [clePhoto(f.photo), f.photoK] : [] })), { cle, exemplaires, refus });   // (1er janv. 2027) la règle unique
   const groupes = new Map();
-  l.forEach((f, i) => { const r = racine(i); if (!groupes.has(r)) groupes.set(r, []); groupes.get(r).push(f); });
+  l.forEach((f, i) => { const r = cles[i]; if (!groupes.has(r)) groupes.set(r, []); groupes.get(r).push(f); });
   const out = [];
   for (const g of groupes.values()) {
     if (estRangee && g.some((f) => estRangee(f))) continue;

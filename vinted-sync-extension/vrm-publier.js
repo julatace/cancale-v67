@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  « À PUBLIER » — PRÉPARER UN ARTICLE DANS LE PANNEAU, LA MÊME FICHE QUE VRM (ext. 5.666.0, 15 déc. — `publierpret`)
 //
 //  Julien (15 déc.) : « On doit pouvoir mettre en ligne un article qu'on a juste pris en photo et que VRM m'a attribué un
@@ -12,7 +12,7 @@
 //  « Publier maintenant » (SON toucher, l'extension allumée) ou « Plus tard » (le robot demandera). Le fond refait toutes
 //  les gardes (compte de l'onglet, une tâche par site et par N°, 50/h, une requête à la fois…).
 //  Composants communs (`VRM_UI` : vu-plaque, vu-btn, vu-seg, vu-n) ; jetons `--vu-*` seulement ; textes en 5 langues.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_PUBLIER) return;
   const UI = globalThis.VRM_UI || null;

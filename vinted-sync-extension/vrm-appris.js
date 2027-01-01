@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  LES BOUTONS APPRIS UNE FOIS POUR TOUTES (ext. 5.433, 21 nov. — `apprisclic`, choix n° 102 de Julien)
 //
 //  « Quand un élément attendu est absent, au lieu d'échouer seul : l'onglet de travail passe devant, un voile
@@ -17,7 +17,7 @@
 //  dans une fenêtre ou non, l'ancêtre stable le plus proche (`data-testid`) et, seulement s'il le faut, le rang
 //  parmi les pareils de cet ancêtre. Jamais un titre d'annonce, un texte saisi, un prix, un identifiant.
 //  Rien n'est envoyé : la signature est rendue au fond (chrome.storage.local de CE navigateur).
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.__vrmAppris && globalThis.__vrmApprisV === 1) return;
   const TAGS = ['button', 'a', 'input', 'textarea', 'select', 'label', 'div', 'span', 'li'];
@@ -87,7 +87,7 @@
     if (i < 0 || l.length > 6) return null;
     return Object.assign(s2, { rang: i, nb: l.length });
   }
-  // ── Le bandeau et SON clic (monde isolé seulement : `chrome.runtime` y existe) ──────────────────────────────────
+  // ── Le bandeau et SON clic (monde isolé seulement : `chrome.runtime` y existe) ────────
   const T = (k, d, v) => { let s = d; try { const x = globalThis.VRM_UI && typeof globalThis.VRM_UI.T === 'function' ? globalThis.VRM_UI.T(k, v) : ''; if (x && x !== k) s = x; } catch (_) {} return v ? String(s).replace(/\{(\w+)\}/g, (m, c) => (c in v ? String(v[c]) : m)) : s; };
   const SEL_VERIF = 'iframe[src*="captcha-delivery.com"], iframe[src*="datadome"], #ddChallenge, [data-dd-captcha], iframe[src*="challenges.cloudflare.com"], iframe[src*="recaptcha"], iframe[src*="hcaptcha"]';
   const verifVisible = () => { try { for (const el of document.querySelectorAll(SEL_VERIF)) { const r = el.getBoundingClientRect(); if (r.width >= 120 && r.height >= 60 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth) return true; } } catch (_) {} return false; };

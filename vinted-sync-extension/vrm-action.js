@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  L'ÉCRAN « ACTION EN COURS » SUR VINTED (5.406, 17 nov.)
 //
 //  Julien : « je veux que quand on fait une action sur vinted l'extension prenne tout
@@ -19,7 +19,7 @@
 //   · il n'apparaît que pendant une action vraie et fraîche (état rafraîchi < 3 min, compte
 //     de l'onglet = compte qui agit, vérifié par le service worker) ; à la fin, un ✓ et il
 //     s'efface ; « réduire les animations » ⇒ aucun mouvement.
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (window.top !== window) return;
   if (document.getElementById('vrm-action')) return;
@@ -400,7 +400,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     // Le voile posé par content.js au rechargement s'en va dès que CET écran a décidé (posé, ou rien à montrer).
     try { const g = document.getElementById('vrm-action-gel'); if (g) g.remove(); } catch (_) {}
   };
-  // ── Vinted parle (vérification, captcha, alerte) : l'écran se met de côté ───────────────
+  // ── Vinted parle (vérification, captcha, alerte) : l'écran se met de côté ────────
   // On regarde seulement la PRÉSENCE de ces éléments (jamais leur texte).
   // (21 nov., 5.410.6) Une vérification n'est VRAIE que si elle est AFFICHÉE : visible, assez grande pour être faite
   // (vinted.fr porte en permanence un cadre reCAPTCHA invisible, qui faisait dire « fais la vérification » à tort).
@@ -651,7 +651,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     if (ar) { const t = arretDemande ? T('c_arret_en_cours') : T('c_tout_arreter'); if (ar.textContent !== t) ar.textContent = t; }
     minuter();
   }
-  // ══ 5.440 — LA FENÊTRE DES MESSAGES AUX FAVORIS (lignes de la file + étape en mots simples) ═════════════════════════
+  // ══ 5.440 — LA FENÊTRE DES MESSAGES AUX FAVORIS (lignes de la file + étape en mots simples) ════════
   const favLignes = (a) => (a && a.sorte === 'favoris' && Array.isArray(a.lignes) && a.lignes.length ? a.lignes.slice(0, 15) : null);
   const ETAPES_FAV = { autorisation: 'fa_e_preparation', cloche: 'fa_e_cloche', conversation: 'fa_e_conversation', verification: 'fa_e_verification', historique: 'fa_e_verification', attente_offre: 'fa_e_offre', offre: 'fa_e_offre', ecriture: 'fa_e_ecriture', envoi: 'fa_e_envoi', confirmation: 'fa_e_envoye' };
   const RAISONS_FAV = ['meme_acheteur', 'annonce_indisponible', 'article_vendu', 'favori_trop_ancien', 'notification_pas_trouvee', 'conversation_deja_contactee', 'conversation_existante', 'offre_sous_plancher', 'conversation_refusee', 'filtre', 'element_introuvable', 'identite_non_confirmee', 'fil_non_relu', 'destinataire_different', 'article_different', 'variable_manquante', 'onglet_vinted', 'compte_vinted_different', 'compte_vinted_absent', 'pause_vinted', 'vinted_robot', 'texte_refuse', 'telephone_a_verifier', 'texte_interdit', 'offre_refusee', 'offre_prix_inconnu', 'quota_extension', 'tout_arrete', 'autorisation_expiree', 'creation_non_confirmee', 'reponse_inconnue', 'offre_incertaine', 'offre_apres_message', 'historique_non_verifie', 'vrm_attend', 'offre_sans_plancher', 'vrm_muet', 'exclu', 'sous_prix_mini', 'offre_garde_prix'];
@@ -667,7 +667,7 @@ hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483646;disp
     return c;
   }
   const ATTENTES_FAV = { tout_arrete: 'fa_e_att_tout_arrete', reseau: 'fa_e_att_reseau', autre_compte: 'fa_e_att_autre_compte', onglet: 'fa_e_att_onglet', vrm: 'fa_e_att_vrm', garde: 'fa_e_att_garde', vrm_attend: 'fa_r_vrm_attend' };
-  // ══ 5.473 (Julien, 1er déc. : « c'est quoi la pause ») — LA PAUSE DITE EN CLAIR ══════════════════════════════════════
+  // ══ 5.473 (Julien, 1er déc. : « c'est quoi la pause ») — LA PAUSE DITE EN CLAIR ════════
   //  Une attente qui retient la file a UNE cause, telle que le fond l'a posée (jamais devinée) : Vinted a refusé (429/403 :
   //  `pauseVintedJusqua` + `pauseVintedCause`), un plafond (l'heure de TA cadence, 15/h au plus ; les actions de l'heure ; le
   //  jour : `quoi`), ou TA pause (« Pause » de la file). Visible : UNE phrase (≤ 8 mots) et « Rien n'est perdu · reprise

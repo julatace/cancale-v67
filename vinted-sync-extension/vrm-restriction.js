@@ -1,4 +1,4 @@
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 //  COMPTE RESTREINT / SUSPENDU : LE BANDEAU DE LA PAGE (5 déc., 5.553, capacité `compterestreint`)
 //
 //  Julien (5 déc.) : « l'extension doit être capable de détecter quand un compte est restreint ou totalement banni ».
@@ -10,7 +10,7 @@
 //  jamais une conversation ni une annonce. Le texte part au fond, qui juge (la règle <compte-restreint-regle>) et le
 //  rattache au compte CONNECTÉ dans l'onglet. Sur SA page de profil (`/member/{uid}`), une page rendue SANS bandeau
 //  est dite aussi : c'est la seule lecture qui puisse LEVER une restriction (après sa date).
-// ════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (window.top !== window) return;
   if (window.__vrmRestriction) return; window.__vrmRestriction = true;

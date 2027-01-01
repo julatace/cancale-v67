@@ -1,4 +1,4 @@
-// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// ════════
 //  « FILIGRANE DES PHOTOS » DANS LE PANNEAU (30 déc., v18-filigrane — Julien : « la possibilité d'ajouter un filigrane sur
 //  les photos dans l'extension »). Paramètres → Ce compte → Filigrane des photos : SON texte et/ou SON logo, la place, la
 //  taille, l'opacité, la couleur ; l'aperçu se redessine à chaque geste avec LA règle de l'envoi (<filigrane-visible-regle>,
@@ -6,7 +6,7 @@
 //  (synchronisé) par le fond (`reglageAuto`, comparer-et-échanger, relu). Rien n'est envoyé à un site, aucun serveur ne
 //  touche une photo, aucune IA. Le même filigrane sur toutes les photos (jamais de hasard, CLAUDE.md §3).
 //  Textes : FG_MOTS ci-dessous (5 langues), posés dans U.MOTS sous `fg9_*` ; le titre et la phrase de la rangée vivent dans vrm-ui.js.
-// ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// ════════
 (() => {
   if (globalThis.VRM_FILIGRANE) return;
   const U = globalThis.VRM_UI; if (!U) return; const esc = U.esc;

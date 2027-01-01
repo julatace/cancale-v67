@@ -11,6 +11,11 @@ const moisCourantLibelle = () => { try { return dateLangueCR(new Date(), { month
 import { CLE_SORTIES_SANS_VENTE, sortiSansVente } from '../sortieSansVente.js';   // (24 déc., compta-juste-2, 151) sortis sans vente : hors de l'inventaire
 // (24 déc., 151) Un article sorti du stock SANS vente (perdu, volé, gardé, donné, jeté — SON toucher, par SON N°) n'est plus dans
 // l'inventaire au 31 décembre ni dans sa valeur ; carte pas lue ⇒ rien n'est retiré (« pas su » ne retire jamais).
+// (1er janv. 2027) UN article une fois (même N° ou même fichier photo, src/articles/memeArticle.js) : en ligne deux fois, son prix d'achat comptait
+// deux fois dans la valeur du stock et l'inventaire au 31 décembre. La fiche qui porte un prix d'achat représente l'article.
+const unArticleUneFois = (presentes, numeros, buyByNum) => unParMemeArticle(presentes, (it) => { const f = (numeros || {})[it.id] || {}; return { id: it.id, numero: f.numero, photos: [photoKey(it.photo), f.photoK] }; },
+  optionsMemeArticle(),
+  (it) => beneficePaire(null, fusionEntreeVente((numeros || {})[it.id] || {}, null, buyByNum)).achat != null);
 const annoncesPresentesHorsSorties = (presentes, numeros) => {
   let carte = null; try { carte = load(CLE_SORTIES_SANS_VENTE, null); } catch (_) { carte = null; }
   if (!carte || typeof carte !== 'object' || !Array.isArray(presentes)) return presentes;
@@ -42,6 +47,7 @@ import { avatarPersonne } from '../messages/avatarPersonne.js';   // (28 nov., m
 import { offresSansReponse, publierOffresSansReponse, CLE_PUB_OSR, EVT_OSR } from '../offresSansReponse.js';
 import { NE_PAS_TOUCHER_CLE, negociationsPubliees, raisonSelection, cleRaisonSelection } from '../gardesAutomatismes.js';   // (24 déc., propositions 201-212)
 import { joursBenefice, jourVente } from '../ventesJours.js';   // (30 nov., lot benefices-jours) le bénéfice jour par jour, au jour de Paris
+import { unParMemeArticle } from '../articles/memeArticle.js';
 import { photosEnDouble, numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from '../BoutonExtension.jsx';
@@ -1020,6 +1026,7 @@ import { attributionPermise, offreLuePourTampon, numerosVrmPermis } from '../abo
 import { lireModele, numeroNeuf, retenuDepart, CLE_MODELE, CLE_DEPART } from '../etiquetage/modeles.js';
 import { annoncerFrappe } from '../natif/frappeNumero.js';   // (29 déc.) le N° neuf se grave une fois
 import { prochainSelonModele } from '../App.jsx';   // (24 déc., etiquetage-design) le N° neuf selon SON modèle, tous sites   // (24 déc.) modèles de N° et départ de l'étiquetage
+import { optionsMemeArticle } from '../App.jsx';   // (1er janv. 2027) ce qu'IL a dit du même fichier photo
 import { avecNumImprime, etiquettePerimee, avecDit, numSurEtiquette } from '../impression/numeroImprime.js';   // (1er janv.) le N° réellement imprimé
 import { manqueAuTampon, empreinteOffre, attendreLectures, attendreOffre, noterSansNumero, numeroPasSur } from '../impression/lecturesTampon.js';   // (31 déc.) le tampon attend l'offre et les N°
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (22 déc. soir, regard revendeur) N° attendu seulement si VRM en donne
@@ -7099,7 +7106,7 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, autresAcha
     const vc = lecture.vc ? annoncesVcStock({ lst: lecture.vc.lst, ventes: lecture.vc.ventes, auto: numerosVcEffectifs() }) : null;
     const aa = annoncesActuelles({
       vinted: lecture.vinted.map((c) => (c.ok ? { ...c, masquees: masqueesPresentes(c.masquees, numeros, pairsLost) } : c)),
-      numeros, ebay: lecture.ebay, lbc: lecture.lbc, vestiaire: vc, vendus, cle: cleNum, clePhoto: photoKey,
+      numeros, ebay: lecture.ebay, lbc: lecture.lbc, vestiaire: vc, vendus, cle: cleNum, clePhoto: photoKey, ...optionsMemeArticle(),
     });
     const hA = aa.su ? (aa.sansNumero.ebay + aa.sansNumero.leboncoin + aa.sansNumero.vestiaire + (aa.vcNonJugees || []).length + ((lecture.lbcPreuve && lecture.lbcPreuve.sansIdentite) || 0)) : 0;
     const presents = aa.su ? presentsPasEnLigne({ articles: aa.articles, fiches: numeros, horsArticles: hA, cle: cleNum }) : null;
@@ -8334,12 +8341,12 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // (27 nov.) Un colis RÉUNI de plusieurs moitiés (`clesMoities`, src/retraitPreuves.js) : « Retiré » les marque TOUTES — sinon
   // la moitié Vinted restée non cochée revenait seule, comptée « à retirer ».
   const clesDuColis = (t) => [...new Set([colisKey(t), ...((t && Array.isArray(t.clesMoities)) ? t.clesMoities : [])].map((k) => String(k || '')).filter(Boolean))];
-  const gesteCollecte = (t, oui) => {
+  const gesteCollecte = (t, oui, apres = null) => {
     const ks = clesDuColis(t); if (!ks.length) return;
     const ops = ks.flatMap((k) => [{ k: 'vrm_colis_collected', type: 'ensemble', id: k, apres: oui, avant: collected.has(k) },
       { k: 'vrm_colis_collected_at', type: 'cle', id: k, apres: oui ? new Date().toISOString() : undefined, avant: collectedAt[k] }]);
     // (9 nov., lot AD) L'identifiant du geste est rendu : le mode relais offre son « Annuler » dans sa feuille.
-    return gesteVrm(oui ? 'Colis retiré' : 'Colis remis dans « à retirer »', ops, { vrm_colis_collected: setCollected, vrm_colis_collected_at: setCollectedAt }, null, oui ? 'colis.retire' : '');
+    return gesteVrm(oui ? 'Colis retiré' : 'Colis remis dans « à retirer »', ops, { vrm_colis_collected: setCollected, vrm_colis_collected_at: setCollectedAt }, apres, oui ? 'colis.retire' : '');
   };
   // (11 nov., lot rangement-guide) « J'ai retiré » ⇒ « Ranger cet achat » : l'achat de CE colis par
   // identité seulement (`achatDuColis` : son n° de suivi ou de transaction, jamais le titre) ; sans achat
@@ -8359,24 +8366,34 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   const defaireApresRetrait = (x) => {
     const t = (x && x.src && x.src.t) || (x && x.t) || null, o = (x && x.src && x.src.o) || (x && x.o) || null;
     let e = null; try { e = t ? entreeArriveeColis(t) : o ? entreeAvecPaye(o) : null; } catch (_) { e = null; }
+    defaireEntree(e);
+  };
+  const defaireEntree = (e) => {
     if (!e) return;
     const tx = String(e.tx || ''), su = String(e.suivi || '');
+    // (1er janv., bancs-4) L'écran « Arrivée » de CE colis se ferme : il proposait encore « Donner ce N° » pour un colis pas retiré.
+    try { window.dispatchEvent(new CustomEvent('vrm:retrait-annule', { detail: { tx, suivi: su } })); } catch (_) {}
     retraitsANumeroter.current = retraitsANumeroter.current.filter((r) => !((tx && String(r.tx || '') === tx) || (!tx && su && String(r.suivi || '') === su)));
     const pose = tx ? posesRetrait.current.get(tx) : null;
     if (!pose || !pose.cree) return;
     posesRetrait.current.delete(tx);
     try { const p = lireArriveesANumeroter(); if (p[tx]) { delete p[tx]; localStorage.setItem('vrm_arrivees_a_numeroter', JSON.stringify(p)); window.dispatchEvent(new Event('vrm:arrivees')); } } catch (_) {}
   };
+  const retenirPose = (e) => { const tx = String((e && e.tx) || ''); if (tx) { let avant = true; try { avant = !!lireArriveesANumeroter()[tx]; } catch (_) { avant = true; } posesRetrait.current.set(tx, { cree: !avant }); } };
+  // (1er janv., bancs-4) Le retrait DÉFAIT, d'où que vienne l'inverse (« Annuler » de la pilule, base qui refuse) : l'arrivée notée part avec
+  // lui — la pilule ne le faisait pas, seuls le mode relais et le guichet. « Réessayer » la repose.
+  const suiviRetrait = (entrees) => { let es = []; try { es = entrees().filter(Boolean); } catch (_) { es = []; } let defait = false;
+    return (sens) => { if (sens === 'avant') { defait = true; es.forEach(defaireEntree); } else if (defait) { defait = false; es.forEach(retenirPose); noterArrivees(es); } }; };
   const apresRetraitAtelier = (e) => {
     if (!e) return;
-    { const tx = String(e.tx || ''); if (tx) { let avant = true; try { avant = !!lireArriveesANumeroter()[tx]; } catch (_) { avant = true; } posesRetrait.current.set(tx, { cree: !avant }); } }
+    retenirPose(e);
     noterArrivees([e]);
     try { window.dispatchEvent(new CustomEvent('vrm:colis-retire', { detail: { tx: e.tx || '', suivi: e.suivi || '' } })); } catch (_) {}
     if (sansAtelier.current) return;
     try { if (scanOuvert || relaisOuvert || window.__vrmComptoir) { retraitsANumeroter.current.push(e); return; } } catch (_) {}
     ouvrirAtelierArrivee([e]);
   };
-  const markCollected = (t) => { const id = gesteCollecte(t, true); try { apresRetraitAtelier(entreeArriveeColis(t)); } catch (_) {} return id; };
+  const markCollected = (t) => { const id = gesteCollecte(t, true, suiviRetrait(() => [entreeArriveeColis(t)])); try { apresRetraitAtelier(entreeArriveeColis(t)); } catch (_) {} return id; };
   const unmarkCollected = (t) => gesteCollecte(t, false);
   // Tout marquer retiré en un tap (les transporteurs n'envoient pas d'email « récupéré »).
   // (9 nov., lot B) « Tout marquer retiré » : réversible dans VRM ⇒ plus de confirmation, un seul geste
@@ -8388,8 +8405,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
       ops.push({ k: 'vrm_colis_collected', type: 'ensemble', id: k, apres: true, avant: false }); } if (neuf) nColis++; }
     if (!ops.length) return;
     // (15 nov., atelier d'arrivée) Leurs achats (par identité) attendent leur N° dans Ma journée — aucune case.
-    try { noterArrivees((list || []).map((t) => entreeArriveeColis(t)).filter((e) => e && e.tx)); } catch (_) {}
-    gesteVrm(nColis > 1 ? `${nColis} colis retirés` : 'Colis retiré', ops, { vrm_colis_collected: setCollected }, null, 'colis.retire');
+    const arrivesLot = () => (list || []).map((t) => entreeArriveeColis(t)).filter((e) => e && e.tx), suiviLot = suiviRetrait(arrivesLot);
+    try { const L = arrivesLot(); L.forEach(retenirPose); noterArrivees(L); } catch (_) {}
+    gesteVrm(nColis > 1 ? `${nColis} colis retirés` : 'Colis retiré', ops, { vrm_colis_collected: setCollected }, suiviLot, 'colis.retire');
   };
   const isCollected = (t) => clesDuColis(t).some((k) => collected.has(k));
   // Un colis « à retirer » (available) qui traîne depuis > 14 j est forcément
@@ -9645,7 +9663,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // Vinted, pas un rapprochement (§24). On ouvre donc toujours SA conversation,
   // même quand l'extension n'est pas encore passée.
   const lienConv = (o) => { const c = o && o.conversation_id; return c ? `https://www.vinted.fr/inbox/${c}` : ''; };
-  const markPickupDone = (o) => { const k = String(o.transaction_id||''); if(!k) return; try { apresRetraitAtelier(entreeAvecPaye(o)); } catch (_) {} return gesteVrm('Colis retiré', [{ k: 'vinted_pickup_done', type: 'cle', id: k, apres: new Date().toISOString(), avant: pickupDone[k] }], { vinted_pickup_done: setPickupDone }, null, 'colis.retire'); };
+  const markPickupDone = (o) => { const k = String(o.transaction_id||''); if(!k) return; try { apresRetraitAtelier(entreeAvecPaye(o)); } catch (_) {} return gesteVrm('Colis retiré', [{ k: 'vinted_pickup_done', type: 'cle', id: k, apres: new Date().toISOString(), avant: pickupDone[k] }], { vinted_pickup_done: setPickupDone }, suiviRetrait(() => [entreeAvecPaye(o)]), 'colis.retire'); };
   const unmarkPickupDone = (o) => { const k = String(o.transaction_id||''); if(!k) return; setPickupDone(prev=>{ const u={...prev}; delete u[k]; save('vinted_pickup_done',u); return u; }); };
   const markAllPickupDone = (list) => { setPickupDone(prev=>{ const u={...prev}; (list||[]).forEach(o=>{ if(o.transaction_id!=null) u[String(o.transaction_id)]=new Date().toISOString(); }); save('vinted_pickup_done',u); return u; }); };
   // Bordereaux masqués à la main (ex. doublon / non relié qu'on ne veut plus voir).
@@ -11883,7 +11901,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // Annonces pas lues (ou lecture en erreur) ⇒ rien publié (pas su ≠ 0).
   const sortiesSig = (() => { try { return JSON.stringify(load(CLE_SORTIES_SANS_VENTE, null)); } catch (_) { return ''; } })();   // (24 déc., 151)
   const valeurDuStock = useMemo(() => (Array.isArray(listings.items) && !listings.error)
-    ? valeurStock(annoncesPresentesHorsSorties(annoncesPresentes, numeros), (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum)) : null,   // (24 déc., 151) sans les sortis sans vente
+    ? valeurStock(unArticleUneFois(annoncesPresentesHorsSorties(annoncesPresentes, numeros), numeros, buyByNum), (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum)) : null,   // (24 déc., 151) sans les sortis sans vente
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [annoncesPresentes, listings.items, listings.error, numeros, buyByNum, sortiesSig]);
   useEffect(() => {
@@ -11908,7 +11926,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     const owner = AUTH.user.id, partiel = !!listings.incomplet;
     import('../inventaireAnnuel.js').then(({ listeInventaire, publierInventaireAnnuel }) => {
       if (!AUTH.user || AUTH.user.id !== owner) return;
-      publierInventaireAnnuel(listeInventaire(annoncesPresentesHorsSorties(annoncesPresentes, numeros), { ficheDe: (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum), numeroDe: (it) => (numeros[it.id] || {}).numero, compteDe: (it) => (it._acc && (it._acc.login || it._acc.username)) || '', cle: cleNum }), { owner, partiel });
+      publierInventaireAnnuel(listeInventaire(unArticleUneFois(annoncesPresentesHorsSorties(annoncesPresentes, numeros), numeros, buyByNum), { ficheDe: (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum), numeroDe: (it) => (numeros[it.id] || {}).numero, compteDe: (it) => (it._acc && (it._acc.login || it._acc.username)) || '', cle: cleNum }), { owner, partiel });
     }).catch(() => {});
   }, [valeurDuStock, listings.incomplet]); // eslint-disable-line react-hooks/exhaustive-deps
   // (6 nov., vague 3) LA MÊME PAIRE EN LIGNE DEUX FOIS SUR VINTED (src/enLigneDeuxFois.js) :
@@ -17100,8 +17118,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     if (!L.length) return 0;
     const t = new Date().toISOString();
     // (11 nov., lot rangement-guide) Plusieurs à la fois : ils attendent dans Ma journée (« N achats à ranger »).
-    try { noterArrivees(L.map((o) => entreeAvecPaye(o)).filter(Boolean)); } catch (_) {}
-    gesteVrm(L.length > 1 ? `${L.length} colis retirés` : 'Colis retiré', L.map(o => ({ k: 'vinted_pickup_done', type: 'cle', id: String(o.transaction_id), apres: t, avant: pickupDone[String(o.transaction_id)] })), { vinted_pickup_done: setPickupDone }, null, 'colis.retire');
+    const suiviSerie = suiviRetrait(() => L.map((o) => entreeAvecPaye(o)));
+    try { const A = L.map((o) => entreeAvecPaye(o)).filter(Boolean); A.forEach(retenirPose); noterArrivees(A); } catch (_) {}
+    gesteVrm(L.length > 1 ? `${L.length} colis retirés` : 'Colis retiré', L.map(o => ({ k: 'vinted_pickup_done', type: 'cle', id: String(o.transaction_id), apres: t, avant: pickupDone[String(o.transaction_id)] })), { vinted_pickup_done: setPickupDone }, suiviSerie, 'colis.retire');
     return L.length;
   };
   const achatsAffiches = useMemo(() => {
@@ -22443,7 +22462,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     L.push(['','',R.achatsPasLu?`TOTAL (au moins : ${R.achatsPasLu} prix pas lus)`:'TOTAL',R.achatsTotal.toFixed(2)]);
     L.push([]);
     if (R.regime==='marge') { L.push(['Marge TTC',R.marge.toFixed(2)]); L.push([`TVA sur marge (${R.tvaRate}%)`,R.tvaMarge.toFixed(2)]); L.push(['Marge HT',R.margeHT.toFixed(2)]); }
-    else { L.push(['CA des ventes finalisées',R.ca.toFixed(2)]); L.push(['Bénéfice net',R.benefNet.toFixed(2)]); if(R.nbCout<R.nb) L.push(['(bénéfice calculé sur les ventes au coût connu)',`${R.nbCout}/${R.nb}`]); L.push([`Estimation cotisations (${String(R.taux).replace('.',',')}%)`,R.urssaf.toFixed(2)]); }
+    else { L.push(['CA des ventes finalisées',R.ca.toFixed(2)]); L.push(['Bénéfice net',R.benefNet.toFixed(2)]); if(R.nbCout<R.nb) L.push(['(bénéfice calculé sur les ventes au coût connu)',`${R.nbCout}/${R.nb}`]); L.push(R.regime==null ? ['Estimation cotisations','inconnue — statut pas choisi'] : [`Estimation cotisations (${String(R.taux).replace('.',',')}%)`,R.urssaf.toFixed(2)]); }
     if (R.nMasq>0) L.push([`dont ${R.nMasq} vente(s) masquée(s) dans l'app, comptées dans le CA`,R.caMasq.toFixed(2)]);
     // ⚠️ Le document part chez un comptable : ce qui n'y est PAS encore doit
     // partir avec lui, sinon un mois se présente comme terminé (§5.84).
@@ -22474,7 +22493,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     kv('Coût d\'achat', R.cout.toFixed(2)+' EUR ('+R.nbCout+'/'+R.nb+' renseignés)');
     if (R.frais>0) kv('Boosts / mises en avant', R.frais.toFixed(2)+' EUR');
     if (R.regime==='marge') { kv('Marge TTC', R.marge.toFixed(2)+' EUR', true); kv('TVA sur la marge ('+R.tvaRate+'%)', R.tvaMarge.toFixed(2)+' EUR'); kv('Marge HT', R.margeHT.toFixed(2)+' EUR'); }
-    else { kv('Bénéfice net', (R.nbCout===0&&R.nb>0) ? 'inconnu — aucun prix d\'achat saisi' : R.benefNet.toFixed(2)+' EUR'+(R.nbCout<R.nb?` (sur ${R.nbCout}/${R.nb} ventes au coût connu)`:''), true); kv('Estimation cotisations ('+String(R.taux).replace('.',',')+'%)', R.urssaf.toFixed(2)+' EUR'); }
+    else { kv('Bénéfice net', (R.nbCout===0&&R.nb>0) ? 'inconnu — aucun prix d\'achat saisi' : R.benefNet.toFixed(2)+' EUR'+(R.nbCout<R.nb?` (sur ${R.nbCout}/${R.nb} ventes au coût connu)`:''), true); if (R.regime==null) kv('Estimation cotisations', 'inconnue — statut pas choisi'); else kv('Estimation cotisations ('+String(R.taux).replace('.',',')+'%)', R.urssaf.toFixed(2)+' EUR'); }
     if (R.nMasq>0) kv('dont ventes masquees dans l\'app (comptees)', R.nMasq+' — '+R.caMasq.toFixed(2)+' EUR');
     if (R.nAttente>0) kv('Ventes de ce mois pas encore finalisees (hors CA)', R.nAttente+' — '+(R.caAttentePasLu?'au moins ':'')+R.caAttente.toFixed(2)+' EUR');
     if (R.vinted==='passu') kv('ATTENTION', 'dates de réception Vinted illisibles : ventes Vinted absentes');
@@ -22666,7 +22685,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     L.push(['','','TOTAL charges',R.charges.total.toFixed(2)]);
     L.push([]);
     if (R.regime==='marge') { L.push(['Marge TTC',R.marge.toFixed(2)]); L.push([`TVA sur marge (${R.tvaRate}%)`,R.tvaMarge.toFixed(2)]); L.push(['Marge HT',R.margeHT.toFixed(2)]); }
-    else { L.push([`Estimation cotisations (${String(R.taux).replace('.',',')}%)`,R.urssaf.toFixed(2)]); }
+    else { L.push(R.regime==null ? ['Estimation cotisations','inconnue — statut pas choisi'] : [`Estimation cotisations (${String(R.taux).replace('.',',')}%)`,R.urssaf.toFixed(2)]); }
     L.push([`Resultat apres charges (benefice net - charges)`,R.resultatCharges.toFixed(2)]);
     if (R.nbCout<R.nb) L.push([`  benefice net sur ${R.nbCout}/${R.nb} ventes au cout d'achat connu`]);
     if (R.charges.total>0) L.push([`  couts fixes au tarif actuel x ${R.charges.moisComptes} mois`]);
@@ -22695,7 +22714,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
     kv('Achats (registre)', (R.achatsPasLu?'au moins ':'')+R.achatsTotal.toFixed(2)+' EUR ('+R.achatsNb+')');
     if (R.vinted==='passu') kv('ATTENTION', 'dates de réception Vinted illisibles : ventes Vinted absentes');
     if (R.regime==='marge') { kv('Marge TTC', R.marge.toFixed(2)+' EUR'); kv('TVA sur la marge ('+R.tvaRate+'%)', R.tvaMarge.toFixed(2)+' EUR'); kv('Marge HT', R.margeHT.toFixed(2)+' EUR'); }
-    else { kv('Bénéfice net', R.benefNet.toFixed(2)+' EUR'+(R.nbCout<R.nb?` (sur ${R.nbCout}/${R.nb} ventes au coût connu)`:'')); kv('Estimation cotisations ('+String(R.taux).replace('.',',')+'%)', R.urssaf.toFixed(2)+' EUR'); }
+    else { kv('Bénéfice net', R.benefNet.toFixed(2)+' EUR'+(R.nbCout<R.nb?` (sur ${R.nbCout}/${R.nb} ventes au coût connu)`:'')); if (R.regime==null) kv('Estimation cotisations', 'inconnue — statut pas choisi'); else kv('Estimation cotisations ('+String(R.taux).replace('.',',')+'%)', R.urssaf.toFixed(2)+' EUR'); }
     if (R.charges.total>0) { kv('Charges entreprise (packs, depenses, abonnements, fixes)', R.charges.total.toFixed(2)+' EUR'); kv('Resultat apres charges', R.resultatCharges.toFixed(2)+' EUR'+(R.charges.moisComptes?` (fixes x${R.charges.moisComptes} mois)`:'')); }
     for (const [k,v] of Object.entries(R.parPlateforme||{})) if (k!=='Vinted' && v.n>0) kv('dont '+k, v.ca.toFixed(2)+' EUR ('+v.n+')');
     if (R.nMasq>0) kv('dont ventes masquees dans l\'app (comptees)', R.nMasq+' — '+R.caMasq.toFixed(2)+' EUR');
@@ -24353,13 +24372,13 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // (26 déc., Julien : « plus de fonctionnalités pour retrait ») « TOUT RETIRÉ ICI » : les colis d'un point en UN geste, annulable d'un toucher (les mêmes
   // écritures que « Retiré », par colis). Les achats attendent dans Ma journée (`noterArrivees`), sans ouvrir une feuille par colis.
   const retirerTousRelais = (xs) => {
-    const at = new Date().toISOString(), ops = [], vus = new Set();
+    const at = new Date().toISOString(), ops = [], vus = new Set(), arrives = [];
     for (const x of xs || []) { const t = (x && x.src && x.src.t) || null, o = (x && x.src && x.src.o) || (x && x.transaction_id != null ? x : null);
       if (t) for (const k of clesDuColis(t)) { if (vus.has(k)) continue; vus.add(k); ops.push({ k: 'vrm_colis_collected', type: 'ensemble', id: k, apres: true, avant: collected.has(k) }, { k: 'vrm_colis_collected_at', type: 'cle', id: k, apres: at, avant: collectedAt[k] }); }
       else if (o && o.transaction_id != null && !vus.has('v:' + o.transaction_id)) { const k = String(o.transaction_id); vus.add('v:' + k); ops.push({ k: 'vinted_pickup_done', type: 'cle', id: k, apres: at, avant: pickupDone[k] }); }
-      try { const e = t ? entreeArriveeColis(t) : o ? entreeAvecPaye(o) : null; if (e) { noterArrivees([e]); window.dispatchEvent(new CustomEvent('vrm:colis-retire', { detail: { tx: e.tx || '', suivi: e.suivi || '' } })); } } catch (_) {} }
+      try { const e = t ? entreeArriveeColis(t) : o ? entreeAvecPaye(o) : null; if (e) { arrives.push(e); retenirPose(e); noterArrivees([e]); window.dispatchEvent(new CustomEvent('vrm:colis-retire', { detail: { tx: e.tx || '', suivi: e.suivi || '' } })); } } catch (_) {} }
     if (!ops.length) return null;
-    return gesteVrm(tr('gt.tousRetires', { n: (xs || []).length }), ops, { vrm_colis_collected: setCollected, vrm_colis_collected_at: setCollectedAt, vinted_pickup_done: setPickupDone }, null, 'colis.retire');
+    return gesteVrm(tr('gt.tousRetires', { n: (xs || []).length }), ops, { vrm_colis_collected: setCollected, vrm_colis_collected_at: setCollectedAt, vinted_pickup_done: setPickupDone }, suiviRetrait(() => arrives), 'colis.retire');
   };
   // Le comptoir (src/natif/Guichet.jsx) refermé : les achats retirés un par un passent alors à la suite, comme après le mode relais.
   useEffect(() => { const f = () => { if (!retraitsANumeroter.current.length) return; const l = retraitsANumeroter.current; retraitsANumeroter.current = []; ouvrirAtelierArrivee(l); }; window.addEventListener('vrm:comptoir-ferme', f); return () => window.removeEventListener('vrm:comptoir-ferme', f); }, []);
@@ -30854,7 +30873,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         {/* (26 déc., refonte de l'ordinateur — maquette validée par Julien) En vitrine, ces gestes sont dans LA barre d'outils (avec la
             recherche, « Filtres » et le tri), « Relier achats et ventes » en plein : plus sur la ligne du titre, où « Comptes » les couvrait. */}
         {dansPlateforme && !modeRetraits && !achatsVidePur ? (ordiAchats && vitrineAchats
-          ? <div className="vrm-achats-scan" data-achats-scan="tete">
+          ? <div className="vrm-achats-scan" data-achats-scan="tete" data-sans-heros={baseKO ? '' : undefined}>
             <><PiluleV3 icone={<IconeV3 nom="lien"/>} onClick={() => ouvrirGlisser()} attrs={{ 'data-glisser-ouvrir': 'tete' }}>{tr('glisser.entree')}</PiluleV3>
               {/* (20 déc., Julien : « Achat hors plateforme… on pourrait passer à côté ») L'entrée visible, sur la ligne du titre : elle ouvre la feuille guidée. */}
               <PiluleV3 icone={<IconeV3 nom="plus"/>} libelle={tr('ahp.feuille.titre')} onClick={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }} attrs={{ 'data-achat-hors-entree': 'tete' }}>{tr('ahp.entree')}</PiluleV3></></div>
@@ -37201,7 +37220,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                              <span style={{flex:1,minWidth:0}}>
                                <span style={{display:'block',fontSize:11,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{p.title||'(sans titre)'}</span>
                                <span style={{display:'block',fontSize:11,color:C.muted}}>
-                                 {pr!=null?`payé ${pr.toFixed(2).replace('.',',')}\u00a0€`:'prix inconnu'}{d&&!isNaN(d)?` · ${d.toLocaleDateString(localeCourante())}`:''}{p._acc?` · ${accNameOf(p._acc)}`:''}
+                                 {/* (1er janv.) SA devise : 50 livres ne s'écrivent pas « 50,00 € » */}{pr!=null?`payé ${pr.toFixed(2).replace('.',',')}\u00a0${(x=>x==='EUR'?'€':x)(String(p.price?.currency_code||'EUR').toUpperCase())}`:'prix inconnu'}{d&&!isNaN(d)?` · ${d.toLocaleDateString(localeCourante())}`:''}{p._acc?` · ${accNameOf(p._acc)}`:''}
                                </span>
                              </span>
                              <span style={{flexShrink:0,fontSize:11,fontWeight:700,color:sur?C.accent:C.muted,border:`1px solid ${sur?C.accent:C.border}`,borderRadius:12,padding:'3px 9px'}}>{sur?"C'est ça":'à vérifier'}</span>
@@ -37300,7 +37319,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                   <StatBox label={tr('td.beneficeEstime')} value={report.enCours?'…':report.nbCout===0?'—':fmtE(report.benefNet)} color={C.text}
                     subColor={report.nbCout<report.nb?C.warn:undefined}
                     sub={report.nbCout===0&&report.nb>0?`aucun prix d'achat saisi pour ${report.nb>1?'ces':'cette'} ${report.nb} vente${report.nb>1?'s':''}`:report.nbCout<report.nb?`sur ${report.nbCout} vente${report.nbCout>1?'s':''} sur ${report.nb} — prix d'achat manquants`:(report.frais>0?`frais renseignés ${fmtE(report.frais)}`:undefined)}/>
-                  <StatBox label={tr('td.cotisations')} value={inc ?? fmtE(report.urssaf)} sub={inc === '—' ? 'attend tes ventes Vinted' : `${String(report.taux).replace('.',',')}\u00a0% du CA · réglable`}/>
+                  <StatBox label={tr('td.cotisations')} value={inc ?? (report.regime == null ? '—' : fmtE(report.urssaf))} sub={inc === '—' ? 'attend tes ventes Vinted' : report.regime == null ? tr('rvr.d.statut') : `${String(report.taux).replace('.',',')}\u00a0% du CA · réglable`}/>
                 </>)}
               </div>); })()}
               {/* ⚠️ Les ventes masquées à l'écran COMPTENT dans le CA déclaré.
@@ -37481,8 +37500,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                 if (pp.length > 1) bits.push('dont ' + pp.map(([k,v])=>`${k} ${fmtE(v.ca)}`).join(' · '));
                 if ((report.sourcesKO||[]).length) bits.push(`${report.sourcesKO.join(' et ')} : pas pu lire — rouvre le rapport dans un moment`);
                 if (report.aDater && report.aDater.n) bits.push(`${report.aDater.n} vente${report.aDater.n>1?'s':''} finalisée${report.aDater.n>1?'s':''} sans date (${fmtE(report.aDater.ca)}, tous mois) : dans aucun mois tant que leur date n'est pas captée`);
-                bits.push('mois où l’argent est reçu de l\'argent (commande finalisée)');
-                bits.push('Vestiaire Co : pas encore relié');
+                bits.push('chaque vente compte au mois où l’argent est reçu');   // (1er janv.) « mois où l'argent est reçu de l'argent » : un remplacement de mots l'avait cassée ; « Vestiaire Co : pas encore relié » retiré comme dans Argent (29 oct.)
                 return <div data-registre-couverture style={{fontSize:11,color:C.muted,margin:'-4px 0 8px',lineHeight:1.5}}>{bits.join(' · ')}</div>;
               })()}
               {report.saleLines.length===0 && <div data-registre-vide={report.enCours ? 'encours' : report.vinted === 'passu' ? 'passu' : 'aucune'} style={{fontSize:12,color:report.vinted === 'passu' && !report.enCours ? C.warn : C.muted,padding:'6px 0 12px'}}>{report.enCours ? 'Lecture des ventes en cours…'

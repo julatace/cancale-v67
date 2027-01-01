@@ -91,6 +91,7 @@ export default {
   "v4a.f.moins": "Menos",
   "v4a.f.aucuneMarque": "Ninguna marca coincide.",
   "v4a.f.n": {"one": "{n} anuncio", "other": "{n} anuncios"},
+  "v4a.annoncesPour": "{n} anuncios para {a} artículos",
   "v4a.f.trier": "Ordenar",
   "v4a.f.vide": "Ningún anuncio con estos filtros.",
   "v4a.f.actifs": {"one": "{n} filtro activo", "other": "{n} filtros activos"},
