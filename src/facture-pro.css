@@ -248,7 +248,7 @@ button.vrm-fp-rangee:active { background: var(--w-remplir, rgba(120,120,128,.12)
 [data-fa-cellule="fiche"] .vrm-fa-envoyer { flex: 0 1 auto; }
 /* (1er janv. 2027) facture et bon de retour dans la fiche : côte à côte quand ça tient, sinon le bon de retour passe dessous, à droite. */
 [data-fa-cellule="fiche"]:has(.vrm-fa-retour) { flex-wrap: wrap; }
-[data-fa-cellule="fiche"]:has(.vrm-fa-retour) .vrm-fa-fiche-t { flex: 1 1 auto; }
+[data-fa-cellule="fiche"][data-vrm-d152] .vrm-fa-fiche-t { flex: 1 1 auto; }
 [data-fa-cellule="fiche"] .vrm-fa-retour { margin-left: auto; }
 .vrm-fp-lien-geste { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; background: var(--n-gris-fond);
   color: var(--n-encre); font-weight: 600; font-size: 15px; text-decoration: none; }
