@@ -222,7 +222,9 @@ const MESURE_BRUTE = (pg, { tel, sombre }) => pg.evaluate(({ tel, sombre }) => {
   // « Relier un site » ⇒ Mes comptes (où l'extension se relie), ou « Publier ma première annonce » — jugé sur le geste, pas sur un mot.
   const geste = videEl ? videEl.closest('[data-ux-vide-ecran], [data-toutes-vide], [data-tache="ventes"]') : null;
   const videGeste = geste ? ([...geste.querySelectorAll('[data-vide-geste] [data-colis-relier], [data-vide-geste] [data-vide-publier]')].find(vis) ? (geste.querySelector('[data-vide-geste]').getAttribute('data-vide-geste')) : '') : '';
-  return { aVenir, etats, jamaisOuverts, replis, resultats: resultats ? resultats[0] : '', pied, mots, zeros, sansPhoto: sansPhoto.length, sansPhotoVide, pastillesMain, nums: nums.length, numsBlancs, bleus, rouges, ambres, petits, alertes, lignesToutes, plus, plusN, ttNombre, debord, videTxt, videGeste };
+  // (1er janv.) Un N° donné d'office à un article pas prouvé ne se montre plus (Julien, 31 déc. : jamais un N° pas sûr) : « N° à vérifier » à sa place.
+  const numsAVerifier = [...document.querySelectorAll('[data-tache="ventes"] [data-vl-attente-vinted]')].filter((e) => vis(e) && e.textContent.trim()).length;
+  return { numsAVerifier, rangsVn: [...document.querySelectorAll('[data-tache="ventes"] [data-vn-rang]')].filter(vis).length, aVenir, etats, jamaisOuverts, replis, resultats: resultats ? resultats[0] : '', pied, mots, zeros, sansPhoto: sansPhoto.length, sansPhotoVide, pastillesMain, nums: nums.length, numsBlancs, bleus, rouges, ambres, petits, alertes, lignesToutes, plus, plusN, ttNombre, debord, videTxt, videGeste };
 }, { tel, sombre });
 
 const capture = async (pg, nom) => {
@@ -360,7 +362,7 @@ async function tournee(nav, { W, theme, scenario }) {
       await capture(o.pg, `e2-${scenario}-${W}-${theme}-${seg}`);
       dit(!v.mots.length, 'V5', `${T} ${seg} : aucun mot écarté`, v.mots.join(' ¦ '));
       dit(!v.zeros.length, 'V6', `${T} ${seg} : chaque prix à deux décimales`, v.zeros.join(' ¦ '));
-      dit(v.nums >= 1 && !v.numsBlancs, 'V7', `${T} ${seg} : chaque N° est une plaque lisible (${v.nums}), encre/fond ≥ 4,5 en sombre`, JSON.stringify({ blancs: v.numsBlancs }));
+      dit((seg === 'envoyer' ? v.rangsVn >= 1 && v.nums + v.numsAVerifier >= v.rangsVn : v.nums >= 1) && !v.numsBlancs, 'V7', `${T} ${seg} : chaque N° est une plaque lisible (${v.nums}), encre/fond ≥ 4,5 en sombre${seg === 'envoyer' ? `, ou « N° à vérifier » (${v.numsAVerifier} sur ${v.rangsVn} rangée(s))` : ''}`, JSON.stringify({ blancs: v.numsBlancs }));
       dit(!v.bleus.length && !v.rouges.length && !v.ambres.length, 'V8', `${T} ${seg} : ni texte bleu, ni rouge, ni ambre sans geste`, JSON.stringify({ bleus: v.bleus.slice(0, 4), rouges: v.rouges.slice(0, 4), ambres: v.ambres.slice(0, 4) }));
       if (tel) dit(!v.petits.length, 'V9', `${T} ${seg} : commandes de 44 px au doigt`, v.petits.slice(0, 8).join(' ¦ '));
       dit(!v.debord, 'G', `${T} ${seg} : rien ne déborde`);
