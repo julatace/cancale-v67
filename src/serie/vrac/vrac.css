@@ -51,6 +51,11 @@
 .vr-doute { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; color: var(--n-ambre); }
 .vr-doute::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .vr-raison { margin: 0; font-size: 13px; color: var(--n-encre-2); }
+.vr-aide { margin: 0 var(--n-marge); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.vr-aide .se-aide { margin: 0; padding: 0; flex: 1 1 200px; }
+.vr-marque { display: flex; align-items: center; gap: 6px; }
+.vr-groupe[data-vrac-deja] { background: transparent; }
+.vr-groupe[data-vrac-deja] .vr-photo { opacity: .6; }
 .vr-gestes, .vr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .vr-geste, .vr-ici { min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; border: 1px solid var(--n-bord-controle);
   background: var(--n-carte); color: var(--n-texte); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

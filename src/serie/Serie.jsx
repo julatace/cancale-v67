@@ -50,6 +50,12 @@ import { CarteDefauts } from '../publier/AnnonceAutonome.jsx';
 import '../enAttente/remplissage.css';   // « Refaire » sur un champ
 import '../masse/masse-refonte.css';   // (27 déc.) le langage des pages Achats et Messages
 import { deciderDefaut, defautsEnAttente } from '../publier/defauts.js';
+// (1er janv. 2027, v25-publier) Les règles par article (exceptions sur des articles cochés) et le filigrane, tenu à chaque envoi.
+import FeuilleRegles, { Puces } from './ReglesArticles.jsx';
+import FiligraneSerie from './FiligraneSerie.jsx';
+import { exceptionsDe, poserRegles, commeLesAutres } from './regles.js';
+import { marqueVoulueIci, visibleDuCompte, refusVisibleIci, garantirMarque, dejaDansVrm, autreArticle } from '../filigraneGarde.js';
+import { phraseFiligrane, phraseRefusFile } from '../filigranePhrase.js';
 const ModelesAnnonce = lazySur(() => import('../masse/ModelesAnnonce.jsx'));   // jamais React.lazy nu (audit-ouverture)
 
 const rendre = () => new Promise((ok) => setTimeout(ok, 0));
@@ -183,21 +189,38 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   // (24 déc., publier-masse) LE FOND (détourage local, gratuit) pour un article ou pour tous : ses photos retraitées une à une (la main
   // rendue entre deux), l'ORIGINAL toujours gardé ; un détourage pas net garde la photo d'origine et le dit (`avert`).
   const changerFond = async (cible, fond) => {
-    const r0 = { ...reglage, fondPropre: fond !== 'origine', fond: fond !== 'origine' ? fond : reglage.fond };
+    // (1er janv. 2027) `cible` : 'tous' (le réglage général : les articles qui ont LEUR fond le gardent), un article, ou une liste d'articles
+    // dont le fond vient d'être posé (`fond` null : chacun le sien, sinon le général).
+    const generalAvant = reglage.fondPropre ? reglage.fond : 'origine';
+    const reglagePour = (f) => ({ ...reglage, fondPropre: f !== 'origine', fond: f !== 'origine' ? f : reglage.fond });
+    const r0 = reglagePour(fond == null ? generalAvant : fond);
     if (cible === 'tous') { setReglage(reglageSerie(r0)); try { localStorage.setItem('vrm_serie_reglage', JSON.stringify(reglageSerie(r0))); } catch (_) {} }
-    const ids = cible === 'tous' ? refArts.current.map((x, k) => k).filter((k) => !refArts.current[k].ficheId) : [cible];
+    const ids = cible === 'tous' ? refArts.current.map((x, k) => k).filter((k) => !refArts.current[k].ficheId && !(refArts.current[k].fond && refArts.current[k].fond !== generalAvant)) : Array.isArray(cible) ? cible : [cible];
+    const reglageDe = {}; for (const k of ids) { const f = cible === 'tous' ? fond : fond == null ? refArts.current[k].fond || generalAvant : fond; for (const ip of refArts.current[k].photos) reglageDe[ip] = reglagePour(f); }
     const ips = ids.flatMap((k) => refArts.current[k].photos);
     let fait = 0; setRetraite({ fait, total: ips.length });
-    for (const k of ids) changerArt(k, { fond, maj: Date.now() });
+    if (fond != null) for (const k of ids) changerArt(k, { fond: cible === 'tous' || fond === generalAvant ? '' : fond, maj: Date.now() });
     for (const ip of ips) {
       let p = refPhotos.current[ip]; if (!p) continue;
       if (!p.src && p.fichier) { const src = await lireFichier(p.fichier); if (src) { changerPhoto(ip, { src }); p = { ...p, src }; } }
       changerPhoto(ip, { etat: 'traitement' });
-      let r = null; try { r = p.src ? await traiterPhoto(p.src, reglageSerie(r0)) : null; } catch (_) { r = null; }
+      let r = null; try { r = p.src ? await traiterPhoto(p.src, reglageSerie(reglageDe[ip] || r0)) : null; } catch (_) { r = null; }
       if (r && r.ok) { const vigImg = await vignette(r.img); changerPhoto(ip, { etat: 'fait', img: r.img, vigImg, fond: r.fond, avert: r.avertissement || '' }); } else changerPhoto(ip, { etat: 'fait' });
       fait++; setRetraite({ fait, total: ips.length }); await rendre();
     }
     setRetraite(null);
+  };
+  // (1er janv. 2027, v25-publier) SES RÈGLES PAR ARTICLE : les articles cochés, la feuille, le réglage général vu par chaque article.
+  const [coches, setCoches] = React.useState([]);          // identités d'articles (jamais une place)
+  const [regles, setRegles] = React.useState(null);        // les identités dont la feuille est ouverte
+  const [, setTicF] = React.useState(0);                   // le réglage du filigrane vient de changer
+  const generalDe = (x) => ({ reco: marqueVoulueIci(M), visible: visibleDuCompte(M, (x && x.compte) || compte).general, fond: reglage.fondPropre ? reglage.fond : 'origine', destination: tous, compte, sites: sitesTous });
+  const reglable = (x) => !x.phase && !x.envoye && !x.ficheId && !x.erreur;
+  const visibleFerme = typeof M.extConnait === 'function' && M.extConnait('filigranearticle') && M.extSait && M.extSait('filigranearticle') === 'ok' ? '' : tr('sr.visibleBientot');
+  const poserSur = (ids, f) => {
+    const refaire = [];
+    ids.forEach((id) => { const i = refArts.current.findIndex((x) => x.id === id); if (i < 0 || !reglable(refArts.current[i])) return; const av = refArts.current[i]; const ap = f(av); changerArt(i, { ...ap, suivi: null }); if ((av.fond || '') !== (ap.fond || '')) refaire.push(i); });
+    if (refaire.length) changerFond(refaire, null);
   };
   const fondsGalerie = React.useMemo(() => ORDRE_FONDS.map((k) => ({ cle: k, apercu: apercuFond(k, 0.04) })), []);
   const geste = async (quoi, cles) => {
@@ -310,7 +333,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   // (24 déc., publier-masse) …et le JOURNAL dans VRM (src/masse/garde.js) : identité, fiche, N°, destination, accord du prix, suivi de
   // la file. « Tout est gardé » n'est dit qu'APRÈS la réponse de l'écriture ; tout EN LIGNE (prouvé) ⇒ effacé.
   const articleGarde = (x) => ({ ...(x.etatIA ? { etatIA: x.etatIA } : {}), ...(x.defautsVus && x.defautsVus.length ? { defautsVus: x.defautsVus } : {}), ...(x.etatLu ? { etatLu: x.etatLu } : {}), id: x.id, champs: x.champs, marques: x.marques, edite: x.edite, envoye: !!x.envoye, numero: x.numero || '', ficheId: x.ficheId || '', itemId: x.itemId || '', brouillonId: x.brouillonId || '', lien: x.lien || '',
-    destination: x.destination || '', sites: Array.isArray(x.sites) ? x.sites : null, ebayBrouillonId: x.ebayBrouillonId || '', ebayItemId: x.ebayItemId || '', prixPar: x.prixPar || '', prixAccord: x.prixAccord || null, prixRaison: x.prixRaison || '', suivi: x.suivi || null, fond: x.fond || '', descPar: x.descPar || '', mode: x.mode || '', marqueAC: x.marqueAC || '', question: x.question || null, maj: x.maj || 0 });
+    destination: x.destination || '', sites: Array.isArray(x.sites) ? x.sites : null, ebayBrouillonId: x.ebayBrouillonId || '', ebayItemId: x.ebayItemId || '', prixPar: x.prixPar || '', prixAccord: x.prixAccord || null, prixRaison: x.prixRaison || '', suivi: x.suivi || null, fond: x.fond || '', filigrane: x.filigrane || null, compte: x.compte || '', quand: x.quand || 0, achat: x.achat || null, prixRegle: x.prixRegle || null, descPar: x.descPar || '', mode: x.mode || '', marqueAC: x.marqueAC || '', question: x.question || null, maj: x.maj || 0 });
   const journalCourant = () => ({ id: refJournal.current.id, creeAt: refJournal.current.creeAt, maj: Date.now(), compte, tous, sitesTous, groupesValides: true,
     photos: Object.fromEntries(refPhotos.current.map((p) => [p.cle, refRefs.current[p.cle] ? { ref: refRefs.current[p.cle] } : {}])),
     articles: refArts.current.map((x) => ({ ...articleGarde(x), photos: x.photos.map((ip) => refPhotos.current[ip] && refPhotos.current[ip].cle).filter(Boolean) })) });
@@ -395,7 +418,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         changerPhoto(ip, { etat: 'traitement' });
         let p = refPhotos.current[ip];
         if (!p.src && p.fichier) { const src = await lireFichier(p.fichier); if (src) { changerPhoto(ip, { src }); p = { ...p, src }; } }
-        let r = null; try { r = p.src ? await traiterPhoto(p.src, reglage) : null; } catch (_) { r = null; }
+        let r = null; try { r = p.src ? await traiterPhoto(p.src, sv && sv.fond ? reglageSerie({ ...reglage, fondPropre: sv.fond !== 'origine', fond: sv.fond !== 'origine' ? sv.fond : reglage.fond }) : reglage) : null; /* (1er janv. 2027) SON fond d'article, repris */ } catch (_) { r = null; }
         if (r && r.ok) { const vigImg = await vignette(r.img); changerPhoto(ip, { etat: 'fait', img: r.img, vigImg, lumiere: r.lumiere, fond: r.fond, avert: r.avertissement || '' }); }
         else changerPhoto(ip, { etat: 'erreur' });
         fait++; setProg({ fait, total });
@@ -492,7 +515,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
     if (!c.motsCles || mm.motsCles) { const l = ligneMotsCles(motsCles({ fiche: c, details: c.details, marqueSure: !!c.marque && mm.marque !== 'verifier' })); if (l && l !== c.motsCles) { c.motsCles = l; mm.motsCles = 'verifier'; } }
     return { ...o, champs: c, marques: mm };
   };
-  const poser = (k, x) => changerArt(ici, (o0) => { const o = { ...o0, maj: Date.now(), ...(k === 'prix' ? { prixPar: 'saisi' } : {}) }; const m = { ...o.marques }; delete m[k]; const champs = { ...o.champs, [k]: x }; return k === 'titre' || k === 'description' ? { ...o, champs, marques: m } : suivre(o, champs, m); });
+  const poser = (k, x) => changerArt(ici, (o0) => { const o = { ...o0, maj: Date.now(), ...(k === 'prix' ? { prixPar: 'saisi', prixRegle: null } : {}) }; const m = { ...o.marques }; delete m[k]; const champs = { ...o.champs, [k]: x }; return k === 'titre' || k === 'description' ? { ...o, champs, marques: m } : suivre(o, champs, m); });
   const poserPlusieurs = (obj0) => changerArt(ici, (o) => { const obj = obj0.categorie ? { ...obj0, sansTaille: false } : obj0; const m = { ...o.marques }; for (const k of Object.keys(obj)) delete m[k]; return suivre(o, { ...o.champs, ...obj }, m); });
   const accepterDesc = () => changerArt(ici, (o) => ({ ...o, marques: { ...o.marques, description: 'sur' } }));
   const enCouverture = (ip) => changerArt(ici, (o) => ({ ...o, photos: [ip, ...o.photos.filter((x) => x !== ip)] }));
@@ -514,7 +537,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
   const c = compter(articles);
   // (27 déc., audit) Le nombre du bouton = EXACTEMENT ce qui partira avec des heures (« Plus tard » compris, un article en question exclu).
   const evProg = envoyables(articles, fileT || {}, { etatDe: etatSerie, tous, cleNum, sitesTous, programme: true });
-  const listeProg = [...evProg.remettre.filter((x) => !x.envoye), ...evProg.creer, ...evProg.prixAttente];
+  const listeProg = [...evProg.remettre.filter((x) => !x.envoye), ...evProg.creer, ...evProg.prixAttente].filter((x) => !(Number(x.quand) > 0));   // (1er janv. 2027) un article à SON heure ne prend pas de place dans le plan
   const nProgrammables = listeProg.length;
   // `pl` (22 déc.) : SON plan de programmation (src/serie/programme.js `planifier`) — chaque article part à SON heure, sans
   // attendre le robot (SON « Programmer » vaut son accord), au nom du compte choisi ; sans `pl` : maintenant (ou « plus tard »).
@@ -541,52 +564,74 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       const creer = ev.creer.slice(0, Math.max(0, place - remettre.length));
       const restent = ev.creer.length - creer.length;
       if (!creer.length && !remettre.length && !ev.ebay.length) { setDit(tr(restent ? 'se.filePleine' : 'se.rienPret')); return; }
-      let verdict = null;
-      try { if (typeof M.verdictSerie === 'function') verdict = M.verdictSerie(compte); else { const { agirMaintenant } = await import('../agir/porte.js'); verdict = agirMaintenant('vinted', compte, 'publierfile', ''); } } catch (_) { verdict = null; }
-      const mode = modeCompte('vinted', verdict);
+      // (1er janv. 2027, v25-publier) Chaque article part sur SON compte (le sien, sinon celui de la série) ; une heure à lui déjà passée se dit.
+      const compteDe = (x) => String(x.compte || compte);
+      const passee = [...creer, ...remettre].find((x) => Number(x.quand) > 0 && Number(x.quand) < Date.now() + 30000);
+      if (passee) { setDit(tr('sr.heurePassee', { n: refArts.current.findIndex((x) => x.id === passee.id) + 1 })); return; }
+      const verdictDe = async (uid) => { let verdict = null;
+      try { if (typeof M.verdictSerie === 'function') verdict = M.verdictSerie(uid); else { const { agirMaintenant } = await import('../agir/porte.js'); verdict = agirMaintenant('vinted', uid, 'publierfile', ''); } } catch (_) { verdict = null; }
+      return modeCompte('vinted', verdict); };
       const besoinVinted = [...creer, ...remettre].some((x) => sitesDe(x, sitesTous).includes('vinted'));
-      if (!mode && besoinVinted) { setDit(tr('se.porte')); return; }
-      let marquer = true; try { marquer = filigraneIci().ok && (M.load ? M.load('vrm_marquer_photos', true) !== false : true); } catch (_) { marquer = false; }
+      const modes = {}; for (const u of new Set([...creer, ...remettre].filter((x) => sitesDe(x, sitesTous).includes('vinted')).map(compteDe))) modes[u] = await verdictDe(u);
+      if (besoinVinted && Object.values(modes).some((x) => !x)) { setDit(tr('se.porte')); return; }
+      const mode = Object.values(modes).every((x) => x === 'ok') ? 'ok' : 'plustard';
+      // LE FILIGRANE : un article qui ne peut pas le porter comme il l'a demandé s'ARRÊTE, la raison sur sa carte ; les autres continuent.
+      let nFili = 0, nDeja = 0;
+      const arreter = (id, raison) => { const i = refArts.current.findIndex((x) => x.id === id); if (i >= 0) changerArt(i, { suivi: { etat: 'arrete', raison }, maj: Date.now() }); };
+      const refusV = (x) => (sitesDe(x, sitesTous).includes('vinted') ? refusVisibleIci(M, { uid: compteDe(x), exception: x.filigrane }) : '');
       const cle = M.cleNum || ((v) => String(v == null ? '' : v).trim().toUpperCase());
       const demandes = []; const poses = [];
       let refus = '';   // (27 déc., audit) la raison d'un arrêt reste DITE à la fin (elle était effacée par un message vide)
       const demandeDe = (fiche, art, k) => {
         if (!sitesDe(art, sitesTous).includes('vinted')) return [];   // eBay seul : aucune tâche Vinted
-        const dem = demandesFile({ fiche, choix: { vinted: compte }, taches: jobs || {}, avant: {}, cle, attendre: mode === 'plustard' && !pl ? { vinted: true } : {} });
-        for (const d of dem) { if (destinationDe(art, tous) === 'brouillon') d.mode = 'brouillon'; if (pl) d.prog = progDemande(pl.heures[k], pl.ecarts[k], pl.fin, pl.id); }
+        const uid = compteDe(art), aSonHeure = Number(art.quand) > 0;
+        const dem = demandesFile({ fiche, choix: { vinted: uid }, taches: jobs || {}, avant: {}, cle, attendre: modes[uid] === 'plustard' && !pl && !aSonHeure ? { vinted: true } : {} });
+        for (const d of dem) { if (destinationDe(art, tous) === 'brouillon') d.mode = 'brouillon'; if (aSonHeure) d.prog = progDemande(art.quand, 0, 0, 'q' + art.id); else if (pl) { d.prog = progDemande(pl.heures[k.i], pl.ecarts[k.i], pl.fin, pl.id); k.i++; } }
         return dem;
       };
+      const place0 = { i: 0 };   // la prochaine heure de SON plan (un article à son heure n'en prend pas)
       // 1. REMETTRE en file ce qui a déjà sa fiche (coupure entre la création et la file) : rien n'est recréé.
       const fichesVrm = (M.load && M.load('vrm_fiches_neuves', {})) || {};
       for (const art of remettre) {
         const fiche = fichesVrm[art.ficheId] || { id: art.ficheId, numero: art.numero };
-        demandes.push(...demandeDe(fiche, art, poses.length)); poses.push({ id: art.id, numero: art.numero, ficheId: art.ficheId });
+        // (1er janv. 2027) reprise et nouvel essai : le filigrane vérifié comme au premier envoi.
+        const rv = refusV(art); const g = rv ? { ok: false, raison: rv } : await garantirMarque({ M, fiche });
+        if (!g || !g.ok) { nFili++; arreter(art.id, phraseFiligrane(g && g.raison)); continue; }
+        demandes.push(...demandeDe(fiche, art, place0)); poses.push({ id: art.id, numero: art.numero, ficheId: art.ficheId });
       }
       // 2. CRÉER les nouveaux : la fiche et SON N° sont ÉCRITS dans le journal (appareil + VRM) AVANT la file.
       for (const art of creer) {
         const i = refArts.current.findIndex((x) => x.id === art.id);
         const imgs = art.photos.map((ip) => refPhotos.current[ip]).map((p) => p && (p.img || p.src)).filter(Boolean);   // (1er janv.) une retouche ratée ⇒ l'ORIGINALE part, jamais une photo perdue en silence
+        // AVANT de réserver un N° : le filigrane visible tenable ? une photo déjà marquée pour un AUTRE article (jamais deux annonces du même) ?
+        const rv = refusV(art); if (rv) { nFili++; arreter(art.id, phraseFiligrane(rv)); continue; }
+        const dejaA = await dejaDansVrm(M, art.photos.map((ip) => refPhotos.current[ip] && (refPhotos.current[ip].fichier || refPhotos.current[ip].src)).filter(Boolean), { lire: M.lireMarqueRapide || null });
+        if (dejaA) { nDeja++; arreter(art.id, tr('fg.deja', { n: dejaA.numero || '—' })); continue; }
+        const marquer = marqueVoulueIci(M, art.filigrane);
         const v = art.champs;
         const siteP = sitesDe(art, sitesTous).includes('vinted') ? 'vinted' : 'ebay';
-        const r = await M.creerArticleEnAttente({ titre: v.titre, marque: v.marque, description: texteAPublier(v.description, motsDeLigne(v.motsCles)), prix: v.prix, site: siteP, compte, photos: imgs, marquer, photosDe: marquer ? async () => null : null });
+        const r = await M.creerArticleEnAttente({ titre: v.titre, marque: v.marque, description: texteAPublier(v.description, motsDeLigne(v.motsCles)), prix: v.prix, site: siteP, compte: compteDe(art), ...(art.achat ? { prixAchat: String(art.achat) } : {}), photos: imgs, marquer, photosDe: marquer ? async () => null : null });
         if (!r || !r.ok) { refus = tr('ea.refus.' + ((r && r.raison) || 'numeros')); break; }
-        const ch = { modele: v.modele || '', marque: v.marque || '', taille: v.taille || '', etat: v.etat || '', couleurs: [v.couleur, v.couleur2].filter(Boolean), matieres: v.matiere ? [v.matiere] : [], categorie: v.categorie || '', catalogId: v.catalogId || '', ...(v.defauts ? { defauts: v.defauts } : {}), ...(v.mesures ? { mesures: v.mesures } : {}), ...(v.mesuresCm ? { mesuresCm: v.mesuresCm } : {}), ...(v.motsCles ? { motsCles: v.motsCles } : {}), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}), serie: { fond: reglage.fondPropre ? reglage.fond : '', preset: reglage.fondPropre ? reglage.preset : '' } , ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}) };
+        const ch = { modele: v.modele || '', marque: v.marque || '', taille: v.taille || '', etat: v.etat || '', couleurs: [v.couleur, v.couleur2].filter(Boolean), matieres: v.matiere ? [v.matiere] : [], categorie: v.categorie || '', catalogId: v.catalogId || '', ...(v.defauts ? { defauts: v.defauts } : {}), ...(v.mesures ? { mesures: v.mesures } : {}), ...(v.mesuresCm ? { mesuresCm: v.mesuresCm } : {}), ...(v.motsCles ? { motsCles: v.motsCles } : {}), ...(['petit', 'moyen', 'grand'].includes(v.colis) ? { colis: v.colis } : {}), ...(art.filigrane ? { filigrane: art.filigrane } : {}), serie: { fond: art.fond ? (art.fond === 'origine' ? '' : art.fond) : reglage.fondPropre ? reglage.fond : '', preset: reglage.fondPropre ? reglage.preset : '' }, ...(v.choixVinted && typeof v.choixVinted === 'object' ? { choixVinted: v.choixVinted } : {}) };
         let fiche = r.fiche; try { if (fiche && fiche.id && typeof M.modifierArticleEnAttente === 'function' && M.modifierArticleEnAttente(fiche.id, ch)) fiche = { ...fiche, ...ch }; } catch (_) {}
         // La PREUVE de création d'abord : une coupure après cette ligne ne recrée jamais la fiche (elle sera remise en file).
         changerArt(i, { ficheId: String((fiche && fiche.id) || ''), numero: String(r.numero), maj: Date.now() });
         try { await garderBrouillon({ phase: 'serie', cles: refPhotos.current.map((p) => p.cle), liens, tous, sitesTous, journal: refJournal.current, articles: refArts.current.map((x) => (x.phase ? (x.id ? { id: x.id } : null) : articleGarde(x))) }); } catch (_) {}
         // Les ORIGINAUX gardés dans le dossier de l'article (jamais publiés : hors de `depot.photos`).
         try { const orig = art.photos.map((ip, k) => ({ id: fiche.id + '-orig-' + k, img: refPhotos.current[ip].src, at: fiche.creeAt })); if (typeof M.garderOriginaux === 'function') await M.garderOriginaux(r.numero, orig); else if (M.STUDIO_BASE) { const { ajouterPhotosDossier } = await import('../studioPhoto.js'); await ajouterPhotosDossier(M.STUDIO_BASE, cle(r.numero), r.numero, orig); } } catch (_) {}
-        demandes.push(...demandeDe(fiche, art, poses.length));
+        // Le marquage a raté (une photo, le stockage) ⇒ une seconde tentative sur le dossier, sinon RIEN ne part : l'article garde sa fiche et SON N°.
+        const g = await garantirMarque({ M, fiche });
+        if (!g || !g.ok) { nFili++; arreter(art.id, phraseFiligrane(g && g.raison)); continue; }
+        demandes.push(...demandeDe(fiche, art, place0));
         poses.push({ id: art.id, numero: r.numero, ficheId: String((fiche && fiche.id) || '') });
       }
       try { const G = await import('../masse/garde.js'); await G.ecrireJournalVrm(M, journalCourant()); } catch (_) {}
       if (demandes.length) {
         const w = await mettreEnFileAussi(M, demandes);
         // Refus (dont « deja » : la file a déjà une tâche pour un de ces N°) ⇒ RIEN n'est écrit ; la file relue dira ce qui y est.
-        if (!w || !w.ok) { setDit(tr('se.fileRatee')); relireFile(); return; }
+        if (!w || !w.ok) { setDit(phraseRefusFile(w, tr('se.fileRatee'))); relireFile(); return; }
       }
-      for (const p of poses) { const i = refArts.current.findIndex((x) => x.id === p.id); if (i >= 0) changerArt(i, { envoye: true, numero: String(p.numero), ficheId: p.ficheId, maj: Date.now(), ...(pl ? { prog: true } : {}) }); }
+      for (const p of poses) { const i = refArts.current.findIndex((x) => x.id === p.id); if (i >= 0) changerArt(i, { envoye: true, numero: String(p.numero), ficheId: p.ficheId, suivi: null, maj: Date.now(), ...(pl ? { prog: true } : {}) }); }
       // 3. eBay : un BROUILLON eBay par article (photos de SA fiche envoyées chez eBay, SKU VRM-{N°}, livraison gérée par eBay — §2.8 :
       // jamais d'étiquette achetée, jamais « livraison gratuite »), au prix ACCORDÉ ; la mise en ligne reste SA confirmation dans ses
       // brouillons eBay (frais annoncés). Un N° qui a déjà son brouillon n'en reçoit jamais un second (la route le refuse aussi).
@@ -599,11 +644,12 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
           const f = fichesNow[art.ficheId] || { id: art.ficheId, numero: art.numero, titre: art.champs.titre, marque: art.champs.marque, description: art.champs.description, prix: art.champs.prix };
           let r = null; try { r = await preparerEbayEnAttente(M, { ...f, prix: art.prixAccord || art.champs.prix }, { titre: String(art.champs.titre || '').slice(0, 80), prix: art.prixAccord || art.champs.prix }); } catch (_) { r = null; }
           const i = refArts.current.findIndex((x) => x.id === art.id);
-          if (r && r.ok && r.brouillonId) { nEbay++; if (i >= 0) changerArt(i, { ebayBrouillonId: String(r.brouillonId), maj: Date.now() }); } else ebayRefus = (r && r.raison) || 'ebayRefus';
+          if (r && r.ok && r.brouillonId) { nEbay++; if (i >= 0) changerArt(i, { ebayBrouillonId: String(r.brouillonId), maj: Date.now() }); } else if (r && r.raison === 'filigrane') { nFili++; arreter(art.id, r.detail || phraseFiligrane('marque')); } else ebayRefus = (r && r.raison) || 'ebayRefus';
         }
       }
-      if (pl && poses.length) { setProgId(pl.id); setVue('file'); setDit(tr('se.prog.fait', { n: poses.length }) + (refus ? ' ' + refus : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : '')); return; }
-      setDit(((remettre.length ? tr('pmasse.remis', { n: remettre.length }) + ' ' : '') + (poses.length ? tr(mode !== 'ok' ? 'se.enregistres' : poses.every((p) => destinationDe(refArts.current.find((x) => x.id === p.id), tous) === 'brouillon') ? 'se.envoyesBrouillon' : 'se.envoyes', { n: poses.length }) : '') + (nEbay ? ' ' + tr('pmasse.ebay.brouillons', { n: nEbay }) : '') + (ebayRefus ? ' ' + tr('pmasse.ebay.refus') : '') + (refus ? ' ' + refus : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : '')).trim() || tr('se.rienPret'));
+      const filiDit = (nFili ? ' ' + tr('fg.dit', { n: nFili }) : '') + (nDeja ? ' ' + tr('fg.dejaDit', { n: nDeja }) : '');
+      if (pl && poses.length) { setProgId(pl.id); setVue('file'); setDit(tr('se.prog.fait', { n: poses.length }) + filiDit + (refus ? ' ' + refus : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : '')); return; }
+      setDit(((remettre.length ? tr('pmasse.remis', { n: remettre.length }) + ' ' : '') + (poses.length ? tr(mode !== 'ok' ? 'se.enregistres' : poses.every((p) => destinationDe(refArts.current.find((x) => x.id === p.id), tous) === 'brouillon') ? 'se.envoyesBrouillon' : 'se.envoyes', { n: poses.length }) : '') + (nEbay ? ' ' + tr('pmasse.ebay.brouillons', { n: nEbay }) : '') + (ebayRefus ? ' ' + tr('pmasse.ebay.refus') : '') + filiDit + (refus ? ' ' + refus : '') + (restent ? ' ' + tr('se.restent', { n: restent }) : '')).trim() || tr('se.rienPret'));
       relireFile();
     } finally { setEnvoi(false); }
   };
@@ -615,11 +661,16 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         <div className="se-offre"><Glyphe nom="info" taille={18}/><p>{tr(offre.raison === 'offre' ? 'se.offre' : 'se.offrePasSu')}</p></div>
       </Feuille>);
   }
+  // (1er janv. 2027) La marque lue sur les photos en vrac : SA clé, et l'article que VRM connaît sous cet identifiant (src/serie/vrac/marques.js).
+  const marquesVrac = () => { const c = M.load ? M.load('vrm_cle_marque', null) : null; if (!filigraneIci().ok || !c || !/^[0-9a-f]{64}$/.test(String(c.cle || ''))) return null;
+    return { lire: async (f) => (M.lireMarqueRapide || (await import('../marqueRapide.js')).lireMarqueRapide)(f, c.cle), articleDe: (id) => autreArticle(M, id) }; };
   const calme = mouvementReduit();
   const nPhotos = photos.length, nArts = groupes.length;
   const enCours = prog && !prog.fini;
   const nProg = fileT ? tachesProgrammees(fileT, horloge).filter((x) => ['programmee', 'attend', 'plage'].includes(x.etat)).length : 0;
   const nomCompte = ((comptes || []).find((x) => x.uid === compte) || {}).login || compte;
+  const nomDe = (uid) => ((comptes || []).find((x) => String(x.uid) === String(uid)) || {}).login || uid;
+  const cochesIci = coches.filter((id) => articles.some((x) => x.id === id && reglable(x)));
   const titreTache = (j) => { const x = articles.find((y) => y.numero && cleNum(y.numero) === cleNum(j.numero)); return ((x && x.champs && x.champs.titre) || tr('se.prog.numero', { n: j.numero })) + (x ? ' · N° ' + j.numero : ''); };
   // (24 déc., publier-masse) La frise, le bilan, ce qui partira au toucher du plein (destination comprise, jamais deux fois).
   const etatDe = etatSerie;
@@ -678,7 +729,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       <span ref={refHaut} className="se-haut" aria-hidden="true"/>
       {vue === 'photos' || vue === 'vrac' || vue === 'grille' || vue === 'file' ? <div className="ms-haut"><Frise ici={etapeIci} n={nFrise}/></div> : null}
       {vue === 'vrac' && vrac ? <div className="se-etat-vrac">{choixEtat({ 'data-se-etat-ia': 'vrac' })}</div> : null}
-      {vue === 'vrac' && vrac ? <Vrac key={vrac.reprise ? 'reprise' : 'neuf'} fichiers={vrac.fichiers || null} reprise={vrac.reprise || null} onValider={depuisVrac} onPied={setPiedVrac}
+      {vue === 'vrac' && vrac ? <Vrac key={vrac.reprise ? 'reprise' : 'neuf'} fichiers={vrac.fichiers || null} reprise={vrac.reprise || null} onValider={depuisVrac} onPied={setPiedVrac} marques={marquesVrac}
         juge={async () => { if (typeof M.jugeVrac === 'function') return M.jugeVrac(); const J = await import('./vrac/verifierIA.js'); return (await J.iaImagesIci()) ? J.ouvrirJuge() : null; }}/> : null}
       {vue === 'photos' && choixNouvelles ? (<div className="se-corps" data-se-choix-brouillon="">
         <button type="button" className="se-choisir is-petit" onClick={reprendreSerie} data-se-reprendre="">
@@ -753,7 +804,14 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
             <Glyphe nom={fondOuvert ? 'chevronHaut' : 'chevronBas'} taille={14}/></button>
           {fondOuvert ? <GalerieFonds fonds={fondsGalerie} valeur={reglage.fondPropre ? reglage.fond : 'origine'} onChange={(k) => { if (!retraite && !enCours) changerFond('tous', k); }} attrs={{ 'data-ms-fonds': 'tous' }}/> : null}
         </section>
+        <FiligraneSerie key={compte} M={M} compte={compte} nomCompte={nomCompte} photo={(photos[0] && (photos[0].img || photos[0].src || photos[0].vig)) || ''} ebay={sitesOuverts.includes('ebay')}
+          ferme={visibleDuCompte(M, compte).general && typeof M.extSait === 'function' && M.extSait('filigranevisible') === 'retard' ? tr('fg.refus.ext-pose') : ''} onChange={() => setTicF((n) => n + 1)}/>
         </div><div className="se-liste">
+        {articles.some(reglable) ? <div className="sr-barre" data-sr-barre={String(cochesIci.length)}>
+          <button type="button" onClick={() => setCoches(cochesIci.length === articles.filter(reglable).length ? [] : articles.filter(reglable).map((x) => x.id))} data-sr-tout=""><Glyphe nom="check" taille={16}/><span>{tr(cochesIci.length && cochesIci.length === articles.filter(reglable).length ? 'sr.toutDecocher' : 'sr.toutCocher')}</span></button>
+          <button type="button" disabled={!cochesIci.length || !!retraite} title={cochesIci.length ? undefined : tr('sr.ouvrirAide')} onClick={() => setRegles(cochesIci)} data-sr-ouvrir={String(cochesIci.length)}><Glyphe nom="curseurs" taille={16}/><span>{tr('sr.ouvrir')}</span></button>
+          <span className="sr-nb" role="status">{cochesIci.length ? tr('sr.coches', { n: cochesIci.length }) : tr('sr.ouvrirAide')}</span>
+        </div> : null}
         {ditIA ? <p className="se-note" role="status" data-se-sans-ia="">{ditIA}</p> : null}
         {prog && prog.fini ? <SuggestionChrome M={M} attrs={{ 'data-se-sc': '' }}/> : null}
         <ol className="se-grille" data-se-grille={String(articles.length)}>
@@ -777,9 +835,11 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
             return (
               <li key={x.cle} className={'se-art is-' + e + (refait === String(i) ? ' is-refait' : '')} data-se-art={i} data-se-etat={e} style={calme ? undefined : { '--i': Math.min(i, 8) }}>
                 {ouvrable ? <button type="button" className="se-art-btn" onClick={() => { setSuite(false); setIci(i); setVue('article'); }} data-se-ouvrir={i}>{corps}</button> : <div className="se-art-btn is-fixe">{corps}</div>}
+                {reglable(x) ? <button type="button" role="checkbox" aria-checked={coches.includes(x.id)} aria-label={tr('sr.cocher', { n: i + 1 })} className="sr-coche" onClick={() => setCoches((l) => (l.includes(x.id) ? l.filter((y) => y !== x.id) : [...l, x.id]))} data-sr-coche={i}><i aria-hidden="true">{coches.includes(x.id) ? <Glyphe nom="check" taille={16}/> : null}</i></button> : null}
+                <Puces i={i} exceptions={x.phase ? [] : exceptionsDe(x, generalDe(x))} nomCompte={nomDe} onRetour={reglable(x) && !retraite ? () => poserSur([x.id], (o) => commeLesAutres(o)) : null}/>
                 {/* (23 déc., photos-en-vrac) LE PRIX, saisi dans la grille (le plus vite) : SA saisie, jamais devinée. */}
                 {ouvrable ? <div className="se-art-pied"><label className="se-art-prix"><input type="text" inputMode="decimal" autoComplete="off" value={(x.champs && x.champs.prix) || ''} placeholder="0"
-                  onChange={(ev) => { const v = ev.target.value.replace(/[^\d.,]/g, ''); changerArt(i, (o0) => { const m = { ...o0.marques }; delete m.prix; const o = { ...o0, prixPar: 'saisi', maj: Date.now() }; return { ...o, champs: { ...o.champs, prix: v }, marques: m }; }); }}
+                  onChange={(ev) => { const v = ev.target.value.replace(/[^\d.,]/g, ''); changerArt(i, (o0) => { const m = { ...o0.marques }; delete m.prix; const o = { ...o0, prixPar: 'saisi', prixRegle: null, maj: Date.now() }; return { ...o, champs: { ...o.champs, prix: v }, marques: m }; }); }}
                   aria-label={tr('se.prixGrille', { n: i + 1 })} data-se-prix-grille={i}/><span aria-hidden="true">€</span></label>{flecheRefaire(i, '', titre)}</div> : null}
               </li>);
           })}
@@ -825,9 +885,11 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         {a.prixPar === 'ia' && a.prixRaison ? <p className="se-note" data-ms-prix-raison=""><Glyphe nom="spark" taille={12}/> {a.prixRaison}</p> : null}
         <div className="ms-pourtous" data-ms-dest-article={destinationDe(a, tous)}>
           <div className="ms-pourtous-tete"><b>{tr('pmasse.dest.libelleUn')}</b></div>
-          <Destination valeur={destinationDe(a, tous)} onChange={(k) => changerArt(ici, { destination: k, maj: Date.now() })}/>
+          <Destination valeur={destinationDe(a, tous)} onChange={(k) => changerArt(ici, { destination: k, quand: 0, maj: Date.now() })}/>
           {sitesOuverts.length > 1 ? <ChoixSites valeur={sitesDe(a, sitesTous)} deux={deuxOuverts} onChange={(l) => changerArt(ici, { sites: l, maj: Date.now() })}/> : null}
         </div>
+        {reglable(a) ? <><button type="button" className="se-accepter" onClick={() => setRegles([a.id])} data-sr-ouvrir-un={ici}><Glyphe nom="curseurs" taille={16}/><span>{tr('sr.ouvrirUn')}</span></button>
+          <Puces i={ici} exceptions={exceptionsDe(a, generalDe(a))} nomCompte={nomDe} onRetour={retraite ? null : () => poserSur([a.id], (o) => commeLesAutres(o))}/></> : null}
         <section className="ms-studio" data-ms-studio="article" aria-label={tr('pmasse.studio.titre')}>
           <div className="ms-studio-tete"><span><b>{tr('pmasse.studio.titre')}</b><small>{retraite ? tr('pmasse.studio.encours', { fait: retraite.fait, total: retraite.total }) : tr('pmasse.studio.sous')}</small></span></div>
           {/* (31 déc., revue, constat 17) Le comparateur « avant / après » est en tête de l'article : plus de seconde paire de vignettes ici. */}
@@ -841,6 +903,8 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
       onPrix={(id, v) => { const i = refArts.current.findIndex((x) => x.id === id); if (i >= 0) changerArt(i, (o) => ({ ...o, champs: { ...o.champs, prix: v }, maj: Date.now() })); }}
       onOui={(ids) => { const pl = feuillePrix.pl; setFeuillePrix(null); setTimeout(() => toutPublier(pl, ids), 0); }}
       onFermer={() => setFeuillePrix(null)}/> : null}
+    {regles ? <FeuilleRegles articles={articles.filter((x) => regles.includes(x.id))} general={generalDe} comptes={comptes || []} deuxSites={deuxOuverts} fonds={fondsGalerie} nomCompte={nomDe} visibleFerme={visibleFerme}
+      onFermer={() => setRegles(null)} onPoser={(choix) => { const ids = regles; setRegles(null); setCoches([]); poserSur(ids, (o) => poserRegles(o, choix).article); setDit(tr('sr.fait', { n: ids.length })); }}/> : null}
     {modeles ? <React.Suspense fallback={null}><ModelesAnnonce M={M} ouverte={modeles} onFermer={() => setModeles(false)}/></React.Suspense> : null}
     </>
   );

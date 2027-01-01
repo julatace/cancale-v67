@@ -37,6 +37,9 @@ import { champsEbay as champsDesAspects } from './arbres.js';
 import { lireAspectsEbay, lireEtatsEbay } from './arbresLecture.js';
 import { faCle } from '../enAttente/fileAussi.js';
 import { lireFileAussi, mettreEnFileAussi } from '../enAttente/fileAussiApp.js';
+import { phraseRefusFile } from '../filigranePhrase.js';   // (1er janv. 2027) un envoi arrêté par le filigrane se dit
+import { marqueVoulueIci } from '../filigraneGarde.js';
+const errFile = (r) => (r && r.raison === 'filigrane' ? 'filigrane:' + (r.detail || 'marque') : (r && r.raison) || 'ecriture');   // gardé sur la fiche : la raison reste dite
 import { etatSite, vusEnLigne, plusTardPossible, verrouOffre, demandesFile, centimes, lienAnnonce, CLE_SITES_ATV } from '../atelier/publier.js';
 import { SITES_DEUX, ETAPES_DEUX, TITRE_MAX_EBAY, PHOTOS_MAX, ETATS_EBAY, LIVRAISON_EBAY, formDepuisFiche, ficheDepuisForm, appliquerAussi, manquesSite,
   planSite, libelleDeux, motCote, gardeEnvoi, PART } from './deuxSites.js';
@@ -263,7 +266,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
     const imgs = [];
     for (const p of photos) { if (p.deja && typeof p.blob === 'string') { imgs.push(p.blob); continue; } const d = await blobEnDataUrl(p.blob); if (d) imgs.push(d); }
     const v = F.vinted;
-    const r = await M.creerArticleEnAttente({ titre: v.titre, marque: v.marque, description: v.description, prix: v.prix, site: '', compte: '', photos: imgs, empreintes: [], marquer: false, photosDe: null });
+    const r = await M.creerArticleEnAttente({ titre: v.titre, marque: v.marque, description: v.description, prix: v.prix, site: '', compte: '', photos: imgs, empreintes: [], marquer: marqueVoulueIci(M), photosDe: () => null });   // (1er janv. 2027) SON réglage « Marquer mes photos » : ce chemin l'oubliait
     if (!r || !r.ok || !r.fiche) return null;
     refFicheId.current = String(r.fiche.id);
     return ficheDe() || r.fiche;
@@ -298,7 +301,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
       if (!dem.length) return { ok: true, n: 0 };
       const r = await mettreEnFileAussi(M, dem);
       relireFile();
-      return r && r.ok ? { ok: true, n: dem.length } : { ok: false, raison: (r && r.raison) || 'ecriture' };
+      return r && r.ok ? { ok: true, n: dem.length } : { ok: false, raison: (r && r.raison) || 'ecriture', detail: r && r.detail };
     } finally { garde.rendre('vinted'); }
   };
   const publier = async () => {
@@ -322,7 +325,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
         partent.includes('ebay') && !deja.ebay ? lancerEbay() : Promise.resolve(null),
       ]);
       const v = rv && rv.status === 'fulfilled' ? rv.value : { ok: false, raison: 'ecriture' };
-      if (partent.includes('vinted') && v && !v.ok) ecrirePub({ vintedErr: v.raison || 'ecriture' });
+      if (partent.includes('vinted') && v && !v.ok) ecrirePub({ vintedErr: errFile(v) });
       try { window.dispatchEvent(new CustomEvent(EVT_PUBLICATION_LANCEE, { detail: { ficheId: f.id, numero: String(f.numero || ''), sites: resume, depuis: (depart && depart.depuis) || '', sourceRect: (depart && depart.sourceRect) || null } })); } catch (_) {}
       setVue('suivi');
     } finally { setEnvoi(false); garde.rendre('publier'); }
@@ -450,7 +453,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
     // site à qui rien n'avait été demandé.
     const pasParti = mot === 'refus' && ['ferme', 'verrou', 'porte'].includes(plA.quoi);
     const lien = mot === 'enligne' ? lienAnnonce(site, { tache: tacheDe(), ebay, fiche, marcheEbay: (typeof M.marcheEbayDeRef === 'function' && M.marcheEbayDeRef(uid.ebay)) || null }) : '';
-    const motif = site === 'ebay' && ebay && ebay.err ? String(ebay.err).slice(0, 160) : site === 'vinted' && tacheDe() && tacheDe().code ? tr('p2.motif.' + (['vendue', 'brouillon-arret'].includes(tacheDe().code) ? tacheDe().code : 'arrete')) : site === 'vinted' && p.vintedErr ? tr('p2.motif.ecriture') : '';
+    const motif = site === 'ebay' && ebay && ebay.err ? String(ebay.err).slice(0, 160) : site === 'vinted' && tacheDe() && tacheDe().code ? tr('p2.motif.' + (['vendue', 'brouillon-arret'].includes(tacheDe().code) ? tacheDe().code : 'arrete')) : site === 'vinted' && p.vintedErr ? phraseRefusFile({ raison: String(p.vintedErr).split(':')[0], detail: String(p.vintedErr).split(':')[1] }, tr('p2.motif.ecriture')) : '';
     if (site === 'ebay' && ebay && (ebay.etat === 'programmee' || ebay.etat === 'prevue')) return <React.Fragment key={site}>{SuiviHeureEbay()}</React.Fragment>;
     return (
       <section className="p2-suivi" data-p2-suivi={site} data-p2-mot={mot} data-p2-code={e.code || ''} key={site}>
@@ -464,7 +467,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
           {site === 'ebay' && e.code === 'manque' ? <button type="button" className="p2-aussi" onClick={() => { setVue('form'); setEtape(2); setOnglet('ebay'); }} data-p2-completer-suivi="ebay">{tr('p2.completer')}</button> : null}
           {/* (27 déc., audit) Une tâche ARRÊTÉE n'avait aucun geste ; un nouvel échec se dit. (Un brouillon resté chez Vinted ne se relance pas : il y en aurait deux.) */}
           {site === 'vinted' && mot === 'refus' && (p.vintedErr || e.geste === 'remettre') && !(tacheDe() && tacheDe().code === 'vendue') ? <>
-            <button type="button" className="p2-aussi" onClick={async () => { setDit(''); const r = await envoyerVinted(!verdict('vinted').ok); ecrirePub({ vintedErr: r.ok ? '' : (r.raison || 'ecriture') }); if (!r.ok || !r.n) setDit(tr('p2.vintedEncorePas')); }} data-p2-reessayer="vinted">{tr('p2.reessayer')}</button>
+            <button type="button" className="p2-aussi" onClick={async () => { setDit(''); const r = await envoyerVinted(!verdict('vinted').ok); ecrirePub({ vintedErr: r.ok ? '' : errFile(r) }); if (!r.ok || !r.n) setDit(phraseRefusFile(r, tr('p2.vintedEncorePas'))); }} data-p2-reessayer="vinted">{tr('p2.reessayer')}</button>
             <button type="button" className="p2-aussi" onClick={() => { setVue('form'); setEtape(2); setOnglet('vinted'); }} data-p2-completer-suivi="vinted">{tr('p2.corriger')}</button></> : null}
           {plA.quoi === 'bloque' ? <button type="button" className="p2-aussi" onClick={() => { setVue('form'); setEtape(4); }} data-p2-completer-suivi={site}>{tr('p2.completer')}</button> : null}
         </div>

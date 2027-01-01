@@ -164,7 +164,8 @@ import ecran_finitions22 from './fr/finitions22.js';   // (22 déc.) finitions :
 import ecran_publierGuide from './fr/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './fr/serie.js';
 import ecran_publications from './fr/publications.js';
-import ecran_masse from './fr/masse.js';   // (24 déc., lot publier-masse)
+import ecran_masse from './fr/masse.js';
+import ecran_regles_article from './fr/reglesArticle.js';   // (24 déc., lot publier-masse)
 import ecran_annonce_vinted from './fr/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_qualite_annonces from './fr/qualiteAnnonces.js';   // (23 déc., ext-qualite) photos avant de publier, annonces qui ne plaisent pas, publiée deux fois
 import ecran_republier_stagnantes from './fr/republierStagnantes.js';   // (24 déc., republier-stagnantes) « Ces N annonces stagnent »
@@ -2764,7 +2765,7 @@ export default {
   ...ecran_publierGuide,
   ...ecran_serie,
   ...ecran_publications,
-  ...ecran_masse,
+  ...ecran_masse, ...ecran_regles_article,
   ...ecran_annonce_vinted,
   ...ecran_notifSites,
   ...ecran_notifChoix,

@@ -20,6 +20,7 @@ import frET from '../../src/i18n/langues/fr/etatChoisi.js';   // (27 déc.) l'é
 import frAV from '../../src/i18n/langues/fr/annonceVinted.js';   // (24 déc.) « Pourquoi ? » (natif.pourquoi)
 import frIAC from '../../src/i18n/langues/fr/iaClair.js';   // (28 déc.) la bande « IA claire » (27 déc.) : ses mots, sinon des clés crues
 import frPUB from '../../src/i18n/langues/fr/publications.js';   // (1er janv.) « Voir la liste » : une clé crue s'affichait dans le banc
+import frREG from '../../src/i18n/langues/fr/reglesArticle.js';   // (1er janv. 2027) les règles par article, le filigrane
 import { poserIcone } from '../../src/natif/index.js';
 import { publierAbonnement } from '../../src/abonnement/etatAbonnement.js';
 // (23 déc., photos-en-vrac) la porte de l'IA, posée comme par l'entrée de l'app (src/abonnement/porteIa.js) : sans elle, le plan
@@ -31,7 +32,7 @@ import { reprogrammer } from '../../src/serie/programme.js';
 import * as SERIE from '../../src/serie/serie.js';
 import { workerActif } from '../../src/serie/traitement.js';
 
-ajouterSourceApp(frIAC); ajouterSourceApp(frPUB); ajouterSourceApp(frET); ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frPG); ajouterSourceApp(frSE); ajouterSourceApp(frMS); ajouterSourceApp(frSC); ajouterSourceApp(frAV);
+ajouterSourceApp(frREG); ajouterSourceApp(frIAC); ajouterSourceApp(frPUB); ajouterSourceApp(frET); ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frPG); ajouterSourceApp(frSE); ajouterSourceApp(frMS); ajouterSourceApp(frSC); ajouterSourceApp(frAV);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
@@ -111,7 +112,7 @@ let file = { v: 1, jobs: {} };
 // (28 déc.) Depuis le 27 déc. (src/enAttente/fileAussi.js `faPlace`), seules les tâches QUI ATTENDENT prennent la place : la file presque
 // pleine est faite de tâches en attente ; `pleineFaite=1` : de publications finies (elles ne bloquent plus, les plus anciennes sortent).
 if (Number(P.get('filePleine')) > 0) for (let i = 0; i < Number(P.get('filePleine')); i++) file.jobs['vinted:' + (9000 + i)] = { site: 'vinted', brouillon: 'eautre' + i, numero: String(9000 + i), etat: P.get('pleineFaite') === '1' ? 'fait' : 'attente', at: 1, maj: 1, compte: '111', reponses: {}, pct: 0 };
-window.__file = () => file; window.__crees = []; window.__originaux = []; window.__ecritures = 0;
+window.__store = store; window.__file = () => file; window.__crees = []; window.__originaux = []; window.__ecritures = 0;
 window.__verdict = { ok: true };
 const M = {
   banc: true,
@@ -124,8 +125,11 @@ const M = {
     store.vinted_used_numeros = [...store.vinted_used_numeros, String(n)];
     const id = 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     const fiche = { id, numero: String(n), creeAt: new Date().toISOString(), titre: c.titre || '', marque: c.marque || '', description: c.description || '', prix: Number(String(c.prix || '').replace(',', '.')) || undefined, compte: c.compte, site: c.site, depot: { photos: c.photos.map((_, i) => id + '-' + i), couverture: id + '-0' } };
+    // (1er janv. 2027, v25-publier) Comme la vraie création (src/ecrans/GestesDifferes.js) : `marquer` ⇒ la fiche dit `marquees` quand TOUTES
+    // les photos portent la marque ; `__marqueRate` : le marquage rate (une photo, le stockage), la fiche ne le dit pas.
+    if (c.marquer && c.photos.length && typeof c.photosDe === 'function') { fiche.marqueId = 1000 + Number(n); if (!window.__marqueRate) fiche.marquees = true; }
     store.vrm_fiches_neuves = { ...store.vrm_fiches_neuves, [id]: fiche };
-    window.__crees.push({ numero: fiche.numero, titre: fiche.titre, photos: c.photos.length, photosTraitees: c.photos.filter((p) => /^data:image\/jpeg/.test(p)).length });
+    window.__crees.push({ marquer: !!c.marquer, compte: c.compte, prix: c.prix, prixAchat: c.prixAchat || '', numero: fiche.numero, titre: fiche.titre, photos: c.photos.length, photosTraitees: c.photos.filter((p) => /^data:image\/jpeg/.test(p)).length });
     return { ok: true, numero: fiche.numero, fiche, photosOk: true };
   },
   modifierArticleEnAttente: (id, ch) => { const t = store.vrm_fiches_neuves; if (!t[id]) return false; store.vrm_fiches_neuves = { ...t, [id]: { ...t[id], ...ch } }; return true; },
@@ -142,7 +146,11 @@ const M = {
   // (22 déc., publication-programmee) SES gestes sur la file, par les VRAIES règles (faAnnuler, reprogrammer)
   annulerFileAussi: async (cles) => { window.__ecritures++; const x = faAnnuler(file, cles, Date.now()); if (!x.ok) return { ok: false, raison: x.code }; file = { v: 1, jobs: x.jobs }; return { ok: true }; },
   reprogrammerFileAussi: async (quoi, cles) => { window.__ecritures++; const x = reprogrammer(faLigne(file).jobs, quoi, cles, Date.now()); if (!x.ok) return { ok: false, raison: x.code }; file = { v: 1, jobs: x.jobs }; return { ok: true }; },
-  extSait: () => window.__extProg || 'ok',
+  // (1er janv. 2027) Le dossier de la fiche relu et marqué (src/filigraneGarde.js) : il rate tant que `__marqueRate` est posé.
+  garantirMarque: async (f) => { window.__garanties = (window.__garanties || 0) + 1; if (window.__marqueRate) return { ok: false, raison: 'marque' }; M.modifierArticleEnAttente(f.id, { marquees: true }); return { ok: true, posee: 1 }; },
+  extConnait: (k) => (window.__extConnait || []).includes(k),
+  lireMarqueRapide: window.__marquesLues ? async (f) => { const id = window.__marquesLues[(f && f.name) || '']; return id ? { etat: 'lu', id } : { etat: 'rien' }; } : undefined,
+  extSait: (k) => (window.__extSait && window.__extSait[k]) || window.__extProg || 'ok',
   // (24 déc., publier-masse) LE JOURNAL dans VRM (base inventée, gardée dans le localStorage du banc : elle survit au rechargement,
   // comme la vraie ligne) ; `?journalKo=1` : l'écriture ne répond pas (« pas su ») ; le PRIX de l'IA simulé (`?prixia=1`).
   lireJournal: async () => { if (P.get('journalKo') === '1') return null; try { return JSON.parse(localStorage.getItem('banc_journal') || 'null') || { articles: [] }; } catch (_) { return null; } },

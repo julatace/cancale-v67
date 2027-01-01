@@ -18,8 +18,9 @@ import { mouvementReduit } from '../../natif/outils.js';
 import Robot from '../../robot/Robot.jsx';
 import { tr } from '../../i18n/index.js';
 import { lirePhotoVrac } from './lecture.js';
-import { frontieres, groupesDepuisFrontieres, appliquerVerdict, deplacerPhoto, fusionnerAvecPrecedent, couperA, choisirPrincipale, retirerPhoto, confirmerGroupe, peutValider, douteux, versSerie, MAX_PHOTOS_VRAC, SIGNAUX } from './regrouper.js';
+import { frontieres, groupesDepuisFrontieres, appliquerVerdict, fusionnerAvecPrecedent, couperA, choisirPrincipale, retirerPhoto, confirmerGroupe, peutValider, douteux, versSerie, MAX_PHOTOS_VRAC, SIGNAUX } from './regrouper.js';
 import { garderPhoto, garderEtat } from './brouillon.js';
+import { appliquerMarques, aPublier, deplacerPhotos } from './marques.js';   // (1er janv. 2027, v25-publier) le filigrane reconnaît l'article ; plusieurs photos d'un geste
 import './vrac.css';
 
 const image = () => new Promise((ok) => { if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => ok()); else setTimeout(ok, 16); });
@@ -56,7 +57,7 @@ function useGlisse(actif, mesurer) {
 
 // `fichiers` : File[] (un nouvel import) ; `reprise` : { etat, photos } (le brouillon) ; `iaPermise` : la vérification par l'IA ;
 // `onValider({ photos: [{ cle, fichier, vig }], liens, groupes })` ; `onPied(jsx)` : le pied de la feuille.
-export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = null, onValider, onPied }) {
+export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = null, marques: marquesFab = null, onValider, onPied }) {
   const calme = mouvementReduit();
   const [items, setItems] = React.useState(() => (reprise ? reprise.photos.map((p) => ({ cle: p.cle, fichier: p.fichier, nom: p.nom || '', etat: p.lu ? 'lu' : 'attente', t: p.t ?? null, tSource: p.tSource || null, emp: p.emp || null, sep: p.sep || null, vigBlob: p.vignette || null, vig: p.vignette ? URL.createObjectURL(p.vignette) : '' }))
     : [...(fichiers || [])].filter((f) => f && /^image\//.test(String(f.type || 'image/'))).slice(0, MAX_PHOTOS_VRAC).map((f, i) => ({ cle: cleNeuve(i), fichier: f, nom: f.name || '', etat: 'attente', t: null, emp: null, sep: null, vig: '' }))));
@@ -68,7 +69,10 @@ export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = 
   const [enIA, setEnIA] = React.useState(null);        // { avant, apres } : la frontière que l'IA regarde
   const [pause, setPause] = React.useState(false);
   const [dit, setDit] = React.useState('');
-  const [choisie, setChoisie] = React.useState(-1);    // la photo touchée (validation)
+  const [sel, setSel] = React.useState([]);            // (1er janv. 2027) les photos touchées, une ou plusieurs (validation)
+  const choisie = sel.length ? sel[0] : -1; const setChoisie = (v) => setSel(v < 0 ? [] : [v]);
+  const refHist = React.useRef([]); const [nHist, setNHist] = React.useState(0);   // « Annuler le geste » : les groupes d'avant, 30 au plus
+  const [marq, setMarq] = React.useState(null);        // null : pas de lecture · { fait, total, fini }
   const [glisse, setGlisse] = React.useState(-1);
   const [nIA, setNIA] = React.useState(0);
   const refItems = React.useRef(items); refItems.current = items;
@@ -142,13 +146,31 @@ export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = 
     return undefined;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // (1er janv. 2027, v25-publier) 5. LE FILIGRANE lu sur chaque photo rangée (src/marqueRapide.js) : même marque = même article ; un
+  // article que VRM a déjà est mis à part. « Valider » attend la fin : rien ne part avant de savoir.
+  React.useEffect(() => {
+    if (phase !== 'groupes' || !marquesFab) return undefined;
+    const m = marquesFab(); if (!m) return undefined;
+    let vivant = true; const ids = groupes.flatMap((g) => g.photos); let fait = 0; const lues = {}; setMarq({ fait, total: ids.length, fini: false });
+    (async () => {
+      const suite = ids.slice(); const un = async () => { while (suite.length && vivant) { const i = suite.shift(); let r = null; try { r = await m.lire(refItems.current[i].fichier); } catch (_) { r = null; } if (r && r.etat === 'lu') lues[i] = r.id; fait++; if (vivant) setMarq({ fait, total: ids.length, fini: false }); } };
+      await un(); if (!vivant) return;
+      if (Object.keys(lues).length) setGroupes((gs) => { const n = appliquerMarques(gs, lues, m.articleDe); sauver('groupes', n); return n; });
+      refHist.current = []; setNHist(0); setSel([]); setMarq({ fait, total: ids.length, fini: true });
+    })();
+    return () => { vivant = false; };
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const litMarques = !!(marq && !marq.fini);
+
   // ── SES GESTES (validation) ──
   const lusPourRegle = items.map((x) => ({ sep: x.sep }));
-  const geste = (f) => { setGroupes((gs) => { const n = f(gs); sauver('groupes', n); return n; }); setChoisie(-1); };
-  const versGroupe = (cle) => { if (choisie < 0) return; geste((gs) => deplacerPhoto(gs, choisie, cle, lusPourRegle)); };
+  const geste = (f) => { const n = f(groupes); setSel([]); if (n === groupes) return; refHist.current = [...refHist.current.slice(-29), groupes]; setNHist(refHist.current.length); setGroupes(n); sauver('groupes', n); };
+  const annuler = () => { const g = refHist.current.pop(); if (!g) return; setNHist(refHist.current.length); setSel([]); setGroupes(g); sauver('groupes', g); };
+  const versGroupe = (cle) => { if (!sel.length) return; geste((gs) => deplacerPhotos(gs, sel, cle, lusPourRegle)); };
   const gChoisi = choisie >= 0 ? groupes.find((g) => g.photos.includes(choisie)) : null;
-  const pv = peutValider(groupes);
-  const nDouteux = douteux(groupes).length;
+  const vrais = aPublier(groupes);   // jamais un article que VRM a déjà
+  const pv = litMarques ? { ok: false, raison: 'marques' } : peutValider(vrais);
+  const nDouteux = douteux(vrais).length;
 
   const voirDoute = () => { setChoisie(-1); const el = document.querySelector('[data-vrac] [data-vrac-doute="1"]'); if (el) el.scrollIntoView({ block: 'center', behavior: calme ? 'auto' : 'smooth' }); };
 
@@ -162,10 +184,10 @@ export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = 
     }
     // (1er janv.) Un article à vérifier ⇒ LE geste plein y mène (avec 40 articles, il fallait le chercher) ; « Valider » reste à côté, éteint.
     const douteuxIci = pv.raison === 'douteux';
-    onPied(<div className={'se-pied-duo' + (douteuxIci ? ' is-pile' : '')}><Bouton variante={douteuxIci ? 'teinte' : 'plein'} large indisponible={!pv.ok} raison={tr(pv.raison === 'douteux' ? 'se.vrac.raison.douteux' : pv.raison === 'trop' ? 'se.vrac.raison.trop' : 'se.vrac.raison.vide', { n: pv.n || 0 })} icone={<Glyphe nom="check" taille={18}/>}
-      onClick={() => { if (!pv.ok) return; const { ordre, liens } = versSerie(groupes); refTransmis.current = true; onValider && onValider({ photos: ordre.map((i) => ({ cle: items[i].cle, fichier: items[i].fichier, vig: items[i].vig })), liens, groupes: groupes.length }); }}
-      attrs={{ 'data-vrac-valider': String(groupes.length), 'data-vrac-valider-ok': pv.ok ? '1' : '0' }}>{tr('se.vrac.valider', { n: groupes.length })}</Bouton>{douteuxIci ? <Bouton variante="plein" large icone={<Glyphe nom="search" taille={18}/>} onClick={voirDoute} attrs={{ 'data-vrac-voir-doute': String(pv.n) }}>{tr('se.vrac.voirDoute', { n: pv.n })}</Bouton> : null}</div>);
-  }, [phase, pause, groupes, pv.ok]); // eslint-disable-line react-hooks/exhaustive-deps
+    onPied(<div className={'se-pied-duo' + (douteuxIci ? ' is-pile' : '')}><Bouton variante={douteuxIci ? 'teinte' : 'plein'} large indisponible={!pv.ok} raison={tr(pv.raison === 'douteux' ? 'se.vrac.raison.douteux' : pv.raison === 'marques' ? 'sr.vrac.attendre' : pv.raison === 'trop' ? 'se.vrac.raison.trop' : 'se.vrac.raison.vide', { n: pv.n || 0 })} icone={<Glyphe nom="check" taille={18}/>}
+      onClick={() => { if (!pv.ok) return; const { ordre, liens } = versSerie(vrais); refTransmis.current = true; onValider && onValider({ photos: ordre.map((i) => ({ cle: items[i].cle, fichier: items[i].fichier, vig: items[i].vig })), liens, groupes: vrais.length }); }}
+      attrs={{ 'data-vrac-valider': String(vrais.length), 'data-vrac-valider-ok': pv.ok ? '1' : '0' }}>{tr('se.vrac.valider', { n: vrais.length })}</Bouton>{douteuxIci ? <Bouton variante="plein" large icone={<Glyphe nom="search" taille={18}/>} onClick={voirDoute} attrs={{ 'data-vrac-voir-doute': String(pv.n) }}>{tr('se.vrac.voirDoute', { n: pv.n })}</Bouton> : null}</div>);
+  }, [phase, pause, groupes, pv.ok, litMarques]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── LE RENDU ──
   const total = items.length;
@@ -178,7 +200,8 @@ export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = 
     : phase === 'lecture' ? tr('se.vrac.dit.lecture')
     : phase === 'regroupe' ? tr('se.vrac.dit.' + (dit || 'heure'))
     : phase === 'ia' ? tr('se.vrac.dit.ia', { n: nIA })
-    : nDouteux ? tr('se.vrac.dit.finDoute', { n: groupes.length, k: nDouteux }) : tr('se.vrac.dit.fini', { n: groupes.length });
+    : litMarques ? tr('sr.vrac.lecture', { fait: marq.fait, total: marq.total })
+    : nDouteux ? tr('se.vrac.dit.finDoute', { n: vrais.length, k: nDouteux }) : tr('se.vrac.dit.fini', { n: vrais.length });
   const photo = (i, dans) => {
     const x = items[i]; if (!x) return null;
     const lu = ici === i; const ia = enIA && (enIA.avant === i || enIA.apres === i);
@@ -191,11 +214,11 @@ export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = 
       {x.etat === 'erreur' ? <span className="vr-err" aria-hidden="true"><Glyphe nom="alert" taille={14}/></span> : null}
     </>;
     const attrs = { 'data-vrac-photo': i, 'data-vrac-etat': x.etat, 'data-vrac-lu': lu ? '1' : undefined, 'data-vrac-ia': ia ? '1' : undefined, 'data-vrac-faits': x.faits ? Object.keys(x.faits).length : 0 };
-    if (phase !== 'groupes') return <li key={x.cle} ref={poserGlisse(x.cle)} className={'vr-photo' + (lu ? ' is-lu' : '') + (ia ? ' is-ia' : '') + (x.etat === 'lu' ? ' is-fait' : '')} {...attrs}>{corps}</li>;
+    if (phase !== 'groupes' || (g && g.deja)) return <li key={x.cle} ref={poserGlisse(x.cle)} className={'vr-photo' + (lu ? ' is-lu' : '') + (ia ? ' is-ia' : '') + (x.etat === 'lu' ? ' is-fait' : '')} {...attrs}>{corps}</li>;
     return (
-      <li key={x.cle} ref={poserGlisse(x.cle)} className={'vr-photo' + (choisie === i ? ' is-choisie' : '')} {...attrs} draggable
+      <li key={x.cle} ref={poserGlisse(x.cle)} className={'vr-photo' + (sel.includes(i) ? ' is-choisie' : '')} {...attrs} draggable
         onDragStart={(e) => { setGlisse(i); try { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; } catch (_) {} }} onDragEnd={() => setGlisse(-1)}>
-        <button type="button" className="vr-photo-btn" aria-pressed={choisie === i} aria-label={tr('se.vrac.photoN', { n: i + 1 })} onClick={() => setChoisie((c) => (c === i ? -1 : i))} data-vrac-choisir={i}>{corps}</button>
+        <button type="button" className="vr-photo-btn" aria-pressed={sel.includes(i)} aria-label={tr('se.vrac.photoN', { n: i + 1 })} onClick={() => setSel((l) => (l.includes(i) ? l.filter((y) => y !== i) : [...l, i]))} data-vrac-choisir={i}>{corps}</button>
       </li>);
   };
 
@@ -210,25 +233,30 @@ export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = 
       </div>
       {phase !== 'groupes' ? <div className="vr-barre" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={lus} aria-label={tr('se.vrac.progLib')}><span style={{ width: (total ? (100 * (phase === 'lecture' ? lus : total)) / total : 0) + '%' }}/></div> : null}
       {trop ? <p className="se-note" data-vrac-trop={trop}>{tr('se.vrac.trop', { n: trop, max: MAX_PHOTOS_VRAC })}</p> : null}
-      {phase === 'groupes' ? <p className="se-aide" data-vrac-aide="">{tr(choisie >= 0 ? 'se.vrac.aideChoisie' : 'se.vrac.aide')}</p> : null}
+      {phase === 'groupes' ? <div className="vr-aide"><p className="se-aide" data-vrac-aide={String(sel.length)}>{sel.length ? tr('sr.vrac.aideN', { n: sel.length }) : tr('sr.vrac.aide')}</p>
+        {nHist ? <button type="button" className="vr-geste" onClick={annuler} data-vrac-annuler={String(nHist)}><Glyphe nom="undo" taille={16}/><span>{tr('sr.vrac.annuler')}</span></button> : null}</div> : null}
 
       {groupesVus.length ? <ol className="vr-groupes" data-vrac-groupes={String(groupesVus.length)}>
         {groupesVus.map((g, k) => {
-          const cible = choisie >= 0 && !g.photos.includes(choisie);
+          const cible = !g.deja && sel.some((p) => !g.photos.includes(p));
+          const toutes = sel.length > 0 && g.photos.every((p) => sel.includes(p));
+          const rang = vrais.indexOf(g) >= 0 ? vrais.indexOf(g) : k;
           return (
-            <li key={g.cle} className={'vr-groupe' + (g.doute ? ' is-doute' : '') + (cible ? ' is-cible' : '')} data-vrac-groupe={k} data-vrac-doute={g.doute ? '1' : '0'} data-vrac-n={g.photos.length} data-vrac-ia-groupe={g.ia ? '1' : undefined}
-              onDragOver={(e) => { if (glisse >= 0 && !g.photos.includes(glisse)) e.preventDefault(); }}
-              onDrop={(e) => { e.preventDefault(); if (glisse >= 0) geste((gs) => deplacerPhoto(gs, glisse, g.cle, lusPourRegle)); setGlisse(-1); }}>
+            <li key={g.cle} className={'vr-groupe' + (g.doute ? ' is-doute' : '') + (cible ? ' is-cible' : '')} data-vrac-groupe={k} data-vrac-doute={g.doute ? '1' : '0'} data-vrac-n={g.photos.length} data-vrac-deja={g.deja ? g.deja.numero || '?' : undefined} data-vrac-par-marque={g.parMarque ? '1' : undefined} data-vrac-ia-groupe={g.ia ? '1' : undefined}
+              onDragOver={(e) => { if (glisse >= 0 && !g.deja && !g.photos.includes(glisse)) e.preventDefault(); }}
+              onDrop={(e) => { e.preventDefault(); if (glisse >= 0 && !g.deja) geste((gs) => deplacerPhotos(gs, sel.includes(glisse) ? sel : [glisse], g.cle, lusPourRegle)); setGlisse(-1); }}>
               <div className="vr-groupe-tete">
-                {cible ? <button type="button" className="vr-ici" onClick={() => versGroupe(g.cle)} data-vrac-ici={k}><Glyphe nom="plus" taille={16}/><span>{tr('se.vrac.mettreIci', { n: k + 1 })}</span></button>
-                  : <p className="vr-groupe-titre"><b>{tr('se.vrac.articleN', { n: k + 1 })}</b><span>{tr('se.vrac.nPhotos', { n: g.photos.length })}{g.numero ? ' · N° ' + g.numero : ''}</span></p>}
+                {cible ? <button type="button" className="vr-ici" onClick={() => versGroupe(g.cle)} data-vrac-ici={k}><Glyphe nom="plus" taille={16}/><span>{tr('se.vrac.mettreIci', { n: rang + 1 })}</span></button>
+                  : <p className="vr-groupe-titre"><b>{g.deja ? (g.deja.numero ? tr('sr.vrac.dejaN', { n: g.deja.numero }) : tr('sr.vrac.deja')) : tr('se.vrac.articleN', { n: rang + 1 })}</b><span>{tr('se.vrac.nPhotos', { n: g.photos.length })}{g.numero && !g.deja ? ' · N° ' + g.numero : ''}</span></p>}
                 {g.doute && phase === 'groupes' && !cible ? <span className="vr-doute" data-vrac-doute-txt={g.raisons.join(',')}>{tr('se.vrac.aVerifier')}</span> : null}
               </div>
               <ol className="vr-photos">{g.photos.map((i) => photo(i, g))}</ol>
               {g.doute && phase === 'groupes' && !cible ? <p className="vr-raison" data-vrac-raison="">{tr('se.vrac.pourquoi.' + (g.raisons[0] || 'proche'))}</p> : null}
-              {phase === 'groupes' && !cible ? <div className="vr-gestes">
+              {g.deja ? <p className="vr-raison" data-vrac-deja-dit="">{tr('sr.vrac.dejaSous')}</p> : g.parMarque && phase === 'groupes' ? <p className="vr-raison vr-marque"><Glyphe nom="shield" taille={14}/>{tr('sr.vrac.parMarque')}</p> : null}
+              {phase === 'groupes' && !cible && !g.deja ? <div className="vr-gestes">
                 {g.doute ? <button type="button" className="vr-geste" onClick={() => geste((gs) => confirmerGroupe(gs, g.cle, lusPourRegle))} data-vrac-ok={k}><Glyphe nom="check" taille={16}/><span>{tr('se.vrac.cestBon')}</span></button> : null}
-                {k > 0 ? <button type="button" className="vr-geste" onClick={() => geste((gs) => fusionnerAvecPrecedent(gs, g.cle, lusPourRegle))} data-vrac-fusion={k}><Glyphe nom="link" taille={16}/><span>{tr('se.vrac.fusionner')}</span></button> : null}
+                {k > 0 && !groupesVus[k - 1].deja && !toutes ? <button type="button" className="vr-geste" onClick={() => geste((gs) => fusionnerAvecPrecedent(gs, g.cle, lusPourRegle))} data-vrac-fusion={k}><Glyphe nom="link" taille={16}/><span>{tr('se.vrac.fusionner')}</span></button> : null}
+                {groupesVus.length > 1 && !toutes ? <button type="button" className="vr-geste" onClick={() => setSel((l) => [...new Set([...l, ...g.photos])])} data-vrac-tout={k}><Glyphe nom="check" taille={16}/><span>{tr('sr.vrac.toutPrendre')}</span></button> : null}
               </div> : null}
             </li>);
         })}
@@ -237,11 +265,12 @@ export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = 
       {pellicule.length && phase === 'groupes' ? <p className="vr-cote-titre" data-vrac-cote={String(pellicule.length)}>{tr('se.vrac.deCote', { n: pellicule.length })}</p> : null}
       {pellicule.length ? <ol className={'vr-pellicule' + (phase === 'groupes' ? ' is-cote' : '')} data-vrac-pellicule={String(pellicule.length)}>{pellicule.map((i) => photo(i, null))}</ol> : null}
 
-      {phase === 'groupes' && choisie >= 0 && gChoisi ? <div className="vr-actions" role="toolbar" aria-label={tr('se.vrac.actionsLib')} data-vrac-actions={choisie}>
-        <button type="button" className="vr-geste" onClick={() => geste((gs) => choisirPrincipale(gs, gChoisi.cle, choisie, lusPourRegle))} data-vrac-principale={choisie}><Glyphe nom="star" taille={16}/><span>{tr('se.vrac.principale')}</span></button>
-        {gChoisi.photos.indexOf(choisie) > 0 ? <button type="button" className="vr-geste" onClick={() => geste((gs) => couperA(gs, gChoisi.cle, choisie, lusPourRegle))} data-vrac-couper={choisie}><Glyphe nom="grid" taille={16}/><span>{tr('se.vrac.couper')}</span></button> : null}
-        <button type="button" className="vr-geste" onClick={() => geste((gs) => deplacerPhoto(gs, choisie, '+', lusPourRegle))} data-vrac-nouveau={choisie}><Glyphe nom="plus" taille={16}/><span>{tr('se.vrac.nouvelArticle')}</span></button>
-        <button type="button" className="vr-geste" onClick={() => geste((gs) => retirerPhoto(gs, choisie, lusPourRegle))} data-vrac-retirer={choisie}><Glyphe nom="trash" taille={16}/><span>{tr('se.vrac.retirer')}</span></button>
+      {phase === 'groupes' && sel.length && (gChoisi || sel.length) ? <div className="vr-actions" role="toolbar" aria-label={tr('se.vrac.actionsLib')} data-vrac-actions={choisie}>
+        {sel.length === 1 && gChoisi ? <button type="button" className="vr-geste" onClick={() => geste((gs) => choisirPrincipale(gs, gChoisi.cle, choisie, lusPourRegle))} data-vrac-principale={choisie}><Glyphe nom="star" taille={16}/><span>{tr('se.vrac.principale')}</span></button> : null}
+        {sel.length === 1 && gChoisi && gChoisi.photos.indexOf(choisie) > 0 ? <button type="button" className="vr-geste" onClick={() => geste((gs) => couperA(gs, gChoisi.cle, choisie, lusPourRegle))} data-vrac-couper={choisie}><Glyphe nom="grid" taille={16}/><span>{tr('se.vrac.couper')}</span></button> : null}
+        <button type="button" className="vr-geste" onClick={() => geste((gs) => deplacerPhotos(gs, sel, '+', lusPourRegle))} data-vrac-nouveau={choisie}><Glyphe nom="plus" taille={16}/><span>{tr(sel.length > 1 ? 'sr.vrac.nouvelArticle' : 'se.vrac.nouvelArticle')}</span></button>
+        <button type="button" className="vr-geste" onClick={() => geste((gs) => sel.reduce((n, p) => retirerPhoto(n, p, lusPourRegle), gs))} data-vrac-retirer={choisie}><Glyphe nom="trash" taille={16}/><span>{tr('se.vrac.retirer')}</span></button>
+        <button type="button" className="vr-geste" onClick={() => setSel([])} data-vrac-rien=""><Glyphe nom="close" taille={16}/><span>{tr('sr.vrac.annulerChoix')}</span></button>
       </div> : null}
       <p className="se-note">{tr('se.vrac.local')}</p>
     </div>
