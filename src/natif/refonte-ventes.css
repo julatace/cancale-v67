@@ -271,12 +271,6 @@
   .vrm-main .vrm-entree-litiges-hote { padding: 0 !important; margin: 0 0 12px !important; }
   .vrm-main .vrm-lit-entree { width: 100% !important; min-height: 40px !important; margin: 0 !important; padding: 0 16px !important; background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 8px !important; box-shadow: none !important; }
   .vrm-main .vrm-lit-entree:hover { background: var(--ro-1) !important; }
-  /* (1er janv., banc attente-fixe) Assez large : « Délais et preuves » au bout de la ligne de la recherche, sur la place libre — posée au-dessus, elle
-     poussait la recherche et le tableau de 52 px en passant d'une case à « Litiges ». Plus étroit : sa ligne entière, comme avant. */
-  @media (min-width: 1280px) {
-    .vrm-main .vrm-entree-litiges-hote { position: relative !important; height: 0 !important; margin: 0 !important; z-index: 2; }
-    .vrm-main .vrm-lit-entree { position: absolute !important; top: 0 !important; right: 16px !important; width: auto !important; height: 40px !important; }
-  }
   .vrm-main .vrm-lit-entree-mot { font: 500 13px/20px var(--n-police) !important; color: var(--ro-t) !important; }
 
   /* La fiche : chaque section est un cadre à titre ; dedans, des lignes entières. */
