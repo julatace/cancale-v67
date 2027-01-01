@@ -21,6 +21,21 @@ jouer(src);
 for (const [f, v] of [['src/App.jsx', '--vrm-barre-bas'], ['src/natif/PastilleEtat.jsx', '--vrm-pastille-h'], ['src/natif/ecrans/Annonces.jsx', 'setPilulesDeborde'], ['src/natif/FiltrePlateformes.jsx', '--n-fsc-fondu']]) {
   const s = lire(f); ok(s.includes(v) && /observerTaille\(\[/.test(s), `T6 ${f} : ${v} passe par observerTaille`);
 }
+// T7 (1er janv., toucher-webkit W2 dans Annonces : le titre qui se resserre change la hauteur de la boîte qu'il observe) TOUTE l'app : un rappel
+// nommé de ResizeObserver qui écrit un style, un attribut ou une classe passe par observerTaille (ou attend lui-même l'image suivante).
+const fichiers = (d) => fs.readdirSync(path.join(R, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? fichiers(d + '/' + e.name) : /\.jsx?$/.test(e.name) ? [d + '/' + e.name] : []));
+function ecrivains(f, s) {
+  const out = [];
+  for (const m of s.matchAll(/new ResizeObserver\((?:\(\) => )?(\w+)(?:\(\))?\)/g)) {
+    const i = Math.max(s.lastIndexOf('const ' + m[1] + ' = ', m.index), s.lastIndexOf('const ' + m[1] + '=', m.index)); if (i < 0) continue;
+    const c = s.slice(i, m.index).replace(/^\s*\/\/.*$/gm, ''), fin = c.search(/\n\s{2,4}\};|\};\s*(?:\n|$|\w)/), corps = fin > 0 ? c.slice(0, fin) : c;
+    if (/\.style\.(?:setProperty|\w+ = )|\.setAttribute\(|classList\.(?:add|remove|toggle)/.test(corps) && !/requestAnimationFrame|setTimeout/.test(corps)) out.push(f + ' : ' + m[1]);
+  }
+  return out;
+}
+const E = fichiers('src').filter((f) => f !== 'src/tailleObservee.js').flatMap((f) => ecrivains(f, lire(f)));
+ok(!E.length, 'T7 aucun rappel de ResizeObserver n’écrit la mise en page dans son propre tour' + (E.length ? ' → ' + E.join(' · ') : ''));
+ok(ecrivains('x', "const ajuster = () => {\n  h.setAttribute('a', '1');\n  };\n ro = new ResizeObserver(() => ajuster()); ro.observe(h);").length === 1, 'T7 le contrôle voit l’ancien `ajuster` du titre (src/natif/Page.jsx)');
 if (process.argv.includes('--mutation')) {
   const base = rouges; muet = true;
   for (const [nom, a, b] of [['écrit dans le rappel', 'if (image) return; image = plusTard(() => { image = 0; rappel(); });', 'rappel();'], ['une par changement', 'if (image) return; ', ''], ['jamais annulé', 'if (image) annuler(image); image = 0;', '']]) {

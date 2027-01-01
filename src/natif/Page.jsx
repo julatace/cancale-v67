@@ -36,6 +36,7 @@
 //    Exemple :
 //      <ChampRecherche valeur={q} onChange={setQ} placeholder="N°, titre, acheteur" onScanner={ouvrirScanner}/>
 import React from 'react';
+import { observerTaille } from '../tailleObservee.js';   // (1er janv., banc toucher-webkit W2) le rappel écrit la mise en page : à l'image suivante, sinon « ResizeObserver loop »
 import { MQ_ORDINATEUR } from '../coque.js';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
@@ -234,9 +235,11 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
       for (const p of paliers) { if (h.scrollWidth <= h.clientWidth + 1) break; h.setAttribute('data-v3-serre', p); if (tete) tete.setAttribute('data-v3-serre-tete', p); }
     };
     ajuster();
-    let ro = null; try { ro = new ResizeObserver(() => ajuster()); ro.observe(h.parentElement); } catch (_) { ro = null; }
+    // Resserrer le titre change la hauteur de sa boîte, celle qu'on observe : à l'image suivante (src/tailleObservee.js). Tout `ajuster` tient dans
+    // une image (retirer, mesurer, poser) : le titre ne clignote pas.
+    const arreter = observerTaille([h.parentElement], ajuster);
     try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajuster, () => {}); } catch (_) { /* rien */ }
-    return () => { if (ro) ro.disconnect(); };
+    return arreter;
   }, [titre, v3, titreDessous]);
   if (v3) {
     const barre = (

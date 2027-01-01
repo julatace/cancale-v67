@@ -34763,13 +34763,13 @@ function AppCoeur() {
       } catch (_) {}
     };
     poser();
-    const ro = new ResizeObserver(poser); ro.observe(el);
+    const arreter = observerTaille([el], poser);   // (1er janv.) `--vrm-ile` change la mise en page : à l'image suivante
     // Le zoom se pose sur <html> (attribut style) et la fenêtre change de taille :
     // ni l'un ni l'autre ne redimensionne l'île dans ses propres unités.
     const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(poser) : null;
     if (mo) mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
     window.addEventListener('resize', poser);
-    return () => { ro.disconnect(); if (mo) mo.disconnect(); window.removeEventListener('resize', poser); };
+    return () => { arreter(); if (mo) mo.disconnect(); window.removeEventListener('resize', poser); };
   }, [ordi]);
   // (16 oct.) GRAND TITRE FAÇON iOS. Le titre large vit dans l'écran (son
   // `ScreenHead`, l'en-tête de plateforme) ; dès qu'on a défilé au-delà, l'en-tête

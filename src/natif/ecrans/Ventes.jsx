@@ -9,6 +9,7 @@
 // (src/ventes/modeleVentes.js range, scripts/audit-ventes-modele.cjs juge) ; `g` porte les gestes, les fonctions d'avant.
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
 import React from 'react';
+import { observerTaille } from '../../tailleObservee.js';   // (1er janv., banc toucher-webkit W2) le rappel écrit la mise en page : à l'image suivante, sinon « ResizeObserver loop »
 // (23 déc., ebay-parite, chantier 1) Les bordereaux eBay « à la suite » : la feuille, chargée au toucher.
 const BordereauxEbaySuite = lazySur(() => import('../../ebay/BordereauxEbaySuite.jsx'));
 import { categorieVente } from '../../ventesEcran.js';
@@ -894,8 +895,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
     const el = elHaut; if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const page = el.closest('[data-vn-fsc]') || el.parentElement;
     const poser = () => { try { if (page) page.style.setProperty('--n-fsc-h', Math.ceil(el.getBoundingClientRect().height) + 'px'); } catch (_) { /* rien */ } };
-    poser(); const ro = new ResizeObserver(poser); ro.observe(el);
-    return () => ro.disconnect();
+    poser(); return observerTaille([el], poser);
   }, [elHaut]);
   const barreHaut = barre ? <div ref={setElHaut} className="n-fsc-colle" data-fsc-haut="">{barre}</div> : null;
   const toutVoir = () => { poserSites([]); poserComptes([]); };
