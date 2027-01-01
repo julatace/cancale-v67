@@ -95144,6 +95144,23 @@ async function tiersDitAccorder(retirer = false) {
   if (ici) await chrome.scripting.unregisterContentScripts({ ids: [TIERS_DIT] });
   if (m.length) await chrome.scripting.registerContentScripts([{ id: TIERS_DIT, matches: m, js: ['vrm-bilan.js'], runAt: 'document_idle', allFrames: false, persistAcrossSessions: true }]);
 }
+// Un autre compte VRM relié (ou aucun) : les scripts de l'outil suivent tout de suite, et la carte des pages ouvertes se recalcule.
+let _tiersVrmVu = null, _tiersVrmT = 0;
+try { chrome.storage.onChanged.addListener((ch, zone) => {
+  if (zone !== 'local' || !ch || !ch.vrmSession) return;
+  const o = ownerDeSession(ch.vrmSession.newValue), a = ownerDeSession(ch.vrmSession.oldValue); if (o === a && _tiersVrmVu === null) return;   // un jeton rafraîchi : le même compte
+  _tiersVrmVu = o; clearTimeout(_tiersVrmT);
+  _tiersVrmT = setTimeout(() => { _tiersVrmVu = null; tiersCompteChange().catch(() => {}); }, 300);
+}); } catch (_) {}
+async function tiersCompteChange() {
+  if (!tiersSait() || !(await tiersEnService())) return;
+  await tiersAdresses().catch(() => {});
+  for (const o of TIERS_OUTILS) {
+    if (!(await tiersPermisOutil(o))) continue;
+    const raison = await tiersRaisonComplete(await tiersRaisonCalcul(o.code));
+    for (const t of (await chrome.tabs.query({ url: o.motifs }).catch(() => [])) || []) try { chrome.tabs.sendMessage(t.id, { from: 'vrm-bilan-fond', action: 'raison', raison, compte: true }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); } catch (_) {}
+  }
+}
 // </kops-range-ou-dit>
 let _tiersAchatsFil = Promise.resolve();
 // ⚠️ 5.826 : les messages d'une page sont traités DANS L'ORDRE où elle les envoie. Un message court (« tout est lu ») doublait celui des

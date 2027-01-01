@@ -577,7 +577,7 @@
     return trouve;
   }
   // ── LA RAISON (<kops-range-ou-dit>) : le fond la dit ; ici on l'écrit, avec le compte VRM relié, dans l'ombre fermée seulement ──
-  let raisonIci = null, vrmNom = '';
+  let raisonIci = null, vrmNom = '', relierTouche = false;
   const OUTIL_ICI = /souk/i.test(location.hostname) ? 'Souk' : 'Kops';
   const dureeDe = (at) => { const h = Math.floor((Date.now() - Number(at)) / 3600000); return h < 48 ? h + ' h' : T('ra_jours', { n: Math.floor(h / 24) }); };
   function oterRaison() { raisonIci = null; etat('raison', ''); const e = ombre && ombre.querySelector('.ra'); if (e) e.remove(); }
@@ -597,7 +597,7 @@
     x.addEventListener('click', () => { e.remove(); demanderFond({ action: 'raison-vue', code: r.code }); }); e.appendChild(x);
     const gestes = { offre: [['relier', 'ra_b_changer'], ['offres', 'ra_b_offres']], session: [['relier', 'ra_b_relier']], arret: [['reprendre', 'ra_b_reprendre']] }[r.code] || [];
     if (gestes.length) { const b = el('div', 'ra-b'); for (const [quoi, mot] of gestes) { const k = el('button', '', T(mot)); k.type = 'button'; k.setAttribute('data-bilan-geste', quoi);
-      k.addEventListener('click', (ev) => { if (!ev.isTrusted || k.getAttribute('aria-disabled') === 'true') return; k.setAttribute('aria-disabled', 'true'); demanderFond({ action: 'raison-geste', code: r.code, quoi }, (z) => { k.removeAttribute('aria-disabled'); if (z && z.ok && quoi === 'reprendre') oterRaison(); }); }); b.appendChild(k); } e.appendChild(b); }
+      k.addEventListener('click', (ev) => { if (!ev.isTrusted || k.getAttribute('aria-disabled') === 'true') return; k.setAttribute('aria-disabled', 'true'); if (quoi === 'relier') relierTouche = true; demanderFond({ action: 'raison-geste', code: r.code, quoi }, (z) => { k.removeAttribute('aria-disabled'); if (z && z.ok && quoi === 'reprendre') oterRaison(); }); }); b.appendChild(k); } e.appendChild(b); }
     R0.appendChild(e);
     // Un coin où rien ne se touche dessous (« jamais sur Valider ») ; aucun ⇒ au-dessus ou en dessous du logo, dans le coin le plus libre.
     const w = e.offsetWidth, h = e.offsetHeight, cach = [logo, e, R0.querySelector('.ar')].filter(Boolean), v = cach.map((y) => y.style.visibility); cach.forEach((y) => { y.style.visibility = 'hidden'; });
@@ -700,7 +700,8 @@
   chrome.runtime.onMessage.addListener((m, s) => {
     try {
       if (SUR_OUTIL && m && m.from === 'vrm-bilan-fond' && m.action === 'arrivees' && s && s.id === chrome.runtime.id && !s.tab) { if (m.vrm) vrmNom = String(m.vrm); recevoirArrivees(m.liste); return; }
-      if (SUR_OUTIL && m && m.from === 'vrm-bilan-fond' && m.action === 'raison' && s && s.id === chrome.runtime.id && !s.tab) { if (m.rangee) { if (raisonIci && raisonIci.code !== 'arret') oterRaison(); } else recevoirRaison(m.raison); return; }
+      if (SUR_OUTIL && m && m.from === 'vrm-bilan-fond' && m.action === 'raison' && s && s.id === chrome.runtime.id && !s.tab) { if (m.compte) { const avait = raisonIci; oterRaison(); if (m.raison) recevoirRaison(m.raison); else if (avait && relierTouche) location.reload(); return; }   // SON geste « Changer de compte » a abouti : la page est relue pour ce compte
+        if (m.rangee) { if (raisonIci && raisonIci.code !== 'arret') oterRaison(); } else recevoirRaison(m.raison); return; }
       if (!m || m.from !== 'vrm-bilan-fond' || m.action !== 'bilan' || !s || s.id !== chrome.runtime.id || s.tab) return;
       const b = m.bilan; if (!b || typeof b !== 'object' || typeof b.source !== 'string') return;
       recevoir(b, Array.isArray(m.lignes) ? m.lignes : []).catch(() => {});

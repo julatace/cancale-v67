@@ -87,7 +87,7 @@ if (!process.env.BANC_SEUL) (async () => {   // trois à la fois, chacun son por
     if (SC === 'arret') await w.evaluate(async () => { await chrome.storage.local.set({ vrmToutArrete: { on: true, at: Date.now() - 3 * 3600e3 } }); });
     if (SC === 'deco') await w.evaluate(async () => { await chrome.storage.local.set({ vrmTiersDeco: { at: Date.now() - 3600e3, dit: true, code: 't3' } }); });
     if (SC === 'panne') E.ecrire = '503'; if (SC === 'tropgros') E.ecrire = 'tropgros'; if (SC === 'offrepanne') E.permis = '503'; if (SC === 'sanssession') await relier(null);
-    if (SC === 'offrepanne') await w.evaluate(async () => { await chrome.storage.local.remove('vrmPermis'); _tiersOffreMemo = null; });   // le « oui » d'avant est oublié : pas su
+    if (SC === 'offrepanne') await w.evaluate(async () => { await chrome.storage.local.remove('vrmPermisGeste'); _tiersOffreMemo = null; });   // le « oui » d'avant est oublié : pas su
     if (SC === 'deuxordis') { const bat = () => { const r = T.app_data.find((x) => x.id === 'kops_lecteur' && x.owner === U.id), d = (r && r.data) || { rev: 1 }; if (d.tenant && d.tenant.inst !== 'f'.repeat(24) && Number(d.tenant.bat) > Date.now() - 240000) return; const data = { ...d, rev: (d.rev || 0) + 1, tenant: { inst: 'f'.repeat(24), qui: 'grande', bat: Date.now(), depuis: Date.now() } }; if (r) r.data = data; else T.app_data.push({ id: 'kops_lecteur', owner: U.id, updated_at: iso(0), data }); };
       const r = T.app_data.find((x) => x.id === 'kops_lecteur'); if (r) r.data.tenant = null; bat(); setInterval(bat, 1000).unref(); await w.evaluate(async () => { await chrome.storage.local.remove('vrmTiersTour'); }); }
     await kp.goto('https://kops.gg/home');
@@ -105,10 +105,10 @@ if (!process.env.BANC_SEUL) (async () => {   // trois à la fois, chacun son por
       dit(n(U) === 0 && n(V) === 0 && !(await page(kp)).range, 'rien en base, et la page ne dit jamais « dans VRM »', { u: n(U), v: n(V), p: await page(kp) });
       if (['panne', 'offrepanne', 'tropgros'].includes(SC)) {
         const g = await attendreQue(async () => { const x = await garde(); return x.n === 3 && x.attend ? x : null; }, 15000); dit(g, 'ce qui a été lu est gardé ici', await garde());
-        E.ecrire = 'ok'; E.permis = 'ok'; await kp.goto('about:blank'); await w.evaluate(async () => { await chrome.storage.local.remove('vrmPermis'); }).catch(() => {});
+        E.ecrire = 'ok'; E.permis = 'ok'; await kp.goto('about:blank'); await w.evaluate(async () => { await chrome.storage.local.remove('vrmPermisGeste'); }).catch(() => {});
         await attendreQue(async () => { await reveil(); return n(U) === 3; }, 20000, 1500); dit(n(U) === 3, 'VRM revient ⇒ tout part seul, sans rouvrir Kops', { base: n(U), g: await garde() });
       }
-      if (SC === 'autre') { await relier(U); await attendre(300); await kp.reload(); dit(await attendreQue(() => n(U) === 3, 30000) && n(V) === 0, 'reliée au bon compte ⇒ rangé là, et nulle part ailleurs', { u: n(U), v: n(V) }); }
+      if (SC === 'autre') { await relier(U); await attendre(1500); dit(!(await page(kp)).code, 'reliée au bon compte ⇒ la raison s’en va', await page(kp)); await kp.reload(); dit(await attendreQue(() => n(U) === 3, 30000) && n(V) === 0, 'reliée au bon compte ⇒ rangé là, et nulle part ailleurs', { u: n(U), v: n(V) }); }
     }
   } catch (e) { dit(false, 'le scénario va au bout', e && e.stack); }
   await ctx.close().catch(() => {}); await M.fermer().catch(() => {}); fs.rmSync(TMP, { recursive: true, force: true }); process.exit(ko ? 1 : 0);
