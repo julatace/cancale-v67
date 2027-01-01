@@ -30,6 +30,7 @@
 import { modifierLigneCas } from './ligneCas.js';
 import { resoudrePhotos, noterEnLigne, hydrater, versStockage, sonderStockage, televerser, vignetteDe } from './studioStockage.js';
 import { rendreSurFond } from './studioDetourage.js';
+import { jugerMasque, sansTaches } from './serie/masqueFiable.js';
 export const ORT_VERSION = '1.22.0';
 export const ORT_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
 export const ORT_SCRIPT = `${ORT_BASE}ort.wasm.min.js`;
@@ -366,6 +367,9 @@ export const masqueLocal = async (srcDataUrl, { largeur = 1200 } = {}) => {
 export const detourerSurFond = async (srcDataUrl, reglage, o = {}) => {
   const m = await masqueLocal(srcDataUrl, o);
   if (!m.ok) return m;
+  // (1er janv. 2027) Un gros plan n'a pas d'objet entier : sans ce jugement, l'article s'effaçait autour du mètre ou des doigts.
+  if (!o.forcer && !jugerMasque(m.masque, m.w, m.h).ok) return { ok: false, raison: 'gros-plan' };
+  m.masque = sansTaches(m.masque, m.w, m.h);
   try {
     const img = await rendreSurFond(m.im, m.masque, m.w, m.h, reglage);
     return img ? { ok: true, img, modele: m.modele } : { ok: false, raison: CALCUL_IMPOSSIBLE };

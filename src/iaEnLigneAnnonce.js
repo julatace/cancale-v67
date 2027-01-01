@@ -83,8 +83,10 @@ export function validerAnnonce(o, catalogue = {}, { nPhotos = 0, mode = 'normal'
   const brutsMots = [...mots(o.motsCles, false), ...mots(o.hashtags, false)].map((m) => m.toLowerCase());
   const garde = []; for (const m of brutsMots) { if (garde.includes(m) || garde.length >= MAX_AV) continue; if (!problemesMotsCles([...garde, m], { fiche, marqueSure: !!marque, ctx: ctxAv }).length) garde.push(m); }
   const motsCles = garde.length >= MIN_AV ? garde : [];
+  const brut = (x) => { const t = court(x, 120); return t && sur(t) ? t : ''; };
   return {
     titre: titreVinted(fiche), description: desc,
+    lus: { marque: marque ? '' : brut(o.marque).slice(0, 40), categorie: champs.categorie ? '' : brut(o.categorie) },   // (1er janv. 2027) dits par l'IA, hors des listes : à rapprocher ou à confirmer, jamais posés tels quels
     hashtags: motsCles, motsCles,
     ...champs, retouches,
     defautsVus: defautsProposes(o.defautsVus, nPhotos, mode),
@@ -99,7 +101,7 @@ export function filtreRetouche(r) {
 
 // TOUT, en une génération. Rend { ok: true, annonce } ou { ok: false, raison } (raison du serveur : 'quota',
 // 'usage-inhabituel', 'non-abonne', 'pas-branche', 'pas-su'…).
-export async function genererAnnonce({ article, images = [], texte = '', catalogue = {}, fetcher, entetes, etatMode = 'normal' } = {}) {
+export async function genererAnnonce({ article, images = [], texte = '', catalogue = {}, fetcher, entetes, etatMode = 'normal', categoriesPossibles = null } = {}) {
   let refus = null;
   // (27 déc.) `etatMode` : SON choix sur l'état, une valeur fermée — la phrase de la consigne est celle du SERVEUR.
   const api = apiEnLigne({ sorte: 'annonce', article, fetcher, entetes, etatMode, surRefus: (j) => { refus = j; } });
@@ -130,7 +132,9 @@ export async function genererAnnonce({ article, images = [], texte = '', catalog
     const reste = champsManquants({ ...annonce, ...Object.fromEntries(Object.entries(dejaLa || {}).filter(([, x]) => String(x || '').trim())) });
     if (utilisee || !reste.length) return null;
     utilisee = true;
-    const complet = schemaAnnonce(catalogue, n);
+    // (1er janv. 2027) La liste entière des catégories ne part jamais (trop longue) : ici, la COURTE liste de celles qui peuvent convenir.
+    const courtes = reste.includes('categorie') && typeof categoriesPossibles === 'function' ? categoriesPossibles(annonce.lus.categorie) : [];
+    const complet = schemaAnnonce(courtes.length ? { ...catalogue, categories: courtes } : catalogue, n);
     const schema = { type: 'object', properties: Object.fromEntries(reste.map((k) => [k, complet.properties[k]])), required: reste };
     let s2;
     try { s2 = await s.prompt([{ role: 'user', content: [{ type: 'text', value: 'Champs manquants : ' + reste.join(', ') }, ...choisies.map((b) => ({ type: 'image', value: b }))] }], { responseConstraint: schema }); }
@@ -139,7 +143,7 @@ export async function genererAnnonce({ article, images = [], texte = '', catalog
     const v2 = validerAnnonce(o2 ? { ...o2, titre: '', description: '', motsCles: [] } : null, catalogue, { nPhotos: n });
     if (!v2) return null;
     const out = {}; for (const k of reste) if (v2[k]) out[k] = v2[k];
-    return out;
+    return { ...out, lus: v2.lus };
   };
   return { ok: true, annonce, manquants, completer };
 }

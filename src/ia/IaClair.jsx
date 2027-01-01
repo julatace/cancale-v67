@@ -26,7 +26,7 @@ export function useMoteurIa(lieu) {
 export const moteurDit = (m) => (m ? tr('iaC.moteur.' + m.k, { u: m.u, t: m.t }) : '');
 
 // `actif` / `essai` / `seul` : l'état LU (modeIa) ; `sans="fera"` : l'écran le dit déjà juste au-dessus ; `moteur` : déjà connu de l'écran.
-export function IaClair({ lieu, actif = null, essai = false, seul = null, sans = '', moteur = null }) {
+export function IaClair({ lieu, actif = null, essai = false, seul = null, sans = '', moteur = null, pqPlus = '' }) {
   const lu = useMoteurIa(lieu), m = moteur || lu, mode = modeIa(lieu, { actif, essai, seule: seul });
   return (
     <div className="iac" data-iac={lieu} data-iac-mode={mode} data-iac-moteur={m.k}>
@@ -36,7 +36,7 @@ export function IaClair({ lieu, actif = null, essai = false, seul = null, sans =
         <span>{tr('iaC.l.' + lieu + '.jamais')}</span>
         <small>{moteurDit(m)}</small>
       </div>
-      <Pourquoi attrs={{ 'data-iac-pourquoi': lieu }}>{tr('iaC.l.' + lieu + '.pq')}</Pourquoi>
+      <Pourquoi attrs={{ 'data-iac-pourquoi': lieu }}>{[tr('iaC.l.' + lieu + '.pq'), pqPlus].filter(Boolean).join(' ')}</Pourquoi>
     </div>
   );
 }

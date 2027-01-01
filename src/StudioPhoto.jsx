@@ -181,10 +181,10 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     const faits = new Map(); let raison = '';
     for (let k = 0; k < l.length; k++) {
       setMsg(l.length > 1 ? tr('sp.det.encours', { k: k + 1, n: l.length }) : tr('sp.m.detourageIci'));
-      const r = await detourerSurFond(l[k].img, reg);
+      const r = await detourerSurFond(l[k].img, reg, { forcer: !Array.isArray(liste) });   // UNE photo touchée par lui : son choix
       if (r.ok) faits.set(l[k].id, r); else raison = r.raison;
     }
-    if (!faits.size) { setOccupe(''); appliquer(p, null, tr('sp.m.detourageKo', { raison })); return; }
+    if (!faits.size) { setOccupe(''); appliquer(p, null, raison === 'gros-plan' ? tr('na.detour.rates', { n: l.length }) : tr('sp.m.detourageKo', { raison })); return; }
     const at = new Date().toISOString();
     const w = await modifierStudio(base, p.cle, p.num, (x) => x.map((ph) => (faits.has(ph.id) ? { ...ph, detoure: faits.get(ph.id).img, detoureAt: at, detoureFond: fond, detoureModele: faits.get(ph.id).modele, detoureChoisi: true } : ph)));
     setOccupe('');

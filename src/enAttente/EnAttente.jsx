@@ -824,9 +824,11 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     try {
       for (;;) {
         if (id !== R.id) return;
-        if (R.pause) { etatRb({ etat: 'pause', cle: '', texte: '', pauseSur: R.pauseSur }); return; }
         const x = prochainChamp(R.file, { touches: R.touches, faits: R.faits, v: refV.current, refaire: R.refaire });
+        // (1er janv. 2027) Une pause n'a de sens que s'il RESTE un champ à écrire : « En pause · 2/2 » restait affiché, fiche incomplète.
+        if (R.pause && x) { etatRb({ etat: 'pause', cle: '', texte: '', pauseSur: R.pauseSur }); return; }
         if (!x) {
+          R.pause = false; R.pauseSur = ''; R.ecrit = true;
           etatRb({ etat: 'fini', cle: '', texte: '', pauseSur: '' });
           const ec = R.ecrits; setAn((o) => (o.etat === 'fini' && !R.fin ? { ...o, bilan: { remplis: ec.length, verifier: ec.filter((y) => !y.sur).length } } : o));
           const f = R.fin; R.fin = null; if (f) f('fini');
@@ -849,9 +851,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     } finally { R.court = false; }
   };
   // `items` : la file ; rend une promesse tenue quand la file est écrite (ou le parcours fermé).
-  const jouerRobot = (items) => new Promise((ok) => { const R = refRb.current; R.file = items; R.faits = new Set(); R.ecrits = []; R.fin = ok; avancer(); });
+  const jouerRobot = (items) => new Promise((ok) => { const R = refRb.current; R.file = items; R.faits = new Set(); R.ecrits = []; R.ecrit = false; R.fin = ok; avancer(); });
   // Il touche un champ : le robot s'arrête (sur CE champ) ; « Continuer » ou la sortie du champ le relance.
-  const pauser = (k) => { const R = refRb.current; if (!(an.etat === 'encours' || rb.etat === 'ecrit' || rb.etat === 'pause')) return; if (R.pause && R.pauseSur === k) return; R.pause = true; R.pauseSur = k; etatRb({ etat: 'pause', pauseSur: k }); };
+  const pauser = (k) => { const R = refRb.current; if (!(an.etat === 'encours' || rb.etat === 'ecrit' || rb.etat === 'pause')) return; if (R.ecrit || (R.pause && R.pauseSur === k)) return; R.pause = true; R.pauseSur = k; etatRb({ etat: 'pause', pauseSur: k }); };
   const reprendre = () => { const R = refRb.current; if (!R.pause) return; R.pause = false; R.pauseSur = ''; if (an.etat === 'encours' && !R.file.length) { etatRb({ etat: 'regarde', pauseSur: '' }); return; } avancer(); };
   const sortieChamp = (k) => { setTimeout(() => { const R = refRb.current; if (!R.pause || R.pauseSur !== k) return; const a = typeof document !== 'undefined' ? document.activeElement : null;
     if (a && a.closest && a.closest('[data-na-champ]')) return; reprendre(); }, 220); };
@@ -865,7 +867,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const x = { cle: k, valeur, sur: !!p.sur, marque: p.marque || (p.sur ? 'sur' : 'verifier'), ...(p.extra ? { extra: p.extra } : {}) };
     R.file = [x, ...R.file.filter((y) => y.cle !== k)];
     refV.current = { ...refV.current, [k]: '' }; setV((o) => ({ ...o, [k]: '' }));
-    R.pause = false; R.pauseSur = ''; avancer();
+    R.pause = false; R.pauseSur = ''; R.ecrit = false; avancer();
   };
   const rbChamps = { cle: rb.cle, texte: rb.texte, etat: rb.etat, pauseSur: rb.pauseSur, onToucher: pauser, onSortie: sortieChamp, refaire, peutRefaire: (k) => (rb.etat === 'pause' || rb.etat === 'fini') && !!valeurRefaire(k) };
   const vu = (k) => setMarques((o) => (o[k] === 'verifier' ? { ...o, [k]: 'sur' } : o));
@@ -891,7 +893,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     // de rester MUET (règle §2.9 : « se tait ET dit pourquoi »), il le DIT — sans jamais écrire « IA » sur le téléphone (règle §7).
     if (!dit && mo.moteur === 'regles') { try { if (await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => false)) dit = tr('na.auto.indispo'); } catch (_) {} }
     if (id !== refAn.current) return;
-    setAn({ ...AN0, etat: 'encours', mode, dit: limite ? '' : dit, limiteIa: limite, moteur: mo.moteur }); { const R = refRb.current; R.file = []; R.faits = new Set(); R.ecrits = []; etatRb({ etat: R.pause ? 'pause' : 'regarde', cle: '', texte: '', pauseSur: R.pauseSur }); } refCompleter.current = null; setCompl(null); refEstime.current = null; refPrixIA.current = null; refSeul.current = null; setSeul(null); setSeulGo(false);
+    setAn({ ...AN0, etat: 'encours', mode, dit: limite ? '' : dit, limiteIa: limite, moteur: mo.moteur }); { const R = refRb.current; R.file = []; R.faits = new Set(); R.ecrits = []; R.ecrit = false; etatRb({ etat: R.pause ? 'pause' : 'regarde', cle: '', texte: '', pauseSur: R.pauseSur }); } refCompleter.current = null; setCompl(null); refEstime.current = null; refPrixIA.current = null; refSeul.current = null; setSeul(null); setSeulGo(false);
     try { await traiter(); } catch (_) {}
     const couv = refPhotos.current.find((p) => p.img);
     // (21 déc., publier-refonte) SES fiches : SON style (descriptions) pour l'IA, SES habitudes pour les règles ; l'arbre de
@@ -908,6 +910,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         const blobs = []; for (const ph of refPhotos.current.filter((p) => p.img)) { try { blobs.push(await (await fetch(ph.img)).blob()); } catch (_) {} }
         const r = await AE.annonceEnLigneIci({ images: blobs, texte: [refV.current.marque, refV.current.taille, refV.current.etat].filter(Boolean).join(', '), numero: refV.current && refV.current.numero, brouillon: bid(), feuilles,
           marquesSiennes: fiches.map((f) => f && f.marque).filter(Boolean), entetes: MI.entetesSession, etatMode });
+        MI.oublierEtatEnLigne();   // le compteur du mois est relu : « 0 sur 25 » restait affiché après l'avoir utilisée
         if (r) { ia = r.ia; descEnLigne = r.descriptionIA; refCompleter.current = r.completer; refEstime.current = r.annonce && Number.isInteger(r.annonce.prixEstime) ? r.annonce.prixEstime : null; } else dit = tr('na.ia.pasLu');
       } catch (_) { dit = tr('na.ia.pasLu'); }
     } else if (mode === 'ia') {
@@ -966,7 +969,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     // (23 déc., nouvel-article-anime) LE ROBOT écrit chaque VRAIE valeur, une à une, sous ses yeux (src/enAttente/robotRemplit.js) ;
     // ce qu'il a écrit entre-temps n'est jamais touché ; il peut l'arrêter et le relancer. (22 déc.) un doute n'est JAMAIS posé
     // quand la vue POSE la question (« Prêt à publier ») ; au pas à pas, le doute se pose « À vérifier », jamais « sûr ».
-    const items = fileRobot(trouves.filter((x) => !(plan && plan.doutes.includes(x.cle) && vuePrevue !== 'pas-a-pas')).map((x) => ({ ...x,
+    const items = fileRobot(trouves.filter((x) => !(plan && plan.doutes.includes(x.cle) && !(plan.seules && plan.seules[x.cle]) && vuePrevue !== 'pas-a-pas')).map((x) => ({ ...x,
       extra: x.cle === 'categorie' && props.categorie.catalogId ? { catalogId: props.categorie.catalogId } : null })))
       .map((x) => ({ ...x, marque: !(plan && plan.doutes.includes(x.cle)) && (x.sur || (plan && plan.champs[x.cle] && plan.champs[x.cle].sur)) ? 'sur' : 'verifier' }));
     refProps.current = Object.fromEntries(items.map((x) => [x.cle, x]));
@@ -976,6 +979,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     // le calcul fait en code), seulement si l'IA en ligne lui est permise (19,99 €, ou les annonces offertes à 9,99 €) ; aucune requête
     // vers Vinted ni eBay ; la même entrée ⇒ le cache. Pas su ⇒ rien (la règle de SES ventes reste) ; jamais sous SON prix minimum.
     try { const PL = await import('../publier/prixIALecture.js'); const vv = refV.current;
+      if (!String(vv.marque || '').trim() && !String(vv.categorie || '').trim()) throw new Error('article inconnu');   // (1er janv. 2027) ni marque ni catégorie : rien à comparer
       const r = await PL.prixIAIci({ M, article: { marque: vv.marque, modele: vv.modele, taille: vv.taille, etat: vv.etat, categorie: vv.categorie, defauts: vv.defauts }, prixMini: plancherIci(vv), numero: vv.numero || null, brouillon: bid() });
       if (id === refAn.current) refPrixIA.current = r && r.estimation ? r : null; } catch (_) {}
     if (id !== refAn.current) return;
@@ -1033,9 +1037,10 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     let out = null; try { out = await f({ dejaLa: { ...refV.current } }); } catch (_) { out = null; }
     if (id !== refAn.current) return;
     refCompleter.current = null;
-    const poses = {}; for (const [k, x] of Object.entries(out || {})) if (x && !String(refV.current[k] || '').trim() && !refRb.current.touches.has(k)) poses[k] = x;
+    if (out && out.marqueAConfirmer) { setMarqueAC(out.marqueAConfirmer); }
+    const poses = {}; for (const [k, x] of Object.entries(out || {})) if (k !== 'marqueAConfirmer' && !(k === 'catalogId' && String(refV.current.categorie || '').trim())) if (x && !String(refV.current[k] || '').trim() && !refRb.current.touches.has(k)) poses[k] = x;
     if (Object.keys(poses).length) { refV.current = { ...refV.current, ...poses }; setV((o) => { const n = { ...o }; for (const [k, x] of Object.entries(poses)) if (!String(n[k] || '').trim()) n[k] = x; return n; });
-      setMarques((o) => { const n = { ...o }; for (const k of Object.keys(poses)) n[k] = 'verifier'; return n; }); }
+      setMarques((o) => { const n = { ...o }; for (const k of Object.keys(poses)) if (k !== 'catalogId') n[k] = 'verifier'; return n; }); }
     const reste = ['categorie', 'marque', 'taille', 'etat'].filter((k) => !String(refV.current[k] || '').trim());
     setCompl(reste.length ? { etat: 'rien', manquants: reste } : null);
   };

@@ -146,6 +146,11 @@ export const IA_CONSIGNES_HORS_BANC = Object.freeze({ favori: CONSIGNE_FAVORI + 
   favori_lot: CONSIGNE_FAVORI_LOT + FIN_CONSIGNE });   // (27 déc. soir) trente messages en UNE demande (une 2e au plus pour compléter), réutilisés à l'envoi
 const consigneDe = (sorte) => (Object.prototype.hasOwnProperty.call(IA_CONSIGNES, sorte) ? IA_CONSIGNES[sorte]
   : (Object.prototype.hasOwnProperty.call(IA_CONSIGNES_HORS_BANC, sorte) ? IA_CONSIGNES_HORS_BANC[sorte] : null));
+// (1er janv. 2027, captures de Julien : « En pause… Catégorie, Marque, Taille ») Les listes de marques et de catégories de Vinted sont trop longues
+// pour partir : sans liste, le modèle rendait "" à chaque annonce. Il les DIT ; VRM rapporte la catégorie à une vraie feuille ou la jette, la marque
+// hors liste se confirme. Hors d'`IA_CONSIGNES` comme ci-dessus : l'IA déjà ouverte ne se referme pas. ⚠️ Le banc qualité reste à relancer.
+export const PRECISION_LISTES = ' Précision : pour un champ SANS liste, marque = le nom lu sur un logo ou une étiquette ; categorie = « Rayon > Famille > Type » '
+  + '(ex. « Hommes > Manteaux et vestes > Doudounes ») ; taille = celle lue sur l’étiquette ; "" si tu ne le vois pas.';
 const PAS_PRETE = { ok: false, raison: 'pas-prete', message: 'L’IA en ligne n’est pas encore ouverte. L’IA de Chrome reste là.' };
 
 // La sorte DEMANDÉE ⇒ le compteur qu'elle use (une catégorie fait partie d'une génération d'annonce).
@@ -246,7 +251,7 @@ export function lireDemande(corps) {
   if (c.systeme != null && c.systeme !== '') return { erreur: 'systeme' };
   const etatMode = c.etatMode == null ? 'normal' : c.etatMode;
   if (typeof etatMode !== 'string' || !Object.prototype.hasOwnProperty.call(CONSIGNES_ETAT, etatMode) || (etatMode !== 'normal' && sorte !== 'annonce')) return { erreur: 'etat' };
-  const systeme = avecEtat(consigneDe(sorte), etatMode);
+  const systeme = avecEtat(consigneDe(sorte), etatMode) + (sorte === 'annonce' ? PRECISION_LISTES : '');
   const brut = typeof c.texte === 'string' ? c.texte : '';
   if (!brut.trim() || brut.length > IA_BORNES.texte) return { erreur: 'taille' };
   // (24 déc.) Le prix : une demande COMPACTE seulement (peu de jetons) — texte borné, ni contexte, ni mémoire, ni photo.
@@ -350,7 +355,7 @@ export function creerCacheIa({ max = 300, ttlMs = 30 * 60000 } = {}) {
 export const CACHE_IA = creerCacheIa();
 const empreinte = (x) => createHash('sha256').update(x).digest('hex');
 export function cleCacheIa({ owner, modele, d }) {
-  return empreinte(JSON.stringify([String(owner), d.consigne + (d.etatMode && d.etatMode !== 'normal' ? ':' + d.etatMode : ''), d.article, modele, EMPREINTE_CONSIGNES, d.sortieMax, d.texte, d.schema || null,
+  return empreinte(JSON.stringify([String(owner), d.consigne + (d.consigne === 'annonce' ? ':l2' : '') + (d.etatMode && d.etatMode !== 'normal' ? ':' + d.etatMode : ''), d.article, modele, EMPREINTE_CONSIGNES, d.sortieMax, d.texte, d.schema || null,
     d.images.map((i) => i.mime + ':' + empreinte(i.data))]));
 }
 
