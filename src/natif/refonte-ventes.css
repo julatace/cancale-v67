@@ -368,7 +368,7 @@
   .n-poussee.n-fiche .nf-infos > .n-herite:empty { display: none !important; }
   .n-poussee.n-fiche .vrm-ba-ligne { border-color: var(--ro-filet) !important; font-size: 13.5px !important; }
   .n-poussee.n-fiche .vrm-ba-ligne small { color: var(--ro-t3) !important; font-size: 12.5px !important; }
-  .n-poussee.n-fiche .vrm-cr-lien { text-decoration: none !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; padding: 0 12px !important; min-height: 32px !important; height: 32px !important; font: 500 13px/20px var(--n-police) !important; }
+  .n-poussee.n-fiche .vrm-cr-lien { text-decoration: none !important; border: 1px solid var(--ro-filet-2) !important; border-radius: 8px !important; padding: 0 12px !important; min-height: 36px !important; height: 36px !important; font: 500 13px/20px var(--n-police) !important; }
   .n-poussee.n-fiche .nf-infos > .n-herite[data-n-nu] { margin: 16px 0 0 !important; }
   .n-poussee.n-fiche .n-herite[data-n-nu] .n-bouton[data-n-variante="texte"] { border: 1px solid var(--ro-filet-2) !important; color: var(--ro-t) !important; }
   .n-poussee.n-fiche .nf-plaque[data-fiche-sans-num] { font: 500 12px/18px var(--n-police) !important; color: #F4F4F5 !important; background: rgb(10 10 11 / .82) !important; border-radius: 5px; padding: 1px 6px !important; }

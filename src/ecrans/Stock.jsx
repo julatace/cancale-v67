@@ -1177,10 +1177,10 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       </span>);
   };
   // La même chose, en clair, pour l'aide vocale de la case et la fiche : une ligne par site (logo · compte · prix · depuis).
-  const sitesEnMots = (f) => (Array.isArray(f && f.sites) ? f.sites : []).map((x) => [nomPlateforme(x.plat), x.pseudo, x.etat === 'enligne' ? '' : tr('etag.site.' + x.etat)].filter(Boolean).join(' ')).join(' · ');
+  const sitesEnMots = (f) => (Array.isArray(f && f.sites) ? filtrerVisibles(f.sites, (x) => x.plat) : []).map((x) => [nomPlateforme(x.plat), x.pseudo, x.etat === 'enligne' ? '' : tr('etag.site.' + x.etat)].filter(Boolean).join(' ')).join(' · ');
   const dateCourte = (t) => { try { return new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
   const ligneSites = (f) => {
-    const l = Array.isArray(f && f.sites) ? f.sites : [];
+    const l = Array.isArray(f && f.sites) ? filtrerVisibles(f.sites, (x) => x.plat) : [];
     if (!l.length) return null;
     return (
       <div className="vrm-etag-fiche-sites" data-fiche-sites={l.map((x) => x.plat).join(',')}>
