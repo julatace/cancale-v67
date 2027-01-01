@@ -144,6 +144,7 @@
   .px-heros { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; box-sizing: border-box; min-height: 132px; margin: 0; padding: 24px 0 12px; }
   .px-heros p { margin: 0; }
   .px-heros-t { flex: 1 1 0; min-width: 0; }
+  .vrm-main .sm-fsc[aria-busy="true"] { visibility: hidden !important; }   /* (1er janv. 2027) Stock en lecture : la barre vide grandissait de 108 px quand « Vinted » arrivait */
   .px-heros .px-heros-sur, .px-heros .px-heros-sous { font: 500 15px/20px var(--n-police) !important; color: var(--ro-t2) !important; min-height: 20px; }
   .px-heros .px-heros-n { display: flex; align-items: baseline; gap: 10px; min-height: 76px; white-space: nowrap; }
   .px-heros .px-heros-n > b { font: 700 68px/76px var(--n-police) !important; letter-spacing: -.045em !important; color: var(--ro-t) !important; font-variant-numeric: tabular-nums; }

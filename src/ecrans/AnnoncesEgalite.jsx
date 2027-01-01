@@ -483,13 +483,15 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         const { parMail, seules } = ventesEmailAnnonces({ mails, fraiches: ventesEmailCoqueLues(), annonces: r.annonces, txnItem, fiches: fichesN,
           comptes: (r.vendusCtx || {}).comptes || {}, cle: cleNum });
         if (vivant) setSeulesMail(seules);
-        if (!plus.length && !vendues.length && !parMail.size) return;
+        // (1er janv. 2027) Les ventes sont lues (`true`) ou n'ont pas pu l'être (`null`) : avant, l'onglet « Vendues » disait 0, puis 350.
+        const venduesSu = Array.isArray(ventes) ? true : null;
+        if (!plus.length && !vendues.length && !parMail.size) { const su = { ...r, venduesSu }; if (_derniereLecture.lu === r) _derniereLecture.lu = su; if (vivant) setLu((x) => (x === r ? su : x)); return; }
         const parId = new Map(vendues.map((v) => [v.id, v]));
         // Une annonce déjà là (« retirée », trace) et PROUVÉE vendue devient « vendue » ; les autres s'ajoutent.
         const annonces = r.annonces.map((x) => (x && x.site === 'vinted' && parId.has(String(x.id)) ? { ...x, etat: 'vendue', bloque: null, venduLe: parId.get(String(x.id)).venduLe }
           : x && x.site === 'vinted' && (x.etat === 'enligne' || x.etat === 'aconfirmer') && parMail.has(String(x.id)) ? { ...x, etat: 'vendue', venteMail: true, bloque: null, venduLe: parMail.get(String(x.id)).t } : x));
         const deja = new Set(annonces.filter((x) => x && x.site === 'vinted').map((x) => String(x.id)));
-        const complet = { ...r, annonces: [...annonces, ...plus.filter((x) => !parId.has(String(x.id))), ...vendues.filter((v) => !deja.has(v.id))] };
+        const complet = { ...r, venduesSu, annonces: [...annonces, ...plus.filter((x) => !parId.has(String(x.id))), ...vendues.filter((v) => !deja.has(v.id))] };
         if (_derniereLecture.lu === r) _derniereLecture.lu = complet;
         if (vivant) setLu((x) => (x === r ? complet : x));
       });
@@ -1201,7 +1203,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const tableau = {
     site: siteT,   // (20 nov.) le site du tableau : les intertitres par compte s'y rangent
     statuts: statutsT, onStatuts: (l) => setStatutsT(Array.isArray(l) ? l : []),
-    articles: jamaisLu ? null : lignesT, majLe: jamaisLu ? null : lueVinted && majLe != null ? lueVinted : majLe, rafraichit: relit, onRafraichir: () => { setRelit(true); setTic((t) => t + 1); },
+    articles: jamaisLu ? null : lignesT, majLe: jamaisLu ? null : lueVinted && majLe != null ? lueVinted : majLe, rafraichit: relit, venduesSu: lu ? lu.venduesSu : undefined, onRafraichir: () => { setRelit(true); setTic((t) => t + 1); },
     compte: null,   // (5 déc.) un seul contrôle des comptes : « Comptes » de la rangée du haut
     // (20 nov., précision de Julien) Plus d'entrée « Automatisations » dans Annonces : elles vivent dans l'extension.
     filtres: [

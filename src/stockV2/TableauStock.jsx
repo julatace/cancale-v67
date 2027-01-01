@@ -81,7 +81,7 @@ export function TableauStock({ statuts = [], n = {}, statut = 'tout', setStatut 
             </div>; })}
         </section>)
         // (1er janv. 2027, banc cases-fixes) Les tailles se lisent encore : leur cadre tient sa place, sinon « Articles » prenait toute la largeur puis se rétrécissait.
-        : attendTailles ? <section className="ro-c ro-ts-tai" data-ro-tailles-attente="" aria-hidden="true"><span className="n-os" style={{ display: 'block', width: 64, height: 14 }}/></section> : null}
+        : attendTailles ? <section className="ro-c ro-ts-place" data-ro-tailles-attente="" aria-hidden="true"><span className="n-os" style={{ display: 'block', width: 64, height: 14 }}/></section> : null}
     </div>
   );
 }

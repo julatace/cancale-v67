@@ -881,7 +881,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
           {tete}
           {ordinateur && ongletsStatut ? <div className="n-vt-segment px-onglets" data-px-onglets=""><div className="n-segmente" role="tablist" aria-label={tr('tableau.statut')}>
             {ongletsStatut.map((o) => ({ o, n: nDe(o), on: memeStatuts(statutsSel, o.statuts) })).filter((x, i) => x.on || i === 0 || x.n > 0 || ongletsAttendus.has(x.o.cle) || ongletsMontres.current.has(x.o.cle)).map(({ o, n, on }) => <button key={o.cle} type="button" role="tab" className="n-segmente-choix" aria-selected={on ? 'true' : 'false'}
-              data-px-onglet={o.cle} data-px-onglet-n={Array.isArray(lignes) && (n || !zeroPasSu) ? String(n) : ''} onClick={() => setStatutsSel(new Set(o.statuts))}><span className="n-segmente-libelle">{o.libelle}</span><span className="n-segmente-n" data-n-seg-cale={'0'.repeat(chiffresDe(o.cle, n))} aria-hidden={lusOnglets ? undefined : 'true'}><span>{lusOnglets ? (!n && zeroPasSu ? '—' : n) : ''}</span></span></button>)}
+              data-px-onglet={o.cle} data-px-onglet-n={Array.isArray(lignes) && o.su !== 'lecture' && (n || !(zeroPasSu || o.su === 'passu')) ? String(n) : ''} onClick={() => setStatutsSel(new Set(o.statuts))}><span className="n-segmente-libelle">{o.libelle}</span><span className="n-segmente-n" data-n-seg-cale={'0'.repeat(chiffresDe(o.cle, n))} aria-hidden={lusOnglets && o.su !== 'lecture' ? undefined : 'true'}><span>{lusOnglets && o.su !== 'lecture' ? (!n && (zeroPasSu || o.su === 'passu') ? '—' : n) : ''}</span></span></button>)}
           </div></div> : null}
           {avantOutils}
           {outils}

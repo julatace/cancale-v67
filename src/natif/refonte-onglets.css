@@ -470,7 +470,7 @@
     /* (27 déc., banc reperes-fixes `garage`) la hauteur de la rangée REMPLIE (« En ligne » et « À ranger », ou les tailles), tenue dès le
        premier dessin : elle passait de 151 à 216 puis 257 px pendant la lecture, et poussait toute la page. */
     .v4st .ro-ts { min-height: 257px; }
-    .v4st .ro-ts-art { width: 148px; } .v4st .ro-ts-meu { width: 200px; }   /* (v20-stock) 272 : le nombre de places de chaque meuble tombait hors de l'écran */ .v4st .ro-ts-tai { width: auto; min-width: 236px; }
+    .v4st .ro-ts-art { width: 148px; } .v4st .ro-ts-meu { width: 200px; }   /* (v20-stock) 272 : le nombre de places de chaque meuble tombait hors de l'écran */ .v4st .ro-ts-tai { width: auto; min-width: 236px; } .v4st .ro-ts-place { width: 236px; }
     /* (1er janv.) Une tuile seule (ni meuble, ni taille) : toute la largeur. Avant : deux cases
        empilées dans un tiers de l'écran, du vide à droite. La hauteur reste tenue tant que la lecture n'est pas finie. */
     .v4st .ro-ts > .ro-ts-art:only-child { flex: 1 1 100%; width: auto; }
@@ -482,7 +482,7 @@
     @media (pointer: coarse) { .v4st .ro-ts-tai .ro-cols { grid-template-columns: repeat(var(--ro-n), 44px); gap: 0; } }
     .v4st .ro-ts-art { display: flex; flex-direction: column; } .v4st .ro-ts-art .ro-legende { margin: auto -14px -12px; border-top: 1px solid var(--rg-trait); }
     .v4st .ro-ts-art .ro-leg { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; padding: 12px 14px !important; border-radius: 0 0 10px 10px !important; } .v4st .ro-ts-art .ro-leg > i { display: none; }
-    .v4st .ro-ts-art .ro-leg[data-v4-case="paires"] { min-height: 80px !important; }   /* (1er janv. 2027) la hauteur de « À ranger » : la même case, avant et après la lecture */
+    .v4st .ro-ts-art .ro-leg[data-v4-case="paires"] { min-height: 80px !important; align-content: start !important; }   /* (1er janv. 2027) la hauteur de « À ranger » : la même case, avant et après la lecture */
     .v4st .ro-ts-art .ro-leg > span { font: 500 14px/20px var(--n-police); } .v4st .ro-ts-art .ro-leg > b { font: 650 28px/36px var(--n-police); letter-spacing: -.025em; } .v4st button.ro-leg { min-height: 44px !important; }
     .v4st .ro-barres { max-height: 132px; overflow-y: auto; } .v4st .ro-barre { min-height: 44px !important; }
     .v4st .ro-cols { height: 160px; }
