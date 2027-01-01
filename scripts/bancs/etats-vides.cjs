@@ -240,16 +240,18 @@ async function etatB(nav, W, theme, [tab, nom]) {
     const vu = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 2 && r.height > 2 && c.visibility !== 'hidden' && Number(c.opacity) > 0.01; };
     const main = document.querySelector('.vrm-main') || document.body, H = innerHeight;
     const couvert = (e) => { const g = document.createRange(); g.selectNodeContents(e); return [...(e.tagName === 'BUTTON' ? e : g).getClientRects()].filter((r) => r.width > 2 && r.height > 2 && r.top < H - 90).some((r) => [0.2, 0.8].some((k) => { const x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * k); return r.top < 0 || !x || !(e.contains(x) || x.contains(e)); })); };
+    const hautTexte = (e) => { const g = document.createRange(); g.selectNodeContents(e); return Math.min(...[...g.getClientRects()].filter((r) => r.height > 2).map((r) => r.top)); };
     const lat = [...document.querySelectorAll('.n-laterale-entree')];
     const titres = [...document.querySelectorAll('h1')].filter(vu), noms = titres.map((e) => e.textContent.trim());
-    return { menu: lat.length ? lat.filter(vu).length : null, doubles: noms.filter((x, i) => x && noms.indexOf(x) !== i), rognes: titres.filter((e) => !e.classList.contains('vrm-sr-seul') && (e.getBoundingClientRect().top < 4 || (!e.classList.contains('n-v3-titre-dessous') && couvert(e))))   // « dessous » : voulu, sous une barre TRANSPARENTE
+    return { menu: lat.length ? lat.filter(vu).length : null, doubles: noms.filter((x, i) => x && noms.indexOf(x) !== i), rognes: titres.filter((e) => !e.classList.contains('vrm-sr-seul') && (hautTexte(e) < 4 || (!e.classList.contains('n-v3-titre-dessous') && couvert(e))))   // « dessous » : voulu, sous une barre TRANSPARENTE
        .map((e) => e.textContent.trim()),
-      caches: [...main.querySelectorAll('[data-tt-pas-su], [data-panne-dite-en-haut], [data-glisser-ouvrir="tete"]')].filter(vu).filter(couvert).map((e) => e.textContent.trim().slice(0, 50)), squelettes: [...main.querySelectorAll('.n-os')].filter(vu).length };
+      caches: [...main.querySelectorAll('[data-tt-pas-su], [data-panne-dite-en-haut], [data-glisser-ouvrir="tete"]')].filter(vu).filter(couvert).map((e) => e.textContent.trim().slice(0, 50)), coquilles: [...main.querySelectorAll('.v2-liste-annonces:empty')].filter((e) => e.getClientRects().length).length, squelettes: [...main.querySelectorAll('.n-os')].filter(vu).length };
   });
   dit(v.menu === null || v.menu > 0, `${T} le menu de gauche montre ses entrées`, `visibles=${v.menu}`);
   dit(!v.doubles.length, `${T} le titre ne s'écrit pas deux fois`, v.doubles.join(' ¦ '));
   dit(!v.rognes.length, `${T} aucun titre rogné ni recouvert`, v.rognes.join(' ¦ '));
   dit(!v.caches.length, `${T} la raison et les gestes ne passent sous aucune barre`, v.caches.join(' ¦ '));
+  dit(!v.coquilles, `${T} aucune liste vide dessinée sous la raison`);
   dit(!v.squelettes, `${T} plus aucun squelette : rien n'arrivera`, `n=${v.squelettes}`);
   await capture(o.pg, `ev-B-${tab}-${W}-${theme}`);
   await o.ctx.close();
