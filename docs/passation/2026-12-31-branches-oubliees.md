@@ -129,4 +129,13 @@ et le faux choix « Abonnement » des Factures sont retirés exprès par les rev
 - Version, zips, `public/versions` et le texte « 5.820.0 » de `scripts/soumettre-web-store.cjs`.
 - `CLAUDE.md`, lignes que les branches ajoutaient : §3 « Sans abonnement » (aperçu 6 mois, puis données effacées, e-mail 30 jours avant) ;
   §9 filigrane visible, purge des inactifs, Mes records, statistiques des colis.
-- Lots du 31 déc. fusionnés ici : livraison-3 (5.823.3), relier, extfeuille. Les suivants arrivent ensuite.
+
+## 6. Lots du 31 décembre et du 1er janvier réunis ici
+
+- v19 : livraison-3 (avec étiquettes), relier, extfeuille, cotis2027, favoris, annonces, ventes, ebay, messages, menu, blanc (sans ses
+  essais WebKit temporaires), accompagne, horsligne, onglets, achats (graphique en ligne simple), vitesse-1, bancs.
+- v20 : stock, reglages, serveur, publier, nouveau-client, iphone, argent, extension, conformite, boutique, audits-dates, bancs-1 à 3.
+- Choix faits en fusionnant : les clés de calcul gardent `cloudReady` et `ebayJamais` ; dans le paquet de la boutique, le résumé de l'IA
+  ne montre ni favoris ni réponses automatiques (`sansAuto9`) et les interrupteurs vivent dans Automatisations seulement ; les statuts
+  Vinted de l'exemple sont écrits une fois (`src/exempleDonnees.js`), ses messages sont traduits.
+- Dehors : v20-serveur-livraison, v20-reglages-b1 et -b2, v19-mesures*, v19-revue (jamais confirmés prêts).
