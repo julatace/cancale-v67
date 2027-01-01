@@ -42,6 +42,8 @@ export default {
   "loupe.num.range": "Stored: {lieu}",
   "loupe.num.unMeuble": "a piece of furniture",
   "loupe.num.toutSur": "Everything about No.{k}",
+  "loupe.num.cherche": "Looking for No.{k}…",
+  "loupe.num.chercheAutre": "Searching…",
   "loupe.num.ancienNumero": "An old number (from before the reset): it only points to history.",
   "loupe.num.servi": "This number has been used before, but no record carries it today.",
   "loupe.num.jamaisServi": "No.{k} has never been used.",

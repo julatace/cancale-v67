@@ -10,7 +10,6 @@ export default {
   "pays.enregistre": "Pays enregistré : {pays}.",
   "pays.pasEnregistre": "Pas enregistré. Réessaie.",
   "pays.pourquoi": "La France a l’URSSAF et la micro-entreprise. Ailleurs, VRM montre tes chiffres et DAC7, sans calcul inventé.",
-  "pays.inscription.aide": "Pour ta compta. Changeable dans Paramètres.",
   "pays.declarer.titre": "Déclarer en {pays}",
   "pays.declarer.sous": "Tes chiffres, sans calcul inventé.",
   "pays.declarer.statut": "Ton statut : {statut}",

@@ -68,6 +68,8 @@ export default {
   "ab29.apercu.nouveau.phrase": "Abonniere, um alles zu sehen und zu handeln.",
   "ab29.apercu.impaye.phrase": "Deine Daten sind da, nichts wird gelöscht. Aktualisiere deine Karte, um alles zurückzubekommen.",
   "ab29.apercu.fin.phrase": "Deine Daten sind da, nichts wird gelöscht. Setze dein Abo fort, um alles zurückzubekommen.",
+  "ab29.essaiFini.titre": "Deine Testphase ist beendet",
+  "ab29.essaiFini.phrase": "Deine Daten sind da, nichts wird gelöscht. Wähle ein Angebot, um alles zurückzubekommen.",
   "ab29.apercu.voirOffre": "Angebot ansehen",
   "ab29.montantPasSu": "— (Betrag bei der Fortsetzung bei Stripe gelesen)",
   "ab29.recap.vieDesPremier": "{prix1} pro Monat (−{p} % lebenslang) ab der ersten Zahlung, monatlich verlängert bis zur Kündigung.",

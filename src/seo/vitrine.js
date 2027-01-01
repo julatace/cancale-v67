@@ -180,7 +180,7 @@ ${liens(l, t, '/combien-je-touche')}`;
 // ── « VRM ou un autre outil ? » ─────────────────────────────────────────────
 export function pageComparer(l) {
   const t = tDe(l);
-  const qs = [['motDePasse', {}], ['ou', {}], ['essai', { n: Number(ESSAI_JOURS) }], ['prix', { ext: euros(PRIX_EXTENSION_CENTIMES, l), pro: euros(PRIX_PRO_CENTIMES, l) }], ['arret', {}], ['donnees', {}], ['sites', {}]];
+  const qs = [['motDePasse', {}], ['ou', {}], ['essai', { n: Number(ESSAI_JOURS) }], ['prix', { ext: euros(PRIX_EXTENSION_CENTIMES, l), pro: euros(PRIX_PRO_CENTIMES, l), ill: euros(PRIX_ILLIMITE_CENTIMES, l) }], ['arret', {}], ['donnees', {}], ['sites', {}]];
   const corps = `<h1>${esc(t('vtr.cmp.titre'))}</h1>
 <p class="vt-chapo">${esc(t('vtr.cmp.chapo'))}</p>
 <p class="encadre">${esc(t('vtr.cmp.note'))}</p>

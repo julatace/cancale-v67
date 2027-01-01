@@ -211,6 +211,7 @@ import ecran_styleClarte from './fr/styleClarte.js';
 import ecran_coqueRevue from './fr/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
 import ecran_panneau from './fr/panneau.js';
 import ecran_moinsTexte from './fr/moinsTexte.js';
+import ecran_reglagesV20 from './fr/reglagesV20.js';
 import ecran_revueUx from './fr/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './fr/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_etatchoisi from './fr/etatChoisi.js';   // (27 déc.) l'état de l'article, son choix
@@ -586,15 +587,15 @@ export default {
   "oa.plafond.proche": "{n}/{max} cette heure : ralentis tes clics.",
   "oa.pause": { one: "Vinted a demandé de ralentir : rien ne part pendant {n} min.", other: "Vinted a demandé de ralentir : rien ne part pendant {n} min." },
   "oa.calme": "Vinted a freiné à {heure}. Journée calme conseillée.",
-  "oa.toutArreter": "Tout arrêter",
+  "oa.toutArreter": "Arrêter offres et favoris",
   "oa.annuler": "Annuler",
-  "oa.arret.titre": "Tout arrêter ?",
+  "oa.arret.titre": "Arrêter offres et favoris ?",
   "oa.arret.desc": "Offres automatiques éteintes. Messages automatiques aux favoris arrêtés sur tous tes comptes Vinted.\n\nRien d’autre ne change. Tu rallumes quand tu veux.",
   "oa.arret.ko": "Pas confirmé : {noms}. Réessaie.",
   "oa.arret.ok": "Arrêté à {heure}.",
   "oa.arret.quoi": "Offres et favoris auto, d’un coup.",
   "oa.arret.toastKo": { one: "Offres auto éteintes · favoris : {n} compte pas confirmé", other: "Offres auto éteintes · favoris : {n} comptes pas confirmés" },
-  "oa.arret.toastOk": "Tout est arrêté",
+  "oa.arret.toastOk": "Offres et favoris auto arrêtés",
   "oa.attente.titre": "Offres en attente",
   "oa.attente.siAllume": "Si tu allumes",
   "oa.attente.lecture": "Lecture des offres…",
@@ -899,8 +900,6 @@ export default {
   "reglages.mdp.codeDemande": "Un code reçu par e-mail est demandé. Touche « Recevoir le code ».",
   "reglages.mdp.renvoyer": "Renvoyer le code",
   "reglages.mdp.renvoyerDans": "Renvoyer dans {n} s",
-  "auth.champ.prenom": "Prénom",
-  "auth.champ.prenomPlaceholder": "Ton prénom",
   "auth.confirmer.apres": " par code e-mail.",
   "auth.confirmer.avant": "Ensuite, ",
   "auth.confirmer.gras": "confirme ton adresse",
@@ -931,6 +930,7 @@ export default {
   "auth.err.mdpDoubleVerif": "Ton compte a la double vérification : redemande l’e-mail « Mot de passe oublié » et ouvre-le, il te demandera ton code.",
   "auth.err.demande": "La demande n’a pas pu être confirmée. Réessaie dans un instant.",
   "auth.err.email": "Indique ton email.",
+  "auth.err.emailForme": "Cette adresse e-mail est incomplète.",
   "auth.err.envoiLien": "L’envoi du lien n’est pas confirmé. Réessaie dans quelques minutes ; si tu as déjà reçu un e-mail, utilise le lien le plus récent.",
   "auth.err.melange": "Mélange lettres et chiffres — ce mot de passe protège ta compta.",
   "auth.err.long": "Mot de passe trop long : 72 caractères au plus.",
@@ -1007,7 +1007,7 @@ export default {
   "auth.marque.revoir": "Content de te revoir.",
   "auth.mdp.afficherLabel": "Afficher le mot de passe",
   "auth.mdp.masquerLabel": "Masquer le mot de passe",
-  "auth.moyens.chargement": "Chargement des autres moyens de connexion… Tu peux déjà utiliser ton email.",
+  "auth.moyens.chargement": "Chargement des autres moyens de connexion… Tu peux déjà utiliser ton e-mail.",
   "auth.moyens.erreur": "Les autres moyens de connexion n’ont pas pu être chargés. L’e-mail reste disponible.",
   "auth.moyens.reessayer": "Réessayer les moyens de connexion",
   "auth.ou": "ou",
@@ -1665,7 +1665,7 @@ export default {
   "sante.etat.forme": "En forme",
   "sante.etat.surveiller": "À surveiller",
   "sante.etat.passu": "Pas assez lu",
-  "sante.lus": "{n} points lus sur {sur} · aucun ne passe son seuil",
+  "sante.lus": "{n} sur {sur} points lus · aucun ne passe son seuil",
   "sante.voir": "Voir",
   "sante.vu.titre": "Vu sur Vinted",
   "sante.vu.avis": "Évaluations captées",
@@ -2863,6 +2863,7 @@ export default {
   ...ecran_coqueRevue,
   ...ecran_panneau,
   ...ecran_moinsTexte,
+  ...ecran_reglagesV20,
   ...ecran_revueUx,
   ...ecran_relier_retires,
   ...ecran_fiched,

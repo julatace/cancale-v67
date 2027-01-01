@@ -11,7 +11,8 @@
 import React from 'react';
 import { tr, localeCourante, monnaie } from './i18n/index.js';
 import { Pourquoi } from './natif/index.js';
-import { paysOrdonnes, nomPays, champsEntreprise, verifierChamp, manquantsPays, facturePays, declarerPays, sourceDac7, sousDac7, valeurPays } from './pays.js';
+import { paysOrdonnes, nomPays, champsEntreprise, verifierChamp, manquantsPays, facturePays, declarerPays, sourceDac7, sousDac7, valeurPays, paysADemander } from './pays.js';
+import './pays-moment.css';
 import { jaugesPays, fiscalitePays, pasTrouve } from './fiscalitePays.js';   // (23 déc.) les seuils vérifiés du pays
 import { totauxParDevise, manquesParDevise } from './ebay/argentDevise.js';   // (23 déc.) un total par devise, jamais mélangés
 import { caAnnee } from './microEntreprise.js';
@@ -203,6 +204,19 @@ export function FicheEntreprisePays({ pays, cfg, upd }) {
   );
 }
 
+// (1er janv. 2027) Argent, au premier passage d'un compte neuf : « Où déclares-tu ? », une fois. Se retire dès SA réponse (`paysADemander`).
+export function PaysAuBonMoment({ range, meta, creeLe, poser, devine = null }) {
+  const [repondu, setRepondu] = React.useState(false);
+  if (repondu || !paysADemander({ range, meta, creeLe })) return null;
+  return (
+    <section className="vrm-pays-moment" data-pays-demande="" aria-labelledby="vrm-pays-moment-t">
+      <h2 id="vrm-pays-moment-t">{tr('pays.moment.titre')}</h2>
+      <p>{tr('pays.moment.ligne')}</p>
+      <PaysSetting range={null} actuel={null} devine={devine} source="argent" poser={poser} onFait={() => setRepondu(true)}/>
+    </section>
+  );
+}
+
 // Paramètres → Pays (et Ma configuration) : la liste, puis « Confirmer » — rien n'est écrit sans SON toucher.
 // `actuel` = le pays effectif ; `poser(valeur)` = l'écriture synchronisée (`save(CLE_PAYS, …)`) ; `devine` = la devinette
 // du navigateur, montrée comme telle quand rien n'est encore rangé.
@@ -222,7 +236,7 @@ export function PaysSetting({ actuel, range, poser, devine = null, source = 'par
     <div className="vrm-pays-reglage" data-reglage-pays-choix={range || ''} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '4px 0' }}>
       <ChoixPays valeur={choix} onChange={(p) => { setChoix(p); setMsg(''); }} style={{ fontSize: 16, padding: '8px 10px', borderRadius: 12 }}/>
       {!range && devine ? <small data-pays-devine="">{tr('pays.devine')}</small> : null}
-      {aConfirmer ? <button type="button" className="sb-btn-plein" data-pays-confirmer="" onClick={confirmer} style={{ minHeight: 44, alignSelf: 'flex-start' }}>{tr('pays.confirmer')}</button> : null}
+      {aConfirmer ? <button type="button" className="rv20-plein" data-pays-confirmer="" onClick={confirmer}>{tr('pays.confirmer')}</button> : null}
       {msg ? <small role="status" data-pays-msg="">{msg}</small> : null}
       <Pourquoi label={tr('natif.pourquoi')}><p style={{ margin: 0 }}>{tr('pays.pourquoi')}</p></Pourquoi>
     </div>

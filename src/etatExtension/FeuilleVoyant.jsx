@@ -14,7 +14,7 @@ import { Pourquoi } from '../natif/Actions.jsx';
 import { texteCourt } from '../agir/Agir.jsx';
 import { ageTraduit } from '../fraicheurTextes.js';
 import { quandRelu } from '../fraicheurComptes.js';
-import { avecToutArrete, CLE_DISCRETION } from '../discretion.js';
+import { poserArretTout } from '../useArretTout.jsx';
 import { demanderCompte } from '../aDistance/demandeCompte.js';
 import { dire } from '../agir/porte.js';
 import { brancherExtensionApp, raisonBranchement, changerCompteVrm, relireEtatExtBientot, vmrCmd, load, save } from '../App.jsx';
@@ -25,6 +25,7 @@ import { rangerComptes } from './comptes.js';
 import { useDonneesFeuille } from './feuilleDonnees.js';
 import { RangeeCompte, ListeComptes } from './RangeeCompte.jsx';
 import { lazySur } from '../chargementSur.js';
+import { jourDecale as jourVoisin } from '../dateParis.js';
 
 // « Maintenant » (le robot, 5.670) : chargé seulement quand la feuille s'ouvre.
 const RobotMaintenant = lazySur(() => import('../robot/RobotMaintenant.jsx'));
@@ -37,7 +38,6 @@ const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', {
 const heureCourte = (ms) => { try { return new Date(ms).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
 // « aujourd'hui à 12:57 » · « hier à 18:02 » · « le 16 déc. à 09:08 », jour et heure de PARIS (revue de l'accueil #31), quel que soit l'appareil.
 const jourParis = (t) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t)); } catch (_) { return ''; } };
-const jourVoisin = (cle, n) => { const [a, m, j] = cle.split('-').map(Number); return a ? new Date(Date.UTC(a, m - 1, j + n)).toISOString().slice(0, 10) : ''; };
 export function quandVu(ms, maintenant) {
   if (!(Number(ms) > 0)) return '';
   const h = heureCourte(ms), jour = jourParis(ms), auj = jourParis(maintenant);
@@ -74,10 +74,9 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
     setRate('');
     let ok = true;
     try {
-      const brut = load(CLE_DISCRETION, null);
-      save(CLE_DISCRETION, avecToutArrete(brut && typeof brut === 'object' ? brut : {}, false, Date.now()));
+      const r = await poserArretTout(false);
       // Sans extension ici (téléphone), le réglage synchronisé suffit : l'ordinateur le lit. Ici, elle doit répondre.
-      if (F && F.ext && F.ext.present) { const r = await vmrCmd({ cmd: 'toutArreter', on: false }); ok = !!(r && r.ok); }
+      if (F && F.ext && F.ext.present) ok = !!(r && r.ok);
     } catch (_) { ok = false; }
     relireEtatExtBientot();
     if (!ok && monte.current) dire(tr('voy.k.reprise'));

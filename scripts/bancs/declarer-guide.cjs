@@ -81,12 +81,13 @@ async function ouvrirCas(nav, W, sombre, cle) {
   const o = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=argent_declarer', ls });
   await o.pg.waitForTimeout(9000);
   // La ligne posée gagne sur une publication d'arrière-plan (la base de démo a ses propres ventes).
-  await o.pg.evaluate(([l, r]) => { localStorage.setItem('vinted_urssaf_mois', JSON.stringify(l)); localStorage.setItem('vrm_urssaf_declare', JSON.stringify(r));
+  const poser = () => o.pg.evaluate(([l, r]) => { localStorage.setItem('vinted_urssaf_mois', JSON.stringify(l)); localStorage.setItem('vrm_urssaf_declare', JSON.stringify(r));
     window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vinted_urssaf_mois' } })); window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_urssaf_declare' } })); }, [C.ligne, C.registre || {}]);
+  await poser();
   await o.pg.waitForSelector('[data-dg]', { timeout: AVANT ? 3000 : 20000 }).catch(() => {});
   await o.pg.waitForTimeout(1500);
   // (31 déc., dessin de Julien) l'écran « Cotisations » d'abord ; le guide s'ouvre au toucher.
-  if (!AVANT) { o.pasOuvert = await ouvrirPas(o.pg); await o.pg.waitForTimeout(500); }
+  if (!AVANT) { o.pasOuvert = await ouvrirPas(o.pg); await poser(); await o.pg.waitForTimeout(900); }
   return o;
 }
 

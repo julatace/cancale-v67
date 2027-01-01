@@ -59,9 +59,11 @@ const MUTATIONS = {
   correction_ignoree: (s) => s.replace("let num = ov && str(ov.numero) ? ov.numero : null;", "let num = null;"),
 };
 
+// Les imports voisins (`./i18n/…`) visent le vrai dossier src : le module joué vit dans le dossier temporaire.
+const versSrc = (t) => t.replace(/(from\s+['"])\.\//g, (_, a) => a + require('url').pathToFileURL(path.join(__dirname, '..', 'src')).href + '/');
 async function charger(src) {
   const f = path.join(os.tmpdir(), `rechercheNumero-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
-  fs.writeFileSync(f, src);
+  fs.writeFileSync(f, versSrc(src));
   try { return await import(f); } finally { try { fs.unlinkSync(f); } catch (_) {} }
 }
 

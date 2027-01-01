@@ -16,7 +16,7 @@ export function metaVersData(u) {
   if (!u || u.indexOf('meta') < 0) return u;
   const txn = /_txn\\?_/.test(u);   // le motif peut arriver échappé (`harvest\_35\_txn\_*`)
   return u.replace(/meta(->>|->)([A-Za-z_]+)(=eq\.true)?/g, (m, fl, k, eqTrue) => {
-    if (k === '_pdf') return `data${fl}pdfB64${eqTrue ? '=not.is.null' : ''}`;
+    if (k === '_pdf') return m;   // (1er janv.) le TÉMOIN du PDF (`true`), comme la base — jamais ses octets (lireChemin)
     if (txn && TXN.has(k)) return `data->payload->transaction${fl}${k}${eqTrue || ''}`;
     if (txn && k === 'ship_status_title') return `data->payload->transaction->shipment${fl}status_title${eqTrue || ''}`;
     return `data${fl}${k}${eqTrue || ''}`;
@@ -24,7 +24,17 @@ export function metaVersData(u) {
 }
 
 const COLONNES = new Set(['id', 'owner', 'updated_at', 'created_at']);
+// La colonne `meta` de la base (`public.vrm_meta`) : les scalaires courts de premier niveau, et `_pdf` si un PDF est rangé.
+export function metaDe(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  const m = {};
+  for (const [k, v] of Object.entries(data)) if (['string', 'number', 'boolean'].includes(typeof v) && String(v).length <= 600) m[k] = v;
+  if (data.pdfB64) m._pdf = true;
+  return m;
+}
 export function lireChemin(row, chemin) {
+  if (chemin === 'meta') return metaDe(row.data);
+  if (/^meta->>?_pdf$/.test(chemin)) return row.data && row.data.pdfB64 ? (chemin.includes('->>') ? 'true' : true) : null;
   if (COLONNES.has(chemin) || !/^(data|meta)(->|$)/.test(chemin)) return row[chemin] === undefined ? null : row[chemin];
   const m = /^(data|meta)(.*)$/.exec(chemin);
   let v = row.data;
@@ -43,7 +53,9 @@ export function lireChemin(row, chemin) {
   return v;
 }
 
-const motif = (p, ci) => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*') + '$', ci ? 'i' : '');
+// (1er janv.) Comme la base, `\\_` est un souligné ÉCRIT (src/motifLike.js échappe ses préfixes) : sans ça, aucun bordereau reçu par
+// e-mail n'était retrouvé dans l'exemple — « Aucun bordereau à imprimer ». Un `_` seul reste lui-même (aucun identifiant ne s'y trompe).
+const motif = (p, ci) => new RegExp('^' + p.replace(/\\([_%\\])/g, (m, c) => (c === '%' ? '\u0001' : c)).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/[*%]/g, '.*').replace(/\u0001/g, '%') + '$', ci ? 'i' : '');
 function contient(a, b) {
   if (b === null || typeof b !== 'object') return a === b || (a != null && typeof b !== 'object' && String(a) === String(b));
   if (Array.isArray(b)) return Array.isArray(a) && b.every((x) => a.some((y) => contient(y, x)));

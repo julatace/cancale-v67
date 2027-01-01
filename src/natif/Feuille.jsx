@@ -29,6 +29,7 @@ import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { cx, focusables, mouvementReduit, portailNatif, useDernier, useEntree } from './outils.js';
 import { Glyphe } from './icones.jsx';
+import { gesteFeuille } from '../composants/gesteFeuille.js';
 
 const DUREE_SORTIE = 300;
 const ORDRE = ['moitie', 'pleine'];
@@ -83,6 +84,9 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
       if (a && a.isConnected && typeof a.focus === 'function') { try { a.focus({ preventScroll: true }); } catch (_) {} }
     };
   }, [monte, ouverte]);
+
+  // (1er janv., v20-iphone) Tirer vers le bas depuis le contenu (en haut de sa liste) ferme aussi, comme sur iPhone.
+  React.useEffect(() => (monte && ouverte ? gesteFeuille(ref.current, { fermer, permis: () => !geste.current }) : undefined), [monte, ouverte, fermer]);
 
   const clavier = (e) => {
     if (e.key === 'Escape' && !retourDisponible()) { e.stopPropagation(); fermer(); return; }
@@ -177,7 +181,8 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
             <div className="n-feuille-gauche" onPointerDown={(e) => e.stopPropagation()}>{action}</div>
             {titre ? <h2 className="n-feuille-titre" id={idTitre}>{titre}</h2> : <span/>}
             <div className="n-feuille-droite">
-              {droite ? <span onPointerDown={(e) => e.stopPropagation()}>{droite}</span> : terminer
+              {droite ? <span onPointerDown={(e) => e.stopPropagation()}>{droite}</span> : null}
+              {terminer
                 ? <button type="button" className="n-bouton n-feuille-terminer" data-n-variante="texte" onClick={fermer} onPointerDown={(e) => e.stopPropagation()}>{terminer}</button>
                 : <button type="button" className="n-feuille-croix" aria-label={tr('natif.fermer')} onClick={fermer} onPointerDown={(e) => e.stopPropagation()}>
                   <Glyphe nom="close" taille={16}/>

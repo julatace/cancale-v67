@@ -11,6 +11,7 @@
   html:root:root:root body .ens-v { display: block !important; height: 20px !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font: 650 16px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important; letter-spacing: -.01em !important; }
   html:root:root:root body .ens-lib { display: block !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; color: var(--n-v3-gris) !important; font: 400 12px/16px var(--n-police) !important; }
   html:root:root:root body .ens-case[aria-pressed="true"] { background: var(--vrm-vif-fond) !important; }
+  html:root:root:root body .ens-case[aria-pressed="true"] .ens-lib { color: var(--n-v3-encre) !important; }   /* (1er janv.) gris sur teal clair : 4,41, sous 4,5 */
   html:root:root:root body .ens-case[aria-pressed="true"] .ens-v { color: var(--vrm-vif) !important; }
   html:root:root:root body :is(.ens-case, .ens-detail, .ens-barre, .ens-col, .ens-groupe-t):active { background: var(--vrm-vif-fond) !important; }
   html:root:root:root body .ens-detail { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 5px !important; height: 88px !important; padding: 0 !important; color: var(--n-v3-encre) !important; font: 500 12px/16px var(--n-police) !important; opacity: 1 !important; }

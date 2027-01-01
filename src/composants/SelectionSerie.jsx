@@ -10,6 +10,7 @@
 //   · `<BarreSerie>` : « N sélectionnés », « Tout sélectionner », les actions,
 //     « Annuler » — en portail (une feuille au-dessus d'elle reste au-dessus, §7).
 import { lancerTravail } from '../suiviTravail.js';   // (11 nov., lot suivi-travail) l'API unique des actions longues
+import { FermeAuRetourUi } from '../ui/retour.jsx';   // (1er janv.) le « retour » et le glisser la ferment aussi
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { BoutonBase as Bouton } from './Bouton.jsx';
@@ -238,6 +239,7 @@ export function BarreSerie({ serie, actions = [], unite = null, rendreIcone }) {
           {autres.length ? <BoutonIconeV2 icone={rendreIcone ? rendreIcone('more', 22) : <span aria-hidden="true">⋯</span>} label={tr('v2s.autres')} onClick={() => setMenuV2(true)} attrs={{ 'data-serie-plus': '' }}/> : null}
         </div>
         {menuV2 ? createPortal(<div className="v2-feuille-hote is-ouverte" data-v2-feuille="serie">
+          <FermeAuRetourUi fermer={() => setMenuV2(false)}/>
           <div className="v2-voile" onClick={() => setMenuV2(false)} aria-hidden="true"/>
           <div className="v2-feuille v2-outils-feuille" role="dialog" aria-modal="true" aria-label={tr('v2s.autres')}>
             <div className="v2-feuille-tete"><span className="v2-feuille-poignee" aria-hidden="true"/><h2 className="v2-feuille-titre">{n} {n > 1 ? unite.plusieurs : unite.un}</h2>

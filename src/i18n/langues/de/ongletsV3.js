@@ -245,8 +245,6 @@ export default {
   "v4.pm.zeroLu": "Saldo bei Vinted gelesen",
   "v4.pm.zeroIlYa": {"one": "Saldo vor {n} Tag gelesen", "other": "Saldo vor {n} Tagen gelesen"},
   "v4.courbe.auj": "heute",
-  "v4.courbe.jourPasse": "{v} letzte Woche",
-  "v4.courbe.jourPasseCourt": "{v} letzte Wo.",
   "v4.courbe.semaine": "Verkauft pro Tag, diese Woche, Montag bis Sonntag",
   // (26 déc.) Achats au téléphone : cartes En route, Retirés, « Prêts, d’après Vinted »
   "atel.h.ouvert": "Offen · schließt um {h}",

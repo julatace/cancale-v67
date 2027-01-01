@@ -24,8 +24,8 @@ import {
   comptesSecurite, versHeure, depuisHeure, secuHeure,
 } from './securiteComptes.js';
 import { journeeCalme } from './offresSures.js';
-import { CLE_DISCRETION, avecToutArrete } from './discretion.js';
-import { toutArreteDe } from './jaugeActions.js';
+import { useArretTout } from './useArretTout.jsx';
+import { PorteArret } from './PorteArret.jsx';
 import { lireTout, load, save, onCloudReady, vmrCmd, vmrExtPresent, Bouton } from './App.jsx';
 import './styles-securite-comptes.css';
 
@@ -109,7 +109,8 @@ function Reglages({ tout, plateforme, compte, poser, conseilCalme }) {
 export default function SecuriteComptes({ comptes = [] }) {
   const lireCle = () => { const v = load(CLE_SECURITE, {}); return v && typeof v === 'object' ? v : {}; };
   const [tout, setTout] = React.useState(lireCle);
-  React.useEffect(() => onCloudReady(() => setTout(lireCle())), []);
+  // Relu aussi quand une autre porte (Discrétion, la bande, le voyant) écrit : un réglage posé ici ne rend jamais un vieil arrêt.
+  React.useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.k === CLE_SECURITE) setTout(lireCle()); }; window.addEventListener('vrm:save', f); const fin = onCloudReady(() => setTout(lireCle())); return () => { window.removeEventListener('vrm:save', f); if (typeof fin === 'function') fin(); }; }, []);
   const [rowsEtat, relireEtat] = useLignes(`id=like.${PREFIXE_ETAT_SECU}*&select=${SELECT_ETAT_SECU}`);
   const [rowsJV] = useLignes(`id=like.${PREFIXES_JOURNAL.vinted}*&select=id,e:data->e`);
   const [rowsJC] = useLignes(`id=like.${PREFIXES_JOURNAL.vestiaire}*&select=id,e:data->e`);
@@ -122,22 +123,11 @@ export default function SecuriteComptes({ comptes = [] }) {
   const liste = comptesSecurite({ comptesVinted: comptes, rowsEtat, tableau, reglages: tout, noms });
   // v18 (27 déc.) — UN SEUL « Tout arrêter » : celui d'Aujourd'hui (`vinted_discretion.tout`) et celui d'un navigateur (`ta`) comptent
   // ici aussi, le plus récent gagne — la même règle que l'extension.
-  const [rowsTa, relireTa] = useLignes('id=like.actions_compte_*&select=id,ta:data->ta,ap:data->ap,v:data->>v,pub:data->>at');
-  const arret = (() => {
-    const a = arretDeTous(tout, rowsEtat), d = load(CLE_DISCRETION, null), b = toutArreteDe(rowsTa, d && typeof d === 'object' ? d.tout : null);
-    return b && b.at > (Number(a.at) || 0) ? { arrete: b.on, at: b.at } : a;
-  })();
+  const [commun] = useArretTout();
+  const arret = { arrete: commun.on, at: commun.at };
 
   const ecrire = (v) => { setTout(v); save(CLE_SECURITE, v); };
   const poser = (geste) => ecrire(poserReglage(tout, geste));
-  const basculerArret = async (a) => {
-    const at = a ? Date.now() : Math.max(Date.now(), (Number(arret.at) || 0) + 1);   // une reprise est datée après l'arrêt vu
-    ecrire(poserArret(tout, a, at));
-    save(CLE_DISCRETION, avecToutArrete(load(CLE_DISCRETION, null), a, at));   // le même arrêt, vu d'Aujourd'hui et du panneau
-    if (vmrExtPresent()) { try { await vmrCmd({ cmd: 'secuArret', arret: a }, 8000); } catch (_) {} }
-    relireEtat(); relireTa();
-  };
-
   const rangee = (c) => {
     const etat = rowsEtat === undefined ? undefined : etatDuCompte(rowsEtat, c.cle, maintenant);
     const reg = secuReglages(tout, c.plateforme, c.compte);
@@ -183,19 +173,7 @@ export default function SecuriteComptes({ comptes = [] }) {
   return (
     <div className="vrm-secu" data-securite-comptes={liste.length} data-secu-arret={arret.arrete ? '1' : '0'}>
       <p className="vrm-secu-intro">{tr('securite.intro')}</p>
-      <div className="vrm-secu-arret">
-        {arret.arrete ? (
-          <>
-            <p className="vrm-secu-etat-arret" role="status" data-secu-arrete="">{tr('securite.phrase.arret', { heure: secuHeure(arret.at) })}</p>
-            <Bouton variante="primaire" data-secu-relancer="" onClick={() => basculerArret(false)}>{tr('securite.relancer')}</Bouton>
-          </>
-        ) : (
-          <>
-            <Bouton variante="secondaire" data-secu-tout-arreter="" onClick={() => basculerArret(true)}>{tr('securite.toutArreter')}</Bouton>
-            <p className="vrm-secu-aide">{tr('securite.arret.detail')}</p>
-          </>
-        )}
-      </div>
+      <PorteArret porte="securite" apres={relireEtat} attrsBouton={(x) => (x ? { 'data-secu-relancer': '' } : { 'data-secu-tout-arreter': '' })}/>
       {groupes.map((g) => (
         <GroupeIos key={g.pf} titre={SECU_NOMS[g.pf]} data-secu-groupe={g.pf}>
           {rangeeTous(g.pf)}

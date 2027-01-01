@@ -22,7 +22,7 @@
 //  Pur : aucun React, aucune lecture.
 // ════════════════════════════════════════════════════════════════════════════
 import { droitsDuPlan, offreOuvre, iaPermise, droitsIa, iaOfferte, LIMITES_OFFRES, OFFRES_VENDUES, porteeApp, ecranAppOuvert } from '../../api/_lib/plan-regle.js';
-import { FAMILLES_PLAN } from '../../api/_lib/gratuits-legers.js';
+import { FAMILLES_PLAN, JOURS_VENTE_RECENTE } from '../../api/_lib/gratuits-legers.js';
 
 export { OFFRES_VENDUES };
 
@@ -48,7 +48,9 @@ export const DROITS = Object.freeze({
   republier: (p) => quotaOu(p, 'republication'),
   favori: (p) => quotaOu(p, 'favori'),
   offre: (p) => quotaOu(p, 'offre'),
-  automatismes: (p) => droitsDuPlan(p).automatismes === true,
+  // (1er janv.) 9,99 € : les automatismes sont ouverts sur Vinted et FERMÉS sur eBay (`droitsDuPlan(plan, 'ebay')`) : la case dit « Vinted »,
+  // comme la carte (« Vinted seulement », lignesCartes.js) — jamais une coche qui promettrait aussi eBay.
+  automatismes: (p) => (droitsDuPlan(p).automatismes !== true ? false : droitsDuPlan(p, 'ebay').automatismes === true ? true : Object.freeze({ siteSeul: 'vinted' })),
   // (26 déc., Julien : « à 19,99, il commence à y avoir la négociation par palier ») la négociation des offres (paliers, agent) : dès Pro.
   // La porte est celle du serveur (`droitsDuPlan(plan).negociation`) dès qu'elle est là ; avant, le même partage que l'IA (dès 19,99 €).
   negociation: (p) => { const d = droitsDuPlan(p); return typeof d.negociation === 'boolean' ? d.negociation : iaPermise(p); },
@@ -60,6 +62,9 @@ export const DROITS = Object.freeze({
   // (26 déc., contrôle des promesses) 9,99 € : le détail (ventes, achats, colis, codes de retrait) se lit dans l'EXTENSION, sur Vinted ;
   // l'app de cette offre ne l'ouvre pas. La case le dit : ni coche (faux), ni tiret (faux aussi).
   detail: (p) => (droitsDuPlan(p).detailApp === true ? true : droitsDuPlan(p).historique === true && porteeApp(p, 'vinted') === 'extension' ? Object.freeze({ dansExtension: true }) : false),
+  // (1er janv.) « Voir chaque vente et chaque achat » : le Gratuit garde et lit ses ventes Vinted de moins de 30 jours (`venteRecente`,
+  // api/_lib/gratuits-legers.js), aucun achat ni historique : la case dit cette durée, plus un tiret.
+  detailVentes: (p) => DROITS.detail(p) || (FAMILLES_PLAN[p] && FAMILLES_PLAN[p].includes('vente') ? Object.freeze({ recentes: JOURS_VENTE_RECENTE }) : false),
   captureFond: (p) => droitsDuPlan(p).captureFond === true,
   numerosVrm: (p) => droitsDuPlan(p).numerosVrm === true,
   stock: (p) => droitsDuPlan(p).stock === true,   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM
@@ -112,7 +117,7 @@ export const LIGNES_OFFRES = Object.freeze([
   L('stock', 'apresvente', 'numerosVrm', { droit: 'numerosVrm' }, { autos: ['stock_auto'] }),
   // ── Ventes, stock, colis (dans VRM) ──
   L('appVrm', 'suivi', 'appComplete', { droit: 'appComplete' }),   // (24 déc.) 9,99 € : Vinted dans l'extension, pas dans l'app
-  L('detail', 'suivi', 'detail', { detail: true }),
+  L('detail', 'suivi', 'detailVentes', { detail: true, recentes: true }),
   L('fond', 'suivi', 'captureFond', { droit: 'captureFond' }),
   L('stockEcran', 'suivi', 'stock', { droit: 'stock' }),
   L('numeros', 'suivi', 'numerosVrm', { droit: 'numerosVrm' }),
@@ -160,6 +165,8 @@ export function formeValeur(v) {
   if ('comptes' in v) return `comptes:${v.comptes == null ? 'illimite' : v.comptes}`;
   if (v.plateformes) return `plateformes:${v.plateformes}`;
   if (v.dansExtension) return 'extension';
+  if (v.siteSeul) return `site:${v.siteSeul}`;
+  if (v.recentes != null) return `recentes:${v.recentes}`;
   if (v.annoncesTest != null) return `test:${v.annoncesTest}`;
   if (v.annonces != null) return `ia:${v.annonces}/${v.reponses}`;
   return 'non';
@@ -172,6 +179,8 @@ export function texteValeur(v) {
   if ('comptes' in v) return v.comptes == null ? ['od.v.illimite', {}] : v.comptes === 1 ? ['od.v.un', {}] : ['od.v.jusqua', { n: v.comptes }];
   if (v.plateformes) return ['od.v.pf.' + v.plateformes, {}];
   if (v.dansExtension) return ['od.v.dansExtension', {}];
+  if (v.siteSeul) return ['od.v.pf.' + v.siteSeul, {}];
+  if (v.recentes != null) return ['od.v.recentes', { n: v.recentes }];
   if (v.annoncesTest != null) return ['od.v.iaTest', { n: v.annoncesTest }];
   if (v.annonces != null && !v.reponses) return ['od.v.iaTest', { n: v.annonces }];
   if (v.annonces != null) return ['od.v.ia', { a: v.annonces, r: v.reponses }];

@@ -11,7 +11,8 @@ import { pageExtension } from '../extension/peutFaire.js';
 import { etatBrancher } from './etatBrancher.js';
 import { lignesServeur } from '../ordinateurServeur.js';
 import { useLignesActions } from '../JaugeActions.jsx';
-import { jaugeDuCompte, toutArreteDe } from '../jaugeActions.js';
+import { jaugeDuCompte } from '../jaugeActions.js';
+import { etatArret } from '../arretTout.js';
 import { useReglageDiscretion } from '../Discretion.jsx';
 import { CLE_DISCRETION } from '../discretion.js';
 import { SUPABASE_URL, sbAuth, load, lireCapturesDetail, useComptesAutresSites, faitsExtensionApp, useExtVivante, useSansSouris, useComptesExclus } from '../App.jsx';
@@ -121,7 +122,7 @@ export function useBrancher({ comptesVinted, ecarte = () => false, faitsForces =
     lus: { vinted: lus || {} },   // la table seule ; « on lit » / « pas su » passent par `lusSu` (trois états)
     jauges,
     reprises: reg.reprises || {},
-    toutArrete: toutArreteDe(Array.isArray(rows) ? rows : [], brut && brut.tout),
+    toutArrete: etatArret({ discretion: brut, securite: load('vrm_securite_comptes', null), rows }),
   };
   const vm = pageExtension(faits);
   const ebay = garder('ebay')(autresSites ? autresSites.ebay : undefined);

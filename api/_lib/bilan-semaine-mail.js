@@ -266,12 +266,12 @@ export async function routeBilanSemaineMail({ req, methode, utilisateurDe, lireC
   const d = String((req.query && req.query.d) || '');
   if (d) {
     const owner = lireJetonSemaine(d);
-    if (!owner) return methode === 'GET' ? { code: 400, page: { titre: 'Lien non reconnu', texte: "Ce lien n'est pas valable. Tu peux aussi couper « Ta semaine » dans VRM : Réglages → Notifications." } } : { code: 400, corps: { ok: false } };
-    if (methode === 'GET') return { code: 200, page: { titre: 'Ne plus recevoir « Ta semaine » ?', texte: 'Un seul geste : le bouton ci-dessous. Tu pourras le réactiver dans VRM : Réglages → Notifications.', action: `/api/compte?mode=bilan-semaine-mail&d=${encodeURIComponent(d)}&page=1` } };
+    if (!owner) return methode === 'GET' ? { code: 400, page: { titre: 'Lien non reconnu', texte: "Ce lien n'est pas valable. Tu peux aussi couper « Ta semaine » dans VRM : Paramètres → Notifications." } } : { code: 400, corps: { ok: false } };
+    if (methode === 'GET') return { code: 200, page: { titre: 'Ne plus recevoir « Ta semaine » ?', texte: 'Un seul geste : le bouton ci-dessous. Tu pourras le réactiver dans VRM : Paramètres → Notifications.', action: `/api/compte?mode=bilan-semaine-mail&d=${encodeURIComponent(d)}&page=1` } };
     const ok = await ecrireChoixSemaine(owner, false);
     if (String((req.query && req.query.page) || '') !== '1') return { code: ok ? 200 : 503, corps: { ok } };
     return ok
-      ? { code: 200, page: { titre: "C'est fait", texte: 'Tu ne recevras plus « Ta semaine » par e-mail. Tu peux le réactiver dans VRM : Réglages → Notifications.' } }
+      ? { code: 200, page: { titre: "C'est fait", texte: 'Tu ne recevras plus « Ta semaine » par e-mail. Tu peux le réactiver dans VRM : Paramètres → Notifications.' } }
       : { code: 503, page: { titre: 'Pas encore enregistré', texte: "Le serveur n'a pas pu enregistrer ton choix. Réessaie dans un instant avec le même lien." } };
   }
   const u = await utilisateurDe(req);

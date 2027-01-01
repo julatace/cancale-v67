@@ -164,6 +164,9 @@
   .n-vide-phrase { margin: 0; font: var(--n-t-corps); color: var(--n-encre-2); max-width: 32ch; }
   .n-vide-detail { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); max-width: 36ch; }
   .n-vide-action { margin-top: 8px; }
+  /* (1er janv.) L'écran vide qui propose un GESTE se lit de loin : le titre en blanc, l'explication lisible. */
+  .n-vide:has(> .n-vide-action) > .n-vide-phrase { font: 650 20px/26px var(--n-police); color: var(--n-encre); }
+  .n-vide:has(> .n-vide-action) > .n-vide-detail { font: 400 15px/22px var(--n-police); }
 
   /* ── Attente (squelette) ────────────────────────────────────────────────── */
   .n-attente { position: relative; }
@@ -258,6 +261,9 @@
     font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   }
+  .n-groupe-titre:has(> .n-groupe-repli) { overflow: visible; }   /* (1er janv.) le titre rognait son bouton à 18 px de haut */
+  .n-groupe-repli { position: relative; }
+  .n-groupe-repli::after { content: ""; position: absolute; inset-inline: 0; inset-block: min(0px, calc((100% - 44px) / 2)); }   /* (1er janv.) 44 px au doigt, même quand un écran le veut plus bas */
   /* (19 nov., intégration) Un repli d'en-tête n'a pas de fond : un ancien fond de bouton (#E3E3E8) y tombait sous l'encre seconde (4,09:1). */
   .n-groupe-repli, .n-groupe-repli:hover { background: transparent !important; }
   .n-groupe-fleche { color: var(--n-encre-3); transition: transform var(--n-duree) var(--n-courbe); }

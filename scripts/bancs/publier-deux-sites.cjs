@@ -144,6 +144,9 @@ async function scenarios(nav, { captures = false } = {}) {
     await ouvrir(page);
     await allerA(page, 'titre');
     if (captures) await page.screenshot({ path: path.join(SHOTS, 'tel-vinted.png') });
+    // (1er janv. 2027) le titre se lit EN ENTIER au téléphone (il était coupé sur une ligne)
+    const tt = await page.evaluate(() => { const e = document.querySelector('#p2-vinted-titre'); return e ? { sw: e.scrollWidth - e.clientWidth, sh: e.scrollHeight - e.clientHeight, n: e.value.length } : null; });
+    dit(tt && tt.n > 60 && tt.sw <= 1 && tt.sh <= 2, 'A 390 : le titre entier est visible dans son champ', tt);
     await remplirEbay(page);
     const ap = await page.evaluate(() => ({ plans: Object.fromEntries([...document.querySelectorAll('[data-p2-apercu]')].map((e) => [e.getAttribute('data-p2-apercu'), e.getAttribute('data-p2-plan')])),
       bouton: (document.querySelector('[data-p2-publier]') || {}).getAttribute ? document.querySelector('[data-p2-publier]').getAttribute('data-p2-publier') : '' }));
@@ -232,6 +235,9 @@ async function scenarios(nav, { captures = false } = {}) {
     await clic(page, '[data-p2-champ="vinted-etat"] [data-p2-aussi="ebay"]'); await clic(page, '[data-p2-champ="vinted-marque"] [data-p2-aussi="ebay"]');
     if (captures) await page.screenshot({ path: path.join(SHOTS, 'ordi-deux-colonnes.png') });
     await visuels(page, 'D 1512 deux colonnes');
+    // (1er janv. 2027) tous les champs montrés sont remplis, le prix (étape suivante) manque : il est NOMMÉ, jamais « des champs »
+    const pn = await page.evaluate(() => [...document.querySelectorAll('[data-p2-plan-ligne]')].map((e) => ({ s: e.getAttribute('data-p2-plan-ligne'), n: e.getAttribute('data-p2-plan-noms'), t: e.textContent })));
+    dit(pn.length === 2 && pn.every((x) => x.n === '1' && /Prix/.test(x.t)), 'D 1512 : ce qui manque est nommé (le prix)', pn);
     await allerA(page, 'prix'); await page.fill('#p2-vinted-prix', '80'); await clic(page, '[data-p2-champ="vinted-prix"] [data-p2-aussi="ebay"]');
     await allerA(page, 'apercu');
     if (captures) await page.screenshot({ path: path.join(SHOTS, 'apercu-final.png') });
@@ -272,6 +278,9 @@ async function scenarios(nav, { captures = false } = {}) {
     await allerA(page, 'apercu'); await publier(page); await attendre(300);
     const e = await etat(page);
     dit(!e.ebay.length, 'F : aucun appel eBay', e.ebay);
+    // (1er janv. 2027) rien demandé à eBay ⇒ jamais « eBay a refusé »
+    const pp = await page.evaluate(() => { const e = document.querySelector('[data-p2-suivi="ebay"]'); return e ? { q: (e.querySelector('[data-p2-pas-parti]') || { getAttribute: () => '' }).getAttribute('data-p2-pas-parti'), t: e.textContent } : null; });
+    dit(!pp || (pp.q === 'verrou' && !/refus/i.test(pp.t)), 'F : le suivi dit que rien n’est parti sur eBay, jamais « eBay a refusé »', pp);
     await ctx.close(); });
 
   // ── G. eBay fermé au client ──
@@ -289,6 +298,9 @@ async function scenarios(nav, { captures = false } = {}) {
     await allerA(page, 'apercu'); await publier(page); await attendre(300);
     const e = await etat(page);
     dit(!e.ebay.length && e.fileMises.length === 1, 'G : aucun appel eBay, Vinted parti', e);
+    // (1er janv. 2027) rien demandé à eBay ⇒ jamais « eBay a refusé »
+    const pp = await page.evaluate(() => { const e = document.querySelector('[data-p2-suivi="ebay"]'); return e ? { q: (e.querySelector('[data-p2-pas-parti]') || { getAttribute: () => '' }).getAttribute('data-p2-pas-parti'), t: e.textContent } : null; });
+    dit(!pp || (pp.q === 'ferme' && !/refus/i.test(pp.t)), 'G : le suivi dit que rien n’est parti sur eBay, jamais « eBay a refusé »', pp);
     await ctx.close(); });
   // ── Sombre, 390 ──
   await bloc('scénario 8', async () => { const { ctx, page } = await page0(nav, { sombre: true });

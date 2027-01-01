@@ -6,6 +6,7 @@
 // Aucune phrase explicative (sa demande) : le N° qui reste et le N° à barrer
 // sont montrés, pas expliqués.
 import React from 'react';
+import { FermeAuRetourUi } from './ui/retour.jsx';
 import { createPortal } from 'react-dom';
 import { tr } from './i18n/index.js';
 import './styles-annonces-outils.css';
@@ -39,6 +40,7 @@ export default function FeuilleLienVc({ cible, candidats, suggestions = [], lect
   );
   return createPortal(
     <div className="vrm-ao-voile" data-lien-vc={cible.sens} onClick={(e) => { if (e.target === e.currentTarget && !enCours) onFermer(); }}>
+      <FermeAuRetourUi fermer={() => { if (!enCours) onFermer(); }}/>
       <div className="vrm-ao-feuille vrm-lvc-feuille" role="dialog" aria-modal="true" aria-label={cible.sens === 'vc' ? 'Relier à un article Vinted' : 'Relier à une annonce Vestiaire'}>
         <header className="vrm-ao-tete">
           <h2>{cible.sens === 'vc' ? 'Article Vinted' : 'Annonce Vestiaire'}</h2>

@@ -2,7 +2,7 @@
 
 > VRM est l’outil de gestion des revendeurs Vinted ou eBay : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit.
 
-Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extension relie tes comptes depuis ton ordinateur. Site : https://vrm.center/ · langue principale : français (interface aussi en anglais, espagnol, italien, allemand).
+Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extension relie tes comptes depuis ton ordinateur. Site : https://vrm.center/ · langue de l’app : français.
 
 ## Offres (mises à jour le 2026-12-27)
 

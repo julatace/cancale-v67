@@ -63,8 +63,10 @@ async function audit(src, bavard) {
   const Di = M.donneesPartage(vue({ R: { ...vue().R, parSite: [{ site: 'Vinted', ca: 1000, n: 8 }, { site: 'eBay', ca: null, n: 2 }] } }), 'montants');
   dit(Di.sites.length === 0, 'M4 un site pas lu ⇒ aucune part (jamais une part sur un total incomplet)', Di.sites);
   const cles = JSON.stringify(D);
-  dit(!/dupont|Nike|titre|pseudo|acheteur|compte/i.test(cles) && Object.keys(D).sort().join(',') === 'benefice,cle,jours,mode,n,periode,sites,vendu', 'M5 aucune donnée personnelle : des nombres seulement', Object.keys(D));
+  dit(!/dupont|Nike|titre|pseudo|acheteur|compte/i.test(cles) && Object.keys(D).sort().join(',') === 'benefice,cle,jours,mode,n,periode,sites,surRecu,vendu', 'M5 aucune donnée personnelle : des nombres seulement', Object.keys(D));
   dit(D.jours.length === 8 && D.jours[7] === null && D.jours[3] === 30000, 'M6 la courbe : les jours passés seulement (un jour à venir n’a pas de barre)', D.jours);
+  const Dr = M.donneesPartage(vue({ vendu: { ...vue().vendu, valeur: 141 }, R: { ...vue().R, ca: 1284 } }), 'montants'), De = M.donneesPartage(vue({ vendu: { ...vue().vendu, valeur: 1284 }, R: { ...vue().R, ca: 1284 } }), 'montants');
+  dit(Dr.surRecu === true && De.surRecu === false, 'M7 (1er janv. 2027) 141 € vendus, 1 284 € reçus : l’image dit que bénéfice et sites portent sur l’argent REÇU ; mêmes montants ⇒ rien à dire', [Dr.surRecu, De.surRecu]);
   dit(M.donneesPartage(vue({ graphe: { points: jours([0, 0, 0], 2) } })).jours.length === 0, 'M6 aucun jour vendu ⇒ aucune courbe');
   return ko;
 }
