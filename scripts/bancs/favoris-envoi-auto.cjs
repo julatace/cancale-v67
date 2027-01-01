@@ -44,7 +44,7 @@ async function jouer(W, forme) {
   const confirmer = async (pg, oui) => { const t = oui ? 'Allumer' : 'Annuler'; return pg.evaluate((t) => { const b = [...document.querySelectorAll('button')].filter((x) => x.getClientRects().length && x.innerText.trim() === t).pop(); if (b) b.click(); return !!b; }, t); };
   const ouvrirMessages = async (pg) => { if (tel) { if (!(await pg.evaluate(VOIR, '[data-eva-messages]'))) { await clic(pg, '[data-vfi-etat-ouvrir]'); await W.attendreQue(pg, VOIR, '[data-eva-messages]', 8000); } await attendre(500); await clic(pg, '[data-eva-messages]'); } else await clic(pg, '[data-fpm-ouvrir]'); await W.attendreQue(pg, () => (document.querySelector('[data-fpm-editeur] textarea:not(:disabled)') ? 1 : null), null, 15000); await attendre(600); };
   const fermerFeuilles = async (pg) => { if (!tel) return; for (let i = 0; i < 2; i++) { await pg.keyboard.press('Escape'); await attendre(700); } };
-  const choisirCompte = async (pg, n) => { await clic(pg, '[data-vmf] [data-cc-bouton]'); await attendre(900); return pg.evaluate((n) => { const e = [...document.querySelectorAll('[data-cc-choix]')].filter((x) => x.getClientRects().length && x.innerText.includes(n)).pop(); if (!e) return false; (e.querySelector('.n-rangee-corps') || e).click(); return true; }, n); };
+  const choisirCompte = async (pg, n) => { if (!tel) return clic(pg, `[data-vmf-compte="${COMPTES.find((c) => c[1] === n)[0]}"]`); await clic(pg, '[data-vmf] [data-cc-bouton]'); await attendre(900); return pg.evaluate((n) => { const e = [...document.querySelectorAll('[data-cc-choix]')].filter((x) => x.getClientRects().length && x.innerText.includes(n)).pop(); if (!e) return false; (e.querySelector('.n-rangee-corps') || e).click(); return true; }, n); };
 
   { // ── éteint → allumé → éteint
     W.poser({ auto: 'eteint', offres: false, lots: true }); W.postes = []; const ctx = await contexte(); const pg = await W.ouvrir(ctx); await pret(pg); await porteLue(pg); await attendre(1500);
@@ -62,25 +62,25 @@ async function jouer(W, forme) {
     W.SCENE.refus = 'Phrase du serveur inventée.'; W.postes = []; await clic(pg, '[data-eva-bouton]'); await attendre(800); await confirmer(pg, true); await attendre(1500); const v2 = await lire(pg);
     dit(v2.erreur.includes('Phrase du serveur inventée.') && v2.bouton === 'non', 'E3', 'le serveur refuse : sa phrase, et l\'interrupteur reste éteint', { e: v2.erreur, b: v2.bouton }); delete W.SCENE.refus;
     if (tel) { await clic(pg, '[data-vfi] [data-cc-bouton]'); await attendre(900); await photo(pg, 'comptes'); }
-    else { await clic(pg, '[data-vmf] [data-cc-bouton]'); await attendre(900); }
-    const g = await pg.evaluate(() => ({ vinted: !!document.querySelector('[data-cc-groupe="vinted"]') || [...document.querySelectorAll('[data-cc-choix]')].length >= 2, ebay: [...document.querySelectorAll('[data-cc-choix], [data-cc-groupe]')].filter((x) => x.getAttribute('data-cc-groupe') === 'ebay' || /ebay/i.test(x.innerText)).length }));
+    const g = await pg.evaluate(() => ({ vinted: !!document.querySelector('[data-cc-groupe="vinted"]') || [...document.querySelectorAll('[data-cc-choix], [data-vmf-compte]')].length >= 2, ebay: [...document.querySelectorAll('[data-cc-choix], [data-cc-groupe], [data-vmf-compte]')].filter((x) => x.getAttribute('data-cc-groupe') === 'ebay' || /ebay/i.test(x.innerText)).length }));
     dit(g.vinted && !g.ebay, 'E6', 'sous l\'onglet Vinted : ses comptes Vinted, aucun compte eBay', g); await pg.keyboard.press('Escape'); await attendre(700);
-    const lot = await pg.evaluate(() => { const r = document.querySelector('[data-lotg]'); if (!r) return null; r.scrollIntoView({ block: 'center' }); return [...r.querySelectorAll('[data-lotg-lot]')].map((c) => ({ ph: [...c.querySelectorAll('[data-lotg-article] .lotg-photo')].map((x) => Math.round(x.getBoundingClientRect().width)), rem: c.getAttribute('data-lotg-remise'), t: c.innerText.replace(/\s+/g, ' '), g: c.querySelectorAll('[data-lotg-envoyer]').length })); });
-    await attendre(900); await photo(pg, 'lots');
+    await clic(pg, '[data-vfi-lots]'); await attendre(1200);   // le raccourci : la feuille (téléphone), la section (ordinateur)
+    const lot = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-lotg]')].pop(); if (!r || r.getBoundingClientRect().top > innerHeight) return null; return [...r.querySelectorAll('[data-lotg-lot]')].map((c) => ({ ph: [...c.querySelectorAll('[data-lotg-article] .lotg-photo')].map((x) => Math.round(x.getBoundingClientRect().width)), rem: c.getAttribute('data-lotg-remise'), t: c.innerText.replace(/\s+/g, ' '), g: c.querySelectorAll('[data-lotg-envoyer]').length })); });
+    await photo(pg, 'lots');
     dit(lot && lot.length === 3 && lot.every((c) => c.ph.length && c.ph.every((w) => w >= 72) && c.g === 1) && lot[0].rem === '12' && /−12/.test(lot[0].t), 'E7', 'les lots : articles en grand, prix, remise (−12 %), un geste', lot);
     dit(!W.erreurs.length, 'E8', 'aucune erreur de page', W.erreurs.slice(0, 2)); await ctx.close();
   }
   { // ── allumé : le suivi, puis le changement de compte
     W.poser({ auto: 'marche', lot: true, offres: false, lots: true }); const ctx = await contexte(); const pg = await W.ouvrir(ctx); await pret(pg); await porteLue(pg); await attendre(2500);
     const v = await lire(pg); await photo(pg, 'allume');
-    const t = Date.now(), ech = W.TOUS.filter((x) => ['a_verifier', 'pas_envoye'].includes(x.envoi)).length, J = 864e5, avenir = W.TOUS.filter((x) => x.cochable && t - Date.parse(x.date) < 21 * J).length;
-    dit(v.suivi.cours === '0' && v.suivi.attente === String(avenir + 3) && Number(v.suivi.jour) >= 3 && v.suivi.repondu === '2' && v.suivi.echec === String(ech), 'E4', 'cinq nombres : ceux de la file, du journal et des réponses lues', { v: v.suivi, avenir, ech });
+    const t = Date.now(), ech = W.TOUS.filter((x) => x.envoi === 'a_verifier').length, J = 864e5, avenir = W.TOUS.filter((x) => x.cochable && t - Date.parse(x.date) < 21 * J).length;
+    dit(v.suivi.cours === '0' && v.suivi.attente === String(avenir + 3) && Number(v.suivi.jour) >= 3 && v.suivi.repondu === '3' && v.suivi.echec === String(ech), 'E4', 'cinq nombres : ceux de la file, du journal et des réponses lues', { v: v.suivi, avenir, ech });
     await clic(pg, '[data-eva-tuile="echec"]'); await W.attendreQue(pg, VOIR, '[data-eva-liste="echec"]', 6000); await attendre(900); const e = await lire(pg); await photo(pg, 'echecs');
     dit(e.liste === 'echec' && e.lignes.length === ech && e.raisons.length === ech && e.raisons.every(Boolean), 'E4', 'toucher « échecs » : les personnes, chacune sa raison', { l: e.lignes, r: e.raisons });
     await clic(pg, '[data-eva-tuile="jour"]'); await attendre(700); await photo(pg, 'suivi-jour'); const j = await lire(pg);
     dit(j.liste === 'jour' && j.lignes.length > 0 && j.lignes.every((x) => /\d/.test(x)), 'E4', 'toucher « envoyés » : les personnes et l\'heure', j.lignes.slice(0, 3));
     await ouvrirMessages(pg); const BROUILLON = 'Bonjour {pseudo}, brouillon du compte alpha.';
-    await pg.evaluate((b) => { const a = [...document.querySelectorAll('[data-fpm-texte="1"]')].pop(); const s = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; s.call(a, b); a.dispatchEvent(new Event('input', { bubbles: true })); }, BROUILLON); await attendre(700);
+    await pg.evaluate((b) => { const a = [...document.querySelectorAll('[data-fpm-texte="1"]')].filter((x) => x.tagName === 'TEXTAREA').pop(); const s = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; s.call(a, b); a.dispatchEvent(new Event('input', { bubbles: true })); }, BROUILLON); await attendre(700);
     await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-fpm-editeur]')].pop(); e.scrollIntoView({ block: 'center' }); }); await attendre(500); await photo(pg, 'messages');
     await fermerFeuilles(pg);
     const noms = [...new Set(W.TOUS.slice(0, 30).map((x) => x.pseudo))];

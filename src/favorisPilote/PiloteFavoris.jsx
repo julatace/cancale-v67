@@ -170,6 +170,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const [choix, setChoix] = React.useState(() => new Set());
   const [maintenant, setMaintenant] = React.useState(Date.now());
   // (1er janv. 2027) L'envoi suivi appartient à UN compte : passé à un autre, l'écran ne dit jamais « en file » pour lui.
+  const [nLots, setNLots] = React.useState({ uid: '', n: 0 });   // les lots de CE compte : un raccourci en haut (ils sont sous la liste)
   const [cmdDe, setCmdDe] = React.useState({ uid: '', id: '' });
   const cmd = cmdDe.uid === uid ? cmdDe.id : '', setCmd = (id, u = uid) => setCmdDe({ uid: String(u), id });
   const [modelesOuverts, setModelesOuverts] = React.useState(false);
@@ -368,7 +369,9 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     </div>
   );
   const gestesNoeud = <Actions elements={[...actions.filter((a) => a && a.cle !== 'envoyer'), { cle: 'modeles', icone: <Icon name="chat" size={18}/>, libelle: tr('fpm.ouvrir'), onClick: () => setModelesOuverts((o) => !o),
-    attrs: { 'data-fpm-ouvrir': '', 'aria-expanded': modelesOuverts ? 'true' : 'false' } }]} className="vfp-actions" attrs={{ 'data-fp-gestes': '' }}/>;
+    attrs: { 'data-fpm-ouvrir': '', 'aria-expanded': modelesOuverts ? 'true' : 'false' } },
+    // (1er janv. 2027) les lots sont sous le tableau : un toucher y mène.
+    ordinateur && nLots.uid === uid && nLots.n ? { cle: 'lots', icone: <Icon name="tag" size={18}/>, libelle: tr('eva.lots', { n: nLots.n }), onClick: () => { const e = document.querySelector('[data-lotg]'); if (e) e.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, attrs: { 'data-vfi-lots': String(nLots.n) } } : null].filter(Boolean)} className="vfp-actions" attrs={{ 'data-fp-gestes': '' }}/>;
   const refusNoeud = refus ? <p className="vfp-refus" role="alert" data-fp-refus={refus.raison || 'non'} data-fp-refus-geste={refus.quoi}><Icon name="alert" size={14}/><span>{tr('popups.fp.refus.' + (['envoyer', 'pause', 'reprendre', 'arreter'].includes(refus.quoi) ? refus.quoi : 'envoyer'))}{issueTexte(refus) ? ' · ' + issueTexte(refus) : ''}</span></p> : null;
   // (28 déc., lot exclus) « Personnes exclues » : taper un pseudo, l'exclure (tous les comptes ou celui-ci), voir la liste, réintégrer.
   const exclusNoeud = <ExclusFavoris uid={uid} nomCompte={nomCompte} nomDe={(u) => ((liste.find((c) => String(c.uid) === String(u)) || {}).nom) || ''} resoudre={apercu && Array.isArray(apercu.resoudre) ? apercu.resoudre : null} headers={() => { const a = sbAuth() || {}; return a.Authorization ? { Authorization: a.Authorization } : {}; }}/>;
@@ -461,14 +464,14 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
       // (28 déc., favoris-tel) ce que fait l'envoi : présences lues ? un navigateur le MÈNE-t-il ? son état, le compte à rebours, la porte
       lu: Array.isArray(presences), mene: !!(p.live && p.live.actif), etat: p.etat, porte: p.porte, dans: p.etat === 'prochain' && p.jusqua > maintenant ? rebours(p.jusqua - maintenant) : '' }}
     programme={programme} onProgrammer={onProgrammer} onAnnulerProgramme={onAnnulerProgramme} issue={issue} onToutVoir={() => poserToutVoir(true)} Icon={Icon}
-    tel={{ avance, auto: vue === undefined ? undefined : vue === null ? null : vue.auto || {}, maintenant, robot: robotSeul, onReprendre: reprendreAuto, autoVue, suivi: suiviM, carteAuto, modeles: () => modelesCorps, reglages: piedFeuille, ebay, offres, achats, luLe: rate || (Number(luLe) > 0 && maintenant - luLe > 10 * 60000) ? Number(luLe) || 0 : 0,
+    tel={{ avance, auto: vue === undefined ? undefined : vue === null ? null : vue.auto || {}, maintenant, robot: robotSeul, onReprendre: reprendreAuto, autoVue, suivi: suiviM, carteAuto, modeles: () => modelesCorps, nLots: nLots.uid === uid ? nLots.n : 0, lots: () => <React.Suspense fallback={null}><LotsGroupes key={'f' + uid} uid={uid} photos={photosLots}/></React.Suspense>, reglages: piedFeuille, ebay, offres, achats, luLe: rate || (Number(luLe) > 0 && maintenant - luLe > 10 * 60000) ? Number(luLe) || 0 : 0,
       enteteSession: () => { const a = sbAuth() || {}; return a.Authorization ? { Authorization: a.Authorization } : {}; } }}/>;
   const centre0 = (haut) => <Centre personnes={personnes} autres={autresSites ? autresSites.autres : []} lecture={p.lecture} pasSu={p.pasSu} autresLus={autresSites === undefined ? undefined : autresSites ? autresSites.lus : null}
     choix={choixC} poserChoix={poserChoixC} porte={p.porte} ordinateur={ordinateur} maintenant={maintenant} comptesNoeud={ordinateur ? comptesNoeud : null} compte={nomCompte}
     onEcrire={() => setEcrire(true)} ouvrirSite={ouvrirSite} Icon={Icon} haut={haut}/>;
   const retourVue = vueMessages && toutVoir ? <button type="button" className="sb-lien vmf-retour-vue" data-vmf-retour-vue="" onClick={() => poserToutVoir(false)} style={{ minHeight: 44, padding: '0 16px' }}>{'‹ ' + tr('mf.retourVue')}</button> : null;
   const centre = (haut) => (vueMessages && !toutVoir ? <>{haut}{vueMsg()}</> : <>{retourVue}{centre0(haut)}</>);
-  const lotsNoeud = uid ? <React.Suspense fallback={null}><LotsGroupes key={uid} uid={uid} photos={photosLots}/></React.Suspense> : null;
+  const lotsNoeud = uid ? <React.Suspense fallback={null}><LotsGroupes key={uid} uid={uid} photos={photosLots} onN={(n) => setNLots({ uid, n })}/></React.Suspense> : null;
   if (v4 && !ordinateur) {
     // Au téléphone v4 : l'état de l'envoi (s'il y en a un) et le robot au-dessus du centre ; le compte, Pause, Arrêter, Relancer et les
     // modèles restent dans la feuille du « ⋯ » (9 déc.).

@@ -48,7 +48,8 @@ function CarteLot({ g, etat, porte, photos, idRaison, onEnvoyer }) {
 
 // (1er janv. 2027) Les lots lus de chaque compte, gardés le temps de la page : y revenir les montre tout de suite, puis les relit.
 const MEMOIRE = new Map();
-export default function LotsGroupes({ uid, photos = null }) {
+// `onN` : combien de lots se montrent (le raccourci en haut de l'écran, PiloteFavoris.jsx).
+export default function LotsGroupes({ uid, photos = null, onN = null }) {
   const idRaison = React.useId();
   const cle = String((AUTH.user && AUTH.user.id) || '') + ':' + uid;   // l'appelant monte une liste par compte (`key`)
   const [d, setD] = React.useState(MEMOIRE.get(cle));
@@ -57,6 +58,8 @@ export default function LotsGroupes({ uid, photos = null }) {
   React.useEffect(() => { let vivant = true;
     if (/^\d{1,20}$/.test(String(uid || ''))) lireLigne(`vrm_lots_${uid}`, ctxLigne()).then((l) => { if (l) MEMOIRE.set(cle, l.data || {}); if (vivant) setD((x) => (l ? l.data || {} : x || null)); });
     return () => { vivant = false; }; }, [uid]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const nLots = d ? lotsMontrables(d).length : 0;
+  React.useEffect(() => { if (onN) onN(nLots); }, [nLots]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!d) return null;   // pas encore lu, ou pas su : rien (jamais « aucun lot »)
   const lots = lotsMontrables(d);
   const sansP = Number(d.sansPlancher) || 0;

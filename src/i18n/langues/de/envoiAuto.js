@@ -42,4 +42,5 @@ export default {
   "eva.m.recoit": "Was {p} bekommt",
   "eva.m.ecris": "Schreib deine Nachricht",
   "eva.m.ajouter": "Nachricht hinzufügen",
+  "eva.lots": "Pakete · {n}",
 };

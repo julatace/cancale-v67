@@ -28,6 +28,9 @@ const cleMemoire = (uid) => String(AUTH.user?.id || '') + ':' + String(uid || ''
 const VIDE = [{ id: 'm1', texte: '' }];
 
 // `favori` : le 1er favori de sa liste ({ pseudo, titre, prix, offre, marque, taille }) ou null.
+// Le texte EST la carte : le cadre que les feuilles donnent à toute case (`!important` en couche, src/natif/refonte-messages.css) ferait un cadre
+// dans un cadre. Posé sur l'élément : la seule écriture qui passe devant une couche.
+const nu = (el) => { if (el && !el.dataset.nu) { el.dataset.nu = '1'; for (const [k, v] of [['border', '0'], ['padding', '0'], ['background', 'transparent'], ['box-shadow', 'none'], ['border-radius', '0']]) el.style.setProperty(k, v, 'important'); } };
 export default function ModelesFavoris({ uid = '', favori = null }) {
   const gardes = MEMOIRE.get(cleMemoire(uid)) || {};   // l'appelant monte un éditeur par compte (`key`)
   const [lu, setLu] = React.useState(gardes.lu);   // undefined : on lit · null : pas su · { source }
@@ -131,7 +134,7 @@ export default function ModelesFavoris({ uid = '', favori = null }) {
           <li key={v.id} className="vfm-modele" data-fpm-modele={i + 1} data-fpm-actif={i === i0 ? 'oui' : 'non'}>
             <div className="vfm-modele-h"><span>{tr('fpm.modeleN', { n: i + 1 })}</span>
               {modeles.length > 1 ? <BoutonIcone libelle={tr('fpm.retirerN', { n: i + 1 })} icone={<Icon name="close" size={16}/>} onClick={() => retirer(i)} attrs={{ 'data-fpm-retirer': i + 1 }}/> : null}</div>
-            <textarea ref={(el) => { champs.current[i] = el; }} className="vfm-texte" rows={3} maxLength={MODELE_TEXTE_MAX} value={v.texte} disabled={attente} placeholder={attente ? '…' : tr('eva.m.ecris')}
+            <textarea ref={(el) => { champs.current[i] = el; nu(el); }} className="vfm-texte" rows={3} maxLength={MODELE_TEXTE_MAX} value={v.texte} disabled={attente} placeholder={attente ? '…' : tr('eva.m.ecris')}
               aria-label={tr('fpm.modeleN', { n: i + 1 })} data-fpm-texte={i + 1}
               onFocus={() => setActif(i)} onChange={(e) => changer(i, e.target.value)}/>
             {i === i0 && !attente ? puces : null}

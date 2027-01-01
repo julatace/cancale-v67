@@ -42,4 +42,5 @@ export default {
   "eva.m.recoit": "What {p} receives",
   "eva.m.ecris": "Write your message",
   "eva.m.ajouter": "Add a message",
+  "eva.lots": "Bundles · {n}",
 };

@@ -71,6 +71,7 @@
 .vfm-msg .vfm-puce { background: var(--n-carte-2, rgba(127,127,127,.12)); }
 .vfm-msg .vfm-puce[aria-pressed="true"] { background: var(--n-carte-2, rgba(127,127,127,.12)) !important; color: var(--n-encre) !important; box-shadow: inset 0 0 0 1.5px var(--vrm-vif, var(--n-accent)) !important; }
 .vfm-msg .vfm-pied { justify-content: space-between; }
+.vfl summary { grid-template-columns: minmax(0, 1fr) auto; } .vfl summary > small { grid-column: 1; } .vfl summary::after { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 .vfl-attend { min-height: 44px; display: flex; align-items: center; }
 @media (min-width: 1000px) {
   .vfm.vfm-msg { grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); column-gap: 24px; align-items: start; }

@@ -115,9 +115,9 @@ function VueEbay({ lu, compte }) {
 }
 
 export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], lecture = false, pasSu = false, porte = '', luLe = 0, choix, poserChoix, programmes = null, plein = false, onPlein,
-  avance = null, auto = null, maintenant = Date.now(), onReprendre, robot = null, autoVue = null, suivi = null, carteAuto = null, modeles = null, reglages = null, offres = null, achats = null, enteteSession = () => ({}), onEcrire, onToutVoir, chiffres = null, mode, setMode, ebay, Icon }) {
+  avance = null, auto = null, maintenant = Date.now(), onReprendre, robot = null, autoVue = null, suivi = null, carteAuto = null, modeles = null, nLots = 0, lots = null, reglages = null, offres = null, achats = null, enteteSession = () => ({}), onEcrire, onToutVoir, chiffres = null, mode, setMode, ebay, Icon }) {
   const [filtre, setFiltre] = React.useState('tous'), [q, setQ] = React.useState('');
-  const [etatOuvert, setEtatOuvert] = React.useState(false), [suiviOuvert, setSuiviOuvert] = React.useState(''), [msgOuvert, setMsgOuvert] = React.useState(false), [ouvert, setOuvert] = React.useState(''), [exclure, setExclure] = React.useState(null);
+  const [etatOuvert, setEtatOuvert] = React.useState(false), [suiviOuvert, setSuiviOuvert] = React.useState(''), [msgOuvert, setMsgOuvert] = React.useState(false), [lotsOuverts, setLotsOuverts] = React.useState(false), [ouvert, setOuvert] = React.useState(''), [exclure, setExclure] = React.useState(null);
   const [montre, setMontre] = React.useState(PAGE), [dessus, setDessus] = React.useState(false);
   const [source, setSource] = React.useState('');   // '' : Vinted (le compte `uid`) · 'ebay:<réf>' : SES annonces eBay
   // (1er janv. 2027, Julien : « sur Vinted, j'ai la possibilité de sélectionner un compte eBay, c'est pas normal ») Sous l'onglet Vinted, SES
@@ -205,8 +205,8 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
           : vide ? <div className="vfi-vide" data-vmf-passu={pasSu ? '' : undefined} data-vmf-vide={pasSu ? undefined : 'nouveaux'}><p>{tr(pasSu && !personnes.length ? 'mf.pasSu' : personnes.length ? 'fc.videFiltre' : 'mf.vide.nouveaux')}</p>{!pasSu && !personnes.length ? <small>{tr('vfi.videAide')}</small> : null}</div>
           : jours.map((j, i) => <section key={j.jour} className="vfi-jour" data-vfi-jour={j.jour}>
             <h3 className="vfi-h"><span>{tr('vfi.j.' + j.jour)}</span>
-              {i === 0 && choisissables ? <span className="vfi-h-gestes">{mode ? <button type="button" className="vfi-lien" data-vmf-tout-cocher={toutPris ? 'non' : 'oui'} onClick={() => poserChoix(toutPris ? new Set() : tous)}>{tr(toutPris ? 'mf.rienCocher' : 'mf.toutCocher')}</button> : null}
-                <button type="button" className="vfi-lien" aria-pressed={mode} data-vfi-choisir={mode ? 'oui' : 'non'} onClick={() => (mode ? quitterMode() : setMode(true))}>{tr(mode ? 'vfi.annuler' : 'vfi.choisir')}</button></span> : null}</h3>
+              {i === 0 && (choisissables || (nLots && lots)) ? <span className="vfi-h-gestes">{nLots && lots && !mode ? <button type="button" className="vfi-lien" aria-haspopup="dialog" data-vfi-lots={String(nLots)} onClick={() => setLotsOuverts(true)}>{tr('eva.lots', { n: nLots })}</button> : null}{mode ? <button type="button" className="vfi-lien" data-vmf-tout-cocher={toutPris ? 'non' : 'oui'} onClick={() => poserChoix(toutPris ? new Set() : tous)}>{tr(toutPris ? 'mf.rienCocher' : 'mf.toutCocher')}</button> : null}
+                {choisissables ? <button type="button" className="vfi-lien" aria-pressed={mode} data-vfi-choisir={mode ? 'oui' : 'non'} onClick={() => (mode ? quitterMode() : setMode(true))}>{tr(mode ? 'vfi.annuler' : 'vfi.choisir')}</button> : null}</span> : null}</h3>
             <div className="vfi-carte" role="list">{j.groupes.map(rangee)}</div>
           </section>)}
         {S.groupes.length > montre ? <span ref={fin} className="vfi-fin" aria-hidden="true"/> : null}
@@ -226,6 +226,8 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
         </div>
       </Feuille>
       {modeles ? <Feuille ouverte={msgOuvert} onFermer={() => setMsgOuvert(false)} titre={tr('eva.m.titre')} detente="auto" attrs={{ 'data-eva-feuille-messages': '' }}><div className="vfi-feuille">{msgOuvert ? modeles() : null}</div></Feuille> : null}
+
+      {lots ? <Feuille ouverte={lotsOuverts} onFermer={() => setLotsOuverts(false)} titre={tr('lotg.titre')} detente="auto" attrs={{ 'data-vfi-feuille-lots': '' }}><div className="vfi-feuille vfi-lots">{lotsOuverts ? lots() : null}</div></Feuille> : null}
 
       <Feuille ouverte={!!g0} onFermer={() => setOuvert('')} titre={fiche ? fiche.pseudo || tr('mf.quelquun') : ''} detente="auto" attrs={{ 'data-vfi-feuille-personne': fiche ? fiche.cle : '' }}
         pied={fiche && fiche.achoisir ? <Bouton variante="plein" large indisponible={!!porte} raison={porte ? tr('fp.raison.' + porte) : ''} onClick={() => ecrireA(fiche.achoisir)} attrs={{ 'data-vfi-ecrire': fiche.achoisir.id }}>{tr('vfi.ecrireA', { p: fiche.pseudo || tr('mf.quelquun') })}</Bouton> : null}>

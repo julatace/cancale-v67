@@ -30,7 +30,7 @@ export default {
   "actionsExt.paliers": "Trattativa a scaglioni: imposta nell’estensione",
   "actionsExt.favoris.titre": "Messaggi ai preferiti",
   "actionsExt.favoris.pied": "Scegliere, scrivere e inviare si fanno nel pannello dell’estensione, su vinted.fr.",
-  "actionsExt.favoris.auto": "Modalità automatica dei preferiti",
+  "actionsExt.favoris.auto": "Impostazioni invio automatico",
   "prixPartout.appliquerEbay": "Applica su eBay",
   "actionsExt.autoRangee": "Automazioni · nell’estensione",
   "actionsExt.autoRangeeIci": "Automazioni",

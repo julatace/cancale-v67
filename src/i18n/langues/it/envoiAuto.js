@@ -42,4 +42,5 @@ export default {
   "eva.m.recoit": "Cosa riceve {p}",
   "eva.m.ecris": "Scrivi il tuo messaggio",
   "eva.m.ajouter": "Aggiungi un messaggio",
+  "eva.lots": "Lotti · {n}",
 };
