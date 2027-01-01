@@ -57,6 +57,7 @@ note sans les corriger.
 - **Exemple** : écrans vides ou à « — » remplis ; Favoris répondait par un refus ; bandeau « Exemple — do… » coupé au téléphone.
 - **Ventes vide à l'ordinateur** : aucun geste ⇒ « Voir mes annonces », comme au téléphone.
 - **Serveur en panne, rien de gardé sur l'appareil** : Aujourd'hui était un écran vide ⇒ « Ta journée n'a pas pu être lue ».
+- **Chemins écrits dans l'aide et l'app** : « Comptes et sites → Comptes eBay », « Ma configuration », « Sur le téléphone » n'existent plus sous ce nom ⇒ les vrais noms, dans les 5 langues et l'aide publique.
 - Connexion : un seul titre, touches de 44 px, QR caché sur iPhone, e-mail incomplet dit.
 
 ## Bancs remis sur l'app d'aujourd'hui (jamais affaiblis)
@@ -91,6 +92,13 @@ l'ancienne grande carte ; une panne courte se dit par la pastille depuis le 17 d
    suppression du compte, 30 jours) ; art. 9 (« éteints par défaut ») ; chemins « Paramètres → Abonnement » et export.
    « Mon compte » reste écrit dans `cgu.html` et `confidentialite.html`.
 3. **Suppression après inactivité** : 6 mois dans le code (`JOURS_GARDE`), 12 mois dans la page de confidentialité. Lequel est le bon ?
+
+## Chemins de l'aide : ce qui reste
+
+Annonces, Ventes, Achats, Messages sont maintenant SOUS l'onglet du site : l'aide écrit « Achats → À retirer », il faut lire
+« Vinted → Achats → À retirer ». Non réécrit (des dizaines de textes, 5 langues, et d'autres sessions refont ces écrans).
+« Étiquettes » et les chemins « eBay → … » n'existent qu'une fois eBay relié. « Annonces → Republier » : pas prouvé (le banc n'a aucune annonce).
+`chemins-aide` ouvre maintenant une page neuve par chemin, et y entre par l'onglet du site.
 
 ## Vu hors de ma zone, non corrigé
 
