@@ -8,6 +8,7 @@
 // Cet écran ne CALCULE rien : `m` est le modèle assemblé par src/App.jsx (Comptabilite) avec les règles d'avant
 // (src/ventes/modeleVentes.js range, scripts/audit-ventes-modele.cjs juge) ; `g` porte les gestes, les fonctions d'avant.
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
+import { nomSecable } from '../../nomSecable.jsx';
 import React from 'react';
 import { observerTaille } from '../../tailleObservee.js';   // (1er janv., banc toucher-webkit W2) le rappel écrit la mise en page : à l'image suivante, sinon « ResizeObserver loop »
 // (23 déc., ebay-parite, chantier 1) Les bordereaux eBay « à la suite » : la feuille, chargée au toucher.
@@ -397,7 +398,7 @@ function RangeeV3Vente({ r, g = null, Photo, Generer = null, onOuvrir, route = f
       {placeRangee ? <span className="n-v4-place" data-vn-ou={`${r.place.nom || ''}|${r.place.rangee}|${r.place.colonne}`}>{placeRangee}</span> : null}</span>
     {/* (18 déc., rangees-articles — Kops) à droite, le compte qui a vendu (silhouette + pseudo), seulement s'il y en a plusieurs (§7) ;
         jamais le point relais sur une vente (décision du 13 déc.). */}
-    {plusieursComptes && r.compte ? <span className="n-tt-article-qui n-v4-qui" data-tt-compte-article={r.compte}><IconeCompte/><span className="n-tt-article-qui-nom">{r.compte}</span></span> : null}
+    {plusieursComptes && r.compte ? <span className="n-tt-article-qui n-v4-qui" data-tt-compte-article={r.compte}><IconeCompte/><span className="n-tt-article-qui-nom">{nomSecable(r.compte)}</span></span> : null}
   </span>;
   // (20 déc.) N° pas encore su (bloc caché, place gardée) : la place d'une PLAQUE, pas celle de « N° à poser » — la sous-ligne
   // passe à la ligne quand elle déborde ; un texte d'attente plus large la faisait passer sur deux lignes puis revenir (onglets-v3 V1).

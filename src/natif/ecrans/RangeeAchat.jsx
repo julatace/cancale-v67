@@ -5,6 +5,7 @@
 // La rangée (~68 px) : la photo 48 px en PLEINE couleur (deux vignettes qui se chevauchent pour un lot) · le titre · la taille ; dessous, le
 // logo du transporteur (16 px), le point relais en petit, le N° et l'état (une étiquette) ; la date à droite du titre. Aucune règle ici : chaque champ
 // arrive déjà lu (AchatsV3.jsx `champsRangee`, RetoursUnis.jsx). Ce qui n'est pas lu ne s'écrit pas.
+import { nomSecable } from '../../nomSecable.jsx';
 import React from 'react';
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';
 import { LogoSite } from '../LogoSite.jsx';
@@ -44,7 +45,7 @@ export default function RangeeAchat({ photos = [], Photo = null, titre, taille =
         {etat && etat.texte ? <span className="ra-etat" data-ra-ton={etat.ton || 'gris'} data-ra-etat={etat.cle || ''}>{etat.texte}</span> : null}
       </span>
       {l3 ? <span className="ra-l3">
-        {compte ? <span className="ra-compte" data-ra-compte={compte}>{avatar}<span className="ra-compte-nom">{compte}</span></span> : null}
+        {compte ? <span className="ra-compte" data-ra-compte={compte}>{avatar}<span className="ra-compte-nom">{nomSecable(compte)}</span></span> : null}
         {outil === 'kops' ? <span className="ra-outil" data-ra-outil="kops"><LogoSite site="kops" taille={14} nom={tr('kops.pastille')}/></span> : null}
         {dateDite || date ? <span className="ra-date" title={dateTitre || undefined}>{dateDite || date}</span> : null}
       </span> : null}

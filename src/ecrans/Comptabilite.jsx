@@ -9724,7 +9724,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // La demande est posée (src/raccourcisSiri.js), la feuille s'ouvre dépliée, et le formulaire la prend en se montant (Achats.jsx).
   useEffect(() => {
     const enFeuille = () => only === 'achats' && vitrineAchats && !modeRetraits && !ordiAchats;
-    const ouvrir = () => { if (!enFeuille()) return; setOffSecOpen(true); setAchatsSecV3('hors'); };
+    // (1er janv. 2027, v22-ecrans) À l'ordinateur aussi, le formulaire vit dans la feuille : la touche N, le lien `?achat=1` et une photo
+    // partagée n'ouvraient rien (banc accessibilite C « Nouvel achat »).
+    const ouvrir = () => { if (!(only === 'achats' && vitrineAchats && !modeRetraits)) return; setOffSecOpen(true); setAchatsSecV3('hors'); };
     const bouton = () => { if (enFeuille() && achatsSecV3 !== 'hors') { poserDemandeAchat({}); ouvrir(); } };
     if (demandeAchatEnAttente()) ouvrir();
     window.addEventListener('vrm:v2-ajouter-achat', bouton); window.addEventListener(EVT_ACHAT_LIEN, ouvrir);

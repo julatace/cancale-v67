@@ -15,6 +15,7 @@
 // Instantané : la veille temps réel de l'app relaie chaque ligne changée (`vrm:ligne`, src/VeilleTempsReel.jsx) ;
 // sans elle, l'écran relit toutes les 2 s pendant qu'un geste est en vol — et le DIT.
 // ═══════════════════════════════════════════════════════════════════════════
+import { nomSecable } from '../nomSecable.jsx';
 import { manqueVinted } from '../colisCouverture.js';
 import { regleGeneraleApp, PRIX_REF_LIGNE } from '../plancherPrix.js';   // (23 déc.) règle générale, prix de référence
 import React from 'react';
@@ -896,7 +897,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       {restreint ? <Groupe titre={tr('adist.groupe.comptes')} attrs={{ 'data-adist-groupe': 'comptes-agir' }}>
         {comptesVinted === undefined ? <Attente forme="rangees" n={2}/>
           : !comptes.some((c) => c.site === 'vinted') ? <Rangee titre={tr('aj.vide.titre')} attrs={{ 'data-adist-comptes-vide': '' }}/>
-          : comptes.filter((c) => c.site === 'vinted').map((c) => <Rangee key={c.id} icone={<LogoSite site="vinted" taille={22} nom={NOMS_SITES.vinted}/>} titre={c.nom || c.id} fin="chevron" onClick={() => setOuvert(c)} attrs={{ 'data-adist-compte': `vinted:${c.id}`, 'data-adist-compte-agir': c.id }}/>)}
+          : comptes.filter((c) => c.site === 'vinted').map((c) => <Rangee key={c.id} icone={<LogoSite site="vinted" taille={22} nom={NOMS_SITES.vinted}/>} titre={nomSecable(c.nom || c.id)} fin="chevron" onClick={() => setOuvert(c)} attrs={{ 'data-adist-compte': `vinted:${c.id}`, 'data-adist-compte-agir': c.id }}/>)}
       </Groupe> : comptesV4 ? groupesComptesV4() : onNav ? <Groupe attrs={{ 'data-adist-groupe': 'vers-comptes' }}>
         <Rangee icone={<Icon name="users" size={22}/>} titre={tr('v4.pm.l.mes-comptes')} valeur={comptesVinted === undefined ? '' : String(nListe)} fin="chevron"
           onClick={() => { try { onNav('vintedaccounts'); } catch (_) {} }} attrs={{ 'data-adist-vers-comptes': String(nListe) }}/>
@@ -932,7 +933,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
             const vieux = c.luSu && (!c.lu || maintenant - c.lu > VIEUX_MS);   // pas su ⇒ ni « vieux » ni « jamais relu »
             const nt = c.site === 'vinted' && notes ? notes[c.id] : null;
             const e = etatDe(c.site, c.id);
-            return <Rangee key={r.cle} icone={<LogoSite site={c.site} taille={22} nom={NOMS_SITES[c.site] || 'eBay'}/>} titre={c.nom || c.id}
+            return <Rangee key={r.cle} icone={<LogoSite site={c.site} taille={22} nom={NOMS_SITES[c.site] || 'eBay'}/>} titre={nomSecable(c.nom || c.id)}
               valeur={etiq} fin="chevron" onClick={() => setOuvert(c)}
               actions={vieux && ['vinted', 'leboncoin'].includes(c.site) ? [{ cle: 'relire', libelle: tr('adist.relire'), onClick: () => envoyer({ geste: 'relire', site: c.site, compte: c.id, args: {} }) }] : null}
               attrs={{ ...aj, 'data-adist-compte': `${c.site}:${c.id}`, 'data-adist-etat-compte': e || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': p && p.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' }}/>;
