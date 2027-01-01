@@ -208,6 +208,10 @@
   .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros, .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros * { font-size: clamp(15px, 18cqi, 34px) !important; line-height: 42px !important; }
   .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"]) .n-v4a-tete2 > .n-v4-heros .n-v4-gros > .n-v4-os-gros { height: 42px !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-heros { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 14px 18px !important; margin: 0 !important; min-height: 0 !important; height: auto !important; }
+  /* (1er janv. 2027) Bénéfice pas su : la ligne du bas tient 18 px (rien ne bouge) et portait deux lignes centrées (62 px) : la première passait sous le
+     « — ». La phrase et « Pourquoi ? » sur UNE ligne ; la cible de 44 px du bouton déborde sans rien pousser. */
+  html:root:root:root .vrm-main .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4a-raison { display: flex !important; align-items: center !important; gap: 0 14px !important; height: 18px !important; white-space: nowrap !important; }
+  html:root:root:root .vrm-main .n-v4a-tete2 > [data-arg-heros-inconnu] .n-v4a-raison > .n-pourquoi { flex: none !important; margin: 0 !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-rep { border: 0 !important; border-radius: 0 !important; display: grid !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important; padding: 0 !important; margin: 0 !important; background: transparent !important; }
   .vrm-main .n-v4a-tete2 > .n-v4-rep > .n-v4-r { display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: flex-start !important; text-align: left !important; gap: 4px !important; padding: 14px 18px !important; border: 0 !important; border-left: 1px solid var(--ro-filet) !important; }
   .vrm-main .n-v4a-tete2 .n-v4-r > span:first-child { font: 400 12.5px/18px var(--n-police) !important; color: var(--ro-t3) !important; }

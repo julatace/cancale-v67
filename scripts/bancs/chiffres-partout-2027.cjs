@@ -28,8 +28,8 @@ const jours7 = (j) => { const t = Date.parse(j + 'T12:00:00Z'), lundi = t - ((ne
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost'] });
-  for (const sc of String(process.env.SCENARIOS || 'lu,muet,type').split(',')) for (const vue of String(process.env.VUES || '390-clair,1512-sombre').split(',')) {
-    const W = Number(vue.split('-')[0]), muet = sc === 'muet', { b, vrai } = monde({ muet, sansType: sc === 'type' }); b.garderEcritures = true;
+  for (const sc of String(process.env.SCENARIOS || 'lu,muet,type,jumelles').split(',')) for (const vue of String(process.env.VUES || '390-clair,1512-sombre').split(',')) {
+    const W = Number(vue.split('-')[0]), muet = sc === 'muet', { b, vrai } = monde({ muet, sansType: sc === 'type', jumelles: sc === 'jumelles' }); b.garderEcritures = true;
     const { pg } = await P.ouvrir(nav, { W, sombre: /sombre/.test(vue), dsf: 1, b, url: '/manifest.webmanifest', ls: J.ls({ vrm_design_v2: '1' }), vignette: J.vignette });
     let gestion = null; pg.on('request', (r) => { if (!/app_data/.test(r.url()) || r.method() !== 'POST') return; try { const l = [].concat(JSON.parse(r.postData())).find((x) => x && x.id === 'vrm_gestion'); if (l) gestion = l.data; } catch (_) {} });   // ce que l'app publie pour le panneau de l'extension
     const q = `${vue} ${sc} ·`, auj = jourParis(Date.now()), ym = auj.slice(0, 7), an = auj.slice(0, 4), prec = moisAvant(ym);

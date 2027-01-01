@@ -467,7 +467,8 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const trier = (c) => setTri((t) => (t && t.cle === c.cle ? { cle: c.cle, sens: t.sens === 'desc' ? 'asc' : 'desc' } : { cle: c.cle, sens: c.num ? 'desc' : 'asc' }));
   const ic = (nom, t = 18) => (Icon ? <Icon name={nom} size={t}/> : null);
   const nStatuts = statutsSel.size;
-  const nDe = (o) => (o.statuts.length ? o.statuts.reduce((x, k) => x + (comptes[k] || 0), 0) : cherchees.length);
+  // (1er janv. 2027) `o.unite` : ce que l'onglet COMPTE quand ce n'est pas la rangée (Annonces : un article en ligne sur deux comptes a deux rangées).
+  const nDe = (o) => (o.unite ? new Set(cherchees.filter((l) => !o.statuts.length || o.statuts.includes(l.statut)).map(o.unite)).size : o.statuts.length ? o.statuts.reduce((x, k) => x + (comptes[k] || 0), 0) : cherchees.length);
   // (1er janv., banc attente-fixe — Annonces à 1512) LES ONGLETS PENDANT LA LECTURE : « Vendues » n'arrivait qu'avec son nombre et poussait « Toutes » de
   // 104 px sous la souris. Tant que rien n'est lu, les onglets vus la dernière fois sur cet appareil (jamais vus : les courants) tiennent leur place, sans nombre.
   const cleOnglets = 'vrm_tt_onglets:' + id;

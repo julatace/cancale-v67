@@ -62,7 +62,7 @@ const pur = (nom) => { const t = sansCommentaires(fs.existsSync(path.join(SRC, n
     verif(S.opAnnulerSortie({ carte, num: '012' }).apres === undefined, '« Annuler la sortie » retire la sortie');
     verif(pur('sortieSansVente.js'), 'la règle n’écrit rien');
   }
-  verif(/valeurStock\(annoncesPresentesHorsSorties\(annoncesPresentes, numeros\)/.test(comptab) && /listeInventaire\(annoncesPresentesHorsSorties\(annoncesPresentes, numeros\)/.test(comptab), 'la valeur du stock et l’inventaire au 31 décembre sans les sortis');
+  verif(/valeurStock\((?:unArticleUneFois\()?annoncesPresentesHorsSorties\(annoncesPresentes, numeros\)/.test(comptab) && /listeInventaire\((?:unArticleUneFois\()?annoncesPresentesHorsSorties\(annoncesPresentes, numeros\)/.test(comptab), 'la valeur du stock et l’inventaire au 31 décembre sans les sortis');
   verif(/'vrm_sorties_sans_vente'/.test(sync) && /'vrm_prix_achat_journal'/.test(sync) && /'vrm_ventes_perso'/.test(sync), 'les trois clés dans SYNC_KEYS');
   verif(/<ComptaArticle numero=\{p\.num\} idFiche=\{p\.idFiche \|\| ''\} d=\{DEPS_COMPTA_ART\}\/>/.test(app), 'la fiche de l’article porte « Compta de l’article »');
   verif(/vendu: \(n\) => \{ const v = load\('vrm_stock_vendus', null\); if \(!v \|\| !Array\.isArray\(v\.nums\)\) return null;/.test(app), '« vendu » par la preuve publiée ; pas publiée ⇒ null');

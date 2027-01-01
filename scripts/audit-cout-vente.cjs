@@ -122,7 +122,7 @@ const url = (f) => require('url').pathToFileURL(path.join(SRC, f)).href;
   dit(/\.vrm-cv-porte[\s\S]*?color: var\(--vrm-warn/.test(CSS) && !/#D70015|#FF3B30|#FF453A|#FF6961|\bred\b/i.test(CSS), 'E4 ambre pour le geste et la perte, jamais rouge');
   dit(/\.vrm-cv-seg\.is-benefice[^{]*\{ background: var\(--vrm-accent/.test(CSS) && /tabular-nums/.test(CSS), 'E5 une couleur d’accent (le bénéfice), le reste neutre ; chiffres alignés');
   // (24 déc., compta-article, 151) les articles SORTIS sans vente (perte, perso) ne sont plus dans la valeur du stock.
-  const nCalc = (A.match(/valeurStock\((?:annoncesPresentesHorsSorties\(annoncesPresentes, numeros\)|annoncesPresentes),/g) || []).length;
+  const nCalc = (A.match(/valeurStock\((?:unArticleUneFois\(annoncesPresentesHorsSorties\(annoncesPresentes, numeros\), numeros, buyByNum\)|annoncesPresentesHorsSorties\(annoncesPresentes, numeros\)|annoncesPresentes),/g) || []).length;
   dit(nCalc === 1 && /fusionEntreeVente\(numeros\[it\.id\] \|\| \{\}, null, buyByNum\)/.test(A), 'E6 la valeur est calculée UNE fois, sur `annoncesPresentes`, prix lu comme pour une vente');
   dit((A.match(/publierValeurStock\(/g) || []).length === 1, 'E7 un seul propriétaire publie `vrm_valeur_stock`');
   const ST = sansCommentaires(lire('ecrans/Stats.jsx')), SK = sansCommentaires(lire('ecrans/Stock.jsx'));
