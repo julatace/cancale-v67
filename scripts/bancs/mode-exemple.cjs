@@ -152,7 +152,7 @@ async function parcoursExemple(nav, W, theme) {
   await Promise.all([o.pg.waitForNavigation({ waitUntil: 'domcontentloaded' }).catch(() => {}), o.pg.click('[data-exemple-entrer]')]);
   if (base.phase !== 'exemple') engage();
   await o.pg.waitForSelector('[data-exemple-bandeau]', { timeout: 20000 }).catch(() => {});
-  const ECRANS = [['journee', null], ['annonces', /taille \d\d/i], ['ventes', /(Nike|Adidas|New Balance)[\s\S]*\d+,\d\d €/], ['cat_bord', null], ['messages', /Toujours disponible en 42|Vous feriez 50/], ['settings', null]];
+  const ECRANS = [['journee', null], ['annonces', /taille \d\d/i], ['ventes', /(Nike|Adidas|New Balance)[\s\S]*\d+,\d\d\s*€/], ['cat_bord', null], ['messages', /Toujours disponible en 42|Vous feriez 50/], ['settings', null]];
   for (const [tab, donnee] of ECRANS) {
     await o.pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
     await o.pg.waitForSelector('[data-exemple-bandeau]', { timeout: 20000 }).catch(() => {});
