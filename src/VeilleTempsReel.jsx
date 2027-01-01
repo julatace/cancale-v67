@@ -123,6 +123,7 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
 // AVANT d'être montrée : si elle tomberait sur un titre, un bouton, un lien ou un champ visible du haut de l'écran, elle se tait.
 // Au téléphone le grand titre et les ronds occupent toute la ligne : elle se tait ; à l'ordinateur, le milieu est libre.
 const ILE_LARGEUR = 240, ILE_HAUTEUR = 56;
+const boiteDuTexte = (el) => { if (!/^H[12]$/.test(el.tagName)) return el.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect(); };
 export function ileCouvreLeHaut() {
   try {
     if (typeof document === 'undefined') return false;
@@ -132,7 +133,9 @@ export function ileCouvreLeHaut() {
     const ile = { l: cx - ILE_LARGEUR / 2, r: cx + ILE_LARGEUR / 2, t: rz.top, b: rz.top + ILE_HAUTEUR };
     for (const el of document.querySelectorAll('h1, h2, button, a[href], [role="button"], input')) {
       if (z && z.contains(el)) continue;
-      const r = el.getBoundingClientRect();
+      // (1er janv.) Un titre est un bloc aussi large que l'écran : c'est son TEXTE qu'il ne faut pas cacher. Mesuré par sa boîte, « Annonces »
+      // et « Ventes », écrits à gauche, faisaient taire l'île partout à l'ordinateur.
+      const r = boiteDuTexte(el);
       if (!r.width || !r.height || r.top > ile.b || r.bottom < ile.t || r.right < ile.l || r.left > ile.r) continue;
       const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
       return true;

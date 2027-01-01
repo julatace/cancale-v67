@@ -37,9 +37,10 @@ function mesurer() {
   const ri = ile.getBoundingClientRect();
   if (!ri.width || !ri.height) return null;
   const coupe = [];
+  const bt = (e) => { if (!/^H[12]$/.test(e.tagName)) return e.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };   // un titre : la boîte de son TEXTE
   for (const el of document.querySelectorAll('h1, h2, button, a[href], [role="button"], input')) {
     if (ile.contains(el) || el.closest('.n-ile-zone')) continue;
-    const r = el.getBoundingClientRect();
+    const r = bt(el);
     if (!r.width || !r.height || r.top >= ri.bottom || r.bottom <= ri.top || r.right <= ri.left || r.left >= ri.right) continue;
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
     coupe.push(el.tagName.toLowerCase() + (el.getAttribute('aria-label') ? '[' + el.getAttribute('aria-label').slice(0, 20) + ']' : '') + '@' + Math.round(r.left) + ',' + Math.round(r.top));
@@ -56,8 +57,9 @@ function silence() {
   if (r.hasAttribute('data-tete-lu') || vu('.n-tb-lu')) return 'heure dans l’en-tête';
   if (c && c.getAttribute('data-espace') === 'argent') return 'argent';
   if (vu('[data-etat-lecture]')) return 'lecture en cours';
+  const bt = (e) => { if (!/^H[12]$/.test(e.tagName)) return e.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };   // un titre : la boîte de son TEXTE
   const z = document.querySelector('.n-ile-zone'), b = z ? z.getBoundingClientRect() : { left: 0, right: innerWidth, top: 10 }, x = (b.left + b.right) / 2;
-  for (const el of document.querySelectorAll('h1, h2, button, a[href], [role="button"], input')) { if (z && z.contains(el)) continue; const q = el.getBoundingClientRect(); if (!q.width || !q.height || q.top > b.top + 56 || q.bottom < b.top || q.right < x - 120 || q.left > x + 120) continue; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue; return 'place prise : ' + (el.getAttribute('aria-label') || el.innerText || el.tagName).replace(/\s+/g, ' ').slice(0, 24); }
+  for (const el of document.querySelectorAll('h1, h2, button, a[href], [role="button"], input')) { if (z && z.contains(el)) continue; const q = bt(el); if (!q.width || !q.height || q.top > b.top + 56 || q.bottom < b.top || q.right < x - 120 || q.left > x + 120) continue; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue; return 'place prise : ' + (el.getAttribute('aria-label') || el.innerText || el.tagName).replace(/\s+/g, ' ').slice(0, 24); }
   return '';
 }
 
@@ -83,7 +85,7 @@ function silence() {
           let raison = '';
           if (!vue) {
             await o.pg.waitForTimeout(800);
-            raison = dit0 ? await o.pg.evaluate(silence).catch(() => '?') : 'écran jamais prêt';
+            raison = (await o.pg.evaluate(silence).catch(() => '?')) || (dit0 ? '' : 'écran jamais prêt');
             await o.pg.evaluate(() => { try { window.__vrmVeille.recu({ id: 'harvest_555000111_listings', cap: new Date().toISOString() }); } catch (_) {} });
             await voir(5000);
             if (!vue && !raison) raison = (await o.pg.evaluate(silence).catch(() => '')) || 'AUCUNE';

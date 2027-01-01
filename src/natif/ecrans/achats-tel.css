@@ -184,7 +184,7 @@
 .apt-dernier.est-presse { color: var(--vrm-vif); }
 /* (26 déc., Julien) À retirer : les colis d'un point l'un sous l'autre, en pleine largeur ; glisser vers la gauche = « Retiré ». */
 .apt-pile { display: grid; gap: 10px; padding-bottom: 16px; min-width: 0; }
-.apt-pile .apt-colis.est-double, .apt-pile .apt-colis { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; background: var(--apt-carte); border-radius: 10px; }
+.apt-pile .apt-colis.est-double, .apt-pile .apt-colis { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: max-content auto; /* (1er janv., onglets-v3 V1) `auto` : Chrome posait la 1re image sans compter la photo carrée, puis la carte grandissait (86 px à 1512, 20 px à 390) */ background: var(--apt-carte); border-radius: 10px; }
 .apt-pile .apt-colis > .apt-colis-photo { aspect-ratio: 1; }
 .apt-pile .apt-colis > :is(.apt-colis-textes, .apt-colis-bas) { padding: 10px; }
 .apt-pile .apt-colis > .apt-colis-textes:last-child { grid-column: 1 / -1; }
