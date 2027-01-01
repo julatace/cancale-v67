@@ -15990,7 +15990,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, ventesListe, numeros, autoNum, cloudReady, verNumTick, eaTick, eaMarques, eaMarquesSans, listings.vendus]);
+    // (1er janv.) + `txnItem` : la transaction lue APRÈS la liste des ventes dit l'annonce ; sans elle ici, la vente gardait le N° donné d'office (et « pas sûr »)
+    // jusqu'au prochain passage, et la question s'affichait alors que la réponse était déjà lue (banc tampon-attend, cas tardif).
+  }, [sales.items, ventesListe, numeros, txnItem, autoNum, cloudReady, verNumTick, eaTick, eaMarques, eaMarquesSans, listings.vendus]);
 
   // ⚠️⚠️ ICI VIVAIENT TROIS MIGRATIONS « UNE SEULE FOIS » SUR LES NUMÉROS
   //    (nettoyage du pool, compactage des numéros auto > 42, purge des numéros
