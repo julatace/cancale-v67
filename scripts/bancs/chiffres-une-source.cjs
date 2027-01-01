@@ -89,7 +89,7 @@ const capture = (o, nom) => o.pg.screenshot({ path: path.join(CAPT, `chiffres-un
           await o.pg.goto(`http://localhost:${P.PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
           // Les tuiles « Ce mois » et « Bénéfice · semaine » sont devenues les indicateurs Jour · Semaine · Mois : le même chiffre, à la période touchée.
           const indicateur = async (periode, cle) => { await visible(o.pg, `[data-v4-ind-p="${periode}"]`, 20000); await toucher(o.pg, `[data-v4-ind-p="${periode}"]`);
-            await visible(o.pg, `[data-v4-ind-periode="${periode}"] [data-v4-ind-cle="${cle}"]`, 15000); const e = await lireVisible(o.pg, `[data-v4-ind-periode="${periode}"] [data-v4-ind-cle="${cle}"]`); return e ? e.attrs['data-v4-ind-v'] : null; };
+            await visible(o.pg, `[data-v4-ind-periode="${periode}"] [data-v4-ind-cle="${cle}"]`, 15000); const e = await lireVisible(o.pg, `[data-v4-ind-periode="${periode}"] [data-v4-ind-cle="${cle}"]`); const v = e ? e.attrs['data-v4-ind-v'] : null; return v ? String(Math.round(Number(v) * 100)) : v; };   // l'attribut est en euros
           const cM = await indicateur('mois', 'ca');
           if (!cM) dit(false, `${vue} C16 : le CA du mois d'Aujourd'hui porte un montant lu`, String(cM));
           else {
