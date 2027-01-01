@@ -19703,6 +19703,16 @@ const ouvrirEtatActions = () => ouvrirPageExtension();
 // (19 nov., « VRM natif ») Le menu ☰ « Tous les écrans » (`MenuEcrans`), le rail `SideBar` et la photo de l'en-tête
 // (`BoutonProfilTete`) sont retirés : « Plus » (FeuillePlus) et la barre latérale native les remplacent (git log pour l'ancien).
 
+// (1er janv. 2027, iPhone — CI WebKit : « 260 → 42 ») LA POSITION DE L'ÉCRAN QUI PART SE LIT JUSTE AVANT QUE REACT LE REMPLACE. Elle ne se
+// connaissait que par l'événement `scroll` : sur un appareil lent, l'écran d'après arrive avant lui, le défilement de l'écran d'avant
+// passait pour un « aller à » et n'était pas remis à 0 (un écran arrivant de 832 px le ramenait à 42). `getSnapshotBeforeUpdate` passe avant
+// toute mutation : la page n'est pas encore invalidée, la lecture ne force pas le recalcul mesuré le 19 nov.
+class AvantDefilement extends React.Component {
+  getSnapshotBeforeUpdate(avant) { if (avant.ecran !== this.props.ecran) { try { const m = document.querySelector('.vrm-main'); MemoireDefilement.avant = m ? m.scrollTop : null; } catch (_) { MemoireDefilement.avant = null; } } return null; }
+  componentDidUpdate() {}
+  render() { return null; }
+}
+
 // Retrouver sa position après un passage dans un autre écran.
 function MemoireDefilement({ ecran }) {
   const positions=React.useRef(new Map());
@@ -19736,7 +19746,8 @@ function MemoireDefilement({ ecran }) {
     // RACCOURCIT la position de l'écran d'avant quand l'écran qui arrive (sa copie) est plus court : `haut` < `sortie`, la
     // remise à 0 ne se faisait pas et Achats gardait le défilement d'Annonces. Une position égale OU raccourcie est celle de
     // l'écran d'avant ; seule une position plus BASSE vient de l'écran qui s'ouvre (un lien « aller à cet élément »).
-    if(cible===0 && haut!==0 && (MemoireDefilement.sortie==null || haut<=MemoireDefilement.sortie+2)){ main.scrollTop=0; haut=0; }
+    const sortie=Math.max(MemoireDefilement.sortie||0,MemoireDefilement.avant||0); MemoireDefilement.avant=null;
+    if(cible===0 && haut!==0 && (MemoireDefilement.sortie==null || haut<=sortie+2)){ main.scrollTop=0; haut=0; }
     let position=cible, restauration=cible>0, arrete=false, pose=false;   // rien à tenir à 0 ; `pose` : la cible a été tenue une fois
     // (16 déc., banc iphone-reprise R3 rouge en CI : 600 → 662) PENDANT QU'ON TIENT LA CIBLE, LE NAVIGATEUR NE « SUIT » PAS LE
     // CONTENU. Mesuré (390, CPU ×4) : Annonces rouverte, la cible 600 posée, puis la ligne « Affiché avec · Recherche » (52 px +
@@ -39940,6 +39951,7 @@ const mis=RF.fichierAbime(data.keys)?0:RF.poserFichier({ cles:Object.fromEntries
       {/* (14 déc., reprise-apres-rechargement) L'action qui tournait avant un rechargement, son état RELU, dans l'île. */}
       <RepriseActions/>
       {ordi ? <ChiffreConseilExtension/> : <ChiffreConseil cle="coque.iphone" valeur={estIphoneSafari() ? (estInstallee() ? 'installee' : 'a-installer') : 'autre'}/>}
+      <AvantDefilement ecran={cleDefilement(tab, platSub, tab.startsWith('plat_')||estTacheSite(tab)||tab==='compta')}/>
       <MemoireDefilement ecran={cleDefilement(tab, platSub, tab.startsWith('plat_')||estTacheSite(tab)||tab==='compta')}/>
       {/* Une seule navigation à la fois : latérale sur ordinateur, en bas sur
           téléphone. Jamais les deux — c'est la même liste d'écrans. */}

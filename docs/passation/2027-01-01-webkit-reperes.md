@@ -12,10 +12,20 @@ processeur ralenti), avec le même défaut et la même valeur que dans les journ
 
 Nouveau profil du banc `reperes-fixes` : `retour-lent` (Achats rouvert, ses feuilles retenues 2,2 s). Rouge sur le code d'avant, vert ici.
 
+## Position au retour : « vente-retour » 260 → 42
+Deux défauts, tous deux sur une machine lente :
+- **App** : la position de l'écran quitté n'était connue que par l'événement `scroll`. S'il n'est pas encore remis quand l'écran suivant arrive, elle
+  passait pour un « aller à » : pas de remise en haut. Un écran arrivant de 832 px (790 visibles) la ramène à 42. `AvantDefilement` (`src/App.jsx`)
+  lit la position juste avant que React remplace l'écran. Banc `defilement-navigation` **N8** : 266 avant, 0 après.
+- **Banc** : `parcours-iphone` partait dès que l'onglet était allumé, avant l'écran : il défilait l'écran d'avant, puis comparait deux écrans. Il
+  attend maintenant les vraies lignes de Ventes, et P10 compte ce temps. Seuil inchangé (40 px).
+
+La liste elle-même ne perd pas sa place quand on ouvre une vente puis revient : 260 → 260, processeur ×1 et ×6, base et morceaux retenus 1,5 à 5 s.
+Non prouvé sous WebKit : que le rouge de la CI suive exactement cette séquence (les valeurs concordent).
+
 ## Pas corrigé
-- **parcours-iphone P5, « arrière-plan » 300 → 354** : pas reproduit. Rouge dans 1 journal WebKit sur 4 ; stable sous Chromium, sur le parcours entier,
-  hauteurs des blocs relevées à chaque image. Un bloc de 54 px arrive au-dessus de la liste de Ventes, on ne sait pas lequel. Le banc le nomme
-  maintenant au prochain rouge (« arrivé : … · parti : … »).
+- **« arrière-plan » 300 → 354** : pas reproduit. Même départ trop tôt du banc, corrigé aussi ; si le rouge revient, le banc nomme le bloc de 54 px.
+- Défiler pendant la demi-seconde où l'image d'attente d'un écran est montrée : ce défilement est perdu, l'écran s'ouvre en haut.
 
 ## Vus, hors de la zone
 - `reperes-fixes` **plat_ebay · retour** : « Commandes » 61 → 54 (7 px) sous Chromium, identique avant cette branche.

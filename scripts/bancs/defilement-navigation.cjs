@@ -14,6 +14,8 @@
 //   N5 revenir sur un onglet par la barre garde SA position (le contrôle de l'autre sens) ;
 //   N6 sur chaque écran, l'onglet allumé de la barre est celui de l'écran montré ;
 //   N7 tout en bas d'un écran, le dernier élément passe AU-DESSUS de la barre (rien de coincé dessous).
+//   N8 (1er janv. 2027, CI WebKit « 260 → 42 ») appareil lent : l'écran d'avant défilé, son événement `scroll` pas encore remis quand l'écran
+//      suivant arrive (événement retenu ici, écran suivant d'au moins 832 px) ⇒ l'écran suivant s'ouvre quand même EN HAUT.
 // `BANC_MUTATION=garde-tout` : la position gardée est rendue à chaque arrivée (la règle d'avant) — doit rougir.
 'use strict';
 process.env.BANC_PORT = process.env.BANC_PORT || '10791';
@@ -81,6 +83,16 @@ const segment = async (pg, libelle) => {
     await attendre(pg, 5000);
     if (process.env.BANC_MUTATION === 'garde-tout') console.log('(mutation garde-tout : jouée par le build muté, BANC_DIST)');
 
+    // N8 avant tout : Ma journée n'a encore aucune position gardée.
+    await essaie('N8', async () => {
+      await barre(pg, 'compta'); await defiler(pg, 0); await attendre(pg, 3000);
+      const y = await pg.evaluate(() => { const st = document.createElement('style'); st.id = 'n8'; st.textContent = '.vrm-main > * { min-height: 832px }'; document.head.append(st);
+        window.__n8 = (e) => e.stopImmediatePropagation(); window.addEventListener('scroll', window.__n8, true); const m = document.querySelector('.vrm-main'); m.scrollTop = 260; return Math.round(m.scrollTop); });
+      await barre(pg, 'journee');
+      const e = await etat(pg); await pg.evaluate(() => { window.removeEventListener('scroll', window.__n8, true); document.getElementById('n8').remove(); });
+      dit(y > 200 && e.ecran === 'journee' && e.top === 0, `N8 appareil lent : l’écran suivant s’ouvre en haut (celui d’avant était à ${y})`, JSON.stringify(e));
+      await defiler(pg, 0); await attendre(pg, 600);
+    });
     // N5 d'abord : Ventes défilée, on part par la barre et on revient par la barre ⇒ sa position.
     await essaie('N5', async () => {
       // (24 nov., main-vert) La règle porte sur UN onglet de la barre qui défile : depuis la refonte, Ventes de ce jeu tient dans
