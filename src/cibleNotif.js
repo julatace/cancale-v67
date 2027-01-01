@@ -168,9 +168,10 @@ function selecteursAnciens(c) {
     case 'vcvente': return { essais: [`.vrm-sale-row[data-vc-vente="${q(c.vc)}"]`], ouvrir: '.vrm-ledger-sale-toggle', deplier: [] };
     case 'lbcvente': return { essais: [`[data-lbc-vente="${q(c.tx)}"]`], ouvrir: null, deplier: [] };
     case 'offres': return { essais: ['[data-offres-au-mini]'], ouvrir: '', deplier: [] };
-    // (31 déc., v19) `ouvrir` : le corps de la rangée d'aujourd'hui aussi. Rien dans la case montrée au bout de 4 s ⇒ « Toutes » (une vente
-    // partie, terminée ou annulée n'est pas dans « À expédier »).
-    case 'vente': return { essais: [`.vrm-sale-row[data-tx="${q(c.tx)}"]`], ouvrir: OUVRE_VENTE, deplier: ['[data-vq-toutes]:not([aria-checked="true"]):not([aria-pressed="true"])'], deplierApres: 4000 };
+    // (31 déc., v19) `ouvrir` : le corps de la rangée d'aujourd'hui aussi. `cases` : les cases de l'écran à montrer l'une après l'autre,
+    // une fois sa `liste` lue, si la cible n'est pas dans celle qui s'ouvre (une vente partie ou annulée n'est pas dans « À expédier »).
+    case 'vente': return { essais: [`.vrm-sale-row[data-tx="${q(c.tx)}"]`], ouvrir: OUVRE_VENTE, deplier: [],
+      cases: ['[data-vq-toutes]'], liste: '[data-vn-rang], [data-vn-route], [data-vt-rang], .vrm-main [data-tt-ligne]', ouverte: '[data-vn-detail]:not([data-vn-detail=""]), [data-toutes-fiche-vente]' };
     case 'colis': return {
       // (2 nov.) Colis → « À envoyer » : la carte détaillée porte l'identité.
       essais: [`[data-colis-ident="v:${q(c.tx)}"]`, `[data-bord-card][data-tx-colis="${q(c.tx)}"]`],
@@ -187,7 +188,9 @@ function selecteursAnciens(c) {
     // (5 nov.) « Prêts » / « En attente » : la liste « À envoyer » (`data-cible`
     // posé sur elle) — l'ancien intertitre `data-groupe` n'existe plus depuis le 2 nov.
     case 'colonne': return { essais: [`[data-cc-colonne="${q(c.colonne)}"]`, ...(c.colonne === 'prets' || c.colonne === 'attente' ? ['[data-vn-liste="envoyer"]'] : [])], ouvrir: null, deplier: [] };
-    case 'achat': return { essais: [`.vrm-buy-row[data-achat-tx="${q(c.tx)}"]`], ouvrir: null, deplier: [] };
+    // (31 déc., v19) Achats d'aujourd'hui : la carte à retirer (`retrait:tx`), la carte d'un colis en route ou livré (`data-av-tuile`), par SON n°.
+    case 'achat': return { essais: [`.vrm-buy-row[data-achat-tx="${q(c.tx)}"]`, `[data-cible~="retrait:tx:${q(c.tx)}"]`, `[data-av-rangee-tx="${q(c.tx)}"]`, `[data-av-tuile$=":${q(c.tx)}"]`, `[data-av-tuile="${q(c.tx)}"]`], ouvrir: null, deplier: [],
+      cases: ['[data-av-pastille="route"]', '[data-av-pastille="confirmer"]', '[data-av-pastille="termines"]'], liste: '[data-av-rangee], [data-av-tuile], [data-cc-carte]' };
     case 'urssaf': return { essais: ['[data-compta-urssaf]', '#compta-urssaf'], ouvrir: null, deplier: [] };
     case 'seuils': return { essais: ['[data-alertes-seuils]', '[data-dac7]'], ouvrir: null, deplier: [] };
     case 'bilanmois': return { essais: c.mois ? [`.vrm-bilan-mois[data-bilan-mois="${q(c.mois)}"]`] : ['.vrm-bilan-mois'], ouvrir: null, deplier: [] };

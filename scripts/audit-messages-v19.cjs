@@ -116,11 +116,11 @@ async function juger(remplace = {}) {
   // F · la rangée d'une vente, partout où Ventes la dessine
   const { cibleRangVente, selecteursCible } = M['cibleNotif.js'];
   dit(cibleRangVente({ site: 'vinted', cle: 'v:7001' }) === 'vente:7001 colis:7001' && cibleRangVente({ site: 'vinted', id: '7001' }) === 'vente:7001 colis:7001', 'F1 une rangée de vente porte SON n° de transaction (vente et colis)');
-  dit(cibleRangVente({ site: 'vinted', cle: 'v:mail_abc' }) === undefined && cibleRangVente({ site: 'ebay', id: '12' }) === undefined && cibleRangVente({ site: 'leboncoin', id: 'L1' }) === 'lbcvente:L1', 'F2 sans n° : aucun repère (jamais deviné) ; Leboncoin : le sien');
+  dit(cibleRangVente({ site: 'vinted', cle: 'v:mail_abc' }) === undefined && cibleRangVente({ site: 'vinted', id: 'mail_abc' }) === undefined && cibleRangVente({ site: 'ebay', id: '12' }) === undefined && cibleRangVente({ site: 'leboncoin', id: 'L1' }) === 'lbcvente:L1', 'F2 sans n° : aucun repère (jamais deviné) ; Leboncoin : le sien');
   const pose = { 'src/natif/ecrans/Ventes.jsx': 4, 'src/natif/ecrans/VentesBureau.jsx': 2, 'src/natif/ecrans/VentesTableau.jsx': 2, 'src/ecrans/VentesToutes.jsx': 1 };
   dit(Object.entries(pose).every(([f, n]) => ((remplace[f] || lire(f)).match(/'data-cible': cibleRangVente\(/g) || []).length === n), 'F3 posé sur chaque rangée : téléphone (à expédier, en route), ordinateur, « Toutes »');
   const v = selecteursCible({ type: 'vente', tx: '7001' }), p = selecteursCible({ type: 'colonne', colonne: 'prets' });
-  dit(v.deplierApres >= 3000 && v.deplier.some((x) => /data-vq-toutes/.test(x)) && /n-v3-ligne-corps/.test(v.ouvrir) && p.essais.includes('[data-vn-liste="envoyer"]'), 'F4 vente hors de la case montrée ⇒ « Toutes » ; le rappel du matin éclaire « À envoyer »');
+  dit(v.cases.some((x) => /data-vq-toutes/.test(x)) && selecteursCible({ type: 'achat', tx: '9' }).cases.length === 3 && /n-v3-ligne-corps/.test(v.ouvrir) && p.essais.includes('[data-vn-liste="envoyer"]'), 'F4 vente hors de la case montrée ⇒ « Toutes » ; le rappel du matin éclaire « À envoyer »');
   fs.rmSync(tmp, { recursive: true, force: true });
   return r;
 }
