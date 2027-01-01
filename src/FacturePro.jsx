@@ -1215,6 +1215,14 @@ export function listeVentesPro(d, commandesParTx, deps, maintenant = Date.now())
   return listeAEnvoyer({ ventesPro: d.ventesPro, factures: d.factures, avoirs: d.avoirs, commandesParTx, transactions: d.transactions || [], classer: deps.classifyOrderStatus || (() => 'pending'), adresseLisible: adresseVintedLisible, txsEnPlus: enPlus });
 }
 export { route as routeFacture, commandesDeCoque, Feuille as FeuilleFP, FeuilleFactureVente, useFactures, useEtatEnvoi, bloqueEnvoi };
+// (1er janv. 2027) Les ventes de la coque PAS ENCORE lues ne disent rien : sans elles, les ventes prêtes s'affichaient une à deux secondes sous
+// « À vérifier ». On attend (12 s au plus : une lecture perdue ne cache pas la liste pour toujours).
+function useVentesAttendues(deps) {
+  const coque = deps.useVentesCoque ? deps.useVentesCoque() : { ventes: undefined };
+  const [fini, setFini] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setFini(true), 12000); return () => clearTimeout(t); }, []);
+  return { ...coque, attend: !!deps.useVentesCoque && coque.ventes === undefined && !fini };
+}
 // (1er janv. 2027) `tel` : la page Factures du TÉLÉPHONE — le geste de série et les ventes prêtes (à annuler, à vérifier) seulement ; les
 // ventes en attente et le réglage par compte sont derrière la rangée « En attente » (`FacturesV4Hote`). La même liste, la même règle : avant,
 // le téléphone disait « À envoyer 1 » quand l'ordinateur disait 2 (une vente prête mais pas encore émise n'y était nulle part).
@@ -1222,7 +1230,7 @@ export function FacturesAEnvoyer({ deps, tel = false }) {
   const d = useFactures(deps);
   const cfg = useFicheFacturation(deps);
   const etat = useEtatEnvoi(deps);
-  const coque = deps.useVentesCoque ? deps.useVentesCoque() : { ventes: undefined };
+  const coque = useVentesAttendues(deps);
   const [ouverte, setOuverte] = React.useState(null);
   const [fiche, setFiche] = React.useState(null);
   const [lot, setLot] = React.useState(null);
@@ -1235,7 +1243,7 @@ export function FacturesAEnvoyer({ deps, tel = false }) {
   // — 3 s au plus : une lecture qui traîne ne cache jamais le reste de la page.
   const [patience, setPatience] = React.useState(false);
   React.useEffect(() => { const t = setTimeout(() => setPatience(true), 3000); return () => clearTimeout(t); }, []);
-  if (d === undefined || cfg === undefined) return patience || tel ? null : <div className="vrm-skeleton" data-fp-lecture="" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i} className="vrm-skeleton-fiche"><span className="vrm-skeleton-texte"><span className="n-os n-os-second" style={{ width: '40%' }}/><span className="n-os n-os-ligne" style={{ width: '64%' }}/></span></div>)}</div>;   // (1er janv. 2027) une page blanche ressemblait à une panne
+  if (d === undefined || cfg === undefined || (d && coque.attend)) return tel ? null : <div className="vrm-skeleton" data-fp-lecture={patience ? undefined : ''} aria-hidden="true">{[0, 1, 2].map((i) => <div key={i} className="vrm-skeleton-fiche"><span className="vrm-skeleton-texte"><span className="n-os n-os-second" style={{ width: '40%' }}/><span className="n-os n-os-ligne" style={{ width: '64%' }}/></span></div>)}</div>;   // (1er janv. 2027) une page blanche ressemblait à une panne
   if (d === null) return tel ? null : <p className="vrm-fp-muet">Tes ventes Pro n'ont pas pu être lues — réessaie dans un instant.</p>;
   // (11 déc., lot factures-pro-11dec) Le réglage par compte, à côté de chaque compte Pro, en tête de la page.
   const reglage = <ReglageEnvoiComptes cfg={cfg} d={d} adresses={adresses} manque={champsManquantsFacture(cfg)} ecrire={(uid, mode) => ecrireChampsFiche(deps, (frais) => ({ envoiComptes: avecModeCompte(frais, 'vinted', uid, mode) }))}/>;
@@ -1570,7 +1578,7 @@ export function FacturesV4Hote({ deps, F, montant }) {
   const ouvrir = (id) => (String(id).startsWith('fx:') ? (F && F.ouvrirFx ? F.ouvrirFx() : null) : ouvrirPro(id));
   // (1er janv. 2027) Les ventes Pro PRÊTES (acheteur prouvé), émises ou non : la liste de l'ordinateur (`FacturesAEnvoyer`), ici aussi.
   const d = useFactures(deps);
-  const coque = deps.useVentesCoque ? deps.useVentesCoque() : { ventes: undefined };
+  const coque = useVentesAttendues(deps);
   const commandesParTx = React.useMemo(() => commandesDeCoque(coque.ventes), [coque.ventes]);
   const liste = React.useMemo(() => listeVentesPro(d, commandesParTx, deps), [d, commandesParTx, deps]);
   const [tout, setTout] = React.useState(false);
@@ -1580,7 +1588,7 @@ export function FacturesV4Hote({ deps, F, montant }) {
   const lignesV = Array.isArray(lignes) ? lignes.map((l) => (l.rang === 'a-envoyer' && dites.has(String(l.id)) ? { ...l, dite: true } : l)) : lignes;
   const autres = [...(attente ? [{ cle: 'attente', icone: 'doc', titre: tr('fa.grp.attente'), valeur: attente, onClick: () => setTout(true) }] : []), ...((F && F.autres) || [])];
   return <>
-    <FacturesV4 F={{ ...F, lignes: lignesV, ouvrir, autres, nPretes: ici.length, pretes: <FacturesAEnvoyer deps={deps} tel/> }} montant={montant}/>
+    <FacturesV4 F={{ ...F, lignes: coque.attend ? undefined : lignesV, ouvrir, autres, nPretes: ici.length, pretes: <FacturesAEnvoyer deps={deps} tel/> }} montant={montant}/>
     {tout ? <Feuille titre={tr('fa.titreAcheteurs')} fermer={() => setTout(false)} deps={deps} large data={{ 'data-fac-v4-attente-feuille': '' }}><FacturesAEnvoyer deps={deps}/></Feuille> : null}
   </>;
 }

@@ -36,7 +36,7 @@ const { metaVersData } = require('./_meta.cjs');
 const { ouvrirAvanceCompta } = require('./_compta.cjs');
 const NM=fs.realpathSync(path.join(__dirname,'..','..','node_modules'));
 
-const DIST=path.join(__dirname,'..','..','dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT=Number(process.env.BANC_PORT)||4498;
 const maintenant=new Date();
 // (30 nov., bancs-minuit-morceau) « Il y a 1 h » le 1er avant 01:00 tombait le mois d'AVANT : jamais avant minuit du 1er.

@@ -228,7 +228,7 @@ button.vrm-fp-rangee:active { background: var(--w-remplir, rgba(120,120,128,.12)
 .vrm-fa-filtres::-webkit-scrollbar { display: none; }
 .vrm-fa-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px;
   font: inherit; font-size: 15px; font-weight: 600; background: var(--n-gris-fond); color: var(--n-encre-2); cursor: pointer; }
-.vrm-fa-chip[aria-pressed="true"] { background: var(--n-encre); color: var(--n-fond); }
+.vrm-fa-chip[aria-pressed="true"] { background: var(--n-accent); color: var(--n-sur-accent); }
 .vrm-fa-chip-n { font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; }
 @media (pointer: coarse) { .vrm-fa-chip { min-height: 44px; } }
 /* (29 nov., lot factures-acheteur-2) La langue du texte proposé : 5 choix en rangée qui se replie (44 px au doigt). */
@@ -375,7 +375,7 @@ html body .vrm-fp-apercu .vrm-fp-a-table tr:last-child td { border-bottom: 1px s
 
 /* ── (1er janv. 2027, argent) « À envoyer » relu sur le vrai écran d'un vendeur Pro : rangées décalées de 2 px et trop hautes, montants gris,
    ronds noirs, « Pourquoi ? » seul sur sa ligne et en retrait, aplat gris lourd sur l'alerte de TVA. ── */
-@layer vrm-natif {
+@layer vrm-ordi {
   :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) :is(.vrm-fp-a-envoyer, .vrm-fa-tel) .vrm-fa-liste { margin: 8px 0 0 !important; border: 0 !important; }
   :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-liste > .vrm-fa-ligne { margin: 0 !important; padding: 0 !important; border: 0 !important; }
   :root:root:root body :is(.vrm-main, .vrm-fp-feuille-corps):not(#ro) .vrm-fa-liste > .vrm-fa-ligne + .vrm-fa-ligne { border-top: 1px solid var(--n-trait, var(--vrm-line)) !important; }

@@ -31,7 +31,7 @@ const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'p
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
 const CF = require('./_cellule-facture.cjs');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || process.env.PORT || 11651);
 const SHOTS = process.env.SHOTS || '';
 const SEUL = process.env.SEUL || '';
