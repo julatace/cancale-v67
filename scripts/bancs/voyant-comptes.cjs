@@ -178,6 +178,7 @@ else (async () => {
       const phrases = v.texte.split('\n').map((x) => x.trim()).filter((x) => x.length > 24), rep = phrases.filter((x, i) => phrases.indexOf(x) !== i);
       dit(!rep.length, 'F8 aucune phrase longue répétée', JSON.stringify([...new Set(rep)].slice(0, 3)));
       dit(v.large <= 0, 'rien ne déborde', v.large);
+      dit(await pg.evaluate(() => [...document.querySelectorAll('.is-tuiles [data-voyant-tuile]')].every((x) => { const t = [...x.childNodes].find((n) => n.nodeType === 3), r = document.createRange(); r.selectNodeContents(t); return r.getClientRects().length === 1; })), 'F13 aucun geste coupé en deux lignes');
       // F5 · le détail : boutique_lina, chaque nombre et chaque date d'avant (37 lignes lues dont 1 en ligne, 115 ventes, 300 conversations…).
       await pg.evaluate(() => { const x = document.querySelector('[data-voyant-ligne="vinted:51000002"]'); const b = x && (x.matches('button,[role="button"]') ? x : x.querySelector('button,[role="button"]')); if (b) b.click(); });
       await attendre(500);
