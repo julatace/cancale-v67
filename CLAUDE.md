@@ -463,9 +463,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er janv. · Panneau de l'extension vérifié bouton par bouton** (branche `claude/v20-extension`, version pas montée) · `2027-01-01-extension.md`
-- **31 déc. nuit · 5.823.3** : série de republication coupée ⇒ reprend seule, au même article et à la même étape ; VRM recharge SON onglet de travail (jamais le sien, aucun onglet Vinted ouvert à froid) ; « Tout arrêter » tient (`2026-12-31-republication-tient.md`) ; chiffres vérifiés un par un (`2026-12-31-verite.md`).
-- **31 déc. 20 h 11 · 5.823.2 EN LIGNE (PR #2439)** ; une copie d'écran est celle d'UN site (`src/copieSite.js`) ; ses demandes du soir et leur état : `2026-12-31-demandes-soir.md`.
+- **1er janv. · Panneau vérifié** · `2027-01-01-extension.md`
+- **31 déc. nuit · 5.823.3** : série de republication coupée ⇒ reprend seule, au même article et à la même étape ; VRM recharge SON onglet de travail (jamais le sien, aucun onglet Vinted ouvert à froid) ; « Tout arrêter » tient (`2026-12-31-republication-tient.md`) ; ⚠️ une étiquette n'imprime JAMAIS un N° pas sûr (ni sans attendre les N°) : elle attend puis demande (`src/impression/lecturesTampon.js`, `audit-tampon-attend`) ; seuils et dates 2027.
+- **31 déc. 20 h · 5.823.2 EN LIGNE (PR #2439)** ; une copie d'écran est celle d'UN site (`src/copieSite.js`) ; ses demandes du soir et leur état : `2026-12-31-demandes-soir.md`.
 - **31 déc. · Montée en douceur des comptes neufs RETIRÉE (Julien : « même pour les nouveaux »)** : SA cadence (50/h) dès le 1er jour (`MONTEE_RETIREE`) ; restent réserve 5, prudence 20/h, captcha, 403/429 ; « démarrer doucement » éteint par défaut · audits `plafond-dit`, `discretion`, `robot-limites` ; détail : `historique-divers.md`, fin.
 - **31 déc. · Dossier de passation générale (29-31 déc.)** : chacune des 176 demandes avec son état, chantier par chantier, décisions, reste à faire, 53 captures inventées · `docs/passation/2026-12-31-passation-generale.md` · geste : les décisions de sa §4.
 - **31 déc. · Le panneau ne montre QUE le compte Vinted de l'onglet (Julien : « il n'y ait vraiment que les gens du compte Vinted connecté. Pas les autres. »)** : remplace §3 « Messages, comptes » pour l'EXTENSION seule (l'app garde tous les comptes) ; filtré AVANT de lire (`<un-compte-regle>`) ; N° toujours globaux (pool, `prochainLibre`, doublons) ; à confirmer : tuile « Tous tes comptes » de Gestion, compta, Mes comptes · `audit-un-compte` · geste : aucun.
@@ -490,7 +490,6 @@ vérifier par `curl https://vrm.center/api/sante`.
 - Installer l’extension **5.823.3** (31 déc. ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 - Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont
   vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
-
 
 ---
 

@@ -68,6 +68,10 @@ sous-feuilles que le banc ne retrouve pas par son chemin (ouverts et vus à la m
 - `extension-gestes` (republication, file, messages) : 107 verts, lancé seul. Lancé à côté d'autres bancs, il a rougi une fois : la machine chargée
   déclenchait l'attente de discrétion après l'ouverture de Vinted.
 - `favoris-envoi-direct`, `panneau-persistant`, `panneau-telephone` : mêmes rouges qu'avant.
+- **Fusion de `claude/v19-livraison-3`** (suite arrivée pendant ce travail) : imports des deux côtés réunis, réception des e-mails avec sa règle
+  unique ET l'heure `emailAt`, règles de gestion refabriquées par leur script. Les zips du dépôt viennent de cette branche : **ils ne contiennent
+  pas le panneau d'ici**.
+- Hors zone, déjà cassés dans `v19-reunion` : `audit-masquees-numeros` et `audit-recherche-numero` (un import `i18n` que leur copie ne trouve pas).
 
 ## Reste à faire ou à décider
 - **À décider par Julien** : la tuile « Tous tes comptes » de Statistiques et l'autre compte listé dans Mon compte (l'extension ne doit

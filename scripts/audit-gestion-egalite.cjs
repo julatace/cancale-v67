@@ -13,8 +13,9 @@ const fs = require('fs'), path = require('path');
 const { fabriquer, reglesApp, SORTIE, RACINE } = require('./gestion-extension.cjs');
 const esbuild = require('esbuild');
 const NOW = Date.parse('2026-12-26T18:00:00+01:00'), J = 86400000;
-// (1er janv. 2027) l'app juge ses mois à l'horloge du jour : la base inventée s'arrête au 26 déc., les DEUX côtés vivent à cette date.
-{ const D = Date, ecart = NOW - D.now(); global.Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + ecart])); } static now() { return D.now() + ecart; } }; }
+// (1er janv.) Le jeu et les réponses comptées à la main sont ceux du 26 décembre 2026 : l'horloge du banc aussi. « L'année » lue sur la vraie
+// horloge devenait 2027 au nouvel an, et l'audit comparait deux années.
+{ const V = Date; globalThis.Date = class extends V { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } }; }
 let ko = 0; const dit = (ok, t, d) => { if (!ok) ko++; console.log(`  ${ok ? '✅' : '❌'} ${t}${ok || d === undefined ? '' : ' — ' + JSON.stringify(d).slice(0, 300)}`); };
 const app = async () => {
   const R = reglesApp(['ventesFaites', 'ventesDeclarables', 'caDeclarableParMois', 'caLigne', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'beneficeVide', 'montantCommandeLu', 'classifyOrderStatus', 'beneficeDe', 'beneficeDuMoisPub', 'montantPeriodeUrssaf', 'nextUrssafDeadline', 'aPayerUrssaf', 'tauxUrssaf', 'ymDeTs', 'moisPeriodeUrssaf', 'moisDeclare']);
