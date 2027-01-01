@@ -164,6 +164,7 @@ import { useLiaison, texteLiaison } from '../LiaisonEntree.jsx';
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov., refonte visible) « À faire · N › »
 import { BarreOutils, Filtres } from '../ui/index.js';
 import { retourModif, DELAI_ANNULER_MS } from '../ebay/annulerModif.js';   // (23 déc., lot ebay-bases) « Annuler » 10 s après un prix / stock changé   // (14 nov., passe 2) « Gel-1130 » ne se coupe pas au trait d'union
+import '../ebay-interface.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 const FactureEbayParesseuse = lazySur(() => import('../FactureAutres.jsx').then((m) => ({ default: m.FactureAutreVente })));
 const FactureEbayVente = (props) => <React.Suspense fallback={null}><FactureEbayParesseuse {...props}/></React.Suspense>;
 // (9 déc., ebay-photos-sante) La santé d'une annonce : chargée à l'ouverture d'une fiche, pas avec l'écran.

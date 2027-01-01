@@ -13,6 +13,7 @@ import { DAC7, OU_TROUVER, PLATEFORMES } from './dac7Comptes.js';
 import { montant } from './format.js';
 import { tr, localeCourante } from './i18n/index.js';   // (12 déc., argent-ecrans) tous les textes par tr()
 import { Pourquoi } from './natif/Actions.jsx';
+import './design/dac7.css';   // (1er janv. 2027) sa feuille, avec lui : elle n'est plus dans celle de l'app
 
 // (6 nov., finition) l'écriture unique des euros (montant) : « 665 € », jamais « 665,00 € ».
 const eur = (c) => (c == null ? '—' : montant(c, { enCentimes: true }));

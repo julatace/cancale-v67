@@ -68,10 +68,12 @@ const sonde = (pg) => pg.evaluate(() => {
   if (!p) return null;
   const etapes = Object.fromEntries([...p.querySelectorAll('[data-pp-etape]')].map((r) => [r.getAttribute('data-pp-etape'), r.getAttribute('data-pp-etat')]));
   const pleins = [...p.querySelectorAll('[data-n-variante="plein"], .sb-btn-plein')].filter((b) => b.getBoundingClientRect().height > 0).length;
-  return { n: p.getAttribute('data-premiers-pas'), fini: p.getAttribute('data-pp-fini'), etapes, courante: (document.querySelector('[data-pp-courante]') || {}).getAttribute ? document.querySelector('[data-pp-courante]').getAttribute('data-pp-courante') : null, pleins,
+  return { n: p.getAttribute('data-premiers-pas'), fini: p.getAttribute('data-pp-fini'), posee: p.getAttribute('data-pp-posee') === '1', etapes, courante: (document.querySelector('[data-pp-courante]') || {}).getAttribute ? document.querySelector('[data-pp-courante]').getAttribute('data-pp-courante') : null, pleins,
     texte: (p.innerText || '').slice(0, 1200) };
 });
-const attendreLu = (pg) => H.attendre(pg, async () => { const s = await sonde(pg); return !!s && !Object.values(s.etapes).includes('lecture'); }, 15000);
+const attendreLu = (pg) => H.attendre(pg, async () => { const s = await sonde(pg); return !!s && s.posee && !Object.values(s.etapes).includes('lecture'); }, 15000);
+// (31 déc., constat 22) Les étapes déjà faites tiennent sur « N faites » : un toucher les montre. Les coches se jugent LÀ, après la mesure des décalages.
+const montrerFaites = async (pg) => { const b = pg.locator('[data-pp-voir-faites="0"]'); if (await b.count()) { await b.first().click(); await pg.waitForSelector('[data-pp-voir-faites="1"]', { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(300); } };
 // LES DÉCALAGES (layout-shift) : notés dès le chargement ; l'heure où la page ou la carte apparaît d'abord.
 // MUTATIONS (preuve que les mesures S savent échouer) : `BANC_MUTATION=hauteur` rend au bloc de l'étape en cours une hauteur
 // selon son contenu (S7 doit rougir) ; `BANC_MUTATION=colle` fixe le bouton du geste à l'écran (S3 doit rougir) ;
@@ -80,7 +82,7 @@ const MUTATION = process.env.BANC_MUTATION || '';
 const CSS_MUTATION = { hauteur: '.pp-courante,.pp-bulle,.pp-conseil{height:auto!important}.pp-courante{grid-template-rows:auto auto!important}.pp-geste-place{height:0!important}',
   colle: '.pp-courante .n-actions{position:fixed!important;left:60px!important;bottom:110px!important;z-index:50!important}',
   grise: '[data-pp-autres] [data-pp-etape="achats"] .n-rangee-corps{opacity:.45!important}',
-  ecart: ':root:root body .vrm-main .n-v4-journee > .n-v4-pp{margin-top:100px!important}' }[MUTATION] || '';
+  ecart: ':root:root:root:root body .vrm-main.vrm-main .n-v4-journee > .n-v4-pp{margin-top:100px!important}@media(min-width:1024px){:root:root body .vrm-main .n-v4-journee > .n-v4-pp{translate:0 60px!important}}' }[MUTATION] || '';
 const instrumenter = (pg) => pg.addInitScript((css) => {
   if (css) { const pose = () => { const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pose); else pose(); }
   window.__pp = { shifts: [], vuPage: null, vuCarte: null, hCarte: [] };
@@ -116,7 +118,7 @@ const clsCarte = (pg) => pg.evaluate(() => { const P = window.__pp; if (!P || P.
 const cibles = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll(sel)].flatMap((r) => [...r.querySelectorAll('button, a[href], [role="button"], summary, input')])
   .filter((b) => { const z = b.getBoundingClientRect(); return z.width > 0 && z.height > 0 && getComputedStyle(b).visibility !== 'hidden'; })
   .map((b) => { const z = b.getBoundingClientRect(); return { q: (b.getAttribute('aria-label') || b.textContent || b.tagName).trim().slice(0, 40), w: Math.round(z.width), h: Math.round(z.height) }; })
-  .filter((x) => x.w < 44 || x.h < 44), sel);
+  .filter((x) => { const min = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)').matches ? 36 : 44; return x.w < min || x.h < min; }), sel);   // 44 px au doigt ; à la souris 36 px, la cible du design (comme le banc carte-stats)
 // AUCUN BOUTON NE BOUGE : pendant le geste, à chaque image, l'écart de chaque touchable au coin de la page est comparé à celui
 // d'avant ; la page ne glisse jamais de côté (ni scrollX, ni son bord gauche).
 const immobiles = async (pg, W) => {
@@ -169,7 +171,7 @@ async function partieR(nav, W, th) {
   const cl = await clsPage(o.pg);
   dit(!!cl && cl.cls === 0, `${T} S1 CLS 0 de la page, de son montage à la fin des lectures`, cl);
   const pt = await cibles(o.pg, '[data-premiers-pas]');
-  dit(!pt.length, `${T} S2 chaque touchable de la page ≥ 44 px`, pt);
+  dit(!pt.length, `${T} S2 chaque touchable de la page ≥ 44 px au doigt (36 à la souris)`, pt);
   const im = await immobiles(o.pg, W);
   dit(im.n > 0 && im.images > 5 && im.max <= 0.5 && im.cote <= 0.5, `${T} S3 aucun bouton ne bouge pendant le swipe / le défilement (${im.n} boutons, ${im.images} images)`, im);
   dit(!!s, `${T} R0 la page « Premiers pas » est montée`, s);
@@ -221,10 +223,16 @@ async function partieD(nav, W, th) {
   await o.pg.waitForSelector('[data-premiers-pas]', { timeout: 20000 }).catch(() => {});
   const courante0 = await o.pg.evaluate(() => { const c = document.querySelector('[data-pp-courante]'); return c ? c.getAttribute('data-pp-courante') : null; });
   await attendreLu(o.pg);
-  await H.attendre(o.pg, async () => { const s = await sonde(o.pg); return !!s && s.etapes.extension === 'fait'; }, 8000);
-  await o.pg.waitForTimeout(800);
-  const s = await sonde(o.pg);
+  await o.pg.waitForTimeout(2500);   // le pont répond, les lectures finissent : ce qui bouge pendant ce temps est compté
   const cl = await clsPage(o.pg);
+  const rang = await o.pg.evaluate(() => { const f = document.querySelector('[data-pp-faites]'); return f ? { n: Number(f.getAttribute('data-pp-faites')), ouvert: f.querySelectorAll('[data-pp-etape]').length, dehors: [...document.querySelectorAll('[data-pp-liste] [data-pp-etape][data-pp-etat="fait"]')].length } : null; });
+  // La feuille « compte_essai est relié à VRM » (de l'app) couvre la page : il la ferme, puis il touche.
+  await o.pg.getByRole('button', { name: /^Fermer$/ }).first().click({ timeout: 3000 }).catch(() => {});
+  await o.pg.waitForTimeout(600);
+  await montrerFaites(o.pg);
+  const s = await sonde(o.pg);
+  const dedans = await o.pg.evaluate(() => document.querySelectorAll('[data-pp-faites] [data-pp-etape][data-pp-etat="fait"]').length);
+  dit(!!rang && rang.n > 0 && rang.ouvert === 0 && dedans === rang.n && rang.n + rang.dehors === cochees(s).length, `${T} D0 « ${rang && rang.n} faites » sur une rangée fermée ; un toucher montre exactement celles-là`, { rang, dedans, coches: cochees(s) });
   dit(!!cl && cl.cls === 0, `${T} S4 CLS 0 pendant que les étapes arrivent et partent (étape en cours ${courante0 || '—'} → ${s && s.courante})`, cl);
   dit(!!s && s.etapes.vinted === 'fait', `${T} D1 un compte Vinted relié ET lu ⇒ « Un onglet vinted.fr » coché`, s && s.etapes);
   dit(!!s && s.etapes.abonnement === 'fait', `${T} D2 l'essai lu du serveur ⇒ coché`, s && s.etapes);
@@ -352,7 +360,7 @@ async function partieC(nav, W, th) {
   const cc = await clsCarte(o.pg);
   dit(!!cc && cc.hauteurs.length === 1 && cc.cls === 0, `${T} S5 la carte tient UNE hauteur (de sa place à son contenu), aucun décalage sous elle`, cc);
   const ct = await cibles(o.pg, '[data-pp-carte]');
-  dit(!ct.length, `${T} S6 chaque touchable de la carte ≥ 44 px`, ct);
+  dit(!ct.length, `${T} S6 chaque touchable de la carte ≥ 44 px au doigt (36 à la souris)`, ct);
   // (16 déc., revue de #2117) Le titre et le « × » DANS la carte ; l'écart au bloc d'avant = l'écart entre les blocs d'avant.
   const g = await o.pg.evaluate(() => {
     const x = document.querySelector('[data-pp-carte]'); if (!x) return null;
@@ -362,10 +370,12 @@ async function partieC(nav, W, th) {
     const hote = x.closest('.n-v4-pp') || x;
     const blocs = [];
     const fondOpaque = (e) => { const c = getComputedStyle(e).backgroundColor; return c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c); };
+    // (26 déc., refonte ordinateur) Un bloc peut être un CADRE (trait tout autour, sans fond) : c'est un bloc de la page comme un autre.
+    const cadre = (e) => { const s = getComputedStyle(e); return ['Top', 'Right', 'Bottom', 'Left'].every((c) => parseFloat(s['border' + c + 'Width']) >= 1 && s['border' + c + 'Style'] !== 'none'); };
     for (const e of document.querySelectorAll('.n-v4-journee *')) {
       if (hote.contains(e) || e.contains(hote)) continue;
       const z = e.getBoundingClientRect();
-      if (z.height < 40 || z.width < S.width * 0.6 || !fondOpaque(e) || z.bottom > S.top) continue;
+      if (z.height < 40 || z.width < S.width * 0.6 || !(fondOpaque(e) || cadre(e)) || z.bottom > S.top) continue;
       if (blocs.some((b) => b.e.contains(e))) continue;
       blocs.push({ e, top: z.top, bottom: z.bottom });
     }
@@ -378,6 +388,14 @@ async function partieC(nav, W, th) {
     const n = blocs.length, d1 = n ? S.top - blocs[n - 1].bottom : null;
     let d0 = null;
     for (let i = n - 1; i > 0 && d0 == null; i--) if (!titreEntre(blocs[i - 1].bottom, blocs[i].top)) d0 = blocs[i].top - blocs[i - 1].bottom;
+    // (26 déc., refonte ordinateur) À l'ordinateur la page est une GRILLE de blocs directs : l'écart de la page = celui qui revient le plus
+    // entre deux blocs qui se suivent, la carte et le grand titre à part (sous le titre : 24, ce n'est pas un écart entre deux blocs).
+    if (innerWidth >= 1024) {
+      const B = [...document.querySelectorAll('.n-v4-journee > *')].filter((e) => !hote.contains(e) && !e.contains(hote) && !e.matches('.n-tb-tete')).map((e) => e.getBoundingClientRect()).filter((z) => z.height > 1).sort((a, b) => a.top - b.top);
+      const ec = []; for (let i = 1; i < B.length; i++) { const d = Math.round(B[i].top - Math.max(...B.slice(0, i).map((z) => z.bottom))); if (d > 0) ec.push(d); }
+      const fois = (v) => ec.filter((x) => x === v).length, sûr = [...new Set(ec)].sort((a, b) => fois(b) - fois(a))[0];
+      d0 = sûr != null && fois(sûr) >= 2 ? sûr : null;   // un seul écart mesuré n'est pas « celui de la page »
+    }
     return { titreDans: dans(x.querySelector('.pp-carte-titre')), croixDans: dans(x.querySelector('[data-pp-masquer]')), ecart: d1 == null ? null : Math.round(d1), ecartAvant: d0 == null ? null : Math.round(d0) };
   });
   dit(!!g && g.titreDans && g.croixDans, `${T} S8 le titre « Premiers pas · n sur N » et son « × » sont DANS la carte`, g);

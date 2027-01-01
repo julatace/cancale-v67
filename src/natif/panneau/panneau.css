@@ -59,7 +59,10 @@
   .vrm-main .ebf .n-groupe > .n-groupe-carte.n-groupe-carte { background: transparent !important; border: 0 !important; border-radius: 0 !important; }
   .vrm-main .vrm-barre-haut-ronds { display: flex !important; align-items: center !important; gap: 4px !important; }
   .vrm-main :is(.vrm-barre-haut, .n-tb-droite) [data-tete-chercher] { display: none !important; }   /* « Chercher » est en tête de la colonne, dépliée ou réduite */
-  .px-maj { display: flex; align-items: center; gap: 10px; margin-right: 4px; }
+  .px-maj { display: flex; align-items: center; gap: 10px; margin-right: 4px; pointer-events: none !important; }   /* (1er janv. 2027) sa place vide ne prend pas le clic : elle couvrait « Publier un article » (eBay, ordinateur) ; seul son rond se touche */
+  .px-maj .px-rond { pointer-events: auto !important; }
+  .vrm-barre-haut-ronds { pointer-events: none !important; }
+  .vrm-barre-haut-ronds > :not(.px-maj) { pointer-events: auto !important; }
   .vrm-main[data-px-maj-tableau] .px-maj { visibility: hidden; }   /* un tableau dit SON heure, à la même place : une seule phrase */
   .vrm-main .n-tt-maj-bloc { position: fixed !important; top: 0 !important; right: 68px !important; z-index: 10 !important; height: 60px !important; width: auto !important; background: transparent !important; }
   :is(.px-maj .px-maj-t, .vrm-main .n-tt-maj-bloc .n-tt-maj), .vrm-main .n-tb-lu { font: var(--px-maj-t) !important; color: var(--ro-t2) !important; white-space: nowrap !important; }

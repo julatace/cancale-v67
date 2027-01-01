@@ -17,7 +17,8 @@
 //         ceux d'en dessous, il est donc pris ;
 //    R2 · la case pleine (pastille / segment choisi) ne change pas sans geste.
 //  Profils : `neuf` (appareil vide) et `retour` (l'app a déjà tourné : Ventes puis cet onglet, puis on la rouvre : la COPIE
-//  d'écran est montrée d'abord). Base de démonstration INVENTÉE (`_base-demo-v4`), réponses retenues BANC_LENT ms (150 ;
+//  d'écran est montrée d'abord) ; `retour-lent` (1er janv. 2027, Achats seul) : la même réouverture, les feuilles de style de l'écran mettent 2,2 s à
+//  arriver — la copie ne se peint jamais sans sa mise en page (WebKit en CI : « Saint Malo · Casier Gare » et « Trajet » recomposés). Base de démonstration INVENTÉE (`_base-demo-v4`), réponses retenues BANC_LENT ms (150 ;
 //  600 pour « données tardives »). Garde réseau : rien ne sort.
 //
 //    node scripts/bancs/reperes-fixes.cjs   (BANC_DIST=<dist> · ONGLETS=journee,… · PROFILS=neuf,retour · CPU=4 ·
@@ -38,7 +39,7 @@ const B = require('./_base-messages-stock.cjs');
 const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const ONGLETS = String(process.env.ONGLETS || 'journee,journee:retraits,annonces,ventes,achats,compta,messages,garage,plat_ebay').split(',').filter(Boolean);
-const PROFILS = String(process.env.PROFILS || 'neuf,retour').split(',').filter(Boolean);
+const PROFILS = String(process.env.PROFILS || 'neuf,retour,retour-lent').split(',').filter(Boolean);
 const CPU = Number(process.env.CPU || 4);
 const DUREE = Number(process.env.BANC_DUREE || 12000);
 const NAV = process.env.NAVIGATEUR === 'webkit' ? 'webkit' : 'chromium';
@@ -108,6 +109,10 @@ function sonde(duree) {
 }
 
 (async () => {
+  // Les feuilles retenues (`retour-lent`) : au serveur du banc, pour que le service worker n'y échappe pas.
+  const serveurs = P.srv.listeners('request'); let retenir = 0, retenues = 0;
+  P.srv.removeAllListeners('request');
+  P.srv.on('request', (q, r) => { const aller = () => serveurs.forEach((f) => f.call(P.srv, q, r)); if (retenir && /\/assets\/Achats[^?]*\.css/.test(q.url)) { retenues++; setTimeout(aller, retenir); } else aller(); });
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = NAV === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage'] });
   const URL = (t) => `${process.env.BANC_URL || `http://localhost:${P.PORT}`}/?tab=${t}`;
@@ -116,7 +121,7 @@ function sonde(duree) {
   if (CAPTURES) fs.mkdirSync(CAPTURES, { recursive: true });
   try {
     for (const profil of PROFILS) for (const cas of ONGLETS) {
-      const [onglet, variante] = cas.split(':');
+      const [onglet, variante] = cas.split(':'); if (profil === 'retour-lent' && onglet !== 'achats') continue;
       const base = fabriquerDemo();
       // (1er janv.) La base GARDE ce que l’app y écrit, comme la vraie : sinon les numéros donnés ici se relisaient absents, et le bloc
       // « Recharge pour revoir les bons numéros » couvrait l’écran au bout de 5 s — une panne fabriquée par le jeu.
@@ -131,12 +136,14 @@ function sonde(duree) {
       try {
         const s = NAV === 'chromium' ? await o.ctx.newCDPSession(o.pg) : null;
         if (s) await s.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 0 } }).catch(() => {});
-        if (profil === 'retour') {
+        if (profil !== 'neuf') {
           await o.pg.goto(URL('ventes'), { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(6000);
           if (onglet !== 'ventes') { await o.pg.goto(URL(onglet), { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(6000); }
         }
         await o.pg.addInitScript(sonde, DUREE);
         if (s) await s.send('Emulation.setCPUThrottlingRate', { rate: CPU });
+        retenir = profil === 'retour-lent' ? 2200 : 0; retenues = 0;
+        if (retenir) { await o.pg.evaluate(async () => { for (const c of await caches.keys()) await caches.delete(c); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); }).catch(() => {}); if (s) await s.send('Network.clearBrowserCache').catch(() => {}); }
         const tNav = Date.now();
         await o.pg.goto(URL(onglet), { waitUntil: 'commit' });
         if (CAPTURES) for (const ms of INSTANTS) { const reste = ms - (Date.now() - tNav); if (reste > 0) await o.pg.waitForTimeout(reste); await o.pg.screenshot({ path: path.join(CAPTURES, `${cas.replace(':', '-')}-${profil}-${String(ms).padStart(4, '0')}.png`) }).catch(() => {}); }
@@ -153,7 +160,7 @@ function sonde(duree) {
           const r = e.getBoundingClientRect(); const dedans = p.y >= r.top - 2 && p.y + p.h <= r.bottom + 2 && p.x >= r.left - 2 && Math.abs(p.x - r.left) <= 2 && p.x + p.w <= r.right + 2;
           if (!dedans) out.push(`${k} os ${p.x},${p.y} ${p.w}×${p.h} ∉ vrai ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`); } return { n, ecarts: out }; }, [VRAI, onglet]).catch(() => ({ n: 0, ecarts: [] }));
         const m = await o.pg.evaluate(() => window.__rf);
-        juges++;
+        juges++; if (retenir) dire(retenues > 0, `${cas} · ${profil} · les feuilles de l'écran ont bien été retenues (${retenues})`); retenir = 0;
         const T = `${cas} · ${profil} · ${NAV}`;
         console.log(`   ⏱  ${T} : premier repère ${m.premier ?? '—'} ms · ${Object.keys(m.vus).length} repères · ${m.images} images`);
         if (m.premier == null) { dire(false, `${T} · aucun repère peint en ${DUREE} ms (écran pas chargé ?)`); continue; }
