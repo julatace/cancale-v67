@@ -29,6 +29,9 @@
 /* (16 nov.) Un bouton d'impression OCCUPÉ garde sa taille : texte et icône s'effacent sur place, une roue tourne dedans. */
 [data-occupe]{position:relative;color:transparent !important;}
 [data-occupe] svg,[data-occupe] img{visibility:hidden;}
+/* (1er janv. 2027) Le mot aussi, par son bloc : l'encre imposée d'un bouton plein (couleur-active.css) passait devant `transparent`, et la
+   roue tournait SUR « Imprimer le bordereau ». `opacity` : le nom du bouton reste lu à voix haute, sa largeur ne bouge pas. */
+[data-occupe]>*{opacity:0 !important;}
 [data-occupe]::after{content:'';position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;box-sizing:border-box;border-radius:50%;border:2px solid var(--vrm-roue-c,#fff);border-right-color:transparent;animation:vrm-roue .8s linear infinite;}
 @keyframes vrm-roue{to{transform:rotate(360deg);}}
 @media (prefers-reduced-motion: reduce){[data-occupe]::after{animation:none;opacity:.6;}}

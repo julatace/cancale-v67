@@ -91,9 +91,13 @@ const photoSvg = (k) => `<svg xmlns="http://www.w3.org/2000/svg" width="400" hei
 // eBay : deux annonces (SKU VRM-80 et VRM-81), 3 questions + un message de transaction. Les ItemID ont la FORME d'eBay
 // (12 chiffres) : la règle « question » de l'app (FilsTous `FilEbay`) l'exige, comme la route `repondre`.
 const ITEM_A = '226000002001', ITEM_B = '226000002002';
+// (1er janv., f5173fcf52) Un N° lu dans un SKU se prouve à la DATE DE PUBLICATION de son annonce (`depuis`, rendue par eBay) : sans elle,
+// aucun N°. Les fiches sont numérotées le 20 oct., les annonces publiées après. ITEM_C n'a pas de date : son échange n'a aucun N°.
+const ITEM_C = '226000002003', PUBLIEE = '2026-11-02T09:00:00Z';
 const EBAY_ANNONCES = [
-  { itemId: ITEM_A, sku: 'VRM-80', title: 'Salomon XT-6 blanc', price: '120.00', currency: 'EUR', photo: 'https://i.ebayimg.com/images/g/a/s-l500.jpg', observateurs: 11 },
-  { itemId: ITEM_B, sku: 'VRM-81', title: 'Adidas Samba T40', price: '90.00', currency: 'EUR', photo: 'https://i.ebayimg.com/images/g/b/s-l500.jpg', observateurs: 2 },
+  { itemId: ITEM_C, sku: 'VRM-81', title: 'Adidas Samba T40', price: '90.00', currency: 'EUR', photo: 'https://i.ebayimg.com/images/g/c/s-l500.jpg', observateurs: 0 },
+  { itemId: ITEM_A, depuis: PUBLIEE, sku: 'VRM-80', title: 'Salomon XT-6 blanc', price: '120.00', currency: 'EUR', photo: 'https://i.ebayimg.com/images/g/a/s-l500.jpg', observateurs: 11 },
+  { itemId: ITEM_B, depuis: PUBLIEE, sku: 'VRM-81', title: 'Adidas Samba T40', price: '90.00', currency: 'EUR', photo: 'https://i.ebayimg.com/images/g/b/s-l500.jpg', observateurs: 2 },
 ];
 const ih = (h) => new Date(maintenant.getTime() - h * 3600e3).toISOString();
 const EBAY_MESSAGES = [
