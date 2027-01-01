@@ -231,6 +231,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    Le focus qui était dans un volet gardé y revient (un menu « … » se referme quand le focus le quitte : sans lui, il resterait ouvert).
   function pqOuverts16(el) { const m = new Map(); try { const f = el.getRootNode && el.getRootNode().activeElement; for (const x of el.querySelectorAll(PQ16)) { if (!x.open) continue; const k = clePq16(x); m.set(k, (m.get(k) || 0) + 1); if (f && x.contains(f)) m.focus = k; } } catch (_) {} return m; }
   function pqRouvrir16(el, m) { if (!m || !m.size) return; try { for (const x of el.querySelectorAll(PQ16)) { const k = clePq16(x), n = m.get(k); if (!n) continue; m.set(k, n - 1); if (!x.open) x.open = true; if (m.focus === k) { m.focus = null; const s = x.querySelector(':scope > summary'); if (s) s.focus({ preventScroll: true }); } } } catch (_) {} }
+  // ══ 1er janv. (v21) — <volet-touche-regle> UN VOLET QU'IL TOUCHE RESTE COMME IL L'A MIS. Le navigateur annonce l'ouverture (`toggle`) UN
+  //    TOUR APRÈS le clic ; un rendu tombé entre les deux reposait l'état d'avant : « Annonces qui stagnent » s'ouvrait puis se refermait
+  //    28 ms plus tard, à chaque clic. SON dernier toucher est noté au clic et gagne sur CE rendu ; dès que `toggle` est passé, c'est
+  //    l'état du panneau qui décide, comme avant. </volet-touche-regle>
+  const voletsTouches = new Map();
+  function suivreVolets(c) {
+    c.addEventListener('click', (ev) => { const sm = ev.target && ev.target.closest ? ev.target.closest('summary') : null, d = sm && sm.parentElement; if (!d || d.nodeName !== 'DETAILS') return; const voulu = !d.open; voletsTouches.set(d, voulu); setTimeout(() => { if (voletsTouches.get(d) === voulu) voletsTouches.delete(d); }, 1000); }, true);
+    c.addEventListener('toggle', (ev) => { voletsTouches.delete(ev.target); }, true);
+  }
   const poserHtml = (el, html) => {
     const imgsAvant = imagesChargees(el);   // 5.802 (<images-gardees-regle>)
     let garde = null;
@@ -244,9 +253,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     } catch (_) { garde = null; }
     const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html');
     const ouverts = pqOuverts16(el);   // <pourquoi-garde-regle> (v18-boutons) : les volets ouverts par SON toucher
+    const touches = Array.from(voletsTouches).filter(([x, voulu]) => x.open === voulu && el.contains(x));   // <volet-touche-regle> : le clic est passé, `toggle` pas encore
     reconcilier(el, d.body, imgsAvant);   // 28 déc. (<rendu-garde-regle>) : les éléments de même place sont GARDÉS, seul ce qui change change
     // un volet gardé dont le rendu retire `open` est rouvert (même règle qu'avec l'ancien remplacement)
     pqRouvrir16(el, ouverts);
+    for (const [x, voulu] of touches) if (x.isConnected && x.open !== voulu) x.open = voulu;
     try { globalThis.VRM_FAVAUTO && globalThis.VRM_FAVAUTO.apres(el); } catch (_) {}   // 31 déc. <bascule-tout-de-suite>
     if (!garde || garde.rang < 0) return;
     try {
@@ -1604,6 +1615,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .vt6-voile .vt6 { max-width: none !important; }
   .vt6-voile { position: absolute; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 16px; background: rgb(0 0 0 / .45); animation: vt6-voile 200ms ease-out; }
   .vt6-voile .vt6-f { width: min(420px, 100%); animation: vt6-monte 280ms cubic-bezier(.2,.8,.2,1); }
+  .vt6-voile.vt6-posee .vt6-f { animation: none; }
   .vt6-voile .vt6 { margin: 0 !important; }
   /* 5.791 (bilanplus) — la carte du lundi : une tuile de carte, le temps gagné en tête, quatre nombres, le CA (la seule somme),
      le bénéfice FLOUTÉ (des points, aucun chiffre) et la phrase vers 19,99 € ; « OK » la range. */
@@ -3819,6 +3831,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    « Envoyer », avec les deux sorties : poser un prix mini, ou envoyer le message sans offre.
   const envSansMini = (a) => (envAvecOffre() && a ? envoiFl(a).envoi.filter((x) => { const o = envOffre(x); return !!o && o.offre == null && o.raison === 'offre_sans_plancher'; }).length : 0);
   const sansMiniHtml = (a) => { const n = envSansMini(a); return n ? `<li class="sm17" data-sm17="${n}" role="status"><b>${esc(TU(n === 1 ? 'e9_sm_t1' : 'e9_sm_t', { n }))}</b><span><button type="button" class="vu-btn" data-sm17-sans>${esc(TU('e9_sm_sans'))}</button><button type="button" class="vu-btn vu-sec" data-onglet-b="annonces">${esc(TU('e9_sm_poser'))}</button></span></li>` : ''; };
+  suivreVolets(carte);
   carte.addEventListener('click', (ev) => { const t = ev.target && ev.target.closest ? ev.target : null; if (!t || !favEnv) return; if (t.closest('[data-fav-env-pct]')) { favEnv.sansOffre = false; return; } if (!t.closest('[data-sm17-sans]')) return; ev.preventDefault(); ev.stopPropagation(); favEnv.sansOffre = true; favEnv.info = null; rendre(); envDemander(apercuFav, true); }, true);
   carte.addEventListener('input', (ev) => { if (favEnv && ev.target && ev.target.matches && ev.target.matches('[data-fav-env-libre], [data-fav-env-prix]')) favEnv.sansOffre = false; }, true);
   function recapLignes(a) {
@@ -11116,6 +11129,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       }
       v.setAttribute('aria-label', TU('et_titre'));
       const f = ombre.activeElement && v.contains(ombre.activeElement) ? [...ombre.activeElement.attributes].map((a) => a.name + (/^data-/.test(a.name) && a.value ? `="${a.value}"` : '')).find((x) => /^data-(etq|offres)/.test(x)) : null, haut = v.scrollTop;
+      if (v.firstChild) v.classList.add('vt6-posee');
       v.innerHTML = `<style>${E.CSS}</style><div class="vt6-f">${E.feuille(etqF9, { TU, esc })}</div>`; v.scrollTop = haut;
       const c = (f && v.querySelector(`[${f}]`)) || v.querySelector('[role="radio"][aria-checked="true"]'); if (c) c.focus({ preventScroll: true });
     } catch (_) {}
@@ -11422,7 +11436,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const R = achatsV && achatsV.retraits;   // 5.807 (<retraits-app-regle>) la liste de l'app, avec code, point et date limite
     if (R && Array.isArray(R.liste)) return R.liste.map((c) => ({ titre: c.titre || TU('ac9_colis_de', { t: nomTransp9(c.transporteur) }), photo: c.photo, transporteur: c.transporteur, logo: c.photo ? '' : c.transporteur, prix: c.prix, code: c.code, qr: c.qr, point: c.point, limite: c.limite, compte: c.compte, suivi: suiviAc9({ transporteur: nomTransp9(c.transporteur), suivi: c.suivi }), lien: c.tx ? lienAc9(c) : '', id: c.tx || c.id, lu: R.at, sansNum: !c.suivi, aussi: c.aussi || null, peutEtre: !!c.peutEtre })).sort((a, b) => String(a.limite || '9').localeCompare(String(b.limite || '9')));
     const colis = [];
-    for (const g of gs) { for (const a of g.achats || []) if (caseAc11(a) === 'retirer') colis.push({ titre: a.titre, transporteur: a.transporteur, photo: a.photo, prix: a.prix, code: codeAc9(a), qr: a.qr || '', point: a.relais || '', compte: g.nom || '#' + g.id, suivi: suiviAc9(a), lien: lienAc9(a), id: a.tx, lu: a.luAt });
+    for (const g of gs) { for (const a of g.achats || []) if (caseAc11(a) === 'retirer') colis.push({ titre: a.titre, transporteur: a.transporteur, photo: a.photo, prix: a.prix, code: codeAc9(a), qr: a.qr || '', point: a.relais || '', compte: g.nom || (g.ici ? '' : '#' + g.id), suivi: suiviAc9(a), lien: lienAc9(a), id: a.tx, lu: a.luAt });
       if (kopsOk) for (const k of g.kopsSeuls || []) if (relaisKopsAc9(k)) colis.push(colisKopsAc9(k, g.nom)); }
     if (kopsOk && kops) for (const g of kops.seuls || []) for (const k of g.achats || []) if (relaisKopsAc9(k)) colis.push(colisKopsAc9(k, g.nom));
     return colis;
@@ -11670,10 +11684,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   function poserFeuilleUpsell6() {
     try {
       carte.querySelectorAll('[data-upsell-ouvrir]:not([data-lie6])').forEach((b) => { b.setAttribute('data-lie6', ''); b.addEventListener('click', () => { upsellOuvert6 = b.getAttribute('data-upsell-ouvrir'); poserFeuilleUpsell6(); }); });
-      carte.querySelectorAll(':scope > .vt6-voile').forEach((x) => x.remove());
+      // 1er janv. (v21) <feuille-gardee-regle> : ce ménage, fait à CHAQUE rendu, retirait aussi les feuilles des AUTRES (offres et paiement,
+      //    étiquettes, risque) : reposées neuves, elles rejouaient leur fondu depuis zéro, remontaient en haut et perdaient le code tapé.
+      //    Ici, seulement SA feuille ; et une feuille déjà ouverte est gardée telle quelle. </feuille-gardee-regle>
+      const deja6 = carte.querySelector(':scope > [data-upsell-feuille]');
+      if (deja6 && upsellOuvert6 && deja6.getAttribute('data-upsell-feuille') === upsellOuvert6 && deja6.__langue === TU('of8_titre')) return;
+      if (deja6) deja6.remove();
       if (!upsellOuvert6 || !UPSELL6[upsellOuvert6]) return;
       const v = document.createElement('div');
-      v.className = 'vt6-voile'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('data-upsell-feuille', upsellOuvert6);
+      v.className = 'vt6-voile'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('data-upsell-feuille', upsellOuvert6); v.__langue = TU('of8_titre');
       v.innerHTML = `<div class="vt6-f">${upsellCarteHtml(upsellOuvert6, { feuille: true, fermer: true })}</div>`;
       const fermer = () => { upsellOuvert6 = null; v.remove(); };
       v.addEventListener('click', (ev) => { if (ev.target === v || (ev.target.closest && ev.target.closest('[data-upsell-fermer]'))) fermer(); });
@@ -12024,7 +12043,10 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
       v.setAttribute('aria-label', TU('of8_titre'));
       // L'hôte du tuto est GARDÉ d'un dessin à l'autre (sinon le tuto recommencerait à chaque toucher) ; le défilement aussi.
       const haut = v.scrollTop, garde = of8Tuto;
-      v.innerHTML = `<div class="vt6-f"><section class="vt6 of8" data-offres-vitrine data-of8${of8Sujet ? ' data-avec-tuto' : ''}>${offresFeuilleHtml()}</section></div>`;
+      const html8 = `<div class="vt6-f"><section class="vt6 of8" data-offres-vitrine data-of8${of8Sujet ? ' data-avec-tuto' : ''}>${offresFeuilleHtml()}</section></div>`;
+      if (v.__html8 === html8) return;   // <feuille-gardee-regle> : rien n'a changé ⇒ rien n'est refait (le code tapé, le défilement, le tuto restent)
+      if (v.__html8) v.classList.add('vt6-posee');
+      v.__html8 = html8; v.innerHTML = html8;
       const place = v.querySelector('[data-tuto]');
       if (place) {
         if (garde) place.replaceWith(garde);
@@ -12221,6 +12243,9 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     if (!e || !['leboncoin', 'vestiaire'].includes(e.plateforme)) return null;
     if (e.vrm && e.vrm.connecte === false) return null;   // pas connecté : la connexion d'abord (le panneau flouté)
     const o = e.offre && typeof e.offre === 'object' ? e.offre : null;
+    // 1er janv. (v21) : Leboncoin et Vestiaire fermés (<plateformes-bientot-regle>, la liste du fond) le sont pour TOUTE offre : le fond refuse tout
+    //    sur ces pages, et un abonné Pro y voyait quand même un panneau ouvert, sans rien dedans. Chez le propriétaire, la capture tourne : rien ne change.
+    if (o && o.etat === 'lu' && o.proprietaire !== true && U.plateformeCachee && U.plateformeCachee(e.plateforme)) return 'plan';
     if (o && o.etat === 'libre') return null;
     if (o && o.etat === 'lu' && (!o.droits || !Array.isArray(o.droits.plateformes) || o.droits.plateformes.includes(e.plateforme))) return null;
     return o && o.etat === 'lu' ? 'plan' : 'pas-su';

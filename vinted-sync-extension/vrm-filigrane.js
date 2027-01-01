@@ -371,13 +371,17 @@ const FV = __fvRegle;
     let v, b = null, dit = null, vol = false, logoBm = null, logoDe = '', photoImg = null, photoDe = '';
     const dem = (m, cb) => demander(Object.assign({ from: 'vrm-badge' }, m), cb);
     const uidIci = () => String((compte && compte() && compte().id) || '');
-    let enCours = false;
+    let enCours = false, pourLu = null;
     // Lu une fois par compte : un autre compte dans l'onglet ⇒ relu ; « pas su » ⇒ relu seulement sur « Réessayer ».
+    // 1er janv. (v21) : « une fois » se juge sur le compte DEMANDÉ. Jugé sur le compte RÉPONDU, une réponse pour un autre compte (il vient
+    //    d'en changer, la liste du panneau est encore l'ancienne) relançait la lecture au rendu suivant, et le rendu la lecture : 50 fois par
+    //    seconde. Cette réponse-là n'est pas montrée (ce n'est pas SON réglage) : « pas su », et relue dès que le panneau connaît le compte.
     function charger(force) {
       if (enCours) return;
-      if (!force && v && (v.ko || !uidIci() || v.uid === uidIci())) return;
-      enCours = true; v = undefined;
-      dem({ action: 'filigraneVisibleLire' }, (r) => { enCours = false; v = r && r.ok ? { uid: String(r.uid), reglage: FV.fvNormalise(r.reglage) } : { ko: true, uid: uidIci() }; b = v.ko ? null : Object.assign({}, v.reglage); rendre(); });
+      if (!force && v && (!uidIci() || pourLu === uidIci() || (!v.ko && v.uid === uidIci()))) return;
+      const pour = uidIci();
+      enCours = true; v = undefined; pourLu = pour;
+      dem({ action: 'filigraneVisibleLire' }, (r) => { enCours = false; v = r && r.ok && (!pour || String(r.uid) === pour) ? { uid: String(r.uid), reglage: FV.fvNormalise(r.reglage) } : { ko: true, uid: uidIci() }; b = v.ko ? null : Object.assign({}, v.reglage); rendre(); });
     }
     const change = () => !!(b && v && !v.ko && JSON.stringify(FV.fvNormalise(b)) !== JSON.stringify(v.reglage));
     // L'aperçu : la photo (celle d'une annonce de ce compte, sinon l'échantillon) puis LE geste de l'envoi.
