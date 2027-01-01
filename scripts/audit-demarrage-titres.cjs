@@ -123,11 +123,12 @@ function formes() {
   var puceSites = plusieurs(); plusieurs = function () { return puceSites; }; try { window.__vrmPuceSites = puceSites; } catch (e) {}
   var vue = function (tab) { var v = js('vrm_formes_vues')[tab]; return v && typeof v === 'object' ? v : {}; };
   // Les rangées de la liste : à la dernière place vue ([y, h] de chacune), sinon au défaut mesuré ; la suite au même pas.
+  /* une rangée ajoutée commence au-dessus de la barre du bas (64 de titre, 88 de barre) : dessous elle ne se voit pas, et un en-tête de groupe la déplace */ var bas = Math.max(480, (window.innerHeight || 844) - 152);
   var liste = function (V, def, rangee) {
     var l = [], q = V.r && V.r.length ? V.r : def, i;
     for (i = 0; i < q.length && i < 9; i++) { var y = Number(q[i][0]), h = Number(q[i][1]); if (!(y >= 0 && y < 1200 && h > 20 && h < 600)) return ''; l.push([y, h]); }
     var d = l[l.length - 1], pas = l.length > 1 ? d[0] - l[l.length - 2][0] : d[1] + 8;
-    while (pas > 20 && l.length < 9 && l[l.length - 1][0] + pas < 760) l.push([l[l.length - 1][0] + pas, d[1]]);
+    while (pas > 20 && l.length < 9 && l[l.length - 1][0] + pas < bas) l.push([l[l.length - 1][0] + pas, d[1]]);
     var s = ''; for (i = 0; i < l.length; i++) s += rangee(l[i][0], l[i][1], i); return s;
   };
   var labs = function (V, def) { var l = V.l && V.l.length !== undefined ? V.l : def, s = ''; for (var i = 0; i < l.length && i < 4; i++) { var y = Number(l[i]); if (y >= 0 && y < 900) s += os('lab', 16, y + 3, i % 2 ? 110 : 120, 12, 6); } return s; };
