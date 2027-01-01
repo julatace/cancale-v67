@@ -2169,7 +2169,7 @@ let _lignesGesteDirecteJusqua = 0;
 let _lignesGestePauseJusqua = 0;
 let _lignesGesteRefusOffre = 0;
 // (1er janv. 2027) PLUS DE 40 LIGNES <lots-geste-regle> : la route en prend 40 au plus (api/_lib/lignes-geste.js `LIGNES_MAX`). Un envoi plus gros
-// (le coffre de tout le dressing : « Tout enregistrer », chaque visite) était abandonné en entier au Gratuit et à Starter. Il part par paquets de 40,
+// (le coffre de tout le dressing : « Tout enregistrer », chaque visite) était abandonné en entier au Gratuit (Starter écrit en direct depuis la 068 ; la même voie lui sert si la base refuse). Il part par paquets de 40,
 // l'un après l'autre, et s'arrête au premier refus : ce qui est rangé reste rangé, le reste repart à la visite suivante (seules les lignes qui
 // changent sont renvoyées). Un tel envoi ne prend jamais toute l'heure du vendeur : 80 lignes sur 120 au Gratuit, 480 sur 600 sinon. Le reste
 // est gardé pour SES gestes (le coffre d'une republication). `_lotsGesteReste` : combien attendent (0 = rien), pour le dire à l'écran.

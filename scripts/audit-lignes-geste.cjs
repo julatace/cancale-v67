@@ -223,7 +223,7 @@ const DONNEES = ['main', 'harvest_123_sales', 'harvest_123_orders', 'harvest_123
     const r = await f.ctx.supabaseUpsert('app_data', [{ id: 'coffre_111_222', data: {} }, { id: 'main', data: {} }], 'id');
     dit(r === false && f.routes().length === 0, 'G6 extension : un envoi mêlé (geste + main) ne part pas', JSON.stringify({ r, n: f.routes().length }));
   }
-  // G12 (1er janv. 2027) PLUS DE 40 LIGNES : « Tout enregistrer » et le coffre de tout le dressing, au Gratuit et à Starter, jugés par la VRAIE règle du serveur.
+  // G12 (1er janv. 2027) PLUS DE 40 LIGNES : « Tout enregistrer » et le coffre de tout le dressing, au Gratuit (et à Starter si la base refuse), jugés par la VRAIE règle du serveur.
   {
     const S = await import(require('url').pathToFileURL(path.join(RACINE, 'api/_lib/lignes-geste.js')).href);
     for (const [plan, n, attendu] of [['gratuit', 41, 41], ['gratuit', 200, 80], ['extension', 200, 200]]) {

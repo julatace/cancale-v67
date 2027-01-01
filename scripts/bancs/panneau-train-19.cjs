@@ -337,12 +337,12 @@ const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img"
         dit(ml && ml.e === 'lu' && ml.t === 'https://vrm.center/r/ABCD2345' && ml.c && /tab=parrainage/.test(ml.f || ''), `${T} O6 « Ton lien de parrain » : le lien lu, « Copier », « Voir mes filleuls »`, JSON.stringify(ml));
         // v21 : la feuille ouverte est GARDÉE par un rendu du panneau (elle rejouait son fondu depuis zéro, remontait, perdait le code tapé).
         const garde = await t.pg.evaluate(async () => { const r = document.getElementById('vrm-badge').shadowRoot, v = r.querySelector('[data-offres-feuille]'), att = (n) => new Promise((f) => setTimeout(f, n)); await att(400);
-          v.scrollTop = 60; const haut = v.scrollTop; let n = 0; const a = chrome.runtime.sendMessage; chrome.runtime.sendMessage = function (...x) { n++; return a.apply(this, x); };
+          v.scrollTop = 60; const haut = v.scrollTop, dedans = v.firstElementChild; let n = 0; const a = chrome.runtime.sendMessage; chrome.runtime.sendMessage = function (...x) { n++; return a.apply(this, x); };
           let refaites = 0; const mo = new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((x) => { if (x.nodeType === 1 && x.matches('[data-offres-feuille]')) refaites++; }))); mo.observe(r, { childList: true, subtree: true });
           const m = r.querySelector('[data-onglet-b="accueil"]'); for (let i = 0; i < 3; i++) { m.click(); await att(60); }
           await att(700); mo.disconnect(); chrome.runtime.sendMessage = a; const w = r.querySelector('[data-offres-feuille]');
-          return { meme: w === v, refaites, op: getComputedStyle(w).opacity, haut, apres: w.scrollTop, messages: n }; });
-        dit(garde.meme && garde.refaites === 0 && garde.op === '1' && garde.apres === garde.haut, `${T} O7 un rendu du panneau garde la feuille : même élément, visible, même défilement`, JSON.stringify(garde));
+          return { meme: w === v, contenu: !!dedans && w.firstElementChild === dedans, refaites, op: getComputedStyle(w).opacity, haut, apres: w.scrollTop, messages: n }; });
+        dit(garde.meme && garde.contenu && garde.refaites === 0 && garde.op === '1' && garde.apres === garde.haut, `${T} O7 un rendu du panneau garde la feuille : même élément, même contenu, visible, même défilement`, JSON.stringify(garde));
         dit(garde.messages < 25, `${T} O8 le panneau au repos ne redemande rien en boucle (réponse du fond pour un autre compte)`, garde.messages);
         await cap(t.pg, N('offres-site'));
         await t.pg.evaluate(() => { const v = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-of8-site]'); if (v) v.click(); });

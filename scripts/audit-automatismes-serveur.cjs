@@ -30,7 +30,8 @@ const MUTATIONS = [
   ['route : fiche recopiée', 'api/_lib/automatismes.js', "    const n = { ...b };", "    const n = { ...b, ...f };"],
   ['route : lecture ratée écrit quand même', 'api/_lib/automatismes.js', "        if (!r || !r.ok) return repondre(503, { ok: false, raison: 'pas-su' });\n        rows = await r.json();", "        rows = r && r.ok ? await r.json() : [{ rev: null }];"],
   ['route : ligne de l’extension oubliée', 'api/_lib/automatismes.js', "  if (CLES_LIGNE.includes(cle)) {", "  if (false) {"],
-  ['app : Extension écrit en direct', 'src/abonnement/automatismesServeur.js', "  return PLANS_APERCU.includes(abo.plan) && CLES_AUTOMATISMES.includes(String(cle || ''));", "  return abo.plan === 'gratuit' && CLES_AUTOMATISMES.includes(String(cle || ''));"],
+  // (1er janv. 2027) depuis le 22 déc. au soir, 9,99 € écrit en direct : l'ancienne mutation était devenue la règle. Celle-ci la renverse.
+  ['app : 9,99 € repasse par le serveur', 'src/abonnement/automatismesServeur.js', "  return PLANS_APERCU.includes(abo.plan) &&", "  return [...PLANS_APERCU, 'extension'].includes(abo.plan) &&"],
   ['app : fiche entière', 'src/abonnement/automatismesServeur.js', "      for (const c of CHAMPS_FICHE) if (f[c] != null && f[c] !== '') r[c] = f[c];", "      Object.assign(r, f);"],
   ['app : save sans le serveur', 'src/App.jsx', "    if (owner && !r.conflit && typeof save.serveur === 'function') save.serveur(owner, k, _lireJson(avantTxt), r.v);", ''],
   ['extension : pas de route', 'vinted-sync-extension/background.js', "      if (w && w.status === 403 && id === 'vrm_reglages_auto') return await reglagesAutoParServeur(d, data);", ''],
