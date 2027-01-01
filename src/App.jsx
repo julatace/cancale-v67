@@ -34144,7 +34144,7 @@ function AppCoeur() {
   const sitesN1Prouves = useSitesN1();
   const aboBarre = useAbonnementLu();
   usePlateformesOuvertes();
-  const proprioBarre = useEstProprietaire();
+  const proprioLuBarre = useProprietaireLu(), proprioBarre = proprioLuBarre === true;
   poserProprietaireBarre(proprioBarre === true);
   const sitesN1 = sitesBarreOffre({ prouves: sitesN1Prouves, offre: sitesDeLOffreIci(aboBarre), ouverts: plateformesOuvertesIci(), proprietaire: proprioBarre === true });
   const offreBarre = sitesDeLOffreIci(aboBarre), ouvertsBarre = plateformesOuvertesIci();
@@ -34176,28 +34176,30 @@ function AppCoeur() {
   // (deux sites, « Toutes les ventes ») et rien n'est réservé ; un site ⇒ sa couleur ; jamais vue ⇒ la place, sans couleur.
   const cleTeteEsp = ordi ? '' : cleTete(tab, platSub, zoneMsgEsp);
   const [stTete] = useState(() => { try { return window.localStorage; } catch (_) { return null; } });
+  const ebayPasSu = proprioLuBarre == null && Array.isArray(sitesN1) && !sitesN1.includes('ebay') && (ongletDeLEcran(tab, platSub) || {}).site === 'ebay';
   const teteAvant = !espace && cleTeteEsp ? teteVue(stTete, cleTeteEsp) : undefined;
   // (28 déc., v18-visuel2) Jamais vu sur un appareil neuf : la place d'une tête d'espace (un seul site = l'espace de ce site ; essayé « Toutes jamais
   // vu ⇒ niveau 1 », retiré : faux avec un seul site, banc reperes-fixes R1). La tête de chaque écran est notée dès que les sites sont sus (plus bas).
   const attenteEsp = !ordi && !espace && !Array.isArray(sitesN1) && !!ongletDeLEcran(tab, platSub) && teteAvant !== '';
   React.useEffect(() => {
-    if (ordi || !cleTeteEsp || (!espace && !Array.isArray(sitesN1))) return undefined;
+    if (ordi || !cleTeteEsp || (!espace && (!Array.isArray(sitesN1) || ebayPasSu))) return undefined;
     noterTete(stTete, cleTeteEsp, espace ? espace.site : '');
     // L'écran posé (la place de ses premières rangées, src/attente/formesVues.js), au repos : jamais sur le chemin d'un toucher.
     const id = [3500, 9000].map((ms) => setTimeout(() => { try { noterFormeVue(tab, stTete); } catch (_) {} }, ms));
     return () => id.forEach(clearTimeout);
-  }, [ordi, cleTeteEsp, espace && espace.site, Array.isArray(sitesN1), tab, tab === 'ventes' ? ongletColis : '']);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ordi, cleTeteEsp, espace && espace.site, Array.isArray(sitesN1), ebayPasSu, tab, tab === 'ventes' ? ongletColis : '']);   // eslint-disable-line react-hooks/exhaustive-deps
   // (28 déc., v18-visuel2) Les sites sus : la tête de CHAQUE écran d'un site est notée (src/navigation/tetesVues.js `noterTetesSues`) — la
   // première visite de Ventes ne pose plus la tête d'un espace qu'il n'aura pas. La même règle que `espace` ci-dessus (eBay ajouté au
   // propriétaire sans être prouvé ne décide que d'un écran d'eBay).
   React.useEffect(() => {
-    if (ordi || !Array.isArray(sitesN1)) return;
+    if (ordi || !Array.isArray(sitesN1) || ebayPasSu) return;
     const ajoute = proprioBarre === true && Array.isArray(sitesN1Prouves) && sitesN1Prouves.length && sitesN1.includes('ebay') && !sitesN1Prouves.includes('ebay');
     try { noterTetesSues(stTete, (t, s, z) => { const e = espaceCourant({ tab: t, sub: s, zone: z, sites: ajoute && s !== 'ebay' ? sitesN1Prouves : sitesN1 }); return e ? e.site : ''; }); } catch (_) {}
-  }, [ordi, Array.isArray(sitesN1) ? sitesN1.join(',') : '', Array.isArray(sitesN1Prouves) ? sitesN1Prouves.join(',') : '', proprioBarre === true]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ordi, Array.isArray(sitesN1) ? sitesN1.join(',') : '', Array.isArray(sitesN1Prouves) ? sitesN1Prouves.join(',') : '', proprioBarre === true, ebayPasSu]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (1er janv., banc attente-fixe — eBay à 390) Un écran ouvert SUR un site (un lien, une notification : « ebay ») s'appelle déjà comme dans son espace
   // pendant que les sites se lisent : « Ventes » devenait « Commandes » et le « ? » glissait de 52 px.
-  const espaceAttendu = !espace && !Array.isArray(sitesN1) ? ongletDeLEcran(tab, platSub) : null;
+  // Le propriétaire a toujours l'espace eBay, mais « propriétaire » se lit après les sites : ses commandes eBay rouvertes s'appelaient « Ventes » 1,4 s.
+  const espaceAttendu = !espace && (!Array.isArray(sitesN1) || ebayPasSu) ? ongletDeLEcran(tab, platSub) : null;
   const titreEspace = (() => { const k = titreOngletEspace(espace || (espaceAttendu && espaceAttendu.site !== 'toutes' ? espaceAttendu : null)); return k ? tr(k) : ''; })();   // le titre = l'onglet choisi
   const appareilBarre = ordi ? 'ordi' : 'tel';
   // (24 déc.) À l'ordinateur, la tête de la colonne : SA barre de l'ordinateur + « Admin » du propriétaire posé sur l'un ou l'autre appareil.
