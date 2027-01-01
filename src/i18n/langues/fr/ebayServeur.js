@@ -184,7 +184,7 @@ export default {
   "ebs.confirmeReponsePublique": "Confirme ta réponse publique.",
   "ebs.confirmeRetraitEnvoye": "Confirme le retrait : rien n'a été envoyé à eBay.",
   "ebs.confirmeRetraitEnvoye2": "Confirme le retrait : rien n'a été envoyé.",
-  "ebs.connaitEncoreIdentiteCompte": "VRM ne connaît pas encore l'identité de ce compte eBay : rouvre Paramètres → Comptes et sites → Comptes eBay, puis réessaie. Rien n'a changé.",
+  "ebs.connaitEncoreIdentiteCompte": "VRM ne connaît pas encore l'identité de ce compte eBay : rouvre Paramètres → Comptes et sites → eBay, puis réessaie. Rien n'a changé.",
   "ebs.connexionChiffreeServeurPlus": "Ta connexion eBay est chiffrée et le serveur n'a plus la clé pour l'ouvrir — rien n'a été envoyé à eBay. C'est un réglage du serveur de VRM (variable EBAY_JETON_CLE), pas un geste de ta part.",
   "ebs.connexionLueEnvoye": "Connexion eBay pas lue : rien n’a été envoyé.",
   "ebs.connexionRefaire": "Connexion eBay à refaire.",

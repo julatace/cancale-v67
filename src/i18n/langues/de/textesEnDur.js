@@ -515,7 +515,7 @@ export default {
   "td.cfg.motsAdaptes": "Notiert: VRM passt seine Wörter an.",
   "td.cfg.choisirPlusTard": "Du kannst später in Einstellungen → Lager und Nummern → Ich verkaufe wählen.",
   "td.cfg.enregistree": "Deine Einrichtung ist gespeichert.",
-  "td.cfg.choixGardes": "Deine Auswahl bleibt. Du kannst unter Einstellungen → Hilfe → Anleitungen erneut ansehen → Meine Einrichtung weitermachen.",
+  "td.cfg.choixGardes": "Deine Auswahl bleibt. Du kannst unter Einstellungen → Hilfe → Anleitungen erneut ansehen → Einrichtung neu machen weitermachen.",
   "td.stk.meubleDisparu": "„{meuble}“ gibt es nicht mehr: Lagere N°{num} von Hand ein.",
   "td.stk.remis": "N°{num} wieder in „{meuble}“. Es wird nicht mehr von selbst entfernt.",
   "td.stk.dejaRange": "N°{num} liegt schon in „{meuble}“{piece} — nimm es zuerst dort heraus.",
