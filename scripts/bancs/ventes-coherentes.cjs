@@ -107,7 +107,7 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
       await photo('fiche-terminee'); J.dit(vue, 'T6 la fiche d’une vente payée montre sa piste, une fois, jusqu’à l’argent reçu', piste.length === 1 && piste[0].argent === 'fait' && !!piste[0].tr, JSON.stringify(piste));
       await pg.evaluate(() => { const b = [...document.querySelectorAll('[role="dialog"] button, .vrm-feuille button, button')].find((x) => x.getClientRects().length && /^(fermer|retour)/i.test(x.getAttribute('aria-label') || '')); if (b) b.click(); }); await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(1200);
       // ── LITIGES ──
-      await choisir('litiges'); await photo('litiges');
+      await choisir('retours'); await photo('litiges');
       const lit = () => pg.evaluate(() => [...document.querySelectorAll('[data-lsi-ligne]')].filter((e) => e.getClientRects().length).map((e) => (e.querySelector('[data-lsi-compte]') || { getAttribute: () => '' }).getAttribute('data-lsi-compte')));
       const l0 = await lit();
       J.dit(vue, 'L1 chaque litige porte son compte (deux comptes)', l0.length === 2 && l0.every(Boolean) && new Set(l0).size === 2, JSON.stringify(l0));
@@ -115,7 +115,7 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
       await pg.waitForTimeout(1200); await photo('comptes');
       const fait = await pg.evaluate((nom) => { const b = [...document.querySelectorAll('[data-fsc-compte]')].find((x) => x.getClientRects().length && x.textContent.includes(nom)); if (!b) return false; const c = b.matches('button') ? b : b.querySelector('button') || b; c.click(); return true; }, l0[0]);
       await pg.waitForTimeout(1200); await pg.keyboard.press('Escape'); await pg.waitForTimeout(1200); await photo('litiges-un-compte');
-      const l1 = await lit(); J.dit(vue, 'L2 un compte choisi : seulement ses litiges, et l’onglet le dit', fait && l1.length === 1 && l1[0] === l0[0] && await nCase('litiges') === 1, JSON.stringify({ fait, l1, n: await nCase('litiges') }));
+      const l1 = await lit(); J.dit(vue, 'L2 un compte choisi : seulement ses litiges, et l’onglet le dit', fait && l1.length === 1 && l1[0] === l0[0] && await nCase('retours') === 1, JSON.stringify({ fait, l1, n: await nCase('retours') }));
       const z = await pg.evaluate(() => ({ deb: document.documentElement.scrollWidth - innerWidth, cle: (document.body.innerText.match(/\bvco\.\w+/) || [''])[0] }));
       J.dit(vue, 'Z rien ne déborde, aucune clé brute, aucune erreur', z.deb <= 1 && !z.cle && !Jp.erreurs.some((e) => /pageerror|unhandled/.test(e)), JSON.stringify({ ...z, e: Jp.erreurs.slice(0, 2) }));
     } catch (e) { J.dit(vue, 'le banc a levé', false, String((e && e.message) || e)); }

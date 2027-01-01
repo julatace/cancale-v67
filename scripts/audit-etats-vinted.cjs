@@ -204,7 +204,7 @@ function oracle(L, T, Lit) {
   return e;
 }
 const CAT = { a_expedier: ['envoyer'], en_route: ['route'], terminee: ['terminee'], litige: ['litige'], retour: ['litige'], annulee: ['annulee'] };
-const CASE = { a_expedier: 'cours', en_route: 'cours', terminee: 'terminees', litige: 'litiges', retour: 'retours', annulee: 'annulees' };
+const CASE = { a_expedier: 'cours', en_route: 'cours', terminee: 'terminees', litige: 'retours', retour: 'retours', annulee: 'annulees' };
 const PANNEAU = { a_expedier: ['bord_pret'], en_route: ['en_route', 'terminees'], terminee: ['terminees'], litige: ['litiges'], retour: ['retours'], annulee: ['annulees'] };
 const VENDU = (e) => e === 'a_expedier' || e === 'en_route' || e === 'terminee';
 

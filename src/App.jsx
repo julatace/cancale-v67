@@ -395,7 +395,7 @@ import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latenc
 // (20 nov., affichage instantané) LA COPIE DE CHAQUE ÉCRAN (src/copieEcran.js) : la dernière projection rendue de
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
 import { copieDAutreCase } from './achats/caseAchats.js';
-import { ongletVentesDepart, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
+import { ongletVentesDepart, ongletVentesSur, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
 import { parMorceaux } from './calculMorceaux.js';
 import { contexteCopie, ctxAPrendre } from './cleCopie.js';   // (31 déc.) la clé d'une copie d'écran : site, onglet, comptes, filtres, offre
 import { capturerCopie, capturerParPas, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, feuillesPosees, copieAnnoncee } from './copieEcran.js';
@@ -19884,7 +19884,7 @@ const lireColisPretsBarre = () => { try { const v = load('vrm_colis_prets', null
 // (19 nov., « VRM natif », docs/design/NATIF.md) Ventes est l'écran natif (src/natif/ecrans/Ventes.jsx) pour tout le monde.
 const VENTES_NATIF = true;
 // (5 déc.) « Toutes » et « Annulées » de Ventes sont LA liste de VentesToutes (Annulées : réduite aux commandes annulées).
-const estListeVentes = (o) => o === 'toutes' || o === 'annulees' || o === 'terminees' || o === 'retours' || o === 'litiges';   // (10 déc.) + les cases Terminées, Retours et litiges
+const estListeVentes = (o) => o === 'toutes' || o === 'annulees' || o === 'terminees' || o === 'retours';   // (10 déc.) + les cases Terminées, Retours et litiges
 // ⟦→ ecrans/Comptabilite.jsx #211⟧
 // (20 nov., chasse-bugs-2 — décision « 4 oui ») « Colis fait » sur Leboncoin et Vestiaire aussi : le départ est constaté par l'état lu du site / le suivi ;
 // les coches notées avant (`vrm_lbc_colis_done`, `vrm_vc_colis_done`) restent lues.
@@ -34152,7 +34152,7 @@ function AppCoeur() {
   // une notification) ; null ⇒ l'écran choisit (l'onglet qui a de l'urgent).
   // `ongletColisMontre` = ce que l'écran montre (pour monter les outils de retrait).
   // (10 déc. après-midi) Sans reprise : SON dernier choix de case de Ventes (src/ventes/caseVentes.js), sinon « En cours » (null ⇒ À envoyer).
-  const [ongletColis,setOngletColis]=useState(()=>(reprise0&&reprise0.colis)||ongletVentesDepart());
+  const [ongletColis,setOngletColis]=useState(()=>ongletVentesSur(reprise0&&reprise0.colis)||ongletVentesDepart());
   // (26 nov.) Le site choisi d'Achats, lu ICI : ses morceaux sont des éléments (jamais un enfant-fonction dans un écran gardé, src/achats/FiltreAchats.jsx).
   const choixAchats=useChoixAchats();
   const effAchats=choixAchats.sites.length===1?choixAchats.sites[0]:'toutes';   // (5 déc.) un seul site coché ⇒ ce site ; sinon « toutes » (les lecteurs d'UN site)
@@ -34169,7 +34169,7 @@ function AppCoeur() {
     window.addEventListener('vrm:ancre-retraits',f); window.addEventListener('vrm:cible-notif',g);
     return ()=>{ window.removeEventListener('vrm:ancre-retraits',f); window.removeEventListener('vrm:cible-notif',g); };
   },[]);
-  const choisirOngletColis=React.useCallback((v)=>{ DEMANDE_COLIS.o=v; DEMANDE_COLIS.at=Date.now(); setOngletColis(v); if(['envoyer','envoyes','terminees','annulees','retours','litiges'].includes(v)) ecrireCaseVentes(caseDOnglet(v)); if(v!=='retirer') setPlatSub(p=>p==='retirer'?null:p); },[]);
+  const choisirOngletColis=React.useCallback((v0)=>{ const v=ongletVentesSur(v0); DEMANDE_COLIS.o=v; DEMANDE_COLIS.at=Date.now(); setOngletColis(v); if(['envoyer','envoyes','terminees','annulees','retours'].includes(v)) ecrireCaseVentes(caseDOnglet(v)); if(v!=='retirer') setPlatSub(p=>p==='retirer'?null:p); },[]);
   // (10 déc. après-midi) Retoucher l'onglet Ventes (SON geste) ramène à « En cours », comme Achats.
   React.useEffect(()=>{ const f=(e)=>{ if(e&&e.detail==='ventes') choisirOngletColis('envoyer'); }; window.addEventListener('vrm:onglet-retouche',f); return ()=>window.removeEventListener('vrm:onglet-retouche',f); },[choisirOngletColis]);
   // En changeant d'onglet, la sous-navigation revient à sa section par défaut :
@@ -34509,7 +34509,7 @@ function AppCoeur() {
       let r=null; try{ const owner=AUTH.user?.id||''; const st=stockageParcours(); r=ecranAOuvrir({ carte:carteReprise(), locale:st?repriseLocale(st,owner):null, ongletsOk:ONGLETS_LIENS, search:search0 }); }catch(_){ r=null; }
       if(!r||(reprise0&&r.at<=reprise0.at)) return;
       adopte=true;
-      if(r.colis) setOngletColis(r.colis);
+      if(r.colis) setOngletColis(ongletVentesSur(r.colis));
       setVueSite(r.vue?{ id:'plat_'+r.vue, site:r.vue }:null);
       if(r.tab!==tabCourant.current){ if(r.sub) subVoulue.current=r.sub; setTabBrut(r.tab); }
       else if(r.sub) setPlatSub(r.sub);
@@ -38404,7 +38404,7 @@ function AppCoeur() {
             pertinente ? ») Non : une vente annulée n'a ni litige ni retour (la case « Retours et litiges » est juste à côté). Elle
             ne se pose plus sous « Annulées » ; partout ailleurs, inchangée. */}
         {/* (23 déc.) Dans l'espace eBay, « Retours et litiges » est un onglet de la barre : pas une carte en plus. */}
-        {t==='ventes' && !baseKO && ongletColis !== 'annulees' && !(espIci && espIci.site === 'ebay') && !(natifV && ongletColis !== 'litiges') && !((natifV || lbcNatif) && !estListeVentes(ongletColis)) && !(designV2App && v2VentesColis && !estListeVentes(ongletColis) && ongletColisMontre !== 'envoyes') && <div className="vrm-entree-litiges-hote" style={{padding:'12px 16px 0'}}><EntreeLitiges ligne={espIci && SITES_LITIGES_ESPACE.includes(espIci.site) ? { n: litigesDeCeSite(espIci.site) } : aTrancherEtat && Array.isArray(aTrancherEtat.lignes) ? aTrancherEtat.lignes.find((l)=>l.cle==='litiges-en-cours') : null} site={espIci && SITES_LITIGES_ESPACE.includes(espIci.site) ? espIci.site : ''}
+        {t==='ventes' && !baseKO && ongletColis !== 'annulees' && !(espIci && espIci.site === 'ebay') && !(natifV && ongletColis !== 'retours') && !((natifV || lbcNatif) && !estListeVentes(ongletColis)) && !(designV2App && v2VentesColis && !estListeVentes(ongletColis) && ongletColisMontre !== 'envoyes') && <div className="vrm-entree-litiges-hote" style={{padding:'12px 16px 0'}}><EntreeLitiges ligne={espIci && SITES_LITIGES_ESPACE.includes(espIci.site) ? { n: litigesDeCeSite(espIci.site) } : aTrancherEtat && Array.isArray(aTrancherEtat.lignes) ? aTrancherEtat.lignes.find((l)=>l.cle==='litiges-en-cours') : null} site={espIci && SITES_LITIGES_ESPACE.includes(espIci.site) ? espIci.site : ''}
             onOuvrir={()=>{ /* (29 déc., coutures — banc coutures-vinted-ventes) Dans l'espace d'un site : SES litiges (le nombre de CE site, l'écran filtré sur lui) et la barre de l'espace reste
               (Ventes allumé) — avant, le nombre de tous les sites (retours eBay compris) et l'écran de tous les sites, hors de l'espace Vinted. */
               const s = espIci && SITES_LITIGES_ESPACE.includes(espIci.site) ? espIci.site : ''; if (s) { setSiteLitiges(s); setCollantEsp({ site: s, tab: 'litiges', onglet: 'ventes' }); } setTab('litiges'); }} libelle={natifV ? tr('ventes.litigesDetail') : null}/></div>}
@@ -38425,7 +38425,7 @@ function AppCoeur() {
         {site==='toutes' && t==='messages' ? <>{!baseKO && offresVestiaireIci() ? <OffresVestiaireMessages/> : null}{rendreVinted('messages', true)}</>
           : site==='toutes'
           ? (baseKO ? <div style={{padding:16}} data-ventes-panne=""><PanneDiteEnHaut/></div>
-            : <><VentesToutes sites={sitesPresents} seulSite={impose ? SEUL_SITE[impose] : null} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={t==='ventes' && (ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours' || ongletColis==='litiges') ? ongletColis : ''}
+            : <><VentesToutes sites={sitesPresents} seulSite={impose ? SEUL_SITE[impose] : null} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={t==='ventes' && (ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours') ? ongletColis : ''}
                 onOuvrir={(l)=>{ if(l.site==='ebay'){ DEMANDE_EBAY_CIBLE.compte=l.compteRef||null; DEMANDE_EBAY_CIBLE.id=l.id; DEMANDE_EBAY_CIBLE.at=Date.now(); setTab('ebay_ventes'); return; } setPlatSub(l.site); }}/>
           {/* (9 nov.) Solo : les ventes des comptes d'achat, en aperçu sous la liste (jamais supprimées). */}
           {t==='ventes' && <div style={{padding:'0 16px'}}><VentesHorsPlan ventes={Array.isArray(ventesCoque) ? ventesCoque.filter(o => o && classifyOrderStatus(o.status) !== 'cancelled') : null}
@@ -38445,10 +38445,10 @@ function AppCoeur() {
                (26 déc., Julien : « commandes, le même tableau que Vinted ») À l'ordinateur, eBay · Commandes est LE tableau commun, réduit à eBay ;
                l'écran propre à eBay (coûts, étiquette, suivi, synchronisation par compte) s'ouvre sur UNE commande (« Suivi, étiquette et coûts »
                de sa fiche) ou en entier par la ligne sous le tableau. Rien n'est retiré. */
-            <>{/* (31 déc.) jeton eBay expiré : dit ici aussi, avec son geste (il n'était que sur l'ancien écran) */}<EbayLectureSeule compte={ebayVueEff && ebayVueEff !== '*' ? ebayVueEff : 'principal'} onReconnecter={allerComptesEbay}/><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdEspace} onPro={()=>voirAbonnement(setTab)} caseListe={ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours' || ongletColis==='litiges' ? ongletColis : ''}
+            <>{/* (31 déc.) jeton eBay expiré : dit ici aussi, avec son geste (il n'était que sur l'ancien écran) */}<EbayLectureSeule compte={ebayVueEff && ebayVueEff !== '*' ? ebayVueEff : 'principal'} onReconnecter={allerComptesEbay}/><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdEspace} onPro={()=>voirAbonnement(setTab)} caseListe={ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours' ? ongletColis : ''}
               onOuvrir={()=>{}} onGererEbay={(l)=>{ setEbayVue(l.compteRef||'principal'); setEbayCible({ compte: l.compteRef||'principal', section: 'ventes', id: String(l.id), itemId: null }); }}/>
-              {ebayCmdEspace && Array.isArray(ebayCmdEspace.items) && !ebayCmdEspace.items.length && !(ebayCmdEspace.illisibles||[]).length && ['terminees','litiges','retours','annulees','toutes'].includes(ongletColis) /* À expédier et En route ont déjà leur vide et son geste */ ? <div className="vrm-ebc-sansvente"><SansVenteEbay/></div> : null}
-              {ongletColis==='retours'||ongletColis==='litiges' ? <CommandesEbayDetail apresVente>{()=>rendreEbay('agent')}</CommandesEbayDetail> : null}
+              {ebayCmdEspace && Array.isArray(ebayCmdEspace.items) && !ebayCmdEspace.items.length && !(ebayCmdEspace.illisibles||[]).length && ['terminees','retours','annulees','toutes'].includes(ongletColis) /* À expédier et En route ont déjà leur vide et son geste */ ? <div className="vrm-ebc-sansvente"><SansVenteEbay/></div> : null}
+              {ongletColis==='retours' ? <CommandesEbayDetail apresVente>{()=>rendreEbay('agent')}</CommandesEbayDetail> : null}
               <CommandesEbayDetail>{()=>rendreEbay(sec)}</CommandesEbayDetail></>)
           : site==='ebay' ? <>{rendreEbay(sec)}{/* (26 déc.) Les nombres des onglets (Terminées, Annulées, Retours, Toutes) sont publiés par la liste
               commune : dans l'espace eBay elle est montée hors écran, réduite à eBay — avant, les onglets gardaient les nombres de Vinted. */}

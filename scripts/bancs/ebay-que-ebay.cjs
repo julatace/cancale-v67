@@ -81,7 +81,7 @@ async function largeur(nav, W, erreurs) {
   const cases = await pg.evaluate(() => [...document.querySelectorAll('[data-vq-case]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-vq-case')));
   for (const c of cases) { if (!(await clic(pg, `[data-vq-case="${c}"]`))) continue; await pg.waitForTimeout(1500); await juger(pg, t, 'commandes-' + c); }
   await clic(pg, '[data-vq-case="terminees"]'); await sansVente(pg, t, 'commandes');
-  dit(['terminees', 'litiges', 'retours', 'annulees'].every((x) => cases.includes(x)), `B ${t} Commandes a les onglets de Ventes · Vinted`, cases);
+  dit(['terminees', 'retours', 'annulees'].every((x) => cases.includes(x)), `B ${t} Commandes a les onglets de Ventes · Vinted`, cases);
   dit(!(await pg.evaluate(() => !!document.querySelector('.vrm-main [data-ventes-kpi]:not([hidden])') && document.querySelector('.vrm-main [data-ventes-kpi]').getClientRects().length > 0)), `B ${t} plus l'ancienne carte « Depuis le début · eBay » sous ces onglets`);
   await aller('/?tab=plat_ebay&section=agent');
   const ag = await pg.evaluate(() => { const e = document.querySelector('[data-vq-case="retours"]'); const d = document.querySelector('[data-ebay-detail-ouvrir="apres-vente"]'); return { retours: !!e && /true|page/.test(String(e.getAttribute('aria-pressed') || e.getAttribute('aria-selected') || e.getAttribute('aria-current') || e.getAttribute('aria-checked'))), d: d ? d.getAttribute('aria-expanded') : null, q: location.search }; });
@@ -106,7 +106,7 @@ async function largeur(nav, W, erreurs) {
   }
   // D — eBay · Commandes · Litiges ⇒ Vinted.
   if (P('passage')) {
-  await aller('/?tab=plat_ebay&section=ventes'); await clic(pg, '[data-vq-case="litiges"]'); await pg.waitForTimeout(1200);
+  await aller('/?tab=plat_ebay&section=ventes'); await clic(pg, '[data-vq-case="retours"]'); await pg.waitForTimeout(1200);
   if (tel) { await clic(pg, '[data-esp-retour]'); await pg.waitForTimeout(1200); await clic(pg, '[data-n-onglets] [data-n-onglet="vinted"]'); await pg.waitForTimeout(1800); await clic(pg, '[data-n-onglets] [data-n-onglet="ventes"]'); }
   else if (!(await clic(pg, 'nav.n-laterale [data-n-entree="ventes"]'))) { await clic(pg, 'nav.n-laterale [data-lat-pli="vinted"]'); await pg.waitForTimeout(800); await clic(pg, 'nav.n-laterale [data-n-entree="ventes"]'); }
   await pg.waitForTimeout(400); const tot = await vuSite(pg); await cap(pg, `${t}-vinted-apres-ebay-0`);
