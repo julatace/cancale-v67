@@ -69,6 +69,7 @@ const TRACES = {
   // (26 déc., chargement à sa place) les tracés des boutons des écrans d'un site (src/natif/v3.jsx, src/icones) : dessinés pour de vrai
   ordi: '<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>',
   croix: '<path d="M12 5v14M5 12h14"/>',
+  vueLignes: '<path d="M4 6h16M4 12h16M4 18h16"/>', vueGrille: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',   // src/natif/ecrans/AnnoncesV4.jsx IcoV4
   tri: '<path d="M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5"/>',
   chevron: '<path d="M6 9l6 6 6-6"/>',
   imprimer: '<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>',
@@ -148,9 +149,11 @@ function formes() {
     s += '<div class="fe-l fe-seg' + (puce ? '' : ' fe-toute') + '" data-sq-onglets="" style="top:112px">' + puce + pilule('segment', T('egalite.etat.enligne'), quatre(nb(C.enligne, 3, 2)), 1) + pilule('segment', T('v4a.brouillons'), nb(C.apublier, 2, 2)) + pilule('segment', T('v4a.toutes'), quatre(nb(C.toutes, 3, 2))) + '</div>';
     // (31 déc.) la vue d'ensemble (deux rangées de trois chiffres et « Détail »), puis « Regrouper », le tri et la bascule liste / photos.
     s += bloc('fe-c', 'ens', { top: 164, height: 88 });
-    for (var q = 0; q < 6; q++) { var ex = 27 + 101 * (q % 3), ey = 174 + 44 * (q > 2 ? 1 : 0); s += os('', ex, ey, 48, 11, 4) + os('', ex, ey + 18, 38, 8, 4); }
+    for (var q = 0; q < 6; q++) { var ex = 27 + 101 * (q % 3), ey = 174 + 44 * (q > 2 ? 1 : 0); s += os('ensos', ex, ey, 48, 11, 4) + os('ensos', ex, ey + 18, 38, 8, 4); }
     s += bloc('fe-rg', 'ranger', { top: 256, left: 16, height: 44 }, '<span><em>' + T('va.regrouperCourt') + '</em>' + svg('chevron', 12, 2.4) + '</span>');
     s += bloc('fe-tri', 'tri', { top: 256, right: 50, padding: '0 4px' }, svg('tri', 16, 1.8) + '<em>' + T('v4a.tri.recent') + '</em>');
+    // (1er janv. 2027) « Liste / grille » est là d'office : elle surgissait à droite du tri quand l'écran vrai arrivait.
+    s += bloc('fe-tri', 'bascule', { top: 256, right: 6, width: 44, 'justify-content': 'center', color: 'var(--n-encre, currentColor)' }, svg(lire('vrm_annonces_vue_tel') === 'grille' ? 'vueLignes' : 'vueGrille', 20, 1.7));
     if (lire('vrm_annonces_vue_tel') === 'grille') { for (var g = 0; g < 9; g++) s += bloc('fe-c', '', { top: 304 + 166 * Math.floor(g / 3), left: 16 + 122 * (g % 3), right: 'auto', width: 114, height: 114 }); return s; }
     var def = []; for (var k = 0; k < 7; k++) def.push([302 + 76 * k, 68]);
     // La liste suit la rangée des filtres (jamais une place d'avant sous une autre rangée).

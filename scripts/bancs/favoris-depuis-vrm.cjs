@@ -159,11 +159,14 @@ const TEXTES = () => {
 async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.querySelector(s); if (b) b.click(); }, sel).catch(() => {}); }
 // (17 déc.) Au téléphone (v4 du 9 déc.), Pause, Tout arrêter, Reprendre et Relancer sont dans la feuille du « ⋯ » : le banc la
 //    touche (le VRAI bouton de la barre du haut, `data-v4-plus="messages"`) avant de lire ou de toucher un geste.
+// (1er janv. 2027) Une feuille fermée reste dans la page le temps de sa SORTIE (plus long sur un appareil lent) : le banc la croyait ouverte, ne
+//    touchait pas « ⋯ », et « Relancer » était introuvable. Ouverte = pas en sortie (`data-n-etat`).
+const PLUS_OUVERTE = '.n-feuille-couche:not([data-n-etat="sortie"]) [data-fp-v4-feuille] [data-fp-geste], .n-feuille-couche:not([data-n-etat="sortie"])[data-fp-v4-feuille] [data-fp-geste]';
 async function feuillePlus(pg, mobile) {
   if (!mobile) return;
-  if (await pg.$('[data-fp-v4-feuille] [data-fp-geste]')) return;
+  if (await pg.$(PLUS_OUVERTE)) return;
   await toucher(pg, '[data-v4-plus="messages"]');
-  const t0 = Date.now(); while (Date.now() - t0 < 6000) { if (await pg.$('[data-fp-v4-feuille] [data-fp-geste]')) break; await new Promise((r) => setTimeout(r, 200)); }
+  const t0 = Date.now(); while (Date.now() - t0 < 6000) { if (await pg.$(PLUS_OUVERTE)) break; await new Promise((r) => setTimeout(r, 200)); }
   await new Promise((r) => setTimeout(r, 400));
 }
 
@@ -177,8 +180,8 @@ async function feuillePlus(pg, mobile) {
   const nav = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles()}`, '--use-angle=swiftshader'] });
   console.log(`app ${DIST}${MUT ? ` · MUTATION « ${MUT} »` : ''}`);
   const COURT = process.argv.includes('--court');
-  const ouvrir = async (ctx) => { const pg = await ctx.newPage(); if (process.env.DEBUG) pg.on('pageerror', (e) => console.log('   PAGEERROR', String(e).slice(0, 300))); await pg.goto('https://vrm.center/?tab=favoris', { waitUntil: 'domcontentloaded' }); return pg; };
-  const pret = (pg, porte) => attendreQue(pg, (p) => { const r = document.querySelector('[data-favoris-pilote]'); return r && r.getAttribute('data-fp-lecture') === 'non' && r.querySelector('[data-fp-rangee]') && (!p || r.getAttribute('data-fp-porte') === p) ? true : null; }, porte, 60000);
+  const ouvrir = async (ctx) => { const pg = await ctx.newPage(); if (+process.env.BANC_CPU > 1) await (await ctx.newCDPSession(pg)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.BANC_CPU }); if (process.env.DEBUG) pg.on('pageerror', (e) => console.log('   PAGEERROR', String(e).slice(0, 300))); await pg.goto('https://vrm.center/?tab=favoris', { waitUntil: 'domcontentloaded' }); return pg; };
+  const pret = (pg, porte) => attendreQue(pg, (p) => { const r = document.querySelector('[data-favoris-pilote]'); return r && r.getAttribute('data-fp-lecture') === 'non' && [...r.querySelectorAll('[data-fp-rangee]')].some((x) => x.innerText.trim()) /* peinte : un écran encore caché rend un texte vide */ && (!p || r.getAttribute('data-fp-porte') === p) ? true : null; }, porte, 60000);
   try {
     // `BANC_FORMES=1512` (ou 390) : une largeur seulement (7 déc.).
     const formes = (COURT ? [[true, false]] : [[true, false], [true, true], [false, false], [false, true]]).filter(([m]) => !process.env.BANC_FORMES || process.env.BANC_FORMES === (m ? '390' : '1512'));

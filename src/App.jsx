@@ -33456,7 +33456,9 @@ function ongletLienSimple(search) {
   try { const p = new URLSearchParams(search || ''); const t = p.get('tab'); if (!t || [...p.keys()].length !== 1) return null;
     // (26 déc.) `?tab=favoris` (Favoris et offres de Messages) montait d'abord Aujourd'hui, puis « Messages », puis « Favoris » : trois titres.
     if (t === 'favoris') { window.__vrmMsgZone = 'favoris'; window.__vrmMsgZoneEspace = 'favoris'; return 'messages'; }
-    return ECRANS_COPIE.includes(t) || ECRANS_SANS_COMPTA.includes(t) ? t : null; } catch (_) { return null; }
+    // (1er janv. 2027) Un ancien nom d'écran (`paires`, `inventory`…) montait aussi Aujourd'hui d'abord : son squelette passait devant la copie d'Annonces.
+    const d = ONGLETS_DEPLACES[t], v = t === ID_PAIRES ? dernierePaire() : d && d[1] == null && !ongletColisLien(search) ? d[0] : t;
+    return ECRANS_COPIE.includes(v) || ECRANS_SANS_COMPTA.includes(v) ? v : null; } catch (_) { return null; }
 }
 const ESSENTIELS_ECRAN = {
   // (21 nov., lot journee-stats — captures de Julien : « Mis à jour il y a 2 h » et la roue, longtemps) Ma journée n'attend
@@ -34244,8 +34246,11 @@ function AppCoeur() {
   React.useEffect(() => {
     if (ordi || !Array.isArray(sitesN1) || ebayPasSu) return;
     const ajoute = proprioBarre === true && Array.isArray(sitesN1Prouves) && sitesN1Prouves.length && sitesN1.includes('ebay') && !sitesN1Prouves.includes('ebay');
-    try { noterTetesSues(stTete, (t, s, z) => { const e = espaceCourant({ tab: t, sub: s, zone: z, sites: ajoute && s !== 'ebay' ? sitesN1Prouves : sitesN1 }); return e ? e.site : ''; }); } catch (_) {}
-  }, [ordi, Array.isArray(sitesN1) ? sitesN1.join(',') : '', Array.isArray(sitesN1Prouves) ? sitesN1Prouves.join(',') : '', proprioBarre === true, ebayPasSu]);   // eslint-disable-line react-hooks/exhaustive-deps
+    // (1er janv. 2027) « Propriétaire » pas encore lu : ses écrans eBay ne se notent pas (ils s'effaçaient pendant le passage par Ma journée d'un lien
+    // `?tab=plat_ebay`, et « Commandes » rouvert partait sans sa tête d'espace puis glissait de 7 px — banc reperes-fixes, plat_ebay · retour).
+    const ebayAVenir = proprioLuBarre == null && !sitesN1.includes('ebay');
+    try { noterTetesSues(stTete, (t, s, z) => { if (ebayAVenir && s === 'ebay') return undefined; const e = espaceCourant({ tab: t, sub: s, zone: z, sites: ajoute && s !== 'ebay' ? sitesN1Prouves : sitesN1 }); return e ? e.site : ''; }); } catch (_) {}
+  }, [ordi, Array.isArray(sitesN1) ? sitesN1.join(',') : '', Array.isArray(sitesN1Prouves) ? sitesN1Prouves.join(',') : '', proprioLuBarre, ebayPasSu]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (1er janv., banc attente-fixe — eBay à 390) Un écran ouvert SUR un site (un lien, une notification : « ebay ») s'appelle déjà comme dans son espace
   // pendant que les sites se lisent : « Ventes » devenait « Commandes » et le « ? » glissait de 52 px.
   // Le propriétaire a toujours l'espace eBay, mais « propriétaire » se lit après les sites : ses commandes eBay rouvertes s'appelaient « Ventes » 1,4 s.

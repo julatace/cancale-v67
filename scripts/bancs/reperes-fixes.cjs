@@ -114,7 +114,12 @@ function sonde(duree) {
   P.srv.removeAllListeners('request');
   P.srv.on('request', (q, r) => { const aller = () => serveurs.forEach((f) => f.call(P.srv, q, r)); if (retenir && /\/assets\/Achats[^?]*\.css/.test(q.url)) { retenues++; setTimeout(aller, retenir); } else aller(); });
   await new Promise((r) => P.srv.listen(P.PORT, r));
-  const nav = NAV === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage'] });
+  // `BANC_POLICE="DejaVu Sans"` : un système SANS SF ni Inter (le serveur de la CI WebKit), où la police de secours est plus large.
+  const env = { ...process.env };
+  if (process.env.BANC_POLICE) { const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'vrm-police-')), f = path.join(d, 'fonts.conf');
+    fs.writeFileSync(f, `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><dir>/usr/share/fonts</dir><dir>/usr/local/share/fonts</dir><cachedir>${d}</cachedir><selectfont><rejectfont><pattern><patelt name="family"><string>Inter</string></patelt></pattern></rejectfont></selectfont><match target="pattern"><edit name="family" mode="assign" binding="same"><string>${process.env.BANC_POLICE}</string></edit></match></fontconfig>`);
+    env.FONTCONFIG_FILE = f; }
+  const nav = NAV === 'webkit' ? await pw.webkit.launch() : await pw.chromium.launch({ env, executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--disable-gpu', '--disable-dev-shm-usage'] });
   const URL = (t) => `${process.env.BANC_URL || `http://localhost:${P.PORT}`}/?tab=${t}`;
   let defauts = 0, juges = 0;
   const dire = (ok, l) => { console.log(`${ok ? '✅' : '❌'} ${l}`); if (!ok) defauts++; };
@@ -142,7 +147,7 @@ function sonde(duree) {
         }
         await o.pg.addInitScript(sonde, DUREE);
         if (s) await s.send('Emulation.setCPUThrottlingRate', { rate: CPU });
-        retenir = profil === 'retour-lent' ? 2200 : 0; retenues = 0;
+        retenir = profil === 'retour-lent' ? +(process.env.BANC_RETENUE || 2200) : 0; retenues = 0;
         if (retenir) { await o.pg.evaluate(async () => { for (const c of await caches.keys()) await caches.delete(c); for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); }).catch(() => {}); if (s) await s.send('Network.clearBrowserCache').catch(() => {}); }
         const tNav = Date.now();
         await o.pg.goto(URL(onglet), { waitUntil: 'commit' });
