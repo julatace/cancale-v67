@@ -87,3 +87,29 @@ donc ni la coupure des messages automatiques, ni l'accord d'avant collecte. Nouv
 ## Pas prouvé
 Les vrais sites (aucune connexion), la vraie vérification de Vinted, l'affichage réel des avertissements de Chrome à l'installation,
 les boutons de second niveau sur le paquet de la boutique, une mise à jour depuis une version déjà installée.
+
+## Troisième passe : le paquet de la boutique fabriqué à part
+
+Le paquet reste la source, à trois différences près, toutes dans `scripts/_paquet-boutique.cjs` (le paquet manuel, Orion, Firefox et Safari ne changent pas) :
+
+1. la ligne `<paquet-boutique>` à `true` ;
+2. les accès facultatifs de Leboncoin et de Vestiaire retirés du manifeste, avec `*.amazonaws.com` ;
+3. les commentaires retirés (acorn pour le JavaScript, postcss pour les styles des pages). Bibliothèques tierces et licences intactes.
+
+| sujet | état |
+|---|---|
+| Stock automatique | rallumé ; les messages d'après-vente et l'évaluation restent coupés par deux verrous (`apresVentePermis`, puis juste avant le geste). `audit-boutique-messages` B8 : rouge si l'un des deux sens casse |
+| Sites fermés | `eteinteIci` répond « éteinte » dans la boutique, même chez le propriétaire ; `autoriser.html` n'offre que ce que le manifeste déclare. Banc `ext-nouvel-utilisateur --seul=fermes` : 4 rouges sur le code d'avant |
+| Kops, Souk | GARDÉS : la lecture est ouverte aux clients de Tout VRM (`tiersDansOffre`, rangée du panneau) |
+| Stockage Amazon | `*.amazonaws.com` ne servait qu'aux bordereaux de Vestiaire. Ceux de Vinted ont trois adresses exactes, inchangées : `svc-shipping-labels.s3.amazonaws.com`, `.s3.eu-central-1.`, `.s3-eu-central-1.` |
+| Même code | `comparer` : l'arbre du programme (noms, chaînes, texte brut) est identique des deux côtés, et il ne reste aucun commentaire. Sept altérations essayées, sept rouges |
+| Concurrents | zéro nom dans les textes et les pages ; 46 noms internes (constantes, clés de réglages déjà rangées chez les vendeurs) restent, liste FERMÉE `NOMS_INTERNES`. Les renommer demande une reprise des réglages : pas fait |
+| Mise à jour 5.823.2 → paquet | `--seul=maj` : numéros, cadence, accord, session gardés, aucune question reposée ; qui n'avait jamais répondu est interrogé avant toute lecture |
+
+⚠️ La version de la boutique a un AUTRE identifiant que le dossier installé à la main : chez quelqu'un qui passe de l'un à l'autre, ce n'est
+pas une mise à jour. Les numéros et réglages reviennent du compte VRM ; il se reconnecte et redonne son accord, et doit retirer l'ancienne.
+Non joué : deux extensions installées côte à côte, et la vraie boutique.
+
+⚠️ Qui a besoin de Leboncoin ou de Vestiaire dans l'extension (le propriétaire) garde le paquet installé à la main.
+
+À refaire à la livraison : les zips de `public/` (les audits de zip restent rouges d'ici là, prouvés verts sur une copie aux zips refaits).

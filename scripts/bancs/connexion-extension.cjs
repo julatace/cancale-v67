@@ -87,6 +87,12 @@ async function lancer(udd, ext) {
     const orig = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (o) { const r = orig.call(this, o); try { (window.__racines = window.__racines || []).push(r); } catch (_) {} return r; };
   });
+  // (1er janv. 2027) BANC_EXT = le paquet du Chrome Web Store : rien n'y est lu de Vinted avant SON « Oui » (jugé par ext-nouvel-utilisateur
+  // --seul=accord). Ce banc juge la CONNEXION : le vendeur y a déjà répondu oui pour ce compte.
+  if (/^const PAQUET_BOUTIQUE = true;/m.test(fs.readFileSync(path.join(ext, 'background.js'), 'utf8'))) {
+    const s = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 20000 }).catch(() => null);
+    if (s) await s.evaluate(async (u) => chrome.storage.local.set({ vrmChoixComptes: { 111: { par: { [u]: { choix: 'oui', at: Date.now() } } } } }), U.id).catch(() => {});
+  }
   return ctx;
 }
 async function sw(ctx, id, ms = 20000) {

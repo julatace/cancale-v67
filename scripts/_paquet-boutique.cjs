@@ -69,7 +69,7 @@ function htmlSansCommentaires(h) {
 }
 
 // Le contenu attendu dans le paquet pour CE fichier de la source (Buffer → Buffer).
-function versBoutique(nom, buf) {
+function versBoutiqueUn(nom, buf) {
   if (nom === 'manifest.json') return Buffer.from(JSON.stringify(manifesteBoutique(JSON.parse(buf.toString('utf8'))), null, 2) + '\n');
   if (TIERS.test(nom)) return buf;
   if (nom.endsWith('.js')) { const s = buf.toString('utf8'); return Buffer.from(jsSansCommentaires(nom === 'background.js' ? boutiquer(s) : s)); }
@@ -83,7 +83,7 @@ function empreinteJs(js) {
   return JSON.stringify(ast, (k, v) => (k === 'start' || k === 'end' ? undefined : typeof v === 'bigint' ? String(v) + 'n' : v instanceof RegExp ? String(v) : v));
 }
 function commentairesRestants(js) { const l = []; acorn.parse(js, { ...OPTIONS, onComment: (b, t) => { if (!LICENCE.test(t.trim())) l.push(t.trim().slice(0, 80)); } }); return l; }
-function comparer(nom, source, paquet) {
+function comparerUn(nom, source, paquet) {
   if (!paquet) return 'absent du paquet';
   if (nom === 'manifest.json') { let p = null; try { p = JSON.parse(paquet.toString('utf8')); } catch (_) { return 'illisible'; } return JSON.stringify(p) === JSON.stringify(manifesteBoutique(JSON.parse(source.toString('utf8')))) ? '' : 'manifeste différent (au-delà des accès fermés)'; }
   if (nom.endsWith('.js') && !TIERS.test(nom)) {
@@ -95,6 +95,12 @@ function comparer(nom, source, paquet) {
   }
   return Buffer.from(paquet).equals(versBoutique(nom, source)) ? '' : 'contenu différent';
 }
+// Un même contenu n'est jugé qu'une fois par lancement (les audits refabriquent le paquet une quinzaine de fois) : la clé est l'empreinte des octets.
+const memo = new Map(), sha = (b) => (b ? require('crypto').createHash('sha256').update(b).digest('hex') : '-');
+const unefois = (k, f) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k); };
+const versBoutique = (nom, buf) => (/\.(js|html|json)$/.test(nom) ? unefois('v:' + nom + sha(buf), () => versBoutiqueUn(nom, buf)) : buf);
+const comparer = (nom, source, paquet) => unefois('c:' + nom + sha(source) + sha(paquet), () => comparerUn(nom, source, paquet));
+
 // Un nom d'outil concurrent dans un fichier du paquet. Zéro partout, sauf les NOMS INTERNES ci-dessous (constantes, clés de réglages déjà
 // rangées chez les vendeurs, commandes échangées avec l'app) : jamais affichés, les renommer perdrait des réglages. Liste FERMÉE : un de plus ⇒ rouge.
 const CONCURRENTS = /bleam|vintex|v-?tools|vinkit|resellio|\bdotb\b|vendoo|crosslist/i;
