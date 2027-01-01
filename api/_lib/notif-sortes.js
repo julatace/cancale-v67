@@ -176,7 +176,7 @@ const SORTES_BASE = {
   // (11 déc., ebay-vendue-ailleurs-serveur) Un article vendu ailleurs, encore achetable sur eBay : `fait` 'pause' | 'fin' (VRM l'a
   // retiré, eBay l'a confirmé) ou '' (rien fait : son geste). Le N° et l'article ; jamais un identifiant d'annonce.
   ebayEncore: (d, T) => {
-    const f = ['pause', 'fin'].includes(str(d.fait)) ? str(d.fait) : '';
+    const f = ['pause', 'fin', 'pasSur', 'pasLu'].includes(str(d.fait)) ? str(d.fait) : '';
     const site = PLATEFORME_COURTE[str(d.venduSur).toLowerCase()] || '', n = num(d.numero), a = nomCourt(d.titre);
     return { title: T.ebayEncore(f), body: joindre(n, a, T.ebayEncoreCorps(site, f)), ligne: joindre(n, a) };
   },

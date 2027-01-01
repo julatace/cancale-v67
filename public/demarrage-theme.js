@@ -40,6 +40,8 @@
     var st = lire('vrm_style');
     if (['graphite', 'ardoise', 'pierre', 'encre', 'papier', 'verre', 'nuit', 'menthe', 'studio', 'arcade', 'monochrome', 'c3doux'].indexOf(st) >= 0) document.documentElement.setAttribute('data-style', st);
   } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }   // (25 nov.) le défaut est sombre
+  // (31 déc., écran blanc) Le fond d'avant les scripts (index.html) s'efface : `data-vrm-boot` prend la suite, au bon thème. À part : rien d'autre ne doit en dépendre.
+  try { document.documentElement.removeAttribute('data-vrm-avant'); } catch (e) {}
   // (1er déc., chargement sans écran vide — Julien : « jamais d'écran blanc ni de Chargement… nu ») UNE SESSION est sur
   // l'appareil et la page est l'app : l'écran de démarrage peint la FORME de la coque (index.html `.vrm-boot-sq`) au lieu du
   // logo seul. La forme suit l'écran du lien (`?tab=`) : Aujourd'hui, Argent, ou une liste ; un autre lien (connexion,

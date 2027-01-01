@@ -56,6 +56,8 @@ export const AIDE_ECRANS = {
     ['Quand une vente est-elle comptée ?', 'Quand la plateforme montre une vraie commande (payée, envoyée, finalisée). Une conversation n’est pas une vente, et une vente annulée sort des totaux.'],
     ['Pourquoi « vendu » et « reçu » diffèrent ?', 'Vendu suit la date de la vente. Reçu suit la date de réception de l’argent : c’est lui qui compte pour l’URSSAF.'],
     ['Puis-je masquer une vente ?', 'Non. Une vente ne se masque pas : tes totaux et ta déclaration restent justes.'],
+    ['Que comptent les chiffres de « Terminées » ?', 'Les ventes terminées de la liste, à leur date de vente. Sur eBay, c’est ce que tu reçois après les frais. Le bénéfice compte seulement les ventes au prix d’achat connu. Le chiffre à déclarer est dans Argent.'],
+    ['L’argent « en attente », c’est quoi ?', 'Le montant des ventes en route. Il arrive quand l’acheteur valide sa commande : la vente passe alors dans Terminées.'],
   ] },
   colis: { article: 'bordereau', questions: [
     ['Comment imprimer un bordereau ?', 'Un colis « prêt » a son bordereau : ouvre-le et imprime. Le numéro de rangement y est tamponné, pour emballer la bonne paire.'],

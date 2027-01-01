@@ -53,7 +53,7 @@ async function executer(attenteSrc) {
     .replace(/from '\.\/drapeauxRacine\.js'/, "from './stub-drapeaux.js'")
     .replace(/from '\.\/copieEcran\.js'/, "from './stub-copie.js'")
     .replace(/from '\.\/lecturesEcran\.js'/, "from './stub-lectures-ecran.js'")   // (10 déc., chargement-rapide)
-    .replace(/from '\.\/baseJoignable\.js'/, "from './stub-base.js'");   // (17 déc., etats-erreur) la base répond, ici
+    .replace(/from '\.\/baseJoignable\.js'/, "from './stub-base.js'").replace(/from '\.\/(horsLigneEtat|horsLigneRegle)\.js'/g, (m, n) => `from ${JSON.stringify(require('path').join(__dirname, '..', 'src', n + '.js'))}`);   // (17 déc., etats-erreur) la base répond, ici
   fs.writeFileSync(path.join(d, 'AttenteEcran.jsx'), src);
   fs.writeFileSync(path.join(d, 'stub-squelette.jsx'), "import React from 'react'; export function Squelette(p) { return <div className=\"squelette-banc\" data-demarrage-attente=\"\"><span className=\"vrm-sq-barre\" style={{display:'block',height:10,width:100}}/></div>; }");
   fs.writeFileSync(path.join(d, 'stub-drapeaux.js'), 'export function rafraichirDrapeaux() {}');

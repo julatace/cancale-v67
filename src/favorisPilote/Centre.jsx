@@ -25,7 +25,7 @@ const depuisTexte = (t, maintenant) => {
 };
 
 // Le geste conseillé, une clé par geste (liste fermée : GESTES de centre.js).
-function gesteTexte(g) {
+export function gesteTexte(g) {
   const t = { onglet: tr('fc.geste.onglet'), extension: tr('fc.geste.extension'), texte: tr('fc.geste.texte'), attendre: tr('fc.geste.attendre'),
     relancer: tr('fc.geste.relancer'), telephone: tr('fc.geste.telephone'), plancher: tr('fc.geste.plancher'), regarder: tr('fc.geste.regarder'),
     offreMain: tr('fc.geste.offreMain'), repondre: tr('fc.geste.repondre'), rien: tr('fc.geste.rien') };
@@ -45,7 +45,7 @@ export function etatMessage(x, maintenant) {
   if (x.etat === 'exclu') return { texte: tr('fc.msg.exclu'), ton: 'neutre' };   // (28 déc., lot exclus)
   return { texte: tr('fc.msg.jamais'), ton: 'neutre' };
 }
-const raisonTexte = (r) => { if (!r) return ''; const k = 'fav.bilan.r.' + r, s = 'fav.bilan.s.' + r; const a = tr(k); if (a !== k) return a; const b = tr(s); return b !== s ? b : tr('fav.bilan.r.autre'); };
+export const raisonTexte = (r) => { if (!r) return ''; const k = 'fav.bilan.r.' + r, s = 'fav.bilan.s.' + r; const a = tr(k); if (a !== k) return a; const b = tr(s); return b !== s ? b : tr('fav.bilan.r.autre'); };
 
 function Filtres({ f, poser, comptesNoeud, articles, compte, Icon }) {
   const choixSite = [{ cle: 'tous', libelle: tr('fc.f.tous') }, ...FC_SITES.map((s) => ({ cle: s, libelle: NOM_SITE[s], attrs: { 'data-fc-site': s } }))];

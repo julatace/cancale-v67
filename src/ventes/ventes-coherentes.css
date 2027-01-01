@@ -1,0 +1,55 @@
+/* (31 déc., lot v19-ventes) Ventes : la tête d'« En route » (TeteRoute.jsx), les chiffres de « Terminées » (BandeTerminees.jsx), la ligne
+   « Toutes · période · comptes », la seconde ligne d'une vente (SousVente.jsx). Encre et filet ; l'accent = ce qui est choisi. */
+.vco-route, .vco-bande { --vco-t: var(--ro-t, var(--n-encre)); --vco-t2: var(--ro-t2, var(--n-encre-2)); --vco-f: var(--ro-filet-2, var(--n-bord)); --vco-c: var(--ro-1, var(--n-carte)); --vco-vif: var(--vrm-vif, var(--n-accent)); font-family: var(--n-police); color: var(--vco-t); }
+.vco-route { display: flex; align-items: center; gap: 12px; margin: 0 var(--n-gouttiere, 16px) 10px; }
+.vco-puces { flex: 0 1 auto; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.vco-puces::-webkit-scrollbar { display: none; }
+.vco-puces .vco-puce { appearance: none; box-sizing: border-box; flex: none; scroll-snap-align: start; min-height: 44px; margin: 0; padding: 0 9px; border: 1px solid var(--vco-f); border-radius: 10px; background: transparent; color: var(--vco-t2); font: 500 13px/18px var(--n-police); cursor: pointer; }
+.vco-puces .vco-puce b { font-weight: 700; color: var(--vco-t); font-variant-numeric: tabular-nums; }
+.vco-puces .vco-puce[aria-pressed="true"] { border-color: var(--vco-vif); background: var(--vrm-vif-fond, transparent); color: var(--vco-t); }
+.vco-attente { flex: 1 0 auto; margin: 0; padding: 0; display: grid; justify-items: end; text-align: end; font: 400 12px/15px var(--n-police); color: var(--vco-t2); }
+.vco-attente b { font: 700 15px/19px var(--n-police); color: var(--vco-t); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vco-puce:focus-visible, .vco-porte:focus-visible, .vco-comptes:focus-visible, .vco-choix-periode:focus-within { outline: 2px solid var(--vrm-vif, var(--n-accent)); outline-offset: 2px; border-radius: 8px; }
+
+.vco-bande { container: vco / inline-size; margin: 0 var(--n-gouttiere, 16px) 10px; }
+.vco-cellules { display: grid; grid-template-columns: minmax(max-content, 1.15fr) minmax(max-content, .7fr) minmax(max-content, 1fr) minmax(max-content, 1.3fr); border: 1px solid var(--vco-f); border-radius: 12px; background: var(--vco-c); overflow: hidden; }
+.vco-cellules > .vco-cell { appearance: none; box-sizing: border-box; display: grid; grid-template-rows: 15px 22px 15px; align-content: start; justify-items: start; min-width: 0; margin: 0; padding: 7px 8px 7px 10px; border: 0; border-left: 1px solid var(--vco-f); border-radius: 0; background: transparent; color: inherit; text-align: start; }
+.vco-cellules > .vco-cell:first-child { border-left: 0; }
+.vco-lib, .vco-sous { font: 400 12px/15px var(--n-police); color: var(--vco-t2); white-space: nowrap; }
+.vco-val { font: 700 17px/22px var(--n-police); letter-spacing: -.01em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--vco-t); }
+.vco-cellules > .vco-porte { cursor: pointer; }
+.vco-porte .vco-sous { text-decoration: underline; text-underline-offset: 2px; }
+@media (hover: hover) { .vco-puces .vco-puce:hover, .vco-cellules > .vco-porte:hover { background: var(--ro-2, var(--n-carte-2)); } }
+/* Écran très étroit ou très grand texte : deux rangées de deux plutôt qu'un nombre coupé. */
+@container vco (max-width: 330px) { .vco-cellules { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vco-cellules > .vco-cell:nth-child(3) { border-left: 0; } .vco-cellules > .vco-cell:nth-child(n+3) { border-top: 1px solid var(--vco-f); } }
+
+/* À l'ordinateur : la période et ses chiffres sur UNE ligne, au bord du tableau. */
+@media (min-width: 900px) {
+  .vco-route { margin: 4px 16px 12px; }
+  .vco-attente { flex: 0 0 auto; display: flex; align-items: baseline; gap: 6px; }
+  .vco-puces .vco-puce { min-height: 36px; }
+  .vco-bande { container: none; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin: 12px 16px 8px; }
+  .vco-bande > .vco-periode { flex: 0 1 360px; }
+  .vco-bande > .vco-cellules { flex: 1 1 480px; max-width: 640px; }
+}
+
+/* « Toutes · 180 », la période (sous « Terminées »), les comptes : UNE ligne, dans chaque onglet. */
+.vq-toutes-ligne .vco-comptes, .vq-toutes-ligne .vco-choix-periode { appearance: none; margin: 0; padding: 0; border: 0; background: transparent; min-height: 44px; min-width: 0; display: inline-flex; align-items: center; gap: 5px; font: 500 13px/18px var(--n-police); color: var(--ro-t2, var(--n-encre-2)); cursor: pointer; }
+.vq-toutes-ligne .vco-comptes { margin-left: auto; max-width: 48%; }
+.vq-toutes-ligne .vco-choix-periode { position: relative; flex: none; margin-left: auto; }
+.vq-toutes-ligne.vco-avec-periode { flex-wrap: nowrap; column-gap: 12px; }
+.vq-toutes-ligne .vco-choix-periode + .vco-comptes { max-width: 40%; margin-left: 0; }
+/* Le mot est écrit par la ligne ; le choix du système est posé dessus, transparent (aucune feuille d'avant ne le déforme). */
+.vq-toutes-ligne .vco-choix-periode select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+.vq-toutes-ligne .vco-choix-periode select option { color: #111; background: #fff; }
+.vq-toutes-ligne .vco-comptes[data-vco-comptes-choisis], .vq-toutes-ligne .vco-choix-periode:not([data-vco-choisie="tout"]) { color: var(--vrm-vif, var(--n-accent)); }
+.vco-comptes > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vco-comptes > svg, .vco-choix-periode > svg { flex: none; pointer-events: none; }
+
+/* La seconde ligne d'une vente : rien ne passe à la ligne, seul le compte se coupe. */
+.vco-une { display: flex; align-items: center; gap: 7px; min-width: 0; width: 100%; white-space: nowrap; }
+.vco-une > * { flex: none; }
+.vco-une > .vco-une-texte { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vco-une-tr { display: inline-flex; }
+.vco-une > .vco-une-compte { flex: 0 1000 auto; min-width: 26px; max-width: none; font: 400 13px/18px var(--n-police); color: var(--ro-t2, var(--n-encre-2)); }
+.vco-une-compte .n-tt-article-qui-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -52,6 +52,8 @@ import './stock-v2.css';
 const RES_PAR_PAGE_V2 = 30;   // (12 déc.) la recherche de l'ordinateur : les résultats montrés par page
 import './meubles.css';
 import './pont.css';
+import { useFamillesTaille } from '../famillesTailleLecture.js';
+import { nomFamille, nomValeur } from '../famillesTailleNoms.js';
 import { groupesPointures, filtrerPointure, INCONNUE } from '../idees29/tailles.js';
 import { STATUTS, compterStatuts, garderStatut } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) Tout · En ligne · À poster · Vendu, à expédier
 import '../idees29/idees29.css';
@@ -59,6 +61,8 @@ import { ouvrirCompleter, useCompteursCompleter } from '../completer/porte.js';
 import { useSelectionSerie, BarreSerie } from '../composants/SelectionSerie.jsx';   // (11 déc., recherche-historique) gestes en série du Stock
 import { trierSerie, portee as porteeSerie, resumeSerie } from '../selectionSerie.js';
 import { gestesStock } from './serieStock.js';
+import { useAucunCompte } from '../aucunCompte.js';
+import { EtapesVide } from '../premiersPas/VideAccompagne.jsx';
 import { TableauStock, PlaceTableauStock } from './TableauStock.jsx';   // (26 déc.) les chiffres du stock : trois cadres, qui filtrent et ouvrent
 import { AExpedierStock, AVerifierStock, DepuisVisite, DoublonsPasVerifies, ArriveesStock } from './AExpedier.jsx';   // (19 déc., stock-sans-vendus)   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
 // (7 déc., lot stock-portants) Le compte d'un meuble : un portant se compte en ARTICLES PENDUS sur ses places (3 pulls et une paire
@@ -628,6 +632,7 @@ function ContenuMeuble({ s, m, onArticle }) {
 }
 
 function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant, ouvrirInstallation = null }) {
+  const sansCompte = useAucunCompte();   // (31 déc., revue) true = prouvé, aucun compte relié : les étapes du compte neuf sous l'état vide
   const { Icon } = s;
   const m = zoom ? s.meubles.find((x) => String(x.id) === String(zoom)) : null;
   const [perso, setPerso] = React.useState(null);
@@ -698,6 +703,7 @@ function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant, ouvrirInstallation =
       {s.meubles.length === 0 ? <Vide icone={Icon ? <Icon name="grid" size={40}/> : null} phrase={tr('uxr.vide.stockCourt')}
         action={<span className="sm-vide-gestes">{ouvrirInstallation ? <Bouton variante="plein" ajuste icone={Icon ? <Icon name="grid" size={18}/> : null} attrs={{ 'data-stp-installer': 'vide' }} onClick={ouvrirInstallation}>{tr('stp.inst.titre')}</Bouton> : null}<Bouton variante="texte" icone={Icon ? <Icon name="spark" size={18}/> : null} attrs={{ 'data-rgt-ouvrir': 'vide' }} onClick={ouvrirAssistant}>{tr('rgt.ouvrir')}</Bouton>
           <Bouton variante="texte" icone={Icon ? <Icon name="plus" size={18}/> : null} attrs={{ 'data-creer-meuble': '', 'data-ux-vide-geste': 'meuble' }} onClick={s.creerMeuble}>{tr('uxr.vide.stockGesteCourt')}</Bouton></span>}/> : null}
+      {s.meubles.length === 0 && sansCompte === true ? <EtapesVide centre arrive={tr('va.a.stock')}/> : null}
       {parPiece ? (
         <div className="n-i29-puces stp-pieces" role="toolbar" aria-label={tr('stp.pieces')} data-stp-pieces={pieces.length} data-stp-piece-vue={pieceVue == null ? 'toutes' : pieceVue || '-'}>
           <Puce className="n-i29-puce" presse={pieceVue == null} onClick={() => setPieceChoisie(null)} attrs={{ 'data-stp-piece-puce': 'toutes' }}><span className="n-i29-pilule">{tr('stp.toutes')}</span></Puce>
@@ -1012,13 +1018,19 @@ export default function StockV2({ s: sRecu }) {
   const ligneVendueSansCase = (l) => <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt="" reduire/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>}
     sousTitre={[motStatut(l), tr('vsc.sous')].filter(Boolean).join(' · ')} fin="chevron" onClick={() => setVendueSansCase(l)}
     attrs={{ 'data-sr-ligne': l.cle, 'data-sr-sites': l.scSites || undefined, 'data-sr-comptes': l.scComptes || undefined, 'data-et-ligne-statut': l.statut || 'aucun', 'data-sr-ligne-place': 'inconnue' }}/>;
-  const groupesP = React.useMemo(() => groupesPointures(lignes), [lignes]);
+  // (31 déc.) la famille d'un article = la catégorie LUE de son annonce (src/famillesTaille.js), arrivée après la liste.
+  const idsVinted = (l) => (l.ids || []).map((x) => (/^v:(\d+)$/.exec(String(x)) || [])[1]).filter(Boolean);   // « v:123 » (src/stockAnnonces.js)
+  const annoncesS = React.useMemo(() => s.lignes.flatMap((l) => idsVinted(l).map((id) => ({ id }))), [s.lignes]);
+  const famS = useFamillesTaille(annoncesS);
+  const avecFam = (L) => L.map((l) => { const fam = idsVinted(l).map((id) => famS.de(id)).find(Boolean); return fam ? { ...l, fam } : l; });
+  const lignesF = React.useMemo(() => avecFam(lignes), [s.lignes, statut, famS]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const groupesP = React.useMemo(() => groupesPointures(lignesF), [lignesF]);
   // (29 déc., revue Stock n° 10) Le cadre « Tailles » de l'écran principal du téléphone : TOUTES les lignes (le filtre de statut ne se
   // voit que dans « Tout le stock ») ; toucher une taille y remet le statut à « Tout ».
-  const groupesTous = React.useMemo(() => groupesPointures(s.lignes), [s.lignes]);
+  const groupesTous = React.useMemo(() => groupesPointures(avecFam(s.lignes)), [s.lignes, famS]);   // eslint-disable-line react-hooks/exhaustive-deps
   const pointureVue = pointure && groupesP.some((g) => g.cle === pointure) ? pointure : '';
-  const lignesPointure = pointureVue ? filtrerPointure(lignes, pointureVue) : [];
-  const libPointure = (g) => (g.cle === INCONNUE ? tr('i29.pt.inconnue') : g.libelle);
+  const lignesPointure = pointureVue ? filtrerPointure(lignesF, pointureVue) : [];
+  const libPointure = (g) => (g.cle === INCONNUE ? tr('i29.pt.inconnue') : g.multi && nomValeur(g) !== nomFamille(g.sec) ? nomValeur(g) + ' · ' + nomFamille(g.sec) : nomValeur(g));
   const pucesPointure = lignes.length && groupesP.length ? (
     <div className="n-i29-puces" role="toolbar" aria-label={tr('i29.pt.libelle')} data-i29-pointures={groupesP.length} data-i29-pointure={pointureVue || 'toutes'}>
       {[{ cle: '', n: lignes.length }, ...groupesP].map((g) => {

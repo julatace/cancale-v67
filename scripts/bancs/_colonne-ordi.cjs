@@ -5,6 +5,7 @@
 //  seul, « les sites en tête, en n1-<site> » (23 déc.) ; le téléphone garde sa barre à deux niveaux.
 //   · Général = Ma journée · Stock · Argent · E-mails (« laisser email et stock ; tu enlèves messages
 //     et favoris, c'est déjà dans chaque plateforme », 26 déc.) ;
+//   · (31 déc., Julien) eBay n'a plus d'onglet « Retours et litiges » : ils sont dans Commandes, comme Ventes · Vinted ;
 //   · chaque site porte SES onglets (CLAUDE.md §3 « Onglets de site », écrits ici, jamais relus du code) ;
 //   · Leboncoin et Vestiaire hors de la colonne (« tu peux enlever […] Le Bon Coin et Vestiaire
 //     Collectif. Sur l'ordi pour l'instant », 26 déc.) : leur chemin est le menu du compte.
@@ -14,7 +15,7 @@
 const GENERAL = ['journee', 'garage', 'compta', 'emails'];
 const ONGLETS = {
   vinted: ['annonces', 'ventes', 'achats', 'messages', 'favoris'],
-  ebay: ['annonces', 'commandes', 'messages', 'offres', 'retours', 'performances'].map((x) => 'esp-ebay-' + x),
+  ebay: ['annonces', 'commandes', 'messages', 'offres', 'performances'].map((x) => 'esp-ebay-' + x),
 };
 const INTERDIT = /^(plat_|vinted$|leboncoin$|ebay$|vestiaire$|lbc$|vc$|n1-|espace-|espace_|esp-(leboncoin|vestiaire)-)/;
 function jugerColonneOrdi(groupes, sites) {

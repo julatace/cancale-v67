@@ -135,11 +135,11 @@ export function notifVeille(x, compte = '') {
 
 // (23 déc., ebay-huit) Ce que le mémo des nouveautés ne porte pas et qui doit SURVIVRE à sa réécriture : la fin de jeton déjà
 // dite (sinon redite à chaque heure) et les dates limites d'envoi déjà sonnées.
-export const gardes = (d) => { const x = d && typeof d === 'object' ? d : {}; return { ...(x.finJetonDite != null ? { finJetonDite: x.finJetonDite } : {}), ...(x.delais && typeof x.delais === 'object' ? { delais: x.delais } : {}) }; };
+export const gardes = (d) => { const x = d && typeof d === 'object' ? d : {}; return { ...(x.finJetonDite != null ? { finJetonDite: x.finJetonDite } : {}), ...(x.delais && typeof x.delais === 'object' ? { delais: x.delais } : {}), ...(x.croisees && typeof x.croisees === 'object' ? { croisees: x.croisees } : {}) }; };
 
 // ── LA FABRIQUE (dépendances injectées : le banc sert un faux eBay et une fausse base) ─────────────────
 export function creerVeilleEbay({ accessToken, relireCommandes, lireDonnee, modifierDonnee, storeData, pousser, avecMarche = (m, fn) => fn(), marcheDe = () => null,
-  lireEtatJeton = null, lireAPoster = null, tradingCall = appelTrading, fetcher = (...a) => fetchAvecDelai(...a), apiOrigin = 'https://api.ebay.com', maintenant = () => Date.now() }) {
+  lireEtatJeton = null, lireAPoster = null, venteDirect = null, tradingCall = appelTrading, fetcher = (...a) => fetchAvecDelai(...a), apiOrigin = 'https://api.ebay.com', maintenant = () => Date.now() }) {
   async function lireTrading(token, appel, inner) {
     const r = await tradingCall(token, appel, inner);
     if (!r || !r.ok) return null;
@@ -191,6 +191,15 @@ export function creerVeilleEbay({ accessToken, relireCommandes, lireDonnee, modi
         const w = await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { const x = d && typeof d === 'object' ? d : {}; choix = alertesDelaiEnvoi(ap, x.delais || null, maintenant()); if (!choix || !choix.aPousser.length) return undefined; return { ...x, delais: choix.memoApres }; });
         bilan.delais = choix ? choix.aPousser.length : null;
         if (w === true && choix) for (const x of choix.aPousser) { try { await pousser(notifDelai(x, compte && compte.pseudo ? String(compte.pseudo).slice(0, 24) : '')); bilan.poussees++; } catch (_) {} }
+        // (31 déc., v19-ebay) UNE VENTE eBAY QUE LE DIRECT N'A PAS DITE (compte pas en direct, notification perdue) : son article quitte
+        // Vinted par le même chemin (commande relue, identité), une fois par commande. Le mémo est écrit APRÈS (rejouable) ; 5 par passage.
+        if (venteDirect) {
+          const vues = await (async () => { try { const d = await lireDonnee(LIGNE_VEILLE + suffixe, owner); return d === undefined ? undefined : (d && d.croisees) || {}; } catch (_) { return undefined; } })();
+          const age = 3 * 86400000, neuves = vues === undefined ? [] : ap.filter((o) => o && o.orderId && !vues[o.orderId] && maintenant() - Date.parse(o.creationDate || '') < age).slice(0, 5), faites = {};
+          for (const o of neuves) { try { const r = await venteDirect.traiter({ owner, compte, orderId: String(o.orderId) }); if (r && r.ok) faites[o.orderId] = maintenant(); } catch (_) {} }
+          if (Object.keys(faites).length) await modifierDonnee(LIGNE_VEILLE + suffixe, owner, (d) => { const x = d && typeof d === 'object' ? d : {}, g = {}; for (const [k, t] of Object.entries(x.croisees || {})) if (Number(t) > maintenant() - 7 * 86400000) g[k] = t; return { ...x, croisees: { ...g, ...faites } }; });
+          bilan.croisees = Object.keys(faites).length;
+        }
       }
     }
     if (cmd && !cmd.ok && RAISONS_ARRET.has(cmd.reason)) return bilan;
@@ -276,7 +285,7 @@ export async function veilleEbayVendeur(owner, { pousser, budgetMs = 40000, rapi
   // (22 déc., ebay-poli) La veille ne relit plus tout : les commandes modifiées depuis la dernière lecture, une lecture complète
   // toutes les 12 h (api/_lib/ebay-relecture.js `depuisIncrement`).
   const v = creerVeilleEbay({ accessToken: E.accessToken, relireCommandes: (x) => relireCommandesCompte({ ...x, increment: true }), lireDonnee: E.lireDonnee, modifierDonnee: E.modifierDonnee, storeData: E.storeData,
-    lireEtatJeton: E.lireEtatJeton, pousser,
+    lireEtatJeton: E.lireEtatJeton, pousser, venteDirect: (await import('./ebay-direct-route.js')).venteDirect,
     // (23 déc., ebay-huit) les commandes à poster, PROJETÉES (`data.aPoster` de la même version que la ligne, jamais `select=data`).
     lireAPoster: async (o, suffixe) => { const rows = await E.lireProjection(o, `app_data?id=eq.ebay_orders${suffixe}&select=rev:data->>rev,ap:data->aPoster`); if (!Array.isArray(rows)) return undefined; const r = rows[0]; if (!r) return []; return r.ap && Array.isArray(r.ap.orders) && String(r.ap.rev) === String(r.rev) ? r.ap.orders : undefined; }, avecMarche, marcheDe: (c) => marcheDuCompte(c) || MARCHE_DEFAUT });
   let direct = null;

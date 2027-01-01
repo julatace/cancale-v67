@@ -101,6 +101,7 @@ import { estBordereauRetour, lireBordereauRetour, estRemboursementAchat, lireRem
 import { domaineReception, enveloppeDe, jetonsDesAdresses, vendeurDeJeton, adresseDeJeton, lireCodeTransfert, RAISON_QUARANTAINE, ID_CODE, ID_VU, ID_ESSAI, codeEssaiDe } from './_lib/adresse-reception.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { prefixeLike } from '../src/motifLike.js';
+import { RET_DEBUT, retenueDansTexte } from '../src/retenueLue.js';   // (31 déc., cotisations 2027)
 import { versementConstate } from './_lib/versement-email.js';   // (5 déc.) un versement se constate, le sujet d'abord
 import { verdictExpediteurSite } from './_lib/vente-email-classeur.js';   // (11 déc., lot factures-pro-11dec) l'e-mail de vente Pro AUTHENTIQUE
 import { classerEmailVente, idsVenteEmail, ligneVenteParIdentite, fusionVenteEmail, annulerVenteEmailVc, PREFIXE_VENTE_EMAIL, SITES_CLASSES, FAMILLES_VENTE, FAMILLES_FIN } from './_lib/vente-email-classeur.js';   // (10 déc.) les ventes des autres sites lues sans gabarit
@@ -864,7 +865,7 @@ async function pushOnce(payload, categorie, alias = [], aussi = []) {
     if (!(await pushCategorieActive(cat))) return;
     // `_cat` est un marqueur interne : il ne part pas dans la notification.
     const { _cat, ...notif } = payload || {};
-    if (await shouldNotify(notif.tag ? [notif.tag, ...alias] : null, aussi)) { await sendPushToAll({ faitAt: (contexteVendeur.getStore() || {}).emailAt || null, ...notif, cat }); return true; }
+    if (await shouldNotify(notif.tag ? [notif.tag, ...alias] : null, aussi)) { await sendPushToAll({ faitAt: dateDeLEmail((contexteVendeur.getStore() || {}).corps), ...notif, cat }); return true; }
     return false;
   } catch (_) { return false; }
 }
@@ -3060,7 +3061,7 @@ export async function traiterEmail(req, res) {
     corpsBrut = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     if(!req.__ownerForce && ['gmail-shared','gmail-v2'].includes(corpsBrut?.source) && cleValide(req)===null){res.status(503).json({ok:false,error:'cle-non-configuree',message:'Configure la même clé de réception dans VRM et le script Gmail collectif.'});return;}
     mail = normalizeInbound(corpsBrut);
-    const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);contexte.emailAt=dateDeLEmail(corpsBrut);}   // (29 déc.) `emailAt` : l'heure de l'e-mail, portée par sa notification (`faitAt`)
+    const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);contexte.emailAt=dateDeLEmail(corpsBrut);contexte.corps=corpsBrut;}   // (29 déc.) `emailAt` : l'heure de l'e-mail, portée par sa notification (`faitAt`)
   }
   catch (_) {
     // Pas de rangement chez le propriétaire de l'installation si l'identité
@@ -3993,6 +3994,8 @@ export async function traiterEmail(req, res) {
       await supabaseUpsert([{ id: `email_final_${key}`, data: {
         type: 'finalisation', subject, article, montant, ...(montantPasLu ? { montantPasLu: true } : {}), numero, ...(jn.numeroTitre ? { numeroTitre: jn.numeroTitre } : {}),
         ...(ident.transaction ? { transaction: ident.transaction } : {}), ...(mail.messageId ? { messageId: String(mail.messageId).slice(0, 300) } : {}),
+        // (31 déc., cotisations 2027) Vinted Pro écrit dans cet e-mail la cotisation qu'il retient : lue seulement si un seul montant s'y dit.
+        ...(() => { const at = jourPourLireDates(corpsBrut, now), r = ident.transaction && Date.parse(at) >= Date.parse(`${RET_DEBUT}T00:00:00+01:00`) ? retenueDansTexte(corpsMetier.slice(0, 6000)) : null; return r ? { ret: r } : {}; })(),
         // (29 déc., revue api) La date du VERSEMENT est celle de l'e-mail (sa date Gmail), pas l'heure du traitement :
         // un e-mail rejoué (503) le 1er avril ne déplace plus en avril l'argent viré le 31 mars. `recuLe` = le traitement.
         account: acc.login || '', uid: acc.uid || '', receivedAt: jourPourLireDates(corpsBrut, now), recuLe: now,

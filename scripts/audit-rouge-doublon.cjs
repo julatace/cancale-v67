@@ -34,7 +34,8 @@ const SRC = path.join(RACINE, 'src');
 // Relais Colis sont dessinés dans leur variante neutre (src/transporteursVisuels.js), Mondial Relay est framboise (334°, hors du
 // rouge). Il ne reste que le « G » de Google (bouton de connexion).
 // (21 nov., style Vintex) + le « e » rouge du logo eBay (src/natif/logo-site.css : #E53238 clair, #FF5A5F sombre) — un logo en couleur.
-const MARQUES = ['#ea4335', '#e53238', '#ff5a5f'];
+// (31 déc., « mets les vrais logos à chaque fois ») + le « e » du logo OFFICIEL qu'eBay publie (@ebay/skin, src/plateformes/marques.js) : #F02D2D.
+const MARQUES = ['#ea4335', '#e53238', '#ff5a5f', '#f02d2d'];
 // La DETTE : les rouges écrits en dur qui restent HORS de la zone du chantier A (fichier : plafond).
 // Le plafond ne monte jamais ; un fichier qui n'est pas ici n'a droit à aucun rouge.
 const DETTE = {

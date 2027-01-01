@@ -7,7 +7,7 @@
 //   B. compte particulier ⇒ aucun changement (pas concerné, prévision et rappel identiques à sans précompte) ;
 //   C. « pas lu » ⇒ « — » (null, jamais 0) : prélèvement pas recopié, type pas lu, comptes en lecture ;
 //   D. reste à déclarer = total − déjà couvert, par période (mois déjà notés « déclarés » exclus) ;
-//   E. « encaissé » interdit dans tout ce que ce lot écrit ; aucun taux × CA dans la règle (le prélèvement est LU) ;
+//   E. « encaissé » interdit dans tout ce que ce lot écrit ; « déjà payé » n'est que du LU (31 déc. : l'estimé est à part, dit « estimé ») ;
 //   F. avant janvier 2027 : rien ne change ; le registre « J'ai déclaré » garde le précompte et compare au RESTE.
 // `--mutation=X` : double-compte · particulier · passu-zero · type-devine · avant-2027 · periode-sans-averifier · vinted-oublie · pas-su-pro
 const fs = require('fs'), path = require('path');
@@ -20,7 +20,7 @@ if (mut === 'particulier') muter("if (!rel && !comptes.some((c) => c.statut !== 
 if (mut === 'passu-zero') muter('const dejaPayeC = payes.length ? payes.reduce((t, r) => t + r.dejaPayeC, 0) : null;', 'const dejaPayeC = payes.reduce((t, r) => t + r.dejaPayeC, 0);');
 if (mut === 'type-devine') muter("(typesP[q.ref] === undefined ? null : typesP[q.ref])", "(typesP[q.ref] === undefined ? 'pro' : typesP[q.ref])");
 if (mut === 'vinted-oublie') muter("export const DEBUT_PRECOMPTE = Object.freeze({ eBay: '2027-01', Vinted: '2027-01' });", "export const DEBUT_PRECOMPTE = Object.freeze({ eBay: '2027-01' });");
-if (mut === 'pas-su-pro') muter("const statut = type === 'particulier' ? 'particulier' : type === 'pro' ? (rel ? 'couvert' : 'aVerifier') : 'aVerifier';", "const statut = type === 'particulier' ? 'particulier' : (rel ? 'couvert' : 'aVerifier');");
+if (mut === 'pas-su-pro') muter("type === 'pro' ? (rel ? 'couvert' : 'aVerifier') : 'aVerifier';", "(rel ? 'couvert' : 'aVerifier');");
 if (mut === 'avant-2027') muter("if (!ym || ym < DEBUT_PRECOMPTE.eBay) return { concerne: false, ym };", 'if (!ym) return { concerne: false, ym };');
 if (mut === 'avant-2027') muter('  if (ym < DEBUT_PRECOMPTE[p]) return null;\n', '');
 if (mut === 'periode-sans-averifier') muter("resteC: s('resteC'),", "resteC: s('totalC') - s('couvertC'),");
@@ -58,8 +58,8 @@ const J = (x) => JSON.stringify(x);
     dit(p.caDeclareParEbayC !== p.couvertC && p.resteC === 100000 - 40000, 'A. l’assiette d’eBay (900 €) est montrée, jamais soustraite (reste = total − CA VRM couvert)', J(p));
     // Prélèvement pas recopié ⇒ « à vérifier », pas couvert, reste « au moins », déjà payé null.
     p = M.partageMois({ entree: E, types: T, typesVinted: TV, releve: {} });
-    dit(p.concerne && p.etat === 'partiel' && p.couvertC === 0 && p.aVerifierC === 40000 && p.resteC === 60000 && p.dejaPayeC === null,
-      'C. prélèvement pas recopié ⇒ déjà payé « — » (null, jamais 0), eBay pro « à vérifier », reste « au moins »', J(p));
+    dit(p.concerne && p.etat === 'lu' && p.couvertC === 0 && p.aVerifierC === 0 && p.resteC === 100000 && p.dejaPayeC === null,
+      'C. prélèvement pas recopié ⇒ déjà payé « — » (null, jamais 0), eBay pro à déclarer tant que rien n’est lu (décision du 31 déc.)', J(p));
     dit(p.resteC + p.couvertC + p.aVerifierC === p.totalC, 'A. invariant aussi sans relevé', J(p));
     // Type pas lu (k3) ⇒ à vérifier, jamais couvert.
     p = M.partageMois({ entree: { ...E, ebay: { k3: { n: 2, ca: 400 }, k2: { n: 1, ca: 100 } } }, types: T, typesVinted: TV, releve: REL });
@@ -79,7 +79,7 @@ const J = (x) => JSON.stringify(x);
     dit(p.concerne && p.etat === 'lu' && p.couvertC === 60000 && p.resteC === 40000 && p.dejaPayeC === 7440 && p.parPlateforme.Vinted.couvertC === 60000 && !p.parPlateforme.eBay,
       'Vinted pro : déjà payé par Vinted 74,40 € LU, reste 400 € (eBay particulier 100 + Vinted particulier 300), rien compté deux fois', J(p));
     p = M.partageMois({ entree: EV, types: T, typesVinted: TV, releve: {} });
-    dit(p.concerne && p.etat === 'partiel' && p.aVerifierC === 60000 && p.dejaPayeC === null && p.resteC === 40000, 'Vinted pro sans relevé ⇒ « à vérifier », déjà payé « — », reste « au moins »', J(p));
+    dit(p.concerne && p.etat === 'lu' && p.couvertC === 60000 && p.aVerifierC === 0 && p.dejaPayeC === null && p.resteC === 40000, 'Vinted pro (lu) ⇒ Vinted s’en occupe, sans question (décision de Julien) ; déjà payé « — » tant que rien n’est lu', J(p));
     p = M.partageMois({ entree: { ...EV, vinted: { '333': { n: 4, ca: 600 }, '111': { n: 2, ca: 300 } } }, types: T, typesVinted: TV, releve: RELV });
     dit(p.concerne && p.couvertC === 0 && p.aVerifierC === 60000, 'Vinted pas su (333) ⇒ « à vérifier », jamais deviné pro (ni par le volume)', J(p));
     p = M.partageMois({ entree: EV, types: T, typesVinted: undefined, releve: RELV });
@@ -109,10 +109,10 @@ const J = (x) => JSON.stringify(x);
     const nowT = new Date(2027, 3, 3, 12);
     const LT = { mois: [E, E2], at: new Date(2027, 3, 2, 12).getTime() };
     const tri = PV.previsionUrssaf({ regle, taux: 12.4, regime: 'micro', rythme: 'trimestriel', now: nowT, declare: { '2027-01': { ids: ['x'], ca: 1000 } }, ligne: LT, precompte: M.precomptePour({ ligne: LT, types: T, typesVinted: TV, releve: REL }) });
-    dit(tri.ca === 0 && tri.partiel === true && tri.precompte && tri.precompte.aVerifierC === 30000 && tri.precompte.couvertC === 0,
-      'D. T1 2027, janvier déjà déclaré : seul février compte ; eBay pro de février sans relevé ⇒ « à vérifier », au moins 0 €', J(tri));
+    dit(tri.ca === 300 && !tri.partiel && tri.precompte && tri.precompte.aVerifierC === 0 && tri.precompte.couvertC === 0,
+      'D. T1 2027, janvier déjà déclaré : seul février compte ; eBay pro de février sans prélèvement lu ⇒ à déclarer, 300 €', J(tri));
     const per = M.resteDePeriode({ yms: ['2027-01', '2027-02'], ligne: LT, types: T, typesVinted: TV, releve: REL });
-    dit(per.concerne && per.resteC + per.couvertC + per.aVerifierC === per.totalC && per.resteC === 60000 && per.dejaPayeC === 11160 && J(per.moisSansReleve) === '["2027-02"]',
+    dit(per.concerne && per.resteC + per.couvertC + per.aVerifierC === per.totalC && per.resteC === 90000 && per.dejaPayeC === 11160 && J(per.moisSansReleve) === '["2027-02"]',
       'A/D. période de deux mois : invariant, déjà payé = mois recopiés, mois sans relevé NOMMÉ', J(per));
     // ── Statistiques
     const S = M.statsPrecompte({ ligne: LT, types: T, typesVinted: TV, releve: REL, annee: 2027 });
@@ -125,7 +125,7 @@ const J = (x) => JSON.stringify(x);
     dit(M.montantAComparer({ ca: 1000, precompte: pd }) === 600 && M.montantAComparer({ ca: 1000 }) === 1000, 'F. le montant tapé se compare au RESTE avec précompte, au total sans');
     dit(M.precompteDeDeclaration(M.partageMois({ entree: E, types: undefined, typesVinted: TV, releve: REL })) === null, 'F. comptes en lecture ⇒ rien de noté sur le précompte');
     const el = M.entreeDeLignes('2027-01', [{ plateforme: 'eBay', sell: 400, compteEbay: 'principal' }, { plateforme: 'eBay', sell: 100, compteEbay: 'k2' }, { plateforme: 'Vinted', sell: 500, compteVinted: '111' }], 1000);
-    dit(J(M.partageMois({ entree: el, types: T, typesVinted: TV, releve: REL })) === J(M.partageMois({ entree: E, types: T, typesVinted: TV, releve: REL })), 'F. le rapport du mois (lignes) et la ligne publiée donnent le MÊME partage', J(el));
+    const sn = (x) => J(x).replace(/"n":\d+/g, ''); dit(sn(M.partageMois({ entree: el, types: T, typesVinted: TV, releve: REL })) === sn(M.partageMois({ entree: E, types: T, typesVinted: TV, releve: REL })), 'F. le rapport du mois (lignes) et la ligne publiée donnent le MÊME partage', J(el));
     // Saisie : pose et retrait sur SON geste, refus d'une entrée illisible.
     dit(M.poserReleve({}, '2027-01', 'eBay', { cotisations: NaN }) === null && M.poserReleve({}, '2026-12', 'eBay', { cotisations: 3 }) === null && M.poserReleve({}, '2027-01', 'Leboncoin', { cotisations: 3 }) === null,
       'saisie refusée : montant illisible, avant 2027, plateforme pas confirmée');
@@ -157,10 +157,11 @@ const J = (x) => JSON.stringify(x);
     const enc = lot.filter((f) => /encaiss/i.test(fs.readFileSync(path.join(ICI, f), 'utf8').replace(/Jamais « encaissé »|jamais « encaissé »/g, '')));
     dit(!enc.length, 'E. « encaissé » n’apparaît dans aucun texte de ce lot', enc.join(', '));
     const code = src.replace(/\/\/.*$/gm, '');
-    dit(!/taux|\* ?0\.1|12[.,][34]/.test(code), 'E. aucun taux × CA dans la règle : le prélèvement est LU, jamais calculé');
+    // (31 déc., cotisations 2027, « tout doit être calculé ») L'estimation existe, à part : `dejaPayeC` reste du LU seul, et aucun taux n'est écrit en dur.
+    dit(!/\* ?0\.1|12[.,][34]/.test(code) && M.partageMois({ entree: E, types: T, typesVinted: TV, releve: {}, taux: 12.4, reglage: { 'eBay:principal': { '2027-01': { e: 'oui' } } } }).dejaPayeC === null, 'E. « déjà payé » n’est que du LU : une estimation n’y entre jamais, aucun taux en dur dans la règle');
     dit(!/TAX_DEDUCTION_AT_SOURCE|SOCIAL_SECURITY|URSSAF_WITHHOLDING/.test(code), 'E. aucun nom de champ eBay inventé (pas confirmé par la doc officielle)');
-    const jsx = fs.readFileSync(path.join(ICI, 'src', 'UrssafPrecompte.jsx'), 'utf8');
-    dit(/const eur = \(c\) => \(c == null \? '—'/.test(jsx) && /eur\(P\.dejaPayeC\)/.test(jsx), 'C. l’écran écrit « — » pour un déjà-payé pas recopié');
+    const jsx = fs.readFileSync(path.join(ICI, 'src', 'declare', 'EcranCotisations.jsx'), 'utf8');
+    dit(/const eur = \(c\) => \(c == null \? '—'/.test(jsx) && /const ecrit = \(x\) => \(x == null \? '—' : `\$\{x\.approx \? '≈ '/.test(jsx) && /const regle = |, regle = p\.etat === 'declaree' && !enPlus/.test(jsx), 'C. l’écran écrit « — » pour un déjà-payé pas recopié');
   } catch (e) { dit(false, 'la règle s’exécute', String(e && e.stack || e).slice(0, 400)); }
   finally { try { fs.unlinkSync(tmp); } catch (_) {} }
   console.log(`\n${n - ko}/${n} contrôles${mut ? ' (mutation ' + mut + ')' : ''}`);

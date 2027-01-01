@@ -18,7 +18,7 @@ export default {
   "ac.refus.autre": "Nulla è cambiato: riprova.",
   "ac.journal": "Cosa hanno fatto",
   "ac.journal.passu": "Registro non ancora letto",
-  "ac.journal.passuSous": "Riapri questa schermata tra un attimo; altrimenti aggiorna l’estensione.",
+  "ac.journal.passuSous": "Aggiorna l’estensione, poi riapri questa pagina.",
   "ac.journal.vide": "Niente nelle ultime 48 h",
   "ac.pq.1": "Ogni automazione è spenta per impostazione predefinita. Accendere chiede conferma; spegnere è immediato.",
   "ac.pq.2": "Agisce l’estensione, a nome dell’account aperto nella scheda, entro i suoi limiti (pausa a un rifiuto di Vinted, una richiesta alla volta). Il prezzo non scende mai sotto la tua soglia: prezzo minimo, altrimenti la tua regola generale.",

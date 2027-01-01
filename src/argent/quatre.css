@@ -60,7 +60,7 @@
 .q4 .q4-mini { flex: none; color: var(--n-encre-2); opacity: .8; }
 .q4 .q4-ev { min-height: 16px; font-size: 12px; line-height: 16px; color: var(--n-encre-2); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .q4 .q4-ev[data-signe="+"] { color: var(--n-vert, #17744A); font-weight: 600; }
-.q4 .q4-ev i { font-style: normal; font-size: 10px; }
+
 /* (28 déc., v18-visuel2) Pendant la lecture : la place des points « Vendu et reçu » (titre, dessin, légende) et celle du côté, tenues — les
    blocs d'en dessous ne descendent plus quand ils arrivent (banc boutons-stables-partout S1 : CLS d'Argent 0,028). Mesurées sur l'écran
    rendu (390 et 1512) : la boîte de `BarresVenduRecu`. */

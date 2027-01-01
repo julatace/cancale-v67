@@ -333,6 +333,9 @@ function repondre(url, rangeHeader, { rows, main, accounts }) {
     else if (k === 'or') { const f = filtreOr(v); L = L.filter((r) => f(r)); }
     else if (k === 'and') { const corps = v.replace(/^\(|\)$/g, ''); for (const p of corps.split(/,(?=id\.)/)) { const m = /^id\.(.*)$/.exec(p); if (m) { const f = filtreId(m[1]); L = L.filter((r) => f(r.id)); } } }
     else if (/^data(->|->>)/.test(k)) { const f = filtreData(k, v); L = L.filter(f); }
+    // (31 déc., v19-vitesse) `updated_at=gt.…` / `gte.` / `lt.` / `lte.` : le banc l'ignorait, la veille (src/tempsReel.js `sonder`) recevait alors
+    // les 1 000 premières lignes à CHAQUE sonde, comme si tout venait d'être écrit — des relectures en tempête qui n'existent pas chez lui.
+    else if (k === 'updated_at') { const m = /^(gte|gt|lte|lt)\.(.*)$/.exec(v); if (m) { const b = Date.parse(m[2].replace(/^"(.*)"$/, '$1')); L = L.filter((r) => { const t = Date.parse(r.updated_at || ''); return Number.isFinite(t) && (m[1] === 'gte' ? t >= b : m[1] === 'gt' ? t > b : m[1] === 'lte' ? t <= b : t < b); }); } }
     else if (k === 'limit') limit = Number(v);
     else if (k === 'offset') offset = Number(v) || 0;   // (5 déc.) la page dans l'adresse (lireTout)
   }

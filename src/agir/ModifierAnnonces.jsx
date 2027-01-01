@@ -98,6 +98,13 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
   const fautes = lignes.filter((x) => x.ch.erreur);
   const poser = (k, quoi, val) => { setValeurs((o) => ({ ...o, [k]: { ...(o[k] || initial[k] || {}), [quoi]: val } })); setIssue(null); };
   const toutAppliquer = () => { setValeurs((o) => appliquerATout(Object.keys(o).length ? o : initial, champ, action, texte)); setIssue(null); };
+  // (31 déc., revue n° 31) CE QUI VA PARTIR, avant « Enregistrer » : combien d'annonces, sur combien de comptes, et le prix total avant → après des
+  // seules annonces dont le prix change (les deux prix lus). Rien ne part ⇒ rien.
+  const resume = (() => {
+    if (l.length < 2 || !partent.length) return '';
+    const P = partent.filter((x) => x.ch.args.prix != null && Number(x.a.prix) > 0), s = (f) => P.reduce((t, x) => t + Math.round(Number(f(x)) * 100), 0) / 100;
+    return [tr('modif.r.annonces', { n: partent.length }), tr('modif.r.comptes', { n: new Set(partent.map((x) => String(x.a.uid))).size }), P.length ? tr('modif.r.prix', { a: eur(s((x) => x.a.prix)), b: eur(s((x) => x.ch.args.prix)) }) : ''].filter(Boolean).join(' · ');
+  })();
   const enregistrer = async () => {
     if (!partent.length || enCours) return;
     setEnCours(true);
@@ -132,10 +139,11 @@ export default function ModifierAnnonces({ annonces = [], onFermer }) {
           {(() => { const b = bilanSerie(issue.parArticle, vues); return <p className="vrm-agir-feuille-p" style={{ margin: 0, textAlign: 'center' }} role="status" aria-live="polite" data-rh-bilan="" data-rh-fait={b.fait} data-rh-refuse={b.refuse} data-rh-attente={b.attente} data-rh-passu={b.passu} {...(issue.n ? { 'data-modif-issue': issue.n } : {})}>{tr('rhs.serie.bilan', { fait: String(b.fait), refuse: String(b.refuse), attente: String(b.attente + b.passu) })}</p>; })()}
           <Bouton variante="plein" onClick={onFermer} attrs={{ 'data-modif-fini': '' }}>{tr('modif.fini')}</Bouton>
         </div>
-        : <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 8, alignItems: 'start' }} data-modif-pied="">
+        : <div style={{ display: 'grid', gap: 8 }}>{resume ? <p style={{ margin: 0, fontSize: 13, textAlign: 'center', color: 'var(--n-encre-2, #6e6e73)', fontVariantNumeric: 'tabular-nums' }} aria-live="polite" data-modif-resume={partent.length}>{resume}</p> : null}
+          <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: 8, alignItems: 'start' }} data-modif-pied="">
             <Bouton variante="discret" onClick={onFermer} attrs={{ 'data-modif-annuler': '' }}>{tr('modif.annuler')}</Bouton>
             <Bouton variante="plein" chargement={enCours} indisponible={!!raison} raison={raison} onClick={enregistrer} attrs={{ 'data-modif-go': String(partent.length) }}>{seul ? tr('modif.enregistrerUn') : tr('modif.enregistrer', { n: partent.length })}</Bouton>
-          </div>}>
+          </div></div>}>
       {seul ? null : <p className="vrm-agir-feuille-p vrm-modif-sous">{ordinateur ? tr('modif.tous') : tr('modif.sous', { n: l.length })}</p>}
       {seul ? null : <div className="vrm-modif-tout" data-modif-tout="" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '0 var(--n-marge, 16px) 12px', alignItems: 'flex-end' }}>
         <label style={{ minWidth: 0, flex: '1 1 140px' }}><span className="n-champ-libelle" style={libelleStyle}>{tr('modif.champ')}</span>

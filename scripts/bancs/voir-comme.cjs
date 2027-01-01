@@ -1,19 +1,24 @@
+if (!process.env.BANC_DESIGN_V2) process.env.BANC_DESIGN_V2 = 'defaut';   // l'écran que voient les vendeurs, jamais l'ancien rendu
 require('./_porte-banc.cjs');
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 //  VOIR COMME — le propriétaire regarde VRM comme un client (23 déc. 2026). Julien : « mettre un mode gratuit, 9,99,
 //  19,99 et 24,99, comme ça je vois comment le site est en fonction de toutes les offres, pour voir s'il y a pas de bug ».
 //  Base INVENTÉE (design-passe). Le faux serveur de `mode=abonnement` applique la VRAIE règle (api/_lib/voir-comme.js +
 //  droitsDuPlan) à l'en-tête que l'app envoie : sans en-tête ⇒ propriétaire ; avec ⇒ le client de la vue.
-//    R  référence : propriétaire, Aujourd'hui dit le vrai « Vendu » (data-carte-valeur) ;
-//    V  vue « 9,99 € » posée : la bande fixe le dit sur l'écran, l'en-tête part vers /api/, Argent est remplacé par la
-//       carte d'offre (`data-calculs-ferme`), le vrai « Vendu » n'est NULLE PART (DOM, attributs, réponses réseau) ;
-//    Q  « Revenir à mon compte » : la bande disparaît, l'en-tête ne part plus, le vrai « Vendu » revient ;
+//    R  référence : propriétaire, ses sommes d'Aujourd'hui (vendu, porte-monnaie, indicateurs) ;
+//    V  (31 déc.) vues Gratuit et Starter, sur le MÊME navigateur (qui garde la copie de ses écrans), écran par écran : aucune de ces
+//       sommes nulle part, dès la première image peinte ; la bande dit la vue ; au Gratuit, le cadenas tient leur place ;
+//    Q  « Quitter » : la bande disparaît, ses vraies sommes reviennent ;
 //    X  la vue expire (2 h) : plus d'en-tête, plus de bande ;
 //    C  une capture d'Aujourd'hui pour chaque vue (gratuit, 9,99, 19,99, 24,99, créateur, ancien abonné).
 //  `BANC_DIST=…` juge un autre build (mutation : l'en-tête jamais posé ⇒ rouge attendu). `SHOTS=dossier`.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
+// Vu au passage du 1er janvier : plus aucune vente « du mois », donc plus de somme à chercher. Le jeu se pose au 15 décembre (14 h UTC),
+// node et navigateur ensemble ; FAUSSE_HEURE rejoue une autre date.
+process.env.FAUSSE_HEURE = process.env.FAUSSE_HEURE || '2026-12-15T14:00:00Z';
+require('./_horloge-fausse.cjs');
 const P = require('./design-passe.cjs');
 const { ouvrir, base, srv, chromium, UID, PORT } = P;
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-voir-comme');
@@ -37,9 +42,9 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
     if (!r.vue) return { ok: true, proprietaire: true, acces: true, plan: 'illimite', voirComme: null };
     const plan = vc.planDeVue(r.vue);
     const ligne = vc.ligneSimulee(r.vue);
-    return { ok: true, proprietaire: false, acces: true, lecture: true, configure: true, plan, statut: ligne ? ligne.statut : null, finPeriode: ligne ? ligne.fin_periode : null, droits: pr.droitsDuPlan(plan), voirComme: r.vue };
+    return { ok: true, proprietaire: false, acces: true, lecture: true, configure: true, obligatoire: false, plan, statut: ligne ? ligne.statut : null, finPeriode: ligne ? ligne.fin_periode : null, droits: pr.droitsDuPlan(plan), voirComme: r.vue };
   };
-  const laBase = () => { const b = base({ comptes: 1, formeReelle: true }); b.abonnement = leServeur; return b; };
+  const laBase = () => { const b = base({ comptes: 3, formeReelle: true, ventesNumerotees: true }); b.abonnement = leServeur; return b; };
   await new Promise((r) => srv.listen(PORT, r));
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   const ouvrirEcran = async (tab, { vue = null, expire = false } = {}) => {
@@ -56,41 +61,65 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
     await o.pg.waitForTimeout(5000);
     return { ...o, reseau };
   };
+  // (31 déc., Julien : « je vois mon chiffre d'affaires, mes bénéfices, absolument tout ») LES SOMMES du propriétaire, lues là où l'écran les
+  // écrit, puis cherchées PARTOUT dans la vue (texte et attributs), dès la première image (la copie de l'écran) et sur chaque écran.
+  const SOMMES_J = () => { const c = []; const h = document.querySelector('[data-v4-vendu]'); if (h) c.push(h.getAttribute('data-v4-vendu'));
+    const pm = document.querySelector('[data-pm-attente]'); if (pm) c.push(pm.getAttribute('data-pm-attente'), pm.getAttribute('data-pm-dispo'));
+    const env = document.querySelector('[data-v4-montant]'); if (env) c.push(env.getAttribute('data-v4-montant'));
+    const ind = document.querySelector('[data-v4-ind-valeurs]'); if (ind) { try { const o = JSON.parse(ind.getAttribute('data-v4-ind-valeurs')); for (const p of Object.values(o)) for (const k of ['ca', 'panier', 'benefice']) if (p[k] && p[k].v) c.push(String(Math.round(Number(p[k].v) * 100))); } catch (_) {} }
+    return c.filter((x) => Number(x) > 0); };
+  // Ce qui a été PEINT depuis la première image, avant même l'app.
+  const temoin = () => { window.__peint = new Set(); const lire = () => { try { const t = document.body ? document.body.innerText : ''; for (const m of t.match(/[\d\s\u00a0\u202f]*\d(?:,\d\d)?[\s\u00a0\u202f]*€/g) || []) window.__peint.add(m.replace(/[\s\u00a0\u202f]/g, '')); } catch (_) {} };
+    setInterval(lire, 60); };
+  const allerA = async (o, tab) => { await o.pg.goto(o.pg.url().replace(/\?.*$/, '') + '?tab=' + tab, { waitUntil: "domcontentloaded", timeout: 90000 }).catch(() => o.pg.goto(o.pg.url().replace(/\?.*$/, '') + '?tab=' + tab, { waitUntil: "domcontentloaded", timeout: 90000 })); await o.pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await o.pg.waitForTimeout(Number(process.env.ATTENTE_MS) || 6000); };
   try {
     // R
     let o = await ouvrirEcran('journee');
-    await attendre(o.pg, () => { const e = document.querySelector('[data-carte-chiffre="vendu"]'); return e && /\d/.test(e.getAttribute('data-carte-valeur') || ''); });
-    const ref = await o.pg.evaluate(() => { const e = document.querySelector('[data-carte-chiffre="vendu"]'); return e ? e.getAttribute('data-carte-valeur') : null; });
-    const interdits = formes(ref);
-    dit(interdits.length > 0, 'R propriétaire : le vrai « Vendu » est lu', ref);
-    await o.ctx.close();
-    // V
-    o = await ouvrirEcran('journee', { vue: 'extension' });
-    const bande = await o.pg.evaluate(() => { const b = document.querySelector('[data-voir-comme-bande]'); if (!b) return null; const r = b.getBoundingClientRect(); return { vue: b.getAttribute('data-voir-comme-bande'), top: r.top, h: r.height, fixe: getComputedStyle(b).position, texte: b.innerText }; });
-    dit(bande && bande.vue === 'extension' && !/vc\./.test(bande.texte) && /9,99/.test(bande.texte) && bande.fixe === 'fixed' && bande.top <= 1 && bande.h >= 30, 'V la bande fixe dit la vue', bande);
-    dit(entetes.includes('extension'), 'V l’en-tête part vers le serveur', entetes);
-    await attendre(o.pg, () => { const e = document.querySelector('[data-carte-chiffre="vendu"]'); return !!e; }, 15000);
-    const platJ = await o.pg.evaluate(pageAplatie);
-    await o.pg.screenshot({ path: path.join(SHOTS, `vue-extension-journee-${W}.png`) });
-    await o.pg.evaluate(() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'compta' })); } catch (_) {} });
-    await attendre(o.pg, () => !!document.querySelector('[data-calculs-ferme]'), 15000);
-    const argent = await o.pg.evaluate(() => ({ ferme: !!document.querySelector('[data-calculs-ferme]'), compta: !!document.querySelector('[data-ecran-compta], .vrm-compta') }));
-    const platA = await o.pg.evaluate(pageAplatie);
-    await o.pg.screenshot({ path: path.join(SHOTS, `vue-extension-argent-${W}.png`) });
-    const fuites = interdits.filter((x) => platJ.includes(x) || platA.includes(x));
-    const fuitesNet = interdits.filter((x) => o.reseau.some((t) => t.replace(/[\s\u00a0\u202f]/g, '').includes(x)));
-    dit(argent.ferme, 'V Argent remplacé par la carte d’offre', argent);
-    dit(fuites.length === 0 && fuitesNet.length === 0, 'V le vrai « Vendu » nulle part (DOM, réseau)', { fuites, fuitesNet });
+    await attendre(o.pg, () => { const e = document.querySelector('[data-v4-vendu]'); return e && Number(e.getAttribute('data-v4-vendu')) > 0 && document.querySelector('[data-v4-ind-valeurs]'); });
+    // Une somme qui vaut AUSSI le prix d'une seule vente de la base inventée est du détail (permis) : elle ne prouverait rien.
+    const seuls = new Set((JSON.stringify(laBase()).match(/"amount":"?[\d.]+/g) || []).map((x) => String(Math.round(Number(x.replace(/[^\d.]/g, '')) * 100))));
+    // Le bénéfice arrive après le vendu : on attend la VALEUR (45 s au plus), jamais un délai fixe.
+    let sommes = [];
+    for (let i = 0; i < 45; i++) { await o.pg.waitForTimeout(1000); sommes = [...new Set(await o.pg.evaluate(SOMMES_J))]; if (i >= 2 && sommes.filter((x) => !seuls.has(x)).length >= 2) break; }
+    const ref = await o.pg.evaluate(() => { const e = document.querySelector('[data-v4-vendu]'); return e ? e.getAttribute('data-v4-vendu') : null; });
+    const retenues = sommes.filter((x) => !seuls.has(x));
+    dit(retenues.length >= 2, 'R au moins deux sommes qui ne sont le prix d’aucune vente', { sommes, retenues });
+    const interdits = [...new Set(retenues.flatMap(formes))].filter((x) => x.replace(/\D/g, '').length >= 3);   // « 46 € » seul ne prouverait rien
+    dit(sommes.length >= 2 && Number(ref) > 0, 'R propriétaire : ses sommes d’Aujourd’hui sont lues', sommes);
+    await o.pg.screenshot({ path: path.join(SHOTS, `proprietaire-journee-${W}.png`) });
+    await attendre(o.pg, () => Object.keys(localStorage).some((k) => /^vrm_copie_index:|_instantane:/.test(k)), 30000);   // la copie est prise au calme
+    const copie = await o.pg.evaluate(() => Object.keys(localStorage).filter((k) => /^vrm_copie_index:|_instantane:/.test(k)));
+    // V : le MÊME navigateur, qui garde la copie des écrans du propriétaire.
+    await o.ctx.addInitScript(temoin);
+    for (const vue of (process.env.VUES || 'gratuit,extension').split(',')) {
+      await o.pg.evaluate(({ vue, uid }) => { const s = JSON.parse(localStorage.getItem('vrm_session') || 'null'); localStorage.setItem('vrm_voir_comme', JSON.stringify({ vue, uid: (s && s.user && s.user.id) || uid, jusqua: Date.now() + 3600e3 })); }, { vue, uid: UID });
+      for (const tab of (process.env.ECRANS || 'journee,ventes,achats,annonces,compta,dashboard,semaine,garage,messages,emails,ebay,menu').split(',')) {
+        entetes.length = 0; o.reseau.length = 0;
+        await allerA(o, tab);
+        const r = await o.pg.evaluate(() => ({ peint: [...(window.__peint || [])], bande: (document.querySelector('[data-voir-comme-bande]') || { innerText: '' }).innerText, ferme: !!document.querySelector('[data-calculs-ferme],[data-journee-fermee],[data-porte-compta="ferme"]'), floute: document.querySelectorAll('[data-apercu-floute]').length,
+          carteStarter: !!document.querySelector('[data-offre-extension-seule],[data-ecran-offre-extension]') }));
+        const plat = await o.pg.evaluate(pageAplatie);
+        const fuites = interdits.filter((x) => r.peint.includes(x) || plat.includes(x));
+        await o.pg.screenshot({ path: path.join(SHOTS, `vue-${vue}-${tab}-${W}.png`), fullPage: false });
+        const s = `V « ${vue} » · ${tab}`;
+        dit(fuites.length === 0, s + ' : aucune somme du propriétaire, dès la première image', { fuites, peint: r.peint.slice(0, 12) });
+        dit(r.bande.length > 3 && !/vc\./.test(r.bande) && entetes.includes(vue), s + ' : la bande dit la vue, l’en-tête part', { b: r.bande, entetes: entetes.slice(0, 4) });
+        if (process.env.VOIR) console.log('     ', JSON.stringify(r).slice(0, 700));
+        if (vue === 'gratuit' && tab === 'journee') {
+          const j = await o.pg.evaluate(() => ({ verrou: !!document.querySelector('[data-v2-chiffres] [data-calcul-ferme], [data-v2-bloc="chiffres"] [data-calcul-ferme]'), carte: !!document.querySelector('[data-journee-fermee]'), vendu: (document.querySelector('[data-v4-vendu]') || { getAttribute: () => null }).getAttribute('data-v4-vendu'), courbe: !!document.querySelector('[data-v4-courbe]'), ind: !!document.querySelector('[data-v4-ind-valeurs]'), ventes: document.querySelectorAll('[data-v2-vente]').length }));
+          dit(j.verrou && j.carte && !j.vendu && !j.courbe && !j.ind && j.ventes > 0, 'V Aujourd’hui au Gratuit : cadenas à la place des sommes, ses ventes une par une restent', j);
+        }
+        if (vue === 'gratuit' && ['compta', 'dashboard', 'semaine'].includes(tab)) dit(r.ferme, s + ' : remplacé par la carte de l’offre', r);
+      }
+    }
+    dit(copie.length > 0, 'V la preuve porte bien sur un appareil qui a la copie du propriétaire', copie);
     // Q
     await o.pg.locator('[data-voir-comme-quitter]').click({ timeout: 5000 }).catch(() => {});
     await o.pg.waitForTimeout(1500);
-    await o.pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
-    entetes.length = 0;
-    await o.pg.goto(o.pg.url().replace(/\?.*$/, '') + '?tab=journee', { waitUntil: 'domcontentloaded' });
-    await o.pg.waitForTimeout(5000);
-    await attendre(o.pg, (r) => { const e = document.querySelector('[data-carte-chiffre="vendu"]'); return e && e.getAttribute('data-carte-valeur') === r; }, 20000, ref);
-    const apres = await o.pg.evaluate(() => ({ bande: !!document.querySelector('[data-voir-comme-bande]'), cle: localStorage.getItem('vrm_voir_comme'), v: (document.querySelector('[data-carte-chiffre="vendu"]') || { getAttribute: () => null }).getAttribute('data-carte-valeur') }));
-    dit(!apres.bande && apres.cle === null && apres.v === ref && !entetes.some(Boolean), 'Q revenir : bande partie, plus d’en-tête, le vrai « Vendu » revient', { apres, entetes });
+    await allerA(o, 'journee');
+    await attendre(o.pg, (r) => { const e = document.querySelector('[data-v4-vendu]'); return e && e.getAttribute('data-v4-vendu') === r; }, 20000, ref);
+    const apres = await o.pg.evaluate(() => ({ bande: !!document.querySelector('[data-voir-comme-bande]'), cle: localStorage.getItem('vrm_voir_comme'), v: (document.querySelector('[data-v4-vendu]') || { getAttribute: () => null }).getAttribute('data-v4-vendu') }));
+    dit(!apres.bande && apres.cle === null && apres.v === ref, 'Q quitter : la bande part, ses vraies sommes reviennent', apres);
     await o.ctx.close();
     // X
     o = await ouvrirEcran('journee', { vue: 'pro', expire: true });
@@ -98,7 +127,7 @@ const formes = (c) => { const n = Number(c); if (!Number.isFinite(n) || n <= 0) 
     dit(!x.bande && x.cle === null && !entetes.some(Boolean), 'X après 2 h, la vue s’arrête seule', { x, entetes });
     await o.ctx.close();
     // C
-    for (const v of vc.IDS_VOIR_COMME) {
+    for (const v of process.env.SANS_VUES ? [] : vc.IDS_VOIR_COMME) {
       o = await ouvrirEcran('journee', { vue: v });
       const b = await o.pg.evaluate(() => (document.querySelector('[data-voir-comme-bande]') || {}).innerText || '');
       await o.pg.screenshot({ path: path.join(SHOTS, `vue-${v}-${W}.png`) });

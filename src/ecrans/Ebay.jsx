@@ -2049,7 +2049,11 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   // photo exacte, `jumellesParPhoto`) : on garde celle déjà sur eBay, sinon
   // l'annonce la plus récente ; l'autre numéro est dit sur la ligne.
   const jumelles = React.useMemo(() => jumellesParPhoto(paires, (k) => !!(dejaSurEbay && typeof dejaSurEbay.has === 'function' && dejaSurEbay.has(k) && !(dejaSurEbay.get(k) || {}).via)), [paires, dejaSurEbay]);
-  const listePaires = paires.filter(p => { const j = jumelles.get(String(p.id)); if (j && j.gardeId !== String(p.id)) return false; const q = pairQ.trim().toLowerCase(); return !q || p.num.includes(q) || (p.title || '').toLowerCase().includes(q) || String(p.taille).toLowerCase().includes(q); });
+  // ⚠️ (31 déc., Julien : « ça me propose surtout des articles que j'ai vendus ») Un article VENDU (preuve, toutes plateformes, par son N° :
+  // `numerosDejaVendus`) n'est plus proposé — avant, il était dans la liste avec « déjà vendu » à côté. Leur nombre est dit, une fois.
+  const estVendueP = (p) => !!(ventes && ventes.vendus && typeof ventes.vendus.get === 'function' && ventes.vendus.get(cleNum(p.num))) || !!(vendusVinted && typeof vendusVinted.has === 'function' && vendusVinted.has(String(p.id)));
+  const nVendusCaches = paires.filter(estVendueP).length, ventesEnLecture = !!(ventes && ventes.enCours);
+  const listePaires = ventesEnLecture ? [] : paires.filter(p => { if (estVendueP(p)) return false; const j = jumelles.get(String(p.id)); if (j && j.gardeId !== String(p.id)) return false; const q = pairQ.trim().toLowerCase(); return !q || p.num.includes(q) || (p.title || '').toLowerCase().includes(q) || String(p.taille).toLowerCase().includes(q); });
   const nJumellesMasquees = paires.filter(p => { const j = jumelles.get(String(p.id)); return j && j.gardeId !== String(p.id); }).length;
   // (24 déc., ebay-p0) Le prix du formulaire dans la devise DU COMPTE choisi (« 45,00 £ » sur eBay.co.uk), jamais « € » en dur.
   const eur=n=>n==null?'—':monnaieTr(Math.round(n*100)/100, marcheEbayDeRef(comptePub).devise || 'EUR');
@@ -2189,7 +2193,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                 {paires.length >= 2 ? <div style={{ marginBottom: 10 }}><button type="button" className="ebf-touche" data-ebay-vendre-lot="" onClick={() => { setLotChoix(pairSel ? [String(pairSel.id)] : []); setLotPret(false); }}>{tr('ebld.lot.ouvrir')}</button></div> : null}
                 <input value={pairQ} onChange={e => setPairQ(e.target.value)} placeholder={vendActuel() === 'sneakers' ? tr('ebx.chercherMarquePointure') : tr('ebx.chercherTitreMarqueTaille')} className="ebf-saisie" style={{ marginBottom: 6 }} />
                 <div className="ebf-liste">
-                  {listePaires.length === 0 && <div className="ebf-note">{tr('deb2.placer.rien')}</div>}
+                  {listePaires.length === 0 && <div className="ebf-note" data-choix-paire-etat={ventesEnLecture ? 'lecture' : 'vide'} aria-busy={ventesEnLecture || undefined}>{tr(ventesEnLecture ? 'ebv19.lectureVentes' : 'deb2.placer.rien')}</div>}
+                  {!ventesEnLecture && nVendusCaches > 0 ? <div className="ebf-note" data-vendus-caches={nVendusCaches}>{tr('ebv19.vendusCaches', { n: nVendusCaches })}</div> : null}
                   {nJumellesMasquees > 0 && <div data-jumelles-masquees={nJumellesMasquees} className="ebf-note">{nJumellesMasquees === 1 ? tr('ebx.articleDeuxProposeFois') : tr('ebx.articlesDeuxProposesFois', { nJumellesMasquees })}</div>}
                   {listePaires.slice(0, 120).map(p => { const kP = cleNum(p.num); const bloqueP = !!((ventes && ventes.vendus && typeof ventes.vendus.get === 'function' && ventes.vendus.get(kP)) || (dejaSurEbay && typeof dejaSurEbay.get === 'function' && dejaSurEbay.get(kP))); return (
                     <div key={p.id} className="ebf-article">
@@ -4456,7 +4461,7 @@ function programmeesConnues(P, brouillons, avecLu) {
   }
   return out;
 }
-function EbayProgrammees({ programmees, brouillons, onRelire, onAnnule, vue = '*', comptesEbay }) {
+function EbayProgrammees({ enLecture = false, programmees, brouillons, onRelire, onAnnule, vue = '*', comptesEbay }) {
   const E = EBAY_SKIN;
   const [deplacer, setDeplacer] = React.useState(null);   // {itemId, date, heure}
   const [infos, setInfos] = React.useState({});           // itemId → {texte, refus, lien}
@@ -4533,8 +4538,8 @@ function EbayProgrammees({ programmees, brouillons, onRelire, onAnnule, vue = '*
         {onRelire && <button type="button" data-prog-relire="1" onClick={onRelire} style={{ ...btn, border: 'none', padding: '4px 0', color: E.accentSoft }}>{tr('epubl.liv.relire')}</button>}
       </div>
       {etat === 'charge' && <span className="ebt-os ebv-os" role="status" data-lecture-os=""><span className="vrm-sr">{tr('fpx.lectureEnCours')}</span></span>}
-      {etat === 'jamais' && <span className="ebt-os ebv-os" role="status" data-lecture-os=""><span className="vrm-sr">{tr('sp.lecture')}</span></span>}
-      {etat === 'pas-su' && <div style={{ fontSize: 13, color: E.warn, lineHeight: 1.5 }}>{tr('ebx.lireAnnoncesProgrammeesRelire')}</div>}
+      {etat === 'jamais' && enLecture && <span className="ebt-os ebv-os" role="status" data-lecture-os=""><span className="vrm-sr">{tr('sp.lecture')}</span></span>}
+      {(etat === 'pas-su' || (etat === 'jamais' && !enLecture)) && <div style={{ fontSize: 13, color: E.warn, lineHeight: 1.5 }}>{tr('ebx.lireAnnoncesProgrammeesRelire')}</div>}
       {groupes.map((g) => (
         <div key={g.date} data-prog-jour={g.date} style={{ marginTop: 6 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: E.muted, textTransform:'none', letterSpacing: 0.6, marginBottom: 2 }}>{g.date === 'inconnue' ? tr('ebx.heureInconnue') : jourParisTexte(g.date)}</div>
@@ -5377,6 +5382,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   // ── BROUILLONS ET PROGRAMMÉES (5 octobre) ──
   const [brouillons, setBrouillons] = React.useState(undefined);     // ebay_brouillons : undefined · null · {id: brouillon}
   const [programmees, setProgrammees] = React.useState(undefined);   // ebay_programmees : undefined · null · 'jamais' · {items, enLigne, capturedAt}
+  const [progEnLecture, setProgEnLecture] = React.useState(false);   // une lecture des programmées est en cours chez eBay (sinon « jamais » = pas su, jamais « Lecture… » sans fin)
   const [ouvrirBrouillon, setOuvrirBrouillon] = React.useState(null); // le brouillon à rouvrir dans le formulaire
   const [planif, setPlanif] = React.useState(null);                  // ids des brouillons à programmer
   const [annulations, setAnnulations] = React.useState({});          // itemId → réponse d'eBay à « annuler »
@@ -5385,6 +5391,12 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   const [annuleesIci, setAnnuleesIci] = React.useState(() => new Set());
   const [nuage, setNuage] = React.useState(0);
   React.useEffect(() => onCloudReady(() => setNuage((n) => n + 1)), []);
+  // (31 déc., v19-ebay) Un N° ou un lien posé pendant que l'écran est ouvert (VRM numérote ses annonces eBay au chargement, « Relier »,
+  // une relecture du nuage) : la ligne montrait son N° pendant que « À relier 2 » et « 2 annonces pas reliées » la comptaient encore.
+  React.useEffect(() => {
+    const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vrm_ebay_liens' || k === 'vinted_annonce_numeros') setNuage((n) => n + 1); };
+    window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f);
+  }, []);
   // La ligne `ebay_programmees` (écrite par la route, au nom du vendeur) —
   // projetée (§4.4). Ligne ABSENTE = « jamais lue », pas « aucune » : on
   // demande alors à eBay, une fois.
@@ -5414,8 +5426,11 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   const comptesRelies = React.useMemo(() => (Array.isArray(comptesStatut) ? comptesStatut : []).filter((c) => c.relie === true).map((c) => ({ ...c, ref: c.principal ? 'principal' : c.cle })), [comptesStatut]);
   const relireProgrammees = React.useCallback(async (refs) => {
     const liste = comptesRelies.filter((c) => !Array.isArray(refs) || refs.includes(c.ref));
-    for (const c of (liste.length || Array.isArray(refs) ? liste : [{ ref: 'principal' }])) await appelEbay({ action: 'programmees', ...corpsCompteEbay(c.ref) });
-    await chargerProgrammees();
+    setProgEnLecture(true);
+    try {
+      for (const c of (liste.length || Array.isArray(refs) ? liste : [{ ref: 'principal' }])) await appelEbay({ action: 'programmees', ...corpsCompteEbay(c.ref) });
+      await chargerProgrammees();
+    } finally { setProgEnLecture(false); }
   }, [chargerProgrammees, comptesRelies]);
   // Chargement rechargeable (pour rafraîchir après une publication / modif).
   const charger = React.useCallback(async () => {
@@ -5925,7 +5940,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         onBrouillons={(b) => setBrouillons(b)}
         onFini={() => relireProgrammees()} />
     )}
-    <EbayProgrammees programmees={programmees} brouillons={brouillons} vue={vueSeule ? vue : '*'} comptesEbay={comptesEbay}
+    <EbayProgrammees enLecture={progEnLecture || connected === undefined} programmees={programmees} brouillons={brouillons} vue={vueSeule ? vue : '*'} comptesEbay={comptesEbay}
       onRelire={() => relireProgrammees()}
       onAnnule={(itemId) => {
         setProgrammees((p) => (p && typeof p === 'object' ? { ...p, items: (p.items || []).filter((x) => String(x.itemId) !== itemId) } : p));

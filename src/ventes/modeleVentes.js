@@ -184,6 +184,8 @@ export function rangeeRoute(f = {}) {
     // (30 déc., v18-lotapp) une vente en LOT lue partie : la rangée « En route » et sa fiche montrent SES articles (comme « À envoyer »).
     lot: f.lot && f.lot.lu && Array.isArray(f.lot.articles) && f.lot.articles.length > 1 ? f.lot : null, relierLot: typeof f.relierLot === 'function' ? f.relierLot : null,
     prix: str(f.prix), pourToi: !!f.pourToi && !!str(f.prix),
+    // (31 déc., v19-ventes) le montant de la rangée en nombre, comme `rangeeEnvoyer` : « En route · 30 · 1 770 € en attente ».
+    eur: Number.isFinite(f.eur) && f.eur > 0 ? f.eur : null, horsTotaux: f.horsTotaux === true, autreDevise: f.autreDevise && f.autreDevise.devise && Number(f.autreDevise.v) > 0 ? f.autreDevise : null,
     vendueLe: tempsVente(f.vendueLe),
     etapes: etapesRoute(f.lues || {}),
     etat: { texte: str(f.etat), ambre: !!f.etatAmbre },

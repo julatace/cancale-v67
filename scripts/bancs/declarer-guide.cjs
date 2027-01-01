@@ -15,6 +15,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');
+const { ouvrirPas } = require('./_cotisations.cjs');
 // Le design que Julien VOIT (designV2 allumé, le défaut de l'app) — pas le DOM d'avant le 17 nov. que gardent d'autres bancs :
 // au téléphone, la tête d'Argent s'y tait et les pilules « Mois · Année · Déclarer » sont la seule rangée de navigation.
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
@@ -84,6 +85,8 @@ async function ouvrirCas(nav, W, sombre, cle) {
     window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vinted_urssaf_mois' } })); window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_urssaf_declare' } })); }, [C.ligne, C.registre || {}]);
   await o.pg.waitForSelector('[data-dg]', { timeout: AVANT ? 3000 : 20000 }).catch(() => {});
   await o.pg.waitForTimeout(1500);
+  // (31 déc., dessin de Julien) l'écran « Cotisations » d'abord ; le guide s'ouvre au toucher.
+  if (!AVANT) { o.pasOuvert = await ouvrirPas(o.pg); await o.pg.waitForTimeout(500); }
   return o;
 }
 
@@ -178,7 +181,7 @@ const lire = (pg) => pg.evaluate(() => {
         if (!L) continue;
         dit(L.etat === A.etat, `${tag} : état ${A.etat}`, L.etat);
         dit(!L.encaisse && !L.superieur, `${tag} : jamais « encaissé », « ≥ » ni « au moins »`, L);
-        dit(L.navs === 1, `${tag} : une seule rangée de navigation dit « Déclarer »`, { n: L.navs, vus: L.navsVus });
+        dit(L.navs === (W < 600 ? 0 : 1), `${tag} : ${W < 600 ? 'au téléphone « ‹ Cotisations » remplace les pilules' : 'une seule rangée de navigation dit « Déclarer »'}`, { n: L.navs, vus: L.navsVus });
         if (W >= 760) dit(L.gaucheNav != null && Math.abs(L.gaucheGuide - L.gaucheNav) <= 2, `${tag} : le guide commence dans la colonne des onglets`, { g: L.gaucheGuide, n: L.gaucheNav });
         dit(!L.versement, `${tag} : jamais « versement » (l'argent est REÇU), même sous « Pourquoi ? »`);
         dit(!L.interdites.length, `${tag} : ni orange ni violet`, L.interdites);

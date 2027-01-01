@@ -55,8 +55,11 @@ export function BasculePeriode({ annuel, onChange }) {
 // Au téléphone, la carte montre les quatre lignes qui départagent les offres ; « Tout voir » ouvre les autres (rien n'est retiré : elles
 // sont toutes visibles dès que les trois cartes tiennent côte à côte).
 const LIGNES_COURTES = ['comptes', 'nego', 'compta', 'ia'];
+// (31 déc., revue) Starter : ce qu'il DONNE (republier et écrire sans quota, les automatisations), jamais deux croix sur quatre lignes. Ce qui
+// manque reste écrit sous « Tout voir », et dans le comparatif.
+const COURTES_STARTER = ['republier', 'favoris', 'autos', 'comptes'];
 // Elite : « Vendu ici, masqué ou retiré ailleurs » à la place des comptes (déjà illimités dans Pro), sinon les deux cartes diraient la même chose.
-const courtes = (plan) => (plan === 'illimite' ? ['nego', 'compta', 'ia', 'partout'] : LIGNES_COURTES);
+const courtes = (plan) => (plan === 'extension' ? COURTES_STARTER : plan === 'illimite' ? ['nego', 'compta', 'ia', 'partout'] : LIGNES_COURTES);
 function Lignes({ plan, etat }) {
   const [tout, setTout] = React.useState(false);
   const id = React.useId();

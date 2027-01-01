@@ -36,6 +36,8 @@ const MUTATION = process.env.BANC_MUTATION || '';
 const CAPTURES = process.env.CAPTURES || '';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 
+// (31 déc.) La confirmation est la feuille de VRM (src/confirmer.js) : répondre = toucher son bouton. Rend ce qu'elle demande.
+const repondre = async (pg, oui) => { try { await pg.waitForSelector('[data-confirmation]', { timeout: 10000 }); const t = await pg.evaluate(() => document.querySelector('[data-confirmation]').innerText); await pg.waitForTimeout(300); if (oui) await pg.click('[data-confirmer-ok]'); else await pg.keyboard.press('Escape'); return t; } catch (_) { return ''; } };
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d && !c ? ' — ' + String(d).slice(0, 220) : '')); };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.message || e).split('\n')[0].slice(0, 200)); } };
@@ -406,7 +408,7 @@ const secretsDans = (s, autre) => [autre, USERS[autre].email, USERS[autre].login
 
     console.log('\n── Alice retire Bruno');
     await essaie('retirer', async () => {
-      pgA.once('dialog', (d) => d.accept());
+      repondre(pgA, true);
       // (17 nov.) « Retirer » vit dans la fiche du membre (toucher sa rangée).
       await pgA.click('[data-cm-accomp-voir-membre]');
       await pgA.waitForSelector('[data-cm-accomp-retirer]', { timeout: 5000 });

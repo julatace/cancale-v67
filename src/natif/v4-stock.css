@@ -139,3 +139,10 @@
   :root:root body .v4st-ar-apart { margin: 0 !important; padding: 12px 16px 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
   :root:root body .v4st-ar-passu { margin: -8px 0 24px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 }
+
+/* (31 déc., revue) « Il te manque 88 places » : une ligne, toute la ligne ajoute un meuble. */
+.v4st-manque { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 12px 0; padding: 10px 16px; border: 1px solid var(--n-bord); border-radius: 14px; background: var(--n-carte); color: var(--n-encre); font: inherit; text-align: left; cursor: pointer; }
+.v4st-manque > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.v4st-manque b { font: 600 15px/20px var(--n-police, system-ui); }
+.v4st-manque small { font: 400 13px/17px var(--n-police, system-ui); color: var(--n-encre-2); }
+.v4st-manque i { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--n-encre); color: var(--n-carte); font: 600 18px/1 var(--n-police, system-ui); }

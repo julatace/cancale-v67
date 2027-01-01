@@ -29,7 +29,7 @@ async function ouvrirFeuilleV4(pg, feuille) {
   return pg.waitForSelector(feuille, { state: 'visible', timeout: 15000 }).then(() => pg.waitForTimeout(500)).then(() => true, () => false);
 }
 async function fermerFeuillesV4(pg) {
-  for (let i = 0; i < 3 && await pg.locator('.n-feuille-couche:visible, [data-arg-v4-feuille]:visible').count(); i++) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500); }
+  for (let i = 0; i < 3 && await pg.locator('.n-feuille-couche:visible, [data-arg-v4-feuille]:visible, [data-arg-v4-detail]:visible').count(); i++) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500); }
 }
 async function allerSegmentV4(pg, seg, { electronique = false } = {}) {
   await fermerFeuillesV4(pg);

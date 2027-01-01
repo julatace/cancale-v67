@@ -68,6 +68,8 @@ import { useGesteRienLu } from '../rienLu.js';   // (24 déc., nouvel-utilisateu
 import { useAucunCompte } from '../aucunCompte.js';   // (17 déc., vendeur-neuf) « Relier un compte » : le MÊME plein blanc que Ventes, Achats, Messages
 import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp) le logo du site dans l'en-tête de chaque compte : le MÊME V que sur Ventes (couleur de marque, 20 px) — l'ancien (SelecteurSites, à l'encre) sortait noir
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
+import { useFamillesTaille, familleArticleTaille } from '../famillesTailleLecture.js';
+import { nomFamille, nomValeur } from '../famillesTailleNoms.js';
 import { indexer as indexerFacettes, filtrerFacettes, filtrerFacettes as filtrerFacettesF, nombreChoix as nombreChoixF, optionsFacettes, choixPropre as choixPropreF, choixVide as choixVideF, signature as signatureF, lireChoix as lireChoixFacettes, ecrireChoix as ecrireChoixFacettes, libelleChoix as libelleFacette } from '../articles/facettes.js';   // (17 déc., annonces-filtres)
 import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES, STATUTS_EN_LIGNE } from '../articles/modele.js';
 import { profilsVcDe } from '../vestiaire/compteVc.js';   // (12 déc., lot vestiaire) le pseudo LU d'un compte Vestiaire
@@ -81,6 +83,8 @@ import { ventesEmailAnnonces } from '../ventesEmailAnnonces.js';   // (18 déc.)
 import { photoArticle } from '../photosArticles.js';
 import { groupesParCompte } from '../natif/ecrans/annoncesComptes.js';   // (22 nov.) le nombre de rangées d'un site (filtre Site)   // (22 nov.) la photo d'une vente Vinted (« Vendue »)
 import { CLE_VUES_LUES, noterVuesLues, vuesFavorisEnLigne, publierVuesFavoris, lectureUtile } from '../vuesFavoris.js';
+import { brouillonSorti, origineBrouillon } from '../articles/brouillonsOrigine.js';   // (31 déc.) d'où vient un brouillon, et s'il est encore là
+import { grouperArticles } from '../articles/groupesArticles.js';
 import { pubEnLigne, publierEnLigne } from '../annoncesEnLignePub.js';   // (19 déc., onglets-sites) « en ligne » par site, pour l'onglet d'un site
 import { valeurStockAffiche, publierStockValeur } from '../stockValeurAffiche.js';
 import { etatEnLigneLbc, vueDansLectureLbc } from '../enLigneLbc.js';
@@ -527,6 +531,22 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     return () => { clearTimeout(t1); clearTimeout(t2); try { finN && finN(); } catch (_) {} finR(); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const abo = React.useSyncExternalStore(suivreAbonnement, abonnementPublie, abonnementPublie);
+  // (31 déc., Julien : « deux brouillons […] ne sont pas du tout sur mon Vinted ») Ce que VRM SAIT de ses brouillons, par identifiant :
+  // enregistré par VRM, publié depuis, passage de republication pas fini. Lu seulement pour les brouillons montrés ; pas lu ⇒ `null`.
+  const idsBr = React.useMemo(() => (lu && Array.isArray(lu.annonces) ? lu.annonces.filter((x) => x && x.site === 'vinted' && x.etat === 'brouillon' && /^\d{4,15}$/.test(String(x.id))).map((x) => String(x.id)).sort().join(',') : ''), [lu]);
+  const [infosBr, setInfosBr] = React.useState({ infos: null, reprises: null });
+  React.useEffect(() => {
+    if (!idsBr) return undefined;
+    let vivant = true;
+    const ids = idsBr.split(',').slice(0, 200);
+    Promise.all([
+      lireTout('id=in.(' + ids.map((x) => 'vinted_brouillon_' + x).join(',') + ')&select=id,uid:meta->>uid,etat:meta->>etat,vrm:meta->>parVRM,at:meta->>at', { strict: true }).catch(() => null),
+      lireTout('id=like.coffre_*&data->versBrouillon->>draftId=in.(' + ids.join(',') + ')&select=id,draftId:data->versBrouillon->>draftId,nouvelId:data->versBrouillon->>nouvelId', { strict: true }).catch(() => null),
+    ]).then(([a, b]) => { if (!vivant) return;
+      setInfosBr({ infos: Array.isArray(a) ? Object.fromEntries(a.map((x) => [String(x.id).replace(/^vinted_brouillon_/, ''), x])) : null,
+        reprises: Array.isArray(b) ? new Set(b.filter((x) => x && x.draftId && !x.nouvelId).map((x) => String(x.draftId))) : null }); });
+    return () => { vivant = false; };
+  }, [idsBr]);
   const modele = React.useMemo(() => {
     if (!lu) return lu;
     const aVinted = (accounts || []).length > 0;
@@ -537,14 +557,17 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     // (26 déc.) Une offre où VRM n'attribue AUCUN N° n'attend rien : la case VRM se montre tout de suite.
     const attribue = (() => { try { return attributionPermise((reglePlanCourante() || {}).plan, { moi: lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null)).actif }); } catch (_) { return true; } })();
     const pasSu = borneN < 2 && attribue;
-    const mod = construireArticles({ annonces: lu.annonces, fiches: load('vinted_annonce_numeros', {}) || {}, faits: load(CLE_ARTICLES, {}) || {},
+    // (31 déc.) Un brouillon dont la sortie est PROUVÉE (publié depuis, écarté par lui) n'est plus dans la liste ni dans son nombre.
+    const ecartesBr = load('vrm_brouillons_ecartes', {}) || {};
+    const annoncesVues = lu.annonces.filter((x) => !(x && x.site === 'vinted' && x.etat === 'brouillon' && brouillonSorti({ id: x.id, _vrmBrLu: x.vuLe }, { ecartes: ecartesBr, infos: infosBr.infos, compte: x.compte })));
+    const mod = construireArticles({ annonces: annoncesVues, fiches: load('vinted_annonce_numeros', {}) || {}, faits: load(CLE_ARTICLES, {}) || {},
       achatsParNum: load('vinted_buyprice_by_num', {}) || {}, slots: load('vrm_slots', {}) || {}, cle: cleNum, aVinted,
       meubleDe: (s) => { const m = (load('vrm_meubles', []) || []).find((x) => x && String(x.id) === String(s.m)); return m ? `${m.name || ''} · ${Number(s.i) + 1}` : ''; } });
     // (20 déc.) Une annonce que la numérotation tient (src/filigraneAttente.js) DIT pourquoi : jamais cachée par l'attente des 20 s.
     const avecF = (a) => { const f = etatFiligraneArticle(a, filigraneE); return f ? { ...a, filigrane: f } : a; };
     return { ...mod, articles: mod.articles.map((a0) => { const a = avecF(a0); return pasSu && !a.filigrane && !a.numero && (!pret || a.sites.includes('vinted')) ? { ...a, numPasSu: true } : a; }) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lu, tic, majLocal, nuageIci, numRegle, borneN, filigraneE, abo]);
+  }, [lu, tic, majLocal, nuageIci, numRegle, borneN, filigraneE, abo, infosBr]);
   // (28 nov., lot sneakers-cote) Les articles construits ici (tous sites, N° par identité) servent la feuille « Sneakers » (en masse, valeur).
   React.useEffect(() => { if (modele && Array.isArray(modele.articles)) poserArticlesSneakers(modele.articles); }, [modele]);
   const sites = React.useMemo(() => (modele ? [...new Set(modele.articles.flatMap((a) => a.sites))] : []), [modele]);
@@ -618,7 +641,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // existe part — la prochaine ouverture ne peint jamais des puces inertes (src/achats/caseAchats.js `copieDAutreCase`).
   const nFacettesAE = nombreChoixF(facettes);
   React.useEffect(() => { if (nFacettesAE) { try { window.dispatchEvent(new CustomEvent('vrm:copie-perimee', { detail: 'annonces' })); } catch (_) {} } }, [nFacettesAE > 0]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const indexF = React.useMemo(() => (modele ? indexerFacettes(modele.articles) : null), [modele]);
+  // (31 déc., Julien : « pour les stats de taille, adapte s'il y a des livres ou des vêtements ») la famille de chaque article vient de la
+  // catégorie LUE de son annonce (src/famillesTaille.js) ; elle arrive après la liste, qui n'attend jamais.
+  const annoncesCat = React.useMemo(() => (modele ? modele.articles.flatMap((a) => (a.annonces || []).filter((x) => x.site === 'vinted').map((x) => ({ id: x.id, catalogId: x.catalogId }))) : null), [modele]);
+  const famillesT = useFamillesTaille(annoncesCat);
+  const indexF = React.useMemo(() => (modele ? indexerFacettes(modele.articles, { familleDe: (a) => familleArticleTaille(a, famillesT) }) : null), [modele, famillesT]);
   const sigF = signatureF(facettes);
   const modeleF = React.useMemo(() => {
     if (!modeleSC || !indexF || choixVideF(facettes)) return modeleSC;
@@ -976,7 +1003,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const facettesVue = {
     choix: facettes, onChoix: poserFacettes, sig: sigF,
     options: donneesFiltres ? donneesFiltres.options : null,
-    libelle: (sct, k) => libelleFacette(indexF, sct, k),
+    libelle: (sct, k) => { const r = sct === 'taille' && indexF ? indexF.rangees.get(k) : null; if (!r) return libelleFacette(indexF, sct, k); const n = nomValeur({ ...r, libelle: libelleFacette(indexF, sct, k).replace(/^[a-z]+:.*$/, '') }); return indexF.multi && n !== nomFamille(r.sec) ? n + ' · ' + nomFamille(r.sec) : n; },
+    sections: indexF ? indexF.sections : [], nonLues: indexF ? indexF.nonLues : 0,
     sites: optionsSitesA.map((o) => ({ cle: o.cle, pasLu: !!o.pasLu, n: o.pasLu || !donneesFiltres ? null : (donneesFiltres.nSite.get(o.cle) || 0) })),
     comptes: optionsComptesA.map((c) => ({ ...c, n: donneesFiltres ? (donneesFiltres.nCompte.get(c.cle) || 0) : null })),
   };
@@ -984,6 +1012,22 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // eslint-disable-next-line react-hooks/exhaustive-deps
     [modeleF, seuil, minuteRendu, filtre.site, filtre.etat, qListe]);
   const nomSite = (s) => NOM_SITE[s] || s;
+  // ── (31 déc., Julien : « une vision plus globale de mes annonces ; trier par marque, par taille ») LA VUE D'ENSEMBLE ── Sur les MÊMES
+  // articles que les pilules (`modeleF` : l'espace, les comptes et les filtres posés) et par les MÊMES règles que ce que l'écran publie
+  // (`vuesFavorisEnLigne`, `valeurStockAffiche`, `compterArticles`) : sans filtre, ces nombres SONT les nombres publiés. Téléphone seul.
+  const ensemble = React.useMemo(() => {
+    if (ordiAE || !modeleF) return modeleF;
+    const pasLus = lu && Array.isArray(lu.manque) ? lu.manque.filter((s) => !siteEspAE || s === siteEspAE) : [];
+    const vf = vuesFavorisEnLigne(modeleF.articles, null, { manque: pasLus.length > 0, manqueSites: pasLus });
+    const valeur = valeurStockAffiche(modeleF.articles, { partiel: pasLus.length > 0 });
+    const c = comptes && comptes[filtre.site] ? comptes[filtre.site] : {};
+    return { vues: vf.vues.total, vuesAuMoins: vf.manque || vf.vues.n < vf.nAnnonces, favoris: vf.favoris.total, favorisAuMoins: vf.manque || vf.favoris.n < vf.nAnnonces,
+      valeur: valeur.centimes, valeurAuMoins: valeur.partiel || valeur.nSans > 0 || valeur.nDouble > 0, dorment: c.dorment, masquees: c.masquees };
+  }, [modeleF, comptes, lu, ordiAE, siteEspAE, filtre.site]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const grouper = React.useCallback((arts, par) => grouperArticles(arts, par, { index: indexF, site: filtre.site }), [indexF, filtre.site]);
+  const brouillonDe = React.useCallback((a) => { const x = a && Array.isArray(a.annonces) ? a.annonces.find((y) => y && y.site === 'vinted' && y.etat === 'brouillon') : null; return x ? { id: x.id, compte: x.compte, pseudo: x.pseudo, ...origineBrouillon(x, infosBr) } : null; }, [infosBr]);
+  // « Retirer d'ici » (la règle de « Voir mes brouillons ») : il ne revient que si une lecture plus récente de son dressing le montre.
+  const retirerBrouillon = (id) => { save('vrm_brouillons_ecartes', { ...(load('vrm_brouillons_ecartes', {}) || {}), [String(id)]: new Date().toISOString() }); setTic((t) => t + 1); };
   const limites = limitesDe(sites).map((l) => tr('egalite.limite.' + l.quoi, { site: nomSite(l.site) }));
   // (29 déc., revue vinted-annonces) Chaque site pas lu est NOMMÉ en pied, court (« Pas lu : Leboncoin »). Avant, le pied ne venait que
   // pour un site qui avait des annonces construites — un site raté n'en a aucune : Leboncoin, eBay, Vestiaire n'étaient jamais dits.
@@ -1249,7 +1293,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   }, [liste]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-    <VueAnnonces froides={froides} dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modeleSC && Array.isArray(modeleSC.articles) ? modeleSC.articles.filter((a) => a && a.venteMail) : null} ventesMailSeules={vintedIci ? seulesMail : []} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} sansCompte={aucunCpt === true ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
+    <VueAnnonces ensemble={ensemble} grouper={grouper} brouillonDe={brouillonDe} onRetirerBrouillon={retirerBrouillon} froides={froides} dorment={entreeDorment ? { entree: entreeDorment } : null} siteFixe={!!siteEspAE} parMail={modeleSC && Array.isArray(modeleSC.articles) ? modeleSC.articles.filter((a) => a && a.venteMail) : null} ventesMailSeules={vintedIci ? seulesMail : []} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} sansCompte={aucunCpt === true ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
       onCompleter={(sujet) => { try { window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet, num: '', lot: false, at: Date.now() } })); } catch (_) {} }} liaison={liaison} travail={tableau} articles={liste} jamaisLu={jamaisLu} piedJamais={piedJamais} comptes={comptes} filtre={filtre} onFiltre={setFiltre} barreSites={jamaisLu ? null : barreSC} sites={sites} recherche={q} onRecherche={setQ}
       triTel={triAnnoncesVersTel(triVue)} onTriTel={(t) => setTriVue(triTelVersAnnonces(t))} triTableau={triAnnoncesVersColonne(triVue)} onTriTableau={(t) => setTriVue(triColonneVersAnnonces(t))}
       actions={actions} onAction={onAction} onFait={onFait}

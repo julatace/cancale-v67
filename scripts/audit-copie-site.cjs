@@ -20,7 +20,7 @@ async function jouer(src, app, ouv) {
     if (a !== b && !(s === 'toutes' && a === 'vinted' && b === 'vinted')) { ecart++; if (!muet) console.log(`   ${t}/${s} : navigation « ${a} », copie « ${b} »`); }
   }
   ok(!ecart, 'S7 même site que la navigation (ongletDeLEcran), toutes les combinaisons');
-  ok(/copieDuSite\(copieEnMemoire\(uidInstantane, tab\), siteDeCopie\(tab, platSub\)\)/.test(app), 'S8 l’app ne montre que la copie du site en cours');
+  ok(/copieDuSite\(copieEnMemoire\(uidInstantane, tab, ctxCopie\(tab\)\), siteDeCopie\(tab, platSub\)\)/.test(app), 'S8 l’app ne montre que la copie du site en cours');
   ok(/useLayoutEffect\(\(\) => \{ siteRef\.current = site; \}, \[site\]\)/.test(app) && /ecrireCopie\(\{ \.\.\.c, site: siteRef\.current \}\)/.test(app) && /<CaptureCopie [^>]*site=\{siteDeCopie\(tab, platSub\)\}/.test(app), 'S9 la copie est rangée avec le site montré');
   ok(/if \(!copieDuSite\(copie, siteDeCopie\(d\.ecran, d\.sub\)\)\)/.test(ouv), 'S10 l’ouverture aussi');
 }
@@ -31,7 +31,7 @@ async function jouer(src, app, ouv) {
     ['toute copie se montre', src.replace("(copie && String(copie.site || '') === String(site || '') ? copie : null)", '(copie || null)')],
     ['défaut Ventes = vinted', src.replace("ventes: 'toutes'", "ventes: 'vinted'")],
     ['la section oubliée', src.replace("sub.split('.')[0]", 'sub')],
-    ['l’app ne filtre plus', src, app.replace('copieDuSite(copieEnMemoire(uidInstantane, tab), siteDeCopie(tab, platSub))', 'copieEnMemoire(uidInstantane, tab)')],
+    ['l’app ne filtre plus', src, app.replace('copieDuSite(copieEnMemoire(uidInstantane, tab, ctxCopie(tab)), siteDeCopie(tab, platSub))', 'copieEnMemoire(uidInstantane, tab, ctxCopie(tab))')],
     ['rangée sans site', src, app.replace('ecrireCopie({ ...c, site: siteRef.current })', 'ecrireCopie(c)')],
     ['l’ouverture ne filtre plus', src, app, ouv.replace('!copieDuSite(copie, siteDeCopie(d.ecran, d.sub))', 'false')]]) {
     muet = true; rouges = 0; await jouer(a, b || app, d || ouv); muet = false; if (!rouges) trous++; console.log((rouges ? '✅ ' : '❌ ') + 'mutation « ' + n + ' » rouge');

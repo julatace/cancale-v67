@@ -2,12 +2,14 @@
 // Déplacé TEL QUEL de src/natif/ecrans/Ventes.jsx le 10 déc. 2026 (budget de vitesse : le téléphone et Aujourd'hui ne chargent plus
 // ce tableau ni TableauTravail). Les aides partagées viennent de ./Ventes.jsx (exportées), rien n'est réécrit.
 import React from 'react';
+import { cibleRangVente } from '../../cibleNotif.js';   // (31 déc., v19) une notification ouvre SA vente
 import { lazySur } from '../../chargementSur.js';   // (23 déc.) un morceau qui rate : relancé (audit-ouverture)
 // (23 déc., ebay-parite, chantier 1) Les bordereaux eBay « à la suite » : la feuille, chargée au toucher.
 const BordereauxEbaySuite = lazySur(() => import('../../ebay/BordereauxEbaySuite.jsx'));
 import { tr } from '../../i18n/index.js';
 import { Groupe, Rangee, Plaque, Bouton, BoutonIcone } from '../index.js';
 import { rangChoisi, statutRangee } from '../../ventes/modeleVentes.js';
+import { ETAPES_ROUTE, etapeRoute, raisonRoute } from '../../ventes/enRoute.js';   // (31 déc., v19-ventes) l'étape de la rangée = celle de sa puce
 import { TableauTravail, quandOuRien } from '../TableauTravail.jsx';
 import { gestePhotoPreuve } from '../../PhotosPreuve.jsx';
 import { FermeAuRetourUi } from '../../ui/retour.jsx';
@@ -22,13 +24,13 @@ import { nombreAChercher, allerChercher } from '../../allerChercher.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
 import { NoteAnnuleesParToi } from '../../ventes/AnnulationNotes.jsx';   // (17 déc., lot-annule) « 1 vente annulée par toi »
 import NoteVentesPasRelues from '../../ventes/NoteVentesPasRelues.jsx';   // (11 déc., urgence ventes)
-import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, MOT_STATUT, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne, genererDeLigne, textePlace, marqueVente, attrsArrivee, ebaySansEtiquetteDe, texteAlerteEnvoi } from './Ventes.jsx';
+import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, motStatut, NoteAConfirmer, DetailVente, BoutonImprimerLigne, genererDeLigne, textePlace, marqueVente, attrsArrivee, ebaySansEtiquetteDe, texteAlerteEnvoi } from './Ventes.jsx';
 
 const STATUTS_ENVOYER = ['pret', 'attente', 'imprime', 'site'];
 const statutEnvoyer = (r) => (r.bordereau === 'pret' || r.bordereau === 'attente' || r.bordereau === 'imprime' ? r.bordereau : 'site');
 const rangLimite = (e) => (!e ? null : e.ambre ? 0 : e.sorte === 'lue' ? 1 : 2);
 
-export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantRoute, apresListe, filtre, onOutils, fp, emailSites = null }) {
+export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantRoute, filtreEtape = null, apresListe, filtre, onOutils, fp, emailSites = null }) {
   const [choisie, setChoisie] = React.useState(null);
   const [feuilleBordEbay, setFeuilleBordEbay] = React.useState(false);   // (23 déc., ebay-parite) bordereaux eBay à la suite
   // (19 déc.) Un bordereau qui s'imprime (ligne ou volet, `imprimerLigne`) referme le volet : rien ne reste à côté du PDF.
@@ -73,7 +75,8 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     window.addEventListener('keydown', f, true); return () => { clearTimeout(tt); window.removeEventListener('keydown', f, true); };
   }, [cleOuverte, fermerVolet]);
   // UNE vérité : une lecture ratée sans rien de lu ⇒ « pas su » (jamais « Mis à jour à l'instant » + « Rien à envoyer »).
-  const rangsVus = fp.filtre ? fp.garder(rangs) : rangs;
+  const rangsF = fp.filtre ? fp.garder(rangs) : rangs;
+  const rangsVus = !surEnvoyer && filtreEtape ? filtreEtape(rangsF) : rangsF;   // (31 déc., v19-ventes) la puce d'étape de la tête d'« En route »
   const filtresSite = [];   // (5 déc.) le site et le compte : la barre Plateformes · Comptes tout en haut de l'écran (`barreHaut`)
   // (23 nov., style-clarte-5 — §7 « une même phrase sur chaque ligne est UNE phrase ») L'état d'envoi (« Bordereau prêt »…) n'est
   // écrit sur la rangée que s'il ne vaut PAS pour toutes les rangées montrées ; sinon il est dit une fois, à côté du nombre.
@@ -81,7 +84,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
   // (jamais cochable sans bordereau, §5). Seules les exceptions restent écrites (« Sans bordereau », « Imprimé ») ; le filtre Statut les garde toutes.
   // (19 déc.) « Imprimé » est dit par la touche « Imprimer / Imprimé » de la rangée quand elle est là : pas deux fois (§7).
   const toucheImpr = (r) => !!(r.gestes && typeof r.gestes.imprimerLigne === 'function');
-  const sousDe = (r) => { const st = surEnvoyer ? statutEnvoyer(r) : statutRangee(r); return surEnvoyer ? (st === 'site' || st === 'pret' || (st === 'imprime' && toucheImpr(r)) ? '' : tr('vt.st.' + st)) : (r.etat && r.etat.texte) || ''; };
+  const sousDe = (r) => { const st = surEnvoyer ? statutEnvoyer(r) : statutRangee(r); return surEnvoyer ? (st === 'site' || st === 'pret' || (st === 'imprime' && toucheImpr(r)) ? '' : tr('vt.st.' + st)) : raisonRoute(r); };
   // L'état le PLUS FRÉQUENT (au moins deux rangées) se tait sur les rangées et se dit une fois en tête (« 24 · bordereau prêt ») ;
   // seules les rangées qui en diffèrent gardent le leur — on lit l'exception, pas la règle répétée.
   const compteSous = new Map(); for (const r of rangsVus) { const x = sousDe(r); if (x) compteSous.set(x, (compteSous.get(x) || 0) + 1); }
@@ -91,14 +94,14 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
   // garde le sien (rien de perdu). Banc : scripts/bancs/style-pistes.cjs P8.
   const factorise = sousCommun && nCommun >= 2 && nCommun === rangsVus.length;
   const lignes = erreur ? null : !lu ? undefined : rangsVus.map((r) => {
-    const st = surEnvoyer ? statutEnvoyer(r) : statutRangee(r);
+    const st = surEnvoyer ? statutEnvoyer(r) : etapeRoute(r);
     const sousR = sousDe(r);
     const sous = factorise && sousR === sousCommun ? '' : sousR;
     return { cle: r.cle, r, titre: r.titre, photo: r.photo || '', image: r.photo && Photo ? <Photo src={r.photo} alt="" loading="lazy" decoding="async"/> : null,
       // (10 déc.) Une vente connue PAR E-MAIL seulement le dit dans la colonne Statut (ordinateur), comme sur la rangée du téléphone.
       // (17 déc., lot-annule) un e-mail d'annulation non relié pourrait être le sien : la suggestion, discrète (le geste est dans le volet).
       // (18 déc., rangees-articles) `compteArticle` : le compte sous le titre, comme Kops (plusieurs comptes seulement).
-      sous: joint(marqueTaille(r), sous, surEnvoyer && r.annulEmail ? tr('lan.indice') : '', surEnvoyer ? texteAlerteEnvoi(r, true) || '' : ''), compteArticle: r.compte || '', statut: st, statutLibelle: r.parEmail && surEnvoyer ? tr('vem.recue') : motStatut(r), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
+      sous: joint(marqueTaille(r), sous, surEnvoyer && r.annulEmail ? tr('lan.indice') : '', surEnvoyer ? texteAlerteEnvoi(r, true) || '' : ''), compteArticle: r.compte || '', statut: st, statutLibelle: r.parEmail && surEnvoyer ? tr('vem.recue') : surEnvoyer ? motStatut(r) : tr('vco.' + st), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
       texte: [r.titre, r.num ? 'n' + r.num + ' n°' + r.num + ' ' + r.num : '', r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, sousR,
         // (30 déc., v18-lotapp) une vente en lot se trouve par le N°, le titre ou la taille de CHACUN de ses articles
         ...((r.lot && r.lot.articles) || []).flatMap((a) => [a.titre, a.taille, a.num ? 'n' + a.num + ' n°' + a.num + ' ' + a.num : ''])].filter(Boolean).join(' '),
@@ -106,8 +109,8 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
       ...(r.lot ? { vignetteNoeud: <PileLot lot={r.lot} PhotoVinted={Photo} taille={48}/>, dessous: <ArticlesLotLigne lot={r.lot} tx={r.tx} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} titre={r.titre} Numero={({ n }) => <Plaque numero={n}/>}/> } : {}),
       avantTitre: marqueVente(r, !surEnvoyer),   // (21 déc.) « Nouveau » : le bordereau arrivé (« expedier »), sinon la vente
       attrs: surEnvoyer
-        ? { ...attrsArrivee(r), 'data-vn-rang': r.cle, 'data-lan-indice': r.annulEmail ? r.cle : undefined, 'data-envoi-jumelles': surEnvoyer && Array.isArray(r.jumelles) && r.jumelles.length ? r.jumelles.join(',') : undefined, 'data-envoi-meme-acheteur': surEnvoyer && r.memeAcheteur > 1 ? String(r.memeAcheteur) : undefined, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
-        : { 'data-vt-site': r.site, 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vn-etape': String((r.etapes || []).filter((e) => e.fait).length), 'data-vt-statut': st, 'data-vt-transporteur': r.transporteurCle || '' } };
+        ? { ...attrsArrivee(r), 'data-cible': cibleRangVente(r), 'data-vn-rang': r.cle, 'data-lan-indice': r.annulEmail ? r.cle : undefined, 'data-envoi-jumelles': surEnvoyer && Array.isArray(r.jumelles) && r.jumelles.length ? r.jumelles.join(',') : undefined, 'data-envoi-meme-acheteur': surEnvoyer && r.memeAcheteur > 1 ? String(r.memeAcheteur) : undefined, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
+        : { 'data-cible': cibleRangVente(r), 'data-vt-site': r.site, 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vn-etape': String((r.etapes || []).filter((e) => e.fait).length), 'data-vt-statut': statutRangee(r), 'data-vco-etape-rang': st, 'data-vt-transporteur': r.transporteurCle || '' } };
   });
   const statutUniforme = surEnvoyer && Array.isArray(lignes) && lignes.length > 0 && lignes.every((l) => l.statutLibelle === lignes[0].statutLibelle);
   const presses = surEnvoyer ? rangsVus.filter((r) => r.echeance && r.echeance.ambre).length : 0;
@@ -156,7 +159,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
   ];
   const statuts = surEnvoyer
     ? STATUTS_ENVOYER.map((c) => ({ cle: c, libelle: tr('vt.st.' + c), ton: 'ambre' }))
-    : ['route', 'livree', 'terminee'].map((c) => ({ cle: c, libelle: tr(MOT_STATUT[c]), ton: 'neutre' }));
+    : ETAPES_ROUTE.map((c) => ({ cle: c, libelle: tr('vco.' + c), ton: 'neutre' }));
   const P = fp.plein || E.plein;
   const nChercher = surEnvoyer ? nombreAChercher() : 0;
   // LES CASES = LE LOT D'IMPRESSION (la règle d'avant : `cochesEffectives`, cochées d'office là où le bordereau est prêt, jamais

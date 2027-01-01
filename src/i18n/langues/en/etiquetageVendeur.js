@@ -6,7 +6,6 @@ export default {
   "etqv.bord.titre": "Labels to print",
   "etqv.bord.pied": "Each label carries your number.",
   "etqv.bord.pasSu": "Not read yet",
-  "etqv.bord.pasSuSous": "Open Sales once",
   "etqv.bord.aucun": "No label to print",
   "etqv.sansTitre": "Untitled listing",
   "etqv.imprimer": "Print labels",

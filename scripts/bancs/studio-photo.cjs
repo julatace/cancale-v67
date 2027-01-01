@@ -457,7 +457,7 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
         dit(repli && repli.r === 'refusee' && /refus/i.test(repli.t) && /appareil photo/i.test(repli.t), 'caméra refusée ⇒ la phrase le dit et donne le repli', repli ? repli.t : '(rien)');
         dit(await pg.locator('[data-studio-cadre]').count() === 0, 'pas de cadre promis sans caméra');
         const champ = pg.locator('[data-studio-fichier]');
-        dit(await champ.count() === 1 && (await champ.getAttribute('capture')) === 'environment', 'repli : le champ fichier ouvre l’appareil photo (capture)');
+        dit(await champ.count() === 1 && (await champ.getAttribute('capture')) === null && (await champ.getAttribute('multiple')) !== null, 'repli : la photothèque, plusieurs d’un coup (31 déc. : jamais l’appareil du téléphone)');
         await champ.setInputFiles(path.join(__dirname, '..', '..', 'public', 'icon-512.png'));
         await pg.waitForSelector('[data-studio-photo]', { timeout: 8000 }).catch(() => {});
         const l = rows2.get('studio_photos_43');
@@ -536,11 +536,10 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
         await capture(pg, `studio-deux-touchers-${vp.width}`);
         dit(viseur && touchers.length === 3 && !touchers.some((t) => / absent$/.test(t)), `puis SON geste « Prendre des photos » ouvre le viseur (${vp.width < 600 ? 'Menu → Photos → Prendre' : 'Nouveau → Photos → Prendre'})`, touchers.join(' → '));
         if (vp.width < 600) {
-          // (12 déc. soir — Julien, iPhone : la pastille rouge) au téléphone, le viseur = l'appareil photo DU TÉLÉPHONE, jamais de flux.
-          await pg.waitForTimeout(1200);
-          const v = viseur ? await pg.evaluate(() => { const x = document.querySelector('[data-stu-viseur]'); const i = x && x.querySelector('[data-stu-declencheur] input[type="file"]');
-            return { mode: x && x.getAttribute('data-stu-mode'), video: !!(x && x.querySelector('video')), capture: i ? i.getAttribute('capture') : null, gum: window.__gum || 0 }; }) : null;
-          dit(!!v && v.mode === 'natif' && !v.video && v.capture === 'environment' && v.gum === 0, 'au téléphone : l’appareil photo du téléphone (input capture), getUserMedia jamais appelé', JSON.stringify(v));
+          // (31 déc., écran blanc de Julien) au téléphone AUSSI, la caméra de la page ; jamais un champ `capture`.
+          await pg.waitForFunction(() => { const x = document.querySelector('[data-stu-viseur]'); return x && x.getAttribute('data-etat') === 'pret'; }, null, { timeout: 10000 }).catch(() => {});
+          const v = viseur ? await pg.evaluate(() => { const x = document.querySelector('[data-stu-viseur]'); return { mode: x && x.getAttribute('data-stu-mode'), etat: x && x.getAttribute('data-etat'), video: !!(x && x.querySelector('video')), capture: !!document.querySelector('input[capture]') }; }) : null;
+          dit(!!v && v.mode === 'direct' && v.etat === 'pret' && v.video && !v.capture, 'au téléphone : la caméra dans VRM, jamais l’appareil du téléphone', JSON.stringify(v));
         } else {
           const prete = viseur && await pg.waitForFunction(() => { const v = document.querySelector('[data-stu-viseur] video'); return !!v && v.videoWidth > 0; }, null, { timeout: 10000 }).then(() => true).catch(() => false);
           dit(prete, 'son viseur reçoit l’image de la (fausse) caméra');
@@ -548,11 +547,10 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
         dit(!errs.length, 'aucune erreur de page', errs[0]);
       } finally { await ctx7.close(); }
     }
-    // (12 déc. soir — Julien, sur son iPhone : « Toujours le même pb de merde », la pastille ROUGE de la caméra en direct) Un
-    // iPhone (agent Safari, tactile, caméra AUTORISÉE) : « Ouvrir la caméra » ouvre l'appareil photo DU TÉLÉPHONE (le sélecteur
-    // de fichier, `capture="environment"`), getUserMedia n'est JAMAIS appelé, la photo est rangée pour SA paire.
+    // (31 déc. — Julien, iPhone, écran blanc : « ça me demande à chaque photo "Utiliser la photo" ») Un iPhone (agent Safari, tactile,
+    // caméra AUTORISÉE) : « Ouvrir la caméra » l'ouvre DANS la page, aucun sélecteur de fichier, la photo est rangée pour SA paire.
     {
-      console.log('── 390 px — iPhone : l’appareil photo du téléphone');
+      console.log('── 390 px — iPhone : la caméra dans VRM');
       const ctx8 = await b.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, permissions: ['camera'], isMobile: true, hasTouch: true,
         userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' });
       await cspBanc(ctx8, `http://localhost:${PORT}`, 'studio iphone');
@@ -564,17 +562,15 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
         dit(ouvert, 'le studio s’ouvre (iPhone)');
         if (ouvert) {
           await choisirPaire(pg, '42');
-          const choix = pg.waitForEvent('filechooser', { timeout: 6000 }).catch(() => null);
+          let ouvertures = 0; pg.on('filechooser', () => { ouvertures++; });
           await pg.locator('[data-studio-ouvrir]').click();
-          const fc = await choix;
-          const e = await pg.evaluate(() => ({ gum: window.__gum || 0, video: !!document.querySelector('[data-studio-video]') }));
-          dit(!!fc && e.gum === 0 && !e.video, 'iPhone : « Ouvrir la caméra » ouvre l’appareil photo du téléphone, getUserMedia jamais appelé', JSON.stringify({ chooser: !!fc, ...e }));
-          const cap = fc ? await fc.element().getAttribute('capture').catch(() => null) : null;
-          dit(cap === 'environment', 'iPhone : le champ porte capture="environment"', cap);
-          if (fc) await fc.setFiles(path.join(__dirname, '..', '..', 'public', 'icon-512.png'));
+          const la = await pg.waitForFunction(() => { const v = document.querySelector('[data-studio-video]'); return !!v && v.videoWidth > 0 && Number(getComputedStyle(v).opacity) === 1; }, null, { timeout: 10000 }).then(() => true).catch(() => false);
+          const e = await pg.evaluate(() => ({ gum: window.__gum || 0, capture: !!document.querySelector('input[capture]') }));
+          dit(la && e.gum === 1 && !e.capture && ouvertures === 0, 'iPhone : la caméra s’ouvre dans la page, aucun sélecteur', JSON.stringify({ la, ouvertures, ...e }));
+          await pg.locator('[data-studio-declencher]').click();
           await pg.waitForSelector('[data-studio-photo]', { timeout: 8000 }).catch(() => {});
           const l = rows8.get('studio_photos_42');
-          dit(!!l && l.photos && l.photos.length >= 1 && l.photos[l.photos.length - 1].cadre === 'fichier', 'iPhone : la photo est rangée pour SA paire (studio_photos_42)', l ? JSON.stringify(l.photos.map((x) => x.cadre)) : '(aucune)');
+          dit(!!l && l.photos && l.photos.length >= 1 && l.photos[l.photos.length - 1].cadre === 'camera', 'iPhone : la photo est rangée pour SA paire (studio_photos_42)', l ? JSON.stringify(l.photos.map((x) => x.cadre)) : '(aucune)');
           dit(!errs.length, 'aucune erreur de page (iPhone)', errs[0]);
         }
       } finally { await ctx8.close(); }
