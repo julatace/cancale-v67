@@ -132,10 +132,10 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
       await o.pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
       await attendre(o.pg, () => !!document.querySelector('[data-achats-retours-route]') || !!document.querySelector('[data-rp-contenu="retour"]'), 40000);
       await o.pg.waitForTimeout(1500); await sansToasts(o.pg);
-      const r = await o.pg.evaluate((T) => { const z = document.querySelector('[data-achats-retours-route]'); const c = document.querySelector('[data-rp-contenu="retour"]');
-        const carte = c ? c.closest('[data-rp-colis]') : null;
-        return { n: z ? z.getAttribute('data-achats-retours-route') : null, point: z ? z.getAttribute('data-achats-retours-point') : null, tx: c ? c.getAttribute('data-rp-contenu-tx') : null,
-          texte: c ? c.textContent.replace(/\s+/g, ' ').trim() : '', code: carte ? carte.getAttribute('data-rp-code') : null }; }, T);
+      const r = await o.pg.evaluate((T) => { const z = document.querySelector('[data-achats-retours-route]'); const c = document.querySelector('[data-av-retour], [data-rp-contenu="retour"]');
+        const carte = c ? c.closest('[data-av-rangee], [data-rp-colis]') : null;
+        return { n: z ? z.getAttribute('data-achats-retours-route') : null, point: z ? z.getAttribute('data-achats-retours-point') : null, tx: c ? c.getAttribute('data-av-retour') || c.getAttribute('data-rp-contenu-tx') : null,
+          texte: c ? c.textContent.replace(/\s+/g, ' ').trim() : '', code: carte ? carte.getAttribute('data-av-rangee-code') || carte.getAttribute('data-rp-code') : null }; }, T);
       await o.pg.evaluate(() => { const z = document.querySelector('[data-achats-retours-route]'); if (z) z.scrollIntoView({ block: 'start' }); });
       await o.pg.waitForTimeout(400);
       await o.pg.screenshot({ path: path.join(SHOTS, `achats-retirer-${W}-${th}.png`) });
