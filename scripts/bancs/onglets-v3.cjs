@@ -794,6 +794,17 @@ async function allerRetirer(pg) {
       if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${onglet}-390-telephone-fin.png`) }).catch(() => {});
       await o.ctx.close().catch(() => {});
     }
+    // V21 · (1er janv.) la place de « Comptes » ne se mesure jamais sur un titre encore VIDE (il rend 0 : « Comptes » à x = 8, puis 465 px).
+    // Un passage chargé sur quelques-uns le voyait : ici, le VRAI `suivreTitre`, un titre vide puis rempli, à coup sûr.
+    if (VUES.some((v) => v.startsWith('1512')) && ONGLETS.includes('achats')) {
+      const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'natif', 'panneau', 'index.jsx'), 'utf8'), i = src.indexOf('export function suivreTitre('), fn = i < 0 ? '' : src.slice(i, src.indexOf('\n}\n', i) + 2).replace('export ', '');
+      const c = await nav.newContext({ viewport: { width: 1512, height: 400 } }), pg = await c.newPage();
+      await pg.setContent('<div style="display:flex"><nav style="width:240px"></nav><main class="vrm-main" style="flex:1"><h1 style="height:30px"></h1><div id="barre" style="width:90px;height:20px"></div></main></div>');
+      const [vide, plein] = await pg.evaluate(async (f) => { const observerTaille = () => () => {}; const suivre = eval('(' + f + ')'); const m = document.querySelector('main'), lu = () => m.style.getPropertyValue('--px-titre-fin'), att = (ms) => new Promise((x) => setTimeout(x, ms));
+        suivre(document.getElementById('barre')); await att(150); const a = lu(); m.querySelector('h1').textContent = 'Achats'; await att(250); return [a, lu()]; }, fn).catch((e) => ['erreur ' + e, '']);
+      const bon = !vide && parseFloat(plein) > 20; dire(bon, `achats · 1512 · V21 titre encore vide : la place de « Comptes » n'est pas écrite, puis juste (${vide || 'rien'} → ${plein})`); if (!bon) defauts.push({ onglet: 'achats', vue: '1512', quoi: 'V21' });
+      await c.close().catch(() => {});
+    }
   } finally { await nav.close(); P.srv.close(); }
   console.log(`\n${defauts.length ? '❌' : '✅'} onglets v3 : ${juges} écrans jugés, ${defauts.length} défaut(s)${estWebkit ? ' (WebKit, iPhone 13)' : ' (Chromium, iPhone 13 émulé, encoche 47/34)'}`);
   process.exit(defauts.length || !juges ? 1 : 0);

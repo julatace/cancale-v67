@@ -82,7 +82,8 @@ export function suivreTitre(barre) {
     const h = [...main.querySelectorAll('h1')].find((x) => x.getClientRects().length); if (!h) { vu = null; return; }
     vu = h; cle = h.textContent + '|' + main.querySelectorAll(SUITE).length;
     const z = (typeof main.currentCSSZoom === 'number' && main.currentCSSZoom > 0) ? main.currentCSSZoom : 1, m = main.getBoundingClientRect(), hb = h.getBoundingClientRect();
-    const r = document.createRange(); r.selectNodeContents(h); let fin = r.getBoundingClientRect().right; const cy = hb.top + hb.height / 2;
+    const r = document.createRange(); r.selectNodeContents(h); const rb = r.getBoundingClientRect(); if (!rb.width) { vu = null; return; }   // un titre encore VIDE rend 0 : « Comptes » partait au bord gauche (x = 8), puis revenait
+    let fin = rb.right; const cy = hb.top + hb.height / 2;
     for (const a of main.querySelectorAll(SUITE)) { const q = a.getBoundingClientRect(); if (q.width && Math.abs(q.top + q.height / 2 - cy) < 20 && q.left - fin < 64 && q.right > fin) fin = q.right; }
     const v = Math.round((fin - m.left) / z) + 'px'; if (main.style.getPropertyValue('--px-titre-fin') !== v) main.style.setProperty('--px-titre-fin', v);
   };
