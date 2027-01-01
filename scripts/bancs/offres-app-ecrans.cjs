@@ -103,7 +103,7 @@ const json = (r, o, status = 200) => r.fulfill({ status, contentType: 'applicati
         if (!paie) dit(!dorm, `${T} · Annonces : rien de l'ancien écran caché ne dit l'argent qui dort`);
         // « Relier mon compte eBay » : ni Gratuit ni Pro Vinted ne l'ont.
         await aller(pg, '?tab=plat_ebay&section=annonces', 3500);
-        const b = pg.locator('button:has-text("Relier mon compte eBay")').first(); await b.click({ timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(1500); await photo(pg, `${cle}-${W}-relier-ebay`);
+        await attendre(pg, () => /Relier mon compte eBay/.test(document.body.innerText), 15000); await pg.locator('button:has-text("Relier mon compte eBay"):visible').first().click({ timeout: 6000 }).catch(() => {}); await pg.waitForTimeout(1500); await photo(pg, `${cle}-${W}-relier-ebay`);
         const m = await pg.evaluate(() => { const e = document.querySelector('[data-montee-site="ebay"]'), c = e && e.querySelector('[data-proposer-cible]'); return { feuille: !!e, cible: c && c.getAttribute('data-proposer-cible') }; });
         dit(m.feuille && m.cible === 'illimite' && !partis.length, `${T} · « Relier mon compte eBay » ouvre l'offre qui a eBay ; rien ne part au serveur`, { ...m, partis: partis.length });
         await aller(pg, '?tab=litiges', 4500); await photo(pg, `${cle}-${W}-litiges`);
