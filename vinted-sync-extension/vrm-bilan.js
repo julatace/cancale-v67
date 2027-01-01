@@ -78,6 +78,23 @@
     'ar_achats-1': { fr: '1 nouvel achat', en: '1 new purchase', es: '1 compra nueva', it: '1 nuovo acquisto', de: '1 neuer Kauf' },
     ar_colis: { fr: '{n} colis arrivés', en: '{n} parcels arrived', es: '{n} paquetes han llegado', it: '{n} pacchi arrivati', de: '{n} Pakete angekommen' },
     'ar_colis-1': { fr: '1 colis arrivé', en: '1 parcel arrived', es: '1 paquete ha llegado', it: '1 pacco arrivato', de: '1 Paket angekommen' },
+    // 5.826 (<kops-range-ou-dit>) : rien n'est rangé (ou tout est arrêté) ⇒ la vraie raison, le compte VRM relié, le geste.
+    ra_offre: { fr: '{o} n’est pas rangé dans VRM', en: '{o} is not saved in VRM', es: '{o} no se guarda en VRM', it: '{o} non viene salvato in VRM', de: '{o} wird nicht in VRM gespeichert' },
+    ra_offre2: { fr: 'Ce compte VRM n’a pas l’offre Tout VRM.', en: 'This VRM account does not have the All of VRM plan.', es: 'Esta cuenta VRM no tiene el plan Todo VRM.', it: 'Questo account VRM non ha il piano Tutto VRM.', de: 'Dieses VRM-Konto hat nicht das Angebot Ganz VRM.' },
+    ra_session: { fr: '{o} n’est pas rangé dans VRM', en: '{o} is not saved in VRM', es: '{o} no se guarda en VRM', it: '{o} non viene salvato in VRM', de: '{o} wird nicht in VRM gespeichert' },
+    ra_session2: { fr: 'L’extension n’est reliée à aucun compte VRM.', en: 'The extension is not linked to any VRM account.', es: 'La extensión no está vinculada a ninguna cuenta VRM.', it: 'L’estensione non è collegata a nessun account VRM.', de: 'Die Erweiterung ist mit keinem VRM-Konto verbunden.' },
+    ra_attente: { fr: 'Lu, pas encore dans VRM', en: 'Read, not in VRM yet', es: 'Leído, aún no está en VRM', it: 'Letto, non ancora in VRM', de: 'Gelesen, noch nicht in VRM' },
+    ra_attente2: { fr: 'VRM ne répond pas. Tout est gardé ici et partira seul.', en: 'VRM is not responding. Everything is kept here and will be sent on its own.', es: 'VRM no responde. Todo se guarda aquí y se enviará solo.', it: 'VRM non risponde. Tutto resta qui e partirà da solo.', de: 'VRM antwortet nicht. Alles bleibt hier und wird von selbst gesendet.' },
+    ra_refus: { fr: 'Lu, pas encore dans VRM', en: 'Read, not in VRM yet', es: 'Leído, aún no está en VRM', it: 'Letto, non ancora in VRM', de: 'Gelesen, noch nicht in VRM' },
+    ra_refus2: { fr: 'VRM a refusé l’envoi. Tout est gardé ici, nouvel essai dans 30 min.', en: 'VRM refused the upload. Everything is kept here, next try in 30 min.', es: 'VRM ha rechazado el envío. Todo se guarda aquí, nuevo intento en 30 min.', it: 'VRM ha rifiutato l’invio. Tutto resta qui, nuovo tentativo tra 30 min.', de: 'VRM hat die Übertragung abgelehnt. Alles bleibt hier, neuer Versuch in 30 Min.' },
+    ra_arret: { fr: 'Tout est arrêté depuis {d}', en: 'Everything has been stopped for {d}', es: 'Todo está parado desde hace {d}', it: 'Tutto è fermo da {d}', de: 'Alles ist seit {d} angehalten' },
+    ra_arret2: { fr: '{o} est quand même lu et rangé.', en: '{o} is still read and saved.', es: '{o} se sigue leyendo y guardando.', it: '{o} viene comunque letto e salvato.', de: '{o} wird trotzdem gelesen und gespeichert.' },
+    ra_compte: { fr: 'Compte VRM : {c}', en: 'VRM account: {c}', es: 'Cuenta VRM: {c}', it: 'Account VRM: {c}', de: 'VRM-Konto: {c}' },
+    ra_b_relier: { fr: 'Relier à VRM', en: 'Link to VRM', es: 'Vincular a VRM', it: 'Collega a VRM', de: 'Mit VRM verbinden' },
+    ra_b_changer: { fr: 'Changer de compte', en: 'Switch account', es: 'Cambiar de cuenta', it: 'Cambia account', de: 'Konto wechseln' },
+    ra_b_offres: { fr: 'Voir les offres', en: 'See plans', es: 'Ver los planes', it: 'Vedi i piani', de: 'Angebote ansehen' },
+    ra_b_reprendre: { fr: 'Reprendre', en: 'Resume', es: 'Reanudar', it: 'Riprendi', de: 'Fortsetzen' },
+    ra_jours: { fr: '{n} jours', en: '{n} days', es: '{n} días', it: '{n} giorni', de: '{n} Tagen' },
     ar_premier: { fr: '{n} achats dans VRM', en: '{n} purchases in VRM', es: '{n} compras en VRM', it: '{n} acquisti in VRM', de: '{n} Käufe in VRM' },
     'ar_premier-1': { fr: '1 achat dans VRM', en: '1 purchase in VRM', es: '1 compra en VRM', it: '1 acquisto in VRM', de: '1 Kauf in VRM' },
     ar_deco: { fr: 'Session {o} expirée', en: '{o} session expired', es: 'Sesión de {o} caducada', it: 'Sessione {o} scaduta', de: '{o}-Sitzung abgelaufen' },
@@ -190,6 +207,13 @@
       font: 700 10px/16px var(--pol); text-align: center; font-variant-numeric: tabular-nums; }
     /* 5.826 (1er janv., Julien : « on a quand même les animations pour montrer ce qui est arrivé ») CE QUI VIENT D'ARRIVER : une petite carte
        à côté du logo, les photos puis deux lignes ; 6 s, jamais deux fois ; elle ne se touche pas (un clic passe à la page). */
+    /* 5.826 (<kops-range-ou-dit>) LA RAISON : même carte noire, avec son geste ; elle reste jusqu'à ce qu'il la ferme ou que ce soit réglé. */
+    .ra { position: fixed; z-index: 5; pointer-events: auto; box-sizing: border-box; width: min(316px, calc(100vw - 24px)); padding: 14px 16px; background: #0B0B0D; color: #F5F5F7; border: 1px solid rgba(255,255,255,.14); border-radius: 16px;
+      box-shadow: 0 12px 32px -8px rgba(0,0,0,.5); font: 400 14px/20px var(--pol); opacity: 0; transform: translateY(6px); transition: opacity 200ms var(--doux-m), transform 200ms var(--doux-m); } .ra.on { opacity: 1; transform: none; }
+    .ra b { display: block; font-weight: 650; font-size: 15px; padding-right: 32px; } .ra p { margin: 4px 0 0; color: #C2C2C9; } .ra p.q { font-size: 13px; overflow-wrap: anywhere; }
+    .ra .x { position: absolute; top: 2px; right: 2px; } .ra-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .ra-b button { all: unset; cursor: pointer; box-sizing: border-box; flex: 1 1 auto; min-height: 44px; padding: 0 14px; border-radius: 12px; text-align: center; font-weight: 650; white-space: nowrap; color: #F5F5F7; background: rgba(255,255,255,.1); }
+    .ra-b button:first-child { background: #F5F5F7; color: #0B0B0D; } .ra-b button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; } .ra-b button[aria-disabled="true"] { opacity: .5; cursor: default; }
     .ar { position: fixed; z-index: 4; pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 12px; height: 52px; max-width: min(300px, calc(100vw - 88px)); padding: 0 16px 0 7px;
       background: #0B0B0D; color: #F5F5F7; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; box-shadow: 0 8px 24px -6px rgba(0,0,0,.4); font: 600 14px/18px var(--pol);
       opacity: 0; transform: translateX(var(--d, -8px)); transition: opacity 180ms var(--doux-m), transform 180ms var(--doux-m); }
@@ -198,7 +222,7 @@
       opacity: 0; transform: scale(.85); transition: opacity 220ms var(--doux-m), transform 220ms var(--doux-m); } .ar-ph img:first-child { margin-left: 0; }
     .ar.on .ar-ph img { opacity: 1; transform: none; } .ar.on .ar-ph img:nth-child(2) { transition-delay: 70ms; } .ar.on .ar-ph img:nth-child(3) { transition-delay: 140ms; }
     .ar-t { min-width: 0; } .ar-t > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ar-t > div + div { font-weight: 400; font-size: 13px; color: #C2C2C9; } .ar-sans { padding-left: 16px; }
-    @media (prefers-reduced-motion: reduce) { .voir, .boite, .contour, .x, .lo, .ar, .ar.on, .ar-ph img { transition: none !important; transform: none; animation: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .voir, .boite, .contour, .x, .lo, .ra, .ar, .ar.on, .ar-ph img { transition: none !important; transform: none; animation: none !important; } }
     @media (max-width: 480px) { .boite.carte { width: auto; left: 16px; } }
   `;
   function monter() {
@@ -492,7 +516,7 @@
     try { sessionStorage.setItem(CLE_MASQUE, '1'); } catch (_) {}
     clearTimeout(tVeille);
     if (logo) logo.remove(); logo = null;
-    const d = ombre && ombre.querySelector('.ar'); if (d) d.remove();
+    const d = ombre && ombre.querySelector('.ar'); if (d) d.remove(); if (ombre) for (const e of ombre.querySelectorAll('.ra')) e.remove();
     etat('etat', 'masque');
   }
   function montrerLogo(b) {
@@ -500,7 +524,7 @@
     if (!logo || !logo.isConnected) {
       logo = el('button', 'lo'); logo.type = 'button'; logo.setAttribute('data-bilan-logo', ''); logo.setAttribute('aria-label', T('logo_aria'));
       logo.appendChild(marque());
-      logo.addEventListener('click', () => { if (ombre.querySelector('.boite.carte')) { fermer(); return; } passe = { cle: outilCle, b: outilB, lignes: [], vus: 0, joue: false }; carte(outilB); etat('details', 'ouvert'); });
+      logo.addEventListener('click', () => { if (raisonIci && !ombre.querySelector('.ra')) { montrerRaison(raisonIci); return; } if (ombre.querySelector('.boite.carte')) { fermer(); return; } passe = { cle: outilCle, b: outilB, lignes: [], vus: 0, joue: false }; carte(outilB); etat('details', 'ouvert'); });
       r.appendChild(logo);
       poserCoin(choisirCoin() || 'bg');
       requestAnimationFrame(() => logo && logo.classList.add('on'));
@@ -532,7 +556,9 @@
     if (p && Number.isSafeInteger(p.n) && p.n > 0) lignes.push(N('ar_premier', p.n));
     if (a.length) lignes.push(N('ar_achats', a.length));
     if (c.length) lignes.push(N('ar_colis', c.length));
+    if (lignes.length === 1 && p && vrmNom) lignes.push(vrmNom);   // 5.826 : où c'est rangé
     if (lignes.length === 1 && a.length + c.length === 1 && (a[0] || c[0]).titre) lignes.push(String((a[0] || c[0]).titre).slice(0, 80));
+    if (lignes.length === 1 && vrmNom) lignes.push(vrmNom);
     return lignes.slice(0, 2);
   }
   // La place de la carte : à côté du logo, son rectangle et 8 px autour sans RIEN qui se touche (« jamais sur Valider ») ; sinon un autre coin.
@@ -550,6 +576,42 @@
     cache.forEach((x, i) => { x.style.visibility = v[i]; });
     return trouve;
   }
+  // ── LA RAISON (<kops-range-ou-dit>) : le fond la dit ; ici on l'écrit, avec le compte VRM relié, dans l'ombre fermée seulement ──
+  let raisonIci = null, vrmNom = '';
+  const OUTIL_ICI = /souk/i.test(location.hostname) ? 'Souk' : 'Kops';
+  const dureeDe = (at) => { const h = Math.floor((Date.now() - Number(at)) / 3600000); return h < 48 ? h + ' h' : T('ra_jours', { n: Math.floor(h / 24) }); };
+  function oterRaison() { raisonIci = null; etat('raison', ''); const e = ombre && ombre.querySelector('.ra'); if (e) e.remove(); }
+  function recevoirRaison(r) {
+    if (masque() || !r || !['offre', 'session', 'attente', 'refus', 'arret'].includes(r.code)) return;
+    if (raisonIci && raisonIci.code === r.code) return;
+    raisonIci = r; if (r.vrm) vrmNom = r.vrm;
+    montrerLogo(outilB || { nouveaux: { achats: 0 } }); etat('raison', r.code);
+    if (!r.tue) montrerRaison(r);   // fermée par lui il y a moins de 6 h : le logo la rouvre, rien ne revient seul
+  }
+  function montrerRaison(r) {
+    const R0 = racine(); for (const x of R0.querySelectorAll('.ra')) x.remove();
+    const e = el('div', 'ra'); e.setAttribute('role', 'status'); e.setAttribute('data-bilan-raison', r.code);
+    e.append(el('b', '', T('ra_' + r.code, { o: OUTIL_ICI, d: r.depuis ? dureeDe(r.depuis) : '' })), el('p', '', T('ra_' + r.code + '2', { o: OUTIL_ICI })));
+    if (r.vrm) e.appendChild(el('p', 'q', T('ra_compte', { c: r.vrm })));
+    const x = el('button', 'x'); x.type = 'button'; x.setAttribute('aria-label', T('fermer')); x.appendChild(icone('M6 6l12 12M18 6L6 18'));
+    x.addEventListener('click', () => { e.remove(); demanderFond({ action: 'raison-vue', code: r.code }); }); e.appendChild(x);
+    const gestes = { offre: [['relier', 'ra_b_changer'], ['offres', 'ra_b_offres']], session: [['relier', 'ra_b_relier']], arret: [['reprendre', 'ra_b_reprendre']] }[r.code] || [];
+    if (gestes.length) { const b = el('div', 'ra-b'); for (const [quoi, mot] of gestes) { const k = el('button', '', T(mot)); k.type = 'button'; k.setAttribute('data-bilan-geste', quoi);
+      k.addEventListener('click', (ev) => { if (!ev.isTrusted || k.getAttribute('aria-disabled') === 'true') return; k.setAttribute('aria-disabled', 'true'); demanderFond({ action: 'raison-geste', code: r.code, quoi }, (z) => { k.removeAttribute('aria-disabled'); if (z && z.ok && quoi === 'reprendre') oterRaison(); }); }); b.appendChild(k); } e.appendChild(b); }
+    R0.appendChild(e);
+    // Un coin où rien ne se touche dessous (« jamais sur Valider ») ; aucun ⇒ au-dessus ou en dessous du logo, dans le coin le plus libre.
+    const w = e.offsetWidth, h = e.offsetHeight, cach = [logo, e, R0.querySelector('.ar')].filter(Boolean), v = cach.map((y) => y.style.visibility); cach.forEach((y) => { y.style.visibility = 'hidden'; });
+    let mieux = null;
+    for (const c of coin ? [coin, ...COINS.filter((y) => y !== coin)] : COINS) {
+      const q = rectCoin(c), haut = q.y > innerHeight / 2, X = Math.max(8, Math.min(innerWidth - 8 - w, c[1] === 'd' ? q.x + q.w - w : q.x)), Y = Math.max(8, Math.min(innerHeight - 8 - h, haut ? q.y - 10 - h : q.y + q.h + 10)); let n = 0;
+      for (let px = X; px <= X + w; px += 16) for (let py = Y; py <= Y + h; py += 16) if (actionSous(px, py)) n++;
+      if (!mieux || n < mieux.n) mieux = { n, c, X, Y }; if (!n) break;
+    }
+    cach.forEach((y, i) => { y.style.visibility = v[i]; });
+    if (mieux.c !== coin) poserCoin(mieux.c);
+    Object.assign(e.style, { left: mieux.X + 'px', top: mieux.Y + 'px' });
+    requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('on')));
+  }
   let carteArr = null;   // la carte à l'écran : { e, lot, t, t0, fin }
   function remplirArrivee(e, lot, lignes) {
     e.textContent = '';
@@ -566,7 +628,7 @@
     if (!pl || pl.c !== coin) { remplirArrivee(c.e, c.lot, avant); return; }   // plus grande, elle toucherait un bouton : dite à la carte suivante
     for (const x of plus) { arr.delete(x.k); montres.add(x.k); }
     demanderFond({ action: 'arrivees-vues', cles: plus.map((x) => x.k) });
-    c.lot = lot; etat('arrivees', lignes.join(' | '));
+    c.lot = lot; etat('arrivees', lignes.filter((x) => x !== vrmNom).join(' | '));
     Object.assign(c.e.style, { left: pl.x + 'px', top: pl.y + 'px' });
     clearTimeout(c.t); c.t = setTimeout(c.fin, 6000);
   }
@@ -586,7 +648,7 @@
     r.appendChild(e);
     const fin = () => { arrEnCours = false; if (arr.size) recevoirArrivees([]); };
     const pl = placeArrivee(e);
-    etat('arrivees', lignes.join(' | ')); compter('cartes');
+    etat('arrivees', lignes.filter((x) => x !== vrmNom).join(' | ')); compter('cartes');
     if (!pl) { e.remove(); etat('arrivees-place', 'aucune'); fin(); return; }   // aucune place libre : le logo et son nombre suffisent
     if (pl.c !== coin) poserCoin(pl.c);
     Object.assign(e.style, { left: pl.x + 'px', top: pl.y + 'px' }); e.style.setProperty('--d', pl.c[1] === 'd' ? '8px' : '-8px');
@@ -598,7 +660,8 @@
   cpt.cartes = 0;
   if (SUR_OUTIL) {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden' && arr.size) recevoirArrivees([]); });
-    setTimeout(() => demanderFond({ action: 'arrivees' }, (x) => { if (x && x.ok) recevoirArrivees(x.liste); }), 1500);   // arrivé pendant qu'aucune page de l'outil n'était à l'écran
+    setTimeout(() => demanderFond({ action: 'arrivees' }, (x) => { if (x && x.ok) { if (x.vrm) vrmNom = String(x.vrm); recevoirArrivees(x.liste); } }), 1500);
+    setTimeout(() => demanderFond({ action: 'raison' }, (x) => { if (x && x.ok && x.raison) recevoirRaison(x.raison); }), 1200);   // 5.826 (<kops-range-ou-dit>)   // arrivé pendant qu'aucune page de l'outil n'était à l'écran
   }
   if (SUR_OUTIL) addEventListener('keydown', (e) => { if (e.key === 'Escape' && ombre && ombre.querySelector('.boite.carte')) fermer(); }, true);
   function recevoirOutil(b) {
@@ -636,7 +699,8 @@
 
   chrome.runtime.onMessage.addListener((m, s) => {
     try {
-      if (SUR_OUTIL && m && m.from === 'vrm-bilan-fond' && m.action === 'arrivees' && s && s.id === chrome.runtime.id && !s.tab) { recevoirArrivees(m.liste); return; }
+      if (SUR_OUTIL && m && m.from === 'vrm-bilan-fond' && m.action === 'arrivees' && s && s.id === chrome.runtime.id && !s.tab) { if (m.vrm) vrmNom = String(m.vrm); recevoirArrivees(m.liste); return; }
+      if (SUR_OUTIL && m && m.from === 'vrm-bilan-fond' && m.action === 'raison' && s && s.id === chrome.runtime.id && !s.tab) { if (m.rangee) { if (raisonIci && raisonIci.code !== 'arret') oterRaison(); } else recevoirRaison(m.raison); return; }
       if (!m || m.from !== 'vrm-bilan-fond' || m.action !== 'bilan' || !s || s.id !== chrome.runtime.id || s.tab) return;
       const b = m.bilan; if (!b || typeof b !== 'object' || typeof b.source !== 'string') return;
       recevoir(b, Array.isArray(m.lignes) ? m.lignes : []).catch(() => {});
