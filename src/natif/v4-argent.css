@@ -1064,3 +1064,7 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
 .n-v4a-vue[data-arg-bas-attente] > .n-v4a-haut ~ *,
 .n-v4a-vue[data-arg-bas-attente] ~ *,
 .vrm-argent-partie > :has(.n-v4a-vue[data-arg-bas-attente]) ~ * { visibility: hidden !important; }
+
+/* (1er janv. 2027) La facture d'une vente Pro sur la fiche au téléphone ; rien (pas même un espace) pour un compte qui n'est pas Pro. */
+[data-fd-facture="page"]:empty { display: none !important; }
+[data-fd-facture="page"] .vrm-fa-cel { width: 100%; min-height: 48px; justify-content: center; }

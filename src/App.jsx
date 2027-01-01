@@ -12195,7 +12195,7 @@ const ventesFaites = ({ vinted: vintedListe, lbc, ebay, vestiaire, cachee, exclu
     // (4 nov.) `tx` et `uid` : l'identité de la vente et de son compte, pour les statistiques des offres (src/statsOffres.js).
     // (16 nov. au soir, décision de Julien) Vente Pro à deux prix comptée au prix de l'article : l'écart suit la ligne, jamais compté.
     const ecartPro = o._prixPro && o._prixPro.compter === true && Number.isSafeInteger(o._prixPro.ecartC) && o._prixPro.ecartC > 0 ? { ecartC: o._prixPro.ecartC } : o._prixPro && o._prixPro.aVerifier === true ? { proAVerif: true } : null;   // (27 déc.) détail Pro pas lu : comptée, « à vérifier »
-    lignes.push({ plateforme: 'Vinted', ts: t, eur: eurV, compte: String((o._acc && (o._acc.login || o._acc.vinted_user_id)) || ''), uid: String((o._acc && o._acc.vinted_user_id) || ''), tx: tx != null ? String(tx) : '', ...ecartPro });
+    lignes.push({ plateforme: 'Vinted', ts: t, eur: eurV, compte: String((o._acc && (o._acc.login || o._acc.vinted_user_id)) || ''), uid: String((o._acc && o._acc.vinted_user_id) || ''), tx: tx != null ? String(tx) : '', ...(o.title ? { titre: String(o.title) } : {}), ...ecartPro });   // (1er janv. 2027) le titre de CETTE commande : la liste sous « Vendu » (Argent) dit quel article, pas seulement le compte
   }
   for (const v of (lbc || [])) {
     if (!v || v.isSeller !== true || !v.txId || lbcAnnulee(v)) continue;
@@ -38688,8 +38688,8 @@ function AppCoeur() {
           // (29 nov., lot factures-acheteur) La facture de CETTE vente Vinted (par SON n° de transaction), dans sa fiche.
           const factureF = depuis && depuis.contexte === 'vente' && depuis.site === 'vinted' && /^\d{4,20}$/.test(String(depuis.tx || '')) ? <CelluleFactureVente ligne={{ site: 'vinted', id: String(depuis.tx) }} deps={DEPS_FACTURE} forme="fiche"/> : null;
           // (24 déc., compta-juste-2, 165) « Affaire personnelle » sur la fiche ouverte depuis CETTE vente (par SON identité).
-          const factureEtPerso = <>{factureF}<Suspense fallback={null}><VentePerso depuis={depuis} d={DEPS_COMPTA_ART}/></Suspense></>;
-          if (!numF) return <FichePaire facture={factureEtPerso} coutVente={coutF} forfait={forfaitF} owner={AUTH.user?.id||''} p={null} num={''} lecture={!!ligneRes && ligneRes.etat==='lecture'} ligne={depuis} ligneRes={ligneRes} onChoisirNum={choisir} onFermer={fermerF} onRetour={fermerF} Photo={(src)=><PhotoVinted src={src} alt="" loading="lazy"/>} Icon={Icon} Retour={FermeAuRetour}/>;
+          const persoF = <Suspense fallback={null}><VentePerso depuis={depuis} d={DEPS_COMPTA_ART}/></Suspense>;
+          if (!numF) return <FichePaire facture={factureF} perso={persoF} coutVente={coutF} forfait={forfaitF} owner={AUTH.user?.id||''} p={null} num={''} lecture={!!ligneRes && ligneRes.etat==='lecture'} ligne={depuis} ligneRes={ligneRes} onChoisirNum={choisir} onFermer={fermerF} onRetour={fermerF} Photo={(src)=><PhotoVinted src={src} alt="" loading="lazy"/>} Icon={Icon} Retour={FermeAuRetour}/>;
           const { rn, numeros, nomCompte, ex, p, etat, neuve } = histoirePaire(numF);
           // (9 nov., lot AF) L'HISTOIRE DU N° (src/historiqueNumero.js) : lecture seule, depuis les
           // traces qui existent (fiches, ventes, marqueur 013, Stock, journal des N°) — jamais devinée.
@@ -38872,7 +38872,7 @@ function AppCoeur() {
           const nePasToucherFiche = aUneIdentite(idsNpt) ? { actif: gaProtege(load(NE_PAS_TOUCHER_CLE, null), idsNpt), onChange: async (v) => {
             if (v !== true && !(await askConfirm({ title: tr('ga.npt.confirmTitre'), desc: tr('ga.npt.confirmDesc'), ok: tr('ga.npt.confirmOk'), cancel: tr('ga.npt.confirmNon') }))) return false;
             save(NE_PAS_TOUCHER_CLE, avecNePasToucher(load(NE_PAS_TOUCHER_CLE, null), idsNpt, v === true)); setFicheTick((t) => t + 1); return true; } } : null;
-          return <FichePaire nePasToucher={nePasToucherFiche} offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureEtPerso} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
+          return <FichePaire nePasToucher={nePasToucherFiche} offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureF} perso={persoF} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
             onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null, fermerFiche: fermer })} taille={tailleFiche} photos={photosFiche} edits={editsFiche} calculMini={calculMiniFiche} achatParNum={achatParNumFiche}
             retraits={p && p.num ? <RetraitsFiche num={String(p.num)} lire={lireItemsLigne} charger={chargerCleRetraits} lireEbay={lireJournalEbayRetraits}/> : null}
             onRelierAchat={relierAnnonceF}
