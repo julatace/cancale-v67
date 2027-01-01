@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er janv. · Favoris : « Envoi automatique » s'allume depuis l'app, avec son suivi** ; un compte choisi sous un site est de CE site · `2027-01-01-favoris-envoi-auto.md`.
 - **1er janv. · Ventes** : « Terminées » compte au jour de l'argent REÇU (jour pas lu ⇒ « sans date ») ; « Retours et litiges » = une liste par avancement ; « En ligne » sans les annonces en vérification · `historique-interface-stock.md`, fin.
 - **1er janv. · Règles par article, filigrane sur TOUT envoi** : porte `src/filigraneGarde.js` (`audit-filigrane-chemins`), vrac reconnu par son filigrane · `2027-01-01-publier-regles-filigrane.md` · reste : l'extension (« À corriger »).
 - **1er janv. · « En direct » à droite du titre (Julien : « voir en temps réel ce qui est fait »)**, extension en ligne / hors ligne + une notification par retour, ajout d'un compte par lien RETIRÉ (ne pas le remettre) · `2027-01-01-v25-direct.md` · geste : aucun.
