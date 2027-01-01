@@ -5093,3 +5093,4 @@ banc `scripts/bancs/ext-relier.cjs` (1440/390, sombre/clair). À livrer dans l'e
 ## Ligne de CLAUDE.md §9 déplacée telle quelle (1er janv. 2027)
 
 - **31 déc. · délai de mise en ligne par défaut 2 min (Julien : « 13 minutes c'est énorme »)** : tiré 80–120 %, un 15 posé à la main reste ; + brouillons relus, durée estimée, intervalle en direct, pastille à côté du compte, atelier « en ligne » seul et bloqués dits en haut · `historique-vinted-extension.md` (fin) · geste : aucun
+- **31 déc. · À retirer : le colis réuni garde le n° et le transporteur (v18-retrait)** : l'e-mail Vinted « t'attend ici » (sans n°) + le suivi de SON achat perdaient le n° ⇒ « Colis » sans logo ; sinon « Transporteur pas su » + « Ouvrir dans Vinted » (SA conversation, le QR de Vinted), jamais un QR fabriqué · `historique-colis-retraits.md` · geste : aucun.
