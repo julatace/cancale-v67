@@ -32,10 +32,11 @@ let SRC_PORTE = path.join(RACINE, 'src', 'agir', 'porte.js');
 let SRC_ADIST = path.join(RACINE, 'src', 'aDistance.js');
 let SRC_BADGE = path.join(RACINE, 'vinted-sync-extension', 'vrm-badge.js');
 const MUTATIONS = {
+  'vite-delai-etroit': ["return Math.round(45000 + hasard() * 30000);", 'return Math.round(45000 + hasard() * 3000);', 'bg'],
   'vite-delai-fixe': ["if (base === 0) return Math.round(45000 + hasard() * 30000);", 'if (base === 0) return 60000;', 'bg'],
   'vite-ignore': ["if (mode === 'vite') return { delaiPublication: 0 };", '', 'bg'],
   'horsligne-publie': ["if (mode === 'horsligne') return { versBrouillon: true };", '', 'bg'],
-  'adist-sans-choix': ["mode !== 'vite' && mode !== 'horsligne') return { refus: 'arguments' };", ") return { refus: 'arguments' };", 'adist'],
+  'adist-sans-choix': ["mode !== 'vite' && mode !== 'horsligne' && mode !== 'remise') return { refus: 'arguments' };", "mode !== 'remise') return { refus: 'arguments' };", 'adist'],
   'choix-sans-porte': ['const choixOk = autoOk && jC.ok;', 'const choixOk = autoOk;', 'choix'],
   'horsligne-sans-confirmation': ["prendre('auto-horsligne', confirmer('horsligne'))", "prendre('auto-horsligne', () => partir('horsligne'))", 'choix'],
   'porte-mode-perdu': ['...(avecMode ? { mode } : {})', "...(mode === 'brouillon' || mode === 'valider' ? { mode } : {})", 'porte'],
@@ -106,9 +107,9 @@ const mots = (t) => String(t || '').replace(/\{[^}]*\}/g, 'X').split(/\s+/).filt
 
 (async () => {
   console.log('L1 · « Tout de suite » : en ligne après 45–75 s au hasard');
-  const tirages = [];
-  for (let k = 0; k < 2; k++) {
-    const f = monter(); const { cmd, r, t0 } = await lancer(f, 'vite');
+  const tirages = []; let fondL1 = null;
+  for (let k = 0; k < 4; k++) {
+    const f = monter(); const { cmd, r, t0 } = await lancer(f, 'vite'); fondL1 = f;
     const a = attente(f); const dt = a.length === 1 ? Number(a[0].du) - t0 : NaN;
     tirages.push(dt);
     if (k === 0) {
@@ -117,7 +118,13 @@ const mots = (t) => String(t || '').replace(/\{[^}]*\}/g, 'X').split(/\s+/).filt
       dit(dt >= 44000 && dt <= 77000, 'L1 la mise en ligne part entre 45 et 75 s (pas 12 min)', String(dt));
     }
   }
-  dit(tirages.length === 2 && Number.isFinite(tirages[0]) && Number.isFinite(tirages[1]) && Math.abs(tirages[0] - tirages[1]) > 50, 'L1 deux lancements ⇒ deux délais différents (tiré au hasard, jamais fixe)', JSON.stringify(tirages));
+  // (1er janv.) Deux tirages JUSTES tombent à moins de 50 ms l'un de l'autre une fois sur 300 (rouge au hasard, 6 ms d'écart). La règle se juge
+  // sur quatre lancements complets, puis sur 400 tirages de la VRAIE fonction : tous dans 45–75 s, étalés sur toute la plage, presque tous
+  // distincts. Un délai fixe, ou tiré dans un coin de la plage, reste rouge ; un hasard juste ne l'est plus (moins d'une fois sur un million).
+  dit(tirages.length === 4 && tirages.every((x) => Number.isFinite(x) && x >= 44000 && x <= 77000) && Math.max(...tirages) - Math.min(...tirages) > 50, 'L1 quatre lancements ⇒ des délais différents (tiré au hasard, jamais fixe)', JSON.stringify(tirages));
+  const t400 = []; try { for (let k = 0; k < 400; k++) t400.push(Number(fondL1.ctx.delaiPublicationMs(0))); } catch (e) { t400.length = 0; }
+  const dixiemes = new Set(t400.map((x) => Math.min(9, Math.floor((x - 45000) / 3000))));
+  dit(t400.length === 400 && t400.every((x) => x >= 45000 && x <= 75000) && dixiemes.size === 10 && new Set(t400).size >= 380, 'L1 400 tirages : tous entre 45 et 75 s, dans chaque dixième de la plage, presque tous distincts', JSON.stringify({ n: t400.length, min: Math.min(...t400), max: Math.max(...t400), dixiemes: dixiemes.size, distincts: new Set(t400).size }));
 
   console.log('L2 · « Brouillon, puis en ligne » : SON délai');
   { const f = monter(); const { cmd, r, t0 } = await lancer(f, '');
