@@ -107,7 +107,7 @@
     for (var y = 96; y < 660; y += 133) s += (y > 96 ? '<div class="fe-nu" style="top:' + y + 'px;height:132px"></div>' : '') + os('', 31, y + 24, 30, 30, 8) + os('', 75, y + 22, 230, 13, 5) + os('', 75, y + 46, 130, 11, 5) + os('', 89, y + 77, 78, 44, 8);
     return s;
   };
-  F.favoris = function () { return alertes + os('', 16, 68, 200, 26, 8) + os('', 16, 120, 125, 12, 4) + bloc('fe-c', '', { top: 144, height: 51 }) + os('', 16, 216, 136, 12, 4) + bloc('fe-c', '', { top: 240, height: 51 }); };
+  F.favoris = function () { return alertes + bloc('fe-c', 'fauto', { top: 58, height: 48 }) + os('', 20, 122, 250, 12, 4) + (plusieurs() ? bloc('fe-c', 'frecherche', { top: 154, left: 16, width: 167, height: 44 }) + bloc('fe-c', 'fcompte', { top: 154, left: 191, right: 16, height: 44 }) : bloc('fe-c', 'frecherche', { top: 154, height: 44 })) + os('', 16, 226, 180, 12, 4) + os('', 16, 254, 240, 12, 4); };
   return function (tab, site) { try { return Object.prototype.hasOwnProperty.call(F, tab) ? '<div class="fe">' + F[tab](site || '') + '</div>' : ''; } catch (e) { return ''; } };
   })();
   try { window.__vrmFormeEcran = forme; } catch (e) {}

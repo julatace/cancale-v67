@@ -137,6 +137,16 @@ const aReglerAilleurs = (pub) => (pub && Number.isFinite(pub.n) && pub.n > 0 ? p
 const ouvrirToutVaBien = () => { poserOuverte(false); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&section=toutvabien' })); } catch (_) {} };
 
 // LA ligne : toujours là, à la même place, la même hauteur.
+// (1er janv. 2027, iphone) Sur Favoris, la ligne n'est en tête que s'il y a une alerte : elle arrivait une fois l'écran montré et le poussait de
+// 54 px. Il y en avait une à la dernière visite (cet appareil) ⇒ sa place est tenue dès l'ouverture, quatre secondes au plus.
+const CLE_ALERTE_FAV = 'vrm_place_favoris-alerte';
+export function PlaceAlerteFavoris() {
+  const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
+  const [tenue, setTenue] = React.useState(() => { try { return localStorage.getItem(CLE_ALERTE_FAV) === '1'; } catch (_) { return false; } });
+  const noter = (v) => { try { if (localStorage.getItem(CLE_ALERTE_FAV) !== v) localStorage.setItem(CLE_ALERTE_FAV, v); } catch (_) { /* rien gardé */ } };
+  React.useEffect(() => { if (n > 0) { noter('1'); setTenue(false); return undefined; } const t = setTimeout(() => { noter('0'); setTenue(false); }, 4000); return () => clearTimeout(t); }, [n]);
+  return tenue && !n ? <div className="vfi-place-alerte" aria-hidden="true"><span className="n-os"/></div> : null;
+}
 export function LigneAlertes({ Icon = null }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
   const pub = useARegler();

@@ -52,7 +52,7 @@ const VRAI = {
     rangee: '.n-v4a-liste .n-ar-glisse', vignette: '.n-ar-glisse .n-ar-photo', rtitre: '.n-ar-glisse .n-ar-titre', rsous: '.n-ar-glisse .n-ar-meta' },
   achats: { abande: '.dpb', acarte: '.apt-geo, [data-apt-geo]', acase: '[data-av3-tuile]', afiltre: '[data-achats-filtres-ouvrir]', rangee: '.apt-colis, .av3-tel [data-apt-colis]' },
   messages: { alertes: '.vrm-main .n-groupe-carte', vues: '.vg-ms-vues .n-segmente-choix', mrangee: '.vg-ms-liste .vg-fil' },
-  favoris: { alertes: '.vrm-main .n-groupe-carte' },
+  favoris: { alertes: '.vrm-main .n-groupe-carte', fauto: '.vfi-etat', frecherche: '.vfi-outils > :first-child', fcompte: '.vfi-outils > :nth-child(2)' },
   journee: { lab: '.n-v4-lab', gros: '.n-v4-gros', sous: '.n-v4-heros .n-v4-sous', graphe: '.n-v4-graphe', plein: '.n-v4-plein', jcreer: '[data-na-creer]', case: '.n-v4-duo > *', photo: '.n-v4-photos > *', indseg: '.n-v4-ind-seg' },
 };
 // Un trait de texte (sa largeur suit le texte lu) : DANS son bloc vrai, même bord gauche. Les autres : les quatre bords.
@@ -68,9 +68,9 @@ const TETE = ['espretour', 'espplus', 'titre', 'rond'];
 const REQUIS = {
   ventes: [...TETE, 'aide', 'statuts', 'spuce', 'filtre', 'plein', 'rangee', 'vignette'],
   annonces: [...TETE, 'aide', 'recherche', 'rfiltre', 'creer', 'segment', 'ens', 'ranger', 'tri', 'rangee', 'vignette'],
-  achats: [...TETE, 'aide', 'acarte', 'acase', 'afiltre', 'rangee'],
+  achats: [...TETE, 'aide', 'abande', 'acarte', 'acase', 'afiltre', 'rangee'],
   messages: [...TETE, 'alertes', 'vues', 'mrangee'],
-  favoris: [...TETE, 'alertes'],
+  favoris: [...TETE, 'alertes', 'fauto', 'frecherche'],
   journee: ['lab', 'gros', 'graphe', 'plein', 'jcreer', 'case', 'photo'],
 };
 
