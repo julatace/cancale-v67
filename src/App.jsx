@@ -1304,7 +1304,9 @@ function prechargerOnglets(apresGeste) {
   // Retours (./natif/ecrans/VentesTableau.jsx, avec TableauTravail ≈ 13 Ko) ne sont plus sur la première image. Préchargé au repos
   // APRÈS le premier geste de la personne (comme la fiche d'une paire) : jamais pendant l'ouverture, toujours avant son toucher.
   // (11 déc., budget-stable) Le tout part désormais APRÈS le premier geste (`apresGeste`) : le tableau vient en fin de file.
-  if (apresGeste) liste.push(VentesTableau);
+  // (1er janv. 2027, CI WebKit) + le Menu et le scanner (36 Ko à eux deux) : leur code partait au toucher, l'écran s'ouvrait après. Pas les
+  // Paramètres (300 Ko) : trop lourd pour un téléchargement d'avance.
+  if (apresGeste) liste.push(VentesTableau, EcranMenu, ScannerRetrouver);
   else {
     const GESTES = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
     const auGeste = () => { for (const g of GESTES) window.removeEventListener(g, auGeste, true); repos(() => { try { VentesTableau.precharger && VentesTableau.precharger(); } catch (_) {} }); };
