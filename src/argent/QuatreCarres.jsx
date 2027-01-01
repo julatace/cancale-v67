@@ -30,11 +30,27 @@ export const heureLue = (at) => { if (!at) return ''; const d = new Date(at), au
 // (28 déc., comme un CRM) L'ÉCART sous Vendu et Reçu : « +12 % vs 1–28 nov. » (vert, une HAUSSE seulement) ou « −8 % … » (gris) ;
 // rien à comparer de sûr ⇒ « pas de comparaison » (jamais 0 % ni ∞). Calculé par l'écran (`comparaisonMemePoint`), jamais ici.
 // La petite courbe : les points du graphique en dessous (`jours`, les MÊMES lignes), sans les cases à venir.
+// (1er janv. 2027, WebKit) UNE SEULE LIGNE, quelle que soit la police : « +5 255 % vs 1–29 nov. » passait à la ligne avec une police plus large (le
+// serveur de la CI, certains Android) et toute la page descendait de 16 px à son arrivée. Mesuré avant la peinture : trop long ⇒ la taille baisse juste
+// ce qu'il faut, jamais sous 9 px ; au-delà seulement, deux lignes. Une police qui tient (SF, Inter) n'est pas touchée.
+function useUneLigne(texte) {
+  const ref = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const ajuster = () => { const el = ref.current; if (!el) return; el.style.fontSize = ''; el.style.whiteSpace = 'nowrap';
+      const c = getComputedStyle(el), marges = parseFloat(c.paddingLeft) + parseFloat(c.paddingRight), taille = parseFloat(c.fontSize), place = el.clientWidth - marges, r = document.createRange(); r.selectNodeContents(el); const il = r.getBoundingClientRect().width;
+      if (!(place > 0) || il <= place + 0.5) return;
+      const t = Math.floor(taille * (place / il) * 10) / 10;
+      if (t >= 9) el.style.fontSize = t + 'px'; else el.style.whiteSpace = ''; };
+    ajuster(); window.addEventListener('resize', ajuster); return () => window.removeEventListener('resize', ajuster);
+  }, [texte]);
+  return ref;
+}
 function Ecart({ e }) {
+  const ref = useUneLigne(e && e.texte ? e.texte + (e.suite || '') : '');
   if (e === undefined || e === null) return null;
   if (!e.texte) return <span className="q4-ev" data-q4-ecart="" data-q4-ecart-raison={e.raison || 'pasSu'}>{tr('q4.pasDeComparaison')}</span>;
   // (31 déc., capture de Julien : « ▼ 7 % vs nov. au 30 » ici, « −7 % vs novembre » là) UNE écriture partout dans Argent : le signe, le %, les jours comparés.
-  return <span className="q4-ev" data-q4-ecart={String(e.pct)} data-signe={e.pct > 0 ? '+' : undefined}>{e.texte}{e.suite ? ' ' + e.suite : ''}</span>;
+  return <span ref={ref} className="q4-ev" data-q4-ecart={String(e.pct)} data-signe={e.pct > 0 ? '+' : undefined}>{e.texte}{e.suite ? ' ' + e.suite : ''}</span>;
 }
 function MiniCarre({ J, k }) {
   const v = (J || []).filter((x) => !x.futur).map((x) => x[k]).filter((x) => x != null && Number.isFinite(Number(x)));
