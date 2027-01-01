@@ -155,7 +155,7 @@ function lireGarde(maintenant) {
     const v = JSON.parse(localStorage.getItem(cle()) || 'null');
     if (!v || !Array.isArray(v.g) || !Number.isFinite(Number(v.at)) || maintenant - Number(v.at) > AGE_MAX_MS || Number(v.at) > maintenant + 60000) return null;
     return { at: Number(v.at), frais: false, groupes: v.g.filter((g) => g && g.id && g.titre).map((g) => ({ ...g,
-      geste: g.tab ? { txt: g.gesteTxt || '', faire: () => { if (typeof branche.naviguer === 'function') branche.naviguer(g.tab); } } : null })) };
+      geste: g.tab ? { txt: g.gesteTxt || '', faire: () => { if (typeof branche.naviguer === 'function') branche.naviguer(g.tab, g.id); } } : null })) };
   } catch (_) { return null; }
 }
 export function lireARegler(maintenant = Date.now()) {

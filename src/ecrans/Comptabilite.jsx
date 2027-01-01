@@ -19046,7 +19046,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // (31 déc., revue) L'instance cachée `calculs` lit aussi ce que l'écran OUVERT attend (src/calculs/fond.js `BESOINS_ECRAN`) : le stock en
   // ligne et les achats, par les lectures de leurs écrans. Aucun geste, aucun dessin.
   useEffect(() => { if (only !== 'calculs' || !accounts.length || !Array.isArray(besoins)) return;
-    if (besoins.includes('stock') && listings.items === null && !listings.loading) loadListings();
+    if ((besoins.includes('stock') || besoins.includes('numeros')) && listings.items === null && !listings.loading) loadListings();
     if (besoins.includes('achats') && buys.items === null && !buys.loading) loadOrders('purchased', setBuys);
   /* eslint-disable-next-line */ }, [only, cleComptes, besoins]);
   useEffect(() => { if (curSub==='ventes' && accounts.length && (listings.items===null || (listings.comptes && listings.comptes!==cleComptes))) loadListings(); /* eslint-disable-next-line */ }, [sub, cleComptes]);
@@ -27953,7 +27953,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
         // rien ne presse, c'est lui qui l'a commencé.
         if (inventaireJournee) {
           const nI = inventaireJournee.n;
-          jobs.push({ id: 'inventaire-en-cours', n: nI, icon: 'box', color: C.text, court: tr('journee.inventaireCours'), detail: tr('journee.vusReprendsT', { n: String(nI) }), title: tr('journee.inventaireCours'), sub: tr('journee.vusReprendsT', { n: String(nI) }), tab: 'garage', prio: 2.4, avant: () => { DEMANDE_STOCK_INVENTAIRE.at = Date.now(); } });
+          jobs.push({ id: 'inventaire-en-cours', n: nI, icon: 'box', color: C.text, court: tr('journee.inventaireCours'), detail: tr('journee.vusReprendsT', { n: String(nI) }), title: tr('journee.inventaireCours'), sub: tr('journee.vusReprendsT', { n: String(nI) }), tab: 'garage', prio: 2.4, avant: () => { DEMANDE_STOCK_INVENTAIRE.at = Date.now(); try { window.dispatchEvent(new Event('vrm:inventaire-ouvrir')); } catch (_) {} } });   // l'événement : touchée DEPUIS le Stock, elle ne faisait rien (1er janv. 2027)
         }
         // (15 nov., Julien : « on range une ANNONCE, pas un achat ») Les achats arrivés attendent leur N° : « Commencer »
         // ouvre l'atelier (N° d'abord, puis la case de l'ARTICLE). Plus aucun « ranger » sur un achat. Neutre.

@@ -20,6 +20,7 @@
 //  ⚠️ AUCUN NUMÉRO N'EST CHANGÉ (§5) : l'écran n'écrit que sa ligne. « Je l'ai
 //     sortie » est le geste du Stock (`onSortir`), « Fiche » la fiche du N°.
 // ════════════════════════════════════════════════════════════════════════════
+import { filtrerVisibles } from './plateformesVisibles.js';
 import React from 'react';
 import {
   jugerSaisie, indexerAttendu, bilanInventaire, saisiesVivantes, nouvelleSession, ajouterSaisie, annulerDerniere,
@@ -78,7 +79,7 @@ export function motJugement(j) {
   if (j.etat === 'attendu') {
     if (j.raison === 'gardee') return { t: '✓ Attendu', s: `Tu l’avais gardé « encore là »${dbl}` };
     const u = j.unite || {};
-    const ou = (u.plateformes || []).map((x) => NOM_PLAT[x] || x).join(' et ');
+    const ou = filtrerVisibles(u.plateformes || []).map((x) => NOM_PLAT[x] || x).join(' et ');
     return { t: '✓ Attendu', s: `${u.titre ? u.titre + ' · ' : ''}${u.etat === 'masquee' ? 'masquée par Vinted, toujours chez toi' : (u.etat === 'aconfirmer' ? 'à confirmer (lecture ancienne) — le voilà' : (ou ? 'en ligne sur ' + ou : 'en ligne'))}${dbl}` };
   }
   if (j.etat === 'vendu') return { t: 'Vendu — à sortir', s: j.parti === true ? `VRM croit le colis déjà parti : vérifie (retour ?)${dbl}` : `Sors-le pour l’envoi${dbl}` };
@@ -314,7 +315,7 @@ export function InventaireStock({ stock, meubles = [], slots = {}, owner = '', l
       {section('doublons', `Deux ${motsVendeur().noms} sous un même N°`, bilan.doublons, (v) => ligneBilan(v.k, v.k, 'doublon', v.raison === 'cartons' ? 'Deux articles rangés portent ce N°' : `Porté par deux ${motsVendeur().noms} dans VRM`, `${motsVendeur().La} mauvais${motsVendeur().e} ${motsVendeur().nom} peut partir : ouvre la fiche et corrige avant d’expédier.`, gesteFiche(v.k)), null)}
       {section('vendus', 'À vérifier — vendues, encore rangées', bilan.vendus, (v) => ligneBilan(v.k, v.k, 'vendu', v.jugement.parti === true ? 'Colis parti selon VRM' : 'À sortir pour l’envoi', [v.jugement.unite && v.jugement.unite.titre, v.jugement.parti === true ? 'vérifie : retour, ou mauvais carton ?' : placeDe(v.k)].filter(Boolean).join(' · '),
         <>{onSortir && peutSortir && peutSortir(v.k) ? <BoutonBase variante="secondaire"  data-inv-sortir={v.k} onClick={() => onSortir(v.k)}>Je l’ai sortie</BoutonBase> : null}{gesteFiche(v.k)}</>), 'Prouvées vendues : sors-les de leur rangement pour l’envoi.')}
-      {section('manque', 'À chercher', bilan.manque, (u) => ligneBilan(u.cles[0], u.numero, 'manque', u.titre || 'Sans titre lu', [u.source === 'gardee' ? 'tu l’avais gardée « encore là »' : (u.plateformes || []).map((x) => NOM_PLAT[x] || x).join(' et '), comptes(u), placeDe(u.cles[0]) ? 'notée : ' + placeDe(u.cles[0]) : ''].filter(Boolean).join(' · '),
+      {section('manque', 'À chercher', bilan.manque, (u) => ligneBilan(u.cles[0], u.numero, 'manque', u.titre || 'Sans titre lu', [u.source === 'gardee' ? 'tu l’avais gardée « encore là »' : filtrerVisibles(u.plateformes || []).map((x) => NOM_PLAT[x] || x).join(' et '), comptes(u), placeDe(u.cles[0]) ? 'notée : ' + placeDe(u.cles[0]) : ''].filter(Boolean).join(' · '),
         <>{onVoirCase && slots && slots[u.cles[0]] ? <BoutonBase variante="discret"  data-inv-voir-case={u.cles[0]} onClick={() => onVoirCase(u.cles[0])}>Voir la case</BoutonBase> : null}{gesteFiche(u.numero)}</>), 'Attendues chez toi, pas vues : cherche l’article, ou ouvre la fiche (vendue ailleurs ? perdue ?).')}
       {section('trop', 'À vérifier', bilan.trop, (v) => ligneBilan(v.k, v.k, 'trop', majuscule(RAISON_TROP[v.jugement.raison] || 'VRM ne l’attend pas'), v.cases.length ? 'vu dans ' + v.cases.map(nomCase).join(', ') : '', gesteFiche(v.k)), 'Vues dans tes rangements, mais VRM ne les attend pas (plus en annonce, jamais donné, ancien N°) : remets-les en vente, ou sors-les.')}
       {section('passu', 'Pas su', bilan.passu, (v) => ligneBilan(v.k, v.k, 'passu', motJugement(v.jugement).s, '', gesteFiche(v.k)), null)}

@@ -33806,29 +33806,30 @@ function CalculArgentSeul({ ecran = '', children }) {
   const lirePub = React.useCallback((k) => chargerPublie(k, null), []);
   // (31 déc., revue) L'écran ouvert (Statistiques, Étiquetage) attend aussi le stock, les achats ou les colis à envoyer : mêmes lectures, même
   // instance. Il est dit partout où en est le calcul (src/calculs/fond.js) ; « Réessayer » le relance.
-  const etiquette = ecran === 'etiquetage';
+  const etiquette = ecran === 'etiquetage' || ecran === 'garage';   // (1er janv. 2027) le Stock n'attend que ses N°, jamais les sommes
   const du = React.useCallback(() => (etiquette ? false : calculArgentDu()) || besoinsARefaire(ecran, lirePub).length > 0, [ecran, etiquette, lirePub]);
   React.useEffect(() => { poserEtatCalcul(etat); }, [etat]);
-  React.useEffect(() => { poserEtatCalcul('attente'); setEtat((e) => (e === 'calcul' ? e : 'attente')); const f = () => { _calculArgentAt = Date.now(); setEtat('calcul'); }; window.addEventListener(EVT_CALCUL_DEMANDE, f);
+  React.useEffect(() => { poserEtatCalcul('attente'); setEtat((e) => (e === 'calcul' ? e : 'attente')); const f = () => { if (ecran !== 'garage') _calculArgentAt = Date.now(); setEtat('calcul'); }; window.addEventListener(EVT_CALCUL_DEMANDE, f);
     return () => { window.removeEventListener(EVT_CALCUL_DEMANDE, f); poserEtatCalcul('fini'); }; }, [ecran]);
   React.useEffect(() => {
+    if (ecran === 'garage') return undefined;   // le Stock ne refait pas les sommes
     const libre = () => { if (!_argentPerime) return; _argentPerime = false; try { window.dispatchEvent(new Event(EVT_ARGENT_PERIME + '-fini')); } catch (_) {} };
     const demande = () => { _argentPerime = 'pris'; _calculArgentAt = Date.now(); setEtat('calcul'); };
     const off = ecouterSauvegarde('vinted_urssaf_mois', libre);
     window.addEventListener(EVT_ARGENT_PERIME, demande);
     return () => { off(); window.removeEventListener(EVT_ARGENT_PERIME, demande); libre(); };
-  }, []);
+  }, [ecran]);
   React.useEffect(() => {
     if (etat === 'fini') { if (_argentPerime) { _argentPerime = false; try { window.dispatchEvent(new Event(EVT_ARGENT_PERIME + '-fini')); } catch (_) {} } return undefined; }
     if (etat === 'attente') {
       if (Date.now() - _calculArgentAt < CALCUL_ARGENT_REPOS_MS && !besoinsManquants(ecran, lirePub).length) { setEtat('fini'); return undefined; }
-      const t = setTimeout(() => { if (du()) { _calculArgentAt = Date.now(); setEtat('calcul'); } else setEtat('fini'); }, 1200);
+      const t = setTimeout(() => { if (du()) { if (ecran !== 'garage') _calculArgentAt = Date.now(); setEtat('calcul'); } else setEtat('fini'); }, 1200);
       return () => clearTimeout(t);
     }
     const debut = Date.now(); let pretAt = 0;
     const i = setInterval(() => {
       if (!pretAt && !du()) pretAt = Date.now();
-      if ((pretAt && Date.now() - pretAt > 3000) || Date.now() - debut > 120000) setEtat('fini');
+      if ((pretAt && Date.now() - pretAt > 3000) || Date.now() - debut > (ecran === 'garage' ? 25000 : 120000)) setEtat('fini');
     }, 1000);
     return () => clearInterval(i);
   }, [etat, ecran, du, lirePub]);
@@ -33836,7 +33837,7 @@ function CalculArgentSeul({ ecran = '', children }) {
   const besoins = React.useMemo(() => (etat === 'calcul' ? besoinsARefaire(ecran, lirePub) : []), [etat, ecran, lirePub]);
   // (1er janv. 2027) Le calcul part 1,2 s après l'écran : jusque-là, rien ne le disait en préparation et une première ouverture affichait
   // « — » et « Pas encore calculé » avant le vrai chiffre (§5 : « pas su » seulement quand la lecture a VRAIMENT échoué).
-  const [dueAuDepart] = React.useState(() => calculArgentDu() && Date.now() - _calculArgentAt >= CALCUL_ARGENT_REPOS_MS);
+  const [dueAuDepart] = React.useState(() => ecran !== 'garage' && calculArgentDu() && Date.now() - _calculArgentAt >= CALCUL_ARGENT_REPOS_MS);
   usePreparationAvant(PUBLICATIONS_ARGENT, dueAuDepart && etat !== 'fini');
   return etat === 'calcul' ? <div hidden data-calcul-argent=""><GardeEcran nom="calculs-argent" feuille onFermer={() => setEtat('fini')}>{children(besoins)}</GardeEcran></div> : null;
 }
@@ -33863,7 +33864,9 @@ function AppCoeur() {
   // la porte `enTest` et `extSait` (capacités en test) le lisent ; pas lu ⇒ comportement public. Aucun nouveau rendu ici.
   const uidCanal = (AUTH.user && AUTH.user.id) || '';
   React.useEffect(() => { if (uidCanal) lireCanal({ entetes: enTeteSession }); }, [uidCanal]);
-  React.useEffect(() => { brancherARegler({ uid: (AUTH.user && AUTH.user.id) || '', naviguer: (ecran) => { if (setTabRegler.current) setTabRegler.current(ecran); } }); });
+  React.useEffect(() => { brancherARegler({ uid: (AUTH.user && AUTH.user.id) || '', naviguer: (ecran, id) => { if (setTabRegler.current) setTabRegler.current(ecran);
+    // (1er janv. 2027) « Inventaire en cours » touché depuis le Stock même : changer d'écran ne faisait rien. La demande, et l'événement pour l'écran déjà monté.
+    if (id === 'inventaire-en-cours') { DEMANDE_STOCK_INVENTAIRE.at = Date.now(); try { window.dispatchEvent(new Event('vrm:inventaire-ouvrir')); } catch (_) {} } } }); });
   // En mode solo (MULTI_USER=false) `authState.ready` est vrai d'emblée et
   // l'app démarre directement : rien ne change pour un usage à un seul vendeur.
   const [authState,setAuthState]=useState(AUTH);

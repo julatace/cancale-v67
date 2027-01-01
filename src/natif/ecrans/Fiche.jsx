@@ -398,7 +398,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           <GaleriePhotos photos={photos} ordi={ordi} rayon={24} attrs={{ 'data-fd-photo-agrandir': photos.length, 'data-fiche-heros-photo': photos.length ? '1' : '0' , 'data-fd-galerie': photos.length }}/>
           <div className="n-v4f-tete">
             <div className="n-v4f-tete-t">
-              <h2 className="n-v4f-titre" title={typeof modele === 'string' ? modele : undefined} data-fd-titre="">{modele}</h2>
+              <h2 className="n-v4f-titre" data-long={typeof modele === 'string' && modele.length > 48 ? '' : undefined} data-fd-titre="">{modele}</h2>
               {sousT ? <p className="n-v4f-sous" data-fd-v4-sous="">{sousT}</p> : null}
               {/* (17 déc., argent-fiche-achats) La plaque à côté dit déjà le N° : la ligne « relié par … » ne le redit pas seul (`plaqueVisible`). */}
               {blocs.relie ? <div data-fd-relie-par="">{React.isValidElement(blocs.relie) ? React.cloneElement(blocs.relie, { plaqueVisible: true }) : blocs.relie}</div> : null}
