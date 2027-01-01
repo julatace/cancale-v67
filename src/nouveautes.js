@@ -47,6 +47,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'cotisations-prelevees-2027', date: '2027-01-01', titre: 'Vinted Pro peut prélever tes cotisations', phrase: 'VRM te dit ce qui est prélevé et ce qui reste.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-cot]' },
   // (1er janv., v20-reglages) Un réglage posé suit l'appareil et agit : modèle de N°, format de colis, suggestions par site, prix plancher aux enchères.
   { id: 'reglages-appliques', date: '2027-01-01', titre: 'Un réglage posé est un réglage appliqué', phrase: 'N°, format de colis, suggestions : partout, sur chaque appareil.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'loupe-bon-numero', date: '2027-01-01', titre: 'La loupe attend le bon N°', phrase: 'Elle ne montre plus l’article du N° tapé juste avant.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'stock-doublons-dits', date: '2027-01-01', titre: 'Deux articles sous un N° : dit', phrase: 'Le Stock montre lequel, et « Régler » t’y mène.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stock-doublons]' },
   // (1er janv. 2027, v20-publier) Créer une annonce : ce qui manque est nommé, un toucher y mène ; un livre a son titre et pas de taille.
   { id: 'creer-ce-qui-manque', date: '2027-01-01', titre: 'Créer une annonce : ce qui manque', phrase: 'Touche « Encore 3 » : VRM mène au champ à remplir.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
