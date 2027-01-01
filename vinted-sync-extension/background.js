@@ -51787,7 +51787,8 @@ async function noterImprimes(txs) {
 }
 // (29 déc., bordereaux pareils — Julien : « exactement pareils dans l'extension que dans l'application, en respectant les abonnements »)
 //   Abonnement fini (lecture seule, la règle de l'app `lectureSeuleDe`) ⇒ rien ne s'imprime, comme l'app arrête le clic. Pas su ⇒ rien n'est fermé.
-async function abonnementFini() { const o = await offrePanneau().catch(() => null); return !!o && o.lectureSeule === true && o.proprietaire !== true; }
+//   (1er janv.) Le plan Gratuit jamais abonné n'est PAS un abonnement fini : ses bordereaux s'impriment (`abonnementFiniDe`, la règle de l'app).
+async function abonnementFini() { const o = await offrePanneau().catch(() => null); return !!o && o.abonnementFini === true && o.proprietaire !== true; }
 async function bordereauxUnPdf(msg, sender) {
   // (28 déc., lot tampon — Julien : « dans l'extension, il n'y a pas de tamponnage ») Le réglage LU suffit, comme dans l'app : jamais
   //   choisi ⇒ le réglage de l'app par défaut (« N° » et le titre ; à 9,99 € le titre). La feuille « Ce qui s'écrit » reste posée
@@ -59797,7 +59798,7 @@ function offreDeReponse(j, at) {
   const voirComme = typeof j.voirComme === 'string' && VUES_VOIR_COMME_EXT.includes(j.voirComme) ? j.voirComme : null;
   // 5.802 (`apercuapp`) la portée de l'app et son aperçu neutre (à la portée `extension` seulement).
   const portee = porteeAppDe(j), apercuApp = portee === 'extension' ? apercuAppDe(j) : null;
-  return { etat: 'lu', plan, quotas, comptes, droits, prix, at, proprietaire: j.proprietaire === true, ouvertes, voirComme, portee, apercuApp, lectureSeule: GARDES_APP.lectureSeuleDe(j) };   // (29 déc., bordereaux pareils) `lectureSeule` : l'abonnement est fini, la règle de l'app
+  return { etat: 'lu', plan, quotas, comptes, droits, prix, at, proprietaire: j.proprietaire === true, ouvertes, voirComme, portee, apercuApp, lectureSeule: GARDES_APP.lectureSeuleDe(j), abonnementFini: GARDES_APP.abonnementFiniDe(j) };   // (29 déc., bordereaux pareils) `lectureSeule` : l'abonnement est fini, la règle de l'app
 }
 // (24 déc., train ext 18, `arrivebientot` — Julien : « si on la connecte à Vestiaire Collective ou Le Bon Coin, le robot met
 //    "J'arrive bientôt", qu'on puisse quand même se connecter ») Un site FERMÉ à ce compte : seulement si le serveur l'a DIT
@@ -69565,6 +69566,7 @@ var __gardesApp = (() => {
     SOLIDE_FONCTIONS: () => SOLIDE_FONCTIONS,
     STAGNANTES_PLAFOND: () => PLAFOND_UN_COUP,
     aDireReconnu: () => aDire,
+    abonnementFiniDe: () => abonnementFiniDe,
     adresseMarquesApprise: () => adresseMarquesApprise,
     annonceEnLigneAussi: () => annonceEnLigneAussi,
     annoncesFroides: () => annoncesFroides,
@@ -78044,6 +78046,7 @@ ${[...new Set(reste)].join("\n")}`;
 
   // src/abonnement/lectureSeule.js
   var lectureSeuleDe = (x) => !!x && typeof x === "object" && !x.proprietaire && x.acces === false && x.lecture === true;
+  var abonnementFiniDe = (x) => lectureSeuleDe(x) && !(x.plan === "gratuit" && !x.finAncien);
 
   // api/_lib/fetch-delai.js
   var ACHAT_ETIQUETTE_INTERDIT = Object.freeze([

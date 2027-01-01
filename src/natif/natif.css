@@ -164,6 +164,9 @@
   .n-vide-phrase { margin: 0; font: var(--n-t-corps); color: var(--n-encre-2); max-width: 32ch; }
   .n-vide-detail { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); max-width: 36ch; }
   .n-vide-action { margin-top: 8px; }
+  /* (1er janv.) L'écran vide qui propose un GESTE se lit de loin : le titre en blanc, l'explication lisible. */
+  .n-vide:has(> .n-vide-action) > .n-vide-phrase { font: 650 20px/26px var(--n-police); color: var(--n-encre); }
+  .n-vide:has(> .n-vide-action) > .n-vide-detail { font: 400 15px/22px var(--n-police); }
 
   /* ── Attente (squelette) ────────────────────────────────────────────────── */
   .n-attente { position: relative; }

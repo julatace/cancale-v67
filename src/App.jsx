@@ -1772,7 +1772,9 @@ import { arriveeCodePartenaire } from "./partenaires/lien.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
 import { porteCompta } from "./abonnement/comptaOffre.js";   // (23 déc.) totaux, analyses et compta dès 19,99 €
 import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
-import { useCalculsOuverts, useCalculsEtat, OffrePasLue, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";
+import { calculsDansOffreApp, calculsOuvertsApp, OFFRE_CIBLE_CALCULS } from './abonnement/calculsOffre.js';
+import { cleNomOffre } from './abonnement/offresInclus.js';
+import { useCalculsOuverts, useCalculsEtat, useSommes, GabaritChiffre, OffrePasLue, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";
 const PassageCalculs = lazySur(() => import("./robot/PassageCalculs.jsx"));   // (24 déc., passage-1999) au passage à l'offre des calculs, le robot refait tout
 import { generationCalculs, suivreGeneration } from "./robot/passage/relance.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 import { useStockOuvert, EcranStockFerme } from "./abonnement/StockFerme.jsx";   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM (gratuit et 9,99 € : fermé, rien de monté)
@@ -2749,6 +2751,7 @@ const BUILD_ID = (() => {
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
 const EXT_ATTENDUE = '5.823.3';
+try { globalThis.__vrmExtAttendue = EXT_ATTENDUE; } catch (_) {}   // (1er janv. 2027) lue par le mode exemple seul : son extension inventée est à jour
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -21386,11 +21389,11 @@ function ApercuSansAbonnement({ tab, setTab }) {
   };
   return createPortal(<React.Suspense fallback={null}>
     <ProposerOffre key={signe} raison="apercu" cible={e.nouveau ? 'pro' : cibleReprise} className="po-flottante" devant
-      titre={tr(e.nouveau ? 'ab29.apercu.nouveau.titre' : e.impaye ? 'ab29.expire.impaye' : 'ab29.expire.fin')}
+      titre={tr(e.nouveau ? 'ab29.apercu.nouveau.titre' : e.impaye ? 'ab29.expire.impaye' : e.essaiFini ? 'ab29.essaiFini.titre' : 'ab29.expire.fin')}
       titreAttrs={{ id: 'vrm-apercu-titre', 'data-apercu-nouveau': e.nouveau ? '' : undefined }}
-      phrase={!e.nouveau && e.effacement ? tr('purge.phrase') : tr(e.nouveau ? 'ab29.apercu.nouveau.phrase' : e.impaye ? 'ab29.apercu.impaye.phrase' : 'ab29.apercu.fin.phrase')}
+      phrase={!e.nouveau && e.effacement ? tr('purge.phrase') : tr(e.nouveau ? 'ab29.apercu.nouveau.phrase' : e.impaye ? 'ab29.apercu.impaye.phrase' : e.essaiFini ? 'ab29.essaiFini.phrase' : 'ab29.apercu.fin.phrase')}
       attrs={attrsCarte}
-      action={{ libelle: tr(occupe ? 'ab29.ouverture' : e.nouveau ? 'ab29.apercu.voirOffre' : e.impaye ? 'ab29.majCarte' : 'ab29.reprendre'), onClick: reprendre, disabled: occupe, attrs: { 'data-apercu-reprendre': '' } }}
+      action={{ libelle: tr(occupe ? 'ab29.ouverture' : e.nouveau || e.essaiFini ? 'ab29.apercu.voirOffre' : e.impaye ? 'ab29.majCarte' : 'ab29.reprendre'), onClick: reprendre, disabled: occupe, attrs: { 'data-apercu-reprendre': '' } }}
       pied={ap.raison === 'ancien' || e.effacement ? <>
         {/* (30 déc.) la date d'effacement, rendue par le serveur seulement quand elle tiendra */}
         <React.Suspense fallback={null}><EffacementPrevu effacement={e.effacement} telecharger={toutTelechargerIci}/></React.Suspense>
@@ -23587,12 +23590,14 @@ export function ArgentAVenirCarte({ A, plateforme = null, reserve = false, sansE
   // (6 nov., v36-raccords · banc chargement) `reserve` : pendant la lecture, la carte
   // garde SA place (70 px + 12 px de marge, en squelette) — sans quoi elle arrivait en
   // poussant la liste des ventes de 82 px (CLS 0,036 en réseau lent).
-  if (!A || A.enCours) return reserve ? (
+  const sommes = useSommes(AUTH.user?.id || '');   // (1er janv.) hors offre : le cadenas, jamais le montant ; en lecture : sa place gardée
+  if (!A || A.enCours || (A && sommes === 'attente')) return reserve ? (
     <div data-a-venir-attente="" aria-hidden="true" className="vrm-av-resume" style={{ marginBottom: 12, cursor: 'default' }}>
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 7 }}><SqBarre l={64} h={13}/><SqBarre l={150} h={10}/></div>
       <SqBarre l={88} h={22} r={8}/>
     </div>
   ) : null;
+  const ferme = sommes !== 'oui';
   // Sur une plateforme (Ventes · Vinted) : sa part seulement, par la même règle.
   const T = aVenirPour(A, { plateforme });
   const groupes = A.parCompte.filter((g) => !plateforme || g.plateforme === plateforme);
@@ -23605,14 +23610,14 @@ export function ArgentAVenirCarte({ A, plateforme = null, reserve = false, sansE
   const { resume } = lignesAVenir(groupes);
   const sites = [...new Set(groupes.map((g) => g.plateforme))];
   const sitesG = groupesAffiches(sites);   // (30 déc., lancement) Leboncoin et Vestiaire cachés : comptés ensemble, « autre site »
-  const attrsGroupe = (g) => ({ 'data-a-venir-ligne': g.plateforme, 'data-a-venir-compte': g.compte, 'data-a-venir-eur': String(Math.round(g.eur * 100)), 'data-a-venir-prevu': g.prevu != null ? jourParis(g.prevu) : '' });
+  const attrsGroupe = (g) => ({ 'data-a-venir-ligne': g.plateforme, 'data-a-venir-compte': g.compte, 'data-a-venir-eur': ferme ? undefined : String(Math.round(g.eur * 100)), 'data-a-venir-prevu': g.prevu != null ? jourParis(g.prevu) : '' });
   const nDe = (p) => groupes.filter((g) => g.plateforme === p).reduce((t, g) => t + g.n, 0);
   const nComptes = (p) => groupes.filter((g) => g.plateforme === p).length;
   const nomAv = (p) => (plateformeCachee(p) ? tr('pf.autreSite') : NOM_SITE_AVENIR[p] || p);
   return (
-    <section className="vrm-a-venir" data-a-venir={T.valeur == null ? '' : String(Math.round(T.valeur * 100))} data-a-venir-n={String(T.n)} data-a-venir-site={plateforme || 'toutes'} data-a-venir-partiel={T.partiel ? '1' : undefined} data-a-venir-groupes={String(groupes.length)}
+    <section className="vrm-a-venir" data-a-venir-ferme={ferme ? '' : undefined} data-a-venir={ferme || T.valeur == null ? '' : String(Math.round(T.valeur * 100))} data-a-venir-n={String(T.n)} data-a-venir-site={plateforme || 'toutes'} data-a-venir-partiel={T.partiel ? '1' : undefined} data-a-venir-groupes={String(groupes.length)}
       style={{ marginBottom: 12 }}>
-      <button type="button" className="vrm-av-resume" data-a-venir-ouvrir="" onClick={ouvrirArgentAVenir} title={`${tr('avenir.ouvrir')} — ${T.partiel && T.valeur != null ? tr('journee.moins') + ' ' : ''}${T.valeur == null ? '—' : montant(T.valeur)}`}>
+      <button type="button" className="vrm-av-resume" data-a-venir-ouvrir="" onClick={ferme ? () => ouvrirOffres(OFFRE_CIBLE_CALCULS) : ouvrirArgentAVenir} title={ferme ? tr('calculs.inclus', { offre: tr(cleNomOffre(OFFRE_CIBLE_CALCULS)) }) : `${tr('avenir.ouvrir')} — ${T.partiel && T.valeur != null ? tr('journee.moins') + ' ' : ''}${T.valeur == null ? '—' : montant(T.valeur)}`}>
         <span className="vrm-av-resume-txt">
           <span className="vrm-av-resume-titre">{tr('journee.venir')}</span>
           {resume
@@ -23627,8 +23632,8 @@ export function ArgentAVenirCarte({ A, plateforme = null, reserve = false, sansE
             </span>
           ) : null}
         </span>
-        <span className="vrm-av-resume-total vrm-display" data-a-venir-total="" title={T.partiel ? tr('journee.moinsSans2', { x: String(nomsAffiches(T.manque, tr('pf.autreSite')).join(', ')) }) : undefined}>
-          {T.partiel && T.valeur != null ? <small>{tr('journee.moins')} </small> : null}{T.valeur == null ? '—' : montant(T.valeur)}
+        <span className="vrm-av-resume-total vrm-display" data-a-venir-total="" title={T.partiel && !ferme ? tr('journee.moinsSans2', { x: String(nomsAffiches(T.manque, tr('pf.autreSite')).join(', ')) }) : undefined}>
+          {ferme ? (sommes === 'non' ? <GabaritChiffre/> : '—') : <>{T.partiel && T.valeur != null ? <small>{tr('journee.moins')} </small> : null}{T.valeur == null ? '—' : montant(T.valeur)}</>}
         </span>
         <span className="vrm-av-chev" aria-hidden="true">›</span>
       </button>
@@ -30579,7 +30584,7 @@ function ArgentAVenirHote() {
   const liveStats = React.useContext(LiveStatsCarte);
   const [ouvert, setOuvert] = React.useState(false);
   React.useEffect(() => {
-    const f = () => setOuvert(true);
+    const f = () => { if (calculsDansOffreApp(abonnementPublie()).etat === 'non') ouvrirOffres(OFFRE_CIBLE_CALCULS); else setOuvert(true); };   // (1er janv.) hors offre : l'offre, jamais l'écran des sommes
     window.addEventListener('vrm:argent-a-venir', f);
     return () => window.removeEventListener('vrm:argent-a-venir', f);
   }, []);
@@ -32856,7 +32861,7 @@ function PorteAbonnement({ uid, children }) {
   const appliquerPorte = (x) => {
     publierAbonnement(x);
     effacerCopiesSiFerme(uid, x);
-    try { noterAbonnement(localStorage, uid, x); } catch (_) {}
+    try { noterAbonnement(localStorage, uid, { ...x, sommes: calculsOuvertsApp(x) }); } catch (_) {}
     const b = x.acces === false && x.lecture !== true;
     setBloque(b); setInfo(x);
     try { b ? localStorage.setItem(cleAbo(uid), 'bloque') : localStorage.removeItem(cleAbo(uid)); } catch (_) {}
@@ -33494,7 +33499,7 @@ function IlesNouveauApp({ onNav, retenu = false }) {
     fait.current = true;
     save(CLE_NOUVEAU_FEUILLE, M_ILES.feuilleMontree(load(CLE_NOUVEAU_FEUILLE, null), q.aVoir.map((n) => n.id)));
     for (const n of l) {
-      montrerIle({ cle: 'nouveau:' + n.id, t0: tr('uxr.surb.nouveau'), t1: n.titre, icone: 'star', sorte: 'info', duree: dureeIle(n.titre, { action: true }),
+      montrerIle({ cle: 'nouveau:' + n.id, t0: tr('uxr.surb.nouveau'), t1: n.titre, icone: 'star', sorte: 'info', duree: dureeIle(n.titre, { action: true }), attendre: true /* (1er janv.) jamais par-dessus une feuille ouverte */,
         ouvrir: () => { q.marquer([n.id]); demanderSurbrillance(n); const f = refNav.current; if (f) f(n.tab); },
         onFin: (r) => { if (r !== 'videe' && r !== 'remplacee' && r !== 'demontee') q.marquer([n.id]); },
         attrs: { 'data-ux-nouveau-ile': n.id, 'data-ux-nouveau-tab': n.tab } });
@@ -35370,6 +35375,8 @@ function AppCoeur() {
   // Paramètres → « Revoir la visite » (évènement `vrm:visite`).
   const [visite,setVisite]=useState(false);
   // (20 déc., premiers-pas-sites) La visite des onglets par le robot : après « Bien démarrer » (une fois), ou rejouée (`vrm:visite-robot`).
+  // (1er janv.) `'bientot'` : le parcours vient de finir et la visite va s'ouvrir. Elle compte déjà comme ouverte : les accueils
+  // (compte ajouté, compte relié, guides, factures…) attendent leur tour au lieu de s'empiler dans l'intervalle.
   const [visiteRobot,setVisiteRobot]=useState(false);
   useEffect(()=>{ const o=()=>setVisiteRobot(true); window.addEventListener('vrm:visite-robot',o); return ()=>window.removeEventListener('vrm:visite-robot',o); },[]);
   // (18 déc., B3 — revue des experts : « une visite guidée par-dessus » la carte d'accueil) Un compte NEUF qui finit
@@ -35420,7 +35427,7 @@ function AppCoeur() {
   const [demoOuverte,setDemoOuverte]=useState(null);
   useEffect(()=>{ const o=(e)=>{ const d=e && e.detail; const id=typeof d === 'string' ? d : (d && d.id); if(id) setDemoOuverte({ id, sansNoter: !!(d && d.sansNoter) }); }; window.addEventListener('vrm:demo',o); return ()=>window.removeEventListener('vrm:demo',o); },[]);
   // La première ouverture d'un écran propose SA démo une fois (src/demos/offrir.js, chargé à la demande ; l'île attend les feuilles).
-  useEffect(()=>{ if(!ECRANS_DEMO.has(tab) || pnOuvert) return undefined; const t=setTimeout(()=>{ import('./demos/offrir.js').then((m)=>m.offrirPourEcran(tab)).catch(()=>{}); },1500); return ()=>clearTimeout(t); },[tab,pnOuvert]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{ if(!ECRANS_DEMO.has(tab) || pnOuvert || visiteRobot) return undefined; const t=setTimeout(()=>{ import('./demos/offrir.js').then((m)=>m.offrirPourEcran(tab)).catch(()=>{}); },1500); return ()=>clearTimeout(t); },[tab,pnOuvert,visiteRobot]); // eslint-disable-line react-hooks/exhaustive-deps
   const fermerParcoursNouveau=(comment)=>{ setPnOuvert(false); setPnEtape(null);
     // Le parcours REMPLACE Bienvenue et la visite en bulles : ils ne s'empilent plus derrière.
     if(!load('vrm_bienvenue_vue',null)) save('vrm_bienvenue_vue',{at:new Date().toISOString(),par:'parcours-nouveau'});
@@ -35433,7 +35440,8 @@ function AppCoeur() {
     // d'autre ne s'ouvre : c'est la page de la fin du parcours, à la place d'Aujourd'hui.
     if(comment==='fin'&&tab!=='premierspas') setTab('premierspas');
     // (20 déc., premiers-pas-sites) Puis le robot montre les onglets, une fois (pas su ⇒ rien ; jamais en exemple).
-    if(comment==='fin') import('./premiersPas/accueilSites.js').then((m)=>{ if(m.aMontrer(load(CLE_PPS_ANIM,null),'visite',{ exemple:exempleActif() })) setTimeout(()=>setVisiteRobot(true),700); }).catch(()=>{}); };
+    if(comment==='fin'){ setVisiteRobot('bientot'); const rien=()=>setVisiteRobot((v)=>v==='bientot'?false:v);
+      import('./premiersPas/accueilSites.js').then((m)=>{ if(m.aMontrer(load(CLE_PPS_ANIM,null),'visite',{ exemple:exempleActif() })) setTimeout(()=>setVisiteRobot((v)=>v==='bientot'?true:v),700); else rien(); }).catch(rien); } };
   const [configSeule,setConfigSeule]=useState(null);   // (11 nov., lot DJ2) 'vends' : la question seule
   useEffect(()=>{
     if(bienvenue||pnOuvert||!accountsLoaded||baseKO||bacASableEtape()) return undefined;
@@ -39809,17 +39817,17 @@ function AppCoeur() {
       {!bienvenue && !pnOuvert && !configOuverte && !parcoursOuvert && !visite ? <GardeEcran nom="visite-ecran"><VisiteEcranHote tab={tab} z={Z_CONFIRMATION}/></GardeEcran> : null}
       {/* (22 déc.) Les guides « la première fois » : une bulle qui ne bloque rien, jamais pendant une autre visite. */}
       {nuagePret && !baseKO ? <GardeEcran nom="guides-premiere-fois"><GuidesPremiereFois z={Z_CONFIRMATION} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||visiteRobot)}/></GardeEcran> : null}
-      {facturesIci && nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="compte-pro"><AvecNbFeuilles>{(nF) => <CompteProSiretHote deps={{ ...DEPS_COMPTE_PRO, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)} autresFeuilles={nF}/>}</AvecNbFeuilles></GardeEcran> : null}
-      {facturesIci && nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="moment-pro"><MomentProHote deps={{ ...DEPS_MOMENT_PRO, logins: loginsMomentPro, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite)}/></GardeEcran> : null}
+      {facturesIci && nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="compte-pro"><AvecNbFeuilles>{(nF) => <CompteProSiretHote deps={{ ...DEPS_COMPTE_PRO, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||visiteRobot)} autresFeuilles={nF}/>}</AvecNbFeuilles></GardeEcran> : null}
+      {facturesIci && nuagePret && !baseKO && accountsLoaded && !exempleActif() ? <GardeEcran nom="moment-pro"><MomentProHote deps={{ ...DEPS_MOMENT_PRO, logins: loginsMomentPro, ouvrirFactures: () => setTab('invoices') }} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||visiteRobot)}/></GardeEcran> : null}
       {MULTI_USER && nuagePret && !baseKO && !horsLigne && accountsLoaded && !exempleActif() && authState.user && nouveauPourCommunaute(authState.user) ? <GardeEcran nom="communaute-arrivee"><AvecNbFeuilles>{(nF) => <PorteCommunaute user={authState.user} tab={tab} setTab={setTab} occupe={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||visiteRobot||premierJour||nF>0)}/>}</AvecNbFeuilles></GardeEcran> : null}
-      {nuagePret && !baseKO && <GardeEcran nom="accueil-nouveaux"><AvecNbFeuilles>{(nF) => <AccueilNouveauxCoque tab={tab} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||nF>0)} deps={DEPS_ACCUEIL_NOUVEAUX}
+      {nuagePret && !baseKO && <GardeEcran nom="accueil-nouveaux"><AvecNbFeuilles>{(nF) => <AccueilNouveauxCoque tab={tab} retenu={!!(bienvenue||pnOuvert||configOuverte||parcoursOuvert||visite||visiteRobot||nF>0)} deps={DEPS_ACCUEIL_NOUVEAUX}
         donnees={{ vendu: liveStatsVus ? { lignes: liveStatsVus.venduPasSu ? null : liveStatsVus.venduLignes, pasSu: !!liveStatsVus.venduPasSu, enAttente: !!liveStatsVus.venduEnAttente, manque: liveStatsVus.venduManque || [], nonCompteesAnnee: nonCompteesDe(liveStatsVus.venduNonComptees, new Date(new Date().getFullYear(), 0, 1).getTime()).length } : undefined,
           caParMois: liveStatsVus && liveStatsVus.caParMois, enLigne: widgetBase || undefined, parcours: lirePositionParcours(load(CLE_PARCOURS, null)),
           uids: (Array.isArray(vintedAccounts) ? vintedAccounts : []).map((a) => String((a && a.vinted_user_id) || '')).filter(Boolean),
           luUneFois: premiereLectureFaite({ comptes: vintedAccounts, liveStats: liveStatsVus, sitesLus, comptesEbay }) }}/>}</AvecNbFeuilles></GardeEcran>}
       {visite && !bienvenue && !pnOuvert && !configOuverte && !parcoursOuvert && <GardeEcran nom="visite" feuille onFermer={()=>setVisite(false)}><VisiteBulles z={Z_CONFIRMATION}
         onTerminer={(raison)=>{ setVisite(false); if(raison!=='rien') save(CLE_VISITE,{at:new Date().toISOString(),fin:raison}); }}/></GardeEcran>}
-      {visiteRobot && !pnOuvert && <GardeEcran nom="visite-robot" feuille onFermer={()=>setVisiteRobot(false)}><VisiteRobot z={Z_CONFIRMATION}
+      {visiteRobot===true && !pnOuvert && <GardeEcran nom="visite-robot" feuille onFermer={()=>setVisiteRobot(false)}><VisiteRobot z={Z_CONFIRMATION}
         onFin={(raison)=>{ setVisiteRobot(false); if(raison!=='rien') import('./premiersPas/accueilSites.js').then((m)=>save(CLE_PPS_ANIM,m.marquerVu(load(CLE_PPS_ANIM,null),'visite'))).catch(()=>{}); }}/></GardeEcran>}
       {demoOuverte && <GardeEcran nom="demo" feuille onFermer={()=>setDemoOuverte(null)}><DemoFeuille id={demoOuverte.id} z={Z_CONFIRMATION} sansNoter={demoOuverte.sansNoter} onFermer={()=>setDemoOuverte(null)}/></GardeEcran>}
       {/* (6 nov.) L'ACCOMPAGNEMENT (src/Conseils.jsx) : une bulle au plus, jamais pendant
@@ -39835,21 +39843,21 @@ function AppCoeur() {
           une fois par compte, rien au premier chargement ; elle part seule et ne bloque rien. Toutes les sources : vinted.fr (l'extension),
           Leboncoin, Vestiaire, eBay, Kops, les comptes ajoutés à la main. */}
       <GardeEcran nom="compte-ajoute"><Suspense fallback={null}><CompteAjouteParesseux qui={(authState.user && authState.user.id) || ''} lirePhotos={lirePhotosComptesAjoutes}
-        pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id) && !(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
+        pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id) && !(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
       <GardeEcran nom="compte-relie"><Suspense fallback={null}><AccueilComptesReliesSage comptesVinted={vintedAccounts}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
-        silence={!!(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)} onNav={setTab}/></Suspense></GardeEcran>
+        silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)} onNav={setTab}/></Suspense></GardeEcran>
       {/* (11 déc., lot factures-pro-11dec) VENTE SUR UN COMPTE PRO : « Envoyer la facture à l'acheteur ? » UNE fois par vente (ou un
           pop-up groupé), jamais pendant Bienvenue ni la visite, ni en mode exemple, hors ligne ou base injoignable. */}
       <GardeEcran nom="demande-factures"><Suspense fallback={null}><DemandeFacturesPorteParesseuse deps={DEPS_FACTURE}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
-        silence={!!(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
+        silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
       {/* (11 déc., lot decisions-expliquees) « VRM a décidé » : colis partis, annonces masquées / retirées ailleurs, N° changés —
           UNE feuille groupée, une fois, rien de plus de 48 h ; jamais pendant Bienvenue ni la visite, ni en mode exemple, hors ligne
           ou base injoignable. Source : le journal « Ce que VRM a fait » (Réglages → Journal). */}
       <GardeEcran nom="decisions-vrm"><Suspense fallback={null}><DecisionsPorteParesseuse deps={DEPS_DECISIONS}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
-        silence={!!(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
+        silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
       {/* Les chiffres que la COQUE publie pour les conseils (la même règle que leurs bandeaux). */}
       <RetoursExtension/>
       {/* (14 déc., reprise-apres-rechargement) L'action qui tournait avant un rechargement, son état RELU, dans l'île. */}

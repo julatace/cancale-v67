@@ -925,6 +925,7 @@ export default {
   "auth.err.mdpDoubleVerif": "Il tuo account ha la verifica in due passaggi: richiedi di nuovo l’e-mail «Password dimenticata» e aprila, ti chiederà il codice.",
   "auth.err.demande": "Non è stato possibile confermare la richiesta. Riprova tra un attimo.",
   "auth.err.email": "Inserisci la tua email.",
+  "auth.err.emailForme": "Questo indirizzo e-mail è incompleto.",
   "auth.err.envoiLien": "L’invio del link non è confermato. Riprova tra qualche minuto; se hai già ricevuto un’e-mail, usa il link più recente.",
   "auth.err.melange": "Mescola lettere e numeri — questa password protegge la tua contabilità.",
   "auth.err.long": "Password troppo lunga: al massimo 72 caratteri.",

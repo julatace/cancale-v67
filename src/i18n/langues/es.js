@@ -925,6 +925,7 @@ export default {
   "auth.err.mdpDoubleVerif": "Tu cuenta tiene la verificación en dos pasos: vuelve a pedir el correo «He olvidado mi contraseña» y ábrelo, te pedirá tu código.",
   "auth.err.demande": "No se pudo confirmar la solicitud. Inténtalo de nuevo en un momento.",
   "auth.err.email": "Indica tu email.",
+  "auth.err.emailForme": "Esta dirección de correo está incompleta.",
   "auth.err.envoiLien": "El envío del enlace no está confirmado. Inténtalo en unos minutos; si ya recibiste un e-mail, usa el enlace más reciente.",
   "auth.err.melange": "Mezcla letras y números — esta contraseña protege tu contabilidad.",
   "auth.err.long": "Contraseña demasiado larga: 72 caracteres como máximo.",

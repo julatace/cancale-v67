@@ -32,7 +32,7 @@ export default {
   "dm.exemple.titre": "Mit Beispielen ausprobieren",
   "dm.exemple.sous": "VRM mit erfundenen Daten, als „Beispiel“ markiert. Nichts wird gespeichert; ein Tipp beendet es.",
   "dm.plateformes.titre": "Wo verkaufst du?",
-  "dm.plateformes.phrase": "Hake jede Seite an, auf der du verkaufst. VRM zeigt nur diese.",
+  "dm.plateformes.phrase": "VRM zeigt nur die angehakten Seiten.",
   "dm.plateformes.groupe": "Meine Seiten",
   "dm.plateformes.aucun": "Hake mindestens eine Seite an.",
   "dm.extension.titre": "Installiere die Erweiterung",

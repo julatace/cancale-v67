@@ -24,7 +24,7 @@ const path = require('path'), fs = require('fs'), http = require('http');
 const { pathToFileURL } = require('url');
 const R = path.join(__dirname, '..', '..');
 const { chromium } = require(path.join(R, 'node_modules', 'playwright'));
-const DIST = process.env.DIST || path.join(R, 'dist');
+const DIST = process.env.BANC_DIST || process.env.DIST || path.join(R, 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4983;
 const FILTRE = process.env.CHEMIN || '';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -142,7 +142,7 @@ async function suivre(pg, segs) {
     const dernier = i === segs.length - 1;
     let r = await pg.evaluate(TROUVER, { nom, premier: i === 0, dernier });
     if (!r.trouve && i === 0) {   // pas dans la barre : le menu du haut (☰)
-      await pg.locator('[aria-label="Menu et compte"]').first().click({ timeout: 4000 }).catch(() => {});
+      await pg.locator('[aria-label="Menu et compte"], .vrm-main [aria-label="Menu"]').first().click({ timeout: 4000 }).catch(() => {});
       await pg.waitForTimeout(800);
       r = await pg.evaluate(TROUVER, { nom, premier: true, dernier });
     }

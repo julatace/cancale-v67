@@ -32,7 +32,7 @@ export default {
   "dm.exemple.titre": "Essayer avec des exemples",
   "dm.exemple.sous": "VRM rempli de données inventées, marquées « Exemple ». Rien n’est enregistré ; tu en sors en un toucher.",
   "dm.plateformes.titre": "Tu vends où ?",
-  "dm.plateformes.phrase": "Coche chaque site où tu vends. VRM ne montre que ceux-là.",
+  "dm.plateformes.phrase": "VRM ne montre que les sites cochés.",
   "dm.plateformes.groupe": "Mes sites",
   "dm.plateformes.aucun": "Coche au moins un site.",
   "dm.extension.titre": "Installe l’extension",
