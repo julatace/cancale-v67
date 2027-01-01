@@ -69,7 +69,7 @@ async function fondKops(src, opts = {}) {
   F.enr = enr;
   return F;
 }
-const passe = async (F, achats, extra) => { const n = F.recus.length; await F.envoyer(Object.assign({ from: 'vrm-tiers', action: 'achats', achats, complements: [], comptes: COMPTES, ecartes: {}, inconnue: '' }, extra || {}), SENDER); for (let i = 0; i < 40 && F.recus.length === n; i++) await attendre(15); return F.recus.slice(n).map((x) => x.m.bilan && Object.assign({ tab: x.id, lignes: x.m.lignes }, x.m.bilan)).filter(Boolean).pop() || null; };
+const passe = async (F, achats, extra) => { const n = F.recus.length; await F.envoyer(Object.assign({ from: 'vrm-tiers', action: 'achats', achats, complements: [], comptes: COMPTES, ecartes: {}, inconnue: '' }, extra || {}), SENDER); for (let i = 0; i < 40 && !F.recus.slice(n).some((x) => x.m.bilan); i++) await attendre(15); return F.recus.slice(n).map((x) => x.m.bilan && Object.assign({ tab: x.id, lignes: x.m.lignes }, x.m.bilan)).filter(Boolean).pop() || null; };
 // (22 déc., train ext 11 — souk-offre) le fond envoie aussi `action: 'totaux'` (sans bilan) au même onglet : on garde le DERNIER bilan.
 
 async function juger(src) {

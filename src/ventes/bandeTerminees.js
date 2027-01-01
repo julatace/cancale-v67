@@ -41,3 +41,12 @@ export function calculerBande(lignes, netDe = null) {
   return { n: lignes.length, vendu: connus ? vendu : null, connus, inconnus, moyen: connus ? Math.round(vendu / connus) : null,
     autres: Object.entries(parDevise).map(([devise, c]) => ({ devise, c })), benefice: nBenefice ? benefice : null, nBenefice, auPlus };
 }
+
+// (1er janv. 2027) Une période vide (« Ce mois », le 1er du mois) : la plus proche, plus longue, qui a des ventes — { p, n }, ou null.
+export function periodeVoisine(lignes, p, maintenant = Date.now()) {
+  if (!Array.isArray(lignes)) return null;
+  const depuis = debutPeriode(p, maintenant); if (depuis == null) return null;
+  const plus = PERIODES_TERMINEES.map((k) => ({ p: k, d: debutPeriode(k, maintenant) ?? -Infinity })).filter((x) => x.d < depuis).sort((a, b) => b.d - a.d);
+  for (const x of plus) { const n = lignes.filter((l) => dansPeriode(l, x.d === -Infinity ? null : x.d)).length; if (n) return { p: x.p, n }; }
+  return null;
+}

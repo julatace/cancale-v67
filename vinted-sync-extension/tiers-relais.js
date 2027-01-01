@@ -88,7 +88,9 @@
     if (RE_HTTPS.test(String(x.page || ''))) o.page = String(x.page);
     return o.evenements || o.statut || o.retour ? o : null;
   };
-  let na = 0;
+  // 5.826 (1er janv.) : le plafond de messages est PAR HEURE. Il comptait pour toute la vie de la page : un onglet Kops laissé ouvert
+  //   (relu toutes les 8 à 14 min) atteignait 2000 en quelques jours, puis ne transmettait plus RIEN, sans un mot.
+  let na = 0, naDepuis = Date.now();
   // 5.817 (Julien : « que la capture parte quelle que soit la page ») : les adresses apprises sont gardées par le FOND (`tiersAdresses`, qui revérifie) et rendues
   // ici à l'ouverture d'une page de l'outil ; tiers-forme.js les revérifie et ne les redemande que si la page ne l'a pas fait.
   // ⚠️⚠️ 29 déc. (revue sécurité) — LE CANAL PRIVÉ (voir tiers-forme.js). On ne croit que le PREMIER port remis par
@@ -117,11 +119,14 @@
     } catch (_) {}
   });
   if (!SANS_CANAL) { try { const t = setTimeout(() => { try { if (!canal) window.postMessage({ __vrmTiersPret1: 1 }, location.origin); } catch (_) {} }, 1500); void t; } catch (_) {} }
-  try { chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'adresses' }, (r) => { try { void chrome.runtime.lastError; if (r && Array.isArray(r.adresses) && r.adresses.length) versForme({ __vrmTiersAdresses1: 1, adresses: r.adresses.slice(0, 5) }, location.origin); } catch (_) {} }); } catch (_) {}
+  try { chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'adresses' }, (r) => { try { void chrome.runtime.lastError; if (r && r.stop) versForme({ __vrmTiersStop1: 1 }); else if (r && Array.isArray(r.adresses) && r.adresses.length) versForme({ __vrmTiersAdresses1: 1, adresses: r.adresses.slice(0, 5) }, location.origin); } catch (_) {} }); } catch (_) {}
   routes.push((ev) => {
     try {
+      if (Date.now() - naDepuis >= 3600000) { na = 0; naDepuis = Date.now(); }
       if (ev.source !== window || !ev.data || ev.data[ETIQ_A] !== 1 || na >= 2000 || !vivant()) return;   // 5.700 : 2000 (la lecture par requêtes lit toutes les pages)
       const d = ev.data;
+      // 5.826 : la session de l'outil a expiré (un mot, rien d'autre).
+      if (d.session === 'expiree') { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'session' }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); return; }
       if (typeof d.ailleurs === 'string') {
         const h = d.ailleurs.toLowerCase();
         if (/^[a-z0-9.-]{3,80}$/.test(h)) { na++; chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'ailleurs', hote: h }, () => { try { void chrome.runtime.lastError; } catch (_) {} }); }
@@ -158,7 +163,7 @@
         .map((x) => ({ chemin: String(x.chemin), pages: x.pages, etat: x.etat, ...(typeof x.raison === 'string' && /^[a-z0-9-]{2,20}$/.test(x.raison) ? { raison: x.raison } : {}) }));
       if (!achats.length && !complements.length && !comptes.length && !Object.keys(ecartes).length && !inconnue && !listes.length) return;
       na++;
-      chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'achats', achats, complements, comptes, ecartes, ecartesIds, inconnue, listes }, () => { try { void chrome.runtime.lastError; } catch (_) {} });
+      chrome.runtime.sendMessage({ from: 'vrm-tiers', action: 'achats', achats, complements, comptes, ecartes, ecartesIds, inconnue, listes }, (r) => { try { void chrome.runtime.lastError; if (r && (r.code === 'offre' || r.code === 'offre-kops')) versForme({ __vrmTiersStop1: 1 }); } catch (_) {} });
     } catch (_) {}
   });
   routes.push((ev) => {

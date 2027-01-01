@@ -395,7 +395,7 @@ import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latenc
 // (20 nov., affichage instantané) LA COPIE DE CHAQUE ÉCRAN (src/copieEcran.js) : la dernière projection rendue de
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
 import { copieDAutreCase } from './achats/caseAchats.js';
-import { ongletVentesDepart, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
+import { ongletVentesDepart, ongletVentesSur, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
 import { parMorceaux } from './calculMorceaux.js';
 import { contexteCopie, ctxAPrendre } from './cleCopie.js';   // (31 déc.) la clé d'une copie d'écran : site, onglet, comptes, filtres, offre
 import { capturerCopie, capturerParPas, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, feuillesPosees, copieAnnoncee } from './copieEcran.js';
@@ -571,7 +571,7 @@ const TachesDiff = lazySur(() => import('./taches/Taches.jsx'));   // (26 déc.)
 const AideRectoDiff = lazySur(() => import('./impression/AideRecto.jsx'));
 // Montée seulement quand la carte est ouverte (elle relit l'état ouvert en montant : `ecouterAideRecto` rend l'état courant tout de suite).
 function AideRectoSiOuverte() { const [o, setO] = React.useState(false); React.useEffect(() => ecouterAideRecto((x) => setO(!!x)), []); return o ? <Suspense fallback={null}><AideRectoDiff /></Suspense> : null; }
-import { apresEcran, noterEcran, installerPorteEcran, apresPremierEcran, premierEcranEstMontre } from "./lecturesEcran.js";   // (10 déc., chargement-rapide) les lectures de l'écran montré d'abord
+import { apresEcran, noterEcran, installerPorteEcran } from "./lecturesEcran.js";   // (10 déc., chargement-rapide) les lectures de l'écran montré d'abord
 import { vueAchatsVitrine, useVueAchatsVitrine } from "./achats/vitrineRetraits.js";   // (4 déc., chantier A2) la vitrine d'Achats
 const Operations = lazySur(() => import("./operations/Operations.jsx"));
 // (19 déc., extension-etat-visible) LE VOYANT de l'extension : la tête (téléphone), le pied de la colonne (ordinateur). Place réservée.
@@ -996,12 +996,6 @@ const LigneOrdinateurMessages = lazySur(() => import('./aDistance/LigneOrdinateu
 const LigneLectureAncienneMessages = lazySur(() => import('./aujourdhui/LigneLectureAncienne.jsx'));
 // (11 déc., lot coherence-donnees) « N données à vérifier » : même feuille, même place que les deux lignes ci-dessus (le banc coherence-donnees l'a trouvée perdue au téléphone).
 const LigneAVerifierMessages = lazySur(() => import('./coherence/LigneAVerifier.jsx'));
-// (1er janv. 2027, première ouverture) Ce que la coque monte et qui ne montre rien à l'ouverture se télécharge APRÈS le premier écran (src/lecturesEcran.js).
-function ApresPremierEcran({ children }) {
-  const [la, setLa] = React.useState(premierEcranEstMontre);
-  React.useEffect(() => (la ? undefined : apresPremierEcran(() => setLa(true))), [la]);
-  return la ? children : null;
-}
 // (8 nov.) « shop_x est relié à VRM » : la feuille d'accueil d'un compte relié pour la première fois (src/CompteRelie.jsx).
 import { annoncerComptes } from './compteAjoute/bus.js';   // (19 déc., compte-ajoute) les lectures de comptes, annoncées à l'animation
 const CompteAjouteParesseux = lazySur(() => import('./compteAjoute/CompteAjoute.jsx'));   // (19 déc., compte-ajoute) « Compte ajouté »
@@ -2714,7 +2708,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.825.0';
+const EXT_ATTENDUE = '5.826.0';
 try { globalThis.__vrmExtAttendue = EXT_ATTENDUE; } catch (_) {}   // (1er janv. 2027) lue par le mode exemple seul : son extension inventée est à jour
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -6397,6 +6391,16 @@ async function publierKopsIndex() {
   return { ecrit: !!ok, n: Object.keys(i).length };
 }
 onCloudReady(() => { publierKopsASuivre().catch(() => {}); publierKopsIndex().catch(() => {}); });
+// (1er janv. 2027, v24) UN ACHAT KOPS ARRIVE SANS RECHARGER : la veille annonce la ligne de l'outil (`achatstiers`, src/tempsReel.js) ⇒ les
+// copies de 60 s sont oubliées, puis le MÊME signal qu'un fichier importé (`vrm:achats-importes`) fait relire les achats partout.
+// Une fois le calme revenu (20 s), les n° à suivre et l'index des e-mails sont republiés (inchangés ⇒ rien d'écrit).
+let _kopsNeufT = 0;
+try { window.addEventListener('vrm:neuf', (e) => {
+  const d = e && e.detail; if (!d || !Array.isArray(d.quoi) || !d.quoi.some((q) => q && q.quoi === 'achatstiers')) return;
+  _lignesTiers = null; _liensKops = null; _achatsFiche = null;
+  setTimeout(() => { try { window.dispatchEvent(new Event('vrm:achats-importes')); } catch (_) {} }, 0);   // après TOUS les écouteurs du signal (src/lecturesPartagees.js oublie ses copies sur le même)
+  clearTimeout(_kopsNeufT); _kopsNeufT = setTimeout(() => { _kopsASuivreFait = false; _kopsIndexFait = false; publierKopsASuivre().catch(() => {}); publierKopsIndex().catch(() => {}); }, 20000);
+}); } catch (_) {}
 try { window.addEventListener('vrm:save', (e) => { if (e && e.detail && e.detail.k === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); window.addEventListener('storage', (e) => { if (e && e.key === CLE_FORFAIT_EMBALLAGE) reposerForfaitEmballage(); }); } catch (_) {}
 
 // Lecture locale (instantanee)
@@ -11873,14 +11877,29 @@ const montantRecuEbay = (o) => {
   // payé par l'acheteur (il est plus proche de « articles + port » que des articles seuls — `pricingSummary.priceSubtotal`,
   // `deliveryCost` − `deliveryDiscount`, en euros), ce port est retiré : il paie l'étiquette, il n'est pas une recette. Les
   // montants de la MÊME commande sont comparés, rien n'est deviné ; illisible ⇒ rien n'est retiré (le dû tel qu'avant).
+  // (1er janv. 2027, eBay de A à Z) LE DÛ PEUT ÊTRE DÉJÀ NET DE FRAIS. La définition d'eBay dit « tous frais d'articles, de port et
+  // de taxes compris », des réponses publiées le montrent frais déjà retirés : les retirer encore sous-comptait le reçu ET le CA.
+  // Aucune des deux formes n'est supposée : les montants de la MÊME commande tranchent. Le dû est comparé à « articles » ± port
+  // ± taxe étrangère qu'eBay collecte et reverse lui-même (`ebayCollectAndRemitTaxes`) ± frais ; frais déjà retirés
+  // ou taxe dedans seulement si le compte tombe juste (2 centimes), le port au plus proche comme avant. À égalité, la lecture d'avant (rien en plus, frais à retirer) gagne. Articles illisibles ⇒ la lecture d'avant.
+  // `brut` : le prix de vente, frais compris, port et taxe exclus — le chiffre d'affaires (18 déc., B1).
+  const cE = (m) => (m && m.currency === 'EUR' ? Math.round(Number(m.value) * 100) : 0);
   const ps = o && o.pricingSummary, sous = lu(ps && ps.priceSubtotal), port = lu(ps && ps.deliveryCost), remise = lu(ps && ps.deliveryDiscount);
-  const dC = Math.round(Number(d.value) * 100);
-  let portC = 0;
-  if (sous && port && sous.currency === 'EUR' && port.currency === 'EUR') {
-    const pC = Math.max(0, Math.round(Number(port.value) * 100) - (remise && remise.currency === 'EUR' ? Math.abs(Math.round(Number(remise.value) * 100)) : 0)), sC = Math.round(Number(sous.value) * 100);
-    if (pC > 0 && Math.abs(dC - (sC + pC)) < Math.abs(dC - sC)) portC = pC;
+  const dC = cE(d), fC = cE(f);
+  let portC = 0, taxeC = 0, net = false;
+  if (sous && sous.currency === 'EUR') {
+    const sC = cE(sous) - Math.abs(cE(lu(ps.priceDiscount))), pC = Math.max(0, cE(port) - Math.abs(cE(remise)));
+    let tC = 0;
+    for (const l of (Array.isArray(o.lineItems) ? o.lineItems : [])) for (const t of (l && Array.isArray(l.ebayCollectAndRemitTaxes) ? l.ebayCollectAndRemitTaxes : [])) tC += Math.max(0, cE(lu(t && t.amount)));
+    let ecart = Infinity;
+    for (const n of (fC > 0 ? [false, true] : [false])) for (const t of (tC > 0 ? [0, tC] : [0])) for (const p of (pC > 0 ? [0, pC] : [0])) {
+      const e = Math.abs(dC - (sC + p + t - (n ? fC : 0)));
+      if ((n || t) && e > 2) continue;   // « déjà net » et « taxe dedans » ne se concluent qu'à 2 centimes près, jamais au plus proche
+      if (e < ecart) { ecart = e; net = n; taxeC = t; portC = p; }
+    }
   }
-  return { eur: (dC - portC - Math.round(Number(f.value) * 100)) / 100, raison: '', ...(portC ? { portRetire: portC / 100 } : {}) };
+  const eurC = dC - portC - taxeC - (net ? 0 : fC);
+  return { eur: eurC / 100, raison: '', brut: (eurC + fC) / 100, ...(portC ? { portRetire: portC / 100 } : {}), ...(taxeC ? { taxeRetiree: taxeC / 100 } : {}), ...(net ? { fraisDejaRetires: true } : {}) };
 };
 // ⟦→ ecrans/Comptabilite.jsx #159⟧
 const netApresUrssafDe = (ca, tauxPct = tauxUrssaf()) => {
@@ -12041,6 +12060,17 @@ const ventesAuVersement = (ventes, versements) => {
 const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee, exclu, excluAutre, versements, declare, importees, main, perso } = {}) => {
   // (11 déc.) Une vente dont l'argent est VERSÉ est finalisée, quoi que dise une liste plus ancienne (`ventesAuVersement`).
   const vinted = ventesAuVersement(vintedListe, versements);
+  // (1er janv. 2027, eBay de A à Z) LE JOUR D'UNE VENTE eBAY DANS LE CA : celui où l'acheteur l'a PAYÉE (`payments[].paymentDate`) —
+  // commandée le 31 décembre et payée le 2 janvier, elle est de janvier. Jamais avant la commande ; pas lu ⇒ le jour de la commande.
+  const dateePayeeEbay = (e) => {
+    const t0 = Date.parse((e && e.creationDate) || '');
+    let t = t0;
+    for (const p of (e && e.paymentSummary && Array.isArray(e.paymentSummary.payments) ? e.paymentSummary.payments : [])) {
+      const q = Date.parse((p && p.paymentDate) || '');
+      if (t0 && q > t && !/FAILED/i.test(String(p.paymentStatus || ''))) t = q;
+    }
+    return t;
+  };
   const lignes = [], aDater = [], ecartees = [], vus = new Set();
   // (31 déc., cotisations 2027) Les retenues LUES (`__vrmRetenues`, tx → { c }). Une vente remboursée APRÈS sa retenue sort du CA : elle est
   // rendue à part (`retenuesRendues`), l'URSSAF régularise. Avant le 1er janvier 2027, la carte est vide : rien ne change.
@@ -12127,7 +12157,7 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
     if (e && e.orderId && String(e.orderPaymentStatus || '').toUpperCase() === 'PARTIALLY_REFUNDED') {
       if (excluAutre && excluAutre('ebay', e)) { exclues += 1; continue; }
       const idp = 'ebay:' + e.orderId;
-      if (!vus.has(idp)) { vus.add(idp); ecartees.push({ id: idp, plateforme: 'eBay', raison: 'remboursement partiel — montant à vérifier sur eBay', titre: (Array.isArray(e.lineItems) && e.lineItems[0] && e.lineItems[0].title) || '', manque: true }); }
+      if (!vus.has(idp)) { vus.add(idp); ecartees.push({ id: idp, plateforme: 'eBay', raison: 'remboursement partiel — montant à vérifier sur eBay', titre: (Array.isArray(e.lineItems) && e.lineItems[0] && e.lineItems[0].title) || '', manque: true, ts: dateePayeeEbay(e) || null }); }   // (1er janv.) datée : à part dans SON mois, pas dans tous
       continue;
     }
     if (!e || String(e.orderPaymentStatus || '').toUpperCase() !== 'PAID' || !e.orderId) continue;
@@ -12140,12 +12170,13 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
     const recu = montantRecuEbay(e);
     // (2 nov., audit des données G1) `manque` : elle n'est dans AUCUN mois, le
     // « reçu », le CA déclaré et la carte URSSAF disent « au moins » et la nomment.
-    if (recu.eur == null) { if (!vus.has(id)) { vus.add(id); ecartees.push({ id, plateforme: 'eBay', raison: recu.raison, titre: '', manque: true, ts: Date.parse(e.creationDate || '') || null }); } continue; }
+    if (recu.eur == null) { if (!vus.has(id)) { vus.add(id); ecartees.push({ id, plateforme: 'eBay', raison: recu.raison, titre: '', manque: true, ts: dateePayeeEbay(e) || null }); } continue; }
     const eur = recu.eur;
     // (15 déc., Julien : « tu ne calcules pas l'argent transféré du porte-monnaie vers un compte bancaire ») Datée à la
     // COMMANDE payée, toujours. Le versement d'eBay vers SA banque (Finances API, `_versementEbay`) ne date plus rien :
     // c'est un virement, pas une recette (`audit-argent-recu`).
-    const t = Date.parse(e.creationDate || '');
+    // (1er janv. 2027) … au jour où l'acheteur l'a PAYÉE, quand eBay le dit (`dateePayeeEbay`).
+    const t = dateePayeeEbay(e);
     // (4 déc., chasse chiffres) `tsVente` : la date de la COMMANDE, pour « Finalisé ».
     const tsVenteE = Date.parse(e.creationDate || '') || null;
     // (11 nov., export comptable) Les frais eBay LUS (`totalMarketplaceFee`, en euros : `montantRecuEbay` l'a vérifié).
@@ -12157,7 +12188,7 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
     const titre = (Array.isArray(e.lineItems) && e.lineItems[0] && e.lineItems[0].title) || '';
     // (22 déc., précompte eBay) `compteEbay` : la réf. du compte (son identité, 'principal' ou sa clé) — le précompte
     // ne couvre que les comptes PRO (src/urssafPrecompte.js), le CA du mois est donc aussi publié par compte.
-    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, ca: caE, frais, titre, masquee: false, dateeAu: 'commande', tsVente: tsVenteE, compteEbay: (e._compte ? String(e._compte) : (e.orderId || e.id ? 'principal' : '')) || null /* = identiteCompteVente('ebay', e) (src/identiteCompteVente.js), écrit ici pour que la règle recopiée côté serveur reste autonome */ };
+    const l = { id, plateforme: 'eBay', ts: t, ym: ymDeTs(t), eur, ca: caE, frais, titre, masquee: false, dateeAu: tsVenteE && t > tsVenteE && ymDeTs(t) !== ymDeTs(tsVenteE) ? 'paiement' : 'commande', tsVente: tsVenteE, compteEbay: (e._compte ? String(e._compte) : (e.orderId || e.id ? 'principal' : '')) || null /* = identiteCompteVente('ebay', e) (src/identiteCompteVente.js), écrit ici pour que la règle recopiée côté serveur reste autonome */ };
     if (garde(l)) lignes.push(place(l));
   }
   // (1er nov., audit A2) VESTIAIRE : une vente compte si son montant REÇU est
@@ -19890,7 +19921,7 @@ const lireColisPretsBarre = () => { try { const v = load('vrm_colis_prets', null
 // (19 nov., « VRM natif », docs/design/NATIF.md) Ventes est l'écran natif (src/natif/ecrans/Ventes.jsx) pour tout le monde.
 const VENTES_NATIF = true;
 // (5 déc.) « Toutes » et « Annulées » de Ventes sont LA liste de VentesToutes (Annulées : réduite aux commandes annulées).
-const estListeVentes = (o) => o === 'toutes' || o === 'annulees' || o === 'terminees' || o === 'retours' || o === 'litiges';   // (10 déc.) + les cases Terminées, Retours et litiges
+const estListeVentes = (o) => o === 'toutes' || o === 'annulees' || o === 'terminees' || o === 'retours';   // (10 déc.) + les cases Terminées, Retours et litiges
 // ⟦→ ecrans/Comptabilite.jsx #211⟧
 // (20 nov., chasse-bugs-2 — décision « 4 oui ») « Colis fait » sur Leboncoin et Vestiaire aussi : le départ est constaté par l'état lu du site / le suivi ;
 // les coches notées avant (`vrm_lbc_colis_done`, `vrm_vc_colis_done`) restent lues.
@@ -33886,6 +33917,7 @@ function AppCoeur() {
   const facturesIci = calculsCoque === true && porteEcranApp(porteeCoque, 'compta') !== 'ferme' && porteEcranApp(porteeCoque, 'invoices') !== 'ferme';
   const useState = useStateEgal;
   const profilNavigation = useProfilVendeur();
+  const vintedHorsProfilCoque = Array.isArray(profilNavigation.plateformes) && profilNavigation.plateformes.length > 0 && !profilNavigation.plateformes.includes('vinted');   // la règle de Ventes (`vintedHorsProfil`)
   // (12 déc., premier-contact — revue) Aucun compte relié (PROUVÉ) : le scanner de la latérale ne trouverait rien, il se tait.
   const sansCompteCoque = useAucunCompte() === true;
   // (17 nov.) Le nouveau design (essai) : un menu plateforme · compte sous le grand titre des tâches.
@@ -33922,13 +33954,13 @@ function AppCoeur() {
   // (1er déc.) Groupes « pro » (051) : bénéfice, délai, marques — seulement ce que le membre partage.
   // Chargé à part (import()) : les règles des groupes pro ne pèsent pas sur le démarrage (budget-vitesse).
   React.useEffect(()=>{ let fin=null, mort=false;
-    const off=apresPremierEcran(()=>{ if(mort) return; import("./communaute/groupesPro.js").then(m=>{ if(!mort) fin=m.ecouterPartagePro(enTeteSession); }).catch(()=>{}); });
-    return ()=>{ mort=true; off(); if(typeof fin==="function") fin(); }; },[]);
+    import("./communaute/groupesPro.js").then(m=>{ if(!mort) fin=m.ecouterPartagePro(enTeteSession); }).catch(()=>{});
+    return ()=>{ mort=true; if(typeof fin==="function") fin(); }; },[]);
   // (19 déc.) « VRM Apprentie » : les gestes appris sur Leboncoin / Vestiaire, confiés par son pont à CETTE page, écrits
   // avec SA session dans la ligne dédiée `vrm_gestes_appris` (src/gestesAppris/ecoute.js ; chargé à part : budget-vitesse).
   React.useEffect(()=>{ let fin=null, mort=false;
-    const off=apresPremierEcran(()=>{ if(mort) return; import("./gestesAppris/ecoute.js").then(m=>{ if(!mort) fin=m.ecouterGestesAppris(()=>({ url: SUPABASE_URL, entetes: sbAuth, avecOwner: withOwner, owner: AUTH.user && AUTH.user.id, cloisonne: CLOISONNE })); }).catch(()=>{}); });
-    return ()=>{ mort=true; off(); if(typeof fin==="function") fin(); }; },[]);
+    import("./gestesAppris/ecoute.js").then(m=>{ if(!mort) fin=m.ecouterGestesAppris(()=>({ url: SUPABASE_URL, entetes: sbAuth, avecOwner: withOwner, owner: AUTH.user && AUTH.user.id, cloisonne: CLOISONNE })); }).catch(()=>{});
+    return ()=>{ mort=true; if(typeof fin==="function") fin(); }; },[]);
   // ── LE JOURNAL DES PLANTAGES PART DANS SA BASE (src/plantages.js) ──────────
   // AppCoeur ne monte qu'avec une session : c'est ici seulement qu'on peut
   // écrire AU NOM du vendeur (RLS). Une écriture non confirmée reste en file et
@@ -34158,7 +34190,7 @@ function AppCoeur() {
   // une notification) ; null ⇒ l'écran choisit (l'onglet qui a de l'urgent).
   // `ongletColisMontre` = ce que l'écran montre (pour monter les outils de retrait).
   // (10 déc. après-midi) Sans reprise : SON dernier choix de case de Ventes (src/ventes/caseVentes.js), sinon « En cours » (null ⇒ À envoyer).
-  const [ongletColis,setOngletColis]=useState(()=>(reprise0&&reprise0.colis)||ongletVentesDepart());
+  const [ongletColis,setOngletColis]=useState(()=>ongletVentesSur(reprise0&&reprise0.colis)||ongletVentesDepart());
   // (26 nov.) Le site choisi d'Achats, lu ICI : ses morceaux sont des éléments (jamais un enfant-fonction dans un écran gardé, src/achats/FiltreAchats.jsx).
   const choixAchats=useChoixAchats();
   const effAchats=choixAchats.sites.length===1?choixAchats.sites[0]:'toutes';   // (5 déc.) un seul site coché ⇒ ce site ; sinon « toutes » (les lecteurs d'UN site)
@@ -34175,7 +34207,7 @@ function AppCoeur() {
     window.addEventListener('vrm:ancre-retraits',f); window.addEventListener('vrm:cible-notif',g);
     return ()=>{ window.removeEventListener('vrm:ancre-retraits',f); window.removeEventListener('vrm:cible-notif',g); };
   },[]);
-  const choisirOngletColis=React.useCallback((v)=>{ DEMANDE_COLIS.o=v; DEMANDE_COLIS.at=Date.now(); setOngletColis(v); if(['envoyer','envoyes','terminees','annulees','retours','litiges'].includes(v)) ecrireCaseVentes(caseDOnglet(v)); if(v!=='retirer') setPlatSub(p=>p==='retirer'?null:p); },[]);
+  const choisirOngletColis=React.useCallback((v0)=>{ const v=ongletVentesSur(v0); DEMANDE_COLIS.o=v; DEMANDE_COLIS.at=Date.now(); setOngletColis(v); if(['envoyer','envoyes','terminees','annulees','retours'].includes(v)) ecrireCaseVentes(caseDOnglet(v)); if(v!=='retirer') setPlatSub(p=>p==='retirer'?null:p); },[]);
   // (10 déc. après-midi) Retoucher l'onglet Ventes (SON geste) ramène à « En cours », comme Achats.
   React.useEffect(()=>{ const f=(e)=>{ if(e&&e.detail==='ventes') choisirOngletColis('envoyer'); }; window.addEventListener('vrm:onglet-retouche',f); return ()=>window.removeEventListener('vrm:onglet-retouche',f); },[choisirOngletColis]);
   // En changeant d'onglet, la sous-navigation revient à sa section par défaut :
@@ -34515,7 +34547,7 @@ function AppCoeur() {
       let r=null; try{ const owner=AUTH.user?.id||''; const st=stockageParcours(); r=ecranAOuvrir({ carte:carteReprise(), locale:st?repriseLocale(st,owner):null, ongletsOk:ONGLETS_LIENS, search:search0 }); }catch(_){ r=null; }
       if(!r||(reprise0&&r.at<=reprise0.at)) return;
       adopte=true;
-      if(r.colis) setOngletColis(r.colis);
+      if(r.colis) setOngletColis(ongletVentesSur(r.colis));
       setVueSite(r.vue?{ id:'plat_'+r.vue, site:r.vue }:null);
       if(r.tab!==tabCourant.current){ if(r.sub) subVoulue.current=r.sub; setTabBrut(r.tab); }
       else if(r.sub) setPlatSub(r.sub);
@@ -38410,7 +38442,7 @@ function AppCoeur() {
             pertinente ? ») Non : une vente annulée n'a ni litige ni retour (la case « Retours et litiges » est juste à côté). Elle
             ne se pose plus sous « Annulées » ; partout ailleurs, inchangée. */}
         {/* (23 déc.) Dans l'espace eBay, « Retours et litiges » est un onglet de la barre : pas une carte en plus. */}
-        {t==='ventes' && !baseKO && ongletColis !== 'annulees' && !(espIci && espIci.site === 'ebay') && !(natifV && ongletColis !== 'litiges') && !((natifV || lbcNatif) && !estListeVentes(ongletColis)) && !(designV2App && v2VentesColis && !estListeVentes(ongletColis) && ongletColisMontre !== 'envoyes') && <div className="vrm-entree-litiges-hote" style={{padding:'12px 16px 0'}}><EntreeLitiges ligne={espIci && SITES_LITIGES_ESPACE.includes(espIci.site) ? { n: litigesDeCeSite(espIci.site) } : aTrancherEtat && Array.isArray(aTrancherEtat.lignes) ? aTrancherEtat.lignes.find((l)=>l.cle==='litiges-en-cours') : null} site={espIci && SITES_LITIGES_ESPACE.includes(espIci.site) ? espIci.site : ''}
+        {t==='ventes' && !baseKO && ongletColis !== 'annulees' && !(espIci && espIci.site === 'ebay') && !(natifV && ongletColis !== 'retours') && !((natifV || lbcNatif) && !estListeVentes(ongletColis)) && !(designV2App && v2VentesColis && !estListeVentes(ongletColis) && ongletColisMontre !== 'envoyes') && <div className="vrm-entree-litiges-hote" style={{padding:'12px 16px 0'}}><EntreeLitiges ligne={espIci && SITES_LITIGES_ESPACE.includes(espIci.site) ? { n: litigesDeCeSite(espIci.site) } : aTrancherEtat && Array.isArray(aTrancherEtat.lignes) ? aTrancherEtat.lignes.find((l)=>l.cle==='litiges-en-cours') : null} site={espIci && SITES_LITIGES_ESPACE.includes(espIci.site) ? espIci.site : ''}
             onOuvrir={()=>{ /* (29 déc., coutures — banc coutures-vinted-ventes) Dans l'espace d'un site : SES litiges (le nombre de CE site, l'écran filtré sur lui) et la barre de l'espace reste
               (Ventes allumé) — avant, le nombre de tous les sites (retours eBay compris) et l'écran de tous les sites, hors de l'espace Vinted. */
               const s = espIci && SITES_LITIGES_ESPACE.includes(espIci.site) ? espIci.site : ''; if (s) { setSiteLitiges(s); setCollantEsp({ site: s, tab: 'litiges', onglet: 'ventes' }); } setTab('litiges'); }} libelle={natifV ? tr('ventes.litigesDetail') : null}/></div>}
@@ -38431,7 +38463,7 @@ function AppCoeur() {
         {site==='toutes' && t==='messages' ? <>{!baseKO && offresVestiaireIci() ? <OffresVestiaireMessages/> : null}{rendreVinted('messages', true)}</>
           : site==='toutes'
           ? (baseKO ? <div style={{padding:16}} data-ventes-panne=""><PanneDiteEnHaut/></div>
-            : <><VentesToutes sites={sitesPresents} seulSite={impose ? SEUL_SITE[impose] : null} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={t==='ventes' && (ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours' || ongletColis==='litiges') ? ongletColis : ''}
+            : <><VentesToutes sites={sitesPresents} seulSite={impose ? SEUL_SITE[impose] : null} ventesEmail={impose ? null : ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={t==='ventes' && (ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours') ? ongletColis : ''}
                 onOuvrir={(l)=>{ if(l.site==='ebay'){ DEMANDE_EBAY_CIBLE.compte=l.compteRef||null; DEMANDE_EBAY_CIBLE.id=l.id; DEMANDE_EBAY_CIBLE.at=Date.now(); setTab('ebay_ventes'); return; } setPlatSub(l.site); }}/>
           {/* (9 nov.) Solo : les ventes des comptes d'achat, en aperçu sous la liste (jamais supprimées). */}
           {t==='ventes' && <div style={{padding:'0 16px'}}><VentesHorsPlan ventes={Array.isArray(ventesCoque) ? ventesCoque.filter(o => o && classifyOrderStatus(o.status) !== 'cancelled') : null}
@@ -38451,10 +38483,10 @@ function AppCoeur() {
                (26 déc., Julien : « commandes, le même tableau que Vinted ») À l'ordinateur, eBay · Commandes est LE tableau commun, réduit à eBay ;
                l'écran propre à eBay (coûts, étiquette, suivi, synchronisation par compte) s'ouvre sur UNE commande (« Suivi, étiquette et coûts »
                de sa fiche) ou en entier par la ligne sous le tableau. Rien n'est retiré. */
-            <>{/* (31 déc.) jeton eBay expiré : dit ici aussi, avec son geste (il n'était que sur l'ancien écran) */}<EbayLectureSeule compte={ebayVueEff && ebayVueEff !== '*' ? ebayVueEff : 'principal'} onReconnecter={allerComptesEbay}/><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdEspace} onPro={()=>voirAbonnement(setTab)} caseListe={ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours' || ongletColis==='litiges' ? ongletColis : ''}
+            <>{/* (31 déc.) jeton eBay expiré : dit ici aussi, avec son geste (il n'était que sur l'ancien écran) */}<EbayLectureSeule compte={ebayVueEff && ebayVueEff !== '*' ? ebayVueEff : 'principal'} onReconnecter={allerComptesEbay}/><VentesToutes sites={SEUL_SITE.ebay} ventesEmail={ventesEmailEbayCoque} ventesVinted={null} ventesKO={false} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={null} lbcLu={lbcCoqueLu} ebayTous={ebayCmdEspace} onPro={()=>voirAbonnement(setTab)} caseListe={ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours' ? ongletColis : ''}
               onOuvrir={()=>{}} onGererEbay={(l)=>{ setEbayVue(l.compteRef||'principal'); setEbayCible({ compte: l.compteRef||'principal', section: 'ventes', id: String(l.id), itemId: null }); }}/>
-              {ebayCmdEspace && Array.isArray(ebayCmdEspace.items) && !ebayCmdEspace.items.length && !(ebayCmdEspace.illisibles||[]).length && ['terminees','litiges','retours','annulees','toutes'].includes(ongletColis) /* À expédier et En route ont déjà leur vide et son geste */ ? <div className="vrm-ebc-sansvente"><SansVenteEbay/></div> : null}
-              {ongletColis==='retours'||ongletColis==='litiges' ? <CommandesEbayDetail apresVente>{()=>rendreEbay('agent')}</CommandesEbayDetail> : null}
+              {ebayCmdEspace && Array.isArray(ebayCmdEspace.items) && !ebayCmdEspace.items.length && !(ebayCmdEspace.illisibles||[]).length && ['terminees','retours','annulees','toutes'].includes(ongletColis) /* À expédier et En route ont déjà leur vide et son geste */ ? <div className="vrm-ebc-sansvente"><SansVenteEbay/></div> : null}
+              {ongletColis==='retours' ? <CommandesEbayDetail apresVente>{()=>rendreEbay('agent')}</CommandesEbayDetail> : null}
               <CommandesEbayDetail>{()=>rendreEbay(sec)}</CommandesEbayDetail></>)
           : site==='ebay' ? <>{rendreEbay(sec)}{/* (26 déc.) Les nombres des onglets (Terminées, Annulées, Retours, Toutes) sont publiés par la liste
               commune : dans l'espace eBay elle est montée hors écran, réduite à eBay — avant, les onglets gardaient les nombres de Vinted. */}
@@ -39249,8 +39281,8 @@ function AppCoeur() {
       {AUTH.user && <GaleriePopsCoque/>}
       {/* (9 déc.) Une vente Vestiaire captée depuis la dernière visite : la feuille « Nouvelle vente » (une fois par vente). */}
       {/* (21 déc.) La fête du robot à chaque vente prouvée (Vinted : les preuves de la coque, `prixPreuves` ; Vestiaire : sa règle). */}
-      {AUTH.user && <ApresPremierEcran><FeteVenteCoque preuves={prixPreuves} ventes={ventesCoque}/></ApresPremierEcran>}
-      {AUTH.user && <ApresPremierEcran><VenteArriveeCoque/></ApresPremierEcran>}
+      {AUTH.user && <FeteVenteCoque preuves={prixPreuves} ventes={ventesCoque}/>}
+      {AUTH.user && <VenteArriveeCoque/>}
       {/* (11 nov., lot centre-aide) L'aide ouverte depuis la loupe. Rien ne s'ouvre seul. */}
       <CentreAide/>
       <UneQuestionHote/>
@@ -39439,8 +39471,9 @@ function AppCoeur() {
         {completerDemande ? <div hidden data-completer-hote=""><GardeEcran nom="completer" feuille onFermer={()=>setCompleterDemande(null)}><Comptabilite key="completer" only="completer" completer={completerDemande} onCompleterFermer={()=>setCompleterDemande(null)}
           accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/></GardeEcran></div> : null}
         {/* (26 déc., Julien : « ouvrir quoi que ce soit… tout doit être lu ») Argent ouvert sans calcul frais : VRM le fait SEUL. L'écran
+            (1er janv. 2027) Le vendeur eBay seul aussi : sans compte Vinted le calcul ne partait jamais, « Montant pas encore calculé » sans fin.
             propriétaire (Ventes) tourne caché (`only="calculs"` : ses lectures et ses publications, aucun dessin), puis se retire. */}
-        {calculMonte(tab, calculsCoque)&&accountsLoaded&&!baseKO&&vintedAccounts.length ? <CalculArgentSeul ecran={tab}>{(besoins) => <Comptabilite key="calculs" only="calculs" besoins={besoins} accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/>}</CalculArgentSeul> : null}
+        {calculMonte(tab, calculsCoque)&&accountsLoaded&&!baseKO&&(vintedAccounts.length||vintedHorsProfilCoque) ? <CalculArgentSeul ecran={tab}>{(besoins) => <Comptabilite key="calculs" only="calculs" besoins={besoins} accounts={vintedAccounts} liveStats={liveStatsVus} accountsReady={accountsLoaded} baseKO={baseKO} onNav={setTab} garageGrid={garageGrid}/>}</CalculArgentSeul> : null}
         <GardeEcran nom="lienvc" feuille><HoteLienVc comptes={vintedAccounts}/></GardeEcran>
         {visuels && <GardeEcran nom="visuels" feuille onFermer={()=>setVisuels(null)}>
           {/* (11 nov., lot visuels-reseaux) Carré 1080 et story 1080 × 1920, dessinés dans le navigateur ; rien n'est publié. */}
@@ -39972,22 +40005,22 @@ const mis=RF.fichierAbime(data.keys)?0:RF.poserFichier({ cles:Object.fromEntries
       {/* (19 déc., compte-ajoute) « COMPTE AJOUTÉ » (src/compteAjoute/) : une carte qui descend du haut, la photo de profil en grand,
           une fois par compte, rien au premier chargement ; elle part seule et ne bloque rien. Toutes les sources : vinted.fr (l'extension),
           Leboncoin, Vestiaire, eBay, Kops, les comptes ajoutés à la main. */}
-      <GardeEcran nom="compte-ajoute"><ApresPremierEcran><Suspense fallback={null}><CompteAjouteParesseux qui={(authState.user && authState.user.id) || ''} lirePhotos={lirePhotosComptesAjoutes}
-        pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id) && !(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></ApresPremierEcran></GardeEcran>
-      <GardeEcran nom="compte-relie"><ApresPremierEcran><Suspense fallback={null}><AccueilComptesReliesSage comptesVinted={vintedAccounts}
+      <GardeEcran nom="compte-ajoute"><Suspense fallback={null}><CompteAjouteParesseux qui={(authState.user && authState.user.id) || ''} lirePhotos={lirePhotosComptesAjoutes}
+        pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id) && !(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
+      <GardeEcran nom="compte-relie"><Suspense fallback={null}><AccueilComptesReliesSage comptesVinted={vintedAccounts}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
-        silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)} onNav={setTab}/></Suspense></ApresPremierEcran></GardeEcran>
+        silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)} onNav={setTab}/></Suspense></GardeEcran>
       {/* (11 déc., lot factures-pro-11dec) VENTE SUR UN COMPTE PRO : « Envoyer la facture à l'acheteur ? » UNE fois par vente (ou un
           pop-up groupé), jamais pendant Bienvenue ni la visite, ni en mode exemple, hors ligne ou base injoignable. */}
-      <GardeEcran nom="demande-factures"><ApresPremierEcran><Suspense fallback={null}><DemandeFacturesPorteParesseuse deps={DEPS_FACTURE}
+      <GardeEcran nom="demande-factures"><Suspense fallback={null}><DemandeFacturesPorteParesseuse deps={DEPS_FACTURE}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
-        silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></ApresPremierEcran></GardeEcran>
+        silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
       {/* (11 déc., lot decisions-expliquees) « VRM a décidé » : colis partis, annonces masquées / retirées ailleurs, N° changés —
           UNE feuille groupée, une fois, rien de plus de 48 h ; jamais pendant Bienvenue ni la visite, ni en mode exemple, hors ligne
           ou base injoignable. Source : le journal « Ce que VRM a fait » (Réglages → Journal). */}
-      <GardeEcran nom="decisions-vrm"><ApresPremierEcran><Suspense fallback={null}><DecisionsPorteParesseuse deps={DEPS_DECISIONS}
+      <GardeEcran nom="decisions-vrm"><Suspense fallback={null}><DecisionsPorteParesseuse deps={DEPS_DECISIONS}
         pret={!!accountsLoaded && nuagePret && !baseKO && !horsLigne && !exempleActif() && !!(authState.user && authState.user.id)}
-        silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></ApresPremierEcran></GardeEcran>
+        silence={!!(bienvenue || pnOuvert || visite || visiteRobot || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
       {/* Les chiffres que la COQUE publie pour les conseils (la même règle que leurs bandeaux). */}
       <RetoursExtension/>
       {/* (14 déc., reprise-apres-rechargement) L'action qui tournait avant un rechargement, son état RELU, dans l'île. */}

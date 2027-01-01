@@ -67,26 +67,38 @@ export const EVENEMENTS = Object.freeze({ FixedPriceTransaction: 'vente', Auctio
 // `NotificationEventTypeCodeType` de l'API Trading. ⚠️ NON MESURÉ : aucune de ces notifications n'a encore été reçue ;
 // une charge sans identité lisible (n° de retour, de litige, d'annonce, d'avis) est ignorée (200), la veille de
 // chaque heure reste le filet. Le PAIEMENT : eBay ne vend que payé, la vente le dit déjà ; le VERSEMENT n'a aucune
-// notification chez eBay (la relecture le lit).
+// notification chez eBay (la relecture le lit) ; le REMBOURSEMENT non plus.
+// ⚠️ (1er janv. 2027, v24) `OrderInquiryOpened`, `OrderInquiryEscalatedToCase` et `OrderInquiryClosed` ne sont plus DEMANDÉS :
+// eBay les a retirés de sa liste (notes de version Trading : « deprecated » ; absents de SetNotificationPreferences.html) et
+// un seul nom refusé faisait refuser le 2e appel ENTIER (messages, retours, litiges, avis). Les événements EBP les couvrent
+// (EBPMyResponseDue : « also sent … when the buyer has opened up … an Item Not Received inquiry »). Ils restent LUS s'ils
+// arrivent encore (`ANCIENS`). Ajoutés : l'annulation demandée par l'acheteur (ne pas poster), le rappel avant litige.
 export const EVENEMENTS_PLUS = Object.freeze({
   MyMessagesM2MMessage: 'message',                                     // message d'un acheteur (après achat compris)
   ReturnCreated: 'retour', ReturnShipped: 'retour', ReturnDelivered: 'retour', ReturnEscalated: 'retour',
   ReturnClosed: 'retour', ReturnWaitingForSellerInfo: 'retour', ReturnSellerInfoOverdue: 'retour', ReturnRefundOverdue: 'retour',
-  OrderInquiryOpened: 'litige', OrderInquiryEscalatedToCase: 'litige', OrderInquiryClosed: 'litige',
-  EBPMyResponseDue: 'litige', EBPEscalatedCase: 'litige', EBPClosedCase: 'litige',
+  OrderInquiryReminderForEscalation: 'litige',
+  EBPMyResponseDue: 'litige', EBPEscalatedCase: 'litige', EBPClosedCase: 'litige', EBPMyPaymentDue: 'litige',
+  BuyerCancelRequested: 'annulation',
   ItemUnsold: 'fin', ItemSuspended: 'fin',
   FeedbackReceived: 'avis',
 });
-export const PLUS_VERSION = 1;
+export const ANCIENS = Object.freeze({ OrderInquiryOpened: 'litige', OrderInquiryEscalatedToCase: 'litige', OrderInquiryClosed: 'litige' });
+// 2 : la liste corrigée du 1er janv. 2027 (posée une fois sur les comptes déjà allumés).
+export const PLUS_VERSION = 2;
+// Le groupe refusé par eBay : les événements demandés UN PAR UN (un nom retiré ne coupe plus les autres). Les premiers
+// tous refusés ⇒ ce n'est pas un nom, c'est eBay : on s'arrête, l'heure d'après réessaie.
+export const SEULS_REFUSES_MAX = 4;
 // L'étape d'un retour ou d'un litige, en un mot (pour le texte et la clé : chaque étape sonne une fois).
 export const ETAPES = Object.freeze({
   ReturnCreated: 'ouvert', ReturnShipped: 'renvoye', ReturnDelivered: 'arrive', ReturnEscalated: 'ebay', ReturnClosed: 'clos',
   ReturnWaitingForSellerInfo: 'attend', ReturnSellerInfoOverdue: 'retard', ReturnRefundOverdue: 'remboursement',
   OrderInquiryOpened: 'ouvert', OrderInquiryEscalatedToCase: 'ebay', OrderInquiryClosed: 'clos',
-  EBPMyResponseDue: 'attend', EBPEscalatedCase: 'ebay', EBPClosedCase: 'clos',
+  EBPMyResponseDue: 'attend', EBPEscalatedCase: 'ebay', EBPClosedCase: 'clos', EBPMyPaymentDue: 'payer',
+  OrderInquiryReminderForEscalation: 'rappel', BuyerCancelRequested: 'demandee',
   ItemUnsold: 'invendue', ItemSuspended: 'suspendue',
 });
-const sorteDe = (ev) => (Object.prototype.hasOwnProperty.call(EVENEMENTS, ev) ? EVENEMENTS[ev] : Object.prototype.hasOwnProperty.call(EVENEMENTS_PLUS, ev) ? EVENEMENTS_PLUS[ev] : null);
+const sorteDe = (ev) => (Object.prototype.hasOwnProperty.call(EVENEMENTS, ev) ? EVENEMENTS[ev] : Object.prototype.hasOwnProperty.call(EVENEMENTS_PLUS, ev) ? EVENEMENTS_PLUS[ev] : Object.prototype.hasOwnProperty.call(ANCIENS, ev) ? ANCIENS[ev] : null);
 const CLE_COMPTE = /^[0-9a-f]{16}$/;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -201,6 +213,13 @@ export function lireNotification(xml) {
     const id = sorte === 'retour' && etape === 'ouvert' && ID.test(base) ? base : `${n0}-${etape}`.slice(0, 64);
     if (!ID.test(id)) return { evenement, sorte, destinataire, objet: null };
     objet = { id, itemId, titre, etape };
+  } else if (sorte === 'annulation') {
+    // (1er janv. 2027) La demande d'annulation de l'acheteur : SA commande d'abord (la même clé que la veille de l'heure),
+    // sinon le n° de la demande. Forme non décrite par eBay pour cet événement : sans n° lisible, rien (la veille la lit).
+    const cmd = [balise(corps, 'LegacyOrderId'), balise(corps, 'legacyOrderId'), balise(corps, 'OrderId'), balise(corps, 'OrderID'), balise(corps, 'orderId')].find((x) => ID.test(x)) || '';
+    const dem = [balise(corps, 'CancelId'), balise(corps, 'CancelID'), balise(corps, 'cancelId')].find((x) => ID.test(x)) || '';
+    if (!cmd && !dem) return { evenement, sorte, destinataire, objet: null };
+    objet = { id: cmd || dem, itemId, titre, etape: 'demandee' };
   } else if (sorte === 'fin') {
     // (23 déc.) GetItemResponse : l'annonce elle-même. Sans n° d'annonce, rien.
     if (!itemId) return { evenement, sorte, destinataire, objet: null };
@@ -226,10 +245,10 @@ export function lireNotification(xml) {
   return { evenement, sorte, destinataire, objet };
 }
 // La clé d'un objet (dans `ebay_direct.vus`) — la même lettre que la veille (`o:`, `m:`) ; `v:` pour une vente.
-export const LETTRES = Object.freeze({ vente: 'v', offre: 'o', contreoffre: 'o', message: 'm', retour: 'r', litige: 'l', fin: 'f', avis: 'a' });
+export const LETTRES = Object.freeze({ vente: 'v', offre: 'o', contreoffre: 'o', message: 'm', retour: 'r', litige: 'l', fin: 'f', avis: 'a', annulation: 'c' });
 export const cleObjet = (sorte, id) => LETTRES[sorte] + ':' + id;
 // Les sortes que la veille de chaque heure lit aussi (même clé : l'heure d'après se tait).
-export const SORTES_VEILLE = new Set(['offre', 'contreoffre', 'message', 'retour']);
+export const SORTES_VEILLE = new Set(['offre', 'contreoffre', 'message', 'retour', 'annulation']);
 // (23 déc.) Un message d'acheteur peut venir deux fois (la question, puis le message de la messagerie) : si un message
 // de la MÊME annonce a été reçu il y a moins de 2 minutes, le second se range sans sonner.
 export const DOUBLE_MESSAGE_MS = 120 * 1000;
@@ -405,10 +424,11 @@ export function preferencesLues(xml) {
 }
 export const tousActifs = (p) => Object.keys(EVENEMENTS).every((e) => p[e] === 'Enable');
 // (23 déc.) Le SECOND appel : les événements en plus, pour CE compte seulement (jamais ApplicationDeliveryPreferences).
-export function xmlPreferencesPlus({ actif }) {
-  return '<UserDeliveryPreferenceArray>' + Object.keys(EVENEMENTS_PLUS).map((e) => `<NotificationEnable><EventType>${e}</EventType><EventEnable>${actif ? 'Enable' : 'Disable'}</EventEnable></NotificationEnable>`).join('') + '</UserDeliveryPreferenceArray>';
+export function xmlPreferencesPlus({ actif, seulement = null }) {
+  return '<UserDeliveryPreferenceArray>' + (seulement || Object.keys(EVENEMENTS_PLUS)).map((e) => `<NotificationEnable><EventType>${e}</EventType><EventEnable>${actif ? 'Enable' : 'Disable'}</EventEnable></NotificationEnable>`).join('') + '</UserDeliveryPreferenceArray>';
 }
-export const plusActifs = (p) => Object.keys(EVENEMENTS_PLUS).every((e) => p[e] === 'Enable');
+// `refus` : les noms qu'eBay n'accepte pas pour ce compte (notés par `poserPlus`) — ils ne rendent pas les autres « éteints ».
+export const plusActifs = (p, refus = []) => Object.keys(EVENEMENTS_PLUS).every((e) => p[e] === 'Enable' || refus.includes(e));
 // Faut-il poser les événements en plus ? (pur) — seulement sur un compte ALLUMÉ (par lui ou par VRM), jamais rallumer
 // un compte qu'il a éteint ; un essai raté se retente l'heure d'après.
 export function plusAPoser(d, ref) {
@@ -457,7 +477,18 @@ export function creerAbonnementDirect({ jeton, tradingCall, identiteEbay, lireDo
   async function poserPlus(owner, token, ref, actif) {
     let w = null;
     try { w = await tradingCall(token, 'SetNotificationPreferences', xmlPreferencesPlus({ actif })); } catch (_) { w = null; }
-    const ok = !!(w && w.ok);
+    let ok = !!(w && w.ok);
+    // (1er janv. 2027) eBay a RÉPONDU et refusé (pas une panne) : un par un, les refusés notés (`plusRefus`).
+    const refus = [];
+    if (!ok && w && w.ack) {
+      const noms = Object.keys(EVENEMENTS_PLUS); let pris = 0, panne = false;
+      for (const e of noms) {
+        let u = null; try { u = await tradingCall(token, 'SetNotificationPreferences', xmlPreferencesPlus({ actif, seulement: [e] })); } catch (_) { u = null; }
+        if (u && u.ok) pris++; else if (u && u.ack) refus.push(e); else { panne = true; break; }
+        if (!pris && refus.length >= SEULS_REFUSES_MAX) break;
+      }
+      ok = !panne && pris > 0;
+    }
     if (actif) {
       const now = maintenant();
       try {
@@ -467,7 +498,7 @@ export function creerAbonnementDirect({ jeton, tradingCall, identiteEbay, lireDo
           if (!ab || ab.actif !== true) return undefined;
           if (ok && Number(ab.plus) >= PLUS_VERSION) return undefined;
           const { rev: _r, ...r } = m;
-          return { ...r, abonnements: { ...m.abonnements, [ref]: { ...ab, plus: ok ? PLUS_VERSION : 0, plusAt: now } } };
+          return { ...r, abonnements: { ...m.abonnements, [ref]: { ...ab, plus: ok ? PLUS_VERSION : 0, plusRefus: ok ? refus : [], plusAt: now } } };
         });
       } catch (_) {}
     }
@@ -487,7 +518,7 @@ export function creerAbonnementDirect({ jeton, tradingCall, identiteEbay, lireDo
     const ab = d && d.abonnements && d.abonnements[ref] ? d.abonnements[ref] : null;
     const es = d && d.essais && d.essais[ref] && typeof d.essais[ref] === 'object' ? d.essais[ref] : null;
     return rep(200, { ok: true, pret: !!cles(), actif: prefs ? tousActifs(prefs) : null, partiel: prefs ? (!tousActifs(prefs) && !aucunActif(prefs)) : null,
-      plus: prefs ? plusActifs(prefs) : null,
+      plus: prefs ? plusActifs(prefs, Array.isArray(ab && ab.plusRefus) ? ab.plusRefus : []) : null,
       depuis: ab && ab.actif ? Number(ab.at) || null : null, recuLe: Number(d && d.recuLe) || null,
       // (18 déc.) qui a choisi : 'vendeur' (SON toucher) · 'auto' (allumé par VRM) · null (personne : VRM l'allume dans l'heure)
       choix: choixDe(ab), essai: es ? { at: Number(es.at) || null, raison: String(es.raison || '').slice(0, 30) } : null,

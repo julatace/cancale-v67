@@ -49,6 +49,10 @@ function base({ journal = false } = {}) {
 async function ouvrir(nav, W, sombre, opts = {}) {
   const o = await P.ouvrir(nav, { W, sombre, b: base(opts), url: '/manifest.webmanifest', api: B.apiVolume, dsf: 1,
     ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
+  // (29 déc.) Le risque des plateformes (api/_lib/risques.js) : les mêmes réponses que le vrai serveur, l'accord gardé pour la page.
+  o.accords = [];
+  await o.pg.route('**/api/compte?mode=risques*', (rt) => { const q = rt.request(); if (q.method() === 'POST') { const c = q.postDataJSON() || {}; if (c.accepte !== true) return rt.fulfill({ status: 400, json: { ok: false, message: 'Coche la case pour continuer.' } }); o.accords.push(c); }
+    return rt.fulfill({ status: 200, json: { ok: true, accepte: o.accords.length > 0, version: (o.accords[0] || {}).version || null, le: null } }); });
   await o.pg.goto(`http://localhost:${P.PORT}/?tab=automatisations`, { waitUntil: 'domcontentloaded' });
   await P.pret(o.pg);
   await o.pg.waitForSelector('[data-ecran-automatismes] [data-auto-groupe]', { timeout: 30000 }).catch(() => {});
@@ -69,7 +73,8 @@ const LIRE = () => {
   }
   return { groupes, types, rangs, journal: (document.querySelector('[data-auto-journal]') || { getAttribute: () => null }).getAttribute('data-auto-journal'),
     faits: [...document.querySelectorAll('[data-auto-fait]')].map((e) => e.getAttribute('data-auto-fait')),
-    feuille: (document.querySelector('[data-auto-feuille]') || { getAttribute: () => null }).getAttribute('data-auto-feuille'),
+    // (26 déc., refonte de l'ordinateur) À 1512 la fiche tient dans le volet de droite, toujours là : seule une FEUILLE par-dessus doit se fermer.
+    feuille: (document.querySelector('[data-auto-feuille]:not(.n-auto-volet)') || { getAttribute: () => null }).getAttribute('data-auto-feuille'),
     deb: document.documentElement.scrollWidth - document.documentElement.clientWidth };
 };
 const toucherSwitch = (pg, cle) => pg.evaluate((c) => { const s = document.querySelector(`[data-auto-cle="${c}"] [role="switch"]`); if (s) s.click(); }, cle).catch(() => {});
@@ -113,7 +118,14 @@ const toucherSwitch = (pg, cle) => pg.evaluate((c) => { const s = document.query
       dit(!v.feuille && v.rangs.offres && v.rangs.offres.etat === 'off', `[${nom}] A2 fermer la feuille ⇒ toujours éteint`, { feuille: v.feuille, offres: v.rangs.offres });
       await toucherSwitch(o.pg, 'offres'); await o.pg.waitForTimeout(700);
       await o.pg.evaluate(() => { const b = document.querySelector('[data-auto-allumer="offres"]'); if (b) b.click(); }).catch(() => {});
-      await o.pg.waitForTimeout(1200);
+      await o.pg.waitForSelector('[data-risques-feuille]', { timeout: 8000 }).catch(() => {}); await o.pg.waitForTimeout(500);
+      // A2 (29 déc., CGV article 9) Le premier « Allumer » passe par « J'ai compris » : case vide ⇒ rien ne part ; cochée ⇒ l'accord, puis allumé.
+      const oui = o.pg.locator('[data-risques-oui]').first();
+      const risque = await o.pg.evaluate(() => { const f = document.querySelector('[data-risques-feuille]'); const b = f && document.querySelector('[data-risques-oui]'); if (b) b.click(); return { feuille: !!f, coche: !!(f && f.querySelector('[data-case-risques] input').checked), ecrit: localStorage.getItem('vinted_offres_auto') }; }).catch(() => null);
+      await o.pg.waitForTimeout(400);
+      dit(risque && risque.feuille && !risque.coche && risque.ecrit !== 'true' && !o.accords.length, `[${nom}] A2 « Allumer » demande d’abord l’accord sur le risque : case vide ⇒ rien d’écrit, rien d’envoyé`, { risque, accords: o.accords.length });
+      await o.pg.locator('[data-case-risques] input').first().check({ timeout: 5000 }).catch(() => {}); await oui.click({ timeout: 5000 }).catch(() => {});
+      await o.pg.waitForTimeout(1500);
       v = await o.pg.evaluate(LIRE);
       const ecrit = await o.pg.evaluate(() => localStorage.getItem('vinted_offres_auto')).catch(() => null);
       dit(!v.feuille && v.rangs.offres && v.rangs.offres.etat === 'on' && ecrit === 'true', `[${nom}] A2 « Allumer » ⇒ allumé, écrit, la feuille fermée`, { feuille: v.feuille, offres: v.rangs.offres, ecrit });

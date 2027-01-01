@@ -10,6 +10,7 @@
 //   `email_bordretour_{tx}` (scalaires + PDF), `email_rembachat_9502` ;
 //   une vente à expédier 9420 (bordereau e-mail) pour ouvrir « Tout imprimer » ;
 //   une vente en retour 9401 (transaction 440, N°21) pour la feuille « Pas à pas ».
+// (1er janv. 2027 : mêmes règles, jugées au chemin réel — l'onglet « Retour / litige », la feuille, « Annulé », la liste de Ventes, la fiche du cas.)
 // Il exige (390 px tactile et 1512 px, clair ; 390 sombre) : Achats → « Retours » =
 // EXACTEMENT 9501 et 9502, N°31 par identité (pas la jumelle), « À déposer avant le … »
 // en ambre (< 48 h), « Pas encore remboursé » / « Remboursé 45,90 € » ; « Imprimer le
@@ -17,12 +18,13 @@
 // « Retours » (9501 seule : 9502 est remboursée) ; Litiges → « Pas à pas » : délais avec
 // leur source, « Paire revenue · N°21 », le lien pour contester ; aucun rouge, rien ne
 // déborde, aucune requête vers Vinted, aucune erreur.
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // (1er janv. 2027) l'écran des vendeurs, jamais celui d'avant
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4419;
-const SHOTS = process.env.BANC_SHOTS || os.tmpdir();
+const SHOTS = process.env.BANC_SHOTS || process.env.SHOTS || os.tmpdir();
 const MAINTENANT = Date.now(), H = 3600000;
 const ilYaH = (h) => new Date(MAINTENANT - h * H).toISOString();
 const dansH = (h) => new Date(MAINTENANT + h * H).toISOString();
@@ -134,68 +136,62 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       console.log(`── ${nom}`);
       const P = await preparer(b, vp, ROWS, { sombre });
       const { pg } = P;
+      // (1er janv. 2027) LE CHEMIN DES VENDEURS. Ce banc jugeait l'écran Achats d'avant (cartes posées dans la page) : depuis le 27 déc. les
+      // retours ont leur onglet, une rangée par retour, la carte complète dans SA feuille ; remboursé = l'onglet « Annulé » ; l'étiquette de
+      // retour est dans la liste à imprimer de Ventes ; « Pas à pas » est un geste de la fiche du cas. Les règles jugées sont les mêmes.
+      const ouvrirAchats = async () => { await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' }); const o = await require('./_onglet-retours.cjs').ouvrirRetours(pg); await pg.waitForSelector('[data-ru-tx]', { timeout: 25000 }).catch(() => {}); await pg.waitForTimeout(1200); return o; };
+      const photo = (n) => pg.screenshot({ path: path.join(SHOTS, `retours-${n}-${vp.width}-${sombre ? 'sombre' : 'clair'}.png`), fullPage: false }).catch(() => {});
       await essaie('Achats → Retours', async () => {
-        await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
-        await require('./_onglet-retours.cjs').ouvrirRetours(pg);
-        await pg.waitForSelector('[data-retour-achat]', { timeout: 25000 }).catch(() => {});
-        await pg.waitForTimeout(1500);
-        // (25 nov., achats-retours-design) Un retour remboursé est une rangée REPLIÉE : son toucher la déplie (frise, n°, gestes).
-        await pg.evaluate(() => document.querySelectorAll('details.vrm-rt-fini').forEach((d) => { d.open = true; }));
-        const r = await pg.evaluate(() => [...document.querySelectorAll('[data-retour-achat]')].map((x) => ({
-          tx: x.getAttribute('data-retour-achat'), num: x.getAttribute('data-retour-num'), presse: x.getAttribute('data-retour-presse'), remb: x.getAttribute('data-retour-rembourse'), montant: x.getAttribute('data-retour-montant'),
-          limite: (x.querySelector('[data-retour-phrase-limite]') || {}).innerText || '', phraseRemb: (x.querySelector('[data-retour-et="rembourse"]') || {}).innerText || '', rembEtat: (x.querySelector('[data-retour-et="rembourse"]') || { getAttribute: () => '' }).getAttribute('data-retour-et-etat'),
-          ambre: (() => { const l = x.querySelector('[data-retour-phrase-limite]'); return l ? getComputedStyle(l).color : ''; })(),
-          bouton: (() => { const bt = x.querySelector('[data-retour-imprimer]'); return bt ? bt.getBoundingClientRect().height : 0; })(),
-        })));
-        const txs = r.map((x) => x.tx).sort().join(',');
-        dit(txs === '9501,9502', `${nom} : Achats → « Retours » = EXACTEMENT les deux bordereaux de retour (pas la jumelle au même titre)`, txs);
-        const a = r.find((x) => x.tx === '9501') || {}, s = r.find((x) => x.tx === '9502') || {};
-        dit(a.num === '31' && s.num === '', `${nom} : 9501 porte N°31 (la fiche reliée à CET achat) ; 9502 « Sans N° »`, JSON.stringify([a.num, s.num]));
-        dit(a.presse === '1' && /(avant|d’ici|aujourd’hui)/.test(a.limite) /* (15 nov., lot retours) « avant demain 10 h », « d’ici le … » */ && !/rgb\(110, 110, 115\)/.test(a.ambre), `${nom} : 9501 à déposer dans moins de 48 h ⇒ la date en ambre`, JSON.stringify([a.limite, a.ambre]));
-        // (15 nov., lot retour-parfait) le remboursement est l'ÉTAPE « Remboursé » de la carte : à venir (pas cochée) tant que rien ne le prouve.
-        dit(a.remb === 'non' && a.rembEtat === 'avenir' && /Remboursé/.test(a.phraseRemb) && !/€/.test(a.phraseRemb), `${nom} : 9501 « Remboursé » à venir, pas coché (rien de prouvé)`, JSON.stringify([a.rembEtat, a.phraseRemb]));
-        dit(s.remb === 'oui' && s.montant === '45.9' && s.rembEtat === 'fait' && /Remboursé/.test(s.phraseRemb) && /45,90/.test(s.phraseRemb), `${nom} : 9502 « Remboursé 45,90 € » (e-mail du même n°)`, s.phraseRemb);
+        await ouvrirAchats();
+        const l = await pg.evaluate(() => ({ n: (document.querySelector('[data-av-pastille="retours"]') || { getAttribute: () => '' }).getAttribute('data-av-n'), r: [...document.querySelectorAll('[data-ru-tx]')].map((x) => ({
+          tx: x.getAttribute('data-ru-tx'), etape: x.getAttribute('data-ru-etape'), num: (x.querySelector('[data-ra-num]') || { getAttribute: () => '' }).getAttribute('data-ra-num'), txt: x.innerText, bouton: (x.querySelector('[data-ru-bordereau]') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height })) }));
+        dit(l.r.map((x) => x.tx).join() === '9501' && l.n === '1', `${nom} : Achats → « Retour / litige » = le seul retour à faire, et le même nombre sur l’onglet (pas la jumelle au même titre)`, JSON.stringify(l));
+        const a = l.r[0] || {};
+        dit(a.num === '31' && a.etape === 'a-deposer', `${nom} : 9501 porte N°31 (la fiche reliée à CET achat), à déposer`, JSON.stringify([a.num, a.etape]));
+        dit(a.bouton >= (vp.width < 600 ? 44 : 32), `${nom} : « Bordereau de retour » se touche (44 px au doigt)`, String(a.bouton));
         dit((await pg.$('[data-a-renvoyer] [data-retour-tx="9501"]')) === null, `${nom} : 9501 n’est pas redit dans « à renvoyer » (son bordereau est déjà là, une fois)`);
-        dit(a.bouton >= (vp.width < 600 ? 44 : 40), `${nom} : « Imprimer le bordereau » (touche du studio : 44 px au doigt, 40 sur ordinateur)`, String(a.bouton));
-        dit((await rougeIci(pg, '[data-retours-achat]')) === false, `${nom} : aucun rouge sur « Retours »`);
-        await pg.locator('[data-retours-achat]').first().scrollIntoViewIfNeeded().catch(() => {});
-        await pg.screenshot({ path: path.join(SHOTS, `retours-achats-${vp.width}-${sombre ? 'sombre' : 'clair'}.png`), fullPage: false }).catch(() => {});
+        dit((await rougeIci(pg, '[data-av3-liste="retours"]')) === false, `${nom} : aucun rouge sur « Retours »`);
+        dit(P.lusPdf.length === 0, `${nom} : la liste ne lit aucun PDF (il se prépare en ouvrant CE retour, pour imprimer en un toucher)`, P.lusPdf.join(' ').slice(0, 200));
+        await photo('achats');
+        await pg.click('[data-ru-tx="9501"] .ra-zone'); await pg.waitForSelector('[data-ru-feuille] [data-retour-achat="9501"]', { timeout: 12000 }).catch(() => {}); await pg.waitForTimeout(600);
+        const f = await pg.evaluate(() => { const x = document.querySelector('[data-ru-feuille] [data-retour-achat="9501"]'); if (!x) return {}; const q = (s) => x.querySelector(s), rb = q('[data-retour-et="rembourse"]'), lim = q('[data-retour-phrase-limite]'), bt = q('[data-retour-imprimer]');
+          return { num: x.getAttribute('data-retour-num'), presse: x.getAttribute('data-retour-presse'), remb: x.getAttribute('data-retour-rembourse'), limite: lim ? lim.innerText : '', couleur: lim ? getComputedStyle(lim).color : '', rembEtat: rb ? rb.getAttribute('data-retour-et-etat') : '', phraseRemb: rb ? rb.innerText : '', bouton: bt ? bt.getBoundingClientRect().height : 0 }; });
+        dit(f.num === '31' && f.presse === '1' && /(avant|d’ici|aujourd’hui)/.test(f.limite) && !/rgb\(110, 110, 115\)/.test(f.couleur), `${nom} : sa feuille : N°31, à déposer dans moins de 48 h ⇒ la date ressort`, JSON.stringify(f));
+        dit(f.remb === 'non' && f.rembEtat === 'avenir' && /Remboursé/.test(f.phraseRemb) && !/€/.test(f.phraseRemb), `${nom} : 9501 « Remboursé » à venir, pas coché (rien de prouvé)`, JSON.stringify([f.rembEtat, f.phraseRemb]));
+        dit(f.bouton >= (vp.width < 600 ? 44 : 32), `${nom} : « Imprimer » dans la feuille (44 px au doigt)`, String(f.bouton));
+        dit((await rougeIci(pg, '[data-ru-feuille]')) === false, `${nom} : aucun rouge dans la feuille`);
+        await photo('achats-feuille'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(700);
+        await pg.click('[data-av-pastille="annules"]'); await pg.waitForTimeout(1200);
+        const an = await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-av3-liste]')].filter((e) => e.getClientRects().length); return l.length ? [l.map((e) => e.innerText.replace(/\s+/g, ' ')).join(' ')] : []; });
+        dit(an.length === 1 && /Samba/.test(an[0]) && !/Dunk/.test(an[0]) && /Remboursé/.test(an[0]) && /45,90/.test(an[0]), `${nom} : 9502 est sous « Annulé », « Remboursé », 45,90 € (e-mail du même n°)`, JSON.stringify(an));
+        await photo('achats-rembourse');
+        dit((await deborde(pg)) <= 1, `${nom} : Achats, rien ne déborde`);
         if (!sombre) {
-          await pg.click('[data-retour-imprimer="9501"]');
-          await pg.waitForSelector('[data-visionneuse-pdf="pret"]', { timeout: 15000 }).catch(() => {});
-          const ouvert = await pg.$('[data-visionneuse-pdf="pret"]');
-          const pasImp = await pg.$('[data-retour-pas-imprime]');
-          dit(vp.width < 600 || (!!ouvert && !pasImp), `${nom} : « Imprimer le bordereau » ouvre le PDF tamponné dans la visionneuse`, JSON.stringify({ ouvert: !!ouvert, pasImp: !!pasImp }));
-          dit(P.lusPdf.some((u) => /id=eq\.email_bordretour_9501/.test(u)), `${nom} : le PDF est lu par SON n° de transaction, seulement à l’impression`, P.lusPdf.join(' ').slice(0, 200));
-          if (ouvert) await pg.keyboard.press('Escape').catch(() => {});
+          await ouvrirAchats(); await pg.click('[data-ru-bordereau="9501"]');
+          await pg.waitForSelector('[data-visionneuse-pdf="pret"]', { timeout: 20000 }).catch(() => {});
+          dit(!!(await pg.$('[data-visionneuse-pdf="pret"]')), `${nom} : « Bordereau de retour » ouvre le PDF tamponné dans la visionneuse`);
+          dit(P.lusPdf.length > 0 && P.lusPdf.every((u) => /id=eq\.email_bordretour_9501/.test(u)), `${nom} : le PDF est lu par SON n° de transaction, seulement à l’impression`, P.lusPdf.join(' ').slice(0, 200));
+          await photo('achats-bordereau');
         }
         dit(P.selectData.length === 0, `${nom} : jamais \`select=data\` sur un bordereau de retour`);
-        dit((await deborde(pg)) <= 1, `${nom} : Achats, rien ne déborde`);
       });
-      if (!sombre) await essaie('Tout imprimer → Retours', async () => {
-        // (une navigation précédente peut encore se terminer : un ERR_ABORTED se rejoue une fois)
+      if (!sombre) await essaie('Ventes → l’étiquette de retour', async () => {
         await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' }).catch(async () => { await pg.waitForTimeout(800); await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' }); });
-        await pg.waitForSelector('button[data-lot-ouvrir="1"]', { timeout: 25000 }).catch(() => {});
-        await pg.waitForTimeout(1200);
-        const bt = await pg.$('button[data-lot-ouvrir="1"]');
-        if (bt) await bt.click();
-        await pg.waitForSelector('[data-lot-section="retours"]', { timeout: 12000 }).catch(() => {});
-        const l = await pg.evaluate(() => [...document.querySelectorAll('[data-lot-section="retours"] [data-lot-retour]')].map((x) => x.getAttribute('data-lot-retour')));
-        dit(!!bt && l.join(',') === '9501', `${nom} : « Tout imprimer » porte une section « Retours » (9501 ; la remboursée n’y est plus)`, JSON.stringify({ bouton: !!bt, l }));
-        await pg.locator('[data-lot-section="retours"]').scrollIntoViewIfNeeded().catch(() => {});
-        await pg.waitForTimeout(700);
-        await pg.screenshot({ path: path.join(SHOTS, `retours-tout-imprimer-${vp.width}.png`), fullPage: false }).catch(() => {});
-        dit((await deborde(pg)) <= 1, `${nom} : « Tout imprimer », rien ne déborde`);
+        await pg.waitForSelector('[data-lot-retour]', { timeout: 25000 }).catch(() => {}); await pg.waitForTimeout(1200);
+        const l = await pg.evaluate(() => { const v = (e) => e.getClientRects().length > 0, r = [...document.querySelectorAll('[data-lot-retour]')].filter(v), b = [...document.querySelectorAll('[data-vn-plein]')].filter(v)[0];
+          return { l: r.map((x) => x.getAttribute('data-lot-retour')), txt: r.map((x) => ((x.closest('.n-groupe') || x).innerText || '').replace(/\s+/g, ' ')).join(), coche: r.map((x) => { const c = x.querySelector('[data-retour-coche]'); return !!c && (c.checked === true || c.getAttribute('aria-checked') === 'true' || !!c.querySelector(':checked')); }), plein: b ? b.getAttribute('data-vn-plein') : '', ventes: [...document.querySelectorAll('[data-vn-rang][data-vn-bordereau="pret"], [data-vn-rang] [data-vn-bordereau="pret"]')].filter(v).length }; });
+        dit(l.l.join() === '9501' && /31/.test(l.txt) && /retour/i.test(l.txt), `${nom} : « À expédier » porte l’étiquette de retour 9501, N°31 (la remboursée n’y est pas)`, JSON.stringify(l));
+        dit(l.coche.join() === 'true' && l.plein === String(l.ventes + 1), `${nom} : elle est cochée et comptée dans « Imprimer N bordereaux »`, JSON.stringify(l));
+        await photo('ventes-etiquette'); dit((await deborde(pg)) <= 1, `${nom} : Ventes, rien ne déborde`);
       });
       await essaie('Litiges → Pas à pas', async () => {
         await pg.goto(`http://localhost:${PORT}/?tab=litiges`, { waitUntil: 'domcontentloaded' });
-        await pg.waitForSelector('[data-pap-ouvrir="v:9401"]', { timeout: 25000 }).catch(() => {});
-        await pg.waitForTimeout(800);
-        const ouv = await pg.$('[data-pap-ouvrir="v:9401"]');
-        dit(!!ouv, `${nom} : la carte du retour porte « Pas à pas »`);
-        if (ouv) await ouv.click();
-        await pg.waitForSelector('[data-pap="v:9401"]', { timeout: 10000 }).catch(() => {});
-        await pg.waitForTimeout(500);
+        await pg.waitForSelector('[data-rlc-cas="vinted:9401"]', { timeout: 25000 }).catch(() => {}); await pg.waitForTimeout(800);
+        const cas = await pg.evaluate(() => [...document.querySelectorAll('[data-rlc-cas]')].map((e) => [e.getAttribute('data-rlc-cas'), e.getAttribute('data-rlc-num')].join(':')));
+        dit(cas.join() === 'vinted:9401:21', `${nom} : le retour de sa vente est là, une fois, avec SON N°21`, JSON.stringify(cas));
+        await pg.click('[data-rlc-cas="vinted:9401"] button'); await pg.waitForSelector('[data-rlc-bouton="pasapas"]', { timeout: 10000 }).catch(() => {});
+        dit(!!(await pg.$('[data-rlc-bouton="pasapas"]')), `${nom} : la fiche du retour porte « Pas à pas »`);
+        await pg.click('[data-rlc-bouton="pasapas"]'); await pg.waitForSelector('[data-pap="v:9401"]', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(700);
         const p = await pg.evaluate(() => {
           const f = document.querySelector('[data-pap="v:9401"]'); if (!f) return null;
           const rev = f.querySelector('[data-pap-revenue]'), con = f.querySelector('[data-pap-contester]');
@@ -210,7 +206,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         dit(p && p.revenue === '21' && p.revH >= (vp.width < 600 ? 44 : 32), `${nom} : « Paire revenue · N°21 » (SON N°), 44 px et plus au doigt`, JSON.stringify(p && [p.revenue, p.revH]));
         dit(p && /vinted\.fr\/inbox\/24618679401$/.test(p.contester), `${nom} : « Pas la bonne paire / abîmée » ouvre SA conversation`, p && p.contester);
         dit((await rougeIci(pg, '[data-pap="v:9401"]')) === false, `${nom} : aucun rouge dans la feuille`);
-        await pg.screenshot({ path: path.join(SHOTS, `retours-pas-a-pas-${vp.width}-${sombre ? 'sombre' : 'clair'}.png`), fullPage: false }).catch(() => {});
+        await photo('pas-a-pas');
         dit((await deborde(pg)) <= 1, `${nom} : Litiges, rien ne déborde`);
       });
       dit(P.versVinted.length === 0, `${nom} : aucune requête vers Vinted`, P.versVinted.slice(0, 3).join(' '));

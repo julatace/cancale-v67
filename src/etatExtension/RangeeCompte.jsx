@@ -2,6 +2,7 @@
 // Julien (31 déc.) : une carte énorme par compte, six lignes grises, six cadenas répétés. La même rangée partout où l'app liste des
 // comptes de l'extension (la feuille « L'extension », la page Extension) : la photo et SA diode, le nom, UNE ligne (quand relu), UNE
 // valeur ; un toucher déplie le détail SOUS elle (rien de perdu), un seul ouvert à la fois. Aucune règle ici.
+import { nomSecable } from '../nomSecable.jsx';   // (1er janv.) un pseudo long se lit en entier, replié à ses « _ »
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee } from '../natif/index.js';
@@ -20,7 +21,7 @@ export function RangeeCompte({ compte, etat, sous, valeur, ouvert, onBascule, ma
   const id = React.useId();
   return (
     <>
-      <Rangee vignette={<Tete taille={44} compte={compte} etat={etat} marque={marque}/>} titre={<span className="vrm-sensible">{compte.login}</span>} sousTitre={sous} valeur={valeur} fin="chevron" className="n-rc" onClick={onBascule}
+      <Rangee vignette={<Tete taille={44} compte={compte} etat={etat} marque={marque}/>} titre={<span className="vrm-sensible">{nomSecable(compte.login)}</span>} lignes={2} sousTitre={sous} valeur={valeur} fin="chevron" className="n-rc" onClick={onBascule}
         attrs={{ ...(attrs || {}), 'aria-expanded': ouvert ? 'true' : 'false', 'aria-controls': ouvert ? id : undefined }}/>
       {ouvert ? <div className="n-rc-detail" id={id} data-rc-detail={compte.site + ':' + compte.uid}>{children}</div> : null}
     </>

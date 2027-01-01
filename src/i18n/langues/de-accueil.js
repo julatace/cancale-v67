@@ -23,6 +23,7 @@ export default {
   "maj.horsLigne.court": "Verbinde dich neu und versuch es erneut.",   // (17 déc.) une phrase visible (§7) ; le détail sous « Pourquoi ? »
   "maj.pourquoi": "Warum?",
   "maj.bouton": "Aktualisieren",
+  "maj.ile": "Neue VRM-Version",
   "maj.ecran.titre": "Dieser Bildschirm wurde nicht geladen",
   "maj.ecran.texteMeme": "Dein VRM ist aktuell. Lade neu, um ihn zu öffnen; deine Daten bleiben, wie sie sind.",
   "maj.ecran.texte": "Lade neu, um ihn zu öffnen; deine Daten bleiben, wie sie sind.",

@@ -96,14 +96,19 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
       await periode('j7'); await pg.waitForTimeout(1500); await photo('terminees-7j');
       const t7 = await term(); const s7 = t7.rangs.reduce((a, r) => a + (cents(r.prix) || 0), 0);
       J.dit(vue, 'T2 sur 7 jours : la liste suit, et Vendu = la somme de ses prix', t7.n > 0 && t7.n < t0.n && t7.rangs.length === t7.n && t7.vendu === s7, JSON.stringify({ n: t7.n, rangs: t7.rangs.length, vendu: t7.vendu, somme: s7 }));
+      // (1er janv. 2027) « Ce mois » vide (le 1er du mois) : la période voisine est proposée avec son nombre, et un toucher la montre.
+      await periode('mois'); await pg.waitForTimeout(1200); const vide = pg.locator('[data-vco-voisine]').filter({ visible: true }).first();
+      if (await vide.count()) { await photo('terminees-mois-vide'); const nV = Number(await vide.getAttribute('data-vco-voisine-n')); await vide.locator('button').first().click(); await pg.waitForTimeout(1200); const tv = await term(); J.dit(vue, 'T7 période vide : la voisine proposée montre SON nombre de ventes', nV > 0 && tv.n === nV, JSON.stringify({ nV, n: tv.n })); }
+      else J.dit(vue, 'T7 le mois a des ventes : la bande et la liste les montrent', (await term()).n > 0);
       await periode('tout'); await pg.waitForTimeout(800);
       // La vente payée n'est plus sous En route : sa piste (transporteur, dates, argent reçu) s'ouvre dans SA fiche.
       await pg.locator('[data-ventes-liste="terminees"] [data-toutes-vente]').filter({ visible: true }).nth(5).click({ position: { x: 200, y: 20 } }); await pg.waitForTimeout(2500);
       const piste = await pg.evaluate(() => [...document.querySelectorAll('[data-vn-parcours]')].filter((e) => e.getClientRects().length).map((e) => ({ tr: (e.querySelector('[data-envoi-transporteur]') || { getAttribute: () => '' }).getAttribute('data-envoi-transporteur'), argent: (e.querySelector('[data-envoi-etape="argent"]') || { getAttribute: () => '' }).getAttribute('data-envoi-etat') })));
       await photo('fiche-terminee'); J.dit(vue, 'T6 la fiche d’une vente payée montre sa piste, une fois, jusqu’à l’argent reçu', piste.length === 1 && piste[0].argent === 'fait' && !!piste[0].tr, JSON.stringify(piste));
-      await pg.evaluate(() => { const b = [...document.querySelectorAll('[role="dialog"] button, .vrm-feuille button, button')].find((x) => x.getClientRects().length && /^(fermer|retour)/i.test(x.getAttribute('aria-label') || '')); if (b) b.click(); }); await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(1200);
+      // Le bouton de la fiche, celui qu'un doigt atteint : jamais le « ‹ » de la page cachée derrière (il quittait Ventes, et la suite attendait).
+      await pg.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => { const r = x.getBoundingClientRect(); return r.width && /^(fermer|retour)/i.test(x.getAttribute('aria-label') || '') && !x.matches('[data-vq-case]') && x.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }); if (b) b.click(); }); await pg.waitForTimeout(1500);
       // ── LITIGES ──
-      await choisir('litiges'); await photo('litiges');
+      await choisir('retours'); await photo('litiges');
       const lit = () => pg.evaluate(() => [...document.querySelectorAll('[data-lsi-ligne]')].filter((e) => e.getClientRects().length).map((e) => (e.querySelector('[data-lsi-compte]') || { getAttribute: () => '' }).getAttribute('data-lsi-compte')));
       const l0 = await lit();
       J.dit(vue, 'L1 chaque litige porte son compte (deux comptes)', l0.length === 2 && l0.every(Boolean) && new Set(l0).size === 2, JSON.stringify(l0));
@@ -111,7 +116,7 @@ const cents = (t) => { const s = String(t || '').replace(/[^\d,.-]/g, '').replac
       await pg.waitForTimeout(1200); await photo('comptes');
       const fait = await pg.evaluate((nom) => { const b = [...document.querySelectorAll('[data-fsc-compte]')].find((x) => x.getClientRects().length && x.textContent.includes(nom)); if (!b) return false; const c = b.matches('button') ? b : b.querySelector('button') || b; c.click(); return true; }, l0[0]);
       await pg.waitForTimeout(1200); await pg.keyboard.press('Escape'); await pg.waitForTimeout(1200); await photo('litiges-un-compte');
-      const l1 = await lit(); J.dit(vue, 'L2 un compte choisi : seulement ses litiges, et l’onglet le dit', fait && l1.length === 1 && l1[0] === l0[0] && await nCase('litiges') === 1, JSON.stringify({ fait, l1, n: await nCase('litiges') }));
+      const l1 = await lit(); J.dit(vue, 'L2 un compte choisi : seulement ses litiges, et l’onglet le dit', fait && l1.length === 1 && l1[0] === l0[0] && await nCase('retours') === 1, JSON.stringify({ fait, l1, n: await nCase('retours') }));
       const z = await pg.evaluate(() => ({ deb: document.documentElement.scrollWidth - innerWidth, cle: (document.body.innerText.match(/\bvco\.\w+/) || [''])[0] }));
       J.dit(vue, 'Z rien ne déborde, aucune clé brute, aucune erreur', z.deb <= 1 && !z.cle && !Jp.erreurs.some((e) => /pageerror|unhandled/.test(e)), JSON.stringify({ ...z, e: Jp.erreurs.slice(0, 2) }));
     } catch (e) { J.dit(vue, 'le banc a levé', false, String((e && e.message) || e)); }

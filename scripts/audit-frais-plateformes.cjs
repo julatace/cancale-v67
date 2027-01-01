@@ -42,7 +42,8 @@ function extraire(src, nom) {
 }
 const charger = async (texte, nom) => {
   const tmp = path.join(os.tmpdir(), `${nom}-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
-  fs.writeFileSync(tmp, texte);
+  // (1er janv.) le module importe `recuEbayEn` : son chemin relatif est rendu absolu dans la copie temporaire.
+  fs.writeFileSync(tmp, texte.replace(/from '\.\/ebay\/argentDevise\.js'/, `from '${require('url').pathToFileURL(path.join(R, 'src/ebay/argentDevise.js')).href}'`));
   try { return await import('file://' + tmp); } finally { try { fs.unlinkSync(tmp); } catch (_) {} }
 };
 

@@ -178,7 +178,7 @@ export function creerMarketingEbay({ refusBudget = null, lireDonnee, modifierDon
     const fin = maintenant(), debut = fin - 90 * 86400000;
     const plage = `[${new Date(debut).toISOString()}..${new Date(fin).toISOString()}]`;
     const tous = [];
-    let url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionDate:' + plage)}&limit=200`;
+    let url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionDate:' + plage)}&limit=1000`;
     for (let page = 0; page < 5 && url; page++) {
       const r = await json(url, a.token);
       if (!r.ok) return lectureRatee(r);

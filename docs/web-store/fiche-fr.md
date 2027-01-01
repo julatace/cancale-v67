@@ -31,27 +31,37 @@ CE QUE TU VOIS
 
 CE QUE TU FAIS, EN UN CLIC
 • Imprimer les bordereaux de tes ventes, avec le numéro de rangement de l'article.
-• Republier une ou plusieurs annonces, dans l'ordre que tu choisis.
-• Modifier une annonce, changer un prix, masquer un article.
-• Répondre à un message, accepter, refuser ou faire une offre.
+• Republier une ou plusieurs annonces, dans l'ordre que tu choisis : VRM en fait une copie, supprime l'ancienne, puis met la copie en ligne.
+• Créer, modifier, masquer ou supprimer une annonce, changer un prix.
+• Répondre à un message, accepter, refuser ou faire une offre, laisser une évaluation.
+• Écrire à une série d'acheteurs qui ont mis un article en favori, avec une offre si tu veux, après avoir relu le texte et la liste.
 • Pour eBay, si tu l'autorises : préparer une annonce et récupérer l'étiquette d'une vente.
 
 CE QUI PEUT TOURNER SEUL, SI TU L'ALLUMES
-Ces automatismes sont éteints au départ. Tu peux faire accepter les offres au-dessus de ton prix minimum, ou baisser un prix selon ta règle. Aucun message ne part sans que tu aies vu le texte et le destinataire.
+Ces automatismes sont éteints au départ. Une fois allumés, ils agissent sans te redemander :
+• accepter, refuser ou contre-proposer une offre selon tes prix ;
+• baisser un prix selon ta règle ;
+• republier à l'heure choisie ou quand une annonce vieillit, remettre en ligne un article que tu as en plusieurs exemplaires ;
+• préparer des brouillons, créer les bordereaux.
+Aucun message ne part sans que tu aies vu le texte et le destinataire.
 
 CE QUI EST TOUJOURS ACTIF
-Quand la vente d'un article est prouvée sur un autre site relié à VRM, son annonce est masquée sur Vinted, pour ne pas le vendre deux fois. Elle n'est pas supprimée.
+Quand la vente d'un article est prouvée sur un autre site relié à VRM, son annonce est masquée sur Vinted, pour ne pas le vendre deux fois. Elle n'est pas supprimée. Cette protection dépend de ton offre.
+
+COMMENT VRM AGIT SUR LE SITE
+VRM agit à ta place par des requêtes envoyées depuis la page du site ouverte dans ton navigateur, ou en remplissant son formulaire. Les automatismes laissent entre les gestes des pauses de durée variable, tirées au hasard, et respectent un plafond par heure. Si le site demande une vérification, ils s'arrêtent jusqu'à ce que tu l'aies faite.
 
 TU GARDES LA MAIN
 • VRM agit seulement pour le compte ouvert dans l'onglet.
-• 50 actions par heure au plus, sauf si tu changes ce réglage. Une demande de vérification du site arrête tout.
+• 50 actions par heure au plus, sauf si tu changes ce réglage (100 au maximum).
 • Pendant un travail sur la page, un écran le dit, avec un bouton « Tout arrêter ».
 
 TES DONNÉES
 Rien de ton compte de vente ne part vers VRM avant ton accord. L'extension ne lit ni le mot de passe de tes comptes de vente, ni ton historique de navigation. Ce qu'elle lit va dans ton compte VRM. Rien n'est vendu, rien ne sert à la publicité. Si tu utilises l'IA en ligne, l'annonce ou la conversation concernée est envoyée à Google pour préparer le texte. Le détail : https://vrm.center/legal/extension.html
 
 À SAVOIR AVANT D'INSTALLER
-• Il faut un compte VRM. Une offre gratuite existe, avec des limites ; les offres payantes et leurs prix sont sur https://vrm.center/tarifs
+• Il faut un compte VRM. Une offre gratuite existe, avec des limites.
+• Selon l'offre : les automatismes et le masquage automatique commencent à Starter ; le bénéfice, les numéros donnés par VRM, et Kops ou Souk commencent à Pro. Ce que comprend chaque offre, et si elle est déjà ouverte : https://vrm.center/tarifs
 • Les conditions de Vinted n'autorisent pas les outils externes sans son accord : le site peut limiter ou suspendre un compte.
 
 VRM est un outil indépendant. Il n'est ni affilié à Vinted ou eBay, ni approuvé par eux.
@@ -87,7 +97,7 @@ Relier les propres comptes de revente de l'utilisateur (Vinted ; eBay seulement 
 
 | autorisation | justification à coller |
 |---|---|
-| `cookies` | Lire les cookies de session de Vinted (access_token_web, refresh_token_web, anon_id) pour savoir quel compte Vinted est connecté et n'agir qu'au nom de celui-là ; ces jetons ne sont rangés dans l'espace VRM de l'utilisateur que s'il l'accepte (« Autoriser » dans l'extension ; sinon ils ne quittent pas le navigateur), pour exécuter les actions qu'il commande. Aucun autre cookie n'est lu. |
+| `cookies` | Lire les cookies de session de Vinted (access_token_web, refresh_token_web, anon_id) pour savoir quel compte Vinted est connecté et n'agir qu'au nom de celui-là ; ces jetons ne sont rangés dans l'espace VRM de l'utilisateur que s'il l'accepte (« Autoriser » dans l'extension ; sinon ils ne quittent pas le navigateur), pour exécuter les actions qu'il commande, et pour que le serveur de VRM lise les commandes et les messages de ce compte et renouvelle la session quand le navigateur ne les a pas encore lus ; effacés quand il retire son accord ou supprime son compte. Aucun autre cookie n'est lu. |
 | `storage` | Garder l'état de l'extension entre deux réveils du service worker : session VRM, compteurs du plafond d'actions par heure, commandes en attente, dates des tâches. |
 | `unlimitedStorage` | Ne jamais perdre cet état parce que le stockage local de 10 Mo serait plein : une écriture refusée ferait oublier une pause ou un plafond de sécurité. Rien n'est envoyé ailleurs pour autant. |
 | `alarms` | Relancer les tâches périodiques : relève des comptes (toutes les 10 à 20 minutes), photos en attente, renouvellement de la session VRM. |
@@ -155,7 +165,7 @@ Two demo accounts are needed: the VRM account below, and the Vinted seller accou
 2. Click the VRM logo on the page and sign in with the demo VRM account.
 3. The extension asks for consent before anything from the Vinted account is sent to VRM: click "Yes, store in VRM".
 4. The panel lists that account's listings, sales and messages.
-Actions are started by the user. Optional automations are off by default and capped (50 actions per hour, one request at a time, stop at the first bot check). In this version, no message is sent automatically. One protection is always on: an item proven sold on another connected site is hidden on Vinted (not deleted). The extension acts only for the account signed in to the tab.
+How the extension acts on Vinted: it sends requests from the Vinted page open in the user's tab, with the user's own session, or fills in Vinted's form. Actions the user starts: relist (a copy is made, the old listing is deleted, the copy is published), create, edit, hide or delete a listing, change a price, reply, accept, decline or make an offer, leave a review, create a shipping label, and message a series of buyers who favourited an item after checking the text and the list. Automations the seller can switch on (off by default) act without further confirmation: accept, decline or counter offers, lower prices, relist, put a multiple-stock item back online, prepare drafts, create labels. They use pauses of varying, random length between actions, one request at a time, and an hourly cap (50 actions per hour by default, the seller can set 10 to 100). They stop if Vinted asks for a verification, until the seller completes it. In this version, no message is sent automatically. One protection runs without a switch, depending on the plan: an item proven sold on another connected site is hidden on Vinted (not deleted). Paid plans are shown in VRM but subscriptions cannot be purchased at the moment: no payment is needed for this review. The extension acts only for the account signed in to the tab.
 <!-- /test -->
 
 ---

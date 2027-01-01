@@ -21,6 +21,8 @@ export default {
   "rart.base": "The VRM database didn’t answer: nothing saved",
   "rart.pourquoi": "Saved for THIS listing (its number), in your account. Automatic replies use them first, word for word; if the buyer also asks something else, the conversation stays yours. The extension panel shows them in this item’s conversation.",
   "lotg.titre": "Bundles to offer",
+  "lotg.n": { one: "{n} item", other: "{n} items" },
+  "lotg.suite": { one: "and {n} more item", other: "and {n} more items" },
   "lotg.sous": "{n} items · {prix} instead of {somme}",
   "lotg.envoyer": "Send",
   "lotg.confirmer": "Offer {pseudo} these {n} items for {prix}?",

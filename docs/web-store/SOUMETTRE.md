@@ -1,91 +1,72 @@
-# Déposer VRM sur le Chrome Web Store — pas à pas
+# Déposer VRM sur le Chrome Web Store
 
-> Compte 30 minutes, plus la vérification de ton identité par Google. Fais les étapes dans l'ordre.
-> Un texte dans un cadre gris se copie en entier. Un nom d'image en bleu télécharge l'image.
-> Extension **5.825.0**. Page fabriquée par `node scripts/soumettre-web-store.cjs` : ne la modifie pas à la main.
+Extension **5.826.0** · compte 45 minutes · suis les étapes dans l'ordre. Un cadre gris se copie en entier (bouton à droite du cadre).
 
-**Si Google t'affiche autre chose que ce qui est écrit ici, arrête-toi et envoie une capture à Claude.** Les noms des
-boutons peuvent changer un peu (le nom anglais est entre parenthèses).
+## Ce soir, et la suite
 
-> ## ⛔ Ne dépose jamais l'ancien paquet 5.823.3
-> Dépose **seulement le fichier que Claude te donne** pour ce dépôt. L'ancien n'a pas les protections demandées par Google.
+| quand | quoi |
+|---|---|
+| **Ce soir, toi** | ouvrir le compte Google (5 $), envoyer le paquet, remplir la fiche **en français seulement**, la confidentialité, puis **Envoyer pour examen** |
+| **Google** | vérifier ton identité de commerçant : délai non annoncé. S'il bloque l'envoi, enregistre le brouillon : rien n'est perdu |
+| **Google** | examiner l'extension : souvent quelques jours, parfois plusieurs semaines |
+| **Un autre jour, toi** | ajouter les 4 autres langues (étape 4, repliées) |
 
-**Aie sous la main :**
-
-- le **nouveau paquet** donné par Claude ;
-- une carte bancaire, pour les **5 $** de Google (une seule fois) ;
-- ton compte Google avec la **validation en deux étapes** activée : https://myaccount.google.com/security ;
-- **deux comptes de démonstration** pour l'examinateur : un compte VRM et un compte Vinted (étape 1) ;
-- ton adresse professionnelle et ton téléphone.
+**Un écran ne ressemble pas à ce guide, ou un message rouge s'affiche ? Arrête-toi et envoie une capture à Claude.** Enregistre le brouillon avant.
 
 ---
 
-## 1. Prépare tes affaires (5 min)
+## 1. Prépare (10 min)
 
-- [ ] Claude t'a confirmé que la version **5.825.0** est en ligne.
-- [ ] Enregistre le paquet `VRM-extension-webstore.zip` que Claude t'a donné. Ne l'ouvre pas. (Jamais `VRM-extension.zip` : Google le refuse.)
-- [ ] Ouvre **https://vrm.center/legal/extension.html** : ton nom et ton e-mail y sont, et rien n'est « à compléter ».
-- [ ] Télécharge les images :
-  - [icone-128.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/icone-128.png) (128 × 128) · [tuile-440x280.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/tuile-440x280.png) (440 × 280) · [bandeau-1400x560.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/bandeau-1400x560.png) (1400 × 560)
-  - Français : [fr/capture-1-accueil.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/fr/capture-1-accueil.png) (1280 × 800) · [fr/capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/fr/capture-2-ventes.png) (1280 × 800) · [fr/capture-3-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/fr/capture-3-annonces.png) (1280 × 800) · [fr/capture-4-republication.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/fr/capture-4-republication.png) (1280 × 800) · [fr/capture-5-acheteurs.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/fr/capture-5-acheteurs.png) (1280 × 800)
-  - Anglais : [en/capture-1-accueil.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en/capture-1-accueil.png) (1280 × 800) · [en/capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en/capture-2-ventes.png) (1280 × 800) · [en/capture-3-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en/capture-3-annonces.png) (1280 × 800) · [en/capture-4-republication.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en/capture-4-republication.png) (1280 × 800) · [en/capture-5-acheteurs.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en/capture-5-acheteurs.png) (1280 × 800)
-  - Espagnol : [es/capture-1-accueil.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es/capture-1-accueil.png) (1280 × 800) · [es/capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es/capture-2-ventes.png) (1280 × 800) · [es/capture-3-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es/capture-3-annonces.png) (1280 × 800) · [es/capture-4-republication.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es/capture-4-republication.png) (1280 × 800) · [es/capture-5-acheteurs.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es/capture-5-acheteurs.png) (1280 × 800)
-  - Italien : [it/capture-1-accueil.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-1-accueil.png) (1280 × 800) · [it/capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-2-ventes.png) (1280 × 800) · [it/capture-3-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-3-annonces.png) (1280 × 800) · [it/capture-4-republication.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-4-republication.png) (1280 × 800) · [it/capture-5-acheteurs.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-5-acheteurs.png) (1280 × 800)
-  - Allemand : [de/capture-1-accueil.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-1-accueil.png) (1280 × 800) · [de/capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-2-ventes.png) (1280 × 800) · [de/capture-3-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-3-annonces.png) (1280 × 800) · [de/capture-4-republication.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-4-republication.png) (1280 × 800) · [de/capture-5-acheteurs.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-5-acheteurs.png) (1280 × 800)
-  - Range chaque langue dans son dossier : les noms sont les mêmes d'une langue à l'autre.
+- [ ] Télécharge **le paquet** : https://vrm.center/VRM-extension-webstore.zip — ne l'ouvre pas.
+- [ ] Télécharge **les images** : https://github.com/julatace/cancale-v67/raw/main/docs/web-store/VRM-depot-images.zip — ouvre celui-là. Ce soir il te faut `0-pour-toutes-les-langues` et `1-francais`.
+- [ ] Active la **validation en deux étapes** de ton compte Google : https://myaccount.google.com/security (obligatoire pour publier).
+- [ ] Crée **un compte VRM de démonstration** sur https://vrm.center : une adresse à toi réservée à ça, un mot de passe neuf, e-mail confirmé, sans double vérification.
+- [ ] Prépare **un compte Vinted de démonstration**, avec deux ou trois annonces. Pas un compte de vente : tu donnes son mot de passe à Google.
+- [ ] Carte bancaire, adresse professionnelle, téléphone.
 
-**Les deux comptes de démonstration.** Sans eux, l'examinateur ne voit que l'écran de connexion et peut refuser.
+Les deux comptes servent à l'examinateur : sans eux, il ne voit que l'écran de connexion et peut refuser. Si Vinted lui demande un code, il arrive sur ton adresse : surveille-la.
+Ces mots de passe se tapent seulement chez Google, jamais dans une conversation ni dans un fichier du projet.
 
-1. **Un compte VRM** : crée-le sur https://vrm.center avec une adresse à toi réservée à ça et un mot de passe neuf. Confirme l'e-mail.
-   N'y relie aucun de tes vrais comptes. N'active pas la double vérification dessus.
-2. **Un compte Vinted** : pas un de tes comptes de vente, puisque tu donnes son mot de passe. Mets-y deux ou trois annonces, sinon
-   tout paraît vide. Vinted peut demander un code par e-mail ou SMS à l'examinateur : surveille cette adresse pendant l'examen.
+## 2. Le compte développeur
 
-Garde ces mots de passe pour toi : tu les taperas seulement chez Google, jamais dans une conversation ni dans un fichier du projet.
-
-## 2. Écran « Compte » (Account)
-
-Ouvre **https://chrome.google.com/webstore/devconsole** avec le compte Google que tu garderas. Accepte le contrat et paie les 5 $.
-Puis, menu de gauche, **Compte** :
+Ouvre **https://chrome.google.com/webstore/devconsole**, accepte le contrat, paie les 5 $. Puis, à gauche, **Compte** (Account) :
 
 | case | quoi mettre |
 |---|---|
 | Nom de l'éditeur (Publisher name) | `VRM` |
-| E-mail de contact | l'adresse de contact de VRM. Google envoie un lien : **clique-le** |
-| Adresse postale (Physical address) | ton adresse professionnelle. Obligatoire, parce que VRM vend des abonnements |
-| Commerçant (Trader) | **« Je suis un commerçant »** : tu vends un abonnement à des clients en Europe |
-| Nom légal, adresse, téléphone, e-mail | exactement ceux de ton entreprise et de la page de l'étape 1 |
+| E-mail de contact | l'adresse de contact de VRM ; **clique le lien** que Google y envoie |
+| Adresse postale (Physical address) | ton adresse professionnelle |
+| Commerçant (Trader) | **« Je suis un commerçant »** |
+| Nom légal, adresse, téléphone | ceux de ton entreprise, comme sur https://vrm.center/legal/extension.html |
 
-⚠️ Google **affiche ces coordonnées sur la fiche**. Il peut demander un justificatif et mettre quelques jours. Vérifie tout
-avant d'enregistrer : changer une ligne plus tard relance la vérification.
+⚠️ Ces coordonnées seront **visibles sur la fiche**. Relis-les : en changer relance la vérification.
 
 → **Enregistrer**.
 
-## 3. Écran « Nouvel élément » (New item)
+## 3. Envoyer le paquet
 
-1. **+ Nouvel élément** → choisis `VRM-extension-webstore.zip` → **Importer**.
-2. Vérifie : **VRM — outil du revendeur**, version **5.825.0**. Si c'est écrit 5.823.3, ce n'est pas le bon fichier : supprime l'élément. Un message rouge ? Arrête-toi et copie-le à Claude.
+**+ Nouvel élément** (New item) → choisis `VRM-extension-webstore.zip` → **Importer**.
 
-## 4. Écran « Fiche » (Store listing)
+Vérifie : **VRM — outil du revendeur**, version **5.826.0**. Une autre version, ou 5.823.3 ? Arrête-toi : ce n'est pas le bon fichier.
 
-Le nom et le résumé viennent du paquet. Choisis la langue **Français**.
+## 4. La fiche (Store listing)
+
+Le nom et le résumé viennent du paquet. Langue : **Français**.
 
 | case | quoi mettre |
 |---|---|
 | Description | le cadre juste dessous |
 | Catégorie | **Outils** (Tools) |
-| Langue | Français |
-| Icône | [icone-128.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/icone-128.png) (128 × 128) |
-| Captures d'écran, dans cet ordre | [fr/capture-1-accueil.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/fr/capture-1-accueil.png) (1280 × 800) · [fr/capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/fr/capture-2-ventes.png) (1280 × 800) · [fr/capture-3-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/fr/capture-3-annonces.png) (1280 × 800) · [fr/capture-4-republication.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/fr/capture-4-republication.png) (1280 × 800) · [fr/capture-5-acheteurs.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/fr/capture-5-acheteurs.png) (1280 × 800) |
-| Petite tuile (Small promo tile) | [tuile-440x280.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/tuile-440x280.png) (440 × 280) |
-| Grande tuile (Marquee) | [bandeau-1400x560.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/bandeau-1400x560.png) (1400 × 560) |
-| Vidéo | laisse vide |
-| URL officielle | laisse **Aucune** |
-| Page d'accueil | `https://vrm.center` |
-| Assistance | `https://vrm.center/aide` |
+| Icône | dossier `0-pour-toutes-les-langues` : `icone-128.png` |
+| Captures d'écran | dossier `1-francais`, les 5, dans l'ordre : `capture-1-accueil.png`, `capture-2-ventes.png`, `capture-3-annonces.png`, `capture-4-republication.png`, `capture-5-acheteurs.png` |
+| Petite tuile (Small promo tile) | dossier `0-pour-toutes-les-langues` : `tuile-440x280.png` |
+| Grande tuile (Marquee) | dossier `0-pour-toutes-les-langues` : `bandeau-1400x560.png` |
+| Vidéo, URL officielle | laisse vide |
+| Page d'accueil (Homepage) | `https://vrm.center` |
+| Assistance (Support) | `https://vrm.center/aide` |
 | Contenu pour adultes | **Non** |
 
-### Description — Français
+### Description
 
 ```text
 VRM aide les revendeurs de seconde main à tenir leur activité au même endroit. L'extension ajoute un panneau sur Vinted et range tes annonces, tes ventes et tes colis dans ton compte VRM. Tu n'as plus rien à recopier.
@@ -99,42 +80,51 @@ CE QUE TU VOIS
 
 CE QUE TU FAIS, EN UN CLIC
 • Imprimer les bordereaux de tes ventes, avec le numéro de rangement de l'article.
-• Republier une ou plusieurs annonces, dans l'ordre que tu choisis.
-• Modifier une annonce, changer un prix, masquer un article.
-• Répondre à un message, accepter, refuser ou faire une offre.
+• Republier une ou plusieurs annonces, dans l'ordre que tu choisis : VRM en fait une copie, supprime l'ancienne, puis met la copie en ligne.
+• Créer, modifier, masquer ou supprimer une annonce, changer un prix.
+• Répondre à un message, accepter, refuser ou faire une offre, laisser une évaluation.
+• Écrire à une série d'acheteurs qui ont mis un article en favori, avec une offre si tu veux, après avoir relu le texte et la liste.
 • Pour eBay, si tu l'autorises : préparer une annonce et récupérer l'étiquette d'une vente.
 
 CE QUI PEUT TOURNER SEUL, SI TU L'ALLUMES
-Ces automatismes sont éteints au départ. Tu peux faire accepter les offres au-dessus de ton prix minimum, ou baisser un prix selon ta règle. Aucun message ne part sans que tu aies vu le texte et le destinataire.
+Ces automatismes sont éteints au départ. Une fois allumés, ils agissent sans te redemander :
+• accepter, refuser ou contre-proposer une offre selon tes prix ;
+• baisser un prix selon ta règle ;
+• republier à l'heure choisie ou quand une annonce vieillit, remettre en ligne un article que tu as en plusieurs exemplaires ;
+• préparer des brouillons, créer les bordereaux.
+Aucun message ne part sans que tu aies vu le texte et le destinataire.
 
 CE QUI EST TOUJOURS ACTIF
-Quand la vente d'un article est prouvée sur un autre site relié à VRM, son annonce est masquée sur Vinted, pour ne pas le vendre deux fois. Elle n'est pas supprimée.
+Quand la vente d'un article est prouvée sur un autre site relié à VRM, son annonce est masquée sur Vinted, pour ne pas le vendre deux fois. Elle n'est pas supprimée. Cette protection dépend de ton offre.
+
+COMMENT VRM AGIT SUR LE SITE
+VRM agit à ta place par des requêtes envoyées depuis la page du site ouverte dans ton navigateur, ou en remplissant son formulaire. Les automatismes laissent entre les gestes des pauses de durée variable, tirées au hasard, et respectent un plafond par heure. Si le site demande une vérification, ils s'arrêtent jusqu'à ce que tu l'aies faite.
 
 TU GARDES LA MAIN
 • VRM agit seulement pour le compte ouvert dans l'onglet.
-• 50 actions par heure au plus, sauf si tu changes ce réglage. Une demande de vérification du site arrête tout.
+• 50 actions par heure au plus, sauf si tu changes ce réglage (100 au maximum).
 • Pendant un travail sur la page, un écran le dit, avec un bouton « Tout arrêter ».
 
 TES DONNÉES
 Rien de ton compte de vente ne part vers VRM avant ton accord. L'extension ne lit ni le mot de passe de tes comptes de vente, ni ton historique de navigation. Ce qu'elle lit va dans ton compte VRM. Rien n'est vendu, rien ne sert à la publicité. Si tu utilises l'IA en ligne, l'annonce ou la conversation concernée est envoyée à Google pour préparer le texte. Le détail : https://vrm.center/legal/extension.html
 
 À SAVOIR AVANT D'INSTALLER
-• Il faut un compte VRM. Une offre gratuite existe, avec des limites ; les offres payantes et leurs prix sont sur https://vrm.center/tarifs
+• Il faut un compte VRM. Une offre gratuite existe, avec des limites.
+• Selon l'offre : les automatismes et le masquage automatique commencent à Starter ; le bénéfice, les numéros donnés par VRM, et Kops ou Souk commencent à Pro. Ce que comprend chaque offre, et si elle est déjà ouverte : https://vrm.center/tarifs
 • Les conditions de Vinted n'autorisent pas les outils externes sans son accord : le site peut limiter ou suspendre un compte.
 
 VRM est un outil indépendant. Il n'est ni affilié à Vinted ou eBay, ni approuvé par eux.
 ```
 
-→ **Enregistrer le brouillon**.
+→ **Enregistrer le brouillon** (Save draft).
 
-### Les 4 autres langues
+<details><summary>Un autre jour : les 4 autres langues</summary>
 
-Même écran : menu de la langue, en haut. Pour chacune, colle sa description et mets ses 5 captures. L'icône et les tuiles ne changent pas.
-Enregistre le brouillon après chaque langue. Tu peux aussi les ajouter un autre jour.
+Même écran, menu de la langue en haut. Pour chacune : sa description et ses 5 captures. L'icône et les tuiles ne changent pas.
 
-#### Anglais
+#### Anglais — captures du dossier `2-anglais`
 
-Captures : [en/capture-1-accueil.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en/capture-1-accueil.png) (1280 × 800) · [en/capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en/capture-2-ventes.png) (1280 × 800) · [en/capture-3-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en/capture-3-annonces.png) (1280 × 800) · [en/capture-4-republication.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en/capture-4-republication.png) (1280 × 800) · [en/capture-5-acheteurs.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/en/capture-5-acheteurs.png) (1280 × 800)
+`capture-1-accueil.png`, `capture-2-ventes.png`, `capture-3-annonces.png`, `capture-4-republication.png`, `capture-5-acheteurs.png`
 
 ```text
 VRM helps second-hand resellers keep their business in one place. The extension adds a panel on Vinted and files your listings, sales and parcels in your VRM account. Nothing left to copy by hand.
@@ -148,36 +138,46 @@ WHAT YOU SEE
 
 WHAT YOU DO, IN ONE CLICK
 • Print the shipping labels of your sales, with the item's storage number.
-• Relist one or several items, in the order you choose.
-• Edit a listing, change a price, hide an item.
-• Reply to a message, accept, decline or make an offer.
+• Relist one or several items, in the order you choose: VRM makes a copy, deletes the old listing, then puts the copy online.
+• Create, edit, hide or delete a listing, change a price.
+• Reply to a message, accept, decline or make an offer, leave a review.
+• Write to a series of buyers who favourited an item, with an offer if you wish, after you have checked the text and the list.
 • For eBay, if you allow it: prepare a listing and fetch the label of a sale.
 
 WHAT CAN RUN ON ITS OWN, IF YOU SWITCH IT ON
-These automations are off at first. You can have offers above your minimum price accepted, or a price lowered by your own rule. No message leaves before you have seen its text and its recipient.
+These automations are off at first. Once switched on, they act without asking you again:
+• accept, decline or counter an offer according to your prices;
+• lower a price by your own rule;
+• relist at a chosen time or when a listing gets old, put back online an item you have several of;
+• prepare drafts, create shipping labels.
+No message leaves before you have seen its text and its recipient.
 
 WHAT IS ALWAYS ON
-When the sale of an item is proven on another site connected to VRM, its listing is hidden on Vinted, so it is not sold twice. It is not deleted.
+When the sale of an item is proven on another site connected to VRM, its listing is hidden on Vinted, so it is not sold twice. It is not deleted. This protection depends on your plan.
+
+HOW VRM ACTS ON THE SITE
+VRM acts for you through requests sent from the site's page open in your browser, or by filling in its form. Automations leave pauses of varying, random length between actions and keep to an hourly cap. If the site asks for a verification, they stop until you have completed it.
 
 YOU STAY IN CONTROL
 • VRM only acts for the account open in the tab.
-• 50 actions per hour at most, unless you change this setting. A verification request from the site stops everything.
+• 50 actions per hour at most, unless you change this setting (100 at most).
 • While it works on the page, a screen says so, with a "Stop everything" button.
 
 YOUR DATA
 Nothing from your seller account goes to VRM before you agree. The extension reads neither the password of your selling accounts nor your browsing history. What it reads goes to your VRM account. Nothing is sold, nothing is used for advertising. If you use the online AI, the listing or conversation concerned is sent to Google to prepare the text. Details: https://vrm.center/legal/extension.html
 
 BEFORE YOU INSTALL
-• You need a VRM account. There is a free plan, with limits; paid plans and their prices are at https://vrm.center/tarifs
+• You need a VRM account. There is a free plan, with limits.
+• Depending on the plan: automations and automatic hiding start with Starter; profit, numbers given by VRM, and Kops or Souk start with Pro. What each plan includes, and whether it is open yet: https://vrm.center/tarifs
 • The extension is in English; the VRM web app is in French for now.
 • Vinted's terms do not allow external tools without its agreement: the site may restrict or suspend an account.
 
 VRM is an independent tool. It is neither affiliated with Vinted or eBay, nor endorsed by them.
 ```
 
-#### Espagnol
+#### Espagnol — captures du dossier `3-espagnol`
 
-Captures : [es/capture-1-accueil.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es/capture-1-accueil.png) (1280 × 800) · [es/capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es/capture-2-ventes.png) (1280 × 800) · [es/capture-3-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es/capture-3-annonces.png) (1280 × 800) · [es/capture-4-republication.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es/capture-4-republication.png) (1280 × 800) · [es/capture-5-acheteurs.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/es/capture-5-acheteurs.png) (1280 × 800)
+`capture-1-accueil.png`, `capture-2-ventes.png`, `capture-3-annonces.png`, `capture-4-republication.png`, `capture-5-acheteurs.png`
 
 ```text
 VRM ayuda a los revendedores de segunda mano a llevar su actividad en un solo lugar. La extensión añade un panel en Vinted y guarda tus anuncios, tus ventas y tus paquetes en tu cuenta VRM. Ya no tienes que copiar nada a mano.
@@ -191,36 +191,46 @@ LO QUE VES
 
 LO QUE HACES, EN UN CLIC
 • Imprimir las etiquetas de envío de tus ventas, con el número de almacenaje del artículo.
-• Republicar uno o varios anuncios, en el orden que elijas.
-• Modificar un anuncio, cambiar un precio, ocultar un artículo.
-• Responder a un mensaje, aceptar, rechazar o hacer una oferta.
+• Republicar uno o varios anuncios, en el orden que elijas: VRM hace una copia, elimina el anuncio antiguo y publica la copia.
+• Crear, modificar, ocultar o eliminar un anuncio, cambiar un precio.
+• Responder a un mensaje, aceptar, rechazar o hacer una oferta, dejar una valoración.
+• Escribir a una serie de compradores que marcaron un artículo como favorito, con una oferta si quieres, después de revisar el texto y la lista.
 • Para eBay, si lo autorizas: preparar un anuncio y recuperar la etiqueta de una venta.
 
 LO QUE PUEDE FUNCIONAR SOLO, SI LO ACTIVAS
-Estos automatismos están apagados al principio. Puedes hacer que se acepten las ofertas por encima de tu precio mínimo, o bajar un precio según tu regla. Ningún mensaje sale sin que hayas visto el texto y el destinatario.
+Estos automatismos están apagados al principio. Una vez activados, actúan sin volver a preguntarte:
+• aceptar, rechazar o contraofertar según tus precios;
+• bajar un precio según tu regla;
+• republicar a la hora elegida o cuando un anuncio envejece, volver a publicar un artículo que tienes en varias unidades;
+• preparar borradores, crear las etiquetas de envío.
+Ningún mensaje sale sin que hayas visto el texto y el destinatario.
 
 LO QUE ESTÁ SIEMPRE ACTIVO
-Cuando la venta de un artículo queda probada en otro sitio conectado a VRM, su anuncio se oculta en Vinted, para no venderlo dos veces. No se elimina.
+Cuando la venta de un artículo queda probada en otro sitio conectado a VRM, su anuncio se oculta en Vinted, para no venderlo dos veces. No se elimina. Esta protección depende de tu plan.
+
+CÓMO ACTÚA VRM EN EL SITIO
+VRM actúa por ti mediante solicitudes enviadas desde la página del sitio abierta en tu navegador, o rellenando su formulario. Los automatismos dejan entre las acciones pausas de duración variable, al azar, y respetan un límite por hora. Si el sitio pide una verificación, se detienen hasta que la hayas hecho.
 
 TÚ TIENES EL CONTROL
 • VRM solo actúa para la cuenta abierta en la pestaña.
-• 50 acciones por hora como máximo, salvo que cambies este ajuste. Una petición de verificación del sitio lo detiene todo.
+• 50 acciones por hora como máximo, salvo que cambies este ajuste (100 como máximo).
 • Mientras trabaja en la página, una pantalla lo indica, con un botón para detenerlo todo.
 
 TUS DATOS
 Nada de tu cuenta de venta va a VRM antes de que lo aceptes. La extensión no lee ni la contraseña de tus cuentas de venta ni tu historial de navegación. Lo que lee va a tu cuenta VRM. No se vende nada, nada sirve para publicidad. Si usas la IA en línea, el anuncio o la conversación correspondiente se envía a Google para preparar el texto. Detalles: https://vrm.center/legal/extension.html
 
 ANTES DE INSTALAR
-• Necesitas una cuenta VRM. Hay un plan gratuito, con límites; los planes de pago y sus precios están en https://vrm.center/tarifs
+• Necesitas una cuenta VRM. Hay un plan gratuito, con límites.
+• Según el plan: los automatismos y la ocultación automática empiezan con Starter; el beneficio, los números que da VRM, y Kops o Souk empiezan con Pro. Qué incluye cada plan, y si ya está abierto: https://vrm.center/tarifs
 • La extensión está en español; la aplicación web de VRM está en francés por ahora.
 • Las condiciones de Vinted no permiten herramientas externas sin su acuerdo: el sitio puede limitar o suspender una cuenta.
 
 VRM es una herramienta independiente. No está afiliada a Vinted ni a eBay, ni aprobada por ellos.
 ```
 
-#### Italien
+#### Italien — captures du dossier `4-italien`
 
-Captures : [it/capture-1-accueil.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-1-accueil.png) (1280 × 800) · [it/capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-2-ventes.png) (1280 × 800) · [it/capture-3-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-3-annonces.png) (1280 × 800) · [it/capture-4-republication.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-4-republication.png) (1280 × 800) · [it/capture-5-acheteurs.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/it/capture-5-acheteurs.png) (1280 × 800)
+`capture-1-accueil.png`, `capture-2-ventes.png`, `capture-3-annonces.png`, `capture-4-republication.png`, `capture-5-acheteurs.png`
 
 ```text
 VRM aiuta chi rivende articoli di seconda mano a gestire la propria attività in un solo posto. L'estensione aggiunge un pannello su Vinted e salva annunci, vendite e pacchi nel tuo account VRM. Non devi più ricopiare nulla a mano.
@@ -234,36 +244,46 @@ COSA VEDI
 
 COSA FAI, CON UN CLIC
 • Stampare le etichette di spedizione delle tue vendite, con il numero di magazzino dell'articolo.
-• Ripubblicare uno o più annunci, nell'ordine che scegli tu.
-• Modificare un annuncio, cambiare un prezzo, nascondere un articolo.
-• Rispondere a un messaggio, accettare, rifiutare o fare un'offerta.
+• Ripubblicare uno o più annunci, nell'ordine che scegli tu: VRM ne fa una copia, elimina il vecchio annuncio e pubblica la copia.
+• Creare, modificare, nascondere o eliminare un annuncio, cambiare un prezzo.
+• Rispondere a un messaggio, accettare, rifiutare o fare un'offerta, lasciare una recensione.
+• Scrivere a una serie di acquirenti che hanno messo un articolo tra i preferiti, con un'offerta se vuoi, dopo aver controllato il testo e l'elenco.
 • Per eBay, se lo autorizzi: preparare un annuncio e recuperare l'etichetta di una vendita.
 
 COSA PUÒ FUNZIONARE DA SOLO, SE LO ATTIVI
-All'inizio questi automatismi sono spenti. Puoi far accettare le offerte sopra il tuo prezzo minimo, o abbassare un prezzo secondo la tua regola. Nessun messaggio parte senza che tu abbia visto il testo e il destinatario.
+All'inizio questi automatismi sono spenti. Una volta attivati, agiscono senza richiederti conferma:
+• accettare, rifiutare o fare una controfferta secondo i tuoi prezzi;
+• abbassare un prezzo secondo la tua regola;
+• ripubblicare all'ora scelta o quando un annuncio invecchia, rimettere online un articolo che hai in più esemplari;
+• preparare bozze, creare le etichette di spedizione.
+Nessun messaggio parte senza che tu abbia visto il testo e il destinatario.
 
 COSA È SEMPRE ATTIVO
-Quando la vendita di un articolo è provata su un altro sito collegato a VRM, il suo annuncio viene nascosto su Vinted, per non venderlo due volte. Non viene eliminato.
+Quando la vendita di un articolo è provata su un altro sito collegato a VRM, il suo annuncio viene nascosto su Vinted, per non venderlo due volte. Non viene eliminato. Questa protezione dipende dal tuo piano.
+
+COME AGISCE VRM SUL SITO
+VRM agisce al tuo posto con richieste inviate dalla pagina del sito aperta nel tuo browser, o compilando il suo modulo. Gli automatismi lasciano tra le azioni pause di durata variabile, casuali, e rispettano un limite orario. Se il sito chiede una verifica, si fermano finché non l'hai completata.
 
 DECIDI SEMPRE TU
 • VRM agisce solo per l'account aperto nella scheda.
-• Al massimo 50 azioni all'ora, salvo che tu cambi questa impostazione. Una richiesta di verifica del sito ferma tutto.
+• Al massimo 50 azioni all'ora, salvo che tu cambi questa impostazione (100 al massimo).
 • Mentre lavora sulla pagina, una schermata lo dice, con un pulsante per fermare tutto.
 
 I TUOI DATI
 Nulla del tuo account di vendita va a VRM prima del tuo consenso. L'estensione non legge né la password dei tuoi account di vendita né la tua cronologia di navigazione. Quello che legge va nel tuo account VRM. Nulla viene venduto, nulla serve alla pubblicità. Se usi l'IA online, l'annuncio o la conversazione interessata viene inviata a Google per preparare il testo. Dettagli: https://vrm.center/legal/extension.html
 
 PRIMA DI INSTALLARE
-• Serve un account VRM. C'è un piano gratuito, con dei limiti; i piani a pagamento e i prezzi sono su https://vrm.center/tarifs
+• Serve un account VRM. C'è un piano gratuito, con dei limiti.
+• A seconda del piano: gli automatismi e l'occultamento automatico partono da Starter; il guadagno, i numeri dati da VRM, e Kops o Souk partono da Pro. Cosa comprende ogni piano, e se è già aperto: https://vrm.center/tarifs
 • L'estensione è in italiano; l'app web VRM per ora è in francese.
 • Le condizioni di Vinted non consentono strumenti esterni senza il suo accordo: il sito può limitare o sospendere un account.
 
 VRM è uno strumento indipendente. Non è affiliato a Vinted o eBay, né approvato da loro.
 ```
 
-#### Allemand
+#### Allemand — captures du dossier `5-allemand`
 
-Captures : [de/capture-1-accueil.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-1-accueil.png) (1280 × 800) · [de/capture-2-ventes.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-2-ventes.png) (1280 × 800) · [de/capture-3-annonces.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-3-annonces.png) (1280 × 800) · [de/capture-4-republication.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-4-republication.png) (1280 × 800) · [de/capture-5-acheteurs.png](https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/de/capture-5-acheteurs.png) (1280 × 800)
+`capture-1-accueil.png`, `capture-2-ventes.png`, `capture-3-annonces.png`, `capture-4-republication.png`, `capture-5-acheteurs.png`
 
 ```text
 VRM hilft Wiederverkäufern von Secondhand-Artikeln, alles an einem Ort zu führen. Die Erweiterung fügt auf Vinted ein Fenster hinzu und legt deine Anzeigen, Verkäufe und Pakete in deinem VRM-Konto ab. Du musst nichts mehr von Hand übertragen.
@@ -277,46 +297,58 @@ WAS DU SIEHST
 
 WAS DU MIT EINEM KLICK MACHST
 • Versandetiketten deiner Verkäufe drucken, mit der Lagernummer des Artikels.
-• Eine oder mehrere Anzeigen neu einstellen, in der Reihenfolge, die du wählst.
-• Eine Anzeige bearbeiten, einen Preis ändern, einen Artikel verbergen.
-• Auf eine Nachricht antworten, ein Angebot annehmen, ablehnen oder machen.
+• Eine oder mehrere Anzeigen neu einstellen, in der Reihenfolge, die du wählst: VRM macht eine Kopie, löscht die alte Anzeige und veröffentlicht die Kopie.
+• Eine Anzeige erstellen, bearbeiten, verbergen oder löschen, einen Preis ändern.
+• Auf eine Nachricht antworten, ein Angebot annehmen, ablehnen oder machen, eine Bewertung abgeben.
+• Einer Reihe von Käufern schreiben, die einen Artikel favorisiert haben, auf Wunsch mit einem Angebot, nachdem du Text und Liste geprüft hast.
 • Für eBay, wenn du es erlaubst: eine Anzeige vorbereiten und das Etikett eines Verkaufs abrufen.
 
 WAS VON ALLEIN LAUFEN KANN, WENN DU ES EINSCHALTEST
-Diese Automatiken sind am Anfang aus. Du kannst Angebote über deinem Mindestpreis annehmen oder einen Preis nach deiner Regel senken lassen. Keine Nachricht geht hinaus, bevor du Text und Empfänger gesehen hast.
+Diese Automatiken sind am Anfang aus. Einmal eingeschaltet, handeln sie ohne erneute Rückfrage:
+• ein Angebot nach deinen Preisen annehmen, ablehnen oder mit einem Gegenangebot beantworten;
+• einen Preis nach deiner Regel senken;
+• zur gewählten Zeit oder bei alten Anzeigen neu einstellen, einen mehrfach vorhandenen Artikel wieder online stellen;
+• Entwürfe vorbereiten, Versandetiketten erstellen.
+Keine Nachricht geht hinaus, bevor du Text und Empfänger gesehen hast.
 
 WAS IMMER AKTIV IST
-Ist der Verkauf eines Artikels auf einer anderen mit VRM verbundenen Website belegt, wird seine Anzeige auf Vinted verborgen, damit er nicht zweimal verkauft wird. Sie wird nicht gelöscht.
+Ist der Verkauf eines Artikels auf einer anderen mit VRM verbundenen Website belegt, wird seine Anzeige auf Vinted verborgen, damit er nicht zweimal verkauft wird. Sie wird nicht gelöscht. Dieser Schutz hängt von deinem Tarif ab.
+
+WIE VRM AUF DER WEBSITE HANDELT
+VRM handelt für dich durch Anfragen, die von der in deinem Browser geöffneten Seite der Website gesendet werden, oder indem es ihr Formular ausfüllt. Die Automatiken lassen zwischen den Aktionen zufällige Pausen unterschiedlicher Länge und halten eine Obergrenze pro Stunde ein. Verlangt die Website eine Überprüfung, stoppen sie, bis du sie erledigt hast.
 
 DU BEHÄLTST DIE KONTROLLE
 • VRM handelt nur für das Konto, das im Tab geöffnet ist.
-• Höchstens 50 Aktionen pro Stunde, außer du änderst diese Einstellung. Eine Sicherheitsabfrage der Website stoppt alles.
+• Höchstens 50 Aktionen pro Stunde, außer du änderst diese Einstellung (höchstens 100).
 • Während der Arbeit auf der Seite zeigt ein Bildschirm das an, mit einer Schaltfläche, die alles stoppt.
 
 DEINE DATEN
 Nichts aus deinem Verkaufskonto geht an VRM, bevor du zustimmst. Die Erweiterung liest weder das Passwort deiner Verkaufskonten noch deinen Browserverlauf. Was sie liest, geht in dein VRM-Konto. Nichts wird verkauft, nichts dient der Werbung. Wenn du die Online-KI nutzt, wird die betreffende Anzeige oder Unterhaltung an Google gesendet, um den Text vorzubereiten. Einzelheiten: https://vrm.center/legal/extension.html
 
 VOR DER INSTALLATION
-• Du brauchst ein VRM-Konto. Es gibt einen kostenlosen Tarif mit Grenzen; die bezahlten Tarife und ihre Preise stehen auf https://vrm.center/tarifs
+• Du brauchst ein VRM-Konto. Es gibt einen kostenlosen Tarif mit Grenzen.
+• Je nach Tarif: Automatisierungen und das automatische Verbergen gibt es ab Starter; Gewinn, von VRM vergebene Nummern sowie Kops oder Souk ab Pro. Was jeder Tarif enthält und ob er schon offen ist: https://vrm.center/tarifs
 • Die Erweiterung ist auf Deutsch; die VRM-Web-App ist vorerst auf Französisch.
 • Die Bedingungen von Vinted erlauben keine externen Werkzeuge ohne Zustimmung: Die Website kann ein Konto einschränken oder sperren.
 
 VRM ist ein unabhängiges Werkzeug. Es ist weder mit Vinted oder eBay verbunden noch von ihnen genehmigt.
 ```
 
-## 5. Écran « Confidentialité » (Privacy)
+</details>
 
-Les textes sont en anglais : ce sont les examinateurs de Google qui les lisent.
+## 5. La confidentialité (Privacy)
 
-### But unique (Single purpose)
+Les textes sont en anglais : l'examinateur les lit.
+
+### Description de l'objectif unique (Single purpose)
 
 ```text
 Connect the user's own reseller accounts (Vinted; eBay only with their optional permission) to their VRM space: file in VRM their selling activity read on these sites, and carry out on these accounts the selling actions they order from VRM.
 ```
 
-### Une justification par autorisation (11)
+### Justification de chaque autorisation (Permission justification) : 11 cases
 
-Chaque case porte le nom d'une autorisation. Colle le cadre du même nom.
+Colle le cadre qui porte le même nom que la case.
 
 **cookies**
 
@@ -384,7 +416,7 @@ Keep the computer awake (the screen may turn off) only while an automation the u
 Tell the user on their computer about an event on THEIR accounts: one of their automations stopping (a bot check or a slow-down asked by the site, an account blocked), or an action they ordered being refused by the extension's safety check (price, account of the tab). A click opens the extension panel or VRM. No advertising, no other use.
 ```
 
-### Les sites (Host permission) — une seule case
+### Autorisations d'hôte (Host permission) : une seule case
 
 ```text
 Vinted domains (*.vinted.*): read the signed-in user's own selling activity and carry out the actions they order. Vinted shipping-label storage (svc-shipping-labels on Amazon S3): download the PDF label of a sale. mondialrelay, chronopost, vintedgo: read the public status of parcels the user is waiting for. vrm.center and the VRM database (supabase.co): the user's own VRM account, where this data is stored. Every other site is optional, and nothing is read there until the user clicks "Allow": eBay (the user's own seller account), and Kops and Souk (getkops.com, kops.gg, souk.to), buying tools the user may use, where the extension reads their own accounts, purchases, tracking, pick-up codes and conversation previews. The extension does not run on any other site.
@@ -433,9 +465,9 @@ Si la case « Autres données utilisateur » (Other user data) demande une expli
 Technical records needed to run and repair the service: extension version, browser and system type, steps reached, error codes, extension settings, and the paths of Vinted addresses used by the page (without identifiers). They are stored in the user's own VRM space, and are never used for advertising nor sold.
 ```
 
-Coche ensuite **les trois engagements** : pas de vente des données, pas d'usage sans rapport avec le but, pas d'usage pour un crédit.
+Coche ensuite **les trois engagements**, en bas.
 
-### Adresse des règles de confidentialité
+### URL des règles de confidentialité (Privacy policy URL)
 
 ```text
 https://vrm.center/legal/extension.html
@@ -443,10 +475,10 @@ https://vrm.center/legal/extension.html
 
 → **Enregistrer le brouillon**.
 
-## 6. Écran « Instructions de test » (Test instructions)
+## 6. Les instructions pour l'examinateur (Test instructions)
 
 - Identifiant et mot de passe : ceux du **compte VRM** de démonstration. Tape-les toi-même.
-- Instructions : colle le cadre, puis ajoute dessous, à la main, une ligne `Vinted demo account:` avec l'e-mail et le mot de passe du **compte Vinted** de démonstration.
+- Instructions : colle le cadre, puis ajoute dessous la ligne `Vinted demo account:` avec l'e-mail et le mot de passe du **compte Vinted** de démonstration.
 
 ```text
 Two demo accounts are needed: the VRM account below, and the Vinted seller account given under it (both hold no real customer data).
@@ -454,26 +486,27 @@ Two demo accounts are needed: the VRM account below, and the Vinted seller accou
 2. Click the VRM logo on the page and sign in with the demo VRM account.
 3. The extension asks for consent before anything from the Vinted account is sent to VRM: click "Yes, store in VRM".
 4. The panel lists that account's listings, sales and messages.
-Actions are started by the user. Optional automations are off by default and capped (50 actions per hour, one request at a time, stop at the first bot check). In this version, no message is sent automatically. One protection is always on: an item proven sold on another connected site is hidden on Vinted (not deleted). The extension acts only for the account signed in to the tab.
+How the extension acts on Vinted: it sends requests from the Vinted page open in the user's tab, with the user's own session, or fills in Vinted's form. Actions the user starts: relist (a copy is made, the old listing is deleted, the copy is published), create, edit, hide or delete a listing, change a price, reply, accept, decline or make an offer, leave a review, create a shipping label, and message a series of buyers who favourited an item after checking the text and the list. Automations the seller can switch on (off by default) act without further confirmation: accept, decline or counter offers, lower prices, relist, put a multiple-stock item back online, prepare drafts, create labels. They use pauses of varying, random length between actions, one request at a time, and an hourly cap (50 actions per hour by default, the seller can set 10 to 100). They stop if Vinted asks for a verification, until the seller completes it. In this version, no message is sent automatically. One protection runs without a switch, depending on the plan: an item proven sold on another connected site is hidden on Vinted (not deleted). Paid plans are shown in VRM but subscriptions cannot be purchased at the moment: no payment is needed for this review. The extension acts only for the account signed in to the tab.
 ```
+
+<details><summary>La case refuse ce texte, trop long ? Colle celui-ci</summary>
+
+```text
+Sign in to vinted.fr with the demo Vinted account, click the VRM logo, sign in with the demo VRM account, then "Yes, store in VRM". VRM acts on Vinted by requests sent from the open page. Automations the seller switches on (accept/counter offers, lower prices, relist: old listing deleted) run unattended with random pauses and an hourly cap, and stop if Vinted asks for a verification. Messages need the user's confirmation. No payment needed.
+```
+
+</details>
 
 → **Enregistrer le brouillon**.
 
-## 7. Écran « Distribution »
+## 7. La distribution (Distribution)
 
 | case | quoi choisir |
 |---|---|
 | Paiement | gratuit à installer |
-| Achats intégrés (In-app purchases) | **Oui** : VRM propose des abonnements |
-| Visibilité | **à toi de choisir**, voir juste dessous |
+| Achats intégrés (In-app purchases) | **Non pour l'instant** : les paiements de VRM sont fermés. À passer sur **Oui** le jour où tu les ouvres |
+| Visibilité | **Non répertoriée** (Unlisted) : seuls ceux qui ont le lien l'installent. C'est ce que tu avais choisi en décembre ; « Publique » la met dans la recherche |
 | Régions | toutes |
-
-**La visibilité, au choix :**
-
-- **Non répertoriée** (Unlisted) : seuls ceux qui ont le lien peuvent la trouver et l'installer.
-- **Publique** (Public) : tout le monde la trouve dans la recherche du Chrome Web Store.
-
-Google l'examine dans les deux cas.
 
 → **Enregistrer le brouillon**.
 
@@ -481,10 +514,10 @@ Google l'examine dans les deux cas.
 
 1. Relis l'aperçu : nom, description, images dans l'ordre.
 2. **Envoyer pour examen** (Submit for review). Bouton gris ? Une case manque : souvent l'e-mail pas confirmé ou la vérification du commerçant.
-3. Google répond par e-mail, en quelques jours, parfois plusieurs semaines pour une première extension.
+3. Google demande confirmation. La case de publication automatique cochée : VRM paraît dès l'accord. Décochée : tu publies toi-même, dans les 30 jours.
 
-- **Accepté** : envoie le lien de la fiche à Claude. Le bouton « Ajouter l'extension » de VRM y mènera.
-- **Refusé** : copie le message exact à Claude. Les réponses prêtes sont dans `LISEZMOI.md`. Ne renvoie rien avant.
+- **Accepté** : envoie le lien de la fiche à Claude.
+- **Refusé** : copie le message exact à Claude. Ne renvoie rien avant.
 
 ## 9. Après l'acceptation : passer de l'ancienne extension à celle de la boutique
 
@@ -505,15 +538,16 @@ Les ventes, les numéros et les réglages sont dans le compte VRM : ils revienne
 
 ## Ce qui a été vérifié chez Google
 
-Le 1er janvier 2027, dans les extraits de la documentation officielle donnés par la recherche (les pages entières étaient bloquées, deux essais,
-depuis l'atelier de Claude) :
+Le 1er janvier 2027, dans les extraits de la documentation officielle donnés par la recherche : l'atelier de Claude ne peut pas ouvrir ces pages.
 
+- étapes, envoi, publication sous 30 jours : https://developer.chrome.com/docs/webstore/publish/
 - images : https://developer.chrome.com/docs/webstore/images
-- compte, adresse postale : https://developer.chrome.com/docs/webstore/set-up-account
+- compte : https://developer.chrome.com/docs/webstore/set-up-account
 - commerçant : https://developer.chrome.com/docs/webstore/program-policies/trader-verification-faq
 - confidentialité : https://developer.chrome.com/docs/webstore/cws-dashboard-privacy
-- cases de données ajoutées (arrivée annoncée en janvier 2027) : https://developer.chrome.com/blog/cws-updates-dec-2026
-- test : https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions
+- case « Autres données utilisateur », annoncée pour janvier 2027 : https://developer.chrome.com/blog/cws-updates-dec-2026
+- examinateur : https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions
 - distribution : https://developer.chrome.com/docs/webstore/cws-dashboard-distribution
+- durée de l'examen : https://developer.chrome.com/docs/webstore/review-process
 
-Pas confirmé : le nombre de caractères permis par case (chaque justification fait moins de 1 000 caractères, par prudence) et le libellé exact des boutons.
+Pas confirmé : le libellé exact de chaque case en français, le nombre de caractères permis par case (chaque justification fait moins de 1 000 caractères) et si l'envoi attend la fin de la vérification du commerçant.

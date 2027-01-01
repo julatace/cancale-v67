@@ -19,6 +19,7 @@ require('./_porte-banc.cjs');
 //  `BANC_DIST=…` juge un autre build (rouge attendu sur le code d'avant). `SHOTS=dossier` garde les captures (DSF 2).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // (1er janv. 2027) l'écran des vendeurs
 const path = require('path'), fs = require('fs'), os = require('os');
 const P = require('./design-passe.cjs');
 const { ouvrir, base, srv, PORT, chromium } = P;
@@ -81,19 +82,23 @@ function tete() {
     const pts = [[r.left + 6, r.top + r.height / 2], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 6, r.top + r.height / 2]];
     for (const [x, y] of pts) { const h = document.elementFromPoint(x, y); if (!h || !(e === h || e.contains(h))) return { ok: false, pourquoi: 'recouvert', par: h ? (h.className || h.tagName) + '' : null, r: [r.left, r.top].map(Math.round) }; }
     return { ok: true }; };
-  const seg = document.querySelector('[data-vn="ventes"] .n-segmente, .n-vt-segment .n-segmente');
+  // L'en-tête collant : au TÉLÉPHONE, la ligne des états (`data-vn-colle`), le contrôle d'origine du 20 nov. À l'ORDINATEUR, la barre de titre seule :
+  // « À L'ORDINATEUR, RIEN NE SE COLLE AU DÉFILEMENT […] le téléphone garde ses barres collées » (13 déc., Julien, captures d'Achats : « j'ai honte »,
+  // « c'est brouillon » — src/natif/v4-ordinateur.css).
+  const barre = [...document.querySelectorAll('.n-barre-titre, .n-tb-tete, .vrm-barre-haut')].find((x) => x.getClientRects().length);
   // (5 déc.) Le compte : « Comptes » de la rangée Plateformes · Comptes, collée tout en haut (plus l'étiquette « Tous les comptes » du tableau).
   const compte = [...document.querySelectorAll('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]')].find((x) => x.getClientRects().length) || null;
-  const colle = document.querySelector('[data-vn="ventes"] [data-tt-colle], [data-vn-colle]');
+  const colle = innerWidth < 744 ? [...document.querySelectorAll('[data-vn-colle]')].find((x) => x.getClientRects().length && getComputedStyle(x).position === 'sticky') || null
+    : barre && R(barre).height > 20 && Math.abs(R(barre).top) < 2 ? barre : null;
+  const seg = [...document.querySelectorAll('[data-vn="ventes"] .n-segmente, .n-vt-segment .n-segmente, [data-vq-case="envoyer"]')].find((x) => x.getClientRects().length);
   let dessus = [];
   if (colle) { const b = R(colle).bottom; for (const x of [innerWidth * 0.35, innerWidth * 0.55, innerWidth * 0.75]) for (const y of [b - 4, Math.max(2, b - 30), 2, 8, 13]) { const h = document.elementFromPoint(x, y); if (h && h.closest('[data-tt-ligne], [data-vn-rang], [data-vn-route], [data-vr-rang]')) dessus.push(Math.round(y)); } }
   // Le haut de l'écran AU-DESSUS de la barre collée (la marge du défileur) : couvert par le fond de la barre (son ::after).
-  const barre = [...document.querySelectorAll('.n-barre-titre')].find((x) => x.getClientRects().length);
   let hautNu = 0;
   if (barre) { const t = R(barre).top; const a = getComputedStyle(barre, '::after'); const couvre = barre.hasAttribute('data-n-fond') && a.content !== 'none' && a.content !== 'normal' ? parseFloat(a.height) || 0 : 0; hautNu = Math.max(0, Math.round(t - couvre)); }
   if (hautNu > 0) dessus = dessus.filter((y) => y >= hautNu);
   else dessus = dessus.filter((y) => !barre || y >= R(barre).top);
-  return { seg: libre(seg), compte: compte ? libre(compte) : null, colle: !!colle, dessus, hautNu };
+  return { segHaut: seg ? Math.round(R(seg).top) : null, segBas: seg ? Math.round(R(seg).bottom) : null, barreBas: barre ? Math.round(R(barre).bottom) : 0, seg: libre(seg), compte: compte ? libre(compte) : null, colle: !!colle, dessus, hautNu };
 }
 // Défile la liste (le conteneur qui défile vraiment) de `px`.
 async function defiler(pg, px) {
@@ -105,10 +110,10 @@ async function defiler(pg, px) {
   await pg.waitForTimeout(600);
 }
 function ventesRoute() {
-  return [...document.querySelectorAll('[data-vn="ventes"] [data-tt-ligne], [data-vn-liste="route"] [data-vn-route]')].filter((e) => e.getClientRects().length).map((r) => ({
+  return [...document.querySelectorAll('[data-vn="ventes"] [data-tt-ligne], [data-vn-route]')].filter((e) => e.getClientRects().length).map((r) => ({
     cle: r.getAttribute('data-tt-ligne') || r.getAttribute('data-vn-route'),
     sous: ((r.querySelector('.n-tt-article-sous, .n-rangee-sous') || {}).textContent || '').trim(),
-    etiquette: ((r.querySelector('.n-tt-etiquette, .n-vt-valeur .n-pastille') || {}).textContent || '').trim() }));
+    etiquette: ((r.querySelector('.n-tt-etiquette, .n-vt-valeur .n-pastille, [data-vn-etat], .vco-etat') || {}).textContent || '').trim() }));
 }
 function achats() {
   const th = !!document.querySelector('[data-vn="ventes"] [data-tt-th="achat"]');
@@ -139,19 +144,16 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
       const tel = W < 600, sombre = th === 'sombre';
       console.log(`\n── Ventes · retours · ${W} · ${th}`);
       const { ctx, pg, erreurs } = await ouvrirVentes(nav, { W, sombre, b });
-      await segment(pg, 1);   // « En route » : là où vivaient les deux blocs d'avant
+      // (1er janv. 2027) Au téléphone les retours ont LEUR case (24 déc.) ; à l'ordinateur, le groupe est au-dessus de la liste.
+      const caseTel = async (c) => { await pg.click(`[data-vq-case="${c}"]`, { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(1800); };
+      if (tel) await caseTel('retours'); else await segment(pg, 1);
       const m = await pg.evaluate(mesure);
       await pg.screenshot({ path: path.join(SHOTS, `retours-${W}-${th}-replie.png`) });
       dit(m.anciens === 0, `plus aucun bloc d’avant (cartes « Retour en route », bloc « Retours ») (${m.anciens})`);
       if (tel) {
-        // (21 nov., ventes-lisibles) Au téléphone : « À régler » et « Retours et litiges » derrière UNE ligne d'accès discrète
-        // (jamais des titres empilés sur la liste) ; la feuille les montre OUVERTS.
-        const acces = await pg.evaluate(() => { const a = document.querySelector('[data-vn-acces-ouvrir]'); return a ? Number(a.getAttribute('data-vn-acces-n')) : null; });
-        dit(m.groupe === null && acces != null && acces >= 11, `UNE ligne d'accès « À régler et retours » (${acces}), aucun groupe posé sur la liste (${m.groupe})`);
-        await pg.locator('[data-vn-acces-ouvrir]').first().click({ timeout: 5000 }).catch(() => {});
-        await pg.waitForTimeout(700);
-        const mf = await pg.evaluate(mesure);
-        dit(mf.groupe === 'ouvert' && mf.n === 11, `la feuille : « Retours et litiges · 11 », ouvert (${mf.groupe} · ${mf.n})`);
+        const c = await pg.evaluate(() => ({ n: (document.querySelector('[data-vq-case="retours"]') || { getAttribute: () => null }).getAttribute('data-colis-onglet-n'), liste: [...document.querySelectorAll('[data-toutes-vente]')].filter((e) => e.getClientRects().length).length }));
+        dit(c.n === '11' && m.groupe === 'ouvert' && m.n === 11, `la case « Retours 11 » ouvre « Retours et litiges · 11 », déplié (${c.n} · ${m.groupe} · ${m.n})`);
+        dit(m.rangs.length + c.liste === 11, `chaque retour une seule fois : ${m.rangs.length} en cartes + ${c.liste} dans la liste = 11`);
       } else {
         dit(m.groupe === 'replie' && m.n === 11, `UN groupe « Retours et litiges · 11 », replié (${m.groupe} · ${m.n})`);
         await pg.locator('[data-vr-groupe] .n-groupe-repli').first().click({ timeout: 5000 }).catch(() => {});
@@ -161,6 +163,8 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
       await pg.evaluate(() => { const g = document.querySelector('[data-vr-groupe]'); if (g) g.scrollIntoView({ block: 'start' }); });
       await pg.waitForTimeout(400);
       await pg.screenshot({ path: path.join(SHOTS, `retours-${W}-${th}-ouvert.png`) });
+      const al = await pg.evaluate(() => { const g = document.querySelector('[data-vr-groupe]'), p = g && g.parentElement, a = g && g.getBoundingClientRect(), b = p && p.getBoundingClientRect(); return a ? [Math.round(a.left - b.left), Math.round(b.right - a.right)] : null; });
+      dit(al && al[0] >= 0 && al[1] >= 0 && al[0] === al[1], `le bloc « Retours et litiges » tient dans la page, mêmes marges des deux côtés (${al})`);
       dit(m2.rangs.length === 5, `ouvert : les 5 récents (2 en route, 2 initiés, 1 à vérifier) (${m2.rangs.length})`, m2.rangs.map((r) => r.etape));
       const ETAPES = /^(En route vers toi|Initié|Reçu chez toi|À vérifier|Remis en stock|Remboursé)$/;
       dit(m2.rangs.every((r) => ETAPES.test(r.etape)), 'étapes en étiquettes connues', m2.rangs.map((r) => r.etape));
@@ -173,29 +177,33 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
       const m3 = await pg.evaluate(mesure);
       dit(m3.rangs.length === 11, `avec les anciens : 11 (${m3.rangs.length})`);
       if (tel) {
-        await pg.locator('[data-vr-rang]').first().click({ timeout: 5000 }).catch(() => {});
+        const reste = await pg.evaluate(() => [...document.querySelectorAll('[data-toutes-vente]')].filter((e) => e.getClientRects().length).length);
+        dit(reste === 0, `les anciens dépliés ne sont plus aussi dans la liste (${reste})`);
+        await pg.locator('[data-vr-rang] button').first().click({ timeout: 5000 }).catch(() => {});
         await pg.waitForTimeout(700);
         const f = await pg.evaluate(() => [...document.querySelectorAll('[data-vr-gestes] [data-vr-geste]')].map((e) => e.getAttribute('data-vr-geste')));
         await pg.screenshot({ path: path.join(SHOTS, `retours-${W}-${th}-feuille.png`) });
         dit(f.length >= 2 && f.includes('site'), `toucher ⇒ la feuille de ses gestes (${f.join(', ')})`);
-        await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
-        // (21 nov.) puis la feuille d'accès « À régler et retours » se referme (Échap), la liste revient.
-        await pg.keyboard.press('Escape'); await pg.waitForTimeout(600);
-        dit(!(await pg.evaluate(() => [...document.querySelectorAll('[data-vn-acces-feuille], .n-feuille-poignee')].some((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'))), 'la feuille d’accès se referme');
+        await pg.keyboard.press('Escape'); await pg.waitForTimeout(700);
+        dit(!(await pg.evaluate(() => [...document.querySelectorAll('[data-vr-gestes]')].some((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'))), 'la feuille se referme');
       }
       // E : la méta et l'étiquette disent la même étape.
+      if (tel) { await pg.evaluate(() => { const e = document.querySelector('.vrm-main'); if (e) e.scrollTop = 0; }); await caseTel('route'); }
       const vr = await pg.evaluate(ventesRoute);
       const contradictions = vr.filter((x) => (/livr/i.test(x.etiquette) && /^En route/i.test(x.sous)) || (/^En route/i.test(x.etiquette) && /^Livr/i.test(x.sous)) || (/termin/i.test(x.etiquette) && /^(En route|Livr)/i.test(x.sous)));
       dit(vr.length > 0 && !contradictions.length, `« En route » : la méta et l’étiquette disent la même étape (${vr.length} lignes)`, contradictions.slice(0, 3));
       // H : l'en-tête après défilement.
       await pg.evaluate(() => { for (const e of document.querySelectorAll('*')) if (e.scrollTop) e.scrollTop = 0; window.scrollTo(0, 0); });
-      await segment(pg, 0);
+      if (tel) await caseTel('envoyer'); else await segment(pg, 0);
       await defiler(pg, 700);
       const t = await pg.evaluate(tete);
       await pg.screenshot({ path: path.join(SHOTS, `entete-${W}-${th}-defile.png`) });
-      dit(t.seg.ok, `après défilement, le segmenté reste visible et non recouvert`, t.seg);
+      if (tel) dit(t.seg.ok && t.segHaut >= t.barreBas, `après défilement, le segmenté reste visible et non recouvert (${t.segHaut} px, sous le titre ${t.barreBas})`, t.seg);
+      else dit(t.segBas != null && t.segBas <= t.barreBas, `après défilement, les onglets sont partis avec la page, jamais à moitié sous l’en-tête (${t.segBas} ≤ ${t.barreBas})`, t);
       if (!tel) dit(t.compte && t.compte.ok, `après défilement, « Comptes » (la rangée du haut) reste visible et entier`, t.compte);
-      dit(t.colle && !t.dessus.length && !t.hautNu, `aucune rangée visible au-dessus du bas de l’en-tête collant (haut non couvert : ${t.hautNu} px)`, t);
+      dit(t.colle && t.barreBas > 40 && !t.dessus.length && !t.hautNu, `aucune rangée visible au-dessus du bas de l’en-tête collant (haut non couvert : ${t.hautNu} px)`, t);
+      await pg.evaluate(() => { for (const e of document.querySelectorAll('*')) if (e.scrollTop) e.scrollTop = 0; window.scrollTo(0, 0); }); await pg.waitForTimeout(500);
+      const t0 = await pg.evaluate(tete); dit(t0.seg.ok, 'revenu en haut, les onglets sont entiers et rien ne les recouvre', t0.seg);
       // A : relier.
       if (!tel) {
         await pg.evaluate(() => { for (const e of document.querySelectorAll('*')) if (e.scrollTop) e.scrollTop = 0; window.scrollTo(0, 0); });
@@ -212,9 +220,11 @@ const segment = async (pg, i) => { await pg.locator('[data-vn="ventes"] .n-segme
         const libre = v.find((x) => !x.relie);
         if (libre) {
           await pg.locator(`[data-tt-ligne="${libre.cle}"] [data-vt-relier]`).click({ timeout: 5000 }).catch(() => {});
-          const ouvert = await attendre(pg, () => !!document.querySelector('[data-relier-feuille]'), 8000);
+          const ouvert = await attendre(pg, () => [...document.querySelectorAll('[data-relier-glisser]')].some((e) => e.getClientRects().length), 8000);
           await pg.screenshot({ path: path.join(SHOTS, `relier-${W}-${th}-feuille.png`) });
-          dit(ouvert, 'toucher Relier ouvre l’atelier sur CETTE vente (rien n’est relié tout seul)');
+          const num = ((libre.cle && (await pg.evaluate((c) => { const e = document.querySelector(`[data-tt-ligne="${c}"] .n-plaque-numero`); return e ? e.textContent.trim() : ''; }, libre.cle))) || '');
+          const atelier = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-relier-glisser]')].find((x) => x.getClientRects().length); let p = e; while (p && p.parentElement && p.parentElement !== document.body) p = p.parentElement; return (p ? p.innerText : '').replace(/\s+/g, ' ').slice(0, 160); });
+          dit(ouvert && !!num && new RegExp('N° ?' + num + '(?!\\d)').test(atelier), `toucher Relier ouvre l’atelier sur CETTE vente, N°${num} (rien n’est relié tout seul)`, atelier);
         }
       }
       dit(!erreurs.length, 'aucune erreur de page', erreurs.slice(0, 3));

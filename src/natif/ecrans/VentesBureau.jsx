@@ -19,7 +19,7 @@ const ebayIci = (m) => m.site === 'ebay' || !!(lireEspacePage().espace && lireEs
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'envoi en anneau, comme au téléphone
 import { DELAI_EXPEDITION_J } from '../../../api/_lib/limite-envoi.js';
 import { celluleAchat } from './celluleAchat.jsx';
-import { PileLot, ArticlesLotLigne } from '../ArticlesLot.jsx';   // (29 déc., vente-lot)
+import { PileLot, TitreLot } from '../ArticlesLot.jsx';   // (29 déc., vente-lot)
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';
 import { allerOnglet } from '../../guides/premiereFois.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
@@ -111,8 +111,8 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
       texte: [r.titre, r.num ? 'n' + r.num + ' n°' + r.num + ' ' + r.num : '', r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, sousR,
         // (30 déc., v18-lotapp) une vente en lot se trouve par le N°, le titre ou la taille de CHACUN de ses articles
         ...((r.lot && r.lot.articles) || []).flatMap((a) => [a.titre, a.taille, a.num ? 'n' + a.num + ' n°' + a.num + ' ' + a.num : ''])].filter(Boolean).join(' '),
-      // (29 déc., vente-lot) une vente en LOT : ses photos empilées, ses N° (par identité), dépliée en ses articles sous le titre.
-      ...(r.lot ? { vignetteNoeud: <PileLot lot={r.lot} PhotoVinted={Photo} taille={48}/>, dessous: <ArticlesLotLigne lot={r.lot} tx={r.tx} onRelier={r.relierLot ? (tx, item, n) => r.relierLot(item, n) : null} PhotoVinted={Photo} titre={r.titre} Numero={({ n }) => <Plaque numero={n}/>}/> } : {}),
+      // (29 déc., vente-lot) une vente en LOT : ses photos empilées, ses deux articles en titre (N° par identité) ; la rangée garde la hauteur des autres, le détail est dans le volet.
+      ...(r.lot ? { vignetteNoeud: <PileLot lot={r.lot} PhotoVinted={Photo} taille={48}/>, titreNoeud: <TitreLot lot={r.lot} titre={r.titre}/> } : {}),
       avantTitre: marqueVente(r, !surEnvoyer),   // (21 déc.) « Nouveau » : le bordereau arrivé (« expedier »), sinon la vente
       attrs: surEnvoyer
         ? { ...attrsArrivee(r), 'data-cible': cibleRangVente(r), 'data-vn-rang': r.cle, 'data-lan-indice': r.annulEmail ? r.cle : undefined, 'data-envoi-jumelles': surEnvoyer && Array.isArray(r.jumelles) && r.jumelles.length ? r.jumelles.join(',') : undefined, 'data-envoi-meme-acheteur': surEnvoyer && r.memeAcheteur > 1 ? String(r.memeAcheteur) : undefined, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }

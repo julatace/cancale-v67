@@ -29,6 +29,7 @@
   .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(.n-msg-statut-compte, .n-msg-statut-quand) { color: var(--ro-t3) !important; margin-left: 5px !important; }
   @media (max-width: 1759px) { .vrm-main .n-msg-statut-pastille .n-msg-statut-t :is(.n-msg-statut-compte, .n-msg-statut-quand) { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; } }
   @media (max-width: 1599px) { .vrm-main .n-msg-statut-pastille:not([data-msg-statut="ok"]) .n-msg-statut-t > b { max-width: 132px !important; } }   /* (31 déc.) la phrase longue passait sous « Comptes » ; entière au toucher */
+  @media (min-width: 1440px) and (max-width: 1599px) { .vrm-main .n-msg-statut-pastille:not([data-msg-statut="ok"]) .n-msg-statut-t > b { max-width: 190px !important; } }   /* (1er janv.) « Extension pas joignable » : la place y est, le titre se lit en entier */
   /* (28 déc., visuel3) Les écrans gardés vivent dans `.vrm-ecrans-gardes` : la règle visait `~ .vrm-attente` seul, « Comptes » restait sous l'état. */
   /* (27 déc.) « Comptes » laisse sa place à l'état le plus long (« Extension pas joignable · Installer ») ; fenêtre étroite : le point et le geste seuls.
      (28 déc., v18-clics-app — banc app-chaque-clic, 1512) L'écran n'est plus frère de la barre (`.vrm-ecrans-gardes > .vrm-ecran-vivant >
@@ -737,6 +738,8 @@
   .vrm-main.vrm-main.vrm-main .vrm-chat-foot .n-rac-prop { background: transparent !important; border: 1px solid var(--ro-filet) !important; border-radius: 12px !important; box-shadow: none !important; padding: 12px 16px !important; }
   .vrm-main.vrm-main.vrm-main .vrm-chat-photos > span { background: var(--ro-2) !important; border-radius: 12px !important; }
   .vrm-main.vrm-main.vrm-main .n-groupe.n-vr { margin-top: 12px !important; }
+  /* (1er janv. 2027) À l'ordinateur la page porte déjà ses marges : le bloc prend la largeur des rangées, sans en sortir de 16 px à droite. */
+  .vrm-main.vrm-main.vrm-main .n-tt-ordi .n-groupe.n-vr { margin-left: 0 !important; margin-right: 0 !important; }
   /* eBay · une commande ouverte (suivi, étiquette, coûts) : tout encadré, plus de second titre */
   .vrm-main.vrm-main.vrm-main .vrm-ebay-sales { padding: 16px 0 0 !important; }
   .vrm-main.vrm-main.vrm-main .ro-ebay-detail-corps .vrm-ebay-sales { padding: 0 !important; }

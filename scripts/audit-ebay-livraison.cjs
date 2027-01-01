@@ -262,7 +262,7 @@ const MUTATIONS = {
   },
   port: (d) => {
     const f = path.join(d, 'api', '_lib', 'ventes-regle.js');
-    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('if (pC > 0 && Math.abs(dC - (sC + pC)) < Math.abs(dC - sC)) portC = pC;', ''));
+    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('of (pC > 0 ? [0, pC] : [0]))', 'of [0])'));
   },
 };
 

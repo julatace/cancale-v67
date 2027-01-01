@@ -114,13 +114,20 @@
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-corps[data-vrm-d125] .n-ar-meta { grid-column: 2 / 4 !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) [data-ad-v4] .n-ar .n-ar-coche[data-ad-coche="1"] { border-color: var(--vrm-vif) !important; background: var(--vrm-vif) !important; color: var(--vrm-sur-vif) !important; }
 
+  /* ═══ 2 bis · LA LIGNE DES ÉTATS RESTE EN HAUT (1er janv. 2027) ═══ — « filtres collés en haut de la liste » (Julien, 14 nov., « Trouver vite »). Perdu dans Ventes le
+     10 déc. (4a2330aa2d) sans décision. ELLE SEULE colle, sous la barre de titre (60) : 112 px sur 844 ; la recherche, « Créer » et « Toutes » défilent.
+     Ses conteneurs s'effacent (`contents`) pour qu'elle tienne toute la liste. L'ordinateur ne colle rien (13 déc., v4-ordinateur.css). Banc `barres-collees`. */
+  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) :is([data-eg-ecran] [data-eg-tete], .vq-cases-tel > .stc-b[data-vn-colle]) { position: sticky !important; top: calc(env(safe-area-inset-top, 0px) + 60px) !important; z-index: 29 !important; background: var(--n-v3-fond, var(--ro-page)) !important; box-shadow: 0 6px 0 var(--n-v3-fond, var(--ro-page)) !important; }
+  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) :is(.vq-cases-tel, [data-vv-toutes="1"], [data-vv-toutes="1"] :is([data-colis-dans], [data-colis-section], .vv-tete)) { display: contents !important; }
+
   /* ═══ 3 · VENTES ═══ */
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vq-cases-tel { padding: 8px 0 0 !important; margin: 0 !important; height: auto !important; min-height: 0 !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) :is(.vrm-colis-section, [data-colis-dans="ventes"], [data-colis-section="ventes"], .vv-tete, .vrm-ventes-toutes, .vrm-toutes-liste) { margin: 0 !important; padding: 0 !important; width: auto !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vv-tete { padding-top: 4px !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vrm-toutes-repli { margin: 0 !important; padding: 0 16px !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vrm-toutes-repli .vrm-toutes-repli-txt { font: 400 13px/18px var(--n-police) !important; color: var(--ro-t2) !important; }
-  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vq-cases-tel > .stc-b { margin: 0 !important; }
+  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vq-cases-tel > .stc-b { margin: 0 !important; padding: 8px 0 0 !important; }
+  .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vv-tete > .vq-cases-tel > .stc-b { margin-top: 4px !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vq-cases-tel > .stc-b > .stc-defile { padding: 0 16px !important; scroll-padding-inline: 16px !important; gap: 6px !important; margin: 0 !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vq-cases-tel .vq-toutes-ligne { margin: 0 !important; padding: 0 16px !important; min-height: 44px !important; display: flex !important; align-items: center !important; }
   .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) .vq-toutes-ligne .vq-toutes { height: 44px !important; padding: 0 !important; border-radius: 8px !important; }
@@ -214,5 +221,20 @@
   .vrm-main[data-ecran="ventes"] [data-vn-prix-achat] .n-groupe-carte { margin: 0 !important; border: 1px solid var(--ro-filet) !important; border-radius: 10px !important; background: var(--ro-1) !important; box-shadow: none !important; }
   .vrm-main[data-ecran="ventes"] [data-vn-prix-achat] :is(.n-rangee, .n-rangee-corps, .n-rangee-icone) { background: transparent !important; box-shadow: none !important; }
   .vrm-main[data-ecran="ventes"] [data-vn-prix-achat] .n-rangee-titre { font: 500 14px/20px var(--n-police) !important; white-space: normal !important; }
+  /* (1er janv. 2027, Julien : « ça doit prendre l'épaisseur des ventes classiques, juste avoir les images qui se superposent, à côté, mais pas
+     deux cases ») Un lot = UNE rangée, la hauteur des autres : deux photos côte à côte qui se recouvrent, ses deux articles à la place du titre. */
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot > .n-v3-ligne-corps { position: relative !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot[data-vt-rang] .n-v3-ligne-corps > .n-v3-vignette { grid-row: 1 / span 2 !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .n-v3-vignette { position: relative !important; contain: size !important; }   /* les photos ne poussent jamais la hauteur de la rangée */
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .vrm-lot-pile { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .vrm-lot-pile-plus { right: 4px !important; bottom: 4px !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .n-v3-ligne-titre { align-self: start !important; margin: 8px 0 0 !important; grid-column: 2 / -1 !important; max-height: none !important; width: 100% !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .n-lu-seul + .vrm-lot-deux-l { padding-right: 70px !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .vrm-lot-deux-l { font: 600 14px/17px var(--n-police) !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .vrm-lot-deux-n { color: var(--ro-t) !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot :is(.vrm-lot-deux-n[data-lot-sans], .vrm-lot-deux-f) { color: var(--ro-t2) !important; font-weight: 500 !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .n-v3-ligne-valeur { position: absolute !important; top: 6px !important; right: 12px !important; margin: 0 !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .n-v3-ligne-sous { margin: 5px 0 8px !important; }
+  .vrm-main[data-ecran="ventes"] .n-vt-rang.n-vt-rang-lot .n-v3-ligne-sous2 { margin: -5px 0 7px !important; }
 }
 }

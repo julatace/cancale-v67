@@ -30,27 +30,37 @@ LO QUE VES
 
 LO QUE HACES, EN UN CLIC
 • Imprimir las etiquetas de envío de tus ventas, con el número de almacenaje del artículo.
-• Republicar uno o varios anuncios, en el orden que elijas.
-• Modificar un anuncio, cambiar un precio, ocultar un artículo.
-• Responder a un mensaje, aceptar, rechazar o hacer una oferta.
+• Republicar uno o varios anuncios, en el orden que elijas: VRM hace una copia, elimina el anuncio antiguo y publica la copia.
+• Crear, modificar, ocultar o eliminar un anuncio, cambiar un precio.
+• Responder a un mensaje, aceptar, rechazar o hacer una oferta, dejar una valoración.
+• Escribir a una serie de compradores que marcaron un artículo como favorito, con una oferta si quieres, después de revisar el texto y la lista.
 • Para eBay, si lo autorizas: preparar un anuncio y recuperar la etiqueta de una venta.
 
 LO QUE PUEDE FUNCIONAR SOLO, SI LO ACTIVAS
-Estos automatismos están apagados al principio. Puedes hacer que se acepten las ofertas por encima de tu precio mínimo, o bajar un precio según tu regla. Ningún mensaje sale sin que hayas visto el texto y el destinatario.
+Estos automatismos están apagados al principio. Una vez activados, actúan sin volver a preguntarte:
+• aceptar, rechazar o contraofertar según tus precios;
+• bajar un precio según tu regla;
+• republicar a la hora elegida o cuando un anuncio envejece, volver a publicar un artículo que tienes en varias unidades;
+• preparar borradores, crear las etiquetas de envío.
+Ningún mensaje sale sin que hayas visto el texto y el destinatario.
 
 LO QUE ESTÁ SIEMPRE ACTIVO
-Cuando la venta de un artículo queda probada en otro sitio conectado a VRM, su anuncio se oculta en Vinted, para no venderlo dos veces. No se elimina.
+Cuando la venta de un artículo queda probada en otro sitio conectado a VRM, su anuncio se oculta en Vinted, para no venderlo dos veces. No se elimina. Esta protección depende de tu plan.
+
+CÓMO ACTÚA VRM EN EL SITIO
+VRM actúa por ti mediante solicitudes enviadas desde la página del sitio abierta en tu navegador, o rellenando su formulario. Los automatismos dejan entre las acciones pausas de duración variable, al azar, y respetan un límite por hora. Si el sitio pide una verificación, se detienen hasta que la hayas hecho.
 
 TÚ TIENES EL CONTROL
 • VRM solo actúa para la cuenta abierta en la pestaña.
-• 50 acciones por hora como máximo, salvo que cambies este ajuste. Una petición de verificación del sitio lo detiene todo.
+• 50 acciones por hora como máximo, salvo que cambies este ajuste (100 como máximo).
 • Mientras trabaja en la página, una pantalla lo indica, con un botón para detenerlo todo.
 
 TUS DATOS
 Nada de tu cuenta de venta va a VRM antes de que lo aceptes. La extensión no lee ni la contraseña de tus cuentas de venta ni tu historial de navegación. Lo que lee va a tu cuenta VRM. No se vende nada, nada sirve para publicidad. Si usas la IA en línea, el anuncio o la conversación correspondiente se envía a Google para preparar el texto. Detalles: https://vrm.center/legal/extension.html
 
 ANTES DE INSTALAR
-• Necesitas una cuenta VRM. Hay un plan gratuito, con límites; los planes de pago y sus precios están en https://vrm.center/tarifs
+• Necesitas una cuenta VRM. Hay un plan gratuito, con límites.
+• Según el plan: los automatismos y la ocultación automática empiezan con Starter; el beneficio, los números que da VRM, y Kops o Souk empiezan con Pro. Qué incluye cada plan, y si ya está abierto: https://vrm.center/tarifs
 • La extensión está en español; la aplicación web de VRM está en francés por ahora.
 • Las condiciones de Vinted no permiten herramientas externas sin su acuerdo: el sitio puede limitar o suspender una cuenta.
 

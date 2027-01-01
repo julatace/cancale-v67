@@ -182,7 +182,7 @@
   .ir9.ir9-3 { margin: 26px 16px 8px; border: 0; border-radius: 0; }
   .ir9-3 > h3, .ij > h3 { margin: 0 2px 10px !important; padding: 0 !important; font: 650 13px/18px var(--n-police, system-ui) !important; color: var(--n-encre-2) !important; }
   .ij > h3 > span { margin-left: 6px; font-weight: 400; color: var(--n-encre-3, var(--n-encre-2)); }
-  .ir9-3 > .ir9-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 10px; } .ir9-h > h3 { flex: 1; min-width: 0; margin: 0 !important; padding: 0 !important; font: 650 13px/18px var(--n-police, system-ui) !important; color: var(--n-encre-2) !important; } .ir9.ir9-3 .ir9-h > .vu-btn { flex: none; width: auto; min-height: 44px; margin: 0; } .ir9.ir9-3 .ir9-pro { flex: none; width: auto; }
+  .ir9-3 > .ir9-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 2px 10px; } .ir9-h > h3 { flex: 1; min-width: 0; margin: 0 !important; padding: 0 !important; font: 650 13px/18px var(--n-police, system-ui) !important; color: var(--n-encre-2) !important; } .ir9.ir9-3 .ir9-h.ir9-h > .vu-btn:is(#z9, *) { flex: none !important; width: auto !important; min-height: 44px; margin: 0; } .ir9.ir9-3 .ir9-pro { flex: none; width: auto; }
   .ir9-3 > ul { border: 1px solid var(--ir-f); border-radius: 14px; background: var(--n-carte); overflow: hidden; }
   .ir9-3 li:not(.ir9-lq) { gap: 14px; min-height: 64px; padding: 8px 16px; }
   .ir9-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--n-encre) 6%, transparent); color: var(--n-encre-2); transition: background-color 200ms ease-out, color 200ms ease-out; }
@@ -242,7 +242,7 @@
     & > .q6b { flex-direction: column !important; align-items: stretch !important; justify-content: center; &[open] { grid-column: 1 / -1; } & > summary:is(#z9, *) { display: flex; align-items: center; gap: 10px; min-height: 48px; font: 600 14px/19px var(--n-police) !important; color: var(--n-encre); cursor: pointer; } & > summary > b { order: -1; color: var(--vrm-vif, #5EC8CF); font-weight: 700; } }
     & p { flex: 1; min-width: 0; margin: 0; font: 600 14px/19px var(--n-police); color: var(--n-encre); } p { flex: 1; min-width: 0; margin: 0; font: 600 14px/19px var(--n-police); color: var(--n-encre); } & em { font-style: normal; } & .vu-btn:is(#z9, *) { width: auto !important; flex: none; min-height: 44px; } }
   .rg9-p { flex: none; display: inline-flex; padding-left: 18px; & > .vig:is(#z9, *) { width: 44px !important; height: 44px !important; margin-left: -18px; border-radius: 10px !important; border: 2px solid var(--n-carte); box-sizing: content-box; background: var(--n-gris-fond, #2A2A2F); } }
-  .ti9s { align-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: 64px; font: 400 12.5px/17px var(--n-police); color: var(--n-encre-2); white-space: nowrap; & > span { overflow: hidden; text-overflow: ellipsis; } }
+  .ti9s { align-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 17px; padding-left: 64px; font: 400 12.5px/17px var(--n-police); color: var(--n-encre-2); white-space: nowrap; & > span { overflow: hidden; text-overflow: ellipsis; } }
   .table6:is(#z9, [data-compact9]) { position: relative; border-radius: 14px !important;
     & > .th6r { position: absolute !important; opacity: 0; pointer-events: none; }
     & .tr6 { display: grid !important; grid-template-columns: 32px minmax(0, 1fr) auto 40px !important; grid-template-rows: 1fr 1fr; column-gap: 14px !important; align-items: center; min-height: 72px !important; padding: 8px 12px 8px 14px !important; }
@@ -402,7 +402,12 @@
   @media (min-width: 761px) and (max-width: 1180px) { .mz-f li:not([data-mz-faire="messages"]) small { white-space: normal !important; } }
   @media (min-width: 761px) and (max-width: 860px) { .mz-af .mz-f { grid-template-columns: minmax(0, 1fr) !important; } .mz > :is(.mz-8, .mz-4, .mz-3) { grid-column: 1 / -1 !important; } }
   /* un titre d'annonce serré par son état prend deux lignes ; les onglets d'Achats passent à la ligne au lieu de sortir du panneau. */
-  @media (max-width: 400px) { .table6:is(#z9, [data-compact9]) .art6 > .ti { white-space: normal !important; max-height: 38px; } }
+  /* Au téléphone étroit, une annonce se lit en lignes : le titre (deux au plus) et le prix ; le N°, l'âge et les vues ; l'état s'il y en a un. L'état à côté
+     du titre ne lui laissait que dix lettres par ligne, et le N° passait par-dessus. */
+  @media (max-width: 400px) { .table6:is(#z9, [data-compact9]) { & .tr6.tr6 { grid-template-rows: auto auto auto !important; }
+    & .tr6 > .art6.art6 { align-self: stretch !important; align-content: space-between !important; & > .ti.ti { align-self: start; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2 !important; white-space: normal !important; max-height: 38px; } & > .ti9s { align-self: end; } }
+    & .tr6 > .case9.case9 { align-self: end !important; margin-bottom: -8px !important; }
+    & .tr6 > .cels6.cels6 { display: contents !important; & > .cel6[data-col="prix"] { grid-area: 1 / 3 / 2 / 4 !important; align-self: start !important; } & > .cel6[data-col="statut"] { grid-area: 3 / 2 / 4 / 4 !important; justify-self: start !important; margin: 6px 0 2px 60px !important; text-align: left; } } } }
   @media (min-width: 761px) and (max-width: 1180px) { :is(#z9, .vx6)[data-page="achats"] .ac9-seg.ac9-seg { flex-wrap: wrap !important; } .fav6-table .cel6[data-col="etat"] .et6:is(#z9, *) { white-space: normal !important; } }
   /* FAVORIS : la colonne Prix est à la taille de l'offre la plus longue (« −10 % Angebot 1.124,96 € »). */
   @media (min-width: 761px) { :is(#z9, .vx6)[data-page="favoris"] .fav6-table :is(.th6r, .rangs > li > .tr6) { --g6: 176px 168px 104px !important; } }

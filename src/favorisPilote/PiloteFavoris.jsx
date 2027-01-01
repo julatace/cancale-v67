@@ -220,6 +220,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [apercu, vue, uid, reponses, p.lignes.map((l) => l.id + l.etat + (l.heure || '')).join('|')]);
   const choisisC = personnesChoisies(personnes, choixC);
+  const photosLots = React.useMemo(() => new Map((personnes || []).filter((x) => x && x.itemId && x.photo).map((x) => [String(x.itemId), x.photo])), [personnes]);   // (1er janv. 2027) la photo d'un article aimé, par SON n° d'annonce
   React.useEffect(() => {
     // 29 déc. (revue favoris) une lecture RATÉE (`pasSu`) n'est pas « aucun favori » : on ne bascule jamais sur un autre compte.
     if (!vueMessages || uidChoisi || essaiLu.current || p.lecture || p.pasSu || personnes.length || liste.length < 2) return;
@@ -443,7 +444,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     onEcrire={() => setEcrire(true)} ouvrirSite={ouvrirSite} Icon={Icon} haut={haut}/>;
   const retourVue = vueMessages && toutVoir ? <button type="button" className="sb-lien vmf-retour-vue" data-vmf-retour-vue="" onClick={() => poserToutVoir(false)} style={{ minHeight: 44, padding: '0 16px' }}>{'‹ ' + tr('mf.retourVue')}</button> : null;
   const centre = (haut) => (vueMessages && !toutVoir ? <>{haut}{vueMsg()}</> : <>{retourVue}{centre0(haut)}</>);
-  const lotsNoeud = uid ? <React.Suspense fallback={null}><LotsGroupes uid={uid}/></React.Suspense> : null;
+  const lotsNoeud = uid ? <React.Suspense fallback={null}><LotsGroupes uid={uid} photos={photosLots}/></React.Suspense> : null;
   if (v4 && !ordinateur) {
     // Au téléphone v4 : l'état de l'envoi (s'il y en a un) et le robot au-dessus du centre ; le compte, Pause, Arrêter, Relancer et les
     // modèles restent dans la feuille du « ⋯ » (9 déc.).

@@ -4856,3 +4856,23 @@ n'apparaît que par `vinted_nums_physiques` (publication d'Annonces, clé de l'a
 
 <!-- déplacé tel quel de CLAUDE.md §9 le 30 déc. (lancement), pour tenir sous 60 Ko -->
 - **28 déc. · Chaque clic, une fois** : double clic arrêté, clic perdu au redessin refait par signature (`src/clicsSurs.js`) ; rien ne couvre un bouton · `app-chaque-clic`, `audit-clics-surs` · `2026-12-28-app-chaque-clic.md` · geste : aucun.
+
+### 1er janv. 2027 — Feuille « L'extension » et « Lots à proposer » (captures de Julien)
+- Six « Chrome (Mac) » pour un seul : chaque dossier d'extension installé crée une identité `ext_appareil_*` / `presence_*` de plus.
+  `rangerNavigateurs` (`src/etatExtension/regle.js`) replie un navigateur ÉTEINT quand un autre du même nom, vu plus tard, a une version
+  strictement plus récente ; allumé, sans nom ou à version égale : toujours en vue. « En marche » nomme le navigateur allumé et SA version.
+  Limite : aucun nom d'ordinateur n'est publié ; deux ordinateurs « Chrome (Mac) » éteints à des versions différentes se replient.
+- La feuille : ordinateur dessiné (éclairé en marche), comptes ouverts nommés en tête, gestes en six tuiles avant la liste des comptes,
+  « Aucun geste gardé » retiré. Contrôles : `audit-voyant-comptes` N1-N3, banc `voyant-comptes` F11-F12.
+- Favoris → « Lots à proposer » : une ligne par article avec sa photo (par n° d'annonce), la raison de l'extension dite une fois (banc
+  `ext-accueil-app` L4).
+- **Ventes : « Retours et litiges », un seul onglet** (Julien, 1er janv. : « retour et litige, c'est la même chose » ; annule la séparation du
+  27 déc. au soir, Achats l'avait déjà fait). Cinq onglets ; un ancien choix ou lien « litiges » ouvre `retours` (`ongletVentesSur`).
+  Le panneau de l'extension garde ses deux onglets (Litiges, Retours) : à aligner à la prochaine version de l'extension.
+- **« Ce mois » à 0 le 1er janvier** : juste (aucune vente terminée datée de janvier) ; l'état vide propose la période voisine.
+- **Ventes : un lot = UNE rangée de la hauteur d'une vente** (Julien, 1er janv. : « ça doit prendre l'épaisseur des ventes classiques, on doit juste
+  avoir les images qui se superposent qui sont à côté mais pas deux cases » ; remplace la carte à deux cases du même jour). Deux photos côte à
+  côte qui se recouvrent (`PileLot`), ses deux articles à la place du titre (`TitreLot` : N° par identité, titre, taille ; au-delà « +N » et leurs N°).
+  Partout : À expédier, En route, Terminées et Toutes (elles disaient « Lot 2 articles » : les lots lus par Comptabilite leur sont publiés par n° de
+  transaction, `src/ventes/lotsVentes.js`, aucune lecture de plus), le tableau d'ordinateur. « Prix et parts du lot » et « Relier »
+  quittent la rangée : ils sont dans la fiche (prix affiché et bénéfice de chaque article ajoutés). Bancs `vente-lot-deplie`, `vente-lot-partout`.

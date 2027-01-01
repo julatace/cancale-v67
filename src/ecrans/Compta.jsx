@@ -5179,8 +5179,13 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant, retou
   let periodes = [], per = null, suivante = null;
   if (D.etat !== 'lecture' && !D.question && mois.length) {
     const cleP = mois.join(',');
+    // (1er janv. 2027, eBay de A à Z) Une AUTRE période que celle proposée taisait ses ventes non comptées : « 580 € » net pour décembre, trois
+    // ventes eBay à part. Le même compte que le montant (`montantPeriodeUrssaf`) : ses mois, et les ventes sans date. Déjà déclarée ⇒ rien.
+    const ncMoisC = ligne && ligne.nonComptees && ligne.nonComptees.mois && typeof ligne.nonComptees.mois === 'object' ? ligne.nonComptees.mois : {};
+    const manqueDe = (yms) => Object.keys(ncMoisC).filter((ym) => ym === '' || yms.includes(ym)).reduce((t, ym) => t + Object.values((ncMoisC[ym] && ncMoisC[ym].par) || {}).reduce((a, b) => a + (Number(b) || 0), 0), 0);
+    const ditDe = (n) => (n > 0 ? tr('cot.manqueQuoi', { quoi: tr(n === 1 ? 'dg.e1.uneVente' : 'dg.e1.nVentes', { n }) }) : '');
     periodes = (suiviC ? suiviC.lignes : []).map((l) => ({ cle: l.yms.join(','), yms: l.yms, nom: nomPer(l.yms), etat: l.etat, ca: l.caCalc, apayer: l.aPayerCalc, avant: jourLong(l.dueDate), ouvreLe: jourLong(new Date(l.periodEnd).getTime() + 86400000),
-      faitLe: l.at ? jourLong(l.at) : '', payeC: l.paye != null ? Math.round(l.paye * 100) : l.aPayerDecl != null ? Math.round(l.aPayerDecl * 100) : null, ecart: l.ecart, apayerEcart: l.aPayerEcart, declareC: l.caDecl != null ? Math.round(l.caDecl * 100) : null, partiel: !!l.partiel, manque: 0,
+      faitLe: l.at ? jourLong(l.at) : '', payeC: l.paye != null ? Math.round(l.paye * 100) : l.aPayerDecl != null ? Math.round(l.aPayerDecl * 100) : null, ecart: l.ecart, apayerEcart: l.aPayerEcart, declareC: l.caDecl != null ? Math.round(l.caDecl * 100) : null, partiel: !!l.partiel, manque: manqueDe(l.yms), ditManque: ditDe(manqueDe(l.yms)),
       declarer: () => demanderDeclaration(l.aNoter[0] || l.yms[0], onNav), corriger: () => demanderDeclaration(l.yms[0], onNav, { rapport: true }), detail: () => demanderDeclaration(l.aNoter[0] || l.yms[0], onNav, { rapport: true }) }));
     const nManqueC = (D.manque || []).reduce((t, m) => t + Number((m.attrs && (m.attrs['data-dg-adater'] || m.attrs['data-dg-nc-n'])) || 0), D.estime ? Number(D.estime.n) || 0 : 0);
     // (1er janv.) Un site pas lu n'est pas une vente : il comptait pour 1 (« 3 ventes pas encore dedans » pour 2 ventes et 1 site). Nommé à part.

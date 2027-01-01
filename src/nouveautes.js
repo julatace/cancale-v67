@@ -42,6 +42,11 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (1er janv., v20-iphone) Le contenu d'une feuille, liste en haut, se tire vers le bas ; la croix reste là ; la loupe tient sous l'encoche.
+  { id: 'extension-en-clair', date: '2027-01-01', titre: 'L’extension : tout se voit d’un coup d’œil', phrase: 'Sur quel navigateur, quel compte, et ce que tu peux faire.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'ventes-lot-une-ligne', date: '2027-01-01', titre: 'Ventes : un lot tient sur une ligne', phrase: 'Ses photos se superposent, ses articles remplacent le titre.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'ventes-retours-litiges', date: '2027-01-01', titre: 'Ventes : retours et litiges réunis', phrase: 'Un seul onglet, avec les délais et les preuves.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'lots-favoris-photos', date: '2027-01-01', titre: 'Favoris : les lots avec leurs photos', phrase: 'Chaque article sur sa ligne, le prix et « Envoyer » en dessous.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'ebay-comptes-justes', date: '2027-01-01', titre: 'eBay : frais, taxe et mois corrigés', phrase: 'Une vente pas comptée dans le mois est maintenant dite.', tab: 'argent_declarer', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'scan-bordereaux-tous', date: '2027-01-01', titre: 'Scanner : Chronopost et Colissimo reconnus', phrase: 'Même de travers, même quand le colis est déjà parti.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'vers-ebay-categories', date: '2027-01-01', titre: 'De Vinted à eBay : toutes les catégories', phrase: 'La catégorie eBay est proposée ; tu la confirmes ou la changes.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'annonce-gros-plans', date: '2027-01-01', titre: 'Photos : les gros plans restent intacts', phrase: 'Le fond blanc ne touche que l’article entier.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },

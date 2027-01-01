@@ -4,6 +4,7 @@
 //  cinq chiffres) et un monde VIDE (rien de relié). À chaque écran, en haut puis plus bas (mesure de finition-ecrans) :
 //    D rien ne déborde de côté · C aucun chevauchement (boutons, textes) · T cibles ≥ 44 px au doigt ;
 //    K (coupé) aucun texte rogné SANS points de suspension : une ligne de texte dépasse la boîte qui la cache ;
+//    P le pseudo de 31 signes est lisible EN ENTIER au téléphone (tous les écrans), coupé à ses « _ » seulement ;
 //    X aucune erreur de page, aucun « NaN », « undefined », « null », « [object Object] » écrit.
 //  `SHOTS=dossier` : une capture haute par écran (à REGARDER). `ECRANS=regex` `LARGEURS=390` `THEMES=sombre` `MONDES=charge` `BANC_DIST=…`
 //  `BANC_SHARD=1/3`. Les défauts ACCEPTÉS (expliqués) sont dans `ADMIS`.
@@ -95,6 +96,12 @@ const colles = () => {
   }
   return [...new Set(out)];
 };
+const pseudoCoupe = (mot) => { const out = []; for (const e of document.querySelectorAll('.vrm-main *')) {
+  const t = e.textContent.trim(); if (t !== mot || [...e.children].some((c) => c.tagName !== 'WBR') || !e.getClientRects().length) continue;
+  for (let p = e, k = 0; p && k < 3; p = p.parentElement, k++) { const c = getComputedStyle(p); if (c.display !== 'inline' && /hidden|clip/.test(c.overflowX) && p.scrollWidth > p.clientWidth + 1) { if (!e.closest('.ens-cpt')) out.push('tronqué dans ' + p.className); break; } }
+  const g = document.createRange(), n = []; const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); while (w.nextNode()) n.push(w.currentNode);
+  for (const x of n) for (const m of x.data.matchAll(/[^_]+/g)) { g.setStart(x, m.index); g.setEnd(x, m.index + m[0].length); if (new Set([...g.getClientRects()].map((r) => Math.round(r.top))).size > 1) out.push(`« ${m[0]} » coupé dans ${e.className}`); } }
+  return [...new Set(out)]; };
 const motsInterdits = () => { const t = [...document.querySelectorAll('.vrm-main, [role=dialog]')].map((e) => e.innerText).join('\n'); return [...new Set(t.match(/.{0,25}(\bNaN\b|\bundefined\b|\[object Object\]|Invalid Date|\bnull\b).{0,15}/g) || [])]; };
 const defiler = (pg, y) => pg.evaluate((y) => { const l = [document.scrollingElement, ...document.querySelectorAll('.vrm-main, .vrm-main *, [role=dialog] *')].filter((e) => e && e.scrollHeight > e.clientHeight + 40 && e.clientHeight > innerHeight * 0.5 && (e === document.scrollingElement || /auto|scroll/.test(getComputedStyle(e).overflowY))); const d = l[l.length - 1]; if (!d) return false; const a = d.scrollTop; d.scrollTop = y; return Math.abs(d.scrollTop - a) > 20; }, y);
 
@@ -113,18 +120,24 @@ const defiler = (pg, y) => pg.evaluate((y) => { const l = [document.scrollingEle
       o = await P.ouvrir(nav, { W, sombre: t === 'sombre', b: baseDe(monde), url: '/?tab=' + tab, api: require('./_base-messages-stock.cjs').apiVolume });
       await P.pret(o.pg); await C.attendreCharge(o.pg);
       if (geste) await geste(o);
-      const vu = { D: new Set(), C: new Set(), T: new Set(), K: new Set(), X: new Set(), B: new Set() };
+      const vu = { D: new Set(), C: new Set(), T: new Set(), K: new Set(), X: new Set(), B: new Set(), P: new Set() };
       for (let pas = 0; pas < 3; pas++) {
         if (pas) { if (!(await defiler(o.pg, pas === 1 ? 620 : 1e6))) break; await o.pg.waitForTimeout(600); }
         const m = await o.pg.evaluate(F.mesurerPage, { tactile: o.tel, zone: ['.vrm-main', '[role=dialog]', '.vrm-hdr', 'nav[data-n-onglets]', '[data-n-laterale]'], surveilles: [], vraieBoite: true });
         if (!pas) dit(m.racines > 0, `${tag} : l'écran est rendu`, 'rien');
         if (m.debordePage) vu.D.add(m.debordePage); m.deborde.forEach((x) => vu.D.add(x)); m.chevauche.forEach((x) => vu.C.add(x)); if (o.tel) m.cibles.forEach((x) => vu.T.add(x));
-        (await o.pg.evaluate(coupesNettes)).forEach((x) => vu.K.add(x)); (await o.pg.evaluate(colles)).forEach((x) => vu.B.add(x)); (await o.pg.evaluate(motsInterdits)).forEach((x) => vu.X.add(x));
+        (await o.pg.evaluate(coupesNettes)).forEach((x) => vu.K.add(x)); (await o.pg.evaluate(colles)).forEach((x) => vu.B.add(x)); if (o.tel && monde === 'charge') (await o.pg.evaluate(pseudoCoupe, PSEUDO)).forEach((x) => vu.P.add(x));
+        (await o.pg.evaluate(motsInterdits)).forEach((x) => vu.X.add(x));
       }
       o.erreurs.filter((e) => !/ResizeObserver|WebSocket/.test(e)).forEach((x) => vu.X.add(x));
       const net = (s) => [...s].filter((x) => !ADMIS.some(([re]) => re.test(tag + ' ' + x)));
       dit(!net(vu.D).length, `${tag} D déborde`, net(vu.D)); dit(!net(vu.C).length, `${tag} C se chevauche`, net(vu.C)); if (o.tel) dit(!net(vu.T).length, `${tag} T cible < 44`, net(vu.T));
-      dit(!net(vu.K).length, `${tag} K texte rogné`, net(vu.K)); dit(!net(vu.B).length, `${tag} B collé au bord`, net(vu.B)); dit(!net(vu.X).length, `${tag} X erreur`, net(vu.X));
+      dit(!net(vu.K).length, `${tag} K texte rogné`, net(vu.K)); dit(!net(vu.B).length, `${tag} B collé au bord`, net(vu.B)); if (o.tel && nom === 'annonces' && monde === 'charge') {
+          // La rangée d'Annonces est dense (une ligne de détail, hauteur fixe) : un nom trop long y est abrégé, et la fiche qu'elle ouvre l'écrit EN ENTIER.
+          await defiler(o.pg, 0); const r = o.pg.locator('.vrm-main [data-ens-compte]').filter({ hasText: PSEUDO }).filter({ visible: true }).first();
+          const la = await r.waitFor({ timeout: 4000 }).then(() => true, () => false);
+          if (la) { await r.evaluate((e) => e.closest('.n-ar, .g3, li').querySelector('.n-ar-ouvrir').click()); await o.pg.waitForTimeout(1500); const f = await o.pg.evaluate((m) => [...document.querySelectorAll('[role=dialog], .n-fiche, .vrm-main')].some((d) => d.checkVisibility() && /[Pp]ublier|N° ?\d/.test(d.innerText) && [...d.querySelectorAll('*')].some((e) => e.textContent.trim() === m && !e.closest('.ens-cpt') && e.checkVisibility() && e.scrollWidth <= e.clientWidth + 1)), PSEUDO); dit(f, `${tag} P la fiche dit le pseudo en entier`, 'pas lu'); } else dit(false, `${tag} P une rangée au pseudo long est là`); }
+        if (o.tel) dit(!net(vu.P).length, `${tag} P pseudo coupé`, net(vu.P)); dit(!net(vu.X).length, `${tag} X erreur`, net(vu.X));
       if (OUT) { await defiler(o.pg, 0); await o.pg.setViewportSize({ width: W, height: W < 600 ? 1900 : 1500 }); await o.pg.waitForTimeout(700); await o.pg.screenshot({ path: path.join(OUT, tag + '.png') }); }
     } catch (e) { dit(false, `${tag} : l'écran s'ouvre`, String(e && e.message || e).split('\n')[0]); } finally { if (o) await o.ctx.close().catch(() => {}); }
   }

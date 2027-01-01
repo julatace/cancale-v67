@@ -2,16 +2,18 @@
 // Ventes (Vinted), au téléphone (390 px tactile) et sur ordinateur (1512 px). Données INVENTÉES.
 // Il juge la RÈGLE (data-* et nombres rendus) :
 //   A. la vignette du lot = la pile de photos (2, « +N » au-delà) ;
-//   B. « Voir les 2 articles » déplie une sous-ligne par article : N°237 et N°273 par identifiant d'annonce, prix affiché,
-//      part du lot au prorata (34,30 € + 27,70 € = 62,00 €) ; le prix de la ligne (le CA) reste 62 € ;
-//   C. un prix affiché pas lu ⇒ part « — » ; un article sans fiche ⇒ « N° — » + « Relier » (SON clic), relié ensuite ;
+//   A'. (1er janv. 2027, Julien : « ça doit prendre la taille d'une vente classique ») la rangée d'un lot n'est pas plus haute qu'une vente d'un
+//      seul article, dans À expédier ET Terminées ; deux photos côte à côte qui se recouvrent ; ses deux articles lisibles, rien à déplier ;
+//   B. SA fiche porte le détail : N°237 et N°273 par identifiant d'annonce, prix affiché, part du lot au prorata
+//      (34,30 € + 27,70 € = 62,00 €) ; le prix de la ligne (le CA) reste 62 € ;
+//   C. un prix affiché pas lu ⇒ jamais une part inventée ; un article sans fiche ⇒ « N° — » + SON clic pour poser le N° ;
 //   D. aucun débordement, aucune erreur d'app.
 // Lancer : npm run build && BANC_PORT=46xx SHOTS=<dossier> node scripts/bancs/vente-lot-deplie.cjs
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || process.env.PORT || 4627);
 const SHOTS = process.env.SHOTS || '';
 
@@ -22,6 +24,9 @@ const vente = (id, titre, prix, statut, d, tus) => ({ transaction_id: id, conver
 const VENTES = [
   vente(8001, 'Lot 2 articles', 62, 'Le paiement a été validé', il(0, 11), 'needs_action'),
   vente(8002, 'Lot 3 articles', 90, 'Le paiement a été validé', il(1, 10), 'needs_action'),
+  vente(8003, 'Adidas Samba vert taille 41', 45, 'Le paiement a été validé', il(1, 12), 'needs_action'),
+  vente(8011, 'Lot 2 articles', 70, 'Commande finalisée', il(9, 11), 'completed'),
+  vente(8012, 'Adidas Samba gris taille 42', 40, 'Commande finalisée', il(10, 11), 'completed'),
 ];
 const art = (id, title, prix, size) => ({ id, title, price: prix == null ? null : { amount: String(prix), currency_code: 'EUR' }, size_title: size, photos: [{ url: `https://images1.vinted.net/t/b${id % 4}/a${id}.jpg` }] });
 const txn = (id, items, extra = {}) => ({ id: `harvest_${A}_txn_${id}`, data: { capturedAt: maintenant.toISOString(), payload: { transaction: { id, item_id: items[0].id, items_count: items.length, status: extra.status || 230, status_title: extra.st || 'Le paiement a été validé', status_updated_at: il(0).toISOString(), order: { items } } } } });
@@ -35,6 +40,8 @@ const LIGNES = [
   { id: `harvest_${A}_orders_sold`, data: { capturedAt: cap, payload: { my_orders: VENTES } } },
   txn(8001, [art(6101, 'Adidas Samba blanc et argenté taille 36', 52, '36'), art(6102, 'Adidas Samba beige/Leopard Taille 35,5', 42, '35,5')]),
   // 8002 : trois articles, un prix pas lu, un sans fiche (même titre qu'un autre : jamais deviné), une photo absente.
+  txn(8003, [art(6301, 'Adidas Samba vert taille 41', 45, '41')]), txn(8012, [art(6302, 'Adidas Samba gris taille 42', 40, '42')], { status: 450, st: 'Commande finalisée' }),
+  txn(8011, [art(6401, 'Adidas Gazelle bleu', 40, '39'), art(6402, 'Puma Suede noir', 35, '40')], { status: 450, st: 'Commande finalisée' }),
   txn(8002, [art(6201, 'Nike Dunk Low', 30, '40'), art(6202, 'Nike Dunk Low', null, '40'), { ...art(6203, 'New Balance 550', 25, '41'), photos: [] }]),
 ];
 const ACCOUNTS = [{ id: 1, vinted_user_id: A, login: 'boutique_banc', domain: 'www.vinted.fr', updated_at: cap }];
@@ -101,23 +108,26 @@ const ouvrir = async (b, vp) => {
   return { ctx, pg, errs };
 };
 const lectureLourde = [];
-const RANG = (tx) => `[data-vn-rang="v:${tx}"], [data-vn-route="v:${tx}"], .vrm-sale-row[data-tx="${tx}"]`;
-const sous = (pg, tx) => pg.evaluate((sel) => {
-  const row = document.querySelector(sel);
-  const d = row && row.querySelector('[data-lot-deplie]');
-  const pile = row && row.querySelector('[data-lot-pile]');
-  const vw = window.innerWidth, vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  return { pile: pile ? pile.getAttribute('data-lot-pile') : null, plus: pile ? pile.getAttribute('data-lot-pile-plus') : null,
-    photos: pile ? [...pile.querySelectorAll('[data-lot-pile-photo]')].map((x) => x.getAttribute('data-lot-pile-photo')).join('') : '',
-    prixLigne: row ? (row.getAttribute('data-vn-prix') || (row.querySelector('[data-prix-vente]') || { getAttribute: () => '' }).getAttribute('data-prix-vente')) : null,
-    ouvert: d ? d.getAttribute('data-lot-ouvert') : null, somme: d ? d.getAttribute('data-lot-somme-parts') : null,
-    regle: (d && d.querySelector('[data-lot-regle]') || { getAttribute: () => null }).getAttribute('data-lot-regle'),
-    arts: d ? [...d.querySelectorAll('[data-lot-sous]')].map((li) => ({ item: li.getAttribute('data-lot-sous'), num: li.getAttribute('data-lot-sous-num'), part: li.getAttribute('data-lot-sous-part'), prix: li.getAttribute('data-lot-sous-prix'), relier: !!li.querySelector('[data-lot-relier]') })) : [],
-    petites: d ? [...d.querySelectorAll('button, input')].filter(vis).filter((e) => e.getBoundingClientRect().height < 31.5).map((e) => (e.innerText || '').trim().slice(0, 20)) : [],
-    hors: [...(row ? row.querySelectorAll('*') : [])].filter((e) => vis(e) && !e.closest('svg') && e.getBoundingClientRect().right > vw + 1).length,
-    deb: document.documentElement.scrollWidth - vw };
+const RANG = (tx) => `[data-vn-rang="v:${tx}"], [data-toutes-id="${tx}"]`;
+const rangee = (pg, tx) => pg.evaluate((sel) => {
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }, vw = window.innerWidth;
+  const row = [...document.querySelectorAll(sel)].filter(vis)[0]; if (!row) return null;
+  const b = (e) => { const r = e.getBoundingClientRect(); return { g: r.left, d: r.right, h: r.top, b: r.bottom }; }, pile = row.querySelector('[data-lot-pile]');
+  const ph = pile ? [...pile.querySelectorAll('[data-lot-pile-photo]')].map(b).sort((x, y) => x.g - y.g) : [], R = b(row);
+  const f = row.querySelector('.n-vn-il-bloc, .n-vn-il'), fb = f ? b(f) : null;
+  const textes = [...row.querySelectorAll('[data-lot-art-titre], .vrm-lot-deux-n, .n-v3-ligne-valeur, .n-vn-a-generer, .n-v4-ech')].filter(vis).map(b);
+  const croise = (x, y) => Math.min(x.d, y.d) - Math.max(x.g, y.g) > 1 && Math.min(x.b, y.b) - Math.max(x.h, y.h) > 2;
+  const arts = [...row.querySelectorAll('[data-lot-deux] [data-lot-art]')].filter(vis), val = row.querySelector('.n-v3-ligne-valeur');
+  return { h: Math.round(R.b - R.h), pile: pile && pile.getAttribute('data-lot-pile'), plus: pile && pile.getAttribute('data-lot-pile-plus'), photos: pile ? [...pile.querySelectorAll('[data-lot-pile-photo]')].map((x) => x.getAttribute('data-lot-pile-photo')).join('') : '',
+    cote: ph.length === 2 && ph[1].g > ph[0].g + 8 && ph[1].g < ph[0].d && Math.abs(ph[0].h - ph[1].h) < 1, arts: arts.map((a) => a.getAttribute('data-lot-art-num')).join(), nums: (row.querySelector('[data-lot-nums]') || { getAttribute: () => null }).getAttribute('data-lot-nums'),
+    lisible: arts.map((a) => Math.round(a.querySelector('[data-lot-art-titre]').getBoundingClientRect().width)), prix: row.getAttribute('data-vn-prix') || (val ? val.innerText : ''),
+    sousBouton: fb ? textes.filter((t) => croise(t, fb)).length : 0, surPrix: val ? arts.filter((a) => [...a.children].some((c) => croise(b(c), b(val)))).length : 0, deplier: !!row.querySelector('[data-lot-voir], .vrm-lot-liste'),
+    hors: [...row.querySelectorAll('*')].filter((e) => vis(e) && !e.closest('svg') && e.getBoundingClientRect().right > vw + 1).length, deb: document.documentElement.scrollWidth - vw };
 }, RANG(tx));
-const deplier = async (pg, tx) => { const b = pg.locator(`:is(${RANG(tx)}) [data-lot-voir]`).first(); await b.scrollIntoViewIfNeeded(); await b.click(); await pg.waitForTimeout(450); };
+const fiche = (pg) => pg.evaluate(() => { const c = [...document.querySelectorAll('[data-fl-colis]')].filter((e) => e.getClientRects().length)[0]; if (!c) return null;
+  return { arts: [...c.querySelectorAll('li[data-lot-art]')].map((li) => ({ item: li.getAttribute('data-lot-art'), num: li.getAttribute('data-lot-art-num'), part: li.querySelector('[data-fl-prix]').getAttribute('data-fl-prix'), affiche: (li.querySelector('[data-fl-affiche]') || { getAttribute: () => '' }).getAttribute('data-fl-affiche'), relier: !!li.querySelector('[data-lot-relier]') })), deb: document.documentElement.scrollWidth - innerWidth }; });
+const ouvrirFiche = async (pg, tx) => { const r = pg.locator(RANG(tx)).filter({ visible: true }).first(); await r.scrollIntoViewIfNeeded(); await r.click({ position: { x: 130, y: 16 }, force: true }); await pg.locator('[data-fl-colis]').filter({ visible: true }).first().waitFor({ timeout: 15000 }); await pg.waitForTimeout(500); };
+const photo = (pg, nom) => (SHOTS ? pg.screenshot({ path: path.join(SHOTS, nom + '.png') }) : null);
 
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] }).catch(() => chromium.launch());
@@ -125,37 +135,45 @@ const deplier = async (pg, tx) => { const b = pg.locator(`:is(${RANG(tx)}) [data
     for (const [vp, nom] of [[{ width: 390, height: 844 }, '390'], [{ width: 1512, height: 982 }, '1512']]) {
       console.log(`\n— ${nom}`);
       const { ctx, pg, errs } = await ouvrir(b, vp);
-      await essaie('A. la pile', async () => {
-        const s = await sous(pg, '8001'), s3 = await sous(pg, '8002');
-        dit(s.pile === '2' && s.photos === '11' && !s.plus, 'A1 lot de 2 : deux photos empilées', JSON.stringify(s));
-        dit(s3.pile === '3' && s3.plus === '1', 'A2 lot de 3 : deux photos + « +1 »', JSON.stringify(s3));
-        dit(s.ouvert === '0' && s.arts.length === 0, 'A3 replié par défaut');
-        if (SHOTS) { await pg.locator(RANG('8001')).first().scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `lot-pile-${nom}.png`) }); }
+      const tel = vp.width < 744;
+      const juge = (cas, l, seul) => {
+        dit(l && seul && l.h <= seul.h + 1, `${cas}1 un lot n'est pas plus haut qu'une vente d'un seul article`, JSON.stringify([l && l.h, seul && seul.h]));
+        dit(l && l.cote, `${cas}2 deux photos côte à côte qui se recouvrent`, JSON.stringify(l));
+        dit(l && !l.deplier && l.lisible.length === 2 && l.lisible.every((w) => w >= 90), `${cas}3 les deux articles se lisent dans la rangée, rien à déplier`, JSON.stringify(l));
+        dit(l && !l.sousBouton && !l.surPrix && !l.hors && l.deb <= 1, `${cas}4 aucun texte sous le bouton ni sous le prix, aucun débordement`, JSON.stringify(l));
+      };
+      await essaie('A. la rangée, À expédier', async () => {
+        const s = await rangee(pg, '8001'), s3 = await rangee(pg, '8002'), un = await rangee(pg, '8003');
+        juge('A', s, un); dit(s3 && un && s3.h <= un.h + 1, 'A5 un lot de 3 non plus', JSON.stringify([s3 && s3.h, un && un.h]));
+        dit(s.pile === '2' && s.photos === '11' && !s.plus && s.arts === '237,273', 'A6 lot de 2 : ses deux photos, N°237 et N°273 par identité', JSON.stringify(s));
+        dit(s3.pile === '3' && s3.plus === '1' && s3.nums === '301,,', 'A7 lot de 3 : deux photos, « +1 », un N° inconnu jamais deviné', JSON.stringify(s3));
+        dit(/^62[,.]00\s*€$/.test(String(s.prix).replace(/\u00a0/g, ' ').trim()), 'B4 le prix de la ligne (CA) reste 62 €', s.prix);
+        await photo(pg, `lot-pile-${nom}`);
       });
-      await essaie('B. le lot déplié', async () => {
-        await deplier(pg, '8001');
-        const s = await sous(pg, '8001');
-        dit(s.arts.length === 2 && s.arts.map((a) => a.num).join() === '237,273', 'B1 deux sous-lignes, N°237 et N°273 par identité', JSON.stringify(s.arts));
-        dit(s.regle === 'prorata' && s.arts.map((a) => a.part).join() === '3430,2770' && s.somme === '6200', 'B2 parts au prorata 34,30 + 27,70 = 62,00 €', JSON.stringify(s));
-        dit(s.arts.map((a) => a.prix).join() === '5200,4200', 'B3 prix affichés 52 € et 42 €');
-        dit(/^(6200|62[,.]00\s*€)$/.test(String(s.prixLigne || '').replace(/\u00a0/g, ' ').trim()), 'B4 le prix de la ligne (CA) reste 62 €', s.prixLigne);
-        dit(s.deb <= 1 && s.hors === 0, 'B5 aucun débordement', `${s.deb} px, ${s.hors}`);
-        if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `lot-deplie-${nom}.png`) });
+      await essaie('B. la fiche du lot', async () => {
+        await ouvrirFiche(pg, '8001'); const f = await fiche(pg);
+        dit(f.arts.map((a) => a.num).join() === '237,273', 'B1 une ligne par article, N°237 et N°273 par identité', JSON.stringify(f));
+        dit(f.arts.map((a) => a.part).join() === '3430,2770', 'B2 parts au prorata 34,30 + 27,70 = 62,00 €', JSON.stringify(f));
+        dit(f.arts.map((a) => a.affiche).join() === '5200,4200', 'B3 prix affichés 52 € et 42 €', JSON.stringify(f));
+        dit(f.deb <= 1, 'B5 aucun débordement'); await photo(pg, `lot-fiche-${nom}`);
+        await pg.goto(`http://localhost:${PORT}/?tab=cat_ventes`, { waitUntil: 'domcontentloaded' }); await pg.locator('[data-lot-pile]').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(800);
       });
       await essaie('C. prix inconnu, article à relier', async () => {
-        await deplier(pg, '8002');
-        const s = await sous(pg, '8002');
-        dit(s.regle === 'inconnu' && s.arts.every((a) => a.part === ''), 'C1 un prix affiché pas lu ⇒ part « — » partout', JSON.stringify(s.arts));
-        dit(s.arts.map((a) => a.num).join() === '301,,' && s.arts.map((a) => a.relier).join() === 'false,true,true', 'C2 sans fiche (même titre) : « N° — » + « Relier », jamais deviné', JSON.stringify(s.arts));
-        if (SHOTS) { await pg.locator(RANG('8002')).first().scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `lot-inconnu-${nom}.png`) }); }
-        await pg.locator(`:is(${RANG('8002')}) [data-lot-relier="6203"]`).first().click();
-        await pg.locator(`:is(${RANG('8002')}) [data-lot-saisie="6203"] input`).first().fill('320');
-        await pg.locator(`:is(${RANG('8002')}) [data-lot-valider="6203"]`).first().click();
-        await pg.waitForTimeout(600);
+        await ouvrirFiche(pg, '8002'); const f = await fiche(pg);
+        dit(f.arts[1].affiche === '' && f.arts.every((a) => !a.part || ['3000', '2500'].includes(a.part)), 'C1 un prix affiché pas lu ⇒ aucune part inventée', JSON.stringify(f));
+        dit(f.arts.map((a) => a.num).join() === '301,,' && f.arts.map((a) => a.relier).join() === 'false,true,true', 'C2 sans fiche (même titre) : SON N° à poser, jamais deviné', JSON.stringify(f));
+        await photo(pg, `lot-inconnu-${nom}`);
+        await pg.locator('[data-lot-relier="6203"]').filter({ visible: true }).first().click();
+        await pg.locator('[data-lot-saisie="6203"] input').filter({ visible: true }).first().fill('320');
+        await pg.locator('[data-lot-valider="6203"]').filter({ visible: true }).first().click(); await pg.waitForTimeout(600);
         const liens = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_lot_liens') || '{}'));
-        dit(liens['8002'] && liens['8002']['6203'] === '320', 'C3 « Relier » (SON N°) rangé par transaction et identifiant d’annonce', JSON.stringify(liens));
-        const s2 = await sous(pg, '8002');
-        dit(s2.arts.length === 0 || (s2.arts[2] && s2.arts[2].num === '320'), 'C4 la sous-ligne suit', JSON.stringify(s2.arts));
+        dit(liens['8002'] && liens['8002']['6203'] === '320', 'C3 SON N° rangé par transaction et identifiant d’annonce', JSON.stringify(liens));
+        const s2 = await fiche(pg); dit(s2 && s2.arts[2].num === '320', 'C4 la ligne suit', JSON.stringify(s2));
+      });
+      await essaie('E. Terminées', async () => {
+        await pg.goto(`http://localhost:${PORT}/?tab=cat_ventes`, { waitUntil: 'domcontentloaded' }); await pg.locator('[data-vq-case="terminees"]').first().waitFor({ timeout: 30000 });
+        await pg.locator('[data-vq-case="terminees"]').filter({ visible: true }).first().click(); await pg.locator('[data-toutes-id="8011"]').filter({ visible: true }).first().waitFor({ timeout: 20000 }); await pg.waitForTimeout(1200);
+        const l = await rangee(pg, '8011'), un = await rangee(pg, '8012'); juge('E', l, un); await photo(pg, `lot-terminees-${nom}`);
       });
       dit(lectureLourde.length === 0, 'D1 les lots se lisent en projection, jamais select=data', lectureLourde[0]);
       dit(errs.length === 0, 'D2 aucune erreur d’app', errs.join(' | ').slice(0, 300));

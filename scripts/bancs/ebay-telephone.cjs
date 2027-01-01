@@ -61,6 +61,9 @@ const juger = (t, m, er) => {
   dit(m && !m.ronds.length && !m.petits.length, `E4 ${t} boutons carrés, 44 px au doigt`, m && [m.ronds.slice(0, 5), m.petits.slice(0, 5)]);
   dit(m && m.deborde <= 0 && !er.length, `Z ${t} aucun débordement, aucune erreur de page`, [m && m.deborde, er.slice(0, 2)]);
 };
+const caseRetours = (pg) => pg.evaluate(() => { const vu = (e) => e.getClientRects().length > 0, q = (s) => [...document.querySelectorAll(s)].filter(vu), b = q('[data-vq-case="retours"]')[0];
+  const nb = (e) => Number(e.getAttribute('data-colis-onglet-n') || 0), cs = ['envoyer', 'route', 'terminees', 'retours', 'annulees'].map((c) => q(`[data-vq-case="${c}"]`)[0]).filter(Boolean);
+  return { n: b ? b.getAttribute('data-colis-onglet-n') : null, texte: b ? b.textContent.trim() : '', cartes: q('[data-vr-rang]').length, liste: q('[data-toutes-vente]').length, somme: cs.reduce((a, e) => a + nb(e), 0), toutes: ((window.__vrmVq || {}).toutes) }; });
 (async () => {
   await new Promise((r) => B.srv.listen(B.PORT, r)); const nav = await B.naviguer();
   const secs = (process.env.SECTIONS || 'annonces,ventes,messages,offres,agent').split(',');
@@ -70,6 +73,10 @@ const juger = (t, m, er) => {
       await o.pg.screenshot({ path: path.join(SHOTS, section + '-charge.png') }); const m = await mesurer(o.pg); juger(`[${NOM[section]}, chargé]`, m, o.erreurs);
       const absents = await o.pg.evaluate((l) => l.filter((s) => ![...document.querySelectorAll(s)].some((e) => e.getClientRects().length)), GESTES[section]);
       dit(!absents.length, `E7 [${NOM[section]}] les ${GESTES[section].length} gestes d’avant sont là`, absents);
+      if (section === 'agent') { const c = await caseRetours(o.pg); dit(c.n === '2' && c.cartes === 2 && /2$/.test(c.texte), 'E8 [Retours] la case dit le même nombre que les cartes dessous (2)', c); await o.ctx.close();
+        // La même chose quand la commande d'un retour est dans ses ventes : une seule fois, sous Retours, pas aussi ailleurs.
+        const p2 = await B.ouvrir(nav, { section, retourConnu: true }); await p2.pg.waitForSelector(PRET[section], { timeout: 45000 }).catch(() => {}); await p2.pg.waitForTimeout(2500); const d = await caseRetours(p2.pg);
+        await p2.pg.screenshot({ path: path.join(SHOTS, 'agent-retour-connu.png') }); dit(d.n === '2' && d.cartes === 2 && d.liste === 0 && d.somme === d.toutes + 1, 'E8 [Retours] une commande connue : comptée une fois, montrée par sa carte seule, la somme des cases tient', d); await p2.ctx.close(); }
       if (section === 'annonces') {
         const y = await o.pg.$eval('[data-ebay-annonce]', (e) => Math.round(e.getBoundingClientRect().top)).catch(() => 9999); dit(y <= 422, `E5 la 1re annonce est dans la première moitié de l’écran (${y} px)`, y);
         await o.pg.click('[data-pf-afaire="ebay"]', { timeout: 4000 }).catch(() => {}); await o.pg.waitForTimeout(900);
@@ -81,7 +88,9 @@ const juger = (t, m, er) => {
         dit(c >= 4.5, `E2 [Messages] la réponse qu’on écrit se lit (contraste ${c && c.toFixed(1)})`, c); }
       await o.ctx.close(); }
     for (const etat of ['vide', ...(/annonces|ventes/.test(section) ? [] : ['panne'])]) { const o = await B.ouvrir(nav, { section, etat }); await o.pg.waitForFunction(() => { const r = document.querySelector('.vrm-tache[data-tache-site="ebay"]'); return r && ![...r.querySelectorAll('.ebt-sq, .n-os')].some((e) => e.getClientRects().length); }, { timeout: 30000 }).catch(() => {}); await o.pg.waitForTimeout(2500);
-      await o.pg.screenshot({ path: path.join(SHOTS, `${section}-${etat}.png`) }); juger(`[${NOM[section]}, ${etat}]`, await mesurer(o.pg), o.erreurs); await o.ctx.close(); }
+      await o.pg.screenshot({ path: path.join(SHOTS, `${section}-${etat}.png`) }); juger(`[${NOM[section]}, ${etat}]`, await mesurer(o.pg), o.erreurs);
+      if (section === 'agent') { const c = await caseRetours(o.pg); dit(c.n === (etat === 'vide' ? '0' : ''), `E8 [Retours, ${etat}] ${etat === 'vide' ? 'lu et vide : 0' : 'refusé par eBay : pas su, jamais 0'}`, c); }
+      await o.ctx.close(); }
     { const o = await B.ouvrir(nav, { section, etat: 'attente' }); await o.pg.waitForTimeout(5000); await o.pg.screenshot({ path: path.join(SHOTS, section + '-attente.png') });
       const m = await mesurer(o.pg); juger(`[${NOM[section]}, lecture]`, m, o.erreurs);
       // (1er janv. 2027) Commandes attend sous la forme du démarrage (`AttenteSuite`, 27 déc.) : SES cartes comptent comme des rangées tenues.

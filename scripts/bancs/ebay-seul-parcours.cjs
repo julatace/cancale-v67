@@ -94,7 +94,7 @@ async function parcours(nav, { W, sombre }) {
   dit(!m.vinted.length, `${T} P1 accueil d'un compte neuf : le mot « Vinted » n'est pas imposé`, m.vinted.join(' ¦ '));
   dit(!m.ext.length, `${T} P1 accueil : aucun « installe l'extension »`, m.ext.join(' ¦ '));
   // (24 déc.) §3, 23 déc. « comme Boursorama » : aucun site prouvé ⇒ Ma journée · Stock · Argent.
-  if (tel) { const b = await barreN(pg); dit(b && !b.espace && b.ids.join(',') === 'journee,garage,compta', `${T} P1 sans eBay relié : niveau 1 sans site (Ma journée · Stock · Argent)`, b); }
+  if (tel) { const b = await barreN(pg); dit(b && !b.espace && b.ids.join(',') === 'journee,garage,compta', `${T} P1 sans eBay relié : niveau 1 sans site (Ma journée · Stock · Argent)`, JSON.stringify(b)); }
   await capt(pg, W, sombre, 'p1-accueil-neuf');
   await aller(pg, 'ebay'); await passerBulles(pg);
   dit(!!(await pg.$('[data-ebe-relie="0"] [data-ebe-relier]')), `${T} P1 l'onglet eBay guide : « Relier mon compte eBay »`);
@@ -126,16 +126,17 @@ async function parcours(nav, { W, sombre }) {
   dit(!m.vinted.length && !m.ext.length, `${T} P2 accueil : ni Vinted ni extension`, [...m.vinted, ...m.ext].join(' ¦ '));
   await capt(pg, W, sombre, 'p2-accueil-relie');
   await aller(pg, 'ebay'); await passerBulles(pg);
-  await pg.waitForSelector('[data-ebe-tuiles]', { timeout: 20000 }).catch(() => {});
-  dit((await pg.$$('[data-ebt-chiffre]')).length === 4 && (await pg.$$('[data-ebe-partie-choix]')).length === 4, `${T} P2 onglet eBay : quatre cases et quatre parties`);
+  await pg.waitForSelector('[data-ebe-bande-case]', { timeout: 20000 }).catch(() => {});
+  const cases2 = await pg.$$eval('[data-ebe-bande-case]', (l) => l.filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-ebe-bande-case') + ':' + e.getAttribute('data-n')));
+  dit(cases2.length === 4 && !cases2.some((x) => /pas-su$/.test(x)), `${T} P2 onglet eBay : ses quatre nombres, tous lus`, cases2.join(' '));
   await capt(pg, W, sombre, 'p2-ebay');
 
   // ── P3 · première annonce ──
   pose(base, 'ebay_listings', { items: [ANNONCE], ack: 'Success', status: 200, complet: true, capturedAt: now - 60e3 });
   await recharger(pg);
   await aller(pg, 'ebay'); await passerBulles(pg);
-  await pg.waitForSelector('[data-ebt-chiffre="enligne"]:not([data-n="en-cours"])', { timeout: 20000 }).catch(() => {});
-  const enl = await pg.$eval('[data-ebt-chiffre="enligne"]', (x) => x.getAttribute('data-n')).catch(() => null);
+  await pg.waitForSelector('[data-ebe-bande-case="enligne"]:not([data-n="en-cours"])', { timeout: 20000 }).catch(() => {});
+  const enl = await pg.$eval('[data-ebe-bande-case="enligne"]', (x) => x.getAttribute('data-n')).catch(() => null);
   dit(enl === '1', `${T} P3 « En ligne 1 »`, enl);
   await aller(pg, 'annonces');
   m = await motsInterdits(pg);
@@ -167,9 +168,9 @@ async function parcours(nav, { W, sombre }) {
   dit(!m.ext.length && !m.vinted.length, `${T} P4 Ventes : ni Vinted ni extension`, [...m.vinted, ...m.ext].join(' ¦ '));
   await capt(pg, W, sombre, 'p4-ventes');
   await aller(pg, 'ebay'); await passerBulles(pg);
-  await pg.waitForSelector('[data-ebe-ventes-etat="encours"]', { timeout: 20000 }).catch(() => {});
-  const ec = await pg.$eval('[data-ebe-ventes-etat="encours"]', (x) => x.getAttribute('data-n')).catch(() => null);
-  dit(ec === '1', `${T} P4 eBay → Ventes · En cours 1`, ec);
+  await pg.waitForSelector('[data-ebe-bande-case="expedier"]', { timeout: 20000 }).catch(() => {});
+  const ec = await pg.$eval('[data-ebe-bande-case="expedier"]', (x) => x.getAttribute('data-n')).catch(() => null);
+  dit(ec === '1', `${T} P4 onglet eBay : « À envoyer 1 »`, ec);
   await capt(pg, W, sombre, 'p4-ebay-ventes');
 
   // ── P5 · l'argent ──

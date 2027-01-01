@@ -128,7 +128,7 @@ export function livreDesRecettes({ decl, periode, numDe = () => '', compteDe = (
     // le versement (Vinted, Vestiaire) ; la vente (Leboncoin) ; la commande (eBay).
     // La date de vente d'une ligne Vinted est celle de SA commande (`dateVente`).
     tsVersement: DATEE_AU_VERSEMENT.has(l.plateforme) ? (l.ts == null ? null : l.ts) : null,
-    tsVente: DATEE_AU_VERSEMENT.has(l.plateforme) ? (Number.isFinite(Date.parse(l.dateVente || '')) ? Date.parse(l.dateVente) : null) : (l.ts == null ? null : l.ts),
+    tsVente: DATEE_AU_VERSEMENT.has(l.plateforme) ? (Number.isFinite(Date.parse(l.dateVente || '')) ? Date.parse(l.dateVente) : null) : l.plateforme === 'eBay' && Number.isFinite(l.tsVente) ? l.tsVente : (l.ts == null ? null : l.ts),
   });
   const lignes = [], horsPeriode = [];
   for (const l of decl.lignes) {
