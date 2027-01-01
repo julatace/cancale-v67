@@ -11,12 +11,13 @@ import frEA from '../../src/i18n/langues/fr/enAttente.js';
 import frATV from '../../src/i18n/langues/fr/atelierVente.js';
 import frAgir from '../../src/i18n/langues/fr/agir.js';
 import frDepot from '../../src/i18n/langues/fr/depot.js';
+import frPG from '../../src/i18n/langues/fr/publierGuide.js';
 import { poserIcone } from '../../src/natif/index.js';
 import AtelierVente from '../../src/atelier/Atelier.jsx';
 import { EVT_ATELIER_VENTE, ouvrirAtelierVente } from '../../src/atelier/ouvrir.js';
 import { poserFaitsAgir } from './porte-banc.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frAgir); ajouterSourceApp(frDepot);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frAgir); ajouterSourceApp(frDepot); ajouterSourceApp(frPG);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);

@@ -2413,6 +2413,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                 raison={garde ? '' : (verif ? tr('epubl.recap.raisonVerif') : '')}
                 onClick={() => { setRes(null); setRecapOuvert(true); }} attrs={{ 'data-publier-ebay': '1' }}>{busy ? tr('epubl.recap.publication') : tr('epubl.recap.ouvrir')}</BoutonNatif>
               {garde && <p className="ebf-note est-centre" data-publier-garde={garde.k}>{garde.t}</p>}
+            </div>
+            <div className="ebf-bloc ebf-fin-suite">
               <div className="ebf-fin-deux">
                 <BoutonNatif variante="texte" indisponible={verif || busy} onClick={verifier} attrs={{ 'data-ebay-verifier': '' }}>{verif ? tr('ebl.verif.encours') : tr('ebl.verif.sans')}</BoutonNatif>
                 <BoutonNatif variante="texte" onClick={() => { const b = buildItem(); setApercuAch(b.err ? { err: b.err } : { item: b.item }); }} attrs={{ 'data-ebay-apercu-acheteur': '' }}>{tr('ebay.apercu.ouvrir')}</BoutonNatif>
