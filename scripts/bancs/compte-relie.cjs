@@ -210,11 +210,11 @@ async function scenarioA(nav, largeur, sombre) {
     dit(!(await attendreFeuille(pg, 9000)), `${nom} : second chargement ⇒ aucune feuille`);
     dit(etat.push === 1, `${nom} : ni de second appel au serveur`, String(etat.push));
     if (largeur === 390 && !sombre) {
-      await pg.goto(`http://localhost:${PORT}/?tab=vintedaccounts`, { waitUntil: 'domcontentloaded' });
+      await pg.goto(`http://localhost:${PORT}/?tab=adistance`, { waitUntil: 'domcontentloaded' });
       const b = pg.locator('[data-comptes-relies-revoir]').first();
       await b.waitFor({ timeout: 20000 }).catch(() => {});
       await b.click().catch(() => {});
-      dit(await attendreFeuille(pg, 10000) && await pg.locator(FEUILLE).first().getAttribute('data-cr-revoir') === '1' && (await pg.locator('[data-cr-compte="vinted:222"]').count()) === 1, `${nom} : « Revoir l’accueil » (Comptes liés) rouvre la feuille du compte relié`);
+      dit(await attendreFeuille(pg, 10000) && await pg.locator(FEUILLE).first().getAttribute('data-cr-revoir') === '1' && (await pg.locator('[data-cr-compte="vinted:222"]').count()) === 1, `${nom} : « Revoir l’accueil » (À distance) rouvre la feuille du compte relié`);
     }
     dit(!etat.erreurs.length, `${nom} : aucune erreur d’app`, etat.erreurs.join(' | ').slice(0, 300));
   } finally { await ctx.close(); }

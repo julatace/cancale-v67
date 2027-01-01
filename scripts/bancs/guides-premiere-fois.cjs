@@ -129,7 +129,7 @@ async function scenarioC(nav, W, sombre, suffixe) { await unGuide({ nav, W, somb
 async function scenarioD(nav, W, sombre, suffixe) {
   // « Revoir les guides » : tout vu ⇒ Paramètres ⇒ le guide du bordereau revient, une fois.
   const base = baseSauf([]);
-  const o = await ouvrir(nav, { W, sombre, base, tab: 'settings', chemin: '/?tab=settings&reglage=aide-revoir' });
+  const o = await ouvrir(nav, { W, sombre, base, tab: 'settings', chemin: '/?tab=settings&reglage=guides-revoir' });
   const r = await attendre(o.pg, () => o.pg.$('[data-reglage-guides-revoir]'), 20000);
   dit(r, `D1 ${suffixe} « Revoir les guides » est dans Paramètres → Aide`);
   if (r) {

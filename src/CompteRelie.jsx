@@ -121,7 +121,10 @@ function presentsDe(comptesVinted, autres) {
 
 // ════════════════════════════════════════════════════════════════════════════
 // Une feuille ou une fenêtre modale est déjà devant ses yeux.
-const autreFeuilleOuverte = () => { try { return !!document.querySelector('[role="dialog"][aria-modal="true"]'); } catch (_) { return false; } };
+// (1er janv.) … ou un geste de moins de 3 s : la feuille qu'il vient de demander est peut-être encore en train de s'ouvrir.
+let dernierGeste = 0;
+try { window.addEventListener('pointerdown', () => { dernierGeste = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
+const autreFeuilleOuverte = () => { if (Date.now() - dernierGeste < 3000) return true; try { return !!document.querySelector('[role="dialog"][aria-modal="true"]'); } catch (_) { return false; } };
 
 export function AccueilComptesRelies({ comptesVinted, pret, silence = false, onNav }) {
   const [autres, relireAutres] = useComptesAutresSites(!!pret);

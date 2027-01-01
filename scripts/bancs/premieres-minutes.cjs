@@ -152,8 +152,8 @@ async function neuf(nav, W, theme) {
   await capture(o.pg, `pm-${W}-${theme}-1-neuf`, true);
   // N3 — « Vérifier mon installation » vit dans Paramètres → Aide → « Tout va bien » (sous le panneau, V4).
   await o.pg.goto(`http://localhost:${PORT}/?tab=settings&reglage=toutvabien`, { waitUntil: 'domcontentloaded' });
-  await o.pg.waitForSelector('[data-sous-ouvrir="verifier"], [data-verif-installation]', { timeout: 15000 }).catch(() => {});
-  await o.pg.click('[data-sous-ouvrir="verifier"]', { timeout: 15000 }).catch(() => {});   // sa catégorie est ouverte par _reglages-compat
+  // La rangée paraît sous le panneau : on la touche DANS la page (l'aide des bancs, la croyant ailleurs, refermerait le panneau).
+  await attendre(o.pg, () => o.pg.evaluate(() => { const b = [...document.querySelectorAll('[data-sous-ouvrir="verifier"]')].find((x) => x.getBoundingClientRect().height > 0); if (!b) return false; b.click(); return true; }), 20000);
   await attendre(o.pg, async () => { const v = await verif(o.pg); return v && v.passu === '0'; }, 8000);
   const v = await verif(o.pg);
   dit(v && v.lignes && v.lignes.extension && v.lignes.extension.etat === 'action' && v.lignes.comptes && v.lignes.comptes.etat === 'action' && v.lignes.comptes.geste === 'vinted' && v.lignes.emails && v.lignes.emails.etat === 'action' && v.lignes.emails.geste === 'emails',
@@ -192,14 +192,16 @@ async function miChemin(nav, W, theme) {
 
 async function installe(nav, W, theme) {
   const sombre = theme === 'sombre', T = `[installé ${W}px ${theme}]`;
-  const base = { lignes: [MAIN({ vinted_annonce_numeros: NUMS, vrm_configuration: CONF }), RECEPTION, DRESSING, VENTES(14)], comptes: COMPTE };
+  const base = { lignes: [MAIN({ vinted_annonce_numeros: NUMS, vrm_configuration: CONF }), RECEPTION, DRESSING, VENTES(14),
+    // (30 déc.) « Tes comptes arrivent bien » exige une preuve fraîche : l'extension de l'ordinateur, vue il y a 20 s et à jour.
+    { id: 'ext_appareil_' + 'b'.repeat(16), data: { atMs: Date.now() - 20000, ver: (/const EXT_ATTENDUE = '([^']+)'/.exec(require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8')) || [])[1], appareil: { nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'vinted', id: '9001', nom: 'compte_banc' }] } }], comptes: COMPTE };
   const o = await ouvrir(nav, { W, sombre, base });
   await o.pg.waitForTimeout(5000);
   const g = await guide(o.pg);
   dit(!g, `${T} I1 compte installé : aucune étape affichée`, JSON.stringify(g));
   dit(!(await o.pg.$('[data-guide-numerotation]')), `${T} I1 aucune question de numérotation`);
   await o.pg.goto(`http://localhost:${PORT}/?tab=settings&reglage=toutvabien`, { waitUntil: 'domcontentloaded' });
-  await o.pg.waitForSelector('[data-reglage-verifier], [data-sous-ouvrir="verifier"], [data-verif-installation]', { timeout: 15000 }).catch(() => {});
+  await attendre(o.pg, () => o.pg.evaluate(() => [...document.querySelectorAll('[data-sous-ouvrir="verifier"]')].some((x) => x.getBoundingClientRect().height > 0)), 20000);
   await o.pg.waitForTimeout(800);
   const vu = await verif(o.pg);
   if (!vu || vu.cache) { const ok = await o.pg.evaluate(() => { const b = [...document.querySelectorAll('[data-sous-ouvrir="verifier"]')].find((x) => x.getBoundingClientRect().height > 0); if (b) { b.scrollIntoView({ block: 'center' }); b.click(); return true; } return false; }); if (!ok) dit(false, `${T} I1 la rangée « Vérifier mon installation » est dans Paramètres`); }

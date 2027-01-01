@@ -59,8 +59,8 @@ export const GUIDES = Object.freeze({
   ],
   // 1re visite dans Argent : vendu ≠ reçu.
   argent: [
-    { cle: 'vendu', cible: '[data-arg-panneau="vendu"], [data-arg-vendu-fondu], [data-vendu-recu]' },
-    { cle: 'recu', cible: '[data-arg-panneau="recu"], [data-arg-recu-liste]' },
+    { cle: 'vendu', cible: '[data-argent-q="vendu"], [data-arg-panneau="vendu"], [data-arg-vendu-fondu], [data-vendu-recu]' },
+    { cle: 'recu', cible: '[data-argent-q="recu"], [data-arg-panneau="recu"], [data-arg-recu-liste]' },
   ],
   // 1er N° : la plaque gravée d'un article.
   numero: [
