@@ -18,8 +18,8 @@ const os = require('os');
 
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
-const BADGE = require('./_badge-source.cjs')(EXT);
-const PUB = fs.existsSync(path.join(EXT, 'vrm-publier.js')) ? fs.readFileSync(path.join(EXT, 'vrm-publier.js'), 'utf8') : '';
+const BADGE = require('./_badge-source.cjs').toutEnUn(EXT, ['vrm-ui.js']);   // (1er janv. 2027, v21) tous les fichiers, comme dans Chrome
+const PUB = '';
 const UI = fs.existsSync(path.join(EXT, 'vrm-ui.js')) ? fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8') : '';
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'panneau-train-19') : path.join(os.tmpdir(), 'banc-panneau-train-19');
@@ -88,7 +88,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
     const orig = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (o) { return orig.call(this, Object.assign({}, o, { mode: 'open' })); };
     window.chrome = {
-      runtime: { id: 'ext', getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: e.version }), lastError: null,
+      runtime: { id: 'ext', getURL: (p) => location.origin + '/' + p, getManifest: () => ({ version: e.version }), lastError: null, onMessage: { addListener() {}, removeListener() {} },
         sendMessage: (msg, cb) => {
           window.__envoyes.push(copie(msg));
           let rep = { ok: true };
@@ -217,7 +217,7 @@ const APERCU_APP = { version: 1, tuiles: [{ cle: 'benefice', forme: 'chiffre' },
   textes: { fr: { titre: 'Dans l’app complète', benefice: 'Bénéfice', stock: 'Stock', statistiques: 'Statistiques', passer: 'Passer à 19,99 €', pourquoi: 'Aperçu, sans tes données' } } };
 const STAG = { n: 5, liste: [0, 1, 2, 4, 7].map((i) => ({ id: ANN[i].id, titre: ANN[i].titre, photo: ANN[i].photo, num: ANN[i].num, jours: 30 + i * 5, vues: 4 + i, favoris: i % 2 })), reste: 12, plafond: 30, autres: 0, pasSu: 1, reglage: { jours: 30, vues: 25, favoris: 1 } };
 const L_STAG = (extra) => Object.assign({}, LISTES, { annonces: Object.assign({}, LISTES.annonces, { stagnantes: Object.assign({}, STAG, extra || {}) }) });
-const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img")).map((x) => (x.__m === undefined ? "neuf" : "garde") + ":" + x.getAttribute("src"));');
+const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img")).map((x) => (window.__photos && window.__photos.has(x) ? "garde" : "neuf") + ":" + x.getAttribute("src"));');
 
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
@@ -234,7 +234,7 @@ const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img"
         await clic(t.pg, '[data-onglet-b="annonces"]');
         await clic(t.pg, '[data-ann-vue="grille"]');
         await t.pg.waitForTimeout(300);
-        await sr(t.pg, 'r.querySelectorAll(".grille5 img").forEach((x) => { x.__m = 1; }); return 1;');
+        await sr(t.pg, 'window.__photos = new Set(r.querySelectorAll(".grille5 img")); return 1;');
         const n0 = (await imgs(t.pg)).length;
         await clic(t.pg, '.grille5 [data-annonce="7001"]');
         await t.pg.waitForTimeout(300);

@@ -5,10 +5,15 @@
 //  déjà tous les achats des comptes ». La réponse est fabriquée par le VRAI background.js (`carteAchats`, sur la
 //  fausse base de `_onglet-achats-donnees.cjs`, tout inventé) puis montrée par le VRAI vrm-badge.js (grand panneau,
 //  1512 px sombre et clair, et 390 px au téléphone).
-//  On mesure : l'onglet existe dans la barre ; les groupes dans l'ordre (onglet d'abord) ; « jamais lu » dit le geste
-//  et jamais « aucun achat » ; le point relais montre SON code ; Kops relié montré sur la rangée, un compte vu
-//  seulement par Kops a son groupe ; offre Extension ⇒ aucun bloc Kops ; offre pas lue ⇒ « Kops masqué » ;
-//  le bandeau « Autorise VRM à lire tes comptes d'achat » n'est plus sur l'Accueil (le droit manquant le posait).
+//  (1er janv. 2027) Aligné sur l'écran d'aujourd'hui — les règles n'ont pas changé, l'écran si : des onglets (En livraison, À retirer…
+//  À relier) au lieu d'un groupe par compte, et le compte de L'ONGLET SEUL (Julien, 31 déc.). On mesure :
+//   · AUCUN achat d'un autre compte, sur aucun onglet ni sur l'Accueil (ni 222, ni celui que seul Kops connaît) ;
+//   · chaque achat du compte sur SON onglet, une seule fois, et le compte de chaque onglet = ses rangées ;
+//   · le point relais montre SON code ; aucun identifiant de compte brut (« #111 ») ;
+//   · « À relier » : la ligne Kops qui ressemble à UN achat ⇒ Relier / Non ; à DEUX ⇒ il choisit ; rien de relié avant SON toucher ;
+//     SON toucher envoie CETTE paire, puis la question est partie ;
+//   · compte jamais lu ⇒ jamais « aucun achat » ni « 0 » ; offre sans Kops ou pas lue ⇒ rien à relier, aucune ligne Kops ;
+//   · le droit Kops se demande dans Paramètres (« Achats d'un autre outil »), jamais en bandeau ni sur l'Accueil.
 //  Captures : $BANC_CAPTURES/ext-onglet-achats. `BANC_EXT=<dossier>` juge une autre copie (preuve sur le code d'avant).
 // ════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -17,7 +22,7 @@ let pw; try { require('./_porte-banc.cjs'); pw = require('playwright'); } catch 
 const { fondAchats } = require('./_onglet-achats-donnees.cjs');
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
-const BADGE = require('./_badge-source.cjs')(EXT);
+const BADGE = require('./_badge-source.cjs').toutEnUn(EXT, ['vrm-ui.js']);
 const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const SORTIE = process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'ext-onglet-achats') : path.join(__dirname, 'captures', 'ext-onglet-achats');
@@ -53,46 +58,46 @@ async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom, repApr
   await t.pg.waitForTimeout(5300);
   await clic('[data-onglet-b="accueil"]'); await t.pg.waitForTimeout(300); await clic('[data-onglet-b="accueil"]');
   const bandeau = await R(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-tt-bandeau]'));
+  const accueil = await R(() => (document.getElementById('vrm-badge').shadowRoot.querySelector('.corps6') || { innerText: '' }).innerText);
   if (mobile) await clic('[data-vx-plus]');
   const tab = await clic('[data-onglet-b="achats"]');
   await t.pg.waitForTimeout(300);
-  // SON toucher (scénario « relier ») : « Relier » sur la suggestion, la réponse d'après est celle du VRAI fond après `achatsLier`.
-  let avantGeste = null;
-  if (geste) {
-    avantGeste = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { relie: !!r.querySelector('[data-achat="5001004"][data-achat-relie="kops"]'), lier: window.__lier.length }; });
-    await clic(geste); await t.pg.waitForTimeout(500);
-  }
-  const lu = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot;
-    const q = (s) => [...r.querySelectorAll(s)];
-    const at = (e, a) => (e ? e.getAttribute(a) : null);
-    const corps = r.querySelector('.corps6'); const cb = corps ? corps.getBoundingClientRect() : null;
-    return { page: at(r.querySelector('.vx6'), 'data-page'), groupes: q('[data-achats-compte]').map((e) => [at(e, 'data-achats-compte'), at(e, 'data-lecture'), at(e, 'data-ici')]),
-      geste: q('[data-achats-compte="333"] [data-achats-geste]').length, vide333: q('[data-achats-compte="333"] [data-achats-vide]').length,
-      lecture333: (r.querySelector('[data-achats-compte="333"] [data-achats-lecture]') || { textContent: '' }).textContent.trim(),
-      code: at(r.querySelector('[data-achat="5001001"] [data-achat-code]'), 'data-achat-code'), etat1: at(r.querySelector('[data-achat="5001001"]'), 'data-achat-etat'),
-      relies: q('[data-achat-relie="kops"]').map((e) => at(e, 'data-achat')), kopsBloc: q('[data-kops-bloc]').length, kopsSeuls: q('[data-achats-kops-compte]').map((e) => at(e, 'data-achats-kops-compte')),
-      kopsPasSu: q('[data-kops="pas-su"]').length, kopsDroit: q('[data-achats] [data-kops="droit"] [data-tt-autoriser]').length, offre: at(r.querySelector('[data-achats]'), 'data-kops-offre'),
-      sugg: q('[data-achat-suggestion]').map((e) => at(e, 'data-achat-suggestion')), possibles: q('[data-achat-possibles]').map((e) => at(e, 'data-achat-possibles')),
-      boutonsSugg: q('[data-achat-suggestion] [data-achats-lier]').map((e) => at(e, 'data-achats-lier')), parToi: q('[data-achat-kops="clic"]').length, lier: window.__lier,
-      titreSeuls: (r.querySelector('[data-achats-compte="111"] .ac9-st') || { textContent: '' }).textContent.trim(),
-      debord: corps ? corps.scrollWidth - corps.clientWidth : null, largeurCorps: cb ? cb.width : null, texte: (r.querySelector('[data-achats]') || { textContent: '' }).textContent };
+  const lire1 = () => R(() => { const r = document.getElementById('vrm-badge').shadowRoot;
+    const q = (s) => [...r.querySelectorAll(s)], at = (e, a) => (e ? e.getAttribute(a) : null), A = r.querySelector('[data-achats]'), corps = r.querySelector('.corps6');
+    const ids = (s, a) => q('[data-achats] ' + s).filter((e) => e.getClientRects().length).map((e) => at(e, a));
+    return { page: at(r.querySelector('.vx6'), 'data-page'), vue: at(A, 'data-ac9-vue'), offre: at(A, 'data-kops-offre'),
+      onglets: Object.fromEntries(q('[data-ac9-onglet]').map((b) => [at(b, 'data-ac9-onglet'), (b.querySelector('b') || { textContent: '' }).textContent.trim()])),
+      achats: ids('[data-achat]', 'data-achat'), retirer: ids('[data-achat-retirer]', 'data-achat-retirer'), codes: ids('[data-achat-code]', 'data-achat-code'), seuls: ids('[data-achat-kops-seul]', 'data-achat-kops-seul'),
+      sugg: ids('[data-achat-suggestion]', 'data-achat-suggestion'), boutonsSugg: ids('[data-achat-suggestion] [data-achats-lier]', 'data-achats-lier'),
+      possibles: ids('[data-achat-possibles]', 'data-achat-possibles'), choix: ids('[data-achat-possibles] [data-achats-lier]', 'data-tx'),
+      pasSu: q('[data-achats-pas-su]').length, charge: q('[data-achats-charge]').length, vide: q('[data-achats-vide], [data-achats-rien]').filter((e) => e.getClientRects().length).length, droit: q('[data-achats] [data-tt-autoriser]').length,
+      lier: window.__lier.length, debord: corps ? corps.scrollWidth - corps.clientWidth : null, texte: A ? A.innerText : '' };
   });
-  await t.pg.screenshot({ path: path.join(SORTIE, `${nom}.png`) });
-  await R(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('.corps6'); if (c) c.scrollTop = c.scrollHeight; });
-  await t.pg.waitForTimeout(200);
-  await t.pg.screenshot({ path: path.join(SORTIE, `${nom}-bas.png`) });
+  const parVue = {};
+  const premier = await lire1(); parVue[premier.vue] = premier;
+  for (const k of Object.keys(premier.onglets)) { await clic(`[data-ac9-onglet="${k}"]`); parVue[k] = await lire1(); if (k === 'relier' || k === premier.vue) await t.pg.screenshot({ path: path.join(SORTIE, `${nom}-${k}.png`) }); }
+  let avantGeste = null, apresGeste = null;
+  if (geste) { avantGeste = await lire1(); await clic(geste); await t.pg.waitForTimeout(500); apresGeste = await lire1(); }
+  const lier = await R(() => window.__lier);
+  // Paramètres : le droit Kops s'y demande.
+  await clic('[data-onglet-b="parametres"]');
+await t.pg.waitForTimeout(200); await clic('[data-par-sous-b="tiers"]');
+  const reglage = await R(() => document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-tiers-panneau] [data-tt-basculer="allumer"]').length);
   await t.ctx.close();
-  return { bandeau, tab, lu, erreurs: t.erreurs, avantGeste };
+  return { bandeau, tab, accueil, premier, v: parVue, reglage, lier, erreurs: t.erreurs, avantGeste, apresGeste };
 }
+const AUTRES = /5002001|5002002|Gel-Kayano|Puma Suede|Salomon|K7Q2Z9|XY99887766|Pickup Gare/;   // le compte 222, et le compte vu seulement par Kops (444)
+const tousTextes = (p) => [p.accueil, ...Object.values(p.v).map((x) => x.texte + ' ' + x.achats.concat(x.retirer, x.seuls).join(' '))].join(' ');
 
 (async () => {
-  const fpro = await fondAchats({ plan: 'pro' });
+  const fpro = await fondAchats({ src: path.join(EXT, 'background.js'), plan: 'pro' });
   const pro = fpro.rep;
   // Ce que le VRAI fond rend après SON « Relier » (clé Kops tx:5009998 → achat 5001004).
   await fpro.f.ctx.achatsLier({ kops: 'tx:5009998', tx: '5001004', decision: 'relier' });
   const proRelie = await fpro.lire();
-  const ext = (await fondAchats({ plan: 'extension' })).rep;
-  const muet = (await fondAchats({ plan: 'muet' })).rep;
+  const ext = (await fondAchats({ src: path.join(EXT, 'background.js'), plan: 'extension' })).rep;
+  const muet = (await fondAchats({ src: path.join(EXT, 'background.js'), plan: 'muet' })).rep;
+  const jamais = (await fondAchats({ src: path.join(EXT, 'background.js'), plan: 'pro', connecte: '333' })).rep;
   if (!pro || !pro.ok) { dit(false, 'le fond rend `carteAchats`', pro); process.exit(1); }
   const nav = await pw.chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
@@ -101,32 +106,33 @@ async function panneau(nav, { scheme, largeur, hauteur, mobile, rep, nom, repApr
       console.log('— ' + nom);
       const p = await panneau(nav, { scheme, largeur, hauteur, mobile, rep: pro, nom });
       dit(p.tab, `${nom} : l’onglet Achats est dans la barre`);
-      dit(p.lu.page === 'achats', `${nom} : la page Achats s’ouvre`, p.lu.page);
-      dit(p.lu.groupes.map((g) => g[0]).join(',') === '111,222,333' && p.lu.groupes[0][2] === 'oui', `${nom} : le compte de l’onglet d’abord, puis chaque autre compte`, p.lu.groupes);
-      dit(p.lu.groupes[2] && p.lu.groupes[2][1] === 'jamais' && p.lu.geste === 1 && p.lu.vide333 === 0, `${nom} : « jamais lu » dit le geste, jamais « aucun achat »`, p.lu);
-      dit(p.lu.etat1 === 'relais' && p.lu.code === '482913', `${nom} : le point relais montre SON code`, p.lu);
-      dit(p.lu.relies.sort().join(',') === '5001002,5002001' && p.lu.kopsBloc === 1 && p.lu.kopsSeuls.includes('id:444'), `${nom} : Kops relié par identité sur 2 rangées, un compte vu seulement par Kops`, p.lu);
-      dit(p.lu.sugg.join(',') === '5001004' && p.lu.boutonsSugg.join(',') === 'relier,non' && !p.lu.relies.includes('5001004'), `${nom} : « Même achat que celui au-dessus ? » (Relier / Non) sur la ligne Kops qui ressemble à UN achat, rien de relié avant son toucher`, p.lu);
-      dit(p.lu.possibles.join(',') === '2' && !p.lu.relies.includes('5001001') && !p.lu.relies.includes('5001003'), `${nom} : ressemble à DEUX achats ⇒ aucune question, « 2 achats possibles »`, p.lu.possibles);
-      dit(p.lu.titreSeuls === 'Dans Kops, pas encore relié', `${nom} : la section s’appelle « Dans Kops, pas encore relié »`, p.lu.titreSeuls);
-      dit(!p.bandeau, `${nom} : plus de bandeau « Autorise VRM à lire tes comptes d’achat » sur l’Accueil`);
-      dit(p.lu.debord === 0, `${nom} : aucun débord horizontal`, p.lu.debord);
+      const v = p.v, r = v.relier || {};
+      dit(p.premier.page === 'achats' && p.premier.vue === 'retirer', `${nom} : la page Achats s’ouvre sur « À retirer » (un colis attend)`, [p.premier.page, p.premier.vue]);
+      dit(!AUTRES.test(tousTextes(p)), `${nom} : aucun achat d’un autre compte que celui de l’onglet, nulle part`, (AUTRES.exec(tousTextes(p)) || [])[0]);
+      const vus = ['route', 'confirmer', 'termines', 'retours', 'annules'].flatMap((k) => (v[k] ? v[k].achats : ['absent:' + k])).concat(v.retirer.retirer);
+      dit(vus.slice().sort().join() === '5001001,5001002,5001003', `${nom} : chaque achat au statut su, sur UN onglet, une fois`, vus);
+      dit(['route', 'confirmer', 'retours'].every((k) => v[k] && Number(v[k].onglets[k]) === v[k].achats.length) && v.retirer.onglets.retirer === String(v.retirer.retirer.length), `${nom} : le nombre de l’onglet = ses rangées`, p.premier.onglets);
+      dit(v.retirer.retirer.join() === '5001001' && v.retirer.codes.join() === '482913' && /Tabac du Port/.test(v.retirer.texte), `${nom} : le point relais montre SON code`, v.retirer);
+      dit(!/#\s?\d{3,}/.test(tousTextes(p)), `${nom} : aucun identifiant de compte brut (« #111 »)`, (/.{0,30}#\s?\d{3,}/.exec(tousTextes(p)) || [])[0]);
+      dit(r.sugg && r.sugg.join() === '5001004' && r.boutonsSugg.join() === 'relier,non' && p.lier.length === 0, `${nom} : « À relier » — la ligne Kops qui ressemble à UN achat : Relier / Non, rien de relié avant son toucher`, r);
+      dit(r.possibles && r.possibles.join() === '2' && r.choix.slice().sort().join() === '5001001,5001003' && r.seuls.length === 2 && r.onglets.relier === '2', `${nom} : ressemble à DEUX achats ⇒ il choisit lequel, jamais une question oui/non`, r);
+      dit(!p.bandeau && !/Kops/.test(p.accueil) && Object.values(v).every((x) => x.droit === 0), `${nom} : aucun bandeau « Autorise Kops » sur l’Accueil ni dans Achats`);
+      dit(p.reglage === 1, `${nom} : le droit Kops se demande dans Paramètres`, p.reglage);
+      dit(Object.values(v).every((x) => x.debord === 0), `${nom} : aucun débord horizontal`, Object.entries(v).map(([k, x]) => k + ':' + x.debord));
       dit(!p.erreurs.length, `${nom} : aucune erreur de page`, p.erreurs);
     }
-    console.log('— Kops : le droit de lecture manque (le seul endroit où il se demande)');
-    const droit = JSON.parse(JSON.stringify(pro)); droit.kops.permis = false;
-    const d = await panneau(nav, { scheme: 'dark', largeur: 1512, hauteur: 1000, mobile: false, rep: droit, nom: 'kops-droit-dark-1512' });
-    dit(d.lu.kopsDroit === 1 && !d.bandeau, 'le droit Kops se demande UNE fois, sur la ligne Kops de l’onglet Achats, jamais en bandeau', d.lu);
     console.log('— SON toucher « Relier »');
     const rl = await panneau(nav, { scheme: 'dark', largeur: 1512, hauteur: 1000, mobile: false, rep: pro, repApres: proRelie, nom: 'relier-dark-1512', geste: '[data-achat-suggestion="5001004"] [data-achats-lier="relier"]' });
-    dit(rl.avantGeste && !rl.avantGeste.relie && rl.avantGeste.lier === 0, 'avant le toucher : rien de relié, rien d’envoyé', rl.avantGeste);
-    dit(rl.lu.lier.length === 1 && rl.lu.lier[0].kops === 'tx:5009998' && rl.lu.lier[0].tx === '5001004' && rl.lu.lier[0].decision === 'relier', 'SON toucher envoie « relier » pour CETTE paire (clé Kops → n° de transaction)', rl.lu.lier);
-    dit(rl.lu.relies.includes('5001004') && rl.lu.parToi === 1 && !rl.lu.sugg.length, 'après : la ligne Kops se fond dans l’achat Vinted (« Kops : Payé · relié par toi »), la question est partie', rl.lu);
-    console.log('— offre Extension, offre pas lue');
-    const e = await panneau(nav, { scheme: 'dark', largeur: 1512, hauteur: 1000, mobile: false, rep: ext, nom: 'extension-dark-1512' });
-    dit(e.lu.offre === 'non' && e.lu.kopsBloc === 0 && !e.lu.relies.length, 'offre Extension : aucun bloc Kops, aucune rangée reliée', e.lu);
-    const m = await panneau(nav, { scheme: 'light', largeur: 1512, hauteur: 1000, mobile: false, rep: muet, nom: 'offre-pas-lue-light-1512' });
-    dit(m.lu.offre === 'pas-su' && m.lu.kopsPasSu === 1 && !m.lu.relies.length, 'offre pas lue : « Kops masqué », rien de relié', m.lu);
+    dit(rl.avantGeste && rl.avantGeste.lier === 0, 'avant le toucher : rien d’envoyé', rl.avantGeste);
+    dit(rl.lier.length === 1 && rl.lier[0].kops === 'tx:5009998' && rl.lier[0].tx === '5001004' && rl.lier[0].decision === 'relier', 'SON toucher envoie « relier » pour CETTE paire (clé Kops → n° de transaction)', rl.lier);
+    dit(rl.apresGeste && rl.apresGeste.vue === 'relier' && !rl.apresGeste.sugg.length && rl.apresGeste.onglets.relier === '1' && rl.apresGeste.seuls.join() === 'tx:5009999', 'après : la question est partie, il en reste une', rl.apresGeste);
+    console.log('— compte jamais lu, offre sans Kops, offre pas lue');
+    const jl = await panneau(nav, { scheme: 'dark', largeur: 1512, hauteur: 1000, mobile: false, rep: jamais, nom: 'jamais-lu-dark-1512' });
+    dit(jl.premier.page === 'achats' && jl.premier.vide === 0 && jl.premier.pasSu + jl.premier.charge > 0 && Object.values(jl.premier.onglets).every((x) => x === '—'), 'compte jamais lu : « — » et ce qui se passe, jamais « aucun achat » ni « 0 »', jl.premier);
+    for (const [n2, rep2, etat] of [['offre sans Kops', ext, 'non'], ['offre pas lue', muet, 'pas-su']]) {
+      const e = await panneau(nav, { scheme: 'dark', largeur: 1512, hauteur: 1000, mobile: false, rep: rep2, nom: etat + '-dark-1512' });
+      dit(e.premier.offre === etat && !('relier' in e.premier.onglets) && Object.values(e.v).every((x) => !x.seuls.length && !x.sugg.length && !x.possibles.length) && !/5009998|5009999/.test(tousTextes(e)) && e.v.retirer.codes.join() === '482913', `${n2} : aucune ligne Kops, rien à relier ; SES achats Vinted restent`, e.premier);
+    }
   } catch (err) { dit(false, 'le banc a tourné', err && err.stack); }
   await nav.close();
   console.log(`\n${ko ? '❌' : '✅'} onglet Achats (panneau) : ${ok} vert(s), ${ko} rouge(s) — captures : ${SORTIE}`);

@@ -231,6 +231,15 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    Le focus qui était dans un volet gardé y revient (un menu « … » se referme quand le focus le quitte : sans lui, il resterait ouvert).
   function pqOuverts16(el) { const m = new Map(); try { const f = el.getRootNode && el.getRootNode().activeElement; for (const x of el.querySelectorAll(PQ16)) { if (!x.open) continue; const k = clePq16(x); m.set(k, (m.get(k) || 0) + 1); if (f && x.contains(f)) m.focus = k; } } catch (_) {} return m; }
   function pqRouvrir16(el, m) { if (!m || !m.size) return; try { for (const x of el.querySelectorAll(PQ16)) { const k = clePq16(x), n = m.get(k); if (!n) continue; m.set(k, n - 1); if (!x.open) x.open = true; if (m.focus === k) { m.focus = null; const s = x.querySelector(':scope > summary'); if (s) s.focus({ preventScroll: true }); } } } catch (_) {} }
+  // ══ 1er janv. (v21) — <volet-touche-regle> UN VOLET QU'IL TOUCHE RESTE COMME IL L'A MIS. Le navigateur annonce l'ouverture (`toggle`) UN
+  //    TOUR APRÈS le clic ; un rendu tombé entre les deux reposait l'état d'avant : « Annonces qui stagnent » s'ouvrait puis se refermait
+  //    28 ms plus tard, à chaque clic. SON dernier toucher est noté au clic et gagne sur CE rendu ; dès que `toggle` est passé, c'est
+  //    l'état du panneau qui décide, comme avant. </volet-touche-regle>
+  const voletsTouches = new Map();
+  function suivreVolets(c) {
+    c.addEventListener('click', (ev) => { const sm = ev.target && ev.target.closest ? ev.target.closest('summary') : null, d = sm && sm.parentElement; if (!d || d.nodeName !== 'DETAILS') return; const voulu = !d.open; voletsTouches.set(d, voulu); setTimeout(() => { if (voletsTouches.get(d) === voulu) voletsTouches.delete(d); }, 1000); }, true);
+    c.addEventListener('toggle', (ev) => { voletsTouches.delete(ev.target); }, true);
+  }
   const poserHtml = (el, html) => {
     const imgsAvant = imagesChargees(el);   // 5.802 (<images-gardees-regle>)
     let garde = null;
@@ -244,9 +253,11 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     } catch (_) { garde = null; }
     const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html');
     const ouverts = pqOuverts16(el);   // <pourquoi-garde-regle> (v18-boutons) : les volets ouverts par SON toucher
+    const touches = Array.from(voletsTouches).filter(([x, voulu]) => x.open === voulu && el.contains(x));   // <volet-touche-regle> : le clic est passé, `toggle` pas encore
     reconcilier(el, d.body, imgsAvant);   // 28 déc. (<rendu-garde-regle>) : les éléments de même place sont GARDÉS, seul ce qui change change
     // un volet gardé dont le rendu retire `open` est rouvert (même règle qu'avec l'ancien remplacement)
     pqRouvrir16(el, ouverts);
+    for (const [x, voulu] of touches) if (x.isConnected && x.open !== voulu) x.open = voulu;
     try { globalThis.VRM_FAVAUTO && globalThis.VRM_FAVAUTO.apres(el); } catch (_) {}   // 31 déc. <bascule-tout-de-suite>
     if (!garde || garde.rang < 0) return;
     try {
@@ -3819,6 +3830,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    « Envoyer », avec les deux sorties : poser un prix mini, ou envoyer le message sans offre.
   const envSansMini = (a) => (envAvecOffre() && a ? envoiFl(a).envoi.filter((x) => { const o = envOffre(x); return !!o && o.offre == null && o.raison === 'offre_sans_plancher'; }).length : 0);
   const sansMiniHtml = (a) => { const n = envSansMini(a); return n ? `<li class="sm17" data-sm17="${n}" role="status"><b>${esc(TU(n === 1 ? 'e9_sm_t1' : 'e9_sm_t', { n }))}</b><span><button type="button" class="vu-btn" data-sm17-sans>${esc(TU('e9_sm_sans'))}</button><button type="button" class="vu-btn vu-sec" data-onglet-b="annonces">${esc(TU('e9_sm_poser'))}</button></span></li>` : ''; };
+  suivreVolets(carte);
   carte.addEventListener('click', (ev) => { const t = ev.target && ev.target.closest ? ev.target : null; if (!t || !favEnv) return; if (t.closest('[data-fav-env-pct]')) { favEnv.sansOffre = false; return; } if (!t.closest('[data-sm17-sans]')) return; ev.preventDefault(); ev.stopPropagation(); favEnv.sansOffre = true; favEnv.info = null; rendre(); envDemander(apercuFav, true); }, true);
   carte.addEventListener('input', (ev) => { if (favEnv && ev.target && ev.target.matches && ev.target.matches('[data-fav-env-libre], [data-fav-env-prix]')) favEnv.sansOffre = false; }, true);
   function recapLignes(a) {
@@ -11422,7 +11434,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
     const R = achatsV && achatsV.retraits;   // 5.807 (<retraits-app-regle>) la liste de l'app, avec code, point et date limite
     if (R && Array.isArray(R.liste)) return R.liste.map((c) => ({ titre: c.titre || TU('ac9_colis_de', { t: nomTransp9(c.transporteur) }), photo: c.photo, transporteur: c.transporteur, logo: c.photo ? '' : c.transporteur, prix: c.prix, code: c.code, qr: c.qr, point: c.point, limite: c.limite, compte: c.compte, suivi: suiviAc9({ transporteur: nomTransp9(c.transporteur), suivi: c.suivi }), lien: c.tx ? lienAc9(c) : '', id: c.tx || c.id, lu: R.at, sansNum: !c.suivi, aussi: c.aussi || null, peutEtre: !!c.peutEtre })).sort((a, b) => String(a.limite || '9').localeCompare(String(b.limite || '9')));
     const colis = [];
-    for (const g of gs) { for (const a of g.achats || []) if (caseAc11(a) === 'retirer') colis.push({ titre: a.titre, transporteur: a.transporteur, photo: a.photo, prix: a.prix, code: codeAc9(a), qr: a.qr || '', point: a.relais || '', compte: g.nom || '#' + g.id, suivi: suiviAc9(a), lien: lienAc9(a), id: a.tx, lu: a.luAt });
+    for (const g of gs) { for (const a of g.achats || []) if (caseAc11(a) === 'retirer') colis.push({ titre: a.titre, transporteur: a.transporteur, photo: a.photo, prix: a.prix, code: codeAc9(a), qr: a.qr || '', point: a.relais || '', compte: g.nom || (g.ici ? '' : '#' + g.id), suivi: suiviAc9(a), lien: lienAc9(a), id: a.tx, lu: a.luAt });
       if (kopsOk) for (const k of g.kopsSeuls || []) if (relaisKopsAc9(k)) colis.push(colisKopsAc9(k, g.nom)); }
     if (kopsOk && kops) for (const g of kops.seuls || []) for (const k of g.achats || []) if (relaisKopsAc9(k)) colis.push(colisKopsAc9(k, g.nom));
     return colis;
