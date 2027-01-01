@@ -139,6 +139,9 @@ function juger({ W, sombre, onglet }) {
   const rb = barre ? barre.getBoundingClientRect() : null;
   const tel = W < 600;
   const defileCote = (el) => { for (let q = el.parentElement; q && q !== document.body; q = q.parentElement) { const cs = getComputedStyle(q); if (/(auto|scroll)/.test(cs.overflowX) && q.scrollWidth > q.clientWidth + 1) return q; } return null; };
+  // (1er janv. 2027, la ligne de la semaine) Un TRAIT (le dessin d'un <svg>, jamais un texte ni une boîte) qui part d'avant le bord et que son cadre COUPE dans l'écran ne
+  // dépasse de rien : rien n'est peint dehors. Le cadre lui-même reste jugé comme tout le reste.
+  const traitCoupe = (el) => { if (!/^(path|line|polyline)$/i.test(el.tagName)) return false; for (let q = el.parentElement; q && q !== main; q = q.parentElement) { if (!/(hidden|clip)/.test(getComputedStyle(q).overflowX) || q.ownerSVGElement || q.tagName.toLowerCase() === 'svg') continue; const c = q.getBoundingClientRect(); return c.left >= -1 && c.right <= innerWidth + 1; } return false; };
   const zone = (el) => { // la zone touchée : le rectangle, agrandi par un ::after positionné (inset négatif)
     const r = el.getBoundingClientRect(); const a = getComputedStyle(el, '::after');
     if (!a || a.content === 'none' || a.content === 'normal' || a.position !== 'absolute') return { l: r.width, h: r.height };
@@ -178,7 +181,7 @@ function juger({ W, sombre, onglet }) {
   for (const el of main.querySelectorAll('*')) {
     if (out.deborde.length > 12) break;
     const r = el.getBoundingClientRect(); if (r.right <= innerWidth + 1 && r.left >= -1) continue;
-    if (!vis(el) || defileCote(el)) continue;
+    if (!vis(el) || defileCote(el) || traitCoupe(el)) continue;
     out.deborde.push({ quoi: nom(el), de: Math.round(Math.max(r.right - innerWidth, -r.left)) });
   }
   for (const el of main.querySelectorAll('.n-v3-pilule, .n-v3-capsule-choix, .n-v3-tuile-valeur, .n-v3-heros-valeur, .n-v3-ligne-valeur, .n-v3-alerte-lien, .n-v3-entete-action, .n-barre-titre h1')) {
@@ -569,9 +572,12 @@ async function jouerGraphe(pg, onglet) {
   await pg.mouse.move(r.x + r.w * 0.02, r.y + r.h / 2);
   await pg.waitForTimeout(150);
   const etat = () => pg.evaluate((s) => { const g = document.querySelector(s); const v = g.querySelector('.n-v4-touche-val'); const t = g.querySelector('.n-v4-touche-trait');
+    // (1er janv.) la ligne de la semaine : le POINT glisse sur le jour choisi — il compte s'il est sous SA lettre (2 px), pas s'il existe.
+    const pt = g.querySelector('[data-v4-dernier] > i'), jr = g.querySelector(`[data-v4-jour="${g.getAttribute('data-v4-touche')}"]`), cx = (e) => { const q = e.getBoundingClientRect(); return q.left + q.width / 2; }, point = !!(pt && jr && Math.abs(cx(pt) - cx(jr)) <= 2);
     const barres = [...g.querySelectorAll(':scope > div i, .n-v4a-gr-barres > span i')].map((i) => getComputedStyle(i).backgroundColor);
     const futur = !!g.querySelector('.n-v4a-gr-barres > span.touche.is-futur');   // (10 déc.) un jour sans donnée (à venir, pas su) n'a pas de barre à blanchir
-    return { i: g.getAttribute('data-v4-touche'), val: v && !v.hasAttribute('data-v4-val-defaut') ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t, barres, futur }; }, sel);
+    return { i: g.getAttribute('data-v4-touche'), val: v && !v.hasAttribute('data-v4-val-defaut') ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t || point, barres, futur }; }, sel);
+  if (onglet === 'journee') await pg.waitForTimeout(350);   // le point glisse en 180 ms
   const e0 = await etat();
   if (e0.i !== '0') pb.push(`le premier point n’est pas choisi (data-v4-touche=${e0.i})`);
   if (!e0.val) pb.push('aucune valeur écrite au-dessus');
