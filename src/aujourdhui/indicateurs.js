@@ -21,6 +21,13 @@ export function joursEcoules(bornes, maintenant = Date.now()) {
   return Math.max(0, Math.round((m.getTime() - bornes.de) / JOUR)) + 1;
 }
 
+// (1er janv. 2027) EN LECTURE, ou PAS SU ? Une seule règle pour les cases de Ma journée. Sans chiffres, c'est une lecture… sauf si la coque a
+// répondu « pas su » (hors ligne, base muette, rien gardé sur l'appareil) : la case dit « — », jamais un bloc gris sans fin.
+export function indicateursEnLecture(chiffres, { lu = false, stats = null } = {}) {
+  const etat = chiffres ? chiffres.etat : undefined;
+  return (etat === 'encours' && !lu) || (!stats && etat !== 'passu');
+}
+
 export function indicateursPeriodes({ stats = null, parPeriode, ecoulement = null, bornes = null, maintenant = Date.now(), enLecture = false }) {
   const out = {};
   for (const p of PERIODES_INDICATEURS) {

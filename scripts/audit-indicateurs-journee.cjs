@@ -54,6 +54,13 @@ const ok = (c, l) => { console.log(`${c ? '✅' : '❌'} ${l}`); if (!c) ko++; }
   ok(P.semaine.delai === null && P.mois.marque === null, 'A16 relevé pas lu (null) ⇒ « — »');
   const L = indicateursPeriodes({ stats: null, parPeriode: undefined, ecoulement: null, maintenant: T, enLecture: true });
   ok(L.jour.ca === undefined && L.mois.caJour === undefined && L.semaine.delai === undefined && L.mois.ecoulement === undefined, 'A17 en lecture ⇒ undefined partout (squelette), jamais « — » trop tôt');
+  // (1er janv. 2027, hors-ligne-pareil P6) « pas su » (hors ligne, rien gardé) n'est pas « en lecture » : « — », jamais un bloc gris sans fin.
+  const eL = M.indicateursEnLecture;
+  const R6 = (f) => f(null) === true && f({ etat: 'encours' }) === true && f({ etat: 'encours' }, { lu: true, stats: {} }) === false && f({ etat: 'passu' }) === false && f({ etat: 'passu' }, { stats: {} }) === false && f({ etat: 'lu' }, { lu: true, stats: {} }) === false && f({ etat: 'lu' }) === true;
+  ok(R6(eL), 'B5 pas su ⇒ « — » ; pas encore de chiffres ⇒ en lecture (une seule règle, src/aujourdhui/indicateurs.js)');
+  ok(!R6((c, o = {}) => (!!c && c.etat === 'encours' && !o.lu) || !o.stats), 'B5 mutation (la règle d’avant : aucun chiffre = en lecture) : B5 tombe');
+  const H = indicateursPeriodes({ stats: null, parPeriode: null, maintenant: T, enLecture: eL({ etat: 'passu' }) });
+  ok(['jour', 'semaine', 'mois'].every((p) => ['ca', 'panier', 'benefice'].every((k) => H[p][k] === null)), 'B5 hors ligne sans copie : CA, panier, bénéfice à « — » (null), sur les trois périodes');
   const Z = indicateursPeriodes({ stats: { jour: S(lu(0), lu(0)) }, parPeriode: null, maintenant: T });
   ok(Z.jour.ca.valeur === 0 && Z.jour.ventes.valeur === 0 && Z.jour.panier === null, 'A18 0 LU reste 0 ; panier sans vente : « — »');
 
