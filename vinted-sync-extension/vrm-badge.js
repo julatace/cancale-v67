@@ -366,7 +366,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   .b.sec:hover { background: var(--survol); }
   .b:disabled { opacity: .6; cursor: default; }
   .q { font-size: 14px; font-weight: 600; margin: 2px 0 4px; }
-  [data-jetons-quoi] a { color: inherit; text-decoration: underline; }
+  [data-jetons-quoi] a, [data-accord-capture] a { color: inherit; text-decoration: underline; }
   .q b { font-weight: 700; }
   .err { margin-top: 8px; font-size: 12px; color: var(--ambre); }
   /* 5.329 : le formulaire est DANS la carte (shadow root fermée), sous l'état. */

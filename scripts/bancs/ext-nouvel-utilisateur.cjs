@@ -10,6 +10,7 @@ require('./_porte-banc.cjs');
 //   --seul=ecrans    : pas connecté à VRM, pas connecté à Vinted, connexion, puis chaque onglet ; aucune erreur de console.
 //   --seul=pannes    : service worker tué en plein travail, hors ligne, session expirée, 403, 429, vérification anti-robot.
 //   --seul=langues   : le navigateur en anglais et en allemand, fenêtre étroite (360 px).
+//   --seul=injection : du code écrit dans un titre, un pseudo, un message ne devient ni balise ni script.
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : la preuve sur le code d'avant. `BANC_CAPTURE=<dossier>` : captures.
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
@@ -22,7 +23,7 @@ const DIST = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist'));
 const PORT0 = Number(process.env.BANC_PORT) || 4860;
 const CAPT = process.env.BANC_CAPTURE || '';
 const arg = (n, d) => { const a = process.argv.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
-const SEULS = arg('seul', 'accord,ecrans,pannes,langues').split(',');
+const SEULS = arg('seul', 'accord,ecrans,pannes,langues,injection').split(',');
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const attendreQue = async (fn, ms, pas = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await fn().catch(() => null); if (v) return v; await attendre(pas); } return null; };
 let ok = 0, ko = 0;
@@ -67,7 +68,7 @@ async function ouvrir(i, { lang = 'fr-FR', viewport = { width: 1400, height: 900
   const sw = async () => { for (let k = 0; k < 60; k++) { for (const s of ctx.serviceWorkers()) { const p = await Promise.race([s.evaluate(() => typeof authToken === 'function' && !!chrome.storage).catch(() => false), attendre(1000).then(() => false)]); if (p) return s; } await attendre(200); } return null; };
   await sw();
   const pg = ctx.pages()[0] || await ctx.newPage();
-  const t = { M, ctx, pg, erreurs, sw, journal,
+  const t = { port, M, ctx, pg, erreurs, sw, journal,
     photo: async (nom) => { if (CAPT) { fs.mkdirSync(CAPT, { recursive: true }); await t.pg.screenshot({ path: path.join(CAPT, nom + '.png') }).catch(() => {}); } },
     vinted: async (c = '/') => { await t.pg.bringToFront(); await t.pg.goto('https://www.vinted.fr' + c, { waitUntil: 'domcontentloaded' }); },
     // Ce que VRM a reçu de VINTED : lignes de capture et comptes (jamais les réglages ni les relevés de fonctionnement).
@@ -92,6 +93,23 @@ async function promener(t) {
   await t.vinted('/member/111-vendeur_a'); await attendre(1500);
   await t.pg.evaluate(async () => { for (const u of ['/api/v2/users/current', '/api/v2/my_orders?type=sold&page=1&per_page=20', '/api/v2/my_orders?type=purchased&page=1&per_page=20', '/api/v2/inbox?page=1&per_page=20']) await fetch(u, { credentials: 'include', headers: { 'x-banc-site': '1' } }); });
 }
+
+async function repondre(t, choix, session) {
+  if (!(await attendreQue(() => question(t.pg), 12000))) return false;
+  await toucher(t.pg, `[data-choix="${choix}"]`); await attendreQue(async () => { const q = await question(t.pg); return q && q.jetons; }, 8000); await toucher(t.pg, `[data-jetons="${session}"]`); await attendre(600);
+  await toucher(t.pg, '[data-choix="oui"]'); return true;   // (code d'avant : l'ordre inverse)
+}
+const ouvertP = (pg) => panneau(pg, (R) => { const c = R.querySelector('.carte'); return !!c && c.classList.contains('on'); });
+async function ouvrirPanneau(t) { await attendre(800); for (let k = 0; k < 3 && !(await ouvertP(t.pg)); k++) { await toucher(t.pg, '.btn'); await attendre(1500); } }
+const lireOnglets = async (pg) => (await panneau(pg, (R) => [...new Set([...R.querySelectorAll('[data-onglet-b]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-onglet-b')))])) || [];
+const visibles = async (pg) => (await panneau(pg, (R) => {
+  const c = R.querySelector('.carte.on, .question.on') || R, v = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[aria-hidden="true"], details:not([open]) > :not(summary)');
+  const nom = (b) => (b.getAttribute('aria-label') || b.title || b.textContent || (b.querySelector('img[alt]') || {}).alt || '').trim();
+  const defile = (e) => { for (let p = e.parentElement; p && p !== c; p = p.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX) && p !== c) return true; return false; };
+  return { texte: (c.innerText || '').replace(/\s+/g, ' ').trim(), sansNom: [...c.querySelectorAll('button, a[href], [role="button"]')].filter((b) => v(b) && !nom(b)).map((b) => b.outerHTML.slice(0, 140)).slice(0, 5),
+    depasse: [...c.querySelectorAll('button, p, h1, h2, h3, b, span')].filter((e) => v(e) && e.textContent.trim() && e.getBoundingClientRect().right > innerWidth + 1 && !defile(e)).map((e) => e.textContent.trim().slice(0, 50)).slice(0, 5) };
+})) || { texte: '', sansNom: [], depasse: [] };
+async function tuerFond(t) { const cdp = await t.ctx.newCDPSession(t.pg); const { targetInfos } = await cdp.send('Target.getTargets'); const w = targetInfos.find((x) => x.type === 'service_worker' && x.url.includes(ID)); if (!w) return false; await cdp.send('Target.closeTarget', { targetId: w.targetId }).catch(() => {}); await attendre(400); return true; }
 
 const S = {
   async accord(i) {
@@ -124,6 +142,80 @@ const S = {
       dit(n.recu().length === 0, 'A13 « Non » : rien n’est rangé', n.recu().join(', '));
       dit(!(await question(n.pg)), 'A14 « Non » : plus aucune question', JSON.stringify(await question(n.pg)));
     } finally { await n.fermer(); }
+  },
+  // Il installe, il regarde : pas connecté à VRM, pas connecté à Vinted, puis il se connecte et ouvre chaque onglet.
+  async ecrans(i) {
+    console.log('\n— LES ÉCRANS DU PREMIER JOUR');
+    const t = await ouvrir(i, { connecteVrm: false, connecteVinted: false }); try {
+      await t.vinted('/'); await attendre(2500);
+      dit(await toucher(t.pg, '.btn'), 'E1 le logo VRM est là et se touche'); await attendre(2500); await t.photo('ecrans-1-rien-de-connecte');
+      const a = await texte(t.pg); dit(a && a.length > 20, 'E2 pas connecté à VRM : le panneau dit quoi faire', a);
+      dit(!(await question(t.pg)) && !t.recu().length, 'E3 pas connecté : aucune question, rien d’enregistré');
+      await connecterVrm(t); await t.vinted('/'); await attendre(2500); await toucher(t.pg, '.btn'); await attendre(2500); await t.photo('ecrans-2-sans-vinted');
+      const b = await texte(t.pg); dit(b && /vinted/i.test(b), 'E4 pas connecté à Vinted : le panneau le dit', b);
+      await t.vinted('/banc/connexion?uid=111'); await repondre(t, 'oui', 'oui'); await promener(t); await attendre(6000); await ouvrirPanneau(t); await attendre(2500);
+      const onglets = await lireOnglets(t.pg); dit(onglets.length >= 5, 'E5 les onglets du panneau sont là', JSON.stringify(onglets));
+      for (const o of onglets) { await toucher(t.pg, `[data-onglet-b="${o}"]`); await attendre(1300); await t.photo('ecrans-3-' + o);
+        const x = await visibles(t.pg); const mauvais = /undefined|\bNaN\b|\[object|\bnull\b|Error:|supabase|harvest_|service worker/i.exec(x.texte);
+        dit(x.texte.length > 60 && !mauvais, `E6 ${o} : rempli, aucun mot technique`, (mauvais && mauvais[0]) + ' … ' + x.texte.slice(0, 300));
+        dit(!x.sansNom.length, `E7 ${o} : chaque bouton a un nom`, x.sansNom.join(' | ')); }
+      dit(!t.erreurs.length, 'E8 aucune erreur de console', t.erreurs.join(' | '));
+    } finally { await t.fermer(); }
+  },
+  async pannes(i) {
+    console.log('\n— CE QUI PEUT CASSER');
+    const t = await ouvrir(i); try {
+      await repondre(t, 'oui', 'oui'); await promener(t); await attendre(4000); await ouvrirPanneau(t); await attendre(1500);
+      // le service worker est tué pendant que la page charge ses commandes
+      const avant = t.recu().length; const tue = await tuerFond(t); await promener(t); await attendre(2500); const s = await t.sw();
+      dit(tue && !!s && await s.evaluate(async () => { const a = await authToken(); return !!(a && a.access_token); }), 'P1 fond tué : il repart, toujours connecté');
+      dit(t.recu().length >= avant && t.recu().includes('harvest_111_listings'), 'P2 fond tué : les données sont là', t.recu().join(', '));
+      await ouvrirPanneau(t); await attendre(2500); const p2 = await visibles(t.pg); await t.photo('pannes-1-fond-tue'); dit(p2.texte.length > 60, 'P3 fond tué : le panneau s’ouvre encore', p2.texte.slice(0, 200));
+      for (const [nom, status, html] of [['429', 429, null], ['403', 403, null], ['captcha', 403, '<html><body><script src="https://ct.captcha-delivery.com/c.js"></script>Verify you are human</body></html>']]) {
+        await (await t.sw()).evaluate(async () => { await chrome.storage.local.remove(['vrmPauseVinted', 'vrmCaptcha']); });
+        t.M.st.forcer.length = 0; t.M.st.forcer.push({ m: 'GET', re: /my_orders|wardrobe|inbox/, status, fois: 50, html });
+        await promener(t); await attendre(1500); const n0 = t.M.st.vinted.filter((x) => !x.site).length;
+        await t.pg.evaluate(() => {}); await attendre(4000);
+        const mem = await (await t.sw()).evaluate(async () => chrome.storage.local.get(['vrmPauseVinted', 'vrmCaptcha']));
+        t.M.st.forcer.length = 0; const n1 = t.M.st.vinted.filter((x) => !x.site).length;
+        await toucher(t.pg, '.btn'); await attendre(2000); await t.photo('pannes-2-' + nom); const x = await visibles(t.pg);
+        dit(n1 - n0 <= 1, `P4 ${nom} : l’extension ne redemande rien`, n1 - n0);
+        dit(!/undefined|NaN|\[object/.test(x.texte) && x.texte.length > 40, `P5 ${nom} : le panneau tient`, x.texte.slice(0, 260) + ' ' + JSON.stringify(mem)); }
+      await (await t.sw()).evaluate(async () => { await chrome.storage.local.remove(['vrmPauseVinted', 'vrmCaptcha']); });
+      // hors ligne : plus aucun serveur ne répond
+      await t.vinted('/'); t.M.st.horsLigne = true; t.M.srv.closeAllConnections(); t.M.srv.close(); await attendre(1000); await toucher(t.pg, '.btn'); await attendre(3500); await t.photo('pannes-3-hors-ligne');
+      const h = await visibles(t.pg); dit(h.texte.length > 40 && !/undefined|NaN|\[object|Failed to fetch/.test(h.texte), 'P6 hors ligne : le panneau s’ouvre et reste lisible', h.texte.slice(0, 260));
+      await new Promise((r) => t.M.srv.listen(t.port, '127.0.0.1', r));
+      // session expirée et refusée par le serveur
+      await (await t.sw()).evaluate(async () => { const k = SESSION_STORE, v = (await chrome.storage.local.get(k))[k]; await chrome.storage.local.set({ [k]: Object.assign({}, v, { access_token: 'x.y.z', refresh_token: 'perime', expires_at: Date.now() - 1e6 }) }); });
+      await tuerFond(t); await t.vinted('/'); await attendre(5000); await toucher(t.pg, '.btn'); await attendre(2500); await t.photo('pannes-4-session-expiree');
+      const e = await visibles(t.pg); dit(/connect|session/i.test(e.texte), 'P7 session expirée : le panneau dit de se reconnecter', e.texte.slice(0, 260));
+      dit(!t.erreurs.length, 'P8 aucune erreur de console', t.erreurs.join(' | '));
+    } finally { await t.fermer(); }
+  },
+  async langues(i) {
+    console.log('\n— LANGUES ET FENÊTRE ÉTROITE');
+    await Promise.all([['en-US', /\b(your|store|sales)\b/i], ['de-DE', /\b(deine|speichern|Verkäufe)\b/i]].map(async ([lang, mots], k) => {
+      const t = await ouvrir(i + 30 + k, { lang, viewport: { width: 360, height: 740 } }); try {
+        const q = await attendreQue(() => question(t.pg), 12000); await t.photo('langue-' + lang + '-question');
+        dit(!!q && mots.test(q.texte) && !/\b(Ranger|Oui|porte-monnaie)\b/.test(q.texte), `L1 ${lang} : la question est dans sa langue`, q && q.texte);
+        dit(!!(await panneau(t.pg, (R) => { const c = R.querySelector('.question.on'); const b = c.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.top >= 0 && c.scrollWidth <= c.clientWidth + 1; })), `L2 ${lang} 360 px : la question tient entière dans l’écran`);
+        await repondre(t, 'oui', 'oui'); await promener(t); await attendre(5000); await ouvrirPanneau(t); await attendre(2500); await t.photo('langue-' + lang + '-panneau');
+        const x = await visibles(t.pg); const fr = /\b(Annonces|Ventes|Achats|Aujourd’hui|Réglages|Paramètres)\b/.exec(x.texte); dit(!fr && x.texte.length > 60, `L3 ${lang} : le panneau ne parle pas français`, (fr && fr[0]) + ' ' + x.texte.slice(0, 300));
+        dit(!x.depasse.length, `L4 ${lang} 360 px : rien ne dépasse`, x.depasse.join(' | ')); dit(!t.erreurs.length, `L5 ${lang} : aucune erreur de console`, t.erreurs.join(' | '));
+      } finally { await t.fermer(); } }));
+  },
+  // Un acheteur ou un vendeur malveillant écrit du code dans un titre, un pseudo, un message : rien ne s'exécute, rien ne devient une balise.
+  async injection(i) {
+    console.log('\n— DU CODE DANS LES DONNÉES DU SITE');
+    const X = '"><img src=x data-pique onerror="window.__pique=1"><b data-pique>x</b>', c = COMPTES(); c[111].login = 'v' + X; for (const a of [...c[111].annonces, ...c[111].ventes, ...c[111].achats]) a.titre = X + a.titre;
+    c[111].conversations = [{ id: 60001, description: X, unread: true, updated_at: new Date().toISOString(), opposite_user: { id: 900, login: X, photo: null }, item_photos: [], item_count: 1 }];
+    const t = await ouvrir(i, { comptes: c }); try {
+      await repondre(t, 'oui', 'oui'); await promener(t); await attendre(6000); await ouvrirPanneau(t); await attendre(2000); let vu = 0;
+      for (const o of await lireOnglets(t.pg)) { await toucher(t.pg, `[data-onglet-b="${o}"]`); await attendre(1000); const r = await panneau(t.pg, (R) => ({ n: R.querySelectorAll('[data-pique]').length, t: (R.textContent.match(/onerror=/g) || []).length })); vu += r ? r.t : 0; dit(!!r && r.n === 0, `I1 ${o} : aucune balise née des données`, JSON.stringify(r)); }
+      dit(vu > 0, 'I2 (le banc a bien montré ces textes)', vu);
+      dit(!(await t.pg.evaluate(() => window.__pique || document.querySelectorAll('[data-pique]').length)), 'I3 rien ne s’est exécuté dans la page');
+    } finally { await t.fermer(); }
   },
 };
 (async () => {
