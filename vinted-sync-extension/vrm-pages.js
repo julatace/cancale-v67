@@ -84,7 +84,7 @@
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6 { flex: 1 1 0; min-width: 0; justify-content: flex-start; }
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6 > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .carte[data-grand] .vx6 .tete6.tete6 > .fermer { margin-left: auto; }
-    .carte[data-grand] .vx6[data-sous9] .tete6.tete6 > h1 { font-size: 17px !important; line-height: 20px !important; white-space: normal; text-wrap: balance; }
+    .carte[data-grand] .vx6[data-sous9] .tete6.tete6 > h1 { font-size: 16px !important; letter-spacing: -.01em; }
     /* La pastille d'activité (vrm-pilule.js) reste sur la ligne du titre, ramenée à son anneau et sa photo (le texte : son aria-label et sa
        fenêtre) ; le titre se coupe en « … » plutôt que de pousser la croix sur une autre ligne. */
     .carte[data-grand] .vx6 .tete6.tete6 > h1 { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 184px) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

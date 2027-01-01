@@ -8,6 +8,7 @@
 //   V9 au téléphone, le prix d'une annonce est aligné à droite et son état ne sort pas de la ligne.
 //   V10 le transporteur d'un colis à retirer est nommé et dessiné par la règle de l'app (`cleTransp`), jamais son code brut.
 //   V11 une sous-page de réglage dit son titre, « × » à sa place ;   V12 sa première ligne ne colle pas au bord.
+//   V13 « Passer » du prix plancher bascule ;   V14 une période plus récente que le dernier envoi de VRM n'est pas « 0 » mais « — », avec la date.
 //  Preuve : BANC_EXT=<arbre d'avant>/vinted-sync-extension ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -20,7 +21,9 @@ const R = 'document.getElementById("vrm-badge").shadowRoot';
 
 async function jouer(nav, w, sansOffre) {
   const T0 = Date.now(), abo = await vrmDe('plein'), tel = w < 600; let m = null, coupe = !!sansOffre;
-  m = await P.monde({ vrm: async (q) => (q.mode === 'abonnement' ? (coupe ? { reseau: true } : abo) : m ? m.sv.vrm(q) : null), lignes: JSON.parse(JSON.stringify(lignesDe('plein', T0)).replace(/"Mondial Relay"/g, '"MONDIAL"')), store: { vrmApparence: 'sombre', vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: T0 - P.J } } } });
+  const L = JSON.parse(JSON.stringify(lignesDe('plein', T0)).replace(/"Mondial Relay"/g, '"MONDIAL"'));
+  L.vrm_gestion.at = T0 - 3 * P.J; L.vrm_gestion.s.v = L.vrm_gestion.s.v.filter((x) => x[0] * 1000 < T0 - 3 * P.J);
+  m = await P.monde({ vrm: async (q) => (q.mode === 'abonnement' ? (coupe ? { reseau: true } : abo) : m ? m.sv.vrm(q) : null), lignes: L, store: { vrmApparence: 'sombre', vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: T0 - P.J } } } });
   const t = await P.ouvrir(nav, m, { largeur: w, hauteur: tel ? 1500 : 1000, mobile: tel, orion: false, scheme: 'dark', robot: true, complet: true, images: (u) => basketSvg(u) });
   const lire = (f, a) => t.pg.evaluate(`(${f})(${R}, ${JSON.stringify(a === undefined ? null : a)})`);
   const page = async (k) => { await lire(async (r, k) => { const b = () => [...r.querySelectorAll(`[data-onglet-b="${k}"]`)].find((x) => x.getClientRects().length); if (!b()) { const q = r.querySelector('[data-vx-plus]'); if (q) { q.click(); await new Promise((f) => setTimeout(f, 250)); } } const x = b(); if (x) x.click(); }, k); await calme(t.pg); };
@@ -71,6 +74,10 @@ async function jouer(nav, w, sansOffre) {
       const pas = await lire((r) => { const e = () => r.querySelector('[data-pm-passer]').getAttribute('aria-pressed'), l = [e()]; r.querySelector('[data-pm-passer]').click(); l.push(e()); r.querySelector('[data-pm-passer]').click(); l.push(e()); return l; });
       dit(pas.join() === 'false,true,false', `V13 ${w} : « Passer » (prix plancher d'un article) bascule à chaque toucher`, pas);
     }
+    await page('statistiques'); await lire((r) => { if (!r.querySelector('[data-ge-du]')) r.querySelector('[data-ge-dates]').click(); }); await calme(t.pg);
+    await lire((r) => { const d = new Date(), j = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; for (const q of ['du', 'au']) { const e = r.querySelector(`[data-ge-${q}]`); e.value = j; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } r.querySelector('[data-ge-plage-ok]').click(); }); await calme(t.pg);
+    const vd = await lire((r) => { const e = r.querySelector('[data-ge-vide]'); return e && { gros: e.querySelector('.ge-gr').textContent, texte: e.textContent, vrm: !!e.querySelector('a[href*="vrm.center"]') }; });
+    dit(vd && vd.gros === '—' && vd.vrm, `V14 ${w} : VRM n'a rien envoyé depuis trois jours ⇒ aujourd'hui dit « — », jamais « 0 vente »`, vd);
     await page('parametres');
     await lire((r) => r.querySelector('.pm17-a').click()); await calme(t.pg);
     const nAut = await lire((r) => Number((r.querySelector('[data-tu17-allumees]') || { getAttribute: () => NaN }).getAttribute('data-tu17-allumees'))), nPar = Number((String(s.auto).match(/\d+/) || [0])[0]);

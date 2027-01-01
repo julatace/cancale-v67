@@ -281,7 +281,7 @@
   const ST = { s: undefined, at: 0, enVol: false, P: null, site: '', g: '', y: 0, mq: '', dt: null };
   function lireStats() {
     if (ST.enVol || (ST.s !== undefined && Date.now() - ST.at < 300000)) return; ST.enVol = true; ST.at = Date.now();
-    O.demander({ action: 'gestionLire', quoi: 'stats' }, (r) => { ST.enVol = false; ST.s = r && r.ok ? r.s || null : null; ST.cg = r && r.ok ? r.cg || null : null; ST.raison = r && r.ok ? 'calcul' : 'lecture'; O.rendre(); });
+    O.demander({ action: 'gestionLire', quoi: 'stats' }, (r) => { ST.enVol = false; ST.s = r && r.ok ? r.s || null : null; ST.cg = r && r.ok ? r.cg || null : null; ST.pa = r && r.ok ? Number(r.at) || 0 : 0; ST.raison = r && r.ok ? 'calcul' : 'lecture'; O.rendre(); });
   }
   // ── (31 déc., stats-simples — Julien : « des statistiques simples… c'est bien global ») TOUS TES COMPTES, EN UN COUP D'ŒIL. AUCUN CALCUL :
   // `G.coupDoeilPanneau` (la règle de l'app, src/coupDoeil.js) sur ce que l'app a publié (`vrm_gestion.cg`), à la période de la barre. Le
@@ -323,7 +323,13 @@
     const fl = P.type === 'tout' ? '' : P.type === 'plage' ? `<div class="ge-fl"><b data-ge-plage-nom>${esc(nomP(P))}</b></div>` : `<div class="ge-fl"><button type="button" class="ge-bt ge-p" data-ge-va="-1" aria-label="${esc(T('ge_prec'))}"${m.precedente ? '' : ' disabled'}>‹</button><b>${esc(nomP(P))}</b><button type="button" class="ge-bt ge-p" data-ge-va="1" aria-label="${esc(T('ge_suiv'))}"${m.suivante ? '' : ' disabled'}>›</button></div>`;
     const sites = m.sites.length > 1 ? `<div class="ge-sg" role="group" aria-label="${esc(T('ge_sites'))}"><button type="button" data-ge-site="" aria-pressed="${!ST.site}">${esc(T('ge_tous'))}</button>${m.sites.map((x) => `<button type="button" data-ge-site="${esc(x)}" aria-pressed="${ST.site === x}">${esc(x)}</button>`).join('')}</div>` : '';
     const tete = `<div class="ge-rg ge-pt ge-pt31" data-ge-periode-type="${esc(P.type)}" data-ge-total="${m.n ? m.c : 0}" data-ge-n="${m.n || 0}">${fl}${seg}${sites}${rac}</div>`;
-    if (!m.n) return tete + coup(P) + `<section class="ge-b" data-ge-vide><div class="ge-gr">0</div><small>${esc(T('ge_aucune_p'))}</small></section>`;
+    // (1er janv. 2027) Une période qui va plus loin que le dernier envoi de l'app n'est pas « 0 » : le 1er janvier, 2027 disait « 0, aucune
+    //    vente » à côté de « 60 € vendus aujourd'hui ». Rien envoyé depuis ⇒ « — », la date, et VRM à ouvrir ; la période d'avant à un toucher.
+    if (!m.n) {
+      const min = new Date(); min.setHours(0, 0, 0, 0);
+      const ancien = !!ST.pa && ST.pa < min.getTime() && !(m.b && m.b.a <= ST.pa), av = m.precedente ? `<button type="button" class="ge-bt" data-ge-va="-1">${esc(T('ge_voir_p', { p: nomP(m.precedente) }))}</button>` : '';
+      return tete + coup(P) + `<section class="ge-b" data-ge-vide="${ancien ? 'ancien' : 'zero'}"><div class="ge-gr">${ancien ? '—' : '0'}</div><small>${esc(ancien ? T('ge_envoi_ancien', { d: jour(ST.pa) }) : T('ge_aucune_p'))}</small><div class="ge-rg">${av}${ancien ? lien('sales', 'ge_ouvrir_vrm', false) : ''}</div></section>`;
+    }
     const k = m.cascade;
     const V1 = [], V2 = [], V3 = [], V4 = [], tv = T('ge_k_ventes'), pcV = (v, n) => Math.round(v / Math.max(1, n) * 100) + PS();
     const C = m.cumul; if (C) V1.push(sujet('cumul', T('ge_vendu'), eurC(m.c), [nV(m.n), P.type === 'tout' ? T('ge_depuis', { d: new Date(m.depuis).toLocaleDateString(loc(), { month: 'long', year: 'numeric' }) }) : C.avant ? T('ge_leg_avant', { p: nomP(C.avant.P) }) : ''].filter(Boolean).join(' · '), '', (h) => courbe(C, h)));
