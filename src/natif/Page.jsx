@@ -256,7 +256,7 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
     const barre = (
       <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" data-v3-titre-dessous={titreDessous ? '' : undefined} {...(attrs || {})}>
         <div className="n-barre-gauche">{gauche}{titreDessous ? null : <h1 className="n-v3-titre" ref={refH1}>{titreInsecable(titre)}</h1>}{!titreDessous && aide ? <span className="n-v3-aide" data-v3-aide="">{aide}</span> : null}</div>
-        <div className="n-barre-droite">{actions}</div>
+        <div className="n-barre-droite">{titreDessous && aide ? <span className="n-v3-aide" data-v3-aide="">{aide}</span> : null}{actions}</div>
       </header>
     );
     // ⚠️ (11 déc., entete-fixe — Julien : « à chaque fois où il y a le titre, ne bouge pas ») Le titre posé SOUS la barre (pages
