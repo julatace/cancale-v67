@@ -23,6 +23,7 @@ export default {
   "maj.horsLigne.court": "Vuelve a conectarte y reintenta.",   // (17 déc.) une phrase visible (§7) ; le détail sous « Pourquoi ? »
   "maj.pourquoi": "¿Por qué?",
   "maj.bouton": "Actualizar",
+  "maj.ile": "Nueva versión de VRM",
   "maj.ecran.titre": "Esta pantalla no se ha cargado",
   "maj.ecran.texteMeme": "Tu VRM está al día. Recarga para abrirla; tus datos no cambian.",
   "maj.ecran.texte": "Recarga para abrirla; tus datos no cambian.",

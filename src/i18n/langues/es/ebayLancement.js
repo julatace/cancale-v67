@@ -23,6 +23,7 @@ export default {
   "ebl.imp.conf": "Es el ajuste de eBay: eBay cancelará el impago y, si lo eliges, volverá a publicar el artículo.",
   "ebl.imp.pourquoi": "El ajuste «asistente de impagos» de eBay, leído en eBay y releído tras cada cambio. eBay acepta de 4 a 30 días. VRM no cancela nada por sí mismo: lo hace eBay.",
   "ebl.relais": "Punto de recogida elegido por el comprador · {service}",
+  "ebl.etiquette.ebay": "La etiqueta de eBay está lista para descargar en eBay",
   "ebl.lien.releves": "Extractos y facturas de eBay",
   "ebl.lien.brouillons": "Borradores guardados en eBay",
   "ebl.lien.surEbay": "eBay solo los muestra en su web",

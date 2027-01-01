@@ -198,7 +198,7 @@ export function creerPubEbay({ accessToken, apiOrigin = 'https://api.ebay.com', 
     const fin = maintenant(), debut = fin - 90 * 86400000;
     const plage = `[${new Date(debut).toISOString()}..${new Date(fin).toISOString()}]`;
     const tr = [];
-    let url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionDate:' + plage)}&limit=200`;
+    let url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionDate:' + plage)}&limit=1000`;
     for (let page = 0; page < 3 && url; page++) {
       const r = await json(url, token, { signer: true });
       if (!r.ok) return { ko: lectureRatee(r, 'tes frais de pub eBay', true) };

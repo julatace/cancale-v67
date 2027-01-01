@@ -494,10 +494,9 @@ export function SanteEbay({ compte, headers, domaine = 'www.ebay.fr', onReconnec
         {[['nonConforme', s.nonConforme], ['nonRecu', s.nonRecu]].map(([k, x]) => x && x.ko ? <Panne key={k} ko={x.ko} onReconnecter={onReconnecter}/>
           : <Rangee key={k} nom={tr('ebt.sante.' + k)} detail={x && x.lignes && x.lignes.length ? x.lignes.filter((y) => y.note === 'HIGH' || y.note === 'VERY_HIGH').map((y) => y.nom).slice(0, 3).join(', ') : ''} valeur={nomNote(x && x.note)} geste={x && (x.note === 'HIGH' || x.note === 'VERY_HIGH')} gris attrs={{ 'data-ebt-note': k + ':' + ((x && x.note) || 'aucune') }}/>)}
       </Groupe> : null}
-      {s && s.ok !== false ? <Groupe titre={tr('ebt.sante.aCorrigerTitre')} n={Array.isArray(s.aCorriger) ? s.aCorriger.length : null} large attrs={{ 'data-ebt-groupe': 'a-corriger', 'data-n': Array.isArray(s.aCorriger) ? s.aCorriger.length : 'pas-su' }} pied={tr('ebt.sante.aCorriger.pied')}>
-        {s.conformite && s.conformite.ko ? <Panne ko={s.conformite.ko} onReconnecter={onReconnecter} onReessayer={relire}/>
-          : !Array.isArray(s.aCorriger) ? (Array.isArray(s.conformite) && !s.conformite.some((x) => x.n > 0) ? <div className="ebt-vide">{tr('ebt.sante.rienACorriger')}</div> : <Panne ko={{ raison: 'pas-su' }} onReessayer={relire}/>)
-          : s.aCorriger.length ? s.aCorriger.map((c) => <Rangee key={c.itemId + c.type} nom={c.sku ? c.sku + ' · ' + c.itemId : c.itemId} libre
+      {s && s.ok !== false ? <Groupe titre={tr('ebt.sante.aCorrigerTitre')} n={Array.isArray(s.aCorriger) ? s.aCorriger.length : null} large attrs={{ 'data-ebt-groupe': 'a-corriger', 'data-n': Array.isArray(s.aCorriger) ? s.aCorriger.length : 'pas-su' }} pied={s.aCorrigerLues && s.aCorrigerLues.n < s.aCorrigerLues.total ? tr('ebt.sante.aCorriger.lues', { n: s.aCorrigerLues.n, total: s.aCorrigerLues.total }) : tr('ebt.sante.aCorriger.pied')}>
+        {!Array.isArray(s.aCorriger) ? <Panne ko={{ raison: 'pas-su' }} onReessayer={relire}/>
+          : s.aCorriger.length ? s.aCorriger.map((c) => <Rangee key={c.itemId + c.type} nom={[c.sku, c.titre || c.itemId].filter(Boolean).join(' · ')} libre
             detail={c.problemes.map((p) => [p.manque.length ? tr('ebt.sante.manque', { liste: p.manque.join(', ') }) : p.message, p.suggestions.length ? tr('ebt.sante.suggere', { liste: p.suggestions.map((x) => x.nom + (x.valeurs.length ? ' : ' + x.valeurs.join(', ') : '')).join(' ; ') }) : ''].filter(Boolean).join(' — ')).join(' · ')}
             onClick={() => setOuverte(c)} attrs={{ 'data-ebt-corriger': c.itemId }}/>)
           : <div className="ebt-vide">{tr('ebt.sante.rienACorriger')}</div>}
