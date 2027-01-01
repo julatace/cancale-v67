@@ -192,14 +192,14 @@ export default function LigneFraicheur({ baseKO = false, comptes, onNav, publier
         data-alerte-capture={panne ? f.retards.filter((r) => r.source === 'panne').length : undefined} data-alerte-cle={panne ? premier.cleAlerte : undefined}>
         <span className="vrm-bandeau-abo-point vrm-fraicheur-point" data-ton={ton} aria-hidden="true"/>
         {depliable
-          ? <button type="button" className="vrm-bandeau-abo-texte vrm-fraicheur-texte" tabIndex={tabHors} aria-expanded={ouvert ? 'true' : 'false'} data-fraicheur-deplier="" onClick={() => setOuvert((o) => !o)}>
+          ? <button type="button" className="vrm-bandeau-abo-texte vrm-fraicheur-texte" tabIndex={tabHors} aria-hidden={horsTab || undefined} aria-expanded={ouvert ? 'true' : 'false'} data-fraicheur-deplier="" onClick={() => setOuvert((o) => !o)}>
               <span className="vrm-fraicheur-phrase">{texte}</span>
               {autres > 0 ? <span className="vrm-fraicheur-autres" data-fraicheur-autres={autres} aria-hidden="true">{ouvert ? '⌃' : '⌄'}</span> : null}
             </button>
           : <span className="vrm-bandeau-abo-texte vrm-fraicheur-texte"><span className="vrm-fraicheur-phrase">{texte}</span></span>}
-        {premier && premier.lien && autres === 0 ? <a className="n-bouton vrm-bandeau-abo-geste" data-n-variante="texte" data-n-taille="compact" tabIndex={tabHors} href={premier.lien} {...(/^https?:/.test(premier.lien) ? { target: '_blank', rel: 'noreferrer' } : { download: '' })} data-fraicheur-lien={premier.lien}>{premier.libelleLien}</a>
-          : g && autres === 0 ? <BoutonNatif variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={g.faire} attrs={{ tabIndex: tabHors, 'data-fraicheur-geste': premier.source, 'data-alerte-voir': panne ? '' : undefined }}>{g.libelle}</BoutonNatif> : null}
-        {f.etat === 'passu' ? <BoutonNatif variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={() => { relire(); lireTransp(true); }} attrs={{ tabIndex: tabHors, 'data-fraicheur-reessayer': '' }}>{tr('commun.reessayer')}</BoutonNatif> : null}
+        {premier && premier.lien && autres === 0 ? <a className="n-bouton vrm-bandeau-abo-geste" data-n-variante="texte" data-n-taille="compact" tabIndex={tabHors} aria-hidden={horsTab || undefined} href={premier.lien} {...(/^https?:/.test(premier.lien) ? { target: '_blank', rel: 'noreferrer' } : { download: '' })} data-fraicheur-lien={premier.lien}>{premier.libelleLien}</a>
+          : g && autres === 0 ? <BoutonNatif variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={g.faire} attrs={{ tabIndex: tabHors, 'aria-hidden': horsTab || undefined, 'data-fraicheur-geste': premier.source, 'data-alerte-voir': panne ? '' : undefined }}>{g.libelle}</BoutonNatif> : null}
+        {f.etat === 'passu' ? <BoutonNatif variante="texte" taille="compact" className="vrm-bandeau-abo-geste" onClick={() => { relire(); lireTransp(true); }} attrs={{ tabIndex: tabHors, 'aria-hidden': horsTab || undefined, 'data-fraicheur-reessayer': '' }}>{tr('commun.reessayer')}</BoutonNatif> : null}
       </div>
       {ouvert && depliable ? (
         <div className="vrm-fraicheur-detail" data-fraicheur-detail={f.retards.length}>
