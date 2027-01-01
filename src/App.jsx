@@ -34231,7 +34231,7 @@ function AppCoeur() {
   const teteAvant = !espace && cleTeteEsp ? teteVue(stTete, cleTeteEsp) : undefined;
   // (28 déc., v18-visuel2) Jamais vu sur un appareil neuf : la place d'une tête d'espace (un seul site = l'espace de ce site ; essayé « Toutes jamais
   // vu ⇒ niveau 1 », retiré : faux avec un seul site, banc reperes-fixes R1). La tête de chaque écran est notée dès que les sites sont sus (plus bas).
-  const attenteEsp = !ordi && !espace && !Array.isArray(sitesN1) && !!ongletDeLEcran(tab, platSub) && teteAvant !== '';
+  const attenteEsp = !ordi && !espace && (!Array.isArray(sitesN1) || ebayPasSu) && !!ongletDeLEcran(tab, platSub) && teteAvant !== '';
   React.useEffect(() => {
     if (ordi || !cleTeteEsp || (!espace && (!Array.isArray(sitesN1) || ebayPasSu))) return undefined;
     noterTete(stTete, cleTeteEsp, espace ? espace.site : '');
