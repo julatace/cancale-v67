@@ -50,7 +50,7 @@
     s += '<div class="fe-l fe-seg' + (puce ? '' : ' fe-toute') + '" data-sq-onglets="" style="top:116px">' + puce + pilule('segment', T('egalite.etat.enligne'), quatre(nb(C.enligne, 3, 2)), 1) + pilule('segment', T('v4a.brouillons'), nb(C.apublier, 2, 2)) + pilule('segment', T('v4a.toutes'), quatre(nb(C.toutes, 3, 2))) + '</div>';
     s += bloc('fe-c', 'bande', { top: 164, height: 88, 'border-radius': 12 });
     s += '<div class="fe-l" style="top:256px;right:auto">' + pilule('ranger', T('va.regrouperCourt'), 0, 0, '', svg('chevron', 12, 2.4)) + '</div>';
-    s += bloc('fe-tri', 'tri', { top: 256, right: 50 }, svg('tri', 16, 1.8) + '<em>' + T('v4a.tri.recent') + '</em>');
+    s += bloc('fe-tri', 'tri', { top: 256, right: 50, padding: '0 4px' }, svg('tri', 16, 1.8) + '<em>' + T('v4a.tri.recent') + '</em>');
     var def = []; for (var k = 0; k < 7; k++) def.push([302 + 76 * k, 68]);
     return s + liste(V.r && V.r.length && V.r[0][0] === 302 ? V : {}, def, function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 17, y0 + 1, 68, h - 2, '9px 0 0 9px') + os('rtitre', 97, y0 + 15, 140, 12, 4) + os('rsous', 97, y0 + 36, 40, 22, 5) + os('', 145, y0 + 42, 52, 10, 4) + '<i style="' + px({ right: 31, top: y0 + 28, width: 56, height: 12, 'border-radius': 4 }) + '"></i>'; });
   };

@@ -149,7 +149,7 @@ function formes() {
     // gardait les pilules des favoris à cette place, tout descendait de 92 px à l'arrivée de l'écran (squelette-a-sa-place S1, S2).
     s += bloc('fe-c', 'bande', { top: 164, height: 88, 'border-radius': 12 });
     s += '<div class="fe-l" style="top:256px;right:auto">' + pilule('ranger', T('va.regrouperCourt'), 0, 0, '', svg('chevron', 12, 2.4)) + '</div>';
-    s += bloc('fe-tri', 'tri', { top: 256, right: 50 }, svg('tri', 16, 1.8) + '<em>' + T('v4a.tri.recent') + '</em>');
+    s += bloc('fe-tri', 'tri', { top: 256, right: 50, padding: '0 4px' }, svg('tri', 16, 1.8) + '<em>' + T('v4a.tri.recent') + '</em>');
     var def = []; for (var k = 0; k < 7; k++) def.push([302 + 76 * k, 68]);
     // La liste suit la rangée des filtres (jamais une place d'avant sous une autre rangée).
     return s + liste(V.r && V.r.length && V.r[0][0] === 302 ? V : {}, def, function (y0, h) { return bloc('fe-c', 'rangee', { top: y0, height: h }) + os('vignette', 17, y0 + 1, 68, h - 2, '9px 0 0 9px') + os('rtitre', 97, y0 + 15, 140, 12, 4) + os('rsous', 97, y0 + 36, 40, 22, 5) + os('', 145, y0 + 42, 52, 10, 4) + '<i style="' + px({ right: 31, top: y0 + 28, width: 56, height: 12, 'border-radius': 4 }) + '"></i>'; });
