@@ -491,7 +491,6 @@ vérifier par `curl https://vrm.center/api/sante`.
 - Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont
   vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
 
-
 ---
 
 ## 10. Chemins utiles
