@@ -20,7 +20,7 @@ import { MarqueNouveau } from '../vu/Nouveaute.jsx';
 import AvanceFavoris, { resumeAvance } from '../favorisPilote/AvanceFavoris.jsx';
 import { raisonTexte, gesteTexte } from '../favorisPilote/Centre.jsx';
 import { gesteRaison } from '../favorisPilote/centre.js';
-import { LigneAlertes } from '../aujourdhui/AlertesGroupees.jsx';
+import { LigneAlertesPied } from '../aujourdhui/AlertesGroupees.jsx';
 import { observateursAnnonce, observateursDe } from '../ebay/espace.js';
 import { LogoSite } from '../natif/LogoSite.jsx';
 import { ExclureMembre } from '../exclusion/ExclureMembre.jsx';
@@ -201,7 +201,7 @@ export default function FilFavoris({ uid, setUid, comptes = [], personnes = [], 
       {onToutVoir ? <button type="button" className="vfi-lien vfi-autres" data-vmf-tout-voir="" onClick={onToutVoir}>{tr('mf.toutVoir')}</button> : null}
       </>}
       {/* La ligne « À vérifier » / « Tout va bien » de Messages, au pied tant qu'elle ne compte rien ; une vraie alerte reste en haut. */}
-      <div className="vfi-alertes"><LigneAlertes Icon={Icon}/></div>
+      <div className="vfi-alertes"><LigneAlertesPied Icon={Icon}/></div>
 
       <Feuille ouverte={etatOuvert} onFermer={() => setEtatOuvert(false)} titre={tr('favav.titre')} detente="auto" attrs={{ 'data-vfi-feuille-etat': '' }}>
         <div className="vfi-feuille">
