@@ -131,6 +131,12 @@ function libre(el, haut, mini) {
       const d = r.left >= cx ? r.left - cx : r.right <= cx ? cx - r.right : 0;
       if (d > 0) demi = Math.min(demi, d - 8);
     }
+    // (1er janv., bancs-4) La pilule « Annuler » est montée en haut (une fiche ouverte) : l'île s'ouvre SOUS elle. Posée dessus, elle
+    // prenait le toucher : « Annuler » ne défaisait plus rien. La zone se mesure, pas la pilule (elle arrive en glissant).
+    for (const p of document.querySelectorAll('.vrm-pil-zone[data-pilule-place="haut"]')) {
+      const r = p.getBoundingClientRect(); if (r.height < 1 || r.top > bas || r.bottom < q.top) continue;
+      dessous = Math.max(dessous, Math.ceil(r.bottom - q.top + 8));
+    }
     // ⚠️ (24 déc., Julien : « les pop-ups ne sont plus en Dynamic Island, ce sont des blocs en haut ») SEULEMENT dans la coque
     // d'ordinateur (MQ_ORDINATEUR, la même règle que la coque) : là, l'île vit au centre de la zone de contenu et le titre est à
     // gauche. Au TÉLÉPHONE, le grand titre est toujours dans la bande de l'île (en haut, sous l'encoche) : depuis le 14 déc., elle
@@ -301,6 +307,14 @@ export function Ile() {
     const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setTimeout(() => setPhase((p) => (p === 'capsule' ? 'ouvert' : p)), CAPSULE_MS)); });
     return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
   }, [id, e && e.rafraichie]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Une pilule « Annuler » qui arrive en haut pendant qu'une île est ouverte : l'île descend dessous (src/PiluleAnnuler.jsx le dit).
+  React.useEffect(() => {
+    const f = () => { const el = contenu.current, x = ref.current.e; if (!el || !x) return; const b = libre(el, el.offsetHeight, largeurMini(x)).bas; setDims((d) => (d && b > (d.bas || 0) ? { ...d, bas: b } : d)); };
+    window.addEventListener('vrm:pilule-haut', f);
+    // Née en bas (« Relier » ouvert), elle monte quand ce tableau se ferme : un drapeau de <body> change (src/drapeauxRacine.js).
+    let mo = null; if (id && typeof MutationObserver !== 'undefined') { mo = new MutationObserver(f); mo.observe(document.body, { attributes: true }); }
+    return () => { window.removeEventListener('vrm:pilule-haut', f); if (mo) mo.disconnect(); };
+  }, [id]);
   // (revue du 12 déc.) Une nouvelle île repart sans « souris dessus » : renvoyée à la souris, l'ancienne laissait la tenue
   // collée (même nœud sous le pointeur, aucun pointerleave) et la suivante ne partait plus.
   React.useEffect(() => { setDeplie(false); tenue.current.deplie = false; tenue.current.souris = false; }, [id]);

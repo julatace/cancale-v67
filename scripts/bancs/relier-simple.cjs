@@ -78,14 +78,17 @@ const mesure = () => {
   const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
   const R = (e) => e.getBoundingClientRect();
   const t = [...document.querySelectorAll('[data-relier-glisser]')].find(vis);
-  const focus = t && t.querySelector('[data-glisser-focus="1"] [data-glisser-cible]');
+  // (1er janv., bancs-4) Ouvert sur UN article au téléphone, le tableau ne montre que les achats, sur toute la largeur (31 déc., « Relier ouvert
+  // sur un article ») : la vente visée est l'en-tête `data-glisser-choisi`, VISIBLE et nommée, à la place de sa ligne dans la 2e colonne.
+  const seule = !!t && t.getAttribute('data-glisser-seule') === '1';
+  const focus = !t ? null : seule ? [...t.querySelectorAll('[data-glisser-choisi]')].find(vis) : t.querySelector('[data-glisser-focus="1"] [data-glisser-cible]');
   const props = t ? [...t.querySelectorAll('[data-glisser-propose]')].filter(vis) : [];
   const tel = innerWidth < 600;
   const petits = t && tel ? [...t.querySelectorAll('[data-glisser-achat], [data-glisser-cible], [data-glisser-oui], [data-glisser-non], [data-glisser-delier]')].filter(vis)
     .filter((b) => R(b).height < 43.5).map((b) => (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 30)) : [];
   return { ouvert: !!t, n: document.querySelectorAll('[data-relier-glisser]').length, ancienne: document.querySelectorAll('[data-fr-feuille], [data-relier-cible-titre]').length,
     sur: t ? t.getAttribute('data-glisser-ouvert-sur') || '' : '', choisi: t ? ((t.querySelector('[data-glisser-choisi]') || { getAttribute: () => '' }).getAttribute('data-glisser-choisi') || '') : '',
-    focus: focus ? focus.getAttribute('data-glisser-cible') : '', titre: focus ? focus.innerText.replace(/\s+/g, ' ').trim() : '',
+    focus: focus ? focus.getAttribute(seule ? 'data-glisser-choisi' : 'data-glisser-cible') : '', titre: focus ? focus.innerText.replace(/\s+/g, ' ').trim() : '',
     propose: props.map((x) => { const r = x.closest('[data-glisser-achat]'); return { pour: x.getAttribute('data-glisser-propose'), tx: r ? r.getAttribute('data-glisser-achat') : '', titre: r ? r.innerText.replace(/\s+/g, ' ').trim() : '' }; }),
     recherche: !!(t && t.querySelector('[data-glisser-cherche="achats"] input')), achats: t ? [...t.querySelectorAll('[data-glisser-achat]')].filter(vis).length : 0,
     cibles: t ? [...t.querySelectorAll('[data-glisser-cible]')].filter(vis).length : 0, petits, debordePage: document.documentElement.scrollWidth - innerWidth };
@@ -107,7 +110,7 @@ const fermer = async (pg) => { await pg.locator('[data-relier-glisser] .vrm-rg-f
 // (1 toucher) puis « Relier un achat » de sa fiche (1 toucher). Rend le nombre de touchers, ou 0 (pas de tableau).
 const tel = (pg) => pg.evaluate(() => innerWidth < 600);
 const ouvrirRangee = async (pg, i) => {
-  const pret = () => attendre(pg, () => !!document.querySelector('[data-relier-glisser] [data-glisser-focus="1"]') && !!document.querySelector('[data-relier-glisser] [data-glisser-achat]'), 15000);
+  const pret = () => attendre(pg, () => !!document.querySelector('[data-relier-glisser] [data-glisser-focus="1"], [data-relier-glisser][data-glisser-seule="1"] [data-glisser-choisi]') && !!document.querySelector('[data-relier-glisser] [data-glisser-achat]'), 15000);
   if (await tel(pg)) {
     if (!await pg.evaluate(() => !!document.querySelector('[data-vn-v4-achat]'))) {
       const okc = await pg.evaluate((i) => { const r = [...document.querySelectorAll('.vrm-main .n-v3-ligne-corps')].filter((e) => e.getClientRects().length)[i]; if (!r) return false; r.scrollIntoView({ block: 'center' }); r.click(); return true; }, i);
@@ -195,6 +198,13 @@ const toucherEl = async (pg, sel) => { const l = pg.locator(sel).first(); await 
           const ann = await pg.locator('[data-pilule-annuler]').count();
           await pg.screenshot({ path: path.join(SHOTS, `relie-${W}-${th}.png`) });
           dit(ann >= 1, `T « Annuler » offert (${ann})`);
+          // « Annuler » reçoit le TOUCHER (l'île « Achat relié » s'ouvrait dessus au téléphone), et l'île reste lisible : elles ne se couvrent pas.
+          await pg.waitForTimeout(900);
+          const pa = await pg.evaluate(() => { const b = document.querySelector('[data-pilule-annuler]'), R = (e) => e && e.getBoundingClientRect(); if (!b) return null;
+            const r = R(b), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), p = R(b.closest('.vrm-pil')), i = R(document.querySelector('.n-ile[data-n-ile-phase="ouvert"]'));
+            return { touche: !!e && (e === b || b.contains(e)), chevauche: !!i && !(i.bottom <= p.top || i.top >= p.bottom || i.right <= p.left || i.left >= p.right), ile: !!i }; });
+          await pg.screenshot({ path: path.join(SHOTS, `annuler-${W}-${th}.png`) });
+          dit(!!pa && pa.touche && !pa.chevauche, 'T « Annuler » reçoit le toucher, l’île ne le couvre pas', pa);
           // U — « Annuler » défait.
           await pg.locator('[data-pilule-annuler]').first().click({ timeout: 4000 }).catch(() => {});
           await pg.waitForTimeout(1500); await fermer(pg); await pg.waitForTimeout(4000);
