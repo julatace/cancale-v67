@@ -123,6 +123,7 @@ async function jouer(nav, quoi = 'AUHBDE') {
     await p.evaluate(() => document.querySelectorAll('[data-atv-photo]')[1].click()); await p.waitForTimeout(200);
     const av = await p.evaluate(() => [...document.querySelectorAll('[data-atv-photo]')].map((x) => x.getAttribute('data-atv-photo')));
     await p.evaluate(() => { const b = document.querySelector('[data-atv-reprendre]'); if (b) b.click(); });
+    if (process.env.DETAIL) for (let k = 0; k < 7; k++) { await p.waitForTimeout(1200); console.log('    0 0 rouverte', JSON.stringify(await p.evaluate(() => { const v = document.querySelector('[data-stu-video]'), t = v && v.srcObject && v.srcObject.getVideoTracks()[0]; return { etat: (document.querySelector('[data-stu-viseur]') || { getAttribute: () => null }).getAttribute('data-etat'), v: v && { w: v.videoWidth, h: v.videoHeight, rs: v.readyState, ct: v.currentTime, pause: v.paused, piste: t && t.readyState, muette: t && t.muted, s: t && t.getSettings() }, flux: (window.__vrais || []).map((f) => f.getTracks().map((x) => x.readyState).join()) }; }))); }
     await attendre(p, () => { const v = document.querySelector('[data-stu-viseur]'); return v && v.getAttribute('data-etat') === 'pret'; }, null, 15000);
     await attendre(p, () => { const b = document.querySelector('[data-stu-declencheur]'); return b && !b.disabled; }, null, 30000);
     await p.evaluate(() => { const b = document.querySelector('[data-stu-declencheur]'); if (b) b.click(); }); await p.waitForSelector('[data-stu-viseur]', { state: 'detached', timeout: 45000 }).catch(() => {});
