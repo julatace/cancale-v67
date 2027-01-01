@@ -21,6 +21,8 @@ const MUTS = {
   'sans-plafond': ['api/_lib/ebay-relecture.js', '.slice(0, MOTIFS_MAX)', ''],
   'etiquette-supposee': ['api/_lib/ebay-a-expedier.js', '  if (!v.length) return null;', "  if (!v.length) return 'ebay';"],
   'versements-anciens': ['api/_lib/ebay-tableau.js', '&limit=200`, token', '&limit=50&sort=payoutDate`, token'],
+  'promues-une-page': ['api/_lib/ebay-apres-vente.js', 'page<10&&url', 'page<1&&url'],
+  'gerer-une-page': ['api/_lib/ebay-gerer.js', 'Math.min(pages, 5)', 'Math.min(pages, 1)'],
   'appel-arrete': ['api/_lib/ebay-photo.js', "'https://apim.ebay.com/commerce/media/v1_beta/image'", "'https://api.ebay.com/ws/UploadSiteHostedPictures'"],
 };
 if (process.argv.includes('--prouve')) {
@@ -117,6 +119,31 @@ process.env.SUPABASE_URL = 'https://banc.supabase.co'; process.env.SUPABASE_SERV
     const p = await t.paiements({}, {});
     dit(JSON.stringify(p.body).includes('"P0"'), 'V2 l\'écran des paiements montre le dernier versement', JSON.stringify(p.body).slice(0, 200));
     dit(pages.length > 0 && pages.every((n) => n === 1000), 'V3 1 000 mouvements par page (le maximum documenté)', pages.join(','));
+  });
+
+  // getAds : 500 par page au plus, la suite par `next`. GetMyeBaySelling : 200 par page.
+  await essaie('P', async () => {
+    const A = await imp('api/_lib/ebay-apres-vente.js');
+    const json = (x) => new Response(JSON.stringify(x), { status: 200, headers: { 'content-type': 'application/json' } });
+    const ads = Array.from({ length: 620 }, (_, i) => ({ adId: 'a' + i, listingId: String(110000000000 + i), bidPercentage: '5.0', adStatus: 'ACTIVE' }));
+    const fetcher = async (url) => {
+      const u = new URL(url), o = Number(u.searchParams.get('offset') || 0);
+      if (/\/ad_campaign$/.test(u.pathname)) return json({ total: 1, campaigns: [{ campaignId: 'C1', campaignName: 'Banc', campaignStatus: 'RUNNING', marketplaceId: 'EBAY_FR', fundingStrategy: { fundingModel: 'COST_PER_SALE', bidPercentage: '5.0' } }] });
+      if (/\/ad$/.test(u.pathname)) return json({ total: 620, ads: ads.slice(o, o + 500), ...(o + 500 < 620 ? { next: `https://api.ebay.com${u.pathname}?limit=500&offset=${o + 500}` } : {}) });
+      return json({});
+    };
+    const av = A.creerApresVenteEbay({ accessToken: async () => ({ ok: true, token: 'AT' }), tradingCall: async () => ({ ok: false }), apiOrigin: 'https://api.ebay.com', fetcher });
+    const r = await av.promotion({}, { owner: OWNER });
+    dit(((r.body && r.body.promues) || []).length === 620, 'P1 620 annonces promues : toutes lues, la 501e n\'est pas dite « sans promotion »', JSON.stringify([r.status, ((r.body && r.body.promues) || []).length]));
+    const G = await imp('api/_lib/ebay-gerer.js'); const T = 205;
+    const trading = async (t, appel, inner) => {
+      const pg = Number((/<PageNumber>(\d+)/.exec(inner) || [])[1] || 1);
+      const l = Array.from({ length: T }, (_, i) => i).slice((pg - 1) * 200, pg * 200).map((i) => `<Item><ItemID>${120000000000 + i}</ItemID><Title>Inventé ${i}</Title><ListingType>FixedPriceItem</ListingType><SellingStatus><CurrentPrice currencyID="EUR">10.00</CurrentPrice></SellingStatus><QuantityAvailable>1</QuantityAvailable></Item>`).join('');
+      return { ok: true, status: 200, ack: 'Success', err: '', xml: `<?xml version="1.0"?><GetMyeBaySellingResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><ActiveList><ItemArray>${l}</ItemArray><PaginationResult><TotalNumberOfPages>2</TotalNumberOfPages><TotalNumberOfEntries>${T}</TotalNumberOfEntries></PaginationResult></ActiveList></GetMyeBaySellingResponse>` };
+    };
+    const g = G.creerGererEbay({ jeton: async () => ({ ok: true, token: 'AT' }), trading, fetcher, apiOrigin: 'https://api.ebay.com', marche: () => ({ marketplace: 'EBAY_FR', devise: 'EUR', siteId: '71', pays: 'FR', langue: 'fr-FR' }), lireDonnee: async () => null, modifierDonnee: async () => false, ligneDe: (b) => b, plancherDeListing: async () => null, plancherDeSku: async () => null, transporteurs: async () => ({ body: {} }), expedier: async () => ({ body: {} }), lireEtiquettes: async () => [], listerCopies: async () => [], maintenant: () => Date.now() });
+    const q = await g.actions.gererannonces({}, { owner: OWNER, compte: { principal: true } });
+    dit(((q.body && q.body.annonces) || []).length === T && q.body.complet === true, 'P2 205 annonces en ligne : les 205 dans la liste « Gérer », dite complète', JSON.stringify([q.status, ((q.body && q.body.annonces) || []).length, q.body && q.body.complet]));
   });
 
   await essaie('R', async () => {

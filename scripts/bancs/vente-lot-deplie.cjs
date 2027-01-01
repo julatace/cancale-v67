@@ -133,7 +133,15 @@ const deplier = async (pg, tx) => { const b = pg.locator(`:is(${RANG(tx)}) [data
         if (SHOTS) { await pg.locator(RANG('8001')).first().scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `lot-pile-${nom}.png`) }); }
       });
       await essaie('B. le lot déplié', async () => {
+        // (1er janv. 2027) Au téléphone : les photos remplissent la colonne de gauche sur toute la hauteur de la carte ; rien ne recouvre les articles.
+        const forme = (tx) => pg.evaluate((sel) => { const r = document.querySelector(sel); if (!r) return null; const b = (e) => e.getBoundingClientRect(), c = b(r);
+          const ph = [...r.querySelectorAll('[data-lot-pile-photo]')].map(b), fait = r.querySelector('.n-vn-il-bloc, .n-vn-il, .n-bouton'), f = fait ? b(fait) : null;
+          const textes = [...r.querySelectorAll('.vrm-lot-li-nom, .vrm-lot-li-taille, .vrm-lot-voir, .vrm-lot-art-l2, .vrm-lot-relier-b')].filter((e) => e.getClientRects().length).map(b);
+          return { couvre: ph.reduce((n, x) => n + x.height, 0) / c.height, large: Math.min(...ph.map((x) => x.width)), dessous: f ? textes.filter((t) => t.right > f.left + 1 && t.left < f.right - 1 && t.bottom > f.top + 1 && t.top < f.bottom - 1).length : 0 }; }, RANG(tx));
+        const tel390 = pg.viewportSize().width < 744;
+        if (tel390) { const f = await forme('8001'), g = await forme('8002'); dit(f && g && f.couvre > 0.95 && g.couvre > 0.95 && f.large >= 80, 'A4 les photos remplissent la hauteur de la carte', JSON.stringify([f, g])); dit(f && g && !f.dessous && !g.dessous, 'A5 le bouton du colis ne recouvre aucun texte (replié)', JSON.stringify([f, g])); }
         await deplier(pg, '8001');
+        if (tel390) { const f = await forme('8001'); dit(f && !f.dessous && f.couvre > 0.95, 'A6 ni déplié', JSON.stringify(f)); }
         const s = await sous(pg, '8001');
         dit(s.arts.length === 2 && s.arts.map((a) => a.num).join() === '237,273', 'B1 deux sous-lignes, N°237 et N°273 par identité', JSON.stringify(s.arts));
         dit(s.regle === 'prorata' && s.arts.map((a) => a.part).join() === '3430,2770' && s.somme === '6200', 'B2 parts au prorata 34,30 + 27,70 = 62,00 €', JSON.stringify(s));

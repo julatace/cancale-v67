@@ -223,6 +223,25 @@ const pagesConteneur = (xml, nom) => {
   if (Number.isFinite(n) && n > 0) return n;
   return (c[1].match(/<Item>/g) || []).length >= 200 ? Infinity : 1; // page pleine sans pagination dite : pas su
 };
+// (1er janv. 2027) Ses annonces en ligne, page après page (200 par page, `max` pages). `null` = pas su ; `complet:false` = la suite
+// n'a pas été lue, donc une annonce absente n'est PAS « plus en ligne ». `cherche` : s'arrête dès que ces annonces sont trouvées.
+async function lireActives(client, { max = PAGES_ACTIVES_MAX, cherche = null } = {}) {
+  const items = []; let total = null, pages = 1;
+  for (let p = 1; p <= pages; p++) {
+    if (p > max) return { items, total, complet: false };
+    const r = await client.trading('GetMyeBaySelling', `<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>${p}</PageNumber></Pagination></ActiveList>`);
+    const l = r && r.ok ? annoncesDe(r.xml, 'ActiveList') : null;
+    if (!l) return p === 1 ? null : { items, total, complet: false };
+    items.push(...l);
+    if (p === 1) {
+      pages = pagesConteneur(r.xml, 'ActiveList');
+      const t = Number((/<ActiveList>[\s\S]*?<TotalNumberOfEntries>(\d+)<\/TotalNumberOfEntries>/.exec(r.xml || '') || [])[1]); total = Number.isFinite(t) ? t : null;
+      if (pages === Infinity) return { items, total, complet: false };
+    }
+    if (cherche && cherche.every((id) => items.some((a) => a.itemId === id))) return { items, total, complet: p >= pages };
+  }
+  return { items, total, complet: true };
+}
 export async function presenceEbay({ comptes, jetonDe, fetcher, mk, pagesMax = 10 }) {
   if (!Array.isArray(comptes) || !comptes.length) return undefined;
   const nums = new Set();
@@ -878,10 +897,9 @@ export function creerAutomatismesEbay(d) {
       const c = await clientDe(ctx);
       if (!c.client) raisonAnnonces = c.ko.reason || 'jeton';
       else {
-        const ls = await c.client.trading('GetMyeBaySelling', '<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>1</PageNumber></Pagination></ActiveList>');
-        const l = ls.ok ? annoncesDe(ls.xml, 'ActiveList') : null;
+        const ls = await lireActives(c.client, { max: 5 }), l = ls && ls.items;
         if (!l) raisonAnnonces = 'pas-lu';
-        else { const tot = Number((/<ActiveList>[\s\S]*?<TotalNumberOfEntries>(\d+)<\/TotalNumberOfEntries>/.exec(ls.xml || '') || [])[1]); annoncesTotal = Number.isFinite(tot) ? tot : null;   // (29 déc.) page 1 seule (200) : le total dit, jamais une liste partielle présentée comme complète
+        else { annoncesTotal = ls.total;   // (29 déc.) 5 pages au plus (1 000) : le total dit, jamais une liste partielle présentée comme complète
           const pr = await ouvrirPrixRef({ lireDonnee: d.lireDonnee, owner: ctx.owner }); annonces = l.map((a) => { const num = lv.mk === undefined ? '' : numDeAnnonce(a, lv.mk); const pl = num && !pd && enEuros ? plancherEbay(lv.planchers, num, maj, pr.de('ebay:' + String(a.itemId), centimes(a.prix))) : null;
           return { itemId: a.itemId, titre: a.titre, prixC: centimes(a.prix), devise: a.devise || '', num, plancherC: pl ? pl.c : null, observateurs: a.observateurs, photo: a.photo, debut: a.debut, url: lienAnnonce(d.marche(), a.itemId) }; }); }
       }
@@ -993,17 +1011,16 @@ export function creerAutomatismesEbay(d) {
     for (const l of lignes) { if (!obj(l) || !ID_ANNONCE_EBAY.test(String(l.itemId)) || ids.has(String(l.itemId))) return refus(400, 'lignes', 'Une annonce est illisible ou en double — rien n\'a été envoyé.'); ids.add(String(l.itemId)); }
     const ref = refDe(ctx.compte);
     if (op !== 'fin' && d.marche().devise !== 'EUR') return refus(409, 'devise', 'Ce compte eBay n\'est pas en euros : VRM ne change pas ses prix en série (son plancher est en euros). Fais-le sur eBay.');
-    let lv = null, sku = null;
+    let lv = null, sku = null, toutLu = true;
     if (op !== 'fin') {
       lv = await lectureVendeur({ owner: ctx.owner, lireReglageVendeur: d.lireReglageVendeur });
       if (lv.mk === undefined || lv.planchers === undefined) return refus(503, 'pas-su', 'Je n\'ai pas pu relire tes numéros et tes planchers — rien n\'a été envoyé à eBay.');
       // L'identité de chaque annonce (son SKU, lu chez eBay) : le plancher de SON N°.
       const c = await clientDe(ctx);
       if (!c.client) return refus(c.ko.status || 502, c.ko.reason || 'jeton', c.ko.error || 'Compte eBay indisponible.');
-      const ls = await c.client.trading('GetMyeBaySelling', '<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>1</PageNumber></Pagination></ActiveList>');
-      const l = ls.ok ? annoncesDe(ls.xml, 'ActiveList') : null;
+      const ls = await lireActives(c.client, { cherche: [...ids] }), l = ls && ls.items;
       if (!l) return refus(503, 'pas-su', 'eBay n\'a pas rendu tes annonces — rien n\'a été envoyé.');
-      sku = new Map(l.map((a) => [a.itemId, a]));
+      sku = new Map(l.map((a) => [a.itemId, a])); toutLu = ls.complet;
     }
     const maj = lv ? majorationDe(lv.majoration, ref) : 0;
     const pd = lv ? planchersDit(lv.planchers) : null;
@@ -1018,7 +1035,7 @@ export function creerAutomatismesEbay(d) {
       }
       const a = sku.get(id);
       const prixC = centimes(l.prixVu);
-      if (!a) { res.push({ itemId: id, ok: false, etat: 'refuse', raison: 'plus-en-ligne' }); continue; }
+      if (!a) { res.push({ itemId: id, ok: false, etat: 'refuse', raison: toutLu ? 'plus-en-ligne' : 'pas-su' }); continue; }
       const num = numDeAnnonce(a, lv.mk);
       if (!prRef) prRef = await ouvrirPrixRef({ lireDonnee: d.lireDonnee, modifierDonnee: d.modifierDonnee, owner: ctx.owner });
       const pl = num && !pd ? plancherEbay(lv.planchers, num, maj, prRef.de('ebay:' + id, prixC)) : null;

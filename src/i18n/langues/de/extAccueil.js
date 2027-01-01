@@ -21,6 +21,8 @@ export default {
   "rart.base": "Die VRM-Datenbank hat nicht geantwortet: nichts gespeichert",
   "rart.pourquoi": "Für DIESE Anzeige gespeichert (ihre Nummer), in deinem Konto. Automatische Antworten nutzen sie zuerst, Wort für Wort; fragt der Käufer noch etwas anderes, bleibt das Gespräch bei dir. Das Erweiterungsfenster schlägt sie im Gespräch zu diesem Artikel vor.",
   "lotg.titre": "Pakete zum Anbieten",
+  "lotg.n": { one: "{n} Artikel", other: "{n} Artikel" },
+  "lotg.suite": { one: "und {n} weiterer Artikel", other: "und {n} weitere Artikel" },
   "lotg.sous": "{n} Artikel · {prix} statt {somme}",
   "lotg.envoyer": "Senden",
   "lotg.confirmer": "{pseudo} diese {n} Artikel für {prix} anbieten?",
