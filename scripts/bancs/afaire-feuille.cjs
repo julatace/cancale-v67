@@ -30,7 +30,7 @@ require('./_porte-banc.cjs');
 //    H  horizontal à CHAQUE mesure (avant, pendant, après) : `scrollX === 0`,
 //                 `scrollWidth <= innerWidth`, et aucun élément qui dépasse l'écran sans un
 //                 parent qui le coupe (ce qu'un iPhone laisserait glisser de côté) ;
-//    H2 Vestiaire une ligne longue posée dans chaque carte de la section (la forme de « N°215 · adidas
+//    H2 (eBay depuis le 1er janv., Vestiaire fermé) une ligne longue posée dans chaque carte de la section (la forme de « N°215 · adidas
 //                 handball spezial marron taille 38… ») : aucune carte ne sort de l'écran. La section était
 //                 un `flex` en colonne sous la règle `align-items:center` d'une ancienne GRILLE
 //                 (`.vrm-market-space`, styles-mineral.css) : la carte s'élargissait des deux côtés ;
@@ -55,15 +55,20 @@ fs.mkdirSync(SHOTS, { recursive: true });
 // Un geste qui ouvre AILLEURS : celui que l'écran marque comme tel (`data-*ouvrir`, `data-*completer`,
 // `aria-haspopup`, `data-afaire-ferme` + une feuille derrière) — la même lecture que src/ui/AFaire.jsx.
 const SEL_AILLEURS = '[data-vc-baisse-ouvrir], [data-tournee-ouvrir], [data-refaire-ouvrir], [data-depot-ouvrir], [data-ann-achats-completer], [data-lbc-baisse-ouvrir], [data-repub-lbc-ouvrir], button[aria-haspopup="dialog"]';
+// (1er janv.) Les lignes retirées par décision. Leboncoin et Vestiaire : fermés le 23 déc. (Julien : « il vaut mieux les garder fermés… Arrive
+// bientôt ») — leur adresse mène à Aujourd'hui. Annonces et Ventes au téléphone : « plus de « À faire » » (17 nov., 395883b733 ; 15 nov.).
+// Le composant (src/plateformes/AFaireSite.jsx) reste jugé en entier sur eBay, aux deux largeurs et dans les deux thèmes.
+const FERME = { pourquoi: 'site fermé, « Arrive bientôt »', ecran: '.vrm-main[data-ecran="journee"] button' };
+const SANS = (ecran) => ({ pourquoi: 'retirée le 17 nov.', ecran: `.vrm-main[data-ecran="${ecran}"] button` });
 const CAS = [
-  { nom: 'annonces-vestiaire', url: '/?tab=annonces&site=vestiaire', ligne: '[data-pf-afaire="vestiaire"]', feuille: '[data-pf-afaire-feuille="vestiaire"]', base: D2.baseSites, largeurs: [390, 1512], sonde: '[data-tache-vestiaire]' },
-  { nom: 'annonces-leboncoin', url: '/?tab=annonces&site=leboncoin', ligne: '[data-pf-afaire="leboncoin"]', feuille: '[data-pf-afaire-feuille="leboncoin"]', base: D2.baseSites, largeurs: [390, 1512] },
-  { nom: 'annonces-ebay', url: '/?tab=annonces&site=ebay', ligne: '[data-pf-afaire="ebay"]', feuille: '[data-pf-afaire-feuille="ebay"]', base: D2.baseSites, largeurs: [390, 1512] },
+  { nom: 'annonces-vestiaire', url: '/?tab=annonces&site=vestiaire', ligne: '[data-pf-afaire="vestiaire"]', feuille: '[data-pf-afaire-feuille="vestiaire"]', base: D2.baseSites, largeurs: [390, 1512], retiree: FERME },
+  { nom: 'annonces-leboncoin', url: '/?tab=annonces&site=leboncoin', ligne: '[data-pf-afaire="leboncoin"]', feuille: '[data-pf-afaire-feuille="leboncoin"]', base: D2.baseSites, largeurs: [390, 1512], retiree: FERME },
+  { nom: 'annonces-ebay', url: '/?tab=annonces&site=ebay', ligne: '[data-pf-afaire="ebay"]', feuille: '[data-pf-afaire-feuille="ebay"]', base: D2.baseSites, largeurs: [390, 1512], sonde: 'section.vrm-market-space' },
   // Annonces · Vinted et Colis : à l'ordinateur, les alertes sont posées dans la page (aucune feuille).
-  { nom: 'annonces-vinted', url: '/?tab=annonces', ligne: '.vrm-ann-afaire[data-ui-afaire]', feuille: '[data-ui-afaire-feuille]', base: D2.baseSites, largeurs: [390] },
-  { nom: 'colis', url: '/?tab=ventes', ligne: '.vrm-colis-afaire[data-ui-afaire]', feuille: '[data-ui-afaire-feuille]', base: D2.baseSites, largeurs: [390] },
-  { nom: 'exemple-annonces', exemple: true, url: '/?tab=annonces', ligne: '[data-ui-afaire]', feuille: '[data-ui-afaire-feuille], [data-pf-afaire-feuille]', largeurs: [390] },
-  { nom: 'exemple-colis', exemple: true, url: '/?tab=ventes', ligne: '[data-ui-afaire]', feuille: '[data-ui-afaire-feuille], [data-pf-afaire-feuille]', largeurs: [390] },
+  { nom: 'annonces-vinted', url: '/?tab=annonces', ligne: '.vrm-ann-afaire[data-ui-afaire]', feuille: '[data-ui-afaire-feuille]', base: D2.baseSites, largeurs: [390], retiree: SANS('annonces') },
+  { nom: 'colis', url: '/?tab=ventes', ligne: '.vrm-colis-afaire[data-ui-afaire]', feuille: '[data-ui-afaire-feuille]', base: D2.baseSites, largeurs: [390], retiree: SANS('ventes') },
+  { nom: 'exemple-annonces', exemple: true, url: '/?tab=annonces', ligne: '[data-ui-afaire]', feuille: '[data-ui-afaire-feuille], [data-pf-afaire-feuille]', largeurs: [390], retiree: SANS('annonces') },
+  { nom: 'exemple-colis', exemple: true, url: '/?tab=ventes', ligne: '[data-ui-afaire]', feuille: '[data-ui-afaire-feuille], [data-pf-afaire-feuille]', largeurs: [390], retiree: SANS('ventes') },
 ];
 
 // ── La mesure, DANS la page ─────────────────────────────────────────────────
@@ -214,6 +219,14 @@ async function unCas(nav, c, W, theme) {
       const mauvais = (s.out || []).filter((x) => x.l < 0 || x.r > s.iw || x.sw > s.iw);
       dit(!s.absent && mauvais.length === 0, `${T} H2 une ligne longue ne fait pas déborder les cartes de l'écran`, JSON.stringify({ alignement: s.alignement, mauvais }));
     }
+    if (c.retiree) {
+      // La ligne n'existe plus PAR DÉCISION : le banc exige l'écran d'aujourd'hui (celui où l'adresse mène, rendu), sans la ligne.
+      await attendreQue(o.pg, () => feuilleVisible(o.pg, c.retiree.ecran), 15000);
+      const q = { ligne: await o.pg.locator(c.ligne).filter({ visible: true }).count(), ecran: await feuilleVisible(o.pg, c.retiree.ecran) };
+      dit(q.ligne === 0 && q.ecran, `${T} F1 pas de ligne « À faire » (${c.retiree.pourquoi}), l'écran est rendu`, JSON.stringify(q));
+      if (o.erreurs.length) dit(false, `${T} aucune erreur JS`, o.erreurs.join(' | '));
+      return;
+    }
     if (!(await o.pg.locator(c.ligne).filter({ visible: true }).count())) {
       dit(false, `${T} F1 la ligne « À faire » est à l'écran (sans elle, ce banc ne juge rien)`, `${c.ligne} absent — ${m0.url}`);
       return;
@@ -359,7 +372,9 @@ async function balayage(nav) {
       o = await ouvrir(nav, { W: 390, sombre: false, b: D2.baseSites(), url, api: D2.api });
       o.pg.on('dialog', (d) => d.dismiss().catch(() => {}));
       await pret(o.pg); await o.pg.waitForTimeout(800);
-      const m0 = await o.pg.evaluate(mesurer);
+      let m0 = await o.pg.evaluate(mesurer);
+      // « À trancher » n'est pas un écran : son adresse OUVRE sa feuille sur Aujourd'hui (App.jsx `vrm:trancher-ouvrir`) ; rien d'autre ne doit l'être.
+      if (ecran === 'trancher') { dit(m0.voiles.filter((x) => !/voile/.test(x)).length === 1, `${T} B0 l'adresse ouvre la feuille « À trancher », une seule`, m0.voiles.join(', ')); await fermerTout(o); await o.pg.waitForTimeout(600); m0 = await o.pg.evaluate(mesurer); }
       dit(horizontalOk(m0) && m0.hiddenDessines.length === 0 && m0.voiles.length === 0, `${T} B0 à l'arrivée : rien ne dépasse, rien de caché dessiné, aucun voile`, `${dirH(m0)} · hidden dessinés ${m0.hiddenDessines.join(', ')} · voiles ${m0.voiles.join(', ')}`);
       // B1 : le doigt balaie de droite à gauche au milieu de l'écran.
       const cdp = await o.ctx.newCDPSession(o.pg);

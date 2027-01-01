@@ -262,7 +262,7 @@
   /* La feuille du code en grand : une fenêtre à filets, « Retiré » en plein. */
   .n-gc { border: 1px solid var(--ro-filet-2) !important; border-radius: 12px !important; background: var(--ro-menu) !important; box-shadow: 0 30px 80px rgb(0 0 0 / .7) !important; }
   .n-gc .n-gc-tete { min-height: 60px !important; padding: 0 12px 0 20px !important; border-bottom: 1px solid var(--ro-filet) !important; align-items: center !important; }
-  .n-gc .n-gc-nom { font: 600 15px/21px var(--n-police) !important; } .n-gc .n-gc-sous { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; }
+  .n-gc .n-gc-nom { font: 600 15px/21px var(--n-police) !important; } .n-gc .n-gc-sous { font: 400 12.5px/17px var(--n-police) !important; color: var(--ro-t3) !important; } .n-gc .n-gc-compte { display: none !important; }   /* la tête dit déjà « 1 sur 2 » */
   .n-gc :is(.n-gc-fermer, .n-gc-fleche) { border: 0 !important; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; }
   .n-gc :is(.n-gc-fermer, .n-gc-fleche):hover { background: var(--ro-3) !important; }
   .n-gc .n-gc-diapo { padding: 14px 20px 0 !important; }
