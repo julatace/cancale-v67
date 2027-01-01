@@ -42,6 +42,8 @@ export default {
   "loupe.num.range": "Riposto: {lieu}",
   "loupe.num.unMeuble": "un mobile",
   "loupe.num.toutSur": "Tutto sul n. {k}",
+  "loupe.num.cherche": "Cerco il n. {k}…",
+  "loupe.num.chercheAutre": "Cerco…",
   "loupe.num.ancienNumero": "Un vecchio numero (di prima dell’azzeramento): indica solo la storia.",
   "loupe.num.servi": "Questo numero è già stato usato, ma nessuna scheda lo porta oggi.",
   "loupe.num.jamaisServi": "Il n. {k} non è mai stato usato.",
