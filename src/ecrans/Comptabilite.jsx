@@ -19046,7 +19046,7 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   // (31 déc., revue) L'instance cachée `calculs` lit aussi ce que l'écran OUVERT attend (src/calculs/fond.js `BESOINS_ECRAN`) : le stock en
   // ligne et les achats, par les lectures de leurs écrans. Aucun geste, aucun dessin.
   useEffect(() => { if (only !== 'calculs' || !accounts.length || !Array.isArray(besoins)) return;
-    if (besoins.includes('stock') && listings.items === null && !listings.loading) loadListings();
+    if ((besoins.includes('stock') || besoins.includes('numeros')) && listings.items === null && !listings.loading) loadListings();
     if (besoins.includes('achats') && buys.items === null && !buys.loading) loadOrders('purchased', setBuys);
   /* eslint-disable-next-line */ }, [only, cleComptes, besoins]);
   useEffect(() => { if (curSub==='ventes' && accounts.length && (listings.items===null || (listings.comptes && listings.comptes!==cleComptes))) loadListings(); /* eslint-disable-next-line */ }, [sub, cleComptes]);

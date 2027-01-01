@@ -53,6 +53,9 @@ import { regleARanger } from '../stockARanger.js';   // (19 déc.) « À ranger 
 import { publicationColisFraiche } from '../design/carteChiffres.js';   // (13 déc., n° 18) « Vendu, à expédier » = la publication de Ventes
 import { lireVignettesStudio } from '../enAttente/vignettes.js';
 import { pointureArticle } from '../idees29/tailles.js';   // (29 nov., idees-29) le Stock par pointure
+import { filtrerVisibles } from '../plateformesVisibles.js';
+import { lireDepart, CLE_DEPART } from '../etiquetage/modeles.js';
+import { demanderNumeros } from '../calculs/fond.js';
 import { LIGNE_INVENTAIRE, indexerAttendu } from '../inventaire.js';
 import InventaireTournant from '../InventaireTournant.jsx';   // (14 nov., lot 129) 10 N° par jour à vérifier
 import { CLE_TOURNANT } from '../inventaireTournant.js';
@@ -1462,6 +1465,11 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     const vc = aa.manque.filter((x) => x.plateforme === 'vestiaire').map((x) => MOT_MANQUE_VC[x.raison] || 'Vestiaire');
     return [...(v.length ? [tr('stock.manque.surVinted', { noms: v.join(', ') })] : []), ...e, ...l, ...vc].join(', '); })() : '';
   const sansNumAutres = aa ? (aa.sansNumero.ebay + aa.sansNumero.leboncoin) : 0;
+  // (1er janv. 2027) Ouvert en premier, le Stock restait à « 21 sans N° » : la numérotation vit dans Annonces et Aujourd'hui. Il demande qu'elle
+  // passe ici aussi, cachée — jamais quand il écrit ses N° lui-même, ni quand le départ attend SA réponse (src/etiquetage/modeles.js).
+  const aNumeroterIci = nSansNum > 0 && !numeroEcritActif() && (() => { const d = lireDepart(load(CLE_DEPART, null));
+    return d.choix === 'oui' || (!d.choix && !d.arrivee && (load('vinted_used_numeros', []) || []).length > 0); })() ? nSansNum : 0;
+  React.useEffect(() => { demanderNumeros(aNumeroterIci); return () => { demanderNumeros(0); }; }, [aNumeroterIci]);
   const vcSansNum = aa ? (aa.vcSansNumero || []) : [];
   const vcNonDites = aa ? (aa.vcNonJugees || []) : [];
   const aConfVoir = aa ? aa.aConfirmerComptes.filter((c) => (!sitesSC.length || sitesSC.includes(c.plateforme)) && (!comptesSC.length || (c.plateforme === 'vinted' && comptesSC.includes('vinted:' + c.uid)))) : [];

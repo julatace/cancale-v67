@@ -342,6 +342,8 @@ async function main() {
         await pg.screenshot({ path: path.join(CAPT, `C-ranger-${T}.png`) });
         if (tel) await toucher(pg, tel, '[data-v4st-retour]'); else await pg.keyboard.press('Escape');
         await pg.waitForTimeout(700);
+        // Le Stock n'est pas tombé sur le garde-fou (1er janv. 2027 : un nom non importé le faisait tomber à l'ordinateur, et rien ici ne le disait).
+        dit(!(await pg.evaluate(() => /n['’]a pas pu s['’]afficher|is not defined/.test(document.body.innerText))), `${T} C : le Stock s'affiche, sans garde-fou`, '');
         // PUBLIER attend le réseau (1er janv. 2027) : le geste le DIT quand on le touche, il ne mène pas à un écran vide. (La phrase fixe du
         // Stock est partie le 31 déc. : un changement de N°, lui, est noté et part au retour.)
         await toucher(pg, tel, tel ? '[data-v4st-nums="3"]' : '[data-et-etagere] [data-case-num="3"]');
