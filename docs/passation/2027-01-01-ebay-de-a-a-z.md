@@ -29,11 +29,22 @@ Aucune donnée de production, extension pas touchée. « Marche » = contrôle v
 | Seuils, DAC7 | **corrigé** : les ventes à part d'une année salissaient les autres | I1, I2, `dac7-comptes` |
 | Déclaration de revenus | **corrigé** (même cause) : 2027 = 200 €, case 5KO, complet | I2, `audit-argent-choix` |
 
-Chaque correction : rouge sur la base `20382aec`, vert après ; quatre mutations rouges (`audit-ebay-de-a-a-z --mutation`).
+Chaque correction : rouge sur la base `20382aec`, vert après ; cinq mutations rouges (`audit-ebay-de-a-a-z --mutation`).
 
-## À trancher par Julien
-**Le port payé par l'acheteur.** VRM ne le compte pas dans le CA à déclarer. La fiche Urssaf PPN-FP-03 (article 267 du CGI) dit que le port
-facturé au client est compris dans le CA, sauf débours stricts. Si elle s'applique à lui, VRM déclare trop peu. Rien n'a été changé.
+## Montant pas sûr, versements, dates (soir, après la réunion avec `claude/v23`)
+- **Montant** : les montants de la commande doivent tomber juste (2 centimes). Sinon : « — », « montant pas sûr », hors des totaux et dit.
+  Plus aucune lecture « au plus proche ». Prix des articles absent de la commande (eBay le donne toujours) : la formule écrite de §5 reste.
+- **Versé chaque jour** : 85 versements, les derniers sont lus et comptés dans le bon mois (J1, J2 ; l'ancien ordre remet le rouge).
+- **Date** : aucune date de versement par commande n'entre dans le CA eBay (règle en place depuis le 15 décembre : « jamais le virement eBay vers la
+  banque »). Le jour du paiement ne remplace que le jour de la commande. §5 dit « au jour du versement » : les deux textes sont à accorder.
+
+## Le port payé par l'acheteur
+- **Livraison gérée par eBay** : décision écrite de Julien (§2.8), ni recette ni charge. Rien changé.
+- **Port encaissé par le vendeur lui-même** (eBay le verse, le vendeur paie le transporteur) : VRM le retire aussi du CA. La règle trouvée :
+  un port facturé au client entre dans le CA, sauf débours (article 267, II, 2° du CGI : dépense faite au nom et pour le compte du client,
+  remboursée au montant exact, justifiée). Un forfait n'est pas un débours. Lue en extraits seulement (fiche Urssaf PPN-FP-03, questions
+  parlementaires 14045 et 14780) : pages bloquées d'ici, existence d'une réponse ministérielle pas vérifiée. **Calcul pas changé.**
+  eBay dit qui fournit l'étiquette (`shippingLabelProvidedBy`, lu par `api/_lib/ebay-a-expedier.js`) : de quoi distinguer les deux cas.
 
 ## À faire au prochain train d'extension
 L'extension garde l'ancienne copie des règles (`background.js`, `vrm-regles-achat.js`, `vrm-gestion-regles.js`) : elle peut afficher un autre
@@ -44,8 +55,8 @@ Les pages urssaf, impots, service-public et eBay sont bloquées par le réseau d
 - Confirmé par ces extraits : CA = montant encaissé, commissions comprises ; prélèvement par les plateformes au 1er janvier 2027 ;
   plafond 203 100 € ; TVA 85 000 / 93 500 € ; DAC7 30 ventes ou plus de 2 000 € ; taux 12,3 % + 0,1 % pour **2026**.
 - Taux et seuils de TVA propres à **2027** : pas trouvés.
-- Sens exact de `totalDueSeller` chez eBay (net ou brut de frais) : sources contradictoires. VRM conclut seulement si les comptes tombent juste à
-  2 centimes ; sinon il garde l'ancienne lecture. Une vraie commande eBay le dira.
+- Sens exact de `totalDueSeller` chez eBay (net ou brut de frais) : sources contradictoires. VRM ne devine plus (voir plus haut).
+  Une vraie commande eBay dira si des montants restent « pas sûrs ».
 - Nom du champ du prélèvement dans l'API Finances d'eBay.
 - Date : VRM prend le jour du paiement de l'acheteur, eBay prélève au versement. Les deux peuvent tomber dans deux mois différents.
 

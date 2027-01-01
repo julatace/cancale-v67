@@ -463,7 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er janv. · eBay de A à Z** : reçu, taxe, mois, année corrigés · `2027-01-01-ebay-de-a-a-z.md` · geste : trancher le port dans le CA.
+- **1er janv. · eBay de A à Z** : reçu, taxe, mois, année corrigés · `2027-01-01-ebay-de-a-a-z.md` · geste : aucun.
 - **1er janv. · Écrans justes** : tous les écrans revus, banc `tour-visuel` · `2027-01-01-v22-ecrans.md` · geste : aucun.
 - **1er janv. · Caisse FERMÉE par défaut** (`VRM_PAIEMENTS_OUVERTS=1` sur Vercel, sur le mot de Julien) ; droits de chaque offre contrôlés route par route (`audit-offres-routes`, `audit-offres-textes`) · `2027-01-01-offres-*.md`.
 - **1er janv. · Extension 5.825.0** : chaque fonction à son offre, un article compté une fois ; zones v20 et v21 : `2027-01-01-*.md` ; 5.824.0 : paquet de la boutique à part (aucun message automatique, rien de Vinted ne part avant SON « Oui » : `2027-01-01-conformite.md`) · geste : installer 5.825.0, déposer `public/VRM-extension-webstore.zip` en suivant `docs/web-store/SOUMETTRE.md`.
