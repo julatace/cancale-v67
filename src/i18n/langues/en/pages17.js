@@ -161,7 +161,7 @@ export default {
   "pp17.ag.changer": "Change the link",
   "pp17.ag.couper.titre": "Turn off the link?",
   "pp17.ag.couper.desc": "Your calendar will no longer get your deadlines.",
-  "pp17.ag.note": "Nothing else: no listing title, no buyer, no amount.",
+  "pp17.ag.note": "Never the title, buyer or amount.",
   "pp17.reessayer": "Try again",
   "pp17.ag.ajouter": "Add to my calendar",
   "pp17.ag.google": "Google Calendar",

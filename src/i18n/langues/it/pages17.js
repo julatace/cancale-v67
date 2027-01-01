@@ -161,7 +161,7 @@ export default {
   "pp17.ag.changer": "Cambia il link",
   "pp17.ag.couper.titre": "Disattivare il link?",
   "pp17.ag.couper.desc": "Il tuo calendario non riceverà più le tue scadenze.",
-  "pp17.ag.note": "Nient'altro: né titolo dell'annuncio, né acquirente, né importo.",
+  "pp17.ag.note": "Mai titolo, acquirente o importo.",
   "pp17.reessayer": "Riprova",
   "pp17.ag.ajouter": "Aggiungi al mio calendario",
   "pp17.ag.google": "Google Calendar",

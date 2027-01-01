@@ -20,7 +20,7 @@ export default {
   "claude.reglage.couper": "Couper",
   "claude.reglage.toutCouper": "Tout couper",
   "claude.reglage.lecture": "Lecture…",
-  "claude.reglage.passu": "Tes connexions n’ont pas pu être lues. Réessaie dans un instant.",
+  "claude.reglage.passu": "Connexions pas lues. Réessaie dans un instant.",
   "claude.reglage.erreur": "Rien n’a changé. Réessaie dans un instant.",
   "claude.accord.titre": "Autoriser Claude ?",
   "claude.accord.demande": "{hote} demande à lire ton compte VRM.",

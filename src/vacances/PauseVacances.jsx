@@ -22,10 +22,11 @@ export function usePauseVacances() {
   return [e, poser];
 }
 
-// Mode vacances : LA porte commune ; ici l'arrêt porte son motif (« vacances »), levé avec lui.
-export function InterrupteurVacances() {
+// Mode vacances : LA porte commune ; ici l'arrêt porte son motif (« vacances »), levé avec lui. `second` : l'écran a déjà SON bouton
+// plein (« Je suis rentré », qui lève aussi l'arrêt) — un seul par écran (§7).
+export function InterrupteurVacances({ second = false } = {}) {
   const [e] = usePauseVacances();
-  return <div data-pvac={e.on ? (e.vacances ? 'vacances' : 'arret') : 'marche'}><PorteArret porte="vacances" vacances attrsBouton={{ 'data-pvac-inter': '' }}/></div>;
+  return <div data-pvac={e.on ? (e.vacances ? 'vacances' : 'arret') : 'marche'}><PorteArret porte="vacances" vacances attrsBouton={{ 'data-pvac-inter': '', ...(second ? { variante: 'secondaire' } : {}) }}/></div>;
 }
 
 export function BandeauVacances({ cache = false }) {

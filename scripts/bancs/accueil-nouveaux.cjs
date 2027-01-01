@@ -23,6 +23,8 @@ require('./_porte-banc.cjs');
 //  `LARGEURS=390,1512` / `THEMES=clair,sombre` / `SCENARIOS=V,N,L,G,T` restreignent.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+// (31 déc.) Horloge posée, puis le 1er janvier à 0 h 30 : « cette année » n'a alors qu'une vente (celle de 0 h 20), et VRM le dit.
+const NOUVEL_AN = require('./_deux-horloges.cjs')(__filename, { SCENARIOS: 'V', THEMES: 'sombre' });
 const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
 const path = require('path'), http = require('http'), fs = require('fs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
@@ -153,12 +155,12 @@ const MARQUES = ['Nike', 'Adidas', 'Asics', 'New Balance'];
 const cap = () => new Date(Date.now() - 60e3).toISOString();
 const annonce = (i) => ({ id: 63000 + i, title: `${MARQUES[i % 4]} modèle ${i} taille ${38 + (i % 6)}`, price: { amount: String(45 + i * 4) + '.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: null, brand_title: MARQUES[i % 4], size_title: String(38 + (i % 6)), status: 'Très bon état', view_count: 10 + i, favourite_count: i % 3, created_at_ts: Math.floor(Date.now() / 1000) - i * 86400 });
 const DRESSING = (n) => ({ id: 'harvest_9301_listings', owner: UID, data: { type: 'listings', uid: '9301', capturedAt: cap(), nItems: n, payload: { items: Array.from({ length: n }, (_, i) => annonce(i)) } }, meta: { capturedAt: cap() } });
-// Des ventes INVENTÉES de cette année (jamais avant le 1er janvier : le compte est attendu exact).
+// Des ventes INVENTÉES ; ce qui est attendu = celles de CETTE année (le jour ordinaire : les douze ; la nuit du Nouvel An : la seule de 0 h 20).
 const debutAnnee = new Date(new Date().getFullYear(), 0, 1).getTime();
-const dateVente = (i) => new Date(Math.max(debutAnnee + 86400000, Date.now() - (i * 9 + 0.3) * 86400000)).toISOString();
+const dateVente = (i) => new Date(NOUVEL_AN && i === 0 ? Date.now() - 10 * 60e3 : Date.now() - (i * 9 + 0.3) * 86400000).toISOString();
 const PRIX = [65, 80, 120, 45, 95, 70, 150, 55, 88, 60, 110, 75];
 const VENTES = { id: 'harvest_9301_orders_sold', owner: UID, data: { type: 'orders_sold', uid: '9301', capturedAt: cap(), nItems: PRIX.length, payload: { my_orders: PRIX.map((p, i) => ({ transaction_id: 74000 + i, title: `${MARQUES[i % 4]} modèle ${i} taille 42`, price: { amount: String(p), currency_code: 'EUR' }, status: i < 2 ? "Colis en cours d'acheminement" : 'Commande finalisée', transaction_user_status: i < 2 ? 'waiting' : 'completed', date: dateVente(i), photo: null })) } }, meta: { capturedAt: cap() } };
-const CA_ANNEE = PRIX.reduce((a, b) => a + b, 0);
+const DE_ANNEE = PRIX.filter((_, i) => Date.parse(dateVente(i)) >= debutAnnee), CA_ANNEE = DE_ANNEE.reduce((a, b) => a + b, 0), N_ANNEE = DE_ANNEE.length;
 
 async function scenarioV(nav, W, theme) {
   const sombre = theme === 'sombre', T = `[V ${W}px ${theme}]`;
@@ -173,7 +175,7 @@ async function scenarioV(nav, W, theme) {
   dit(vu, `${T} V2 « Ton bilan en une minute » s'ouvre seul après la première lecture`, JSON.stringify(b));
   await attendre(o.pg, async () => { const q = await bilan(o.pg); return q && q.chiffre.replace(/\D/g, '') === String(CA_ANNEE); }, 6000);   // le chiffre a fini de défiler
   b = await bilan(o.pg);
-  dit(b && b.ca === String(CA_ANNEE) && b.ventes === String(PRIX.length) && b.auMoins === '0', `${T} V2 ventes et CA de l'année = la base inventée (${PRIX.length} ventes, ${CA_ANNEE} €), sans « au moins »`, JSON.stringify(b));
+  dit(b && b.ca === String(CA_ANNEE) && b.ventes === String(N_ANNEE) && b.auMoins === '0', `${T} V2 ventes et CA de l'année = la base inventée (${N_ANNEE} vente(s), ${CA_ANNEE} €), sans « au moins »`, JSON.stringify(b));
   dit(b && /\d/.test(b.chiffre) && b.chiffre.replace(/\D/g, '') === String(CA_ANNEE), `${T} V2 le chiffre affiché est ce montant (« ${b && b.chiffre} »)`, JSON.stringify(b));
   dit(b && Object.keys(b.tuiles).join(',') === 'aexpedier,aretirer,enligne', `${T} V3 trois tuiles : à expédier, à retirer, en ligne`, JSON.stringify(b && b.tuiles));
   dit(b && b.primaires === 1 && (!o.tel || (b.hBouton >= 44 && b.hPasser >= 43.5)) && !b.hors, `${T} V3 un seul bouton principal, 44 px au doigt, rien ne sort de l'écran`, JSON.stringify(b));

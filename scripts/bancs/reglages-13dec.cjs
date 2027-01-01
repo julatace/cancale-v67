@@ -132,19 +132,28 @@ async function ouvrirCategorie(pg, rangee) {
       dit(mobile ? kops === 0 : kops >= 1, `28 ${cas} : « Installer VRM Kops » ${mobile ? 'jamais proposé au téléphone' : 'reste à l’ordinateur'}`, kops);
       await pg.goto('https://vrm.center/?tab=settings', { waitUntil: 'domcontentloaded' });
       const val = await attendreQue(pg, () => { const x = [...document.querySelectorAll('[data-categorie-contient]')].find((e) => /(^|[ ,])(mes-plateformes|plateformes)([ ,]|$)/.test(e.getAttribute('data-categorie-contient') || '') && e.getClientRects().length);
-        if (!x) return null; const m = (x.innerText || '').match(/(\d+)\s*comptes?/); return m ? m[1] : null; });
+        const m = x && (x.innerText || '').match(/(\d+)\s*comptes?/); if (m) return m[1];
+        // (26 déc., « Vue générale ») À l'ordinateur, le nombre est la case « Comptes » de la page d'accueil des Paramètres.
+        const c = [...document.querySelectorAll('[data-pr-etat="comptes"]')].find((e) => e.getClientRects().length), n = c && (c.innerText || '').match(/\d+/); return n ? n[0] : null; });
       await photo(pg, `parametres-${cas}`);
       dit(Number(val) === nListe && nListe >= 3, `30 ${cas} : Paramètres dit ${val} compte(s), comme « Mes comptes » (${nListe})`, { val, nListe });
 
       // ── 27 / 29 la catégorie Extension.
       await pg.goto('https://vrm.center/?tab=settings', { waitUntil: 'domcontentloaded' });
       const cat = await ouvrirCategorie(pg, 'capte');
-      const ext = await attendreQue(pg, () => { const a = document.querySelector('[data-auto-actives]') || document.querySelector('[data-auto-ouvrir]'); if (!a) return null;
-        const r = a.closest('.vrm-set-ligne') || a; return { texte: document.body.innerText, ici: a.getAttribute('data-auto-ici') || '', bouton: r.tagName === 'BUTTON' || r.getAttribute('role') === 'button' || !!r.querySelector('.vrm-set-chev') || a.hasAttribute('data-auto-ouvrir') }; });
+      // (29 déc., revue-parametres) La rangée « Automatisations » est `automatismes-ecran`, dans SA catégorie, et ouvre l'écran des
+      // automatisations aux deux tailles ; l'interrupteur de lecture se juge sur SA rangée (ce qui est dit, et qu'il se voit).
+      const capte = await attendreQue(pg, () => { const b = [...document.querySelectorAll('[data-reglage-capte]')].find((e) => e.getClientRects().length); if (!b) return null; const l = b.closest('.vrm-set-ligne, .n-rangee') || b; return { texte: (l.innerText || '').trim(), sw: !!(b.matches('[role="switch"]') || b.querySelector('[role="switch"]')), nom: b.getAttribute('aria-label') || '' }; });
       await attendre(400); await photo(pg, `extension-${cas}`);
-      dit(cat && !!ext && /Montrer ce que l’extension lit/.test(ext.texte), `27 ${cas} : l’interrupteur dit « Montrer ce que l’extension lit »`, ext && (ext.texte.match(/[^\n]*extension lit[^\n]*/) || [''])[0]);
-      dit(!!ext && (mobile ? ext.ici === 'ecran' && ext.bouton : ext.bouton), `29 ${cas} : « Automatismes » ${mobile ? 'ouvre l’écran des automatisations au téléphone (jamais une rangée morte)' : 'se touche à l’ordinateur'}`, ext && { ici: ext.ici, bouton: ext.bouton });
-      dit(!ext || !/Extension · 0 active|0 actives?\b/.test(ext.texte.replace(/\s+/g, ' ')), `29 ${cas} : jamais « Extension · 0 active »`, ext && (ext.texte.match(/[^\n]*0 active[^\n]*/) || [''])[0]);
+      dit(cat && !!capte && capte.sw && /Montrer ce que l’extension lit/.test(capte.texte), `27 ${cas} : l’interrupteur dit « Montrer ce que l’extension lit »`, capte);
+      await pg.goto('https://vrm.center/?tab=settings', { waitUntil: 'domcontentloaded' });
+      const catA = await ouvrirCategorie(pg, 'automatismes-ecran');
+      const rangee = await attendreQue(pg, () => { const b = [...document.querySelectorAll('[data-reglage-automatismes-ecran]')].find((e) => e.getClientRects().length); return b ? { texte: (b.innerText || '').replace(/\s+/g, ' '), page: document.body.innerText.replace(/\s+/g, ' ') } : null; });
+      await attendre(400); await photo(pg, `automatisations-${cas}`);
+      if (rangee) { const l = pg.locator('[data-reglage-automatismes-ecran]:visible').first(); if (mobile) await l.tap({ timeout: 8000 }).catch(() => {}); else await l.click({ timeout: 8000 }).catch(() => {}); }
+      const ecran = rangee ? await attendreQue(pg, () => [...document.querySelectorAll('[data-ecran-automatismes]')].some((e) => e.getClientRects().length), null, 30000) : null;
+      dit(catA && !!rangee && !!ecran, `29 ${cas} : « Automatisations » ouvre l’écran des automatisations (jamais une rangée morte)`, { rangee: rangee && rangee.texte, ecran });
+      dit(!!rangee && !/Extension · 0 active|(^|[^\d])0 actives?\b/.test(rangee.page), `29 ${cas} : jamais « Extension · 0 active »`, rangee && (rangee.page.match(/.{0,40}0 active.{0,20}/) || [''])[0]);
 
       // ── 33 « Recevoir tes ventes par e-mail » : l'adresse pas lue.
       await pg.goto('https://vrm.center/?tab=settings', { waitUntil: 'domcontentloaded' });
@@ -162,9 +171,11 @@ async function ouvrirCategorie(pg, rangee) {
       await pg.goto('https://vrm.center/?tab=communaute', { waitUntil: 'domcontentloaded' });
       await attendreQue(pg, () => !!document.querySelector('[data-cm-vue="classement"]'), null, 30000);
       await pg.click('[data-cm-vue="classement"]').catch(() => {});
-      const cm = await attendreQue(pg, () => { const h = document.querySelector('.vrm-cm-entete'); const v = document.querySelector('[data-cm-vue-active]'); return h && v && v.getAttribute('data-cm-vue-active') === 'classement' ? { titre: h.getAttribute('data-cm-titre'), h2: (h.innerText || '').trim() } : null; });
+      // (20 déc., Communauté par portée) Le titre est celui de la PORTÉE (« Revendeurs VRM », lu par VoiceOver) ; « Classement » est
+      // l'onglet enfoncé au-dessus de son contenu. Même exigence : la vue du classement se nomme « Classement », jamais « Carte ».
+      const cm = await attendreQue(pg, () => { const v = document.querySelector('[data-cm-vue-active="classement"]'); if (!v) return null; const on = [...v.querySelectorAll('[data-cm-vue][aria-pressed="true"], [data-cm-vue][aria-selected="true"]')].filter((e) => e.getClientRects().length), h = v.querySelector('[data-cm-titre]'); return { on: on.map((e) => e.innerText.trim()), titre: h ? (h.textContent || '').trim() : '' }; });
       await attendre(400); await photo(pg, `communaute-classement-${cas}`);
-      dit(!!cm && cm.titre === 'classement' && cm.h2 === 'Classement', `31 ${cas} : l’onglet Classement a pour titre « Classement »`, cm);
+      dit(!!cm && cm.on.join() === 'Classement' && !!cm.titre && !/carte/i.test(cm.titre), `31 ${cas} : la vue du classement se nomme « Classement »`, cm);
 
       // ── 35 « Mode ordinateur allumé » : la ligne du compte ouvre CE compte.
       await pg.goto('https://vrm.center/?tab=serveur', { waitUntil: 'domcontentloaded' });

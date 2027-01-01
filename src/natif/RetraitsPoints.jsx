@@ -28,6 +28,7 @@
 //      date tirée de la limite LUE seulement), adresse et « Itinéraire ». Plusieurs colis au même point = billets séparés.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { observerTaille } from '../tailleObservee.js';   // (1er janv., banc toucher-webkit W2) le rappel écrit la mise en page : à l'image suivante, sinon « ResizeObserver loop »
 import { tr, localeCourante } from '../i18n/index.js';
 import { CLE_RETRAITS_VUS, estNouveau, marquerVu } from '../retraitsNouveaux.js';
 import { MarqueNouveau, useNouveautes } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » partagé : un colis à retirer capté pas encore vu
@@ -550,8 +551,7 @@ function CodeAjuste({ code }) {
       el.setAttribute('data-bd-code-px', String(Math.round(parseFloat(getComputedStyle(el).fontSize))));
     };
     ajuster();
-    let ro = null; try { ro = new ResizeObserver(() => ajuster()); ro.observe(el.parentElement || el); } catch (_) {}
-    return () => { try { ro && ro.disconnect(); } catch (_) {} };
+    return observerTaille([el.parentElement || el], ajuster);
   }, [code]);
   return <code ref={ref} className="n-rp-bd-code" data-bd-code={code} data-bd-code-groupes={String(morceaux.length)}>{morceaux.join(' ')}</code>;
 }

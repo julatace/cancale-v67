@@ -43,6 +43,8 @@ const M = {
   annulerFileAussi: async () => ({ ok: true }),
   preparerEbayEnAttente: async (_M, f, { categorie, aspects } = {}) => { window.__ebay.push({ quoi: 'preparer', categorie: categorie && categorie.id, aspects: aspects || null, num: f.numero }); return { ok: true, brouillonId: 'brouillon-401', manque: [] }; },
   publierBrouillonEbayMaintenant: async () => ({ etat: 'en-ligne', itemId: '356000000401' }),
+  // (1er janv. 2027) ce qu'eBay exige encore (inventé), jugé sur SES caractéristiques de la fiche
+  manquesEbayPour: async (_p, { aspects } = {}) => ({ manque: ['Marque', 'Pointure EU'].filter((n) => !(aspects || {})[n]).map((n) => ({ champ: 'aspect:' + n, nom: n, valeurs: [], libre: true })), verifier: [] }),
   categoriesEbayPour: async () => [],
   poserPrixMiniLigne: async () => {},
 };
