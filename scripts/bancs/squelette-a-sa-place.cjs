@@ -48,7 +48,7 @@ const COMMUN = {
 const VRAI = {
   ventes: { statuts: '.stc-b .stc-defile', spuce: '.stc-b .stc-defile > .n-fsc-fusion, .stc-b .stc-puce', filtre: '.vq-toutes', plein: '.n-v4-plein', lab: '.n-v4-lab',
     rangee: '.n-v3-liste > .n-vt-rang', vignette: '.n-vt-rang .n-v3-vignette', rtitre: '.n-vt-rang .n-v3-ligne-titre' },
-  annonces: { recherche: '.n-eg-recherche > .n-recherche', rfiltre: '.n-af-filtrer', creer: '[data-na-creer="annonces"]', spuce: '.n-fsc-fusion', segment: '[data-eg-tete-v3] .n-segmente-choix', fav: '.n-af-pastilles > *', tri: '.n-af-tri',
+  annonces: { recherche: '.n-eg-recherche > .n-recherche', rfiltre: '.n-af-filtrer', creer: '[data-na-creer="annonces"]', spuce: '.n-fsc-fusion', segment: '[data-eg-tete-v3] .n-segmente-choix', bande: '.ens-bande', ranger: '.ens-ranger', tri: '.n-af-tri',
     rangee: '.n-v4a-liste .n-ar-glisse', vignette: '.n-ar-glisse .n-ar-photo', rtitre: '.n-ar-glisse .n-ar-titre', rsous: '.n-ar-glisse .n-ar-meta' },
   achats: { acarte: '.apt-geo, [data-apt-geo], .av3-tel > :first-child', acase: '[data-av3-tuile]', afiltre: '[data-achats-filtres-ouvrir]', rangee: '.apt-colis, .av3-tel [data-apt-colis]' },
   messages: { alertes: '.vrm-main .n-groupe-carte', vues: '.vg-ms-vues .n-segmente-choix', mrangee: '.vg-ms-liste .vg-fil' },
@@ -58,7 +58,7 @@ const VRAI = {
 // Un trait de texte (sa largeur suit le texte lu) : DANS son bloc vrai, même bord gauche. Les autres : les quatre bords.
 const TEXTE = new Set(['lab', 'gros', 'sous', 'filtre', 'rtitre', 'rsous', 'titre']);
 // Un bouton dont la surface touchable (44) déborde de son dessin : mêmes bords gauche et droit, même milieu.
-const CENTRE = new Set(['fav', 'tri', 'jcreer']);
+const CENTRE = new Set(['ranger', 'tri', 'jcreer']);
 // La rangée défilante de Ventes (sa longueur dépasse l'écran) : même bord gauche, même haut, même bas.
 const LIGNE = new Set(['statuts']);
 // Ce dont la place dépend des DONNÉES (un groupe daté, un colis pressé en tête) : jugé à la visite « revenu » (l'appareil a vu l'écran
@@ -67,7 +67,7 @@ const DES_DONNEES = new Set(['rangee', 'vignette', 'rtitre', 'rsous', 'mrangee',
 const TETE = ['espretour', 'espplus', 'titre', 'rond'];
 const REQUIS = {
   ventes: [...TETE, 'aide', 'statuts', 'spuce', 'filtre', 'plein', 'rangee', 'vignette'],
-  annonces: [...TETE, 'aide', 'recherche', 'rfiltre', 'creer', 'segment', 'fav', 'tri', 'rangee', 'vignette'],
+  annonces: [...TETE, 'aide', 'recherche', 'rfiltre', 'creer', 'segment', 'bande', 'ranger', 'tri', 'rangee', 'vignette'],
   achats: [...TETE, 'aide', 'acarte', 'acase', 'afiltre', 'rangee'],
   messages: [...TETE, 'alertes', 'vues', 'mrangee'],
   favoris: [...TETE, 'alertes'],
