@@ -18865,7 +18865,10 @@ function CibleNotif({ tab, sub }) {
       // terminés), une à la fois, jamais après un geste de sa part.
       if (sel.cases && !fini) {
         if (!casesDepuis && vrai(sel.liste)) casesDepuis = Date.now();
-        if (iCase < sel.cases.length && (casesDepuis ? Date.now() - casesDepuis > 1500 : Date.now() - t0 > 8000) && Date.now() - derniereCase > 1800) { derniereCase = Date.now(); deplierUn([...document.querySelectorAll(sel.cases[iCase++])].find(vu)); }
+        if (iCase < sel.cases.length && (casesDepuis ? Date.now() - casesDepuis > 1500 : Date.now() - t0 > 8000) && Date.now() - derniereCase > 1800) {
+          const b = [...document.querySelectorAll(sel.cases[iCase])].find((x) => vu(x) && !x.closest(COPIES_ECRAN));   // pas encore dessinée : on l'attend (10 s), sans la sauter
+          if (b) { derniereCase = Date.now(); iCase++; deplierUn(b); } else if (casesDepuis && Date.now() - casesDepuis > 10000) iCase++;
+        }
       }
       // (31 déc., v19) La liste des conversations est là et celle-ci n'y est pas : le dire au bout de 5 s, avec le geste — pas 12. Dit, on
       // regarde encore une minute (les comptes arrivent l'un après l'autre) : trouvée, la phrase s'en va et elle s'ouvre — sauf s'il a
