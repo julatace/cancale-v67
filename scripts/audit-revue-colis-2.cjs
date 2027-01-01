@@ -97,6 +97,9 @@ dit(!malFermees.length, 'V5 aucune feuille de src/natif n’a de règle imbriqu�
 // ── B. Les gestes qui se défont ────────────────────────────────────────────
 console.log('\n── B. « Annuler » défait tout ; le panneau de l’extension survit aux relectures ; Étiquetage borné');
 dit(/const defaireApresRetrait = /.test(C) && /posesRetrait\.current\.set\(tx, \{ cree: !avant \}\)/.test(C), 'B1 « Retiré » retient l’arrivée qu’il a créée (jamais une notée avant)');
+// (1er janv., bancs-4) La PILULE « Annuler » aussi : les quatre « Retiré » (colis, tout, achat, série) défont l'arrivée et ferment son écran.
+dit(/gesteCollecte\(t, true, suiviRetrait\(/.test(C) && /setCollected \}, suiviLot, 'colis\.retire'\)/.test(C) && /setPickupDone \}, suiviRetrait\(/.test(C) && /setPickupDone \}, suiviSerie, 'colis\.retire'\)/.test(C)
+  && /if \(sens === 'avant'\) \{ defait = true; es\.forEach\(defaireEntree\); \}/.test(C) && !/, null, 'colis\.retire'\)/.test(C), 'B1b « Annuler » de la pilule défait l’arrivée notée, sur les quatre gestes « Retiré »');
 dit(/annuler: \(id, x\) => \{ try \{ const ok = _gestes\.annuler\(id\) \|\| remettreRelais\(x\); if \(ok\) defaireApresRetrait\(x\);/.test(C) && /onAnnuler=\{\(id, x\) => \{ const ok = _gestes\.annuler\(id\); if \(ok && x\) defaireApresRetrait\(x\);/.test(C) && /onAnnuler\(r\.id, c\)/.test(lire('src/ModeRelais.jsx')), 'B1 « Annuler » (comptoir et mode relais) défait aussi l’arrivée à numéroter et l’attente du comptoir');
 dit(/useStateCle\('vrm_colis_collected', \(\) => new Set\(\[\.\.\.load\('vrm_colis_collected', \[\]\), \.\.\.collectesPanneau\.current\]\)\)/.test(C) && /collectesPanneau\.current = keys\.map\(String\)/.test(C), 'B2 les « Récupéré » du panneau sont refondus à chaque relecture de la clé');
 const E = sansCommentaires(lire('src/etiquetage/EcranEtiquetage.jsx'));

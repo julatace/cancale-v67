@@ -11,12 +11,10 @@
 //      zone `role=status` polie, au-dessus de la barre du bas) ; « enregistré »
 //      seulement quand la base a la valeur ; « Annuler » ⇒ la ligne revient,
 //      la base ne l'a plus ;
-//   G2 Colis → À envoyer → « Marquer imprimé » ⇒ « ✓ Imprimé » tout de suite ;
-//      « Annuler » ⇒ « Marquer imprimé », la base ne l'a plus ;
-//   G3 PANNE D'ÉCRITURE (la base refuse, 403) → « Déposé » : la carte part
-//      tout de suite puis REVIENT, la pilule dit « Pas enregistré » avec
-//      « Réessayer » (jamais « enregistré »), l'appareil ne garde pas le geste ;
-//      la panne levée, « Réessayer » ⇒ écrit en base.
+//      … et l'écran « Arrivée » ouvert par le retrait se ferme (il proposait « Donner ce N° » pour un colis pas retiré) ;
+//   G2 une vente → « … » → « Marquer imprimé » : marqué tout de suite ; « Annuler » ⇒ défait, la base ne l'a plus ;
+//   G3 PANNE D'ÉCRITURE (la base refuse, 403) → le même geste se pose puis REVIENT, la pilule dit « Pas enregistré »
+//      avec « Réessayer » (jamais « enregistré »), l'appareil ne garde rien ; la panne levée, « Réessayer » ⇒ écrit.
 //  Jugé sur les data-* et les nombres rendus (§6.4). Captures dans
 //  $BANC_CAPTURES (par défaut <tmp>/vrm-bancs/gestes-annuler) — à REGARDER.
 //  Lancer : NODE_OPTIONS="--require $PWD/scripts/bancs/_porte-banc.cjs" BANC_PORT=12150 node scripts/bancs/gestes-annuler.cjs
@@ -67,8 +65,6 @@ const pilule = (pg) => pg.evaluate(() => {
 });
 const attendreEtat = (pg, etats, ms = 9000) => H.attendre(async () => { const p = await pilule(pg); return etats.includes(p.etat); }, ms, 60);
 const nbRetirer = (pg) => pg.evaluate(() => document.querySelectorAll('[data-colis-retire]').length);
-// Sur téléphone, les gestes secondaires d'une carte sont derrière « … » (`data-colis-plus`) : on l'ouvre.
-const ouvrirPlus = (pg, geste) => pg.evaluate((g) => { for (const c of document.querySelectorAll('[data-bord-card]')) { const b = c.querySelector(`button[data-geste="${g}"]`); if (b && b.getBoundingClientRect().height === 0) { const p = c.querySelector('[data-colis-plus]'); if (p) p.click(); } } }, geste);
 
 (async () => {
   const srv = await H.serveur(process.env.BANC_PORT || 12150);
@@ -91,23 +87,33 @@ const ouvrirPlus = (pg, geste) => pg.evaluate((g) => { for (const c of document.
       await H.attendre(async () => (await nbRetirer(pg)) > 0, 15000);
       const n0 = await nbRetirer(pg);
       dit(n0 >= 1, 'G1 le colis au relais est à retirer', String(n0));
-      const ecr0 = base.ecritures.length;
+      // (1er janv.) L'écriture est TENUE 2 s : « avant toute écriture » ne dépend plus de la vitesse de la machine.
+      A.etat.faute = (u, m) => (m === 'PATCH' && /id=eq\.main/.test(u) ? { delai: 2000 } : null);
       await pg.locator('[data-colis-retire]').first().click();
-      const n1 = await nbRetirer(pg); const p1 = await pilule(pg); const ecr1 = base.ecritures.length;
-      dit(n1 === n0 - 1 && ecr1 === ecr0, 'G1 la ligne part TOUT DE SUITE, avant toute écriture (optimiste)', `${n0} → ${n1} · écritures ${ecr0} → ${ecr1}`);
+      const n1 = await nbRetirer(pg); const p1 = await pilule(pg); const avantBase = (dataMain(base).vrm_colis_collected || []).length; A.etat.faute = null;
+      dit(n1 === n0 - 1 && avantBase === 0, 'G1 la ligne part TOUT DE SUITE, avant toute écriture (optimiste)', `${n0} → ${n1} · en base ${avantBase}`);
       dit(p1.etat === 'envoi' && /Colis retiré/.test(p1.texte) && p1.annuler, 'G1 la pilule dit « Colis retiré » avec « Annuler »', JSON.stringify(p1));
       dit(p1.role === 'status' && p1.live === 'polite', 'G1 VoiceOver l’annonce (zone role=status, polie)', `${p1.role}/${p1.live}`);
       dit(p1.hBouton >= 44, 'G1 « Annuler » fait au moins 44 px', String(p1.hBouton));
       dit(!p1.focusDansPilule, 'G1 la pilule ne prend pas le focus (le geste n’est pas coupé)');
       dit(p1.gauche >= 12 && p1.droite <= p1.largeurVue - 12, 'G1 la pilule tient dans l’écran (marges)', `${p1.gauche}…${p1.droite} / ${p1.largeurVue}`);
-      if (vp.width < 600) dit(p1.navHaut == null || p1.bas <= p1.navHaut - 4, 'G1 la pilule est AU-DESSUS de la barre du bas', `bas ${p1.bas} · barre ${p1.navHaut}`);
+      // (20 nov., arrivee-scan) « J'ai retiré » enchaîne sur l'écran « Arrivée » : une feuille est ouverte, la pilule monte donc EN HAUT, au-dessus
+      // d'elle (`uneFeuilleOuverte`) ; sans feuille, elle reste en bas.
+      await pg.locator('.n-feuille, [role="dialog"]').filter({ hasText: /Arrivée/ }).first().waitFor({ timeout: 8000 }).catch(() => {});
+      const arrivee = () => pg.evaluate(() => [...document.querySelectorAll('[role="dialog"]')].some((d) => d.getClientRects().length && /^\s*Arrivée/.test(d.innerText)));
+      const feuille = await arrivee();
+      dit(feuille, 'G1 « J’ai retiré » ouvre l’arrivée de ce colis');
+      if (feuille) { const p1b = await pilule(pg); dit(p1b.haut >= 0 && p1b.bas <= 110, 'G1 une feuille ouverte : la pilule est en haut, rien ne la couvre', `haut ${p1b.haut} · bas ${p1b.bas}`); }
+      else if (vp.width < 600) dit(p1.navHaut == null || p1.bas <= p1.navHaut - 4, 'G1 la pilule est AU-DESSUS de la barre du bas', `bas ${p1.bas} · barre ${p1.navHaut}`);
       else dit(p1.bas >= p1.hauteurVue - 80, 'G1 sur ordinateur, la pilule est en bas', `bas ${p1.bas} / ${p1.hauteurVue}`);
       await pg.waitForTimeout(350); await pg.screenshot({ path: path.join(CAPT, `G1-retire-${nom}.png`) });
       const enr = await attendreEtat(pg, ['enregistre']);
       const lu = dataMain(base).vrm_colis_collected || [];
       dit(enr && lu.length === 1, 'G1 « enregistré » seulement quand la base a la valeur', `${(await pilule(pg)).etat} · base ${JSON.stringify(lu)}`);
-      // (11 nov., intégration colis) Le nombre « À retirer » est porté par l'entrée « Achats » de la navigation (même publication).
-      const ong = () => pg.evaluate(() => (document.querySelector('[data-badge-nav="achats"]') || { getAttribute: () => null }).getAttribute('data-badge-n') || '0');
+      // Le nombre « À retirer » : la publication que tous les écrans lisent (`vrm_colis_retirer`) ; la pastille de l'entrée « Achats », quand la
+      // barre en montre une, dit le même.
+      const ong = () => pg.evaluate(() => { let p = null; try { p = JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); } catch (_) {} const b = document.querySelector('[data-badge-nav="achats"]');
+        return !p || p.total == null ? 'pas publié' : b && Number(b.getAttribute('data-badge-n')) !== Number(p.total) ? `écart ${b.getAttribute('data-badge-n')}/${p.total}` : String(p.total); });
       dit(await H.attendre(async () => (await ong()) === '0', 3000), 'G1 le compte « À retirer · N » suit (0)', await ong());
       await pg.locator('[data-pilule-annuler]').first().click();
       const n2 = await nbRetirer(pg);
@@ -116,62 +122,69 @@ const ouvrirPlus = (pg, geste) => pg.evaluate((g) => { for (const c of document.
       const parti = await H.attendre(async () => (dataMain(base).vrm_colis_collected || []).length === 0, 9000);
       dit(parti, 'G1 l’inverse est écrit : la base ne l’a plus', JSON.stringify(dataMain(base).vrm_colis_collected));
       dit(await H.attendre(async () => (await ong()) === String(n0), 3000), 'G1 le compte « À retirer · N » revient', await ong());
+      dit(await H.attendre(async () => !(await arrivee()), 3000), 'G1 « Annuler » ferme aussi l’arrivée : aucun N° proposé à un colis pas retiré');
       await pg.screenshot({ path: path.join(CAPT, `G1-annule-${nom}.png`) });
       await H.attendre(async () => (await pilule(pg)).etat == null, 4000);
     });
 
-    await essaie('G2', async () => {
-      // (11 nov., intégration colis) Retour aux colis à envoyer, en tête de Ventes (lot DJ3).
+    // « Marquer imprimé » vit dans la fiche de la vente, sous « … » (la grosse carte d'avant et ses boutons ne sont plus rendus). L'état se lit
+    // sur la rangée du geste (marquer / démarquer) ET sur la ligne de la liste derrière (`data-vn-imprime-ligne`).
+    const sel = '[data-vn-geste="marquer-imprime"]';
+    const marque = () => pg.evaluate((q) => { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length); if (!e) return null; const t = e.innerText.replace(/\s+/g, ' ').trim(); return { oui: !/^Marquer/.test(t), t }; }, sel);
+    const toucher = () => pg.locator(sel).filter({ visible: true }).first().click({ timeout: 8000 });
+    const ouvrirVente = async () => {
       await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=cat_bord' }))); await pg.locator('[data-colis-section="ventes"]').first().waitFor({ timeout: 30000 });
-      await pg.locator('[data-colis-onglet-choix="envoyer"]').first().click();
-      const sel = '[data-bord-card] button[data-geste="imprime"]';
-      await H.attendre(async () => (await pg.locator(sel).count()) > 0, 15000);
-      await ouvrirPlus(pg, 'imprime');
-      const lab0 = await pg.locator(sel).first().innerText();
-      dit(/Marquer imprimé/.test(lab0), 'G2 un bordereau « Marquer imprimé »', lab0);
-      await pg.locator(sel).first().click();
-      const lab1 = await pg.locator(sel).first().innerText(); const p = await pilule(pg);
-      dit(/Imprimé/.test(lab1) && !/Marquer/.test(lab1), 'G2 « ✓ Imprimé » tout de suite', lab1);
-      dit(/Marqué imprimé/.test(p.texte) && p.annuler, 'G2 la pilule « Marqué imprimé » + « Annuler »', p.texte);
+      const l = pg.locator(`[data-vn-rang="v:${TX_A}"]`).first(); await l.waitFor({ timeout: 15000 });
+      await l.getByText('Nike Dunk Low gris').first().click({ timeout: 8000 }); await pg.waitForTimeout(900);
+      if (!(await marque())) { await pg.locator('[data-vn-v4-plus-fiche]').filter({ visible: true }).first().click({ timeout: 8000 }); await pg.waitForTimeout(700); }
+    };
+
+    await essaie('G2', async () => {
+      await ouvrirVente();
+      const m0 = await marque(); dit(m0 && !m0.oui, 'G2 un bordereau « Marquer imprimé »', JSON.stringify(m0));
+      A.etat.faute = (u, m) => (m === 'PATCH' && /id=eq\.main/.test(u) ? { delai: 2000 } : null);
+      await toucher();
+      const m1 = await marque(), avantBase = Object.keys(dataMain(base).vinted_bords_printed || {}).length; A.etat.faute = null; const p = await pilule(pg);
+      dit(m1 && m1.oui && avantBase === 0, 'G2 marqué tout de suite, avant toute écriture', `${JSON.stringify(m1)} · en base ${avantBase}`);
+      dit(/Marqué imprimé/.test(p.texte || '') && p.annuler, 'G2 la pilule « Marqué imprimé » + « Annuler »', p.texte);
       await pg.waitForTimeout(350); await pg.screenshot({ path: path.join(CAPT, `G2-imprime-${nom}.png`) });
       const ecrit = await H.attendre(async () => Object.keys(dataMain(base).vinted_bords_printed || {}).length === 1, 9000);
       dit(ecrit, 'G2 écrit en base', JSON.stringify(dataMain(base).vinted_bords_printed));
-      await pg.locator('[data-pilule-annuler]').first().click();
-      const lab2 = await pg.locator(sel).first().innerText();
-      dit(/Marquer imprimé/.test(lab2), 'G2 « Annuler » ⇒ « Marquer imprimé » tout de suite', lab2);
+      await pg.locator('[data-pilule-annuler]').first().click({ timeout: 4000 });
+      const m2 = await marque();
+      dit(m2 && !m2.oui, 'G2 « Annuler » ⇒ « Marquer imprimé » tout de suite', JSON.stringify(m2));
       const defait = await H.attendre(async () => Object.keys(dataMain(base).vinted_bords_printed || {}).length === 0, 9000);
       dit(defait, 'G2 l’inverse est écrit en base', JSON.stringify(dataMain(base).vinted_bords_printed));
-      await H.attendre(async () => (await pilule(pg)).etat == null, 4000);
+      await H.attendre(async () => (await pilule(pg)).etat == null, 6000);
     });
 
     await essaie('G3', async () => {
-      const selFait = '[data-bord-card] button[data-geste="fait"]';
-      await H.attendre(async () => (await pg.locator(selFait).count()) > 0, 10000);
-      await ouvrirPlus(pg, 'fait');
-      const c0 = await pg.locator('[data-bord-card]').count();
+      // « Déposé » est RETIRÉ (19 nov., Julien, « 4 oui » : le dépôt est constaté par le suivi). La règle — une base qui refuse rend le geste, le dit
+      // et offre « Réessayer » — se juge sur « Marquer imprimé », même moteur (`gesteVrm`).
+      dit((await pg.locator('button[data-geste="fait"], [data-vn-geste="depose"]').filter({ visible: true }).count()) === 0, 'G3 pas de « Déposé » à cocher à la main');
+      if (!(await marque())) await ouvrirVente();
       // La base REFUSE toute écriture de la ligne `main` (403 : session refusée).
       A.etat.faute = (u, m) => (m === 'PATCH' && /id=eq\.main/.test(u) ? { status: 403 } : null);
-      await pg.locator(selFait).first().click();
-      const c1 = await pg.locator('[data-bord-card]').count();
-      dit(c1 === c0 - 1, 'G3 « Déposé » : la carte part tout de suite (optimiste)', `${c0} → ${c1}`);
+      await toucher();
+      const m1 = await marque();
+      dit(m1 && m1.oui, 'G3 le geste se voit tout de suite (optimiste)', JSON.stringify(m1));
       const echec = await attendreEtat(pg, ['echec'], 12000);
       const p = await pilule(pg);
       dit(echec && /Pas enregistré/.test(p.texte) && p.reessayer && !p.annuler, 'G3 panne ⇒ « Pas enregistré » avec « Réessayer » (jamais « enregistré »)', JSON.stringify(p));
-      const c2 = await pg.locator('[data-bord-card]').count();
-      dit(c2 === c0, 'G3 la carte REVIENT (retour arrière visible)', `${c1} → ${c2}`);
+      const m2 = await marque();
+      dit(m2 && !m2.oui, 'G3 l’écran REVIENT (retour arrière visible)', JSON.stringify(m2));
       await pg.waitForTimeout(900);
-      const ls = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vinted_ship_done') || '{}'); } catch (_) { return 'illisible'; } });
+      const ls = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vinted_bords_printed') || '{}'); } catch (_) { return 'illisible'; } });
       dit(ls && typeof ls === 'object' && !Object.keys(ls).length, 'G3 l’appareil ne garde pas le geste refusé', JSON.stringify(ls));
-      dit(!Object.keys(dataMain(base).vinted_ship_done || {}).length, 'G3 rien en base', JSON.stringify(dataMain(base).vinted_ship_done));
+      dit(!Object.keys(dataMain(base).vinted_bords_printed || {}).length, 'G3 rien en base', JSON.stringify(dataMain(base).vinted_bords_printed));
       dit(p.hBouton >= 44, 'G3 « Réessayer » fait au moins 44 px', String(p.hBouton));
       await pg.screenshot({ path: path.join(CAPT, `G3-panne-${nom}.png`) });
       A.etat.faute = null;
-      await pg.locator('[data-pilule-reessayer]').first().click();
-      await ouvrirPlus(pg, 'fait');
-      const c3 = await pg.locator('[data-bord-card]').count();
-      dit(c3 === c0 - 1, 'G3 « Réessayer » repose le geste tout de suite', `${c2} → ${c3}`);
+      await pg.locator('[data-pilule-reessayer]').first().click({ timeout: 4000 });
+      const m3 = await marque();
+      dit(m3 && m3.oui, 'G3 « Réessayer » repose le geste tout de suite', JSON.stringify(m3));
       const enr = await attendreEtat(pg, ['enregistre'], 15000);
-      const bd = dataMain(base).vinted_ship_done || {};
+      const bd = dataMain(base).vinted_bords_printed || {};
       dit(enr && Object.keys(bd).length === 1, 'G3 la panne levée : écrit en base, « enregistré »', `${(await pilule(pg)).etat} · ${JSON.stringify(bd)}`);
       await pg.screenshot({ path: path.join(CAPT, `G3-reessaye-${nom}.png`) });
     });
