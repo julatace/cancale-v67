@@ -131,7 +131,7 @@ function BlocCote({ C, A, montant }) {
   const val = C.attente ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : B && B.net != null ? (B.net < 0 && Math.round(Math.abs(B.net) * 100) ? '−' : '') + montant(Math.abs(B.net)) : '—';
   return (
     <div className="n-v4a-b-cote" data-arg-cote-bloc={C.valeur}>
-      <ListeChiffres attrs={{ 'data-arg-cote-benef': B && B.net != null ? String(Math.round(B.net * 100)) : '' }} lignes={[{ cle: 'benefice', libelle: <span className="n-v4a-lib2">{tr('cote.benef')}<small>{C.attente ? '\u00a0' : B && B.n > 0 ? (couv || tr('q4.nVentes', { n: B.n })) : tr('cote.pasSu')}</small></span>,
+      <ListeChiffres attrs={{ 'data-arg-cote-benef': B && B.net != null ? String(Math.round(B.net * 100)) : '' }} lignes={[{ cle: 'benefice', libelle: <span className="n-v4a-lib2">{tr('cote.benef')}<small>{C.attente ? '\u00a0' : B && B.n > 0 ? (couv || tr('q4.nVentes', { n: B.n })) : B && B.aucune ? tr('q4.nVentes', { n: 0 }) : tr('cote.pasSu')}</small></span>,
         valeur: val, attrs: { ...lignesBenefice(true, false), 'data-arg-cote-n': B ? String(B.n) : '', 'data-arg-cote-ncout': B ? String(B.nCout) : '' } }]}/>
       {A && !A.passu && A.n ? <ListeChiffres attrs={{ 'data-arg-annulees': String(A.n) }} lignes={[{ cle: 'annulees', libelle: <span className="n-v4a-lib2">{tr('v4g.annulees')}<small>{tr('v4g.annuleesSous')}</small></span>,
         valeur: <span className="n-v4a-benef">{montant(A.c / 100)}<small>{tr('v4.ventes', { n: A.n })}</small></span>, attrs: { ...lignesBenefice(true, false), 'data-arg-annulees-c': String(A.c) } }]}/> : null}
@@ -145,6 +145,7 @@ export const CLE_COTE_VU = 'vrm_argent_cote_vu';
 function BarresAttente({ titre }) {
   return <section className="q4-g gx" data-q4-attente="" aria-busy="true"><p className="q4-lu">{titre}</p><div className="q4-g-attente" aria-hidden="true"/></section>;
 }
+const SansVenteEbay = lazySur(() => import('../../ebay/stats/SansVente.jsx'), { raison: 'fond' });
 export function VueArgentV4({ V, montant, avant = null }) {
   // (17 déc., etats-erreur — audit F2, design réel) Base injoignable : le bénéfice et le graphique ne viendront pas. « — » et
   // la raison (sous « Pourquoi ? »), jamais un squelette pour toujours sous le bloc de panne.
@@ -282,7 +283,8 @@ export function VueArgentV4({ V, montant, avant = null }) {
         options={[{ cle: 'vinted', libelle: tr('cote.vinted'), attrs: { 'data-arg-cote-choix': 'vinted' } }, { cle: 'ebay', libelle: tr('cote.ebay'), attrs: { 'data-arg-cote-choix': 'ebay' } }, { cle: 'tous', libelle: tr(V.cote.autres ? 'cote.tous' : 'cote.deux'), attrs: { 'data-arg-cote-choix': 'tous' } }]}/></div> : null}
       {Q4 ? <QuatreCarres montant={montant} periode={V.periode} jours={V.jours || null} cases={Q4.map((q) => ({ ...q, attrs: { ...(q.attrs || {}), ...((!unCote && ((q.cle === 'vendu' && recuLigneV) || (q.cle === 'recu' && recuLigneR))) || { attrs: {} }).attrs, 'data-arg-benef-lignes': undefined } }))}/> : null}
       {Q4 && !V.jours && V.joursAttente ? <BarresAttente titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')}/> : null}
-      {Q4 && V.jours ? <BarresVenduRecu titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')} J={V.jours} montant={montant} court={courtEur} libDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour) : String(Number(x.jour.slice(8))))} nomDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour, 'long') : jourLettre(x.jour))}/> : null}
+      {/* (31 déc., v19-ebay) eBay lu et sans aucune vente sur la période : ce qui est en ligne et la période lue, jamais une courbe plate à zéro. */}
+      {Q4 && V.jours && V.cote && V.cote.valeur === 'ebay' && !V.jours.some((x) => x.v || x.r) ? <React.Suspense fallback={<div style={{ minHeight: 220 }} aria-busy="true"/>}><SansVenteEbay montant={false}/></React.Suspense> : Q4 && V.jours ? <BarresVenduRecu titre={tr(V.mode === 'annee' ? 'q4.parMois' : 'q4.parJour')} J={V.jours} montant={montant} court={courtEur} libDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour) : String(Number(x.jour.slice(8))))} nomDe={(x) => (V.mode === 'annee' ? moisLettre(x.jour, 'long') : jourLettre(x.jour))}/> : null}
       {unCote ? <BlocCote C={V.cote} A={V.cote.valeur === 'vinted' ? A : null} montant={montant}/> : <>
       <div className={cx('n-v4a-haut', Q4 && (V.jours || V.joursAttente) && 'is-q4')} data-arg-un-site={plusieursSites ? undefined : ''}>
         <div className="n-v4a-haut-g">

@@ -16,7 +16,11 @@ import { appelTrading } from './ebay-crm.js';
 import { texteVendu } from './notif-apercus.js';
 import { donneesVendu } from './ventes-sites-notif.js';
 import { lienNotif } from './lien-notif.js';
-import { creerVenteDirect, lecteurIdentites } from './ebay-vente-direct.js';   // (9 déc., ebay-instantane) la vente relue, la paire retirée ailleurs
+import { creerVenteDirect, lecteurIdentites, venduDirectApres, LIGNE_VENDU_EBAY } from './ebay-vente-direct.js';
+import { planVenduRetirer, notifVenduRetirer } from './vendu-retirer.js';
+import { rediger } from './notif-redaction.js';
+import { estPropose } from './plateformes-ouvertes.js';
+// (9 déc., ebay-instantane) la vente relue, la paire retirée ailleurs
 import { portee } from './ebay.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { sbCle } from './cle.js';
@@ -51,7 +55,22 @@ export async function lireCommandeEbay(token, orderId, { fetcher = fetchAvecDela
     return { status: r.status, ok: r.ok && !!data, data };
   } catch (_) { return { status: 0, ok: false, data: null }; }
 }
+// (31 déc., v19-ebay) VENDU SUR eBAY ⇒ 1. la ligne que l'extension lit (elle masque l'annonce sur Vinted, réversible, avec ses gardes) ;
+// 2. UNE notification urgente par N° : « Vendu : N°17 · à retirer sur Vinted » (ou « à vérifier » : en ligne pas prouvé, deux annonces
+// sous ce N°). Elle ouvre « Retirée partout » sur CE N°. Un site fermé n'est pas nommé.
+const reserverPush = (tag) => modifierCas('push_dedup', (d) => { const ks = (d && Array.isArray(d.keys)) ? d.keys.filter((x) => typeof x === 'string') : []; if (ks.includes(tag)) return undefined; return { ...(d || {}), keys: [tag, ...ks].slice(0, 300) }; });
+async function annoncerVenteEbay({ owner, orderId, plan, identites, titre }) {
+  if (plan.masquer.length) await modifierDonnee(LIGNE_VENDU_EBAY, owner, (d) => venduDirectApres(d, { orderId, masquer: plan.masquer, retirer: [] }));
+  const doute = new Map(identites.vintedAConfirmer || []);
+  for (const n of plan.pasSurs || []) doute.set(n, (identites.vinted && identites.vinted.get(n)) || []);
+  const sur = new Map([...(identites.vinted || new Map())].filter(([n]) => !(plan.pasSurs || []).includes(n)));
+  const p = planVenduRetirer({ numeros: plan.numeros, venduSur: 'ebay', prouve: true, ailleurs: { vinted: sur, leboncoin: estPropose('leboncoin') ? identites.lbc : null }, aConfirmer: { vinted: doute } });
+  const n = notifVenduRetirer(p, { titre, rediger });
+  if (!n) return;
+  await contexteVendeur.run({ owner }, async () => { if ((await reserverPush(n.tag + '-' + orderId)) === true) await sendPushToAll({ ...n, cat: 'doublevente', site: 'ebay' }); });
+}
 export const venteDirect = creerVenteDirect({
+  annoncer: annoncerVenteEbay,
   accessToken: (owner, suffixe) => accessToken(owner, suffixe),
   lireCommande: (token, id) => lireCommandeEbay(token, id),
   lireIdentites: lecteurIdentites({ lirePagine: (owner, q) => lirePagineVendeur(owner, q) }),

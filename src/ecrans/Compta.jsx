@@ -4854,13 +4854,15 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         const venduT = VL ? listeVendu(VL, { de, a }, titreDe) : null, recuT = decl ? listeRecu(decl, V.cle, { prouve, vues: (versements && versements.__vrmVues) || null, titreDe }) : null;
         // (28 déc.) LE CÔTÉ : les MÊMES lignes, gardées par plateforme ; « Les deux » = toutes (rien de recompté). Un côté ne s'offre que si
         // Vinted ET eBay ont des ventes lues (`choixCotes`) ; sinon « Les deux », comme avant.
-        const ch0 = choixCotes(sitesDe(VL ? VL.map((l) => ({ site: l.plateforme })) : null, recuT));
+        const LSr = liveStats || liveCoque, ch0 = choixCotes(sitesDe(VL ? VL.map((l) => ({ site: l.plateforme })) : null, recuT), VL && VL.length ? LSr && LSr.sitesRelies : null);
         // (28 déc., v18-defauts) Rechargé sur le côté RETENU (eBay, Vinted) : tant que les sites sont EN LECTURE (`venduEnAttente`, la coque
         // n'a pas encore tout lu), l'écran tient CE côté, ses chiffres en attente — jamais « Les deux » 0,4 à 1,8 s puis le saut. Lu sans les
         // deux côtés (eBay pas su, plus de vente eBay) ⇒ « Les deux », comme avant ; rien n'est inventé (« rien lu » ne vaut pas « rien »).
         const coteAttend = !ch0 && coteArg !== 'tous' && (S.vendu === undefined || !!(S.vendu && S.vendu.enAttente));
         const ch = ch0 || (coteAttend ? { autres: false } : null), cote = ch ? coteArg : 'tous';
-        const vendu = duCote(venduT, cote), recu = recuT && !versLus && cote !== 'ebay' ? null : duCote(recuT, cote), unCote = cote !== 'tous';   // en attente (`coteAttend`) : ni montant, ni liste, ni barres (ci-dessous)
+        // (31 déc.) eBay pas pu être lu ⇒ son côté est « — » ; lu et vide ⇒ 0 € (jamais les ventes des autres sites).
+        const ebayKO = cote === 'ebay' && !!(S.vendu && (S.vendu.manque || []).includes('eBay')) && !(duCote(venduT, cote) || []).length;
+        const vendu = ebayKO ? null : duCote(venduT, cote), recu = ebayKO || (recuT && !versLus && cote !== 'ebay') ? null : duCote(recuT, cote), unCote = cote !== 'tous';   // en attente (`coteAttend`) : ni montant, ni liste, ni barres (ci-dessous)
         const vV = coteAttend ? undefined : unCote ? (vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null) : V.vendu ? V.vendu.valeur : vendu ? sommeC(vendu) / 100 : S.vendu === undefined ? undefined : null;
         const vR = coteAttend ? undefined : unCote ? (recu ? sommeC(recu) / 100 : recuLecture || V.recu.valeur === undefined ? undefined : null) : V.recu.valeur;
         // Pas sur eBay : le porte-monnaie est celui de Vinted (dit, jamais un 0).
@@ -4894,11 +4896,12 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         const partielV = V.vendu ? !!V.vendu.partiel : (() => { const x = venduEntre(de, a); return !!(x && x.partiel); })();
         const pubR = !unCote && V.mode === 'mois' && S.ligneUrssaf && Array.isArray(S.ligneUrssaf.mois) ? S.ligneUrssaf.mois.find((m) => m && m.ym === V.cle) : null;
         const nR = nombreSousMontant(recu, vR, pubR && Math.round(Number(pubR.ca) * 100) === Math.round(Number(vR) * 100) ? pubR.n : null), nV = nombreSousMontant(vendu, vV);
+        const platE = cote === 'ebay' && Array.isArray(V.jours) && !V.jours.some((x) => x.v || x.r);   // (31 déc.) eBay sans vente : pas de trait plat
         V.quatre = [
-          { cle: 'vendu', valeur: vV, auMoins: partielV, sous: nV != null ? tr('q4.nVentes', { n: nV }) : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
-          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: nR != null ? tr('q4.nVentes', { n: nR }) : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
+          { cle: 'vendu', valeur: vV, auMoins: partielV, sous: nV != null ? tr('q4.nVentes', { n: nV }) : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours && !platE ? 'v' : '' },
+          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: nR != null ? tr('q4.nVentes', { n: nR }) : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours && !platE ? 'r' : '' },
           ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
-        V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, attente: coteAttend, benefice: coteAttend ? undefined : unCote ? beneficeDuCote(V.R, cote) : null } : null;
+        V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, attente: coteAttend, benefice: coteAttend ? undefined : unCote ? beneficeDuCote(V.R, cote, { aucune: !!vendu && !vendu.length && !!recu && !recu.length }) : null } : null;
         V.joursAttente = !V.jours && (S.vendu === undefined || coteAttend);   // (28 déc., v18-visuel2) en lecture : la place des points est tenue (ArgentV4 `BarresAttente`)
       };
       poser(mois, new Date(ys, ms - 1, 1).getTime(), new Date(ys, ms, 1).getTime());
@@ -4909,10 +4912,11 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     mois.gx = gx; an.gx = gx;
     return { mois, annee: an };
   })();
+  const coteSeul = !!(vues && vues.mois && vues.mois.cote && vues.mois.cote.valeur !== 'tous');
   return <ArgentMoisV2Vue vsMois={vsMois} vsVendu={qV ? vsVendu('mois', vVendu) : null} echeanceJour={<EcheanceJour declarer={declarer} montant={somme} Icon={Icon} onNav={onNav}/>} aRegler={aRegler} sansCompte={sansCompte} vues={vues} couvertureRecu={qR.partiel ? (qR.note || '') : ''} annee={annee} poster={{ valeur: qR.valeur, partiel: qR.partiel }} vendu6={vendu6}
-    reglageObjectif={<div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats} dejaDit={objectif.etat === 'lu' && objectif.type === 'ca' && !!qV && qV.valeur != null}/></div>} declarer={declarer} depenses={depenses}
+    reglageObjectif={coteSeul ? null /* (31 déc.) l'objectif est celui de TOUS les sites : jamais sous le côté d'un seul */ : <div className="vrm-objectif-argent" data-objectif-argent=""><ObjectifDuMois liveStats={liveStats} dejaDit={objectif.etat === 'lu' && objectif.type === 'ca' && !!qV && qV.valeur != null}/></div>} declarer={declarer} depenses={depenses}
     allerDeclarer={() => { if (onNav) onNav('argent_declarer'); }} allerStats={() => { if (onNav) onNav('stats'); }} allerFactures={() => { if (onNav) onNav('invoices'); }} phrase={phrase} moisLong={moisLong} barres={barres} faits={faits} geste={geste} versements={vers} montant={somme} note={qR.note || ''} comptes={comptesV} onPasSu={() => { if (onNav) onNav('ventes'); }}
-    objectif={objectif} seuils={seuils} avenir={avenir}
+    objectif={coteSeul ? { etat: 'aucun' } : objectif} seuils={seuils} avenir={avenir}
     recap={{ donnees: (periode) => donneesRecapArgent(periode, S, comptesRecapNommes(accounts, panelOff)) }}
     aVenirA={aV} aRevenirP={aRevenir} ouvrirAVenir={ouvrirArgentAVenir} ouvrirARevenir={onNav ? () => onNav('achats') : null} Icon={Icon}
     allerGains={() => { const part = document.querySelector('[data-argent-vue="resume"]'); if (part) part.removeAttribute('data-arg-q-v3'); ouvrirRepliCompta('compta-groupe-gains'); }}

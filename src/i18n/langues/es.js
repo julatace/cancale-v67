@@ -485,6 +485,7 @@ import ecran_abonnement_revue29 from './es/abonnementRevue29.js';   // (29 déc.
 import ecran_revue_parametres29 from './es/revueParametres29.js';   // (29 déc.) revue de Paramètres : textes passés par tr()
 import ecran_revue_achats29 from './es/revueAchats29.js';
 import ecran_lancement30 from './es/lancement30.js';   // (30 déc., lancement) Paramètres rangés, e-mails, Vinted Pro, démarrage
+import ecran_ebay_v19 from './es/ebayV19.js';   // (31 déc., v19-ebay) eBay : ce qui est proposé, Commandes
 import ecran_vente_lot29 from './es/venteLot29.js';   // (29 déc.) vente en lot dépliée   // (29 déc.) revue des achats : textes passés par tr()
 import ecran_revue_ventes29 from './es/revueVentes29.js';   // (29 déc.) revue de Ventes · Vinted : textes passés par tr()   // (29 déc.) revue des achats : textes passés par tr()
 import ecran_numeros_accord30 from './es/numerosAccord30.js';   // (30 déc.) VRM propose le N°
@@ -3136,4 +3137,5 @@ export default {
   ...ecran_revue_ventes29,
   ...ecran_mouvement29,
   ...ecran_numeros_accord30,
+  ...ecran_ebay_v19,
 };

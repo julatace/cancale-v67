@@ -399,6 +399,8 @@ async function passeVrac(nav, { largeur, hauteur, tactile, theme, ia }) {
   await shot('V3-corriges');
   await toucher(page, tactile, '[data-atv-valider]');
   await page.waitForSelector('[data-atv-ecran="creees"]', { timeout: 30000 }).catch(() => {});
+  // (31 déc.) Les fiches arrivent une par une (une écriture chacune) : attendre les quatre, pas un délai — machine chargée, 400 ms n'en voyait que deux.
+  await page.waitForFunction(() => document.querySelectorAll('[data-atv-creee]').length >= 4 && window.__creations.length >= 4, null, { timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(400);
   const cr = await page.evaluate(() => ({ c: window.__creations.slice(), lignes: [...document.querySelectorAll('[data-atv-creee]')].map((x) => x.getAttribute('data-atv-creee')) }));
   const attendus = v2.paquets.map((p) => p.nb);

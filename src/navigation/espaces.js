@@ -114,13 +114,14 @@ export const ONGLETS_ESPACE = Object.freeze({
     O('messages', 'esp.o.messages', 'chat', 'plat_vinted', 'messages'),
     Object.freeze({ ...O('favoris', 'esp.o.favoris', 'heart', 'favoris'), court: 'esp.o.favoris.court' }),
   ]),
-  // Julien : « eBay : Annonces · Commandes · Messages · Offres · Retours et litiges (Performances dans Plus) ».
+  // Julien (23 déc.) : « eBay : Annonces · Commandes · Messages · Offres · Retours et litiges (Performances dans Plus) ».
+  // ⚠️⚠️ (31 déc., Julien) PLUS D'ONGLET « RETOURS ET LITIGES » : rangés dans Commandes, sous les mêmes onglets que Ventes · Vinted (À expédier ·
+  // En route · Terminées · Litiges · Retours · Annulées). Un ancien lien (`section=agent`) ouvre Commandes sur Retours (App.jsx).
   ebay: Object.freeze([
     O('annonces', 'esp.o.annonces', 'doc', 'plat_ebay', 'annonces'),
     O('commandes', 'esp.o.commandes', 'box', 'plat_ebay', 'ventes'),
     O('messages', 'esp.o.messages', 'chat', 'plat_ebay', 'messages'),
     O('offres', 'esp.o.offres', 'sync', 'plat_ebay', 'offres'),
-    Object.freeze({ ...O('retours', 'esp.o.retours', 'undo', 'plat_ebay', 'agent'), court: 'esp.o.retours.court' }),
   ]),
   // Recommandation n° 4 : Leboncoin et Vestiaire, une fois ouverts, ont chacun leur espace, mêmes règles.
   leboncoin: Object.freeze([
@@ -163,7 +164,7 @@ const siteDuSub = (tab, sub) => {
 };
 const sectionDuSub = (sub) => (typeof sub === 'string' && sub.includes('.') ? sub.split('.')[1] : '');
 // Ventes · eBay : chaque section dit l'onglet allumé (Commandes, Offres, Retours et litiges ; Performances est dans « Plus »).
-const ONGLET_VENTES_EBAY = Object.freeze({ ventes: 'commandes', tableau: 'commandes', clients: 'commandes', argent: 'commandes', chiffres: 'commandes', offres: 'offres', agent: 'retours', sante: 'performances' });
+const ONGLET_VENTES_EBAY = Object.freeze({ ventes: 'commandes', tableau: 'commandes', clients: 'commandes', argent: 'commandes', chiffres: 'commandes', offres: 'offres', agent: 'commandes', sante: 'performances' });
 
 // L'écran ⇒ { site, onglet } ou null. `zone` : la zone de Messages montrée (« favoris » : Favoris et offres de Vinted).
 export function ongletDeLEcran(tab, sub, zone = '') {
@@ -350,7 +351,7 @@ export const ongletEntree = (site, ids, dernier) => (dernier && ids.includes(der
 export function sectionsSousOnglet(site, onglet, sous) {
   if (!Array.isArray(sous)) return null;
   if (site !== 'ebay') return sous;
-  const l = sous.filter(([id]) => (ONGLET_VENTES_EBAY[id] || 'commandes') === onglet);
+  const l = sous.filter(([id]) => id !== 'agent' && (ONGLET_VENTES_EBAY[id] || 'commandes') === onglet);   // (31 déc.) « À traiter » vit sous les onglets Retours et Litiges
   return l.length >= 2 ? l : null;
 }
 

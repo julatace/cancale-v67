@@ -388,6 +388,48 @@ jobs:
           # en CI, 3 bancs à la fois, son P10 (visible < 1 s, strict) mesure 1,5 à 2,2 s — rapporté ici, jamais assoupli.
         run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit scanner-plein-ecran relier-colonnes feuille-intacte iphone-stabilite
 
+  bancs-ebay:
+    # (31 déc., v19-ebay — Julien : « ça me montre mon chiffre d'affaires Vinted alors que j'ai fait 0 € sur eBay ») eBay ne montre que de
+    # l'eBay (sa boutique : 0 vente, 2 annonces), chaque chiffre égal à un calcul indépendant, chaque état et chaque bouton de l'espace.
+    name: Bancs eBay (${{ matrix.banc }})
+    needs: construire
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        banc: [ebay-que-ebay, ebay-verite, ebay-etats, ebay-stats]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Installer Chromium
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
+          bash scripts/ci-installer-navigateurs.sh chromium
+          sudo mkdir -p /opt/pw-browsers
+          sudo ln -sf "$(node -e 'console.log(require("playwright").chromium.executablePath())')" /opt/pw-browsers/chromium
+      - name: Lancer le banc
+        env:
+          SHOTS: captures-ebay
+          BANC_CAPT: captures-ebay
+          BANC_PORT: '10071'
+          BANC: ${{ matrix.banc }}
+        run: node "scripts/bancs/$BANC.cjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-${{ matrix.banc }}
+          path: captures-ebay
+          retention-days: 3
+
   vitesse-ouverture:
     # (5 déc., vitesse) LA VITESSE D'OUVERTURE DE VENTES — scripts/bancs/ouverture.cjs scénario 11 : iPhone 390 tactile, CPU ×4,
     # 4G lente, base de volume (4 comptes, 1 000 annonces), vrais serveurs (service worker actif). Deux builds du même arbre
