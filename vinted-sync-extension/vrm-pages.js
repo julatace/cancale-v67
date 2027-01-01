@@ -83,6 +83,11 @@
     .carte[data-grand] .vx6 .tete6.tete6 > :is(.pg12, .ch12-m) { order: 7; }
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6 { flex: 1 1 0; min-width: 0; justify-content: flex-start; }
     .carte[data-grand] .vx6 .tete6.tete6 > .maj6 > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* (1er janv. 2027) à côté de « Relier », « Mis à jou… » ne disait rien : l'âge seul, en entier (« il y a 20 min » ; le lecteur d'écran garde la phrase). */
+    .carte[data-grand] .vx6 .tete6.tete6 > .maj6 { padding: 0 2px 0 10px; } .carte[data-grand] .vx6 .tete6.tete6 > .maj6 > svg { flex: none; }
+    .carte[data-grand] .vx6 .tete6.tete6 > .rl31-e { padding: 0 11px; }
+    .carte[data-grand] .vx6 .tete6.tete6:has(> .rl31-e) > .maj6[data-court] > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+    .carte[data-grand] .vx6 .tete6.tete6:has(> .rl31-e) > .maj6[data-court]::after { content: attr(data-court) / ""; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .carte[data-grand] .vx6 .tete6.tete6 > .fermer { margin-left: auto; }
     /* La pastille d'activité (vrm-pilule.js) reste sur la ligne du titre, ramenée à son anneau et sa photo (le texte : son aria-label et sa
        fenêtre) ; le titre se coupe en « … » plutôt que de pousser la croix sur une autre ligne. */

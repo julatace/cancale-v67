@@ -9,7 +9,7 @@
 //   V10 le transporteur d'un colis à retirer est nommé et dessiné par la règle de l'app (`cleTransp`), jamais son code brut.
 //   V11 une sous-page de réglage dit son titre, « × » à sa place ;   V12 sa première ligne ne colle pas au bord.
 //   V13 « Passer » du prix plancher bascule ;   V14 une période plus récente que le dernier envoi de VRM n'est pas « 0 » mais « — », avec la date.
-//   V15 Comptabilité : jamais « au moins 0,00 € » ni « 0 ventes », et l'année dite sur « Vendu » et « Reçu » ;   V16 offre Gratuit : la carte d'offre tient toute la largeur ;   V17 : aucun choix coupé (« Anti-… »).
+//   V15 Comptabilité : jamais « au moins 0,00 € » ni « 0 ventes », et l'année dite sur « Vendu » et « Reçu » ;   V16 offre Gratuit : la carte d'offre tient toute la largeur ;   V17 : aucun choix coupé (« Anti-… ») ;   V18 au téléphone, l'âge de la lecture en entier.
 //  Preuve : BANC_EXT=<arbre d'avant>/vinted-sync-extension ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -79,6 +79,9 @@ async function jouer(nav, w, sansOffre) {
     }
     dit(sous.every((x) => x.titre && x.ligne && x.droite), `V11 ${w} : chaque sous-page de réglage dit son titre en entier, « × » en haut à droite`, sous);
     dit(sous.every((x) => x.bord >= 8), `V12 ${w} : la première ligne d'un réglage ne colle pas au bord de sa carte`, sous.map((x) => x.bord));
+    if (w < 600) for (const p of ['annonces', 'achats', 'ventes']) { await page(p);
+      const m = await lire((r) => { const b = r.querySelector('.tete6 > .maj6'), s = b.querySelector('span'), cache = getComputedStyle(s).position === 'absolute'; const c = document.createElement('canvas').getContext('2d'), g = getComputedStyle(b); c.font = `${g.fontWeight} ${g.fontSize} ${g.fontFamily}`; const t = cache ? b.dataset.court : s.textContent, place = cache ? b.clientWidth - parseFloat(g.paddingLeft) - parseFloat(g.paddingRight) - b.querySelector('svg').getBoundingClientRect().width - parseFloat(g.columnGap) : s.clientWidth; return { t, large: Math.round(c.measureText(t).width), place: Math.round(place) }; });
+      dit(m.large <= m.place + 1, `V18 ${w} ${p} : l'âge de la lecture se lit en entier à côté de « Relier »`, m); }
     if (w > 600) {
       await page('annonces'); await lire((r) => r.querySelector('[data-plancher-un]').click()); await calme(t.pg);
       const pas = await lire((r) => { const e = () => r.querySelector('[data-pm-passer]').getAttribute('aria-pressed'), l = [e()]; r.querySelector('[data-pm-passer]').click(); l.push(e()); r.querySelector('[data-pm-passer]').click(); l.push(e()); return l; });
