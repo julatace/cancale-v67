@@ -799,7 +799,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
             <span><b>{l[l.length - 1]}</b><small>{l.slice(0, -1).join(' › ')}</small></span><Glyphe nom="check" taille={18}/></button>; })}</div> : null}
         <p className="se-par" data-se-par={a.mode}><Glyphe nom="spark" taille={14}/><span>{tr(a.mode === 'ia' ? 'se.parIa' : 'se.parRegles')}</span></p>
         {a.mode !== 'ia' && iaHorsOffre() ? <BoutonIaHorsOffre ecran="serie"/>
-          : a.mode === 'ia' ? <IaClair lieu="annonce"/> : <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>}
+          : a.mode === 'ia' ? null : <Pourquoi attrs={{ 'data-se-pourquoi-ia': a.mode === 'ia' ? 'ia' : 'regles' }}>{tr(a.mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi>}
         <p className="se-refaire-l"><span>{tr('na.champ.titre')}</span>{flecheRefaire(ici, 'titre', tr('na.champ.titre'))}</p>
         <div className="se-titre-prop">
           <Proposition cle="titre" propose={a.edite.titre ? '' : a.champs.titre || ''} par={a.mode} valeur={a.champs.titre || ''} edite={!!a.edite.titre} onEditer={() => changerArt(ici, (o) => ({ ...o, edite: { ...o.edite, titre: true } }))} onChange={(x) => poser('titre', x)}/>
@@ -817,6 +817,7 @@ export default function Serie({ M: M0 = null, ouverte = true, fichiers = null, o
         <RepereDefaut defautsVus={a.defautsVus} etatIA={etatIADe(a)}/>
         {etatIADe(a).mode === 'toujours' ? null : <CarteDefauts defauts={a.defautsVus || []} photos={a.photos.map((ip) => photos[ip] && (photos[ip].vig || photos[ip].src))} onDecider={deciderUnDefaut}/>}
         <ChampsDetails M={M} v={a.champs} poser={poser} poserPlusieurs={poserPlusieurs} marques={a.marques} vu={vu} actif={ouverte} marqueAConfirmer={a.marqueAC || ''} rb={{ refaire: (k) => refaire(ici, k), peutRefaire: (k) => !refait && ['marque', 'taille', 'etat', 'categorie', 'couleur', 'matiere'].includes(k) }}/>
+        {a.mode === 'ia' ? <IaClair lieu="annonce"/> : null}
         <ChampsPrix v={a.champs} poser={poser} marques={a.marques} vu={vu}/>
         {a.prixPar === 'ia' && a.prixRaison ? <p className="se-note" data-ms-prix-raison=""><Glyphe nom="spark" taille={12}/> {a.prixRaison}</p> : null}
         <div className="ms-pourtous" data-ms-dest-article={destinationDe(a, tous)}>
