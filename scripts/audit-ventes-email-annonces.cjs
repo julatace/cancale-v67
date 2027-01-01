@@ -115,7 +115,7 @@ const lire = (f) => { try { return sansCommentaires(fs.readFileSync(path.join(R,
   // E8 l'écran
   const eg = lire('src/ecrans/AnnoncesEgalite.jsx'), an = lire('src/natif/ecrans/Annonces.jsx'), app = lire('src/App.jsx');
   dit(/ventesEmailAnnonces\(\{ mails, fraiches: ventesEmailCoqueLues\(\)/.test(eg) && /ventesMailSeules=\{(?:vintedIci \? )?seulesMail(?: : \[\])?\}/.test(eg), 'E8 Annonces prend la liste de Ventes publiée par la coque');
-  dit(/publierVentesEmailCoque\(Array\.isArray\(ventesCoque\) \? ventesEmailCoque : undefined\)/.test(app) && /const ventesEmailCoque = useVentesEmailFraiches\(/.test(app), 'E8 la coque publie SA liste (`useVentesEmailFraiches`, la règle de Ventes)');
+  dit(/publierVentesEmailCoque\(Array\.isArray\(ventesCoque\) \? ventesEmailCoque : undefined\)/.test(app) && /const (?:ventesEmailCoque = useVentesEmailFraiches|\[ventesEmailCoque, etatMailsCoque\] = useVentesEmailEtat)\(/.test(app) && /function useVentesEmailFraiches\([^)]*\) \{ return useVentesEmailEtat\([^)]*\)\[0\]; \}/.test(app), 'E8 la coque publie SA liste (`useVentesEmailFraiches`, la règle de Ventes)');
   dit(/const seulesM = Array\.isArray\(ventesMailSeules\) \? ventesMailSeules : \[\];/.test(an) && /ventesMailSeules = null/.test(an), 'E8 Annonces lit les ventes seules qu’on lui passe');
   dit(/const ventesEmailCoqueLues = \(\) => _ventesEmailCoquePub\.ventes;/.test(app) && /_ventesEmailCoquePub\.ventes = v;/.test(app), 'E8 la coque garde la liste publiée et la rend');
   dit(/seulesM\.map\(\(v\) => <React\.Fragment[\s\S]{0,200}<Rangee[\s\S]{0,900}onClick=\{\(\) => ouvrirVenteMail\(/.test(an), 'E8 chaque vente seule est une rangée qui se touche (SA fiche)');
