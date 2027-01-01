@@ -35,6 +35,7 @@ export function visibleDuCompte(M, uid) {
 // Le filigrane visible de CET article peut-il être tenu par l'extension d'ici ? '' ou la raison (src/filigraneRegle.js).
 export function refusVisibleIci(M, { uid, exception = null, extSait = null } = {}) {
   const v = visibleDuCompte(M, uid), e = exceptionFiligrane(exception);
+  if (v.reglage.actif && !v.montrable && !(e && e.visible === 'sans')) return 'vide';   // allumé sans texte ni logo : il croit l'avoir, rien ne serait posé
   if (!v.general && !(e && e.visible)) return '';
   const sait = extSait || (M && typeof M.extSait === 'function' ? M.extSait : null);
   const lire = (k) => { try { return sait ? sait(k) : 'absente'; } catch (_) { return 'absente'; } };
@@ -65,7 +66,7 @@ async function outilsDuNavigateur(M) {
   const [S, P, F, R] = await Promise.all([import('./studioPhoto.js'), import('./enAttente/photos.js'), import('./enAttente/filigraneCle.js'), import('./marqueRapide.js')]);
   const cle = async () => {
     const lue = M.load('vrm_cle_marque', null); if (lue && /^[0-9a-f]{64}$/.test(String(lue.cle || ''))) return lue.cle;
-    const A = typeof M.cleMarqueVendeur === 'function' ? M : await import('./App.jsx');   // tirée UNE fois, par l'app seule
+    const A = typeof M.cleMarqueVendeur === 'function' ? M : await (await import('./enAttente/appIci.js')).appIci();   // tirée UNE fois, par l'app seule
     return typeof A.cleMarqueVendeur === 'function' ? A.cleMarqueVendeur() : null;
   };
   return { lireDossier: (k) => S.lireStudioTout(M.STUDIO_BASE, k), reecrire: (k, n, f) => S.reecrireDossier(M.STUDIO_BASE, k, n, f), marquer: P.marquerPhotosCle, lire: R.lireMarqueRapide, nouvelId: F.nouvelId, cle };
@@ -135,7 +136,7 @@ export async function refusFiligraneFile(M, demandes, { outils = null, extSait =
     if (d.site === 'vinted') {
       let M2 = M; let sait = extSait || (M && typeof M.extSait === 'function' ? M.extSait : null);
       const v = visibleDuCompte(M, d.compte), e = exceptionFiligrane(f.filigrane);
-      if (!sait && (v.general || (e && e.visible))) { try { const A = await import('./App.jsx'); sait = A.extSait; M2 = { ...M, extConnait: A.extConnait }; } catch (_) { sait = null; } }
+      if (!sait && (v.general || (e && e.visible))) { try { const A = await (await import('./enAttente/appIci.js')).appIci(); sait = A.extSait; M2 = { ...M, extConnait: A.extConnait }; } catch (_) { sait = null; } }
       const r = refusVisibleIci(M2, { uid: d.compte, exception: e, extSait: sait });
       if (r) return { ok: false, raison: 'filigrane', detail: r, numero: String(f.numero || '') };
     }

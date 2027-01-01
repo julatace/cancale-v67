@@ -128,7 +128,7 @@ function monde({ reglage, fiche = {}, autres = {}, lues = {}, photos = ['A', 'B'
     const V = (o, uid = '1', ex = null) => G.refusVisibleIci(monde(o).M, { uid, exception: ex });
     const mont = G.visibleDuCompte(monde({ fv: FV }).M, '1').general;
     dit(mont && V({ fv: FV, ext: 'retard' }) === 'ext-pose' && V({ fv: FV }) === '' && V({ fv: FV, ext: 'retard' }, '2') === '', 'V1 filigrane visible allumé, extension trop ancienne ⇒ arrêt dit ; un compte éteint n’est pas gêné', { mont, v: V({ fv: FV, ext: 'retard' }) });
-    dit(V({ fv: FV }, '1', { visible: 'sans' }) === 'ext-article' && V({ fv: FV, connues: ['filigranearticle'] }, '1', { visible: 'sans' }) === '' && V({}, '1', { visible: 'avec' }) === 'vide', 'V2 exception que l’extension ne sait pas lire ⇒ arrêt ; connue ⇒ passe ; « avec » sans texte ⇒ « écris ton texte »');
+    dit(V({ fv: FV }, '1', { visible: 'sans' }) === 'ext-article' && V({ fv: FV, connues: ['filigranearticle'] }, '1', { visible: 'sans' }) === '' && V({}, '1', { visible: 'avec' }) === 'vide' && V({ fv: { comptes: { 1: { actif: true, texte: '', mode: 'texte' } } } }) === 'vide', 'V2 exception que l’extension ne sait pas lire ⇒ arrêt ; connue ⇒ passe ; « avec » sans texte ⇒ « écris ton texte »');
   }
   // ── AUCUNE SUPPRESSION ──
   const SUPPR = /recreerVinted|republierVinted|supprimerAnnonce|supprimerVinted|\/delete['"`]|cmd:\s*['"]supprimer|geste=['"]supprimer|geste:\s*['"]supprimer/;
