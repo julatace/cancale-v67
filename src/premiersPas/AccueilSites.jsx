@@ -21,6 +21,10 @@ import { MarqueSite } from '../plateformes/MarqueSite.jsx';
 import Robot from '../mentor/Robot.jsx';
 import '../mentor/conseiller.css';
 import { estPropose } from '../sitesProposes.js';
+import { RAISONS_OFFRE } from '../abonnement/ProposerOffre.jsx';
+import { cleNomOffre } from '../abonnement/offresInclus.js';
+import { siteFermeIci } from '../abonnement/plateformeOffre.js';
+import { passerPorteSite } from '../navigation/porteSite.js';
 import { SITES_ACCUEIL as SITES_TOUS, NOMS_SITES, DOMAINES, LIENS_SITES, brancherSite } from './accueilSites.js';
 import './accueil-sites.css';
 import '../design/debut.css';   // (27 déc.) le style commun des moments du début
@@ -126,7 +130,8 @@ export function GroupeSitesAAjouter({ sites = [], onOuvrir }) {
     <Groupe titre={tr('pps.ajouter.groupe')} attrs={{ 'data-pps-ajouter': sites.join(',') }}>
       {sites.map((s) => (
         <Rangee key={s} icone={<MarqueSite site={s} taille={24} forme="tuile"/>} titre={tr('pps.ajouter.titre', { site: NOMS_SITES[s] })}
-          sousTitre={phraseBrancher(s)} sousLignes={2} fin="chevron" onClick={() => onOuvrir && onOuvrir(s)} attrs={{ 'data-pps-ajouter-site': s }}/>
+          sousTitre={siteFermeIci(s) ? tr('calculs.inclusCourt', { offre: tr(cleNomOffre(RAISONS_OFFRE.sites.cible)) }) : phraseBrancher(s)} sousLignes={2} fin="chevron"
+          onClick={() => { if (passerPorteSite(s) && onOuvrir) onOuvrir(s); }} attrs={{ 'data-pps-ajouter-site': s }}/>
       ))}
     </Groupe>
   );

@@ -76,6 +76,9 @@ import { Puce } from '../Puce.jsx';
 import { groupesFeuillePlus, groupesActionsTableau, LIB_GROUPE } from '../groupesActions.js';
 import { FeuilleFiltres, ChoixRegroupe } from './FeuilleFiltres.jsx';
 import { FeuilleCompte, FeuillePlus, FeuilleV4, GroupeV4, RangV4, IcoV4 } from './AnnoncesV4.jsx';
+import { cleNomOffre } from '../../abonnement/offresInclus.js';
+import { ouvrirOffres } from '../../abonnement/ouvrirOffres.js';
+import { OFFRE_CIBLE_CALCULS } from '../../abonnement/calculsOffre.js';
 import { BandeEnsemble, FeuilleRepartition, ListeGroupee as ListeRangee, valeurTexte } from './AnnoncesEnsemble.jsx';   // (31 déc.) la vue d'ensemble, la liste rangée
 import { CaseAnnonce } from './AnnoncesCase.jsx';
 import { comptesArticle, comptesAffiches, lireRegroupe, ecrireRegroupe } from '../../articles/groupesArticles.js';
@@ -966,7 +969,8 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const nb = (v, auMoins) => (v == null || !Number.isFinite(v) ? null : auMoins ? tr('va.auMoins', { v: nombreI18n(v) }) : nombreI18n(v));
   const enL = filtre.etat === 'enligne';
   const casesEns = [
-    { cle: 'valeur', lib: tr('va.valeur'), v: E ? (E.valeur == null ? null : valeurTexte(E.valeur, E.valeurAuMoins)) : null, actif: enL && tri === 'prixHaut', onClick: () => allerEtat('enligne', enL && tri === 'prixHaut' ? 'recent' : 'prixHaut') },
+    { cle: 'valeur', lib: tr('va.valeur'), ferme: !!(E && E.valeurFermee), attrs: E && E.valeurFermee ? { 'aria-label': tr('va.valeur') + ' · ' + tr('calculs.inclusCourt', { offre: tr(cleNomOffre(OFFRE_CIBLE_CALCULS)) }) } : null,
+      v: E ? (E.valeur == null ? null : valeurTexte(E.valeur, E.valeurAuMoins)) : null, actif: !(E && E.valeurFermee) && enL && tri === 'prixHaut', onClick: E && E.valeurFermee ? () => ouvrirOffres(OFFRE_CIBLE_CALCULS) : () => allerEtat('enligne', enL && tri === 'prixHaut' ? 'recent' : 'prixHaut') },
     { cle: 'vues', lib: tr('va.vues'), v: E ? nb(E.vues, E.vuesAuMoins) : null, actif: enL && tri === 'vues', onClick: () => allerEtat('enligne', enL && tri === 'vues' ? 'recent' : 'vues') },
     { cle: 'favoris', lib: tr('va.favoris'), v: E ? nb(E.favoris, E.favorisAuMoins) : null, actif: enL && tri === 'favoris', onClick: () => allerEtat('enligne', enL && tri === 'favoris' ? 'recent' : 'favoris') },
     { cle: 'dorment', lib: tr('va.dorment', { n: seuilDort }), v: E ? nb(E.dorment) : null, actif: filtre.etat === 'dorment', onClick: () => basculerEtat('dorment'), attrs: { 'data-eg-segment': 'dorment', 'data-eg-segment-n': E && E.dorment != null ? String(E.dorment) : undefined } },

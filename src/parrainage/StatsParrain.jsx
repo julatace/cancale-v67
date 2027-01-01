@@ -13,6 +13,8 @@ import { tr, monnaie, date as dateLoc } from '../i18n/index.js';
 import { Groupe, Rangee, Bouton, Tuiles, Tuile } from '../natif/index.js';
 import { Icon, toast } from '../App.jsx';
 import { porteMonnaie } from './porteMonnaie.js';
+import { cleNomOffre } from '../abonnement/offresInclus.js';
+const OFFRES_NOMMEES = Object.freeze(['gratuit', 'extension', 'solo', 'pro', 'illimite']);
 
 const eur = (c) => (Number.isFinite(c) ? monnaie(c / 100, 'EUR') : '—');
 const jour = (iso) => (iso ? dateLoc(String(iso).slice(0, 10) + 'T12:00:00Z', { day: 'numeric', month: 'short' }) : '');
@@ -20,7 +22,9 @@ const moisCourt = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? dateLoc(new Da
 const lettreMois = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? dateLoc(new Date(m + '-15T12:00:00Z'), { month: 'short' }) : '');
 
 // Le nom d'une offre (Gratuit, Extension, Une plateforme, Toutes les plateformes) et son rythme.
-export const nomOffre = (o) => (o && o.plan ? tr('parrain.offre.' + (['gratuit', 'extension', 'solo', 'pro'].includes(o.plan) ? o.plan : 'solo')) : '');
+// (1er janv. 2027) LES noms des offres (`offres.nom.*`, Starter · Pro · Elite) : ici restaient « Extension » et « Toutes les plateformes », et un filleul
+// Elite se lisait « Une plateforme ». Un plan inconnu ne reçoit pas le nom d'un autre : « — ».
+export const nomOffre = (o) => (o && o.plan ? (OFFRES_NOMMEES.includes(o.plan) ? tr(cleNomOffre(o.plan)) : '—') : '');
 export const offreEtRythme = (o) => {
   if (!o || !o.plan) return '';
   if (o.plan === 'gratuit') return nomOffre(o);

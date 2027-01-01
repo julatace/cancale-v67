@@ -1524,7 +1524,7 @@ import { cleTete, teteVue, noterTete, noterTetesSues } from './navigation/tetesV
 import { noterFormeVue } from './attente/formesVues.js';
 import { poserEspaceAttendu, ongletDeLEcran, ID_ADMIN, poserProprietaireBarre, proprietaireDeLaBarre } from './navigation/espaces.js';
 import { sitesBarreOffre, sitesAutres } from './navigation/espaces.js';   // (24 déc., barre-sites) la barre = les sites de SON offre ; les autres floutés au Menu
-import { sitesDeLOffreIci } from './abonnement/plateformeOffre.js';
+import { sitesDeLOffreIci, fonctionFermeeIci } from './abonnement/plateformeOffre.js';
 import { plateformesOuvertesIci } from './plateformesOuvertesApp.js';
 import { plateformeCachee, filtrerVisibles, PLATEFORMES_BIENTOT, nomsAffiches, groupesAffiches } from './plateformesVisibles.js';   // (30 déc., lancement) Leboncoin et Vestiaire cachés à l'écran
 import { HoteChoixMenu, ouvrirChoixMenu } from './navigation/ChoixMenu.jsx';
@@ -1774,7 +1774,7 @@ import { garderParrainPremier, arriveeParrain, envoyerAttribution } from "./affi
 import { arriveeCodePartenaire } from "./partenaires/lien.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
 import { porteCompta } from "./abonnement/comptaOffre.js";   // (23 déc.) totaux, analyses et compta dès 19,99 €
-import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
+import { apercuDeLEcran, netParDate, NAV_ZONES, offreDeLEcran } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
 import { calculsDansOffreApp, calculsOuvertsApp, OFFRE_CIBLE_CALCULS } from './abonnement/calculsOffre.js';
 import { cleNomOffre } from './abonnement/offresInclus.js';
 import { useCalculsOuverts, useCalculsEtat, useSommes, GabaritChiffre, OffrePasLue, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";
@@ -19715,7 +19715,7 @@ function MenuProfilCoque({ setTab, entreprise, badges = null, sites = null }) {
   </>;
   const aller = (sous) => { setOuvert(false); if (sous) { DEMANDE_REGLAGE_SOUS.id = sous; try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} } setTab('settings'); };
   return <MenuProfil owner={AUTH.user.id} headers={enTeteSession} email={String(AUTH.user.email || '')} nom={(entreprise && entreprise.nom) || ''}
-    offre={['extension', 'pro'].includes(planLu) ? tr('offres.nom.' + planLu) : ''} theme={C} Feuille={SheetShell} Icon={Icon}
+    offre={['extension', 'pro', 'illimite'].includes(planLu) ? tr('offres.nom.' + planLu) : ''} theme={C} Feuille={SheetShell} Icon={Icon}
     onFermer={() => setOuvert(false)} onParametres={() => aller('')} onAppareils={() => aller('appareils')}
     onDeconnexion={async () => { setOuvert(false); await seDeconnecter(); }} enPlus={enPlus} ecrans={ecrans}/>;
 }
@@ -20051,7 +20051,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   // (src/aDistance/comptesTotal.js) ; pas encore publié sur cet appareil ⇒ le nombre de comptes Vinted lu, dit comme tel.
   const [totalComptes, setTotalComptes] = React.useState(() => lireTotalComptes(AUTH.user && AUTH.user.id));
   React.useEffect(() => { const f = () => setTotalComptes(lireTotalComptes(AUTH.user && AUTH.user.id)); window.addEventListener(EVT_COMPTES_TOTAL, f); window.addEventListener('storage', f); return () => { window.removeEventListener(EVT_COMPTES_TOTAL, f); window.removeEventListener('storage', f); }; }, []);
-  const sousCompte = [phraseComptesLaterale(totalComptes, nComptes, tr), abo && ['extension', 'pro'].includes(avecPlanPaye(abo).plan) ? tr('offres.nom.' + avecPlanPaye(abo).plan) : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
+  const sousCompte = [phraseComptesLaterale(totalComptes, nComptes, tr), abo && ['extension', 'pro', 'illimite'].includes(avecPlanPaye(abo).plan) ? tr('offres.nom.' + avecPlanPaye(abo).plan) : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
   const uid = (AUTH.user && AUTH.user.id) || '';
   const mail = String((AUTH.user && AUTH.user.email) || '').trim();
   // (13 déc., vidéo de Julien : le Menu disait le nom de la FACTURE — la raison sociale — et Paramètres « Julien ») Un seul nom de
@@ -21448,10 +21448,10 @@ function ApercuSansAbonnement({ tab, setTab }) {
   const cibleReprise = ['extension', 'pro', 'illimite'].includes(planSien) ? planSien : 'pro';
   const reprendre = async () => {
     if (e.impaye) { setOccupe(true); const m = await ouvrirStripe('portail'); if (m) { toast(m); setOccupe(false); } return; }
-    poserOffreDemandee(cibleReprise); voirAbonnement(setTab);
+    poserOffreDemandee(e.nouveau ? offreDeLEcran(tab) : cibleReprise); voirAbonnement(setTab);
   };
   return createPortal(<React.Suspense fallback={null}>
-    <ProposerOffre key={signe} raison="apercu" cible={e.nouveau ? 'pro' : cibleReprise} className="po-flottante" devant
+    <ProposerOffre key={signe} raison="apercu" cible={e.nouveau ? offreDeLEcran(tab) : cibleReprise} className="po-flottante" devant
       titre={tr(e.nouveau ? 'ab29.apercu.nouveau.titre' : e.impaye ? 'ab29.expire.impaye' : e.essaiFini ? 'ab29.essaiFini.titre' : 'ab29.expire.fin')}
       titreAttrs={{ id: 'vrm-apercu-titre', 'data-apercu-nouveau': e.nouveau ? '' : undefined }}
       phrase={!e.nouveau && e.effacement ? tr('purge.phrase') : tr(e.nouveau ? 'ab29.apercu.nouveau.phrase' : e.impaye ? 'ab29.apercu.impaye.phrase' : e.essaiFini ? 'ab29.essaiFini.phrase' : 'ab29.apercu.fin.phrase')}
@@ -35953,7 +35953,7 @@ function AppCoeur() {
   // demande (src/ebay/litigeCible.js) est prise par ClientsEbay, qui ouvre la feuille de CE litige.
   React.useEffect(()=>{ if(tab!==ONGLET_LITIGE_EBAY)return;
     const d=demandeLitigeEbay(); if(d&&Array.isArray(comptesEbay)&&comptesEbay.length>=2&&comptesEbay.some((c)=>c.ref===d.compte)){ setEbayVueBrut(d.compte); }
-    subVoulue.current='clients'; setTab('plat_ebay'); },[tab]);
+    subVoulue.current=fonctionFermeeIci('crm')?'agent':'clients'; setTab('plat_ebay'); },[tab]);   // (1er janv. 2027) fiches acheteurs hors de son offre : SES retours et litiges, jamais la carte de l'offre
   const [ebayVue,setEbayVueBrut]=useState(()=>{ const v=load('vrm_ebay_vue','*'); return (typeof v==='string'&&v)?v:'*'; });
   useEffect(()=>onCloudReady(()=>setEbayVueBrut((v)=>v==='*'?((()=>{ const n=load('vrm_ebay_vue','*'); return (typeof n==='string'&&n)?n:'*'; })()):v)),[]);
   const setEbayVue=(v)=>{ const n=(typeof v==='string'&&v)?v:'*'; setEbayCible(null); setEbayVueBrut(n); save('vrm_ebay_vue',n); };
@@ -38505,7 +38505,7 @@ function AppCoeur() {
             // du haut se tait (le même nombre deux fois sur un écran, §7).
             // (31 oct., soir) Sur Achats non plus : ce sont des montants de ventes.
             // (5 nov., chantier G) Ni sur Messages (« CA finalisé — » au-dessus des conversations).
-            if (sec === 'ventes' || sec === 'achats' || sec === 'messages') return null;
+            if (sec === 'ventes' || sec === 'achats' || sec === 'messages' || calculsCoque !== true) return null;
             return (
             <PlatResume baseKO={baseKO} note={note} cases={[[`${tr('plr.caFinalise')}${ar.nRecu ? ' · ' + ar.nRecu : ''}`, ar.actives && ar.recu != null ? texteSomme(ar.recuS, e2) : null], [`${tr('plr.enAttente')}${ar.nAttente ? ' · ' + ar.nAttente : ''}`, ar.actives && ar.attente != null ? texteSomme(ar.attenteS, e2) : null, true]]}/>
           ); })()}
@@ -38556,7 +38556,7 @@ function AppCoeur() {
             // (28 nov., sites soignés) Ni sous la tête d'À traiter, des Offres, de la Promotion : le montant des ventes y redisait le
             // Tableau et repoussait la page (une chose principale par écran) ; il reste sur le Tableau et dans Argent.
             if (sec === 'agent' || sec === 'offres' || sec === 'promo' || sec === 'auto' || sec === 'clients' || sec === 'analyse' || sec === 'stats') return null;
-            return <PlatResume dark baseKO={baseKO} note={note} cases={[[lib, ca != null ? fmt(ca) : null]]}/>;
+            return <PlatResume dark baseKO={baseKO} note={note} cases={[[lib, ca != null && calculsCoque === true ? fmt(ca) : null]]}/>;   // (1er janv. 2027) une somme : dans SON offre, ou pas de case
           })();
     return (<section className="vrm-market-space" aria-label="eBay">
           {/* (28 nov., sites soignés) La tête des pages propres à eBay : la tuile du logo, le titre, UNE ligne (src/sites/SiteSoigne.jsx).
@@ -38623,7 +38623,7 @@ function AppCoeur() {
           {sec==='messages'&&<div style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayMessagesVolets key={ref} comptesEbay={comptesEbay} owner={AUTH.user?.id || 'installation'} cible={ebayCible?.compte===ref && ebayCible.section==='messages'?ebayCible:null} onClearCible={()=>setEbayCible(null)} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/>}</EbayActionCompte></div>}
           {sec==='agent'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayATraiter key={'at-'+ref}>{(relire)=><><EbayRetours key={'rt-'+ref} relire={relire} actualiserIci={false} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref} onReconnecter={allerComptesEbay} controle={{deps:{numEbayLu,fiches:fichesPourEbay(),cleNum,numsPresents,numeroReprenable,load,save,telecharger:telechargerFichier},onAssistant:()=>setTab('litiges')}}/><EbayAgent key={ref} relire={relire} actualiserIci={false} headers={enTeteSession} theme={C} compte={ref} onReconnecter={allerComptesEbay} onSection={(section,t)=>{setEbayVue(ref);setEbayCible(cibleEbay(ref,{...t,section}));allerSec(section);}}/><EbayEvaluations key={'ev-'+ref} relire={relire} actualiserIci={false} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/></>}</EbayATraiter>}</EbayActionCompte></div>}
           {/* (28 nov., lot ebay-crm) Le CRM eBay : acheteurs, automatismes, réponses, exclus, avis et litiges (src/crm/ClientsEbay.jsx). */}
-          {sec==='clients'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{ const c=(comptesEbay||[]).find((x)=>x.ref===ref); return <ClientsEbay key={'crm-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'}/>; }}</EbayActionCompte></div>}
+          {sec==='clients'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{ const c=(comptesEbay||[]).find((x)=>x.ref===ref); return fonctionFermeeIci('crm') ? <ProposerOffre key="crm-offre" raison="crm" attrs={{ 'data-crm-ferme': '' }}/> : <ClientsEbay key={'crm-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'}/>; }}</EbayActionCompte></div>}
           {sec==='auto'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><AutomatismesEbay key={'ea-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} lectureVinted={LECTURE_VINTED_APP}/>}</EbayActionCompte></div>}
           {/* (22 déc., lot ebay-complet) eBay → Stock et outils : rupture estimée, masse par CSV, niveau, plafond de pub, seconde chance, colis, boutique. */}
           {sec==='outils'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayComplet key={'ecomp-'+ref} appel={appelEbay} corpsCompte={()=>corpsCompteEbay(ref)} confirmer={askConfirm}/>}</EbayActionCompte></div>}

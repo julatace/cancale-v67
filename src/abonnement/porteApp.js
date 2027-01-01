@@ -48,9 +48,13 @@ export function porteeAppLue(x, uid = '', memoire = memoireDefaut()) {
   return porteeRetenue(uid, memoire) || PORTEE_COMPLETE;
 }
 
+// (1er janv. 2027) LES NOMS DE PASSAGE : `setTab('ebay_ventes')`, `'ebay_messages'`, `'ebay_litige'` ne sont pas des écrans — la coque les pose un
+// instant puis ouvre Ventes ou Messages sur eBay (App.jsx). Jugés tels quels, ils étaient fermés à Starter eBay : toucher une vente ou un
+// message eBay proposait Pro au lieu de s'ouvrir. La porte juge l'écran où l'on ARRIVE.
+export const ECRAN_DE_PASSAGE = Object.freeze({ ebay_ventes: 'ventes', ebay_messages: 'messages', ebay_litige: 'ventes' });
 // Cet onglet est-il ouvert ? 'ouvert' · 'ferme'.
 export function porteEcranApp(portee, tab) {
-  return ecranAppOuvert(portee, tab) ? 'ouvert' : 'ferme';
+  return ecranAppOuvert(portee, Object.prototype.hasOwnProperty.call(ECRAN_DE_PASSAGE, tab) ? ECRAN_DE_PASSAGE[tab] : tab) ? 'ouvert' : 'ferme';
 }
 // Une catégorie de Réglages est-elle ouverte ?
 export const reglageOuvertIci = (portee, categorie) => reglageAppOuvert(portee, categorie);

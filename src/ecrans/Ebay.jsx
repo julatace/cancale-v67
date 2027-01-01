@@ -1,6 +1,9 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { ordreRecent, quandEbay } from '../ordreRecent.js';
+import { passerPorteSite } from '../navigation/porteSite.js';
+import { useCalculsEtat } from '../abonnement/ChiffreFerme.jsx';
+import { RangeeVerrou } from '../abonnement/ProposerOffre.jsx';
 import { uuidPublication, cleEnvoiEbay } from '../ebay/gerer/regles.js';   // (23 déc., lot ebay-gestion) point 44
 import DansFiche, { useLigneIci } from '../DansFiche.jsx';
 import { attrsFicheLigne, ouvrirLigne } from '../ficheLigne.js';
@@ -2612,6 +2615,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay, vintedRelie = false
   // `ajout` : « Connecter un AUTRE compte eBay » — eBay montre sa page de
   // connexion même si un compte est déjà ouvert dans ce navigateur.
   const connecter = async (ajout) => {
+    if (!passerPorteSite('ebay')) return;   // (1er janv. 2027) eBay hors de son offre : la feuille de l'offre, rien ne part
     setBusy(true);
     try {
       const { j } = await appelEbay({ action: 'authurl', state: 'vrm', ...(ajout === true ? { ajout: true } : {}) });
@@ -2836,6 +2840,7 @@ function VentesParPaysEbay({ commandes, recu, eur }) {
   );
 }
 function DonneesArgentEbay({ partie = 'argent', data, syncing, syncResult, commandesSuite, soldes, comptesEbay, busy, onSync, onPlus, onConnecter }) {
+  const sommes = useCalculsEtat();
   const plusieurs = Array.isArray(comptesEbay) && comptesEbay.length >= 2;
   // (11 déc., ebay-incroyable) « pas encore lu » (aucune ligne) n'est PAS une panne ; la date de la dernière lecture RÉUSSIE est dite.
   const quand = (v) => v === undefined ? tr('ecx.don.pasEncore') : v === null ? tr('ecx.don.jamais') : Number(v.capturedAt) > 0 ? tr('ecx.don.lu', { date: dateTr(Number(v.capturedAt), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }) : tr('ecx.don.pasEncore');
@@ -2899,13 +2904,14 @@ function DonneesArgentEbay({ partie = 'argent', data, syncing, syncResult, comma
           {enRoute != null && enRoute > 0 ? <Natif.Rangee titre={tr('ecx.arg.attente') + nom} valeur={eur(enRoute, solde.devise)}/> : null}
         </React.Fragment>;
       })}
-      {ords.length ? <Natif.Rangee titre={tr('ecx.arg.recu')} sousTitre={total != null && connus.length < nSur ? tr('ecx.arg.recuSur', { n: connus.length, total: nSur }) : tr('ecx.arg.recuSous')}
+      {/* (1er janv. 2027) « Argent reçu » et « par pays » sont des SOMMES : hors de son offre, la rangée au cadenas (jamais le montant). */}
+      {sommes !== true ? (sommes === false ? <RangeeVerrou raison="calculs" titre={tr('ecx.arg.recu')} attrs={{ 'data-ebay-argent-recu': 'ferme' }}/> : null) : ords.length ? <Natif.Rangee titre={tr('ecx.arg.recu')} sousTitre={total != null && connus.length < nSur ? tr('ecx.arg.recuSur', { n: connus.length, total: nSur }) : tr('ecx.arg.recuSous')}
         valeur={total == null ? '—' : eur(total)} valeurForte attrs={{ 'data-ebay-argent-recu': total == null ? 'passu' : total.toFixed(2), 'data-ebay-argent-sur': `${connus.length}/${nSur}` }}/>
         : commandesToutesLues ? <Natif.Rangee titre={tr('ecx.arg.aucune')} attrs={{ 'data-ebay-argent-recu': 'aucune' }}/>
           : <Natif.Rangee titre={tr('ecx.arg.pasLues')} valeur="—" attrs={{ 'data-ebay-argent-recu': 'pas-lues' }}/>}
       <Natif.Rangee titre={tr('ecx.arg.versements')} href="https://www.ebay.fr/sh/fin" fin="chevron" attrs={{ 'data-ebay-retirer': '' }}/>
     </Natif.Groupe>
-    <VentesParPaysEbay commandes={ords} recu={recu} eur={eur}/>
+    {sommes === true ? <VentesParPaysEbay commandes={ords} recu={recu} eur={eur}/> : null}
     {dernieres.length ? <Natif.Groupe titre={tr('ecx.arg.dernieres')} attrs={{ 'data-ebay-dernieres': dernieres.length }}>
       {dernieres.map((o, i) => {
         const li = (o.lineItems && o.lineItems[0]) || {};
