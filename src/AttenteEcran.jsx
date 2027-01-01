@@ -280,12 +280,13 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     const el = hoteVrai.current; if (!el) { setCalme(true); return undefined; }
     return quandCalme(el, () => setCalme(true), { plafondMs: PLAFOND_CALME_MS, pret: (x) => hoteMontrable(x) && !attenteDansPremierEcran(x) && !compteurVide(x) });
   }, [horsLigne, ouvert, calme, enfants]);
-  // (1er janv. 2027) Base en panne, aucune copie à garder, et l'écran vrai VIDE sans lecture en vol : il n'y a rien à « poser ». Il restait en
-  // blocs gris 8 s (`PLAFOND_CALME_MS`) sous le bloc qui dit la panne ; la règle du 27 déc. (`PLAFOND_HOTE_VIDE_PANNE_MS`) vaut ici aussi.
+  // (1er janv. 2027) Base en panne, aucune copie à garder, et plus AUCUNE lecture en vol (celles que l'appareil garde sont servies) : rien
+  // n'arrivera. Un écran vide, ou dont une brique attend une donnée, n'est jamais « calme » : il restait en blocs gris 8 s
+  // (`PLAFOND_CALME_MS`) sous le bloc qui dit la panne. La règle du 27 déc. (`PLAFOND_HOTE_VIDE_PANNE_MS`) vaut ici aussi.
   React.useEffect(() => {
     if (!horsLigne || !baseKO || instantane || ouvert || calme || !enfants) return undefined;
     let t = 0;
-    const voir = () => { const el = hoteVrai.current; if (el && !hoteMontrable(el) && !lecturesEnVol()) setCalme(true); else t = setTimeout(voir, 500); };
+    const voir = () => { const el = hoteVrai.current; if (el && !lecturesEnVol()) setCalme(true); else t = setTimeout(voir, 500); };
     t = setTimeout(voir, PLAFOND_HOTE_VIDE_PANNE_MS);
     return () => clearTimeout(t);
   }, [horsLigne, baseKO, !!instantane, ouvert, calme, enfants]);   // eslint-disable-line react-hooks/exhaustive-deps

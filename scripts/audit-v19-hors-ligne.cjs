@@ -100,7 +100,13 @@ const MUTATIONS = [
 function source() {
   const app = sansCom(lire('src/App.jsx')), att = sansCom(lire('src/AttenteEcran.jsx')), porte = sansCom(lire('src/PorteConfidentialite.jsx')), copie = sansCom(lire('src/copieEcran.js')), vue = sansCom(lire('src/CopieEcran.jsx'));
   dit(/quandCalme\(/.test(att) && !/quandCalme\(/.test(app), 'S1 un seul endroit décide que l’écran vrai prend la place (AttenteEcran)');
-  dit((app.match(/<LigneReseau\b/g) || []).length === 1 && (vue.match(/<LigneReseau\b/g) || []).length === 1, 'S2 la mention : une dans l’app, la même avant elle (la copie)');
+  // (1er janv. 2027) La file d'envoi emploie la même ligne fine (5a2572cfea, zone iPhone : plus de bulle posée sur la liste) pour dire, EN LIGNE,
+  // « envoi », « enregistré », « base lente ». UNE seule peut dire « hors ligne » : son état se calcule (`etat={etat}`) ; les autres ont un état écrit,
+  // jamais « hors », et se taisent hors ligne (« en attente » et « peine » derrière leur garde).
+  const lignes = app.match(/<LigneReseau\b[^>]*/g) || [], calculees = lignes.filter((l) => /etat=\{etat\}/.test(l)), ecrites = lignes.map((l) => (/etat="([^"]+)"/.exec(l) || [])[1]).filter(Boolean);
+  dit(lignes.length === calculees.length + ecrites.length && !ecrites.some((e) => /hors/i.test(e)) && ecrites.every((e) => ['enregistre', 'enattente', 'peine'].includes(e))
+    && /if \(horsLigneMesure \|\| horsLigneActif\(\) \|\| baseKOActuel\(\)\) return null;[\s\S]{0,2500}etat="enattente"/.test(app) && /!horsLigneMesure && !horsLigneActif\(\) && !baseKOActuel\(\) \? <LigneReseau etat="peine"/.test(app), 'S2 les lignes de la file d’envoi ne parlent jamais hors ligne', ecrites.join());
+  dit(calculees.length === 1 && (vue.match(/<LigneReseau\b/g) || []).length === 1, 'S2 la mention : une dans l’app, la même avant elle (la copie)');
   dit(!/setMontage/.test(porte) && !/etaitHorsLigne/.test(app), 'S3 le retour ne remonte ni ne recharge l’écran');
   dit(/st === 'synced' && AUTH\.user\?\.id && !horsLigneMaintenant\(\)/.test(app), 'S4 une lecture servie par l’appareil ne rajeunit jamais l’heure des données');
   dit(/vrm-esp-bandeau/.test(copie), 'S5 la barre du site est dans la copie (le titre ne saute plus)');
