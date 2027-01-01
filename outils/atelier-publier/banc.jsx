@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { ICON_PATHS } from 'vrm-icones-app';
 import { ajouterSourceApp } from '../../src/i18n/index.js';
 import frNatif from '../../src/i18n/langues/fr/natif.js';
+import frCVE from '../../src/i18n/langues/fr/versEbay.js';   // (1er janv. 2027)
 import frEA from '../../src/i18n/langues/fr/enAttente.js';
 import frATV from '../../src/i18n/langues/fr/atelierVente.js';
 import frAgir from '../../src/i18n/langues/fr/agir.js';
@@ -17,7 +18,7 @@ import AtelierVente from '../../src/atelier/Atelier.jsx';
 import { EVT_ATELIER_VENTE, ouvrirAtelierVente } from '../../src/atelier/ouvrir.js';
 import { poserFaitsAgir } from './porte-banc.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frAgir); ajouterSourceApp(frDepot); ajouterSourceApp(frPG);
+ajouterSourceApp(frNatif); ajouterSourceApp(frCVE); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frAgir); ajouterSourceApp(frDepot); ajouterSourceApp(frPG);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
@@ -54,7 +55,7 @@ const M = {
     if (mode === 'attend') return new Promise(() => {}); if (mode === 'passu') return null; if (mode === 'rien') return { manque: [], verifier: [] };
     return { manque: [{ champ: 'aspect:Département', nom: 'Département', valeurs: ['Homme', 'Femme', 'Unisexe'], libre: false }, { champ: 'aspect:Style', nom: 'Style', valeurs: ['Baskets'], libre: true }].filter((q) => !(aspects || {})[q.nom]), verifier: [] }; },
   aspectsEbayBanc: [{ nom: 'Département', requis: true, mode: 'SELECTION_ONLY', valeurs: ['Homme', 'Femme', 'Unisexe'] }, { nom: 'Style', requis: true, mode: 'FREE_TEXT', valeurs: ['Baskets'] }],
-  categoriesEbayPour: async () => [{ id: '15709', nom: 'Baskets homme' }, { id: '95672', nom: 'Baskets femme' }],
+  categoriesEbayPour: async () => (window.__ebayCatsMuet ? null : [{ id: '15709', nom: 'Baskets homme' }, { id: '95672', nom: 'Baskets femme' }]),
   relierLbcFiche: (_M, f, id) => { modifier(f.id, { lienLbc: { adId: String(id) } }); return { ok: true }; },
   relierVcFiche: (_M, f, id) => { modifier(f.id, { lienVc: { productId: String(id) } }); return { ok: true }; },
   poserPrixMiniLigne: async () => {},

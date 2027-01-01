@@ -584,7 +584,9 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
       {choisis.map((s) => {
         const a = avantDe(s);
         const md = modeDe(s, choix[s]);
-        const ph = a && a.code === 'choisir' ? tr('atvp.e.choisir', { champ: nomChamp((a.champs || [])[0]) }) : a && a.code === 'porte' ? (cleCourte(a.verdict) ? tr(cleCourte(a.verdict)) : tr('atvp.e.ouvrir', { site: NOMS[s] }))
+        // (1er janv. 2027) la catégorie eBay proposée par VRM : nommée, « à vérifier », à un toucher d'une autre.
+        const catAV = s === 'ebay' && !a && catE && catE.aVerifier ? catE : null;
+        const ph = catAV ? tr('cve.aVerifierCat', { c: catAV.nom }) : a && a.code === 'choisir' ? tr('atvp.e.choisir', { champ: nomChamp((a.champs || [])[0]) }) : a && a.code === 'porte' ? (cleCourte(a.verdict) ? tr(cleCourte(a.verdict)) : tr('atvp.e.ouvrir', { site: NOMS[s] }))
           : a && a.code === 'lecture' ? tr('atvp.lecture') : a && a.code === 'passu' ? tr('pg.e.pasLu') : a && a.code === 'refus' ? tr('atvp.e.arret') : md === 'plustard' ? tr(TEL('atvp.e.plusTardSous')) : tr('pg.pret');
         return (
           <div key={s} className="atvp-ligne" data-pg-recap-site={s} data-pg-recap-etat={a ? a.code : md === 'plustard' ? 'plustard' : 'pret'} data-pg-recap-champ={(a && a.champs && a.champs[0]) || undefined}>
@@ -592,6 +594,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
             <span className="atvp-site"><b className="vrm-sensible">{nomCompte(s, choix[s])}</b><small>{NOMS[s]} · {ph}</small></span>
             {a && a.code === 'choisir' ? <button type="button" className="atvp-geste is-discret" onClick={() => (s !== 'ebay' ? setPas(1) : catE ? ouvrirQuestionE(a.champs[0]) : setChoisir({ site: 'ebay', champ: 'categorie' }))} data-pg-recap-geste={s}>{tr('atvp.g.choisir')}</button>
               : a && a.code === 'passu' ? <button type="button" className="atvp-geste is-discret" onClick={() => relireE((x) => x + 1)} data-pg-recap-geste={s}>{tr('atv.reessayer')}</button>
+              : catAV ? <button type="button" className="atvp-geste is-discret" onClick={() => setChoisir({ site: 'ebay', champ: 'categorie' })} data-pg-recap-verifier={catAV.id}>{tr('cve.changerCourt')}</button>
               : !a && md !== 'plustard' ? <span className="atvp-rond is-ok" aria-hidden="true"><Glyphe nom="check" taille={14}/></span> : null}
           </div>);
       })}
@@ -756,6 +759,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
 
 // LA FEUILLE « CHOISIR » : le champ qui manque (sur la fiche) ou la question d'un site (SES choix parmi la liste du site).
 function FeuilleChoisir({ choisir, fiche, M, catE = null, cheminV = '', onArbre = null, onFermer, onRepondre }) {
+  const [propE, setPropE] = React.useState(null);   // (1er janv. 2027) la proposition de VRM, cochée « à vérifier » : SON toucher la confirme
   const { site, champ } = choisir;
   const [texte, setTexte] = React.useState(() => String((fiche && fiche[champ]) || ''));
   const [cherche, setCherche] = React.useState('');
@@ -768,8 +772,8 @@ function FeuilleChoisir({ choisir, fiche, M, catE = null, cheminV = '', onArbre 
   const enTete = (l, k, lib) => { const h = indice(k); if (!h) return l; const oui = l.filter((x) => String(lib(x)).toLowerCase().includes(h)); return oui.length ? [...oui, ...l.filter((x) => !oui.includes(x))] : l; };
   const filtre = (l) => { const c = cherche.trim().toLowerCase(); return c ? l.filter((x) => String(x[1]).toLowerCase().includes(c)) : enTete(l, q && q.champ, (x) => x[1]); };
   if (site === 'ebay') {
-    corps = <><ChoixCategorieEbay M={M} catalogId={(fiche && fiche.catalogId) || ''} chemin={cheminV} titre={(fiche && (fiche.titre || [fiche.marque, fiche.modele].filter(Boolean).join(' '))) || ''} valeur={catE}
-      onChoisir={(c) => { if (!c.aVerifier) onRepondre('ebay', 'categorie', c, 'ebay'); }}/>
+    corps = <><ChoixCategorieEbay M={M} catalogId={(fiche && fiche.catalogId) || ''} chemin={cheminV} titre={(fiche && (fiche.titre || [fiche.marque, fiche.modele].filter(Boolean).join(' '))) || ''} valeur={catE || propE}
+      onChoisir={(c) => { if (c.aVerifier) setPropE(c); else onRepondre('ebay', 'categorie', c, 'ebay'); }}/>
       {onArbre ? <button type="button" className="atvp-geste is-discret" onClick={onArbre} data-atvp-arbre-ebay="">{tr('cve.toutArbre')}</button> : null}</>;
   } else if (q && Array.isArray(q.options) && q.options.length) {                  // une question de Vinted : [[id, libellé]]
     corps = <>

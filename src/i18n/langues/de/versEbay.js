@@ -37,4 +37,6 @@ export default {
   "cve.toutArbre": "Alle eBay-Kategorien und Optionen",
   "cve.procheAide": "Gilt für die nächsten Artikel. Das Angebot, das schon online ist, änderst du bei eBay.",
   "cve.procheFait": "Gespeichert für die nächsten Artikel.",
+  "cve.changerCourt": "Ändern",
+  "cve.aVerifierCat": "zu prüfen: {c}",
 };

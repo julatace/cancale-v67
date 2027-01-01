@@ -37,4 +37,6 @@ export default {
   "cve.toutArbre": "Toutes les catégories et options eBay",
   "cve.procheAide": "Vaut pour les prochains articles. L'annonce déjà en ligne se change sur eBay.",
   "cve.procheFait": "Retenu pour les prochains articles.",
+  "cve.changerCourt": "Changer",
+  "cve.aVerifierCat": "à vérifier : {c}",
 };

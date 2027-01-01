@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { ICON_PATHS } from 'vrm-icones-app';
 import { ajouterSourceApp } from '../../src/i18n/index.js';
 import frNatif from '../../src/i18n/langues/fr/natif.js';
+import frCVE from '../../src/i18n/langues/fr/versEbay.js';   // (1er janv. 2027)
 import frEA from '../../src/i18n/langues/fr/enAttente.js';
 import frAgir from '../../src/i18n/langues/fr/agir.js';
 import frP2 from '../../src/i18n/langues/fr/publierDeux.js';
@@ -17,7 +18,7 @@ import { poserProprioPlateformes, poserOuvertesServeur } from '../../src/platefo
 import { faLigne, faDemande } from '../../src/enAttente/fileAussi.js';
 import { poserFaitsAgir } from '../atelier-publier/porte-banc.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frAgir); ajouterSourceApp(frP2);
+ajouterSourceApp(frNatif); ajouterSourceApp(frCVE); ajouterSourceApp(frEA); ajouterSourceApp(frAgir); ajouterSourceApp(frP2);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);

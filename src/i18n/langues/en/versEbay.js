@@ -37,4 +37,6 @@ export default {
   "cve.toutArbre": "All eBay categories and options",
   "cve.procheAide": "Applies to the next items. The listing already online is changed on eBay.",
   "cve.procheFait": "Saved for the next items.",
+  "cve.changerCourt": "Change",
+  "cve.aVerifierCat": "to check: {c}",
 };

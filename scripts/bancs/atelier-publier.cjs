@@ -201,7 +201,8 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   dit(b0 && b0.k === 'plustard' && !b0.off && b0.carte && !fond.S.demandes.length && !(await page.evaluate(() => window.__ebay.length)), `${nom} 0. … « Enregistrer pour plus tard », « l'extension n'est pas allumée » dit ; rien n'est écrit sans SON toucher`, { b0, d: fond.S.demandes, ebay: await page.evaluate(() => window.__ebay) });
   await shot('P0-absente');
 
-  // ── 1. Où vendre ──
+  // ── 1. Où vendre ── (eBay muet d'abord : aucune catégorie à proposer ⇒ « à choisir », jamais « Prêt »)
+  await page.addInitScript(() => { window.__ebayCatsMuet = localStorage.getItem('banc_cats_muet') === '1'; }); await page.evaluate(() => localStorage.setItem('banc_cats_muet', '1'));
   await page.evaluate(() => localStorage.removeItem('banc_store'));
   await ouvrir('ou-vendre', { 'vinted:111': true, 'vinted:222': true, 'leboncoin:lbc-1': true, 'ebay:principal': true });
   const l1 = await lignes();
@@ -281,8 +282,15 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
 
   // ── 5. eBay ──
   await toucher(page, tactile, '[data-atvp-faire="ebay"]');
-  await page.waitForSelector('[data-atvp-option="15709"]', { timeout: 4000 }).catch(() => {});
-  await toucher(page, tactile, '[data-atvp-option="15709"]');
+  // (1er janv. 2027) eBay muet : dit, avec « Réessayer » ; il répond ⇒ la meilleure est choisie, « à vérifier », SON toucher la confirme.
+  await page.waitForSelector('[data-cve-reessayer]', { timeout: 6000 }).catch(() => {});
+  dit(!!(await page.$('[data-cve-reessayer]')) && !(await page.$('[data-cve-cat]')), `${nom} 5. eBay muet : dit, « Réessayer », aucune catégorie inventée`);
+  await shot('A12-ebay-muet'); await page.evaluate(() => { window.__ebayCatsMuet = false; localStorage.removeItem('banc_cats_muet'); });
+  await toucher(page, tactile, '[data-cve-reessayer]');
+  await page.waitForSelector('[data-cve-cat="15709"]', { timeout: 6000 }).catch(() => {});
+  dit((await page.evaluate(() => window.__ebay.length)) === 0 && !!(await page.$('[data-cve-choisie="15709"][data-cve-verifier="1"]')), `${nom} 5. la meilleure est cochée « à vérifier », rien ne part sans SON toucher`);
+  await shot('A12-ebay-categorie'); await visuels(page, nom, 'A12 catégorie');
+  await toucher(page, tactile, '[data-cve-cat="15709"]');
   await page.waitForTimeout(600);
   const eb = await page.evaluate(() => window.__ebay);
   const s5 = await suivi();
@@ -328,6 +336,20 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   dit(re && re.etat === 'pret' && re.coche, `${nom} 5b. tout rempli ⇒ « Prêt »`, re);
   await shot('B5-ebay-pret');
   await page.evaluate((s) => localStorage.setItem('banc_store', s), avant5); fond.S.vus = vusAvant;
+
+  // ── 5c. (1er janv. 2027) eBay répond : la catégorie se pose seule, « Vérifier » la NOMME « à vérifier », « Changer » en montre d'autres. ──
+  const avant5c = await page.evaluate(() => localStorage.getItem('banc_store'));
+  await page.evaluate(() => { const s = JSON.parse(JSON.stringify(window.__store)); const f = s.vrm_fiches_neuves.emj3k2abc12; delete f.atelierPub; delete f.lienLbc; delete f.sites; localStorage.setItem('banc_store', JSON.stringify(s)); });
+  fond.S.vus = { vinted: [], leboncoin: [], vestiaire: [], ebay: [] }; await ouvrir('ou-vendre', { 'ebay:principal': true }); await vers('verifier'); await page.waitForTimeout(500);
+  const rc = await page.evaluate(() => { const e = document.querySelector('[data-pg-recap-site="ebay"]'); const b = e && e.querySelector('[data-pg-recap-verifier]'); return { etat: e && e.getAttribute('data-pg-recap-etat'), texte: e && e.textContent, b: b && b.getAttribute('data-pg-recap-verifier'), n: window.__ebay.length }; });
+  dit(rc.etat === 'pret' && rc.b === '15709' && /Baskets homme/.test(rc.texte) && rc.n === 0, `${nom} 5c. catégorie proposée : nommée, « à vérifier », rien n'est parti`, rc);
+  const large = await page.evaluate(() => { const e = document.querySelector('[data-pg-recap-site="ebay"] .atvp-site'); return e ? Math.round(e.getBoundingClientRect().width) : 0; }); dit(large >= 120, `${nom} 5c. le texte garde sa place à côté du bouton`, large);
+  await shot('B6-ebay-a-verifier'); await visuels(page, nom, 'B6');
+  await toucher(page, tactile, '[data-pg-recap-verifier]').catch(() => {}); await page.waitForSelector('[data-cve-choisie="15709"][data-cve-verifier="1"] [data-cve-cat="95672"]', { timeout: 6000 }).catch(() => {}); await shot('B7-ebay-changer');
+  await toucher(page, tactile, '[data-cve-cat="95672"]').catch(() => {}); await page.waitForTimeout(400);
+  const rc2 = await page.evaluate(() => ({ c: window.__store.vrm_fiches_neuves.emj3k2abc12.sites.ebay.categorie, b: !!document.querySelector('[data-pg-recap-verifier]'), n: window.__ebay.length }));
+  dit(rc2.c.id === '95672' && !rc2.c.aVerifier && !rc2.b && rc2.n === 0, `${nom} 5c. une autre, d'un toucher : la sienne, plus « à vérifier »`, rc2);
+  await page.evaluate((s) => localStorage.setItem('banc_store', s), avant5c); fond.S.vus = vusAvant;
 
   // ── 6. La reprise ──
   await ouvrir('publication', { 'vinted:111': true, 'leboncoin:lbc-1': true, 'ebay:principal': true });
