@@ -24,6 +24,7 @@
 
 // (17 déc., budget-ventes) Les noms, la borne de la publication et la forme d'une ligne : src/achats/statsAchatsLigne.js (réexportés
 // d'ici, même règle) — l'app et l'écran Achats les lisent sans emporter les calculs ci-dessous.
+import { zeroPasSu } from '../periodeLue.js';
 import { CLE_STATS_ACHATS, EVT_STATS_ACHATS, EVT_OUVRIR_STATS_ACHATS, PERIODES_ACHATS, PERIODES_JOURNEE, SITES_ACHATS, MOIS_PUBLIES, depuisPublication, ligneStatsAchat } from './statsAchatsLigne.js';
 export { CLE_STATS_ACHATS, EVT_STATS_ACHATS, EVT_OUVRIR_STATS_ACHATS, PERIODES_ACHATS, PERIODES_JOURNEE, SITES_ACHATS, MOIS_PUBLIES, depuisPublication, ligneStatsAchat };
 
@@ -263,6 +264,7 @@ export function achatsFenetre(pub, de, a) {
   const X = achatsComptes(pub, de, a);
   if (!X) return null;
   const S = somme(X.comptes);
+  if (zeroPasSu({ valeur: S.n, luAt: pub.lu, de })) return null;   // (1er janv. 2027) rien de connu, liste pas relue depuis : pas su
   // (21 déc.) « au moins » aussi quand un coût connu n'est que le prix de l'article (protection et port pas lus) : un minimum.
   return { n: S.n, nPrix: S.nPrix, sansPrix: S.sansPrix, articleSeul: S.articleSeul, total: S.nPrix ? S.cent / 100 : (S.n ? null : 0), auMoins: S.nPrix > 0 && (S.sansPrix > 0 || S.articleSeul > 0),
     panier: S.nPrix ? Math.round(S.cent / S.nPrix) / 100 : null, annules: X.annules, autreDevise: X.autreDevise };
