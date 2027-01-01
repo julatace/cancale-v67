@@ -34,6 +34,8 @@
 'use strict';
 const { basculerSombre } = require('./_sombre.cjs');   // 9 déc. : « Mode sombre » = la pilule « Sombre » d'Apparence
 process.env.BANC_PORT = process.env.BANC_PORT || '9310';
+// (1er janv., v20-réglages) On juge l'écran SERVI aux vendeurs (src/designV2/reglage.js) : l'ancien arbre ne vit plus que pour les bancs.
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 require('./_porte-banc.cjs');
 const path = require('path'), fs = require('fs');
 const NV = require('./nouveau-vendeur.cjs');
