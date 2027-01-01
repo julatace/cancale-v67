@@ -1140,7 +1140,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           {/* ⚠️ (30 déc., banc onglets-v3 V1) « Vendu cette semaine » se dit lu PENDANT que la lecture continue (partiel, « lecture en cours ») :
               les jours de la courbe arrivent après (lundi lu, mardi et mercredi « pas su »). La valeur au repos attend la fin de la lecture —
               elle disait « 75 € lundi » puis « 0 € aujourd'hui », et la ligne glissait. */}
-          {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe.semaine')} valeurDefaut={!enLectureV} semaine/>}
+          {baseKOJ && !lu ? null : <CourbeSept jours={joursC} libelle={tr('v4.courbe.semaine')} valeurDefaut={!enLectureV} lecture={enLectureV || valeurV === undefined} semaine/>}
           <LigneAEnvoyer pub={pubEnvoyer}/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
