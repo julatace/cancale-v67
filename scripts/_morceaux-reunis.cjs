@@ -1,135 +1,129 @@
 // LES PETITS MORCEAUX DE L'OUVERTURE, RÉUNIS (1er janv. 2027) — récit et mesures : docs/passation/2027-01-01-premier-chargement.md
-// La découpe (scripts/_pieces-eclatees.cjs) laisse des centaines de morceaux de moins de 6 Ko qui partent TOUJOURS ensemble. Deux morceaux :
+// La découpe (scripts/_pieces-eclatees.cjs) laisse des centaines de morceaux de moins de 20 Ko qui partent TOUJOURS ensemble. Deux morceaux :
 //   · « ouverture » : lus par les huit écrans mesurés (Ma journée, Ventes, Annonces, Achats, Messages, Stock, Argent, E-mails) ;
 //   · « listes » : lus par les cinq premiers, par aucun des trois autres.
-// Jamais ici : un module des pages publiques (accueil, /tarifs), un module avec une feuille de style (la cascade bougerait), un paquet de
-// node_modules, ni un module qui fermerait une boucle entre morceaux (ordre d'évaluation) — la garde : scripts/audit-morceaux-reunis.cjs.
-// Liste écrite une fois depuis la mesure : rien n'est calculé au build. Un module disparu de la liste est sans effet.
+// La liste est un relevé ; la RÈGLE, au build, décide : un module n'est réuni que si TOUT ce qu'il importe est déjà là (le morceau de la page,
+// React) ou réuni aussi. Un morceau réuni n'importe donc pas ceux qui l'importent, même quand le code bouge (une liste seule avait
+// fait cinq boucles dès la fusion suivante) ; l'audit relit le build livré et rougit à la première boucle. Un module qui ne remplit plus la règle retourne où Rollup le mettait, sans erreur.
+// Une pièce découpée est reconnue par un nom qu'elle exporte (`fichier#nom`), jamais par son numéro : il change à chaque modification.
+// Jamais ici : une feuille de style (la cascade bougerait), un module de l'accueil public ou de /tarifs. La garde : scripts/audit-morceaux-reunis.cjs.
 'use strict';
 const GROUPES = {
   ouverture: [
-    'api/_lib/ebay-crm-regle.js', 'api/_lib/garde-capture.js', 'api/_lib/plan-regle.piece135.js', 'api/_lib/ventes-email-sites.js',
-    'api/_lib/version-extension.js', 'src/VisiteBulles.jsx', 'src/abonnement/filigraneOffre.js', 'src/accueilNouveaux/CoqueNouveaux.jsx',
-    'src/accueilReste/aides.piece2.js', 'src/accueilReste/aides.piece3.js', 'src/accueilReste/aides.piece5.js', 'src/accueilReste/aides.piece6.js',
-    'src/accueilReste/cartonsNumeros.js', 'src/accueilReste/trouveChezToi.js', 'src/apercuInstant.js', 'src/articles/modele.piece1.js',
-    'src/articles/modele.piece2.js', 'src/articles/modele.piece21.js', 'src/articles/modele.piece28.js', 'src/articles/modele.piece3.js',
-    'src/articles/modele.piece7.js', 'src/articles/modele.piece8.js', 'src/articles/numerosSites.js', 'src/articles/sources.js', 'src/bilanMinute.js',
-    'src/capteNotif/FeuilleArrivee.jsx', 'src/capteNotif/arrivee.piece0.js', 'src/capteNotif/arrivee.piece1.js', 'src/capteNotif/arrivee.piece11.js',
-    'src/capteNotif/arrivee.piece12.js', 'src/capteNotif/arrivee.piece13.js', 'src/capteNotif/arrivee.piece18.js', 'src/capteNotif/arrivee.piece2.js',
-    'src/capteNotif/arrivee.piece3.js', 'src/capteNotif/arrivee.piece5.js', 'src/capteNotif/arrivee.piece6.js', 'src/capteNotif/arrivee.piece7.js',
-    'src/capteNotif/arrivee.piece9.js', 'src/ceQuiRapporte.piece3.js', 'src/ceQuiRapporte.piece4.js', 'src/ceQuiRapporte.piece6.js',
-    'src/colisPartis/regle.js', 'src/communaute/accompagnement.piece10.js', 'src/communaute/groupesPro.js', 'src/crm/HoteFicheAcheteur.jsx',
-    'src/crm/api.js', 'src/decisions/regle.js', 'src/ebay/espace.piece1.js', 'src/ebay/espace.piece2.js', 'src/ebay/espace.piece3.js',
-    'src/ebay/espace.piece6.js', 'src/ebay/numeroEbay.js', 'src/ebay/quotaEbay.js', 'src/ebayRequetes.js', 'src/etatCapture.js',
-    'src/etiquetage/ChoixModele.jsx', 'src/etiquetage/modeles.piece1.js', 'src/etiquetage/modeles.piece15.js', 'src/etiquetage/modeles.piece16.js',
-    'src/etiquetage/modeles.piece17.js', 'src/etiquetage/modeles.piece21.js', 'src/facturePro/DemandeFacturesPorte.jsx', 'src/facturePro/couleurs.js',
-    'src/facturePro/fiche.js', 'src/feteVente.js', 'src/fiabilite/Fiabilite.piece4.jsx', 'src/fiabilite/Fiabilite.piece5.jsx',
-    'src/fiabilite/regles.piece2.js', 'src/fiabilite/verdict.js', 'src/gestesAppris/ecoute.js', 'src/guides/premiereFois.js', 'src/ia/temoin.js',
-    'src/journalVrmPlus.piece0.js', 'src/journalVrmPlus.piece1.js', 'src/journalVrmPlus.piece11.js', 'src/journalVrmPlus.piece3.js',
-    'src/natif/v4.piece13.jsx', 'src/notifsBonMoment.js', 'src/nouveautesRegles.js', 'src/outilSuivi.piece3.js', 'src/outilSuivi.piece4.js',
-    'src/outilSuivi.piece9.js', 'src/publier/moteurIA.js', 'src/robot/anomalies.js', 'src/robot/dits.js', 'src/robot/guide.js',
-    'src/robot/ia/robotDit.js', 'src/robot/memoire.js', 'src/robot/parole.piece0.js', 'src/robot/parole.piece11.js', 'src/robot/parole.piece12.js',
-    'src/robot/parole.piece13.js', 'src/robot/parole.piece14.js', 'src/robot/parole.piece15.js', 'src/robot/parole.piece18.js',
-    'src/robot/parole.piece19.js', 'src/robot/parole.piece2.js', 'src/robot/parole.piece5.js', 'src/robot/parole.piece8.js',
-    'src/robot/parole.piece9.js', 'src/usage/boutons.js', 'src/usage/collecte.js', 'src/usage/regle.js', 'src/venteArrivee.js',
-    'src/ventesEmailSites.js', 'vrm-apprentie-extension/regle.js',
+    'api/_lib/ebay-crm-regle.js', 'api/_lib/plan-regle.js#USAGES_IA_OFFERTE', 'api/_lib/ventes-email-sites.js', 'src/accueil/tempsGagne.js#GESTES',
+    'src/accueilReste/aides.js#JOURS_NEUF', 'src/accueilReste/aides.js#JOUR_MS', 'src/accueilReste/aides.js#compteNeuf',
+    'src/accueilReste/aides.js#jourDuCompte', 'src/articles/modele.js#CLE_ARTICLES', 'src/articles/modele.js#ETATS_FILTRE',
+    'src/articles/modele.js#NOM_SITE', 'src/articles/modele.js#STATUTS_EN_LIGNE', 'src/articles/modele.js#cleDefaut',
+    'src/articles/modele.js#cleSite', 'src/articles/modele.js#str', 'src/articles/numerosSites.js', 'src/articles/sources.js',
+    'src/capteNotif/arrivee.js#SELECT_JOURNAL_CAPTE', 'src/ceQuiRapporte.js#cleMarque', 'src/ceQuiRapporte.js#sansAccents',
+    'src/ceQuiRapporte.js#texteNormal', 'src/colisPartis/regle.js', 'src/composants/Bouton.jsx', 'src/composants/icones.jsx', 'src/crm/api.js',
+    'src/dateParis.js', 'src/decisions/regle.js', 'src/ebay/espace.js#PAR_CLE', 'src/ebay/espace.js#PAR_SEC', 'src/ebay/espace.js#RUBRIQUES',
+    'src/ebay/espace.js#observateursAnnonce', 'src/ebay/numeroEbay.js', 'src/ebayRequetes.js', 'src/etiquetage/modeles.js#CLE_DEPART',
+    'src/facturePro/DemandeFacturesPorte.jsx', 'src/facturePro/couleurs.js', 'src/facturePro/fiche.js', 'src/feteVente.js', 'src/fusionNuage.js',
+    'src/gestesHorsLigne.js', 'src/guides/premiereFois.js', 'src/i18n/langues/fr/commun.js', 'src/ia/temoin.js',
+    'src/journalVrmPlus.js#evenementsNumeros', 'src/journalVrmPlus.js#evenementsRetraitsPartout', 'src/journalVrmPlus.js#ms',
+    'src/journalVrmPlus.js#txt', 'src/natif/Segmente.jsx', 'src/natif/ile.js', 'src/natif/v4.jsx#BoutonBlanc', 'src/notifications/ouvrir.js',
+    'src/notifsBonMoment.js', 'src/publier/moteurIA.js', 'src/robot/dessin.js', 'src/robot/dits.js', 'src/robot/ia/robotDit.js',
+    'src/robot/parole.js#publierVus', 'src/robot/parole.js#vus', 'src/ventesEmailSites.js', 'src/vuesFavoris.js#CLE_VUES_FAVORIS',
   ],
   listes: [
-    'api/_lib/colis-danger.js', 'api/_lib/colis-sites.js', 'api/_lib/commande-colis.js', 'api/_lib/marque-lue.js', 'api/_lib/retrait-notif-textes.js',
-    'api/_lib/statut-commande.piece5.js', 'api/_lib/statut-commande.piece6.js', 'api/_lib/suivi-envoi.js', 'api/_lib/vendu-retirer.piece3.js',
-    'api/_lib/vendu-retirer.piece5.js', 'api/_lib/vendu-retirer.piece9.js', 'api/_lib/ventes-regle.piece4.js', 'api/_lib/ventes-regle.piece5.js',
-    'api/_lib/ventes-regle.piece6.js', 'src/BilanSynchronisation.jsx', 'src/BoutonExtension.jsx', 'src/ChatPortal.jsx', 'src/GroupesComptes.jsx',
-    'src/PhotosEntreComptes.jsx', 'src/TraduireLocal.piece6.jsx', 'src/TraduireLocal.piece7.jsx', 'src/UrssafPrecompte.jsx', 'src/aDaterAnnee.js',
-    'src/abonnement/numerosOffre.piece1.js', 'src/achats/nombresAchatsSites.piece5.js', 'src/achats/statsAchatsLigne.piece0.js',
-    'src/achats/statsAchatsLigne.piece1.js', 'src/achats/statsAchatsLigne.piece10.js', 'src/achats/statsAchatsLigne.piece5.js',
-    'src/achats/statsAchatsLigne.piece6.js', 'src/achats/statsAchatsLigne.piece7.js', 'src/achats/statsAchatsLigne.piece8.js',
-    'src/achats/statsAchatsLigne.piece9.js', 'src/achatsAutresRelier.js', 'src/achatsDoubles.js', 'src/achatsRetenus.js',
-    'src/achatsSourcing.piece13.js', 'src/achatsSourcing.piece7.js', 'src/achatsSourcing.piece8.js', 'src/agendaEcheances.js',
-    'src/agir/Agir.piece12.jsx', 'src/agir/Agir.piece13.jsx', 'src/agir/Agir.piece14.jsx', 'src/agir/Agir.piece15.jsx', 'src/agir/Agir.piece16.jsx',
-    'src/agir/Agir.piece18.jsx', 'src/agir/Agir.piece19.jsx', 'src/agir/Agir.piece20.jsx', 'src/agir/Agir.piece26.jsx', 'src/agir/Agir.piece28.jsx',
-    'src/agir/Agir.piece30.jsx', 'src/agir/Agir.piece31.jsx', 'src/agir/Agir.piece32.jsx', 'src/agir/Agir.piece34.jsx', 'src/agir/Agir.piece35.jsx',
-    'src/agir/Agir.piece36.jsx', 'src/agir/Agir.piece38.jsx', 'src/agir/Agir.piece40.jsx', 'src/agir/Agir.piece51.jsx', 'src/agir/Agir.piece52.jsx',
-    'src/agir/Agir.piece6.jsx', 'src/agir/gardeApp.js', 'src/agir/porte.piece23.js', 'src/agir/porte.piece24.js', 'src/agir/porte.piece25.js',
-    'src/agir/porte.piece6.js', 'src/agir/porte.piece8.js', 'src/argent/constatsDecisions.piece0.js', 'src/argent/constatsDecisions.piece12.js',
-    'src/argent/constatsDecisions.piece13.js', 'src/argent/constatsDecisions.piece34.js', 'src/argent/constatsDecisions.piece42.js',
-    'src/argent/constatsDecisions.piece43.js', 'src/argent/constatsDecisions.piece44.js', 'src/argent/constatsDecisions.piece45.js',
-    'src/argent/constatsDecisions.piece46.js', 'src/argent/constatsDecisions.piece7.js', 'src/argent/constatsDecisions.piece8.js',
-    'src/argent/constatsDecisions.piece9.js', 'src/argentARevenir.js', 'src/argentDort.piece0.js', 'src/argentDort.piece4.js',
-    'src/argentDort.piece5.js', 'src/attenteBornee.js', 'src/aujourdhui/destinations.js', 'src/avisNegatif.js', 'src/bilanSynchronisation.piece0.js',
-    'src/bilanSynchronisation.piece1.js', 'src/ceQuiRapporte.piece1.js', 'src/ceQuiRapporte.piece19.js', 'src/comptaJuste/ComptaJuste.piece0.jsx',
-    'src/comptaJuste/ComptaJuste.piece10.jsx', 'src/contenuColis.js', 'src/controleNuit.piece0.js', 'src/controleNuit.piece1.js',
-    'src/controleNuit.piece33.js', 'src/controleNuit.piece4.js', 'src/controleNuit.piece9.js', 'src/correspondances.piece13.js',
-    'src/coupDoeil.piece2.js', 'src/coutAchatNet.piece1.js', 'src/coutPlateformes.js', 'src/coutReel.piece5.js', 'src/douaneAchat.js',
-    'src/ebay/apresVente.js', 'src/ebay/gesteLitige.js', 'src/ebay/tableau.piece10.js', 'src/ebay/tableau.piece11.js', 'src/ebay/tableau.piece12.js',
-    'src/ebay/tableau.piece14.js', 'src/ebayPariteVentes.piece0.js', 'src/ebayPariteVentes.piece3.js', 'src/ecrans/PiecesEcrans.piece14.jsx',
-    'src/ecrans/PiecesEcrans.piece3.jsx', 'src/ecrans/PiecesEcrans.piece36.jsx', 'src/ecrans/__sections__/Comptabilite-tete.jsx',
-    'src/ecransGardes.piece27.jsx', 'src/enAttente.piece0.js', 'src/enAttente.piece1.js', 'src/enAttente.piece11.js', 'src/enAttente.piece12.js',
-    'src/enAttente.piece13.js', 'src/enAttente.piece2.js', 'src/enAttente.piece20.js', 'src/enAttente.piece21.js', 'src/enAttente.piece22.js',
-    'src/enAttente.piece27.js', 'src/enAttente.piece8.js', 'src/enAttente/marquesLues.js', 'src/enAttente/marquesRegle.js',
-    'src/enAttente/reprise.piece0.js', 'src/enAttente/reprise.piece1.js', 'src/enAttente/reprise.piece7.js', 'src/enAttente/store.js',
-    'src/estimationVersement.piece0.js', 'src/estimationVersement.piece1.js', 'src/estimationVersement.piece3.js',
-    'src/etiquetage/numeroVendeur.piece0.js', 'src/etiquetage/numeroVendeur.piece1.js', 'src/etiquetage/numeroVendeur.piece10.js',
-    'src/etiquetage/numeroVendeur.piece11.js', 'src/etiquetage/numeroVendeur.piece12.js', 'src/etiquetage/numeroVendeur.piece14.js',
-    'src/etiquetage/numeroVendeur.piece2.js', 'src/etiquetage/numeroVendeur.piece22.js', 'src/etiquetage/numeroVendeur.piece3.js',
-    'src/etiquetage/numeroVendeur.piece4.js', 'src/etiquetage/numeroVendeur.piece5.js', 'src/etiquetage/numeroVendeur.piece6.js',
-    'src/etiquetage/numeroVendeur.piece7.js', 'src/etiquetage/numeroVendeurApp.js', 'src/etiquettesScan.js', 'src/factureAchat.js',
-    'src/facturePro/sources.js', 'src/fiabilite/Fiabilite.piece12.jsx', 'src/fiabilite/Fiabilite.piece18.jsx', 'src/fiabilite/Fiabilite.piece7.jsx',
-    'src/fiabilite/Fiabilite.piece8.jsx', 'src/fiabilite/Fiabilite.piece9.jsx', 'src/fiabilite/regles.piece0.js', 'src/fiabilite/regles.piece3.js',
-    'src/fiabilite/regles.piece8.js', 'src/filigraneAttente.js', 'src/fournisseurs.piece0.js', 'src/fournisseurs.piece2.js',
-    'src/fournisseurs.piece4.js', 'src/fournisseurs.piece5.js', 'src/fournisseurs.piece6.js', 'src/fournisseurs.piece7.js',
-    'src/fraisPlateformes.piece0.js', 'src/fraisPlateformes.piece1.js', 'src/fraisPlateformes.piece2.js', 'src/fraisPlateformes.piece3.js',
-    'src/fraisPlateformes.piece4.js', 'src/gardePrix.piece0.js', 'src/gardePrix.piece1.js', 'src/gardePrix.piece3.js', 'src/gardePrix.piece6.js',
-    'src/gardesAutomatismes.piece1.js', 'src/gardesAutomatismes.piece10.js', 'src/gardesAutomatismes.piece17.js', 'src/gardesAutomatismes.piece18.js',
-    'src/gardesAutomatismes.piece19.js', 'src/gardesAutomatismes.piece7.js', 'src/gestionExt/deltas.js', 'src/gestionExt/reprise.js',
-    'src/ia/consignesVocabulaire.piece0.js', 'src/importAchatsCsv.piece45.js', 'src/impression/lecturesTampon.js', 'src/impression/lotSimple.js',
-    'src/impression/nomFormat.js', 'src/impression/tampons.piece45.js', 'src/impression/tampons.piece46.js', 'src/impression/thermique.piece20.js',
-    'src/impression/thermique.piece21.js', 'src/impression/thermique.piece23.js', 'src/impression/thermique.piece24.js',
-    'src/journeeHorsLigne.piece11.js', 'src/journeeHorsLigne.piece12.js', 'src/journeeHorsLigne.piece8.js', 'src/journeeHorsLigne.piece9.js',
-    'src/kopsRetours.piece11.js', 'src/liensColis.js', 'src/litiges.js', 'src/litiges/montresVentes.js', 'src/litigesEcran.js',
-    'src/litigesEnCours.js', 'src/meilleuresSources.js', 'src/mentor/regle.js', 'src/mentor/useBoite.js', 'src/messages/avatarPersonne.js',
-    'src/messages/v4Messages.piece3.js', 'src/messages/v4Messages.piece4.js', 'src/messages/v4Messages.piece5.js',
-    'src/messages/v4Messages.piece6.js', 'src/modePaiement.js', 'src/montantsEbay.js', 'src/natif/Carte.jsx', 'src/natif/Faits.jsx',
-    'src/natif/RangeeArticle.jsx', 'src/natif/ecrans/RelancesVentes.jsx', 'src/natif/relier-anim.js', 'src/noteAcheteur.piece5.js',
-    'src/noteAcheteur.piece6.js', 'src/noteAcheteur.piece8.js', 'src/numerosAccord.js', 'src/numerotationEtat.js', 'src/offresCroisees.piece0.js',
-    'src/offresCroisees.piece3.js', 'src/offresCroisees.piece4.js', 'src/offresCroisees.piece5.js', 'src/offresCroisees.piece6.js',
-    'src/offresCroisees.piece7.js', 'src/offresSansReponse.js', 'src/offresVestiaire.js', 'src/offresVinted.piece0.js', 'src/offresVinted.piece1.js',
-    'src/operations/atelier.js', 'src/ordreConversations.js', 'src/photoEnDouble.js', 'src/photosComptes.piece0.js', 'src/photosComptes.piece1.js',
-    'src/photosComptes.piece2.js', 'src/photosComptes.piece3.js', 'src/photosComptes.piece6.js', 'src/photosComptes.piece7.js',
-    'src/prixAchatPropose.piece14.js', 'src/prixAchatPropose.piece15.js', 'src/prixAchatPropose.piece16.js', 'src/prixAchatPropose.piece17.js',
-    'src/publier/annonceVinted.piece3.js', 'src/publier/annonceVinted.piece42.js', 'src/publier/annonceVinted.piece5.js',
-    'src/publier/annonceVinted.piece51.js', 'src/publier/annonceVinted.piece6.js', 'src/publier/avantPublier.piece14.js',
-    'src/publier/avantPublier.piece2.js', 'src/publier/avantPublier.piece3.js', 'src/publier/avantPublier.piece5.js', 'src/publier/defauts.piece1.js',
-    'src/publier/defauts.piece3.js', 'src/publier/defauts.piece5.js', 'src/publier/defauts.piece7.js', 'src/publier/defauts.piece8.js',
-    'src/publier/exemplesVendus.piece12.js', 'src/publier/listes.js', 'src/quiDorment.js', 'src/quoiRepublier.js', 'src/recapVente.piece0.js',
-    'src/recapVente.piece2.js', 'src/recapVente.piece3.js', 'src/reconnu/pourquoiTrace.js', 'src/reconnu/regle.js', 'src/registres.piece18.js',
-    'src/registres.piece19.js', 'src/reglesAuto.piece14.js', 'src/reglesAuto.piece2.js', 'src/reglesAuto.piece7.js', 'src/reglesAuto.piece8.js',
-    'src/regroupeComptes.js', 'src/relierExt/app.js', 'src/relierExt/deltas.js', 'src/republier/photosRepub.js',
-    'src/republier/retouchePhoto.piece0.js', 'src/republier/retouchePhoto.piece10.js', 'src/republier/retouchePhoto.piece17.js',
-    'src/republier/retouchePhoto.piece18.js', 'src/republier/retouchePhoto.piece19.js', 'src/republier/retouchePhoto.piece2.js',
-    'src/republier/retouchePhoto.piece20.js', 'src/republier/retouchePhoto.piece21.js', 'src/republier/retouchePhoto.piece3.js',
-    'src/republier/retouchePhoto.piece4.js', 'src/republier/retouchePhoto.piece5.js', 'src/republier/retouchePhoto.piece6.js',
-    'src/republier/retouchePhoto.piece7.js', 'src/republier/retouchePhoto.piece8.js', 'src/republierMain.js', 'src/retourPasAPas.js',
-    'src/retoursAchat.piece0.js', 'src/retoursAchat.piece14.js', 'src/retoursStock.js', 'src/retraitQr.js', 'src/retraitTrajet.js',
-    'src/retraitsNouveaux.js', 'src/santeDonnees.piece2.js', 'src/santeDonnees.piece4.js', 'src/santeDonnees.piece5.js', 'src/santeDonnees.piece6.js',
-    'src/santeDonnees.piece7.js', 'src/scanAchatSuite.js', 'src/sortieSansVente.piece0.js', 'src/sortieSansVente.piece1.js',
-    'src/sortieSansVente.piece2.js', 'src/sortieSansVente.piece3.js', 'src/sortieSansVente.piece7.js', 'src/sourceAchats.piece0.js',
-    'src/sourceAchats.piece1.js', 'src/sourceAchats.piece11.js', 'src/sourceAchats.piece2.js', 'src/sourceAchats.piece3.js',
-    'src/sourceAchats.piece4.js', 'src/sourceAchats.piece5.js', 'src/statsPointsRelais.piece2.js', 'src/statsTransporteurs.piece31.js',
-    'src/statsTransporteurs.piece34.js', 'src/statsTransporteurs.piece38.js', 'src/statsTransporteurs.piece5.js', 'src/statsVentes.piece10.js',
-    'src/statsVentes.piece11.js', 'src/statsVentes.piece12.js', 'src/statsVentes.piece13.js', 'src/statsVentes.piece14.js',
-    'src/statsVentes.piece9.js', 'src/tvaMarge.js', 'src/urssafPrecompte.piece16.js', 'src/variantesMessage.js', 'src/veilleLigne.piece10.js',
-    'src/veilleLigne.piece11.js', 'src/veilleLigne.piece12.js', 'src/veilleLigne.piece13.js', 'src/veilleLigne.piece14.js',
-    'src/vendrePlus.piece1.js', 'src/venteMailAnnonce.piece9.js', 'src/ventePersonnelle.js', 'src/ventes/modeleVentes.js',
-    'src/ventes/nombresListeVentes.js', 'src/ventesEcran.piece0.js', 'src/ventesEcran.piece1.js', 'src/ventesEcran.piece2.js', 'src/ventesVerre.js',
-    'src/verificationArticle.js', 'src/versementPeriode.piece0.js', 'src/versementPeriode.piece3.js', 'src/versementPeriode.piece7.js',
-    'src/versementPeriode.piece8.js', 'src/versementRaisons.js', 'src/vestiaire/acheteurVc.js', 'src/vintedPro.piece15.js',
-    'src/vitesseEnvoi.piece0.js', 'src/vitesseEnvoi.piece12.js', 'src/vitesseEnvoi.piece13.js',
+    'api/_lib/marque-lue.js', 'api/_lib/statut-commande.js#jourParisSc', 'api/_lib/statut-commande.js#limiteDepasseeSc',
+    'api/_lib/ventes-regle.js#lbcAnnulee', 'src/ChatPortal.jsx', 'src/achats/statsAchatsLigne.js#CLE_STATS_ACHATS',
+    'src/achats/statsAchatsLigne.js#ETATS_ACHAT_LIGNE', 'src/achats/statsAchatsLigne.js#EVT_STATS_ACHATS',
+    'src/achats/statsAchatsLigne.js#MOIS_PUBLIES', 'src/achats/statsAchatsLigne.js#SITES_ACHATS', 'src/achats/statsAchatsLigne.js#depuisPublication',
+    'src/achats/statsAchatsLigne.js#ligneStatsAchat', 'src/achats/statsAchatsLigne.js#str', 'src/achatsDoubles.js',
+    'src/agir/Agir.jsx#BoutonReconfirmer', 'src/agir/Agir.jsx#eur', 'src/argent/constatsDecisions.js#CLE_ATTENTE_VENTE',
+    'src/argent/constatsDecisions.js#CLE_DE_COTE', 'src/argent/constatsDecisions.js#CLE_STOCK_CONSTATS', 'src/argent/constatsDecisions.js#J',
+    'src/argent/constatsDecisions.js#MOTIFS_DE_COTE', 'src/argent/constatsDecisions.js#cents', 'src/argent/constatsDecisions.js#cleMois',
+    'src/argent/constatsDecisions.js#deCoteDuNumero', 'src/argent/constatsDecisions.js#fini', 'src/argent/constatsDecisions.js#motifDeCote',
+    'src/argent/constatsDecisions.js#pad', 'src/argent/constatsDecisions.js#un', 'src/attenteBornee.js', 'src/aujourdhui/destinations.js',
+    'src/avisNegatif.js', 'src/ceQuiRapporte.js#AUTRES', 'src/ceQuiRapporte.js#eclaterReleveLots', 'src/comptaJuste/ComptaJuste.jsx#eurC',
+    'src/correspondances.js#COULEUR_VERS_LBC', 'src/coutReel.js#netDeVenteRangee', 'src/ebay/apresVente.js', 'src/ebay/tableau.js#ATTEND_TOI',
+    'src/ebay/tableau.js#OUVERT', 'src/ebay/tableau.js#datesVersementEbay', 'src/ebay/tableau.js#litigesOuverts',
+    'src/enAttente.js#ORIGINE_EN_ATTENTE', 'src/enAttente.js#cleDefaut', 'src/enAttente.js#estEnAttente', 'src/enAttente.js#ms',
+    'src/enAttente.js#numeroDeMarque', 'src/enAttente.js#str', 'src/enAttente/marquesLues.js', 'src/enAttente/marquesRegle.js',
+    'src/enAttente/reprise.js#cleDefaut', 'src/enAttente/reprise.js#originesReprise', 'src/enAttente/reprise.js#str', 'src/factureAchat.js',
+    'src/fraisPlateformes.js#ORDRE', 'src/fraisPlateformes.js#c', 'src/fraisPlateformes.js#eurLu', 'src/fraisPlateformes.js#fraisParPlateforme',
+    'src/fraisPlateformes.js#jourOk', 'src/gardePrix.js#GARDE_SEUIL_BORNES', 'src/gardePrix.js#GARDE_SEUIL_DEFAUT', 'src/gardePrix.js#gardePrixRegle',
+    'src/gardePrix.js#gardeSeuil', 'src/impression/lotSimple.js', 'src/journeeHorsLigne.js#cleGeste', 'src/journeeHorsLigne.js#jourLocal',
+    'src/journeeHorsLigne.js#txValide', 'src/journeeHorsLigne.js#txt', 'src/litiges/montresVentes.js', 'src/meilleuresSources.js',
+    'src/messages/avatarPersonne.js', 'src/modePaiement.js', 'src/montantsEbay.js', 'src/natif/Carte.jsx', 'src/natif/Faits.jsx',
+    'src/natif/RangeeArticle.jsx', 'src/natif/ecrans/RelancesVentes.jsx', 'src/natif/relier-anim.js', 'src/numerosAccord.js',
+    'src/offresVestiaire.js', 'src/offresVinted.js#etatOffreVinted', 'src/offresVinted.js#texte', 'src/operations/atelier.js',
+    'src/publier/avantPublier.js#str', 'src/publier/avantPublier.js#txDe', 'src/publier/defauts.js#MOTS_DEFAUT', 'src/publier/defauts.js#TOUS',
+    'src/publier/defauts.js#TYPES_CRITIQUES', 'src/publier/defauts.js#TYPES_NETS', 'src/publier/defauts.js#norm', 'src/publier/listes.js',
+    'src/recapVente.js#ETAPES_VENTE', 'src/recapVente.js#friseVente', 'src/recapVente.js#ms', 'src/reconnu/pourquoiTrace.js', 'src/reconnu/regle.js',
+    'src/reglesAuto.js#MASQUER_CLE', 'src/reglesAuto.js#MASQ_V', 'src/relaisColis.js', 'src/relierExt/deltas.js', 'src/republier/photosRepub.js',
+    'src/republier/retouchePhoto.js#BORNES_RETOUCHE', 'src/republier/retouchePhoto.js#CADRES_RETOUCHE',
+    'src/republier/retouchePhoto.js#PHOTOS_REPUB_MAX', 'src/republier/retouchePhoto.js#RETOUCHE_NEUTRE', 'src/republier/retouchePhoto.js#arrondi',
+    'src/republier/retouchePhoto.js#borne', 'src/republier/retouchePhoto.js#bornerRetouche', 'src/republier/retouchePhoto.js#cleDePhoto',
+    'src/republier/retouchePhoto.js#cleOk', 'src/republier/retouchePhoto.js#estPhotoVinted', 'src/republier/retouchePhoto.js#listePhotosRepub',
+    'src/republier/retouchePhoto.js#planPhotos', 'src/republier/retouchePhoto.js#retoucheCourte', 'src/republier/retouchePhoto.js#retoucheNeutre',
+    'src/republierMain.js', 'src/retoursStock.js', 'src/retraitQr.js', 'src/sortieSansVente.js#CLE_SORTIES_SANS_VENTE',
+    'src/sortieSansVente.js#MOTIFS_SORTIE', 'src/sortieSansVente.js#estObjet', 'src/sourceAchats.js#CLE_SOURCES', 'src/sourceAchats.js#LIB',
+    'src/sourceAchats.js#SOURCES_CONNUES', 'src/sourceAchats.js#horsParNumero', 'src/sourceAchats.js#sansAccents', 'src/sourceAchats.js#sourceSaisie',
+    'src/sourceAchats.js#str', 'src/statsPointsRelais.js#str', 'src/statsTransporteurs.js#CLE_PUB_NON_RETIRES',
+    'src/statsTransporteurs.js#CLE_PUB_TRANSP', 'src/statsTransporteurs.js#SITES', 'src/statsTransporteurs.js#clePubTransp',
+    'src/statsVentes.js#SEUILS_DORT', 'src/statsVentes.js#TRANCHES_PRIX', 'src/statsVentes.js#stockQuiDort', 'src/statsVentes.js#tranchePrix',
+    'src/variantesMessage.js', 'src/venteLot.js', 'src/ventePersonnelle.js', 'src/ventes/nombresListeVentes.js', 'src/ventesEcran.js#ETATS',
+    'src/verificationArticle.js', 'src/vestiaire/acheteurVc.js', 'src/vitesseEnvoi.js#CLE_VITESSE', 'src/vitesseEnvoi.js#EVT_VITESSE',
+    'src/vitesseEnvoi.js#str',
   ],
 };
-const DE = new Map(Object.entries(GROUPES).flatMap(([g, l]) => l.map((m) => [m, g])));
-// Le morceau d'un module (`id` de Rollup, chemin absolu), ou rien : Rollup décide.
-function morceauDe(racine, id) {
-  if (id === '\0commonjsHelpers.js' || /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/.test(id)) return 'react';   // l'aide CommonJS AVEC React : ailleurs, index et react s'importent l'un l'autre
-  return id.startsWith(racine + '/') ? DE.get(id.slice(racine.length + 1)) : undefined;
+const PIECE = /^(.*)\.(?:piece|section)\d+(\.jsx?)$/;
+const estReact = (id) => id === '\0commonjsHelpers.js' || /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/.test(id);   // l'aide CommonJS AVEC React : ailleurs, index et react s'importent l'un l'autre
+
+// Ce qu'un module lit vraiment. Importer un fichier découpé, c'est lire la pièce qui porte le nom (et celles qu'il importe « nues », à effet),
+// pas toutes ses pièces. Dans le doute (nom introuvable, `import *`), tout.
+function dependances(id, info) {
+  const x = info(id); if (!x) return [];
+  const noeuds = ((x.ast && x.ast.body) || []).filter((n) => n.source);
+  const sources = [...new Set(noeuds.map((n) => n.source.value))];
+  if (sources.length !== x.importedIds.length) return x.importedIds;
+  const vers = new Map(sources.map((s, i) => [s, x.importedIds[i]])), lus = new Set();
+  for (const n of noeuds) {
+    const t = vers.get(n.source.value), y = info(t), m = PIECE.exec(id);
+    const pieces = y && !PIECE.test(t) ? y.importedIds.filter((p) => { const q = PIECE.exec(p); return q && q[1] + q[2] === t; }) : [];
+    if (!pieces.length || (m && m[1] + m[2] === t)) { lus.add(t); continue; }
+    const noms = n.type === 'ImportDeclaration' ? n.specifiers.map((s) => (s.type === 'ImportSpecifier' ? s.imported.name || s.imported.value : s.type === 'ImportDefaultSpecifier' ? 'default' : '*'))
+      : n.type === 'ExportNamedDeclaration' ? n.specifiers.map((s) => s.local.name || s.local.value) : ['*'];
+    const de = noms.map((nom) => pieces.find((p) => (info(p).exports || []).includes(nom)));
+    if (de.some((p) => !p)) { y.importedIds.forEach((p) => lus.add(p)); continue; }
+    de.forEach((p) => lus.add(p));
+    const nus = ((y.ast && y.ast.body) || []).filter((b) => b.type === 'ImportDeclaration' && !b.specifiers.length).map((b) => b.source.value);
+    const sy = [...new Set(((y.ast && y.ast.body) || []).filter((b) => b.source).map((b) => b.source.value))];
+    if (sy.length !== y.importedIds.length) y.importedIds.forEach((p) => lus.add(p)); else nus.forEach((s) => lus.add(y.importedIds[sy.indexOf(s)]));
+  }
+  return [...lus];
 }
-module.exports = { GROUPES, morceauDe };
+
+// Le rangement d'un build : Map module → morceau. `ids` : tous les modules ; `info` : `getModuleInfo` de Rollup.
+function ranger(racine, ids, info) {
+  const memo = new Map(), deps = (id) => { let d = memo.get(id); if (!d) memo.set(id, d = dependances(id, info)); return d; };
+  const page = new Set(), pile = ids.filter((id) => (info(id) || {}).isEntry);   // le morceau de la page, et ce qu'il importe
+  while (pile.length) { const id = pile.pop(); if (page.has(id)) continue; page.add(id); pile.push(...deps(id)); }
+  const parNom = new Map();
+  for (const id of ids) {
+    if (!id.startsWith(racine + '/')) continue;
+    const r = id.slice(racine.length + 1), p = PIECE.exec(r);
+    if (!p) parNom.set(r, id); else for (const nom of (info(id) || {}).exports || []) parNom.set(p[1] + p[2] + '#' + nom, id);
+  }
+  const ou = new Map();
+  for (const [g, l] of Object.entries(GROUPES)) {
+    const m = new Set(l.map((n) => parNom.get(n)).filter((id) => id && !page.has(id) && !ou.has(id)));
+    for (let n = -1; n !== m.size;) { n = m.size; for (const id of m) if (!deps(id).every((d) => m.has(d) || ou.has(d) || page.has(d) || estReact(d))) m.delete(id); }
+    m.forEach((id) => ou.set(id, g));
+  }
+  return ou;
+}
+
+// La fonction `manualChunks` de Rollup. Le rangement se calcule une fois par build (≈ une seconde), au premier module demandé.
+function morceaux(racine) {
+  let ou = null, de = null;
+  return (id, { getModuleIds, getModuleInfo }) => {
+    if (estReact(id)) return 'react';
+    if (!ou || de !== getModuleInfo) { de = getModuleInfo; ou = ranger(racine, [...getModuleIds()], getModuleInfo); }
+    return ou.get(id);
+  };
+}
+module.exports = { GROUPES, PIECE, dependances, ranger, morceaux };
