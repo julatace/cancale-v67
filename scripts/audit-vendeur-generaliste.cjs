@@ -314,7 +314,7 @@ async function verifier(racine, { muet = false } = {}) {
     // (23 déc.) « N° à écrire » a été retiré le 11 déc. : la même phrase vit dans « N° à vérifier » (src/aTrancher.js).
     ['src/aTrancher.js', '« sur leurs cartons » remis', "à vérifier là où ${pl(n, 'l’article est rangé', 'les articles sont rangés')}`", "à vérifier sur ${pl(n, 'son carton', 'leurs cartons')}`"],
     ['src/PreparerColis.jsx', '« vérifie sur son carton » remis', '`Le N°${n} est à vérifier là où l’article est rangé.`', '`Le N°${n} est à vérifier sur son carton.`'],
-    ['src/ecrans/Stock.jsx', 'Stock : « Paires » pour tous', '<StatBox label={motsStock.noms.charAt(0).toUpperCase() + motsStock.noms.slice(1)} value={counts.all}/>', '<StatBox label="Paires" value={counts.all}/>'],
+    ['src/ecrans/Stock.jsx', 'Stock : « Paires » pour tous', "<StatBox label={tr('stock.articlesTitre')} value={counts.all}/>", '<StatBox label="Paires" value={counts.all}/>'],
     ['src/ebayRecherche.jsx', 'eBay : « ex. salomon xt-6 » pour tous', "placeholder={sn ? 'ex. salomon xt-6' : (exemple || 'ex. lampe vintage').replace(/^ex : /, 'ex. ')}", 'placeholder="ex. salomon xt-6"'],
     ['src/ecrans/Compta.jsx', 'facture : « Adidas Spezial » pour tous', "placeholder={vendActuel()==='sneakers' ? tr('compta.exAdidasSpezial') : exemplesActuels().achat}", "placeholder={tr('compta.exAdidasSpezial')}"],
     ['src/composants/Illustration.jsx', 'la basket des états vides pour tous', "return n === 'basket' && vend !== 'sneakers' ? 'etiquette' : n;", 'return n;'],
