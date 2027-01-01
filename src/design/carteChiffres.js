@@ -25,7 +25,7 @@
 // `hors` = le chiffre n'a pas de sens pour cette sélection (« — », et la
 // feuille ne le propose pas). Exécuté par scripts/audit-carte-chiffres.cjs.
 
-import { zeroPasSu, zeroPasSuPeriode } from '../periodeLue.js';
+import { zeroPasSu } from '../periodeLue.js';
 import { aposterPartiel, nomsManqueVinted } from '../colisCouverture.js';
 import { aVenirPour } from '../argentAVenir.js';
 import { enLigneTousSites } from '../enLigneSites.js';   // (17 déc.) les annonces en ligne de TOUS les sites
@@ -275,7 +275,7 @@ export const recuPublie = (publie, ym, maintenant = Date.now()) => {
   if (!publie.recu || typeof publie.recu !== 'object' || Array.isArray(publie.recu)) return { valeur: null, raison: 'ancienne-app' };
   const recu = publie.recu[ym] == null ? 0 : Number(publie.recu[ym]);
   if (!isFinite(recu) || recu < 0) return { valeur: null, raison: 'illisible' };
-  if (zeroPasSuPeriode(recu, publie.luDepuis, ym)) return { valeur: null, raison: 'pasRelu' };   // (1er janv. 2027) src/periodeLue.js
+  if (recu === 0 && /^\d{4}-\d{2}$/.test(String(publie.luDepuis || '')) && String(publie.luDepuis) < ym) return { valeur: null, raison: 'pasRelu' };   // (1er janv. 2027) src/periodeLue.js
   const src = publie.sources && typeof publie.sources === 'object' ? publie.sources : null;
   if (!src) return { valeur: null, raison: 'illisible' };
   const manque = Object.entries(src).filter(([, v]) => v === 'pasSu').map(([k]) => k);
@@ -431,7 +431,7 @@ export const valeurChiffre = (id, place, sources, sel, regles, maintenant = Date
     const dit = { pasLus: manque, sansMontant: nc.length, attente };
     if (partiel && !(val > 0)) return vide('partiel', { p, manque: [...manque, ...nc.map((x) => x.plateforme)], ...dit });
     // (1er janv. 2027) Un 0 de la période EN COURS se prouve (src/periodeLue.js) : ventes Vinted pas relues depuis son début ⇒ « — ».
-    if ((!plateforme || plateforme === 'Vinted') && !sansCompte && zeroPasSu({ valeur: r.n, luAt: login && V.lus ? V.lus[login] : V.luAt, de: B.de, a: B.a, maintenant })) return vide('pasRelu', { p });
+    if ((!plateforme || plateforme === 'Vinted') && !sansCompte && zeroPasSu({ valeur: r.n, luAt: login && V.lus ? V.lus[login] : V.luAt, de: B.de, maintenant })) return vide('pasRelu', { p });
     return { valeur: val, partiel, manque: [...new Set([...manque, ...nc.map((x) => x.plateforme)])], hors: '', p, raison: '', ...dit };
   }
   if (id === 'benefice' || id === 'declarer' || id === 'urssaf') {

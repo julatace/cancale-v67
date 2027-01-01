@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { zeroPasSu } from '../periodeLue.js';   // (1er janv. 2027) un 0 se prouve
 import { chargeDesEcheances, tarifsLus, avecNouveauTarif } from '../tarifsAbonnements.js';   // (24 déc., compta-juste-2, 154)
 import { chargesFaceAbattement } from '../abattementCharges.js';   // (24 déc., compta-juste-2, 157)
 import { AbattementCarte, NoteVentesPerso, PertesSortiesCarte } from '../comptaJuste/ComptaJuste.jsx';   // (24 déc., compta-juste-2, 157, 165)
@@ -4880,16 +4881,19 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
         // (§5 « la phrase qui explique un chiffre vient de la même source que lui ») ; il ne s'écrit que sous un montant lu.
         // (29 déc., revue argent n° 30) Les petites courbes AVANT les carrés qui les demandent (`mini`) : avant, `V.jours` était posé après.
         if (coteAttend) V.jours = null;
-        else if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle);
+        else if (V.mode === 'mois') V.jours = parJour(vendu, recu, V.cle, Date.now(), S.vendu && S.vendu.luAt);
         else V.jours = parMois(vendu, recu, yNow);   // (28 déc.) le reçu au mois du VERSEMENT, les mois à venir en trou (src/argent/quatre.js)
         // (29 déc., revue argent n° 19) Un MOIS PASSÉ n'a pas `V.vendu` : la couverture de SA période (`venduEntre`, la règle de la carte),
         // jamais « complet » faute de l'avoir lue (un compte pas lu ⇒ « au moins », comme le mois en cours et l'année).
         const partielV = V.vendu ? !!V.vendu.partiel : (() => { const x = venduEntre(de, a); return !!(x && x.partiel); })();
         const pubR = !unCote && V.mode === 'mois' && S.ligneUrssaf && Array.isArray(S.ligneUrssaf.mois) ? S.ligneUrssaf.mois.find((m) => m && m.ym === V.cle) : null;
         const nR = nombreSousMontant(recu, vR, pubR && Math.round(Number(pubR.ca) * 100) === Math.round(Number(vR) * 100) ? pubR.n : null), nV = nombreSousMontant(vendu, vV);
+        // (1er janv. 2027) « — » d'une période pas relue depuis son début : sa raison, la même que sur Aujourd'hui (src/periodeLue.js).
+        const pasRelu = S.vendu && zeroPasSu({ valeur: 0, luAt: S.vendu.luAt, de }) ? tr('cc.raison.pasRelu') : '';
+        if (pasRelu && V.heros && V.heros.valeur == null && (!V.heros.raison || V.heros.raison === 'rien')) V.heros = { ...V.heros, raison: 'pasRelu' };   // « Aucune vente » ne se sait pas non plus
         V.quatre = [
-          { cle: 'vendu', valeur: vV, auMoins: partielV, sous: nV != null ? tr('q4.nVentes', { n: nV }) : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
-          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: nR != null ? tr('q4.nVentes', { n: nR }) : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
+          { cle: 'vendu', valeur: vV, auMoins: partielV, sous: nV != null ? tr('q4.nVentes', { n: nV }) : vV === null ? pasRelu : '', liste: vendu && !coteAttend ? () => vendu : null, ecart: ecartV, mini: V.jours ? 'v' : '' },
+          { cle: 'recu', valeur: vR, auMoins: !!V.recu.partiel, sous: nR != null ? tr('q4.nVentes', { n: nR }) : vR === null ? pasRelu : '', liste: recu && !coteAttend ? () => recu : null, ecart: ecartR, mini: V.jours ? 'r' : '' },
           ...(cote === 'ebay' ? [pasEbay('attente'), pasEbay('dispo')] : [porte('attente', 'walletAttente'), porte('dispo', 'walletDispo')])];
         V.cote = ch ? { valeur: cote, autres: ch.autres, onChoisir: choisirCote, attente: coteAttend, benefice: coteAttend ? undefined : unCote ? beneficeDuCote(V.R, cote) : null } : null;
         V.joursAttente = !V.jours && (S.vendu === undefined || coteAttend);   // (28 déc., v18-visuel2) en lecture : la place des points est tenue (ArgentV4 `BarresAttente`)

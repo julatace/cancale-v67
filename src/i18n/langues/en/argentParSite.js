@@ -42,6 +42,7 @@ export default {
   "v4g.brutEn": "Gross profit in {p}",
   "v4g.manqueSous": "Enter them to see your profit.",
   "v4g.raison.rien": "no sales",
+  "v4g.raison.pasRelu": "Vinted not read since",
   "v4g.raison.achats": "purchase prices missing",
   "v4g.raison.frais": "selling fees not read yet",
   "v4g.raison.cotisations": "URSSAF not calculated",

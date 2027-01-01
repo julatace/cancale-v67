@@ -12648,8 +12648,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const avant = chargerPublie('vinted_urssaf_mois', null);   // (13 nov.) une publication en attente compte
       // (1er janv. 2027) le mois de la dernière lecture des ventes : le widget et l'extension n'écrivent « 0 € » d'un mois neuf qu'après elle.
       const luDepuis = moisLu(Math.max(0, ...Object.entries(lecturesVentesVinted(accounts)).filter(([u]) => !acctOff(u)).map(([, t]) => t)));
-      const charge = { mois: liste, aDater: ad, ecartees: ecartees.length, sources, declare: declarables.declare, recu, recuJours, nonComptees, ...(luDepuis ? { luDepuis } : {}) };
-      const memeChose = avant && JSON.stringify({ mois: avant.mois, aDater: avant.aDater, ecartees: avant.ecartees, sources: avant.sources, declare: avant.declare, recu: avant.recu, recuJours: avant.recuJours, nonComptees: avant.nonComptees }) === JSON.stringify(charge);
+      const charge = { mois: liste, aDater: ad, ecartees: ecartees.length, sources, declare: declarables.declare, recu, recuJours, nonComptees };
+      if (luDepuis) charge.luDepuis = luDepuis;
+      const memeChose = avant && (avant.luDepuis || '') === luDepuis && JSON.stringify({ mois: avant.mois, aDater: avant.aDater, ecartees: avant.ecartees, sources: avant.sources, declare: avant.declare, recu: avant.recu, recuJours: avant.recuJours, nonComptees: avant.nonComptees }) === JSON.stringify(charge);
       // ⚠️ (1er nov., audit A8) `at` = l'heure d'une LECTURE complète, pas d'un
       // changement. Le widget refuse une ligne de plus de 3 jours ou d'un autre
       // mois (`recuDuMoisPublie`) : sans nouvel argent, l'app ne republiait rien
@@ -12665,7 +12666,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (moins de 6 h, publiée ici ou par un autre appareil) : il ne la refait que si elle manque ou a vieilli.
       // (27 déc., audit « chiffres ») … sauf quand un écran a PROUVÉ qu'elle ne dit plus la même chose (`argentPerime`).
       if (only === 'calculs' && !argentPerime() && Number.isFinite(atAvant) && maintenant - atAvant < 6 * 3600000) return;
-      if (!memeChose || !fraiche || (avant.luDepuis || '') !== luDepuis || argentPerime()) save('vinted_urssaf_mois', { ...charge, at: maintenant });
+      if (!memeChose || !fraiche || argentPerime()) save('vinted_urssaf_mois', { ...charge, at: maintenant });
     } catch (_) {}
   }, [sales.items, sales.failedUids, declarables, lbcLu, ebayCmd, declUrssaf, ventesVc, recuNonComptees]);
   // (26 déc., ro-gestion) LE DÉTAIL pour les pages « Gestion » de l'extension : les MÊMES lignes que la ligne ci-dessus, dans SA ligne
@@ -19915,8 +19916,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         }
         L.sort((a, b) => b[0] - a[0]);
         const s0 = load(CLE_STATS_ACHATS, null);
-        if (!(s0 && s0.owner === owner && JSON.stringify(s0.L) === JSON.stringify(L))) {
-          save(CLE_STATS_ACHATS, { v: 1, owner, depuis, L, at: Date.now() });
+        // (1er janv. 2027) `lu` : la dernière lecture d'une liste d'achats Vinted (comptes gardés) — « 0 € ce mois » se prouve (src/periodeLue.js).
+        const lu = Math.max(0, ...(accounts || []).map((a) => String((a && a.vinted_user_id) || '')).filter((u) => u && !acctOff(u)).map((u) => Number(_harvestSeen[`${u}_orders_purchased`]) || 0)) || undefined;
+        if (!(s0 && s0.owner === owner && (s0.lu || 0) === (lu || 0) && JSON.stringify(s0.L) === JSON.stringify(L))) {
+          save(CLE_STATS_ACHATS, { v: 1, owner, depuis, L, at: Date.now(), ...(lu ? { lu } : {}) });
           try { window.dispatchEvent(new Event(EVT_STATS_ACHATS)); } catch (_) {}
         }
       } catch (_) {}

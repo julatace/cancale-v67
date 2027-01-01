@@ -1079,7 +1079,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     const nbV = S && S.ventes && S.ventes.valeur != null ? S.ventes.valeur : null;
     // (17 déc., finitions — Julien : « fais pas le inférieur ou égal ») Un vendu partiel : la somme CONNUE en grand, le libellé
     // inchangé, et ce qui manque NOMMÉ dessous (« 3 ventes sans montant », « second_compte pas lu ») — plus « pas tout lu » (§5).
-    const manqueV = V && V.partiel ? texteManque(V.manque) : '';
+    const manqueV = V && V.partiel ? texteManque(V.manque) : V && V.valeur == null && V.note ? V.note : '';   // (1er janv. 2027) un « — » dit sa raison
     const enLectureV = !!(V && V.partiel && V.manque && (V.manque.attente || (Array.isArray(V.manque.pasLus) && V.manque.pasLus.includes('lecture en cours'))));
     const signe = (x) => (x > 0 ? '+' : x < 0 ? '\u2212' : '\u00b1') + nombre(Math.abs(x)) + ' %';
     // (24 déc., aujourdhui-finitions — capture de Julien : « 6 ventes · −59 % », −59 % par rapport à quoi ?) L'écart DIT à quoi il

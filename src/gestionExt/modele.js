@@ -51,11 +51,11 @@ export function quatreCarres({ main, pub, ext, s = null, pm = null, periode, mai
   const m = preparer({ main, pub, ext }), ligne = ligneDe(m), p = String(periode), an = p.length === 4, T = ventesDeStats(s), dans = (l) => jourVente(l.ts).slice(0, p.length) === p;
   const V = T ? T.filter(dans) : null, hors = comptesHorsTotaux(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden : [], m.vrm_roles_comptes);
   const A = an ? caAnnee(ligne, Number(p)) : null, x = !an && ligne ? ligne.mois.find((q) => q && q.ym === p) : null, r0 = !ligne ? null : an ? (A ? A.ca : null) : ligne.recu && ligne.recu[p] != null ? nombre(ligne.recu[p]) : 0;
-  // (1er janv. 2027) Une période EN COURS publiée AVANT son début, ou sans lecture des ventes depuis : son 0 n'est pas su ⇒ « — », comme l'app
+  // (1er janv. 2027) Une période publiée AVANT son début, ou sans lecture des ventes depuis : son 0 n'est pas su ⇒ « — », comme l'app
   // (src/periodeLue.js). Le 1er janvier, le panneau disait « 0,00 € » quand l'app et le widget disaient « — ».
-  const enCours = moisLu(maintenant).slice(0, p.length) === p, avant = (t) => enCours && Number(t) > 0 && moisLu(t).slice(0, p.length) < p, luDepuis = ligne && ligne.luDepuis;
-  const r = r0 === 0 && enCours && ligne && (avant(ligne.at) || zeroPasSuPeriode(0, luDepuis, p)) ? null : r0;
-  const v0 = V && !V.length && enCours && (avant(pub && pub.at) || zeroPasSuPeriode(0, luDepuis, p));
+  const avant = (t) => Number(t) > 0 && moisLu(t).slice(0, p.length) < p, luDepuis = ligne && ligne.luDepuis;
+  const r = r0 === 0 && ligne && (avant(ligne.at) || zeroPasSuPeriode(0, luDepuis, p)) ? null : r0;
+  const v0 = V && !V.length && (avant(pub && pub.at) || zeroPasSuPeriode(0, luDepuis, p));
   const P = pm && Array.isArray(pm.lignes) ? porteMonnaieParCompte({ billing: pm.lignes, releves: [], comptes: (pm.comptes || []).map((c) => ({ uid: c.uid, nom: c.login })), ecarte: (u) => hors.has(String(u)), maintenant }) : null, t = P && P.etat === 'lu' ? P.total : null;
   const ats = P && P.lignes ? P.lignes.filter((l) => !l.exclu && !l.jamais && l.at).map((l) => l.at) : [];
   const J = an ? null : Array.from({ length: new Date(Number(p.slice(0, 4)), Number(p.slice(5)), 0).getDate() }, (_, i) => { const j = `${p}-${deuxChiffres(i + 1)}`; return { j, v: V ? V.filter((l) => jourVente(l.ts) === j).reduce((q, l) => q + Math.round(l.eur * 100), 0) : null, r: ligne && ligne.recuJours ? Math.round((Number(ligne.recuJours[j]) || 0) * 100) : null, futur: j > jourVente(maintenant) }; });

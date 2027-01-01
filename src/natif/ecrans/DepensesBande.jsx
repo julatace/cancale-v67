@@ -41,10 +41,10 @@ export function DepensesBande({ lecture = null, cases = PERIODES_JOURNEE }) {
   return (
     <section className="dpb" data-dpb={D ? 'lu' : 'passu'} aria-label={tr('dpb.titre')}>
       <div className="dpb-cases" style={{ '--dpb-n': cases.length }}>
-        {cases.map((p) => { const x = D && D[p], sous = !x ? '' : partielle ? tr('dpb.pasTout') : x.sansPrix ? tr('sa.sansPrixCourt', { n: x.sansPrix }) : x.ecart != null ? texteEcart(x.ecart) : '';
+        {cases.map((p) => { const x = D && D[p], sous = !x ? '' : partielle ? tr('dpb.pasTout') : x.raison === 'relu' ? tr('dpb.pasRelu') : x.sansPrix ? tr('sa.sansPrixCourt', { n: x.sansPrix }) : x.ecart != null ? texteEcart(x.ecart) : '';
           return (
             <button key={p} type="button" className="sb-touche dpb-case" disabled={!D} onClick={() => setOuverte(p)} data-dpb-case={p} data-dpb-total={x ? cents(x.total) : ''} data-dpb-ecart={x && x.ecart != null ? cents(x.ecart) : ''} data-dpb-sans-prix={x ? String(x.sansPrix) : ''}
-              aria-label={tr('dpb.p.' + p) + ' : ' + (x ? eur(x.total) : '—') + (sous ? ' · ' + (partielle || x.sansPrix ? sous : phraseEcart(p, x)) : '')}>
+              aria-label={tr('dpb.p.' + p) + ' : ' + (x ? eur(x.total) : '—') + (sous ? ' · ' + (partielle || x.sansPrix || x.raison === 'relu' ? sous : phraseEcart(p, x)) : '')}>
               <span className="dpb-lib">{tr('dpb.p.' + p)}</span><b className="dpb-v">{x ? eurCase(x.total) : '—'}</b><span className="dpb-e">{sous || '\u00a0'}</span>
             </button>); })}
       </div>
@@ -54,7 +54,7 @@ export function DepensesBande({ lecture = null, cases = PERIODES_JOURNEE }) {
 }
 // La comparaison en une phrase qui dit À QUOI : « 12 € de plus. Hier à 18 h 40 : 30 €. ».
 export function phraseEcart(p, x) {
-  if (x.raison === 'prix') return tr('dpb.pasComparable'); if (x.raison === 'avant' || !x.avant) return tr('dpb.avantPasLu');
+  if (x.raison === 'relu') return tr('cc.raison.pasRelu'); if (x.raison === 'prix') return tr('dpb.pasComparable'); if (x.raison === 'avant' || !x.avant) return tr('dpb.avantPasLu');
   const quand = p === 'jour' ? tr('dpb.q.jour', { h: heure(x.avant.coupe) }) : tr('dpb.q.' + p, { j: jourLong(x.avant.coupe) });
   const e = Math.round(x.ecart * 100);
   return tr(e === 0 ? 'dpb.egal' : e > 0 ? 'dpb.plus' : 'dpb.moins', { m: eur(Math.abs(x.ecart)), quand, a: eur(x.avant.total) });
@@ -62,7 +62,7 @@ export function phraseEcart(p, x) {
 function FeuilleDepenses({ D, depart, partielle, onFermer }) {
   const [p, setP] = React.useState(depart), x = D[p], maxJ = Math.max(0, ...x.jours.map((j) => j.total || 0)), maxC = Math.max(0, ...x.comptes.map((c) => c.total || 0));
   const barre = (v, max) => <span className="dpb-barre" aria-hidden="true"><i style={{ width: (max > 0 && v > 0 ? Math.max(3, Math.round((v / max) * 100)) : 0) + '%' }}/></span>;
-  const nA = (y) => (y.n ? tr('sa.nAchats', { n: y.n }) + (y.sansPrix ? ' · ' + tr('sa.sansPrixCourt', { n: y.sansPrix }) : '') : tr('dpb.rien'));
+  const nA = (y) => (y.n ? tr('sa.nAchats', { n: y.n }) + (y.sansPrix ? ' · ' + tr('sa.sansPrixCourt', { n: y.sansPrix }) : '') : y.total == null ? tr('dpb.pasRelu') : tr('dpb.rien'));
   const stats = () => { onFermer(); try { window.dispatchEvent(new CustomEvent(EVT_OUVRIR_STATS_ACHATS, { detail: { periode: p } })); } catch (_) { /* rien */ } };
   return (
     <Feuille ouverte onFermer={onFermer} titre={tr('dpb.titre')} detente="pleine" attrs={{ 'data-dpb-feuille': p }}>
@@ -71,7 +71,7 @@ function FeuilleDepenses({ D, depart, partielle, onFermer }) {
         <div className="dpb-f-tete"><b className="dpb-f-v" data-dpb-f-total={cents(x.total)}>{eur(x.total)}</b><span className="dpb-f-n">{nA(x)}</span>
           <p className="dpb-f-e" data-dpb-phrase="">{phraseEcart(p, x)}{partielle ? ' · ' + tr('dpb.enLecture') : ''}</p></div>
         {p !== 'jour' ? <><h3 className="dpb-f-t">{tr('dpb.parJour')}</h3>
-          <ul className="dpb-l" data-dpb-jours={String(x.jours.length)}>{x.jours.map((j) => <li key={j.de} className={j.n ? '' : 'est-vide'} data-dpb-jour={cents(j.total)}><span className="dpb-l-nom">{maj(jourLong(j.de))}</span>{barre(j.total, maxJ)}<b>{j.n ? eur(j.total) : eur(0)}</b><span className="dpb-l-n">{nA(j)}</span></li>)}</ul></> : null}
+          <ul className="dpb-l" data-dpb-jours={String(x.jours.length)}>{x.jours.map((j) => <li key={j.de} className={j.n ? '' : 'est-vide'} data-dpb-jour={cents(j.total)}><span className="dpb-l-nom">{maj(jourLong(j.de))}</span>{barre(j.total, maxJ)}<b>{j.n || j.total == null ? eur(j.total) : eur(0)}</b><span className="dpb-l-n">{nA(j)}</span></li>)}</ul></> : null}
         {x.comptes.length ? <><h3 className="dpb-f-t">{tr('sa.parCompte')}</h3>
           <ul className="dpb-l" data-dpb-comptes={String(x.comptes.length)}>{x.comptes.map((c) => <li key={c.site + c.compte} data-dpb-compte={cents(c.total)}><span className="dpb-l-nom">{c.site !== 'hors' ? <LogoSite site={c.site} taille={16}/> : null}<span>{c.compte || (c.site === 'hors' ? tr('sa.hors') : nomPlateforme(c.site) || tr('sa.sansCompte'))}</span></span>{barre(c.total, maxC)}<b>{eur(c.total)}</b><span className="dpb-l-n">{nA(c)}</span></li>)}</ul></> : null}
         <button type="button" className="sb-touche dpb-stats" onClick={stats} data-dpb-stats="">{tr('dpb.stats')}</button>

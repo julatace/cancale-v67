@@ -42,6 +42,7 @@ export default {
   "v4g.brutEn": "Bruttogewinn im {p}",
   "v4g.manqueSous": "Trag sie ein, um deinen Gewinn zu sehen.",
   "v4g.raison.rien": "kein Verkauf",
+  "v4g.raison.pasRelu": "Vinted seitdem nicht gelesen",
   "v4g.raison.achats": "Einkaufspreise fehlen",
   "v4g.raison.frais": "Verkaufsgebühren noch nicht gelesen",
   "v4g.raison.cotisations": "URSSAF nicht berechnet",

@@ -42,6 +42,7 @@ export default {
   "v4g.brutEn": "Bénéfice brut en {p}",
   "v4g.manqueSous": "Saisis-les pour connaître ton bénéfice.",
   "v4g.raison.rien": "aucune vente",
+  "v4g.raison.pasRelu": "Vinted pas relu depuis",
   "v4g.raison.achats": "prix d’achat manquants",
   "v4g.raison.frais": "frais de vente pas encore lus",
   "v4g.raison.cotisations": "URSSAF pas calculée",
