@@ -266,8 +266,8 @@ export function courbe30({ valeur, maintenant = Date.now(), jours = 30 }) {
 // 0 h à maintenant. `debut` est le lundi 0 h DU CHIFFRE (la règle de période de l'app, `regles.debutPeriode(maintenant, 'semaine')`,
 // la même que `statsPeriodes` lit) : aucune deuxième règle de semaine. Chaque jour passé (et aujourd'hui) est DEMANDÉ au même
 // propriétaire que le chiffre (`pointFenetre`, `valeur('vendu', { de, a })`) ; un jour À VENIR n'est demandé à personne :
-// `avenir: true`, v null — ni 0, ni « pas su » (la courbe ne le dessine pas). `va` : le vendu du MÊME jour de la semaine passée
-// (un repère discret), lui aussi demandé au propriétaire ; pas su ⇒ null.
+// `avenir: true`, v null — ni 0, ni « pas su » (la courbe ne le dessine pas). (1er janv. : le même jour de la semaine
+// passée n'est plus lu, le dessin ne le montre plus.)
 export function joursSemaine({ valeur, debut, maintenant = Date.now() }) {
   const d0 = new Date(debut);
   if (!Number.isFinite(d0.getTime())) return null;
@@ -278,11 +278,8 @@ export function joursSemaine({ valeur, debut, maintenant = Date.now() }) {
     const f = new Date(d); f.setDate(f.getDate() + 1);
     const avenir = d.getTime() > maintenant;
     const auj = !avenir && maintenant < f.getTime();
-    const da = new Date(d); da.setDate(da.getDate() - 7);
-    const fa = new Date(f); fa.setDate(fa.getDate() - 7);
-    const pa = pointFenetre(valeur, { de: da.getTime(), a: fa.getTime(), label: '' });
     const pt = avenir ? { v: null, partiel: false, n: null, b: null, bp: false } : pointFenetre(valeur, { de: d.getTime(), a: f.getTime(), label: '' });
-    out.push({ de: d.getTime(), a: f.getTime(), cle: cle(d), auj, avenir, ...pt, va: pa.v });
+    out.push({ de: d.getTime(), a: f.getTime(), cle: cle(d), auj, avenir, ...pt });
   }
   return out;
 }
