@@ -96550,7 +96550,7 @@ function pratiqueMessage(msg, sender, sendResponse) {
     if (a === 'moi') { noterContenuVu(sender); sendResponse(Object.assign({ ok: true }, copieDeMoi())); return true; }
     if (a === 'vue') return fin(noterCopieVue(msg, sender));
     if (a === 'autre') return fin(copieAutre().then((x) => ({ ok: true, autre: x })));
-    if (a === 'extensions') { if (!sender || sender.id !== copieDeMoi().id) return false; return fin(chrome.tabs.create({ url: 'chrome://extensions/' }).then(() => ({ ok: true }))); }
+    if (a === 'extensions') { if (!sender || sender.id !== copieDeMoi().id) { sendResponse({ ok: false }); return true; } return fin((async () => { await chrome.tabs.create({ url: 'chrome://extensions/' }); return { ok: true }; })()); }
     return false;
   }
   // La fenêtre de l'icône seulement (une page de l'extension : pas d'onglet de site).
