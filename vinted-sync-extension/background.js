@@ -25538,6 +25538,7 @@ async function republierVinted(msg) {
   const acc = crA.acc;
   { const fr = await lireFreinRepub(uid); if (fr) { noterDiag('frein_repub_tenu'); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
   const recuP = {};
+  if (msg.programme === true) { const hors = await autoHorsOffre(uid); if (hors) return { accepte: false, code: hors.code, raison: hors.error }; }   // parti seul : une automatisation
   // (intégration 11nov-g2) Un départ PROGRAMMÉ par lui (lot republier-programme) part en mode `programme`
   // de la sécurité des comptes (repos de nuit, journée calme, réveil progressif) ; lancé à l'écran ⇒ `serie`.
   const stop = await gardeStricte(uid, acc, { recu: recuP, secu: { sorte: 'republication', mode: msg.programme === true ? 'programme' : 'serie' } });
@@ -26112,7 +26113,7 @@ async function baisserPrixVinted(msg) {
   { const fr = await lireFreinRepub(uid); if (fr) { noterDiag('frein_repub_tenu_baisse'); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
   // Le compte de l'onglet ET le plafond : UNE place réservée (le changement de prix).
   const recu = {};
-  const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu, sorte: 'baisse_prix', rythme: msg.programme === true, secu: { sorte: 'baisse', mode: msg.auto === true ? 'auto' : 'serie' } });   // 5.409 : une baisse par RÈGLE part « sans lui »
+  const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu, sorte: 'baisse_prix', ...(msg.auto === true || msg.planifiee === true ? {} : { permis: 'clic' }), rythme: msg.programme === true, secu: { sorte: 'baisse', mode: msg.auto === true ? 'auto' : 'serie' } });   // 5.409 : une baisse par RÈGLE part « sans lui »
   if (stop) return { accepte: false, code: stop.code, actif: stop.actif, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}), ...(stop.limite ? { limite: stop.limite } : {}) };
   const rendre = async () => { if (recu.at) await rendreActions(uid, recu.at, 1); };
   // Filet : la sauvegarde coffre de l'annonce (la règle de `republierVinted`).
@@ -26748,7 +26749,7 @@ async function baissesTick() {
     const x = dues.find((d) => String(d.uid) === String(uid || ''));
     if (!x) return 0;                                   // le compte de la baisse n'est pas dans l'onglet : elle attend
     if (await pauseVinted()) return 0;
-    const r = await baisserPrixVinted({ cmd: 'baisserPrixVinted', uid: String(x.uid), id: String(x.id), prix: x.prix, prixAvant: x.prixAvant, confirme: true, programme: true });
+    const r = await baisserPrixVinted({ cmd: 'baisserPrixVinted', uid: String(x.uid), id: String(x.id), prix: x.prix, prixAvant: x.prixAvant, confirme: true, programme: true, planifiee: true });
     await journalCommande({ cmd: 'baisserPrixVinted', uid: String(x.uid), id: String(x.id) }, r);
     await surBaisses(async () => {
       const l = await lireBaisses(); if (!l) return;
@@ -28597,7 +28598,9 @@ async function publierBrouillon(msg) {
   const jour = dejaComptee ? null : await gardeJourRepub(uid);
   if (jour) return { accepte: false, code: jour.code, raison: jour.raison };
   const recuB = {};
-  const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu: recuB, sorte: 'republier' , cle: 'repub:' + String((b && b.ancienId) || id || '') });
+  // (1er janv. 2027) Sans ancienne annonce (SA fiche, un brouillon fait à la main), c'est une mise en ligne, pas une republication : SON clic, hors quota.
+  const republie = /^\d{4,15}$/.test(String((b && b.ancienId) || ''));
+  const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu: recuB, sorte: 'republier' , cle: 'repub:' + String((b && b.ancienId) || id || ''), ...(republie ? {} : { permis: 'clic' }) });
   if (stop) return { accepte: false, code: stop.code, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}), ...(stop.limite ? { limite: stop.limite } : {}) };
   return await avecVinted(async () => {
     { const fr = await lireFreinRepub(uid); if (fr) { if (recuB.at) await rendreActions(uid, recuB.at, 1); noterDiag('frein_repub_tenu_file'); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
@@ -36173,7 +36176,11 @@ async function porteDiscretion(uid, sorte, opts = {}) {
   // (5.742, offres 10/15/20) Le SERVEUR décide : plan, plateforme de l'offre, quota du Gratuit (décompté seulement quand
   // le geste part : `sansPrendre` ⇒ vérifié sans décompte). Refusé ⇒ rendu comme un arrêt (`tout-arrete`, `quoi: 'offre'`)
   // pour que les moteurs (offres, baisses, favoris) s'arrêtent aussi, sans réessayer seuls.
-  { const pm = await permisGeste(sorte, siteDiscretion(uid), { verifier: !!opts.sansPrendre, cle: opts.cle, compte: uid });
+  // (1er janv. 2027, <son-clic-regle>) `permis: 'clic'` : le geste porte une `sorte` (ses gardes : rythme, série, plafonds — inchangées) mais c'est
+  //    SON toucher sur UN geste (changer un prix, laisser une évaluation, relancer une offre, mettre SA fiche en ligne) : le serveur le juge
+  //    comme un clic, permis au Gratuit et jamais compté dans un quota (« au Gratuit, les gestes faits à la main sont permis », 23 déc.).
+  { const qp = { verifier: !!opts.sansPrendre, cle: opts.cle, compte: uid };
+    const pm = opts.permis === 'clic' ? await permisGeste('clic', siteDiscretion(uid), { verifier: qp.verifier, compte: uid }) : await permisGeste(sorte, siteDiscretion(uid), { verifier: qp.verifier, cle: qp.cle, compte: uid });
     // (27 déc.) VRM muet un instant n'est pas un arrêt : le geste ATTEND 1 à 2 min et redemande (rien n'est parti). Un vrai refus arrête.
     if (!pm.ok && pm.raison === 'pas-su' && !pm.sansSession && !pm.inconnu) { const ms = tirerEntre(60000, 120000); return { ...refusPermis(pm), code: 'discretion', rienParti: true, attendreMs: ms, jusqua: Date.now() + ms }; }
     if (!pm.ok) return { ...refusPermis(pm), code: 'tout-arrete', depuis: Date.now() }; }
@@ -36631,7 +36638,7 @@ async function gardeStricte(uid, acc, opts = {}) {
   // 5.370 (discrétion) : un geste AUTOMATIQUE d'une série (`sorte`) passe d'abord la porte
   //    (vérification, ouverture, autre compte, même série ailleurs, rythme).
   // 14 déc. (constat 3) : tout refus d'après `secuGeste` RETIRE son entrée (`secuRendre`) — jamais un geste fantôme.
-  if (opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, manuel: !!opts.manuel, cle: opts.cle }); if (p) { await secuRendre(secuR.secu); return p.quoi === 'offre' && p.code === 'tout-arrete' && opts.sorte === 'republier' ? { ...p, code: p.raison === 'quota' ? 'quota' : 'offre' } : sessionPasVerif(p, opts.sorte); } }   // (27 déc.) la vraie raison, jamais « Tu as tout arrêté »
+  if (opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, manuel: !!opts.manuel, cle: opts.cle, permis: opts.permis }); if (p) { await secuRendre(secuR.secu); return p.quoi === 'offre' && p.code === 'tout-arrete' && opts.sorte === 'republier' ? { ...p, code: p.raison === 'quota' ? 'quota' : 'offre' } : sessionPasVerif(p, opts.sorte); } }   // (27 déc.) la vraie raison, jamais « Tu as tout arrêté »
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - reserve, nA, false, { sorte: opts.sorte || (opts.secu && opts.secu.sorte) || null });
   if (!c.ok) await secuRendre(secuR.secu);
   else if (opts.recu && typeof opts.recu === 'object') opts.recu.secu = secuR.secu || null;
@@ -43353,6 +43360,7 @@ const RAISON_PROG = {
   'en-cours': 'Un autre atelier tournait déjà à l’heure dite : rien n’est parti.',
   pause: '« Tout mettre en pause » était posé à l’heure dite : rien n’est parti.',
   arrete: '« Tout arrêter » était posé à l’heure dite : rien n’est parti.',   // 30 déc. (<arret-total>)
+  offre: 'Programmer une série est dans Starter et au-dessus : rien n’est parti.',
   stockage: RAISON_STOCKAGE,
 };
 let _atelierProgChaine = Promise.resolve();
@@ -43431,6 +43439,7 @@ async function atelierProgrammer(msg, sender) {
   const at = Math.round(Number(msg.at));
   const now = Date.now();
   { const h = heureProgOk(at, now); if (h) return h; }
+  { const hors = await autoHorsOffre(uid); if (hors) return { ok: false, code: 'auto-offre', raison: hors.error }; }   // une série qui part seule à une heure dite : une automatisation
   return atelierProgEnchaine(async () => {
     const st = await atelierProgLu();
     if (!st) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
@@ -43498,6 +43507,7 @@ async function atelierProgVerifierEtPartir(p) {
   if (String(uidOnglet || '') !== uid) return { code: 'compte' };
   const cur = await atelierEtat();
   if (cur && cur.etat === 'cours') return { code: 'en-cours' };
+  if (await autoHorsOffre(uid)) return { code: 'offre' };
   const r = await atelierDemarrer(uid, p, { programme: p.id });
   if (!r.ok) return { code: 'stockage' };
   return { atelier: r.atelier };
@@ -52213,6 +52223,7 @@ async function kopsDansOffre() {
   const plan = pm && typeof pm.plan === 'string' ? pm.plan : null;
   if (planTout(plan)) return { etat: 'oui', plan };
   if (plan === 'gratuit' || plan === 'extension' || plan === 'solo') return { etat: 'non', plan };
+  if (pm && pm.ok === true && plan === null) return { etat: 'oui', plan: null, libre: true };   // (1er janv. 2027) aucune offre exigée : permis, comme `tiersDansOffre`
   return { etat: 'pas-su', plan: null, raison: (pm && pm.raison) || 'pas-su' };
 }
 // </kops-offre>
@@ -59682,10 +59693,11 @@ const SITES_PERMIS = { vinted: 'vinted', lbc: 'leboncoin', vc: 'vestiaire', lebo
 const PHRASES_PERMIS = {
   plateforme: 'Cette plateforme n’est pas dans ton offre VRM : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
   plan: 'Pas compris dans ton offre : rien n’est parti. C’est dans Pro (VRM → Paramètres → Abonnement).',
+  planGratuit: 'Une automatisation : rien n’est parti. C’est dans Starter et au-dessus (VRM → Paramètres → Abonnement).',
   quota: 'Tu as utilisé tes gestes gratuits du mois : rien n’est parti. Les offres payantes les ouvrent sans limite (VRM → Paramètres → Abonnement).',
   // (21 déc., offres finales) Les comptes Vinted de l'offre (Gratuit 1, Essentiel 5) et Kops (Tout VRM seul).
   comptes: 'Ce compte Vinted dépasse ceux de ton offre : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
-  negocier: 'La négociation par paliers est dans Tout VRM : aucune contre-offre n’est partie seule. Tu peux toujours en faire une à la main.',
+  negocier: 'La négociation des offres est dans Pro : aucune contre-offre n’est partie seule. Tu peux toujours en faire une à la main.',
   kops: 'La lecture de Kops est dans Pro : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
   filigrane: 'Avec Pro : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
   'compte-inconnu': 'Je ne sais pas quel compte Vinted agit : rien n’est parti. Ouvre Vinted sur ce compte, puis réessaie.',
@@ -59740,7 +59752,7 @@ async function permisGeste(sorte, site, opts = {}) {
     // (27 déc.) 400 : le serveur RÉPOND, il ne connaît pas ce geste. Jamais « VRM ne répond pas ».
     return { ok: false, raison: 'pas-su', ...(code === 400 ? { inconnu: true } : {}), error: (r && r.message) || PHRASES_PERMIS[code === 400 ? 'demande' : 'pas-su'] };
   }
-  const out = r.ok ? { ok: true, plan: r.plan || null, quota: r.quota || null } : { ok: false, plan: r.plan || null, raison: r.raison || 'plan', quota: r.quota || null, error: r.message || PHRASES_PERMIS[r.raison] || PHRASES_PERMIS.plan };
+  const out = r.ok ? { ok: true, plan: r.plan || null, quota: r.quota || null } : { ok: false, plan: r.plan || null, raison: r.raison || 'plan', quota: r.quota || null, error: r.message || (r.raison === 'plan' && r.plan === 'gratuit' ? PHRASES_PERMIS.planGratuit : PHRASES_PERMIS[r.raison]) || PHRASES_PERMIS.plan };
   if (String((await loadSession())?.user_id || '') !== owner) return { ok: false, raison: 'pas-su', error: PHRASES_PERMIS['compte-change'] };   // le compte VRM a changé pendant la demande
   memo[k] = { owner, pf, compte, sorte, vue: vcVue, at: Date.now(), r: out };
   if (!opts.verifier && out.quota) await oublierOffrePanneau();   // 5.746 (`offresplan`) : un geste compté ⇒ le panneau relit ce qui reste
@@ -59750,6 +59762,14 @@ async function permisGeste(sorte, site, opts = {}) {
 }
 // Le refus d'un permis, rendu comme les autres refus de la porte (`code`, `error`) : `plan` (offre) ou `quota`.
 const refusPermis = (pm) => ({ ok: false, code: pm.raison === 'quota' ? 'quota' : pm.raison === 'pas-su' ? 'permis-pas-su' : 'offre', quoi: 'offre', raison: pm.raison, quota: pm.quota || null, attendreMs: 0, error: pm.error });
+// <auto-offre-regle> (1er janv. 2027) UN MOTEUR QUI AGIT SEUL demande au serveur si son offre a les automatisations (sorte « auto », rien de
+//   compté) AVANT de travailler : les gestes qu'il fait ensuite portent parfois la sorte d'un clic ou un quota (« republier »), que le Gratuit
+//   a aussi. Rend le refus, ou null (permis, ou « pas su » : le geste repose SA question et attend). </auto-offre-regle>
+const AUTOS_PAYANTS = ['baisse', 'cycle', 'brouillonsAuto', 'sauvegarde', 'msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto', 'relances'];
+async function autoHorsOffre(uid) {
+  let pm = null; try { pm = await permisGeste('auto', 'vinted', { verifier: true, compte: uid }); } catch (_) { pm = null; }
+  return pm && pm.ok === false && pm.raison !== 'pas-su' ? refusPermis(pm) : null;
+}
 // ══ 5.754.0 (21 déc., `offresplan`, codé en 5.746) L'OFFRE DANS LE PANNEAU <offre-panneau-regle> ════════════════════════════════════
 // Julien (21 déc.) : « améliore l'extension pour toutes les offres ». Le panneau dit SON offre et ce qui lui reste, là où ça
 // compte (« 3 republications restantes ce mois », « 7 messages aux favoris restants », « 1 offre auto restante aujourd'hui »,
@@ -59815,6 +59835,14 @@ function apercuAppDe(j) {
   const lien = typeof a.lien === 'string' && /^https:\/\/vrm\.center\/[^\s"'<>]*$/.test(a.lien) ? a.lien : 'https://vrm.center/?tab=settings&reglage=abonnement';
   return { version: 1, tuiles, textes, lien, cible: a.cible === 'pro' ? 'pro' : 'pro' };
 }
+// (1er janv. 2027) LES PLATEFORMES DE SON OFFRE. `droits.plateformes` dit celles qui se CHOISISSENT à 9,99 et 19,99 € (Vinted, eBay) ;
+// laquelle il a choisie, le serveur le dit site par site (`plateformes` : { vinted, ebay… }). Sans ça, un abonné eBay voyait « Vinted
+// compris », chaque geste refusé, et jamais « Passer sur Vinted ». null = toutes (24,99 €) ou pas dit.
+function plateformesDeReponse(j) {
+  const l = j && j.droits && Array.isArray(j.droits.plateformes) ? j.droits.plateformes.map(String) : null;
+  const o = j && j.plateformes && typeof j.plateformes === 'object' && !Array.isArray(j.plateformes) ? j.plateformes : null;
+  return l && o ? l.filter((p) => o[p] !== false) : l;
+}
 // La réponse du serveur, mise à la forme du panneau. Une forme inattendue ⇒ null (pas su), jamais un défaut inventé.
 function offreDeReponse(j, at) {
   if (!j || typeof j !== 'object' || j.ok !== true) return null;
@@ -59822,9 +59850,10 @@ function offreDeReponse(j, at) {
   if (!plan) return j.obligatoire === false ? { etat: 'libre', plan: null, quotas: null, comptes: null, droits: null, at } : null;
   const dr = j.droits && typeof j.droits === 'object' ? j.droits : null;
   if (!dr) return null;
-  const droits = { plateformes: Array.isArray(dr.plateformes) ? dr.plateformes.map(String) : null, kops: dr.kops === true, filigrane: planTout(plan) ? dr.filigrane !== false : dr.filigrane === true, numerosVrm: planTout(plan) ? dr.numerosVrm !== false : dr.numerosVrm === true, achatsRelies: plan === 'pro' ? dr.achatsRelies !== false : dr.achatsRelies === true,
+  const droits = { plateformes: plateformesDeReponse(j), kops: dr.kops === true, filigrane: planTout(plan) ? dr.filigrane !== false : dr.filigrane === true, numerosVrm: planTout(plan) ? dr.numerosVrm !== false : dr.numerosVrm === true, achatsRelies: plan === 'pro' ? dr.achatsRelies !== false : dr.achatsRelies === true,
     // 5.796 (23 déc., essentiel-leger) : la compta et le stock, tels que le serveur les dit (booléen) ; absent ⇒ null (pas su ⇒ rien coupé).
-    compta: typeof dr.compta === 'boolean' ? dr.compta : null, stock: typeof dr.stock === 'boolean' ? dr.stock : null, ia: typeof dr.ia === 'boolean' ? dr.ia : null };
+    compta: typeof dr.compta === 'boolean' ? dr.compta : null, stock: typeof dr.stock === 'boolean' ? dr.stock : null, ia: typeof dr.ia === 'boolean' ? dr.ia : null,
+    negociation: typeof dr.negociation === 'boolean' ? dr.negociation : null };
   let quotas = null;
   if (plan === 'gratuit') {
     quotas = {};
@@ -59941,7 +59970,7 @@ async function garde(uid, acc, opts = {}) {
   //    c'est le geste (`repondreOffre`) qui compte la sienne. Avant : chaque passage
   //    du moteur prenait une action, même sans offre, et chaque acceptation deux.
   // 5.370 (discrétion) : la porte des gestes automatiques (`sorte`, et le rythme si demandé).
-  if (opts && opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, sansPrendre: opts.compter === false, cle: opts.cle, absence: opts.absence === true }); if (p) return { ...p, code: p.code === 'verification' ? 'verification' : 'discretion' }; }
+  if (opts && opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, sansPrendre: opts.compter === false, cle: opts.cle, absence: opts.absence === true, permis: opts.permis }); if (p) return { ...p, code: p.code === 'verification' ? 'verification' : 'discretion' }; }
   if (opts && opts.compter === false) return null;
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES);
   // 5.529 : `opts.recu` reçoit la place prise (son horodatage exact) et la sorte notée, pour que le geste la RENDE
@@ -67393,7 +67422,7 @@ async function relancesCarte(msg, sender) {
   if (!acc) return { ok: false, code: 'compte', raison: 'Compte introuvable : rien n’est parti.' };
   // 5.529 : la porte ne prend AUCUNE place — la requête prend la sienne (`executerPourAppCoeur`, garde stricte, rendue si
   //    rien ne part) et la sorte « offre » n'est notée que si la relance est PARTIE (`envoyerRelanceUne`).
-  const stop = await garde(o.uid, acc, { compter: false, sorte: 'offre' }); if (stop) return Object.assign({ ok: false }, stop);
+  const stop = await garde(o.uid, acc, { compter: false, sorte: 'offre', permis: 'clic' }); if (stop) return Object.assign({ ok: false }, stop);
   { const sc = await secuGeste('vinted', o.uid, 'offre', 'clic'); if (sc) return Object.assign({ ok: false }, sc); }
   return envoyerRelance(o.uid, acc, l, 'clic', msg.gardeConfirmeC);
 }
@@ -67411,6 +67440,7 @@ async function relanceOffresAuto(uid) {
     const accts = await getStoredAccounts({ ouNull: true });
     const acc = accts && accts.find((a) => String(a.vinted_user_id) === String(uid));
     if (!acc) return 0;
+    if (!(await negociationPermise(uid))) { noterDiag('relance_auto_hors_offre'); return 0; }   // (1er janv. 2027) une contre-offre faite SEULE : demandée avant tout travail (avant : refusée au geste, sans fin)
     if (await garde(uid, acc, { compter: false, sorte: 'offre', rythme: true })) return 0;
     if (await lireFreinRepub(uid)) { noterDiag('relance_auto_frein'); return 0; }
     const L = await relancesDe(uid);
@@ -67516,6 +67546,7 @@ async function agentTick(uid) {
     const accts = await getStoredAccounts({ ouNull: true });
     const acc = accts && accts.find((a) => String(a.vinted_user_id) === String(uid));
     if (!acc) return 0;
+    if (!(await negociationPermise(uid))) { noterDiag('agent_hors_offre'); return 0; }   // (1er janv. 2027) l'agent qui négocie est dans Pro (`offresAgent`, catalogueOffres.js) ; pas su ⇒ passage suivant
     const stop0 = await garde(uid, acc, { compter: false, sorte: 'offre', rythme: true });
     if (stop0) { const f0 = freinArret(stop0); if (f0) await agentArreter(uid, f0); return 0; }
     // v18 : un refus ordinaire (un champ d'une annonce) freine 30 min et se lève seul ⇒ l'agent attend et repart ; seule une restriction dite par Vinted l'arrête.
@@ -82209,6 +82240,12 @@ async function reglageAutoCarte(msg, sender) {
   if (!n.ok) return n;
   // (26 déc., Julien) La négociation par paliers et l'IA des offres sont dans Pro : le SERVEUR le dit avant de les allumer (éteindre et régler restent libres).
   if (cle === 'vinted_offres_paliers' && n.valeur.actif === true && !(avant[cle] && avant[cle].actif === true)) { const u = await compteVintedDeLOnglet(sender); if (!(await negociationPermise(u && u.uid))) return { ok: false, code: 'horsoffre', raison: PHRASES_PERMIS.negocier }; }
+  // (1er janv. 2027, <auto-offre-regle>) Allumer ce que l'offre ne fera pas tourner est refusé, avec l'offre qui l'ouvre : jamais « Allumé » pour rien.
+  { const s = cle === 'vinted_bleam' && msg.valeur && msg.valeur.valeur && msg.valeur.valeur.actif === true ? String(msg.valeur.section) : cle === 'vinted_baisse_regle' && msg.valeur && msg.valeur.actif === true ? 'baisse' : '';
+    const c0 = s && avant[cle] && avant[cle].comptes ? avant[cle].comptes[String(msg.valeur.uid || '')] : null, deja = !!c0 && (s === 'baisse' ? c0 : c0[s] || {}).actif === true;   // déjà allumé : le régler ou l'éteindre reste libre
+    if (deja || !s) { /* rien à demander */ }
+    else if (s === 'relanceOffres' || s === 'agent') { const u = await compteVintedDeLOnglet(sender); if (!(await negociationPermise(u && u.uid))) return { ok: false, code: 'horsoffre', raison: PHRASES_PERMIS.negocier }; }
+    else if (AUTOS_PAYANTS.includes(s)) { const u = await compteVintedDeLOnglet(sender), hors = u ? await autoHorsOffre(u.uid) : null; if (hors) return { ok: false, code: 'auto-offre', raison: hors.error }; } }
   if (cle === 'vinted_bleam' && msg.valeur && ['offresIA', 'repondreAcheteurs'].includes(msg.valeur.section) && msg.valeur.valeur && msg.valeur.valeur.actif === true && (await iaDansOffre().catch(() => 'pas-su')) !== 'oui') return { ok: false, code: 'horsoffre', raison: PHRASES_PERMIS.plan };
   const r = await modifierLigneCas(REGLAGES_AUTO_ID, (d) => ligneAvecReglage(d, cle, n.valeur, 'extension', Date.now()));
   if (r !== true) return { ok: false, code: 'ecriture', raison: 'Écriture impossible : rien n’a changé.' };
@@ -91263,6 +91300,7 @@ async function apresVenteTickUn() {
   if (!R) return { lu: false };
   const allume = ['msgVente', 'msgFinalise', 'msgRelais', 'msgEvaluation', 'eval5', 'stockAuto'].some((k) => R[k] && R[k].actif === true);
   if (!allume) return { saute: 'eteint' };                          // ÉTEINT par défaut : rien, pas même une lecture
+  if (await autoHorsOffre(uid)) return { saute: 'offre' };
   const t = Date.now();
   const p = await prochainPasse(BLEAM_PROCHAIN, uid + ':av', t);
   if (p === null) return { saute: 'stockage' };
@@ -91357,7 +91395,7 @@ async function messageAcheteurGeste(uid, a, R) {
   logActivity(`💬 Message à l'acheteur (${a.sorte}) — vente ${a.tx}`);
   return { ok: true, variante: tx.n };
 }
-async function evaluationGeste(uid, a, R, texteDonne = null) {
+async function evaluationGeste(uid, a, R, texteDonne = null, clic = false) {
   const wr = await sbGet(`app_data?id=like.harvest_${uid}_wreq_*feedback*&select=id,m:data->>method,p:data->>path,b:data->>body`);
   if (wr === null) return { pasParti: true, code: 'lecture' };
   const appris = evaluationApprise(wr);
@@ -91373,7 +91411,7 @@ async function evaluationGeste(uid, a, R, texteDonne = null) {
   if (!conv) { noterDiag('bleam_eval_sans_conversation'); return { pasParti: true, code: 'conversation' }; }
   const c = corpsEvaluation(appris, a.tx, tx.texte);
   const recu = {};
-  const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu, sorte: 'evaluation', rythme: true, secu: { sorte: 'autre', mode: 'auto' } });
+  const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu, sorte: 'evaluation', ...(clic ? { permis: 'clic' } : {}), rythme: true, secu: { sorte: 'autre', mode: 'auto' } });
   if (stop) return { pasParti: true, code: stop.code };
   const r = await avecActionPlein('apresvente', { uid, total: 1 }, () => avecVinted(async () => {
     { const s2 = await gardeStricte(uid, acc, { lecture: true }); if (s2) return { pasParti: true }; }
@@ -91621,6 +91659,7 @@ function sauvegardeAutoTick() {
     if (!/^\d{1,20}$/.test(String(uid || ''))) return { saute: 'onglet' };
     const R = await bleamCompte(uid);
     if (!R || !R.sauvegarde || R.sauvegarde.actif !== true) return { saute: 'eteint' };
+    if (await autoHorsOffre(uid)) return { saute: 'offre' };
     const t = Date.now();
     let s = {}; try { s = (await chrome.storage.local.get(SAUVE_ETAT))[SAUVE_ETAT] || {}; } catch (_) { return { saute: 'stockage' }; }
     if (s[uid] && t - Number(s[uid].at || 0) < 3600000) return { saute: 'espace' };
@@ -92589,7 +92628,7 @@ async function relanceUne(uid, item, opts = {}) {
   if (ligne.motif === 'avis') {
     // L'ÉVALUATION (note 5, SON commentaire) : le geste de l'après-vente (`evaluationGeste`) — la page de CETTE conversation,
     // la forme apprise de SA propre évaluation laissée à la main ; jamais apprise ⇒ rien ne part, et c'est dit.
-    const r = await evaluationGeste(uid, { tx: ligne.tx, conv: ligne.conv }, null, texte).catch(() => ({ pasParti: true, code: 'erreur' }));
+    const r = await evaluationGeste(uid, { tx: ligne.tx, conv: ligne.conv }, null, texte, mode !== 'auto').catch(() => ({ pasParti: true, code: 'erreur' }));
     if (!r || r.pasParti || r.code === 'pas-appris' || r.code === 'texte') { await relanceRetirer(uid, ligne.tx, 'avis', at); return { pasParti: true, code: (r && r.code) || 'pas-parti', raison: r && r.code === 'pas-appris' ? 'La forme de l’évaluation n’est pas encore apprise : laisse UNE évaluation à la main sur vinted.fr (une conversation de vente finalisée), puis réessaie.' : 'Rien n’est parti.' }; }
     if (!r.ok) return { ok: false, code: r.code || 'refus', raison: r.code === 'incertain' ? 'Vinted n’a pas confirmé : regarde la conversation (l’évaluation ne sera jamais renvoyée).' : 'Vinted n’a pas accepté l’évaluation (elle ne sera pas renvoyée toute seule).' };
     if (n) await noterVarianteDerniere(uid, 'rl_avis', n);
@@ -97247,7 +97286,7 @@ async function offresCompteLire() {
     annuleFinPeriode: j.annuleFinPeriode === true, peutGerer: j.peutGerer === true, proprietaire: j.proprietaire === true, configure: j.configure === true,
     paiementOuvert: j.configure === true && j.mentionsCompletes === true && j.prixConforme !== false,
     essaiDispo: j.essaiDispo === true, essaiJours: Number.isInteger(j.essaiJours) ? j.essaiJours : null, essai: j.essaiServeur || null, finEssai: j.finEssai || null,
-    lancement: j.lancement || null, grille: grilleDe(j), etatOffres: j.etatOffres && typeof j.etatOffres === 'object' ? j.etatOffres : null, droits: j.droits || null, places: await placesDe(j), mentionTva: mentionTvaExt(j), portee: porteeAppDe(j), apercuApp: porteeAppDe(j) === 'extension' ? apercuAppDe(j) : null, retour };
+    lancement: j.lancement || null, grille: grilleDe(j), etatOffres: j.etatOffres && typeof j.etatOffres === 'object' ? j.etatOffres : null, droits: j.droits ? Object.assign({}, j.droits, { plateformes: plateformesDeReponse(j) }) : null, places: await placesDe(j), mentionTva: mentionTvaExt(j), portee: porteeAppDe(j), apercuApp: porteeAppDe(j) === 'extension' ? apercuAppDe(j) : null, retour };
 }
 // ══ (23 déc., ext-autonome) LES PLACES DES COMPTES VINTED, DANS LE PANNEAU <places-panneau-regle> ═══════════════════════════
 //  La MÊME règle que l'app (src/abonnement/places.js `lignesPlaces` / `issueLiberation`, recopiées ici à l'identique et
