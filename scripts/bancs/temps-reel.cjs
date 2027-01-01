@@ -102,8 +102,9 @@ async function passe(b, { nom, largeur, hauteur, mobile, sombre }) {
     juge(n0 > 0, `[${nom}] V : le tri « Terminées » est ouvert, compté`, `${n0}`);
     juge(!(await texte(o.pg)).includes(TITRE), `[${nom}] V : la vente n'est pas là avant l'écriture`);
     // Au calme : la veille ne lit que des versions.
-    // (v25) changer de tri relit une fois ce que ce tri montre : le calme commence quand plus rien ne se lit depuis 6 s.
-    { let n = o.reqs.length, d = Date.now(); const fin = Date.now() + 40000; while (Date.now() - d < 6000 && Date.now() < fin) { await attendre(250); const l = o.reqs.filter((r) => !estVeille(r.u)).length; if (l !== n) { n = l; d = Date.now(); } } }
+    // (v25) changer de tri relit une fois ce que ce tri montre : et l'app précharge UNE fois les bordereaux prêts (≈ 27 s après l'ouverture). Le calme
+    // commence quand plus rien ne se lit depuis 15 s (mesuré sur 190 s : rien ne revient ensuite).
+    { let n = o.reqs.length, d = Date.now(); const fin = Date.now() + 70000; while (Date.now() - d < 15000 && Date.now() < fin) { await attendre(250); const l = o.reqs.filter((r) => !estVeille(r.u)).length; if (l !== n) { n = l; d = Date.now(); } } }
     const tCalme = Date.now(); await o.pg.waitForTimeout(28000); const calme = bilan(o.reqs, tCalme);
     juge(calme.veille.length >= 1 && calme.lourdes.length === 0, `[${nom}] B : au calme (28 s), la veille ne lit que des versions`, `${calme.veille.length} lecture(s) de versions, ${calme.n} lectures, ${calme.Ko} Ko, ${calme.lourdes.length} lourde(s)`);
     const t1 = Date.now();

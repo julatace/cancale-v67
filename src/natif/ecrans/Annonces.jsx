@@ -391,9 +391,17 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     if (!ordinateur) {
       const vue = [tri, puce, filtre.site, filtre.etat, recherche, facettes ? facettes.sig : ''].join('|');
       const R = ordreVu.current;
-      if (R.vue !== vue) { R.vue = vue; R.rang = new Map(); }
+      if (R.vue !== vue) { R.vue = vue; R.rang = new Map(); R.des = Date.now(); }
       const rang = R.rang;
-      l.forEach((a) => { if (!rang.has(a.cle)) rang.set(a.cle, rang.size); });
+      // (1er janv., banc temps-reel) Sauf une annonce MISE EN LIGNE pendant que l'écran est ouvert : sous « Plus récentes » elle arrive en
+      // tête — rangée après les autres, elle tombait tout en bas de la liste. Une date inconnue ou d'avant l'ouverture ne bouge rien.
+      if (tri === 'recent' && rang.size) {
+        const msDe = (v) => { const t = Number(v); return v == null || !Number.isFinite(t) ? 0 : t < 1e12 ? t * 1000 : t; };
+        const neuves = l.filter((a) => !rang.has(a.cle) && msDe(a.depuis) >= R.des - 60000).sort((x, y) => msDe(y.depuis) - msDe(x.depuis));
+        if (neuves.length) { const min = Math.min(...rang.values()); neuves.forEach((a, i) => rang.set(a.cle, min - neuves.length + i)); }
+      }
+      let fin = rang.size ? Math.max(...rang.values()) + 1 : 0;
+      l.forEach((a) => { if (!rang.has(a.cle)) rang.set(a.cle, fin++); });
       l = l.slice().sort((x, y) => rang.get(x.cle) - rang.get(y.cle));
     }
     return l;
