@@ -23,7 +23,8 @@ export function categorieVintedDe(fiche, { catalogId = '', chemin = '' } = {}) {
   return /^\d{1,7}$/.test(id) || ch ? { id: /^\d{1,7}$/.test(id) ? id : '', chemin: ch } : null;
 }
 // Comme `planSite(f, 'ebay', …)`, avec en plus `catalogId`, `chemin`, `requete` pour TOUTE catégorie Vinted.
-export function planEbay(fiche, memoire, ctx = {}, vinted = {}) {
+// `facultatif` (à la main) : la catégorie non choisie n'arrête rien — le brouillon prend celle qu'eBay propose, « à vérifier ».
+export function planEbay(fiche, memoire, ctx = {}, vinted = {}, { facultatif = false } = {}) {
   const p = planSite(fiche, 'ebay', memoire, ctx);
   if (p.etat === 'deja' || p.etat === 'refus') return p;
   const V = categorieVintedDe(fiche, vinted);
@@ -33,13 +34,13 @@ export function planEbay(fiche, memoire, ctx = {}, vinted = {}) {
   const out = { ...p, catalogId: V.id, chemin: V.chemin, requete: requetesEbay({ catalogId: V.id, chemin: V.chemin }).requetes[0] || '', valeurs: { ...p.valeurs }, origine: { ...p.origine } };
   out.questions = p.questions.filter((q) => q.champ !== 'categorie' && q.champ !== 'categorieEbay');
   if (memo) { out.valeurs.categorie = memo; out.origine.categorie = 'memoire'; }
-  else { delete out.valeurs.categorie; out.questions.push({ champ: 'categorieEbay', site: 'ebay', choix: [], bloque: true, saisie: 'ebay', catalogId: V.id, chemin: V.chemin }); }
+  else { delete out.valeurs.categorie; out.questions.push({ champ: 'categorieEbay', site: 'ebay', choix: [], bloque: !facultatif, saisie: 'ebay', catalogId: V.id, chemin: V.chemin }); }
   out.etat = out.questions.some((q) => q.bloque) ? 'question' : 'pret';
   return out;
 }
 // Comme `envoiPour`, pour un article dont la catégorie n'est pas dans la table de VRM.
 export function envoiEbay(fiche, plan) {
-  if (!fiche || !plan || plan.site !== 'ebay' || plan.etat !== 'pret' || !plan.valeurs.categorie) return null;
+  if (!fiche || !plan || plan.site !== 'ebay' || plan.etat !== 'pret' || (!plan.valeurs.categorie && !plan.chemin && !plan.catalogId)) return null;
   const e = val(fiche, 'categorie') ? envoiPour(fiche, plan) : null;
   const n = fiche.numero; if (!n) return null;
   const d0 = str(val(fiche, 'description'));
@@ -47,5 +48,5 @@ export function envoiEbay(fiche, plan) {
   const couleurs = arr(val(fiche, 'couleurs')).map(str).filter(Boolean), matieres = arr(val(fiche, 'matieres')).map(str).filter(Boolean);
   const p = e ? e.p : { id: fiche.cle, num: n, title: titrePour('ebay', val(fiche, 'titre')), marque: val(fiche, 'marque') || '', couleur: couleurs[0] || '', etat: val(fiche, 'etat') || '',
     desc: new RegExp('VRM-' + n + '(?!\\d)').test(d0) ? d0 : (d0 ? d0 + '\n\n' : '') + refVrm(n), photos: arr(val(fiche, 'photos')).slice(0, 24) };
-  return { voie: 'ebay-brouillon', categorie: plan.valeurs.categorie, p: { ...p, taille, tailleVinted: taille, ...(couleurs.length ? { couleurs } : {}), ...(matieres.length ? { matiere: matieres[0] } : {}), catalogId: plan.catalogId || p.catalogId || '', cheminVinted: plan.chemin || '' } };
+  return { voie: 'ebay-brouillon', categorie: plan.valeurs.categorie || null, p: { ...p, taille, tailleVinted: taille, ...(couleurs.length ? { couleurs } : {}), ...(matieres.length ? { matiere: matieres[0] } : {}), catalogId: plan.catalogId || p.catalogId || '', cheminVinted: plan.chemin || '' } };
 }

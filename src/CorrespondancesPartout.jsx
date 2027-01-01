@@ -3,11 +3,12 @@
 // sur CE site (catégorie, univers, type, taille, état, couleur, marque), dans les mots
 // du site. Une correspondance pas sûre se DEMANDE ici, avec les valeurs du site ; SA
 // réponse est retenue pour cette catégorie Vinted (l'hôte l'écrit, sur son clic).
-// eBay : les catégories viennent d'eBay lui-même (API Taxonomy, sur son jeton), au
-// toucher de « Voir les catégories eBay » — aucune n'est choisie à sa place.
+// eBay : les catégories viennent d'eBay lui-même (API Taxonomy, sur son jeton) ; la
+// meilleure est choisie d'avance, « à vérifier » (1er janv. 2027).
 import React from 'react';
 import { tr } from './i18n/index.js';
 import { texteFiche } from './correspondances.js';
+import ChoixCategorieEbay from './ebay/ChoixCategorieEbay.jsx';
 
 const NOM = (champ, fiche) => tr('corr.champ.' + (champ === 'taille' && fiche && fiche.valeurs && /chaussure/i.test(fiche.valeurs.sousNom || '') ? 'pointure' : champ));
 const montreVal = (champ, v) => {
@@ -29,39 +30,21 @@ function DemandeChoix({ cle, d, fiche, valeur, onChoix, disabled }) {
   );
 }
 
-function ChoixEbay({ l, x, onChercherEbay, onRepondre, disabled }) {
-  const [etat, setEtat] = React.useState({ phase: '', liste: [] });
-  const q = (x.corr && x.corr.requete) || l.titre || '';
-  const chercher = async () => {
-    setEtat({ phase: 'lecture', liste: [] });
-    let r = null; try { r = await onChercherEbay(q); } catch (_) { r = null; }
-    setEtat(r === null ? { phase: 'passu', liste: [] } : { phase: 'lu', liste: r.slice(0, 8) });
-  };
+// (1er janv. 2027, v22-vers-ebay) La meilleure catégorie d'eBay pour SA catégorie Vinted est déjà choisie, « à vérifier » : elle vaut pour
+// CETTE annonce ; seul SON toucher est retenu pour la catégorie Vinted (`aVerifier` passe à l'hôte, qui n'écrit alors rien).
+function ChoixEbay({ l, x, catVerifier, onChercherEbay, onRepondre, disabled }) {
+  const M = React.useMemo(() => ({ categoriesEbayPour: onChercherEbay, load: (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } } }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const f = x.corr || {};
   return (
-    <div className="vrm-pp-corr-ebay" data-pp-corr-ebay={etat.phase || 'repos'}>
-      <button type="button" className="sb-lien vrm-pp-corr-chercher" disabled={disabled || etat.phase === 'lecture'} onClick={chercher} data-pp-corr-ebay-chercher={l.id}>
-        {etat.phase === 'lecture' ? tr('corr.ebay.lecture') : tr('corr.ebay.voir')}
-      </button>
-      {etat.phase === 'passu' ? <p className="vrm-pp-raison is-geste" data-pp-corr-ebay-passu="">{tr('corr.ebay.passu')}</p> : null}
-      {etat.phase === 'lu' && !etat.liste.length ? <p className="vrm-pp-raison" data-pp-corr-ebay-aucune="">{tr('corr.ebay.aucune')}</p> : null}
-      {etat.liste.length ? (
-        <ul className="vrm-pp-corr-liste" data-pp-corr-ebay-liste={etat.liste.length}>
-          {etat.liste.map((c) => (
-            <li key={c.id}>
-              <button type="button" className="vrm-pp-corr-rangee" disabled={disabled} data-pp-corr-ebay-cat={c.id}
-                onClick={() => { onRepondre(l.id, 'ebay', 'categorie', { id: c.id, nom: c.nom, chemin: c.chemin }); setEtat({ phase: '', liste: [] }); }}>
-                <b>{c.nom}</b>{c.chemin ? <small>{c.chemin}</small> : null}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+    <div className="vrm-pp-corr-ebay" data-pp-corr-ebay="">
+      <ChoixCategorieEbay M={M} catalogId={f.catalogId || ''} chemin={f.chemin || ''} titre={l.titre || ''} valeur={f.valeurs && f.valeurs.categorie && f.valeurs.categorie.id ? { ...f.valeurs.categorie, aVerifier: catVerifier } : null} disabled={disabled} montrerDepart={false}
+        onChoisir={(c) => onRepondre(l.id, 'ebay', 'categorie', c)}/>
     </div>
   );
 }
 
 // La correspondance de la case `x` (sortie `lignePartout`, `x.corr` = `ficheSite`).
-export default function CorrespondanceSite({ l, x, enCours, onRepondre, onChercherEbay, nomSite }) {
+export default function CorrespondanceSite({ l, x, enCours, onRepondre, onChercherEbay, catVerifier = false, nomSite }) {
   const f = x.corr;
   if (!f) return null;
   const rep = (champ, v) => onRepondre && onRepondre(l.id, x.site, champ, v);
@@ -93,8 +76,8 @@ export default function CorrespondanceSite({ l, x, enCours, onRepondre, onCherch
       {f.demandes.filter((d) => d.choix.length).map((d) => (
         <DemandeChoix key={d.champ} cle={`${x.site}:${d.champ}`} d={d} fiche={f} disabled={enCours} onChoix={(v) => rep(d.champ, v)}/>
       ))}
-      {x.site === 'ebay' && !f.valeurs.categorie && onChercherEbay ? <ChoixEbay l={l} x={x} onChercherEbay={onChercherEbay} onRepondre={onRepondre} disabled={enCours}/> : null}
-      {x.site === 'ebay' && f.valeurs.categorie ? (
+      {x.site === 'ebay' && onChercherEbay && (!f.valeurs.categorie || catVerifier) ? <ChoixEbay l={l} x={x} catVerifier={catVerifier} onChercherEbay={onChercherEbay} onRepondre={onRepondre} disabled={enCours}/> : null}
+      {x.site === 'ebay' && f.valeurs.categorie && !catVerifier ? (
         <button type="button" className="sb-lien" disabled={enCours} data-pp-corr-ebay-changer={l.id} onClick={() => rep('categorie', null)}>{tr('corr.ebay.changer')}</button>
       ) : null}
       {nDemandes && f.catalogId ? <p className="vrm-pp-aide" data-pp-corr-retenue="">{tr('corr.retenue')}</p> : null}

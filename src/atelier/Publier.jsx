@@ -30,6 +30,8 @@ import { ecritureMini } from '../publier/avantPublier.js';
 import { feuilleAussi } from '../publier/aussi.js';
 import { reponsesSite, ebayDepuisFiche, champsEbay } from '../publier/arbres.js';   // (16 déc., fiche-sites) SES choix de la fiche, site par site
 import { useChampsSite } from '../publier/FicheSites.jsx';
+import ChoixCategorieEbay from '../ebay/ChoixCategorieEbay.jsx';   // (1er janv. 2027, v22-vers-ebay)
+import { proposerCategorieEbay, retenirAspectsEbay } from '../ebay/versEbayApp.js';
 import { lireAspectsEbay } from '../publier/arbresLecture.js';
 import { ETATS_EBAY } from '../publier/deuxSites.js';
 import { depuisVinted } from '../publier/tables.js';
@@ -135,7 +137,6 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
   const [vus, setVus] = React.useState({});
   const [ebay, setEbay] = React.useState(() => { const e = pub.ebay || null; return e && e.etat === 'cours' ? { ...e, etat: 'incertain' } : e; });   // une coupure pendant l'envoi : « Vérifier » (le même envoi, jamais deux)
   const [choisir, setChoisir] = React.useState(null);      // { site, champ, questions? }
-  const [ebayCats, setEbayCats] = React.useState(undefined);
   // (1er janv. 2027) Les champs obligatoires d'eBay, relus à chaque changement des faits jugés (`cleE`, posée plus bas au rendu).
   const [manquesELus, setManquesELus] = React.useState(null);
   const [questionE, setQuestionE] = React.useState(null);
@@ -228,10 +229,24 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
   // (1er janv. 2027) CE QU'eBAY EXIGE ENCORE, jugé par la règle du brouillon (`manquesEbayPour`) : undefined = lecture en cours ·
   // null = pas su · { manque, verifier }. « Prêt » ne se dit que sur une lecture faite et rien de vide. `cleE` : les faits jugés — une
   // réponse d'une autre catégorie ou d'avant SA saisie ne vaut pas.
-  const catEbayDe = (f) => { const c = f && f.sites && f.sites.ebay && f.sites.ebay.categorie; if (c && c.id) return { id: String(c.id), nom: String((c.noms || [])[(c.noms || []).length - 1] || c.nom || '') }; const c0 = ((f || {}).atelierPub || {}).ebayCat; return c0 && c0.id ? c0 : null; };
+  const catEbayDe = (f) => { const c = f && f.sites && f.sites.ebay && f.sites.ebay.categorie; if (c && c.id) return { id: String(c.id), nom: String((c.noms || [])[(c.noms || []).length - 1] || c.nom || ''), ...(c.chemin ? { chemin: String(c.chemin) } : {}), ...(c.aVerifier ? { aVerifier: true } : {}) }; const c0 = ((f || {}).atelierPub || {}).ebayCat; return c0 && c0.id ? c0 : null; };
   const lireManquesE = async (f) => { const categorie = catEbayDe(f); if (!categorie) return undefined; const e = (f.sites && f.sites.ebay) || {};
     try { const m = await import('../enAttente/sites.js'); return await m.manquesEbayEnAttente(M, f, { categorie, aspects: e.attributs || null, etatEbay: e.etat || '' }); } catch (_) { return null; } };
   const catE = catEbayDe(fiche);
+  // (1er janv. 2027, v22-vers-ebay) eBay choisi, aucune catégorie encore : VRM pose la meilleure qu'eBay propose pour SA catégorie Vinted,
+  // dite « à vérifier » (SA réponse passée ⇒ la sienne). eBay muet ⇒ « à choisir », où « Réessayer » attend. Une fois par article ouvert.
+  const proposeE = React.useRef('');
+  const cheminV = String(fiche.categorie || '').replace(/\s*›\s*/g, ' > ');
+  const cleProp = choix && choix.ebay && !catE && !(ebay && ebay.etat === 'en-ligne') && (fiche.catalogId || cheminV) ? [ficheId, fiche.catalogId || '', cheminV].join('|') : '';
+  React.useEffect(() => {
+    if (!cleProp || proposeE.current === cleProp) return; proposeE.current = cleProp;
+    proposerCategorieEbay(M, { catalogId: fiche.catalogId || '', chemin: cheminV, titre: fiche.titre || [fiche.marque, fiche.modele].filter(Boolean).join(' ') }).then((r) => {
+      if (!r || !r.choix) return;
+      const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId]; if (!f || catEbayDe(f)) return;      // il a choisi entre-temps
+      const s0 = (f.sites && typeof f.sites === 'object') ? f.sites : {};
+      M.modifierArticleEnAttente(ficheId, { sites: { ...s0, ebay: { ...(s0.ebay || {}), categorie: { id: r.choix.id, noms: [r.choix.nom || r.choix.id], chemin: r.choix.chemin || '', ...(r.aVerifier ? { aVerifier: true } : {}) } } } }); maj();
+    }, () => {});
+  }, [cleProp]); // eslint-disable-line react-hooks/exhaustive-deps
   const cleE = choix && choix.ebay && catE && !(ebay && ebay.etat === 'en-ligne') ? JSON.stringify([catE.id, (fiche.sites && fiche.sites.ebay && [fiche.sites.ebay.attributs, fiche.sites.ebay.etat]) || 0, fiche.titre, fiche.marque, fiche.taille, fiche.etat, fiche.couleurs, fiche.categorie, fiche.catalogId]) : '';
   cleERef.current = { cle: cleE, lire: () => lireManquesE(fiche) };
   const manquesE = manquesELus && manquesELus.cle === cleE ? manquesELus.v : undefined;
@@ -342,8 +357,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
   // ── LES GESTES D'UN SITE ────────────────────────────────────────────────────────────────────────────────────────────
   const ouvrirChoisir = async (site) => {
     const e = etats[site];
-    if (site === 'ebay' && catE) { ouvrirQuestionE(e && e.champ); return; }
-    if (site === 'ebay') { setChoisir({ site, champ: 'categorie' }); setEbayCats(undefined); let l = null; try { const fn = typeof M.categoriesEbayPour === 'function' ? M.categoriesEbayPour : (await import('../ecrans/Ebay.jsx')).categoriesEbayPour; l = await fn(fiche.titre || [fiche.marque, fiche.modele].filter(Boolean).join(' ')); } catch (_) { l = null; } setEbayCats(l); return; }
+    if (site === 'ebay' && catE && !(manquesE && !manquesE.manque.length)) { ouvrirQuestionE(e && e.champ); return; }
+    if (site === 'ebay') { setChoisir({ site, champ: 'categorie' }); return; }
     const t = tacheDe(site);
     const av = avants[site];
     const qs = t && t.etat === 'a-choisir' && Array.isArray(t.questions) && t.questions.length ? t.questions : av && av.questions ? av.questions : null;
@@ -367,12 +382,17 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
     const s0 = (f.sites && typeof f.sites === 'object') ? f.sites : {}; const e = s0.ebay || {};
     const part = { ...e, categorie: e.categorie && e.categorie.id ? e.categorie : { id: String(c.id), noms: [c.nom || String(c.id)] }, ...(q.champ === 'etat-ebay' ? { etat: String(valeur) } : { attributs: { ...(e.attributs || {}), [q.nom]: String(valeur).trim() } }) };
     M.modifierArticleEnAttente(ficheId, { sites: { ...s0, ebay: part } }); maj();
+    // (1er janv. 2027) SA réponse sert aux articles suivants de la même catégorie eBay.
+    if (q.nom) retenirAspectsEbay(M, { categorie: String(c.id), reponses: [{ nom: q.nom, valeur: String(valeur).trim() }], faits: { marque: f.marque || '', taille: f.taille || '', couleurs: f.couleurs, matieres: f.matieres } });
     if (vue === 'publication') await relancer('ebay');
   };
+  // SA catégorie eBay, sur la fiche : ses caractéristiques d'une AUTRE catégorie ne suivent pas.
+  const poserCatE = (c) => { const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche; const s0 = (f.sites && typeof f.sites === 'object') ? f.sites : {}; const e = s0.ebay || {}; const meme = e.categorie && String(e.categorie.id) === String(c.id);
+    M.modifierArticleEnAttente(ficheId, { sites: { ...s0, ebay: { ...e, categorie: { id: String(c.id), noms: meme ? e.categorie.noms : [c.nom || String(c.id)], chemin: c.chemin || '' }, attributs: meme ? e.attributs || {} : {} } } }); maj(); };
   // SA réponse dans la feuille « Choisir » : un champ de la fiche, ou une réponse à une question d'un site.
   const repondre = async (site, champ, valeur, sorte) => {
     setChoisir(null);
-    if (sorte === 'ebay') { ecrirePub({ ebayCat: valeur }); await relancer('ebay'); return; }
+    if (sorte === 'ebay') { poserCatE(valeur); await relancer('ebay'); return; }
     if (sorte === 'fiche') { M.modifierArticleEnAttente(ficheId, champ === 'couleurs' ? { couleurs: [valeur] } : { [champ]: valeur }); maj(); }
     else {
       const rp = { ...((((M.load('vrm_fiches_neuves', {}) || {})[ficheId] || {}).atelierPub || {}).reponses || {}) }; rp[site] = { ...(rp[site] || {}), [champ]: String(valeur) };
@@ -499,7 +519,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
   const lisibleCle = (c) => String(c || '').split('/').filter(Boolean).map((x) => x.charAt(0).toUpperCase() + x.slice(1).replace(/-/g, ' ')).join(' › ');
   const catAutre = (site) => {
     const c = fs0[site] && fs0[site].categorie;
-    if (c && Array.isArray(c.noms)) return { m: 'fiche', valeur: cheminTexte(c, ' › ') };
+    if (c && Array.isArray(c.noms)) return { m: c.aVerifier ? 'verifier' : 'fiche', valeur: cheminTexte(c, ' › ') };
     if (site === 'ebay') { const c0 = pub.ebayCat; return c0 && c0.id ? { m: 'fiche', valeur: c0.nom || String(c0.id) } : { m: 'manque', valeur: '' }; }
     const d = depuisVinted(fiche.catalogId);   // la table de VRM, par l'IDENTIFIANT de Vinted (jamais le titre)
     return d && d.cle ? { m: 'verifier', valeur: lisibleCle(d.cle) } : { m: 'manque', valeur: '' };
@@ -520,7 +540,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
   for (const site of ['leboncoin', 'vestiaire', 'ebay']) {
     if (!choisis.includes(site)) continue;
     const c = catAutre(site);
-    ajouter(site, { champ: 'categorie', libelle: tr(site === 'leboncoin' ? 'pg.c.categorieOptions' : 'pg.c.categorie'), valeur: c.valeur, marque: c.m, toucher: () => setOuvre('site:' + site) });
+    ajouter(site, { champ: 'categorie', libelle: tr(site === 'leboncoin' ? 'pg.c.categorieOptions' : 'pg.c.categorie'), valeur: c.valeur, marque: c.m, toucher: () => (site === 'ebay' ? setChoisir({ site: 'ebay', champ: 'categorie' }) : setOuvre('site:' + site)) });
     // (1er janv. 2027) Les caractéristiques obligatoires d'eBay encore vides, et celles que VRM a tirées du titre (à vérifier) : ici aussi.
     if (site === 'ebay' && manquesE) {
       for (const q of manquesE.manque) ajouter('ebay', { champ: q.champ, libelle: nomChamp(q.champ), valeur: '', marque: 'manque', toucher: () => setQuestionE(q) });
@@ -570,7 +590,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
           <div key={s} className="atvp-ligne" data-pg-recap-site={s} data-pg-recap-etat={a ? a.code : md === 'plustard' ? 'plustard' : 'pret'} data-pg-recap-champ={(a && a.champs && a.champs[0]) || undefined}>
             <CompteV4 compte={{ uid: choix[s], login: nomCompte(s, choix[s]), site: s }} taille={44} sansNom/>
             <span className="atvp-site"><b className="vrm-sensible">{nomCompte(s, choix[s])}</b><small>{NOMS[s]} · {ph}</small></span>
-            {a && a.code === 'choisir' ? <button type="button" className="atvp-geste is-discret" onClick={() => (s !== 'ebay' ? setPas(1) : catE ? ouvrirQuestionE(a.champs[0]) : setOuvre('site:ebay'))} data-pg-recap-geste={s}>{tr('atvp.g.choisir')}</button>
+            {a && a.code === 'choisir' ? <button type="button" className="atvp-geste is-discret" onClick={() => (s !== 'ebay' ? setPas(1) : catE ? ouvrirQuestionE(a.champs[0]) : setChoisir({ site: 'ebay', champ: 'categorie' }))} data-pg-recap-geste={s}>{tr('atvp.g.choisir')}</button>
               : a && a.code === 'passu' ? <button type="button" className="atvp-geste is-discret" onClick={() => relireE((x) => x + 1)} data-pg-recap-geste={s}>{tr('atv.reessayer')}</button>
               : !a && md !== 'plustard' ? <span className="atvp-rond is-ok" aria-hidden="true"><Glyphe nom="check" taille={14}/></span> : null}
           </div>);
@@ -605,8 +625,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
 
   // Pendant le parcours, une réponse ne fait que poser le champ sur la fiche (RIEN ne part avant « Publier ») ; pendant le suivi,
   // elle relance CE site (`repondre`).
-  const repondreFiche = (site, champ, valeur, sorte) => { setChoisir(null); if (sorte === 'fiche') poserFiche(champ === 'couleurs' ? { couleurs: [valeur] } : { [champ]: valeur }); };
-  const feuille = choisir ? <FeuilleChoisir choisir={choisir} fiche={fiche} ebayCats={ebayCats} onFermer={() => setChoisir(null)} onRepondre={vue === 'publication' ? repondre : repondreFiche}/> : null;
+  const repondreFiche = (site, champ, valeur, sorte) => { setChoisir(null); if (sorte === 'ebay') { poserCatE(valeur); return; } if (sorte === 'fiche') poserFiche(champ === 'couleurs' ? { couleurs: [valeur] } : { [champ]: valeur }); };
+  const feuille = choisir ? <FeuilleChoisir choisir={choisir} fiche={fiche} M={M} catE={catE} cheminV={cheminV} onArbre={vue === 'publication' ? null : () => { setChoisir(null); setOuvre('site:ebay'); }} onFermer={() => setChoisir(null)} onRepondre={vue === 'publication' ? repondre : repondreFiche}/> : null;
   const grilleV = ouvre === 'taille' ? CV.grilleDe(fiche.categorie) : null;
   const feuilleE = questionE ? <FeuilleValeurs quoi={'ebay:' + questionE.champ} titre={nomChamp(questionE.champ)} sous={'eBay · ' + tr('fs.obligatoire')} libre={!!questionE.libre}
     valeurs={questionE.champ === 'etat-ebay' && !questionE.valeurs.length ? ETATS_EBAY.map((x) => ({ v: x.id, t: tr('p2.etatEbay.' + x.cle) })) : questionE.valeurs}
@@ -735,7 +755,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', pho
 }
 
 // LA FEUILLE « CHOISIR » : le champ qui manque (sur la fiche) ou la question d'un site (SES choix parmi la liste du site).
-function FeuilleChoisir({ choisir, fiche, ebayCats, onFermer, onRepondre }) {
+function FeuilleChoisir({ choisir, fiche, M, catE = null, cheminV = '', onArbre = null, onFermer, onRepondre }) {
   const { site, champ } = choisir;
   const [texte, setTexte] = React.useState(() => String((fiche && fiche[champ]) || ''));
   const [cherche, setCherche] = React.useState('');
@@ -748,8 +768,9 @@ function FeuilleChoisir({ choisir, fiche, ebayCats, onFermer, onRepondre }) {
   const enTete = (l, k, lib) => { const h = indice(k); if (!h) return l; const oui = l.filter((x) => String(lib(x)).toLowerCase().includes(h)); return oui.length ? [...oui, ...l.filter((x) => !oui.includes(x))] : l; };
   const filtre = (l) => { const c = cherche.trim().toLowerCase(); return c ? l.filter((x) => String(x[1]).toLowerCase().includes(c)) : enTete(l, q && q.champ, (x) => x[1]); };
   if (site === 'ebay') {
-    corps = ebayCats === undefined ? <p className="atv-note">{tr('atvp.lecture')}</p> : !ebayCats || !ebayCats.length ? <p className="atv-note">{tr('atvp.ebayPasDeCat')}</p>
-      : <div className="atv-liste atv-liste-defile" data-atvp-choix="ebay">{ebayCats.map((c) => bouton(c.id, c.nom, () => onRepondre('ebay', 'categorie', { id: c.id, nom: c.nom }, 'ebay'), { 'data-atvp-option': c.id }))}</div>;
+    corps = <><ChoixCategorieEbay M={M} catalogId={(fiche && fiche.catalogId) || ''} chemin={cheminV} titre={(fiche && (fiche.titre || [fiche.marque, fiche.modele].filter(Boolean).join(' '))) || ''} valeur={catE}
+      onChoisir={(c) => { if (!c.aVerifier) onRepondre('ebay', 'categorie', c, 'ebay'); }}/>
+      {onArbre ? <button type="button" className="atvp-geste is-discret" onClick={onArbre} data-atvp-arbre-ebay="">{tr('cve.toutArbre')}</button> : null}</>;
   } else if (q && Array.isArray(q.options) && q.options.length) {                  // une question de Vinted : [[id, libellé]]
     corps = <>
       <input className="atvp-cherche" value={cherche} onChange={(e) => setCherche(e.target.value)} placeholder={tr('atvp.chercher')} aria-label={tr('atvp.chercher')}/>

@@ -28,6 +28,9 @@ import { useOrdinateur } from '../natif/Coque.jsx';
 import { ficheArticle, planSite, questionsArticle, retenirReponses, envoiPour, noterEnvoi, noterRelu, relireEnvoi, couverture, lireMemoireAgent, CLE_AGENT, SITES_AGENT } from '../publier/agent.js';
 import { CATEGORIES_VRM, CLES_VRM } from '../publier/tables.js';
 import { CLE_CORRESPONDANCES } from '../correspondances.js';
+import { planEbay, envoiEbay } from '../ebay/planVersEbay.js';   // (1er janv. 2027, v22-vers-ebay) toute catégorie Vinted va chez eBay
+import { retenirCategorieEbay } from '../ebay/versEbayApp.js';
+import ChoixCategorieEbay from '../ebay/ChoixCategorieEbay.jsx';
 import { estPropose, parmiProposes } from '../plateformesOuvertesApp.js';   // (27 déc., Julien) seuls les sites proposés
 import { BoutonExtension } from '../BoutonExtension.jsx';   // (20 nov.) « Publier sur … dans l'extension »
 import { majorationDe, prixEbayAjuste, MAJORATION_CLE } from '../ebay/automatismes.js';   // (28 nov., lot cote-entonnoir-prix) le prix eBay ajusté
@@ -67,26 +70,21 @@ export async function lireSources(articles) {
   const vintedParNumero = {};
   for (const a of arr(articles)) { const x = arr(a.annonces).find((y) => y.site === 'vinted'); const d = x && vinted && vinted[x.id]; if (a.numero && d && d.codes && d.codes.catalog_id != null) vintedParNumero[String(a.numero)] = { catalog_id: String(d.codes.catalog_id) }; }
   const ebay = eb && Array.isArray(eb.items) ? Object.fromEntries(eb.items.filter((x) => x && x.itemId != null).map((x) => [String(x.itemId), x.detail || {}])) : null;
-  return { formulairesLbc: Array.isArray(formes) ? ((formes[0] && formes[0].data) || {}) : {}, couleursVinted: Array.isArray(listes) && listes[0] && listes[0].c && typeof listes[0].c === 'object' ? listes[0].c : null,
+  // Le chemin des catégories Vinted de ces articles (l'arbre public embarqué).
+  const cheminsVinted = {};
+  try { const { cheminArbreVinted } = await import('../ebay/arbreVinted.js'); for (const d of Object.values(vinted || {})) { const c = d && d.codes && d.codes.catalog_id != null ? String(d.codes.catalog_id) : ''; if (c && !cheminsVinted[c]) cheminsVinted[c] = cheminArbreVinted(c); } } catch (_) {}
+  return { cheminsVinted, formulairesLbc: Array.isArray(formes) ? ((formes[0] && formes[0].data) || {}) : {}, couleursVinted: Array.isArray(listes) && listes[0] && listes[0].c && typeof listes[0].c === 'object' ? listes[0].c : null,
     listesLues: Array.isArray(listes), vintedParNumero: vinted ? vintedParNumero : null, vinted: vinted || {}, leboncoin: Array.isArray(lbc) ? ((lbc[0] && lbc[0].items) || {}) : null, ebay, ebayItems: eb && Array.isArray(eb.items) ? eb.items : null, manque: [vinted ? '' : 'vinted', Array.isArray(lbc) ? '' : 'leboncoin', ebay ? '' : 'ebay'].filter(Boolean) };
 }
 
 // La feuille de la question groupée d'un article.
 function FeuilleQuestion({ cible, onFermer, onEnregistrer }) {
   const [rep, setRep] = React.useState({});
-  const [ebay, setEbay] = React.useState(undefined);       // undefined pas cherché · 'cherche' · null pas su · [cats]
-  React.useEffect(() => { setRep({}); setEbay(undefined); }, [cible && cible.fiche.cle]);
+  React.useEffect(() => { setRep({}); }, [cible && cible.fiche.cle]);
   if (!cible) return <Feuille ouverte={false} onFermer={onFermer}/>;
   const { fiche, q } = cible;
   const cle = (x) => (x.site || '') + ':' + x.champ;
   const poser = (x, val) => setRep((r) => ({ ...r, [cle(x)]: val }));
-  const chercherEbay = async (x) => {
-    setEbay('cherche');
-    const plan = cible.plans.find((p) => p.site === 'ebay');
-    try { const { j } = await appelEbay({ action: 'parametres', q: String((plan && plan.requete) || (fiche.champs.titre && fiche.champs.titre.v) || '').slice(0, 80) }); setEbay(j && j.ok && Array.isArray(j.categories) ? j.categories : null); }
-    catch (_) { setEbay(null); }
-    poser(x, undefined);
-  };
   const enregistrer = () => {
     const reponses = q.questions.map((x) => ({ champ: x.champ, site: x.site, valeur: rep[cle(x)] })).filter((x) => x.valeur != null && x.valeur !== '');
     onEnregistrer(fiche, reponses);
@@ -98,11 +96,7 @@ function FeuilleQuestion({ cible, onFermer, onEnregistrer }) {
     if (x.champ === 'categorieEbay') {
       return <div className="n-pa-q" key={cle(x)} data-pa-q={cle(x)}>
         <span className="n-pa-q-nom">{libChamp(x)}</span>
-        {Array.isArray(ebay) ? (ebay.length ? <Groupe nu>{ebay.slice(0, 8).map((c) => <Rangee key={c.id} titre={c.nom || c.name || String(c.id)} sousTitre={c.chemin || c.path || ''} lignes={2}
-            fin={rep[cle(x)] && String(rep[cle(x)].id) === String(c.id) ? 'coche' : null} onClick={() => poser(x, { id: String(c.id), nom: c.nom || c.name || '', chemin: c.chemin || c.path || '' })} attrs={{ 'data-pa-ebay': String(c.id) }}/>)}</Groupe>
-          : <p className="n-pa-aide">{tr('agent.ebayAucune')}</p>)
-          : <Bouton variante="teinte" chargement={ebay === 'cherche'} onClick={() => chercherEbay(x)} attrs={{ 'data-pa-ebay-chercher': '' }}>{tr('agent.ebayChercher')}</Bouton>}
-        {ebay === null ? <p className="n-pa-aide" role="alert">{tr('agent.ebayPasSu')}</p> : null}
+        <ChoixCategorieEbay M={{ load, save, isCloudReady, appelEbay }} catalogId={x.catalogId || ''} chemin={x.chemin || ''} titre={(fiche.champs.titre && fiche.champs.titre.v) || ''} valeur={rep[cle(x)] || null} onChoisir={(c) => poser(x, c)}/>
       </div>;
     }
     if (x.saisie === 'pointure' || x.saisie === 'texte') {
@@ -180,7 +174,9 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
       const f = ficheArticle(a, lu, mem);
       const deja = Object.fromEntries(SITES_AGENT.map((s) => [s, arr(a.annonces).some((x) => x.site === s && ['enligne', 'aconfirmer', 'masquee', 'pause'].includes(x.etat))]));
       // Un site fermé n'a son plan que pour un envoi DÉJÀ parti de cet article : sa relecture reste dite, rien n'est proposé.
-      const plans = SITES_AGENT.filter((s) => choix.has(s) || (!estPropose(s) && f.numero && mem.envois[s + ':' + f.numero])).map((s) => planSite(f, s, mem, { ...ctxBase, deja }));
+      const xv = arr(a.annonces).find((x) => x.site === 'vinted'), dv = xv && lu.vinted ? lu.vinted[xv.id] : null, idCat = dv && dv.codes && dv.codes.catalog_id != null ? String(dv.codes.catalog_id) : '';
+      const deVinted = { catalogId: idCat, chemin: (lu.cheminsVinted && lu.cheminsVinted[idCat]) || (dv && dv.chemin) || '' };
+      const plans = SITES_AGENT.filter((s) => choix.has(s) || (!estPropose(s) && f.numero && mem.envois[s + ':' + f.numero])).map((s) => (s === 'ebay' ? planEbay(f, mem, { ...ctxBase, deja }, deVinted, { facultatif: true }) : planSite(f, s, mem, { ...ctxBase, deja })));
       return { a, f, plans, q: questionsArticle(f, plans.filter((p) => estPropose(p.site))) };
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -215,7 +211,7 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
     for (const { l, p } of file) {
       if (arret.current) break;
       marquer(l, p.site, 'envoi');
-      const e = envoiPour(l.f, p, ctxBase);
+      const e = p.site === 'ebay' ? envoiEbay(l.f, p) : envoiPour(l.f, p, ctxBase);
       if (!e) { marquer(l, p.site, 'echec'); continue; }
       let r = null;
       if (e.voie === 'vinted') {
@@ -245,7 +241,7 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
         } else marquer(l, p.site, 'echec', (r && r.raison) || tr('agent.pasSu'));
       } else {
         try { const m = await import('./Ebay.jsx'); r = await m.preparerBrouillonPartout(e.p, { prix: prixEbayDe(l.f.champs.prix.v), titre: e.p.title, categorie: e.categorie }); } catch (_) { r = null; }
-        if (r && r.accepte) { const m2 = noterEnvoi(load(CLE_AGENT, null), 'ebay', l.f.numero, p); if (isCloudReady()) save(CLE_AGENT, m2); setMem(m2); marquer(l, 'ebay', 'parti', tr('agent.envoi.brouillon')); }
+        if (r && r.accepte) { const m2 = noterEnvoi(load(CLE_AGENT, null), 'ebay', l.f.numero, r.categorie && !p.valeurs.categorie ? { ...p, valeurs: { ...p.valeurs, categorie: { id: String(r.categorie.id), nom: r.categorie.nom || '' } } } : p); if (isCloudReady()) save(CLE_AGENT, m2); setMem(m2); marquer(l, 'ebay', 'parti', tr('agent.envoi.brouillon')); }
         else marquer(l, 'ebay', 'echec', (r && r.raison) || tr('agent.pasSu'));
       }
     }
@@ -259,6 +255,8 @@ export default function PublierAgent({ ouverte = true, articles = [], onRetour }
     const m2 = retenirReponses(load(CLE_AGENT, null), fiche, reponses);
     if (isCloudReady()) save(CLE_AGENT, m2);
     setMem(m2); setQuestion('');
+    // La catégorie eBay vaut aussi pour les autres écrans et la publication automatique (par catégorie Vinted).
+    { const r = reponses.find((x) => x.champ === 'categorieEbay' && x.valeur && x.valeur.id); const l = r && (lignes || []).find((y) => y.f.cle === fiche.cle); const pe = l && l.plans.find((y) => y.site === 'ebay'); if (pe && pe.catalogId) retenirCategorieEbay({ load, save, isCloudReady }, pe.catalogId, r.valeur); }
     if (reponses.some((x) => x.site === 'vinted')) { setQuestionsVinted((x) => { const n = { ...x }; delete n[fiche.cle]; return n; }); setEnvois((x) => { const n = { ...x }; delete n[fiche.cle + '|vinted']; return n; }); }
   };
   const lq = question && lignes ? lignes.find((l) => l.f.cle === question) : null;

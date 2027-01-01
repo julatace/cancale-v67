@@ -30,8 +30,11 @@ import { plateformeDansOffre } from '../../api/_lib/plan-regle.js';
 import { reglePlanCourante, venteHorsPlanUid } from '../abonnement/planVentes.js';
 import { gardeCentimes, gardePlancher, gardePrixRegle } from '../gardePrix.js';
 import { ETATS_DEPOT, COLIS_DEPOT } from '../depot/regles.js';
+import ChoixCategorieEbay from '../ebay/ChoixCategorieEbay.jsx';   // (1er janv. 2027, v22-vers-ebay)
+import { completerAspects, etatPourCategorie } from '../ebay/versEbay.js';
+import { memoireReponses, retenirAspectsEbay } from '../ebay/versEbayApp.js';
 import { champsEbay as champsDesAspects } from './arbres.js';
-import { lireAspectsEbay } from './arbresLecture.js';
+import { lireAspectsEbay, lireEtatsEbay } from './arbresLecture.js';
 import { faCle } from '../enAttente/fileAussi.js';
 import { lireFileAussi, mettreEnFileAussi } from '../enAttente/fileAussiApp.js';
 import { etatSite, vusEnLigne, plusTardPossible, verrouOffre, demandesFile, centimes, lienAnnonce, CLE_SITES_ATV } from '../atelier/publier.js';
@@ -139,7 +142,8 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   // (24 déc., ebay-p0) Le fuseau du site eBay du compte choisi (eBay.co.uk ⇒ Londres) : la saisie et l'affichage de l'heure le suivent.
   const fzE = fuseauDuSite(((typeof M.marcheEbayDeRef === 'function' && M.marcheEbayDeRef(uid.ebay)) || {}).site);
   const msDepuisSaisieParis = (v) => msSaisieFz(v, fzE), saisieParisDepuisMs = (ms) => saisieFz(ms, fzE), texteHeure = (ms, o = {}) => texteHeureFz(ms, { ...o, fuseau: fzE });
-  const [cats, setCats] = React.useState(undefined);         // les catégories qu'eBay propose pour le titre
+  const [etatsE, setEtatsE] = React.useState(null);          // (1er janv. 2027) les états que SA catégorie eBay accepte (null : pas lus)
+  const aspTouches = React.useRef(new Set());                // les caractéristiques qu'IL a remplies : retenues à l'envoi
   const [champsE, setChampsE] = React.useState(undefined);   // les attributs de SA catégorie eBay (null : pas lus)
   const [aussiDit, setAussiDit] = React.useState({});
   const [vue, setVue] = React.useState(() => (fiche && fiche.atelierPub && fiche.atelierPub.deux ? 'suivi' : 'form'));
@@ -173,13 +177,36 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
 
   // Les catégories d'eBay pour le titre eBay (une proposition : SON toucher choisit), puis les attributs de SA catégorie.
   const titreCats = (F.ebay.titre || F.vinted.titre || '').trim();
-  React.useEffect(() => { if (!A || etape !== 2 || !choix.ebay || !titreCats || cats !== undefined) return undefined; let vivant = true;
-    (async () => { let l = null; try { const fn = typeof M.categoriesEbayPour === 'function' ? M.categoriesEbayPour : (await import('../ecrans/Ebay.jsx')).categoriesEbayPour; l = await fn(titreCats); } catch (_) { l = null; } if (vivant) setCats(l); })();
-    return () => { vivant = false; }; }, [A, etape, choix.ebay, titreCats]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (1er janv. 2027, v22-vers-ebay) … la meilleure est choisie d'avance, « à vérifier », d'après SA catégorie Vinted (ChoixCategorieEbay).
+  const faitsV = (v) => ({ marque: v.marque, taille: v.taille, couleur: v.couleur, matiere: fiche && Array.isArray(fiche.matieres) ? fiche.matieres[0] || '' : '' });
+  const siteFrE = ((typeof M.marcheEbayDeRef === 'function' && M.marcheEbayDeRef(uid.ebay)) || { site: 'FR' }).site === 'FR';
+  const catVinted = fiche && fiche.catalogId && (!F.vinted.categorie || F.vinted.categorie === String(fiche.categorie || '')) ? String(fiche.catalogId) : '';
+  const poserCatE = (c) => setF((o) => ({ ...o, ebay: { ...o.ebay, categorie: { id: c.id, nom: c.nom, chemin: c.chemin || '', ...(c.aVerifier ? { aVerifier: true } : {}) }, aspects: o.ebay.categorie && o.ebay.categorie.id === c.id ? o.ebay.aspects : {} } }));
   const catId = F.ebay.categorie ? F.ebay.categorie.id : '';
   React.useEffect(() => { if (!A || !catId) { setChampsE(undefined); return undefined; } let vivant = true; setChampsE(undefined);
-    (async () => { let a = null; try { a = typeof M.aspectsEbay === 'function' ? await M.aspectsEbay(catId) : await lireAspectsEbay(M, catId); } catch (_) { a = null; } if (vivant) setChampsE(a === null ? null : champsDesAspects(a)); })();
+    (async () => { let a = null, et = null;
+      try { a = typeof M.aspectsEbay === 'function' ? await M.aspectsEbay(catId) : await lireAspectsEbay(M, catId); } catch (_) { a = null; }
+      try { et = typeof M.etatsEbay === 'function' ? await M.etatsEbay(catId) : typeof M.aspectsEbay === 'function' ? null : await lireEtatsEbay(M, catId); } catch (_) { et = null; }
+      if (!vivant) return;
+      const l = a === null ? null : champsDesAspects(a); setChampsE(l); setEtatsE(Array.isArray(et) && et.length ? et : null);
+    })();
     return () => { vivant = false; }; }, [A, catId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (1er janv. 2027, v22-vers-ebay) Ce que le côté Vinted dit se remplit SEUL côté eBay (équivalents écrits, SES réponses passées), et suit
+  // ce qu'il tape tant qu'il n'y a pas touché ; ce qu'IL a rempli ne change jamais. L'état : celui de Vinted, parmi ceux que CETTE
+  // catégorie accepte, jamais meilleur que le vrai. `autoE` : ce que VRM a posé (catégorie, valeurs, état).
+  const autoE = React.useRef({ cat: '', aspects: {}, etat: '' });
+  React.useEffect(() => {
+    if (!catId || !Array.isArray(champsE)) return undefined;
+    const t = setTimeout(() => setF((o) => { const v = o.vinted, e = o.ebay; if (!e.categorie || e.categorie.id !== catId) return o;
+      const av = autoE.current.cat === catId ? autoE.current : { aspects: {}, etat: autoE.current.etat };
+      const deja = Object.fromEntries(Object.entries(e.aspects || {}).filter(([n, x]) => aspTouches.current.has(n) || av.aspects[n] !== x));
+      const r = completerAspects(champsE, { deja, faits: faitsV(v), chemin: v.categorie, categorie: catId, memoire: memoireReponses(M), siteFr: siteFrE });
+      const accepte = !etatsE || etatsE.some((x) => String(x.id) === String(e.etat));
+      const etat = e.etat && e.etat !== av.etat && accepte ? e.etat : (etatPourCategorie(v.etat, etatsE) || {}).id || '';
+      autoE.current = { cat: catId, aspects: r.ajouts, etat: etat === e.etat && e.etat !== av.etat ? '' : etat };
+      return { ...o, ebay: { ...e, aspects: r.aspects, etat } }; }), 250);
+    return () => clearTimeout(t);
+  }, [catId, champsE, etatsE, F.vinted.marque, F.vinted.taille, F.vinted.couleur, F.vinted.etat, F.vinted.categorie]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Le suivi : la file (6 s) et ce qui est vu en ligne (20 s), et quand l'extension dit qu'une tâche a bougé.
   const relireFile = React.useCallback(() => lireFileAussi(M).then((t) => setTaches(t === null ? null : t || {})), [M]);
@@ -202,17 +229,17 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   const vu = fiche ? vusEnLigne(fiche, vus, cle, (tacheDe() || {}).id || '') : {};
   const ACTIVES = ['attente', 'en-cours', 'fait', 'pas-su', 'brouillon'];
   const deja = { vinted: !!vu.vinted || !!(tacheDe() && ACTIVES.includes(tacheDe().etat)), ebay: !!vu.ebay || !!(ebay && ebay.etat === 'en-ligne') };
-  const manques = { vinted: manquesSite('vinted', F, { nPhotos }), ebay: manquesSite('ebay', F, { nPhotos, champsEbay: champsE }) };
+  const manques = { vinted: manquesSite('vinted', F, { nPhotos }), ebay: manquesSite('ebay', F, { nPhotos, champsEbay: champsE, etatsEbay: etatsE }) };
   const plans = {};
   for (const s of SITES_DEUX) { const v = choix[s] ? verdict(s) : null; plans[s] = planSite(s, { choisi: choix[s], ouvert: ouvert(s), verrou: choix[s] ? verrou(s) : '', verdict: v, plusTard: plusTardPossible(s, v), manque: manques[s], deja: vue === 'form' && deja[s] }); }
   const lib = libelleDeux(plans);
   const achatC = fiche ? gardeCentimes(((M.load && M.load('vinted_buyprice_by_num', {})) || {})[cle(fiche.numero)]) : null;
   const gardeDe = (site) => { const c = centimes(F[site].prix); return Number.isInteger(c) ? gardePrixRegle({ prixC: c, plancher: gardePlancher(null, achatC), mode: 'main', confirmeC: confirmeC[site] || null }) : null; };
 
-  const changer = (site, k, v) => { setF((o) => ({ ...o, [site]: { ...o[site], [k]: v } })); setAussiDit((d) => ({ ...d, [site + k]: '' })); if (site === 'ebay' && k === 'titre') setCats(undefined); };
+  const changer = (site, k, v) => { setF((o) => ({ ...o, [site]: { ...o[site], [k]: v } })); setAussiDit((d) => ({ ...d, [site + k]: '' })); };
   useFormatColis({ categorie: F.vinted && F.vinted.categorie, colis: (F.vinted && F.vinted.colis) || '', poser: (x) => setF((o) => ({ ...o, vinted: { ...o.vinted, colis: x } })) });
-  const changerAspect = (nom, v) => setF((o) => ({ ...o, ebay: { ...o.ebay, aspects: { ...o.ebay.aspects, [nom]: v } } }));
-  const aussi = (champ, vers) => { const r = appliquerAussi(F, champ, vers, { champsEbay: champsE || null }); setF(r.F); setAussiDit((d) => ({ ...d, [vers + champ]: r.ok ? (r.raison || 'fait') : r.raison })); if (r.ok && vers === 'ebay' && champ === 'titre') setCats(undefined); };
+  const changerAspect = (nom, v) => { aspTouches.current.add(nom); setF((o) => ({ ...o, ebay: { ...o.ebay, aspects: { ...o.ebay.aspects, [nom]: v } } })); };
+  const aussi = (champ, vers) => { const r = appliquerAussi(F, champ, vers, { champsEbay: champsE || null, conditions: etatsE }); setF(r.F); setAussiDit((d) => ({ ...d, [vers + champ]: r.ok ? (r.raison || 'fait') : r.raison })); };
   const ajouterPhotos = (l) => setPhotos((p) => [...p, ...l.map((b, i) => ({ cle: 'n' + Date.now() + i, blob: b, url: urlDe(b) }))].slice(0, PHOTOS_MAX.vinted));
 
   // ── « PUBLIER SUR 2 SITES » ────────────────────────────────────────────────────────────────────────────────────────
@@ -285,6 +312,8 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
       if (f && f.erreur) { setDit(tr('na.photosPasEcrites')); setEtape(0); return; }
       if (!f) { setDit(tr('p2.pasCree')); return; }
       M.modifierArticleEnAttente(f.id, ficheDepuisForm(F, f));
+      // SES réponses aux caractéristiques d'eBay servent aux articles suivants de la même catégorie.
+      if (partent.includes('ebay')) { const l = [...aspTouches.current].map((nom) => ({ nom, valeur: (F.ebay.aspects || {})[nom] })).filter((x) => String(x.valeur || '').trim()); if (l.length) retenirAspectsEbay(M, { categorie: catId, reponses: l, faits: faitsV(F.vinted) }); }
       const resume = Object.fromEntries(SITES_DEUX.map((s) => [s, plans[s].quoi]));
       ecrirePub({ sites: Object.fromEntries(partent.map((s) => [s, { compte: uid[s] }])), lance: true, deux: { plans: resume, at: Date.now(), depuis: (depart && depart.depuis) || '' } });
       // Chaque site pour lui-même : un refus d'un côté n'arrête jamais l'autre.
@@ -331,16 +360,9 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
       corps.push(
         <div key="c" className="p2-champ" data-p2-champ="ebay-categorie" data-p2-manque={manqueSur('ebay', 'categorieEbay') ? '1' : undefined}>
           <span className="p2-lib"><span>{tr('p2.categorieEbay')}</span><span className="p2-requis" aria-label={tr('p2.requis')}>•</span></span>
-          {cats === undefined && titreCats ? <p className="p2-note" aria-busy="true">{tr('p2.catsLecture')}</p> : null}
-          {!titreCats ? <p className="p2-note">{tr('p2.catsTitreDabord')}</p> : null}
-          {cats === null ? <><p className="p2-note" data-p2-cats="passu">{tr('p2.catsPasLues')}</p><button type="button" className="p2-aussi" onClick={() => setCats(undefined)} data-p2-cats-reessayer="">{tr('p2.reessayer')}</button></> : null}
-          {Array.isArray(cats) && !cats.length ? <><p className="p2-note" data-p2-cats="vide">{tr('p2.catsVides')}</p><button type="button" className="p2-aussi" onClick={() => { setEtape(1); if (!large) setOnglet('ebay'); }} data-p2-cats-titre="">{tr('p2.catsTitre')}</button></> : null}
-          {Array.isArray(cats) && cats.length ? <div className="p2-cats" role="radiogroup" aria-label={tr('p2.categorieEbay')}>
-            {cats.slice(0, 6).map((c) => <button key={c.id} type="button" role="radio" aria-checked={catId === c.id} className="p2-cat" data-p2-cat={c.id}
-              onClick={() => setF((o) => ({ ...o, ebay: { ...o.ebay, categorie: { id: c.id, nom: c.nom }, aspects: catId === c.id ? o.ebay.aspects : {} } }))}>{c.nom}</button>)}
-          </div> : null}
+          <ChoixCategorieEbay M={M} catalogId={catVinted} chemin={F.vinted.categorie} titre={titreCats} valeur={F.ebay.categorie} onChoisir={poserCatE} montrerDepart={!choix.vinted}/>
         </div>);
-      corps.push(<ChampP2 key="e" id="ebay-etat" libelle={tr('p2.etatEbay')} valeur={v.etat} liste={ETATS_EBAY.map((x) => ({ v: x.id, l: tr('p2.etatEbay.' + x.cle) }))} onChange={(x) => changer('ebay', 'etat', x)} requis manque={manqueSur('ebay', 'etatEbay')}
+      corps.push(<ChampP2 key="e" id="ebay-etat" libelle={tr('p2.etatEbay')} valeur={v.etat} liste={etatsE ? etatsE.map((x) => ({ v: x.id, l: x.label })) : ETATS_EBAY.map((x) => ({ v: x.id, l: tr('p2.etatEbay.' + x.cle) }))} onChange={(x) => changer('ebay', 'etat', x)} requis manque={manqueSur('ebay', 'etatEbay')}
         aussi={peutAussi ? <Aussi vers="vinted" onClick={() => aussi('etat', 'vinted')} dit={deDit('vinted', 'etat')}/> : null}/>);
       if (catId && champsE === undefined) corps.push(<p key="al" className="p2-note" aria-busy="true">{tr('p2.aspectsLecture')}</p>);
       if (catId && champsE === null) corps.push(<p key="ap" className="p2-note" data-p2-aspects="passu">{tr('p2.aspectsPasLus')}</p>);
@@ -389,7 +411,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
     const couv = photos[0] && photos[0].url;
     const lignes = site === 'vinted'
       ? [[tr('p2.categorie'), v.categorie], [tr('p2.marque'), v.marque], [tr('p2.taille'), v.taille], [tr('p2.etat'), v.etat], [tr('p2.couleur'), v.couleur], [tr('p2.colis'), v.colis ? tr('p2.colis.' + v.colis) : '']]
-      : [[tr('p2.categorieEbay'), v.categorie && v.categorie.nom], [tr('p2.etatEbay'), (ETATS_EBAY.find((x) => x.id === v.etat) || {}).cle ? tr('p2.etatEbay.' + ETATS_EBAY.find((x) => x.id === v.etat).cle) : ''],
+      : [[tr('p2.categorieEbay'), v.categorie && v.categorie.nom + (v.categorie.aVerifier ? ' · ' + tr('cve.aVerifier') : '')], [tr('p2.etatEbay'), ((etatsE || []).find((x) => x.id === v.etat) || {}).label || ((ETATS_EBAY.find((x) => x.id === v.etat) || {}).cle ? tr('p2.etatEbay.' + ETATS_EBAY.find((x) => x.id === v.etat).cle) : '')],
         ...Object.entries(v.aspects || {}).filter(([, x]) => String(x || '').trim()).slice(0, 6), [tr('p2.livraison'), tr('p2.livraisonCourt')]];
     return (
       <article className="p2-apercu" data-p2-apercu={site} data-p2-plan={pl.quoi}>

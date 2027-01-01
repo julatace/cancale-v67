@@ -189,7 +189,7 @@ function CaseSite({ l, x, coche, onCoche, resultat, vu, enCours, seul, saisie, o
           </span>
         ) : null}
       </div>
-      {x.raison !== 'deja' && x.raison !== 'hors' ? <CorrespondanceSite l={l} x={x} enCours={enCours} onRepondre={onRepondre} onChercherEbay={onChercherEbay} nomSite={NOM_PARTOUT[x.site]}/> : null}
+      {x.raison !== 'deja' && x.raison !== 'hors' ? <CorrespondanceSite l={l} x={x} enCours={enCours} onRepondre={onRepondre} onChercherEbay={onChercherEbay} catVerifier={!!((((saisie || {}).corr || {}).ebay || {}).categorie || {}).aVerifier} nomSite={NOM_PARTOUT[x.site]}/> : null}
       {raisonCase && !aff ? <p className={'vrm-pp-raison' + (x.raison && x.raison !== 'deja' ? ' is-geste' : '')} data-pp-raison-texte="">{raisonCase}</p> : null}
       {x.manques.length && x.raison !== 'deja' ? (
         <ul className="vrm-pp-manques" data-pp-manques={x.manques.length}>

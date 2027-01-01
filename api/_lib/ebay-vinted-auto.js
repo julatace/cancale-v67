@@ -293,7 +293,7 @@ export async function etapeVintedVersEbay(k, h) {
       plan = { ...plan, valeurs: { ...plan.valeurs, categorie: t0.choix }, origine: { ...(plan.origine || {}), categorie: t0.etat }, questions: (plan.questions || []).filter((q) => q !== qCat), etat: 'pret' };
     }
     const env = plan.etat === 'pret' ? envoiEbay(fiche, plan) : null;
-    if (!env || !/^\d{1,9}$/.test(String(env.categorie.id || ''))) {
+    if (!env || !env.categorie || !/^\d{1,9}$/.test(String(env.categorie.id || ''))) {
       await saute('vinted', id, num, plan.etat === 'refus' && plan.refus ? 'agent-' + plan.refus.code : 'a-completer'); continue;
     }
     const photosV = (env.p.photos || []).filter((u) => /^https:\/\//.test(String(u)));

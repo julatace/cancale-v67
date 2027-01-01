@@ -286,6 +286,7 @@ function tailleEbay(a, taille, siteFr) {
   const n = plat(a.nom), sys = (/(?:^|[^a-z])(fr|eu|it|uk|us|de)(?:[^a-z]|$)/.exec(n) || [])[1] || '';
   if (sys && !['fr', 'eu'].includes(sys)) return '';
   const l = arr(a.valeurs), x = lireTailleVetement(t), poser = (v) => dansListe(l, v) || (fermee(a) ? '' : v.length <= limite(a) ? v : '');
+  if (!sys && !siteFr && /^\d{2}$/.test(t) && estTailleVetement(a.nom) && !/pointure|shoe|schuh|scarp|calzad/.test(n)) return '';   // un chiffre français sur un autre site : pas le même vêtement
   const exact = dansListe(l, t) || dansListe(l, t.replace('.', ',')) || dansListe(l, t.replace(',', '.')); if (exact) return exact;
   const bouts = t.split(/\s*\/\s*/).map(str).filter(Boolean);
   if (x && x.lettre) { const v = l.find((y) => lettreNormale(y) === x.lettre); if (v) return v; const fr = bouts.find((b) => /^\d{2}$/.test(b)); if (fr && siteFr) { const w = dansListe(l, fr) || dansListe(l, 'FR ' + fr) || dansListe(l, 'EU ' + fr); if (w) return w; } return fermee(a) ? '' : x.lettre; }
@@ -368,10 +369,10 @@ export function lireReponses(brut) {
   for (const [id, noms] of Object.entries(obj(b.art) || {}).slice(-200)) { if (!/^\d{1,15}$/.test(id)) continue; for (const [n, v] of Object.entries(obj(noms) || {})) if (n && ok(v)) (out.art[id] = out.art[id] || {})[n] = ok(v); }
   return out;
 }
-export function retenirReponse(brut, { categorie = '', nom = '', valeur = '', faits = {}, vintedId = '' } = {}) {
+export function retenirReponse(brut, { categorie = '', nom = '', valeur = '', faits = {}, vintedId = '', cle = '' } = {}) {
   const r = lireReponses(brut), n = str(nom), v = str(valeur);
   if (!n || !v) return r;
-  const k = cleReponse(n, faits);
+  const k = str(cle) || cleReponse(n, faits);
   if (k && ID.test(str(categorie))) { const c = (r.asp[str(categorie)] = r.asp[str(categorie)] || {}); c[plat(n)] = { ...(c[plat(n)] || {}), [k]: v }; }
   if (/^\d{1,15}$/.test(str(vintedId))) r.art[str(vintedId)] = { ...(r.art[str(vintedId)] || {}), [n]: v };
   return lireReponses(r);
