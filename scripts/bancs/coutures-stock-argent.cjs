@@ -29,6 +29,7 @@ function base() {
   b.main[0].data.vrm_plateformes_affichees = { sites: ['vinted', 'ebay', 'leboncoin'], at: '2026-11-01T10:00:00.000Z' };
   return b;
 }
+// (30 déc., décision de Julien) Leboncoin est caché : ses ventes sont sous « Autres sites », dont la rangée ouvre TOUTES les ventes (`ventes`).
 const SITE_DE = { cat_ventes: 'vinted', ebay_ventes: 'ebay', plat_leboncoin: 'leboncoin', vestiaire_ventes: 'vestiaire', ventes: null };
 
 let ok = 0, ko = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (!c && d !== undefined ? ' — ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 600) : '')); };
@@ -36,7 +37,10 @@ const etat = (pg) => pg.evaluate(() => { const s = history.state || {}; const e 
   return { tab: s.vrmTab || null, sub: s.vrmSub == null ? null : String(s.vrmSub), espace: e.getAttribute('data-vrm-espace'), url: location.search }; });
 const site = (x) => { const s = String(x.sub || '').split('.')[0]; return x.tab === 'ventes' && ['vinted', 'ebay', 'leboncoin', 'vestiaire'].includes(s) ? s : null; };
 
-async function rangees(pg, W, nom, attr, statsUrl) {
+async function rangees(pg, W, nom, attr, statsUrl, seg) {
+  // (1er janv.) « Par compte » est dans le segment Pilotage : on l'ouvre par SA touche, à l'arrivée et après chaque retour.
+  const ouvrirSeg = async () => { if (!seg) return; await pg.waitForSelector(`[data-ps-seg-choix="${seg}"]`, { timeout: 40000 }).catch(() => {}); await pg.click(`[data-ps-seg-choix="${seg}"]`).catch(() => {}); await pg.waitForSelector(`[${attr}]`, { timeout: 20000 }).catch(() => {}); };
+  await ouvrirSeg();
   const cibles = await pg.$$eval(`[${attr}]`, (L, a) => L.filter((e) => e.offsetParent !== null).map((e) => e.getAttribute(a)), attr);
   dit(cibles.length > 0, `${W} · ${nom} : des rangées à toucher`, cibles);
   for (let i = 0; i < cibles.length; i++) {
@@ -49,7 +53,7 @@ async function rangees(pg, W, nom, attr, statsUrl) {
     dit(e.tab === 'ventes' && site(e) === voulu && (W >= 600 || (e.espace || null) === voulu), `${W} · ${nom} « ${cibles[i]} » ⇒ Ventes de ${voulu || 'tous les sites'}`, e);
     if (i === 0) await pg.screenshot({ path: path.join(SHOTS, `${nom}-${W}-apres.png`) });
     await pg.goto(`http://localhost:${P.PORT}${statsUrl}`, { waitUntil: 'domcontentloaded' });
-    await pg.waitForSelector(`[${attr}]`, { timeout: 40000 }).catch(() => {});
+    await ouvrirSeg(); await pg.waitForSelector(`[${attr}]`, { timeout: 40000 }).catch(() => {});
   }
 }
 
@@ -68,7 +72,7 @@ async function rangees(pg, W, nom, attr, statsUrl) {
     const parts = String(S || '').split(',').filter(Boolean).map((x) => x.split(':'));
     dit(parts.length >= 2 && parts.some((p) => p[0] === 'ebay') && parts.some((p) => p[0] === 'vinted'), `${W} · Par site : Vinted et eBay lus`, S);
     await rangees(pg, W, 'par-site', 'data-ps-site-vers', '/?tab=stats');
-    await rangees(pg, W, 'par-compte', 'data-ps-compte-vers', '/?tab=stats');
+    await rangees(pg, W, 'par-compte', 'data-ps-compte-vers', '/?tab=stats', 'pilotage');
     // K3 : les carrés d'Argent (téléphone) — chaque liste fait son chiffre.
     if (W < 600) {
       await pg.goto(`http://localhost:${P.PORT}/?tab=argent`, { waitUntil: 'domcontentloaded' });
