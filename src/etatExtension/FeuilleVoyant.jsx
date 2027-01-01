@@ -111,7 +111,7 @@ function Situation({ sit, F, enCours, maintenant, onMaj }) {
         {sous ? <p className="n-fv-sous">{sous}</p> : null}
         {consigne ? <p className="n-fv-consigne" data-voyant-geste="ordinateur">{consigne}</p> : null}
         {bouton || sit.code === 'autre-vrm' ? <div className="n-fv-boutons">{bouton}
-          {sit.code === 'autre-vrm' ? <button type="button" className="n-fv-lien is-contour" data-voyant-geste="changer-vrm" onClick={() => changerCompteVrm({ title: tr('voy.k.changer'), desc: tr('voy.k.changer.desc'), ok: tr('rt.deco.ok'), cancel: tr('rt.annuler') })}>{tr('voy.b.changer')}</button> : null}
+          {sit.code === 'autre-vrm' ? <button type="button" className="n-fv-lien is-contour" data-voyant-geste="changer-vrm" onClick={() => changerCompteVrm({ title: tr('voy.k.changer'), desc: tr('voy.k.changer.desc') })}>{tr('voy.b.changer')}</button> : null}
         </div> : null}
         {rate ? <p className="n-fv-sous" role="alert" data-fv-rate="">{rate}</p> : null}
         {/* Un autre ordinateur est en marche, mais l'extension d'ICI a un souci : dit à part, jamais à la place. */}
