@@ -54,7 +54,11 @@ async function creer({ mutations = null } = {}) {
   const vue = () => {
     const t = Date.now(), S = W.SCENE, L = W.TOUS;
     const env = L.filter((x) => x.envoi === 'envoye' && !x.deja);
-    const jobs = env.map((x, i) => ({ notificationId: x.id, itemId: x.itemId, recipientId: x.acheteurId, etat: 'envoye', auto: true, lot: 'auto', envoyeLe: Date.parse(x.date) + (6 + i % 4) * MIN, offre: x.offre }));
+    // Trois envois au moins sont d'AUJOURD'HUI à toute heure : juste après minuit (Paris), « il y a 2 h » est hier et la liste du jour est vide.
+    const hms = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(t)).split(':').map(Number);
+    const minuit = t - ((hms[0] * 60 + hms[1]) * 60 + hms[2]) * 1000;
+    const partiLe = (x, i) => { const v = Date.parse(x.date) + (6 + i % 4) * MIN; return i < 3 ? Math.max(v, Math.min(t - 1000, minuit + (i + 1) * 1000)) : v; };
+    const jobs = env.map((x, i) => ({ notificationId: x.id, itemId: x.itemId, recipientId: x.acheteurId, etat: 'envoye', auto: true, lot: 'auto', envoyeLe: partiLe(x, i), offre: x.offre }));
     const lot = S.lot ? L.filter((x) => x.cochable).slice(2, 5) : [];
     for (const x of lot) jobs.push({ notificationId: x.id, itemId: x.itemId, etat: 'attente', lot: 'L1' });
     const suiv = S.auto === 'marche' ? L.find((x) => x.cochable) : null;
@@ -62,7 +66,7 @@ async function creer({ mutations = null } = {}) {
     return { active: lot.length > 0, lot: lot.length ? 'L1' : null, prochain: 0, raison: '', jobs,
       auto: { reglages: { actif: S.auto !== 'eteint', ia: false }, ...(S.auto === 'pause' ? { pauseAgent: t - 42 * MIN } : {}), aVenir: S.vide ? 0 : L.filter((x) => x.cochable && t - Date.parse(x.date) < 21 * J).length,
         jour: { j: jourParis(t), envoyes: S.vide ? 0 : Math.max(3, nJour), verifier: 0, sautes: S.vide ? {} : { deja: 2, conversation_existante: 3 } },
-        journal: env.map((x, i) => ({ etat: 'envoye', at: Date.parse(x.date) + (6 + i % 4) * MIN, nom: x.pseudo, notificationId: x.id, itemId: x.itemId })),
+        journal: env.map((x, i) => ({ etat: 'envoye', at: partiLe(x, i), nom: x.pseudo, notificationId: x.id, itemId: x.itemId })),
         suivant: suiv ? { n: suiv.id, nom: suiv.pseudo, itemId: suiv.itemId, at: S.a || (S.a = t + 9 * MIN) } : null } };
   };
   W.semer = () => {
