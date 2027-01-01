@@ -125,6 +125,8 @@ const sansSites = (o) => !/leboncoin|vestiairecollective/.test(o);
       // (30 déc., Julien : « on enlève tout ce qui parle de vtools ») les hôtes v-tools.com retirés EXPRÈS du manifeste d'avant, et eux seuls.
       const sansVt = (o) => (Array.isArray(o) ? o.filter((x) => !(typeof x === 'string' && /v-tools\.com/.test(x))).map(sansVt) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, sansVt(v)])) : o);
       avant = sansVt(avant);
+      // (1er janv. 2027) vrm-bilan.js retiré EXPRÈS des pages Vinted (muet là depuis le 29 déc., posé à la demande sur Kops et Souk) : lui seul.
+      for (const b of avant.content_scripts || []) if ((b.matches || []).some((m) => /vinted\./.test(m)) && Array.isArray(b.js)) b.js = b.js.filter((f) => f !== 'vrm-bilan.js');
       // Ce que la 5.793 a ajouté ailleurs que Leboncoin / Vestiaire ne fait pas partie de la comparaison : seul l'ordre des blocs et des hôtes compte.
       // (24 déc., 5.802 — ext-pays) Les hôtes ajoutés DEPUIS hors Leboncoin / Vestiaire (eBay.de/.it/.es) sont retirés de la
       //   comparaison, et seulement eux : un hôte Leboncoin ou Vestiaire en plus, ou n'importe quel bloc déplacé, reste rouge.
