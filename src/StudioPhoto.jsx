@@ -181,7 +181,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     const faits = new Map(); let raison = '';
     for (let k = 0; k < l.length; k++) {
       setMsg(l.length > 1 ? tr('sp.det.encours', { k: k + 1, n: l.length }) : tr('sp.m.detourageIci'));
-      const r = await detourerSurFond(l[k].img, reg, { forcer: !Array.isArray(liste) });   // UNE photo touchée par lui : son choix
+      const r = await detourerSurFond(l[k].img, reg, { forcer: l.length === 1 });   // UNE photo touchée par lui : son choix
       if (r.ok) faits.set(l[k].id, r); else raison = r.raison;
     }
     if (!faits.size) { setOccupe(''); appliquer(p, null, raison === 'gros-plan' ? tr('na.detour.rates', { n: l.length }) : tr('sp.m.detourageKo', { raison })); return; }
