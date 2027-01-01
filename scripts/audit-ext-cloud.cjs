@@ -32,6 +32,16 @@ const { faireFond } = require('./_fond-vm.cjs'); let ko = 0; const ok = (c, m, d
   X.chargerCataloguesPlateformes = async () => {}; X.feuillesCatalogueVinted = () => [['1242', 'Hommes > Chaussures > Baskets']]; const sg = X.sbGet; X.sbGet = async (q) => (/catalogId/.test(q) ? [{ c: '1242' }] : sg(q));
   const rc = await X.cloudFiche({ id: '5003', recreer: true }, moi); ok(rc.ok && rc.champs && rc.champs.titre === 'Article 5003' && rc.champs.catalogId === '1242' && rc.champs.categorie === 'Hommes > Chaussures > Baskets' && rc.champs.prix === '30', 'C6 — « Recréer l’annonce » : la fiche gardée, prête pour le formulaire', rc);
   for (const id of ['5001', '5002', '5005']) { const r0 = await X.cloudFiche({ id, recreer: true }, moi); ok(!r0.ok && r0.code === 'etat', `C6 — ${id} (en ligne, vendue ou republiée) : jamais recréée d’ici`, r0); }
+  // C7 (1er janv. 2027) « Tout enregistrer » arrêté en route (l'heure du Gratuit ou de Starter) : la page dit combien il en reste, dans la langue du vendeur.
+  { const V = require('vm').createContext({ console, setTimeout, Promise, navigator: { language: 'fr' } }); V.globalThis = V; let langue = 'fr', clic = null;
+    V.VRM_UI = { T: (k, x) => k + (x ? ':' + JSON.stringify(x) : ''), esc: String, langue: () => langue };
+    require('vm').runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'vinted-sync-extension', 'vrm-cloud.js'), 'utf8'), V);
+    for (const [rep, att] of [[{ ok: false, code: 'partiel', reste: 120 }, 'cl9_tout_partiel:{"n":120}'], [{ ok: false, code: 'ecriture', raison: 'La base n’a pas répondu.' }, 'La base n’a pas répondu.'], [{ ok: true, n: 41 }, 'cl9_tout_ok:{"n":41}']]) {
+      const c = V.VRM_CLOUD.creer({ rendre() {}, telephone: () => false, demander: (m, cb) => cb(m.action === 'cloudVue' ? { ok: true, n: null, lignes: [] } : rep) }); c.html();
+      const b = { addEventListener: (_, f) => { clic = f; } }, E = { querySelectorAll: (q) => (q === '[data-cl9-tout]' ? [b] : []), querySelector: () => null };
+      c.lier({ querySelector: () => E }); clic(); const h = c.html();
+      ok(h.includes(`data-cl9-dit="${rep.ok ? 'ok' : 'ko'}">${att}<`), `C7 — « Tout enregistrer », ${rep.code || 'réussi'} : la page le dit`, (/data-cl9-dit[^<]*/.exec(h) || [])[0]); }
+  }
   enLigne = null; const p = await X.cloudVue({}, moi); ok(p.ok && p.lignes.every((l) => l.etat === 'passu' && !l.voie), 'C5 — annonces pas lues en entier ⇒ « pas su », aucun geste');
   enLigne = new VSet(); vendus = { echec: true, vendus: new VSet() }; const q = await X.cloudVue({}, moi); ok(q.lignes.every((l) => l.etat === 'passu'), 'C5 — ventes pas lues ⇒ « pas su »');
   base = null; const n = await X.cloudVue({}, moi); ok(!n.ok && n.code === 'pas-su', 'C5 — base muette ⇒ « pas su », jamais une liste vide', n);
