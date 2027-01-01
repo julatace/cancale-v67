@@ -66,7 +66,8 @@ const AIDES_OFF = { v: 1, off: { visite: true, glossaire: true, conseil: true },
 let DEJA = { ids: [] };
 const MAIN = (extra, { nouveau = false } = {}) => H.MAIN({ vrm_aides_accueil: AIDES_OFF, ...(nouveau ? {} : { vrm_nouveau_feuille: DEJA, vrm_nouveautes_vues: { vues: Object.fromEntries(DEJA.ids.map((id) => [id, iso(1)])) } }), ...extra });
 const baseVide = () => ({ lignes: [MAIN({})], comptes: [], panne: null });
-const ANCIEN = iso(30);   // un compte d'avant la mise en ligne (pas de « Bien démarrer », pas d'accueil « compte relié »)
+const ANCIEN = '2026-09-01T08:00:00.000Z';   // FIXE (1er janv.) : « il y a 30 jours » avait dépassé la mise en ligne (21 nov., DEBUT_BIEN_DEMARRER) et devenait un compte nouveau
+// Un compte d’avant la mise en ligne (pas de « Bien démarrer », pas d'accueil « compte relié »)
 
 // ── P. PARAMÈTRES ─────────────────────────────────────────────────────────────
 // Le « ⋯ » des e-mails : sur la rangée des outils à l'ordinateur ; dans la barre du haut au téléphone (9 déc., v4, `vrm:v4-plus`).
@@ -318,6 +319,8 @@ async function partieN(nav, W, th) {
 }
 
 // ── B. « BIEN DÉMARRER » ──────────────────────────────────────────────────────
+const sondePP = (pg) => pg.evaluate(() => { const l = [...document.querySelectorAll('[data-pp-carte]')].filter((e) => e.getClientRects().length); const n = l[0] ? l[0].getAttribute('data-pp-carte') : ''; const [f, t] = n.split('/').map(Number);
+  const s = l[0] && l[0].querySelector('[data-pp-carte-suivante]'); return { n, faites: f, total: t, cartes: l.length, bd: document.querySelectorAll('[data-ux-bien-demarrer]').length, suivante: s ? s.getAttribute('data-pp-carte-suivante') : '' }; });
 const sondeBD = (pg) => pg.evaluate(() => { const c = document.querySelector('[data-ux-bien-demarrer]'); return c ? { n: c.getAttribute('data-ux-bien-demarrer'), etats: Object.fromEntries([...c.querySelectorAll('[data-ux-bd-etape]')].map((e) => [e.getAttribute('data-ux-bd-etape'), e.getAttribute('data-ux-bd-etat')])) } : null; });
 // (31 déc., « on doit être beaucoup plus accompagné ») AU TÉLÉPHONE, Aujourd'hui sans compte ne porte PAS la carte : l'état vide et ses
 // étapes numérotées (src/premiersPas/VideAccompagne.jsx). Mêmes exigences : un seul guide, UN geste plein, la 1re étape mène à son
@@ -403,7 +406,8 @@ async function partieB(nav, W, th) {
     await o.ctx.close();
   }
   // 2. Compte relié (preuve), RIEN DE LU : (24 déc., nouvel-utilisateur) l'écran dit « Rien n'est encore lu » et UN geste plein — aucune
-  //    liste par-dessus. Puis le dressing LU, sans e-mail reçu : la carte revient, 3/4, cochée par les preuves (extension par le compte).
+  //    liste par-dessus. Puis le dressing LU : (15 déc., premier-jour) « Bien démarrer » a fini, la carte « Premiers pas »
+  //    prend le relais, TOUT en bas (`data-pp-v4`) : UNE carte à la fois, comptée par les preuves (jamais tout, jamais rien), l'étape suivante dite.
   const cap = new Date(Date.now() - 600e3).toISOString();
   const DRESSING = { id: 'harvest_9001_listings', data: { type: 'listings', uid: '9001', capturedAt: cap, nItems: 1, complete: true, payload: { items: [{ id: 70001, title: 'Baskets essai A', price: { amount: '45.00', currency_code: 'EUR' }, photos: [], is_hidden: false }] } }, meta: { capturedAt: cap } };
   const MAIN_LU = MAIN({ vinted_regime: 'micro', vinted_annonce_numeros: { 70001: { numero: '1' } }, vinted_used_numeros: ['1'] });
@@ -414,22 +418,31 @@ async function partieB(nav, W, th) {
   await capture(o.pg, `b-rienlu-${W}-${th}`);
   await o.ctx.close();
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN_LU, RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
-  await o.pg.waitForTimeout(7500);
-  s = await sondeBD(o.pg);
-  dit(!!s && s.n === '3/4' && s.etats.emails !== 'fait' && s.etats.compte === 'fait' && s.etats.extension === 'fait' && s.etats.lecture === 'fait', `${T} B2 dressing lu, aucun e-mail reçu ⇒ 3/4, cochés par les preuves`, s);
-  await capture(o.pg, `b-trois-${W}-${th}`);
-  // « × » : partie, et rechargée elle ne revient pas.
+  await H.attendre(o.pg, async () => !!(await sondePP(o.pg)).n, 25000);
+  let pp = await sondePP(o.pg);
+  dit(pp.bd === 0 && pp.cartes === 1 && pp.faites >= 1 && pp.faites < pp.total && !!pp.suivante && !['extension', 'compte', 'site'].includes(pp.suivante), `${T} B2 dressing lu ⇒ UN guide : « Premiers pas » prend le relais, compté par les preuves, l'étape suivante dite`, pp);
+  await o.pg.locator('[data-pp-carte]').first().scrollIntoViewIfNeeded().catch(() => {});
+  await capture(o.pg, `b-relais-${W}-${th}`);
+  await o.ctx.close();
+  // 3. « × » (compte neuf, là où la carte est montrée) : partie, et rechargée elle ne revient pas ; l'écran vide reprend alors ses étapes.
+  o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'journee', creeLe: new Date().toISOString() });
+  await H.attendre(o.pg, async () => !!(await sondeBD(o.pg)), 15000);
+  const posee = !!(await sondeBD(o.pg));
   await o.pg.locator('[data-ux-bd-masquer]').first().click().catch(() => {});
   await o.pg.waitForTimeout(800);
-  dit(!(await sondeBD(o.pg)), `${T} B3 « × » : la carte part`);
-  await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7000);
-  dit(!(await sondeBD(o.pg)), `${T} B3 rechargée : elle ne revient pas`);
+  dit(posee && !(await sondeBD(o.pg)), `${T} B3 « × » : la carte part`, { posee });
+  await o.pg.waitForTimeout(3500);   // le choix est rangé dans le nuage avant de recharger
+  await o.pg.reload({ waitUntil: 'domcontentloaded' });
+  await H.attendre(o.pg, async () => (await sondeVA(o.pg)).guides > 0, 15000); await o.pg.waitForTimeout(3000);
+  const va = await sondeVA(o.pg);
+  dit(!(await sondeBD(o.pg)) && va.guides === 1, `${T} B3 rechargée : elle ne revient pas (les étapes de l'écran vide la remplacent)`, va);
   await o.ctx.close();
   // 4. Tout prouvé (dressing lu, un e-mail REÇU à son adresse VRM : 4e étape, 30 déc.) : 4/4 ⇒ partie d'elle-même.
   const apiRecue = (u) => (/email-rattacher/.test(u) && /mode=adresse-unique/.test(u) ? { body: { ok: true, pret: true, adresse: 'vendeuse-ux@recu-vrm.exemple', actif: true, dernier: cap } } : null);
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro', vinted_annonce_numeros: { 70001: { numero: '1' } }, vinted_used_numeros: ['1'] }), RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() , api: apiRecue });
-  await o.pg.waitForTimeout(8000);
-  dit(!(await sondeBD(o.pg)), `${T} B4 tout prouvé ⇒ la carte part d'elle-même`, await sondeBD(o.pg));
+  await H.attendre(o.pg, async () => !!(await sondePP(o.pg)).n, 25000);
+  pp = await sondePP(o.pg);
+  dit(!(await sondeBD(o.pg)) && pp.cartes === 1, `${T} B4 tout prouvé ⇒ la carte part d'elle-même (« Premiers pas » seule)`, pp);
   await o.ctx.close();
   // 5. Un compte d'avant (Julien) : jamais.
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'journee', creeLe: ANCIEN });
