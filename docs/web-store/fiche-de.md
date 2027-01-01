@@ -39,7 +39,7 @@ WAS VON ALLEIN LAUFEN KANN, WENN DU ES EINSCHALTEST
 Diese Automatiken sind am Anfang aus. Du kannst Angebote über deinem Mindestpreis annehmen oder einen Preis nach deiner Regel senken lassen. Keine Nachricht geht hinaus, bevor du Text und Empfänger gesehen hast.
 
 WAS IMMER AKTIV IST
-Ist der Verkauf eines Artikels auf einer anderen mit VRM verbundenen Website belegt, wird seine Anzeige auf Vinted verborgen, damit er nicht zweimal verkauft wird. Sie wird nicht gelöscht.
+Ist der Verkauf eines Artikels auf einer anderen mit VRM verbundenen Website belegt, wird seine Anzeige auf Vinted verborgen, damit er nicht zweimal verkauft wird. Sie wird nicht gelöscht. Dieser Schutz hängt von deinem Tarif ab.
 
 DU BEHÄLTST DIE KONTROLLE
 • VRM handelt nur für das Konto, das im Tab geöffnet ist.
@@ -50,7 +50,8 @@ DEINE DATEN
 Nichts aus deinem Verkaufskonto geht an VRM, bevor du zustimmst. Die Erweiterung liest weder das Passwort deiner Verkaufskonten noch deinen Browserverlauf. Was sie liest, geht in dein VRM-Konto. Nichts wird verkauft, nichts dient der Werbung. Wenn du die Online-KI nutzt, wird die betreffende Anzeige oder Unterhaltung an Google gesendet, um den Text vorzubereiten. Einzelheiten: https://vrm.center/legal/extension.html
 
 VOR DER INSTALLATION
-• Du brauchst ein VRM-Konto. Es gibt einen kostenlosen Tarif mit Grenzen; die bezahlten Tarife und ihre Preise stehen auf https://vrm.center/tarifs
+• Du brauchst ein VRM-Konto. Es gibt einen kostenlosen Tarif mit Grenzen.
+• Je nach Tarif: Automatisierungen und das automatische Verbergen gibt es ab Starter; Gewinn, von VRM vergebene Nummern sowie Kops oder Souk ab Pro. Was jeder Tarif enthält und ob er schon offen ist: https://vrm.center/tarifs
 • Die Erweiterung ist auf Deutsch; die VRM-Web-App ist vorerst auf Französisch.
 • Die Bedingungen von Vinted erlauben keine externen Werkzeuge ohne Zustimmung: Die Website kann ein Konto einschränken oder sperren.
 

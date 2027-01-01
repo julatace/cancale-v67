@@ -40,7 +40,7 @@ WHAT CAN RUN ON ITS OWN, IF YOU SWITCH IT ON
 These automations are off at first. You can have offers above your minimum price accepted, or a price lowered by your own rule. No message leaves before you have seen its text and its recipient.
 
 WHAT IS ALWAYS ON
-When the sale of an item is proven on another site connected to VRM, its listing is hidden on Vinted, so it is not sold twice. It is not deleted.
+When the sale of an item is proven on another site connected to VRM, its listing is hidden on Vinted, so it is not sold twice. It is not deleted. This protection depends on your plan.
 
 YOU STAY IN CONTROL
 • VRM only acts for the account open in the tab.
@@ -51,7 +51,8 @@ YOUR DATA
 Nothing from your seller account goes to VRM before you agree. The extension reads neither the password of your selling accounts nor your browsing history. What it reads goes to your VRM account. Nothing is sold, nothing is used for advertising. If you use the online AI, the listing or conversation concerned is sent to Google to prepare the text. Details: https://vrm.center/legal/extension.html
 
 BEFORE YOU INSTALL
-• You need a VRM account. There is a free plan, with limits; paid plans and their prices are at https://vrm.center/tarifs
+• You need a VRM account. There is a free plan, with limits.
+• Depending on the plan: automations and automatic hiding start with Starter; profit, numbers given by VRM, and Kops or Souk start with Pro. What each plan includes, and whether it is open yet: https://vrm.center/tarifs
 • The extension is in English; the VRM web app is in French for now.
 • Vinted's terms do not allow external tools without its agreement: the site may restrict or suspend an account.
 
@@ -144,7 +145,7 @@ Two demo accounts are needed: the VRM account below, and the Vinted seller accou
 2. Click the VRM logo on the page and sign in with the demo VRM account.
 3. The extension asks for consent before anything from the Vinted account is sent to VRM: click "Yes, store in VRM".
 4. The panel lists that account's listings, sales and messages.
-Actions are started by the user. Optional automations are off by default and capped (50 actions per hour, one request at a time, stop at the first bot check). In this version, no message is sent automatically. One protection is always on: an item proven sold on another connected site is hidden on Vinted (not deleted). The extension acts only for the account signed in to the tab.
+Actions are started by the user. Optional automations are off by default and capped (50 actions per hour, one request at a time, stop at the first bot check). In this version, no message is sent automatically. One protection runs without a switch, depending on the plan: an item proven sold on another connected site is hidden on Vinted (not deleted). Paid plans are shown in VRM but subscriptions cannot be purchased at the moment: no payment is needed for this review. The extension acts only for the account signed in to the tab.
 <!-- /test -->
 
 ## 4. Distribution

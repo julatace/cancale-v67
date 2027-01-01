@@ -44,9 +44,11 @@ const sansMarques = (s) => String(s).replace(/`/g, '').replace(/\*\*/g, '');
 function taillePng(f) {
   try { const b = fs.readFileSync(f); if (b.readUInt32BE(12) !== 0x49484452) return null; return [b.readUInt32BE(16), b.readUInt32BE(20)]; } catch (_) { return null; }
 }
-// Un lien qui TÉLÉCHARGE l'image (le dépôt est public ; valable une fois la branche fusionnée sur main).
-const BRUT = 'https://github.com/julatace/cancale-v67/raw/main/docs/web-store/images/';
-const image = (nom) => { const t = taillePng(path.join(DOSSIER, 'images', nom)); return `[${nom}](${BRUT}${nom})` + (t ? ` (${t[0]} × ${t[1]})` : ' (⚠️ ABSENTE)'); };
+// Une image se nomme (elle vient du zip d'images) ; absente du disque ⇒ « ABSENTE », et l'audit rougit.
+const ZIP_IMAGES = 'https://github.com/julatace/cancale-v67/raw/main/docs/web-store/VRM-depot-images.zip';   // valable une fois sur main
+const PAQUET = 'https://vrm.center/VRM-extension-webstore.zip';
+const { DOSSIERS, COMMUN } = require('./web-store-zip-images.cjs');
+const image = (nom) => { const t = taillePng(path.join(DOSSIER, 'images', nom)); return '`' + nom.split('/').pop() + '`' + (t ? '' : ' (⚠️ ABSENTE)'); };
 
 function fabriquer({ fiches } = {}) {
   const F = Object.fromEntries(LANGUES.map((l) => [l, fiches && typeof fiches[l] === 'string' ? fiches[l] : lireFiche(l)]));
@@ -68,112 +70,96 @@ function fabriquer({ fiches } = {}) {
   const p = (...l) => out.push(...l);
   const nom = Object.fromEntries(LANGUES.map((l) => [l, JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', '_locales', l, 'messages.json'), 'utf8')).nom.message]));
   const cadre = (t) => p('', '```text', t, '```', '');
-  p('# Déposer VRM sur le Chrome Web Store — pas à pas',
+  p('# Déposer VRM sur le Chrome Web Store',
     '',
-    '> Compte 30 minutes, plus la vérification de ton identité par Google. Fais les étapes dans l\'ordre.',
-    '> Un texte dans un cadre gris se copie en entier. Un nom d\'image en bleu télécharge l\'image.',
-    `> Extension **${VERSION}**. Page fabriquée par \`node scripts/soumettre-web-store.cjs\` : ne la modifie pas à la main.`,
+    `Extension **${VERSION}** · compte 45 minutes · suis les étapes dans l'ordre. Un cadre gris se copie en entier (bouton à droite du cadre).`,
     '',
-    '**Si Google t\'affiche autre chose que ce qui est écrit ici, arrête-toi et envoie une capture à Claude.** Les noms des',
-    'boutons peuvent changer un peu (le nom anglais est entre parenthèses).',
+    '## Ce soir, et la suite',
     '',
-    `> ## ⛔ Ne dépose jamais l'ancien paquet ${ANCIEN_PAQUET}`,
-    '> Dépose **seulement le fichier que Claude te donne** pour ce dépôt. L\'ancien n\'a pas les protections demandées par Google.',
-    ...(VERSION === ANCIEN_PAQUET ? ['>', '> **Ce guide n\'est pas encore prêt : le nouveau paquet n\'est pas fait.** Attends le message de Claude.'] : []),
+    '| quand | quoi |',
+    '|---|---|',
+    '| **Ce soir, toi** | ouvrir le compte Google (5 $), envoyer le paquet, remplir la fiche **en français seulement**, la confidentialité, puis **Envoyer pour examen** |',
+    '| **Google** | vérifier ton identité de commerçant : délai non annoncé. S\'il bloque l\'envoi, enregistre le brouillon : rien n\'est perdu |',
+    '| **Google** | examiner l\'extension : souvent quelques jours, parfois plusieurs semaines |',
+    '| **Un autre jour, toi** | ajouter les 4 autres langues (étape 4, repliées) |',
     '',
-    '**Aie sous la main :**',
-    '',
-    '- le **nouveau paquet** donné par Claude ;',
-    '- une carte bancaire, pour les **5 $** de Google (une seule fois) ;',
-    '- ton compte Google avec la **validation en deux étapes** activée : https://myaccount.google.com/security ;',
-    '- **deux comptes de démonstration** pour l\'examinateur : un compte VRM et un compte Vinted (étape 1) ;',
-    '- ton adresse professionnelle et ton téléphone.',
+    '**Un écran ne ressemble pas à ce guide, ou un message rouge s\'affiche ? Arrête-toi et envoie une capture à Claude.** Enregistre le brouillon avant.',
     '',
     '---',
     '',
-    '## 1. Prépare tes affaires (5 min)',
+    '## 1. Prépare (10 min)',
     '',
-    `- [ ] Claude t'a confirmé que la version **${VERSION}** est en ligne.`,
-    '- [ ] Enregistre le paquet `VRM-extension-webstore.zip` que Claude t\'a donné. Ne l\'ouvre pas. (Jamais `VRM-extension.zip` : Google le refuse.)',
-    '- [ ] Ouvre **https://vrm.center/legal/extension.html** : ton nom et ton e-mail y sont, et rien n\'est « à compléter ».',
-    '- [ ] Télécharge les images :',
-    `  - ${image('icone-128.png')} · ${image(TUILE)} · ${image(BANDEAU)}`,
-    ...LANGUES.map((l) => `  - ${NOMS[l]} : ${CAPTURES.map((c) => image(`${l}/${c}.png`)).join(' · ')}`),
-    '  - Range chaque langue dans son dossier : les noms sont les mêmes d\'une langue à l\'autre.',
+    `- [ ] Télécharge **le paquet** : ${PAQUET} — ne l'ouvre pas.`,
+    `- [ ] Télécharge **les images** : ${ZIP_IMAGES} — ouvre celui-là. Ce soir il te faut \`${COMMUN}\` et \`${DOSSIERS.fr}\`.`,
+    '- [ ] Active la **validation en deux étapes** de ton compte Google : https://myaccount.google.com/security (obligatoire pour publier).',
+    '- [ ] Crée **un compte VRM de démonstration** sur https://vrm.center : une adresse à toi réservée à ça, un mot de passe neuf, e-mail confirmé, sans double vérification.',
+    '- [ ] Prépare **un compte Vinted de démonstration**, avec deux ou trois annonces. Pas un compte de vente : tu donnes son mot de passe à Google.',
+    '- [ ] Carte bancaire, adresse professionnelle, téléphone.',
     '',
-    '**Les deux comptes de démonstration.** Sans eux, l\'examinateur ne voit que l\'écran de connexion et peut refuser.',
+    'Les deux comptes servent à l\'examinateur : sans eux, il ne voit que l\'écran de connexion et peut refuser. Si Vinted lui demande un code, il arrive sur ton adresse : surveille-la.',
+    'Ces mots de passe se tapent seulement chez Google, jamais dans une conversation ni dans un fichier du projet.',
     '',
-    '1. **Un compte VRM** : crée-le sur https://vrm.center avec une adresse à toi réservée à ça et un mot de passe neuf. Confirme l\'e-mail.',
-    '   N\'y relie aucun de tes vrais comptes. N\'active pas la double vérification dessus.',
-    '2. **Un compte Vinted** : pas un de tes comptes de vente, puisque tu donnes son mot de passe. Mets-y deux ou trois annonces, sinon',
-    '   tout paraît vide. Vinted peut demander un code par e-mail ou SMS à l\'examinateur : surveille cette adresse pendant l\'examen.',
+    '## 2. Le compte développeur',
     '',
-    'Garde ces mots de passe pour toi : tu les taperas seulement chez Google, jamais dans une conversation ni dans un fichier du projet.',
-    '',
-    '## 2. Écran « Compte » (Account)',
-    '',
-    'Ouvre **https://chrome.google.com/webstore/devconsole** avec le compte Google que tu garderas. Accepte le contrat et paie les 5 $.',
-    'Puis, menu de gauche, **Compte** :',
+    'Ouvre **https://chrome.google.com/webstore/devconsole**, accepte le contrat, paie les 5 $. Puis, à gauche, **Compte** (Account) :',
     '',
     '| case | quoi mettre |',
     '|---|---|',
     '| Nom de l\'éditeur (Publisher name) | `VRM` |',
-    '| E-mail de contact | l\'adresse de contact de VRM. Google envoie un lien : **clique-le** |',
-    '| Adresse postale (Physical address) | ton adresse professionnelle. Obligatoire, parce que VRM vend des abonnements |',
-    '| Commerçant (Trader) | **« Je suis un commerçant »** : tu vends un abonnement à des clients en Europe |',
-    '| Nom légal, adresse, téléphone, e-mail | exactement ceux de ton entreprise et de la page de l\'étape 1 |',
+    '| E-mail de contact | l\'adresse de contact de VRM ; **clique le lien** que Google y envoie |',
+    '| Adresse postale (Physical address) | ton adresse professionnelle |',
+    '| Commerçant (Trader) | **« Je suis un commerçant »** |',
+    '| Nom légal, adresse, téléphone | ceux de ton entreprise, comme sur https://vrm.center/legal/extension.html |',
     '',
-    '⚠️ Google **affiche ces coordonnées sur la fiche**. Il peut demander un justificatif et mettre quelques jours. Vérifie tout',
-    'avant d\'enregistrer : changer une ligne plus tard relance la vérification.',
+    '⚠️ Ces coordonnées seront **visibles sur la fiche**. Relis-les : en changer relance la vérification.',
     '',
     '→ **Enregistrer**.',
     '',
-    '## 3. Écran « Nouvel élément » (New item)',
+    '## 3. Envoyer le paquet',
     '',
-    '1. **+ Nouvel élément** → choisis `VRM-extension-webstore.zip` → **Importer**.',
-    `2. Vérifie : **${nom.fr}**, version **${VERSION === ANCIEN_PAQUET ? 'celle que Claude t\'a donnée' : VERSION}**. Si c\'est écrit ${ANCIEN_PAQUET}, ce n\'est pas le bon fichier : supprime l\'élément. Un message rouge ? Arrête-toi et copie-le à Claude.`,
+    '**+ Nouvel élément** (New item) → choisis `VRM-extension-webstore.zip` → **Importer**.',
     '',
-    '## 4. Écran « Fiche » (Store listing)',
+    `Vérifie : **${nom.fr}**, version **${VERSION}**. Une autre version, ou ${ANCIEN_PAQUET} ? Arrête-toi : ce n'est pas le bon fichier.`,
     '',
-    'Le nom et le résumé viennent du paquet. Choisis la langue **Français**.',
+    '## 4. La fiche (Store listing)',
+    '',
+    'Le nom et le résumé viennent du paquet. Langue : **Français**.',
     '',
     '| case | quoi mettre |',
     '|---|---|',
     '| Description | le cadre juste dessous |',
     '| Catégorie | **Outils** (Tools) |',
-    '| Langue | Français |',
-    `| Icône | ${image('icone-128.png')} |`,
-    `| Captures d'écran, dans cet ordre | ${CAPTURES.map((c) => image(`fr/${c}.png`)).join(' · ')} |`,
-    `| Petite tuile (Small promo tile) | ${image(TUILE)} |`,
-    `| Grande tuile (Marquee) | ${image(BANDEAU)} |`,
-    '| Vidéo | laisse vide |',
-    '| URL officielle | laisse **Aucune** |',
-    '| Page d\'accueil | `https://vrm.center` |',
-    '| Assistance | `https://vrm.center/aide` |',
+    `| Icône | dossier \`${COMMUN}\` : ${image('icone-128.png')} |`,
+    `| Captures d'écran | dossier \`${DOSSIERS.fr}\`, les 5, dans l'ordre : ${CAPTURES.map((c) => image(`fr/${c}.png`)).join(', ')} |`,
+    `| Petite tuile (Small promo tile) | dossier \`${COMMUN}\` : ${image(TUILE)} |`,
+    `| Grande tuile (Marquee) | dossier \`${COMMUN}\` : ${image(BANDEAU)} |`,
+    '| Vidéo, URL officielle | laisse vide |',
+    '| Page d\'accueil (Homepage) | `https://vrm.center` |',
+    '| Assistance (Support) | `https://vrm.center/aide` |',
     '| Contenu pour adultes | **Non** |',
     '',
-    '### Description — Français');
+    '### Description');
   cadre(desc.fr);
-  p('→ **Enregistrer le brouillon**.',
+  p('→ **Enregistrer le brouillon** (Save draft).',
     '',
-    '### Les 4 autres langues',
+    '<details><summary>Un autre jour : les 4 autres langues</summary>',
     '',
-    'Même écran : menu de la langue, en haut. Pour chacune, colle sa description et mets ses 5 captures. L\'icône et les tuiles ne changent pas.',
-    'Enregistre le brouillon après chaque langue. Tu peux aussi les ajouter un autre jour.',
+    'Même écran, menu de la langue en haut. Pour chacune : sa description et ses 5 captures. L\'icône et les tuiles ne changent pas.',
     '');
   for (const l of LANGUES.slice(1)) {
-    p(`#### ${NOMS[l]}`, '', `Captures : ${CAPTURES.map((c) => image(`${l}/${c}.png`)).join(' · ')}`);
+    p(`#### ${NOMS[l]} — captures du dossier \`${DOSSIERS[l]}\``, '', CAPTURES.map((c) => image(`${l}/${c}.png`)).join(', '));
     cadre(desc[l]);
   }
-  p('## 5. Écran « Confidentialité » (Privacy)',
+  p('</details>', '');
+  p('## 5. La confidentialité (Privacy)',
     '',
-    'Les textes sont en anglais : ce sont les examinateurs de Google qui les lisent.',
+    'Les textes sont en anglais : l\'examinateur les lit.',
     '',
-    '### But unique (Single purpose)');
+    '### Description de l\'objectif unique (Single purpose)');
   cadre(objectif);
-  p(`### Une justification par autorisation (${autorisations.length})`, '', 'Chaque case porte le nom d\'une autorisation. Colle le cadre du même nom.', '');
+  p(`### Justification de chaque autorisation (Permission justification) : ${autorisations.length} cases`, '', 'Colle le cadre qui porte le même nom que la case.', '');
   for (const [n, texte] of autorisations) { p(`**${sansMarques(n)}**`); cadre(sansMarques(texte)); }
-  p('### Les sites (Host permission) — une seule case');
+  p('### Autorisations d\'hôte (Host permission) : une seule case');
   cadre(hotesCourt);
   p('<details><summary>Le détail site par site, seulement si Google le demande</summary>', '', '```text',
     ...hotes.map(([site, texte]) => `${sansMarques(site)} — ${sansMarques(texte)}`), '```', '', '</details>', '',
@@ -190,34 +176,27 @@ function fabriquer({ fiches } = {}) {
     'Si une case dit « Je ne collecte aucune donnée » : **ne la coche pas**.',
     'Si la case « Autres données utilisateur » (Other user data) demande une explication, colle :');
   cadre(autres);
-  p('Coche ensuite **les trois engagements** : pas de vente des données, pas d\'usage sans rapport avec le but, pas d\'usage pour un crédit.',
+  p('Coche ensuite **les trois engagements**, en bas.',
     '',
-    '### Adresse des règles de confidentialité');
+    '### URL des règles de confidentialité (Privacy policy URL)');
   cadre(url);
   p('→ **Enregistrer le brouillon**.',
     '',
-    '## 6. Écran « Instructions de test » (Test instructions)',
+    '## 6. Les instructions pour l\'examinateur (Test instructions)',
     '',
     '- Identifiant et mot de passe : ceux du **compte VRM** de démonstration. Tape-les toi-même.',
-    '- Instructions : colle le cadre, puis ajoute dessous, à la main, une ligne `Vinted demo account:` avec l\'e-mail et le mot de passe du **compte Vinted** de démonstration.');
+    '- Instructions : colle le cadre, puis ajoute dessous la ligne `Vinted demo account:` avec l\'e-mail et le mot de passe du **compte Vinted** de démonstration.');
   cadre(test);
   p('→ **Enregistrer le brouillon**.',
     '',
-    '## 7. Écran « Distribution »',
+    '## 7. La distribution (Distribution)',
     '',
     '| case | quoi choisir |',
     '|---|---|',
     '| Paiement | gratuit à installer |',
-    '| Achats intégrés (In-app purchases) | **Oui** : VRM propose des abonnements |',
-    '| Visibilité | **à toi de choisir**, voir juste dessous |',
+    '| Achats intégrés (In-app purchases) | **Non pour l\'instant** : les paiements de VRM sont fermés. À passer sur **Oui** le jour où tu les ouvres |',
+    '| Visibilité | **Non répertoriée** (Unlisted) : seuls ceux qui ont le lien l\'installent. C\'est ce que tu avais choisi en décembre ; « Publique » la met dans la recherche |',
     '| Régions | toutes |',
-    '',
-    '**La visibilité, au choix :**',
-    '',
-    '- **Non répertoriée** (Unlisted) : seuls ceux qui ont le lien peuvent la trouver et l\'installer.',
-    '- **Publique** (Public) : tout le monde la trouve dans la recherche du Chrome Web Store.',
-    '',
-    'Google l\'examine dans les deux cas.',
     '',
     '→ **Enregistrer le brouillon**.',
     '',
@@ -225,10 +204,10 @@ function fabriquer({ fiches } = {}) {
     '',
     '1. Relis l\'aperçu : nom, description, images dans l\'ordre.',
     '2. **Envoyer pour examen** (Submit for review). Bouton gris ? Une case manque : souvent l\'e-mail pas confirmé ou la vérification du commerçant.',
-    '3. Google répond par e-mail, en quelques jours, parfois plusieurs semaines pour une première extension.',
+    '3. Google demande confirmation. La case de publication automatique cochée : VRM paraît dès l\'accord. Décochée : tu publies toi-même, dans les 30 jours.',
     '',
-    '- **Accepté** : envoie le lien de la fiche à Claude. Le bouton « Ajouter l\'extension » de VRM y mènera.',
-    '- **Refusé** : copie le message exact à Claude. Les réponses prêtes sont dans `LISEZMOI.md`. Ne renvoie rien avant.',
+    '- **Accepté** : envoie le lien de la fiche à Claude.',
+    '- **Refusé** : copie le message exact à Claude. Ne renvoie rien avant.',
     '',
     '## 9. Après l\'acceptation : passer de l\'ancienne extension à celle de la boutique',
     '',
@@ -249,23 +228,24 @@ function fabriquer({ fiches } = {}) {
     '',
     '## Ce qui a été vérifié chez Google',
     '',
-    'Le 1er janvier 2027, dans les extraits de la documentation officielle donnés par la recherche (les pages entières étaient bloquées, deux essais,',
-    'depuis l\'atelier de Claude) :',
+    'Le 1er janvier 2027, dans les extraits de la documentation officielle donnés par la recherche : l\'atelier de Claude ne peut pas ouvrir ces pages.',
     '',
+    '- étapes, envoi, publication sous 30 jours : https://developer.chrome.com/docs/webstore/publish/',
     '- images : https://developer.chrome.com/docs/webstore/images',
-    '- compte, adresse postale : https://developer.chrome.com/docs/webstore/set-up-account',
+    '- compte : https://developer.chrome.com/docs/webstore/set-up-account',
     '- commerçant : https://developer.chrome.com/docs/webstore/program-policies/trader-verification-faq',
     '- confidentialité : https://developer.chrome.com/docs/webstore/cws-dashboard-privacy',
-    '- cases de données ajoutées (arrivée annoncée en janvier 2027) : https://developer.chrome.com/blog/cws-updates-dec-2026',
-    '- test : https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions',
+    '- case « Autres données utilisateur », annoncée pour janvier 2027 : https://developer.chrome.com/blog/cws-updates-dec-2026',
+    '- examinateur : https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions',
     '- distribution : https://developer.chrome.com/docs/webstore/cws-dashboard-distribution',
+    '- durée de l\'examen : https://developer.chrome.com/docs/webstore/review-process',
     '',
-    'Pas confirmé : le nombre de caractères permis par case (chaque justification fait moins de 1 000 caractères, par prudence) et le libellé exact des boutons.',
+    'Pas confirmé : le libellé exact de chaque case en français, le nombre de caractères permis par case (chaque justification fait moins de 1 000 caractères) et si l\'envoi attend la fin de la vérification du commerçant.',
     '');
   return out.join('\n');
 }
 
-module.exports = { ANCIEN_PAQUET, fabriquer, SORTIE, taillePng, bloc, tableau, LANGUES, CAPTURES, TUILE, BANDEAU };
+module.exports = { ANCIEN_PAQUET, PAQUET, fabriquer, SORTIE, taillePng, bloc, tableau, LANGUES, CAPTURES, TUILE, BANDEAU };
 if (require.main === module) {
   const page = fabriquer();
   if (process.argv.includes('--verifier')) {

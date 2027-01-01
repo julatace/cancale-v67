@@ -17,7 +17,7 @@ Ce dont tu as besoin, tout est ici :
 |---|---|
 | le paquet à envoyer | **https://vrm.center/VRM-extension-webstore.zip** (télécharge-le, ne l'ouvre pas) |
 | les textes à coller | `fiche-fr.md` (ce dossier) ; puis une fiche par langue : `fiche-en.md`, `fiche-es.md`, `fiche-it.md`, `fiche-de.md` |
-| les images | dossier `images/` (ce dossier) |
+| les images | `VRM-depot-images.zip` (ce dossier) : un dossier par langue ; refait par `node scripts/web-store-zip-images.cjs` |
 
 ⚠️ N'envoie **jamais** `VRM-extension.zip` à Google : celui-là a un dossier dedans, la console le refuse. Celui de la
 boutique est `VRM-extension-webstore.zip` (même code, même version, sans dossier autour).
