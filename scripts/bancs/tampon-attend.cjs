@@ -10,6 +10,7 @@
 //   douteux  (1er janv.) DEUX articles au même titre (N° 24 et 31), la transaction de la vente pas lue, un N° donné d'office (27) : ce N° n'est
 //            écrit ni à l'écran ni sur un PDF ; « N° pas encore sûr » ; « Choisir l'article » ⇒ SON N° (24) ;
 //   tardif   la même, la transaction arrive pendant l'attente ⇒ N° 24, sans question ;
+//   perimee  une étiquette imprimée « 27 » (n:9204), l'article est le 24 ⇒ « L'étiquette porte 27, l'article est le 24 », UNE fois, et sur sa rangée ;
 //   jamais   l'offre ne répond pas ⇒ 8 s, puis la question ; « Attendre » n'imprime rien, « Imprimer sans numéro » donne le titre ;
 //   inconnu  un N° vraiment absent (aucune fiche) ⇒ aucune attente sans fin : l'étiquette dit « N° ? » avec le titre.
 // ════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -204,6 +205,7 @@ const CAS = {
     const q = await pg.evaluate(() => window.__partages); dit(q.length === 1 && q[0].geste !== false, 'ligne : SON toucher ouvre le PDF', JSON.stringify(q));
     const p = await pagesDe(pg, 'ligne', '__ouverts');
     dit(p.length === 1 && /ETIQUETTE 9201/.test(p[0]) && /N° ?21(\D|$)/.test(p[0]), 'ligne : l’étiquette OUVERTE est la sienne et porte SON N° (21)', JSON.stringify(p.map((x) => x.slice(0, 100))));
+    const gi = await pg.evaluate(() => (JSON.parse(localStorage.getItem('vinted_bords_printed') || '{}'))['n:9201'] || null); dit(!!gi && gi.n === '21' && Date.parse(gi.at) > 0, 'ligne : le N° imprimé (21) et l’heure sont gardés', JSON.stringify(gi));
     dit(!errs.length, 'ligne : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close();
   },
   async directe(b, L) {
@@ -254,6 +256,14 @@ const CAS = {
     const ok1 = await attendreQue(pg, async () => (await pagesDe(pg, 'tardif', '__pdfs', '9204')).length > 0, 40000), p = await pagesDe(pg, 'tardif', '__pdfs', '9204');
     dit(ok1 && p.every((x) => /N° ?24(\D|$)/.test(x)) && !/N° pas encore sûr/.test(await texte(pg)), 'tardif : la transaction lue pendant l’attente ⇒ N° 24, sans question', JSON.stringify(p.map((x) => x.slice(0, 100))));
     dit(!errs.length, 'tardif : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close(); },
+  async perimee(b, L) { const at = ilYaH(1), R0 = { 9204: at, 'n:9204': { n: '27', at } };
+    const L2 = L.map((r) => (r.id !== 'main' ? r : { ...r, data: { ...r.data, vinted_bords_printed: R0 } })), { ctx, pg, errs } = await ouvrir(b, L2, { offre: 'lue', ls: { vinted_bords_printed: JSON.stringify(R0) } });
+    const re = /L.étiquette porte 27, l.article est le 24/, vu = await attendreQue(pg, async () => re.test(await texte(pg)), 30000); await photo(pg, 'perimee-1');
+    dit(vu, 'perimee : « L’étiquette porte 27, l’article est le 24 »');
+    await pg.evaluate(() => { const x = [...document.querySelectorAll('button')].filter((e) => e.innerText.trim() === 'Compris').pop(); if (x) x.click(); }); await pg.waitForTimeout(6000);
+    const g = await pg.evaluate(() => JSON.parse(localStorage.getItem('vinted_bords_printed') || '{}'));
+    dit(!(await pg.evaluate(() => [...document.querySelectorAll('[data-confirmation]')].some((e) => e.getClientRects().length))) && g['n:9204'] && g['n:9204'].dit === '24' && g['n:9204'].n === '27' && typeof g[9204] === 'string', 'perimee : dit UNE fois, rangé ; la date d’impression ne change pas', JSON.stringify(g));
+    dit(!errs.length, 'perimee : aucune erreur', errs.join(' | ').slice(0, 200)); await ctx.close(); },
   async inconnu(b, L) {
     const L2 = L.filter((r) => r.id !== 'harvest_111_txn_9204').map((r) => (r.id === 'main' ? { ...r, data: { ...r.data, vinted_annonce_numeros: {} } } : r));   // aucune fiche : VRM ne donne aucun N° d'office
     const { ctx, pg, errs } = await ouvrir(b, L2, { offre: 'lue' });

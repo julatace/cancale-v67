@@ -997,10 +997,11 @@ import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinte
 import { suggestionsAllumees, SUGG_CLE } from '../messages/suggestionsSites.js';   // (23 déc.) les suggestions, par site
 import { plancherDe } from '../reponseAcheteurApp.js';   // (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 import { argentVenteEbayLigne } from '../ebayPariteVentes.js';   // (22 déc., ebay-niveau) le montant d'une vente eBay à envoyer / en route = celui de « Toutes »   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
-import { attributionPermise, offreLuePourTampon } from '../abonnement/numerosOffre.js';
+import { attributionPermise, offreLuePourTampon, numerosVrmPermis } from '../abonnement/numerosOffre.js';
 import { lireModele, numeroNeuf, retenuDepart, CLE_MODELE, CLE_DEPART } from '../etiquetage/modeles.js';
 import { annoncerFrappe } from '../natif/frappeNumero.js';   // (29 déc.) le N° neuf se grave une fois
 import { prochainSelonModele } from '../App.jsx';   // (24 déc., etiquetage-design) le N° neuf selon SON modèle, tous sites   // (24 déc.) modèles de N° et départ de l'étiquetage
+import { avecNumImprime, etiquettePerimee, avecDit, numSurEtiquette } from '../impression/numeroImprime.js';   // (1er janv.) le N° réellement imprimé
 import { manqueAuTampon, empreinteOffre, attendreLectures, attendreOffre, noterSansNumero, numeroPasSur } from '../impression/lecturesTampon.js';   // (31 déc.) le tampon attend l'offre et les N°
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (22 déc. soir, regard revendeur) N° attendu seulement si VRM en donne
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
@@ -5514,6 +5515,7 @@ const lienCommandeEbay = (orderId, ref) => lienCommandeMarche(marcheEbayDeRef(re
 // (28 nov., ebay-livraison) La page « expédier » de CETTE commande chez eBay (l'étiquette prépayée par l'acheteur s'y imprime).
 // (22 déc. soir, regard revendeur) Une vente Leboncoin, Vestiaire ou eBay sans N° ne dit « N° à poser » que si VRM donne des N° à ce
 // vendeur (offre avec les numéros de VRM, ou « je numérote moi-même ») — src/abonnement/numerosOffre.js. Sinon : rien (décision du 11 déc.).
+let _perimEnCours = false;   // (1er janv.) un seul « L'étiquette porte… » à la fois, tous écrans confondus
 const numeroAttenduAutreSite = () => { try { return attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() }); } catch (_) { return true; } };
 const lienEtiquetteEbay = (orderId, ref) => lienEtiquetteMarche(marcheEbayDeRef(ref), orderId);
 // ⟦← App.jsx #223⟧
@@ -7930,6 +7932,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (8 nov.) Les bordereaux Vinted imprimés SANS N° (clé = n° de transaction, synchronisé) :
   // la carte le redit (« Imprimé sans N° »), avec le N° sûr apparu depuis (src/bordereauVenteEmail.js).
   const [bordsSansNum, setBordsSansNum] = useStateCle(CLE_IMPRIMES_SANS_NUM, () => load(CLE_IMPRIMES_SANS_NUM, {}));
+  // (1er janv.) Le N° ÉCRIT sur l'étiquette, avec l'heure (src/impression/numeroImprime.js) : si l'article se révèle en être un autre, VRM peut le dire.
+  const noterNumsImprimes = (l) => { const L = (l || []).filter(([tx]) => tx != null && String(tx).trim()); if (!L.length) return; const at = new Date().toISOString();
+    const plan = (reglePlanCourante() || {}).plan, porte = { permis: numerosVrmPermis(plan), lue: offreLuePourTampon(plan, abonnementPublie()), tampons: (() => { try { return reglageTamponsChoisi(); } catch (_) { return null; } })() };
+    setBordsPrinted((prev) => { let u = prev || {}; for (const [tx, n] of L) u = avecNumImprime(u, tx, numSurEtiquette(n, porte), at); save('vinted_bords_printed', u); return u; }); };
+  const noterApresImpression = (tx, num) => { noterNumsImprimes([[tx, num]]); if (!String(num || '').trim()) noterImprimeSansNum([tx]); };
   const noterImprimeSansNum = (txs) => { const l = (txs || []).map((t) => String(t || '')).filter(Boolean); if (!l.length) return; setBordsSansNum((prev) => { const u = { ...(prev || {}) }; const at = new Date().toISOString(); l.forEach((k) => { u[k] = at; }); save(CLE_IMPRIMES_SANS_NUM, u); return u; }); };
   const bordKey = (b) => String((b && (b.transaction || b.suivi || b.numero)) || '');
   // Liens MANUELS bordereau → paire numérotée (quand l'app ne retrouve pas seule
@@ -22541,7 +22548,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!enLot && b && b.hasPdf && invForBord(b)) { await printBordAndInvoice(b); return; }
     const lu = await octetsBordereau(capte && capte.row, b && b.hasPdf ? b._row : null);
     if (!lu || !lu.octets) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
-    if (await processBordereau(num, titre, lu.octets, enLot ? { numeros: lot.nums, lot: articlesDuTampon(lot) } : undefined) && !String(num || '').trim()) noterImprimeSansNum([tx]);
+    if (await processBordereau(num, titre, lu.octets, enLot ? { numeros: lot.nums, lot: articlesDuTampon(lot) } : undefined)) noterApresImpression(tx, num);
   };
   // ── UNE LIGNE DE VENTE NE SE REDESSINE QUE SI CE QU'ELLE MONTRE A CHANGÉ ──
   // (16 oct., « app plus rapide »). `LigneVenteVinted` compare `pre.deps` : la
@@ -23059,6 +23066,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, [sales.items, ventesListe, pasLuNumV, bordsParTxn, numeros, saleOv, txnItem, txnLink, labelsCaptes, bordLinks, numerosByPhoto, numerosByPhotoDir, buyByNum, onlineAnnonceIds, bordsVenteEmailParTx, soldByTxn, ventesEmailParTx, reglesNumeros()]);
   useEffect(() => { publierNumerosVentes(numVenteParTx); }, [numVenteParTx]);
   useEffect(() => () => publierNumerosVentes(undefined), []);
+  // (1er janv.) Une étiquette imprimée porte un N°, l'article en est un autre : dit UNE fois (et sur la rangée tant qu'elle n'est pas réimprimée).
+  useEffect(() => {
+    if (pasLuNumV || !isCloudReady() || !Array.isArray(sales.items) || _perimEnCours) return;
+    for (const o of sales.items) {
+      const tx = o && o.transaction_id != null ? String(o.transaction_id) : ''; if (!tx || !bordsPrinted['n:' + tx]) continue;
+      const p = etiquettePerimee(bordsPrinted, tx, tamponVente(o), cleNum); if (!p || p.dit) continue;
+      _perimEnCours = true;
+      setBordsPrinted((prev) => { const u = avecDit(prev, tx, p.article); save('vinted_bords_printed', u); return u; });
+      const parti = !(needsBordereau(o.status) || aExpedier(o));
+      askConfirm({ title: tr('impr.perim.titre', { a: p.imprime, b: p.article }), desc: `« ${o.title || ''} »\n${tr(parti ? 'impr.perim.parti' : 'impr.perim.geste')}`, ok: tr(parti ? 'impr.perim.compris' : 'impr.perim.reimprimer'), cancel: tr(parti ? 'impr.perim.fermer' : 'impr.perim.compris') })
+        .then((oui) => { _perimEnCours = false; if (oui && !parti && imprimerLigneRef.current) imprimerLigneRef.current(tx, null); }).catch(() => { _perimEnCours = false; });
+      return;
+    }
+  }, [pasLuNumV, sales.items, bordsPrinted, numVenteParTx]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Le numéro de l'email contredit-il celui de la transaction ? On le signale au
   // lieu de choisir en silence — c'est le seul cas où la paire peut être fausse.
   const numLitige = (b) => {
@@ -24014,7 +24035,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!(await confirmerSiDejaParti(e && e.txn))) return; if (await estAnnuleeDepuis(e)) return; if (b && b.hasPdf && inv) { await printBordAndInvoice(b); return; }
     const lu = await octetsBordereau(capte && capte.row, b && b.hasPdf ? b._row : null);
     if (!lu || !lu.octets) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
-    if (await processBordereau(num, titre, lu.octets) && !String(num || '').trim() && e.txn) noterImprimeSansNum([e.txn]);
+    if (await processBordereau(num, titre, lu.octets) && e.txn) noterApresImpression(e.txn, num);
   };
   // ── (9 nov., lot AD, proposition 48) LE MODE RELAIS ─────────────────────────────────────────
   // EXACTEMENT les colis publiés dans `vrm_colis_retirer` (`pickupUnion.emailList` + `.extra`, ceux que
@@ -24330,6 +24351,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const its = (res.items || []).filter((it) => voulu.has(String(it.cle)));
     const vinted = its.filter((it) => it.site === 'vinted').map((it) => it.cle);
     if (vinted.length) setBordsPrinted((prev) => { const u = { ...prev }; const at = new Date().toISOString(); vinted.forEach((k) => { u[k] = at; }); save('vinted_bords_printed', u); return u; });
+    noterNumsImprimes(its.filter((it) => it.site === 'vinted').map((it) => [it.ligne && it.ligne.e && it.ligne.e.txn, it.numero]));
     noterImprimeSansNum(its.filter((it) => it.site === 'vinted' && !String(it.numero || '').trim()).map((it) => it.ligne && it.ligne.e && it.ligne.e.txn));
     its.filter((it) => it.site === 'vestiaire').forEach((it) => { try { marquerVc('vrm_vc_imprimes', it.ligne.v.id, true); } catch (_) {} });
     its.filter((it) => it.site === 'ebay' && it.ligne && it.ligne.orderId).forEach((it) => { try { marquerVc('vrm_ebay_imprimes', it.ligne.orderId, true); } catch (_) {} });
@@ -25417,6 +25439,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const trV = transporteurVente(b, e.txn);
       const inv = b ? invForBord(b) : null;
       const lit = b && !e.venteEmail ? numLitige(b) : null;
+      const perimC = e.txn ? etiquettePerimee(bordsPrinted, e.txn, o ? tamponVente(o, b) : num, cleNum) : null;
       const sansNumC = phraseImprimeSansNumero(bordsSansNum, e.txn, num);
       let ouE = null; try { ouE = num ? emplacementVente(ouDansMeubles(num)) : null; } catch (_) { ouE = null; }
       const ec = echeanceCourteColis(e.lim);
@@ -25445,6 +25468,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         notes: [(() => { const f = posted || suiviLisibleVente(e.txn, b) ? null : fraicheurVentesColis(o); return f ? { cle: 'a-confirmer', compte: f.compte, heures: f.heures, texte: `${tr('envois.aConfirmer', { compte: f.compte, depuis: depuisAConfirmer(f.heures) })} · ${tr('envois.aConfirmerGeste', { compte: f.compte })}` } : null; })(),
           lit ? { cle: 'litige', texte: tr('sc.litigeNum', { txn: lit.txn, mail: lit.mail }) }   /* (22 nov., style-clarte) le N° retenu d'abord, le geste à la fin */ : null,
           (() => { const lv = posted ? null : lectureTransporteurVente(e.txn, b); return lv ? { cle: 'transporteur-a-verifier', texte: tr('envois.transpAVerifier', { nom: lv.nom, texte: lv.texte }) } : null; })(),
+          perimC ? { cle: 'etiquette-perimee', texte: tr('impr.perim.titre', { a: perimC.imprime, b: perimC.article }) + '. ' + tr('impr.perim.geste') } : null,
           sansNumC ? { cle: 'sans-num', texte: sansNumC } : (e.venteEmail && !num ? { cle: 'sans-num', texte: MENTION_SANS_NUM } : null)].filter(Boolean),
         fiche: attrsFicheLigne({ contexte: 'colis', site: 'vinted', cle: 'c' + (e.txn || e.key), nums: num ? [num] : [], tx: e.txn || '', photo: typeof photo === 'string' ? photo : '', titre: typeof titre === 'string' ? titre : '', sous: '' }),
         detail: o ? { vendu: prix, pourToi: prix, sansFrais: !!prix, etapes: pv && Array.isArray(pv.etapes) ? etapesFicheVente(pv.etapes) : null,
@@ -25457,7 +25481,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             if (!(await confirmerSiDejaParti(e && e.txn))) return; if (await estAnnuleeDepuis(e)) return; if (b && b.hasPdf && inv) { await printBordAndInvoice(b); return; }
             const lu = await octetsBordereau(capte && capte.row, b && b.hasPdf ? b._row : null);
             if (!lu || !lu.octets) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
-            if (await processBordereau(num, titre, lu.octets) && !String(num || '').trim() && e.txn) noterImprimeSansNum([e.txn]);
+            if (await processBordereau(num, titre, lu.octets) && e.txn) noterApresImpression(e.txn, num);
           }) : null,
           facture: !!(pdf && inv),
           imprimerLigne: pdf && ligneDirecte ? (ev) => imprimerLigne(ligneDirecte.cle, ev) : null,
@@ -35817,7 +35841,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                           // pas la source.
                           const lu = await octetsBordereau(capte && capte.row, b && b.hasPdf ? b._row : null);
                           if (!lu || !lu.octets) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
-                          if (await processBordereau(num, titre, lu.octets) && !String(num || '').trim() && e.txn) noterImprimeSansNum([e.txn]);
+                          if (await processBordereau(num, titre, lu.octets) && e.txn) noterApresImpression(e.txn, num);
                         })} title={inv?'Bordereau tamponné + facture pro, puis impression':'Bordereau tamponné, puis impression'} aria-label={inv?'Imprimer le bordereau et la facture':'Imprimer le bordereau'}
                         className="vrm-colis-primaire" style={{flex:'1 1 160px',maxWidth:340,display:'inline-flex',alignItems:'center',justifyContent:'center',gap:8,border:'none',background:C.accent,color:C.onAccent,borderRadius:12,padding:'0 16px',minHeight:44,cursor:'pointer',fontSize:15,fontWeight:600,fontFamily:'inherit'}}><Icon name="printer" size={16}/><span className="vrm-lib-long">{inv ? 'Imprimer + facture' : 'Imprimer le bordereau'}</span><span className="vrm-lib-court">Imprimer</span></button>
                       ) : (<>

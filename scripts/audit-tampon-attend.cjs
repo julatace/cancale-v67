@@ -7,6 +7,7 @@
 //   E  l'attente est bornée, rend ce qui manque encore, et s'arrête dès que c'est lu ;
 //   F  la signature du PDF préparé d'avance change quand l'offre arrive (le défaut : le PDF sans N° restait « prêt ») ;
 //   H  (1er janv.) un N° donné d'office à une vente dont l'article n'est pas prouvé n'est pas sûr : tu à l'écran, jamais imprimé, demandé ;
+//   I  (1er janv.) le N° réellement imprimé est gardé avec l'heure (src/impression/numeroImprime.js) ; l'article se révèle un autre ⇒ dit une fois ;
 //   G  lot, rangée, préparation d'avance et impression directe passent par elle ; toujours pas lu ⇒ une question, dans les 5 langues.
 // L'app rendue : scripts/bancs/tout-imprimer.cjs (T). `--prouve` : chaque règle réaffaiblie doit rougir.
 'use strict';
@@ -47,6 +48,15 @@ let ko = 0; const dit = (c, m, d) => { if (!c) ko++; console.log(`${c ? '✅' : 
   const numTuOk = /const numTu = \(o\) => \(needsBordereau\(o && o\.status\) \|\| aExpedier\(o\)\) && venteNumPasSur\(o\);/.test(C);
   dit(numTuOk && /if \(ve\) return numTu\(ve\) \? '' :/.test(C) && /numTu\(soldByTxn\[txB\]\)\) return '';/.test(C) && /\(o && !numTu\(o\) \? \(\(effEntry\(o\)/.test(C), 'H le N° d’une vente à envoyer, pas sûr, n’est rendu par aucune des lectures communes');
   dit(/pasSur: !enLotV && venteNumPasSur\(o\)/.test(C) && /pasSur: !lotLuDe\(o\) && venteNumPasSur\(o\)/.test(C) && /if \(m === 'identite'\) \{/.test(C) && /\('numero' in patch\) && !\('autoAssigned' in patch\)/.test(C), 'H lot, rangée, impression directe : Attendre, sans N°, ou choisir ; un N° posé par lui devient sûr');
-  for (const l of ['fr', 'en', 'es', 'it', 'de']) { const s = fs.readFileSync(path.join(R, `src/i18n/langues/${l}/impression.js`), 'utf8'); dit(['lecture', 'titre', 'offreTitre', 'desc', 'sans', 'attendre', 'pasSurTitre', 'pasSurDesc', 'choisir', 'choisirTitre', 'choisirDesc', 'autre'].every((k) => new RegExp(`"impr\\.nums\\.${k}": "[^"]{4,}"`).test(s)), `G les textes en ${l}`); }
+  const N = await import(pathToFileURL(path.join(R, 'src/impression/numeroImprime.js')).href), cle = (x) => String(x).replace(/^0+(?=\d)/, '');
+  let g = N.avecNumImprime({ 9204: '2027-01-01T09:00:00.000Z' }, 9204, '27', '2027-01-01T09:00:00.000Z');
+  dit(g[9204] === '2027-01-01T09:00:00.000Z' && g['n:9204'].n === '27' && g['n:9204'].at === '2027-01-01T09:00:00.000Z', 'I le N° écrit et l’heure sont gardés, la date d’impression ne change pas', g);
+  const p1 = N.etiquettePerimee(g, 9204, '24', cle); g = N.avecDit(g, 9204, '24'); const p2 = N.etiquettePerimee(g, 9204, '24', cle), p3 = N.etiquettePerimee(g, 9204, '25', cle);
+  dit(p1 && p1.imprime === '27' && p1.article === '24' && p1.dit === false && p2.dit === true && p3.dit === false && g['n:9204'].n === '27', 'I 27 imprimé, l’article est le 24 ⇒ dit une fois ; un autre changement se redit', [p1, p2, p3]);
+  dit(!N.etiquettePerimee(g, 9204, '', cle) && !N.etiquettePerimee(g, 9204, '027', cle) && !N.etiquettePerimee(N.avecNumImprime({}, 1, ''), 1, '24', cle) && !N.etiquettePerimee({ 9204: 'x' }, 9204, '24', cle) && !N.etiquettePerimee(N.avecNumImprime({}, 1, '31 · 24'), 1, '24 · 31', cle), 'I article pas prouvé, même N°, rien d’imprimé ou ancienne impression ⇒ aucune alerte');
+  const E = { permis: true, lue: true, tampons: { a4: { num: true }, th: { num: true }, types: {} } };
+  dit(N.numSurEtiquette('27', E) === '27' && N.numSurEtiquette('27', { ...E, permis: false }) === '' && N.numSurEtiquette('27', { ...E, lue: false }) === '' && N.numSurEtiquette('27', { ...E, tampons: { a4: { num: false } } }) === '', 'I seul un N° vraiment écrit sur le papier est noté');
+  dit((C.match(/noterApresImpression\(/g) || []).length >= 4 && /noterNumsImprimes\(its\.filter/.test(C) && /perimC \? \{ cle: 'etiquette-perimee'/.test(C) && /if \(!p \|\| p\.dit\) continue;/.test(C), 'I lot, rangée et impression directe le notent ; la rangée et un dialogue le disent');
+  for (const l of ['fr', 'en', 'es', 'it', 'de']) { const s = fs.readFileSync(path.join(R, `src/i18n/langues/${l}/impression.js`), 'utf8'); dit(['lecture', 'titre', 'offreTitre', 'desc', 'sans', 'attendre', 'pasSurTitre', 'pasSurDesc', 'choisir', 'choisirTitre', 'choisirDesc', 'autre'].every((k) => new RegExp(`"impr\\.nums\\.${k}": "[^"]{4,}"`).test(s)) && /"impr\.perim\.titre": "[^"]*\{a\}[^"]*\{b\}/.test(s), `G les textes en ${l}`); }
   console.log(ko ? `\n❌ audit-tampon-attend : ${ko} rouge(s)` : '\n✅ audit-tampon-attend : vert'); process.exit(ko ? 1 : 0);
 })();
