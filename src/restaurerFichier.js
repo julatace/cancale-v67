@@ -80,13 +80,17 @@ export function poserFichier({ cles, actuel, synchro, cleNum }) {
 
 // `lire()` ⇒ { existe, data, rev } ou undefined (pas su) ; `fusion(nuage)` ⇒ { data } ou { conflit } ; `ecrire(data, rev)` et
 // `creer(data)` ⇒ { ok } | { devance } | { status, texte }. Rend { etat: 'ok', data, conflits } | 'passu' | 'conflit' | 'refus'.
-export async function ecrireFichier({ cles, synchro, cleNum, lire, fusion, ecrire, creer, essais = 5 }) {
+// `local()` : ce que CET appareil porte — une fiche numérotée que le nuage a perdue reste « en place » et gagne sur le fichier.
+export async function ecrireFichier({ cles, synchro, cleNum, lire, fusion, ecrire, creer, local = () => ({}), essais = 5 }) {
   for (let i = 0; i < essais; i++) {
     const n = await lire();
     if (!n) return { etat: 'passu' };
     const f = fusion(n.data);
     if (!f || f.conflit) return { etat: 'conflit', motif: f && f.conflit };
-    const { data, conflits } = poserFichier({ cles, actuel: copie(f.data), synchro, cleNum });
+    const ici = local() || {};
+    const fichesIci = Object.fromEntries(CLES_FICHES.filter((k) => estObjet(ici[k])).map((k) => [k, ici[k]]));
+    const enPlace = poserFichier({ cles: fichesIci, actuel: copie(f.data), synchro, cleNum }).data;
+    const { data, conflits } = poserFichier({ cles, actuel: enPlace, synchro, cleNum });
     const ligne = { ...data, rev: (n.rev == null ? 0 : n.rev) + 1 };
     const r = n.existe ? await ecrire(ligne, n.rev) : await creer(ligne);
     if (r && r.ok) return { etat: 'ok', data, conflits };

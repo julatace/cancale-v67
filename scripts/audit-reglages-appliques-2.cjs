@@ -33,6 +33,7 @@ if (process.argv.includes('--prouve')) {
     'jetons dans le fichier': [A, 'const f=ALLEGER_AVANT_CLOUD[k]; keys[k]=sansSecrets(f?f(val):val);', 'keys[k]=val;'],
     'clé du widget dans le fichier': [A, "if(SANS_FICHIER.has(k)) return;", ''],
     'import sans point de retour': [A, "if(!pt.ok){ toast(tr('td.pointRestaurationNPas')); return; } }\n              const owner", "}\n              const owner"],
+    'fiches de cet appareil oubliées': [F, 'const ici = local() || {};', 'const ici = {};'],
     'masque ignoré': ['src/achatsRetenus.js', "|| (masques && typeof masques.has === 'function' && masques.has(t))", ''],
   };
   let rate = 0;
@@ -108,7 +109,7 @@ function fausseBase(lignes) {
   const FN = await imp('src/fusionNuage.js'), TT = await imp('src/toutTelecharger.js'), AR = await imp('src/achatsRetenus.js'), SC = await imp('src/securiteCompte.js');
   const cleNum = (n) => String(n == null ? '' : n).trim().toUpperCase().replace(/^0+(?=\d)/, '');
   // Un navigateur : stockage, toasts, fichier choisi ; `local` est ce qu'il porte, `nuageVu` ce qu'il a lu au démarrage.
-  function navigateur(B, { local = {}, version = null, ferme = false, dit: reponse = true } = {}) {
+  function navigateur(B, { local = {}, version = null, ferme = false, dit: reponse = true, vu: vuDonne = undefined } = {}) {
     const st = new Map(Object.entries(local).map(([k, v]) => [k, JSON.stringify(v)]));
     const N = { toasts: [], demandes: [], recharge: false, points: 0, fichier: null, pointKO: false, st, lit: (k) => (st.has(k) ? JSON.parse(st.get(k)) : undefined) };
     const vu = JSON.parse(JSON.stringify(B.main() || {}));
@@ -121,7 +122,7 @@ function fausseBase(lignes) {
       tr: (k, v) => k + (v ? ' ' + JSON.stringify(v) : ''), toast: (m) => N.toasts.push(m), EXPORT_FERME: 'ferme',
       askConfirm: async (o) => { N.demandes.push(typeof o === 'string' ? o : [o.title, o.desc].join('\n')); return reponse; },
       lectureSeuleActive: () => ferme, isCloudReady: () => true, versionNumerotation: () => version,
-      poserPoint: async () => { N.points++; return { ok: !N.pointKO }; }, cleNum, fusionnerLigne: FN.fusionnerLigne, baseFusion: () => vu,
+      poserPoint: async () => { N.points++; return { ok: !N.pointKO }; }, cleNum, fusionnerLigne: FN.fusionnerLigne, baseFusion: () => (vuDonne || vu),
       load: (k, d) => (st.has(k) ? JSON.parse(st.get(k)) : d), save: (k, v) => st.set(k, JSON.stringify(v)),
       lireToutTelecharger: TT.lireSauvegarde, planRestauration: TT.planRestauration,
       choisirFichierJson: async () => N.fichier, __imp: (f) => imp('src/' + f.slice(2)),
@@ -223,6 +224,11 @@ function fausseBase(lignes) {
     dit(!B5.ecrits.length && !N5.recharge, 'R17 un fichier d’avant la remise à zéro des N° est refusé');
   });
 
+  await essai('R18 nuage vidé', async () => {
+    const B = fausseBase([{ id: 'main', data: { rev: 3 } }]); const N = navigateur(B, { local: LOCAL, vu: LOCAL });
+    await importer(N, VIEUX); const d = B.main();
+    dit(d.vinted_annonce_numeros.a1.numero === '1' && !!d.vinted_annonce_numeros.neuf7 && !d.vinted_annonce_numeros.vieux7 && !!d.vinted_annonce_numeros.a2, 'R18 le nuage a perdu les fiches : le N° de cet appareil gagne encore sur le fichier', JSON.stringify(d.vinted_annonce_numeros));
+  });
   // ── T · « Restaurer Tout télécharger » ──────────────────────────────────────
   await essai('T1', async () => {
     const i = REG.indexOf('async function restaurerToutTelecharger()'), code = REG.slice(i, REG.indexOf('\n}\n', i) + 2);

@@ -39528,7 +39528,7 @@ function AppCoeur() {
               const owner=AUTH.user?.id;
               const r=await RF.ecrireFichier({ cles, synchro:SYNC_KEYS, cleNum, lire:()=>lireNuageComplet(owner),
                 fusion:(nuage)=>fusionnerLigne({ cles:SYNC_KEYS, base:baseFusion(), local:lireLocalSync().L, nuage, cleNum, localGagne:['vinted_accounts'] }),
-                ecrire:(d,rev)=>ecrireMainCas(owner,d,rev), creer:(d)=>creerMain(d) });
+                ecrire:(d,rev)=>ecrireMainCas(owner,d,rev), creer:(d)=>creerMain(d), local:()=>lireLocalSync().L });
               if(r.etat!=='ok'||AUTH.user?.id!==owner){
                 // La base a REFUSÉ (elle a répondu) ≠ la base n'a pas répondu. Rien n'a été posé sur cet appareil.
                 toast(r.etat==='refus' ? (codeRefusNumeros(r.texte) ? SAUVEGARDE_AVANT_REMISE : tr('td.sauv.refusee')) : tr('td.sauv.pasEnregistree'));
