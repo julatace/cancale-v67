@@ -191,12 +191,49 @@ async function scenario(nav, { nom, scheme, largeur, vif }) {
   await t.ctx.close();
 }
 
+// (1er janv. 2027) CHAQUE OFFRE voit ce qu'elle fait tourner : la réponse du serveur est celle de la règle (plan-regle.js), jamais recopiée ici.
+//   Fermée ⇒ le nom de l'offre qui l'ouvre, à la place de l'interrupteur, et le toucher ouvre les offres ; déjà allumée ⇒ l'interrupteur reste
+//   (pour l'éteindre) et elle n'est pas comptée comme tournant. Ancien 15 €, Pro, offre pas lue : aucun cadenas.
+async function scenarioOffre(nav, { nom, plan, scheme, largeur, vif, fermees }) {
+  console.log(`\n— ${nom}`);
+  const P = await import('file://' + path.join(B, '..', '..', 'api', '_lib', 'plan-regle.js')), mobile = largeur < 600, L = etatServi(vif);
+  if (vif) { L.automatisations.paliers.actif = true; }
+  const offre = plan ? { etat: 'lu', plan, proprietaire: false, droits: P.droitsDuPlan(plan), quotas: null, comptes: null, prix: {}, at: Date.now() } : { etat: 'pas-su', plan: null };
+  const t = await ouvrir(nav, { scheme, largeur, hauteur: 900, mobile, L, apparence: scheme === 'light' ? 'clair' : 'sombre' }), pg = t.pg;
+  await pg.evaluate((o) => { const a = window.chrome.runtime.sendMessage; window.chrome.runtime.sendMessage = (m, cb) => a(m, cb && ((r) => { if (m && m.action === 'etat' && r) r.offre = o; cb(r); })); }, offre);
+  const Q = (f, a) => pg.evaluate(new Function('a', `const r = document.getElementById('vrm-badge').shadowRoot; return (${f})(r, a);`), a);
+  const clic = async (sel, att = 500) => { await Q((r, s) => { const e = r.querySelector(s); if (e) e.click(); }, sel); await pg.waitForTimeout(att); };
+  const b = await Q((r) => { const x = r.querySelector('.btn').getBoundingClientRect(); return [x.left + x.width / 2, x.top + x.height / 2]; });
+  await pg.mouse.click(...b); await pg.waitForTimeout(900); await clic('[data-vx-maj]', 600);
+  if (mobile) await clic('[data-vx-plus]', 300);
+  await Q((r) => { const e = r.querySelector('.side6 .nav6:not(.tel7)[data-onglet-b="automatisations"], .side6 [data-nav9="automatisations"], [data-onglet-b="automatisations"]'); if (e) e.click(); }); await pg.waitForTimeout(900);
+  const vu = await Q((r) => ({ n: r.querySelectorAll('[data-tu17]').length, allumees: Number((r.querySelector('[data-tu17-allumees]') || { getAttribute: () => -1 }).getAttribute('data-tu17-allumees')),
+    l: Object.fromEntries([...r.querySelectorAll('[data-tu17]')].map((e) => { const o = e.querySelector('[data-auto-offre]'), b = o && o.getBoundingClientRect(); return [e.getAttribute('data-tu17'), { etat: e.getAttribute('data-auto-etat'), offre: o ? o.getAttribute('data-auto-offre') : '', t: o ? o.textContent.trim() : '', h: b ? b.height : 0, sw: !!e.querySelector('[data-auto-sw]'), dit: !!e.querySelector('[data-auto-offre-dit]') }]; })) }));
+  const dites = Object.fromEntries(Object.entries(vu.l).filter(([, x]) => x.offre).map(([k, x]) => [k, x.offre]));
+  const on = vif ? Object.keys(fermees).filter((k) => ['paliers', 'baisse'].includes(k)) : [];
+  const attendu = Object.fromEntries(Object.entries(fermees).filter(([k]) => !on.includes(k)));
+  const tri = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
+  dit(vu.n >= IDS.length && tri(dites) === tri(attendu), `${Object.keys(attendu).length} automatisations fermées, chacune dit l'offre qui l'ouvre`, JSON.stringify({ n: vu.n, dites }));
+  dit(Object.values(vu.l).filter((x) => x.offre).every((x) => x.h >= 44 && (x.offre === 'pro' ? /Pro/ : /Starter/).test(x.t)), 'le nom de l\'offre est lisible, cible ≥ 44 px');
+  if (on.length) dit(on.every((k) => vu.l[k] && vu.l[k].sw && vu.l[k].dit && vu.l[k].etat === 'offre'), `déjà allumée hors offre (${on.join(', ')}) : l'interrupteur reste, l'offre est dite, elle n'est plus comptée`, JSON.stringify(on.map((k) => vu.l[k])));
+  const H = await Q((r) => { const c = r.querySelector('.corps6'); return c ? c.scrollHeight - c.clientHeight : 0; });
+  fs.mkdirSync(SORTIE, { recursive: true }); if (H > 40) { await pg.setViewportSize({ width: largeur, height: Math.min(3000, 900 + H) }); await pg.waitForTimeout(300); }
+  await pg.screenshot({ path: path.join(SORTIE, `${nom}.png`) }); await pg.setViewportSize({ width: largeur, height: 900 });
+  const k = Object.keys(attendu)[0];
+  if (k) { await clic(`[data-tu17="${k}"] [data-auto-offre]`, 700); dit(await Q((r) => !!r.querySelector('.of8-voile, [data-of8-feuille], [data-offres8], .of8')), `${k} : toucher ouvre les offres`); }
+  dit(!t.erreurs.length, 'aucune erreur de page', t.erreurs.join(' | '));
+  await t.ctx.close();
+}
+const PRO_SEULES = { paliers: 'pro', relance: 'pro', agent: 'pro' }, GRATUIT_FERMEES = Object.assign({ baisse: 'extension', cycle: 'extension', brouillons: 'extension', sauvegarde: 'extension', stockauto: 'extension', 'av-msgVente': 'extension', 'av-msgFinalise': 'extension', 'av-msgRelais': 'extension', 'av-msgEvaluation': 'extension', 'av-eval5': 'extension' }, PRO_SEULES);
+const OFFRES_B = { 'offre-gratuit': { plan: 'gratuit', scheme: 'light', largeur: 1440, vif: false, fermees: GRATUIT_FERMEES }, 'offre-gratuit-tel': { plan: 'gratuit', scheme: 'dark', largeur: 390, vif: true, fermees: GRATUIT_FERMEES }, 'offre-starter': { plan: 'extension', scheme: 'dark', largeur: 1440, vif: true, fermees: PRO_SEULES },
+  'offre-pro': { plan: 'pro', scheme: 'light', largeur: 1440, vif: false, fermees: {} }, 'offre-ancien': { plan: 'solo', scheme: 'light', largeur: 1440, vif: false, fermees: {} }, 'offre-pas-su': { plan: null, scheme: 'light', largeur: 1440, vif: false, fermees: {} } };
+
 (async () => {
   console.log(`ext-automatisations-tuiles — ${EXT}`);
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-dev-shm-usage'] });
-  const S = (process.env.SCENARIOS || 'sombre-vif,clair-vif,sombre-eteint,tel-vif').split(',');
+  const S = (process.env.SCENARIOS || 'sombre-vif,clair-vif,sombre-eteint,tel-vif,' + Object.keys(OFFRES_B).join(',')).split(',');
   const DEF = { 'sombre-vif': { scheme: 'dark', largeur: 1440, vif: true }, 'clair-vif': { scheme: 'light', largeur: 1440, vif: true }, 'sombre-eteint': { scheme: 'dark', largeur: 1440, vif: false }, 'clair-eteint': { scheme: 'light', largeur: 1440, vif: false }, 'tel-vif': { scheme: 'dark', largeur: 390, vif: true } };
-  for (const s of S) { try { await scenario(nav, Object.assign({ nom: s }, DEF[s])); } catch (e) { ko++; console.log(`  ❌ ${s} — a levé : ${String(e && e.stack).slice(0, 300)}`); } }
+  for (const s of S) { try { if (OFFRES_B[s]) await scenarioOffre(nav, Object.assign({ nom: s }, OFFRES_B[s])); else await scenario(nav, Object.assign({ nom: s }, DEF[s])); } catch (e) { ko++; console.log(`  ❌ ${s} — a levé : ${String(e && e.stack).slice(0, 300)}`); } }
   await nav.close();
   console.log(`\next-automatisations-tuiles : ${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);

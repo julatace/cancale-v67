@@ -9697,7 +9697,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   // Le reste : une ligne calme (son nom, une ligne), toute la ligne ouvre SA feuille, l'interrupteur est une cible à part.
   function ligne17(x, et, sw) {
     const droite = x.id === 'reponses' ? `<span class="ux-r">${esc(TU('tu17_ecrire'))} ›</span>` : sw || `<span class="ux-r">${esc(et.k === 'pas-su' ? '—' : et.t)} ›</span>`;
-    return `<li class="ux-ligne" ${attrs17(x, et)}>${ouvre17(x)}${ico17(TU17_I[x.id])}<p><b>${esc(TU(x.titre))}</b>${x.sous ? ` <span>${esc(TU(x.sous))}</span>` : ''}</p>${droite}</li>`;
+    return `<li class="ux-ligne" ${attrs17(x, et)}>${ouvre17(x)}${ico17(TU17_I[x.id])}<p><b>${esc(TU(x.titre))}</b>${x.offre && x.on === true ? ` <span data-auto-offre-dit="${x.offre}">${esc(et.t)}</span>` : x.sous ? ` <span>${esc(TU(x.sous))}</span>` : ''}</p>${droite}</li>`;   // allumée hors de son offre : l'offre qui la fait tourner, à la place de la phrase
   }
   // Les garde-fous de toute automatisation, toujours montrés dans sa feuille : une icône, une ligne (les règles du fond, rien ne se règle ici).
   function gardes17(x) {
