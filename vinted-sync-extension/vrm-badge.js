@@ -8875,7 +8875,7 @@ function vrmALire(x) { return !!x && !!x.nonlu && x.dernierDeMoi !== true; }
   //    donc le même chemin d'écriture et la même confirmation. État pas lu ⇒ « — » (jamais un interrupteur deviné).
   // 1er janv. — PAQUET DU CHROME WEB STORE : le fond n'y envoie aucun message seul (`messageAutoPermis`). Ces automatisations n'y ont donc ni
   //    rangée ni interrupteur (ils ne feraient rien) : UNE ligne dit pourquoi. L'envoi sur SON clic et le zip installé à la main ne changent pas.
-  const AUTO_COUPES9 = ['favoris', 'lot', 'relance', 'agent', 'ia-messages', 'stockauto', 'av-msgVente', 'av-msgFinalise', 'av-msgRelais', 'av-msgEvaluation', 'av-eval5'];
+  const AUTO_COUPES9 = ['favoris', 'lot', 'relance', 'agent', 'ia-messages', 'av-msgVente', 'av-msgFinalise', 'av-msgRelais', 'av-msgEvaluation', 'av-eval5'];
   const sansAuto9 = () => !!(etat && etat.site && etat.site.boutique === true);
   const coupe9 = (id) => sansAuto9() && AUTO_COUPES9.includes(id);
   const ditSansAuto9 = () => `<p class="note5" data-sans-auto role="note"><b>${esc(TU('sa9_t'))}</b> ${esc(TU('sa9_d'))}</p>`;
