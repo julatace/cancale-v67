@@ -23498,6 +23498,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   const lbcUtiliseVentes = lbcLu === true && Array.isArray(lbcVentes && lbcVentes.ventes) && lbcVentes.ventes.length > 0;
   const ferme = (s) => colisDans === 'ventes' && estBientotIci(s);
   const voitSite = (s) => (siteColis === 'toutes' || siteColis === s) && !ferme(s);
+  // (1er janv. 2027) Les comptes Vinted dont les ventes ne sont pas lues (hors comptes exclus) : « aucun colis » n'est alors pas su.
+  const comptesPasLusV = !voitSite('vinted') || sales.loading ? [] : (Array.isArray(sales.failedUids) ? sales.failedUids : []).filter((u) => !acctOff(u)).map((u) => { const a = (accounts || []).find((x) => String(x.vinted_user_id) === String(u)); return (a && accNameOf(a)) || String(u); });
   const voitCapte = (s) => (siteColis === 'toutes' || siteColis === s) && (!ferme(s) || (s === 'leboncoin' && lbcUtiliseVentes));
   const clePlateformes = colisDans === 'ventes' ? plateformesOuvertesIci().join(',') + (lbcUtiliseVentes ? '|lbc' : '') : '';
   // (20 nov., bugs-terrain) Calculée UNE fois par rendu (comme `expeditions`) : appelée jusqu'à 4 fois dans le même rendu
@@ -34862,7 +34864,8 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                   const choixNR = cochesEffectives(Lret, cochesRetours), nNR = selectionImprimable(Lret, choixNR).length, defNR = memeQueDefaut(Lret, cochesRetours == null ? null : choixNR);
                   const rangsNV = rangsEnvoyerNatif();
                   ventesNatifRef.current = {
-                    m: { onglet: toutesSeules ? ongletListe : onglet, vendeur: AUTH.user?.id || '', nEnv: nTete, nEnvEnCours: !achatsSec && nTete == null && envEnCours, montantEnv: achatsSec ? null : montantEnv, auMoins: !!(envPartiel && nTete != null), manque: envPartiel && nTete != null ? nomsManqueVinted(pubEnv) : [], nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
+                    // (1er janv. 2027) `comptesPasLus` : les comptes Vinted dont les ventes ne sont pas lues — une liste vide dit alors LEUR nom, jamais « Rien à envoyer ».
+                    m: { onglet: toutesSeules ? ongletListe : onglet, comptesPasLus: comptesPasLusV, vendeur: AUTH.user?.id || '', nEnv: nTete, nEnvEnCours: !achatsSec && nTete == null && envEnCours, montantEnv: achatsSec ? null : montantEnv, auMoins: !!(envPartiel && nTete != null), manque: envPartiel && nTete != null ? nomsManqueVinted(pubEnv) : [], nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
                       envoyer: { lu: siteColis === 'ebay' ? Array.isArray(ebayCmd) && !ebayJamais /* (27 déc.) l'espace eBay disait « Rien à envoyer » avant d'avoir lu eBay */ : !voitSite('vinted') || (Array.isArray(sales.items) && !sales.loading), erreur: siteColis === 'ebay' ? ebayCmd === null || ebayJamais : !!(voitSite('vinted') && sales.error && !(sales.items || []).length),
                         rangs: rangsNV, ecart: ecartNomme(rangsNV, nCochesV), plein: pleinImprimer({ nC: nCochesV, nR: nNR, occupe: !!batchBusy || !!imprBusy, total: resLot.total + Lret.length, pret: nImpr > 0 && !!sigDefaut && !!pretPour(sigDefaut) }),
                         retours: Lret.map((l) => ({ cle: l.cle, tx: l.tx, num: l.num || '', titre: l.titre || '', vendeur: l.vendeur || '', on: choixNR.has(l.cle) })),
@@ -35419,13 +35422,13 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
                   <div className="vrm-lu-seulement" role="status" data-colis-recap-texte="">
                   <div style={{display:'flex',alignItems:'baseline',gap:10,flexWrap:'wrap'}}>
                     {tot>0 && <span className="vrm-display" style={{fontSize:34,fontWeight:700,color:C.text,letterSpacing:'-.035em',lineHeight:1,fontVariantNumeric:'tabular-nums'}}>{autresPasLusRecap.length ? tr('crv2.recap.auMoins', { n: tot }) : tot}</span>}
-                    <span style={{fontSize:15,fontWeight:600,color:C.text}}>{tot>0 ? tr('crv2.recap.colisAEnvoyer') : (sales.error && !(sales.items||[]).length) ? tr('crv2.recap.pasEncoreLus') : autresPasLusRecap.length ? tr('crv2.recap.aucunVinted') : tr('crv2.recap.aucun')}</span>
+                    <span style={{fontSize:15,fontWeight:600,color:C.text}}>{tot>0 ? tr('crv2.recap.colisAEnvoyer') : ((sales.error && !(sales.items||[]).length) || comptesPasLusV.length) ? tr('crv2.recap.pasEncoreLus') : autresPasLusRecap.length ? tr('crv2.recap.aucunVinted') : tr('crv2.recap.aucun')}</span>
                   </div>
                   <div style={{fontSize:13,color:C.muted,marginTop:8,lineHeight:1.45}}>
                     {aPoster.length>0
                       ? (!lectureComplete && avecPdf.length===0) ? tr('crv2.recap.lisEncore')
                       : `${tr(lectureComplete ? 'crv2.recap.aImprimer' : 'crv2.recap.aImprimerAuMoins', { n: nAImprRecap })}${avecPdf.length-nAImprRecap>0?` · ${tr('crv2.recap.dejaImprimes', { n: avecPdf.length-nAImprRecap })}`:''}${lectureComplete && aPoster.length-avecPdf.length>0 && !(emailBordsKO && emailBords===null)?` · ${tr('crv2.recap.enAttente', { n: aPoster.length-avecPdf.length })}`:''}${proNb>0?` · ${tr('crv2.recap.facturePro', { n: proNb })}`:''}${lectureComplete?'':` — ${tr('crv2.recap.pasTousLus')}`}`
-                      : (nEb || nAutresRecap) ? '' : (sales.error && !(sales.items||[]).length) ? tr('crv2.recap.ventesPasLues') : tr('crv2.recap.aucunEnvoi')}
+                      : (nEb || nAutresRecap) ? '' : (sales.error && !(sales.items||[]).length) ? tr('crv2.recap.ventesPasLues') : comptesPasLusV.length ? tr('dg.comptes.titre', { n: comptesPasLusV.length, comptes: comptesPasLusV.join(', ') }) : tr('crv2.recap.aucunEnvoi')}
                     {nEb>0 && <span>{aPoster.length>0?' · ':''}{tr('crv2.recap.ventesSite', { n: nEb, site: 'eBay' })}</span>}
                     {/* (11 nov., parité) Leboncoin et Vestiaire dits comme eBay : leur nombre, ou « pas lues ». */}
                     {[['Leboncoin', colisAutres.leboncoin], ['Vestiaire', colisAutres.vestiaire]].filter(([, l]) => Array.isArray(l) && l.length > 0).map(([nom, l], i) => <span key={nom} data-colis-recap-autre={nom}>{(aPoster.length>0 || nEb>0 || i>0)?' · ':''}{tr('crv2.recap.ventesSite', { n: l.length, site: nom })}</span>)}
