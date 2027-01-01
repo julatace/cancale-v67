@@ -1198,7 +1198,8 @@ const ConfigurationDepartApp = aLaDemande(() => import('./ecrans/FeuillesRares.j
 const PorteCommunaute = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.PorteCommunaute })), true);
 const PanneauSync = aLaDemande(() => import('./ecrans/FeuillesRares.jsx').then((m) => ({ default: m.PanneauSync })), true);
 const lireExtraFiche = async (...a) => (await import('./ecrans/GestesDifferes.js')).lireExtraFiche(...a);
-const creerArticleEnAttente = async (...a) => (await import('./ecrans/GestesDifferes.js')).creerArticleEnAttente(...a);
+// (1er janv. 2027, v20-publier) Hors ligne, ce morceau ne se charge pas : chaque écran (créer, série, deux sites, studio) reçoit un refus dit, jamais une attente sans fin.
+const creerArticleEnAttente = async (...a) => { let m; try { m = await import('./ecrans/GestesDifferes.js'); } catch (_) { return { ok: false, raison: 'reseau' }; } return m.creerArticleEnAttente(...a); };
 const retirerUnSiteRA = async (...a) => (await import('./ecrans/GestesDifferes.js')).retirerUnSiteRA(...a);
 const toutRetirerRA = async (...a) => (await import('./ecrans/GestesDifferes.js')).toutRetirerRA(...a);
 const chercherPlaceTampon = async (...a) => (await import('./ecrans/GestesDifferes.js')).chercherPlaceTampon(...a);

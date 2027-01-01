@@ -23,7 +23,7 @@ const SUJETS = {
   chaussure: { formes: ['basket', '#8a4b2f'], q: 'baskets hommes', cat: 'Hommes > Chaussures > Baskets', taille: '42', marque: 'Nike', modele: 'Dunk Low', prix: '65' },
   vetement: { formes: ['robe', '#3f6b57'], q: 'robes ete', cat: "Femmes > Vêtements > Robes > Robes d'été", taille: 'M', marque: 'Sézane', modele: '', prix: '38' },
   enfant: { formes: ['robe', '#a9607c'], q: 'filles robes', cat: 'Enfants > Filles > Robes', taille: '4 ans / 104 cm', marque: 'Petit Bateau', modele: '', prix: '12' },
-  livre: { formes: ['livre', '#35527a'], q: 'littérature', cat: 'Divertissement > Livres > Littérature et fiction', taille: '', marque: '', modele: '', prix: '6' },
+  livre: { formes: ['livre', '#35527a'], q: 'littérature', cat: 'Divertissement > Livres > Littérature et fiction', taille: '', marque: '', modele: 'Le Grand Voyage, de C. Martin', prix: '6' },
 };
 async function photos(nav, sujet, n = 4) {
   const [forme, coul] = SUJETS[sujet].formes, fonds = ['#e9e6e0', '#dfe4e8', '#ece3d6', '#e3e8e0', '#e8e0e6'];
@@ -35,8 +35,22 @@ async function photos(nav, sujet, n = 4) {
   await pg.close();
   return g.map((u, i) => ({ name: `photo-${i + 1}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(u.split(',')[1], 'base64') }));
 }
-function ouvrir(nav, { W = 390, sombre = true, b = null, ls = {}, api = null, url = '/?tab=annonces', abonnement } = {}) {
+// Les ÉCRITURES gardées : le faux serveur de base répond « fait » sans rien retenir, donc une ligne relue manquait et l'écran disait (à
+// juste titre) « Les photos ne sont pas enregistrées ». Ici un upsert et un PATCH de `app_data` posent vraiment leur ligne.
+async function retenir(pg, b) {
+  await pg.route('**/rest/v1/app_data**', async (r) => {
+    const q = r.request(), m = q.method();
+    if (m !== 'POST' && m !== 'PATCH') return r.fallback();
+    if (b.panneEcriture) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' });
+    let c = null; try { c = q.postDataJSON(); } catch (_) {}
+    const l = Array.isArray(c) ? c : c ? [c] : [], id = m === 'PATCH' ? (/[?&]id=eq\.([^&]+)/.exec(q.url()) || [])[1] : null;
+    for (const x of l) { const cle = x.id || (id && decodeURIComponent(id)); if (!cle || cle === 'main' || !('data' in x)) continue; const i = b.rows.findIndex((y) => y.id === cle); if (i >= 0) b.rows[i] = { ...b.rows[i], ...x, id: cle }; else b.rows.push({ ...x, id: cle }); }
+    return r.fallback();
+  });
+}
+async function ouvrir(nav, { W = 390, sombre = true, b = null, ls = {}, api = null, url = '/?tab=annonces', abonnement } = {}) {
   const B = require('./_base-messages-stock.cjs'), bb = b || base(); if (abonnement) bb.abonnement = abonnement;
-  return P.ouvrir(nav, { W, sombre, dsf: W < 600 ? 2 : 1, b: bb, url, api: api || B.apiVolume, ls: J.ls(ls), vignette: J.vignette, contexte: J.contexte(W) });
+  const o = await P.ouvrir(nav, { W, sombre, dsf: W < 600 ? 2 : 1, b: bb, url, api: api || B.apiVolume, ls: J.ls(ls), vignette: J.vignette, contexte: J.contexte(W) });
+  bb.garderEcritures = true; await retenir(o.pg, bb); o.b = bb; return o;
 }
 module.exports = { P, J, base, ouvrir, photos, SUJETS, ARBRE, GRILLES };
