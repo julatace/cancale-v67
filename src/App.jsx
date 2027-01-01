@@ -22923,9 +22923,10 @@ function CarteFeteEbay({ onNav }) {
   const [v, setV] = useState(_feteEbay);
   useEffect(() => { _feteEbayEcoutes.add(setV); setV(_feteEbay); return () => { _feteEbayEcoutes.delete(setV); }; }, []);
   if (!v) return null;
+  if (!v.vue && load(CLE_PREMIERE_VENTE_EBAY, null)) return null;   // vue entre-temps sur un autre appareil
   // (10 déc. soir) Une bande flottante d'une ligne en bas de l'écran (src/ebay/espace-ebay.css) : elle ne pousse plus Aujourd'hui.
   // Par un portail sur <body> : posée sur l'écran (position fixe), aucune colonne d'Aujourd'hui ne passe dessus.
-  return createPortal(<div className="sj-alertes" data-ebay-fete-place=""><PremiereVenteEbayLazy montant={v.montant} Icon={Icon} onFermer={() => poserFeteEbay(null)} onEtiquette={() => { poserFeteEbay(null); if (onNav) onNav('ventes'); }}/></div>, document.body);
+  return createPortal(<div className="sj-alertes" data-ebay-fete-place=""><PremiereVenteEbayLazy montant={v.montant} onVue={() => { if (v.vue) return; v.vue = true; save(CLE_PREMIERE_VENTE_EBAY, marqueurPremiereVente({ tx: v.tx }, Date.now())); }} Icon={Icon} onFermer={() => poserFeteEbay(null)} onEtiquette={() => { poserFeteEbay(null); if (onNav) onNav('ventes'); }}/></div>, document.body);
 }
 function GuideDemarrageApp(props) {
   const profil = useProfilVendeur();
@@ -36974,9 +36975,11 @@ function AppCoeur() {
     if (feteEbayDecidee || !nuagePret || !Array.isArray(ebayCommandes) || !liveStatsVus || liveStatsVus.venduPasSu) return;
     const r = premiereVenteEbay({ lignes: liveStatsVus.venduLignes, nonComptees: liveStatsVus.venduNonComptees, marqueur: load(CLE_PREMIERE_VENTE_EBAY, null),
       pret: isCloudReady(), exemple: exempleActif() });
-    if (r.montrer || r.marquer) save(CLE_PREMIERE_VENTE_EBAY, marqueurPremiereVente(r, Date.now()));
+    // (1er janv. 2027) Plusieurs ventes déjà là ⇒ notée en silence. Une seule ⇒ la carte est posée, et c'est ELLE qui note « vue »,
+    // quand elle est vraiment à l'écran (`CarteFeteEbay`, `onVue`) : elle était notée ici, et jamais montrée.
+    if (r.marquer) save(CLE_PREMIERE_VENTE_EBAY, marqueurPremiereVente(r, Date.now()));
     if (r.montrer || r.marquer) feteEbayDecidee = true;
-    if (r.montrer) poserFeteEbay({ montant: r.montant });
+    if (r.montrer) poserFeteEbay({ montant: r.montant, tx: r.tx, vue: false });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveStatsVus, nuagePret, ebayCommandes]);
   // (24 déc., fin-essai — Julien : « l'argent gagné, c'est plus intéressant ») LA VEILLE OU LE JOUR DE LA FIN DE L'ESSAI, une île

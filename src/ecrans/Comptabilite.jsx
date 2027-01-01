@@ -29472,6 +29472,9 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
             } catch (_) { return { etat: 'passu', lignes: [] }; }
           };
           return (<>
+            {/* (1er janv. 2027) « Ta première vente eBay ! » : la bande flottante (portail sur <body>, rien ne bouge dans l'écran). Elle n'était
+                rendue que par l'ancien dessin, plus bas, que plus personne ne voit. */}
+            {!baseKO ? <CarteFeteEbay onNav={onNav}/> : null}
             {/* (20 nov.) LE sélecteur de plateforme en tête d'Aujourd'hui : les chiffres suivent le site choisi. */}
             <AujourdhuiAvecChiffresV2 liveStats={liveStats} onNav={onNav} titre={tr('nav.journee.court')} Photo={PhotoVinted} Icon={Icon} aide={<AideEcran cle="journee"/>}
               bas={!baseKO ? <><QuestionAvisApp/><CarteParrainageApp onNav={onNav} masquable/></> : null}
