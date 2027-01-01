@@ -39,7 +39,8 @@ const PHOTO = () => ({ url: location.search + location.hash, txt: document.body.
     let propre = true;
     for (const c of L) {
       const nom = `${String(c.i).padStart(2)} ${c.tag} « ${c.nom} » ${c.attr}`;
-      if (c.eteint) { const ok = !!c.raison; if (!ok) ko++; console.log(`${ok ? '·' : '✗'} ${nom} — éteint${ok ? ' : ' + c.raison : ' SANS raison'}`); continue; }
+      if (c.eteint) { const ok = !!c.raison && c.raison !== c.nom;   // le nom répété n'est pas une raison
+        if (!ok) ko++; console.log(`${ok ? '·' : '✗'} ${nom} — éteint${ok ? ' : ' + c.raison : ' SANS raison'}`); continue; }
       try {
         if (!propre) { await neuve(); await fiche(); }
         await o.pg.evaluate(() => { window.__ouvert = []; });

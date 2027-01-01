@@ -9088,9 +9088,10 @@ function Comptabilite({ besoins = null, filtreNatif = null, accounts, only, gara
   useEffect(() => {
     const maj = () => setPrefNum(prefixeNumeros());
     const off = onCloudReady(maj);
-    const relancer = () => { maj(); setDepartTick((t) => t + 1); };
-    window.addEventListener('vrm-prefixe', relancer); window.addEventListener('vrm-etiquetage', relancer);
-    return () => { window.removeEventListener('vrm-prefixe', relancer); window.removeEventListener('vrm-etiquetage', relancer); if (typeof off === 'function') off(); };
+    // `save` écrit un peu plus tard : on relance quand la réponse est VRAIMENT rangée (`vrm:save`), pas au toucher (elle se lisait encore « pas répondu »).
+    const range = (e) => { const d = e && e.detail; if (!d || d.k !== CLE_DEPART || (load(CLE_DEPART, null) || {}).choix !== 'oui') return; maj(); setDepartTick((t) => t + 1); };
+    window.addEventListener('vrm-prefixe', maj); window.addEventListener('vrm:save', range);
+    return () => { window.removeEventListener('vrm-prefixe', maj); window.removeEventListener('vrm:save', range); if (typeof off === 'function') off(); };
   }, []);
   // (nextNumero est déclaré plus bas, après saleOv dont il dépend.)
   const garageNums = useMemo(()=>{ const s=new Set(); Object.values(garageGrid||{}).forEach(a=>{ if(Array.isArray(a)) a.forEach(v=>{const t=(v||'').trim().toLowerCase(); if(t)s.add(t);}); }); return s; }, [garageGrid]);
