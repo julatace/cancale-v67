@@ -67,6 +67,8 @@
   /* Les explications d'un réglage se lisent sans plisser les yeux. */
   html:root:root:root body .vrm-set .vrm-regime-choix small, html:root:root:root body .vrm-set .vrm-pays-reglage small { font-size: 14px !important; line-height: 20px !important; }
 }
+/* À l'ordinateur aussi, une rangée se vise sans effort : 44 px (le sommaire était à 34, les cartes de la vue générale à 40). */
+@media (min-width: 1024px) { @layer vrm-ordi { html:root:root:root body .vrm-set.vrm-pm :is(.vrm-pm-sommaire .vrm-set-ligne, .pr-carte-corps .vrm-set-ligne) { min-height: 44px !important; } } }
 @media (min-width: 768px) { @layer vrm-ordi { html:root:root:root body button.rv20-plein { width: auto !important; min-width: 200px; align-self: flex-start; } } }
 @media (max-width: 719px) { @layer vrm-ordi {
   html:root:root:root body .vrm-set .vrm-gi-etapes { gap: 0 !important; margin-top: 8px !important; }

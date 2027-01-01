@@ -77,7 +77,7 @@ async function partieP(nav, W, th) {
   await pg.waitForSelector('[data-categorie-ouvrir]', { timeout: 20000 }).catch(() => {});
   await pg.waitForTimeout(3500);
   const racine = await pg.evaluate(() => ({ rangees: document.querySelectorAll('[data-categorie-ouvrir]').length, tuiles: document.querySelectorAll('.vg-pm-tuile, .vg-pm-grille').length,
-    gauche: (() => { const e = document.querySelector('[data-categories-reglages] [data-categorie-ouvrir], .vrm-pm-sommaire [data-categorie-ouvrir]'); return e ? Math.round(e.getBoundingClientRect().left) : null; })() }));
+    gauche: (() => { const r = document.querySelector('[data-categories-reglages] [data-categorie-ouvrir], .vrm-pm-sommaire [data-categorie-ouvrir]'); const e = (r && r.closest('.v2-pm-liste')) || r;   /* (1er janv.) la CARTE, comparée à une carte (la rangée a 15 px de marge dedans) */ return e ? Math.round(e.getBoundingClientRect().left) : null; })() }));
   dit(racine.rangees >= 8 && racine.tuiles === 0, `${T} P1 le premier écran est une LISTE de rangées (aucune tuile)`, racine);
   dit(await visibles(pg, 'input[type="search"], input[type="text"][placeholder]') === 1, `${T} P2 une seule recherche`, await visibles(pg, 'input[type="search"], input[type="text"][placeholder]'));
   dit(await visibles(pg, '[data-statut-reglages="encours"]') === 0, `${T} P3 « Enregistrement… » absent au repos`);
@@ -86,7 +86,12 @@ async function partieP(nav, W, th) {
   if (W < 600) await pg.locator('[data-categorie-ouvrir="compte"]').first().click().catch(() => {});
   else await pg.locator('.vrm-pm-sommaire [data-categorie-ouvrir="compte"]').first().click().catch(() => {});
   await pg.waitForTimeout(1200);
-  const compte = await pg.evaluate(() => ({ carte: !!document.querySelector('[data-carte-mfa]'), double: (document.querySelector('[data-reglage-id="double"]') || {}).innerText || '' }));
+  // (9 déc., maquette v4 27) « Double vérification » est une rangée de « Connexion et sécurité », la sous-page de Mon compte : on l'y lit.
+  const compte = { carte: await pg.evaluate(() => !!document.querySelector('[data-carte-mfa]')), double: '' };
+  const lireDouble = () => pg.evaluate(() => { const e = [...document.querySelectorAll('[data-reglage-id="double"]')].find((x) => x.getClientRects().length); return e ? e.innerText : ''; });
+  const sousPage = async () => { await pg.locator('[data-sous-ouvrir="connexion-securite"]').filter({ visible: true }).first().click().catch(() => {}); await pg.waitForTimeout(900); compte.double = await lireDouble(); compte.carte = compte.carte || await pg.evaluate(() => !!document.querySelector('[data-carte-mfa]'));
+    await capture(pg, `p-connexion-${W}-${th}`); await pg.locator('[data-sous-retour]').filter({ visible: true }).first().click().catch(() => {}); await pg.waitForTimeout(700); };
+  await sousPage();
   dit(!compte.carte, `${T} P4 plus de carte « Protège ton compte » (§2.10)`);
   dit(/Désactivée/.test(compte.double), `${T} P4 la rangée « Double vérification » dit « Désactivée »`, compte.double);
   if (W < 600) {
@@ -97,7 +102,7 @@ async function partieP(nav, W, th) {
     const barre = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
       const vus = [...document.querySelectorAll('[data-n-retour-reglages], [data-categorie-retour], [data-sous-retour]')].filter(vis); const b = vus[0] || null;
       const fil = [...document.querySelectorAll('.vg-pm-nav-txt small')].filter((e) => e.getClientRects().length).length;
-      return { dansBarre: !!(b && b.closest('.n-barre-titre')), texte: b ? (b.innerText.trim() || b.getAttribute('aria-label') || '') : null,   /* (9 déc., maquette v4 26) le rond « ‹ » : son nom accessible dit « Paramètres » */ natif: !!(b && (b.classList.contains('n-barre-retour') || b.classList.contains('n-bouton'))), fil, retours: vus.length, titre: (document.querySelector('[data-ux-pm-titre]') || {}).innerText || '' }; });
+      return { dansBarre: !!(b && b.closest('.n-barre-titre')), texte: b ? (b.innerText.trim() || b.getAttribute('aria-label') || '') : null,   /* (9 déc., maquette v4 26) le rond « ‹ » : son nom accessible dit « Paramètres » */ natif: !!(b && (b.classList.contains('n-barre-retour') || b.classList.contains('n-bouton') || b.classList.contains('n-bouton-icone-seule'))), fil, retours: vus.length, titre: (document.querySelector('[data-ux-pm-titre]') || {}).innerText || '' }; });
     dit(barre.dansBarre && barre.natif && /Paramètres/.test(barre.texte || '') && barre.fil === 0 && barre.retours === 1, `${T} P5 sous-page : UN retour « ‹ Paramètres » en texte (dans la barre de titre), aucun fil d'Ariane`, barre);
     const g = await pg.evaluate(() => { const e = document.querySelector('[data-categorie-ecran] .vrm-set-liste, [data-categorie-ecran] .n-groupe-carte'); return e ? Math.round(e.getBoundingClientRect().left) : null; });
     dit(g != null && racine.gauche != null && Math.abs(g - racine.gauche) <= 2, `${T} P6 les groupes de la sous-page ont la même marge que le premier écran`, { sous: g, racine: racine.gauche });
@@ -113,7 +118,7 @@ async function partieP(nav, W, th) {
   await pg.locator('[data-sous-ouvrir="apparence"]').first().click().catch(() => {});
   await pg.waitForTimeout(900);
   const choix = await pg.evaluate(() => [...document.querySelectorAll('[data-apparence]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-apparence')));
-  dit(JSON.stringify(choix) === '["clair","sombre","auto"]', `${T} P7 Apparence : Clair · Sombre · Comme l'appareil`, choix);
+  dit(JSON.stringify(choix) === '["sombre","clair","auto"]', `${T} P7 Apparence : Sombre · Clair · Comme l'appareil (sombre d'abord : le défaut depuis le 25 nov.)`, choix);
   await capture(pg, `p-apparence-${W}-${th}`);
   // L'écriture TENUE : « Enregistrement… » pendant, « Enregistré » après, puis rien.
   base.lent = 2500;
@@ -148,19 +153,34 @@ async function partieE(nav, W, th) {
   await pg.waitForTimeout(2500);
   const segs = await pg.evaluate(() => [...document.querySelectorAll('[data-boite-rubrique-v2]')].map((e) => e.getAttribute('data-boite-rubrique-v2')));
   dit(segs.length > 0 && segs.length <= 3 && segs.includes('colis') && segs.includes('tout'), `${T} E1 trois segments au plus (À traiter · Colis · Tout)`, segs);
-  dit(await visibles(pg, '.vrm-main input[type="search"], .vrm-main input[placeholder]') === 1, `${T} E2 une seule recherche`, await visibles(pg, '.vrm-main input[type="search"], .vrm-main input[placeholder]'));
+  const champs = () => visibles(pg, '.vrm-main input[type="search"], .vrm-main input[placeholder]');
+  // (9 déc., v4 ; 1er janv., v20 du banc) Au téléphone la recherche et les natures rares (Ventes, Achats…) sont dans « ⋯ » : au repos aucun champ,
+  // UNE rangée « Chercher » l'ouvre — jugée comme à l'ordinateur : une seule recherche, atteinte en deux touchers.
+  const telMail = W < 600, auRepos = await champs();
   dit(await visibles(pg, '[data-boite-email]') >= 1, `${T} E3 des e-mails en rangées`);
   await capture(pg, `e-boite-${W}-${th}`);
   await pg.locator('[data-v2-mail-plus]').first().click().catch(() => {});
   await pg.waitForTimeout(900);
-  const plus = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-mail-choix]')].map((e) => e.getAttribute('data-v2-mail-choix')));
+  const plus = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-mail-choix], [data-mail-v4-nature]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-mail-v4-nature') || e.getAttribute('data-v2-mail-choix')));
   dit(plus.includes('ventes') && plus.includes('achats'), `${T} E4 « Ventes » et « Achats » dans « Plus de filtres »`, plus);
   await capture(pg, `e-plus-${W}-${th}`);
-  // (1er déc., coque-logo-nom) « Ventes » est une PASTILLE de nature (au-dessus de la liste) : elle s'allume (aria-pressed) et filtre.
-  await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
-  await pg.locator('[data-mail-filtre-nature="ventes"]').first().click().catch(() => {});
+  if (telMail) {
+    const portes = await visibles(pg, '[data-mail-v4-chercher]');
+    await pg.locator('[data-mail-v4-chercher]').filter({ visible: true }).first().click().catch(() => {}); await pg.waitForTimeout(900);
+    const ouverts = await champs();
+    dit(auRepos === 0 && portes === 1 && ouverts === 1, `${T} E2 une seule recherche (« ⋯ », puis « Chercher »)`, { auRepos, portes, ouverts });
+    await capture(pg, `e-chercher-${W}-${th}`);
+    await pg.locator('[data-v2-mail-plus]').filter({ visible: true }).first().click().catch(() => {}); await pg.waitForTimeout(900);
+    await pg.locator('[data-mail-v4-nature="ventes"]').filter({ visible: true }).first().click().catch(() => {});
+  } else {
+    dit(auRepos === 1, `${T} E2 une seule recherche`, auRepos);
+    // (1er déc., coque-logo-nom) « Ventes » est une PASTILLE de nature (au-dessus de la liste) : elle s'allume (aria-pressed) et filtre.
+    await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
+    await pg.locator('[data-mail-filtre-nature="ventes"]').first().click().catch(() => {});
+  }
   await pg.waitForTimeout(1500);
-  const f = await pg.evaluate(() => { const c = document.querySelector('[data-mail-filtre-nature="ventes"]'); return { chip: c && c.getAttribute('aria-pressed') === 'true' ? (c.innerText || '') : '', n: document.querySelectorAll('[data-boite-email]').length }; });
+  const f = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0; const c = [...document.querySelectorAll('[data-mail-filtre-nature="ventes"], [data-v2-mail-filtre]')].find(vis); return { chip: c && (c.hasAttribute('data-v2-mail-filtre') || c.getAttribute('aria-pressed') === 'true') ? (c.innerText || '') : '', n: [...document.querySelectorAll('[data-boite-email]')].filter(vis).length }; });
+  await capture(pg, `e-ventes-${W}-${th}`);
   dit(/Ventes/.test(f.chip) && f.n === 1, `${T} E4 le filtre « Ventes » s'applique et se dit`, f);
   dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close();

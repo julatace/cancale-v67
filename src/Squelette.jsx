@@ -116,7 +116,12 @@ export function AttenteSuite({ ecran, secours = null }) {
 // (17 déc., finitions — audit UX #21) Paramètres : il attendait sous la forme GÉNÉRIQUE (un bloc de rangées) puis l'écran posait la
 // recherche, la rangée du compte et la liste groupée, d'un coup : tout sautait. La forme v4 au pixel (mesurée à 390, sombre,
 // scripts/bancs/reglages-attente.cjs) : la recherche (44, rayon 22), le compte (60), la liste des huit rubriques (8 × 54).
-V4.settings = { h: 640, blocs: [['recherche', 6, 22, 346, 44, 22], ['compte', 82, 22, 346, 60, 22], ['rubriques', 170, 22, 346, 432, 22, 8]] };
+// (1er janv., v20-réglages) REMESURÉ : depuis la refonte du 26 déc. l'écran a sa recherche à 16 px du bord, la carte du compte, trois
+// cases d'état, puis trois cadres (7 · 1 · 2 catégories de 52 px) ; l'attente gardait la liste d'avant ⇒ tout descendait de 82 px à
+// l'arrivée. Largeur : toute la page moins 16 px de chaque côté (un téléphone plus large que 390 garde la même place).
+const PLEINE = 'calc(100% - 32px)', R10 = 'calc(10px)';   // (calc : src/styles-systeme.css change un `border-radius: 10px` posé en ligne en 12)
+V4.settings = { h: 812, blocs: [['recherche', 8, 16, PLEINE, 44, 8], ['compte', 80, 16, PLEINE, 62, R10], ['etats', 158, 16, PLEINE, 78, R10],
+  ['rubriques', 252, 16, PLEINE, 366, R10, 7], ['affichage', 634, 16, PLEINE, 54, R10, 1], ['rarement', 704, 16, PLEINE, 106, R10, 2]] };
 const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS : 0; return <div className="vrm-sq-v4" style={{ position: 'relative', height: f.h + d }}>
   {retraits ? <span className="n-os" data-sq-repere="retraits" style={{ position: 'absolute', top: 24, left: 22, width: 346, height: 72, borderRadius: 22, margin: 0 }}/> : null}
   {f.blocs.map((b) => {
@@ -129,9 +134,9 @@ const formeV4 = (f, retraits = false) => { const d = retraits ? DECAL_RETRAITS :
   {f.blocs.filter((b) => b[6]).map(([repere, top, left, width, height, , n]) => <span key={'l' + repere} aria-hidden="true" data-sq-lignes={repere}
     style={{ position: 'absolute', top: top + d, left, width, height, pointerEvents: 'none' }}>
     {Array.from({ length: n }, (_, k) => <React.Fragment key={repere + ':' + k}>
-      <span style={{ position: 'absolute', top: k * (height / n) + (height / n - 28) / 2, left: 15, width: 28, height: 28, borderRadius: 8, background: 'var(--n-v3-plaque, rgb(127 127 127 / .14))' }}/>
-      <span style={{ position: 'absolute', top: k * (height / n) + (height / n - 12) / 2, left: 58, width: [96, 78, 112, 64, 104, 92, 84, 52][k % 8], height: 12, borderRadius: 6, background: 'var(--n-v3-plaque, rgb(127 127 127 / .14))' }}/>
-      {k ? <span style={{ position: 'absolute', top: k * (height / n), left: 58, right: 14, height: 1, background: 'var(--n-v3-trait, rgb(127 127 127 / .18))' }}/> : null}
+      <span style={{ position: 'absolute', top: k * (height / n) + (height / n - 22) / 2, left: 15, width: 22, height: 22, borderRadius: 6, background: 'var(--n-v3-plaque, rgb(127 127 127 / .14))' }}/>
+      <span style={{ position: 'absolute', top: k * (height / n) + (height / n - 12) / 2, left: 50, width: [96, 78, 112, 64, 104, 92, 84, 52][k % 8], height: 12, borderRadius: 6, background: 'var(--n-v3-plaque, rgb(127 127 127 / .14))' }}/>
+      {k ? <span style={{ position: 'absolute', top: k * (height / n), left: 15, right: 14, height: 1, background: 'var(--n-v3-trait, rgb(127 127 127 / .18))' }}/> : null}
     </React.Fragment>)}
   </span>)}
 </div>; };
