@@ -180,7 +180,7 @@ export function CoqueCopie({ copie, maintenant = null }) {
   return (
     <div ref={enveloppe} className="vrm-ji vrm-ce vrm-ce-coque" data-copie-ecran={copie.ecran} data-copie-t={String(copie.t)} data-copie-age={String(age)} data-copie-etat="mise-a-jour" aria-busy="true" style={{ position: 'absolute', inset: 0 }}>
       <span className="vrm-sr-seul" role="status">{tr('natif.copie.nom')}</span>
-      <div ref={hote} className="vrm-ce-contenu" dangerouslySetInnerHTML={{ __html: copie.coque.html }}/>
+      <div ref={hote} className="vrm-ce-contenu" data-hors-ligne-copie={hl ? '' : undefined} dangerouslySetInnerHTML={{ __html: copie.coque.html }}/>
       {hl ? <LigneReseau dansLaCopie uid={copie.owner} action={{ libelle: tr('popups.panne.recharger'), onClick: () => { try { window.location.reload(); } catch (_) {} } }}/> : <Mention place={place} pasAJour={false} age={age} t={copie.t}/>}
     </div>
   );
@@ -233,7 +233,7 @@ export function VueCopie({ copie, etat = 'maj', onReessayer = null, maintenant =
   return (
     <>
       <span className="vrm-sr-seul" role="status">{tr('natif.copie.nom')}</span>
-      <div ref={hote} className="vrm-attente-pret vrm-attente-sans-fondu vrm-ce vrm-ce-contenu" data-copie-contenu="" data-copie-ecran={copie.ecran} data-copie-t={String(copie.t)}
+      <div ref={hote} className="vrm-attente-pret vrm-attente-sans-fondu vrm-ce vrm-ce-contenu" data-copie-contenu="" data-hors-ligne-copie={horsLigne ? '' : undefined} data-copie-ecran={copie.ecran} data-copie-t={String(copie.t)}
         data-copie-age={String(age)} data-copie-etat={pasAJour ? 'pas-a-jour' : 'mise-a-jour'} aria-busy={pasAJour ? undefined : 'true'}
         dangerouslySetInnerHTML={{ __html: copie.html }}/>
       {horsLigne && !pasAJour ? null : <Mention place={place} pasAJour={pasAJour} age={age} t={copie.t} onReessayer={onReessayer} rappel={rappel}/>}

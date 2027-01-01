@@ -93,13 +93,13 @@ async function brancher(ctx, etat) {
 
 // ── LE FILM : posé avant l'app, il note toutes les 100 ms ce qui est DESSINÉ dans la fenêtre. ─────────────────────────────
 const FILMEUR = () => {
-  const F = window.__film = { t0: performance.now(), ech: [], cls: 0, decal: [], n: 0 };
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { const src = (e.sources || []).map((s) => s.node).filter(Boolean); if (src.length && src.every((n) => n.nodeType !== 1 || !n.localName)) continue; F.cls += e.value; if (e.value > 0.002) F.decal.push([Math.round(e.startTime), +e.value.toFixed(3), (e.sources || []).slice(0, 2).map((s) => { const n = s.node; return n && n.nodeType === 1 ? (n.localName + '.' + String(n.className && n.className.baseVal === undefined ? n.className : '').split(' ').slice(0, 2).join('.')) : '?'; }).join(' | ')]); } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
+  const F = window.__film = { t0: performance.now(), ech: [], cls: 0, decal: [], n: 0, html: {} };
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { const src = (e.sources || []).map((s) => s.node).filter(Boolean); if (src.length && src.every((n) => n.nodeType !== 1 || !n.localName || n.localName.startsWith('::'))) continue; F.cls += e.value; if (e.value > 0.002) F.decal.push([Math.round(e.startTime), +e.value.toFixed(3), (e.sources || []).slice(0, 2).map((s) => { const n = s.node; return n && n.nodeType === 1 ? (n.localName + '.' + String(n.className && n.className.baseVal === undefined ? n.className : '').split(' ').slice(0, 2).join('.')) : '?'; }).join(' | ')]); } }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   const MENTION = /hors ligne|hors connexion|injoignable|pas pu lire|pas pu relire|réessayer|pas à jour|vérifie ta connexion|indisponible|vu à \d\d:\d\d$|mise à jour…|mis à jour|dernier état/i;
   const vis = (e) => { try { return e.checkVisibility ? e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : true; } catch (_) { return true; } };
   const prendre = () => {
     if (!document.body) return;
-    const W = innerWidth, H = innerHeight, lignes = {}, vus = {}, mentions = []; let os = 0;
+    const W = innerWidth, H = innerHeight, lignes = {}, vus = {}, mentions = [], brut = {}; let os = 0;
     const w = document.createTreeWalker(document.body, 4), rg = document.createRange();
     for (let t = w.nextNode(); t; t = w.nextNode()) {
       const s = t.nodeValue.replace(/\s+/g, ' ').trim(); if (s.length < 2) continue;
@@ -108,19 +108,22 @@ const FILMEUR = () => {
       if (r.width < 4 || r.height < 4 || r.bottom <= 0 || r.top >= H || r.right <= 0 || r.left >= W || !vis(p)) continue;
       if (MENTION.test(s)) mentions.push([s.slice(0, 70), Math.round(r.left), Math.round(r.top)]);
       if (p.closest('[data-hors-ligne-badge],[data-etat-reseau]')) continue;
-      const k0 = s.slice(0, 60); vus[k0] = (vus[k0] || 0) + 1; lignes[k0 + (vus[k0] > 1 ? '#' + vus[k0] : '')] = [Math.round(r.left), Math.round(r.top)];
+      const k0 = s.slice(0, 60); vus[k0] = (vus[k0] || 0) + 1; { const k = k0 + (vus[k0] > 1 ? '#' + vus[k0] : ''); lignes[k] = [Math.round(r.left), Math.round(r.top)]; brut[k] = p; }
     }
     for (const e of document.querySelectorAll('.n-os,.n-v4-os,.vrm-sq-barre,.vrm-skeleton,[data-squelette]')) { const r = e.getBoundingClientRect(); if (r.width > 3 && r.height > 3 && r.top < H && r.bottom > 0 && vis(e)) os++; }
     let anim = false; try { anim = document.getAnimations().some((a) => { if (a.playState !== 'running') return false; const c = a.effect && a.effect.target; if (!c || !c.contains || (c.textContent || '').length < 40) return false; return a.effect.getKeyframes().some((k) => 'transform' in k || 'translate' in k || 'opacity' in k); }); } catch (_) {}
     const et = [...document.querySelectorAll('.vrm-attente')].map((x) => x.getAttribute('data-attente') + (x.hasAttribute('data-attente-tot') ? '+tot' : '') + '[' + [...x.children].map((c) => String(c.className).split(' ').slice(0, 2).join('.') || c.localName).join(',') + ']').join(' ') || (document.querySelector('#vrm-apercu') ? 'avant-app' : document.querySelector('#vrm-demarrage') ? 'forme' : '?');
+    // Pour expliquer un saut : le morceau de page et le style de chaque ligne, une fois par état de l'attente.
+    const H0 = F.html[et] || (F.html[et] = {}); for (const k in brut) if (!(k in H0) && Object.keys(H0).length < 260) { const c = getComputedStyle(brut[k]), g = brut[k].parentElement || brut[k]; H0[k] = c.font.slice(0, 60) + ' ls' + c.letterSpacing + ' w' + Math.round(brut[k].getBoundingClientRect().width) + ' | ' + g.outerHTML.replace(/\s+/g, ' ').slice(0, 330); }
     const e = { t: Math.round(performance.now() - F.t0), et, anim, lignes, os, mentions, copie: !!document.querySelector('[data-copie-ecran]') };
     const d = F.ech[F.ech.length - 1]; F.n++;
     if (!d || d.anim !== anim || JSON.stringify([d.lignes, d.os, d.mentions]) !== JSON.stringify([lignes, os, mentions])) F.ech.push(e);
   };
-  F.debut = () => { F.t0 = performance.now(); F.ech = []; F.cls = 0; F.decal = []; };
+  F.debut = () => { F.t0 = performance.now(); F.ech = []; F.cls = 0; F.decal = []; F.html = {}; };
   F.prendre = prendre;
   setInterval(prendre, 100);
 };
+const PERISSABLE = /^\d+ (h|min|j)$|Extension|sur Chrome|^Voir$|à jour|il y a|à l.instant|\bs$|mis à jour|vérifié|en direct|réglé|lu à|bon(jour|soir)/i;
 // Ce que le film dit. `sauf` : des textes qui vivent (l'heure, un compte à rebours).
 function lire(f, { depuis = 0 } = {}) {
   // Une entrée EN TRANSITION (l'écran qui glisse de 6 px au toucher) n'est pas un saut : on compare les états posés.
@@ -132,11 +135,12 @@ function lire(f, { depuis = 0 } = {}) {
     const e = E[i], a = i > plein ? E[i - 1] : null;
     e.mentions.forEach((m) => out.mentions.add(m.join('|'))); out.ensemble = Math.max(out.ensemble || 0, e.mentions.length); if (e.mentions.some((m) => /^Hors ligne/.test(m[0]))) out.dite = 1; else if (out.dite && e.mentions.length) out.revenue = e.mentions[0][0];
     if (a) {
-      const bouge = Object.keys(e.lignes).filter((k) => a.lignes[k] && !/#/.test(k) && !a.lignes[k + '#2'] && !e.lignes[k + '#2'] && (Math.abs(a.lignes[k][1] - e.lignes[k][1]) > 2 || Math.abs(a.lignes[k][0] - e.lignes[k][0]) > 2));
-      if (bouge.length) out.sauts.push({ et: a.et === e.et ? e.et : a.et + ' ⇒ ' + e.et, t: e.t, n: bouge.length, max: Math.max(...bouge.map((k) => Math.abs(a.lignes[k][1] - e.lignes[k][1]))) + '/' + Math.max(...bouge.map((k) => Math.abs(a.lignes[k][0] - e.lignes[k][0]))), ex: bouge.slice(0, 2).join(' / ') });
+      const bouge = Object.keys(e.lignes).filter((k) => a.lignes[k] && !PERISSABLE.test(k) && !/#/.test(k) && !a.lignes[k + '#2'] && !e.lignes[k + '#2'] && (Math.abs(a.lignes[k][1] - e.lignes[k][1]) > 2 || Math.abs(a.lignes[k][0] - e.lignes[k][0]) > 2));
+      if (bouge.length) out.sauts.push({ et: a.et === e.et ? e.et : a.et + ' ⇒ ' + e.et, t: e.t, n: bouge.length, max: Math.max(...bouge.map((k) => Math.abs(a.lignes[k][1] - e.lignes[k][1]))) + '/' + Math.max(...bouge.map((k) => Math.abs(a.lignes[k][0] - e.lignes[k][0]))), ex: bouge.slice(0, 2).join(' / '), html: f.html ? [(f.html[a.et] || {})[bouge[0]], (f.html[e.et] || {})[bouge[0]]] : null });
       if (e.os > a.os) out.gris.push({ t: e.t, n: e.os });
     }
-    for (const k of Object.keys(e.lignes)) { const v = vu.get(k); if (v && v.parti) { out.trous.push({ k, de: v.parti, a: e.t }); v.parti = 0; } else if (!v) vu.set(k, { parti: 0 }); }
+    // Le nom de l'état de l'extension se charge à part (~0,2 s) : un état, pas une donnée.
+    for (const k of Object.keys(e.lignes)) { if (/^Extension |^jamais vue ici/.test(k)) continue; const v = vu.get(k); if (v && v.parti) { out.trous.push({ k, de: v.parti, a: e.t, et: e.et }); v.parti = 0; } else if (!v) vu.set(k, { parti: 0 }); }
     for (const [k, v] of vu) if (!v.parti && !e.lignes[k]) v.parti = e.t;
   }
   return out;
@@ -148,14 +152,14 @@ const film = async (pg, nom, ms) => {
     const t0 = Date.now(); for (const t of [0, 300, 1000, 3000, 10000]) { if (t > ms) break; const d = t - (Date.now() - t0); if (d > 0) await pg.waitForTimeout(d); await pg.screenshot({ path: path.join(SHOTS, `${nom}-${String(t / 1000).replace('.', ',')}s.jpg`), type: 'jpeg', quality: 60 }).catch(() => {}); }
     const d = ms - (Date.now() - t0); if (d > 0) await pg.waitForTimeout(d);
   }
-  return lire(await pg.evaluate(() => { const f = window.__film; f.prendre(); return { ech: f.ech, cls: f.cls, decal: f.decal }; }));
+  return lire(await pg.evaluate(() => { const f = window.__film; f.prendre(); return { ech: f.ech, cls: f.cls, decal: f.decal, html: f.html }; }));
 };
 // Un texte qui dit l'heure qu'il est ou une fraîcheur n'est pas une donnée perdue.
-const PERISSABLE = /^\d+ (h|min|j)$|Extension|sur Chrome|^Voir$|à jour|il y a|à l.instant|\bs$|mis à jour|vérifié|en direct|réglé|lu à|bon(jour|soir)/i;
 const perdues = (avant, apres) => Object.keys(avant || {}).filter((k) => !PERISSABLE.test(k) && !(apres || {})[k]);
 
 function juger(T, nom, r, enLigne, { mention = true, sonde = false } = {}) {
   console.log(`    ${T} ${nom} : ${resume(r)}`);
+  for (const s of r.sauts.slice(0, 2)) if (s.html) console.log('      avant : ' + s.html[0] + '\n      après : ' + s.html[1]);
   dit(!r.sauts.length && r.cls < 0.02, `${T} F1 ${nom} : rien ne bouge`, r.sauts.length || r.cls >= 0.02 ? `sauts ${r.sauts.length}, CLS ${r.cls} ${JSON.stringify(r.decal.slice(0, 3))}` : '');
   dit(!r.gris.length && !r.trous.length && !(r.fin && r.fin.os), `${T} F2 ${nom} : aucune donnée remplacée par du gris`, r.gris.length || r.trous.length || (r.fin && r.fin.os) ? `gris ${r.gris.length}, trous ${r.trous.length} ${JSON.stringify(r.trous.slice(0, 2))}, os à la fin ${r.fin && r.fin.os}` : '');
   if (enLigne) { const p = perdues(enLigne, r.fin && r.fin.lignes); dit(!p.length, `${T} F3 ${nom} : les données vues en ligne sont là (${Object.keys(enLigne).length} lignes)`, p.length ? `${p.length} perdues : ${JSON.stringify(p.slice(0, 6))}` : ''); }

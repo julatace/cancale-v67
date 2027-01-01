@@ -382,7 +382,12 @@ function expliquer(P, e) {
 //   tresProbables: [{ key, tx }],
 //   stats: { couples, articles, ambigus } }
 // proposition : { achat, score, niveau: 'tres-probable' | 'piste', ambigu, rang, pourquoi, jours, recu }
-export function affecterPropositions({ cibles, achats, liens = null, refus = null, marqueDe, couleursDe, modeleDe = null, receptionDe = null,
+// (31 déc., v19-vitesse) `affecterParMorceaux(options)` : LE MÊME calcul, en générateur — il rend la main tous les 25 articles pesés (et achats
+// préparés). Mesuré sur ses vraies données : 1,4 à 2,4 s d'un bloc à la 1re visite d'Achats, l'écran sourd pendant ce temps.
+// `affecterPropositions` le déroule d'un trait : une seule règle, un seul résultat (audit-affectation-morceaux).
+const MORCEAU_ARTICLES = 25;
+export function affecterPropositions(options) { const g = affecterParMorceaux(options); for (;;) { const x = g.next(); if (x.done) return x.value; } }
+export function* affecterParMorceaux({ cibles, achats, liens = null, refus = null, marqueDe, couleursDe, modeleDe = null, receptionDe = null,
   distancePhoto = null, seuilPhoto = 12, couleurPhotoDe = null, max = 3 } = {}) {
   const vide = { parArticle: {}, parAchat: {}, pistes: {}, tresProbables: [], stats: { couples: 0, articles: 0, ambigus: 0 } };
   if (!Array.isArray(cibles) || !Array.isArray(achats) || typeof marqueDe !== 'function' || typeof couleursDe !== 'function') return vide;
@@ -391,7 +396,8 @@ export function affecterPropositions({ cibles, achats, liens = null, refus = nul
   const memo = new Map();
   const couleursM = (x) => { const k = String(x || ''); let v = memo.get(k); if (!v) { v = couleursDe(k) || []; memo.set(k, v); } return v; };
   const lz = liens || new Map();
-  const As = achats.filter((a) => a && txDe(a)).map((a) => preparerAchat(a, { marqueDe, couleursDe: couleursM, couleursCle: couleursDe, receptionDe, modeleDe, couleurPhotoDe }));
+  const As = []; let faits = 0;
+  for (const a of achats) { if (!(a && txDe(a))) continue; As.push(preparerAchat(a, { marqueDe, couleursDe: couleursM, couleursCle: couleursDe, receptionDe, modeleDe, couleurPhotoDe })); if (++faits % MORCEAU_ARTICLES === 0) yield; }
   for (const A of As) { A.motsArr = A.motsArr0; A.versions = A.versions0; A.dispo = achatDisponible(A.a, lz, ''); A.chez = achatChezMoi(A.a); }
   // Le poids d'un mot : 1. (MESURÉ sur ses 11 liaisons : la rareté parmi ses achats, `poidsMots`, donnait
   // top-1 73 % / top-3 73 % ; le poids plat 82 % / 91 %. `poidsMots` reste pour une mesure future.)
@@ -413,6 +419,7 @@ export function affecterPropositions({ cibles, achats, liens = null, refus = nul
   let couples = 0;
   for (const c of cibles) {
     if (!c) continue;
+    if (++faits % MORCEAU_ARTICLES === 0) yield;
     const P = preparerCible(c, { marqueDe, couleursDe: couleursM, modeleDe, couleurPhotoDe });
     if (!P.key || !P.marque || !P.taille || !P.mots.size) { cand.set(P.key, []); continue; }
     P.motsArr = [...P.mots]; P.versions = [...versionsDe(P.mots)];
@@ -458,6 +465,7 @@ export function affecterPropositions({ cibles, achats, liens = null, refus = nul
   const parArticle = {}, parAchat = {}, pistes = {}, tresProbables = [];
   let ambigus = 0;
   for (const [key, l0] of cand) {
+    if (++faits % (4 * MORCEAU_ARTICLES) === 0) yield;
     const sien = pris.get(key);
     // Un achat retenu pour UN autre article n'est plus proposé ici, même en piste (un lot excepté).
     const l = l0.filter((e) => !(prisTx.has(e.A.tx) && prisTx.get(e.A.tx) !== key && !e.A.lot));

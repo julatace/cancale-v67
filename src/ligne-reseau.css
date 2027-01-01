@@ -16,4 +16,6 @@
 @media (min-width: 1024px) { .vrm-lr { bottom: 0; } }
 /* La fin de chaque écran défile au-dessus d'elle. Une autre pastille flottante se pose plus haut, jamais dessus. */
 html[data-ligne-reseau]:not([data-pastille-flotte]) .vrm-main::after { content: '' !important; display: block !important; height: 36px !important; pointer-events: none; }
+/* Hors ligne, rien n'est « en cours de lecture » : l'état d'une lecture se tait, dans l'écran vrai (src/EtatLecture.jsx) comme dans sa copie. */
+.vrm-ce-contenu[data-hors-ligne-copie] [data-etat-lecture] { display: none !important; }
 html[data-ligne-reseau] body .n-v4-pastille { margin-bottom: 28px !important; }
