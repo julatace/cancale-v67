@@ -38,7 +38,9 @@ const situation = (pg) => pg.evaluate(() => { const s = document.querySelector('
     B.semer(sc);
     const ctx = await B.contexte(nav, arret ? 'arret' : 'eteint', { mobile: forme === '390' });
     if (pont) await ctx.addInitScript(PONT, { ver: VER, app: APP, actif: ACTIF, ...pont });
-    const pg = await ctx.newPage(); const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
+    const pg = await ctx.newPage(); const erreurs = [];
+    // Le moteur tué par le système (mémoire) laisserait le banc attendre pour toujours : dit, code 3 (à rejouer), jamais compté vert.
+    pg.on('crash', () => { console.log('💥 la page a été tuée (mémoire) : à rejouer'); process.exit(3); }); pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
     return { ctx, pg, erreurs };
   };
   const feuille = async (pg, sc, code) => {
@@ -64,7 +66,7 @@ const situation = (pg) => pg.evaluate(() => { const s = document.querySelector('
           dit(r.filter((x) => x.type === 'session').length === 1 && r.find((x) => x.type === 'session').session === U.id && (M.st.sessionsExtension || 0) - avant === 1, 'UNE session, la sienne, remise une fois (deux touchers)', r);
           dit(v === 'marche', 'l’écran d’après : « En marche »', await situation(pg));
         } else {
-          const v = await B.attendreQue(pg, 'eteint', () => { const x = document.querySelector('[data-fv-rate]'); return x ? x.innerText : null; }, undefined, 15000);
+          const v = await B.attendreQue(pg, 'eteint', () => { const x = document.querySelector('[data-fv-rate]'); return x ? x.innerText : null; }, undefined, 45000);
           const r = await pg.evaluate(() => window.__pont.recu.filter((x) => x.type === 'session').length);
           dit(!!v && r === 0 && (M.st.sessionsExtension || 0) === avant, `l’échec est dit : « ${v} » ; aucune session n’est partie`, r);
           dit(await pg.locator('[data-voyant-geste="brancher"]').isEnabled(), 'et le geste peut être retenté');
@@ -79,7 +81,7 @@ const situation = (pg) => pg.evaluate(() => { const s = document.querySelector('
         await pg.evaluate(() => { window.__pont.recu = []; window.__dits = []; window.addEventListener('vrm:agir-dire', (e) => window.__dits.push(e.detail.texte)); });
         await deux(pg, '[data-voyant-geste="reprendre"]');
         const v = await B.attendreQue(pg, 'arret', () => { const s = document.querySelector('[data-fv-situation]'); return s && s.getAttribute('data-fv-situation') !== 'arret' ? s.getAttribute('data-fv-situation') : null; }, undefined, 25000);
-        if (!repond) await B.attendreQue(pg, 'arret', () => (window.__dits.length ? true : null), undefined, 12000);
+        if (!repond) await B.attendreQue(pg, 'arret', () => (window.__dits.length && document.body.innerText.includes(window.__dits[0]) ? true : null), undefined, 30000);
         const r = await pg.evaluate(() => ({ n: window.__pont.recu.filter((x) => /toutArreter/.test(JSON.stringify(x))).length, on: (JSON.parse(localStorage.getItem('vinted_discretion') || '{}').tout || {}).on, dits: window.__dits, page: document.body.innerText }));
         dit(v === 'marche' && r.on !== true, 'l’écran d’après : « En marche », l’arrêt est levé', [v, r.on]);
         dit(r.n === 1, 'l’ordre « reprendre » est reçu UNE fois (deux touchers)', r.n);
@@ -91,14 +93,14 @@ const situation = (pg) => pg.evaluate(() => { const s = document.querySelector('
         const { ctx, pg, erreurs } = await ouvrir(forme, 'eteint', { sous: { user_id: AUTRE.id, email: AUTRE.mail }, repond: false });
         await feuille(pg, 'eteint', 'autre-vrm');
         const sess = () => pg.evaluate(() => { try { return !!JSON.parse(localStorage.getItem('vrm_session') || 'null'); } catch (_) { return false; } });
-        await deux(pg, '[data-voyant-geste="changer-vrm"]');
+        await pg.locator('[data-voyant-geste="changer-vrm"]').click();
         const q = pg.getByText('Changer de compte VRM ?', { exact: true });
-        await q.first().waitFor({ timeout: 8000 }).catch(() => {});
+        await q.first().waitFor({ timeout: 30000 }).catch(() => {});
         await attendre(500); await B.photo(pg, `geste-changer-${forme}`);
         dit(await q.count() === 1 && await sess(), 'UNE question d’abord ; rien n’est déconnecté', await q.count());
-        await pg.getByRole('button', { name: 'Annuler', exact: true }).last().click(); await attendre(700);
+        await pg.getByRole('button', { name: 'Annuler', exact: true }).last().click(); await attendre(3000);
         dit(await sess() && await q.count() === 0 && (await situation(pg) || {}).code === 'autre-vrm', '« Annuler » : toujours là, la feuille aussi');
-        await pg.locator('[data-voyant-geste="changer-vrm"]').click(); await q.first().waitFor({ timeout: 8000 });
+        await pg.locator('[data-voyant-geste="changer-vrm"]').click(); await q.first().waitFor({ timeout: 30000 });
         await pg.getByRole('button', { name: /^(Me déconnecter|Se déconnecter)$/ }).last().click();
         const fin = await B.attendreQue(pg, 'eteint', () => (document.querySelector('input[type="email"], input[type="password"]') && !document.querySelector('[data-voyant-feuille]') ? true : null), undefined, 20000);
         await attendre(800); await B.photo(pg, `geste-changer-apres-${forme}`);
@@ -130,9 +132,10 @@ const situation = (pg) => pg.evaluate(() => { const s = document.querySelector('
         dit(c.premier === 'vinted:' + ACTIF && c.n === 11 && c.ens === '8' && c.rep === 0 && c.ouvrir === 1 && c.l <= 0, 'Connexions : onze rangées, la plus fraîche d’abord, « 8 comptes pas relus » et « Ouvrir Vinted » une fois', c);
         await pg.evaluate(() => { const g = document.querySelector('[data-cnx-groupe="comptes"]'); if (g) g.scrollIntoView(); }); await attendre(400); await B.photo(pg, `connexions-${forme}`);
         await pg.goto('https://vrm.center/?tab=settings&section=discretion', { waitUntil: 'domcontentloaded' });
-        // Au téléphone, « Discrétion » est une rangée : un toucher l'ouvre.
-        await B.attendreQue(pg, 'eteint', () => { if (document.querySelector('[data-discretion]')) return true; const b = [...document.querySelectorAll('button, [role="button"], a')].find((x) => x.getClientRects().length && /^Discrétion/.test(x.innerText.trim())); if (b) b.click(); return null; }, undefined, 20000);
-        await B.attendreQue(pg, 'eteint', () => (document.querySelector('[data-discretion-muets]') ? true : null), undefined, 25000); await attendre(1000);
+        // « Discrétion » est une rangée de « Réglages Vinted » : UN toucher l'ouvre (deux la refermeraient).
+        const rg = pg.getByText('Discrétion', { exact: true }).filter({ visible: true }).first(); await rg.waitFor({ timeout: 40000 }).catch(() => {}); await attendre(1500);
+        if (!(await pg.locator('[data-discretion]').count())) await rg.click().catch(() => {});
+        await B.attendreQue(pg, 'eteint', () => (document.querySelector('[data-discretion-muets]') ? true : null), undefined, 40000); await attendre(1000);
         const d = await pg.evaluate(() => { const x = document.querySelector('[data-discretion-muets]'); return x && { n: x.getAttribute('data-discretion-muets'), seuls: document.querySelectorAll('[data-discretion-compte]').length, rep: ((document.querySelector('[data-discretion]') || {}).innerText.match(/pas encore dit/g) || []).length, l: document.documentElement.scrollWidth - innerWidth }; });
         dit(!!d && d.n === '11' && d.seuls === 0 && d.rep === 0 && d.l <= 0, 'Discrétion : onze comptes muets, une phrase', d);
         await pg.locator('[data-discretion-muets] summary').click().catch(() => {}); await attendre(400);

@@ -162,7 +162,7 @@ function RangeeCompte({ c, maintenant, vieuxDit = false }) {
   const phrase = arret ? tr('cnx.compte.' + arret) : seulVieux ? tr('cnx.compte.vieux') : '';
   const prudence = c.jauge && c.jauge.prudence ? tr('cnx.prudence') : '';
   return (
-    <Rangee icone={<AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={28}/>} titre={<>{c.nom || '—'} <BadgeLectureSeule forme="icone" site={c.site} compte={c.id}/></>} sousTitre={[NOMS_SITES[c.site], relu].filter(Boolean).join(' · ')} note={par}
+    <Rangee icone={<AvatarCompte compte={{ uid: c.id, login: c.nom, site: c.site }} taille={28} site={false}/>} titre={<>{c.nom || '—'} <BadgeLectureSeule forme="icone" site={c.site} compte={c.id}/></>} sousTitre={[NOMS_SITES[c.site], relu].filter(Boolean).join(' · ')} note={par}
       valeur={c.site === 'vinted' ? texteJauge(c.jauge) : null} detailValeur={c.site === 'vinted' && c.jauge ? (prudence || tr('cnx.jauge.heure')) : ''}
       pied={phrase ? (
         <div className="cnx-probleme" data-cnx-compte-probleme={arret || 'vieux'}>
