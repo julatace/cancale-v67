@@ -69,4 +69,6 @@ export default {
   "va.a.tout": "Arrivano annunci, vendite e acquisti",
   "va.e.ebay": "Collega il tuo account eBay",
   "va.s.ebay": "Con l’accesso ufficiale di eBay",
+  "pays.moment.titre": "Dove dichiari le tue vendite?",
+  "pays.moment.ligne": "VRM adatta i calcoli al tuo Paese.",
 };

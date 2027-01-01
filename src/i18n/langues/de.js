@@ -894,8 +894,6 @@ export default {
   "reglages.mdp.codeDemande": "Ein per E-Mail erhaltener Code ist nötig. Tippe auf „Code erhalten“.",
   "reglages.mdp.renvoyer": "Code erneut senden",
   "reglages.mdp.renvoyerDans": "Erneut senden in {n} s",
-  "auth.champ.prenom": "Vorname",
-  "auth.champ.prenomPlaceholder": "Dein Vorname",
   "auth.confirmer.apres": " per Code aus der E-Mail.",
   "auth.confirmer.avant": "Danach ",
   "auth.confirmer.gras": "bestätige deine Adresse",

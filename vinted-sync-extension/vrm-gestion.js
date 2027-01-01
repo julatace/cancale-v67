@@ -294,7 +294,7 @@
   // aucun chiffre, donc jamais un 0. Un chiffre qui manque SEUL garde sa case et son « — ».
   function coupVide() {
     const lit = ST.cg === undefined;
-    return `<section class="ge-b ge-cg" data-ge-cg="" data-ge-cg-vide="${lit ? 'lecture' : 'pas-publie'}"><header><h2>${esc(T('ge_cg_titre'))}</h2>${aide('ge_cg_q_ext')}</header><p class="ge-gris" role="status" data-ge-cg-raison="">${esc(T(lit ? 'ge_cg_r_enCours' : 'ge_cg_pas_publie'))}</p>${lit ? '' : `<div class="ge-rg">${bt(S.geste === 'calcul' ? 'ge_calc_encours' : 'ge_calc', `data-plein data-ge-calculer${S.geste === 'calcul' ? ' disabled' : ''}`)}</div>`}</section>`;
+    return `<section class="ge-b ge-cg" data-ge-cg="" data-ge-cg-vide="${lit ? 'lecture' : 'pas-publie'}"><header><h2>${esc(T('ge_cg_titre'))}</h2>${aide('ge_cg_q_ext')}</header><p class="ge-gris" role="status" data-ge-cg-raison="">${esc(T(lit ? 'ge_cg_r_enCours' : 'ge_calc_dit'))}</p>${lit ? '' : `<div class="ge-rg">${bt(S.geste === 'calcul' ? 'ge_calc_encours' : 'ge_calc', `data-plein data-ge-calculer${S.geste === 'calcul' ? ' disabled' : ''}`)}</div>`}</section>`;
   }
   function coup(P) {
     if (!ST.cg) return coupVide();

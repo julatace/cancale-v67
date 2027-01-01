@@ -11,7 +11,8 @@
 import React from 'react';
 import { tr, localeCourante, monnaie } from './i18n/index.js';
 import { Pourquoi } from './natif/index.js';
-import { paysOrdonnes, nomPays, champsEntreprise, verifierChamp, manquantsPays, facturePays, declarerPays, sourceDac7, sousDac7, valeurPays } from './pays.js';
+import { paysOrdonnes, nomPays, champsEntreprise, verifierChamp, manquantsPays, facturePays, declarerPays, sourceDac7, sousDac7, valeurPays, paysADemander } from './pays.js';
+import './pays-moment.css';
 import { jaugesPays, fiscalitePays, pasTrouve } from './fiscalitePays.js';   // (23 déc.) les seuils vérifiés du pays
 import { totauxParDevise, manquesParDevise } from './ebay/argentDevise.js';   // (23 déc.) un total par devise, jamais mélangés
 import { caAnnee } from './microEntreprise.js';
@@ -200,6 +201,19 @@ export function FicheEntreprisePays({ pays, cfg, upd }) {
         <MentionsFacturePays pays={pays}/>
       </div>
     </div>
+  );
+}
+
+// (1er janv. 2027) Argent, au premier passage d'un compte neuf : « Où déclares-tu ? », une fois. Se retire dès SA réponse (`paysADemander`).
+export function PaysAuBonMoment({ range, meta, creeLe, poser, devine = null }) {
+  const [repondu, setRepondu] = React.useState(false);
+  if (repondu || !paysADemander({ range, meta, creeLe })) return null;
+  return (
+    <section className="vrm-pays-moment" data-pays-demande="" aria-labelledby="vrm-pays-moment-t">
+      <h2 id="vrm-pays-moment-t">{tr('pays.moment.titre')}</h2>
+      <p>{tr('pays.moment.ligne')}</p>
+      <PaysSetting range={null} actuel={null} devine={devine} source="argent" poser={poser} onFait={() => setRepondu(true)}/>
+    </section>
   );
 }
 
