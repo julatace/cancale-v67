@@ -398,7 +398,7 @@ import { copieDAutreCase } from './achats/caseAchats.js';
 import { ongletVentesDepart, ecrireCaseVentes, caseDOnglet } from './ventes/caseVentes.js';   // (10 déc. après-midi) la case de Ventes : SON dernier choix
 import { parMorceaux } from './calculMorceaux.js';
 import { contexteCopie, ctxAPrendre } from './cleCopie.js';   // (31 déc.) la clé d'une copie d'écran : site, onglet, comptes, filtres, offre
-import { capturerCopie, capturerParPas, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
+import { capturerCopie, capturerParPas, ecrireCopie, perimerCopie, copieEnMemoire, copiesEnMemoire, copieMontrable, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, feuillesPosees, copieAnnoncee } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
 // ⟦→ ecrans/PiecesEcrans.jsx #5⟧
 import { SqLignes, SqBarre, Squelette } from './Squelette.jsx';
@@ -37786,7 +37786,7 @@ function AppCoeur() {
   // avant la reprise) : jamais montrée — la case aurait sauté de la copie à l'écran vrai. Le chargement ordinaire à la place.
   NAV_TACHE.copieDe = (t, sub) => { if ((RETOURS_COURTS.has(t) && ECRANS_OUVERTS.has(t)) || (estTacheSite(t) && !sub) || !instantaneAuMoinsPermis || copiesPretes < 1 || !ECRANS_COPIE.includes(t) || (ECRANS_OUVERTS.has(t) && !COPIES_FRAICHES.has(t + '|' + ctxCopie(t, sub)))) return null; const ctx = ctxCopie(t, sub); const c = copieMontrable(copieEnMemoire(uidInstantane, t, ctx), { owner: uidInstantane, ecran: t, ctx, largeur: window.innerWidth || 0 }); return copieDuSite(c, siteDeCopie(t, sub)) && !copieDAutreCase(c, t) ? c : null; };
   const copieAutreCase = copieDAutreCase(copieBrute, tab);
-  const copieIci = copieAutreCase ? null : copieBrute;
+  const copieIci = copieAutreCase ? null : copieBrute && feuillesPosees(copieBrute) ? copieBrute : null;   // (1er janv. 2027) jamais peinte avant les feuilles de son écran
   // Hors ligne, l'écran VRAI se lit depuis les lignes gardées sur l'appareil (lot K) et ses gestes hors ligne restent
   // possibles : la copie ne le bloque pas. Seule une base injoignable EN LIGNE (rien de relisible) garde la copie.
   const copieEnPanne = !!copieIci && baseKO && !horsLigne;
