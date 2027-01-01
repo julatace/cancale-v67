@@ -220,7 +220,7 @@ async function aller(o, tab) {   // une navigation interrompue (une feuille qui 
       // (30 déc.) Sans AUCUN compte, Stock montre « Relie ton premier compte » (les cinq écrans vides se ressemblent) et garde « Créer un meuble » dessous.
       await o.pg.waitForSelector('[data-v4st-vue="neuf"] [data-v4-vide="sans-compte"]', { timeout: 15000 }).catch(() => {});
       await att(o.pg, 800);
-      const st = await o.pg.evaluate(() => { const v = document.querySelector('[data-v4st-vue="neuf"] [data-v4-vide="sans-compte"]'), ti = document.querySelector('.n-v3-titre'); const r = v ? v.getBoundingClientRect() : null; const g = document.querySelector('[data-v4st-vue="neuf"] [data-creer-meuble]');
+      const st = await o.pg.evaluate(() => { const v = document.querySelector('[data-v4st-vue="neuf"] [data-v4-vide="sans-compte"]'), ti = [...document.querySelectorAll('.n-v3-titre, .vrm-barre-haut h1, .n-barre-titre h1, h1')].find((e) => e.getBoundingClientRect().width > 0 && /^Stock/.test(e.textContent)); const r = v ? v.getBoundingClientRect() : null; const g = document.querySelector('[data-v4st-vue="neuf"] [data-creer-meuble]');
         return { vu: !!(r && r.height > 0), geste: g ? g.innerText.trim() : '', h: g ? Math.round(g.getBoundingClientRect().height) : 0, gauche: r ? Math.round(r.left) : null, titre: ti ? Math.round(ti.getBoundingClientRect().left) : -1 }; });
       dire(st.vu && st.geste === 'Créer un meuble' && st.h >= 44 && st.gauche === st.titre, `390 sombre · B12 Stock sans étagère · état vide v4 (${JSON.stringify(st)})`);
       await cap(o, 'sombre', 'stock-vide');
