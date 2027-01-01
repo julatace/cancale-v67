@@ -260,16 +260,18 @@ export function Lab({ children, attrs = null }) { return <p className="n-v4-lab 
 
 // QUATRE PHOTOS : la rangée est réservée dès la première image. (9 déc., capture de Julien : des carrés gris vides) Une case sans
 // vente n'est dessinée qu'en lecture (`attente` : le squelette) ; lue, elle n'existe pas (17 déc.) — jamais un carré vide.
-export function PhotosQuatre({ children, attrs = null, attente = false, pied = null }) {
-  const enfants = React.Children.toArray(children).slice(0, 4);
+// (31 déc.) `n` : six photos à l'ordinateur ; quatre ailleurs, comme avant.
+export function PhotosQuatre({ children, attrs = null, attente = false, pied = null, n = 4 }) {
+  const places = Array.from({ length: n }, (_, k) => k);
+  const enfants = React.Children.toArray(children).slice(0, n);
   return (
     <>
       <div className="n-v4-photos" role="group" {...(attrs || {})}>
         {/* (17 déc., revue du coordinateur : un 4e carré gris vide à côté de 3 ventes) Lue, une case sans vente n'est PAS rendue : 3 ventes
             = 3 cases (la grille garde ses 4 pistes, les cases leur taille) ; le squelette (`attente`) seul tient les 4 places. */}
-        {attente ? [0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className="n-v4-ph n-v4-ph-vide" aria-hidden="true"/>) : enfants}
+        {attente ? places.map((k) => enfants[k] || <span key={'v' + k} className="n-v4-ph n-v4-ph-vide" aria-hidden="true"/>) : enfants}
       </div>
-      {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{[0, 1, 2, 3].map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
+      {Array.isArray(pied) ? <div className="n-v4-photos-pied" aria-hidden="true">{places.map((k) => <span key={k}>{pied[k] || ''}</span>)}</div> : null}
     </>
   );
 }

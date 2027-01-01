@@ -618,7 +618,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
   const nRet = retraits && !retraits.pasSu ? retraits.n : null;
   const rien = pret && n === 0 && nRet === 0;
   const point = retraits && Array.isArray(retraits.points) ? retraits.points[0] : null;
-  const lignesVLues = ventes && ventes.etat === 'lu' && Array.isArray(ventes.lignes) ? ventes.lignes.slice(0, 5).map(sansNomCache) : [];
+  const lignesVLues = ventes && ventes.etat === 'lu' && Array.isArray(ventes.lignes) ? ventes.lignes.slice(0, 6).map(sansNomCache) : [];
   // (25 nov., passages d'onglet — à l'ordinateur, au RETOUR sur Aujourd'hui : « Dernières ventes » absente les premières images, puis
   // insérée dans la grille, « Tes chiffres » poussé de 105 px) L'écran se remonte et ses lignes se recalculent une image plus tard :
   // pendant le temps de grâce (`tenirPlace`), les lignes DÉJÀ MONTRÉES dans cette page, pour CE compte (`vrm_local_owner`), restent
@@ -1078,7 +1078,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     );
   }
   if (!ordinateur || aucunCpt !== true) {
-    const v4 = lignesV.slice(0, 4);
+    const v4 = lignesV.slice(0, coqueOrdi ? 6 : 4);
     const ferme = calculs === false;   // (31 déc.) les sommes ne sont pas dans son offre : un cadenas à LEUR place, la même mise en page
     const inclus = ferme ? tr('calculs.inclusCourt', { offre: tr(cleNomOffre(OFFRE_CIBLE_CALCULS)) }) : '';
     const versOffre = () => ouvrirOffres(OFFRE_CIBLE_CALCULS);
@@ -1202,7 +1202,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           ]}/>}
           {baseKOJ && !v4.length ? null : <><Lab>{tr('v2.dv.titre')}</Lab>
           {ventesPasSu ? <p className="n-v4-dv-passu" data-v4-ventes-passu=""><span aria-hidden="true">—</span> {tr('v4.dv.pasRelues')}</p> : null}
-          <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '', 'aria-label': tr('v2.dv.titre') }}>
+          <PhotosQuatre n={coqueOrdi ? 6 : 4} attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '', 'aria-label': tr('v2.dv.titre') }}>
             {v4.map((l, k) => (
               <CaseInventaire key={l.cle} i={k} arrive={false} onClick={l.ouvrir || onVentes || undefined} attrs={{ className: 'n-inventaire-case n-v4-ph', 'data-v2-vente': l.cle, 'data-n-vente-tx': l.tx || undefined,
                 'aria-label': [l.titre || tr('v2.dv.vente', { site: l.site || tr('pf.autreSite') }), l.num ? 'N°' + l.num : '', l.prix, ilYaCourt(l.ts)].filter(Boolean).join(' · ') }}>

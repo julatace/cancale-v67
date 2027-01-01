@@ -53,6 +53,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'stats-conclusions', date: '2026-12-31', titre: 'Ce que tes chiffres disent', phrase: 'Quoi racheter, ce qui dort, ce qu’il te reste.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-gx-dit]' },
   // (31 déc., v18-retrait — Julien : « juste le code… je ne savais pas où aller, pas de QR ») La carte à retirer : transporteur et article du colis réuni ; sinon « Transporteur pas su » et « Ouvrir dans Vinted ».
   { id: 'favoris-iphone-fil', date: '2026-12-31', titre: 'Favoris sur iPhone : une personne, une ligne', phrase: 'Le dernier en haut, son état, tes offres à trancher.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-vfi-etat]' },
+  { id: 'ordinateur-en-photos', date: '2026-12-31', titre: 'À l’ordinateur : tes annonces en photos', phrase: 'Range-les par compte, marque ou taille ; la liste reste là.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'retrait-ouvrir-vinted', date: '2026-12-31', titre: 'Colis à retirer : où aller, le QR', phrase: 'Sans QR reçu, « Ouvrir dans Vinted » mène au tien.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-ouvrir-vinted]' },
   // (31 déc., v18-mails-app — Julien : « les mails peuvent être dans l'app pour tout le monde et pas dans l'extension ») L'onglet E-mails
   // du panneau est parti : la colonne ouvre cet écran ; « Litiges » reprend son rang « Remboursements et litiges ».

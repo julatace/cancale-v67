@@ -204,6 +204,7 @@ import tout_supprimer from './it/toutSupprimer.js';   // (1er déc.) « Tout sup
 import ecran_apresFinale from './it/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './it/styleClarte.js';
 import ecran_coqueRevue from './it/coqueRevue.js';   // (29 déc.) revue coque : textes de la coque
+import ecran_panneau from './it/panneau.js';
 import ecran_moinsTexte from './it/moinsTexte.js';
 import ecran_revueUx from './it/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './it/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
@@ -2855,6 +2856,7 @@ export default {
   ...ecran_apresFinale,
   ...ecran_styleClarte,
   ...ecran_coqueRevue,
+  ...ecran_panneau,
   ...ecran_moinsTexte,
   ...ecran_revueUx,
   ...ecran_relier_retires,
