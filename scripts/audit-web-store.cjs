@@ -53,7 +53,7 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
   const PB = require('./_paquet-boutique.cjs');
   for (const n of nServi) { const f = n.slice(racines[0].length + 1); const r = PB.comparer(f, servi[n], store[f] || null); if (r) diff.push(f + ' (' + r + ')'); }
   { const bS = store['background.js'] ? store['background.js'].toString('utf8') : '';
-    dit(/\nconst PAQUET_BOUTIQUE = true; \/\/ <paquet-boutique>\n/.test(bS), 'B le paquet du Store coupe les messages automatiques (PAQUET_BOUTIQUE = true)'); }
+    dit(/\nconst PAQUET_BOUTIQUE = true;\n/.test(bS), 'B le paquet du Store coupe les messages automatiques (PAQUET_BOUTIQUE = true)'); }
   for (const f of nStore) if (!servi[racines[0] + '/' + f]) diff.push(f + ' (en trop)');
   dit(racines.length === 1 && diff.length === 0 && nStore.length === nServi.length, `B même code que public/VRM-extension.zip (${nStore.length} fichiers, même programme sans les commentaires ; le zip servi garde son dossier « ${racines[0]} »)`, diff.slice(0, 8).join(', '));
   let vServi = ''; try { vServi = JSON.parse(servi[racines[0] + '/manifest.json'].toString('utf8')).version; } catch (_) {}

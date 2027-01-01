@@ -58,6 +58,8 @@ const PORT = Number(process.env.BANC_PORT) || 4796;
 const DIST0 = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist'));
 const EXT0 = path.resolve(process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension'));
 const CAPT = process.env.BANC_CAPTURE || '';
+// (1er janv. 2027) BANC_EXT = le paquet du Chrome Web Store : rien n'est rangé avant SON « Oui » ; il répond d'abord, puis sa visite range.
+const BOUTIQUE = /^const PAQUET_BOUTIQUE = true;/m.test(fs.readFileSync(path.join(EXT0, 'background.js'), 'utf8'));
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
 const SEULS = arg('--seul') ? arg('--seul').split(',') : null;
 const MUT = arg('--mutation');
@@ -409,6 +411,7 @@ const fermerPanneauPg = async (pp) => { if (pp) await pp.close().catch(() => {})
       console.log('\n── 2. visite du dressing ⇒ Annonces');
       await vt.bringToFront(); await vt.goto('https://www.vinted.fr/banc/connexion?uid=111');
       await vt.bringToFront(); await vt.goto('https://www.vinted.fr/member/111-vendeur_a');
+      if (BOUTIQUE) { await repondreQuestionCompte(vt, 12000); await vt.goto('https://www.vinted.fr/member/111-vendeur_a'); }
       const lignes = await attendreQue(async () => { const l = M.ligne('harvest_111_listings'); const v = M.ligne('harvest_111_orders_sold'); const a = M.lignes('vinted_accounts').find((x) => String(x.vinted_user_id) === '111'); return l && v && a ? { l, v, a } : null; }, 45000, 500);
       await repondreQuestionCompte(vt);   // « c'est bien un de tes comptes à capter ? » — Oui (une fois, comme lui)
       dit(!!lignes, '2 : la visite range le dressing, les ventes et le compte (lignes écrites par l’extension)', JSON.stringify(M.lignes().map((r) => r.id)));
@@ -424,6 +427,7 @@ const fermerPanneauPg = async (pp) => { if (pp) await pp.close().catch(() => {})
       // Il regarde le dressing d'un autre membre : la page charge SES annonces.
       const n0 = vinted().length;
       await vt.bringToFront(); await vt.goto('https://www.vinted.fr/member/222-autre_b');
+      if (BOUTIQUE) { await repondreQuestionCompte(vt, 12000); await vt.goto('https://www.vinted.fr/member/222-autre_b'); }
       await attendreQue(async () => vinted((e) => e.p === '/api/v2/wardrobe/222/items').length > 0, 15000);
       await attendre(4000);
       const l2 = M.ligne('harvest_111_listings');
