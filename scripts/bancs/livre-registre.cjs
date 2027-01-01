@@ -293,6 +293,8 @@ const CAP=process.env.BANC_CAPTURE||'';
         await pg.waitForSelector('[data-achat-paiement]',{timeout:10000}).catch(()=>{});
         const p0=await pg.getAttribute('[data-achat-paiement]','data-achat-paiement').catch(()=>null);
         dit(p0==='especes','« Payé en » relu sur la fiche de l’achat (Espèces)',p0);
+        // (le formulaire range « Payé en » sous « Plus » : on l'ouvre d'un toucher, comme lui)
+        if(!(await pg.locator('[data-achat-paiement-choix="carte"]').isVisible().catch(()=>false))) await pg.click('[data-achat-hors-plus] > summary').catch(()=>{});
         await pg.click('[data-achat-paiement-choix="carte"]').catch(()=>{});
         const p1=await pg.getAttribute('[data-achat-paiement]','data-achat-paiement').catch(()=>null);
         const hP=await pg.evaluate(()=>[...document.querySelectorAll('[data-achat-paiement-choix]')].map(e=>Math.round(e.getBoundingClientRect().height)));
